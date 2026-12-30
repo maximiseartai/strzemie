@@ -1,4 +1,5 @@
 /** Sztywne części belki między pęknięciami, z masą betonu i obciążenia, które na nich leży. SI: N, m, kg. */
+import { zamocowana } from '../podpory.ts';
 import type { Model } from '../model.ts';
 import type { Odcinek } from '../przekroj/geometria.ts';
 import { brzegPekniecia, srodekPekniecia } from './pekniecie.ts';
@@ -69,7 +70,7 @@ export function utworzCialo(model: Model, lewe: Pekniecie | undefined, prawe: Pe
     .filter((p, i) => i < 2 || i > 5 || (i % 2 === 0 ? lewe : prawe) !== undefined);
   const naPodporach = projekt.belka.podpory.filter((p) => p.x > odX - 1e-6 && p.x < doX + 1e-6);
   const nieruchome = (!lewe && sciany.scianaL) || (!prawe && sciany.scianaP)
-    || naPodporach.some((p) => p.rodzaj === 'utwierdzenie' && p.x > odX + 1e-6 && p.x < doX - 1e-6);
+    || naPodporach.some((p) => zamocowana(p) && p.x > odX + 1e-6 && p.x < doX - 1e-6);
   return {
     odX, doX, nieruchome, masa: m, masaObciazenia: 0, cx, cy, J: J0 - m * (cx * cx + cy * cy), beton: { cx, cy, J: J0 - m * (cx * cx + cy * cy) }, osiadle: { cx, J: J0 - m * (cx * cx + cy * cy) }, Jx: m * promienBezwladnosci2(geometria),
     blokuje: nieruchome || naPodporach.some((p) => p.blokujeSkrecanie && Math.abs(p.x - odX) + Math.abs(p.x - doX) > 1e-6 && (p.x > odX + 1e-6 || !lewe) && (p.x < doX - 1e-6 || !prawe)),

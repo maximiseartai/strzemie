@@ -1,4 +1,8 @@
 export * from './schemat.ts';
+export {
+  oparta, RODZAJE_PODPOR, RODZAJE_PRZEGUBOW, niosace, rodzajPodpory, rodzajPrzegubu, sztywnosc, trzyma, zamocowana,
+  type IdRodzajuPodpory, type IdRodzajuPrzegubu, type RodzajPodpory, type RodzajPrzegubu,
+} from './podpory.ts';
 export type * from './wyniki.ts';
 export * from './materialy.ts';
 export * from './model.ts';
@@ -8,7 +12,7 @@ export * from './przekroj/rury.ts';
 export * from './przekroj/rdzen.ts';
 export { charakterystyki, sladPrzekroju, type Charakterystyki } from './przekroj/charakterystyki.ts';
 export { strefaSciskana, strefaWStacji, type StrefaSciskana } from './przekroj/strefa-sciskana.ts';
-export { obrotBelki, podporaWBok, podporyWzdluz, przestrzenBelki, skladowe, trzymanaZBoku, type Przestrzen, type Skladowe } from './przekroj/kierunek.ts';
+export { obrotBelki, podporaWBok, podporyWzdluz, przestrzenBelki, skladowe, trzymanaZBoku, trzymaWBok, type Przestrzen, type Skladowe } from './przekroj/kierunek.ts';
 export * from './domyslne.ts';
 export * from './statyka/belka.ts';
 export * from './statyka/kombinacje.ts';
@@ -16,6 +20,8 @@ export * from './dane/oddzialywania.ts';
 export * from './dane/przyklady.ts';
 export * from './analizuj.ts';
 export * from './porownanie.ts';
+export { ukladStatyczny, type UkladStatyczny } from './statyka/niezmiennosc.ts';
+export type { BladStatyki } from './statyka/uklad.ts';
 export { zapasBelki } from './zapas.ts';
 export { wspolczynnikiMaterialow } from './sgn/sytuacje.ts';
 export { sciankiNaBelce, type Scianki } from './sgu/scianki.ts';

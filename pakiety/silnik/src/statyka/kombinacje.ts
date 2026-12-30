@@ -9,7 +9,7 @@ import { TABELA_ODDZIALYWAN, type GrupaZmienna, type Psi } from '../dane/oddzial
 import type { Model } from '../model.ts';
 import { sinCos } from '../przekroj/kierunek.ts';
 import type { Parametry } from '../schemat.ts';
-import type { IdStanu, Obwiednia, Tablica, ZakresReakcji } from '../wyniki.ts';
+import type { RuchPodpor, IdStanu, Obwiednia, Tablica, ZakresReakcji } from '../wyniki.ts';
 import { ID_OSIADANIA, type Przypadek, type StanSprezysty } from './belka.ts';
 
 /** Stan, w którym program szuka najgorszego układu. `teraz` to jeden układ, więc nie ma czego szukać. */
@@ -352,6 +352,14 @@ export function zlozStan(przypadki: readonly Przypadek[], wspolczynniki: ArrayLi
     })),
   };
   const { N, bok } = stan.sily;
+  const zlozRuch = (ruchy: (RuchPodpor | undefined)[]): RuchPodpor | undefined => {
+    if (!ruchy[0]) return undefined;
+    const suma = (ktory: keyof RuchPodpor) => ruchy[0]![ktory].map((_, i) => ruchy.reduce((s, r, k) => s + wspolczynniki[k]! * r![ktory][i]!, 0));
+    return { przesuw: suma('przesuw'), obrot: suma('obrot') };
+  };
+  const [podatne, podatneWBok] = [zlozRuch(przypadki.map((p) => p.sily.podatne)), zlozRuch(przypadki.map((p) => p.sily.bok?.podatne))];
+  if (podatne) stan.sily.podatne = podatne;
+  if (bok && podatneWBok) stan.sily.bok = { ...bok, podatne: podatneWBok };
   przypadki.forEach((p, k) => {
     const c = wspolczynniki[k]!;
     if (c === 0) return;

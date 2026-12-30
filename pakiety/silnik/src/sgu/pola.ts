@@ -222,14 +222,14 @@ export function polaWarunkow(model: Model, warunki: Warunki): (sily: SilyWewnetr
     }
     if (zakres !== 'przekroje') {
       // W próbie momenty są już zgodne z prawem przekrojów, więc krzywizna pasuje do podpór.
-      pola.ugiecie = kappaRysy ? calkujKrzywizne(model, pola.krzywizna) : (ugiecie ??= przygotujUgiecie(model))(sily.M, { krzywizna: pola.krzywizna, podatnosc: podatnosci }, (i, Mi) => {
+      pola.ugiecie = kappaRysy ? calkujKrzywizne(model, pola.krzywizna, 1, 'pion', sily.podatne) : (ugiecie ??= przygotujUgiecie(model))(sily.M, { krzywizna: pola.krzywizna, podatnosc: podatnosci }, (i, Mi) => {
         const s = sekcjaStacji[i]!;
         const { o } = strona(s, Mi < 0 ? 'gora' : 'dol');
         const M = Math.abs(Mi) * 1e6;
         const { Mrys, zarysowany } = historiaRys(o, M, historia.map((t) => t[i]!), (st) => strona(s, st).o.Mcr);
         const krzywizna = zgieta(Mi, s, o, Mrys, zarysowany, zarysowany ? o.wRysie(M) : { ...plaszczyznaFazyI(o, M), M }) + wymuszona;
         return { krzywizna, podatnosc };
-      });
+      }, sily.podatne);
     }
     if (zakres) return pola;
     const s = scinanie ?? stanScinania(doScinania, sily, (i) => nosnoscM[i]!);

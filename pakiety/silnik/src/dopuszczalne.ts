@@ -16,7 +16,7 @@ import type { BetonZBadan, GatunekStali, IdOddzialywania, Obciazenie, Projekt } 
 import { pl, wGore } from './sgn/wspolne.ts';
 import { dlugoscZaLicem } from './sgn/zakotwienie-podpory.ts';
 import { przypadkiPodstawowe, type Przypadek } from './statyka/belka.ts';
-import type { Sprawdzenie, Tablica } from './wyniki.ts';
+import type { RuchPodpor, Sprawdzenie, Tablica } from './wyniki.ts';
 
 // --- Pytanie ---
 
@@ -260,10 +260,11 @@ function stanowisko(projekt: Projekt, pytanie: Pytanie): Ocen | string {
 
 function przemnoz(p: Przypadek, q: number): Przypadek {
   const razy = (t: Tablica) => t.map((v) => v * q);
-  const { N, bok } = p.sily;
+  const { N, bok, podatne } = p.sily;
+  const ruch = (r: RuchPodpor | undefined) => r && { podatne: { przesuw: razy(r.przesuw), obrot: razy(r.obrot) } };
   return {
     ...p, ugiecie: razy(p.ugiecie), ugiecieBok: p.ugiecieBok ? razy(p.ugiecieBok) : null,
-    sily: { M: razy(p.sily.M), V: razy(p.sily.V), T: razy(p.sily.T), N: N ? razy(N) : null, bok: bok ? { M: razy(bok.M), V: razy(bok.V) } : null },
+    sily: { M: razy(p.sily.M), V: razy(p.sily.V), T: razy(p.sily.T), N: N ? razy(N) : null, bok: bok ? { M: razy(bok.M), V: razy(bok.V), ...ruch(bok.podatne) } : null, ...ruch(podatne) },
     reakcje: p.reakcje.map((r) => ({
       ...r, R: r.R * q, M: r.M * q, T: r.T * q,
       bok: r.bok ? { R: r.bok.R * q, M: r.bok.M * q } : null, wzdluz: typeof r.wzdluz === 'number' ? r.wzdluz * q : null,

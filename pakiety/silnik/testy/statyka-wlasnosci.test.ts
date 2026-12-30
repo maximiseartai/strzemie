@@ -4,6 +4,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import { nowyProjekt, zbudujModel, type Model, type Obciazenie, type Projekt } from '../src/index.ts';
+import { podpora } from './pomoc.ts';
 import { przypadkiPodstawowe, rozwiazZeSztywnoscia, type StanSprezysty } from '../src/statyka/belka.ts';
 import { zlozStan } from '../src/statyka/kombinacje.ts';
 
@@ -41,8 +42,7 @@ function losowaBelka(ziarno: number): Projekt {
   }
   p.belka = {
     dlugosc: L,
-    podpory: [...miejsca].map((m, i) => ({
-      id: `P${i}`, x: m / 100, rodzaj: miejsca.size === 1 || szansa(0.2) ? 'utwierdzenie' : 'przegubowa',
+    podpory: [...miejsca].map((m, i) => podpora(`P${i}`, m / 100, miejsca.size === 1 || szansa(0.2) ? 'utwierdzenie' : 'przegubowaNieprzesuwna', {
       blokujeSkrecanie: i === 0 || szansa(0.6), szerokosc: 0, osiadanie: szansa(0.3) ? calkowita(-10, 10) : 0,
     })),
   };
@@ -304,7 +304,7 @@ function klasycznyMes(model: Model, EI: Float64Array) {
   const zadane = new Map<number, number>();
   for (const p of projekt.belka.podpory) {
     zadane.set(2 * wezel(p.x), p.osiadanie / 1000);
-    if (p.rodzaj === 'utwierdzenie') zadane.set(2 * wezel(p.x) + 1, 0);
+    if (p.wiezy.obrot === 'zablokowany') zadane.set(2 * wezel(p.x) + 1, 0);
   }
   const wolne = Array.from({ length: N }, (_, i) => i).filter((i) => !zadane.has(i));
   const A = wolne.map((i) => Float64Array.from(wolne, (j) => K[i]![j]!));

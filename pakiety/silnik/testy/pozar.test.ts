@@ -10,6 +10,7 @@ import { nosnoscScinaniaWOgniu, nosnoscSkrecaniaWOgniu, punktStrzemienia } from 
 import { nosnoscZginania as zginanieWOgniu } from '../src/pozar/zginanie.ts';
 import { nosnosciWzdluz, nosnoscScinania, nosnoscSkrecania, nosnoscZginania } from '../src/sgn/index.ts';
 import { limitCzasu } from './szybkosc.ts';
+import { przegubowe, utwierdzona } from './pomoc.ts';
 
 // --- Narzędzia ---
 
@@ -184,9 +185,9 @@ describe('w miarę pożaru', () => {
 describe('przejście momentów na podpory', () => {
   const q = 40;
   /** Belka o stałym zbrojeniu na podporach w podanych miejscach. */
-  const stala = (podpory: number[], rodzaj: 'przegubowa' | 'utwierdzenie', zmien: (p: Projekt) => void = () => {}) => projekt((p) => {
+  const stala = (podpory: number[], obrot: 'wolny' | 'zablokowany', zmien: (p: Projekt) => void = () => {}) => projekt((p) => {
     const L = podpory.at(-1)!;
-    p.belka = { dlugosc: L, podpory: podpory.map((x, i) => ({ id: `P${i}`, x, rodzaj, blokujeSkrecanie: true, szerokosc: 0, osiadanie: 0 })) };
+    p.belka = { dlugosc: L, podpory: przegubowe(podpory, { szerokosc: 0 }, (i) => `P${i}`).map((s) => ({ ...s, wiezy: { ...s.wiezy, obrot } })) };
     p.ciezarWlasny = false;
     p.obciazenia = [rownomierne(q, 'G', L)];
     p.zbrojenie = { ...p.zbrojenie, otulina: 30, prety: [prety('d', 'dol', 3, 16, L), prety('g', 'gora', 4, 16, L)], strzemiona: [{ id: 's', odX: 0, doX: L, srednica: 8, ramiona: 2, rozstaw: 100 }] };
@@ -199,7 +200,7 @@ describe('przejście momentów na podpory', () => {
   };
 
   it('belka obustronnie utwierdzona: q·L²/8 = M_dół + M_góra', () => {
-    const p = stala([0, 6], 'utwierdzenie');
+    const p = stala([0, 6], 'zablokowany');
     const { mnoznik } = pozar(p).przebieg.zginanie;
     for (const klatka of [0, 12, 24, 40]) {
       const [dol, gora] = nosnosci(p, klatka);
@@ -208,7 +209,7 @@ describe('przejście momentów na podpory', () => {
   });
 
   it('dwa równe przęsła: przegub w przęśle tam, gdzie równowaga jest najtrudniejsza', () => {
-    const p = stala([0, 6, 12], 'przegubowa');
+    const p = stala([0, 6, 12], 'wolny');
     const { mnoznik } = pozar(p).przebieg.zginanie;
     for (const klatka of [0, 12, 24, 40]) {
       const [dol, gora] = nosnosci(p, klatka);
@@ -219,13 +220,13 @@ describe('przejście momentów na podpory', () => {
   });
 
   it('osiadanie podpory nie zmienia czasu, bo przeguby je wyrównują', () => {
-    const bez = pozar(stala([0, 6, 12], 'przegubowa')).przebieg.zginanie.czas;
-    const z = pozar(stala([0, 6, 12], 'przegubowa', (p) => { p.belka.podpory[1]!.osiadanie = 15; })).przebieg.zginanie.czas;
+    const bez = pozar(stala([0, 6, 12], 'wolny')).przebieg.zginanie.czas;
+    const z = pozar(stala([0, 6, 12], 'wolny', (p) => { p.belka.podpory[1]!.osiadanie = 15; })).przebieg.zginanie.czas;
     expect(z).toBeCloseTo(bez, 6);
   });
 
   it('górne pręty nad podporą wydłużają czas, a krótsze pomagają mniej', () => {
-    const lzejsza = (zmien: (p: Projekt) => void) => pozar(stala([0, 6, 12], 'przegubowa', (p) => { p.obciazenia = [rownomierne(20, 'G', 12)]; zmien(p); })).przebieg.zginanie;
+    const lzejsza = (zmien: (p: Projekt) => void) => pozar(stala([0, 6, 12], 'wolny', (p) => { p.obciazenia = [rownomierne(20, 'G', 12)]; zmien(p); })).przebieg.zginanie;
     const dlugie = lzejsza(() => {});
     const krotkie = lzejsza((p) => { Object.assign(p.zbrojenie.prety[1]!, { odX: 5, doX: 7 }); });
     const bez = lzejsza((p) => { p.zbrojenie.prety.pop(); });
@@ -235,7 +236,7 @@ describe('przejście momentów na podpory', () => {
   });
 
   it('wspornik trzyma się na chłodnych górnych prętach: M_góra/(q·L²/2)', () => {
-    const p = stala([0, 3], 'przegubowa', (r) => { r.belka.podpory = [{ ...r.belka.podpory[0]!, rodzaj: 'utwierdzenie' }]; });
+    const p = stala([0, 3], 'wolny', (r) => { r.belka.podpory = [utwierdzona(r.belka.podpory[0]!)]; });
     const w = pozar(p).przebieg.zginanie;
     expect(w.x).toBe(0);
     expect(w.mnoznik[24]!).toBeCloseTo(nosnosci(p, 24)[1] / ((q * 9) / 2), 6);
@@ -321,7 +322,7 @@ describe('belki skrajne', () => {
     ['otulina większa od połowy belki', (p) => { p.zbrojenie.otulina = 200; }],
     ['za duże obciążenie', (p) => { p.obciazenia = [rownomierne(500)]; }],
     ['sam moment skręcający', (p) => { p.obciazenia = [{ id: 't', nazwa: 't', dzialanie: 'G', rodzaj: 'skrecajacy', x: 3, T: 10 }]; }],
-    ['jedna podpora', (p) => { p.belka.podpory = [{ ...p.belka.podpory[0]!, x: 2, rodzaj: 'utwierdzenie' }]; }],
+    ['jedna podpora', (p) => { p.belka.podpory = [utwierdzona({ ...p.belka.podpory[0]!, x: 2 })]; }],
     ['wsporniki po obu stronach', (p) => { p.belka.podpory[0]!.x = 1.5; p.belka.podpory[1]!.x = 4.5; }],
     ['beton C90', (p) => { p.materialy.beton = 'C90/105'; p.srodowisko.ekspozycja = 'XD3'; }],
   ];

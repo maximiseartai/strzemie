@@ -5,14 +5,15 @@
  * wewnętrzne, więc V przy podporze skrajnej to reakcja, a nie zero.
  */
 import { zaokraglijX, type Model } from '../model.ts';
-import { obrotBelki, podporaWBok, sinCos, skladowe, type Plaszczyzna } from '../przekroj/kierunek.ts';
+import { obrotBelki, sinCos, skladowe, type Plaszczyzna } from '../przekroj/kierunek.ts';
 import type { IdOddzialywania, Obciazenie } from '../schemat.ts';
-import type { Reakcja, SilyWewnetrzne, Tablica } from '../wyniki.ts';
+import type { Reakcja, RuchPodpor, SilyWewnetrzne, Tablica } from '../wyniki.ts';
 import { dodajLiniowe, dodajMoment, dodajMomentRozlozony, dodajSile, domknij, nowePole, pulaTablic, type Pole } from './pole.ts';
 import {
-  blad, ostatniaStacja, pierwszaStacja, podzialSkrecania, podzialWzdluz, podzialZginania, podzialZginaniaWBok, podziel, skokWMiejscu,
-  type Podzial, type WynikStatyki,
+  blad, ostatniaStacja, pierwszaStacja, podzialSkrecania, podzialWzdluz, podzialZginania, podzialZginaniaWBok, skokWMiejscu,
+  type Podzial, type Wezel, type WynikStatyki,
 } from './uklad.ts';
+import { silaPodluzna } from './wzdluz.ts';
 import { przygotujZgodnosc, uzgodnij, type Zgodnosc } from './zgodnosc.ts';
 
 export type { BladStatyki, WynikStatyki } from './uklad.ts';
@@ -115,7 +116,7 @@ function zaOsiami({ x }: Model, stan: StanSprezysty, { skladniki }: Definicja, V
     return wynik;
   };
   const { bok } = stan.sily;
-  return { ...stan, sily: { ...stan.sily, V: V ?? przesun(stan.sily.V), T: przesun(stan.sily.T), ...(bok !== undefined && { bok: bok && { M: bok.M, V: przesun(bok.V) } }) } };
+  return { ...stan, sily: { ...stan.sily, V: V ?? przesun(stan.sily.V), T: przesun(stan.sily.T), ...(bok !== undefined && { bok: bok && { ...bok, V: przesun(bok.V) } }) } };
 }
 
 /** Przypadki belki, o której już wiadomo, że da się ją policzyć. */
@@ -132,8 +133,12 @@ function lustrzany({ sily, ugiecie, ugiecieBok, reakcje }: StanSprezysty, nowa: 
     for (let i = 0; i < t.length; i++) wynik[i] = -t[i]!;
     return wynik;
   };
+  const { bok } = sily;
   return {
-    sily: { ...sily, T: minus(sily.T), bok: sily.bok ? { M: minus(sily.bok.M), V: minus(sily.bok.V) } : null },
+    sily: {
+      ...sily, T: minus(sily.T),
+      bok: bok ? { M: minus(bok.M), V: minus(bok.V), ...(bok.podatne && { podatne: { przesuw: bok.podatne.przesuw.map((v) => -v), obrot: bok.podatne.obrot.map((v) => -v) } }) } : null,
+    },
     ugiecie, ugiecieBok: ugiecieBok ? minus(ugiecieBok) : null,
     reakcje: reakcje.map((r) => ({ ...r, T: -r.T, bok: r.bok ? { R: -r.bok.R, M: -r.bok.M } : null })),
   };
@@ -147,7 +152,7 @@ function lustrzany({ sily, ugiecie, ugiecieBok, reakcje }: StanSprezysty, nowa: 
  */
 export function przypadkiRownowagi(model: Model, przypadki: readonly Przypadek[]): readonly Przypadek[] {
   const podzial = podzialZginania(model);
-  if (!podzial.ok || podzial.wartosc.odcinki.length === 1) return przypadki;
+  if (!podzial.ok || podzial.wartosc.przesla.length === 1) return przypadki;
   const uklad = zbudujUklad(model);
   if (!uklad.ok) return przypadki;
   const { zginanie, definicje } = uklad.wartosc;
@@ -155,7 +160,7 @@ export function przypadkiRownowagi(model: Model, przypadki: readonly Przypadek[]
   const rozwiaz = solver(model, uklad.wartosc, new Float64Array(model.x.length).fill(1 / EI));
   return definicje.flatMap((d, k): Przypadek[] => {
     if (d.dzialanie !== 'G' || d.idObciazenia === ID_OSIADANIA) return [przypadki[k]!];
-    return zginanie.odcinki.flatMap((_, przeslo): Przypadek[] => {
+    return zginanie.przesla.flatMap((_, przeslo): Przypadek[] => {
       const czesc = wPrzesle(zginanie, przeslo, d);
       if (pusta(czesc)) return [];
       // Każda część ma własny identyfikator, więc kombinacja decyduje o niej osobno.
@@ -182,19 +187,26 @@ export function rozwiazZeSztywnoscia(model: Model, wspolczynniki: ArrayLike<numb
  * Wtedy dochodzi najmniejsza w sensie kwadratów krzywizna od momentów podporowych, która tę zgodność przywraca.
  * Ruch sztywny, którego podpory nie blokują, jest zerowy.
  * @param mnoznikOsiadan udział osiadań podpór z projektu
+ * @param podatne o ile ugięły się podpory sprężyste. Brak = wcale
  */
-export function calkujKrzywizne(model: Model, krzywizna: Tablica, mnoznikOsiadan = 1, plaszczyzna: Plaszczyzna = 'pion'): Tablica {
+export function calkujKrzywizne(model: Model, krzywizna: Tablica, mnoznikOsiadan = 1, plaszczyzna: Plaszczyzna = 'pion', podatne?: RuchPodpor): Tablica {
   const podzial = podzialDoCalkowania(model, plaszczyzna);
   const n = model.x.length;
   const zera = new Float64Array(n);
   const w = new Float64Array(n);
-  uzgodnij(przygotujZgodnosc(podzial, model.x, new Float64Array(n).fill(1)), {
+  // Podpora sprężysta stoi już tam, gdzie ją wcisnęła reakcja, więc od tej chwili liczy się jak sztywna.
+  const { osiadania, obroty } = ruchWezlow(model, podzial, mnoznikOsiadan, plaszczyzna, podatne);
+  uzgodnij(przygotujZgodnosc(usztywnij(podzial), model.x, new Float64Array(n).fill(1)), {
     M: krzywizna.slice(), V: new Float64Array(n), qa: zera, qb: zera, wymuszona: 0,
-    momentyKoncow: new Float64Array(2 * podzial.odcinki.length),
-    osiadania: osiadaniaWezlow(model, podzial, mnoznikOsiadan, plaszczyzna),
+    momentyKoncow: new Float64Array(2 * podzial.odcinki.length), osiadania, obroty,
   }, w);
   return naMilimetry(w);
 }
+
+/** Ten sam podział z podporami sprężystymi zamienionymi na sztywne. */
+export const usztywnij = (podzial: Podzial): Podzial => (!podzial.ogolny ? podzial : {
+  ...podzial, wezly: podzial.wezly.map((w) => ({ ...w, sztywnosc: w.sztywnosc > 0 ? Infinity : 0, sztywnoscObrotu: w.sztywnoscObrotu > 0 ? Infinity : 0 })),
+});
 
 /** Krzywizna przekroju, 1/m, i jej przyrost na 1 kNm przy momencie `M`, kNm. */
 export type PrawoKrzywizny = (stacja: number, M: number) => { krzywizna: number; podatnosc: number };
@@ -209,15 +221,17 @@ const DOKLADNOSC_POPRAWKI = 2e-3;
  * nie pasuje do podpór. W belce ciągłej momenty nad podporami zmieniają się wtedy o tyle, żeby belka znów leżała na wszystkich, a
  * każdy odcinek wygina się od tej zmiany według własnej podatności. `przekroje` to krzywizny i podatności przy momentach `M`.
  */
-export function przygotujUgiecie(model: Model, plaszczyzna: Plaszczyzna = 'pion'): (M: Tablica, przekroje: { krzywizna: Tablica; podatnosc: Tablica }, prawo: PrawoKrzywizny) => Tablica {
+export function przygotujUgiecie(
+  model: Model, plaszczyzna: Plaszczyzna = 'pion',
+): (M: Tablica, przekroje: { krzywizna: Tablica; podatnosc: Tablica }, prawo: PrawoKrzywizny, podatne?: RuchPodpor) => Tablica {
   const podzial = podzialDoCalkowania(model, plaszczyzna);
   const { x } = model;
   const n = x.length;
   const zera = new Float64Array(n);
-  const wyznaczalna = przygotujZgodnosc(podzial, x, zera).d.length === 0;
-  return (M, { krzywizna, podatnosc }, prawo) => {
-    if (wyznaczalna) return calkujKrzywizne(model, krzywizna, 1, plaszczyzna);
-    const osiadania = osiadaniaWezlow(model, podzial, 1, plaszczyzna);
+  const wyznaczalna = przygotujZgodnosc(podzial, x, new Float64Array(n).fill(1)).nadliczbowe === 0;
+  return (M, { krzywizna, podatnosc }, prawo, podatne) => {
+    if (wyznaczalna) return calkujKrzywizne(model, krzywizna, 1, plaszczyzna, podatne);
+    const { osiadania, obroty } = ruchWezlow(model, podzial, 1, plaszczyzna, podatne);
     const w = new Float64Array(n);
     const moment = M.slice();
     const prog = DOKLADNOSC_POPRAWKI * M.reduce((m, v) => Math.max(m, Math.abs(v)), 0);
@@ -235,8 +249,9 @@ export function przygotujUgiecie(model: Model, plaszczyzna: Plaszczyzna = 'pion'
         }
       }
       const poprawka = doZgodnosci.map((v) => -v);
+      const V = new Float64Array(n);
       uzgodnij(przygotujZgodnosc(podzial, x, f), {
-        M: doZgodnosci, V: new Float64Array(n), qa: zera, qb: zera, wymuszona: 0, momentyKoncow: new Float64Array(2 * podzial.odcinki.length), osiadania,
+        M: doZgodnosci, V, qa: zera, qb: zera, wymuszona: 0, momentyKoncow: new Float64Array(2 * podzial.odcinki.length), osiadania, obroty,
       }, w);
       let [najwieksza, zPoprzednia] = [0, 0];
       for (let i = 0; i < n; i++) {
@@ -248,6 +263,12 @@ export function przygotujUgiecie(model: Model, plaszczyzna: Plaszczyzna = 'pion'
       // Tam, gdzie moment zmienia znak, skurcz wygina belkę skokiem w drugą stronę i poprawka potrafi wracać. Wtedy idziemy o połowę bliżej.
       if (zPoprzednia < 0) krok /= 2;
       for (let i = 0; i < n; i++) moment[i]! += krok * poprawka[i]!;
+      // Zmieniony moment inaczej dociska podpory sprężyste, więc następne przybliżenie zaczyna się od ich nowego położenia.
+      if (podatne) podzial.wezly.forEach((wezel, nr) => {
+        const ruch = ruchPodpory(wezel, skok(V, wezel), skok(poprawka, wezel));
+        osiadania[nr]! += krok * ruch.przesuw;
+        obroty[nr]! += krok * ruch.obrot;
+      });
       poprzednia = poprawka;
     }
     return naMilimetry(w);
@@ -350,7 +371,7 @@ function zdefiniujPrzypadki(model: Model, podzial: Podzial): Definicja[] {
       if (o.dzialanie === 'G' || o.rodzaj === 'pojazd' || o.rodzaj === 'temperatura') {
         definicje.push({ ...wspolne, przeslo: null, ...wZwrocie });
       } else {
-        const wPrzeslach = podzial.odcinki.map((_, przeslo) => ({ ...wspolne, przeslo, ...wPrzesle(podzial, przeslo, wZwrocie) }));
+        const wPrzeslach = podzial.przesla.map((_, przeslo) => ({ ...wspolne, przeslo, ...wPrzesle(podzial, przeslo, wZwrocie) }));
         const niepuste = wPrzeslach.filter((d) => !pusta(d));
         // Obciążenie w całości poza belką nie działa, ale zostaje na liście jako przypadek zerowy.
         definicje.push(...(niepuste.length > 0 ? niepuste : wPrzeslach.slice(0, 1)));
@@ -561,13 +582,13 @@ function czescWPrzesle(podzial: Podzial, przeslo: number, s: Skladnik): Skladnik
     case 'skret':
     case 'moment': {
       const m = podzial.miejsceSkoku[s.skok]!;
-      const nalezyDo = m >= 0 ? m : Math.min(~m, podzial.odcinki.length - 1);
-      return nalezyDo === przeslo ? [s] : [];
+      const odcinek = m >= 0 ? m : Math.min(~m, podzial.odcinki.length - 1);
+      return podzial.przesloOdcinka[odcinek] === przeslo ? [s] : [];
     }
     case 'liniowe':
     case 'skretLiniowy':
     case 'momentRozlozony': {
-      const o = podzial.odcinki[przeslo]!;
+      const o = podzial.przesla[przeslo]!;
       const od = Math.max(s.od, o.od);
       const do_ = Math.min(s.do, o.do);
       return od < do_ ? [{ ...s, od, do: do_ }] : [];
@@ -627,6 +648,7 @@ function solverPlaski(model: Model, { zginanie, skrecanie }: Uklad, podatnosc: T
     const poleSkretne = skrecanie && definicje.some((d) => d.skladniki.some(skreca)) ? nowePole(skrecanie, x) : null;
     let wymuszona = 0;
     let osiadania: Float64Array = bezOsiadan;
+    const { silaWezla, momentWezla } = pole;
     definicje.forEach((d, i) => {
       const c = mnozniki[i]!;
       if (c === 0) return;
@@ -641,7 +663,7 @@ function solverPlaski(model: Model, { zginanie, skrecanie }: Uklad, podatnosc: T
 
     const w = new Float64Array(x.length);
     const { M, V, qa, qb } = pole;
-    uzgodnij(zgodnosc, { M, V, qa, qb, wymuszona, momentyKoncow: momentyZRownowagi(pole.podzial, M, pole.momentWezla), osiadania }, w);
+    uzgodnij(zgodnosc, { M, V, qa, qb, wymuszona, momentyKoncow: momentyZRownowagi(pole.podzial, M, momentWezla), osiadania, silaWezla, momentWezla }, w);
 
     const T = poleSkretne?.V ?? new Float64Array(x.length);
     const reakcje: Reakcja[] = projekt.belka.podpory.map((p) => ({ idPodpory: p.id, x: p.x, R: 0, M: 0, T: 0 }));
@@ -650,7 +672,8 @@ function solverPlaski(model: Model, { zginanie, skrecanie }: Uklad, podatnosc: T
       if (Mu !== null) reakcje[podpora]!.M = Mu;
     });
     dopiszReakcjeSkretne(poleSkretne, T, reakcje);
-    return { sily: { M, V, T }, ugiecie: naMilimetry(w), reakcje };
+    const podatne = ruchPodpor(zginanie, reakcje);
+    return { sily: { M, V, T, ...(podatne && { podatne }) }, ugiecie: naMilimetry(w), reakcje };
   };
 }
 
@@ -672,8 +695,26 @@ function dodajSkladnik(s: Skladnik, c: number, pole: Pole, poleSkretne: Pole | n
 function dopiszReakcje(pole: Pole, M: Tablica, V: Tablica, zapisz: (podpora: number, R: number, M: number | null) => void): void {
   pole.podzial.wezly.forEach((wezel, k) => {
     if (wezel.podpora === null) return;
-    zapisz(wezel.podpora, skok(V, wezel) + pole.silaWezla[k]!, wezel.rodzaj === 'utwierdzenie' ? skok(M, wezel) - pole.momentWezla[k]! : null);
+    zapisz(wezel.podpora, wezel.sztywnosc === 0 ? 0 : skok(V, wezel) + pole.silaWezla[k]!, wezel.rodzaj === 'utwierdzenie' ? skok(M, wezel) - pole.momentWezla[k]! : null);
   });
+}
+
+/** O ile reakcje `R` i `M` ugięły podporę w tym węźle. */
+const ruchPodpory = (w: Pick<Wezel, 'sztywnosc' | 'sztywnoscObrotu'>, R: number, M: number): { przesuw: number; obrot: number } =>
+  ({ przesuw: w.sztywnosc > 0 ? R / w.sztywnosc : 0, obrot: w.sztywnoscObrotu > 0 ? -M / w.sztywnoscObrotu : 0 });
+
+/** To samo dla wszystkich podpór. Brak wyniku = wszystkie są sztywne. */
+function ruchPodpor({ wezly }: Podzial, reakcje: readonly { R: number; M: number }[]): RuchPodpor | undefined {
+  const sprezysty = (k: number) => k > 0 && k < Infinity;
+  if (!wezly.some((w) => sprezysty(w.sztywnosc) || sprezysty(w.sztywnoscObrotu))) return undefined;
+  const ruch = { przesuw: new Float64Array(reakcje.length), obrot: new Float64Array(reakcje.length) };
+  for (const w of wezly) {
+    if (w.podpora === null) continue;
+    const { R, M } = reakcje[w.podpora]!;
+    const r = ruchPodpory(w, R, M);
+    [ruch.przesuw[w.podpora], ruch.obrot[w.podpora]] = [r.przesuw, r.obrot];
+  }
+  return ruch;
 }
 
 function dopiszReakcjeSkretne(pole: Pole | null, T: Tablica, reakcje: Reakcja[]): void {
@@ -720,7 +761,7 @@ function solverPrzestrzenny(model: Model, uklad: Uklad, podatnosc: Tablica) {
     const [M, V] = sprzezenie === 0 ? [pole.M, pole.V] : [c === 0 ? pole.M.slice() : zDrugiej(pole.M, obok!.M), pole.V.slice()];
     const [qa, qb] = c === 0 ? [pole.qa, pole.qb] : [zDrugiej(pole.qa, obok!.qa), zDrugiej(pole.qb, obok!.qb)];
     const w = nowa();
-    uzgodnij(p.zgodnosc, { M, V, qa, qb, wymuszona, momentyKoncow, osiadania }, w);
+    uzgodnij(p.zgodnosc, { M, V, qa, qb, wymuszona, momentyKoncow, osiadania, silaWezla: pole.silaWezla, momentWezla: pole.momentWezla }, w);
     if (c !== 0 && obok) for (let i = 0; i < n; i++) M[i]! -= c * obok.M[i]!;
     return { pole, M, V, w, qa: pole.qa, qb: pole.qb };
   };
@@ -777,6 +818,9 @@ function solverPrzestrzenny(model: Model, uklad: Uklad, podatnosc: Tablica) {
     if (wPlanie) dopiszReakcje(wPlanie.pole, wPlanie.M, wPlanie.V, (k, R, M) => { reakcje[k]!.bok = { R, M: M ?? 0 }; });
     dopiszReakcjeSkretne(poleSkretne, T, reakcje);
 
+    const podatne = ruchPodpor(uklad.zginanie, reakcje);
+    const podatneWBok = wPlanie && ruchPodpor(wPlanie.pole.podzial, reakcje.map((r) => r.bok!));
+
     let N: Tablica | null = null;
     if (uklad.wzdluz) {
       const pole = nowePole(uklad.wzdluz, x);
@@ -786,14 +830,17 @@ function solverPrzestrzenny(model: Model, uklad: Uklad, podatnosc: Tablica) {
         wydluzenie += mnozniki[i]! * (d.wydluzenie ?? 0);
       });
       domknij(pole);
-      N = pole.V;
+      N = uklad.wzdluz.ogolny ? silaPodluzna(pole, { EA, wydluzenie, silaRysujaca }) : pole.V;
       // Ochłodzona belka między sztywnymi podporami pęka, a wtedy siła już nie rośnie. Ogrzana jest ściskana i granicy nie ma.
       const odTemperatury = Math.min(-EA * wydluzenie, silaRysujaca);
-      if (wydluzenie !== 0) for (const o of uklad.wzdluz.odcinki) if (o.rodzaj === 'przeslo') for (let i = o.od; i <= o.do; i++) N[i]! += odTemperatury;
+      if (wydluzenie !== 0 && !uklad.wzdluz.ogolny) for (const o of uklad.wzdluz.odcinki) if (o.rodzaj === 'przeslo') for (let i = o.od; i <= o.do; i++) N[i]! += odTemperatury;
       dopiszReakcje(pole, N, N, (k, R) => { reakcje[k]!.wzdluz = R; });
     }
     return {
-      sily: { M: wPionieGotowe.M, V: wPionieGotowe.V, T, N, bok: wPlanie && { M: wPlanie.M, V: wPlanie.V } },
+      sily: {
+        M: wPionieGotowe.M, V: wPionieGotowe.V, T, N, bok: wPlanie && { M: wPlanie.M, V: wPlanie.V, ...(podatneWBok && { podatne: podatneWBok }) },
+        ...(podatne && { podatne }),
+      },
       ugiecie: naMilimetry(wPionieGotowe.w), ugiecieBok: wPlanie && naMilimetry(wPlanie.w), reakcje,
     };
   };
@@ -825,18 +872,25 @@ function osiadaniaWezlow(model: Model, podzial: Podzial, mnoznik: number, plaszc
   return Float64Array.from(podzial.wezly, (w) => (w.podpora === null ? 0 : (mnoznik * czesc * model.projekt.belka.podpory[w.podpora]!.osiadanie) / 1000));
 }
 
-/** Bierze podpory leżące na belce, każde miejsce raz. Jedyna podpora nie wyznacza obrotu, więc traktuje ją jak utwierdzenie. */
+/** Położenie węzłów, zanim dojdą obciążenia: osiadanie z projektu i ruch podpór sprężystych. */
+function ruchWezlow(model: Model, podzial: Podzial, mnoznik: number, plaszczyzna: Plaszczyzna, podatne: RuchPodpor | undefined): { osiadania: Float64Array; obroty: Float64Array } {
+  const osiadania = osiadaniaWezlow(model, podzial, mnoznik, plaszczyzna);
+  const obroty = new Float64Array(podzial.wezly.length);
+  if (podatne) {
+    podzial.wezly.forEach((w, k) => {
+      if (w.podpora === null) return;
+      osiadania[k]! += podatne.przesuw[w.podpora]!;
+      obroty[k] = podatne.obrot[w.podpora]!;
+    });
+  }
+  return { osiadania, obroty };
+}
+
+/** Podział belki, o której wiadomo już, że stoi. */
 function podzialDoCalkowania(model: Model, plaszczyzna: Plaszczyzna): Podzial {
-  const L = model.x[model.x.length - 1]!;
-  const zajete = new Set<number>();
-  const podpory = model.projekt.belka.podpory.flatMap((p, indeks) => {
-    const x = zaokraglijX(p.x);
-    const jak = plaszczyzna === 'pion' ? p.rodzaj : podporaWBok(p);
-    if (x > L || zajete.has(x) || jak === 'wolna') return [];
-    zajete.add(x);
-    return [{ indeks, rodzaj: jak === 'utwierdzenie' ? ('utwierdzenie' as const) : ('przegub' as const) }];
-  });
-  return podziel(model, podpory.length === 1 ? [{ ...podpory[0]!, rodzaj: 'utwierdzenie' }] : podpory);
+  const podzial = plaszczyzna === 'pion' ? podzialZginania(model) : podzialZginaniaWBok(model);
+  if (!podzial.ok) throw new Error(podzial.blad.opis);
+  return podzial.wartosc;
 }
 
 function naMilimetry(w: Tablica): Tablica {

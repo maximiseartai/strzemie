@@ -4,6 +4,7 @@
  * Norma daje dwie równoprawne drogi, 4.1(1): tablice i obliczenie. Program liczy obie i nigdy ich nie uśrednia.
  * Wymaganie jest spełnione, gdy spełnia je którakolwiek.
  */
+import { trzyma, zamocowana } from '../podpory.ts';
 import { nazwaBetonu } from '../materialy.ts';
 import type { Model } from '../model.ts';
 import { ilePretow, srednicaStrony } from '../sgn/konstrukcja.ts';
@@ -190,6 +191,7 @@ function pretNarozny({ prety, geometria: { h } }: Model, strona: Strona): Pret |
 function belkaDoTablicy({ model, ustawienia: { strony, oslona, kruszywo } }: PrzekrojWOgniu, { sgn, nosnosci }: BelkaNaZimno, { sily, skrecanie }: WynikWzdluz): BelkaWTablicy | { powod: string } {
   const { x, geometria, beton, projekt: { belka, parametry } } = model;
   const { h, bw, A } = geometria;
+  if (belka.przeguby?.length || belka.podpory.some((p) => !trzyma(p.wiezy.pion))) return { powod: 'Tablice normy nie obejmują belek z przegubami ani z łyżwą. Zostaje obliczenie.' };
   const podpory = [...belka.podpory].sort((a, b) => a.x - b.x);
   const wysieg = Math.max(podpory[0]!.x, belka.dlugosc - podpory.at(-1)!.x);
   if (podpory.length < 2 || wysieg > h / 1000) return { powod: 'Tablice normy nie obejmują wsporników. Zostaje obliczenie.' };
@@ -241,7 +243,7 @@ function belkaDoTablicy({ model, ustawienia: { strony, oslona, kruszywo } }: Prz
 function duzeScinanie({ x, projekt: { belka } }: Model, { Vmin, Vmax }: Obwiednia, VRdmax: Tablica): boolean {
   const podpory = [...belka.podpory].sort((a, b) => a.x - b.x);
   return ([[0, 1], [podpory.length - 1, podpory.length - 2]] as const).some(([skrajna, posrednia]) => {
-    if (podpory[skrajna]!.rodzaj === 'utwierdzenie') return false;
+    if (zamocowana(podpory[skrajna]!)) return false;
     const i = [x.indexOf(podpory[posrednia]!.x), x.lastIndexOf(podpory[posrednia]!.x)];
     return i.some((k) => k >= 0 && Math.max(Vmax[k]!, -Vmin[k]!) > (2 / 3) * VRdmax[k]!);
   });

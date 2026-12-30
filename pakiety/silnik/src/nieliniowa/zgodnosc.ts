@@ -8,7 +8,8 @@
  */
 import type { Model } from '../model.ts';
 import type { StanSprezysty } from '../statyka/belka.ts';
-import { podzialZginania } from '../statyka/uklad.ts';
+import { stanyWlasne } from '../statyka/ogolny.ts';
+import { podzialZginania, type Podzial } from '../statyka/uklad.ts';
 import { przygotujZgodnosc } from '../statyka/zgodnosc.ts';
 import type { SilyWewnetrzne, Tablica } from '../wyniki.ts';
 
@@ -44,35 +45,89 @@ const MAKS_ITERACJI = 60;
 const CIERPLIWOSC = 6;
 const MAKS_PROB_KROKU = 20;
 
+/** Udział jednej niewiadomej w momencie każdej stacji. `nr` = -1 tam, gdzie do stacji nie sięga. */
+interface Wplyw {
+  nr: Int16Array;
+  udzial: Float64Array;
+}
+
+/** Niewiadome belki: jak rozchodzą się po stacjach, o ile zmieniają siłę poprzeczną w odcinku i jak dociskają podpory sprężyste. */
+interface Niewiadome {
+  ile: number;
+  wplywy: Wplyw[];
+  odcinki: { od: number; do: number; przyrostV: (X: Float64Array) => number }[];
+  sprezyny: Sprezyna[];
+}
+
+interface Sprezyna {
+  podpora: number;
+  ruch: 'przesuw' | 'obrot';
+  /** O ile podpora ustępuje od jednostki każdej niewiadomej, m albo rad. */
+  ustepuje: Float64Array;
+  /** Reakcja, która pracuje na tym ruchu, od jednostki każdej niewiadomej. */
+  reakcja: Float64Array;
+}
+
+/**
+ * W zwykłej belce niewiadomą jest moment nad podporą, więc do stacji sięgają najwyżej dwie: z lewego i z prawego końca przęsła.
+ * Przegub, łyżwa i sprężyna wiążą momenty kilku przęseł, więc wtedy każda niewiadoma sięga wszędzie.
+ */
+function niewiadomeBelki({ x }: Model, podzial: Podzial): Niewiadome {
+  const n = x.length;
+  if (!podzial.ogolny) {
+    const z = przygotujZgodnosc(podzial, x, new Float64Array(n).fill(1));
+    if (!('niewiadoma' in z)) throw new Error('Zwykła belka trafiła do układu ogólnego.');
+    const { niewiadoma, nadliczbowe } = z;
+    const [lewy, prawy] = [0, 1].map((): Wplyw => ({ nr: new Int16Array(n).fill(-1), udzial: new Float64Array(n) })) as [Wplyw, Wplyw];
+    const odcinki = podzial.odcinki.flatMap((o, k) => {
+      const [l, p] = [niewiadoma[2 * k]!, niewiadoma[2 * k + 1]!];
+      if (l < 0 && p < 0) return [];
+      for (let i = o.od; i <= o.do; i++) {
+        const s = (x[i]! - x[o.od]!) / o.dlugosc;
+        [lewy.nr[i], prawy.nr[i]] = [l, p];
+        lewy.udzial[i] = l < 0 ? 0 : 1 - s;
+        prawy.udzial[i] = p < 0 ? 0 : s;
+      }
+      return [{ od: o.od, do: o.do, przyrostV: (X: Float64Array) => ((X[p] ?? 0) - (X[l] ?? 0)) / o.dlugosc }];
+    });
+    return { ile: nadliczbowe, wplywy: [lewy, prawy], odcinki, sprezyny: [] };
+  }
+  const stany = stanyWlasne(podzial);
+  const wplywy = stany.map((s, j): Wplyw => {
+    const udzial = new Float64Array(n);
+    podzial.odcinki.forEach((o, k) => {
+      const [A, B] = [s.konce[2 * k]!, s.konce[2 * k + 1]!];
+      for (let i = o.od; i <= o.do; i++) udzial[i] = A + ((B - A) * (x[i]! - x[o.od]!)) / o.dlugosc;
+    });
+    return { nr: new Int16Array(n).fill(j), udzial };
+  });
+  const odcinki = podzial.odcinki.map((o, k) => ({
+    od: o.od, do: o.do, przyrostV: (X: Float64Array) => stany.reduce((v, s, j) => v + (X[j]! * (s.konce[2 * k + 1]! - s.konce[2 * k]!)) / o.dlugosc, 0),
+  }));
+  const sprezyny = podzial.wezly.flatMap((w, i): Sprezyna[] => {
+    if (w.podpora === null) return [];
+    const jedna = (ruch: Sprezyna['ruch'], k: number, reakcja: Float64Array): Sprezyna[] =>
+      (k > 0 && k < Infinity ? [{ podpora: w.podpora!, ruch, reakcja, ustepuje: reakcja.map((r) => r / k) }] : []);
+    return [
+      ...jedna('przesuw', w.sztywnosc, Float64Array.from(stany, (s) => s.sila[i]!)),
+      // Obrót jest dodatni w dół w prawo, a moment podpory działa przeciw niemu.
+      ...jedna('obrot', w.sztywnoscObrotu, Float64Array.from(stany, (s) => -s.moment[i]!)),
+    ];
+  });
+  return { ile: stany.length, wplywy, odcinki, sprezyny };
+}
+
 /** Zwraca funkcję, która z rozwiązania sprężystego robi rozwiązanie zgodne z prawem przekrojów. */
 export function przygotujRedystrybucje(model: Model, prawo: PrawoBelki): (sprezyste: Pick<StanSprezysty, 'sily'>) => SilyWewnetrzne {
   const { x } = model;
   const n = x.length;
   const podzial = podzialZginania(model);
   if (!podzial.ok) throw new Error(podzial.blad.opis);
-  const { niewiadoma, d: { length: ile } } = przygotujZgodnosc(podzial.wartosc, x, new Float64Array(n).fill(1));
+  const { ile, wplywy, odcinki, sprezyny } = niewiadomeBelki(model, podzial.wartosc);
   if (ile === 0) return ({ sily }) => sily;
 
-  // Poprawka momentu w stacji `i` to udzialL·X[lewa] + udzialP·X[prawa], liniowo między końcami przęsła.
-  const lewa = new Int16Array(n).fill(-1);
-  const prawa = new Int16Array(n).fill(-1);
-  const udzialL = new Float64Array(n);
-  const udzialP = new Float64Array(n);
   const waga = new Float64Array(n);
-  const przesla: { od: number; do: number; dlugosc: number }[] = [];
-  podzial.wartosc.odcinki.forEach((o, k) => {
-    const [l, p] = [niewiadoma[2 * k]!, niewiadoma[2 * k + 1]!];
-    if (l < 0 && p < 0) return;
-    przesla.push(o);
-    for (let i = o.od; i <= o.do; i++) {
-      const s = (x[i]! - x[o.od]!) / o.dlugosc;
-      lewa[i] = l;
-      prawa[i] = p;
-      udzialL[i] = l < 0 ? 0 : 1 - s;
-      udzialP[i] = p < 0 ? 0 : s;
-      waga[i] = (x[Math.min(i + 1, o.do)]! - x[Math.max(i - 1, o.od)]!) / 2;
-    }
-  });
+  for (const o of odcinki) for (let i = o.od; i <= o.do; i++) waga[i] = (x[Math.min(i + 1, o.do)]! - x[Math.max(i - 1, o.od)]!) / 2;
 
   // Sztywność, z którą policzono rozwiązanie sprężyste: ono już spełnia zgodność z osiadaniem podpór i temperaturą.
   const EI0 = model.beton.Ecm * model.geometria.I * 1e-9;
@@ -81,7 +136,7 @@ export function przygotujRedystrybucje(model: Model, prawo: PrawoBelki): (sprezy
   const { krzywizna, pochodna, dol, gora } = stan;
 
   const zPoprawkami = (sprezyste: Tablica, poprawki: Float64Array): Tablica =>
-    sprezyste.map((M, i) => M + udzialL[i]! * (poprawki[lewa[i]!] ?? 0) + udzialP[i]! * (poprawki[prawa[i]!] ?? 0));
+    sprezyste.map((M, i) => wplywy.reduce((suma, { nr, udzial }) => suma + udzial[i]! * (poprawki[nr[i]!] ?? 0), M));
 
   return ({ sily }) => {
     const reszta = new Float64Array(ile);
@@ -91,26 +146,31 @@ export function przygotujRedystrybucje(model: Model, prawo: PrawoBelki): (sprezy
       prawo(zPoprawkami(sily.M, proba), stan);
       for (let i = 0; i < n; i++) {
         const r = waga[i]! * (krzywizna[i]! - sily.M[i]! / EI0);
-        if (lewa[i]! >= 0) reszta[lewa[i]!]! += r * udzialL[i]!;
-        if (prawa[i]! >= 0) reszta[prawa[i]!]! += r * udzialP[i]!;
+        for (const { nr, udzial } of wplywy) if (nr[i]! >= 0) reszta[nr[i]!]! += r * udzial[i]!;
+      }
+      // Podpora sprężysta oddaje pracę tak samo jak wygięta belka, tylko w jednym miejscu.
+      for (const { reakcja, ustepuje } of sprezyny) {
+        const ruch = ustepuje.reduce((s, u, j) => s + u * proba[j]!, 0);
+        for (let j = 0; j < ile; j++) reszta[j]! += reakcja[j]! * ruch;
       }
     };
     /** Pochodne niezgodności w ostatnio policzonym stanie, wierszami. */
     const macierz = (): Float64Array => {
       const K = new Float64Array(ile * ile);
       const dodaj = (wiersz: number, stacja: number, c: number): void => {
-        if (lewa[stacja]! >= 0) K[wiersz * ile + lewa[stacja]!]! += c * udzialL[stacja]!;
-        if (prawa[stacja]! >= 0) K[wiersz * ile + prawa[stacja]!]! += c * udzialP[stacja]!;
+        for (const { nr, udzial } of wplywy) if (nr[stacja]! >= 0) K[wiersz * ile + nr[stacja]!]! += c * udzial[stacja]!;
       };
       for (let i = 0; i < n; i++) {
-        for (const [wiersz, udzial] of [[lewa[i]!, udzialL[i]!], [prawa[i]!, udzialP[i]!]] as const) {
+        for (const { nr, udzial } of wplywy) {
+          const wiersz = nr[i]!;
           if (wiersz < 0) continue;
-          dodaj(wiersz, i, waga[i]! * udzial * pochodna[i]!);
+          dodaj(wiersz, i, waga[i]! * udzial[i]! * pochodna[i]!);
           for (const { pochodna: plynie, skad } of [dol, gora]) {
-            if (plynie[i]! > 0) dodaj(wiersz, skad[i]!, waga[i]! * udzial * plynie[i]!);
+            if (plynie[i]! > 0) dodaj(wiersz, skad[i]!, waga[i]! * udzial[i]! * plynie[i]!);
           }
         }
       }
+      for (const { reakcja, ustepuje } of sprezyny) for (let i = 0; i < ile; i++) for (let j = 0; j < ile; j++) K[i * ile + j]! += reakcja[i]! * ustepuje[j]!;
       return K;
     };
 
@@ -148,11 +208,17 @@ export function przygotujRedystrybucje(model: Model, prawo: PrawoBelki): (sprezy
     X = najlepsze.X;
 
     const V = sily.V.slice();
-    for (const { od, do: do_, dlugosc } of przesla) {
-      const przyrost = ((X[prawa[od]!] ?? 0) - (X[lewa[od]!] ?? 0)) / dlugosc;
+    for (const { od, do: do_, przyrostV } of odcinki) {
+      const przyrost = przyrostV(X);
       for (let i = od; i <= do_; i++) V[i]! += przyrost;
     }
-    return { M: zPoprawkami(sily.M, X), V, T: sily.T };
+    const wynik: SilyWewnetrzne = { M: zPoprawkami(sily.M, X), V, T: sily.T };
+    if (sily.podatne) {
+      const podatne = { przesuw: sily.podatne.przesuw.slice(), obrot: sily.podatne.obrot.slice() };
+      for (const { podpora, ruch, ustepuje } of sprezyny) podatne[ruch][podpora]! += ustepuje.reduce((s, u, j) => s + u * X[j]!, 0);
+      wynik.podatne = podatne;
+    }
+    return wynik;
   };
 }
 

@@ -2,6 +2,7 @@
  * Siła poprzeczna przy podporach, 6.2.1(8) i 6.2.2(6). Obciążenie blisko podpory schodzi do niej wprost przez beton,
  * więc strzemiona liczymy na mniejszą siłę niż ta z wykresu. Zmiażdżenie betonu sprawdzamy zawsze na pełną siłę w licu.
  */
+import { niosace, oparta, zamocowana } from '../podpory.ts';
 import { zaokraglijX, type Model, type StrzemionaSekcji } from '../model.ts';
 import { poleKola } from '../przekroj/prety.ts';
 import { miejscaStrzemion } from '../strzemiona.ts';
@@ -34,7 +35,10 @@ export function silaPrzyPodporach(
   // Siła, która schodzi do podpory po lewej, jest dodatnia, a ta do podpory po prawej ujemna. Każdą redukuje inna podpora.
   const doLewej = kierunek(Vmax, 1);
   const doPrawej = kierunek(Vmin, -1);
-  const osiePodpor = belka.podpory.map((p) => zaokraglijX(p.x)).sort((a, b) => a - b);
+  const podpory = niosace(belka.podpory);
+  const osiePodpor = podpory.map((p) => zaokraglijX(p.x)).sort((a, b) => a - b);
+  // Łyżwa nie przekazuje siły poprzecznej, więc wszystko, co stoi przed nią, schodzi do podpory. Tak samo jak na wolnym końcu.
+  const lyzwy = [...belka.podpory.filter((p) => !podpory.includes(p) && zamocowana(p)), ...(belka.przeguby ?? []).filter((g) => g.zwalnia.pion)].map((p) => zaokraglijX(p.x));
   const sily = polozeniaSil(model).filter((a) => !osiePodpor.includes(a));
   // Siła zawieszona od dołu idzie do góry strzemionami, a nie wprost do podpory, więc β jej nie dotyczy.
   const odDolu = polozeniaSil({
@@ -52,13 +56,15 @@ export function silaPrzyPodporach(
     }, 0);
   };
 
-  for (const podpora of belka.podpory) {
+  for (const podpora of podpory) {
     const os = zaokraglijX(podpora.x);
     for (const strona of [doLewej, doPrawej]) {
       const { znak, E } = strona;
       const sasiednie = osiePodpor.filter((a) => (a - os) * znak > 0);
-      const sasiad = znak > 0 ? sasiednie[0] : sasiednie.at(-1);
-      const koniec = znak > 0 ? belka.dlugosc : 0;
+      const najblizsza = znak > 0 ? sasiednie[0] : sasiednie.at(-1);
+      const lyzwa = lyzwy.filter((a) => (a - os) * znak > 0 && (najblizsza === undefined || (najblizsza - a) * znak > 0)).sort((a, b) => (a - b) * znak)[0];
+      const sasiad = lyzwa === undefined ? najblizsza : undefined;
+      const koniec = lyzwa ?? (znak > 0 ? belka.dlugosc : 0);
       const zasieg = sasiad === undefined ? Math.abs(koniec - os) : Math.abs(sasiad - os);
       if (zasieg <= 0) continue;
 
@@ -162,7 +168,7 @@ function polozeniaSil({ projekt }: Pick<Model, 'projekt'>): number[] {
 /** Czy następna podpora na pewno nie utwierdza przęsła: jest przegubem i nie ma za nią kolejnego przęsła. null = wspornik. */
 function przegubPoDrugiejStronie({ projekt: { belka } }: Model, sasiad: number | undefined, znak: number): boolean | null {
   if (sasiad === undefined) return null;
-  return belka.podpory.every((p) => (zaokraglijX(p.x) - sasiad) * znak < 0 || (zaokraglijX(p.x) === sasiad && p.rodzaj === 'przegubowa'));
+  return belka.podpory.every((p) => (zaokraglijX(p.x) - sasiad) * znak < 0 || (zaokraglijX(p.x) === sasiad && oparta(p)));
 }
 
 /**

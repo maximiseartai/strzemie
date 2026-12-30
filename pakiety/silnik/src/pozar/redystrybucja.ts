@@ -14,9 +14,11 @@ export interface BelkaDoRozwiazania {
   /** Moment od obciążenia przy zerowych momentach nad podporami, kNm. W każdej stacji najmniejszy i największy. */
   Mmin: Tablica;
   Mmax: Tablica;
-  /** Które momenty podporowe sięgają do stacji `i` i jaką częścią: pozycje `2i` i `2i + 1`. Udział 0 = żaden. */
+  /** Które momenty podporowe sięgają do stacji `i` i jaką częścią: pozycje od `naStacje·i`. Udział 0 = żaden. */
   podpora: Uint8Array;
   udzial: Tablica;
+  /** Ile ich może sięgać do jednej stacji. Między zwykłymi podporami dwa, a w belce z przegubami albo łyżwami wszystkie. */
+  naStacje: number;
   /** Liczba nieznanych momentów nad podporami. */
   niewiadome: number;
 }
@@ -59,7 +61,7 @@ function gauss(m: Float64Array[]): Float64Array {
  * @param dol nośność przy rozciąganiu dołu w każdej stacji, kNm
  * @param gora przy rozciąganiu góry, dodatnia
  */
-export function nosnoscGraniczna({ Mmin, Mmax, podpora, udzial, niewiadome }: BelkaDoRozwiazania, dol: Tablica, gora: Tablica, poprzednia?: readonly number[]): NosnoscGraniczna {
+export function nosnoscGraniczna({ Mmin, Mmax, podpora, udzial, naStacje, niewiadome }: BelkaDoRozwiazania, dol: Tablica, gora: Tablica, poprzednia?: readonly number[]): NosnoscGraniczna {
   const n = Mmax.length;
   const d = niewiadome + 1;
   let skala = 1e-9;
@@ -77,7 +79,7 @@ export function nosnoscGraniczna({ Mmin, Mmax, podpora, udzial, niewiadome }: Be
     const i = c < n ? c : c - n;
     const M = znak * (c < n ? Mmax[i]! : Mmin[i]!);
     a[0] = Math.abs(M) < zero ? 0 : M;
-    for (const w of [2 * i, 2 * i + 1]) if (udzial[w] !== 0) a[podpora[w]! + 1]! += znak * udzial[w]!;
+    for (let w = naStacje * i; w < naStacje * (i + 1); w++) if (udzial[w] !== 0) a[podpora[w]! + 1]! += znak * udzial[w]!;
     return a;
   };
   const granica = (c: number): number => (c < n ? dol[c]! : c < 2 * n ? gora[c - n]! : BEZ_GRANIC);
@@ -96,7 +98,8 @@ export function nosnoscGraniczna({ Mmin, Mmax, podpora, udzial, niewiadome }: Be
     let najgorzej = -zero;
     const lambda = y[0]!;
     for (let i = 0; i < n; i++) {
-      const podporowy = niewiadome === 0 ? 0 : udzial[2 * i]! * y[podpora[2 * i]! + 1]! + udzial[2 * i + 1]! * y[podpora[2 * i + 1]! + 1]!;
+      let podporowy = 0;
+      if (niewiadome > 0) for (let w = naStacje * i; w < naStacje * (i + 1); w++) podporowy += udzial[w]! * y[podpora[w]! + 1]!;
       const [max, min] = [Mmax[i]!, Mmin[i]!];
       const naDole = dol[i]! - (max < zero && max > -zero ? 0 : lambda * max) - podporowy;
       const naGorze = gora[i]! + (min < zero && min > -zero ? 0 : lambda * min) + podporowy;

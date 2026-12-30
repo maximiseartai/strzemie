@@ -6,16 +6,21 @@
  * Klasyczny MES z węzłem w każdej stacji traci na uwarunkowaniu macierzy 8 do 9 cyfr przy 160 elementach.
  * Tu sztywność wchodzi tylko do kilku niewiadomych, a całki po stacjach są dokładne dla stałego EI.
  *
+ * Belka z przegubami, łyżwami albo sprężynami nie mieści się w tym schemacie i idzie do `ogolny.ts`.
+ *
  * Wewnątrz modułu: ugięcie w m, obrót w' dodatni w dół w prawo, krzywizna w'' = -kappa.
  */
 import type { Tablica } from '../wyniki.ts';
-import type { Odcinek, Podzial } from './uklad.ts';
+import { calkujOdcinek, podatnoscKoncow, przesunSztywno, type Os } from './calkowanie.ts';
+import { przygotujOgolny, stanyWlasne, uzgodnijOgolnie, type UkladOgolny } from './ogolny.ts';
+import type { Podzial } from './uklad.ts';
 
-export interface Zgodnosc {
+export type Zgodnosc = Zwykla | (UkladOgolny & { nadliczbowe: number });
+
+interface Zwykla extends Os {
   podzial: Podzial;
-  x: Tablica;
-  /** 1/EI w stacjach, 1/(kNm²). */
-  podatnosc: Tablica;
+  /** Tyle momentów nie wynika z samej równowagi. */
+  nadliczbowe: number;
   /** Dla odcinka `k` od `4k`: obroty lewego i prawego końca przęsła od jednostkowych momentów na lewym i prawym końcu. */
   F: Float64Array;
   /** Numer niewiadomej na lewym (`2k`) i prawym (`2k + 1`) końcu odcinka `k`, -1 gdy moment wynika z równowagi. */
@@ -39,9 +44,17 @@ export interface Krzywizny {
   momentyKoncow: Float64Array;
   /** Przemieszczenia węzłów w dół, m. */
   osiadania: Float64Array;
+  /** Siły i momenty przyłożone dokładnie w węzłach. Zwykła belka ma je już w reakcjach i w `momentyKoncow`. Brak = zera. */
+  silaWezla?: Tablica;
+  momentWezla?: Tablica;
+  /** Wymuszony obrót podpór, rad. Brak = zera. */
+  obroty?: Float64Array;
+  /** O ile przesuwa się koniec każdego odcinka względem początku ponad to, co wynika z wygięcia, m, np. od ścinania. Tylko układ ogólny. */
+  przesuniecia?: Float64Array;
 }
 
 export function przygotujZgodnosc(podzial: Podzial, x: Tablica, podatnosc: Tablica): Zgodnosc {
+  if (podzial.ogolny) return { ...przygotujOgolny(podzial, { x, podatnosc }), nadliczbowe: stanyWlasne(podzial).length };
   const { odcinki, wezly } = podzial;
   const n = x.length;
   const niewiadoma = new Int16Array(2 * odcinki.length).fill(-1);
@@ -54,8 +67,8 @@ export function przygotujZgodnosc(podzial: Podzial, x: Tablica, podatnosc: Tabli
     if (wezly[k + 1]!.rodzaj === 'utwierdzenie' || odcinki[k + 1]?.rodzaj === 'przeslo') niewiadoma[2 * k + 1] = ile++;
   });
 
-  const z: Zgodnosc = {
-    podzial, x, podatnosc, niewiadoma,
+  const z: Zwykla = {
+    podzial, x, podatnosc, niewiadoma, nadliczbowe: ile,
     F: new Float64Array(4 * odcinki.length),
     d: new Float64Array(ile), g: new Float64Array(ile), m: new Float64Array(ile),
     bufor: {
@@ -63,20 +76,10 @@ export function przygotujZgodnosc(podzial: Podzial, x: Tablica, podatnosc: Tabli
       obrot: new Float64Array(wezly.length), w: new Float64Array(n),
     },
   };
-  const zera = new Float64Array(n);
-  const ksztalt = new Float64Array(n);
+  const robocze = { ksztalt: new Float64Array(n), zera: new Float64Array(n), w: z.bufor.w, koniec: z.bufor.koniec };
   odcinki.forEach((o, k) => {
     if (o.rodzaj !== 'przeslo') return;
-    for (const strona of [0, 1]) {
-      for (let i = o.od; i <= o.do; i++) {
-        const s = (x[i]! - x[o.od]!) / o.dlugosc;
-        ksztalt[i] = strona === 0 ? 1 - s : s;
-      }
-      calkujOdcinek(z, o, ksztalt, zera, zera, 0, z.bufor.w);
-      const obrotLewy = -z.bufor.koniec[1]! / o.dlugosc;
-      z.F[4 * k + strona] = obrotLewy;
-      z.F[4 * k + 2 + strona] = -z.bufor.koniec[0]! - obrotLewy;
-    }
+    podatnoscKoncow(z, o, z.F, 4 * k, robocze);
     const lewa = niewiadoma[2 * k]!;
     const prawa = niewiadoma[2 * k + 1]!;
     if (lewa >= 0) z.d[lewa]! += z.F[4 * k]!;
@@ -95,6 +98,10 @@ export function przygotujZgodnosc(podzial: Podzial, x: Tablica, podatnosc: Tabli
 
 /** Wyznacza brakujące momenty, dopisuje ich udział do `M` i `V` i zapisuje ugięcie (m) do `w`. */
 export function uzgodnij(z: Zgodnosc, p: Krzywizny, w: Tablica): void {
+  if ('rozklad' in z) {
+    uzgodnijOgolnie(z, p, w);
+    return;
+  }
   const { podzial: { odcinki, wezly }, x, F, niewiadoma, d, g, m } = z;
   const { prawaStrona: X, koniec, obrot } = z.bufor;
   const { M, V, qa, qb, momentyKoncow: znane, osiadania, wymuszona } = p;
@@ -105,7 +112,7 @@ export function uzgodnij(z: Zgodnosc, p: Krzywizny, w: Tablica): void {
     const lewa = niewiadoma[2 * k]!;
     const prawa = niewiadoma[2 * k + 1]!;
     if (lewa < 0 && prawa < 0) continue;
-    calkujOdcinek(z, o, M, qa, qb, wymuszona, w);
+    calkujOdcinek(z, o, M, qa, qb, wymuszona, w, koniec);
     const cieciwa = (osiadania[k + 1]! - osiadania[k]!) / o.dlugosc;
     const obrotLewy = -koniec[1]! / o.dlugosc;
     const obrotPrawy = -koniec[0]! - obrotLewy;
@@ -132,61 +139,26 @@ export function uzgodnij(z: Zgodnosc, p: Krzywizny, w: Tablica): void {
       M[o.do]! += B;
       V[o.do]! += dV;
     }
-    calkujOdcinek(z, o, M, qa, qb, wymuszona, w);
+    calkujOdcinek(z, o, M, qa, qb, wymuszona, w, koniec);
     const obrotLewy = (osiadania[k + 1]! - osiadania[k]! - koniec[1]!) / o.dlugosc;
     obrot[k] = obrotLewy;
     obrot[k + 1] = obrotLewy + koniec[0]!;
-    przesunSztywno(z, o, w, osiadania[k]!, obrotLewy);
+    przesunSztywno(x, o, w, osiadania[k]!, obrotLewy);
     w[o.do] = osiadania[k + 1]!;
   }
 
   for (let k = 0; k < odcinki.length; k++) {
     const o = odcinki[k]!;
     if (o.rodzaj === 'przeslo') continue;
-    calkujOdcinek(z, o, M, qa, qb, wymuszona, w);
+    calkujOdcinek(z, o, M, qa, qb, wymuszona, w, koniec);
     const podpora = o.rodzaj === 'wspornikLewy' ? k + 1 : k;
     const obrotPodpory = wezly[podpora]!.rodzaj === 'utwierdzenie' ? 0 : obrot[podpora]!;
     if (o.rodzaj === 'wspornikPrawy') {
-      przesunSztywno(z, o, w, osiadania[podpora]!, obrotPodpory);
+      przesunSztywno(x, o, w, osiadania[podpora]!, obrotPodpory);
     } else {
       const obrotKonca = obrotPodpory - koniec[0]!;
-      przesunSztywno(z, o, w, osiadania[podpora]! - koniec[1]! - obrotKonca * o.dlugosc, obrotKonca);
+      przesunSztywno(x, o, w, osiadania[podpora]! - koniec[1]! - obrotKonca * o.dlugosc, obrotKonca);
       w[o.do] = osiadania[podpora]!;
     }
   }
-}
-
-/**
- * Całkuje krzywiznę od lewego końca odcinka przy zerowym ugięciu i obrocie na początku.
- * Obrót i ugięcie końca trafiają do `bufor.koniec`. Krzywizna między stacjami jest liniowa, a wybrzuszenie
- * momentu od obciążenia liniowego na elemencie dochodzi z wzoru zamkniętego.
- */
-function calkujOdcinek(z: Zgodnosc, o: Odcinek, M: Tablica, qa: Tablica, qb: Tablica, wymuszona: number, w: Tablica): void {
-  const { x, podatnosc: f } = z;
-  let obrot = 0;
-  let ugiecie = 0;
-  let xa = x[o.od]!;
-  let fa = f[o.od]!;
-  let ka = M[o.od]! * fa + wymuszona;
-  w[o.od] = 0;
-  for (let i = o.od; i < o.do; i++) {
-    const xb = x[i + 1]!;
-    const fb = f[i + 1]!;
-    const kb = M[i + 1]! * fb + wymuszona;
-    const h = xb - xa;
-    const wybrzuszenie = (h * h * (fa + fb)) / 2;
-    ugiecie += h * (obrot - h * ((2 * ka + kb) / 6 + (wybrzuszenie * (8 * qa[i]! + 7 * qb[i]!)) / 360));
-    obrot -= h * ((ka + kb) / 2 + (wybrzuszenie * (qa[i]! + qb[i]!)) / 24);
-    w[i + 1] = ugiecie;
-    xa = xb;
-    fa = fb;
-    ka = kb;
-  }
-  z.bufor.koniec[0] = obrot;
-  z.bufor.koniec[1] = ugiecie;
-}
-
-function przesunSztywno(z: Zgodnosc, o: Odcinek, w: Tablica, w0: number, obrot: number): void {
-  const x0 = z.x[o.od]!;
-  for (let i = o.od; i <= o.do; i++) w[i]! += w0 + obrot * (z.x[i]! - x0);
 }

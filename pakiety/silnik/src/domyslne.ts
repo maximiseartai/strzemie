@@ -1,4 +1,5 @@
 /** Wartości startowe nowego projektu: belka stropowa 6 m, beton C30/37, stal B500SP. */
+import { RODZAJE_PODPOR } from './podpory.ts';
 import type { Parametry, Projekt, Przekroj } from './schemat.ts';
 
 /** Kształty, między którymi wybiera użytkownik. Teowy odwrócony to teowy z półką na dole, ale układa się go i liczy inaczej. */
@@ -51,7 +52,7 @@ export const GAMMA_C_Z_BADAN = { mnoznik: 0.85, najmniej: 1.3 } as const;
 
 /**
  * Wartości pól, których projekt może nie mieć, bo powstał przed ich dodaniem. Zakotwienie zależy od podpory, liczy je `dlugoscZaLicem`.
- * To, jak podpory trzymają belkę w bok i wzdłuż, też zależy od podpór: `podporaWBok` i `podporyWzdluz` w `przekroj/kierunek.ts`.
+ * To, jak podpora trzyma belkę w bok, zależy od tego, jak trzyma ją w pionie: `podporaWBok` w `przekroj/kierunek.ts`.
  * Silnik i ekran biorą je stąd, więc puste pole znaczy wszędzie to samo.
  */
 export const DOMYSLNE = {
@@ -66,8 +67,8 @@ export function nowyProjekt(): Projekt {
     belka: {
       dlugosc: 6,
       podpory: [
-        { id: 'A', x: 0, rodzaj: 'przegubowa', blokujeSkrecanie: true, szerokosc: 250, osiadanie: 0 },
-        { id: 'B', x: 6, rodzaj: 'przegubowa', blokujeSkrecanie: true, szerokosc: 250, osiadanie: 0 },
+        { id: 'A', x: 0, wiezy: RODZAJE_PODPOR.przegubowaNieprzesuwna.wiezy, blokujeSkrecanie: true, szerokosc: 250, osiadanie: 0 },
+        { id: 'B', x: 6, wiezy: RODZAJE_PODPOR.przegubowaPrzesuwna.wiezy, blokujeSkrecanie: true, szerokosc: 250, osiadanie: 0 },
       ],
     },
     przekroj: { ksztalt: 'prostokat', b: 300, h: 500 },

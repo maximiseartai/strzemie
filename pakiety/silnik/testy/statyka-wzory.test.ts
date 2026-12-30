@@ -2,6 +2,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { nowyProjekt, zbudujModel, type Obciazenie, type Projekt } from '../src/index.ts';
+import { podpora } from './pomoc.ts';
 import { przypadkiPodstawowe, rozwiazZeSztywnoscia } from '../src/statyka/belka.ts';
 
 type ObciazenieWzoru =
@@ -39,8 +40,7 @@ function projektSchematu({ dane_wejsciowe: d, oczekiwane, ekstrema_numeryczne = 
   p.ciezarWlasny = false;
   p.belka = {
     dlugosc: L,
-    podpory: d.podpory.map((s, i) => ({
-      id: `P${i + 1}`, x: m(s.x_mm), rodzaj: s.typ === 'przegub' ? 'przegubowa' : 'utwierdzenie',
+    podpory: d.podpory.map((s, i) => podpora(`P${i + 1}`, m(s.x_mm), s.typ === 'przegub' ? 'przegubowaNieprzesuwna' : 'utwierdzenie', {
       blokujeSkrecanie: s.skret_zablokowany ?? false, szerokosc: 0, osiadanie: s.osiadanie_mm ?? 0,
     })),
   };

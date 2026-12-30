@@ -12,6 +12,7 @@ import { odksztalcenie } from '../sgu/rownowaga.ts';
 import { ID_CIEZARU_WLASNEGO, ID_OSIADANIA, przypadkiPodstawowe } from '../statyka/belka.ts';
 import { wspolczynnikiStanu, zlozStan } from '../statyka/kombinacje.ts';
 import { rozlozSkrecanie } from '../statyka/skrecanie.ts';
+import { niosace } from '../podpory.ts';
 import { podzialZginania } from '../statyka/uklad.ts';
 import { uwagiUnoszenia } from '../statyka/unoszenie.ts';
 import type {
@@ -142,7 +143,7 @@ const samKatownik = ({ przestrzen, projekt }: Model): boolean =>
 /** Rozpiętość najdłuższego przęsła albo podwójny wysięg wspornika, m. */
 function najdluzszaCzesc(model: Model): number {
   const podzial = podzialZginania(model);
-  return podzial.ok ? Math.max(...podzial.wartosc.odcinki.map((o) => (o.rodzaj === 'przeslo' ? 1 : 2) * o.dlugosc)) : 0;
+  return podzial.ok ? Math.max(...podzial.wartosc.przesla.map((o) => (o.rodzaj === 'przeslo' ? 1 : 2) * o.dlugosc)) : 0;
 }
 
 function doprowadzDoZniszczenia(pelny: Model, materialy: Materialy): { ok: true; belka: Obciazona } | { ok: false; powod: string } {
@@ -170,11 +171,14 @@ function doprowadzDoZniszczenia(pelny: Model, materialy: Materialy): { ok: true;
     : (sily: SilyWewnetrzne, nosnoscM: (i: number) => number) => stanScinania(model, sily, nosnoscM);
   const sprezyste = (mnoznik: number): SilyWewnetrzne => {
     const suma = (a: Float64Array, b: Float64Array) => a.map((v, i) => v + mnoznik * b[i]!);
-    return { M: suma(stale.M, rosnace.M), V: suma(stale.V, rosnace.V), T: suma(stale.T, rosnace.T) };
+    return {
+      M: suma(stale.M, rosnace.M), V: suma(stale.V, rosnace.V), T: suma(stale.T, rosnace.T),
+      ...(stale.podatne && rosnace.podatne && { podatne: { przesuw: suma(stale.podatne.przesuw, rosnace.podatne.przesuw), obrot: suma(stale.podatne.obrot, rosnace.podatne.obrot) } }),
+    };
   };
   const stanPrzy = (mnoznik: number): StanBelki => {
-    const { M, V, T } = redystrybuuj({ sily: sprezyste(mnoznik) });
-    const sily = { M, V, T: rozlozSkrecanie(model, T, skret) };
+    const poRedystrybucji = redystrybuuj({ sily: sprezyste(mnoznik) });
+    const sily: SilyWewnetrzne = { ...poRedystrybucji, T: rozlozSkrecanie(model, poRedystrybucji.T, skret) };
     let policzone: StanScinania | undefined;
     return { sily, scinanie: () => (policzone ??= policzScinanie(sily, (i) => przekroje.w(i, sily.M[i]!).nosnosc)) };
   };
@@ -242,7 +246,7 @@ const bezRemisu = () => 0;
  * Rysa ukośna otwiera się na końcu tego odcinka, najdalej od podpory.
  */
 const odPodpory = ({ x, projekt: { belka } }: Model) => (stacja: number): number =>
-  Math.min(...belka.podpory.map((p) => Math.abs(p.x - x[stacja]!)));
+  Math.min(...niosace(belka.podpory).map((p) => Math.abs(p.x - x[stacja]!)));
 
 const metry = (x: number): string => `${pl(x, 2)} m`;
 

@@ -130,9 +130,9 @@ const taSamaHistoria = (M: Tablica, { min, max }: Zakres): boolean => {
 function* kandydaci(model: Model, przypadki: readonly Przypadek[]): Generator<number[]> {
   const podzial = podzialZginania(model);
   if (!podzial.ok) return;
-  const { odcinki, wezly } = podzial.wartosc;
+  const { przesla, wezly } = podzial.wartosc;
   const { x } = model;
-  const wDol = odcinki.map((o) => {
+  const wDol = przesla.map((o) => {
     const i = stacjaPorownania(x, o);
     return przypadki.map((p) => odCieciwy(x, p.ugiecie, o, i));
   });
@@ -140,13 +140,13 @@ function* kandydaci(model: Model, przypadki: readonly Przypadek[]): Generator<nu
     yield skutki;
     yield skutki.map((w) => -w);
   }
-  if (odcinki.length === 1) return;
+  if (przesla.length === 1) return;
   // Po zarysowaniu wpływ dalekiego przęsła może zmienić znak, więc to samo sprawdzamy bez niego.
-  for (const blisko of zBliska(odcinki.length, przypadki)) for (const znak of [1, -1]) yield wDol[blisko.nr]!.map((w, k) => (blisko.dziala(k) ? znak * w : -1));
+  for (const blisko of zBliska(przesla.length, przypadki)) for (const znak of [1, -1]) yield wDol[blisko.nr]!.map((w, k) => (blisko.dziala(k) ? znak * w : -1));
   for (const { lewa, prawa } of wezly) if (lewa >= 0 && prawa < x.length) yield przypadki.map((p) => -p.sily.M[lewa]!);
   // Obciążenie bez przydzielonego przęsła, np. przejazd albo temperatura, działa tam, gdzie wygina oglądane przęsło.
   const wSwoim = (p: Przypadek, k: number, domyslne: number) => wDol[p.przeslo ?? domyslne]![k]!;
-  for (let nr = 0; nr < odcinki.length; nr++) yield przypadki.map((p, k) => ((p.przeslo ?? nr) === nr ? wSwoim(p, k, nr) : -1));
+  for (let nr = 0; nr < przesla.length; nr++) yield przypadki.map((p, k) => ((p.przeslo ?? nr) === nr ? wSwoim(p, k, nr) : -1));
   yield przypadki.map((p, k) => wSwoim(p, k, 0));
   yield przypadki.map(() => -1);
 }

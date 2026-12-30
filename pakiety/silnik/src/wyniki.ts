@@ -23,7 +23,15 @@ export interface SilyWewnetrzne {
   V: Tablica;
   T: Tablica;
   N?: Tablica | null;
-  bok?: { M: Tablica; V: Tablica } | null;
+  bok?: { M: Tablica; V: Tablica; podatne?: RuchPodpor } | null;
+  /** Brak = wszystkie podpory są sztywne. */
+  podatne?: RuchPodpor;
+}
+
+/** O ile te siły ugięły podpory sprężyste: w dół, m, i na obrót, rad, dodatni w dół w prawo. Po jednej liczbie na podporę, sztywna ma zero. */
+export interface RuchPodpor {
+  przesuw: Tablica;
+  obrot: Tablica;
 }
 
 export interface Obwiednia {

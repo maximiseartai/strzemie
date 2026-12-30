@@ -4,6 +4,7 @@
  * Położenia prętów pochodzą z modelu, a miejsca strzemion ze `strzemiona.ts`, czyli te same, które sprawdzają warunki. Model kończy belkę w osi podpory
  * albo w licu ściany, a prawdziwy pręt idzie dalej, więc dodajemy to, co wchodzi w podporę, zagięcia i zakłady.
  */
+import { zamocowana } from '../podpory.ts';
 import { analizuj } from '../analizuj.ts';
 import { zaokraglijX, type Model } from '../model.ts';
 import { strzemionaPolek, strzemionaSrodnikow, type Punkt, type Strona } from '../przekroj/geometria.ts';
@@ -182,7 +183,7 @@ function koniecGrupy(model: Model, analiza: Analiza, g: GrupaPretow, znak: 1 | -
   const zaLicem = Math.max(0, dlugoscZaLicem(podpora, otulina));
   // Gdy podano długość większą od podpory, reszta pręta musi być zagięta.
   const naProsto = podpora.szerokosc > 0 ? Math.min(zaLicem, Math.max(0, podpora.szerokosc - otulina)) : zaLicem;
-  const lico = podpora.rodzaj === 'utwierdzenie' ? podpora.x : podpora.x + (znak * podpora.szerokosc) / 2000;
+  const lico = zamocowana(podpora) ? podpora.x : podpora.x + (znak * podpora.szerokosc) / 2000;
   const ramieWOsi = g.polozenie === 'bok' ? 0 : zaLicem > naProsto ? zaLicem - naProsto : brakujaceRamie(model, analiza, g, podpora, zaLicem);
   return { x: lico - (znak * naProsto) / 1000, ramie: ramieWOsi > 0 ? wGore10(ramieWOsi + potracenie90(g.srednica)) : 0 };
 }
@@ -192,7 +193,7 @@ function koniecGrupy(model: Model, analiza: Analiza, g: GrupaPretow, znak: 1 | -
  * i najgorszą grupę, więc pozostałe dostają co najmniej tyle, ile potrzebują.
  */
 function brakujaceRamie(model: Model, analiza: Analiza, g: GrupaPretow, podpora: Podpora, zaLicem: number): number {
-  const wSciane = podpora.rodzaj === 'utwierdzenie';
+  const wSciane = zamocowana(podpora);
   const strona: Strona = !wSciane ? 'dol' : -Math.min(...przyPodporze(model, podpora, analiza.sgnPrzesunieta.Mmin))
     > Math.max(...przyPodporze(model, podpora, analiza.sgnPrzesunieta.Mmax)) ? 'gora' : 'dol';
   if (g.polozenie !== strona) return 0;

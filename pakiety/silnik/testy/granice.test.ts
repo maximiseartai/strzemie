@@ -339,7 +339,7 @@ describe('dziwne dane', () => {
         q.srodowisko.wiekObciazenia = r.z([0.5, 3, 28]);
         q.zbrojenie.prety = q.zbrojenie.prety.filter(() => r.los() < 0.7).map((b) => ({ ...b, odX: r.z([0, L / 4]), srednica: r.z([8, 40]) }));
         q.zbrojenie.strzemiona = q.zbrojenie.strzemiona.filter(() => r.los() < 0.7);
-        q.belka.podpory.forEach((s) => { s.rodzaj = r.z(['przegubowa', 'utwierdzenie']); s.szerokosc = r.z([0, 20, 250]); });
+        q.belka.podpory.forEach((s) => { s.wiezy.obrot = r.z(['wolny', 'zablokowany']); s.szerokosc = r.z([0, 20, 250]); });
       });
       const w = analizuj(p);
       if (!w.ok) continue;

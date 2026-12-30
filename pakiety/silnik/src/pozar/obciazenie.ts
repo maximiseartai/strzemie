@@ -2,10 +2,13 @@
  * Obciążenie belki w pożarze: kombinacja wyjątkowa bez współczynników bezpieczeństwa,
  * E_d,fi = ΣG_k + ψ_1·Q_k,1 + Σψ_2,i·Q_k,i, PN-EN 1991-1-2, 4.3.1. Sam pożar sił nie zwiększa, 2.4.2.
  */
+import { zamocowana } from '../podpory.ts';
 import { zaokraglijX, type Model } from '../model.ts';
 import type { Przypadek } from '../statyka/belka.ts';
 import { obwiedniaSgn } from '../statyka/kombinacje.ts';
 import type { Obwiednia, Tablica } from '../wyniki.ts';
+import { stanyWlasne } from '../statyka/ogolny.ts';
+import { podzialZginania, type Podzial } from '../statyka/uklad.ts';
 import type { BelkaDoRozwiazania } from './redystrybucja.ts';
 
 /**
@@ -39,8 +42,10 @@ interface Koniec {
 export function belkaSwobodna(model: Model, przypadki: readonly Przypadek[], sily: Obwiednia): BelkaDoRozwiazania {
   const { x, projekt: { belka } } = model;
   const n = x.length;
+  const podzial = podzialZginania(model);
+  if (podzial.ok && podzial.wartosc.ogolny) return swobodnaZPrzegubami(model, przypadki, sily, podzial.wartosc);
   const podpory = belka.podpory
-    .map((p) => ({ x: zaokraglijX(p.x), utwierdzona: p.rodzaj === 'utwierdzenie' }))
+    .map((p) => ({ x: zaokraglijX(p.x), utwierdzona: zamocowana(p) }))
     .filter((p) => p.x >= 0 && p.x <= x[n - 1]!)
     .sort((a, b) => a.x - b.x);
   const podpora = new Uint8Array(2 * n);
@@ -78,9 +83,41 @@ export function belkaSwobodna(model: Model, przypadki: readonly Przypadek[], sil
     return { ...p, sily: { M, V: puste, T: puste } };
   });
   const { Mmin, Mmax } = obwiedniaPozaru(model, swobodne);
-  return { Mmin, Mmax, podpora, udzial, niewiadome };
+  return { Mmin, Mmax, podpora, udzial, naStacje: 2, niewiadome };
+}
+
+/**
+ * To samo w belce z przegubami, łyżwami albo sprężynami. Zmienić mogą się tam tylko takie rozkłady momentów, które same są w równowadze,
+ * a każdy z nich sięga zwykle przez kilka przęseł.
+ */
+function swobodnaZPrzegubami(model: Model, przypadki: readonly Przypadek[], sily: Obwiednia, podzial: Podzial): BelkaDoRozwiazania {
+  const { x } = model;
+  const n = x.length;
+  const stany = stanyWlasne(podzial);
+  if (stany.length === 0) return belkaSprezysta(sily);
+  const naStacje = stany.length;
+  const podpora = Uint8Array.from({ length: naStacje * n }, (_, i) => i % naStacje);
+  const udzial = new Float64Array(naStacje * n);
+  podzial.odcinki.forEach((o, k) => {
+    for (let i = o.od; i <= o.do; i++) {
+      const ksi = (x[i]! - x[o.od]!) / o.dlugosc;
+      stany.forEach((s, j) => { udzial[naStacje * i + j] = s.konce[2 * k]! * (1 - ksi) + s.konce[2 * k + 1]! * ksi; });
+    }
+  });
+  const puste = new Float64Array(0);
+  const swobodne = przypadki.map((p) => {
+    const M = p.sily.M.slice();
+    stany.forEach((s, j) => {
+      const odcinek = podzial.odcinki[s.koniec >> 1]!;
+      const nadliczbowy = p.sily.M[s.koniec % 2 === 0 ? odcinek.od : odcinek.do]!;
+      for (let i = 0; i < n; i++) M[i]! -= nadliczbowy * udzial[naStacje * i + j]!;
+    });
+    return { ...p, sily: { M, V: puste, T: puste } };
+  });
+  const { Mmin, Mmax } = obwiedniaPozaru(model, swobodne);
+  return { Mmin, Mmax, podpora, udzial, naStacje, niewiadome: naStacje };
 }
 
 /** Belka, w której momenty zostają takie jak w obliczeniach sprężystych. */
 export const belkaSprezysta = ({ Mmin, Mmax }: { Mmin: Tablica; Mmax: Tablica }): BelkaDoRozwiazania =>
-  ({ Mmin, Mmax, podpora: new Uint8Array(2 * Mmax.length), udzial: new Float64Array(2 * Mmax.length), niewiadome: 0 });
+  ({ Mmin, Mmax, podpora: new Uint8Array(2 * Mmax.length), udzial: new Float64Array(2 * Mmax.length), naStacje: 2, niewiadome: 0 });

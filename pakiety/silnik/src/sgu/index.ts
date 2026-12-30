@@ -2,6 +2,7 @@
  * Sprawdzenia stanów granicznych użytkowalności wg rozdziału 7 PN-EN 1992-1-1 z polskim załącznikiem krajowym.
  * Każde bierze najgorszy układ obciążeń dla swojego miejsca (`uklady.ts`), a ślad mówi, który to układ.
  */
+import { oparta } from '../podpory.ts';
 import { DOMYSLNE } from '../domyslne.ts';
 import type { Model, Sekcja } from '../model.ts';
 import { indeksNajwiekszego, nieDotyczy, pl, sprawdzenie, tex, wGore, type Strona } from '../sgn/wspolne.ts';
@@ -317,7 +318,7 @@ function uwagiPretowWPolce({ model, momenty: { charakterystyczna: { min } } }: U
   const skrajne = [Math.min(...osie), Math.max(...osie)];
   for (const p of belka.podpory) {
     const i = x.findIndex((v) => v >= p.x - 1e-6);
-    const posrednia = p.rodzaj === 'przegubowa' && !skrajne.includes(p.x);
+    const posrednia = oparta(p) && !skrajne.includes(p.x);
     if (!posrednia || i < 0 || -min[i]! <= 1e-6 * skala) continue;
     const luka = lukaWPolce(geometriaRys(model, sekcjaW(model, i), 'gora'));
     if (!luka) continue;
@@ -412,7 +413,7 @@ function zbrojenieNaRysy({ model, momenty: { charakterystyczna: { min, max } } }
   });
 }
 
-const nazwaPrzesla = ({ odcinek: { rodzaj }, numer }: UgieciePrzesla): string => nazwaCzesci(rodzaj, numer);
+const nazwaPrzesla = ({ odcinek, numer }: UgieciePrzesla): string => nazwaCzesci(odcinek, numer);
 
 function ugiecie({ model, przypadki }: Uzytkowanie, p: UgieciePrzesla & { uklad: UkladUgiecia }): Zadanie {
   const { pola: quasi, mnozniki, Mrys: historia } = p.uklad;
@@ -440,7 +441,7 @@ function ugiecie({ model, przypadki }: Uzytkowanie, p: UgieciePrzesla & { uklad:
           wzor: String.raw`f = \iint \kappa(x)\,dx^2`, podstawienie: String.raw`\alpha_e = ${tex(alfaE, 2)},\ \varepsilon_{cs} = ${tex(epsCs * 1000, 3)}\ ‰`,
         }, {
           symbol: 'f_{lim}', punkt: '7.4.1(4)', jednostka: 'mm', wynik: p.granica,
-          opis: p.odcinek.rodzaj === 'przeslo' ? 'Ugięcie dopuszczalne.' : 'Ugięcie dopuszczalne. Wspornik porównujemy z podwójną długością, bo wygina się jak połowa przęsła.',
+          opis: p.odcinek.rodzaj === 'przeslo' ? 'Ugięcie dopuszczalne.' : p.odcinek.prowadzony ? 'Ugięcie dopuszczalne. Belkę do łyżwy porównujemy z podwójną długością, bo to połowa symetrycznego przęsła.' : 'Ugięcie dopuszczalne. Wspornik porównujemy z podwójną długością, bo wygina się jak połowa przęsła.',
           wzor: String.raw`f_{lim} = \frac{L}{${tex(n, 0)}}`, podstawienie: String.raw`\frac{${tex(p.L * 1000, 0)}}{${tex(n, 0)}}`,
         });
       }

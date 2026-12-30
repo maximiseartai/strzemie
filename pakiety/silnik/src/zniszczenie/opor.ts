@@ -1,4 +1,5 @@
 /** Opór złącza w chwili zniszczenia: siły z próby rozłożone na beton, pręty i strzemiona. SI: N, m. */
+import { oparta } from '../podpory.ts';
 import { zaokraglijX, type Model } from '../model.ts';
 import { krzywaMK } from '../nieliniowa/krzywa-mk.ts';
 import type { PretWPrzekroju } from '../przekroj/prety.ts';
@@ -76,7 +77,7 @@ export function utworzZlacze(model: Model, proba: Proba, pola: PolaStanu, { pekn
 
   // Siły, które złącze przenosi w chwili nośności: z wykresów próby, poprawione o ładunki leżące między pionem a rysą.
   const xs = zaokraglijX(ukosne ? p.xSrodka : p.x);
-  const nadPodpora = model.projekt.belka.podpory.some((q) => q.rodzaj === 'przegubowa' && Math.abs(q.x - xs) < 1e-6);
+  const nadPodpora = model.projekt.belka.podpory.some((q) => oparta(q) && Math.abs(q.x - xs) < 1e-6);
   let V = nadPodpora ? 0 : wartosc(model.x, pola.sily.V, xs, 'lewa') * 1000;
   let M = wartosc(model.x, pola.sily.M, xs, 'lewa') * 1000;
   if (!nadPodpora && a >= 0 && b >= 0) {

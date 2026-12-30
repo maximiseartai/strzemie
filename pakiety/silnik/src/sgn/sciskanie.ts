@@ -6,6 +6,7 @@
 import type { Model, Sekcja } from '../model.ts';
 import type { Plaszczyzna } from '../przekroj/kierunek.ts';
 import { podzialZginania, podzialZginaniaWBok, type Odcinek, type Podzial } from '../statyka/uklad.ts';
+import { wyboczenie } from '../statyka/wyboczenie.ts';
 import type { Krok, Tablica } from '../wyniki.ts';
 import { pasBoczny } from './scinanie-bok.ts';
 import { najmniejszeD, fcd, fyd, tex } from './wspolne.ts';
@@ -66,13 +67,23 @@ export function mimosrodySciskania(model: Model, N: Tablica, fiEf: number): Scis
   };
 }
 
-function wPlaszczyznie(model: Model, N: Tablica, fiEf: number, plaszczyzna: Plaszczyzna, { odcinki, wezly }: Podzial): MimosrodyPlaszczyzny {
+function wPlaszczyznie(model: Model, N: Tablica, fiEf: number, plaszczyzna: Plaszczyzna, podzial: Podzial): MimosrodyPlaszczyzny {
   const { x, geometria: g } = model;
+  const { odcinki, wezly } = podzial;
   const wymiar = plaszczyzna === 'pion' ? g.h : g.szerokoscCalkowita.do - g.szerokoscCalkowita.od;
   const wynik: MimosrodyPlaszczyzny = { e0: Math.max(wymiar / 30, 20) / 1000, ei: new Float64Array(x.length), e2: new Float64Array(x.length), odcinki: [] };
+  if (podzial.ogolny) {
+    const { l0, ksztalt } = wyboczenie(podzial, x, model.beton.Ecm * (plaszczyzna === 'pion' ? g.I : g.Ibok) * 1e-9);
+    for (const o of podzial.przesla) {
+      const smuklosc = smukloscOdcinka(model, N, fiEf, plaszczyzna, o, l0);
+      wynik.odcinki.push({ od: o.od, do: o.do, smuklosc });
+      for (let i = o.od; i <= o.do; i++) [wynik.ei[i], wynik.e2[i]] = [ksztalt[i]! * smuklosc.ei, ksztalt[i]! * smuklosc.e2];
+    }
+    return wynik;
+  }
   odcinki.forEach((o, k) => {
     const utwierdzony = [wezly[k]!, wezly[k + 1]!].map((w) => w.rodzaj === 'utwierdzenie') as [boolean, boolean];
-    const smuklosc = smukloscOdcinka(model, N, fiEf, plaszczyzna, o, utwierdzony);
+    const smuklosc = smukloscOdcinka(model, N, fiEf, plaszczyzna, o, wyboczeniowa(o, utwierdzony) * o.dlugosc);
     wynik.odcinki.push({ od: o.od, do: o.do, smuklosc });
     for (let i = o.od; i <= o.do; i++) {
       const f = ksztaltWygiecia(o, utwierdzony, (x[i]! - x[o.od]!) / o.dlugosc);
@@ -95,14 +106,13 @@ function ksztaltWygiecia({ rodzaj }: Odcinek, utwierdzony: readonly [boolean, bo
 }
 
 function smukloscOdcinka(
-  model: Model, N: Tablica, fiEf: number, plaszczyzna: Plaszczyzna, o: Odcinek, utwierdzony: readonly [boolean, boolean],
+  model: Model, N: Tablica, fiEf: number, plaszczyzna: Plaszczyzna, o: Odcinek, l0: number,
 ): Smuklosc {
   const { geometria: g, beton: { fck }, stal: { Es } } = model;
   let sila = 0;
   let stacja = o.od;
   for (let i = o.od; i <= o.do; i++) if (-N[i]! > sila) [sila, stacja] = [-N[i]!, i];
   const n = (sila * 1e3) / (g.A * fcd(model));
-  const l0 = wyboczeniowa(o, utwierdzony) * o.dlugosc;
   const lambda = (l0 * 1000) / Math.sqrt((plaszczyzna === 'pion' ? g.I : g.Ibok) / g.A);
   const granica = n > 0 ? (20 * A * B * C) / Math.sqrt(n) : Infinity;
   const sekcja: Sekcja = model.sekcje[model.sekcjaStacji[Math.round((o.od + o.do) / 2)]!]!;

@@ -20,7 +20,9 @@ import { stanPrzekroju } from './sgu/stan-przekroju.ts';
 import { stanPrzekrojuUkosnie } from './sgu/stan-ukosny.ts';
 import { silyBoczneNaStrop, przypadkiPodstawowe, przypadkiRownowagi, type Przypadek } from './statyka/belka.ts';
 import { obwiedniaReakcji, obwiedniaRownowagi, wspolczynnikiStanu, wyszukiwarka, zlozStan } from './statyka/kombinacje.ts';
+import type { BladStatyki } from './statyka/uklad.ts';
 import { uwagiUnoszenia } from './statyka/unoszenie.ts';
+import { uwagiPodpor } from './statyka/uwagi-podpor.ts';
 import type { Analiza, IdStanu, Krok, PolaStanu, Reakcja, SilyWewnetrzne, StanPrzekroju, Sytuacja, Tablica, Uwaga, WynikAnalizy } from './wyniki.ts';
 
 type Policzona = Extract<WynikAnalizy, { ok: true }>;
@@ -31,7 +33,7 @@ export function analizuj(projekt: Projekt, uproszczenia?: Uproszczenia): WynikAn
   const model = zbudujModel(projekt, uproszczenia);
   const statyka = przypadkiPodstawowe(model);
   if (!statyka.ok) {
-    return { ok: false, uwagi: [{ poziom: 'blad', pole: 'belka.podpory', tresc: statyka.blad.opis }] };
+    return { ok: false, uwagi: [{ poziom: 'blad', pole: polePodpory(projekt, statyka.blad), tresc: statyka.blad.opis }] };
   }
   const przypadki = statyka.wartosc;
   const nosnosc = nosnoscBelki(model, przypadki);
@@ -68,7 +70,7 @@ export function analizuj(projekt: Projekt, uproszczenia?: Uproszczenia): WynikAn
       zapas: nosnosc.zapas,
       ...(nosnosc.sytuacjaSgn && { sytuacjaSgn: nosnosc.sytuacjaSgn }),
       uwagi: [
-        ...uwagiObciazen(projekt), ...uwagiMaterialow(model), ...uwagiKierunkow(model, strop), ...uwagiUnoszenia(projekt.belka.podpory, najmniejsze), ...nosnosc.uwagi,
+        ...uwagiObciazen(projekt), ...uwagiMaterialow(model), ...uwagiKierunkow(model, strop), ...uwagiUnoszenia(projekt.belka.podpory, najmniejsze), ...uwagiPodpor(model, sgn), ...nosnosc.uwagi,
         ...uwagiWspolpracy(projekt, model.rozpietosci, model.calaPolka), ...uwagiKsztaltu(model, sgn, nosnosc.nosnosci), ...nosnosc.uwagiGraniczne, ...uwagiPozaNorma(projekt), ...sgu.uwagi, ...(pozar?.uwagi ?? []),
       ],
       pozar,
@@ -77,6 +79,10 @@ export function analizuj(projekt: Projekt, uproszczenia?: Uproszczenia): WynikAn
     },
   };
 }
+
+/** Pole projektu, które trzeba poprawić, żeby belkę dało się policzyć. */
+const polePodpory = ({ belka }: Projekt, blad: BladStatyki): string =>
+  (blad.rodzaj === 'przegub' ? `belka.przeguby.${belka.przeguby!.findIndex((g) => g.id === blad.idPrzegubu)}` : 'belka.podpory');
 
 /** Pełny obraz przekroju w miejscu `x`, m, w wybranym stanie obciążenia. */
 export function przekrojW({ model: belka, analiza }: Policzona, stan: IdStanu, x: number): StanPrzekroju {

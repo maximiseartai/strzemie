@@ -34,8 +34,8 @@ function losowa(ziarno: number): Projekt {
     p.przekroj = r.z(PRZEKROJE)(r);
     p.ciezarWlasny = r.los() < 0.5;
     if (r.los() < 0.25) p.belka.obrot = r.miedzy(-45, 45);
-    if (r.los() < 0.3) p.belka.podpory.at(-1)!.wzdluz = true;
-    if (r.los() < 0.3) p.belka.podpory[0]!.wBok = 'utwierdzenie';
+    if (r.los() < 0.3) p.belka.podpory.at(-1)!.wiezy.wzdluz = 'zablokowany';
+    if (r.los() < 0.3) p.belka.podpory[0]!.wBok = { przesuw: 'zablokowany', obrot: 'zablokowany' };
   });
 }
 

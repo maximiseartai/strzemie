@@ -8,6 +8,7 @@
  * - większy wysięg nie może być szerokością współpracującą, więc to cała płyta i dopiero wtedy liczymy ją z (5.7a).
  * Gdy podana wartość mogłaby być i jednym, i drugim, program mówi o tym w uwadze.
  */
+import { oparta, trzyma, zamocowana } from '../podpory.ts';
 import type { Podpora, Projekt, Przekroj } from '../schemat.ts';
 import type { Uwaga } from '../wyniki.ts';
 import type { Strona } from './geometria.ts';
@@ -29,15 +30,16 @@ const W_PRZESLE = [1, 0.85, 0.7] as const;
 
 export function rozpietosciZastepcze({ belka }: Pick<Projekt, 'belka'>): RozpietosciZastepcze[] {
   const L = belka.dlugosc;
-  const podpory = belka.podpory.filter((p) => p.x <= L).sort((a, b) => a.x - b.x);
+  const podpory = belka.podpory.filter((p) => p.x <= L && (oparta(p) || zamocowana(p))).sort((a, b) => a.x - b.x);
   if (podpory.length === 0) return [];
+  if (belka.przeguby?.some((g) => g.zwalnia.obrot || g.zwalnia.pion) || podpory.some((p) => !trzyma(p.wiezy.pion))) return zPrzegubami(belka, podpory);
   const [pierwsza, ostatnia] = [podpory[0]!, podpory.at(-1)!];
   const lewy = pierwsza.x;
   const prawy = L - ostatnia.x;
   const wynik: RozpietosciZastepcze[] = [];
   /** Ściana działa jak lustro: belka zachowuje się przy niej tak, jakby po drugiej stronie szło takie samo przęsło albo wspornik. */
   const wspornik = (wysieg: number, p: Podpora, sasiednie: number | undefined): number =>
-    (sasiednie !== undefined && p.rodzaj === 'przegubowa' ? PRZY_PODPORZE * sasiednie + wysieg : 2 * wysieg);
+    (sasiednie !== undefined && oparta(p) ? PRZY_PODPORZE * sasiednie + wysieg : 2 * wysieg);
   const przesla = podpory.slice(1).map((p, i) => p.x - podpory[i]!.x);
   /** Kawałek belki, który tylko przykrywa podporę, nie jest wspornikiem i niczego nie zgina w górę. */
   const maWspornik = (wysieg: number, p: Podpora) => wysieg > p.szerokosc / 2000 + 1e-6;
@@ -48,7 +50,7 @@ export function rozpietosciZastepcze({ belka }: Pick<Projekt, 'belka'>): Rozpiet
   przesla.forEach((l, i) => {
     const [a, b] = [podpory[i]!, podpory[i + 1]!];
     const nadPodpora = (p: Podpora, sasiednie: number | undefined, wysieg: number): number | null =>
-      (p.rodzaj === 'utwierdzenie' ? 2 * PRZY_PODPORZE * l : sasiednie !== undefined ? PRZY_PODPORZE * (l + sasiednie) : maWspornik(wysieg, p) ? PRZY_PODPORZE * l + wysieg : null);
+      (zamocowana(p) ? 2 * PRZY_PODPORZE * l : sasiednie !== undefined ? PRZY_PODPORZE * (l + sasiednie) : maWspornik(wysieg, p) ? PRZY_PODPORZE * l + wysieg : null);
     const konce = [nadPodpora(a, przesla[i - 1], i === 0 ? lewy : 0), nadPodpora(b, przesla[i + 1], i === przesla.length - 1 ? prawy : 0)];
     const nad = konce.filter((v) => v !== null);
     wynik.push({ odX: a.x, doX: b.x, przeslo: W_PRZESLE[nad.length]! * l, podpora: nad.length > 0 ? Math.min(...nad) : null });
@@ -58,6 +60,61 @@ export function rozpietosciZastepcze({ belka }: Pick<Projekt, 'belka'>): Rozpiet
     wynik.push({ odX: ostatnia.x, doX: L, przeslo: l0, podpora: l0 });
   }
   return wynik;
+}
+
+/** Miejsce, w którym kończy się kawałek belki: podpora, przegub, łyżwa albo wolny koniec. */
+interface Granica {
+  x: number;
+  rodzaj: 'podpora' | 'przegub' | 'lyzwa' | 'koniec';
+  podpora?: Podpora;
+}
+
+/**
+ * To samo dla belki z przegubami i łyżwami. W przegubie moment jest zerowy na pewno, więc zamiast ułamka rozpiętości mamy prawdziwą odległość.
+ * Łyżwa działa jak lustro: kawałek belki zachowuje się przy niej jak połowa przęsła dwa razy dłuższego. Tam, gdzie miejsce zerowe zależy
+ * od obciążenia, bierzemy krótszą odległość, bo węższa półka daje mniejszą nośność.
+ */
+function zPrzegubami({ dlugosc: L, przeguby = [] }: Projekt['belka'], podpory: readonly Podpora[]): RozpietosciZastepcze[] {
+  const granice: Granica[] = [
+    ...podpory.map((p): Granica => ({ x: p.x, rodzaj: trzyma(p.wiezy.pion) ? 'podpora' : 'lyzwa', podpora: p })),
+    ...przeguby.filter((g) => (g.zwalnia.obrot || g.zwalnia.pion) && podpory.every((p) => p.x !== g.x)).map((g): Granica => ({ x: g.x, rodzaj: g.zwalnia.obrot ? 'przegub' : 'lyzwa' })),
+  ].sort((a, b) => a.x - b.x);
+  if (granice[0]!.x > 1e-6) granice.unshift({ x: 0, rodzaj: 'koniec' });
+  if (granice.at(-1)!.x < L - 1e-6) granice.push({ x: L, rodzaj: 'koniec' });
+  const nadPrzegubem = (g: Granica) => przeguby.some((q) => q.x === g.x && q.zwalnia.obrot);
+  /** Czy belka za tą granicą trzyma ją od obrotu, więc góra jest tu rozciągana. */
+  const ciagla = (i: number, znak: 1 | -1): boolean => {
+    const g = granice[i]!;
+    return g.rodzaj === 'podpora' && !nadPrzegubem(g) && (zamocowana(g.podpora!) || granice[i + znak] !== undefined);
+  };
+  /** Odległość od podpory `i` do najbliższego zera momentu w kawałku, który od niej odchodzi w stronę `znak`. */
+  const doZera = (i: number, znak: 1 | -1): number => {
+    const [g, dalej] = [granice[i]!, granice[i + znak]];
+    if (!dalej) return 0;
+    const l = Math.abs(dalej.x - g.x);
+    switch (dalej.rodzaj) {
+      case 'koniec': return l;
+      case 'lyzwa': return PRZY_PODPORZE * 2 * l;
+      case 'podpora': return PRZY_PODPORZE * l;
+      case 'przegub': {
+        // Gdy za przegubem belka jest sztywno podparta, podpiera on ten kawałek jak podpora. W przeciwnym razie to czysty wspornik.
+        const za = granice[i + 2 * znak];
+        return za?.rodzaj === 'podpora' && ciagla(i + 2 * znak, znak) ? Math.min(l, PRZY_PODPORZE * Math.abs(za.x - g.x)) : l;
+      }
+      default: return dalej.rodzaj satisfies never;
+    }
+  };
+  return granice.slice(1).map((b, i) => {
+    const a = granice[i]!;
+    const l = b.x - a.x;
+    const konce = [{ i, znak: 1 as const, g: a }, { i: i + 1, znak: -1 as const, g: b }];
+    const nad = konce.filter((k) => ciagla(k.i, -k.znak as 1 | -1)).map((k) => doZera(k.i, k.znak) + (zamocowana(k.g.podpora!) ? doZera(k.i, k.znak) : doZera(k.i, -k.znak as 1 | -1)));
+    const lustro = konce.some((k) => k.g.rodzaj === 'lyzwa') ? 2 : 1;
+    const gorne = Math.min(2, lustro * nad.length);
+    const wolny = konce.some((k) => k.g.rodzaj === 'koniec');
+    const podpora = nad.length > 0 ? Math.min(...nad) : null;
+    return { odX: a.x, doX: b.x, przeslo: wolny ? podpora ?? 2 * l : W_PRZESLE[gorne]! * lustro * l, podpora: wolny ? podpora ?? 2 * l : podpora };
+  });
 }
 
 /** (5.7a) i (5.7b) dla całej płyty o wysięgu `b`, mm. */

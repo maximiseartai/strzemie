@@ -4,6 +4,7 @@
  * Gdy siła boczna i podłużna maleją do zera, każdy wynik schodzi do tego, co daje belka zginana tylko w pionie.
  */
 import type { Model, Sekcja } from '../model.ts';
+import { trzyma } from '../podpory.ts';
 import { podporaWBok } from '../przekroj/kierunek.ts';
 import { przypadkiBelki, type Przypadek } from '../statyka/belka.ts';
 import type { Analiza, Krok, Nosnosci, NosnosciBok, Obwiednia, Sprawdzenie, Tablica, Uwaga } from '../wyniki.ts';
@@ -96,7 +97,7 @@ function przygotujBok(
   const d = pasy.map((p) => Math.min(...[p.przod.d, p.tyl.d].filter((v) => v > 0), Infinity)).map((v) => (Number.isFinite(v) ? v : 0));
   return {
     pasy, obwiednia: { Mmin, Mmax }, wstepne: przesun(model.x, { Mmin, Mmax }, najdalej(d)),
-    sila: silaBoczna(model, { Vmin, Vmax }, model.projekt.belka.podpory.filter((q) => podporaWBok(q) !== 'wolna')),
+    sila: silaBoczna(model, { Vmin, Vmax }, model.projekt.belka.podpory.filter((q) => trzyma(podporaWBok(q).przesuw))),
   };
 }
 

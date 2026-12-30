@@ -25,7 +25,11 @@ export const PRZYKLADY: readonly Przyklad[] = [
           {
             "id": "A",
             "x": 0,
-            "rodzaj": "przegubowa",
+            "wiezy": {
+              "pion": "zablokowany",
+              "wzdluz": "zablokowany",
+              "obrot": "wolny"
+            },
             "blokujeSkrecanie": true,
             "szerokosc": 300,
             "osiadanie": 0
@@ -33,7 +37,11 @@ export const PRZYKLADY: readonly Przyklad[] = [
           {
             "id": "B",
             "x": 6,
-            "rodzaj": "przegubowa",
+            "wiezy": {
+              "pion": "zablokowany",
+              "wzdluz": "wolny",
+              "obrot": "wolny"
+            },
             "blokujeSkrecanie": true,
             "szerokosc": 300,
             "osiadanie": 0
@@ -167,7 +175,11 @@ export const PRZYKLADY: readonly Przyklad[] = [
           {
             "id": "A",
             "x": 0,
-            "rodzaj": "przegubowa",
+            "wiezy": {
+              "pion": "zablokowany",
+              "wzdluz": "zablokowany",
+              "obrot": "wolny"
+            },
             "blokujeSkrecanie": true,
             "szerokosc": 200,
             "osiadanie": 0
@@ -175,7 +187,11 @@ export const PRZYKLADY: readonly Przyklad[] = [
           {
             "id": "B",
             "x": 1.7,
-            "rodzaj": "przegubowa",
+            "wiezy": {
+              "pion": "zablokowany",
+              "wzdluz": "wolny",
+              "obrot": "wolny"
+            },
             "blokujeSkrecanie": true,
             "szerokosc": 200,
             "osiadanie": 0
@@ -315,7 +331,11 @@ export const PRZYKLADY: readonly Przyklad[] = [
           {
             "id": "A",
             "x": 0,
-            "rodzaj": "utwierdzenie",
+            "wiezy": {
+              "pion": "zablokowany",
+              "wzdluz": "zablokowany",
+              "obrot": "zablokowany"
+            },
             "blokujeSkrecanie": true,
             "szerokosc": 300,
             "osiadanie": 0
@@ -323,7 +343,11 @@ export const PRZYKLADY: readonly Przyklad[] = [
           {
             "id": "B",
             "x": 4.2,
-            "rodzaj": "utwierdzenie",
+            "wiezy": {
+              "pion": "zablokowany",
+              "wzdluz": "wolny",
+              "obrot": "zablokowany"
+            },
             "blokujeSkrecanie": true,
             "szerokosc": 300,
             "osiadanie": 0
@@ -475,7 +499,11 @@ export const PRZYKLADY: readonly Przyklad[] = [
           {
             "id": "A",
             "x": 0,
-            "rodzaj": "utwierdzenie",
+            "wiezy": {
+              "pion": "zablokowany",
+              "wzdluz": "zablokowany",
+              "obrot": "zablokowany"
+            },
             "blokujeSkrecanie": true,
             "szerokosc": 400,
             "osiadanie": 0
@@ -610,7 +638,11 @@ export const PRZYKLADY: readonly Przyklad[] = [
           {
             "id": "A",
             "x": 0,
-            "rodzaj": "przegubowa",
+            "wiezy": {
+              "pion": "zablokowany",
+              "wzdluz": "zablokowany",
+              "obrot": "wolny"
+            },
             "blokujeSkrecanie": true,
             "szerokosc": 400,
             "osiadanie": 0
@@ -618,7 +650,11 @@ export const PRZYKLADY: readonly Przyklad[] = [
           {
             "id": "B",
             "x": 7.5,
-            "rodzaj": "przegubowa",
+            "wiezy": {
+              "pion": "zablokowany",
+              "wzdluz": "wolny",
+              "obrot": "wolny"
+            },
             "blokujeSkrecanie": true,
             "szerokosc": 400,
             "osiadanie": 0
@@ -626,7 +662,11 @@ export const PRZYKLADY: readonly Przyklad[] = [
           {
             "id": "C",
             "x": 15,
-            "rodzaj": "przegubowa",
+            "wiezy": {
+              "pion": "zablokowany",
+              "wzdluz": "wolny",
+              "obrot": "wolny"
+            },
             "blokujeSkrecanie": true,
             "szerokosc": 400,
             "osiadanie": 0
@@ -634,7 +674,11 @@ export const PRZYKLADY: readonly Przyklad[] = [
           {
             "id": "D",
             "x": 22.5,
-            "rodzaj": "przegubowa",
+            "wiezy": {
+              "pion": "zablokowany",
+              "wzdluz": "wolny",
+              "obrot": "wolny"
+            },
             "blokujeSkrecanie": true,
             "szerokosc": 400,
             "osiadanie": 0
@@ -840,7 +884,11 @@ export const PRZYKLADY: readonly Przyklad[] = [
           {
             "id": "A",
             "x": 0,
-            "rodzaj": "przegubowa",
+            "wiezy": {
+              "pion": "zablokowany",
+              "wzdluz": "zablokowany",
+              "obrot": "wolny"
+            },
             "blokujeSkrecanie": true,
             "szerokosc": 400,
             "osiadanie": 0
@@ -848,7 +896,11 @@ export const PRZYKLADY: readonly Przyklad[] = [
           {
             "id": "B",
             "x": 6,
-            "rodzaj": "przegubowa",
+            "wiezy": {
+              "pion": "zablokowany",
+              "wzdluz": "wolny",
+              "obrot": "wolny"
+            },
             "blokujeSkrecanie": true,
             "szerokosc": 400,
             "osiadanie": 0
@@ -987,7 +1039,11 @@ export const PRZYKLADY: readonly Przyklad[] = [
           {
             "id": "A",
             "x": 0,
-            "rodzaj": "przegubowa",
+            "wiezy": {
+              "pion": "zablokowany",
+              "wzdluz": "zablokowany",
+              "obrot": "wolny"
+            },
             "blokujeSkrecanie": true,
             "szerokosc": 250,
             "osiadanie": 0
@@ -995,7 +1051,11 @@ export const PRZYKLADY: readonly Przyklad[] = [
           {
             "id": "B",
             "x": 7.2,
-            "rodzaj": "przegubowa",
+            "wiezy": {
+              "pion": "zablokowany",
+              "wzdluz": "wolny",
+              "obrot": "wolny"
+            },
             "blokujeSkrecanie": true,
             "szerokosc": 250,
             "osiadanie": 0
@@ -1133,7 +1193,11 @@ export const PRZYKLADY: readonly Przyklad[] = [
           {
             "id": "A",
             "x": 0,
-            "rodzaj": "przegubowa",
+            "wiezy": {
+              "pion": "zablokowany",
+              "wzdluz": "zablokowany",
+              "obrot": "wolny"
+            },
             "blokujeSkrecanie": true,
             "szerokosc": 250,
             "osiadanie": 0
@@ -1141,7 +1205,11 @@ export const PRZYKLADY: readonly Przyklad[] = [
           {
             "id": "B",
             "x": 5.4,
-            "rodzaj": "przegubowa",
+            "wiezy": {
+              "pion": "zablokowany",
+              "wzdluz": "wolny",
+              "obrot": "wolny"
+            },
             "blokujeSkrecanie": true,
             "szerokosc": 250,
             "osiadanie": 0

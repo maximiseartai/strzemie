@@ -5,6 +5,7 @@ import {
 } from '../src/zniszczenie/index.ts';
 import { losowe } from '../src/zniszczenie/pekniecie.ts';
 import { limitCzasu } from './szybkosc.ts';
+import { utwierdzona } from './pomoc.ts';
 
 const G = 9.81;
 const sila = (x: number, P: number) => ({ id: `P${x}`, nazwa: 'P', dzialanie: 'A' as const, rodzaj: 'sila' as const, x, P, mimosrod: 0 });
@@ -277,7 +278,7 @@ describe('rodzaje zniszczenia', () => {
 it('oderwana część spada swobodnie: jej środek masy ma przyspieszenie g', () => {
   // Wspornik bez prętów: po pęknięciu u nasady nic go nie trzyma.
   const { p } = zniszcz(belka((q) => {
-    q.belka = { dlugosc: 2, podpory: [{ ...q.belka.podpory[0]!, rodzaj: 'utwierdzenie' }] };
+    q.belka = { dlugosc: 2, podpory: [utwierdzona(q.belka.podpory[0]!)] };
     q.zbrojenie.prety = [];
     q.zbrojenie.strzemiona = [];
     q.obciazenia = [sila(2, 5)];
@@ -318,9 +319,9 @@ it('200 losowych belek: pęka tam, gdzie wskazał silnik, a przebieg jest skońc
       const uklad = zListy(['swobodna', 'swobodna', 'wspornik', 'ciagla', 'utwierdzona', 'zWspornikiem'] as const);
       p.belka.dlugosc = L;
       const [A, B] = p.belka.podpory as [Projekt['belka']['podpory'][0], Projekt['belka']['podpory'][0]];
-      p.belka.podpory = uklad === 'wspornik' ? [{ ...A, rodzaj: 'utwierdzenie' }]
+      p.belka.podpory = uklad === 'wspornik' ? [utwierdzona(A)]
         : uklad === 'ciagla' ? [A, { ...B, x: L * miedzy(0.4, 0.6) }, { ...B, id: 'C', x: L }]
-          : uklad === 'utwierdzona' ? [{ ...A, rodzaj: 'utwierdzenie' }, { ...B, x: L, rodzaj: 'utwierdzenie' }]
+          : uklad === 'utwierdzona' ? [utwierdzona(A), utwierdzona({ ...B, x: L })]
             : uklad === 'zWspornikiem' ? [A, { ...B, x: L * miedzy(0.65, 0.85) }] : [A, { ...B, x: L }];
       const ksztalt = h < 400 ? 'prostokat' : zListy(['prostokat', 'teowy', 'dwuteowy', 'skrzynkowy'] as const);
       p.przekroj = ksztalt === 'prostokat' ? { ksztalt, b, h }

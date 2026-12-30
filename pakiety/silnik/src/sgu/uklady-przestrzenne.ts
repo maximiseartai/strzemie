@@ -160,11 +160,11 @@ const mniejszy = (a: number, b: number, skala: number): boolean => Math.abs(a) <
 function* kandydaci(model: Model, przypadki: readonly Przypadek[]): Generator<Float64Array> {
   const podzial = podzialZginania(model);
   if (!podzial.ok) return;
-  const { odcinki, wezly } = podzial.wartosc;
+  const { przesla, wezly } = podzial.wartosc;
   const { x } = model;
   const zBokiem = przypadki[0]!.ugiecieBok != null;
   const boczny = zBokiem ? odcinekWBok(model) : null;
-  const ugiecie = odcinki.map((o) => {
+  const ugiecie = przesla.map((o) => {
     const i = stacjaPorownania(x, o);
     const b: Odcinek | null = boczny?.(i) ?? null;
     return przypadki.map((p) => [odCieciwy(x, p.ugiecie, o, i), b && p.ugiecieBok ? odCieciwy(x, p.ugiecieBok, b, i) : 0] as const);
@@ -177,8 +177,8 @@ function* kandydaci(model: Model, przypadki: readonly Przypadek[]): Generator<Fl
       yield skutki;
     }
   }
-  if (odcinki.length === 1) return;
-  for (const { nr, dziala } of zBliska(odcinki.length, przypadki)) {
+  if (przesla.length === 1) return;
+  for (const { nr, dziala } of zBliska(przesla.length, przypadki)) {
     for (const [c, s] of kierunki) yield Float64Array.from(ugiecie[nr]!, ([pion, bok], k) => (dziala(k) ? c * pion + s * bok : -1));
   }
   for (const { lewa, prawa } of wezly) {
@@ -186,7 +186,7 @@ function* kandydaci(model: Model, przypadki: readonly Przypadek[]): Generator<Fl
     yield Float64Array.from(przypadki, (p) => -p.sily.M[lewa]!);
     if (zBokiem) for (const znak of [1, -1]) yield Float64Array.from(przypadki, (p) => znak * p.sily.bok!.M[lewa]!);
   }
-  for (let nr = 0; nr < odcinki.length; nr++) {
+  for (let nr = 0; nr < przesla.length; nr++) {
     for (const [c, s] of zBokiem ? KIERUNKI.filter((_, k) => k % 2 === 0) : ([[1, 0]] as const)) {
       yield Float64Array.from(przypadki, (p, k) => {
         const [pion, bok] = ugiecie[p.przeslo ?? nr]![k]!;

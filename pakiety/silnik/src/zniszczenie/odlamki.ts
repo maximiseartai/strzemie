@@ -2,6 +2,7 @@
  * Kawałki betonu, które odpadają: pokruszona strefa ściskana, otulina oderwana przez pręty, naroże ukręconej belki i drobne okruchy.
  * Ich łączna objętość to dokładnie beton, którego brakuje w częściach. Lot jest balistyczny, więc każde położenie liczy się wprost z czasu.
  */
+import { zamocowana } from '../podpory.ts';
 import type { Model } from '../model.ts';
 import { srodekPekniecia } from './pekniecie.ts';
 import type { Czesc, Odlamek, OdcinekLotu, Pekniecie } from './typy.ts';
@@ -308,7 +309,7 @@ function rozloz(swiat: Swiat, loty: readonly Lot[]): void {
   const zapas = nierownoscPrzelomu(g.h * MM, projekt.materialy.kruszywo * MM);
   const polowaBelki = Math.max(-g.szerokoscCalkowita.od, g.szerokoscCalkowita.do) * MM;
   const spody = czesci.map((c) => [punktCzesci(c, dt, Infinity, c.odX, 0), punktCzesci(c, dt, Infinity, c.doX, 0)] as const);
-  const podpory = projekt.belka.podpory.map((p) => ({ x: p.x, polowa: Math.max(p.szerokosc / 2, 0.06 * g.h) * MM, sciana: p.rodzaj === 'utwierdzenie' ? (p.x < projekt.belka.dlugosc / 2 ? 1 : -1) : 0 }));
+  const podpory = projekt.belka.podpory.map((p) => ({ x: p.x, polowa: Math.max(p.szerokosc / 2, 0.06 * g.h) * MM, sciana: zamocowana(p) ? (p.x < projekt.belka.dlugosc / 2 ? 1 : -1) : 0 }));
   const lezace: Slad[] = [];
 
   const wBelce = (s: Slad, wysokosc: number): boolean => {

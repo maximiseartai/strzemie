@@ -4,6 +4,7 @@ import { nowyProjekt, zbudujModel, type IdOddzialywania, type IdStanu, type Obci
 import { TABELA_ODDZIALYWAN } from '../src/dane/oddzialywania.ts';
 import { przypadkiPodstawowe } from '../src/statyka/belka.ts';
 import { obwiedniaSgn, wspolczynnikiStanu, zlozStan } from '../src/statyka/kombinacje.ts';
+import { przegubowe } from './pomoc.ts';
 
 const { obwiednie, obciazenia_ruchome, kombinacje } = JSON.parse(
   readFileSync(new URL('../../../research/dane/schematy-wzory.json', import.meta.url), 'utf8'),
@@ -39,7 +40,7 @@ function belka(dlugosc: number, podpory: number[], obciazenia: Obciazenie[], par
   const p = nowyProjekt();
   p.belka = {
     dlugosc,
-    podpory: podpory.map((x, i) => ({ id: `P${i}`, x, rodzaj: 'przegubowa', blokujeSkrecanie: true, szerokosc: 0, osiadanie: 0 })),
+    podpory: przegubowe(podpory, { szerokosc: 0 }, (i) => `P${i}`),
   };
   p.ciezarWlasny = false;
   p.obciazenia = obciazenia;

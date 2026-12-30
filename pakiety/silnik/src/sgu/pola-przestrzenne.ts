@@ -1,4 +1,5 @@
 /** Pola wzdłuż belki, która zgina się w dwóch płaszczyznach albo ma siłę podłużną. Odpowiednik `pola.ts` na płaszczyźnie odkształceń. */
+import { trzyma, zamocowana } from '../podpory.ts';
 import type { Model, Sekcja } from '../model.ts';
 import { podporaWBok, type Plaszczyzna } from '../przekroj/kierunek.ts';
 import { prawoSkrecania, type PrawoSkrecania } from '../nieliniowa/skrecanie.ts';
@@ -62,8 +63,8 @@ export function polaPrzestrzenne(model: Model, { prawo, beta, kt, epsCs, phi }: 
 
   const ugiecie: Partial<Record<Plaszczyzna, ReturnType<typeof przygotujUgiecie>>> = {};
   // Podatność przekrojów potrzebna jest tylko wtedy, gdy podpór jest więcej, niż trzeba do równowagi.
-  const { podpory } = projekt.belka;
-  const niewyznaczalna = podpory.length > 2 || podpory.some((p) => p.rodzaj === 'utwierdzenie' || podporaWBok(p) === 'utwierdzenie');
+  const { podpory, przeguby } = projekt.belka;
+  const niewyznaczalna = podpory.length > 2 || Boolean(przeguby?.length) || podpory.some((p) => zamocowana(p) || trzyma(podporaWBok(p).obrot));
   /** Krzywizny, 1/m, i podatności, 1/m na kNm, przekroju w stanie `s`. */
   const zgiety = (sekcja: Sekcja, q: PrzekrojUzytkowy, o: Obciazenie, s: StanUkosny, sciskanie: number) => {
     const mocne = pelzanie && sciskanie * ZAPAS_PELZANIA > GRANICA_PELZANIA * model.beton.fck ? pelzanie(sekcja, o, s) : null;
@@ -161,7 +162,7 @@ export function polaPrzestrzenne(model: Model, { prawo, beta, kt, epsCs, phi }: 
           if (!s) return { krzywizna: krzywizna[i]! + podatnosci[ktora][i]! * (Mi - M[i]!), podatnosc: podatnosci[ktora][i]! };
           const z = zgiety(sekcje[nr]!, q, o, s, najwiekszeSciskanie(q, s));
           return { krzywizna: z.krzywizna[ktora] * 1000 + wymuszonaTu, podatnosc: z.podatnosc()[ktora] * 1e9 };
-        });
+        }, ktora === 'pion' ? sily.podatne : sily.bok?.podatne);
       pola.ugiecie = wPlaszczyznie('pion', sily.M, pola.krzywizna, wymuszona);
       if (bok) bok.ugiecie = wPlaszczyznie('bok', sily.bok!.M, bok.krzywizna, wymuszonaBok);
     }

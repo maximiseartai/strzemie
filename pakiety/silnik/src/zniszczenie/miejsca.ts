@@ -1,4 +1,5 @@
 /** Gdzie belka może pęknąć: główne pęknięcie z próby i przekroje, które puszczą po nim. */
+import { oparta, zamocowana } from '../podpory.ts';
 import { zaokraglijX, type Model } from '../model.ts';
 import { krzywaMK } from '../nieliniowa/krzywa-mk.ts';
 import { ostatniaStacja, pierwszaStacja } from '../statyka/uklad.ts';
@@ -80,7 +81,7 @@ export function miejscaZlaczy(model: Model, proba: Proba, pola: PolaStanu, niewy
   if (niewyznaczalna) {
     const { M } = pola.sily;
     const podpory = [...model.projekt.belka.podpory].sort((a, b) => a.x - b.x);
-    const nadPodporami = podpory.filter((p) => p.rodzaj === 'utwierdzenie' || (p.x > 0 && p.x < L)).map((p) => zaokraglijX(p.x));
+    const nadPodporami = podpory.filter((p) => zamocowana(p) || (p.x > 0 && p.x < L)).map((p) => zaokraglijX(p.x));
     const wPrzeslach = podpory.slice(1).map((p, k) => {
       const [od, do_] = [pierwszaStacja(model.x, zaokraglijX(podpory[k]!.x)), ostatniaStacja(model.x, zaokraglijX(p.x))];
       let naj = od;
@@ -107,7 +108,7 @@ export function miejscaZlaczy(model: Model, proba: Proba, pola: PolaStanu, niewy
 /** Pęknięcie przy samym swobodnym końcu odcięłoby okruch bez masy. Zostawiamy tam tyle belki, żeby było co oderwać. */
 function wBelce({ geometria: { h }, projekt: { belka: { dlugosc: L, podpory } } }: Model, p: Pekniecie): Pekniecie {
   const najmniej = Math.min(0.2 * h * MM, L / 4);
-  const wSciane = (koniec: number) => podpory.some((q) => q.rodzaj === 'utwierdzenie' && Math.abs(q.x - koniec) < 1e-5);
+  const wSciane = (koniec: number) => podpory.some((q) => zamocowana(q) && Math.abs(q.x - koniec) < 1e-5);
   const [od, dokad] = [wSciane(0) ? 0 : najmniej, wSciane(L) ? L : L - najmniej];
   const w = (x: number) => Math.min(Math.max(x, od), dokad);
   return { ...p, x: w(p.x), odX: w(p.odX), xSrodka: w(p.xSrodka), doX: w(p.doX) };
@@ -137,7 +138,7 @@ function konceRysyUkosnej(model: Model, z: Extract<Zniszczenie, { rodzaj: 'rysaU
   const zaSrodkiem = (x: number) => (x - z.xSrodka) * kuPodporze;
   const podpora = belka.podpory.filter((p) => zaSrodkiem(p.x) > -0.5 * h * MM).sort((a, b) => zaSrodkiem(a.x) - zaSrodkiem(b.x))[0];
   if (podpora) {
-    const lico = podpora.x - kuPodporze * (podpora.rodzaj === 'utwierdzenie' ? 0 : Math.max(podpora.szerokosc / 2, 0.06 * h) * MM);
+    const lico = podpora.x - kuPodporze * (zamocowana(podpora) ? 0 : Math.max(podpora.szerokosc / 2, 0.06 * h) * MM);
     if ((dol - lico) * kuPodporze > 0) dol = lico;
     const sily = obciazenia.flatMap((o) => (o.rodzaj === 'sila' ? [o.x] : o.rodzaj === 'pojazd' ? o.osie.map((s) => o.x + s.dx) : []));
     for (const x of sily) if ((x - gora) * kuPodporze > 0 && (lico - x) * kuPodporze > 0.1 * h * MM) gora = x + kuPodporze * 0.09 * h * MM;
@@ -165,7 +166,7 @@ function przyLicuPodpory(model: Model, proba: Proba, p: Pekniecie): Pekniecie {
   if (p.ksztalt !== 'poprzeczne' || p.strona !== 'gora') return p;
   const L = model.projekt.belka.dlugosc;
   const podpory = [...model.projekt.belka.podpory].sort((a, b) => a.x - b.x);
-  const k = podpory.findIndex((q) => q.rodzaj === 'przegubowa' && Math.abs(q.x - p.x) < 1e-6 && q.x > 0 && q.x < L);
+  const k = podpory.findIndex((q) => oparta(q) && Math.abs(q.x - p.x) < 1e-6 && q.x > 0 && q.x < L);
   if (k < 0) return p;
   const [poprzednia, nastepna] = [podpory[k - 1]?.x ?? 0, podpory[k + 1]?.x ?? L];
   const obrot = (od: number, do_: number) => proba.przeguby.filter((q) => q.x > od + 1e-6 && q.x < do_ - 1e-6).reduce((m, q) => Math.max(m, q.obrot), 0);

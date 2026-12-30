@@ -2,10 +2,11 @@ import { describe, expect, it } from 'vitest';
 import { nowyProjekt, zbudujModel, type Obciazenie, type Podpora, type Projekt } from '../src/index.ts';
 import { calkujKrzywizne, przypadkiPodstawowe, rozwiazZeSztywnoscia } from '../src/statyka/belka.ts';
 import { zlozStan } from '../src/statyka/kombinacje.ts';
+import { podpora as zRodzajem } from './pomoc.ts';
 
 const podpora = (id: string, x: number, zmiany: Partial<Podpora> = {}): Podpora =>
-  ({ id, x, rodzaj: 'przegubowa', blokujeSkrecanie: true, szerokosc: 0, osiadanie: 0, ...zmiany });
-const utwierdzenie = (id: string, x: number, zmiany: Partial<Podpora> = {}) => podpora(id, x, { rodzaj: 'utwierdzenie', ...zmiany });
+  zRodzajem(id, x, 'przegubowaNieprzesuwna', { szerokosc: 0, ...zmiany });
+const utwierdzenie = (id: string, x: number, zmiany: Partial<Podpora> = {}) => zRodzajem(id, x, 'utwierdzenie', { szerokosc: 0, ...zmiany });
 
 type BezOpisu<T> = T extends unknown ? Omit<T, 'id' | 'nazwa' | 'dzialanie'> & { dzialanie?: Obciazenie['dzialanie'] } : never;
 const sila = (x: number, P: number, mimosrod = 0) => ({ rodzaj: 'sila', x, P, mimosrod }) as const;

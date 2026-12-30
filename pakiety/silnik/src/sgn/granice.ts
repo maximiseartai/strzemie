@@ -3,6 +3,7 @@
  * belka zbyt krótka, zbyt smukła w planie, zgniatana nad podporą, obciążona od dołu albo bez prętów, które norma i tak każe dać.
  * Każdy warunek to jedna funkcja, która wybiera najgorsze miejsce i na żądanie zapisuje kroki.
  */
+import { oparta, zamocowana } from '../podpory.ts';
 import { zaokraglijX, type Model, type Sekcja } from '../model.ts';
 import type { Geometria } from '../przekroj/geometria.ts';
 import { poleKola } from '../przekroj/prety.ts';
@@ -34,9 +35,9 @@ export interface Kontekst {
 type Warunek = (k: Kontekst, slad?: Krok[]) => Sprawdzenie | null;
 
 const sekcjaW = (model: Model, i: number): Sekcja => model.sekcje[model.sekcjaStacji[i]!]!;
-const odcinki = (model: Model) => {
+const przeslaBelki = (model: Model) => {
   const p = podzialZginania(model);
-  return p.ok ? p.wartosc.odcinki : [];
+  return p.ok ? p.wartosc.przesla : [];
 };
 
 /** Belka krótsza niż trzy wysokości to tarcza: siły idą w niej ukosem wprost do podpór, a przekroje nie zostają płaskie. */
@@ -44,17 +45,17 @@ const granicaBelki: Warunek = ({ model }, slad) => {
   const { x, geometria: { h }, projekt } = model;
   const zSila = (od: number, do_: number) => projekt.obciazenia.some((o) =>
     (o.rodzaj === 'sila' && o.x >= od && o.x <= do_) || (o.rodzaj === 'pojazd' && (o.przejazd || o.osie.some((os) => o.x + os.dx >= od && o.x + os.dx <= do_))));
-  const utwierdzone = projekt.belka.podpory.some((p) => p.rodzaj === 'utwierdzenie');
-  const kandydaci = odcinki(model).flatMap(({ od, do: do_, dlugosc, rodzaj }) => {
+  const utwierdzone = projekt.belka.podpory.some((p) => zamocowana(p));
+  const kandydaci = przeslaBelki(model).flatMap(({ od, do: do_, dlugosc, rodzaj, prowadzony }) => {
     // Kawałek belki wystający za podporę bez siły skupionej nie jest krótkim wspornikiem, tylko oparciem z zapasem.
-    if (rodzaj !== 'przeslo' && !utwierdzone && !zSila(x[od]!, x[do_]!)) return [];
-    return [{ L: (rodzaj === 'przeslo' ? 1 : 2) * dlugosc, dlugosc, rodzaj, x: (x[od]! + x[do_]!) / 2 }];
+    if (rodzaj !== 'przeslo' && !prowadzony && !utwierdzone && !zSila(x[od]!, x[do_]!)) return [];
+    return [{ L: (rodzaj === 'przeslo' ? 1 : 2) * dlugosc, dlugosc, rodzaj, prowadzony, x: (x[od]! + x[do_]!) / 2 }];
   });
   const n = kandydaci.reduce((a, b) => (b.L < a.L ? b : a));
   const smuklosc = (n.L * 1000) / h;
   slad?.push({
     symbol: 'L/h', punkt: '5.3.1(3)', jednostka: '', wynik: smuklosc,
-    opis: n.rodzaj === 'przeslo' ? 'Rozpiętość względem wysokości.' : 'Podwójny wysięg względem wysokości, bo wspornik zachowuje się jak połowa przęsła.',
+    opis: n.rodzaj === 'przeslo' ? 'Rozpiętość względem wysokości.' : n.prowadzony ? 'Podwójna długość względem wysokości, bo belka do łyżwy to połowa przęsła.' : 'Podwójny wysięg względem wysokości, bo wspornik zachowuje się jak połowa przęsła.',
     wzor: String.raw`\frac{L}{h} \ge 3`, podstawienie: String.raw`\frac{${tex(n.L * 1000, 0)}}{${tex(h)}}`,
   });
   return sprawdzenie({
@@ -62,7 +63,7 @@ const granicaBelki: Warunek = ({ model }, slad) => {
     wartosc: smuklosc, granica: 3, x: n.x,
     opis: {
       dobrze: 'Element jest dość długi, żeby liczyć go jak belkę.',
-      zle: `${n.rodzaj === 'przeslo' ? 'Przęsło' : 'Wspornik'} ${pl(n.dlugosc, 2)} m przy wysokości ${pl(h)} mm jest za krótkie na belkę. To tarcza albo krótki wspornik, więc nośności pokazane obok jej nie dotyczą. Policz ją metodą kratownicową (6.5, 9.7) albo zmniejsz wysokość do ${pl(Math.floor((n.L * 1000) / 30) * 10)} mm.`,
+      zle: `${n.rodzaj === 'przeslo' ? 'Przęsło' : n.prowadzony ? 'Belka do łyżwy' : 'Wspornik'} ${pl(n.dlugosc, 2)} m przy wysokości ${pl(h)} mm jest za krótkie na belkę. To tarcza albo krótki wspornik, więc nośności pokazane obok jej nie dotyczą. Policz ją metodą kratownicową (6.5, 9.7) albo zmniejsz wysokość do ${pl(Math.floor((n.L * 1000) / 30) * 10)} mm.`,
     },
   });
 };
@@ -231,7 +232,7 @@ const docisk: Warunek = ({ model, przypadki, analiza }, slad) => {
   const niPrim = 1 - fck / 250;
   const kandydaci = belka.podpory.flatMap((podpora, nr): NaciskNaPodpore[] => {
     const R = reakcje[nr]!.Rmax;
-    if (podpora.rodzaj === 'utwierdzenie' || podpora.szerokosc === 0 || R <= 1e-6) return [];
+    if (zamocowana(podpora) || podpora.szerokosc === 0 || R <= 1e-6) return [];
     const a = podpora.szerokosc;
     const sigma = (R * 1e3) / (a * b);
     const znak = koniecBelki(model, podpora);
@@ -300,7 +301,7 @@ const pretyNadPodpora: Warunek = ({ model, analiza }, slad) => {
   const [pierwsza, ostatnia] = [Math.min(...osie), Math.max(...osie)];
   const kandydaci = podpory.flatMap((p, k) => {
     const os = osie[k]!;
-    if (p.rodzaj === 'utwierdzenie' || (os !== pierwsza && os !== ostatnia) || pierwsza === ostatnia) return [];
+    if (!oparta(p) || (os !== pierwsza && os !== ostatnia) || pierwsza === ostatnia) return [];
     const znak = os === pierwsza ? 1 : -1;
     const sasiad = znak > 0 ? Math.min(...osie.filter((v) => v > os)) : Math.max(...osie.filter((v) => v < os));
     let M = 0;
@@ -379,7 +380,7 @@ const podwieszenie: Warunek = ({ model, przypadki, analiza }, slad) => {
   if (wiszace.length === 0) return nieDotyczy({ ...opis, opis: 'Wszystkie obciążenia działają od góry.' });
   // Jak dla belki opartej na belce: h/3 po obu stronach, rys. 9.7. Szerokości tego, co wisi, program nie zna, więc jej nie dolicza.
   const zasieg = h / 3000;
-  const czesci = odcinki(model);
+  const czesci = przeslaBelki(model);
   const wPrzesle = (nr: number | null, i: number) => nr === null || (i >= czesci[nr]!.od && i <= czesci[nr]!.do);
   const wMiejscu = (i: number) => Math.max(0, najgorszyUkladStanu(model, przypadki, 'sgn', przypadki.map((p) => {
     const o = wiszace.find((q) => q.id === p.idObciazenia);
@@ -457,7 +458,7 @@ function wPodporze({ projekt: { belka, zbrojenie } }: Model, koniec: number): nu
   const p = belka.podpory.find((q) => zaokraglijX(q.x) === zaokraglijX(koniec));
   if (!p) return 0;
   // Utwierdzona belka zaczyna się w licu, a oparta w osi podpory.
-  return Math.max(0, dlugoscZaLicem(p, zbrojenie.otulina) - (p.rodzaj === 'utwierdzenie' ? 0 : p.szerokosc / 2)) / 1000;
+  return Math.max(0, dlugoscZaLicem(p, zbrojenie.otulina) - (zamocowana(p) ? 0 : p.szerokosc / 2)) / 1000;
 }
 
 /** Dłuższy pręt trzeba złożyć z kawałków. Zakład kładziemy tam, gdzie pręty są najmniej potrzebne. */

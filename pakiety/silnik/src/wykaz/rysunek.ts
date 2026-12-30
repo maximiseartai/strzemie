@@ -2,6 +2,7 @@
  * Rysunek zbrojenia belki: widok z boku, przekroje, pręty wyciągnięte pod belką i wykaz stali. Wszystko w milimetrach, w skali 1:1.
  * Napisy mają taką wysokość, żeby na wydruku 1:20 miały 2,5 mm.
  */
+import { oparta, zamocowana } from '../podpory.ts';
 import { analizuj } from '../analizuj.ts';
 import type { Model, Sekcja } from '../model.ts';
 import type { Geometria } from '../przekroj/geometria.ts';
@@ -83,19 +84,20 @@ export const opisPozycji = (p: Pozycja): string => `${p.nr}  ${p.liczba}ø${pl(p
 
 /** Prawdziwe końce betonu, mm. Model kończy belkę w osi podpory, a beton leży na całej jej szerokości. */
 function koncePodpor({ belka }: Projekt): [number, number] {
-  const zaKoniec = (x: number) => belka.podpory.filter((p) => p.rodzaj === 'przegubowa' && Math.abs(p.x - x) < 1e-6).reduce((s, p) => Math.max(s, p.szerokosc / 2), 0);
+  const zaKoniec = (x: number) => belka.podpory.filter((p) => oparta(p) && Math.abs(p.x - x) < 1e-6).reduce((s, p) => Math.max(s, p.szerokosc / 2), 0);
   return [-zaKoniec(0), belka.dlugosc * 1000 + zaKoniec(belka.dlugosc)];
 }
 
-function rysunekPodpory(p: Podpora, h: number, L: number): ElementRysunku {
+function rysunekPodpory(p: Podpora, h: number, L: number): ElementRysunku[] {
   const x = p.x * 1000;
-  if (p.rodzaj === 'przegubowa') {
+  if (oparta(p)) {
     const polowa = Math.max(p.szerokosc, 100) / 2;
-    return lamana('PODPORY', [[x - polowa, 0], [x + polowa, 0], [x + polowa, -ODSTEP], [x - polowa, -ODSTEP]], true);
+    return [lamana('PODPORY', [[x - polowa, 0], [x + polowa, 0], [x + polowa, -ODSTEP], [x - polowa, -ODSTEP]], true)];
   }
+  if (!zamocowana(p)) return [];
   // Ściana stoi po tej stronie lica, po której nie ma belki.
   const grubosc = Math.max(p.szerokosc, 200) * (x < L / 2 ? -1 : 1);
-  return lamana('PODPORY', [[x, -ODSTEP], [x + grubosc, -ODSTEP], [x + grubosc, h + ODSTEP], [x, h + ODSTEP]], true);
+  return [lamana('PODPORY', [[x, -ODSTEP], [x + grubosc, -ODSTEP], [x + grubosc, h + ODSTEP], [x, h + ODSTEP]], true)];
 }
 
 function widok(model: Model, wykaz: Wykaz, przekroje: readonly Przekroj[]): ElementRysunku[] {
@@ -110,7 +112,9 @@ function widok(model: Model, wykaz: Wykaz, przekroje: readonly Przekroj[]): Elem
     lamana('BETON', [[x0, 0], [x1, 0], [x1, h], [x0, h]], true),
     ...krawedzie('BETON', obrys),
     ...krawedzie('KRAWEDZIE_NIEWIDOCZNE', otwor ?? []),
-    ...belka.podpory.map((p) => rysunekPodpory(p, h, L)),
+    ...belka.podpory.flatMap((p) => rysunekPodpory(p, h, L)),
+    // Miejsce połączenia. Jego kształt zależy od systemu, więc rysunek pokazuje tylko, gdzie jest.
+    ...(belka.przeguby ?? []).map((g) => linia('PODPORY', [g.x * 1000, -0.5 * ODSTEP], [g.x * 1000, h + 0.5 * ODSTEP])),
     ...pretyWWidoku(wykaz.prety).map((p) => lamana(WARSTWA_PRETOW[zbrojenie.prety[p.indeksGrupy]!.polozenie], osPreta(p))),
     // Pętle stojące w tym samym miejscu zasłaniają się nawzajem, więc widać jedną kreskę.
     ...miejsca(wykaz).flatMap(({ x, y0, y1 }) => x.map((v) => linia('STRZEMIONA', [v * 1000, y0], [v * 1000, y1]))),

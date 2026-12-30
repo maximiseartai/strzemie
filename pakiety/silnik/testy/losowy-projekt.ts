@@ -79,7 +79,8 @@ export function losowyProjekt(ziarno: number, male: boolean): Projekt {
   const p = nowyProjekt();
   p.nazwa = `Losowy ${ziarno}`;
   const osie = szansa(r, 0.5) ? [0, L] : Array.from({ length: r.z([1, 1, 2, 3, 4]) }, () => r.z([0, L, r.los() * L, r.los() * L, r.los() * 1.1 * L]));
-  p.belka = {
+  // Zapis sprzed zestawów więzi. Migruje go schemat, więc każdy losowy projekt sprawdza też wczytanie starego pliku.
+  const belka = {
     dlugosc: L,
     podpory: osie.map((x, i) => ({
       id: 'ABCDEFGH'[i]!, x, rodzaj: r.z(['przegubowa', 'przegubowa', 'utwierdzenie'] as const), blokujeSkrecanie: szansa(r, 0.8), szerokosc: r.z([0, 100, 250, 600]),
@@ -111,5 +112,5 @@ export function losowyProjekt(ziarno: number, male: boolean): Projekt {
   p.obciazenia = Array.from({ length: r.z([0, 1, 1, 2, 3, 4]) }, (_, i) => obciazenie(r, `o${i}`, L, wPionie));
   p.parametry = { ...p.parametry, kombinacja: r.z(['6.10', '6.10ab'] as const), szachownica: szansa(r, 0.7), ...(szansa(r, 0.1) && { cotTheta: r.miedzy(0.5, 3) }) };
   if (szansa(r, 0.15)) p.pozar = { ...POZAR_PO_WLACZENIU };
-  return zProjekt.parse(p);
+  return zProjekt.parse({ ...p, belka });
 }

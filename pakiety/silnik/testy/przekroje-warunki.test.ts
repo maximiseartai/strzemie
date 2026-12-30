@@ -30,7 +30,7 @@ describe('smukłość w poziomie: liczy się szerokość pasa ściskanego, 5.9(3
   });
 
   it('na wsporniku ściskany jest dół, więc w trapezie liczy się węższa krawędź', () => {
-    const s = policz(belkaNaPodporach([0], 5, g(6, 5), (p) => { p.belka.podpory[0]!.rodzaj = 'utwierdzenie'; p.przekroj = trapezowy; })).jedno('smukloscBoczna');
+    const s = policz(belkaNaPodporach([0], 5, g(6, 5), (p) => { p.belka.podpory[0]!.wiezy.obrot = 'zablokowany'; p.przekroj = trapezowy; })).jedno('smukloscBoczna');
     expect(s.wartosc).toBeCloseTo((2 * 5000) / 240, 9);
   });
 

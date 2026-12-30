@@ -1,4 +1,5 @@
 /** Podpora, która zwykle tylko podpiera, nie utrzyma belki, gdy ta chce się od niej oderwać. */
+import { zamocowana } from '../podpory.ts';
 import { DOMYSLNE } from '../domyslne.ts';
 import type { Model } from '../model.ts';
 import { nieDotyczy, pl, sprawdzenie, tex } from '../sgn/wspolne.ts';
@@ -15,7 +16,7 @@ const PROG = 1e-6;
 export function uwagiUnoszenia(podpory: readonly Podpora[], uklady: readonly (readonly Pick<Reakcja, 'idPodpory' | 'R'>[])[]): Uwaga[] {
   return podpory.flatMap((p, i): Uwaga[] => {
     const R = Math.min(...uklady.flat().filter((r) => r.idPodpory === p.id).map((r) => r.R));
-    if (p.rodzaj === 'utwierdzenie' || !(R + (p.kotwa ?? DOMYSLNE.kotwa) < -PROG)) return [];
+    if (zamocowana(p) || !(R + (p.kotwa ?? DOMYSLNE.kotwa) < -PROG)) return [];
     return [{
       poziom: 'ostrzezenie', pole: `belka.podpory.${i}`,
       tresc: `Belka unosi się na podporze ${p.id}: żeby tam została, trzeba ją przytrzymać siłą ${pl(-R, 1)} kN. Zakotwij ją albo dociąż. Obliczenia zakładają, że podpora trzyma.`,
@@ -29,7 +30,7 @@ export function sprawdzOdrywanie(model: Model, przypadki: readonly Przypadek[], 
   const zestawy = [{ rownowaga: true, przypadki: przypadkiRownowagi(model, przypadki) }, { rownowaga: false, przypadki }];
   let n: (Odrywanie & { podpora: Podpora; kotwa: number; wytezenie: number; brakuje: number; rownowaga: boolean; przypadki: readonly Przypadek[] }) | undefined;
   model.projekt.belka.podpory.forEach((podpora, i) => {
-    if (podpora.rodzaj === 'utwierdzenie') return;
+    if (zamocowana(podpora)) return;
     const kotwa = podpora.kotwa ?? DOMYSLNE.kotwa;
     for (const z of zestawy) {
       const o = odrywanie(model, z.przypadki, i, z.rownowaga);

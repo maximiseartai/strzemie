@@ -5,7 +5,8 @@
  * Wszystkie siły i momenty odnoszą się do osi przekroju. Belka obrócona o spadek dachu ma je obrócone razem z sobą.
  */
 import { DOMYSLNE } from '../domyslne.ts';
-import type { Obciazenie, Podpora, Projekt } from '../schemat.ts';
+import { trzyma, type Podpora } from '../podpory.ts';
+import type { Obciazenie, Projekt } from '../schemat.ts';
 
 /** W pionie i w bok to dwie płaszczyzny zginania: `pion` widać z boku, a `bok` z góry. */
 export type Plaszczyzna = 'pion' | 'bok';
@@ -37,13 +38,20 @@ export function skladowe({ kat, pochylenie }: { kat?: number | undefined; pochyl
 
 export const obrotBelki = ({ belka }: Projekt): number => belka.obrot ?? DOMYSLNE.obrot;
 
-/** Jak podpora trzyma belkę w bok. Bez danych tak samo jak w pionie. */
-export const podporaWBok = (p: Podpora): NonNullable<Podpora['wBok']> => p.wBok ?? p.rodzaj;
+/** Jak podpora trzyma belkę w bok. Bez danych tak samo jak w pionie, także z tą samą sztywnością. */
+export const podporaWBok = ({ wBok, wiezy }: Podpora): NonNullable<Podpora['wBok']> => wBok ?? { przesuw: wiezy.pion, obrot: wiezy.obrot };
 
-/** Numery podpór, które trzymają belkę wzdłuż. Bez danych robi to tylko pierwsza od lewej, więc skurcz i temperatura nie dają siły. */
-export function podporyWzdluz({ belka: { podpory } }: Projekt): number[] {
-  const pierwsza = podpory.reduce((a, p, i) => (p.x < podpory[a]!.x ? i : a), 0);
-  return podpory.flatMap((p, i) => (p.wzdluz ?? i === pierwsza ? [i] : []));
+/** Czy podpora w ogóle przytrzymuje belkę w bok. */
+export const trzymaWBok = (p: Podpora): boolean => trzyma(podporaWBok(p).przesuw) || trzyma(podporaWBok(p).obrot);
+
+/** Numery podpór, które trzymają belkę wzdłuż. */
+export const podporyWzdluz = ({ belka: { podpory } }: Projekt): number[] => podpory.flatMap((p, i) => (trzyma(p.wiezy.wzdluz) ? [i] : []));
+
+/** Czy dwie podpory trzymają wzdłuż tę samą, nieprzeciętą część belki. Tylko wtedy zmiana jej długości daje siłę. */
+export function spietaWzdluz({ belka: { podpory, przeguby = [] } }: Projekt): boolean {
+  const rozciete = przeguby.filter((g) => g.zwalnia.wzdluz).map((g) => g.x);
+  const trzymajace = podpory.filter((p) => trzyma(p.wiezy.wzdluz)).map((p) => p.x).sort((a, b) => a - b);
+  return trzymajace.slice(1).some((x, i) => !rozciete.some((g) => g > trzymajace[i]! && g < x));
 }
 
 /** Czy coś trzyma belkę z boku na całej długości. Przy kątowym mówi o tym też sam przekrój. */
@@ -92,6 +100,6 @@ function maBok(o: Obciazenie, obrot: number): boolean {
 }
 
 function maPodluzna(o: Obciazenie, projekt: Projekt): boolean {
-  if (o.rodzaj === 'temperatura') return (o.rownomierna ?? 0) !== 0 && podporyWzdluz(projekt).length > 1;
+  if (o.rodzaj === 'temperatura') return (o.rownomierna ?? 0) !== 0 && spietaWzdluz(projekt);
   return (o.rodzaj === 'sila' || o.rodzaj === 'liniowe') && (o.pochylenie ?? DOMYSLNE.pochylenie) !== 0;
 }

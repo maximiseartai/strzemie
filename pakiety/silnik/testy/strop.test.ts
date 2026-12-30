@@ -5,7 +5,7 @@ import {
   alfaA, ciezarWarstwy, MATERIALY_WARSTW, nowyProjekt, obciazeniaStropu, OPIS_UZYTKOWANIA, powierzchniaStropu, SCIANKI, STROPY_GESTOZEBROWE,
   UZYTKOWANIA, ZAWARTOSC_STROPU, zbierzStrop, zgodneZeStropem, zProjekt, type Obciazenie, type Projekt, type Strop, type Warstwa,
 } from '../src/index.ts';
-import { policz } from './pomoc.ts';
+import { policz, przegubowe } from './pomoc.ts';
 
 const w = (nazwa: string, grubosc: number, ciezar: number): Warstwa => ({ nazwa, grubosc, ciezar });
 const naM2 = (nazwa: string, g: number): Warstwa => ({ nazwa, g });
@@ -14,7 +14,7 @@ const krzyzowo = (szerokosc: number, obustronnie = false) => ({ rodzaj: 'krzyzow
 const strop = (z: Partial<Strop>): Strop => ({ id: 'strop-1', nazwa: 'Strop', warstwy: [], uzytkowanie: 'B', q: 0, scianki: 0, rozklad: pasmo(1), ...z });
 
 const belka = (dlugosc: number, osie: readonly number[] = [0, dlugosc]): Projekt['belka'] => ({
-  dlugosc, podpory: osie.map((x, i) => ({ id: 'ABCDEFGH'[i]!, x, rodzaj: 'przegubowa', blokujeSkrecanie: true, szerokosc: 250, osiadanie: 0 })),
+  dlugosc, podpory: przegubowe(osie),
 });
 const zeStropem = (s: Strop, b: Projekt['belka']): Projekt => ({ ...nowyProjekt(), belka: b, ciezarWlasny: false, obciazenia: obciazeniaStropu(s, b) });
 const suma = (o: readonly Obciazenie[]) => o.reduce((r, v) => r + (v.rodzaj === 'liniowe' ? ((v.q1 + v.q2) / 2) * (v.x2 - v.x1) : Number.NaN), 0);

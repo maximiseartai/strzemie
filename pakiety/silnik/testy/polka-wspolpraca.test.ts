@@ -26,7 +26,7 @@ describe('szerokość współpracująca', () => {
     expect(l0(belkaNaPodporach([0, 5], 6.5, []))).toEqual([[4.25, 2.25], [2.25, 2.25]]);
     // Przy ścianie belka odbija się jak w lustrze.
     expect(l0(wspornik(2, []))).toEqual([[4, 4]]);
-    expect(l0(swobodna(6, [], (p) => { p.belka.podpory[0]!.rodzaj = 'utwierdzenie'; }))).toEqual([[5.1, 1.8]]);
+    expect(l0(swobodna(6, [], (p) => { p.belka.podpory[0]!.wiezy.obrot = 'zablokowany'; }))).toEqual([[5.1, 1.8]]);
   });
 
   it('nie zwęża drugi raz szerokości, która już jest współpracująca', () => {

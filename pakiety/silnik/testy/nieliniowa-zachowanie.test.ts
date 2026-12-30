@@ -5,6 +5,7 @@
 import { describe, expect, it } from 'vitest';
 import { analizuj, betonZeSredniej, nowyProjekt, probaModelu, zbudujModel, type Obciazenie, type Proba, type Projekt } from '../src/index.ts';
 import { proba } from '../src/nieliniowa/proba.ts';
+import { przegubowe, utwierdzona } from './pomoc.ts';
 
 const zbadaj = (projekt: Projekt): Proba => {
   const w = proba(projekt, { materialy: 'srednie' });
@@ -201,7 +202,7 @@ describe('ścinanie', () => {
 describe('podpory', () => {
   it('W20: wspornik ma przegub u nasady, a dalej zostaje prawie prosty', () => {
     const projekt = belka({ L: 2 }, [2]);
-    projekt.belka.podpory = [{ ...projekt.belka.podpory[0]!, rodzaj: 'utwierdzenie' }];
+    projekt.belka.podpory = [utwierdzona(projekt.belka.podpory[0]!)];
     projekt.zbrojenie.prety[1] = { ...projekt.zbrojenie.prety[1]!, liczba: 3, srednica: 16 };
     const p = zbadaj(projekt);
     const [przegub] = p.przeguby;
@@ -236,7 +237,7 @@ describe('podpory', () => {
     const L = 4.7;
     p.belka = {
       dlugosc: L,
-      podpory: [0, 2.35, L].map((x, i) => ({ id: `P${i}`, x, rodzaj: 'przegubowa', blokujeSkrecanie: true, szerokosc: 0, osiadanie: 0 })),
+      podpory: przegubowe([0, 2.35, L], { szerokosc: 0 }, (i) => `P${i}`),
     };
     p.przekroj = { ksztalt: 'prostokat', b: 250, h: 400 };
     p.zbrojenie.prety = [

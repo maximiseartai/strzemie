@@ -1,7 +1,7 @@
 /** Ugięcia wg 7.4: porównanie z L/n w każdym przęśle i na każdym wsporniku oraz metoda smukłości L/d jako informacja. */
 import { pracujacy, type Model } from '../model.ts';
 import { tex, wysokoscUzyteczna, polePretow, type Strona } from '../sgn/wspolne.ts';
-import { podzialZginania, podzialZginaniaWBok, type Odcinek } from '../statyka/uklad.ts';
+import { podzialZginania, podzialZginaniaWBok, type Odcinek, type Przeslo } from '../statyka/uklad.ts';
 import type { Krok, Tablica } from '../wyniki.ts';
 
 /** Ugięcie stacji `i` względem cięciwy przęsła, mm, a na wsporniku względem podpory. Osiadanie podpór go nie zmienia. */
@@ -11,17 +11,18 @@ export function odCieciwy(x: Tablica, ugiecie: Tablica, { od, do: do_, dlugosc, 
   return ugiecie[i]! - wLewo - ((wPrawo - wLewo) * (x[i]! - x[od]!)) / dlugosc;
 }
 
-/** Kształt wygiętego w górę szalunku: parabola w przęśle, a na wsporniku parabola rosnąca od podpory. Od 0 do 1. */
-function ksztaltStrzalki(x: Tablica, { od, dlugosc, rodzaj }: Odcinek, i: number): number {
+/** Kształt wygiętego w górę szalunku: parabola w przęśle, jej połowa aż do łyżwy, a na wsporniku parabola rosnąca od podpory. Od 0 do 1. */
+function ksztaltStrzalki(x: Tablica, { od, dlugosc, rodzaj, prowadzony }: Odcinek, i: number): number {
   const t = (x[i]! - x[od]!) / dlugosc;
+  if (prowadzony) return rodzaj === 'wspornikPrawy' ? t * (2 - t) : 1 - t * t;
   return rodzaj === 'przeslo' ? 4 * t * (1 - t) : rodzaj === 'wspornikPrawy' ? t * t : (1 - t) ** 2;
 }
 
 export interface UgieciePrzesla {
   /** Numer części belki od lewej, licząc wsporniki. */
   numer: number;
-  odcinek: Odcinek;
-  /** Rozpiętość do porównania z L/n, m. Dla wspornika podwójna długość. */
+  odcinek: Przeslo;
+  /** Rozpiętość do porównania z L/n, m. Dla wspornika i dla połowy przęsła przy łyżwie podwójna długość. */
   L: number;
   /** Stacja największego ugięcia. */
   stacja: number;
@@ -38,7 +39,7 @@ export interface UgieciePrzesla {
 /** Część belki między podporami trzymającymi ją w bok, w której leży stacja. */
 export function odcinekWBok(model: Model): (i: number) => Odcinek | null {
   const podzial = podzialZginaniaWBok(model);
-  return (i) => (podzial.ok ? podzial.wartosc.odcinki.find((o) => i >= o.od && i <= o.do) ?? null : null);
+  return (i) => (podzial.ok ? podzial.wartosc.przesla.find((o) => i >= o.od && i <= o.do) ?? null : null);
 }
 
 /** Ugięcie stacji `i` po odjęciu strzałki odwrotnej, mm. W belce, która wygina się też w bok, wypadkowe. */
@@ -58,7 +59,7 @@ export function ugieciaPrzesel(model: Model, ugiecie: Tablica, strzalka = 0, bok
   const podzial = podzialZginania(model);
   if (!podzial.ok) return { przesla: [], wykorzystanie };
   const wBok = bok ? odcinekWBok(model) : null;
-  const przesla = podzial.wartosc.odcinki.map((odcinek, k): UgieciePrzesla => {
+  const przesla = podzial.wartosc.przesla.map((odcinek, k): UgieciePrzesla => {
     const { od, do: do_, dlugosc, rodzaj } = odcinek;
     const L = rodzaj === 'przeslo' ? dlugosc : 2 * dlugosc;
     const granica = (L * 1000) / parametry.ugiecieGraniczne;
@@ -121,12 +122,14 @@ export function smuklosc(model: Model, { odcinek, numer }: UgieciePrzesla, stacj
   const mnoznikPolki = b / bw > 3 ? 0.8 : 1;
   const podstawowa = smukloscPodstawowa({ K, fck: model.beton.fck, ro, roPrim });
   const graniczna = podstawowa * mnoznikPolki * (310 / sigmaS);
-  const LdoD = (odcinek.dlugosc * 1000) / d;
+  // Belka przy łyżwie jest połową przęsła, więc rozpiętością jest tu całe.
+  const l = (odcinek.prowadzony ? 2 : 1) * odcinek.dlugosc * 1000;
+  const LdoD = l / d;
   slad?.push(
     {
       symbol: 'l/d', punkt: '7.4.2(2)', jednostka: '', wynik: LdoD,
       opis: 'Smukłość: rozpiętość podzielona przez wysokość użyteczną.',
-      wzor: String.raw`\frac{l}{d}`, podstawienie: String.raw`\frac{${tex(odcinek.dlugosc * 1000, 0)}}{${tex(d)}}`,
+      wzor: String.raw`\frac{l}{d}`, podstawienie: String.raw`\frac{${tex(l, 0)}}{${tex(d)}}`,
     },
     {
       symbol: String.raw`(l/d)_{lim}`, punkt: '7.4.2(2) (7.16), (7.17)', jednostka: '', wynik: graniczna,
@@ -141,12 +144,16 @@ export function smuklosc(model: Model, { odcinek, numer }: UgieciePrzesla, stacj
 }
 
 /** Tablica 7.4N: wspornik 0,4, przęsło swobodne 1,0, skrajne 1,3, wewnętrzne 1,5. */
-function wspolczynnikK(model: Model, odcinek: Odcinek, numer: number): number {
-  if (odcinek.rodzaj !== 'przeslo') return 0.4;
+function wspolczynnikK(model: Model, { rodzaj, prowadzony, konce }: Przeslo, numer: number): number {
+  if (rodzaj !== 'przeslo' && !prowadzony) return 0.4;
   const podzial = podzialZginania(model);
   if (!podzial.ok) return 1;
-  const { wezly, odcinki } = podzial.wartosc;
-  const utwierdzony = (wezel: number, sasiad: Odcinek | undefined) => wezly[wezel]!.rodzaj === 'utwierdzenie' || sasiad?.rodzaj === 'przeslo';
-  const ciagle = Number(utwierdzony(numer - 1, odcinki[numer - 2])) + Number(utwierdzony(numer, odcinki[numer]));
+  const { przesla } = podzial.wartosc;
+  const sasiednie = [przesla[numer - 2], przesla[numer]];
+  // Przegub w przęśle zabiera mu pomoc sąsiada. O tym, jak bardzo, tablica nie mówi, więc bierzemy przęsło swobodne.
+  if (model.projekt.belka.przeguby?.some((g) => g.zwalnia.obrot && g.x >= model.x[konce[0].prawa]! - 1e-6 && g.x <= (model.x[konce[1].lewa] ?? 0) + 1e-6)) return 1;
+  // Podpora, która tylko hamuje obrót, pomaga mniej niż ciągłość, na którą liczy tablica.
+  const ciagly = konce.map((w, i) => (w.sztywnoscObrotu === Infinity && w.sztywnosc > 0) || (w.sztywnosc > 0 && sasiednie[i]?.rodzaj === 'przeslo'));
+  const ciagle = prowadzony ? 2 * Number(ciagly.some(Boolean)) : Number(ciagly[0]) + Number(ciagly[1]);
   return [1, 1.3, 1.5][ciagle]!;
 }

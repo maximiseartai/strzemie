@@ -5,13 +5,13 @@ import type { Przypadek } from './belka.ts';
 import { podzialZginania, type Odcinek } from './uklad.ts';
 
 /** Numer liczy wszystkie części belki od lewej, także wsporniki. */
-export const nazwaCzesci = (rodzaj: Odcinek['rodzaj'], numer: number): string =>
-  (rodzaj === 'przeslo' ? `przęsło ${numer}` : rodzaj === 'wspornikLewy' ? 'lewy wspornik' : 'prawy wspornik');
+export const nazwaCzesci = ({ rodzaj, prowadzony }: Pick<Odcinek, 'rodzaj' | 'prowadzony'>, numer: number): string =>
+  (rodzaj === 'przeslo' || prowadzony ? `przęsło ${numer}` : rodzaj === 'wspornikLewy' ? 'lewy wspornik' : 'prawy wspornik');
 
 export function opisUkladu(model: Model, przypadki: readonly Przypadek[], mnozniki: ArrayLike<number>): string {
   const podzial = podzialZginania(model);
   if (!podzial.ok) return '';
-  const { odcinki } = podzial.wartosc;
+  const { przesla } = podzial.wartosc;
   const gdzie = new Map<string, { nazwa: string; miejsca: Set<number>; caly: boolean; x: number | null }>();
   /** Obciążenia, które w tym układzie działają przeciwnie, niż je wpisano. */
   const odwrocone = new Set(przypadki.flatMap((p, k) => (p.zwrot === -1 && mnozniki[k] !== 0 ? [p.idObciazenia] : [])));
@@ -29,11 +29,11 @@ export function opisUkladu(model: Model, przypadki: readonly Przypadek[], mnozni
     }
     if (p.przeslo !== null) o.miejsca.add(p.przeslo);
     else if (p.polozenie !== null) o.x = p.polozenie;
-    else odcinki.forEach((_, i) => o.miejsca.add(i));
+    else przesla.forEach((_, i) => o.miejsca.add(i));
   });
   if (gdzie.size === 0) return 'Działają tylko obciążenia stałe.';
 
-  const nazwa = (i: number) => nazwaCzesci(odcinki[i]!.rodzaj, i + 1);
+  const nazwa = (i: number) => nazwaCzesci(przesla[i]!, i + 1);
   const opisy = [...gdzie.values()].map(({ nazwa: n, miejsca, caly, x }) => {
     const miejsce = x !== null ? `z pierwszą osią w x = ${x.toFixed(2).replace('.', ',')} m`
       : miejsca.size === 0 ? null : caly ? 'wszędzie, gdzie je położono' : `tylko tu: ${[...miejsca].sort((a, b) => a - b).map(nazwa).join(', ')}`;

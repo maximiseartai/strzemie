@@ -165,7 +165,7 @@ function podzielNaSekcje(projekt: Projekt, { srodniki, otwor }: Geometria, prety
 function siatkaStacji(projekt: Projekt, sekcje: Sekcja[], L: number): Tablica {
   const skoki: number[] = sekcje.slice(1).map((s) => s.odX);
   const zalamania: number[] = [];
-  for (const p of projekt.belka.podpory) skoki.push(p.x);
+  for (const p of [...projekt.belka.podpory, ...(projekt.belka.przeguby ?? [])]) skoki.push(p.x);
   for (const o of projekt.obciazenia) {
     switch (o.rodzaj) {
       case 'sila':

@@ -1,4 +1,5 @@
 /** Z modelu i wyniku próby robi układ sztywnych części, złączy, podpór i obciążeń. SI: N, m, kg. */
+import { oparta, zamocowana } from '../podpory.ts';
 import { zaokraglijX, type Model } from '../model.ts';
 import type { Proba } from '../wyniki.ts';
 import { utworzCialo, rozlozObciazenia, obciazeniaGraniczne, type Cialo } from './czesci.ts';
@@ -60,9 +61,9 @@ export function zbudujUklad(model: Model, proba: Proba, opcje: OpcjeRuchu, los: 
   const pola = proba.kroki.at(-1)!.pola;
   const mechanizm = rozpoznaj(model, proba);
   const podpory = [...projekt.belka.podpory].sort((a, b) => a.x - b.x);
-  const scianaL = podpory[0]!.rodzaj === 'utwierdzenie' && podpory[0]!.x === 0;
-  const scianaP = podpory.at(-1)!.rodzaj === 'utwierdzenie' && zaokraglijX(podpory.at(-1)!.x) === zaokraglijX(L);
-  const nadmiar = podpory.reduce((s, p) => s + (p.rodzaj === 'utwierdzenie' ? 2 : 1), 0) - 2;
+  const scianaL = zamocowana(podpory[0]!) && podpory[0]!.x === 0;
+  const scianaP = zamocowana(podpory.at(-1)!) && zaokraglijX(podpory.at(-1)!.x) === zaokraglijX(L);
+  const nadmiar = podpory.reduce((s, p) => s + (zamocowana(p) ? 2 : 1), 0) - 2;
   const uklad: Uklad = nadmiar > 0 ? 'ciagla' : podpory.length === 1 ? 'wspornik' : 'swobodna';
 
   const miejsca = miejscaZlaczy(model, proba, pola, nadmiar > 0);
@@ -108,7 +109,7 @@ export function zbudujUklad(model: Model, proba: Proba, opcje: OpcjeRuchu, los: 
 
   const start = ksztalty(model, pola, pekniecia, ciala);
   start.forEach((k, i) => { ciala[i]!.start = k.start; });
-  const oporyPodpor = podpory.filter((p) => p.rodzaj === 'przegubowa').map((p, k): PodporaRuchu & { R: number } => {
+  const oporyPodpor = podpory.filter((p) => oparta(p)).map((p, k): PodporaRuchu & { R: number } => {
     const x = zaokraglijX(p.x);
     const przed = x === 0 ? 0 : wartosc(model.x, pola.sily.V, x, 'lewa');
     const po = x === zaokraglijX(L) ? 0 : wartosc(model.x, pola.sily.V, x, 'prawa');

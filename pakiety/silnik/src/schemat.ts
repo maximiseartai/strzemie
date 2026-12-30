@@ -10,6 +10,7 @@
  * W bok dodatnia jest strona dodatniego z, czyli ku patrzącemu na belkę z boku. Wzdłuż belki dodatni jest kierunek w prawo.
  */
 import { z } from 'zod';
+import { zPodpory, zPrzegub } from './podpory.ts';
 import { zPozar } from './pozar/ustawienia.ts';
 import { zZeStropu } from './strop/schemat.ts';
 
@@ -45,26 +46,6 @@ export const RODZAJE_KRUSZYWA = ['kwarcyt', 'wapien', 'piaskowiec', 'bazalt'] as
 export const ODDZIALYWANIA = [
   'G', 'A', 'B', 'C', 'D', 'E', 'F', 'Gp', 'H', 'suwnica', 'snieg', 'sniegGory', 'wiatr', 'temperatura', 'wyjatkowe',
 ] as const;
-
-export const zPodpora = z.object({
-  id,
-  x: nieujemna,
-  rodzaj: z.enum(['przegubowa', 'utwierdzenie']),
-  /** Czy podpora blokuje obrót belki wokół jej osi podłużnej. */
-  blokujeSkrecanie: z.boolean(),
-  /** Szerokość podparcia wzdłuż belki, mm. */
-  szerokosc: nieujemna,
-  /** Wymuszone osiadanie w dół, mm. */
-  osiadanie: z.number(),
-  /** Jak daleko pręty wchodzą za lico podpory na końcu belki, mierzone po osi pręta razem z zagięciem, mm. Brak = szerokość podpory bez otuliny. */
-  zakotwienie: nieujemna.optional(),
-  /** Obliczeniowa siła, którą kotwa trzyma belkę przy podporze, gdy ta chce się unieść, kN. Brak = podpora tylko podpiera. */
-  kotwa: nieujemna.optional(),
-  /** Jak podpora trzyma belkę w bok. Brak = tak samo jak w pionie. */
-  wBok: z.enum(['przegubowa', 'utwierdzenie', 'wolna']).optional(),
-  /** Czy trzyma belkę wzdłuż. Brak = tylko pierwsza od lewej. */
-  wzdluz: z.boolean().optional(),
-});
 
 const zTeowy = z.object({
   ksztalt: z.literal('teowy'),
@@ -309,7 +290,9 @@ export const zProjekt = z.object({
   nazwa: z.string().min(1).max(120),
   belka: z.object({
     dlugosc: dodatnia.max(60),
-    podpory: z.array(zPodpora).min(1).max(8),
+    podpory: zPodpory,
+    /** Miejsca, w których belka jest przecięta i połączona luźniej, na przykład w belce Gerbera. Brak = ciągła na całej długości. */
+    przeguby: z.array(zPrzegub).max(8).optional(),
     /** Czy strop albo inny element trzyma ściskany pas belki z boku na całej długości. Brak = trzymają ją tylko podpory. */
     stezonaZBoku: z.boolean().optional(),
     /** Strzałka odwrotna: o tyle szalunek jest wygięty w górę w środku przęsła i na końcu wspornika, mm. Brak = 0. */
@@ -363,7 +346,7 @@ export const zProjekt = z.object({
   parametry: zParametry,
 });
 
-export type Podpora = z.infer<typeof zPodpora>;
+export type { Podpora, PrzegubBelki, Wiez, Wiezy } from './podpory.ts';
 export type Przekroj = z.infer<typeof zPrzekroj>;
 export type GrupaPretow = z.infer<typeof zGrupaPretow>;
 export type StrefaStrzemion = z.infer<typeof zStrefaStrzemion>;

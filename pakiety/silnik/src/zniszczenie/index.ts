@@ -6,6 +6,7 @@ import type { Cialo } from './czesci.ts';
 import { ksztalty, ZOSTAJE, type KsztaltCzesci } from './ksztalt.ts';
 import { odlamki } from './odlamki.ts';
 import { czestosc, NAJGLEBIEJ } from './opor.ts';
+import { rodzajPodpory, trzyma, zamocowana } from '../podpory.ts';
 import { losowe, ziarnoZ } from './pekniecie.ts';
 import { calkuj, type Zapis } from './ruch.ts';
 import type { Chwila, Czesc, Mechanizm, OpcjeRuchu, Pekniecie, PretWPeknieciu, PrzebiegZniszczenia } from './typy.ts';
@@ -33,19 +34,46 @@ export function domyslnaPodloga({ geometria, projekt: { belka } }: Model, proba:
   return Math.max(geometria.h / 1000, przeslo / 10, (1.3 * proba.kroki.at(-1)!.ugiecieMax) / 1000);
 }
 
+/**
+ * Dlaczego ruchu tej belki nie da się pokazać. null = da się. Ruch zna tylko części rozdzielone pęknięciem, a przegub i łyżwa pozwalają
+ * belce ruszyć się tam, gdzie nic nie pękło.
+ */
+export function bezRuchu({ projekt: { belka } }: Pick<Model, 'projekt'>): string | null {
+  const przegub = belka.przeguby?.some((g) => g.zwalnia.obrot || g.zwalnia.pion);
+  const lyzwa = belka.podpory.some((p) => zamocowana(p) && !trzyma(p.wiezy.pion));
+  if (!przegub && !lyzwa) return null;
+  return `Program wie, gdzie ta belka pęknie, ale nie pokaże, jak spada, bo ${przegub ? 'nie umie poruszyć belki połączonej przegubem' : 'jej koniec jeździ na łyżwie'}.`;
+}
+
+/** Belka do ziarna losowania. Zwykłe podpory opisujemy tak jak przed zestawami więzi, więc ta sama belka dalej pęka na te same kawałki. */
+const opisBelki = ({ podpory, ...belka }: Model['projekt']['belka']): unknown => {
+  const { dlugosc, ...reszta } = belka;
+  const pierwsza = podpory.reduce((a, p, i) => (p.x < podpory[a]!.x ? i : a), 0);
+  return {
+    dlugosc, podpory: podpory.map(({ id, x, wiezy, wBok, ...p }, i) => {
+      const rodzaj = rodzajPodpory({ wiezy });
+      const zwykla = rodzaj === 'przegubowaNieprzesuwna' || rodzaj === 'przegubowaPrzesuwna' || rodzaj === 'utwierdzenie' || rodzaj === 'utwierdzeniePrzesuwneWzdluz';
+      if (!zwykla) return { id, x, wiezy, ...p, wBok };
+      const wzdluz = trzyma(wiezy.wzdluz);
+      const bok = wBok && (trzyma(wBok.obrot) ? 'utwierdzenie' : trzyma(wBok.przesuw) ? 'przegubowa' : 'wolna');
+      return { id, x, rodzaj: zamocowana({ wiezy }) ? 'utwierdzenie' : 'przegubowa', ...p, wBok: bok, ...(wzdluz !== (i === pierwsza) && { wzdluz }) };
+    }), ...reszta,
+  };
+};
+
 /** O ile zwiększamy obciążenie, gdy belka popękała, ale jeszcze wisi, i ile razy próbujemy. */
 const DOCIAZENIE = 1.15;
 const PROBY = 8;
 
 /**
  * Bez podanego mnożnika obciążenie rośnie, aż belka naprawdę się zawali. Silnik kończy próbę, gdy wyczerpie się pierwszy przekrój,
- * a belka ciągła albo taka z grubymi prętami trzyma się jeszcze wtedy na tym, co zostało.
+ * a belka ciągła albo taka z grubymi prętami trzyma się jeszcze wtedy na tym, co zostało. Najpierw trzeba spytać `bezRuchu`.
  */
 export function ruchZniszczenia(model: Model, proba: Proba, opcje: OpcjeRuchu = {}): PrzebiegZniszczenia {
   const h = model.geometria.h / 1000;
   const podloga = opcje.podloga ?? domyslnaPodloga(model, proba);
   const dt = 1 / KLATKI_NA_SEKUNDE;
-  const ziarno = ziarnoZ([model.projekt.belka, model.projekt.przekroj, model.projekt.zbrojenie]);
+  const ziarno = ziarnoZ([opisBelki(model.projekt.belka), model.projekt.przekroj, model.projekt.zbrojenie]);
   const policz = (zapas: number) => {
     const los = losowe(ziarno);
     const uklad = zbudujUklad(model, proba, opcje, los, zapas);

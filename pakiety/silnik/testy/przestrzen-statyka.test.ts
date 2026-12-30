@@ -119,7 +119,7 @@ describe('sprzężenie płaszczyzn w przekroju bez osi symetrii', () => {
   });
 
   it('środkowa podpora nie trzyma w bok: moment nad nią zmienia się tak, jak wynika z warunku zerowego ugięcia', () => {
-    const { model, sily, ugiecie, reakcje } = dwa((p) => { p.belka.podpory[1]!.wBok = 'wolna'; });
+    const { model, sily, ugiecie, reakcje } = dwa((p) => { p.belka.podpory[1]!.wBok = { przesuw: 'wolny', obrot: 'wolny' }; });
     const { I, Ibok, D } = model.geometria;
     // W bok belka jest swobodna na 12 m i bez obciążenia, więc M_bok = 0, a wygina ją tylko podatność mieszana. W pionie zostaje
     // κ = M·I_bok/(E·W), czyli stała krotność zwykłej, więc moment nad podporą się nie zmienia, a zmienia się samo ugięcie w bok.
@@ -133,7 +133,7 @@ describe('sprzężenie płaszczyzn w przekroju bez osi symetrii', () => {
   it('obciążenie w bok i środkowa podpora wolna w bok: zgodność ugięć z niezależnego całkowania obu krzywizn', () => {
     const { model, sily, ugiecie, ugiecieBok } = razem(belkaNaPodporach([0, 6, 12], 12, [liniowe('q', 'G', 10, 0, 12), wKierunku(liniowe('w', 'G', 4, 0, 12), { kat: 90 })], (p) => {
       katownik(p);
-      p.belka.podpory[1]!.wBok = 'wolna';
+      p.belka.podpory[1]!.wBok = { przesuw: 'wolny', obrot: 'wolny' };
     }));
     const { I, Ibok, D } = model.geometria;
     const EW = model.beton.Ecm * (I * Ibok - D * D);
@@ -166,7 +166,7 @@ describe('siła podłużna', () => {
   });
 
   it('między dwiema podporami rozkłada się w stosunku odległości, N_A = P·b/L', () => {
-    const { model, sily } = razem(swobodna(6, [N(90, 2)], (p) => { p.belka.podpory[1]!.wzdluz = true; }));
+    const { model, sily } = razem(swobodna(6, [N(90, 2)], (p) => { p.belka.podpory[1]!.wiezy.wzdluz = 'zablokowany'; }));
     expect(w(sily.N!, model, 2)).toBeCloseTo(60, 9);
     expect(w(sily.N!, model, 2, true)).toBeCloseTo(-30, 9);
   });
@@ -192,7 +192,7 @@ describe('siła podłużna', () => {
 
   it('ogrzana belka między sztywnymi podporami: N = -E·A·α·ΔT, a ochłodzona najwyżej do siły rysującej', () => {
     const t = (dT: number, trzyma: boolean) => {
-      const { model, przypadki } = rozwiaz(swobodna(6, [{ id: 't', nazwa: 't', dzialanie: 'temperatura', rodzaj: 'temperatura', roznica: 0, rownomierna: dT }], (p) => { if (trzyma) p.belka.podpory[1]!.wzdluz = true; }));
+      const { model, przypadki } = rozwiaz(swobodna(6, [{ id: 't', nazwa: 't', dzialanie: 'temperatura', rodzaj: 'temperatura', roznica: 0, rownomierna: dT }], (p) => { if (trzyma) p.belka.podpory[1]!.wiezy.wzdluz = 'zablokowany'; }));
       return { model, N: przypadki[1]!.sily.N ?? null };
     };
     const { model, N: cieplo } = t(10, true);
@@ -283,8 +283,8 @@ describe('belka trzymana przez strop i belka, której nic nie trzyma', () => {
   });
 
   it('bez podparcia w bok albo wzdłuż wynikiem jest zdanie, a nie wyjątek', () => {
-    const bezBoku = analizuj(swobodna(6, [wKierunku(sila('w', 'G', 3, 5), { kat: 90 })], (p) => { p.belka.podpory[1]!.wBok = 'wolna'; }));
-    const bezWzdluz = analizuj(swobodna(6, [wKierunku(sila('n', 'G', 3, 5), { pochylenie: 90 })], (p) => { p.belka.podpory[0]!.wzdluz = false; }));
+    const bezBoku = analizuj(swobodna(6, [wKierunku(sila('w', 'G', 3, 5), { kat: 90 })], (p) => { p.belka.podpory[1]!.wBok = { przesuw: 'wolny', obrot: 'wolny' }; }));
+    const bezWzdluz = analizuj(swobodna(6, [wKierunku(sila('n', 'G', 3, 5), { pochylenie: 90 })], (p) => { p.belka.podpory[0]!.wiezy.wzdluz = 'wolny'; }));
     expect([bezBoku.ok, bezWzdluz.ok]).toEqual([false, false]);
     if (!bezBoku.ok && !bezWzdluz.ok) expect([bezBoku.uwagi[0]!.tresc, bezWzdluz.uwagi[0]!.tresc].join(' ')).toMatch(/przesunie się w bok.*przesunie się wzdłuż/);
   });

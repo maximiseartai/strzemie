@@ -1,4 +1,5 @@
 /** Warunki konstrukcyjne belek wg 4.4.1, 8.2 i 9.2. Każdy warunek to jedna funkcja, która wybiera najgorsze miejsce na belce. */
+import { oparta, zamocowana } from '../podpory.ts';
 import { pracujacy, zaokraglijX, type Model, type Sekcja } from '../model.ts';
 import type { Geometria } from '../przekroj/geometria.ts';
 import { DOMYSLNE } from '../domyslne.ts';
@@ -436,7 +437,7 @@ interface Styk {
 }
 
 function styki({ projekt: { belka } }: Model): Styk[] {
-  const podpory = [...belka.podpory].sort((a, b) => a.x - b.x);
+  const podpory = belka.podpory.filter((p) => oparta(p) || zamocowana(p)).sort((a, b) => a.x - b.x);
   return podpory.flatMap((podpora, i) => ([1, -1] as const).flatMap((znak) => {
     const sasiad = podpory[i + znak];
     if (!sasiad) return [];
@@ -490,7 +491,7 @@ const doprowadzeniePretow: Warunek = (k, slad) => {
 const zakotwienieNaPodporze: Warunek = ({ model, obwiednia, skreca }, slad) => {
   const { zbrojenie } = model.projekt;
   const opis = { id: 'zakotwienieNaPodporze', nazwa: 'Zakotwienie prętów na podporze skrajnej', grupa: 'konstrukcja', punkt: '9.2.1.4(2), (3) (9.3)', warunek: 'max', jednostka: 'mm' } as const;
-  const skrajne = styki(model).filter((s) => s.skrajna && s.podpora.rodzaj === 'przegubowa');
+  const skrajne = styki(model).filter((s) => s.skrajna && oparta(s.podpora));
   if (skrajne.length === 0) return nieDotyczy({ ...opis, opis: 'Belka nie ma skrajnej podpory przegubowej.' });
   if (skrajne.every((s) => s.podpora.szerokosc === 0)) {
     return nieDotyczy({ ...opis, opis: 'Podpory skrajne mają szerokość 0. Wpisz szerokość podparcia, żeby sprawdzić zakotwienie.' });

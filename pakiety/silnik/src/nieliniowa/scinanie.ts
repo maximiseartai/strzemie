@@ -15,7 +15,10 @@ import { silaPrzyPodporach } from '../sgn/przypodporze.ts';
 import { polePasa } from '../sgn/skrecanie.ts';
 import { polePretow, przeciwna, stosunek, wysokoscUzyteczna, type Strona } from '../sgn/wspolne.ts';
 import type { StanScinania } from '../sgu/kratownica.ts';
-import { ostatniaStacja, pierwszaStacja, podzialZginania } from '../statyka/uklad.ts';
+import { niosace } from '../podpory.ts';
+import { usztywnij } from '../statyka/belka.ts';
+import { ostatniaStacja, pierwszaStacja, podzialZginania, type Podzial } from '../statyka/uklad.ts';
+import { przygotujZgodnosc, uzgodnij } from '../statyka/zgodnosc.ts';
 import type { SilyWewnetrzne, Tablica } from '../wyniki.ts';
 import type { PrawoSkrecania } from './skrecanie.ts';
 
@@ -109,6 +112,7 @@ export function ugiecieOdScinania(model: Model, gamma: Tablica): Tablica {
   const w = new Float64Array(x.length);
   const podzial = podzialZginania(model);
   if (!podzial.ok) return w;
+  if (podzial.wartosc.ogolny) return odScinaniaZPrzegubami(model, gamma, podzial.wartosc);
   for (const o of podzial.wartosc.odcinki) {
     for (let i = o.od; i < o.do; i++) w[i + 1] = w[i]! + ((x[i + 1]! - x[i]!) * (gamma[i]! + gamma[i + 1]!)) / 2 * 1000;
     const koniec = w[o.do]!;
@@ -118,6 +122,24 @@ export function ugiecieOdScinania(model: Model, gamma: Tablica): Tablica {
     }
   }
   return w;
+}
+
+/**
+ * To samo w belce z przegubami, łyżwami albo sprężynami. Przegub i łyżwa przesuwają się razem z częściami, które łączą, więc ich ugięcie
+ * trzeba dopiero znaleźć. Podpory sprężyste ugięły się już od reakcji, więc tutaj stoją.
+ */
+function odScinaniaZPrzegubami({ x }: Model, gamma: Tablica, podzial: Podzial): Tablica {
+  const n = x.length;
+  const [w, narasta, zera] = [new Float64Array(n), new Float64Array(n), new Float64Array(n)];
+  const przesuniecia = Float64Array.from(podzial.odcinki, (o) => {
+    for (let i = o.od; i < o.do; i++) narasta[i + 1] = narasta[i]! + ((x[i + 1]! - x[i]!) * (gamma[i]! + gamma[i + 1]!)) / 2;
+    return narasta[o.do]!;
+  });
+  uzgodnij(przygotujZgodnosc(usztywnij(podzial), x, new Float64Array(n).fill(1)), {
+    M: new Float64Array(n), V: new Float64Array(n), qa: zera, qb: zera, wymuszona: 0,
+    momentyKoncow: new Float64Array(2 * podzial.odcinki.length), osiadania: new Float64Array(podzial.wezly.length), przesuniecia,
+  }, w);
+  return w.map((v, i) => (v + narasta[i]!) * 1000);
 }
 
 /**
@@ -239,11 +261,12 @@ interface Luk {
 
 function znajdzLuki({ x, sekcjaStacji, projekt }: Model, wysokosci: readonly number[]): Luk[] {
   const luki: Luk[] = [];
+  const podpory = niosace(projekt.belka.podpory);
   for (const a of silySkupione(projekt)) {
-    for (const p of projekt.belka.podpory) {
+    for (const p of podpory) {
       const os = zaokraglijX(p.x);
       const znak = os < a ? 1 : -1;
-      const miedzy = projekt.belka.podpory.some((q) => (zaokraglijX(q.x) - os) * znak > 0 && (a - zaokraglijX(q.x)) * znak >= 0);
+      const miedzy = [...podpory, ...(projekt.belka.przeguby ?? []).filter((g) => g.zwalnia.pion)].some((q) => (zaokraglijX(q.x) - os) * znak > 0 && (a - zaokraglijX(q.x)) * znak >= 0);
       const [lewa, prawa] = [pierwszaStacja(x, a), ostatniaStacja(x, a)];
       if (os === a || miedzy || lewa === prawa) continue;
       const d = wysokosci[sekcjaStacji[lewa]!]! / 1000;
@@ -281,7 +304,7 @@ const silySkupione = ({ obciazenia, belka }: Model['projekt']): number[] =>
 function przekrojeKrytyczne({ x, sekcjaStacji, projekt }: Model, wysokosci: readonly number[]): Uint16Array {
   const n = x.length;
   const wynik = Uint16Array.from(x, (_, i) => i);
-  const granice = [...new Set([...projekt.belka.podpory.map((p) => zaokraglijX(p.x)), ...silySkupione(projekt)])].sort((a, b) => a - b);
+  const granice = [...new Set([...niosace(projekt.belka.podpory).map((p) => zaokraglijX(p.x)), ...silySkupione(projekt)])].sort((a, b) => a - b);
   for (let k = 0; k <= granice.length; k++) {
     const lewa = granice[k - 1] ?? -Infinity;
     const prawa = granice[k] ?? Infinity;
