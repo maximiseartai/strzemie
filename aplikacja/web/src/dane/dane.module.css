@@ -67,7 +67,8 @@
 }
 .panelGrupy {
   height: var(--collapsible-panel-height);
-  overflow: hidden;
+  /* `hidden` dałoby się przewinąć w trakcie rozwijania, a przycisk uciekłby spod wciśniętego kursora. */
+  overflow: clip;
   transition:
     height 220ms var(--ease-out),
     opacity 220ms var(--ease-out);

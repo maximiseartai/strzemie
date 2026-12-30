@@ -65,7 +65,7 @@
 /* Wysokość podaje Base UI. Lista rośnie spod klikniętego zdania i daje się zawrócić w połowie. */
 .warunki {
   height: var(--collapsible-panel-height);
-  overflow: hidden;
+  overflow: clip;
   transition:
     height 220ms var(--ease-out),
     opacity 220ms var(--ease-out);

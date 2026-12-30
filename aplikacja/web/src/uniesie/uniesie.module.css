@@ -60,7 +60,7 @@
 
 .panel {
   height: var(--collapsible-panel-height);
-  overflow: hidden;
+  overflow: clip;
   transition:
     height 220ms var(--ease-out),
     opacity 220ms var(--ease-out);
