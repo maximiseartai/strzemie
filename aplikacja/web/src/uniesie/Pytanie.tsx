@@ -8,6 +8,7 @@ import Istniejaca from './Istniejaca.tsx';
 import { balkon, miejsce, polozenie, szerokosc, type Miejsce } from './pytanie.ts';
 import { useUniesie } from './stan.ts';
 import css from './uniesie.module.css';
+import { zaznaczPoKliku } from '../ui/zaznacz.ts';
 
 const CO: readonly { wartosc: Pochodzenie['rodzaj']; etykieta: string }[] = [
   { wartosc: 'uzytkowe', etykieta: 'Ludzie' }, { wartosc: 'sprzet', etykieta: 'Sprzęt' }, { wartosc: 'stale', etykieta: 'Na stałe' },
@@ -53,7 +54,7 @@ function SzerokoscPasa({ wartosc, balkonu }: { wartosc: number | null; balkonu: 
     >
       <span className={css.etykieta}>{nazwa}</span>
       <NumberField.Group className={POLE.ramka}>
-        <NumberField.Input className={POLE.wejscie} aria-label={`${nazwa}, m`} autoFocus={wartosc === null} onFocus={(e) => e.currentTarget.select()} />
+        <NumberField.Input className={POLE.wejscie} aria-label={`${nazwa}, m`} autoFocus={wartosc === null} {...zaznaczPoKliku} />
         <span className={POLE.jednostka} aria-hidden>m</span>
       </NumberField.Group>
     </NumberField.Root>

@@ -9,6 +9,7 @@ import { Tooltip } from '@base-ui/react/tooltip';
 import { Check, ChevronDown, ChevronsUpDown } from 'lucide-react';
 import type { Znak } from './znaki.tsx';
 import css from './ui.module.css';
+import { zaznaczPoKliku } from './zaznacz.ts';
 
 /**
  * Wygląd menu, list i dymków, które moduły składają same z Base UI. Każda nakładka ma `positionMethod="fixed"`: liczona względem okna nigdy
@@ -146,7 +147,7 @@ export function PoleLiczbowe({
           aria-label={typeof etykieta === 'string' ? `${etykieta}, ${jednostka}` : undefined}
           aria-invalid={blad ? true : undefined}
           aria-describedby={blad ? idBledu : undefined}
-          onFocus={(e) => e.currentTarget.select()}
+          {...zaznaczPoKliku}
         />
         <span className={css.jednostka}>{jednostka}</span>
       </NumberField.Group>

@@ -10,6 +10,7 @@ import {
   BRAK, odswiezListe, otworzPlik, otworzPrzyklad, otworzZapisany, useZapis, usunZListy, W_PRZEGLADARCE, zamknijOkno, zapiszDoPliku, zapiszJako,
 } from './zapis.ts';
 import css from './okno.module.css';
+import { zaznaczPoKliku } from '../ui/zaznacz.ts';
 
 export function Projekty() {
   const okno = useZapis((s) => s.okno);
@@ -56,7 +57,7 @@ function Kopia({ onKoniec }: { onKoniec: () => void }) {
     <form className={css.kopia} onSubmit={zapisz}>
       <input
         className={css.pole} aria-label="Nazwa kopii" value={nazwa} maxLength={120} autoFocus autoComplete="off"
-        onFocus={(e) => e.currentTarget.select()} onChange={(e) => ustaw(e.target.value)}
+        {...zaznaczPoKliku} onChange={(e) => ustaw(e.target.value)}
       />
       <Przycisk znak={Copy} type="submit" wariant="glowny" disabled={nazwa.trim() === ''}>Zapisz kopię</Przycisk>
       <Przycisk znak={X} onClick={onKoniec}>Anuluj</Przycisk>

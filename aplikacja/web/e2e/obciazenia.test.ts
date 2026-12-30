@@ -27,6 +27,22 @@ test('wpisana siła zmienia odpowiedź i wykresy, a cofnięcie i ponowienie do n
   await pokazuje(page, zSila({ P: 12 }));
 });
 
+test('klik w pole i wpisana liczba zastępują starą, a drugi klik pozwala poprawić cyfrę', async ({ page }) => {
+  await page.goto('./');
+  await otworzGrupe(page, 'Obciążenia');
+  const pole = page.getByRole('textbox', { name: 'Słup na belce, wartość, kN' });
+  await expect(pole).toHaveValue('30');
+  await pole.click();
+  await page.keyboard.type('12');
+  // W Safari z 30 robiło się tu 1230.
+  await expect(pole).toHaveValue('12');
+  await pole.click();
+  for (let i = 0; i < 2; i++) await page.keyboard.press('ArrowRight');
+  await page.keyboard.type('5');
+  await page.keyboard.press('Enter');
+  await expect(pole).toHaveValue('125');
+});
+
 test('siła przeciągnięta na bryle liczy się od razu i cofa jednym krokiem', async ({ page, serwer }) => {
   await page.goto('/');
   const sila = page.getByRole('slider', { name: 'Słup na belce, położenie' });

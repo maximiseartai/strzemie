@@ -18,6 +18,7 @@ import { doSkrocenia, Skrot } from './skrot.tsx';
 import { grupaPola, rozdzielUwagi } from './uwagi.ts';
 import css from './dane.module.css';
 import type { Znak } from '../ui/znaki.tsx';
+import { zaznaczPoKliku } from '../ui/zaznacz.ts';
 
 const UwagiKontekst = createContext<ReadonlyMap<string, Uwaga[]>>(new Map());
 /** Czy belka zgina się w dwóch płaszczyznach albo ma siłę podłużną. */
@@ -258,7 +259,7 @@ export function Liczba({ nazwa, jednostka, bezJednostki = false, wartosc, miejsc
         <NumberField.Input
           className={POLE.wejscie}
           aria-label={jednostka ? `${nazwa}, ${jednostka}` : nazwa}
-          onFocus={(e) => e.currentTarget.select()}
+          {...zaznaczPoKliku}
         />
         {jednostka && !bezJednostki ? <span className={POLE.jednostka} aria-hidden>{jednostka}</span> : null}
       </NumberField.Group>

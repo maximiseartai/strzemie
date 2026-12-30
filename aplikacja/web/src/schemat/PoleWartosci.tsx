@@ -8,6 +8,7 @@ import { nazwaObciazenia } from './Obciazenia.tsx';
 import type { PodpisObciazenia } from './uklad.ts';
 import { migawka, type AdresWartosci } from './useGesty.ts';
 import css from './schemat.module.css';
+import { zaznaczPoKliku } from '../ui/zaznacz.ts';
 
 interface Props {
   o: Obciazenie;
@@ -39,7 +40,7 @@ export function PoleWartosci({ o, adres, podpis, szerokosc, calosc, onKoniec }: 
         autoFocus
         className={css.edytorPole}
         aria-label={`${nazwaObciazenia(o)}, wartość, ${jednostka}`}
-        onFocus={(e) => e.currentTarget.select()}
+        {...zaznaczPoKliku}
         onBlur={() => {
           zakonczGest();
           onKoniec(false);

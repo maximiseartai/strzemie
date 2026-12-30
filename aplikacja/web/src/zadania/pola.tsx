@@ -7,6 +7,7 @@ import { POLE } from '../ui/index.tsx';
 import { wartoscPola } from './opis.ts';
 import css from './zadania.module.css';
 import rysunek from './rysunek.module.css';
+import { zaznaczPoKliku } from '../ui/zaznacz.ts';
 
 interface PropsLiczby {
   nazwa: string;
@@ -43,7 +44,7 @@ export function PustaLiczba({ nazwa, jednostka, wartosc, onZmiana, calkowita = f
       format={{ maximumFractionDigits: calkowita ? 0 : 6, useGrouping: false }}
     >
       <NumberField.Group className={POLE.ramka}>
-        <NumberField.Input className={POLE.wejscie} aria-label={jednostka ? `${nazwa}, ${jednostka}` : nazwa} aria-describedby={opisujeJe} onKeyDown={nastepne} onFocus={(e) => e.currentTarget.select()} />
+        <NumberField.Input className={POLE.wejscie} aria-label={jednostka ? `${nazwa}, ${jednostka}` : nazwa} aria-describedby={opisujeJe} onKeyDown={nastepne} {...zaznaczPoKliku} />
         {jednostka ? <span className={POLE.jednostka} aria-hidden>{jednostka}</span> : null}
       </NumberField.Group>
     </NumberField.Root>

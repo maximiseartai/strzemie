@@ -206,9 +206,17 @@ const Pozycja = ({ znak: Znak, onClick, children }: { znak: Znak; onClick: () =>
   <Menu.Item className={NAKLADKA.pozycja} onClick={onClick}><Znak strokeWidth={KRESKA} />{children}</Menu.Item>
 );
 
-/** Zamknięte menu oddaje fokus przyciskowi, chyba że właśnie otworzyło `pole` albo okno. Inaczej Esc trafiałby pod okno, a nie w nie. */
+/**
+ * Zamknięte menu oddaje fokus przyciskowi, chyba że właśnie otworzyło `pole` albo okno. Inaczej Esc trafiałby pod okno, a nie w nie.
+ * Menu znika przez chwilę, więc kto w tym czasie zaczął pisać gdzie indziej, zostaje tam, gdzie jest.
+ */
 function Rozwiniete({ align, pole, children }: { align: 'start' | 'end'; pole?: RefObject<HTMLInputElement | null>; children: ReactNode }) {
-  const poZamknieciu = () => pole?.current ?? document.querySelector('[role="dialog"]') === null;
+  const poZamknieciu = () => {
+    if (pole?.current) return pole.current;
+    const teraz = document.activeElement;
+    const poszedlDalej = teraz !== null && teraz !== document.body && teraz.closest('[role="menu"]') === null;
+    return !poszedlDalej && document.querySelector('[role="dialog"]') === null;
+  };
   return (
     <Menu.Portal>
       <Menu.Positioner className={NAKLADKA.warstwa} positionMethod="fixed" sideOffset={4} align={align}>
