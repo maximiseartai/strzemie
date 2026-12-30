@@ -286,4 +286,4 @@ Test od nowa uruchomiono 30.12.2026 na czystej kopii commita `098aecf`. Zbiory m
 
 Odpowiedzi modelu nie da się powtórzyć co do słowa. Zamrożony kod jest w `pakiety/uproszczony` jako zwykłe funkcje `obliczA`, `obliczB` i `obliczC`. Funkcja `szacuj` sprawdza też zakres i dla belki spoza niego mówi, że za wynik nie odpowiada.
 
-Krok 8 planu, czyli próba na 60 i 120 belkach, to osobny eksperyment i nie był uruchomiony. Propozycja jest w [PLAN-60-120.md](PLAN-60-120.md).
+Krok 8 planu, czyli próba na 60 i 120 belkach, to osobny eksperyment. Jego zamrożony plan jest w [60-120/PLAN.md](60-120/PLAN.md), a próby trwają od 30.12.2026.

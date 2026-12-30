@@ -5,7 +5,7 @@
  */
 import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { OPIS_WIELKOSCI, WEJSCIA, WIELKOSCI, zOcena, type IdZbioru, type Rekord, type Wersja, type Wielkosc, type WierszOceny } from '@strzemie/zestaw';
+import { OPIS_WIELKOSCI, WARIANTY, WEJSCIA, WIELKOSCI, zOcena, type IdZbioru, type Rekord, type Wariant, type Wersja, type Wielkosc, type WierszOceny } from '@strzemie/zestaw';
 import { czytaj, naJson, plik, przerwij, sha256, wczytajPlan, zapisz } from './wspolne.ts';
 import { zZamrozenie } from './zamrozenie.ts';
 
@@ -16,8 +16,6 @@ const zamrozenie = zZamrozenie.parse(JSON.parse(tekstZamrozenia));
 const ocena = zOcena.parse(JSON.parse(czytaj(plik('wyniki', 'ocena.json'))));
 if (ocena.zamrozenie !== sha256(tekstZamrozenia)) przerwij('Ocena dotyczy innego zamrożenia.');
 
-type Wariant = (typeof zamrozenie.algorytmy)[number]['wariant'];
-const WARIANTY = zamrozenie.algorytmy.map((a) => a.wariant);
 /** Najlepszy wzór z książki dla każdej wielkości, wybrany w planie, przed testem. */
 const KSIAZKA: Record<Wielkosc, string> = {
   m_rd_knm: 'zginanie-blok', v_rd_kn: 'scinanie-min', t_rd_knm: 'skrecanie-min', w_k_mm: 'rysa-06', f_mm: 'ugiecie-zeta',
@@ -51,7 +49,8 @@ function funkcje(): string {
     `\n/** Skrót SHA-256 pliku z zamrożonym kodem. */\nexport const ZAMROZENIE = '${ocena.zamrozenie}';`,
     `\n/** Mnożniki bezpieczeństwa ze zbioru kalibracyjnego. Wynik razy k daje wersję „bezpieczną” z oceny. */\nexport const K: Record<Wariant, Record<Wielkosc, number>> = {\n${zamrozenie.algorytmy
       .map((a) => `  ${a.wariant}: { ${WIELKOSCI.map((w) => `${w}: ${a.k[w]}`).join(', ')} },`).join('\n')}\n};`,
-    ...zamrozenie.algorytmy.map(({ wariant, proba, runda, kod }) => {
+    ...WARIANTY.map((wariant) => {
+      const { proba, runda, kod } = algorytm(wariant);
       if (!kod.startsWith(deklaracja)) przerwij(`Kod ${wariant} zaczyna się inaczej, niż zakłada ten skrypt.`);
       const [we, wy] = typy[wariant];
       return `\n/** Wariant ${wariant}, próba ${proba}, runda ${runda}. */\nexport function oblicz${wariant}(b: ${we}): ${wy} {${kod.slice(deklaracja.length).trimEnd()}`;

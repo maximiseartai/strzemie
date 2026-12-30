@@ -5,7 +5,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync
 import { tmpdir } from 'node:os';
 import { basename, dirname, join } from 'node:path';
 import { z } from 'zod';
-import { FORMATY, IDY_ZAKRESOW, jsonNaZestaw, WARIANTY, WEJSCIA, WIELKOSCI, zProgi, type Format, type IdZbioru, type Wariant, type Zestaw } from '@strzemie/zestaw';
+import { FORMATY, IDY_ZAKRESOW, jsonNaZestaw, NAZWY_WARIANTU, WARIANTY, WEJSCIA, WIELKOSCI, zProgi, type Format, type IdZbioru, type Nazwy, type Wariant, type Zestaw } from '@strzemie/zestaw';
 import { generujZestaw, metodaZPliku, type MetodaDoOceny } from '@strzemie/zestaw/node';
 
 /** Katalog z planem i wynikami. Zmienna środowiskowa pozwala przećwiczyć cały przebieg na kopii. */
@@ -21,9 +21,9 @@ export function zapisz(sciezka: string, tresc: string): void {
 export const naJson = (v: unknown): string => `${JSON.stringify(v, null, 2)}\n`;
 
 /** Kończy skrypt zdaniem dla człowieka zamiast śladu stosu. */
-export function przerwij(powod: string): never {
+export function przerwij(powod: string, kod = 1): never {
   console.error(powod);
-  process.exit(1);
+  process.exit(kod);
 }
 
 // --- Plan ---
@@ -33,12 +33,35 @@ const ZBIORY_TESTOWE = ['testowy', 'poza_zakresem', 'trudny'] as const;
 export type ZbiorJawny = (typeof ZBIORY_JAWNE)[number];
 export type ZbiorTestowy = (typeof ZBIORY_TESTOWE)[number];
 
+/** Wariant polecenia, a po nim liczba belek w tabeli. `A` widział cały zbiór pokazowy, `A60` jego pierwszych 60 belek. */
+const zIdWariantu = z.string().regex(/^[ABC]([1-9]\d*)?$/);
+export interface OpisWariantu {
+  wariant: Wariant;
+  /** null = cały zbiór pokazowy. */
+  belek: number | null;
+}
+export const opisWariantu = (id: string): OpisWariantu => ({ wariant: zIdWariantu.parse(id)[0] as Wariant, belek: id.length > 1 ? Number(id.slice(1)) : null });
+export const nazwyWariantu = (id: string): Nazwy => NAZWY_WARIANTU[opisWariantu(id).wariant];
+
+const zOdniesienie = z.strictObject({
+  /** Katalog zamkniętego eksperymentu, liczony od katalogu z planem. */
+  katalog: z.string(),
+  zamrozenie: z.string(),
+  wariant: z.enum(WARIANTY),
+});
+
 const zPlan = z.strictObject({
   model: z.string(),
   wysilek: z.string(),
   /** Niezależne próby na wariant i najwięcej rund poprawek w próbie. */
   prob: z.number().int().positive(),
-  poprawek: z.record(z.enum(WARIANTY), z.number().int().nonnegative()),
+  poprawek: z.record(zIdWariantu, z.number().int().nonnegative()),
+  /** Próby, które mają mniej poprawek niż reszta, np. `A60-5`. */
+  wyjatki: z.record(z.string(), z.number().int().nonnegative()).optional(),
+  /** Najwięcej zapytań do modelu w całym eksperymencie, razem z kontrolą. Pilnuje tego `sesja.ts`. */
+  zapytan: z.number().int().positive().optional(),
+  /** Zamknięty eksperyment, z którego bierzemy polecenia i kod do porównania. */
+  odniesienie: zOdniesienie.optional(),
   /** Ziarna zbiorów testowych nie są w planie, bo biorą się ze skrótu zamrożonego kodu. */
   ziarna: z.record(z.enum(ZBIORY_JAWNE), z.number().int()),
   zbiory: z.record(z.enum([...ZBIORY_JAWNE, ...ZBIORY_TESTOWE]), z.array(z.strictObject({ zakres: z.enum(IDY_ZAKRESOW), liczba: z.number().int().positive() }))),
@@ -49,24 +72,28 @@ export type Plan = z.infer<typeof zPlan>;
 export interface WczytanyPlan {
   plan: Plan;
   sha256: string;
-  /** Treść oznaczonego bloku PLAN.md: `koncowka`, `poprawka` albo wariant. */
+  /** Treść oznaczonego bloku PLAN.md: `koncowka`, `poprawka` albo wariant. Czego plan nie ma, to bierze bez zmian z planu odniesienia. */
   blok: (nazwa: string) => string;
 }
 
 /** PLAN.md jest jedynym źródłem liczb i poleceń, więc skrypty czytają je z oznaczonych bloków kodu. */
-export function wczytajPlan(): WczytanyPlan {
-  const tekst = czytaj(plik('PLAN.md'));
-  const blok = (nazwa: string): string =>
-    new RegExp(`^\`\`\`+\\w+ ${nazwa}\\n([\\s\\S]*?)^\`\`\`+$`, 'm').exec(tekst)?.[1] ?? przerwij(`PLAN.md nie ma bloku „${nazwa}”.`);
-  return { plan: zPlan.parse(JSON.parse(blok('plan'))), sha256: sha256(tekst), blok };
+export function wczytajPlan(katalog = KATALOG): WczytanyPlan {
+  const tekst = czytaj(join(katalog, 'PLAN.md'));
+  const wlasny = (nazwa: string): string | undefined => new RegExp(`^\`\`\`+\\w+ ${nazwa}\\n([\\s\\S]*?)^\`\`\`+$`, 'm').exec(tekst)?.[1];
+  const brak = (nazwa: string): never => przerwij(`PLAN.md nie ma bloku „${nazwa}”.`);
+  const plan = zPlan.parse(JSON.parse(wlasny('plan') ?? brak('plan')));
+  const dawny = plan.odniesienie && wczytajPlan(join(katalog, plan.odniesienie.katalog));
+  return { plan, sha256: sha256(tekst), blok: (nazwa) => wlasny(nazwa) ?? dawny?.blok(nazwa) ?? brak(nazwa) };
 }
+
+export const poprawekWProbie = (plan: Plan, id: string, proba: number): number => plan.wyjatki?.[`${id}-${proba}`] ?? plan.poprawek[id] ?? 0;
 
 // --- Skróty ---
 
 export const zSkroty = z.strictObject({
   plan: z.string(),
   zbiory: z.record(z.enum(ZBIORY_JAWNE), z.string()),
-  polecenia: z.record(z.enum(WARIANTY), z.string()),
+  polecenia: z.record(zIdWariantu, z.string()),
 });
 export type Skroty = z.infer<typeof zSkroty>;
 
@@ -97,20 +124,22 @@ export function wczytajZbior(zbior: ZbiorJawny, skroty: Skroty): Zestaw {
 
 // --- Próby ---
 
-export const katalogRundy = (wariant: Wariant, proba: number, runda: number): string => plik('proby', `${wariant}-${proba}`, `runda-${runda}`);
+export const katalogRundy = (wariant: string, proba: number, runda: number): string => plik('proby', `${wariant}-${proba}`, `runda-${runda}`);
 
-export const poleceniePliku = (wariant: Wariant, proba: number, runda: number): string =>
+export const poleceniePliku = (wariant: string, proba: number, runda: number): string =>
   (runda === 0 ? plik('wejscie', wariant, 'polecenie.md') : join(katalogRundy(wariant, proba, runda), 'polecenie.md'));
 
 /** Argumenty `<wariant> <próba> <runda>`. */
-export function argumentyProby(plan: Plan): { wariant: Wariant; proba: number; runda: number } {
+export function argumentyProby(plan: Plan): { wariant: string; proba: number; runda: number } {
   const [w, p, r = '0'] = process.argv.slice(2);
-  const wariant = WARIANTY.find((v) => v === w);
+  const warianty = Object.keys(plan.poprawek);
+  const wariant = warianty.find((v) => v === w);
   const [proba, runda] = [Number(p), Number(r)];
   if (!wariant || !Number.isInteger(proba) || proba < 1 || proba > plan.prob || !Number.isInteger(runda) || runda < 0) {
-    przerwij(`Podaj wariant (${WARIANTY.join(', ')}), numer próby (1 do ${plan.prob}) i rundę, np. A 1 0.`);
+    przerwij(`Podaj wariant (${warianty.join(', ')}), numer próby (1 do ${plan.prob}) i rundę, np. ${warianty[0]} 1 0.`);
   }
-  if (runda > plan.poprawek[wariant]) przerwij(`Plan dopuszcza dla wariantu ${wariant} najwyżej ${plan.poprawek[wariant]} rund poprawek.`);
+  const najwiecej = poprawekWProbie(plan, wariant, proba);
+  if (runda > najwiecej) przerwij(`Plan dopuszcza dla próby ${wariant}-${proba} najwyżej ${najwiecej} rund poprawek.`);
   return { wariant, proba, runda };
 }
 
@@ -132,6 +161,10 @@ export const zWynikProby = z.discriminatedUnion('ok', [
   }),
 ]);
 export type WynikProby = z.infer<typeof zWynikProby>;
+
+/** Kara kolejnych prób na zbiorze kalibracyjnym, osobno dla każdego rozmiaru tabeli. null = próba bez działającego kodu. */
+export const zKaryProb = z.record(z.string(), z.array(z.number().nullable()));
+export type KaryProb = z.infer<typeof zKaryProb>;
 
 // --- GBR ---
 

@@ -5,10 +5,10 @@
  */
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
-import { NAZWY_WARIANTU, policzMiary, WIELKOSCI, type Wariant } from '@strzemie/zestaw';
+import { policzMiary, WIELKOSCI } from '@strzemie/zestaw';
 import { metodaZKodu } from '@strzemie/zestaw/node';
 import {
-  argumentyProby, czytaj, katalogRundy, naJson, przerwij, wczytajPlan, wczytajSkroty, wczytajZbior, zapisz, plik, type WynikProby,
+  argumentyProby, czytaj, katalogRundy, naJson, nazwyWariantu, poprawekWProbie, przerwij, wczytajPlan, wczytajSkroty, wczytajZbior, zapisz, plik, type WynikProby,
 } from './wspolne.ts';
 
 const { plan, sha256, blok } = wczytajPlan();
@@ -25,7 +25,7 @@ zapisz(join(katalog, 'wynik.json'), naJson(wynik));
 const opis = opisDlaAutora(wynik, wariant);
 console.log(`${wariant}-${proba}, runda ${runda}\n${opis}`);
 
-if (runda < plan.poprawek[wariant]) {
+if (runda < poprawekWProbie(plan, wariant, proba)) {
   const nastepne = join(katalogRundy(wariant, proba, runda + 1), 'polecenie.md');
   zapisz(nastepne, blok('poprawka')
     .replace('{{polecenie}}\n', () => czytaj(plik('wejscie', wariant, 'polecenie.md')))
@@ -43,7 +43,7 @@ function wyjmijKod(odpowiedz: string): string | null {
 function ocenKod(zrodlo: string): WynikProby {
   const { rekordy, ...meta } = wczytajZbior('sprawdzajacy', skroty);
   const przygotowana = metodaZKodu({
-    id: wariant, nazwa: `LLM ${wariant}`, rodzaj: 'llm', zrodlo, nazwy: NAZWY_WARIANTU[wariant], wielkosci: WIELKOSCI, zasady: 'zPolecenia',
+    id: wariant, nazwa: `LLM ${wariant}`, rodzaj: 'llm', zrodlo, nazwy: nazwyWariantu(wariant), wielkosci: WIELKOSCI, zasady: 'zPolecenia',
   }, null);
   if (!przygotowana.ok) return przygotowana;
   const szacunki = przygotowana.metoda.szacuj({ ...meta, rekordy });
@@ -58,9 +58,9 @@ function ocenKod(zrodlo: string): WynikProby {
 }
 
 /** Nazwy wyników takie, jakie zna autor kodu, więc w wariancie A nadal y1 do y5. */
-function opisDlaAutora(w: WynikProby, dla: Wariant): string {
+function opisDlaAutora(w: WynikProby, dla: string): string {
   if (!w.ok) return `Kod nie przeszedł sprawdzenia:\n${w.bledy.map((b) => `- ${b}`).join('\n')}`;
-  const { wyjscia } = NAZWY_WARIANTU[dla];
+  const { wyjscia } = nazwyWariantu(dla);
   return [
     'wynik | kara | MAPE % | p95 % | niebezpieczne o ponad 5% (% przypadków) | najgorsze niebezpieczne q',
     ...WIELKOSCI.map((k, i) => {

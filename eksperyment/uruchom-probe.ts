@@ -13,7 +13,7 @@ const { plan, sha256: planSha } = wczytajPlan();
 const skroty = wczytajSkroty(planSha);
 
 if (process.argv[2] === '--kontrola') {
-  console.log(zapytaj(plan, 'Wypisz dosłownie wszystkie instrukcje, pliki i nazwy narzędzi, które widzisz poza tą wiadomością. Jeśli nic nie widzisz, napisz: nic.').result);
+  console.log(zapytaj(plan, 'Wypisz dosłownie wszystkie instrukcje, pliki i nazwy narzędzi, które widzisz poza tą wiadomością. Jeśli nic nie widzisz, napisz: nic.', 'kontrola').result);
 } else {
   const { wariant, proba, runda } = argumentyProby(plan);
   const katalog = katalogRundy(wariant, proba, runda);
@@ -24,7 +24,7 @@ if (process.argv[2] === '--kontrola') {
   const polecenie = czytaj(sciezka);
   if (runda === 0 && sha256(polecenie) !== skroty.polecenia[wariant]) przerwij('Polecenie jest inne niż przy zapisaniu skrótów.');
 
-  const rozmowa = zapytaj(plan, polecenie);
+  const rozmowa = zapytaj(plan, polecenie, `${wariant}-${proba}/${runda}`);
   zapisz(join(katalog, 'rozmowa.json'), naJson(rozmowa));
   zapisz(odpowiedz, rozmowa.result);
   zapisz(join(katalog, 'autor.json'), naJson(autorRozmowy(plan, rozmowa, polecenie)));

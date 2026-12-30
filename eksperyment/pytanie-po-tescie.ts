@@ -35,7 +35,7 @@ const zamrozony = zZamrozenie.parse(JSON.parse(czytaj(plik('zamrozenie.json'))))
 if (zamrozony.autor.ustawienia !== ustawienia(plan)) przerwij('Sesja miałaby inne argumenty niż próby.');
 
 const polecenie = PYTANIE.replace('{{polecenie}}', () => polecenieA.trimEnd()).replace('{{kod}}', () => zamrozony.kod.trimEnd());
-const rozmowa = zapytaj(plan, polecenie);
+const rozmowa = zapytaj(plan, polecenie, 'po teście');
 zapisz(plik('po-tescie', 'polecenie.md'), polecenie);
 zapisz(odpowiedz, rozmowa.result);
 zapisz(plik('po-tescie', 'autor.json'), naJson(autorRozmowy(plan, rozmowa, polecenie)));
