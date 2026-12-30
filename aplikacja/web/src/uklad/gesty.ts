@@ -275,8 +275,17 @@ function pociagniety(start: Cel | null, gdzie: Px, dotyk: boolean): void {
   if (start && cel && odleglosc(start, cel) > 1e-3) postawPret(start, cel);
 }
 
+/** Tyle może minąć między dwoma dotknięciami tego samego miejsca, ms. */
+const DWUKLIK = 450;
+let poprzedniKlik: { gdzie: Px; czas: number } | null = null;
+
 function klikniety(gdzie: Px, dotyk: boolean): void {
   const { od } = rysowanie();
+  const teraz = performance.now();
+  // Po postawieniu końca obraz może jeszcze podjeżdżać, więc to samo miejsce na ekranie jest już innym miejscem konstrukcji.
+  const drugiRaz = od !== null && poprzedniKlik !== null && teraz - poprzedniKlik.czas < DWUKLIK && odstep(gdzie, poprzedniKlik.gdzie) <= promien(dotyk);
+  poprzedniKlik = drugiRaz ? null : { gdzie, czas: teraz };
+  if (drugiRaz) return odlozPioro();
   const cel = traf(uklad(), kamera(), gdzie, warunki(dotyk, od));
   if (!cel) return;
   if (!od) return ustaw({ od: cel, cel: null, ostatni: null });
