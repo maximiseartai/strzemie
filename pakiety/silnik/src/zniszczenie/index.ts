@@ -8,6 +8,7 @@ import { odlamki } from './odlamki.ts';
 import { czestosc, NAJGLEBIEJ } from './opor.ts';
 import { rodzajPodpory, trzyma, zamocowana } from '../podpory.ts';
 import { losowe, ziarnoZ } from './pekniecie.ts';
+import { lyzwa } from './polaczenia.ts';
 import { calkuj, type Zapis } from './ruch.ts';
 import type { Chwila, Czesc, Mechanizm, OpcjeRuchu, Pekniecie, PretWPeknieciu, PrzebiegZniszczenia } from './typy.ts';
 import type { Zlacze } from './zlacze.ts';
@@ -17,6 +18,7 @@ export type { KsztaltCzesci } from './ksztalt.ts';
 export { brzegPekniecia, polowaZmiazdzenia, srodekPekniecia } from './pekniecie.ts';
 export { nierownoscPrzelomu, polozenieOdlamka, punktCzesci } from './odlamki.ts';
 export { obrocPrzekroj, powiekszenieSkrecenia } from './skrecenie.ts';
+export { szczelina } from './polaczenia.ts';
 export { trafienie, type Trafienie } from './trafienie.ts';
 export { odcinkiBetonu, szerokoscSrodnikow } from './wspolne.ts';
 
@@ -32,17 +34,6 @@ export function domyslnaPodloga({ geometria, projekt: { belka } }: Model, proba:
   const wezly = [...new Set([0, ...belka.podpory.map((p) => p.x), belka.dlugosc])].sort((a, b) => a - b);
   const przeslo = Math.max(...wezly.slice(1).map((x, i) => x - wezly[i]!));
   return Math.max(geometria.h / 1000, przeslo / 10, (1.3 * proba.kroki.at(-1)!.ugiecieMax) / 1000);
-}
-
-/**
- * Dlaczego ruchu tej belki nie da się pokazać. null = da się. Ruch zna tylko części rozdzielone pęknięciem, a przegub i łyżwa pozwalają
- * belce ruszyć się tam, gdzie nic nie pękło.
- */
-export function bezRuchu({ projekt: { belka } }: Pick<Model, 'projekt'>): string | null {
-  const przegub = belka.przeguby?.some((g) => g.zwalnia.obrot || g.zwalnia.pion);
-  const lyzwa = belka.podpory.some((p) => zamocowana(p) && !trzyma(p.wiezy.pion));
-  if (!przegub && !lyzwa) return null;
-  return `Program wie, gdzie ta belka pęknie, ale nie pokaże, jak spada, bo ${przegub ? 'nie umie poruszyć belki połączonej przegubem' : 'jej koniec jeździ na łyżwie'}.`;
 }
 
 /** Belka do ziarna losowania. Zwykłe podpory opisujemy tak jak przed zestawami więzi, więc ta sama belka dalej pęka na te same kawałki. */
@@ -67,7 +58,7 @@ const PROBY = 8;
 
 /**
  * Bez podanego mnożnika obciążenie rośnie, aż belka naprawdę się zawali. Silnik kończy próbę, gdy wyczerpie się pierwszy przekrój,
- * a belka ciągła albo taka z grubymi prętami trzyma się jeszcze wtedy na tym, co zostało. Najpierw trzeba spytać `bezRuchu`.
+ * a belka ciągła albo taka z grubymi prętami trzyma się jeszcze wtedy na tym, co zostało.
  */
 export function ruchZniszczenia(model: Model, proba: Proba, opcje: OpcjeRuchu = {}): PrzebiegZniszczenia {
   const h = model.geometria.h / 1000;
@@ -78,8 +69,12 @@ export function ruchZniszczenia(model: Model, proba: Proba, opcje: OpcjeRuchu = 
     const los = losowe(ziarno);
     const uklad = zbudujUklad(model, proba, opcje, los, zapas);
     const omega = uklad.zlacza.reduce((m, z) => Math.max(m, czestosc(z, uklad.ciala)), 0);
-    const naKlatke = Math.max(1, Math.ceil(dt / (opcje.krok ?? Math.min(KROK_MAKS, KROK_MAKS * (h / 0.4), 0.5 / omega)) - 1e-9));
-    const zapis = calkuj(uklad, { krok: dt / naKlatke, naKlatke, klatki: Math.ceil((opcje.czasMaks ?? CZAS_MAKS) / dt) + 1, podloga, h, predkoscTloka: opcje.obciazenie === 'silownik' ? (opcje.predkoscSilownika ?? PREDKOSC_TLOKA) : 0 });
+    const najdluzszy = Math.min(KROK_MAKS, KROK_MAKS * (h / 0.4));
+    const naKlatke = Math.max(1, Math.ceil(dt / (opcje.krok ?? Math.min(najdluzszy, 0.5 / omega)) - 1e-9));
+    const zapis = calkuj(uklad, {
+      krok: dt / naKlatke, naKlatke, ...(uklad.polaczenia.length > 0 && opcje.krok === undefined && { najdluzszy }), klatki: Math.ceil((opcje.czasMaks ?? CZAS_MAKS) / dt) + 1, podloga, h,
+      predkoscTloka: opcje.obciazenie === 'silownik' ? (opcje.predkoscSilownika ?? PREDKOSC_TLOKA) : 0,
+    });
     return { los, uklad, naKlatke, zapis, zawalona: czyZawalona(zapis, podloga) };
   };
   let wynik = policz(1);
@@ -92,7 +87,8 @@ export function ruchZniszczenia(model: Model, proba: Proba, opcje: OpcjeRuchu = 
     const lewe = uklad.zlacza.findIndex((q) => q.prawa === i);
     const prawe = uklad.zlacza.findIndex((q) => q.lewa === i);
     return {
-      odX: c.odX, doX: c.doX, masa: c.masa, masaObciazenia: c.masaObciazenia, srodek: { x: c.cx, y: c.cy }, lewe: lewe < 0 ? null : lewe,
+      odX: c.odX, doX: c.doX, odBetonu: lewe < 0 ? uklad.polaczenia.find((g) => g.prawa === i)?.beton[1] ?? c.odX : c.odX,
+      doBetonu: prawe < 0 ? uklad.polaczenia.find((g) => g.lewa === i)?.beton[0] ?? c.doX : c.doX, masa: c.masa, masaObciazenia: c.masaObciazenia, srodek: { x: c.cx, y: c.cy }, lewe: lewe < 0 ? null : lewe,
       prawe: prawe < 0 ? null : prawe, nieruchoma: c.nieruchome, ruch: zapis.ruch[i]!.slice(0, 4 * klatki), wygiecie: prostowanie(model, uklad, zapis, c, lewe, prawe, dt),
     };
   });
@@ -102,7 +98,8 @@ export function ruchZniszczenia(model: Model, proba: Proba, opcje: OpcjeRuchu = 
   const czas = Math.max((klatki - 1) * dt, ostatni);
   return {
     mechanizm: uklad.mechanizm, uklad: uklad.uklad, x: miejsce(proba), mnoznik: uklad.mnoznik, zawalona, krok: dt / naKlatke, dt, klatki, czas, podloga,
-    czesci, pekniecia, odlamki: kawalki, chwile: chwile(uklad, zapis, pekniecia, kawalki.reduce((m, o) => (o.okruch ? m : Math.min(m, o.t)), Infinity), czas),
+    czesci, pekniecia, polaczenia: uklad.polaczenia.map(({ id, x, beton: [od, do_], lewa, prawa }) => ({ id, x, od, do: do_, lewa, prawa })),
+    podpory: zapis.podpory.map(({ id, opadla }) => ({ id, opadla: opadla.slice(0, klatki) })), odlamki: kawalki, chwile: chwile(uklad, zapis, pekniecia, kawalki.reduce((m, o) => (o.okruch ? m : Math.min(m, o.t)), Infinity), czas),
     energia: { ruchu: zapis.energia.ruchu.slice(0, klatki), polozenia: zapis.energia.polozenia.slice(0, klatki), sprezysta: zapis.energia.sprezysta.slice(0, klatki) },
   };
 }
@@ -159,7 +156,10 @@ function chwilaKruszenia(z: Zlacze, p: Pekniecie, h: number): (glebokosc: number
 function prostowanie(model: Model, u: UkladRuchu, zapis: Zapis, c: Cialo, lewe: number, prawe: number, dt: number): Float64Array {
   const wynik = new Float64Array(zapis.klatki).fill(1);
   const zlacza = [lewe, prawe].filter((j) => j >= 0 && u.zlacza[j]!.t !== null);
-  const podpory = model.projekt.belka.podpory.filter((p) => p.x > c.odX + 1e-6 && p.x < c.doX - 1e-6 || p.x === c.odX || p.x === c.doX);
+  // Prostując się, część zostawia w miejscu tylko dwa punkty. Gdy połączenie nie jest jednym z nich, rozeszłoby się z sąsiednią, więc wygięcie zostaje.
+  const i = u.ciala.indexOf(c);
+  if (u.polaczenia.some((g) => (g.lewa === i && Math.abs(g.a.y - g.h / 2) > 1e-6) || (g.prawa === i && Math.abs(g.b.y - g.h / 2) > 1e-6))) return wynik;
+  const podpory = model.projekt.belka.podpory.filter((p) => !lyzwa(p)).filter((p) => p.x > c.odX + 1e-6 && p.x < c.doX - 1e-6 || p.x === c.odX || p.x === c.doX);
   if (zlacza.length === 0 || podpory.length > 1) return wynik;
   const skrecanie = u.mechanizm === 'skrecanie';
   const czesc = (j: number, k: number) => {

@@ -93,8 +93,9 @@ export function uwagiPodpor(model: Model, sgn: Obwiednia): Uwaga[] {
       tresc: `Program liczy belkę po obu stronach przegubu ${gdzie}, ale nie samo połączenie.${V === null ? '' : ` Przechodzi przez nie siła do ${pl(V, 1)} kN.`} ${V === null ? 'Sprawdź oparcie obu końców na podporze (10.9.5).' : 'Krótkie wsporniki, na których leżą obie części, i ich zbrojenie policz osobno metodą kratownicową (10.9.4.6), a podkładkę według 10.9.5.'}`,
     });
     if (sgn.Tmax[i]! > 1e-6 || sgn.Tmin[i]! < -1e-6) uwagi.push({ poziom: 'informacja', pole, tresc: `Program zakłada, że przegub ${gdzie} przenosi skręcanie z jednej części na drugą.` });
-    const przechodza = projekt.zbrojenie.prety.some((q) => q.odX < g.x - 1e-6 && q.doX > g.x + 1e-6);
-    if (przechodza) uwagi.push({ poziom: 'informacja', pole: 'zbrojenie.prety', tresc: `Pręty przechodzą przez przegub ${gdzie}, a belka jest tam przecięta. Zakończ je po obu jego stronach, wtedy wykaz stali poda dobre długości.` });
+    if (model.kawalki.some((k) => k.slice(1).some((q) => q.od === g.x))) {
+      uwagi.push({ poziom: 'informacja', pole: 'zbrojenie.prety', tresc: `Belka jest ${gdzie} przecięta, więc program dzieli tam pręty na osobne, z zagiętymi końcami. Tak samo liczy je w nośności, w wykazie stali i na rysunku.` });
+    }
   });
   return uwagi;
 }

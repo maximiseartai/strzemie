@@ -5,6 +5,7 @@
  */
 import type { Model, Sekcja } from '../model.ts';
 import { trzyma } from '../podpory.ts';
+import { siegaPoza } from '../przekroj/kawalki.ts';
 import { podporaWBok } from '../przekroj/kierunek.ts';
 import { przypadkiBelki, type Przypadek } from '../statyka/belka.ts';
 import type { Analiza, Krok, Nosnosci, NosnosciBok, Obwiednia, Sprawdzenie, Tablica, Uwaga } from '../wyniki.ts';
@@ -152,11 +153,9 @@ function scinaniePoStronie(belka: Belka, i: number, strona: Strona, udzialSily: 
 }
 
 /** Pręt liczy się przy ścinaniu, gdy sięga l_bd + d poza przekrój, rys. 6.3. */
-function zaPrzekrojem({ projekt: { zbrojenie, belka } }: Model, sekcja: Sekcja, nr: number, lbd: readonly number[], d: number, x: number): number {
+function zaPrzekrojem({ kawalki }: Model, sekcja: Sekcja, nr: number, lbd: readonly number[], d: number, x: number): number {
   const p = sekcja.prety[nr]!;
-  const g = zbrojenie.prety[p.indeksGrupy]!;
-  const potrzeba = (lbd[p.indeksGrupy]! + d) / 1000;
-  return (g.odX <= 0 || x - g.odX >= potrzeba) && (g.doX >= belka.dlugosc || g.doX - x >= potrzeba) ? p.As : 0;
+  return siegaPoza(kawalki[p.indeksGrupy]!, x, (lbd[p.indeksGrupy]! + d) / 1000) ? p.As : 0;
 }
 
 /** Oba wykresy momentów przesuwają się tak samo. Przy sile ukośnej bierzemy wartość pośrednią, według udziału obu kierunków. */

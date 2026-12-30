@@ -4,7 +4,7 @@
  * Różowe jest to, za co można chwycić, szary cokół i ściana.
  */
 import { type Matrix4, Vector3 } from 'three';
-import { trzyma, trzymaWBok, type Model, type Podpora, type PrzegubBelki } from '@strzemie/silnik';
+import { szczelina, trzyma, trzymaWBok, type Model, type Podpora, type PrzegubBelki } from '@strzemie/silnik';
 import { doKrawedzi, miedzy, wzdluz, type Egzemplarz, type Element } from './bryly.ts';
 import { KOLUMNY } from './pola.ts';
 
@@ -194,20 +194,14 @@ export interface Przerwa {
   do: number;
 }
 
-/** Jak szeroko rozchodzą się części w połączeniu, jako część wysokości belki. */
-const szerokosc = ({ pion, obrot }: PrzegubBelki['zwalnia']): number => (pion ? 0.24 : obrot ? 0.09 : 0.2);
-
 /**
- * Szczeliny we wszystkich przegubach. Każda jest szersza niż dwie kolumny tablicy pól, więc załamanie i uskok, które tablica rozmywa
- * między sąsiednimi kolumnami, wypadają w pustce, a nie na betonie.
+ * Szczeliny we wszystkich przegubach, te same, w których krawędzie części spotykają się po pęknięciu. Każda jest szersza niż dwie kolumny
+ * tablicy pól, więc załamanie i uskok, które tablica rozmywa między sąsiednimi kolumnami, wypadają w pustce, a nie na betonie.
  */
-export function przerwyBelki({ projekt: { belka: { dlugosc: L, przeguby = [] } }, geometria }: Model): Przerwa[] {
-  const najwezsza = (2.1 * L) / (KOLUMNY - 1);
-  return [...przeguby].filter((g) => g.x > 0 && g.x < L).sort((a, b) => a.x - b.x).map((g) => {
-    const pol = Math.max((szerokosc(g.zwalnia) * geometria.h) / 1000, najwezsza) / 2;
-    return { g, od: Math.max(g.x - pol, 0), do: Math.min(g.x + pol, L) };
-  });
-}
+export const przerwyBelki = (model: Model): Przerwa[] => {
+  const { dlugosc: L, przeguby = [] } = model.projekt.belka;
+  return [...przeguby].filter((g) => g.x > 0 && g.x < L).sort((a, b) => a.x - b.x).map((g) => ({ g, ...szczelina(model, g) }));
+};
 
 /** To, co zostaje z odcinka po wycięciu szczelin. Bez przegubów to ten sam odcinek. */
 export function pozaPrzerwami(od: number, doo: number, przerwy: readonly Przerwa[]): [number, number][] {

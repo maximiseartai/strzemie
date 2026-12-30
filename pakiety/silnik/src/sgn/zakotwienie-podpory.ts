@@ -4,6 +4,7 @@
  */
 import { zaokraglijX, type Model, type Sekcja } from '../model.ts';
 import { oparta, trzyma, zamocowana } from '../podpory.ts';
+import { kawalkiW } from '../przekroj/kawalki.ts';
 import { najwiekszeStrzemie, poleKola } from '../przekroj/prety.ts';
 import type { Podpora } from '../schemat.ts';
 import type { Analiza, Krok, Obwiednia, Sprawdzenie } from '../wyniki.ts';
@@ -23,7 +24,11 @@ export interface KoniecPreta {
 }
 
 /** Najkrótszy odcinek prosty za łukiem, przy którym zagięcie coś daje, rys. 8.1, w średnicach. */
-const ZA_LUKIEM = 5;
+export const ZA_LUKIEM = 5;
+
+/** Ile zagiętego pręta mieści się między górną a dolną otuliną, w osi, mm. */
+export const najdluzszeRamie = ({ projekt, geometria: { h } }: Model, srednica: number): number =>
+  h - 2 * (projekt.zbrojenie.otulina + najwiekszeStrzemie(projekt)) - srednica;
 
 /**
  * Pręt prosty, a gdy się nie mieści, zagięty w głąb belki. Zagięcie skraca zakotwienie tylko przy c_d > 3φ (tablica 8.2),
@@ -31,10 +36,9 @@ const ZA_LUKIEM = 5;
  * Gdy użytkownik podał długość za licem, jest to cała długość i zagięcia nie dodajemy.
  */
 export function koniecPreta(model: Model, nrGrupy: number, warunki: WarunkiZakotwienia, sigmaSd: number, dostepne: number, podana: boolean, slad?: Krok[]): KoniecPreta {
-  const { projekt: { zbrojenie }, geometria: { h } } = model;
-  const { srednica } = zbrojenie.prety[nrGrupy]!;
+  const { srednica } = model.projekt.zbrojenie.prety[nrGrupy]!;
   const prosty = dlugoscZakotwienia(model, srednica, { ...warunki, sigmaSd });
-  const ramie = h - 2 * (zbrojenie.otulina + najwiekszeStrzemie(model.projekt)) - srednica;
+  const ramie = najdluzszeRamie(model, srednica);
   const zagiety = prosty.lbd > dostepne && !podana && dostepne > 0 && ramie >= ZA_LUKIEM * srednica;
   if (!zagiety) {
     if (slad) dlugoscZakotwienia(model, srednica, { ...warunki, sigmaSd }, slad);
@@ -86,7 +90,8 @@ export function warunekBeta(model: Model, { Mmin, Mmax }: Obwiednia): WolnoBeta 
     if (d === 0) return false;
     if (koniecBelki(model, podpora) !== znak) {
       return poleZaPrzekrojem(model, sekcja, strona, lbd, 0, podpora.x) >= sekcja.prety.reduce(
-        (As, p) => (zbrojenie.prety[p.indeksGrupy]!.polozenie === strona ? As + p.As : As), 0) * (1 - 1e-9);
+        (As, p) => (zbrojenie.prety[p.indeksGrupy]!.polozenie === strona ? As + p.As : As), 0) * (1 - 1e-9)
+        && zbrojenie.prety.every((g, nr) => g.polozenie !== strona || !zaBliskoPrzegubu(model, nr, lbd[nr]!, podpora.x));
     }
     const wPodporze = zbrojenie.prety.flatMap((g, nr) => (g.polozenie === strona && dochodziDoKonca(model, g, znak) ? [{ g, nr }] : []));
     const As = wPodporze.reduce((s, { g }) => s + g.liczba * poleKola(g.srednica), 0);
@@ -98,6 +103,12 @@ export function warunekBeta(model: Model, { Mmin, Mmax }: Obwiednia): WolnoBeta 
       && wPodporze.every(({ g, nr }) => dlugoscZakotwienia(model, g.srednica, { ...warunki[nr]!, sigmaSd }).lbd <= dostepne);
   };
 }
+
+/** Zagięty koniec przy przegubie kotwi tylko siłę z samego przegubu. Pełną siłę nad podporą obok pręt ma dopiero wtedy, gdy razem z zagięciem starcza na l_bd. */
+const zaBliskoPrzegubu = (model: Model, nr: number, lbd: number, x: number): boolean => {
+  const zaKoncem = najdluzszeRamie(model, model.projekt.zbrojenie.prety[nr]!.srednica) / 1000;
+  return kawalkiW(model.kawalki[nr]!, x).some((k) => (k.lewy === 'przegub' && x - k.od + zaKoncem < lbd / 1000) || (k.prawy === 'przegub' && k.do - x + zaKoncem < lbd / 1000));
+};
 
 // --- Utwierdzenie ---
 

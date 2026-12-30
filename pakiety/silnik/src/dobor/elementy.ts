@@ -95,6 +95,8 @@ export function elementSprawdzenia(p: Podstawa, s: Sprawdzenie): Element {
     case 'rozstawStrzemion':
     case 'rozstawRamion':
       return strzemiona();
+    case 'zakotwieniePrzyPrzegubie':
+      return prety(/górn/.test(s.opis) ? 'gora' : 'dol');
     case 'zakotwienieNaPodporze':
     case 'doprowadzeniePretow':
     case 'sgu-as-min-dol':

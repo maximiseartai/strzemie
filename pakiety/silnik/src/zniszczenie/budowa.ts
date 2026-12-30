@@ -1,16 +1,18 @@
 /** Z modelu i wyniku próby robi układ sztywnych części, złączy, podpór i obciążeń. SI: N, m, kg. */
 import { zaokraglijX, type Model } from '../model.ts';
-import { oparta, zamocowana } from '../podpory.ts';
+import { oparta, sztywnosc, trzyma, zamocowana } from '../podpory.ts';
 import type { Proba } from '../wyniki.ts';
-import { utworzCialo, rozlozObciazenia, obciazeniaGraniczne, type Cialo } from './czesci.ts';
-import { ksztalty } from './ksztalt.ts';
+import { utworzCialo, rozlozObciazenia, obciazeniaGraniczne, type Brzeg, type Cialo } from './czesci.ts';
+import { ksztalty, kotwa } from './ksztalt.ts';
 import { rozpoznaj, miejscaZlaczy, zapasMechanizmu, type MiejsceZlacza } from './miejsca.ts';
-import { utworzZlacze } from './opor.ts';
+import { skretBezGranic, utworzZlacze } from './opor.ts';
+import { lyzwa, polaczeniaBelki, szczelina, type DanePolaczenia } from './polaczenia.ts';
 import type { Mechanizm, OpcjeRuchu, Pekniecie, Uklad } from './typy.ts';
-import { MM, wartosc } from './wspolne.ts';
-import type { Zlacze } from './zlacze.ts';
+import { MM, odspojoneDo, wartosc } from './wspolne.ts';
+import type { Skrecanie, Zlacze } from './zlacze.ts';
 
 interface PodporaRuchu {
+  id: string;
   x: number;
   polowa: number;
   /** Trzyma belkę także w górę, bo w próbie reakcja była ujemna. */
@@ -19,7 +21,12 @@ interface PodporaRuchu {
   przesuwna: boolean;
   /** O ile podkładka może się przechylić, rad. */
   przechyl: number;
+  /** Sprężyna pod podkładką: sztywność, N/m, i ugięcie na początku, m. null = podpora stoi sztywno. */
+  sprezyna: { k: number; start: number } | null;
 }
+
+/** Połączenie przed ruchem, razem z oporem na skręcanie, które przekazuje dalej. */
+export type PolaczenieUkladu = DanePolaczenia & { skret: Skrecanie | null; /** Gdzie kończy się i zaczyna beton, m. */ beton: [number, number] };
 
 /** Jednorazowe odbicie: ugięta belka prostuje się i podbija koniec, który leży na podporze. */
 interface Odbicie {
@@ -42,6 +49,9 @@ export interface UkladRuchu {
    */
   przesuwnaSciana: boolean;
   podpory: PodporaRuchu[];
+  polaczenia: PolaczenieUkladu[];
+  /** Łyżwy na końcach belki, przy których coś pękło. Ich wózek jedzie razem z pękniętym końcem. */
+  wozki: { lewy: string | null; prawy: string | null };
   odbicia: Odbicie[];
   /** Pręty, które po oderwaniu otuliny leżą na podporze jak wspornik i trzymają część `cialo`. */
   naPretach: { cialo: number; x: number; y: number; sila: number; sztywnosc: number; /** Ugięcie, przy którym końce prętów zsuwają się z podpory. */ droga: number } | null;
@@ -61,37 +71,49 @@ export function zbudujUklad(model: Model, proba: Proba, opcje: OpcjeRuchu, los: 
   const pola = proba.kroki.at(-1)!.pola;
   const mechanizm = rozpoznaj(model, proba);
   const podpory = projekt.belka.podpory.filter((p) => oparta(p) || zamocowana(p)).sort((a, b) => a.x - b.x);
-  const scianaL = zamocowana(podpory[0]!) && podpory[0]!.x === 0;
-  const scianaP = zamocowana(podpory.at(-1)!) && zaokraglijX(podpory.at(-1)!.x) === zaokraglijX(L);
-  const nadmiar = podpory.reduce((s, p) => s + (zamocowana(p) ? 2 : 1), 0) - 2;
+  const polaczenia = polaczeniaBelki(model);
+  // Pęknąć przy samym końcu belka może w ścianie i w łyżwie. Ściana stoi, a łyżwa jedzie razem z belką.
+  const koniecL = zamocowana(podpory[0]!) && podpory[0]!.x === 0;
+  const koniecP = zamocowana(podpory.at(-1)!) && zaokraglijX(podpory.at(-1)!.x) === zaokraglijX(L);
+  const [scianaL, scianaP] = [koniecL && !lyzwa(podpory[0]!), koniecP && !lyzwa(podpory.at(-1)!)];
+  const nadmiar = podpory.reduce((s, p) => s + Number(trzyma(p.wiezy.pion)) + Number(zamocowana(p)), 0) - polaczenia.reduce((s, g) => s + Number(g.zwalnia.pion) + Number(g.zwalnia.obrot), 0) - 2;
   const uklad: Uklad = nadmiar > 0 ? 'ciagla' : podpory.length === 1 ? 'wspornik' : 'swobodna';
 
   const miejsca = miejscaZlaczy(model, proba, pola, nadmiar > 0);
   const pekniecia = miejsca.map((m) => m.pekniecie);
   const mnoznik = opcje.mnoznik ?? zapas * NADWYZKA * proba.mnoznikGraniczny * (nadmiar > 0 ? zapasMechanizmu(model, proba, pola, miejsca) : 1);
-  const naScianie = (x: number) => (scianaL && x < 0.02 * h ? -1 : scianaP && x > L - 0.02 * h ? 1 : 0);
+  const naScianie = (x: number) => (koniecL && x < 0.02 * h ? -1 : koniecP && x > L - 0.02 * h ? 1 : 0);
 
-  // Części między kolejnymi pęknięciami. Pęknięcie na ścianie nie zostawia części po jej stronie.
+  // Części między kolejnymi pęknięciami i połączeniami. Pęknięcie na ścianie nie zostawia części po jej stronie.
   const ciala: Cialo[] = [];
-  const lewePekniecie: number[] = [];
-  let lewe = -1;
-  const krawedzie = [...pekniecia.keys(), pekniecia.length];
-  for (const j of krawedzie) {
-    const p = pekniecia[j];
-    if (p && naScianie(p.x) === -1) {
-      lewe = j;
+  /** Pęknięcie na lewym i prawym końcu każdej części. -1 = koniec belki albo połączenie. */
+  const konce: [lewe: number, prawe: number][] = [];
+  const doPolaczen: PolaczenieUkladu[] = [];
+  const granice = [
+    ...pekniecia.map((p, j) => ({ x: p.x, j, g: undefined })), ...polaczenia.map((g) => ({ x: g.x, j: -1, g })),
+  ].sort((p, q) => p.x - q.x);
+  let lewy: Brzeg & { j: number } = { x: 0, beton: 0, j: -1 };
+  const zamknij = (prawy: Brzeg & { j: number }) => {
+    ciala.push(utworzCialo(model, lewy, prawy, { scianaL, scianaP }, pekniecia));
+    konce.push([lewy.j, prawy.j]);
+  };
+  for (const { x, j, g } of granice) {
+    const beton = g && szczelina(model, g);
+    const brzeg = { x, beton: beton?.od ?? x, j, ...(j >= 0 && { pekniecie: pekniecia[j]! }) };
+    if (!g && naScianie(x) === -1) {
+      lewy = brzeg;
       continue;
     }
-    if (!p && lewe >= 0 && naScianie(pekniecia[lewe]!.x) === 1) break;
-    ciala.push(utworzCialo(model, pekniecia[lewe], p, { scianaL, scianaP }));
-    lewePekniecie.push(lewe);
-    lewe = j;
+    zamknij(brzeg);
+    lewy = beton ? { ...brzeg, beton: beton.do } : brzeg;
+    if (g && beton) {
+      const n = ciala.length;
+      doPolaczen.push({ id: g.id, x, zwalnia: g.zwalnia, lewa: n - 1, prawa: n, luz: [x - beton.od, beton.do - x], a: { x, y: h / 2 }, b: { x, y: h / 2 }, h, skret: skretBezGranic(model, pola, x), beton: [beton.od, beton.do] });
+    }
   }
-  const cialoPo = (j: number, strona: -1 | 1): number => {
-    const i = strona === 1 ? lewePekniecie.indexOf(j) : ciala.findIndex((_, k) => (lewePekniecie[k + 1] ?? pekniecia.length) === j
-      || (k === ciala.length - 1 && j === pekniecia.length - 1 && lewePekniecie[k] !== j));
-    return i;
-  };
+  // Pęknięcie na prawej ścianie zamknęło już ostatnią część.
+  if (!(lewy.j >= 0 && naScianie(lewy.x) === 1)) zamknij({ x: L, beton: L, j: -1 });
+  const cialoPo = (j: number, strona: -1 | 1): number => konce.findIndex(([lewe, prawe]) => (strona === 1 ? lewe : prawe) === j);
 
   rozlozObciazenia(model, ciala, pekniecia, mnoznik, opcje);
 
@@ -109,18 +131,36 @@ export function zbudujUklad(model: Model, proba: Proba, opcje: OpcjeRuchu, los: 
 
   const start = ksztalty(model, pola, pekniecia, ciala);
   start.forEach((k, i) => { ciala[i]!.start = k.start; });
-  const oporyPodpor = podpory.filter((p) => oparta(p)).map((p, k): PodporaRuchu & { R: number } => {
+  for (const p of doPolaczen) {
+    p.a = kotwa(model, start[p.lewa]!, ciala[p.lewa]!, p.x, h / 2);
+    p.b = kotwa(model, start[p.prawa]!, ciala[p.prawa]!, p.x, h / 2);
+  }
+  // Wzdłuż belkę trzyma jedna podpora. Gdy przegub puszcza ten ruch, każda oddzielona część potrzebuje własnej.
+  const przesuwne = polaczenia.filter((g) => g.zwalnia.wzdluz).map((g) => g.x);
+  const czescWzdluz = (x: number) => przesuwne.filter((g) => g < x - 1e-9).length;
+  const trzymane = new Set<number>([...(koniecL ? [0] : []), ...(koniecP ? [przesuwne.length] : [])]);
+  const oporyPodpor = podpory.filter((p) => oparta(p)).map((p): PodporaRuchu & { R: number } => {
     const x = zaokraglijX(p.x);
     const przed = x === 0 ? 0 : wartosc(model.x, pola.sily.V, x, 'lewa');
     const po = x === zaokraglijX(L) ? 0 : wartosc(model.x, pola.sily.V, x, 'prawa');
     const R = (po - przed) * 1000;
+    const nr = czescWzdluz(x);
+    const przesuwna = trzymane.has(nr);
+    trzymane.add(nr);
+    const k = sztywnosc(p.wiezy.pion) * 1000;
     const obrot = ciala.reduce((m, c) => (x >= c.odX - 1e-6 && x <= c.doX + 1e-6 ? Math.max(m, Math.abs(c.start.obrot)) : m), 0);
-    return { x, polowa: Math.max(p.szerokosc * MM / 2, 0.06 * h), kotwiona: R < -1, przesuwna: k > 0 || scianaL || scianaP, przechyl: obrot + PRZECHYL, R };
+    return {
+      id: p.id, x, polowa: Math.max(p.szerokosc * MM / 2, 0.06 * h), kotwiona: R < -1, przesuwna, przechyl: obrot + PRZECHYL, R, sprezyna: Number.isFinite(k) ? { k, start: R / k } : null,
+    };
   });
 
   return {
-    mechanizm, uklad, mnoznik, ciala, zlacza, pekniecia, podpory: oporyPodpor, przesuwnaSciana: scianaL && scianaP,
-    odbicia: odbicia(model, proba, ciala, pekniecia, zlacza, oporyPodpor),
+    mechanizm, uklad, mnoznik, ciala, zlacza, pekniecia, podpory: oporyPodpor, polaczenia: doPolaczen, przesuwnaSciana: scianaL && scianaP && przesuwne.length === 0,
+    wozki: {
+      lewy: koniecL && !scianaL && konce[0]![0] >= 0 ? podpory[0]!.id : null,
+      prawy: koniecP && !scianaP && konce.at(-1)![1] >= 0 && naScianie(pekniecia[konce.at(-1)![1]]!.x) === 1 ? podpory.at(-1)!.id : null,
+    },
+    odbicia: odbicia(model, proba, ciala, pekniecia, zlacza, oporyPodpor, doPolaczen),
     naPretach: pretyNaPodporze(model, proba, miejsca, zlacza, oporyPodpor),
   };
 }
@@ -130,7 +170,7 @@ export function zbudujUklad(model: Model, proba: Proba, opcje: OpcjeRuchu, los: 
  * Na ruch idzie z niej ok. jedna trzecia, reszta na drgania, tarcie i wyrywanie prętów. To wartość pośrednia: podskok odciętej części o kąt
  * widoczny na filmie DTU-S (10 stopni) wymaga mniej, a na CAM-SC (30 stopni) więcej.
  */
-function odbicia(model: Model, proba: Proba, ciala: readonly Cialo[], pekniecia: readonly Pekniecie[], zlacza: readonly Zlacze[], podpory: readonly (PodporaRuchu & { R: number })[]): Odbicie[] {
+function odbicia(model: Model, proba: Proba, ciala: readonly Cialo[], pekniecia: readonly Pekniecie[], zlacza: readonly Zlacze[], podpory: readonly (PodporaRuchu & { R: number })[], polaczenia: readonly PolaczenieUkladu[]): Odbicie[] {
   const { ugiecieMax, pola } = proba.kroki.at(-1)!;
   const glowne = zlacza.findIndex((z) => z.glowne);
   const { x } = pekniecia[glowne]!;
@@ -139,10 +179,11 @@ function odbicia(model: Model, proba: Proba, ciala: readonly Cialo[], pekniecia:
   if (!(skok > 1e-5)) return [];
   return [zlacza[glowne]!.lewa, zlacza[glowne]!.prawa].flatMap((i): Odbicie[] => {
     const c = ciala[i];
-    if (!c || c.nieruchome) return [];
+    // Część przypięta do sąsiedniej nie podskoczy sama, a pod belką na sprężynie robi to sprężyna.
+    if (!c || c.nieruchome || c.prowadzona || polaczenia.some((g) => g.lewa === i || g.prawa === i)) return [];
     const swoje = podpory.filter((p) => p.x >= c.odX - 1e-6 && p.x <= c.doX + 1e-6);
     const [p] = swoje;
-    return swoje.length === 1 && p && p.R > 0 && Math.abs(p.x - x) > 1e-6 ? [{ cialo: i, x: p.x, R: p.R, skok }] : [];
+    return swoje.length === 1 && p && !p.sprezyna && p.R > 0 && Math.abs(p.x - x) > 1e-6 ? [{ cialo: i, x: p.x, R: p.R, skok }] : [];
   });
 }
 
@@ -150,11 +191,11 @@ function odbicia(model: Model, proba: Proba, ciala: readonly Cialo[], pekniecia:
  * Po oderwaniu otuliny dolne pręty leżą na podporze i podpierają resztę belki jak krótki wspornik. Trzymają kilka kN,
  * czyli własny ciężar małej belki z laboratorium, ale nie obciążony strop.
  */
-function pretyNaPodporze(model: Model, { zniszczenie: z }: Proba, miejsca: readonly MiejsceZlacza[], zlacza: readonly Zlacze[], podpory: readonly PodporaRuchu[]): UkladRuchu['naPretach'] {
+function pretyNaPodporze(model: Model, proba: Proba, miejsca: readonly MiejsceZlacza[], zlacza: readonly Zlacze[], podpory: readonly PodporaRuchu[]): UkladRuchu['naPretach'] {
   const j = miejsca.findIndex((m) => m.glowne);
   const p = miejsca[j]!.pekniecie;
-  if (z.rodzaj !== 'rysaUkosna' || z.odspojenieDo === null || p.strona !== 'dol') return null;
-  const { odspojenieDo } = z;
+  const odspojenieDo = odspojoneDo(model, proba);
+  if (odspojenieDo === null || p.strona !== 'dol') return null;
   const podpora = podpory.find((q) => Math.abs(q.x - odspojenieDo) < 1e-3);
   if (!podpora) return null;
   const poLewej = odspojenieDo < p.odX;

@@ -21,7 +21,7 @@
     "szybkosc": "vitest run --config vitest.szybkosc.config.ts",
     "test:e2e": "playwright test",
     "sprawdz": "npm run typy && npm run lint && npm run test && npm run szybkosc && npm run weryfikacja",
-    "weryfikacja": "tsx weryfikacja/porownaj.ts && tsx weryfikacja/porownaj-przestrzenne.ts && tsx weryfikacja/porownaj-rdzen.ts && tsx weryfikacja/porownaj-glowne.ts && tsx weryfikacja/porownaj-podpory.ts && tsx weryfikacja/porownaj-studia.ts"
+    "weryfikacja": "node weryfikacja/wszystkie.mjs"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",

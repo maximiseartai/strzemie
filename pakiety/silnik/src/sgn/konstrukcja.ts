@@ -6,7 +6,7 @@ import { DOMYSLNE } from '../domyslne.ts';
 import { stanWKierunku } from '../przekroj/ukosnie.ts';
 import { minOdstepPretow, najwiekszeStrzemie, poleKola } from '../przekroj/prety.ts';
 import type { Rura } from '../przekroj/rury.ts';
-import type { KlasaEkspozycji, Podpora } from '../schemat.ts';
+import type { GrupaPretow, KlasaEkspozycji, Podpora } from '../schemat.ts';
 import type { Krok, Obwiednia, Sprawdzenie } from '../wyniki.ts';
 import { nosnoscScinania } from './scinanie.ts';
 import { odlegloscOsiPretow, przekrojZastepczy } from './skrecanie.ts';
@@ -16,6 +16,7 @@ import { przerwyStrzemion, type Przerwa } from '../strzemiona.ts';
 import { najmniejszeD, nieDotyczy, pl, polePretow, polozeniePreta, sprawdzenie, tex, wGore, wysokoscUzyteczna, type Strona } from './wspolne.ts';
 import { odstepWSwietle, warunkiGrup } from './zakotwienie.ts';
 import { dlugoscZaLicem, koniecPreta } from './zakotwienie-podpory.ts';
+import { sprawdzKoncePrzyPrzegubach } from './zakotwienie-przegubu.ts';
 
 interface Kontekst {
   model: Model;
@@ -428,21 +429,32 @@ interface Styk {
   podpora: Podpora;
   /** 1 = przęsło na prawo od podpory, -1 = na lewo. */
   znak: 1 | -1;
-  /** Sąsiednia podpora, m. */
+  /** Dokąd sięga ta część belki: sąsiednia podpora albo przegub przed nią, m. */
   sasiad: number;
   /** Lico podpory od strony przęsła, m. */
   lico: number;
   /** Belka kończy się na tej podporze. */
   skrajna: boolean;
+  /** Belka jest nad tą podporą przecięta przegubem. */
+  przegub: boolean;
 }
 
-function styki({ projekt: { belka } }: Model): Styk[] {
+/** Przegub oddziela części tak jak podpora: pręty jednej nie przechodzą do drugiej. */
+const osiePrzegubow = ({ projekt: { belka: { przeguby = [] } } }: Model): number[] => przeguby.filter((g) => g.zwalnia.obrot).map((g) => g.x);
+
+/** Pierwsze z miejsc na lewo albo na prawo od `x`. */
+const najblizej = (x: number, znak: 1 | -1, miejsca: readonly number[]): number | undefined =>
+  miejsca.filter((m) => (m - x) * znak > 1e-6).sort((a, b) => (a - b) * znak)[0];
+
+function styki(model: Model): Styk[] {
+  const { belka } = model.projekt;
+  const przeguby = osiePrzegubow(model);
   const podpory = belka.podpory.filter((p) => oparta(p) || zamocowana(p)).sort((a, b) => a.x - b.x);
   return podpory.flatMap((podpora, i) => ([1, -1] as const).flatMap((znak) => {
     const sasiad = podpory[i + znak];
     if (!sasiad) return [];
     const wystaje = znak > 0 ? podpora.x : belka.dlugosc - podpora.x;
-    return [{ podpora, znak, sasiad: sasiad.x, lico: podpora.x + (znak * podpora.szerokosc) / 2000, skrajna: wystaje <= podpora.szerokosc / 2000 }];
+    return [{ podpora, znak, sasiad: najblizej(podpora.x, znak, [sasiad.x, ...przeguby])!, przegub: przeguby.some((x) => Math.abs(x - podpora.x) < 1e-6), lico: podpora.x + (znak * podpora.szerokosc) / 2000, skrajna: wystaje <= podpora.szerokosc / 2000 }];
   }));
 }
 
@@ -456,22 +468,30 @@ function zaLicem(model: Model, styk: Styk, g: { odX: number; doX: number }): num
 
 const doprowadzeniePretow: Warunek = (k, slad) => {
   const { model } = k;
-  const { zbrojenie } = model.projekt;
+  const { zbrojenie, belka } = model.projekt;
   const opis = { id: 'doprowadzeniePretow', nazwa: 'Pręty dolne doprowadzone do podpór', grupa: 'konstrukcja', punkt: '9.2.1.4(1), 9.2.1.5', warunek: 'min', jednostka: 'cm²' } as const;
   const rozciagane = sekcjeRozciagane(k, 'dol');
-  const kandydaci = styki(model).flatMap((styk) => {
-    const [a, b] = [Math.min(styk.podpora.x, styk.sasiad), Math.max(styk.podpora.x, styk.sasiad)];
+  /** Dolne pręty w przęśle od `x` do `sasiad` i te z nich, które dochodzą do `x`. Pręt przecięty w przegubie to osobne kawałki. */
+  const wOdcinku = (x: number, sasiad: number, gdzie: string, dochodzi: (g: GrupaPretow, k: { odX: number; doX: number }) => boolean) => {
+    const [a, b] = [Math.min(x, sasiad), Math.max(x, sasiad)];
     const wPrzesle = Math.max(0, ...rozciagane.map(({ sekcja }) => (srodek(sekcja) > a && srodek(sekcja) < b ? polePretow(model, sekcja, 'dol') : 0)));
     if (wPrzesle === 0) return [];
-    const doprowadzone = zbrojenie.prety.reduce((As, g) => {
-      const wTymPrzesle = g.odX < b && g.doX > a;
-      const zapas = styk.skrajna ? 0 : 10 * g.srednica;
+    const doprowadzone = zbrojenie.prety.reduce((As, g, nr) => (g.polozenie === 'dol'
+      && model.kawalki[nr]!.some((k) => k.od < b && k.do > a && dochodzi(g, { odX: k.od, doX: k.do })) ? As + g.liczba * poleKola(g.srednica) : As), 0);
+    return [{ x, gdzie, wPrzesle, doprowadzone }];
+  };
+  const kandydaci = [
+    ...styki(model).flatMap((styk) => wOdcinku(styk.podpora.x, styk.sasiad, `podpory ${styk.podpora.id}`, (g, k) => {
+      const zapas = styk.skrajna || styk.przegub ? 0 : 10 * g.srednica;
       // Podpora bez szerokości: wystarczy, że pręt dochodzi do osi.
-      const dochodzi = styk.podpora.szerokosc === 0 && styk.skrajna ? zaLicem(model, styk, g) >= -zbrojenie.otulina : zaLicem(model, styk, g) > zapas - 1e-6;
-      return g.polozenie === 'dol' && wTymPrzesle && dochodzi ? As + g.liczba * poleKola(g.srednica) : As;
-    }, 0);
-    return [{ styk, wPrzesle, doprowadzone }];
-  });
+      return styk.podpora.szerokosc === 0 && (styk.skrajna || styk.przegub) ? zaLicem(model, styk, k) >= -zbrojenie.otulina : zaLicem(model, styk, k) > zapas - 1e-6;
+    })),
+    // Część, która leży na przegubie, ma w nim podporę skrajną.
+    ...osiePrzegubow(model).filter((x) => belka.podpory.every((p) => Math.abs(p.x - x) > 1e-6)).flatMap((x) => ([1, -1] as const).flatMap((znak) => {
+      const sasiad = najblizej(x, znak, [...belka.podpory.map((p) => p.x), ...osiePrzegubow(model), znak > 0 ? belka.dlugosc : 0]);
+      return sasiad === undefined ? [] : wOdcinku(x, sasiad, `przegubu w x = ${pl(x, 2)} m`, (_, k) => (znak > 0 ? k.odX : k.doX) === x);
+    })),
+  ];
   const n = najgorszy(kandydaci, (c) => c.wPrzesle / c.doprowadzone);
   if (!n) return nieDotyczy({ ...opis, opis: 'Żadne przęsło między podporami nie ma rozciąganych prętów dolnych.' });
   slad?.push({
@@ -480,10 +500,10 @@ const doprowadzeniePretow: Warunek = (k, slad) => {
     wzor: String.raw`A_{s,podp} = 0{,}25 \cdot A_{s,przeslo}`, podstawienie: String.raw`0{,}25 \cdot ${tex(n.wPrzesle)}`,
   });
   return sprawdzenie({
-    ...opis, wartosc: n.doprowadzone / CM2, granica: (0.25 * n.wPrzesle) / CM2, x: n.styk.podpora.x,
+    ...opis, wartosc: n.doprowadzone / CM2, granica: (0.25 * n.wPrzesle) / CM2, x: n.x,
     opis: {
       dobrze: 'Do każdej podpory dochodzi co najmniej jedna czwarta dolnych prętów z przęsła.',
-      zle: `Do podpory ${n.styk.podpora.id} dochodzi za mało prętów dolnych. Przedłuż poza jej lico pręty o polu co najmniej ${wGore((0.25 * n.wPrzesle - n.doprowadzone) / CM2, 2)} cm².`,
+      zle: `Do ${n.gdzie} dochodzi za mało prętów dolnych. Przedłuż ${n.gdzie.startsWith('podpory') ? 'poza jej lico' : 'aż do niego'} pręty o polu co najmniej ${wGore((0.25 * n.wPrzesle - n.doprowadzone) / CM2, 2)} cm².`,
     },
   });
 };
@@ -655,9 +675,11 @@ const rozstawPolek: Warunek = ({ model, skreca }, slad) => {
   });
 };
 
+const zakotwieniePrzyPrzegubie: Warunek = ({ model, obwiednia }, slad) => sprawdzKoncePrzyPrzegubach(model, obwiednia, slad);
+
 const WARUNKI = {
   zbrojenieMinimalne, zbrojenieMinimalneUkosnie, zbrojenieMaksymalne, stopienStrzemion, rozstawStrzemion, rozstawRamion, odstepPretow, otulina,
-  doprowadzeniePretow, zakotwienieNaPodporze, pretyNaObwodzie, gruboscScianek, rozstawPolek,
+  doprowadzeniePretow, zakotwienieNaPodporze, zakotwieniePrzyPrzegubie, pretyNaObwodzie, gruboscScianek, rozstawPolek,
 } satisfies Record<string, Warunek>;
 
 export type IdWarunkuKonstrukcyjnego = keyof typeof WARUNKI;

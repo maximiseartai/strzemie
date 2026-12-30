@@ -6,6 +6,7 @@
  * Każda warstwa prętów ma własne odkształcenie. Pręt ściskany zajmuje miejsce betonu, więc naprężenie betonu w tym miejscu odejmujemy.
  */
 import { pracujacy, type Model, type Sekcja } from '../model.ts';
+import { kawalkiW, type KawalekPreta } from '../przekroj/kawalki.ts';
 import type { PretWPrzekroju } from '../przekroj/prety.ts';
 import type { Krok } from '../wyniki.ts';
 import { fcd, fyd, opiszZwezenie, polePretow, tex, wysokoscUzyteczna, type Strona } from './wspolne.ts';
@@ -152,19 +153,19 @@ export function nosnoscZginania(model: Model, sekcja: Sekcja, strona: Strona, sl
 
 /**
  * Jaka część pręta pracuje w miejscu `x`, od 0 do 1. Siła narasta liniowo na długości zakotwienia od końca pręta, 9.2.1.3(3).
- * Koniec pręta na końcu belki uważamy za zakotwiony, bo tam pręt się odgina, a długość nad podporą sprawdza osobny warunek.
+ * Koniec pręta na końcu belki i przy przegubie uważamy za zakotwiony, bo tam pręt się odgina, a jego długość sprawdza osobny warunek.
  * @param lbd mm
  */
-export function udzialZakotwienia(pret: { odX: number; doX: number }, dlugoscBelki: number, lbd: number, x: number): number {
-  const zLewej = pret.odX <= 0 ? Infinity : x - pret.odX;
-  const zPrawej = pret.doX >= dlugoscBelki ? Infinity : pret.doX - x;
-  return Math.min(1, Math.max(0, (Math.min(zLewej, zPrawej) * 1000) / lbd));
+export function udzialZakotwienia(kawalki: readonly KawalekPreta[], lbd: number, x: number): number {
+  const tutaj = kawalkiW(kawalki, x);
+  if (tutaj.length === 0) return 0;
+  const doKonca = Math.min(...tutaj.map((k) => Math.min(k.lewy === 'wBelce' ? x - k.od : Infinity, k.prawy === 'wBelce' ? k.do - x : Infinity)));
+  return Math.min(1, Math.max(0, (doKonca * 1000) / lbd));
 }
 
 /** Sekcja, w której każdy pręt ma pole zmniejszone tak jak jego siła. Gdy wszystkie są zakotwione, oddaje tę samą sekcję. */
 export function zakotwioneWMiejscu(model: Model, sekcja: Sekcja, lbd: readonly number[], x: number): Sekcja {
-  const { zbrojenie, belka } = model.projekt;
-  const udzialy = zbrojenie.prety.map((g, i) => udzialZakotwienia(g, belka.dlugosc, lbd[i]!, x));
+  const udzialy = model.kawalki.map((k, i) => udzialZakotwienia(k, lbd[i]!, x));
   if (sekcja.prety.every((p) => udzialy[p.indeksGrupy] === 1)) return sekcja;
   return {
     ...sekcja,

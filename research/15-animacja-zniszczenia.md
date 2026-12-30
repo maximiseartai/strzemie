@@ -60,6 +60,21 @@ Belka dzieli się na sztywne części tam, gdzie próba ją łamie. Części ł�
 
 Krok jest stały, najwyżej 0,2 ms, i krótszy, gdy złącze jest sztywne. Wynik ma 240 klatek na sekundę prawdziwego czasu.
 
+### Przegub, łyżwa, teleskop i sprężyna
+
+| Co | Jak liczone | Źródło |
+|---|---|---|
+| Przegub | dwa punkty, po jednym w każdej części, zostają w jednym miejscu. Obrót jest wolny, z małym tarciem w sworzniu | więzy na prędkościach, rozwiązywane razem z podporami `[ocena]` |
+| Łyżwa | części mają ten sam obrót i nie rozsuwają się wzdłuż, a w poprzek mijają się swobodnie | jak wyżej |
+| Teleskop i przegub przesuwny | wzdłuż wolno się wysunąć o 0,35 h, potem trzyma trzpień | `[ocena]` |
+| Zamknięcie szczeliny | przegub ma szparę 0,09 h. Gdy krawędzie się zetkną, przy ok. 10°, części dalej obracają się razem | geometria, bez odbicia |
+| Łyżwa na końcu belki | to oś symetrii, więc po drugiej stronie pęknięcia stoi lustrzane odbicie części | połowa belki uderza o podłogę po 0,63 s, cała też po 0,63 s `[policzone]` |
+| Podpora sprężysta | podkładka na sprężynie: zaczyna od R/k, ugina się, a gdy belka ją puści, wraca. Tłumienie 5%, jak w gumowym łożysku | `[ocena]` |
+
+Przegub w ruchu się nie psuje. Siła w sworzniu może wyjść większa, niż zniósłby prawdziwy.
+
+Krok jest tu stały tylko do chwili, w której przełomy się rozejdą. Potem nie ma już sztywnego złącza i krok rośnie do 0,2 ms. Jedenaście układów z testów liczy się od 5 do 36 ms, a najdłużej belka ścinana tuż przy przegubie `[policzone]`.
+
 **Obciążenie.** Próba kończy się, gdy puści pierwszy przekrój, a belka ciągła potrafi jeszcze wtedy wisieć. Dlatego obciążenie rośnie od 1,05 obciążenia niszczącego co 15%, aż belka naprawdę spadnie, najwyżej osiem razy. Można podać własne `mnoznik` albo tłok prasy (`obciazenie: 'silownik'`), który przestaje pchać, gdy belka ucieka.
 
 ### Sprawdzenia `[policzone]`
@@ -72,6 +87,10 @@ Krok jest stały, najwyżej 0,2 ms, i krótszy, gdy złącze jest sztywne. Wynik
 | Odpada tyle betonu, ile ubyło | dwuteownik i skrzynka: od 90 do 105%, żaden kawałek nie pochodzi z otworu |
 | Dwa razy krótszy krok | zmiana poniżej 2% drogi we wszystkich rodzajach od a do i. Ze 196 losowych belek 22 przekraczają 2% (największe to belki ciągłe, w których o wyniku decyduje kolejność uderzeń) |
 | Swobodny spadek | zgodny ze wzorem |
+| Dwa pręty na przegubach (podwójne wahadło) | kąty przez 0,6 s zgodne ze SciPy do 0,0004 rad |
+| Belki z przegubem, łyżwą, teleskopem i sprężyną, 11 układów | energia rośnie najwyżej o 0,2% tej, którą belka traci. Połączenia rozchodzą się najwyżej o 1,5 mm, a wszystko kończy w spoczynku |
+| Losowe układy podpór i przegubów, 90 ziaren | żadnej pustej liczby, energia rośnie najwyżej o 4% straconej |
+| Belki bez połączeń i sprężyn | te same wyniki co do bitu co przed dodaniem przegubów, 249 projektów |
 | Czas liczenia | mediana 8 ms, 9 na 10 belek do 53 ms, najgorsza 170 ms. **15 ze 195 losowych belek przekracza 50 ms**, z przykładów programu tylko garaż (75 ms) |
 | Pierwsze liczenie po wejściu na stronę | do 135 ms, bo przeglądarka dopiero tłumaczy kod |
 

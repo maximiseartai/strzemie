@@ -43,6 +43,7 @@ Program nie zawiera AI, losowości bez jawnego ziarna ani zapytań do zewnętrzn
 //                        naprężeń, a szerokość b(y), obrys, otwór, środniki i półki są dokładne i biorą je też rysunki 2D i 3D.
 //                        Nowy kształt to wariant w schemacie i gałąź w `opiszKsztalt`. Reszta silnika pyta o środniki i półki, nie o nazwę.
 // przekroj/prety.ts      rozmiescPrety(projekt): położenia prętów w środnikach i półkach
+// przekroj/kawalki.ts    kawalkiPreta(belka, grupa): pręt podzielony w przegubach. Kto pyta, gdzie pręt się kończy, bierze `model.kawalki`, a nie `odX` i `doX`
 // przekroj/rury.ts       podziały na rury do skręcania, 6.3.1(3) i 6.3.2(1). Wybiera z nich sgn/skrecanie.ts
 // przekroj/uwagi.ts      czego przy danym kształcie program nie liczy
 // przekroj/kierunek.ts   skąd wiadomo, że belka zgina się też w bok albo ma siłę podłużną: przestrzenBelki(projekt), wynik w `model.przestrzen`
@@ -92,6 +93,7 @@ function zlozStan(przypadki, wspolczynniki): { sily; ugiecie; reakcje }
 // sgn/bryla.ts        brylaNosnosci(przekroj, materialy, siły, trzymana): nośność (N, M, M_bok). Wytężenie to odwrotność mnożnika wszystkich obciążeń
 // sgn/ukosnie.ts      najgorszy układ obciążeń przy zginaniu ukośnym;  sgn/scinanie-bok.ts  ścinanie w dwóch kierunkach, reguła P. Marka
 // sgn/sciskanie.ts    mimośrody i drugi rząd przy ściskaniu, 5.8;  sgn/statecznosc.ts  przechylanie smukłej belki na bok, 5.9
+// sgn/zakotwienie-przegubu.ts  siła w prętach przy przegubie, choć moment jest tam zerowy, i czy zagięty koniec ją zakotwi. Z tego samego rachunku jest ramię w wykazie
 // sgn/trwalosc.ts     klasa betonu i stali do warunków, wiek betonu
 // sgn/zakotwienie.ts  dlugoscZakotwienia(model, srednica, warunki, slad?): { lbd; lbrqd; l0 }
 
@@ -123,6 +125,7 @@ function zlozStan(przypadki, wspolczynniki): { sily; ugiecie; reakcje }
 // strop/             warstwy stropu zamienione na obciążenia belki
 // wykaz/             pręty na budowę: kształty, wykaz stali, rysunek i DXF
 // zniszczenie/       ruchZniszczenia(model, proba): jak części belki spadają po pęknięciu, trafienie(): czy użytkownik wskazał dobre miejsce
+//                    polaczenia.ts: przegub, łyżwa i teleskop jako więzy między częściami, a `szczelina` mówi, gdzie kończy się przy nich beton, także scenie
 ```
 
 ### Belka zginana w dwóch płaszczyznach

@@ -8,6 +8,7 @@ export * from './materialy.ts';
 export * from './model.ts';
 export * from './przekroj/geometria.ts';
 export * from './przekroj/prety.ts';
+export { kawalkiPreta, type KawalekPreta, type Zakonczenie } from './przekroj/kawalki.ts';
 export * from './przekroj/rury.ts';
 export * from './przekroj/rdzen.ts';
 export { charakterystyki, sladPrzekroju, type Charakterystyki } from './przekroj/charakterystyki.ts';

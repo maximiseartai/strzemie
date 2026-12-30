@@ -67,7 +67,7 @@ Punkty PN-EN 1992-1-1 sprawdzone w tekście EN 1992-1-1:2004 ([PDF][ec2]) `[spra
 | Łyżwa na końcu | nie ma takiej podpory, to oś symetrii | nic, pręty biegną dalej | liczy połowę belki, zakotwienia nie żąda |
 | Podpora sprężysta | belka na podciągu | jak przegubowa | liczy, osiadanie bierze ze sztywności |
 | Utwierdzenie sprężyste | słup połączony z belką | moment w licu, co najmniej **0,65** momentu pełnego utwierdzenia, 5.3.2.2(3) | ostrzega, gdy sprężyna daje mniej |
-| Przegub | Gerber, strop prefabrykowany | krótkie wsporniki metodą kratownicową, 10.9.4.6 i rys. 10.4, oparcie 10.9.5 | podaje siłę w przegubie, samego styku nie sprawdza |
+| Przegub | Gerber, strop prefabrykowany | krótkie wsporniki metodą kratownicową, 10.9.4.6 i rys. 10.4, oparcie 10.9.5, zakotwienie prętów 9.2.1.4 | dzieli pręty, sprawdza ich zakotwienie (rozdział 9) i podaje siłę w przegubie. Krótkich wsporników nie liczy |
 | Łyżwa w belce | nie istnieje, bo belka by się rozjechała | – | mówi, że to schemat do zadań |
 | Teleskop w belce | trzpienie w tulejach | poza normą dla belek | mówi, że nie sprawdza |
 
@@ -122,6 +122,7 @@ Wzdłuż, głowica słupa:  k = 12·E·I/h³ utwierdzony z obu stron,  3·E·I/h
 | Każdy rodzaj podpory i przegubu | wzory zamknięte | poniżej 1e-9 |
 | Połowa belki z łyżwą | cała belka | rysy, ugięcie, próba, zapas i pożar poniżej 0,5% |
 | Wyboczenie: łyżwa, sprężyna na obrót, wspornik z wahaczem | równania przestępne | poniżej 0,1% |
+| Pręty przy przegubie w 120 belkach | osobny rachunek w Pythonie z 8.4 i 9.2.1.4 | siła i l_bd zgodne, wykorzystanie do 0,53% |
 
 W podręczniku Gawęckiego na s. 10 jest M₈ = 30 kNm. To pomyłka w druku: równanie (h), wynik na s. 9 i wykres dają 87 kNm.
 
@@ -130,12 +131,41 @@ PyNite przy zwolnionej sile poprzecznej podaje dobre siły, ale ugięcie końca 
 ## 8. Czego program nie robi
 
 - Nie projektuje styku w przegubie: krótkich wsporników, podkładki ani trzpieni.
-- Nie pokazuje ruchu po pęknięciu belki z przegubem albo łyżwą. Miejsce i siłę pęknięcia podaje.
+- Po pęknięciu traktuje przegub jak niezniszczalny. W prawdziwej belce Gerbera część może się zsunąć ze wspornika.
 - Skręcanie podpora blokuje albo nie, bez sprężyny. Przegub przenosi je dalej.
 - Sprężyna jest liniowa i działa w obie strony. Gdy reakcja wychodzi ujemna, mówi o tym sprawdzenie odrywania.
 - Przegub puszcza obrót tak samo w pionie i w bok.
 - Obciążenie zmienne dzieli przęsłami, jak norma. Tuż przy utwierdzeniu dokładna linia wpływu dałaby moment większy o kilka procent największego. Tak samo było dotąd w belkach ciągłych.
 
+## 9. Pręty przy przegubie
+
+**Co wolno.** Koniec części przy przegubie działa jak koniec belki na podporze. Moment jest tam zerowy, ale siła w prętach nie:
+
+- 9.2.1.4(2), wzór (9.3): F = V · a_l/z + N. Trzeba ją zakotwić na długości l_bd z 8.4.4 `[sprawdzone]`.
+- 9.2.1.3(2): a_l = z · ctg θ/2, a bez strzemion a_l = d `[sprawdzone]`.
+- 10.9.4.6 i rys. 10.4a: siłę V niosą w górę pręty pionowe przy czole. Z ich dolnego końca odchodzi ukośny krzyżulec, a węzeł zamykają dolne pręty belki `[sprawdzone]`. Przy krzyżulcu pod 45° ciągnie je całe V, więc program bierze co najmniej tyle: **F = V · max(a_l/z; 1)**. Przy zwykłym ctg θ = 2 oba wzory dają to samo `[wyprowadzone]`.
+- 8.4.3(3) i rys. 8.1a: długość zagiętego pręta mierzy się po jego osi. 10.9.4.7 i rys. 10.5 pokazują pętle i pręty zagięte w pionie `[sprawdzone]`.
+
+**Co mówią źródła o podciętych końcach:**
+
+- [Mattock, PCI Journal 1979][mat]: dolne pręty przy wieszakach muszą być zakotwione na końcu, a ich pole nie może być mniejsze od pola wieszaków `[wyszukiwarka]`.
+- [Badania z Teksasu, raport 1127-1][tex]: na końcu belki o pełnej wysokości prętów nie dało się zakotwić na prosto, więc zakończono je hakami `[sprawdzone]`.
+- [Przykłady do Eurokodu 2, 6.11][ecp]: belka Gerbera policzona obiema kratownicami z rys. 10.4. Autorzy odradzają samą kratownicę b, bo zostawia dolną krawędź bez prętów `[sprawdzone]`.
+
+**Która strona jest rozciągana.** Część, która leży na drugiej, ma rozciągany dół. Część, która ją niesie, jest wspornikiem i ma rozciąganą górę. Decyduje znak siły poprzecznej w przegubie, a z obwiedni sprawdzamy oba.
+
+**Co robi program:**
+
+1. Sam dzieli każdy pręt, który mija przegub. Nośności, wykaz stali, rysunek i bryła korzystają z tego samego podziału. Pręt, któremu do osi brakuje najwyżej 10 cm, kończy się przy przegubie, więc belka z prętami zakończonymi ręcznie daje te same wyniki.
+2. Przyjmuje, że koniec pręta jest zagięty w głąb belki albo zrobiono z niego pętlę, i mówi, jak długie ma być ramię. Dostępna długość to h - 2·(c + φ_w) - φ. Nad podporą dochodzi połowa jej szerokości bez otuliny `[przyjęcie własne]`.
+3. Warunek „Zakotwienie prętów przy przegubie” jest czerwony, gdy l_bd nie mieści się na tej długości, gdy pręty by popłynęły i gdy po rozciąganej stronie nie ma ich wcale. Sprawdzamy całą drogę od przegubu do miejsca, w którym pręt ma już pełne zakotwienie, bo dalej dochodzi moment.
+4. Zmniejszenia siły przy podporze (β, 6.2.2(6)) nie stosuje, gdy przegub stoi tak blisko, że pręt razem z zagięciem nie ma nad podporą pełnej długości.
+
+Łyżwa i teleskop przenoszą moment, więc biorą od prętów całą siłę. Takiego połączenia program nie sprawdza i mówi o tym.
+
+[mat]: https://www.pci.org/PCI_Docs/Publications/PCI%20Journal/1979/November-1979/Design%20and%20Behavior%20of%20Dapped-End%20Beams.pdf
+[tex]: https://library.ctr.utexas.edu/digitized/texasarchive/phase2/1127-1.pdf
+[ecp]: https://www.theconcreteinitiative.eu/images/ECP_Documents/Eurocode2_WorkedExamples.pdf
 [gaw14]: https://mieczyslaw.kuczma.pracownik.put.poznan.pl/14.pdf
 [gaw15]: https://mieczyslaw.kuczma.pracownik.put.poznan.pl/15.pdf
 [bry]: https://zits.pwr.edu.pl/bryja/MO%20Wyklad%209.pdf

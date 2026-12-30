@@ -538,7 +538,10 @@ void main() {
   vSwiat = (instanceMatrix * vec4(position, 1.0)).xyz;
   vWidac = 1.0;
   bool przykrecona = aJazda.z > 0.5;
+  vec3 obrocona = normalize(mat3(instanceMatrix) * (normal / vec3(dot(instanceMatrix[0].xyz, instanceMatrix[0].xyz),
+    dot(instanceMatrix[1].xyz, instanceMatrix[1].xyz), dot(instanceMatrix[2].xyz, instanceMatrix[2].xyz))));
   if (przykrecona && uRozpad < 0.5) vSwiat = przykrecone(vSwiat, aCecha.x);
+  else if (przykrecona && !podpora) vSwiat = przykreconePoPeknieciu(vSwiat, aCecha.x, obrocona);
   else if (podpora) vSwiat = mix(vSwiat, podSpodem(vSwiat, aCecha.x, aCecha.w > 0.5 || aCecha.y < 0.0), clamp((vSwiat.y - aJazda.x) / (aJazda.y - aJazda.x), 0.0, 1.0));
   else {
     /* Siła na wsporniku stoi obok belki i przy skręcaniu idzie z nim w dół, więc liczy się też jej odległość od osi. */
@@ -550,8 +553,7 @@ void main() {
 #endif
     vWidac = trzymaSie(aCecha.x);
   }
-  vN = normalize(mat3(instanceMatrix) * (normal / vec3(dot(instanceMatrix[0].xyz, instanceMatrix[0].xyz),
-    dot(instanceMatrix[1].xyz, instanceMatrix[1].xyz), dot(instanceMatrix[2].xyz, instanceMatrix[2].xyz))));
+  vN = obrocona;
 #ifdef PRZESTRZEN
   /* Cokół stoi prosto także pod belką przechyloną, a płyta, wałek i obciążenia są w jej osiach. */
   if (podpora && aCecha.w < 0.5 && !przykrecona) vSwiat = przechyl(vSwiat);
@@ -746,6 +748,7 @@ export function utworzZasoby() {
     uWybor: { value: [-1, -1, -1, -1] },
     uBryly: czworki(NAJWIECEJ_BRYL_CIENIA), uIleBryl: { value: 0 }, uStopy: { value: Array.from({ length: 8 }, () => new Vector3()) }, uIleStop: { value: 0 },
     // Belka, która pękła: 1 od chwili pęknięcia, położenie i wygięcie części oraz czas do zerwania prętów.
+    uPodpory: { value: Array.from({ length: 8 }, () => new Vector2(BEZ_CIECIA, 0)) },
     uRozpad: { value: 0 }, uKsztalt: { value: ksztalt }, uPoza: czworki(NAJWIECEJ_CZESCI), uSrodek: czworki(NAJWIECEJ_CZESCI),
     uGranice: { value: new Float32Array(NAJWIECEJ_CZESCI).fill(BEZ_CIECIA) }, uCzas: { value: 0 }, uZiarno: { value: 0.016 },
   };

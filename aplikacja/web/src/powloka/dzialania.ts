@@ -99,6 +99,7 @@ const DZIALANIA: readonly (readonly [RegExp, (k: Kontekst) => Zmiana])[] = [
   [/^statecznoscBoczna$/, szerszyPrzekroj],
   [/^docisk$/, podpora('Poszerz podporę', 'podpora.szerokosc')],
   [/^odrywanie$/, podpora('Zakotwij podporę', 'podpora.kotwa')],
+  [/^zakotwieniePrzyPrzegubie$/, wymienione],
   [/^zakotwienieWUtwierdzeniu$/, (k) => ({ ...podpora('', 'podpora.zakotwienie')(k), etykieta: 'Wydłuż zakotwienie' })],
   [/^zakotwienieNaPodporze$/, (k) => (k.s.granica === 0 ? prety(k, 'dol') : podpora('Poszerz podporę', 'podpora.szerokosc')(k))],
   [/^doprowadzeniePretow$|^sgu-as-min-dol$/, (k) => prety(k, 'dol')],

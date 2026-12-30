@@ -5,7 +5,7 @@
  * Kolejność: puszczenie obciążenia, pytanie „gdzie pęknie?”, pęknięcie, zdanie z powodem. W trakcie przeciągania nic nie pęka.
  */
 import { create } from 'zustand';
-import { trafienie, zamocowana, type Mechanizm, type Model, type Proba, type Projekt } from '@strzemie/silnik';
+import { trafienie, trzyma, zamocowana, type Mechanizm, type Model, type Proba, type Projekt } from '@strzemie/silnik';
 import { zJednostka } from '../format.ts';
 import { podwazaReszte } from '../powloka/werdykt.ts';
 import { analizaProjektu } from './analiza.ts';
@@ -104,10 +104,6 @@ function przyjmijRuch(projekt: Projekt, { proba, powod, ruch }: Badanie): void {
   czekaNaRuch = null;
   if (ruch === 'przerwany') {
     useWidok.setState({ pekniecie: { zdanie: ZA_CIENKA, odtworz: null } });
-    return;
-  }
-  if ('bezRuchu' in ruch) {
-    useWidok.setState({ pekniecie: { zdanie: BEZ_FILMU, odtworz: null } });
     return;
   }
   const { przebieg } = ruch;
@@ -231,7 +227,6 @@ const ZDANIE: Record<Mechanizm, string> = {
 };
 
 const ZA_CIENKA = 'Belka pęka, ale jest za cienka, żeby pokazać jak';
-const BEZ_FILMU = 'Belka pęka, ale tak połączonej nie da się pokazać w ruchu';
 
 const POWOD: Record<Mechanizm, string> = {
   zginanie: 'tam zgina się najmocniej, a pręty już się wydłużyły',
@@ -245,8 +240,9 @@ const POWOD: Record<Mechanizm, string> = {
 
 /** Zdanie po wszystkim: gdzie i dlaczego, a gdy ktoś zgadywał, także obok jego odpowiedzi. Bez ocen. */
 export function zdanieKoncowe(model: Model, { proba, przebieg, podWlasnymCiezarem = false }: Pick<Pokaz, 'proba' | 'przebieg'> & Partial<Pokaz>, wybor: number | null): string {
-  const przyScianie = model.projekt.belka.podpory.some((p) => zamocowana(p) && Math.abs(p.x - przebieg.x) < 1e-3);
-  const gdzie = `${podWlasnymCiezarem ? 'pod własnym ciężarem ' : ''}${przyScianie ? 'przy ścianie' : `w ${zJednostka(przebieg.x, 'polozenie')}`}`;
+  const mocujaca = model.projekt.belka.podpory.find((p) => zamocowana(p) && Math.abs(p.x - przebieg.x) < 1e-3);
+  const miejsce = !mocujaca ? `w ${zJednostka(przebieg.x, 'polozenie')}` : trzyma(mocujaca.wiezy.pion) ? 'przy ścianie' : 'przy łyżwie';
+  const gdzie = `${podWlasnymCiezarem ? 'pod własnym ciężarem ' : ''}${miejsce}`;
   if (wybor === null) return `Pękła ${gdzie}, bo ${POWOD[przebieg.mechanizm]}.`;
   const twoj = `Twój wybór: ${zJednostka(wybor, 'polozenie')}.`;
   return trafienie(model, proba, wybor) === 'takze'

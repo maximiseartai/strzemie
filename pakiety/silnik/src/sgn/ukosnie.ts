@@ -109,7 +109,7 @@ export function przygotujZginanie(model: Model, obwiednia: Obwiednia, przypadki:
     const nr = model.sekcjaStacji[i]!;
     const sekcja = model.sekcje[nr]!;
     const grupy = [...new Set(sekcja.prety.map((p) => p.indeksGrupy))];
-    const udzialy = new Map(grupy.map((g) => [g, udzialZakotwienia(projekt.zbrojenie.prety[g]!, projekt.belka.dlugosc, lbd[g]!, xi)]));
+    const udzialy = new Map(grupy.map((g) => [g, udzialZakotwienia(model.kawalki[g]!, lbd[g]!, xi)]));
     if (grupy.every((g) => udzialy.get(g) === 1)) return pelne[nr]!;
     // Suma bezpiecznych stanów z wagami jest bezpieczna: siła w każdym pręcie nie przekracza wtedy tej części, którą on tu przenosi.
     const progi = [...new Set(udzialy.values())].filter((u) => u > 0).sort((a, b) => b - a);

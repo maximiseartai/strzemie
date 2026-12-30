@@ -3,8 +3,8 @@
  * a w każdej klatce zmienia się tylko kilkanaście liczb. Skąd biorą się te liczby: research/15-animacja-zniszczenia.md, rozdział 3.
  */
 
-/** Na ile części może pęknąć belka. Przęsło pęka najwyżej w środku i przy podporach, więc tyle starcza na osiem przęseł. */
-export const NAJWIECEJ_CZESCI = 16;
+/** Na ile części może się rozpaść belka. Przęsło pęka najwyżej w środku i przy podporach, a do tego dochodzi najwyżej osiem przegubów. */
+export const NAJWIECEJ_CZESCI = 24;
 /** Próbek wygięcia na długości belki, osobno dla każdej części. */
 export const PROBKI_CZESCI = 256;
 
@@ -15,6 +15,7 @@ uniform vec4 uPoza[${NAJWIECEJ_CZESCI}];   /* dx, dy, obrót, skręcenie */
 uniform vec4 uSrodek[${NAJWIECEJ_CZESCI}]; /* środek masy x i y, jaka część wygięcia jeszcze została, czy ciężar jeszcze leży */
 uniform float uGranice[${NAJWIECEJ_CZESCI}]; /* x na górnej krawędzi, od którego zaczyna się część */
 uniform float uRozpad; /* 1 od chwili pęknięcia */
+uniform vec2 uPodpory[8]; /* x podpory i jak nisko jest teraz jej wierzch, m */
 
 vec4 ksztaltCzesci(int i, float x) {
   float u = clamp(x / uL, 0.0, 1.0) * ${(PROBKI_CZESCI - 1).toFixed(1)};
@@ -60,20 +61,29 @@ vec3 zaczepiony(vec3 p) {
 
 float trzymaSie(float x) { return uRozpad < 0.5 ? 1.0 : uSrodek[czescPod(x)].w; }
 
-/* Podpora stoi. Jej płyta przesuwa się razem ze spodem belki, a gdy belka pękła, przechyla się razem z końcem, który na niej został. */
+float opadla(float x) {
+  for (int k = 0; k < 8; k++) if (abs(uPodpory[k].x - x) < 1e-3) return uPodpory[k].y;
+  return 0.0;
+}
+
+/* Blacha, sworzeń albo rolka przykręcone do części belki: jadą z nią i obracają się razem z nią. */
+vec3 przykreconePoPeknieciu(vec3 p, float x, inout vec3 n) { return ruszony(czescPod(x), p, n); }
+
+/* Podpora stoi, a sprężysta i łyżwa jadą razem z belką. Płyta przesuwa się razem ze spodem belki, a gdy belka pękła, przechyla się razem z końcem, który na niej został. */
 vec3 podSpodem(vec3 p, float x, bool stoi) {
   if (uRozpad < 0.5) {
     vec4 a = pole(0, x);
     return p - uSkala * vec3(stoi ? 0.0 : a.y * uYc, a.x, 0.0);
   }
-  if (stoi) return p;
+  float w = opadla(x);
+  if (stoi) return p - vec3(0.0, w, 0.0);
   int i = czescPod(x);
   vec3 n = vec3(0.0);
-  float spadla = abs(ruszony(i, vec3(x, 0.0, 0.0), n).y);
+  float spadla = abs(ruszony(i, vec3(x, 0.0, 0.0), n).y + w);
   float a = clamp(uPoza[i].z, -0.35, 0.35) * (1.0 - smoothstep(0.1 * uH, 0.3 * uH, spadla));
   float c = cos(a), s = sin(a);
   vec2 d = vec2(p.x - x, p.y);
-  return vec3(x + c * d.x - s * d.y, s * d.x + c * d.y, p.z);
+  return vec3(x + c * d.x - s * d.y, s * d.x + c * d.y - w, p.z);
 }
 `;
 

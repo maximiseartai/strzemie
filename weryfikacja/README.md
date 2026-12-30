@@ -19,9 +19,11 @@ cd weryfikacja && uv run podpory.py       # wszystkie rodzaje podpór i przeguby
 npx tsx weryfikacja/porownaj-podpory.ts
 cd weryfikacja && uv run studia.py        # linie wpływu, wzory w przedziałach, reakcje i wymiarowanie, ok. 3 s
 npx tsx weryfikacja/porownaj-studia.ts
+cd weryfikacja && uv run przegub.py      # pręty przy przegubie i ruch na przegubach, ok. 1 s
+npx tsx weryfikacja/porownaj-przegub.ts
 ```
 
-`npm run weryfikacja` uruchamia wszystkie porównania.
+`npm run weryfikacja` uruchamia naraz wszystkie pliki `porownaj*.ts` z tego katalogu.
 
 Kod wyjścia porównania: 0 = zgodne, 1 = przekroczona tolerancja albo wielkość bez żadnego porównania, 2 = nie da się porównać.
 
@@ -34,6 +36,7 @@ Kod wyjścia porównania: 0 = zgodne, 1 = przekroczona tolerancja albo wielkoś�
 | `odniesienie/przestrzenne.json` | 40 belek z obciążeniem z boku, pod kątem i wzdłuż, razem z wartościami odniesienia |
 | `odniesienie/podpory.json` | 160 belek na dowolnych podporach i z przegubami oraz 80 układów, które nie stoją |
 | `odniesienie/studia.json` | 240 belek z siłą 1 kN w 12 miejscach i 240 przekrojów do zwymiarowania |
+| `odniesienie/przegub.json` | 120 wsporników z doczepioną belką i 12 podwójnych wahadeł |
 | `belki.py`, `geometria.py` | generator zestawu, położenia prętów |
 | `przekroje.py`, `norma.py`, `statyka.py` | nakładki na biblioteki |
 
@@ -68,6 +71,19 @@ Zerowa różnica przy ścinaniu i rysach znaczy tylko, że oba zespoły tak samo
 | stopień niewyznaczalności, liczba prętów | 480 | 0 | 0 |
 
 Odchyłka to zaokrąglenie pliku odniesienia do 7 cyfr. ζ_eff porównujemy tam, gdzie ściskany jest sam prostokąt.
+
+## Przegub: pręty i ruch
+
+`przegub.py` losuje 120 wsporników, na których leży belka (ziarno 23). Siłę w przegubie liczy z równowagi samej belki, a zakotwienie od nowa z tekstu normy. Ruch sprawdza na 12 podwójnych wahadłach: dwa pręty na przegubach, puszczone z poziomu. Silnik całkuje je tą samą pętlą co pękającą belkę, a odniesienie to równania Lagrange'a i DOP853 ze SciPy.
+
+| Wielkość | Porównań | Największa odchyłka | Tolerancja |
+|---|---:|---:|---:|
+| siła w prętach przy zerowym momencie | 240 | 0,00005% | 0,01% |
+| l_bd i długość zagiętego pręta | 408 | 0,00005% | 0,01% |
+| wykorzystanie w najgorszym miejscu pręta | 360 | 0,53% | 1% |
+| kąty wahadeł przez 0,6 s, rad | 288 | 0,0004 | 0,002 |
+
+Wykorzystanie różni się najbardziej, bo silnik szuka najgorszego miejsca co kilka centymetrów, a Python co milimetr.
 
 ## Belki zginane w dwóch płaszczyznach
 

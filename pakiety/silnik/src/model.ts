@@ -6,6 +6,7 @@ import { DOMYSLNE } from './domyslne.ts';
 import { betonKlasy, betonWWieku, betonZBadan, betonZKruszywem, stalGatunku, type Beton, type Stal } from './materialy.ts';
 import { geometriaPrzekroju, type Geometria, type Strona } from './przekroj/geometria.ts';
 import { przestrzenBelki, type Przestrzen } from './przekroj/kierunek.ts';
+import { kawalkiPreta, type KawalekPreta } from './przekroj/kawalki.ts';
 import { poleKola, rozmiescPrety, type PretWPrzekroju } from './przekroj/prety.ts';
 import { rozpietosciZastepcze, wysiegi, zwezPolke, type RozpietosciZastepcze, type ZwezonaPolka } from './przekroj/wspolpraca.ts';
 import type { Projekt } from './schemat.ts';
@@ -57,6 +58,8 @@ export interface Model {
   stalStrzemion: Stal;
   /** Pręty każdej grupy, indeks zgodny z `projekt.zbrojenie.prety`. */
   prety: PretWPrzekroju[][];
+  /** Każda grupa podzielona w przegubach, indeks jak w `prety`. Bez przegubów to jeden kawałek, od `odX` do `doX`. */
+  kawalki: KawalekPreta[][];
   sekcje: Sekcja[];
   /** Stacje, m. W miejscu skoku siły lub zmiany zbrojenia podwojone. */
   x: Tablica;
@@ -100,7 +103,8 @@ export function zbudujModel(projekt: Projekt, { pelzanieLiniowe = false, betonPo
   const rozpietosci = wysiegi(projekt.przekroj).length > 0 ? rozpietosciZastepcze(projekt) : [];
   // Belka zginana też w bok liczy cały podany przekrój, a o zbyt szerokiej półce mówi uwaga.
   const zwezone = calaPolka || przestrzen ? [] : rozpietosci.map((r) => ({ odX: r.odX, doX: r.doX, polki: zwezonePolki(projekt, r) }));
-  const sekcje = podzielNaSekcje(projekt, geometria, prety, L, zwezone.some((z) => z.polki) ? zwezone : []);
+  const kawalki = projekt.zbrojenie.prety.map((g) => kawalkiPreta(projekt.belka, g));
+  const sekcje = podzielNaSekcje(projekt, geometria, prety, kawalki, L, zwezone.some((z) => z.polki) ? zwezone : []);
   const x = siatkaStacji(projekt, sekcje, L);
   return {
     projekt,
@@ -111,6 +115,7 @@ export function zbudujModel(projekt: Projekt, { pelzanieLiniowe = false, betonPo
     stal: stalGatunku(projekt.materialy.stalPodluzna),
     stalStrzemion: stalGatunku(projekt.materialy.stalStrzemion),
     prety,
+    kawalki,
     sekcje,
     x,
     sekcjaStacji: przypiszSekcje(x, sekcje),
@@ -130,10 +135,10 @@ function zwezonePolki({ przekroj }: Projekt, r: RozpietosciZastepcze): Sekcja['z
   return wynik.dol || wynik.gora ? wynik : undefined;
 }
 
-function podzielNaSekcje(projekt: Projekt, { srodniki, otwor }: Geometria, prety: PretWPrzekroju[][], L: number, zwezone: { odX: number; doX: number; polki: Sekcja['zwezone'] }[]): Sekcja[] {
-  const { prety: grupy, strzemiona } = projekt.zbrojenie;
+function podzielNaSekcje(projekt: Projekt, { srodniki, otwor }: Geometria, prety: PretWPrzekroju[][], kawalki: KawalekPreta[][], L: number, zwezone: { odX: number; doX: number; polki: Sekcja['zwezone'] }[]): Sekcja[] {
+  const { strzemiona } = projekt.zbrojenie;
   // Każde przęsło może mieć inną szerokość współpracującą, więc wtedy sekcje kończą się też nad podporami.
-  const granice = posortowaneRozne([0, L, ...[...grupy, ...strzemiona, ...zwezone].flatMap((g) => [g.odX, g.doX])], L);
+  const granice = posortowaneRozne([0, L, ...kawalki.flat().flatMap((k) => [k.od, k.do]), ...[...strzemiona, ...zwezone].flatMap((g) => [g.odX, g.doX])], L);
   return granice.slice(0, -1).map((odX, indeks) => {
     const doX = granice[indeks + 1]!;
     const srodek = (odX + doX) / 2;
@@ -145,7 +150,7 @@ function podzielNaSekcje(projekt: Projekt, { srodniki, otwor }: Geometria, prety
       indeks,
       odX,
       doX,
-      prety: grupy.flatMap((g, i) => (zawiera(g) ? prety[i]! : [])),
+      prety: kawalki.flatMap((k, i) => (k.some((q) => q.od <= srodek && srodek <= q.do) ? prety[i]! : [])),
       strzemiona: strefa
         ? {
             indeksStrefy,

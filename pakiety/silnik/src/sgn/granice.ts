@@ -464,11 +464,11 @@ function wPodporze({ projekt: { belka, zbrojenie } }: Model, koniec: number): nu
 /** Dłuższy pręt trzeba złożyć z kawałków. Zakład kładziemy tam, gdzie pręty są najmniej potrzebne. */
 function uwagiZakladow({ model, analiza: { sgnPrzesunieta } }: Kontekst): Uwaga[] {
   const warunki = warunkiGrup(model);
-  return model.projekt.zbrojenie.prety.flatMap((g, nr): Uwaga[] => {
+  return model.projekt.zbrojenie.prety.flatMap((g, nr) => model.kawalki[nr]!.flatMap((k): Uwaga[] => {
     const L = model.projekt.belka.dlugosc;
-    const pret = { od: g.odX - (g.odX <= 0 ? wPodporze(model, 0) : 0), do: g.doX + (g.doX >= L ? wPodporze(model, L) : 0) };
+    const pret = { od: k.od - (k.od <= 0 ? wPodporze(model, 0) : 0), do: k.do + (k.do >= L ? wPodporze(model, L) : 0) };
     const dlugosc = pret.do - pret.od;
-    if (dlugosc <= DLUGOSC_HANDLOWA || g.doX - g.odX <= DLUGOSC_HANDLOWA / 2) return [];
+    if (dlugosc <= DLUGOSC_HANDLOWA || k.do - k.od <= DLUGOSC_HANDLOWA / 2) return [];
     const l0 = Math.ceil(dlugoscZakotwienia(model, g.srednica, warunki[nr]!).l0 / 10) * 10;
     const wstep = { poziom: 'ostrzezenie', pole: `zbrojenie.prety.${nr}` } as const;
     const zaDlugie = `Pręty mają ${pl(dlugosc, 1)} m, a kupisz najwyżej ${DLUGOSC_HANDLOWA} m.`;
@@ -478,5 +478,5 @@ function uwagiZakladow({ model, analiza: { sgnPrzesunieta } }: Kontekst): Uwaga[
       ...wstep,
       tresc: `${zaDlugie} Połącz je na zakład ${pl(l0)} mm, najlepiej w x = ${miejsca.map((x) => pl(x, 2)).join(' i ')} m, gdzie są najmniej potrzebne.`,
     }];
-  });
+  }));
 }

@@ -2,7 +2,7 @@
 import type { Model } from '../model.ts';
 import type { Odcinek } from '../przekroj/geometria.ts';
 import { ostatniaStacja, pierwszaStacja } from '../statyka/uklad.ts';
-import type { Tablica } from '../wyniki.ts';
+import type { Proba, Tablica } from '../wyniki.ts';
 
 export const MM = 1e-3;
 export const sekcjaW = (model: Model, x: number) => model.sekcje.find((s) => x >= s.odX && x <= s.doX) ?? model.sekcje.at(-1)!;
@@ -12,6 +12,13 @@ export const pretyW = (model: Model, x: number, strona: 'dol' | 'gora') => {
   const srodek = model.geometria.h / 2;
   return sekcjaW(model, x).prety.filter((p) => (strona === 'dol' ? p.y < srodek : p.y > srodek));
 };
+
+/** Podpora, do której pręty oderwały się od betonu. Za przegub nie sięgają, bo są w nim przecięte. */
+export function odspojoneDo({ projekt: { belka: { przeguby = [] } } }: Model, { zniszczenie: z }: Proba): number | null {
+  if (z.rodzaj !== 'rysaUkosna' || z.odspojenieDo === null) return null;
+  const [a, b] = [Math.min(z.x1, z.odspojenieDo), Math.max(z.x1, z.odspojenieDo)];
+  return przeguby.some((g) => g.x > a && g.x < b) ? null : z.odspojenieDo;
+}
 
 /** Wartość pola w miejscu `x`. W miejscu skoku ta z podanej strony. */
 export function wartosc(stacje: Tablica, pole: Tablica, x: number, strona: 'lewa' | 'prawa'): number {

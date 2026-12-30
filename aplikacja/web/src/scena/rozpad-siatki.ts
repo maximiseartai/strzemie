@@ -65,11 +65,11 @@ export function ciecia(model: Model, p: PrzebiegZniszczenia): Ciecia {
     return Math.min(Math.max(x + (q.t === null ? 0 : przelom(y, z, 31 * nr + (wspolny || strona === 'lewa' ? 0 : 5))), 0), L);
   };
   return {
-    lewy: (i, y, z) => { const nr = p.czesci[i]!.lewe; return nr === null ? 0 : brzeg(nr, 'prawa', y, z); },
-    prawy: (i, y, z) => { const nr = p.czesci[i]!.prawe; return nr === null ? L : brzeg(nr, 'lewa', y, z); },
+    lewy: (i, y, z) => { const { lewe, odBetonu } = p.czesci[i]!; return lewe === null ? odBetonu : brzeg(lewe, 'prawa', y, z); },
+    prawy: (i, y, z) => { const { prawe, doBetonu } = p.czesci[i]!; return prawe === null ? doBetonu : brzeg(prawe, 'lewa', y, z); },
     czescW(x, y, z) {
       let i = 0;
-      for (const [j, c] of p.czesci.entries()) if (c.lewe !== null && x > srodekPekniecia(p.pekniecia[c.lewe]!, h, b, y, z)) i = j;
+      for (const [j, c] of p.czesci.entries()) if (x > (c.lewe === null ? c.odX : srodekPekniecia(p.pekniecia[c.lewe]!, h, b, y, z))) i = j;
       return i;
     },
     odprysk(x, y, z) {
@@ -277,7 +277,9 @@ function siatkaPretow(model: Model, p: PrzebiegZniszczenia, { prawy }: Ciecia): 
       p.czesci.forEach((c, i) => {
         const q = c.prawe === null ? null : p.pekniecia[c.prawe]!;
         const wRysie = q && q.t !== null ? (q.prety.find((w) => w.grupa === g && w.nr === pret.nr) ?? null) : null;
-        const koniec = q === null ? doX : Math.min(doX, wRysie ? Math.max(wRysie.x - wRysie.wolny[0], c.odX + 0.02) : prawy(i, y, z));
+        // W przegubie pręt jest przecięty i kończy się tam, gdzie beton, a dalej biegnie następny.
+        if (c.lewe === null) x = Math.max(x, Math.min(c.odBetonu, doX));
+        const koniec = q === null ? Math.min(doX, c.doBetonu) : Math.min(doX, wRysie ? Math.max(wRysie.x - wRysie.wolny[0], c.odX + 0.02) : prawy(i, y, z));
         if (koniec > x) rura(s, [x, y, z, i], [koniec, y, z, i], [1, 0, 0], srednica, Math.max(2, Math.ceil((koniec - x) / (0.15 * h))), 12, [NIGDY, NIGDY, 0], koniec - x);
         if (!q || !wRysie || i + 1 >= p.czesci.length) {
           x = Math.max(x, koniec);
@@ -313,7 +315,7 @@ function siatkaStrzemion(model: Model, p: PrzebiegZniszczenia, { czescW }: Cieci
   const polek = zbrojeniePolek(model);
   const typy = [...typyStrzemion(model).map((t) => ({ ...t, osie: osieStrzemienia(model, t.srednica, t.ramiona) })), ...(polek ? [polek] : [])];
   for (const { x: miejsca, osie, srednica } of typy) {
-    for (const x of miejsca) for (const os of osie) for (let k = 0; k + 1 < os.length; k++) {
+    for (const x of miejsca.filter((v) => !p.polaczenia.some((g) => v > g.od && v < g.do))) for (const os of osie) for (let k = 0; k + 1 < os.length; k++) {
       const [a, b] = [os[k]!, os[k + 1]!];
       const ile = Math.max(1, Math.ceil(Math.hypot(b.y - a.y, b.z - a.z) / (0.14 * h)));
       const punkt = (v: number) => ({ x: x + a.dx + (b.dx - a.dx) * v, y: a.y + (b.y - a.y) * v, z: a.z + (b.z - a.z) * v });

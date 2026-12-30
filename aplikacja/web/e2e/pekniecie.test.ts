@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 import { proba, ruchZniszczenia, zbudujModel } from '@strzemie/silnik';
 import { pl, STARTOWA, wytrzyma, zSila } from './silnik.ts';
-import { expect, odpowiedz, otworzGrupe, przeciagnij, test, wpisz, zamknijGrupe } from './zaplecze.ts';
+import { expect, odpowiedz, otworzGrupe, otworzWidok, przeciagnij, test, wpisz, zamknijGrupe, zMenu } from './zaplecze.ts';
 
 /** Przy tej sile belka pęka także na średnich wytrzymałościach. */
 const ZA_DUZO = zSila({ P: 200 });
@@ -99,3 +99,31 @@ test('belka utwierdzona w obu ścianach też pęka na oczach, zamiast zostawić 
   await page.reload();
   await expect(odpowiedz(page)).toHaveText(/^Belka pęka: /);
 });
+
+for (const [nazwa, gdzie] of [['Belka Gerbera', /^Pękła w \d,\d\d\sm, bo /], ['Połowa belki z łyżwą', /^Pękła przy łyżwie, bo /]] as const) {
+  test(`${nazwa}: przeciążona pęka na oczach, a próba prowadzi ją do końca tak jak zwykłą`, async ({ page }) => {
+    await page.goto('/');
+    await zMenu(page, 'Przykładowe belki');
+    const belka = page.getByRole('button', { name: new RegExp(nazwa) });
+    // Palec najpierw widzi opis, a otwiera przyciskiem w nim.
+    if (await page.evaluate(() => matchMedia('(pointer: coarse)').matches)) {
+      await page.mouse.move(0, 0);
+      await belka.tap();
+      await page.getByRole('button', { name: 'Otwórz belkę' }).tap();
+    } else await belka.click();
+    await otworzGrupe(page, 'Obciążenia');
+    await wpisz(page.getByRole('textbox', { name: 'Użytkowe, wartość, kN/m' }), '120');
+    if (naTelefonie(page)) await zamknijGrupe(page);
+    await page.getByRole('button', { name: 'Pokaż od razu' }).click();
+    await expect(odpowiedz(page)).toHaveText('Belka pęka: beton się kruszy');
+    await expect(page.getByRole('button', { name: 'Zatrzymaj' })).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(page.getByText(gdzie)).toBeVisible();
+
+    await otworzWidok(page, 'Próba');
+    await page.getByRole('button', { name: 'Pęka', exact: true }).click();
+    await expect(page.getByRole('slider', { name: 'Chwila pęknięcia' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Od nowa', exact: true })).toBeVisible({ timeout: 20_000 });
+    await expect(page.getByText(gdzie)).toBeVisible();
+  });
+}

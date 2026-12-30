@@ -1,6 +1,6 @@
 /** Kolejka do wątku, który liczy próby. Robi jedną rzecz naraz, a z czekających zostaje najnowsza od każdego pytającego. */
 import type { Projekt, Proba } from '@strzemie/silnik';
-import type { BezRuchu, Materialy, RuchBelki, Wiadomosc, Zlecenie } from './zniszczenie.worker.ts';
+import type { Materialy, RuchBelki, Wiadomosc, Zlecenie } from './zniszczenie.worker.ts';
 
 export type { Materialy } from './zniszczenie.worker.ts';
 
@@ -9,7 +9,7 @@ export interface Badanie {
   /** Dlaczego próby nie da się zrobić. Gdy mimo to jest `proba`, belka pęka pod własnym ciężarem i `proba` mówi gdzie. */
   powod: string | null;
   /** null, dopóki nie jest policzony albo gdy nie był potrzebny. `przerwany` = trwał za długo i nie będzie go. */
-  ruch: RuchBelki | BezRuchu | 'przerwany' | null;
+  ruch: RuchBelki | 'przerwany' | null;
 }
 
 /**

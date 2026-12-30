@@ -2,6 +2,7 @@
 import { betonKlasy } from '../materialy.ts';
 import type { Model } from '../model.ts';
 import { zakresyZ } from '../przekroj/geometria.ts';
+import { siegaPoza } from '../przekroj/kawalki.ts';
 import { zasiegGrupy } from '../przekroj/prety.ts';
 import type { Krok } from '../wyniki.ts';
 import { fyd, pl, polozeniePreta, tex } from './wspolne.ts';
@@ -158,13 +159,9 @@ export const zakotwieniaGrup = (model: Model): number[] => {
 
 /** Pręty strony rozciąganej sięgające co najmniej l_bd + d poza przekrój w obie strony, rys. 6.3, mm². Koniec belki jak w `udzialZakotwienia`. */
 export function poleZaPrzekrojem(model: Model, sekcja: Model['sekcje'][number], strona: 'dol' | 'gora', lbd: readonly number[], d: number, x: number): number {
-  const { zbrojenie, belka } = model.projekt;
   let As = 0;
   for (const p of sekcja.prety) {
-    if (polozeniePreta(model, p) !== strona) continue;
-    const g = zbrojenie.prety[p.indeksGrupy]!;
-    const potrzeba = (lbd[p.indeksGrupy]! + d) / 1000;
-    if ((g.odX <= 0 || x - g.odX >= potrzeba) && (g.doX >= belka.dlugosc || g.doX - x >= potrzeba)) As += p.As;
+    if (polozeniePreta(model, p) === strona && siegaPoza(model.kawalki[p.indeksGrupy]!, x, (lbd[p.indeksGrupy]! + d) / 1000)) As += p.As;
   }
   return As;
 }

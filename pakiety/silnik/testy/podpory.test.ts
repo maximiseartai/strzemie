@@ -1,7 +1,7 @@
 /** Podpory jako zestawy więzi: nazwy, stary zapis, układy, które nie stoją, i własności, które muszą zachodzić dla każdego układu. */
 import { describe, expect, it } from 'vitest';
 import {
-  analizuj, bezRuchu, nowyProjekt, probaModelu, RODZAJE_PODPOR, RODZAJE_PRZEGUBOW, rodzajPodpory, rodzajPrzegubu, sztywnoscPodciagu, sztywnoscSlupa, ukladStatyczny, zbudujModel, zmienUklad, zProjekt,
+  analizuj, nowyProjekt, probaModelu, RODZAJE_PODPOR, RODZAJE_PRZEGUBOW, rodzajPodpory, rodzajPrzegubu, sztywnoscPodciagu, sztywnoscSlupa, ukladStatyczny, zbudujModel, zmienUklad, zProjekt,
   type IdRodzajuPodpory, type IdRodzajuPrzegubu, type Podpora, type Projekt, type PrzegubBelki, type Wiez,
 } from '../src/index.ts';
 import { przypadkiPodstawowe, rozwiazZeSztywnoscia } from '../src/statyka/belka.ts';
@@ -265,8 +265,7 @@ describe('losowe układy z każdym rodzajem podpory i przegubu', () => {
     let policzone = 0;
     for (const z of ziarna(od, ile)) {
       const p = losowyUklad(z);
-      const doRuchu = bezRuchu({ projekt: p }) === null;
-      expect(obejdzSilnik(p, { uniesie: z % 4 === 0, dobor: z % 10 === 0, pekniecie: doRuchu }), `ziarno ${z}`).toEqual([]);
+      expect(obejdzSilnik(p, { uniesie: z % 4 === 0, dobor: z % 10 === 0, pekniecie: true }), `ziarno ${z}`).toEqual([]);
       if (analizuj(p).ok) policzone++;
     }
     expect(policzone).toBeGreaterThan(ile / 4);
@@ -274,13 +273,12 @@ describe('losowe układy z każdym rodzajem podpory i przegubu', () => {
 });
 
 describe('próba do zniszczenia', () => {
-  it('belka z przegubem pęka tam, gdzie zgina się najmocniej, a filmu nie ma', () => {
+  it('belka z przegubem pęka tam, gdzie zgina się najmocniej', () => {
     const p = belka(8, [A(0, 'utwierdzenie'), B(8)], [przegub('p', 3)]);
     const model = zbudujModel(p);
     const w = probaModelu(model, { materialy: 'srednie' });
     if (!w.ok) throw new Error(w.powod);
     expect(w.proba.zniszczenie).toMatchObject({ x: 0 });
-    expect(bezRuchu(model)).toContain('przegubem');
   });
 
   // Najwięcej nie musi nieść pełne utwierdzenie: próba kończy się na pierwszym wyczerpanym przekroju, a lekko podatna ściana dzieli momenty równiej.

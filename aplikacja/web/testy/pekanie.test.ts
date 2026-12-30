@@ -3,11 +3,14 @@ import { nowyProjekt, probaModelu, projektStartowy, PRZEKROJE_DOMYSLNE, PRZYKLAD
 import { obciazenieTeraz, razem, wytrzymala } from '../src/proba/slowa.ts';
 import { przyMnozniku, przystankiProby } from '../src/proba/zdarzenia.ts';
 import { rosnaceObciazenie, rozstawWyposazenie } from '../src/scena/obciazenia.ts';
+import { przerwyBelki } from '../src/scena/podpory.ts';
+import { KOLUMNY } from '../src/scena/pola.ts';
 import { siatkiRozpadu } from '../src/scena/rozpad-siatki.ts';
 import { ksztaltUkosnej, lamaneRysy, rysyBelki } from '../src/scena/rysy.ts';
 import { CALE_DOJSCIE, NAJWOLNIEJ, osCzasu, trzyChwile, utworzPokaz } from '../src/stan/pokaz.ts';
 import { probaPodCiezarem } from '../src/stan/wlasny-ciezar.ts';
 import { zdanieKoncowe } from '../src/stan/zniszczenie.ts';
+import { PRZYKLADY_ZE_STUDIOW } from '../src/przyklady/ze-studiow.ts';
 
 const sila = (x: number, P: number) => ({ id: `P${x}`, nazwa: 'P', dzialanie: 'A' as const, rodzaj: 'sila' as const, x, P, mimosrod: 0 });
 
@@ -306,5 +309,45 @@ describe('belka, która nie unosi własnego ciężaru', () => {
   });
   it('nie pęka, gdy się trzyma', () => {
     expect(probaPodCiezarem(slaba(6, []), 'srednie')).toBeNull();
+  });
+});
+
+describe('belka z przegubem albo łyżwą', () => {
+  const zeStudiow = (id: string) => structuredClone(PRZYKLADY_ZE_STUDIOW.find((p) => p.id === id)!.projekt);
+  const gerbera = zniszcz(() => {}, zeStudiow('S1'));
+
+  it('w szczelinie przegubu nie ma ani betonu, ani prętów, ani strzemion, przed pęknięciem i po nim', () => {
+    const { model, przebieg, siatki } = gerbera;
+    const szczeliny = przebieg.polaczenia.map(({ od, do: doo }) => ({ od, do: doo }));
+    expect(szczeliny).toHaveLength(2);
+    expect(przerwyBelki(model).map(({ od, do: doo }) => ({ od, do: doo }))).toEqual(szczeliny);
+    // Załamanie, które tablica pól rozmywa między dwiema kolumnami, mieści się w szczelinie.
+    for (const g of szczeliny) expect(g.do - g.od).toBeGreaterThan((2 * model.projekt.belka.dlugosc) / (KOLUMNY - 1));
+    const wSzczelinie = (x: number) => szczeliny.some((g) => x > g.od + 1e-4 && x < g.do - 1e-4);
+    for (const { atrybuty } of [siatki.beton, siatki.krawedzie]) {
+      const { dane } = atrybuty.position!;
+      for (let i = 0; i < dane.length; i += 3) expect(wSzczelinie(dane[i]!)).toBe(false);
+    }
+    for (const { atrybuty: { aOd, aDo } } of [siatki.prety, siatki.strzemiona]) {
+      for (let i = 0; i < aOd!.dane.length; i += 4) {
+        const [a, b] = [aOd!.dane[i]!, aDo!.dane[i]!];
+        expect(szczeliny.some((g) => Math.min(a, b) < g.od - 1e-4 && Math.max(a, b) > g.do + 1e-4)).toBe(false);
+        expect(wSzczelinie(a) || wSzczelinie(b)).toBe(false);
+      }
+    }
+  });
+
+  it('każda część belki Gerbera ma beton, pręty i strzemiona z własnym numerem', () => {
+    const { przebieg: { czesci }, siatki } = gerbera;
+    const numery = (dane: Float32Array, skladowe: number, ktora: number) => new Set(Array.from({ length: dane.length / skladowe }, (_, i) => dane[skladowe * i + ktora]!));
+    const wszystkie = new Set(czesci.map((_, i) => i));
+    expect(numery(siatki.beton.atrybuty.aCzesc!.dane, 1, 0)).toEqual(wszystkie);
+    expect(numery(siatki.prety.atrybuty.aOd!.dane, 4, 3)).toEqual(wszystkie);
+    expect(numery(siatki.strzemiona.atrybuty.aOd!.dane, 4, 3)).toEqual(wszystkie);
+  });
+
+  it('gdy pęka w łyżwie, zdanie mówi o łyżwie, a nie o ścianie', () => {
+    const { model, proba, przebieg } = zniszcz(() => {}, zeStudiow('S3'));
+    expect(zdanieKoncowe(model, { proba, przebieg }, null)).toMatch(/^Pękła przy łyżwie, bo /);
   });
 });

@@ -51,9 +51,9 @@ function geometriaRys(model: Model, rysy: readonly Rysa[], pola: PolaStanu, { cz
   return g;
 }
 
-/** Rysa, która stała się pęknięciem, ma już własny zarys. Druga obok wyglądałaby jak jej cień. */
-function bezPekniec(rysy: readonly Rysa[], { pekniecia }: PrzebiegZniszczenia, h: number): Rysa[] {
-  return rysy.filter((r) => r.rodzaj === 'krotka' || !pekniecia.some((q) => q.t !== null && Math.abs(q.x - r.x) < (q.ksztalt === 'poprzeczne' ? 0.12 : 0.5) * h));
+/** Rysa, która stała się pęknięciem, ma już własny zarys. Druga obok wyglądałaby jak jej cień. W szczelinie połączenia nie ma betonu, więc i rys. */
+function bezPekniec(rysy: readonly Rysa[], { pekniecia, polaczenia }: PrzebiegZniszczenia, h: number): Rysa[] {
+  return rysy.filter((r) => !polaczenia.some((g) => r.x > g.od && r.x < g.do)).filter((r) => r.rodzaj === 'krotka' || !pekniecia.some((q) => q.t !== null && Math.abs(q.x - r.x) < (q.ksztalt === 'poprzeczne' ? 0.12 : 0.5) * h));
 }
 
 export interface MaterialyRozpadu {
@@ -119,12 +119,20 @@ export function utworzRozpad({ uniformy: u, ksztalt, rozpad: m }: Zasoby, wlasne
   });
   ksztalt.needsUpdate = true;
 
-  const granice = p.czesci.map((q) => (q.lewe === null ? 0 : srodekPekniecia(p.pekniecia[q.lewe]!, h, szerokoscSrodnikow(model), h, 0)));
+  const granice = p.czesci.map((q) => (q.lewe === null ? q.odX : srodekPekniecia(p.pekniecia[q.lewe]!, h, szerokoscSrodnikow(model), h, 0)));
   u.uGranice.value.fill(BEZ_CIECIA);
   u.uGranice.value.set(granice.slice(0, NAJWIECEJ_CZESCI));
   p.czesci.forEach((q, i) => u.uSrodek.value[i]!.set(q.srodek.x, q.srodek.y, 1, 0));
   u.uZiarno.value = model.projekt.materialy.kruszywo / 1000;
   const polowaB = Math.max(-model.geometria.szerokoscCalkowita.od, model.geometria.szerokoscCalkowita.do) / 1000;
+
+  // Podpora stoi tam, gdzie zastało ją pęknięcie, a sprężysta i łyżwa ruszają się dalej.
+  const podpory = model.projekt.belka.podpory.map(({ id, x }) => {
+    const ruch = p.podpory.find((q) => q.id === id)?.opadla;
+    const stoi = wPunkcie(model.x, pola.ugiecie, x) / 1000;
+    return { x, opadla: (a: number, k: number) => (ruch ? ruch[a]! + ((ruch[a + 1] ?? ruch[a]!) - ruch[a]!) * k : stoi) };
+  });
+  u.uPodpory.value.forEach((v, i) => v.set(podpory[i]?.x ?? BEZ_CIECIA, 0));
 
   const czescPod = (x: number): number => Math.max(granice.findLastIndex((g) => x >= g), 0);
   const punkt = (z: Vector3, wynik = new Vector3()): Vector3 => {
@@ -181,6 +189,7 @@ export function utworzRozpad({ uniformy: u, ksztalt, rozpad: m }: Zasoby, wlasne
       u.uCzas.value = t;
       const k = Math.min(Math.max(t / p.dt, 0), p.klatki - 1);
       const a = Math.min(Math.floor(k), Math.max(p.klatki - 2, 0));
+      podpory.forEach((q, i) => { u.uPodpory.value[i]!.y = q.opadla(a, k - a); });
       p.czesci.forEach((q, i) => {
         const w = (n: number) => q.ruch[4 * a + n]! + ((q.ruch[4 * (a + 1) + n] ?? q.ruch[4 * a + n]!) - q.ruch[4 * a + n]!) * (k - a);
         u.uPoza.value[i]!.set(w(0), w(1), w(2), w(3));

@@ -3,9 +3,10 @@ import { zaokraglijX, type Model } from '../model.ts';
 import { krzywaMK } from '../nieliniowa/krzywa-mk.ts';
 import { oparta, zamocowana } from '../podpory.ts';
 import { ostatniaStacja, pierwszaStacja } from '../statyka/uklad.ts';
+import { lyzwa, polaczeniaBelki } from './polaczenia.ts';
 import type { PolaStanu, Proba, Tablica, Zniszczenie } from '../wyniki.ts';
 import type { Mechanizm, Pekniecie } from './typy.ts';
-import { MM, sekcjaW, strzemionaW, pretyW, wartosc } from './wspolne.ts';
+import { MM, odspojoneDo, sekcjaW, strzemionaW, pretyW, wartosc } from './wspolne.ts';
 
 const ZAPAS_PRZESLA = 0.4;
 
@@ -48,7 +49,7 @@ export function miejscaZlaczy(model: Model, proba: Proba, pola: PolaStanu, niewy
     const wolne = wynik.every(({ pekniecie: p }) => a - Math.max(p.odX, p.doX) > 0.6 * h || Math.min(p.odX, p.doX) - b > 0.6 * h);
     // Kawałek belki krótszy niż pół wysokości nie jest osobną częścią, chyba że pęknięcie leży na samej ścianie.
     const { x } = m.pekniecie;
-    const przyKoncu = (x > 1e-6 && x < 0.5 * h) || (x < L - 1e-6 && x > L - 0.5 * h);
+    const przyKoncu = (x > 1e-6 && x < 0.5 * h) || (x < L - 1e-6 && x > L - 0.5 * h) || polaczeniaBelki(model).some((g) => Math.abs(g.x - x) < 0.499 * h);
     if (wolne && !przyKoncu) wynik.push(m);
   };
 
@@ -81,7 +82,9 @@ export function miejscaZlaczy(model: Model, proba: Proba, pola: PolaStanu, niewy
   if (niewyznaczalna) {
     const { M } = pola.sily;
     const podpory = [...model.projekt.belka.podpory].sort((a, b) => a.x - b.x);
-    const nadPodporami = podpory.filter((p) => zamocowana(p) || (p.x > 0 && p.x < L)).map((p) => zaokraglijX(p.x));
+    // W przegubie moment jest zerowy, także nad podporą. Łyżwa jest osią symetrii, więc belka pęka przy niej jak w środku przęsła.
+    const wPrzegubie = (x: number) => polaczeniaBelki(model).some((g) => g.zwalnia.obrot && Math.abs(g.x - x) < 1e-6);
+    const nadPodporami = podpory.filter((p) => (zamocowana(p) || (p.x > 0 && p.x < L)) && !lyzwa(p) && !wPrzegubie(p.x)).map((p) => zaokraglijX(p.x));
     const wPrzeslach = podpory.slice(1).map((p, k) => {
       const [od, do_] = [pierwszaStacja(model.x, zaokraglijX(podpory[k]!.x)), ostatniaStacja(model.x, zaokraglijX(p.x))];
       let naj = od;
@@ -90,6 +93,7 @@ export function miejscaZlaczy(model: Model, proba: Proba, pola: PolaStanu, niewy
       const swobodny = M[naj]! + (Math.abs(M[od]!) + Math.abs(M[do_]!)) / 2;
       const { Mu } = krzywaMK(model, sekcjaW(model, model.x[naj]!), 'dol', proba.materialy);
       if (swobodny < ZAPAS_PRZESLA * Mu) return null;
+      if ([podpory[k]!, p].some((q) => lyzwa(q) && Math.abs(q.x - model.x[naj]!) < 0.15 * h)) return model.x[naj]!;
       const odKonca = Math.min(model.x[naj]! - model.x[od]!, model.x[do_]! - model.x[naj]!);
       return odKonca < 0.15 * (p.x - podpory[k]!.x) ? (podpory[k]!.x + p.x) / 2 : model.x[naj]!;
     });
@@ -106,11 +110,36 @@ export function miejscaZlaczy(model: Model, proba: Proba, pola: PolaStanu, niewy
 }
 
 /** Pęknięcie przy samym swobodnym końcu odcięłoby okruch bez masy. Zostawiamy tam tyle belki, żeby było co oderwać. */
-function wBelce({ geometria: { h }, projekt: { belka: { dlugosc: L, podpory } } }: Model, p: Pekniecie): Pekniecie {
+function wBelce(model: Model, pekniecie: Pekniecie): Pekniecie {
+  const { geometria: { h }, projekt: { belka: { dlugosc: L, podpory } } } = model;
+  const p = wCzesci(model, pekniecie);
   const najmniej = Math.min(0.2 * h * MM, L / 4);
   const wSciane = (koniec: number) => podpory.some((q) => zamocowana(q) && Math.abs(q.x - koniec) < 1e-5);
   const [od, dokad] = [wSciane(0) ? 0 : najmniej, wSciane(L) ? L : L - najmniej];
   const w = (x: number) => Math.min(Math.max(x, od), dokad);
+  return { ...p, x: w(p.x), odX: w(p.odX), xSrodka: w(p.xSrodka), doX: w(p.doX) };
+}
+
+/**
+ * To samo przy połączeniu, które przecina belkę: rysa nie może przejść z jednej części do drugiej, więc cała odsuwa się od niego.
+ * Przy łyżwie moment prawie się nie zmienia, więc pęknięcie staje pół wysokości dalej i zostawia przy niej porządny kawałek belki.
+ */
+function wCzesci(model: Model, p: Pekniecie): Pekniecie {
+  const { geometria: { h }, projekt: { belka: { dlugosc: L } } } = model;
+  const polaczenia = polaczeniaBelki(model);
+  if (polaczenia.length === 0) return p;
+  const lewe = polaczenia.filter((g) => g.x < p.x - 1e-9).at(-1);
+  // Pęknięcie dokładnie w połączeniu należy do dłuższej z dwóch części.
+  const [prawe, dalsze] = polaczenia.filter((g) => g.x >= p.x - 1e-9);
+  const wPolaczeniu = prawe && prawe.x - p.x < 1e-9 && (dalsze?.x ?? L) - prawe.x > prawe.x - (lewe?.x ?? 0);
+  const [a, b] = wPolaczeniu ? [prawe, dalsze] : [lewe, prawe];
+  const zostaje = (g: typeof a) => (g ? (g.zwalnia.obrot ? 0.2 : 0.5) * h * MM : 0);
+  const dlugosc = (b?.x ?? L) - (a?.x ?? 0);
+  const [od, dokad] = [(a?.x ?? 0) + Math.min(zostaje(a), dlugosc / 4), (b?.x ?? L) - Math.min(zostaje(b), dlugosc / 4)];
+  const [min, max] = [Math.min(p.x, p.odX, p.doX), Math.max(p.x, p.odX, p.doX)];
+  // Najpierw przesuwamy ją w całości, żeby zachowała nachylenie, a dopiero resztę przycinamy.
+  const przesun = a && min < od ? od - min : b && max > dokad ? dokad - max : 0;
+  const w = (x: number) => Math.min(Math.max(x + przesun, a ? od : -Infinity), b ? dokad : Infinity);
   return { ...p, x: w(p.x), odX: w(p.odX), xSrodka: w(p.xSrodka), doX: w(p.doX) };
 }
 
@@ -137,7 +166,7 @@ function konceRysyUkosnej(model: Model, z: Extract<Zniszczenie, { rodzaj: 'rysaU
   let [dol, gora] = z.strona === 'dol' ? [z.x1, z.x2] : [z.x2, z.x1];
   const zaSrodkiem = (x: number) => (x - z.xSrodka) * kuPodporze;
   const podpora = belka.podpory.filter((p) => zaSrodkiem(p.x) > -0.5 * h * MM).sort((a, b) => zaSrodkiem(a.x) - zaSrodkiem(b.x))[0];
-  if (podpora) {
+  if (podpora && !polaczeniaBelki(model).some((g) => (g.x - z.xSrodka) * (podpora.x - g.x) > 0)) {
     const lico = podpora.x - kuPodporze * (zamocowana(podpora) ? 0 : Math.max(podpora.szerokosc / 2, 0.06 * h) * MM);
     if ((dol - lico) * kuPodporze > 0) dol = lico;
     const sily = obciazenia.flatMap((o) => (o.rodzaj === 'sila' ? [o.x] : o.rodzaj === 'pojazd' ? o.osie.map((s) => o.x + s.dx) : []));
@@ -150,12 +179,15 @@ function konceRysyUkosnej(model: Model, z: Extract<Zniszczenie, { rodzaj: 'rysaU
 /**
  * Dolna otulina odpada od rysy aż do lica podpory, a na samej podporze zostaje, bo nie ma dokąd spaść. Górna leży na prętach.
  */
-function odpadaOtulina({ geometria: { h }, projekt: { belka } }: Model, { zniszczenie: z }: Proba, x1: number): number | null {
-  if (z.rodzaj !== 'rysaUkosna' || z.strona === 'gora' || z.odspojenieDo === null) return null;
-  const podpora = belka.podpory.find((p) => Math.abs(p.x - z.odspojenieDo!) < 1e-3);
+function odpadaOtulina(model: Model, proba: Proba, x1: number): number | null {
+  const { geometria: { h }, projekt: { belka } } = model;
+  const { zniszczenie: z } = proba;
+  const odspojenieDo = odspojoneDo(model, proba);
+  if (odspojenieDo === null || z.rodzaj !== 'rysaUkosna' || z.strona === 'gora') return null;
+  const podpora = belka.podpory.find((p) => Math.abs(p.x - odspojenieDo) < 1e-3);
   const polowa = podpora ? Math.max(podpora.szerokosc / 2, 0.06 * h) * MM : 0;
-  const kier = z.odspojenieDo < x1 ? 1 : -1;
-  return (x1 - z.odspojenieDo) * kier > polowa + 0.02 ? z.odspojenieDo + kier * polowa : null;
+  const kier = odspojenieDo < x1 ? 1 : -1;
+  return (x1 - odspojenieDo) * kier > polowa + 0.02 ? odspojenieDo + kier * polowa : null;
 }
 
 /**

@@ -1,14 +1,22 @@
 /**
  * Ruch części po utracie nośności: równania Newtona dla sztywnych części, całkowane stałym krokiem metodą Eulera z niejawnym położeniem,
- * która nie dodaje energii. Podpory i podłoga działają jednostronnie: pchają, ale nie trzymają. SI.
+ * która nie dodaje energii. Podpory i podłoga działają jednostronnie: pchają, ale nie trzymają. Podpora sprężysta ma własną podkładkę,
+ * która ugina się pod belką i wraca, gdy belka ją puści. SI.
  */
 import type { UkladRuchu } from './budowa.ts';
 import type { Cialo } from './czesci.ts';
+import { czestosc } from './opor.ts';
+import { nowePolaczenie, przygotujPolaczenie, rozwiazPolaczenie, trwaly, UZGODNIONE, type Lekkosc } from './polaczenia.ts';
 import type { Chwila } from './typy.ts';
-import { G, momentSkretu, ostatnie, silyZlacza, ustawPoczatek, type Stan } from './zlacze.ts';
+import { G, momentSkretu, ostatnie, silyZlacza, ustawPoczatek, type Stan, type Zlacze } from './zlacze.ts';
 
 export interface OpcjeCalkowania {
   krok: number;
+  /**
+   * Do tylu wolno wydłużyć krok w belce z połączeniami, gdy przełomy już się rozeszły i nie ma sztywnych złączy, dla których musi być krótki.
+   * Brak = krok jest stały. Tak liczą się zwykłe belki.
+   */
+  najdluzszy?: number;
   /** Liczba kroków na klatkę i największa liczba klatek. */
   naKlatke: number;
   klatki: number;
@@ -27,6 +35,8 @@ export interface Zapis {
   skrety: Float64Array[];
   energia: { ruchu: Float64Array; polozenia: Float64Array; sprezysta: Float64Array };
   chwile: Chwila[];
+  /** O ile podkładka sprężystej podpory jest wciśnięta, a wózek łyżwy opadł, m, w każdej klatce. */
+  podpory: { id: string; opadla: Float64Array }[];
 }
 
 const TARCIE_PODPORY = 0.5;
@@ -41,7 +51,14 @@ const CZAS_ODBICIA = 0.12;
 /** Tłumienie części, która leży na podłodze, 1/s. */
 const TLUMIENIE_LEZACEJ = 4;
 const ITERACJE = 8;
-const KONTAKTY = 16;
+/** Części połączone przegubem popychają się nawzajem, więc siły podpór i połączeń uzgadniamy dłużej. */
+const ITERACJE_POLACZONYCH = 14;
+/** Podkładka na sprężynie waży tyle, co mały ułamek ciężaru, który na niej leży, a jej ruch gaśnie jak w gumowym łożysku. */
+const MASA_PODKLADKI = 0.02;
+const TLUMIENIE_SPREZYNY = 0.05;
+const KONTAKTY_CZESCI = 16;
+/** Miejsca, w których część może się o coś oprzeć: 8 naroży o podłogę, a pod każdą z najwyżej 8 podpór 8 naroży i 3 punkty podkładki. */
+const KLUCZY = 8 + 8 * (8 + 3);
 /** Pochylenie, przy którym ciężar pokonuje tarcie o beton (współczynnik ok. 0,55) i spada, rad. */
 const ZSUWA_SIE = 0.5;
 /** Powyżej tego przesunięcia wzdłuż rysy (względem jej długości) albo obrotu części zderzają się narożami, a nie przełomem. */
@@ -50,7 +67,8 @@ const ROZWARTE = 0.9;
 
 export function calkuj(u: UkladRuchu, o: OpcjeCalkowania): Zapis {
   const n = u.ciala.length;
-  const { krok: dt, podloga: H } = o;
+  const { podloga: H } = o;
+  let { krok: dt, naKlatke } = o;
   const nowa = () => new Float64Array(n + 2);
   const s: Stan = {
     cx: Float64Array.from([...u.ciala.map((c) => c.cx), 0, 0]), cy: Float64Array.from([...u.ciala.map((c) => c.cy), 0, 0]),
@@ -68,6 +86,8 @@ export function calkuj(u: UkladRuchu, o: OpcjeCalkowania): Zapis {
   const wZasiegu = u.ciala.map((c) => u.podpory.filter((p) => p.x + p.polowa > c.odX - 2 * o.h && p.x - p.polowa < c.doX + 2 * o.h));
   /** Sąsiednia podpora, na której część nie leżała, zatrzymuje ją tylko z boku. */
   const wlasna = u.ciala.map((c, i) => wZasiegu[i]!.map((p) => p.x > c.odX - 1e-6 && p.x < c.doX + 1e-6));
+  const wLyzwie = u.zlacza.filter((z) => (u.wozki.lewy !== null && z.lewa === n) || (u.wozki.prawy !== null && z.prawa === n + 1));
+  for (const z of wLyzwie) odbijWLyzwie(s, z, n);
   for (const z of u.zlacza) ustawPoczatek(z, s);
   const startX = s.x.slice();
   const masa = u.ciala.map((c) => c.masa + c.masaObciazenia);
@@ -76,12 +96,27 @@ export function calkuj(u: UkladRuchu, o: OpcjeCalkowania): Zapis {
   const bezObciazenia = u.ciala.map((c) => c.masaObciazenia === 0 && c.sily.length === 0);
   let zabrana = 0;
   const wM = Float64Array.from(u.ciala, (c, i) => (c.nieruchome ? 0 : 1 / masa[i]!));
-  const wJ = Float64Array.from(u.ciala, (c) => (c.nieruchome ? 0 : 1 / c.J));
+  const wJ = Float64Array.from(u.ciala, (c) => (c.nieruchome || c.prowadzona ? 0 : 1 / c.J));
+  const lekkosc: Lekkosc = { x: wM.slice(), y: wM, j: wJ };
+  u.ciala.forEach((c, i) => { if (c.prowadzona?.wzdluz) lekkosc.x[i] = 0; });
   const masaSciany = u.ciala.reduce((m, c) => m + c.masa, 0);
   const fi = nowa();
   const vfi = nowa();
   const mfi = nowa();
-  const skrecane = u.zlacza.filter((z) => z.skret !== null);
+  const skrecane = [...u.zlacza, ...u.polaczenia].filter((z) => z.skret !== null);
+  if (u.przesuwnaSciana && u.ciala.at(-1)!.nieruchome) lekkosc.x[n - 1] = 1 / masaSciany;
+  const polaczenia = u.polaczenia.map((p) => nowePolaczenie(p, s));
+  const iteracje = polaczenia.length > 0 ? ITERACJE_POLACZONYCH : ITERACJE;
+  const drga = polaczenia.length > 0 || u.podpory.some((p) => p.sprezyna);
+
+  // Podkładki na sprężynach. Pod sztywną podporą nie ma się co ruszać.
+  const sprezynujace = u.podpory.map((p) => {
+    if (!p.sprezyna) return null;
+    const { k, start } = p.sprezyna;
+    const m = Math.max((MASA_PODKLADKI * k * Math.abs(start)) / G, 10);
+    const c = 2 * TLUMIENIE_SPREZYNY * Math.sqrt((k * m) / MASA_PODKLADKI);
+    return { k, m, c, start, u: start, v: 0, lekkosc: 1 / (m + dt * c + dt * dt * k) };
+  });
 
   const odbicia = u.odbicia.map((q) => ({ ...q, uniesienie: 0, start: opuszczenie(s, q.cialo, q.x, 0) }));
   const naPretach = u.naPretach && { ...u.naPretach, trwale: 0, start: opuszczenie(s, u.naPretach.cialo, u.naPretach.x, u.naPretach.y) };
@@ -90,14 +125,15 @@ export function calkuj(u: UkladRuchu, o: OpcjeCalkowania): Zapis {
   const zapis: Zapis = {
     klatki: 0, ruch: u.ciala.map(() => new Float64Array(4 * o.klatki)), momenty: u.zlacza.map(() => new Float64Array(o.klatki)),
     skrety: u.zlacza.map(() => new Float64Array(o.klatki)),
-    energia: { ruchu: new Float64Array(o.klatki), polozenia: new Float64Array(o.klatki), sprezysta: new Float64Array(o.klatki) }, chwile: [],
+    energia: { ruchu: new Float64Array(o.klatki), polozenia: new Float64Array(o.klatki), sprezysta: new Float64Array(o.klatki) }, chwile: [], podpory: [],
   };
   const zderzenia = u.zlacza.map((z) => przygotujZderzenie(u.ciala[z.lewa], u.ciala[z.prawa]));
   const uderzyla = u.ciala.map(() => false);
   /** Podpory, na których część wciąż leży. */
   const naPodporze = u.ciala.map((c) => u.podpory.filter((p) => p.x >= c.odX - 1e-6 && p.x <= c.doX + 1e-6));
 
-  // Kontakty jednej części w jednym kroku.
+  // Kontakty wszystkich części w jednym kroku.
+  const KONTAKTY = KONTAKTY_CZESCI * n;
   const krx = new Float64Array(KONTAKTY);
   const kry = new Float64Array(KONTAKTY);
   const knx = new Float64Array(KONTAKTY);
@@ -107,7 +143,22 @@ export function calkuj(u: UkladRuchu, o: OpcjeCalkowania): Zapis {
   const klt = new Float64Array(KONTAKTY);
   const kmi = new Float64Array(KONTAKTY);
   const kobustronny = new Uint8Array(KONTAKTY);
+  const kcialo = new Uint8Array(KONTAKTY);
+  /** Podkładka, na której leży ten punkt. -1 = podłoga albo podpora, która się nie ugina. */
+  const kpod = new Int8Array(KONTAKTY);
+  const kklucz = new Int16Array(KONTAKTY);
+  /** Ramiona normalnej i stycznej oraz podatność w obu kierunkach. W jednym kroku się nie zmieniają. */
+  const krn = new Float64Array(KONTAKTY);
+  const krt = new Float64Array(KONTAKTY);
+  const kwn = new Float64Array(KONTAKTY);
+  const kwt = new Float64Array(KONTAKTY);
   let ile = 0;
+  /** Od którego kontaktu zaczyna się bieżąca część. */
+  let odCzesci = 0;
+  /** Dalej od podpory niż tyle, m, część w tym kroku na pewno się o nią nie oprze. Bez połączeń i sprężyn sprawdzamy wszystko, co jest w pobliżu. */
+  let dojdzie = Infinity;
+  /** Siły z poprzedniego kroku, od których zaczynamy uzgadnianie w belce z połączeniami. */
+  let [poprzednie, wczesniejsze] = [new Float64Array(2 * n * KLUCZY), new Float64Array(2 * n * KLUCZY)];
   /** O ile ugięta część wchodzi w podkładkę już na starcie, m: w prawdziwej belce o tyle podkładka jest wtedy przechylona. */
   const zaglebienie = wZasiegu.map((p) => new Float64Array(p.length));
   const margines = 0.02 * o.h;
@@ -138,7 +189,7 @@ export function calkuj(u: UkladRuchu, o: OpcjeCalkowania): Zapis {
     s.vy[i]! += s.om[i]! * s.c[i]! * rx;
     s.cx[i] = c.osiadle.cx;
     bezwladnosc[i] = c.osiadle.J;
-    wJ[i] = 1 / c.osiadle.J;
+    if (!c.prowadzona) wJ[i] = 1 / c.osiadle.J;
     promien[i] = Math.max(...c.naroza.map((q) => Math.hypot(q.x - s.cx[i]!, q.y - s.cy[i]!)));
     // Brzeg zagłębienia leży wyżej niż jego dno. Energię na podniesienie ciężaru daje ruch, który uderzenie i tak zatrzymuje.
     const zostaje = Math.sqrt(Math.min(1, Math.max(0, ruchu - wyzej) / Math.max(energia(), 1e-9)));
@@ -164,14 +215,40 @@ export function calkuj(u: UkladRuchu, o: OpcjeCalkowania): Zapis {
     masa[i] = c.masa;
     bezwladnosc[i] = c.beton.J;
     wM[i] = 1 / c.masa;
+    if (lekkosc.x[i] !== 0) lekkosc.x[i] = 1 / c.masa;
     wJ[i] = 1 / c.beton.J;
     promien[i] = Math.max(...c.naroza.map((q) => Math.hypot(q.x - s.cx[i]!, q.y - s.cy[i]!)));
     bezObciazenia[i] = true;
     zabrana += przed - energia();
   }
 
-  const dodajKontakt = (i: number, px: number, py: number, nx: number, ny: number, luz: number, mi: number, obustronny: 0 | 1): void => {
-    if (ile === KONTAKTY) return;
+  const numery = wZasiegu.map((lista) => lista.map((p) => u.podpory.indexOf(p)));
+  /** Jak wysoko jest teraz wierzch podpory, m. Sztywna stoi na zerze, a sprężysta ugina się pod belką. */
+  const wierzch = (pod: number): number => {
+    const q = sprezynujace[pod];
+    return q ? -q.u : 0;
+  };
+  const popchnij = (k: number, dl: number, dt_: number): void => {
+    const i = kcialo[k]!;
+    const pod = kpod[k]! < 0 ? null : sprezynujace[kpod[k]!]!;
+    s.vx[i]! += (dl * knx[k]! + dt_ * kny[k]!) * lekkosc.x[i]!;
+    s.vy[i]! += (dl * kny[k]! - dt_ * knx[k]!) * wM[i]!;
+    s.om[i]! += (dl * krn[k]! - dt_ * krt[k]!) * wJ[i]!;
+    if (pod) pod.v += dl * kny[k]! * pod.lekkosc;
+  };
+  const zapisPodpory = sprezynujace.map(() => new Float64Array(o.klatki));
+  /** Wózki łyżew: jadą z częścią, którą łyżwa prowadzi, albo z pękniętym końcem belki. */
+  const jadace = [
+    ...u.ciala.flatMap((c, i) => (c.prowadzona ? [{ id: c.prowadzona.id, opadla: new Float64Array(o.klatki), y: () => s.cy[i]! - s.y[i]! }] : [])),
+    ...wLyzwie.map((z) => {
+      const i = z.lewa === n ? z.prawa : z.lewa;
+      return { id: (z.lewa === n ? u.wozki.lewy : u.wozki.prawy)!, opadla: new Float64Array(o.klatki), y: () => opuszczenie(s, i, z.x, o.h / 2) };
+    }),
+  ];
+  zapis.podpory = [...u.podpory.flatMap((p, k) => (p.sprezyna ? [{ id: p.id, opadla: zapisPodpory[k]! }] : [])), ...jadace];
+
+  const dodajKontakt = (i: number, px: number, py: number, nx: number, ny: number, luz: number, mi: number, obustronny: 0 | 1, klucz = -1, pod = -1): void => {
+    if (ile - odCzesci === KONTAKTY_CZESCI || luz > dojdzie) return;
     const rx = px - s.x[i]!;
     const ry = py - s.y[i]!;
     // Zanim część dotknie podpory, wolno jej się zbliżyć najwyżej o luz. Połowy belki na filmie LTH-1 zostają tam, gdzie upadły,
@@ -186,11 +263,25 @@ export function calkuj(u: UkladRuchu, o: OpcjeCalkowania): Zapis {
     kln[ile] = 0;
     klt[ile] = 0;
     kobustronny[ile] = obustronny;
+    kcialo[ile] = i;
+    kpod[ile] = pod;
+    kklucz[ile] = klucz;
     ile++;
   };
 
-  for (let krokNr = 0, klatka = 0; ; krokNr++) {
-    const t = krokNr * dt;
+  /** Nowy krok, tak żeby na klatkę przypadała ich całkowita liczba. Siły z poprzedniego kroku to impulsy, więc zmieniają się razem z nim. */
+  function zmienKrok(kroki: number): void {
+    const razy = naKlatke / kroki;
+    dt *= razy;
+    naKlatke = kroki;
+    for (const t of [poprzednie, wczesniejsze, ...polaczenia.flatMap((p) => [p.l, p.przedtem])]) for (let i = 0; i < t.length; i++) t[i]! *= razy;
+    for (const q of sprezynujace) if (q) q.lekkosc = 1 / (q.m + dt * q.c + dt * dt * q.k);
+  }
+  const klatkaCzasu = dt * naKlatke;
+
+  for (let krokNr = 0, klatka = 0, wKlatce = 0; ; krokNr++, wKlatce = (wKlatce + 1) % naKlatke) {
+    // Przy stałym kroku mnożymy, bo dodawanie zbierałoby błąd zaokrągleń.
+    const t = o.najdluzszy === undefined ? krokNr * dt : (klatka - (wKlatce === 0 ? 0 : 1)) * klatkaCzasu + wKlatce * dt;
     s.fx.fill(0);
     s.fy.fill(0);
     s.mz.fill(0);
@@ -199,8 +290,11 @@ export function calkuj(u: UkladRuchu, o: OpcjeCalkowania): Zapis {
 
     for (let j = 0; j < u.zlacza.length; j++) {
       const z = u.zlacza[j]!;
+      const symetryczne = wLyzwie.length > 0 && wLyzwie.includes(z);
+      if (symetryczne) odbijWLyzwie(s, z, n);
       silyZlacza(z, s, t, dt);
-      sprezysta += ostatnie.sprezysta;
+      // Drugą połowę tego, co zmagazynowało pęknięcie, ma odbicie.
+      sprezysta += symetryczne ? ostatnie.sprezysta / 2 : ostatnie.sprezysta;
       if (!z.rozdzielone && z.lewa < n && z.prawa < n) z.rozdzielone = Math.abs(ostatnie.przesuniecie) > ZSUNIETE * z.dl || Math.abs(ostatnie.kat) > ROZWARTE;
       if (z.rozdzielone) sprezysta += zderzenie(s, z.lewa, z.prawa, zderzenia[j]!);
       if (z.t === null) {
@@ -217,7 +311,7 @@ export function calkuj(u: UkladRuchu, o: OpcjeCalkowania): Zapis {
     }
 
     // --- Zapis klatki ---
-    if (krokNr % o.naKlatke === 0) {
+    if (wKlatce === 0) {
       let [Ek, Ep] = [0, 0];
       for (let i = 0; i < n; i++) {
         const c = u.ciala[i]!;
@@ -245,6 +339,12 @@ export function calkuj(u: UkladRuchu, o: OpcjeCalkowania): Zapis {
         });
       }
       for (const q of odbicia) sprezysta += (gasnie(t) * q.R * Math.max(0, q.skok - q.uniesienie) ** 2) / (2 * q.skok);
+      for (const q of sprezynujace) if (q) {
+        Ek += (q.m * q.v * q.v) / 2;
+        sprezysta += (q.k * q.u * q.u) / 2;
+      }
+      for (const [k, q] of sprezynujace.entries()) if (q) zapisPodpory[k]![klatka] = q.u;
+      for (const { opadla, y } of jadace) opadla[klatka] = y();
       zapis.energia.ruchu[klatka] = Ek;
       zapis.energia.polozenia[klatka] = Ep + zabrana;
       zapis.energia.sprezysta[klatka] = sprezysta;
@@ -254,7 +354,12 @@ export function calkuj(u: UkladRuchu, o: OpcjeCalkowania): Zapis {
       });
       klatka++;
       zapis.klatki = klatka;
-      if (klatka === o.klatki || spoczywa(zapis, klatka, o)) break;
+      if (klatka === o.klatki || spoczywa(zapis, klatka, o, drga)) break;
+      if (o.najdluzszy !== undefined) {
+        const omega = u.zlacza.reduce((m, z) => Math.max(m, czestosc(z, u.ciala)), 0);
+        const kroki = Math.max(1, Math.ceil(klatkaCzasu / Math.min(o.najdluzszy, 0.5 / omega) - 1e-9));
+        if (kroki < naKlatke) zmienKrok(kroki);
+      }
     }
 
     // --- Ciężar i siły ---
@@ -305,6 +410,8 @@ export function calkuj(u: UkladRuchu, o: OpcjeCalkowania): Zapis {
       s.vx[m]! *= 1 - 20 * dt;
       s.x[m]! += dt * s.vx[m]!;
     }
+    for (const q of sprezynujace) if (q) q.v = q.lekkosc * (q.m * q.v - dt * q.k * q.u);
+    ile = 0;
     for (let i = 0; i < n; i++) {
       const c = u.ciala[i]!;
       if (!c.blokuje) {
@@ -312,7 +419,7 @@ export function calkuj(u: UkladRuchu, o: OpcjeCalkowania): Zapis {
         fi[i]! += dt * vfi[i]!;
       }
       if (c.nieruchome) continue;
-      s.vx[i]! += dt * s.fx[i]! * wM[i]!;
+      s.vx[i]! += dt * s.fx[i]! * lekkosc.x[i]!;
       s.vy[i]! += dt * s.fy[i]! * wM[i]!;
       s.om[i]! += dt * s.mz[i]! * wJ[i]!;
 
@@ -330,7 +437,8 @@ export function calkuj(u: UkladRuchu, o: OpcjeCalkowania): Zapis {
           zapis.chwile.push({ t, rodzaj: 'uderzenie', x: naroze.x, opis: 'Belka uderza o podłogę.' });
         }
       }
-      ile = 0;
+      odCzesci = ile;
+      if (drga && krokNr > 0) dojdzie = 1e-4 + 4 * dt * (Math.abs(s.vx[i]!) + Math.abs(s.vy[i]!) + Math.abs(s.om[i]!) * promien[i]! + 0.1);
       const cosT = s.c[i]!;
       const sinT = s.s[i]!;
       const X = s.x[i]!;
@@ -346,30 +454,35 @@ export function calkuj(u: UkladRuchu, o: OpcjeCalkowania): Zapis {
         const px = X + cosT * (q.x - cx) - sinT * (q.y - cy);
         const py = Y + sinT * (q.x - cx) + cosT * (q.y - cy);
         if (nisko && py + H < zapas) {
-          dodajKontakt(i, px, py, 0, 1, py + H, TARCIE_PODLOGI, 0);
+          dodajKontakt(i, px, py, 0, 1, py + H, TARCIE_PODLOGI, 0, k);
         }
         if (q.y > 0.5 * o.h) continue;
         for (let m = 0; m < podpory.length; m++) {
           const p = podpory[m]!;
+          const pod = numery[i]![m]!;
+          const klucz = 8 + 11 * pod + k;
+          const nadPodpora = py - wierzch(pod);
           const wGlab = p.polowa - Math.abs(px - p.x);
-          if (wGlab <= 0 || py > zapas || py < -H + 1e-3) continue;
+          if (wGlab <= 0 || nadPodpora > zapas || py < -H + 1e-3) continue;
           if (!wlasna[i]![m]) {
             if (krokNr === 0) zaglebienie[i]![m] = Math.max(zaglebienie[i]![m]!, wGlab);
-            else if (py < 0) dodajKontakt(i, px, py, Math.sign(px - p.x), 0, zaglebienie[i]![m]! - wGlab, TARCIE_PODPORY, 0);
+            else if (nadPodpora < 0) dodajKontakt(i, px, py, Math.sign(px - p.x), 0, zaglebienie[i]![m]! - wGlab, TARCIE_PODPORY, 0);
             continue;
           }
           // Naroże nad podporą opiera się na niej, a naroże, które minęło jej wierzch, ślizga się po boku.
-          const luz = py + zaglebienie[i]![m]!;
+          const luz = nadPodpora + zaglebienie[i]![m]!;
           if (krokNr === 0 && luz < 0) zaglebienie[i]![m]! -= luz;
-          if (-py < wGlab + 0.01 * o.h) dodajKontakt(i, px, py, 0, 1, Math.max(luz, krokNr === 0 ? 0 : -Infinity), p.przesuwna && przejechane < DROGA_WALKA * p.polowa ? TARCIE_WALKA : TARCIE_PODPORY, 0);
+          if (-nadPodpora < wGlab + 0.01 * o.h) dodajKontakt(i, px, py, 0, 1, Math.max(luz, krokNr === 0 ? 0 : -Infinity), p.przesuwna && przejechane < DROGA_WALKA * p.polowa ? TARCIE_WALKA : TARCIE_PODPORY, 0, klucz, pod);
           else dodajKontakt(i, px, py, Math.sign(px - p.x), 0, -wGlab, TARCIE_PODPORY, 0);
         }
       }
       for (let m = 0; m < podpory.length; m++) {
         const p = podpory[m]!;
+        const pod = numery[i]![m]!;
         for (let k = -1; k <= 1; k++) {
+          const klucz = 8 + 11 * pod + 9 + k;
           const px = p.x + k * p.polowa;
-          const py = -Math.abs(k) * p.przechyl * p.polowa;
+          const py = wierzch(pod) - Math.abs(k) * p.przechyl * p.polowa;
           // Punkt podpory w układzie części.
           const lx = cosT * (px - X) + sinT * (py - Y) + cx;
           const ly = -sinT * (px - X) + cosT * (py - Y) + cy;
@@ -382,10 +495,10 @@ export function calkuj(u: UkladRuchu, o: OpcjeCalkowania): Zapis {
           const odPodpory = krokNr === 0 ? Math.max(luz, 0) : luz;
           if (k === 0) {
             // Podkładka przechyla się razem z belką, a wałek przenosi tylko siłę pionową.
-            dodajKontakt(i, px, py, 0, 1, odPodpory, p.przesuwna && przejechane < DROGA_WALKA * p.polowa ? TARCIE_WALKA : TARCIE_PODPORY, p.kotwiona ? 1 : 0);
-              continue;
+            dodajKontakt(i, px, py, drga ? -sinT : 0, drga ? cosT : 1, odPodpory, p.przesuwna && przejechane < DROGA_WALKA * p.polowa ? TARCIE_WALKA : TARCIE_PODPORY, p.kotwiona ? 1 : 0, klucz, pod);
+            continue;
           }
-          dodajKontakt(i, px, py, -sinT, cosT, odPodpory, TARCIE_PODPORY, 0);
+          dodajKontakt(i, px, py, -sinT, cosT, odPodpory, TARCIE_PODPORY, 0, klucz, pod);
         }
       }
       // Tłok siłownika stoi nad belką, więc miejsce, które naciskał, nie może pójść w górę.
@@ -399,35 +512,73 @@ export function calkuj(u: UkladRuchu, o: OpcjeCalkowania): Zapis {
         const luz = q.y - py - startSily[i]![k]! - o.predkoscTloka * t;
         if (luz < margines) dodajKontakt(i, px, py, 0, -1, luz, TARCIE_WALKA, 0);
       }
-      for (let it = 0; it < ITERACJE && ile > 0; it++) {
-        for (let k = 0; k < ile; k++) {
-          const rx = krx[k]!;
-          const ry = kry[k]!;
-          const nx = knx[k]!;
-          const ny = kny[k]!;
-          const rn = rx * ny - ry * nx;
-          const rt = rx * nx + ry * ny;
-          const vn = s.vx[i]! * nx + s.vy[i]! * ny + s.om[i]! * rn;
-          let dl = (kcel[k]! - vn) / (wM[i]! + wJ[i]! * rn * rn);
-          if (!kobustronny[k]) {
-            const nowe = Math.max(0, kln[k]! + dl);
-            dl = nowe - kln[k]!;
-            kln[k] = nowe;
-          } else kln[k]! += dl;
-          s.vx[i]! += dl * nx * wM[i]!;
-          s.vy[i]! += dl * ny * wM[i]!;
-          s.om[i]! += dl * rn * wJ[i]!;
-          // Styczna to normalna obrócona o -90 stopni.
-          const vt = s.vx[i]! * ny - s.vy[i]! * nx - s.om[i]! * rt;
-          const granica = kmi[k]! * Math.abs(kln[k]!);
-          const nowe = Math.min(Math.max(klt[k]! - vt / (wM[i]! + wJ[i]! * rt * rt), -granica), granica);
-          const dt_ = nowe - klt[k]!;
-          klt[k] = nowe;
-          s.vx[i]! += dt_ * ny * wM[i]!;
-          s.vy[i]! -= dt_ * nx * wM[i]!;
-          s.om[i]! -= dt_ * rt * wJ[i]!;
-        }
+    }
+
+    // Części rozdzielone pęknięciem nie popychają się przez podpory, więc każda uzgadnia się sama. Połączenia wiążą je w jeden układ.
+    for (const p of polaczenia) przygotujPolaczenie(p, s, lekkosc, dt);
+    for (let k = 0; k < ile; k++) {
+      const i = kcialo[k]!;
+      const pod = kpod[k]! < 0 ? null : sprezynujace[kpod[k]!]!;
+      const [rx, ry, nx, ny] = [krx[k]!, kry[k]!, knx[k]!, kny[k]!];
+      const rn = krn[k] = rx * ny - ry * nx;
+      const rt = krt[k] = rx * nx + ry * ny;
+      const { prowadzona } = u.ciala[i]!;
+      kwn[k] = pod || prowadzona ? nx * nx * lekkosc.x[i]! + ny * ny * (wM[i]! + (pod ? pod.lekkosc : 0)) + wJ[i]! * rn * rn : wM[i]! + wJ[i]! * rn * rn;
+      kwt[k] = prowadzona ? ny * ny * lekkosc.x[i]! + nx * nx * wM[i]! : wM[i]! + wJ[i]! * rt * rt;
+      if (polaczenia.length === 0 || kklucz[k]! < 0) continue;
+      const nr = 2 * (i * KLUCZY + kklucz[k]!);
+      kln[k] = trwaly(poprzednie[nr]!, wczesniejsze[nr]!);
+      klt[k] = trwaly(poprzednie[nr + 1]!, wczesniejsze[nr + 1]!);
+      popchnij(k, kln[k]!, klt[k]!);
+    }
+    for (let it = 0; it < iteracje; it++) {
+      let brakuje = polaczenia.length === 0 ? Infinity : 0;
+      for (const p of polaczenia) brakuje = Math.max(brakuje, rozwiazPolaczenie(p, s, lekkosc));
+      for (let k = 0; k < ile; k++) {
+        const i = kcialo[k]!;
+        const pod = kpod[k]! < 0 ? null : sprezynujace[kpod[k]!]!;
+        const nx = knx[k]!;
+        const ny = kny[k]!;
+        const rn = krn[k]!;
+        const rt = krt[k]!;
+        const vn = s.vx[i]! * nx + s.vy[i]! * ny + s.om[i]! * rn;
+        let dl = (kcel[k]! - vn - (pod ? pod.v * ny : 0)) / kwn[k]!;
+        if (!kobustronny[k]) {
+          const nowe = Math.max(0, kln[k]! + dl);
+          dl = nowe - kln[k]!;
+          kln[k] = nowe;
+        } else kln[k]! += dl;
+        if (Math.abs(dl) * kwn[k]! > brakuje) brakuje = Math.abs(dl) * kwn[k]!;
+        s.vx[i]! += dl * nx * lekkosc.x[i]!;
+        s.vy[i]! += dl * ny * wM[i]!;
+        s.om[i]! += dl * rn * wJ[i]!;
+        if (pod) pod.v += dl * ny * pod.lekkosc;
+        // Styczna to normalna obrócona o -90 stopni.
+        const vt = s.vx[i]! * ny - s.vy[i]! * nx - s.om[i]! * rt;
+        const granica = kmi[k]! * Math.abs(kln[k]!);
+        const nowe = kwt[k]! > 0 ? Math.min(Math.max(klt[k]! - vt / kwt[k]!, -granica), granica) : 0;
+        const dt_ = nowe - klt[k]!;
+        klt[k] = nowe;
+        s.vx[i]! += dt_ * ny * lekkosc.x[i]!;
+        s.vy[i]! -= dt_ * nx * wM[i]!;
+        s.om[i]! -= dt_ * rt * wJ[i]!;
       }
+      if (brakuje < UZGODNIONE) break;
+    }
+    if (polaczenia.length > 0) {
+      [poprzednie, wczesniejsze] = [wczesniejsze, poprzednie];
+      poprzednie.fill(0);
+      for (let k = 0; k < ile; k++) {
+        if (kklucz[k]! < 0) continue;
+        const nr = 2 * (kcialo[k]! * KLUCZY + kklucz[k]!);
+        poprzednie[nr] = kln[k]!;
+        poprzednie[nr + 1] = klt[k]!;
+      }
+    }
+
+    for (const q of sprezynujace) if (q) q.u += dt * q.v;
+    for (let i = 0; i < n; i++) {
+      if (u.ciala[i]!.nieruchome) continue;
       s.x[i]! += dt * s.vx[i]!;
       s.y[i]! += dt * s.vy[i]!;
       s.th[i]! += dt * s.om[i]!;
@@ -437,6 +588,24 @@ export function calkuj(u: UkladRuchu, o: OpcjeCalkowania): Zapis {
     }
   }
   return zapis;
+}
+
+/**
+ * Pęknięcie w łyżwie na końcu belki. Łyżwa jest osią symetrii, więc po drugiej stronie stoi lustrzane odbicie pękniętej części: obraca się
+ * przeciwnie i opada tak samo. Dzięki temu połowa belki pęka jak cała, a siła poprzeczna w osi sama wychodzi zerowa.
+ */
+function odbijWLyzwie(s: Stan, z: Zlacze, n: number): void {
+  const [belka, odbicie] = z.lewa === n ? [z.prawa, n] : [z.lewa, n + 1];
+  s.cx[odbicie] = 2 * z.x - s.cx[belka]!;
+  s.cy[odbicie] = s.cy[belka]!;
+  s.x[odbicie] = 2 * z.x - s.x[belka]!;
+  s.y[odbicie] = s.y[belka]!;
+  s.th[odbicie] = -s.th[belka]!;
+  s.c[odbicie] = s.c[belka]!;
+  s.s[odbicie] = -s.s[belka]!;
+  s.vx[odbicie] = -s.vx[belka]!;
+  s.vy[odbicie] = s.vy[belka]!;
+  s.om[odbicie] = -s.om[belka]!;
 }
 
 interface Zderzenie {
@@ -557,11 +726,14 @@ function opuszczenie(s: Stan, i: number, x: number, y: number): number {
   return y - (s.y[i]! + s.s[i]! * rx + s.c[i]! * ry);
 }
 
-/** Przez ostatnie 0,15 s nic nie przesunęło się o więcej niż 0,2% wysokości belki. Na początku belka rusza powoli, więc pierwszych chwil nie liczymy. */
-function spoczywa(z: Zapis, klatka: number, { krok, naKlatke, h }: OpcjeCalkowania): boolean {
+/**
+ * Przez ostatnie 0,15 s nic nie przesunęło się o więcej niż 0,2% wysokości belki. Na początku belka rusza powoli, więc pierwszych chwil nie liczymy.
+ * @param drga belka może kołysać się na sprężynie albo na przegubie i wrócić w to samo miejsce, więc patrzymy też w środek tego czasu
+ */
+function spoczywa(z: Zapis, klatka: number, { krok, naKlatke, h }: OpcjeCalkowania, drga: boolean): boolean {
   const okno = Math.ceil(0.15 / (krok * naKlatke));
   if (klatka < 3 * okno) return false;
-  const [a, b] = [klatka - 1 - okno, klatka - 1];
-  return z.ruch.every((r) => Math.abs(r[4 * b]! - r[4 * a]!) + Math.abs(r[4 * b + 1]! - r[4 * a + 1]!) < 2e-3 * h
-    && Math.abs(r[4 * b + 2]! - r[4 * a + 2]!) < 5e-4 && Math.abs(r[4 * b + 3]! - r[4 * a + 3]!) < 2e-4);
+  const b = klatka - 1;
+  return (drga ? [b - okno, b - Math.round(0.7 * okno), b - Math.round(0.35 * okno)] : [b - okno]).every((a) => z.ruch.every((r) => Math.abs(r[4 * b]! - r[4 * a]!) + Math.abs(r[4 * b + 1]! - r[4 * a + 1]!) < 2e-3 * h
+    && Math.abs(r[4 * b + 2]! - r[4 * a + 2]!) < 5e-4 && Math.abs(r[4 * b + 3]! - r[4 * a + 3]!) < 2e-4));
 }

@@ -54,6 +54,10 @@ Obowiązują przy każdej zmianie interfejsu, nie tylko przy sprzątaniu.
 2. Remove the 75% of this UI that's agent slop.
 3. Open every page in Chrome and screenshot it. List the 5 biggest hierarchy and density problems first. One spacing scale, one type scale, max 5 color tokens, nothing outside them. No gradients. Screenshot at 1440 and 390, fix what looks off.
 
+### Nowa funkcja na ekranie
+
+Najpierw badanie narzędzi, które już ją mają: jak wygląda i jak się nią steruje. Bierzemy najlepsze pomysły, a wygląd, słowa, ikony i kolory zostają nasze. Nowa część ma wyglądać, jakby była w programie od początku.
+
 ## Skala wizualna
 
 Wartości stoją tylko w `aplikacja/web/src/styl/tokeny.css`. Test `aplikacja/web/testy/styl.test.ts` zgłasza plik i wiersz, gdy ktoś użyje koloru, odstępu, pisma, grubości albo promienia spoza skali.

@@ -2,13 +2,15 @@
 import { zaokraglijX, type Model } from '../model.ts';
 import { krzywaMK } from '../nieliniowa/krzywa-mk.ts';
 import { oparta } from '../podpory.ts';
+import { kawalkiW, type Zakonczenie } from '../przekroj/kawalki.ts';
 import type { PretWPrzekroju } from '../przekroj/prety.ts';
+import { najdluzszeRamie } from '../sgn/zakotwienie-podpory.ts';
 import type { PolaStanu, Proba } from '../wyniki.ts';
 import type { Cialo, Ladunek } from './czesci.ts';
 import type { MiejsceZlacza } from './miejsca.ts';
 import { polowaZmiazdzenia, srodekPekniecia } from './pekniecie.ts';
 import type { Mechanizm, Pekniecie } from './typy.ts';
-import { MM, sekcjaW, strzemionaW, wartosc, szerokosc, szerokoscSrodnikow } from './wspolne.ts';
+import { MM, odspojoneDo, sekcjaW, strzemionaW, wartosc, szerokosc, szerokoscSrodnikow } from './wspolne.ts';
 import { docisk, silaWiezi, type Skrecanie, type Spojne, type Wiez, type Zlacze } from './zlacze.ts';
 
 /** Przekroje w jednej belce różnią się trochę wytrzymałością, więc najsłabszy pęka pierwszy, a nie wszystkie naraz. */
@@ -94,7 +96,7 @@ export function utworzZlacze(model: Model, proba: Proba, pola: PolaStanu, { pekn
   const krucha = glowne && !proba.zdarzenia.some((z) => (z.rodzaj === 'uplastycznienie' || z.rodzaj === 'uplastycznienieGora') && z.mnoznik < proba.mnoznikGraniczny * (1 - 1e-6))
     && (k.mechanizm === 'zerwaniePretow' || k.mechanizm === 'pekniecieBezPretow');
 
-  const doMiejsca = proba.zniszczenie.rodzaj === 'rysaUkosna' ? proba.zniszczenie.odspojenieDo : null;
+  const doMiejsca = odspojoneDo(model, proba);
   zlacze.prety = wiazki(sekcjaW(model, p.x).prety).map(({ pret: q, nry }): Wiez => {
     const g = model.projekt.zbrojenie.prety[q.indeksGrupy]!;
     const ile = nry.length;
@@ -105,8 +107,11 @@ export function utworzZlacze(model: Model, proba: Proba, pola: PolaStanu, { pekn
     const oderwany = ukosne && pas && doMiejsca !== null ? Math.abs(doMiejsca - p.odX) : 0;
     const Fy = ile * q.As * stal.fyk;
     const obok = sekcjaW(model, p.x).prety.filter((r) => r.y === q.y).reduce((s, r) => s + r.srednica, 0);
-    const naLewo = (a < 0 ? Infinity : x - g.odX) - (doMiejsca !== null && doMiejsca < p.odX ? oderwany : 0);
-    const naPrawo = (b < 0 ? Infinity : g.doX - x) - (doMiejsca !== null && doMiejsca > p.odX ? oderwany : 0);
+    // Przy przegubie pręt jest zagięty w głąb belki, a łyżwa i teleskop trzymają go tak samo jak ściana.
+    const kawalek = kawalkiW(model.kawalki[q.indeksGrupy]!, p.x)[0] ?? { od: g.odX, do: g.doX, lewy: 'wBelce', prawy: 'wBelce' };
+    const zaKoncem = (z: Zakonczenie) => (z === 'polaczenie' ? Infinity : z === 'przegub' ? Math.max(0, najdluzszeRamie(model, q.srednica)) * MM : 0);
+    const naLewo = (a < 0 ? Infinity : x - kawalek.od + zaKoncem(kawalek.lewy)) - (doMiejsca !== null && doMiejsca < p.odX ? oderwany : 0);
+    const naPrawo = (b < 0 ? Infinity : kawalek.do - x + zaKoncem(kawalek.prawy)) - (doMiejsca !== null && doMiejsca > p.odX ? oderwany : 0);
     const kotwienie = Math.min(naLewo, naPrawo);
     const potrzebne = ((q.srednica * MM) * stal.fyk) / (4 * (stal.zebrowana ? 2.5 : 1) * Math.sqrt(beton.fcm));
     const kotwi = Math.max(0.02, Math.min(1, Math.max(0, kotwienie) / potrzebne));
@@ -158,13 +163,7 @@ export function utworzZlacze(model: Model, proba: Proba, pola: PolaStanu, { pekn
     p.yOsi = zginanyPrzekroj(model, zlacze, p, M, V, glowne && !skret, proba, k);
   }
 
-  if (skret) zlacze.skret = skrecanieZlacza(model, pola, p, glowne, k);
-  else if (pola.sily.T.some((T) => T !== 0)) {
-    // Przekrój, którego skręcanie nie niszczy, przenosi je dalej bez ograniczeń.
-    const T = wartosc(model.x, pola.sily.T, xs, 'lewa') * 1000;
-    const K = Math.max(...pola.sily.T.map(Math.abs)) * 1000 / 0.004;
-    zlacze.skret = { T0: -T, K, p: -T / K, kat: 0, ramiona: [{ naRadian: 0, udzial: Infinity, wu: 1, x: p.x, t: null }], beton: 0, prety: [], T: -T };
-  }
+  zlacze.skret = skret ? skrecanieZlacza(model, pola, p, glowne, k) : skretBezGranic(model, pola, xs, p.x);
   // Lekka część drga szybciej, niż nadąża krok czasu, więc jej docisk jest bardziej miękki: to nadal ułamek milimetra.
   const omega = czestosc(zlacze, k.ciala);
   if (omega > NAJSZYBSZE) {
@@ -179,6 +178,14 @@ export function utworzZlacze(model: Model, proba: Proba, pola: PolaStanu, { pekn
   }
   zlacze.tlumienie = 0.12 / Math.min(omega, NAJSZYBSZE);
   return zlacze;
+}
+
+/** Przekrój, którego skręcanie nie niszczy, i przegub przenoszą je dalej bez ograniczeń. null = belka się nie skręca. */
+export function skretBezGranic(model: Model, pola: PolaStanu, xs: number, x = xs): Skrecanie | null {
+  if (!pola.sily.T.some((T) => T !== 0)) return null;
+  const T = wartosc(model.x, pola.sily.T, xs, 'lewa') * 1000;
+  const K = Math.max(...pola.sily.T.map(Math.abs)) * 1000 / 0.004;
+  return { T0: -T, K, p: -T / K, kat: 0, ramiona: [{ naRadian: 0, udzial: Infinity, wu: 1, x, t: null }], beton: 0, prety: [], T: -T };
 }
 
 /** Siła, która wydziera całą warstwę prętów przez otulinę, N: jedno strzemię naraz i rozciągany beton obok prętów na długości dwóch średnic. */
@@ -430,9 +437,10 @@ function skrecanieZlacza(model: Model, pola: PolaStanu, p: Pekniecie, glowne: bo
 /** Najszybsze drgania złącza, rad/s. Od nich zależy krok czasu i tłumienie. */
 export function czestosc(z: Zlacze, ciala: readonly Cialo[]): number {
   let K = 0;
-  for (let i = 0; i < z.n; i++) K += (0.35 * z.pole[i]! * z.fc) / z.dEl;
-  for (const w of [...z.prety, ...z.strzemiona]) K += w.sztywnosc;
-  if (z.spojne) K += z.spojne.K[0];
+  // Gdy przełomy się rozeszły, beton już się w nich nie styka, a zerwany albo wysunięty pręt nic nie trzyma.
+  if (!z.rozdzielone) for (let i = 0; i < z.n; i++) K += (0.35 * z.pole[i]! * z.fc) / z.dEl;
+  for (const w of [...z.prety, ...z.strzemiona]) if (w.tZerwania === null && w.tWysuniecia === null) K += w.sztywnosc;
+  if (z.spojne && z.spojne.w < Infinity) K += z.spojne.K[0];
   const odwrotnosc = (i: number) => {
     const c = ciala[i];
     if (!c || c.nieruchome) return 0;

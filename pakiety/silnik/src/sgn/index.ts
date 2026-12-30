@@ -10,6 +10,7 @@ import type { Analiza, Krok, Nosnosci, NosnosciBok, Obwiednia, Sprawdzenie, Tabl
 import {
   czyKonstrukcyjny, czySkreca, ilePretow, sladKonstrukcyjny, sprawdzeniaKonstrukcyjne, srednicaStrony, type IdWarunkuKonstrukcyjnego,
 } from './konstrukcja.ts';
+import { kawalkiW } from '../przekroj/kawalki.ts';
 import { poleKola } from '../przekroj/prety.ts';
 import { nosnosciPrzestrzenne, sladPrzestrzenny } from './przestrzennie.ts';
 import { silaPrzyPodporach, strzemionaPrzySile, type SilaPoprzeczna } from './przypodporze.ts';
@@ -467,7 +468,7 @@ function brakujacaDlugosc(
 ): { mm: number; doKoncaBelki: boolean } | null {
   const { zbrojenie: { prety: grupy }, belka: { dlugosc } } = model.projekt;
   const x = model.x[i]!;
-  const zaKrotkie = grupy.flatMap((g, k) => (g.polozenie === strona && udzialZakotwienia(g, dlugosc, lbd[k]!, x) < 1 ? [k] : []));
+  const zaKrotkie = grupy.flatMap((g, k) => (g.polozenie === strona && udzialZakotwienia(model.kawalki[k]!, lbd[k]!, x) < 1 ? [k] : []));
   if (zaKrotkie.length === 0) return null;
   const sekcja = sekcjaW(model, i);
   const pozostale = sekcja.prety.filter((p) => !zaKrotkie.includes(p.indeksGrupy));
@@ -478,7 +479,7 @@ function brakujacaDlugosc(
   let mm = 0;
   let doKoncaBelki = false;
   for (const k of zaKrotkie) {
-    const { odX, doX } = grupy[k]!;
+    const { od: odX, do: doX } = kawalkiW(model.kawalki[k]!, x)[0] ?? { od: grupy[k]!.odX, do: grupy[k]!.doX };
     const lewy = x - odX < doX - x;
     const doKonca = (xj: number) => (lewy ? xj - odX : doX - xj) * 1000;
     let brak = 0;

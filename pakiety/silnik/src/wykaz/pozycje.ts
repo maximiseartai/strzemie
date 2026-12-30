@@ -7,6 +7,7 @@
 import { analizuj } from '../analizuj.ts';
 import { zaokraglijX, type Model } from '../model.ts';
 import { trzyma, zamocowana } from '../podpory.ts';
+import type { KawalekPreta } from '../przekroj/kawalki.ts';
 import { strzemionaPolek, strzemionaSrodnikow, type Punkt, type Strona } from '../przekroj/geometria.ts';
 import { poleKola } from '../przekroj/prety.ts';
 import type { GatunekStali, GrupaPretow, Podpora, Projekt } from '../schemat.ts';
@@ -14,6 +15,7 @@ import { pl } from '../sgn/wspolne.ts';
 import { DLUGOSC_HANDLOWA, daSieNaZaklad, miejscaZakladow } from '../sgn/zaklady.ts';
 import { dlugoscZakotwienia, warunkiGrup } from '../sgn/zakotwienie.ts';
 import { dlugoscZaLicem, koniecBelki } from '../sgn/zakotwienie-podpory.ts';
+import { koncePrzyPrzegubach, ramiePrzyPrzegubie } from '../sgn/zakotwienie-przegubu.ts';
 import { miejscaStrzemion, rozstawione } from '../strzemiona.ts';
 import type { Analiza, Sprawdzenie, WynikAnalizy } from '../wyniki.ts';
 import { dlugoscPreta, hakStrzemienia, potracenie90, prosty, strzemieZamkniete, type Ksztalt } from './ksztalt.ts';
@@ -141,17 +143,19 @@ interface Kawalek extends Omit<UlozonyPret, 'nr'> {
 }
 
 function kawalkiGrupy(model: Model, analiza: Analiza, g: GrupaPretow, indeksGrupy: number, uwagi: string[]): Kawalek[] {
-  const poczatek = koniecGrupy(model, analiza, g, 1, uwagi);
-  const koniec = koniecGrupy(model, analiza, g, -1, uwagi);
   const kierunek = g.polozenie === 'gora' ? -1 : 1;
-  const odcinki = podzielNaHandlowe(model, analiza, g, indeksGrupy, poczatek, koniec, uwagi);
-  return odcinki.flatMap(([odX, doX], k) => {
-    // Pręta krótszego niż centymetr nikt nie utnie. Zostaje taki po błędzie w położeniu końców.
-    if (wDol10((doX - odX) * 1000) <= 0) return [];
-    const [ramieOd, ramieDo] = [k === 0 ? poczatek.ramie : 0, k === odcinki.length - 1 ? koniec.ramie : 0];
-    const ksztalt = pretZRamionami(wDol10((doX - odX) * 1000), [ramieOd, ramieDo], g.srednica);
-    return model.prety[indeksGrupy]!.map(({ y, z }) =>
-      ({ indeksGrupy, odX, doX, y, z, ramieOd: kierunek * ramieOd || 0, ramieDo: kierunek * ramieDo || 0, srednica: g.srednica, ksztalt }));
+  return model.kawalki[indeksGrupy]!.flatMap((kawalek) => {
+    const poczatek = koniecKawalka(model, analiza, g, indeksGrupy, kawalek, 1, uwagi);
+    const koniec = koniecKawalka(model, analiza, g, indeksGrupy, kawalek, -1, uwagi);
+    const odcinki = podzielNaHandlowe(model, analiza, g, indeksGrupy, poczatek, koniec, uwagi);
+    return odcinki.flatMap(([odX, doX], k) => {
+      // Pręta krótszego niż centymetr nikt nie utnie. Zostaje taki po błędzie w położeniu końców.
+      if (wDol10((doX - odX) * 1000) <= 0) return [];
+      const [ramieOd, ramieDo] = [k === 0 ? poczatek.ramie : 0, k === odcinki.length - 1 ? koniec.ramie : 0];
+      const ksztalt = pretZRamionami(wDol10((doX - odX) * 1000), [ramieOd, ramieDo], g.srednica);
+      return model.prety[indeksGrupy]!.map(({ y, z }) =>
+        ({ indeksGrupy, odX, doX, y, z, ramieOd: kierunek * ramieOd || 0, ramieDo: kierunek * ramieDo || 0, srednica: g.srednica, ksztalt }));
+    });
   });
 }
 
@@ -162,17 +166,23 @@ function pretZRamionami(dlugosc: number, ramiona: [number, number], srednica: nu
   return { ...prosty(dlugosc, srednica), odcinki, katy: odcinki.slice(1).map(() => 90) };
 }
 
-interface KoniecGrupy {
+interface KoniecKawalka {
   x: number;
   /** Wymiar zewnętrzny, mm. */
   ramie: number;
 }
 
 /** Gdzie pręt się kończy. @param znak 1 = lewy koniec, -1 = prawy */
-function koniecGrupy(model: Model, analiza: Analiza, g: GrupaPretow, znak: 1 | -1, uwagi: string[]): KoniecGrupy {
+function koniecKawalka(model: Model, analiza: Analiza, g: GrupaPretow, nr: number, kawalek: KawalekPreta, znak: 1 | -1, uwagi: string[]): KoniecKawalka {
   const { belka, zbrojenie: { otulina } } = model.projekt;
-  const konczySieWBelce = znak > 0 ? g.odX > 0 : g.doX < belka.dlugosc;
-  if (konczySieWBelce) return { x: znak > 0 ? g.odX : g.doX, ramie: 0 };
+  const x = znak > 0 ? kawalek.od : kawalek.do;
+  const zakonczenie = znak > 0 ? kawalek.lewy : kawalek.prawy;
+  if (zakonczenie === 'wBelce') return { x, ramie: 0 };
+  if (zakonczenie === 'przegub' || zakonczenie === 'polaczenie') {
+    // Ramię bierze z tego samego rachunku co warunek, a gdy nic tych prętów nie ciągnie, kończą się na prosto.
+    const k = zakonczenie === 'przegub' ? koncePrzyPrzegubach(model, analiza.sgn).find((q) => q.nr === nr && q.znak === znak && q.przegub.x === x) : undefined;
+    return { x: x + (znak * otulina) / 1000, ramie: k ? wGore10(ramiePrzyPrzegubie(model, k) + potracenie90(g.srednica)) : 0 };
+  }
   const kraniec = znak > 0 ? 0 : belka.dlugosc;
   const podpora = belka.podpory.find((p) => koniecBelki(model, p) === znak);
   if (!podpora) return { x: kraniec + (znak * otulina) / 1000, ramie: 0 };
@@ -216,7 +226,7 @@ const przyPodporze = ({ x }: Model, podpora: Podpora, t: Float64Array): number[]
 
 /** Pręt dłuższy niż z hurtowni dzielimy na kawałki z zakładem, w miejscach, które podaje też uwaga o zakładach. */
 function podzielNaHandlowe(
-  model: Model, { sgnPrzesunieta }: Analiza, g: GrupaPretow, indeksGrupy: number, poczatek: KoniecGrupy, koniec: KoniecGrupy, uwagi: string[],
+  model: Model, { sgnPrzesunieta }: Analiza, g: GrupaPretow, indeksGrupy: number, poczatek: KoniecKawalka, koniec: KoniecKawalka, uwagi: string[],
 ): [number, number][] {
   const pret = { od: poczatek.x - poczatek.ramie / 1000, do: koniec.x + koniec.ramie / 1000 };
   if (pret.do - pret.od <= DLUGOSC_HANDLOWA) return [[poczatek.x, koniec.x]];

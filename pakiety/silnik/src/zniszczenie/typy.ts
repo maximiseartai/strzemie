@@ -49,12 +49,15 @@ export interface OpcjeRuchu {
 export interface Czesc {
   odX: number;
   doX: number;
+  /** Gdzie zaczyna się i kończy beton, gdy na tym końcu nic nie pękło. Przy połączeniu o pół szczeliny bliżej, poza tym jak wyżej. */
+  odBetonu: number;
+  doBetonu: number;
   /** Masa betonu i osobno obciążenia, które na niej leży. */
   masa: number;
   masaObciazenia: number;
   /** Środek masy razem z obciążeniem, przed ruchem. */
   srodek: { x: number; y: number };
-  /** Pęknięcie na lewym i prawym końcu, indeks w `pekniecia`. null = koniec belki. */
+  /** Pęknięcie na lewym i prawym końcu, indeks w `pekniecia`. null = koniec belki albo połączenie. */
   lewe: number | null;
   prawe: number | null;
   /** Połączona z utwierdzeniem, więc się nie rusza. */
@@ -158,6 +161,25 @@ export interface Chwila {
   opis: string;
 }
 
+/** Przegub, łyżwa albo teleskop między dwiema częściami. */
+export interface PolaczenieCzesci {
+  id: string;
+  x: number;
+  /** Szczelina w betonie, m. */
+  od: number;
+  do: number;
+  /** Indeksy części. */
+  lewa: number;
+  prawa: number;
+}
+
+/** Podpora, która rusza się po pęknięciu: ugięta sprężyna albo wózek łyżwy. */
+export interface RuchPodpory {
+  id: string;
+  /** Jak nisko jest w każdej klatce, m, względem położenia bez obciążenia. */
+  opadla: Float64Array;
+}
+
 /** Wynik `ruchZniszczenia`. */
 export interface PrzebiegZniszczenia {
   mechanizm: Mechanizm;
@@ -176,6 +198,8 @@ export interface PrzebiegZniszczenia {
   podloga: number;
   czesci: Czesc[];
   pekniecia: Pekniecie[];
+  polaczenia: PolaczenieCzesci[];
+  podpory: RuchPodpory[];
   odlamki: Odlamek[];
   chwile: Chwila[];
   /** Bilans w każdej klatce: ruch, położenie i to, co zmagazynowane sprężyście. Suma może tylko maleć. */

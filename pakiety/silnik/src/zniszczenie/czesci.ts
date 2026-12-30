@@ -1,8 +1,9 @@
 /** Sztywne części belki między pęknięciami, z masą betonu i obciążenia, które na nich leży. SI: N, m, kg. */
 import type { Model } from '../model.ts';
-import { zamocowana } from '../podpory.ts';
+import { trzyma, zamocowana } from '../podpory.ts';
 import type { Odcinek } from '../przekroj/geometria.ts';
 import { brzegPekniecia, srodekPekniecia } from './pekniecie.ts';
+import { lyzwa, prowadnica } from './polaczenia.ts';
 import type { OpcjeRuchu, Pekniecie } from './typy.ts';
 import { MM, szerokosc } from './wspolne.ts';
 import { G } from './zlacze.ts';
@@ -11,6 +12,8 @@ export interface Cialo {
   odX: number;
   doX: number;
   nieruchome: boolean;
+  /** Prowadzi ją łyżwa: nie obraca się, a wzdłuż rusza się tylko wtedy, gdy łyżwa to puszcza. */
+  prowadzona: { id: string; wzdluz: boolean } | null;
   masa: number;
   masaObciazenia: number;
   /** Środek masy i moment bezwładności razem z obciążeniem. */
@@ -45,13 +48,21 @@ const SUW_SILOWNIKA = 1e-3;
 
 const WARSTWY = 24;
 
-export function utworzCialo(model: Model, lewe: Pekniecie | undefined, prawe: Pekniecie | undefined, sciany: { scianaL: boolean; scianaP: boolean }): Cialo {
+/** Gdzie kończy się część: pęknięcie, połączenie albo koniec belki. `beton` to miejsce, w którym kończy się tam beton, gdy nic nie pękło. */
+export interface Brzeg {
+  x: number;
+  pekniecie?: Pekniecie;
+  beton: number;
+}
+
+export function utworzCialo(model: Model, lewyBrzeg: Brzeg, prawyBrzeg: Brzeg, sciany: { scianaL: boolean; scianaP: boolean }, pekniecia: readonly Pekniecie[]): Cialo {
+  const [lewe, prawe] = [lewyBrzeg.pekniecie, prawyBrzeg.pekniecie];
   const { projekt, geometria } = model;
   const h = geometria.h * MM;
   const L = projekt.belka.dlugosc;
   const ro = (projekt.materialy.ciezar * 1000) / G;
-  const od = (y: number) => (lewe ? Math.max(0, brzegPekniecia(lewe, h, szerokosc(model, y), 'prawa', y, 0)) : 0);
-  const do_ = (y: number) => (prawe ? Math.min(L, brzegPekniecia(prawe, h, szerokosc(model, y), 'lewa', y, 0)) : L);
+  const od = (y: number) => (lewe ? Math.max(0, brzegPekniecia(lewe, h, szerokosc(model, y), 'prawa', y, 0)) : lewyBrzeg.beton);
+  const do_ = (y: number) => (prawe ? Math.min(L, brzegPekniecia(prawe, h, szerokosc(model, y), 'lewa', y, 0)) : prawyBrzeg.beton);
   let [m, Sx, Sy, J0] = [0, 0, 0, 0];
   for (let k = 0; k < WARSTWY; k++) {
     const y = ((k + 0.5) * h) / WARSTWY;
@@ -64,17 +75,20 @@ export function utworzCialo(model: Model, lewe: Pekniecie | undefined, prawe: Pe
     J0 += dm * (x * x + y * y + (b - a) ** 2 / 12 + (h / WARSTWY) ** 2 / 12);
   }
   const [cx, cy] = [Sx / m, Sy / m];
-  const [odX, doX] = [lewe ? lewe.x : 0, prawe ? prawe.x : L];
+  const [odX, doX] = [lewyBrzeg.x, prawyBrzeg.x];
   // Pokruszony narożnik już nie dotknie podłogi, więc obrys bierzemy tam, gdzie beton zostaje.
   const naroza = [0, 0.3 * h, 0.7 * h, h].flatMap((y) => [{ x: od(Math.min(Math.max(y, 1e-6), h - 1e-6)), y }, { x: do_(Math.min(Math.max(y, 1e-6), h - 1e-6)), y }])
     .filter((p, i) => i < 2 || i > 5 || (i % 2 === 0 ? lewe : prawe) !== undefined);
   const naPodporach = projekt.belka.podpory.filter((p) => p.x > odX - 1e-6 && p.x < doX + 1e-6);
-  const nieruchome = (!lewe && sciany.scianaL) || (!prawe && sciany.scianaP)
-    || naPodporach.some((p) => zamocowana(p) && p.x > odX + 1e-6 && p.x < doX - 1e-6);
+  const nieruchome = (!lewe && odX === 0 && sciany.scianaL) || (!prawe && doX === L && sciany.scianaP)
+    || naPodporach.some((p) => zamocowana(p) && !lyzwa(p) && p.x > odX + 1e-6 && p.x < doX - 1e-6);
+  const naLyzwie = nieruchome ? undefined : prowadnica(model, pekniecia, { odX, doX });
+  // Podpora pod przegubem niesie także ten skrawek nad nią, w którym jest już szczelina.
+  const zPodpora = (b: Brzeg) => (!b.pekniecie && naPodporach.some((p) => Math.abs(p.x - b.x) < 1e-6) ? b.x : null);
   return {
-    odX, doX, nieruchome, masa: m, masaObciazenia: 0, cx, cy, J: J0 - m * (cx * cx + cy * cy), beton: { cx, cy, J: J0 - m * (cx * cx + cy * cy) }, osiadle: { cx, J: J0 - m * (cx * cx + cy * cy) }, Jx: m * promienBezwladnosci2(geometria),
+    odX, doX, nieruchome, prowadzona: naLyzwie ? { id: naLyzwie.id, wzdluz: trzyma(naLyzwie.wiezy.wzdluz) } : null, masa: m, masaObciazenia: 0, cx, cy, J: J0 - m * (cx * cx + cy * cy), beton: { cx, cy, J: J0 - m * (cx * cx + cy * cy) }, osiadle: { cx, J: J0 - m * (cx * cx + cy * cy) }, Jx: m * promienBezwladnosci2(geometria),
     blokuje: nieruchome || naPodporach.some((p) => p.blokujeSkrecanie && Math.abs(p.x - odX) + Math.abs(p.x - doX) > 1e-6 && (p.x > odX + 1e-6 || !lewe) && (p.x < doX - 1e-6 || !prawe)),
-    naroza, spod: [lewe?.odspojenieDo != null && lewe.strona === 'dol' ? lewe.odX : od(1e-6), prawe?.odspojenieDo != null && prawe.strona === 'dol' ? prawe.odX : do_(1e-6)],
+    naroza, spod: [lewe?.odspojenieDo != null && lewe.strona === 'dol' ? lewe.odX : zPodpora(lewyBrzeg) ?? od(1e-6), prawe?.odspojenieDo != null && prawe.strona === 'dol' ? prawe.odX : zPodpora(prawyBrzeg) ?? do_(1e-6)],
     sily: [], start: { dx: 0, dy: 0, obrot: 0 }, moment: 0, skret: 0,
   };
 }
@@ -143,7 +157,12 @@ function momenty(model: Model): { x: number; M: number; T: number }[] {
 function podzialLadunku(model: Model, pekniecia: readonly Pekniecie[], ciala: readonly Cialo[], x: number): { cialo: number; czesc: number }[] {
   const h = model.geometria.h * MM;
   for (let i = 0; i + 1 < ciala.length; i++) {
-    const p = pekniecia.find((q) => q.x === ciala[i]!.doX)!;
+    const p = pekniecia.find((q) => q.x === ciala[i]!.doX);
+    if (!p) {
+      // Obciążenie w samym połączeniu działa na część po prawej, tak jak w statyce.
+      if (x < ciala[i]!.doX - 1e-9) return [{ cialo: i, czesc: 1 }];
+      continue;
+    }
     const gora = srodekPekniecia(p, h, szerokosc(model, h), h, 0);
     if (Math.abs(x - gora) <= 0.08 * h) return [{ cialo: i, czesc: 0.5 }, { cialo: i + 1, czesc: 0.5 }];
     if (x < gora) return [{ cialo: i, czesc: 1 }];
@@ -168,8 +187,9 @@ export function rozlozObciazenia(model: Model, ciala: Cialo[], pekniecia: readon
         n.m += m;
         n.Sx += m * x;
         n.Jo += m * (x * x + dl ** 2 / 12);
-        const doPrawej = cialo > 0 ? Math.min(c.odX + odRysy, (c.odX + c.doX) / 2) : -Infinity;
-        const doLewej = cialo < ciala.length - 1 ? Math.max(c.doX - odRysy, (c.odX + c.doX) / 2) : Infinity;
+        const peklo = (gdzie: number) => pekniecia.some((q) => q.x === gdzie);
+        const doPrawej = cialo > 0 && peklo(c.odX) ? Math.min(c.odX + odRysy, (c.odX + c.doX) / 2) : -Infinity;
+        const doLewej = cialo < ciala.length - 1 && peklo(c.doX) ? Math.max(c.doX - odRysy, (c.odX + c.doX) / 2) : Infinity;
         const xo = Math.min(Math.max(x, doPrawej), doLewej);
         n.osiadle += m * xo;
         n.osiadleJ += m * (xo * xo + dl ** 2 / 12);
