@@ -212,6 +212,10 @@ function dobierzKat(model: Model, sekcja: Sekcja, strona: Strona, z: number, sil
   return wynik;
 }
 
+/** Kąt, przy którym belka przeniesie najwięcej samego skręcania. Wielkość momentu na niego nie wpływa. */
+export const katSamegoSkrecania = (model: Model, sekcja: Sekcja): number =>
+  (sekcja.strzemiona ? dobierzKat(model, sekcja, 'dol', 1, { VEd: 0, MEd: 0, TEd: 1 }) : wGranicach(model, 1));
+
 /** Miejsce, w którym część półki po jednej stronie środnika może się od niego oderwać. */
 export interface StykPolki {
   strona: Strona;

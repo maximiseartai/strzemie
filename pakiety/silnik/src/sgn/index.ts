@@ -13,7 +13,7 @@ import {
 import { poleKola } from '../przekroj/prety.ts';
 import { silaPrzyPodporach, type SilaPoprzeczna } from './przypodporze.ts';
 import {
-  nosnoscScinania, polaczeniePolki, stykiPolek, type NosnoscScinania, type PolaczeniePolki, type SilyStyku, type StykPolki,
+  katSamegoSkrecania, nosnoscScinania, polaczeniePolki, stykiPolek, type NosnoscScinania, type PolaczeniePolki, type SilyStyku, type StykPolki,
 } from './scinanie.ts';
 import { nosnoscSkrecania, podzialPretow, silaWSciance, type NosnoscSkrecania, type PodzialPretow } from './skrecanie.ts';
 import {
@@ -24,7 +24,7 @@ import { nosnoscZginania, udzialZakotwienia, zakotwioneWMiejscu, type NosnoscZgi
 
 export { sprawdzeniaKonstrukcyjne } from './konstrukcja.ts';
 export {
-  nosnoscScinania, polaczeniePolki, stykiPolek,
+  katSamegoSkrecania, nosnoscScinania, polaczeniePolki, stykiPolek,
   type NosnoscScinania, type PolaczeniePolki, type SilyPrzekroju, type SilyStyku, type StykPolki,
 } from './scinanie.ts';
 export {
@@ -144,7 +144,7 @@ function policz(belka: Belka) {
   const tablica = () => new Float64Array(n);
   const nosnosci: Nosnosci = {
     MRdDol: tablica(), MRdGora: tablica(), VRdc: tablica(), VRds: tablica(), VRdmax: tablica(), VRd: tablica(),
-    cotTheta: tablica(), TRdc: tablica(), TRdmax: tablica(), TRd: tablica(),
+    cotTheta: tablica(), cotThetaT: tablica(), TRdc: tablica(), TRdmax: tablica(), TRd: tablica(),
   };
   const wytezenia = { zginanie: tablica(), scinanie: tablica(), skrecanie: tablica(), scinanieISkrecanie: tablica() };
   const VEdMiarodajne = tablica();
@@ -154,11 +154,13 @@ function policz(belka: Belka) {
   const przesuniete = przesun(model.x, belka.obwiednia, (i) => scinania[i]!.al);
 
   const skrecania = new Map<string, NosnoscSkrecania>();
+  const katySkrecania = belka.skreca ? null : model.sekcje.map((s) => katSamegoSkrecania(model, s));
   for (let i = 0; i < n; i++) {
     const v = scinania[i]!;
-    const klucz = `${model.sekcjaStacji[i]}/${v.cotTheta}`;
+    const katT = katySkrecania?.[model.sekcjaStacji[i]!] ?? v.cotTheta;
+    const klucz = `${model.sekcjaStacji[i]}/${katT}`;
     let t = skrecania.get(klucz);
-    if (!t) skrecania.set(klucz, (t = nosnoscSkrecania(model, sekcjaW(model, i), v.cotTheta)));
+    if (!t) skrecania.set(klucz, (t = nosnoscSkrecania(model, sekcjaW(model, i), katT)));
     nosnosci.MRdDol[i] = belka.zginanie(i, 'dol').MRd;
     nosnosci.MRdGora[i] = belka.zginanie(i, 'gora').MRd;
     nosnosci.VRdc[i] = v.VRdc;
@@ -166,6 +168,7 @@ function policz(belka: Belka) {
     nosnosci.VRdmax[i] = v.VRdmax;
     nosnosci.VRd[i] = v.VRd;
     nosnosci.cotTheta[i] = v.cotTheta;
+    nosnosci.cotThetaT[i] = katT;
     nosnosci.TRdc[i] = t.TRdc;
     nosnosci.TRdmax[i] = t.TRdmax;
     nosnosci.TRd[i] = t.TRd;

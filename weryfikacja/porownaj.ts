@@ -238,10 +238,13 @@ function porownajNosnosci(z: Zbior, a: Analiza, p: Przekroj, projekt: Projekt, s
 
   if (projekt.przekroj.ksztalt !== 'prostokat') return z.pomin('TRd: przekrój teowy, norma dopuszcza podział na prostokąty');
   const t = wartosci(p.skrecanie!);
+  // Bez skręcania silnik podaje T_Rd przy kącie najlepszym dla samego skręcania, więc te wzory przeliczamy na jego kąt.
+  const cT = w(n.cotThetaT);
+  const [rsT, rmaxT] = [cT / s.cotTheta, krzyzulec(cT) / krzyzulec(s.cotTheta)];
   wzgledem('TRdc', w(n.TRdc), t.map((q) => q.TRdc));
-  wzgledem('TRdmax', w(n.TRdmax), t.map((q) => q.TRdmax * rmax));
+  wzgledem('TRdmax', w(n.TRdmax), t.map((q) => q.TRdmax * rmaxT));
   // Norma nie definiuje T_Rd. Dopuszczamy model kratownicowy z prętami liczonymi razem albo po słabszym pasie i dolną granicę T_Rd,c.
-  const model = t.map((q) => Math.min(q.TRdmax * rmax, q.TRdsStrzemiona * rs, q.TRdsPodluzne / rs));
+  const model = t.map((q) => Math.min(q.TRdmax * rmaxT, q.TRdsStrzemiona * rsT, q.TRdsPodluzne / rsT));
   const trdc = t.map((q) => q.TRdc);
   najblizsza('TRd', w(n.TRd), [model, ...(Math.min(...model) < Math.max(...trdc) ? [trdc] : [])]);
 }

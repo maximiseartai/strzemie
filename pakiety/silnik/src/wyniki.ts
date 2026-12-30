@@ -86,6 +86,8 @@ export interface Nosnosci {
   /** Miarodajna nośność na ścinanie. */
   VRd: Tablica;
   cotTheta: Tablica;
+  /** Kąt, przy którym policzono T_Rd. Bez skręcania najlepszy dla samego skręcania, a poza tym ten sam co `cotTheta`. */
+  cotThetaT: Tablica;
   TRdc: Tablica;
   TRdmax: Tablica;
   /** Miarodajna nośność na samo skręcanie. */

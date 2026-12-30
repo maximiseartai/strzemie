@@ -1,6 +1,6 @@
 /** Zamiana danych rekordu na dokument `Projekt` i z powrotem oraz policzenie rekordu silnikiem. */
 import { analizuj, nowyProjekt, zbudujModel, type Model, type Projekt, type Sprawdzenie } from '@strzemie/silnik';
-import { nosnoscScinania, nosnoscSkrecania, nosnoscZginania, sprawdzeniaKonstrukcyjne } from '../../silnik/src/sgn/index.ts';
+import { katSamegoSkrecania, nosnoscScinania, nosnoscSkrecania, nosnoscZginania, sprawdzeniaKonstrukcyjne } from '../../silnik/src/sgn/index.ts';
 import { zRekord, type DaneBelki, type Meta, type Rekord } from './rekord.ts';
 
 /** Belka swobodnie podparta. Obciążenie równomierne jest dobrane tak, żeby w środku dać dokładnie `m_qp_knm`. */
@@ -22,6 +22,7 @@ export function rekordNaProjekt(dane: DaneBelki, nazwa = 'Belka z zestawu przyk�
         { id: 'gora-1', polozenie: 'gora', warstwa: 1, liczba: dane.n_gora_szt, srednica: dane.fi_gora_mm, ...zasieg },
       ],
       strzemiona: [{ id: 's-1', ...zasieg, srednica: dane.fi_strz_mm, ramiona: dane.n_ciec_strz, rozstaw: dane.s_strz_mm }],
+      polki: null,
     },
     ciezarWlasny: false,
     obciazenia: [{
@@ -117,14 +118,10 @@ export function warunkiKonstrukcyjne(model: Model): Sprawdzenie[] {
 
 export const modelBelki = (dane: DaneBelki): Model => zbudujModel(rekordNaProjekt(dane));
 
-/**
- * T_Rd, gdy na belkę działa tylko skręcanie. `analizuj` przy braku skręcania podaje T_Rd dla kąta najlepszego dla ścinania,
- * więc kąt dobieramy tu tą samą funkcją silnika, ale dla czystego skręcania. Wielkość momentu nie wpływa na ten kąt.
- */
+/** T_Rd, gdy na belkę działa tylko skręcanie. To samo podaje `analizuj` dla belki, której nic nie skręca. */
 function samoSkrecanie(model: Model): number {
   const sekcja = model.sekcje[0]!;
-  const { cotTheta } = nosnoscScinania(model, sekcja, { VEd: 0, MEd: 0, TEd: 1 });
-  return nosnoscSkrecania(model, sekcja, cotTheta).TRd;
+  return nosnoscSkrecania(model, sekcja, katSamegoSkrecania(model, sekcja)).TRd;
 }
 
 /** Trzy nośności jednego przekroju, bez statyki i użytkowalności. Punkt odniesienia dla pomiaru czasu. */

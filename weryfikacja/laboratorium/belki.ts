@@ -98,6 +98,7 @@ function projektSkrecany(w: Badanie, L: number, otulinaDoOsi: number, At: number
     otulina: Math.max(1, otulinaDoOsi - srednica / 2),
     prety: [grupa('dol', 'dol', dol, L), grupa('gora', 'gora', gora, L)],
     strzemiona: [{ id: 's', odX: 0, doX: L, srednica, ramiona: 2, rozstaw }],
+    polki: null,
   };
   return p;
 }
