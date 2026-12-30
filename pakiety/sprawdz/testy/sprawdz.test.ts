@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Uwaga } from '../src/index.ts';
-import { razem, sprawdzPdf, tekst, wzor } from './pdf-na-wzor.ts';
+import { razem, sprawdzPdf, szerokosc, tekst, wzor } from './pdf-na-wzor.ts';
 
 const pewne = (u: Uwaga[]): string[] => u.filter((q) => q.pewna).map((q) => q.opis);
 
@@ -81,6 +81,13 @@ describe('budowa wzoru z położenia znaków', () => {
     const s = wzor(700, 'a = max(7');
     s.teksty.push({ t: '\u0014', x: 122, y: 700, w: 6 }, { t: '; 80) = 84 mm', x: 129, y: 700 });
     expect(await sprawdzPdf(s)).toMatchObject({ policzonych: 0, uwagi: [] });
+  });
+
+  it('tekst drukowany na zakładkę nie dokłada cyfr', async () => {
+    // „= 6,4” i „4 mm”: obie czwórki leżą w tym samym miejscu
+    const s = wzor(700, 'w = 1600/250 = 6,4');
+    s.teksty.push({ t: '4 mm', x: 72 + szerokosc('w = 1600/250 = 6,'), y: 700 });
+    expect(await sprawdzPdf(s)).toMatchObject({ policzonych: 1, uwagi: [] });
   });
 
   it('pionowa linia tabeli rozdziela komórki', async () => {

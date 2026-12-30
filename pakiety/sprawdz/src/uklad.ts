@@ -1,7 +1,7 @@
 // Ze strony do wierszy w zapisie liniowym. Budowa wzoru, której nie ma w tekście, zostaje w znacznikach:
 //   ⟨⟨a⟩/⟨b⟩⟩ ułamek z kreską, √⟨a⟩ pierwiastek z kreską, ^⟨a⟩ góra, _⟨a⟩ dół.
-import type { Kreska, Rysa, Strona } from './pdf.ts';
-import { czysty, doklejonyZnak, KAWALKI_NAWIASU } from './znaki.ts';
+import type { Kreska, Napis, Rysa, Strona } from './pdf.ts';
+import { czysty, doklejonyZnak, KAWALKI_NAWIASU, NIECZYTELNY } from './znaki.ts';
 
 export type Ramka = [x0: number, y0: number, x1: number, y1: number];
 export interface Wiersz { str: number; y: number; t: string; ramka: Ramka; pismo: number; podkreslony: boolean }
@@ -59,11 +59,38 @@ function narysowaneNawiasy(rysy: Rysa[], Rm: number): El[] {
   return wynik;
 }
 
+/**
+ * Niektóre drukarki kładą tekst na zakładkę: „= 8,8” i obok „8 mm” z tą samą ósemką w tym samym miejscu. Powtórzony początek odpada.
+ * Gdy napisy zachodzą na siebie, a tekst się nie powtarza, miejsce jest nieczytelne.
+ */
+function bezZakladek(napisy: Napis[]): Napis[] {
+  const wynik: Napis[] = [];
+  const wiersze = new Map<number, Napis[]>();
+  const wPoblizu = (n: Napis): Napis[] => [-1, 0, 1].flatMap((d) => wiersze.get(Math.round(n.y) + d) ?? []);
+  for (const n0 of napisy) {
+    let n = n0;
+    const obok = wPoblizu(n).filter((o) => Math.abs(o.y - n.y) < 0.6 && Math.abs(o.r - n.r) < 0.5);
+    if (obok.some((o) => Math.abs(o.x - n.x) < 0.8 && Math.abs(o.w - n.w) < 1.5 && o.t.trim() === n.t.trim())) continue;
+    const p = obok.find((o) => o.x < n.x + 0.5 && o.x + o.w - n.x > 0.35 * n.r && o.x + o.w < n.x + n.w + 1);
+    if (p && /\d/.test(p.t + n.t)) {
+      const zakladka = p.x + p.w - n.x, poprzedni = p.t.trimEnd(), nastepny = n.t.trimStart();
+      let ile = 0;
+      for (let k = 1; k <= Math.min(poprzedni.length, nastepny.length); k++) if (poprzedni.endsWith(nastepny.slice(0, k))) ile = k;
+      n = ile > 0 ? { ...n, t: nastepny.slice(ile), x: p.x + p.w, w: Math.max(0.1, n.w - zakladka) } : { ...n, t: `${NIECZYTELNY}${n.t}` };
+      if (!n.t.trim()) continue;
+    }
+    wynik.push(n);
+    const k = Math.round(n.y);
+    wiersze.set(k, [...(wiersze.get(k) ?? []), n]);
+  }
+  return wynik;
+}
+
 function elementy(strona: Strona, Rm: number): El[] {
   const el: El[] = [];
   const kawalki: { t: string; x0: number; x1: number; dol: number; gora: number }[] = [];
   let doklejony = '';
-  for (const surowyNapis of strona.napisy) {
+  for (const surowyNapis of bezZakladek(strona.napisy)) {
     const n = { ...surowyNapis, t: doklejony + surowyNapis.t };
     doklejony = doklejonyZnak(n.t);
     if (doklejony) n.t = n.t.trimEnd().slice(0, -doklejony.length);
