@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { nowyProjekt, type Projekt } from '@strzemie/silnik';
+import { geometriaPrzekroju, KSZTALTY, nowyProjekt, PRZEKROJE_DOMYSLNE, type Projekt } from '@strzemie/silnik';
 import { czytnik, silaRozciagania, wierszePretow, wysokoscUzyteczna, type Wiersz } from '../src/przekroj/odczyt.ts';
 import { obrysBetonu, poleWykresu, utworzUklad } from '../src/przekroj/uklad.ts';
 
@@ -60,6 +60,20 @@ describe('układ rysunku', () => {
     // Linia łamana dokłada po cztery punkty na każdym końcu półki.
     const punkty = (bf: number) => obrysBetonu(teowy(bf), utworzUklad(teowy(bf), 308)).match(/[ML]/g)!.length;
     expect(punkty(1200) - punkty(320)).toBe(8);
+  });
+  it.each(KSZTALTY.filter((id) => !id.startsWith('teowy')))('%s: rysunek zajmuje tyle, ile beton w skali, z pustym otworem', (id) => {
+    const p = PRZEKROJE_DOMYSLNE[id];
+    const u = utworzUklad(p, 308);
+    const petle = obrysBetonu(p, u).split('M').slice(1);
+    expect(petle).toHaveLength(id === 'skrzynkowy' ? 2 : 1);
+    if (id === 'prostokat') return;
+    const pole = petle.reduce((s, petla) => {
+      const q = petla.replace('Z', '').split('L').map((w) => w.split(' ').map(Number) as [number, number]);
+      return s + q.reduce((a, [x, y], i) => a + (x * q[(i + 1) % q.length]![1] - q[(i + 1) % q.length]![0] * y) / 2, 0);
+    }, 0);
+    expect(Math.abs(pole) / u.skala ** 2 / geometriaPrzekroju(p).A).toBeCloseTo(1, 2);
+    expect(u.z(geometriaPrzekroju(p).szerokoscCalkowita.od)).toBeGreaterThanOrEqual(u.przekroj.od);
+    expect(u.z(geometriaPrzekroju(p).szerokoscCalkowita.do)).toBeLessThanOrEqual(u.przekroj.do);
   });
   it('rysuje osobno stronę ściskaną i rozciąganą', () => {
     const p = { ksztalt: 'prostokat', b: 300, h: 500 } as const;

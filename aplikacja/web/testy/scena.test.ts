@@ -1,6 +1,7 @@
 import { PerspectiveCamera, Ray, Vector2, Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
-import { nowyProjekt, zbudujModel, type PolaStanu, type Projekt } from '@strzemie/silnik';
+import { KSZTALTY, nowyProjekt, PRZEKROJE_DOMYSLNE, zbudujModel, type PolaStanu, type Projekt } from '@strzemie/silnik';
+import { geometriaBetonu } from '../src/scena/geometrie.ts';
 import { dopasujKadr, KAT_WIDZENIA, kadrWidoku, krzywa } from '../src/scena/kadr.ts';
 import { dobierzSkaleUgiecia, naPasku, skalaBetonu, zPaska } from '../src/scena/mapy.ts';
 import { rozstawWyposazenie } from '../src/scena/obciazenia.ts';
@@ -85,6 +86,33 @@ describe('zbrojenie', () => {
     expect(przeciecia).toHaveLength(ramiona);
     // Oś skrajnego ramienia: połowa szerokości minus otulina i pół średnicy.
     expect(Math.max(...przeciecia)).toBeCloseTo(0.15 - 0.025 - 0.004);
+  });
+});
+
+describe('bryła betonu', () => {
+  it.each(KSZTALTY)('%s: zamyka dokładnie tyle betonu, ile liczy silnik, także wokół otworu skrzynki', (id) => {
+    const { geometria } = zmieniony((p) => ({ ...p, przekroj: PRZEKROJE_DOMYSLNE[id] }));
+    const siatka = geometriaBetonu(geometria, 6);
+    const p = siatka.getAttribute('position');
+    const n = siatka.getAttribute('normal');
+    const w = (i: number) => new Vector3().fromBufferAttribute(p, siatka.index!.getX(i));
+    let objetosc = 0;
+    for (let i = 0; i < siatka.index!.count; i += 3) {
+      const [a, b, c] = [w(i), w(i + 1), w(i + 2)];
+      objetosc += a.dot(new Vector3().crossVectors(b, c)) / 6;
+      // Trójkąt i jego normalna patrzą w tę samą stronę, inaczej ściana byłaby ciemna.
+      const kierunek = new Vector3().crossVectors(b.sub(a), c.sub(a));
+      expect(kierunek.dot(new Vector3().fromBufferAttribute(n, siatka.index!.getX(i)))).toBeGreaterThan(0);
+    }
+    expect(objetosc / ((geometria.A / 1e6) * 6)).toBeCloseTo(1, 5);
+  });
+  it('w skrzynce każda ścianka ma własne strzemię', () => {
+    const model = zmieniony((p) => ({ ...p, przekroj: PRZEKROJE_DOMYSLNE.skrzynkowy }));
+    const z = osieStrzemienia(model, 8, 2).map((os) => os.map((q) => q.z));
+    expect(z).toHaveLength(2);
+    // Skrzynka 600, ścianki 150: ramiona między licami, z otuliną 25 mm i połową średnicy.
+    expect([Math.min(...z[0]!), Math.max(...z[0]!)].map((v) => Math.round(v * 1000))).toEqual([-271, -179]);
+    expect([Math.min(...z[1]!), Math.max(...z[1]!)].map((v) => Math.round(v * 1000))).toEqual([179, 271]);
   });
 });
 

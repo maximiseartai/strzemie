@@ -81,7 +81,7 @@ export function fywd({ stalStrzemion, projekt: { parametry: p } }: Model, slad?:
 /** Współczynnik osłabienia betonu zarysowanego ukośnie. */
 export function ni({ beton }: Model, slad?: Krok[]): number {
   const wynik = 0.6 * (1 - beton.fck / 250);
-  if (brakuje(slad, String.raw`\nu`)) {
+  if (slad && brakuje(slad, String.raw`\nu`)) {
     slad.push({
       symbol: String.raw`\nu`, punkt: '6.2.2(6) (6.6N)', jednostka: '', wynik,
       opis: 'Beton przecięty ukośnymi rysami jest słabszy na ściskanie, a ten współczynnik mówi, ile z jego wytrzymałości zostaje.',

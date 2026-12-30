@@ -35,7 +35,14 @@ Program nie zawiera AI, losowości bez jawnego ziarna ani zapytań do zewnętrzn
 ## Kontrakt modułów silnika
 
 ```ts
-// model.ts, przekroj/geometria.ts, materialy.ts, schemat.ts, wyniki.ts: fundament, gotowe
+// model.ts, przekroj/, materialy.ts, schemat.ts, wyniki.ts: fundament, gotowe
+
+// przekroj/geometria.ts  geometriaPrzekroju(przekroj): Geometria. Jedyne miejsce, które zna kształty. Pasma służą tylko do całek
+//                        naprężeń, a szerokość b(y), obrys, otwór, środniki i półki są dokładne i biorą je też rysunki 2D i 3D.
+//                        Nowy kształt to wariant w schemacie i gałąź w `opiszKsztalt`. Reszta silnika pyta o środniki i półki, nie o nazwę.
+// przekroj/prety.ts      rozmiescPrety(projekt): położenia prętów w środnikach i półkach
+// przekroj/rury.ts       podziały na rury do skręcania, 6.3.1(3) i 6.3.2(1). Wybiera z nich sgn/skrecanie.ts
+// przekroj/uwagi.ts      czego przy danym kształcie program nie liczy
 
 // statyka/belka.ts
 interface Przypadek { idObciazenia: string; dzialanie: IdOddzialywania; przeslo: number | null; sily: SilyWewnetrzne; ugiecie: Tablica; reakcje: Reakcja[] }
@@ -49,12 +56,14 @@ function wspolczynnikiStanu(model, przypadki, stan: IdStanu): Float64Array   // 
 function zlozStan(przypadki, wspolczynniki): { sily; ugiecie; reakcje }
 
 // sgn/zginanie.ts     nosnoscZginania(model, sekcja, strona: 'dol' | 'gora', slad?): { MRd; x; epsS; d; z; ... }
+// sgn/scinanie.ts     stykiPolek(model, sekcja, strona), polaczeniePolki(model, sily, slad?): półka ściskana i rozciągana, 6.2.4
 // sgn/scinanie.ts     nosnoscScinania(model, sekcja, sily: { VEd; MEd; TEd }, slad?): { VRdc; VRds; VRdmax; VRd; cotTheta; al }
-// sgn/skrecanie.ts    nosnoscSkrecania(model, sekcja, cotTheta, slad?): { TRdc; TRdmax; TRdsStrzemiona; TRdsPodluzne; TRd; tef; Ak; uk }
+// sgn/skrecanie.ts    nosnoscSkrecania(model, sekcja, cotTheta, slad?): { TRdc; TRdmax; TRdsStrzemiona; TRdsPodluzne; TRd; tef; Ak; uk; rury; udzialy }
 // sgn/konstrukcja.ts  sprawdzeniaKonstrukcyjne(model, obwiednia): Sprawdzenie[]
 // sgn/zakotwienie.ts  dlugoscZakotwienia(model, srednica, warunki, slad?): { lbd; lbrqd; l0 }
 
 // sgu/stan-przekroju.ts  stanPrzekroju(model, sekcja, M, prawo: PrawoMaterialu): StanPrzekroju
+// sgu/naprezenia-styczne.ts  naprezeniaStyczne(model, sekcja, { M, V, T }, zarysowany): NaprezeniaStyczne
 // sgu/pola.ts            polaStanu(model, sily, stan): PolaStanu
 // sgu/rysy.ts, sgu/ugiecia.ts, sgu/reologia.ts (pełzanie, skurcz)
 
@@ -62,6 +71,7 @@ function zlozStan(przypadki, wspolczynniki): { sily; ugiecie; reakcje }
 // nieliniowa/proba.ts      proba(projekt, opcje): Proba
 
 // analizuj.ts  analizuj(projekt): Analiza;  przekrojW(projekt, stan, x): StanPrzekroju;  sladObliczen(projekt, idSprawdzenia): Krok[]
+// porownanie.ts  porownajPrzekroje(projekt, przekroje): PorownanyPrzekroj[];  tenSamBeton(przekroj, ksztalt): TenSamBeton
 // dobor.ts     dobierzZbrojenie(projekt): propozycja prętów i strzemion
 ```
 

@@ -210,8 +210,9 @@ export function nosnoscSkrecania(model: Model, sekcja: Sekcja, cotTheta: number,
 
   const kratownica = Math.min(TRdmax, TRdsStrzemiona, TRdsPodluzne);
   const TRd = lity ? Math.max(TRdc, kratownica) : kratownica;
+  if (!slad) return { ...zastepczy, TRdc, TRdmax, TRdsStrzemiona, TRdsPodluzne, TRd };
   const ogniwa = String.raw`\min(${tex(TRdmax, 2)}; ${tex(TRdsStrzemiona, 2)}; ${tex(TRdsPodluzne, 2)})`;
-  slad?.push({
+  slad.push({
     symbol: 'T_{Rd}', punkt: '6.3.2', jednostka: 'kNm', wynik: TRd,
     opis: lity ? 'Nośność na samo skręcanie: najsłabsze z ogniw kratownicy albo beton niezarysowany, gdy przenosi więcej.'
       : 'Nośność na samo skręcanie: najsłabsze z ogniw kratownicy. Samego betonu nie liczymy, bo (6.31) dotyczy przekrojów litych.',

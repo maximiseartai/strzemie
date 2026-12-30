@@ -60,44 +60,52 @@ export function prawoSkrecania(model: Model, sekcja: Sekcja, Ec: number): PrawoS
     : 2 * Ac * Math.min(scianka, (0.6 * Ac) / (x + y)) * 0.2076 * Math.sqrt(fcm);
   const Tcr = beton * (1 + 4 * (roL + roT));
 
-  const wezly: [T: number, skret: number][] = [[0, 0], [Tcr, Tcr / GK1]];
-  let szczyt: PunktKratownicy | null = null;
-  // Siła podłużna rozciąga dół i górę jednakowo, więc liczy się podwojone pole słabszego pasa.
-  const AlSkuteczne = 2 * Math.min(polePasa(model, sekcja, 'dol'), polePasa(model, sekcja, 'gora'));
-  if (At > 0 && AlSkuteczne > 0 && x1 > 0) {
-    const galaz = krzywaKratownicy(model, x, y, AlSkuteczne, At, scianka ?? Infinity);
-    szczyt = galaz.reduce<PunktKratownicy | null>((m, p) => (m && m.T >= p.T ? m : p), null);
-    if (szczyt && szczyt.T > Tcr) {
-      // (16) do (19): prosta po zarysowaniu. Przecina oś momentów w ηTc, bo rdzeń betonu jeszcze pomaga.
-      const he = 1.4 * (roL + roT) * x;
-      const GK2 = (Es * (x1 * y1) ** 2 * Ac) / ((x1 + y1) ** 2 * ((2 * (Es / Ec) * Ac) / ((x1 + y1) * he) + 1 / roL + 1 / roT));
-      const eta = scianka === null ? 2 : 0.57 + 2.86 * Math.min(0.5, scianka / x);
-      const etaTc = eta * ((x * x * y) / 3) * 0.1993 * Math.sqrt(fcm);
-      const naProstej = (T: number) => Math.max(T / GK1, (T - etaTc) / GK2);
-      wezly.push([Tcr * (1 + 1e-9), naProstej(Tcr)]);
-      // Rozdz. 4.5: prosta obowiązuje do płynięcia albo do miejsca, w którym kratownica staje się od niej bardziej podatna.
-      const rosnie = galaz.slice(0, galaz.indexOf(szczyt) + 1);
-      const i = rosnie.findIndex((p, k) => {
-        const dalej = rosnie[k + 1];
-        return p.plynie || !dalej || (dalej.skret - p.skret) / (dalej.T - p.T) > 1 / GK2;
-      });
-      const przejscie = rosnie[i]!;
-      const przesuniecie = przejscie.skret - naProstej(przejscie.T);
-      for (const p of rosnie.slice(i)) {
-        const [T0, skret0] = wezly[wezly.length - 1]!;
-        if (p.T > T0) wezly.push([p.T, Math.max(p.skret - przesuniecie, skret0 * (1 + 1e-9))]);
+  /** Gałąź po zarysowaniu liczy się najdłużej, a zwykłe obciążenie rzadko do niej dochodzi, więc powstaje na żądanie. */
+  const policzPoRysie = () => {
+    const wezly: [T: number, skret: number][] = [[Tcr, Tcr / GK1]];
+    let szczyt: PunktKratownicy | null = null;
+    // Siła podłużna rozciąga dół i górę jednakowo, więc liczy się podwojone pole słabszego pasa.
+    const AlSkuteczne = 2 * Math.min(polePasa(model, sekcja, 'dol'), polePasa(model, sekcja, 'gora'));
+    if (At > 0 && AlSkuteczne > 0 && x1 > 0) {
+      const galaz = krzywaKratownicy(model, x, y, AlSkuteczne, At, scianka ?? Infinity);
+      szczyt = galaz.reduce<PunktKratownicy | null>((m, p) => (m && m.T >= p.T ? m : p), null);
+      if (szczyt && szczyt.T > Tcr) {
+        // (16) do (19): prosta po zarysowaniu. Przecina oś momentów w ηTc, bo rdzeń betonu jeszcze pomaga.
+        const he = 1.4 * (roL + roT) * x;
+        const GK2 = (Es * (x1 * y1) ** 2 * Ac) / ((x1 + y1) ** 2 * ((2 * (Es / Ec) * Ac) / ((x1 + y1) * he) + 1 / roL + 1 / roT));
+        const eta = scianka === null ? 2 : 0.57 + 2.86 * Math.min(0.5, scianka / x);
+        const etaTc = eta * ((x * x * y) / 3) * 0.1993 * Math.sqrt(fcm);
+        const naProstej = (T: number) => Math.max(T / GK1, (T - etaTc) / GK2);
+        wezly.push([Tcr * (1 + 1e-9), naProstej(Tcr)]);
+        // Rozdz. 4.5: prosta obowiązuje do płynięcia albo do miejsca, w którym kratownica staje się od niej bardziej podatna.
+        const rosnie = galaz.slice(0, galaz.indexOf(szczyt) + 1);
+        const i = rosnie.findIndex((p, k) => {
+          const dalej = rosnie[k + 1];
+          return p.plynie || !dalej || (dalej.skret - p.skret) / (dalej.T - p.T) > 1 / GK2;
+        });
+        const przejscie = rosnie[i]!;
+        const przesuniecie = przejscie.skret - naProstej(przejscie.T);
+        for (const p of rosnie.slice(i)) {
+          const [T0, skret0] = wezly[wezly.length - 1]!;
+          if (p.T > T0) wezly.push([p.T, Math.max(p.skret - przesuniecie, skret0 * (1 + 1e-9))]);
+        }
       }
     }
-  }
-  const [TR, skretR] = wezly[wezly.length - 1]!;
-  const niesieKratownica = szczyt !== null && TR > Tcr * (1 + 1e-9);
+    const [TR, skretR] = wezly[wezly.length - 1]!;
+    const niesieKratownica = szczyt !== null && TR > Tcr * (1 + 1e-9);
+    return { wezly, TR, skretR, plynie: niesieKratownica && szczyt!.plynie, cotTheta: niesieKratownica ? szczyt!.cotTheta : 1 };
+  };
+  let policzone: ReturnType<typeof policzPoRysie> | null = null;
+  const poRysie = () => (policzone ??= policzPoRysie());
   return {
     Tcr: Tcr / 1e6,
-    TR: TR / 1e6,
-    plynie: niesieKratownica && szczyt!.plynie,
-    cotTheta: niesieKratownica ? szczyt!.cotTheta : 1,
+    get TR() { return poRysie().TR / 1e6; },
+    get plynie() { return poRysie().plynie; },
+    get cotTheta() { return poRysie().cotTheta; },
     skret(TkNm) {
       const T = TkNm * 1e6;
+      if (T <= Tcr) return (T / GK1) * 1e6;
+      const { wezly, TR, skretR } = poRysie();
       // Ponad nośność belka już nie istnieje. Dalszy wzrost trzyma tylko prawo rosnące.
       if (T >= TR) return (skretR * T * 1e6) / TR;
       const k = wezly.findIndex(([t]) => t > T);
@@ -128,7 +136,7 @@ interface PunktKratownicy {
  */
 function krzywaKratownicy({ beton: { fcm }, stal, stalStrzemion }: Model, x: number, y: number, Al: number, At: number, scianka: number): PunktKratownicy[] {
   const { Es } = stal;
-  const stan = { cL: 0, cT: 0, sigma: 0, Ao: 0, A: 0 };
+  const stan = { cL: 0, cT: 0, sigma: 0, Ao: 0, A: 0, lambda: 2 };
 
   /** Zapisuje do `stan` naprężenie w paśmie i cos²α, sin²α z równowagi prętów i strzemion przy ściance grubości `td`. */
   const przyGrubosci = (eps: number, td: number): number => {
@@ -149,13 +157,15 @@ function krzywaKratownicy({ beton: { fcm }, stal, stalStrzemion }: Model, x: num
       return Math.sqrt(Math.max(1, 2 * A * (1 / stan.cL + 1 / stan.cT) - 0.3));
     };
     // Osłabienie maleje, gdy zakładamy większe, więc rozwiązanie leży między 1 a tym, które daje 1.
-    zero((lambda) => lambda - oslabienie(lambda), 1, oslabienie(1));
+    stan.lambda = zero((lambda) => lambda - oslabienie(lambda), 1, oslabienie(1), stan.lambda);
     stan.Ao = Ao;
     stan.A = A;
     return 1 - stan.cL - stan.cT;
   };
 
   const krzywa: PunktKratownicy[] = [];
+  /** Kolejny punkt krzywej leży blisko poprzedniego, więc szukanie zaczyna się od niego. */
+  let td: number | undefined;
   for (let k = 1; k <= PUNKTY; k++) {
     const eps = (EPS_CU * k) / PUNKTY;
     const najgrubsza = Math.min(0.499 * x, scianka);
@@ -168,7 +178,7 @@ function krzywaKratownicy({ beton: { fcm }, stal, stalStrzemion }: Model, x: num
       krzywa.push({ T: 2 * Ao * najgrubsza * sigma * sc, skret: eps / (2 * najgrubsza * sc), cotTheta: Math.sqrt(cL / cT), plynie: false });
       continue;
     }
-    const td = zero((t) => przyGrubosci(eps, t), 1e-3 * x, najgrubsza);
+    td = zero((t) => przyGrubosci(eps, t), 1e-3 * x, najgrubsza, td);
     const { cL, cT, sigma, Ao, A } = stan;
     const epsL = (A / cL - 0.5) * eps;
     const epsT = (A / cT - 0.5) * eps;
@@ -191,25 +201,39 @@ function srednieNaprezenie(eps: number, lambda: number): number {
   return (1 - q) * (1 - 1 / (3 * e)) + q * e * (1 - e / 3);
 }
 
-/** Miejsce zerowe funkcji rosnącej metodą Illinois. Ostatnie wywołanie `f` jest w zwróconym punkcie. */
-function zero(f: (v: number) => number, od: number, do_: number): number {
-  let [a, b] = [od, do_];
+/**
+ * Miejsce zerowe funkcji rosnącej metodą Illinois. Ostatnie wywołanie `f` jest w zwróconym punkcie.
+ * @param start przybliżone rozwiązanie. Gdy zero leży w jego pobliżu, szukamy tylko tam.
+ */
+function zero(f: (v: number) => number, od: number, do_: number, start = Infinity): number {
+  let [a, b] = [Math.max(od, 0.9 * start), Math.min(do_, 1.1 * start)];
+  const blisko = a < b;
+  if (!blisko) [a, b] = [od, do_];
   let [fa, fb] = [f(a), f(b)];
+  if (blisko && (fa >= 0 || fb <= 0)) {
+
+    if (fa >= 0) [a, b, fa, fb] = [od, a, f(od), fa];
+    else [a, b, fa, fb] = [b, do_, fb, f(do_)];
+  }
   if (fa >= 0) {
     f(a);
     return a;
   }
   let v = b;
+  let poprzednia = 0;
   for (let i = 0; i < 60; i++) {
     v = (a * fb - b * fa) / (fb - fa);
     const fv = f(v);
     if (Math.abs(fv) < 1e-9 || b - a < 1e-12 * b) break;
+    // Koniec, który nie ruszył się dwa razy z rzędu, traci połowę wagi. Bez tego sieczna zbiega się z jednej strony, czyli wolno.
     if (fv > 0) {
       [b, fb] = [v, fv];
-      fa /= 2;
+      if (poprzednia > 0) fa /= 2;
+      poprzednia = 1;
     } else {
       [a, fa] = [v, fv];
-      fb /= 2;
+      if (poprzednia < 0) fb /= 2;
+      poprzednia = -1;
     }
   }
   return v;
