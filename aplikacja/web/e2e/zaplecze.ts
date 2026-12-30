@@ -151,14 +151,19 @@ export async function zapisana(page: Page, serwer: Serwer): Promise<Projekt> {
 
 /** Przeciągnięcie myszą, a na ekranie dotykowym palcem. */
 export async function przeciagnij(page: Page, od: Locator, dx: number, dy: number): Promise<void> {
-  // Uchwyt na bryle jedzie razem z belką i kamerą. Na wolnej maszynie trzeba poczekać, aż stanie, inaczej chwyta się puste miejsce.
+  // Uchwyt na bryle ustawia się dopiero w narysowanej klatce, a na wolnej maszynie klatka trwa prawie sekundę. Dlatego czekamy na klatki, nie na czas.
   let r = (await od.boundingBox())!;
   await expect.poll(async () => {
+    await page.evaluate(() => new Promise<void>((gotowe) => {
+      let klatek = 0;
+      const nastepna = () => { if (++klatek === 5) gotowe(); else requestAnimationFrame(nastepna); };
+      requestAnimationFrame(nastepna);
+    }));
     const teraz = (await od.boundingBox())!;
     const stoi = Math.abs(teraz.x - r.x) < 0.5 && Math.abs(teraz.y - r.y) < 0.5;
     r = teraz;
     return stoi;
-  }, { intervals: [150] }).toBe(true);
+  }).toBe(true);
   const [x, y] = [r.x + r.width / 2, r.y + r.height / 2];
   const kroki = Array.from({ length: 8 }, (_, i) => ({ x: x + (dx * (i + 1)) / 8, y: y + (dy * (i + 1)) / 8 }));
   if (await page.evaluate(() => matchMedia('(pointer: coarse)').matches)) {
