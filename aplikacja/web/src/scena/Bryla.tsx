@@ -330,7 +330,7 @@ function Obraz({
       {obracane && obciazenie ? (
         <UchwytKata
           key={obracane.id} most={most} cel={cel} obracane={obracane} kat={katObciazenia(obciazenie)} obrot={obrotBelki(model.projekt)} nazwa={obciazenie.nazwa || 'Obciążenie'}
-          onKat={(kat) => onKat!(obracane.id, kat, 'nie')} onKoniec={() => onKat!(obracane.id, katObciazenia(obciazenie), 'tak')} onOdwolaj={() => onKat!(obracane.id, katObciazenia(obciazenie), 'odwolaj')}
+          onKat={(kat) => onKat!(obracane.id, kat, 'nie')} onKoniec={(kat) => onKat!(obracane.id, kat, 'tak')} onOdwolaj={() => onKat!(obracane.id, katObciazenia(obciazenie), 'odwolaj')}
         />
       ) : null}
       {onWybor ? (

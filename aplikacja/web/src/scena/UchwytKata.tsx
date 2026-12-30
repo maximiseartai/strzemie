@@ -57,7 +57,8 @@ interface Props {
   obrot: number;
   nazwa: string;
   onKat: (kat: number) => void;
-  onKoniec: () => void;
+  /** Dostaje kąt spod ręki. Belka narysowana na ekranie może być jeszcze o klatkę starsza. */
+  onKoniec: (kat: number) => void;
   onOdwolaj: () => void;
 }
 
@@ -66,7 +67,7 @@ export function UchwytKata({ most, cel, obracane, kat, obrot, nazwa, onKat, onKo
   const luk = useRef<SVGPathElement>(null);
   const kreski = useRef<SVGPathElement>(null);
   const lacznik = useRef<SVGPathElement>(null);
-  const ciagniety = useRef<{ wskaznik: number; dx: number; dy: number; klatka: number; zdarzenie: { x: number; y: number; alt: boolean } | null } | null>(null);
+  const ciagniety = useRef<{ wskaznik: number; dx: number; dy: number; kat: number; klatka: number; zdarzenie: { x: number; y: number; alt: boolean } | null } | null>(null);
 
   const punkt = (k: number, r = obracane.promien): Vector3 => {
     const a = ((k - obrot) * Math.PI) / 180;
@@ -109,9 +110,11 @@ export function UchwytKata({ most, cel, obracane, kat, obrot, nazwa, onKat, onKo
     if (!c?.zdarzenie) return;
     const { x, y, alt } = c.zdarzenie;
     c.zdarzenie = null;
-    const { naEkranie: na, kat: teraz, onKat: zmien } = biezace.current;
-    const nowy = przyciagnijKat(katPodWskaznikiem(na, { x: x + c.dx, y: y + c.dy }, teraz), alt);
-    if (nowy !== teraz) zmien(nowy);
+    const { naEkranie: na, onKat: zmien } = biezace.current;
+    const nowy = przyciagnijKat(katPodWskaznikiem(na, { x: x + c.dx, y: y + c.dy }, c.kat), alt);
+    if (nowy === c.kat) return;
+    c.kat = nowy;
+    zmien(nowy);
   };
   const pusc = (odwolaj: boolean) => {
     const c = ciagniety.current;
@@ -120,7 +123,7 @@ export function UchwytKata({ most, cel, obracane, kat, obrot, nazwa, onKat, onKo
     if (!odwolaj) przetworz();
     ciagniety.current = null;
     if (odwolaj) biezace.current.onOdwolaj();
-    else biezace.current.onKoniec();
+    else biezace.current.onKoniec(c.kat);
   };
   // Esc w trakcie wraca do kąta sprzed ruchu. Musi zadziałać przed skrótem, który zamyka panel.
   useEffect(() => {
@@ -145,7 +148,7 @@ export function UchwytKata({ most, cel, obracane, kat, obrot, nazwa, onKat, onKo
     e.preventDefault();
     // Kółko zostaje pod palcem tam, gdzie je złapano, a nie przeskakuje na jego środek.
     const p = biezace.current.naEkranie(kat);
-    ciagniety.current = { wskaznik: e.pointerId, dx: p.x - e.clientX, dy: p.y - e.clientY, klatka: 0, zdarzenie: null };
+    ciagniety.current = { wskaznik: e.pointerId, dx: p.x - e.clientX, dy: p.y - e.clientY, kat, klatka: 0, zdarzenie: null };
   };
   const naRuch = (e: PointerEvent) => {
     const c = ciagniety.current;
@@ -171,7 +174,7 @@ export function UchwytKata({ most, cel, obracane, kat, obrot, nazwa, onKat, onKo
         <div
           className={css.kolko} role="slider" tabIndex={0} aria-label={`${nazwa}, kąt od pionu`} aria-valuemin={-180} aria-valuemax={180} aria-valuenow={kat} aria-valuetext={`${zapis(kat, 0)} stopni`}
           onPointerDown={naWcisniecie} onPointerMove={naRuch} onPointerUp={() => pusc(false)} onPointerCancel={() => pusc(true)} onLostPointerCapture={() => pusc(false)}
-          onKeyDown={naKlawisz} onKeyUp={(e) => { if (e.key.startsWith('Arrow') || e.key === 'Home' || e.key === 'End') onKoniec(); }}
+          onKeyDown={naKlawisz} onKeyUp={(e) => { if (e.key.startsWith('Arrow') || e.key === 'Home' || e.key === 'End') onKoniec(kat); }}
         />
       </div>
     </>
