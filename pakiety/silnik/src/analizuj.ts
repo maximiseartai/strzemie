@@ -1,17 +1,21 @@
 /** Całość obliczeń belki: projekt na wejściu, wszystko, co pokazują ekrany, na wyjściu. */
 import { TABELA_ODDZIALYWAN } from './dane/oddzialywania.ts';
 import { zbudujModel, type Model, type Uproszczenia } from './model.ts';
-import { analizaPozarowa, czyPozar, sladPozaru } from './pozar/index.ts';
+import { czyPozar } from './pozar/index.ts';
+import { pozarBelki, sladPozaruBelki } from './pozar/w-pionie.ts';
+import { obrotBelki } from './przekroj/kierunek.ts';
 import { uwagiKsztaltu } from './przekroj/uwagi.ts';
 import type { Obciazenie, Projekt } from './schemat.ts';
 import { czyGraniczny, sladGraniczny, sprawdzeniaGraniczne, uwagiGraniczne, type Kontekst } from './sgn/granice.ts';
+import { pl } from './sgn/wspolne.ts';
 import { nosnosciWzdluz, sladSprawdzenia, type IdSprawdzeniaSgn, type RodzajNosnosci } from './sgn/index.ts';
 import { przygotujUzytkowanie, sladSgu, sprawdzeniaSgu, type Uzytkowanie } from './sgu/index.ts';
 import { naprezeniaStyczne } from './sgu/naprezenia-styczne.ts';
-import { krzywiznaTemperatury, polaStanu, popekaneUkosnie, prawoStanu } from './sgu/pola.ts';
+import { krzywiznaTemperatury, krzywiznaTemperaturyWBok, polaStanu, popekaneUkosnie, prawoStanu } from './sgu/pola.ts';
 import { stanPrzekroju } from './sgu/stan-przekroju.ts';
-import { przypadkiPodstawowe, przypadkiRownowagi, type Przypadek } from './statyka/belka.ts';
-import { obwiedniaReakcji, obwiedniaRownowagi, obwiedniaSgn, wspolczynnikiStanu, zlozStan } from './statyka/kombinacje.ts';
+import { stanPrzekrojuUkosnie } from './sgu/stan-ukosny.ts';
+import { silyBoczneNaStrop, przypadkiPodstawowe, przypadkiRownowagi, type Przypadek } from './statyka/belka.ts';
+import { obwiedniaReakcji, obwiedniaRownowagi, obwiedniaSgn, wspolczynnikiStanu, wyszukiwarka, zlozStan } from './statyka/kombinacje.ts';
 import { uwagiUnoszenia } from './statyka/unoszenie.ts';
 import type { Analiza, IdStanu, Krok, PolaStanu, Reakcja, SilyWewnetrzne, Sprawdzenie, StanPrzekroju, Tablica, Uwaga, WynikAnalizy } from './wyniki.ts';
 
@@ -27,8 +31,8 @@ export function analizuj(projekt: Projekt, uproszczenia?: Uproszczenia): WynikAn
   }
   const przypadki = statyka.wartosc;
   const sgn = obwiedniaSgn(model, przypadki);
-  const nosnosc = nosnosciWzdluz(model, sgn);
-  const pozar = projekt.pozar ? analizaPozarowa(model, { przypadki, sgn, nosnosci: nosnosc.nosnosci }, projekt.pozar) : null;
+  const nosnosc = nosnosciWzdluz(model, sgn, przypadki);
+  const pozar = projekt.pozar ? pozarBelki(model, { przypadki, sgn, nosnosci: nosnosc.nosnosci }, projekt.pozar) : null;
   const uzytkowanie = przygotujUzytkowanie(model, przypadki);
   const { stany, reakcje } = policzStany(model, przypadki, uzytkowanie);
   const sgu = sprawdzeniaSgu(uzytkowanie);
@@ -39,6 +43,7 @@ export function analizuj(projekt: Projekt, uproszczenia?: Uproszczenia): WynikAn
     charakterystyczna: obwiedniaReakcji(model, przypadki, 'charakterystyczna'),
     quasiStala: obwiedniaReakcji(model, przypadki, 'quasiStala'),
   };
+  const strop = silaNaStrop(model, przypadki);
   const najmniejsze = [obwiednieReakcji.sgn, obwiednieReakcji.rownowaga].map((z) => z.map((r) => ({ idPodpory: r.idPodpory, R: r.Rmin })));
   const miarodajne = najwieksze(NOSNOSCI.map((r) => nosnosc.wytezenia[r]));
   const wytezenia = { ...nosnosc.wytezenia, ...sgu.wytezenia, miarodajne };
@@ -52,16 +57,19 @@ export function analizuj(projekt: Projekt, uproszczenia?: Uproszczenia): WynikAn
       VEdMiarodajne: nosnosc.VEdMiarodajne,
       stany,
       nosnosci: nosnosc.nosnosci,
+      nosnosciBok: nosnosc.nosnosciBok ?? null,
       wytezenia,
       reakcje,
       obwiednieReakcji,
       sprawdzenia: [...nosnosc.sprawdzenia, ...sprawdzeniaGraniczne(graniczne), ...sgu.sprawdzenia, ...(pozar?.sprawdzenia ?? [])],
       zapas: policzZapas(nosnosc.sprawdzenia.filter((s) => (NOSNOSCI as readonly string[]).includes(s.id))),
       uwagi: [
-        ...uwagiObciazen(projekt), ...uwagiMaterialow(model), ...uwagiUnoszenia(projekt.belka.podpory, najmniejsze), ...nosnosc.uwagi,
+        ...uwagiObciazen(projekt), ...uwagiMaterialow(model), ...uwagiKierunkow(model, strop), ...uwagiUnoszenia(projekt.belka.podpory, najmniejsze), ...nosnosc.uwagi,
         ...uwagiKsztaltu(model, sgn, nosnosc.nosnosci), ...uwagiGraniczne(graniczne), ...sgu.uwagi, ...(pozar?.uwagi ?? []),
       ],
       pozar,
+      krzywe: nosnosc.krzywe ?? null,
+      strop,
     },
   };
 }
@@ -72,6 +80,12 @@ export function przekrojW({ model, analiza }: Policzona, stan: IdStanu, x: numbe
   const i = stacjaPrzy(model.x, x);
   const sekcja = model.sekcje[model.sekcjaStacji[i]!]!;
   const [M, V, T] = [pola.sily.M[i]!, pola.sily.V[i]!, pola.sily.T[i]!];
+  if (model.przestrzen) {
+    const bok = pola.sily.bok ? { M: pola.sily.bok.M[i]!, V: pola.sily.bok.V[i]! } : null;
+    const przekroj = stanPrzekrojuUkosnie(model, sekcja, { N: pola.sily.N?.[i] ?? 0, M, Mbok: bok?.M ?? 0 }, prawoStanu(model, stan), pola.zarysowany[i] === 1);
+    const tau = naprezeniaStyczne(model, sekcja, { M, V, T, yOsi: przekroj.yOsi, bok }, pola.zarysowany[i] !== 0);
+    return { ...przekroj, tau, x: model.x[i]! };
+  }
   const przekroj = stanPrzekroju(model, sekcja, M, prawoStanu(model, stan), pola.zarysowany[i] === 1);
   // Po samej rysie ukośnej siłę poprzeczną też przenosi już kratownica.
   const tau = naprezeniaStyczne(model, sekcja, { M, V, T, yOsi: przekroj.yOsi }, pola.zarysowany[i] !== 0);
@@ -85,7 +99,7 @@ export function sladObliczen({ model, analiza }: Policzona, idSprawdzenia: strin
   if (czyPozar(idSprawdzenia)) {
     const [statyka, ustawienia] = [przypadkiPodstawowe(model), model.projekt.pozar];
     return statyka.ok && ustawienia
-      ? sladPozaru(model, { przypadki: statyka.wartosc, sgn: analiza.sgn, nosnosci: analiza.nosnosci }, ustawienia, idSprawdzenia) : [];
+      ? sladPozaruBelki(model, { przypadki: statyka.wartosc, sgn: analiza.sgn, nosnosci: analiza.nosnosci }, ustawienia, idSprawdzenia) : [];
   }
   if (sprawdzenie.grupa !== 'uzytkowalnosc' && !czyGraniczny(idSprawdzenia)) return sladSprawdzenia(model, analiza.sgn, idSprawdzenia as IdSprawdzeniaSgn);
   const statyka = przypadkiPodstawowe(model);
@@ -103,7 +117,10 @@ function policzStany(model: Model, przypadki: Przypadek[], uzytkowanie: Uzytkowa
   };
   const zwykly = (stan: IdStanu) => licz(stan, (wspolczynniki, sily) => {
     const udzial = (id: string) => wspolczynniki[przypadki.findIndex((p) => p.idObciazenia === id)] ?? 0;
-    return polaStanu(model, sily, stan, { wymuszona: krzywiznaTemperatury(model, udzial) });
+    const wymuszona = krzywiznaTemperatury(model, udzial);
+    if (!model.przestrzen) return polaStanu(model, sily, stan, { wymuszona });
+    const opcje = { wymuszona, wymuszonaBok: krzywiznaTemperaturyWBok(model, udzial) };
+    return stan === 'charakterystyczna' ? uzytkowanie.polaCharakterystyczne!(sily, opcje) : polaStanu(model, sily, stan, opcje);
   });
   const [teraz, sgn, charakterystyczna] = [zwykly('teraz'), zwykly('sgn'), zwykly('charakterystyczna')];
   // Rysa otwarta przez pełne obciążenie zostaje także wtedy, gdy działa już tylko jego stała część.
@@ -165,6 +182,32 @@ function uwagiObciazen({ obciazenia, belka: { dlugosc } }: Projekt): Uwaga[] {
     }
     return [];
   });
+}
+
+/** Największe obliczeniowe obciążenie boczne, które przejmuje strop. */
+function silaNaStrop(model: Model, przypadki: readonly Przypadek[]): NonNullable<Analiza['strop']> | null {
+  const boczne = silyBoczneNaStrop(model);
+  if (!boczne) return null;
+  const { zakres } = wyszukiwarka(model, przypadki, 'sgn');
+  const naj = (t: Tablica[]) => { const { min, max } = zakres(t); return max.reduce((m, v, i) => Math.max(m, v, -min[i]!), 0); };
+  return { q: naj(boczne.q), P: naj(boczne.P) };
+}
+
+function uwagiKierunkow({ projekt, przestrzen, beton, geometria }: Model, strop: Analiza['strop']): Uwaga[] {
+  if (!przestrzen) return [];
+  const uwagi: Uwaga[] = [];
+  if (strop) {
+    const sily = [...(strop.q > 1e-6 ? [`${pl(strop.q, 1)} kN/m`] : []), ...(strop.P > 1e-6 ? [`${pl(strop.P, 1)} kN w jednym miejscu`] : [])];
+    if (sily.length > 0) uwagi.push({ poziom: 'informacja', pole: 'belka.stezonaZBoku', tresc: `Strop trzyma belkę z boku i przejmuje siłę poziomą, obliczeniowo do ${sily.join(' i ')}. Belka się od niej w bok nie zgina. Sprawdź, czy przeniesie ją strop i jego połączenie z belką.` });
+  }
+  if (obrotBelki(projekt) !== 0) {
+    uwagi.push({ poziom: 'informacja', pole: 'belka.obrot', tresc: 'Belka jest obrócona, więc „w pionie” i „w bok” liczą się względem jej przekroju. Podpory też trzymają ją w tych kierunkach.' });
+  }
+  const chlodzenie = projekt.obciazenia.some((o) => o.rodzaj === 'temperatura' && (o.rownomierna ?? 0) < 0);
+  if (chlodzenie && przestrzen.N) {
+    uwagi.push({ poziom: 'informacja', pole: 'obciazenia', tresc: `Ochłodzona belka chce się skrócić, a podpory jej nie dają. Siła rośnie tylko do ${pl((beton.fctm * geometria.A) / 1000)} kN, bo wtedy beton pęka i ją zwalnia.` });
+  }
+  return uwagi;
 }
 
 /** Zakres normy, PN-EN 1992-1-1 3.2.2(3): f_yk od 400 do 600 MPa i stal żebrowana. */

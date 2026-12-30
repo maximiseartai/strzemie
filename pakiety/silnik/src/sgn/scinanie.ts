@@ -5,7 +5,7 @@
  */
 import type { Model, Sekcja } from '../model.ts';
 import type { Krok } from '../wyniki.ts';
-import { polePasa, przekrojZastepczy, silaWSciance, wysokoscRury } from './skrecanie.ts';
+import { polePasa, przekrojZastepczy, silaWSciance, wysokoscRury, type PrzekrojZastepczy } from './skrecanie.ts';
 import { fcd, fctd, fyd, fywd, ni, polePretow, polozeniePreta, tex, wysokoscUzyteczna, type Strona } from './wspolne.ts';
 import { nosnoscZginania } from './zginanie.ts';
 
@@ -20,7 +20,63 @@ export interface SilyPrzekroju {
   Asl?: number;
   /** Nośność na zginanie tej strony, kNm, gdy jest już policzona. Potrzebna tylko do doboru kąta przy skręcaniu. */
   MRd?: number;
+  /** Siła podłużna w tym miejscu, kN, dodatnia = rozciąganie. Brak = belka jej nie ma. */
+  N?: ZakresSily;
+  /** Ramię sił, mm, gdy siła podłużna zmienia je względem 0,9·d. */
+  z?: number;
+  /** Pochylenie krzyżulców, gdy wybrano je już dla obu kierunków razem. */
+  cotTheta?: number;
 }
+
+/** Najmniejsza i największa siła, kN. */
+export interface ZakresSily {
+  min: number;
+  max: number;
+}
+
+/** Średnie naprężenie od siły podłużnej, MPa, ściskanie dodatnie jak w 6.2.2(1). */
+const sigmaCp = (model: Model, N: number): number => (-N * 1e3) / model.geometria.A;
+
+/** Współczynnik k_1 z 6.2.2(1): ile z tego naprężenia pomaga betonowi przy ścinaniu. */
+const K1_PODLUZNEJ = 0.15;
+
+/**
+ * Dodatek do naprężenia, które beton przenosi bez strzemion, MPa. Ściskanie pomaga, a rozciąganie szkodzi. Bierzemy najmniej korzystną siłę.
+ */
+function wplywNaBeton(model: Model, N: ZakresSily, slad?: Krok[]): number {
+  const [cp, granica] = [sigmaCp(model, N.max), 0.2 * fcd(model)];
+  const wynik = Math.min(cp, granica);
+  slad?.push({
+    symbol: String.raw`\sigma_{cp}`, punkt: '6.2.2(1)', jednostka: 'MPa', wynik,
+    opis: `Średnie naprężenie od siły podłużnej. ${wynik >= 0 ? 'Ściskanie zamyka rysy ukośne, więc pomaga.' : 'Rozciąganie otwiera rysy ukośne, więc zmniejsza nośność.'}`,
+    wzor: String.raw`\sigma_{cp} = \min(\frac{N_{Ed}}{A_c}; 0{,}2 \cdot f_{cd})`,
+    podstawienie: String.raw`\min(\frac{${tex(-N.max, 2)} \cdot 10^{3}}{${tex(model.geometria.A, 0)}}; ${tex(granica, 2)})`,
+  });
+  return K1_PODLUZNEJ * wynik;
+}
+
+/**
+ * Osłabienie krzyżulców przez duże ściskanie, (6.11N). Norma pozwala też na wzrost powyżej 1, ale tylko w konstrukcjach sprężonych,
+ * więc w zwykłym żelbecie go nie bierzemy.
+ */
+export function alfaCw(model: Model, N: ZakresSily | undefined, slad?: Krok[]): number {
+  if (!N) return 1;
+  const wzgledne = Math.max(0, sigmaCp(model, N.min)) / fcd(model);
+  const wynik = Math.max(0, Math.min(1, 2.5 * (1 - wzgledne)));
+  if (slad && wynik < 1) {
+    slad.push({
+      symbol: String.raw`\alpha_{cw}`, punkt: '6.2.3(3) (6.11.cN)', jednostka: '', wynik,
+      opis: 'Duża siła ściskająca zajmuje część wytrzymałości betonu, więc na ukośne krzyżulce zostaje mniej.',
+      wzor: String.raw`\alpha_{cw} = \min(1; 2{,}5 \cdot (1 - \frac{\sigma_{cp}}{f_{cd}}))`,
+      podstawienie: String.raw`\min(1; 2{,}5 \cdot (1 - ${tex(wzgledne, 3)}))`,
+    });
+  }
+  return wynik;
+}
+
+/** O ile siła podłużna podnosi albo obniża moment rysujący od skręcania. Wynika z naprężeń głównych, norma tego nie mówi. */
+export const wplywNaRyseSkretna = (model: Model, N: ZakresSily | undefined): number =>
+  (N ? Math.sqrt(Math.max(0, 1 + sigmaCp(model, N.max) / fctd(model))) : 1);
 
 export interface NosnoscScinania {
   strona: Strona;
@@ -47,7 +103,7 @@ export function nosnoscScinania(model: Model, sekcja: Sekcja, sily: SilyPrzekroj
     return { strona, d, VRdc: 0, VRds: 0, VRdmax: 0, VRd: 0, cotTheta: wGranicach(model, 1), al: 0 };
   }
   const { bw } = model.geometria;
-  const VRdc = nosnoscBezStrzemion(model, d, sily.Asl ?? polePretow(model, sekcja, strona), slad);
+  const VRdc = nosnoscBezStrzemion(model, { b: bw, d, Asl: sily.Asl ?? polePretow(model, sekcja, strona), N: sily.N }, slad);
   const nu = ni(model, slad);
   const fc = fcd(model, slad);
 
@@ -66,17 +122,22 @@ export function nosnoscScinania(model: Model, sekcja: Sekcja, sily: SilyPrzekroj
     return { strona, d, VRdc, VRds: 0, VRdmax, VRd: VRdc, cotTheta: wGranicach(model, 1), al: d };
   }
 
-  const z = 0.9 * d;
-  slad?.push({
+  const z = sily.z ?? 0.9 * d;
+  slad?.push(sily.z !== undefined && sily.z < 0.9 * d - 1e-9 ? {
+    symbol: 'z', punkt: '6.2.3(1)', jednostka: 'mm', wynik: z,
+    opis: 'Ramię sił w kratownicy. Siła ściskająca powiększa strefę ściskaną, więc 0,9 wysokości użytecznej maleje tak samo jak ramię sił w stanie granicznym.',
+    wzor: String.raw`z = 0{,}9 \cdot d \cdot \frac{z(N_{Ed})}{z(0)}`, podstawienie: String.raw`0{,}9 \cdot ${tex(d)} \cdot ${tex(z / (0.9 * d), 3)}`,
+  } : {
     symbol: 'z', punkt: '6.2.3(1)', jednostka: 'mm', wynik: z,
     opis: 'Ramię sił w kratownicy. Przy zwykłym zginaniu norma pozwala przyjąć 0,9 wysokości użytecznej.',
     wzor: String.raw`z = 0{,}9 \cdot d`, podstawienie: String.raw`0{,}9 \cdot ${tex(d)}`,
   });
   const fyw = fywd(model, slad);
-  const cotTheta = dobierzKat(model, sekcja, strona, z, sily, slad);
+  const cotTheta = sily.cotTheta ?? dobierzKat(model, sekcja, strona, z, sily, slad);
+  const alfa = alfaCw(model, sily.N, slad);
 
   const VRds = ((s.Asw / s.rozstaw) * z * fyw * cotTheta) / 1e3;
-  const VRdmax = (bw * z * nu * fc) / (cotTheta + 1 / cotTheta) / 1e3;
+  const VRdmax = (alfa * bw * z * nu * fc) / (cotTheta + 1 / cotTheta) / 1e3;
   const VRd = Math.max(VRdc, Math.min(VRds, VRdmax));
   const al = (z * cotTheta) / 2;
   slad?.push(
@@ -89,8 +150,8 @@ export function nosnoscScinania(model: Model, sekcja: Sekcja, sily: SilyPrzekroj
     {
       symbol: 'V_{Rd,max}', punkt: '6.2.3(3) (6.9)', jednostka: 'kN', wynik: VRdmax,
       opis: 'Siła poprzeczna, przy której miażdżą się ukośne krzyżulce betonowe. Gęstsze strzemiona już tu nie pomogą.',
-      wzor: String.raw`V_{Rd,max} = \frac{b_w \cdot z \cdot \nu \cdot f_{cd}}{\cot\theta + \tan\theta}`,
-      podstawienie: String.raw`\frac{${tex(bw)} \cdot ${tex(z)} \cdot ${tex(nu, 3)} \cdot ${tex(fc, 2)}}{${tex(cotTheta, 3)} + \frac{1}{${tex(cotTheta, 3)}}} \cdot 10^{-3}`,
+      wzor: String.raw`V_{Rd,max} = \frac{${alfa < 1 ? String.raw`\alpha_{cw} \cdot ` : ''}b_w \cdot z \cdot \nu \cdot f_{cd}}{\cot\theta + \tan\theta}`,
+      podstawienie: String.raw`\frac{${alfa < 1 ? String.raw`${tex(alfa, 3)} \cdot ` : ''}${tex(bw)} \cdot ${tex(z)} \cdot ${tex(nu, 3)} \cdot ${tex(fc, 2)}}{${tex(cotTheta, 3)} + \frac{1}{${tex(cotTheta, 3)}}} \cdot 10^{-3}`,
     },
     {
       symbol: 'V_{Rd}', punkt: '6.2.1(3), 6.2.3(3)', jednostka: 'kN', wynik: VRd,
@@ -108,14 +169,24 @@ export function nosnoscScinania(model: Model, sekcja: Sekcja, sily: SilyPrzekroj
   return { strona, d, VRdc, VRds, VRdmax, VRd, cotTheta, al };
 }
 
-/** Wzory (6.2.a) i (6.2.b) bez siły podłużnej, kN. */
-function nosnoscBezStrzemion(model: Model, d: number, Asl: number, slad?: Krok[]): number {
-  const { beton: { fck }, geometria: { bw }, projekt: { parametry: { gammaC } } } = model;
+/** Pas betonu, który przenosi ścinanie bez strzemion: szerokość, wysokość użyteczna i pręty rozciągane, mm i mm². */
+interface PasScinany {
+  b: number;
+  d: number;
+  Asl: number;
+  N?: ZakresSily | undefined;
+}
+
+/** Wzory (6.2.a) i (6.2.b), kN. */
+export function nosnoscBezStrzemion(model: Model, { b, d, Asl, N }: PasScinany, slad?: Krok[]): number {
+  const { beton: { fck }, projekt: { parametry: { gammaC } } } = model;
   const k = Math.min(2, 1 + Math.sqrt(200 / d));
-  const rho = Math.min(0.02, Asl / (bw * d));
+  const rho = Math.min(0.02, Asl / (b * d));
   const C = 0.18 / gammaC;
   const vmin = 0.035 * k ** 1.5 * Math.sqrt(fck);
-  const VRdc = (Math.max(C * k * Math.cbrt(100 * rho * fck), vmin) * bw * d) / 1e3;
+  const zPodluzna = N ? wplywNaBeton(model, N, slad) : 0;
+  const vBetonu = Math.max(C * k * Math.cbrt(100 * rho * fck), vmin);
+  const VRdc = N ? (Math.max(0, vBetonu + zPodluzna) * b * d) / 1e3 : (vBetonu * b * d) / 1e3;
   slad?.push(
     {
       symbol: 'k', punkt: '6.2.2(1)', jednostka: '', wynik: k,
@@ -127,7 +198,7 @@ function nosnoscBezStrzemion(model: Model, d: number, Asl: number, slad?: Krok[]
       symbol: String.raw`\rho_l`, punkt: '6.2.2(1), rys. 6.3', jednostka: '', wynik: rho,
       opis: 'Stopień zbrojenia podłużnego. Liczą się tylko pręty rozciągane, zakotwione poza tym przekrojem.',
       wzor: String.raw`\rho_l = \min(\frac{A_{sl}}{b_w \cdot d}; 0{,}02)`,
-      podstawienie: String.raw`\min(\frac{${tex(Asl)}}{${tex(bw)} \cdot ${tex(d)}}; 0{,}02)`,
+      podstawienie: String.raw`\min(\frac{${tex(Asl)}}{${tex(b)} \cdot ${tex(d)}}; 0{,}02)`,
     },
     {
       symbol: 'v_{min}', punkt: '6.2.2(1) (6.3N)', jednostka: 'MPa', wynik: vmin,
@@ -138,14 +209,18 @@ function nosnoscBezStrzemion(model: Model, d: number, Asl: number, slad?: Krok[]
     {
       symbol: 'V_{Rd,c}', punkt: '6.2.2(1) (6.2.a), (6.2.b)', jednostka: 'kN', wynik: VRdc,
       opis: 'Siła poprzeczna, którą przeniesie sam beton, bez strzemion.',
-      wzor: String.raw`V_{Rd,c} = \max(\frac{0{,}18}{\gamma_C} \cdot k \cdot (100 \cdot \rho_l \cdot f_{ck})^{1/3}; v_{min}) \cdot b_w \cdot d`,
-      podstawienie: String.raw`\max(\frac{0{,}18}{${tex(gammaC, 2)}} \cdot ${tex(k, 3)} \cdot (100 \cdot ${tex(rho, 5)} \cdot ${tex(fck)})^{1/3}; ${tex(vmin, 3)}) \cdot ${tex(bw)} \cdot ${tex(d)} \cdot 10^{-3}`,
+      wzor: N
+        ? String.raw`V_{Rd,c} = (\max(\frac{0{,}18}{\gamma_C} \cdot k \cdot (100 \cdot \rho_l \cdot f_{ck})^{1/3}; v_{min}) + 0{,}15 \cdot \sigma_{cp}) \cdot b_w \cdot d`
+        : String.raw`V_{Rd,c} = \max(\frac{0{,}18}{\gamma_C} \cdot k \cdot (100 \cdot \rho_l \cdot f_{ck})^{1/3}; v_{min}) \cdot b_w \cdot d`,
+      podstawienie: N
+        ? String.raw`(\max(\frac{0{,}18}{${tex(gammaC, 2)}} \cdot ${tex(k, 3)} \cdot (100 \cdot ${tex(rho, 5)} \cdot ${tex(fck)})^{1/3}; ${tex(vmin, 3)}) + (${tex(zPodluzna, 3)})) \cdot ${tex(b)} \cdot ${tex(d)} \cdot 10^{-3}`
+        : String.raw`\max(\frac{0{,}18}{${tex(gammaC, 2)}} \cdot ${tex(k, 3)} \cdot (100 \cdot ${tex(rho, 5)} \cdot ${tex(fck)})^{1/3}; ${tex(vmin, 3)}) \cdot ${tex(b)} \cdot ${tex(d)} \cdot 10^{-3}`,
     },
   );
   return VRdc;
 }
 
-const wGranicach = ({ projekt: { parametry: p } }: Model, cot: number): number =>
+export const wGranicach = ({ projekt: { parametry: p } }: Model, cot: number): number =>
   p.cotTheta ?? Math.min(Math.max(cot, p.cotThetaMin), p.cotThetaMax);
 
 /**
@@ -193,13 +268,7 @@ function dobierzKat(model: Model, sekcja: Sekcja, strona: Strona, z: number, sil
       betonu = Math.max(obieScianki / (bw * z * nuFcd), TEd / (nuFcd * rura.oporBetonu));
     }
     const zBetonu = Math.sqrt(Math.max(0, strzemion / betonu - 1));
-    const fy = fyd(model);
-    const zPretow = Math.min(...(['dol', 'gora'] as const).map((pas) => {
-      const wolne = pas === strona && sily.MEd !== 0
-        ? Math.max(0, 1 - Math.abs(sily.MEd) / (sily.MRd ?? nosnoscZginania(model, sekcja, strona).MRd)) : 1;
-      const pretow = (TEd * rura.uk) / (4 * rura.Ak * fy);
-      return Math.sqrt((strzemion * wolne * polePasa(model, sekcja, pas)) / pretow);
-    }));
+    const zPretow = granicaZPretow(model, sekcja, strona, sily, strzemion, rura);
     cot = Math.min(zBetonu, zPretow);
     slad?.push({
       symbol: String.raw`\cot\theta^*`, punkt: '6.3.2(2), 6.2.3(3)', jednostka: '', wynik: cot,
@@ -216,6 +285,20 @@ function dobierzKat(model: Model, sekcja: Sekcja, strona: Strona, z: number, sil
     podstawienie: String.raw`\min(\max(${tex(cot, 3)}; ${tex(p.cotThetaMin, 2)}); ${tex(p.cotThetaMax, 2)})`,
   });
   return wynik;
+}
+
+/** Największy cot θ, przy którym pręty podłużne jeszcze przeniosą skręcanie. `strzemion` to wykorzystanie strzemion przy cot θ = 1. */
+export function granicaZPretow(
+  model: Model, sekcja: Sekcja, strona: Strona, sily: Pick<SilyPrzekroju, 'MEd' | 'TEd' | 'MRd'>, strzemion: number, rura: Pick<PrzekrojZastepczy, 'uk' | 'Ak'>,
+): number {
+  const TEd = Math.abs(sily.TEd) * 1e6;
+  const fy = fyd(model);
+  return Math.min(...(['dol', 'gora'] as const).map((pas) => {
+    const wolne = pas === strona && sily.MEd !== 0
+      ? Math.max(0, 1 - Math.abs(sily.MEd) / (sily.MRd ?? nosnoscZginania(model, sekcja, strona).MRd)) : 1;
+    const pretow = (TEd * rura.uk) / (4 * rura.Ak * fy);
+    return Math.sqrt((strzemion * wolne * polePasa(model, sekcja, pas)) / pretow);
+  }));
 }
 
 /** Kąt, przy którym belka przeniesie najwięcej samego skręcania. Wielkość momentu na niego nie wpływa. */

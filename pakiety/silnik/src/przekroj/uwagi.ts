@@ -20,7 +20,7 @@ export function uwagiKsztaltu(model: Model, { Tmin, Tmax }: Obwiednia, { TRdc }:
 
   if (p.ksztalt === 'katowy') {
     if (!stezonaZBoku(projekt)) {
-      dodaj('ostrzezenie', 'przekroj.usztywniony', 'Belka kątowa bez podparcia z boku zgina się ukośnie i ucieka w bok. Program tego nie liczy, więc nie podaje nośności na zginanie, a ugięcie i naprężenia są zaniżone. Zaznacz usztywnienie tylko wtedy, gdy belkę trzyma strop.');
+      dodaj('informacja', 'przekroj.usztywniony', 'Belka kątowa bez podparcia z boku zgina się ukośnie i ucieka w bok, nawet gdy obciążenie działa prosto w dół. Program to liczy, więc przenosi ona mniej i ugina się bardziej niż taka sama belka trzymana przez strop. Zaznacz usztywnienie, jeśli strop ją trzyma.');
     }
     if (projekt.ciezarWlasny) {
       dodaj('informacja', 'przekroj', 'Półka leży z jednej strony, więc obciążenie na niej skręca belkę. Wpisz mu przesunięcie od osi środnika. Skręcania od ciężaru samej półki program nie dolicza.');

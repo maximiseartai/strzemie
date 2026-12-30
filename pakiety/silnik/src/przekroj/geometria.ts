@@ -7,6 +7,7 @@
  */
 import type { Przekroj } from '../schemat.ts';
 import { rurySkrzynki, ruryOtwartego, rurySrodnika, ruryTrapezu, type PodzialNaRury } from './rury.ts';
+import { srodekScinania } from './srodek-scinania.ts';
 
 /** Strona przekroju. Przy zginaniu zwykle ta rozciągana. */
 export type Strona = 'dol' | 'gora';
@@ -86,6 +87,13 @@ export interface Geometria {
   /** Środek ciężkości od spodu. */
   yc: number;
   I: number;
+  /** Środek ciężkości w poprzek belki. Różny od zera tylko w kątowym. */
+  zc: number;
+  /** Moment bezwładności przy zginaniu w bok i moment dewiacji ∫y·z dA, oba względem środka ciężkości. Dewiacja jest zerem, gdy przekrój ma oś symetrii. */
+  Ibok: number;
+  D: number;
+  /** Wysokość środka ścinania od spodu: siła boczna przyłożona na tej wysokości nie skręca belki. W poprzek leży on zawsze w z = 0. */
+  readonly yScinania: number;
   /** Obwód zewnętrzny. */
   u: number;
   /** Obwód, przez który beton wysycha. W skrzynce z połową obwodu otworu, bo wewnątrz powietrze prawie się nie wymienia. */
@@ -306,6 +314,14 @@ const obwod = (punkty: readonly Punkt[]): number =>
     return s + Math.hypot(b.y - a.y, b.z - a.z);
   }, 0);
 
+/** Trzy węzły Gaussa na [0, 1]: ścisłe do piątego stopnia, a całki po kawałku o prostych bokach mają najwyżej czwarty. */
+const GAUSS = [[0.5 - Math.sqrt(0.15), 5 / 18], [0.5, 8 / 18], [0.5 + Math.sqrt(0.15), 5 / 18]] as const;
+
+/** Suma całek po kawałkach z funkcji wysokości i obu boków. */
+const calkaPoKawalkach = (kawalki: readonly Kawalek[], f: (y: number, lewy: number, prawy: number) => number): number =>
+  kawalki.reduce((suma, { y0, y1, dol, gora }) => suma + (y1 - y0) * GAUSS.reduce((s, [t, w]) =>
+    s + w * f(y0 + (y1 - y0) * t, dol.od + (gora.od - dol.od) * t, dol.do + (gora.do - dol.do) * t), 0), 0);
+
 export function geometriaPrzekroju(p: Przekroj): Geometria {
   const { kawalki, otwor, srodniki, polki, rury } = opiszKsztalt(p);
   const { h } = p;
@@ -319,6 +335,10 @@ export function geometriaPrzekroju(p: Przekroj): Geometria {
   }
   const yc = moment / A;
   const I = czesci.reduce((s, c) => s + c.I + c.A * (c.y - yc) ** 2, 0);
+  const symetryczny = p.ksztalt !== 'katowy';
+  const zc = symetryczny ? 0 : calkaPoKawalkach(kawalki, (_, a, b) => (b * b - a * a) / 2) / A;
+  const Ibok = calkaPoKawalkach(kawalki, (_, a, b) => (b ** 3 - a ** 3) / 3) - A * zc * zc;
+  const D = symetryczny ? 0 : calkaPoKawalkach(kawalki, (y, a, b) => (y * (b * b - a * a)) / 2) - A * yc * zc;
 
   const szerokoscPasa = ({ y0, y1, b0, b1 }: Pas, y: number) => b0 + ((b1 - b0) * (y - y0)) / (y1 - y0);
   const nad = (y: number): { A: number; S: number } => {
@@ -336,12 +356,20 @@ export function geometriaPrzekroju(p: Przekroj): Geometria {
   const u = obwod(obrys);
   // Odległość osi prętów jest w belce prawie zawsze jedna, a pytamy o nią w każdej stacji.
   const policzoneRury = new Map<number, ReturnType<Geometria['rury']>>();
+  // Środek ścinania liczymy dopiero, gdy ktoś o niego zapyta: zwykła belka zginana w pionie go nie potrzebuje.
+  let yScinania: number | null = null;
   return {
     pasma: pasy.flatMap((q) => schodki(q, p.ksztalt === 'trapezowy' ? SCHODKI.trapez : SCHODKI.skos)),
     pasy, kawalki, h,
     bw: srodniki.reduce((s, q) => s + q.b, 0),
     szerokoscCalkowita: { od: Math.min(...obrys.map((q) => q.z)), do: Math.max(...obrys.map((q) => q.z)) },
-    A, yc, I, u,
+    A, yc, I, zc, Ibok, D, u,
+    get yScinania() {
+      // Prostokąt ma go w połowie wysokości z symetrii.
+      yScinania ??= p.ksztalt === 'prostokat' ? h / 2
+        : srodekScinania(kawalki, { h, najcienszy: Math.min(...srodniki.map((q) => Math.min(q.bDol, q.bGora)), ...polki.map((q) => q.grubosc)), yc, zc, I, Ibok, D });
+      return yScinania;
+    },
     uWysychania: otwor ? u + obwod(otwor) / 2 : u,
     obrys, otwor, srodniki, polki, nad,
     szerokosc: (y) => pasy.reduce((b, q) => (y >= q.y0 && y <= q.y1 ? Math.min(b, szerokoscPasa(q, y)) : b), Infinity),

@@ -3,7 +3,7 @@
  * czterech stanów do oglądania ani obwiedni reakcji, więc ocena trwa połowę tego czasu. Potrzebują jej szukanie granicy i dobór.
  */
 import type { Model } from '../model.ts';
-import { analizaPozarowa } from '../pozar/index.ts';
+import { pozarBelki } from '../pozar/w-pionie.ts';
 import { sprawdzeniaGraniczne } from '../sgn/granice.ts';
 import { nosnosciWzdluz } from '../sgn/index.ts';
 import { przygotujUzytkowanie, sprawdzeniaSgu } from '../sgu/index.ts';
@@ -18,7 +18,7 @@ export interface Ocena extends Podstawa {
 
 export function ocenBelke(model: Model, przypadki: Przypadek[], zUzytkowalnoscia: boolean): Ocena {
   const sgn = obwiedniaSgn(model, przypadki);
-  const analiza = nosnosciWzdluz(model, sgn);
+  const analiza = nosnosciWzdluz(model, sgn, przypadki);
   const { nosnosci } = analiza;
   const { pozar } = model.projekt;
   const sprawdzenia = [...analiza.sprawdzenia, ...sprawdzeniaGraniczne({ model, przypadki, analiza: { sgn, ...analiza } })];
@@ -28,7 +28,7 @@ export function ocenBelke(model: Model, przypadki: Przypadek[], zUzytkowalnoscia
     uzytkowanie.pokazUklad(wspolczynnikiStanu(model, przypadki, 'quasiStala'), new Uint8Array(model.x.length));
     sprawdzenia.push(...sprawdzeniaSgu(uzytkowanie).sprawdzenia);
   }
-  if (pozar) sprawdzenia.push(...analizaPozarowa(model, { przypadki, sgn, nosnosci }, pozar).sprawdzenia);
+  if (pozar) sprawdzenia.push(...pozarBelki(model, { przypadki, sgn, nosnosci }, pozar).sprawdzenia);
   return { model, analiza, sprawdzenia };
 }
 

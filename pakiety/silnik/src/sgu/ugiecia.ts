@@ -1,7 +1,7 @@
 /** Ugięcia wg 7.4: porównanie z L/n w każdym przęśle i na każdym wsporniku oraz metoda smukłości L/d jako informacja. */
 import type { Model } from '../model.ts';
 import { tex, wysokoscUzyteczna, polePretow, type Strona } from '../sgn/wspolne.ts';
-import { podzialZginania, type Odcinek } from '../statyka/uklad.ts';
+import { podzialZginania, podzialZginaniaWBok, type Odcinek } from '../statyka/uklad.ts';
 import type { Krok, Tablica } from '../wyniki.ts';
 
 /** Ugięcie stacji `i` względem cięciwy przęsła, mm, a na wsporniku względem podpory. Osiadanie podpór go nie zmienia. */
@@ -25,32 +25,55 @@ export interface UgieciePrzesla {
   L: number;
   /** Stacja największego ugięcia. */
   stacja: number;
-  /** Największe ugięcie względem cięciwy łączącej podpory, mm. Ujemne = w górę. Strzałka odwrotna jest już odjęta. */
+  /**
+   * Największe ugięcie względem cięciwy łączącej podpory, mm. Ujemne = w górę. Strzałka odwrotna jest już odjęta.
+   * W belce, która wygina się też w bok, to ugięcie wypadkowe, bez znaku.
+   */
   w: number;
   granica: number;
+  /** Składowe ugięcia wypadkowego w tym miejscu, mm. Tylko w belce, która wygina się w bok. */
+  skladowe?: { pion: number; bok: number };
 }
 
-/** @param strzalka o ile szalunek jest wygięty w górę, mm */
-export function ugieciaPrzesel(model: Model, ugiecie: Tablica, strzalka = 0): { przesla: UgieciePrzesla[]; wykorzystanie: Tablica } {
+/** Część belki między podporami trzymającymi ją w bok, w której leży stacja. */
+export function odcinekWBok(model: Model): (i: number) => Odcinek | null {
+  const podzial = podzialZginaniaWBok(model);
+  return (i) => (podzial.ok ? podzial.wartosc.odcinki.find((o) => i >= o.od && i <= o.do) ?? null : null);
+}
+
+/**
+ * @param strzalka o ile szalunek jest wygięty w górę, mm
+ * @param bok ugięcie w bok, mm. Norma nie odróżnia kierunków, więc z granicą porównujemy ugięcie wypadkowe, co jest przyjęciem własnym.
+ */
+export function ugieciaPrzesel(model: Model, ugiecie: Tablica, strzalka = 0, bok?: Tablica | null): { przesla: UgieciePrzesla[]; wykorzystanie: Tablica } {
   const { x, projekt: { parametry } } = model;
   const wykorzystanie = new Float64Array(x.length);
   const podzial = podzialZginania(model);
   if (!podzial.ok) return { przesla: [], wykorzystanie };
+  const wBok = bok ? odcinekWBok(model) : null;
   const przesla = podzial.wartosc.odcinki.map((odcinek, k): UgieciePrzesla => {
     const { od, do: do_, dlugosc, rodzaj } = odcinek;
     const L = rodzaj === 'przeslo' ? dlugosc : 2 * dlugosc;
     const granica = (L * 1000) / parametry.ugiecieGraniczne;
     let stacja = od;
     let w = 0;
+    let skladowe: { pion: number; bok: number } | undefined;
     for (let i = od; i <= do_; i++) {
-      const wzgledne = odCieciwy(x, ugiecie, odcinek, i) - strzalka * ksztaltStrzalki(x, odcinek, i);
+      let wzgledne = odCieciwy(x, ugiecie, odcinek, i) - strzalka * ksztaltStrzalki(x, odcinek, i);
+      if (wBok) {
+        const boczny = wBok(i);
+        const poziome = boczny ? odCieciwy(x, bok!, boczny, i) : 0;
+        const wypadkowe = Math.hypot(wzgledne, poziome);
+        if (wypadkowe > Math.abs(w)) skladowe = { pion: wzgledne, bok: poziome };
+        wzgledne = wypadkowe;
+      }
       wykorzystanie[i] = Math.abs(wzgledne) / granica;
       if (Math.abs(wzgledne) > Math.abs(w)) {
         w = wzgledne;
         stacja = i;
       }
     }
-    return { numer: k + 1, odcinek, L, stacja, w, granica };
+    return { numer: k + 1, odcinek, L, stacja, w, granica, ...(skladowe && { skladowe }) };
   });
   return { przesla, wykorzystanie };
 }

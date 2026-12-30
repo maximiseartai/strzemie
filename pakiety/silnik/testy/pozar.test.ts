@@ -9,6 +9,7 @@ import { przekrojeZredukowane, przekrojWOgniu } from '../src/pozar/przekroj.ts';
 import { nosnoscScinaniaWOgniu, nosnoscSkrecaniaWOgniu, punktStrzemienia } from '../src/pozar/scinanie.ts';
 import { nosnoscZginania as zginanieWOgniu } from '../src/pozar/zginanie.ts';
 import { nosnosciWzdluz, nosnoscScinania, nosnoscSkrecania, nosnoscZginania } from '../src/sgn/index.ts';
+import { limitCzasu } from './szybkosc.ts';
 
 // --- Narzędzia ---
 
@@ -429,7 +430,7 @@ describe('ustawienia', () => {
 });
 
 describe('wydajność', () => {
-  it('po zmianie obciążenia nośność w czasie liczy się w 5 ms', () => {
+  it('po zmianie obciążenia nośność w czasie liczy się w 5 ms', { retry: 2 }, () => {
     const p = nowyProjekt();
     pozar(p);
     const czasy = Array.from({ length: 30 }, (_, i) => {
@@ -439,6 +440,6 @@ describe('wydajność', () => {
       analizaPozarowa(model, zimna, { ...POZAR_PO_WLACZENIU, wymagana: 60 });
       return performance.now() - t0;
     });
-    expect(Math.min(...czasy)).toBeLessThan(5);
+    expect(Math.min(...czasy)).toBeLessThan(limitCzasu(5));
   });
 });

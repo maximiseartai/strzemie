@@ -9,7 +9,11 @@ cd weryfikacja && uv run oblicz.py        # wartości odniesienia, ok. 50 s na 4
 uv run reakcje.py                         # reakcje od pojedynczych obciążeń z PyNite, ok. 1 s
 npx tsx weryfikacja/porownaj.ts           # z katalogu głównego: porównanie z silnikiem, ok. 1 s
 npx tsx weryfikacja/porownaj.ts --belka L047
+cd weryfikacja && uv run przestrzenne.py  # belki zginane w dwóch płaszczyznach, ok. 10 s
+npx tsx weryfikacja/porownaj-przestrzenne.ts
 ```
+
+`npm run weryfikacja` uruchamia oba porównania.
 
 Kod wyjścia porównania: 0 = zgodne, 1 = przekroczona tolerancja albo wielkość bez żadnego porównania, 2 = nie da się porównać.
 
@@ -19,6 +23,7 @@ Kod wyjścia porównania: 0 = zgodne, 1 = przekroczona tolerancja albo wielkoś�
 | `odniesienie/wartosci.json` | wartości w jednostkach i znakach z `wyniki.ts` |
 | `odniesienie/reakcje.json` | reakcje od każdego obciążenia osobno, także stałych pociętych na przęsła |
 | `odniesienie/zgodnosc.json` | wersje bibliotek, wzory zamknięte, różnice między bibliotekami |
+| `odniesienie/przestrzenne.json` | 40 belek z obciążeniem z boku, pod kątem i wzdłuż, razem z wartościami odniesienia |
 | `belki.py`, `geometria.py` | generator zestawu, położenia prętów |
 | `przekroje.py`, `norma.py`, `statyka.py` | nakładki na biblioteki |
 
@@ -38,6 +43,23 @@ Kod wyjścia porównania: 0 = zgodne, 1 = przekroczona tolerancja albo wielkoś�
 | T, ugięcia, reakcje, osiadanie | PyNite | wzory zamknięte | < 1e-8 |
 
 Zerowa różnica przy ścinaniu i rysach znaczy tylko, że oba zespoły tak samo przepisały wzór z normy.
+
+## Belki zginane w dwóch płaszczyznach
+
+`przestrzenne.py` losuje 40 belek (ziarno 17): prostokąty, teowniki, dwuteowniki i kątowniki bez podparcia z boku, z podporami, które w bok trzymają inaczej niż w pionie, z siłą podłużną i z obrotem przekroju.
+
+| Wielkość | Biblioteka | Największa odchyłka silnika | Tolerancja |
+|---|---|---:|---:|
+| M, V, N, T i reakcje w obu płaszczyznach | PyNite na osiach głównych | 0,012% | 0,1% |
+| ugięcie bez rys w obu kierunkach | PyNite | 0,007% | 1% |
+| krzywa M-M_bok, N = 0 | structuralcodes | 0,28% | 1% |
+| krzywa M-M_bok ze ściskaniem | structuralcodes | 0,19% | 2% |
+| naprężenie prętów przez rysę ukośną | concreteproperties | 0,62% | 2% |
+| środek ścinania, część wysokości | sectionproperties | 0,39% | 2% |
+
+- Nośności ukośnej z concreteproperties nie używamy. W kątowniku i teowniku daje do 1,5% mniej niż structuralcodes, a sumowanie po siatce 1 mm potwierdza structuralcodes.
+- Podział momentów na podpory liczymy ze sztywności samego betonu, a ugięcie belki bez rys razem z prętami. Tak samo robi silnik.
+- Ścinania w dwóch kierunkach, drugiego rzędu i rys na bokach żadna z tych bibliotek nie liczy. Sprawdzają je przykłady z podręczników i badania w `pakiety/silnik/testy/przestrzen-*.test.ts`.
 
 ## Założenia ustawione jawnie
 

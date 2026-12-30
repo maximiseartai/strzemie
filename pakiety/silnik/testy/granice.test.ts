@@ -220,8 +220,10 @@ describe('smukłość w poziomie, 5.9(3)', () => {
       p.przekroj = { ksztalt: 'prostokat', b: 150, h: 900 };
       if (stezona !== undefined) p.belka.stezonaZBoku = stezona;
     });
+    // (5.40a) mówi tylko, kiedy przechylania wolno nie liczyć. Za tą granicą rozstrzyga policzona stateczność.
     const s = sprawdz(waska(), 'smukloscBoczna');
-    expect(s).toMatchObject({ grupa: 'nosnosc', status: 'przekroczone' });
+    expect(s).toMatchObject({ grupa: 'nosnosc', status: 'nieDotyczy' });
+    expect(sprawdz(waska(), 'statecznoscBoczna')).toMatchObject({ grupa: 'nosnosc', status: 'spelnione' });
     expect(s.wartosc).toBeCloseTo(14_000 / 150, 9);
     expect(s.granica).toBeCloseTo(50 / 6 ** (1 / 3), 9);
     expect(sprawdz(waska(true), 'smukloscBoczna').status).toBe('nieDotyczy');
@@ -230,7 +232,7 @@ describe('smukłość w poziomie, 5.9(3)', () => {
 
   it('proporcja h/b ponad 2,5 wystarcza, żeby warunku nie spełnić', () => {
     const s = sprawdz(swobodna(3, g(10, 3), (p) => { p.przekroj = { ksztalt: 'prostokat', b: 200, h: 600 }; }), 'smukloscBoczna');
-    expect(s).toMatchObject({ status: 'przekroczone', wartosc: 3, granica: 2.5 });
+    expect(s).toMatchObject({ status: 'nieDotyczy', wartosc: 3, granica: 2.5 });
   });
 });
 

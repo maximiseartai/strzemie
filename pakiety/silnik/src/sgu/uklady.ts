@@ -17,10 +17,11 @@ import type { Przypadek } from '../statyka/belka.ts';
 import { najgorszyUkladStanu, obwiedniaMomentow, zlozStan, type Zakres } from '../statyka/kombinacje.ts';
 import { podzialZginania, type Odcinek } from '../statyka/uklad.ts';
 import { TABELA_ODDZIALYWAN } from '../dane/oddzialywania.ts';
-import type { PolaStanu, Tablica } from '../wyniki.ts';
+import type { PolaStanu, SilyWewnetrzne, Tablica } from '../wyniki.ts';
 import { krzywiznaTemperatury, polaWarunkow, warunkiStanu, type Opcje } from './pola.ts';
 import { BETA } from './krzywizna.ts';
 import { odCieciwy } from './ugiecia.ts';
+import { przygotujPrzestrzenne } from './uklady-przestrzenne.ts';
 
 export type StanUzytkowy = 'charakterystyczna' | 'quasiStala';
 
@@ -30,6 +31,8 @@ export interface UkladUgiecia {
   pola: PolaStanu;
   /** Momenty, które zarysowały belkę wcześniej, jak w `Opcje`. */
   Mrys: readonly Tablica[];
+  /** To samo w belce zginanej ukośnie, jak w `Opcje`. */
+  rysowanie?: Tablica;
 }
 
 export interface Uzytkowanie {
@@ -44,9 +47,19 @@ export interface Uzytkowanie {
   ukladyUgiecia(): UkladUgiecia[];
   /** Ugięcie od samych obciążeń stałych zaraz po obciążeniu, mm. Tyle belka ma już za sobą, gdy stają na niej ścianki. */
   ugiecieStalych(): Tablica;
+  /** To samo w bok. null = belka nie wygina się w bok. */
+  ugiecieStalychWBok?(): Tablica | null;
+  /**
+   * Układ obciążeń, z którego pochodzą siły w jednej stacji pola z `skrajne`. Tylko w belce zginanej ukośnie, bo tam każde naroże ma
+   * swój najgorszy układ, a z samego momentu nie da się go odtworzyć.
+   */
+  ukladStacji?(stan: StanUzytkowy, pole: PolaStanu, i: number): Float64Array;
+  /** Pola dla podanych sił w stanie charakterystycznym, z pamięcią tego, co policzono dla `skrajne`. */
+  polaCharakterystyczne?(sily: SilyWewnetrzne, opcje: Opcje): PolaStanu;
 }
 
 export function przygotujUzytkowanie(model: Model, przypadki: readonly Przypadek[]): Uzytkowanie {
+  if (model.przestrzen) return przygotujPrzestrzenne(model, przypadki);
   const n = model.x.length;
   const momenty = {
     charakterystyczna: obwiedniaMomentow(model, przypadki, 'charakterystyczna'),
@@ -137,7 +150,7 @@ function* kandydaci(model: Model, przypadki: readonly Przypadek[]): Generator<nu
 }
 
 /** Środek przęsła, a na wsporniku jego koniec, bo tam ugięcie jest największe. */
-function stacjaPorownania(x: Tablica, { od, do: do_, dlugosc, rodzaj }: Odcinek): number {
+export function stacjaPorownania(x: Tablica, { od, do: do_, dlugosc, rodzaj }: Odcinek): number {
   if (rodzaj !== 'przeslo') return rodzaj === 'wspornikLewy' ? od : do_;
   let i = od;
   while (i < do_ && x[i]! < x[od]! + dlugosc / 2) i++;

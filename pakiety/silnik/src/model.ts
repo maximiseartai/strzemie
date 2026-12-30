@@ -5,6 +5,7 @@
 import { DOMYSLNE } from './domyslne.ts';
 import { betonKlasy, betonWWieku, betonZBadan, stalGatunku, type Beton, type Stal } from './materialy.ts';
 import { geometriaPrzekroju, type Geometria } from './przekroj/geometria.ts';
+import { przestrzenBelki, type Przestrzen } from './przekroj/kierunek.ts';
 import { poleKola, rozmiescPrety, type PretWPrzekroju } from './przekroj/prety.ts';
 import type { Projekt } from './schemat.ts';
 import type { Tablica } from './wyniki.ts';
@@ -51,6 +52,8 @@ export interface Model {
   x: Tablica;
   /** Numer sekcji dla każdej stacji. */
   sekcjaStacji: Uint16Array;
+  /** Co belka przenosi oprócz zginania w pionie. null = nic, więc idzie zwykłą drogą. */
+  przestrzen: Przestrzen | null;
 }
 
 const LICZBA_ODCINKOW = 160;
@@ -89,6 +92,7 @@ export function zbudujModel(projekt: Projekt, { pelzanieLiniowe = false, betonPo
     sekcje,
     x,
     sekcjaStacji: przypiszSekcje(x, sekcje),
+    przestrzen: przestrzenBelki(projekt),
   };
 }
 

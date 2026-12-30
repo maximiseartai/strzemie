@@ -39,10 +39,12 @@ export const PARAMETRY_PL: Parametry = {
 
 /**
  * Wartości pól, których projekt może nie mieć, bo powstał przed ich dodaniem. Zakotwienie zależy od podpory, liczy je `dlugoscZaLicem`.
+ * To, jak podpory trzymają belkę w bok i wzdłuż, też zależy od podpór: `podporaWBok` i `podporyWzdluz` w `przekroj/kierunek.ts`.
  * Silnik i ekran biorą je stąd, więc puste pole znaczy wszędzie to samo.
  */
 export const DOMYSLNE = {
   cement: 'N', okresUzytkowania: 50, odchylkaOtuliny: 10, przyrostGraniczny: 500, strzalkaOdwrotna: 0, stezonaZBoku: false, kotwa: 0, poziom: 'gora',
+  kat: 0, pochylenie: 0, obustronne: false, obrot: 0,
 } as const;
 
 export function nowyProjekt(): Projekt {

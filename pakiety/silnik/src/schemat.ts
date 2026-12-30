@@ -7,6 +7,7 @@
  * Osie: x od lewego końca belki w prawo, y od spodu przekroju w górę, z w poprzek belki od osi symetrii,
  * a w przekroju kątowym od osi środnika.
  * Obciążenia i ugięcia są dodatnie w dół. Moment zginający dodatni rozciąga dół.
+ * W bok dodatnia jest strona dodatniego z, czyli ku patrzącemu na belkę z boku. Wzdłuż belki dodatni jest kierunek w prawo.
  */
 import { z } from 'zod';
 import { zPozar } from './pozar/ustawienia.ts';
@@ -56,6 +57,10 @@ export const zPodpora = z.object({
   zakotwienie: nieujemna.optional(),
   /** Obliczeniowa siła, którą kotwa trzyma belkę przy podporze, gdy ta chce się unieść, kN. Brak = podpora tylko podpiera. */
   kotwa: nieujemna.optional(),
+  /** Jak podpora trzyma belkę w bok. Brak = tak samo jak w pionie. */
+  wBok: z.enum(['przegubowa', 'utwierdzenie', 'wolna']).optional(),
+  /** Czy trzyma belkę wzdłuż. Brak = tylko pierwsza od lewej. */
+  wzdluz: z.boolean().optional(),
 });
 
 const zDwuteowy = z.object({
@@ -107,7 +112,7 @@ const zKatowy = z.object({
   polka: z.enum(['gora', 'dol']),
   /** Strona, w którą wystaje półka. Prawa = dodatnie z. */
   strona: z.enum(['lewa', 'prawa']),
-  /** Czy strop trzyma belkę z boku. Bez tego belka wygina się także w bok, czego program nie liczy. */
+  /** Czy strop trzyma belkę z boku. Bez tego belka wygina się także w bok. */
   usztywniony: z.boolean(),
 })
   .refine((p) => p.bf > p.bw, { path: ['bf'], message: 'Półka musi być szersza od środnika.' })
@@ -177,6 +182,18 @@ const obcBaza = { id, nazwa: z.string().max(80), dzialanie: z.enum(ODDZIALYWANIA
 /** Skąd działa obciążenie. `dolna_polka` = wisi pod belką albo leży na jej dolnej półce, więc strzemiona muszą je podnieść. Brak = od góry. */
 const poziom = z.enum(['gora', 'dolna_polka']).optional();
 
+/** Kierunek siły skupionej i liniowej. Brak = w dół. */
+const kierunek = {
+  /** Stopnie od pionu w dół, dodatnie ku patrzącemu z boku. 90 = w bok, 180 = w górę. */
+  kat: z.number().min(-180).max(180).optional(),
+  /** Stopnie od przekroju w stronę prawego końca. 90 = wzdłuż belki. */
+  pochylenie: z.number().min(-90).max(90).optional(),
+  /** Wysokość przyłożenia od spodu, mm. Brak = siła boczna nie skręca, a podłużna nie zgina. */
+  wysokosc: z.number().optional(),
+  /** Czy działa też w przeciwną stronę, jak wiatr. Brak = nie. */
+  obustronne: z.boolean().optional(),
+};
+
 export const zObciazenie = z.discriminatedUnion('rodzaj', [
   z.object({
     ...obcBaza,
@@ -187,6 +204,7 @@ export const zObciazenie = z.discriminatedUnion('rodzaj', [
     /** Przesunięcie linii działania od osi belki, mm. Daje moment skręcający P·e. */
     mimosrod: z.number(),
     poziom,
+    ...kierunek,
   }),
   z.object({
     ...obcBaza,
@@ -198,6 +216,7 @@ export const zObciazenie = z.discriminatedUnion('rodzaj', [
     q2: z.number(),
     mimosrod: z.number(),
     poziom,
+    ...kierunek,
     /** Skąd wzięła się wartość zebrana ze stropu. Silnik jej nie czyta, liczy z q1 i q2. Brak = wpisana wprost. */
     zeStropu: zZeStropu.optional(),
   }),
@@ -207,6 +226,8 @@ export const zObciazenie = z.discriminatedUnion('rodzaj', [
     x: nieujemna,
     /** kNm, dodatni zgodnie z ruchem wskazówek zegara (skok M w górę przy przejściu w prawo). */
     M: z.number(),
+    /** Płaszczyzna momentu, stopnie jak dla siły: 0 = zgina w pionie, 90 = w bok. Brak = 0. */
+    kat: kierunek.kat,
   }),
   z.object({
     ...obcBaza,
@@ -234,12 +255,21 @@ export const zObciazenie = z.discriminatedUnion('rodzaj', [
     /** Czy obwiednia ma uwzględnić przejazd po całej belce. */
     przejazd: z.boolean(),
     poziom,
+    /**
+     * Siły poziome suwnicy, w obie strony na zmianę: `H` to siła w bok na każdą oś, kN, a `ramie` wysokość przyłożenia nad górą belki,
+     * mm, np. wysokość szyny. Brak = pojazd działa tylko w dół.
+     */
+    poziome: z.object({ H: nieujemna, ramie: nieujemna }).optional(),
   }),
   z.object({
     ...obcBaza,
     rodzaj: z.literal('temperatura'),
     /** Różnica temperatur góra minus dół, °C. */
     roznica: z.number(),
+    /** Różnica temperatur przód minus tył, °C. Przód to strona patrzącego. Brak = 0. */
+    roznicaBok: z.number().optional(),
+    /** Zmiana temperatury całego przekroju, °C. Działa tylko między podporami, które trzymają belkę wzdłuż. Brak = 0. */
+    rownomierna: z.number().optional(),
   }),
 ]);
 
@@ -279,6 +309,8 @@ export const zProjekt = z.object({
     strzalkaOdwrotna: nieujemna.optional(),
     /** Mianownik granicznego przyrostu ugięcia L/n po wykonaniu ścianek. Brak = 500, null = na belce ani pod nią nie stoi nic kruchego. */
     przyrostGraniczny: dodatnia.nullable().optional(),
+    /** Obrót przekroju wokół osi, stopnie, na przykład belka na spadku dachu. Kąt obciążenia nadal liczy się od pionu. Brak = 0. */
+    obrot: z.number().min(-90).max(90).optional(),
   }),
   przekroj: zPrzekroj,
   materialy: z.object({

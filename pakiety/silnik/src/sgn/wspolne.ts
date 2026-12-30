@@ -5,8 +5,7 @@
 import type { Model, Sekcja } from '../model.ts';
 import type { Strona } from '../przekroj/geometria.ts';
 import type { PretWPrzekroju } from '../przekroj/prety.ts';
-import { DOMYSLNE } from '../domyslne.ts';
-import type { GrupaPretow, Projekt } from '../schemat.ts';
+import type { GrupaPretow } from '../schemat.ts';
 import type { Krok, Sprawdzenie, Tablica } from '../wyniki.ts';
 
 export type { Strona } from '../przekroj/geometria.ts';
@@ -93,9 +92,7 @@ export function ni({ beton }: Model, slad?: Krok[]): number {
   return wynik;
 }
 
-/** Czy coś trzyma belkę z boku na całej długości. Przy kątowym mówi o tym też sam przekrój, bo bez podparcia zgina się on ukośnie. */
-export const stezonaZBoku = ({ belka, przekroj }: Projekt): boolean =>
-  (belka.stezonaZBoku ?? DOMYSLNE.stezonaZBoku) || (przekroj.ksztalt === 'katowy' && przekroj.usztywniony);
+export { trzymanaZBoku as stezonaZBoku } from '../przekroj/kierunek.ts';
 
 // --- Pręty przekroju ---
 

@@ -178,12 +178,12 @@ describe('konstrukcja i uwagi', () => {
     expect(wzor(dwuteowy) / wzor(bezPolki)).toBeCloseTo((180 + (320 * 180) / yc) / 180, 6);
   });
 
-  it('kątownik bez usztywnienia nie dostaje nośności na zginanie, a z usztywnieniem ma ją jak teowy odwrócony', () => {
+  it('kątownik bez usztywnienia przenosi mniej niż trzymany przez strop, a z usztywnieniem tyle co teowy odwrócony', () => {
     const luzem = policz(projekt({ ...katowy, usztywniony: false }));
-    expect(luzem.s('zginanie')).toMatchObject({ status: 'przekroczone', granica: 0 });
-    expect(luzem.s('zginanie')!.opis).toMatch(/wygina się też w bok/);
-    expect(luzem.tresci).toMatch(/zgina się ukośnie/);
     const trzymany = policz(projekt(katowy));
+    expect(luzem.s('zginanie')!.granica).toBeGreaterThan(0);
+    expect(luzem.s('zginanie')!.granica).toBeLessThan(trzymany.s('zginanie')!.granica);
+    expect(luzem.tresci).toMatch(/zgina się ukośnie/);
     const odwrocony = policz(projekt({ ksztalt: 'teowy', bw: 300, h: 800, bf: 600, hf: 200, polka: 'dol' }));
     expect(trzymany.s('zginanie')!.granica).toBeCloseTo(odwrocony.s('zginanie')!.granica, 9);
     expect(trzymany.tresci).not.toMatch(/zgina się ukośnie/);

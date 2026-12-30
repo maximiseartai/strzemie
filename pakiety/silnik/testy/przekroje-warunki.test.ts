@@ -43,7 +43,9 @@ describe('smukłość w poziomie: liczy się szerokość pasa ściskanego, 5.9(3
       expect(belka(a, b).jedno('smukloscBoczna').status).toBe('nieDotyczy');
       expect(belka(a, b).jedno('zginanie').granica).toBeGreaterThan(100);
     }
-    expect(belka(false, false).jedno('zginanie').granica).toBe(0);
+    // Bez podparcia kątownik też ma nośność, bo oś obojętna może się pochylić, ale nie większą niż z podparciem.
+    expect(belka(false, false).jedno('zginanie').granica).toBeGreaterThan(0);
+    expect(belka(false, false).jedno('zginanie').granica).toBeLessThanOrEqual(belka(true, false).jedno('zginanie').granica);
   });
 });
 

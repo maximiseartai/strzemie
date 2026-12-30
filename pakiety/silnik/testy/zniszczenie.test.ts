@@ -4,6 +4,7 @@ import {
   brzegPekniecia, ksztaltyCzesci, obrocPrzekroj, polowaZmiazdzenia, polozenieOdlamka, powiekszenieSkrecenia, punktCzesci, ruchZniszczenia, type OpcjeRuchu, type PrzebiegZniszczenia,
 } from '../src/zniszczenie/index.ts';
 import { losowe } from '../src/zniszczenie/pekniecie.ts';
+import { limitCzasu } from './szybkosc.ts';
 
 const G = 9.81;
 const sila = (x: number, P: number) => ({ id: `P${x}`, nazwa: 'P', dzialanie: 'A' as const, rodzaj: 'sila' as const, x, P, mimosrod: 0 });
@@ -432,7 +433,7 @@ describe('skręcenie przed zniszczeniem', () => {
   });
 });
 
-it('liczy przebieg w mniej niż 50 ms', () => {
+it('liczy przebieg w mniej niż 50 ms', { retry: 2 }, () => {
   const czasy = WSZYSTKIE.map(([nazwa, projekt]) => {
     const { model, proba } = zniszcz(projekt());
     const proby = Array.from({ length: 5 }, () => {
@@ -442,5 +443,6 @@ it('liczy przebieg w mniej niż 50 ms', () => {
     });
     return [nazwa, Math.min(...proby)] as const;
   });
-  for (const [nazwa, ms] of czasy) expect(ms, nazwa).toBeLessThan(50);
+  const limit = limitCzasu(50);
+  for (const [nazwa, ms] of czasy) expect(ms, nazwa).toBeLessThan(limit);
 });

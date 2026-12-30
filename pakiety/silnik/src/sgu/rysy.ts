@@ -154,8 +154,9 @@ export const ROZSTAW_MAX_DO_SREDNIEGO = 1.7;
  * w próbie rosła razem z płynięciem prętów.
  * @param yOsi oś obojętna od krawędzi rozciąganej
  * @param odksztalcenieNa wydłużenie na wysokości `y`
+ * @param k2 0,5 przy zginaniu, do 1,0, gdy cały przekrój jest rozciągany, (7.13)
  */
-export function szerokoscRysy(g: GeometriaRys, yOsi: number, odksztalcenieNa: (y: number) => number, kt: number, slad?: Krok[]): Rysa {
+export function szerokoscRysy(g: GeometriaRys, yOsi: number, odksztalcenieNa: (y: number) => number, kt: number, slad?: Krok[], k2 = 0.5): Rysa {
   const { h, pasma } = g.przekroj;
   const x = h - yOsi;
   const hc = g.d > 0 ? wysokoscEfektywna({ h, d: g.d, x }, slad) : Math.min(yOsi / 3, h / 2);
@@ -190,7 +191,7 @@ export function szerokoscRysy(g: GeometriaRys, yOsi: number, odksztalcenieNa: (y
       podstawienie: String.raw`1{,}3 \cdot (${tex(h, 0)} - ${tex(x)})`,
     });
   } else {
-    srMax = rozstawRys({ c, fi, ro, zebrowane: g.zebrowane }, slad);
+    srMax = rozstawRys({ c, fi, ro, zebrowane: g.zebrowane, k2 }, slad);
   }
   const roznica = roznicaOdksztalcen(
     { epsS: Math.max(0, odksztalcenieNa(g.warstwy[0]!.y)), kt, fctEff: g.fctm, ro, alfaE: g.alfaE, Es: g.Es }, slad,

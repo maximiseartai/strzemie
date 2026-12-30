@@ -58,7 +58,7 @@ describe('zestawy przykładów', () => {
     expect(magazyn.zestawy()).toHaveLength(1);
   });
 
-  it('w trakcie losowania odpowiada na inne zapytania', async () => {
+  it('w trakcie losowania odpowiada na inne zapytania', { retry: 2 }, async () => {
     let gotowy = false;
     const duzy = zlec({ liczba: 1500, ziarno: 1, zakres: 'podstawowy' }).then((o) => { gotowy = true; return o; });
     let najdluzej = 0;

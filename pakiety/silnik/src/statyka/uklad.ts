@@ -3,6 +3,7 @@
  * Osobny podział dla zginania (wszystkie podpory) i dla skręcania (tylko podpory, które je blokują).
  */
 import { zaokraglijX, type Model } from '../model.ts';
+import { podporaWBok, podporyWzdluz } from '../przekroj/kierunek.ts';
 import type { Podpora } from '../schemat.ts';
 import type { Tablica } from '../wyniki.ts';
 
@@ -121,6 +122,27 @@ export function podzialZginania(model: Model): WynikStatyki<Podzial> {
     return blad({ rodzaj: 'mechanizm', opis: 'Belka na jednej podporze przegubowej obróci się pod obciążeniem. Dodaj drugą podporę albo zmień tę na utwierdzenie.' });
   }
   return { ok: true, wartosc: podziel(model, podpory.map((p, indeks) => ({ indeks, rodzaj: rodzajPodpory(p) }))) };
+}
+
+/** Podział do zginania w bok: bez podpór, które belki w bok nie trzymają. Miejsca podpór sprawdził już `podzialZginania`. */
+export function podzialZginaniaWBok(model: Model): WynikStatyki<Podzial> {
+  const podpory = model.projekt.belka.podpory.flatMap((p, indeks) => {
+    const jak = podporaWBok(p);
+    return jak === 'wolna' ? [] : [{ indeks, rodzaj: jak === 'utwierdzenie' ? ('utwierdzenie' as const) : ('przegub' as const) }];
+  });
+  if (podpory.length < 2 && podpory[0]?.rodzaj !== 'utwierdzenie') {
+    return blad({ rodzaj: 'mechanizm', opis: 'Belka przesunie się w bok, bo za mało podpór ją tam trzyma. Zaznacz przy drugiej podporze, że trzyma belkę w bok, albo zaznacz, że trzyma ją strop.' });
+  }
+  return { ok: true, wartosc: podziel(model, podpory) };
+}
+
+/** Podział dla siły podłużnej: podpory, które trzymają belkę wzdłuż. Siła rozkłada się między nie jak siła poprzeczna w belce swobodnej. */
+export function podzialWzdluz(model: Model): WynikStatyki<Podzial> {
+  const trzymajace = podporyWzdluz(model.projekt);
+  if (trzymajace.length === 0) {
+    return blad({ rodzaj: 'mechanizm', opis: 'Belka przesunie się wzdłuż, bo żadna podpora jej tam nie trzyma. Zaznacz przy jednej z podpór, że trzyma belkę wzdłuż.' });
+  }
+  return { ok: true, wartosc: podziel(model, trzymajace.map((indeks) => ({ indeks, rodzaj: 'przegub' as const }))) };
 }
 
 /** Podział do skręcania. null, gdy żadna podpora nie blokuje obrotu wokół osi belki. */

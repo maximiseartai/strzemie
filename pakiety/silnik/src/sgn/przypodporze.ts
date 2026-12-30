@@ -93,6 +93,32 @@ export function silaPrzyPodporach(
   };
 }
 
+/**
+ * Największa siła w bok w każdej stacji, kN, a nad podporą wartość z jej lica. Zmniejszenie z 6.2.1(8) wymaga podpory po stronie przeciwnej
+ * do obciążenia. W bok podpora zwykle trzyma belkę od spodu, więc go nie stosujemy. Dzięki temu obie strony są traktowane tak samo.
+ */
+export function silaBoczna(model: Model, { Vmin, Vmax }: Pick<Obwiednia, 'Vmin' | 'Vmax'>, podpory: Model['projekt']['belka']['podpory']): Tablica {
+  const { x: stacje, projekt: { belka } } = model;
+  const V = Float64Array.from(stacje, (_, i) => Math.max(Vmax[i]!, -Vmin[i]!, 0));
+  const wynik = V.slice();
+  for (const podpora of podpory) {
+    const os = zaokraglijX(podpora.x);
+    for (const znak of [1, -1] as const) {
+      const doKonca = znak > 0 ? belka.dlugosc - os : os;
+      if (doKonca <= 0) continue;
+      const polowa = Math.min(podpora.szerokosc / 2000, doKonca / 2);
+      const wLicu = wartoscW(stacje, V, zaokraglijX(os + znak * polowa), znak);
+      stacje.forEach((x, i) => {
+        const odOsi = zaokraglijX((x - os) * znak);
+        // Nad osią podpory stacja jest podwojona i każda z pary patrzy na inne przęsło.
+        const poTejStronie = odOsi > 0 || (odOsi === 0 && (stacje[i + znak] !== x || stacje[i - znak] === undefined));
+        if (poTejStronie && odOsi < polowa) wynik[i] = wLicu;
+      });
+    }
+  }
+  return wynik;
+}
+
 function kierunek(V: Tablica, znak: 1 | -1) {
   const E = V.map((v) => znak * v);
   return { znak, E, pelna: E.slice(), bezRozlozonego: E.slice(), zBeta: E.slice(), odcinek: new Float64Array(E.length).fill(Infinity) };

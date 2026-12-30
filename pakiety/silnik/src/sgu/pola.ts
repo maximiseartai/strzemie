@@ -10,6 +10,7 @@ import { BETA, krzywiznaSrednia } from './krzywizna.ts';
 import {
   alfaPrawa, doUkladuPrzekroju, odpowiedz, plaszczyznaFazyI, prawaMaterialow, type Odpowiedz, type PrawoMaterialu,
 } from './odpowiedz.ts';
+import { polaPrzestrzenne } from './pola-przestrzenne.ts';
 import { dlugotrwale } from './reologia.ts';
 import { przekrojPelzajacy } from './pelzanie-nieliniowe.ts';
 import { odksztalcenie } from './rownowaga.ts';
@@ -64,6 +65,13 @@ export interface Opcje {
   ukosne?: Uint8Array;
   /** Krzywizna, która nie wynika z momentu, 1/m. Liczy ją `krzywiznaTemperatury`. */
   wymuszona?: number;
+  /** To samo w bok. */
+  wymuszonaBok?: number;
+  /**
+   * Jak mocno każda stacja była już zarysowana, jako stosunek naprężenia w najgorszym narożu do wytrzymałości betonu. Zastępuje `Mrys`
+   * w belce zginanej ukośnie, bo tam sam moment w pionie nic o tym nie mówi.
+   */
+  rysowanie?: Tablica;
   /**
    * Co policzyć. `ugiecie` pomija ścinanie i skręcanie, od których ugięcie nie zależy. `przekroje` to same naprężenia i rysy prostopadłe:
    * wystarcza, gdy każda stacja ma moment z innego układu obciążeń. Brak = wszystko.
@@ -103,12 +111,16 @@ const ALFA_T = 10e-6;
 export const krzywiznaTemperatury = ({ projekt, geometria: { h } }: Model, mnoznik: (idObciazenia: string) => number): number =>
   projekt.obciazenia.reduce((s, o) => (o.rodzaj === 'temperatura' ? s - (ALFA_T * o.roznica * mnoznik(o.id)) / (h / 1000) : s), 0);
 
+/** To samo w bok: cieplejszy przód wygina belkę ku patrzącemu. */
+export const krzywiznaTemperaturyWBok = ({ projekt, geometria: { szerokoscCalkowita: { od, do: dokad } } }: Model, mnoznik: (idObciazenia: string) => number): number =>
+  projekt.obciazenia.reduce((s, o) => (o.rodzaj === 'temperatura' ? s + (ALFA_T * (o.roznicaBok ?? 0) * mnoznik(o.id)) / ((dokad - od) / 1000) : s), 0);
+
 interface PrzekrojStrony {
   o: Odpowiedz;
   rysy: GeometriaRys;
 }
 
-interface OpcjeProby extends Opcje {
+export interface OpcjeProby extends Opcje {
   /** Krzywizna w rysie, gdy wyznaczyła ją już zgodność przemieszczeń, 1/mm, bez znaku. */
   kappaRysy?: Tablica;
   /** Krzywizna, którą trzeba dodać do policzonej z `kappaRysy`, 1/m. */
@@ -125,7 +137,9 @@ const ROZSTAW_SPIRALNYCH = 0.6;
 export const popekaneUkosnie = ({ rozstawRysSkosnych }: PolaStanu): Uint8Array => Uint8Array.from(rozstawRysSkosnych, (s) => (s > 0 ? 1 : 0));
 
 /** Przygotowuje przekroje raz i zwraca funkcję, która liczy pola dla kolejnych układów sił. */
-export function polaWarunkow(model: Model, { prawo, beta, kt, epsCs, phi }: Warunki): (sily: SilyWewnetrzne, opcje?: OpcjeProby) => PolaStanu {
+export function polaWarunkow(model: Model, warunki: Warunki): (sily: SilyWewnetrzne, opcje?: OpcjeProby) => PolaStanu {
+  if (model.przestrzen) return polaPrzestrzenne(model, warunki);
+  const { prawo, beta, kt, epsCs, phi } = warunki;
   const { x, sekcje, sekcjaStacji, projekt, geometria: { h } } = model;
   const n = x.length;
   const { stal, beton } = prawaMaterialow(model, prawo);
@@ -144,11 +158,6 @@ export function polaWarunkow(model: Model, { prawo, beta, kt, epsCs, phi }: Waru
   const poziomyGrup = sekcje.map((s) => {
     const poziomy = new Map(s.prety.map((p) => [`${p.indeksGrupy}/${p.y}`, { grupa: p.indeksGrupy, y: p.y }]));
     return [...poziomy.values()];
-  });
-
-  const strefy = sekcje.map((s) => {
-    const pas = (strona: Strona) => ({ d: wysokoscUzyteczna(model, s, strona), As: polePretow(model, s, strona) });
-    return { dol: pas('dol'), gora: pas('gora') };
   });
 
   return (sily, { Mrys: historia = [], kappaRysy, dodatkowa, scinanie, ukosne, wymuszona = 0, zakres } = {}) => {
@@ -202,22 +211,35 @@ export function polaWarunkow(model: Model, { prawo, beta, kt, epsCs, phi }: Waru
     if (zakres !== 'przekroje') pola.ugiecie = calkujKrzywizne(model, pola.krzywizna);
     if (zakres) return pola;
     const s = scinanie ?? stanScinania(doScinania, sily, (i) => nosnoscM[i]!);
-    pola.sigmaStrzemion = s.sigma;
-    for (let i = 0; i < n; i++) if (s.zarysowanie[i]! > 1 || ukosne?.[i] === 1) zapiszRyseSkosna(pola, s, i);
+    zapiszScinanie(model, pola, s, ukosne);
     return pola;
   };
+}
 
-  /** Szerokość to odkształcenie główne razy rozstaw: Bentz, Vecchio, Collins 2006, wzory (7) i (9). Bez strzemion oba kierunki rozciągają się podobnie. */
-  function zapiszRyseSkosna(pola: PolaStanu, s: StanScinania, i: number): void {
-    const { M, V } = pola.sily;
-    const { d, As } = strefy[sekcjaStacji[i]!]![M[i]! < 0 ? 'gora' : 'dol'];
-    if (pola.zarysowany[i] === 0) pola.zarysowany[i] = 2;
-    const odT = s.zarysowanie[i]! > 0 ? s.odSkrecania[i]! / s.zarysowanie[i]! : 0;
-    const rozstaw = (1 - odT) * ROZSTAW_UKOSNYCH * (d || h) + odT * ROZSTAW_SPIRALNYCH * h;
-    const wPoprzek = (s.sigma[i]! || 0) / model.stal.Es;
-    const odSil = d > 0 ? ((Math.abs(M[i]!) * 1e3) / (0.9 * d) + Math.abs(V[i]!)) / (2 * model.stal.Es * As) * 1e3 : 0;
-    const wzdluz = Math.max(odSil, odT * wPoprzek);
-    pola.rozstawRysSkosnych[i] = rozstaw;
-    pola.rysaSkosna[i] = rozstaw * (wzdluz + (wPoprzek || wzdluz));
+/** Naprężenie w strzemionach i rysy ukośne w każdej stacji. */
+export function zapiszScinanie(model: Model, pola: PolaStanu, s: StanScinania, ukosne: Uint8Array | undefined): void {
+  const { sekcje, sekcjaStacji } = model;
+  const strefy = sekcje.map((sekcja) => {
+    const pas = (strona: Strona) => ({ d: wysokoscUzyteczna(model, sekcja, strona), As: polePretow(model, sekcja, strona) });
+    return { dol: pas('dol'), gora: pas('gora') };
+  });
+  pola.sigmaStrzemion = s.sigma;
+  for (let i = 0; i < sekcjaStacji.length; i++) {
+    if (s.zarysowanie[i]! > 1 || ukosne?.[i] === 1) zapiszRyseSkosna(model, pola, s, i, strefy[sekcjaStacji[i]!]![pola.sily.M[i]! < 0 ? 'gora' : 'dol']);
   }
+}
+
+/** Szerokość to odkształcenie główne razy rozstaw: Bentz, Vecchio, Collins 2006, wzory (7) i (9). Bez strzemion oba kierunki rozciągają się podobnie. */
+function zapiszRyseSkosna(model: Model, pola: PolaStanu, s: StanScinania, i: number, { d, As }: { d: number; As: number }): void {
+  const { M, V, bok } = pola.sily;
+  const { h } = model.geometria;
+  if (pola.zarysowany[i] === 0) pola.zarysowany[i] = 2;
+  const odT = s.zarysowanie[i]! > 0 ? s.odSkrecania[i]! / s.zarysowanie[i]! : 0;
+  const rozstaw = (1 - odT) * ROZSTAW_UKOSNYCH * (d || h) + odT * ROZSTAW_SPIRALNYCH * h;
+  const wPoprzek = (s.sigma[i]! || 0) / model.stal.Es;
+  const Vi = bok ? Math.hypot(V[i]!, bok.V[i]!) : Math.abs(V[i]!);
+  const odSil = d > 0 ? ((Math.abs(M[i]!) * 1e3) / (0.9 * d) + Vi) / (2 * model.stal.Es * As) * 1e3 : 0;
+  const wzdluz = Math.max(odSil, odT * wPoprzek);
+  pola.rozstawRysSkosnych[i] = rozstaw;
+  pola.rysaSkosna[i] = rozstaw * (wzdluz + (wPoprzek || wzdluz));
 }

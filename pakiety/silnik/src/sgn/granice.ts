@@ -14,10 +14,14 @@ import { podzialZginania } from '../statyka/uklad.ts';
 import type { Analiza, Krok, Sprawdzenie, Uwaga } from '../wyniki.ts';
 import { ilePretow, srednicaStrony } from './konstrukcja.ts';
 import { DLUGOSC_HANDLOWA, daSieNaZaklad, miejscaZakladow } from './zaklady.ts';
+import { brylaNosnosci, poziomySily, wytezeniePunktu } from './bryla.ts';
+import { drugiRzadBoczny, opiszDrugiRzad, sztywnoscBoczna } from './statecznosc.ts';
 import { klasaBetonuWSrodowisku, klasaStali, uwagiMlodegoBetonu } from './trwalosc.ts';
 import { fcd, fywd, nieDotyczy, pl, polozeniePreta, sprawdzenie, stezonaZBoku, stosunek, tex, zeroJedynkowe } from './wspolne.ts';
+import { materialyGraniczne, przekrojUkosny } from './ukosnie.ts';
 import { dlugoscZakotwienia, warunkiGrup } from './zakotwienie.ts';
 import { dlugoscZaLicem, koniecBelki, zakotwienieWUtwierdzeniu } from './zakotwienie-podpory.ts';
+import { nosnoscZginania } from './zginanie.ts';
 
 export interface Kontekst {
   model: Model;
@@ -26,7 +30,8 @@ export interface Kontekst {
   analiza: Pick<Analiza, 'sgn' | 'sgnPrzesunieta' | 'nosnosci'>;
 }
 
-type Warunek = (k: Kontekst, slad?: Krok[]) => Sprawdzenie;
+/** null = warunek nie dotyczy tej belki, więc nie ma go nawet na liście. */
+type Warunek = (k: Kontekst, slad?: Krok[]) => Sprawdzenie | null;
 
 const sekcjaW = (model: Model, i: number): Sekcja => model.sekcje[model.sekcjaStacji[i]!]!;
 const odcinki = (model: Model) => {
@@ -62,22 +67,38 @@ const granicaBelki: Warunek = ({ model }, slad) => {
   });
 };
 
-/** Wąska i wysoka belka bez stropu może się przewrócić na bok, zanim wyczerpie się przekrój. Norma pozwala to pominąć w podanych granicach. */
-const smukloscBoczna: Warunek = ({ model }, slad) => {
-  const { x, geometria: { h, pasy }, projekt: { belka } } = model;
+/** Część belki między miejscami, w których nie może się obrócić wokół swojej osi, i szerokość pasa, który jest w niej ściskany. */
+interface PoleStezenia {
+  od: number;
+  do: number;
+  mnoznik: 1 | 2;
+  b: number;
+  sciskany: 'dol' | 'gora';
+}
+
+function polaStezenia({ x, geometria: { pasy }, projekt: { belka } }: Model): PoleStezenia[] {
   // Pas ściskany to krawędź przekroju razem z półką.
-  const [dol, gora] = [pasy[0]!.b0, pasy.at(-1)!.b1];
-  const opis = { id: 'smukloscBoczna', nazwa: 'Smukłość w poziomie', grupa: 'nosnosc', punkt: '5.9(3) (5.40a)', jednostka: '', warunek: 'max' } as const;
-  if (stezonaZBoku(model.projekt)) return nieDotyczy({ ...opis, opis: 'Belkę trzyma z boku strop albo inny element.' });
+  const [dol, gora] = [{ b: pasy[0]!.b0, sciskany: 'dol' as const }, { b: pasy.at(-1)!.b1, sciskany: 'gora' as const }];
   const L = x[x.length - 1]!;
   const stezenia = belka.podpory.filter((p) => p.blokujeSkrecanie).map((p) => zaokraglijX(p.x)).sort((a, b) => a - b);
   // Swobodny koniec bez stężenia: podwójny wysięg. Na wsporniku ściskany jest dół, w przęśle góra.
-  const pola = [
-    { od: 0, do: stezenia[0] ?? L, mnoznik: 2, b: dol },
-    ...stezenia.slice(1).map((b, i) => ({ od: stezenia[i]!, do: b, mnoznik: 1, b: gora })),
-    ...(stezenia.length > 0 ? [{ od: stezenia.at(-1)!, do: L, mnoznik: 2, b: dol }] : []),
+  return [
+    { od: 0, do: stezenia[0] ?? L, mnoznik: 2 as const, ...dol },
+    ...stezenia.slice(1).map((b, i) => ({ od: stezenia[i]!, do: b, mnoznik: 1 as const, ...gora })),
+    ...(stezenia.length > 0 ? [{ od: stezenia.at(-1)!, do: L, mnoznik: 2 as const, ...dol }] : []),
   ].filter((p) => p.do > p.od);
-  const kandydaci = pola.flatMap((p) => {
+}
+
+/** Czy przechylanie wolno pominąć, 5.9(3) (5.40a): smukłość i proporcje pola. */
+const pomijalne = (h: number, { od, do: dokad, mnoznik, b }: PoleStezenia): boolean =>
+  (mnoznik * (dokad - od) * 1000) / b <= 50 / Math.cbrt(h / b) && h / b <= 2.5;
+
+/** Wąska i wysoka belka bez stropu może się przewrócić na bok, zanim wyczerpie się przekrój. Norma pozwala to pominąć w podanych granicach. */
+const smukloscBoczna: Warunek = ({ model }, slad) => {
+  const { geometria: { h } } = model;
+  const opis = { id: 'smukloscBoczna', nazwa: 'Smukłość w poziomie', grupa: 'nosnosc', punkt: '5.9(3) (5.40a)', jednostka: '', warunek: 'max' } as const;
+  if (stezonaZBoku(model.projekt)) return nieDotyczy({ ...opis, opis: 'Belkę trzyma z boku strop albo inny element.' });
+  const kandydaci = polaStezenia(model).flatMap((p) => {
     const l0t = p.mnoznik * (p.do - p.od) * 1000;
     const granica = 50 / Math.cbrt(h / p.b);
     return [
@@ -98,12 +119,83 @@ const smukloscBoczna: Warunek = ({ model }, slad) => {
     opis: 'Do tej smukłości wolno pominąć przechylanie się belki na bok.',
     wzor: String.raw`\frac{50}{(h/b)^{1/3}}`, podstawienie: String.raw`\frac{50}{${tex(Math.cbrt(h / n.b), 4)}}`,
   });
-  const bMin = Math.ceil(Math.max(h / 2.5, (n.l0t * Math.cbrt(h)) ** 0.75 / 50 ** 0.75) / 10) * 10;
-  return sprawdzenie({
+  const wynik = sprawdzenie({
     ...opis, wartosc: n.wartosc, granica: n.granica, x: (n.od + n.do) / 2,
     opis: {
       dobrze: 'Belka jest dość szeroka, żeby nie przechyliła się na bok.',
-      zle: `Belka jest za wąska i może się przechylić na bok, czego program nie liczy. Połącz ją ze stropem na całej długości i zaznacz to w danych belki, dodaj stężenie albo poszerz ją do ${pl(bMin)} mm.`,
+      zle: 'Tylko informacja: belka jest smuklejsza, niż pozwala warunek uproszczony, więc program policzył przechylanie na bok dokładnie. Wynik podaje warunek „Stateczność boczna”.',
+    },
+  });
+  // To warunek, przy którym wolno nie liczyć, a nie granica wytrzymałości.
+  return wynik.status === 'przekroczone' ? { ...wynik, status: 'nieDotyczy' } : wynik;
+};
+
+/** Moment krytyczny i drugi rząd w tych częściach belki, w których norma nie pozwala ich pominąć. null = nigdzie nie trzeba. */
+const statecznoscBoczna: Warunek = ({ model, analiza: { sgn, nosnosci } }, slad) => {
+  const { x, geometria: g, projekt } = model;
+  if (stezonaZBoku(projekt)) return null;
+  const pola = polaStezenia(model).filter((p) => !pomijalne(g.h, p));
+  if (pola.length === 0) return null;
+  const odDolu = projekt.obciazenia.length > 0 && projekt.obciazenia.every((o) => 'poziom' in o && o.poziom === 'dolna_polka');
+  const zg = odDolu ? -g.yScinania : g.h - g.yScinania;
+  const calosc = x[x.length - 1]! * 1000;
+  const materialy = materialyGraniczne(model);
+  const opis = { id: 'statecznoscBoczna', nazwa: 'Stateczność boczna', grupa: 'nosnosc', punkt: '5.9(1), (4)', warunek: 'max' } as const;
+  const kandydaci = pola.flatMap((pole) => {
+    const strona = pole.sciskany === 'gora' ? 'dol' : 'gora';
+    let i = -1;
+    let M = 0;
+    x.forEach((v, k) => {
+      const m = strona === 'dol' ? sgn.Mmax[k]! : -sgn.Mmin[k]!;
+      if (v >= pole.od && v <= pole.do && m > M) [i, M] = [k, m];
+    });
+    if (i < 0) return [];
+    const sekcja = sekcjaW(model, i);
+    const przekroj = przekrojUkosny(model, sekcja);
+    const N = sgn.N ? { min: sgn.N.min[i]!, max: sgn.N.max[i]! } : null;
+    const zSila = N && (N.min < -1e-6 || N.max > 1e-6) ? { min: Math.min(0, N.min), max: Math.max(0, N.max) } : null;
+    const { x: strefa } = nosnoscZginania(model, sekcja, strona);
+    if (strefa === 0) return [];
+    const sztywnosc = sztywnoscBoczna(model, strefa, strona);
+    const L = pole.mnoznik * (pole.do - pole.od) * 1000;
+    const r = drugiRzadBoczny(sztywnosc, M * 1e6, L, calosc, zg);
+    const wBok = (sgn.bok ? Math.max(sgn.bok.Mmax[i]!, -sgn.bok.Mmin[i]!) : 0) + r.Mbok / 1e6;
+    // Podpora, na której belka się opiera, dostaje skręcanie z całego pola.
+    const naPodporze = x.findIndex((v) => v >= (pole.od > 0 || pole.mnoznik === 1 ? pole.od : pole.do));
+    const TRdc = nosnosci.TRdc[naPodporze]!;
+    const bryla = brylaNosnosci(przekroj, materialy, poziomySily(zSila, g.A, materialy.fcd), false);
+    const przekroju = Number.isFinite(wBok)
+      ? Math.max(...(zSila ? [N!.min, N!.max] : [0]).map((n) => wytezeniePunktu(bryla, n, strona === 'dol' ? M : -M, wBok))) : Infinity;
+    const T = r.T / 1e6;
+    const krytyczny = { co: 'krytyczny' as const, wartosc: M, granica: r.Mcr / 1e6, jednostka: 'kNm', wytezenie: (M * 1e6) / r.Mcr };
+    // Za momentem krytycznym drugi rząd nie ma już skończonego wyniku, więc zostaje samo porównanie momentów.
+    const czesci = krytyczny.wytezenie >= 1 ? [krytyczny] : [
+      krytyczny,
+      { co: 'przekroj' as const, wartosc: Math.hypot(M, wBok), granica: Math.hypot(M, wBok) / przekroju, jednostka: 'kNm', wytezenie: przekroju },
+      { co: 'skrecanie' as const, wartosc: T, granica: TRdc, jednostka: 'kNm', wytezenie: stosunek(T, TRdc) },
+    ];
+    const naj = czesci.reduce<{ co: 'krytyczny' | 'przekroj' | 'skrecanie'; wartosc: number; granica: number; jednostka: string; wytezenie: number }>((a, b) => (b.wytezenie > a.wytezenie ? b : a), krytyczny);
+    return [{ pole, i, M, sztywnosc, L, r, wBok, TRdc, naj, przekroju }];
+  });
+  if (kandydaci.length === 0) return null;
+  const n = kandydaci.reduce((a, b) => (b.naj.wytezenie > a.naj.wytezenie ? b : a));
+  const { naj, r } = n;
+  if (slad) {
+    opiszDrugiRzad(n.sztywnosc, r, n.M * 1e6, n.L, calosc, zg, slad);
+    const [symbol, wzor, tresc] = {
+      krytyczny: [String.raw`\frac{M_{Ed}}{M_{cr}}`, String.raw`\frac{M_{Ed}}{M_{cr}} < 1`, 'Moment obliczeniowy względem krytycznego. Powyżej 1 belka przechyli się bez względu na zbrojenie.'],
+      przekroj: [String.raw`\frac{M_{Ed}}{M_{Rd}}`, String.raw`\frac{\sqrt{M_{Ed}^2 + (M_{Ed,z} + M_{z,II})^2}}{M_{Rd}} \le 1`, 'Wykorzystanie przekroju w środku, gdy zgina się w pionie i w bok naraz.'],
+      skrecanie: [String.raw`\frac{T_{Ed}}{T_{Rd,c}}`, String.raw`\frac{T_{Ed}}{T_{Rd,c}} \le 1`, 'Skręcanie przy podporze względem momentu rysującego. Rysa spiralna zabrałaby belce prawie całą sztywność na skręcanie.'],
+    }[naj.co] as [string, string, string];
+    slad.push({ symbol, punkt: opis.punkt, jednostka: '', wynik: naj.wytezenie, opis: tresc, wzor, podstawienie: String.raw`\frac{${tex(naj.wartosc, 2)}}{${tex(naj.granica, 2)}}` });
+  }
+  const { h } = g;
+  const bMin = Math.ceil(Math.max(h / 2.5, (n.L * Math.cbrt(h)) ** 0.75 / 50 ** 0.75) / 10) * 10;
+  return sprawdzenie({
+    ...opis, jednostka: naj.jednostka, wartosc: naj.wartosc, granica: naj.granica, wytezenie: naj.wytezenie, x: x[n.i]!,
+    opis: {
+      dobrze: `Belka jest smukła, ale nie przechyli się na bok. Moment krytyczny ${pl(r.Mcr / 1e6)} kNm jest ${pl(r.Mcr / 1e6 / n.M, 1)} raza większy od działającego. Podpory muszą przejąć moment skręcający ${pl(r.T / 1e6, 1)} kNm.`,
+      zle: `Belka jest za wąska na tę długość i może się przechylić na bok. Podeprzyj ją z boku w połowie, połącz ze stropem na całej długości i zaznacz to w danych belki albo poszerz ją do ${pl(bMin)} mm.`,
     },
   });
 };
@@ -344,13 +436,13 @@ const podwieszenie: Warunek = ({ model, przypadki, analiza }, slad) => {
 // --- Lista ---
 
 const WARUNKI = {
-  granicaBelki, smukloscBoczna, docisk, podwieszenie, pretyNadPodpora, pretyWNarozach, klasaBetonu: klasaBetonuWSrodowisku, klasaStali,
+  granicaBelki, smukloscBoczna, statecznoscBoczna, docisk, podwieszenie, pretyNadPodpora, pretyWNarozach, klasaBetonu: klasaBetonuWSrodowisku, klasaStali,
   zakotwienieWUtwierdzeniu: ({ model, analiza }, slad) => zakotwienieWUtwierdzeniu(model, analiza, slad),
   odrywanie: ({ model, przypadki }, slad) => sprawdzOdrywanie(model, przypadki, slad),
 } satisfies Record<string, Warunek>;
 
 export const czyGraniczny = (id: string): id is keyof typeof WARUNKI => Object.hasOwn(WARUNKI, id);
-export const sprawdzeniaGraniczne = (k: Kontekst): Sprawdzenie[] => Object.values<Warunek>(WARUNKI).map((w) => w(k));
+export const sprawdzeniaGraniczne = (k: Kontekst): Sprawdzenie[] => Object.values<Warunek>(WARUNKI).flatMap((w) => w(k) ?? []);
 
 export function sladGraniczny(k: Kontekst, id: keyof typeof WARUNKI): Krok[] {
   const slad: Krok[] = [];

@@ -124,6 +124,8 @@ function dzwignie(s: Stan, cel: Sprawdzenie, droga: Droga): Dzwignia[] {
   switch (cel.id) {
     case 'granicaBelki':
     case 'smukloscBoczna':
+    // Pomaga szersza belka albo strop, a tego dobór nie zmienia. Wyższa belka przechyla się nawet łatwiej.
+    case 'statecznoscBoczna':
     case 'klasaStali':
     case 'odrywanie':
     case 'gruboscScianek':
@@ -144,6 +146,8 @@ function dzwignie(s: Stan, cel: Sprawdzenie, droga: Droga): Dzwignia[] {
       return ['pretyBoczne', 'naroza'];
     case 'sgu-boki':
       return ['pretyBoczne'];
+    case 'zbrojenieMinimalneUkosnie':
+      return ['pretyBoczne', 'prety'];
     case 'pozar-zginanie':
     case 'pozar-odpryskiwanie':
     case 'pozar-tablica':
@@ -153,6 +157,8 @@ function dzwignie(s: Stan, cel: Sprawdzenie, droga: Droga): Dzwignia[] {
   const { rodzaj } = elementSprawdzenia(s, cel);
   switch (rodzaj) {
     case 'prety':
+      // Na moment w bok pracują pręty na wysokości belki, a wyższy przekrój pomaga na niego mało.
+      if (cel.id === 'zginanie' && s.model.przestrzen && !s.model.przestrzen.trzymana) return ['prety', 'pretyBoczne', 'wysokosc'];
       return cel.id === 'zginanie' && droga === 'wysokosc' ? ['wysokosc', 'prety'] : ['prety', 'wysokosc'];
     case 'sztywnosc':
       return droga === 'wysokosc' ? ['wysokosc', 'prety'] : ['prety', 'wysokosc'];

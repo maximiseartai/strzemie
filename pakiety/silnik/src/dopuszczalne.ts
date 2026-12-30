@@ -106,7 +106,7 @@ export type OdpowiedzObciazenia =
   }
   /** To obciążenie niczego w belce nie zmienia, np. siła wprost nad podporą. */
   | { rodzaj: 'bezGranicy'; zastrzezenia: Sprawdzenie[]; zdanie: string }
-  /** Program nie umie policzyć tej belki: jest mechanizmem, tarczą albo może się przewrócić na bok. */
+  /** Program nie umie policzyć tej belki: jest mechanizmem albo tarczą. */
   | { rodzaj: 'nieDaSiePoliczyc'; sprawdzenie: Sprawdzenie | null; zdanie: string };
 
 export function ileUniesie(projekt: Projekt, pytanie: Pytanie): OdpowiedzObciazenia {
@@ -259,16 +259,21 @@ function stanowisko(projekt: Projekt, pytanie: Pytanie): Ocen | string {
 
 function przemnoz(p: Przypadek, q: number): Przypadek {
   const razy = (t: Tablica) => t.map((v) => v * q);
+  const { N, bok } = p.sily;
   return {
-    ...p, ugiecie: razy(p.ugiecie), sily: { M: razy(p.sily.M), V: razy(p.sily.V), T: razy(p.sily.T) },
-    reakcje: p.reakcje.map((r) => ({ ...r, R: r.R * q, M: r.M * q, T: r.T * q })),
+    ...p, ugiecie: razy(p.ugiecie), ugiecieBok: p.ugiecieBok ? razy(p.ugiecieBok) : null,
+    sily: { M: razy(p.sily.M), V: razy(p.sily.V), T: razy(p.sily.T), N: N ? razy(N) : null, bok: bok ? { M: razy(bok.M), V: razy(bok.V) } : null },
+    reakcje: p.reakcje.map((r) => ({
+      ...r, R: r.R * q, M: r.M * q, T: r.T * q,
+      bok: r.bok ? { R: r.bok.R * q, M: r.bok.M * q } : null, wzdluz: typeof r.wzdluz === 'number' ? r.wzdluz * q : null,
+    })),
   };
 }
 
 // --- Warunki ---
 
 /** Nie mówią, ile belka uniesie, tylko że wzory belkowe jej nie opisują. */
-const POZA_MODELEM: ReadonlySet<string> = new Set(['granicaBelki', 'smukloscBoczna']);
+const POZA_MODELEM: ReadonlySet<string> = new Set(['granicaBelki']);
 
 /** Warunki, które ograniczają obciążenie. Wyrwanie prętów z podpory norma opisuje przy szczegółach, ale belka się od niego zawala. */
 function ogranicza(s: Sprawdzenie, { warunki }: Pytanie): boolean {

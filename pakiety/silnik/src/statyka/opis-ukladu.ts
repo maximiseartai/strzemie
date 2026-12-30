@@ -13,12 +13,15 @@ export function opisUkladu(model: Model, przypadki: readonly Przypadek[], mnozni
   if (!podzial.ok) return '';
   const { odcinki } = podzial.wartosc;
   const gdzie = new Map<string, { nazwa: string; miejsca: Set<number>; caly: boolean; x: number | null }>();
+  /** Obciążenia, które w tym układzie działają przeciwnie, niż je wpisano. */
+  const odwrocone = new Set(przypadki.flatMap((p, k) => (p.zwrot === -1 && mnozniki[k] !== 0 ? [p.idObciazenia] : [])));
   przypadki.forEach((p, k) => {
     if (TABELA_ODDZIALYWAN[p.dzialanie].grupa === 'stale') return;
+    if (p.zwrot && (p.zwrot === -1) !== odwrocone.has(p.idObciazenia)) return;
     let o = gdzie.get(p.idObciazenia);
     if (!o) {
       const obciazenie = model.projekt.obciazenia.find((q) => q.id === p.idObciazenia);
-      gdzie.set(p.idObciazenia, (o = { nazwa: obciazenie?.nazwa || TABELA_ODDZIALYWAN[p.dzialanie].nazwa, miejsca: new Set(), caly: true, x: null }));
+      gdzie.set(p.idObciazenia, (o = { nazwa: `${obciazenie?.nazwa || TABELA_ODDZIALYWAN[p.dzialanie].nazwa}${odwrocone.has(p.idObciazenia) ? ' (z przeciwnej strony)' : ''}`, miejsca: new Set(), caly: true, x: null }));
     }
     if (mnozniki[k] === 0) {
       if (p.polozenie === null) o.caly = false;

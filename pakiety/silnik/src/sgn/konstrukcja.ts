@@ -1,12 +1,15 @@
 /** Warunki konstrukcyjne belek wg 4.4.1, 8.2 i 9.2. Każdy warunek to jedna funkcja, która wybiera najgorsze miejsce na belce. */
 import { zaokraglijX, type Model, type Sekcja } from '../model.ts';
 import { DOMYSLNE } from '../domyslne.ts';
+import { stanWKierunku } from '../przekroj/ukosnie.ts';
 import { minOdstepPretow, najwiekszeStrzemie, poleKola } from '../przekroj/prety.ts';
 import type { Rura } from '../przekroj/rury.ts';
 import type { KlasaEkspozycji, Podpora } from '../schemat.ts';
 import type { Krok, Obwiednia, Sprawdzenie } from '../wyniki.ts';
 import { nosnoscScinania } from './scinanie.ts';
 import { odlegloscOsiPretow, przekrojZastepczy } from './skrecanie.ts';
+import { materialyGraniczne, przekrojUkosny } from './ukosnie.ts';
+import { wplywyNaNaroza } from '../sgu/przekroj-ukosny.ts';
 import { nieDotyczy, pl, polePretow, polozeniePreta, sprawdzenie, tex, wysokoscUzyteczna, type Strona } from './wspolne.ts';
 import { odstepWSwietle, warunkiGrup } from './zakotwienie.ts';
 import { dlugoscZaLicem, koniecPreta } from './zakotwienie-podpory.ts';
@@ -122,6 +125,50 @@ const zbrojenieMinimalne: Warunek = (k, slad) => {
       zle: `Za mało prętów ${NAZWA_PRETOW[n.strona]}: brakuje ${pl((n.min - n.As) / CM2, 2)} cm². ${przekroj.ksztalt === 'teowy' && n.bt > bw * (1 + 1e-9)
         ? 'Rozciągana jest szeroka półka, więc liczą się też pręty płyty, których program nie zna.'
         : `Dodaj ${ilePretow(n.min - n.As, srednicaStrony(model, n.strona))}.`}`,
+    },
+  });
+};
+
+/**
+ * Belka zginana też w bok pęka od naroża, więc zamiast wzoru (9.1N) dla każdej ściany sprawdzamy wprost, czy pręty uniosą moment, przy którym
+ * beton pęka, w kierunku działającego momentu. To przyjęcie własne o tym samym celu: żadnego nagłego zniszczenia po pierwszej rysie.
+ */
+const zbrojenieMinimalneUkosnie: Warunek = ({ model, obwiednia: { Mmin, Mmax, bok } }, slad) => {
+  if (!bok) return null;
+  const opis = { id: 'zbrojenieMinimalneUkosnie', nazwa: 'Zbrojenie minimalne przy zginaniu w bok', grupa: 'konstrukcja', punkt: '9.2.1.1(1), przyjęcie własne', warunek: 'min', jednostka: 'kNm' } as const;
+  const skala = Math.max(...Mmax.map(Math.abs), ...Mmin.map(Math.abs));
+  const kandydaci = model.sekcje.flatMap((sekcja) => {
+    let naj: { x: number; M: number; Mbok: number } | undefined;
+    model.x.forEach((x, i) => {
+      if (model.sekcjaStacji[i] !== sekcja.indeks) return;
+      const Mbok = bok.Mmax[i]! >= -bok.Mmin[i]! ? bok.Mmax[i]! : bok.Mmin[i]!;
+      if (Math.abs(Mbok) > 1e-6 * Math.max(skala, 1) && (!naj || Math.abs(Mbok) > Math.abs(naj.Mbok))) naj = { x, M: Mmax[i]! >= -Mmin[i]! ? Mmax[i]! : Mmin[i]!, Mbok };
+    });
+    if (!naj) return [];
+    const p = przekrojUkosny(model, sekcja);
+    const [M, Mbok] = [naj.M * 1e6, naj.Mbok * 1e6];
+    // Beton twardnieje z wiekiem, więc zbrojenie ma unieść pęknięcie betonu o pełnej wytrzymałości.
+    const naprezenie = Math.max(...wplywyNaNaroza(model, p).map(([, cM, cB]) => cM * M + cB * Mbok));
+    const Mcr = (Math.hypot(M, Mbok) * model.beton28.fctm) / naprezenie / 1e6;
+    const stan = p.prety.length > 0 ? stanWKierunku(p, materialyGraniczne(model), { N: 0, M, Mbok }) : null;
+    return [{ x: naj.x, Mcr, MRd: stan ? Math.hypot(stan.M, stan.Mbok) / 1e6 : 0 }];
+  });
+  const n = najgorszy(kandydaci, (c) => c.Mcr / c.MRd);
+  if (!n) return nieDotyczy({ ...opis, opis: 'Belka nie zgina się w bok.' });
+  slad?.push({
+    symbol: 'M_{cr}', punkt: opis.punkt, jednostka: 'kNm', wynik: n.Mcr,
+    opis: 'Moment w kierunku działającego obciążenia, przy którym beton pęka w najgorszym narożu.',
+    wzor: String.raw`M_{cr} = \frac{f_{ctm}}{\max_{naroza}(\sigma_{ct}/M)}`, podstawienie: tex(n.Mcr, 2),
+  }, {
+    symbol: 'M_{Rd}', punkt: '6.1', jednostka: 'kNm', wynik: n.MRd,
+    opis: 'Nośność na zginanie w tym samym kierunku. Musi być większa, żeby po pierwszej rysie pręty przejęły cały moment.',
+    wzor: String.raw`M_{Rd} \ge M_{cr}`, podstawienie: String.raw`${tex(n.MRd, 2)} \ge ${tex(n.Mcr, 2)}`,
+  });
+  return sprawdzenie({
+    ...opis, wartosc: n.MRd, granica: n.Mcr, x: n.x,
+    opis: {
+      dobrze: 'Gdy belka pęknie od zginania w bok, pręty przejmą cały moment, więc nie zniszczy się nagle.',
+      zle: 'Gdy belka pęknie od zginania w bok, pręty nie przejmą momentu i zniszczy się nagle. Dodaj pręty w narożach albo na bokach.',
     },
   });
 };
@@ -407,7 +454,9 @@ const zakotwienieNaPodporze: Warunek = ({ model, obwiednia, skreca }, slad) => {
     const { al, cotTheta, d } = nosnoscScinania(model, sekcja, { VEd, MEd: 0, TEd });
     const { Ak, uk } = przekrojZastepczy(model, sekcja);
     const odSkrecania = Ak > 0 ? (TEd * uk * cotTheta * 1e3) / (4 * Ak) : 0;
-    const FE = d > 0 ? (VEd * al) / (0.9 * d) + odSkrecania : 0;
+    // Rozciąganie całej belki też trzeba przekazać na podporę, (9.3). Ściskania nie odliczamy.
+    const Nrozc = Math.max(0, obwiednia.N?.max[i] ?? 0);
+    const FE = d > 0 ? (VEd * al) / (0.9 * d) + odSkrecania + Nrozc : 0;
     const grupy = zbrojenie.prety.flatMap((g, nr) => {
       const dostepne = zaLicem(model, styk, g);
       return g.polozenie === 'dol' && dostepne > 0 ? [{ g, nr, dostepne }] : [];
@@ -420,7 +469,7 @@ const zakotwienieNaPodporze: Warunek = ({ model, obwiednia, skreca }, slad) => {
     const sigmaSd = (FE * 1e3) / As;
     return grupy.map(({ g, nr, dostepne }) => {
       const koniec = koniecPreta(model, nr, warunki[nr]!, sigmaSd, dostepne, styk.podpora.zakotwienie !== undefined);
-      return { styk, nr, VEd, al, d, odSkrecania, FE, As, sigmaSd, lbd: koniec.lbd, koniec, dostepne, srednica: g.srednica };
+      return { styk, nr, VEd, al, d, odSkrecania, Nrozc, FE, As, sigmaSd, lbd: koniec.lbd, koniec, dostepne, srednica: g.srednica };
     });
   });
   const brak = bezPretow[0];
@@ -436,9 +485,9 @@ const zakotwienieNaPodporze: Warunek = ({ model, obwiednia, skreca }, slad) => {
   if (slad) {
     slad.push({
       symbol: 'F_{Ed}', punkt: '9.2.1.4(2) (9.3)', jednostka: 'kN', wynik: n.FE,
-      opis: `Siła, którą pręty dolne muszą mieć zakotwioną nad podporą ${n.styk.podpora.id}, choć moment jest tam zerowy. Bierze się z ukośnego krzyżulca${n.odSkrecania > 0 ? ' i ze skręcania' : ''}.`,
-      wzor: skreca ? String.raw`F_{Ed} = |V_{Ed}| \cdot \frac{a_l}{z} + \frac{T_{Ed} \cdot u_k \cdot \cot\theta}{4 \cdot A_k}` : String.raw`F_{Ed} = |V_{Ed}| \cdot \frac{a_l}{z}`,
-      podstawienie: String.raw`${tex(n.VEd, 2)} \cdot \frac{${tex(n.al)}}{${tex(0.9 * n.d)}}${skreca ? ` + ${tex(n.odSkrecania, 2)}` : ''}`,
+      opis: `Siła, którą pręty dolne muszą mieć zakotwioną nad podporą ${n.styk.podpora.id}, choć moment jest tam zerowy. Bierze się z ukośnego krzyżulca${n.odSkrecania > 0 ? ' i ze skręcania' : ''}${n.Nrozc > 0 ? ', a do tego dochodzi siła, która rozciąga belkę' : ''}.`,
+      wzor: `${skreca ? String.raw`F_{Ed} = |V_{Ed}| \cdot \frac{a_l}{z} + \frac{T_{Ed} \cdot u_k \cdot \cot\theta}{4 \cdot A_k}` : String.raw`F_{Ed} = |V_{Ed}| \cdot \frac{a_l}{z}`}${n.Nrozc > 0 ? ' + N_{Ed}' : ''}`,
+      podstawienie: String.raw`${tex(n.VEd, 2)} \cdot \frac{${tex(n.al)}}{${tex(0.9 * n.d)}}${skreca ? ` + ${tex(n.odSkrecania, 2)}` : ''}${n.Nrozc > 0 ? ` + ${tex(n.Nrozc, 2)}` : ''}`,
     }, {
       symbol: String.raw`\sigma_{sd}`, punkt: '8.4.3(2)', jednostka: 'MPa', wynik: n.sigmaSd,
       opis: 'Naprężenie w prętach w licu podpory.',
@@ -553,7 +602,7 @@ const rozstawPolek: Warunek = ({ model, skreca }, slad) => {
 };
 
 const WARUNKI = {
-  zbrojenieMinimalne, zbrojenieMaksymalne, stopienStrzemion, rozstawStrzemion, rozstawRamion, odstepPretow, otulina,
+  zbrojenieMinimalne, zbrojenieMinimalneUkosnie, zbrojenieMaksymalne, stopienStrzemion, rozstawStrzemion, rozstawRamion, odstepPretow, otulina,
   doprowadzeniePretow, zakotwienieNaPodporze, pretyNaObwodzie, gruboscScianek, rozstawPolek,
 } satisfies Record<string, Warunek>;
 

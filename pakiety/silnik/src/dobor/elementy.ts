@@ -108,6 +108,8 @@ export function elementSprawdzenia(p: Podstawa, s: Sprawdzenie): Element {
     case 'sgu-beton-quasi-stala':
     case 'klasaBetonu':
       return beton('beton ściskany');
+    case 'statecznoscBoczna':
+      return beton('szerokość belki');
     case 'polkaISrodnik':
       return s.punkt.includes('(6.21)') ? { rodzaj: 'polki', id: [], opis: 'pręty poprzeczne półek' } : beton('beton między półką a środnikiem');
     case 'pozar-scinanie':

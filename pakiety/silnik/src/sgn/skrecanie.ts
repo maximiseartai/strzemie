@@ -147,7 +147,13 @@ export const silaWSciance = (rura: Rura, VEd: number, TEd: number): number =>
 export const polePasa = (model: Model, sekcja: Sekcja, strona: Strona): number =>
   polePretow(model, sekcja, strona) + polePretow(model, sekcja, 'bok') / 2;
 
-export function nosnoscSkrecania(model: Model, sekcja: Sekcja, cotTheta: number, slad?: Krok[]): NosnoscSkrecania {
+/** Ile razy siła podłużna zmienia moment rysujący i nośność krzyżulców. */
+export interface WplywPodluznej {
+  rysa: number;
+  krzyzulce: number;
+}
+
+export function nosnoscSkrecania(model: Model, sekcja: Sekcja, cotTheta: number, slad?: Krok[], podluzna?: WplywPodluznej): NosnoscSkrecania {
   const zastepczy = przekrojZastepczy(model, sekcja, slad);
   const { tef, Ak, uk, oporBetonu, oporStrzemion, lity, rury } = zastepczy;
   /** W podziale nośność całości wyznacza najsłabsza część, więc wzory dla jednej rury mają wtedy inną postać. */
@@ -155,20 +161,22 @@ export function nosnoscSkrecania(model: Model, sekcja: Sekcja, cotTheta: number,
   if (Ak === 0) return { ...zastepczy, TRdc: 0, TRdmax: 0, TRdsStrzemiona: 0, TRdsPodluzne: 0, TRd: 0 };
 
   const fct = fctd(model, slad);
-  const TRdc = (oporBetonu * fct) / 1e6;
+  const TRdc = podluzna ? (podluzna.rysa * oporBetonu * fct) / 1e6 : (oporBetonu * fct) / 1e6;
   slad?.push({
     symbol: 'T_{Rd,c}', punkt: '6.3.2(5)', jednostka: 'kNm', wynik: TRdc,
     opis: lity ? 'Moment skręcający, przy którym beton się rysuje. Do tej wartości wystarcza zbrojenie minimalne.'
       : 'Moment skręcający, przy którym beton się rysuje. Skrzynka i tak potrzebuje strzemion, bo ulga z (6.31) dotyczy tylko przekrojów litych.',
-    wzor: jedna ? String.raw`T_{Rd,c} = 2 \cdot A_k \cdot t_{ef} \cdot f_{ctd}`
+    wzor: podluzna && podluzna.rysa !== 1 && jedna ? String.raw`T_{Rd,c} = 2 \cdot A_k \cdot t_{ef} \cdot f_{ctd} \cdot \sqrt{1 + \frac{\sigma_{cp}}{f_{ctd}}}`
+      : jedna ? String.raw`T_{Rd,c} = 2 \cdot A_k \cdot t_{ef} \cdot f_{ctd}`
       : String.raw`T_{Rd,c} = \min_i \frac{2 \cdot A_{k,i} \cdot t_{ef,i} \cdot \sum J}{J_i} \cdot f_{ctd}`,
-    podstawienie: jedna ? String.raw`2 \cdot ${tex(Ak, 0)} \cdot ${tex(tef, 2)} \cdot ${tex(fct, 3)} \cdot 10^{-6}`
+    podstawienie: podluzna && podluzna.rysa !== 1 && jedna ? String.raw`2 \cdot ${tex(Ak, 0)} \cdot ${tex(tef, 2)} \cdot ${tex(fct, 3)} \cdot ${tex(podluzna.rysa, 3)} \cdot 10^{-6}`
+      : jedna ? String.raw`2 \cdot ${tex(Ak, 0)} \cdot ${tex(tef, 2)} \cdot ${tex(fct, 3)} \cdot 10^{-6}`
       : String.raw`${tex(oporBetonu, 0)} \cdot ${tex(fct, 3)} \cdot 10^{-6}`,
   });
 
   const nu = ni(model, slad);
   const fc = fcd(model, slad);
-  const TRdmax = (nu * fc * oporBetonu * cotTheta) / (1 + cotTheta ** 2) / 1e6;
+  const TRdmax = (podluzna ? podluzna.krzyzulce : 1) * ((nu * fc * oporBetonu * cotTheta) / (1 + cotTheta ** 2) / 1e6);
   slad?.push({
     symbol: 'T_{Rd,max}', punkt: '6.3.2(4) (6.30)', jednostka: 'kNm', wynik: TRdmax,
     opis: 'Moment skręcający, przy którym miażdżą się ukośne krzyżulce betonowe. Strzemiona tej wartości nie podniosą.',

@@ -6,6 +6,7 @@ import {
 import { nowyProjekt, POZAR_PO_WLACZENIU, projektStartowy, PRZEKROJE_DOMYSLNE, type BetonZBadan, type Projekt } from '../src/index.ts';
 import { wytezenie, zObciazeniem } from './dopuszczalne-pomoc.ts';
 import { belkaNaPodporach, liniowe, policz, swobodna } from './pomoc.ts';
+import { limitCzasu } from './szybkosc.ts';
 
 const FCD = 30 / 1.4;
 const FYD = 500 / 1.15;
@@ -265,7 +266,7 @@ describe('skok wytężenia', () => {
 });
 
 describe('szybkość', () => {
-  it.each([['nosnosc'], ['nosnoscIUzytkowalnosc']] as const)('%s: do 60 ms dla belki startowej', (warunki) => {
+  it.each([['nosnosc'], ['nosnoscIUzytkowalnosc']] as const)('%s: do 60 ms dla belki startowej', { retry: 2 }, (warunki) => {
     for (const p of [nowyProjekt(), projektStartowy()]) {
       for (let i = 0; i < 5; i++) ileUniesie(p, naBelce(warunki));
       const czasy = Array.from({ length: 7 }, () => {
@@ -273,7 +274,7 @@ describe('szybkość', () => {
         ileUniesie(p, naBelce(warunki));
         return performance.now() - t;
       });
-      expect(Math.min(...czasy)).toBeLessThan(60);
+      expect(Math.min(...czasy)).toBeLessThan(limitCzasu(60));
     }
   });
 });

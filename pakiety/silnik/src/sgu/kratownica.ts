@@ -4,6 +4,7 @@
  */
 import type { Model, Sekcja } from '../model.ts';
 import { nosnoscScinania, type NosnoscScinania } from '../sgn/scinanie.ts';
+import { krzyzulceUkosnie, nosnoscWBok, pasBoczny, regulaNaroza, type PasBoczny, type StronaBoczna } from '../sgn/scinanie-bok.ts';
 import { nosnoscSkrecania, polePasa } from '../sgn/skrecanie.ts';
 import { silaPrzyPodporach } from '../sgn/przypodporze.ts';
 import { fyd, fywd, przeciwna, stosunek, wysokoscUzyteczna, type Strona } from '../sgn/wspolne.ts';
@@ -44,7 +45,7 @@ export interface StanScinania {
  * @param model z wytrzymałościami, na których mamy liczyć: obliczeniowymi albo z `modelSredni`
  * @param nosnoscM nośność na zginanie w stacji, kNm. Mówi, ile prętów zostaje na skręcanie.
  */
-export function stanScinania(model: Model, { M, V, T }: SilyWewnetrzne, nosnoscM: (stacja: number) => number): StanScinania {
+export function stanScinania(model: Model, { M, V, T, bok }: SilyWewnetrzne, nosnoscM: (stacja: number) => number): StanScinania {
   const n = model.x.length;
   const wynik: StanScinania = {
     zarysowanie: new Float64Array(n), strzemiona: new Float64Array(n), kratownica: new Float64Array(n),
@@ -66,17 +67,20 @@ export function stanScinania(model: Model, { M, V, T }: SilyWewnetrzne, nosnoscM
     const Vi = przyPodporach.zBeta[i]!;
     const Vpelna = przyPodporach.pelna[i]!;
     const Ti = Math.abs(T[i]!);
-    if (Vi === 0 && Vpelna === 0 && Ti === 0) continue;
+    const Vb = bok ? Math.abs(bok.V[i]!) : 0;
+    if (Vi === 0 && Vpelna === 0 && Ti === 0 && Vb === 0) continue;
 
     const MR = nosnoscM(i);
     const o = s.nosnosc(strona, Ti === 0 ? null : { VEd: Vi, TEd: Ti, MEd: M[i]!, MRd: MR });
     const skrecanie = Ti === 0 ? null : nosnoscSkrecania(model, s.sekcja, o.cotTheta);
     const T_c = skrecanie ? stosunek(Ti, skrecanie.TRdc) : 0;
-    const zarysowanie = stosunek(Vi, o.VRdc) + T_c;
+    // Siła boczna dokłada się tak samo jak w nośności: do rysy z elipsy, a do strzemion i betonu z reguły naroża.
+    const zBoku = Vb > 0 ? wBok(model, s, bok!.M[i]! < 0 ? 'tyl' : 'przod', o, Vi, Vpelna, Vb) : null;
+    const zarysowanie = (zBoku ? zBoku.rysa : stosunek(Vi, o.VRdc)) + T_c;
     wynik.zarysowanie[i] = zarysowanie;
     wynik.odSkrecania[i] = T_c;
-    const wStrzemionach = stosunek(Vi, o.VRds) + (skrecanie ? stosunek(Ti, skrecanie.TRdsStrzemiona) : 0);
-    const wBetonie = stosunek(Vpelna, o.VRdmax) + (skrecanie ? stosunek(Ti, skrecanie.TRdmax) : 0);
+    const wStrzemionach = (zBoku ? zBoku.strzemiona : stosunek(Vi, o.VRds)) + (skrecanie ? stosunek(Ti, skrecanie.TRdsStrzemiona) : 0);
+    const wBetonie = (zBoku ? zBoku.pasma : stosunek(Vpelna, o.VRdmax)) + (skrecanie ? stosunek(Ti, skrecanie.TRdmax) : 0);
     let wPretach = 0;
     if (skrecanie && skrecanie.Ak > 0) {
       const naPas = (Ti * 1e6 * skrecanie.uk * o.cotTheta) / (4 * skrecanie.Ak * fy);
@@ -96,14 +100,32 @@ export function stanScinania(model: Model, { M, V, T }: SilyWewnetrzne, nosnoscM
   return wynik;
 }
 
+/** Wykorzystanie betonu na rysę, ramion strzemion i krzyżulców przez siłę ukośną, 1 = wyczerpanie. */
+function wBok(
+  model: Model, { sekcja, pasy }: ReturnType<typeof przygotujSekcje>, strona: StronaBoczna, o: NosnoscScinania, Vz: number, VzPelna: number, Vy: number,
+): { rysa: number; strzemiona: number; pasma: number } {
+  const { otwor, bw, h } = model.geometria;
+  const pas = (pasy[strona] ??= pasBoczny(model, sekcja, strona));
+  const b = nosnoscWBok(model, sekcja, pas, { Asl: pas.As, cotTheta: o.cotTheta });
+  const ukosnie = (sila: number) => (otwor ? { r: 0, glowny: 'pion' as const, pion: sila, bok: Vy, krzyzulce: 1 } : regulaNaroza(sila, Vy, bw, h));
+  const [q, pelna] = [ukosnie(Vz), ukosnie(VzPelna)];
+  return {
+    rysa: Math.hypot(stosunek(Vz, o.VRdc), stosunek(Vy, b.VRdc)),
+    strzemiona: Math.max(stosunek(q.pion, o.VRds), stosunek(q.bok, b.VRds)),
+    pasma: otwor ? Math.max(stosunek(VzPelna, o.VRdmax), stosunek(Vy, b.VRdmax))
+      : stosunek(Math.hypot(VzPelna, Vy) * pelna.krzyzulce, krzyzulceUkosnie(pelna, o.VRdmax, b.VRdmax)),
+  };
+}
+
 /** Bez skręcania nośność na ścinanie zależy tylko od sekcji i strony rozciąganej, więc wystarczy policzyć ją raz. */
 function przygotujSekcje(model: Model, sekcja: Sekcja) {
   const wysokosci = { dol: wysokoscUzyteczna(model, sekcja, 'dol'), gora: wysokoscUzyteczna(model, sekcja, 'gora') };
   const niezerowe = Object.values(wysokosci).filter((d) => d > 0);
   const gotowe: Partial<Record<Strona, NosnoscScinania>> = {};
   const znak = { dol: 1, gora: -1 };
+  const pasy: Partial<Record<StronaBoczna, PasBoczny>> = {};
   return {
-    sekcja,
+    sekcja, pasy,
     d: niezerowe.length > 0 ? Math.min(...niezerowe) : 0,
     /** Strona rozciągana, a gdy nie ma na niej prętów, przeciwna. null = przekrój bez głównych prętów. */
     zPretami: (strona: Strona): Strona | null =>

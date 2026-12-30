@@ -7,6 +7,7 @@
  */
 import type { Model, Sekcja } from '../model.ts';
 import type { Geometria, Pas } from '../przekroj/geometria.ts';
+import { pasBoczny } from '../sgn/scinanie-bok.ts';
 import { przekrojZastepczy } from '../sgn/skrecanie.ts';
 import { wysokoscUzyteczna } from '../sgn/wspolne.ts';
 import type { NaprezeniaStyczne } from '../wyniki.ts';
@@ -22,6 +23,8 @@ export interface SilyPrzekroju {
   T: number;
   /** Oś obojętna od spodu, mm, gdy jest już policzona. Bez niej bierzemy ją z liniowej fazy II. */
   yOsi?: number | null;
+  /** Siły w bok, gdy belka zgina się też w tym kierunku. */
+  bok?: { M: number; V: number } | null;
 }
 
 type Punkt = NaprezeniaStyczne['rozklad'][number];
@@ -43,7 +46,33 @@ export function naprezeniaStyczne(model: Model, sekcja: Sekcja, sily: SilyPrzekr
     rozklad,
     najwieksze: rozklad.reduce((a, b) => (b.tau > a.tau ? b : a)),
     skrecanie: przeplywSkrecania(model, sekcja, sily.T),
+    ...(sily.bok && { bok: odSilyBocznej(model, sekcja, sily.bok, zarysowany) }),
   };
+}
+
+/**
+ * Od siły bocznej, w poprzek belki. Liczy się prostokąt, który przenosi ją w obliczeniach nośności: środnik, a w skrzynce obie płyty.
+ * Przed zarysowaniem to parabola, a po nim stały przepływ V/z między prętami a strefą ściskaną, która maleje do zera na krawędzi.
+ */
+function odSilyBocznej(model: Model, sekcja: Sekcja, { M, V }: { M: number; V: number }, zarysowany: boolean): NonNullable<NaprezeniaStyczne['bok']> {
+  const { srodniki } = model.geometria;
+  const strona = M < 0 ? 'tyl' : 'przod';
+  const { b, d } = pasBoczny(model, sekcja, strona);
+  const [od, dokad] = [srodniki[0]!.z - srodniki[0]!.b / 2, srodniki.at(-1)!.z + srodniki.at(-1)!.b / 2];
+  const szerokosc = dokad - od;
+  const sila = Math.abs(V) * 1e3;
+  const poRysie = zarysowany && d > 0;
+  const rozklad = podziel(od, dokad, 2 * PODZIAL).map((z) => {
+    if (!poRysie) {
+      const t = (z - od) / szerokosc;
+      return { z, tau: (6 * sila * t * (1 - t)) / (b * szerokosc) };
+    }
+    // Odległość od krawędzi ściskanej. Strefę ściskaną przyjmujemy jako resztę po ramieniu sił 0,9·d, czyli 0,2·d.
+    const s = strona === 'przod' ? z - od : dokad - z;
+    const udzial = s > d ? 0 : Math.min(1, s / (0.2 * d));
+    return { z, tau: (udzial * sila) / (b * 0.9 * d) };
+  });
+  return { rozklad, najwieksze: rozklad.reduce((a, c) => (c.tau > a.tau ? c : a)) };
 }
 
 const szerokosc = ({ y0, y1, b0, b1 }: Pas, y: number): number => b0 + ((b1 - b0) * (y - y0)) / (y1 - y0);

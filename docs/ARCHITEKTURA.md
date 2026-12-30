@@ -44,6 +44,9 @@ Program nie zawiera AI, losowości bez jawnego ziarna ani zapytań do zewnętrzn
 // przekroj/prety.ts      rozmiescPrety(projekt): położenia prętów w środnikach i półkach
 // przekroj/rury.ts       podziały na rury do skręcania, 6.3.1(3) i 6.3.2(1). Wybiera z nich sgn/skrecanie.ts
 // przekroj/uwagi.ts      czego przy danym kształcie program nie liczy
+// przekroj/kierunek.ts   skąd wiadomo, że belka zgina się też w bok albo ma siłę podłużną: przestrzenBelki(projekt), wynik w `model.przestrzen`
+// przekroj/ukosnie.ts    przekrój przy dowolnym kierunku zginania i sile podłużnej: równowaga przez rysę i stany graniczne
+// przekroj/srodek-scinania.ts  na jakiej wysokości siła boczna nie skręca belki. Liczone dopiero na żądanie
 
 // statyka/belka.ts
 interface Przypadek { idObciazenia: string; dzialanie: IdOddzialywania; przeslo: number | null; sily: SilyWewnetrzne; ugiecie: Tablica; reakcje: Reakcja[] }
@@ -64,6 +67,10 @@ function zlozStan(przypadki, wspolczynniki): { sily; ugiecie; reakcje }
 // sgn/skrecanie.ts    nosnoscSkrecania(model, sekcja, cotTheta, slad?): { TRdc; TRdmax; TRdsStrzemiona; TRdsPodluzne; TRd; tef; Ak; uk; rury; udzialy }
 // sgn/konstrukcja.ts  sprawdzeniaKonstrukcyjne(model, obwiednia): Sprawdzenie[]
 // sgn/granice.ts      warunki poza nośnością przekroju: tarcza, smukłość boczna, docisk, podwieszenie, pręty górne. Nowy warunek dopisuje się do WARUNKI
+// sgn/przestrzennie.ts  to samo co wyżej dla belki z `model.przestrzen`. sgn/index.ts wybiera jedną z dwóch dróg
+// sgn/bryla.ts        brylaNosnosci(przekroj, materialy, siły, trzymana): nośność (N, M, M_bok). Wytężenie to odwrotność mnożnika wszystkich obciążeń
+// sgn/ukosnie.ts      najgorszy układ obciążeń przy zginaniu ukośnym;  sgn/scinanie-bok.ts  ścinanie w dwóch kierunkach, reguła P. Marka
+// sgn/sciskanie.ts    mimośrody i drugi rząd przy ściskaniu, 5.8;  sgn/statecznosc.ts  przechylanie smukłej belki na bok, 5.9
 // sgn/trwalosc.ts     klasa betonu i stali do warunków, wiek betonu
 // sgn/zakotwienie.ts  dlugoscZakotwienia(model, srednica, warunki, slad?): { lbd; lbrqd; l0 }
 
@@ -72,6 +79,7 @@ function zlozStan(przypadki, wspolczynniki): { sily; ugiecie; reakcje }
 // sgu/pola.ts            polaStanu(model, sily, stan): PolaStanu
 // sgu/uklady.ts          najgorsze układy obciążeń dla rys, naprężeń i ugięć. Sprawdzenia biorą się stąd, a nie z `stany`
 // sgu/rysy.ts, sgu/ugiecia.ts, sgu/reologia.ts (pełzanie, skurcz)
+// sgu/przekroj-ukosny.ts, sgu/pola-przestrzenne.ts, sgu/rysy-ukosne.ts, sgu/stan-ukosny.ts   te same stany, gdy belka zgina się w dwóch kierunkach
 
 // nieliniowa/krzywa-mk.ts  krzywaMK(model, sekcja, strona, materialy): KrzywaMK
 // nieliniowa/proba.ts      proba(projekt, opcje): Proba
@@ -79,12 +87,20 @@ function zlozStan(przypadki, wspolczynniki): { sily; ugiecie; reakcje }
 // pozar/index.ts      analizaPozarowa(model, zimna, ustawienia): AnalizaPozarowa;  sladPozaru(model, zimna, ustawienia, id). Bez ustawień pożar jest wyłączony
 // pozar/pole.ts       temperatura w przekroju w czasie. Kształt bierze z `kawalki`, więc skrzynka ma prawdziwy otwór
 // pozar/przekroj.ts   temperatury prętów i strzemion, beton wewnątrz izotermy 500°C
+// pozar/w-pionie.ts   pozarBelki(model, zimna, ustawienia): wejście dla całego silnika. Siły z boku i wzdłuż pożar pomija i mówi o tym w wyniku
 // pozar/wzdluz.ts     nośność całej belki w każdej chwili: zginanie, ścinanie, skręcanie
 
 // analizuj.ts  analizuj(projekt, uproszczenia?): Analiza;  przekrojW(projekt, stan, x): StanPrzekroju;  sladObliczen(projekt, idSprawdzenia): Krok[]
 // porownanie.ts  porownajPrzekroje(projekt, przekroje): PorownanyPrzekroj[];  tenSamBeton(przekroj, ksztalt): TenSamBeton
 // dobor.ts     dobierzZbrojenie(projekt): propozycja prętów i strzemion
 ```
+
+### Belka zginana w dwóch płaszczyznach
+
+- Nowe pola projektu są opcjonalne. Bez nich `model.przestrzen` jest `null`, a silnik idzie dotychczasową drogą i daje te same liczby co do bitu.
+- W wynikach wielkości z boku i wzdłuż stoją obok starych jako pola opcjonalne albo `null`. Stare pola zachowują znaczenie: `M` i `V` to pion w osiach przekroju.
+- Osie przekroju obracają się razem z belką (`belka.obrot`). Kąt siły w projekcie liczy się od pionu, a na składowe rozkłada go tylko `skladowe` z `przekroj/kierunek.ts`.
+- Kto dodaje nowy warunek, sprawdza oba przypadki. Jeśli liczy tylko pion, mówi to w wyniku jednym zdaniem.
 
 ## Stan interfejsu
 

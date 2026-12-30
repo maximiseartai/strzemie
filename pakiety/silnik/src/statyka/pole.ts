@@ -58,6 +58,28 @@ export function dodajMoment(p: Pole, skok: number, M0: number): void {
   for (let i = skok; i <= koniec; i++) p.M[i]! += M0;
 }
 
+/**
+ * Moment rozłożony `m(x) = m0 + nachylenie·(x - x0)` na metr belki, między stacjami `od` i `do`. Daje go siła wzdłuż belki przyłożona poza
+ * jej środkiem. Równanie to M' = V + m, więc wygięcie wykresu M między stacjami jest takie, jakby obciążenie zmalało o nachylenie.
+ */
+export function dodajMomentRozlozony(p: Pole, od: number, do_: number, x0: number, m0: number, nachylenie: number): void {
+  const { x, M, qa, qb } = p;
+  for (const o of p.podzial.odcinki) {
+    const a = Math.max(od, o.od);
+    const b = Math.min(do_, o.do);
+    if (a >= b) continue;
+    const m = m0 + nachylenie * (x[a]! - x0);
+    for (let i = a; i < b; i++) {
+      qa[i]! -= nachylenie;
+      qb[i]! -= nachylenie;
+    }
+    for (let i = a + 1; i <= o.do; i++) {
+      const t = x[Math.min(i, b)]! - x[a]!;
+      M[i]! += t * (m + (nachylenie * t) / 2);
+    }
+  }
+}
+
 /** Obciążenie `q(x) = q0 + nachylenie·(x - x0)` między stacjami `od` i `do`. */
 export function dodajLiniowe(p: Pole, od: number, do_: number, x0: number, q0: number, nachylenie: number): void {
   const { x, V, M, qa, qb } = p;

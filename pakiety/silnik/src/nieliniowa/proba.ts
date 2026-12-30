@@ -3,6 +3,7 @@
  * Mnożnik 1 to obciążenia dokładnie takie, jak w projekcie. Próba kończy się, gdy wyczerpie się pierwszy przekrój.
  */
 import { zbudujModel, type Model } from '../model.ts';
+import { przestrzenBelki } from '../przekroj/kierunek.ts';
 import type { Projekt } from '../schemat.ts';
 import { pl } from '../sgn/wspolne.ts';
 import { stanScinania, type StanScinania } from '../sgu/kratownica.ts';
@@ -57,9 +58,10 @@ interface Obciazona {
 }
 
 /** To samo co `proba`, ale dla gotowego modelu, np. z wytrzymałościami zmierzonymi w laboratorium. */
-export function probaModelu(model: Model, { materialy }: OpcjeProby): WynikProby {
-  const obciazona = doprowadzDoZniszczenia(model, materialy);
+export function probaModelu(pelny: Model, { materialy }: OpcjeProby): WynikProby {
+  const obciazona = doprowadzDoZniszczenia(pelny, materialy);
   if (!obciazona.ok) return obciazona;
+  const model: Model = pelny.przestrzen ? { ...pelny, przestrzen: null } : pelny;
   const { przekroje, graniczny, stanPrzy, reakcjePrzy } = obciazona.belka;
   const zniszczenie = graniczny.wynik;
 
@@ -101,7 +103,10 @@ export function probaModelu(model: Model, { materialy }: OpcjeProby): WynikProby
       ugiecieTrwale: ugieciePoOdciazeniu(kroki[0]!.ugiecieMax, ugiecieMax, plyniecie && {
         ugiecie: kroki[plyniecie.krok]!.ugiecieMax, czesc: plyniecie.mnoznik / graniczny.przed,
       }),
-      uwagi: uwagiUnoszenia(model.projekt.belka.podpory, [reakcjePrzy(graniczny.przed, sily)]),
+      uwagi: [
+        ...uwagiUnoszenia(model.projekt.belka.podpory, [reakcjePrzy(graniczny.przed, sily)]),
+        ...(samKatownik(pelny) ? [{ poziom: 'ostrzezenie' as const, pole: 'przekroj.usztywniony', tresc: KATOWNIK_BEZ_PODPARCIA }] : []),
+      ],
     },
   };
 }
@@ -126,7 +131,16 @@ export function nosnoscProby(model: Model, { materialy }: OpcjeProby): WynikNosn
   return { ok: true, mnoznik: przed, postac: rodzaj, zniszczenie: ksztalt };
 }
 
-function doprowadzDoZniszczenia(model: Model, materialy: Materialy): { ok: true; belka: Obciazona } | { ok: false; powod: string } {
+const TYLKO_W_PIONIE = 'Próba do zniszczenia liczy na razie tylko obciążenie w pionie, a na tę belkę działa też siła w bok albo wzdłuż. Bez niej wynik byłby zawyżony, więc go nie pokazujemy.';
+const KATOWNIK_BEZ_PODPARCIA = 'Próba zakłada, że belka kątowa wygina się tylko w pionie. Bez stropu z boku wygnie się też w bok i zniszczy wcześniej, niż tu widać.';
+
+/** Belka kątowa bez podparcia zgina się w bok od samego pionowego obciążenia. Próba liczy ją tak, jakby trzymał ją strop, i mówi o tym. */
+const samKatownik = ({ przestrzen, projekt }: Model): boolean =>
+  przestrzen !== null && projekt.przekroj.ksztalt === 'katowy' && przestrzenBelki({ ...projekt, przekroj: { ...projekt.przekroj, usztywniony: true } }) === null;
+
+function doprowadzDoZniszczenia(pelny: Model, materialy: Materialy): { ok: true; belka: Obciazona } | { ok: false; powod: string } {
+  if (pelny.przestrzen && !samKatownik(pelny)) return { ok: false, powod: TYLKO_W_PIONIE };
+  const model: Model = pelny.przestrzen ? { ...pelny, przestrzen: null } : pelny;
   const przypadki = przypadkiPodstawowe(model);
   if (!przypadki.ok) return { ok: false, powod: przypadki.blad.opis };
 

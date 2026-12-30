@@ -1,0 +1,175 @@
+/**
+ * Części nośności wspólne dla belki zginanej w pionie i dla belki zginanej w dwóch płaszczyznach: przesunięcie wykresu momentów,
+ * zbrojenie minimalne pod ulgę (6.31) i styki półek ze środnikiem.
+ */
+import type { Model, Sekcja } from '../model.ts';
+import { poleKola } from '../przekroj/prety.ts';
+import type { Analiza, Obwiednia, Sprawdzenie, Tablica } from '../wyniki.ts';
+import { minimumPodluzne, minimumStrzemion } from './konstrukcja.ts';
+import type { SilaPoprzeczna } from './przypodporze.ts';
+import { polaczeniePolki, stykiPolek, type NosnoscScinania, type PolaczeniePolki, type SilyStyku, type StykPolki } from './scinanie.ts';
+import { nosnoscSkrecania, type NosnoscSkrecania } from './skrecanie.ts';
+import { fyd, pl, sprawdzenie, stosunek, type Strona } from './wspolne.ts';
+
+export const sekcjaW = (model: Model, i: number): Sekcja => model.sekcje[model.sekcjaStacji[i]!]!;
+
+/** To, czego potrzebują styki półek: siły wzdłuż belki. */
+export interface SilyBelki {
+  model: Model;
+  skreca: boolean;
+  sila: SilaPoprzeczna;
+  TEd: Tablica;
+  /** Momenty przesunięte o największe możliwe a_l. */
+  wstepne: Analiza['sgnPrzesunieta'];
+}
+
+/** Najbardziej niekorzystny moment w odległości a_l w obie strony, 9.2.1.3(2). Nie przekracza największego momentu na belce. */
+export function przesun(x: Tablica, { Mmin, Mmax }: Pick<Obwiednia, 'Mmin' | 'Mmax'>, al: (i: number) => number): Analiza['sgnPrzesunieta'] {
+  const n = x.length;
+  const wynik = { Mmin: Mmin.slice(), Mmax: Mmax.slice() };
+  const pomiedzy = (t: Tablica, a: number, b: number, v: number) =>
+    t[a]! + ((t[b]! - t[a]!) * (v - x[a]!)) / (x[b]! - x[a]!);
+  for (let i = 0; i < n; i++) {
+    const zasieg = al(i) / 1000;
+    let min = Mmin[i]!;
+    let max = Mmax[i]!;
+    for (const krok of [-1, 1]) {
+      const cel = x[i]! + krok * zasieg;
+      let k = i + krok;
+      for (; k >= 0 && k < n && (x[k]! - cel) * krok <= 0; k += krok) {
+        min = Math.min(min, Mmin[k]!);
+        max = Math.max(max, Mmax[k]!);
+      }
+      if (k >= 0 && k < n && x[k] !== x[k - krok]) {
+        min = Math.min(min, pomiedzy(Mmin, k - krok, k, cel));
+        max = Math.max(max, pomiedzy(Mmax, k - krok, k, cel));
+      }
+    }
+    wynik.Mmin[i] = min;
+    wynik.Mmax[i] = max;
+  }
+  return wynik;
+}
+
+export const wDol10 = (mm: number): number => Math.floor(mm / 10) * 10;
+export const NAZWA: Record<Strona, string> = { dol: 'dolne', gora: 'górne' };
+export const wMiejscu = (model: Model, i: number): string => `x = ${pl(model.x[i]!, 2)} m`;
+export const zapas = (wytezenie: number): string => `Zapas ${pl((1 - wytezenie) * 100)}%.`;
+
+/**
+ * Wzór (6.31) i nośność samego betonu wolno zastosować tylko tam, gdzie jest zbrojenie minimalne. Zwraca, czego do niego brakuje.
+ * null = niczego.
+ */
+export function brakDoMinimum(model: Model, i: number, strona: Strona): string | null {
+  const sekcja = sekcjaW(model, i);
+  const s = minimumStrzemion(model, sekcja);
+  const p = minimumPodluzne(model, sekcja, strona);
+  const braki = [
+    ...(s.rho === 0 ? ['nie ma strzemion'] : s.rho < s.min ? [`strzemion jest ${pl(s.rho * 100, 3)}% przy najmniejszych dozwolonych ${pl(s.min * 100, 3)}%`] : []),
+    ...(p.As < p.min ? [`prętów po stronie rozciąganej jest ${pl(p.As / 100, 2)} cm² zamiast co najmniej ${pl(p.min / 100, 2)} cm²`] : []),
+  ];
+  return braki.length > 0 ? braki.join(', a ') : null;
+}
+
+/** Wynik oparty na samym betonie nie może wyglądać jak zwykłe „spełnione”, gdy brakuje zbrojenia, od którego zależy. */
+export function zMinimum(s: Sprawdzenie, brak: string | null): Sprawdzenie {
+  if (!brak || s.status === 'przekroczone') return s;
+  return {
+    ...s, status: 'blisko',
+    opis: `${s.opis} Ten wynik liczy na sam beton, a wzór (6.31) pozwala na to tylko przy zbrojeniu minimalnym. Tu ${brak}. Uzupełnij je, bo inaczej warunek nie jest spełniony.`,
+  };
+}
+
+export interface NajgorszyStyk {
+  styk: StykPolki;
+  x: number;
+  sily: SilyStyku;
+  wynik: PolaczeniePolki;
+  /** Wykorzystanie betonu w styku i prętów poprzecznych. Bez podanych prętów `zbrojenia` jest zerem, a potrzebę opisuje uwaga. */
+  betonu: number;
+  zbrojenia: number;
+}
+
+/** Pręty poprzeczne półek, które przechodzą przez styk, mm²/mm. null = projekt ich nie podaje. */
+export function zbrojenieStyku({ projekt: { zbrojenie: { polki } } }: Model): number | null {
+  return polki && ((polki.zamkniete ? 2 : 1) * poleKola(polki.srednica)) / polki.rozstaw;
+}
+
+/** Miejsce, w którym każda półka jest najmocniej ścinana na styku ze środnikiem, osobno dla półki ściskanej i rozciąganej. */
+export function stykiWzdluz({ model, sila, wstepne, TEd, skreca }: SilyBelki, scinania: NosnoscScinania[]): NajgorszyStyk[] {
+  if (model.geometria.polki.length === 0) return [];
+  const gotowe = new Map<string, StykPolki[]>();
+  const najgorsze = new Map<string, { i: number; v: number; styk: StykPolki; sily: SilyStyku }>();
+  const fy = fyd(model);
+  // Skręcanie sięga półek w skrzynce i wtedy, gdy półki mają własne zamknięte strzemiona.
+  const zeSkrecaniem = skreca && (model.geometria.otwor !== null || model.projekt.zbrojenie.polki?.zamkniete === true);
+  scinania.forEach((v, i) => {
+    const M = v.strona === 'dol' ? wstepne.Mmax[i]! : -wstepne.Mmin[i]!;
+    if (v.d === 0 || M <= 0) return;
+    const klucz = `${model.sekcjaStacji[i]}/${v.strona}`;
+    let styki = gotowe.get(klucz);
+    if (!styki) gotowe.set(klucz, (styki = stykiPolek(model, sekcjaW(model, i), v.strona)));
+    if (styki.length === 0) return;
+    const [VEd, z] = [sila.wOdleglosciD[i]!, 0.9 * v.d];
+    const t = zeSkrecaniem && TEd[i]! > 0 ? nosnoscSkrecania(model, sekcjaW(model, i), v.cotTheta) : null;
+    for (const styk of styki) {
+      const skrecanie = t && skrecaniePolki(t, styk, TEd[i]!, v.cotTheta, fy);
+      const napr = (VEd / z) * (styk.zaStykiem / styk.calosc / styk.hf) + (skrecanie?.v ?? 0) + (skrecanie?.AsNaS ?? 0) * (fy / styk.hf);
+      const id = `${styk.strona}/${styk.rodzaj}`;
+      const dotad = najgorsze.get(id);
+      if (!dotad || napr > dotad.v) najgorsze.set(id, { i, v: napr, styk, sily: { VEd, z, styk, ...(skrecanie ? { skrecanie } : {}) } });
+    }
+  });
+  const dane = zbrojenieStyku(model);
+  return [...najgorsze.values()].map(({ i, styk, sily }): NajgorszyStyk => {
+    const wynik = polaczeniePolki(model, sily)!;
+    return {
+      styk, x: model.x[i]!, sily, wynik,
+      betonu: stosunek(wynik.vEd, wynik.vRdmax), zbrojenia: dane === null ? 0 : stosunek(wynik.AsfNaS, dane),
+    };
+  });
+}
+
+/**
+ * Co skręcanie dokłada w półce. W skrzynce płyta jest ścianką rury, więc przepływ przechodzi przez styk w całości.
+ * W przekroju otwartym półka jest osobną rurą: jej dwie warstwy niosą przepływ w przeciwne strony, więc w styku się znoszą,
+ * ale każda warstwa potrzebuje własnych prętów.
+ */
+export function skrecaniePolki(t: NosnoscSkrecania, styk: StykPolki, TEd: number, cotTheta: number, fy: number): SilyStyku['skrecanie'] | null {
+  const i = t.lity ? t.rury.findIndex((r) => r.czesc === styk.strona) : 0;
+  if (i < 0) return null;
+  const przeplyw = (TEd * 1e6 * t.udzialy[i]!) / (2 * t.rury[i]!.Ak);
+  return t.lity
+    ? { v: 0, AsNaS: (2 * przeplyw) / (fy * cotTheta) }
+    : { v: przeplyw / styk.hf, AsNaS: przeplyw / (fy * cotTheta) };
+}
+
+export const najgorszyStyk = (styki: NajgorszyStyk[]): NajgorszyStyk | null =>
+  styki.reduce<NajgorszyStyk | null>((a, b) => (!a || Math.max(b.betonu, b.zbrojenia) > Math.max(a.betonu, a.zbrojenia) ? b : a), null);
+
+export const naMetr = (AsNaS: number): string => `${pl(AsNaS * 10, 2)} cm² na każdy metr belki`;
+
+export function sprawdzPolke({ model }: Pick<SilyBelki, 'model'>, { styk, x, wynik, betonu, zbrojenia }: NajgorszyStyk): Sprawdzenie {
+  const opis = { id: 'polkaISrodnik', nazwa: 'Połączenie półki ze środnikiem', grupa: 'nosnosc', warunek: 'max', x } as const;
+  const jedna = model.geometria.polki.length === 1 && styk.rodzaj === 'sciskana';
+  const polka = jedna ? 'Półka' : `Półka ${styk.strona === 'dol' ? 'dolna' : 'górna'}`;
+  if (zbrojenia > betonu) {
+    const dane = zbrojenieStyku(model)!;
+    return sprawdzenie({
+      ...opis, punkt: '6.2.4 (6.21)', jednostka: 'cm²/m', wartosc: wynik.AsfNaS * 10, granica: dane * 10,
+      opis: {
+        dobrze: `${polka} trzyma się środnika dzięki prętom poprzecznym. ${zapas(zbrojenia)}`,
+        zle: `${polka} oderwie się od środnika, bo ma za mało prętów poprzecznych. Potrzeba ${naMetr(wynik.AsfNaS)}, a jest ${pl(dane * 10, 2)} cm². Zagęść je albo użyj grubszych.`,
+      },
+    });
+  }
+  return sprawdzenie({
+    ...opis, punkt: '6.2.4 (6.22)', jednostka: 'MPa', wartosc: wynik.vEd, granica: wynik.vRdmax,
+    opis: {
+      dobrze: wynik.AsfNaS === 0 ? `${polka} trzyma się środnika bez dodatkowych prętów poprzecznych.`
+        : zbrojenia > 0 ? `${polka} trzyma się środnika dzięki prętom poprzecznym. ${zapas(betonu)}`
+          : `${polka} utrzyma się przy środniku, jeśli dostanie pręty poprzeczne: ${naMetr(wynik.AsfNaS)}.`,
+      zle: 'Beton między półką a środnikiem się miażdży. Zwiększ grubość półki, wysokość belki albo klasę betonu.',
+    },
+  });
+}

@@ -4,6 +4,10 @@
  * Jednostki wyników: x w m, y i z w mm, M i T w kNm, V i siły w kN, naprężenia w MPa, ugięcie i rysa w mm, krzywizna w 1/m.
  * Znaki: naprężenie i odkształcenie dodatnie = rozciąganie. Ugięcie dodatnie = w dół.
  *
+ * Pole `bok` opisuje zginanie w bok, czyli to, co widać z góry. Ma te same zasady co pion obrócony o 90°: obciążenie i ugięcie dodatnie
+ * ku patrzącemu, moment dodatni rozciąga bliższą mu stronę, V = dM/dx. Siła podłużna N dodatnia = rozciąganie.
+ * `null` albo brak pola znaczy: belka nie ma tego kierunku. W belce obróconej wszystkie kierunki są w osiach przekroju.
+ *
  * Wszystkie tablice stacyjne mają tę samą długość co `x`. W miejscu skoku siły stacja jest podwojona:
  * dwa kolejne elementy mają to samo x, pierwszy opisuje lewą stronę, drugi prawą.
  */
@@ -18,6 +22,8 @@ export interface SilyWewnetrzne {
   M: Tablica;
   V: Tablica;
   T: Tablica;
+  N?: Tablica | null;
+  bok?: { M: Tablica; V: Tablica } | null;
 }
 
 export interface Obwiednia {
@@ -27,6 +33,8 @@ export interface Obwiednia {
   Vmax: Tablica;
   Tmin: Tablica;
   Tmax: Tablica;
+  N?: { min: Tablica; max: Tablica } | null;
+  bok?: { Mmin: Tablica; Mmax: Tablica; Vmin: Tablica; Vmax: Tablica } | null;
 }
 
 export interface Reakcja {
@@ -38,6 +46,10 @@ export interface Reakcja {
   M: number;
   /** kNm, reakcja skrętna. */
   T: number;
+  /** Reakcja w bok, dodatnia przeciw dodatniemu obciążeniu bocznemu, i moment utwierdzenia w bok. */
+  bok?: { R: number; M: number } | null;
+  /** Reakcja wzdłuż belki, kN, dodatnia przeciw obciążeniu pchającemu w prawo. */
+  wzdluz?: number | null;
 }
 
 /** Najmniejsza i największa reakcja jednej podpory. Każda liczba może pochodzić z innego układu obciążeń. Znaki jak w `Reakcja`. */
@@ -50,6 +62,8 @@ export interface ZakresReakcji {
   Mmax: number;
   Tmin: number;
   Tmax: number;
+  bok?: { Rmin: number; Rmax: number; Mmin: number; Mmax: number } | null;
+  wzdluz?: { min: number; max: number } | null;
 }
 
 /**
@@ -85,6 +99,13 @@ export interface PolaStanu {
   yOsi: Tablica;
   /** Obrót przekroju wokół osi belki, mrad, dodatni zgodnie z dodatnim obciążeniem skręcającym. Zero na podporach, które go blokują. */
   katSkrecenia: Tablica;
+  /** Ugięcie w bok, mm, krzywizna w bok, 1/m, i szerokość rys na przedniej i tylnej ścianie, mm. `rysa` to największa ze wszystkich ścian. */
+  bok?: { ugiecie: Tablica; krzywizna: Tablica; rysaPrzod: Tablica; rysaTyl: Tablica } | null;
+  /**
+   * Odkształcenia przekroju, w rysie albo przed zarysowaniem: ε = eps0 + ky·y + kz·z, w promilach, y od spodu i z od osi, mm.
+   * Naprężenia na krawędziach obok to wtedy wartości w najbardziej wytężonym narożu.
+   */
+  plaszczyzna?: { eps0: Tablica; ky: Tablica; kz: Tablica } | null;
 }
 
 /** Nośności wzdłuż belki, zawsze dodatnie. */
@@ -105,6 +126,17 @@ export interface Nosnosci {
   TRdmax: Tablica;
   /** Miarodajna nośność na samo skręcanie. */
   TRd: Tablica;
+}
+
+/**
+ * Nośności w bok. `MRd` to nośność przy obecnym kierunku momentu: moment podzielony przez wytężenie. Tak samo liczone są wtedy `MRdDol`,
+ * `MRdGora` i `VRd` w `Nosnosci`. Pozostałe są osobne, dla siły czysto bocznej, a jak łączą się z pionowymi, mówi wytężenie.
+ */
+export interface NosnosciBok {
+  MRd: Tablica;
+  VRds: Tablica;
+  VRdmax: Tablica;
+  VRdc: Tablica;
 }
 
 export type RodzajWytezenia = 'zginanie' | 'scinanie' | 'skrecanie' | 'scinanieISkrecanie' | 'rysa' | 'ugiecie';
@@ -166,6 +198,8 @@ export interface NaprezeniaStyczne {
   /** Od siły poprzecznej, od spodu do góry. Tam, gdzie wykres skacze, są dwa punkty o tym samym `y`. W półce to średnia po szerokości. */
   rozklad: { y: number; tau: number }[];
   najwieksze: { y: number; tau: number };
+  /** Od siły bocznej, w poprzek belki od tyłu do przodu. W przekroju z półkami pracuje sam środnik. */
+  bok?: { rozklad: { z: number; tau: number }[]; najwieksze: { z: number; tau: number } } | null;
   /**
    * Od skręcania: ścianki rur, po których krąży przepływ, w kierunku od `od` do `do`. Skrzynka i prostokąt mają jedną rurę,
    * a przekrój z półkami może mieć ich kilka. Puste, gdy nic nie skręca przekroju.
@@ -202,6 +236,18 @@ export interface StanPrzekroju {
   /** Wysokość użyteczna, mm: od krawędzi ściskanej do środka głównych prętów rozciąganych. 0 = nie ma ich po tej stronie. */
   d: number;
   tau: NaprezeniaStyczne;
+  /** Moment w bok, kNm, i siła podłużna, kN. */
+  Mbok?: number | null;
+  N?: number | null;
+  /** Krzywizna w bok, 1/m. */
+  krzywiznaBok?: number | null;
+  /**
+   * Oś obojętna przy zginaniu ukośnym: kąt od poziomu, stopnie, dodatni, gdy oś wznosi się ku patrzącemu, i jej punkt najbliżej środka przekroju.
+   * null = cały przekrój jest rozciągany albo ściskany. `beton` powyżej to wtedy rozkład w osi środnika.
+   */
+  os?: { kat: number; punkt: { y: number; z: number } } | null;
+  /** Wszystkie wierzchołki obrysu, bo najbardziej wytężony nie zawsze jest tym najbardziej oczywistym. Epsilon w promilach. */
+  naroza?: { y: number; z: number; epsilon: number; sigma: number }[];
 }
 
 export interface Uwaga {
@@ -222,6 +268,8 @@ export interface Analiza {
   VEdMiarodajne: Tablica;
   stany: Record<IdStanu, PolaStanu>;
   nosnosci: Nosnosci;
+  /** null = belka nie zgina się w bok. */
+  nosnosciBok?: NosnosciBok | null;
   wytezenia: Wytezenia;
   /** Reakcje w konkretnych układach, tych samych co `stany`. Do pokazania na belce, nie do wymiarowania podpór. */
   reakcje: Record<IdStanu, Reakcja[]>;
@@ -233,6 +281,13 @@ export interface Analiza {
   uwagi: Uwaga[];
   /** null = pożar jest wyłączony. Jego sprawdzenia i uwagi są już na listach powyżej. */
   pozar: AnalizaPozarowa | null;
+  /**
+   * Krzywa nośności każdej sekcji przy sile podłużnej `N`, kN: punkty (moment w pionie, moment w bok), kNm, po kolei dookoła.
+   * null = belka nie zgina się ukośnie.
+   */
+  krzywe?: { sekcja: number; N: number; punkty: [number, number][] }[] | null;
+  /** Co przejmuje strop, gdy trzyma belkę z boku: największe obliczeniowe obciążenie boczne, kN/m, i siła skupiona, kN. null = nic. */
+  strop?: { q: number; P: number } | null;
 }
 
 /** Belka, której nie da się policzyć (na przykład mechanizm), to zwykły wynik z powodem, nie wyjątek. */

@@ -3,21 +3,24 @@
  * Każde bierze najgorszy układ obciążeń dla swojego miejsca (`uklady.ts`), a ślad mówi, który to układ.
  */
 import { DOMYSLNE } from '../domyslne.ts';
-import type { Model } from '../model.ts';
+import type { Model, Sekcja } from '../model.ts';
 import { indeksNajwiekszego, nieDotyczy, pl, sprawdzenie, tex, type Strona } from '../sgn/wspolne.ts';
 import type { Przypadek } from '../statyka/belka.ts';
 import { najgorszyUkladStanu } from '../statyka/kombinacje.ts';
 import { nazwaCzesci, opisUkladu } from '../statyka/opis-ukladu.ts';
 import type { Krok, PolaStanu, Sprawdzenie, Tablica, Uwaga } from '../wyniki.ts';
 import { sprawdzBoki } from './boki.ts';
-import { krzywiznaSrednia } from './krzywizna.ts';
+import { krzywiznaSrednia, zeta } from './krzywizna.ts';
 import { K_NAPREZEN, naprezeniaUzytkowe } from './naprezenia.ts';
-import { odpowiedz } from './odpowiedz.ts';
-import { historiaRys, warunkiStanu } from './pola.ts';
+import { alfaPrawa, odpowiedz } from './odpowiedz.ts';
+import { historiaRys, warunkiStanu, type Warunki } from './pola.ts';
+import { pelzajacyUkosnie, przekrojUzytkowy } from './przekroj-ukosny.ts';
 import { dlugotrwale, mnoznikPelzania } from './reologia.ts';
 import { odksztalcenie } from './rownowaga.ts';
 import { geometriaRys, szerokoscRysy, W_MAX_PL, zbrojenieMinimalne } from './rysy.ts';
-import { odCieciwy, smuklosc, ugieciaPrzesel, type UgieciePrzesla } from './ugiecia.ts';
+import { geometriaScian, rysyScian } from './rysy-ukosne.ts';
+import { NAZWA_SCIANY, naprezeniaUkosne, obciazenieStacji, sciskanieNarozy } from './sprawdzenia-ukosne.ts';
+import { odCieciwy, odcinekWBok, smuklosc, ugieciaPrzesel, type UgieciePrzesla } from './ugiecia.ts';
 import { przygotujUzytkowanie, type StanUzytkowy, type UkladUgiecia, type Uzytkowanie } from './uklady.ts';
 
 export { krzywiznaTemperatury, polaStanu, prawoStanu, type Opcje as OpcjePol } from './pola.ts';
@@ -82,8 +85,13 @@ function najgorszaStacja(pola: readonly PolaStanu[], wielkosc: (p: PolaStanu) =>
 }
 
 /** Moment w miejscu miarodajnym i układ obciążeń, z którego pochodzi. */
-function krokUkladu({ model, przypadki }: Uzytkowanie, stan: StanUzytkowy, i: number, M: number, slad: Krok[] | undefined): void {
+function krokUkladu({ model, przypadki, ukladStacji }: Uzytkowanie, stan: StanUzytkowy, i: number, pole: PolaStanu, slad: Krok[] | undefined): void {
   if (!slad) return;
+  if (ukladStacji) {
+    zapiszUklad(model, przypadki, ukladStacji(stan, pole, i), i, stan, slad);
+    return;
+  }
+  const M = pole.sily.M[i]!;
   const znak = M < 0 ? -1 : 1;
   const { mnozniki } = najgorszyUkladStanu(model, przypadki, stan, przypadki.map((p) => znak * p.sily.M[i]!));
   zapiszUklad(model, przypadki, mnozniki, i, stan, slad);
@@ -98,6 +106,17 @@ function zapiszUklad(model: Model, przypadki: readonly Przypadek[], mnozniki: Ar
     wzor: char ? String.raw`M = \sum M_G + M_{Q,1} + \sum \psi_0 \cdot M_{Q,i}` : String.raw`M = \sum M_G + \sum \psi_2 \cdot M_{Q,i}`,
     podstawienie: skladniki.map(({ c, M }) => String.raw`${tex(c, 2)} \cdot (${tex(M, 2)})`).join(' + ') || '0',
   });
+  const dalsze = [
+    ...(model.przestrzen?.bok ? [{ symbol: 'M_z', jednostka: 'kNm', opis: 'Moment w bok w tym samym układzie i miejscu.', wartosc: (p: Przypadek) => p.sily.bok!.M[i]! }] : []),
+    ...(model.przestrzen?.N ? [{ symbol: 'N', jednostka: 'kN', opis: 'Siła podłużna w tym samym układzie i miejscu, dodatnia rozciąga.', wartosc: (p: Przypadek) => p.sily.N![i]! }] : []),
+  ];
+  for (const { wartosc, ...opis } of dalsze) {
+    const czesci = przypadki.map((p, k) => ({ c: mnozniki[k]!, v: wartosc(p) })).filter(({ c, v }) => Math.abs(c * v) > 1e-9);
+    slad.push({
+      ...opis, punkt: 'EN 1990, 6.5.3', wynik: czesci.reduce((s, { c, v }) => s + c * v, 0),
+      wzor: String.raw`${opis.symbol} = \sum \psi \cdot ${opis.symbol.replace('_z', '')}_{k}`, podstawienie: czesci.map(({ c, v }) => String.raw`${tex(c, 2)} \cdot (${tex(v, 2)})`).join(' + ') || '0',
+    });
+  }
 }
 
 /** Ugięcia każdej części belki, każde w swoim najgorszym układzie. */
@@ -116,14 +135,20 @@ interface Przyrost {
   koncowe: number;
   poczatkowe: number;
   granica: number;
+  /** O ile belka wygnie się jeszcze w bok, mm. Tylko w belce, która wygina się w bok. */
+  wBok?: number;
 }
+
+/** Przyrost ugięcia: w belce zginanej ukośnie wypadkowy z obu kierunków. */
+const przyrostUgiecia = ({ koncowe, poczatkowe, wBok }: Pick<Przyrost, 'koncowe' | 'poczatkowe' | 'wBok'>): number =>
+  (wBok === undefined ? Math.abs(koncowe - poczatkowe) : Math.hypot(koncowe - poczatkowe, wBok));
 
 function najgorszeUgiecia(u: Uzytkowanie): Ugiecia {
   const { model } = u;
   const { belka } = model.projekt;
   const strzalka = belka.strzalkaOdwrotna ?? DOMYSLNE.strzalkaOdwrotna;
   const uklady = u.ukladyUgiecia();
-  const policzone = uklady.map((uklad) => ({ uklad, ...ugieciaPrzesel(model, uklad.pola.ugiecie, strzalka) }));
+  const policzone = uklady.map((uklad) => ({ uklad, ...ugieciaPrzesel(model, uklad.pola.ugiecie, strzalka, uklad.pola.bok?.ugiecie) }));
   const przesla = policzone[0]!.przesla.map((_, k) =>
     policzone.map(({ uklad, przesla: p }) => ({ ...p[k]!, uklad })).reduce((a, b) => (Math.abs(b.w) > Math.abs(a.w) ? b : a)));
 
@@ -131,6 +156,8 @@ function najgorszeUgiecia(u: Uzytkowanie): Ugiecia {
   const przyrosty: Przyrost[] = [];
   if (n !== null) {
     const stale = u.ugiecieStalych();
+    const staleBok = u.ugiecieStalychWBok?.() ?? null;
+    const boczny = staleBok ? odcinekWBok(model) : null;
     for (const przeslo of przesla) {
       const { odcinek, L } = przeslo;
       let naj: Przyrost | undefined;
@@ -138,8 +165,11 @@ function najgorszeUgiecia(u: Uzytkowanie): Ugiecia {
         for (let i = odcinek.od; i <= odcinek.do; i++) {
           const koncowe = odCieciwy(model.x, uklad.pola.ugiecie, odcinek, i);
           const poczatkowe = odCieciwy(model.x, stale, odcinek, i);
-          if (!naj || Math.abs(koncowe - poczatkowe) > Math.abs(naj.koncowe - naj.poczatkowe)) {
-            naj = { przeslo, uklad, stacja: i, koncowe, poczatkowe, granica: (L * 1000) / n };
+          const wBoku = boczny?.(i);
+          const wBok = wBoku ? odCieciwy(model.x, uklad.pola.bok!.ugiecie, wBoku, i) - odCieciwy(model.x, staleBok!, wBoku, i) : undefined;
+          const kandydat = { koncowe, poczatkowe, ...(wBok !== undefined && { wBok }) };
+          if (!naj || przyrostUgiecia(kandydat) > przyrostUgiecia(naj)) {
+            naj = { przeslo, uklad, stacja: i, ...kandydat, granica: (L * 1000) / n };
           }
         }
       }
@@ -154,6 +184,12 @@ function najgorszeUgiecia(u: Uzytkowanie): Ugiecia {
 const grupa = 'uzytkowalnosc' as const;
 const sekcjaW = (model: Model, stacja: number) => model.sekcje[model.sekcjaStacji[stacja]!]!;
 const sciskanie = (p: PolaStanu): Tablica => p.sigmaBetonuGora.map((g, i) => Math.max(0, -g, -p.sigmaBetonuDol[i]!));
+/** Największe ściskanie betonu w stacji. Przy zginaniu ukośnym trzeba sprawdzić każde naroże, a nie tylko górę i dół. */
+const sciskanieW = (model: Model, stan: StanUzytkowy): ((p: PolaStanu) => Tablica) => {
+  if (!model.przestrzen) return sciskanie;
+  const Ec = model.stal.Es / alfaPrawa(model, warunkiStanu(model, stan).prawo);
+  return (p) => sciskanieNarozy(model, p, Ec);
+};
 
 function naprezenia(u: Uzytkowanie): Zadanie[] {
   const { model, skrajne: { charakterystyczna: char, quasiStala: quasi } } = u;
@@ -162,7 +198,8 @@ function naprezenia(u: Uzytkowanie): Zadanie[] {
   const { k1, k2, k3 } = K_NAPREZEN;
   const { alfaE } = dlugotrwale(model);
   const wStacji = (pole: PolaStanu, stan: StanUzytkowy, i: number, alfa: number, slad?: Krok[]) => {
-    krokUkladu(u, stan, i, pole.sily.M[i]!, slad);
+    krokUkladu(u, stan, i, pole, slad);
+    if (model.przestrzen) return naprezeniaUkosne(model, sekcjaW(model, i), obciazenieStacji(pole.sily, i), alfa, pole.zarysowany[i] === 1, slad);
     return naprezeniaUzytkowe(model, sekcjaW(model, i), pole.sily.M[i]!, alfa, pole.zarysowany[i] === 1, slad);
   };
 
@@ -173,7 +210,7 @@ function naprezenia(u: Uzytkowanie): Zadanie[] {
       if (!/^X[DS]/.test(ekspozycja) && !ekspozycjaDodatkowa.some((k) => k.startsWith('XF'))) {
         return nieDotyczy({ ...dane, opis: `Warunek chroni przed rysami wzdłuż prętów w klasach XD, XF i XS. Klasa ${ekspozycja} go nie wymaga.` });
       }
-      const { i, pole } = najgorszaStacja(char, sciskanie);
+      const { i, pole } = najgorszaStacja(char, sciskanieW(model, 'charakterystyczna'));
       return sprawdzenie({
         ...dane, x: model.x[i]!, wartosc: wStacji(pole, 'charakterystyczna', i, Es / Ecm, slad).sigmaC, granica: k1 * fck,
         opis: {
@@ -186,7 +223,7 @@ function naprezenia(u: Uzytkowanie): Zadanie[] {
   const betonQuasi: Zadanie = {
     id: 'sgu-beton-quasi-stala',
     wykonaj(slad) {
-      const { i, pole } = najgorszaStacja(quasi, sciskanie);
+      const { i, pole } = najgorszaStacja(quasi, sciskanieW(model, 'quasiStala'));
       const { sigmaC } = wStacji(pole, 'quasiStala', i, Es / Ecm, slad);
       const wynik = sprawdzenie({
         id: this.id, nazwa: 'Ściskanie betonu a pełzanie', grupa, punkt: '7.2(3), 3.1.4(4)', warunek: 'max', jednostka: 'MPa',
@@ -240,9 +277,11 @@ const GRANICA_TRWALA = 0.75;
 
 function uwagiPelzania({ model, skrajne: { quasiStala: quasi } }: Uzytkowanie): Uwaga[] {
   if (!model.pelzanieNieliniowe) return [];
-  const { i, pole } = najgorszaStacja(quasi, sciskanie);
+  const { i, pole } = najgorszaStacja(quasi, sciskanieW(model, 'quasiStala'));
   const alfaE = model.stal.Es / model.beton.Ecm;
-  const kSigma = naprezeniaUzytkowe(model, sekcjaW(model, i), pole.sily.M[i]!, alfaE, pole.zarysowany[i] === 1).sigmaC / model.beton.fck;
+  const kSigma = (model.przestrzen
+    ? naprezeniaUkosne(model, sekcjaW(model, i), obciazenieStacji(pole.sily, i), alfaE, pole.zarysowany[i] === 1)
+    : naprezeniaUzytkowe(model, sekcjaW(model, i), pole.sily.M[i]!, alfaE, pole.zarysowany[i] === 1)).sigmaC / model.beton.fck;
   if (kSigma <= K_NAPREZEN.k2) return [];
   const { phi } = dlugotrwale(model);
   const wstep = `W x = ${pl(model.x[i]!, 2)} m stałe obciążenie ściska beton do ${procentWytrzymalosci(kSigma)} jego wytrzymałości.`;
@@ -280,15 +319,30 @@ function rysa(u: Uzytkowanie): Zadanie {
         });
       }
       const { prawo, kt } = warunkiStanu(model, 'quasiStala');
+      const tablicowa = W_MAX_PL[ekspozycja];
+      const skad = wMax === tablicowa ? '' : ` Dla klasy ${ekspozycja} norma dopuszcza ${pl(tablicowa, 1)} mm.`;
+      if (model.przestrzen) {
+        krokUkladu(u, 'quasiStala', i, quasi, slad);
+        const { stan, przekroj } = naprezeniaUkosne(model, sekcjaW(model, i), obciazenieStacji(quasi.sily, i), alfaPrawa(model, prawo), true, slad);
+        const g = geometriaScian(model, sekcjaW(model, i));
+        const { najgorsza } = rysyScian(model, g, przekroj, stan, kt);
+        const szerokosc = rysyScian(model, g, przekroj, stan, kt, najgorsza, slad).w[najgorsza];
+        const boczna = najgorsza === 'przod' || najgorsza === 'tyl';
+        return sprawdzenie({
+          ...dane, x: model.x[i]!, wartosc: szerokosc, granica: wMax,
+          opis: {
+            dobrze: `Rysy są na tyle wąskie, że stal jest chroniona. Najszersza jest ${NAZWA_SCIANY[najgorsza]}.${skad}`,
+            zle: `Rysy ${NAZWA_SCIANY[najgorsza]} są za szerokie. ${boczna ? 'Dodaj pręty na bokach belki, bo same naroża nie ściągają rys w połowie jej wysokości.' : 'Daj więcej cieńszych prętów o tym samym polu albo zwiększ zbrojenie.'}${skad}`,
+          },
+        });
+      }
       const M = quasi.sily.M[i]!;
       const strona: Strona = M < 0 ? 'gora' : 'dol';
       const o = odpowiedz(model, sekcjaW(model, i), strona, prawo);
-      krokUkladu(u, 'quasiStala', i, M, slad);
+      krokUkladu(u, 'quasiStala', i, quasi, slad);
       if (slad) naprezeniaUzytkowe(model, sekcjaW(model, i), M, o.alfaE, true, slad);
       const punkt = o.wRysie(Math.abs(M) * 1e6);
       const { w } = szerokoscRysy(geometriaRys(model, sekcjaW(model, i), strona), punkt.eps0 / punkt.kappa, (y) => odksztalcenie(punkt, y), kt, slad);
-      const tablicowa = W_MAX_PL[ekspozycja];
-      const skad = wMax === tablicowa ? '' : ` Dla klasy ${ekspozycja} norma dopuszcza ${pl(tablicowa, 1)} mm.`;
       return sprawdzenie({
         ...dane, x: model.x[i]!, wartosc: w, granica: wMax,
         opis: {
@@ -339,21 +393,16 @@ function ugiecie({ model, przypadki }: Uzytkowanie, p: UgieciePrzesla & { uklad:
         zapiszUklad(model, przypadki, mnozniki, i, 'quasiStala', slad);
         const { alfaE, epsCs, phi } = dlugotrwale(model, slad);
         const { prawo, beta } = warunkiStanu(model, 'quasiStala');
-        const M = quasi.sily.M[i]!;
-        const sekcja = sekcjaW(model, i);
-        const przekroj = (strona: Strona) => odpowiedz(model, sekcja, strona, prawo);
-        const o = przekroj(M < 0 ? 'gora' : 'dol');
-        const moment = Math.abs(M) * 1e6;
-        const { Mrys, zarysowany } = historiaRys(o, moment, historia.map((t) => t[i]!), (s) => przekroj(s).Mcr);
-        const kSigma = naprezeniaUzytkowe(model, sekcja, M, model.stal.Es / model.beton.Ecm, zarysowany).sigmaC / model.beton.fck;
-        const nieliniowe = model.pelzanieNieliniowe && kSigma > K_NAPREZEN.k2;
-        if (nieliniowe) slad.push(krokPelzania(phi, kSigma));
-        const alfaNl = (model.stal.Es * (1 + phi * mnoznikPelzania(kSigma))) / model.beton28.Ecm;
-        const doKrzywizny = nieliniowe ? odpowiedz(model, sekcja, o.strona, { rodzaj: 'liniowe', alfaE: alfaNl }) : o;
-        if (moment > 0) krzywiznaSrednia(doKrzywizny, doKrzywizny.wRysie(moment), { beta, Mrys, epsCs }, slad);
+        const wspolne = { prawo, beta, epsCs, phi };
+        if (model.przestrzen) krokiKrzywizny(model, sekcjaW(model, i), quasi, i, p.uklad.rysowanie?.[i] ?? 0, wspolne, slad);
+        else krokiKrzywiznyWPionie(model, sekcjaW(model, i), quasi.sily.M[i]!, historia.map((t) => t[i]!), wspolne, slad);
         const n = model.projekt.parametry.ugiecieGraniczne;
         const strzalka = model.projekt.belka.strzalkaOdwrotna ?? DOMYSLNE.strzalkaOdwrotna;
-        slad.push({
+        slad.push(p.skladowe ? {
+          symbol: 'f', punkt: '7.4.3(7), przyjęcie własne', jednostka: 'mm', wynik: w,
+          opis: `Ugięcie wypadkowe: ${pl(p.skladowe.pion, 1)} mm w pionie i ${pl(p.skladowe.bok, 1)} mm w bok. Każde to podwójna całka z krzywizny w swoim kierunku. Norma nie odróżnia kierunków, więc z granicą porównujemy całość.`,
+          wzor: String.raw`f = \sqrt{f_{pion}^2 + f_{bok}^2}`, podstawienie: String.raw`\sqrt{(${tex(p.skladowe.pion, 2)})^2 + (${tex(p.skladowe.bok, 2)})^2}`,
+        } : {
           symbol: 'f', punkt: '7.4.3(7)', jednostka: 'mm', wynik: w,
           opis: `Ugięcie to podwójna całka z krzywizny po długości belki. Program liczy ją w ${model.x.length} miejscach i mierzy od linii łączącej podpory.${strzalka > 0 ? ` Strzałka odwrotna szalunku ${pl(strzalka)} mm jest już odjęta.` : ''}`,
           wzor: String.raw`f = \iint \kappa(x)\,dx^2`, podstawienie: String.raw`\alpha_e = ${tex(alfaE, 2)},\ \varepsilon_{cs} = ${tex(epsCs * 1000, 3)}\ ‰`,
@@ -367,20 +416,69 @@ function ugiecie({ model, przypadki }: Uzytkowanie, p: UgieciePrzesla & { uklad:
         id: this.id, nazwa: `Ugięcie, ${nazwaPrzesla(p)}`, grupa, punkt: '7.4.3, 7.4.1(4)', warunek: 'max', jednostka: 'mm',
         x: model.x[p.stacja]!, wartosc: w, granica: p.granica,
         opis: {
-          dobrze: `Belka wygnie się ${p.w < 0 ? 'w górę ' : ''}o ${pl(w, 1)} mm, licząc po latach razem z pełzaniem i skurczem.`,
-          zle: 'Belka wygnie się za mocno. Najwięcej daje większa wysokość przekroju, potem więcej prętów rozciąganych.',
+          dobrze: `Belka wygnie się ${p.w < 0 ? 'w górę ' : ''}o ${pl(w, 1)} mm, licząc po latach razem z pełzaniem i skurczem.${wKierunkach(p)}`,
+          zle: `Belka wygnie się za mocno. ${p.skladowe && Math.abs(p.skladowe.bok) > Math.abs(p.skladowe.pion) ? 'Ucieka głównie w bok, więc najwięcej da szerszy przekrój albo podparcie z boku.' : 'Najwięcej daje większa wysokość przekroju, potem więcej prętów rozciąganych.'}${wKierunkach(p)}`,
         },
       });
     },
   };
 }
 
+const wKierunkach = ({ skladowe }: UgieciePrzesla): string =>
+  (skladowe ? ` Z tego ${pl(Math.abs(skladowe.pion), 1)} mm w pionie i ${pl(Math.abs(skladowe.bok), 1)} mm w bok.` : '');
+
+/** Skąd bierze się krzywizna w najbardziej wygiętym miejscu. @param dawne momenty, które zarysowały to miejsce wcześniej, kNm */
+function krokiKrzywiznyWPionie(
+  model: Model, sekcja: Sekcja, M: number, dawne: readonly number[], { prawo, beta, epsCs, phi }: Omit<Warunki, 'kt'> & { phi: number }, slad: Krok[],
+): void {
+  const przekroj = (strona: Strona) => odpowiedz(model, sekcja, strona, prawo);
+  const o = przekroj(M < 0 ? 'gora' : 'dol');
+  const moment = Math.abs(M) * 1e6;
+  const { Mrys, zarysowany } = historiaRys(o, moment, dawne, (s) => przekroj(s).Mcr);
+  const kSigma = naprezeniaUzytkowe(model, sekcja, M, model.stal.Es / model.beton.Ecm, zarysowany).sigmaC / model.beton.fck;
+  const nieliniowe = model.pelzanieNieliniowe && kSigma > K_NAPREZEN.k2;
+  if (nieliniowe) slad.push(krokPelzania(phi, kSigma));
+  const alfaNl = (model.stal.Es * (1 + phi * mnoznikPelzania(kSigma))) / model.beton28.Ecm;
+  const doKrzywizny = nieliniowe ? odpowiedz(model, sekcja, o.strona, { rodzaj: 'liniowe', alfaE: alfaNl }) : o;
+  if (moment > 0) krzywiznaSrednia(doKrzywizny, doKrzywizny.wRysie(moment), { beta, Mrys, epsCs }, slad);
+}
+
+/** To samo w belce zginanej ukośnie. */
+function krokiKrzywizny(
+  model: Model, sekcja: Sekcja, pola: PolaStanu, i: number, dawne: number, { prawo, beta, epsCs, phi }: Omit<Warunki, 'kt'> & { phi: number }, slad: Krok[],
+): void {
+  const o = obciazenieStacji(pola.sily, i);
+  const { stan } = naprezeniaUkosne(model, sekcja, o, alfaPrawa(model, prawo), pola.zarysowany[i] === 1, slad);
+  const q = przekrojUzytkowy(model, sekcja, prawo);
+  const s = q.stan(o, dawne, stan);
+  const mocne = model.pelzanieNieliniowe ? pelzajacyUkosnie(model, phi)(sekcja, o, s) : null;
+  if (mocne) slad.push(krokPelzania(phi, mocne.kSigma));
+  const k = (mocne?.przekroj ?? q).krzywizna(o, mocne ? mocne.przekroj.stan(o, s.rysowanie, s, s.zarysowany) : s, { beta, epsCs });
+  const z = s.zarysowany ? zeta(s.rysowanie, 1, beta) : 0;
+  slad.push({
+    symbol: String.raw`\zeta`, punkt: '7.4.3(3) (7.19)', jednostka: '', wynik: z,
+    opis: z === 0 ? 'Beton nigdzie nie pękł, więc przekrój pracuje cały.' : 'Ta część krzywizny pochodzi z przekroju zarysowanego, reszta z betonu, który między rysami jest jeszcze cały.',
+    wzor: String.raw`\zeta = 1 - \beta \cdot \left(\frac{f_{ctm}}{\sigma_{ct}}\right)^2`, podstawienie: z === 0 ? '0' : String.raw`1 - ${tex(beta)} \cdot \left(\frac{1}{${tex(s.rysowanie, 3)}}\right)^2`,
+  }, {
+    symbol: String.raw`\kappa_{pion}`, punkt: '7.4.3(3) (7.18)', jednostka: '1/km', wynik: k.pion * 1e6,
+    opis: 'Średnia krzywizna w pionie w najbardziej wygiętym miejscu, razem ze skurczem.',
+    wzor: String.raw`\kappa = \zeta \cdot \kappa_{II} + (1-\zeta) \cdot \kappa_I`, podstawienie: tex(k.pion * 1e6, 3),
+  });
+  if (pola.bok) {
+    slad.push({
+      symbol: String.raw`\kappa_{bok}`, punkt: '7.4.3(3) (7.18)', jednostka: '1/km', wynik: k.bok * 1e6,
+      opis: 'Średnia krzywizna w bok w tym samym miejscu. Belka ucieka w słabszą stronę, a nie tam, gdzie pcha ją siła.',
+      wzor: String.raw`\kappa = \zeta \cdot \kappa_{II} + (1-\zeta) \cdot \kappa_I`, podstawienie: tex(k.bok * 1e6, 3),
+    });
+  }
+}
+
 /** Ścianka stoi na belce już wygiętej od własnego ciężaru, więc szkodzi jej tylko to, o ile belka wygnie się później. */
-function przyrost({ model, przypadki }: Uzytkowanie, { przeslo, uklad, stacja, koncowe, poczatkowe, granica }: Przyrost): Zadanie {
+function przyrost({ model, przypadki }: Uzytkowanie, { przeslo, uklad, stacja, koncowe, poczatkowe, granica, wBok }: Przyrost): Zadanie {
   return {
     id: `sgu-przyrost-${przeslo.numer}`,
     wykonaj(slad) {
-      const w = Math.abs(koncowe - poczatkowe);
+      const w = przyrostUgiecia({ koncowe, poczatkowe, ...(wBok !== undefined && { wBok }) });
       if (slad) zapiszUklad(model, przypadki, uklad.mnozniki, stacja, 'quasiStala', slad);
       slad?.push({
         symbol: String.raw`f_\infty`, punkt: '7.4.3', jednostka: 'mm', wynik: koncowe,
@@ -393,7 +491,9 @@ function przyrost({ model, przypadki }: Uzytkowanie, { przeslo, uklad, stacja, k
       }, {
         symbol: String.raw`\Delta f`, punkt: '7.4.1(5)', jednostka: 'mm', wynik: w,
         opis: 'O tyle belka wygnie się już po wykonaniu ścianek. Strzałka odwrotna tego nie zmniejsza.',
-        wzor: String.raw`\Delta f = |f_\infty - f_0|`, podstawienie: `${tex(Math.max(koncowe, poczatkowe), 3)} - (${tex(Math.min(koncowe, poczatkowe), 3)})`,
+        wzor: wBok === undefined ? String.raw`\Delta f = |f_\infty - f_0|` : String.raw`\Delta f = \sqrt{(f_\infty - f_0)^2 + \Delta f_{bok}^2}`,
+        podstawienie: wBok === undefined ? `${tex(Math.max(koncowe, poczatkowe), 3)} - (${tex(Math.min(koncowe, poczatkowe), 3)})`
+          : String.raw`\sqrt{(${tex(koncowe, 3)} - (${tex(poczatkowe, 3)}))^2 + (${tex(wBok, 3)})^2}`,
       });
       return sprawdzenie({
         id: this.id, nazwa: `Przyrost ugięcia, ${nazwaPrzesla(przeslo)}`, grupa, punkt: '7.4.1(5)', warunek: 'max', jednostka: 'mm',

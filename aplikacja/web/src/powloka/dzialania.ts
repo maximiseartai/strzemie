@@ -92,7 +92,7 @@ const DZIALANIA: readonly (readonly [RegExp, (k: Kontekst) => Zmiana])[] = [
   [/^(podwieszenie|stopienStrzemion|rozstawStrzemion|rozstawRamion)$/, strzemiona],
   [/^polkaISrodnik$/, (k) => (k.s.punkt.includes('(6.21)') ? pole('Zmień pręty półek', 'przekroj', 'zbrojenie.polki')() : przekroj())],
   [/^rozstawPolek$/, pole('Zmień pręty półek', 'przekroj', 'zbrojenie.polki')],
-  [/^(granicaBelki|smukloscBoczna|zbrojenieMaksymalne|gruboscScianek)$/, przekroj],
+  [/^(granicaBelki|smukloscBoczna|statecznoscBoczna|zbrojenieMaksymalne|gruboscScianek)$/, przekroj],
   [/^docisk$/, podpora('Poszerz podporę', 'podpora.szerokosc')],
   [/^odrywanie$/, podpora('Zakotwij podporę', 'podpora.kotwa')],
   [/^zakotwienieWUtwierdzeniu$/, (k) => ({ ...podpora('', 'podpora.zakotwienie')(k), etykieta: 'Wydłuż zakotwienie' })],
