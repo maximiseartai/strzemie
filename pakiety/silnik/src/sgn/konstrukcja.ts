@@ -1,0 +1,496 @@
+/** Warunki konstrukcyjne belek wg 4.4.1, 8.2 i 9.2. Każdy warunek to jedna funkcja, która wybiera najgorsze miejsce na belce. */
+import { zaokraglijX, type Model, type Sekcja } from '../model.ts';
+import { minOdstepPretow, najwiekszeStrzemie, poleKola } from '../przekroj/geometria.ts';
+import type { KlasaEkspozycji, Podpora } from '../schemat.ts';
+import type { Krok, Obwiednia, Sprawdzenie } from '../wyniki.ts';
+import { nosnoscScinania } from './scinanie.ts';
+import { przekrojZastepczy } from './skrecanie.ts';
+import { nieDotyczy, pl, polePretow, polozeniePreta, sprawdzenie, tex, wysokoscUzyteczna, type Strona } from './wspolne.ts';
+import { dlugoscZakotwienia, odstepWSwietle, warunkiGrup } from './zakotwienie.ts';
+
+interface Kontekst {
+  model: Model;
+  obwiednia: Obwiednia;
+  /** Czy jakiekolwiek obciążenie skręca belkę. */
+  skreca: boolean;
+}
+
+type Warunek = (k: Kontekst, slad?: Krok[]) => Sprawdzenie;
+
+const STRONY = ['dol', 'gora'] as const;
+const NAZWA_PRETOW: Record<Strona, string> = { dol: 'dolnych', gora: 'górnych' };
+const CM2 = 100;
+const srodek = (s: Sekcja): number => (s.odX + s.doX) / 2;
+const wDol10 = (mm: number): number => Math.floor(mm / 10) * 10;
+
+/** Element o największym wykorzystaniu. */
+function najgorszy<T>(lista: readonly T[], wykorzystanie: (t: T) => number): T | undefined {
+  let wynik: T | undefined;
+  let max = -Infinity;
+  for (const t of lista) {
+    const w = wykorzystanie(t);
+    if (w > max) {
+      max = w;
+      wynik = t;
+    }
+  }
+  return wynik;
+}
+
+/** Największy moment rozciągający daną stronę w każdej sekcji i jego miejsce. Sekcje, w których ta strona nie jest rozciągana, pomija. */
+function sekcjeRozciagane({ model, obwiednia }: Kontekst, strona: Strona): { sekcja: Sekcja; x: number }[] {
+  const M = (i: number) => (strona === 'dol' ? obwiednia.Mmax[i]! : -obwiednia.Mmin[i]!);
+  const najwiekszy = new Map<number, number>();
+  let skala = 0;
+  for (let i = 0; i < model.x.length; i++) {
+    const s = model.sekcjaStacji[i]!;
+    const dotad = najwiekszy.get(s);
+    if (dotad === undefined || M(i) > M(dotad)) najwiekszy.set(s, i);
+    skala = Math.max(skala, Math.abs(obwiednia.Mmax[i]!), Math.abs(obwiednia.Mmin[i]!));
+  }
+  return [...najwiekszy].flatMap(([s, i]) => (M(i) > 1e-6 * skala ? [{ sekcja: model.sekcje[s]!, x: model.x[i]! }] : []));
+}
+
+/** Mniejsza z wysokości użytecznych po stronach, które mają pręty, mm. 0 = nie ma prętów. */
+export function najmniejszeD(model: Model, sekcja: Sekcja): number {
+  const d = STRONY.map((s) => wysokoscUzyteczna(model, sekcja, s)).filter((v) => v > 0);
+  return d.length > 0 ? Math.min(...d) : 0;
+}
+
+/** Ile prętów danej średnicy zastąpi brakujące pole, np. „2 pręty fi 20”. */
+export function ilePretow(poleMm2: number, srednica: number): string {
+  const n = Math.max(1, Math.ceil(poleMm2 / poleKola(srednica)));
+  const dziesiatki = n % 100;
+  const slowo = n === 1 ? 'pręt' : n % 10 >= 2 && n % 10 <= 4 && (dziesiatki < 12 || dziesiatki > 14) ? 'pręty' : 'prętów';
+  return `${n} ${slowo} fi ${pl(srednica)}`;
+}
+
+/** Średnica prętów tej strony, a gdy ich nie ma, typowa. */
+export const srednicaStrony = (model: Model, strona: Strona): number =>
+  model.projekt.zbrojenie.prety.find((g) => g.polozenie === strona)?.srednica ?? 16;
+
+const zbrojenieMinimalne: Warunek = (k, slad) => {
+  const { model } = k;
+  const { geometria: { pasma, h, bw, yc }, beton, stal, projekt: { przekroj } } = model;
+  const opis = { id: 'zbrojenieMinimalne', nazwa: 'Najmniejsze zbrojenie podłużne', grupa: 'konstrukcja', punkt: '9.2.1.1(1) (9.1N)', warunek: 'min', jednostka: 'cm²' } as const;
+  const wskaznik = Math.max((0.26 * beton.fctm) / stal.fyk, 0.0013);
+  const kandydaci = STRONY.flatMap((strona) => {
+    const rozciagane = sekcjeRozciagane(k, strona);
+    if (rozciagane.length === 0) return [];
+    // Średnia szerokość strefy rozciąganej. Gdy półka jest ściskana, norma każe brać sam środnik.
+    let bt = bw;
+    if (przekroj.ksztalt === 'teowy' && przekroj.polka === strona) {
+      const [y0, y1] = strona === 'dol' ? [0, yc] : [yc, h];
+      bt = pasma.reduce((A, p) => A + p.b * Math.max(0, Math.min(p.y1, y1) - Math.max(p.y0, y0)), 0) / (y1 - y0);
+    }
+    return rozciagane.map(({ sekcja, x }) => {
+      const As = polePretow(model, sekcja, strona);
+      const d = wysokoscUzyteczna(model, sekcja, strona) || h - model.projekt.zbrojenie.otulina - najwiekszeStrzemie(model.projekt) - 10;
+      return { strona, x, As, bt, d, min: wskaznik * bt * d };
+    });
+  });
+  const n = najgorszy(kandydaci, (c) => c.min / c.As);
+  if (!n) return nieDotyczy({ ...opis, opis: 'Belka nie jest zginana.' });
+  slad?.push({
+    symbol: 'A_{s,min}', punkt: opis.punkt, jednostka: 'mm²', wynik: n.min,
+    opis: 'Tyle prętów musi być w strefie rozciąganej, żeby belka nie pękła nagle zaraz po zarysowaniu.',
+    wzor: String.raw`A_{s,min} = \max(0{,}26 \cdot \frac{f_{ctm}}{f_{yk}}; 0{,}0013) \cdot b_t \cdot d`,
+    podstawienie: String.raw`\max(0{,}26 \cdot \frac{${tex(beton.fctm, 3)}}{${tex(stal.fyk)}}; 0{,}0013) \cdot ${tex(n.bt)} \cdot ${tex(n.d)}`,
+  });
+  return sprawdzenie({
+    ...opis, wartosc: n.As / CM2, granica: n.min / CM2, x: n.x,
+    opis: {
+      dobrze: `Prętów ${NAZWA_PRETOW[n.strona]} jest dość, żeby belka nie pękła nagle po zarysowaniu.`,
+      zle: `Za mało prętów ${NAZWA_PRETOW[n.strona]}: brakuje ${pl((n.min - n.As) / CM2, 2)} cm². ${n.bt > bw
+        ? 'Rozciągana jest szeroka półka, więc liczą się też pręty płyty, których program nie zna.'
+        : `Dodaj ${ilePretow(n.min - n.As, srednicaStrony(model, n.strona))}.`}`,
+    },
+  });
+};
+
+const zbrojenieMaksymalne: Warunek = ({ model }, slad) => {
+  const { A } = model.geometria;
+  const n = najgorszy(model.sekcje.flatMap((s) => STRONY.map((strona) => ({ s, strona, As: polePretow(model, s, strona) }))), (c) => c.As)!;
+  const max = 0.04 * A;
+  slad?.push({
+    symbol: 'A_{s,max}', punkt: '9.2.1.1(3)', jednostka: 'mm²', wynik: max,
+    opis: 'Przy większej ilości prętów betonu nie da się dobrze ułożyć i zagęścić.',
+    wzor: String.raw`A_{s,max} = 0{,}04 \cdot A_c`, podstawienie: String.raw`0{,}04 \cdot ${tex(A, 0)}`,
+  });
+  return sprawdzenie({
+    id: 'zbrojenieMaksymalne', nazwa: 'Największe zbrojenie podłużne', grupa: 'konstrukcja', punkt: '9.2.1.1(3)', warunek: 'max', jednostka: 'cm²',
+    wartosc: n.As / CM2, granica: max / CM2, x: srodek(n.s),
+    opis: {
+      dobrze: 'Pręty zajmują mniej niż 4% przekroju, więc beton da się ułożyć.',
+      zle: `Pręty ${n.strona === 'dol' ? 'dolne' : 'górne'} zajmują ponad 4% przekroju. Powiększ przekrój do co najmniej ${pl(n.As / 0.04 / CM2)} cm² albo usuń część prętów.`,
+    },
+  });
+};
+
+const stopienStrzemion: Warunek = ({ model }, slad) => {
+  const { beton: { fck }, stalStrzemion: { fyk }, geometria: { bw } } = model;
+  const min = (0.08 * Math.sqrt(fck)) / fyk;
+  const n = najgorszy(model.sekcje.map((s) => ({ s, rho: s.strzemiona ? s.strzemiona.Asw / (s.strzemiona.rozstaw * bw) : 0 })), (c) => -c.rho)!;
+  const { strzemiona } = n.s;
+  slad?.push({
+    symbol: String.raw`\rho_w`, punkt: '9.2.2(5) (9.4)', jednostka: '%', wynik: n.rho * 100,
+    opis: 'Stopień zbrojenia strzemionami: jaką część przekroju poziomego środnika zajmuje stal.',
+    wzor: String.raw`\rho_w = \frac{A_{sw}}{s \cdot b_w}`,
+    podstawienie: strzemiona ? String.raw`\frac{${tex(strzemiona.Asw, 2)}}{${tex(strzemiona.rozstaw)} \cdot ${tex(bw)}} \cdot 100` : '0',
+  }, {
+    symbol: String.raw`\rho_{w,min}`, punkt: '9.2.2(5) (9.5N)', jednostka: '%', wynik: min * 100,
+    opis: 'Najmniej strzemion, ile trzeba, żeby pierwsza rysa ukośna nie zniszczyła belki od razu.',
+    wzor: String.raw`\rho_{w,min} = \frac{0{,}08 \cdot \sqrt{f_{ck}}}{f_{yk}}`,
+    podstawienie: String.raw`\frac{0{,}08 \cdot \sqrt{${tex(fck)}}}{${tex(fyk)}} \cdot 100`,
+  });
+  const srednica = strzemiona?.srednica ?? 8;
+  const rozstaw = wDol10((strzemiona?.Asw ?? 2 * poleKola(srednica)) / (min * bw));
+  const gdzie = `między ${pl(n.s.odX, 2)} a ${pl(n.s.doX, 2)} m`;
+  return sprawdzenie({
+    id: 'stopienStrzemion', nazwa: 'Najmniej strzemion', grupa: 'konstrukcja', punkt: '9.2.2(5) (9.5N)', warunek: 'min', jednostka: '%',
+    wartosc: n.rho * 100, granica: min * 100, x: srodek(n.s),
+    opis: {
+      dobrze: 'Strzemion jest dość, żeby rysa ukośna nie zniszczyła belki nagle.',
+      zle: strzemiona
+        ? `Strzemiona ${gdzie} są za rzadkie. Rozstaw może wynosić najwyżej ${pl(rozstaw)} mm.`
+        : `Odcinek ${gdzie} nie ma strzemion, a belka musi je mieć na całej długości. Dodaj dwuramienne fi ${pl(srednica)} co najwyżej co ${pl(rozstaw)} mm.`,
+    },
+  });
+};
+
+const rozstawStrzemion: Warunek = ({ model, skreca }, slad) => {
+  const { geometria: { bw, h } } = model;
+  const punkt = skreca ? '9.2.2(6) (9.6N), 9.2.3(3)' : '9.2.2(6) (9.6N)';
+  const opis = { id: 'rozstawStrzemion', nazwa: 'Rozstaw strzemion wzdłuż belki', grupa: 'konstrukcja', punkt, warunek: 'max', jednostka: 'mm' } as const;
+  const kandydaci = model.sekcje.flatMap((s) => {
+    const d = najmniejszeD(model, s);
+    if (!s.strzemiona || d === 0) return [];
+    const max = skreca ? Math.min(0.75 * d, przekrojZastepczy(model, s).u / 8, bw, h) : 0.75 * d;
+    return [{ s, d, max, rozstaw: s.strzemiona.rozstaw }];
+  });
+  const n = najgorszy(kandydaci, (c) => c.rozstaw / c.max);
+  if (!n) return nieDotyczy({ ...opis, opis: 'Belka nie ma strzemion albo prętów podłużnych.' });
+  slad?.push({
+    symbol: 's_{l,max}', punkt, jednostka: 'mm', wynik: n.max,
+    opis: skreca
+      ? 'Rysa ukośna musi trafić na strzemię, a przy skręcaniu rysy biegną po całym obwodzie, więc limit jest ostrzejszy.'
+      : 'Rysa ukośna musi trafić na przynajmniej jedno strzemię.',
+    wzor: skreca ? String.raw`s_{l,max} = \min(0{,}75 \cdot d; \frac{u}{8}; b; h)` : String.raw`s_{l,max} = 0{,}75 \cdot d`,
+    podstawienie: skreca
+      ? String.raw`\min(0{,}75 \cdot ${tex(n.d)}; \frac{2 \cdot (${tex(bw)} + ${tex(h)})}{8}; ${tex(bw)}; ${tex(h)})`
+      : String.raw`0{,}75 \cdot ${tex(n.d)}`,
+  });
+  return sprawdzenie({
+    ...opis, wartosc: n.rozstaw, granica: n.max, x: srodek(n.s),
+    opis: {
+      dobrze: 'Każda rysa ukośna trafi na strzemię.',
+      zle: `Zmniejsz rozstaw strzemion między ${pl(n.s.odX, 2)} a ${pl(n.s.doX, 2)} m do najwyżej ${pl(wDol10(n.max))} mm.`,
+    },
+  });
+};
+
+const rozstawRamion: Warunek = ({ model }, slad) => {
+  const { geometria: { bw }, projekt: { zbrojenie: { otulina } } } = model;
+  const opis = { id: 'rozstawRamion', nazwa: 'Rozstaw ramion strzemion w poprzek', grupa: 'konstrukcja', punkt: '9.2.2(8) (9.8N)', warunek: 'max', jednostka: 'mm' } as const;
+  const kandydaci = model.sekcje.flatMap((s) => {
+    const d = najmniejszeD(model, s);
+    if (!s.strzemiona || d === 0) return [];
+    const { ramiona, srednica } = s.strzemiona;
+    const miedzySkrajnymi = bw - 2 * otulina - srednica;
+    return [{ s, d, ramiona, srednica, miedzySkrajnymi, rozstaw: miedzySkrajnymi / (ramiona - 1), max: Math.min(0.75 * d, 600) }];
+  });
+  const n = najgorszy(kandydaci, (c) => c.rozstaw / c.max);
+  if (!n) return nieDotyczy({ ...opis, opis: 'Belka nie ma strzemion albo prętów podłużnych.' });
+  slad?.push({
+    symbol: 's_t', punkt: opis.punkt, jednostka: 'mm', wynik: n.rozstaw,
+    opis: 'Odległość między osiami sąsiednich ramion strzemienia, mierzona w poprzek belki.',
+    wzor: String.raw`s_t = \frac{b_w - 2 \cdot c - \phi_w}{n - 1}`,
+    podstawienie: String.raw`\frac{${tex(bw)} - 2 \cdot ${tex(otulina)} - ${tex(n.srednica)}}{${n.ramiona} - 1}`,
+  }, {
+    symbol: 's_{t,max}', punkt: opis.punkt, jednostka: 'mm', wynik: n.max,
+    opis: 'W szerokiej belce środek przekroju też musi mieć strzemiona, inaczej ścinanie przejmują tylko brzegi.',
+    wzor: String.raw`s_{t,max} = \min(0{,}75 \cdot d; 600)`, podstawienie: String.raw`\min(0{,}75 \cdot ${tex(n.d)}; 600)`,
+  });
+  return sprawdzenie({
+    ...opis, wartosc: n.rozstaw, granica: n.max, x: srodek(n.s),
+    opis: {
+      dobrze: 'Ramiona strzemion stoją dość gęsto w poprzek belki.',
+      zle: `Belka jest za szeroka na ${n.ramiona} ramiona. Zwiększ liczbę ramion do ${Math.ceil(n.miedzySkrajnymi / n.max) + 1}.`,
+    },
+  });
+};
+
+const odstepPretow: Warunek = ({ model }, slad) => {
+  const { kruszywo } = model.projekt.materialy;
+  const opis = { id: 'odstepPretow', nazwa: 'Odstęp prętów w świetle', grupa: 'konstrukcja', punkt: '8.2(2)', warunek: 'min', jednostka: 'mm' } as const;
+  let n: { s: Sekcja; odstep: number; min: number; fi: number; polozenie: string } | undefined;
+  for (const s of model.sekcje) {
+    for (let i = 0; i < s.prety.length; i++) {
+      for (let j = i + 1; j < s.prety.length; j++) {
+        const [a, b] = [s.prety[i]!, s.prety[j]!];
+        const fi = Math.max(a.srednica, b.srednica);
+        const min = minOdstepPretow(fi, kruszywo);
+        const odstep = Math.max(0, odstepWSwietle(a, b));
+        if (!n || odstep / min < n.odstep / n.min) n = { s, odstep, min, fi, polozenie: polozeniePreta(model, a) };
+      }
+    }
+  }
+  if (!n) return nieDotyczy({ ...opis, opis: 'Nie ma dwóch prętów obok siebie.' });
+  slad?.push({
+    symbol: 'a_{min}', punkt: opis.punkt, jednostka: 'mm', wynik: n.min,
+    opis: 'Między prętami musi przejść kruszywo i wibrator, a beton musi otoczyć każdy pręt.',
+    wzor: String.raw`a_{min} = \max(\phi; d_g + 5; 20)`, podstawienie: String.raw`\max(${tex(n.fi)}; ${tex(kruszywo)} + 5; 20)`,
+  });
+  return sprawdzenie({
+    ...opis, wartosc: n.odstep, granica: n.min, x: srodek(n.s),
+    opis: {
+      dobrze: 'Beton przejdzie między prętami.',
+      zle: n.polozenie === 'bok'
+        ? `Pręty boczne leżą co ${pl(n.odstep)} mm, a potrzeba ${pl(n.min)} mm. Zmniejsz ich liczbę.`
+        : `Pręty ${n.polozenie === 'dol' ? 'dolne' : 'górne'} leżą co ${pl(n.odstep)} mm, a potrzeba ${pl(n.min)} mm. Przenieś część do następnej warstwy albo użyj mniejszej liczby grubszych prętów.`,
+    },
+  });
+};
+
+/** Tablica 4.4N: c_min,dur dla klas konstrukcji S1 do S6, mm. */
+const OTULINA_TRWALOSC: Record<KlasaEkspozycji, readonly number[]> = {
+  X0: [10, 10, 10, 10, 15, 20], XC1: [10, 10, 10, 15, 20, 25],
+  XC2: [10, 15, 20, 25, 30, 35], XC3: [10, 15, 20, 25, 30, 35], XC4: [15, 20, 25, 30, 35, 40],
+  XD1: [20, 25, 30, 35, 40, 45], XS1: [20, 25, 30, 35, 40, 45],
+  XD2: [25, 30, 35, 40, 45, 50], XS2: [25, 30, 35, 40, 45, 50],
+  XD3: [30, 35, 40, 45, 50, 55], XS3: [30, 35, 40, 45, 50, 55],
+};
+
+/** Tablica 4.3N: od tego f_ck klasa konstrukcji maleje o 1. */
+const MOCNY_BETON: Record<KlasaEkspozycji, number> = {
+  X0: 30, XC1: 30, XC2: 35, XC3: 35, XC4: 40, XD1: 40, XD2: 40, XS1: 40, XD3: 45, XS2: 45, XS3: 45,
+};
+
+const otulina: Warunek = ({ model }, slad) => {
+  const { projekt, beton: { fck } } = model;
+  const { ekspozycja } = projekt.srodowisko;
+  const fiStrzemienia = najwiekszeStrzemie(projekt);
+  const fiPreta = Math.max(0, ...projekt.zbrojenie.prety.map((g) => g.srednica));
+  const klasa = fck >= MOCNY_BETON[ekspozycja] ? 3 : 4;
+  const trwalosc = OTULINA_TRWALOSC[ekspozycja][klasa - 1]!;
+  const grubeKruszywo = projekt.materialy.kruszywo > 32 ? 5 : 0;
+  const dlaPreta = Math.max(fiPreta + grubeKruszywo, trwalosc, 10) + 10 - fiStrzemienia;
+  const dlaStrzemienia = Math.max(fiStrzemienia + grubeKruszywo, trwalosc, 10) + 10;
+  const min = Math.max(dlaPreta, dlaStrzemienia);
+  slad?.push({
+    symbol: 'c_{min,dur}', punkt: '4.4.1.2(5), tabl. 4.3N i 4.4N', jednostka: 'mm', wynik: trwalosc,
+    opis: `Otulina chroniąca stal przed korozją w klasie ${ekspozycja}, dla budynku na 50 lat i klasy konstrukcji S${klasa}.`,
+    wzor: String.raw`c_{min,dur} = f(${ekspozycja}, S${klasa})`, podstawienie: tex(trwalosc),
+  }, {
+    symbol: 'c_{nom}', punkt: '4.4.1.1(2) (4.1), (4.2)', jednostka: 'mm', wynik: min,
+    opis: 'Potrzebna otulina strzemienia. Druga liczba pilnuje, żeby pręt główny też miał otulinę nie mniejszą niż jego średnica.',
+    wzor: String.raw`c_{nom} = \max(\max(\phi_w; c_{min,dur}; 10) + 10; \max(\phi; c_{min,dur}; 10) + 10 - \phi_w)`,
+    podstawienie: String.raw`\max(\max(${tex(fiStrzemienia + grubeKruszywo)}; ${tex(trwalosc)}; 10) + 10; \max(${tex(fiPreta + grubeKruszywo)}; ${tex(trwalosc)}; 10) + 10 - ${tex(fiStrzemienia)})`,
+  });
+  return sprawdzenie({
+    id: 'otulina', nazwa: 'Otulina', grupa: 'konstrukcja', punkt: '4.4.1 (4.1)', warunek: 'min', jednostka: 'mm',
+    wartosc: projekt.zbrojenie.otulina, granica: min, x: null,
+    opis: {
+      dobrze: `Otulina wystarcza w klasie ekspozycji ${ekspozycja}.`,
+      zle: `Zwiększ otulinę do co najmniej ${pl(Math.ceil(min))} mm. ${dlaPreta > dlaStrzemienia
+        ? `Wymaga tego przyczepność prętów fi ${pl(fiPreta)}.` : `Wymaga tego klasa ekspozycji ${ekspozycja}.`}`,
+    },
+  });
+};
+
+/** Przęsło po jednej stronie podpory. */
+interface Styk {
+  podpora: Podpora;
+  /** 1 = przęsło na prawo od podpory, -1 = na lewo. */
+  znak: 1 | -1;
+  /** Sąsiednia podpora, m. */
+  sasiad: number;
+  /** Lico podpory od strony przęsła, m. */
+  lico: number;
+  /** Belka kończy się na tej podporze. */
+  skrajna: boolean;
+}
+
+function styki({ projekt: { belka } }: Model): Styk[] {
+  const podpory = [...belka.podpory].sort((a, b) => a.x - b.x);
+  return podpory.flatMap((podpora, i) => ([1, -1] as const).flatMap((znak) => {
+    const sasiad = podpory[i + znak];
+    if (!sasiad) return [];
+    const wystaje = znak > 0 ? podpora.x : belka.dlugosc - podpora.x;
+    return [{ podpora, znak, sasiad: sasiad.x, lico: podpora.x + (znak * podpora.szerokosc) / 2000, skrajna: wystaje <= podpora.szerokosc / 2000 }];
+  }));
+}
+
+/** O ile pręt wchodzi za lico podpory, mm. Pręt do końca belki sięga krawędzi podpory, bez otuliny. */
+function zaLicem(model: Model, styk: Styk, g: { odX: number; doX: number }): number {
+  const { belka, zbrojenie } = model.projekt;
+  const doKonca = styk.znak > 0 ? g.odX <= 0 : g.doX >= belka.dlugosc;
+  if (doKonca && styk.skrajna) return styk.podpora.szerokosc - zbrojenie.otulina;
+  return (styk.znak > 0 ? styk.lico - g.odX : g.doX - styk.lico) * 1000;
+}
+
+const doprowadzeniePretow: Warunek = (k, slad) => {
+  const { model } = k;
+  const { zbrojenie } = model.projekt;
+  const opis = { id: 'doprowadzeniePretow', nazwa: 'Pręty dolne doprowadzone do podpór', grupa: 'konstrukcja', punkt: '9.2.1.4(1), 9.2.1.5', warunek: 'min', jednostka: 'cm²' } as const;
+  const rozciagane = sekcjeRozciagane(k, 'dol');
+  const kandydaci = styki(model).flatMap((styk) => {
+    const [a, b] = [Math.min(styk.podpora.x, styk.sasiad), Math.max(styk.podpora.x, styk.sasiad)];
+    const wPrzesle = Math.max(0, ...rozciagane.map(({ sekcja }) => (srodek(sekcja) > a && srodek(sekcja) < b ? polePretow(model, sekcja, 'dol') : 0)));
+    if (wPrzesle === 0) return [];
+    const doprowadzone = zbrojenie.prety.reduce((As, g) => {
+      const wTymPrzesle = g.odX < b && g.doX > a;
+      const zapas = styk.skrajna ? 0 : 10 * g.srednica;
+      // Podpora bez szerokości: wystarczy, że pręt dochodzi do osi.
+      const dochodzi = styk.podpora.szerokosc === 0 && styk.skrajna ? zaLicem(model, styk, g) >= -zbrojenie.otulina : zaLicem(model, styk, g) > zapas - 1e-6;
+      return g.polozenie === 'dol' && wTymPrzesle && dochodzi ? As + g.liczba * poleKola(g.srednica) : As;
+    }, 0);
+    return [{ styk, wPrzesle, doprowadzone }];
+  });
+  const n = najgorszy(kandydaci, (c) => c.wPrzesle / c.doprowadzone);
+  if (!n) return nieDotyczy({ ...opis, opis: 'Żadne przęsło między podporami nie ma rozciąganych prętów dolnych.' });
+  slad?.push({
+    symbol: 'A_{s,podp}', punkt: opis.punkt, jednostka: 'mm²', wynik: 0.25 * n.wPrzesle,
+    opis: 'Co najmniej jedna czwarta dolnych prętów z przęsła musi dojść do podpory i być tam zakotwiona.',
+    wzor: String.raw`A_{s,podp} = 0{,}25 \cdot A_{s,przeslo}`, podstawienie: String.raw`0{,}25 \cdot ${tex(n.wPrzesle)}`,
+  });
+  return sprawdzenie({
+    ...opis, wartosc: n.doprowadzone / CM2, granica: (0.25 * n.wPrzesle) / CM2, x: n.styk.podpora.x,
+    opis: {
+      dobrze: 'Do każdej podpory dochodzi co najmniej jedna czwarta dolnych prętów z przęsła.',
+      zle: `Do podpory ${n.styk.podpora.id} dochodzi za mało prętów dolnych. Przedłuż poza jej lico pręty o polu co najmniej ${pl((0.25 * n.wPrzesle - n.doprowadzone) / CM2, 2)} cm².`,
+    },
+  });
+};
+
+const zakotwienieNaPodporze: Warunek = ({ model, obwiednia, skreca }, slad) => {
+  const { geometria: { h }, projekt: { zbrojenie } } = model;
+  const opis = { id: 'zakotwienieNaPodporze', nazwa: 'Zakotwienie prętów na podporze skrajnej', grupa: 'konstrukcja', punkt: '9.2.1.4(2), (3) (9.3)', warunek: 'max', jednostka: 'mm' } as const;
+  const skrajne = styki(model).filter((s) => s.skrajna && s.podpora.rodzaj === 'przegubowa');
+  if (skrajne.length === 0) return nieDotyczy({ ...opis, opis: 'Belka nie ma skrajnej podpory przegubowej.' });
+  if (skrajne.every((s) => s.podpora.szerokosc === 0)) {
+    return nieDotyczy({ ...opis, opis: 'Podpory skrajne mają szerokość 0. Wpisz szerokość podparcia, żeby sprawdzić zakotwienie.' });
+  }
+
+  const warunki = warunkiGrup(model);
+  const bezPretow: Styk[] = [];
+  const kandydaci = skrajne.filter((s) => s.podpora.szerokosc > 0).flatMap((styk) => {
+    const os = zaokraglijX(styk.podpora.x);
+    const i = styk.znak > 0 ? model.x.lastIndexOf(os) : model.x.indexOf(os);
+    const sekcja = model.sekcje[model.sekcjaStacji[i]!]!;
+    const VEd = Math.max(Math.abs(obwiednia.Vmin[i]!), Math.abs(obwiednia.Vmax[i]!));
+    const TEd = skreca ? Math.max(Math.abs(obwiednia.Tmin[i]!), Math.abs(obwiednia.Tmax[i]!)) : 0;
+    const { al, cotTheta, d } = nosnoscScinania(model, sekcja, { VEd, MEd: 0, TEd });
+    const { Ak, uk } = przekrojZastepczy(model, sekcja);
+    const odSkrecania = Ak > 0 ? (TEd * uk * cotTheta * 1e3) / (4 * Ak) : 0;
+    const FE = d > 0 ? (VEd * al) / (0.9 * d) + odSkrecania : 0;
+    const grupy = zbrojenie.prety.flatMap((g, nr) => {
+      const dostepne = zaLicem(model, styk, g);
+      return g.polozenie === 'dol' && dostepne > 0 ? [{ g, nr, dostepne }] : [];
+    });
+    const As = grupy.reduce((s, { g }) => s + g.liczba * poleKola(g.srednica), 0);
+    if (As === 0) {
+      bezPretow.push(styk);
+      return [];
+    }
+    const sigmaSd = (FE * 1e3) / As;
+    return grupy.map(({ g, nr, dostepne }) => {
+      const { lbd } = dlugoscZakotwienia(model, g.srednica, { ...warunki[nr]!, sigmaSd });
+      const zagiecie = h - 2 * (zbrojenie.otulina + najwiekszeStrzemie(model.projekt)) - g.srednica;
+      return { styk, nr, VEd, al, d, odSkrecania, FE, As, sigmaSd, lbd, dostepne, zZagieciem: dostepne + Math.max(0, zagiecie), srednica: g.srednica };
+    });
+  });
+  const brak = bezPretow[0];
+  if (brak) {
+    return sprawdzenie({
+      ...opis, wartosc: 10 * srednicaStrony(model, 'dol'), granica: 0, x: brak.podpora.x,
+      opis: { dobrze: '', zle: `Żaden pręt dolny nie wchodzi za lico podpory ${brak.podpora.id}. Przedłuż pręty do końca belki.` },
+    });
+  }
+  // Pręt prosty, a gdy się nie mieści, zagięty w górę. Długość zakotwienia mierzy się po osi pręta (rys. 8.1).
+  const miejsce = (c: (typeof kandydaci)[number]) => (c.lbd <= c.dostepne ? c.dostepne : c.zZagieciem);
+  const n = najgorszy(kandydaci, (c) => c.lbd / c.dostepne)!;
+  const zagiety = n.lbd > n.dostepne;
+  if (slad) {
+    slad.push({
+      symbol: 'F_{Ed}', punkt: '9.2.1.4(2) (9.3)', jednostka: 'kN', wynik: n.FE,
+      opis: `Siła, którą pręty dolne muszą mieć zakotwioną nad podporą ${n.styk.podpora.id}, choć moment jest tam zerowy. Bierze się z ukośnego krzyżulca${n.odSkrecania > 0 ? ' i ze skręcania' : ''}.`,
+      wzor: skreca ? String.raw`F_{Ed} = |V_{Ed}| \cdot \frac{a_l}{z} + \frac{T_{Ed} \cdot u_k \cdot \cot\theta}{4 \cdot A_k}` : String.raw`F_{Ed} = |V_{Ed}| \cdot \frac{a_l}{z}`,
+      podstawienie: String.raw`${tex(n.VEd, 2)} \cdot \frac{${tex(n.al)}}{${tex(0.9 * n.d)}}${skreca ? ` + ${tex(n.odSkrecania, 2)}` : ''}`,
+    }, {
+      symbol: String.raw`\sigma_{sd}`, punkt: '8.4.3(2)', jednostka: 'MPa', wynik: n.sigmaSd,
+      opis: 'Naprężenie w prętach w licu podpory.',
+      wzor: String.raw`\sigma_{sd} = \frac{F_{Ed}}{A_s}`, podstawienie: String.raw`\frac{${tex(n.FE, 2)} \cdot 10^{3}}{${tex(n.As)}}`,
+    });
+    dlugoscZakotwienia(model, n.srednica, { ...warunki[n.nr]!, sigmaSd: n.sigmaSd }, slad);
+  }
+  const wynik = sprawdzenie({
+    ...opis, wartosc: n.lbd, granica: miejsce(n), x: n.styk.podpora.x,
+    opis: {
+      dobrze: zagiety
+        ? `Prosty pręt się nie mieści: potrzeba ${pl(n.lbd)} mm, a nad podporą ${n.styk.podpora.id} jest ${pl(n.dostepne)} mm. Zagnij pręty dolne w górę na co najmniej ${pl(Math.max(n.lbd - n.dostepne, 10 * n.srednica))} mm.`
+        : `Pręty dolne mieszczą potrzebną długość nad podporą, także bez zagięcia.`,
+      zle: `Nad podporą ${n.styk.podpora.id} pręty nie mają gdzie się zakotwić: potrzeba ${pl(n.lbd)} mm. Poszerz podporę, zwiększ wysokość belki albo dodaj pręty dolne przy podporze.`,
+    },
+  });
+  // Zagięcie to zmiana, którą trzeba wprowadzić na rysunku, więc nie może wyglądać jak zwykłe „spełnione”.
+  return zagiety && wynik.status === 'spelnione' ? { ...wynik, status: 'blisko' } : wynik;
+};
+
+const pretyNaObwodzie: Warunek = ({ model, skreca }, slad) => {
+  const { geometria: { h } } = model;
+  const opis = { id: 'pretyNaObwodzie', nazwa: 'Pręty podłużne na obwodzie przy skręcaniu', grupa: 'konstrukcja', punkt: '9.2.3(4)', warunek: 'max', jednostka: 'mm' } as const;
+  if (!skreca) return nieDotyczy({ ...opis, opis: 'Brak skręcania.' });
+  const kandydaci = model.sekcje.map((s) => {
+    const strony = { dol: s.prety.filter((p) => polozeniePreta(model, p) === 'dol'), gora: s.prety.filter((p) => polozeniePreta(model, p) === 'gora') };
+    const naroza = strony.dol.length >= 2 && strony.gora.length >= 2;
+    const boki = s.prety.filter((p) => polozeniePreta(model, p) === 'bok').map((p) => p.y);
+    const pion = [Math.min(h / 2, ...strony.dol.map((p) => p.y)), ...boki, Math.max(h / 2, ...strony.gora.map((p) => p.y))].sort((a, b) => a - b);
+    const poziom = STRONY.map((strona) => {
+      const skrajne = strony[strona].filter((p) => p.y === (strona === 'dol' ? Math.min : Math.max)(...strony[strona].map((q) => q.y)));
+      return skrajne.map((p) => p.z).sort((a, b) => a - b);
+    });
+    const przerwa = Math.max(...[pion, ...poziom].flatMap((os) => os.slice(1).map((v, i) => v - os[i]!)));
+    return { s, naroza, przerwa };
+  });
+  const n = najgorszy(kandydaci, (c) => (c.naroza ? c.przerwa : Infinity))!;
+  slad?.push({
+    symbol: 'a_{max}', punkt: opis.punkt, jednostka: 'mm', wynik: n.przerwa,
+    opis: 'Największa przerwa między prętami podłużnymi na obwodzie strzemienia. Norma dopuszcza 350 mm.',
+    wzor: String.raw`a_{max} \le 350`, podstawienie: tex(n.przerwa),
+  });
+  return sprawdzenie({
+    ...opis, wartosc: n.przerwa, granica: 350, x: srodek(n.s), ...(n.naroza ? {} : { wytezenie: Infinity }),
+    opis: {
+      dobrze: 'Pręty podłużne są w każdym narożu i dość gęsto na obwodzie.',
+      zle: n.naroza
+        ? `Przerwa między prętami na obwodzie ma ${pl(n.przerwa)} mm, a może mieć 350 mm. Dodaj pręty boczne.`
+        : 'Przy skręcaniu w każdym narożu strzemienia musi być pręt. Dodaj po co najmniej 2 pręty na dole i na górze, na całej długości.',
+    },
+  });
+};
+
+const WARUNKI = {
+  zbrojenieMinimalne, zbrojenieMaksymalne, stopienStrzemion, rozstawStrzemion, rozstawRamion, odstepPretow, otulina,
+  doprowadzeniePretow, zakotwienieNaPodporze, pretyNaObwodzie,
+} satisfies Record<string, Warunek>;
+
+export type IdWarunkuKonstrukcyjnego = keyof typeof WARUNKI;
+
+const kontekst = (model: Model, obwiednia: Obwiednia): Kontekst => ({ model, obwiednia, skreca: czySkreca(obwiednia) });
+
+/** Moment skręcający na poziomie zaokrągleń to brak skręcania. */
+export const czySkreca = ({ Tmin, Tmax }: Obwiednia): boolean => Tmax.some((t) => t > 1e-6) || Tmin.some((t) => t < -1e-6);
+
+export function sprawdzeniaKonstrukcyjne(model: Model, obwiednia: Obwiednia): Sprawdzenie[] {
+  const k = kontekst(model, obwiednia);
+  return Object.values(WARUNKI).map((warunek) => warunek(k));
+}
+
+export const czyKonstrukcyjny = (id: string): id is IdWarunkuKonstrukcyjnego => Object.hasOwn(WARUNKI, id);
+
+export function sladKonstrukcyjny(model: Model, obwiednia: Obwiednia, id: IdWarunkuKonstrukcyjnego): Krok[] {
+  const slad: Krok[] = [];
+  WARUNKI[id](kontekst(model, obwiednia), slad);
+  return slad;
+}

@@ -1,0 +1,269 @@
+/**
+ * Ścinanie wg 6.2. Bez strzemion decyduje beton (6.2.2). Ze strzemionami belka pracuje jak kratownica (6.2.3):
+ * strzemiona są rozciąganymi słupkami, a ukośne pasma betonu ściskanymi krzyżulcami pod kątem θ.
+ * Ten sam kąt θ obowiązuje dla ścinania, skręcania i dodatkowego rozciągania prętów podłużnych.
+ */
+import type { Model, Sekcja } from '../model.ts';
+import type { Krok } from '../wyniki.ts';
+import { polePasa, przekrojZastepczy } from './skrecanie.ts';
+import { fcd, fctd, fyd, fywd, ni, polePretow, tex, wysokoscUzyteczna, type Strona } from './wspolne.ts';
+import { nosnoscZginania } from './zginanie.ts';
+
+export interface SilyPrzekroju {
+  /** kN. Znak bez znaczenia. */
+  VEd: number;
+  /** kNm. Znak wskazuje stronę rozciąganą: ujemny = góra. */
+  MEd: number;
+  /** kNm. Znak bez znaczenia. */
+  TEd: number;
+  /** Pręty rozciągane zakotwione na l_bd + d poza przekrojem (rys. 6.3), mm². Domyślnie wszystkie główne tej strony. */
+  Asl?: number;
+  /** Nośność na zginanie tej strony, kNm, gdy jest już policzona. Potrzebna tylko do doboru kąta przy skręcaniu. */
+  MRd?: number;
+}
+
+export interface NosnoscScinania {
+  strona: Strona;
+  /** mm. 0 = po stronie rozciąganej nie ma prętów, więc nie ma też nośności na ścinanie. */
+  d: number;
+  /** Bez strzemion, (6.2), kN. */
+  VRdc: number;
+  /** Strzemiona, (6.8), kN. */
+  VRds: number;
+  /** Zmiażdżenie krzyżulców, (6.9), a bez strzemion (6.5), kN. */
+  VRdmax: number;
+  /** Miarodajna: sam beton albo kratownica, zależnie od tego, co przenosi więcej. */
+  VRd: number;
+  cotTheta: number;
+  /** Przesunięcie wykresu momentów, mm. */
+  al: number;
+}
+
+export function nosnoscScinania(model: Model, sekcja: Sekcja, sily: SilyPrzekroju, slad?: Krok[]): NosnoscScinania {
+  const strona: Strona = sily.MEd < 0 ? 'gora' : 'dol';
+  const d = wysokoscUzyteczna(model, sekcja, strona);
+  const s = sekcja.strzemiona;
+  if (d === 0) {
+    return { strona, d, VRdc: 0, VRds: 0, VRdmax: 0, VRd: 0, cotTheta: wGranicach(model, 1), al: 0 };
+  }
+  const { bw } = model.geometria;
+  const VRdc = nosnoscBezStrzemion(model, d, sily.Asl ?? polePretow(model, sekcja, strona), slad);
+  const nu = ni(model, slad);
+  const fc = fcd(model, slad);
+
+  if (!s) {
+    const VRdmax = (0.5 * bw * d * nu * fc) / 1e3;
+    slad?.push({
+      symbol: 'V_{Rd,max}', punkt: '6.2.2(6) (6.5)', jednostka: 'kN', wynik: VRdmax,
+      opis: 'Siła poprzeczna, przy której miażdży się beton. Bez strzemion sprawdza się ją dla pełnej siły przy podporze.',
+      wzor: String.raw`V_{Rd,max} = 0{,}5 \cdot b_w \cdot d \cdot \nu \cdot f_{cd}`,
+      podstawienie: String.raw`0{,}5 \cdot ${tex(bw)} \cdot ${tex(d)} \cdot ${tex(nu, 3)} \cdot ${tex(fc, 2)} \cdot 10^{-3}`,
+    }, {
+      symbol: 'a_l', punkt: '6.2.2(5)', jednostka: 'mm', wynik: d,
+      opis: 'O tyle przesuwa się wykres momentów, bo ukośna rysa przenosi rozciąganie do sąsiedniego przekroju.',
+      wzor: 'a_l = d', podstawienie: tex(d),
+    });
+    return { strona, d, VRdc, VRds: 0, VRdmax, VRd: VRdc, cotTheta: wGranicach(model, 1), al: d };
+  }
+
+  const z = 0.9 * d;
+  slad?.push({
+    symbol: 'z', punkt: '6.2.3(1)', jednostka: 'mm', wynik: z,
+    opis: 'Ramię sił w kratownicy. Przy zwykłym zginaniu norma pozwala przyjąć 0,9 wysokości użytecznej.',
+    wzor: String.raw`z = 0{,}9 \cdot d`, podstawienie: String.raw`0{,}9 \cdot ${tex(d)}`,
+  });
+  const fyw = fywd(model, slad);
+  const cotTheta = dobierzKat(model, sekcja, strona, z, sily, slad);
+
+  const VRds = ((s.Asw / s.rozstaw) * z * fyw * cotTheta) / 1e3;
+  const VRdmax = (bw * z * nu * fc) / (cotTheta + 1 / cotTheta) / 1e3;
+  const VRd = Math.max(VRdc, Math.min(VRds, VRdmax));
+  const al = (z * cotTheta) / 2;
+  slad?.push(
+    {
+      symbol: 'V_{Rd,s}', punkt: '6.2.3(3) (6.8)', jednostka: 'kN', wynik: VRds,
+      opis: 'Siła poprzeczna, którą przeniosą strzemiona przecięte jedną ukośną rysą. Liczą się wszystkie ramiona.',
+      wzor: String.raw`V_{Rd,s} = \frac{A_{sw}}{s} \cdot z \cdot f_{ywd} \cdot \cot\theta`,
+      podstawienie: String.raw`\frac{${tex(s.Asw, 2)}}{${tex(s.rozstaw)}} \cdot ${tex(z)} \cdot ${tex(fyw)} \cdot ${tex(cotTheta, 3)} \cdot 10^{-3}`,
+    },
+    {
+      symbol: 'V_{Rd,max}', punkt: '6.2.3(3) (6.9)', jednostka: 'kN', wynik: VRdmax,
+      opis: 'Siła poprzeczna, przy której miażdżą się ukośne krzyżulce betonowe. Gęstsze strzemiona już tu nie pomogą.',
+      wzor: String.raw`V_{Rd,max} = \frac{b_w \cdot z \cdot \nu \cdot f_{cd}}{\cot\theta + \tan\theta}`,
+      podstawienie: String.raw`\frac{${tex(bw)} \cdot ${tex(z)} \cdot ${tex(nu, 3)} \cdot ${tex(fc, 2)}}{${tex(cotTheta, 3)} + \frac{1}{${tex(cotTheta, 3)}}} \cdot 10^{-3}`,
+    },
+    {
+      symbol: 'V_{Rd}', punkt: '6.2.1(3), 6.2.3(3)', jednostka: 'kN', wynik: VRd,
+      opis: 'Nośność na ścinanie: słabsze z ogniw kratownicy, a gdy sam beton przenosi więcej, to beton. Tych dwóch wartości nie wolno dodawać.',
+      wzor: String.raw`V_{Rd} = \max(V_{Rd,c}; \min(V_{Rd,s}; V_{Rd,max}))`,
+      podstawienie: String.raw`\max(${tex(VRdc)}; \min(${tex(VRds)}; ${tex(VRdmax)}))`,
+    },
+    {
+      symbol: 'a_l', punkt: '9.2.1.3(2) (9.2)', jednostka: 'mm', wynik: al,
+      opis: 'O tyle przesuwa się wykres momentów, bo ukośna rysa przenosi rozciąganie do sąsiedniego przekroju.',
+      wzor: String.raw`a_l = \frac{z \cdot \cot\theta}{2}`,
+      podstawienie: String.raw`\frac{${tex(z)} \cdot ${tex(cotTheta, 3)}}{2}`,
+    },
+  );
+  return { strona, d, VRdc, VRds, VRdmax, VRd, cotTheta, al };
+}
+
+/** Wzory (6.2.a) i (6.2.b) bez siły podłużnej, kN. */
+function nosnoscBezStrzemion(model: Model, d: number, Asl: number, slad?: Krok[]): number {
+  const { beton: { fck }, geometria: { bw }, projekt: { parametry: { gammaC } } } = model;
+  const k = Math.min(2, 1 + Math.sqrt(200 / d));
+  const rho = Math.min(0.02, Asl / (bw * d));
+  const C = 0.18 / gammaC;
+  const vmin = 0.035 * k ** 1.5 * Math.sqrt(fck);
+  const VRdc = (Math.max(C * k * Math.cbrt(100 * rho * fck), vmin) * bw * d) / 1e3;
+  slad?.push(
+    {
+      symbol: 'k', punkt: '6.2.2(1)', jednostka: '', wynik: k,
+      opis: 'Wpływ wielkości belki: im wyższa belka, tym mniejsze naprężenie ścinające przenosi beton.',
+      wzor: String.raw`k = \min(1 + \sqrt{\frac{200}{d}}; 2)`,
+      podstawienie: String.raw`\min(1 + \sqrt{\frac{200}{${tex(d)}}}; 2)`,
+    },
+    {
+      symbol: String.raw`\rho_l`, punkt: '6.2.2(1), rys. 6.3', jednostka: '', wynik: rho,
+      opis: 'Stopień zbrojenia podłużnego. Liczą się tylko pręty rozciągane, zakotwione poza tym przekrojem.',
+      wzor: String.raw`\rho_l = \min(\frac{A_{sl}}{b_w \cdot d}; 0{,}02)`,
+      podstawienie: String.raw`\min(\frac{${tex(Asl)}}{${tex(bw)} \cdot ${tex(d)}}; 0{,}02)`,
+    },
+    {
+      symbol: 'v_{min}', punkt: '6.2.2(1) (6.3N)', jednostka: 'MPa', wynik: vmin,
+      opis: 'Najmniejsze naprężenie ścinające, które beton przeniesie nawet przy słabym zbrojeniu podłużnym.',
+      wzor: String.raw`v_{min} = 0{,}035 \cdot k^{1{,}5} \cdot \sqrt{f_{ck}}`,
+      podstawienie: String.raw`0{,}035 \cdot ${tex(k, 3)}^{1{,}5} \cdot \sqrt{${tex(fck)}}`,
+    },
+    {
+      symbol: 'V_{Rd,c}', punkt: '6.2.2(1) (6.2.a), (6.2.b)', jednostka: 'kN', wynik: VRdc,
+      opis: 'Siła poprzeczna, którą przeniesie sam beton, bez strzemion.',
+      wzor: String.raw`V_{Rd,c} = \max(\frac{0{,}18}{\gamma_C} \cdot k \cdot (100 \cdot \rho_l \cdot f_{ck})^{1/3}; v_{min}) \cdot b_w \cdot d`,
+      podstawienie: String.raw`\max(\frac{0{,}18}{${tex(gammaC, 2)}} \cdot ${tex(k, 3)} \cdot (100 \cdot ${tex(rho, 5)} \cdot ${tex(fck)})^{1/3}; ${tex(vmin, 3)}) \cdot ${tex(bw)} \cdot ${tex(d)} \cdot 10^{-3}`,
+    },
+  );
+  return VRdc;
+}
+
+const wGranicach = ({ projekt: { parametry: p } }: Model, cot: number): number =>
+  p.cotTheta ?? Math.min(Math.max(cot, p.cotThetaMin), p.cotThetaMax);
+
+/**
+ * Kąt krzyżulców. Większy cot θ odciąża strzemiona, a dociąża beton i pręty podłużne.
+ * Najkorzystniejszy zrównuje wykorzystanie strzemion z wykorzystaniem betonu. Przy skręcaniu nie może też
+ * przeciążyć prętów podłużnych, z których zginanie zajęło już część.
+ *
+ * Gdy w granicach istnieje kąt, przy którym kratownica przenosi wszystkie siły, to ten dobór go znajdzie.
+ */
+function dobierzKat(model: Model, sekcja: Sekcja, strona: Strona, z: number, sily: SilyPrzekroju, slad?: Krok[]): number {
+  const s = sekcja.strzemiona!;
+  const { bw } = model.geometria;
+  const { parametry: p } = model.projekt;
+  if (p.cotTheta !== null) {
+    slad?.push({
+      symbol: String.raw`\cot\theta`, punkt: '6.2.3(2)', jednostka: '', wynik: p.cotTheta,
+      opis: 'Pochylenie krzyżulców narzucone w ustawieniach projektu.',
+      wzor: String.raw`\cot\theta = const`, podstawienie: tex(p.cotTheta, 3),
+    });
+    return p.cotTheta;
+  }
+
+  const nuFcd = ni(model) * fcd(model);
+  const fyw = fywd(model);
+  const TEd = Math.abs(sily.TEd) * 1e6;
+  const { Ak, tef, uk } = TEd > 0 ? przekrojZastepczy(model, sekcja) : { Ak: 0, tef: 0, uk: 0 };
+  let cot: number;
+  if (Ak === 0) {
+    cot = Math.sqrt(Math.max(0, (bw * s.rozstaw * nuFcd) / (s.Asw * fyw) - 1));
+    slad?.push({
+      symbol: String.raw`\cot\theta^*`, punkt: '6.2.3(3) (6.8), (6.9)', jednostka: '', wynik: cot,
+      opis: 'Pochylenie, przy którym strzemiona i beton wyczerpują się jednocześnie. Wtedy nośność na ścinanie jest największa.',
+      wzor: String.raw`\cot\theta^* = \sqrt{\max(0; \frac{b_w \cdot s \cdot \nu \cdot f_{cd}}{A_{sw} \cdot f_{ywd}} - 1)}`,
+      podstawienie: String.raw`\sqrt{\max(0; \frac{${tex(bw)} \cdot ${tex(s.rozstaw)} \cdot ${tex(nuFcd, 3)}}{${tex(s.Asw, 2)} \cdot ${tex(fyw)}} - 1)}`,
+    });
+  } else {
+    const VEd = Math.abs(sily.VEd) * 1e3;
+    // Wykorzystanie strzemion przy cot θ = 1 i połowa wykorzystania betonu przy cot θ = 1.
+    const strzemion = VEd / ((s.Asw / s.rozstaw) * z * fyw) + TEd / (2 * Ak * (s.Asw1 / s.rozstaw) * fyw);
+    const betonu = VEd / (bw * z * nuFcd) + TEd / (2 * nuFcd * Ak * tef);
+    const zBetonu = Math.sqrt(Math.max(0, strzemion / betonu - 1));
+    const fy = fyd(model);
+    const zPretow = Math.min(...(['dol', 'gora'] as const).map((pas) => {
+      const wolne = pas === strona && sily.MEd !== 0
+        ? Math.max(0, 1 - Math.abs(sily.MEd) / (sily.MRd ?? nosnoscZginania(model, sekcja, strona).MRd)) : 1;
+      const pretow = (TEd * uk) / (4 * Ak * fy);
+      return Math.sqrt((strzemion * wolne * polePasa(model, sekcja, pas)) / pretow);
+    }));
+    cot = Math.min(zBetonu, zPretow);
+    slad?.push({
+      symbol: String.raw`\cot\theta^*`, punkt: '6.3.2(2), 6.2.3(3)', jednostka: '', wynik: cot,
+      opis: 'Pochylenie wspólne dla ścinania i skręcania. Pierwsza liczba zrównuje wykorzystanie strzemion i betonu, druga pilnuje prętów podłużnych.',
+      wzor: String.raw`\cot\theta^* = \min(\cot\theta_{beton}; \cot\theta_{prety})`,
+      podstawienie: String.raw`\min(${tex(zBetonu, 3)}; ${tex(zPretow, 3)})`,
+    });
+  }
+  const wynik = wGranicach(model, cot);
+  slad?.push({
+    symbol: String.raw`\cot\theta`, punkt: '6.2.3(2), NA.2.5', jednostka: '', wynik,
+    opis: 'Przyjęte pochylenie krzyżulców, w granicach dopuszczonych przez załącznik krajowy.',
+    wzor: String.raw`\cot\theta = \min(\max(\cot\theta^*; \cot\theta_{min}); \cot\theta_{max})`,
+    podstawienie: String.raw`\min(\max(${tex(cot, 3)}; ${tex(p.cotThetaMin, 2)}); ${tex(p.cotThetaMax, 2)})`,
+  });
+  return wynik;
+}
+
+export interface PolaczeniePolki {
+  /** Podłużne naprężenie ścinające między półką a środnikiem, MPa. */
+  vEd: number;
+  /** Do tej wartości dodatkowe zbrojenie półki nie jest potrzebne, 6.2.4(6), MPa. */
+  prog: number;
+  /** Największe naprężenie, które przeniosą krzyżulce w półce (przy 45°), MPa. */
+  vRdmax: number;
+  /** Potrzebne zbrojenie poprzeczne półki, mm²/mm. 0 poniżej progu. */
+  AsfNaS: number;
+}
+
+/**
+ * Ścinanie między ściskaną półką a środnikiem, 6.2.4. Przyrost siły w półce bierzemy z siły poprzecznej: ΔF/Δx = V/z.
+ * Cała siła ściskająca przypada na półkę, co jest po bezpiecznej stronie, gdy oś obojętna leży w środniku.
+ * @param sily siła poprzeczna w kN i ramię sił w mm
+ */
+export function polaczeniePolki(model: Model, { VEd, z }: { VEd: number; z: number }, slad?: Krok[]): PolaczeniePolki | null {
+  const p = model.projekt.przekroj;
+  if (p.ksztalt !== 'teowy' || p.bf <= p.bw) return null;
+  const vEd = ((p.bf - p.bw) / (2 * p.bf)) * ((Math.abs(VEd) * 1e3) / (z * p.hf));
+  slad?.push({
+    symbol: 'v_{Ed}', punkt: '6.2.4(3) (6.20)', jednostka: 'MPa', wynik: vEd,
+    opis: 'Naprężenie, z którym jedna strona półki chce się oderwać od środnika, gdy siła ściskająca przechodzi ze środnika do półki.',
+    wzor: String.raw`v_{Ed} = \frac{b_f - b_w}{2 \cdot b_f} \cdot \frac{V_{Ed}}{z \cdot h_f}`,
+    podstawienie: String.raw`\frac{${tex(p.bf)} - ${tex(p.bw)}}{2 \cdot ${tex(p.bf)}} \cdot \frac{${tex(Math.abs(VEd), 2)} \cdot 10^{3}}{${tex(z)} \cdot ${tex(p.hf)}}`,
+  });
+  const nu = ni(model, slad);
+  const fc = fcd(model, slad);
+  const vRdmax = 0.5 * nu * fc;
+  const fct = fctd(model, slad);
+  const prog = 0.4 * fct;
+  slad?.push({
+    symbol: 'v_{Rd,max}', punkt: '6.2.4(4) (6.22)', jednostka: 'MPa', wynik: vRdmax,
+    opis: 'Największe naprężenie, które przeniosą ukośne krzyżulce w półce, nachylone pod 45°.',
+    wzor: String.raw`v_{Rd,max} = 0{,}5 \cdot \nu \cdot f_{cd}`,
+    podstawienie: String.raw`0{,}5 \cdot ${tex(nu, 3)} \cdot ${tex(fc, 2)}`,
+  }, {
+    symbol: String.raw`0{,}4 \cdot f_{ctd}`, punkt: '6.2.4(6)', jednostka: 'MPa', wynik: prog,
+    opis: 'Do tego naprężenia półka trzyma się środnika bez dodatkowych prętów poprzecznych.',
+    wzor: String.raw`v_{Ed} \le 0{,}4 \cdot f_{ctd}`, podstawienie: String.raw`0{,}4 \cdot ${tex(fct, 3)}`,
+  });
+  if (vEd <= prog) return { vEd, prog, vRdmax, AsfNaS: 0 };
+
+  // Najmniej prętów daje największy cot θ_f, przy którym krzyżulce jeszcze wytrzymują, nie większy niż 2 (półka ściskana).
+  const cotF = Math.min(2, 1 / Math.tan(0.5 * Math.asin(Math.min(1, vEd / vRdmax))));
+  const fy = fyd(model, slad);
+  const AsfNaS = (vEd * p.hf) / (fy * cotF);
+  slad?.push({
+    symbol: 'A_{sf}/s_f', punkt: '6.2.4(4) (6.21)', jednostka: 'mm²/mm', wynik: AsfNaS,
+    opis: 'Potrzebne pręty poprzeczne w półce na każdy milimetr belki.',
+    wzor: String.raw`\frac{A_{sf}}{s_f} = \frac{v_{Ed} \cdot h_f}{f_{yd} \cdot \cot\theta_f}`,
+    podstawienie: String.raw`\frac{${tex(vEd, 3)} \cdot ${tex(p.hf)}}{${tex(fy)} \cdot ${tex(cotF, 3)}}`,
+  });
+  return { vEd, prog, vRdmax, AsfNaS };
+}

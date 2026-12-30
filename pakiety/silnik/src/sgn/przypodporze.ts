@@ -1,0 +1,123 @@
+/**
+ * Siła poprzeczna przy podporach, 6.2.1(8) i 6.2.2(6). Obciążenie blisko podpory schodzi do niej wprost przez beton,
+ * więc strzemiona liczymy na mniejszą siłę niż ta z wykresu. Zmiażdżenie betonu sprawdzamy zawsze na pełną siłę w licu.
+ */
+import { zaokraglijX, type Model } from '../model.ts';
+import type { Obwiednia, Tablica } from '../wyniki.ts';
+
+export interface SilaPoprzeczna {
+  /** Pełna |V_Ed|, a nad podporą wartość z jej lica. Do zmiażdżenia betonu, (6.5) i (6.9). kN. */
+  pelna: Tablica;
+  /** Bliżej niż d od lica bez obciążenia rozłożonego, 6.2.1(8). kN. */
+  wOdleglosciD: Tablica;
+  /** Dodatkowo siły skupione bliżej niż 2d od lica pomnożone przez β = a_v/2d, 6.2.2(6). kN. */
+  zBeta: Tablica;
+  /** Odcinek 0,75·a_v, na którym strzemiona muszą przenieść siłę `zBeta`, (6.19), mm. Nieskończoność = β nie użyto. */
+  odcinekBeta: Tablica;
+}
+
+/** @param dSekcji mniejsza z wysokości użytecznych każdej sekcji, mm */
+export function silaPrzyPodporach(model: Model, { Vmin, Vmax }: Obwiednia, dSekcji: readonly number[]): SilaPoprzeczna {
+  const { x: stacje, projekt: { belka } } = model;
+  const n = stacje.length;
+  // Siła, która schodzi do podpory po lewej, jest dodatnia, a ta do podpory po prawej ujemna. Każdą redukuje inna podpora.
+  const doLewej = kierunek(Vmax, 1);
+  const doPrawej = kierunek(Vmin, -1);
+  const osiePodpor = belka.podpory.map((p) => zaokraglijX(p.x)).sort((a, b) => a - b);
+  const sily = polozeniaSil(model).filter((a) => !osiePodpor.includes(a));
+
+  for (const podpora of belka.podpory) {
+    const os = zaokraglijX(podpora.x);
+    for (const strona of [doLewej, doPrawej]) {
+      const { znak, E } = strona;
+      const sasiednie = osiePodpor.filter((a) => (a - os) * znak > 0);
+      const sasiad = znak > 0 ? sasiednie[0] : sasiednie.at(-1);
+      const koniec = znak > 0 ? belka.dlugosc : 0;
+      const zasieg = sasiad === undefined ? Math.abs(koniec - os) : Math.abs(sasiad - os);
+      if (zasieg <= 0) continue;
+
+      // Pierwsza stacja po tej stronie osi: z pary podwojonej ta, która patrzy na przęsło.
+      let pierwsza = stacje.indexOf(os);
+      if (pierwsza < 0) continue;
+      if (znak > 0 && stacje[pierwsza + 1] === os) pierwsza++;
+      const d = dSekcji[model.sekcjaStacji[pierwsza]!]! / 1000;
+      const polowa = Math.min(podpora.szerokosc / 2000, zasieg / 2);
+      const strefa = zaokraglijX(Math.min(polowa + d, sasiad === undefined ? zasieg : zasieg / 2));
+
+      const skoki = sily.flatMap((a) => {
+        const odOsi = zaokraglijX((a - os) * znak);
+        const av = odOsi - polowa;
+        if (odOsi <= 0 || odOsi >= zasieg) return [];
+        const i = stacje.indexOf(a);
+        const [blizej, dalej] = znak > 0 ? [i, i + 1] : [i + 1, i];
+        const P = Math.max(0, E[blizej]! - E[dalej]!);
+        const beta = d > 0 ? Math.min(1, Math.max(av, 0.5 * d) / (2 * d)) : 1;
+        return [{ odOsi, P, ulga: (1 - beta) * P * udzialReakcji(odOsi, zasieg, przegubPoDrugiejStronie(model, sasiad, znak)), odcinek: 750 * Math.max(av, 0.5 * d) }];
+      });
+      const wLicu = wartoscW(stacje, E, zaokraglijX(os + znak * polowa), znak);
+      const wOdleglosciD = wartoscW(stacje, E, zaokraglijX(os + znak * strefa), znak);
+
+      for (let i = pierwsza; i >= 0 && i < n; i += znak) {
+        const odOsi = zaokraglijX((stacje[i]! - os) * znak);
+        if (odOsi > Math.max(strefa, polowa + 2 * d) || odOsi > zasieg) break;
+        if (odOsi < polowa) strona.pelna[i] = wLicu;
+        // Stacja w miejscu siły: ta bliżej podpory ma siłę jeszcze przed sobą.
+        const blizejPodpory = stacje[i + znak] === stacje[i];
+        const przedSoba = skoki.filter((s) => s.odOsi > odOsi || (s.odOsi === odOsi && blizejPodpory));
+        if (odOsi < strefa) {
+          const sil = przedSoba.reduce((suma, s) => (s.odOsi < strefa ? suma + s.P : suma), 0);
+          strona.bezRozlozonego[i] = Math.min(E[i]!, wOdleglosciD + sil);
+        }
+        strona.zBeta[i] = Math.max(0, strona.bezRozlozonego[i]! - przedSoba.reduce((suma, s) => suma + s.ulga, 0));
+        strona.odcinek[i] = przedSoba.reduce((min, s) => (s.ulga > 0 ? Math.min(min, s.odcinek) : min), Infinity);
+      }
+    }
+  }
+  const wieksza = (pole: 'pelna' | 'bezRozlozonego' | 'zBeta') =>
+    Float64Array.from(stacje, (_, i) => Math.max(0, doLewej[pole][i]!, doPrawej[pole][i]!));
+  return {
+    pelna: wieksza('pelna'),
+    wOdleglosciD: wieksza('bezRozlozonego'),
+    zBeta: wieksza('zBeta'),
+    odcinekBeta: Float64Array.from(stacje, (_, i) => Math.min(doLewej.odcinek[i]!, doPrawej.odcinek[i]!)),
+  };
+}
+
+function kierunek(V: Tablica, znak: 1 | -1) {
+  const E = V.map((v) => znak * v);
+  return { znak, E, pelna: E.slice(), bezRozlozonego: E.slice(), zBeta: E.slice(), odcinek: new Float64Array(E.length).fill(Infinity) };
+}
+
+/** Siły skupione, które stoją w miejscu. Przy przejeździe pojazdu siła może stać wszędzie, więc β nie stosujemy. */
+function polozeniaSil({ projekt }: Model): number[] {
+  return [...new Set(projekt.obciazenia.flatMap((o) => {
+    if (o.rodzaj === 'sila') return [zaokraglijX(o.x)];
+    if (o.rodzaj === 'pojazd' && !o.przejazd) return o.osie.map((os) => zaokraglijX(o.x + os.dx));
+    return [];
+  }))].filter((a) => a > 0 && a < zaokraglijX(projekt.belka.dlugosc));
+}
+
+/** Czy następna podpora na pewno nie utwierdza przęsła: jest przegubem i nie ma za nią kolejnego przęsła. null = wspornik. */
+function przegubPoDrugiejStronie({ projekt: { belka } }: Model, sasiad: number | undefined, znak: number): boolean | null {
+  if (sasiad === undefined) return null;
+  return belka.podpory.every((p) => (zaokraglijX(p.x) - sasiad) * znak < 0 || (zaokraglijX(p.x) === sasiad && p.rodzaj === 'przegubowa'));
+}
+
+/**
+ * Jaka część siły skupionej schodzi do bliższej podpory. Obwiednia zna tylko skok, czyli całą siłę, a β wolno zastosować
+ * wyłącznie do tej części. Bierzemy najmniejszą możliwą: utwierdzenie przy bliższej podporze tylko ją zwiększa.
+ */
+function udzialReakcji(a: number, L: number, przegub: boolean | null): number {
+  if (przegub === null) return 1;
+  const b = L - a;
+  return przegub ? b / L : (b * b * (2 * L + a)) / (2 * L ** 3);
+}
+
+/** Wartość wykresu w dowolnym miejscu, a w miejscu skoku ta od strony podpory. */
+function wartoscW(stacje: Tablica, E: Tablica, x: number, znak: number): number {
+  let i = 1;
+  while (i < stacje.length - 1 && (stacje[i]! < x || (znak < 0 && stacje[i + 1] === x))) i++;
+  const dx = stacje[i]! - stacje[i - 1]!;
+  const t = dx > 0 ? Math.min(1, Math.max(0, (x - stacje[i - 1]!) / dx)) : 1;
+  return E[i - 1]! + t * (E[i]! - E[i - 1]!);
+}
