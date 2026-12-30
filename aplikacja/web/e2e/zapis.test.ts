@@ -18,6 +18,33 @@ test('zmieniona belka zapisuje się sama, przetrwa odświeżenie i otwiera się 
   await expect(odpowiedz(page)).toHaveText(wytrzyma(zSila({ P: 12 })));
 });
 
+/** Zapis dochodzi do serwera, ale odpowiedź nie wraca, zanim ktoś odświeży stronę. Tak jest na wolnym komputerze. */
+for (const [co, pierwszy] of [['zmieniona belka', false], ['nowa belka', true]] as const) {
+  test(`odświeżenie przed odpowiedzią serwera: ${co} nie kłóci się sama ze sobą`, async ({ page, serwer }) => {
+    await page.goto('/');
+    if (!pierwszy) {
+      await ustawSile(page, 12);
+      await zapisana(page, serwer);
+    }
+    let doszedl = false;
+    await page.route('**/api/projekty**', async (trasa) => {
+      if (doszedl || !['PUT', 'POST'].includes(trasa.request().method())) return trasa.continue();
+      await trasa.fetch();
+      doszedl = true;
+    });
+    await ustawSile(page, 14);
+    await expect.poll(() => doszedl).toBe(true);
+    await page.reload();
+    await expect(odpowiedz(page)).toHaveText(wytrzyma(zSila({ P: 14 })));
+    expect(await zapisana(page, serwer)).toEqual(zSila({ P: 14 }));
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    // Następna zmiana też ma się zapisać, a na liście stoi dalej jedna belka.
+    await ustawSile(page, 9);
+    await expect.poll(() => serwer.projekt()).toEqual(zSila({ P: 9 }));
+    expect(await serwer.lista()).toHaveLength(1);
+  });
+}
+
 test.describe('ta sama belka w dwóch oknach', () => {
   test.use({ spodziewane: /status of 409/ });
 

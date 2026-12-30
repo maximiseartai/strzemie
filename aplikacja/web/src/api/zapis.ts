@@ -234,6 +234,38 @@ function wKolejce<T>(zadanie: () => Promise<T>): Promise<T> {
   return wynik;
 }
 
+/**
+ * Ostatnia treść wysłana do zapisu. Strona odświeżona, zanim przyszła odpowiedź, nie wie, że zapis się udał, i wzięłaby go za cudzy.
+ * Pamięta to też kopia robocza, więc wystarczy skrót.
+ */
+let wyslane: string | null = null;
+
+/** Skrót treści, który nie zależy od kolejności pól. Serwer oddaje je po swojemu. */
+function odcisk(tresc: Tresc): string {
+  const tekst = JSON.stringify(tresc, (_, v: unknown) => (typeof v === 'object' && v !== null && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).sort(([a], [b]) => (a < b ? -1 : 1))) : v));
+  let [a, b] = [0xdeadbeef, 0x41c6ce57];
+  for (let i = 0; i < tekst.length; i++) {
+    const znak = tekst.charCodeAt(i);
+    a = Math.imul(a ^ znak, 2654435761);
+    b = Math.imul(b ^ znak, 1597334677);
+  }
+  return `${tekst.length}:${(a >>> 0).toString(36)}${(b >>> 0).toString(36)}`;
+}
+
+/** Gdzie stoi projekt, którego ostatniego zapisu nikt nie potwierdził: z numerem, który ten zapis mu nadał, albo na liście, jeżeli był nowy. */
+async function poNiepotwierdzonym(projekt: Tresc, zrodlo: Zrodlo | null): Promise<Zrodlo | null> {
+  let kandydaci = zrodlo ? [zrodlo.id] : [];
+  if (!zrodlo) {
+    const lista = await pytaj(magazyn.lista());
+    if (lista.stan === 'ok') kandydaci = lista.dane.filter((w) => w.nazwa === projekt.nazwa).slice(0, 3).map((w) => w.id);
+  }
+  for (const id of kandydaci) {
+    const odp = await pytaj(magazyn.odczytaj(id));
+    if (odp.stan === 'ok' && odcisk(odp.dane.projekt) === wyslane) return { id, rewizja: odp.dane.rewizja };
+  }
+  return zrodlo;
+}
+
 /** Zapisuje bieżący projekt, jeśli jest co zapisać. Belkę z linku, której nikt nie zmienił, tylko `naZyczenie`. */
 export const zapisz = (naZyczenie = false): Promise<void> => wKolejce(async () => {
   const s = dokument();
@@ -261,10 +293,17 @@ export const BRAK: Record<PowodBraku, string> = {
 /** @param kopia zapisana wersja ma inną nazwę i to na niej pracujemy dalej */
 async function wyslij(projekt: Tresc, zrodlo: Zrodlo | null, kopia = false): Promise<boolean> {
   const { sesja } = dokument();
-  let odp = await pytaj(zrodlo ? magazyn.zapisz(zrodlo.id, zrodlo.rewizja, projekt) : magazyn.dodaj(projekt));
+  const niepotwierdzone = wyslane;
+  const cel = niepotwierdzone !== null && !kopia ? await poNiepotwierdzonym(projekt, zrodlo) : zrodlo;
+  wyslane = odcisk(projekt);
+  let odp = await pytaj(cel ? magazyn.zapisz(cel.id, cel.rewizja, projekt) : magazyn.dodaj(projekt));
+  // Nowsza wersja to nasz własny zapis, na który odpowiedź nie doszła. Nie ma o co pytać.
+  if (odp.stan === 'konflikt' && [niepotwierdzone, wyslane].includes(odcisk(odp.aktualny.projekt))) odp = await pytaj(magazyn.zapisz(odp.aktualny.id, odp.aktualny.rewizja, projekt));
   // Projekt usunięto w innym oknie, a tu nadal się na nim pracuje. Zapis tworzy go od nowa.
   if (odp.stan === 'brakProjektu') odp = await pytaj(magazyn.dodaj(projekt));
   useZapis.setState({ odrzucony: odp.stan === 'odmowa', ...(odp.stan === 'ok' ? { brak: null } : {}) });
+  // Bez odpowiedzi nie wiadomo, czy zapis doszedł. W każdym innym przypadku sprawa jest zamknięta.
+  if (odp.stan !== 'brakZapisu') wyslane = null;
   switch (odp.stan) {
     case 'ok':
       if (dokument().sesja === sesja) {
@@ -348,7 +387,7 @@ function zapiszKopie(): void {
   const s = dokument();
   // Kto zamknął kartę bez wyboru, następnym razem znowu zobaczy pytanie.
   if (pusta(s.tresc) || (useWidok.getState().strona === 'nowa' && s.sesja === 0 && !s.zmieniony)) return;
-  const tresc = JSON.stringify({ projekt: s.tresc, zrodlo: s.zrodlo, zapisany: jestZapisany(s), zLinku: czekaZLinku(s) });
+  const tresc = JSON.stringify({ projekt: s.tresc, zrodlo: s.zrodlo, zapisany: jestZapisany(s), zLinku: czekaZLinku(s), ...(wyslane !== null && { wyslane }) });
   try {
     sessionStorage.setItem(KLUCZ, tresc);
     localStorage.setItem(KLUCZ, tresc);
@@ -366,10 +405,11 @@ export function uruchomZapis(): void {
     const zapis = odczytajKopie();
     // Kto przyszedł z linkiem, wie, co chce zobaczyć.
     if (zapis === null && location.hash.length < 2) useWidok.setState({ strona: 'nowa' });
-    const kopia = JSON.parse(zapis ?? 'null') as { projekt?: unknown; zrodlo?: Zrodlo | null; zapisany?: boolean; zLinku?: boolean } | null;
+    const kopia = JSON.parse(zapis ?? 'null') as { projekt?: unknown; zrodlo?: Zrodlo | null; zapisany?: boolean; zLinku?: boolean; wyslane?: string } | null;
     const wynik = sprawdzTresc(kopia?.projekt);
     if (kopia && wynik.ok) {
       if (kopia.zLinku) zLinkow.add(wynik.tresc);
+      wyslane = kopia.wyslane ?? null;
       otworzTresc(wynik.tresc, kopia.zrodlo ?? null, !kopia.zapisany);
     }
   } catch {
