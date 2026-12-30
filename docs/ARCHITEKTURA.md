@@ -17,7 +17,7 @@ Program nie zawiera AI, losowości bez jawnego ziarna ani zapytań do zewnętrzn
 
 | Ścieżka | Odpowiada za | Zależy od |
 | --- | --- | --- |
-| `pakiety/silnik` | norma, statyka, nośności, użytkowalność, próba do zniszczenia, ślad obliczeń | zod |
+| `pakiety/silnik` | norma, statyka, nośności, użytkowalność, próba do zniszczenia, ślad obliczeń, a także słup (`slup/`), stopa i ława (`stopa/`, [STOPA.md](STOPA.md)) i płyta (`plyta/`) | zod |
 | `pakiety/uklady` | ramy, kratownice i ruszty z prętów: model, statyka w przestrzeni, układy, które nie stoją. Opis: [ARCHITEKTURA-UKLADY.md](ARCHITEKTURA-UKLADY.md) | silnik, zod |
 | `pakiety/strop` | teczka: płyta, żebro, podciąg, słup i stopa połączone siłami, droga siły do gruntu, rozstawienie z rzutu. Opis: [STROP.md](STROP.md) | silnik, zod |
 | `pakiety/wymiana` | układ i siły z innych programów i do nich: SAF sprawdzony na prawdziwych plikach, Robot i Soldis na razie tylko na atrapach. Opis: [research/26](../research/26-laczenie-programow.md) | silnik, uklady, zod |

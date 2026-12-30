@@ -27,6 +27,8 @@ cd weryfikacja && uv run lico.py         # moment w licu i ze ściętym wierzcho
 npx tsx weryfikacja/porownaj-lico.ts
 cd weryfikacja && uv run przemieszczenia.py # metoda sił i przemieszczenia, ok. 2 s
 npx tsx weryfikacja/porownaj-przemieszczenia.ts
+cd weryfikacja && uv run stopa.py # naprężenia pod stopą, momenty i przebicie
+npx tsx weryfikacja/porownaj-stopa.ts
 cd weryfikacja && uv run strop.py # stropy i płyty: siły między elementami
 npx tsx weryfikacja/porownaj-strop.ts
 npx tsx weryfikacja/porownaj-roznica.ts   # czy program wskazuje prawdziwy powód różnicy, do minuty, bez Pythona

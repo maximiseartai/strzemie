@@ -1,0 +1,184 @@
+# Stopa fundamentowa
+
+Kod: `pakiety/silnik/src/stopa/`. Liczy stopę i ławę tak, jak student oddaje je w projekcie: siły ze słupa, naprężenia pod stopą, nośność gruntu, przesuw, zbrojenie, zakotwienie, przebicie i ścinanie. Ekranu jeszcze nie ma. Zasady wspólne są w [ARCHITEKTURA.md](ARCHITEKTURA.md).
+
+## Rozważone kształty
+
+| | A. Stopa jako dwie belki | B. Jedno pole odporu |
+| --- | --- | --- |
+| Pomysł | dwa `Projekt` ze wspornikiem, sprawdzenia belki bez zmian | odpór gruntu jest funkcją na podstawie, a każde sprawdzenie to całka z niego po swoim obszarze |
+| Siła w dwóch kierunkach i odrywanie | trzeba wymyślić obciążenie każdej belki osobno | wychodzi samo |
+| Przebicie | nie mieści się | wnętrze obwodu to kolejny obszar |
+| Zgodność sum | dwa rachunki tej samej siły | jedna liczba, sprawdzona równowagą |
+
+**Wybór: B.** Odpór liczy się raz na kombinację (`odpor.ts`), a zginanie, ścinanie, przebicie i zakotwienie tylko pytają o niego.
+
+## Dane
+
+Bryła, grunt i głębokości w m, słup i pręty w mm, siły w kN, naprężenia w gruncie w kPa.
+
+```ts
+interface DaneStopy {
+  stopa: {
+    rodzaj: 'stopa' | 'lawa';
+    stopnie: { L; B; h }[];                  // od spodu. Jeden = stopa płaska
+    slup: { ksztalt: 'prostokat'; L; B } | { ksztalt: 'kolo'; srednica };
+    przesuniecie: { L; B };                  // słupa od środka podstawy, mimośród zamierzony
+    glebokosc; zasypka; naziom?; poziomSil?; // poziomSil = ramię siły poziomej, brak = wierzch stopy
+    zbrojenie: { otulina; wprostNaGruncie?; dolem: 'L' | 'B'; L: { liczba; srednica }; B: { liczba; srednica }; zagiecie? };
+  };
+  grunt: { rodzaj: 'opor'; q; wartosc: 'obliczeniowy' | 'dopuszczalny'; tarcie? }
+       | { rodzaj: 'parametry'; ciezar; ciezarPod?; fi; c; cu?; tarcie?; woda? };
+  zestawy: ZestawSilStopy[];
+  beton; stal; ciezar; kruszywo; parametry; wspolczynniki; opcje;
+}
+interface SilyStopy { V; H: { L; B }; M: { L; B } }
+interface ZestawSilStopy {
+  id; nazwa; sytuacja;
+  sily: { rodzaj: 'charakterystyczne'; stale: SilyStopy; zmienne: SilyStopy; psi0? } | { rodzaj: 'obliczeniowe'; razem: SilyStopy; srednia? };
+}
+```
+
+- **Znaki.** Dodatnie H i M dociskają krawędź po dodatniej stronie, więc M i H·h się dodają. `silyZReakcji(reakcjaWezla(...))` zamienia reakcję układu: L leży wzdłuż x, B wzdłuż z.
+- **Zestaw** to siły, które występują naraz, jak w słupie. Największe V i największe M z różnych układów to dwa zestawy. Każdy liczy się z większym i mniejszym współczynnikiem przy stałych, ze zmiennymi i bez nich.
+- **Ława** to pasek ściany o długości 1 m: `L = 1`, słup `L = 1000`. Ten sam kod, bez przebicia i bez kierunku L, a B′/L′ jest w niej zerem.
+
+## Kontrakt dla ekranu
+
+```ts
+policzStope(dane): WynikStopy              // ok. 2 ms na zestaw, więc nadąża za przeciąganiem
+krokiStopy(dane, wynik): RozdzialStopy[]   // { id; tytul; uwaga; czesci: { nazwa; kroki: Krok[] }[] }, jak w słupie
+dobierzStope(dane, opcje?): { ok: true; stopa; wynik } | { ok: false; powod }  // 0,1 do 0,5 s, w osobnym wątku
+przebicieNaObwodzie(dane, wynik.ciezar, kombinacja, a): ObwodPrzebicia   // obwód wskazany palcem
+liniaObwodu(dane, a): PunktRzutu[][]       // sam rysunek obwodu, już przycięty do stopy
+odporGruntu({ L, B }, V, e): Odpor | null  // naroża, płaszczyzna, dociskana część, jej udział
+```
+
+`wynik.kombinacje[wynik.miarodajna]` to kombinacja do pierwszego rysunku. Każdy wynik niesie numer swojej kombinacji, bo zbrojenie, przebicie i grunt mogą mieć różne. `sprawdzenia` to zwykłe `Sprawdzenie[]` belki.
+
+### Co pokazać i jak to chwycić
+
+1. **Rzut z różowym punktem siły.** Pod nim romb rdzenia i elipsa 1/3. Ciągnięcie punktu zmienia M = V·e. Po wyjściu z rombu część podstawy blednie (`odpor.docisk`), a `udzial` mówi, ile zostało.
+2. **Przekrój z wykresem odporu pod stopą.** Krawędzie zmieniają L i B, wierzch zmienia h, słup zmienia `przesuniecie`. Przesunięcie słupa pod siłę wyrównuje odpór i to jest najładniejsza lekcja z całej stopy.
+3. **Obwód przebicia jako obręcz.** Ciągnie się ją od lica do 2d. Obok wykres dwóch linii, v_Ed i v_Rd od odległości: obie maleją, a najgorsze miejsce leży między nimi.
+4. **Wspornik do wyboru:** lico albo 0,15 za licem, prostokąt albo trapez, z podświetlonym polem. `zginanie.L.inaczej` ma wszystkie momenty naraz.
+5. **Ciężary na rysunku:** beton, zasypka, posadzka, wypór, każdy z liczbą.
+
+### Element w układzie
+
+Nie dopisany, bo `schemat.ts` zmienia teraz słup.
+
+```ts
+export const zElementStopa = z.object({
+  id, nazwa: z.string().max(120).optional(), rodzaj: z.literal('stopa'),
+  /** Węzeł z podporą, do którego dochodzi słup. */
+  wezel: id,
+  /** Element słupa, z którego bierze się przekrój. Brak = `slupWprost`. */
+  slup: id.optional(),
+  slupWprost: zKsztaltStopy.shape.slup.optional(),
+  stopa: zKsztaltStopy.omit({ slup: true }),
+  grunt: zGrunt,
+  beton: z.enum(KLASY_BETONU), stal: z.enum(GATUNKI_STALI), kruszywo: dodatnia, parametry,
+  opcje: zOpcjeStopy.partial().optional(),
+  zestawy: z.enum(['norma', 'wpisane']).optional(),
+});
+```
+
+- Przekrój słupa ma jednego właściciela: element słupa. Stopa tylko na niego wskazuje.
+- Zestawy z przypadków układu: stałe to suma reakcji przypadków stałych, a zmienne to po jednym układzie na największe V, najmniejsze V i skrajne M w obu kierunkach, z ψ₀ przy towarzyszących.
+- Sztywność gruntu do `podpora.wiezy` wymaga modułu podłoża, którego tu nie ma.
+
+## Skąd wzory
+
+| Rzecz | Wzór | Skąd i czy potwierdzone |
+| --- | --- | --- |
+| Odrywanie | σ = max(0, płaszczyzna), trzy równania równowagi | mechanika, sprawdzone rachunkiem |
+| Pole efektywne, nośność z odpływem i bez | EC7, zał. D.3 i D.4 | wzory zgodne w pięciu źródłach |
+| Podejście 2*, γ_R;v = 1,4, γ_G = 1,35, γ_Q = 1,5 | zał. krajowy Ap2:2010, NA.2.6 | **z drugiej ręki:** [Olsztyn][o], [InterSoft][a], [SGGW][sg]. Tekstu Ap2 nie otworzyłem, sklep PKN ma przerwę do 3.01.2027 |
+| Przesuw, γ_R;h = 1,1 | jak wyżej | z drugiej ręki: [Olsztyn][o], [InterSoft][a], [SGGW][sg] |
+| Obrót 1,1 / 0,9 / 1,5 | EQU, zał. A | z drugiej ręki: [InterSoft][a] |
+| Mimośród od wszystkich obciążeń do 1/3 | EC7, 6.5.4 | norma nie zabrania dalej, tylko każe uważać. Warunek dla dwóch kierunków naraz, √(u² + w²) ≤ 1/3, to praktyka niemiecka, **niepotwierdzona** |
+| Rdzeń od samych stałych | zasada z [Olsztyna][o] | nie z normy, można wyłączyć |
+| Wspornik 0,15 za licem, z = 0,9d | EC2, 9.8.2.2(3) | [Olsztyn][s], [Wrocław][w], [JRC][j] |
+| Zakotwienie od h/2 | EC2, 9.8.2.2(5) | [JRC][j] |
+| Przebicie, β, W | EC2, 6.4.4(2), (6.51), (6.40) | [Knauff i Knyziak][k] |
+| v_Rd,max = 0,4·ν·f_cd | EC2, 6.4.5(3) po poprawce z 2011 | przyjmują ją [Knauff i Knyziak][k]. W tekście Ap3:2018 **nie sprawdziłem** |
+| Rozstaw do 2h i 250 mm | EC2, 9.3.1.1(3), dla płyt | przyjęcie własne, rozdział 9.8 o rozstawie milczy |
+| Otulina 40 i 75 mm | EC2, 4.4.1.3(4) | [research/01](../research/01-nosnosc-ec2.md) |
+
+### Przyjęcia
+
+- **Ciężar stopy i gruntu** schodzi wprost w podłoże, więc do zginania i przebicia się go odejmuje. Gdy stopa się oderwie, zostaje na niej i rozciąga górę: program podaje ten moment, ale górnych prętów nie dobiera.
+- **Moment przy przebiciu** wchodzi do (6.51) cały, tak jak w obu źródłach z Olsztyna i Wrocławia. To bezpieczne, bo część przejmuje grunt wewnątrz obwodu.
+- **Obwód ucięty krawędzią stopy.** Norma o nim nie mówi. Liczy się tylko część w betonie, a moment wynika z równowagi wyciętego stożka. Przy krawędzi naprężenie skacze, bo obwód traci naraz cały bok.
+- **Momenty z dwóch kierunków** dodają się w β. Norma ma wzór przybliżony (6.43) tylko dla obwodu 2d.
+- **Stopa schodkowa:** każdy stopień jest podparciem dla niższego, z jego wysokością. Ścinanie bierze lepszy z dwóch prostokątów, które mieszczą się w przekroju.
+- **Woda** odejmuje wypór i zmniejsza ciężar gruntu, a poniżej spodu działa stopniowo na głębokość równą szerokości stopy.
+- **Kąt tarcia pod stopą** bez podanej wartości to 2/3 φ′. Parcia na bok stopy nie liczymy.
+- **Dobór** szuka najmniejszego rzutu przy najniższej stopie, która wystarcza. Prętami nie ratuje przebicia. Wynik jest zawsze płaski.
+
+## Co sprawdzono
+
+`weryfikacja/stopa.py` losuje 300 stóp (99 z odrywaniem, 493 obwody ucięte krawędzią) i liczy je osobnym kodem: równowaga na 20 000 pasków i na siatce 500 × 500, obwody z shapely, najgorszy obwód przeglądem.
+
+| Wielkość | Porównań | Największa odchyłka | Tolerancja |
+| --- | ---: | ---: | ---: |
+| naprężenia w narożach | 1200 | 0,000001% | 0,1% |
+| nośność gruntu z odpływem i bez | 600 | 0,000001% | 0,0001% |
+| moment wspornika prostokątnego | 600 | 0,001% | 0,2% |
+| moment wspornika trapezowego | 600 | 0,19% | 1% |
+| ścinanie | 289 | 0,001% | 0,3% |
+| długość i wskaźnik obwodu | 3342 | 0,011% | 0,1 i 0,2% |
+| naprężenie na obwodzie | 1114 | 0,24% | 0,3% |
+| wykorzystanie na najgorszym obwodzie | 300 | 0,15% | 0,3% |
+
+Porównanie znalazło dwa błędy, już poprawione: łuk obwodu był zbyt zgrubny, a przegląd gubił drugi szczyt tam, gdzie obwód dochodzi do krawędzi. Oba rachunki tak samo rozumieją obwód ucięty, więc to przyjęcie sprawdza tylko równowaga, a nie badania.
+
+Własności w `stopa-wlasnosci.test.ts`: zgodność z `rdzen.ts` w rdzeniu, wzór trójkąta i ostrosłupa poza nim, równowaga przy 2000 mimośrodach, ciągłość przy wyjściu z rdzenia, symetria, większa stopa nie jest gorsza dla gruntu, ława jako granica długiej stopy, dobór bez zapasu większego niż moduł.
+
+### Zadania ze źródeł
+
+Dziesięć źródeł w `stopa-zrodla.test.ts`.
+
+| Źródło | Co | Zgodność |
+| --- | --- | --- |
+| [Olsztyn, geotechnika][o] | e, q, R_d z odpływem i bez, przesuw | R_d z odpływem 1531 zamiast 1568,7 kN, bo **źródło źle pomnożyło**. Reszta do 0,6% |
+| [Olsztyn, zbrojenie][s] | momenty 433,2 i 222,8 kNm, A_s | 0,1% |
+| [Wrocław][w] | cała stopa pod słupem hali | momenty 1%. Pomyłki niżej |
+| [InterSoft][a] | słup z boku, H w dwóch kierunkach, woda | R_d do 1,2% |
+| [wzorcowe rozwiązanie, Dublin 2005][m] | najmniejszy bok 1,57 i 1,87 m | 0,2% |
+| [JRC, stopa B-2][j] | siła w prętach, A_s, zakotwienie w h/2 | 0,1% |
+| [The Concrete Centre][c] | moment w licu, ścinanie, obwód 2d | 0,5%, ścinanie 2% |
+| [EurocodeCalculator][e] | 16 obwodów po kolei, najgorszy, zakotwienie | 0,004 MPa |
+| [Knauff i Knyziak][k] | krytyczny obwód, β | 0,4% |
+| [I. Smith][i] | ciężary, opór charakterystyczny | 0,2% |
+
+**Pomyłki we Wrocławiu:**
+
+- Zbrojenie dzielone przez f_yk zamiast f_yd: 43,8 zamiast 50,6 cm². Przyjęte 46,2 cm² nie wystarcza.
+- Przebicie sprawdzone tylko na obwodzie 2d, który cały leży poza stopą. Bliżej słupa, w odległości 0,39 m, beton jest wykorzystany w 108%.
+- R_d podane dwa razy, 5023 i 4949 kN, a z podstawionych liczb wychodzi 4963.
+- Ścinanie na całej szerokości, którego źródło nie sprawdza, wychodzi 122%.
+
+To dobry przykład do galerii: gotowe rozwiązanie z czterema miejscami do znalezienia.
+
+## Czego nie ma
+
+- Osiadania, obrotu od osiadania i słabszej warstwy pod spodem. Olsztyn liczy wszystkie trzy.
+- Zbrojenia na przebicie, górnych prętów, stopy kielichowej, trapezowej i betonowej bez zbrojenia.
+- Docisku słupa do stopy (6.7), prętów startowych i ich zakładu.
+- Rozdziału prętów na pasma środkowe i skrajne, o który pytają Olsztyn i Wrocław.
+- Zarysowania, sprawdzenia przemarzania według strefy i rysunku zbrojenia.
+- Koło zamienia się przy zginaniu na kwadrat o tym samym polu.
+
+[o]: http://pracownicy.uwm.edu.pl/i.dyka/fundament_pliki/stopa-2015.pdf
+[s]: https://uwm.edu.pl/edu/piotrsrokosz/stopa_EC7.pdf
+[w]: http://minch.pl/projekt/Hala%20zelbetowa.pdf
+[a]: http://pobierz.intersoft.pl/konkurs/EUROKODY/EUROKODY-Projektowanie-posadowien-bezposrednich.pdf
+[sg]: http://iks.pn.sggw.pl/PN60/A9/art9.pdf
+[m]: https://www.is-argebau.de/Dokumente/42310413.pdf
+[j]: https://eurocodes.jrc.ec.europa.eu/publications/eurocode-2-background-appications-design-concrete-buildings-worked-examples
+[c]: https://www.concretecentre.com/TCC/media/TCCMediaLibrary/PDF%20attachments/Lecture-10-Foundations-jb-23-Nov-17.pdf
+[e]: https://www.eurocodecalculator.com/blog/pad-footing-design-and-punching-shear-eurocode-2/
+[k]: https://www.przegladbudowlany.pl/2013/12/2013-12-PB-19-23-Knauff.pdf
+[i]: http://www.profiansmith.com

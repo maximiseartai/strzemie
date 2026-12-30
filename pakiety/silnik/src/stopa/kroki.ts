@@ -1,0 +1,82 @@
+/** Ślad obliczeń stopy w kolejności z zajęć. Kroki dopisują te same funkcje, które liczą, a tu są tylko ułożone w rozdziały. */
+import { pl, tex, texKrotko as t } from '../sgn/wspolne.ts';
+import type { Krok } from '../wyniki.ts';
+import { KIERUNKI_STOPY, type CzescStopy, type DaneStopy, type RozdzialStopy, type SilyStopy } from './dane.ts';
+import { nosnoscGruntu, obrot, podanyOpor, przesuw } from './grunt.ts';
+import { krokiCiezaru, krokiPodstawy } from './obciazenia.ts';
+import type { WynikStopy } from './ocena.ts';
+import { przebicieStopy } from './przebicie.ts';
+import { KIERUNKI_PRACY, materialyStopy } from './przekroje.ts';
+import { zakotwienieStopy } from './zakotwienie.ts';
+import { scinanieStopy, zginanieStopy } from './zginanie.ts';
+
+const kroki = (nazwa: string, zapisz: (slad: Krok[]) => void): CzescStopy => {
+  const slad: Krok[] = [];
+  zapisz(slad);
+  return { nazwa, kroki: slad };
+};
+
+/** Każdy warunek opisany w kombinacji, która dla niego decyduje. Jej nazwa stoi w nazwie części. */
+export function krokiStopy(dane: DaneStopy, wynik: WynikStopy): RozdzialStopy[] {
+  const { ciezar, kombinacje, grunt: g } = wynik;
+  const { grunt } = dane;
+  const praca = KIERUNKI_PRACY(dane);
+  const rozdzial = (id: RozdzialStopy['id'], tytul: string, czesci: CzescStopy[], uwaga: string | null = null): RozdzialStopy => ({ id, tytul, uwaga, czesci });
+  const w = (tytul: string, nr: number) => `${tytul}, ${dane.zestawy.length > 1 ? `${dane.zestawy[kombinacje[nr]!.zestaw]!.nazwa}, ` : ''}${kombinacje[nr]!.nazwa}`;
+  const nosnosci = [g.zOdplywem, g.bezOdplywu].filter((n) => n !== null);
+  const obl = kombinacje[wynik.miarodajna]!;
+  return [
+    rozdzial('dane', 'Dane i materiały', [
+      kroki('Materiały', (slad) => materialyStopy(dane, obl.sytuacja, slad)),
+      { nazwa: 'Ciężar stopy i gruntu', kroki: krokiCiezaru(dane, ciezar) },
+    ]),
+    rozdzial('obciazenia', 'Siły ze słupa', dane.zestawy.flatMap((z) => (z.sily.rodzaj === 'charakterystyczne'
+      ? [{ nazwa: `${z.nazwa}, stałe`, kroki: krokiSil(z.sily.stale, 'G') }, { nazwa: `${z.nazwa}, zmienne`, kroki: krokiSil(z.sily.zmienne, 'Q') }]
+      : [{ nazwa: `${z.nazwa}, obliczeniowe`, kroki: krokiSil(z.sily.razem, 'Ed') }])).filter((c) => c.kroki.length > 0)),
+    rozdzial('naprezenia', 'Mimośród i naprężenia pod stopą', [
+      { nazwa: `Wartości charakterystyczne${obl.mnozniki?.Q === 0 ? ', same stałe' : ''}`, kroki: krokiPodstawy(dane, ciezar, obl, 'charakterystyczne', true) },
+      { nazwa: w('Wartości obliczeniowe', wynik.miarodajna), kroki: krokiPodstawy(dane, ciezar, obl, 'obliczeniowe', true) },
+    ], obl.obliczeniowe.efektywne.odpor ? null : 'Siła wypada poza podstawę. Stopa się przewraca, więc naprężeń nie ma.'),
+    rozdzial('grunt', 'Nośność gruntu', grunt.rodzaj === 'opor'
+      ? [kroki(w('Podany opór', g.opor!.kombinacja), (slad) => podanyOpor(dane, grunt, kombinacje[g.opor!.kombinacja]!, slad))]
+      : nosnosci.map((n) => kroki(w(n.warunki === 'zOdplywem' ? 'Z odpływem' : 'Bez odpływu', n.kombinacja), (slad) => nosnoscGruntu(dane, grunt, kombinacje[n.kombinacja]!, n.warunki, slad))),
+    grunt.rodzaj === 'parametry' && grunt.cu === undefined && grunt.c > 0 ? 'Nie podano wytrzymałości bez odpływu, więc nośność zaraz po obciążeniu nie jest sprawdzona.' : null),
+    rozdzial('przesuw', 'Przesuw i obrót', [
+      ...(g.przesuw ? [kroki(w('Przesuw', g.przesuw.kombinacja), (slad) => przesuw(dane, kombinacje[g.przesuw!.kombinacja]!, g.przesuw!.warunki, slad))] : []),
+      kroki(w('Obrót przez krawędź', g.obrot.kombinacja), (slad) => obrot(dane, kombinacje[g.obrot.kombinacja]!, slad)),
+    ].filter((c) => c.kroki.length > 0), g.przesuw ? null : 'Siły poziomej nie ma albo nie podano kąta tarcia pod stopą.'),
+    rozdzial('zginanie', 'Zbrojenie na zginanie', praca.flatMap((q) => {
+      const r = wynik.zginanie[q];
+      return r ? [kroki(w(`Kierunek ${q}`, r.kombinacja), (slad) => zginanieStopy(dane, ciezar, kombinacje[r.kombinacja]!, q, slad)), { nazwa: `Kierunek ${q}, inne sposoby`, kroki: porownanie(r.inaczej, dane.opcje.przekroj) }] : [];
+    })),
+    rozdzial('zakotwienie', 'Zakotwienie prętów przy krawędzi', praca.flatMap((q) => {
+      const r = wynik.zakotwienie[q];
+      return r ? [kroki(w(`Kierunek ${q}`, r.kombinacja), (slad) => zakotwienieStopy(dane, ciezar, kombinacje[r.kombinacja]!, q, slad))] : [];
+    })),
+    rozdzial('przebicie', 'Przebicie', wynik.przebicie ? [kroki(w(wynik.przebicie.podparcie.nazwa, wynik.przebicie.kombinacja), (slad) => przebicieStopy(dane, ciezar, kombinacje[wynik.przebicie!.kombinacja]!, wynik.przebicie!.podparcie, slad))] : [],
+      dane.stopa.rodzaj === 'lawa' ? 'Ściana stoi na ławie na całej długości, więc jej nie przebije.' : null),
+    rozdzial('scinanie', 'Ścinanie na całej szerokości', wynik.scinanie ? [kroki(w(`Kierunek ${wynik.scinanie.kierunek}`, wynik.scinanie.kombinacja), (slad) => scinanieStopy(dane, ciezar, kombinacje[wynik.scinanie!.kombinacja]!, wynik.scinanie!.kierunek, slad))] : [],
+      wynik.scinanie ? null : 'Przekrój w odległości d od słupa wypada już poza stopą.'),
+  ];
+}
+
+function krokiSil(s: SilyStopy, indeks: string): Krok[] {
+  const krok = (symbol: string, nazwa: string, opis: string, wynik: number, jednostka: string): Krok => ({ symbol: `${symbol}}`, nazwa, opis, wynik, jednostka, wzor: `${symbol}}`, podstawienie: t(wynik), punkt: '' });
+  return [
+    krok(`V_{${indeks}`, 'Siła pionowa', 'Dodatnia dociska stopę.', s.V, 'kN'),
+    ...KIERUNKI_STOPY.flatMap((k) => [
+      ...(s.H[k] ? [krok(`H_{${indeks},${k}`, `Siła pozioma, kierunek ${k}`, 'Przesuwa stopę i zgina ją na ramieniu.', s.H[k], 'kN')] : []),
+      ...(s.M[k] ? [krok(`M_{${indeks},${k}`, `Moment, kierunek ${k}`, `Dodatni dociska krawędź po dodatniej stronie ${k}.`, s.M[k], 'kNm')] : []),
+    ]),
+  ].filter((k) => k.wynik !== 0);
+}
+
+function porownanie({ lico, wGlebi, trapezowe }: { lico: number; wGlebi: number; trapezowe: number }, przekroj: 'lico' | 'wGlebi'): Krok[] {
+  const prostokatny = przekroj === 'lico' ? lico : wGlebi;
+  const krok = (symbol: string, nazwa: string, opis: string, wynik: number, wzor: string): Krok => ({ symbol, nazwa, opis, wynik, jednostka: 'kNm', wzor, podstawienie: tex(wynik, 1), punkt: '' });
+  return [
+    krok('M_{lico}', 'Moment w licu słupa', 'Przekrój na krawędzi słupa.', lico, String.raw`x = \frac{c}{2}`),
+    krok('M_{0,15}', 'Moment 0,15 szerokości za licem', 'Przekrój głębiej w słupie, więc wspornik jest dłuższy i moment większy.', wGlebi, String.raw`x = 0{,}35 \cdot c`),
+    krok('M_{tr}', 'Moment na wsporniku trapezowym', `Każdy wspornik zbiera odpór tylko ze swojego trapezu, więc wychodzi mniej prętów. Prostokątny liczy naroża stopy dwa razy i jest bezpieczniejszy, tu o ${pl(trapezowe > 0 ? (100 * prostokatny) / trapezowe - 100 : 0)}%.`, trapezowe, przekroj === 'lico' ? String.raw`x = \frac{c}{2}` : String.raw`x = 0{,}35 \cdot c`),
+  ];
+}

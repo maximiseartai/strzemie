@@ -1,0 +1,19 @@
+/**
+ * Stopa fundamentowa i ława według PN-EN 1997-1 i PN-EN 1992-1-1: od sił ze słupa przez naprężenia pod stopą i nośność gruntu do zbrojenia
+ * i przebicia. `policzStope` liczy wszystko, co pokazuje ekran, `krokiStopy` opisuje to krok po kroku, a `dobierzStope` szuka najmniejszej.
+ */
+export {
+  KIERUNKI_STOPY, OPCJE_STOPY, SILY_ZEROWE, silyZReakcji, WSPOLCZYNNIKI_GRUNTU_PL, zGrunt, zKsztaltStopy, zStopa,
+  type CzescStopy, type DaneStopy, type Grunt, type KierunekStopy, type OpcjeStopy, type RozdzialStopy, type SilyStopy, type Stopa, type WspolczynnikiGruntu, type ZestawSilStopy,
+} from './dane.ts';
+export { dobierzStope, OPCJE_DOBORU_STOPY, type DoborStopy, type OpcjeDoboruStopy } from './dobor.ts';
+export type { NosnoscGruntu, PodanyOpor, Przesuw } from './grunt.ts';
+export { krokiStopy } from './kroki.ts';
+export type { CiezarStopy, KombinacjaStopy, StanPodstawy, WypadkowaPodstawy } from './obciazenia.ts';
+export { policzStope, type Najgorszy, type WynikGruntu, type WynikStopy } from './ocena.ts';
+export { odporGruntu, poleEfektywne, type Odpor, type PoleEfektywne } from './odpor.ts';
+export type { PunktRzutu } from './pole.ts';
+export { liniaObwodu, przebicieNaObwodzie, type ObwodPrzebicia, type PrzebicieStopy } from './przebicie.ts';
+export type { Podparcie, PretyKierunku } from './przekroje.ts';
+export type { ZakotwienieStopy } from './zakotwienie.ts';
+export type { ScinanieStopy, Wspornik, ZginanieStopy } from './zginanie.ts';
