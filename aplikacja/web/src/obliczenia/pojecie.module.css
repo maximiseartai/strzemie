@@ -1,0 +1,23 @@
+.pojecie {
+  position: relative;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font-family: inherit;
+  text-align: left;
+  text-decoration: underline dotted 1px;
+  text-underline-offset: 3px;
+  cursor: help;
+}
+.tytul {
+  font-weight: 600;
+}
+/* Palec trafia w słowo także wtedy, gdy jest nim jedna litera. */
+@media (pointer: coarse) {
+  .pojecie::before {
+    position: absolute;
+    inset: -10px -8px;
+    content: '';
+  }
+}

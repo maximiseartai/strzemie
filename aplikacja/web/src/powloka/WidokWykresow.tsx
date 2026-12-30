@@ -10,6 +10,7 @@ import { useWidok } from '../stan/widok.ts';
 import { Segmenty } from '../ui/index.tsx';
 import { useWysokieOkno } from '../ui/kursor.tsx';
 import Wykresy from '../wykresy/index.tsx';
+import { useWidacWplyw } from '../wykresy/wplyw.ts';
 import { REM } from '../ui/rem.ts';
 import css from './uklad.module.css';
 
@@ -24,6 +25,8 @@ export default function WidokWykresow() {
   const kolumna = useRef<HTMLDivElement>(null);
   const [{ szerokosc, wysokosc }, ustaw] = useState({ szerokosc: 1040, wysokosc: 800 });
   const wysokie = useWysokieOkno();
+  /** Linia wpływu nie zależy od obciążeń belki, a siła 1 kN stoi na własnym rysunku podpór, więc schemat ustępuje jej miejsca. */
+  const wplyw = useWidacWplyw();
   useLayoutEffect(() => {
     const el = kolumna.current!;
     const okno = el.parentElement!;
@@ -39,8 +42,8 @@ export default function WidokWykresow() {
     <div ref={kolumna} className={css.naOsi}>
       {dwaKierunki ? <div className={css.rzut}><Segmenty nazwa="Skąd patrzymy na belkę" wartosc={rzut} opcje={RZUTY} onZmiana={(r) => useWidok.setState({ rzut: r })} /></div> : null}
       <OsXKontekst value={os}>
-        <Schemat />
-        <Wykresy miejsce={wysokosc - wymiarySchematu(szerokosc, wysokie).wysokosc - (dwaKierunki ? WYS_PRZELACZNIKA : 0)} />
+        {wplyw ? null : <Schemat />}
+        <Wykresy miejsce={wysokosc - (wplyw ? 0 : wymiarySchematu(szerokosc, wysokie).wysokosc) - (dwaKierunki ? WYS_PRZELACZNIKA : 0)} />
       </OsXKontekst>
     </div>
   );

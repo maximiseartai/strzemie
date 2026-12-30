@@ -184,6 +184,8 @@
   display: grid;
   align-content: start;
   justify-items: start;
+  /* Potęga w liczniku sięga wyżej niż wiersz, więc bez odstępu dotykałaby mianownika powyżej. */
+  gap: var(--o-1);
 }
 /* Długi wzór łamie się po znaku działania i wcina, więc widać go całego. Zostawiamy mu tyle światła, żeby ułamki z dwóch wierszy się nie stykały. */
 .wzor,

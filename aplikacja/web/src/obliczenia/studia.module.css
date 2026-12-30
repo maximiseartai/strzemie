@@ -1,0 +1,98 @@
+.czesc {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--o-2);
+  padding: var(--o-2) 0 var(--o-4);
+}
+.stan {
+  color: var(--tekst-2);
+  font-size: var(--t-1);
+}
+.podtytul {
+  margin-top: var(--o-3);
+}
+.gora {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--o-2) var(--o-4);
+}
+.strony {
+  width: min(100%, 17rem);
+}
+
+/* Litery z wartościami, jedna za drugą, jak „Dane:” na kartce. */
+.dane {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--o-1) var(--o-3);
+}
+.dane > div {
+  display: flex;
+  gap: var(--o-1);
+  white-space: nowrap;
+}
+.dane dt {
+  color: var(--tekst-2);
+}
+.dane dd {
+  font-family: var(--kroj-waski);
+  font-variant-numeric: tabular-nums;
+}
+
+.przedzialy {
+  padding: 0;
+  list-style: none;
+}
+.przedzial {
+  display: grid;
+  grid-template: 'przedzial wartosci' auto 'wzory wartosci' 1fr / minmax(0, 1fr) auto;
+  gap: var(--o-2) var(--o-4);
+  padding: var(--o-3) 0;
+  border-top: 1px solid color-mix(in oklab, var(--tekst) 15%, var(--tlo));
+}
+.przedzial h4 {
+  grid-area: przedzial;
+  font-family: var(--kroj-waski);
+  font-variant-numeric: tabular-nums;
+}
+.wzory {
+  display: grid;
+  grid-area: wzory;
+  align-content: start;
+  justify-items: start;
+  gap: var(--o-2);
+}
+.wzory :global(.katex) {
+  line-height: 1.5;
+}
+.wartosci {
+  grid-area: wartosci;
+  align-self: start;
+  width: 13rem;
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+.wartosci :is(th, td) {
+  font-weight: 400;
+  text-align: right;
+}
+.wartosci thead {
+  color: var(--tekst-2);
+}
+.wartosci thead span {
+  font-size: var(--t-1);
+}
+.wartosci [data-ekstremum] :is(th, td) {
+  font-weight: 600;
+}
+
+@container (max-width: 37.49em) {
+  .przedzial {
+    grid-template: 'przedzial' auto 'wzory' auto 'wartosci' auto / minmax(0, 1fr);
+  }
+  .wartosci {
+    width: 100%;
+  }
+}

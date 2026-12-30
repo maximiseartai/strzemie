@@ -15,6 +15,8 @@ cd weryfikacja && uv run rdzen.py         # rdzeń i charakterystyki 280 przekro
 npx tsx weryfikacja/porownaj-rdzen.ts
 cd weryfikacja && uv run podpory.py       # wszystkie rodzaje podpór i przeguby, ok. 1 s
 npx tsx weryfikacja/porownaj-podpory.ts
+cd weryfikacja && uv run studia.py        # linie wpływu, wzory w przedziałach, reakcje i wymiarowanie, ok. 3 s
+npx tsx weryfikacja/porownaj-studia.ts
 ```
 
 `npm run weryfikacja` uruchamia wszystkie porównania.
@@ -29,6 +31,7 @@ Kod wyjścia porównania: 0 = zgodne, 1 = przekroczona tolerancja albo wielkoś�
 | `odniesienie/zgodnosc.json` | wersje bibliotek, wzory zamknięte, różnice między bibliotekami |
 | `odniesienie/przestrzenne.json` | 40 belek z obciążeniem z boku, pod kątem i wzdłuż, razem z wartościami odniesienia |
 | `odniesienie/podpory.json` | 160 belek na dowolnych podporach i z przegubami oraz 80 układów, które nie stoją |
+| `odniesienie/studia.json` | 240 belek z siłą 1 kN w 12 miejscach i 240 przekrojów do zwymiarowania |
 | `belki.py`, `geometria.py` | generator zestawu, położenia prętów |
 | `przekroje.py`, `norma.py`, `statyka.py` | nakładki na biblioteki |
 
@@ -48,6 +51,21 @@ Kod wyjścia porównania: 0 = zgodne, 1 = przekroczona tolerancja albo wielkoś�
 | T, ugięcia, reakcje, osiadanie | PyNite | wzory zamknięte | < 1e-8 |
 
 Zerowa różnica przy ścinaniu i rysach znaczy tylko, że oba zespoły tak samo przepisały wzór z normy.
+
+## Linie wpływu, wzory w przedziałach i wymiarowanie
+
+`studia.py` losuje 240 belek na wszystkich rodzajach podpór i z przegubami (ziarno 2030), po 120 statycznie wyznaczalnych i niewyznaczalnych. Linie wpływu liczy z definicji: siła 1 kN staje w 12 miejscach, a siły podaje PyNite. Silnik ma je z kształtu belki po usunięciu więzi. Zbrojenie 240 prostokątów i teowników, w tym 48 podwójnie zbrojonych, wychodzi z równowagi przez połowienie, bez wzorów z μ i ξ.
+
+| Wielkość | Porównań | Największa odchyłka | Tolerancja |
+|---|---:|---:|---:|
+| linie wpływu reakcji, momentów podpór, M i V | 16 572 | 0,00005% | 0,01% |
+| linia wpływu razy obciążenie belki | 1381 | 0,00005% | 0,01% |
+| V(x) i M(x) ze wzoru w przedziale | 5760 | 0,00005% | 0,01% |
+| reakcje z równań równowagi | 328 | 0,00004% | 0,01% |
+| ξ_eff, ζ_eff, A_s1, A_s2 | 704 | 0,00004% | 0,01% |
+| stopień niewyznaczalności, liczba prętów | 480 | 0 | 0 |
+
+Odchyłka to zaokrąglenie pliku odniesienia do 7 cyfr. ζ_eff porównujemy tam, gdzie ściskany jest sam prostokąt.
 
 ## Belki zginane w dwóch płaszczyznach
 

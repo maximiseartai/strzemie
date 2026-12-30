@@ -346,19 +346,24 @@ const skupione = (s: Skladnik): boolean => s.typ === 'sila' || s.typ === 'skret'
 const skreca = (s: Skladnik): boolean =>
   (s.typ === 'skret' && s.wartosc !== 0) || (s.typ === 'skretLiniowy' && (s.q0 !== 0 || s.nachylenie !== 0));
 
-function zdefiniujPrzypadki(model: Model, podzial: Podzial): Definicja[] {
+function ciezarWlasny(model: Model): Kierunki {
   const { x: stacje, projekt, geometria } = model;
   const ciezar = projekt.ciezarWlasny ? geometria.A * 1e-6 * projekt.materialy.ciezar : 0;
   const calaBelka = { od: 0, do: stacje.length - 1, x0: 0, nachylenie: 0 };
   const wObrocie = kierunkiCiezaru(model);
-  const definicje: Definicja[] = [{
-    idObciazenia: ID_CIEZARU_WLASNEGO, dzialanie: 'G', przeslo: null, polozenie: null,
+  return {
     skladniki: [
       { typ: 'liniowe', ...calaBelka, q0: ciezar * wObrocie.pion },
       ...(wObrocie.skret === 0 ? [] : [{ typ: 'skretLiniowy' as const, ...calaBelka, q0: ciezar * wObrocie.skret }]),
     ],
     ...(wObrocie.bok !== 0 && { bok: [{ typ: 'liniowe', ...calaBelka, q0: ciezar * wObrocie.bok }] }),
-  }];
+  };
+}
+
+function zdefiniujPrzypadki(model: Model, podzial: Podzial): Definicja[] {
+  const { x: stacje, projekt } = model;
+  const wObrocie = kierunkiCiezaru(model);
+  const definicje: Definicja[] = [{ idObciazenia: ID_CIEZARU_WLASNEGO, dzialanie: 'G', przeslo: null, polozenie: null, ...ciezarWlasny(model) }];
   if (projekt.belka.podpory.some((p) => p.osiadanie !== 0)) {
     definicje.push({
       idObciazenia: ID_OSIADANIA, dzialanie: 'G', przeslo: null, polozenie: null, skladniki: [{ typ: 'osiadanie' }],
@@ -386,6 +391,40 @@ function zdefiniujPrzypadki(model: Model, podzial: Podzial): Definicja[] {
     }
   }
   return definicje;
+}
+
+/** Jedno działanie na oś belki, tak jak na kartce: siła i moment w punkcie, obciążenie i moment na odcinku. Znaki jak w projekcie, `wzdluz` dodatnie w prawo. */
+export type ObciazenieProste = { idObciazenia: string; kierunek: 'pion' | 'wzdluz' } & (
+  | { typ: 'sila' | 'moment'; x: number; wartosc: number }
+  | { typ: 'liniowe' | 'momentRozlozony'; x1: number; x2: number; q1: number; q2: number }
+);
+
+/** Obciążenia jak położone, bez współczynników, razem z ciężarem własnym. To te same, z których powstaje stan `teraz`. */
+export function obciazeniaPolozone(model: Model): ObciazenieProste[] {
+  const { x } = model;
+  const proste = (idObciazenia: string, kierunek: ObciazenieProste['kierunek'], s: Skladnik): ObciazenieProste[] => {
+    switch (s.typ) {
+      case 'sila': return s.wartosc === 0 ? [] : [{ idObciazenia, kierunek, typ: s.typ, x: s.a, wartosc: s.wartosc }];
+      case 'moment': return s.wartosc === 0 ? [] : [{ idObciazenia, kierunek, typ: s.typ, x: x[Math.min(s.skok, x.length - 1)]!, wartosc: s.wartosc }];
+      case 'liniowe':
+      case 'momentRozlozony': {
+        const [x1, x2] = [x[s.od]!, x[s.do]!];
+        const q = (w: number) => s.q0 + s.nachylenie * (w - s.x0);
+        return s.q0 === 0 && s.nachylenie === 0 ? [] : [{ idObciazenia, kierunek, typ: s.typ, x1, x2, q1: q(x1), q2: q(x2) }];
+      }
+      case 'skret':
+      case 'skretLiniowy':
+      case 'krzywizna':
+      case 'osiadanie': return [];
+      default: return s satisfies never;
+    }
+  };
+  return [
+    { idObciazenia: ID_CIEZARU_WLASNEGO, skladniki: ciezarWlasny(model).skladniki, wzdluz: [] },
+    ...model.projekt.obciazenia.map((o) => ({ idObciazenia: o.id, ...wObieStrony(model, o)[0]! })),
+  ].flatMap(({ idObciazenia, skladniki, wzdluz = [] }) => [
+    ...skladniki.flatMap((s) => proste(idObciazenia, 'pion', s)), ...wzdluz.flatMap((s) => proste(idObciazenia, 'wzdluz', s)),
+  ]);
 }
 
 type WZwrocie = Kierunki & { zwrot?: 1 | -1; lustro?: true };

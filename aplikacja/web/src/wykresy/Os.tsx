@@ -6,8 +6,10 @@ import css from './wykresy.module.css';
 const KROKI = [0.1, 0.2, 0.25, 0.5, 1, 2, 5, 10, 20];
 
 /** Podziałka pozioma. Krok jest najmniejszy, przy którym podpisy mają co najmniej 96 px odstępu. */
-export function Os({ os, wysokosc }: { os: OsX; wysokosc: number }) {
-  const kursor = os.doPx(useXPrzekroju());
+/** @param bezKursora nad osią nie stoi znacznik miejsca, więc żaden podpis nie musi mu ustępować */
+export function Os({ os, wysokosc, bezKursora = false }: { os: OsX; wysokosc: number; bezKursora?: boolean }) {
+  const miejsce = os.doPx(useXPrzekroju());
+  const kursor = bezKursora ? -1000 : miejsce;
   const pxNaMetr = os.doPx(1) - os.doPx(0);
   const krok = KROKI.find((k) => k * pxNaMetr >= 96) ?? 20;
   const ile = Math.floor(os.L / krok + 1e-6);
@@ -28,7 +30,7 @@ export function Os({ os, wysokosc }: { os: OsX; wysokosc: number }) {
           {Math.abs(os.doPx(x) - kursor) < 40 ? null : <text x={os.doPx(x)} y={wysokosc - 6} textAnchor="middle">{liczba(x, wymiar)}</text>}
         </g>
       ))}
-      {kursor < os.doPx(0) + 8 ? null : <text x={os.doPx(0) - 22} y={wysokosc - 6} textAnchor="end">m</text>}
+      {!bezKursora && kursor < os.doPx(0) + 8 ? null : <text x={os.doPx(0) - 22} y={wysokosc - 6} textAnchor="end">m</text>}
     </svg>
   );
 }

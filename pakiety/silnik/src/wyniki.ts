@@ -186,6 +186,8 @@ export interface Sprawdzenie {
 /** Jeden krok śladu obliczeń, gotowy do notki obliczeniowej. */
 export interface Krok {
   symbol: string;
+  /** Jak nazywa się ta wielkość. Podana, gdy na ekranie stoi sama nazwa, a `opis` jest w dymku. */
+  nazwa?: string;
   opis: string;
   /** LaTeX, wzór ogólny. */
   wzor: string;

@@ -46,12 +46,20 @@ test('widoki belki i panele', async ({ page }) => {
   await zbadaj(page, 'wykresy');
   await page.getByRole('button', { name: 'Tabela' }).click();
   await zbadaj(page, 'tabela sił');
+  // Drugi przycisk o tej nazwie jest zakładką na górze.
+  await page.getByRole('main').getByRole('button', { name: 'Wykresy' }).click();
+  await page.getByRole('button', { name: 'Linie wpływu' }).click();
+  await zbadaj(page, 'linia wpływu');
+  await page.getByRole('button', { name: /^1.kN\/m na/ }).first().click();
+  await zbadaj(page, 'linia wpływu z obciążeniem rozłożonym');
   await otworzWidok(page, 'Próba');
   await page.getByRole('button', { name: 'Przekrój i wytrzymałości' }).click();
   await zbadaj(page, 'próba');
   await otworzWidok(page, 'Obliczenia');
   await page.getByRole('button', { name: /^Zginanie/ }).click();
   await zbadaj(page, 'obliczenia');
+  for (const nazwa of ['Układ i reakcje', 'Siły w przedziałach', 'Wymiarowanie na zginanie']) await page.getByRole('button', { name: nazwa }).click();
+  await zbadaj(page, 'obliczenia ze studiów');
   await otworzWidok(page, '3D');
   await page.getByRole('slider', { name: 'Miejsce przekroju' }).press('Enter');
   await page.getByRole('button', { name: 'Siły i pręty' }).click();

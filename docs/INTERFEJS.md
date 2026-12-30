@@ -161,6 +161,7 @@ Na telefonie widoki są na dole, drukowanie w menu pod nazwą belki, a pod brył
 | ⌥1 do ⌥4 | widoki |
 | 0, 1, 2, 3 | z ukosa, z boku, z przodu, z góry |
 | D, K, M, Z, O | grupa danych. B i P, od dawnych nazw, dalej działają |
+| L | na Wykresach: linia wpływu, a drugi raz wykresy |
 | Esc | cofa po jednym poziomie: prawy pasek, zaznaczenie, grupa |
 | ⌘Z, ⇧⌘Z | cofnij, ponów |
 
@@ -191,13 +192,20 @@ Znaki budowlane są w `ui/znaki.tsx`, reszta pochodzi z `lucide-react`. Znaki gr
 | Charakterystyki, Siła z tej belki | prawy, `Przekrój`, Rdzeń | `table-2`, `rotate-ccw` |
 | Zapisz rysunek, PNG albo SVG | prawy, `Przekrój`, po rozwinięciu liczb | `download` |
 | Założenia normy, stany obciążeń, tabela wyników | prawy, `Norma` | `download` przy tabeli |
+| Linie wpływu, skrót L | Wykresy, przy tytule pierwszego wykresu obok `Tabela`, a na telefonie w wierszu nad nim | własny `wplyw`, powrót `wykresy` |
+| Najgorsze ustawienie siły i obciążenia rozłożonego | Linie wpływu, pod rysunkiem | `arrow-down-to-line`, własny `obciazenie` |
+| Układ i reakcje | Obliczenia, na końcu | `scale` |
+| Siły w przedziałach | Obliczenia, na końcu | własny `przedzialy` |
+| Wymiarowanie na zginanie | Obliczenia, na końcu | `pencil-ruler` |
+| Krok po kroku, czyli wyniki do odgadnięcia | Obliczenia, w każdym warunku, w Układzie i w Wymiarowaniu | `graduation-cap` |
 | Przekrój i rdzeń, krok po kroku | Obliczenia, na końcu | własny `rdzen` |
 
 ## Strony i widoki
 
 1. **3D**: bryła. Nic poza nią.
 2. **Wykresy**: schemat z przeciąganiem, a pod nim M, V, T i ugięcie, z nośnością lub granicą. T tylko przy skręcaniu, N tylko przy sile wzdłuż belki. Gdy belka zgina się też w bok, nad schematem jest wybór „Z boku” albo „Z góry”. Wykresy dzielą między siebie całą wysokość okna.
-3. **Obliczenia**: warunki, które dotyczą belki, jeden pod drugim. Po otwarciu z lewej objaśnienie z punktem normy, z prawej wzór, podstawienie i wynik. Warunki konstrukcyjne są zwinięte, a norma stoi na końcu. Długi wzór łamie się po znaku działania i nigdy nie jest ucięty. Przy ugięciu „Ugięcie w czasie” odsłania wykres od obciążenia do 50 lat na osi logarytmicznej. Suwak staje tylko w chwilach, które policzył silnik.
+   Po kliknięciu „Linie wpływu” wykresy i schemat ustępują jednemu rysunkowi. Różowa siła 1 kN stoi na belce i tylko ją się chwyta, a przekrój przesuwa się znacznikiem na osi. Linia stoi, a pod siłą i w przekroju zmienia się ta sama liczba. Przy momencie widać też zwykły wykres od tej siły, bo te dwa rysunki najłatwiej pomylić. Dodatnie rzędne idą w dół, jak w materiałach Politechniki Poznańskiej. Skala nie zależy od miejsca siły.
+3. **Obliczenia**: warunki, które dotyczą belki, jeden pod drugim. Po otwarciu z lewej objaśnienie z punktem normy, z prawej wzór, podstawienie i wynik. Warunki konstrukcyjne są zwinięte, a norma stoi na końcu. Długi wzór łamie się po znaku działania i nigdy nie jest ucięty. Przy ugięciu „Ugięcie w czasie” odsłania wykres od obciążenia do 50 lat na osi logarytmicznej. Suwak staje tylko w chwilach, które policzył silnik. Na końcu stoi zwinięte to, co oddaje się na studiach: układ i reakcje, siły w przedziałach, wymiarowanie, przekrój i rdzeń. Tam przy wzorze stoi sama nazwa wielkości, a jej sens jest w dymku (`Pojecie` w `obliczenia/`).
 4. **Próba**: zaczyna się od belki z pełnego betonu, bez obciążenia. Jeden ciemny przycisk dokłada obciążenie, a pod bryłą biegnie oś obciążenia od zera do pęknięcia z nazwanymi przystankami: pierwsza rysa, pręty płyną, pęka. Klik w przystanek przenosi do niego, a pod osią stoi ugięcie w tej samej skali. Samo pękanie to już czas, a nie obciążenie, więc ma osobny suwak w sekundach. Moment i krzywizna przekroju oraz wybór wytrzymałości są pod „Przekrój i wytrzymałości”.
 
 Obciążenie ma kierunek: w dół, w bok, wzdłuż belki albo pod kątem. Na bryle obraca się je uchwytem na łuku, moment z obu płaszczyzn leży na ścianach belki, a podpora, która trzyma ją w bok, ma dwie blachy. Zwykła belka wygląda jak dotąd.

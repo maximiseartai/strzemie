@@ -1,7 +1,7 @@
 /** Wszystkie sprawdzenia, które dotyczą tej belki, każde z pełnym tokiem obliczeń. */
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Accordion } from '@base-ui/react/accordion';
-import { BookOpen, ChartSpline, ChevronDown, GraduationCap, ListChecks } from 'lucide-react';
+import { BookOpen, ChartSpline, ChevronDown, GraduationCap, ListChecks, PencilRuler, Scale } from 'lucide-react';
 import { czyPozar, geometriaPrzekroju, sladPrzekroju, type Analiza, type Projekt, type Przekroj, type Sprawdzenie } from '@strzemie/silnik';
 import { pokazPole } from '../dane/cel.ts';
 import { wykorzystanie, zapis, zJednostka } from '../format.ts';
@@ -14,12 +14,13 @@ import { otworzPrzekroj, pokazPanel, useWidok } from '../stan/widok.ts';
 import { Przycisk, Przyciski, Pusto } from '../ui/index.tsx';
 import { NORMA, NORMA_POZARU, STATUS_NORMY } from './norma.ts';
 import { Kroki, Slad } from './Slad.tsx';
+import { Przedzialy, Uklad, WymiarowanieZginania } from './Studia.tsx';
 import { Tekst } from './Tekst.tsx';
 import { WCzasie } from './WCzasie.tsx';
 import { bezZapasu, relacja, zapiszPare } from './zapis.ts';
 import css from './obliczenia.module.css';
 import { ZNAK_GRUPY } from '../dane/ikony.tsx';
-import { ZnakPrzekroju, ZnakRdzenia, type Znak } from '../ui/znaki.tsx';
+import { ZnakPrzedzialow, ZnakPrzekroju, ZnakRdzenia, type Znak } from '../ui/znaki.tsx';
 
 /** Silnik liczy pożar do nośności, a na liście to osobne pytanie z własną normą. */
 type Grupa = Sprawdzenie['grupa'] | 'pozar';
@@ -55,6 +56,9 @@ export default function Obliczenia() {
           return <section key={g} className={css.grupa}><h3 className={css.tytulGrupy}>{NAZWA_GRUPY[g]}</h3>{pozycje}</section>;
         })}
       </Accordion.Root>
+      <Zwiniete nazwa="Układ i reakcje" znak={Scale} pokaz={false}><Uklad wynik={wynik} nauka={nauka} onNauka={ustawNauke} /></Zwiniete>
+      <Zwiniete nazwa="Siły w przedziałach" znak={ZnakPrzedzialow} pokaz={false}><Przedzialy wynik={wynik} /></Zwiniete>
+      <Zwiniete nazwa="Wymiarowanie na zginanie" znak={PencilRuler} pokaz={false}><WymiarowanieZginania wynik={wynik} nauka={nauka} onNauka={ustawNauke} /></Zwiniete>
       <Zwiniete nazwa="Przekrój i rdzeń" znak={ZnakRdzenia} pokaz={false}><KrokiPrzekroju przekroj={projekt.przekroj} /></Zwiniete>
       <div className={css.norma}>
         <p>{NORMA}, {STATUS_NORMY}{analiza.pozar ? <>. <span className={css.nielamane}>Pożar: {NORMA_POZARU}</span></> : null}</p>

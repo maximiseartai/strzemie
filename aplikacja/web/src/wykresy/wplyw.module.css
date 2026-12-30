@@ -1,0 +1,181 @@
+.naglowek {
+  display: grid;
+  grid-template: 'tytul wybor powrot' auto 'legenda legenda legenda' auto / auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--o-1) var(--o-3);
+  padding: var(--o-3) var(--o-4) var(--o-2) 0;
+}
+.wybor {
+  width: min(100%, 17rem);
+}
+.legenda {
+  display: flex;
+  grid-area: legenda;
+  flex-wrap: wrap;
+  gap: 0 var(--o-4);
+  color: var(--tekst-2);
+  font-size: var(--t-1);
+}
+.legenda > span {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--o-2);
+}
+
+.pole {
+  cursor: ew-resize;
+}
+.pole[data-trzymana] {
+  cursor: grabbing;
+}
+
+.pasmo {
+  fill: color-mix(in oklab, var(--dane-1) 50%, transparent);
+}
+.pasmo[data-wybrane] {
+  fill: color-mix(in oklab, var(--dane-2) 50%, transparent);
+}
+.pasmo[data-inne] {
+  fill: none;
+}
+.moment {
+  fill: none;
+  stroke: var(--dane-2);
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+}
+.laczy {
+  stroke: var(--tekst);
+  stroke-dasharray: 2 4;
+}
+.kropkaPrzekroju {
+  fill: var(--dane-2);
+  stroke: var(--tlo);
+  stroke-width: 2;
+}
+
+.belka {
+  stroke: var(--tekst);
+  stroke-width: 4;
+}
+.podpora {
+  fill: var(--tlo);
+  stroke: var(--tekst-2);
+  stroke-width: 1.25;
+}
+.przegub {
+  fill: var(--tlo);
+  stroke: var(--tekst);
+  stroke-width: 1.5;
+}
+.reakcja {
+  stroke: var(--dane-3);
+  stroke-width: 2.5;
+}
+.grotReakcji {
+  fill: var(--dane-3);
+}
+
+/* ---- Siła, jedyna różowa rzecz: tylko ją się chwyta. ---- */
+
+.sila {
+  outline: 0;
+}
+.poleChwytu {
+  fill: transparent;
+  cursor: grab;
+}
+.sila[data-trzymana] .poleChwytu {
+  cursor: grabbing;
+}
+.trzon {
+  stroke: var(--chwyt);
+  stroke-width: 2.5;
+}
+.grot,
+.uchwyt,
+.nazwaSily {
+  fill: var(--chwyt);
+}
+.nazwaSily {
+  font-weight: 600;
+}
+.sila[data-trzymana] .uchwyt {
+  r: 9.5px;
+}
+.pole:not([data-mysz]) .sila:focus-visible .uchwyt {
+  stroke: var(--tekst);
+  stroke-width: 2;
+}
+.podSila {
+  stroke: color-mix(in oklab, var(--chwyt) 50%, transparent);
+}
+.rzedna {
+  stroke: var(--chwyt);
+  stroke-width: 2.5;
+}
+
+.obciazenie {
+  fill: color-mix(in oklab, var(--dane-2) 15%, transparent);
+}
+.strzalki {
+  fill: none;
+  stroke: var(--dane-3);
+}
+.nazwaObciazenia {
+  fill: var(--tekst);
+  font-weight: 600;
+}
+
+/* ---- Najgorsze ustawienie ---- */
+
+.ustawienia {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: var(--o-2) var(--o-4);
+  padding: var(--o-3) var(--o-4) 0 var(--o-5);
+}
+.ustawienia > div {
+  display: contents;
+}
+.ustawienia dt {
+  align-self: center;
+  color: var(--tekst-2);
+}
+.ustawienia dd {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--o-2);
+}
+.ustawienia strong {
+  font-variant-numeric: tabular-nums;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .poleChwytu:hover ~ .uchwyt {
+    r: 9.5px;
+  }
+}
+/* Obok paska danych nie ma miejsca na nazwę i dwa przyciski w jednym wierszu. */
+@media (max-width: 68.74em) {
+  .ustawienia {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--o-1);
+  }
+  .ustawienia dd {
+    margin-bottom: var(--o-2);
+  }
+}
+@media (max-width: 47.99em) {
+  /* Nazwa stoi też w legendzie, tuż pod wyborem. */
+  .naglowek {
+    grid-template: 'wybor powrot' auto 'legenda legenda' auto / minmax(0, 1fr) auto;
+    padding-inline: var(--brzeg);
+  }
+  .tytul {
+    display: none;
+  }
+  .ustawienia {
+    padding-inline: var(--brzeg);
+  }
+}

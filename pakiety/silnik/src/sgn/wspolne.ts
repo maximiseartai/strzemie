@@ -17,6 +17,9 @@ export const przeciwna = (strona: Strona): Strona => (strona === 'dol' ? 'gora' 
 /** Liczba w LaTeX-u z przecinkiem dziesiętnym. */
 export const tex = (v: number, miejsca = 1): string => v.toFixed(miejsca).replace('.', '{,}');
 
+/** To samo bez zer na końcu: 62,5 zamiast 62,50. */
+export const texKrotko = (v: number, miejsca = 2): string => tex(v, miejsca).replace(/(\{,\}\d*?)0+$/, '$1').replace(/\{,\}$/, '').replace(/^-0$/, '0');
+
 /** Liczba w zwykłym zdaniu. */
 export const pl = (v: number, miejsca = 0): string => v.toFixed(miejsca).replace('.', ',');
 

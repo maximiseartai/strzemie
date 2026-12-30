@@ -30,6 +30,7 @@ Program nie zawiera AI, losowości bez jawnego ziarna ani zapytań do zewnętrzn
 - Bez klas, bez stanu globalnego, bez `any`. Funkcje publiczne modułu są eksportowane z jego pliku, reszta zostaje prywatna.
 - Pole dodane do schematu później jest opcjonalne, a jego wartość domyślna stoi w `DOMYSLNE` w `domyslne.ts`. Stary projekt wczytuje się bez zmian.
 - Walidacja tylko na granicy (`zProjekt.parse` w API i przy wczytaniu pliku). Silnik ufa typom.
+- Krok z polem `nazwa` pokazuje na ekranie samą nazwę, a `opis` ma w dymku. Bez niej `opis` stoi obok wzoru.
 - Każda funkcja, która liczy wartość do notki, przyjmuje opcjonalny `slad?: Krok[]` i dopisuje do niego kroki w tej samej ścieżce kodu. Nie ma osobnej funkcji, która opisuje obliczenia.
 - Testy porównują z wartością z normy, książki albo wzoru zamkniętego, nigdy z wynikiem samego silnika.
 
@@ -63,6 +64,10 @@ function calkujKrzywizne(model, krzywizna: Tablica): Tablica       // ugięcie z
 // statyka/wzdluz.ts      siła podłużna przy podporach sprężystych i przegubach
 // statyka/wyboczenie.ts  siła krytyczna, gdy nie pasuje żaden schemat z normy
 // statyka/uwagi-podpor.ts  czego program przy podporach i przegubach nie sprawdza
+// statyka/linie-wplywu.ts      liniaWplywu(model, wielkość): dokładne wielomiany metodą kinematyczną, najgorszeUstawienie(linia, znak), wynikZLinii(linia, obciążenia)
+// statyka/sily-w-przedzialach.ts  silyWPrzedzialach(model, reakcje): V(x) i M(x) z reakcji i obciążeń, nie z wykresu. wzorPrzedzialu zaokrągla tak, żeby zapis dał liczbę z wykresu
+// statyka/reakcje-krokami.ts   ukladKrokami(model, reakcje): stopień niewyznaczalności, reakcje po jednym równaniu, a w belce niewyznaczalnej sprawdzenie równowagi
+//                              Wszystkie trzy biorą obciążenia z `obciazeniaPolozone` w belka.ts i dotyczą stanu `teraz`
 // statyka/kombinacje.ts
 function obwiedniaSgn(model, przypadki): Obwiednia
 function wspolczynnikiStanu(model, przypadki, stan: IdStanu): Float64Array   // mnożnik każdego przypadku, układ do oglądania na belce
@@ -71,6 +76,7 @@ function najgorszyUkladStanu(model, przypadki, stan, skutki): { skutek; mnozniki
 function zlozStan(przypadki, wspolczynniki): { sily; ugiecie; reakcje }
 
 // sgn/zginanie.ts     nosnoscZginania(model, sekcja, strona: 'dol' | 'gora', slad?): { MRd; x; epsS; d; z; ... }
+// sgn/wymiarowanie.ts wymiarujZginanie(model, analiza, strona): od M_Ed do liczby prętów metodą uproszczoną, prostokąt i teownik. Osobna droga, niczego nie zmienia w wynikach
 // sgn/scinanie.ts     stykiPolek(model, sekcja, strona), polaczeniePolki(model, sily, slad?): półka ściskana i rozciągana, 6.2.4
 // sgn/scinanie.ts     nosnoscScinania(model, sekcja, sily: { VEd; MEd; TEd }, slad?): { VRdc; VRds; VRdmax; VRd; cotTheta; al }
 // sgn/skrecanie.ts    nosnoscSkrecania(model, sekcja, cotTheta, slad?): { TRdc; TRdmax; TRdsStrzemiona; TRdsPodluzne; TRd; tef; Ak; uk; rury; udzialy }

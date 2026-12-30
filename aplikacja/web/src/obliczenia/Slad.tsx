@@ -4,6 +4,7 @@ import { Eye, RotateCcw } from 'lucide-react';
 import type { Krok } from '@strzemie/silnik';
 import { Przycisk } from '../ui/index.tsx';
 import { useKroki } from './kroki.ts';
+import { Pojecie } from './Pojecie.tsx';
 import { Tekst } from './Tekst.tsx';
 import { Wzor } from './Wzor.tsx';
 import { zapiszWynik } from './zapis.ts';
@@ -12,8 +13,12 @@ import css from './obliczenia.module.css';
 export function Slad({ id, nauka }: { id: string; nauka: boolean }) {
   const kroki = useKroki(id);
   if (kroki.length === 0) return <p className={css.pusto}>Ten warunek nie ma osobnych obliczeń.</p>;
-  return nauka ? <SladDoNauki kroki={kroki} /> : <Kroki kroki={kroki} odsloniete={kroki.length} />;
+  return <Tok kroki={kroki} nauka={nauka} />;
 }
+
+/** Wszystkie kroki naraz albo po jednym, z wynikiem do odgadnięcia. */
+export const Tok = ({ kroki, nauka }: { kroki: readonly Krok[]; nauka: boolean }) =>
+  (nauka ? <SladDoNauki kroki={kroki} /> : <Kroki kroki={kroki} odsloniete={kroki.length} />);
 
 export function Kroki({ kroki, odsloniete }: { kroki: readonly Krok[]; odsloniete: number }) {
   return (
@@ -24,7 +29,7 @@ export function Kroki({ kroki, odsloniete }: { kroki: readonly Krok[]; odsloniet
         return (
           <li key={i} className={css.krok} data-zakryty={zakryty || undefined}>
             <div className={css.objasnienie}>
-              <Tekst>{k.opis}</Tekst>
+              {k.nazwa ? <Pojecie tytul={k.nazwa} tresc={<Tekst>{k.opis}</Tekst>}>{k.nazwa}</Pojecie> : <Tekst>{k.opis}</Tekst>}
               <span className={css.punkt}>{k.punkt}</span>
             </div>
             <div className={css.rachunek}>

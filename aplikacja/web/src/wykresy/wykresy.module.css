@@ -40,10 +40,14 @@
   align-self: center;
 }
 /* Przycisk jest wyższy od tytułu, więc stoi poza wierszem i nie odsuwa pierwszego wykresu od schematu. */
-.naglowek > button {
+.naglowek > :is(button, div) {
   position: absolute;
   right: var(--o-4);
   bottom: calc((1.5rem - var(--cel)) / 2);
+}
+/* Osobny wiersz nad wykresami, gdy obok tytułu nie ma na nie miejsca. */
+.przyciski {
+  padding: var(--o-3) var(--brzeg) 0;
 }
 
 .wykres,
@@ -203,7 +207,7 @@
   .brakLinii {
     padding-inline: var(--brzeg);
   }
-  .naglowek > button {
+  .naglowek > :is(button, div) {
     right: var(--brzeg);
   }
   /* Tabela i tak przewija się w bok, a opis łamany co słowo robił z wiersza akapit. */

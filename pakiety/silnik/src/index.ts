@@ -22,6 +22,13 @@ export * from './analizuj.ts';
 export * from './porownanie.ts';
 export { ukladStatyczny, type UkladStatyczny } from './statyka/niezmiennosc.ts';
 export type { BladStatyki } from './statyka/uklad.ts';
+export {
+  liniaWplywu, najgorszeUstawienie, podSilaJednostkowa, rzedna, wynikZLinii,
+  type LiniaWplywu, type OdcinekLinii, type PodSila, type Ustawienie, type WielkoscWplywu,
+} from './statyka/linie-wplywu.ts';
+export { silyWPrzedzialach, wspolczynniki, wzorPrzedzialu, type Przedzial } from './statyka/sily-w-przedzialach.ts';
+export { ukladKrokami, type UkladKrokami } from './statyka/reakcje-krokami.ts';
+export { bezWymiarowania, wymiarujZginanie, type DanaWymiarowania, type Wymiarowanie } from './sgn/wymiarowanie.ts';
 export { zapasBelki } from './zapas.ts';
 export { wspolczynnikiMaterialow } from './sgn/sytuacje.ts';
 export { sciankiNaBelce, type Scianki } from './sgu/scianki.ts';

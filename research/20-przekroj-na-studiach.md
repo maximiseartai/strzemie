@@ -10,7 +10,8 @@ Stan na 30.12.2026. Punkt wyjścia: uwaga zleceniodawcy, że na Politechnice Poz
 2. **„Odwrócone zaokrąglone E” to najpewniej ξ (ksi), a dokładnie ξ_eff**, względna wysokość strefy ściskanej. Liczy się ją w każdym projekcie belki żelbetowej i porównuje z ξ_eff,lim. Uzasadnienie w rozdziale 2. Pewność da dopiero pokazanie litery zleceniodawcy.
 3. **Program miał prawie wszystko o belce, a prawie nic o samym kształcie przekroju.** Znał A, środek ciężkości i momenty bezwładności, ale ich nie pokazywał. Nie znał rdzenia, osi głównych, promieni, wskaźników ani ξ_eff.
 4. Dodane: rdzeń dla wszystkich kształtów, siła do przesuwania, charakterystyki z krokami, ξ_eff, ξ_eff,lim, ζ_eff i stopień zbrojenia.
-5. **Największa pozostała luka to linie wpływu i naprężenia główne** (rozdział 6).
+5. Dodane później: linie wpływu, wzory na siły w przedziałach, reakcje krok po kroku i wymiarowanie od momentu do prętów (rozdział 6).
+6. **Największa pozostała luka to naprężenia główne.**
 
 ## 1. Co student oddaje
 
@@ -31,7 +32,7 @@ Projekty z wytrzymałości materiałów i to, co ma z nich program:
 |---|---|---|---|
 | [1][pp1], przekrój symetryczny | środek ciężkości, główne momenty bezwładności | liczył, nie pokazywał | jest, z krokami |
 | [2][pp2], przekrój bez symetrii | momenty w osiach środkowych, moment dewiacji, kierunek osi głównych, momenty główne, kontrola niezmiennikami, rysunek osi | nie było | jest, z krokami i rysunkiem osi |
-| [3][pp3], belka prosta | analiza kinematyczna, reakcje, funkcje V i M w przedziałach, wykresy | reakcje i wykresy są, funkcji i analizy kinematycznej nie ma | bez zmian |
+| [3][pp3], belka prosta | analiza kinematyczna, reakcje, funkcje V i M w przedziałach, wykresy | reakcje i wykresy są, funkcji i analizy kinematycznej nie ma | jest: stopień niewyznaczalności, równania równowagi, V(x) i M(x) w każdym przedziale |
 | 3, przekrój belki | wykresy σ i τ | jest | jest |
 | 3, przekrój belki | naprężenia główne w pięciu punktach, hipotezy Hubera i Treski, kostki naprężeń, stan odkształcenia | nie ma | nie ma, rozdział 6 |
 | [4][pp4], zginanie ukośne | oś obojętna, wykres σ | jest | jest |
@@ -143,15 +144,26 @@ Kolejność według wartości dla studenta. Praca: mała = jeden moduł, średni
 
 | Nr | Co | Dlaczego | Praca |
 |---|---|---|---|
-| 1 | Linie wpływu reakcji, M i V, z ustawieniem obciążenia w najgorszym miejscu | Osobny temat mechaniki budowli w Poznaniu. Silnik umie już przejazd pojazdu, więc rachunek jest prawie gotowy | średnia |
-| 2 | Naprężenia główne w wybranym punkcie przekroju: kostka naprężeń, kierunki, koło Mohra | Projekt 3 w Poznaniu. Tłumaczy, dlaczego rysy przy podporze są ukośne. Silnik ma σ i τ w każdym punkcie | średnia |
-| 3 | Funkcje V(x) i M(x) w przedziałach, zapisane wzorem | Wymagane w projektach 3 i 4. Program ma sam wykres | mała |
-| 4 | Tok wymiarowania w odwrotną stronę: M_Ed → μ → ξ_eff → ζ_eff → A_s1 | Tak liczy się na ćwiczeniach z żelbetu. Program dobiera pręty, ale nie pokazuje tej drogi | mała |
-| 5 | Ściskanie siłą poza rdzeniem bez udziału rozciągania, jak pod fundamentem | Gdańsk ma to przy rdzeniu, Poznań uczy naprężeń pod fundamentem. Na tym samym rysunku wystarczy drugi tryb | mała |
-| 6 | Fazy Ia i IIa obok siebie: x_I, x_II, I_I, I_II | Zadanie z Gdańska. Liczby są już w krokach ugięcia, brakuje rysunku | mała |
-| 7 | Metoda sił krok po kroku dla belki ciągłej | Projekt z mechaniki budowli. Silnik rozwiązuje belkę inaczej, więc trzeba dopisać osobną drogę | duża |
-| 8 | Analiza kinematyczna: stopień statycznej niewyznaczalności i sprawdzenie, czy układ stoi | Początek każdego projektu. Najlepiej razem z nowymi rodzajami podpór | mała |
-| 9 | Naprężenia zredukowane Hubera i Treski | Projekty 3 i 7, ale dla stali. W betonie mówią niewiele | mała, niska wartość |
+| 1 | Naprężenia główne w wybranym punkcie przekroju: kostka naprężeń, kierunki, koło Mohra | Projekt 3 w Poznaniu. Tłumaczy, dlaczego rysy przy podporze są ukośne. Silnik ma σ i τ w każdym punkcie | średnia |
+| 2 | Ściskanie siłą poza rdzeniem bez udziału rozciągania, jak pod fundamentem | Gdańsk ma to przy rdzeniu, Poznań uczy naprężeń pod fundamentem. Na tym samym rysunku wystarczy drugi tryb | mała |
+| 3 | Fazy Ia i IIa obok siebie: x_I, x_II, I_I, I_II | Zadanie z Gdańska. Liczby są już w krokach ugięcia, brakuje rysunku | mała |
+| 4 | Metoda sił krok po kroku dla belki ciągłej: układ podstawowy, δ₁₁, δ₁P, nadliczbowa | Projekt z mechaniki budowli. Program mówi, że liczy tą metodą, ale nie pokazuje drogi | duża |
+| 5 | Naprężenia zredukowane Hubera i Treski | Projekty 3 i 7, ale dla stali. W betonie mówią niewiele | mała, niska wartość |
+
+### 6.1. Co z tej listy już jest
+
+| Co | Gdzie | Na czym sprawdzone |
+|---|---|---|
+| Linie wpływu reakcji, momentu podpory, M i V, z najgorszym ustawieniem siły i obciążenia rozłożonego | Wykresy, „Linie wpływu” | [Kuczma, Poznań][kuc]: belka na podporze sprężystej, wzory trzeciego stopnia i całki. [Gawęcki, Poznań][gaw15], rys. 15.14. [Bartoszek, Gliwice][bar]: pięć podpór i trzy przeguby |
+| V(x) i M(x) w przedziałach, zera i ekstrema | Obliczenia, „Siły w przedziałach” | [Pakos, Wrocław][pak]: wzory i ekstremum 0,98 kNm |
+| Stopień niewyznaczalności, reakcje z równań, sprawdzenie równowagi | Obliczenia, „Układ i reakcje” | Gawęcki, Pakos i Bartoszek |
+| M_Ed → μ_eff → ξ_eff → ζ_eff → A_s1 → pręty, także teownik i zbrojenie podwójne | Obliczenia, „Wymiarowanie na zginanie” | [zadanie z Politechniki Gdańskiej][pgz]: 28,53 cm². J. Pędziwiatr, *Wstęp do projektowania konstrukcji żelbetowych wg PN-EN 1992-1-1:2008*, DWE, s. 99-106: 28,61, 28,23 i 15,7 cm² |
+
+Do tego 240 losowych belek z PyNite i 240 przekrojów z równowagi (`weryfikacja/studia.py`), największa odchyłka 0,00005%.
+
+- **Znak na rysunku.** Kuczma i Gawęcki rysują dodatnie rzędne w dół `[sprawdzone]`, Bartoszek w górę `[sprawdzone]`. Program robi jak w Poznaniu.
+- **Pomyłka w źródle.** U Kuczmy w drugiej części wzoru (33) jest 118x, a powinno być 108x: tylko wtedy linia jest ciągła i zgadza się z dalszymi wynikami 64/123 i -4/41 `[policzone]`.
+- **ζ_eff w teowniku** dotyczy samego środnika, tak jak na zajęciach. Ramię całego ściskanego betonu jest inne.
 
 ## 7. Luki
 
@@ -186,3 +198,7 @@ Kolejność według wartości dla studenta. Praca: mała = jeden moduł, średni
 [min]: http://minch.pl/projekt/Hala%20zelbetowa.pdf
 [edu]: https://edupanda.org/pl/teoria/wytrzymalosc-materialow/rdzen-przekroju
 [del]: https://icozct.tudelft.nl/TUD_CT/CT3109/collegestof/inhomogene_doorsneden/files/Dictaat-UK-v12.pdf
+[kuc]: http://mieczyslaw.kuczma.pracownik.put.poznan.pl/linie-wplywu-w-belce-statycznie%20niewyznaczalnej_MKuczma.pdf
+[gaw15]: https://mieczyslaw.kuczma.pracownik.put.poznan.pl/15.pdf
+[bar]: https://repolis.bg.polsl.pl/Content/75623/Bartoszek_Marek_2025_MECHANIKA-BUDOWLI_Ustr-Stat-WYZNACZALNE_Linie-wplywu-i-obwiednie.pdf
+[pak]: https://zdb.pwr.edu.pl/pakos/do_pobrania/MATERIALY%20DYDAKTYNCZE_BELKA_rev_01.pdf
