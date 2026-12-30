@@ -14,6 +14,13 @@ export function wysokoscRysunku(uklad: Uklad, szer: number, m: Margines, najwyze
   return Math.min(najwyzej, m.gora + m.dol + (dy * Math.max(szer - m.lewo - m.prawo, 1)) / Math.max(dx, 0.1), m.gora + m.dol + dy * 150);
 }
 
+/** Chrome nie bierze `touch-action` z kształtów w SVG i po kilku pikselach zamieniłby ciągnięcie w przewijanie strony. @returns sprzątanie */
+export function chwycPalcem(el: HTMLElement): () => void {
+  const chwycone = (e: TouchEvent) => { if (e.target instanceof Element && e.target.closest('[role="slider"], [data-chwyt]')) e.preventDefault(); };
+  el.addEventListener('touchstart', chwycone, { passive: false });
+  return () => el.removeEventListener('touchstart', chwycone);
+}
+
 interface Props {
   uklad: Uklad;
   margines: Margines;
@@ -31,13 +38,7 @@ interface Props {
 export function Plotno({ uklad, margines, najwyzej, opis, children, nad, svg, ref, poczatkowa = 640 }: Props) {
   const [ramka, szer] = useSzerokosc(poczatkowa);
   const { gora, prawo, dol, lewo } = margines;
-  useEffect(() => {
-    // Chrome nie bierze `touch-action` z kształtów w SVG i po kilku pikselach zamieniłby ciągnięcie w przewijanie strony.
-    const el = ramka.current!;
-    const chwycone = (e: TouchEvent) => { if (e.target instanceof Element && e.target.closest('[role="slider"]')) e.preventDefault(); };
-    el.addEventListener('touchstart', chwycone, { passive: false });
-    return () => el.removeEventListener('touchstart', chwycone);
-  }, [ramka]);
+  useEffect(() => chwycPalcem(ramka.current!), [ramka]);
   const wys = wysokoscRysunku(uklad, szer, margines, najwyzej);
   const rzut = useMemo(() => dopasuj(uklad.wezly, { szer, wys, margines: { gora, prawo, dol, lewo } }), [uklad.wezly, szer, wys, gora, prawo, dol, lewo]);
   return (

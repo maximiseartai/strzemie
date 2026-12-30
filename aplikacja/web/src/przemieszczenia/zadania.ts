@@ -5,6 +5,7 @@
 import { OGRANICZENIA, temperaturaZPomiarow, ukladZBelki, zUklad, type ObciazenieUkladu, type PodporaWezla, type Pret, type Ruch, type Uklad, type Wezel } from '@strzemie/uklady';
 import type { Projekt } from '@strzemie/silnik';
 import { przyczynaObciazenia, zdejmijCiezar } from '@strzemie/metody';
+import { jestUkladem, type Tresc } from '../stan/dokument.ts';
 
 /** °C. `naZewnatrz` to strona dalsza od środka konstrukcji, a w belce góra. */
 export interface Temperatury { naZewnatrz: number; wSrodku: number; montaz: number }
@@ -43,7 +44,7 @@ export const PRZYKLADY = {
   belka: {
     nazwa: 'Belka na trzech podporach',
     uklad: () => zadanie('Belka na trzech podporach', 17_000, [1, 1.5], [w('A', 0, 0, UTWIERDZENIE), w('B', 5, 0, PRZESUWNA), w('C', 9, 0, PRZESUWNA)], [p('A', 'B', '2'), p('B', 'C')],
-      [{ rodzaj: 'liniowe', prety: ['AB'], x1: 0, x2: 5, q1: 12, q2: 12 }, { rodzaj: 'sila', prety: ['BC'], x: 2, P: 30 }]),
+      [{ rodzaj: 'liniowe', prety: ['AB'], x1: 0, x2: 5, q1: 12, q2: 12 }, { rodzaj: 'sila', prety: ['BC'], x: 2, P: 12 }]),
   },
   rama: {
     nazwa: 'Rama ze słupem i ryglem',
@@ -97,6 +98,12 @@ export function zadanieZBelki(projekt: Projekt): Zadanie {
     } as Uklad),
   };
 }
+
+/** Konstrukcja z rysunku ma już nazwy z liter, więc wystarczy zdjąć ciężar własny i to, co należy do elementów żelbetowych. */
+function zadanieZUkladu({ elementy: _e, kombinacje: _k, ...uklad }: Uklad): Zadanie {
+  return { temperatury: null, uklad: zdejmijCiezar(uklad) };
+}
+export const zadanieZ = (moje: Tresc): Zadanie => (jestUkladem(moje) ? zadanieZUkladu(moje) : zadanieZBelki(moje));
 
 /** Belka obrócona wokół osi o kąt pośredni zgina się w dwóch płaszczyznach naraz, więc nie jest zadaniem płaskim. */
 export const zginaSieUkosnie = ({ prety }: Uklad): boolean => prety.some((q) => (q.obrot ?? 0) % 90 !== 0);

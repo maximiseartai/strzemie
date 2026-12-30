@@ -1,8 +1,8 @@
 /** Części rysunku płaskiego układu. Same niczego nie chwytają: gesty i pola trafienia dokłada ekran, który z nich korzysta. */
 import { useMemo } from 'react';
-import { przedzialyPreta, wartosc, type ObciazenieUkladu, type Policzony, type Stan, type Uklad } from '@strzemie/uklady';
+import { wartosc, type ObciazenieUkladu, type Policzony, type Stan, type Uklad } from '@strzemie/uklady';
 import {
-  lamana, podporaNaEkranie, pretNaEkranie, przegubyUkladu, sciezkaOdksztalcona, sciezkaWykresu, type Punkt, type Rzut, type WielkoscWykresu,
+  lamana, podporaNaEkranie, pretNaEkranie, przedzialyNaRysunku, przegubyUkladu, sciezkaOdksztalcona, sciezkaWykresu, type Punkt, type Rzut, type WielkoscWykresu,
 } from './geometria.ts';
 import { pietroPasma, rysunekObciazenia } from './obciazenia.ts';
 import { podpisyWykresu, rozstaw, type PodpisRysunku } from './podpisy.ts';
@@ -104,7 +104,7 @@ function znakPreta(wynik: Policzony, stan: Stan, nr: number, wielkosc: WielkoscW
 }
 
 function wartoscW(wynik: Policzony, stan: Stan, nr: number, wielkosc: WielkoscWykresu, x: number): number {
-  const q = przedzialyPreta(wynik, stan, nr, wielkosc).findLast((r) => r.od <= x + 1e-9)!;
+  const q = przedzialyNaRysunku(wynik, stan, nr, wielkosc).findLast((r) => r.od <= x + 1e-9)!;
   return wartosc(q.a, x - q.od);
 }
 

@@ -1,0 +1,167 @@
+/** Drgania w kolejności z zajęć: stopnie swobody, podatności, problem własny, postacie, rezonans, amplitudy i momenty dynamiczne. */
+import { memo, useMemo } from 'react';
+import { useShallow } from 'zustand/react/shallow';
+import {
+  czteryCyfry, naObroty, odpowiedz, odPrzypadku, silyDynamiczne, silyPostaci, stanSil, stopienSily, STREFA, tex4, wPunkcie, wykresJednostkowy, type Drgania, type Masa, type Oznaczenia, type Postac, type StopienSwobody, type Wymuszenie,
+} from '@strzemie/metody';
+import type { Rachunek } from '@strzemie/uklady';
+import { Pojecie } from '../obliczenia/Pojecie.tsx';
+import { Wzor } from '../obliczenia/Wzor.tsx';
+import { Kroki, type KrokMetody } from './Krok.tsx';
+import { macierzTex, Szeroki, wektorTex } from './KrokiMacierzy.tsx';
+import { W4 } from './liczby.ts';
+import { Mnozenie } from './Mnozenie.tsx';
+import { jestBelka, Plotno } from './Plotno.tsx';
+import { dobierzPowiekszenie, Odksztalcona, Podpory, przesuniecieWezla, Schemat, skalaWykresu, Wykres } from './rysunek/index.ts';
+import { Tabela } from './Skladniki.tsx';
+import { ustaw, usePrzemieszczenia } from './stan.ts';
+import css from './przemieszczenia.module.css';
+
+const strona = (s: StopienSwobody): string => (s.kierunek === 'x' ? 'w prawo' : 'w dół');
+const opisStopnia = (s: StopienSwobody): string => `masa ${s.masa + 1} ${strona(s)}`;
+
+export const KrokiDrgan = memo(function KrokiDrgan({ d, wymuszenie: w, masy }: { d: Drgania; wymuszenie: Wymuszenie; masy: readonly Masa[] }) {
+  const { o, para } = usePrzemieszczenia(useShallow((s) => ({ o: s.oznaczenia, para: s.para })));
+  const n = d.stopnie.length;
+  const { EI, m0 } = d;
+  // Macierz [B] z zeszytu: podatności razy masy, w wielokrotnościach EI i masy porównawczej.
+  const B = d.delta.map((q) => d.M[0]!.map((_, k) => q.reduce((s, v, j) => s + (v.razem * EI * d.M[j]![k]!) / m0, 0)));
+  const jeden = B.map((q, i) => q.map((_, k) => Number(i === k)));
+  const wynik = useMemo(() => odpowiedz(d, w), [d, w]);
+  const s = stopienSily(d, w)!;
+  const beta = (m0 * w.p ** 2) / EI;
+  const kroki: KrokMetody[] = [
+    {
+      id: 'stopnie', tytul: 'Stopnie swobody dynamicznej', wynik: `\\text{SSD} = ${n}`, pytanie: { co: '\\text{SSD}', wartosc: n, jednostka: '' },
+      tresc: (
+        <>
+          <ul className={css.litery}>{d.stopnie.map((q, i) => <li key={i}><Wzor tex={`q_{${i + 1}}`} /> <span>{opisStopnia(q)}</span></li>)}</ul>
+          {n < 2 * d.masy.length ? <p>Pręty się nie wydłużają, więc masy ruszają się tylko tam, gdzie konstrukcja może się wygiąć.</p> : null}
+          <Wzor tex={`q_i(t) = \\Sigma_k\\, \\delta_{ik}\\,\\bigl[-m_k \\ddot q_k(t)\\bigr]`} />
+        </>
+      ),
+    },
+    {
+      id: 'podatnosci', tytul: 'Współczynniki podatności', pytanie: { co: '\\delta_{11}\\cdot EI', wartosc: d.delta[0]![0]!.razem * EI, jednostka: '' },
+      tresc: <Podatnosci d={d} para={para} o={o} />,
+    },
+    {
+      id: 'wlasny', tytul: 'Częstości drgań własnych', wynik: d.postacie.slice(0, 3).map((q, i) => `\\omega_{${i + 1}} = ${tex4(q.omega)}`).join(',\\; '), pytanie: { co: '\\omega_1', wartosc: d.postacie[0]!.omega, jednostka: 'rad/s' },
+      tresc: (
+        <>
+          <Wzor tex={`q_i = A_i\\cos\\omega t, \\qquad \\lambda = \\frac{m\\omega^2}{EI}, \\qquad m = ${tex4(1000 * m0)}\\;\\text{kg}`} />
+          <Szeroki opis="Problem własny" tex={`\\left(${macierzTex(jeden, 1)} - \\lambda\\,${macierzTex(B, 1)}\\right)${wektorTex(d.stopnie.map((_, i) => `A_{${i + 1}}`))} = \\mathbf 0`} />
+          <table className={css.skladniki}>
+            <thead><tr><th scope="col">Częstość</th><th scope="col"><Wzor tex="\lambda" /></th><th scope="col">rad/s</th><th scope="col">Hz</th><th scope="col">Okres, s</th></tr></thead>
+            <tbody>{d.postacie.map((q, i) => <tr key={i}><th scope="row"><Wzor tex={`\\omega_{${i + 1}}`} /></th><td>{W4(q.lambda)}</td><td><b>{W4(q.omega)}</b></td><td>{W4(q.omega / (2 * Math.PI))}</td><td>{W4((2 * Math.PI) / q.omega)}</td></tr>)}</tbody>
+          </table>
+          <Wzor tex={`\\omega_1 = \\sqrt{\\frac{\\lambda_1 EI}{m}} = \\sqrt{\\frac{${tex4(d.postacie[0]!.lambda)} \\cdot ${tex4(1000 * EI)}}{${tex4(1000 * m0)}}} = ${tex4(d.postacie[0]!.omega)}\\;\\tfrac{\\text{rad}}{\\text{s}}`} />
+          <p>EI wchodzi tu w Nm², a masa w kg. Pomyłka w tej zamianie psuje ω przy dobrym λ.</p>
+        </>
+      ),
+    },
+    {
+      id: 'postacie', tytul: 'Postacie drgań',
+      tresc: (
+        <>
+          <p>Liczą się tylko proporcje. Największa amplituda ma tu 1, a każda następna postać jest bardziej powyginana.</p>
+          <div className={css.wybory} role="group" aria-label="Postacie drgań">{d.postacie.map((q, i) => <MiniaturaPostaci key={i} d={d} q={q} i={i} />)}</div>
+        </>
+      ),
+    },
+    {
+      id: 'rezonans', tytul: 'Czy grozi rezonans', wynik: `p = ${tex4(w.p)}\\;\\tfrac{\\text{rad}}{\\text{s}}`,
+      tresc: (
+        <>
+          <Wzor tex={`p = \\frac{2\\pi n}{60} = \\frac{2\\pi \\cdot ${tex4(Math.round(naObroty(w.p)))}}{60} = ${tex4(w.p)}\\;\\tfrac{\\text{rad}}{\\text{s}}`} />
+          <table className={css.skladniki}>
+            <thead><tr><th scope="col">Częstość</th><th scope="col">Strefa od 0,8ω do 1,2ω</th><th scope="col">p</th></tr></thead>
+            <tbody>{d.postacie.map((q, i) => { const w1 = w.p > STREFA[0] * q.omega && w.p < STREFA[1] * q.omega; return <tr key={i}><th scope="row"><Wzor tex={`\\omega_{${i + 1}} = ${tex4(q.omega)}`} /></th><td>{W4(STREFA[0] * q.omega)} do {W4(STREFA[1] * q.omega)}</td><td>{w1 ? <b className={css.wStrefie}>w strefie</b> : 'poza strefą'}</td></tr>; })}</tbody>
+          </table>
+        </>
+      ),
+    },
+    {
+      id: 'amplitudy', tytul: 'Amplitudy i siły bezwładności', pytanie: wynik ? { co: 'A_1', wartosc: 1000 * wynik.A[0]!, jednostka: 'mm' } : undefined,
+      tresc: wynik ? (
+        <>
+          <Wzor tex={`\\beta = \\frac{m p^2}{EI} = ${tex4(beta)}, \\qquad P_0 = ${tex4(w.P)}\\;\\text{kN}`} />
+          <Szeroki opis="Równania drgań wymuszonych" tex={`${macierzTex(B.map((q, i) => q.map((v, k) => Number(i === k) - beta * v)), 1)}${wektorTex(d.stopnie.map((_, i) => `A_{${i + 1}}`))} = ${wektorTex(d.delta.map((q) => q[s]!.razem * EI * w.P))}\\frac{1}{EI}`} />
+          <table className={css.skladniki}>
+            <thead><tr><th scope="col">Współrzędna</th><th scope="col">A, mm</th><th scope="col">Bez drgań, mm</th><th scope="col"><Pojecie tytul="Siła bezwładności" tresc="Masa razy p² razy amplituda. Działa w tę stronę, w którą masa jest akurat wychylona.">B = p²·m·A, kN</Pojecie></th></tr></thead>
+            <tbody>{d.stopnie.map((q, i) => <tr key={i}><th scope="row"><Wzor tex={`q_{${i + 1}}`} /> <small>{opisStopnia(q)}</small></th><td><b>{W4(1000 * wynik.A[i]!)}</b></td><td>{W4(1000 * wynik.statyczne[i]!)}</td><td>{W4(wynik.B[i]!)}</td></tr>)}</tbody>
+          </table>
+          {wynik.A[s]! < 0 ? <p>Minus przy masie z siłą znaczy, że masa idzie w lewo, gdy siła pcha w prawo. Tak jest powyżej częstości własnej.</p> : null}
+        </>
+      ) : <p>Przy samej częstości własnej amplituda bez tłumienia nie ma końca.</p>,
+    },
+    { id: 'momenty', tytul: 'Obwiednia momentów dynamicznych', tresc: wynik ? <Obwiednia d={d} F={silyDynamiczne(d, w, wynik)} masy={masy} /> : <p>W rezonansie nie ma skończonych momentów.</p> },
+  ];
+  return <Kroki kroki={kroki} />;
+});
+
+function Podatnosci({ d, para, o }: { d: Drgania; para: string; o: Oznaczenia }) {
+  const pary = d.stopnie.flatMap((_, i) => d.stopnie.slice(i).map((_q, j) => ({ id: `${i + 1},${i + j + 1}`, i, k: i + j })));
+  const { id, i, k } = pary.find((p) => p.id === para) ?? pary[0]!;
+  const stan = (q: number) => odPrzypadku(d.podstawowy, `d${d.stopnie[q]!.masa}${d.stopnie[q]!.kierunek}`);
+  return (
+    <>
+      <p>Siła 1 stoi po kolei w każdej współrzędnej. Dalej jest to samo mnożenie wykresów co w metodzie sił.</p>
+      <div className={css.pary} role="group" aria-label="Współczynnik do rozpisania">
+        {pary.map((p) => <button key={p.id} type="button" aria-pressed={p.id === id} onClick={() => ustaw({ para: p.id })}><span className="tylko-czytnik">{`δ${p.i + 1}${p.k + 1} = ${W4(d.delta[p.i]![p.k]!.razem * d.EI)} przez EI`}</span><span aria-hidden><Wzor tex={`\\delta_{${p.i + 1}${p.k + 1}} = \\frac{${tex4(d.delta[p.i]![p.k]!.razem * d.EI)}}{EI}`} /></span></button>)}
+      </div>
+      <Mnozenie key={id} rzeczywisty={stan(k)} jednostkowy={stan(i)} praca={d.delta[i]![k]!} EI={d.EI} litery="EI" nazwy={{ rzeczywisty: wykresJednostkowy(o, 'M', k + 1), jednostkowy: wykresJednostkowy(o, 'M', i + 1), wynik: `\\delta_{${i + 1}${k + 1}}` }} jednostki={{ rzeczywisty: 'm', jednostkowy: 'm' }} />
+    </>
+  );
+}
+
+function MiniaturaPostaci({ d, q, i }: { d: Drgania; q: Postac; i: number }) {
+  const wybrana = usePrzemieszczenia((s) => s.postac === i);
+  const r = useMemo(() => stanSil(d, silyPostaci(d, q)), [d, q]);
+  const { uklad } = d;
+  return (
+    <button type="button" aria-pressed={wybrana} onClick={() => ustaw({ postac: i })}>
+      <Plotno uklad={uklad} margines={{ gora: 34, prawo: 26, dol: 34, lewo: 26 }} najwyzej={130} opis="" poczatkowa={200} svg={{ 'aria-hidden': true }}>
+        {(rzut) => {
+          const razy = dobierzPowiekszenie(r.wynik, r.stan, rzut, 20);
+          return (
+            <>
+              <Schemat uklad={uklad} rzut={rzut} cien /><Podpory uklad={uklad} rzut={rzut} /><Odksztalcona wynik={r.wynik} stan={r.stan} rzut={rzut} powiekszenie={razy} cienka />
+              {d.masy.map((m) => { const w = uklad.wezly[m.nr]!; const [x, y] = rzut.px(w.x, w.y); const [dx, dy] = przesuniecieWezla(r.stan, m.nr, rzut, razy); return <circle key={m.wezel} className={css.przegubMaly} cx={x + dx} cy={y + dy} r={4.5} />; })}
+            </>
+          );
+        }}
+      </Plotno>
+      <span><Wzor tex={`\\omega_{${i + 1}} = ${tex4(q.omega)}`} /></span><br /><small>{q.A.map((v) => czteryCyfry(Number(v.toFixed(3)))).join(' : ')}</small>
+    </button>
+  );
+}
+
+/** Momenty w obu skrajnych chwilach, a do tego stały moment od ciężaru mas. */
+function Obwiednia({ d, F, masy }: { d: Drgania; F: readonly number[]; masy: readonly Masa[] }) {
+  const { uklad } = d;
+  const belka = jestBelka(uklad);
+  const [plus, minus, ciezar] = useMemo(() => [stanSil(d, F), stanSil(d, F.map((v) => -v)), stanSil(d, [], 1)] as [Rachunek, Rachunek, Rachunek], [d, F]);
+  const wiersze = uklad.prety.flatMap((p, nr) => ([['od', 0], ['do', d.podstawowy.model.prety[nr]!.L]] as const).map(([k, x]) => ({ gdzie: `${p[k]}, pręt ${p.id}`, dyn: Math.abs(wPunkcie(plus, nr, 'M', x)), stat: wPunkcie(ciezar, nr, 'M', x) })));
+  const naj = Math.max(...wiersze.map((v) => Math.max(v.dyn, Math.abs(v.stat))), 1e-9);
+  return (
+    <>
+      <p>Siły bezwładności i siła wymuszająca zmieniają zwrot dwa razy na okres, więc moment leży raz po jednej, raz po drugiej stronie. Ciężar mas ({masy.map((m) => W4(m.m)).join(', ')} kg, g = 10 m/s²) działa cały czas.</p>
+      <div className={css.stany} data-belka={belka || undefined}>
+        {([['M_d\\;[\\text{kNm}]', 'Obwiednia momentów dynamicznych', [plus, minus]], ['M_{st}\\;[\\text{kNm}]', 'Momenty od ciężaru mas', [ciezar]]] as [string, string, Rachunek[]][]).map(([nazwa, opis, stany]) => (
+          <figure key={opis}>
+            <figcaption><Wzor tex={nazwa} /></figcaption>
+            <Plotno uklad={uklad} margines={belka ? { gora: 60, prawo: 40, dol: 62, lewo: 40 } : { gora: 54, prawo: 92, dol: 46, lewo: 88 }} najwyzej={belka ? 140 : 270} opis={opis} poczatkowa={340}>
+              {(rzut) => <><Schemat uklad={uklad} rzut={rzut} cien /><Podpory uklad={uklad} rzut={rzut} />{stany.map((r, i) => <Wykres key={i} wynik={r.wynik} stan={r.stan} wielkosc="M" rzut={rzut} skala={skalaWykresu(r.wynik, r.stan, 'M', 38)} {...(i === 0 && { zapis: W4 })} />)}</>}
+            </Plotno>
+          </figure>
+        ))}
+      </div>
+      <Tabela nazwa="Momenty dynamiczne i od ciężaru">
+        <thead><tr><th scope="col">Miejsce</th><th scope="col">Dynamiczny, kNm</th><th scope="col">Od ciężaru, kNm</th><th scope="col">Najwięcej razem</th></tr></thead>
+        <tbody>{wiersze.filter((v) => Math.max(v.dyn, Math.abs(v.stat)) > 1e-6 * naj).map((v) => <tr key={v.gdzie}><th scope="row">{v.gdzie}</th><td>± {W4(v.dyn)}</td><td>{W4(Math.abs(v.stat) < 1e-6 * naj ? 0 : v.stat)}</td><td><b>{W4(v.dyn + Math.abs(v.stat))}</b></td></tr>)}</tbody>
+      </Tabela>
+      <p>Bez współczynników obciążenia. Na projekcie moment dynamiczny mnoży się zwykle przez 5, a statyczny przez 1,2.</p>
+    </>
+  );
+}

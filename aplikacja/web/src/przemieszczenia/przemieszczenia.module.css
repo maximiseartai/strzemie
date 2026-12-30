@@ -69,6 +69,9 @@
 .dane {
   border-bottom: 1px solid color-mix(in oklab, var(--tekst) 15%, var(--tlo));
 }
+.dane:has(+ .dane) {
+  border-bottom: 0;
+}
 .grupa {
   border-top: 1px solid color-mix(in oklab, var(--tekst) 15%, var(--tlo));
 }
@@ -275,6 +278,14 @@
 .grotX {
   fill: var(--chwyt);
 }
+.trzyma path:first-child {
+  fill: none;
+  stroke: var(--tekst);
+  stroke-linecap: round;
+}
+.trzyma path:last-child {
+  fill: var(--tekst);
+}
 .nazwaX text {
   fill: var(--chwyt);
 }
@@ -298,6 +309,276 @@
   fill: var(--tlo);
   stroke: var(--chwyt);
   stroke-width: 2;
+}
+
+/* ---- Konstrukcja i jej macierz ---- */
+
+.zMacierza {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--o-3);
+  padding-right: var(--brzeg);
+}
+.polePreta {
+  fill: none;
+  stroke: transparent;
+  stroke-width: 26;
+}
+.numerPreta {
+  fill: var(--tekst);
+  font-family: var(--kroj-waski);
+  font-size: var(--t-1);
+}
+.wiez[data-wybrany] .kolkoWiezi,
+.wiez[data-wybrany]:hover .kolkoWiezi {
+  fill: var(--chwyt);
+}
+.wiez[data-wybrany] .numerPreta {
+  fill: var(--tlo);
+}
+.strzalkaQ path:first-child {
+  fill: none;
+  stroke: var(--tekst-2);
+  stroke-width: 1.5;
+}
+.strzalkaQ path:nth-child(2) {
+  fill: var(--tekst-2);
+}
+.strzalkaQ text,
+.opisMapy text {
+  fill: var(--tekst-2);
+  font-family: var(--kroj-waski);
+  font-size: var(--t-1);
+}
+.strzalkaQ text {
+  stroke: var(--tlo);
+  stroke-width: 4;
+  paint-order: stroke;
+}
+.nazwaWezla {
+  fill: var(--tekst-2);
+  stroke: var(--tlo);
+  stroke-width: 4;
+  paint-order: stroke;
+  font-family: var(--kroj-waski);
+  font-size: var(--t-1);
+}
+.strzalkaQ[data-skreslona] {
+  opacity: 0.5;
+}
+.strzalkaQ[data-zapalona] {
+  opacity: 1;
+}
+.strzalkaQ[data-zapalona] path:first-child {
+  stroke: var(--chwyt);
+  stroke-width: 2.5;
+}
+.strzalkaQ[data-zapalona] path:nth-child(2),
+.strzalkaQ[data-zapalona] text,
+.opisMapy[data-czynny] text {
+  fill: var(--chwyt);
+}
+.strzalkaQ[data-zapalona] text,
+.opisMapy[data-czynny] text {
+  font-weight: 600;
+}
+.mapa {
+  display: grid;
+  justify-items: center;
+  gap: var(--o-1);
+  padding-top: var(--o-3);
+}
+.mapa svg {
+  max-width: 100%;
+  height: auto;
+  cursor: crosshair;
+}
+.mapa figcaption {
+  display: grid;
+  justify-items: center;
+  /* Opis ma zawsze dwa wiersze, więc mapa pod nim nie skacze. */
+  min-height: 3rem;
+  text-align: center;
+}
+.mapa figcaption b {
+  font-variant-numeric: tabular-nums;
+}
+.mapa figcaption span {
+  max-width: 20rem;
+  color: var(--tekst-2);
+  font-size: var(--t-1);
+}
+.polek {
+  fill: color-mix(in oklab, var(--tekst) 5%, var(--tlo));
+  transition: opacity 200ms var(--ease-out);
+}
+.polek[data-ile='1'] {
+  fill: var(--dane-1);
+}
+.polek[data-ile='2'] {
+  fill: var(--dane-2);
+}
+.polek[data-skreslone] {
+  opacity: 0.15;
+}
+.polek[data-zapalone] {
+  fill: color-mix(in oklab, var(--chwyt) 50%, var(--tlo));
+  opacity: 1;
+}
+.polek[data-zapalone][data-ile='2'] {
+  fill: var(--chwyt);
+}
+.polek[data-wskazane] {
+  opacity: 1;
+  stroke: var(--tekst);
+  stroke-width: 2;
+}
+.szeroki {
+  max-width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+
+/* ---- Nośność graniczna ---- */
+
+.dwaRysunki {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.dwaRysunki:is([data-belka], [data-jeden]) {
+  grid-template-columns: minmax(0, 1fr);
+}
+.podMechanizmem {
+  min-width: 0;
+}
+.podMechanizmem > figcaption {
+  padding-left: var(--brzeg);
+}
+.strzalkiRuchu {
+  fill: none;
+  stroke: var(--chwyt);
+  stroke-width: 2;
+}
+.graniczna {
+  fill: none;
+  stroke: var(--tekst-2);
+  stroke-width: 1.5;
+  stroke-dasharray: 6 4;
+}
+.zaDuzo {
+  fill: none;
+  stroke: var(--zle);
+  stroke-width: 2;
+}
+.zaDuzoTekst {
+  fill: var(--zle);
+  stroke: var(--tlo);
+  stroke-width: 4;
+  paint-order: stroke;
+  font-family: var(--kroj-waski);
+  font-size: var(--t-1);
+  font-weight: 600;
+}
+.mechanizmMaly {
+  fill: none;
+  stroke: var(--tekst);
+  stroke-width: 2.5;
+  stroke-linejoin: round;
+}
+.przegubMaly {
+  fill: var(--tekst);
+}
+.najmniejszy {
+  font-weight: 600;
+}
+.oszacowania {
+  max-width: 100%;
+}
+.oszacowania path {
+  fill: none;
+}
+.tor {
+  stroke: color-mix(in oklab, var(--tekst) 15%, var(--tlo));
+  stroke-width: 4;
+}
+.przedzial {
+  stroke: var(--dane-2);
+  stroke-width: 4;
+}
+.granicaDolna,
+.granicaGorna {
+  stroke: var(--tekst);
+  stroke-width: 2.5;
+}
+
+/* ---- Drgania ---- */
+
+.masa {
+  fill: var(--chwyt);
+  stroke: var(--tlo);
+  stroke-width: 2;
+}
+.numerMasy {
+  fill: var(--tlo);
+  font-family: var(--kroj-waski);
+  font-size: var(--t-1);
+  font-weight: 600;
+}
+.drugieWychylenie {
+  fill: none;
+  stroke: color-mix(in oklab, var(--tekst) 50%, var(--tlo));
+  stroke-width: 1.5;
+}
+.silaWymuszajaca path:first-child {
+  fill: none;
+  stroke: var(--dane-3);
+  stroke-width: 2.5;
+}
+.silaWymuszajaca path:last-child {
+  fill: var(--dane-3);
+}
+.nitka {
+  fill: none;
+  stroke: color-mix(in oklab, var(--chwyt) 50%, transparent);
+  stroke-dasharray: 2 3;
+}
+.rezonans {
+  padding: 0 var(--brzeg) var(--o-3);
+}
+.rezonans figcaption span {
+  color: var(--tekst-2);
+}
+.rezonans svg {
+  display: block;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.strefa {
+  fill: color-mix(in oklab, var(--tekst) 5%, var(--tlo));
+}
+.osKrzywej {
+  stroke: var(--tekst-2);
+}
+.krzywaRezonansu {
+  fill: none;
+  stroke: var(--dane-3);
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+.punktKrzywej {
+  fill: var(--dane-3);
+}
+.wStrefie {
+  color: var(--zle);
+}
+.wierszMasy {
+  display: flex;
+  align-items: center;
+  gap: var(--o-2);
+}
+.wierszMasy > :first-child {
+  flex: 1;
 }
 
 /* ---- Kroki ---- */
@@ -442,6 +723,36 @@
   gap: var(--o-2);
   padding-left: var(--o-3);
   border-left: 1px solid var(--tekst);
+}
+
+.blokadyRysunku path {
+  fill: var(--tekst);
+  stroke: var(--tekst);
+}
+.umowa {
+  display: grid;
+  justify-items: start;
+  gap: var(--o-1);
+}
+.umowa svg {
+  max-width: 100%;
+}
+.umowa figcaption {
+  color: var(--tekst-2);
+}
+.umowa text,
+.kat {
+  fill: var(--tekst);
+  stroke: var(--tlo);
+  stroke-width: 4;
+  paint-order: stroke;
+  font-family: var(--kroj-waski);
+  font-size: var(--t-1);
+}
+.linijka {
+  fill: none;
+  stroke: var(--tekst-2);
+  stroke-width: 1.5;
 }
 
 /* ---- Wykresy obok siebie, a w belce jeden pod drugim, bo mają wspólną oś ---- */
@@ -621,6 +932,58 @@ figure > figcaption {
   overflow: auto;
 }
 
+.przewijana:has(> .macierz) {
+  max-height: none;
+}
+.macierz {
+  border-collapse: collapse;
+}
+.macierz :is(th, td) {
+  padding: var(--o-1) var(--o-2);
+  font-variant-numeric: tabular-nums;
+  font-weight: 400;
+  text-align: right;
+  vertical-align: top;
+  white-space: nowrap;
+}
+.macierz :is(thead th, tbody th) {
+  color: var(--tekst-2);
+}
+.macierz tbody tr {
+  border-top: 1px solid color-mix(in oklab, var(--tekst) 15%, var(--tlo));
+}
+.macierz :is(th, td):nth-last-child(2) {
+  border-left: 1px solid var(--tekst);
+}
+.macierz td small {
+  display: block;
+  color: var(--tekst-2);
+  font-size: var(--t-1);
+}
+.macierz td[data-zapalone] {
+  background: color-mix(in oklab, var(--chwyt) 15%, var(--tlo));
+}
+.macierz td[data-wskazane] {
+  font-weight: 600;
+}
+.macierz :is(tr[data-skreslone] :is(th, td), [data-skreslone]) {
+  color: var(--tekst-2);
+  text-decoration: line-through;
+}
+.tabela tr[data-czynny] {
+  background: color-mix(in oklab, var(--tekst) 5%, var(--tlo));
+}
+.tabela th button {
+  min-height: var(--cel);
+  padding: 0 var(--o-2);
+  border: 0;
+  border-radius: var(--r);
+  background: color-mix(in oklab, var(--tekst) 5%, var(--tlo));
+}
+.tabela th button[aria-pressed='true'] {
+  background: color-mix(in oklab, var(--tekst) 15%, var(--tlo));
+}
+
 /* ---- Wybór układu podstawowego i współczynnika ---- */
 
 .wybory {
@@ -660,7 +1023,7 @@ figure > figcaption {
     text-decoration-color: color-mix(in oklab, var(--tekst) 50%, var(--tlo));
     text-underline-offset: 0.25em;
   }
-  :is(.wybory, .pary, .odczyt, .tabela td) button:hover {
+  :is(.wybory, .pary, .odczyt, .tabela td, .tabela th) button:hover {
     background: color-mix(in oklab, var(--tekst) 15%, var(--tlo));
   }
   .wiez:hover .kolkoWiezi {
@@ -676,6 +1039,15 @@ figure > figcaption {
   }
 }
 
+@media (max-width: 68em) {
+  .dwaRysunki {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .zMacierza {
+    grid-template-columns: minmax(0, 1fr);
+    padding-right: 0;
+  }
+}
 @media (max-width: 47.99em) {
   .arkusz {
     position: relative;
@@ -709,6 +1081,11 @@ figure > figcaption {
     display: block;
     max-width: 100%;
     overflow-x: auto;
+  }
+  .szeroki > .skladniki {
+    display: table;
+    max-width: none;
+    overflow: visible;
   }
   :is(.figury, .skladniki) :is(th, td) {
     padding-inline: var(--o-1);

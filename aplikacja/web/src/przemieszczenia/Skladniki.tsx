@@ -1,4 +1,5 @@
 /** To, co do przemieszczenia dokładają sprężyny, temperatura i osiadania. Każdy wiersz to jeden składnik sumy. */
+import type { ReactNode } from 'react';
 import type { Uklad } from '@strzemie/uklady';
 import { tex4, type Praca } from '@strzemie/metody';
 import { Wzor } from '../obliczenia/Wzor.tsx';
@@ -9,6 +10,9 @@ import css from './przemieszczenia.module.css';
 export const glownyIloczyn = (p: Praca): Praca['mnozenia'][number] | undefined => p.mnozenia.find((m) => m.wielkosc === 'M') ?? p.mnozenia.find((m) => m.wielkosc === 'N');
 export const pozostaleIloczyny = (p: Praca): Praca['mnozenia'] => p.mnozenia.filter((m) => m !== glownyIloczyn(p));
 export const maPozostale = (p: Praca): boolean => pozostaleIloczyny(p).length + p.sprezyny.length + p.ogrzania.length + p.osiadania.length > 0;
+
+/** Tabela, która na telefonie bywa szersza od ekranu. Przewija się wtedy sama i da się do niej dojść klawiaturą. */
+export const Tabela = ({ nazwa, children }: { nazwa: string; children: ReactNode }) => <div className={css.szeroki} tabIndex={0} role="region" aria-label={nazwa}><table className={css.skladniki}>{children}</table></div>;
 
 const RUCH = { x: 'poziomo', y: 'pionowo', wokolZ: 'obrót' } as Record<string, string>;
 
@@ -35,10 +39,10 @@ export function PozostaleSkladniki({ praca, uklad, EI, litery, jednostka }: { pr
   return (
     <>
     {wzory.map((w) => <Wzor key={w} tex={w} />)}
-    <table className={css.skladniki}>
+    <Tabela nazwa="Pozostałe składniki">
       <thead><tr><th scope="col">Składnik</th><th scope="col">Rachunek</th><th scope="col">{jednostka}</th></tr></thead>
       <tbody>{wiersze.map((w, i) => <tr key={i}><th scope="row">{w.co} <small>{w.gdzie}</small></th><td>{w.rachunek}</td><td><b>{W4(1000 * w.wklad)}</b></td></tr>)}</tbody>
-    </table>
+    </Tabela>
     </>
   );
 }

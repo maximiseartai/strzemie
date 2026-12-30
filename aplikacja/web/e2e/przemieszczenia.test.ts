@@ -1,4 +1,4 @@
-/** Przemieszczenia i metoda sił: cała droga na belce i na ramie, myszą, palcem i z klawiatury. Oczekiwane liczby liczy ten sam pakiet, a jego sprawdza Python. */
+/** Mechanika budowli: cała droga na belce i na ramie, myszą, palcem i z klawiatury. Oczekiwane liczby liczy ten sam pakiet, a jego sprawdza Python. */
 import type { Locator, Page } from '@playwright/test';
 import { czteryCyfry, metodaSil, przygotujPrzemieszczenie, rownania, ruchPunktu, wspolczynnik } from '@strzemie/metody';
 import { PRZYKLADY } from '../src/przemieszczenia/zadania.ts';
@@ -8,9 +8,9 @@ const tekst = (v: number) => czteryCyfry(v);
 
 async function otworz(page: Page, uklad?: string, metoda?: 'Metoda sił'): Promise<void> {
   await page.goto('/');
-  await zMenu(page, 'Przemieszczenia i metoda sił');
+  await zMenu(page, 'Mechanika budowli');
   if (uklad) await wybierz(page, 'Układ', uklad);
-  if (metoda) await page.getByRole('button', { name: metoda, exact: true }).click();
+  if (metoda) await wybierz(page, 'Metoda', metoda);
 }
 async function wybierz(page: Page, lista: string, opcja: string): Promise<void> {
   await page.getByRole('combobox', { name: lista, exact: true }).click();

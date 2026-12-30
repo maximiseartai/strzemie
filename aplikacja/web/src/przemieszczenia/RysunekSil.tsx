@@ -15,6 +15,7 @@ import { dana, zJednostka } from './liczby.ts';
 import type { Podstawa } from './obliczenia.ts';
 import { jestBelka, Plotno } from './Plotno.tsx';
 import { PodpisyPretow } from './Podpisy.tsx';
+import { usePlynnie } from './plynnie.ts';
 import { Powiekszenie } from './Powiekszenie.tsx';
 import {
   dobierzPowiekszenie, lamana, Nazwy, Obciazenia, Odksztalcona, Podpis, Podpory, pretNaEkranie, przesuniecieWezla, Schemat, Wymiary, wysokoscPieter, type Punkt, type Rzut,
@@ -172,10 +173,9 @@ function SilaX({ i, metoda, podstawa, X, rzut, szer, powiekszenie, stan, m }: {
   // Moment ciągnie się w pionie, a w górę zawsze znaczy: w stronę zamknięcia.
   const os: Punkt = obrot ? [0, -(Math.sign(zamyka) || 1)] : m.kierunek!;
 
-  const nadaj = (x: number) => {
-    const z = Math.abs((x - zamyka) * naJednostke * pxNa) < ZAPADKA ? zamyka : x;
-    flushSync(() => ustaw((s) => ({ X: s.X.map((v, k) => (k === i ? z : v)) })));
-  };
+  const nadaj = (x: number) => flushSync(() => ustaw((s) => ({ X: s.X.map((v, k) => (k === i ? x : v)) })));
+  /** Zatrzaskuje się tylko pod ręką. Krok z klawiatury jest mniejszy od zapadki i nigdy by z niej nie wyszedł. */
+  const zZapadka = (x: number) => nadaj(Math.abs((x - zamyka) * naJednostke * pxNa) < ZAPADKA ? zamyka : x);
   const chwyc = (e: PointerEvent<SVGGElement>) => {
     if (e.button !== 0 || !e.isPrimary) return;
     e.currentTarget.setPointerCapture(e.pointerId);
@@ -187,7 +187,7 @@ function SilaX({ i, metoda, podstawa, X, rzut, szer, powiekszenie, stan, m }: {
     const s = start.current;
     if (!s) return;
     const px = (e.clientX - s.x) * os[0] + (e.clientY - s.y) * os[1];
-    nadaj(s.X + px / (naJednostke * pxNa));
+    zZapadka(s.X + px / (naJednostke * pxNa));
   };
   const pusc = () => { start.current = null; ustawTrzymany(false); };
   // Ostatni ruch palca bywa dostarczony dopiero razem z puszczeniem.
@@ -279,25 +279,4 @@ function Ruch({ uklad, mechanizm, rzut }: { uklad: MetodaSil['uklad']; mechanizm
 }
 
 /** Zamyka wszystkie szczeliny płynnym ruchem, który chwycona siła przerywa. */
-export function useZamykanie(): (cel: readonly number[]) => void {
-  const id = useRef(0);
-  useEffect(() => {
-    const przerwij = () => cancelAnimationFrame(id.current);
-    window.addEventListener('pointerdown', przerwij, true);
-    return () => { przerwij(); window.removeEventListener('pointerdown', przerwij, true); };
-  }, []);
-  return (cel) => {
-    cancelAnimationFrame(id.current);
-    if (!useKolysanie.getState().gra) { ustaw({ X: [...cel] }); return; }
-    const od = usePrzemieszczenia.getState().X;
-    const start = performance.now();
-    const klatka = (t: number) => {
-      const u = Math.min(Math.max(t - start, 0) / 600, 1);
-      // Ta sama krzywa co --ease-out, w przybliżeniu.
-      const e = 1 - (1 - u) ** 4;
-      ustaw({ X: cel.map((v, i) => (u === 1 ? v : od[i]! + (v - od[i]!) * e)) });
-      if (u < 1) id.current = requestAnimationFrame(klatka);
-    };
-    id.current = requestAnimationFrame(klatka);
-  };
-}
+export const useZamykanie = (): ((cel: readonly number[]) => void) => usePlynnie((s) => s.X, (X) => ustaw({ X }));

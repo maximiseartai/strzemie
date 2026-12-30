@@ -5,7 +5,7 @@
 import { obciazenieWiezi, policzUklad, rachunek, RUCHY, RUCHY_PRETA, zbudujModel, zdejmijWiez, type Policzony, type Rachunek, type Uklad, type WiezUkladu } from '@strzemie/uklady';
 
 import { rozpiszPrace, ruchPodpory, type Praca } from './praca.ts';
-import { kluczWiezi, ocenPodstawowy, sztywnoscWiezi, wiezi } from './wiezi.ts';
+import { kluczWiezi, ocenPodstawowy, sztywnoscWiezi, ukladyPodstawowe, wiezi } from './wiezi.ts';
 import { mnoznikiPrzyczyn, odPrzyczyn, odPrzypadku, PRZYCZYNY, wedlugPrzyczyn, type Przyczyna } from './zadanie.ts';
 
 const stanX = (i: number): string => `X${i + 1}`;
@@ -157,13 +157,33 @@ export function kontrola(m: MetodaSil, przyczyny: readonly Przyczyna[], X: reado
   if (!zdjete) return null;
   const drugi = metodaSil(m.uklad, zdjete);
   if (!drugi) return null;
-  const jednostkowy = odPrzypadku(drugi.podstawowy, stanX(0));
-  const rzeczywisty = nalozenie(m, przyczyny, X);
+  return ocenKontrole(wiez, zdjete, odPrzypadku(drugi.podstawowy, stanX(0)), nalozenie(m, przyczyny, X), prawaStrona(drugi, 0, przyczyny));
+}
+
+function ocenKontrole(wiez: WiezUkladu, zdjete: WiezUkladu[], jednostkowy: Rachunek, rzeczywisty: Rachunek, znane: number): Kontrola {
   const praca = rozpiszPrace(jednostkowy, rzeczywisty);
-  const znane = prawaStrona(drugi, 0, przyczyny);
   const reszta = praca.razem - znane;
   const najwiekszy = Math.max(Math.abs(znane), ...skladniki(praca).map(Math.abs));
   return { wiez, zdjete, jednostkowy, rzeczywisty, praca, znane, reszta, najwiekszy, blad: najwiekszy === 0 ? 0 : (100 * Math.abs(reszta)) / najwiekszy };
+}
+
+/**
+ * Kontrola gotowego rozwiązania z dowolnej metody: na kilku układach podstawowych szukamy przemieszczeń, które znamy, bo stoi tam podpora
+ * albo pręt się nie łamie.
+ */
+export function kontroleRozwiazania(wprost: Policzony, rzeczywisty: Rachunek, przyczyny: readonly Przyczyna[], ile = 4): Kontrola[] {
+  const { uklad } = wprost.model;
+  const znalezione = new Map<string, Kontrola>();
+  for (const zdjete of ukladyPodstawowe(wprost, ile)) {
+    const m = metodaSil(uklad, zdjete);
+    if (!m) continue;
+    zdjete.forEach((wiez, i) => {
+      if (znalezione.size >= ile || znalezione.has(kluczWiezi(wiez)) || sztywnoscWiezi(uklad, wiez) !== null) return;
+      const k = ocenKontrole(wiez, zdjete, odPrzypadku(m.podstawowy, stanX(i)), rzeczywisty, prawaStrona(m, i, przyczyny));
+      if (k.najwiekszy > 1e-12) znalezione.set(kluczWiezi(wiez), k);
+    });
+  }
+  return [...znalezione.values()];
 }
 
 /** Do tylu procent błąd to zaokrąglenia, a nie pomyłka. Próg z zajęć w Poznaniu. */

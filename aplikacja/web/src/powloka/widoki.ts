@@ -70,7 +70,7 @@ export const STRONY: readonly Wpis<Exclude<Strona, 'belka' | 'nowa'>>[] = [
   { id: 'roznica', nazwa: 'Porównaj z innym wynikiem', znak: ZnakRoznicy, Widok: widok(() => import('../roznica/index.tsx')) },
   { id: 'robot', nazwa: 'Belka z Robota', znak: FileInput, Widok: widok(() => import('../roznica/Robot.tsx')) },
   { id: 'podciag', nazwa: 'Żebro na podciągu', znak: ZnakPodpor, Widok: widok(() => import('../roznica/Podciag.tsx')) },
-  { id: 'przemieszczenia', nazwa: 'Przemieszczenia i metoda sił', znak: ZnakPrzemieszczenia, Widok: widok(() => import('../przemieszczenia/index.tsx')) },
+  { id: 'przemieszczenia', nazwa: 'Mechanika budowli', znak: ZnakPrzemieszczenia, Widok: widok(() => import('../przemieszczenia/index.tsx')) },
   { id: 'sprawdzenie', nazwa: 'Dokładność programu', znak: Target, Widok: widok(() => import('../sprawdzenie/index.tsx')) },
   { id: 'algorytm', nazwa: 'Szybki algorytm', znak: Zap, Widok: widok(() => import('../algorytm/index.tsx')) },
 ];

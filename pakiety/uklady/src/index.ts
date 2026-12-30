@@ -6,7 +6,7 @@ export { zbudujModel, type Model, type PretModelu } from './model.ts';
 export { policzUklad } from './policz.ts';
 export * from './wyniki.ts';
 export type { Stan } from './statyka/rozwiaz.ts';
-export { WIELKOSCI, type Wielkosc } from './statyka/pret.ts';
+export { kondensuj, macierzPreta, przejdz, silyWyjsciowe, WIELKOSCI, type Kondensacja, type ObciazeniePreta, type Wielkosc } from './statyka/pret.ts';
 export { wolneRuchy, type UkladZmienny, type Wyznaczalnosc } from './statyka/niezmiennosc.ts';
 export { temperaturaZPomiarow, wstawWezel, zmienMiare, zmienUklad, type ZmianaUkladu } from './zmiany.ts';
 export { katyKierunku, obciazenieWiezi, zdejmijWiez, type WiezUkladu } from './wiezi.ts';

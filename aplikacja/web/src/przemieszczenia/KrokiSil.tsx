@@ -3,32 +3,25 @@ import { memo, useMemo } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import type { Policzony, WiezUkladu } from '@strzemie/uklady';
 import {
-  czteryCyfry, doCyfr, doKontroli, indeksPrzyczyny, kluczWiezi, kontrola, nalozenie, odPrzyczyn, odPrzypadku, PROG_KONTROLI, rownania, stopienNiewyznaczalnosci, symbolWiezi, teSame, tex4, texNazwy,
+  doCyfr, doKontroli, indeksPrzyczyny, kluczWiezi, kontrola, nalozenie, odPrzyczyn, odPrzypadku, rownania, stopienNiewyznaczalnosci, symbolWiezi, teSame, tex4,
   ukladyPodstawowe, wspolczynnik, wykresJednostkowy, wykresPrzyczyny, wyrazWolny, type MetodaSil, type Oznaczenia, type Przyczyna, type Rownania,
 } from '@strzemie/metody';
 import { Pojecie } from '../obliczenia/Pojecie.tsx';
 import { Wzor } from '../obliczenia/Wzor.tsx';
-import { Segmenty, Wybor } from '../ui/index.tsx';
 import { Kroki, type KrokMetody } from './Krok.tsx';
+import { jednostkaWykresu, krokKontroli, wezelWiezi } from './KrokKontroli.tsx';
 import { W4 } from './liczby.ts';
 import { Mnozenie } from './Mnozenie.tsx';
 import type { Podstawa } from './obliczenia.ts';
-import { jestBelka, Plotno } from './Plotno.tsx';
-import { Podpory, Przeguby, rzedne, Schemat, SilyWPretach, skalaWykresu, Wykres, type WielkoscWykresu } from './rysunek/index.ts';
+import { Plotno } from './Plotno.tsx';
+import { Podpory, Przeguby, rzedne, Schemat, type WielkoscWykresu } from './rysunek/index.ts';
 import { maPozostale, PozostaleSkladniki } from './Skladniki.tsx';
 import { ustaw, usePrzemieszczenia, wybierzPodstawowy } from './stan.ts';
+import { wykresKoncowy, Wykresy } from './Wykresy.tsx';
 import css from './przemieszczenia.module.css';
 
-/** Węzeł, przy którym więź jest. Dla przegubu to węzeł na końcu pręta. */
-export const wezelWiezi = (m: { uklad: MetodaSil['uklad'] }) => (w: WiezUkladu): string => {
-  if (w.co === 'podpora') return w.wezel;
-  if (w.co === 'lacznik') return w.lacznik;
-  const p = m.uklad.prety.find((q) => q.id === w.pret)!;
-  return w.koniec === 'od' ? p.od : p.do;
-};
-
-const razem = (o: Oznaczenia, przyczyny: readonly Przyczyna[]): string => (przyczyny.length === 1 ? indeksPrzyczyny(o, przyczyny[0]!) : indeksPrzyczyny(o, 'sily'));
-const zPlusem = (czlony: readonly string[]): string => czlony.map((c, i) => (i > 0 && !c.startsWith('-') ? `+ ${c}` : c)).join(' ');
+export const razem = (o: Oznaczenia, przyczyny: readonly Przyczyna[]): string => (przyczyny.length === 1 ? indeksPrzyczyny(o, przyczyny[0]!) : indeksPrzyczyny(o, 'sily'));
+export const zPlusem = (czlony: readonly string[]): string => czlony.map((c, i) => (i > 0 && !c.startsWith('-') ? `+ ${c}` : c)).join(' ');
 
 /** Równanie z literami albo z liczbami. */
 export function rownanieTex(m: MetodaSil, r: Rownania, i: number, jak: 'litery' | 'liczby', indeks: string, prawa?: string): string {
@@ -50,6 +43,8 @@ export const KrokiSil = memo(function KrokiSil({ podstawa, wynik, metoda, gotowa
   const r = useMemo(() => (m ? rownania(m, przyczyny) : null), [m, przyczyny]);
   const naKartce = useMemo(() => (m ? rownania(m, przyczyny, 4) : null), [m, przyczyny]);
   const po = useMemo(() => (m && r ? nalozenie(m, przyczyny, r.X) : null), [m, r, przyczyny]);
+  // Liczymy z X zapisanych czterema cyframi, bo takie student przepisuje do dalszego rachunku.
+  const kontrole = useMemo(() => (m && r ? doKontroli(m, wynik).flatMap((w) => kontrola(m, przyczyny, r.X.map((v) => doCyfr(v, 4)), w) ?? []).filter((k) => k.najwiekszy > 1e-12) : []), [m, r, wynik, przyczyny]);
   const czeka = m ? undefined : 'najpierw układ podstawowy';
   const indeks = razem(o, przyczyny);
   const M = kratownica ? 'N' : 'M';
@@ -98,7 +93,8 @@ export const KrokiSil = memo(function KrokiSil({ podstawa, wynik, metoda, gotowa
       id: 'nalozenie', tytul: kratownica ? 'Nałożenie: siły w prętach' : 'Nałożenie: wykresy końcowe', czeka,
       tresc: m && r && po ? <Nalozenie metoda={m} r={r} po={po} przyczyny={przyczyny} oznaczenia={o} kratownica={kratownica} /> : null,
     },
-    kontrolaKinematyczna(podstawa, wynik, m, r, wybranaKontrola, czeka),
+    m && r ? krokKontroli(podstawa, kontrole, wybranaKontrola, 'To przemieszczenie jest znane, a w równaniach jeszcze go nie użyto. Siła 1 stoi na innym układzie podstawowym.')
+      : { id: 'kontrola', tytul: 'Kontrola kinematyczna', czeka, tresc: null },
   ];
   return <Kroki kroki={kroki} />;
 });
@@ -158,33 +154,12 @@ function bezWiezi(uklad: MetodaSil['uklad'], zdjete: readonly WiezUkladu[]): Met
 // ---------------------------------------------------------------- stany
 
 function Stany({ metoda: m, przyczyny, oznaczenia: o, wielkosc }: { metoda: MetodaSil; przyczyny: readonly Przyczyna[]; oznaczenia: Oznaczenia; wielkosc: 'M' | 'N' }) {
-  const belka = jestBelka(m.uklad);
   const stany = useMemo(() => [
-    ...m.zdjete.map((_, i) => ({ id: `X${i + 1}`, nazwa: wykresJednostkowy(o, wielkosc, i + 1), rachunek: odPrzypadku(m.podstawowy, `X${i + 1}`) })),
-    ...przyczyny.map((p) => ({ id: p, nazwa: wykresPrzyczyny(o, wielkosc, p), rachunek: odPrzyczyn(m.podstawowy, [p]) })),
+    ...m.zdjete.map((_, i) => ({ klucz: `X${i + 1}`, nazwa: wykresJednostkowy(o, wielkosc, i + 1), opis: `Wykres od X${i + 1} = 1`, rachunek: odPrzypadku(m.podstawowy, `X${i + 1}`), wielkosc })),
+    ...przyczyny.map((p) => ({ klucz: p, nazwa: wykresPrzyczyny(o, wielkosc, p), opis: 'Wykres od obciążenia', rachunek: odPrzyczyn(m.podstawowy, [p]), wielkosc })),
   ], [m, przyczyny, o, wielkosc]);
   const uklad = useMemo(() => bezWiezi(m.uklad, m.zdjete), [m]);
-  return (
-    <div className={css.stany} data-belka={belka || undefined} data-szeroko={wielkosc === 'N' || undefined}>
-      {stany.map(({ id, nazwa, rachunek }) => {
-        const skala = skalaWykresu(rachunek.wynik, rachunek.stan, wielkosc, 38);
-        return (
-          <figure key={id}>
-            <figcaption><Wzor tex={nazwa} />{skala === 0 ? <span>same zera</span> : null}</figcaption>
-            <Plotno uklad={uklad} margines={belka ? { gora: 60, prawo: 40, dol: 62, lewo: 40 } : { gora: 54, prawo: 92, dol: 46, lewo: 88 }} najwyzej={belka ? 130 : 250} opis={id.startsWith('X') ? `Wykres od ${id} = 1` : 'Wykres od obciążenia'} poczatkowa={340}>
-              {(rzut) => (
-                <>
-                  {wielkosc === 'N' ? <SilyWPretach wynik={rachunek.wynik} stan={rachunek.stan} rzut={rzut} zapis={W4} /> : <Schemat uklad={uklad} rzut={rzut} cien />}
-                  <Podpory uklad={uklad} rzut={rzut} /><Przeguby uklad={uklad} rzut={rzut} />
-                  {wielkosc === 'N' ? null : <Wykres wynik={rachunek.wynik} stan={rachunek.stan} wielkosc={wielkosc} rzut={rzut} skala={skala} zapis={W4} />}
-                </>
-              )}
-            </Plotno>
-          </figure>
-        );
-      })}
-    </div>
-  );
+  return <Wykresy uklad={uklad} stany={stany} puste />;
 }
 
 // ---------------------------------------------------------------- współczynniki
@@ -226,9 +201,6 @@ function Wspolczynniki({ metoda: m, r, para, podstawa: { przyczyny, EI, litery, 
   );
 }
 
-/** Od siły rzędna wykresu ma metry, a od momentu nie ma jednostki. */
-const jednostkaWykresu = (w: WiezUkladu): string => (w.ruch === 'wokolZ' || w.ruch === 'obrot' ? '–' : 'm');
-
 function zlozPrace(p: readonly MetodaSil['delta'][number][number][]): MetodaSil['delta'][number][number] {
   return {
     mnozenia: p.flatMap((q) => q.mnozenia), sprezyny: p.flatMap((q) => q.sprezyny), ogrzania: p.flatMap((q) => q.ogrzania), osiadania: p.flatMap((q) => q.osiadania), razem: p.reduce((s, q) => s + q.razem, 0),
@@ -239,35 +211,13 @@ function zlozPrace(p: readonly MetodaSil['delta'][number][number][]): MetodaSil[
 
 function Nalozenie({ metoda: m, r, po, przyczyny, oznaczenia: o, kratownica }: { metoda: MetodaSil; r: Rownania; po: ReturnType<typeof nalozenie>; przyczyny: readonly Przyczyna[]; oznaczenia: Oznaczenia; kratownica: boolean }) {
   const wielkosci: readonly WielkoscWykresu[] = kratownica ? ['N'] : ['M', 'V', 'N'];
-  const { uklad } = m;
-  const belka = jestBelka(uklad);
   const M = kratownica ? 'N' : 'M';
-  const litera = (q: WielkoscWykresu) => (q === 'V' ? o.poprzeczna : q);
   const wzor = `${M} = ${przyczyny.map((p) => wykresPrzyczyny(o, M, p)).join(' + ')} + ${m.zdjete.map((_, i) => `${wykresJednostkowy(o, M, i + 1)}\\,X_{${i + 1}}`).join(' + ')}`;
   return (
     <>
       <Wzor tex={wzor} />
       <TabelaNalozenia metoda={m} r={r} po={po} przyczyny={przyczyny} oznaczenia={o} wielkosc={M} />
-      <div className={css.stany} data-belka={belka || undefined} data-szeroko={kratownica || undefined}>
-        {wielkosci.map((q) => {
-          const skala = skalaWykresu(po.wynik, po.stan, q, 40);
-          if (skala === 0) return null;
-          return (
-            <figure key={q}>
-              <figcaption><Wzor tex={`${litera(q)}\\;[\\text{${q === 'M' ? 'kNm' : 'kN'}}]`} /></figcaption>
-              <Plotno uklad={uklad} margines={belka ? { gora: 60, prawo: 40, dol: 62, lewo: 40 } : { gora: 54, prawo: 92, dol: 46, lewo: 88 }} najwyzej={belka ? 140 : 280} opis={`Wykres ${litera(q)} po nałożeniu`} poczatkowa={340}>
-                {(rzut) => (
-                  <>
-                    {kratownica ? <SilyWPretach wynik={po.wynik} stan={po.stan} rzut={rzut} zapis={W4} /> : <Schemat uklad={uklad} rzut={rzut} cien />}
-                    <Podpory uklad={uklad} rzut={rzut} /><Przeguby uklad={uklad} rzut={rzut} />
-                    {kratownica ? null : <Wykres wynik={po.wynik} stan={po.stan} wielkosc={q} rzut={rzut} skala={skala} zapis={W4} />}
-                  </>
-                )}
-              </Plotno>
-            </figure>
-          );
-        })}
-      </div>
+      <Wykresy uklad={m.uklad} stany={wielkosci.map((q) => wykresKoncowy(q, o, po))} />
     </>
   );
 }
@@ -296,45 +246,3 @@ function TabelaNalozenia({ metoda: m, r, po, przyczyny, oznaczenia: o, wielkosc 
     </div>
   );
 }
-
-// ---------------------------------------------------------------- kontrola
-
-function kontrolaKinematyczna(podstawa: Podstawa, wynik: Policzony, m: MetodaSil | null, r: Rownania | null, wybrana: string | null, czeka: string | undefined): KrokMetody {
-  const krok = { id: 'kontrola', tytul: 'Kontrola kinematyczna', czeka };
-  if (!m || !r) return { ...krok, tresc: null };
-  // Liczymy z X zapisanych czterema cyframi, bo takie student przepisuje do dalszego rachunku.
-  const X = r.X.map((v) => doCyfr(v, 4));
-  const mozliwe = doKontroli(m, wynik).flatMap((w) => {
-    const k = kontrola(m, podstawa.przyczyny, X, w);
-    return k && k.najwiekszy > 1e-12 ? [k] : [];
-  });
-  const k = mozliwe.find((q) => kluczWiezi(q.wiez) === wybrana) ?? mozliwe[0];
-  if (!k) return { ...krok, tresc: <p>W tym układzie nie zostało przemieszczenie, które byłoby znane i niezerowe w rachunku.</p> };
-  const { EI, litery, kratownica } = podstawa;
-  const nazwaWezla = wezelWiezi(m);
-  const symbol = (w: WiezUkladu) => (w.co === 'koniec' ? (w.ruch === 'wzdluz' ? `\\Delta_{${texNazwy(w.pret)}}` : `\\Delta\\varphi_{${texNazwy(nazwaWezla(w))}}`) : `${{ x: 'u', y: 'v', wokolZ: '\\varphi' }[w.ruch as 'x' | 'y' | 'wokolZ']}_{${texNazwy(nazwaWezla(w))}}`);
-  const M = kratownica ? 'N' : 'M';
-  const dobrze = k.blad <= PROG_KONTROLI;
-  return {
-    ...krok, wynik: `\\text{błąd } ${czteryCyfry(doCyfr(k.blad, 2)).replace(',', '{,}')}\\%`,
-    tresc: (
-      <>
-        {mozliwe.length > 4 ? (
-          <div className={css.waskie}><Wybor nazwa="Znane przemieszczenie" wartosc={kluczWiezi(k.wiez)} opcje={mozliwe.map((q) => ({ wartosc: kluczWiezi(q.wiez), etykieta: slowami(q.wiez, nazwaWezla) }))} onZmiana={(id) => ustaw({ kontrola: id })} /></div>
-        ) : mozliwe.length > 1 ? (
-          <div className={css.waskie}><Segmenty nazwa="Znane przemieszczenie" wartosc={kluczWiezi(k.wiez)} opcje={mozliwe.map((q) => ({ wartosc: kluczWiezi(q.wiez), etykieta: slowami(q.wiez, nazwaWezla) }))} onZmiana={(id) => ustaw({ kontrola: id })} /></div>
-        ) : null}
-        <p>To przemieszczenie jest znane, a w równaniach jeszcze go nie użyto. Siła 1 stoi na innym układzie podstawowym.</p>
-        <Mnozenie
-          key={kluczWiezi(k.wiez)} rzeczywisty={k.rzeczywisty} jednostkowy={k.jednostkowy} praca={k.praca} EI={EI} litery={litery}
-          nazwy={{ rzeczywisty: `${M}^{(n)}`, jednostkowy: `\\bar{${M}}^{(0)}`, wynik: symbol(k.wiez) }} jednostki={kratownica ? { rzeczywisty: 'kN', jednostkowy: '–' } : { rzeczywisty: 'kNm', jednostkowy: jednostkaWykresu(k.wiez) }}
-        />
-        {maPozostale(k.praca) ? <PozostaleSkladniki praca={k.praca} uklad={k.jednostkowy.wynik.model.uklad} EI={EI} litery={litery} jednostka="10⁻³" /> : null}
-        <Wzor tex={`${symbol(k.wiez)} = \\frac{${tex4(doCyfr(k.praca.razem * EI, 2))}}{${litery}} \\approx ${tex4(k.znane)}, \\qquad \\text{błąd} = \\frac{${tex4(doCyfr(Math.abs(k.reszta) * EI, 2))}}{${tex4(k.najwiekszy * EI)}} \\cdot 100\\% = ${tex4(doCyfr(k.blad, 2))}\\%`} />
-        <p data-dobrze={dobrze || undefined}>{dobrze ? 'Do 1% największego składnika to zaokrąglenie, więc rozwiązanie jest dobre.' : 'Ponad 1% największego składnika to już nie zaokrąglenie. Gdzieś jest błąd.'}</p>
-      </>
-    ),
-  };
-}
-
-const slowami = (w: WiezUkladu, wezel: (w: WiezUkladu) => string): string => (w.co === 'koniec' ? (w.ruch === 'wzdluz' ? `pręt ${w.pret}` : `kąt w ${wezel(w)}`) : `${{ x: 'poziomo', y: 'pionowo', wokolZ: 'obrót' }[w.ruch as 'x' | 'y' | 'wokolZ']} w ${wezel(w)}`);

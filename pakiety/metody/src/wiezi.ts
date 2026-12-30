@@ -85,5 +85,21 @@ export function ukladyPodstawowe(wynik: Policzony, ile = 4): WiezUkladu[][] {
       if (dodaj(zestaw)) dodane++;
     }
   }
-  return wynikowe;
+  if (wynikowe.length > 0) return wynikowe;
+  const zachlannie = poJednej(uklad, [...reakcje, ...wszystkie.filter((w) => !reakcje.includes(w))], n);
+  return zachlannie ? [zachlannie] : [];
+}
+
+/**
+ * Zdejmuje więzi po jednej, dopóki układ stoi. Kolejność niczego nie psuje: więź, bez której układ się rusza, jest konieczna także później,
+ * więc droga zawsze dochodzi do układu wyznaczalnego. Tak wybiera się go w dużej ramie, gdzie zestawów jest za dużo, żeby je przeglądać.
+ */
+function poJednej(uklad: Uklad, kolejno: readonly WiezUkladu[], n: number): WiezUkladu[] | null {
+  const zdjete: WiezUkladu[] = [];
+  for (const w of kolejno) {
+    if (zdjete.length === n) break;
+    const ocena = ocenPodstawowy(uklad, [...zdjete, w]);
+    if (ocena.stan === 'gotowy' || (ocena.stan === 'zaMalo' && ocena.brakuje === n - zdjete.length - 1)) zdjete.push(w);
+  }
+  return zdjete.length === n ? kolejno.filter((w) => zdjete.includes(w)) : null;
 }

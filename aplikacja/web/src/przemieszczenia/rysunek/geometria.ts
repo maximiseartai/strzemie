@@ -3,7 +3,7 @@
  * bez stanu ekranu i bez Reacta, więc bierze je każdy widok, który rysuje ramę albo kratownicę.
  */
 import {
-  miejscaZerowe, osiePreta, osOdksztalcona, przedzialyPreta, wartosc, type Policzony, type PodporaWezla, type Stan, type Uklad, type Wielkosc,
+  miejscaZerowe, osiePreta, osOdksztalcona, przedzialyPreta, wartosc, type Policzony, type PodporaWezla, type Przedzial, type Stan, type Uklad, type Wielkosc,
 } from '@strzemie/uklady';
 import { trzyma } from '@strzemie/silnik';
 import { znakPodpory, type Znak } from '../../schemat/symbole.ts';
@@ -67,11 +67,21 @@ export const lamana = (punkty: readonly Punkt[]): string => (punkty.length === 0
 /** Moment odkłada się po stronie rozciąganej, a siły podłużne i poprzeczne dodatnie po stronie góry. */
 const strona = (w: WielkoscWykresu): 1 | -1 => (w === 'M' ? 1 : -1);
 
+/**
+ * Wzory wykresu ze znakiem z kartki. Silnik liczy siłę poprzeczną w osiach pręta, więc jej znak zależy tam od tego, z której strony pręt narysowano.
+ * Na kartce jest dodatnia, gdy obraca pręt zgodnie z zegarem, i prawy słup narysowany z góry na dół ma ten sam znak co narysowany z dołu.
+ */
+export function przedzialyNaRysunku(wynik: Policzony, stan: Stan, nr: number, wielkosc: WielkoscWykresu): Przedzial[] {
+  const { osie: o } = wynik.model.prety[nr]!;
+  const przedzialy = przedzialyPreta(wynik, stan, nr, wielkosc);
+  return wielkosc !== 'V' || o[0]! * o[4]! - o[1]! * o[3]! > 0 ? przedzialy : przedzialy.map((p) => ({ ...p, a: p.a.map((v) => -v) }));
+}
+
 const NA_KRZYWEJ = 12;
 
 /** Wartości wykresu w punktach, przez które rysuje się go bez śladu załamań. W skoku miejsce jest podwojone. */
 function przebieg(wynik: Policzony, stan: Stan, nr: number, wielkosc: WielkoscWykresu): { x: number; v: number }[] {
-  return przedzialyPreta(wynik, stan, nr, wielkosc).flatMap(({ od, do: dokad, a }) => {
+  return przedzialyNaRysunku(wynik, stan, nr, wielkosc).flatMap(({ od, do: dokad, a }) => {
     const h = dokad - od;
     const krzywy = Math.max(Math.abs(a[2]!) * h ** 2, Math.abs(a[3]!) * h ** 3) > 1e-6 * Math.max(Math.abs(a[0]!), Math.abs(a[1]!) * h, 1e-9);
     const ile = krzywy ? NA_KRZYWEJ : 1;
@@ -101,7 +111,7 @@ export function rzedne(wynik: Policzony, stan: Stan, nr: number, wielkosc: Wielk
     if (q && Math.abs(q.x - x) < 1e-6 && Math.abs(q.wartosc - v) <= 1e-6 * Math.max(Math.abs(v), 1e-3)) return;
     lista.push({ x, wartosc: v, ekstremum });
   };
-  const przedzialy = przedzialyPreta(wynik, stan, nr, wielkosc);
+  const przedzialy = przedzialyNaRysunku(wynik, stan, nr, wielkosc);
   let nachylenie = NaN;
   for (const { od, do: dokad, a } of przedzialy) {
     const h = dokad - od;
@@ -157,9 +167,13 @@ export function przesuniecieWezla(stan: Stan, nr: number, rzut: Rzut, powiekszen
 export function dobierzPowiekszenie(wynik: Policzony, stan: Stan, rzut: Rzut, najwyzej: number): number {
   const najdalej = wynik.model.prety.reduce((m, _, nr) => osOdksztalcona(wynik, stan, nr, 8).reduce((q, v) => Math.max(q, Math.abs(v)), m), 0);
   if (najdalej < 1e-9) return 1;
-  const pelne = (1000 * najwyzej) / (najdalej * rzut.skala);
-  const rzad = 10 ** Math.floor(Math.log10(pelne));
-  return Math.max(rzad * ([8, 6, 5, 4, 3, 2.5, 2, 1.5, 1].find((k) => k * rzad <= pelne) ?? 1), 0.01);
+  return Math.max(okragle((1000 * najwyzej) / (najdalej * rzut.skala)), 0.01);
+}
+
+/** Największa okrągła liczba nie większa od podanej. */
+export function okragle(v: number): number {
+  const rzad = 10 ** Math.floor(Math.log10(v));
+  return rzad * ([8, 6, 5, 4, 3, 2.5, 2, 1.5, 1].find((k) => k * rzad <= v) ?? 1);
 }
 
 // ---------------------------------------------------------------- podpory i przeguby

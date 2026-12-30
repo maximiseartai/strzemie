@@ -205,12 +205,13 @@ test('znajdź belkę i szybki algorytm', async ({ page }) => {
 });
 
 test('przemieszczenia i metoda sił', async ({ page }) => {
-  await zMenu(page, 'Przemieszczenia i metoda sił');
+  await zMenu(page, 'Mechanika budowli');
   await expect(page.getByRole('slider', { name: 'Punkt na konstrukcji' })).toBeVisible();
   await zbadaj(page, 'przemieszczenie punktu');
   await page.getByRole('combobox', { name: 'Układ', exact: true }).click();
   await page.getByRole('option', { name: 'Rama z ukośnym słupem' }).click();
-  await page.getByRole('button', { name: 'Metoda sił', exact: true }).click();
+  await page.getByRole('combobox', { name: 'Metoda', exact: true }).click();
+  await page.getByRole('option', { name: 'Metoda sił', exact: true }).click();
   await zbadaj(page, 'metoda sił, wybór więzi');
   await page.getByRole('group', { name: 'Układy podstawowe' }).getByRole('button').first().click();
   for (const id of ['stopien', 'stany', 'wspolczynniki', 'rownania', 'nalozenie', 'kontrola']) await page.locator(`[data-krok-metody="${id}"] h3 button`).click();
@@ -218,3 +219,26 @@ test('przemieszczenia i metoda sił', async ({ page }) => {
   await page.getByRole('button', { name: 'Krok po kroku' }).click();
   await zbadaj(page, 'metoda sił, krok do odgadnięcia');
 });
+
+/** Każda metoda na belce i na ramie, ze wszystkimi krokami naraz. Kroki, które czekają na ruch, otwierają się po nim. */
+for (const uklad of ['Belka na trzech podporach', 'Rama ze słupem i ryglem']) {
+  test(`metody z mechaniki budowli: ${uklad}`, async ({ page }) => {
+    await zMenu(page, 'Mechanika budowli');
+    const wybierz = async (lista: string, opcja: string) => {
+      await page.getByRole('combobox', { name: lista, exact: true }).click();
+      await page.getByRole('option', { name: opcja, exact: true }).click();
+    };
+    const wszystkieKroki = () => page.locator('[data-krok-metody] h3 button[aria-expanded="false"]:not([disabled])').evaluateAll((kroki) => { for (const k of kroki) (k as HTMLElement).click(); });
+    await wybierz('Układ', uklad);
+    for (const [metoda, ruch] of [['Metoda przemieszczeń', /^Zwolnij/], ['Metoda przemieszczeń, macierzowo', 'Skreśl podpory'], ['Nośność graniczna', 'Znajdź najmniejszy'], ['Drgania z masami', 'Siła']] as const) {
+      await wybierz('Metoda', metoda);
+      await zbadaj(page, `${metoda}, na początku`);
+      await page.getByRole('button', { name: ruch, exact: typeof ruch === 'string' }).click();
+      // Ruch bez końca zatrzymujemy, bo inaczej każda chwila ma inny obraz.
+      const stop = page.getByRole('button', { name: 'Zatrzymaj' });
+      if (await stop.isVisible()) await stop.click();
+      await wszystkieKroki();
+      await zbadaj(page, `${metoda}, wszystkie kroki`);
+    }
+  });
+}

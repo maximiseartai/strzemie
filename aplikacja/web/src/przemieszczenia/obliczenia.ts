@@ -5,9 +5,11 @@ import { jestKratownica, osOdksztalcona, policzUklad, type Policzony, type Uklad
 import {
   dzialaPrzyczyna, kierunkiPunktu, odPrzyczyn, PRZYCZYNY, sztywnoscPorownawcza, wedlugPrzyczyn, type Kierunek, type Przyczyna, type Punkt,
 } from '@strzemie/metody';
+import type { Tresc } from '../stan/dokument.ts';
 import { useProjekt } from '../stan/projekt.ts';
+import { useUklad } from '../stan/uklad.ts';
 import { usePrzemieszczenia, type Przyczyny } from './stan.ts';
-import { PRZYKLADY, zadanieZBelki, zlozUklad, type Zadanie } from './zadania.ts';
+import { PRZYKLADY, zadanieZ, zlozUklad, type Zadanie } from './zadania.ts';
 
 export interface Podstawa {
   zadanie: Zadanie;
@@ -24,14 +26,20 @@ export interface Podstawa {
   litery: 'EI' | 'EA';
 }
 
-export function usePodstawa(): Podstawa {
+/** To, co jest otwarte w programie: belka albo konstrukcja z prętów. Pręt otwarty jak belka jest belką. */
+export function useMoje(): Tresc {
   const projekt = useProjekt((s) => s.projekt);
+  return useUklad((s) => (s.uklad && !s.pret ? s.uklad : null)) ?? projekt;
+}
+
+export function usePodstawa(): Podstawa {
+  const moje = useMoje();
   const { zrodlo, kopia, zBelki, wybrana } = usePrzemieszczenia(useShallow((s) => ({ zrodlo: s.zrodlo, kopia: s.kopia, zBelki: s.zBelki, wybrana: s.przyczyny })));
   const zadanie = useMemo((): Zadanie => {
     // Kopia belki żyje tak długo jak belka, z której powstała.
-    if (kopia && (zrodlo !== 'moja' || zBelki === projekt)) return kopia;
-    return zrodlo === 'moja' ? zadanieZBelki(projekt) : { uklad: PRZYKLADY[zrodlo].uklad(), temperatury: null };
-  }, [kopia, zBelki, zrodlo, projekt]);
+    if (kopia && (zrodlo !== 'moja' || zBelki === moje)) return kopia;
+    return zrodlo === 'moja' ? zadanieZ(moje) : { uklad: PRZYKLADY[zrodlo].uklad(), temperatury: null };
+  }, [kopia, zBelki, zrodlo, moje]);
   const policzone = useMemo(() => {
     const uklad = wedlugPrzyczyn(zlozUklad(zadanie));
     const wynik = policzUklad(uklad);
@@ -46,12 +54,12 @@ export function usePodstawa(): Podstawa {
 
 /** Domyślny punkt wybiera się z zadania w stanie wyjściowym, więc nie ucieka, gdy ktoś zmienia dane. */
 export function useStartowyPunkt(): ReturnType<typeof najdalej> | null {
-  const projekt = useProjekt((s) => s.projekt);
+  const moje = useMoje();
   const zrodlo = usePrzemieszczenia((s) => s.zrodlo);
   return useMemo(() => {
-    const wynik = policzUklad(wedlugPrzyczyn(zrodlo === 'moja' ? zadanieZBelki(projekt).uklad : PRZYKLADY[zrodlo].uklad()));
+    const wynik = policzUklad(wedlugPrzyczyn(zrodlo === 'moja' ? zadanieZ(moje).uklad : PRZYKLADY[zrodlo].uklad()));
     return wynik.ok ? najdalej(wynik) : null;
-  }, [zrodlo, projekt]);
+  }, [zrodlo, moje]);
 }
 
 /** Miejsce, które od wszystkich przyczyn rusza się najbardziej, i składowa, która tam przeważa. */

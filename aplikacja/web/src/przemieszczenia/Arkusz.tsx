@@ -1,0 +1,36 @@
+/** Wspólny układ każdej metody: z lewej pytanie, odpowiedź i dane, w środku konstrukcja, a pod nią kroki. */
+import type { ReactNode } from 'react';
+import { OZNACZENIA, type Uczelnia } from '@strzemie/metody';
+import { ZPaskami } from '../powloka/Paski.tsx';
+import { Segmenty, Wybor } from '../ui/index.tsx';
+import { Dane } from './Dane.tsx';
+import type { Podstawa } from './obliczenia.ts';
+import { ustaw, usePrzemieszczenia } from './stan.ts';
+import css from './przemieszczenia.module.css';
+
+export type Policzona = Extract<Podstawa['wynik'], { ok: true }>;
+export interface PropsMetody { podstawa: Podstawa; wynik: Policzona; gora: ReactNode; najwyzej: number }
+
+const UCZELNIE = Object.entries(OZNACZENIA).map(([id, o]) => ({ wartosc: id as Uczelnia, etykieta: o.nazwa }));
+
+/** @param dane grupy danych, które ma tylko ta metoda */
+export function Arkusz({ podstawa, gora, odpowiedz, dane, children }: { podstawa: Podstawa; gora: ReactNode; odpowiedz: ReactNode; dane?: ReactNode; children?: ReactNode }) {
+  const zrodlo = usePrzemieszczenia((s) => s.zrodlo);
+  return (
+    <ZPaskami strona srodek="dokument" kolumna={<><div className={css.gora}>{gora}{odpowiedz}</div>{dane}<Dane key={zrodlo} podstawa={podstawa} /><Zapis /></>}>
+      <div className={css.arkusz}>{children}</div>
+    </ZPaskami>
+  );
+}
+
+/** Litery z zajęć. Każda uczelnia pisze to samo inaczej, a prowadzący czyta swoje. */
+function Zapis() {
+  const o = usePrzemieszczenia((s) => s.oznaczenia);
+  return (
+    <section className={css.zapis} aria-label="Oznaczenia">
+      <h2>Oznaczenia</h2>
+      <Wybor nazwa="Oznaczenia z uczelni" wartosc={o.uczelnia} opcje={UCZELNIE} onZmiana={(uczelnia) => ustaw({ oznaczenia: { uczelnia, poprzeczna: OZNACZENIA[uczelnia].poprzeczna } })} />
+      <Segmenty nazwa="Litera siły poprzecznej" wartosc={o.poprzeczna} opcje={[{ wartosc: 'T', etykieta: 'T' }, { wartosc: 'V', etykieta: 'V' }]} onZmiana={(poprzeczna) => ustaw({ oznaczenia: { ...o, poprzeczna } })} />
+    </section>
+  );
+}

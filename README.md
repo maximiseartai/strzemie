@@ -62,7 +62,7 @@ Wynik: średni błąd najlepszego kodu jest mniejszy niż wzorów z książek, a
 | Katalog | Zawartość |
 | --- | --- |
 | `pakiety/silnik` | obliczenia, bez zależności od ekranu |
-| `pakiety/metody` | przemieszczenia i metoda sił krok po kroku, dla belek, ram i kratownic |
+| `pakiety/metody` | mechanika budowli krok po kroku, dla belek, ram i kratownic: przemieszczenia, metoda sił i metoda przemieszczeń, klasycznie i macierzowo, nośność graniczna i drgania z masami |
 | `pakiety/zestaw` | zestaw przykładów, format danych, ocena algorytmów |
 | `pakiety/uproszczony` | zamrożone algorytmy z eksperymentu jako zwykłe funkcje |
 | `aplikacja/web`, `aplikacja/serwer` | interfejs i zapis projektów |

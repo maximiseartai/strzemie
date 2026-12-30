@@ -6,11 +6,10 @@ import { trzyma } from '@strzemie/silnik';
 import type { ObciazenieUkladu, Uklad } from '@strzemie/uklady';
 import { naprezenie, odPrzyczyn, PROFILE, przyczynaObciazenia, SIGMA_DOP, wedlugPrzyczyn, zProfilem, type Profil } from '@strzemie/metody';
 import { policzUklad } from '@strzemie/uklady';
-import { useProjekt } from '../stan/projekt.ts';
 import { Dodaj, KRESKA, PoleLiczbowe, Przycisk, Przyciski, Wybor } from '../ui/index.tsx';
 import { ZnakObciazenia, ZnakPrzekroju, type Znak } from '../ui/znaki.tsx';
 import { dana, W4 } from './liczby.ts';
-import type { Podstawa } from './obliczenia.ts';
+import { useMoje, type Podstawa } from './obliczenia.ts';
 import { ustaw, usePrzemieszczenia, zakonczZmiane, zmienZadanie } from './stan.ts';
 import type { Zadanie } from './zadania.ts';
 import css from './przemieszczenia.module.css';
@@ -19,11 +18,11 @@ type Zmien = (zmiana: (z: Zadanie) => Zadanie, gest?: string) => void;
 
 export const Dane = memo(function Dane({ podstawa }: { podstawa: Podstawa }) {
   const [otwarta, otworz] = useState<string | null>(null);
-  const projekt = useProjekt((s) => s.projekt);
+  const moje = useMoje();
   const zrodlo = usePrzemieszczenia((s) => s.zrodlo);
-  const kopia = usePrzemieszczenia((s) => s.kopia !== null && (s.zrodlo !== 'moja' || s.zBelki === projekt));
+  const kopia = usePrzemieszczenia((s) => s.kopia !== null && (s.zrodlo !== 'moja' || s.zBelki === moje));
   const { zadanie, uklad, kratownica, EI, litery } = podstawa;
-  const zmien: Zmien = (zmiana, gest) => zmienZadanie(zadanie, zmiana, gest ?? null, zrodlo === 'moja' ? projekt : null);
+  const zmien: Zmien = (zmiana, gest) => zmienZadanie(zadanie, zmiana, gest ?? null, zrodlo === 'moja' ? moje : null);
   const sily = zadanie.uklad.obciazenia.filter((o) => przyczynaObciazenia(o) === 'sily');
   const osiadania = zadanie.uklad.obciazenia.filter((o) => o.rodzaj === 'osiadanie');
   const t = zadanie.temperatury;
@@ -41,9 +40,10 @@ export const Dane = memo(function Dane({ podstawa }: { podstawa: Podstawa }) {
   );
 });
 
-function Grupa({ znak: ZnakGrupy, nazwa, streszczenie, otwarta, onZmiana, children }: { znak: Znak; nazwa: string; streszczenie: string; otwarta: boolean; onZmiana: (tak: boolean) => void; children: ReactNode }) {
+/** @param otwarta brak = grupa otwiera się sama, bo nie należy do harmonijki danych zadania */
+export function Grupa({ znak: ZnakGrupy, nazwa, streszczenie, otwarta, onZmiana, children }: { znak: Znak; nazwa: string; streszczenie: string; otwarta?: boolean; onZmiana?: (tak: boolean) => void; children: ReactNode }) {
   return (
-    <Collapsible.Root className={css.grupa} open={otwarta} onOpenChange={onZmiana}>
+    <Collapsible.Root className={css.grupa} {...(otwarta !== undefined && { open: otwarta })} {...(onZmiana && { onOpenChange: onZmiana })}>
       <h2><Collapsible.Trigger><ZnakGrupy strokeWidth={KRESKA} aria-hidden /><span>{nazwa}</span><span className={css.streszczenie}>{streszczenie}</span><ChevronDown size={16} className={css.strzalka} aria-hidden /></Collapsible.Trigger></h2>
       <Collapsible.Panel className={css.rozwiniecie}><div className={css.trescGrupy}>{children}</div></Collapsible.Panel>
     </Collapsible.Root>

@@ -301,7 +301,35 @@ Test `wlasnosci.test.ts` przechodzi tę drogę na losowych układach: zdejmuje l
 
 Stan z układu podstawowego nie ma reakcji w miejscu zdjętej więzi, bo siła X jest tam obciążeniem. `nalozenie` wpisuje ją z powrotem jako reakcję, więc sprężyna, którą zdjęto, liczy się w kontroli tak jak na kartce.
 
-Metoda przemieszczeń dojdzie do tego samego pakietu. Potrzebuje jeszcze publicznego dostępu do macierzy pręta (`macierzPreta`, `silyWyjsciowe`) i blokad w węzłach, czyli podpór dodanych przez `zmienUklad`.
+### Metoda przemieszczeń
+
+Ujęcie klasyczne jest osobnym rachunkiem, a nie rozpisanym silnikiem: momenty wychodzą ze wzorów transformacyjnych, reakcje w blokadach z równowagi węzła i z pracy na łańcuchu kinematycznym. Silnik daje tylko siły pręta utwierdzonego pod dowolnym obciążeniem (`silyWyjsciowe`) i wykresy do narysowania. Dlatego test, który porównuje oba na 200 układach, naprawdę coś sprawdza.
+
+| Plik | Co robi |
+| --- | --- |
+| `kartka.ts` | jedyne miejsce, w którym znaki silnika zamieniają się na znaki z zeszytu: y w dół, obrót i moment na końcu pręta zgodnie z zegarem |
+| `lancuch.ts` | sztywne pręty z przegubami w węzłach: ile mają ruchów i jakie kąty ψ daje przesuw o 1 |
+| `metodaPrzemieszczen.ts` | niewiadome, stany z = 1, p, t i Δ, rᵢₖ, równania, M, T i N na końcach oraz kontrola statyczna |
+
+- Pręty są nierozciągliwe i nie odkształcają się od ścinania, tak jak na zajęciach. `bezWydluzen` robi taki układ z każdego zadania, a różnicę wobec prawdziwego EA widać dopiero w ujęciu macierzowym.
+- Wspornik i koniec pręta w węźle, którego nic więcej nie obraca, nie mają niewiadomych. Ich moment jest znany z równowagi.
+- Kontrola kinematyczna jest w tej metodzie spełniona dla każdych z, bo zgodność przesunięć zakłada się z góry. Łapie błąd we wzorach, a błąd w równaniach pokazuje dopiero kontrola statyczna. Ekran mówi to wprost.
+- Ujęcie macierzowe (`macierzowa.ts`) ma wzory czterech rodzajów elementu w jednej tablicy i z niej bierze i LaTeX, i liczby. Belka ma w węźle v i φ, rama także u, a kratownica u i v. Obrót w przegubie znika przez redukcję statyczną. Wersji bez redukcji nie ma.
+- Rama bez podanego EA dostaje EA = 100 EI : m², tyle co dwuteownik 240, bo w macierzy coś musi stać. Ekran mówi, że to przyjęto. Silnik przyjąłby pręt nierozciągliwy, więc siły różnią się o ułamek procenta.
+- Ujęcie klasyczne nie obejmuje kratownic, łyżwy w przęśle, połączeń sprężystych i belek leżących na sobie. Wynikiem jest wtedy powód, a nie liczby.
+
+### Nośność graniczna
+
+`nosnosc.ts` ma dwa rachunki, które nic o sobie nie wiedzą. `mechanizm(...)` składa ruch sztywnych kawałków z samych więzi i liczy mnożnik z równania pracy. `nosnoscStatyczna(...)` szuka największego mnożnika, przy którym |M| ≤ M_pl, programowaniem liniowym (`simpleks.ts`). Pod obciążeniem ciągłym oba same znajdują miejsce przegubu. Test na 200 losowych belkach i ramach porównuje ich wyniki.
+
+- Obciążenia rosną razem. Temperatura, osiadanie i sprężyny nie zmieniają obciążenia granicznego, więc odpadają.
+- Warunkiem jest sam moment. Siła podłużna i poprzeczna nie zmniejszają M_pl.
+- `rozkladMechanizmu(...)` daje oszacowanie od dołu dla mechanizmu, który ktoś postawił: w przegubach M_pl, a reszta ułożona najlepiej, jak się da.
+- `zelbet.ts` bierze M_pl z krzywej moment-krzywizna belki, osobno dołem i górą, i porównuje mechanizm z Próbą bez ciężaru własnego. Mechanizm zakłada, że przegub obróci się o tyle, ile trzeba, a Próba to liczy.
+
+### Drgania z masami skupionymi
+
+`drgania.ts` stawia masę w węźle, dzieląc pręt, i szuka współrzędnych, których przesunięcia nie wynikają z pozostałych. Dwie masy na nierozciągliwym ryglu idą w bok razem, więc są jedną współrzędną z sumą mas. Podatności δ to te same rozpisane iloczyny co w metodzie sił, a problem własny ([1] − ω²·δ·M)·A = 0 rozwiązują obroty Jacobiego po rozkładzie δ = L·Lᵀ. Tłumienia w rachunku nie ma, jak na zajęciach. Ruch na ekranie ma 5% tłumienia, żeby szarpnięta konstrukcja się uspokoiła. Kratownic z masami nie liczymy, bo tam decyduje wydłużenie prętów.
 
 ## Kontrakt dla ekranu
 

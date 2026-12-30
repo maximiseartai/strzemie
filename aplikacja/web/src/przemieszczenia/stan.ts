@@ -1,21 +1,21 @@
 /** Na co patrzy ktoś na tym ekranie i co w zadaniu zmienił. Belka z programu zostaje nietknięta: pierwsza zmiana robi jej kopię tutaj. */
 import { create } from 'zustand';
 import type { WiezUkladu } from '@strzemie/uklady';
-import { kluczWiezi, OZNACZENIA, type Ciecie, type Kierunek, type Oznaczenia, type Przyczyna, type Punkt } from '@strzemie/metody';
-import type { Projekt } from '@strzemie/silnik';
+import { kluczWiezi, OZNACZENIA, type Ciecie, type Kierunek, type Masa, type Miejsce, type Oznaczenia, type Przyczyna, type Punkt } from '@strzemie/metody';
+import type { Tresc } from '../stan/dokument.ts';
 import type { IdPrzykladu, Zadanie } from './zadania.ts';
 
 export type Zrodlo = 'moja' | IdPrzykladu;
 /** Kolejne metody z zajęć dopisuje się tutaj i w `METODY`. */
-export type Metoda = 'punkt' | 'sily';
+export type Metoda = 'punkt' | 'sily' | 'przemieszczenia' | 'macierzowa' | 'nosnosc' | 'drgania';
 export type Przyczyny = Przyczyna | 'razem';
 
 interface StanEkranu {
   zrodlo: Zrodlo;
   /** Zmieniona kopia. null = zadanie prosto ze źródła. */
   kopia: Zadanie | null;
-  /** Belka, z której powstała kopia. Zmiana belki w programie kasuje kopię. */
-  zBelki: Projekt | null;
+  /** Belka albo konstrukcja, z której powstała kopia. Jej zmiana w programie kasuje kopię. */
+  zBelki: Tresc | null;
   przeszlosc: (Zadanie | null)[];
   przyszlosc: (Zadanie | null)[];
   gest: string | null;
@@ -35,6 +35,25 @@ interface StanEkranu {
 
   zdjete: WiezUkladu[];
   X: number[];
+  /** Obroty i przesuwy blokad w metodzie przemieszczeń, rad i m. Inna długość niż liczba niewiadomych = blokady stoją w miejscu. */
+  z: number[];
+  /** Stan, którego wzory są rozpisane: numer niewiadomej albo „p”. */
+  wybranyStan: string;
+
+  /** Ujęcie macierzowe: numer wybranego pręta, wskazane pole macierzy i to, co już z nią zrobiono. */
+  element: number | null;
+  pole: readonly [number, number] | null;
+  etap: 'calosc' | 'skreslona' | 'rozwiazana';
+
+  /** Nośność graniczna: przeguby plastyczne i moment M_pl każdego pręta, kNm. Pręt bez wpisu ma `MPL`. */
+  przeguby: Miejsce[];
+  mpl: Readonly<Record<string, number>>;
+
+  /** Drgania: masy, siła wymuszająca i postać, na którą patrzymy. null = wymuszenie. Puste masy = jedna tam, gdzie konstrukcja jest najbardziej podatna. */
+  masy: Masa[];
+  wymuszenie: { masa: number; kierunek: 'x' | 'y'; P: number; obroty: number };
+  postac: number | null;
+
   /** Więź do kontroli kinematycznej. null = pierwsza, która się nadaje. */
   kontrola: string | null;
   /** Która para stanów jest rozpisana w kroku ze współczynnikami: „1,2” albo „1,P”. */
@@ -45,22 +64,22 @@ interface StanEkranu {
   otwarte: string[];
 }
 
-const NA_START = { punkt: null, kierunek: null, redukcja: false, ciecia: [], zdjete: [], X: [], kontrola: null, para: '1,1', odsloniete: 0, powiekszenie: 1 } satisfies Partial<StanEkranu>;
+const NA_START = { punkt: null, kierunek: null, redukcja: false, ciecia: [], zdjete: [], X: [], z: [], wybranyStan: '1', element: null, pole: null, etap: 'calosc', przeguby: [], mpl: {}, masy: [], wymuszenie: { masa: 0, kierunek: 'y', P: 2, obroty: 300 }, postac: 0, kontrola: null, para: '1,1', odsloniete: 0, powiekszenie: 1 } satisfies Partial<StanEkranu>;
 
 export const usePrzemieszczenia = create<StanEkranu>(() => ({
   zrodlo: 'moja', kopia: null, zBelki: null, przeszlosc: [], przyszlosc: [], gest: null,
-  metoda: 'punkt', przyczyny: 'razem', oznaczenia: { uczelnia: 'poznan', poprzeczna: OZNACZENIA.poznan.poprzeczna }, nauka: false, otwarte: ['mnozenie', 'podstawowy'],
+  metoda: 'punkt', przyczyny: 'razem', oznaczenia: { uczelnia: 'poznan', poprzeczna: OZNACZENIA.poznan.poprzeczna }, nauka: false, otwarte: ['mnozenie', 'podstawowy', 'skn', 'powiazania', 'mechanizmy', 'stopnie'],
   ...NA_START,
 }));
 export const ustaw = usePrzemieszczenia.setState;
 
 export const otworzZadanie = (zrodlo: Zrodlo): void => ustaw({ zrodlo, kopia: null, zBelki: null, przeszlosc: [], przyszlosc: [], gest: null, przyczyny: 'razem', ...NA_START });
-export const wybierzMetode = (metoda: Metoda): void => ustaw({ metoda, odsloniete: 0, ciecia: [] });
+export const wybierzMetode = (metoda: Metoda): void => ustaw({ metoda, odsloniete: 0, ciecia: [], kontrola: null, para: '1,1' });
 
 const LIMIT = 100;
 
 /** Zmienia zadanie. Zmiany z tym samym `gest` cofają się razem. */
-export function zmienZadanie(teraz: Zadanie, zmiana: (z: Zadanie) => Zadanie, gest: string | null = null, zBelki: Projekt | null = null): void {
+export function zmienZadanie(teraz: Zadanie, zmiana: (z: Zadanie) => Zadanie, gest: string | null = null, zBelki: Tresc | null = null): void {
   ustaw((s) => ({
     kopia: zmiana(teraz), zBelki, gest, przyszlosc: [],
     przeszlosc: gest !== null && gest === s.gest ? s.przeszlosc : [...s.przeszlosc, s.kopia].slice(-LIMIT),

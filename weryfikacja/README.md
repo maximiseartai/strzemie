@@ -27,6 +27,8 @@ cd weryfikacja && uv run lico.py         # moment w licu i ze ściętym wierzcho
 npx tsx weryfikacja/porownaj-lico.ts
 cd weryfikacja && uv run przemieszczenia.py # metoda sił i przemieszczenia, ok. 2 s
 npx tsx weryfikacja/porownaj-przemieszczenia.ts
+cd weryfikacja && uv run metody.py       # metoda przemieszczeń, nośność graniczna i drgania, ok. 8 s
+npx tsx weryfikacja/porownaj-metody.ts
 cd weryfikacja && uv run stopa.py # naprężenia pod stopą, momenty i przebicie
 npx tsx weryfikacja/porownaj-stopa.ts
 cd weryfikacja && uv run strop.py # stropy i płyty: siły między elementami
@@ -50,6 +52,7 @@ Kod wyjścia porównania: 0 = zgodne, 1 = przekroczona tolerancja albo wielkoś�
 | `odniesienie/przegub.json` | 120 wsporników z doczepioną belką i 12 podwójnych wahadeł |
 | `odniesienie/lico.json` | 100 belek ciągłych z 230 podporami pośrednimi |
 | `odniesienie/przemieszczenia.json` | 160 belek, ram i kratownic z siłami, temperaturą i osiadaniami |
+| `odniesienie/metody.json` | po 60 belek i ram dla metody przemieszczeń klasycznie, macierzowo, nośności granicznej i drgań |
 | `roznica/` | drugi program do belek i losowe pomyłki dla `porownaj-roznica.ts`, wyniki w [docs/ROZNICA.md](../docs/ROZNICA.md) |
 | `belki.py`, `geometria.py` | generator zestawu, położenia prętów |
 | `przekroje.py`, `norma.py`, `statyka.py` | nakładki na biblioteki |
@@ -85,6 +88,24 @@ Zerowa różnica przy ścinaniu i rysach znaczy tylko, że oba zespoły tak samo
 | stopień niewyznaczalności | 160 | 0 | 0 |
 
 Siedem zadań z zajęć jest porównanych krok po kroku z rozwiązaniami prowadzących w `pakiety/metody/testy/zadania.test.ts`.
+
+## Metoda przemieszczeń, nośność graniczna i drgania
+
+`metody.py` nie układa macierzy sztywności i nie zna wzorów transformacyjnych ani mechanizmów. Siły bierze z równań równowagi i metody sił, przemieszczenia węzłów z pracy wirtualnej, a rᵢₖ z odwróconej macierzy podatności. Nośność graniczną liczy scipy: największy mnożnik, przy którym równania równowagi mają jeszcze rozwiązanie z |M| ≤ M_pl w 240 przekrojach każdego pręta. Dlatego jest o ułamek promila większa od dokładnej. Częstości wychodzą z podatności i mas.
+
+| Wielkość, po 60 układów | Porównań | Największa różnica | Tolerancja |
+|---|---:|---:|---:|
+| klasycznie: obroty i przesuwy z | 576 | < 0,00001% | 0,01% |
+| klasycznie: rᵢₖ | 216 | < 0,00001% | 0,01% |
+| klasycznie: M i N na końcach | 2052 | < 0,00001% | 0,01% |
+| macierzowo: wszystkie przemieszczenia q | 2538 | < 0,00001% | 0,01% |
+| macierzowo: M i N na końcach | 2043 | 0,00001% | 0,01% |
+| nośność graniczna ze statyki | 60 | 0,0014% | 0,02% |
+| nośność graniczna z najmniejszego mechanizmu | 60 | 0,0014% | 0,02% |
+| częstości drgań własnych | 135 | 0,001% | 0,1% |
+| amplituda przy wymuszeniu | 60 | 0,002% | 0,2% |
+
+Zadania z zajęć przeliczone krok po kroku są w `pakiety/metody/testy`. W dwóch źródłach liczby różnią się od dokładnych. W projekcie z drganiami belki z Poznania λ₂ i λ₃ są dobre, a ω₂ i ω₃ źle zamienione: ma być 46,53 i 133,37 rad/s, a nie 44,36 i 140,59. W wykładzie z dynamiki najmniejsza z trzech amplitud, 2,151·10⁻⁶ m, bierze się z macierzy zaokrąglonej do czterech cyfr, a dokładnie jest to 1,521·10⁻⁶ m.
 
 ## Linie wpływu, wzory w przedziałach i wymiarowanie
 
