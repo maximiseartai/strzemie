@@ -3,6 +3,7 @@ import type { GrupaPretow, Model, Obciazenie, PolaStanu, Reakcja, StanPrzekroju,
 import { wykorzystanie, zJednostka, type Wielkosc } from '../format.ts';
 import type { IdMapy } from '../stan/widok.ts';
 import { skalaPrzekroju, type Skala, type Wytrzymalosci } from './mapy.ts';
+import { nazwaKsztaltu, wymiaryZewnetrzne } from '../przekroj/nazwa.ts';
 import { probka, wPunkcie } from './pola.ts';
 import type { Wskazanie } from './wskazanie.ts';
 
@@ -217,7 +218,9 @@ export function podsumowanie({ model, pola, wytezenie, reakcje }: Kontekst): str
   const zdania = [
     `Belka ${zJednostka(belka.dlugosc, 'polozenie')}, przekrój ${przekroj.ksztalt === 'prostokat'
       ? `prostokątny ${przekroj.b} na ${przekroj.h} mm`
-      : `teowy o wysokości ${przekroj.h} mm, półka ${przekroj.bf} na ${przekroj.hf} mm ${przekroj.polka === 'gora' ? 'u góry' : 'u dołu'}, środnik ${przekroj.bw} mm`}.`,
+      : przekroj.ksztalt === 'teowy'
+        ? `teowy o wysokości ${przekroj.h} mm, półka ${przekroj.bf} na ${przekroj.hf} mm ${przekroj.polka === 'gora' ? 'u góry' : 'u dołu'}, środnik ${przekroj.bw} mm`
+        : `${nazwaKsztaltu(przekroj)} ${wymiaryZewnetrzne(przekroj)}`}.`,
     `Pręty: ${zbrojenie.prety.map((g) => `${g.liczba} średnicy ${g.srednica} ${{ dol: 'dołem', gora: 'górą', bok: 'po bokach' }[g.polozenie]}`).join(', ') || 'brak'}.`,
     `Strzemiona: ${zbrojenie.strzemiona.map((s) => `średnicy ${s.srednica} co ${s.rozstaw} mm od ${zakres({ x1: s.odX, x2: s.doX })}`).join(', ') || 'brak'}.`,
     `Podpory: ${belka.podpory.map((p) => {

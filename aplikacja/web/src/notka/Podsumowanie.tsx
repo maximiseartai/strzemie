@@ -10,6 +10,7 @@ import { Schemat } from '../przyklady/Schemat.tsx';
 import { PARAMETRY, zapiszParametr } from './parametry.tsx';
 import { Kawalki } from './Strony.tsx';
 import { miejscaPrzekrojow, wniosek, zakresX, type MiejscePrzekroju } from './tresc.ts';
+import { nazwaKsztaltu, wymiaryZewnetrzne } from '../przekroj/nazwa.ts';
 import { SkrotWarunkow } from './Warunki.tsx';
 import css from './notka.module.css';
 
@@ -64,7 +65,7 @@ function Dane({ projekt }: { projekt: Projekt }) {
   const prety = (polozenie: GrupaPretow['polozenie']) => zbrojenie.prety.filter((g) => g.polozenie === polozenie);
   return (
     <dl className={css.dane}>
-      <Pozycja nazwa="Przekrój">{s.ksztalt === 'prostokat' ? liczba(s.b, 'wymiar') : `teowy ${liczba(s.bw, 'wymiar')}`} × {zJednostka(s.h, 'wymiar')}, otulina {zJednostka(zbrojenie.otulina, 'wymiar')}, {srodowisko.ekspozycja}</Pozycja>
+      <Pozycja nazwa="Przekrój">{s.ksztalt === 'prostokat' ? wymiaryZewnetrzne(s) : `${nazwaKsztaltu(s)} ${s.ksztalt === 'teowy' ? `${liczba(s.bw, 'wymiar')} × ${zJednostka(s.h, 'wymiar')}` : wymiaryZewnetrzne(s)}`}, otulina {zJednostka(zbrojenie.otulina, 'wymiar')}, {srodowisko.ekspozycja}</Pozycja>
       <Pozycja nazwa="Materiały">{m.beton}, {m.stalPodluzna}{m.stalStrzemion === m.stalPodluzna ? '' : `, strzemiona ${m.stalStrzemion}`}</Pozycja>
       {(['dol', 'gora', 'bok'] as const).map((polozenie) => (prety(polozenie).length === 0 ? null : (
         <Pozycja key={polozenie} nazwa={`Pręty: ${NAZWA_POLOZENIA[polozenie].toLowerCase()}`}>

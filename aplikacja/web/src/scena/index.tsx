@@ -91,6 +91,6 @@ function polaZerowe(projekt: Projekt, n: number): PolaStanu {
   return {
     sily: { M: zero, V: zero, T: zero }, krzywizna: zero, ugiecie: zero, zarysowany: new Uint8Array(n),
     sigmaBetonuGora: zero, sigmaBetonuDol: zero, sigmaPretow: projekt.zbrojenie.prety.map(() => zero),
-    sigmaStrzemion: zero, rysa: zero, rozstawRys: zero, yOsi: zero.map(() => Number.NaN), katSkrecenia: zero,
+    sigmaStrzemion: zero, rysa: zero, rozstawRys: zero, rozstawRysSkosnych: zero, rysaSkosna: zero, yOsi: zero.map(() => Number.NaN), katSkrecenia: zero,
   };
 }

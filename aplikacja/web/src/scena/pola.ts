@@ -106,8 +106,7 @@ function zapiszRozkladIRysy(model: Model, pola: PolaStanu, h: number, dx: number
   const odT = new Float32Array(KOLUMNY);
   const pole = (t: Tablica, i: number) => miedzy(t[lewa[i]!]!, t[lewa[i]! + 1]!, udzial[i]!);
   // Naprężenie styczne od skręcania w ściance zastępczej. Służy tylko do decyzji, czy rysa jest spiralą.
-  const tef = geometria.A / geometria.u;
-  const oporSkrecania = (2 * (geometria.bw - tef) * (geometria.h - tef) * tef * model.beton.fctm) / 1e6;
+  const oporSkrecania = (geometria.rury(0)[0]!.oporBetonu * model.beton.fctm) / 1e6;
 
   let faza = 0;
   let najM = 0;

@@ -70,10 +70,10 @@ function najblizsze(xs: readonly number[], x: number): number {
 /** Idzie wzdłuż promienia przez beton i zwraca pierwszy pręt lub strzemię, a gdy ich nie ma, miejsce wejścia w beton. */
 export function trafBelke(cel: Cel, promien: Ray, naPiksel: number): Wskazanie | null {
   const { model, ciecie } = cel;
-  const { pasma } = model.geometria;
+  const { kawalki, szerokoscCalkowita } = model.geometria;
   const L = model.projekt.belka.dlugosc;
   const h = model.geometria.h / 1000;
-  const bMax = Math.max(...pasma.map((p) => p.b)) / 2000;
+  const bMax = Math.max(-szerokoscCalkowita.od, szerokoscCalkowita.do) / 1000;
   let zapas = 0;
   for (let i = 0; i < KOLUMNY; i++) zapas = Math.max(zapas, Math.abs(cel.dane[i * 4]!) * cel.skala);
   const pudlo = new Box3(new Vector3(-0.2 * h, -zapas - 0.01, -bMax), new Vector3(L + 0.2 * h, h + zapas, bMax));
@@ -96,7 +96,11 @@ export function trafBelke(cel: Cel, promien: Ray, naPiksel: number): Wskazanie |
     const t = start + (dlugosc * i) / kroki;
     doBelki(cel, promien.at(t, p), m);
     const y = m.y * 1000;
-    const wPrzekroju = m.x >= 0 && m.x <= L && pasma.some((q) => y >= q.y0 && y <= q.y1 && Math.abs(m.z) * 2000 <= q.b);
+    const wPrzekroju = m.x >= 0 && m.x <= L && kawalki.some((q) => {
+      const t = (y - q.y0) / (q.y1 - q.y0);
+      const z = m.z * 1000;
+      return t >= 0 && t <= 1 && z >= q.dol.od + (q.gora.od - q.dol.od) * t && z <= q.dol.do + (q.gora.do - q.dol.do) * t;
+    });
     if (!wPrzekroju) continue;
     if (m.x > ciecie) {
       bylPozaCieciem = true;

@@ -22,14 +22,14 @@ export default function Przekroj() {
   return (
     <>
       <div className={css.segmenty}>
-        <Segmenty nazwa="Kształt przekroju" wartosc={s.ksztalt} opcje={KSZTALTY} onZmiana={(k) => zmienRaz((p) => ({ ...p, przekroj: zmienKsztalt(p.przekroj, k) }))} />
+        <Segmenty nazwa="Kształt przekroju" wartosc={s.ksztalt as (typeof KSZTALTY)[number]['wartosc']} opcje={KSZTALTY} onZmiana={(k) => zmienRaz((p) => ({ ...p, przekroj: zmienKsztalt(p.przekroj, k) }))} />
       </div>
       {s.ksztalt === 'prostokat' ? (
         <>
           {pole(<>Szerokość <i>b</i></>, 'b', s.b, 100, 3000, (b) => ({ ...s, b }))}
           {pole(<>Wysokość <i>h</i></>, 'h', s.h, 100, 3000, (h) => ({ ...s, h }))}
         </>
-      ) : (
+      ) : s.ksztalt === 'teowy' ? (
         <>
           <div className={css.segmenty}>
             <Segmenty nazwa="Położenie półki" wartosc={s.polka} opcje={POLKI} onZmiana={(polka) => zmienRaz(zPrzekrojem({ ...s, polka }))} />
@@ -39,7 +39,7 @@ export default function Przekroj() {
           {pole(<>Półka <i>b</i><sub>eff</sub></>, 'bf', s.bf, s.bw, 6000, (bf) => ({ ...s, bf }))}
           {pole(<>Grubość <i>h</i><sub>f</sub></>, 'hf', s.hf, 40, s.h - 50, (hf) => ({ ...s, hf }))}
         </>
-      )}
+      ) : null}
     </>
   );
 }

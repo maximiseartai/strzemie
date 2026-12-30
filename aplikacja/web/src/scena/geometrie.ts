@@ -3,7 +3,7 @@ import {
   BoxGeometry, BufferGeometry, CylinderGeometry, Float32BufferAttribute, TorusGeometry, Vector3,
 } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import type { Pasmo } from '@strzemie/silnik';
+import type { Geometria, Punkt } from '@strzemie/silnik';
 import type { PunktOsi } from './zbrojenie.ts';
 
 const PODZIAL_BELKI = 128;
@@ -37,19 +37,19 @@ function siatka(nazwaDodatkowej: string, skladowe: number) {
   };
 }
 
-/** Obrys przekroju przeciwnie do ruchu wskazówek (z w prawo, y w górę), od prawego dolnego naroża. */
-export function obrys(pasma: readonly Pasmo[]): { y: number; z: number }[] {
-  const prawa = pasma.flatMap(({ y0, y1, b }) => [{ y: y0 / 1000, z: b / 2000 }, { y: y1 / 1000, z: b / 2000 }]);
-  return [...prawa, ...prawa.toReversed().map(({ y, z }) => ({ y, z: -z }))];
+/** Krawędzie betonu w metrach: obrys przeciwnie do ruchu wskazówek i otwór skrzynki w przeciwną stronę, żeby normalne patrzyły w pustkę. */
+function petle({ obrys, otwor }: Geometria): Punkt[][] {
+  const wMetrach = (punkty: readonly Punkt[]) => punkty.map(({ y, z }) => ({ y: y / 1000, z: z / 1000 }));
+  return otwor ? [wMetrach(obrys), wMetrach(otwor.toReversed())] : [wMetrach(obrys)];
 }
 
+const odcinki = (petla: readonly Punkt[]): [Punkt, Punkt][] => petla.map((a, i) => [a, petla[(i + 1) % petla.length]!]);
+
 /** Powierzchnia betonu. `aObwod` to droga po obwodzie przekroju, po której biegnie spirala rys. Na czołach jest ujemna. */
-export function geometriaBetonu(pasma: readonly Pasmo[], L: number): BufferGeometry {
+export function geometriaBetonu(g: Geometria, L: number): BufferGeometry {
   const s = siatka('aObwod', 1);
-  const punkty = obrys(pasma);
   let droga = 0;
-  punkty.forEach((a, i) => {
-    const b = punkty[(i + 1) % punkty.length]!;
+  petle(g).flatMap(odcinki).forEach(([a, b]) => {
     const dl = Math.hypot(b.y - a.y, b.z - a.z);
     if (dl === 0) return;
     const n: Trojka = [0, -(b.z - a.z) / dl, (b.y - a.y) / dl];
@@ -61,27 +61,25 @@ export function geometriaBetonu(pasma: readonly Pasmo[], L: number): BufferGeome
     }
     droga += dl;
   });
-  for (const [x, nx] of [[0, -1], [L, 1]] as const) dodajPrzekroj(s, pasma, x, nx);
+  for (const [x, nx] of [[0, -1], [L, 1]] as const) dodajPrzekroj(s, g, x, nx);
   return s.geometria();
 }
 
-function dodajPrzekroj(s: ReturnType<typeof siatka>, pasma: readonly Pasmo[], x: number, nx: number): void {
-  for (const { y0, y1, b } of pasma) {
-    const z = (b / 2000) * nx;
-    const n: Trojka = [nx, 0, 0];
-    s.czworokat(
-      s.wierzcholek([x, y0 / 1000, z], n, -1),
-      s.wierzcholek([x, y0 / 1000, -z], n, -1),
-      s.wierzcholek([x, y1 / 1000, -z], n, -1),
-      s.wierzcholek([x, y1 / 1000, z], n, -1),
-    );
+function dodajPrzekroj(s: ReturnType<typeof siatka>, { kawalki }: Geometria, x: number, nx: number): void {
+  const n: Trojka = [nx, 0, 0];
+  for (const { y0, y1, dol, gora } of kawalki) {
+    const naroza = [[y0, dol.do], [y0, dol.od], [y1, gora.od], [y1, gora.do]] as const;
+    const [a, b, c, d] = naroza.map(([y, z]) => s.wierzcholek([x, y / 1000, z / 1000], n, -1)) as [number, number, number, number];
+    // Czoło po drugiej stronie belki patrzy w przeciwną stronę, więc obiegamy je odwrotnie.
+    if (nx > 0) s.czworokat(a, b, c, d);
+    else s.czworokat(b, a, d, c);
   }
 }
 
 /** Wypełnienie przekroju w x = 0. Shader stawia je w miejscu cięcia. */
-export function geometriaPrzekroju(pasma: readonly Pasmo[]): BufferGeometry {
+export function geometriaPrzekroju(g: Geometria): BufferGeometry {
   const s = siatka('aObwod', 1);
-  dodajPrzekroj(s, pasma, 0, 1);
+  dodajPrzekroj(s, g, 0, 1);
   return s.geometria();
 }
 
@@ -91,32 +89,27 @@ function linie(punkty: number[]): BufferGeometry {
   return g;
 }
 
-function obwodka(pasma: readonly Pasmo[], x: number): number[] {
-  const punkty = obrys(pasma);
-  return punkty.flatMap((a, i) => {
-    const b = punkty[(i + 1) % punkty.length]!;
-    return [x, a.y, a.z, x, b.y, b.z];
-  });
-}
+const obwodka = (g: Geometria, x: number): number[] => petle(g).flatMap(odcinki).flatMap(([a, b]) => [x, a.y, a.z, x, b.y, b.z]);
 
-export function geometriaKrawedzi(pasma: readonly Pasmo[], L: number): BufferGeometry {
-  const podluzne = obrys(pasma).flatMap(({ y, z }) =>
+export function geometriaKrawedzi(g: Geometria, L: number): BufferGeometry {
+  const podluzne = petle(g).flat().flatMap(({ y, z }) =>
     Array.from({ length: PODZIAL_BELKI }, (_, k) => [
       (L * k) / PODZIAL_BELKI, y, z, (L * (k + 1)) / PODZIAL_BELKI, y, z,
     ]).flat());
-  return linie([...podluzne, ...obwodka(pasma, 0), ...obwodka(pasma, L)]);
+  return linie([...podluzne, ...obwodka(g, 0), ...obwodka(g, L)]);
 }
 
-export const geometriaObwodki = (pasma: readonly Pasmo[]): BufferGeometry => linie(obwodka(pasma, 0));
+export const geometriaObwodki = (g: Geometria): BufferGeometry => linie(obwodka(g, 0));
 
 /** Ramka wokół przekroju, która pokazuje miejsce cięcia. */
-export function geometriaRamki(pasma: readonly Pasmo[]): BufferGeometry {
-  const h = pasma.at(-1)!.y1 / 1000;
-  const b = Math.max(...pasma.map((p) => p.b)) / 1000;
+export function geometriaRamki({ h: wysokosc, szerokoscCalkowita: { od, do: dokad } }: Geometria): BufferGeometry {
+  const h = wysokosc / 1000;
+  const b = (dokad - od) / 1000;
+  const srodek = (od + dokad) / 2000;
   const luz = 0.07 * h;
   const g = 0.018 * h;
-  const pion = (z: number) => new BoxGeometry(g, h + 2 * luz + g, g).translate(0, h / 2, z);
-  const poziom = (y: number) => new BoxGeometry(g, g, b + 2 * luz + g).translate(0, y, 0);
+  const pion = (z: number) => new BoxGeometry(g, h + 2 * luz + g, g).translate(0, h / 2, srodek + z);
+  const poziom = (y: number) => new BoxGeometry(g, g, b + 2 * luz + g).translate(0, y, srodek);
   const czesci = [pion(-b / 2 - luz), pion(b / 2 + luz), poziom(-luz), poziom(h + luz)];
   const wynik = mergeGeometries(czesci);
   for (const c of czesci) c.dispose();

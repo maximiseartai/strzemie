@@ -7,6 +7,7 @@ import { maMoment, silaRozciagania, wysokoscUzyteczna, type Wiersz, type Wytrzym
 import {
   obrysBetonu, poleWykresu, ramionaWewnetrzne, sciezkaStrzemienia, skalaWykresu, utworzUklad, type Kolumna, type Uklad,
 } from './uklad.ts';
+import { szerokoscCalkowita } from './nazwa.ts';
 import css from './przekroj.module.css';
 
 interface Props {
@@ -39,7 +40,7 @@ export default function Rysunek({
   const obrys = obrysBetonu(ksztalt, u);
   const rozciaganaGora = samPrzekroj ? samPrzekroj === 'gora' : (przekroj?.M ?? 0) < 0;
   // Sam przekrój nie ma nagłówków kolumn, a rysunek na ekranie nie ma otuliny, więc obcinamy miejsce, które na nie czeka.
-  const [nad, pod] = ksztalt.ksztalt === 'prostokat' ? [6, 34] : ksztalt.polka === 'gora' ? [20, 34] : [34, 20];
+  const [nad, pod] = ksztalt.ksztalt !== 'teowy' ? [6, 34] : ksztalt.polka === 'gora' ? [20, 34] : [34, 20];
   const widok = samPrzekroj ? [0, u.gora - nad, u.przekroj.do, u.dol - u.gora + nad + pod] as const : [0, 0, u.szerokosc, u.wysokosc - 18] as const;
   const d = wysokoscUzyteczna(projekt, wiersze, rozciaganaGora);
   const zginany = przekroj !== null && maMoment(przekroj);
@@ -166,7 +167,9 @@ function Wymiary({ u, projekt, d, rozciaganaGora, uchwyt, zOtulina }: {
   u: Uklad; projekt: Projekt; d: number | null; rozciaganaGora: boolean; uchwyt: UchwytDymkow; zOtulina: boolean;
 }) {
   const { przekroj: p, zbrojenie: { otulina } } = projekt;
-  const lewa = u.z(0) - u.polSrodnika;
+  // Kątowy nie jest symetryczny względem osi z, więc środek rysunku liczymy z kolumny.
+  const srodek = (u.przekroj.od + u.przekroj.do) / 2;
+  const lewa = srodek - u.polSrodnika;
   // Otulina i szerokość środnika stoją po tej stronie, po której nie ma półki.
   const odwrocony = p.ksztalt === 'teowy' && p.polka === 'dol';
   const krawedz = odwrocony ? u.gora : u.dol;
@@ -194,8 +197,8 @@ function Wymiary({ u, projekt, d, rozciaganaGora, uchwyt, zOtulina }: {
         </>
       ) : null}
       <path d={linia(lewa, ySzerokosci, lewa + 2 * u.polSrodnika, ySzerokosci)} className={css.wymiar} />
-      <text x={u.z(0)} y={ySzerokosci + 4} className={css.podpis} textAnchor="middle">
-        {p.ksztalt === 'prostokat' ? 'b' : <>b<tspan dy="2.5" fontSize="9">w</tspan><tspan dy="-2.5"> </tspan></>} {liczba(p.ksztalt === 'prostokat' ? p.b : p.bw, 'wymiar')}
+      <text x={srodek} y={ySzerokosci + 4} className={css.podpis} textAnchor="middle">
+        {p.ksztalt === 'teowy' ? <>b<tspan dy="2.5" fontSize="9">w</tspan><tspan dy="-2.5"> </tspan></> : 'b'} {liczba(p.ksztalt === 'teowy' ? p.bw : szerokoscCalkowita(p), 'wymiar')}
       </text>
       {p.ksztalt === 'teowy' ? (
         <text x={u.z(0)} y={odwrocony ? u.dol + 14 : u.gora - 7} className={css.podpis} textAnchor="middle">

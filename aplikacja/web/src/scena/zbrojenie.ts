@@ -48,16 +48,18 @@ const LUK = 5;
 export function osieStrzemienia(model: Model, srednica: number, ramiona: number): PunktOsi[][] {
   const fi = srednica / 1000;
   const doOsi = model.projekt.zbrojenie.otulina / 1000 + fi / 2;
-  const a = model.geometria.bw / 2000 - doOsi;
   const y0 = doOsi;
   const y1 = model.geometria.h / 1000 - doOsi;
-  const r = Math.min(1.5 * fi, a / 2, (y1 - y0) / 4);
-  const osie: PunktOsi[][] = [];
-  for (let k = 0; k < Math.floor(ramiona / 2); k++) {
-    osie.push(petla(a * (1 - (2 * k) / (ramiona - 1)), y0, y1, r, fi, k * fi));
-  }
-  if (ramiona % 2 === 1) osie.push(spinka(y0, y1, r, fi, osie.length * fi));
-  return osie;
+  return model.geometria.srodniki.flatMap(({ z, b }) => {
+    const a = b / 2000 - doOsi;
+    const r = Math.min(1.5 * fi, a / 2, (y1 - y0) / 4);
+    const osie: PunktOsi[][] = [];
+    for (let k = 0; k < Math.floor(ramiona / 2); k++) {
+      osie.push(petla(a * (1 - (2 * k) / (ramiona - 1)), y0, y1, r, fi, k * fi));
+    }
+    if (ramiona % 2 === 1) osie.push(spinka(y0, y1, r, fi, osie.length * fi));
+    return osie.map((os) => os.map((p) => ({ ...p, z: p.z + z / 1000 })));
+  });
 }
 
 /** Łuk przeciwnie do ruchu wskazówek, kąty w stopniach, 0 = w stronę +z, 90 = w górę. */

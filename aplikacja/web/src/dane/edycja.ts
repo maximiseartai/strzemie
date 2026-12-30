@@ -1,6 +1,6 @@
 /** Zmiany belki wykonywane z panelu danych. Każda zwraca projekt zgodny ze schematem, więc zapis nigdy go nie odrzuci. */
 import {
-  zaokraglijX, type GrupaPretow, type Obciazenie, type Podpora, type Projekt, type Przekroj, type RodzajObciazenia, type StrefaStrzemion,
+  tenSamBeton, zaokraglijX, type GrupaPretow, type Obciazenie, type Podpora, type Projekt, type Przekroj, type RodzajObciazenia, type StrefaStrzemion,
 } from '@strzemie/silnik';
 import { useProjekt, zakonczGest, zmienProjekt } from '../stan/projekt.ts';
 import { zaznacz, type Zaznaczenie } from '../stan/widok.ts';
@@ -81,9 +81,10 @@ export function zmienDlugosc(p: Projekt, nowa: number): Projekt {
   };
 }
 
-export function zmienKsztalt(p: Przekroj, ksztalt: Przekroj['ksztalt']): Przekroj {
+export function zmienKsztalt(p: Przekroj, ksztalt: 'prostokat' | 'teowy'): Przekroj {
   if (p.ksztalt === ksztalt) return p;
   if (p.ksztalt === 'teowy') return { ksztalt: 'prostokat', b: p.bw, h: p.h };
+  if (p.ksztalt !== 'prostokat') return tenSamBeton(p, ksztalt).przekroj;
   return { ksztalt: 'teowy', bw: p.b, h: p.h, bf: p.b * 3, hf: Math.min(120, Math.round(p.h / 3)), polka: 'gora' };
 }
 

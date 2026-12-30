@@ -4,6 +4,7 @@ import {
   type GrupaPretow, type IdOddzialywania, type KlasaEkspozycji, type Obciazenie, type Parametry, type Projekt,
 } from '@strzemie/silnik';
 import { liczba, zJednostka } from '../format.ts';
+import { nazwaKsztaltu, wymiaryZewnetrzne } from '../przekroj/nazwa.ts';
 import type { IdGrupy } from './uwagi.ts';
 
 /** Średnice, które można kupić, mm. */
@@ -88,7 +89,7 @@ export const STRESZCZENIE: Record<IdGrupy, (p: Projekt) => string> = {
   belka: (p) => `${zJednostka(p.belka.dlugosc, 'polozenie')}, ${p.belka.podpory.length} ${odmiana(p.belka.podpory.length, 'podpora', 'podpory', 'podpór')}`,
   przekroj: ({ przekroj: s }) => (s.ksztalt === 'prostokat'
     ? `${liczba(s.b, 'wymiar')} × ${zJednostka(s.h, 'wymiar')}`
-    : `T ${liczba(s.bw, 'wymiar')} × ${zJednostka(s.h, 'wymiar')}`),
+    : s.ksztalt === 'teowy' ? `T ${liczba(s.bw, 'wymiar')} × ${zJednostka(s.h, 'wymiar')}` : `${nazwaKsztaltu(s)} ${wymiaryZewnetrzne(s)}`),
   materialy: (p) => `${p.materialy.beton}, ${p.materialy.stalPodluzna}`,
   zbrojenie: (p) => {
     const { prety, strzemiona } = p.zbrojenie;

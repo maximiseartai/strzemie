@@ -11,6 +11,7 @@ import { Dymki, utworzUchwyt } from './Dymki.tsx';
 import { czytnik, maMoment, silyWMiejscu, strefaStrzemion, wierszePretow, wytrzymalosci as policzWytrzymalosci } from './odczyt.ts';
 import Rysunek from './Rysunek.tsx';
 import { TabelaPretow, TabelaSil } from './Tabele.tsx';
+import { nazwaKsztaltu, wymiaryZewnetrzne } from './nazwa.ts';
 import { zapiszRysunek, type Format } from './zapisz.ts';
 import css from './przekroj.module.css';
 
@@ -128,7 +129,9 @@ const stanBetonu = (p: StanPrzekroju): string => (!maMoment(p) ? 'bez zginania' 
 const opisKsztaltu = ({ przekroj: p }: Projekt): string =>
   p.ksztalt === 'prostokat'
     ? `Przekrój ${liczba(p.b, 'wymiar')} × ${zJednostka(p.h, 'wymiar')}`
-    : `Przekrój teowy ${liczba(p.bw, 'wymiar')} × ${zJednostka(p.h, 'wymiar')}, półka ${liczba(p.bf, 'wymiar')} × ${zJednostka(p.hf, 'wymiar')}`;
+    : p.ksztalt === 'teowy'
+      ? `Przekrój teowy ${liczba(p.bw, 'wymiar')} × ${zJednostka(p.h, 'wymiar')}, półka ${liczba(p.bf, 'wymiar')} × ${zJednostka(p.hf, 'wymiar')}`
+      : `Przekrój ${nazwaKsztaltu(p)} ${wymiaryZewnetrzne(p)}`;
 
 const najwiekszaBezwzgledna = (t: Tablica | null): number =>
   t?.reduce((m, v) => (Number.isFinite(v) ? Math.max(m, Math.abs(v)) : m), 0) ?? 0;

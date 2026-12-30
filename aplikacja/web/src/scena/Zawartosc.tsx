@@ -166,9 +166,9 @@ function useUniformy({ zasoby, model, dane, mapa, skala, x, przeciety, przekroj,
 
 const Beton = memo(function Beton({ model, zasoby }: { model: Model; zasoby: Zasoby }) {
   const { przekroj, belka } = model.projekt;
-  const { pasma } = model.geometria;
-  const bryla = useZwalniane(() => geometriaBetonu(pasma, belka.dlugosc), [przekroj, belka.dlugosc]);
-  const krawedzie = useZwalniane(() => geometriaKrawedzi(pasma, belka.dlugosc), [przekroj, belka.dlugosc]);
+  const { geometria } = model;
+  const bryla = useZwalniane(() => geometriaBetonu(geometria, belka.dlugosc), [przekroj, belka.dlugosc]);
+  const krawedzie = useZwalniane(() => geometriaKrawedzi(geometria, belka.dlugosc), [przekroj, belka.dlugosc]);
   return (
     <>
       <mesh geometry={bryla} material={zasoby.materialy.betonTyl} frustumCulled={false} renderOrder={1} dispose={null} />
@@ -226,11 +226,11 @@ const StrzemionaTypu = memo(function StrzemionaTypu({ s, zasoby }: { s: Strzemio
 });
 
 const Przekroj = memo(function Przekroj({ model, zasoby, przeciety }: { model: Model; zasoby: Zasoby; przeciety: boolean }) {
-  const { pasma } = model.geometria;
+  const { geometria } = model;
   const zaleznosci = [model.projekt.przekroj];
-  const wypelnienie = useZwalniane(() => geometriaPrzekroju(pasma), zaleznosci);
-  const obwodka = useZwalniane(() => geometriaObwodki(pasma), zaleznosci);
-  const ramka = useZwalniane(() => geometriaRamki(pasma), zaleznosci);
+  const wypelnienie = useZwalniane(() => geometriaPrzekroju(geometria), zaleznosci);
+  const obwodka = useZwalniane(() => geometriaObwodki(geometria), zaleznosci);
+  const ramka = useZwalniane(() => geometriaRamki(geometria), zaleznosci);
   const m = zasoby.materialy;
   return (
     <>
