@@ -4,7 +4,7 @@ import {
   brzegPekniecia, ksztaltyCzesci, obrocPrzekroj, polowaZmiazdzenia, polozenieOdlamka, powiekszenieSkrecenia, punktCzesci, ruchZniszczenia, type OpcjeRuchu, type PrzebiegZniszczenia,
 } from '../src/zniszczenie/index.ts';
 import { losowe } from '../src/zniszczenie/pekniecie.ts';
-import { limitCzasu } from './szybkosc.ts';
+import { limitCzasu, mierz } from './szybkosc.ts';
 import { utwierdzona } from './pomoc.ts';
 
 const G = 9.81;
@@ -508,7 +508,7 @@ describe('skręcenie przed zniszczeniem', () => {
   });
 });
 
-it('liczy przebieg w mniej niż 50 ms', { retry: 2 }, () => {
+mierz('liczy przebieg w mniej niż 50 ms', { retry: 2 }, () => {
   const czasy = WSZYSTKIE.map(([nazwa, projekt]) => {
     const { model, proba } = zniszcz(projekt());
     const proby = Array.from({ length: 5 }, () => {

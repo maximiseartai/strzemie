@@ -38,6 +38,7 @@ Zmęczenie, sprężenie, otwory i podcięcia belki nie są liczone. Program nie 
 | 165 belek w pionie, 40 w przestrzeni, 160 na nowych podporach i z przegubami oraz 280 przekrojów policzonych bibliotekami Pythona innych autorów | `npm run weryfikacja` |
 | ponad 1000 belek policzonych osobnym programem, napisanym od zera bez czytania silnika | [weryfikacja/od-zera](weryfikacja/od-zera/README.md) |
 | 1238 belek zniszczonych w laboratoriach | `npx tsx weryfikacja/laboratorium/licz.ts` |
+| czas obliczeń | `npm run szybkosc` |
 | droga użytkownika w przeglądarce, na komputerze i telefonie | `npm run test:e2e`, za pierwszym razem po `npx playwright install chromium webkit` |
 
 ## Eksperyment: AI kontra program

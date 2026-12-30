@@ -5,7 +5,7 @@ import { dlugoscPreta, potracenie90, punktyKsztaltu, strzemieZamkniete } from '.
 import { wykazStali, type Pozycja, type Wykaz } from '../src/wykaz/pozycje.ts';
 import { rysunekDxf } from '../src/wykaz/rysunek.ts';
 import { belkaNaPodporach, liniowe, policz, swobodna, wspornik } from './pomoc.ts';
-import { limitCzasu } from './szybkosc.ts';
+import { limitCzasu, mierz } from './szybkosc.ts';
 
 const kgNaMetr = (fi: number) => (Math.PI * fi * fi * 7850) / 4e6;
 const pozycja = (w: Wykaz, rodzaj: Pozycja['rodzaj'], srednica: number): Pozycja => {
@@ -258,7 +258,7 @@ describe('rysunek DXF', () => {
 });
 
 describe('szybkość', () => {
-  it('wykaz i rysunek belki startowej: do 10 ms', { retry: 2 }, () => {
+  mierz('wykaz i rysunek belki startowej: do 10 ms', { retry: 2 }, () => {
     for (const f of [wykazStali, rysunekDxf]) {
       const czasy = Array.from({ length: 15 }, () => {
         const t = performance.now();

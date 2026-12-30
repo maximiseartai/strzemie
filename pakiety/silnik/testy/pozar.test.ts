@@ -9,7 +9,7 @@ import { przekrojeZredukowane, przekrojWOgniu } from '../src/pozar/przekroj.ts';
 import { nosnoscScinaniaWOgniu, nosnoscSkrecaniaWOgniu, punktStrzemienia } from '../src/pozar/scinanie.ts';
 import { nosnoscZginania as zginanieWOgniu } from '../src/pozar/zginanie.ts';
 import { nosnosciWzdluz, nosnoscScinania, nosnoscSkrecania, nosnoscZginania } from '../src/sgn/index.ts';
-import { limitCzasu } from './szybkosc.ts';
+import { limitCzasu, mierz } from './szybkosc.ts';
 import { przegubowe, utwierdzona } from './pomoc.ts';
 
 // --- Narzędzia ---
@@ -435,7 +435,7 @@ describe('ustawienia', () => {
 });
 
 describe('wydajność', () => {
-  it('po zmianie obciążenia nośność w czasie liczy się w 5 ms', { retry: 2 }, () => {
+  mierz('po zmianie obciążenia nośność w czasie liczy się w 5 ms', { retry: 2 }, () => {
     const p = nowyProjekt();
     pozar(p);
     const czasy = Array.from({ length: 30 }, (_, i) => {
