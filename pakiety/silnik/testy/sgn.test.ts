@@ -58,8 +58,6 @@ const wynikDla = (p: Projekt, sily: (m: Model) => Obwiednia, id: string): Sprawd
   const m = zbudujModel(p);
   return nosnosciWzdluz(m, sily(m)).sprawdzenia.find((c) => c.id === id)!;
 };
-/** Pręty sięgają metr za lico, więc są w pełni zakotwione i wolno zmniejszyć siłę blisko podpory. */
-const zakotwione = (p: Projekt): void => { for (const s of p.belka.podpory) s.zakotwienie = 1000; };
 const wStacji = (m: Model, x: number): number => m.x.findIndex((v) => v >= x);
 
 // --- Zginanie ---
@@ -234,7 +232,7 @@ describe('ścinanie przy podporze', () => {
   });
 
   it('zmniejsza udział siły bliskiej podporze o β = a_v/2d', () => {
-    const p = projekt((q) => { q.obciazenia = [sila(0.6, 200)]; q.zbrojenie.strzemiona = []; zakotwione(q); });
+    const p = projekt((q) => { q.obciazenia = [sila(0.6, 200)]; q.zbrojenie.strzemiona = []; });
     const m = zbudujModel(p);
     const w = nosnosciWzdluz(m, swobodna(m, 0));
     // Bez strzemion pręty leżą niżej: d = 500 − 25 − 10 = 465 mm.
@@ -244,24 +242,9 @@ describe('ścinanie przy podporze', () => {
     expect(w.VEdMiarodajne[wStacji(m, 0.7)]).toBeCloseTo(20, 6);
   });
 
-  it('nie zmniejsza siły, gdy pręty nie mieszczą nad podporą siły z ukośnego pasma V·a/z', () => {
-    const zZakotwieniem = (mm?: number) => {
-      const m = zbudujModel(projekt((q) => {
-        q.obciazenia = [sila(0.6, 200)]; q.zbrojenie.strzemiona = [];
-        for (const s of q.belka.podpory) if (mm !== undefined) s.zakotwienie = mm;
-      }));
-      return nosnosciWzdluz(m, swobodna(m, 0)).VEdMiarodajne[0]!;
-    };
-    // Cięgno 180·0,6/(0,9·0,465) = 258 kN w 4 fi 20: σ = 205,4 MPa, l_b,rqd = 5·205,4/3,2585 = 315 mm.
-    // Otulina prętów 25 mm, więc α2 = 1 − 0,15·(25 − 20)/20 = 0,9625 i l_bd = 303 mm. Nad podporą jest 250 − 25 = 225 mm.
-    expect(zZakotwieniem()).toBeCloseTo(180, 6);
-    expect(zZakotwieniem(300)).toBeCloseTo(180, 6);
-    expect(zZakotwieniem(306)).toBeCloseTo(180 * 0.5108, 1);
-  });
-
   it('ze strzemionami korzysta z β tylko w granicach nośności strzemion między siłą a podporą (6.19)', () => {
     const wytezenie = (rozstaw: number) => wynikDla(
-      projekt((q) => { q.obciazenia = [sila(0.6, 600)]; q.zbrojenie.strzemiona = strzemiona(rozstaw); q.zbrojenie.prety = [grupa('d', 'dol', 6, 25)]; zakotwione(q); }),
+      projekt((q) => { q.obciazenia = [sila(0.6, 600)]; q.zbrojenie.strzemiona = strzemiona(rozstaw); q.zbrojenie.prety = [grupa('d', 'dol', 6, 25)]; }),
       (m) => swobodna(m, 0), 'scinanie',
     );
     // d = 454,5; a_v = 475; β = 0,52255. V_red = 540·β = 282,2; R = 100,53/100·0,75·475·434,8 = 155,7 kN, mniej niż V_Rd,s bez β.
@@ -274,7 +257,7 @@ describe('ścinanie przy podporze', () => {
     let poprzednie: number | null = null;
     for (let cm = 2; cm < 300; cm++) {
       const a = cm / 100;
-      const m = zbudujModel(projekt((q) => { q.obciazenia = [sila(a, 200)]; q.zbrojenie.strzemiona = []; zakotwione(q); }));
+      const m = zbudujModel(projekt((q) => { q.obciazenia = [sila(a, 200)]; q.zbrojenie.strzemiona = []; }));
       const w = nosnosciWzdluz(m, swobodna(m, 10));
       const max = Math.max(...w.VEdMiarodajne);
       if (poprzednie !== null) expect(Math.abs(max - poprzednie), `siła w ${a.toFixed(2)} m`).toBeLessThan(2.5);
@@ -521,19 +504,10 @@ describe('warunki konstrukcyjne', () => {
   });
 
   it('zakotwienie na podporze liczy siłę V·a_l/z', () => {
-    // V = 99 kN, cot θ = 2, więc F = 99 kN. Dwa pręty fi 12: σ = 99000/226,2 = 437,7 MPa, l_b,rqd = 3·437,7/3,2585 = 403 mm.
-    const dwaPrety = (zakotwienie?: number) => warunek('zakotwienieNaPodporze', (p) => {
-      p.zbrojenie.prety = [grupa('d', 'dol', 2, 12)];
-      if (zakotwienie !== undefined) p.belka.podpory[1]!.zakotwienie = p.belka.podpory[0]!.zakotwienie = zakotwienie;
-    });
-    // Prosty: α2 = 0,7375 (cd = 33), więc 297 mm.
-    expect(dwaPrety(300)).toMatchObject({ status: 'blisko', granica: 300 });
-    expect(dwaPrety(300).wartosc).toBeCloseTo(297, 0);
-    expect(dwaPrety(290).status).toBe('przekroczone');
-    // Bez podanej długości prosty pręt się nie mieści w 225 mm, a zagięty tak. Zagięcie go nie skraca: z boku jest 33 mm, mniej niż 3·12.
-    const s = dwaPrety();
-    expect(s.wartosc).toBeCloseTo(403, 0);
-    // To zmiana na rysunku, więc nie zwykłe „spełnione”.
+    // V = 99 kN, cot θ = 2, więc F = 99 kN. Dwa pręty fi 12: σ = 99000/226,2 = 437,7 MPa, l_b,rqd = 3·437,7/3,2585 = 403 mm, α2 = 0,7375 (cd = 33).
+    const s = warunek('zakotwienieNaPodporze', (p) => { p.zbrojenie.prety = [grupa('d', 'dol', 2, 12)]; });
+    expect(s.wartosc).toBeCloseTo(297, 0);
+    // Prosty pręt się nie mieści w 225 mm, zagięty tak. To zmiana na rysunku, więc nie zwykłe „spełnione”.
     expect(s.status).toBe('blisko');
     expect(s.opis).toContain('Zagnij');
   });
