@@ -1,6 +1,6 @@
 /** Sztywne części belki między pęknięciami, z masą betonu i obciążenia, które na nich leży. SI: N, m, kg. */
-import { zamocowana } from '../podpory.ts';
 import type { Model } from '../model.ts';
+import { zamocowana } from '../podpory.ts';
 import type { Odcinek } from '../przekroj/geometria.ts';
 import { brzegPekniecia, srodekPekniecia } from './pekniecie.ts';
 import type { OpcjeRuchu, Pekniecie } from './typy.ts';

@@ -1,6 +1,6 @@
 /** Warunki konstrukcyjne belek wg 4.4.1, 8.2 i 9.2. Każdy warunek to jedna funkcja, która wybiera najgorsze miejsce na belce. */
-import { oparta, zamocowana } from '../podpory.ts';
 import { pracujacy, zaokraglijX, type Model, type Sekcja } from '../model.ts';
+import { oparta, zamocowana } from '../podpory.ts';
 import type { Geometria } from '../przekroj/geometria.ts';
 import { DOMYSLNE } from '../domyslne.ts';
 import { stanWKierunku } from '../przekroj/ukosnie.ts';

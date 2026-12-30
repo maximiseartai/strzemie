@@ -1,7 +1,7 @@
 /** Opór złącza w chwili zniszczenia: siły z próby rozłożone na beton, pręty i strzemiona. SI: N, m. */
-import { oparta } from '../podpory.ts';
 import { zaokraglijX, type Model } from '../model.ts';
 import { krzywaMK } from '../nieliniowa/krzywa-mk.ts';
+import { oparta } from '../podpory.ts';
 import type { PretWPrzekroju } from '../przekroj/prety.ts';
 import type { PolaStanu, Proba } from '../wyniki.ts';
 import type { Cialo, Ladunek } from './czesci.ts';

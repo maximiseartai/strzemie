@@ -2,8 +2,8 @@
  * Co się dzieje z prętami za licem podpory. Belka w programie kończy się na podporze, więc to, jak daleko pręty wchodzą
  * w ścianę albo słup, wynika z szerokości podpory albo z pola `zakotwienie`.
  */
-import { oparta, trzyma, zamocowana } from '../podpory.ts';
 import { zaokraglijX, type Model, type Sekcja } from '../model.ts';
+import { oparta, trzyma, zamocowana } from '../podpory.ts';
 import { najwiekszeStrzemie, poleKola } from '../przekroj/prety.ts';
 import type { Podpora } from '../schemat.ts';
 import type { Analiza, Krok, Obwiednia, Sprawdzenie } from '../wyniki.ts';

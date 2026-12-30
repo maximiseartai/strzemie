@@ -1,7 +1,7 @@
 /** Gdzie belka może pęknąć: główne pęknięcie z próby i przekroje, które puszczą po nim. */
-import { oparta, zamocowana } from '../podpory.ts';
 import { zaokraglijX, type Model } from '../model.ts';
 import { krzywaMK } from '../nieliniowa/krzywa-mk.ts';
+import { oparta, zamocowana } from '../podpory.ts';
 import { ostatniaStacja, pierwszaStacja } from '../statyka/uklad.ts';
 import type { PolaStanu, Proba, Tablica, Zniszczenie } from '../wyniki.ts';
 import type { Mechanizm, Pekniecie } from './typy.ts';

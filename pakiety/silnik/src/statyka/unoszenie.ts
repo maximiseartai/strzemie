@@ -1,7 +1,7 @@
 /** Podpora, która zwykle tylko podpiera, nie utrzyma belki, gdy ta chce się od niej oderwać. */
-import { zamocowana } from '../podpory.ts';
 import { DOMYSLNE } from '../domyslne.ts';
 import type { Model } from '../model.ts';
+import { zamocowana } from '../podpory.ts';
 import { nieDotyczy, pl, sprawdzenie, tex } from '../sgn/wspolne.ts';
 import type { Podpora } from '../schemat.ts';
 import type { Krok, Reakcja, Sprawdzenie, Uwaga } from '../wyniki.ts';

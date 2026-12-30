@@ -2,8 +2,8 @@
  * Obciążenie belki w pożarze: kombinacja wyjątkowa bez współczynników bezpieczeństwa,
  * E_d,fi = ΣG_k + ψ_1·Q_k,1 + Σψ_2,i·Q_k,i, PN-EN 1991-1-2, 4.3.1. Sam pożar sił nie zwiększa, 2.4.2.
  */
-import { zamocowana } from '../podpory.ts';
 import { zaokraglijX, type Model } from '../model.ts';
+import { zamocowana } from '../podpory.ts';
 import type { Przypadek } from '../statyka/belka.ts';
 import { obwiedniaSgn } from '../statyka/kombinacje.ts';
 import type { Obwiednia, Tablica } from '../wyniki.ts';

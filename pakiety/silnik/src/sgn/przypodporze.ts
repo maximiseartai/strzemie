@@ -2,8 +2,8 @@
  * Siła poprzeczna przy podporach, 6.2.1(8) i 6.2.2(6). Obciążenie blisko podpory schodzi do niej wprost przez beton,
  * więc strzemiona liczymy na mniejszą siłę niż ta z wykresu. Zmiażdżenie betonu sprawdzamy zawsze na pełną siłę w licu.
  */
-import { niosace, oparta, zamocowana } from '../podpory.ts';
 import { zaokraglijX, type Model, type StrzemionaSekcji } from '../model.ts';
+import { niosace, oparta, zamocowana } from '../podpory.ts';
 import { poleKola } from '../przekroj/prety.ts';
 import { miejscaStrzemion } from '../strzemiona.ts';
 import type { Obwiednia, Tablica } from '../wyniki.ts';

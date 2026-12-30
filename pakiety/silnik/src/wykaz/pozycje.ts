@@ -4,9 +4,9 @@
  * Położenia prętów pochodzą z modelu, a miejsca strzemion ze `strzemiona.ts`, czyli te same, które sprawdzają warunki. Model kończy belkę w osi podpory
  * albo w licu ściany, a prawdziwy pręt idzie dalej, więc dodajemy to, co wchodzi w podporę, zagięcia i zakłady.
  */
-import { trzyma, zamocowana } from '../podpory.ts';
 import { analizuj } from '../analizuj.ts';
 import { zaokraglijX, type Model } from '../model.ts';
+import { trzyma, zamocowana } from '../podpory.ts';
 import { strzemionaPolek, strzemionaSrodnikow, type Punkt, type Strona } from '../przekroj/geometria.ts';
 import { poleKola } from '../przekroj/prety.ts';
 import type { GatunekStali, GrupaPretow, Podpora, Projekt } from '../schemat.ts';

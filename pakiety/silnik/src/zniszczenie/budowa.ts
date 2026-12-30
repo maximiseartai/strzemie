@@ -1,6 +1,6 @@
 /** Z modelu i wyniku próby robi układ sztywnych części, złączy, podpór i obciążeń. SI: N, m, kg. */
-import { oparta, zamocowana } from '../podpory.ts';
 import { zaokraglijX, type Model } from '../model.ts';
+import { oparta, zamocowana } from '../podpory.ts';
 import type { Proba } from '../wyniki.ts';
 import { utworzCialo, rozlozObciazenia, obciazeniaGraniczne, type Cialo } from './czesci.ts';
 import { ksztalty } from './ksztalt.ts';
@@ -60,7 +60,7 @@ export function zbudujUklad(model: Model, proba: Proba, opcje: OpcjeRuchu, los: 
   const L = projekt.belka.dlugosc;
   const pola = proba.kroki.at(-1)!.pola;
   const mechanizm = rozpoznaj(model, proba);
-  const podpory = [...projekt.belka.podpory].sort((a, b) => a.x - b.x);
+  const podpory = projekt.belka.podpory.filter((p) => oparta(p) || zamocowana(p)).sort((a, b) => a.x - b.x);
   const scianaL = zamocowana(podpory[0]!) && podpory[0]!.x === 0;
   const scianaP = zamocowana(podpory.at(-1)!) && zaokraglijX(podpory.at(-1)!.x) === zaokraglijX(L);
   const nadmiar = podpory.reduce((s, p) => s + (zamocowana(p) ? 2 : 1), 0) - 2;

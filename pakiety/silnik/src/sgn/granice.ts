@@ -3,8 +3,8 @@
  * belka zbyt krótka, zbyt smukła w planie, zgniatana nad podporą, obciążona od dołu albo bez prętów, które norma i tak każe dać.
  * Każdy warunek to jedna funkcja, która wybiera najgorsze miejsce i na żądanie zapisuje kroki.
  */
-import { oparta, zamocowana } from '../podpory.ts';
 import { zaokraglijX, type Model, type Sekcja } from '../model.ts';
+import { oparta, zamocowana } from '../podpory.ts';
 import type { Geometria } from '../przekroj/geometria.ts';
 import { poleKola } from '../przekroj/prety.ts';
 import type { Obciazenie, Podpora } from '../schemat.ts';

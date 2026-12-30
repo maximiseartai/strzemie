@@ -2,9 +2,9 @@
  * Rysunek zbrojenia belki: widok z boku, przekroje, pręty wyciągnięte pod belką i wykaz stali. Wszystko w milimetrach, w skali 1:1.
  * Napisy mają taką wysokość, żeby na wydruku 1:20 miały 2,5 mm.
  */
-import { oparta, zamocowana } from '../podpory.ts';
 import { analizuj } from '../analizuj.ts';
 import type { Model, Sekcja } from '../model.ts';
+import { oparta, zamocowana } from '../podpory.ts';
 import type { Geometria } from '../przekroj/geometria.ts';
 import type { GrupaPretow, Podpora, Projekt } from '../schemat.ts';
 import { pl } from '../sgn/wspolne.ts';

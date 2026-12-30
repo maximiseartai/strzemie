@@ -1,10 +1,9 @@
 /** Co trzeba powiedzieć o podporach i przegubach, zanim ktoś uwierzy w wynik: czego program przy nich nie sprawdza i co przyjął. */
+import { zaokraglijX, type Model } from '../model.ts';
 import { oparta, RODZAJE_PRZEGUBOW, rodzajPrzegubu, trzyma, zamocowana, type Wiez } from '../podpory.ts';
 import { spietaWzdluz } from '../przekroj/kierunek.ts';
 import { pl } from '../sgn/wspolne.ts';
-import type { Model } from '../model.ts';
 import type { Obwiednia, Uwaga } from '../wyniki.ts';
-import { zaokraglijX } from '../model.ts';
 import { przypadkiPodstawowe } from './belka.ts';
 import { obwiedniaSgn } from './kombinacje.ts';
 import { czesciWzdluz } from './niezmiennosc.ts';
@@ -55,7 +54,7 @@ export function uwagiPodpor(model: Model, sgn: Obwiednia): Uwaga[] {
   if (spietaWzdluz(projekt) && !projekt.obciazenia.some((o) => o.rodzaj === 'temperatura' && (o.rownomierna ?? 0) !== 0)) {
     uwagi.push({
       poziom: 'informacja', pole: 'belka.podpory',
-      tresc: 'Dwie podpory trzymają belkę wzdłuż, więc skurcz i ochłodzenie będą ją rozciągać. Program tej siły sam nie dolicza (2.3.3). Zmień jedną podporę na przesuwną albo dodaj obciążenie temperaturą.',
+      tresc: 'Dwie podpory trzymają belkę wzdłuż, więc skurcz i ochłodzenie będą ją rozciągać. Program tej siły nie dolicza, co norma dopuszcza w budynku z dość gęstymi dylatacjami (2.3.3(3)). W pozostałych zmień jedną podporę na przesuwną albo dodaj obciążenie temperaturą.',
     });
   }
 

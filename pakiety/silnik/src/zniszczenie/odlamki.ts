@@ -2,8 +2,8 @@
  * Kawałki betonu, które odpadają: pokruszona strefa ściskana, otulina oderwana przez pręty, naroże ukręconej belki i drobne okruchy.
  * Ich łączna objętość to dokładnie beton, którego brakuje w częściach. Lot jest balistyczny, więc każde położenie liczy się wprost z czasu.
  */
-import { zamocowana } from '../podpory.ts';
 import type { Model } from '../model.ts';
+import { zamocowana } from '../podpory.ts';
 import { srodekPekniecia } from './pekniecie.ts';
 import type { Czesc, Odlamek, OdcinekLotu, Pekniecie } from './typy.ts';
 import { MM, odcinkiBetonu, szerokosc } from './wspolne.ts';

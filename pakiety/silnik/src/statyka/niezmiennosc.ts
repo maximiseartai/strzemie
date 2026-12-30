@@ -31,14 +31,14 @@ const rzut = ({ dlugosc, podpory, przeguby = [] }: Belka, plaszczyzna: Plaszczyz
 /** Ruch bez oporu: przesunięcie lewego końca i obrót każdej tarczy. */
 type Ruch = Float64Array;
 
-const krancePar = ({ L, przeguby }: WPlaszczyznie): [number, number][] => {
+const kranceTarcz = ({ L, przeguby }: WPlaszczyznie): [number, number][] => {
   const granice = [0, ...przeguby.map((g) => g.x), L];
   return granice.slice(1).map((b, i) => [granice[i]!, b]);
 };
 
 /** Baza ruchów, których nic nie blokuje. Pusta = belka stoi. */
 function wolneRuchy(b: WPlaszczyznie): Ruch[] {
-  const tarcze = krancePar(b);
+  const tarcze = kranceTarcz(b);
   const n = 2 * tarcze.length;
   const wiersze: Float64Array[] = [];
   /** Ugięcie tarczy `k` w miejscu `x`, wszystko względem długości belki. */
@@ -140,7 +140,7 @@ export function znajdzMechanizm(belka: Belka, plaszczyzna: Plaszczyzna): Mechani
   const ruchy = wolneRuchy(b);
   const [ruch] = ruchy;
   if (!ruch) return null;
-  const tarcze = krancePar(b);
+  const tarcze = kranceTarcz(b);
   const rusza = tarcze.map((_, k) => Math.abs(ruch[2 * k]!) > ZERO || Math.abs(ruch[2 * k + 1]!) > ZERO);
   const pierwsza = rusza.indexOf(true);
   let ostatnia = pierwsza;

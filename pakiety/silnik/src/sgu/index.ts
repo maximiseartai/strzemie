@@ -2,9 +2,9 @@
  * Sprawdzenia stanów granicznych użytkowalności wg rozdziału 7 PN-EN 1992-1-1 z polskim załącznikiem krajowym.
  * Każde bierze najgorszy układ obciążeń dla swojego miejsca (`uklady.ts`), a ślad mówi, który to układ.
  */
-import { oparta } from '../podpory.ts';
 import { DOMYSLNE } from '../domyslne.ts';
 import type { Model, Sekcja } from '../model.ts';
+import { oparta } from '../podpory.ts';
 import { indeksNajwiekszego, nieDotyczy, pl, sprawdzenie, tex, wGore, type Strona } from '../sgn/wspolne.ts';
 import type { Przypadek } from '../statyka/belka.ts';
 import { najgorszyUkladStanu } from '../statyka/kombinacje.ts';

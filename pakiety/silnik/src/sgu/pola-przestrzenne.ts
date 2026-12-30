@@ -1,6 +1,6 @@
 /** Pola wzdłuż belki, która zgina się w dwóch płaszczyznach albo ma siłę podłużną. Odpowiednik `pola.ts` na płaszczyźnie odkształceń. */
-import { trzyma, zamocowana } from '../podpory.ts';
 import type { Model, Sekcja } from '../model.ts';
+import { trzyma, zamocowana } from '../podpory.ts';
 import { podporaWBok, type Plaszczyzna } from '../przekroj/kierunek.ts';
 import { prawoSkrecania, type PrawoSkrecania } from '../nieliniowa/skrecanie.ts';
 import { punktGraniczny, type Obciazenie, type Odksztalcenia } from '../przekroj/ukosnie.ts';

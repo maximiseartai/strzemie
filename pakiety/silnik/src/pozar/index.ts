@@ -4,9 +4,9 @@
  * Norma daje dwie równoprawne drogi, 4.1(1): tablice i obliczenie. Program liczy obie i nigdy ich nie uśrednia.
  * Wymaganie jest spełnione, gdy spełnia je którakolwiek.
  */
-import { trzyma, zamocowana } from '../podpory.ts';
 import { nazwaBetonu } from '../materialy.ts';
 import type { Model } from '../model.ts';
+import { trzyma, zamocowana } from '../podpory.ts';
 import { ilePretow, srednicaStrony } from '../sgn/konstrukcja.ts';
 import type { Strona } from '../sgn/index.ts';
 import { nieDotyczy, pl, polePretow, sprawdzenie, tex } from '../sgn/wspolne.ts';
