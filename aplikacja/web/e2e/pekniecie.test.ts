@@ -87,7 +87,7 @@ test('belka utwierdzona w obu ścianach też pęka na oczach, zamiast zostawić 
   for (const p of ['A', 'B']) {
     await page.getByRole('button', { name: new RegExp(`^Podpora ${p}, `) }).click();
     await page.getByRole('combobox', { name: 'Rodzaj' }).click();
-    await page.getByRole('option', { name: /^Utwierdz/ }).click();
+    await page.getByRole('option', { name: 'Utwierdzenie', exact: true }).click();
   }
   await zamknijGrupe(page);
   await otworzGrupe(page, 'Obciążenia');
