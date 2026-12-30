@@ -13,6 +13,8 @@ cd weryfikacja && uv run przestrzenne.py  # belki zginane w dwóch płaszczyznac
 npx tsx weryfikacja/porownaj-przestrzenne.ts
 cd weryfikacja && uv run rdzen.py         # rdzeń i charakterystyki 280 przekrojów
 npx tsx weryfikacja/porownaj-rdzen.ts
+cd weryfikacja && uv run podpory.py       # wszystkie rodzaje podpór i przeguby, ok. 1 s
+npx tsx weryfikacja/porownaj-podpory.ts
 ```
 
 `npm run weryfikacja` uruchamia wszystkie porównania.
@@ -26,6 +28,7 @@ Kod wyjścia porównania: 0 = zgodne, 1 = przekroczona tolerancja albo wielkoś�
 | `odniesienie/reakcje.json` | reakcje od każdego obciążenia osobno, także stałych pociętych na przęsła |
 | `odniesienie/zgodnosc.json` | wersje bibliotek, wzory zamknięte, różnice między bibliotekami |
 | `odniesienie/przestrzenne.json` | 40 belek z obciążeniem z boku, pod kątem i wzdłuż, razem z wartościami odniesienia |
+| `odniesienie/podpory.json` | 160 belek na dowolnych podporach i z przegubami oraz 80 układów, które nie stoją |
 | `belki.py`, `geometria.py` | generator zestawu, położenia prętów |
 | `przekroje.py`, `norma.py`, `statyka.py` | nakładki na biblioteki |
 
@@ -62,6 +65,24 @@ Zerowa różnica przy ścinaniu i rysach znaczy tylko, że oba zespoły tak samo
 - Nośności ukośnej z concreteproperties nie używamy. W kątowniku i teowniku daje do 1,5% mniej niż structuralcodes, a sumowanie po siatce 1 mm potwierdza structuralcodes.
 - Podział momentów na podpory liczymy ze sztywności samego betonu, a ugięcie belki bez rys razem z prętami. Tak samo robi silnik.
 - Ścinania w dwóch kierunkach, drugiego rzędu i rys na bokach żadna z tych bibliotek nie liczy. Sprawdzają je przykłady z podręczników i badania w `pakiety/silnik/testy/przestrzen-*.test.ts`.
+
+## Podpory i przeguby
+
+`podpory.py` losuje (ziarno 19) 80 belek statycznie wyznaczalnych, 80 niewyznaczalnych i 80 układów, które stać nie mogą. Trafiają się w nich wszystkie rodzaje podpór, także sprężyste we wszystkich trzech ruchach, osiadania i cztery rodzaje przegubów.
+
+| Wielkość | Skąd | Największa odchyłka silnika | Tolerancja |
+|---|---|---:|---:|
+| M | PyNite | 0,015% | 0,1% |
+| V | PyNite | 0,005% | 0,1% |
+| ugięcie | PyNite | 0,019% | 0,1% |
+| N, reakcje w pionie i wzdłuż, momenty podpór | PyNite | poniżej 0,0001% | 0,1% |
+| stopień niewyznaczalności | r − 3 − p | 0 | 0 |
+| czy układ stoi, ile więzi brakuje, czy jest chwiejny | rząd macierzy więzi z numpy | 0 | 0 |
+
+- PyNite 3.4.0 przy zwolnionej sile poprzecznej ma dobre siły, ale ugięcie końca pręta prowadzi do węzła za łyżwą i gubi przesunięcie. Dla takich prętów `podpory.py` całkuje krzywiznę z momentu PyNite.
+- Znak momentu podpory w PyNite jest przeciwny do kontraktu silnika, w którym to skok wykresu M przy przejściu w prawo.
+- Temperatury w PyNite nie ma. Sprawdzają ją wzory zamknięte w `pakiety/silnik/testy/podpory-wzory.test.ts`.
+- `belki.json` i `przestrzenne.json` zostały w zapisie sprzed zestawów więzi, więc każde porównanie sprawdza też wczytanie starego pliku.
 
 ## Założenia ustawione jawnie
 
