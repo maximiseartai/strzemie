@@ -31,6 +31,10 @@ export interface Stal {
   epsUk: number;
   Es: number;
   zebrowana: boolean;
+  /** Klasa wg PN-B-03264, tak opisują stal dawne projekty. */
+  klasaPN: string;
+  /** Gatunek wycofany, tylko do oceny istniejących belek. */
+  dawna: boolean;
 }
 
 export function betonKlasy(klasa: KlasaBetonu): Beton {
@@ -39,6 +43,7 @@ export function betonKlasy(klasa: KlasaBetonu): Beton {
   const fctm = fck <= 50 ? 0.3 * fck ** (2 / 3) : 2.12 * Math.log(1 + fcm / 10);
   const wysoki = fck > 50;
   const reszta = ((90 - fck) / 100) ** 4;
+  const epsCu2 = wysoki ? 2.6 + 35 * reszta : 3.5;
   return {
     klasa,
     fck,
@@ -49,11 +54,12 @@ export function betonKlasy(klasa: KlasaBetonu): Beton {
     Ecm: 22_000 * (fcm / 10) ** 0.3,
     epsC1: Math.min(0.7 * fcm ** 0.31, 2.8) / 1000,
     epsCu1: (wysoki ? 2.8 + 27 * ((98 - fcm) / 100) ** 4 : 3.5) / 1000,
-    epsC2: (wysoki ? 2 + 0.085 * (fck - 50) ** 0.53 : 2) / 1000,
-    epsCu2: (wysoki ? 2.6 + 35 * reszta : 3.5) / 1000,
+    // Dla C90/105 wzór daje epsC2 o włos większe od epsCu2.
+    epsC2: Math.min(wysoki ? 2 + 0.085 * (fck - 50) ** 0.53 : 2, epsCu2) / 1000,
+    epsCu2: epsCu2 / 1000,
     n: wysoki ? 1.4 + 23.4 * reszta : 2,
     epsC3: (wysoki ? 1.75 + (0.55 * (fck - 50)) / 40 : 1.75) / 1000,
-    epsCu3: (wysoki ? 2.6 + 35 * reszta : 3.5) / 1000,
+    epsCu3: epsCu2 / 1000,
     lambda: wysoki ? 0.8 - (fck - 50) / 400 : 0.8,
     eta: wysoki ? 1 - (fck - 50) / 200 : 1,
   };
@@ -61,17 +67,30 @@ export function betonKlasy(klasa: KlasaBetonu): Beton {
 
 const ES = 200_000;
 
-/** Gatunki historyczne służą do oceny istniejących belek. Źródła w research/02-materialy-sgu-nieliniowosc.md. */
+const stal = (
+  gatunek: GatunekStali, klasaPN: string, fyk: number, k: number, epsUk: number, powierzchnia: 'zebrowana' | 'gladka' = 'zebrowana',
+): Stal => ({
+  gatunek, klasaPN, fyk, k, epsUk, Es: ES, zebrowana: powierzchnia === 'zebrowana', dawna: false,
+});
+const dawna = (...dane: Parameters<typeof stal>): Stal => ({ ...stal(...dane), dawna: true });
+
+/** Źródła wartości: research/dane/stal.json. Dla dawnych gatunków epsUk to dolna granica z normy, nie pomiar. */
 export const STALE: Record<GatunekStali, Stal> = {
-  B500A: { gatunek: 'B500A', fyk: 500, k: 1.05, epsUk: 0.025, Es: ES, zebrowana: true },
-  B500B: { gatunek: 'B500B', fyk: 500, k: 1.08, epsUk: 0.05, Es: ES, zebrowana: true },
-  B500C: { gatunek: 'B500C', fyk: 500, k: 1.15, epsUk: 0.075, Es: ES, zebrowana: true },
-  B500SP: { gatunek: 'B500SP', fyk: 500, k: 1.15, epsUk: 0.08, Es: ES, zebrowana: true },
-  RB500W: { gatunek: 'RB500W', fyk: 500, k: 1.08, epsUk: 0.05, Es: ES, zebrowana: true },
-  '34GS': { gatunek: '34GS', fyk: 410, k: 1.05, epsUk: 0.05, Es: ES, zebrowana: true },
-  '18G2': { gatunek: '18G2', fyk: 355, k: 1.05, epsUk: 0.05, Es: ES, zebrowana: true },
-  St3SX: { gatunek: 'St3SX', fyk: 240, k: 1.05, epsUk: 0.05, Es: ES, zebrowana: false },
-  St0S: { gatunek: 'St0S', fyk: 220, k: 1.05, epsUk: 0.05, Es: ES, zebrowana: false },
+  B500A: stal('B500A', 'A-IIIN', 500, 1.05, 0.025),
+  B500B: stal('B500B', 'A-IIIN', 500, 1.08, 0.05),
+  B500C: stal('B500C', 'A-IIIN', 500, 1.15, 0.075),
+  B500SP: stal('B500SP', 'A-IIIN', 500, 1.15, 0.08),
+  RB500W: stal('RB500W', 'A-IIIN', 500, 1.08, 0.05),
+  BSt500S: stal('BSt500S', 'A-IIIN', 500, 1.08, 0.05),
+  'St0S-b': dawna('St0S-b', 'A-0', 220, 1.364, 0.05, 'gladka'),
+  'St3SX-b': dawna('St3SX-b', 'A-I', 240, 1.333, 0.05, 'gladka'),
+  St50B: dawna('St50B', 'A-II', 355, 1.352, 0.05),
+  '18G2-b': dawna('18G2-b', 'A-II', 355, 1.352, 0.05),
+  '20G2Y-b': dawna('20G2Y-b', 'A-II', 355, 1.352, 0.05),
+  '25G2S': dawna('25G2S', 'A-III', 395, 1.342, 0.05),
+  '35G2Y': dawna('35G2Y', 'A-III', 410, 1.341, 0.05),
+  '34GS': dawna('34GS', 'A-III', 410, 1.341, 0.05),
+  '20G2VY-b': dawna('20G2VY-b', 'A-IIIN', 490, 1.204, 0.025),
 };
 
 export const stalGatunku = (gatunek: GatunekStali): Stal => STALE[gatunek];

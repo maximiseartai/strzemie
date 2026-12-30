@@ -18,8 +18,10 @@ export const KLASY_BETONU = [
   'C45/55', 'C50/60', 'C55/67', 'C60/75', 'C70/85', 'C80/95', 'C90/105',
 ] as const;
 
+/** Najpierw gatunki produkowane dziś, potem dawne, spotykane w istniejących belkach. */
 export const GATUNKI_STALI = [
-  'B500A', 'B500B', 'B500C', 'B500SP', 'RB500W', '34GS', '18G2', 'St3SX', 'St0S',
+  'B500A', 'B500B', 'B500C', 'B500SP', 'RB500W', 'BSt500S',
+  'St0S-b', 'St3SX-b', 'St50B', '18G2-b', '20G2Y-b', '25G2S', '35G2Y', '34GS', '20G2VY-b',
 ] as const;
 
 export const KLASY_EKSPOZYCJI = [
