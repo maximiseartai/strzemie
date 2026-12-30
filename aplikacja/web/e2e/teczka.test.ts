@@ -2,7 +2,7 @@
 import type { Page } from '@playwright/test';
 import { zTeczka, type Teczka } from '@strzemie/strop';
 import { wroclaw } from '../../../pakiety/strop/testy/pomoc.ts';
-import { expect, odpowiedz, otworzWidok, przeciagnij, test, wpisz, zMenu, type Serwer } from './zaplecze.ts';
+import { expect, KLATKA, odpowiedz, otworzWidok, przeciagnij, test, wpisz, zMenu, type Serwer } from './zaplecze.ts';
 
 test.use({ pierwszyRaz: true });
 
@@ -157,7 +157,7 @@ test('siła, linia i grubość idą za ręką w jednej klatce', async ({ page, i
   console.log(Object.entries(wyniki).map(([co, w]) => `${co}: ${w.czas.toFixed(1)} ms`).join(', '));
   for (const [co, { zmiany, czas }] of Object.entries(wyniki)) {
     expect(zmiany, `${co}: każdy ruch od razu widać`).toBeGreaterThan(9);
-    expect(czas, `${co}: jeden ruch mieści się w klatce`).toBeLessThan(16);
+    expect(czas, `${co}: jeden ruch mieści się w klatce`).toBeLessThan(KLATKA);
   }
 });
 

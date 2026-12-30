@@ -1,6 +1,6 @@
 /** Naprężenia w wybranym punkcie przekroju oraz faza I i II: punkt się chwyta, a kostka, linia rysy, koło Mohra i liczby idą za nim. */
 import type { Page } from '@playwright/test';
-import { dane, expect, otworzGrupe, pokazWPrzekroju, przeciagnij, test, wpisz, zamknijGrupe } from './zaplecze.ts';
+import { dane, expect, KLATKA, otworzGrupe, pokazWPrzekroju, przeciagnij, test, wpisz, zamknijGrupe } from './zaplecze.ts';
 
 async function otworz(page: Page, co: 'Naprężenia w punkcie' | 'Faza I i II', x: string): Promise<void> {
   await page.goto('/');
@@ -61,7 +61,7 @@ test('przeciąganie zmienia punkt, kostkę, linię rysy, koło i liczby w tej sa
     return { przed: a, czas: (performance.now() - start) / 20, po: stan() };
   });
   for (const k of Object.keys(przed) as (keyof typeof przed)[]) expect.soft(po[k], k).not.toBe(przed[k]);
-  expect(czas).toBeLessThan(16);
+  expect(czas).toBeLessThan(KLATKA);
   await page.mouse.up();
 });
 

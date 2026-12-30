@@ -1,7 +1,7 @@
 /** Dowolny przekrój bez belki: układa się go z klocków, a środek ciężkości, rdzeń i naprężenia idą za ręką. */
 import AxeBuilder from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
-import { expect, otworzGrupe, przeciagnij, test, zMenu } from './zaplecze.ts';
+import { expect, KLATKA, otworzGrupe, przeciagnij, test, zMenu } from './zaplecze.ts';
 
 async function otworz(page: Page): Promise<void> {
   await page.goto('/');
@@ -104,7 +104,7 @@ test('środek ciężkości, osie i liczby zmieniają się w tej samej klatce co 
   expect(po.osie).not.toBe(przed.osie);
   expect(po.liczby).not.toBe(przed.liczby);
   // Klatka przy 60 Hz ma 16,7 ms. Zapas zostawia miejsce na malowanie i na wolniejszy komputer.
-  expect(czas).toBeLessThan(16);
+  expect(czas).toBeLessThan(KLATKA);
   await page.mouse.up();
 });
 

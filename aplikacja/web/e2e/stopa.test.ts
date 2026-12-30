@@ -7,7 +7,7 @@
 import { AxeBuilder } from '@axe-core/playwright';
 import type { Locator, Page } from '@playwright/test';
 import type { ElementStopa, Uklad } from '@strzemie/uklady';
-import { expect, menuBelki, odpowiedz, otworzWidok, przeciagnij, test, wpisz, zMenu, type Serwer } from './zaplecze.ts';
+import { expect, KLATKA, menuBelki, odpowiedz, otworzWidok, przeciagnij, test, wpisz, zMenu, type Serwer } from './zaplecze.ts';
 
 test.use({ pierwszyRaz: true });
 
@@ -140,7 +140,7 @@ test.describe('mysz i klawiatura', () => {
       return { zmiany: ile, czas: (performance.now() - start) / razy };
     }, [x, y] as const);
     expect(zmiany, 'każdy ruch od razu widać').toBe(20);
-    expect(czas, 'jeden ruch mieści się w klatce').toBeLessThan(16);
+    expect(czas, 'jeden ruch mieści się w klatce').toBeLessThan(KLATKA);
     await expect(odpowiedz(page)).toHaveText('Grunt nie wytrzyma nacisku');
     await page.keyboard.press('Escape');
     await expect(odpowiedz(page)).toHaveText('Stopa spełnia warunki');

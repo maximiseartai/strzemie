@@ -2,7 +2,7 @@
 import type { Page } from '@playwright/test';
 import type { Uklad } from '@strzemie/uklady';
 import { narzedzie, naEkranie, Reka, rysunek } from './rysownik.ts';
-import { expect, menuBelki, odpowiedz, otworzWidok, test, wpisz, zMenu, type Serwer } from './zaplecze.ts';
+import { expect, KLATKA, menuBelki, odpowiedz, otworzWidok, test, wpisz, zMenu, type Serwer } from './zaplecze.ts';
 
 test.use({ pierwszyRaz: true });
 const p = (x: number, y: number, z = 0) => ({ x, y, z });
@@ -115,7 +115,7 @@ test.describe('mysz', () => {
     }, [x, y] as const);
     expect(zmiany, 'każdy krok siatki od razu widać').toBeGreaterThan(8);
     // Wspólna maszyna nie nadaje się do mierzenia milisekund, więc tam pilnujemy tylko rzędu wielkości.
-    expect(czas, 'jeden ruch mieści się w klatce').toBeLessThan(process.env.CI ? 100 : 16);
+    expect(czas, 'jeden ruch mieści się w klatce').toBeLessThan(KLATKA);
     await page.mouse.up();
     await page.keyboard.press('ControlOrMeta+z');
     await expect(odpowiedz(page)).toHaveText('Moment do 71,5 kNm w ryglu BC');

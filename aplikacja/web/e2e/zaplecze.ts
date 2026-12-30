@@ -206,6 +206,9 @@ export async function zapisana(page: Page, serwer: Serwer): Promise<Projekt> {
   return serwer.projekt();
 }
 
+/** Czas jednej klatki, ms. Maszyna w CI nie ma karty graficznej i dzieli procesor z innymi, więc tam pilnujemy tylko, żeby ruch nie urósł kilka razy. */
+export const KLATKA = process.env.CI ? 100 : 16;
+
 /** Przeciągnięcie myszą, a na ekranie dotykowym palcem. */
 export async function przeciagnij(page: Page, od: Locator, dx: number, dy: number): Promise<void> {
   // Uchwyt na bryle ustawia się dopiero w narysowanej klatce, a na wolnej maszynie klatka trwa prawie sekundę. Dlatego czekamy na klatki, nie na czas.
