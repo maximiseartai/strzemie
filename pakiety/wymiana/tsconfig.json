@@ -1,0 +1,12 @@
+{
+  "extends": "../../tsconfig.baza.json",
+  "compilerOptions": {
+    "types": [
+      "node"
+    ]
+  },
+  "include": [
+    "src",
+    "testy"
+  ]
+}
