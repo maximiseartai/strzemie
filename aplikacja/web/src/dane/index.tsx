@@ -1,61 +1,36 @@
-/** Panel danych belki. Każda grupa subskrybuje tylko swój wycinek projektu. */
-import { useEffect, useState, type ComponentType, type KeyboardEvent } from 'react';
+/** Dane belki: pięć wierszy z bieżącą wartością. Otwarta jest najwyżej jedna grupa. */
+import type { ComponentType, KeyboardEvent } from 'react';
 import { cofnij, useProjekt } from '../stan/projekt.ts';
-import { useWidok, type Zaznaczenie } from '../stan/widok.ts';
+import { otworz, useWidok, type GrupaDanych } from '../stan/widok.ts';
 import Belka from './Belka.tsx';
 import Materialy from './Materialy.tsx';
 import Obciazenia from './Obciazenia.tsx';
 import Przekroj from './Przekroj.tsx';
-import Zalozenia from './Zalozenia.tsx';
 import Zbrojenie from './Zbrojenie.tsx';
 import { NAZWA_GRUPY, STRESZCZENIE } from './opisy.ts';
 import { DostawcaUwag, Grupa, Uwagi } from './pola.tsx';
-import type { IdGrupy } from './uwagi.ts';
 import css from './dane.module.css';
 
-const GRUPY: readonly [IdGrupy, ComponentType][] = [
-  ['belka', Belka], ['przekroj', Przekroj], ['materialy', Materialy],
-  ['zbrojenie', Zbrojenie], ['obciazenia', Obciazenia], ['zalozenia', Zalozenia],
+const GRUPY: readonly [GrupaDanych, ComponentType][] = [
+  ['belka', Belka], ['przekroj', Przekroj], ['materialy', Materialy], ['zbrojenie', Zbrojenie], ['obciazenia', Obciazenia],
 ];
 
-const GRUPA_ELEMENTU: Record<Zaznaczenie['rodzaj'], IdGrupy> = {
-  podpora: 'belka', prety: 'zbrojenie', strzemiona: 'zbrojenie', obciazenie: 'obciazenia',
-};
-
 export default function Dane() {
+  const otwarte = useWidok((s) => s.otwarte);
   return (
     <DostawcaUwag>
-      <div className={css.panel} onKeyDown={klawiszPola}>
+      <section className={css.panel} aria-label="Dane belki" data-otwarte={(otwarte !== null && otwarte !== 'warunki') || undefined} onKeyDown={klawiszPola}>
+        {GRUPY.map(([id, Tresc]) => <GrupaZeStreszczeniem key={id} id={id} Tresc={Tresc} otwarta={otwarte === id} />)}
         <Uwagi miejsce="" />
-        <Grupy />
-      </div>
+      </section>
     </DostawcaUwag>
   );
 }
 
-function Grupy() {
-  const [otwarte, ustaw] = useState<ReadonlySet<IdGrupy>>(() => new Set<IdGrupy>(['belka', 'przekroj', 'zbrojenie', 'obciazenia']));
-  const przelacz = (id: IdGrupy, otwarta: boolean) => ustaw((s) => {
-    const nowe = new Set(s);
-    if (otwarta) nowe.add(id);
-    else nowe.delete(id);
-    return nowe;
-  });
-  const zaznaczenie = useWidok((s) => s.zaznaczenie);
-  useEffect(() => {
-    if (zaznaczenie) przelacz(GRUPA_ELEMENTU[zaznaczenie.rodzaj], true);
-  }, [zaznaczenie]);
-  return GRUPY.map(([id, Tresc]) => (
-    <GrupaZeStreszczeniem key={id} id={id} Tresc={Tresc} otwarta={otwarte.has(id)} onZmiana={(o) => przelacz(id, o)} />
-  ));
-}
-
-function GrupaZeStreszczeniem({ id, Tresc, otwarta, onZmiana }: {
-  id: IdGrupy; Tresc: ComponentType; otwarta: boolean; onZmiana: (otwarta: boolean) => void;
-}) {
+function GrupaZeStreszczeniem({ id, Tresc, otwarta }: { id: GrupaDanych; Tresc: ComponentType; otwarta: boolean }) {
   const streszczenie = useProjekt((s) => STRESZCZENIE[id](s.projekt));
   return (
-    <Grupa id={id} nazwa={NAZWA_GRUPY[id]} streszczenie={streszczenie} otwarta={otwarta} onZmiana={onZmiana}>
+    <Grupa id={id} nazwa={NAZWA_GRUPY[id]} streszczenie={streszczenie} otwarta={otwarta} onZmiana={(o) => otworz(o ? id : null)}>
       <Tresc />
     </Grupa>
   );
@@ -65,5 +40,8 @@ function GrupaZeStreszczeniem({ id, Tresc, otwarta, onZmiana }: {
 function klawiszPola(e: KeyboardEvent<HTMLElement>): void {
   if (!(e.target instanceof HTMLInputElement) || e.target.type === 'checkbox') return;
   if (e.key === 'Escape' && useProjekt.getState().gest !== null) cofnij();
-  if (e.key === 'Enter' || e.key === 'Escape') e.target.blur();
+  if (e.key === 'Enter' || e.key === 'Escape') {
+    e.preventDefault();
+    e.target.blur();
+  }
 }

@@ -2,7 +2,7 @@
  * Tokeny wizualne. Kolor niesie tylko znaczenie:
  *   --chwyt      rzeczy, które można chwycić lub które są zaznaczone. Nic innego nie jest różowe.
  *   --seria-*    M, V, T, ugięcie. Kolor należy do wielkości, nie do kolejności na wykresie.
- *   --stan-*     spełnione, blisko granicy, przekroczone. Zawsze z ikoną i słowem.
+ *   --stan-*     blisko granicy i przekroczone. Zawsze ze słowem lub liczbą. Spełnione nie ma koloru, bo nie wymaga działania.
  * Zestaw serii z chwytem przechodzi walidator dataviz na wszystkich parach
  * (najgorsza para przy daltonizmie 12,2).
  */
@@ -13,8 +13,6 @@
   --panel: #f7f8f7;
   --panel-2: #eef1f0;
   --pole: #ffffff;
-  --scena-gora: #dfe4e3;
-  --scena-dol: #c9d0cf;
   --linia: #d3d9d8;
   --linia-mocna: #a9b3b3;
   --siatka: #e1e6e5;
@@ -32,12 +30,8 @@
   --seria-t: #5e2dad;
   --seria-f: #15632f;
 
-  --stan-ok: #1a7f37;
   --stan-blisko: #9a5b00;
   --stan-zle: #c22a2a;
-  --stan-ok-tlo: #e0f1e4;
-  --stan-blisko-tlo: #faecd2;
-  --stan-zle-tlo: #fae1df;
 
   /* Rozciąganie i ściskanie na mapach naprężeń. Czerwony jest zajęty przez przekroczenie. */
   --rozciaganie: #c2570c;

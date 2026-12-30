@@ -1,4 +1,4 @@
-/** Wybór wersji, gdy projekt zapisano w międzyczasie w innym oknie. */
+/** Wybór wersji, gdy projekt zapisano w międzyczasie w innym oknie. Bez wyboru zapis stoi, więc okna nie da się po prostu zamknąć. */
 import { Dialog } from '@base-ui/react/dialog';
 import type { Projekt } from '@strzemie/silnik';
 import { useProjekt } from '../stan/projekt.ts';
@@ -18,7 +18,7 @@ export interface Cecha {
 export function Konflikt({ cechy }: { cechy: readonly Cecha[] }) {
   const konflikt = useZapis((s) => s.konflikt);
   return (
-    <Dialog.Root open={konflikt !== null} onOpenChange={(o) => { if (!o) useZapis.setState({ konflikt: null }); }}>
+    <Dialog.Root open={konflikt !== null}>
       <Dialog.Portal>
         <Dialog.Backdrop className={css.tlo} />
         <Dialog.Popup className={css.okno}>

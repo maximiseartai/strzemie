@@ -1,14 +1,5 @@
-.zestaw,
-.pasek {
-  background: var(--panel);
-}
 .zestaw {
-  min-height: 100%;
   padding-bottom: 4px;
-}
-.pasek {
-  flex: none;
-  border-top: 1px solid var(--linia);
 }
 .pole {
   position: relative;
@@ -31,9 +22,6 @@
 .zestaw[data-wysokie] .naglowek {
   height: 20px;
 }
-.pasek .naglowek {
-  height: 32px;
-}
 .tytul {
   flex-shrink: 0;
   text-wrap: nowrap;
@@ -52,41 +40,31 @@
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
-/* Linia kursora biegnie pod przełącznikiem, nie przez jego napisy. */
-.wybor {
-  position: relative;
-  z-index: 1;
-}
 .naglowek .przelacznik {
   margin-left: auto;
 }
 .przelacznik {
   position: relative;
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
   height: 18px;
-  padding: 0 7px;
+  padding: 0;
   border: 0;
-  border-radius: 4px;
-  background: var(--panel-2);
-  box-shadow: inset 0 0 0 1px var(--linia);
-  font-weight: 550;
+  background: transparent;
+  color: var(--tekst-2);
+  font-size: var(--t-s);
   line-height: 18px;
-  transition: transform var(--czas-nacisk) var(--ease-out);
+  text-decoration: underline;
+  text-decoration-color: var(--linia-mocna);
+  text-underline-offset: 4px;
 }
 /* Pole kliknięcia większe niż niski przycisk. */
 .przelacznik::before {
   position: absolute;
-  inset: -5px;
+  inset: -8px;
   content: '';
 }
 .przelacznik[aria-pressed='true'] {
-  background: var(--tekst);
-  color: var(--panel);
-}
-.przelacznik:active {
-  transform: scale(0.97);
+  color: var(--tekst);
+  font-weight: 650;
 }
 
 .wykres,
@@ -181,7 +159,6 @@
   gap: 6px;
   min-height: 120px;
   padding: 16px 24px;
-  background: var(--panel);
   font-size: var(--t-s);
 }
 .brak p {
@@ -233,7 +210,7 @@
     background: var(--panel-2);
   }
   .przelacznik:hover {
-    box-shadow: inset 0 0 0 1px var(--linia-mocna);
+    color: var(--tekst);
   }
 }
 @media (max-width: 767px) {
@@ -243,18 +220,5 @@
     gap: 2px 12px;
     height: auto;
     padding: 6px 8px 2px;
-  }
-  .pasek .naglowek {
-    height: auto;
-    padding: 6px 8px;
-  }
-  /* Obok przełącznika mieści się sam trójkąt, a odcinek widać na wykresie. */
-  .pasek .gdzie {
-    display: none;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .przelacznik:active {
-    transform: none;
   }
 }

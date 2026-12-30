@@ -224,11 +224,6 @@ export const usunObciazenie = (p: Projekt, id: string): Projekt => ({
 export const usunPodpore = (p: Projekt, id: string): Projekt =>
   p.belka.podpory.length < 2 ? p : { ...p, belka: { ...p.belka, podpory: p.belka.podpory.filter((s) => s.id !== id) } };
 
-export const zmienPodpore = (p: Projekt, id: string, rodzaj: Podpora['rodzaj']): Projekt => ({
-  ...p,
-  belka: { ...p.belka, podpory: p.belka.podpory.map((s) => (s.id === id ? { ...s, rodzaj } : s)) },
-});
-
 /** Kolejne punkty wymiarowania podczas ruchu: podpora z lewej, przesuwana rzecz, podpora z prawej. Bez podpory liczy się koniec belki. */
 export function punktyWymiarowania(p: Projekt, cel: Cel): number[] {
   const x = polozenie(p, cel);

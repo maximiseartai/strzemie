@@ -2,12 +2,12 @@
 import { geometriaPrzekroju, PARAMETRY_PL, TABELA_ODDZIALYWAN, type Obciazenie, type Parametry, type Projekt } from '@strzemie/silnik';
 import { wartoscObciazenia, zmienioneParametry } from '../dane/opisy.ts';
 import { liczba, zapis, zJednostka } from '../format.ts';
-import { NIE_SPRAWDZANE } from '../obliczenia/nieSprawdzane.ts';
 import { Wzor } from '../obliczenia/Wzor.tsx';
 import { PARAMETRY, zapiszParametr } from './parametry.tsx';
 import { Kawalki } from './Strony.tsx';
 import { porcje } from './strony.ts';
 import { kombinacje, zakresX } from './tresc.ts';
+import { POZA_ZAKRESEM } from './zakres.ts';
 import css from './notka.module.css';
 
 function polozenie(o: Obciazenie, L: number): string {
@@ -112,11 +112,12 @@ export function Wspolczynniki({ projekt }: { projekt: Projekt }) {
   );
 }
 
-export function NieSprawdzane() {
+export function Zakres() {
   return (
     <Kawalki>
-      <dl className={css.nieSprawdzane}>
-        {NIE_SPRAWDZANE.map((n) => <div key={n.nazwa}><dt>{n.nazwa}</dt><dd>{n.opis}</dd></div>)}
+      <p>Obliczenia nie obejmują:</p>
+      <dl className={css.pozaZakresem}>
+        {POZA_ZAKRESEM.map((n) => <div key={n.nazwa}><dt>{n.nazwa}</dt><dd>{n.opis}</dd></div>)}
       </dl>
     </Kawalki>
   );

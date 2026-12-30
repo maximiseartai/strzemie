@@ -7,8 +7,21 @@ const wZakresie = (v: number, od: number, do_: number) => Math.min(Math.max(v, o
 /** Suma kroków siatki zostawia końcówki w rodzaju 2,3000000000000003. */
 const czyste = (v: number) => Math.round(v * 1e4) / 1e4;
 
-/** `x` to nowe miejsce punktu zaczepienia: siły, momentu, pierwszej osi pojazdu albo początku obciążenia rozłożonego. */
+/** Punkt zaczepienia, który zmienia `przesunElement`. */
+export function polozenieElementu(p: Projekt, z: Zaznaczenie): number | null {
+  if (z.rodzaj === 'podpora') return p.belka.podpory.find((q) => q.id === z.id)?.x ?? null;
+  const o = p.obciazenia.find((q) => q.id === z.id);
+  if (!o || o.rodzaj === 'temperatura') return null;
+  return 'x1' in o ? o.x1 : o.x;
+}
+
+/** Zwraca ten sam projekt, gdy nic się nie ruszyło, więc nie powstaje krok cofania. `x` to nowe miejsce punktu zaczepienia: siły, momentu, pierwszej osi pojazdu albo początku obciążenia rozłożonego. */
 export function przesunElement(p: Projekt, z: Zaznaczenie, x: number): Projekt {
+  const nowy = przesuniety(p, z, x);
+  return polozenieElementu(nowy, z) === polozenieElementu(p, z) ? p : nowy;
+}
+
+function przesuniety(p: Projekt, z: Zaznaczenie, x: number): Projekt {
   const L = p.belka.dlugosc;
   if (z.rodzaj === 'obciazenie') {
     return { ...p, obciazenia: p.obciazenia.map((o) => (o.id === z.id ? przesunObciazenie(o, x, L) : o)) };

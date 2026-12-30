@@ -1,44 +1,26 @@
 .panel {
   container-type: inline-size;
-  padding-bottom: var(--o-5);
 }
 
-/* Grupa */
-.grupa {
-  border-bottom: 1px solid var(--linia);
-}
-.naglowekGrupy {
-  position: sticky;
-  z-index: 2;
-  top: 0;
-  background: var(--panel);
-}
+/* Wiersz: nazwa i bieżąca wartość. Podkreślona wartość mówi, że da się ją zmienić. */
 .przelacznikGrupy {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--o-2);
   width: 100%;
-  height: 36px;
-  padding: 0 var(--o-3) 0 10px;
+  min-height: 40px;
+  padding: 0 var(--o-5) 0 20px;
   border: 0;
   background: transparent;
-  font-size: var(--t-s);
   text-align: left;
 }
 .przelacznikGrupy:focus-visible {
   outline-offset: -2px;
 }
-.strzalka {
-  flex-shrink: 0;
-  color: var(--tekst-2);
-  transition: transform var(--czas-lista) var(--ease-out);
-}
-.przelacznikGrupy[data-panel-open] .strzalka {
-  transform: rotate(90deg);
-}
 .nazwaGrupy {
   flex-shrink: 0;
-  font-weight: 650;
+  color: var(--tekst-2);
+  font-weight: 400;
 }
 .znakUwagi {
   flex-shrink: 0;
@@ -48,38 +30,74 @@
   flex: 1;
   min-width: 0;
   overflow: hidden;
-  color: var(--tekst-2);
-  font-family: var(--kroj-waski);
   font-variant-numeric: tabular-nums;
-  font-weight: 400;
+  font-weight: 550;
   text-align: right;
+  text-decoration: underline;
+  text-decoration-color: var(--linia-mocna);
   text-overflow: ellipsis;
+  text-underline-offset: 4px;
   white-space: nowrap;
+}
+.strzalka {
+  display: none;
+  flex-shrink: 0;
+  margin-left: auto;
+  color: var(--tekst-2);
+  transform: rotate(180deg);
+}
+.naglowekGrupy:has([data-panel-open]) {
+  position: sticky;
+  z-index: 2;
+  top: 0;
+  background: var(--panel);
+}
+.przelacznikGrupy[data-panel-open] .nazwaGrupy {
+  color: var(--tekst);
+  font-weight: 650;
+}
+.przelacznikGrupy[data-panel-open] .streszczenie {
+  display: none;
+}
+.przelacznikGrupy[data-panel-open] .strzalka {
+  display: block;
 }
 .panelGrupy {
   height: var(--collapsible-panel-height);
   overflow: hidden;
-  transition: height var(--czas-lista) var(--ease-out);
+  transition:
+    height 220ms var(--ease-out),
+    opacity 220ms var(--ease-out);
 }
 .panelGrupy[data-starting-style],
 .panelGrupy[data-ending-style] {
   height: 0;
+  opacity: 0;
 }
 .trescGrupy {
   display: flex;
   flex-direction: column;
   gap: 2px;
-  padding: 0 var(--o-3) var(--o-2);
+  padding: 0 var(--o-5) var(--o-4) 20px;
 }
 .trescGrupy > button,
 .szczegoly > button {
   align-self: flex-start;
 }
+/* Wszystko, co jest samym tekstem i daje się kliknąć, ma to samo podkreślenie co wartości na liście. */
 .trescGrupy > button[data-wariant='cichy'],
-.szczegoly > button {
-  margin-left: calc(-1 * var(--o-2));
-  padding: 0 var(--o-2);
-  color: var(--tekst-2);
+.szczegoly > button,
+.wiecej {
+  min-height: 32px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--tekst);
+  font-size: var(--t-s);
+  font-weight: 550;
+  text-decoration: underline;
+  text-decoration-color: var(--linia-mocna);
+  text-underline-offset: 4px;
 }
 .podtytul {
   display: flex;
@@ -143,17 +161,10 @@
   font-size: var(--t-s);
   text-align: left;
 }
-.nazwaElementu svg {
-  flex-shrink: 0;
-  color: var(--tekst-2);
-}
 .element[data-zaznaczony] .nazwaElementu {
   font-weight: 600;
 }
-.element[data-zaznaczony] .nazwaElementu svg {
-  color: var(--chwyt-mocny);
-}
-.napis {
+.element[data-zaznaczony] .napis {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -290,11 +301,6 @@
   accent-color: var(--tekst);
   cursor: pointer;
 }
-.zaznacznik span {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
 .ciezar,
 .wartosc {
   display: flex;
@@ -303,9 +309,6 @@
 }
 .wartosc {
   min-height: 32px;
-}
-.ciezar svg {
-  color: var(--tekst-2);
 }
 .ciezar[data-wylaczony] {
   color: var(--tekst-2);
@@ -365,8 +368,7 @@
   list-style: none;
 }
 .panel > .uwagi {
-  padding: var(--o-2) var(--o-3);
-  border-bottom: 1px solid var(--linia);
+  padding: var(--o-2) var(--o-5) var(--o-2) 20px;
 }
 .uwagi li {
   display: flex;
@@ -422,11 +424,8 @@
   background: var(--panel-2);
 }
 
-/* Panel 240 px na laptopie: znak elementu ustępuje miejsca liczbom. */
-@container (max-width: 260px) {
-  .nazwaElementu:has(+ :is(.srednica, .sztuki)) svg {
-    display: none;
-  }
+/* Węższa kolumna w średnim oknie. */
+@container (max-width: 270px) {
   .poleWyboru {
     grid-template-columns: minmax(0, 1fr) 124px;
   }
@@ -449,7 +448,10 @@
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .przelacznikGrupy:hover .nazwaGrupy,
+  .przelacznikGrupy:hover .streszczenie,
+  .wiecej:hover {
+    text-decoration-color: currentColor;
+  }
   .nazwaElementu:hover .napis {
     text-decoration: underline;
     text-decoration-color: var(--linia-mocna);
@@ -503,10 +505,27 @@
   }
 }
 
+/* Na telefonie otwarta grupa zajmuje całe miejsce pod bryłą, a pozostałe wracają po jej zamknięciu. */
+@media (max-width: 767px) {
+  .panel {
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  .panel[data-otwarte] > :not([data-open], .uwagi) {
+    display: none;
+  }
+  .przelacznikGrupy {
+    padding-inline: var(--o-4);
+  }
+  .trescGrupy,
+  .panel > .uwagi {
+    padding-inline: var(--o-4);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .strzalka,
   .panelGrupy {
-    transition: none;
+    transition: opacity 200ms ease;
   }
   .menu[data-starting-style],
   .menu[data-ending-style] {

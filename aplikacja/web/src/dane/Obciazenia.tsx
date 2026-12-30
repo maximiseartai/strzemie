@@ -1,13 +1,13 @@
 import { memo, type ReactNode } from 'react';
 import { Menu } from '@base-ui/react/menu';
-import { Plus, X } from 'lucide-react';
+import { X } from 'lucide-react';
 import { geometriaPrzekroju, type Obciazenie, type RodzajObciazenia } from '@strzemie/silnik';
 import { zJednostka } from '../format.ts';
 import { useProjekt, zakonczGest } from '../stan/projekt.ts';
 import { useWidok } from '../stan/widok.ts';
 import { Przycisk } from '../ui/index.tsx';
 import { LIMITY, MIN_ODCINEK, NAZWA_RODZAJU, dodaj, dodajObciazenie, edytuj, zmienObciazenie, zmienRaz } from './edycja.ts';
-import { IkonaCiezaru, IkonaObciazenia } from './ikony.tsx';
+import { IkonaObciazenia } from './ikony.tsx';
 import { OPCJE_POCHODZENIA, wartoscObciazenia } from './opisy.ts';
 import { Element, Liczba, Pole, PoleWyboru, Zaznacznik, useZaznaczony } from './pola.tsx';
 import css from './dane.module.css';
@@ -37,7 +37,7 @@ function CiezarWlasny() {
   return (
     <div className={css.ciezar} data-wylaczony={wlaczony ? undefined : ''}>
       <Zaznacznik
-        nazwa={<><IkonaCiezaru />Ciężar własny</>}
+        nazwa="Ciężar własny"
         wartosc={wlaczony}
         onZmiana={(ciezarWlasny) => zmienRaz((p) => ({ ...p, ciezarWlasny }))}
       />
@@ -51,7 +51,7 @@ function Dodaj() {
     dodaj('obciazenie', (p) => dodajObciazenie(p, rodzaj, useWidok.getState().xPrzypiety ?? p.belka.dlugosc / 2));
   return (
     <Menu.Root>
-      <Menu.Trigger render={<Przycisk wariant="cichy"><Plus size={14} aria-hidden />Dodaj obciążenie</Przycisk>} />
+      <Menu.Trigger render={<Przycisk wariant="cichy">Dodaj obciążenie</Przycisk>} />
       <Menu.Portal>
         <Menu.Positioner className={css.warstwa} sideOffset={4} align="start">
           <Menu.Popup className={css.menu}>
@@ -74,7 +74,6 @@ const WierszObciazenia = memo(function WierszObciazenia({ o, nr, L, zaznaczony }
       zaznaczenie={{ rodzaj: 'obciazenie', id: o.id }}
       zaznaczony={zaznaczony}
       miejsce={`obciazenia.${nr}`}
-      ikona={<IkonaObciazenia rodzaj={o.rodzaj} />}
       nazwa={nazwa}
       opis={`${nazwa}: ${wartoscObciazenia(o)}`}
       pola={<WartoscWiersza o={o} nazwa={nazwa} />}
@@ -175,7 +174,7 @@ function Szczegoly({ o, L }: { o: Obciazenie; L: number }): ReactNode {
                 zmienRaz(zOsiami([...o.osie, { dx: Math.min(ostatnia.dx + 1.3, 60), P: ostatnia.P }]));
               }}
             >
-              <Plus size={14} aria-hidden />Dodaj oś
+              Dodaj oś
             </Przycisk>
           ) : null}
         </>

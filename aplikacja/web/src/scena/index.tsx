@@ -1,27 +1,16 @@
 /** Belka 3D połączona ze stanem aplikacji: mapa kolorów, przecięcie, ugięcie i przeciąganie. */
-import { type ReactNode, useMemo, useRef, useState } from 'react';
-import { Toggle } from '@base-ui/react/toggle';
-import { Check } from 'lucide-react';
+import { useMemo, useRef, useState } from 'react';
 import { zbudujModel, type PolaStanu, type Projekt } from '@strzemie/silnik';
 import { useAnaliza, usePrzekroj, useXPrzekroju } from '../stan/analiza.ts';
 import { useProjekt, zakonczGest, zmienProjekt } from '../stan/projekt.ts';
-import { przypnijX, useWidok, wskazX, zaznacz, type IdMapy, type Zaznaczenie } from '../stan/widok.ts';
-import { Dymek, Przycisk, Wybor } from '../ui/index.tsx';
+import { otworzElement, otworzPrzekroj, TELEFON, useWidok, wskazX, zaznacz, type Zaznaczenie } from '../stan/widok.ts';
+import { useZapytanie } from '../ui/kursor.tsx';
 import { Bryla } from './Bryla.tsx';
-import { dobierzSkaleUgiecia, opisSkali } from './mapy.ts';
+import { dobierzSkaleUgiecia } from './mapy.ts';
 import { przesunElement } from './przesuwanie.ts';
-import css from './scena.module.css';
+import { Ustawienia } from './Ustawienia.tsx';
 
-const MAPY: readonly { wartosc: IdMapy; etykieta: string }[] = [
-  { wartosc: 'wytezenie', etykieta: 'Wytężenie' },
-  { wartosc: 'ugiecie', etykieta: 'Ugięcie' },
-  { wartosc: 'betonNaprezenia', etykieta: 'Naprężenia w betonie' },
-  { wartosc: 'stalNaprezenia', etykieta: 'Naprężenia w stali' },
-  { wartosc: 'rysy', etykieta: 'Rysy' },
-  { wartosc: 'brak', etykieta: 'Bez kolorów' },
-];
-
-export default function Scena() {
+export default function Scena({ zaslonietePrawo, zaslonietyDol }: { zaslonietePrawo: number; zaslonietyDol: number }) {
   const wynik = useAnaliza();
   const projekt = useProjekt((s) => s.projekt);
   const x = useXPrzekroju();
@@ -30,50 +19,37 @@ export default function Scena() {
   const stan = useWidok((s) => s.stan);
   const ciecie = useWidok((s) => s.ciecie);
   const zaznaczenie = useWidok((s) => s.zaznaczenie);
+  const telefon = useZapytanie(TELEFON);
   const [powiekszone, ustawPowiekszone] = useState(true);
+  const zaslonieta = useMemo(() => ({ prawo: zaslonietePrawo, dol: zaslonietyDol }), [zaslonietePrawo, zaslonietyDol]);
 
   // Belki bez rozwiązania też nie chowamy: użytkownik ma widzieć, co poprawić.
   const model = useMemo(() => (wynik.ok ? wynik.model : zbudujModel(projekt)), [wynik, projekt]);
   const pola = useMemo(() => (wynik.ok ? wynik.analiza.stany[stan] : polaZerowe(projekt, model.x.length)), [wynik, stan, projekt, model]);
   const skala = useSkalaUgiecia(model, pola);
 
+  // Na telefonie pręt jest cieńszy niż palec. Dotknięcie belki otwiera więc przekrój, a dopiero w nim wybiera się pręt.
+  const klik = (z: Zaznaczenie | null) => {
+    if (z && !(telefon && (z.rodzaj === 'prety' || z.rodzaj === 'strzemiona'))) otworzElement(z);
+    else zaznacz(z);
+  };
+
   return (
     <Bryla
       model={model} pola={pola} mapa={wynik.ok ? mapa : 'brak'} wytezenie={wynik.ok ? wynik.analiza.wytezenia.miarodajne : null}
       skalaUgiecia={powiekszone ? skala : Math.min(skala, 1)} x={x} przeciety={ciecie} przekroj={przekroj}
-      {...(wynik.ok ? { reakcje: wynik.analiza.reakcje[stan] } : {})}
-      zaznaczenie={zaznaczenie} onWskazX={wskazX} onX={ustawPrzekroj} onZaznacz={zaznacz} onPrzesun={przesun}
-    >
-      <div className={css.mapa}>
-        <Wybor nazwa="Kolory na belce" wartosc={mapa} opcje={MAPY} onZmiana={(m) => useWidok.setState({ mapa: m })} />
-      </div>
-      <Przelacznik opis="Pokazuje naprężenia wewnątrz belki" wlaczony={ciecie} onZmiana={(c) => useWidok.setState({ ciecie: c })}>Przetnij</Przelacznik>
-      <Przelacznik opis={opisSkali(powiekszone ? skala : Math.min(skala, 1))} wlaczony={powiekszone} onZmiana={ustawPowiekszone}>
-        Ugięcie ×{skala.toLocaleString('pl-PL')}
-      </Przelacznik>
-    </Bryla>
+      {...(wynik.ok ? { reakcje: wynik.analiza.reakcje[stan], onX: otworzPrzekroj } : {})}
+      zaznaczenie={zaznaczenie} onWskazX={wskazX} onZaznacz={klik} onFokus={zaznacz} onPrzesun={przesun}
+      zaslonieta={zaslonieta}
+      sterowanie={wynik.ok ? (ustawKamere) => (
+        <Ustawienia mapa={mapa} skala={skala} powiekszone={powiekszone} onPowiekszone={ustawPowiekszone} ustawKamere={ustawKamere} />
+      ) : undefined}
+    />
   );
-}
-
-function Przelacznik({ opis, wlaczony, onZmiana, children }: { opis: string; wlaczony: boolean; onZmiana: (w: boolean) => void; children: ReactNode }) {
-  return (
-    <Dymek tresc={opis}>
-      <Toggle pressed={wlaczony} onPressedChange={onZmiana} render={<Przycisk />} nativeButton>
-        <span className={css.ptaszek} aria-hidden><Check size={11} strokeWidth={3.5} /></span>
-        <span>{children}</span>
-      </Toggle>
-    </Dymek>
-  );
-}
-
-function ustawPrzekroj(x: number): void {
-  przypnijX(x);
-  wskazX(null);
 }
 
 function przesun(z: Zaznaczenie, x: number, koniec: boolean): void {
   zmienProjekt((p) => przesunElement(p, z, x), `przesun:${z.id}`);
-  zaznacz(z);
   if (koniec) zakonczGest();
 }
 
@@ -91,6 +67,6 @@ function polaZerowe(projekt: Projekt, n: number): PolaStanu {
   return {
     sily: { M: zero, V: zero, T: zero }, krzywizna: zero, ugiecie: zero, zarysowany: new Uint8Array(n),
     sigmaBetonuGora: zero, sigmaBetonuDol: zero, sigmaPretow: projekt.zbrojenie.prety.map(() => zero),
-    sigmaStrzemion: zero, rysa: zero, rozstawRys: zero, rozstawRysSkosnych: zero, rysaSkosna: zero, yOsi: zero.map(() => Number.NaN), katSkrecenia: zero,
+    sigmaStrzemion: zero, rysa: zero, rozstawRys: zero, rysaSkosna: zero, rozstawRysSkosnych: zero, yOsi: zero.map(() => Number.NaN), katSkrecenia: zero,
   };
 }

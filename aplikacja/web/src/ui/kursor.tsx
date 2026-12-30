@@ -38,10 +38,11 @@ export function miejsceKursora(os: OsX, px: number, magnesy: readonly number[]):
 
 /**
  * Najechanie wskazuje miejsce, klik przypina, klik w przypięte miejsce odpina, przeciągnięcie przesuwa przypięty kursor.
- * `obszar` to element, którego lewa krawędź jest początkiem osi.
+ * `obszar` to element, którego lewa krawędź jest początkiem osi. `onKlik` zastępuje przypinanie.
  */
 export function useWskazywanie(
   os: OsX, obszar: RefObject<Element | null>, magnesy: readonly number[], znacznik: RefObject<HTMLElement | null>,
+  onKlik?: (x: number) => void,
 ) {
   const nacisk = useRef<{ id: number; px: number; ciagnie: boolean } | null>(null);
   const pxMyszy = (e: PointerEvent) => e.clientX - obszar.current!.getBoundingClientRect().left;
@@ -70,6 +71,10 @@ export function useWskazywanie(
       if (n.ciagnie) return;
       const { xPrzypiety } = useWidok.getState();
       const px = pxMyszy(e);
+      if (onKlik) {
+        onKlik(miejsceKursora(os, px, magnesy));
+        return;
+      }
       const wPrzypiete = xPrzypiety !== null && Math.abs(os.doPx(xPrzypiety) - px) <= MAGNES_PX;
       przypnijX(wPrzypiete ? null : miejsceKursora(os, px, magnesy));
     },
@@ -91,7 +96,7 @@ interface PropsKursora {
   opis: (x: number) => string;
   /** Miejsce, do którego skacze klawisz M. */
   maksimum: () => number | null;
-  /** Czy znacznik widać także wtedy, gdy nikt niczego nie wskazuje. */
+  /** Czy podpis z położeniem widać zawsze, a nie tylko z fokusem. */
   zawszePodpis?: boolean;
 }
 

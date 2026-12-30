@@ -1,11 +1,10 @@
-/** Przekrój belki w miejscu wspólnego kursora: rysunek, siły obok nośności i naprężenia w prętach. */
+/** Przekrój belki w miejscu wspólnego kursora. Najpierw sam rysunek z naprężeniami, tabele i zapis pod „Szczegóły”. */
 import { useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { Download, Pin, PinOff } from 'lucide-react';
 import type { Projekt, StanPrzekroju, Tablica } from '@strzemie/silnik';
 import { liczba, zJednostka } from '../format.ts';
 import { useAnaliza, usePrzekroj, useXPrzekroju } from '../stan/analiza.ts';
 import { useProjekt } from '../stan/projekt.ts';
-import { przypnijX, useWidok, zaznacz } from '../stan/widok.ts';
+import { otworzElement, useWidok } from '../stan/widok.ts';
 import { PoleLiczbowe, Przycisk } from '../ui/index.tsx';
 import { Dymki, utworzUchwyt } from './Dymki.tsx';
 import { czytnik, maMoment, silyWMiejscu, strefaStrzemion, wierszePretow, wytrzymalosci as policzWytrzymalosci } from './odczyt.ts';
@@ -22,6 +21,7 @@ export default function Przekroj() {
   const projekt = useProjekt((s) => s.projekt);
   const stan = useWidok((s) => s.stan);
   const zaznaczenie = useWidok((s) => s.zaznaczenie);
+  const [szczegoly, pokazSzczegoly] = useState(false);
   const [wskazany, ustawWskazany] = useState<string | null>(null);
   const [uchwyt] = useState(utworzUchwyt);
   const [ramka, szerokosc] = useSzerokosc(308);
@@ -59,9 +59,14 @@ export default function Przekroj() {
           zaznaczonaGrupa={zaznaczonaGrupa}
           onWskaz={ustawWskazany}
           onZaznacz={zaznaczPrety}
+          szczegoly={szczegoly}
         />
       </div>
-      {wynik.ok ? (
+      <div className={css.przyciski}>
+        <Ciecie />
+        {wynik.ok ? <Przycisk aria-expanded={szczegoly} onClick={() => pokazSzczegoly(!szczegoly)}>{szczegoly ? 'Mniej' : 'Szczegóły'}</Przycisk> : null}
+      </div>
+      {wynik.ok && szczegoly ? (
         <div className={css.tabele}>
           <TabelaSil sily={silyWMiejscu(wynik.analiza, stan, x)} stan={stan} uchwyt={uchwyt} />
           <TabelaPretow
@@ -80,23 +85,29 @@ export default function Przekroj() {
           />
         </div>
       ) : null}
-      <div className={css.zapis}>
-        {(['svg', 'png'] as const).map((f) => (
-          <Przycisk key={f} wariant="cichy" aria-label={`Zapisz rysunek jako ${f.toUpperCase()}`} onClick={() => zapisz(f)}>
-            <Download size={14} aria-hidden />{f.toUpperCase()}
-          </Przycisk>
-        ))}
-      </div>
+      {szczegoly ? (
+        <div className={css.przyciski}>
+          <Przycisk wariant="cichy" onClick={() => zapisz('svg')}>Zapisz SVG</Przycisk>
+          <Przycisk wariant="cichy" onClick={() => zapisz('png')}>Zapisz PNG</Przycisk>
+        </div>
+      ) : null}
       <Dymki uchwyt={uchwyt} />
     </div></div>
   );
 }
 
-const zaznaczPrety = (id: string): void => zaznacz({ rodzaj: 'prety', id });
-const zaznaczStrzemiona = (id: string): void => zaznacz({ rodzaj: 'strzemiona', id });
+const zaznaczPrety = (id: string): void => otworzElement({ rodzaj: 'prety', id });
+const zaznaczStrzemiona = (id: string): void => otworzElement({ rodzaj: 'strzemiona', id });
+
+/** Pokazuje naprężenia wewnątrz bryły. Ma sens tylko tam, gdzie bryłę widać. */
+function Ciecie() {
+  const ciecie = useWidok((s) => s.ciecie);
+  const naBryle = useWidok((s) => s.widok === '3d');
+  if (!naBryle) return null;
+  return <Przycisk aria-pressed={ciecie} onClick={() => useWidok.setState({ ciecie: !ciecie })}>{ciecie ? 'Złóż belkę' : 'Przetnij belkę'}</Przycisk>;
+}
 
 function Sterowanie({ x, L }: { x: number; L: number }) {
-  const przypiety = useWidok((s) => s.xPrzypiety !== null);
   return (
     <div className={css.sterowanie}>
       <PoleLiczbowe
@@ -112,14 +123,6 @@ function Sterowanie({ x, L }: { x: number; L: number }) {
         miejsca={2}
         stale
       />
-      <Przycisk
-        ikona={przypiety ? 'Wróć do najbardziej wytężonego miejsca' : 'Przypnij przekrój w tym miejscu'}
-        wariant={przypiety ? 'glowny' : 'zwykly'}
-        aria-pressed={przypiety}
-        onClick={() => przypnijX(przypiety ? null : x)}
-      >
-        {przypiety ? <PinOff size={15} aria-hidden /> : <Pin size={15} aria-hidden />}
-      </Przycisk>
     </div>
   );
 }

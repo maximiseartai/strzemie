@@ -1,7 +1,7 @@
-/** Znaki elementów belki w skali 20 px, rysowane tą samą kreską co schemat. */
-import { Thermometer, Truck, Weight } from 'lucide-react';
+/** Znaki rodzajów obciążeń w skali 20 px, rysowane tą samą kreską co schemat. */
+import { Thermometer, Truck } from 'lucide-react';
 import type { ReactNode } from 'react';
-import type { GrupaPretow, Podpora, RodzajObciazenia } from '@strzemie/silnik';
+import type { RodzajObciazenia } from '@strzemie/silnik';
 
 function Znak({ children }: { children: ReactNode }) {
   return (
@@ -21,24 +21,3 @@ const OBCIAZENIA: Record<RodzajObciazenia, ReactNode> = {
   temperatura: <Thermometer size={20} strokeWidth={1.5} aria-hidden />,
 };
 export const IkonaObciazenia = ({ rodzaj }: { rodzaj: RodzajObciazenia }) => OBCIAZENIA[rodzaj];
-
-export const IkonaCiezaru = () => <Weight size={20} strokeWidth={1.5} aria-hidden />;
-
-export const IkonaPodpory = ({ rodzaj }: { rodzaj: Podpora['rodzaj'] }) => (rodzaj === 'przegubowa'
-  ? <Znak><path d="M3 5h14M10 5l-4.5 8.5h9zM3.5 16.5h13" /></Znak>
-  : <Znak><path d="M7 3v14M7 10h10M7 4.5 3.5 7M7 9l-3.5 2.5M7 13.5 3.5 16" /></Znak>);
-
-const PRETY: Record<GrupaPretow['polozenie'], readonly (readonly [number, number])[]> = {
-  dol: [[6.8, 14], [10, 14], [13.2, 14]],
-  gora: [[6.8, 6], [10, 6], [13.2, 6]],
-  bok: [[6.5, 8], [6.5, 12], [13.5, 8], [13.5, 12]],
-};
-/** Przekrój z prętami tam, gdzie leży grupa. */
-export const IkonaPretow = ({ polozenie }: { polozenie: GrupaPretow['polozenie'] }) => (
-  <Znak>
-    <rect x="4" y="3" width="12" height="14" rx="1" opacity="0.55" />
-    {PRETY[polozenie].map(([x, y]) => <circle key={`${x},${y}`} cx={x} cy={y} r="1.3" fill="currentColor" stroke="none" />)}
-  </Znak>
-);
-
-export const IkonaStrzemion = () => <Znak><path d="M8 7.5 5.8 5.3M5.8 5.3A1.8 1.8 0 0 1 7 3.5h6A1.8 1.8 0 0 1 14.8 5.3v9.4A1.8 1.8 0 0 1 13 16.5H7a1.8 1.8 0 0 1-1.8-1.8V6.5" /></Znak>;

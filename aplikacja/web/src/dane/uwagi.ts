@@ -1,8 +1,6 @@
 /** Przypisuje uwagi z analizy do miejsc w panelu danych. Uwaga nigdy nie ginie: bez dokładnego pola trafia do grupy albo na górę panelu. */
 import type { Projekt, Uwaga } from '@strzemie/silnik';
-import type { Zaznaczenie } from '../stan/widok.ts';
-
-export type IdGrupy = 'belka' | 'przekroj' | 'materialy' | 'zbrojenie' | 'obciazenia' | 'zalozenia';
+import type { IdGrupy, Zaznaczenie } from '../stan/widok.ts';
 
 const ELEMENT = /^(belka\.podpory|zbrojenie\.prety|zbrojenie\.strzemiona|obciazenia)\.(\d+)/;
 

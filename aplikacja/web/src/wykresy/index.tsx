@@ -1,6 +1,5 @@
 /** Wykresy M, V, T i ugięcia jeden pod drugim, na tej samej osi x co schemat. */
 import { useMemo, useRef, useState } from 'react';
-import { Table2 } from 'lucide-react';
 import type { Analiza, Projekt, Uwaga } from '@strzemie/silnik';
 import { zJednostka } from '../format.ts';
 import { useOsX } from '../os-x.ts';
@@ -42,11 +41,7 @@ function Zestaw({ projekt, analiza }: { projekt: Projekt; analiza: Analiza }) {
   const podpory = useMemo(() => projekt.belka.podpory.map((p) => p.x), [projekt.belka.podpory]);
   const { [zT ? 'zT' : 'bezT']: wysokosci, os: wysOsi } = WYSOKOSCI[wysokie ? 'wysokie' : 'niskie'];
 
-  const przelacznik = (
-    <button type="button" className={css.przelacznik} aria-pressed={tabela} onClick={() => ustawTabele(!tabela)}>
-      <Table2 size={13} aria-hidden />Tabela
-    </button>
-  );
+  const przelacznik = <button type="button" className={css.przelacznik} aria-pressed={tabela} onClick={() => ustawTabele(!tabela)}>Tabela</button>;
   if (tabela) {
     return (
       <div className={css.zestaw} data-wysokie={wysokie || undefined}>
@@ -77,7 +72,7 @@ interface PropsPola {
 }
 
 /** Obszar, w którym mysz, palec i klawisze przesuwają wspólny kursor. */
-export function PoleKursora({ dane, miejsca, maksimum, children }: PropsPola) {
+function PoleKursora({ dane, miejsca, maksimum, children }: PropsPola) {
   const os = useOsX();
   const obszar = useRef<HTMLDivElement>(null);
   const znacznik = useRef<HTMLDivElement>(null);

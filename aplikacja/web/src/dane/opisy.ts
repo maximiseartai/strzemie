@@ -5,7 +5,7 @@ import {
 } from '@strzemie/silnik';
 import { liczba, zJednostka } from '../format.ts';
 import { nazwaKsztaltu, wymiaryZewnetrzne } from '../przekroj/nazwa.ts';
-import type { IdGrupy } from './uwagi.ts';
+import type { IdGrupy } from '../stan/widok.ts';
 
 /** Średnice, które można kupić, mm. */
 export const SREDNICE = [6, 8, 10, 12, 14, 16, 20, 25, 28, 32, 40] as const;
@@ -86,17 +86,21 @@ export function zmienioneParametry(p: Parametry): (keyof Parametry)[] {
 
 /** Jedno zdanie na grupę. Zwinięta grupa nadal mówi, co w niej jest, a okno konfliktu pokazuje różnice. */
 export const STRESZCZENIE: Record<IdGrupy, (p: Projekt) => string> = {
-  belka: (p) => `${zJednostka(p.belka.dlugosc, 'polozenie')}, ${p.belka.podpory.length} ${odmiana(p.belka.podpory.length, 'podpora', 'podpory', 'podpór')}`,
+  belka: ({ belka: { dlugosc, podpory } }) => [
+    zJednostka(dlugosc, 'polozenie'), ...(podpory.length === 2 ? [] : [`${podpory.length} ${odmiana(podpory.length, 'podpora', 'podpory', 'podpór')}`]),
+  ].join(', '),
   przekroj: ({ przekroj: s }) => (s.ksztalt === 'prostokat'
     ? `${liczba(s.b, 'wymiar')} × ${zJednostka(s.h, 'wymiar')}`
     : s.ksztalt === 'teowy' ? `T ${liczba(s.bw, 'wymiar')} × ${zJednostka(s.h, 'wymiar')}` : `${nazwaKsztaltu(s)} ${wymiaryZewnetrzne(s)}`),
   materialy: (p) => `${p.materialy.beton}, ${p.materialy.stalPodluzna}`,
-  zbrojenie: (p) => {
-    const { prety, strzemiona } = p.zbrojenie;
-    const razem = (polozenie: GrupaPretow['polozenie']) =>
-      prety.filter((g) => g.polozenie === polozenie).reduce((s, g) => s + poleGrupy(g), 0);
-    const czesci = [razem('dol') > 0 ? `dół ${zJednostka(razem('dol'), 'pole')}` : '', strzemiona.length === 0 ? 'bez strzemion' : ''];
-    return czesci.filter(Boolean).join(', ') || `${prety.length} ${odmiana(prety.length, 'grupa', 'grupy', 'grup')} prętów`;
+  zbrojenie: ({ zbrojenie: { prety, strzemiona } }) => {
+    const gdzie = prety.some((g) => g.polozenie === 'dol') ? 'dol' : 'gora';
+    const glowne = prety.filter((g) => g.polozenie === gdzie);
+    const [pierwsza] = glowne;
+    if (!pierwsza) return 'bez prętów';
+    // Kilka średnic nie zmieści się w wierszu, wtedy wystarczy pole.
+    const ile = glowne.length === 1 ? `${pierwsza.liczba}⌀${pierwsza.srednica}` : zJednostka(glowne.reduce((s, g) => s + poleGrupy(g), 0), 'pole');
+    return `${ile} ${gdzie === 'dol' ? 'dołem' : 'górą'}${strzemiona.length === 0 ? ', bez strzemion' : ''}`;
   },
   obciazenia: (p) => {
     const n = p.obciazenia.length;
@@ -110,7 +114,7 @@ export const STRESZCZENIE: Record<IdGrupy, (p: Projekt) => string> = {
 };
 
 export const NAZWA_GRUPY: Record<IdGrupy, string> = {
-  belka: 'Belka i podpory',
+  belka: 'Belka',
   przekroj: 'Przekrój',
   materialy: 'Materiały',
   zbrojenie: 'Zbrojenie',

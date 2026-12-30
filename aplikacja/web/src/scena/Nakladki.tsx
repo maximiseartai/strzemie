@@ -1,17 +1,16 @@
-/** Elementy HTML przypięte do punktów sceny: wartości obciążeń, uchwyt przekroju i dymek. */
+/** Elementy HTML przypięte do punktów sceny: uchwyt przekroju i dymek. */
 import { type KeyboardEvent, type PointerEvent as ZdarzenieWskaznika, type ReactNode, type RefObject, useLayoutEffect, useRef } from 'react';
 import { MoveHorizontal } from 'lucide-react';
 import { Vector3 } from 'three';
 import { zJednostka } from '../format.ts';
 import type { Most } from './most.ts';
-import type { Etykieta } from './obciazenia.ts';
 import type { Opis } from './opis.ts';
 import css from './scena.module.css';
 import { sledzOs, type Kursor } from './useMysz.ts';
-import { naBelce, naEkran, odksztalc, type Cel } from './wskazanie.ts';
+import { naEkran, odksztalc, type Cel } from './wskazanie.ts';
 
 /** Przesuwa element nad punkt sceny w tej samej klatce, w której rysuje się obraz. */
-function usePrzypiecie(most: Most, punkt: () => Vector3, tylkoZBoku = false): RefObject<HTMLDivElement | null> {
+function usePrzypiecie(most: Most, punkt: () => Vector3): RefObject<HTMLDivElement | null> {
   const ref = useRef<HTMLDivElement>(null);
   const biezacy = useRef(punkt);
   useLayoutEffect(() => {
@@ -24,20 +23,11 @@ function usePrzypiecie(most: Most, punkt: () => Vector3, tylkoZBoku = false): Re
       if (!el || !obraz || !most.kamera) return;
       const p = naEkran(biezacy.current(), most.kamera, obraz.clientWidth, obraz.clientHeight);
       el.style.transform = `translate(${p.x.toFixed(1)}px, ${p.y.toFixed(1)}px)`;
-      // Patrząc z góry albo wzdłuż belki, wartości obciążeń zasłaniałyby przekrój.
-      el.toggleAttribute('data-ukryte', tylkoZBoku && Math.abs(most.kamera.matrixWorld.elements[10]!) < 0.3);
     };
     most.nakladki.add(przesun);
     return () => void most.nakladki.delete(przesun);
-  }, [most, tylkoZBoku]);
+  }, [most]);
   return ref;
-}
-
-/** Wartość wskazanego albo zaznaczonego obciążenia. */
-export function EtykietaObciazenia({ most, cel, e }: { most: Most; cel: Cel; e: Etykieta }) {
-  const kx = cel.elementy[e.element]?.kx ?? null;
-  const ref = usePrzypiecie(most, () => naBelce(cel, { kx }, e.punkt), true);
-  return <div ref={ref} className={css.przypiete} aria-hidden><span className={css.etykieta}>{e.tekst}</span></div>;
 }
 
 interface PropsUchwytu {
@@ -47,7 +37,7 @@ interface PropsUchwytu {
   onX: (x: number) => void;
 }
 
-/** Uchwyt płaszczyzny przekroju. Działa myszą, dotykiem i z klawiatury. */
+/** Uchwyt płaszczyzny przekroju. Kliknięcie otwiera przekrój, przeciągnięcie przesuwa go wzdłuż belki. */
 export function UchwytPrzekroju({ most, cel, x, onX }: PropsUchwytu) {
   const L = cel.model.projekt.belka.dlugosc;
   const h = cel.model.geometria.h / 1000;
@@ -68,8 +58,11 @@ export function UchwytPrzekroju({ most, cel, x, onX }: PropsUchwytu) {
     if (e.button !== 0 || !(obraz instanceof HTMLElement)) return;
     e.currentTarget.setPointerCapture(e.pointerId);
     ruch.current = sledzOs(most, obraz, 0, b, { x, clientX: e.clientX, clientY: e.clientY }, L);
+    // Samo kliknięcie też otwiera przekrój w tym miejscu.
+    onX(x);
   };
   const naKlawisz = (e: KeyboardEvent) => {
+    if (e.key === 'Enter') onX(x);
     const krok = e.shiftKey ? 0.5 : e.altKey ? 0.01 : 0.05;
     const nowe: Record<string, number> = {
       ArrowLeft: x - krok, ArrowDown: x - krok, ArrowRight: x + krok, ArrowUp: x + krok, Home: 0, End: L,
@@ -114,9 +107,6 @@ export function DymekSceny({ opis, kursor }: { opis: Opis; kursor: Kursor }): Re
   return (
     <div ref={ref} className={css.dymek} role="status">
       <strong>{opis.tytul}</strong>
-      <dl>
-        {opis.wiersze.map((w) => <div key={w.nazwa}><dt>{w.nazwa}</dt><dd>{w.wartosc}</dd></div>)}
-      </dl>
       <p>{opis.zdanie}</p>
     </div>
   );

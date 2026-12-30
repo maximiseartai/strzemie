@@ -1,43 +1,67 @@
 import { describe, expect, it } from 'vitest';
-import type { Sprawdzenie } from '@strzemie/silnik';
-import { sprawdzeniaKafelkow, stanKafelka, werdykt, wykresSprawdzenia } from '../src/powloka/werdykt.ts';
+import { nowyProjekt, type Projekt, type Sprawdzenie } from '@strzemie/silnik';
+import { coZmienic, odpowiedz, opisPrzekroczenia, warunkiBelki } from '../src/powloka/werdykt.ts';
 
-const s = (id: string, nazwa: string, wytezenie: number, x: number | null = 3): Sprawdzenie => ({
-  id, nazwa, grupa: 'nosnosc', punkt: '6.1', wartosc: wytezenie, granica: 1, warunek: 'max', jednostka: 'kNm', wytezenie, x, opis: '',
-  status: wytezenie > 1 ? 'przekroczone' : wytezenie > 0.9 ? 'blisko' : 'spelnione',
+const s = (id: string, wytezenie: number, zmiany: Partial<Sprawdzenie> = {}): Sprawdzenie => ({
+  id, nazwa: id, grupa: 'nosnosc', punkt: '6.1', wartosc: wytezenie, granica: 1, warunek: 'max', jednostka: 'kNm', wytezenie, x: 3, opis: '',
+  status: wytezenie > 1 ? 'przekroczone' : wytezenie > 0.9 ? 'blisko' : 'spelnione', ...zmiany,
 });
 const zapas = (mnoznik: number) => ({ mnoznik, przyczyna: 'zginanie' as const, x: 3 });
 
-describe('werdykt belki', () => {
-  it('przy spełnionych warunkach podaje zapas i to, co decyduje', () => {
-    const w = werdykt({ sprawdzenia: [s('zginanie', 'Zginanie', 0.8)], zapas: zapas(1.25) });
-    expect(w).toMatchObject({ stan: 'ok', tytul: 'Spełnione, zapas 25%', id: 'zginanie', x: 3 });
-    expect(w.zdanie).toContain('zginanie w x = 3,00\u202fm');
+describe('odpowiedź', () => {
+  it('przy spełnionych warunkach mówi, że belka wytrzyma, i podaje zapas', () => {
+    expect(odpowiedz({ sprawdzenia: [s('zginanie', 0.8)], zapas: zapas(1.25) })).toEqual({ zdanie: 'Belka wytrzyma, zapas 25%', przekroczony: null });
+    expect(odpowiedz({ sprawdzenia: [s('zginanie', 0.2)], zapas: zapas(5) }).zdanie).toBe('Belka wytrzyma, 5-krotny zapas');
   });
-  it('przy przekroczeniu podaje najgorszy warunek, jego miejsce i nośność', () => {
-    const w = werdykt({ sprawdzenia: [s('zginanie', 'Zginanie', 1.1), s('scinanie', 'Ścinanie', 1.6, 0.45)], zapas: zapas(0.625) });
-    expect(w).toMatchObject({ stan: 'zle', tytul: 'Przekroczone: ścinanie', x: 0.45 });
-    expect(w.zdanie).toContain('ścinanie, zginanie');
-    expect(w.zdanie).toContain('przy 0,63 × obciążenia');
+  it('nośność jest ważniejsza niż użytkowanie, nawet gdy naprężenia są przekroczone bardziej', () => {
+    const w = odpowiedz({ sprawdzenia: [s('sgu-stal', 2.4, { grupa: 'uzytkowalnosc' }), s('zginanie', 1.1), s('scinanie', 1.6)], zapas: zapas(0.6) });
+    expect(w.zdanie).toBe('Belka nie wytrzyma');
+    expect(w.przekroczony?.id).toBe('scinanie');
   });
-  it('nie pokazuje NaN ani nieskończoności dla belki bez obciążeń', () => {
-    const w = werdykt({ sprawdzenia: [s('zginanie', 'Zginanie', 0)], zapas: zapas(Number.POSITIVE_INFINITY) });
-    expect(w).toMatchObject({ stan: 'ok', tytul: 'Bez obciążenia', x: null });
-    expect(JSON.stringify(w)).not.toMatch(/NaN|Infinity|∞/);
+  it('nie mówi, że belka się zniszczy, gdy tylko za bardzo się ugina albo nie spełnia przepisu', () => {
+    const zdanie = (id: string, grupa: Sprawdzenie['grupa']) => odpowiedz({ sprawdzenia: [s(id, 1.3, { grupa })], zapas: zapas(1.2) }).zdanie;
+    expect(zdanie('sgu-ugiecie-1', 'uzytkowalnosc')).toBe('Belka wytrzyma, ale za bardzo się ugnie');
+    expect(zdanie('rozstawRamion', 'konstrukcja')).toBe('Belka wytrzyma, ale nie spełnia normy');
+  });
+  it('nie pokazuje nieskończoności dla belki bez obciążeń', () => {
+    expect(odpowiedz({ sprawdzenia: [s('zginanie', 0)], zapas: zapas(Number.POSITIVE_INFINITY) }).zdanie).toBe('Belka nie jest obciążona');
+  });
+  it('podaje warunek, stopień i miejsce przekroczenia', () => {
+    expect(opisPrzekroczenia(s('zginanie', 2.02, { nazwa: 'Zginanie', x: 2.55 }))).toBe('Zginanie 202% w x = 2,55\u202fm');
+    expect(opisPrzekroczenia(s('otulina', 1.2, { nazwa: 'Otulina', x: null }))).toBe('Otulina 120%');
   });
 });
 
-describe('kafelek', () => {
-  it('skręcanie bez momentu skręcającego mówi, że go nie ma, a z momentem ma zwykły stan', () => {
-    expect(stanKafelka(s('skrecanie', 'Skręcanie', 0), false)).toEqual({ stan: 'brak', slowo: 'Brak skręcania' });
-    expect(stanKafelka(s('scinanieISkrecanie', 'Ścinanie i skręcanie', 1.2), true)).toEqual({ stan: 'zle', slowo: 'Przekroczone' });
+describe('co zmienić', () => {
+  const x = Float64Array.from([0, 3, 6]);
+  const sgn = (M: number) => ({ Mmin: x.map(() => Math.min(M, 0)), Mmax: x.map(() => Math.max(M, 0)) }) as never;
+  const p: Projekt = nowyProjekt();
+  const [dolne, gorne] = [p.zbrojenie.prety.find((g) => g.polozenie === 'dol')!, p.zbrojenie.prety.find((g) => g.polozenie === 'gora')!];
+  it('prowadzi do prętów po stronie rozciąganej', () => {
+    expect(coZmienic(s('zginanie', 1.2), p, { x, sgn: sgn(80) })).toMatchObject({ etykieta: 'Zmień pręty dolne', element: { rodzaj: 'prety', id: dolne.id } });
+    expect(coZmienic(s('zginanie', 1.2), p, { x, sgn: sgn(-80) })).toMatchObject({ etykieta: 'Zmień pręty górne', element: { rodzaj: 'prety', id: gorne.id } });
   });
-  it('otwiera wykres wielkości, której dotyczy', () => {
-    expect(['zginanie', 'scinanie', 'skrecanie', 'scinanieISkrecanie', 'sgu-rysa', 'sgu-ugiecie-2'].map(wykresSprawdzenia))
-      .toEqual(['M', 'V', 'T', 'T', 'M', 'ugiecie']);
+  it('przy ścinaniu wskazuje strefę w tym miejscu, a gdy jej nie ma, każe dodać', () => {
+    const strefa = p.zbrojenie.strzemiona.find((q) => q.odX <= 3 && 3 <= q.doX)!;
+    expect(coZmienic(s('scinanie', 1.2), p, { x, sgn: sgn(80) }).element).toEqual({ rodzaj: 'strzemiona', id: strefa.id });
+    const bez = { ...p, zbrojenie: { ...p.zbrojenie, strzemiona: [] } };
+    expect(coZmienic(s('scinanie', 1.2), bez, { x, sgn: sgn(80) })).toMatchObject({ etykieta: 'Dodaj strzemiona', element: null });
   });
-  it('z kilku przęseł pokazuje najgorsze, a sprawdzenia spoza paska pomija', () => {
-    const lista = [s('sgu-ugiecie-1', 'Ugięcie, przęsło 1', 0.4), s('sgu-ugiecie-2', 'Ugięcie, przęsło 2', 0.7, 9), s('sgu-as-min-dol', 'Zbrojenie na rysy', 0.99)];
-    expect(sprawdzeniaKafelkow(lista)).toEqual([{ ...lista[1], nazwa: 'Ugięcie' }]);
+  it('przy ugięciu otwiera przekrój', () => {
+    expect(coZmienic(s('sgu-ugiecie-1', 1.2), p, { x, sgn: sgn(80) }).grupa).toBe('przekroj');
+  });
+});
+
+describe('lista warunków', () => {
+  it('pomija to, co belki nie dotyczy, więc skręcania nie ma, dopóki nic jej nie skręca', () => {
+    expect(warunkiBelki([s('zginanie', 0.5), s('skrecanie', 0, { status: 'nieDotyczy' })]).map((w) => w.nazwa)).toEqual(['Zginanie']);
+    expect(warunkiBelki([s('zginanie', 0.5), s('skrecanie', 0.2)]).map((w) => w.nazwa)).toEqual(['Zginanie', 'Skręcanie']);
+  });
+  it('z kilku przęseł pokazuje najgorsze', () => {
+    expect(warunkiBelki([s('sgu-ugiecie-1', 0.4), s('sgu-ugiecie-2', 0.7, { x: 9 })])).toMatchObject([{ id: 'sgu-ugiecie-2', nazwa: 'Ugięcie', x: 9 }]);
+  });
+  it('przepis konstrukcyjny pokazuje dopiero po przekroczeniu, a nieznane sprawdzenie nośności zawsze', () => {
+    const lista = [s('otulina', 0.8, { grupa: 'konstrukcja' }), s('rozstawRamion', 1.1, { grupa: 'konstrukcja' }), s('pozar-zginanie', 0.6, { nazwa: 'Zginanie w pożarze' })];
+    expect(warunkiBelki(lista).map((w) => w.nazwa)).toEqual(['rozstawRamion', 'Zginanie w pożarze']);
   });
 });

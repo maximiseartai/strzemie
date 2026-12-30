@@ -24,8 +24,6 @@ interface Props {
   wysokosc: number;
   /** Położenia podpór, przez które biegną pionowe linie pomocnicze. */
   podpory: readonly number[];
-  /** Zamiast nazwy wykresu z jednostką, na przykład przełącznik. Jednostka stoi wtedy przy liczbach. */
-  tytul?: ReactNode;
   /** Na końcu nagłówka. */
   dodatek?: ReactNode;
 }
@@ -73,7 +71,7 @@ const useSpoczynek = (): boolean => useWidok((s) => s.x === null && s.xPrzypiety
 const podpisPodzialki = (v: number, krok: number): string =>
   liczba(v, krok >= 1 && Number.isInteger(krok) ? 'wymiar' : krok >= 0.1 ? 'sila' : 'bezwymiarowa');
 
-export const Wykres = memo(function Wykres({ dane, os, wysokosc, podpory, tytul, dodatek }: Props) {
+export const Wykres = memo(function Wykres({ dane, os, wysokosc, podpory, dodatek }: Props) {
   const opis = WIELKOSCI[dane.wielkosc];
   const uzyte = useMemo(() => strony(dane), [dane]);
   const [min, max] = useMemo(() => zakresDanych(dane, uzyte), [dane, uzyte]);
@@ -91,12 +89,11 @@ export const Wykres = memo(function Wykres({ dane, os, wysokosc, podpory, tytul,
   const zMin = dane.obwiednia && uzyte.length > 0 && !pusta(dane.min, zakres);
   const przekroczone = uzyte.flatMap((s) => (s.granica ? przekroczenia(dane.x, porownywany(s, dane.zredukowany), s.granica, s.znak) : []));
   const [lewy, prawy] = [os.doPx(0), os.doPx(os.L)];
-  const naglowek = tytul ?? (
+  const naglowek = (
     <h3 className={css.tytul} style={{ borderColor: opis.kolor }}>
       <Dymek tresc={opis.umowa}><span tabIndex={0}>{opis.nazwa}, {opis.jednostka}</span></Dymek>
     </h3>
   );
-  const zapisz = tytul === undefined ? liczba : zJednostka;
   if (!dane.max.some(Number.isFinite)) {
     return (
       <section className={css.sekcja}>
@@ -111,7 +108,7 @@ export const Wykres = memo(function Wykres({ dane, os, wysokosc, podpory, tytul,
       <header className={css.naglowek}>
         {naglowek}
         {przekroczone.length ? (
-          <span className={css.ostrzezenie}><TriangleAlert size={13} strokeWidth={2.25} aria-hidden /><span className="tylko-czytnik">Przekroczone: </span><span className={css.gdzie}>{gdziePrzekroczone(przekroczone)}</span></span>
+          <span className={css.ostrzezenie}><TriangleAlert size={13} strokeWidth={2.25} aria-hidden /><span className="tylko-czytnik">Przekroczone: </span>{gdziePrzekroczone(przekroczone)}</span>
         ) : null}
         {dodatek}
       </header>
@@ -145,22 +142,22 @@ export const Wykres = memo(function Wykres({ dane, os, wysokosc, podpory, tytul,
         </g>
         <PodpisyGranicy dane={dane} uzyte={uzyte} os={os} py={py} wysokosc={wysokosc} />
         <PodpisPrzesunietej dane={dane} uzyte={uzyte} os={os} py={py} />
-        {uzyte.map((s) => <Szczyt key={s.znak} strona={s} dane={dane} os={os} py={py} wysokosc={wysokosc} zapisz={zapisz} />)}
-        <WartosciKursora dane={dane} zMin={zMin} uzyte={uzyte} os={os} py={py} wysokosc={wysokosc} zapisz={zapisz} />
+        {uzyte.map((s) => <Szczyt key={s.znak} strona={s} dane={dane} os={os} py={py} wysokosc={wysokosc} />)}
+        <WartosciKursora dane={dane} zMin={zMin} uzyte={uzyte} os={os} py={py} wysokosc={wysokosc} />
       </svg>
     </section>
   );
 });
 
 /** Podpis największej wartości: na zewnątrz linii, a gdy tam nie ma miejsca albo biegnie granica, po stronie zera. */
-function Szczyt({ strona: { znak, szczyt, granica }, dane, os, py, wysokosc, zapisz }: {
-  strona: Strona; dane: DaneWykresu; os: OsX; py: Skala; wysokosc: number; zapisz: typeof liczba;
+function Szczyt({ strona: { znak, szczyt, granica }, dane, os, py, wysokosc }: {
+  strona: Strona; dane: DaneWykresu; os: OsX; py: Skala; wysokosc: number;
 }) {
   const opis = WIELKOSCI[dane.wielkosc];
   const kursor = os.doPx(useXPrzekroju());
   const spoczynek = useSpoczynek();
   const [x, y] = [os.doPx(szczyt.x), py(szczyt.wartosc)];
-  const tekst = zapisz(szczyt.wartosc, opis.format);
+  const tekst = liczba(szczyt.wartosc, opis.format);
   const szer = szerokoscTekstu(tekst, PISMO);
   const kierunek = Math.sign(py(znak) - py(0));
   const yGranicy = granica ? py(granica[szczyt.i]! * znak) : Number.NaN;
@@ -258,8 +255,8 @@ function PodpisPrzesunietej({ dane: { x, przesunieta }, uzyte, os, py }: { dane:
 }
 
 /** Kropki i liczby na liniach we wskazanym miejscu. Jedyna część wykresu, która zmienia się z x. */
-function WartosciKursora({ dane, zMin, uzyte, os, py, wysokosc, zapisz }: {
-  dane: DaneWykresu; zMin: boolean; uzyte: readonly Strona[]; os: OsX; py: Skala; wysokosc: number; zapisz: typeof liczba;
+function WartosciKursora({ dane, zMin, uzyte, os, py, wysokosc }: {
+  dane: DaneWykresu; zMin: boolean; uzyte: readonly Strona[]; os: OsX; py: Skala; wysokosc: number;
 }) {
   const x = useXPrzekroju();
   const spoczynek = useSpoczynek();
@@ -270,7 +267,7 @@ function WartosciKursora({ dane, zMin, uzyte, os, py, wysokosc, zapisz }: {
   const dodaj = (klucz: string, y: Tablica, znak: 1 | -1, glowny: boolean) => {
     const { lewa, prawa } = wartosciW(dane.x, y, x);
     if (!Number.isFinite(lewa) || !Number.isFinite(prawa)) return;
-    const [a, b] = [liczba(lewa * znak, opis.format), (glowny ? zapisz : liczba)(prawa * znak, opis.format)];
+    const [a, b] = [liczba(lewa * znak, opis.format), liczba(prawa * znak, opis.format)];
     const skok = a !== liczba(prawa * znak, opis.format);
     odczyty.push({
       klucz, glowny,

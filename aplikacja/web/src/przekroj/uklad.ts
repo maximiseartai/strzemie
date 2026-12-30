@@ -36,15 +36,17 @@ const POD = 42;
 
 const ogranicz = (v: number, min: number, max: number): number => Math.min(Math.max(v, min), max);
 
-export function utworzUklad(p: Przekroj, szerokosc: number): Uklad {
-  const pole = Math.round(ogranicz(szerokosc * 0.55, 140, 200));
+/** `zakres`: sam rysunek z naprężeniami albo także odkształcenia i siły. Prostszy ma mniej kolumn, więc przekrój jest większy. */
+export function utworzUklad(p: Przekroj, szerokosc: number, zakres: 'naprezenia' | 'pelny' = 'pelny'): Uklad {
+  const prosty = zakres === 'naprezenia';
+  const pole = Math.round(ogranicz(szerokosc * (prosty ? 0.65 : 0.55), 140, 200));
   // Urywamy tylko półkę teowego, bo jest nią strop. Pozostałe kształty mają własne, skończone wymiary i rysujemy je całe.
-  const zakres = geometriaPrzekroju(p).szerokoscCalkowita;
-  const bPolki = zakres.do - zakres.od;
+  const { od: zLewa, do: zPrawa } = geometriaPrzekroju(p).szerokoscCalkowita;
+  const bPolki = zPrawa - zLewa;
   const bSrodnika = p.ksztalt === 'teowy' ? p.bw : bPolki;
-  const zSrodka = (zakres.od + zakres.do) / 2;
+  const zSrodka = (zLewa + zPrawa) / 2;
   const potrzebna = (pole / p.h) * bPolki + 2 * MARGINES;
-  const kolumna = ogranicz(potrzebna, 0.4 * szerokosc, 0.5 * szerokosc);
+  const kolumna = ogranicz(potrzebna, 0.4 * szerokosc, (prosty ? 0.66 : 0.5) * szerokosc);
   const naBeton = kolumna - 2 * MARGINES;
   // Szeroką półkę urywamy, żeby środnik ze zbrojeniem pozostał czytelny.
   const skala = Math.min(pole / p.h, (p.ksztalt === 'teowy' ? naBeton * 0.6 : naBeton) / bSrodnika);
@@ -55,8 +57,8 @@ export function utworzUklad(p: Przekroj, szerokosc: number): Uklad {
   const srodek = kolumna / 2;
   const reszta = szerokosc - kolumna - 3 * ODSTEP;
   const e0 = kolumna + ODSTEP;
-  const s0 = e0 + reszta * 0.3 + ODSTEP;
-  const f0 = s0 + reszta * 0.36 + ODSTEP;
+  const s0 = prosty ? kolumna + 3 * ODSTEP : e0 + reszta * 0.3 + ODSTEP;
+  const f0 = prosty ? Math.min(szerokosc, s0 + 110) + ODSTEP : s0 + reszta * 0.36 + ODSTEP;
   return {
     szerokosc,
     wysokosc: NAD + pole + POD,

@@ -23,9 +23,7 @@
   position: relative;
   flex: 1 1 auto;
   height: 100%;
-  min-height: 260px;
   overflow: hidden;
-  background: linear-gradient(var(--scena-gora), var(--scena-dol));
   isolation: isolate;
   container-type: inline-size;
 }
@@ -58,24 +56,36 @@
   height: 0;
   pointer-events: none;
 }
+.etykiety {
+  position: absolute;
+  top: 0;
+  left: 0;
+  pointer-events: none;
+}
+/* Mysz trafia w etykietę przez obraz pod nią, dzięki czemu chwyta się ją tak samo jak strzałkę. */
 .etykieta {
   position: absolute;
-  bottom: 0;
+  top: 0;
   left: 0;
-  padding: 1px 6px;
-  border-radius: 4px;
-  background: var(--chwyt-mocny);
-  color: var(--tekst-na-chwycie);
+  height: 22px;
+  padding: 0 6px;
+  border-radius: var(--r-pole);
+  background: color-mix(in srgb, var(--panel) 84%, transparent);
+  color: var(--chwyt-mocny);
   font-family: var(--kroj-waski);
-  font-size: var(--t-s);
+  font-size: 14px;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
-  line-height: 1.35;
+  line-height: 22px;
   white-space: nowrap;
-  transform: translate(-50%, 50%);
 }
-.przypiete[data-ukryte] {
-  visibility: hidden;
+.etykieta:not([data-widoczna], :focus-visible) {
+  opacity: 0;
+}
+.etykieta[data-aktywna] {
+  z-index: 1;
+  background: var(--chwyt-mocny);
+  color: var(--tekst-na-chwycie);
 }
 
 .uchwyt {
@@ -111,133 +121,112 @@
 .uchwyt:active {
   background: var(--chwyt-mocny);
 }
-/* W spoczynku miejsce przekroju podaje oś wykresu, więc uchwyt pokazuje je dopiero w użyciu. */
+/* Miejsce przekroju uchwyt podaje dopiero w użyciu. */
 .uchwyt:not(:hover, :focus, :active) span {
   display: none;
 }
 
-.gora {
+.dol {
   position: absolute;
-  inset: 8px 8px auto;
+  right: 0;
+  bottom: 0;
   display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 6px;
-  pointer-events: none;
+  gap: var(--o-3);
+  padding: var(--o-3) 20px;
 }
-.gora > * {
-  pointer-events: auto;
+.ustawienia {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--o-2);
+  height: 32px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font-size: var(--t-s);
+  font-weight: 600;
+  white-space: nowrap;
 }
-.sterowanie {
+.ustawienia span {
+  color: var(--tekst-2);
+  font-weight: 400;
+}
+.ustawienia svg {
+  color: var(--tekst-2);
+}
+.legenda {
   display: flex;
   align-items: center;
-  gap: 6px;
-  min-width: 0;
-  max-width: 100%;
-}
-.widoki {
-  display: flex;
-}
-
-.legendy {
-  position: absolute;
-  right: 12px;
-  bottom: 10px;
-  display: grid;
-  grid-auto-flow: column;
-  grid-template-rows: repeat(4, auto);
-  column-gap: 14px;
-  padding: 6px 4px 6px 10px;
-  border-radius: 8px;
-  background: color-mix(in srgb, var(--panel) 62%, transparent);
+  gap: var(--o-2);
+  height: 32px;
+  color: var(--tekst-2);
+  font-family: var(--kroj-waski);
+  font-size: var(--t-s);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
   pointer-events: none;
 }
-.legendy:empty {
-  display: none;
-}
-/* Wspólne wiersze trzymają paski na jednej wysokości, także gdy jedna skala nie ma słów na końcach. */
-.legenda {
-  display: grid;
-  grid-row: 1 / -1;
-  grid-template-rows: subgrid;
-  width: 74px;
-  font-family: var(--kroj-waski);
-  font-size: var(--t-xs);
-  line-height: 1.3;
-}
-.legendy > :only-child {
-  width: 62px;
-}
-.legenda figcaption {
-  grid-row: 1;
-  margin-bottom: 4px;
-  font-size: var(--t-s);
-  font-weight: 650;
-  white-space: nowrap;
-}
-.legenda figcaption span {
-  color: var(--tekst-2);
-  font-weight: 450;
-}
-.slowo {
-  grid-row: 2;
-  color: var(--tekst-2);
-  white-space: nowrap;
-}
-.skala + .slowo {
-  grid-row: 4;
-}
-.skala {
-  display: flex;
-  grid-row: 3;
-  gap: 6px;
-  height: 160px;
-  margin: 10px 0;
-}
 .pasek {
+  position: relative;
   display: flex;
-  flex-direction: column;
-  width: 12px;
-  margin: -6px 0;
+  width: 120px;
+  height: 6px;
 }
 .gradient {
   flex: 1;
 }
 .ponad {
-  flex: 0 0 6px;
+  flex: 0 0 8px;
   background: var(--stan-zle);
-}
-.pasek > :first-child {
-  border-radius: 3px 3px 0 0;
-}
-.pasek > :last-child {
-  border-radius: 0 0 3px 3px;
-}
-.podpisy {
-  position: relative;
-  flex: 1;
-  font-variant-numeric: tabular-nums;
-}
-.podpisy > span {
-  position: absolute;
-  left: 0;
-  transform: translateY(50%);
 }
 .znacznik {
   position: absolute;
-  left: -22px;
-  width: 20px;
-  height: 0;
-  border-top: 2px solid var(--tekst);
+  top: -4px;
+  bottom: -4px;
+  width: 2px;
+  margin-left: -1px;
+  background: var(--tekst);
 }
-.znacznik::before {
+
+.warstwa {
+  z-index: 40;
+}
+.menu {
+  padding: var(--o-1);
+  border-radius: 8px;
+  outline: 0;
+  background: var(--pole);
+  box-shadow: var(--cien-2);
+  transform-origin: var(--transform-origin);
+  transition:
+    transform var(--czas-lista) var(--ease-out),
+    opacity var(--czas-lista) var(--ease-out);
+}
+.menu[data-starting-style],
+.menu[data-ending-style] {
+  opacity: 0;
+  transform: scale(0.96);
+}
+.pozycja {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-height: 32px;
+  padding: 0 var(--o-3) 0 30px;
+  border-radius: var(--r-pole);
+  outline: 0;
+  font-size: var(--t-s);
+  cursor: pointer;
+}
+.pozycja[data-highlighted] {
+  background: var(--panel-2);
+}
+.ptaszek {
   position: absolute;
-  top: -6px;
-  left: -5px;
-  border: 5px solid transparent;
-  border-left-color: var(--tekst);
-  content: '';
+  left: 9px;
+  display: grid;
+}
+.przerwa {
+  height: var(--o-2);
 }
 
 .dymek {
@@ -259,24 +248,6 @@
 .dymek strong {
   font-weight: 650;
 }
-.dymek dl {
-  margin: 3px 0;
-}
-.dymek dl > div {
-  display: flex;
-  justify-content: space-between;
-  gap: 18px;
-}
-.dymek dt {
-  color: var(--linia-mocna);
-}
-.dymek dd {
-  margin: 0;
-  font-family: var(--kroj-waski);
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-}
-
 .komunikat {
   display: grid;
   gap: 10px;
@@ -291,70 +262,21 @@
   color: var(--tekst-2);
 }
 
-.mapa {
-  flex: 0 1 auto;
-  width: 178px;
-  min-width: 96px;
-}
-.ptaszek {
-  display: grid;
-  place-items: center;
-  width: 15px;
-  height: 15px;
-  margin-left: -3px;
-  border-radius: 4px;
-  box-shadow: inset 0 0 0 1.5px var(--linia-mocna);
-  color: transparent;
-}
-[data-pressed] > .ptaszek {
-  background: var(--tekst);
-  box-shadow: none;
-  color: var(--panel);
-}
-
-/* W wąskim oknie paski legendy muszą zmieścić się obok przekroju. */
+/* Obok palca dymek zakryłby pół belki. W wąskim oknie leży płasko u góry, a wskazany element ma obrys. */
 @container (max-width: 560px) {
-  .legendy {
-    right: 8px;
-    column-gap: 8px;
-    padding-right: 2px;
-  }
-  .legendy > :not(:only-child) {
-    width: 46px;
-  }
-  .legendy > :first-child:not(:only-child) {
-    width: 56px;
-  }
-  .legendy > :not(:only-child) figcaption {
-    font-size: var(--t-xs);
-  }
-  .legendy > :not(:only-child) figcaption span {
-    display: block;
-  }
-  .legendy > :not(:only-child) .slowo {
-    display: none;
-  }
-  .skala {
-    height: 124px;
-  }
-  /* Dymek obok palca zakryłby pół belki. Tu leży płasko pod przyciskami, a wskazany element ma obrys. */
   .dymek {
-    top: 102px;
+    top: 8px;
     right: 8px;
     left: 8px;
     width: auto;
     max-width: none;
-    padding: 6px 10px 7px;
     transform: none !important;
   }
-  .dymek dl {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0 14px;
-    margin: 1px 0;
+  .dol {
+    padding: var(--o-2) var(--o-4);
   }
-  .dymek dl > div {
-    gap: 5px;
+  .pasek {
+    width: 72px;
   }
 }
 
@@ -369,5 +291,18 @@
     min-width: 32px;
     height: 32px;
     border-radius: 16px;
+  }
+  .ustawienia,
+  .legenda {
+    height: 44px;
+  }
+  .pozycja {
+    min-height: 44px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .menu[data-starting-style],
+  .menu[data-ending-style] {
+    transform: none;
   }
 }

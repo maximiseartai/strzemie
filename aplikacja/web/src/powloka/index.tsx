@@ -1,62 +1,43 @@
-/** Układ całej aplikacji: nagłówek, strona i przełączanie widoków. */
-import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentType, type ReactNode } from 'react';
-import { Box, ChartSpline, PanelLeft, RectangleVertical, SlidersHorizontal } from 'lucide-react';
+/** Układ całej aplikacji: obok bryły odpowiedź i dane, reszta otwiera się na życzenie. */
+import { lazy, Suspense, useEffect, useState, type CSSProperties } from 'react';
+import { X } from 'lucide-react';
 import { Konflikt } from '../api/Konflikt.tsx';
 import { Powiadomienia } from '../api/powiadomienia.tsx';
 import { Projekty } from '../api/Projekty.tsx';
-import { uruchomKopieRobocza } from '../api/zapis.ts';
+import { uruchomZapis } from '../api/zapis.ts';
 import Dane from '../dane/index.tsx';
 import { CZESCI_BELKI } from '../dane/opisy.ts';
-import { OsXKontekst, utworzOsX } from '../os-x.ts';
 import Przekroj from '../przekroj/index.tsx';
-import Schemat from '../schemat/index.tsx';
 import { useProjekt } from '../stan/projekt.ts';
-import { useWidok, type WidokBelki } from '../stan/widok.ts';
-import { DostawcaDymkow, Przycisk, Segmenty } from '../ui/index.tsx';
-import Pasek from '../wykresy/Pasek.tsx';
-import Wykresy from '../wykresy/index.tsx';
-import Naglowek from './Naglowek.tsx';
-import Wykorzystanie from './Wykorzystanie.tsx';
+import { useWidok, zamknijPanel } from '../stan/widok.ts';
+import { DostawcaDymkow, Przycisk } from '../ui/index.tsx';
+import Naglowek, { Zakladki } from './Naglowek.tsx';
+import Odpowiedz from './Odpowiedz.tsx';
+import Specjalista from './Specjalista.tsx';
 import { useSkroty } from './skroty.ts';
-import { useUklad } from './uklad.ts';
+import { PANEL, useUklad, type Uklad } from './uklad.ts';
+import { STRONY, WIDOKI } from './widoki.ts';
 import css from './uklad.module.css';
 
 const Scena = lazy(() => import('../scena/index.tsx'));
-const Proba = lazy(() => import('../proba/index.tsx'));
-const Obliczenia = lazy(() => import('../obliczenia/index.tsx'));
-const Algorytm = lazy(() => import('../algorytm/index.tsx'));
-const Sprawdzenie = lazy(() => import('../sprawdzenie/index.tsx'));
+const Notka = lazy(() => import('../notka/index.tsx'));
 
-// Notka powstaje w osobnym module. Dopóki go nie ma, przycisk drukuje bieżący widok.
-const [wczytajNotke] = Object.values(import.meta.glob<{ default: ComponentType<{ onZamknij: () => void }> }>('../notka/index.tsx'));
-const Notka = wczytajNotke ? lazy(wczytajNotke) : null;
-
-const WIDOKI: readonly { wartosc: WidokBelki; etykieta: string }[] = [
-  { wartosc: '3d', etykieta: '3D' },
-  { wartosc: 'wykresy', etykieta: 'Wykresy' },
-  { wartosc: 'proba', etykieta: 'Próba' },
-  { wartosc: 'obliczenia', etykieta: 'Obliczenia' },
-];
-
-uruchomKopieRobocza();
+uruchomZapis();
 
 export default function Powloka() {
   const strona = useWidok((s) => s.strona);
   const nazwa = useProjekt((s) => s.projekt.nazwa);
   const [notka, ustawNotke] = useState(false);
+  const Dodatkowa = STRONY.find((s) => s.id === strona)?.Widok;
   useSkroty();
   useEffect(() => { document.title = `${nazwa}, Strzemię`; }, [nazwa]);
   return (
     <DostawcaDymkow delay={500}>
       <div className={css.aplikacja}>
-        <Naglowek onNotka={() => (Notka ? ustawNotke(true) : window.print())} />
-        {strona === 'belka' ? <StronaBelki /> : (
-          <main className={css.strona}>
-            <Suspense fallback={<Wczytywanie />}>{strona === 'algorytm' ? <Algorytm /> : <Sprawdzenie />}</Suspense>
-          </main>
-        )}
+        <Naglowek onNotka={() => ustawNotke(true)} />
+        {Dodatkowa ? <main className={css.strona}><Suspense fallback={<Wczytywanie />}><Dodatkowa /></Suspense></main> : <Belka />}
       </div>
-      {notka && Notka ? <Suspense fallback={null}><Notka onZamknij={() => ustawNotke(false)} /></Suspense> : null}
+      {notka ? <Suspense fallback={null}><Notka onZamknij={() => ustawNotke(false)} /></Suspense> : null}
       <Projekty />
       <Konflikt cechy={CZESCI_BELKI} />
       <Powiadomienia />
@@ -64,134 +45,61 @@ export default function Powloka() {
   );
 }
 
-function StronaBelki() {
+const WYMIARY_PANELU = { '--szer-panelu': `${PANEL.szerokosc}px`, '--wys-panelu': `${PANEL.wysokosc}px` } as CSSProperties;
+
+function Belka() {
   const uklad = useUklad();
-  if (uklad === 'szeroki') return <UkladSzeroki />;
-  return uklad === 'sredni' ? <UkladSredni /> : <UkladTelefonu />;
-}
-
-function UkladSzeroki() {
-  return (
-    <main className={css.belka}>
-      <Wykorzystanie />
-      <aside className={css.dane} aria-label="Dane belki"><Dane /></aside>
-      <Srodek>
-        <div className={css.zakladki}><PrzelacznikWidoku /></div>
-        <div className={css.widok}><Widok /></div>
-      </Srodek>
-      <aside className={css.przekroj} aria-label="Przekrój"><Przekroj /></aside>
-    </main>
-  );
-}
-
-/** Dane wysuwają się obok belki, nie nad nią, więc skutek zmiany cały czas widać. */
-function UkladSredni() {
-  const [daneOtwarte, otworzDane] = useState(false);
-  return (
-    <main className={css.belka} data-dane={daneOtwarte || undefined}>
-      <Wykorzystanie />
-      {daneOtwarte ? <aside className={css.dane} aria-label="Dane belki"><Dane /></aside> : null}
-      <Srodek>
-        <div className={css.zakladki}>
-          <Przycisk aria-expanded={daneOtwarte} onClick={() => otworzDane(!daneOtwarte)}><PanelLeft size={16} aria-hidden />Dane</Przycisk>
-          <PrzelacznikWidoku />
-        </div>
-        <div className={css.widok}>
-          <div className={css.widokNadPrzekrojem}><Widok /></div>
-          <section className={css.przekrojPodWidokiem} aria-label="Przekrój"><Przekroj /></section>
-        </div>
-      </Srodek>
-    </main>
-  );
-}
-
-type Karta = '3d' | 'wykresy' | 'przekroj' | 'dane';
-
-const KARTY: readonly { id: Karta; nazwa: string; ikona: ReactNode }[] = [
-  { id: '3d', nazwa: '3D', ikona: <Box size={18} aria-hidden /> },
-  { id: 'wykresy', nazwa: 'Wykresy', ikona: <ChartSpline size={18} aria-hidden /> },
-  { id: 'przekroj', nazwa: 'Przekrój', ikona: <RectangleVertical size={18} aria-hidden /> },
-  { id: 'dane', nazwa: 'Dane', ikona: <SlidersHorizontal size={18} aria-hidden /> },
-];
-
-function UkladTelefonu() {
   const widok = useWidok((s) => s.widok);
-  const [panel, ustawPanel] = useState<'przekroj' | 'dane' | null>(null);
-  // Widok wybrany z menu w nagłówku zasłania panel, inaczej wybór wyglądałby na zignorowany.
-  const [ostatniWidok, zapamietaj] = useState(widok);
-  if (widok !== ostatniWidok) {
-    zapamietaj(widok);
-    ustawPanel(null);
-  }
-  const wybierz = (id: Karta) => {
-    if (id === 'przekroj' || id === 'dane') ustawPanel(id);
-    else {
-      ustawPanel(null);
-      useWidok.setState({ widok: id });
-    }
-  };
+  const daneWidoczne = useWidok((s) => {
+    if (uklad !== 'telefon') return true;
+    if (s.panel !== null || s.otwarte === 'warunki') return false;
+    return s.widok === '3d' || s.otwarte !== null;
+  });
+  const Widok = WIDOKI.find((w) => w.id === widok)?.Widok;
   return (
-    <main className={css.belka}>
-      <Wykorzystanie />
-      <Srodek>
-        <div className={css.widok}>
-          {panel === 'dane' ? <Dane /> : panel === 'przekroj' ? <Przekroj /> : <Widok />}
-        </div>
-      </Srodek>
-      <nav className={css.karty} aria-label="Widok">
-        {KARTY.map((k) => (
-          <button key={k.id} type="button" aria-current={k.id === (panel ?? widok) || undefined} onClick={() => wybierz(k.id)}>
-            {k.ikona}{k.nazwa}
-          </button>
-        ))}
-      </nav>
+    <main className={css.belka} style={WYMIARY_PANELU}>
+      <div className={css.kolumna}>
+        <Odpowiedz />
+        {daneWidoczne ? <Dane /> : null}
+      </div>
+      <div className={css.scena}>
+        <Suspense fallback={<Wczytywanie />}>{Widok ? <div className={css.widok}><Widok /></div> : <Bryla uklad={uklad} />}</Suspense>
+        {uklad === 'telefon' ? null : <Panel telefon={false} />}
+      </div>
+      {uklad === 'telefon' ? <><Panel telefon /><Zakladki /></> : null}
     </main>
   );
 }
 
-function PrzelacznikWidoku() {
-  const widok = useWidok((s) => s.widok);
-  return <Segmenty nazwa="Widok" wartosc={widok} opcje={WIDOKI} onZmiana={(w) => useWidok.setState({ widok: w })} />;
+function Bryla({ uklad }: { uklad: Uklad }) {
+  const zPanelem = useWidok((s) => s.panel !== null);
+  return (
+    <Scena
+      zaslonietePrawo={zPanelem && uklad === 'szeroki' ? PANEL.szerokosc : 0}
+      zaslonietyDol={zPanelem && uklad === 'sredni' ? PANEL.wysokosc : 0}
+    />
+  );
+}
+
+/** Zostaje na stronie także zamknięty, dzięki czemu wraca tą samą drogą i daje się zawrócić w połowie. */
+function Panel({ telefon }: { telefon: boolean }) {
+  const panel = useWidok((s) => s.panel);
+  const [tresc, ustawTresc] = useState(panel);
+  if (panel !== null && panel !== tresc) ustawTresc(panel);
+  if (telefon && panel === null) return null;
+  return (
+    <aside
+      className={css.panel} aria-label={tresc === 'specjalista' ? 'Dla specjalisty' : 'Przekrój'}
+      data-otwarty={panel !== null || undefined} inert={panel === null}
+      onTransitionEnd={(e) => { if (e.target === e.currentTarget && panel === null) ustawTresc(null); }}
+    >
+      <div className={css.trescPanelu}>
+        {tresc === 'przekroj' ? <Przekroj /> : null}
+        {tresc === 'specjalista' ? <Specjalista /> : null}
+      </div>
+      <Przycisk wariant="cichy" ikona="Zamknij" onClick={zamknijPanel}><X size={16} aria-hidden /></Przycisk>
+    </aside>
+  );
 }
 
 const Wczytywanie = () => <p className={css.wczytywanie}>Wczytuję widok</p>;
-
-function Widok() {
-  const widok = useWidok((s) => s.widok);
-  return (
-    <Suspense fallback={<Wczytywanie />}>
-      {widok === '3d' ? (
-        <div className={css.trojwymiar}>
-          <div className={css.scena}><Scena /></div>
-          <Pasek />
-        </div>
-      ) : null}
-      {widok === 'wykresy' ? <Wykresy /> : null}
-      {widok === 'proba' ? <Proba /> : null}
-      {widok === 'obliczenia' ? <Obliczenia /> : null}
-    </Suspense>
-  );
-}
-
-/** Schemat i widok pod nim. Szerokość tej kolumny wyznacza wspólną oś x. */
-function Srodek({ children }: { children: ReactNode }) {
-  const L = useProjekt((s) => s.projekt.belka.dlugosc);
-  const kolumna = useRef<HTMLElement>(null);
-  const [szerokosc, ustawSzerokosc] = useState(820);
-  useLayoutEffect(() => {
-    const el = kolumna.current!;
-    const obserwator = new ResizeObserver(() => ustawSzerokosc(el.clientWidth));
-    ustawSzerokosc(el.clientWidth);
-    obserwator.observe(el);
-    return () => obserwator.disconnect();
-  }, []);
-  const os = useMemo(() => utworzOsX(L, szerokosc), [L, szerokosc]);
-  return (
-    <section ref={kolumna} className={css.srodek} aria-label="Belka">
-      <OsXKontekst value={os}>
-        <div className={css.schemat}><Schemat /></div>
-        {children}
-      </OsXKontekst>
-    </section>
-  );
-}

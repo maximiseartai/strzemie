@@ -52,30 +52,11 @@
   font-size: var(--t-s);
 }
 
-.biezacy {
+.kopia {
   display: flex;
   align-items: center;
   gap: var(--o-2);
-  min-height: 56px;
-  padding: var(--o-2) var(--o-4);
-  border-block: 1px solid var(--linia);
-  background: var(--panel-2);
-}
-.teraz {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  min-width: 0;
-  font-size: var(--t-s);
-}
-.teraz strong {
-  overflow: hidden;
-  font-weight: 650;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.teraz span {
-  color: var(--tekst-2);
+  padding: var(--o-3) var(--o-4);
 }
 .pole {
   flex: 1;
@@ -160,7 +141,6 @@
   flex-wrap: wrap;
   gap: var(--o-2);
   padding: var(--o-3) var(--o-4);
-  border-top: 1px solid var(--linia);
 }
 
 .porownanie {
@@ -202,10 +182,9 @@
 }
 
 @media (max-width: 480px) {
-  .biezacy {
+  .kopia {
     flex-wrap: wrap;
   }
-  .teraz,
   .pole {
     flex-basis: 100%;
   }

@@ -1,24 +1,19 @@
-/** Notka obliczeniowa: podgląd kartek A4 i druk. Dalsze strony i pliki z danymi są pod jednym przyciskiem. */
+/** Notka obliczeniowa: podgląd kartek A4 i druk. Dalsze strony są pod jednym przyciskiem. */
 import { useLayoutEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import { Dialog } from '@base-ui/react/dialog';
 import { Popover } from '@base-ui/react/popover';
-import { ChevronDown, FileJson, FileSpreadsheet, Printer, X } from 'lucide-react';
+import { ChevronDown, X } from 'lucide-react';
 import type { Projekt, Sprawdzenie, WynikAnalizy } from '@strzemie/silnik';
-import { nazwaPliku } from '../api/klient.ts';
-import { pobierzPlik, zapiszDoPliku } from '../api/zapis.ts';
 import { useAnaliza } from '../stan/analiza.ts';
 import { useProjekt } from '../stan/projekt.ts';
-import { useWidok } from '../stan/widok.ts';
 import { Przycisk, Segmenty } from '../ui/index.tsx';
-import { NAZWA_SKUTKU } from '../wykresy/serie.ts';
-import { csvBelki, type Odmiana } from './csv.ts';
 import { Podsumowanie } from './Podsumowanie.tsx';
 import { Sily } from './Sily.tsx';
 import { Miara, Strony, usePodzial, type Sekcja } from './Strony.tsx';
 import { miarodajne, skrotWarunkow } from './tresc.ts';
 import { WszystkieWarunki } from './Warunki.tsx';
 import { Zalacznik } from './Zalacznik.tsx';
-import { NieSprawdzane, Norma, Obciazenia, Wspolczynniki } from './Zalozenia.tsx';
+import { Norma, Obciazenia, Wspolczynniki, Zakres as ZakresObliczen } from './Zalozenia.tsx';
 import { Znaki } from './Znaki.tsx';
 import css from './notka.module.css';
 
@@ -57,18 +52,17 @@ function Zawartosc() {
       <header className={css.pasek}>
         <Dialog.Title className={css.tytul}>Notka</Dialog.Title>
         <Popover.Root>
-          <Popover.Trigger render={<Przycisk wariant="cichy">Więcej stron i dane<ChevronDown size={14} aria-hidden /></Przycisk>} />
+          <Popover.Trigger render={<Przycisk wariant="cichy">Więcej stron<ChevronDown size={14} aria-hidden /></Przycisk>} />
           <Popover.Portal>
             <Popover.Positioner className={css.warstwa} align="end" sideOffset={6} collisionPadding={8}>
-              <Popover.Popup className={css.wiecej} aria-label="Więcej stron i dane">
+              <Popover.Popup className={css.wiecej} aria-label="Więcej stron">
                 <WyborZakresu zakres={zakres} onZmiana={ustawZakres} />
                 {wynik.ok && zakres === 'obliczenia' ? <WyborObliczen sprawdzenia={wynik.analiza.sprawdzenia} wybrane={wybrane} onZmiana={ustawWybrane} /> : null}
-                <Pliki projekt={projekt} wynik={wynik} />
               </Popover.Popup>
             </Popover.Positioner>
           </Popover.Portal>
         </Popover.Root>
-        <Przycisk wariant="glowny" onClick={() => window.print()}><Printer size={15} aria-hidden />Drukuj</Przycisk>
+        <Przycisk wariant="glowny" onClick={() => window.print()}>Drukuj</Przycisk>
         <Dialog.Close render={<Przycisk wariant="cichy" aria-label="Zamknij notkę"><X size={18} aria-hidden /></Przycisk>} />
       </header>
       <div ref={stol} className={css.stol} tabIndex={0} role="region" aria-label="Podgląd notki">
@@ -89,7 +83,7 @@ function zlozSekcje(projekt: Projekt, wynik: WynikAnalizy, zakres: Zakres, zalac
     { klucz: 'wspolczynniki', tytul: 'Założenia i współczynniki', tresc: <Wspolczynniki projekt={projekt} /> },
   ];
   const koniec: Sekcja[] = [
-    { klucz: 'nieSprawdzane', tytul: 'Czego program nie sprawdza', tresc: <NieSprawdzane /> },
+    { klucz: 'zakres', tytul: 'Zakres obliczeń', tresc: <ZakresObliczen /> },
     { klucz: 'znaki', tytul: 'Umowa znaków', tresc: <Znaki /> },
     { klucz: 'norma', tytul: 'Norma i sposób obliczeń', tresc: <Norma /> },
   ];
@@ -174,25 +168,6 @@ function WyborObliczen({ sprawdzenia, wybrane, onZmiana }: { sprawdzenia: readon
           ))}
         </ul>
       ) : null}
-    </div>
-  );
-}
-
-/** Tabela ma siły i naprężenia dla tych obciążeń, które użytkownik ogląda na ekranie. Nagłówki kolumn i nazwa pliku mówią, których. */
-function Pliki({ projekt, wynik }: { projekt: Projekt; wynik: WynikAnalizy }) {
-  const stan = useWidok((s) => s.stan);
-  const zapiszCsv = (odmiana: Odmiana) => {
-    if (wynik.ok) pobierzPlik(csvBelki(projekt, wynik.analiza, stan, odmiana), 'text/csv;charset=utf-8', nazwaPliku(`${projekt.nazwa}, ${NAZWA_SKUTKU[stan]}${odmiana === 'kropka' ? ', kropka' : ''}`, 'csv'));
-  };
-  return (
-    <div className={css.pliki}>
-      {wynik.ok ? (
-        <>
-          <Przycisk wariant="cichy" onClick={() => zapiszCsv('excel')}><FileSpreadsheet size={15} aria-hidden />Tabela do polskiego Excela</Przycisk>
-          <Przycisk wariant="cichy" onClick={() => zapiszCsv('kropka')}><FileSpreadsheet size={15} aria-hidden />Tabela CSV z kropką</Przycisk>
-        </>
-      ) : null}
-      <Przycisk wariant="cichy" onClick={zapiszDoPliku}><FileJson size={15} aria-hidden />Projekt JSON</Przycisk>
     </div>
   );
 }

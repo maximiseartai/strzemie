@@ -1,0 +1,155 @@
+.odpowiedz {
+  padding: 0 var(--o-5) 20px 20px;
+}
+.zdanie {
+  font-size: var(--t-xl);
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+}
+.zdanie[data-zle] {
+  color: var(--stan-zle);
+}
+.zdanie button {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  text-align: left;
+  text-wrap: balance;
+}
+.zdanie svg {
+  margin-left: var(--o-1);
+  color: var(--tekst-2);
+  vertical-align: -1px;
+  transition: transform var(--czas-lista) var(--ease-out);
+}
+.zdanie button[data-panel-open] svg {
+  transform: rotate(180deg);
+}
+.powod {
+  display: grid;
+  justify-items: start;
+  gap: var(--o-3);
+  margin-top: var(--o-2);
+}
+.przyciski {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--o-2);
+}
+.zastrzezenie {
+  display: block;
+  margin-top: var(--o-1);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--tekst-2);
+  font-size: var(--t-s);
+  text-align: left;
+  text-decoration: underline;
+  text-decoration-color: var(--linia-mocna);
+  text-underline-offset: 3px;
+}
+
+/* Wysokość podaje Base UI. Lista rośnie spod klikniętego zdania i daje się zawrócić w połowie. */
+.warunki {
+  height: var(--collapsible-panel-height);
+  overflow: hidden;
+  transition:
+    height 220ms var(--ease-out),
+    opacity 220ms var(--ease-out);
+}
+.warunki[data-starting-style],
+.warunki[data-ending-style] {
+  height: 0;
+  opacity: 0;
+}
+.lista {
+  margin: 0;
+  padding: var(--o-3) 0 0;
+  list-style: none;
+}
+.lista button {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  width: 100%;
+  min-height: 40px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  text-align: left;
+}
+.procent {
+  font-family: var(--kroj-waski);
+  font-variant-numeric: tabular-nums;
+  font-weight: 650;
+}
+.miara {
+  grid-column: 1 / -1;
+  height: 2px;
+  background: var(--linia);
+}
+.miara span {
+  display: block;
+  height: 100%;
+  background: currentColor;
+  transform-origin: left;
+}
+.lista [data-stan='blisko'] .procent {
+  color: var(--stan-blisko);
+}
+.lista [data-stan='zle'] :is(.procent, .miara) {
+  color: var(--stan-zle);
+}
+
+.bledy {
+  display: grid;
+  gap: var(--o-3);
+  margin: 0;
+  padding: var(--o-2) 0 0;
+  list-style: none;
+}
+.bledy li {
+  display: grid;
+  justify-items: start;
+  gap: var(--o-2);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .lista button:hover > span:first-child,
+  .zastrzezenie:hover {
+    text-decoration: underline;
+    text-decoration-color: currentColor;
+    text-underline-offset: 3px;
+  }
+  .zdanie button:hover svg {
+    color: var(--tekst);
+  }
+}
+@media (max-width: 767px) {
+  .odpowiedz {
+    flex-shrink: 0;
+    padding: 0 var(--o-4) var(--o-2);
+  }
+  .powod {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    margin-top: var(--o-1);
+  }
+}
+@media (pointer: coarse) {
+  .lista button {
+    min-height: 44px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .warunki {
+    transition: opacity 200ms ease;
+  }
+  .zdanie svg {
+    transition: none;
+  }
+}

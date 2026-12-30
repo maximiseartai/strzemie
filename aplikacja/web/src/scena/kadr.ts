@@ -5,12 +5,26 @@ import { modul, szczytObciazen, wysokoscPodpor } from './obciazenia.ts';
 
 export type IdWidoku = 'start' | 'bok' | 'przod' | 'gora';
 
+export const WIDOKI_KAMERY: readonly { id: IdWidoku; nazwa: string; klawisz: string }[] = [
+  { id: 'start', nazwa: 'Z ukosa', klawisz: '0' },
+  { id: 'bok', nazwa: 'Z boku', klawisz: '1' },
+  { id: 'przod', nazwa: 'Z przodu', klawisz: '2' },
+  { id: 'gora', nazwa: 'Z góry', klawisz: '3' },
+];
+
 export interface Kadr {
   pozycja: Vector3;
   cel: Vector3;
 }
 
-/** Udział ekranu zajęty przez przyciski i legendę, od każdej krawędzi. */
+/** Ile obrazu zasłania panel, px. */
+export interface Zaslonieta {
+  prawo: number;
+  dol: number;
+}
+const NIC: Zaslonieta = { prawo: 0, dol: 0 };
+
+/** Udział ekranu, w który belka nie ma wchodzić, od każdej krawędzi. */
 export interface Marginesy {
   lewy: number;
   prawy: number;
@@ -55,16 +69,19 @@ export function dopasujKadr(k: Vector3, proporcje: number, punkty: readonly Vect
   return { pozycja, cel: pozycja.clone().addScaledVector(tyl, glebokosc - w) };
 }
 
-export function kadrWidoku(widok: IdWidoku, model: Model, xPrzekroju: number, przeciety: boolean, szer: number, wys: number): Kadr {
+export function kadrWidoku(
+  widok: IdWidoku, model: Model, xPrzekroju: number, przeciety: boolean, szer: number, wys: number, zaslonieta: Zaslonieta = NIC,
+): Kadr {
   const L = model.projekt.belka.dlugosc;
   const h = model.geometria.h / 1000;
   const b = Math.max(...model.geometria.pasma.map((p) => p.b)) / 1000;
   const proporcje = szer / wys;
   const waskie = szer < 560;
-  const px = (v: number, calosc: number) => Math.min(v / calosc, 0.45);
-  // Po prawej stoi legenda, u góry przyciski, a w wąskim oknie przyciski zajmują dwa rzędy.
+  const px = (v: number, calosc: number) => Math.min(v / calosc, 0.8);
+  // U góry stoi etykieta siły, na dole legenda.
   const m: Marginesy = {
-    lewy: px(24, szer), prawy: px(waskie && przeciety ? 165 : 104, szer), gora: px(waskie ? 112 : 56, wys), dol: px(!waskie ? 30 : przeciety ? 96 : 58, wys),
+    lewy: px(waskie ? 12 : 32, szer), prawy: px((waskie ? 12 : 32) + zaslonieta.prawo, szer),
+    gora: px(36, wys), dol: px(56 + zaslonieta.dol, wys),
   };
   const pudlo = (x0: number, x1: number, y0: number, y1: number, zz: number) =>
     [x0, x1].flatMap((x) => [y0, y1].flatMap((y) => [-zz, zz].map((z) => new Vector3(x, y, z))));
