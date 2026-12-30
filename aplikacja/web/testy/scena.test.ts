@@ -1,6 +1,6 @@
 import { PerspectiveCamera, Ray, Vector2, Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
-import { KSZTALTY, nowyProjekt, PRZEKROJE_DOMYSLNE, zbudujModel, type PolaStanu, type Projekt } from '@strzemie/silnik';
+import { KSZTALTY, nowyProjekt, PRZEKROJE_DOMYSLNE, PRZYKLADY, zbudujModel, type PolaStanu, type Projekt } from '@strzemie/silnik';
 import { geometriaBetonu } from '../src/scena/geometrie.ts';
 import { dopasujKadr, KAT_WIDZENIA, kadrWidoku, krzywa } from '../src/scena/kadr.ts';
 import { naPasku, skalaBetonu, skalaUgiecia, wytrzymalosciStanu } from '../src/scena/mapy.ts';
@@ -218,6 +218,20 @@ describe('kadr', () => {
     ];
     luzy.forEach((l) => expect(l).toBeGreaterThan(-1e-6));
     expect(Math.min(luzy[0]! + luzy[1]!, luzy[2]! + luzy[3]!)).toBeCloseTo(0, 6);
+  });
+  it('mieści obciążenie obok belki, a ściana nie zasłania miejsca, w którym belka jest zamocowana', () => {
+    const model = zbudujModel(PRZYKLADY.find((p) => p.id === 'B3')!.projekt);
+    const { pozycja, cel } = kadrWidoku('start', model, 2, false, 1080, 850);
+    const kamera = new PerspectiveCamera(KAT_WIDZENIA, 1080 / 850, 0.01, 1000);
+    kamera.position.copy(pozycja);
+    kamera.lookAt(cel);
+    kamera.updateMatrixWorld();
+    for (const { x1, x2, y, z, h1 } of rozstawWyposazenie(model).pasy) {
+      for (const p of [x1, x2].flatMap((x) => [y, y + h1].map((q) => new Vector3(x, q, z).project(kamera)))) expect(Math.max(Math.abs(p.x), Math.abs(p.y))).toBeLessThan(1);
+    }
+    // Ściana wystaje przed belkę o 0,2 wysokości, więc zasłania 0,2·h·tan(kąta patrzenia). Ma to być najwyżej ósma część wysokości.
+    const wzdluz = (4.2 - pozycja.x) / (0.15 - pozycja.z);
+    expect(0.2 * 0.5 * Math.abs(wzdluz)).toBeLessThan(0.5 / 8);
   });
   it('liczy krzywą CSS tak jak przeglądarka', () => {
     // Znana wartość krzywej ease w połowie czasu.

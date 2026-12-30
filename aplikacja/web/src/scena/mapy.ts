@@ -1,6 +1,7 @@
 /** Skale kolorów. Każda jest przywiązana do materiału lub granicy, więc kolor znaczy to samo po zmianie obciążenia. */
 import type { IdStanu, Model } from '@strzemie/silnik';
 import type { Wielkosc } from '../format.ts';
+import { ZAKRES } from '../pozar/obraz.ts';
 import type { IdMapy } from '../stan/widok.ts';
 
 /** Wytrzymałości, do których odnosimy naprężenia, MPa. Wszystkie dodatnie. */
@@ -36,7 +37,7 @@ export interface Skala {
 /** Beton bez naprężeń ma kolor samego betonu, więc zostaje na wierzchu to, co pracuje. */
 export const NAPREZENIA = ['var(--sciskanie)', 'color-mix(in oklab, var(--tekst) 15%, var(--tlo))', 'var(--rozciaganie)'] as const;
 /** Jedna rampa na wszystkie wielkości. Naraz widać jedną mapę, a jej nazwa stoi przy legendzie. */
-const RAMPA = ['var(--dane-1)', 'var(--dane-2)', 'var(--dane-3)'] as const;
+export const RAMPA = ['var(--dane-1)', 'var(--dane-2)', 'var(--dane-3)'] as const;
 
 export const skalaBetonu = (w: Wytrzymalosci): Skala => ({
   tytul: 'Beton', wielkosc: 'sigmaBetonu', dol: -w.fc, gora: w.fct, kolory: NAPREZENIA,
@@ -69,6 +70,12 @@ export function skalaPrzekroju(mapa: IdMapy, { projekt }: Model): Skala | null {
         tytul: 'Rysy', wielkosc: 'rysa', dol: 0, gora: projekt.parametry.wMax,
         kolory: RAMPA,
         slowoGora: null, slowoDol: null, ponad: 'przekroczone',
+      };
+    case 'temperatura':
+      return {
+        tytul: 'Temperatura', wielkosc: 'temperatura', dol: ZAKRES.od, gora: ZAKRES.do,
+        kolory: RAMPA,
+        slowoGora: null, slowoDol: null, ponad: '',
       };
     case 'brak':
     case 'betonNaprezenia':

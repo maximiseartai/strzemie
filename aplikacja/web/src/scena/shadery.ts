@@ -11,6 +11,7 @@ import { KOLUMNY, WIERSZE, WIERSZ_GRUP } from './pola.ts';
 import {
   BETON_ROZPADU_F, BETON_ROZPADU_V, LINIE_ROZPADU_V, NAJWIECEJ_CZESCI, PROBKI_CZESCI, RUCH, STAL_ROZPADU_F, STAL_ROZPADU_V,
 } from './rozpad-shadery.ts';
+import { PUNKTY, ZAKRES } from '../pozar/obraz.ts';
 
 export const PROBKI_PRZEKROJU = 128;
 /** Położenie cięcia, gdy belka jest cała. */
@@ -82,6 +83,19 @@ vec3 naRampie(vec3 k[3], float u) {
 vec3 kolorMapy(float t) { return t > 1.0 ? uZle : naRampie(uMapa, clamp(t, 0.0, 1.0)); }
 vec3 kolorNaprezenia(float t) { return abs(t) > 1.0 ? uZle : naRampie(uNaprezenia, t * 0.5 + 0.5); }
 float wzgledneBetonu(float s) { return s > 0.0 ? s / uFct : s / uFc; }
+
+/* Pożar: temperatura w przekroju jest taka sama na całej długości belki. */
+uniform highp sampler2D uTemperatura;
+uniform vec4 uPoleT; /* spód i lewy brzeg obrazu, m, i odwrotności jego wysokości i szerokości */
+vec3 kolorTemperatury(vec2 yz) {
+  vec2 p = clamp((yz.yx - uPoleT.yx) * uPoleT.wz, 0.0, 1.0) * ${(PUNKTY - 1).toFixed(1)};
+  ivec2 i = min(ivec2(p), ivec2(${PUNKTY - 2}));
+  vec2 f = p - vec2(i);
+  float T = mix(
+    mix(texelFetch(uTemperatura, i, 0).r, texelFetch(uTemperatura, i + ivec2(1, 0), 0).r, f.x),
+    mix(texelFetch(uTemperatura, i + ivec2(0, 1), 0).r, texelFetch(uTemperatura, i + ivec2(1, 1), 0).r, f.x), f.y);
+  return kolorMapy(clamp((T - ${ZAKRES.od.toFixed(1)}) / ${(ZAKRES.do - ZAKRES.od).toFixed(1)}, 0.0, 1.0));
+}
 `;
 
 const SZUM = /* glsl */ `
@@ -145,6 +159,11 @@ void main() {
     kolor = kolorNaprezenia(t);
     tyl = mix(0.60, 0.96, waga);
     przod = mix(0.10, 0.50, waga);
+  } else if (uTryb == 4) {
+    /* Ściany są gorące, więc ciemne. Bledsze nie zagłuszają tego, co widać na przecięciu. */
+    kolor = kolorTemperatury(vMat.yz);
+    tyl = 0.60;
+    przod = 0.12;
   }
   float krycie = PRZOD > 0.0 ? przod + (1.0 - przod) * 0.45 * pow(1.0 - abs(dot(n, v)), 3.0) : tyl;
   kolor = mix(kolor, uBeton, uPelny);
@@ -269,6 +288,7 @@ const PRET_ATRYBUTY = /* glsl */ `
 attribute vec4 aOs;
 attribute vec4 aPret; /* indeks grupy, numer pręta w belce, od x, do x */
 varying float vGrupa, vNumer, vFi;
+varying vec2 vSrodek;
 `;
 
 const PRET_V = /* glsl */ `
@@ -281,6 +301,7 @@ void main() {
   vGrupa = aPret.x;
   vNumer = aPret.y;
   vFi = 2.0 * length(instanceMatrix[1].xyz);
+  vSrodek = instanceMatrix[3].yz;
   vOs = vec3(1.0, 0.0, 0.0);
   vRura = vec2(p.x, atan(normal.z, normal.y));
   vN = obroc(normal, p.x);
@@ -298,13 +319,14 @@ const PRET_F = /* glsl */ `
 ${SIGMA_PRETA}
 uniform float uZebra;
 varying float vGrupa, vNumer, vFi;
+varying vec2 vSrodek;
 void main() {
   if (vMat.x > uCiecie) discard;
   float cien;
   vec3 n = zebruj(normalize(vN), uZebra, vFi, cien);
   vec3 v = normalize(cameraPosition - vSwiat);
-  vec3 kolor = uTryb == 3 ? kolorNaprezenia(sigmaPreta(vGrupa, vMat.x) / uFy) : uStal;
-  gl_FragColor = vec4(oswietl(kolor, n, v, uTryb == 3 ? 0.05 : 0.26, 34.0) * cien, 1.0);
+  vec3 kolor = uTryb == 3 ? kolorNaprezenia(sigmaPreta(vGrupa, vMat.x) / uFy) : uTryb == 4 ? kolorTemperatury(vSrodek) : uStal;
+  gl_FragColor = vec4(oswietl(kolor, n, v, uTryb >= 3 ? 0.05 : 0.26, 34.0) * cien, 1.0);
   ${WYJSCIE}
 }`;
 
@@ -341,8 +363,8 @@ void main() {
   if (uTryb == 3 && uPolki < 0.5) {
     float s = pole(1, vMat.x).w;
     kolor = s > uFyw ? uZle : kolorNaprezenia(s / uFy);
-  }
-  gl_FragColor = vec4(oswietl(kolor, n, v, uTryb == 3 ? 0.04 : 0.2, 30.0) * cien, 1.0);
+  } else if (uTryb == 4) kolor = kolorTemperatury(vMat.yz);
+  gl_FragColor = vec4(oswietl(kolor, n, v, uTryb >= 3 ? 0.04 : 0.2, 30.0) * cien, 1.0);
   ${WYJSCIE}
 }`;
 
@@ -390,13 +412,13 @@ void main() {
   float u = clamp(vMat.y / uH, 0.0, 1.0) * ${(PROBKI_PRZEKROJU - 1).toFixed(1)};
   int i = min(int(u), ${PROBKI_PRZEKROJU - 2});
   float s = mix(texelFetch(uRozklad, ivec2(i, 0), 0).r, texelFetch(uRozklad, ivec2(i + 1, 0), 0).r, u - float(i));
-  vec3 kolor = kolorNaprezenia(wzgledneBetonu(s));
+  vec3 kolor = uTryb == 4 ? kolorTemperatury(vMat.yz) : kolorNaprezenia(wzgledneBetonu(s));
   kolor = oswietl(kolor, mix(n, vec3(0.36, 0.80, 0.48), 0.45), normalize(cameraPosition - vSwiat), 0.0, 1.0);
   kolor *= mix(1.0, faktura(vMat.zy), 1.5);
   /* Oś obojętna kreską przerywaną. */
   float px = fwidth(vMat.y);
   float kreska = step(fract(vMat.z / (px * 11.0)), 0.6) * (1.0 - smoothstep(0.6, 1.4, abs(vMat.y - uYOsi) / px));
-  gl_FragColor = vec4(mix(kolor, uLinia, uYOsi < 0.0 ? 0.0 : kreska * 0.8), 1.0);
+  gl_FragColor = vec4(mix(kolor, uLinia, uYOsi < 0.0 || uTryb == 4 ? 0.0 : kreska * 0.8), 1.0);
   ${WYJSCIE}
 }`;
 
@@ -416,13 +438,15 @@ void main() {
 
 const KOLO_F = /* glsl */ `
 ${SIGMA_PRETA}
-uniform vec3 uLinia;
+uniform vec3 uLinia, uBeton;
 varying float vGrupa;
 varying vec2 vKolo;
 void main() {
   float r = length(vKolo);
   float brzeg = smoothstep(1.0 - 1.6 * fwidth(r), 1.0 - 0.6 * fwidth(r), r);
-  gl_FragColor = vec4(mix(kolorNaprezenia(sigmaPreta(vGrupa, uX) / uFy), uLinia, brzeg * 0.75), 1.0);
+  /* Pręt ma temperaturę betonu wokół siebie, więc w jej kolorze byłby niewidoczny. */
+  vec3 kolor = uTryb == 4 ? uBeton : kolorNaprezenia(sigmaPreta(vGrupa, uX) / uFy);
+  gl_FragColor = vec4(mix(kolor, uLinia, brzeg * 0.75), 1.0);
   ${WYJSCIE}
 }`;
 
@@ -561,10 +585,12 @@ export type Zasoby = ReturnType<typeof utworzZasoby>;
 export function utworzZasoby() {
   const pola = tekstura(KOLUMNY, WIERSZE, RGBAFormat);
   const rozklad = tekstura(PROBKI_PRZEKROJU, 1, RedFormat);
+  const temperatura = tekstura(PUNKTY, PUNKTY, RedFormat);
   const ksztalt = tekstura(PROBKI_CZESCI, NAJWIECEJ_CZESCI, RGBAFormat);
   const czworki = (ile: number) => ({ value: Array.from({ length: ile }, () => new Vector4()) });
   const u = {
     uPola: { value: pola }, uRozklad: { value: rozklad },
+    uTemperatura: { value: temperatura }, uPoleT: { value: new Vector4(0, 0, 1, 1) },
     uL: { value: 1 }, uH: { value: 1 }, uYc: { value: 0 }, uSkala: { value: 1 }, uSkret: { value: 1 }, uX: { value: 0 }, uCiecie: { value: BEZ_CIECIA },
     uYOsi: { value: -1 }, uTryb: { value: 0 }, uSilaRys: { value: 1 }, uPelny: { value: 0 },
     uFc: { value: 1 }, uFct: { value: 1 }, uFy: { value: 1 }, uFyw: { value: 1 },
@@ -624,6 +650,7 @@ export function utworzZasoby() {
     uniformy: u,
     pola,
     rozklad,
+    temperatura,
     ksztalt,
     materialy,
     rozpad,
@@ -632,6 +659,7 @@ export function utworzZasoby() {
     zwolnij(): void {
       pola.dispose();
       rozklad.dispose();
+      temperatura.dispose();
       ksztalt.dispose();
       for (const m of [...Object.values(materialy), ...Object.values(rozpad)]) m.dispose();
     },

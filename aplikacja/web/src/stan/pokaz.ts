@@ -94,6 +94,8 @@ export const CALE_DOJSCIE: Dojscie = { od: 0, czas: 5, naSuwaku: 0.7, zwalnia: f
 export interface Pokaz {
   readonly proba: Proba;
   readonly przebieg: PrzebiegZniszczenia;
+  /** Belka nie unosi nawet samej siebie, więc rośnie także jej ciężar. */
+  readonly podWlasnymCiezarem: boolean;
   readonly dojscie: Dojscie;
   /** s. Ujemne: obciążenie dopiero rośnie. Od zera: prawdziwy czas od pęknięcia. */
   readonly t: number;
@@ -122,7 +124,7 @@ export interface Pokaz {
 
 const lagodnie = (u: number) => 1 - (1 - u) ** 2;
 
-export function utworzPokaz(proba: Proba, przebieg: PrzebiegZniszczenia, dojscie: Dojscie = KROTKIE_DOJSCIE): Pokaz {
+export function utworzPokaz(proba: Proba, przebieg: PrzebiegZniszczenia, dojscie: Dojscie = KROTKIE_DOJSCIE, podWlasnymCiezarem = false): Pokaz {
   const os = osCzasu(przebieg);
   const { czas } = przebieg;
   const sluchacze = new Set<() => void>();
@@ -138,7 +140,7 @@ export function utworzPokaz(proba: Proba, przebieg: PrzebiegZniszczenia, dojscie
   const naSuwaku = (v: number) => (v < 0 ? dojscie.naSuwaku * (1 + v / dojscie.czas) : dojscie.naSuwaku + (1 - dojscie.naSuwaku) * (v >= czas ? 1 : os.wyswietlany(v) / os.dlugosc));
 
   return {
-    proba, przebieg, dojscie, naSuwaku, zwolnienie: os.zwolnienie,
+    proba, przebieg, podWlasnymCiezarem, dojscie, naSuwaku, zwolnienie: os.zwolnienie,
     get t() { return t; },
     get gra() { return gra; },
     get udzial() {

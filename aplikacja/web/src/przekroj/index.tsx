@@ -1,11 +1,13 @@
-/** Przekrój belki w miejscu wspólnego kursora. Najpierw sam rysunek z naprężeniami, tabele i zapis pod „Szczegóły”. */
-import { useMemo, useRef, useState } from 'react';
+/** Przekrój belki w miejscu wspólnego kursora: naprężenia, a w pożarze temperatura. Najpierw sam rysunek, tabele i zapis pod „Szczegóły”. */
+import { useMemo, useRef, useState, type ReactNode } from 'react';
 import type { Projekt, StanPrzekroju, Tablica } from '@strzemie/silnik';
 import { liczba, zJednostka } from '../format.ts';
+import PrzekrojWPozarze from '../pozar/index.tsx';
+import { useOgien } from '../pozar/stan.ts';
 import { useAnaliza, usePrzekroj, useXPrzekroju } from '../stan/analiza.ts';
 import { useProjekt } from '../stan/projekt.ts';
 import { otworzElement, useWidok } from '../stan/widok.ts';
-import { PoleLiczbowe, Przycisk } from '../ui/index.tsx';
+import { PoleLiczbowe, Przycisk, Segmenty } from '../ui/index.tsx';
 import { Dymki, utworzUchwyt } from './Dymki.tsx';
 import { coIstotne, czytnik, maMoment, silyWMiejscu, strefaStrzemion, udzialV, wierszePretow, wytrzymalosci as policzWytrzymalosci } from './odczyt.ts';
 import Rysunek from './Rysunek.tsx';
@@ -17,6 +19,28 @@ import { zapiszRysunek, type Format } from './zapisz.ts';
 import css from './przekroj.module.css';
 
 export default function Przekroj() {
+  const wynik = useAnaliza();
+  const ogien = useOgien();
+  const x = useXPrzekroju();
+  const L = useProjekt((s) => s.projekt.belka.dlugosc);
+  const pozar = wynik.ok ? wynik.analiza.pozar : null;
+  return (
+    <div className={css.ramka}><div className={css.panel}>
+      <h2 className="tylko-czytnik">Przekrój</h2>
+      <Sterowanie x={x} L={L}>
+        {pozar ? (
+          <Segmenty
+            nazwa="Co pokazuje przekrój" wartosc={ogien ? 'pozar' : 'naprezenia'} opcje={[{ wartosc: 'naprezenia', etykieta: 'Naprężenia' }, { wartosc: 'pozar', etykieta: 'Pożar' }]}
+            onZmiana={(v) => useWidok.setState(v === 'pozar' ? { mapa: 'temperatura', ciecie: true } : { mapa: 'wytezenie' })}
+          />
+        ) : null}
+      </Sterowanie>
+      {wynik.ok && ogien ? <PrzekrojWPozarze model={wynik.model} pozar={ogien} x={x} ciecie={<Ciecie />} /> : <Naprezenia />}
+    </div></div>
+  );
+}
+
+function Naprezenia() {
   const wynik = useAnaliza();
   const przekroj = usePrzekroj();
   const x = useXPrzekroju();
@@ -44,9 +68,7 @@ export default function Przekroj() {
   };
 
   return (
-    <div className={css.ramka}><div className={css.panel}>
-      <h2 className="tylko-czytnik">Przekrój</h2>
-      <Sterowanie x={x} L={projekt.belka.dlugosc} />
+    <>
       <div ref={ramka} className={css.czescRysunku}>
         <Rysunek
           ref={rysunek}
@@ -98,7 +120,7 @@ export default function Przekroj() {
         </div>
       ) : null}
       <Dymki uchwyt={uchwyt} />
-    </div></div>
+    </>
   );
 }
 
@@ -113,7 +135,7 @@ function Ciecie() {
   return <Przycisk aria-pressed={ciecie} onClick={() => useWidok.setState({ ciecie: !ciecie })}>{ciecie ? 'Złóż belkę' : 'Przetnij belkę'}</Przycisk>;
 }
 
-function Sterowanie({ x, L }: { x: number; L: number }) {
+function Sterowanie({ x, L, children }: { x: number; L: number; children: ReactNode }) {
   return (
     <div className={css.sterowanie}>
       <PoleLiczbowe
@@ -129,6 +151,7 @@ function Sterowanie({ x, L }: { x: number; L: number }) {
         miejsca={2}
         stale
       />
+      {children}
     </div>
   );
 }

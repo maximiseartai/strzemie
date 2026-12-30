@@ -6,6 +6,7 @@ import type { Analiza, GrupaPretow, Projekt, Sprawdzenie, Tablica } from '@strze
 import type { CelPola } from '../dane/cel.ts';
 import { wykorzystanie, zJednostka } from '../format.ts';
 import { zapiszPare, zapiszTekst } from '../obliczenia/zapis.ts';
+import { okolo } from '../pozar/slowa.ts';
 import { podporaW, przyjeteZdecydowalo } from './przyjete.ts';
 
 export interface Zmiana extends CelPola {
@@ -63,6 +64,23 @@ const gdyBetonMiazdzy = (inaczej: (k: Kontekst) => Zmiana) => (k: Kontekst): Zmi
 /** Pręty, o których mówi rada: górne, dolne albo boczne. */
 const wymienione = (k: Kontekst): Zmiana => (/boczn|bokach/i.test(k.s.opis) ? prety(k, 'bok') : prety(k, /górn/i.test(k.s.opis) ? 'gora' : 'dol'));
 
+/** W pożarze silnik podaje kilka rad po kolei, a przycisk bierze pierwszą. */
+function wPozarze(k: Kontekst): Zmiana {
+  const { opis } = k.s;
+  const rady: readonly (readonly [RegExp, (k: Kontekst) => Zmiana])[] = [
+    [/nawet bez ognia/i, k.s.id === 'pozar-scinanie' ? strzemiona : k.s.id === 'pozar-skrecanie' ? przekroj : rozciagane],
+    [/Pręty górne kończą się/, (q) => prety(q, 'gora')],
+    [/zwiększ otulinę/i, pole('Zmień otulinę', 'zbrojenie', 'zbrojenie.otulina')],
+    [/Zagęść|Dodaj (strzemiona|w .* strzemiona)/, strzemiona],
+    [/zwiększ szerokość|Potrzebna jest/i, przekroj],
+    [/dodaj .*pręty/i, wymienione],
+    // Belce nic nie brakuje, tylko metoda nie obejmuje sił w bok i wzdłuż.
+    [/Pożar liczy tylko/, pole('Zmień obciążenia', 'obciazenia', null)],
+  ];
+  const pierwsza = rady.map(([wzor, zmiana]) => ({ miejsce: opis.search(wzor), zmiana })).filter((r) => r.miejsce >= 0).sort((a, b) => a.miejsce - b.miejsce)[0];
+  return (pierwsza?.zmiana ?? przekroj)(k);
+}
+
 // ---------------------------------------------------------------- sprawdzenia
 
 /** Pierwszy pasujący wpis wygrywa. */
@@ -89,8 +107,7 @@ const DZIALANIA: readonly (readonly [RegExp, (k: Kontekst) => Zmiana])[] = [
   [/^klasaBetonu$/, pole('Zmień beton', 'materialy', 'materialy.beton')],
   [/^klasaStali$/, pole('Zmień stal prętów', 'materialy', 'materialy.stalPodluzna')],
   [/^sgu-(beton|ugiecie|przyrost|smuklosc)/, przekroj],
-  [/^pozar-(scinanie|skrecanie)$/, strzemiona],
-  [/^pozar-(zginanie|odpryskiwanie|tablica)$/, pole('Zmień otulinę', 'zbrojenie', 'zbrojenie.otulina')],
+  [/^pozar-/, wPozarze],
 ];
 
 export const maDzialanie = (id: string): boolean => DZIALANIA.some(([wzor]) => wzor.test(id));
@@ -116,6 +133,11 @@ export function gdzie(x: number | null, p: Projekt): string {
 /** Kątownik bez podparcia z boku wygina się ukośnie. Silnik nie podaje wtedy nośności, bo jej nie liczy, a nie dlatego, że belka się zniszczy. */
 export const wyginaSieUkosnie = (s: Sprawdzenie): boolean => s.id === 'zginanie' && s.opis.startsWith('Belka kątowa');
 
+const NOSNOSC_W_OGNIU: Record<string, string> = {
+  'pozar-zginanie': 'Nośność na zginanie', 'pozar-scinanie': 'Nośność na ścinanie', 'pozar-skrecanie': 'Nośność na skręcanie',
+  'pozar-odpryskiwanie': 'Gdy odpryśnie otulina w narożu, nośność',
+};
+
 const pierwszeZdanie = (t: string): string => (/^.*?(?=\.(?:\s+\p{Lu}|$))/su.exec(t)?.[0] ?? t);
 
 /** Jedno zdanie bez kropki: co jest przekroczone, o ile i gdzie. `naLiscie` = nazwa i procent stoją już obok, więc zamiast nich jest rada. */
@@ -135,7 +157,8 @@ export function przyczyna(s: Sprawdzenie, p: Projekt, naLiscie = false): string 
     const co = s.id === 'sgu-rysa' ? 'Rysa ma' : s.id.startsWith('sgu-przyrost') ? 'Po ich wykonaniu ugnie się jeszcze o' : 'Ugnie się o';
     return zMiejscem(`${co} ${wartosc} przy dopuszczalnych ${granica}`);
   }
-  if (/^pozar-(?!tablica)/.test(s.id)) return zMiejscem(`${s.nazwa}: ${zJednostka(s.wartosc, 'wymiar').replace('mm', 'min')} z wymaganych ${s.granica}`);
+  const wOgniu = NOSNOSC_W_OGNIU[s.id];
+  if (wOgniu && !naLiscie) return zMiejscem(`${wOgniu} wystarczy na ${okolo(s.wartosc)}`);
   const zdanie = zapiszTekst(pierwszeZdanie(s.opis));
   // Zwykle rada każe coś dodać albo zagęścić, więc powodem jest sam procent. Czasem silnik zna powód dokładniej.
   const znaPowod = naLiscie || wyginaSieUkosnie(s) || /kończą się za wcześnie|brakuje prętów|miażdży się beton|za wąski|oderwie się/.test(zdanie);

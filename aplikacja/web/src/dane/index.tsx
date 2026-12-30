@@ -6,6 +6,7 @@ import { pilnujStropow } from '../strop/edycja.ts';
 import Belka from './Belka.tsx';
 import Materialy from './Materialy.tsx';
 import Obciazenia from './Obciazenia.tsx';
+import { Pozar } from './Pozar.tsx';
 import Przekroj from './Przekroj.tsx';
 import Zbrojenie from './Zbrojenie.tsx';
 import { dalej, KOLEJNOSC, useKlawiszeGrup } from './klawiatura.ts';
@@ -24,6 +25,7 @@ export default function Dane() {
     <DostawcaUwag>
       <section className={css.panel} aria-label="Dane belki" data-otwarte={(otwarte !== null && otwarte !== 'warunki') || undefined} onKeyDown={klawiszPola} onKeyDownCapture={enterNaLiscie}>
         {KOLEJNOSC.map((id) => <GrupaZeStreszczeniem key={id} id={id} Tresc={TRESC[id]} otwarta={otwarte === id} />)}
+        <Pozar />
         <Uwagi miejsce="" />
       </section>
     </DostawcaUwag>

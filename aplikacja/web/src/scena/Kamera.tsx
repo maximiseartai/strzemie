@@ -72,7 +72,7 @@ export function Kamera({ most, model, x, przeciety, zaslonieta, podloga }: Props
   // Kadr zależy od wymiarów belki i okna, ale nie od wartości obciążeń, więc kamera stoi w czasie przeciągania siły.
   const wymiary = [
     model.projekt.belka.dlugosc, ...Object.values(model.projekt.przekroj),
-    model.projekt.obciazenia.map((o) => o.rodzaj).sort().join(),
+    model.projekt.obciazenia.map((o) => `${o.rodzaj} ${'mimosrod' in o ? o.mimosrod : 0}`).sort().join(),
   ].join();
   useLayoutEffect(() => {
     const ustaw = (widok: IdWidoku, natychmiast: boolean) => {

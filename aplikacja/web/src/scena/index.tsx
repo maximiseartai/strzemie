@@ -1,6 +1,7 @@
 /** Belka 3D połączona ze stanem aplikacji: mapa kolorów, przecięcie, ugięcie, przeciąganie i pękanie. */
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { domyslnaPodloga, powiekszenieSkrecenia, zbudujModel, type PolaStanu, type Projekt } from '@strzemie/silnik';
+import { useOgien } from '../pozar/stan.ts';
 import { useAnaliza, usePrzekroj, useXPrzekroju } from '../stan/analiza.ts';
 import { chwilePekania } from '../stan/pokaz.ts';
 import { useProjekt, zakonczGest, zmienProjekt } from '../stan/projekt.ts';
@@ -21,7 +22,9 @@ export default function Scena({ zaslonietePrawo, zaslonietyDol }: { zaslonietePr
   const projekt = useProjekt((s) => s.projekt);
   const xPrzekroju = useXPrzekroju();
   const przekroj = usePrzekroj();
-  const mapa = useWidok((s) => s.mapa);
+  const ogien = useOgien();
+  const wybranaMapa = useWidok((s) => s.mapa);
+  const mapa = ogien || wybranaMapa !== 'temperatura' ? wybranaMapa : 'wytezenie';
   const stan = useWidok((s) => s.stan);
   const ciecie = useWidok((s) => s.ciecie);
   const zaznaczenie = useWidok((s) => s.zaznaczenie);
@@ -41,15 +44,17 @@ export default function Scena({ zaslonietePrawo, zaslonietyDol }: { zaslonietePr
     if (pytanie && proba) return proba.kroki.at(-1)!.pola;
     return wynik.ok ? wynik.analiza.stany[stan] : polaZerowe(projekt, model.x.length);
   }, [pytanie !== null, proba, wynik, stan, projekt, model]);
-  const rysy = useMemo(() => rysyBelki(model, proba?.rysy ?? null), [model, proba]);
+  const rysy = useMemo(() => rysyBelki(model, proba?.rysy ?? null, proba?.kroki.at(-1)!.pola.sily), [model, proba]);
   const wytrzymalosci = useMemo(() => wytrzymalosciStanu(model, stan), [model, stan]);
   const reakcje = useMemo(() => (wynik.ok ? reakcjePodpor(projekt, wynik.analiza, stanReakcji(stan)) : []), [wynik, projekt, stan]);
 
   // Pęknięcie widać zawsze w prawdziwej skali, więc powiększenie znika, zanim się zacznie.
   const zniszczenie = pytanie !== null || pokaz !== null;
-  const skala = zniszczenie ? 1 : skalaUgiecia(model, najwieksza(pola.ugiecie), powiekszone);
+  // Ugięcia w pożarze program nie liczy, a powiększone zwykłe wyglądałoby na skutek ognia.
+  const wielkie = powiekszone && !ogien;
+  const skala = zniszczenie ? 1 : skalaUgiecia(model, najwieksza(pola.ugiecie), wielkie);
   const powiekszenieSkretu = useSkalaSkretu(pola);
-  const skalaSkretu = powiekszone && !zniszczenie ? (powiekszenieSkretu ?? 1) : 1;
+  const skalaSkretu = wielkie && !zniszczenie ? (powiekszenieSkretu ?? 1) : 1;
   const podloga = proba && zniszczenie ? Math.max(wysokoscPodpor(model), domyslnaPodloga(model, proba)) : undefined;
   useEscape(pytanie !== null || pokaz !== null, () => {
     if (pytanie) odpowiedzNaPytanie(null);
@@ -70,7 +75,7 @@ export default function Scena({ zaslonietePrawo, zaslonietyDol }: { zaslonietePr
 
   return (
     <Bryla
-      model={model} pola={pola} mapa={wynik.ok ? mapa : 'brak'} wytezenie={wynik.ok ? wynik.analiza.wytezenia.miarodajne : null}
+      model={model} pola={pola} mapa={wynik.ok ? mapa : 'brak'} ogien={ogien} wytezenie={wynik.ok ? wynik.analiza.wytezenia.miarodajne : null}
       skalaUgiecia={skala} skalaSkretu={skalaSkretu} rysy={rysy} pelny={zniszczenie} pokaz={pokaz} podloga={podloga}
       x={pytanie ? (pytanie.x ?? projekt.belka.dlugosc / 2) : pokaz ? (wybor ?? xPrzekroju) : xPrzekroju} zRamka={wynik.ok && (pokaz === null || wybor !== null)}
       przeciety={ciecie} przekroj={przekroj} wytrzymalosci={wytrzymalosci}
@@ -82,7 +87,7 @@ export default function Scena({ zaslonietePrawo, zaslonietyDol }: { zaslonietePr
       ) : null}
       sterowanie={wynik.ok ? (ustawKamere) => (
         <Ustawienia
-          mapa={mapa} skala={skala} skrecenie={powiekszenieSkretu === null ? null : { kat: (najwieksza(pola.katSkrecenia) * 180) / Math.PI / 1000, skala: skalaSkretu }}
+          mapa={mapa} skala={skala} skrecenie={powiekszenieSkretu === null || ogien ? null : { kat: (najwieksza(pola.katSkrecenia) * 180) / Math.PI / 1000, skala: skalaSkretu }}
           powiekszone={powiekszone} onPowiekszone={ustawPowiekszone} ustawKamere={ustawKamere}
         />
       ) : undefined}

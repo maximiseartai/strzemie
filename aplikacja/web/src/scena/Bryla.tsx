@@ -5,7 +5,7 @@
 import { type KeyboardEvent, type ReactNode, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Canvas } from '@react-three/fiber';
 import { Vector3 } from 'three';
-import type { Model, PolaStanu, StanPrzekroju, Tablica } from '@strzemie/silnik';
+import type { AnalizaPozarowa, Model, PolaStanu, StanPrzekroju, Tablica } from '@strzemie/silnik';
 import { zJednostka } from '../format.ts';
 import type { Pokaz } from '../stan/pokaz.ts';
 import { useZniszczenie } from '../stan/zniszczenie.ts';
@@ -34,6 +34,8 @@ export interface PropsBryly {
   model: Model;
   pola: PolaStanu;
   mapa: IdMapy;
+  /** Pożar, z którego mapa temperatury bierze kolory. Chwilę wybiera suwak w panelu przekroju. */
+  ogien?: AnalizaPozarowa | null;
   /** Wytężenie wzdłuż belki, 1 = cała nośność. Potrzebne mapie wytężenia. */
   wytezenie?: Tablica | null;
   /** Ile razy powiększyć ugięcie. 1 = prawdziwa skala. */
@@ -115,7 +117,7 @@ export function Bryla(props: PropsBryly) {
 }
 
 function Obraz({
-  model, pola, mapa, wytezenie = null, skalaUgiecia, skalaSkretu = 1, rysy: podaneRysy, pelny = false, pokaz = null, podloga: podanaPodloga, x, przeciety, przekroj,
+  model, pola, mapa, ogien = null, wytezenie = null, skalaUgiecia, skalaSkretu = 1, rysy: podaneRysy, pelny = false, pokaz = null, podloga: podanaPodloga, x, przeciety, przekroj,
   reakcje = BEZ_REAKCJI, wytrzymalosci, zaznaczenie = null,
   onWskazX, onX, onWybor, onZaznacz, onFokus = nic, onPrzesun, bezEtykiet = false, pasek, sterowanie, zRamka = onX !== undefined || onWybor !== undefined, zaslonieta = NIC_NIE_ZASLANIA, onUtrata,
 }: PropsBryly & { onUtrata: () => void }) {
@@ -182,7 +184,7 @@ function Obraz({
     onPrzesun: onPrzesun ?? null, onWybor: onWybor ?? null,
   });
 
-  const kontekst: Kontekst = { model, pola, dane, mapa, wytezenie, przekroj: przeciety ? przekroj : null, reakcje, wytrzymalosci: f };
+  const kontekst: Kontekst = { model, pola, dane, mapa, wytezenie, przekroj: przeciety ? przekroj : null, reakcje, wytrzymalosci: f, ogien };
   const w = wskazanie && istnieje(wskazanie.w, model) ? wskazanie.w : null;
   // Pełny beton nie ma kolorów, a w pytaniu dymek podpowiadałby odpowiedź.
   const opis = w && w.rodzaj !== 'element' && !pelny ? opisz(w, kontekst) : null;
@@ -240,7 +242,7 @@ function Obraz({
           }}
         >
           <Zawartosc
-            most={most} zasoby={zasoby} model={model} dane={dane} strzemiona={narysowane} wyposazenie={wyposazenie} mapa={mapa}
+            most={most} zasoby={zasoby} model={model} dane={dane} strzemiona={narysowane} wyposazenie={wyposazenie} mapa={mapa} ogien={ogien}
             skala={skalaUgiecia} skalaSkretu={skalaSkretu} rysy={rysy} pelny={pelny} pokaz={pokaz} podloga={podloga} x={x} przeciety={przeciety} przekroj={przeciety ? przekroj : null} wytrzymalosci={f} zRamka={zRamka} zaslonieta={zaslonieta}
           />
         </Canvas>

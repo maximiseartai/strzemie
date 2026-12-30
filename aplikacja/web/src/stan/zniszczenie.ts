@@ -10,7 +10,7 @@ import { zJednostka } from '../format.ts';
 import { podwazaReszte } from '../powloka/werdykt.ts';
 import { analizaProjektu } from './analiza.ts';
 import { zapytajONosnosc, zbadaj, type Badanie } from './liczydlo.ts';
-import { trzyChwile, utworzPokaz, type Pokaz } from './pokaz.ts';
+import { KROTKIE_DOJSCIE, trzyChwile, utworzPokaz, type Pokaz } from './pokaz.ts';
 import { useProjekt } from './projekt.ts';
 import { TELEFON, useWidok } from './widok.ts';
 
@@ -92,11 +92,11 @@ function pokazPekniecie(od: number | null): void {
   zbadaj('belka', projekt, 'srednie', 'gdyPeka', (b) => przyjmijRuch(projekt, b));
 }
 
-function przyjmijRuch(projekt: Projekt, { proba, przebieg }: Badanie): void {
+function przyjmijRuch(projekt: Projekt, { proba, powod, przebieg }: Badanie): void {
   if (!czekaNaRuch || !proba || !przebieg || useProjekt.getState().projekt !== projekt) return;
   const { od } = czekaNaRuch;
   czekaNaRuch = null;
-  const pokaz = utworzPokaz(proba, przebieg);
+  const pokaz = utworzPokaz(proba, przebieg, KROTKIE_DOJSCIE, powod !== null);
   if (od === null || mniejRuchu()) pokaz.ustaw(przebieg.czas);
   else {
     pokaz.ustaw(od);
@@ -210,9 +210,9 @@ const POWOD: Record<Mechanizm, string> = {
 };
 
 /** Zdanie po wszystkim: gdzie i dlaczego, a gdy ktoś zgadywał, także obok jego odpowiedzi. Bez ocen. */
-export function zdanieKoncowe(model: Model, { proba, przebieg }: Pick<Pokaz, 'proba' | 'przebieg'>, wybor: number | null): string {
+export function zdanieKoncowe(model: Model, { proba, przebieg, podWlasnymCiezarem = false }: Pick<Pokaz, 'proba' | 'przebieg'> & Partial<Pokaz>, wybor: number | null): string {
   const przyScianie = model.projekt.belka.podpory.some((p) => p.rodzaj === 'utwierdzenie' && Math.abs(p.x - przebieg.x) < 1e-3);
-  const gdzie = przyScianie ? 'przy ścianie' : `w ${zJednostka(przebieg.x, 'polozenie')}`;
+  const gdzie = `${podWlasnymCiezarem ? 'pod własnym ciężarem ' : ''}${przyScianie ? 'przy ścianie' : `w ${zJednostka(przebieg.x, 'polozenie')}`}`;
   if (wybor === null) return `Pękła ${gdzie}, bo ${POWOD[przebieg.mechanizm]}.`;
   const twoj = `Twój wybór: ${zJednostka(wybor, 'polozenie')}.`;
   return trafienie(model, proba, wybor) === 'takze'
@@ -223,6 +223,6 @@ export function zdanieKoncowe(model: Model, { proba, przebieg }: Pick<Pokaz, 'pr
 /** Zdanie do obrazu w tej chwili. */
 export function zdanieChwili(model: Model, pokaz: Pokaz, wybor: number | null): string {
   const { chwila } = pokaz;
-  if (!chwila) return 'Obciążenie rośnie.';
+  if (!chwila) return pokaz.podWlasnymCiezarem ? 'Ciężar belki i obciążenie rosną.' : 'Obciążenie rośnie.';
   return chwila.rodzaj === 'spoczynek' ? zdanieKoncowe(model, pokaz, wybor) : chwila.opis;
 }

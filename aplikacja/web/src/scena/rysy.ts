@@ -2,13 +2,22 @@
  * Rysy na betonie: gdzie stoją i jaki mają kształt. Miejsca podaje próba do zniszczenia i wyznaczamy je raz dla belki. Od obciążenia
  * zależy tylko, które widać, jak wysoko sięgają i jak są szerokie, a to liczy shader z tablicy pól. Reguły W1 do W25: research/08, rozdział 7.
  */
-import type { Geometria, Model, RysaProby } from '@strzemie/silnik';
+import type { Geometria, Model, RysaProby, Tablica } from '@strzemie/silnik';
+import { wPunkcie } from './pola.ts';
 
 export interface Rysa {
   /** Przy krawędzi rozciąganej, a ukośna i spiralna w połowie wysokości przedniej ściany, m. */
   x: number;
   strona: 'dol' | 'gora';
   rodzaj: RysaProby['rodzaj'];
+  /** Droga spirali wzdłuż belki na jednym obiegu, od tylnej ściany do tylnej, w równych krokach po obwodzie, m. Bez niej spirala ma wszędzie 45°. */
+  zwoj?: readonly number[];
+}
+
+/** Siły w chwili zniszczenia. Od nich zależy pochylenie spirali. */
+export interface SilyWBelce {
+  M: Tablica;
+  T: Tablica;
 }
 
 const zginanie = (r: Pick<Rysa, 'rodzaj'>) => r.rodzaj === 'glowna' || r.rodzaj === 'krotka';
@@ -32,22 +41,92 @@ function uzupelnij(znane: readonly Rysa[], L: number): Rysa[] {
   return wynik;
 }
 
-const obwodBetonu = ({ geometria: { obrys } }: Model): number =>
-  obrys.reduce((s, a, i) => s + Math.hypot(obrys[(i + 1) % obrys.length]!.y - a.y, obrys[(i + 1) % obrys.length]!.z - a.z), 0) / 1000;
+/** Obrys w metrach: boki po kolei, ich długości, cały obwód i droga od początku do połowy wysokości przedniej ściany. */
+function obwodBetonu({ geometria }: Model) {
+  const h = geometria.h / 1000;
+  const obrys = geometria.obrys.map(({ y, z }) => ({ y: y / 1000, z: z / 1000 }));
+  const boki = obrys.map((a, i) => ({ a, b: obrys[(i + 1) % obrys.length]! }));
+  const dlugosci = boki.map(({ a, b }) => Math.hypot(b.y - a.y, b.z - a.z));
+  // Obrys zaczyna się w prawym dolnym narożu i idzie najpierw w górę po przedniej ścianie.
+  let doPolowy = 0;
+  for (const [i, { a, b }] of boki.entries()) {
+    if (a.y <= h / 2 && b.y > h / 2) {
+      doPolowy += (dlugosci[i]! * (h / 2 - a.y)) / (b.y - a.y);
+      break;
+    }
+    doPolowy += dlugosci[i]!;
+  }
+  return { boki, dlugosci, obwod: dlugosci.reduce((s, v) => s + v, 0), doPolowy };
+}
+
+/** Na ile kroków dzielimy jeden obieg spirali. */
+const KROKI_ZWOJU = 120;
+/** Na filmach przed zniszczeniem 40 do 52°, a przy utwierdzeniu ok. 60° (W17). Dalej wzór na naprężenia sprężyste przestaje opisywać porysowany beton. */
+const COT_SPIRALI = { najbardziejStroma: 1 / Math.tan((70 * Math.PI) / 180), najplytsza: 1 / Math.tan((40 * Math.PI) / 180) } as const;
 
 /**
- * Spirale przed zniszczeniem biegną pod 45°, więc pełny obieg zajmuje wzdłuż belki tyle, ile ma obwód. Odstęp poprawiamy tak, żeby koniec
- * jednej trafiał na tylnej ścianie w początek innej. Zaczynają się też za końcami belki, bo stamtąd wchodzą na nią kolejne zwoje.
+ * Rysa staje w poprzek największego rozciągania. Od samego skręcania biegnie pod 45°, a zginanie prostuje ją tam, gdzie rozciąga beton,
+ * i kładzie tam, gdzie go ściska. Wzór na kierunek naprężeń głównych, tuż przed zarysowaniem. Kotangens kąta do osi belki.
  */
-function spirale(znane: readonly Rysa[], model: Model): Rysa[] {
-  const srodkowa = znane[znane.length >> 1];
-  if (!srodkowa) return [];
-  const obwod = obwodBetonu(model);
-  const rozstaw = znane.length > 1 ? (znane.at(-1)!.x - znane[0]!.x) / (znane.length - 1) : obwod / 3;
-  const s = obwod / Math.max(1, Math.round(obwod / Math.max(rozstaw, 0.05)));
-  const [od, do_] = [-obwod / 2, model.projekt.belka.dlugosc + obwod / 2];
-  const pierwsza = Math.ceil((od - srodkowa.x) / s);
-  return Array.from({ length: Math.floor((do_ - srodkowa.x) / s) - pierwsza + 1 }, (_, k) => ({ ...srodkowa, x: srodkowa.x + (pierwsza + k) * s }));
+function pochylenieSpirali({ geometria: g, x: stacje }: Model, { M, T }: SilyWBelce): (x: number, y: number) => number {
+  const opor = g.rury(0)[0]!.oporBetonu;
+  return (x, y) => {
+    const sigma = (-wPunkcie(stacje, M, x) * (y * 1000 - g.yc)) / g.I;
+    const tau = Math.abs(wPunkcie(stacje, T, x)) / opor;
+    const cot = Math.tan(Math.atan2(2 * tau, sigma) / 2);
+    return Math.min(Math.max(cot, COT_SPIRALI.najbardziejStroma), COT_SPIRALI.najplytsza);
+  };
+}
+
+/**
+ * Spirale leżą na jednym polu kierunków, więc koniec zwoju na tylnej ścianie trafia dokładnie w początek następnego. Tam, gdzie moment
+ * skręcający ma inny znak, biegną w drugą stronę. Zaczynają się też za końcami belki, bo stamtąd wchodzą na nią kolejne zwoje.
+ */
+function spirale(znane: readonly Rysa[], model: Model, sily: SilyWBelce | null): Rysa[] {
+  if (znane.length === 0) return [];
+  const { boki, dlugosci, obwod, doPolowy } = obwodBetonu(model);
+  const L = model.projekt.belka.dlugosc;
+  const krok = obwod / KROKI_ZWOJU;
+  const wysokosc = (droga: number): number => {
+    let s = ((droga % obwod) + obwod) % obwod;
+    for (const [i, dl] of dlugosci.entries()) {
+      if (s <= dl) return boki[i]!.a.y + (boki[i]!.b.y - boki[i]!.a.y) * (dl > 0 ? s / dl : 0);
+      s -= dl;
+    }
+    return boki[0]!.a.y;
+  };
+  const cot = sily ? pochylenieSpirali(model, sily) : () => 1;
+  const wBelce = (x: number) => Math.min(Math.max(x, 0), L);
+  const znakT = (x: number) => (sily && wPunkcie(model.x, sily.T, wBelce(x)) < 0 ? -1 : 1);
+
+  return ([1, -1] as const).flatMap((kier) => {
+    const tutaj = znane.filter((r) => znakT(r.x) === kier);
+    const srodkowa = tutaj[tutaj.length >> 1];
+    if (!srodkowa) return [];
+    /** Droga wzdłuż belki od `s0` do `s0` + `ile` kroków po obwodzie, zaczęta w `x`. */
+    const idz = (x: number, s0: number, ile: number): number[] => {
+      const droga = [0];
+      for (let k = 0; k < Math.abs(ile); k++) {
+        const ds = Math.sign(ile) * krok;
+        droga.push(droga[k]! + cot(wBelce(x + kier * droga[k]!), wysokosc(s0 + (k + 0.5) * ds)) * ds);
+      }
+      return droga;
+    };
+    const POL = KROKI_ZWOJU / 2;
+    const zwoj = (x: number) => [...idz(x, doPolowy, -POL).slice(1).toReversed(), ...idz(x, doPolowy, POL)];
+    const nastepna = (x: number, w: 1 | -1) => x + kier * idz(x, doPolowy, w * KROKI_ZWOJU).at(-1)!;
+    const skok = Math.abs(nastepna(srodkowa.x, 1) - srodkowa.x);
+    const rozstaw = tutaj.length > 1 ? (tutaj.at(-1)!.x - tutaj[0]!.x) / (tutaj.length - 1) : skok / 3;
+    const ile = Math.max(1, Math.round(skok / Math.max(rozstaw, 0.05)));
+    const [od, do_] = [tutaj[0]!.x - skok, tutaj.at(-1)!.x + skok];
+    const wynik: number[] = [];
+    for (let k = 0; k < ile; k++) {
+      const start = srodkowa.x + (k * skok) / ile;
+      for (let x = start; x >= od && x <= do_; x = nastepna(x, 1)) wynik.push(x);
+      for (let x = nastepna(start, -1); x >= od && x <= do_; x = nastepna(x, -1)) wynik.push(x);
+    }
+    return wynik.sort((a, b) => a - b).map((x) => ({ ...srodkowa, x, zwoj: zwoj(x) }));
+  }).sort((a, b) => a.x - b.x);
 }
 
 /** Belka bez obciążeń. Dopóki się nie zmieni, rysy stoją w tych samych miejscach. */
@@ -63,7 +142,7 @@ const maStrzemiona = ({ sekcje }: Model, x: number) => (sekcje.find((s) => x <= 
  * Rysy tej belki. Pierwsza próba ustala ich miejsca na stałe. Późniejsza dokłada tylko rodzaj, którego jeszcze nie było, na przykład
  * rysy od góry, gdy siła stanęła na wsporniku. `null` = próba dopiero się liczy, więc zostają miejsca z poprzedniej belki.
  */
-export function rysyBelki(model: Model, proba: readonly RysaProby[] | null): readonly Rysa[] {
+export function rysyBelki(model: Model, proba: readonly RysaProby[] | null, sily: SilyWBelce | null = null): readonly Rysa[] {
   const L = model.projekt.belka.dlugosc;
   const klucz = belka(model);
   const znane = ustalone.get(klucz);
@@ -83,8 +162,8 @@ export function rysyBelki(model: Model, proba: readonly RysaProby[] | null): rea
   const gora = grupa((r) => zginanie(r) && r.strona === 'gora');
   const wynik: Rysa[] = [
     ...dol, ...gora, ...grupa((r) => r.rodzaj === 'ukosna', (nowe) => uzupelnij(nowe, L).filter(swoje)),
-    ...grupa((r) => r.rodzaj === 'spiralna', (nowe) => spirale(nowe, model).filter(swoje)), ...proba.filter(pojedyncza),
-  ].map(({ x, strona, rodzaj }) => ({ x, strona, rodzaj }));
+    ...grupa((r) => r.rodzaj === 'spiralna', (nowe) => spirale(nowe, model, sily).filter(swoje)), ...proba.filter(pojedyncza),
+  ].map(({ x, strona, rodzaj, zwoj }: Rysa) => ({ x, strona, rodzaj, ...(zwoj ? { zwoj } : {}) }));
   ustalone.delete(klucz);
   ustalone.set(klucz, wynik);
   if (ustalone.size > PAMIETANE) ustalone.delete(ustalone.keys().next().value!);
@@ -162,19 +241,14 @@ interface Lamana {
 export function lamaneRysy(model: Model, r: Rysa, nr: number): Lamana[] {
   const { geometria } = model;
   const h = geometria.h / 1000;
-  const obrys = geometria.obrys.map(({ y, z }) => ({ y: y / 1000, z: z / 1000 }));
-  const boki = obrys.map((a, i) => ({ a, b: obrys[(i + 1) % obrys.length]! }));
-  const dlugosci = boki.map(({ a, b }) => Math.hypot(b.y - a.y, b.z - a.z));
-  const obwod = obwodBetonu(model);
-  // Obrys zaczyna się w prawym dolnym narożu i idzie najpierw w górę po przedniej ścianie.
-  let doPolowy = 0;
-  for (const [i, { a, b }] of boki.entries()) {
-    if (a.y <= h / 2 && b.y > h / 2) {
-      doPolowy += (dlugosci[i]! * (h / 2 - a.y)) / (b.y - a.y);
-      break;
-    }
-    doPolowy += dlugosci[i]!;
-  }
+  const { boki, dlugosci, obwod, doPolowy } = obwodBetonu(model);
+  /** Droga spirali wzdłuż belki po przejściu `s` metrów obwodu od połowy przedniej ściany. */
+  const zwoj = (s: number): number => {
+    if (!r.zwoj) return s;
+    const u = Math.min(Math.max((s / obwod + 0.5) * KROKI_ZWOJU, 0), KROKI_ZWOJU);
+    const a = Math.min(Math.floor(u), KROKI_ZWOJU - 1);
+    return r.zwoj[a]! + (r.zwoj[a + 1]! - r.zwoj[a]!) * (u - a);
+  };
   const yPretow = poziomPretow(model, r.x, r.strona);
   const ukosna = ksztaltUkosnej(geometria, r.strona, yPretow, maStrzemiona(model, r.x));
   const [yOd, yDo] = r.rodzaj === 'spiralna' ? [-1, h + 1]
@@ -205,7 +279,7 @@ export function lamaneRysy(model: Model, r: Rysa, nr: number): Lamana[] {
           const t = t0 + ((t1 - t0) * k) / ile;
           const [y, z] = [a.y + (b.y - a.y) * t, a.z + (b.z - a.z) * t];
           if (r.rodzaj === 'ukosna') return { dx: ukosna(y) + drzenie(y, z, 0.012), y, z };
-          return { dx: r.rodzaj === 'spiralna' ? start + dl * t - doPolowy + przesuniecie : drzenie(y, z, 0.03), y, z };
+          return { dx: r.rodzaj === 'spiralna' ? zwoj(start + dl * t - doPolowy + przesuniecie) : drzenie(y, z, 0.03), y, z };
         }),
       };
     };

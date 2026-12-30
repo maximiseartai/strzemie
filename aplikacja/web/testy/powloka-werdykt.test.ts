@@ -85,7 +85,7 @@ describe('lista warunków', () => {
     expect(warunkiBelki([s('zakotwienieNaPodporze', 0.4, { grupa: 'konstrukcja', status: 'blisko' })]).map((w) => w.id)).toEqual(['zakotwienieNaPodporze']);
   });
   it('przepis konstrukcyjny pokazuje dopiero po przekroczeniu, a nieznane sprawdzenie nośności zawsze', () => {
-    const lista = [s('otulina', 0.8, { grupa: 'konstrukcja' }), s('rozstawRamion', 1.1, { grupa: 'konstrukcja' }), s('pozar-zginanie', 0.6, { nazwa: 'Zginanie w pożarze' })];
-    expect(warunkiBelki(lista).map((w) => w.nazwa)).toEqual(['rozstawRamion', 'Zginanie w pożarze']);
+    const lista = [s('otulina', 0.8, { grupa: 'konstrukcja' }), s('rozstawRamion', 1.1, { grupa: 'konstrukcja' }), s('zmeczenie-stal', 0.6, { nazwa: 'Zmęczenie prętów' })];
+    expect(warunkiBelki(lista).map((w) => w.nazwa)).toEqual(['rozstawRamion', 'Zmęczenie prętów']);
   });
 });

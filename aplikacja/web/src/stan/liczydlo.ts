@@ -6,7 +6,7 @@ export type { Materialy } from './zniszczenie.worker.ts';
 
 export interface Badanie {
   proba: Proba | null;
-  /** Dlaczego próby nie da się zrobić. */
+  /** Dlaczego próby nie da się zrobić. Gdy mimo to jest `proba`, belka pęka pod własnym ciężarem i `proba` mówi gdzie. */
   powod: string | null;
   /** null, dopóki nie jest policzony albo gdy nie był potrzebny. */
   przebieg: PrzebiegZniszczenia | null;
@@ -96,14 +96,14 @@ export function zbadaj(kto: string, projekt: Projekt, materialy: Materialy, ruch
     for (const stary of [...pamiec.keys()].slice(0, -PAMIETANE)) pamiec.delete(stary);
     gotowe(b);
   };
-  let proba: Proba | null = null;
+  let [proba, powod]: [Proba | null, string | null] = [null, null];
   zlec(kto, {
     zPamieci, zlecenie: { co: 'proba', projekt, materialy, ruch },
     odbior(w) {
       if (w.co === 'proba') {
-        proba = w.proba;
-        zapamietaj({ proba, powod: w.powod, przebieg: null });
-      } else if (w.co === 'ruch') zapamietaj({ proba, powod: null, przebieg: w.przebieg });
+        [proba, powod] = [w.proba, w.powod];
+        zapamietaj({ proba, powod, przebieg: null });
+      } else if (w.co === 'ruch') zapamietaj({ proba, powod, przebieg: w.przebieg });
     },
   });
 }

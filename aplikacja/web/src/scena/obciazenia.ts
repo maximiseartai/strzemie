@@ -115,7 +115,7 @@ function dodajPodpore(w: Wyposazenie, model: Model, p: Podpora, H: number): void
     const bMax = Math.max(...model.geometria.pasma.map((q) => q.b)) / 1000;
     const wysokosc = H + 1.55 * h;
     dodajPudlo(false, pudlo(p.x + strona * gr * 0.5, h / 2, 0, gr, 1.3 * h, bMax + 0.3 * h));
-    dodajPudlo(true, pudlo(p.x + strona * (gr + 0.3 * h), wysokosc / 2 - H, 0, 0.6 * h, wysokosc, bMax + 0.7 * h));
+    dodajPudlo(true, pudlo(p.x + strona * (gr + 0.3 * h), wysokosc / 2 - H, 0, 0.6 * h, wysokosc, bMax + 0.4 * h));
     const x = p.x + strona * gr;
     w.elementy.push({
       zaznaczenie: { rodzaj: 'podpora', id: p.id }, pelny: true, kx: p.x,

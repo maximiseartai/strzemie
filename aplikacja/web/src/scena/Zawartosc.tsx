@@ -2,7 +2,7 @@
 import { memo, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { useThree } from '@react-three/fiber';
 import { BufferAttribute, BufferGeometry, type Group, InstancedBufferAttribute, InstancedMesh, type Material, Matrix4, PlaneGeometry, type Vector3 } from 'three';
-import type { Model, StanPrzekroju } from '@strzemie/silnik';
+import type { AnalizaPozarowa, Model, StanPrzekroju } from '@strzemie/silnik';
 import type { Pokaz } from '../stan/pokaz.ts';
 import type { IdMapy } from '../stan/widok.ts';
 import { naHex } from '../ui/kolor.ts';
@@ -15,9 +15,11 @@ import { Kamera } from './Kamera.tsx';
 import { NAPREZENIA, skalaPrzekroju, type Wytrzymalosci } from './mapy.ts';
 import type { Most } from './most.ts';
 import type { Egzemplarz, Element, Wyposazenie } from './obciazenia.ts';
+import { materialyRozpadu, type MaterialyRozpadu } from './rozpad.ts';
 import { Ruch } from './Ruch.tsx';
 import { wstegiRys, type Rysa } from './rysy.ts';
 import { BEZ_CIECIA, naOklab, PROBKI_PRZEKROJU, type Zasoby } from './shadery.ts';
+import { Temperatura } from './Temperatura.tsx';
 import type { Strzemiona } from './wskazanie.ts';
 import { POZA_STREFAMI } from './zbrojenie.ts';
 
@@ -29,6 +31,8 @@ export interface PropsZawartosci {
   strzemiona: readonly Strzemiona[];
   wyposazenie: Wyposazenie;
   mapa: IdMapy;
+  /** Pożar do mapy temperatury. */
+  ogien: AnalizaPozarowa | null;
   skala: number;
   skalaSkretu: number;
   rysy: readonly Rysa[];
@@ -108,11 +112,13 @@ export const Zawartosc = memo(function Zawartosc(p: PropsZawartosci) {
   useLayoutEffect(() => invalidate());
   const cala = useRef<Group>(null);
   const zbrojenie = useRef<Group>(null);
+  const wlasne = useMemo(() => materialyRozpadu(zasoby), [zasoby]);
+  useEffect(() => () => { wlasne.pekniecie.dispose(); wlasne.cien.dispose(); }, [wlasne]);
   return (
     <>
       <Kamera most={most} model={model} x={x} przeciety={p.przeciety} zaslonieta={p.zaslonieta} podloga={p.podloga} />
       <Ruch
-        most={most} zasoby={zasoby} model={model} dane={p.dane} skala={p.skala} skalaSkretu={p.skalaSkretu} pelny={p.pelny}
+        most={most} zasoby={zasoby} materialyRozpadu={wlasne} model={model} dane={p.dane} skala={p.skala} skalaSkretu={p.skalaSkretu} pelny={p.pelny}
         pokaz={p.pokaz} rysy={p.rysy} podloga={p.podloga} cala={cala} zbrojenie={zbrojenie}
       />
       <group ref={cala}>
@@ -123,7 +129,8 @@ export const Zawartosc = memo(function Zawartosc(p: PropsZawartosci) {
           {p.strzemiona.map((s) => <StrzemionaTypu key={`${s.srednica}/${s.ramiona}`} s={s} zasoby={zasoby} />)}
         </group>
       </group>
-      <Przygotowane zasoby={zasoby} />
+      <Przygotowane zasoby={zasoby} wlasne={wlasne} />
+      {p.ogien ? <Temperatura model={model} pozar={p.ogien} zasoby={zasoby} /> : null}
       <Przekroj model={model} zasoby={zasoby} przeciety={p.przeciety} zRamka={p.zRamka} />
       <WyposazenieBelki w={p.wyposazenie} zasoby={zasoby} />
       {/* Z bliska rozmyty cień zajmowałby pół obrazu i urywał się na jego brzegu. */}
@@ -167,8 +174,9 @@ function useUniformy({ zasoby, model, mapa, x, przeciety, przekroj, wytrzymalosc
   useLayoutEffect(() => {
     u.uX.value = x;
     u.uCiecie.value = przeciety ? x : BEZ_CIECIA;
-    u.uTryb.value = { brak: 0, wytezenie: 1, ugiecie: 1, rysy: 1, betonNaprezenia: 2, stalNaprezenia: 3 }[mapa];
-    u.uSilaRys.value = mapa === 'rysy' ? 1 : 0.75;
+    u.uTryb.value = { brak: 0, wytezenie: 1, ugiecie: 1, rysy: 1, betonNaprezenia: 2, stalNaprezenia: 3, temperatura: 4 }[mapa];
+    // Rysy są policzone bez pożaru, więc na obrazie pożaru ich nie ma.
+    u.uSilaRys.value = mapa === 'rysy' ? 1 : mapa === 'temperatura' ? 0 : 0.75;
     u.uEkran.value.set(width, height);
   }, [u, x, przeciety, mapa, width, height]);
 
@@ -217,11 +225,11 @@ const RysyBelki = memo(function RysyBelki({ model, zasoby, rysy }: { model: Mode
 });
 
 /** Materiały pękniętej belki czekają gotowe. Bez tego pierwsze pęknięcie zatrzymałoby obraz na czas ich kompilacji. */
-const Przygotowane = memo(function Przygotowane({ zasoby }: { zasoby: Zasoby }) {
+const Przygotowane = memo(function Przygotowane({ zasoby, wlasne }: { zasoby: Zasoby; wlasne: MaterialyRozpadu }) {
   const pusta = useZwalniane(() => new BufferGeometry(), []);
   return (
     <group visible={false}>
-      {Object.values(zasoby.rozpad).map((m) => <mesh key={m.uuid} geometry={pusta} material={m} dispose={null} />)}
+      {[...Object.values(zasoby.rozpad), wlasne.pekniecie, wlasne.cien].map((m) => <mesh key={m.uuid} geometry={pusta} material={m} dispose={null} />)}
     </group>
   );
 });
@@ -331,7 +339,7 @@ const Cien = memo(function Cien({ model, zasoby, podloga: H }: { model: Model; z
     podpory.forEach((p, i) => {
       const naKoncu = p.rodzaj === 'utwierdzenie' && (p.x === 0 || p.x === L);
       const stopa: Vector3 = uStopy.value[i]!;
-      if (naKoncu) stopa.set(p.x + (p.x === 0 ? -1 : 1) * 0.35 * h, 0.3 * h, b + 0.35 * h);
+      if (naKoncu) stopa.set(p.x + (p.x === 0 ? -1 : 1) * 0.35 * h, 0.3 * h, b + 0.2 * h);
       else stopa.set(p.x, Math.max(p.szerokosc / 2000, 0.16 * h), 0.55 * (model.geometria.pasma[0]!.b / 1000));
     });
   });

@@ -16,12 +16,17 @@
   position: sticky;
   z-index: 1;
   top: 0;
-  padding: var(--o-2) 0;
+  /* Trochę szerzej niż treść, bo wygładzony brzeg liter wystaje poza nią i byłoby go widać obok nagłówka. */
+  margin: 0 calc(-1 * var(--o-1));
+  padding: var(--o-2) var(--o-1);
   background: var(--tlo);
 }
 .sterowanie > :first-child {
   display: inline-grid;
   grid-template-columns: auto 6rem;
+}
+.sterowanie > [role='group'] {
+  margin-top: var(--o-2);
 }
 .sterowanie label,
 .sterowanie span {

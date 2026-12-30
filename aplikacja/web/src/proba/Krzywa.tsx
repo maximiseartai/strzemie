@@ -1,6 +1,6 @@
 /** Jedna krzywa z podpisanymi zdarzeniami i kropką, którą prowadzi się po niej próbę. */
 import { type KeyboardEvent, type PointerEvent, useId, useLayoutEffect, useRef } from 'react';
-import { PISMO } from '../ui/etykiety.ts';
+import { PISMO, szerokoscTekstu } from '../ui/etykiety.ts';
 import { ladnyZakres, podzialki } from '../wykresy/skala.ts';
 import css from './proba.module.css';
 
@@ -82,6 +82,13 @@ export function Krzywa({ tytul, punkty, znaki, naOsiX, naOsiY, linia, szerokosc,
   const koniec = punkty.at(-1)!;
   // Podpis linii odniesienia nie może stanąć na linii, którą belka spada.
   const xLinii = LEWY + w - px(koniec.x) < 120 ? px(koniec.x) - 8 : LEWY + w;
+  // Na telefonie nad linią może już stać podpis zdarzenia. Wtedy podpis linii schodzi pod nią.
+  const zajete = (y: number) => podpisy.some((p) => {
+    const dl = szerokoscTekstu(p.z.nazwa, PISMO) + 8;
+    const [od, do_] = p.naLewo ? [p.x - 8 - dl, p.x] : [p.x, p.x + 8 + dl];
+    return Math.abs(p.yTekstu - y) < WIERSZ - 2 && od < xLinii && do_ > xLinii - szerokoscTekstu(linia?.nazwa ?? '', PISMO);
+  });
+  const yLinii = linia ? [py(linia.y) - 6, py(linia.y) + PISMO + 3].find((y) => !zajete(y)) ?? py(linia.y) - 6 : 0;
   return (
     <figure className={css.krzywa}>
       <figcaption id={idTytulu}>{tytul}</figcaption>
@@ -100,7 +107,7 @@ export function Krzywa({ tytul, punkty, znaki, naOsiX, naOsiY, linia, szerokosc,
         {linia ? (
           <g>
             <line className={css.odniesienie} x1={LEWY} x2={LEWY + w} y1={py(linia.y)} y2={py(linia.y)} />
-            <text x={xLinii} y={py(linia.y) - 6} textAnchor="end">{linia.nazwa}</text>
+            <text x={xLinii} y={yLinii} textAnchor="end">{linia.nazwa}</text>
           </g>
         ) : null}
         <polyline className={css.linia} points={punkty.map((p) => `${px(p.x).toFixed(1)},${py(p.y).toFixed(1)}`).join(' ')} />

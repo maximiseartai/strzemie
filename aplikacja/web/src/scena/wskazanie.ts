@@ -10,7 +10,7 @@ import type { PunktOsi, TypStrzemienia } from './zbrojenie.ts';
 export type Wskazanie =
   | { rodzaj: 'pret'; grupa: number; nr: number; x: number }
   | { rodzaj: 'strzemie'; strefa: number; numer: number; x: number }
-  | { rodzaj: 'beton'; x: number; y: number; naCieciu: boolean }
+  | { rodzaj: 'beton'; x: number; y: number; z: number; naCieciu: boolean }
   | { rodzaj: 'element'; zaznaczenie: Zaznaczenie; x: number | null };
 
 export interface Strzemiona extends TypStrzemienia {
@@ -76,7 +76,7 @@ export function trafBelke(cel: Cel, promien: Ray, naPiksel: number): Wskazanie |
   const { model, ciecie, obraz } = cel;
   if (obraz.rozpad) {
     const x = obraz.rozpad.traf(promien);
-    return x === null ? null : { rodzaj: 'beton', x, y: 0, naCieciu: false };
+    return x === null ? null : { rodzaj: 'beton', x, y: 0, z: 0, naCieciu: false };
   }
   const { kawalki, szerokoscCalkowita } = model.geometria;
   const L = model.projekt.belka.dlugosc;
@@ -117,7 +117,7 @@ export function trafBelke(cel: Cel, promien: Ray, naPiksel: number): Wskazanie |
       continue;
     }
     if (bylPozaCieciem && !beton) return naPowierzchniCiecia(model, ciecie, y, m.z * 1000);
-    beton ??= { rodzaj: 'beton', x: m.x, y, naCieciu: false };
+    beton ??= { rodzaj: 'beton', x: m.x, y, z: m.z * 1000, naCieciu: false };
 
     const tolerancja = 3 * naPiksel * t;
     const ocen = (d: number, w: Wskazanie): boolean => {
@@ -157,7 +157,7 @@ function naPowierzchniCiecia(model: Model, x: number, y: number, z: number): Wsk
       return { rodzaj: 'pret', grupa: pret.indeksGrupy, nr: pret.nr, x };
     }
   }
-  return { rodzaj: 'beton', x, y, naCieciu: true };
+  return { rodzaj: 'beton', x, y, z, naCieciu: true };
 }
 
 /** Punkt sceny w pikselach względem lewego górnego rogu obrazu. */

@@ -9,7 +9,7 @@ import { mnoznikSlownie, opisSkali } from './mapy.ts';
 import css from './scena.module.css';
 
 const MAPY: Record<IdMapy, string> = {
-  wytezenie: 'Wytężenie', ugiecie: 'Ugięcie', betonNaprezenia: 'Naprężenia w betonie', stalNaprezenia: 'Naprężenia w stali', rysy: 'Rysy', brak: 'Bez kolorów',
+  wytezenie: 'Wytężenie', ugiecie: 'Ugięcie', betonNaprezenia: 'Naprężenia w betonie', stalNaprezenia: 'Naprężenia w stali', rysy: 'Rysy', temperatura: 'Temperatura', brak: 'Bez kolorów',
 };
 
 interface Props {
@@ -39,7 +39,8 @@ export function Ustawienia({ mapa, skala, skrecenie, powiekszone, onPowiekszone,
         <Menu.Positioner className={NAKLADKA.warstwa} side="top" align="start" sideOffset={6}>
           <Menu.Popup className={NAKLADKA.menu}>
             <Menu.RadioGroup value={mapa} onValueChange={(m: IdMapy) => useWidok.setState({ mapa: m })} aria-label="Kolory na belce">
-              {(Object.keys(MAPY) as IdMapy[]).map((m) => (
+              {/* Temperatura ma suwak minut w panelu przekroju, więc włącza się ją tam. */}
+              {(Object.keys(MAPY) as IdMapy[]).filter((m) => m !== 'temperatura' || mapa === m).map((m) => (
                 <Menu.RadioItem key={m} value={m} className={NAKLADKA.pozycja}>
                   <span className={NAKLADKA.ptaszek}><Menu.RadioItemIndicator><Check size={16} aria-hidden /></Menu.RadioItemIndicator></span>
                   {MAPY[m]}
@@ -47,11 +48,16 @@ export function Ustawienia({ mapa, skala, skrecenie, powiekszone, onPowiekszone,
               ))}
             </Menu.RadioGroup>
             <Menu.Separator className={NAKLADKA.przerwa} />
-            <Menu.CheckboxItem checked={powiekszone} onCheckedChange={onPowiekszone} className={NAKLADKA.pozycja}>
-              <span className={NAKLADKA.ptaszek}><Menu.CheckboxItemIndicator><Check size={16} aria-hidden /></Menu.CheckboxItemIndicator></span>
-              {powiekszone && skala > 1 ? opisSkali(skala, skrecenie?.skala ?? null) : skrecenie ? 'Powiększaj ugięcie i skręcenie' : 'Powiększaj ugięcie'}
-            </Menu.CheckboxItem>
-            <Menu.Separator className={NAKLADKA.przerwa} />
+            {/* W pożarze belka jest na obrazie prosta, bo ugięcia w ogniu program nie liczy. */}
+            {mapa === 'temperatura' ? null : (
+              <>
+                <Menu.CheckboxItem checked={powiekszone} onCheckedChange={onPowiekszone} className={NAKLADKA.pozycja}>
+                  <span className={NAKLADKA.ptaszek}><Menu.CheckboxItemIndicator><Check size={16} aria-hidden /></Menu.CheckboxItemIndicator></span>
+                  {powiekszone && skala > 1 ? opisSkali(skala, skrecenie?.skala ?? null) : skrecenie ? 'Powiększaj ugięcie i skręcenie' : 'Powiększaj ugięcie'}
+                </Menu.CheckboxItem>
+                <Menu.Separator className={NAKLADKA.przerwa} />
+              </>
+            )}
             {WIDOKI_KAMERY.map((w) => (
               <Menu.Item key={w.id} className={NAKLADKA.pozycja} aria-keyshortcuts={w.klawisz} onClick={() => ustawKamere(w.id)}><span className={NAKLADKA.ptaszek} />{w.nazwa}</Menu.Item>
             ))}

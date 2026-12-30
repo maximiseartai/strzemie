@@ -1,5 +1,6 @@
 /** Próba do zniszczenia i ruch pękającej belki poza głównym wątkiem: razem do 0,2 s, a obraz ma się w tym czasie ruszać. */
 import { nosnoscProby, probaModelu, ruchZniszczenia, zbudujModel, type Proba, type Projekt, type PrzebiegZniszczenia } from '@strzemie/silnik';
+import { probaPodCiezarem } from './wlasny-ciezar.ts';
 
 export type Materialy = Proba['materialy'];
 
@@ -33,7 +34,9 @@ self.onmessage = ({ data: z }: MessageEvent<Zlecenie>) => {
   }
   const w = probaModelu(model, { materialy: z.materialy });
   if (!w.ok) {
-    wyslij({ co: 'proba', proba: null, powod: w.powod, koniec: true });
+    const c = probaPodCiezarem(model, z.materialy);
+    self.postMessage({ co: 'proba', proba: c?.proba ?? null, powod: w.powod, koniec: c === null } satisfies Wiadomosc);
+    if (c) wyslij({ co: 'ruch', przebieg: ruchZniszczenia(c.model, c.proba), koniec: true });
     return;
   }
   const zRuchem = z.ruch === 'zawsze' || w.proba.mnoznikGraniczny <= 1;

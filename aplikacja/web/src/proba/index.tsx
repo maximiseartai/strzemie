@@ -34,8 +34,8 @@ export default function WidokProby() {
     let aktualne = true;
     zbadaj('widokProby', projekt, materialy, 'zawsze', ({ proba, przebieg, powod: dlaczego }) => {
       if (!aktualne) return;
-      if (!proba) ustawPowod(dlaczego ?? 'Tej belki nie da się zbadać.');
-      if (!proba || !przebieg) return;
+      if (!proba || dlaczego) ustawPowod(dlaczego ?? 'Tej belki nie da się zbadać.');
+      if (!proba || dlaczego || !przebieg) return;
       ustawPowod(null);
       ustawZbadana((poprzednia) => {
         const pokaz = utworzPokaz(proba, przebieg, CALE_DOJSCIE);
@@ -70,7 +70,7 @@ function Stanowisko({ model, pokaz, materialy, onMaterialy }: Zbadana & { materi
   const [wiecej, ustawWiecej] = useState(false);
   const [ref, szerokosc] = useSzerokosc(800);
   const zdarzenia = useMemo(() => zdarzeniaProby(proba), [proba]);
-  const rysy = useMemo(() => rysyBelki(model, proba.rysy), [model, proba]);
+  const rysy = useMemo(() => rysyBelki(model, proba.rysy, proba.kroki.at(-1)!.pola.sily), [model, proba]);
   const podloga = Math.max(wysokoscPodpor(model), domyslnaPodloga(model, proba));
   const idz = (mnoznik: number) => pokaz.ustaw(pokaz.chwilaObciazenia(mnoznik / mGr));
   // Zniszczenie oglądamy od chwili pęknięcia, a wcześniejsze zdarzenia tuż po tym, jak zaszły.

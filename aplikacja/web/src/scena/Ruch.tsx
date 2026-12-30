@@ -11,13 +11,14 @@ import { krzywa } from './kadr.ts';
 import { mniejRuchu } from './Kamera.tsx';
 import type { Most } from './most.ts';
 import { utworzPola } from './pola.ts';
-import { utworzRozpad } from './rozpad.ts';
+import { utworzRozpad, type MaterialyRozpadu } from './rozpad.ts';
 import type { Rysa } from './rysy.ts';
 import type { Zasoby } from './shadery.ts';
 
 interface Props {
   most: Most;
   zasoby: Zasoby;
+  materialyRozpadu: MaterialyRozpadu;
   model: Model;
   dane: Float32Array<ArrayBuffer>;
   skala: number;
@@ -36,13 +37,13 @@ const PRZEJSCIE = 0.24;
 /** Po bezczynności pierwsza klatka miałaby przyrost liczony w sekundach. */
 const NAJDLUZSZA_KLATKA = 1 / 30;
 
-export function Ruch({ most, zasoby, model, dane, skala, skalaSkretu, pelny, pokaz, rysy, podloga, cala, zbrojenie }: Props) {
+export function Ruch({ most, zasoby, materialyRozpadu, model, dane, skala, skalaSkretu, pelny, pokaz, rysy, podloga, cala, zbrojenie }: Props) {
   const invalidate = useThree((s) => s.invalidate);
   const plotno = useThree((s) => s.gl.domElement);
   const latwo = useMemo(() => krzywa(getComputedStyle(plotno).getPropertyValue('--ease-in-out')), [plotno]);
   const { uniformy: u, pola: tekstura, materialy } = zasoby;
 
-  const rozpad = useMemo(() => pokaz && utworzRozpad(zasoby, model, pokaz.przebieg, pokaz.proba.kroki.at(-1)!.pola, rysy), [zasoby, model, pokaz, rysy]);
+  const rozpad = useMemo(() => pokaz && utworzRozpad(zasoby, materialyRozpadu, model, pokaz.przebieg, pokaz.proba.kroki.at(-1)!.pola, rysy), [zasoby, materialyRozpadu, model, pokaz, rysy]);
   useEffect(() => () => rozpad?.zwolnij(), [rozpad]);
   useEffect(() => pokaz?.sluchaj(invalidate), [pokaz, invalidate]);
   const kroki = useMemo(() => pokaz && krokiProby(model, pokaz), [model, pokaz]);

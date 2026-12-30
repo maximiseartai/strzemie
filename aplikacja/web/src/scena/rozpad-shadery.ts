@@ -12,7 +12,7 @@ export const PROBKI_CZESCI = 256;
 export const RUCH = /* glsl */ `
 uniform highp sampler2D uKsztalt; /* wygięcie części: ugięcie m, pochylenie, skręcenie rad */
 uniform vec4 uPoza[${NAJWIECEJ_CZESCI}];   /* dx, dy, obrót, skręcenie */
-uniform vec4 uSrodek[${NAJWIECEJ_CZESCI}]; /* środek masy x i y, jaka część wygięcia jeszcze została */
+uniform vec4 uSrodek[${NAJWIECEJ_CZESCI}]; /* środek masy x i y, jaka część wygięcia jeszcze została, czy ciężar jeszcze leży */
 uniform float uGranice[${NAJWIECEJ_CZESCI}]; /* x na górnej krawędzi, od którego zaczyna się część */
 uniform float uRozpad; /* 1 od chwili pęknięcia */
 
@@ -58,11 +58,7 @@ vec3 zaczepiony(vec3 p) {
   return tu;
 }
 
-/* Ciężar zsuwa się z części pochylonej albo skręconej o więcej niż 0,5 rad. */
-float trzymaSie(float x) {
-  vec2 a = abs(uPoza[czescPod(x)].zw);
-  return uRozpad < 0.5 ? 1.0 : clamp((0.55 - max(a.x, a.y)) / 0.05, 0.0, 1.0);
-}
+float trzymaSie(float x) { return uRozpad < 0.5 ? 1.0 : uSrodek[czescPod(x)].w; }
 
 /* Podpora stoi. Jej płyta przesuwa się razem ze spodem belki, a gdy belka pękła, przechyla się razem z końcem, który na niej został. */
 vec3 podSpodem(vec3 p, float x, bool stoi) {
@@ -141,6 +137,64 @@ void main() {
   vX = position.x;
   vec3 swiat = ruszony(int(aCzesc + 0.5), position, n);
   gl_Position = projectionMatrix * viewMatrix * vec4(swiat + normalize(cameraPosition - swiat) * 0.003, 1.0);
+}`;
+
+/**
+ * Rysa, która niszczy belkę. Zanim się otworzy, jest tak gruba jak najszersza rysa obok, bo to na nią trzeba patrzeć. Gdy widać już szparę,
+ * wstęga cieńczeje do zwykłej krawędzi, żeby przełom nie miał komiksowego obrysu.
+ */
+export const PEKNIECIE_V = /* glsl */ `
+attribute float aCzesc;
+attribute vec4 aWstega; /* kierunek rysy i bok wstęgi */
+attribute float aObok;  /* część po drugiej stronie rysy */
+uniform vec2 uEkran;
+varying float vBok, vPol;
+void main() {
+  int i = int(aCzesc + 0.5);
+  vec3 n = vec3(0.0), dalej = aWstega.xyz;
+  vec3 swiat = ruszony(i, position, n);
+  float szpara = distance(swiat, ruszony(int(aObok + 0.5), position, n));
+  ruszony(i, position, dalej);
+  swiat += normalize(cameraPosition - swiat) * 0.004;
+  mat4 m = projectionMatrix * viewMatrix;
+  vec4 a = m * vec4(swiat, 1.0), b = m * vec4(swiat + normalize(dalej) * 0.02, 1.0);
+  vec2 kierunek = normalize((b.xy / b.w - a.xy / a.w) * uEkran + 1e-6);
+  float naMetr = 0.5 * projectionMatrix[1][1] * uEkran.y / a.w;
+  /* Na małym obrazie belka ma kilkadziesiąt pikseli wysokości, więc rysa też jest cieńsza. */
+  vPol = mix(mix(0.8, 1.25, smoothstep(17.0, 108.0, naMetr)), 0.5, smoothstep(1.0, 5.0, szpara * naMetr));
+  vBok = aWstega.w * (vPol + 1.0);
+  a.xy += vec2(-kierunek.y, kierunek.x) * vBok * 2.0 / uEkran * a.w;
+  gl_Position = a;
+}`;
+
+export const PEKNIECIE_F = /* glsl */ `
+uniform vec3 uRysa;
+varying float vBok, vPol;
+void main() {
+  gl_FragColor = vec4(uRysa, 0.75 * (1.0 - smoothstep(vPol - 0.5, vPol + 0.5, abs(vBok))));
+  ${WYJSCIE}
+}`;
+
+/** Cień kawałka na podłodze, tam gdzie kawałek naprawdę jest. Oś y płaskiego kwadratu niesie trzy liczby: rozmycie i połowy boków. */
+export const CIEN_KAWALKA_V = /* glsl */ `
+varying vec2 vP;
+varying vec4 vC; /* rozmycie, połowy boków, siła */
+uniform float uPodloga;
+void main() {
+  vC = vec4(modelMatrix[1].xyz, modelMatrix[3].y);
+  vP = position.xz * vec2(modelMatrix[0].x, modelMatrix[2].z);
+  gl_Position = projectionMatrix * viewMatrix * vec4(vP.x + modelMatrix[3].x, uPodloga, vP.y + modelMatrix[3].z, 1.0);
+}`;
+
+export const CIEN_KAWALKA_F = /* glsl */ `
+uniform vec3 uCien;
+varying vec2 vP;
+varying vec4 vC;
+float krawedz(float d) { return 0.5 + 0.5 * tanh(1.2 * d / vC.x); }
+void main() {
+  float c = krawedz(vP.x + vC.y) * krawedz(vC.y - vP.x) * krawedz(vP.y + vC.z) * krawedz(vC.z - vP.y);
+  gl_FragColor = vec4(uCien, 0.42 * vC.w * c);
+  ${WYJSCIE}
 }`;
 
 /** Punkt osi pręta należy do części A, B albo leży w szczelinie między nimi i wtedy układa się w łuk styczny do obu końców. */

@@ -91,8 +91,16 @@ export function kadrWidoku(
   const pudlo = (x0: number, x1: number, y0: number, y1: number, zz: number) =>
     [x0, x1].flatMap((x) => [y0, y1].flatMap((y) => [-zz, zz].map((z) => new Vector3(x, y, z))));
   // Ściana, w której belka jest utwierdzona, sięga dalej niż podpora.
-  const zaKoncem = (x: number) => (model.projekt.belka.podpory.some((p) => p.rodzaj === 'utwierdzenie' && p.x === x) ? 0.65 : 0.2) * h;
-  const caly = pudlo(-zaKoncem(0), L + zaKoncem(L), -podloga, szczytObciazen(model), b / 2);
+  const sciana = (x: number) => model.projekt.belka.podpory.some((p) => p.rodzaj === 'utwierdzenie' && p.x === x);
+  const zaKoncem = (x: number) => (sciana(x) ? 0.65 : 0.2) * h;
+  const szczyt = szczytObciazen(model);
+  // Obciążenie obok belki, na przykład płyta balkonu, też musi się zmieścić.
+  const obok = model.projekt.obciazenia.flatMap((o) => (o.rodzaj === 'sila' || o.rodzaj === 'liniowe' ? [o.mimosrod / 1000] : []));
+  const [zaBelka, przedBelka] = [Math.min(...obok, -b / 2), Math.max(...obok, b / 2)];
+  const caly = [
+    ...pudlo(-zaKoncem(0), L + zaKoncem(L), -podloga, szczyt, b / 2),
+    ...[0, L].flatMap((x) => [h, szczyt].flatMap((y) => [zaBelka, przedBelka].map((z) => new Vector3(x, y, z)))),
+  ];
 
   switch (widok) {
     case 'start': {
@@ -102,8 +110,11 @@ export function kadrWidoku(
       }
       // Smukła belka z boku byłaby kreską, więc im smuklejsza i im węższe okno, tym bardziej patrzymy wzdłuż niej.
       const smuklosc = L / modul(model);
-      const obrot = Math.min(Math.max(26 + 1.6 * smuklosc - 13 * (proporcje - 1.6), 28), 68);
-      return dopasujKadr(kierunek(obrot, 17), proporcje, caly, m);
+      const najdalej = Math.min(Math.max(26 + 1.6 * smuklosc - 13 * (proporcje - 1.6), 28), 68);
+      // Ściana przy prawym końcu zasłania to, co jest tuż za nią, a tam belka pęka najczęściej. Im bardziej z boku patrzymy, tym mniej zasłania.
+      const obrot = sciana(L) ? Math.min(najdalej, 30) : najdalej;
+      // Obciążenie przed belką z góry wygląda, jakby wisiało na jej boku. Z niskiego punktu widać je nad nią.
+      return dopasujKadr(kierunek(obrot, przedBelka > b / 2 ? 6 : 17), proporcje, caly, m);
     }
     case 'bok':
       return dopasujKadr(kierunek(0, 0), proporcje, caly, m);

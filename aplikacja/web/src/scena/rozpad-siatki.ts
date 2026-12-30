@@ -166,7 +166,7 @@ export function siatkaBetonu(model: Model, p: PrzebiegZniszczenia, { lewy, prawy
 }
 
 /** Krawędzie belki i zarys każdego pęknięcia. Pary punktów, bez indeksów. */
-export function siatkaKrawedzi(model: Model, p: PrzebiegZniszczenia, { lewy, prawy }: Ciecia): Siatka {
+export function siatkaKrawedzi(model: Model, p: PrzebiegZniszczenia, { lewy, prawy, odprysk }: Ciecia): Siatka {
   const s: Siatka = { atrybuty: { position: { skladowe: 3, dane: [] }, aCzesc: { skladowe: 1, dane: [] } }, indeksy: [] };
   const odcinek = (a: readonly [number, number, number], b: readonly [number, number, number], czesc: number) => {
     s.atrybuty.position!.dane.push(...a, ...b);
@@ -176,7 +176,11 @@ export function siatkaKrawedzi(model: Model, p: PrzebiegZniszczenia, { lewy, pra
   p.czesci.forEach((c, i) => {
     for (const { y, z } of kontury.flat()) {
       const [a, b] = [lewy(i, y, z), prawy(i, y, z)];
-      for (let k = 0; k < 48 && b > a; k++) odcinek([a + ((b - a) * k) / 48, y, z], [a + ((b - a) * (k + 1)) / 48, y, z], i);
+      for (let k = 0; k < 48 && b > a; k++) {
+        const [x0, x1] = [a + ((b - a) * k) / 48, a + ((b - a) * (k + 1)) / 48];
+        // Tam, gdzie odpada naroże, krawędzi zaraz nie będzie. Kreska zostałaby w powietrzu.
+        if (!odprysk(x0, y, z) && !odprysk(x1, y, z)) odcinek([x0, y, z], [x1, y, z], i);
+      }
     }
     for (const [nr, f] of [[c.lewe, lewy], [c.prawe, prawy]] as const) {
       if (nr !== null && p.pekniecia[nr]!.t === null) continue;
@@ -190,6 +194,46 @@ export function siatkaKrawedzi(model: Model, p: PrzebiegZniszczenia, { lewy, pra
         for (let m = 0; m < ile; m++) odcinek(punkt(m / ile), punkt((m + 1) / ile), i);
       });
     }
+  });
+  return s;
+}
+
+/**
+ * Wstęga wzdłuż rysy, która niszczy belkę. Biegnie tylko tam, gdzie obie części się stykają: zgniot ma własne kawałki,
+ * a w belce z nadmiarem prętów rysa pod nim jest wąska (W9), więc nie wolno jej pogrubić.
+ */
+export function siatkaPekniecia(model: Model, p: PrzebiegZniszczenia, { lewy, prawy }: Ciecia): Siatka {
+  const s: Siatka = {
+    atrybuty: { position: { skladowe: 3, dane: [] }, aCzesc: { skladowe: 1, dane: [] }, aObok: { skladowe: 1, dane: [] }, aWstega: { skladowe: 4, dane: [] } }, indeksy: [],
+  };
+  if (p.mechanizm === 'wykruszenie') return s;
+  const { position, aCzesc, aObok, aWstega } = s.atrybuty;
+  p.czesci.forEach((c, i) => {
+    if (c.prawe === null || p.pekniecia[c.prawe]!.t === null) return;
+    const styk = (y: number, z: number): [number, number, number] | null => {
+      const x = prawy(i, y, z);
+      return Math.abs(x - lewy(i + 1, y, z)) < 1e-6 ? [x, y, z] : null;
+    };
+    for (const kontur of konturyBetonu(model)) kontur.forEach((a, k) => {
+      const b = kontur[(k + 1) % kontur.length]!;
+      const punkty = podzial(36).map((v) => styk(a.y + (b.y - a.y) * v, a.z + (b.z - a.z) * v));
+      for (const [czesc, obok] of [[i, i + 1], [i + 1, i]] as const) {
+        punkty.forEach((q, m) => {
+          if (!q) return;
+          const [od, do_] = [punkty[m - 1] ?? q, punkty[m + 1] ?? q];
+          const kierunek = [0, 1, 2].map((n) => do_[n]! - od[n]!);
+          const dl = Math.max(Math.hypot(...kierunek), 1e-9);
+          for (const bok of [-1, 1]) {
+            position!.dane.push(...q);
+            aCzesc!.dane.push(czesc);
+            aObok!.dane.push(obok);
+            aWstega!.dane.push(...kierunek.map((v) => v / dl), bok);
+          }
+          const w = aCzesc!.dane.length;
+          if (punkty[m - 1]) s.indeksy.push(w - 4, w - 3, w - 1, w - 4, w - 1, w - 2);
+        });
+      }
+    });
   });
   return s;
 }
@@ -288,8 +332,12 @@ export function siatkaStrzemion(model: Model, p: PrzebiegZniszczenia, { czescW }
   return s;
 }
 
+/** Kawałek, który jest odłamanym narożem. Ma przekrój trójkąta, bo beton pęka na skos od lica do lica. */
+const toNaroze = (o: Odlamek, p: PrzebiegZniszczenia): boolean => !o.okruch && p.pekniecia.some(({ odprysk: q }) => q !== null
+  && Math.abs((q.bok > 0 ? o.doZ : -o.odZ) - q.doZ) < 1e-6 && Math.abs(o.doZ - o.odZ - q.bokZ) < 1e-6 && o.obrys.some((v) => Math.abs(v[1] - q.y) < 1e-6));
+
 /** Wypukła bryła kawałka. Ściany, które były licem belki, są gładkie, a pozostałe to przełom. */
-export function siatkaOdlamka(model: Model, o: Odlamek, nr: number): Siatka {
+export function siatkaOdlamka(model: Model, p: PrzebiegZniszczenia, o: Odlamek, nr: number): Siatka {
   const s = nowaBetonu();
   const h = model.geometria.h * MM;
   const ziarno = model.projekt.materialy.kruszywo * MM;
@@ -309,8 +357,12 @@ export function siatkaOdlamka(model: Model, o: Odlamek, nr: number): Siatka {
   /** Tuż przed licem belki, żeby obie powierzchnie nie walczyły o ten sam piksel. */
   const PRZED_LICEM = 4e-4;
   const drgnij = (v: number, k: number) => (losowa(nr, k, 5) - 0.5) * v;
-  const naroze = (k: number, z: number): [number, number, number] => {
+  const skosne = toNaroze(o, p);
+  const naroze = (k: number, wZ: number): [number, number, number] => {
     const [x, y] = obrys[k]!;
+    // Róg w głębi belki leży na skosie, tuż przy licu.
+    const [lico, glab] = naLicu(o.doZ) ? [o.doZ, o.odZ] : [o.odZ, o.doZ];
+    const z = skosne && wZ === glab && !przyKrawedzi(y) ? lico + 0.12 * (glab - lico) : wZ;
     const gladkie = naLicu(z);
     return [
       x + (gladkie ? 0 : drgnij(0.012, k)), y + (y > h - 1e-6 ? PRZED_LICEM : y < 1e-6 ? -PRZED_LICEM : 0),

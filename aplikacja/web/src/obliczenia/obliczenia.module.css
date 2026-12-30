@@ -17,6 +17,9 @@
   color: var(--tekst-2);
   font-size: var(--t-1);
 }
+.nielamane {
+  white-space: nowrap;
+}
 .norma button {
   color: var(--tekst);
 }

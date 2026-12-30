@@ -1,5 +1,5 @@
 /** Jedna odpowiedź na pytanie, czy belka wytrzyma, i lista warunków, z których wynika. */
-import type { Projekt, Sprawdzenie } from '@strzemie/silnik';
+import { czyPozar, type Projekt, type Sprawdzenie } from '@strzemie/silnik';
 import { liczba, wykorzystanie } from '../format.ts';
 import type { Zapas } from '../obliczenia/zapas.ts';
 import { gdzie, wyginaSieUkosnie } from './dzialania.ts';
@@ -14,14 +14,15 @@ export interface Odpowiedz {
  * Co się stanie z belką, gdy warunek nie jest spełniony. „Nie wytrzyma” mówimy tylko wtedy, gdy zniszczy się przekrój albo wyrwą się pręty.
  * Gdy metoda belkowa nie pasuje do elementu, żadna z policzonych nośności nic nie znaczy, więc nie wiadomo, czy wytrzyma.
  */
-type Skutek = 'niePoliczymy' | 'nieWytrzyma' | 'oderwieSie' | 'przeszkadza' | 'niezgodna';
+type Skutek = 'niePoliczymy' | 'nieWytrzyma' | 'zawiedzieWOgniu' | 'oderwieSie' | 'przeszkadza' | 'niezgodna';
 
-/** Najpierw to, co podważa resztę wyników, potem zniszczenie, użytkowanie i na końcu przepisy. */
-const WAGA: Record<Skutek, number> = { niePoliczymy: 4, nieWytrzyma: 3, oderwieSie: 2, przeszkadza: 1, niezgodna: 0 };
+/** Najpierw to, co podważa resztę wyników, potem zniszczenie bez ognia i w ogniu, użytkowanie i na końcu przepisy. */
+const WAGA: Record<Skutek, number> = { niePoliczymy: 5, nieWytrzyma: 4, zawiedzieWOgniu: 3, oderwieSie: 2, przeszkadza: 1, niezgodna: 0 };
 
 function skutek(s: Sprawdzenie): Skutek {
   if (/^(granicaBelki|smukloscBoczna)$/.test(s.id) || wyginaSieUkosnie(s)) return 'niePoliczymy';
   if (s.id === 'odrywanie') return 'oderwieSie';
+  if (czyPozar(s.id)) return 'zawiedzieWOgniu';
   // Silnik trzyma to wśród warunków konstrukcyjnych, ale pręty, których nic nie trzyma nad podporą, po prostu się wysuną.
   if (s.id === 'zakotwienieNaPodporze' || s.grupa === 'nosnosc') return 'nieWytrzyma';
   return s.grupa === 'uzytkowalnosc' ? 'przeszkadza' : 'niezgodna';
@@ -44,9 +45,15 @@ export const zapasSlowami = (m: number): string =>
 /** Ścinanie bez prętów podłużnych jest nieskończone, ale to skutek ich braku. O przyczynie mówi zginanie. */
 const jakBardzo = (s: Sprawdzenie): number => (s.id === 'scinanie' && s.granica === 0 ? 1 : s.wytezenie);
 
+/**
+ * Tablica pożarowa to druga droga do tej samej odpowiedzi. Silnik zgłasza ją jako przekroczoną tylko razem z obliczeniem,
+ * a ono podaje minuty i miejsce, więc o belce mówi obliczenie.
+ */
+const powtarza = (s: Sprawdzenie): boolean => s.id === 'pozar-tablica' && s.status === 'przekroczone';
+
 /** Przekroczone warunki od najważniejszego. */
 export const przekroczone = (sprawdzenia: readonly Sprawdzenie[]): Sprawdzenie[] => sprawdzenia
-  .filter((s) => s.status === 'przekroczone')
+  .filter((s) => s.status === 'przekroczone' && !powtarza(s))
   .sort((a, b) => WAGA[skutek(b)] - WAGA[skutek(a)] || (jakBardzo(a) === jakBardzo(b) ? 0 : jakBardzo(b) - jakBardzo(a)));
 
 /** To, co bada próba do zniszczenia. O prętach wyrwanych z podpory, docisku i pożarze nic nie wie. */
@@ -63,8 +70,9 @@ export function odpowiedz(
     switch (skutek(przekroczony)) {
       case 'niePoliczymy': return 'Tą metodą nie da się jej policzyć';
       // Norma ma zapas na słabszy beton i większe obciążenie, więc belka, która jej nie spełnia, zwykle jeszcze nie pęka.
-      case 'nieWytrzyma': return niePeka && przekroczoneWarunki.every((s) => skutek(s) !== 'nieWytrzyma' || BADANE.test(s.id))
+      case 'nieWytrzyma': return niePeka && przekroczoneWarunki.every((s) => WAGA[skutek(s)] < WAGA.zawiedzieWOgniu || BADANE.test(s.id))
         ? 'Belka nie spełnia normy, choć by nie pękła' : 'Belka nie wytrzyma';
+      case 'zawiedzieWOgniu': return `Belka nie wytrzyma ${przekroczony.granica} minut pożaru`;
       case 'oderwieSie': return 'Belka oderwie się od podpory';
       case 'przeszkadza': return `Belka wytrzyma, ale ${ALE.find(([id]) => id.test(przekroczony.id))?.[1] ?? 'nie spełnia normy'}`;
       case 'niezgodna': return 'Belka wytrzyma, ale nie spełnia normy';
@@ -84,7 +92,7 @@ export function opisZapasu({ mnoznik, przyczyna: id, x }: Zapas, p: Projekt, spr
   const nazwa = s.nazwa.charAt(0).toLowerCase() + s.nazwa.slice(1);
   // „Docisk nad podporą” ma już miejsce w nazwie, brakuje tylko litery.
   const co = nazwa.endsWith('nad podporą') ? nazwa.replace(/nad podporą$/, gdzie(x, p)) : `${nazwa} ${gdzie(x, p)}`.trim();
-  return `Wszystkie obciążenia${ciezar} mogą naraz wzrosnąć o ${wykorzystanie(mnoznik - 1)}${uklad}. Potem wyczerpie się ${co}.`;
+  return `${p.pozar ? 'Bez pożaru wszystkie' : 'Wszystkie'} obciążenia${ciezar} mogą naraz wzrosnąć o ${wykorzystanie(mnoznik - 1)}${uklad}. Potem wyczerpie się ${co}.`;
 }
 
 // ---------------------------------------------------------------- lista warunków
@@ -99,6 +107,7 @@ const PYTANIA: readonly { nazwa: string; pasuje: RegExp }[] = [
   { nazwa: 'Rysy', pasuje: /^sgu-(rysa|as-min|boki)/ },
   { nazwa: 'Ugięcie', pasuje: /^sgu-(ugiecie|smuklosc)/ },
   { nazwa: 'Ugięcie po wykonaniu ścianek', pasuje: /^sgu-przyrost/ },
+  { nazwa: 'Pożar', pasuje: /^pozar-/ },
 ];
 
 /** Nazwa warunku bez numeru przęsła, taka sama na liście, w tabeli i w zdaniu. */
@@ -115,7 +124,7 @@ const milczyGdySpelnione = (s: Sprawdzenie): boolean => s.grupa === 'konstrukcja
  * samo, pod własną nazwą. `ile` to liczba sprawdzeń, z których pokazane jest najgorsze.
  */
 export function warunkiBelki(sprawdzenia: readonly Sprawdzenie[]): (Sprawdzenie & { ile: number })[] {
-  const dotycza = sprawdzenia.filter((s) => s.status !== 'nieDotyczy' && !Number.isNaN(s.wytezenie));
+  const dotycza = sprawdzenia.filter((s) => s.status !== 'nieDotyczy' && !Number.isNaN(s.wytezenie) && !powtarza(s));
   const najgorszy = (lista: readonly Sprawdzenie[]) => lista.reduce((a, b) => (b.wytezenie > a.wytezenie ? b : a));
   const pytania = PYTANIA.flatMap(({ nazwa, pasuje }) => {
     const pasujace = dotycza.filter((s) => pasuje.test(s.id));

@@ -24,7 +24,8 @@ export const grupaPola = (pole: string): IdGrupy | null => (pole.startsWith('zbr
 export function miejsceUwagi(pole: string): string {
   const element = ELEMENT.exec(pole);
   if (element) return element[0];
-  if (POLA.has(pole) || /^parametry\.\w+$/.test(pole)) return pole;
+  // Pożar ma własny wiersz, który sam wybiera swoje uwagi.
+  if (POLA.has(pole) || /^(parametry\.\w+|pozar\b.*)$/.test(pole)) return pole;
   const grupa = grupaPola(pole);
   return grupa ? `grupa:${grupa}` : '';
 }

@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Accordion } from '@base-ui/react/accordion';
 import { ChevronDown } from 'lucide-react';
-import type { Analiza, Projekt, Sprawdzenie } from '@strzemie/silnik';
+import { czyPozar, type Analiza, type Projekt, type Sprawdzenie } from '@strzemie/silnik';
 import { pokazPole } from '../dane/cel.ts';
 import { NAZWA_STANU, wykorzystanie, zapis, zJednostka } from '../format.ts';
 import { coZmienic } from '../powloka/dzialania.ts';
@@ -12,15 +12,19 @@ import { useAnaliza } from '../stan/analiza.ts';
 import { useProjekt } from '../stan/projekt.ts';
 import { otworzPrzekroj, otworzSpecjaliste, useWidok } from '../stan/widok.ts';
 import { Przycisk } from '../ui/index.tsx';
-import { NORMA, STATUS_NORMY } from './norma.ts';
+import { NORMA, NORMA_POZARU, STATUS_NORMY } from './norma.ts';
 import { Slad } from './Slad.tsx';
 import { Tekst } from './Tekst.tsx';
 import { relacja, zapiszPare } from './zapis.ts';
 import css from './obliczenia.module.css';
 
+/** Silnik liczy pożar do nośności, a na liście to osobne pytanie z własną normą. */
+type Grupa = Sprawdzenie['grupa'] | 'pozar';
+const grupaSprawdzenia = (s: Sprawdzenie): Grupa => (czyPozar(s.id) ? 'pozar' : s.grupa);
+
 /** Kolejność grup. Nowa grupa w silniku wymaga tu nazwy, a pokazuje się dopiero wtedy, gdy dotyczy belki. */
-const NAZWA_GRUPY: Record<Sprawdzenie['grupa'], string> = { nosnosc: 'Nośność', uzytkowalnosc: 'Użytkowanie', konstrukcja: 'Warunki konstrukcyjne' };
-const GRUPY = Object.keys(NAZWA_GRUPY) as Sprawdzenie['grupa'][];
+const NAZWA_GRUPY: Record<Grupa, string> = { nosnosc: 'Nośność', pozar: 'Pożar', uzytkowalnosc: 'Użytkowanie', konstrukcja: 'Warunki konstrukcyjne' };
+const GRUPY = Object.keys(NAZWA_GRUPY) as Grupa[];
 
 export default function Obliczenia() {
   const wynik = useAnaliza();
@@ -41,12 +45,12 @@ export default function Obliczenia() {
     <div className={css.arkusz} ref={lista}>
       <h2 className="tylko-czytnik">Obliczenia</h2>
       <div className={css.norma}>
-        <p>{NORMA}, {STATUS_NORMY}</p>
+        <p>{NORMA}, {STATUS_NORMY}{analiza.pozar ? <>. <span className={css.nielamane}>Pożar: {NORMA_POZARU}</span></> : null}</p>
         <Przycisk onClick={otworzSpecjaliste}><span><span className="tylko-czytnik">Założenia, </span>γ<sub>C</sub> = {zapis(projekt.parametry.gammaC, Number.isInteger(projekt.parametry.gammaC * 10) ? 1 : 2)}</span></Przycisk>
       </div>
       <Accordion.Root multiple value={otwarte} onValueChange={zmienOtwarte}>
         {GRUPY.map((g) => {
-          const wGrupie = dotycza.filter((s) => s.grupa === g);
+          const wGrupie = dotycza.filter((s) => grupaSprawdzenia(s) === g);
           if (wGrupie.length === 0) return null;
           const pozycje = wGrupie.map((s) => <Pozycja key={s.id} s={s} projekt={projekt} analiza={analiza} nauka={nauka} onNauka={ustawNauke} />);
           if (g === 'konstrukcja') {

@@ -8,8 +8,8 @@ export type Zaznaczenie =
   | { rodzaj: 'prety'; id: string }
   | { rodzaj: 'strzemiona'; id: string };
 
-/** Co pokazują kolory na belce 3D. */
-export type IdMapy = 'brak' | 'wytezenie' | 'ugiecie' | 'betonNaprezenia' | 'stalNaprezenia' | 'rysy';
+/** Co pokazują kolory na belce 3D. `temperatura` należy do pożaru: razem z nią panel przekroju pokazuje nagrzewanie zamiast naprężeń. */
+export type IdMapy = 'brak' | 'wytezenie' | 'ugiecie' | 'betonNaprezenia' | 'stalNaprezenia' | 'rysy' | 'temperatura';
 
 export type Strona = 'belka' | 'uniesie' | 'prety' | 'algorytm' | 'sprawdzenie';
 export type WidokBelki = '3d' | 'wykresy' | 'proba' | 'obliczenia';
@@ -29,8 +29,8 @@ export interface Pekniecie {
 interface StanWidoku {
   strona: Strona;
   widok: WidokBelki;
-  /** Co jest rozwinięte obok bryły: lista warunków albo jedna grupa danych. Nigdy dwie rzeczy naraz. */
-  otwarte: 'warunki' | GrupaDanych | null;
+  /** Co jest rozwinięte obok bryły: lista warunków, jedna grupa danych albo pożar, który ma wiersz dopiero po włączeniu. Nigdy dwie rzeczy naraz. */
+  otwarte: 'warunki' | 'pozar' | GrupaDanych | null;
   panel: 'przekroj' | 'specjalista' | null;
   /** Sprawdzenie otwarte w widoku Obliczenia. */
   sprawdzenie: string | null;
@@ -96,9 +96,10 @@ export function otworzSpecjaliste(): void {
   useWidok.setState((s) => ({ panel: 'specjalista', ciecie: false, otwarte: telefon() ? null : s.otwarte }));
 }
 
-/** Zamknięty przekrój wraca do najbardziej wytężonego miejsca, a belka znowu jest cała. */
+/** Zamknięty przekrój wraca do najbardziej wytężonego miejsca, a belka znowu jest cała i bez temperatury, bo suwak minut był w panelu. */
 export function zamknijPanel(): void {
-  useWidok.setState((s) => (s.panel === 'przekroj' ? { panel: null, ciecie: false, xPrzypiety: null } : { panel: null }));
+  useWidok.setState((s) => (s.panel === 'przekroj'
+    ? { panel: null, ciecie: false, xPrzypiety: null, mapa: s.mapa === 'temperatura' ? 'wytezenie' : s.mapa } : { panel: null }));
 }
 
 export function pokazObliczenia(sprawdzenie: string): void {

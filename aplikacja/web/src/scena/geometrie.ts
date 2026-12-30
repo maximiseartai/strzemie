@@ -209,8 +209,9 @@ export interface PasObciazenia {
 /** Półprzezroczyste ściany nad belką w miejscu obciążeń rozłożonych. `aPas`: numer elementu, 0 na dole i 1 na górze. */
 export function geometriaPasow(pasy: readonly PasObciazenia[]): BufferGeometry {
   const s = siatka('aPas', 2);
-  const N = 48;
   for (const p of pasy) {
+    // Pęknięta belka przerywa pasmo w jednym oczku tej siatki, więc oczko musi być wąskie jak rysa.
+    const N = Math.min(Math.max(Math.ceil((p.x2 - p.x1) / 0.02), 48), 400);
     for (let k = 0; k <= N; k++) {
       const u = k / N;
       const x = p.x1 + (p.x2 - p.x1) * u;

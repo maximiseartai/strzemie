@@ -1,0 +1,132 @@
+.mapa {
+  position: relative;
+}
+.mapa canvas,
+.mapa svg {
+  position: absolute;
+  top: 0;
+  left: 0;
+}
+.mapa svg,
+.wykres {
+  overflow: visible;
+  font-family: var(--kroj-waski);
+  font-size: var(--t-1);
+  font-variant-numeric: tabular-nums;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.obrys {
+  fill: none;
+  stroke: var(--tekst-2);
+  stroke-width: 1.25;
+  stroke-linejoin: round;
+}
+/* Linia przechodzi z ciemnego betonu na białą kartkę, więc ma jasną obwódkę. */
+.odnosnik path {
+  fill: none;
+  stroke: var(--tlo);
+  stroke-width: 3;
+}
+.odnosnik path + path {
+  stroke: var(--tekst);
+  stroke-width: 1;
+}
+.pret {
+  cursor: pointer;
+}
+.pret circle {
+  fill: var(--tlo);
+  stroke: var(--tekst);
+}
+.pret circle[data-wskazany] {
+  stroke-width: 3;
+}
+.pret .pole {
+  fill: transparent;
+  stroke: none;
+}
+.podpis {
+  fill: var(--tekst-2);
+}
+.podpis tspan {
+  fill: var(--tekst);
+  font-weight: 600;
+}
+
+/* Suwak i wykres mają jedną oś, więc stoją tuż pod sobą. */
+.przebieg {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+.przebieg p[data-zle] {
+  color: var(--zle);
+}
+.wykres {
+  display: block;
+}
+.wykres text {
+  fill: var(--tekst-2);
+  stroke: var(--tlo);
+  stroke-width: 4px;
+  stroke-linejoin: round;
+  paint-order: stroke;
+}
+.wykres .wartosc {
+  fill: var(--tekst);
+  font-weight: 600;
+}
+.siatka {
+  stroke: color-mix(in oklab, var(--tekst) 15%, var(--tlo));
+}
+.zero {
+  stroke: color-mix(in oklab, var(--tekst) 50%, var(--tlo));
+}
+.wymagane {
+  stroke: var(--tekst-2);
+}
+.obciazenie {
+  stroke: var(--tekst-2);
+  stroke-dasharray: 6 4;
+}
+.nosnosc {
+  fill: none;
+  stroke: var(--dane-3);
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+.teraz {
+  stroke: var(--chwyt);
+}
+.przeciecie {
+  fill: var(--dane-3);
+  stroke: var(--tlo);
+  stroke-width: 2;
+}
+.dopisek {
+  color: var(--tekst-2);
+  font-size: var(--t-1);
+}
+
+/* Najdłuższa nazwa łamie się na dwa wiersze, żeby liczby zmieściły się w panelu. */
+.postacie tbody th {
+  white-space: normal;
+}
+
+/* Dwie drogi normy obok siebie, żeby dało się je porównać jednym spojrzeniem. */
+.drogi {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--o-3);
+}
+/* Nazwa bywa przyciskiem albo zwykłym tekstem, a obie kolumny mają stać równo. */
+.drogi dt {
+  display: flex;
+  align-items: center;
+  min-height: var(--cel);
+  color: var(--tekst-2);
+}
+.drogi dd {
+  margin: 0;
+  font-weight: 600;
+}

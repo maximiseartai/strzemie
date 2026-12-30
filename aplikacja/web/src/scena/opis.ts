@@ -1,10 +1,11 @@
 /** Słowa o tym, co jest pod kursorem, i podsumowanie sceny dla czytnika ekranu. */
-import type { GrupaPretow, Model, Obciazenie, PolaStanu, StanPrzekroju, Tablica } from '@strzemie/silnik';
+import type { AnalizaPozarowa, GrupaPretow, Model, Obciazenie, PolaStanu, StanPrzekroju, Tablica } from '@strzemie/silnik';
 import { wykorzystanie, zJednostka, type Wielkosc } from '../format.ts';
 import type { IdMapy } from '../stan/widok.ts';
 import type { ReakcjaPodpory } from '../wykresy/reakcje.ts';
 import { skalaPrzekroju, type Wytrzymalosci } from './mapy.ts';
 import { nazwaKsztaltu, wymiaryZewnetrzne } from '../przekroj/nazwa.ts';
+import { opiszWPozarze } from './opis-pozaru.ts';
 import { probka, wPunkcie } from './pola.ts';
 import type { Wskazanie } from './wskazanie.ts';
 
@@ -25,9 +26,11 @@ export interface Kontekst {
   przekroj: StanPrzekroju | null;
   reakcje: readonly ReakcjaPodpory[];
   wytrzymalosci: Wytrzymalosci;
+  /** Pożar, którego temperaturę pokazują kolory. */
+  ogien: AnalizaPozarowa | null;
 }
 
-const POLOZENIE: Record<GrupaPretow['polozenie'], string> = { dol: 'Pręt dolny', gora: 'Pręt górny', bok: 'Pręt boczny' };
+export const POLOZENIE: Record<GrupaPretow['polozenie'], string> = { dol: 'Pręt dolny', gora: 'Pręt górny', bok: 'Pręt boczny' };
 
 /** Co dzieje się z prętem przy naprężeniu `sigma` i granicy plastyczności `fy`. */
 export function stanPreta(sigma: number, fy: number): string {
@@ -66,6 +69,7 @@ export function wartoscMapy({ mapa, model, pola, wytezenie }: Kontekst, x: numbe
 /** Obciążenia i podpory mają etykiety na bryle, więc dymka nie potrzebują. */
 export function opisz(w: Exclude<Wskazanie, { rodzaj: 'element' }>, k: Kontekst): Opis {
   const { model, pola, dane, wytrzymalosci: f } = k;
+  if (k.ogien) return opiszWPozarze(w, model, k.ogien);
   const wMiejscu = (t: ArrayLike<number>) => wPunkcie(model.x, t, w.x);
   const skala = skalaPrzekroju(k.mapa, model);
   const znacznikPrzekroju = skala ? wartoscMapy(k, w.x) : null;

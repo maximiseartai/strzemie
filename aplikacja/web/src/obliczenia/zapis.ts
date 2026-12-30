@@ -17,10 +17,13 @@ function zapisz(wartosc: number, skala: number, cyfry: number): string {
 const zJednostka = (tekst: string, jednostka: string): string =>
   tekst === '–' || jednostka === '' ? tekst : `${tekst}${jednostka === '%' ? '' : '\u202f'}${jednostka}`;
 
+/** Czas w pożarze w dół do 5 minut, jak w zdaniach silnika. Klasy R i tak są wielokrotnościami piątki. */
+const minuty = (v: number): string => zapis(Math.floor(v / 5) * 5, 0);
+
 /** Wartość i granica z tą samą dokładnością, żeby dało się je porównać wzrokiem. */
 export function zapiszPare(wartosc: number, granica: number, jednostka: string): { wartosc: string; granica: string } {
   const wielkosc = jednostka === 'mm' ? wielkoscMilimetrow(granica) : WIELKOSC_JEDNOSTKI[jednostka];
-  const jeden = (v: number) => (wielkosc ? liczba(v, wielkosc) : zapisz(v, Number.isFinite(granica) ? granica : v, 3));
+  const jeden = (v: number) => (jednostka === 'min' ? minuty(v) : wielkosc ? liczba(v, wielkosc) : zapisz(v, Number.isFinite(granica) ? granica : v, 3));
   return { wartosc: jeden(wartosc), granica: zJednostka(jeden(granica), jednostka) };
 }
 

@@ -123,6 +123,12 @@
   left: 0;
   justify-content: flex-start;
 }
+/* Na telefonie kontrolka i legenda leżą na belce, więc mają pod sobą kartkę, tak jak etykiety obciążeń. Cień jej nie przesuwa. */
+.dol:not([data-pasek]) > * {
+  border-radius: var(--r);
+  background: var(--tlo);
+  box-shadow: 0 0 0 4px var(--tlo);
+}
 .ustawienia span {
   color: var(--tekst-2);
 }

@@ -11,6 +11,7 @@ import { LIMITY, MIN_ODCINEK, NAZWA_RODZAJU, dodaj, dodajObciazenie, edytuj, str
 import { IkonaObciazenia } from './ikony.tsx';
 import { OPCJE_POCHODZENIA, wartoscObciazenia } from './opisy.ts';
 import { Element, Liczba, Pole, PoleWyboru, Zaznacznik, useZaznaczony } from './pola.tsx';
+import { WejsciePozaru } from './Pozar.tsx';
 import css from './dane.module.css';
 
 const RODZAJE: readonly RodzajObciazenia[] = ['sila', 'liniowe', 'moment', 'skrecajacy', 'skrecajace_liniowe', 'pojazd', 'temperatura'];
@@ -34,6 +35,7 @@ export default function Obciazenia() {
       {obciazenia.length < LIMITY.obciazenia ? <Dodaj /> : (
         <p className={css.dopisek}>To już {LIMITY.obciazenia} obciążeń, więcej nie można dodać.</p>
       )}
+      <WejsciePozaru />
     </>
   );
 }

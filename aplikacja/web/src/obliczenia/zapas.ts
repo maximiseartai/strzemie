@@ -1,5 +1,6 @@
 /** O ile mogą wzrosnąć wszystkie obciążenia naraz, zanim wyczerpie się pierwszy warunek nośności. */
 import type { Analiza, Obciazenie, Projekt, Sprawdzenie } from '@strzemie/silnik';
+import { bez } from '../dane/edycja.ts';
 import { analizaProjektu } from '../stan/analiza.ts';
 
 export interface Zapas {
@@ -31,9 +32,9 @@ function przemnoz(o: Obciazenie, m: number): Obciazenie {
   }
 }
 
-/** Ta sama belka, na którą wszystko działa `m` razy mocniej, także jej ciężar i osiadanie podpór. */
+/** Ta sama belka, na którą wszystko działa `m` razy mocniej, także jej ciężar i osiadanie podpór. Zapas dotyczy belki bez ognia, więc pożaru nie liczymy. */
 const przeciazona = (p: Projekt, m: number): Projekt => ({
-  ...p,
+  ...bez(p, 'pozar'),
   belka: { ...p.belka, podpory: p.belka.podpory.map((s) => ({ ...s, osiadanie: s.osiadanie * m })) },
   materialy: { ...p.materialy, ciezar: p.materialy.ciezar * m },
   obciazenia: p.obciazenia.map((o) => przemnoz(o, m)),

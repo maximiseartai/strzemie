@@ -9,6 +9,7 @@ import Dane from '../dane/index.tsx';
 import { CZESCI_BELKI } from '../dane/opisy.ts';
 import Porownanie from '../porownanie/index.tsx';
 import Przekroj from '../przekroj/index.tsx';
+import { CECHA_POZARU } from '../pozar/slowa.ts';
 import { useProjekt } from '../stan/projekt.ts';
 import { useWidok, zamknijPanel } from '../stan/widok.ts';
 import { DostawcaDymkow, Przycisk } from '../ui/index.tsx';
@@ -25,6 +26,8 @@ const Notka = lazy(() => import('../notka/index.tsx'));
 
 uruchomZapis();
 
+const CECHY = [...CZESCI_BELKI, CECHA_POZARU];
+
 export default function Powloka() {
   const strona = useWidok((s) => s.strona);
   const nazwa = useProjekt((s) => s.projekt.nazwa);
@@ -40,7 +43,7 @@ export default function Powloka() {
       </div>
       {notka ? <Suspense fallback={null}><Notka onZamknij={() => ustawNotke(false)} /></Suspense> : null}
       <Projekty />
-      <Konflikt cechy={CZESCI_BELKI} />
+      <Konflikt cechy={CECHY} />
       <Porownanie cechy={CZESCI_BELKI} />
       <Powiadomienia />
     </DostawcaDymkow>

@@ -3,6 +3,7 @@ import { nowyProjekt, probaModelu, PRZEKROJE_DOMYSLNE, PRZYKLADY, ruchZniszczeni
 import { przyMnozniku, zdarzeniaProby } from '../src/proba/zdarzenia.ts';
 import { ksztaltUkosnej, lamaneRysy, rysyBelki } from '../src/scena/rysy.ts';
 import { CALE_DOJSCIE, NAJWOLNIEJ, osCzasu, trzyChwile, utworzPokaz } from '../src/stan/pokaz.ts';
+import { probaPodCiezarem } from '../src/stan/wlasny-ciezar.ts';
 import { zdanieKoncowe } from '../src/stan/zniszczenie.ts';
 
 const sila = (x: number, P: number) => ({ id: `P${x}`, nazwa: 'P', dzialanie: 'A' as const, rodzaj: 'sila' as const, x, P, mimosrod: 0 });
@@ -158,6 +159,32 @@ describe('rysy', () => {
       expect(b.dx - a.dx).toBeCloseTo(Math.hypot(b.y - a.y, b.z - a.z), 9);
     }
   });
+  describe('spirala przy utwierdzeniu', () => {
+    const { model, proba } = zniszcz((p) => { Object.assign(p, structuredClone(PRZYKLADY.find((q) => q.id === 'B3')!.projekt)); });
+    const spirale = rysyBelki(model, proba.rysy, proba.kroki.at(-1)!.pola.sily).filter((r) => r.rodzaj === 'spiralna');
+    it('jest bardziej stroma tam, gdzie zginanie rozciąga beton', () => {
+      // Ręcznie, w x = 0,32 m: M = -37,1 kNm, T = 43,1 kNm. Góra: σ = 37,1·0,25/0,003125 = 2,97 MPa, τ = 43,1/15,71 = 2,74 MPa,
+      // więc rysa stoi pod 90° - atan(2·2,74/2,97)/2 = 59°. W połowie wysokości zginanie nie działa i zostaje 45°.
+      const kat = (naWysokosci: (y: number) => boolean) => {
+        const katy = spirale.flatMap((r, nr) => lamaneRysy(model, r, nr).flatMap(({ punkty }) => punkty.slice(1).flatMap((q, k) => {
+          const a = punkty[k]!;
+          return Math.abs(r.x + (q.dx + a.dx) / 2 - 0.32) < 0.04 && naWysokosci(q.y) && naWysokosci(a.y) ? [(Math.atan2(Math.hypot(q.y - a.y, q.z - a.z), Math.abs(q.dx - a.dx)) * 180) / Math.PI] : [];
+        })));
+        expect(katy.length).toBeGreaterThan(0);
+        return katy.reduce((s, v) => s + v, 0) / katy.length;
+      };
+      expect(Math.abs(kat((y) => y > 0.4999) - 59)).toBeLessThan(2);
+      expect(Math.abs(kat((y) => Math.abs(y - 0.25) < 0.03) - 45)).toBeLessThan(2.5);
+    });
+    it('na tylnej ścianie każdy zwój przechodzi w następny', () => {
+      const lewe = spirale.filter((r) => r.x < 1.2);
+      const konce = lewe.map((r) => r.x + r.zwoj!.at(-1)!);
+      const poczatki = spirale.map((r) => r.x + r.zwoj![0]!);
+      const w = konce.filter((x) => x < 1.2);
+      expect(w.length).toBeGreaterThan(1);
+      for (const x of w) expect(Math.min(...poczatki.map((q) => Math.abs(q - x)))).toBeLessThan(0.01);
+    });
+  });
   it('od zginania obiega spód i boki, a na krawędziach się nie rozchodzi', () => {
     const lamane = lamaneRysy(zgieta.model, { x: 3, strona: 'dol', rodzaj: 'glowna' }, 5);
     const naKrawedzi = (y: number, z: number) => lamane.flatMap((l) => l.punkty).filter((q) => Math.abs(q.y - y) < 1e-9 && Math.abs(q.z - z) < 1e-9).map((q) => q.dx);
@@ -193,5 +220,21 @@ describe('zdarzenia próby', () => {
     expect(w((kroki[3]!.mnoznik + kroki[4]!.mnoznik) / 2)).toBeCloseTo((kroki[3]!.mnoznik + kroki[4]!.mnoznik) / 2, 9);
     expect(w(-1)).toBe(kroki[0]!.mnoznik);
     expect(w(1e9)).toBeCloseTo(kroki.at(-1)!.mnoznik, 9);
+  });
+});
+
+describe('belka, która nie unosi własnego ciężaru', () => {
+  const slaba = (L: number, obciazenia: Projekt['obciazenia']) => zbudujModel({
+    ...nowyProjekt(), obciazenia, zbrojenie: { ...nowyProjekt().zbrojenie, prety: [], strzemiona: [] },
+    belka: { ...nowyProjekt().belka, dlugosc: L, podpory: nowyProjekt().belka.podpory.map((q, i) => ({ ...q, x: L * i })) },
+  });
+  it('pęka tam, gdzie moment od ciężaru i siły jest największy', () => {
+    // 0,3·0,5·25 = 3,75 kN/m i 5 kN w x = 5 m. Lewa reakcja 22,5 + 5·7/12 = 25,42 kN, więc siła poprzeczna znika w (25,42 - 5)/3,75 = 5,44 m.
+    const w = probaPodCiezarem(slaba(12, [sila(5, 5)]), 'srednie')!;
+    expect(w.proba.mnoznikGraniczny).toBeLessThan(1);
+    expect(Math.abs(w.proba.zniszczenie.x - 5.44)).toBeLessThan(0.1);
+  });
+  it('nie pęka, gdy się trzyma', () => {
+    expect(probaPodCiezarem(slaba(6, []), 'srednie')).toBeNull();
   });
 });

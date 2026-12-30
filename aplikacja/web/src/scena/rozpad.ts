@@ -1,14 +1,15 @@
 /** Belka, która pękła: obiekty sceny z gotowym ruchem. Ustawienie chwili zmienia kilkanaście liczb na karcie graficznej i nic poza tym. */
 import {
-  BufferGeometry, Float32BufferAttribute, Group, LineSegments, type Material, Matrix4, Mesh, Quaternion, type Ray, Vector3, type Vector4,
+  BufferGeometry, DoubleSide, Float32BufferAttribute, Group, LineSegments, type Material, Matrix4, Mesh, PlaneGeometry, Quaternion, type Ray, ShaderMaterial, Vector3,
+  type Vector4,
 } from 'three';
 import {
   ksztaltyCzesci, polozenieOdlamka, srodekPekniecia, szerokoscSrodnikow, type Model, type PolaStanu, type PrzebiegZniszczenia,
 } from '@strzemie/silnik';
 import { wPunkcie } from './pola.ts';
-import { NAJWIECEJ_CZESCI, PROBKI_CZESCI } from './rozpad-shadery.ts';
+import { CIEN_KAWALKA_F, CIEN_KAWALKA_V, LINIE_ROZPADU_V, NAJWIECEJ_CZESCI, PEKNIECIE_F, PEKNIECIE_V, PROBKI_CZESCI } from './rozpad-shadery.ts';
 import {
-  ciecia, siatkaBetonu, siatkaKrawedzi, siatkaOdlamka, siatkaPretow, siatkaStrzemion, type Ciecia, type Siatka,
+  ciecia, siatkaBetonu, siatkaKrawedzi, siatkaOdlamka, siatkaPekniecia, siatkaPretow, siatkaStrzemion, type Ciecia, type Siatka,
 } from './rozpad-siatki.ts';
 import { wstegiRys, type Rysa } from './rysy.ts';
 import { BEZ_CIECIA, NAJWIECEJ_BRYL_CIENIA, type Zasoby } from './shadery.ts';
@@ -57,7 +58,22 @@ function bezPekniec(rysy: readonly Rysa[], { pekniecia }: PrzebiegZniszczenia, h
   return rysy.filter((r) => r.rodzaj === 'krotka' || !pekniecia.some((q) => q.t !== null && Math.abs(q.x - r.x) < (q.ksztalt === 'poprzeczne' ? 0.12 : 0.5) * h));
 }
 
-export function utworzRozpad({ uniformy: u, ksztalt, rozpad: m }: Zasoby, model: Model, p: PrzebiegZniszczenia, pola: PolaStanu, rysy: readonly Rysa[]): Rozpad {
+export interface MaterialyRozpadu {
+  pekniecie: ShaderMaterial;
+  cien: ShaderMaterial;
+}
+
+/** Materiały samego pokazu, z tymi samymi liczbami i funkcjami ruchu co krawędzie pękniętej belki. */
+export function materialyRozpadu({ uniformy, rozpad: { krawedzie } }: Zasoby): MaterialyRozpadu {
+  const wspolne = { transparent: true, depthWrite: false, side: DoubleSide };
+  const ruch = krawedzie.vertexShader.slice(0, krawedzie.vertexShader.indexOf(LINIE_ROZPADU_V));
+  return {
+    pekniecie: new ShaderMaterial({ ...wspolne, uniforms: krawedzie.uniforms, vertexShader: ruch + PEKNIECIE_V, fragmentShader: PEKNIECIE_F }),
+    cien: new ShaderMaterial({ ...wspolne, uniforms: { uCien: uniformy.uCien, uPodloga: { value: 0 } }, vertexShader: CIEN_KAWALKA_V, fragmentShader: CIEN_KAWALKA_F }),
+  };
+}
+
+export function utworzRozpad({ uniformy: u, ksztalt, rozpad: m }: Zasoby, wlasne: MaterialyRozpadu, model: Model, p: PrzebiegZniszczenia, pola: PolaStanu, rysy: readonly Rysa[]): Rozpad {
   const h = model.geometria.h / 1000;
   const L = model.projekt.belka.dlugosc;
   const yc = model.geometria.yc / 1000;
@@ -71,18 +87,22 @@ export function utworzRozpad({ uniformy: u, ksztalt, rozpad: m }: Zasoby, model:
     grupa.add(o);
     return o;
   };
-  const bryla = (s: Siatka, material: Material) => { if (s.indeksy.length > 0) dodaj(new Mesh(geometria(s), material), 1); };
+  const bryla = (s: Siatka, material: Material, porzadek = 1) => { if (s.indeksy.length > 0) dodaj(new Mesh(geometria(s), material), porzadek); };
+  wlasne.cien.uniforms.uPodloga!.value = 1e-3 - p.podloga;
   bryla(siatkaBetonu(model, p, c), m.beton);
   bryla(siatkaPretow(model, p, c), m.prety);
   bryla(siatkaStrzemion(model, p, c), m.strzemiona);
   dodaj(new LineSegments(geometria(siatkaKrawedzi(model, p, c)), m.krawedzie), 3);
   dodaj(new Mesh(geometriaRys(model, bezPekniec(rysy, p, h), pola, c), m.rysy), 4);
+  bryla(siatkaPekniecia(model, p, c), wlasne.pekniecie, 5);
   const kawalki = p.odlamki.map((o, nr) => {
-    const siatka = dodaj(new Mesh(geometria(siatkaOdlamka(model, o, nr)), m.beton), 1);
+    const siatka = dodaj(new Mesh(geometria(siatkaOdlamka(model, p, o, nr)), m.beton), 1);
     siatka.matrixAutoUpdate = false;
     const xs = o.obrys.map((q) => q[0]);
     const srodek = new Vector3(xs.reduce((s, x) => s + x, 0) / xs.length, o.obrys.reduce((s, q) => s + q[1], 0) / xs.length, (o.odZ + o.doZ) / 2);
-    return { o, siatka, gdzie: new Vector3(), doSrodka: new Matrix4().makeTranslation(-srodek.x, -srodek.y, -srodek.z), polowaX: (Math.max(...xs) - Math.min(...xs)) / 2, polowaZ: (o.doZ - o.odZ) / 2 };
+    const cien = o.okruch ? null : dodaj(new Mesh(new PlaneGeometry(2, 2).rotateX(-Math.PI / 2), wlasne.cien), 0);
+    if (cien) cien.matrixAutoUpdate = false;
+    return { o, siatka, cien, gdzie: new Vector3(), doSrodka: new Matrix4().makeTranslation(-srodek.x, -srodek.y, -srodek.z), polowaX: (Math.max(...xs) - Math.min(...xs)) / 2, polowaZ: (o.doZ - o.odZ) / 2 };
   });
 
   // Wygięcie części z chwili tuż przed pęknięciem. Potem tylko maleje, bo belka odpręża się sprężyście.
@@ -119,6 +139,13 @@ export function utworzRozpad({ uniformy: u, ksztalt, rozpad: m }: Zasoby, model:
     const [x, y] = [z.x + dane[k + 1]! * zostalo * ry - cx, yc + ry - dane[k]! * zostalo - cy];
     return wynik.set(cx + dx + Math.cos(obrot) * x - Math.sin(obrot) * y, cy + dy + Math.sin(obrot) * x + Math.cos(obrot) * y, rz);
   };
+  /** Ciężar zsuwa się z części pochylonej albo skręconej o więcej niż 0,5 rad. */
+  const ciezarLezy = (i: number): number => {
+    const { z, w } = u.uPoza.value[i]!;
+    return Math.min(Math.max((0.55 - Math.max(Math.abs(z), Math.abs(w))) / 0.05, 0), 1);
+  };
+  /** Kawałek krótszy niż wysokość belki, który został przy ścianie. Ciężar leżał głównie obok, więc zsuwa się także z niego, zamiast wisieć w powietrzu. */
+  const kikut = p.czesci.map((q) => q.nieruchoma && q.doX - q.odX < h);
   const [os, obrot, skala] = [new Vector3(), new Quaternion(), new Vector3(1, 1, 1)];
   const naroza = [new Vector3(), new Vector3(), new Vector3(), new Vector3()];
 
@@ -134,11 +161,21 @@ export function utworzRozpad({ uniformy: u, ksztalt, rozpad: m }: Zasoby, model:
       const [xs, ys] = [naroza.map((v) => v.x), naroza.map((v) => v.y)];
       cien(Math.min(...xs), Math.max(...xs), polowaB, (Math.min(...ys) + (ys[0]! + ys[1]!) / 2) / 2 + p.podloga);
     });
-    for (const { o, siatka, gdzie, polowaX, polowaZ } of kawalki) {
-      if (siatka.material !== m.luzny || o.okruch) continue;
-      cien(gdzie.x - polowaX, gdzie.x + polowaX, polowaZ, gdzie.y + p.podloga - 0.05);
-    }
     u.uIleBryl.value = ile;
+    for (const { siatka, cien: plama, gdzie, polowaX, polowaZ } of kawalki) {
+      if (!plama) continue;
+      const wysoko = Math.max(gdzie.y + p.podloga - polowaZ, 0);
+      // Pod kawałkiem, który leży na belce, jest już jej cień. Własny pojawia się, gdy kawałek wysuwa się poza jej obrys albo dolatuje do podłogi.
+      const pozaBelka = (Math.abs(gdzie.z) + polowaZ - polowaB) / (2 * polowaZ);
+      // Z wysoka mały kawałek nie rzuca widocznego cienia.
+      const sila = Math.min(Math.max(pozaBelka, 1 - wysoko / 0.3, 0), 1) * Math.max(1 - wysoko / 0.8, 0);
+      plama.visible = siatka.material === m.luzny && sila > 0;
+      if (!plama.visible) continue;
+      const rozmycie = 0.03 + 0.75 * wysoko;
+      const [bokX, bokZ] = [polowaX + 2 * rozmycie, polowaZ + 2 * rozmycie];
+      plama.matrix.set(bokX, rozmycie, 0, gdzie.x, 0, polowaX, 0, sila, 0, polowaZ, bokZ, gdzie.z, 0, 0, 0, 1);
+      plama.matrixWorldNeedsUpdate = true;
+    }
   }
 
   return {
@@ -152,6 +189,8 @@ export function utworzRozpad({ uniformy: u, ksztalt, rozpad: m }: Zasoby, model:
         u.uPoza.value[i]!.set(w(0), w(1), w(2), w(3));
         u.uSrodek.value[i]!.z = q.wygiecie[a]! + ((q.wygiecie[a + 1] ?? q.wygiecie[a]!) - q.wygiecie[a]!) * (k - a);
       });
+      const lezy = p.czesci.map((_, i) => ciezarLezy(i));
+      p.czesci.forEach((_, i) => { u.uSrodek.value[i]!.w = Math.min(lezy[i]!, ...(kikut[i] ? [lezy[i - 1] ?? 1, lezy[i + 1] ?? 1] : [])); });
       for (const { o, siatka, gdzie, doSrodka } of kawalki) {
         const q = polozenieOdlamka(o, t);
         siatka.material = q ? m.luzny : m.beton;
@@ -162,7 +201,7 @@ export function utworzRozpad({ uniformy: u, ksztalt, rozpad: m }: Zasoby, model:
       }
       rzucCien();
     },
-    trzymaSie: (x) => { const { z, w } = u.uPoza.value[czescPod(x)]!; return Math.max(Math.abs(z), Math.abs(w)) < 0.5; },
+    trzymaSie: (x) => u.uSrodek.value[czescPod(x)]!.w > 0.5,
     traf(promien) {
       // Części są prawie proste, więc wystarczy przecięcie promienia z pudłem każdej z nich w jej własnym układzie.
       let najblizej = Infinity;
