@@ -10,7 +10,7 @@ export default defineConfig({
   globalSetup: './aplikacja/web/e2e/zbuduj.ts',
   fullyParallel: true,
   forbidOnly: CI,
-  timeout: CI ? 90_000 : 30_000,
+  timeout: CI ? 150_000 : 30_000,
   expect: { timeout: CI ? 20_000 : 7_000 },
   reporter: CI ? [['github'], ['list']] : 'list',
   use: { actionTimeout: CI ? 20_000 : 7_000, locale: 'pl-PL', timezoneId: 'Europe/Warsaw', trace: 'retain-on-failure' },

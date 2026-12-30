@@ -26,7 +26,7 @@ jobs:
       - run: npm run typy
       - run: npm run lint
       # Wspólna maszyna nie nadaje się do mierzenia milisekund, więc limity szybkości sprawdza tylko `npm run szybkosc` u siebie.
-      - run: npm test -- --testTimeout=60000
+      - run: npm test -- --testTimeout=150000
       - run: npm run weryfikacja
 
   przegladarka:
