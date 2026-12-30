@@ -57,7 +57,7 @@ Liczba uczelni pochodzi z różnych badań, więc mianownik jest podany. Praca: 
 - **Różnica do 1% to zaokrąglenie.** Program mówi to wprost, zanim powie „źle”.
 - **Krok po kroku** w tej samej kolejności co na zajęciach, z ukrytym następnym krokiem.
 - **Rysunek jak u prowadzącego:** wartość w każdym punkcie charakterystycznym na życzenie, dodatni moment pod osią.
-- Przykłady prowadzących mają błędy rachunkowe (osiem z nich opisują badania), więc wzorujemy się na układzie i kolejności, a liczby liczymy sami.
+- W przykładach prowadzących badania znalazły ponad dziesięć błędów rachunkowych, więc wzorujemy się na układzie i kolejności, a liczby liczymy sami.
 
 ## 5. Wobec innych programów
 
