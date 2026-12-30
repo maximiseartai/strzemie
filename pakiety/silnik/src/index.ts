@@ -16,3 +16,4 @@ export * from './pozar/index.ts';
 export { naprezeniaStyczne, type SilyPrzekroju } from './sgu/naprezenia-styczne.ts';
 export { nosnoscProby, proba, probaModelu, type WynikNosnosci, type WynikProby } from './nieliniowa/proba.ts';
 export { krzywaMK } from './nieliniowa/krzywa-mk.ts';
+export * from './zniszczenie/index.ts';
