@@ -1,5 +1,6 @@
 /** Wyjątek przy rysowaniu zatrzymuje się na jednej części ekranu. Bez tego wymazałby cały program, także po ponownym otwarciu, bo belka jest zapamiętana. */
 import { Component, type ReactNode } from 'react';
+import { Download, Plus, Undo2 } from 'lucide-react';
 import { nowaBelka, zapiszDoPliku } from '../api/zapis.ts';
 import { cofnij, useProjekt } from '../stan/projekt.ts';
 import { useWidok } from '../stan/widok.ts';
@@ -43,9 +44,9 @@ function Zepsute() {
     <Pusto
       przyciski={(
         <>
-          {moznaCofnac ? <Przycisk wariant="glowny" onClick={cofnij}>Cofnij ostatnią zmianę</Przycisk> : null}
-          <Przycisk onClick={zapiszDoPliku}>Zapisz do pliku</Przycisk>
-          <Przycisk onClick={() => void nowaBelka()}>Nowa belka</Przycisk>
+          {moznaCofnac ? <Przycisk znak={Undo2} wariant="glowny" onClick={cofnij}>Cofnij ostatnią zmianę</Przycisk> : null}
+          <Przycisk znak={Download} onClick={zapiszDoPliku}>Zapisz do pliku</Przycisk>
+          <Przycisk znak={Plus} onClick={() => void nowaBelka()}>Nowa belka</Przycisk>
         </>
       )}
     >

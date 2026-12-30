@@ -51,9 +51,9 @@ test('przeciąganie zmienia mimośród, oś obojętną i liczby w tej samej klat
   await page.mouse.up();
 });
 
-test('szczegóły: charakterystyki, przekrój z prętami i powrót do naprężeń', async ({ page }) => {
+test('charakterystyki, przekrój z prętami i powrót do naprężeń', async ({ page }) => {
   await otworzRdzen(page);
-  await page.getByRole('button', { name: 'Szczegóły' }).click();
+  await page.getByRole('button', { name: 'Charakterystyki' }).click();
   const tabela = page.getByRole('table', { name: 'Charakterystyki przy zginaniu' });
   await expect(tabela.getByRole('row', { name: /Moment bezwładności/ }).getByRole('cell')).toHaveText([/^312\s500$/, /^112\s500$/]);
   await page.getByRole('button', { name: 'Beton i pręty' }).click();
@@ -62,17 +62,19 @@ test('szczegóły: charakterystyki, przekrój z prętami i powrót do napręże�
   await expect(page.getByRole('dialog')).toContainText('naprężenie na krawędzi');
   await page.keyboard.press('Escape');
   await page.getByRole('button', { name: 'Naprężenia', exact: true }).click();
-  await page.getByRole('button', { name: 'Szczegóły' }).click();
+  await page.getByRole('button', { name: 'Siły i pręty' }).click();
   // Cztery pręty 20 w środku belki: ξ = 1257·434,8 / (300·457·21,43) = 0,186 i ζ = 1 - 0,186 / 2.
   await expect(page.getByRole('table', { name: 'Strefa ściskana przy pełnym wykorzystaniu' }).getByRole('cell')).toHaveText(['0,186', '0,493', '0,907', '0,92%']);
 });
 
-test('panel od 280 do 560 px: nic nie wystaje i siłę dalej da się chwycić', async ({ page }) => {
+test('pasek od 320 do 560 px: nic nie wystaje i siłę dalej da się chwycić', async ({ page }) => {
   test.skip(page.viewportSize()!.width < 1000, 'Na telefonie panel ma szerokość ekranu.');
   await otworzRdzen(page);
-  await page.getByRole('button', { name: 'Szczegóły' }).click();
-  for (const szerokosc of [280, 340, 420, 480, 560]) {
-    await page.evaluate((w) => document.querySelector<HTMLElement>('[style*="--szer-panelu"]')!.style.setProperty('--szer-panelu', `${w}px`), szerokosc);
+  await page.getByRole('button', { name: 'Charakterystyki' }).click();
+  const krawedz = page.getByRole('separator', { name: 'Szerokość szczegółów' });
+  await krawedz.press('Home');
+  for (const szerokosc of [320, 384, 448, 512, 560]) {
+    await expect(krawedz).toHaveAttribute('aria-valuenow', String(szerokosc));
     const wystaje = await rysunek(page).evaluate(async (svg) => {
       await new Promise((gotowe) => { requestAnimationFrame(() => requestAnimationFrame(gotowe)); });
       let panel = svg.parentElement!;
@@ -88,20 +90,21 @@ test('panel od 280 do 560 px: nic nie wystaje i siłę dalej da się chwycić', 
     await sila(page).evaluate((el) => el.scrollIntoView({ block: 'center' }));
     await przeciagnij(page, sila(page), 0, -20);
     expect.soft(Number(await mimosrod(page).inputValue()), `${szerokosc} px`).toBeGreaterThan(60);
+    await krawedz.press('Shift+ArrowLeft');
   }
 });
 
 test('siła podłużna z belki: rysunek zaczyna od niej, a po próbach można do niej wrócić', async ({ page }) => {
   await page.goto('/');
   await otworzGrupe(page, 'Obciążenia');
-  await page.getByRole('button', { name: 'Dodaj obciążenie' }).click();
+  await page.getByRole('button', { name: 'Dodaj: Obciążenie' }).click();
   await page.getByRole('menuitem', { name: 'Siła', exact: true }).click();
   await wpisz(page.getByRole('textbox', { name: 'Siła 1, wartość, kN' }), '400');
   await dane(page).getByRole('combobox', { name: 'Kierunek' }).click();
   await page.getByRole('option', { name: 'Wzdłuż', exact: true }).click();
   await zamknijGrupe(page);
   await page.getByRole('slider', { name: 'Miejsce przekroju' }).press('Enter');
-  await wpisz(page.getByRole('textbox', { name: 'Przekrój w, m' }), '2');
+  await wpisz(page.getByRole('textbox', { name: 'Miejsce od lewej, m' }), '2');
   await page.getByRole('button', { name: 'Rdzeń', exact: true }).click();
   // Belkę wzdłuż trzyma lewa podpora, więc odcinek przed siłą jest rozciągany całą jej wartością.
   await expect(page.getByRole('textbox', { name: 'Siła rozciągająca, kN' })).toHaveValue('400');

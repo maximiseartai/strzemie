@@ -1,6 +1,7 @@
 /** Rdzeń przekroju: próbną siłę przesuwa się po rysunku, a oś obojętna i naprężenia idą za nią. Póki siła jest w rdzeniu, nic nie jest rozciągane. */
-import { useId, useLayoutEffect, useMemo, useRef, useState, type PointerEvent, type ReactNode, type Ref } from 'react';
+import { useId, useMemo, useRef, useState, type PointerEvent, type ReactNode, type Ref } from 'react';
 import { flushSync } from 'react-dom';
+import { RotateCcw, Table2 } from 'lucide-react';
 import {
   charakterystyki, geometriaPrzekroju, poleKola, przekrojSprezysty, punktSily, rdzenPrzekroju, silaBezRozciagania, stanOdSily,
   type Geometria, type PrzekrojSprezysty, type Punkt, type StanOdSily,
@@ -8,7 +9,7 @@ import {
 import { liczba, zJednostka } from '../format.ts';
 import { useAnaliza, usePrzekroj } from '../stan/analiza.ts';
 import { useProjekt } from '../stan/projekt.ts';
-import { PoleLiczbowe, Przycisk, Segmenty } from '../ui/index.tsx';
+import { PoleLiczbowe, Przycisk, Przyciski, Segmenty } from '../ui/index.tsx';
 import { bezPrzewijania } from './dotyk.ts';
 import { Pojecie, type UchwytDymkow } from './Dymki.tsx';
 import {
@@ -19,6 +20,7 @@ import { useSzerokosc } from './szerokosc.ts';
 import { narozaDoPodpisu, osNaRysunku } from './Ukosnie.tsx';
 import { obrysWSkali, wielokat } from './uklad.ts';
 import type { Format } from './zapisz.ts';
+import { ZapisRysunku } from './ZapisRysunku.tsx';
 import css from './przekroj.module.css';
 import wlasne from './rdzen.module.css';
 
@@ -29,9 +31,7 @@ interface Proba {
   e: Mimosrod;
 }
 
-export default function Rdzen({ uchwyt, onZamknij, onZapisz }: {
-  uchwyt: UchwytDymkow; onZamknij: () => void; onZapisz: (svg: SVGSVGElement, format: Format) => void;
-}) {
+export default function Rdzen({ uchwyt, onZapisz }: { uchwyt: UchwytDymkow; onZapisz: (svg: SVGSVGElement, format: Format) => void }) {
   const wynik = useAnaliza();
   const przekroj = usePrzekroj();
   const ksztalt = useProjekt((s) => s.projekt.przekroj);
@@ -41,8 +41,6 @@ export default function Rdzen({ uchwyt, onZamknij, onZapisz }: {
   const [zPretami, liczPrety] = useState(false);
   const [ramka, szerokosc] = useSzerokosc(312);
   const rysunek = useRef<SVGSVGElement>(null);
-  // Przycisk, który tu prowadzi, leży na telefonie pod rysunkiem. Bez tego rdzeń zostałby przewinięty pod nagłówek panelu.
-  useLayoutEffect(() => { ramka.current?.scrollIntoView({ block: 'nearest' }); }, [ramka]);
 
   const model = wynik.ok ? wynik.model : null;
   const prety = przekroj && zPretami ? przekroj.prety : null;
@@ -77,11 +75,11 @@ export default function Rdzen({ uchwyt, onZamknij, onZapisz }: {
           <PoleLiczbowe etykieta="Mimośród w bok" jednostka="mm" wartosc={e.wBok} onZmiana={(wBok) => zmien({ wBok })} krok={5} krokMaly={1} krokDuzy={50} miejsca={0} />
         </div>
       </div>
-      <div className={css.przyciski}>
-        <Przycisk onClick={onZamknij}>Naprężenia</Przycisk>
-        <Przycisk aria-expanded={szczegoly} onClick={() => pokazSzczegoly(!szczegoly)}>{szczegoly ? 'Mniej' : 'Szczegóły'}</Przycisk>
-        {zBelki && proba ? <Przycisk onClick={() => ustawProbe(null)}>Siła z tej belki</Przycisk> : null}
-      </div>
+      <Przyciski>
+        <Przycisk znak={Table2} aria-expanded={szczegoly} onClick={() => pokazSzczegoly(!szczegoly)}>Charakterystyki</Przycisk>
+        {zBelki && proba ? <Przycisk znak={RotateCcw} onClick={() => ustawProbe(null)}>Siła z tej belki</Przycisk> : null}
+        {szczegoly ? <ZapisRysunku onZapisz={(format) => onZapisz(rysunek.current!, format)} /> : null}
+      </Przyciski>
       {szczegoly ? (
         <>
           <div className={css.tabele}>
@@ -106,10 +104,6 @@ export default function Rdzen({ uchwyt, onZamknij, onZapisz }: {
                 </tr>
               ) : null}
             </TabeleCharakterystyk>
-          </div>
-          <div className={css.przyciski}>
-            <Przycisk onClick={() => onZapisz(rysunek.current!, 'svg')}>Zapisz SVG</Przycisk>
-            <Przycisk onClick={() => onZapisz(rysunek.current!, 'png')}>Zapisz PNG</Przycisk>
           </div>
         </>
       ) : null}

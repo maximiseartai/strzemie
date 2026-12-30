@@ -1,19 +1,6 @@
-/* Układ jak przy belce: z lewej odpowiedź i pytanie, z prawej belka. */
-.strona {
-  display: grid;
-  grid-template: minmax(0, 1fr) / var(--szer-kolumny) minmax(0, 1fr);
-  height: 100%;
-}
-.kolumna {
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  padding: var(--o-2) 0 var(--o-4);
-  scrollbar-width: thin;
-}
 .scena {
   position: relative;
-  min-width: 0;
-  min-height: 0;
+  height: 100%;
 }
 
 /* Zdania pod liczbą mają raz dwa, a raz pięć wierszy. Miejsce na nie jest stałe, więc pytanie pod spodem nie skacze. */
@@ -146,27 +133,16 @@
 
 /* Na telefonie belka stoi między odpowiedzią a pytaniem, a cała strona przewija się razem. */
 @media (max-width: 47.99em) {
-  .strona {
-    display: flex;
-    flex-direction: column;
-    height: auto;
-    padding: 0 0 var(--o-4);
-  }
-  .kolumna {
-    display: contents;
-  }
   .odpowiedz {
-    order: 0;
     min-height: 12rem;
     padding-bottom: var(--o-2);
   }
   /* Bryła zostawia pod belką stałe miejsce na legendę, więc w niższym oknie belka byłaby malutka. */
   .scena {
-    order: 1;
     height: 19rem;
   }
   .pytanie {
-    order: 2;
+    padding-bottom: var(--o-4);
   }
 }
 @media (max-width: 20em) {

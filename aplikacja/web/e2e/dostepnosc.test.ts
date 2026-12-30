@@ -1,7 +1,7 @@
 /** Każdy ekran przechodzi axe-core bez poważnych naruszeń, na komputerze i na telefonie. */
 import { AxeBuilder } from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
-import { expect, odpowiedz, otworzGrupe, otworzWidok, test, wpisz, zamknijGrupe, zapisana, zMenu, dane } from './zaplecze.ts';
+import { dane, doDruku, expect, ileUniesie, menuBelki, odpowiedz, otworzGrupe, otworzSzczegoly, otworzWidok, test, wpisz, zMenu, zamknijGrupe, zapisana, zmienNazwe } from './zaplecze.ts';
 
 /** Wszystkie naruszenia na wszystkich ekranach naraz, każde z miejscem, żeby jedno nie zasłaniało następnych. */
 async function zbadaj(page: Page, ekran: string): Promise<void> {
@@ -26,14 +26,14 @@ test('belka: odpowiedź, grupy danych, strop i pożar', async ({ page }) => {
   await odpowiedz(page).getByRole('button').click();
   await zbadaj(page, 'warunki');
   await odpowiedz(page).getByRole('button').click();
-  for (const g of ['Belka', 'Przekrój', 'Materiały', 'Zbrojenie', 'Obciążenia'] as const) {
+  for (const g of ['Długość i podpory', 'Kształt', 'Materiały', 'Zbrojenie', 'Obciążenia'] as const) {
     await otworzGrupe(page, g);
     await zbadaj(page, `grupa ${g}`);
     await zamknijGrupe(page);
   }
   await otworzGrupe(page, 'Obciążenia');
   await wpisz(page.getByRole('textbox', { name: 'Słup na belce, wartość, kN' }), '1');
-  await page.getByRole('button', { name: 'Dodaj strop' }).click();
+  await page.getByRole('button', { name: 'Dodaj: Strop' }).click();
   await page.getByRole('button', { name: /^Warstwy/ }).click();
   await zbadaj(page, 'strop z warstwami');
   await page.getByRole('button', { name: /^Sprawdź pożar/ }).click();
@@ -54,13 +54,15 @@ test('widoki belki i panele', async ({ page }) => {
   await zbadaj(page, 'obliczenia');
   await otworzWidok(page, '3D');
   await page.getByRole('slider', { name: 'Miejsce przekroju' }).press('Enter');
-  await page.getByRole('button', { name: 'Szczegóły' }).click();
-  await zbadaj(page, 'panel przekroju');
+  await page.getByRole('button', { name: 'Siły i pręty' }).click();
+  await zbadaj(page, 'przekrój: naprężenia');
   await page.getByRole('button', { name: 'Rdzeń', exact: true }).click();
-  await page.getByRole('button', { name: 'Szczegóły' }).click();
+  await page.getByRole('button', { name: 'Charakterystyki' }).click();
   await zbadaj(page, 'rdzeń przekroju');
-  await zMenu(page, 'Dla specjalisty');
-  await zbadaj(page, 'dla specjalisty');
+  await otworzSzczegoly(page, 'Norma');
+  await zbadaj(page, 'norma');
+  await otworzSzczegoly(page, 'Widok');
+  await zbadaj(page, 'widok');
 });
 
 test('belka zginana w dwóch kierunkach', async ({ page }) => {
@@ -77,7 +79,7 @@ test('belka zginana w dwóch kierunkach', async ({ page }) => {
   await zbadaj(page, 'tabela sił z góry');
   await otworzWidok(page, '3D');
   await page.getByRole('slider', { name: 'Miejsce przekroju' }).press('Enter');
-  await page.getByRole('button', { name: 'Szczegóły' }).click();
+  await page.getByRole('button', { name: 'Siły i pręty' }).click();
   await zbadaj(page, 'przekrój z pochyloną osią');
 });
 
@@ -95,7 +97,7 @@ test('belka, która pęka, i belka, której nie da się policzyć', async ({ pag
   await expect(page.getByRole('radio').first()).toBeVisible({ timeout: 20_000 });
   await zbadaj(page, 'propozycje');
   await page.keyboard.press('Escape');
-  await otworzGrupe(page, 'Belka');
+  await otworzGrupe(page, 'Długość i podpory');
   await page.getByRole('button', { name: /^Podpora B/ }).click();
   await dane(page).getByRole('button', { name: /^Usuń/ }).click();
   await expect(odpowiedz(page)).toHaveText('Nie da się policzyć');
@@ -103,23 +105,25 @@ test('belka, która pęka, i belka, której nie da się policzyć', async ({ pag
 });
 
 test('okna: projekty, przykłady, porównanie, notka', async ({ page, serwer }) => {
-  await page.getByRole('button', { name: 'Menu', exact: true }).click();
+  await menuBelki(page).click();
   await zbadaj(page, 'menu');
   await page.keyboard.press('Escape');
-  await wpisz(page.getByRole('textbox', { name: 'Nazwa projektu' }), 'Podciąg');
+  await zmienNazwe(page, 'Podciąg');
   await zapisana(page, serwer);
   await zMenu(page, 'Projekty');
   await expect(page.getByRole('dialog').getByRole('button', { name: /^Podciąg/ })).toBeVisible();
   await zbadaj(page, 'projekty');
   await page.keyboard.press('Escape');
   await zMenu(page, 'Przykładowe belki');
+  // Zamykane menu nie może zabrać fokusu oknu, które otworzyło, bo Esc trafiałby obok niego.
+  await expect(page.getByRole('dialog')).toBeFocused();
   await zbadaj(page, 'przykłady');
   await page.keyboard.press('Escape');
-  await otworzGrupe(page, 'Przekrój');
-  await dane(page).getByRole('button', { name: 'Porównaj' }).click();
+  await otworzGrupe(page, 'Kształt');
+  await dane(page).getByRole('button', { name: 'Porównaj kształty' }).click();
   await zbadaj(page, 'porównanie');
   await page.keyboard.press('Escape');
-  await zMenu(page, 'Notka do druku');
+  await doDruku(page, 'Notka z obliczeniami');
   await expect(page.getByRole('article')).toHaveCount(1);
   await zbadaj(page, 'notka');
   await page.getByRole('button', { name: 'Więcej stron' }).click();
@@ -127,14 +131,14 @@ test('okna: projekty, przykłady, porównanie, notka', async ({ page, serwer }) 
 });
 
 test('strony z menu', async ({ page }) => {
-  await zMenu(page, 'Ile jeszcze uniesie');
+  await ileUniesie(page);
   await expect(odpowiedz(page)).toHaveText(/^Uniesie jeszcze/);
   await page.getByRole('checkbox', { name: 'Belka już stoi' }).check();
   await odpowiedz(page).getByRole('button').click();
   await zbadaj(page, 'ile uniesie');
-  await zMenu(page, 'Pręty na budowę');
+  await doDruku(page, 'Pręty na budowę');
   await zbadaj(page, 'pręty');
-  await page.getByRole('button', { name: 'Drukuj' }).click();
+  await page.getByRole('button', { name: 'Drukuj rysunek' }).click();
   await zbadaj(page, 'wydruk prętów');
   await page.keyboard.press('Escape');
   await zMenu(page, 'Dokładność programu');

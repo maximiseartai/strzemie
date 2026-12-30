@@ -1,6 +1,5 @@
 /** Próba do zniszczenia: obciążenie rośnie od zera, aż belka pęknie. Suwak prowadzi bryłę i krzywą jednocześnie. */
 import { useEffect, useMemo, useState } from 'react';
-import { ChevronDown, Pencil } from 'lucide-react';
 import { domyslnaPodloga, krzywaMK, zbudujModel, type Model, type Proba, type Projekt } from '@strzemie/silnik';
 import { jednostka, liczba, zapis, zJednostka } from '../format.ts';
 import { useSzerokosc } from '../przekroj/szerokosc.ts';
@@ -23,6 +22,8 @@ import { Stan } from './Stan.tsx';
 import { Ugiecie } from './Ugiecie.tsx';
 import { opisPrzed, przyMnozniku, przystankiProby, type Przystanek } from './zdarzenia.ts';
 import css from './proba.module.css';
+import { ZNAK_GRUPY } from '../dane/ikony.tsx';
+import { ZnakPrzekroju } from '../ui/znaki.tsx';
 
 interface Zbadana {
   projekt: Projekt;
@@ -70,7 +71,7 @@ interface PropsBraku {
   przycisk: string;
 }
 
-const Brak = ({ powod, grupa, przycisk }: PropsBraku) => <Pusto przyciski={<Przycisk wariant="glowny" onClick={() => otworzGrupe(grupa)}><Pencil size={16} aria-hidden />{przycisk}</Przycisk>}>{powod}</Pusto>;
+const Brak = ({ powod, grupa, przycisk }: PropsBraku) => <Pusto przyciski={<Przycisk znak={ZNAK_GRUPY[grupa]} wariant="glowny" onClick={() => otworzGrupe(grupa)}>{przycisk}</Przycisk>}>{powod}</Pusto>;
 
 const WYSOKOSC_UGIECIA = 128;
 /** Obok drogi obciążenia z ugięciem wykres przekroju kończy się na tej samej wysokości. */
@@ -107,9 +108,7 @@ function Stanowisko({ projekt, model, pokaz, przystanki, materialy, onMaterialy 
           {wiecej ? <PrzekrojWProbie model={model} pokaz={pokaz} materialy={materialy} mnoznik={mnoznik} szerokosc={szerokoscWykresu(szerokosc, true)} /> : null}
         </div>
         <div className={css.wiecej}>
-          <Przycisk wariant="rozwija" aria-expanded={wiecej} onClick={() => ustawWiecej(!wiecej)}>
-            {wiecej ? 'Mniej' : 'Przekrój i wytrzymałości'}<ChevronDown size={16} aria-hidden style={wiecej ? { transform: 'rotate(180deg)' } : undefined} />
-          </Przycisk>
+          <Przycisk znak={ZnakPrzekroju} rozwija aria-expanded={wiecej} onClick={() => ustawWiecej(!wiecej)}>Przekrój i wytrzymałości</Przycisk>
           {wiecej ? (
             <div className={css.wytrzymalosci}>
               <Segmenty nazwa="Wytrzymałości" wartosc={materialy} opcje={WYTRZYMALOSCI} onZmiana={onMaterialy} />

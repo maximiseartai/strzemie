@@ -22,10 +22,10 @@ export function wChwili(t: Tablica, minuta: number): number {
 export const nosnoscWChwili = ({ przebieg }: Pick<AnalizaPozarowa, 'przebieg'>, minuta: number): number =>
   Math.min(...Object.values(przebieg).map((p) => (p ? wChwili(p.mnoznik, minuta) : Infinity)));
 
-/** Pożar, który widać teraz na przekroju i na bryle. null = panel pokazuje naprężenia albo jest zamknięty. */
+/** Pożar, który widać teraz na przekroju i na bryle. null = widać naprężenia albo prawy pasek jest schowany. */
 export function useOgien(): AnalizaPozarowa | null {
   const wynik = useAnaliza();
-  const widac = useWidok((s) => s.panel === 'przekroj' && s.mapa === 'temperatura');
+  const widac = useWidok((s) => s.panel !== null && s.mapa === 'temperatura');
   return widac && wynik.ok ? wynik.analiza.pozar : null;
 }
 

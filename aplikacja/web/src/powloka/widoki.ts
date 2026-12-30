@@ -1,13 +1,16 @@
-/** Spis widoków. Zakładki i menu powstają z tej listy, więc nowy widok dopisuje się tylko tutaj. */
-import { lazy, type ComponentType } from 'react';
+/** Spis widoków. Zakładki powstają z tej listy, więc nowy widok dopisuje się tylko tutaj, a stronę także w menu nagłówka. */
+import { createElement, lazy, useState, type ComponentType } from 'react';
+import { Box, Calculator, FlaskConical, Target, Weight } from 'lucide-react';
 import type { Strona, WidokBelki } from '../stan/widok.ts';
+import { ZnakPretow, ZnakProby, ZnakWykresow, type Znak } from '../ui/znaki.tsx';
 
 interface Wpis<T extends string> {
   id: T;
   nazwa: string;
+  znak: Znak;
   Widok: ComponentType;
-  /** Mówi o programie, a nie o tej belce, więc w menu stoi w osobnej grupie. */
-  oProgramie?: true;
+  /** Nazwa w menu, gdy ma powiedzieć więcej niż zakładka. */
+  wMenu?: string;
   /** Moduł jeszcze nic nie rysuje, więc nie ma do niego wejścia. Po zbudowaniu widoku usuń to pole. */
   pusty?: true;
 }
@@ -15,25 +18,43 @@ interface Wpis<T extends string> {
 type Wczytaj = () => Promise<{ default: ComponentType }>;
 const wczytania: (() => Promise<unknown>)[] = [() => import('../notka/index.tsx'), () => import('../uniesie/Belka.tsx')];
 
+/** React trzyma napis o wczytywaniu co najmniej 300 ms, także dla kodu, który już jest. Pobrany widok omija więc `lazy` i otwiera się od razu. */
 function widok(wczytaj: Wczytaj): ComponentType {
-  wczytania.push(wczytaj);
-  return lazy(wczytaj);
+  let pobrany: ComponentType | null = null;
+  const pobierz: Wczytaj = async () => {
+    const modul = await wczytaj();
+    pobrany = modul.default;
+    return modul;
+  };
+  wczytania.push(pobierz);
+  const Czekajacy = lazy(pobierz);
+  return function Widok() {
+    // Raz wybrany zostaje do zamknięcia. Podmiana w trakcie wyzerowałaby to, co ktoś w nim otworzył.
+    const [Tresc] = useState<ComponentType>(() => pobrany ?? Czekajacy);
+    return createElement(Tresc);
+  };
 }
+
+/** Zakładka „Widok” prawego paska. Zna kierunki kamery, więc jej kod przychodzi razem z bryłą. */
+export const WidokBryly = widok(() => import('../scena/Widok.tsx'));
 
 // Program działa dalej, gdy serwer się zatrzyma, a widok, którego kodu wtedy brakuje, zamieniłby całą stronę w pustą. Dlatego po starcie pobieramy wszystkie.
 globalThis.window?.addEventListener('load', () => { for (const wczytaj of wczytania) wczytaj().catch(() => undefined); }, { once: true });
 
 /** Zakładki belki. Bryłę wstawia układ, bo musi wiedzieć, co ją zasłania. */
 export const WIDOKI: readonly Wpis<Exclude<WidokBelki, '3d'>>[] = [
-  { id: 'wykresy', nazwa: 'Wykresy', Widok: widok(() => import('./WidokWykresow.tsx')) },
-  { id: 'proba', nazwa: 'Próba', Widok: widok(() => import('../proba/index.tsx')) },
-  { id: 'obliczenia', nazwa: 'Obliczenia', Widok: widok(() => import('../obliczenia/index.tsx')) },
+  { id: 'wykresy', nazwa: 'Wykresy', znak: ZnakWykresow, Widok: widok(() => import('./WidokWykresow.tsx')) },
+  { id: 'proba', nazwa: 'Próba', znak: ZnakProby, Widok: widok(() => import('../proba/index.tsx')) },
+  { id: 'obliczenia', nazwa: 'Obliczenia', znak: Calculator, Widok: widok(() => import('../obliczenia/index.tsx')) },
 ];
 
-/** Strony dodatkowe, dostępne z menu. */
+/** Zakładki na górze, w tej kolejności działają ⌥1 do ⌥4. */
+export const ZAKLADKI: readonly { id: WidokBelki; nazwa: string; znak: Znak }[] = [{ id: '3d', nazwa: '3D', znak: Box }, ...WIDOKI.filter((w) => !w.pusty)];
+
+/** Strony, które otwiera przycisk albo menu. Na górze dostają wtedy piątą zakładkę. */
 export const STRONY: readonly Wpis<Exclude<Strona, 'belka'>>[] = [
-  { id: 'uniesie', nazwa: 'Ile jeszcze uniesie', Widok: widok(() => import('../uniesie/index.tsx')) },
-  { id: 'prety', nazwa: 'Pręty na budowę', Widok: widok(() => import('../prety/index.tsx')) },
-  { id: 'sprawdzenie', nazwa: 'Dokładność programu', oProgramie: true, Widok: widok(() => import('../sprawdzenie/index.tsx')) },
-  { id: 'algorytm', nazwa: 'Szybki algorytm', oProgramie: true, Widok: widok(() => import('../algorytm/index.tsx')) },
+  { id: 'uniesie', nazwa: 'Ile jeszcze uniesie', znak: Weight, Widok: widok(() => import('../uniesie/index.tsx')) },
+  { id: 'prety', nazwa: 'Pręty na budowę', znak: ZnakPretow, Widok: widok(() => import('../prety/index.tsx')) },
+  { id: 'sprawdzenie', nazwa: 'Dokładność programu', znak: Target, Widok: widok(() => import('../sprawdzenie/index.tsx')) },
+  { id: 'algorytm', nazwa: 'AI kontra program', wMenu: 'Eksperyment: AI kontra program', znak: FlaskConical, Widok: widok(() => import('../algorytm/index.tsx')) },
 ];

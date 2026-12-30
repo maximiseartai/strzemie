@@ -3,9 +3,6 @@
   grid-template-columns: repeat(var(--kolumny, 4), minmax(0, 1fr));
   gap: var(--o-1);
 }
-.wybor > :not(.ksztalt) {
-  place-self: center;
-}
 .ksztalt {
   display: grid;
   justify-items: center;
@@ -23,8 +20,13 @@
   stroke-linejoin: round;
 }
 .ksztalt[data-pressed] {
+  background: color-mix(in oklab, var(--tekst) 15%, var(--tlo));
   color: var(--tekst);
-  font-weight: 600;
+}
+@media (hover: hover) and (pointer: fine) {
+  .ksztalt:not([data-pressed]):hover {
+    background: color-mix(in oklab, var(--tekst) 5%, var(--tlo));
+  }
 }
 .ksztalt[data-pressed] path {
   fill: var(--tekst);

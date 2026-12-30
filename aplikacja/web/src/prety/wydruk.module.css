@@ -93,10 +93,18 @@
     padding: var(--o-2);
   }
   .pasek {
+    position: relative;
     padding-left: var(--o-3);
   }
   .tytul {
     flex-basis: 100%;
+    line-height: var(--cel);
+  }
+  /* Zamknięcie stoi obok tytułu, bo w rzędzie z drukowaniem już się nie mieści. */
+  .pasek > button:last-child {
+    position: absolute;
+    top: var(--o-2);
+    right: var(--o-2);
   }
 }
 

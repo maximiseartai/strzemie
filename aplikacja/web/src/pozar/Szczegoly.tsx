@@ -1,5 +1,6 @@
 /** Drugi poziom: obie drogi normy obok siebie, nośności w oglądanej minucie i temperatura każdego pręta. */
 import { CZAS_MAX, type AnalizaPozarowa, type Model, type NosnoscWCzasie, type PostacWPozarze } from '@strzemie/silnik';
+import { Calculator } from 'lucide-react';
 import { NAZWA_POLOZENIA } from '../dane/opisy.ts';
 import { liczba, zJednostka } from '../format.ts';
 import { pokazObliczenia } from '../stan/widok.ts';
@@ -20,7 +21,7 @@ interface Props {
 export function Szczegoly({ model, pozar, x, minuta }: Props) {
   const { tablica, przebieg, sprawdzenia } = pozar;
   const zObliczeniami = (id: string, nazwa: string) =>
-    (sprawdzenia.some((s) => s.id === `pozar-${id}` && s.status !== 'nieDotyczy') ? <Przycisk onClick={() => pokazObliczenia(`pozar-${id}`)}>{nazwa}</Przycisk> : nazwa);
+    (sprawdzenia.some((s) => s.id === `pozar-${id}` && s.status !== 'nieDotyczy') ? <Przycisk znak={Calculator} onClick={() => pokazObliczenia(`pozar-${id}`)}>{nazwa}</Przycisk> : nazwa);
   const postacie = (Object.entries(przebieg) as [PostacWPozarze, NosnoscWCzasie | null][]).flatMap(([id, p]) => (p ? [{ id, p }] : []));
   return (
     <div className={przekrojCss.tabele}>

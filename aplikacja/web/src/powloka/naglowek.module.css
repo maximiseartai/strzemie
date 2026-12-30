@@ -1,163 +1,216 @@
+/* Widoki stoją na środku okna i nie ruszają się, gdy obok pojawia się stan zapisu albo ktoś ciągnie krawędź paska. */
 .naglowek {
+  position: relative;
+  z-index: 20;
   display: grid;
-  grid-template-columns: var(--szer-kolumny) minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   align-items: center;
-  min-height: 3rem;
-  padding-right: var(--brzeg);
+  gap: var(--o-3);
+  height: 3.5rem;
+  padding: 0 var(--o-2);
+  border-bottom: 1px solid color-mix(in oklab, var(--tekst) 15%, var(--tlo));
+  background: var(--tlo);
 }
-.projekt {
+.grupa {
   display: flex;
   align-items: center;
   gap: var(--o-1);
   min-width: 0;
-  padding: 0 var(--o-4) 0 calc(var(--brzeg) - var(--o-2));
 }
-/* Niewidoczna kopia tekstu nadaje polu szerokość. */
-.nazwa {
-  display: inline-grid;
-  grid-template-columns: minmax(0, 1fr);
-  min-width: 4rem;
-  max-width: 100%;
-  overflow: hidden;
+.grupa:last-child {
+  justify-content: flex-end;
 }
-.nazwa::after {
-  grid-area: 1 / 1;
-  padding: 0 var(--o-2);
-  visibility: hidden;
-  content: attr(data-tekst);
-  white-space: pre;
-}
-.nazwa input {
-  /* Pole układa tekst 1 px niżej niż przycisk, a nazwa ma stać w jednej linii z zakładkami. */
+
+/* ---- Która to belka ---- */
+
+.belka {
   position: relative;
-  top: -1px;
-  grid-area: 1 / 1;
-  width: 100%;
+  display: flex;
   min-width: 0;
+}
+.belka > button {
+  min-width: 0;
+}
+/* Gdy brakuje miejsca, skraca się nazwa, a nie odpowiedź. */
+.belka:has(+ .odpowiedz) {
+  flex-shrink: 100;
+  min-width: 3rem;
+}
+.nazwa {
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* Leży na nazwie i ma jej wysokość, więc pisanie niczego nie przesuwa. */
+.pole {
+  position: absolute;
+  z-index: 1;
+  top: 0;
+  left: 0;
+  width: 16rem;
   height: var(--cel);
   padding: 0 var(--o-2);
   border: 0;
   border-radius: var(--r);
   outline: 0;
-  background: transparent;
-  font-family: var(--kroj);
-  font-variant-numeric: normal;
-  text-overflow: ellipsis;
-}
-.nazwa input:focus {
+  background: var(--tlo);
   box-shadow: inset 0 0 0 2px var(--tekst);
+  font-family: var(--kroj);
+  font-weight: 600;
 }
 .zapis {
   flex-shrink: 0;
-  padding: 0;
-  border: 0;
-  background: transparent;
+  padding-left: var(--o-2);
   color: var(--tekst-2);
   font-size: var(--t-1);
   white-space: nowrap;
 }
-.zapis[data-stan='brak'] {
-  min-height: var(--cel);
-  color: var(--tekst);
-  text-decoration: underline;
-  text-underline-offset: 0.25em;
+.odpowiedz {
+  display: flex;
+  min-width: 0;
+  margin-left: var(--o-2);
+}
+.odpowiedz > button {
+  min-width: 0;
+}
+.odpowiedz span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.odpowiedz[data-zle] > button {
+  color: var(--zle);
 }
 
+/* ---- Widoki ---- */
+
 .zakladki {
+  position: relative;
   display: flex;
-  gap: var(--o-4);
-  align-self: stretch;
+  gap: var(--o-1);
 }
 .zakladki > * {
-  position: relative;
-  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--o-2);
+  min-height: var(--cel);
+  padding: 0 var(--o-2);
   border: 0;
+  border-radius: var(--r);
   background: transparent;
   color: var(--tekst-2);
   white-space: nowrap;
   user-select: none;
   touch-action: manipulation;
-  transition: color 120ms ease;
+  transition:
+    background-color 120ms ease,
+    color 120ms ease;
+}
+.zakladki svg {
+  flex-shrink: 0;
+  width: var(--znak);
+  height: var(--znak);
 }
 .zakladki [aria-current] {
+  background: color-mix(in oklab, var(--tekst) 15%, var(--tlo));
   color: var(--tekst);
 }
-/* Strona z menu nie ma swojej zakładki, dopóki jej nikt nie otworzy. */
-.strona {
-  display: flex;
-  align-items: center;
-}
-.zakladki [aria-current]::after {
+/* Strona z menu dokłada zakładkę poza rzędem, więc cztery stałe zostają na środku. */
+.piata {
   position: absolute;
-  right: 0;
-  bottom: var(--o-1);
-  left: 0;
-  height: 2px;
-  background: currentColor;
-  content: '';
-}
-.zakladki button:focus-visible {
-  outline-offset: -2px;
+  left: calc(100% + var(--o-1));
 }
 
-.akcje {
-  display: flex;
-  align-items: center;
-  gap: var(--o-1);
+/* ---- Co mogę zrobić ---- */
+
+/* Oba słowa leżą w jednym miejscu, a szerokość bierze dłuższe. */
+.przelacznik {
+  display: inline-grid;
 }
-/* Ponów stoi po lewej, więc jego pojawienie się nie przesuwa cofania. */
-.zmiana {
-  opacity: 0;
+.przelacznik::after {
+  height: 0;
+  overflow: hidden;
   visibility: hidden;
-  transition:
-    opacity 160ms ease,
-    visibility 160ms;
-}
-.zmiana[data-widoczna] {
-  opacity: 1;
-  visibility: visible;
+  content: 'Schowaj';
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .zakladki button:hover {
+  .zakladki button:not([aria-current]):hover {
+    background: color-mix(in oklab, var(--tekst) 5%, var(--tlo));
     color: var(--tekst);
   }
-  .nazwa input:hover:not(:focus) {
-    box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--tekst) 50%, var(--tlo));
+}
+
+/* Piąta zakładka i drukarka mają tu sam znak z dymkiem, żeby widoki zostały na środku. */
+@media (max-width: 87.49em) {
+  .piata {
+    padding: 0 var(--o-1);
+  }
+  .piata span {
+    position: absolute;
+    overflow: hidden;
+    width: 1px;
+    height: 1px;
+    clip-path: inset(50%);
+  }
+}
+@media (max-width: 71.99em) {
+  .slowo,
+  .slowo + svg,
+  .zapis:not([data-stan='odrzucony']) {
+    display: none;
+  }
+}
+/* Tu cztery widoki z podpisem obok znaku już się nie mieszczą, więc podpis schodzi pod znak, tak jak na telefonie. */
+@media (max-width: 68.74em) {
+  /* Prawa grupa ma stałą szerokość, więc widoki dalej stoją w miejscu, a nazwa z krótką odpowiedzią dostają całą resztę. */
+  .naglowek {
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    gap: var(--o-2);
+  }
+  .zakladki > button {
+    display: grid;
+    align-content: center;
+    justify-items: center;
+    gap: 0;
+    min-width: 3rem;
+    min-height: 3rem;
+    padding: 0 var(--o-1);
+    font-size: var(--t-1);
+    line-height: 1.25;
+  }
+  /* Obok widoków stoi tu od razu cofanie, więc piąta zakładka bierze miejsce nazwie, a nie jemu. */
+  .piata {
+    position: static;
+    min-height: 3rem;
   }
 }
 @media (max-width: 47.99em) {
   .naglowek {
     grid-template-columns: minmax(0, 1fr) auto;
-  }
-  .projekt {
-    padding-right: var(--o-2);
+    height: auto;
+    min-height: 3.25rem;
+    border-bottom: 0;
   }
   .zakladki {
     display: grid;
     flex-shrink: 0;
-    grid-auto-columns: 1fr;
+    grid-auto-columns: minmax(0, 1fr);
     grid-auto-flow: column;
-    gap: 0;
-    height: calc(3.5rem + env(safe-area-inset-bottom));
-    padding-bottom: env(safe-area-inset-bottom);
+    padding: var(--o-1);
+    padding-bottom: max(var(--o-1), env(safe-area-inset-bottom));
     border-top: 1px solid color-mix(in oklab, var(--tekst) 15%, var(--tlo));
   }
-  /* Na dole ekranu znak stoi przy treści, którą zakładka otwiera, a nie na krawędzi telefonu. */
-  .zakladki [aria-current]::after {
-    top: -1px;
-    bottom: auto;
+  .zakladki > button {
+    min-width: 0;
+    min-height: 3.25rem;
+    padding: 0;
   }
-  .zakladki .strona {
+  .piata {
     display: none;
   }
-}
-/* Pismo powiększone do 200%: zostaje to, co się klika. */
-@media (max-width: 20em) {
-  .zapis:not([data-stan='brak']) {
-    display: none;
-  }
-  .zakladki button {
-    font-size: var(--t-1);
+  .pole {
+    width: calc(100vw - var(--o-3));
   }
 }

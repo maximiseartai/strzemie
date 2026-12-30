@@ -6,11 +6,11 @@ import { expect, otworzGrupe, test, wpisz, zMenu } from './zaplecze.ts';
 
 const ZBIORY = resolve(import.meta.dirname, '../../../eksperyment/zbiory');
 
-test('szybki algorytm obok dokładnego, test, kod i przykłady, a dla nieznanej belki jedno zdanie', async ({ page, browserName }) => {
+test('wzory od AI obok wyniku programu, test, kod i przykłady, a dla nieznanej belki jedno zdanie', async ({ page, browserName }) => {
   await page.goto('/');
-  await zMenu(page, 'Szybki algorytm');
+  await zMenu(page, 'Eksperyment: AI kontra program');
   const zdanie = page.getByRole('heading', { level: 1 });
-  await expect(zdanie).toHaveText('W tej belce szybki algorytm myli się najwyżej o 1%, ale testu na 2 000 belkach nie zdał.');
+  await expect(zdanie).toHaveText('W tej belce AI myli się najwyżej o 1%, ale testu na 2 000 belek nie zdało');
   const belka = policz(STARTOWA);
   const wiersz = (nazwa: string) => page.getByRole('row').filter({ has: page.getByRole('rowheader', { name: nazwa, exact: true }) });
   await expect(wiersz('Zginanie')).toContainText(`${pl(sprawdzenie(belka, 'zginanie').granica, 1)} kNm`);
@@ -20,9 +20,9 @@ test('szybki algorytm obok dokładnego, test, kod i przykłady, a dla nieznanej 
   await page.getByRole('button', { name: /^Test na/ }).click();
   await expect(page.getByRole('row', { name: /^Skręcanie/ })).toContainText('nie spełnia');
   await page.getByRole('button', { name: /^Czas obliczeń/ }).click();
-  await expect(page.getByRole('row', { name: /^Dokładnie, cała belka/ })).toContainText('µs');
+  await expect(page.getByRole('row', { name: /^Program, cała belka/ })).toContainText('µs');
   await page.getByRole('button', { name: /^Kod/ }).click();
-  await expect(page.getByRole('region', { name: 'Kod algorytmu' })).toContainText('export function oblicz(b)');
+  await expect(page.getByRole('region', { name: 'Kod wzorów', exact: true })).toContainText('export function oblicz(b)');
   if (browserName === 'chromium') {
     await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
     await page.getByRole('button', { name: 'Kopiuj kod' }).click();
@@ -44,9 +44,9 @@ test('szybki algorytm obok dokładnego, test, kod i przykłady, a dla nieznanej 
   }
 
   await page.goto('/');
-  await otworzGrupe(page, 'Przekrój');
+  await otworzGrupe(page, 'Kształt');
   await wpisz(page.getByRole('textbox', { name: /^Wysokość/ }).first(), '900');
-  await zMenu(page, 'Szybki algorytm');
-  await expect(zdanie).toHaveText('Szybki algorytm zna belki o wysokości od 300 do 800 mm, a ta ma 900 mm.');
+  await zMenu(page, 'Eksperyment: AI kontra program');
+  await expect(zdanie).toHaveText('AI zna belki o wysokości od 300 do 800 mm, a ta ma 900 mm.');
   await expect(page.getByRole('row')).toHaveCount(0);
 });

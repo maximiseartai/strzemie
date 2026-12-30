@@ -48,7 +48,7 @@ export function Stan({ model, pokaz, prowadzenie, suma }: Props) {
   return (
     <div className={css.stan} data-film={cala ? undefined : ''}>
       <div className={css.przycisk}>
-        <Przycisk wariant="glowny" onClick={prowadzenie.przycisk}><Ikona size={16} aria-hidden />{nazwa}</Przycisk>
+        <Przycisk znak={Ikona} wariant="glowny" onClick={prowadzenie.przycisk}>{nazwa}</Przycisk>
       </div>
       <div className={css.slowa}>
         {cala ? <p key="obciazenie"><b ref={ile} /><span ref={wobec} /></p>

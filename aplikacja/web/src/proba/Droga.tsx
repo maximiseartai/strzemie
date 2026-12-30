@@ -4,15 +4,18 @@ import { zJednostka } from '../format.ts';
 import type { Pokaz } from '../stan/pokaz.ts';
 import { PISMO, rozsun, szerokoscTekstu } from '../ui/etykiety.ts';
 import { Przycisk } from '../ui/index.tsx';
+import { ZnakObciazenia, ZnakPekniecia, ZnakPlyniecia, ZnakRys, type Znak } from '../ui/znaki.tsx';
 import css from './droga.module.css';
-import { Piktogram, ROZMIAR_PIKTOGRAMU } from './Piktogram.tsx';
 import type { Prowadzenie } from './prowadzenie.ts';
-import type { Przystanek } from './zdarzenia.ts';
+import type { Przystanek, RodzajPrzystanku } from './zdarzenia.ts';
 
 /** Połowa gałki. Oś zaczyna się tam, gdzie stoi jej środek przy zerze, px. */
 const GALKA = 8;
-/** Między piktogramem a nazwą i między sąsiednimi podpisami, px. */
+/** Między sąsiednimi podpisami, px. */
 const ODSTEP = 8;
+/** To, co przycisk ma poza nazwą: znak, odstęp i brzegi, px. Rysunek ma stałe pismo, więc i te wymiary są stałe. */
+const POZA_NAZWA = 20 + 8 + 8 + 10;
+const ZNAK: Record<RodzajPrzystanku, Znak> = { rysa: ZnakRys, plyniecie: ZnakPlyniecia, pekniecie: ZnakPekniecia };
 /** Szacunek w `szerokoscTekstu` nie zna znaku procentu, a jest on szeroki jak półtorej litery. */
 const szerokoscNapisu = (tekst: string): number => Math.ceil(szerokoscTekstu(tekst, PISMO)) + (tekst.includes('%') ? 5 : 0);
 /** Podpis liczby nie może stać dalej od swojego miejsca, bo wyglądałby na podpis czegoś innego, px. */
@@ -75,7 +78,7 @@ interface PropsPrzystankow {
 
 /** Nazwy stoją jak najbliżej swoich miejsc. Gdy muszą się rozsunąć, kreska pokazuje, która do czego należy. */
 function Przystanki({ przystanki, zaNami, px, szerokosc, onWybor }: PropsPrzystankow) {
-  const rozmiary = przystanki.map((p) => ROZMIAR_PIKTOGRAMU + ODSTEP + szerokoscNapisu(p.nazwa));
+  const rozmiary = przystanki.map((p) => POZA_NAZWA + szerokoscNapisu(p.nazwa));
   const srodki = rozsun(przystanki.map((p, i) => ({ srodek: px(p.mnoznik), rozmiar: rozmiary[i]! })), 0, szerokosc, ODSTEP);
   return (
     <div className={css.przystanki}>
@@ -87,7 +90,7 @@ function Przystanki({ przystanki, zaNami, px, szerokosc, onWybor }: PropsPrzysta
       </svg>
       {przystanki.map((p, i) => (
         <span key={p.nazwa} data-za={i < zaNami || undefined} style={{ left: srodki[i]! - rozmiary[i]! / 2 }}>
-          <Przycisk onClick={() => onWybor(p)}><Piktogram rodzaj={p.rodzaj} />{p.nazwa}</Przycisk>
+          <Przycisk znak={ZNAK[p.rodzaj]} onClick={() => onWybor(p)}>{p.nazwa}</Przycisk>
         </span>
       ))}
     </div>
@@ -99,13 +102,13 @@ const WPISANE = '100% to tyle, ile wpisałeś';
 /** Skala pod osią: zero, obciążenie z projektu i pęknięcie. Odległość dwóch ostatnich to zapas. */
 function Procenty({ mnoznikGraniczny, px, szerokosc, onWpisane }: { mnoznikGraniczny: number; px: (mnoznik: number) => number; szerokosc: number; onWpisane: () => void }) {
   const napisy = [{ tekst: '0%', x: px(0), waga: 1 }, { tekst: WPISANE, x: px(1), waga: 1e6 }, { tekst: zJednostka(100 * mnoznikGraniczny, 'procent'), x: px(mnoznikGraniczny), waga: 1 }]
-    .map((n) => ({ ...n, srodek: n.x, rozmiar: szerokoscNapisu(n.tekst) }));
+    .map((n) => ({ ...n, srodek: n.x, rozmiar: szerokoscNapisu(n.tekst) + (n.tekst === WPISANE ? POZA_NAZWA : 0) }));
   const srodki = rozsun(napisy, 0, szerokosc, ODSTEP);
   return (
     <div className={css.procenty}>
       {napisy.map((n, i) => {
         const styl = { left: srodki[i]! - n.rozmiar / 2 };
-        if (n.tekst === WPISANE) return <span key={n.tekst} style={styl}><Przycisk onClick={onWpisane}>{n.tekst}</Przycisk></span>;
+        if (n.tekst === WPISANE) return <span key={n.tekst} style={styl}><Przycisk znak={ZnakObciazenia} onClick={onWpisane}>{n.tekst}</Przycisk></span>;
         const przyBrzegu = Math.min(Math.max(n.x, n.rozmiar / 2), szerokosc - n.rozmiar / 2);
         return Math.abs(srodki[i]! - przyBrzegu) > NAJDALEJ ? null : <span key={n.tekst} style={styl}>{n.tekst}</span>;
       })}

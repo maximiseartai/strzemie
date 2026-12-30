@@ -42,8 +42,8 @@ function strzemiona({ s, projekt }: Kontekst): Zmiana {
 }
 
 const pole = (etykieta: string, grupa: CelPola['grupa'], sciezka: string | null) => (): Zmiana => ({ etykieta, grupa, element: null, pole: sciezka });
-const przekroj = pole('Zmień przekrój', 'przekroj', 'przekroj.h');
-const szerszyPrzekroj = ({ projekt: { przekroj: p } }: Kontekst): Zmiana => pole('Poszerz przekrój', 'przekroj', 'b' in p ? 'przekroj.b' : p.ksztalt === 'trapezowy' ? 'przekroj.bg' : 'przekroj.bw')();
+const przekroj = pole('Zmień wymiary', 'przekroj', 'przekroj.h');
+const szerszyPrzekroj = ({ projekt: { przekroj: p } }: Kontekst): Zmiana => pole('Poszerz belkę', 'przekroj', 'b' in p ? 'przekroj.b' : p.ksztalt === 'trapezowy' ? 'przekroj.bg' : 'przekroj.bw')();
 
 const podpora = (etykieta: string, sciezka: string) => ({ s, projekt }: Kontekst): Zmiana => {
   const p = podporaW(projekt, s.x);

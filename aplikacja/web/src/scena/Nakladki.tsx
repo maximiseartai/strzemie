@@ -98,6 +98,7 @@ export function UchwytPrzekroju({ most, cel, x, onX, onWybor, nazwa, krok: krokS
         onKeyDown={naKlawisz}
       >
         <MoveHorizontal size={16} aria-hidden />
+        {onWybor ? null : <span className={css.coOtwiera}>Przekrój</span>}
         <span className="liczby">{zJednostka(x, 'polozenie')}</span>
       </div>
     </div>

@@ -1,7 +1,7 @@
 /** Dwie belki obok siebie: co się zmieni, gdy zmieni się przekrój albo cokolwiek innego. */
 import { useRef } from 'react';
 import { Dialog } from '@base-ui/react/dialog';
-import { X } from 'lucide-react';
+import { Check, Undo2, X } from 'lucide-react';
 import { idKsztaltu, type Projekt, type Uwaga } from '@strzemie/silnik';
 import { wykorzystanie, zapis } from '../format.ts';
 import { wymiaryZewnetrzne } from '../przekroj/nazwa.ts';
@@ -60,7 +60,7 @@ function Tresc({ cechy }: { cechy: readonly Cecha[] }) {
         <Dialog.Title className={css.wniosek}>
           {a.liczby && b.liczby ? wniosek(a.liczby, b.liczby, para.a.podmiot, para.b.podmiot, skrecana) : `${(b.liczby ? para.a : para.b).podmiot}: tego nie da się policzyć`}
         </Dialog.Title>
-        <Dialog.Close render={<Przycisk ikona="Zamknij" />}><X size={16} aria-hidden /></Dialog.Close>
+        <Dialog.Close render={<Przycisk znak={X} ikona="Zamknij" />} />
       </header>
       <div className={css.sterowanie}>
         {poczatek ? <Segmenty<Tryb> nazwa="Z czym porównać" wartosc={tryb} opcje={TRYBY} onZmiana={(t) => usePorownanie.setState({ tryb: t })} /> : null}
@@ -73,8 +73,8 @@ function Tresc({ cechy }: { cechy: readonly Cecha[] }) {
       ) : <Powody uwagi={[a, b].flatMap(({ wynik }) => (wynik.ok ? [] : wynik.uwagi))} />}
       <footer className={css.stopka}>
         {tryb === 'ksztalt'
-          ? <Przycisk wariant="glowny" onClick={() => przyjmij(para.b.projekt)}>Przyjmij {para.b.nazwa.toLocaleLowerCase('pl')}</Przycisk>
-          : <Przycisk onClick={() => przyjmij(para.a.projekt)}>Przywróć belkę sprzed zmian</Przycisk>}
+          ? <Przycisk znak={Check} wariant="glowny" onClick={() => przyjmij(para.b.projekt)}>Przyjmij {para.b.nazwa.toLocaleLowerCase('pl')}</Przycisk>
+          : <Przycisk znak={Undo2} onClick={() => przyjmij(para.a.projekt)}>Przywróć belkę sprzed zmian</Przycisk>}
       </footer>
     </>
   );

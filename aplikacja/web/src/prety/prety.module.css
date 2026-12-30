@@ -1,16 +1,8 @@
-/* Układ jak przy belce: z lewej ile stali, z prawej rysunek, a pod nim wykaz. */
-.strona {
-  display: grid;
-  grid-template: minmax(0, 1fr) / var(--szer-kolumny) minmax(0, 1fr);
-  height: 100%;
-}
 .kolumna {
   display: grid;
   align-content: start;
   gap: var(--o-3);
-  overflow-y: auto;
-  padding: var(--o-2) var(--brzeg) var(--o-4);
-  scrollbar-width: thin;
+  padding: 0 var(--brzeg);
 }
 .zdanie {
   font-size: var(--t-3);
@@ -19,11 +11,6 @@
 }
 .zdanie[data-zle] {
   color: var(--zle);
-}
-.akcje {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--o-1) var(--o-3);
 }
 .sumy {
   margin: 0;
@@ -46,9 +33,10 @@
   grid-template-columns: minmax(0, 1fr);
   align-content: start;
   gap: var(--o-4);
+  height: 100%;
   overflow-y: auto;
   overscroll-behavior: contain;
-  padding: var(--o-2) var(--brzeg) var(--o-5) 0;
+  padding: var(--o-3) var(--brzeg) var(--o-5);
   scrollbar-width: thin;
 }
 /* Tak jak na kartce: przekrój obok wykazu. Gdy przekrojów jest więcej, schodzą pod wykaz, bo on wskazuje pręty na rysunku wyżej. */
@@ -253,14 +241,11 @@
 }
 
 @media (max-width: 47.99em) {
-  .strona {
-    display: block;
-    height: auto;
-  }
   .kolumna {
     padding: 0 var(--brzeg) var(--o-3);
   }
   .arkusz {
+    height: auto;
     padding: 0 var(--brzeg) var(--o-5);
     overflow: visible;
   }

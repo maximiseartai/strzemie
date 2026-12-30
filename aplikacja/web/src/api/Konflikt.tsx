@@ -1,6 +1,7 @@
 /** Wybór wersji, gdy projekt zapisano w międzyczasie w innym oknie. Bez wyboru zapis stoi, więc okna nie da się po prostu zamknąć. */
 import { Dialog } from '@base-ui/react/dialog';
 import type { Projekt } from '@strzemie/silnik';
+import { Check, Copy, RefreshCw } from 'lucide-react';
 import { useProjekt } from '../stan/projekt.ts';
 import { Przycisk } from '../ui/index.tsx';
 import type { ZapisanyProjekt } from './klient.ts';
@@ -58,9 +59,9 @@ function Tresc({ konflikt, cechy }: { konflikt: ZapisanyProjekt; cechy: readonly
         </tbody>
       </table>
       <div className={css.stopka}>
-        <Przycisk wariant="glowny" onClick={() => void rozwiazKonflikt('moja')}>Zostaw moją</Przycisk>
-        <Przycisk onClick={() => void rozwiazKonflikt('nowsza')}>Weź nowszą</Przycisk>
-        <Przycisk onClick={() => void rozwiazKonflikt('obie')}>Zapisz moją jako kopię</Przycisk>
+        <Przycisk znak={Check} wariant="glowny" onClick={() => void rozwiazKonflikt('moja')}>Zostaw moją</Przycisk>
+        <Przycisk znak={RefreshCw} onClick={() => void rozwiazKonflikt('nowsza')}>Weź nowszą</Przycisk>
+        <Przycisk znak={Copy} onClick={() => void rozwiazKonflikt('obie')}>Zapisz moją jako kopię</Przycisk>
       </div>
     </>
   );

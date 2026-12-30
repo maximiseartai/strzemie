@@ -1,12 +1,13 @@
-/** Panel przekroju w pożarze: mapa temperatury, suwak minut i spadek nośności. Reszta pod „Szczegóły”. */
+/** Panel przekroju w pożarze: mapa temperatury, suwak minut i spadek nośności. Reszta pod „Nośność w ogniu”. */
 import { useState, type ReactNode } from 'react';
 import type { AnalizaPozarowa, Model } from '@strzemie/silnik';
+import { Table2 } from 'lucide-react';
 import { TrescUwagi } from '../dane/pola.tsx';
 import daneCss from '../dane/dane.module.css';
 import przekrojCss from '../przekroj/przekroj.module.css';
 import { useSzerokosc } from '../przekroj/szerokosc.ts';
 import { useWidok } from '../stan/widok.ts';
-import { Przycisk } from '../ui/index.tsx';
+import { Przycisk, Przyciski } from '../ui/index.tsx';
 import { Mapa } from './Mapa.tsx';
 import { Przebieg } from './Przebieg.tsx';
 import { poczatkowaMinuta, useSuwak } from './stan.ts';
@@ -39,10 +40,10 @@ export default function PrzekrojWPozarze({ model, pozar, x, ciecie }: Props) {
       <div ref={ramkaWykresu}>
         <Przebieg pozar={pozar} wymagana={model.projekt.pozar?.wymagana ?? null} minuta={minuta} szerokosc={szerokoscWykresu} />
         {uwagi.length > 0 ? <ul className={daneCss.uwagi}>{uwagi.map((u) => <TrescUwagi key={u.tresc} u={u} />)}</ul> : null}
-        <div className={przekrojCss.przyciski}>
+        <Przyciski>
           {ciecie}
-          <Przycisk aria-expanded={szczegoly} onClick={() => pokazSzczegoly(!szczegoly)}>{szczegoly ? 'Mniej' : 'Szczegóły'}</Przycisk>
-        </div>
+          <Przycisk znak={Table2} aria-expanded={szczegoly} onClick={() => pokazSzczegoly(!szczegoly)}>Nośność w ogniu</Przycisk>
+        </Przyciski>
       </div>
       {szczegoly ? <Szczegoly model={model} pozar={pozar} x={x} minuta={minuta} /> : null}
     </>

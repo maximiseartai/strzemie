@@ -1,4 +1,4 @@
-/** Ekran „Szybki algorytm”: belka z zestawu ma dać te same liczby co jej rekord, a belka, której algorytm nie zna, jedno zdanie. */
+/** Ekran „AI kontra program”: belka z zestawu ma dać te same liczby co jej rekord, a belka, której AI nie zna, jedno zdanie. */
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { createElement } from 'react';
@@ -22,18 +22,18 @@ const wartosc = (t: readonly Porownana[], id: string) => t.find((w) => w.id === 
 const zObciazeniem = (zmiana: object): Projekt => ({ ...START, obciazenia: START.obciazenia.map((o) => (o.id === 'P-1' ? { ...o, ...zmiana } as Obciazenie : o)) });
 
 describe('porównanie dla belki', () => {
-  it('belka z zestawu daje liczby ze swojego rekordu: dokładne z silnika i szybkie z algorytmu', () => {
+  it('belka z zestawu daje liczby ze swojego rekordu: z programu i ze wzorów od AI', () => {
     const belki = rekordy.slice(0, 100).filter((r) => szacuj(r).odpowiada);
     expect(belki.length).toBeGreaterThan(90);
     for (const r of belki) {
       const { wielkosci, pominiete } = zna(rekordNaProjekt(r));
       expect(pominiete).toBeNull();
       expect(wielkosci.map((w) => w.id)).toEqual(['m_rd_knm', 'v_rd_kn', 'w_k_mm', 'f_mm']);
-      const szybkie = ALGORYTMY.A(r);
-      for (const { id, dokladnie, szybko } of wielkosci) {
+      const zeWzorow = ALGORYTMY.A(r);
+      for (const { id, program, ai } of wielkosci) {
         // Rekord ma pięć cyfr. Ugięcia dokładnego nie porównujemy, bo silnik liczy dziś także pełzanie nieliniowe, a zestaw go nie ma.
-        if (id !== 'f_mm') expect(Math.abs(dokladnie - r[id]), `${r.id} ${id}`).toBeLessThanOrEqual(1e-4 * r[id]);
-        expect(Math.abs(szybko - szybkie[id]), `${r.id} ${id}`).toBeLessThanOrEqual(5e-4 * szybkie[id]);
+        if (id !== 'f_mm') expect(Math.abs(program - r[id]), `${r.id} ${id}`).toBeLessThanOrEqual(1e-4 * r[id]);
+        expect(Math.abs(ai - zeWzorow[id]), `${r.id} ${id}`).toBeLessThanOrEqual(5e-4 * zeWzorow[id]);
       }
     }
   });
@@ -47,20 +47,20 @@ describe('porównanie dla belki', () => {
   it('skręcanie pojawia się dopiero, gdy coś skręca, i jest liczone osobno od ścinania', () => {
     const { wielkosci } = zna(zObciazeniem({ mimosrod: 150 }));
     expect(wielkosci.map((w) => w.nazwa)).toEqual(['Zginanie', 'Samo ścinanie', 'Samo skręcanie', 'Rysa']);
-    expect(wartosc(wielkosci, 'v_rd_kn').dokladnie).toBe(wartosc(zna(START).wielkosci, 'v_rd_kn').dokladnie);
+    expect(wartosc(wielkosci, 'v_rd_kn').program).toBe(wartosc(zna(START).wielkosci, 'v_rd_kn').program);
   });
 
   it('zdanie podaje największą różnicę zaokrągloną w górę, a źle rozpoznaną rysę nazywa wprost', () => {
-    const w = (dokladnie: number, szybko: number): Porownana => ({ id: 'w_k_mm', nazwa: 'Rysa', format: 'rysa', dokladnie, szybko });
+    const w = (program: number, ai: number): Porownana => ({ id: 'w_k_mm', nazwa: 'Rysa', format: 'rysa', program, ai });
     const zdanieDla = (...wielkosci: Porownana[]) => zdanie({ zna: true, wielkosci, pominiete: null }, 2000).replaceAll(/\s/g, ' ');
-    expect(zdanieDla(w(1, 1.001))).toBe('W tej belce szybki algorytm myli się najwyżej o 1%, ale testu na 2 000 belkach nie zdał.');
+    expect(zdanieDla(w(1, 1.001))).toBe('W tej belce AI myli się najwyżej o 1%, ale testu na 2 000 belek nie zdało');
     expect(zdanieDla(w(1, 1.01), w(1, 0.879))).toContain('najwyżej o 13%');
-    expect(zdanieDla(w(0.4, 0))).toContain('źle rozpoznaje rysę');
+    expect(zdanieDla(w(0.4, 0))).toBe('W tej belce AI źle rozpoznaje rysę i testu na 2 000 belek nie zdało');
     expect([roznica(w(0, 0)), roznica(w(0.4, 0)), roznica(w(0, 0.1))]).toEqual([0, null, null]);
   });
 });
 
-describe('belka, której algorytm nie zna, dostaje jedno zdanie', () => {
+describe('belka, której AI nie zna, dostaje jedno zdanie', () => {
   const zWymiarami = (b: number, h: number): Projekt => ({ ...START, przekroj: { ksztalt: 'prostokat', b, h } });
   it.each<[string, Projekt, RegExp]>([
     ['dwuteownik', { ...START, przekroj: PRZEKROJE_DOMYSLNE.dwuteowy }, /prostokątnym/],
@@ -82,9 +82,9 @@ describe('belka, której algorytm nie zna, dostaje jedno zdanie', () => {
   });
 });
 
-it('strona mówi, że algorytm nie zdał testu, bo tak wyszło w ocenie', () => {
+it('strona mówi, że AI nie zdało testu, bo tak wyszło w ocenie', () => {
   expect(dane.wielkosci.filter((w) => w.spelnia)).toHaveLength(1);
   const tekst = renderToStaticMarkup(createElement(Algorytm)).replaceAll(/<[^>]+>/g, ' ').replaceAll(/\s+/g, ' ');
-  expect(tekst).toContain('ale testu na 2 000 belkach nie zdał.');
+  expect(tekst).toContain('ale testu na 2 000 belek nie zdało');
   expect(tekst).toContain('zdane 1 z 5');
 });

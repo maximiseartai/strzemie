@@ -1,7 +1,7 @@
 /** Jak poprawić belkę, która czegoś nie spełnia. Program tylko pokazuje zmiany, a belkę zmienia dopiero kliknięcie. */
 import { useMemo, useRef, useState } from 'react';
 import { Dialog } from '@base-ui/react/dialog';
-import { X } from 'lucide-react';
+import { Check, Lightbulb, X } from 'lucide-react';
 import { wykazStali, type Dobor, type Projekt, type Propozycja } from '@strzemie/silnik';
 import { wykorzystanie, zapis } from '../format.ts';
 import { Tekst } from '../obliczenia/Tekst.tsx';
@@ -21,7 +21,7 @@ export function PrzyciskPropozycji({ wariant = 'zwykly' }: { wariant?: 'zwykly' 
   const okno = useRef<HTMLDivElement>(null);
   return (
     <Dialog.Root open={otwarte} onOpenChange={ustaw}>
-      <Dialog.Trigger render={<Przycisk wariant={wariant}>Zaproponuj zmiany</Przycisk>} />
+      <Dialog.Trigger render={<Przycisk znak={Lightbulb} wariant={wariant}>Zaproponuj zmiany</Przycisk>} />
       <Dialog.Portal>
         <Dialog.Backdrop className={css.tlo} />
         <Dialog.Popup ref={okno} initialFocus={okno} className={css.okno}><Tresc onZamknij={() => ustaw(false)} /></Dialog.Popup>
@@ -41,7 +41,7 @@ function Tresc({ onZamknij }: { onZamknij: () => void }) {
     <>
       <header className={css.naglowek}>
         <Dialog.Title className={css.tytul}>{!gotowe ? 'Szukam zmian' : propozycja ? tytul(propozycja) : 'Program nie znalazł zmiany, która to naprawi'}</Dialog.Title>
-        <Dialog.Close render={<Przycisk ikona="Zamknij" />}><X size={16} aria-hidden /></Dialog.Close>
+        <Dialog.Close render={<Przycisk znak={X} ikona="Zamknij" />} />
       </header>
       {gotowe && !propozycja ? <Bezradny zdania={dobor?.przekroczone.map((s) => s.opis) ?? []} /> : null}
       {propozycja ? (
@@ -59,6 +59,7 @@ function Tresc({ onZamknij }: { onZamknij: () => void }) {
           <Porownanie przed={projekt} propozycja={propozycja} przekroczone={dobor!.przekroczone} />
           <footer className={css.stopka}>
             <Przycisk
+              znak={Check}
               wariant="glowny"
               onClick={() => {
                 zastosuj(() => propozycja.projekt, 'Zmieniono belkę');

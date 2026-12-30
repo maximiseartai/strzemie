@@ -1,4 +1,5 @@
 import { useMemo, useRef, useState, type ReactNode } from 'react';
+import { Copy } from 'lucide-react';
 import { liczba } from '../format.ts';
 import { Symbol } from '../obliczenia/Tekst.tsx';
 import { przypnijX, wskazX } from '../stan/widok.ts';
@@ -41,7 +42,7 @@ export function Tabela({ L, dane, miejsca, reakcje, odCzego, powrot }: Props) {
   return (
     <div className={css.tabela}>
       <header className={css.nadTabela}>
-        <Przycisk onClick={() => void kopiuj()}>
+        <Przycisk znak={Copy} onClick={() => void kopiuj()}>
           <span aria-live="polite">{stan === 'gotowe' ? 'Kopiuj' : stan === 'skopiowane' ? 'Skopiowano' : 'Zaznaczono, skopiuj'}</span>
         </Przycisk>
         {powrot}

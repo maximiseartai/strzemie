@@ -1,5 +1,6 @@
-/** Przekrój belki w miejscu wspólnego kursora: naprężenia, a w pożarze temperatura. Najpierw sam rysunek, tabele i zapis pod „Szczegóły”. */
-import { useMemo, useRef, useState, type ReactNode } from 'react';
+/** Przekrój belki w miejscu wspólnego kursora: naprężenia, a w pożarze temperatura. Najpierw sam rysunek, tabele i zapis pod „Siły i pręty”. */
+import { useMemo, useRef, useState } from 'react';
+import { Scissors, Table2 } from 'lucide-react';
 import type { Projekt, StanPrzekroju, Tablica } from '@strzemie/silnik';
 import { liczba, zJednostka } from '../format.ts';
 import PrzekrojWPozarze from '../pozar/index.tsx';
@@ -8,7 +9,7 @@ import { useAnaliza, usePrzekroj, useXPrzekroju } from '../stan/analiza.ts';
 import { useProjekt } from '../stan/projekt.ts';
 import { otworzElement, useWidok } from '../stan/widok.ts';
 import { wytrzymalosciStanu } from '../stan/wytrzymalosci.ts';
-import { PoleLiczbowe, Przycisk, Segmenty } from '../ui/index.tsx';
+import { PoleLiczbowe, Przycisk, Przyciski, Segmenty } from '../ui/index.tsx';
 import { Dymki, utworzUchwyt, type UchwytDymkow } from './Dymki.tsx';
 import { coIstotne, czytnik, maMoment, silyWMiejscu, strefaStrzemion, strefaWMiejscu, udzialV, zginanyUkosnie, wierszePretow } from './odczyt.ts';
 import Rdzen from './Rdzen.tsx';
@@ -19,6 +20,7 @@ import { nazwaKsztaltu, wymiaryZewnetrzne } from './nazwa.ts';
 import { useSzerokosc } from './szerokosc.ts';
 import { KrzywaNosnosci, nosnoscUkosna } from './Ukosnie.tsx';
 import { zapiszRysunek, type Format } from './zapisz.ts';
+import { ZapisRysunku } from './ZapisRysunku.tsx';
 import css from './przekroj.module.css';
 
 export default function Przekroj() {
@@ -30,26 +32,33 @@ export default function Przekroj() {
   const [rdzen, pokazRdzen] = useState(false);
   const [uchwyt] = useState(utworzUchwyt);
   const pozar = wynik.ok ? wynik.analiza.pozar : null;
+  const zmien = (co: Widok) => {
+    pokazRdzen(co === 'rdzen');
+    useWidok.setState((s) => (co === 'pozar' ? { mapa: 'temperatura', ciecie: true } : { mapa: s.mapa === 'temperatura' ? 'wytezenie' : s.mapa }));
+  };
   return (
     <div className={css.ramka}><div className={css.panel}>
       <h2 className="tylko-czytnik">Przekrój</h2>
-      <Sterowanie x={x} L={L}>
-        {pozar ? (
-          <Segmenty
-            nazwa="Co pokazuje przekrój" wartosc={ogien ? 'pozar' : 'naprezenia'} opcje={[{ wartosc: 'naprezenia', etykieta: 'Naprężenia' }, { wartosc: 'pozar', etykieta: 'Pożar' }]}
-            onZmiana={(v) => useWidok.setState(v === 'pozar' ? { mapa: 'temperatura', ciecie: true } : { mapa: 'wytezenie' })}
-          />
-        ) : null}
-      </Sterowanie>
+      <div className={css.sterowanie}>
+        <Segmenty<Widok> nazwa="Co pokazuje przekrój" wartosc={ogien ? 'pozar' : rdzen ? 'rdzen' : 'naprezenia'} opcje={pozar ? [...WIDOKI, { wartosc: 'pozar', etykieta: 'Pożar' }] : WIDOKI} onZmiana={zmien} />
+        <PoleLiczbowe
+          etykieta="Miejsce od lewej" jednostka="m" wartosc={x} onZmiana={(v) => useWidok.setState({ x: null, xPrzypiety: v })}
+          krok={0.05} krokMaly={0.01} krokDuzy={0.5} min={0} max={L} miejsca={2} stale
+        />
+      </div>
       {wynik.ok && ogien ? <PrzekrojWPozarze model={wynik.model} pozar={ogien} x={x} ciecie={<Ciecie />} />
-        : rdzen ? <Rdzen uchwyt={uchwyt} onZamknij={() => pokazRdzen(false)} onZapisz={(svg, format) => void zapiszRysunek(svg, `${opisKsztaltu(projekt)}, rdzeń`, 'rdzen-przekroju', format)} />
-          : <Naprezenia uchwyt={uchwyt} onRdzen={() => pokazRdzen(true)} />}
+        : rdzen ? <Rdzen uchwyt={uchwyt} onZapisz={(svg, format) => void zapiszRysunek(svg, `${opisKsztaltu(projekt)}, rdzeń`, 'rdzen-przekroju', format)} />
+          : <Naprezenia uchwyt={uchwyt} />}
       <Dymki uchwyt={uchwyt} />
     </div></div>
   );
 }
 
-function Naprezenia({ uchwyt, onRdzen }: { uchwyt: UchwytDymkow; onRdzen: () => void }) {
+/** To, co można zobaczyć w przekroju, przełącza się zawsze w tym samym miejscu, nad rysunkiem. */
+type Widok = 'naprezenia' | 'rdzen' | 'pozar';
+const WIDOKI: readonly { wartosc: Widok; etykieta: string }[] = [{ wartosc: 'naprezenia', etykieta: 'Naprężenia' }, { wartosc: 'rdzen', etykieta: 'Rdzeń' }];
+
+function Naprezenia({ uchwyt }: { uchwyt: UchwytDymkow }) {
   const wynik = useAnaliza();
   const przekroj = usePrzekroj();
   const x = useXPrzekroju();
@@ -101,11 +110,11 @@ function Naprezenia({ uchwyt, onRdzen }: { uchwyt: UchwytDymkow; onRdzen: () => 
         {skrecany ? <Skrecanie szerokosc={szerokosc} projekt={projekt} tau={przekroj.tau} x={x} stacje={wynik.analiza.x} kat={wynik.analiza.stany[stan].katSkrecenia} uchwyt={uchwyt} /> : null}
         {krzywa ? <KrzywaNosnosci dane={krzywa} szerokosc={szerokosc} uchwyt={uchwyt} /> : null}
       </div>
-      <div className={css.przyciski}>
+      <Przyciski>
         <Ciecie />
-        {wynik.ok ? <Przycisk aria-expanded={szczegoly} onClick={() => pokazSzczegoly(!szczegoly)}>{szczegoly ? 'Mniej' : 'Szczegóły'}</Przycisk> : null}
-        <Przycisk onClick={onRdzen}>Rdzeń</Przycisk>
-      </div>
+        {wynik.ok ? <Przycisk znak={Table2} aria-expanded={szczegoly} onClick={() => pokazSzczegoly(!szczegoly)}>Siły i pręty</Przycisk> : null}
+        {szczegoly ? <ZapisRysunku onZapisz={zapisz} /> : null}
+      </Przyciski>
       {wynik.ok && wytrzymalosci && szczegoly ? (
         <div className={css.tabele}>
           <TabelaSil sily={silyWMiejscu(wynik.analiza, stan, x)} stan={stan} uchwyt={uchwyt} />
@@ -126,12 +135,6 @@ function Naprezenia({ uchwyt, onRdzen }: { uchwyt: UchwytDymkow; onRdzen: () => 
           {sciskana ? <TabelaStrefy strefa={sciskana} uchwyt={uchwyt} /> : null}
         </div>
       ) : null}
-      {szczegoly ? (
-        <div className={css.przyciski}>
-          <Przycisk onClick={() => zapisz('svg')}>Zapisz SVG</Przycisk>
-          <Przycisk onClick={() => zapisz('png')}>Zapisz PNG</Przycisk>
-        </div>
-      ) : null}
     </>
   );
 }
@@ -144,28 +147,7 @@ function Ciecie() {
   const ciecie = useWidok((s) => s.ciecie);
   const naBryle = useWidok((s) => s.widok === '3d');
   if (!naBryle) return null;
-  return <Przycisk aria-pressed={ciecie} onClick={() => useWidok.setState({ ciecie: !ciecie })}>{ciecie ? 'Złóż belkę' : 'Przetnij belkę'}</Przycisk>;
-}
-
-function Sterowanie({ x, L, children }: { x: number; L: number; children: ReactNode }) {
-  return (
-    <div className={css.sterowanie}>
-      <PoleLiczbowe
-        etykieta="Przekrój w"
-        jednostka="m"
-        wartosc={x}
-        onZmiana={(v) => useWidok.setState({ x: null, xPrzypiety: v })}
-        krok={0.05}
-        krokMaly={0.01}
-        krokDuzy={0.5}
-        min={0}
-        max={L}
-        miejsca={2}
-        stale
-      />
-      {children}
-    </div>
-  );
+  return <Przycisk znak={Scissors} onClick={() => useWidok.setState({ ciecie: !ciecie })}>{ciecie ? 'Złóż belkę' : 'Przetnij belkę'}</Przycisk>;
 }
 
 const stanBetonu = (p: StanPrzekroju): string => (!maMoment(p) ? 'bez zginania' : p.zarysowany ? 'zarysowany' : 'niezarysowany');

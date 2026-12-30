@@ -153,7 +153,7 @@ describe('odpowiedź', () => {
       .filter((p) => przekroczone(policz(p).analiza.sprawdzenia).some((s) => s.id.startsWith('pozar-'))).map(zmiana);
     expect(pary.length).toBeGreaterThan(8);
     const slowo: Record<string, RegExp> = {
-      'Zmień otulinę': /otulin/i, 'Zmień strzemiona': /strzemion|Zagęść|bez ognia/i, 'Dodaj strzemiona': /strzemion/i, 'Zmień przekrój': /szerokoś|bez ognia/i,
+      'Zmień otulinę': /otulin/i, 'Zmień strzemiona': /strzemion|Zagęść|bez ognia/i, 'Dodaj strzemiona': /strzemion/i, 'Zmień wymiary': /szerokoś|bez ognia/i,
       'Zmień pręty dolne': /pręt|bez ognia/i, 'Zmień pręty górne': /pręt|bez ognia/i,
     };
     for (const [opis, etykieta] of pary) expect(opis, etykieta).toMatch(slowo[etykieta] ?? /^$/);

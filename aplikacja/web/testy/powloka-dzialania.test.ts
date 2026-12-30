@@ -77,7 +77,7 @@ describe('działanie przy każdym sprawdzeniu', () => {
     const analiza = policz(miazdzona);
     const zle = analiza.sprawdzenia.filter((s) => ['zginanie', 'scinanie'].includes(s.id));
     expect(zle.map((s) => [s.id, s.status])).toEqual([['zginanie', 'przekroczone'], ['scinanie', 'przekroczone']]);
-    expect(zle.map((s) => coZmienic(s, miazdzona, analiza).etykieta)).toEqual(['Zmień przekrój', 'Zmień przekrój']);
+    expect(zle.map((s) => coZmienic(s, miazdzona, analiza).etykieta)).toEqual(['Zmień wymiary', 'Zmień wymiary']);
   });
 });
 
@@ -105,7 +105,7 @@ describe('wartości przyjęte przez program', () => {
     expect(warunkiBelki(policz(p).sprawdzenia).map((q) => q.nazwa)).toContain('Ugięcie po wykonaniu ścianek');
     const podane: Projekt = { ...p, belka: { ...p.belka, przyrostGraniczny: 500 } };
     expect(przyjeteZdecydowalo(s(podane, 'sgu-przyrost-1'), podane)).toBeNull();
-    expect(coZmienic(s(podane, 'sgu-przyrost-1'), podane, policz(podane)).etykieta).toBe('Zmień przekrój');
+    expect(coZmienic(s(podane, 'sgu-przyrost-1'), podane, policz(podane)).etykieta).toBe('Zmień wymiary');
   });
   it('odchyłka otuliny decyduje tylko wtedy, gdy bez niej otulina by wystarczyła', () => {
     const otulina = (mm: number): Projekt => ({ ...projektStartowy(), zbrojenie: { ...projektStartowy().zbrojenie, otulina: mm } });

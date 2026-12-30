@@ -1,0 +1,300 @@
+/*
+ * Bryła zajmuje całe okno i leży pod paskami, więc jej płótno nie zmienia rozmiaru. Paski mówią kamerze tylko, ile zasłaniają.
+ */
+.uklad {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  /* Schowany pasek czeka za krawędzią okna. */
+  overflow: clip;
+}
+.tresc {
+  display: contents;
+}
+.srodek {
+  position: absolute;
+  inset: 0;
+  --brzeg: var(--o-4);
+}
+
+.lewy,
+.prawy {
+  position: absolute;
+  z-index: 10;
+  top: 0;
+  bottom: 0;
+  background: var(--tlo);
+  /* Bez `visibility`: pasek, który wraca, widać od razu, więc klawisz grupy może postawić w nim kursor. */
+  transition: transform var(--czas-okno) var(--ease-drawer);
+}
+.lewy {
+  left: 0;
+}
+.prawy {
+  right: 0;
+}
+.lewy[data-schowany],
+.prawy[data-schowany] {
+  visibility: hidden;
+  transition:
+    transform 200ms var(--ease-drawer),
+    visibility 200ms;
+}
+/* Trochę dalej niż na szerokość, bo uchwyt krawędzi wystaje poza pasek. */
+.lewy[data-schowany] {
+  transform: translateX(calc(-100% - var(--o-3)));
+}
+.prawy[data-schowany] {
+  transform: translateX(calc(100% + var(--o-3)));
+}
+.przewin,
+.trescZakladki {
+  /* Napisy dla czytnika są pozycjonowane bezwzględnie. Bez tego wydłużałyby całą stronę, a nie przewijany obszar. */
+  position: relative;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+.przewin {
+  height: 100%;
+  padding-bottom: var(--o-4);
+  container: lewy / inline-size;
+}
+
+/* ---- Prawy pasek ---- */
+
+.szczegoly {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+.zakladki {
+  display: flex;
+  flex-shrink: 0;
+  gap: var(--o-1);
+  padding: var(--o-2);
+}
+.zakladka {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--o-2);
+  min-height: var(--cel);
+  padding: 0 var(--o-2);
+  border: 0;
+  border-radius: var(--r);
+  background: transparent;
+  color: var(--tekst-2);
+  white-space: nowrap;
+  transition:
+    background-color 120ms ease,
+    color 120ms ease;
+}
+.zakladka svg {
+  width: var(--znak);
+  height: var(--znak);
+}
+.zakladka[data-active] {
+  background: color-mix(in oklab, var(--tekst) 15%, var(--tlo));
+  color: var(--tekst);
+}
+.przewin > :first-child {
+  padding-top: var(--o-3);
+}
+.trescZakladki {
+  flex: 1;
+  min-height: 0;
+  outline: 0;
+}
+
+/* ---- Krawędź ---- */
+
+/* Linia ma 1 px, a trafia się w 9 px, na dotyku w 25. Różowy uchwyt mówi, że da się ją złapać, tak jak każda różowa rzecz na belce. */
+.krawedz {
+  --pole: 9px;
+  position: absolute;
+  z-index: 3;
+  display: grid;
+  outline: 0;
+  cursor: col-resize;
+  place-items: center;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.krawedz::before,
+.krawedz::after {
+  grid-area: 1 / 1;
+  background: color-mix(in oklab, var(--tekst) 15%, var(--tlo));
+  content: '';
+}
+.krawedz::before {
+  width: 1px;
+  height: 100%;
+}
+.krawedz::after {
+  width: 5px;
+  height: 2.5rem;
+  border-radius: var(--r-chwyt);
+  background: var(--chwyt);
+}
+.krawedz[data-pasek='lewy'],
+.krawedz[data-pasek='prawy'] {
+  top: 0;
+  bottom: 0;
+  width: var(--pole);
+}
+.krawedz[data-pasek='lewy'] {
+  right: calc(var(--pole) / -2);
+}
+.krawedz[data-pasek='prawy'] {
+  left: calc(var(--pole) / -2);
+}
+.krawedz[data-pasek='dol'] {
+  top: calc(var(--pole) / -2);
+  right: 0;
+  left: 0;
+  height: var(--pole);
+  cursor: row-resize;
+}
+.krawedz[data-pasek='dol']::before {
+  width: 100%;
+  height: 1px;
+}
+.krawedz[data-pasek='dol']::after {
+  width: 2.5rem;
+  height: 5px;
+}
+
+@media (pointer: coarse) {
+  .krawedz {
+    --pole: 25px;
+  }
+}
+
+@media (max-width: 68.74em) {
+  .srodek {
+    --brzeg: var(--o-3);
+  }
+  /* Bryła jest tu za wąska, żeby stać obok dwóch pasków, więc prawy wysuwa się od dołu. */
+  .prawy {
+    top: auto;
+  }
+  .prawy[data-schowany] {
+    transform: translateY(calc(100% + var(--o-3)));
+  }
+}
+
+/* Na telefonie: odpowiedź, bryła, a pod nią jedno miejsce na dane albo na szczegóły. */
+@media (max-width: 47.99em) {
+  .uklad {
+    display: flex;
+    flex-direction: column;
+  }
+  .uklad[data-strona] > .tresc {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-height: 0;
+    overflow: auto;
+  }
+  .lewy,
+  .przewin {
+    display: contents;
+  }
+  .przewin > :first-child {
+    padding-top: var(--o-1);
+  }
+  .srodek {
+    position: relative;
+    inset: auto;
+    flex: 1;
+    order: 1;
+    min-height: 11rem;
+  }
+  .uklad[data-strona] .srodek {
+    flex: none;
+    min-height: 0;
+  }
+  .przewin > :nth-child(2),
+  .prawy {
+    flex-shrink: 0;
+    order: 2;
+    max-height: 48dvh;
+  }
+  .uklad[data-strona] .przewin > * {
+    max-height: none;
+  }
+  .prawy {
+    position: relative;
+    inset: auto;
+    flex-shrink: 1;
+    height: 46dvh;
+    min-height: 9rem;
+    border-top: 1px solid color-mix(in oklab, var(--tekst) 15%, var(--tlo));
+    transition:
+      transform var(--czas-okno) var(--ease-drawer),
+      opacity var(--czas-okno) var(--ease-out);
+  }
+  /* Kto otworzył szczegóły, ogląda je razem z bryłą. Następny krok oddaje im miejsce, a zdanie zostaje. */
+  .uklad:has(> .prawy) [data-krok] {
+    display: none;
+  }
+  /* Długa odpowiedź zabiera miejsce bryle i szczegółom, a nie widokom na dole: bez nich nie da się stąd wyjść. */
+  .uklad:has(> .prawy) .srodek {
+    min-height: 7rem;
+  }
+  .zakladki {
+    padding: var(--o-1) var(--o-2);
+  }
+  @starting-style {
+    .prawy {
+      opacity: 0;
+      transform: translateY(2rem);
+    }
+  }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .zakladka:not([data-active]):hover {
+    background: color-mix(in oklab, var(--tekst) 5%, var(--tlo));
+    color: var(--tekst);
+  }
+}
+
+/* Pod kursorem, w fokusie i w trakcie ciągnięcia cała linia jest różowa i grubsza. Mysz, która tylko przejeżdża, jej nie zapala. */
+.krawedz::before {
+  transition:
+    background-color 120ms ease,
+    box-shadow 120ms ease;
+}
+.krawedz:is(:focus-visible, [data-w-reku])::before {
+  background: var(--chwyt);
+  box-shadow: 0 0 0 1px var(--chwyt);
+}
+@media (hover: hover) and (pointer: fine) {
+  .krawedz:hover::before {
+    background: var(--chwyt);
+    box-shadow: 0 0 0 1px var(--chwyt);
+    transition-delay: 80ms;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lewy,
+  .prawy {
+    transition: opacity 200ms ease;
+  }
+  .lewy[data-schowany],
+  .prawy[data-schowany] {
+    opacity: 0;
+    transform: none;
+    transition:
+      opacity 200ms ease,
+      visibility 200ms;
+  }
+  @starting-style {
+    .prawy {
+      transform: none;
+    }
+  }
+}

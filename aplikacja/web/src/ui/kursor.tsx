@@ -19,8 +19,19 @@ export function useZapytanie(zapytanie: string): boolean {
       return () => m.removeEventListener('change', zmiana);
     },
     () => window.matchMedia(zapytanie).matches,
+    // Bez okna, czyli przy składaniu strony do tekstu, każde ekranowe pytanie ma odpowiedź „nie”.
+    () => false,
   );
 }
+
+const naZmianeOkna = (zmiana: () => void) => {
+  window.addEventListener('resize', zmiana);
+  return () => window.removeEventListener('resize', zmiana);
+};
+/** Wymiary okna, px. */
+export const useOkno = (): { szerokosc: number; wysokosc: number } => ({
+  szerokosc: useSyncExternalStore(naZmianeOkna, () => window.innerWidth, () => 0), wysokosc: useSyncExternalStore(naZmianeOkna, () => window.innerHeight, () => 0),
+});
 
 /** Zestaw wysokości z research/04 7.7: wysoki od 860 px okna. */
 export const useWysokieOkno = (): boolean => useZapytanie('(min-height: 860px)');

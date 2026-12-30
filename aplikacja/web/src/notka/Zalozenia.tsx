@@ -163,8 +163,8 @@ export function Norma() {
           (komunikat PKN nr 10/2026).
         </p>
         <p>
-          Obliczenia wykonał zwykły kod, bez sztucznej inteligencji. Te same dane zawsze dają ten sam wynik. Szybki algorytm, który powstał z pomocą
-          modelu językowego, nie bierze udziału w tej notce. Notka nie zastępuje sprawdzenia przez projektanta.
+          Obliczenia wykonał zwykły kod, bez sztucznej inteligencji. Te same dane zawsze dają ten sam wynik. Wzory od AI
+          z eksperymentu nie biorą udziału w tej notce. Notka nie zastępuje sprawdzenia przez projektanta.
         </p>
       </div>
     </Kawalki>

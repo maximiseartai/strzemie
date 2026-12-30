@@ -52,6 +52,8 @@
   /* Wysokość wszystkiego, w co się klika, i wiersza na liście. */
   --cel: 2rem;
   --wiersz: 2.5rem;
+  /* Znak przy tekście. Strzałki i ptaszki mają 1rem, bo tylko dopowiadają. */
+  --znak: 1.25rem;
   /* Szerokość każdego pola do wpisywania. Dwa pola w wierszu dzielą ją na pół. */
   --pole: 9rem;
 

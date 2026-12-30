@@ -25,7 +25,7 @@ const bezKomentarzy = (t: string) => t.replace(/\/\*[\s\S]*?\*\//g, (k) => k.rep
 /** Zostaje to, czego skala nie zna. Zero, `auto`, obliczenia na tokenach i wymiary kartki w milimetrach są dozwolone. */
 function obcyOdstep(wartosc: string): string | undefined {
   const reszta = wartosc
-    .replaceAll(/var\(--(?:o-\d|brzeg|cel|pole)\)|env\([\w-]+\)|\b(?:calc|max|min)\b|!important/g, ' ')
+    .replaceAll(/var\(--(?:o-\d|brzeg|cel|pole|znak)\)|env\([\w-]+\)|\b(?:calc|max|min)\b|!important/g, ' ')
     .replaceAll(/\b\d+(?:\.\d+)?mm\b/g, ' ');
   return /(?<![\w.])\d*\.?\d+(?:px|rem|em|ch|%|vw|vh)|var\(--[\w-]+\)/.exec(reszta)?.[0];
 }

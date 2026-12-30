@@ -1,7 +1,7 @@
 /** Okno projektów: lista z serwera, zapis i pliki. */
 import { useRef, useState, type FormEvent } from 'react';
 import { Dialog } from '@base-ui/react/dialog';
-import { Trash2, X } from 'lucide-react';
+import { Copy, Download, FolderInput, RotateCw, Trash2, X } from 'lucide-react';
 import { Galeria } from '../przyklady/index.tsx';
 import { useProjekt } from '../stan/projekt.ts';
 import { Przycisk, Pusto } from '../ui/index.tsx';
@@ -35,7 +35,7 @@ function Okno({ okno }: { okno: 'projekty' | 'przyklady' | null }) {
     <Dialog.Popup ref={ramka} initialFocus={ramka} className={css.okno} data-szerokie={przyklady || undefined}>
       <div className={css.naglowek}>
         <Dialog.Title>{przyklady ? 'Przykładowe belki' : 'Projekty'}</Dialog.Title>
-        <Dialog.Close render={<Przycisk data-ikona="" aria-label="Zamknij"><X size={16} aria-hidden /></Przycisk>} />
+        <Dialog.Close render={<Przycisk znak={X} aria-label="Zamknij" />} />
       </div>
       {przyklady ? <Galeria otwarty={projekt} onWybierz={(p) => void otworzPrzyklad(p)} /> : <><Lista /><Pliki /></>}
     </Dialog.Popup>
@@ -58,8 +58,8 @@ function Kopia({ onKoniec }: { onKoniec: () => void }) {
         className={css.pole} aria-label="Nazwa kopii" value={nazwa} maxLength={120} autoFocus autoComplete="off"
         onFocus={(e) => e.currentTarget.select()} onChange={(e) => ustaw(e.target.value)}
       />
-      <Przycisk type="submit" wariant="glowny" disabled={nazwa.trim() === ''}>Zapisz kopię</Przycisk>
-      <Przycisk onClick={onKoniec}>Anuluj</Przycisk>
+      <Przycisk znak={Copy} type="submit" wariant="glowny" disabled={nazwa.trim() === ''}>Zapisz kopię</Przycisk>
+      <Przycisk znak={X} onClick={onKoniec}>Anuluj</Przycisk>
     </form>
   );
 }
@@ -71,7 +71,7 @@ function Lista() {
   if (brakSerwera) {
     return (
       <div className={css.pusto}>
-        <Pusto przyciski={<Przycisk onClick={() => void odswiezListe()}>Sprawdź ponownie</Przycisk>}>Serwer nie odpowiada. Ta belka zostaje w przeglądarce, możesz też zapisać ją do pliku.</Pusto>
+        <Pusto przyciski={<Przycisk znak={RotateCw} onClick={() => void odswiezListe()}>Sprawdź ponownie</Przycisk>}>Serwer nie odpowiada. Ta belka zostaje w przeglądarce, możesz też zapisać ją do pliku.</Pusto>
       </div>
     );
   }
@@ -93,7 +93,7 @@ function Wiersz({ w, otwarty }: { w: WpisListy; otwarty: boolean }) {
         <span className={css.nazwa}>{w.nazwa}</span>
         <span className={css.data}>{otwarty ? 'otwarty' : kiedy(w.zmieniono)}</span>
       </button>
-      <Przycisk ikona={`Usuń „${w.nazwa}”`} onClick={() => void usunZListy(w)}><Trash2 size={16} aria-hidden /></Przycisk>
+      <Przycisk znak={Trash2} ikona={`Usuń „${w.nazwa}”`} onClick={() => void usunZListy(w)} />
     </li>
   );
 }
@@ -104,9 +104,9 @@ function Pliki() {
   if (kopia) return <Kopia onKoniec={() => ustawKopie(false)} />;
   return (
     <div className={css.stopka}>
-      <Przycisk onClick={() => ustawKopie(true)}>Zapisz kopię</Przycisk>
-      <Przycisk onClick={zapiszDoPliku}>Zapisz do pliku</Przycisk>
-      <Przycisk onClick={() => wejscie.current!.click()}>Otwórz z pliku</Przycisk>
+      <Przycisk znak={Copy} onClick={() => ustawKopie(true)}>Zapisz kopię</Przycisk>
+      <Przycisk znak={Download} onClick={zapiszDoPliku}>Zapisz do pliku</Przycisk>
+      <Przycisk znak={FolderInput} onClick={() => wejscie.current!.click()}>Otwórz z pliku</Przycisk>
       <input
         ref={wejscie} type="file" accept=".json,application/json" hidden
         onChange={(e) => {

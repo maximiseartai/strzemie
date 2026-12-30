@@ -1,9 +1,10 @@
-/** Jedno zdanie: czy belka wytrzyma. Po kliknięciu lista warunków, a przy przekroczeniu od razu powód i rzecz do zmiany. */
-import { useRef, useState } from 'react';
+/** Jedno zdanie: czy belka wytrzyma, a pod nim jeden następny krok. Po kliknięciu w zdanie lista warunków. */
+import { useRef, useState, type ReactNode } from 'react';
 import { Collapsible } from '@base-ui/react/collapsible';
-import { ChevronDown } from 'lucide-react';
+import { BookOpen, ChevronDown, Pencil, Play, SkipForward, Weight } from 'lucide-react';
 import type { Analiza, Projekt, Sprawdzenie, Uwaga, WynikAnalizy, Zapas } from '@strzemie/silnik';
 import { pokazPole, poprawBlad } from '../dane/cel.ts';
+import { ZNAK_GRUPY } from '../dane/ikony.tsx';
 import { odmiana, zmienioneParametry } from '../dane/opisy.ts';
 import { grupaPola } from '../dane/uwagi.ts';
 import { stanWykorzystania, wykorzystanie } from '../format.ts';
@@ -11,13 +12,13 @@ import { Tekst } from '../obliczenia/Tekst.tsx';
 import { useAnaliza, useZapas } from '../stan/analiza.ts';
 import { useProjekt } from '../stan/projekt.ts';
 import { PrzyciskPropozycji } from '../prety/Propozycje.tsx';
-import { otworz, otworzSpecjaliste, pokazObliczenia, useWidok, wskazX } from '../stan/widok.ts';
+import { otworz, pokazObliczenia, pokazPanel, useWidok, wskazX } from '../stan/widok.ts';
 import { odpowiedzNaPytanie, useZniszczenie } from '../stan/zniszczenie.ts';
-import { Przycisk } from '../ui/index.tsx';
+import { Przycisk, Przyciski } from '../ui/index.tsx';
 import { NAZWA_SKUTKU } from '../wykresy/serie.ts';
 import { coZmienic, przyczyna } from './dzialania.ts';
 import { przyjeteZdecydowalo } from './przyjete.ts';
-import { jestPytaniem, nazwaOceny, odpowiedz, opisZapasu, warunkiBelki, wymagaZdania } from './werdykt.ts';
+import { jestPytaniem, krotko, nazwaOceny, odpowiedz, opisZapasu, warunkiBelki, wymagaZdania } from './werdykt.ts';
 import css from './odpowiedz.module.css';
 
 export default function Odpowiedz() {
@@ -29,42 +30,60 @@ export default function Odpowiedz() {
   );
 }
 
-function Wynik({ wynik }: { wynik: Extract<WynikAnalizy, { ok: true }> }) {
-  const { analiza } = wynik;
+type Policzone = Extract<WynikAnalizy, { ok: true }>;
+
+function useWerdykt(wynik: Policzone) {
   const zapas = useZapas(wynik);
-  const otwarte = useWidok((s) => s.otwarte === 'warunki');
   const pekniecie = useWidok((s) => s.pekniecie);
-  const projekt = useProjekt((s) => s.projekt);
   const niePeka = useZniszczenie((s) => (s.mnoznik ?? 0) > 1);
-  const { zdanie, przekroczony } = odpowiedz({ sprawdzenia: analiza.sprawdzenia, zapas, niePeka });
+  const bezZapasu = useWidok((s) => s.widok === 'proba');
+  const { zdanie, przekroczony } = odpowiedz({ sprawdzenia: wynik.analiza.sprawdzenia, zapas, niePeka, bezZapasu });
+  return { zapas, pekniecie, przekroczony, tresc: pekniecie?.zdanie ?? zdanie, zle: pekniecie !== null || przekroczony !== null };
+}
+
+/** Odpowiedź na górze ekranu, gdy lewy pasek jest schowany. */
+export function KrotkaOdpowiedz({ children }: { children: (tekst: string, zle: boolean) => ReactNode }) {
+  const wynik = useAnaliza();
+  const pytanie = useWidok((s) => s.pytanie !== null);
+  if (pytanie) return children('Pęknie. Gdzie?', true);
+  return wynik.ok ? <KrotkiWynik wynik={wynik}>{children}</KrotkiWynik> : children('Nie da się policzyć', true);
+}
+
+function KrotkiWynik({ wynik, children }: { wynik: Policzone; children: (tekst: string, zle: boolean) => ReactNode }) {
+  const { tresc, zle } = useWerdykt(wynik);
+  return children(krotko(tresc), zle);
+}
+
+function Wynik({ wynik }: { wynik: Policzone }) {
+  const { analiza } = wynik;
+  const { zapas, pekniecie, przekroczony, tresc, zle } = useWerdykt(wynik);
+  const otwarte = useWidok((s) => s.otwarte === 'warunki');
+  const projekt = useProjekt((s) => s.projekt);
   const pytanie = useWidok((s) => s.pytanie !== null);
   const naBryle = useWidok((s) => s.widok === '3d');
-  const tresc = pekniecie?.zdanie ?? zdanie;
   if (pytanie) {
     return (
       <>
         <h1 className={css.zdanie} data-zle>Belka pęknie. Gdzie?</h1>
         <Ogloszenie tekst="Belka pęknie. Wskaż miejsce na belce." />
-        <div className={css.powod} data-pytanie=""><Przycisk onClick={() => odpowiedzNaPytanie(null)}>Pokaż od razu</Przycisk></div>
+        <div className={css.krok} data-pytanie=""><Przycisk znak={SkipForward} onClick={() => odpowiedzNaPytanie(null)}>Pokaż od razu</Przycisk></div>
       </>
     );
   }
   return (
     <Collapsible.Root open={otwarte} onOpenChange={(o) => otworz(o ? 'warunki' : null)}>
-      <h1 className={css.zdanie} data-zle={pekniecie !== null || przekroczony !== null || undefined}>
+      <h1 className={css.zdanie} data-zle={zle || undefined}>
         <Collapsible.Trigger>{tresc}<ChevronDown size={20} aria-label="Pokaż warunki" /></Collapsible.Trigger>
       </h1>
       <Ogloszenie tekst={przekroczony ? `${tresc}. ${przyczyna(przekroczony, projekt)}.` : `${tresc}.`} />
-      {przekroczony || pekniecie ? (
-        <div className={css.powod} data-powod="">
-          {przekroczony ? <Powod s={przekroczony} projekt={projekt} /> : null}
-          <div className={css.przyciski}>
-            {przekroczony ? <Popraw s={przekroczony} projekt={projekt} analiza={analiza} wariant="glowny" /> : null}
-            {przekroczony ? <PrzyciskPropozycji /> : null}
-            {pekniecie?.odtworz && !naBryle ? <Przycisk onClick={pekniecie.odtworz}>Obejrzyj od początku</Przycisk> : null}
-          </div>
-        </div>
-      ) : null}
+      <div className={css.krok} data-krok="">
+        {przekroczony ? <Powod s={przekroczony} projekt={projekt} /> : null}
+        <Przyciski>
+          {przekroczony ? <><Popraw s={przekroczony} projekt={projekt} analiza={analiza} wariant="glowny" /><PrzyciskPropozycji /></>
+            : pekniecie ? null : <Przycisk znak={Weight} onClick={() => useWidok.setState({ strona: 'uniesie' })}>Ile jeszcze uniesie</Przycisk>}
+          {pekniecie?.odtworz && !naBryle ? <Przycisk znak={Play} onClick={pekniecie.odtworz}>Obejrzyj od początku</Przycisk> : null}
+        </Przyciski>
+      </div>
       <Zastrzezenie uwagi={analiza.uwagi} />
       <Collapsible.Panel className={css.warunki}>
         <Warunki analiza={analiza} projekt={projekt} zapas={zapas} />
@@ -87,10 +106,10 @@ function Powod({ s, projekt }: { s: Sprawdzenie; projekt: Projekt }) {
 /** Prowadzi do pola, które trzeba zmienić. */
 function Popraw({ s, projekt, analiza, wariant }: { s: Sprawdzenie; projekt: Projekt; analiza: Analiza; wariant: 'glowny' | 'zwykly' }) {
   const zmiana = coZmienic(s, projekt, analiza);
-  return <Przycisk wariant={wariant} onClick={() => pokazPole(zmiana)}>{zmiana.etykieta}</Przycisk>;
+  return <Przycisk znak={ZNAK_GRUPY[zmiana.grupa]} wariant={wariant} onClick={() => pokazPole(zmiana)}>{zmiana.etykieta}</Przycisk>;
 }
 
-/** Zmiany zrobione w panelu dla specjalisty widać przy odpowiedzi, bo zmieniają jej sens albo to, co pokazują rysunki. */
+/** Zmiany zrobione w zakładce Norma widać przy odpowiedzi, bo zmieniają jej sens albo to, co pokazują rysunki. */
 function Zastrzezenie({ uwagi }: { uwagi: readonly Uwaga[] }) {
   const zmienione = useProjekt((s) => zmienioneParametry(s.projekt.parametry).length);
   const stan = useWidok((s) => s.stan);
@@ -99,7 +118,9 @@ function Zastrzezenie({ uwagi }: { uwagi: readonly Uwaga[] }) {
     doSprawdzenia ? 'Sprawdź założenia' : zmienione > 0 ? `Przy ${zmienione} ${odmiana(zmienione, 'zmienionym założeniu', 'zmienionych założeniach', 'zmienionych założeniach')}` : '',
     stan === 'teraz' ? '' : `Rysunki pokazują obciążenia ${NAZWA_SKUTKU[stan]}`,
   ].filter(Boolean);
-  return teksty.map((t) => <Przycisk key={t} onClick={otworzSpecjaliste}>{t}</Przycisk>);
+  return teksty.length === 0 ? null : (
+    <div className={css.krok} data-krok=""><Przyciski>{teksty.map((t) => <Przycisk key={t} znak={BookOpen} onClick={() => pokazPanel('norma')}>{t}</Przycisk>)}</Przyciski></div>
+  );
 }
 
 /** Pierwsze zatrzymanie wskaźnika, a nie samo przejechanie nad listą. */
@@ -177,5 +198,5 @@ function Blad({ uwagi }: { uwagi: readonly Uwaga[] }) {
 }
 
 const TrescBledu = ({ u }: { u: Uwaga }) => (
-  <li><p><Tekst>{u.tresc}</Tekst></p>{grupaPola(u.pole) ? <Przycisk wariant="glowny" onClick={() => poprawBlad(u)}>Popraw</Przycisk> : null}</li>
+  <li><p><Tekst>{u.tresc}</Tekst></p>{grupaPola(u.pole) ? <Przycisk znak={Pencil} wariant="glowny" onClick={() => poprawBlad(u)}>Popraw</Przycisk> : null}</li>
 );

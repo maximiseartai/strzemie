@@ -1,21 +1,29 @@
-/* Wiersz: nazwa i bieżąca wartość. Podkreślona wartość mówi, że da się ją zmienić. */
+/* Wiersz: znak, nazwa i bieżąca wartość. Podświetlenie ma odstęp od krawędzi paska, a treść stoi równo z odpowiedzią. */
 .przelacznikGrupy {
   display: flex;
   align-items: center;
   gap: var(--o-2);
-  width: 100%;
+  width: calc(100% - 2 * var(--o-2));
   min-height: var(--wiersz);
-  padding: 0 var(--brzeg);
+  margin: 0 var(--o-2);
+  padding: 0 calc(var(--brzeg) - var(--o-2));
   border: 0;
+  border-radius: var(--r);
   background: transparent;
   text-align: left;
+  transition: background-color 120ms ease;
 }
 .przelacznikGrupy:focus-visible {
   outline-offset: -2px;
 }
+.znakGrupy {
+  flex-shrink: 0;
+  width: var(--znak);
+  height: var(--znak);
+  color: var(--tekst-2);
+}
 .nazwaGrupy {
   flex-shrink: 0;
-  color: var(--tekst-2);
   font-weight: 400;
 }
 .znakUwagi {
@@ -25,21 +33,22 @@
   flex: 1;
   min-width: 0;
   overflow: hidden;
+  color: var(--tekst-2);
   font-variant-numeric: tabular-nums;
   font-weight: 400;
   text-align: right;
-  text-decoration: underline;
-  text-decoration-color: color-mix(in oklab, var(--tekst) 50%, var(--tlo));
   text-overflow: ellipsis;
-  text-underline-offset: 0.25em;
   white-space: nowrap;
 }
 .strzalka {
-  display: none;
   flex-shrink: 0;
-  margin-left: auto;
+  width: 1rem;
+  height: 1rem;
   color: var(--tekst-2);
-  transform: rotate(180deg);
+  transition: transform var(--czas-lista) var(--ease-out);
+}
+[aria-expanded='true'] > .strzalka {
+  transform: rotate(90deg);
 }
 .naglowekGrupy:has([data-panel-open]) {
   position: sticky;
@@ -48,14 +57,13 @@
   background: var(--tlo);
 }
 .przelacznikGrupy[data-panel-open] .nazwaGrupy {
-  color: var(--tekst);
   font-weight: 600;
 }
-.przelacznikGrupy[data-panel-open] .streszczenie {
-  display: none;
+.przelacznikGrupy[data-panel-open] .znakGrupy {
+  color: var(--tekst);
 }
-.przelacznikGrupy[data-panel-open] .strzalka {
-  display: block;
+.przelacznikGrupy[data-panel-open] .streszczenie {
+  visibility: hidden;
 }
 .panelGrupy {
   height: var(--collapsible-panel-height);
@@ -75,8 +83,13 @@
   flex-direction: column;
   gap: var(--o-1);
 }
+/* Pola zaczynają się równo z nazwą grupy, a nie z jej znakiem. */
 .trescGrupy {
-  padding: 0 var(--brzeg) var(--o-4);
+  padding: var(--o-1) var(--brzeg) var(--o-3) calc(var(--brzeg) + var(--znak) + var(--o-2));
+}
+/* Rysunki kształtów potrzebują miejsca, które pola oddają znakowi grupy. */
+.calaSzerokosc {
+  margin-left: calc(-1 * var(--znak) - var(--o-2));
 }
 .trescGrupy > button,
 .szczegoly > button {
@@ -117,8 +130,8 @@
 }
 /* Zaznaczenie wychodzi za kolumnę, więc pola w środku nadal stoją równo z resztą. */
 .element[data-zaznaczony] {
-  margin: var(--o-1) calc(-1 * var(--o-2));
-  padding: var(--o-2);
+  margin: var(--o-1) calc(-1 * var(--o-2)) var(--o-1) calc(-1 * var(--znak) - 2 * var(--o-2));
+  padding: var(--o-2) var(--o-2) var(--o-2) calc(var(--znak) + 2 * var(--o-2));
   border-radius: var(--r);
   background: color-mix(in oklab, var(--chwyt) 5%, var(--tlo));
 }
@@ -128,18 +141,28 @@
   gap: var(--o-2);
   min-height: var(--cel);
 }
+/* Strzałka stoi w kolumnie znaków, więc przycisk zaczyna się przed kolumną nazw. */
 .nazwaElementu {
+  display: grid;
   flex: 1;
+  grid-template-columns: var(--znak) minmax(0, 1fr);
+  align-items: center;
+  justify-items: start;
+  gap: var(--o-2);
   min-width: 0;
   min-height: var(--cel);
+  margin-left: calc(-1 * var(--znak) - var(--o-2));
   padding: 0;
   border: 0;
   border-radius: var(--r);
   background: transparent;
   text-align: left;
 }
+.nazwaElementu > .strzalka {
+  justify-self: center;
+}
 .napis {
-  display: block;
+  max-width: 100%;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -342,13 +365,9 @@
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .przelacznikGrupy:hover .streszczenie {
-    text-decoration-color: currentColor;
-  }
-  .nazwaElementu:hover .napis {
-    text-decoration: underline;
-    text-decoration-color: color-mix(in oklab, var(--tekst) 50%, var(--tlo));
-    text-underline-offset: 0.25em;
+  .przelacznikGrupy:hover,
+  .element:not([data-zaznaczony]) .nazwaElementu:hover {
+    background: color-mix(in oklab, var(--tekst) 5%, var(--tlo));
   }
   .tekst:hover:not(:focus) {
     box-shadow: inset 0 0 0 1px var(--tekst);
@@ -365,6 +384,26 @@
   }
   .panel[data-otwarte] > :not([data-open], .uwagi) {
     display: none;
+  }
+}
+
+/* Pasek zwężony do minimum. Pola oddają wcięcie nazwom, bo inaczej te łamałyby się po kilku literach. */
+@container lewy (max-width: 19em) {
+  .calaSzerokosc {
+    --kolumny: 3;
+    margin-left: calc(-1 * var(--o-3));
+  }
+  .trescGrupy {
+    padding-left: calc(var(--brzeg) + var(--o-3));
+  }
+  .nazwaElementu {
+    grid-template-columns: var(--o-3) minmax(0, 1fr);
+    gap: 0;
+    margin-left: calc(-1 * var(--o-3));
+  }
+  .element[data-zaznaczony] {
+    margin-left: calc(-1 * var(--o-4));
+    padding-left: var(--o-4);
   }
 }
 
@@ -395,5 +434,8 @@
 @media (prefers-reduced-motion: reduce) {
   .panelGrupy {
     transition: opacity 200ms ease;
+  }
+  .strzalka {
+    transition: none;
   }
 }

@@ -1,8 +1,9 @@
 import { memo, type ReactNode } from 'react';
 import { DOMYSLNE, type GrupaPretow, type StrefaStrzemion } from '@strzemie/silnik';
+import { Plus } from 'lucide-react';
 import { liczba, zJednostka } from '../format.ts';
 import { useProjekt } from '../stan/projekt.ts';
-import { Dymek, Przycisk, Wybor } from '../ui/index.tsx';
+import { Dodaj, Dymek, Przycisk, Wybor } from '../ui/index.tsx';
 import { LIMITY, MIN_ODCINEK, bez, dodaj, dodajPrety, dodajStrzemiona, edytuj, zmienPrety, zmienRaz, zmienStrzemiona, zmienZbrojenie } from './edycja.ts';
 import { NAZWA_POLOZENIA, SREDNICE, poleGrupy } from './opisy.ts';
 import { Element, Liczba, Pole, PoleWyboru, Wiecej, ZPowrotem, useZaznaczony } from './pola.tsx';
@@ -23,7 +24,7 @@ export default function Zbrojenie() {
         {prety.map((g, i) => <WierszPretow key={g.id} g={g} nr={i} L={L} zaznaczony={g.id === zaznaczonePrety} />)}
       </ul>
       {prety.length < LIMITY.prety ? (
-        <Przycisk onClick={() => dodaj('prety', dodajPrety)}>Dodaj pręty</Przycisk>
+        <Przycisk znak={Plus} onClick={() => dodaj('prety', dodajPrety)}><Dodaj />Pręty</Przycisk>
       ) : <p className={css.dopisek}>To już {LIMITY.prety} grupy prętów, więcej nie można dodać.</p>}
 
       <div className={css.podtytul}>
@@ -34,7 +35,7 @@ export default function Zbrojenie() {
         {strzemiona.map((s, i) => <WierszStrefy key={s.id} s={s} nr={i} L={L} zaznaczony={s.id === zaznaczonaStrefa} />)}
       </ul>
       {strzemiona.length < LIMITY.strzemiona ? (
-        <Przycisk onClick={() => dodaj('strzemiona', dodajStrzemiona)}>Dodaj strefę</Przycisk>
+        <Przycisk znak={Plus} onClick={() => dodaj('strzemiona', dodajStrzemiona)}><Dodaj />Strefa strzemion</Przycisk>
       ) : null}
       <Pole
         nazwa={<Dymek tresc="Warstwa betonu od krawędzi do strzemienia. Chroni stal przed korozją i ogniem."><span>Otulina</span></Dymek>} jednostka="mm" wartosc={otulina} miejsca={0} krok={5} min={5} max={150} uwagi="zbrojenie.otulina"

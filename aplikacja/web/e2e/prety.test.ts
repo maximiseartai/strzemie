@@ -2,12 +2,12 @@ import { readFile } from 'node:fs/promises';
 import { rysunekDxf, wykazStali } from '@strzemie/silnik';
 import { kartki } from './papier.ts';
 import { pl, policz, STARTOWA } from './silnik.ts';
-import { dane, expect, otworzGrupe, test, zMenu } from './zaplecze.ts';
+import { dane, doDruku, expect, otworzGrupe, otworzSzczegoly, test } from './zaplecze.ts';
 
 test('wykaz stali ma masę z silnika, a pobrany DXF to jego rysunek', async ({ page }) => {
   const wykaz = wykazStali(STARTOWA, policz(STARTOWA));
   await page.goto('/');
-  await zMenu(page, 'Pręty na budowę');
+  await doDruku(page, 'Pręty na budowę');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(`${pl(wykaz.masa, 0)} kg stali`);
   const wiersze = page.getByRole('table', { name: 'Wykaz stali' }).getByRole('row');
   await expect(wiersze).toHaveCount(wykaz.pozycje.length + 1);
@@ -22,8 +22,8 @@ test('wykaz stali ma masę z silnika, a pobrany DXF to jego rysunek', async ({ p
 test('wydruk prętów ma tyle kartek, ile podgląd, w wybranym formacie', async ({ page, browserName }) => {
   test.skip(browserName !== 'chromium', 'Plik PDF potrafi zapisać tylko Chromium.');
   await page.goto('/');
-  await zMenu(page, 'Pręty na budowę');
-  await page.getByRole('button', { name: 'Drukuj' }).click();
+  await doDruku(page, 'Pręty na budowę');
+  await page.getByRole('button', { name: 'Drukuj rysunek' }).click();
   const okno = page.getByRole('dialog', { name: 'Pręty na budowę' });
   for (const [format, kartka] of [['A4', { szerokosc: 297, wysokosc: 210 }], ['A3', { szerokosc: 420, wysokosc: 297 }]] as const) {
     await okno.getByRole('button', { name: format }).click();
@@ -32,7 +32,7 @@ test('wydruk prętów ma tyle kartek, ile podgląd, w wybranym formacie', async 
   }
 });
 
-test('belka bez prętów mówi, czego brakuje, i prowadzi do zbrojenia, a panel dla specjalisty otwiera się także stąd', async ({ page }) => {
+test('belka bez prętów mówi, czego brakuje, i prowadzi do zbrojenia, a normę widać także stąd', async ({ page }) => {
   await page.goto('/');
   await otworzGrupe(page, 'Zbrojenie');
   for (const nazwa of [/^Dół/, /^Góra/]) {
@@ -43,11 +43,11 @@ test('belka bez prętów mówi, czego brakuje, i prowadzi do zbrojenia, a panel 
     await dane(page).getByRole('list').last().getByRole('button', { name: /–/ }).first().click();
     await dane(page).getByRole('button', { name: /^Usuń/ }).click();
   }
-  await zMenu(page, 'Pręty na budowę');
+  await doDruku(page, 'Pręty na budowę');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Ta belka nie ma prętów');
-  await zMenu(page, 'Dla specjalisty');
-  await expect(page.getByRole('complementary', { name: 'Dla specjalisty' })).toBeVisible();
-  await zMenu(page, 'Pręty na budowę');
-  await page.getByRole('button', { name: 'Dodaj pręty' }).click();
-  await expect(dane(page).getByRole('button', { name: 'Dodaj pręty' })).toBeVisible();
+  await otworzSzczegoly(page, 'Norma');
+  await expect(page.getByRole('combobox', { name: 'Pokazuj obciążenia' })).toBeVisible();
+  await doDruku(page, 'Pręty na budowę');
+  await page.getByRole('button', { name: 'Dodaj: Pręty' }).click();
+  await expect(dane(page).getByRole('button', { name: 'Dodaj: Pręty' })).toBeVisible();
 });

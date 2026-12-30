@@ -1,6 +1,6 @@
 import { ileUniesieIstniejaca, type Niewiadoma, type Projekt } from '@strzemie/silnik';
 import { pl, policz, procent, sprawdzenie, STARTOWA, zSila } from './silnik.ts';
-import { expect, odpowiedz, otworzGrupe, test, wpisz, zapisana, zMenu } from './zaplecze.ts';
+import { expect, ileUniesie, odpowiedz, otworzGrupe, test, wpisz, zapisana } from './zaplecze.ts';
 
 /** Ludzie na całej belce, kN/m, w dół do jednego miejsca, żeby zaokrąglenie nie dodało nośności. */
 function uniesie(p: Projekt, niewiadome: Niewiadoma[] = []): { ostroznie: number; prawdopodobnie: number } {
@@ -14,7 +14,7 @@ function uniesie(p: Projekt, niewiadome: Niewiadoma[] = []): { ostroznie: number
 test('odpowiedź „ile jeszcze uniesie” wstawiona do belki wyczerpuje jej nośność i nie więcej', async ({ page, serwer }) => {
   const ile = uniesie(STARTOWA).ostroznie;
   await page.goto('/');
-  await zMenu(page, 'Ile jeszcze uniesie');
+  await ileUniesie(page);
   await expect(odpowiedz(page)).toHaveText(`Uniesie jeszcze ${pl(ile, 1)} kN/m`);
   await expect(page.getByText(`${pl(Math.floor((ile * 1000) / 9.81), 0)} kg na metr belki`)).toBeVisible();
   await page.getByRole('button', { name: 'Wstaw do belki' }).click();
@@ -35,7 +35,7 @@ test('istniejąca belka z nieznanym betonem dostaje wynik ostrożny i prawdopodo
   await page.goto('/');
   await otworzGrupe(page, 'Obciążenia');
   await wpisz(page.getByRole('textbox', { name: 'Słup na belce, wartość, kN' }), '1');
-  await zMenu(page, 'Ile jeszcze uniesie');
+  await ileUniesie(page);
   await expect(odpowiedz(page)).toHaveText(`Uniesie jeszcze ${pl(uniesie(lekka).ostroznie, 1)} kN/m`);
   await page.getByRole('checkbox', { name: 'Belka już stoi' }).check();
   await page.getByRole('combobox', { name: 'Beton' }).click();

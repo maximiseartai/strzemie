@@ -2,7 +2,7 @@
 import { useEffect } from 'react';
 import { flushSync } from 'react-dom';
 import { Collapsible } from '@base-ui/react/collapsible';
-import { ChevronDown, TriangleAlert } from 'lucide-react';
+import { Flame, Thermometer, X } from 'lucide-react';
 import { KLASY_R, POZAR_PO_WLACZENIU, type AnalizaPozarowa, type KlasaR, type Model, type Projekt, type Uwaga, type UstawieniaPozaru } from '@strzemie/silnik';
 import { zapis } from '../format.ts';
 import { KRUSZYWO, nazwaKlasy, okolo, STRONY } from '../pozar/slowa.ts';
@@ -13,7 +13,7 @@ import { useProjekt } from '../stan/projekt.ts';
 import { otworz, useWidok } from '../stan/widok.ts';
 import { Przycisk } from '../ui/index.tsx';
 import { bez, edytuj, zmienRaz } from './edycja.ts';
-import { Pole, PoleWyboru, TrescUwagi, Wiecej } from './pola.tsx';
+import { NaglowekGrupy, Pole, PoleWyboru, TrescUwagi, Wiecej } from './pola.tsx';
 import css from './dane.module.css';
 
 /** Najczęstsze wymaganie dla belki w budynku. Stoi w nazwie przycisku, więc nikt nie dostaje go po cichu. */
@@ -33,7 +33,7 @@ export function WejsciePozaru() {
     flushSync(() => otworz('pozar'));
     document.getElementById(ID_WIERSZA)?.focus({ preventScroll: true });
   };
-  return <Przycisk onClick={wlacz}>Sprawdź pożar, {nazwaKlasy(POCZATKOWA)}</Przycisk>;
+  return <Przycisk znak={Flame} onClick={wlacz}>Sprawdź pożar, {nazwaKlasy(POCZATKOWA)}</Przycisk>;
 }
 
 export function Pozar() {
@@ -55,10 +55,7 @@ function Wiersz({ pozar, otwarty }: { pozar: UstawieniaPozaru; otwarty: boolean 
     <Collapsible.Root render={<section />} open={otwarty} onOpenChange={(o) => otworz(o ? 'pozar' : null)}>
       <h2 className={css.naglowekGrupy}>
         <Collapsible.Trigger id={ID_WIERSZA} className={css.przelacznikGrupy}>
-          <span className={css.nazwaGrupy}>Pożar</span>
-          {uwagi.length > 0 && !otwarty ? <TriangleAlert size={14} aria-label={`uwagi: ${uwagi.length}`} className={css.znakUwagi} /> : null}
-          <span className={css.streszczenie}>{nazwaKlasy(pozar.wymagana)}</span>
-          <ChevronDown size={16} aria-hidden className={css.strzalka} />
+          <NaglowekGrupy znak={Flame} nazwa="Pożar" streszczenie={nazwaKlasy(pozar.wymagana)} uwag={otwarty ? 0 : uwagi.length} />
         </Collapsible.Trigger>
       </h2>
       <Collapsible.Panel className={css.panelGrupy}>
@@ -79,7 +76,7 @@ function Wiersz({ pozar, otwarty }: { pozar: UstawieniaPozaru; otwarty: boolean 
             <PoleWyboru nazwa="Kruszywo" wartosc={pozar.kruszywo} opcje={opcje(KRUSZYWO)} onZmiana={(kruszywo) => zmienRaz(zPozarem({ kruszywo }))} />
             <PoleWyboru nazwa="Pręty walcowane" wartosc={walcowanie(pozar.stalNaZimno)} opcje={WALCOWANIE} onZmiana={(w) => zmienRaz(zPozarem({ stalNaZimno: w === 'gatunek' ? null : w === 'zimno' }))} />
           </Wiecej>
-          <Przycisk onClick={() => { zmienRaz((p) => bez(p, 'pozar')); otworz(null); }}>Nie sprawdzaj pożaru</Przycisk>
+          <Przycisk znak={X} onClick={() => { zmienRaz((p) => bez(p, 'pozar')); otworz(null); }}>Nie sprawdzaj pożaru</Przycisk>
         </div>
       </Collapsible.Panel>
     </Collapsible.Root>
@@ -101,7 +98,7 @@ function Wynik({ model, pozar, wymagana, wOdpowiedzi }: { model: Model; pozar: A
   return (
     <>
       {wOdpowiedzi || wUwadze ? null : <p className={css.wartosc}><span className={css.etykieta}>Wytrzyma</span><b>{okolo(pozar.czas)}</b></p>}
-      <Przycisk onClick={() => pokazOgien(model, pozar)}>Zobacz, jak się nagrzewa</Przycisk>
+      <Przycisk znak={Thermometer} onClick={() => pokazOgien(model, pozar)}>Zobacz, jak się nagrzewa</Przycisk>
     </>
   );
 }

@@ -11,26 +11,17 @@
   padding: 0 var(--brzeg) var(--o-4);
 }
 
-/* Podpis i pole czyta się jak jedno zdanie, więc stoją obok siebie. Po prawej jest przycisk zamykania, więc wiersz zostaje na górze. */
+/* Co widać i w którym miejscu belki. Zostaje na górze, gdy przewijają się tabele. */
 .sterowanie {
   position: sticky;
   z-index: 1;
   top: 0;
+  display: grid;
+  gap: var(--o-2);
   /* Trochę szerzej niż treść, bo wygładzony brzeg liter wystaje poza nią i byłoby go widać obok nagłówka. */
   margin: 0 calc(-1 * var(--o-1));
-  padding: var(--o-2) var(--o-1);
+  padding: var(--o-1) var(--o-1) var(--o-2);
   background: var(--tlo);
-}
-.sterowanie > :first-child {
-  display: inline-grid;
-  grid-template-columns: auto 6rem;
-}
-.sterowanie > [role='group'] {
-  margin-top: var(--o-2);
-}
-.sterowanie label,
-.sterowanie span {
-  color: var(--tekst);
 }
 
 /* ---- Rysunek ---- */
@@ -340,14 +331,6 @@
   text-align: left;
 }
 
-.przyciski {
-  display: flex;
-  flex-wrap: wrap;
-  align-self: start;
-  gap: 0 var(--o-4);
-  margin-top: var(--o-2);
-}
-
 @media (hover: hover) and (pointer: fine) {
   .wiersz:hover:not([data-zaznaczony]) {
     background: color-mix(in oklab, var(--tekst) 5%, var(--tlo));
@@ -355,7 +338,7 @@
 }
 
 /* Pod bryłą w średnim oknie rysunek i tabele stoją obok siebie. */
-@container (min-width: 30em) {
+@container (min-width: 36em) {
   .panel {
     grid-template: 'sterowanie sterowanie' auto 'rysunek przyciski' auto / minmax(0, 20rem) minmax(0, 1fr);
     align-content: start;

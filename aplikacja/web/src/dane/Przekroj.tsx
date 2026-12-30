@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from 'react';
 import { geometriaPrzekroju, idKsztaltu, zPrzekrojem, type IdKsztaltu, type Projekt, type Przekroj as TPrzekroj } from '@strzemie/silnik';
+import { FlipHorizontal2, GitCompare } from 'lucide-react';
 import { otworzPorownanie } from '../porownanie/index.tsx';
 import {
   bledyWymiarow, granice, nowyKsztalt, pochodzenie, przeciagnietyWymiar, przelaczWymiary, wymiar, zWymiarem, type KluczWymiaru,
@@ -7,7 +8,7 @@ import {
 import WyborKsztaltu from '../przekroj/WyborKsztaltu.tsx';
 import WymiaryPrzekroju from '../przekroj/WymiaryPrzekroju.tsx';
 import { useProjekt, zakonczGest } from '../stan/projekt.ts';
-import { Dymek, Przycisk, Segmenty } from '../ui/index.tsx';
+import { Dymek, Przycisk, Przyciski, Segmenty } from '../ui/index.tsx';
 import { edytuj, zmienRaz } from './edycja.ts';
 import { SREDNICE } from './opisy.ts';
 import { Pole, PoleWyboru, Uwagi, Wiecej, Zaznacznik } from './pola.tsx';
@@ -55,6 +56,7 @@ export default function Przekroj() {
   const skad = pochodzenie(s);
   const bezPolek = s.ksztalt === 'prostokat' || s.ksztalt === 'trapezowy';
   const [glowna, drugi, ...reszta] = POLA[idKsztaltu(s)];
+  const porownaj = <Przycisk znak={GitCompare} onClick={() => otworzPorownanie('ksztalt')}>Porównaj kształty</Przycisk>;
   const informacje = <Uwagi miejsce="grupa:przekroj" tylko="informacja" />;
 
   const wpisz = (klucz: KluczWymiaru, wartosc: number) => edytuj(`przekroj:${klucz}`, (p) => {
@@ -75,9 +77,7 @@ export default function Przekroj() {
 
   return (
     <>
-      <WyborKsztaltu wartosc={idKsztaltu(s)} onZmiana={(id) => zmienRaz((p) => zPrzekrojem(p, nowyKsztalt(p.przekroj, id)))}>
-        <Przycisk onClick={() => otworzPorownanie('ksztalt')}>Porównaj</Przycisk>
-      </WyborKsztaltu>
+      <div className={css.calaSzerokosc}><WyborKsztaltu wartosc={idKsztaltu(s)} onZmiana={(id) => zmienRaz((p) => zPrzekrojem(p, nowyKsztalt(p.przekroj, id)))} /></div>
       {skad ? (
         <>
           <Segmenty nazwa="Wymiary nowego kształtu" wartosc={skad.wymiary ?? ''} opcje={WYMIARY} onZmiana={(v) => zmienRaz((p) => zPrzekrojem(p, przelaczWymiary(p.przekroj, v === 'typowe' ? v : 'beton')))} />
@@ -104,10 +104,10 @@ export default function Przekroj() {
           <Zaznacznik nazwa="Usztywniony stropem" wartosc={s.usztywniony} uwagi="przekroj.usztywniony" onZmiana={(usztywniony) => zmienRaz(zPrzekroju(() => ({ ...s, usztywniony })))} />
         </>
       ) : null}
-      {bezPolek ? null : (
-        <Wiecej key={s.ksztalt} pola={['zbrojenie.polki', ...(RZADSZE[s.ksztalt] ?? []).map(([klucz]) => `przekroj.${klucz}`)]}>
+      {bezPolek ? <Przyciski>{porownaj}</Przyciski> : (
+        <Wiecej key={s.ksztalt} obok={porownaj} pola={['zbrojenie.polki', ...(RZADSZE[s.ksztalt] ?? []).map(([klucz]) => `przekroj.${klucz}`)]}>
           {(RZADSZE[s.ksztalt] ?? []).map(([klucz, nazwa]) => pole(klucz, nazwa))}
-          {s.ksztalt === 'katowy' ? <Przycisk onClick={() => zmienRaz(zPrzekroju(() => ({ ...s, strona: s.strona === 'prawa' ? 'lewa' : 'prawa' })))}>Przełóż półkę na drugą stronę</Przycisk> : null}
+          {s.ksztalt === 'katowy' ? <Przycisk znak={FlipHorizontal2} onClick={() => zmienRaz(zPrzekroju(() => ({ ...s, strona: s.strona === 'prawa' ? 'lewa' : 'prawa' })))}>Przełóż półkę na drugą stronę</Przycisk> : null}
           <PretyWPolkach />
           {informacje}
         </Wiecej>

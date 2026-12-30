@@ -1,5 +1,6 @@
 /** Ile jeszcze uniesie belka: jedno pytanie, jedna liczba i miejsce, które ją ogranicza. */
 import { lazy, Suspense, useMemo } from 'react';
+import { ZPaskami } from '../powloka/Paski.tsx';
 import { useProjekt } from '../stan/projekt.ts';
 import Odpowiedz from './Odpowiedz.tsx';
 import Pytanie from './Pytanie.tsx';
@@ -19,14 +20,10 @@ export default function Uniesie() {
   }, [projekt, stan]);
   const gotowe = usePraca('uniesie', zadanie);
   return (
-    <div className={css.strona}>
-      <div className={css.kolumna}>
-        <Odpowiedz projekt={projekt} zadanie={zadanie} gotowe={gotowe} />
-        <Pytanie projekt={projekt} />
-      </div>
+    <ZPaskami strona srodek="bryla" kolumna={<><Odpowiedz projekt={projekt} zadanie={zadanie} gotowe={gotowe} /><Pytanie projekt={projekt} /></>}>
       <div className={css.scena}>
         <Suspense fallback={null}><Belka projekt={projekt} pytanie={zadanie?.pytanie ?? null} odpowiedz={zadanie && (gotowe?.wynik?.glowna ?? null)} /></Suspense>
       </div>
-    </div>
+    </ZPaskami>
   );
 }

@@ -1,6 +1,7 @@
 /** Wykresy M, V, T i ugięcia jeden pod drugim, na tej samej osi x co schemat. */
 import { useMemo, useRef, useState } from 'react';
 import type { Analiza, Projekt } from '@strzemie/silnik';
+import { Table2 } from 'lucide-react';
 import { zJednostka } from '../format.ts';
 import { useOsX } from '../os-x.ts';
 import { useAnaliza, useRzut } from '../stan/analiza.ts';
@@ -16,6 +17,7 @@ import { Tabela } from './Tabela.tsx';
 import { Wykres } from './Wykres.tsx';
 import { rozdzielWysokosc, WYS_OSI } from './wysokosci.ts';
 import css from './wykresy.module.css';
+import { ZnakWykresow } from '../ui/znaki.tsx';
 
 /** `miejsce` to wysokość okna pod schematem, px. */
 export default function Wykresy({ miejsce }: { miejsce: number }) {
@@ -37,7 +39,7 @@ function Zestaw({ projekt, analiza, miejsce }: { projekt: Projekt; analiza: Anal
   const wysokosci = useMemo(() => rozdzielWysokosc(miejsce, dane.map((d) => d.wielkosc)), [miejsce, wielkosci]);
 
   // Przycisk leży na polu kursora, które przechwytuje wskaźnik i zabrałoby mu kliknięcie.
-  const przelacznik = <Przycisk onPointerDown={(e) => e.stopPropagation()} onClick={() => ustawTabele(!tabela)}>{tabela ? 'Wykresy' : 'Tabela'}</Przycisk>;
+  const przelacznik = <Przycisk znak={tabela ? ZnakWykresow : Table2} onPointerDown={(e) => e.stopPropagation()} onClick={() => ustawTabele(!tabela)}>{tabela ? 'Wykresy' : 'Tabela'}</Przycisk>;
   if (tabela) {
     return (
       <div className={css.zestaw}>

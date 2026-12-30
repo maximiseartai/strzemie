@@ -5,7 +5,8 @@ import { otworz, useWidok, type GrupaDanych } from '../stan/widok.ts';
 
 /** W tej kolejności stoją w panelu i tak prowadzi przez nie Enter. */
 export const KOLEJNOSC: readonly GrupaDanych[] = ['belka', 'przekroj', 'materialy', 'zbrojenie', 'obciazenia'];
-export const KLAWISZ_GRUPY: Record<GrupaDanych, string> = { belka: 'B', przekroj: 'P', materialy: 'M', zbrojenie: 'Z', obciazenia: 'O' };
+/** Pierwszą literę pokazuje dymek. Druga to dawna nazwa grupy i dalej działa. */
+export const KLAWISZE_GRUPY: Record<GrupaDanych, readonly [string, string?]> = { belka: ['D', 'B'], przekroj: ['K', 'P'], materialy: ['M'], zbrojenie: ['Z'], obciazenia: ['O'] };
 
 /** Dopiero po rozwinięciu grupy pole ma swoje miejsce i można do niego przewinąć. */
 const ROZWIJANIE_MS = 240;
@@ -59,7 +60,7 @@ function czekaNaLitere(cel: EventTarget | null, litera: string): boolean {
 function literaGrupy(e: KeyboardEvent): void {
   if (e.metaKey || e.ctrlKey || e.altKey || e.isComposing || useWidok.getState().strona !== 'belka') return;
   const litera = e.key.toUpperCase();
-  const id = KOLEJNOSC.find((g) => KLAWISZ_GRUPY[g] === litera);
+  const id = KOLEJNOSC.find((g) => KLAWISZE_GRUPY[g].includes(litera));
   if (!id || czekaNaLitere(e.target, litera)) return;
   e.preventDefault();
   e.stopPropagation();

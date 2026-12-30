@@ -83,11 +83,11 @@ test('kto pominął pytanie, następnym razem od razu widzi pęknięcie i może 
 
 test('belka utwierdzona w obu ścianach też pęka na oczach, zamiast zostawić pustą stronę', async ({ page }) => {
   await page.goto('/');
-  await otworzGrupe(page, 'Belka');
+  await otworzGrupe(page, 'Długość i podpory');
   for (const p of ['A', 'B']) {
     await page.getByRole('button', { name: new RegExp(`^Podpora ${p}, `) }).click();
-    await page.getByRole('combobox', { name: 'Rodzaj' }).click();
-    await page.getByRole('option', { name: 'Utwierdzenie', exact: true }).click();
+    await page.getByRole('combobox', { name: 'Rodzaj podpory' }).click();
+    await page.getByRole('option', { name: /^Utwierdzenie\s*Trzyma/ }).click();
   }
   await zamknijGrupe(page);
   await otworzGrupe(page, 'Obciążenia');

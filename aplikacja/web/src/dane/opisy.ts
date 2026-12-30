@@ -160,12 +160,12 @@ export const STRESZCZENIE: Record<IdGrupy, (p: Projekt) => string> = {
 };
 
 export const NAZWA_GRUPY: Record<IdGrupy, string> = {
-  belka: 'Belka',
-  przekroj: 'Przekrój',
+  belka: 'Długość i podpory',
+  przekroj: 'Kształt',
   materialy: 'Materiały',
   zbrojenie: 'Zbrojenie',
   obciazenia: 'Obciążenia',
-  zalozenia: 'Założenia',
+  zalozenia: 'Norma',
 };
 
 const WYCINEK: Record<IdGrupy, (p: Projekt) => unknown> = {

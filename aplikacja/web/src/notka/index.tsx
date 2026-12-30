@@ -2,7 +2,7 @@
 import { useLayoutEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { Dialog } from '@base-ui/react/dialog';
 import { Popover } from '@base-ui/react/popover';
-import { ChevronDown, X } from 'lucide-react';
+import { Files, Printer, X } from 'lucide-react';
 import type { Projekt, Sprawdzenie, WynikAnalizy } from '@strzemie/silnik';
 import { widoczny } from '../powloka/werdykt.ts';
 import { useAnaliza } from '../stan/analiza.ts';
@@ -58,7 +58,7 @@ function Zawartosc() {
       <header className={css.pasek}>
         <Dialog.Title className={css.tytul}>Notka</Dialog.Title>
         <Popover.Root>
-          <Popover.Trigger render={<Przycisk wariant="rozwija">Więcej stron<ChevronDown size={16} aria-hidden /></Przycisk>} />
+          <Popover.Trigger render={<Przycisk znak={Files} rozwija>Więcej stron</Przycisk>} />
           <Popover.Portal>
             <Popover.Positioner positionMethod="fixed" className={`${NAKLADKA.warstwa} ${css.nakladka}`} align="end" sideOffset={6} collisionPadding={8}>
               <Popover.Popup className={`${NAKLADKA.menu} ${css.wiecej}`} aria-label="Więcej stron">
@@ -68,8 +68,8 @@ function Zawartosc() {
             </Popover.Positioner>
           </Popover.Portal>
         </Popover.Root>
-        <Przycisk wariant="glowny" onClick={() => window.print()}>Drukuj</Przycisk>
-        <Dialog.Close render={<Przycisk data-ikona="" aria-label="Zamknij notkę"><X size={16} aria-hidden /></Przycisk>} />
+        <Przycisk znak={Printer} wariant="glowny" onClick={() => window.print()}>Drukuj</Przycisk>
+        <Dialog.Close render={<Przycisk znak={X} aria-label="Zamknij notkę" />} />
       </header>
       <div ref={stol} className={css.stol} tabIndex={0} role="region" aria-label="Podgląd notki">
         <div className={css.kartki} data-rysunek="" style={{ zoom: skala }}>

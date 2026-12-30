@@ -58,13 +58,16 @@ export const przekroczone = (sprawdzenia: readonly Sprawdzenie[]): Sprawdzenie[]
 /** To, co bada próba do zniszczenia. O prętach wyrwanych z podpory, docisku i pożarze nic nie wie. */
 const BADANE = /^(zginanie|scinanie|skrecanie|scinanieISkrecanie)$/;
 
-/** `niePeka` = próba na średnich wytrzymałościach mówi, że belka uniesie obecne obciążenie. */
+/**
+ * `niePeka` = próba na średnich wytrzymałościach mówi, że belka uniesie obecne obciążenie. `bezZapasu` zostawia samo „spełnia normę”: obok próby,
+ * która mówi, ile razy więcej belka uniosła naprawdę, zapas z normy wyglądałby na drugą odpowiedź na to samo pytanie.
+ */
 export function odpowiedz(
-  { sprawdzenia, zapas, niePeka = false }: { sprawdzenia: readonly Sprawdzenie[]; zapas: Pick<Zapas, 'mnoznik'>; niePeka?: boolean },
+  { sprawdzenia, zapas, niePeka = false, bezZapasu = false }: { sprawdzenia: readonly Sprawdzenie[]; zapas: Pick<Zapas, 'mnoznik'>; niePeka?: boolean; bezZapasu?: boolean },
 ): Odpowiedz {
   const przekroczoneWarunki = przekroczone(sprawdzenia);
   const [przekroczony = null] = przekroczoneWarunki;
-  if (!przekroczony) return { zdanie: Number.isFinite(zapas.mnoznik) ? `Belka wytrzyma, ${zapasSlowami(zapas.mnoznik)}` : 'Belka nie jest obciążona', przekroczony };
+  if (!przekroczony) return { zdanie: !Number.isFinite(zapas.mnoznik) ? 'Belka nie jest obciążona' : bezZapasu ? 'Belka spełnia normę' : `Belka wytrzyma, ${zapasSlowami(zapas.mnoznik)}`, przekroczony };
   const zdanie = ((): string => {
     switch (skutek(przekroczony)) {
       case 'niePoliczymy': return 'Tą metodą nie da się jej policzyć';
@@ -78,6 +81,12 @@ export function odpowiedz(
     }
   })();
   return { zdanie, przekroczony };
+}
+
+/** To samo zdanie obok nazwy belki, więc bez jej powtarzania. */
+export function krotko(zdanie: string): string {
+  const bez = zdanie.replace(/^Belka /, '').replace(/, choć .*$/, '');
+  return bez.charAt(0).toLocaleUpperCase('pl') + bez.slice(1);
 }
 
 /** Co dokładnie znaczy zapas: które obciążenia rosną, o ile i co wyczerpie się pierwsze. null = nie ma o czym mówić. */

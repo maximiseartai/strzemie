@@ -1,4 +1,5 @@
-/** Jedno stałe miejsce na rzeczy, których początkujący nie potrzebuje: stany obciążeń, normę i dane do arkusza. */
+/** Zakładka „Norma”: rzeczy, których początkujący nie potrzebuje. Stany obciążeń, współczynniki i dane do arkusza. */
+import { Download, ListChecks } from 'lucide-react';
 import type { IdStanu, Sprawdzenie } from '@strzemie/silnik';
 import { nazwaPliku } from '../api/klient.ts';
 import { pobierzPlik } from '../api/zapis.ts';
@@ -9,9 +10,9 @@ import { csvBelki, type Odmiana } from '../notka/csv.ts';
 import { useAnaliza } from '../stan/analiza.ts';
 import { useProjekt } from '../stan/projekt.ts';
 import { pokazObliczenia, useWidok } from '../stan/widok.ts';
-import { Przycisk } from '../ui/index.tsx';
+import { Przycisk, Przyciski } from '../ui/index.tsx';
 import { NAZWA_SKUTKU } from '../wykresy/serie.ts';
-import css from './specjalista.module.css';
+import css from './norma.module.css';
 
 const STANY: readonly { wartosc: IdStanu; etykieta: string; opis: string }[] = [
   { wartosc: 'teraz', etykieta: 'Jak położone', opis: 'bez współczynników' },
@@ -20,7 +21,7 @@ const STANY: readonly { wartosc: IdStanu; etykieta: string; opis: string }[] = [
   { wartosc: 'quasiStala', etykieta: 'Quasi-stałe', opis: 'przez większość czasu' },
 ];
 
-export default function Specjalista() {
+export default function Norma() {
   const wynik = useAnaliza();
   const stan = useWidok((s) => s.stan);
   const projekt = useProjekt((s) => s.projekt);
@@ -29,18 +30,17 @@ export default function Specjalista() {
   };
   return (
     <DostawcaUwag>
-      <div className={css.specjalista}>
-        <h2>Dla specjalisty</h2>
+      <div className={css.norma}>
         <PoleWyboru nazwa="Pokazuj obciążenia" wartosc={stan} opcje={STANY} onZmiana={(s) => useWidok.setState({ stan: s })} />
         {wynik.ok ? <Konstrukcyjne sprawdzenia={wynik.analiza.sprawdzenia} /> : null}
         <Zalozenia />
         {wynik.ok ? (
           <>
             <h3>Tabela wyników</h3>
-            <div className={css.przyciski}>
-              <Przycisk onClick={() => zapisz('excel')}>Do polskiego Excela</Przycisk>
-              <Przycisk onClick={() => zapisz('kropka')}>CSV z kropką</Przycisk>
-            </div>
+            <Przyciski>
+              <Przycisk znak={Download} onClick={() => zapisz('excel')}>Do polskiego Excela</Przycisk>
+              <Przycisk znak={Download} onClick={() => zapisz('kropka')}>CSV z kropką</Przycisk>
+            </Przyciski>
           </>
         ) : null}
       </div>
@@ -56,7 +56,7 @@ function Konstrukcyjne({ sprawdzenia }: { sprawdzenia: readonly Sprawdzenie[] })
   return (
     <div className={css.wiersz}>
       <span>Warunki konstrukcyjne</span>
-      <Przycisk onClick={() => pokazObliczenia(najgorszy.id)}>{zle === 0 ? 'Spełnione' : `${zle} ${odmiana(zle, 'przekroczony', 'przekroczone', 'przekroczonych')}`}</Przycisk>
+      <Przycisk znak={ListChecks} onClick={() => pokazObliczenia(najgorszy.id)}>{zle === 0 ? 'Spełnione' : `${zle} ${odmiana(zle, 'przekroczony', 'przekroczone', 'przekroczonych')}`}</Przycisk>
     </div>
   );
 }

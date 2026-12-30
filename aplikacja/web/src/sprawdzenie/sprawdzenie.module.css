@@ -1,50 +1,41 @@
-/* Układ widoku belki: z lewej zdanie i wiersze z wartością, z prawej jedna duża rzecz. */
-.strona {
-  display: grid;
-  grid-template: minmax(0, 1fr) / var(--szer-kolumny) minmax(0, 1fr);
-  height: 100%;
-}
-.kolumna {
-  overflow-y: auto;
-  padding: var(--o-2) 0 var(--o-4);
-  scrollbar-width: thin;
-}
 .zdanie {
   padding: 0 var(--brzeg) var(--o-3);
   font-size: var(--t-3);
   line-height: 1.15;
   letter-spacing: -0.015em;
 }
+/* Wiersze takie same jak w danych belki. */
 .czesci button {
   display: flex;
   align-items: center;
-  justify-content: space-between;
   gap: var(--o-2);
-  width: 100%;
+  width: calc(100% - 2 * var(--o-2));
   min-height: var(--wiersz);
-  padding: 0 var(--brzeg);
+  margin: 0 var(--o-2);
+  padding: 0 calc(var(--brzeg) - var(--o-2));
   border: 0;
+  border-radius: var(--r);
   background: transparent;
   text-align: left;
+  transition: background-color 120ms ease;
 }
 .czesci button:focus-visible {
   outline-offset: -2px;
 }
-.czesci span:first-child {
+.czesci svg {
+  flex-shrink: 0;
+  width: var(--znak);
+  height: var(--znak);
   color: var(--tekst-2);
 }
 .czesci span:last-child {
+  flex: 1;
+  color: var(--tekst-2);
   font-variant-numeric: tabular-nums;
-  text-decoration: underline;
-  text-decoration-color: color-mix(in oklab, var(--tekst) 50%, var(--tlo));
-  text-underline-offset: 0.25em;
+  text-align: right;
 }
-.czesci [aria-current] span:first-child {
-  color: var(--tekst);
-  font-weight: 600;
-}
-.czesci [aria-current] span:last-child {
-  text-decoration: none;
+.czesci [aria-current] {
+  background: color-mix(in oklab, var(--tekst) 15%, var(--tlo));
 }
 .dowod {
   container-type: inline-size;
@@ -52,9 +43,10 @@
   display: grid;
   align-content: start;
   gap: var(--o-3);
+  height: 100%;
   overflow-y: auto;
   overscroll-behavior: contain;
-  padding: var(--o-2) var(--brzeg) var(--o-5) 0;
+  padding: var(--o-3) var(--brzeg) var(--o-5);
   scrollbar-width: thin;
 }
 .dowod > :not(.wykres) {
@@ -465,14 +457,11 @@
 
 /* Na telefonie cała strona przewija się razem: zdanie, wejścia, a pod nimi to, co wybrano. */
 @media (max-width: 47.99em) {
-  .strona {
-    display: block;
-    height: auto;
-  }
-  .kolumna {
-    padding: 0 0 var(--o-3);
+  .czesci {
+    padding-bottom: var(--o-3);
   }
   .dowod {
+    height: auto;
     padding: 0 var(--brzeg) var(--o-5);
     overflow: visible;
   }
@@ -483,7 +472,9 @@
   }
 }
 @media (hover: hover) and (pointer: fine) {
-  .czesci button:not([aria-current]):hover span:last-child,
+  .czesci button:not([aria-current]):hover {
+    background: color-mix(in oklab, var(--tekst) 5%, var(--tlo));
+  }
   .odnosnik:hover {
     text-decoration-color: currentColor;
   }

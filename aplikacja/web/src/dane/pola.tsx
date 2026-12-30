@@ -3,18 +3,20 @@ import { createContext, useContext, useEffect, useMemo, useRef, useState, type R
 import { Collapsible } from '@base-ui/react/collapsible';
 import { Field } from '@base-ui/react/field';
 import { NumberField } from '@base-ui/react/number-field';
-import { ChevronDown, CircleAlert, Info, RotateCcw, TriangleAlert } from 'lucide-react';
+import { ChevronRight, CircleAlert, Ellipsis, Info, RotateCcw, Trash2, TriangleAlert } from 'lucide-react';
 import type { Uwaga } from '@strzemie/silnik';
 import { Tekst } from '../obliczenia/Tekst.tsx';
 import { useAnaliza } from '../stan/analiza.ts';
 import { zakonczGest } from '../stan/projekt.ts';
 import { useWidok, zaznacz, type GrupaDanych, type Zaznaczenie } from '../stan/widok.ts';
-import { Dymek, POLE, PoleLiczbowe, Przycisk, Wybor } from '../ui/index.tsx';
+import { Dymek, KRESKA, type OpcjaWyboru, POLE, PoleLiczbowe, Przycisk, Przyciski, Wybor } from '../ui/index.tsx';
 import { useCel } from './cel.ts';
 import { usun, zmienRaz } from './edycja.ts';
-import { KLAWISZ_GRUPY } from './klawiatura.ts';
+import { ZNAK_GRUPY } from './ikony.tsx';
+import { KLAWISZE_GRUPY } from './klawiatura.ts';
 import { grupaPola, rozdzielUwagi } from './uwagi.ts';
 import css from './dane.module.css';
+import type { Znak } from '../ui/znaki.tsx';
 
 const UwagiKontekst = createContext<ReadonlyMap<string, Uwaga[]>>(new Map());
 /** Czy belka zgina się w dwóch płaszczyznach albo ma siłę podłużną. */
@@ -59,12 +61,9 @@ export function Grupa({ id, nazwa, streszczenie, otwarta, onZmiana, children }: 
   return (
     <Collapsible.Root render={<section data-grupa={id} />} open={otwarta} onOpenChange={onZmiana}>
       <h2 className={css.naglowekGrupy}>
-        <Dymek tresc={`Klawisz ${KLAWISZ_GRUPY[id]}`}>
-          <Collapsible.Trigger className={css.przelacznikGrupy} aria-keyshortcuts={KLAWISZ_GRUPY[id]}>
-            <span className={css.nazwaGrupy}>{nazwa}</span>
-            {ukryte > 0 ? <TriangleAlert size={14} aria-label={`uwagi: ${ukryte}`} className={css.znakUwagi} /> : null}
-            <span className={css.streszczenie}>{streszczenie}</span>
-            <ChevronDown size={16} aria-hidden className={css.strzalka} />
+        <Dymek tresc={`Klawisz ${KLAWISZE_GRUPY[id][0]}`}>
+          <Collapsible.Trigger className={css.przelacznikGrupy} aria-keyshortcuts={KLAWISZE_GRUPY[id].join(' ')}>
+            <NaglowekGrupy znak={ZNAK_GRUPY[id]} nazwa={nazwa} streszczenie={streszczenie} uwag={ukryte} />
           </Collapsible.Trigger>
         </Dymek>
       </h2>
@@ -78,6 +77,19 @@ export function Grupa({ id, nazwa, streszczenie, otwarta, onZmiana, children }: 
   );
 }
 
+/** Wiersz danych: znak, nazwa i bieżąca wartość, a przy otwartej grupie sama nazwa. Tak samo wygląda pożar, który dochodzi dopiero po włączeniu. */
+export function NaglowekGrupy({ znak: Znak, nazwa, streszczenie, uwag }: { znak: Znak; nazwa: string; streszczenie: string; uwag: number }) {
+  return (
+    <>
+      <Znak className={css.znakGrupy} strokeWidth={KRESKA} />
+      <span className={css.nazwaGrupy}>{nazwa}</span>
+      {uwag > 0 ? <TriangleAlert size={16} aria-label={`uwagi: ${uwag}`} className={css.znakUwagi} /> : null}
+      <span className={css.streszczenie}>{streszczenie}</span>
+      <ChevronRight size={16} className={css.strzalka} />
+    </>
+  );
+}
+
 /** Informacje o tym, jak program liczy. Nic nie trzeba z nimi robić, więc czekają, aż ktoś o nie zapyta. */
 export function JakLiczymy({ miejsce }: { miejsce: string }) {
   const sa = useContext(UwagiKontekst).get(miejsce)?.some((u) => u.poziom === 'informacja');
@@ -85,14 +97,14 @@ export function JakLiczymy({ miejsce }: { miejsce: string }) {
   if (!sa) return null;
   return (
     <>
-      <Przycisk aria-expanded={otwarte} onClick={() => ustaw(!otwarte)}>Jak to liczymy</Przycisk>
+      <Przycisk znak={Info} aria-expanded={otwarte} onClick={() => ustaw(!otwarte)}>Jak to liczymy</Przycisk>
       {otwarte ? <Uwagi miejsce={miejsce} tylko="informacja" /> : null}
     </>
   );
 }
 
-/** Rzadziej zmieniane pola. Otwiera się samo, gdy któreś z nich ma uwagę albo gdy prowadzi do niego wynik, bo nie mogą zniknąć pod przyciskiem. */
-export function Wiecej({ pola, children }: { pola: readonly string[]; children: ReactNode }) {
+/** Rzadziej zmieniane pola. `obok` to przyciski, które stoją z „Więcej” w jednym rzędzie. Otwiera się samo, gdy któreś z nich ma uwagę albo gdy prowadzi do niego wynik, bo nie mogą zniknąć pod przyciskiem. */
+export function Wiecej({ pola, obok, children }: { pola: readonly string[]; obok?: ReactNode; children: ReactNode }) {
   const uwagi = useContext(UwagiKontekst);
   const [chce, ustaw] = useState(false);
   const cel = useCel((s) => s.pole !== null && pola.includes(s.pole));
@@ -100,7 +112,7 @@ export function Wiecej({ pola, children }: { pola: readonly string[]; children: 
   const otwarte = chce || pola.some((p) => uwagi.has(p));
   return (
     <Collapsible.Root open={otwarte} onOpenChange={ustaw}>
-      <Collapsible.Trigger render={<Przycisk />}>{otwarte ? 'Mniej' : 'Więcej'}</Collapsible.Trigger>
+      <Przyciski>{obok}<Collapsible.Trigger render={<Przycisk znak={Ellipsis}>Więcej</Przycisk>} /></Przyciski>
       <Collapsible.Panel className={css.panelGrupy}><div className={css.wiecejPol}>{children}</div></Collapsible.Panel>
     </Collapsible.Root>
   );
@@ -136,6 +148,7 @@ export function Element({ zaznaczenie, zaznaczony, miejsce, nazwa, opis, pola, u
   return (
     <li ref={ref} className={css.element} data-zaznaczony={zaznaczony || undefined}>
       <div className={css.wiersz}>
+        {/* Strzałka stoi w kolumnie znaków, więc nazwa zaczyna się równo z nazwą grupy. */}
         <button
           type="button"
           className={css.nazwaElementu}
@@ -151,7 +164,7 @@ export function Element({ zaznaczenie, zaznaczony, miejsce, nazwa, opis, pola, u
             sasiad?.querySelector('button')?.focus();
           }}
         >
-          <span className={css.napis}>{nazwa}</span>
+          <ChevronRight size={16} className={css.strzalka} /><span className={css.napis}>{nazwa}</span>
         </button>
         {pola}
       </div>
@@ -161,7 +174,7 @@ export function Element({ zaznaczenie, zaznaczony, miejsce, nazwa, opis, pola, u
         <div className={css.szczegoly}>
           {children}
           {usunNazwa === null ? null : (
-            <Przycisk aria-label={usunNazwa} onClick={usunElement}>Usuń</Przycisk>
+            <Przycisk znak={Trash2} onClick={usunElement}>{usunNazwa}</Przycisk>
           )}
         </div>
       ) : null}
@@ -252,7 +265,7 @@ export function Liczba({ nazwa, jednostka, bezJednostki = false, wartosc, miejsc
 interface PropsPolaWyboru<T extends string> {
   nazwa: string;
   wartosc: T;
-  opcje: readonly { wartosc: T; etykieta: string; opis?: string }[];
+  opcje: readonly OpcjaWyboru<T>[];
   onZmiana: (v: T) => void;
   uwagi?: string;
 }
@@ -299,7 +312,7 @@ export function ZPowrotem({ pole = 'liczba', zmienione, domyslna, onPowrot, chil
   return (
     <div className={css.zPowrotem} data-pole={pole} data-zmienione={zmienione || undefined}>
       {children}
-      {zmienione ? <Przycisk ikona={`Wróć do wartości domyślnej: ${domyslna}`} onClick={onPowrot}><RotateCcw size={16} aria-hidden /></Przycisk> : null}
+      {zmienione ? <Przycisk znak={RotateCcw} ikona={`Wróć do wartości domyślnej: ${domyslna}`} onClick={onPowrot} /> : null}
     </div>
   );
 }

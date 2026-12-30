@@ -1,15 +1,15 @@
 import { memo, type ReactNode } from 'react';
 import { Menu } from '@base-ui/react/menu';
-import { X } from 'lucide-react';
+import { Plus, X } from 'lucide-react';
 import { geometriaPrzekroju, type Obciazenie, type Projekt, type RodzajObciazenia } from '@strzemie/silnik';
 import { zJednostka } from '../format.ts';
 import { kierunekObciazenia, maKierunek } from '../stan/kierunki.ts';
 import { useProjekt, zakonczGest } from '../stan/projekt.ts';
 import { useWidok } from '../stan/widok.ts';
 import { DodajStrop, WierszStropu } from '../strop/index.tsx';
-import { Dymek, NAKLADKA, Przycisk } from '../ui/index.tsx';
+import { Dodaj, Dymek, KRESKA, NAKLADKA, Przycisk, Przyciski } from '../ui/index.tsx';
 import { LIMITY, MIN_ODCINEK, NAZWA_RODZAJU, bez, dodaj, dodajObciazenie, edytuj, stropObciazenia, zmienObciazenie, zmienRaz } from './edycja.ts';
-import { IkonaObciazenia } from './ikony.tsx';
+import { ZNAK_OBCIAZENIA } from './ikony.tsx';
 import { OPCJE_POCHODZENIA, wartoscObciazenia } from './opisy.ts';
 import { Kierunek } from './Kierunek.tsx';
 import { Element, JakLiczymy, Liczba, Pole, PoleWyboru, Wiecej, Zaznacznik, usePrzestrzenna, useZaznaczony } from './pola.tsx';
@@ -34,11 +34,12 @@ export default function Obciazenia() {
           return obciazenia.findIndex((v) => stropObciazenia(v)?.id === strop.id) === i ? <WierszStropu key={strop.id} strop={strop} zaznaczone={zaznaczony} /> : null;
         })}
       </ul>
-      {obciazenia.length < LIMITY.obciazenia - 1 ? <DodajStrop /> : null}
-      {obciazenia.length < LIMITY.obciazenia ? <Dodaj /> : (
-        <p className={css.dopisek}>To już {LIMITY.obciazenia} obciążeń, więcej nie można dodać.</p>
-      )}
-      <WejsciePozaru />
+      {obciazenia.length < LIMITY.obciazenia ? null : <p className={css.dopisek}>To już {LIMITY.obciazenia} obciążeń, więcej nie można dodać.</p>}
+      <Przyciski>
+        {obciazenia.length < LIMITY.obciazenia ? <DodajObciazenie /> : null}
+        {obciazenia.length < LIMITY.obciazenia - 1 ? <DodajStrop /> : null}
+        <WejsciePozaru />
+      </Przyciski>
       {przestrzenna ? <JakLiczymy miejsce="grupa:obciazenia" /> : null}
     </>
   );
@@ -59,20 +60,19 @@ function CiezarWlasny() {
   );
 }
 
-function Dodaj() {
+function DodajObciazenie() {
   const dodajRodzaj = (rodzaj: RodzajObciazenia) =>
     dodaj('obciazenie', (p) => dodajObciazenie(p, rodzaj, useWidok.getState().xPrzypiety ?? p.belka.dlugosc / 2));
   return (
     <Menu.Root>
-      <Menu.Trigger render={<Przycisk>Dodaj obciążenie</Przycisk>} />
+      <Menu.Trigger render={<Przycisk znak={Plus} rozwija><Dodaj />Obciążenie</Przycisk>} />
       <Menu.Portal>
         <Menu.Positioner positionMethod="fixed" className={NAKLADKA.warstwa} sideOffset={4} align="start">
           <Menu.Popup className={NAKLADKA.menu}>
-            {RODZAJE.map((r) => (
-              <Menu.Item key={r} className={NAKLADKA.pozycja} onClick={() => dodajRodzaj(r)}>
-                <IkonaObciazenia rodzaj={r} />{NAZWA_RODZAJU[r]}
-              </Menu.Item>
-            ))}
+            {RODZAJE.map((r) => {
+              const Znak = ZNAK_OBCIAZENIA[r];
+              return <Menu.Item key={r} className={NAKLADKA.pozycja} onClick={() => dodajRodzaj(r)}><Znak strokeWidth={KRESKA} />{NAZWA_RODZAJU[r]}</Menu.Item>;
+            })}
           </Menu.Popup>
         </Menu.Positioner>
       </Menu.Portal>
@@ -186,19 +186,20 @@ function Szczegoly({ o, L }: { o: Obciazenie; L: number }): ReactNode {
                 <Liczba nazwa={`Oś ${i + 1}, odległość od pierwszej osi`} jednostka="m" wartosc={os.dx} miejsca={2} krok={0.1} min={0} max={60} onZmiana={(dx) => edytuj(gest(`dx${i}`), zOsia(i, { dx }))} />
                 <Liczba nazwa={`Oś ${i + 1}, nacisk`} jednostka="kN" wartosc={os.P} miejsca={1} krok={1} min={0.1} max={10_000} onZmiana={(P) => edytuj(gest(`P${i}`), zOsia(i, { P }))} />
                 {o.osie.length > 1 ? (
-                  <Przycisk ikona={`Usuń oś ${i + 1}`} onClick={() => zmienRaz(zOsiami(o.osie.filter((_, j) => j !== i)))}><X size={16} aria-hidden /></Przycisk>
+                  <Przycisk znak={X} ikona={`Usuń oś ${i + 1}`} onClick={() => zmienRaz(zOsiami(o.osie.filter((_, j) => j !== i)))} />
                 ) : null}
               </li>
             ))}
           </ul>
           {o.osie.length < 8 ? (
             <Przycisk
+              znak={Plus}
               onClick={() => {
                 const ostatnia = o.osie.at(-1)!;
                 zmienRaz(zOsiami([...o.osie, { dx: Math.min(ostatnia.dx + 1.3, 60), P: ostatnia.P }]));
               }}
             >
-              Dodaj oś
+              <Dodaj />Oś
             </Przycisk>
           ) : null}
           <Wiecej pola={[]}>

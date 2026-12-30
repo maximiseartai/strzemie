@@ -1,0 +1,18 @@
+.norma {
+  display: grid;
+  gap: var(--o-1);
+  padding: var(--o-2) var(--brzeg) var(--o-4);
+}
+.norma h3 {
+  margin-top: var(--o-3);
+}
+.wiersz {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--o-2);
+  color: var(--tekst-2);
+}
+.wiersz button {
+  color: var(--tekst);
+}

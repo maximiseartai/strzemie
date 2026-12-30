@@ -1,7 +1,7 @@
 /** Jedna liczba, a pod nią to, co ją ogranicza. Reszta otwiera się po kliknięciu w liczbę. */
 import { useEffect, useState, type ReactNode } from 'react';
 import { Collapsible } from '@base-ui/react/collapsible';
-import { ChevronDown } from 'lucide-react';
+import { ChevronDown, Pencil, Plus, Weight } from 'lucide-react';
 import type { OdpowiedzObciazenia, Projekt, Uniesie } from '@strzemie/silnik';
 import { LIMITY } from '../dane/edycja.ts';
 import { Tekst } from '../obliczenia/Tekst.tsx';
@@ -54,7 +54,7 @@ function Wynik({ projekt, zadanie, wynik, aktualny }: { projekt: Projekt; zadani
           <Dopisek tekst={zdanieUzytkowania(wynik.uzytkowanie, o)} />
           {nic ? null : (
             <Przycisk
-              wariant="glowny" disabled={projekt.obciazenia.length >= LIMITY.obciazenia}
+              znak={Plus} wariant="glowny" disabled={projekt.obciazenia.length >= LIMITY.obciazenia}
               onClick={() => { if (aktualny) wstaw(o, zadanie); }}
             >
               Wstaw do belki
@@ -71,7 +71,7 @@ function Wynik({ projekt, zadanie, wynik, aktualny }: { projekt: Projekt; zadani
         <Zdanie zle={!niepewne} tresc={naglowek} szczegoly={szczegoly}>
           {niepewne ? <p>{zdaniePrawdopodobne(prawdopodobnie)}</p> : null}
           <p>{niepewne ? 'W najgorszym razie nie wytrzyma już dziś: ' : null}<Tekst>{niepewne ? coDecyduje(o.decyduje, p) : przyczyna(s, p)}</Tekst>.</p>
-          {tylkoPrzeszkadza ? <Przycisk wariant="glowny" onClick={() => useUniesie.setState({ zUgieciem: false })}>Policz samą nośność</Przycisk>
+          {tylkoPrzeszkadza ? <Przycisk znak={Weight} wariant="glowny" onClick={() => useUniesie.setState({ zUgieciem: false })}>Policz samą nośność</Przycisk>
             : niepewne ? null : <PrzyciskPropozycji wariant="glowny" />}
         </Zdanie>
       );
@@ -86,7 +86,7 @@ function Wynik({ projekt, zadanie, wynik, aktualny }: { projekt: Projekt; zadani
       return (
         <Zdanie zle tresc={naglowek} szczegoly={null}>
           <p><Tekst>{o.zdanie}</Tekst></p>
-          <Przycisk wariant="glowny" onClick={() => useWidok.setState({ strona: 'belka', widok: '3d' })}>Popraw belkę</Przycisk>
+          <Przycisk znak={Pencil} wariant="glowny" onClick={() => useWidok.setState({ strona: 'belka', widok: '3d' })}>Popraw belkę</Przycisk>
         </Zdanie>
       );
     default:

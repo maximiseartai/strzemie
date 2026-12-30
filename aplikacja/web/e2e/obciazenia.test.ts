@@ -41,7 +41,7 @@ test('siła przeciągnięta na bryle liczy się od razu i cofa jednym krokiem', 
   await pokazuje(page, zSila({ x }));
   await page.getByRole('button', { name: /^Cofnij/ }).click();
   await pokazuje(page, STARTOWA);
-  await expect(page.getByRole('button', { name: /^Cofnij/ })).toBeHidden();
+  await expect(page.getByRole('button', { name: /^Cofnij/ })).toBeDisabled();
 });
 
 test('na schemacie przeciągnięcie w poziomie przesuwa siłę, a w pionie zmienia jej wartość', async ({ page, serwer }) => {

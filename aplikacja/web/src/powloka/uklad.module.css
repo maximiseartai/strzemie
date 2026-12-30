@@ -1,36 +1,18 @@
-/*
- * Jedno tło na wszystko: bryła, odpowiedź i dane leżą na tej samej kartce, więc nie dzielą ich ramki ani linie.
- * Kolumna, zakładki i treść widoku mają wspólne krawędzie: 24 px od brzegu okna i lewą krawędź pierwszej zakładki.
- */
+/* Góra stoi na całej szerokości, pod nią środek ekranu z dwoma paskami, a na telefonie na dole widoki. */
 .aplikacja {
-  --szer-kolumny: 22.5rem;
-  --brzeg: var(--o-4);
+  --brzeg: var(--o-3);
   display: grid;
   grid-template: auto minmax(0, 1fr) / minmax(0, 1fr);
   height: 100dvh;
 }
-.strona {
-  overflow: auto;
+/* Kursor i brak zaznaczania obowiązują na całej stronie, bo ręka zwykle wyprzedza krawędź. */
+.aplikacja[data-krawedz] {
+  cursor: col-resize;
+  user-select: none;
+  -webkit-user-select: none;
 }
-.belka {
-  display: grid;
-  grid-template: minmax(0, 1fr) / var(--szer-kolumny) minmax(0, 1fr);
-  min-height: 0;
-}
-.kolumna {
-  /* Napisy dla czytnika są pozycjonowane bezwzględnie. Bez tego wydłużałyby całą stronę, a nie przewijany obszar. */
-  position: relative;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  padding: var(--o-2) 0 var(--o-4);
-  scrollbar-width: thin;
-}
-.scena {
-  position: relative;
-  min-width: 0;
-  min-height: 0;
-  /* Panel wysuwa się spoza krawędzi. */
-  overflow: clip;
+.aplikacja[data-krawedz='dol'] {
+  cursor: row-resize;
 }
 .widok {
   position: absolute;
@@ -41,6 +23,7 @@
 }
 .naOsi {
   max-width: 80rem;
+  margin-left: var(--brzeg);
 }
 .rzut {
   display: flex;
@@ -63,141 +46,11 @@
   }
 }
 
-.panel {
-  position: absolute;
-  z-index: 10;
-  inset: 0 0 0 auto;
-  width: var(--szer-panelu);
-  border-left: 1px solid color-mix(in oklab, var(--tekst) 15%, var(--tlo));
-  background: var(--tlo);
-  visibility: hidden;
-  transform: translateX(100%);
-  transition:
-    transform 200ms var(--ease-drawer),
-    visibility 200ms;
-}
-.panel[data-otwarty] {
-  visibility: visible;
-  transform: none;
-  transition-duration: var(--czas-okno);
-}
-.trescPanelu {
-  height: 100%;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  scrollbar-width: thin;
-}
-/* Nad przyklejonym nagłówkiem treści. */
-.panel > button {
-  position: absolute;
-  z-index: 2;
-  top: var(--o-2);
-  right: var(--o-3);
-}
-
-/* Widok bez bryły ustępuje panelowi miejsca. Bryła zostaje na całej szerokości, a belkę odsuwa kamera. */
-.widok:has(+ .panel[data-otwarty]) {
-  right: var(--szer-panelu);
-}
-
-@media (max-width: 79.99em) {
-  .aplikacja {
-    --szer-kolumny: 20rem;
-  }
-}
-
-/* Tu bryła jest za wąska, żeby stać obok panelu, więc panel wysuwa się od dołu. */
-@media (max-width: 68.74em) {
-  .aplikacja {
-    --szer-kolumny: 18rem;
-    --brzeg: var(--o-3);
-  }
-  .panel {
-    inset: auto 0 0;
-    width: auto;
-    height: var(--wys-panelu);
-    border-top: 1px solid color-mix(in oklab, var(--tekst) 15%, var(--tlo));
-    border-left: 0;
-    transform: translateY(100%);
-  }
-  .widok:has(+ .panel[data-otwarty]) {
-    right: 0;
-    bottom: var(--wys-panelu);
-  }
-}
-
-/* Na telefonie: odpowiedź, bryła, a pod nią jedno miejsce na dane albo na panel. */
 @media (max-width: 47.99em) {
-  .belka {
-    display: flex;
-    flex-direction: column;
-  }
-  .kolumna {
-    display: contents;
-  }
-  .kolumna > :first-child {
-    order: 0;
-  }
-  .scena {
-    flex: 1;
-    order: 1;
-    min-height: 11rem;
-  }
-  .kolumna > :nth-child(2),
-  .panel {
-    order: 2;
-    flex-shrink: 0;
-    max-height: 48dvh;
-  }
-  /* Kto otworzył przekrój, ogląda go razem z bryłą. Powód oddaje im miejsce, a zdanie zostaje. */
-  .belka:has(> .panel) [data-powod] {
-    display: none;
-  }
-  /* Długa odpowiedź zabiera miejsce bryle i panelowi, a nie zakładkom: bez nich nie da się stąd wyjść. */
-  .belka:has(> .panel) > .scena {
-    min-height: 7rem;
-  }
-  .belka > .panel {
-    flex-shrink: 1;
-    min-height: 9rem;
-  }
-  .panel {
-    position: relative;
-    inset: auto;
-    display: grid;
-    height: auto;
-    transition:
-      transform var(--czas-okno) var(--ease-drawer),
-      opacity var(--czas-okno) var(--ease-out);
-  }
-  .panel > button {
-    right: var(--o-1);
+  .naOsi {
+    margin-left: 0;
   }
   .rzut {
     padding-inline: var(--brzeg);
-  }
-  @starting-style {
-    .panel[data-otwarty] {
-      opacity: 0;
-      transform: translateY(2rem);
-    }
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .panel,
-  .panel[data-otwarty] {
-    transform: none;
-    transition:
-      opacity 200ms ease,
-      visibility 200ms;
-  }
-  .panel:not([data-otwarty]) {
-    opacity: 0;
-  }
-  @starting-style {
-    .panel[data-otwarty] {
-      transform: none;
-    }
   }
 }

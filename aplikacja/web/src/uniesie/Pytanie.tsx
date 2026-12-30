@@ -1,6 +1,7 @@
 /** Co, gdzie i na jakiej belce. Pytanie widać całe, bo od niego zależy liczba obok. */
 import { NumberField } from '@base-ui/react/number-field';
 import type { Pochodzenie, Projekt } from '@strzemie/silnik';
+import { BatteryCharging } from 'lucide-react';
 import { Pole, Zaznacznik } from '../dane/pola.tsx';
 import { POLE, Przycisk, Segmenty } from '../ui/index.tsx';
 import Istniejaca from './Istniejaca.tsx';
@@ -35,7 +36,7 @@ export default function Pytanie({ projekt }: { projekt: Projekt }) {
       ) : null}
       {panele ? (
         <p>Panele razem z wiatrem ani magazyn energii nie mogą przekroczyć nośności balkonu: <a className={css.odnosnik} href={PRZEPIS} target="_blank" rel="noreferrer">{'§\u00a0309 i\u00a0318 warunków technicznych'}</a>.</p>
-      ) : maBalkon ? <Przycisk onClick={() => zmien({ co: 'sprzet', miejsce: 'strop', odcinek: null })}>Panele i magazyn energii na balkonie</Przycisk> : null}
+      ) : maBalkon ? <Przycisk znak={BatteryCharging} onClick={() => zmien({ co: 'sprzet', miejsce: 'strop', odcinek: null })}>Panele i magazyn energii na balkonie</Przycisk> : null}
       <Zaznacznik nazwa="Belka już stoi" wartosc={stan.stoi} onZmiana={(stoi) => zmien({ stoi })} />
       {stan.stoi ? <Istniejaca projekt={projekt} niewiadome={stan.niewiadome} /> : null}
       <p>{'To oszacowanie. Nie zastępuje oceny osoby z\u00a0uprawnieniami.'}</p>

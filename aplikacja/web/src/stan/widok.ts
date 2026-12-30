@@ -1,6 +1,7 @@
 /** To, na co użytkownik patrzy. Nie wpływa na obliczenia i nie jest zapisywane w projekcie. */
 import { create } from 'zustand';
 import type { IdStanu } from '@strzemie/silnik';
+import type { IdWidoku } from '../scena/kadr.ts';
 import type { Rzut } from './kierunki.ts';
 
 export type Zaznaczenie =
@@ -18,9 +19,12 @@ export type WielkoscWykresu = 'M' | 'V' | 'N' | 'T' | 'ugiecie';
 /** Wykres rysowany wprost na bryle. `auto` = moment, gdy belka zgina się też w bok, a w zwykłej belce nic. */
 export type WykresNaBelce = 'auto' | 'M' | 'V' | null;
 
-/** Dane belki. Założenia normowe mają własne miejsce, w panelu dla specjalisty. */
+/** Dane belki. Założenia normowe mają własne miejsce, w zakładce Norma. */
 export type IdGrupy = 'belka' | 'przekroj' | 'materialy' | 'zbrojenie' | 'obciazenia' | 'zalozenia';
 export type GrupaDanych = Exclude<IdGrupy, 'zalozenia'>;
+
+/** Zakładki prawego paska: jak patrzymy na belkę, co jest w środku i według czego liczymy. */
+export type Panel = 'widok' | 'przekroj' | 'norma';
 
 /** Belka pęka pod obecnym obciążeniem. Ustawia to próba do zniszczenia, a pokazuje odpowiedź. */
 export interface Pekniecie {
@@ -35,7 +39,9 @@ interface StanWidoku {
   widok: WidokBelki;
   /** Co jest rozwinięte obok bryły: lista warunków, jedna grupa danych albo pożar, który ma wiersz dopiero po włączeniu. Nigdy dwie rzeczy naraz. */
   otwarte: 'warunki' | 'pozar' | GrupaDanych | null;
-  panel: 'przekroj' | 'specjalista' | null;
+  panel: Panel | null;
+  /** Czy lewy pasek jest schowany. Szerokości obu pasków trzyma `powloka/uklad.ts`. */
+  lewySchowany: boolean;
   /** Sprawdzenie otwarte w widoku Obliczenia. */
   sprawdzenie: string | null;
   /** Wskazane miejsce na belce, m. Wspólne dla schematu, wykresów, przekroju i 3D. null = nic nie wskazano. */
@@ -45,6 +51,10 @@ interface StanWidoku {
   stan: IdStanu;
   mapa: IdMapy;
   wykresNaBelce: WykresNaBelce;
+  /** Czy ugięcie na bryle jest powiększone. */
+  powiekszone: boolean;
+  /** Prośba, żeby spojrzeć na bryłę z tej strony. Bryła spełnia ją w najbliższej klatce i kasuje. */
+  patrz: IdWidoku | null;
   /** Z której strony patrzą schemat i wykresy. Liczy się tylko wtedy, gdy belka zgina się też w bok. */
   rzut: Rzut;
   zaznaczenie: Zaznaczenie | null;
@@ -60,12 +70,15 @@ export const useWidok = create<StanWidoku>(() => ({
   widok: '3d',
   otwarte: null,
   panel: null,
+  lewySchowany: false,
   sprawdzenie: null,
   x: null,
   xPrzypiety: null,
   stan: 'teraz',
   mapa: 'wytezenie',
   wykresNaBelce: 'auto',
+  powiekszone: true,
+  patrz: null,
   rzut: 'boku',
   zaznaczenie: null,
   ciecie: false,
@@ -87,29 +100,39 @@ const GRUPA_ELEMENTU: Record<Zaznaczenie['rodzaj'], GrupaDanych> = {
 };
 
 export function otworz(otwarte: StanWidoku['otwarte'], zaznaczenie: Zaznaczenie | null = null): void {
-  useWidok.setState((s) => ({ otwarte, zaznaczenie, panel: otwarte !== null && telefon() ? null : s.panel }));
+  useWidok.setState((s) => ({
+    otwarte, zaznaczenie,
+    ...(otwarte === null ? {} : { lewySchowany: false, panel: telefon() ? null : s.panel }),
+  }));
 }
 
 /** Edycja rzeczy klikniętej na bryle albo na schemacie. */
 export const otworzElement = (z: Zaznaczenie): void => otworz(GRUPA_ELEMENTU[z.rodzaj], z);
 
-export const otworzGrupe = (id: IdGrupy): void => (id === 'zalozenia' ? otworzSpecjaliste() : otworz(id));
+export const otworzGrupe = (id: IdGrupy): void => (id === 'zalozenia' ? pokazPanel('norma') : otworz(id));
+
+/** Zakładki zmienia się w otwartym pasku, więc wybrane miejsce i przecięcie belki czekają na powrót do przekroju. */
+export function pokazPanel(panel: Panel): void {
+  // Na telefonie strony z menu zajmują cały ekran, a pasek stoi tylko pod bryłą.
+  useWidok.setState({ panel, ...(telefon() ? { otwarte: null, strona: 'belka' as const } : {}) });
+}
 
 export function otworzPrzekroj(x: number): void {
   // Kliknięcie trafia w ułamek milimetra, a pole nad rysunkiem pokazuje centymetry.
-  const xPrzypiety = Math.round(x * 100) / 100;
-  useWidok.setState((s) => ({ panel: 'przekroj', x: null, xPrzypiety, otwarte: telefon() ? null : s.otwarte }));
+  useWidok.setState({ x: null, xPrzypiety: Math.round(x * 100) / 100 });
+  pokazPanel('przekroj');
 }
 
-export function otworzSpecjaliste(): void {
-  // Panel leży obok belki, więc ze strony z menu najpierw się do niej wraca.
-  useWidok.setState((s) => ({ strona: 'belka', panel: 'specjalista', ciecie: false, otwarte: telefon() ? null : s.otwarte }));
-}
-
-/** Zamknięty przekrój wraca do najbardziej wytężonego miejsca, a belka znowu jest cała i bez temperatury, bo suwak minut był w panelu. */
+/** Po schowaniu paska belka znowu jest cała, z najbardziej wytężonym miejscem i bez temperatury, bo suwak minut był w pasku. */
 export function zamknijPanel(): void {
-  useWidok.setState((s) => (s.panel === 'przekroj'
-    ? { panel: null, ciecie: false, xPrzypiety: null, mapa: s.mapa === 'temperatura' ? 'wytezenie' : s.mapa } : { panel: null }));
+  useWidok.setState((s) => ({
+    panel: null, ciecie: false, mapa: s.mapa === 'temperatura' ? 'wytezenie' : s.mapa, xPrzypiety: s.panel === 'przekroj' || s.ciecie ? null : s.xPrzypiety,
+  }));
+}
+
+/** Coś, co widać tylko na bryle, więc razem ze zmianą wraca się do niej. */
+export function naBryle(zmiana: Partial<Pick<StanWidoku, 'mapa' | 'wykresNaBelce' | 'powiekszone' | 'patrz'>>): void {
+  useWidok.setState({ strona: 'belka', widok: '3d', ...zmiana });
 }
 
 export function pokazObliczenia(sprawdzenie: string): void {

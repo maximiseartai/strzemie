@@ -2,6 +2,7 @@
 import { useEffect, useId, useRef, useState, type PointerEvent } from 'react';
 import { Popover } from '@base-ui/react/popover';
 import { PRZYKLADY, przestrzenBelki, type Projekt, type Przyklad } from '@strzemie/silnik';
+import { FolderOpen } from 'lucide-react';
 import { rzutBelki } from '../stan/kierunki.ts';
 import { NAKLADKA, Przycisk } from '../ui/index.tsx';
 import { Schemat } from './Schemat.tsx';
@@ -72,7 +73,7 @@ export function Galeria({ otwarty, onWybierz }: { otwarty: Projekt; onWybierz: (
                 <>
                   <p>{wskazany.p.pokazuje}</p>
                   {wskazany.p.uwagi.map((u) => <p key={u}>{u}</p>)}
-                  {wskazany.dotyk ? <Przycisk wariant="glowny" onClick={() => onWybierz(wskazany.p.projekt)}>Otwórz belkę</Przycisk> : null}
+                  {wskazany.dotyk ? <Przycisk znak={FolderOpen} wariant="glowny" onClick={() => onWybierz(wskazany.p.projekt)}>Otwórz belkę</Przycisk> : null}
                 </>
               ) : null}
             </Popover.Popup>

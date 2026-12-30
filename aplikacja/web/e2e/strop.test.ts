@@ -11,7 +11,7 @@ test('każdy z trzech gotowych stropów i zmieniona warstwa dają obciążenie p
   await otworzGrupe(page, 'Obciążenia');
   // Lżejsza belka nie pęka pod żadnym stropem. Pytanie „gdzie pęknie?” zamknęłoby na telefonie grupę, w której pracuje test.
   await wpisz(dane(page).getByRole('textbox', { name: 'Słup na belce, wartość, kN' }), '1');
-  await dane(page).getByRole('button', { name: 'Dodaj strop' }).click();
+  await dane(page).getByRole('button', { name: 'Dodaj: Strop' }).click();
   const strop = (stale: number, uzytkowe: number) => dane(page).getByRole('button', { name: `Strop, stałe i użytkowe: ${pl(stale, 1)} + ${pl(uzytkowe, 1)} kN/m` });
   let stale = 0;
   let uzytkowe = 0;

@@ -3,8 +3,8 @@
   /* Napisy dla czytnika są pozycjonowane bezwzględnie. Bez tego wychodzą poza przewijany obszar i wydłużają całą stronę. */
   position: relative;
   container-type: inline-size;
-  max-width: calc(45rem + var(--brzeg));
-  padding: var(--o-2) var(--brzeg) var(--o-5) 0;
+  max-width: calc(45rem + 2 * var(--brzeg));
+  padding: var(--o-3) var(--brzeg) var(--o-5);
 }
 
 .norma {
@@ -26,6 +26,11 @@
 
 /* ---- Lista ---- */
 
+/* Rozwijane części stoją jedna pod drugą, jak przyciski w rzędzie. */
+.grupa:has(> .tytulGrupy > button) + .grupa:has(> .tytulGrupy > button),
+:has(> .grupa:last-child > .tytulGrupy > button) + .grupa:has(> .tytulGrupy > button) {
+  margin-top: var(--o-2);
+}
 .grupa + .grupa {
   margin-top: var(--o-5);
 }
@@ -84,6 +89,11 @@
 .zmiana p,
 .zalozenie {
   color: var(--tekst-2);
+}
+.zalozenie {
+  display: grid;
+  justify-items: start;
+  gap: var(--o-2);
 }
 .zalozenie button {
   color: var(--tekst);
@@ -147,12 +157,6 @@
 }
 .tresc {
   padding-bottom: var(--o-4);
-}
-.przyciski {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0 var(--o-4);
-  margin-bottom: var(--o-2);
 }
 
 /* ---- Ślad: z lewej, co liczymy i dlaczego, z prawej wzór, podstawienie i wynik jeden pod drugim. ---- */
@@ -241,7 +245,6 @@
 }
 @media (max-width: 47.99em) {
   .arkusz {
-    padding-left: var(--brzeg);
   }
 }
 @media (prefers-reduced-motion: reduce) {

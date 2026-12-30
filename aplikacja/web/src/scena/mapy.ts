@@ -5,6 +5,10 @@ import { ZAKRES } from '../pozar/obraz.ts';
 import type { IdMapy } from '../stan/widok.ts';
 import type { Wytrzymalosci } from '../stan/wytrzymalosci.ts';
 
+export const NAZWA_MAPY: Record<IdMapy, string> = {
+  wytezenie: 'Wytężenie', ugiecie: 'Ugięcie', betonNaprezenia: 'Naprężenia w betonie', stalNaprezenia: 'Naprężenia w stali', rysy: 'Rysy', temperatura: 'Temperatura', brak: 'Bez kolorów',
+};
+
 export interface Skala {
   tytul: string;
   wielkosc: Wielkosc;
@@ -71,6 +75,10 @@ export function skalaPrzekroju(mapa: IdMapy, { projekt }: Model): Skala | null {
       return mapa satisfies never;
   }
 }
+
+/** Największa wartość bez znaku. */
+export const najwieksza = (t: ArrayLike<number>): number =>
+  Array.prototype.reduce.call(t, (m, v) => (Number.isFinite(v) ? Math.max(m as number, Math.abs(v as number)) : m), 0) as number;
 
 /** Miejsce wartości na pasku, 0 = dół, 1 = góra. Poza paskiem wynik wychodzi poza ten zakres. */
 export const naPasku = ({ dol, gora }: Skala, wartosc: number): number =>

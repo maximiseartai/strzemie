@@ -18,9 +18,10 @@ Program otworzy się pod adresem http://localhost:4310. Praca nad kodem: `npm ru
 
 ## Co liczy
 
-- belki wolnopodparte, wsporniki, utwierdzone i ciągłe, z obciążeniem w dół, w bok, wzdłuż i pod kątem, kombinacje PN-EN 1990
+- belki wolnopodparte, wsporniki, utwierdzone, ciągłe i przegubowe, na siedmiu rodzajach podpór, także sprężystych, z obciążeniem w dół, w bok, wzdłuż i pod kątem, kombinacje PN-EN 1990
 - siedem przekrojów: prostokątny, teowy, odwrócony teowy, dwuteowy, skrzynkowy, kątowy, trapezowy
 - nośność na zginanie, ścinanie, skręcanie, ściskanie i ich połączenia, przechylanie na bok, z krokami obliczeń i punktami normy
+- rdzeń przekroju i charakterystyki, które oddaje się w projektach na studiach
 - naprężenia w betonie i w każdym pręcie, rysy, ugięcie z pełzaniem i skurczem, także w czasie do 50 lat
 - odporność ogniową
 - obciążenie zebrane z warstw stropu, propozycje zbrojenia, wykaz stali z rysunkiem DXF, notkę do druku
@@ -34,14 +35,14 @@ Zmęczenie, sprężenie, otwory i podcięcia belki nie są liczone. Program nie 
 | Porównanie | Polecenie |
 | --- | --- |
 | przykłady z książek, wzory zamknięte, losowe belki | `npm test` |
-| 165 belek w pionie i 40 w przestrzeni policzonych bibliotekami Pythona innych autorów | `npm run weryfikacja` |
+| 165 belek w pionie, 40 w przestrzeni, 160 na nowych podporach i z przegubami oraz 280 przekrojów policzonych bibliotekami Pythona innych autorów | `npm run weryfikacja` |
 | ponad 1000 belek policzonych osobnym programem, napisanym od zera bez czytania silnika | [weryfikacja/od-zera](weryfikacja/od-zera/README.md) |
 | 1238 belek zniszczonych w laboratoriach | `npx tsx weryfikacja/laboratorium/licz.ts` |
 | droga użytkownika w przeglądarce, na komputerze i telefonie | `npm run test:e2e`, za pierwszym razem po `npx playwright install chromium webkit` |
 
-## Szybki algorytm
+## Eksperyment: AI kontra program
 
-Katalog `eksperyment/` sprawdza, czy model językowy potrafi z tabeli policzonych belek napisać prosty wzór na nośność.
+Belki liczy zawsze silnik według normy. Katalog `eksperyment/` sprawdza osobno, czy model językowy potrafi z tabeli policzonych belek napisać prosty wzór na nośność.
 Plan, polecenia i progi zapisano przed pierwszą próbą: [eksperyment/PLAN.md](eksperyment/PLAN.md).
 Wynik: średni błąd najlepszego kodu jest mniejszy niż wzorów z książek, ale w pojedynczych belkach kod myli się niebezpiecznie i nie spełnił wymagań. Całość w [eksperyment/RAPORT.md](eksperyment/RAPORT.md).
 

@@ -119,12 +119,43 @@ export async function otworzWidok(page: Page, nazwa: '3D' | 'Wykresy' | 'Próba'
   await page.getByRole('navigation', { name: 'Widok' }).getByRole('button', { name: nazwa, exact: true }).click();
 }
 
+/** Menu pod nazwą belki. */
+export const menuBelki = (page: Page): Locator => page.locator('header button[aria-haspopup="menu"]').first();
+
 export async function zMenu(page: Page, nazwa: string): Promise<void> {
-  await page.getByRole('button', { name: 'Menu', exact: true }).click();
+  await menuBelki(page).click();
   await page.getByRole('menuitem', { name: nazwa, exact: true }).click();
 }
 
-export async function otworzGrupe(page: Page, nazwa: 'Belka' | 'Przekrój' | 'Materiały' | 'Zbrojenie' | 'Obciążenia'): Promise<void> {
+/** Nazwę zmienia się w miejscu, po wybraniu tego z menu. */
+export async function zmienNazwe(page: Page, nazwa: string): Promise<void> {
+  await zMenu(page, 'Zmień nazwę');
+  await wpisz(page.getByRole('textbox', { name: 'Nazwa belki' }), nazwa);
+}
+
+/** Na telefonie wydruki są w menu belki. */
+export async function doDruku(page: Page, nazwa: 'Notka z obliczeniami' | 'Pręty na budowę'): Promise<void> {
+  const drukuj = page.getByRole('banner').getByRole('button', { name: 'Drukuj' });
+  await ((await drukuj.count()) > 0 ? drukuj : menuBelki(page)).click();
+  await page.getByRole('menuitem', { name: nazwa, exact: true }).click();
+}
+
+/** Następny krok pod odpowiedzią przy belce, która wytrzyma. */
+export async function ileUniesie(page: Page): Promise<void> {
+  const krok = page.getByRole('button', { name: 'Ile jeszcze uniesie' });
+  // Na telefonie otwarta grupa zajmuje jego miejsce.
+  if (!(await krok.isVisible())) await zamknijGrupe(page);
+  await krok.click();
+}
+
+/** Zakładka prawego paska. */
+export async function otworzSzczegoly(page: Page, nazwa: 'Widok' | 'Przekrój' | 'Norma'): Promise<void> {
+  const pasek = page.getByRole('complementary', { name: 'Szczegóły' });
+  if (!(await pasek.isVisible())) await page.getByRole('banner').getByRole('button', { name: 'Widok', exact: true }).click();
+  await pasek.getByRole('tab', { name: nazwa }).click();
+}
+
+export async function otworzGrupe(page: Page, nazwa: 'Długość i podpory' | 'Kształt' | 'Materiały' | 'Zbrojenie' | 'Obciążenia'): Promise<void> {
   const naglowek = dane(page).getByRole('button', { name: new RegExp(`^${nazwa}( |$)`) }).and(page.locator('[aria-keyshortcuts]'));
   if ((await naglowek.getAttribute('aria-expanded')) !== 'true') await naglowek.click();
   await expect(naglowek).toHaveAttribute('aria-expanded', 'true');
@@ -145,7 +176,8 @@ export async function wpisz(pole: Locator, wartosc: string): Promise<void> {
 
 /** Czeka, aż program sam zapisze belkę, i zwraca ją z bazy. */
 export async function zapisana(page: Page, serwer: Serwer): Promise<Projekt> {
-  await expect(page.getByText('Zapisano', { exact: true })).toBeVisible();
+  // W węższym oknie napisu nie widać, ale zapis dzieje się tak samo.
+  await expect(page.getByText('Zapisano', { exact: true })).toBeAttached();
   return serwer.projekt();
 }
 

@@ -1,7 +1,7 @@
 # Interfejs Strzemienia
 
-Podstawa: [research/04](../research/04-narzedzia-ui.md) część 7 (układ, interakcje, wymiary, zaokrąglenia) i [research/05](../research/05-glosy-branzy.md) (decyzje 1 do 18).
-Obowiązują w całości, poza zmianami poniżej. Przy sprzeczności wygrywa ten plik.
+Podstawa: [research/18](../research/18-nowoczesny-interfejs.md) (układ, paski, nazwy i ikony), a w tym, czego on nie mówi, [research/04](../research/04-narzedzia-ui.md) część 7 i [research/05](../research/05-glosy-branzy.md) (decyzje 1 do 18).
+Przy sprzeczności wygrywa ten plik.
 
 ## Zmiany względem rekomendacji
 
@@ -15,10 +15,11 @@ Obowiązują w całości, poza zmianami poniżej. Przy sprzeczności wygrywa ten
 | Nie spełnia normy, a pęka | Dwie różne rzeczy i dwa różne zdania. Norma bierze wytrzymałości obliczeniowe, a pęknięcie liczy próba na średnich. Belka, która nie spełnia normy, ale uniosłaby obciążenie, zostaje na obrazie cała | Belka przeciążona o 10% względem normy zwykle nie pęka, a ktoś, kto zobaczy ją połamaną, przestanie wierzyć programowi |
 | Pękanie | Rusza po puszczeniu obciążenia, nigdy w trakcie. Najpierw pytanie „gdzie?”, potem jedno zwolnione ujęcie w prawdziwej skali. Kamera i podpis stoją. Chwycenie zatrzymuje, zmiana danych kończy od razu. Na telefonie pytanie czeka, aż ktoś zamknie grupę, w której wpisuje liczby | Zgadywanie przed pokazem uczy, samo oglądanie prawie nie (research/15) |
 | Powiększenie ugięcia | Stałe dla wymiarów belki, zwykle 10 razy. Dopiero tuż nad podłogą rośnie wolniej. Skręcenie ma własne powiększenie i podany prawdziwy kąt | Większe obciążenie zawsze wygląda na większe ugięcie, a sztywny balkon na sztywny |
-| Zapis | Dzieje się sam, 1,2 s po ostatniej zmianie. Nagłówek pokazuje stan, nie przycisk | Nikt nie traci pracy i nie musi o niej pamiętać |
+| Zapis | Dzieje się sam, 1,2 s po ostatniej zmianie. Góra pokazuje stan, nie przycisk | Nikt nie traci pracy i nie musi o niej pamiętać |
 | Za długie liczenie | Ruch pękającej belki liczymy najwyżej 5 s, potem jedno zdanie zamiast filmu | Tak długo liczy się tylko belka nierealnie cienka, a czekający ekran wygląda na zepsuty |
 | Pytanie zamiast alarmu | Warunek, który zależy od czegoś, czego nikt nie podał, jest pytaniem: nie jest czerwony, ale zostaje na liście. To samo zdanie silnika stoi na liście, w Obliczeniach i w notce | O ściankach, których nikt nie zapowiedział, program może tylko zapytać |
 | Przewidywanie | Zakres z linią w środku, a obok zdanie, jak rachunek wypadł przy pomiarach | Sama linia udaje dokładność, której nie ma |
+| Zapas z normy i wynik próby | W Próbie odpowiedź mówi tylko, czy belka spełnia normę, bez procentu | Dwie liczby o tym, ile belka zniesie, wyglądają na sprzeczne, choć jedna ma w sobie współczynniki bezpieczeństwa, a druga nie. Zapas jest o jedno kliknięcie dalej, na liście warunków |
 | Próba do zniszczenia | Osobny widok, nie dodatek | Pokazuje kolejność: rysa, uplastycznienie, zniszczenie. Pozwala porównać program z badaniem laboratoryjnym |
 | Dobór zbrojenia | Jest, jako podpowiedź przy niespełnionym warunku, z uzasadnieniem. Nigdy nie zmienia belki sam | Projektant go potrzebuje, a student widzi skutek po zastosowaniu i może cofnąć |
 | Motyw ciemny | Poza pierwszą wersją | Mniej, ale dopracowane |
@@ -31,9 +32,9 @@ Osoba, która otwiera program pierwszy raz, ma zobaczyć belkę, obciążenie i 
 | Poziom | Co widać | Jak się tam dochodzi |
 | --- | --- | --- |
 | 0, po otwarciu | Bryła z obciążeniami, jedno zdanie: czy wytrzyma i z jakim zapasem, pięć wierszy danych z bieżącą wartością | nic nie trzeba robić |
-| 1, jedno pytanie | Lista warunków z procentem, jedna grupa danych, przekrój z naprężeniami, wykresy | jedno kliknięcie w rzecz, której dotyczy pytanie |
+| 1, jedno pytanie | Lista warunków z procentem, jedna grupa danych, przekrój z naprężeniami, kolory i kierunek patrzenia, wykresy | jedno kliknięcie w rzecz, której dotyczy pytanie |
 | 2, dlaczego | Wzory i podstawienia, tabele prętów i sił, odkształcenia, wartości wzdłuż belki, rzadziej zmieniane pola | drugie kliknięcie |
-| 3, dla specjalisty | Stany obciążeń, współczynniki, kombinacje, warunki konstrukcyjne, tabela wyników | `Menu`, `Dla specjalisty` |
+| 3, dla specjalisty | Stany obciążeń, współczynniki, kombinacje, warunki konstrukcyjne, tabela wyników | zakładka `Norma` w prawym pasku |
 
 - Na jednym ekranie jest jedna główna rzecz. Reszta jej ustępuje rozmiarem i miejscem.
 - Element, bez którego początkujący nadal rozumie ekran, nie należy do poziomu 0.
@@ -42,6 +43,7 @@ Osoba, która otwiera program pierwszy raz, ma zobaczyć belkę, obciążenie i 
 - To, co belki nie dotyczy, nie istnieje na ekranie. Skręcanie pojawia się dopiero wtedy, gdy coś ją skręca, drugi kierunek dopiero wtedy, gdy coś działa w bok, a nowe grupy warunków (pożar, zmęczenie) dopiero po włączeniu.
 - Ta sama liczba stoi na ekranie w jednym miejscu.
 - Miejsce, w którym nie ma czego pokazać, to `Pusto` z `ui/`: jedno zdanie i to, co można zrobić.
+- Nic nie leży głębiej niż dwa kliknięcia od belki, a każda nazwa zapowiada, co się otworzy.
 - Podpis pomocniczy to znak, że układ nie działa. Najpierw popraw układ.
 
 ### Trzy polecenia zleceniodawcy
@@ -78,59 +80,129 @@ Gradient jest tylko na samej bryle i w legendzie mapy. Róż, czerwień, dwa nap
 | --- | --- | --- |
 | Pismo | 13, 16, 28 px, grubość 400 i 600 | 13 opisuje, 16 to treść, 28 ma tylko odpowiedź. Na ekranie jest jedna rzecz w największym rozmiarze |
 | Odstępy | 4, 8, 16, 24, 40 px | 4 i 8 wewnątrz rzeczy, 16 między rzeczami, 24 między grupami i od krawędzi, 40 między częściami strony |
-| Promień | 6 px, a dla uchwytu na bryle pełne koło | Okrągłe jest tylko to, co się chwyta |
+| Promień | 6 px, a dla uchwytu pełne koło | Okrągłe jest tylko to, co się chwyta: uchwyt na bryle i uchwyt krawędzi paska |
+| Znak | 20 px (`--znak`), kreska 1,75 | Stoi przed słowem. Strzałki i ptaszki mają 16 px z kreską 2, bo tylko dopowiadają |
 | Cel | 32 px, na dotyku 44 px (`--cel`) | Mniejszy znak dostaje większe pole dotyku, a nie większy rysunek |
 | Pole | 144 px (`--pole`) | Każde pole ma tę samą szerokość, dwa w wierszu dzielą ją na pół, więc wartości stoją w kolumnie |
 
 Rzeczy, które się klika, są cztery i każda wygląda inaczej:
 
-- podkreślony tekst coś robi albo daje się zmienić,
+- znak i słowo na szarym tle (5%) coś robi, a wiersz ze znakiem prowadzi do danych,
 - ciemny przycisk to jeden główny krok na ekranie,
-- ramka czeka na wpisaną wartość,
-- strzałka w dół coś rozwija.
+- ramka czeka na wpisaną wartość albo wybór,
+- strzałka stoi przy tym, co się rozwija.
+
+Włączone albo rozwinięte ma tło 15%. Podkreślenie zostaje w zdaniu, przy odnośniku i objaśnianym pojęciu.
+Przycisk to zawsze `Przycisk` z `ui/`, a jego `znak` jest wymagany, więc przycisku z samym tekstem nie da się napisać przez pomyłkę. Bez słowa mogą stać tylko: przełącznik lewego paska, cofnij, ponów, drukarka w węższym oknie, zamknięcie okna i kosz w wierszu listy. Każdy z nich ma dymek i nazwę dla czytnika.
 
 Wymiary są w `rem`, a progi układu w `em`, więc pismo powiększone w przeglądarce do 200% przełącza układ tak samo jak powiększenie strony. Rysunki SVG i kartki notki mają pismo w pikselach, bo liczą z niego miejsce na podpisy.
 
 ## Układ
 
 ```
-nazwa projektu        3D  Wykresy  Obliczenia                  cofnij  Menu
-Belka wytrzyma,    |
-zapas 37%          |
-                   |
-Belka      6,00 m  |              bryła                      | panel
-Przekrój  300×500  |                                         | na życzenie
-...                |                       Wytężenie 0 ▬ 100% |
+[=] Belka stropowa v     3D  Wykresy  Próba  Obliczenia     cofnij ponów  Drukuj v  [=] Widok
+Belka wytrzyma,     |                                       | Widok  Przekrój  Norma
+zapas 37% v         |                                       |
+[Ile jeszcze uniesie]                                       | Kolory na belce
+                    |              bryła                    | Na belce rysuj
+Długość i podpory > |                                       | Patrz
+Kształt           > ||  <- krawędź                krawędź -> ||
+...                 |                 Wytężenie 0 ▬ 100%    |
 ```
 
-Jedno tło na wszystko. Kolumnę od bryły dzieli odstęp, nie linia. Linię ma tylko panel, bo leży na bryle.
+Sterowanie stoi w trzech miejscach i każde odpowiada na jedno pytanie.
 
-| Miejsce | Co tam jest | Zasady |
-| --- | --- | --- |
-| Nagłówek | Nazwa, stan zapisu, zakładki, cofnij, `Menu` | Stan zapisu i cofanie pojawiają się po pierwszej zmianie. Projekty, przykłady, notka i strony dodatkowe są w menu, w trzech grupach: belki, co zrobić z tą belką, o programie. Zakładki stoją też na stronach z menu i tylko one wracają do belki |
-| Odpowiedź | Jedno zdanie, po kliknięciu lista warunków | „Nie wytrzyma” mówimy tylko o nośności. Za duże ugięcie to „wytrzyma, ale za bardzo się ugnie”. Klik w warunek prowadzi do jego obliczeń, a powód i rzecz do zmiany stoją dopiero tam. Zdanie pod wierszem ma tylko warunek, który pyta albo wymaga zmiany na rysunku |
-| Dane | Pięć wierszy, otwarta najwyżej jedna rzecz: grupa albo lista warunków | Podkreślona wartość znaczy, że da się ją zmienić. Klik w rzecz na bryle lub schemacie otwiera jej grupę |
-| Bryła | Etykiety obciążeń, uchwyt przekroju, jedna kontrolka z legendą | Wartość obciążenia rozłożonego stoi za końcem belki, nie na strzałkach. Gdy dwie się stykają, rozsuwają się, żadna nie znika. Obciążenia i podpory przeciąga się wprost, także za etykietę. Mapy, skala ugięcia i kamera są w tej jednej kontrolce |
-| Panel | Przekrój albo rzeczy dla specjalisty | Wysuwa się z brzegu, kamera odsuwa belkę. Przecięcie belki jest w panelu przekroju |
+| Miejsce | Pytanie | Co tam jest | Zasady |
+| --- | --- | --- | --- |
+| Góra | Na co patrzę i co mogę z tym zrobić? | Nazwa belki z menu, cztery widoki, cofanie, `Drukuj`, `Widok` | Widoki stoją na środku okna i nie ruszają się, gdy ktoś ciągnie pasek. Strona z menu dokłada piątą zakładkę obok nich. Menu pod nazwą ma dwie grupy: belki i „O programie”. Stan zapisu pojawia się po pierwszej zmianie |
+| Lewy pasek | Co mam i czy wytrzyma? | Odpowiedź, jeden następny krok, pięć wierszy danych | Następny krok jest zawsze jeden: przy zapasie `Ile jeszcze uniesie`, przy przekroczeniu ciemny przycisk z rzeczą do zmiany, a obok `Zaproponuj zmiany`. Na stronie z menu pasek trzyma jej pytanie i odpowiedź |
+| Prawy pasek, na życzenie | Jak na to patrzę i co jest w środku? | Zakładki `Widok`, `Przekrój`, `Norma` | Przycisk na górze otwiera `Widok`, klik w belkę `Przekrój`. Przycisk mówi, co zrobi: `Widok` albo `Schowaj`. Krzyżyka nie ma |
 
-Od 1100 px panel stoi z prawej, od 768 px pod bryłą. Na telefonie pod bryłą jest jedno miejsce: dane, otwarta grupa albo panel. Zakładki są na dole.
+Na samej belce zostają chwyty i legenda, a klik w legendę otwiera `Widok`. Uchwyt przekroju ma w spoczynku słowo „Przekrój”, a w użyciu miejsce w metrach.
+Wartość obciążenia rozłożonego stoi za końcem belki, nie na strzałkach. Gdy dwie się stykają, rozsuwają się, żadna nie znika. Obciążenia i podpory przeciąga się wprost, także za etykietę.
 
+Odpowiedź to jedno zdanie, po kliknięciu lista warunków. „Nie wytrzyma” mówimy tylko o nośności. Za duże ugięcie to „wytrzyma, ale za bardzo się ugnie”. Klik w warunek prowadzi do jego obliczeń. Zdanie pod wierszem ma tylko warunek, który pyta albo wymaga zmiany na rysunku.
+Dane: otwarta jest najwyżej jedna rzecz, grupa albo lista warunków. Pola zaczynają się równo z nazwą grupy, a strzałki elementów stoją w kolumnie znaków. Klik w rzecz na bryle lub schemacie otwiera jej grupę, także gdy pasek był schowany.
 Klik w belkę otwiera przekrój, klik w pręt przekrój i edycję pręta. Na telefonie pręt jest cieńszy niż palec, więc dotknięcie belki otwiera przekrój, a pręt wybiera się w nim.
+
+### Paski i ich krawędzie
+
+| | Lewy | Prawy | Prawy pod bryłą |
+| --- | --- | --- | --- |
+| Domyślnie | 320 px | 360 px | 320 px wysokości |
+| Od, do | 280, 480 | 320, 560 | 200, 60% okna |
+| Znika poniżej | 140 px | 160 px | 100 px |
+| Po otwarciu programu | tak jak go zostawiono | zawsze zamknięty | zawsze zamknięty |
+
+- Bryła leży pod paskami na całym oknie, więc jej płótno nigdy nie zmienia rozmiaru. Paski mówią kamerze tylko, ile zasłaniają (`useZasloniete` w `powloka/uklad.ts`). Dokumenty, czyli Wykresy, Próba, Obliczenia i strony z menu, stoją między paskami.
+- Krawędź to linia 1 px z różowym uchwytem w połowie. Trafia się w nią w 9 px, na dotyku w 25. Pod kursorem, w fokusie i w ręku cała linia jest różowa.
+- Pasek idzie za ręką bez opóźnienia, trzyma się swojego minimum, a znika dopiero poniżej jego połowy i wraca w tym samym ruchu. Dwuklik przywraca szerokość domyślną. Z klawiatury: strzałki 16 px, z Shift 64 px, Home, End, a Enter chowa pasek i oddaje fokus przyciskowi na górze.
+- Belka dostaje zawsze co najmniej 480 px. Gdy brakuje miejsca, najpierw zwęża się prawy pasek, potem lewy. Zapamiętana jest szerokość wybrana, a nie ta, na którą pozwoliło ciasne okno, więc po jego poszerzeniu wraca.
+- Szerokości i schowany lewy pasek pamięta przeglądarka. Uszkodzony zapis i brak dostępu do pamięci dają wartości domyślne.
+- Schowany lewy pasek zostawia na górze krótką odpowiedź. Klik w nią przywraca pasek.
+- Pasek wjeżdża w `--czas-okno`, a chowa się w 200 ms, po krzywej `--ease-drawer`, i kamera rusza się razem z nim. Dokument między paskami zmienia miejsce od razu, bo dane się nie animują.
+
+Od 1100 px prawy pasek stoi z prawej, od 768 px pod bryłą, z poziomą krawędzią. W tym zakresie podpis widoku schodzi pod jego znak.
+Na telefonie widoki są na dole, drukowanie w menu pod nazwą belki, a pod bryłą jest jedno miejsce: dane, otwarta grupa albo szczegóły (46% wysokości). Krawędzi się tam nie ciągnie. Gdy grupa albo szczegóły są otwarte, następny krok ustępuje im miejsca, a zdanie zostaje.
+
+### Kamera
+
+- Cała belka z podporami i obciążeniami mieści się w wolnym miejscu przy każdym kącie, także po przecięciu i obok otwartych pasków.
+- Obraca się lewym przyciskiem albo palcem, przesuwa prawym albo dwoma palcami, przybliża kółkiem i szczypaniem. Przybliżać i przesuwać da się tylko w granicach belki, więc nie da się jej zgubić.
+- `0`, dwuklik w tło i przycisk `Cała belka` wracają do całości. Przycisk pojawia się w rogu bryły dopiero po przybliżeniu.
+- Za ciągniętą krawędzią obraz idzie wprost, każda inna zmiana jest płynna, w czasie i krzywej paska.
 
 ### Klawiatura
 
-Tab przechodzi przez etykiety obciążeń i podpór na bryle: strzałki przesuwają (Shift 0,5 m, Alt 1 cm), Enter otwiera edycję, Delete usuwa. Enter na uchwycie otwiera przekrój. Esc cofa po jednym poziomie: panel, zaznaczenie, grupa.
+| Klawisz | Działanie |
+| --- | --- |
+| `[`, `]` | lewy i prawy pasek |
+| ⌘\\ | sama belka, bez pasków, a drugi raz to, co stało |
+| ⌥1 do ⌥4 | widoki |
+| 0, 1, 2, 3 | z ukosa, z boku, z przodu, z góry |
+| D, K, M, Z, O | grupa danych. B i P, od dawnych nazw, dalej działają |
+| Esc | cofa po jednym poziomie: prawy pasek, zaznaczenie, grupa |
+| ⌘Z, ⇧⌘Z | cofnij, ponów |
+
+Nawiasy i cyfry czyta się z miejsca klawisza, bo na części polskich układów wymagają Alt.
+Tab przechodzi przez etykiety obciążeń i podpór na bryle: strzałki przesuwają (Shift 0,5 m, Alt 1 cm), Enter otwiera edycję, Delete usuwa. Enter na uchwycie otwiera przekrój.
+
+### Mapa funkcji
+
+Znaki budowlane są w `ui/znaki.tsx`, reszta pochodzi z `lucide-react`. Znaki grup, podpór i obciążeń przypisuje `dane/ikony.tsx`, a przycisk, który prowadzi do grupy, ma jej znak.
+
+| Funkcja | Miejsce | Znak |
+| --- | --- | --- |
+| Nowa belka, Projekty, Przykładowe belki, Zmień nazwę | menu pod nazwą belki | `plus`, `folder-open`, `layout-grid`, `pencil` |
+| Porównaj ze stanem sprzed zmian | menu pod nazwą, po zmianie | `git-compare` |
+| Dokładność programu, Eksperyment: AI kontra program | menu pod nazwą, „O programie” | `target`, `flask-conical` |
+| 3D, Wykresy, Próba, Obliczenia | góra, środek | `box`, własne `wykresy` i `proba`, `calculator` |
+| Notka z obliczeniami, Pręty na budowę | `Drukuj` | `file-text`, własny `prety` |
+| Ile jeszcze uniesie | lewy, pod odpowiedzią | `weight` |
+| Zaproponuj zmiany | lewy, pod odpowiedzią | `lightbulb` |
+| Długość i podpory, Kształt, Materiały, Zbrojenie, Obciążenia | lewy, wiersze | własne `podpory`, `ksztalt`, `beton`, `strzemie`, `obciazenie` |
+| Rodzaj podpory | lewy, po otwarciu podpory | własny rysunek przy każdej nazwie |
+| Pożar, po włączeniu | lewy, szósty wiersz | `flame` |
+| Dodaj podporę, pręty, strefę strzemion, obciążenie | w grupie | `plus` i sam rzeczownik |
+| Kolory na belce, Na belce rysuj, Patrz | prawy, `Widok` | znak każdej mapy, `zoom-in`, sześciany z zaznaczoną ścianą |
+| Naprężenia, Rdzeń, a w pożarze Pożar | prawy, `Przekrój`, jeden przełącznik nad rysunkiem | |
+| Przetnij belkę | prawy, `Przekrój`, Naprężenia | `scissors` |
+| Siły i pręty | prawy, `Przekrój`, Naprężenia | `table-2` |
+| Charakterystyki, Siła z tej belki | prawy, `Przekrój`, Rdzeń | `table-2`, `rotate-ccw` |
+| Zapisz rysunek, PNG albo SVG | prawy, `Przekrój`, po rozwinięciu liczb | `download` |
+| Założenia normy, stany obciążeń, tabela wyników | prawy, `Norma` | `download` przy tabeli |
+| Przekrój i rdzeń, krok po kroku | Obliczenia, na końcu | własny `rdzen` |
 
 ## Strony i widoki
 
 1. **3D**: bryła. Nic poza nią.
 2. **Wykresy**: schemat z przeciąganiem, a pod nim M, V, T i ugięcie, z nośnością lub granicą. T tylko przy skręcaniu, N tylko przy sile wzdłuż belki. Gdy belka zgina się też w bok, nad schematem jest wybór „Z boku” albo „Z góry”. Wykresy dzielą między siebie całą wysokość okna.
 3. **Obliczenia**: warunki, które dotyczą belki, jeden pod drugim. Po otwarciu z lewej objaśnienie z punktem normy, z prawej wzór, podstawienie i wynik. Warunki konstrukcyjne są zwinięte, a norma stoi na końcu. Długi wzór łamie się po znaku działania i nigdy nie jest ucięty. Przy ugięciu „Ugięcie w czasie” odsłania wykres od obciążenia do 50 lat na osi logarytmicznej. Suwak staje tylko w chwilach, które policzył silnik.
-4. **Próba**: bryła z pełnego betonu, pod nią suwak od zera obciążenia przez pęknięcie do bezruchu i krzywa obciążenia i ugięcia. Kliknięcie zdarzenia na krzywej przenosi suwak. Moment i krzywizna przekroju oraz wybór wytrzymałości średnich albo obliczeniowych są pod „Przekrój i wytrzymałości”.
+4. **Próba**: zaczyna się od belki z pełnego betonu, bez obciążenia. Jeden ciemny przycisk dokłada obciążenie, a pod bryłą biegnie oś obciążenia od zera do pęknięcia z nazwanymi przystankami: pierwsza rysa, pręty płyną, pęka. Klik w przystanek przenosi do niego, a pod osią stoi ugięcie w tej samej skali. Samo pękanie to już czas, a nie obciążenie, więc ma osobny suwak w sekundach. Moment i krzywizna przekroju oraz wybór wytrzymałości są pod „Przekrój i wytrzymałości”.
 
 Obciążenie ma kierunek: w dół, w bok, wzdłuż belki albo pod kątem. Na bryle obraca się je uchwytem na łuku, moment z obu płaszczyzn leży na ścianach belki, a podpora, która trzyma ją w bok, ma dwie blachy. Zwykła belka wygląda jak dotąd.
 
-Z menu: `Szybki algorytm`: wynik uproszczony obok dokładnego dla bieżącej belki, zestaw przykładów, błąd na przykładach, których algorytm nie widział, czas obliczeń, treść algorytmu.
+`AI kontra program` (katalog `algorytm/`): eksperyment, w którym model językowy napisał własne wzory. Kolumny `Program`, `Wzory od AI` i `Różnica` dla bieżącej belki, a niżej test na belkach, których AI nie widziało, czas obliczeń, kod i przykłady. Nazwa stawia dwie strony naprzeciw siebie, żeby nikt nie wziął AI za silnik. Słowa „szybki algorytm” nie używamy na ekranie.
 `Dokładność programu` (katalog `sprawdzenie/`): przykłady z literatury i prawdziwe badania laboratoryjne, wartość źródłowa, wartość programu, różnica. Dane z testów, nie wpisane ręcznie.
 
 `Ile jeszcze uniesie`: jedno pytanie (kto albo co, i gdzie) i jedna liczba z kilogramami, pod nią pręt, który decyduje. „Belka już stoi” odsłania dane, przy których wolno odpowiedzieć „Nie wiem”; wynik ma wtedy wariant prawdopodobny i ostrożny.
@@ -142,11 +214,15 @@ Zakres obliczeń, czyli czego program nie sprawdza, stoi tylko w drukowanej notc
 
 | Rzecz | Miejsce |
 | --- | --- |
-| Nowa zakładka albo strona | `powloka/widoki.ts`. Moduł z polem `pusty` nie ma wejścia, po zbudowaniu widoku pole się usuwa |
+| Nowa zakładka albo strona | `powloka/widoki.ts`, a stronę także w menu w `powloka/Naglowek.tsx`. Strona zwraca `ZPaskami` z `powloka/Paski.tsx`: jej pytanie i odpowiedź idą do lewego paska, reszta na środek. Moduł z polem `pusty` nie ma wejścia, po zbudowaniu widoku pole się usuwa |
+| Nowy przycisk | `Przycisk` z `ui/`, zawsze ze znakiem. Kilka obok siebie w `Przyciski` |
+| Nowa zakładka prawego paska | `ZAKLADKI` w `powloka/Paski.tsx` i typ `Panel` w `stan/widok.ts` |
+| Nowy rodzaj podpory | Nazwę i zdanie podaje silnik, znak `ZNAK_PODPORY` w `dane/ikony.tsx`. Bez znaku kod się nie skompiluje |
+| Coś, co widać tylko na bryle | `naBryle` w `stan/widok.ts`: zmienia to i wraca do bryły z każdego widoku |
 | Pękająca belka | `stan/zniszczenie.ts` rozstrzyga, czy belka pęka, i pyta „gdzie?”. `stan/pokaz.ts` to oś czasu, `scena/Ruch.tsx` rysuje klatki. Ten sam pokaz dostaje bryła na stronie głównej i w Próbie |
 | Nowe sprawdzenie w silniku | Pojawia się samo na liście warunków i w Obliczeniach, gdy jego status jest inny niż `nieDotyczy`. Nowa grupa wymaga nazwy w `obliczenia/index.tsx` i wagi w `powloka/werdykt.ts`, kompilator o tym przypomni |
 | Rzecz do zmiany przy przekroczeniu | `coZmienic` w `powloka/dzialania.ts`, wartości przyjęte przez program w `powloka/przyjete.ts` |
-| Kilka przekrojów, naprężenia styczne, porównanie | Panel przekroju: `przekroj/index.tsx`. Kolumna naprężeń stycznych obok σ na poziomie 1 tylko wtedy, gdy ścinanie jest istotne, reszta pod „Szczegóły” |
+| Coś nowego w przekroju | `przekroj/index.tsx`: osobne spojrzenie na przekrój to pozycja przełącznika nad rysunkiem, a liczby do niego przycisk pod rysunkiem, nazwany po tym, co się pokaże. Kolumna naprężeń stycznych stoi obok σ na poziomie 1 tylko wtedy, gdy ścinanie jest istotne |
 | Pożar | Wejście jest w grupie Obciążenia, a po włączeniu pożar ma własny wiersz danych: `dane/Pozar.tsx`. Obraz włącza mapa `temperatura`, a chwilę trzyma `pozar/stan.ts` |
 | Kierunek obciążenia | `dane/Kierunek.tsx` i `stan/kierunki.ts`. Siła podłużna to nie rodzaj obciążenia, tylko kierunek „wzdłuż” siły albo obciążenia rozłożonego |
 | Obciążenie ze stropu | `strop/`: warstwy i użytkowanie zamieniają się w zwykłe obciążenia belki, a na liście są jednym wierszem |
@@ -157,14 +233,14 @@ Zakres obliczeń, czyli czego program nie sprawdza, stoi tylko w drukowanej notc
 
 | Katalog | Zawartość |
 | --- | --- |
-| `styl/`, `ui/`, `format.ts`, `os-x.ts`, `stan/` | fundament wspólny. Wygląd menu, list, dymków i pól biorą wszyscy z `ui/` (`NAKLADKA`, `POLE`) |
-| `powloka/` | nagłówek, układ, odpowiedź z listą warunków, panel dla specjalisty, spis widoków |
+| `styl/`, `ui/`, `format.ts`, `os-x.ts`, `stan/` | fundament wspólny. Wygląd przycisków, menu, list, dymków, pól i znaków biorą wszyscy z `ui/` |
+| `powloka/` | góra, dwa paski z krawędziami, odpowiedź z listą warunków, zakładka Norma, skróty, spis widoków |
 | `api/` | zapis, projekty, konflikt wersji, powiadomienia |
 | `dane/` | lista danych belki i założenia normowe |
 | `strop/` | obciążenie zebrane z warstw stropu, w grupie Obciążenia i w notce |
 | `schemat/`, `wykresy/` | schemat z przeciąganiem i wykresy na wspólnej osi |
 | `scena/` | bryła 3D |
-| `przekroj/`, `obliczenia/` | przekrój z naprężeniami, ślad obliczeń i ugięcie w czasie |
+| `przekroj/`, `obliczenia/` | przekrój z naprężeniami i rdzeniem, ślad obliczeń i ugięcie w czasie |
 | `przyklady/`, `porownanie/` | galeria gotowych belek, porównanie kilku przekrojów |
 | `uniesie/`, `prety/` | ile jeszcze uniesie belka, pręty na budowę i propozycje zmian |
 | `pozar/` | przekrój w pożarze: mapa temperatury, suwak minut, spadek nośności |
@@ -177,6 +253,6 @@ Każdy moduł wystawia jeden komponent z `index.tsx` i ma własny plik `*.module
 - Skala pozioma tylko z `os-x.ts`. Nikt nie liczy `x → px` po swojemu.
 - Liczby tylko przez `format.ts`. Wartość nieskończona lub NaN to `–` z powodem.
 - Teksty krótkie, zwykłym językiem, zdaniami. Bez wersalików jako stylu, bez ozdobników. Przycisk mówi, co zrobi.
-- Dane się nie animują. Listy rosną spod klikniętego wiersza, menu z przycisku, panel wysuwa się z brzegu, 180 do 240 ms, i każdy ruch da się zawrócić w połowie, według tokenów i skilla emil-design-eng, zawsze z wariantem `prefers-reduced-motion` i `:hover` tylko dla myszy.
+- Dane się nie animują. Listy rosną spod klikniętego wiersza, menu z przycisku, pasek wysuwa się z brzegu, 180 do 240 ms, i każdy ruch da się zawrócić w połowie, według tokenów i skilla emil-design-eng, zawsze z wariantem `prefers-reduced-motion` i `:hover` tylko dla myszy.
 - Każda rzecz dostępna myszą jest dostępna z klawiatury. Fokus jest widoczny.
-- Litera B, P, M, Z albo O otwiera grupę danych, Enter prowadzi do następnego pola, Delete na nazwie usuwa wiersz. W jednym polu wolno wpisać „25x45”, „3fi16” i „6co200”. O skrótach mówią dymki, nie tekst na ekranie.
+- Litera D, K, M, Z albo O otwiera grupę danych, Enter prowadzi do następnego pola, Delete na nazwie usuwa wiersz. W jednym polu wolno wpisać „25x45”, „3fi16” i „6co200”. O skrótach mówią dymki, nie tekst na ekranie.

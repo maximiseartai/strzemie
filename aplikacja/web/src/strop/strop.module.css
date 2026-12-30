@@ -16,8 +16,8 @@
 .rozwiniete {
   color: var(--tekst-2);
 }
-.warstwy svg {
-  transform: rotate(180deg);
+.warstwy[data-panel-open] svg {
+  transform: rotate(90deg);
 }
 .zwiniete,
 .rozwiniete {
@@ -27,32 +27,27 @@
 .zwiniete {
   font-family: var(--kroj-waski);
   font-variant-numeric: tabular-nums;
-  text-decoration: underline;
-  text-decoration-color: color-mix(in oklab, var(--tekst) 50%, var(--tlo));
-  text-underline-offset: 0.25em;
 }
 .rozwiniete {
   font-size: var(--t-1);
 }
-.warstwy:not([data-panel-open]) :is(svg, .rozwiniete),
+.warstwy:not([data-panel-open]) .rozwiniete,
 .warstwy[data-panel-open] .zwiniete {
   display: none;
 }
-/* Podkreślona nazwa warstwy znaczy, że da się ją zmienić. */
+/* Nazwa warstwy to lista do wyboru, więc ma ramkę jak każda wartość. */
 .material {
   flex: 1;
   min-width: 0;
   min-height: var(--cel);
-  padding: 0;
+  padding: 0 var(--o-2);
   overflow: hidden;
   border: 0;
   border-radius: var(--r);
-  background: transparent;
+  background: var(--tlo);
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--tekst) 50%, var(--tlo));
   text-align: left;
-  text-decoration: underline;
-  text-decoration-color: color-mix(in oklab, var(--tekst) 50%, var(--tlo));
   text-overflow: ellipsis;
-  text-underline-offset: 0.25em;
   white-space: nowrap;
 }
 /* Rozwijana lista ucina to, co wystaje, więc zostawia miejsce na ramkę fokusu. */
@@ -109,8 +104,10 @@
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .material:hover,
-  .warstwy:hover .zwiniete {
-    text-decoration-color: currentColor;
+  .material:hover {
+    box-shadow: inset 0 0 0 1px var(--tekst);
+  }
+  .warstwy:hover {
+    background: color-mix(in oklab, var(--tekst) 5%, var(--tlo));
   }
 }

@@ -6,18 +6,17 @@ import { useAnaliza, useDwaKierunki, usePrzekroj, useXPrzekroju } from '../stan/
 import { katObciazenia, maKierunek, ugiecieWypadkowe, zKatem } from '../stan/kierunki.ts';
 import { chwilePekania } from '../stan/pokaz.ts';
 import { useProjekt, zakonczGest, zmienProjekt } from '../stan/projekt.ts';
-import { otworzElement, otworzPrzekroj, TELEFON, useWidok, wskazX, zaznacz, type Zaznaczenie } from '../stan/widok.ts';
+import { otworzElement, otworzPrzekroj, pokazPanel, TELEFON, useWidok, wskazX, zaznacz, type Zaznaczenie } from '../stan/widok.ts';
 import { odpowiedzNaPytanie, useZniszczenie, zdanieChwili, zgadnij } from '../stan/zniszczenie.ts';
 import { useZapytanie } from '../ui/kursor.tsx';
 import { reakcjePodpor, stanReakcji } from '../wykresy/reakcje.ts';
 import { Bryla } from './Bryla.tsx';
-import { skalaUgiecia } from './mapy.ts';
+import { najwieksza, skalaUgiecia } from './mapy.ts';
 import { wytrzymalosciStanu } from '../stan/wytrzymalosci.ts';
 import { wysokoscPodpor } from './obciazenia.ts';
 import { Odtwarzacz } from './Odtwarzacz.tsx';
 import { przesunElement } from './przesuwanie.ts';
 import { rodzajeRys, rysyBelki, rysySchematyczne } from './rysy.ts';
-import { Ustawienia } from './Ustawienia.tsx';
 
 interface PropsSceny {
   /** Ile obrazu zasłaniają paski, px. */
@@ -42,7 +41,8 @@ export default function Scena({ zaslonieteLewo = 0, zaslonietePrawo, zaslonietyD
   const pytanie = useWidok((s) => s.pytanie);
   const { zbadana, wybor, pokaz: pekajaca } = useZniszczenie();
   const telefon = useZapytanie(TELEFON);
-  const [powiekszone, ustawPowiekszone] = useState(true);
+  const powiekszone = useWidok((s) => s.powiekszone);
+  const patrz = useWidok((s) => s.patrz);
 
   // Belki bez rozwiązania też nie chowamy: użytkownik ma widzieć, co poprawić.
   const model = useMemo(() => (wynik.ok ? wynik.model : zbudujModel(projekt)), [wynik, projekt]);
@@ -115,15 +115,13 @@ export default function Scena({ zaslonieteLewo = 0, zaslonietePrawo, zaslonietyD
       pasek={pytanie ? <></> : pokaz ? (
         <Odtwarzacz pokaz={pokaz} nazwa="Chwila pęknięcia" zdanie={() => zdanieChwili(model, pokaz, wybor)} chwile={chwilePekania(pokaz.przebieg)} onZgadnij={wybor === null ? zgadnij : undefined} />
       ) : null}
-      sterowanie={wynik.ok ? (ustawKamere) => (
-        <Ustawienia
-          mapa={mapa} wykres={wykres} skala={skala} skrecenie={powiekszenieSkretu === null || ogien ? null : { kat: (najwieksza(pola.katSkrecenia) * 180) / Math.PI / 1000, skala: skalaSkretu }}
-          powiekszone={powiekszone} onPowiekszone={ustawPowiekszone} ustawKamere={ustawKamere}
-        />
-      ) : undefined}
+      patrz={patrz} onSpojrzenie={spojrzano} onLegenda={otworzWidok}
     />
   );
 }
+
+const spojrzano = (): void => useWidok.setState({ patrz: null });
+const otworzWidok = (): void => pokazPanel('widok');
 
 function przesun(z: Zaznaczenie, x: number, koniec: boolean): void {
   zmienProjekt((p) => przesunElement(p, z, x), `przesun:${z.id}`);
@@ -152,8 +150,6 @@ function obroc(id: string, kat: number, koniec: 'nie' | 'tak' | 'odwolaj'): void
   else zakonczGest();
   przedObrotem = null;
 }
-
-const najwieksza = (t: ArrayLike<number>): number => Array.prototype.reduce.call(t, (m, v) => (Number.isFinite(v) ? Math.max(m as number, Math.abs(v as number)) : m), 0) as number;
 
 /** Powiększenie zmienia się dopiero po puszczeniu, bo inaczej większe obciążenie mogłoby wyglądać na mniejsze skręcenie. null = nic belki nie skręca. */
 function useSkalaSkretu(pola: PolaStanu): number | null {

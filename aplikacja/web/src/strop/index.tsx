@@ -2,7 +2,7 @@
 import { memo, useState, type ReactElement, type ReactNode } from 'react';
 import { Collapsible } from '@base-ui/react/collapsible';
 import { Menu } from '@base-ui/react/menu';
-import { ChevronDown } from 'lucide-react';
+import { Calculator, ChevronRight, Layers, Plus } from 'lucide-react';
 import {
   alfaA, ciezarWarstwy, GOTOWE_STROPY, MATERIALY_WARSTW, OPIS_UZYTKOWANIA, powierzchniaStropu, SCIANKI, STROPY_GESTOZEBROWE, UZYTKOWANIA,
   ZAWARTOSC_STROPU, zgodneZeStropem, type GotowyStrop, type Obciazenie, type Projekt, type Strop, type Warstwa,
@@ -13,7 +13,7 @@ import css from '../dane/dane.module.css';
 import { odmiana } from '../dane/opisy.ts';
 import { liczba, zapis, zJednostka } from '../format.ts';
 import { useProjekt, zakonczGest } from '../stan/projekt.ts';
-import { Dymek, NAKLADKA, Przycisk, Segmenty } from '../ui/index.tsx';
+import { Dodaj, Dymek, NAKLADKA, Przycisk, Segmenty } from '../ui/index.tsx';
 import { dodajStrop, obciazeniaZeStropu, zeStropem } from './edycja.ts';
 import { rachunek } from './rachunek.ts';
 import { uwagiStropu, type UwagaStropu } from './uwagi.ts';
@@ -24,7 +24,7 @@ const szczyt = (o: readonly Obciazenie[], czesc: 'stale' | 'zmienne'): number =>
   Math.max(0, ...o.flatMap((v) => (v.rodzaj === 'liniowe' && v.zeStropu?.czesc === czesc ? [v.q1, v.q2] : [])));
 
 export function DodajStrop() {
-  return <Przycisk onClick={() => dodaj('obciazenie', dodajStrop)}>Dodaj strop</Przycisk>;
+  return <Przycisk znak={Layers} onClick={() => dodaj('obciazenie', dodajStrop)}><Dodaj />Strop</Przycisk>;
 }
 
 /** `zaznaczone` to obciążenie wskazane na belce. Każde z tego stropu rozwija ten sam wiersz. */
@@ -145,7 +145,7 @@ function Warstwy({ warstwy, uwagi, otwarte, onOtwarte, onWpisz, onWybierz }: {
     <Collapsible.Root open={otwarte} onOpenChange={onOtwarte}>
       <Collapsible.Trigger className={wlasne.warstwy}>
         <span className={wlasne.nazwa}>Warstwy</span>
-        <ChevronDown size={16} aria-hidden />
+        <ChevronRight size={16} />
         <span className={wlasne.zwiniete}>{warstwy.every((w) => 'grubosc' in w) && grubosc > 0 ? zJednostka(grubosc, 'wymiar') : ile}</span>
         <span className={wlasne.rozwiniete}>kN/m²</span>
       </Collapsible.Trigger>
@@ -175,7 +175,7 @@ function Warstwy({ warstwy, uwagi, otwarte, onOtwarte, onWpisz, onWybierz }: {
             </li>
           ))}
         </ul>
-        {warstwy.length < 20 ? <MenuWarstw przycisk={<Przycisk>Dodaj warstwę</Przycisk>} onWybierz={(w) => onWybierz([...warstwy, w])} /> : null}
+        {warstwy.length < 20 ? <MenuWarstw przycisk={<Przycisk znak={Plus} rozwija><Dodaj />Warstwa</Przycisk>} onWybierz={(w) => onWybierz([...warstwy, w])} /> : null}
       </Collapsible.Panel>
     </Collapsible.Root>
   );
@@ -215,7 +215,7 @@ function Rachunek({ strop, projekt, obciazenia }: { strop: Strop; projekt: Proje
       {zgodny ? null : (
         <div className={css.wartosc}>
           <span>Belka ma inne wartości</span>
-          <Przycisk onClick={() => zmienRaz((p) => zeStropem(p, strop))}>Weź z rachunku</Przycisk>
+          <Przycisk znak={Calculator} onClick={() => zmienRaz((p) => zeStropem(p, strop))}>Weź z rachunku</Przycisk>
         </div>
       )}
     </>

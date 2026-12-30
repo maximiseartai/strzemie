@@ -1,53 +1,76 @@
 /*
  * Cztery rzeczy, które się klika, i każda wygląda inaczej:
- * podkreślony tekst coś robi, ciemny przycisk to jeden główny krok, ramka czeka na wartość, strzałka coś rozwija.
+ * znak i słowo na szarym tle coś robi, ciemny przycisk to jeden główny krok, ramka czeka na wartość, strzałka coś rozwija.
+ * Podkreślenie zostaje w zdaniu.
  */
 .przycisk {
   display: inline-flex;
   align-items: center;
-  justify-content: center;
   gap: var(--o-2);
   min-height: var(--cel);
-  padding: 0;
+  padding: 0 var(--o-2);
   border: 0;
   border-radius: var(--r);
-  background: transparent;
+  background: color-mix(in oklab, var(--tekst) 5%, var(--tlo));
+  line-height: 1.25;
   text-align: left;
-  text-decoration: underline;
-  text-decoration-color: color-mix(in oklab, var(--tekst) 50%, var(--tlo));
-  text-underline-offset: 0.25em;
   user-select: none;
   transition:
     transform var(--czas-nacisk) var(--ease-out),
     background-color 120ms ease;
 }
-.przycisk[data-disabled] {
+.znak {
+  flex-shrink: 0;
+  width: var(--znak);
+  height: var(--znak);
+}
+.strzalka {
+  flex-shrink: 0;
+  width: 1rem;
+  height: 1rem;
   color: var(--tekst-2);
-  cursor: default;
+  transition: transform var(--czas-lista) var(--ease-out);
+}
+.przycisk[aria-expanded='true']:not([aria-haspopup]) > .strzalka {
+  transform: rotate(180deg);
+}
+.przycisk[data-wariant='cichy'],
+.przycisk[data-ikona] {
+  background: transparent;
+}
+/* Włączone, rozwinięte albo z otwartym menu. Przycisk w pasku na górze mówi o tym samym znakiem. */
+.przycisk:is([aria-pressed='true'], [aria-expanded='true']):not([data-wariant='cichy']),
+.przycisk[data-popup-open] {
+  background: color-mix(in oklab, var(--tekst) 15%, var(--tlo));
 }
 .przycisk[data-wariant='glowny'] {
-  padding: 0 var(--o-3);
   background: var(--tekst);
   color: var(--tlo);
   font-weight: 600;
-  text-decoration: none;
-  white-space: nowrap;
+}
+.przycisk[data-disabled] {
+  color: color-mix(in oklab, var(--tekst) 50%, var(--tlo));
+  cursor: default;
 }
 .przycisk[data-wariant='glowny'][data-disabled] {
   background: color-mix(in oklab, var(--tekst) 15%, var(--tlo));
   color: var(--tekst-2);
 }
-.przycisk[data-wariant='rozwija'] {
-  text-decoration: none;
-  white-space: nowrap;
-}
 .przycisk[data-ikona] {
   flex-shrink: 0;
+  justify-content: center;
   width: var(--cel);
-  text-decoration: none;
+  padding: 0;
 }
-.przycisk:is([data-wariant='glowny'], [data-ikona]):active:not([data-disabled]) {
+.przycisk:active:not([data-disabled]) {
   transform: scale(0.97);
+}
+.przyciski {
+  display: flex;
+  flex-wrap: wrap;
+  align-content: start;
+  align-items: start;
+  gap: var(--o-2);
 }
 
 .segmenty {
@@ -130,10 +153,10 @@
   font-size: var(--t-1);
 }
 .wybor {
-  justify-content: space-between;
   text-align: left;
 }
-.wybor > span:first-child {
+.wybor > span:first-of-type {
+  flex: 1;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -186,6 +209,11 @@
   flex-shrink: 0;
   color: var(--tekst-2);
 }
+/* Znak pozycji. Ptaszek wyboru zostaje mniejszy. */
+.pozycja > svg {
+  width: var(--znak);
+  height: var(--znak);
+}
 /* Znak wyboru ma stałe miejsce, więc nazwy stoją w kolumnie także bez niego. */
 .ptaszek,
 .ptaszek > * {
@@ -196,6 +224,27 @@
 .pozycjaOpis {
   margin-left: auto;
   padding-left: var(--o-3);
+  color: var(--tekst-2);
+  font-size: var(--t-1);
+}
+.listaWyboru[data-opisy-pod] {
+  max-height: min(36rem, var(--available-height));
+  max-width: 22rem;
+}
+[data-opisy-pod] > .pozycja {
+  display: grid;
+  grid-template-columns: 1rem var(--znak) minmax(0, 1fr);
+  align-content: center;
+  gap: 0 var(--o-2);
+  padding-block: var(--o-2);
+}
+[data-opisy-pod] .pozycjaOpis {
+  grid-column: 3;
+  margin: 0;
+  padding: 0;
+}
+.tytulGrupy {
+  padding: var(--o-1) var(--o-3);
   color: var(--tekst-2);
   font-size: var(--t-1);
 }
@@ -241,18 +290,15 @@
   max-width: 46ch;
   text-wrap: balance;
 }
-.pusto div {
-  display: flex;
-  flex-wrap: wrap;
+.pusto .przyciski {
   justify-content: center;
-  gap: var(--o-1) var(--o-3);
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .przycisk:hover:not([data-disabled]) {
-    text-decoration-color: currentColor;
+  .przycisk:hover:not([data-disabled], [data-wariant='glowny']) {
+    background: color-mix(in oklab, var(--tekst) 15%, var(--tlo));
   }
-  .przycisk[data-ikona]:hover:not([data-disabled]) {
+  .przycisk:is([data-wariant='cichy'], [data-ikona]):hover:not([data-disabled], [data-popup-open]) {
     background: color-mix(in oklab, var(--tekst) 5%, var(--tlo));
   }
   .segment:hover:not([data-pressed]) {
@@ -278,5 +324,8 @@
   .dymek[data-starting-style],
   .dymek[data-ending-style] {
     transform: none;
+  }
+  .strzalka {
+    transition: none;
   }
 }

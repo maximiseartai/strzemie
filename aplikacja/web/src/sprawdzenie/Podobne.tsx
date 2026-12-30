@@ -1,5 +1,6 @@
 /** Bieżąca belka obok najbliższych belek z laboratoriów. Wartości stoją w kolumnach, więc podobieństwo widać bez tłumaczenia. */
 import type { ReactNode } from 'react';
+import { FolderOpen } from 'lucide-react';
 import { liczba, zapis } from '../format.ts';
 import { Przycisk } from '../ui/index.tsx';
 import { otworzBelke } from './otworz.ts';
@@ -84,7 +85,7 @@ function Zestawienie({ sposob, twoja, belki, dane, odstaje }: { sposob: Sposob; 
             <tr key={b.id}>
               <th scope="row">{nazwa}</th>{komorki(b.cechy)}
               <td data-nazwa="Różnica">{roznicaBadania(b.model / b.zmierzone - 1)}</td>
-              <td>{belka ? <Przycisk onClick={() => void otworzBelke(projektBelki(belka, nazwa)!)}>Otwórz</Przycisk> : null}</td>
+              <td>{belka ? <Przycisk znak={FolderOpen} onClick={() => void otworzBelke(projektBelki(belka, nazwa)!)}>Otwórz</Przycisk> : null}</td>
             </tr>
           );
         })}

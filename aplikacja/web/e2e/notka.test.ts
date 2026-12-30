@@ -1,11 +1,11 @@
 import { kartki } from './papier.ts';
 import { pl, policz, procent, sprawdzenie, STARTOWA } from './silnik.ts';
-import { expect, test, zMenu } from './zaplecze.ts';
+import { doDruku, expect, test } from './zaplecze.ts';
 
 test('podsumowanie notki mieści się na jednej kartce i ma liczby silnika, a pełna notka drukuje się tak, jak ją widać', async ({ page, browserName }) => {
   const zginanie = sprawdzenie(policz(STARTOWA), 'zginanie');
   await page.goto('/');
-  await zMenu(page, 'Notka do druku');
+  await doDruku(page, 'Notka z obliczeniami');
   const okno = page.getByRole('dialog', { name: 'Notka' });
   const strony = okno.getByRole('article');
   await expect(strony).toHaveCount(1);

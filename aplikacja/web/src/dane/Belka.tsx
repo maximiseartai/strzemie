@@ -1,20 +1,23 @@
 import { memo } from 'react';
+import { Plus } from 'lucide-react';
 import {
   DOMYSLNE, oparta, rodzajPodpory, RODZAJE_PODPOR, trzyma, type IdRodzajuPodpory, type Podpora, type RodzajPodpory,
 } from '@strzemie/silnik';
 import { liczba, zJednostka } from '../format.ts';
 import { useAnaliza } from '../stan/analiza.ts';
 import { useProjekt } from '../stan/projekt.ts';
-import { Dymek, Przycisk } from '../ui/index.tsx';
+import { Dodaj, Dymek, Przycisk, Wybor } from '../ui/index.tsx';
 import { reakcjePodpor } from '../wykresy/reakcje.ts';
 import { LIMITY, bez, dodaj, dodajPodpore, edytuj, zakresPodpory, zmienBelke, zmienDlugosc, zmienPodpore, zmienRaz } from './edycja.ts';
+import { ZNAK_PODPORY } from './ikony.tsx';
 import { dlugoscZaLicem } from './opisy.ts';
 import { Element, Liczba, Pole, PoleWyboru, Wiecej, Zaznacznik, ZPowrotem, useZaznaczony } from './pola.tsx';
 import css from './dane.module.css';
 
+/** Nazwy i zdania podaje silnik, a znak przy nazwie `ikony.tsx`. */
 const RODZAJE = (Object.keys(RODZAJE_PODPOR) as IdRodzajuPodpory[]).map((wartosc) => {
-  const { nazwa, ...r }: RodzajPodpory = RODZAJE_PODPOR[wartosc];
-  return { wartosc, etykieta: nazwa, ...(r.inaczej && { opis: r.inaczej }) };
+  const { nazwa, inaczej, opis }: RodzajPodpory = RODZAJE_PODPOR[wartosc];
+  return { wartosc, etykieta: nazwa, opis: inaczej ? `${inaczej.charAt(0).toLocaleUpperCase('pl')}${inaczej.slice(1)}. ${opis}` : opis, znak: ZNAK_PODPORY[wartosc] };
 });
 const W_BOK = {
   przegubowa: { przesuw: 'zablokowany', obrot: 'wolny' }, utwierdzenie: { przesuw: 'zablokowany', obrot: 'zablokowany' }, wolna: { przesuw: 'wolny', obrot: 'wolny' },
@@ -35,10 +38,12 @@ export default function Belka() {
           <WierszPodpory key={s.id} s={s} nr={i} zaznaczony={s.id === zaznaczony} jedyna={podpory.length === 1} />
         ))}
       </ul>
-      {podpory.length < LIMITY.podpory ? (
-        <Przycisk onClick={() => dodaj('podpora', dodajPodpore)}>Dodaj podporę</Przycisk>
-      ) : null}
-      <Wiecej pola={['belka.stezonaZBoku', 'belka.przyrostGraniczny', 'belka.strzalkaOdwrotna', 'belka.obrot']}><Rzadsze /></Wiecej>
+      <Wiecej
+        pola={['belka.stezonaZBoku', 'belka.przyrostGraniczny', 'belka.strzalkaOdwrotna', 'belka.obrot']}
+        obok={podpory.length < LIMITY.podpory ? <Przycisk znak={Plus} onClick={() => dodaj('podpora', dodajPodpore)}><Dodaj />Podpora</Przycisk> : null}
+      >
+        <Rzadsze />
+      </Wiecej>
     </>
   );
 }
@@ -110,8 +115,8 @@ function SzczegolyPodpory({ s }: { s: Podpora }) {
   const wroc = (klucz: 'zakotwienie' | 'kotwa' | 'wBok') => zmienRaz((p) => ({ ...p, belka: { ...p.belka, podpory: p.belka.podpory.map((q) => (q.id === s.id ? bez(q, klucz) : q)) } }));
   return (
     <>
-      <PoleWyboru
-        nazwa="Rodzaj" wartosc={rodzaj ?? 'wlasny'} opcje={rodzaj ? RODZAJE : [...RODZAJE, { wartosc: 'wlasny', etykieta: 'Własny zestaw' }]}
+      <Wybor
+        nazwa="Rodzaj podpory" wartosc={rodzaj ?? 'wlasny'} opcje={rodzaj ? RODZAJE : [...RODZAJE, { wartosc: 'wlasny', etykieta: 'Własny zestaw' }]} opisyPod
         onZmiana={(v) => { if (v !== 'wlasny') zmienRaz(zmienPodpore(s.id, { wiezy: RODZAJE_PODPOR[v].wiezy })); }}
       />
       <Sztywnosc s={s} ruch="pion" nazwa="Sztywność" jednostka="kN/m" />

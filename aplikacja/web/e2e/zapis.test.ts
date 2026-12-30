@@ -1,7 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import type { Locator, Page } from '@playwright/test';
 import { STARTOWA, wytrzyma, zSila } from './silnik.ts';
-import { expect, odpowiedz, otworzGrupe, otworzWidok, test, wpisz, zapisana, zMenu, type Serwer } from './zaplecze.ts';
+import { doDruku, expect, ileUniesie, menuBelki, odpowiedz, otworzGrupe, otworzWidok, test, wpisz, zMenu, zapisana, zmienNazwe, type Serwer } from './zaplecze.ts';
 
 async function ustawSile(page: Page, P: number): Promise<void> {
   await otworzGrupe(page, 'Obciążenia');
@@ -11,7 +11,7 @@ async function ustawSile(page: Page, P: number): Promise<void> {
 
 test('zmieniona belka zapisuje się sama, przetrwa odświeżenie i otwiera się z listy projektów', async ({ page, serwer }) => {
   await page.goto('/');
-  await wpisz(page.getByRole('textbox', { name: 'Nazwa projektu' }), 'Podciąg w garażu');
+  await zmienNazwe(page, 'Podciąg w garażu');
   await ustawSile(page, 12);
   expect(await zapisana(page, serwer)).toEqual({ ...zSila({ P: 12 }), nazwa: 'Podciąg w garażu' });
   await page.reload();
@@ -20,7 +20,7 @@ test('zmieniona belka zapisuje się sama, przetrwa odświeżenie i otwiera się 
   await expect(odpowiedz(page)).toHaveText(wytrzyma(STARTOWA));
   await zMenu(page, 'Projekty');
   await page.getByRole('dialog', { name: 'Projekty' }).getByRole('button', { name: /^Podciąg w garażu/ }).click();
-  await expect(page.getByRole('textbox', { name: 'Nazwa projektu' })).toHaveValue('Podciąg w garażu');
+  await expect(menuBelki(page)).toHaveText('Podciąg w garażu');
   await expect(odpowiedz(page)).toHaveText(wytrzyma(zSila({ P: 12 })));
 });
 
@@ -48,7 +48,7 @@ test.describe('ta sama belka w dwóch oknach', () => {
   test('zapisana moja wersja obok nowszej zostawia obie', async ({ page, drugieOkno, serwer }) => {
     const okno = await skonfliktuj(page, drugieOkno, serwer);
     await okno.getByRole('button', { name: 'Zapisz moją jako kopię' }).click();
-    await expect(page.getByRole('textbox', { name: 'Nazwa projektu' })).toHaveValue('Belka stropowa (kopia)');
+    await expect(menuBelki(page)).toHaveText('Belka stropowa (kopia)');
     expect((await zapisana(page, serwer)).obciazenia).toEqual(zSila({ P: 5 }).obciazenia);
     expect((await serwer.lista()).map((w) => w.nazwa).sort()).toEqual(['Belka stropowa', 'Belka stropowa (kopia)']);
   });
@@ -78,11 +78,12 @@ test.describe('bez serwera', () => {
     await expect(page.getByRole('slider', { name: 'Obciążenie' })).toBeVisible();
     await otworzWidok(page, 'Obliczenia');
     await expect(page.getByRole('button', { name: /^Zginanie/ })).toBeVisible();
-    await zMenu(page, 'Pręty na budowę');
+    await doDruku(page, 'Pręty na budowę');
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(/kg stali$/);
-    await zMenu(page, 'Ile jeszcze uniesie');
+    await otworzWidok(page, '3D');
+    await ileUniesie(page);
     await expect(odpowiedz(page)).toHaveText(/^Uniesie jeszcze \d/);
-    await zMenu(page, 'Notka do druku');
+    await doDruku(page, 'Notka z obliczeniami');
     await expect(page.getByRole('article')).toHaveCount(1);
     await page.keyboard.press('Escape');
 

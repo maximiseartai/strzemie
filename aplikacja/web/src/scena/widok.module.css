@@ -1,0 +1,91 @@
+.widok {
+  /* Pola wyboru są schowane i pozycjonowane bezwzględnie, więc muszą się trzymać tego miejsca. */
+  position: relative;
+  display: grid;
+  gap: var(--o-3);
+  padding: var(--o-2) var(--brzeg) var(--o-4);
+}
+.widok h3,
+.czesc legend {
+  padding: 0 0 var(--o-1);
+  font-weight: 600;
+}
+.czesc {
+  min-width: 0;
+  padding: 0;
+  border: 0;
+}
+.czesc p {
+  padding-left: calc(var(--znak) + var(--o-2));
+  color: var(--tekst-2);
+}
+/* Podświetlenie wychodzi poza kolumnę, a znaki stoją równo z nagłówkami. */
+.pozycja {
+  display: flex;
+  align-items: center;
+  gap: var(--o-2);
+  min-height: var(--cel);
+  margin: 0 calc(-1 * var(--o-2));
+  padding: 0 var(--o-2);
+  border-radius: var(--r);
+  line-height: 1.25;
+  cursor: pointer;
+  transition: background-color 120ms ease;
+}
+.pozycja span {
+  flex: 1;
+}
+.pozycja svg {
+  flex-shrink: 0;
+}
+.pozycja input + svg {
+  width: var(--znak);
+  height: var(--znak);
+  color: var(--tekst-2);
+}
+.pozycja:has(:focus-visible) {
+  outline: 2px solid var(--tekst);
+  outline-offset: -2px;
+}
+.kamery {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--o-2);
+}
+.kamery button {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: var(--o-1);
+  min-height: 3.5rem;
+  padding: var(--o-1) 0;
+  border: 0;
+  border-radius: var(--r);
+  background: color-mix(in oklab, var(--tekst) 5%, var(--tlo));
+  font-size: var(--t-1);
+  line-height: 1.25;
+  transition:
+    transform var(--czas-nacisk) var(--ease-out),
+    background-color 120ms ease;
+}
+.kamery button:active {
+  transform: scale(0.97);
+}
+.kamery svg {
+  width: var(--znak);
+  height: var(--znak);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .pozycja:hover {
+    background: color-mix(in oklab, var(--tekst) 5%, var(--tlo));
+  }
+  .kamery button:hover {
+    background: color-mix(in oklab, var(--tekst) 15%, var(--tlo));
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .kamery button:active {
+    transform: none;
+  }
+}

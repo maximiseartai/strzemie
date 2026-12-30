@@ -1,6 +1,7 @@
 /** Ugięcie jednej części belki od chwili obciążenia do 50 lat. Prawdziwej belki nikt nie zna dokładnie, więc rysujemy zakres, a nie samą linię. */
 import { useState, type CSSProperties } from 'react';
 import type { CzescWCzasie } from '@strzemie/silnik';
+import { Info } from 'lucide-react';
 import { zapis } from '../format.ts';
 import { useSzerokosc } from '../przekroj/szerokosc.ts';
 import suwakCss from '../scena/odtwarzacz.module.css';
@@ -36,7 +37,7 @@ export function WCzasie({ numer }: { numer: number }) {
         <>
           <Przebieg czasy={gotowe.wynik.czasy} czesc={czesc} szerokosc={szerokosc} />
           <p className={css.dopisek}>Po roku rachunek jest blisko pomiarów, a zaraz po obciążeniu podaje średnio o połowę za dużo.</p>
-          <Przycisk aria-expanded={zalozenia} onClick={() => pokazZalozenia(!zalozenia)}>Jak to liczymy</Przycisk>
+          <Przycisk znak={Info} aria-expanded={zalozenia} onClick={() => pokazZalozenia(!zalozenia)}>Jak to liczymy</Przycisk>
           {zalozenia ? <ul className={css.zalozenia}>{gotowe.wynik.zalozenia.map((z) => <li key={z}><Tekst>{z}</Tekst></li>)}</ul> : null}
         </>
       ) : gotowe ? <p>Tego ugięcia nie da się policzyć.</p> : null}

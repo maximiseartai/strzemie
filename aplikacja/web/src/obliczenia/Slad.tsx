@@ -1,6 +1,6 @@
 /** Ślad jednego sprawdzenia: krok po kroku od danych do wykorzystania. */
 import { useState, type KeyboardEvent } from 'react';
-import { RotateCcw } from 'lucide-react';
+import { Eye, RotateCcw } from 'lucide-react';
 import type { Krok } from '@strzemie/silnik';
 import { Przycisk } from '../ui/index.tsx';
 import { useKroki } from './kroki.ts';
@@ -57,8 +57,8 @@ function SladDoNauki({ kroki }: { kroki: readonly Krok[] }) {
         <p aria-live="polite">
           {nastepny ? `Krok ${odsloniete + 1} z ${kroki.length}` : 'Koniec'}
         </p>
-        <Przycisk wariant={nastepny ? 'glowny' : 'zwykly'} onClick={() => ustaw(nastepny ? odsloniete + 1 : 0)}>
-          {nastepny ? 'Odsłoń wynik' : <><RotateCcw size={16} aria-hidden /> Od początku</>}
+        <Przycisk znak={nastepny ? Eye : RotateCcw} wariant={nastepny ? 'glowny' : 'zwykly'} onClick={() => ustaw(nastepny ? odsloniete + 1 : 0)}>
+          {nastepny ? 'Odsłoń wynik' : 'Od początku'}
         </Przycisk>
       </div>
       <Kroki kroki={kroki} odsloniete={odsloniete} />

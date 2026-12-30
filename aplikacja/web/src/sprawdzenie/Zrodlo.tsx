@@ -1,5 +1,6 @@
 /** Książki i biblioteki: tematy, a po rozwinięciu pojedyncze porównania. */
 import type { Projekt } from '@strzemie/silnik';
+import { FolderOpen } from 'lucide-react';
 import { zapis } from '../format.ts';
 import { Przycisk } from '../ui/index.tsx';
 import { Indeksy, Lista, Odnosnik, Pominiete, Wiersz } from './Czesci.tsx';
@@ -73,7 +74,7 @@ function Przyklad({ grupa, zrodla, projekty }: { grupa: Porownanie[]; zrodla: Zr
     <li className={css.przyklad}>
       <div className={css.opisPrzykladu}>
         <h4><Indeksy>{opis}</Indeksy></h4>
-        {otworz ? <Przycisk onClick={() => void otworz()}>Otwórz belkę</Przycisk> : null}
+        {otworz ? <Przycisk znak={FolderOpen} onClick={() => void otworz()}>Otwórz belkę</Przycisk> : null}
       </div>
       {skad ? <p className={css.drobne}><Odnosnik url={zrodla[skad.nr]!.url}>{zrodla[skad.nr]!.tytul}</Odnosnik>, {skad.strona}</p> : null}
       {grupa.map((p) => {

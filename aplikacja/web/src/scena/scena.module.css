@@ -105,8 +105,9 @@
   inset: calc((1.5rem - 2.75rem) / 2);
   content: '';
 }
-/* Miejsce przekroju uchwyt podaje dopiero w użyciu. */
-.uchwyt:not(:hover, :focus, :active) span {
+/* W spoczynku uchwyt mówi, co otwiera, a w użyciu, gdzie stoi. */
+.uchwyt:not(:hover, :focus, :active) :global(.liczby),
+.uchwyt:is(:hover, :focus, :active) .coOtwiera {
   display: none;
 }
 
@@ -152,13 +153,9 @@
 
 .dol {
   position: absolute;
-  right: 0;
   bottom: 0;
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
   justify-content: flex-end;
-  gap: 0 var(--o-3);
   padding: var(--o-2) var(--brzeg);
   font-size: var(--t-1);
   /* Zajmuje całą wolną szerokość, a przeciąga się i klika to, co pod nim. */
@@ -178,39 +175,32 @@
     bottom var(--czas-okno) var(--ease-drawer),
     left var(--czas-okno) var(--ease-drawer);
 }
-/* Powrót do całej belki. Widać go tylko wtedy, gdy widać jej część, więc leży na niej i ma pod sobą kartkę. */
+/* Powrót do całej belki. Widać go tylko wtedy, gdy widać jej część, więc leży na niej. */
 .calosc {
   position: absolute;
   top: 0;
   right: 0;
   padding: var(--o-2) var(--brzeg);
 }
-.calosc > * {
-  background: var(--tlo);
-}
-/* Na telefonie kontrolka i legenda leżą na belce, więc mają pod sobą kartkę, tak jak etykiety obciążeń. Cień jej nie przesuwa. */
-.dol:not([data-pasek]) > * {
-  border-radius: var(--r);
-  background: var(--tlo);
-  box-shadow: 0 0 0 4px var(--tlo);
-}
-/* Kartka sąsiada nie przykrywa ramki fokusu. */
-.dol > :focus-visible {
-  position: relative;
-  z-index: 1;
-}
-.ustawienia span {
-  color: var(--tekst-2);
-}
+/* Na telefonie legenda leży na belce, więc ma pod sobą kartkę, tak jak etykiety obciążeń. */
 .legenda {
   display: flex;
   align-items: center;
   gap: var(--o-2);
+  min-height: var(--cel);
+  padding: 0 var(--o-2);
+  margin: 0 calc(-1 * var(--o-2));
+  border: 0;
+  border-radius: var(--r);
+  background: var(--tlo);
   color: var(--tekst-2);
   font-family: var(--kroj-waski);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
-  pointer-events: none;
+}
+.mapa {
+  color: var(--tekst);
+  font-weight: 400;
 }
 .pasek {
   position: relative;
@@ -232,6 +222,12 @@
   width: 2px;
   transform: translateX(-50%);
   background: var(--tekst);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  button.legenda:hover {
+    background: color-mix(in oklab, var(--tekst) 5%, var(--tlo));
+  }
 }
 
 /* Wygląd dymku jest wspólny, tu tylko miejsce: obok kursora. */
@@ -268,6 +264,10 @@
   }
   .pasek {
     width: 5rem;
+  }
+  /* Słowo zasłoniłoby pół podpory, a dotknięcie belki i tak otwiera przekrój. */
+  .coOtwiera {
+    display: none;
   }
 }
 @media (prefers-reduced-motion: reduce) {

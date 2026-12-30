@@ -15,13 +15,24 @@ interface Obraz {
   naSrodku: boolean;
 }
 
+/** Część obrazu, której nie zasłaniają paski. Tylko ją widać i tylko w niej da się chwycić belkę. */
+async function wolne(page: Page): Promise<{ x: number; y: number; width: number; height: number }> {
+  const obraz = page.locator('canvas').first();
+  // Płótno dostaje wymiary dopiero razem z pierwszą klatką.
+  await expect.poll(async () => (await obraz.boundingBox())?.width ?? 0).toBeGreaterThan(page.viewportSize()!.width / 3);
+  const r = (await obraz.boundingBox())!;
+  const lewy = page.viewportSize()!.width < 768 ? null : await page.locator('#lewy-pasek').boundingBox();
+  const lewo = lewy ? Math.max(lewy.x + lewy.width - r.x, 0) : 0;
+  return { x: r.x + lewo, y: r.y, width: r.width - lewo, height: r.height };
+}
+
 /** Zostawia sam obraz 3D, bo legenda i podpisy mają te same kolory co belka. */
 const SAM_OBRAZ = 'body * { visibility: hidden } canvas { visibility: visible !important }';
 
 async function zmierz(page: Page): Promise<Obraz> {
-  const obraz = page.locator('canvas').first();
+  const clip = await wolne(page);
   const styl = await page.addStyleTag({ content: SAM_OBRAZ });
-  const png = (await obraz.screenshot({ scale: 'css' })).toString('base64');
+  const png = (await page.screenshot({ scale: 'css', clip })).toString('base64');
   await styl.evaluate((e) => (e as Element).remove());
   return page.evaluate(async (dane) => {
     const mapa = await createImageBitmap(await (await fetch(`data:image/png;base64,${dane}`)).blob());
@@ -66,7 +77,7 @@ type Miejsce = readonly [x: number, y: number];
 
 /** Gesty w ułamkach obrazu. Na telefonie palcami, na komputerze myszą. */
 async function gesty(page: Page) {
-  const r = (await page.locator('canvas').first().boundingBox())!;
+  const r = await wolne(page);
   const px = ([x, y]: Miejsce) => ({ x: r.x + x * r.width, y: r.y + y * r.height });
   const dotyk = await page.evaluate(() => matchMedia('(pointer: coarse)').matches);
   const cdp = dotyk ? await page.context().newCDPSession(page) : null;
@@ -142,7 +153,7 @@ test('z bliska da się oglądać i przesuwać tylko belkę, a jeden krok pokazuj
   await page.goto('/');
   await poRuchu(page);
   const g = await gesty(page);
-  const przycisk = page.getByRole('button', { name: 'Pokaż całą belkę' });
+  const przycisk = page.getByRole('button', { name: 'Cała belka' });
   await expect(przycisk).toBeHidden();
   const przyblizona = async (kiedy: string) => {
     // Obok uchwytu przekroju, bo dotknięcie go otwiera panel.
@@ -178,7 +189,7 @@ test('kółko przybliża i oddala także wtedy, gdy pod kursorem jest uchwyt prz
   test.skip(page.viewportSize()!.width < 768, 'Telefon nie ma kółka.');
   await page.goto('/');
   await poRuchu(page);
-  const przycisk = page.getByRole('button', { name: 'Pokaż całą belkę' });
+  const przycisk = page.getByRole('button', { name: 'Cała belka' });
   await page.getByRole('slider', { name: 'Miejsce przekroju' }).hover();
   for (let i = 0; i < 4; i++) await page.mouse.wheel(0, -120);
   await expect(przycisk).toBeVisible();

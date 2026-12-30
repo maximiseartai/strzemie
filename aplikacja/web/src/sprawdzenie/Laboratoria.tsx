@@ -1,5 +1,6 @@
 /** Wykres wszystkich zbadanych belek, a pod nim te same belki według tego, co je niszczyło. */
 import { useMemo, useState } from 'react';
+import { FolderOpen, List } from 'lucide-react';
 import { zapis } from '../format.ts';
 import { Przycisk } from '../ui/index.tsx';
 import { Lista, Odnosnik, Pominiete, Wiersz, Zwiniete } from './Czesci.tsx';
@@ -64,7 +65,7 @@ export function Belki({ grupa, dane }: { grupa: GrupaBelek; dane: Dane }) {
       <ul className={css.przyklady}>
         {(wszystkie ? belki : belki.slice(0, NA_START)).map((b) => <Belka key={b.id} b={b} dane={dane} />)}
       </ul>
-      {wszystkie || belki.length <= NA_START ? null : <Przycisk onClick={() => pokaz(true)}>Pokaż wszystkie {zapis(belki.length, 0)}</Przycisk>}
+      {wszystkie || belki.length <= NA_START ? null : <Przycisk znak={List} onClick={() => pokaz(true)}>Pokaż wszystkie {zapis(belki.length, 0)}</Przycisk>}
     </div>
   );
 }
@@ -79,7 +80,7 @@ function Belka({ b, dane: { zbiory } }: { b: BelkaZbadana; dane: Dane }) {
       <span><span className={css.nazwaKomorki}>badanie </span>{zmierzone}</span>
       <span><span className={css.nazwaKomorki}>program </span>{model}</span>
       <span><span className={css.nazwaKomorki}>różnica </span>{roznicaBadania(b.model / b.zmierzone - 1)}</span>
-      {belka ? <Przycisk onClick={() => void otworzBelke(projektBelki(belka, nazwa)!)}>Otwórz</Przycisk> : null}
+      {belka ? <Przycisk znak={FolderOpen} onClick={() => void otworzBelke(projektBelki(belka, nazwa)!)}>Otwórz</Przycisk> : null}
     </li>
   );
 }

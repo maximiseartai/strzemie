@@ -2,6 +2,7 @@
 import { useMemo } from 'react';
 import type { Obciazenie, OdpowiedzObciazenia, Projekt, Pytanie, Uniesie } from '@strzemie/silnik';
 import { Schemat } from '../przyklady/Schemat.tsx';
+import { useZasloniete } from '../powloka/uklad.ts';
 import { useSzerokosc } from '../przekroj/szerokosc.ts';
 import { Bryla } from '../scena/Bryla.tsx';
 import { przesunElement } from '../scena/przesuwanie.ts';
@@ -19,6 +20,8 @@ interface Props {
 }
 
 export default function Belka({ projekt, pytanie, odpowiedz }: Props) {
+  const { zaslonieteLewo: lewo, zaslonietePrawo: prawo, zaslonietyDol: dol, krawedzWReku: wReku } = useZasloniete();
+  const zaslonieta = useMemo(() => ({ lewo, prawo, dol, wReku }), [lewo, prawo, dol, wReku]);
   const dokladane = odpowiedz?.rodzaj === 'uniesie' && pytanie ? naMiejscu(doProjektu(odpowiedz, pytanie), pytanie) : null;
   const klucz = JSON.stringify(dokladane);
   const pokazany = useMemo(() => (dokladane ? { ...projekt, obciazenia: [...projekt.obciazenia, dokladane] } : projekt), [projekt, klucz]);
@@ -39,7 +42,7 @@ export default function Belka({ projekt, pytanie, odpowiedz }: Props) {
     <Bryla
       model={model} pola={analiza.stany.teraz} mapa={decyduje ? mapaWarunku(decyduje.sprawdzenie.id) : 'wytezenie'} wytezenie={analiza.wytezenia.miarodajne}
       skalaUgiecia={1} x={decyduje?.sprawdzenie.x ?? projekt.belka.dlugosc / 2} przeciety={false} przekroj={null}
-      zaznaczenie={decyduje && zaznaczenie(decyduje.element)} onPrzesun={przesun}
+      zaznaczenie={decyduje && zaznaczenie(decyduje.element)} onPrzesun={przesun} zaslonieta={zaslonieta}
     />
   );
 }

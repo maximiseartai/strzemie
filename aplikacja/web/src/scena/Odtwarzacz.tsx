@@ -1,6 +1,6 @@
 /** Pasek pod pękającą belką: jedno zdanie, odtwarzanie i suwak filmu z kreską przy każdym zdarzeniu. */
 import { type CSSProperties, type KeyboardEvent, useLayoutEffect, useRef, useSyncExternalStore } from 'react';
-import { Pause, Play, RotateCcw } from 'lucide-react';
+import { MapPin, Pause, Play, RotateCcw } from 'lucide-react';
 import { trzyChwile, type Pokaz } from '../stan/pokaz.ts';
 import { Dymek, Przycisk, Segmenty } from '../ui/index.tsx';
 import { mniejRuchu } from './Kamera.tsx';
@@ -39,9 +39,7 @@ export function Odtwarzacz({ pokaz, nazwa, zdanie, chwile, onZgadnij }: Props) {
     <div className={css.odtwarzacz}>
       <Zdanie tekst={tekst} onZgadnij={koniec ? onZgadnij : undefined} />
       <div className={css.tor}>
-        <Przycisk ikona={pokaz.gra ? 'Zatrzymaj' : koniec ? 'Jeszcze raz' : 'Odtwórz'} onClick={przelacz}>
-          {pokaz.gra ? <Pause size={16} aria-hidden /> : koniec ? <RotateCcw size={16} aria-hidden /> : <Play size={16} aria-hidden />}
-        </Przycisk>
+        <Przycisk znak={pokaz.gra ? Pause : koniec ? RotateCcw : Play} ikona={pokaz.gra ? 'Zatrzymaj' : koniec ? 'Jeszcze raz' : 'Odtwórz'} onClick={przelacz} />
         <SuwakFilmu pokaz={pokaz} nazwa={nazwa} opis={tekst} chwile={chwile} onKeyDown={naKlawisz} />
         <Tempo pokaz={pokaz} />
       </div>
@@ -89,7 +87,7 @@ function Zdanie({ tekst, onZgadnij }: { tekst: string; onZgadnij: (() => void) |
   return (
     <div className={css.zdanie}>
       <p>{tekst}</p>
-      {onZgadnij ? <Przycisk onClick={onZgadnij}>Zgadnij, gdzie</Przycisk> : null}
+      {onZgadnij ? <Przycisk znak={MapPin} onClick={onZgadnij}>Zgadnij, gdzie</Przycisk> : null}
     </div>
   );
 }

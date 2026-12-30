@@ -1,5 +1,6 @@
 import { useMemo, useState, type ReactNode } from 'react';
 import { PARAMETRY_PL, type Parametry } from '@strzemie/silnik';
+import { RotateCcw } from 'lucide-react';
 import { zapasSlowami } from '../powloka/werdykt.ts';
 import { analizaProjektu, dokladnyZapas } from '../stan/analiza.ts';
 import { useProjekt } from '../stan/projekt.ts';
@@ -49,7 +50,7 @@ export default function Zalozenia() {
   return (
     <>
       {zmienione.size > 0 ? (
-        <Przycisk onClick={() => zmien(PARAMETRY_PL)}>Przywróć domyślne</Przycisk>
+        <Przycisk znak={RotateCcw} onClick={() => zmien(PARAMETRY_PL)}>Przywróć domyślne</Przycisk>
       ) : null}
       <h3>Materiały</h3>
       <GammaC inna={liczbowe(GAMMA_C)} />

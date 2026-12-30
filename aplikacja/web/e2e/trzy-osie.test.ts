@@ -14,7 +14,7 @@ test('siła pod kątem ma na wykresie z góry moment w bok równy silnikowi, a z
   await expect(page.getByRole('group', { name: 'Skąd patrzymy na belkę' })).toBeHidden();
   await otworzWidok(page, '3D');
   await otworzGrupe(page, 'Obciążenia');
-  await page.getByRole('button', { name: 'Dodaj obciążenie' }).click();
+  await page.getByRole('button', { name: 'Dodaj: Obciążenie' }).click();
   await page.getByRole('menuitem', { name: 'Siła', exact: true }).click();
   await wpisz(page.getByRole('textbox', { name: 'Siła 1, wartość, kN' }), '30');
   await expect(dane(page).getByRole('textbox', { name: 'Kąt od pionu' })).toBeHidden();
@@ -46,7 +46,7 @@ test('uchwyt na bryle obraca siłę, a cofnięcie jednym krokiem oddaje siłę w
   expect((await zapisana(page, serwer)).obciazenia.at(-1)).toMatchObject({ id: 'P-1', kat });
   await page.getByRole('button', { name: /^Cofnij/ }).click();
   await expect(uchwyt).toHaveAttribute('aria-valuenow', '0');
-  await expect(page.getByRole('button', { name: /^Cofnij/ })).toBeHidden();
+  await expect(page.getByRole('button', { name: /^Cofnij/ })).toBeDisabled();
   await uchwyt.press('End');
   await expect(uchwyt).toHaveAttribute('aria-valuenow', '90');
 });

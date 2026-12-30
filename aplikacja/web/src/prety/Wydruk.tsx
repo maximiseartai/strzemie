@@ -1,7 +1,7 @@
 /** Podgląd kartek z rysunkiem i wykazem. Rysunek jest w skali, więc można mierzyć go linijką. */
 import { useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { Dialog } from '@base-ui/react/dialog';
-import { X } from 'lucide-react';
+import { Maximize2, Minimize2, Printer, X } from 'lucide-react';
 import type { Projekt, Wykaz, WynikAnalizy } from '@strzemie/silnik';
 import { Przycisk, Segmenty } from '../ui/index.tsx';
 import { KARTKA, MM, zlozArkusze, type Arkusze, type Czesc, type Format } from './arkusz.ts';
@@ -44,10 +44,10 @@ function Zawartosc({ wynik, wykaz, przekroje }: Props) {
     <>
       <header className={css.pasek}>
         <Dialog.Title className={css.tytul}>Pręty na budowę</Dialog.Title>
-        {dopasowana < 1 ? <Przycisk onClick={() => ustawNaturalna(!naturalna)}>{naturalna ? 'Cała kartka' : 'Skala 1:1'}</Przycisk> : null}
+        {dopasowana < 1 ? <Przycisk znak={naturalna ? Minimize2 : Maximize2} onClick={() => ustawNaturalna(!naturalna)}>{naturalna ? 'Cała kartka' : 'Skala 1:1'}</Przycisk> : null}
         <div className={css.formaty}><Segmenty nazwa="Kartka" wartosc={format} opcje={FORMATY} onZmiana={ustawFormat} /></div>
-        <Przycisk wariant="glowny" onClick={() => window.print()}>Drukuj</Przycisk>
-        <Dialog.Close render={<Przycisk data-ikona="" aria-label="Zamknij podgląd"><X size={16} aria-hidden /></Przycisk>} />
+        <Przycisk znak={Printer} wariant="glowny" onClick={() => window.print()}>Drukuj</Przycisk>
+        <Dialog.Close render={<Przycisk znak={X} aria-label="Zamknij podgląd" />} />
       </header>
       <div ref={stol} className={css.stol} tabIndex={0} role="region" aria-label="Podgląd kartek">
         <div className={css.kartki} data-rysunek="" style={{ zoom }}>

@@ -1,7 +1,7 @@
 /** Wiersze i rozwijane części wspólne dla wszystkich źródeł. */
 import { useState, type ReactNode } from 'react';
 import { Accordion } from '@base-ui/react/accordion';
-import { ChevronDown } from 'lucide-react';
+import { ChevronDown, List } from 'lucide-react';
 import { zapis } from '../format.ts';
 import { Przycisk } from '../ui/index.tsx';
 import type { Pominiete } from './typy.ts';
@@ -38,7 +38,7 @@ export function Zwiniete({ nazwa, children }: { nazwa: string; children: ReactNo
   const [otwarte, ustaw] = useState(false);
   return (
     <section>
-      <h3><Przycisk wariant="rozwija" aria-expanded={otwarte} onClick={() => ustaw(!otwarte)}>{nazwa}<ChevronDown size={16} className={css.strzalka} aria-hidden /></Przycisk></h3>
+      <h3><Przycisk znak={List} rozwija aria-expanded={otwarte} onClick={() => ustaw(!otwarte)}>{nazwa}</Przycisk></h3>
       {otwarte ? children : null}
     </section>
   );

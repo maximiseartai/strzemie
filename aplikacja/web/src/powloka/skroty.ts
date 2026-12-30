@@ -3,12 +3,17 @@ import { useEffect } from 'react';
 import { zapisz } from '../api/zapis.ts';
 import { usun, zmienRaz } from '../dane/edycja.ts';
 import { cofnij, ponow, useProjekt } from '../stan/projekt.ts';
-import { otworz, useWidok, zamknijPanel, zaznacz } from '../stan/widok.ts';
+import type { IdWidoku } from '../scena/kadr.ts';
+import { naBryle, otworz, pokazPanel, useWidok, zamknijPanel, zaznacz } from '../stan/widok.ts';
+import { przelaczOba } from './Krawedz.tsx';
+import { ZAKLADKI } from './widoki.ts';
 
 const MAC = /Mac|iP(hone|ad)/.test(navigator.platform);
 export const SKROT = MAC
-  ? { cofnij: '⌘Z', ponow: '⇧⌘Z' }
-  : { cofnij: 'Ctrl+Z', ponow: 'Ctrl+Shift+Z' };
+  ? { cofnij: '⌘Z', ponow: '⇧⌘Z', widok: '⌥' }
+  : { cofnij: 'Ctrl+Z', ponow: 'Ctrl+Shift+Z', widok: 'Alt+' };
+/** Te same cyfry stoją przy kierunkach w zakładce „Widok”. */
+const KIERUNEK: Partial<Record<string, IdWidoku>> = { Digit0: 'start', Digit1: 'bok', Digit2: 'przod', Digit3: 'gora' };
 
 const BEZ_TEKSTU = new Set(['checkbox', 'radio', 'button', 'range', 'file']);
 
@@ -36,6 +41,10 @@ function klawisz(e: KeyboardEvent): void {
     if (!e.defaultPrevented) zamknijNajblizsze();
     return;
   }
+  if (!(e.target instanceof HTMLInputElement) && klawiszPaskow(e)) {
+    e.preventDefault();
+    return;
+  }
   if (polecenie && (litera === 'z' || litera === 'y')) {
     e.preventDefault();
     if (e.shiftKey || litera === 'y') ponow();
@@ -50,7 +59,34 @@ function klawisz(e: KeyboardEvent): void {
   }
 }
 
-/** Esc cofa po jednym poziomie: najpierw panel, potem zaznaczenie, na końcu otwarta grupa. */
+export const przelaczLewy = (): void => useWidok.setState((s) => ({ lewySchowany: !s.lewySchowany }));
+/** Przycisk nazywa się „Widok”, więc zawsze otwiera tę zakładkę. */
+export const przelaczPrawy = (): void => (useWidok.getState().panel === null ? pokazPanel('widok') : zamknijPanel());
+
+/** Klawisze pasków, zakładek i kierunków. Czytamy miejsce klawisza, bo na części polskich układów nawiasy wymagają Alt, a na Macu Alt zmienia cyfry w znaki. */
+function klawiszPaskow(e: KeyboardEvent): boolean {
+  const polecenie = e.metaKey || e.ctrlKey;
+  if (polecenie) {
+    if (e.code !== 'Backslash' || e.altKey || e.shiftKey) return false;
+    przelaczOba();
+    return true;
+  }
+  if (e.code === 'BracketLeft') przelaczLewy();
+  else if (e.code === 'BracketRight') przelaczPrawy();
+  else if (e.altKey) {
+    const zakladka = /^Digit[1-9]$/.test(e.code) ? ZAKLADKI[Number(e.code.slice(5)) - 1] : undefined;
+    if (!zakladka) return false;
+    useWidok.setState({ strona: 'belka', widok: zakladka.id });
+  } else {
+    const kierunek = KIERUNEK[e.code];
+    const { strona, widok } = useWidok.getState();
+    if (!kierunek || e.shiftKey || strona !== 'belka' || widok !== '3d') return false;
+    naBryle({ patrz: kierunek });
+  }
+  return true;
+}
+
+/** Esc cofa po jednym poziomie: najpierw prawy pasek, potem zaznaczenie, na końcu otwarta grupa. */
 function zamknijNajblizsze(): void {
   const { panel, zaznaczenie, otwarte } = useWidok.getState();
   if (panel !== null) zamknijPanel();

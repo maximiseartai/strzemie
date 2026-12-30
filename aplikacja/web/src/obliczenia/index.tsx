@@ -1,7 +1,7 @@
 /** Wszystkie sprawdzenia, które dotyczą tej belki, każde z pełnym tokiem obliczeń. */
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Accordion } from '@base-ui/react/accordion';
-import { ChevronDown } from 'lucide-react';
+import { BookOpen, ChartSpline, ChevronDown, GraduationCap, ListChecks } from 'lucide-react';
 import { czyPozar, geometriaPrzekroju, sladPrzekroju, type Analiza, type Projekt, type Przekroj, type Sprawdzenie } from '@strzemie/silnik';
 import { pokazPole } from '../dane/cel.ts';
 import { wykorzystanie, zapis, zJednostka } from '../format.ts';
@@ -10,14 +10,16 @@ import { przyjete, przyjeteZdecydowalo } from '../powloka/przyjete.ts';
 import { nazwaOceny, podwazaReszte, widoczny, wymagaZdania } from '../powloka/werdykt.ts';
 import { useAnaliza } from '../stan/analiza.ts';
 import { useProjekt } from '../stan/projekt.ts';
-import { otworzPrzekroj, otworzSpecjaliste, useWidok } from '../stan/widok.ts';
-import { Przycisk, Pusto } from '../ui/index.tsx';
+import { otworzPrzekroj, pokazPanel, useWidok } from '../stan/widok.ts';
+import { Przycisk, Przyciski, Pusto } from '../ui/index.tsx';
 import { NORMA, NORMA_POZARU, STATUS_NORMY } from './norma.ts';
 import { Kroki, Slad } from './Slad.tsx';
 import { Tekst } from './Tekst.tsx';
 import { WCzasie } from './WCzasie.tsx';
 import { bezZapasu, relacja, zapiszPare } from './zapis.ts';
 import css from './obliczenia.module.css';
+import { ZNAK_GRUPY } from '../dane/ikony.tsx';
+import { ZnakPrzekroju, ZnakRdzenia, type Znak } from '../ui/znaki.tsx';
 
 /** Silnik liczy pożar do nośności, a na liście to osobne pytanie z własną normą. */
 type Grupa = Sprawdzenie['grupa'] | 'pozar';
@@ -48,15 +50,15 @@ export default function Obliczenia() {
           const pozycje = wGrupie.map((s) => <Pozycja key={s.id} s={s} projekt={projekt} analiza={analiza} nauka={nauka} onNauka={ustawNauke} />);
           if (g === 'konstrukcja') {
             const pokaz = wGrupie.some((s) => wymagaZdania(s) || otwarte.includes(s.id));
-            return <Zwiniete key={g} nazwa={NAZWA_GRUPY[g]} pokaz={pokaz}>{pozycje}</Zwiniete>;
+            return <Zwiniete key={g} nazwa={NAZWA_GRUPY[g]} znak={ListChecks} pokaz={pokaz}>{pozycje}</Zwiniete>;
           }
           return <section key={g} className={css.grupa}><h3 className={css.tytulGrupy}>{NAZWA_GRUPY[g]}</h3>{pozycje}</section>;
         })}
       </Accordion.Root>
-      <Zwiniete nazwa="Przekrój i rdzeń" pokaz={false}><KrokiPrzekroju przekroj={projekt.przekroj} /></Zwiniete>
+      <Zwiniete nazwa="Przekrój i rdzeń" znak={ZnakRdzenia} pokaz={false}><KrokiPrzekroju przekroj={projekt.przekroj} /></Zwiniete>
       <div className={css.norma}>
         <p>{NORMA}, {STATUS_NORMY}{analiza.pozar ? <>. <span className={css.nielamane}>Pożar: {NORMA_POZARU}</span></> : null}</p>
-        <Przycisk onClick={otworzSpecjaliste}><span><span className="tylko-czytnik">Założenia, </span>γ<sub>C</sub> = {zapis(projekt.parametry.gammaC, Number.isInteger(projekt.parametry.gammaC * 10) ? 1 : 2)}</span></Przycisk>
+        <Przycisk znak={BookOpen} onClick={() => pokazPanel('norma')}><span><span className="tylko-czytnik">Założenia, </span>γ<sub>C</sub> = {zapis(projekt.parametry.gammaC, Number.isInteger(projekt.parametry.gammaC * 10) ? 1 : 2)}</span></Przycisk>
       </div>
     </div>
   );
@@ -69,13 +71,13 @@ function KrokiPrzekroju({ przekroj }: { przekroj: Przekroj }) {
 }
 
 /** Przepisy dla specjalisty. Same otwierają się tylko wtedy, gdy jest w nich coś do poprawienia albo gdy ktoś o nie zapytał. */
-function Zwiniete({ nazwa, pokaz, children }: { nazwa: string; pokaz: boolean; children: ReactNode }) {
+function Zwiniete({ nazwa, znak, pokaz, children }: { nazwa: string; znak: Znak; pokaz: boolean; children: ReactNode }) {
   const [chce, ustaw] = useState<boolean | null>(null);
   const otwarte = chce ?? pokaz;
   return (
     <section className={css.grupa}>
       <h3 className={css.tytulGrupy}>
-        <Przycisk wariant="rozwija" aria-expanded={otwarte} onClick={() => ustaw(!otwarte)}>{nazwa}<ChevronDown size={16} className={css.strzalka} aria-hidden /></Przycisk>
+        <Przycisk znak={znak} rozwija aria-expanded={otwarte} onClick={() => ustaw(!otwarte)}>{nazwa}</Przycisk>
       </h3>
       {otwarte ? children : null}
     </section>
@@ -116,18 +118,20 @@ function Pozycja({ s, projekt, analiza, nauka, onNauka }: PropsPozycji) {
       {zmiana ? (
         <div className={css.zmiana}>
           {zdecydowalo ? <p>{zdecydowalo.tekst}</p> : null}
-          <Przycisk onClick={() => pokazPole(zmiana)}>{zmiana.etykieta}</Przycisk>
+          <Przycisk znak={ZNAK_GRUPY[zmiana.grupa]} onClick={() => pokazPole(zmiana)}>{zmiana.etykieta}</Przycisk>
         </div>
       ) : null}
       <Accordion.Panel className={css.rozwiniecie}>
         <div className={css.tresc}>
           {naWierzchu ? null : <p className={css.podstawa}><Tekst>{bezZapasu(s.opis)}</Tekst> <span className={css.punkt}>{s.punkt}</span></p>}
-          {przyjete(s, projekt).filter((q) => q.pole !== zdecydowalo?.pole).map((q) => <p key={q.pole} className={css.zalozenie}>{q.tekst} <Przycisk onClick={() => pokazPole(q)}>{q.etykieta}</Przycisk></p>)}
-          <div className={css.przyciski}>
-            {s.x === null ? null : <Przycisk onClick={() => pokazNaBelce(s.x!)}>Pokaż na belce, x = {zJednostka(s.x, 'polozenie')}</Przycisk>}
-            {ugiecie ? <Przycisk aria-expanded={wCzasie} onClick={() => pokazWCzasie(!wCzasie)}>Ugięcie w czasie</Przycisk> : null}
-            <Przycisk aria-pressed={nauka} onClick={() => onNauka(!nauka)}>{nauka ? 'Wszystkie kroki' : 'Krok po kroku'}</Przycisk>
-          </div>
+          {przyjete(s, projekt).filter((q) => q.pole !== zdecydowalo?.pole).map((q) => (
+            <div key={q.pole} className={css.zalozenie}><p>{q.tekst}</p><Przycisk znak={ZNAK_GRUPY[q.grupa]} onClick={() => pokazPole(q)}>{q.etykieta}</Przycisk></div>
+          ))}
+          <Przyciski>
+            {s.x === null ? null : <Przycisk znak={ZnakPrzekroju} onClick={() => pokazNaBelce(s.x!)}>Pokaż na belce, x = {zJednostka(s.x, 'polozenie')}</Przycisk>}
+            {ugiecie ? <Przycisk znak={ChartSpline} aria-expanded={wCzasie} onClick={() => pokazWCzasie(!wCzasie)}>Ugięcie w czasie</Przycisk> : null}
+            <Przycisk znak={GraduationCap} aria-pressed={nauka} onClick={() => onNauka(!nauka)}>Krok po kroku</Przycisk>
+          </Przyciski>
           {ugiecie && wCzasie ? <WCzasie numer={Number(ugiecie[1])} /> : null}
           <Slad id={s.id} nauka={nauka} />
         </div>

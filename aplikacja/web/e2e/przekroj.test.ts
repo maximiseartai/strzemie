@@ -5,7 +5,7 @@ import { dane, expect, odpowiedz, otworzGrupe, przeciagnij, test, zapisana } fro
 test('inny kształt od razu się liczy, a powrót oddaje pierwszy przekrój co do milimetra', async ({ page, serwer }) => {
   const dwuteowa = zPrzekrojem(STARTOWA, tenSamBeton(STARTOWA.przekroj, 'dwuteowy').przekroj);
   await page.goto('/');
-  await otworzGrupe(page, 'Przekrój');
+  await otworzGrupe(page, 'Kształt');
   await dane(page).getByRole('button', { name: 'Dwuteowy' }).click();
   await expect(odpowiedz(page)).toHaveText(wytrzyma(dwuteowa));
   await expect(dane(page).getByRole('textbox', { name: /^Półka górna/ })).toHaveValue('500');
@@ -20,8 +20,8 @@ test('porównanie kształtów pokazuje liczby silnika, a przyjęty kształt traf
   const trapez = tenSamBeton(STARTOWA.przekroj, 'trapezowy').przekroj;
   const [teraz, inny] = porownajPrzekroje(STARTOWA, [STARTOWA.przekroj, trapez]).map((p) => p.liczby!);
   await page.goto('/');
-  await otworzGrupe(page, 'Przekrój');
-  await dane(page).getByRole('button', { name: 'Porównaj' }).click();
+  await otworzGrupe(page, 'Kształt');
+  await dane(page).getByRole('button', { name: 'Porównaj kształty' }).click();
   const okno = page.getByRole('dialog');
   await okno.getByRole('button', { name: 'Trapezowy' }).click();
   await expect(okno.getByRole('row', { name: /^Zginanie/ }).getByRole('cell')).toHaveText([pl(teraz!.MRd, 1), pl(inny!.MRd, 1), /%/]);
@@ -33,7 +33,7 @@ test('porównanie kształtów pokazuje liczby silnika, a przyjęty kształt traf
 
 test('chwycony wymiar idzie za myszą i za palcem do końca ruchu', async ({ page }) => {
   await page.goto('/');
-  await otworzGrupe(page, 'Przekrój');
+  await otworzGrupe(page, 'Kształt');
   const wysokosc = dane(page).getByRole('textbox', { name: /^Wysokość h/ });
   await expect(wysokosc).toHaveValue('500');
   // Uchwyt wysokości jest na górze linii wymiarowej. Rysunek ma ok. 0,24 px na mm, więc 48 px w dół to ok. 200 mm mniej.

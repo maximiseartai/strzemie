@@ -6,7 +6,8 @@ import { Select } from '@base-ui/react/select';
 import { Toggle } from '@base-ui/react/toggle';
 import { ToggleGroup } from '@base-ui/react/toggle-group';
 import { Tooltip } from '@base-ui/react/tooltip';
-import { Check, ChevronsUpDown } from 'lucide-react';
+import { Check, ChevronDown, ChevronsUpDown } from 'lucide-react';
+import type { Znak } from './znaki.tsx';
 import css from './ui.module.css';
 
 /**
@@ -14,30 +15,42 @@ import css from './ui.module.css';
  * nie poszerza strony, także w chwili, zanim znajdzie swoje miejsce.
  */
 export const NAKLADKA = {
-  warstwa: css.warstwa, menu: css.lista, pozycja: css.pozycja, ptaszek: css.ptaszek, przerwa: css.przerwa, dymek: css.dymek,
+  warstwa: css.warstwa, menu: css.lista, pozycja: css.pozycja, ptaszek: css.ptaszek, przerwa: css.przerwa, tytul: css.tytulGrupy, dymek: css.dymek,
 } as const;
 
 /** Wygląd pola do wpisywania, dla pól składanych poza tym plikiem. */
 export const POLE = { ramka: css.wejscieRama, wejscie: css.wejscie, jednostka: css.jednostka } as const;
 
 interface PropsPrzycisku extends Omit<ComponentProps<typeof Button>, 'className'> {
-  /** `zwykly` to podkreślony tekst, `glowny` jeden najważniejszy krok na ekranie, `rozwija` tekst ze strzałką. */
-  wariant?: 'zwykly' | 'glowny' | 'rozwija';
-  /** Przycisk z samą ikoną. Wymaga nazwy dla czytnika i pokazuje ją w dymku. */
+  /** Każdy przycisk ma znak, a słowo stoi w środku. null tylko tam, gdzie przyciskiem jest nazwa własna. */
+  znak: Znak | null;
+  /** `zwykly` ma szare tło, `glowny` to jeden najważniejszy krok na ekranie, `cichy` stoi w pasku, w którym przyciskiem jest wszystko. */
+  wariant?: 'zwykly' | 'glowny' | 'cichy';
+  /** Strzałka za słowem: przycisk otwiera menu albo odsłania coś pod sobą. */
+  rozwija?: boolean;
+  /** Przycisk z samym znakiem. Nazwa dla czytnika, pokazywana też w dymku. */
   ikona?: string;
 }
 
-export function Przycisk({ wariant = 'zwykly', ikona, ...reszta }: PropsPrzycisku) {
+export function Przycisk({ znak: Znak, wariant = 'zwykly', rozwija = false, ikona, children, ...reszta }: PropsPrzycisku) {
   const przycisk = (
-    <Button
-      {...reszta}
-      className={css.przycisk}
-      data-wariant={wariant}
-      {...(ikona ? { 'data-ikona': '', 'aria-label': ikona } : {})}
-    />
+    <Button {...reszta} className={css.przycisk} data-wariant={wariant} {...(children === undefined ? { 'data-ikona': '' } : {})} {...(ikona ? { 'aria-label': ikona } : {})}>
+      {Znak ? <Znak className={css.znak} strokeWidth={KRESKA} /> : null}
+      {children}
+      {rozwija ? <ChevronDown className={css.strzalka} size={16} /> : null}
+    </Button>
   );
   return ikona ? <Dymek tresc={ikona}>{przycisk}</Dymek> : przycisk;
 }
+
+/** Kreska znaku obok pisma 16 px. W siatce 24 daje tyle, ile ma litera. */
+export const KRESKA = 1.75;
+
+/** Przyciski obok siebie, z tym samym odstępem na każdym ekranie. */
+export const Przyciski = ({ children }: { children: ReactNode }) => <div className={css.przyciski}>{children}</div>;
+
+/** Na przycisku z plusem widać sam rzeczownik, a czytnik mówi też, co się stanie. */
+export const Dodaj = () => <span className="tylko-czytnik">Dodaj: </span>;
 
 /** Podpowiedź przy najechaniu i fokusie. Kolejne dymki obok pojawiają się natychmiast. */
 export function Dymek({ tresc, children }: { tresc: ReactNode; children: ReactElement }) {
@@ -59,7 +72,7 @@ export const DostawcaDymkow = Tooltip.Provider;
 export const Pusto = ({ children, przyciski }: { children: ReactNode; przyciski?: ReactNode }) => (
   <div className={css.pusto} role="status">
     <p>{children}</p>
-    {przyciski ? <div>{przyciski}</div> : null}
+    {przyciski ? <Przyciski>{przyciski}</Przyciski> : null}
   </div>
 );
 
@@ -145,11 +158,22 @@ export function PoleLiczbowe({
 interface PropsWyboru<T extends string> {
   nazwa: string;
   wartosc: T;
-  opcje: readonly { wartosc: T; etykieta: string; opis?: string }[];
+  opcje: readonly OpcjaWyboru<T>[];
   onZmiana: (wartosc: T) => void;
+  /** Długie opisy stoją pod nazwami, a nie obok nich. */
+  opisyPod?: boolean;
 }
 
-export function Wybor<T extends string>({ nazwa, wartosc, opcje, onZmiana }: PropsWyboru<T>) {
+export interface OpcjaWyboru<T extends string> {
+  wartosc: T;
+  etykieta: string;
+  opis?: string;
+  /** Rysunek przy nazwie, gdy sama nazwa nie wystarcza, na przykład przy rodzajach podpór. */
+  znak?: Znak;
+}
+
+export function Wybor<T extends string>({ nazwa, wartosc, opcje, onZmiana, opisyPod = false }: PropsWyboru<T>) {
+  const Wybrany = opcje.find((o) => o.wartosc === wartosc)?.znak;
   return (
     <Select.Root
       items={opcje.map((o) => ({ value: o.wartosc, label: o.etykieta }))}
@@ -157,17 +181,19 @@ export function Wybor<T extends string>({ nazwa, wartosc, opcje, onZmiana }: Pro
       onValueChange={(v) => v !== null && onZmiana(v as T)}
     >
       <Select.Trigger className={css.wybor} aria-label={nazwa}>
+        {Wybrany ? <Wybrany className={css.znak} strokeWidth={KRESKA} /> : null}
         <Select.Value />
         <Select.Icon><ChevronsUpDown size={16} aria-hidden /></Select.Icon>
       </Select.Trigger>
       <Select.Portal>
         <Select.Positioner positionMethod="fixed" className={css.warstwa} sideOffset={4} alignItemWithTrigger={false}>
-          <Select.Popup className={`${css.lista} ${css.listaWyboru}`}>
-            {opcje.map((o) => (
-              <Select.Item key={o.wartosc} value={o.wartosc} className={css.pozycja}>
+          <Select.Popup className={`${css.lista} ${css.listaWyboru}`} data-opisy-pod={opisyPod || undefined}>
+            {opcje.map(({ wartosc: w, etykieta, opis, znak: Rysunek }) => (
+              <Select.Item key={w} value={w} className={css.pozycja}>
                 <span className={css.ptaszek}><Select.ItemIndicator><Check size={16} aria-hidden /></Select.ItemIndicator></span>
-                <Select.ItemText>{o.etykieta}</Select.ItemText>
-                {o.opis ? <span className={css.pozycjaOpis}>{o.opis}</span> : null}
+                {Rysunek ? <Rysunek className={css.znak} strokeWidth={KRESKA} /> : null}
+                <Select.ItemText>{etykieta}</Select.ItemText>
+                {opis ? <span className={css.pozycjaOpis}>{opis}</span> : null}
               </Select.Item>
             ))}
           </Select.Popup>

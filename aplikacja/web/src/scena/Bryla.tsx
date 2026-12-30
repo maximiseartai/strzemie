@@ -4,7 +4,7 @@
  */
 import { type KeyboardEvent, type ReactNode, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Canvas } from '@react-three/fiber';
-import { Maximize } from 'lucide-react';
+import { Maximize, RotateCw } from 'lucide-react';
 import { Vector3 } from 'three';
 import { obrotBelki, type AnalizaPozarowa, type Model, type PolaStanu, type StanPrzekroju, type Tablica } from '@strzemie/silnik';
 import { zJednostka } from '../format.ts';
@@ -13,12 +13,13 @@ import { mniejRuchu, useZniszczenie } from '../stan/zniszczenie.ts';
 import { useWidok, type IdMapy, type Zaznaczenie } from '../stan/widok.ts';
 import { wytrzymalosciStanu, type Wytrzymalosci } from '../stan/wytrzymalosci.ts';
 import { Przycisk } from '../ui/index.tsx';
+import { ZnakWykresow } from '../ui/znaki.tsx';
 import { katObciazenia, maKierunek, pochylenieObciazenia, ugiecieWypadkowe } from '../stan/kierunki.ts';
 import type { ReakcjaPodpory } from '../wykresy/reakcje.ts';
 import { Etykiety, type Etykieta } from './Etykiety.tsx';
 import { WIDOKI_KAMERY, type IdWidoku, type Zaslonieta } from './kadr.ts';
 import { Legenda } from './Legenda.tsx';
-import { opisSkali, skalaBetonu, skalaPrzekroju, skalaStali } from './mapy.ts';
+import { NAZWA_MAPY, opisSkali, skalaBetonu, skalaPrzekroju, skalaStali } from './mapy.ts';
 import { nowyMost, type Most } from './most.ts';
 import { DymekSceny, miejsceUchwytu, UchwytPrzekroju } from './Nakladki.tsx';
 import { rosnaceObciazenie, rozstawWyposazenie, wysokoscPodpor, type MiejsceEtykiety, type Wyposazenie } from './obciazenia.ts';
@@ -88,10 +89,13 @@ export interface PropsBryly {
   dwaKierunki?: boolean;
   /** Obciążenia rosną razem z pokazem: długość strzałek i liczby przy nich są takie jak w tej chwili próby, a nie jak w projekcie. */
   rosnace?: boolean;
-  /** Pasek pod belką zamiast kontrolki i legendy. */
+  /** Pasek pod belką zamiast legendy. */
   pasek?: ReactNode;
-  /** Kontrolka obok legendy. Dostaje funkcję, która ustawia kamerę. */
-  sterowanie?: ((ustawKamere: (widok: IdWidoku) => void) => ReactNode) | undefined;
+  /** Prośba, żeby spojrzeć z tej strony. Po jej spełnieniu bryła woła `onSpojrzenie`. */
+  patrz?: IdWidoku | null;
+  onSpojrzenie?: () => void;
+  /** Kliknięto legendę. Bez tego propsa legenda tylko objaśnia kolory. */
+  onLegenda?: () => void;
   /** Obwódka przekroju w `x`. Domyślnie widać ją zawsze, gdy można obejrzeć przekrój. */
   zRamka?: boolean;
   /** Paski leżące na obrazie. Kamera odsuwa od nich belkę. */
@@ -125,8 +129,8 @@ export function Bryla(props: PropsBryly) {
         <div className={css.komunikat}>
           <h2>Obraz 3D jest niedostępny</h2>
           <p>Przeglądarka nie udostępnia karty graficznej (WebGL 2). Te same wyniki są na wykresach.</p>
-          <Przycisk wariant="glowny" onClick={() => useWidok.setState({ widok: 'wykresy' })}>Pokaż wykresy</Przycisk>
-          <Przycisk onClick={() => ustawDziala(maWebGl())}>Spróbuj ponownie</Przycisk>
+          <Przycisk znak={ZnakWykresow} wariant="glowny" onClick={() => useWidok.setState({ widok: 'wykresy' })}>Pokaż wykresy</Przycisk>
+          <Przycisk znak={RotateCw} onClick={() => ustawDziala(maWebGl())}>Spróbuj ponownie</Przycisk>
         </div>
       </div>
     );
@@ -137,7 +141,7 @@ export function Bryla(props: PropsBryly) {
 function Obraz({
   model, pola, mapa, ogien = null, wytezenie = null, skalaUgiecia, skalaSkretu = 1, rysy: podaneRysy, pelny = false, pokaz = null, podloga: podanaPodloga, x, przeciety, przekroj,
   reakcje = BEZ_REAKCJI, wytrzymalosci, zaznaczenie = null,
-  onWskazX, onX, onWybor, onZaznacz, onFokus = nic, onPrzesun, onKat, wykres = null, wRuchu = false, dwaKierunki = false, rosnace = false, pasek, sterowanie, zRamka = onX !== undefined || onWybor !== undefined, zaslonieta = NIC_NIE_ZASLANIA, onUtrata,
+  onWskazX, onX, onWybor, onZaznacz, onFokus = nic, onPrzesun, onKat, wykres = null, wRuchu = false, dwaKierunki = false, rosnace = false, pasek, patrz = null, onSpojrzenie = nic, onLegenda, zRamka = onX !== undefined || onWybor !== undefined, zaslonieta = NIC_NIE_ZASLANIA, onUtrata,
 }: PropsBryly & { onUtrata: () => void }) {
   const plotno = useRef<HTMLDivElement>(null);
   const idOpisu = useId();
@@ -147,6 +151,18 @@ function Obraz({
   useLayoutEffect(() => { most.naCzesc = ustawTylkoCzesc; }, [most]);
   // Kto w pytaniu „gdzie pęknie?” podszedł do jednego miejsca, samo pęknięcie i tak ma zobaczyć w całości.
   useEffect(() => { if (pokaz) most.sterowanie?.calosc(); }, [pokaz, most]);
+  // Prośba może przyjść razem z powrotem do bryły, zanim powstanie obraz, więc spełnia ją dopiero klatka.
+  useEffect(() => {
+    if (!patrz) return;
+    const spojrz = () => {
+      most.nakladki.delete(spojrz);
+      ustawKamere(patrz);
+      onSpojrzenie();
+    };
+    most.nakladki.add(spojrz);
+    most.odswiez();
+    return () => { most.nakladki.delete(spojrz); };
+  }, [patrz, most, ustawKamere, onSpojrzenie]);
   const [zasoby] = useState(utworzZasoby);
   useEffect(() => () => zasoby.zwolnij(), [zasoby]);
   const [wskazanie, ustawWskazanie] = useState<{ w: Wskazanie; kursor: Kursor; ciagniety: boolean } | null>(null);
@@ -231,7 +247,7 @@ function Obraz({
     onKat!(z.id, zawin(katObciazenia(o) + krok), koniec ? 'tak' : 'nie');
   };
   const naKlawisz = (e: KeyboardEvent<HTMLDivElement>) => {
-    if (e.metaKey || e.ctrlKey) return;
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
     const k = most.sterowanie;
     if (e.target !== plotno.current || !k) return;
     if (e.key === ' ' && pokaz) {
@@ -298,16 +314,11 @@ function Obraz({
         <UchwytPrzekroju most={most} cel={cel} x={x} krok={KROK_WYBORU} nazwa="Miejsce pęknięcia" onX={(v) => onWybor(v, false)} onWybor={(v) => onWybor(v, true)} />
       ) : onX && !pokaz ? <UchwytPrzekroju most={most} cel={cel} x={x} krok={KROK_PRZEKROJU} nazwa="Miejsce przekroju" onX={onX} /> : null}
       <div className={css.dol} data-pasek={pasek ? '' : undefined} data-w-reku={zaslonieta.wReku || undefined} style={{ left: zaslonieta.lewo ?? 0, right: zaslonieta.prawo, bottom: zaslonieta.dol }}>
-        {pasek ?? (
-          <>
-            {sterowanie?.(ustawKamere)}
-            {legenda ? <Legenda skala={legenda} znacznik={opis?.znacznik ?? null} przekracza={legenda !== skala || przekracza} /> : null}
-          </>
-        )}
+        {pasek ?? (legenda ? <Legenda nazwa={NAZWA_MAPY[mapa]} skala={legenda} znacznik={opis?.znacznik ?? null} przekracza={legenda !== skala || przekracza} onKlik={onLegenda} /> : null)}
       </div>
       {tylkoCzesc ? (
         <div className={css.calosc} data-w-reku={zaslonieta.wReku || undefined} style={{ right: zaslonieta.prawo }}>
-          <Przycisk ikona="Pokaż całą belkę" onClick={() => ustawKamere('start')}><Maximize size={16} aria-hidden /></Przycisk>
+          <Przycisk znak={Maximize} onClick={() => ustawKamere('start')}>Cała belka</Przycisk>
         </div>
       ) : null}
       {opis ? <DymekSceny opis={opis} kursor={wskazanie!.kursor} /> : null}

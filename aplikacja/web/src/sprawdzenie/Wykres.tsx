@@ -2,6 +2,7 @@
 import { memo, useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
 import { Popover } from '@base-ui/react/popover';
 import { scaleLog } from 'd3-scale';
+import { FolderOpen } from 'lucide-react';
 import { zapis } from '../format.ts';
 import { NAKLADKA, Przycisk } from '../ui/index.tsx';
 import { Odnosnik } from './Czesci.tsx';
@@ -178,7 +179,7 @@ function Karta({ b, zbiory, przypieta }: { b: BelkaZbadana; zbiory: Dane['zbiory
         {przypieta ? wiersz('Wzór normy', norma, b.norma / b.zmierzone - 1) : null}
       </dl>
       {przypieta ? <Odnosnik url={zbiory[b.zbior]!.url}>Skąd te dane</Odnosnik> : null}
-      {przypieta && belka ? <Przycisk wariant="glowny" onClick={() => void otworzBelke(projektBelki(belka, nazwa)!)}>Otwórz belkę</Przycisk> : null}
+      {przypieta && belka ? <Przycisk znak={FolderOpen} wariant="glowny" onClick={() => void otworzBelke(projektBelki(belka, nazwa)!)}>Otwórz belkę</Przycisk> : null}
     </div>
   );
 }

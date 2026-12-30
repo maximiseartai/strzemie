@@ -1,4 +1,4 @@
-/** Belka oczami szybkiego algorytmu: wynik szybki obok dokładnego albo jedno zdanie, dlaczego algorytm jej nie zna. */
+/** Belka oczami wzorów od AI: ich wynik obok wyniku programu albo jedno zdanie, dlaczego AI takiej belki nie zna. */
 import {
   nowyProjekt, przestrzenBelki, stalGatunku, type Model, type Obciazenie, type Projekt,
 } from '@strzemie/silnik';
@@ -10,8 +10,8 @@ export interface Porownana {
   id: Wielkosc;
   nazwa: string;
   format: Format;
-  dokladnie: number;
-  szybko: number;
+  program: number;
+  ai: number;
 }
 
 export type Porownanie =
@@ -51,30 +51,30 @@ export function porownaj(projekt: Projekt): Porownanie {
     if (!szacunek.odpowiada) return { zna: false, dlaczego: zdanieZakresu(szacunek.powody[0]!, model) };
     wejscia.set(i, w);
   }
-  const szybko = (i: number, w: Wielkosc): number => szacuj(wejscia.get(i)!).wyniki[w];
+  const ai = (i: number, w: Wielkosc): number => szacuj(wejscia.get(i)!).wyniki[w];
   const bezUgiecia = czegoNieZnaWUgieciu(osobno);
   return {
     zna: true,
     wielkosci: [
-      { id: 'm_rd_knm', nazwa: 'Zginanie', format: 'moment', dokladnie: MRdDol[iM]!, szybko: szybko(iM, 'm_rd_knm') },
-      { id: 'v_rd_kn', nazwa: iT === null ? 'Ścinanie' : 'Samo ścinanie', format: 'sila', dokladnie: VRd[iV]!, szybko: szybko(iV, 'v_rd_kn') },
-      ...(iT === null ? [] : [{ id: 't_rd_knm', nazwa: 'Samo skręcanie', format: 'moment', dokladnie: TRd[iT]!, szybko: szybko(iT, 't_rd_knm') } as const]),
-      { id: 'w_k_mm', nazwa: 'Rysa', format: 'rysa', dokladnie: rysa.wartosc, szybko: szybko(iW, 'w_k_mm') },
-      ...(bezUgiecia ? [] : [{ id: 'f_mm', nazwa: 'Ugięcie', format: 'ugiecie', dokladnie: ugiecie.wartosc, szybko: szybko(srodek, 'f_mm') } as const]),
+      { id: 'm_rd_knm', nazwa: 'Zginanie', format: 'moment', program: MRdDol[iM]!, ai: ai(iM, 'm_rd_knm') },
+      { id: 'v_rd_kn', nazwa: iT === null ? 'Ścinanie' : 'Samo ścinanie', format: 'sila', program: VRd[iV]!, ai: ai(iV, 'v_rd_kn') },
+      ...(iT === null ? [] : [{ id: 't_rd_knm', nazwa: 'Samo skręcanie', format: 'moment', program: TRd[iT]!, ai: ai(iT, 't_rd_knm') } as const]),
+      { id: 'w_k_mm', nazwa: 'Rysa', format: 'rysa', program: rysa.wartosc, ai: ai(iW, 'w_k_mm') },
+      ...(bezUgiecia ? [] : [{ id: 'f_mm', nazwa: 'Ugięcie', format: 'ugiecie', program: ugiecie.wartosc, ai: ai(srodek, 'f_mm') } as const]),
     ],
     pominiete: bezUgiecia,
   };
 }
 
 /** Różnica względem wyniku dokładnego. null = algorytm źle rozpoznał, czy belka w ogóle jest zarysowana. */
-export const roznica = ({ dokladnie, szybko }: Porownana): number | null =>
-  ((dokladnie > 0) === (szybko > 0) ? (dokladnie > 0 ? szybko / dokladnie - 1 : 0) : null);
+export const roznica = ({ program, ai }: Porownana): number | null =>
+  ((program > 0) === (ai > 0) ? (program > 0 ? ai / program - 1 : 0) : null);
 
 /** Zdanie o tej belce razem z wynikiem testu, bo dobry wynik w jednej belce nie znaczy, że algorytm jest dobry. */
 export function zdanie(p: Extract<Porownanie, { zna: true }>, belekWTescie: number): string {
   const roznice = p.wielkosci.map(roznica);
   const blad = roznice.includes(null) ? 'źle rozpoznaje rysę' : `myli się najwyżej o ${zapis(Math.max(1, Math.ceil(100 * Math.max(...roznice.map((r) => Math.abs(r!))) - 1e-9)), 0)}%`;
-  return `W tej belce szybki algorytm ${blad}, ale testu na ${zapis(belekWTescie, 0)}\u00a0belkach nie zdał.`;
+  return `W tej belce AI ${blad}${roznice.includes(null) ? ' i' : ', ale'} testu na ${zapis(belekWTescie, 0)}\u00a0belek nie zdało`;
 }
 
 // --- Czego algorytm nie zna ---
@@ -83,14 +83,14 @@ function czegoNieZna(projekt: Projekt): string | null {
   const { belka: { dlugosc, podpory, przeguby }, przekroj, materialy: m, srodowisko: s, parametry: p, obciazenia } = projekt;
   const [a, b] = [...podpory].sort((q, r) => q.x - r.x);
   const w = WZORCOWY;
-  if (przekroj.ksztalt !== 'prostokat') return 'Szybki algorytm zna tylko belki o przekroju prostokątnym.';
-  if (podpory.length !== 2 || przeguby?.length || podpory.some((q) => q.wiezy.pion !== 'zablokowany' || q.wiezy.obrot !== 'wolny') || a!.x > 1e-6 || b!.x < dlugosc - 1e-6) return 'Szybki algorytm zna tylko belki oparte swobodnie na obu końcach.';
-  if (przestrzenBelki(projekt) || !obciazenia.every(wDol)) return 'Szybki algorytm zna tylko siły i obciążenia rozłożone, które działają prosto w dół.';
-  if (obciazenia.some((o) => o.dzialanie === 'wyjatkowe')) return 'Szybki algorytm nie zna obciążeń wyjątkowych.';
-  if ([m.stalPodluzna, m.stalStrzemion].some((g) => stalGatunku(g).fyk !== 500)) return 'Szybki algorytm zna tylko stal o granicy plastyczności 500 MPa.';
-  if (m.betonZBadan) return 'Szybki algorytm zna tylko klasy betonu, a tu są wyniki badań.';
-  if ((['gammaC', 'gammaS', 'alfaCC', 'alfaCT', 'cotThetaMin', 'cotThetaMax', 'cotTheta'] as const).some((k) => p[k] !== w.parametry[k])) return 'Szybki algorytm zna tylko współczynniki z polskiego załącznika.';
-  if (s.wilgotnosc !== w.srodowisko.wilgotnosc || s.wiekObciazenia !== w.srodowisko.wiekObciazenia || (m.cement ?? 'N') !== 'N') return 'Szybki algorytm zna tylko beton ze zwykłego cementu, obciążony po 28 dniach w suchym wnętrzu.';
+  if (przekroj.ksztalt !== 'prostokat') return 'AI zna tylko belki o przekroju prostokątnym.';
+  if (podpory.length !== 2 || przeguby?.length || podpory.some((q) => q.wiezy.pion !== 'zablokowany' || q.wiezy.obrot !== 'wolny') || a!.x > 1e-6 || b!.x < dlugosc - 1e-6) return 'AI zna tylko belki oparte swobodnie na obu końcach.';
+  if (przestrzenBelki(projekt) || !obciazenia.every(wDol)) return 'AI zna tylko siły i obciążenia rozłożone, które działają prosto w dół.';
+  if (obciazenia.some((o) => o.dzialanie === 'wyjatkowe')) return 'AI nie zna obciążeń wyjątkowych.';
+  if ([m.stalPodluzna, m.stalStrzemion].some((g) => stalGatunku(g).fyk !== 500)) return 'AI zna tylko stal o granicy plastyczności 500 MPa.';
+  if (m.betonZBadan) return 'AI zna tylko klasy betonu, a tu są wyniki badań.';
+  if ((['gammaC', 'gammaS', 'alfaCC', 'alfaCT', 'cotThetaMin', 'cotThetaMax', 'cotTheta'] as const).some((k) => p[k] !== w.parametry[k])) return 'AI zna tylko współczynniki z polskiego załącznika.';
+  if (s.wilgotnosc !== w.srodowisko.wilgotnosc || s.wiekObciazenia !== w.srodowisko.wiekObciazenia || (m.cement ?? 'N') !== 'N') return 'AI zna tylko beton ze zwykłego cementu, obciążony po 28 dniach w suchym wnętrzu.';
   return null;
 }
 
@@ -120,17 +120,17 @@ function zdanieZakresu({ cecha, wartosc, od, do: do_ }: Przekroczenie, { beton28
     smuklosc: `belki o rozpiętości ${zakres()} wysokości użytecznych, a tu jest ${n(1)}`,
     obciazenie: `belki, które na co dzień dźwigają od ${zapis(100 * od, 0)} do ${zapis(100 * do_, 0)}% swojej nośności, a ta dźwiga ${zapis(100 * wartosc, 0)}%`,
   };
-  return `Szybki algorytm zna ${zna[cecha]}.`;
+  return `AI zna ${zna[cecha]}.`;
 }
 
 // --- Piętnaście liczb ---
 
-const JEDNA_WARSTWA = 'Szybki algorytm zna tylko jedną warstwę prętów jednej średnicy u dołu i jedną u góry.';
+const JEDNA_WARSTWA = 'AI zna tylko jedną warstwę prętów jednej średnicy u dołu i jedną u góry.';
 
 function wejscie({ projekt, geometria: { h }, sekcje, sekcjaStacji, beton28 }: Model, stacja: number, m_qp_knm: number): Wejscie | string {
   if (projekt.przekroj.ksztalt !== 'prostokat') throw new Error('Kształt sprawdza `czegoNieZna`.');
   const { prety, strzemiona } = sekcje[sekcjaStacji[stacja]!]!;
-  if (!strzemiona) return 'Szybki algorytm zna tylko belki ze strzemionami na całej długości.';
+  if (!strzemiona) return 'AI zna tylko belki ze strzemionami na całej długości.';
   const grupy = Object.groupBy(prety, (p) => projekt.zbrojenie.prety[p.indeksGrupy]!.polozenie);
   const warstwa = (polozenie: 'dol' | 'gora') => {
     const [pierwszy, ...reszta] = grupy[polozenie] ?? [];
