@@ -1,0 +1,71 @@
+import type { Page } from '@playwright/test';
+import { proba, ruchZniszczenia, zbudujModel } from '@strzemie/silnik';
+import { pl, STARTOWA, wytrzyma, zSila } from './silnik.ts';
+import { expect, odpowiedz, otworzGrupe, przeciagnij, test, wpisz, zamknijGrupe } from './zaplecze.ts';
+
+/** Przy tej sile belka pęka także na średnich wytrzymałościach. */
+const ZA_DUZO = zSila({ P: 200 });
+
+function miejscePekniecia(): string {
+  const wynik = proba(ZA_DUZO, { materialy: 'srednie' });
+  if (!wynik.ok || wynik.proba.mnoznikGraniczny >= 1) throw new Error('Belka z testu ma pęknąć.');
+  return pl(ruchZniszczenia(zbudujModel(ZA_DUZO), wynik.proba).x, 2);
+}
+
+async function przeciaz(page: Page): Promise<void> {
+  await otworzGrupe(page, 'Obciążenia');
+  await wpisz(page.getByRole('textbox', { name: 'Słup na belce, wartość, kN' }), '200');
+}
+
+test('przeciążona belka pyta, gdzie pęknie, pokazuje to i mówi, gdzie pękła, a cofnięcie oddaje całą belkę', async ({ page }) => {
+  await page.goto('/');
+  await expect(odpowiedz(page)).toHaveText(wytrzyma(STARTOWA));
+  await przeciaz(page);
+  await expect(odpowiedz(page)).toHaveText('Belka pęknie. Gdzie?');
+  await przeciagnij(page, page.getByRole('slider', { name: 'Miejsce pęknięcia' }), 40, 0);
+  await expect(odpowiedz(page)).toHaveText('Belka pęka: beton się kruszy');
+  await expect(page.getByRole('button', { name: 'Zatrzymaj' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Jeszcze raz' })).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByText(/^Twój wybór: \d,\d\d\sm\./)).toContainText(`ękła w ${miejscePekniecia()} m, bo tam zgina się najmocniej`);
+  await page.getByRole('button', { name: /^Cofnij/ }).click();
+  await expect(odpowiedz(page)).toHaveText(wytrzyma(STARTOWA));
+  await expect(page.getByRole('slider', { name: 'Chwila pęknięcia' })).toBeHidden();
+  await expect(page.getByRole('slider', { name: 'Miejsce przekroju' })).toBeVisible();
+});
+
+test('kto pominął pytanie, następnym razem od razu widzi pęknięcie i może wrócić do zgadywania', async ({ page }) => {
+  await page.goto('/');
+  await expect(odpowiedz(page)).toHaveText(wytrzyma(STARTOWA));
+  await przeciaz(page);
+  await page.getByRole('button', { name: 'Pokaż od razu' }).click();
+  await expect(odpowiedz(page)).toHaveText('Belka pęka: beton się kruszy');
+  // Escape w trakcie ruchu przechodzi od razu do końca.
+  await page.keyboard.press('Escape');
+  await expect(page.getByText(`Pękła w ${miejscePekniecia()} m`)).toBeVisible();
+  await page.getByRole('button', { name: /^Cofnij/ }).click();
+  await expect(odpowiedz(page)).toHaveText(wytrzyma(STARTOWA));
+  await page.getByRole('button', { name: /^Ponów/ }).click();
+  await expect(odpowiedz(page)).toHaveText('Belka pęka: beton się kruszy');
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: 'Zgadnij, gdzie' }).click();
+  await expect(odpowiedz(page)).toHaveText('Belka pęknie. Gdzie?');
+});
+
+test('belka utwierdzona w obu ścianach też pęka na oczach, zamiast zostawić pustą stronę', async ({ page }) => {
+  await page.goto('/');
+  await otworzGrupe(page, 'Belka');
+  for (const p of ['A', 'B']) {
+    await page.getByRole('button', { name: new RegExp(`^Podpora ${p}, `) }).click();
+    await page.getByRole('combobox', { name: 'Rodzaj' }).click();
+    await page.getByRole('option', { name: /^Utwierdz/ }).click();
+  }
+  await zamknijGrupe(page);
+  await otworzGrupe(page, 'Obciążenia');
+  await wpisz(page.getByRole('textbox', { name: 'Słup na belce, wartość, kN' }), '400');
+  await page.getByRole('button', { name: 'Pokaż od razu' }).click();
+  await expect(odpowiedz(page)).toHaveText(/^Belka pęka: /);
+  await page.keyboard.press('Escape');
+  await expect(page.getByText(/^Pękła /)).toBeVisible();
+  await page.reload();
+  await expect(odpowiedz(page)).toHaveText(/^Belka pęka: /);
+});

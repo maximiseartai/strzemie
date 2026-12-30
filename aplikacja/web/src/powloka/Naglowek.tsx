@@ -111,7 +111,7 @@ function MenuGlowne({ onNotka }: { onNotka: () => void }) {
     <Menu.Root>
       <Menu.Trigger render={<Przycisk wariant="rozwija">Menu<ChevronDown size={16} aria-hidden /></Przycisk>} />
       <Menu.Portal>
-        <Menu.Positioner className={NAKLADKA.warstwa} sideOffset={4} align="end">
+        <Menu.Positioner className={NAKLADKA.warstwa} positionMethod="fixed" sideOffset={4} align="end">
           <Menu.Popup className={NAKLADKA.menu}>
             {pozycja('Nowa belka', () => void nowaBelka())}
             {pozycja('Projekty', otworzOkno)}

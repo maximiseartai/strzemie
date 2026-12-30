@@ -10,17 +10,28 @@ interface Wpis<T extends string> {
   pusty?: true;
 }
 
+type Wczytaj = () => Promise<{ default: ComponentType }>;
+const wczytania: (() => Promise<unknown>)[] = [() => import('../notka/index.tsx'), () => import('../uniesie/Belka.tsx')];
+
+function widok(wczytaj: Wczytaj): ComponentType {
+  wczytania.push(wczytaj);
+  return lazy(wczytaj);
+}
+
+// Program działa dalej, gdy serwer się zatrzyma, a widok, którego kodu wtedy brakuje, zamieniłby całą stronę w pustą. Dlatego po starcie pobieramy wszystkie.
+globalThis.window?.addEventListener('load', () => { for (const wczytaj of wczytania) wczytaj().catch(() => undefined); }, { once: true });
+
 /** Zakładki belki. Bryłę wstawia układ, bo musi wiedzieć, co ją zasłania. */
 export const WIDOKI: readonly Wpis<Exclude<WidokBelki, '3d'>>[] = [
-  { id: 'wykresy', nazwa: 'Wykresy', Widok: lazy(() => import('./WidokWykresow.tsx')) },
-  { id: 'proba', nazwa: 'Próba', Widok: lazy(() => import('../proba/index.tsx')) },
-  { id: 'obliczenia', nazwa: 'Obliczenia', Widok: lazy(() => import('../obliczenia/index.tsx')) },
+  { id: 'wykresy', nazwa: 'Wykresy', Widok: widok(() => import('./WidokWykresow.tsx')) },
+  { id: 'proba', nazwa: 'Próba', Widok: widok(() => import('../proba/index.tsx')) },
+  { id: 'obliczenia', nazwa: 'Obliczenia', Widok: widok(() => import('../obliczenia/index.tsx')) },
 ];
 
 /** Strony dodatkowe, dostępne z menu. */
 export const STRONY: readonly Wpis<Exclude<Strona, 'belka'>>[] = [
-  { id: 'uniesie', nazwa: 'Ile jeszcze uniesie', Widok: lazy(() => import('../uniesie/index.tsx')) },
-  { id: 'prety', nazwa: 'Pręty na budowę', Widok: lazy(() => import('../prety/index.tsx')) },
-  { id: 'algorytm', nazwa: 'Szybki algorytm', Widok: lazy(() => import('../algorytm/index.tsx')), pusty: true },
-  { id: 'sprawdzenie', nazwa: 'Sprawdzenie', Widok: lazy(() => import('../sprawdzenie/index.tsx')) },
+  { id: 'uniesie', nazwa: 'Ile jeszcze uniesie', Widok: widok(() => import('../uniesie/index.tsx')) },
+  { id: 'prety', nazwa: 'Pręty na budowę', Widok: widok(() => import('../prety/index.tsx')) },
+  { id: 'algorytm', nazwa: 'Szybki algorytm', Widok: widok(() => import('../algorytm/index.tsx')), pusty: true },
+  { id: 'sprawdzenie', nazwa: 'Sprawdzenie', Widok: widok(() => import('../sprawdzenie/index.tsx')) },
 ];

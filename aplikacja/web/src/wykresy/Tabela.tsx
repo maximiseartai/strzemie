@@ -45,7 +45,7 @@ export function Tabela({ L, dane, miejsca, reakcje, odCzego, powrot }: Props) {
           <span aria-live="polite">{stan === 'gotowe' ? 'Kopiuj' : stan === 'skopiowane' ? 'Skopiowano' : 'Zaznaczono, skopiuj'}</span>
         </Przycisk>
       </header>
-      <div ref={tabela} className={css.przewijana}>
+      <div ref={tabela} className={css.przewijana} tabIndex={0} role="region" aria-label="Siły i reakcje">
         <table>
           <thead>
             <tr>

@@ -106,6 +106,13 @@ export function useGesty(os: OsX, svg: RefObject<SVGSVGElement | null>) {
     window.addEventListener('keydown', klawisz, true);
     return () => window.removeEventListener('keydown', klawisz, true);
   });
+  // Chromium nie stosuje `touch-action` wewnątrz SVG, więc pionowy ruch palca przewijałby stronę, zamiast zmieniać wartość.
+  useEffect(() => {
+    const el = svg.current;
+    const ruszony = (e: TouchEvent) => { if (trwajacy.current) e.preventDefault(); };
+    el?.addEventListener('touchmove', ruszony, { passive: false });
+    return () => el?.removeEventListener('touchmove', ruszony);
+  }, [svg]);
   // Zmiana widoku w połowie gestu nie może zostawić otwartego kroku cofania.
   useEffect(() => () => zakoncz(false), []);
 

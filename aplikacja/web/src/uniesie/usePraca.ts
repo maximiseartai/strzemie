@@ -23,7 +23,8 @@ interface Czekajace {
   oddaj: (wynik: Odpowiedz['wynik'] | null) => void;
 }
 
-let pracownik: Worker | null = null;
+// Rusza razem z programem, bo gdy serwer się zatrzyma, przeglądarka nie pobierze już kodu obliczeń.
+let pracownik: Worker | null = typeof Worker === 'undefined' ? null : uruchom();
 let trwa: Czekajace | null = null;
 const nastepne = new Map<Rodzaj, Czekajace>();
 

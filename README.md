@@ -32,6 +32,7 @@ Program nie używa AI. Te same dane dają zawsze ten sam wynik.
 | przykłady z książek, wzory zamknięte, losowe belki | `npm test` |
 | 165 belek policzonych bibliotekami Pythona innych autorów | `npm run weryfikacja` |
 | 1238 belek zniszczonych w laboratoriach | `npx tsx weryfikacja/laboratorium/licz.ts` |
+| droga użytkownika w przeglądarce, na komputerze i telefonie | `npm run test:e2e`, za pierwszym razem po `npx playwright install chromium webkit` |
 
 ## Szybki algorytm
 

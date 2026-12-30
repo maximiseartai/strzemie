@@ -209,7 +209,8 @@ export function siatkaPekniecia(model: Model, p: PrzebiegZniszczenia, { lewy, pr
   if (p.mechanizm === 'wykruszenie') return s;
   const { position, aCzesc, aObok, aWstega } = s.atrybuty;
   p.czesci.forEach((c, i) => {
-    if (c.prawe === null || p.pekniecia[c.prawe]!.t === null) return;
+    // Ostatnia część mogła oderwać się od ściany, a po drugiej stronie takiego pęknięcia nie ma już belki.
+    if (c.prawe === null || i === p.czesci.length - 1 || p.pekniecia[c.prawe]!.t === null) return;
     const styk = (y: number, z: number): [number, number, number] | null => {
       const x = prawy(i, y, z);
       return Math.abs(x - lewy(i + 1, y, z)) < 1e-6 ? [x, y, z] : null;

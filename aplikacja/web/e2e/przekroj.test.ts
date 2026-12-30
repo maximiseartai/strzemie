@@ -1,0 +1,32 @@
+import { porownajPrzekroje, tenSamBeton, zPrzekrojem } from '@strzemie/silnik';
+import { pl, STARTOWA, wytrzyma } from './silnik.ts';
+import { dane, expect, odpowiedz, otworzGrupe, test, zapisana } from './zaplecze.ts';
+
+test('inny kształt od razu się liczy, a powrót oddaje pierwszy przekrój co do milimetra', async ({ page, serwer }) => {
+  const dwuteowa = zPrzekrojem(STARTOWA, tenSamBeton(STARTOWA.przekroj, 'dwuteowy').przekroj);
+  await page.goto('/');
+  await otworzGrupe(page, 'Przekrój');
+  await dane(page).getByRole('button', { name: 'Dwuteowy' }).click();
+  await expect(odpowiedz(page)).toHaveText(wytrzyma(dwuteowa));
+  await expect(dane(page).getByRole('textbox', { name: /^Półka górna/ })).toHaveValue('500');
+  expect((await zapisana(page, serwer)).przekroj).toEqual(dwuteowa.przekroj);
+  await dane(page).getByRole('button', { name: 'Prostokątny' }).click();
+  await expect(dane(page).getByRole('textbox', { name: /^Szerokość b/ })).toHaveValue('300');
+  await expect(odpowiedz(page)).toHaveText(wytrzyma(STARTOWA));
+  expect((await zapisana(page, serwer)).przekroj).toEqual(STARTOWA.przekroj);
+});
+
+test('porównanie kształtów pokazuje liczby silnika, a przyjęty kształt trafia do belki', async ({ page }) => {
+  const trapez = tenSamBeton(STARTOWA.przekroj, 'trapezowy').przekroj;
+  const [teraz, inny] = porownajPrzekroje(STARTOWA, [STARTOWA.przekroj, trapez]).map((p) => p.liczby!);
+  await page.goto('/');
+  await otworzGrupe(page, 'Przekrój');
+  await dane(page).getByRole('button', { name: 'Porównaj' }).click();
+  const okno = page.getByRole('dialog');
+  await okno.getByRole('button', { name: 'Trapezowy' }).click();
+  await expect(okno.getByRole('row', { name: /^Zginanie/ }).getByRole('cell')).toHaveText([pl(teraz!.MRd, 1), pl(inny!.MRd, 1), /%/]);
+  await expect(okno.getByRole('row', { name: /^Ugięcie/ }).getByRole('cell')).toHaveText([pl(teraz!.ugiecie, 1), pl(inny!.ugiecie, 1), /%/]);
+  await okno.getByRole('button', { name: 'Przyjmij trapezowy' }).click();
+  await expect(okno).toBeHidden();
+  await expect(odpowiedz(page)).toHaveText(wytrzyma(zPrzekrojem(STARTOWA, trapez)));
+});

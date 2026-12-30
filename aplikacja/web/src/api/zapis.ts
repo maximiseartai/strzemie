@@ -40,7 +40,13 @@ async function pytaj<T>(odpowiedz: Promise<Odpowiedz<T>>): Promise<Odpowiedz<T>>
 }
 
 export async function odswiezListe(): Promise<void> {
-  const odp = await pytaj(pobierzListe());
+  const wraca = useZapis.getState().brakSerwera;
+  let odp = await pytaj(pobierzListe());
+  // Zmiany zrobione bez serwera czekały na jego powrót. Trafiają na niego od razu i są już na liście.
+  if (wraca && odp.stan === 'ok') {
+    await zapisz();
+    odp = await pytaj(pobierzListe());
+  }
   if (odp.stan === 'ok') useZapis.setState({ lista: odp.dane });
 }
 
@@ -275,6 +281,6 @@ export function uruchomZapis(): void {
   window.addEventListener('pagehide', zapiszKopie);
   // Serwer uruchomiony w międzyczasie zauważamy, gdy użytkownik wraca do okna.
   window.addEventListener('focus', () => {
-    if (useZapis.getState().brakSerwera) void odswiezListe().then(zapisz);
+    if (useZapis.getState().brakSerwera) void odswiezListe();
   });
 }

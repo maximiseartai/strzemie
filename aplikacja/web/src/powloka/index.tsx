@@ -13,6 +13,7 @@ import { CECHA_POZARU } from '../pozar/slowa.ts';
 import { useProjekt } from '../stan/projekt.ts';
 import { useWidok, zamknijPanel } from '../stan/widok.ts';
 import { DostawcaDymkow, Przycisk } from '../ui/index.tsx';
+import { Granica } from './Granica.tsx';
 import Naglowek, { Zakladki } from './Naglowek.tsx';
 import Odpowiedz from './Odpowiedz.tsx';
 import Specjalista from './Specjalista.tsx';
@@ -39,9 +40,9 @@ export default function Powloka() {
     <DostawcaDymkow delay={500}>
       <div className={css.aplikacja}>
         <Naglowek onNotka={() => ustawNotke(true)} />
-        {Dodatkowa ? <main className={css.strona}><Suspense fallback={<Wczytywanie />}><Dodatkowa /></Suspense></main> : <Belka />}
+        {Dodatkowa ? <main className={css.strona}><Granica><Suspense fallback={<Wczytywanie />}><Dodatkowa /></Suspense></Granica></main> : <Belka />}
       </div>
-      {notka ? <Suspense fallback={null}><Notka onZamknij={() => ustawNotke(false)} /></Suspense> : null}
+      {notka ? <Granica><Suspense fallback={null}><Notka onZamknij={() => ustawNotke(false)} /></Suspense></Granica> : null}
       <Projekty />
       <Konflikt cechy={CECHY} />
       <Porownanie cechy={CZESCI_BELKI} />
@@ -64,11 +65,13 @@ function Belka() {
   return (
     <main className={css.belka} style={WYMIARY_PANELU}>
       <div className={css.kolumna}>
-        <Odpowiedz />
-        {daneWidoczne ? <Dane /> : null}
+        <Granica>
+          <Odpowiedz />
+          {daneWidoczne ? <Dane /> : null}
+        </Granica>
       </div>
       <div className={css.scena}>
-        <Suspense fallback={<Wczytywanie />}>{Widok ? <div className={css.widok}><Widok /></div> : <Bryla uklad={uklad} />}</Suspense>
+        <Granica><Suspense fallback={<Wczytywanie />}>{Widok ? <div className={css.widok}><Widok /></div> : <Bryla uklad={uklad} />}</Suspense></Granica>
         {uklad === 'telefon' ? null : <Panel telefon={false} />}
       </div>
       {uklad === 'telefon' ? <><Panel telefon /><Zakladki /></> : null}
@@ -99,8 +102,10 @@ function Panel({ telefon }: { telefon: boolean }) {
       onTransitionEnd={(e) => { if (e.target === e.currentTarget && panel === null) ustawTresc(null); }}
     >
       <div className={css.trescPanelu}>
-        {tresc === 'przekroj' ? <Przekroj /> : null}
-        {tresc === 'specjalista' ? <Specjalista /> : null}
+        <Granica>
+          {tresc === 'przekroj' ? <Przekroj /> : null}
+          {tresc === 'specjalista' ? <Specjalista /> : null}
+        </Granica>
       </div>
       <Przycisk ikona="Zamknij" onClick={zamknijPanel}><X size={16} aria-hidden /></Przycisk>
     </aside>

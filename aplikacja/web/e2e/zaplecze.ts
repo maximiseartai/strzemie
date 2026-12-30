@@ -1,0 +1,170 @@
+/** Każdy test ma własny serwer z pustą bazą w katalogu tymczasowym. Każde okno pilnuje konsoli i szerokości strony. */
+import { spawn, type ChildProcess } from 'node:child_process';
+import { once } from 'node:events';
+import { mkdtemp, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
+import { expect, test as podstawa, type BrowserContext, type Locator, type Page } from '@playwright/test';
+import type { Projekt } from '@strzemie/silnik';
+
+const KATALOG = resolve(import.meta.dirname, '../../..');
+
+export class Serwer {
+  adres = '';
+  private proces: ChildProcess | null = null;
+  private readonly baza: string;
+  constructor(baza: string) {
+    this.baza = baza;
+  }
+
+  /** Za pierwszym razem port wybiera system. Po zatrzymaniu serwer wraca na ten sam. */
+  async uruchom(): Promise<void> {
+    const proces = spawn(process.execPath, ['--import', 'tsx', 'aplikacja/serwer/src/main.ts'], {
+      cwd: KATALOG, stdio: ['ignore', 'pipe', 'inherit'],
+      env: { ...process.env, STRZEMIE_BAZA: this.baza, STRZEMIE_PORT: this.adres ? new URL(this.adres).port : '0' },
+    });
+    this.proces = proces;
+    const [linia] = await Promise.race([
+      once(proces.stdout, 'data') as Promise<[Buffer]>,
+      once(proces, 'exit').then(([kod]) => { throw new Error(`Serwer nie wstał, kod ${String(kod)}.`); }),
+    ]);
+    this.adres = /http:\/\/localhost:\d+/.exec(String(linia))![0];
+  }
+
+  async zatrzymaj(): Promise<void> {
+    if (!this.proces) return;
+    const koniec = once(this.proces, 'exit');
+    // Przeglądarka trzyma otwarte połączenie, na którego koniec serwer czekałby przy łagodnym zamknięciu.
+    this.proces.kill('SIGKILL');
+    this.proces = null;
+    await koniec;
+  }
+
+  async lista(): Promise<{ id: string; nazwa: string; rewizja: number }[]> {
+    return (await fetch(`${this.adres}/api/projekty`)).json() as Promise<{ id: string; nazwa: string; rewizja: number }[]>;
+  }
+
+  /** Ostatnio zapisany projekt, taki jaki leży w bazie. */
+  async projekt(): Promise<Projekt> {
+    const [ostatni] = await this.lista();
+    const odp = await fetch(`${this.adres}/api/projekty/${ostatni!.id}`);
+    return ((await odp.json()) as { projekt: Projekt }).projekt;
+  }
+}
+
+/** Działa w przeglądarce. Sprawdza stronę cały czas, więc łapie też to, co wystaje tylko w połowie drogi. */
+function pilnujSzerokosci(): void {
+  let zgloszone = false;
+  setInterval(() => {
+    const strona = document.scrollingElement;
+    if (zgloszone || !strona || strona.scrollWidth <= strona.clientWidth) return;
+    zgloszone = true;
+    const winny = [...document.body.querySelectorAll('*')].findLast((e) => e.getBoundingClientRect().right > strona.clientWidth + 0.5);
+    console.error(`Strona przewija się w bok: ma ${strona.scrollWidth} px w oknie ${strona.clientWidth} px. Wystaje: ${winny?.outerHTML.slice(0, 200) ?? '?'}`);
+  }, 100);
+}
+
+interface Zaplecze {
+  serwer: Serwer;
+  /** Komunikaty konsoli, które w tym teście są skutkiem tego, co robi test, na przykład wyłączonego serwera. */
+  spodziewane: RegExp | null;
+  /** Ta sama strona w innej przeglądarce, na przykład na drugim komputerze: bez wspólnej pamięci, z tym samym serwerem. */
+  drugieOkno: Page;
+}
+
+/** Pilnuje konsoli i szerokości od otwarcia do końca testu. Zwraca sprawdzenie na koniec. */
+async function pilnuj(okno: BrowserContext, spodziewane: RegExp | null): Promise<() => void> {
+  const bledy: string[] = [];
+  okno.on('console', (m) => { if (m.type() === 'error') bledy.push(m.text()); });
+  okno.on('weberror', (e) => bledy.push(e.error().stack ?? e.error().message));
+  await okno.addInitScript(pilnujSzerokosci);
+  return () => expect(bledy.filter((b) => !spodziewane?.test(b)), 'błędy w konsoli i przewijanie strony w bok').toEqual([]);
+}
+
+export const test = podstawa.extend<Zaplecze>({
+  spodziewane: [null, { option: true }],
+  // eslint-disable-next-line no-empty-pattern -- Playwright wymaga tu rozpakowania, nawet pustego.
+  serwer: async ({}, use) => {
+    const katalog = await mkdtemp(join(tmpdir(), 'strzemie-e2e-'));
+    const serwer = new Serwer(join(katalog, 'baza.db'));
+    await serwer.uruchom();
+    await use(serwer);
+    await serwer.zatrzymaj();
+    await rm(katalog, { recursive: true, force: true });
+  },
+  baseURL: async ({ serwer }, use) => use(serwer.adres),
+  context: async ({ context, spodziewane }, use) => {
+    const bezBledow = await pilnuj(context, spodziewane);
+    await use(context);
+    bezBledow();
+  },
+  drugieOkno: async ({ browser, serwer, spodziewane }, use) => {
+    const okno = await browser.newContext({ baseURL: serwer.adres });
+    const bezBledow = await pilnuj(okno, spodziewane);
+    await use(await okno.newPage());
+    await okno.close();
+    bezBledow();
+  },
+});
+
+export { expect };
+
+// ---------------------------------------------------------------- droga po ekranach
+
+export const odpowiedz = (page: Page): Locator => page.getByRole('region', { name: 'Odpowiedź' }).getByRole('heading', { level: 1 });
+export const dane = (page: Page): Locator => page.getByRole('region', { name: 'Dane belki' });
+export const wykres = (page: Page, nazwa: string): Locator => page.getByRole('img', { name: new RegExp(`^${nazwa}`) });
+
+export async function otworzWidok(page: Page, nazwa: '3D' | 'Wykresy' | 'Próba' | 'Obliczenia'): Promise<void> {
+  await page.getByRole('navigation', { name: 'Widok' }).getByRole('button', { name: nazwa, exact: true }).click();
+}
+
+export async function zMenu(page: Page, nazwa: string): Promise<void> {
+  await page.getByRole('button', { name: 'Menu', exact: true }).click();
+  await page.getByRole('menuitem', { name: nazwa, exact: true }).click();
+}
+
+export async function otworzGrupe(page: Page, nazwa: 'Belka' | 'Przekrój' | 'Materiały' | 'Zbrojenie' | 'Obciążenia'): Promise<void> {
+  const naglowek = dane(page).getByRole('button', { name: new RegExp(`^${nazwa}( |$)`) }).and(page.locator('[aria-keyshortcuts]'));
+  if ((await naglowek.getAttribute('aria-expanded')) !== 'true') await naglowek.click();
+  await expect(naglowek).toHaveAttribute('aria-expanded', 'true');
+}
+
+/** Na telefonie przyciski przy odpowiedzi widać dopiero wtedy, gdy żadna grupa nie zajmuje ekranu. */
+export async function zamknijGrupe(page: Page): Promise<void> {
+  const otwarta = dane(page).locator('[aria-keyshortcuts][aria-expanded="true"]');
+  await otwarta.click();
+  await expect(otwarta).toHaveCount(0);
+}
+
+/** Enter zatwierdza wartość, tak jak robi to człowiek. */
+export async function wpisz(pole: Locator, wartosc: string): Promise<void> {
+  await pole.fill(wartosc);
+  await pole.press('Enter');
+}
+
+/** Czeka, aż program sam zapisze belkę, i zwraca ją z bazy. */
+export async function zapisana(page: Page, serwer: Serwer): Promise<Projekt> {
+  await expect(page.getByText('Zapisano', { exact: true })).toBeVisible();
+  return serwer.projekt();
+}
+
+/** Przeciągnięcie myszą, a na ekranie dotykowym palcem. */
+export async function przeciagnij(page: Page, od: Locator, dx: number, dy: number): Promise<void> {
+  const r = (await od.boundingBox())!;
+  const [x, y] = [r.x + r.width / 2, r.y + r.height / 2];
+  const kroki = Array.from({ length: 8 }, (_, i) => ({ x: x + (dx * (i + 1)) / 8, y: y + (dy * (i + 1)) / 8 }));
+  if (await page.evaluate(() => matchMedia('(pointer: coarse)').matches)) {
+    const cdp = await page.context().newCDPSession(page);
+    const dotyk = (type: 'touchStart' | 'touchMove' | 'touchEnd', touchPoints: { x: number; y: number }[]) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints });
+    await dotyk('touchStart', [{ x, y }]);
+    for (const k of kroki) await dotyk('touchMove', [k]);
+    await dotyk('touchEnd', []);
+    await cdp.detach();
+    return;
+  }
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  for (const k of kroki) await page.mouse.move(k.x, k.y);
+  await page.mouse.up();
+}

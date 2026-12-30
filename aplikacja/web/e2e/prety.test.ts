@@ -1,0 +1,33 @@
+import { readFile } from 'node:fs/promises';
+import { rysunekDxf, wykazStali } from '@strzemie/silnik';
+import { kartki } from './papier.ts';
+import { pl, policz, STARTOWA } from './silnik.ts';
+import { expect, test, zMenu } from './zaplecze.ts';
+
+test('wykaz stali ma masę z silnika, a pobrany DXF to jego rysunek', async ({ page }) => {
+  const wykaz = wykazStali(STARTOWA, policz(STARTOWA));
+  await page.goto('/');
+  await zMenu(page, 'Pręty na budowę');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(`${pl(wykaz.masa, 0)} kg stali`);
+  const wiersze = page.getByRole('table', { name: 'Wykaz stali' }).getByRole('row');
+  await expect(wiersze).toHaveCount(wykaz.pozycje.length + 1);
+  for (const [i, p] of wykaz.pozycje.entries()) await expect(wiersze.nth(i + 1).getByRole('cell').last()).toHaveText(pl(p.masa, 1));
+  const pobieranie = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Pobierz DXF' }).click();
+  const plik = await pobieranie;
+  expect(plik.suggestedFilename()).toBe('Belka stropowa.dxf');
+  expect(await readFile(await plik.path(), 'utf8')).toBe(rysunekDxf(STARTOWA, policz(STARTOWA)));
+});
+
+test('wydruk prętów ma tyle kartek, ile podgląd, w wybranym formacie', async ({ page, browserName }) => {
+  test.skip(browserName !== 'chromium', 'Plik PDF potrafi zapisać tylko Chromium.');
+  await page.goto('/');
+  await zMenu(page, 'Pręty na budowę');
+  await page.getByRole('button', { name: 'Drukuj' }).click();
+  const okno = page.getByRole('dialog', { name: 'Pręty na budowę' });
+  for (const [format, kartka] of [['A4', { szerokosc: 297, wysokosc: 210 }], ['A3', { szerokosc: 420, wysokosc: 297 }]] as const) {
+    await okno.getByRole('button', { name: format }).click();
+    await expect(okno.getByRole('article').first()).toContainText('wymiary w mm');
+    expect(await kartki(page)).toEqual(Array.from({ length: await okno.getByRole('article').count() }, () => kartka));
+  }
+});

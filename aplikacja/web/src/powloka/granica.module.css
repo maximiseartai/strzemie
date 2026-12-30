@@ -1,0 +1,15 @@
+.zepsute {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: var(--o-3);
+  height: 100%;
+  min-height: 12rem;
+  padding: var(--o-3) var(--brzeg);
+}
+.przyciski {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--o-3);
+}

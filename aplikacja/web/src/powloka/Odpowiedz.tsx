@@ -161,9 +161,11 @@ function Blad({ uwagi }: { uwagi: readonly Uwaga[] }) {
   return (
     <>
       <h1 className={css.zdanie} data-zle>Nie da się policzyć</h1>
-      <ul className={css.bledy} role="alert">
-        {bledy.length === 0 ? <li>Sprawdź podpory i wymiary belki.</li> : bledy.map((u) => <TrescBledu key={u.pole + u.tresc} u={u} />)}
-      </ul>
+      <div role="alert">
+        <ul className={css.bledy}>
+          {bledy.length === 0 ? <li>Sprawdź podpory i wymiary belki.</li> : bledy.map((u) => <TrescBledu key={u.pole + u.tresc} u={u} />)}
+        </ul>
+      </div>
     </>
   );
 }
