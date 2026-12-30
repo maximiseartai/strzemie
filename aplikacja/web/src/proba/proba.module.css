@@ -1,0 +1,141 @@
+.proba {
+  display: grid;
+  grid-template-rows: minmax(18rem, 1fr) auto;
+  height: 100%;
+}
+.bryla {
+  position: relative;
+  min-height: 0;
+}
+.wykresy {
+  display: grid;
+  gap: var(--o-3);
+  padding: 0 var(--brzeg) var(--o-3);
+}
+.rzad {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  gap: var(--o-4);
+}
+.krzywa {
+  margin: 0;
+}
+.krzywa figcaption {
+  color: var(--tekst-2);
+  font-size: var(--t-1);
+}
+.krzywa svg {
+  display: block;
+  overflow: visible;
+  font-family: var(--kroj-waski);
+  font-size: var(--t-1);
+  font-variant-numeric: tabular-nums;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.krzywa svg[data-prowadzi] {
+  cursor: grab;
+  touch-action: none;
+}
+.krzywa svg[data-prowadzi]:active {
+  cursor: grabbing;
+}
+.krzywa text {
+  fill: var(--tekst-2);
+}
+.siatka {
+  stroke: color-mix(in oklab, var(--tekst) 15%, var(--tlo));
+}
+.zero {
+  stroke: color-mix(in oklab, var(--tekst) 50%, var(--tlo));
+}
+.odniesienie {
+  stroke: var(--tekst-2);
+  stroke-dasharray: 6 4;
+}
+.linia {
+  fill: none;
+  stroke: var(--dane-3);
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+.spadek {
+  stroke: color-mix(in oklab, var(--dane-3) 50%, var(--tlo));
+  stroke-width: 2;
+  stroke-dasharray: 2 4;
+}
+.znak circle {
+  fill: var(--dane-3);
+  stroke: var(--tlo);
+  stroke-width: 2;
+}
+.znak rect {
+  fill: transparent;
+}
+.znak text {
+  fill: var(--tekst);
+  stroke: var(--tlo);
+  stroke-width: 4px;
+  stroke-linejoin: round;
+  paint-order: stroke;
+}
+.znak[role='button'] {
+  cursor: pointer;
+}
+.znak[role='button']:focus-visible {
+  outline: 0;
+}
+.znak[role='button']:focus-visible text {
+  text-decoration: underline;
+}
+.kropka {
+  fill: var(--chwyt);
+  stroke: var(--tlo);
+  stroke-width: 2;
+  pointer-events: none;
+}
+.wiecej {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--o-1) var(--o-3);
+}
+.wytrzymalosci {
+  width: 18rem;
+}
+.wiecej > p {
+  flex: 1 1 20rem;
+  color: var(--tekst-2);
+}
+.brak {
+  display: grid;
+  gap: var(--o-3);
+  align-content: center;
+  justify-items: center;
+  height: 100%;
+  padding: var(--o-4);
+  text-align: center;
+}
+.brak p {
+  max-width: 44ch;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .znak[role='button']:hover text {
+    text-decoration: underline;
+  }
+}
+/* Na telefonie wykresy stoją jeden pod drugim, a widok się przewija. */
+@media (max-width: 47.99em) {
+  .proba[data-wiecej] {
+    grid-template-rows: 22rem auto;
+    height: auto;
+  }
+  .rzad {
+    grid-auto-flow: row;
+  }
+  .wytrzymalosci {
+    width: 100%;
+  }
+}

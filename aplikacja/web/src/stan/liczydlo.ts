@@ -1,0 +1,109 @@
+/** Kolejka do wątku, który liczy próby. Robi jedną rzecz naraz, a z czekających zostaje najnowsza od każdego pytającego. */
+import type { Projekt, Proba, PrzebiegZniszczenia } from '@strzemie/silnik';
+import type { Materialy, Wiadomosc, Zlecenie } from './zniszczenie.worker.ts';
+
+export type { Materialy } from './zniszczenie.worker.ts';
+
+export interface Badanie {
+  proba: Proba | null;
+  /** Dlaczego próby nie da się zrobić. */
+  powod: string | null;
+  /** null, dopóki nie jest policzony albo gdy nie był potrzebny. */
+  przebieg: PrzebiegZniszczenia | null;
+}
+
+interface Czekajace {
+  zlecenie: Zlecenie;
+  odbior: (w: Wiadomosc) => void;
+  /** Prawda, gdy odpowiedź była już w pamięci i wątku nie trzeba pytać. */
+  zPamieci?: () => boolean;
+}
+
+let pracownik: Worker | null = null;
+let liczone: Czekajace | null = null;
+const czekajace = new Map<string, Czekajace>();
+
+function odbierz(w: Wiadomosc): void {
+  const z = liczone;
+  if (w.koniec) liczone = null;
+  z?.odbior(w);
+  wezNastepne();
+}
+
+function uruchom(): Worker {
+  const w = new Worker(new URL('./zniszczenie.worker.ts', import.meta.url), { type: 'module' });
+  w.onmessage = ({ data }: MessageEvent<Wiadomosc>) => odbierz(data);
+  // Belka, której silnik nie umie zbadać, nie może zatrzymać kolejnych.
+  w.onerror = () => odbierz({ co: 'proba', proba: null, powod: null, koniec: true });
+  return w;
+}
+
+function wezNastepne(): void {
+  if (typeof Worker === 'undefined') return;
+  for (const [kto, z] of czekajace) {
+    if (liczone) return;
+    czekajace.delete(kto);
+    if (z.zPamieci?.()) continue;
+    liczone = z;
+    (pracownik ??= uruchom()).postMessage(z.zlecenie);
+  }
+}
+
+function zlec(kto: string, z: Czekajace): void {
+  // Usunięcie przed dopisaniem przesuwa zlecenie na koniec kolejki.
+  czekajace.delete(kto);
+  czekajace.set(kto, z);
+  wezNastepne();
+}
+
+/** Ile razy trzeba zwiększyć obciążenie, żeby belka pękła. Odpowiedź nie przychodzi, gdy zdążyło ją zastąpić nowsze pytanie. */
+export function zapytajONosnosc(projekt: Projekt, gotowe: (mnoznik: number | null) => void): void {
+  zlec('nosnosc', { zlecenie: { co: 'nosnosc', projekt }, odbior: (w) => gotowe(w.co === 'nosnosc' ? w.mnoznik : null) });
+}
+
+/** Próba ma kilka MB, więc pamiętamy tylko ostatnie: tyle wystarcza, żeby cofnięcie zmiany działało od razu. */
+const PAMIETANE = 6;
+const pamiec = new Map<string, Badanie>();
+const numery = new WeakMap<Projekt, number>();
+let ostatniNumer = 0;
+
+function klucz(projekt: Projekt, materialy: Materialy): string {
+  let nr = numery.get(projekt);
+  if (nr === undefined) numery.set(projekt, (nr = ++ostatniNumer));
+  return `${nr} ${materialy}`;
+}
+
+/**
+ * Bada belkę. `gotowe` woła od razu, gdy wynik jest w pamięci, a dwa razy, gdy po próbie przychodzi jeszcze ruch.
+ * `kto` rozdziela pytających: nowe pytanie zastępuje tylko poprzednie od tej samej części programu.
+ */
+export function zbadaj(kto: string, projekt: Projekt, materialy: Materialy, ruch: 'zawsze' | 'gdyPeka', gotowe: (b: Badanie) => void): void {
+  const k = klucz(projekt, materialy);
+  const zPamieci = (): boolean => {
+    const b = pamiec.get(k);
+    const brakRuchu = b?.proba && !b.przebieg && (ruch === 'zawsze' || b.proba.mnoznikGraniczny <= 1);
+    if (!b || brakRuchu) return false;
+    gotowe(b);
+    return true;
+  };
+  if (zPamieci()) {
+    czekajace.delete(kto);
+    return;
+  }
+  const zapamietaj = (b: Badanie) => {
+    pamiec.delete(k);
+    pamiec.set(k, b);
+    for (const stary of [...pamiec.keys()].slice(0, -PAMIETANE)) pamiec.delete(stary);
+    gotowe(b);
+  };
+  let proba: Proba | null = null;
+  zlec(kto, {
+    zPamieci, zlecenie: { co: 'proba', projekt, materialy, ruch },
+    odbior(w) {
+      if (w.co === 'proba') {
+        proba = w.proba;
+        zapamietaj({ proba, powod: w.powod, przebieg: null });
+      } else if (w.co === 'ruch') zapamietaj({ proba, powod: null, przebieg: w.przebieg });
+    },
+  });
+}

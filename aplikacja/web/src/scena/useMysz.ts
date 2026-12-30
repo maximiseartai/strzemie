@@ -18,6 +18,8 @@ export interface Obsluga {
   onKlik: (w: Wskazanie | null) => void;
   /** Przeciąganie obciążenia lub podpory. `koniec` zamyka krok cofania. */
   onPrzesun: ((z: Zaznaczenie, x: number, koniec: boolean) => void) | null;
+  /** Wskazywanie miejsca na belce zamiast klikania: przycisk albo palec prowadzi obwódkę, a puszczenie zatwierdza. */
+  onWybor: ((x: number, koniec: boolean) => void) | null;
 }
 
 const PROG_KLIKU = 4;
@@ -58,6 +60,7 @@ export function useMysz(ref: RefObject<HTMLDivElement | null>, obsluga: Obsluga)
     const el = ref.current;
     if (!el) return;
     let wcisniety: { x: number; y: number; ruszony: boolean } | null = null;
+    let wybierany: { x: number; polozenie: (x: number, y: number) => number } | null = null;
     let ciagniety: { z: Zaznaczenie; polozenie: (x: number, y: number) => number; ostatnie: number } | null = null;
 
     const traf = (e: PointerEvent): Wskazanie | null => {
@@ -77,8 +80,12 @@ export function useMysz(ref: RefObject<HTMLDivElement | null>, obsluga: Obsluga)
       const [etykieta] = most.etykiety
         .filter((q) => x >= q.lewa - luz && x <= q.lewa + q.szerokosc + luz && odleglosc(q) <= q.wysokosc / 2 + luz)
         .sort((a, b) => odleglosc(a) - odleglosc(b));
+      // Gdy pytamy o miejsce na belce, nic przed nią nie może przechwycić odpowiedzi.
+      const wBelke = () => trafBelke(cel, p.promien, p.naPiksel);
+      const odpowiedz = biezaca.current.onWybor ? wBelke() : null;
+      if (odpowiedz) return odpowiedz;
       // Cienka strzałka stoi przed belką, a szerokie pole obciążenia ustępuje temu, co widać w środku belki.
-      return wskaz(etykieta?.element ?? -1) ?? element(false, e.pointerType === 'touch' ? 22 : 10) ?? trafBelke(cel, p.promien, p.naPiksel) ?? element(true, 0);
+      return wskaz(etykieta?.element ?? -1) ?? element(false, e.pointerType === 'touch' ? 22 : 10) ?? wBelke() ?? element(true, 0);
     };
     const kursor = (e: PointerEvent): Kursor => {
       const r = el.getBoundingClientRect();
@@ -92,10 +99,19 @@ export function useMysz(ref: RefObject<HTMLDivElement | null>, obsluga: Obsluga)
 
     const naWcisniecie = (e: PointerEvent) => {
       wcisniety = { x: e.clientX, y: e.clientY, ruszony: false };
-      const { most, cel, onPrzesun } = biezaca.current;
-      if (!onPrzesun || e.button !== 0 || !most.kontrolki) return;
+      const { most, cel, onPrzesun, onWybor } = biezaca.current;
+      if (e.button !== 0 || !most.kontrolki) return;
       const w = traf(e);
-      if (w?.rodzaj !== 'element') return;
+      if (onWybor && w && w.rodzaj !== 'element') {
+        most.kontrolki.enabled = false;
+        el.setPointerCapture(e.pointerId);
+        const { projekt: { belka }, geometria: { yc, szerokoscCalkowita } } = cel.model;
+        const start = { x: w.x, clientX: e.clientX, clientY: e.clientY };
+        wybierany = { x: w.x, polozenie: sledzOs(most, el, yc / 1000, szerokoscCalkowita.do / 1000, start, belka.dlugosc) };
+        onWybor(w.x, false);
+        return;
+      }
+      if (!onPrzesun || w?.rodzaj !== 'element') return;
       const q = cel.elementy.find((k) => k.zaznaczenie === w.zaznaczenie);
       const punkt = q?.punkty[0];
       if (!q || !punkt) return;
@@ -113,6 +129,11 @@ export function useMysz(ref: RefObject<HTMLDivElement | null>, obsluga: Obsluga)
     };
     const naRuch = (e: PointerEvent) => {
       if (wcisniety && Math.hypot(e.clientX - wcisniety.x, e.clientY - wcisniety.y) > PROG_KLIKU) wcisniety.ruszony = true;
+      if (wybierany) {
+        wybierany.x = wybierany.polozenie(e.clientX, e.clientY);
+        biezaca.current.onWybor?.(wybierany.x, false);
+        return;
+      }
       if (ciagniety) {
         if (!wcisniety?.ruszony) return;
         const surowe = ciagniety.polozenie(e.clientX, e.clientY);
@@ -126,7 +147,15 @@ export function useMysz(ref: RefObject<HTMLDivElement | null>, obsluga: Obsluga)
       else if (wcisniety?.ruszony) biezaca.current.onWskaz(null, kursor(e), false);
     };
     const naPuszczenie = (e: PointerEvent) => {
-      const { most, onKlik, onPrzesun } = biezaca.current;
+      const { most, onKlik, onPrzesun, onWybor } = biezaca.current;
+      if (wybierany) {
+        if (most.kontrolki) most.kontrolki.enabled = true;
+        const { x } = wybierany;
+        wybierany = null;
+        wcisniety = null;
+        if (e.type === 'pointerup') onWybor?.(x, true);
+        return;
+      }
       const klik = wcisniety && !wcisniety.ruszony && e.type === 'pointerup' && e.button === 0;
       if (ciagniety) {
         if (wcisniety?.ruszony) onPrzesun?.(ciagniety.z, ciagniety.ostatnie, true);

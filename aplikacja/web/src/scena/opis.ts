@@ -1,7 +1,8 @@
 /** Słowa o tym, co jest pod kursorem, i podsumowanie sceny dla czytnika ekranu. */
-import type { GrupaPretow, Model, Obciazenie, PolaStanu, Reakcja, StanPrzekroju, Tablica } from '@strzemie/silnik';
+import type { GrupaPretow, Model, Obciazenie, PolaStanu, StanPrzekroju, Tablica } from '@strzemie/silnik';
 import { wykorzystanie, zJednostka, type Wielkosc } from '../format.ts';
 import type { IdMapy } from '../stan/widok.ts';
+import type { ReakcjaPodpory } from '../wykresy/reakcje.ts';
 import { skalaPrzekroju, type Wytrzymalosci } from './mapy.ts';
 import { nazwaKsztaltu, wymiaryZewnetrzne } from '../przekroj/nazwa.ts';
 import { probka, wPunkcie } from './pola.ts';
@@ -22,7 +23,7 @@ export interface Kontekst {
   mapa: IdMapy;
   wytezenie: Tablica | null;
   przekroj: StanPrzekroju | null;
-  reakcje: readonly Reakcja[];
+  reakcje: readonly ReakcjaPodpory[];
   wytrzymalosci: Wytrzymalosci;
 }
 
@@ -123,11 +124,15 @@ function naprezenieBetonu(dane: Float32Array, L: number, h: number, x: number, y
   return gora < dol ? gora * Math.max((y - y0) / Math.max(h - y0, 0.1), 0) : dol * Math.max((y0 - y) / Math.max(y0, 0.1), 0);
 }
 
+/** Ile podpora musi unieść w najgorszym układzie obciążeń albo ile musi trzymać. Te same słowa co na schemacie. */
+const silaPodpory = ({ zakres: { Rmax }, przytrzymaj, odrywaSie }: ReakcjaPodpory): string =>
+  // Kotwa za słaba o zaokrąglenie to nadal za słaba kotwa, więc tę siłę zaokrąglamy w górę.
+  (odrywaSie ? `odrywa się, przytrzymaj ${zJednostka(Math.ceil(przytrzymaj * 10 - 1e-9) / 10, 'sila')}` : `do ${zJednostka(Rmax, 'sila')}`);
+
 /** Etykieta wskazanej podpory. */
-export function napisPodpory(id: string, reakcje: readonly Reakcja[]): string {
-  const r = reakcje.find((q) => q.idPodpory === id);
-  if (!r) return `Podpora ${id}`;
-  return `Podpora ${id}${r.R < -0.05 ? ' się odrywa' : ''}, ${zJednostka(r.R, 'sila')}`;
+export function napisPodpory(id: string, reakcje: readonly ReakcjaPodpory[]): string {
+  const r = reakcje.find((q) => q.podpora.id === id);
+  return r && Number.isFinite(r.zakres.Rmax) ? `Podpora ${id}, ${silaPodpory(r)}` : `Podpora ${id}`;
 }
 
 const zakres = (o: { x1: number; x2: number }) => `${zJednostka(o.x1, 'polozenie')} do ${zJednostka(o.x2, 'polozenie')}`;
@@ -179,8 +184,8 @@ export function podsumowanie({ model, pola, wytezenie, reakcje }: Kontekst): str
     `Pręty: ${zbrojenie.prety.map((g) => `${g.liczba} średnicy ${g.srednica} ${{ dol: 'dołem', gora: 'górą', bok: 'po bokach' }[g.polozenie]}`).join(', ') || 'brak'}.`,
     `Strzemiona: ${zbrojenie.strzemiona.map((s) => `średnicy ${s.srednica} co ${s.rozstaw} mm od ${zakres({ x1: s.odX, x2: s.doX })}`).join(', ') || 'brak'}.`,
     `Podpory: ${belka.podpory.map((p) => {
-      const r = reakcje.find((q) => q.idPodpory === p.id);
-      return `${p.id} w ${zJednostka(p.x, 'polozenie')}${r ? `, reakcja ${zJednostka(r.R, 'sila')}` : ''}`;
+      const r = reakcje.find((q) => q.podpora.id === p.id);
+      return `${p.id} w ${zJednostka(p.x, 'polozenie')}${r ? `, ${r.odrywaSie ? '' : 'reakcja '}${silaPodpory(r)}` : ''}`;
     }).join('; ')}.`,
     `Obciążenia: ${projekt.obciazenia.map((o) => {
       const { tytul, wiersze } = opisObciazenia(o);

@@ -4,7 +4,7 @@ import type { Model, Obciazenie, Podpora } from '@strzemie/silnik';
 import { zJednostka } from '../format.ts';
 import type { Zaznaczenie } from '../stan/widok.ts';
 import { LUK_DO, LUK_OD, type PasObciazenia } from './geometrie.ts';
-import { najwiekszeUgiecieNaEkranie } from './mapy.ts';
+import { najdluzszyOdcinek } from './mapy.ts';
 
 /** Jeden egzemplarz bryły. Przesuwa się razem z punktem belki (kx, ky), do którego jest przyczepiony. */
 export interface Egzemplarz {
@@ -54,9 +54,8 @@ export interface Wyposazenie {
 /** Rozmiar odniesienia dla strzałek i podpór. Przy smukłej belce rośnie z długością, żeby strzałki nie znikły. */
 export const modul = ({ projekt, geometria }: Model): number => Math.max(geometria.h / 1000, projekt.belka.dlugosc / 20);
 
-/** Wysokość podpór: ugięta belka nie może dotknąć podłogi. */
-export const wysokoscPodpor = (model: Model): number =>
-  1.15 * najwiekszeUgiecieNaEkranie(model) + 0.12 * (model.geometria.h / 1000);
+/** Wysokość podpór. Taka sama podłoga jest w obliczeniach pęknięcia (`domyslnaPodloga`), więc belka ma dokąd spaść, a obraz nie skacze. */
+export const wysokoscPodpor = (model: Model): number => Math.max(model.geometria.h / 1000, najdluzszyOdcinek(model) / 10);
 
 /**
  * Wysokość obciążeń nad spodem belki, na którą zostawiamy miejsce w kadrze. Nie zależy od wartości ani położenia,
@@ -85,9 +84,9 @@ function wzdluz(a: Vector3, k: Vector3, dl: number, r: number): Matrix4 {
 const pudlo = (x: number, y: number, z: number, dx: number, dy: number, dz: number): Matrix4 =>
   new Matrix4().makeScale(dx, dy, dz).setPosition(x, y, z);
 
-export function rozstawWyposazenie(model: Model): Wyposazenie {
+export function rozstawWyposazenie(model: Model, podloga = wysokoscPodpor(model)): Wyposazenie {
   const w: Wyposazenie = { walce: [], stozki: [], pudla: [], luki: [], pasy: [], elementy: [], etykiety: [] };
-  for (const p of model.projekt.belka.podpory) dodajPodpore(w, model, p);
+  for (const p of model.projekt.belka.podpory) dodajPodpore(w, model, p, podloga);
   dodajObciazenia(w, model);
   for (const e of w.etykiety) e.miejsca = bezCudzychPasm(e, w.pasy);
   return w;
@@ -101,13 +100,13 @@ function bezCudzychPasm({ element, miejsca }: Etykieta, pasy: readonly PasObciaz
     && y > p.y && y < p.y + Math.max(Math.abs(p.h1), Math.abs(p.h2)) && (x === wlasny.x2 ? p.x2 > x : p.x1 < x)));
 }
 
-function dodajPodpore(w: Wyposazenie, model: Model, p: Podpora): void {
+function dodajPodpore(w: Wyposazenie, model: Model, p: Podpora, H: number): void {
   const h = model.geometria.h / 1000;
   const b = model.geometria.pasma[0]!.b / 1000;
   const L = model.projekt.belka.dlugosc;
-  const H = wysokoscPodpor(model);
   const element = w.elementy.length;
-  const baza = { kx: p.x, ky: 0, element };
+  // Po tym shader poznaje podporę i to, że ta się nie przechyla razem z końcem belki.
+  const baza = { kx: p.x, ky: p.rodzaj === 'utwierdzenie' ? -1 : 0, element };
   const dodajPudlo = (neutralny: boolean, macierz: Matrix4) => w.pudla.push({ ...baza, neutralny, macierz });
 
   if (p.rodzaj === 'utwierdzenie' && (p.x === 0 || p.x === L)) {

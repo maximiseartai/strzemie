@@ -1,5 +1,5 @@
 /** Skale kolorów. Każda jest przywiązana do materiału lub granicy, więc kolor znaczy to samo po zmianie obciążenia. */
-import type { Model } from '@strzemie/silnik';
+import type { IdStanu, Model } from '@strzemie/silnik';
 import type { Wielkosc } from '../format.ts';
 import type { IdMapy } from '../stan/widok.ts';
 
@@ -11,13 +11,11 @@ export interface Wytrzymalosci {
   fyw: number;
 }
 
-export function wytrzymalosciObliczeniowe({ projekt: { parametry }, beton, stal, stalStrzemion }: Model): Wytrzymalosci {
-  return {
-    fc: (parametry.alfaCC * beton.fck) / parametry.gammaC,
-    fct: beton.fctm,
-    fy: stal.fyk / parametry.gammaS,
-    fyw: stalStrzemion.fyk / parametry.gammaS,
-  };
+/** Obciążenia obliczeniowe porównujemy z obliczeniową wytrzymałością, a prawdziwe z charakterystyczną. Tak samo liczy panel przekroju. */
+export function wytrzymalosciStanu({ projekt: { parametry }, beton, stal, stalStrzemion }: Model, stan: IdStanu): Wytrzymalosci {
+  const obliczeniowe = stan === 'sgn';
+  const gammaS = obliczeniowe ? parametry.gammaS : 1;
+  return { fc: beton.fck * (obliczeniowe ? parametry.alfaCC / parametry.gammaC : 1), fct: beton.fctm, fy: stal.fyk / gammaS, fyw: stalStrzemion.fyk / gammaS };
 }
 
 export interface Skala {
@@ -85,24 +83,41 @@ export function skalaPrzekroju(mapa: IdMapy, { projekt }: Model): Skala | null {
 export const naPasku = ({ dol, gora }: Skala, wartosc: number): number =>
   dol < 0 ? 0.5 + (0.5 * wartosc) / (wartosc >= 0 ? gora : -dol) : (wartosc - dol) / (gora - dol);
 
-const MNOZNIKI = [0.001, 0.002, 0.005, 0.01, 0.02, 0.05, 0.1, 0.2, 0.5, 1, 2, 5, 10, 20, 50, 100, 200, 500, 1000, 2000, 5000];
-
-/** Największe ugięcie na ekranie, m. Od niego zależy też wysokość podpór. */
-export const najwiekszeUgiecieNaEkranie = ({ projekt, geometria }: Model): number =>
-  Math.min(0.05 * projekt.belka.dlugosc, (0.8 * geometria.h) / 1000);
-
-/**
- * Mnożnik ugięcia z szeregu 1, 2, 5. Poprzedni zostaje, dopóki belka mieści się w kadrze i nadal widać, że się ugina,
- * bo inaczej przy przeciąganiu siły kształt przeskakiwałby zamiast rosnąć.
- * Belka przeciążona potrafi ugiąć się o metry, więc mnożnik może być też mniejszy od 1.
- */
-export function dobierzSkaleUgiecia(model: Model, ugiecieMax: number, poprzednia: number | null): number {
-  const limit = najwiekszeUgiecieNaEkranie(model) * 1000;
-  if (!(ugiecieMax > 0) || !Number.isFinite(ugiecieMax)) return poprzednia ?? 1;
-  if (poprzednia !== null && poprzednia * ugiecieMax <= limit && poprzednia * ugiecieMax >= 0.15 * limit) return poprzednia;
-  return MNOZNIKI.findLast((m) => m * ugiecieMax <= limit) ?? MNOZNIKI[0]!;
+/** Najdłuższy odcinek między podporami albo wspornik, m. */
+export function najdluzszyOdcinek({ projekt: { belka } }: Model): number {
+  const wezly = [...new Set([0, ...belka.podpory.map((p) => p.x), belka.dlugosc])].sort((a, b) => a - b);
+  return Math.max(...wezly.slice(1).map((x, i) => x - wezly[i]!));
 }
 
+/** Największe ugięcie na ekranie, m. Bardziej ugięta belka dotknęłaby podłogi. */
+export const najwiekszeUgiecieNaEkranie = (model: Model): number =>
+  Math.min(0.05 * najdluzszyOdcinek(model), (0.8 * model.geometria.h) / 1000);
+
+/** Zwykła granica ugięcia, na którą dobieramy powiększenie: długość przęsła przez tyle. */
+const ZWYKLE_UGIECIE = 250;
+/** Od takiej części miejsca pod belką obraz ugina się coraz wolniej. */
+const SWOBODNIE = 0.6;
+
+/**
+ * Ile razy powiększyć ugięcie. Powiększenie zależy tylko od wymiarów belki, więc większe obciążenie zawsze wygląda na większe ugięcie,
+ * a sztywny balkon na sztywny. Dopiero gdy belka prawie dotyka podłogi, rośnie na obrazie wolniej, ale nadal rośnie.
+ */
+export function skalaUgiecia(model: Model, ugiecieMax: number, powiekszone = true): number {
+  const miejsce = najwiekszeUgiecieNaEkranie(model) * 1000;
+  const stala = powiekszone ? ([10, 5, 2].find((m) => m * najdluzszyOdcinek(model) * 1000 <= ZWYKLE_UGIECIE * miejsce) ?? 1) : 1;
+  const w = stala * ugiecieMax;
+  const prog = SWOBODNIE * miejsce;
+  if (!Number.isFinite(w) || w <= prog) return stala;
+  return ((prog + (miejsce - prog) * (1 - Math.exp(-(w - prog) / (miejsce - prog)))) / w) * stala;
+}
+
+const razy = (v: number) => (v >= 2 ? Math.round(v) : Math.round(v * 10) / 10).toLocaleString('pl-PL');
+/** „×10”. Pusty, gdy kształt na obrazie jest prawdziwy. */
+export const mnoznikSlownie = (skala: number): string => (skala > 0.95 && skala < 1.05 ? '' : skala > 1 ? `×${razy(skala)}` : `÷${razy(1 / skala)}`);
+
 /** Czym kształt na obrazie różni się od prawdziwej belki. */
-export const opisSkali = (skala: number): string => (skala > 1 ? `Ugięcie powiększone ${skala} razy`
-  : skala < 1 ? `Ugięcie pomniejszone ${Math.round(1 / skala)} razy, żeby belka zmieściła się na ekranie` : 'Ugięcie w prawdziwej skali');
+export function opisSkali(skala: number, skret: number | null = null): string {
+  const ugiecie = mnoznikSlownie(skala) === '' ? 'Ugięcie w prawdziwej skali' : skala > 1 ? `Ugięcie powiększone ${razy(skala)} razy`
+    : `Ugięcie pomniejszone ${razy(1 / skala)} razy, żeby belka zmieściła się na ekranie`;
+  return skret === null || skret === 1 ? ugiecie : `${ugiecie}, skręcenie ${razy(skret)} razy`;
+}

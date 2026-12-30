@@ -1,5 +1,5 @@
 /** Zbrojenie do narysowania: gdzie stoją strzemiona i jaki mają kształt. Położenia prętów bierzemy wprost z modelu. */
-import type { Model } from '@strzemie/silnik';
+import { strzemionaPolek, zakresSrodnika, type Model } from '@strzemie/silnik';
 
 export interface TypStrzemienia {
   srednica: number;
@@ -50,16 +50,47 @@ export function osieStrzemienia(model: Model, srednica: number, ramiona: number)
   const doOsi = model.projekt.zbrojenie.otulina / 1000 + fi / 2;
   const y0 = doOsi;
   const y1 = model.geometria.h / 1000 - doOsi;
-  return model.geometria.srodniki.flatMap(({ z, b }) => {
-    const a = b / 2000 - doOsi;
+  const { srodniki, h } = model.geometria;
+  return srodniki.flatMap((srodnik) => {
+    /** Połowa odległości skrajnych ramion na wysokości `y`. W trapezie zmienia się z wysokością, więc ramiona są pochyłe. */
+    const polowa = (y: number) => {
+      const { od, do: dokad } = zakresSrodnika(srodnik, h, y * 1000, doOsi * 1000);
+      return (dokad - od) / 2000;
+    };
+    const a = (polowa(y0) + polowa(y1)) / 2;
     const r = Math.min(1.5 * fi, a / 2, (y1 - y0) / 4);
     const osie: PunktOsi[][] = [];
     for (let k = 0; k < Math.floor(ramiona / 2); k++) {
       osie.push(petla(a * (1 - (2 * k) / (ramiona - 1)), y0, y1, r, fi, k * fi));
     }
     if (ramiona % 2 === 1) osie.push(spinka(y0, y1, r, fi, osie.length * fi));
-    return osie.map((os) => os.map((p) => ({ ...p, z: p.z + z / 1000 })));
+    return osie.map((os) => os.map((p) => ({ ...p, z: srodnik.z / 1000 + (a > 0 ? (p.z * polowa(p.y)) / a : 0) })));
   });
+}
+
+/** Zbrojenie półek nie należy do żadnej strefy, więc nie zaznacza się razem z nią. Minus jeden znaczy w shaderze „nic nie zaznaczono”. */
+export const POZA_STREFAMI = -1e6;
+
+/** Zbrojenie w poprzek półek: zamknięte strzemię albo prosty pręt przy zewnętrznej krawędzi, na całej długości belki. */
+export function zbrojeniePolek(model: Model): (TypStrzemienia & { osie: PunktOsi[][] }) | null {
+  const { zbrojenie: { polki, otulina }, belka: { dlugosc } } = model.projekt;
+  const { geometria } = model;
+  if (!polki || geometria.polki.length === 0) return null;
+  const fi = polki.srednica / 1000;
+  // Obok strzemienia środnika, a nie w nim.
+  const dx = 2 * fi;
+  const osie = strzemionaPolek(geometria, otulina + polki.srednica / 2).flatMap(([a, b, c], i): PunktOsi[][] => {
+    const [y0, y1, prawy, lewy] = [a!.y / 1000, b!.y / 1000, b!.z / 1000, c!.z / 1000];
+    if (prawy <= lewy) return [];
+    const y = geometria.polki[i]!.strona === 'dol' ? y0 : y1;
+    if (!polki.zamkniete || y1 - y0 < 3 * fi) return [[{ dx, y, z: lewy }, { dx, y, z: prawy }]];
+    const polowa = (prawy - lewy) / 2;
+    return [petla(polowa, y0, y1, Math.min(1.5 * fi, polowa / 2, (y1 - y0) / 4), fi, dx).map((p) => ({ ...p, z: p.z + (lewy + prawy) / 2 }))];
+  });
+  const rozstaw = polki.rozstaw / 1000;
+  const ile = Math.max(1, Math.floor(dlugosc / rozstaw + 1e-6));
+  const start = (dlugosc - (ile - 1) * rozstaw) / 2;
+  return { srednica: polki.srednica, ramiona: 0, x: Array.from({ length: ile }, (_, k) => start + k * rozstaw), strefa: Array<number>(ile).fill(POZA_STREFAMI), osie };
 }
 
 /** Łuk przeciwnie do ruchu wskazówek, kąty w stopniach, 0 = w stronę +z, 90 = w górę. */

@@ -144,6 +144,11 @@
     gap: var(--o-2);
     margin-bottom: 0;
   }
+  /* Pytanie zajmuje tyle miejsca co odpowiedź po nim, więc bryła nie zmienia wysokości w chwili, w której belka pęka. */
+  .powod[data-pytanie] {
+    align-content: end;
+    min-height: calc(1.5rem + var(--o-2) + var(--cel));
+  }
   /* Kto otworzył grupę, już coś zmienia. Powód oddaje wtedy miejsce polom, a zdanie dalej pokazuje, czy zmiana pomogła. */
   .odpowiedz:has(+ [data-otwarte]) .powod {
     display: none;

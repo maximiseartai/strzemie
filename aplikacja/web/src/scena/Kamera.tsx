@@ -14,22 +14,34 @@ CameraControlsImpl.install({
 });
 
 const CZAS_PRZEJSCIA = 400;
+/** O tyle razy dłuższa albo krótsza belka to dla oka inna belka. */
+const INNA_BELKA = 1.25;
 
 interface Ujecie {
   kula: Spherical;
   cel: Vector3;
 }
 
-const mniejRuchu = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+export const mniejRuchu = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-export function Kamera({ most, model, x, przeciety, zaslonieta }: { most: Most; model: Model; x: number; przeciety: boolean; zaslonieta: Zaslonieta }) {
+interface Props {
+  most: Most;
+  model: Model;
+  x: number;
+  przeciety: boolean;
+  zaslonieta: Zaslonieta;
+  /** Odległość od spodu belki do podłogi, m. Belka spadnie właśnie tam, więc podłoga zawsze jest w kadrze i kamera nie musi za nią jechać. */
+  podloga: number;
+}
+
+export function Kamera({ most, model, x, przeciety, zaslonieta, podloga }: Props) {
   const kamera = useThree((s) => s.camera) as PerspectiveCamera;
   const plotno = useThree((s) => s.gl.domElement);
   const { width, height } = useThree((s) => s.size);
   const { prawo, dol } = zaslonieta;
   const invalidate = useThree((s) => s.invalidate);
   const kontrolki = useMemo(() => new CameraControlsImpl(kamera), [kamera]);
-  const przejscie = useMemo(() => ({ trwa: null as { od: Ujecie; do_: Ujecie; start: number } | null, wybor: '' }), []);
+  const przejscie = useMemo(() => ({ trwa: null as { od: Ujecie; do_: Ujecie; start: number } | null, wybor: '', dlugosc: model.projekt.belka.dlugosc }), []);
 
   useEffect(() => {
     const { ACTION } = CameraControlsImpl;
@@ -64,7 +76,7 @@ export function Kamera({ most, model, x, przeciety, zaslonieta }: { most: Most; 
   ].join();
   useLayoutEffect(() => {
     const ustaw = (widok: IdWidoku, natychmiast: boolean) => {
-      const { pozycja, cel } = kadrWidoku(widok, model, x, przeciety, width, height, zaslonieta);
+      const { pozycja, cel } = kadrWidoku(widok, model, x, przeciety, width, height, zaslonieta, podloga);
       const h = model.geometria.h / 1000;
       const r = pozycja.distanceTo(cel);
       kontrolki.minDistance = 0.2 * h;
@@ -90,10 +102,14 @@ export function Kamera({ most, model, x, przeciety, zaslonieta }: { most: Most; 
     most.ustawWidok = (widok) => ustaw(widok, false);
     // Przecięcie i otwarcie panelu to decyzje użytkownika, więc kamera podjeżdża. Zmiana okna lub wymiarów przestawia ją od razu.
     const wybor = `${przeciety} ${prawo} ${dol}`;
+    // Kamera ustawiona ręcznie zostaje, ale nie po otwarciu innej belki, bo tamtej mogłoby w ogóle nie być w kadrze.
+    const { dlugosc } = model.projekt.belka;
+    if (Math.max(dlugosc / przejscie.dlugosc, przejscie.dlugosc / dlugosc) > INNA_BELKA) most.widok ??= 'start';
+    przejscie.dlugosc = dlugosc;
     if (most.widok) ustaw(most.widok, przejscie.wybor === '' || przejscie.wybor === wybor);
     przejscie.wybor = wybor;
     // `x` zmienia się przy każdym ruchu kursora i nie może ruszać kamery. Bierzemy je dopiero przy zmianie widoku.
-  }, [kamera, kontrolki, most, przejscie, invalidate, width, height, wymiary, przeciety, prawo, dol]);
+  }, [kamera, kontrolki, most, przejscie, invalidate, width, height, wymiary, przeciety, prawo, dol, podloga]);
 
   const latwo = useMemo(() => krzywa(getComputedStyle(plotno).getPropertyValue('--ease-in-out')), [plotno]);
   useFrame((_, dt) => {

@@ -13,7 +13,7 @@ interface Wpis<T extends string> {
 /** Zakładki belki. Bryłę wstawia układ, bo musi wiedzieć, co ją zasłania. */
 export const WIDOKI: readonly Wpis<Exclude<WidokBelki, '3d'>>[] = [
   { id: 'wykresy', nazwa: 'Wykresy', Widok: lazy(() => import('./WidokWykresow.tsx')) },
-  { id: 'proba', nazwa: 'Próba', Widok: lazy(() => import('../proba/index.tsx')), pusty: true },
+  { id: 'proba', nazwa: 'Próba', Widok: lazy(() => import('../proba/index.tsx')) },
   { id: 'obliczenia', nazwa: 'Obliczenia', Widok: lazy(() => import('../obliczenia/index.tsx')) },
 ];
 

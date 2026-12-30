@@ -3,14 +3,14 @@ import { describe, expect, it } from 'vitest';
 import { KSZTALTY, nowyProjekt, PRZEKROJE_DOMYSLNE, zbudujModel, type PolaStanu, type Projekt } from '@strzemie/silnik';
 import { geometriaBetonu } from '../src/scena/geometrie.ts';
 import { dopasujKadr, KAT_WIDZENIA, kadrWidoku, krzywa } from '../src/scena/kadr.ts';
-import { dobierzSkaleUgiecia, naPasku, skalaBetonu } from '../src/scena/mapy.ts';
+import { naPasku, skalaBetonu, skalaUgiecia, wytrzymalosciStanu } from '../src/scena/mapy.ts';
 import { rozstawWyposazenie } from '../src/scena/obciazenia.ts';
-import { stanPreta } from '../src/scena/opis.ts';
+import { napisPodpory, stanPreta } from '../src/scena/opis.ts';
 import { KOLUMNY, probka, utworzPola, wPunkcie } from '../src/scena/pola.ts';
 import { przesunElement } from '../src/scena/przesuwanie.ts';
 import { BEZ_CIECIA, naOklab } from '../src/scena/shadery.ts';
 import { odksztalc, otoczka, trafBelke, type Cel } from '../src/scena/wskazanie.ts';
-import { osieStrzemienia, typyStrzemion } from '../src/scena/zbrojenie.ts';
+import { osieStrzemienia, typyStrzemion, zbrojeniePolek } from '../src/scena/zbrojenie.ts';
 
 const zmieniony = (f: (p: Projekt) => Projekt) => zbudujModel(f(nowyProjekt()));
 
@@ -24,6 +24,8 @@ function przyklad(model = zbudujModel(nowyProjekt())) {
     sigmaBetonuGora: pole((x) => -10 * u(x)), sigmaBetonuDol: pole((x) => (x > 1 && x < 5 ? 0 : 2)),
     sigmaPretow: [pole((x) => 200 * u(x)), pole((x) => (x < 2 ? Number.NaN : -40))],
     sigmaStrzemion: pole(() => 50), rysa: pole(() => 0.15), rozstawRys: pole((x) => (x > 1 && x < 5 ? 200 : 0)),
+    yOsi: pole((x) => (x > 1 && x < 5 ? 350 : Number.NaN)), katSkrecenia: pole((x) => 2 * x), rysaSkosna: pole((x) => (x < 1 ? 0.3 : 0)),
+    rozstawRysSkosnych: pole((x) => (x < 1 ? 250 : 0)),
   };
   return { model, pola, dane: utworzPola(model, pola, null) };
 }
@@ -43,19 +45,42 @@ describe('kolory', () => {
 
 describe('skala ugięcia', () => {
   const model = zbudujModel(nowyProjekt());
-  it('bierze największy mnożnik z szeregu 1, 2, 5, przy którym belka nie przekracza 5% długości', () => {
-    expect(dobierzSkaleUgiecia(model, 10, null)).toBe(20);
-    expect(dobierzSkaleUgiecia(model, 300, null)).toBe(1);
-    expect(dobierzSkaleUgiecia(model, 0, null)).toBe(1);
+  it('jest stała, dopóki belka nie zbliża się do podłogi', () => {
+    // Belka 6 m, h = 500 mm: miejsce na 300 mm, a L/250 to 24 mm, więc mieści się 10 razy. Swobodnie do 60% z 300 mm, czyli do 18 mm.
+    expect([0, 0.2, 5, 18].map((w) => skalaUgiecia(model, w))).toEqual([10, 10, 10, 10]);
+    expect(skalaUgiecia(model, 5, false)).toBe(1);
   });
-  it('pomniejsza ugięcie przeciążonej belki, żeby nie wypadła z kadru', () => {
-    // Granica to 5% z 6 m, czyli 300 mm.
-    expect(dobierzSkaleUgiecia(model, 400, null)).toBe(0.5);
-    expect(dobierzSkaleUgiecia(model, 25_000, 20)).toBe(0.01);
+  it('większe ugięcie zawsze wygląda na większe i nigdy nie dotyka podłogi', () => {
+    const naEkranie = [1, 10, 18, 25, 60, 200].map((w) => w * skalaUgiecia(model, w));
+    naEkranie.slice(1).forEach((v, i) => expect(v).toBeGreaterThan(naEkranie[i]!));
+    expect(naEkranie.at(-1)!).toBeLessThan(300);
+    // Przeciążona belka ugina się o metry także bez powiększenia.
+    expect(5000 * skalaUgiecia(model, 5000, false)).toBeLessThan(300.001);
   });
-  it('nie skacze przy małych zmianach, ale ustępuje, gdy belka wyszłaby z kadru', () => {
-    expect(dobierzSkaleUgiecia(model, 5, 20)).toBe(20);
-    expect(dobierzSkaleUgiecia(model, 16, 20)).toBe(10);
+  it('smukłą belkę powiększa mniej, bo ma pod sobą tyle samo miejsca, a ugina się bardziej', () => {
+    const smukla = zmieniony((p) => ({ ...p, belka: { ...p.belka, dlugosc: 15, podpory: p.belka.podpory.map((q, i) => ({ ...q, x: 15 * i })) } }));
+    // 0,8 · 500 = 400 mm miejsca, L/250 = 60 mm: mieści się 5 razy, a 10 już nie.
+    expect(skalaUgiecia(smukla, 10)).toBe(5);
+  });
+});
+
+describe('wytrzymałości', () => {
+  it('w stanach użytkowych stal liczy się do f_yk, a w obliczeniowym do f_yd', () => {
+    const model = zbudujModel(nowyProjekt());
+    expect(['teraz', 'charakterystyczna', 'quasiStala'].map((s) => wytrzymalosciStanu(model, s as 'teraz').fy)).toEqual([500, 500, 500]);
+    expect(wytrzymalosciStanu(model, 'sgn').fy).toBeCloseTo(500 / 1.15);
+  });
+});
+
+describe('etykieta podpory', () => {
+  const [A] = nowyProjekt().belka.podpory;
+  const zakres = { idPodpory: 'A', x: 0, Rmin: 80, Rmax: 247.81, Mmin: 0, Mmax: 0, Tmin: 0, Tmax: 0 };
+  it('podaje największą reakcję, a przy odrywaniu siłę, którą trzeba przytrzymać belkę', () => {
+    const napis = (r: object) => napisPodpory('A', [{ podpora: A!, zakres, przytrzymaj: 0, odrywaSie: false, ...r }]).replaceAll('\u202f', ' ');
+    expect(napis({})).toBe('Podpora A, do 247,8 kN');
+    // Zaokrąglenie w dół dałoby za słabą kotwę.
+    expect(napis({ przytrzymaj: 28.72, odrywaSie: true })).toBe('Podpora A, odrywa się, przytrzymaj 28,8 kN');
+    expect(napisPodpory('B', [])).toBe('Podpora B');
   });
 });
 
@@ -115,6 +140,29 @@ describe('bryła betonu', () => {
   });
 });
 
+describe('strzemiona w innych kształtach', () => {
+  it('w trapezie ramiona idą równolegle do pochyłych boków', () => {
+    // Boki uciekają o 60 mm na 500 mm wysokości, więc odstęp 29 mm mierzony w poziomie to 29 · √(1 + 0,12²) = 29,2 mm.
+    const model = zmieniony((p) => ({ ...p, przekroj: PRZEKROJE_DOMYSLNE.trapezowy }));
+    const punkty = osieStrzemienia(model, 8, 2).flat();
+    const skrajne = (y: number) => Math.max(...punkty.filter((q) => Math.abs(q.y - y) < 0.013).map((q) => q.z)) * 1000;
+    expect(skrajne(0.029 + 0.012)).toBeCloseTo(120 + 0.12 * 41 - 29.2, 0);
+    expect(skrajne(0.471 - 0.012)).toBeCloseTo(120 + 0.12 * 459 - 29.2, 0);
+  });
+  it('zbrojenie półek obejmuje każdą półkę na całej długości, a proste pręty leżą przy zewnętrznej krawędzi', () => {
+    const zPolkami = (zamkniete: boolean) => zbrojeniePolek(zmieniony((p) => ({
+      ...p, przekroj: PRZEKROJE_DOMYSLNE.dwuteowy, zbrojenie: { ...p.zbrojenie, polki: { srednica: 8, rozstaw: 200, zamkniete } },
+    })))!;
+    const zamkniete = zPolkami(true);
+    expect(zamkniete.x).toHaveLength(30);
+    // Dolna półka 500 × 180, górna 500 × 150 pod wierzchem na 900 mm, otulina 25 i pół średnicy.
+    const zakres = (os: { y: number }[]) => [Math.min(...os.map((q) => q.y)), Math.max(...os.map((q) => q.y))].map((v) => Math.round(v * 1000));
+    expect(zamkniete.osie.map(zakres)).toEqual([[29, 151], [779, 871]]);
+    expect(zPolkami(false).osie.map(zakres)).toEqual([[29, 29], [871, 871]]);
+    expect(zbrojeniePolek(zbudujModel(nowyProjekt()))).toBeNull();
+  });
+});
+
 describe('pola', () => {
   it('na skoku bierze stronę zaczynającą się w tym miejscu, a brak wartości nie psuje sąsiada', () => {
     const x = Float64Array.from([0, 1, 1, 2]);
@@ -130,12 +178,21 @@ describe('pola', () => {
     // w = 0,01 · 4x(6−x)/36, więc w'(1,5) = 0,01 · 4 · 3 / 36.
     expect(probka(dane, 6, 0, 1, 1.5)).toBeCloseTo(0.12 / 36, 4);
   });
-  it('stawia rysę w miejscu największego momentu i liczy je co podany rozstaw', () => {
+  it('rysa kończy się przed osią obojętną, a bez zarysowania jej nie ma', () => {
     const { dane } = przyklad();
-    const faza = (x: number) => probka(dane, 6, 2, 1, x);
-    expect(Math.abs((((faza(3) % 1) + 1) % 1) - 0.5)).toBeLessThan(0.07);
-    expect(faza(4) - faza(2)).toBeCloseTo(2 / 0.2, 0);
-    expect(faza(0.9)).toBeCloseTo(faza(0.2), 5);
+    // Oś 350 mm od spodu, rysa sięga 0,9 tej wysokości. Reguła W2: przy strefie ściskanej 0,3 h wychodzi 0,63 h.
+    expect(probka(dane, 6, 2, 1, 3)).toBeCloseTo(0.9 * 0.35, 5);
+    expect(probka(dane, 6, 2, 1, 0.5)).toBe(0);
+    expect(probka(dane, 6, 1, 2, 3)).toBeCloseTo(0.35, 5);
+    expect(probka(dane, 6, 1, 2, 0.5)).toBe(-1);
+  });
+  it('podaje kierunek rysy ukośnej tylko tam, gdzie jest, i kąt skręcenia w radianach', () => {
+    const { dane } = przyklad();
+    expect(probka(dane, 6, 3, 1, 0.5)).toBe(1);
+    expect(probka(dane, 6, 3, 1, 3)).toBe(0);
+    // Bez momentu skręcającego nie ma spirali.
+    expect(probka(dane, 6, 3, 2, 0.5)).toBe(0);
+    expect(probka(dane, 6, 0, 3, 3)).toBeCloseTo(0.006, 5);
   });
   it('nie przepuszcza NaN ani nieskończoności na kartę graficzną', () => {
     const { model, pola } = przyklad();
@@ -172,14 +229,15 @@ describe('kadr', () => {
 describe('wskazywanie', () => {
   const { model, pola, dane } = przyklad();
   const strzemiona = typyStrzemion(model).map((t) => ({ ...t, odNumeru: 0, osie: osieStrzemienia(model, t.srednica, t.ramiona) }));
-  const cel = (ciecie = BEZ_CIECIA): Cel => ({ model, dane, skala: 20, ciecie, strzemiona, elementy: rozstawWyposazenie(model).elementy });
+  // Skręcona o 0,12 rad na prawym końcu, czyli tak, jak wygląda belka balkonowa po powiększeniu.
+  const cel = (ciecie = BEZ_CIECIA): Cel => ({ model, obraz: { dane, skala: 20, skret: 10, rozpad: null }, ciecie, strzemiona, elementy: rozstawWyposazenie(model).elementy });
   const kamera = kadrWidoku('start', model, 3, false, 820, 450).pozycja;
   const traf = (c: Cel, p: Vector3) => {
     const na = odksztalc(c, p);
     return trafBelke(c, new Ray(kamera.clone(), na.sub(kamera).normalize()), 0.001);
   };
 
-  it.each([0.62, 2.13, 3.28, 4.31])('trafia w przedni pręt dolny w x = %f mimo ugięcia powiększonego 20 razy', (x) => {
+  it.each([0.62, 2.13, 3.28, 4.31])('trafia w przedni pręt dolny w x = %f mimo powiększonego ugięcia i skręcenia', (x) => {
     const przedni = model.prety[0]!.reduce((a, b) => (b.z > a.z ? b : a));
     const w = traf(cel(), new Vector3(x, przedni.y / 1000, przedni.z / 1000));
     expect(w).toMatchObject({ rodzaj: 'pret', grupa: 0, nr: przedni.nr });

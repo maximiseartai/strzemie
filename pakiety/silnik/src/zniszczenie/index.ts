@@ -16,6 +16,7 @@ export type { KsztaltCzesci } from './ksztalt.ts';
 export { brzegPekniecia, polowaZmiazdzenia, srodekPekniecia } from './pekniecie.ts';
 export { polozenieOdlamka, punktCzesci } from './odlamki.ts';
 export { obrocPrzekroj, powiekszenieSkrecenia } from './skrecenie.ts';
+export { trafienie, type Trafienie } from './trafienie.ts';
 export { odcinkiBetonu, szerokoscSrodnikow } from './wspolne.ts';
 
 /** Klatek na sekundę prawdziwego czasu. Przy ośmiokrotnym zwolnieniu daje to jeszcze 30 różnych klatek na sekundę. */

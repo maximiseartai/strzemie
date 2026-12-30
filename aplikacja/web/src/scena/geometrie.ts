@@ -11,7 +11,7 @@ const PODZIAL_PRETA = 96;
 
 type Trojka = readonly [number, number, number];
 
-function siatka(nazwaDodatkowej: string, skladowe: number) {
+function siatka(nazwaDodatkowej = '', skladowe = 1) {
   const pozycje: number[] = [];
   const normalne: number[] = [];
   const dodatkowe: number[] = [];
@@ -30,7 +30,7 @@ function siatka(nazwaDodatkowej: string, skladowe: number) {
       const g = new BufferGeometry();
       g.setAttribute('position', new Float32BufferAttribute(pozycje, 3));
       g.setAttribute('normal', new Float32BufferAttribute(normalne, 3));
-      g.setAttribute(nazwaDodatkowej, new Float32BufferAttribute(dodatkowe, skladowe));
+      if (nazwaDodatkowej) g.setAttribute(nazwaDodatkowej, new Float32BufferAttribute(dodatkowe, skladowe));
       g.setIndex(indeksy);
       return g;
     },
@@ -45,21 +45,19 @@ function petle({ obrys, otwor }: Geometria): Punkt[][] {
 
 const odcinki = (petla: readonly Punkt[]): [Punkt, Punkt][] => petla.map((a, i) => [a, petla[(i + 1) % petla.length]!]);
 
-/** Powierzchnia betonu. `aObwod` to droga po obwodzie przekroju, po której biegnie spirala rys. Na czołach jest ujemna. */
+/** Powierzchnia betonu. */
 export function geometriaBetonu(g: Geometria, L: number): BufferGeometry {
-  const s = siatka('aObwod', 1);
-  let droga = 0;
+  const s = siatka();
   petle(g).flatMap(odcinki).forEach(([a, b]) => {
     const dl = Math.hypot(b.y - a.y, b.z - a.z);
     if (dl === 0) return;
     const n: Trojka = [0, -(b.z - a.z) / dl, (b.y - a.y) / dl];
     for (let k = 0; k <= PODZIAL_BELKI; k++) {
       const x = (L * k) / PODZIAL_BELKI;
-      const w = s.wierzcholek([x, a.y, a.z], n, droga);
-      s.wierzcholek([x, b.y, b.z], n, droga + dl);
+      const w = s.wierzcholek([x, a.y, a.z], n);
+      s.wierzcholek([x, b.y, b.z], n);
       if (k > 0) s.czworokat(w - 2, w, w + 1, w - 1);
     }
-    droga += dl;
   });
   for (const [x, nx] of [[0, -1], [L, 1]] as const) dodajPrzekroj(s, g, x, nx);
   return s.geometria();
@@ -69,7 +67,7 @@ function dodajPrzekroj(s: ReturnType<typeof siatka>, { kawalki }: Geometria, x: 
   const n: Trojka = [nx, 0, 0];
   for (const { y0, y1, dol, gora } of kawalki) {
     const naroza = [[y0, dol.do], [y0, dol.od], [y1, gora.od], [y1, gora.do]] as const;
-    const [a, b, c, d] = naroza.map(([y, z]) => s.wierzcholek([x, y / 1000, z / 1000], n, -1)) as [number, number, number, number];
+    const [a, b, c, d] = naroza.map(([y, z]) => s.wierzcholek([x, y / 1000, z / 1000], n)) as [number, number, number, number];
     // Czoło po drugiej stronie belki patrzy w przeciwną stronę, więc obiegamy je odwrotnie.
     if (nx > 0) s.czworokat(a, b, c, d);
     else s.czworokat(b, a, d, c);
@@ -78,7 +76,7 @@ function dodajPrzekroj(s: ReturnType<typeof siatka>, { kawalki }: Geometria, x: 
 
 /** Wypełnienie przekroju w x = 0. Shader stawia je w miejscu cięcia. */
 export function geometriaPrzekroju(g: Geometria): BufferGeometry {
-  const s = siatka('aObwod', 1);
+  const s = siatka();
   dodajPrzekroj(s, g, 0, 1);
   return s.geometria();
 }

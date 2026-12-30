@@ -18,8 +18,10 @@ export interface Etykieta {
   element: number;
   z: Zaznaczenie;
   tekst: string;
-  /** Od najlepszego. */
-  miejsca: readonly MiejsceEtykiety[];
+  /** Od najlepszego. Czytane w każdej klatce, bo obciążenie może właśnie jechać razem z pękającą belką. */
+  miejsca: () => readonly MiejsceEtykiety[];
+  /** Fałsz, gdy obciążenie zsunęło się z belki. */
+  lezy: () => boolean;
   /** Położenie na belce i jego opis dla czytnika ekranu. */
   x: number;
   opis: string;
@@ -56,8 +58,8 @@ export function Etykiety({ most, etykiety, L, onFokus, onOtworz, onPrzesun }: Pr
       // Patrząc z góry albo wzdłuż belki, wartości zasłaniałyby przekrój.
       const zBoku = Math.abs(kamera.matrixWorld.elements[10]!) >= 0.3;
       const pola = rozstawPodpisy(biezace.current.map((e) => ({
-        element: e.element, szerokosc: Math.ceil(szerokoscTekstu(e.tekst, pismo)) + 8, aktywny: e.aktywna, ukryty: e.cicha || !zBoku,
-        miejsca: e.miejsca.map(({ punkt, strona }) => ({ ...naEkran(punkt, kamera, szer, wys), strona })),
+        element: e.element, szerokosc: Math.ceil(szerokoscTekstu(e.tekst, pismo)) + 8, aktywny: e.aktywna, ukryty: e.cicha || !zBoku || !e.lezy(),
+        miejsca: e.miejsca().map(({ punkt, strona }) => ({ ...naEkran(punkt, kamera, szer, wys), strona })),
       })), szer, wys);
       const wezly = el.children as HTMLCollectionOf<HTMLElement>;
       pola.forEach((p, i) => {

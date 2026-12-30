@@ -34,6 +34,9 @@ export interface Marginesy {
 
 export const KAT_WIDZENIA = 30;
 
+/** Miejsce pod belką na kontrolkę i legendę albo na pasek pękającej belki, px. Zawsze takie samo, żeby kamera stała, gdy jedno zastępuje drugie. */
+const POD_BELKA = { waskie: 148, szerokie: 104 } as const;
+
 /** Kierunek od belki do kamery. Kąty w stopniach: obrót wokół pionu od widoku z boku w stronę prawego końca i wzniesienie. */
 const kierunek = (obrot: number, wzniesienie: number): Vector3 => {
   const [a, w] = [(obrot * Math.PI) / 180, (wzniesienie * Math.PI) / 180];
@@ -70,7 +73,7 @@ export function dopasujKadr(k: Vector3, proporcje: number, punkty: readonly Vect
 }
 
 export function kadrWidoku(
-  widok: IdWidoku, model: Model, xPrzekroju: number, przeciety: boolean, szer: number, wys: number, zaslonieta: Zaslonieta = NIC,
+  widok: IdWidoku, model: Model, xPrzekroju: number, przeciety: boolean, szer: number, wys: number, zaslonieta: Zaslonieta = NIC, podloga = wysokoscPodpor(model),
 ): Kadr {
   const L = model.projekt.belka.dlugosc;
   const h = model.geometria.h / 1000;
@@ -83,12 +86,13 @@ export function kadrWidoku(
   const podpisy = model.projekt.obciazenia.some((o) => o.rodzaj === 'liniowe') && !przeciety && widok !== 'gora' && widok !== 'przod' ? (waskie ? 48 : 72) : 0;
   const m: Marginesy = {
     lewy: px(brzeg, szer), prawy: px(brzeg + podpisy + zaslonieta.prawo, szer),
-    gora: px(36, wys), dol: px(56 + (przeciety ? 40 : 0) + zaslonieta.dol, wys),
+    gora: px(36, wys), dol: px((waskie ? POD_BELKA.waskie : POD_BELKA.szerokie) + zaslonieta.dol, wys),
   };
   const pudlo = (x0: number, x1: number, y0: number, y1: number, zz: number) =>
     [x0, x1].flatMap((x) => [y0, y1].flatMap((y) => [-zz, zz].map((z) => new Vector3(x, y, z))));
-  const dol = -wysokoscPodpor(model);
-  const caly = pudlo(-0.2 * h, L + 0.2 * h, dol, szczytObciazen(model), b / 2);
+  // Ściana, w której belka jest utwierdzona, sięga dalej niż podpora.
+  const zaKoncem = (x: number) => (model.projekt.belka.podpory.some((p) => p.rodzaj === 'utwierdzenie' && p.x === x) ? 0.65 : 0.2) * h;
+  const caly = pudlo(-zaKoncem(0), L + zaKoncem(L), -podloga, szczytObciazen(model), b / 2);
 
   switch (widok) {
     case 'start': {

@@ -1,0 +1,128 @@
+/**
+ * Wszystko, co rusza się samo: przejście ze szkła w beton i pękanie. Czas trzyma pokaz, a nie stan Reacta, więc klatka zmienia tylko
+ * liczby na karcie graficznej. Gdy nic się nie dzieje, scena nie rysuje klatek.
+ */
+import { type RefObject, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
+import { useFrame, useThree } from '@react-three/fiber';
+import type { Group } from 'three';
+import type { Model } from '@strzemie/silnik';
+import type { Pokaz } from '../stan/pokaz.ts';
+import { krzywa } from './kadr.ts';
+import { mniejRuchu } from './Kamera.tsx';
+import type { Most } from './most.ts';
+import { utworzPola } from './pola.ts';
+import { utworzRozpad } from './rozpad.ts';
+import type { Rysa } from './rysy.ts';
+import type { Zasoby } from './shadery.ts';
+
+interface Props {
+  most: Most;
+  zasoby: Zasoby;
+  model: Model;
+  dane: Float32Array<ArrayBuffer>;
+  skala: number;
+  skalaSkretu: number;
+  pelny: boolean;
+  pokaz: Pokaz | null;
+  rysy: readonly Rysa[];
+  podloga: number;
+  /** Belka przed pęknięciem. Znika w tej samej klatce, w której pojawiają się kawałki. */
+  cala: RefObject<Group | null>;
+  zbrojenie: RefObject<Group | null>;
+}
+
+/** Tyle samo co otwieranie paneli, `--czas-okno`, s. */
+const PRZEJSCIE = 0.24;
+/** Po bezczynności pierwsza klatka miałaby przyrost liczony w sekundach. */
+const NAJDLUZSZA_KLATKA = 1 / 30;
+
+export function Ruch({ most, zasoby, model, dane, skala, skalaSkretu, pelny, pokaz, rysy, podloga, cala, zbrojenie }: Props) {
+  const invalidate = useThree((s) => s.invalidate);
+  const plotno = useThree((s) => s.gl.domElement);
+  const latwo = useMemo(() => krzywa(getComputedStyle(plotno).getPropertyValue('--ease-in-out')), [plotno]);
+  const { uniformy: u, pola: tekstura, materialy } = zasoby;
+
+  const rozpad = useMemo(() => pokaz && utworzRozpad(zasoby, model, pokaz.przebieg, pokaz.proba.kroki.at(-1)!.pola, rysy), [zasoby, model, pokaz, rysy]);
+  useEffect(() => () => rozpad?.zwolnij(), [rozpad]);
+  useEffect(() => pokaz?.sluchaj(invalidate), [pokaz, invalidate]);
+  const kroki = useMemo(() => pokaz && krokiProby(model, pokaz), [model, pokaz]);
+
+  /** Skala i krycie, które widać teraz, i te, od których zaczęło się przejście. */
+  const p = useRef({ od: { skala, skret: skalaSkretu, pelny: pelny ? 1 : 0 }, teraz: { skala, skret: skalaSkretu, pelny: pelny ? 1 : 0 }, postep: 1 }).current;
+  useLayoutEffect(() => {
+    // Rusza z tego, co jest na ekranie, więc da się je zawrócić w połowie.
+    p.od = { ...p.teraz };
+    p.postep = mniejRuchu() ? 1 : 0;
+  }, [p, pelny, skalaSkretu]);
+
+  const wpisz = (nowe: Float32Array) => {
+    if (most.obraz.dane === nowe && tekstura.image.data === nowe) return;
+    most.obraz.dane = nowe;
+    tekstura.image.data = nowe;
+    tekstura.needsUpdate = true;
+  };
+  const ustaw = () => {
+    const e = p.postep === 1 ? 1 : latwo(p.postep);
+    const mieszaj = (a: number, b: number) => a + (b - a) * e;
+    p.teraz = { skala: mieszaj(p.od.skala, skala), skret: mieszaj(p.od.skret, skalaSkretu), pelny: mieszaj(p.od.pelny, pelny ? 1 : 0) };
+    u.uSkala.value = most.obraz.skala = p.teraz.skala;
+    u.uSkret.value = most.obraz.skret = p.teraz.skret;
+    u.uPelny.value = p.teraz.pelny;
+    // Szkło nie zasłania tego, co za nim. Beton musi, na przykład środnika pod półką, a prętów pod nim nie widać wcale.
+    const beton = p.teraz.pelny === 1;
+    materialy.betonPrzod.depthWrite = beton;
+    if (zbrojenie.current) zbrojenie.current.visible = !beton;
+
+    const wKawalkach = pokaz !== null && rozpad !== null && pokaz.t >= 0;
+    u.uRozpad.value = wKawalkach ? 1 : 0;
+    most.obraz.rozpad = wKawalkach ? rozpad : null;
+    if (cala.current) cala.current.visible = !wKawalkach;
+    if (rozpad) rozpad.grupa.visible = wKawalkach;
+    if (pokaz && kroki) wpisz(kroki(wKawalkach ? 1 : pokaz.udzial));
+    else wpisz(dane);
+    if (wKawalkach) rozpad.ustaw(pokaz.t);
+    else {
+      u.uIleBryl.value = 1;
+      u.uBryly.value[0]!.set(0, model.projekt.belka.dlugosc, Math.max(...model.geometria.pasma.map((q) => q.b)) / 2000, podloga);
+    }
+  };
+  // Etykiety i trafianie myszą czytają obraz jeszcze przed następną klatką.
+  useLayoutEffect(ustaw);
+
+  useFrame((_, dt) => {
+    const krok = Math.min(dt, NAJDLUZSZA_KLATKA);
+    if (p.postep < 1) p.postep = Math.min(p.postep + krok / PRZEJSCIE, 1);
+    pokaz?.krok(krok);
+    ustaw();
+    if (p.postep < 1 || pokaz?.gra) invalidate();
+  }, -2);
+  return rozpad ? <primitive object={rozpad.grupa} /> : null;
+}
+
+/** Belka pod dowolną częścią niszczącego obciążenia. Między krokami próby pola zmieniają się liniowo, więc belka nie ugina się skokami. */
+function krokiProby(model: Model, { proba }: Pokaz): (udzial: number) => Float32Array {
+  const policzone = new Map<number, Float32Array<ArrayBuffer>>();
+  const krok = (k: number) => {
+    let t = policzone.get(k);
+    if (!t) policzone.set(k, (t = utworzPola(model, proba.kroki[k]!.pola, null)));
+    return t;
+  };
+  // Dwie tablice na zmianę: po innej tablicy karta graficzna poznaje, że trzeba ją wczytać.
+  const posrednie = [new Float32Array(krok(0).length), new Float32Array(krok(0).length)];
+  let ostatni = -1;
+  return (udzial) => {
+    const m = udzial * proba.mnoznikGraniczny;
+    const b = proba.kroki.findIndex((q) => q.mnoznik >= m - 1e-9);
+    if (b === 0) return krok(0);
+    if (b < 0 || udzial >= 1) return krok(proba.kroki.length - 1);
+    const [t1, t2] = [krok(b - 1), krok(b)];
+    const [m1, m2] = [proba.kroki[b - 1]!.mnoznik, proba.kroki[b]!.mnoznik];
+    const v = (m - m1) / Math.max(m2 - m1, 1e-12);
+    if (m === ostatni) return posrednie[0]!;
+    ostatni = m;
+    posrednie.reverse();
+    const t = posrednie[0]!;
+    for (let i = 0; i < t.length; i++) t[i] = t1[i]! + (t2[i]! - t1[i]!) * v;
+    return t;
+  };
+}

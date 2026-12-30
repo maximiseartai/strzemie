@@ -1,20 +1,25 @@
 /**
- * Materiały sceny. Wszystkie czytają te same uniformy, a ugięcie, kolor, rysy i cięcie liczą z tablicy pól (pola.ts).
+ * Materiały sceny. Wszystkie czytają te same uniformy, a ugięcie, skręcenie, kolor, rysy i cięcie liczą z tablicy pól (pola.ts).
  * Współrzędna `vMat` to miejsce w belce przed ugięciem. Od niej zależy wszystko poza światłem.
+ * Belkę, która pękła, rysują osobne materiały (rozpad-shadery.ts), a jej obciążenia, podpory i cień te same co całą.
  */
 import {
-  BackSide, Color, DataTexture, DoubleSide, FloatType, RedFormat, RGBAFormat, ShaderMaterial, Vector2, Vector3,
+  BackSide, Color, DataTexture, DoubleSide, FloatType, RedFormat, RGBAFormat, ShaderMaterial, Vector2, Vector3, Vector4,
   type ShaderMaterialParameters,
 } from 'three';
 import { KOLUMNY, WIERSZE, WIERSZ_GRUP } from './pola.ts';
+import {
+  BETON_ROZPADU_F, BETON_ROZPADU_V, LINIE_ROZPADU_V, NAJWIECEJ_CZESCI, PROBKI_CZESCI, RUCH, STAL_ROZPADU_F, STAL_ROZPADU_V,
+} from './rozpad-shadery.ts';
 
 export const PROBKI_PRZEKROJU = 128;
 /** Położenie cięcia, gdy belka jest cała. */
 export const BEZ_CIECIA = 1e6;
+export const NAJWIECEJ_BRYL_CIENIA = 24;
 
 const WSPOLNE = /* glsl */ `
 uniform highp sampler2D uPola;
-uniform float uL, uH, uYc, uSkala, uCiecie, uX;
+uniform float uL, uH, uYc, uSkala, uSkret, uCiecie, uX;
 
 vec4 pole(int wiersz, float x) {
   float u = clamp(x / uL, 0.0, 1.0) * ${(KOLUMNY - 1).toFixed(1)};
@@ -22,14 +27,23 @@ vec4 pole(int wiersz, float x) {
   return mix(texelFetch(uPola, ivec2(i, wiersz), 0), texelFetch(uPola, ivec2(i + 1, wiersz), 0), u - float(i));
 }
 
-/* Przekroje zostają płaskie i prostopadłe do osi, więc oprócz ugięcia obracają się o jej pochylenie. */
+/* Obrót w płaszczyźnie przekroju. Dodatni przechyla górę ku patrzącemu, tak samo jak dodatni moment skręcający. */
+vec2 przekrec(vec2 r, float a) {
+  float c = cos(a), s = sin(a);
+  return vec2(r.x * c - r.y * s, r.x * s + r.y * c);
+}
+
+/* Przekroje zostają płaskie: najpierw skręcają się wokół środka ciężkości, potem ugięcie obraca je o pochylenie osi. */
 vec3 odksztalc(vec3 p) {
   vec4 a = pole(0, p.x);
-  return vec3(p.x + uSkala * a.y * (p.y - uYc), p.y - uSkala * a.x, p.z);
+  vec2 r = przekrec(vec2(p.y - uYc, p.z), uSkret * a.w);
+  return vec3(p.x + uSkala * a.y * r.x, uYc + r.x - uSkala * a.x, r.y);
 }
 
 vec3 obroc(vec3 n, float x) {
-  float s = uSkala * pole(0, x).y;
+  vec4 a = pole(0, x);
+  float s = uSkala * a.y;
+  n.yz = przekrec(n.yz, uSkret * a.w);
   return normalize(vec3(n.x + s * n.y, n.y - s * n.x, n.z));
 }
 `;
@@ -93,22 +107,18 @@ float faktura(vec2 p) {
 const WYJSCIE = '#include <colorspace_fragment>';
 
 const BETON_V = /* glsl */ `
-attribute float aObwod;
 varying vec3 vMat, vN, vSwiat;
-varying float vObwod;
 void main() {
   vMat = position;
-  vObwod = aObwod;
   vN = obroc(normal, position.x);
   vSwiat = odksztalc(position);
   gl_Position = projectionMatrix * viewMatrix * vec4(vSwiat, 1.0);
 }`;
 
 const BETON_F = /* glsl */ `
-uniform vec3 uBeton, uRysa;
-uniform float uSilaRys;
+uniform vec3 uBeton;
+uniform float uPelny; /* 0 = szkło, przez które widać pręty, 1 = prawdziwy, nieprzezroczysty beton */
 varying vec3 vMat, vN, vSwiat;
-varying float vObwod;
 
 float naprezenieBetonu(vec3 p) {
   vec4 a = pole(1, p.x);
@@ -116,25 +126,6 @@ float naprezenieBetonu(vec3 p) {
   return a.x < a.y
     ? a.x * clamp((p.y - a.z) / max(uH - a.z, 1e-4), 0.0, 1.0)
     : a.y * clamp((a.z - p.y) / max(a.z, 1e-4), 0.0, 1.0);
-}
-
-/* Rysa to linia stałej fazy. Wyrasta z rozciąganej krawędzi, ścinanie ją pochyla, a skręcanie prowadzi spiralą po obwodzie. */
-float rysy(vec3 p) {
-  if (vObwod < 0.0) return 0.0;
-  float odV = pole(2, p.x).w;
-  float odT = pole(3, p.x).x;
-  float odKrawedzi = pole(2, p.x).z >= 0.0 ? p.y : p.y - uH;
-  float drzenie = (szum(vec2(p.x * 11.0, vObwod * 16.0)) - 0.5) * 0.12 * uH;
-  float korzen = clamp(p.x - odV * odKrawedzi - odT * vObwod + drzenie * 0.35, 0.0, uL);
-  vec4 r = pole(2, korzen);
-  float px = fwidth(r.y);
-  float odleglosc = abs(fract(r.y) - 0.5);
-  float zasieg = mix(abs(r.z) * (0.62 + 0.36 * hasz(vec2(floor(r.y), 7.0))), 10.0, smoothstep(0.35, 0.75, abs(odT)));
-  float dokad = clamp(abs(odKrawedzi) / max(zasieg, 1e-4), 0.0, 1.2);
-  float grubosc = px * (0.35 + 1.1 * clamp(r.x, 0.0, 1.6)) * (1.0 - 0.6 * min(dokad, 1.0));
-  float linia = 1.0 - smoothstep(grubosc, grubosc + px, odleglosc);
-  float jest = step(0.5, pole(0, korzen).w) * (1.0 - smoothstep(0.86, 1.0, dokad));
-  return linia * jest * (1.0 - smoothstep(0.14, 0.4, px));
 }
 
 void main() {
@@ -156,16 +147,83 @@ void main() {
     przod = mix(0.10, 0.50, waga);
   }
   float krycie = PRZOD > 0.0 ? przod + (1.0 - przod) * 0.45 * pow(1.0 - abs(dot(n, v)), 3.0) : tyl;
+  kolor = mix(kolor, uBeton, uPelny);
+  krycie = mix(krycie, 1.0, uPelny);
   kolor = oswietl(kolor, n, v, 0.0, 1.0) * faktura(vec2(vMat.x + vMat.z, vMat.y + vMat.z * 0.7));
   if (duch) {
     kolor = uBeton;
     krycie = 0.05;
-  } else {
-    float r = rysy(vMat) * uSilaRys * (PRZOD > 0.0 ? 1.0 : 0.3);
-    kolor = mix(kolor, uRysa, r);
-    krycie = max(krycie, r * 0.92);
   }
   gl_FragColor = vec4(kolor, krycie);
+  ${WYJSCIE}
+}`;
+
+/**
+ * Rysa to wstęga rozsuwana na ekranie, więc ma stałą grubość i gładki brzeg z każdej odległości. Geometria zna całą drogę rysy,
+ * a tablica pól mówi, czy w tym miejscu beton już pękł i jak wysoko.
+ */
+const RYSY_V = /* glsl */ `
+attribute vec3 aKier;
+attribute vec4 aRysa; /* x rysy, rodzaj, strona razem z długością krótkiej, bok wstęgi */
+uniform vec2 uEkran;
+uniform float uPelny;
+varying float vBok, vPol, vDo, vMoc, vX;
+#ifdef ROZPAD
+attribute float aCzesc;
+#endif
+void main() {
+  bool odZginania = aRysa.y < 1.5, krotka = aRysa.y > 0.5 && odZginania, spirala = aRysa.y > 2.5;
+  float kier = 1.0;
+#ifndef ROZPAD
+  if (!odZginania) kier = spirala ? sign(pole(3, aRysa.x).z) : sign(pole(3, aRysa.x).y);
+#endif
+  vec3 p = vec3(aRysa.x + kier * position.x, position.yz);
+  vec4 r = pole(2, spirala ? p.x : aRysa.x), sk = pole(3, spirala ? p.x : aRysa.x);
+  float strona = sign(aRysa.z), odKrawedzi = strona > 0.0 ? p.y : uH - p.y;
+  /* Tam, gdzie beton pęka ukośnie, rysy od zginania zostają niskie, a dalej w górę idą już ukośne. */
+  float zasieg = krotka ? min(abs(aRysa.z), 0.8 * abs(r.y)) : abs(r.y) * (abs(sk.y) > 0.5 ? 0.5 : 1.0);
+  bool jest = odZginania ? r.y * strona > 0.0 : abs(spirala ? sk.z : sk.y) > 0.5;
+  /* Zwój spirali może zaczynać się za końcem belki i za miejscem, w którym moment zmienia znak. */
+  if (spirala && sk.z * pole(3, clamp(aRysa.x, 0.0, uL)).z < 0.0) jest = false;
+  /* Rysy z obu stron siły schodzą się pod nią, ale się nie krzyżują. */
+  if (!odZginania && !spirala && sk.y * pole(3, clamp(p.x, 0.0, uL)).y < -0.5) jest = false;
+  vDo = odZginania ? odKrawedzi / max(zasieg, 1e-4) : 0.0;
+  vX = p.x;
+  vec3 k = vec3(kier * aKier.x, aKier.yz), n;
+#ifdef ROZPAD
+  int i = int(aCzesc + 0.5);
+  n = normal;
+  vec3 swiat = ruszony(i, p, n), dalej = k;
+  ruszony(i, p, dalej);
+#else
+  n = obroc(normal, p.x);
+  vec3 swiat = odksztalc(p), dalej = odksztalc(p + k * 0.02) - swiat;
+#endif
+  vec3 ku = normalize(cameraPosition - swiat);
+  /* Tylną ścianę widać tylko przez szkło. */
+  vMoc = jest && p.x >= 0.0 && p.x <= uL ? (dot(n, ku) > 0.0 ? 1.0 : 0.3 * (1.0 - uPelny)) : 0.0;
+  swiat += ku * 0.004;
+  vec4 a = projectionMatrix * viewMatrix * vec4(swiat, 1.0), b = projectionMatrix * viewMatrix * vec4(swiat + normalize(dalej) * 0.02, 1.0);
+  vec2 kierunek = normalize((b.xy / b.w - a.xy / a.w) * uEkran + 1e-6);
+  float szer = clamp(odZginania ? r.x : sk.x, 0.0, 2.2);
+  /* Z daleka rysy zlałyby się w szarą plamę, więc cienieją razem z odstępem między nimi. */
+  float zblizenie = smoothstep(4.0, 26.0, 0.12 * projectionMatrix[1][1] * uEkran.y / a.w);
+  vPol = 0.5 * (0.7 + 0.8 * szer) * (krotka ? 0.75 : 1.0) * mix(0.55, 1.0, zblizenie) * (1.0 - 0.6 * clamp(vDo, 0.0, 1.0));
+  vBok = aRysa.w * (vPol + 1.0);
+  a.xy += vec2(-kierunek.y, kierunek.x) * vBok * 2.0 / uEkran * a.w;
+  /* Także niewidoczny punkt zostaje na swoim miejscu, bo trójkąt z jednym końcem gdzie indziej przeciąłby cały obraz. */
+  gl_Position = a;
+}`;
+
+const RYSY_F = /* glsl */ `
+uniform vec3 uRysa;
+uniform float uSilaRys;
+varying float vBok, vPol, vDo, vMoc, vX;
+void main() {
+  if (vX > uCiecie || vMoc < 0.004) discard;
+  /* Rysa cieńsza od piksela nie znika, tylko blednie. */
+  float linia = min(vPol * 2.0, 1.0) * (1.0 - smoothstep(max(vPol, 0.5) - 0.5, max(vPol, 0.5) + 0.5, abs(vBok)));
+  gl_FragColor = vec4(uRysa, linia * vMoc * uSilaRys * (1.0 - smoothstep(0.9, 1.0, vDo)));
   ${WYJSCIE}
 }`;
 
@@ -176,7 +234,9 @@ void main() {
   vec3 p = position;
   if (uWPrzekroju > 0.5) p.x += uX;
   vX = p.x;
-  gl_Position = projectionMatrix * viewMatrix * vec4(odksztalc(p), 1.0);
+  /* Trochę przed betonem, bo pełny zasłaniałby połowę kreski. */
+  vec3 swiat = odksztalc(p);
+  gl_Position = projectionMatrix * viewMatrix * vec4(swiat + normalize(cameraPosition - swiat) * 0.003, 1.0);
 }`;
 
 const LINIE_F = /* glsl */ `
@@ -269,7 +329,7 @@ void main() {
 
 const STRZEMIE_F = /* glsl */ `
 uniform vec3 uStrzemie;
-uniform float uZebraStrzemion, uFi;
+uniform float uZebraStrzemion, uFi, uPolki;
 varying float vNumer;
 void main() {
   if (vMat.x > uCiecie) discard;
@@ -277,7 +337,8 @@ void main() {
   vec3 n = zebruj(normalize(vN), uZebraStrzemion, uFi, cien);
   vec3 v = normalize(cameraPosition - vSwiat);
   vec3 kolor = uStrzemie;
-  if (uTryb == 3) {
+  /* Naprężeń w zbrojeniu półek silnik nie podaje, więc na mapie stali zostaje ono szare. */
+  if (uTryb == 3 && uPolki < 0.5) {
     float s = pole(1, vMat.x).w;
     kolor = s > uFyw ? uZle : kolorNaprezenia(s / uFy);
   }
@@ -366,12 +427,20 @@ void main() {
 }`;
 
 const WYPOSAZENIE_V = /* glsl */ `
-attribute vec4 aCecha; /* x i y zaczepu, numer elementu, 1 = neutralny */
+attribute vec4 aCecha; /* x i y zaczepu, numer elementu, 1 = neutralny. Podpora ma y = 0, utwierdzenie poniżej zera, a obciążenie jest wyżej. */
 varying vec3 vN, vSwiat;
-varying float vZaczep, vElement, vNeutralny;
+varying float vZaczep, vElement, vNeutralny, vWidac;
 void main() {
-  vec3 zaczep = vec3(aCecha.xy, 0.0);
-  vSwiat = (instanceMatrix * vec4(position, 1.0)).xyz + odksztalc(zaczep) - zaczep;
+  bool podpora = aCecha.y <= 0.0;
+  vSwiat = (instanceMatrix * vec4(position, 1.0)).xyz;
+  vWidac = 1.0;
+  if (podpora) vSwiat = podSpodem(vSwiat, aCecha.x, aCecha.w > 0.5 || aCecha.y < 0.0);
+  else {
+    /* Siła na wsporniku stoi obok belki i przy skręcaniu idzie z nim w dół, więc liczy się też jej odległość od osi. */
+    vec3 zaczep = vec3(aCecha.xy, instanceMatrix[3].z);
+    vSwiat += zaczepiony(zaczep) - zaczep;
+    vWidac = trzymaSie(aCecha.x);
+  }
   vN = normalize(mat3(instanceMatrix) * (normal / vec3(dot(instanceMatrix[0].xyz, instanceMatrix[0].xyz),
     dot(instanceMatrix[1].xyz, instanceMatrix[1].xyz), dot(instanceMatrix[2].xyz, instanceMatrix[2].xyz))));
   vZaczep = aCecha.x;
@@ -384,36 +453,41 @@ const WYPOSAZENIE_F = /* glsl */ `
 uniform vec3 uChwyt, uChwytMocny, uCokol;
 uniform vec2 uElement; /* wskazany i zaznaczony */
 varying vec3 vN, vSwiat;
-varying float vZaczep, vElement, vNeutralny;
+varying float vZaczep, vElement, vNeutralny, vWidac;
 void main() {
+  if (vWidac < 0.01) discard;
   bool wybrany = abs(vElement - uElement.x) < 0.5 || abs(vElement - uElement.y) < 0.5;
   vec3 kolor = vNeutralny > 0.5 ? uCokol : wybrany ? uChwytMocny : uChwyt;
   vec3 v = normalize(cameraPosition - vSwiat);
   kolor = oswietl(kolor, normalize(vN), v, vNeutralny > 0.5 ? 0.0 : 0.12, 24.0);
-  gl_FragColor = vec4(kolor, vZaczep > uCiecie ? 0.22 : 1.0);
+  gl_FragColor = vec4(kolor, vWidac * (vZaczep > uCiecie ? 0.22 : 1.0));
   ${WYJSCIE}
 }`;
 
 const PAS_V = /* glsl */ `
 attribute vec2 aPas;
-varying float vElement, vWysokosc, vX;
+varying float vElement, vWysokosc, vX, vWidac, vCzesc;
 void main() {
+  vWidac = trzymaSie(position.x);
+  vCzesc = uRozpad < 0.5 ? 0.0 : float(czescPod(position.x));
   vElement = aPas.x;
   vWysokosc = aPas.y;
   vX = position.x;
-  vec3 zaczep = vec3(position.x, uH, 0.0);
-  gl_Position = projectionMatrix * viewMatrix * vec4(position + odksztalc(zaczep) - zaczep, 1.0);
+  vec3 zaczep = vec3(position.x, uH, position.z);
+  gl_Position = projectionMatrix * viewMatrix * vec4(position + zaczepiony(zaczep) - zaczep, 1.0);
 }`;
 
 const PAS_F = /* glsl */ `
 uniform vec3 uChwyt, uChwytMocny;
 uniform vec2 uElement;
-varying float vElement, vWysokosc, vX;
+varying float vElement, vWysokosc, vX, vWidac, vCzesc;
 void main() {
+  /* Między dwiema częściami pasmo jest przerwane, a nie rozciągnięte. */
+  if (abs(vCzesc - round(vCzesc)) > 0.001) discard;
   bool wybrany = abs(vElement - uElement.x) < 0.5 || abs(vElement - uElement.y) < 0.5;
   float px = fwidth(vWysokosc);
   float krawedz = smoothstep(1.0 - 2.4 * px, 1.0 - 1.4 * px, vWysokosc);
-  float krycie = mix(wybrany ? 0.24 : 0.08, 1.0, krawedz) * (vX > uCiecie ? 0.25 : 1.0);
+  float krycie = mix(wybrany ? 0.24 : 0.08, 1.0, krawedz) * vWidac * (vX > uCiecie ? 0.25 : 1.0);
   gl_FragColor = vec4(wybrany ? uChwytMocny : uChwyt, krycie);
   ${WYJSCIE}
 }`;
@@ -421,8 +495,13 @@ void main() {
 const RAMKA_V = /* glsl */ `
 varying vec3 vN, vSwiat;
 void main() {
-  vN = obroc(normal, uX);
-  vSwiat = odksztalc(position + vec3(uX, 0.0, 0.0));
+  vSwiat = position + vec3(uX, 0.0, 0.0);
+  vN = normal;
+  /* Gdy belka pękła, ramka stoi tam, gdzie wskazał ją użytkownik, a nie jedzie z kawałkiem. */
+  if (uRozpad < 0.5) {
+    vN = obroc(normal, uX);
+    vSwiat = odksztalc(vSwiat);
+  }
   gl_Position = projectionMatrix * viewMatrix * vec4(vSwiat, 1.0);
 }`;
 
@@ -442,22 +521,27 @@ void main() {
   gl_Position = projectionMatrix * viewMatrix * p;
 }`;
 
-/* Cień prostokąta oświetlonego miękko z góry ma wzór zamknięty, więc nie trzeba mapy cieni. */
+/* Cień prostokąta oświetlonego miękko z góry ma wzór zamknięty, więc nie trzeba mapy cieni. Im niżej wisi bryła, tym ostrzejszy. */
 const CIEN_F = /* glsl */ `
 uniform vec3 uCien;
-uniform vec2 uCienBelki; /* połowa szerokości, rozmycie */
+uniform vec4 uBryly[${NAJWIECEJ_BRYL_CIENIA}]; /* x od, x do, połowa szerokości, wysokość nad podłogą */
 uniform vec3 uStopy[8]; /* x środka, połowa długości, połowa szerokości */
-uniform int uIleStop;
+uniform int uIleBryl, uIleStop;
 varying vec2 vP;
 float krawedz(float d, float s) { return 0.5 + 0.5 * tanh(1.2 * d / s); }
 float prostokat(vec2 p, vec2 a, vec2 b, float s) {
   return krawedz(p.x - a.x, s) * krawedz(b.x - p.x, s) * krawedz(p.y - a.y, s) * krawedz(b.y - p.y, s);
 }
 void main() {
-  float c = 0.42 * prostokat(vP, vec2(0.0, -uCienBelki.x), vec2(uL, uCienBelki.x), uCienBelki.y);
+  float c = 0.0;
+  for (int i = 0; i < uIleBryl; i++) {
+    vec4 b = uBryly[i];
+    /* Cienie sąsiednich części dodają się na styku do cienia całej belki. */
+    c = min(c + 0.42 * prostokat(vP, vec2(b.x, -b.z), vec2(b.y, b.z), 0.03 + 0.75 * b.w), 0.5);
+  }
   for (int i = 0; i < uIleStop; i++) {
     vec3 s = uStopy[i];
-    c = max(c, c * 0.5 + 0.40 * prostokat(vP, vec2(s.x - s.y, -s.z), vec2(s.x + s.y, s.z), 0.22 * uCienBelki.y));
+    c = max(c, c * 0.5 + 0.40 * prostokat(vP, vec2(s.x - s.y, -s.z), vec2(s.x + s.y, s.z), 0.06 * uH + 0.03));
   }
   gl_FragColor = vec4(uCien, c);
   ${WYJSCIE}
@@ -477,10 +561,12 @@ export type Zasoby = ReturnType<typeof utworzZasoby>;
 export function utworzZasoby() {
   const pola = tekstura(KOLUMNY, WIERSZE, RGBAFormat);
   const rozklad = tekstura(PROBKI_PRZEKROJU, 1, RedFormat);
+  const ksztalt = tekstura(PROBKI_CZESCI, NAJWIECEJ_CZESCI, RGBAFormat);
+  const czworki = (ile: number) => ({ value: Array.from({ length: ile }, () => new Vector4()) });
   const u = {
     uPola: { value: pola }, uRozklad: { value: rozklad },
-    uL: { value: 1 }, uH: { value: 1 }, uYc: { value: 0 }, uSkala: { value: 1 }, uX: { value: 0 }, uCiecie: { value: BEZ_CIECIA },
-    uYOsi: { value: -1 }, uTryb: { value: 0 }, uSilaRys: { value: 1 },
+    uL: { value: 1 }, uH: { value: 1 }, uYc: { value: 0 }, uSkala: { value: 1 }, uSkret: { value: 1 }, uX: { value: 0 }, uCiecie: { value: BEZ_CIECIA },
+    uYOsi: { value: -1 }, uTryb: { value: 0 }, uSilaRys: { value: 1 }, uPelny: { value: 0 },
     uFc: { value: 1 }, uFct: { value: 1 }, uFy: { value: 1 }, uFyw: { value: 1 },
     uMapa: trojka(), uNaprezenia: trojka(),
     uZle: kolor(), uBeton: kolor(), uRysa: kolor(), uLinia: kolor(), uStal: kolor(), uStrzemie: kolor(), uCokol: kolor(),
@@ -488,12 +574,15 @@ export function utworzZasoby() {
     uZebra: { value: 1 }, uZebraStrzemion: { value: 1 },
     uEkran: { value: new Vector2(1, 1) }, uElement: { value: new Vector2(-1, -1) },
     uWybor: { value: [-1, -1, -1, -1] },
-    uCienBelki: { value: new Vector2(1, 1) }, uStopy: { value: Array.from({ length: 8 }, () => new Vector3()) }, uIleStop: { value: 0 },
+    uBryly: czworki(NAJWIECEJ_BRYL_CIENIA), uIleBryl: { value: 0 }, uStopy: { value: Array.from({ length: 8 }, () => new Vector3()) }, uIleStop: { value: 0 },
+    // Belka, która pękła: 1 od chwili pęknięcia, położenie i wygięcie części oraz czas do zerwania prętów.
+    uRozpad: { value: 0 }, uKsztalt: { value: ksztalt }, uPoza: czworki(NAJWIECEJ_CZESCI), uSrodek: czworki(NAJWIECEJ_CZESCI),
+    uGranice: { value: new Float32Array(NAJWIECEJ_CZESCI).fill(BEZ_CIECIA) }, uCzas: { value: 0 }, uZiarno: { value: 0.016 },
   };
   const material = (vertexShader: string, fragmentShader: string, opcje: ShaderMaterialParameters = {}, wlasne = {}) =>
     new ShaderMaterial({
       uniforms: { ...u, ...wlasne },
-      vertexShader: WSPOLNE + vertexShader,
+      vertexShader: WSPOLNE + RUCH + vertexShader,
       fragmentShader: WSPOLNE + SWIATLO + KOLORY + SZUM + fragmentShader,
       ...opcje,
     });
@@ -505,6 +594,7 @@ export function utworzZasoby() {
     betonPrzod: material(BETON_V, BETON_F, { ...szklo, defines: { PRZOD: '1.0' } }),
     krawedzie: material(LINIE_V, LINIE_F, szklo, { uWPrzekroju: { value: 0 } }),
     obwodka: material(LINIE_V, LINIE_F, szklo, { uWPrzekroju: { value: 1 } }),
+    rysy: material(RYSY_V, RYSY_F, { ...szklo, side: DoubleSide }),
     prety: material(PRET_V, STAL + PRET_F),
     obrysPretow: material(
       obrysV(PRET_ATRYBUTY, 'abs(aPret.y - uWybor.x) < 0.5 ? 1.0 : abs(aPret.x - uWybor.y) < 0.5 ? 0.7 : 0.0'),
@@ -521,17 +611,29 @@ export function utworzZasoby() {
     ramka: material(RAMKA_V, RAMKA_F),
     cien: material(CIEN_V, CIEN_F, szklo),
   };
+  const rozpad = {
+    beton: material(BETON_ROZPADU_V, BETON_ROZPADU_F, { side: DoubleSide }),
+    /** Kawałek, który odpadł i leci sam. Jego położenie to macierz siatki. */
+    luzny: material(BETON_ROZPADU_V, BETON_ROZPADU_F, { side: DoubleSide, defines: { LUZNY: '1' } }),
+    krawedzie: material(LINIE_ROZPADU_V, LINIE_F, szklo, { uWPrzekroju: { value: 1 } }),
+    rysy: material(RYSY_V, RYSY_F, { ...szklo, side: DoubleSide, defines: { ROZPAD: '1' } }),
+    prety: material(STAL_ROZPADU_V, STAL_ROZPADU_F),
+    strzemiona: material(STAL_ROZPADU_V, STAL_ROZPADU_F, { defines: { STRZEMIE: '1' } }),
+  };
   return {
     uniformy: u,
     pola,
     rozklad,
+    ksztalt,
     materialy,
+    rozpad,
     /** Materiał strzemion zna swoją średnicę, bo od niej zależy rozstaw żeber. */
-    materialStrzemion: (srednica: number) => material(STRZEMIE_V, STAL + STRZEMIE_F, {}, { uFi: { value: srednica / 1000 } }),
+    materialStrzemion: (srednica: number, polki: boolean) => material(STRZEMIE_V, STAL + STRZEMIE_F, {}, { uFi: { value: srednica / 1000 }, uPolki: { value: polki ? 1 : 0 } }),
     zwolnij(): void {
       pola.dispose();
       rozklad.dispose();
-      for (const m of Object.values(materialy)) m.dispose();
+      ksztalt.dispose();
+      for (const m of [...Object.values(materialy), ...Object.values(rozpad)]) m.dispose();
     },
   };
 }

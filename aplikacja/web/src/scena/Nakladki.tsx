@@ -37,10 +37,15 @@ interface PropsUchwytu {
   cel: Cel;
   x: number;
   onX: (x: number) => void;
+  /** Miejsce zatwierdza puszczenie uchwytu albo Enter. Bez tego propsa liczy się każdy ruch. */
+  onWybor?: ((x: number) => void) | undefined;
+  nazwa: string;
+  /** Krok strzałki, m. */
+  krok: number;
 }
 
-/** Uchwyt płaszczyzny przekroju. Kliknięcie otwiera przekrój, przeciągnięcie przesuwa go wzdłuż belki. */
-export function UchwytPrzekroju({ most, cel, x, onX }: PropsUchwytu) {
+/** Uchwyt płaszczyzny w poprzek belki. Przeciągnięcie przesuwa ją, a samo kliknięcie wybiera miejsce, w którym stoi. */
+export function UchwytPrzekroju({ most, cel, x, onX, onWybor, nazwa, krok: krokStrzalki }: PropsUchwytu) {
   const L = cel.model.projekt.belka.dlugosc;
   const h = cel.model.geometria.h / 1000;
   const b = Math.max(...cel.model.geometria.pasma.map((p) => p.b)) / 2000;
@@ -64,8 +69,8 @@ export function UchwytPrzekroju({ most, cel, x, onX }: PropsUchwytu) {
     onX(x);
   };
   const naKlawisz = (e: KeyboardEvent) => {
-    if (e.key === 'Enter') onX(x);
-    const krok = e.shiftKey ? 0.5 : e.altKey ? 0.01 : 0.05;
+    if (e.key === 'Enter') (onWybor ?? onX)(x);
+    const krok = e.shiftKey ? 0.5 : e.altKey ? 0.01 : krokStrzalki;
     const nowe: Record<string, number> = {
       ArrowLeft: x - krok, ArrowDown: x - krok, ArrowRight: x + krok, ArrowUp: x + krok, Home: 0, End: L,
     };
@@ -78,11 +83,14 @@ export function UchwytPrzekroju({ most, cel, x, onX }: PropsUchwytu) {
   return (
     <div ref={ref} className={css.przypiete}>
       <div
-        className={css.uchwyt} role="slider" tabIndex={0} aria-label="Miejsce przekroju"
+        className={css.uchwyt} role="slider" tabIndex={0} aria-label={nazwa}
         aria-valuemin={0} aria-valuemax={L} aria-valuenow={x} aria-valuetext={zJednostka(x, 'polozenie')}
         onPointerDown={naWcisniecie}
         onPointerMove={(e) => ruch.current && ustaw(ruch.current(e.clientX, e.clientY))}
-        onPointerUp={() => { ruch.current = null; }}
+        onPointerUp={() => {
+          if (ruch.current) onWybor?.(x);
+          ruch.current = null;
+        }}
         onPointerCancel={() => { ruch.current = null; }}
         onKeyDown={naKlawisz}
       >

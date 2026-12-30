@@ -118,6 +118,11 @@
   padding: var(--o-2) var(--brzeg);
   font-size: var(--t-1);
 }
+/* Pasek pękającej belki zajmuje całą szerokość. */
+.dol[data-pasek] {
+  left: 0;
+  justify-content: flex-start;
+}
 .ustawienia span {
   color: var(--tekst-2);
 }

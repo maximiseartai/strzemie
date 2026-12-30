@@ -12,6 +12,9 @@ Obowiązują w całości, poza zmianami poniżej. Przy sprzeczności wygrywa ten
 | Rozciąganie i ściskanie | `--rozciaganie` pomarańczowy, `--sciskanie` niebieski. Na płaskim rysunku przekroju strefa ma jeden równy odcień, bez gradientu | Czerwony znaczy tylko przekroczenie. Jak bardzo beton pracuje, mówi wykres σ obok |
 | Rzeczy do chwycenia | Tylko one są w kolorze `--chwyt` | Użytkownik od razu widzi, co może ruszyć |
 | Spełnione | Nie ma koloru, także blisko granicy. Kolor pojawia się dopiero po przekroczeniu | Ekran bez problemów jest spokojny, a czerwony od razu widać. Bliskość granicy pokazuje miara i procent |
+| Nie spełnia normy, a pęka | Dwie różne rzeczy i dwa różne zdania. Norma bierze wytrzymałości obliczeniowe, a pęknięcie liczy próba na średnich. Belka, która nie spełnia normy, ale uniosłaby obciążenie, zostaje na obrazie cała | Belka przeciążona o 10% względem normy zwykle nie pęka, a ktoś, kto zobaczy ją połamaną, przestanie wierzyć programowi |
+| Pękanie | Rusza po puszczeniu obciążenia, nigdy w trakcie. Najpierw pytanie „gdzie?”, potem jedno zwolnione ujęcie w prawdziwej skali. Kamera i podpis stoją. Chwycenie zatrzymuje, zmiana danych kończy od razu | Zgadywanie przed pokazem uczy, samo oglądanie prawie nie (research/15) |
+| Powiększenie ugięcia | Stałe dla wymiarów belki, zwykle 10 razy. Dopiero tuż nad podłogą rośnie wolniej. Skręcenie ma własne powiększenie i podany prawdziwy kąt | Większe obciążenie zawsze wygląda na większe ugięcie, a sztywny balkon na sztywny |
 | Zapis | Dzieje się sam, 1,2 s po ostatniej zmianie. Nagłówek pokazuje stan, nie przycisk | Nikt nie traci pracy i nie musi o niej pamiętać |
 | Próba do zniszczenia | Osobny widok, nie dodatek | Pokazuje kolejność: rysa, uplastycznienie, zniszczenie. Pozwala porównać program z badaniem laboratoryjnym |
 | Dobór zbrojenia | Jest, jako podpowiedź przy niespełnionym warunku, z uzasadnieniem. Nigdy nie zmienia belki sam | Projektant go potrzebuje, a student widzi skutek po zastosowaniu i może cofnąć |
@@ -119,7 +122,7 @@ Tab przechodzi przez etykiety obciążeń i podpór na bryle: strzałki przesuwa
 1. **3D**: bryła. Nic poza nią.
 2. **Wykresy**: schemat z przeciąganiem, a pod nim M, V, T i ugięcie, z nośnością lub granicą. T tylko przy skręcaniu. Wykresy dzielą między siebie całą wysokość okna.
 3. **Obliczenia**: warunki, które dotyczą belki, jeden pod drugim. Po otwarciu z lewej objaśnienie z punktem normy, z prawej wzór, podstawienie i wynik. Warunki konstrukcyjne są zwinięte.
-4. **Próba** (jeszcze pusta): suwak obciążenia od zera do zniszczenia, bryła z rysami, krzywa obciążenie-ugięcie ze zdarzeniami.
+4. **Próba**: bryła z pełnego betonu, pod nią suwak od zera obciążenia przez pęknięcie do bezruchu i krzywa obciążenia i ugięcia. Kliknięcie zdarzenia na krzywej przenosi suwak. Moment i krzywizna przekroju oraz wybór wytrzymałości średnich albo obliczeniowych są pod „Przekrój i wytrzymałości”.
 
 Z menu: `Szybki algorytm` (jeszcze pusty): wynik uproszczony obok dokładnego dla bieżącej belki, zestaw przykładów, błąd na przykładach, których algorytm nie widział, czas obliczeń, treść algorytmu.
 `Sprawdzenie`: przykłady z literatury i prawdziwe badania laboratoryjne, wartość źródłowa, wartość programu, różnica. Dane z testów, nie wpisane ręcznie.
@@ -134,7 +137,7 @@ Zakres obliczeń, czyli czego program nie sprawdza, stoi tylko w drukowanej notc
 | Rzecz | Miejsce |
 | --- | --- |
 | Nowa zakładka albo strona | `powloka/widoki.ts`. Moduł z polem `pusty` nie ma wejścia, po zbudowaniu widoku pole się usuwa |
-| Pękająca belka | `useWidok.setState({ pekniecie: { zdanie, odtworz } })`. Odpowiedź pokaże zdanie i przycisk „Obejrzyj od początku”. `null` przywraca zwykłą odpowiedź |
+| Pękająca belka | `stan/zniszczenie.ts` rozstrzyga, czy belka pęka, i pyta „gdzie?”. `stan/pokaz.ts` to oś czasu, `scena/Ruch.tsx` rysuje klatki. Ten sam pokaz dostaje bryła na stronie głównej i w Próbie |
 | Nowe sprawdzenie w silniku | Pojawia się samo na liście warunków i w Obliczeniach, gdy jego status jest inny niż `nieDotyczy`. Nowa grupa wymaga nazwy w `obliczenia/index.tsx` i wagi w `powloka/werdykt.ts`, kompilator o tym przypomni |
 | Rzecz do zmiany przy przekroczeniu | `coZmienic` w `powloka/dzialania.ts`, wartości przyjęte przez program w `powloka/przyjete.ts` |
 | Kilka przekrojów, naprężenia styczne, porównanie | Panel przekroju: `przekroj/index.tsx`. Kolumna naprężeń stycznych obok σ na poziomie 1 tylko wtedy, gdy ścinanie jest istotne, reszta pod „Szczegóły” |

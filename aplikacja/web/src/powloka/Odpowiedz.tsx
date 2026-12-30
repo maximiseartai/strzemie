@@ -13,6 +13,7 @@ import { useAnaliza } from '../stan/analiza.ts';
 import { useProjekt } from '../stan/projekt.ts';
 import { PrzyciskPropozycji } from '../prety/Propozycje.tsx';
 import { otworz, otworzElement, otworzGrupe, otworzSpecjaliste, pokazObliczenia, useWidok, wskazX } from '../stan/widok.ts';
+import { odpowiedzNaPytanie, useZniszczenie } from '../stan/zniszczenie.ts';
 import { Przycisk } from '../ui/index.tsx';
 import { NAZWA_SKUTKU } from '../wykresy/serie.ts';
 import { coZmienic, przyczyna } from './dzialania.ts';
@@ -33,8 +34,20 @@ function Wynik({ analiza }: { analiza: Analiza }) {
   const otwarte = useWidok((s) => s.otwarte === 'warunki');
   const pekniecie = useWidok((s) => s.pekniecie);
   const projekt = useProjekt((s) => s.projekt);
-  const { zdanie, przekroczony } = odpowiedz({ sprawdzenia: analiza.sprawdzenia, zapas: zapasBelki(projekt, analiza) });
+  const niePeka = useZniszczenie((s) => (s.mnoznik ?? 0) > 1);
+  const { zdanie, przekroczony } = odpowiedz({ sprawdzenia: analiza.sprawdzenia, zapas: zapasBelki(projekt, analiza), niePeka });
+  const pytanie = useWidok((s) => s.pytanie !== null);
+  const naBryle = useWidok((s) => s.widok === '3d');
   const tresc = pekniecie?.zdanie ?? zdanie;
+  if (pytanie) {
+    return (
+      <>
+        <h1 className={css.zdanie} data-zle>Belka pęknie. Gdzie?</h1>
+        <Ogloszenie tekst="Belka pęknie. Wskaż miejsce na belce." />
+        <div className={css.powod} data-pytanie=""><Przycisk onClick={() => odpowiedzNaPytanie(null)}>Pokaż od razu</Przycisk></div>
+      </>
+    );
+  }
   return (
     <Collapsible.Root open={otwarte} onOpenChange={(o) => otworz(o ? 'warunki' : null)}>
       <h1 className={css.zdanie} data-zle={pekniecie !== null || przekroczony !== null || undefined}>
@@ -47,7 +60,7 @@ function Wynik({ analiza }: { analiza: Analiza }) {
           <div className={css.przyciski}>
             {przekroczony ? <Popraw s={przekroczony} projekt={projekt} analiza={analiza} wariant="glowny" /> : null}
             {przekroczony ? <PrzyciskPropozycji /> : null}
-            {pekniecie ? <Przycisk onClick={pekniecie.odtworz}>Obejrzyj od początku</Przycisk> : null}
+            {pekniecie && !naBryle ? <Przycisk onClick={pekniecie.odtworz}>Obejrzyj od początku</Przycisk> : null}
           </div>
         </div>
       ) : null}

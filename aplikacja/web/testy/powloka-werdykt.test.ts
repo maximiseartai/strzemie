@@ -10,6 +10,14 @@ const s = (id: string, wytezenie: number, zmiany: Partial<Sprawdzenie> = {}): Sp
 const zapas = (mnoznik: number) => ({ mnoznik, przyczyna: 'zginanie' as const, x: 3 });
 
 describe('odpowiedź', () => {
+  it('odróżnia belkę, która nie spełnia normy, od belki, która pęknie', () => {
+    const zdanie = (sprawdzenia: Sprawdzenie[], niePeka: boolean) => odpowiedz({ sprawdzenia, zapas: zapas(0.8), niePeka }).zdanie;
+    expect(zdanie([s('zginanie', 1.25)], true)).toBe('Belka nie spełnia normy, choć by nie pękła');
+    expect(zdanie([s('zginanie', 1.25)], false)).toBe('Belka nie wytrzyma');
+    // Próba nie bada zakotwienia, więc nie wolno jej uspokajać.
+    expect(zdanie([s('zginanie', 1.25), s('zakotwienieWUtwierdzeniu', 1.1)], true)).toBe('Belka nie wytrzyma');
+    expect(zdanie([s('sgu-ugiecie', 1.2, { grupa: 'uzytkowalnosc' })], true)).toBe('Belka wytrzyma, ale za bardzo się ugnie');
+  });
   it('przy spełnionych warunkach mówi, że belka wytrzyma, i podaje zapas', () => {
     expect(odpowiedz({ sprawdzenia: [s('zginanie', 0.8)], zapas: zapas(1.25) })).toEqual({ zdanie: 'Belka wytrzyma, zapas 25%', przekroczony: null });
     expect(odpowiedz({ sprawdzenia: [s('zginanie', 0.2)], zapas: zapas(5) }).zdanie).toBe('Belka wytrzyma, 5-krotny zapas');

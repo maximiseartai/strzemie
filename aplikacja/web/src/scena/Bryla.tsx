@@ -5,25 +5,29 @@
 import { type KeyboardEvent, type ReactNode, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Canvas } from '@react-three/fiber';
 import { Vector3 } from 'three';
-import type { Model, PolaStanu, Reakcja, StanPrzekroju, Tablica } from '@strzemie/silnik';
+import type { Model, PolaStanu, StanPrzekroju, Tablica } from '@strzemie/silnik';
 import { zJednostka } from '../format.ts';
+import type { Pokaz } from '../stan/pokaz.ts';
+import { useZniszczenie } from '../stan/zniszczenie.ts';
 import { useWidok, type IdMapy, type Zaznaczenie } from '../stan/widok.ts';
 import { Przycisk } from '../ui/index.tsx';
+import type { ReakcjaPodpory } from '../wykresy/reakcje.ts';
 import { Etykiety, type Etykieta } from './Etykiety.tsx';
 import { KAT_WIDZENIA, WIDOKI_KAMERY, type IdWidoku, type Zaslonieta } from './kadr.ts';
 import { Legenda } from './Legenda.tsx';
-import { opisSkali, skalaBetonu, skalaPrzekroju, skalaStali, wytrzymalosciObliczeniowe, type Wytrzymalosci } from './mapy.ts';
+import { opisSkali, skalaBetonu, skalaPrzekroju, skalaStali, wytrzymalosciStanu, type Wytrzymalosci } from './mapy.ts';
 import { nowyMost, type Most } from './most.ts';
 import { DymekSceny, UchwytPrzekroju } from './Nakladki.tsx';
-import { rozstawWyposazenie, type MiejsceEtykiety, type Wyposazenie } from './obciazenia.ts';
+import { rozstawWyposazenie, wysokoscPodpor, type MiejsceEtykiety, type Wyposazenie } from './obciazenia.ts';
 import { miejsceObciazenia, napisPodpory, opisz, podsumowanie, type Kontekst } from './opis.ts';
 import { utworzPola } from './pola.ts';
 import { polozenieElementu } from './przesuwanie.ts';
+import { rysyBelki, type Rysa } from './rysy.ts';
 import css from './scena.module.css';
 import { BEZ_CIECIA, utworzZasoby, type Zasoby } from './shadery.ts';
 import { useMysz, type Kursor } from './useMysz.ts';
 import { naBelce, type Cel, type Strzemiona, type Wskazanie } from './wskazanie.ts';
-import { osieStrzemienia, typyStrzemion } from './zbrojenie.ts';
+import { osieStrzemienia, POZA_STREFAMI, typyStrzemion, zbrojeniePolek } from './zbrojenie.ts';
 import { Zawartosc } from './Zawartosc.tsx';
 
 export interface PropsBryly {
@@ -34,28 +38,46 @@ export interface PropsBryly {
   wytezenie?: Tablica | null;
   /** Ile razy powiększyć ugięcie. 1 = prawdziwa skala. */
   skalaUgiecia: number;
+  /** Ile razy powiększyć skręcenie. */
+  skalaSkretu?: number;
+  /** Domyślnie te, które ta belka dostała w ostatniej próbie. */
+  rysy?: readonly Rysa[];
+  /** Nieprzezroczysty beton, jak w laboratorium. Bez tego przez belkę widać pręty i kolory mapy. */
+  pelny?: boolean;
+  /** Pękająca belka. Chwycenie obrazu zatrzymuje pokaz. */
+  pokaz?: Pokaz | null;
+  /** Odległość od spodu belki do podłogi, m. Podaje się ją tylko wtedy, gdy belka ugnie się przed pęknięciem poniżej zwykłej podłogi. */
+  podloga?: number | undefined;
   /** Miejsce przekroju, m. */
   x: number;
   /** Czy odciąć część belki na prawo od `x`. */
   przeciety: boolean;
   /** Rozkład naprężeń w `x`, widoczny na powierzchni cięcia. */
   przekroj: StanPrzekroju | null;
-  reakcje?: readonly Reakcja[];
-  /** Domyślnie obliczeniowe. Próba na średnich wytrzymałościach podaje własne. */
+  reakcje?: readonly ReakcjaPodpory[];
+  /** Wytrzymałości, do których odnoszą się kolory i procenty w dymku. Domyślnie charakterystyczne. */
   wytrzymalosci?: Wytrzymalosci;
   zaznaczenie?: Zaznaczenie | null;
   /** Kursor wskazuje miejsce na belce. null = zjechał z belki. Nie działa w trakcie cięcia. */
   onWskazX?: (x: number | null) => void;
   /** Użytkownik wybrał miejsce przekroju: kliknął w belkę albo przesunął płaszczyznę. */
   onX?: (x: number) => void;
+  /** Zamiast oglądać przekrój, użytkownik wskazuje miejsce na belce. `koniec` = zatwierdził. */
+  onWybor?: ((x: number, koniec: boolean) => void) | undefined;
   /** Kliknięto element albo puste miejsce. */
   onZaznacz?: (z: Zaznaczenie | null) => void;
   /** Klawiatura stanęła na elemencie. */
   onFokus?: (z: Zaznaczenie) => void;
   /** Przeciąganie obciążenia lub podpory. Bez tego propsa stoją w miejscu. */
   onPrzesun?: (z: Zaznaczenie, x: number, koniec: boolean) => void;
+  /** Bez wartości przy obciążeniach. W próbie rosną, więc liczby z projektu wprowadzałyby w błąd. */
+  bezEtykiet?: boolean;
+  /** Pasek pod belką zamiast kontrolki i legendy. */
+  pasek?: ReactNode;
   /** Kontrolka obok legendy. Dostaje funkcję, która ustawia kamerę. */
   sterowanie?: ((ustawKamere: (widok: IdWidoku) => void) => ReactNode) | undefined;
+  /** Obwódka przekroju w `x`. Domyślnie widać ją zawsze, gdy można obejrzeć przekrój. */
+  zRamka?: boolean;
   /** Panel leżący na obrazie. Kamera odsuwa od niego belkę. */
   zaslonieta?: Zaslonieta;
 }
@@ -64,7 +86,10 @@ const NIC_NIE_ZASLANIA: Zaslonieta = { prawo: 0, dol: 0 };
 const nic = () => {};
 
 const OBROT_KLAWISZEM = Math.PI / 24;
-const BEZ_REAKCJI: readonly Reakcja[] = [];
+const BEZ_REAKCJI: readonly ReakcjaPodpory[] = [];
+/** W pytaniu „gdzie pęknie?” strzałka przesuwa obwódkę o tyle, m. */
+const KROK_WYBORU = 0.1;
+const KROK_PRZEKROJU = 0.05;
 
 function maWebGl(): boolean {
   const kontekst = document.createElement('canvas').getContext('webgl2');
@@ -90,8 +115,9 @@ export function Bryla(props: PropsBryly) {
 }
 
 function Obraz({
-  model, pola, mapa, wytezenie = null, skalaUgiecia, x, przeciety, przekroj, reakcje = BEZ_REAKCJI, wytrzymalosci, zaznaczenie = null,
-  onWskazX, onX, onZaznacz, onFokus = nic, onPrzesun, sterowanie, zaslonieta = NIC_NIE_ZASLANIA, onUtrata,
+  model, pola, mapa, wytezenie = null, skalaUgiecia, skalaSkretu = 1, rysy: podaneRysy, pelny = false, pokaz = null, podloga: podanaPodloga, x, przeciety, przekroj,
+  reakcje = BEZ_REAKCJI, wytrzymalosci, zaznaczenie = null,
+  onWskazX, onX, onWybor, onZaznacz, onFokus = nic, onPrzesun, bezEtykiet = false, pasek, sterowanie, zRamka = onX !== undefined || onWybor !== undefined, zaslonieta = NIC_NIE_ZASLANIA, onUtrata,
 }: PropsBryly & { onUtrata: () => void }) {
   const plotno = useRef<HTMLDivElement>(null);
   const idOpisu = useId();
@@ -100,7 +126,7 @@ function Obraz({
   useEffect(() => () => zasoby.zwolnij(), [zasoby]);
   const [wskazanie, ustawWskazanie] = useState<{ w: Wskazanie; kursor: Kursor; ciagniety: boolean } | null>(null);
 
-  const f = useMemo(() => wytrzymalosci ?? wytrzymalosciObliczeniowe(model), [wytrzymalosci, model]);
+  const f = useMemo(() => wytrzymalosci ?? wytrzymalosciStanu(model, 'teraz'), [wytrzymalosci, model]);
   const skala = useMemo(() => skalaPrzekroju(mapa, model), [mapa, model]);
   const { dane, przekracza } = useMemo(() => {
     const zrodlo = mapa === 'wytezenie' ? wytezenie : mapa === 'ugiecie' ? pola.ugiecie : mapa === 'rysy' ? pola.rysa : null;
@@ -110,24 +136,31 @@ function Obraz({
   }, [model, pola, wytezenie, mapa, skala]);
 
   const { zbrojenie, przekroj: ksztalt } = model.projekt;
-  const strzemiona = useMemo<Strzemiona[]>(() => {
+  const { strzemiona, narysowane } = useMemo(() => {
     let odNumeru = 0;
-    return typyStrzemion(model).map((typ) => {
+    const srodnikow = typyStrzemion(model).map((typ): Strzemiona => {
       const s = { ...typ, odNumeru, osie: osieStrzemienia(model, typ.srednica, typ.ramiona) };
       odNumeru += typ.x.length;
       return s;
     });
+    // Zbrojenie półek tylko rysujemy. Wskazać można strefę strzemion, a ono do żadnej nie należy.
+    const polek = zbrojeniePolek(model);
+    return { strzemiona: srodnikow, narysowane: polek ? [...srodnikow, { ...polek, odNumeru: POZA_STREFAMI }] : srodnikow };
     // Strzemiona zależą tylko od zbrojenia i kształtu, a model zmienia się przy każdym ruchu obciążenia.
   }, [zbrojenie, ksztalt, model.projekt.belka.dlugosc]);
-  const wyposazenie = useMemo(() => rozstawWyposazenie(model), [model]);
+  const rysy = useMemo(() => podaneRysy ?? rysyBelki(model, null), [podaneRysy, model]);
+  const podloga = podanaPodloga ?? wysokoscPodpor(model);
+  const wyposazenie = useMemo(() => rozstawWyposazenie(model, podloga), [model, podloga]);
 
   useWyroznienie(most, zasoby, model, wyposazenie, wskazanie?.w ?? null, zaznaczenie);
 
   const ciecie = przeciety ? x : BEZ_CIECIA;
   const cel = useMemo<Cel>(
-    () => ({ model, dane, skala: skalaUgiecia, ciecie, strzemiona, elementy: wyposazenie.elementy }),
-    [model, dane, skalaUgiecia, ciecie, strzemiona, wyposazenie],
+    () => ({ model, obraz: most.obraz, ciecie, strzemiona, elementy: wyposazenie.elementy }),
+    [model, most, ciecie, strzemiona, wyposazenie],
   );
+  /** Naciśnięcie, które zatrzymało pokaz, nie jest już kliknięciem w belkę. */
+  const zatrzymanie = useRef(false);
 
   useMysz(plotno, {
     most, cel,
@@ -137,6 +170,7 @@ function Obraz({
       if (!przeciety) onWskazX?.(w && w.rodzaj !== 'element' ? w.x : null);
     },
     onKlik(w) {
+      if (zatrzymanie.current) return;
       if (w && w.rodzaj !== 'element' && !przeciety) onX?.(w.x);
       const { prety, strzemiona: strefy } = zbrojenie;
       onZaznacz?.(
@@ -145,12 +179,13 @@ function Obraz({
             : w?.rodzaj === 'strzemie' ? { rodzaj: 'strzemiona', id: strefy[w.strefa]!.id } : null,
       );
     },
-    onPrzesun: onPrzesun ?? null,
+    onPrzesun: onPrzesun ?? null, onWybor: onWybor ?? null,
   });
 
   const kontekst: Kontekst = { model, pola, dane, mapa, wytezenie, przekroj: przeciety ? przekroj : null, reakcje, wytrzymalosci: f };
   const w = wskazanie && istnieje(wskazanie.w, model) ? wskazanie.w : null;
-  const opis = w && w.rodzaj !== 'element' ? opisz(w, kontekst) : null;
+  // Pełny beton nie ma kolorów, a w pytaniu dymek podpowiadałby odpowiedź.
+  const opis = w && w.rodzaj !== 'element' && !pelny ? opisz(w, kontekst) : null;
   const etykiety = zlozEtykiety(cel, wyposazenie, reakcje, w?.rodzaj === 'element' ? w.zaznaczenie : null, zaznaczenie, wskazanie?.ciagniety ?? false);
   // Po przecięciu naprężenia na powierzchni cięcia objaśnia rysunek przekroju obok, więc druga legenda nie jest potrzebna.
   const legenda = skala ?? (mapa === 'betonNaprezenia' ? skalaBetonu(f) : mapa === 'stalNaprezenia' ? skalaStali(f) : null);
@@ -159,6 +194,12 @@ function Obraz({
     if (e.metaKey || e.ctrlKey) return;
     const k = most.kontrolki;
     if (e.target !== plotno.current || !k) return;
+    if (e.key === ' ' && pokaz) {
+      e.preventDefault();
+      if (pokaz.gra) pokaz.stoj();
+      else pokaz.graj();
+      return;
+    }
     const widok = WIDOKI_KAMERY.find((q) => q.klawisz === e.key);
     if (widok) {
       most.ustawWidok(widok.id);
@@ -185,29 +226,39 @@ function Obraz({
     <div className={css.bryla} onKeyDown={naKlawisz}>
       <div
         ref={plotno} className={css.plotno} tabIndex={0} role="group" aria-label="Belka w trzech wymiarach" aria-describedby={idOpisu}
+        onPointerDownCapture={() => {
+          zatrzymanie.current = pokaz?.gra ?? false;
+          pokaz?.stoj();
+        }}
       >
         <Canvas
           frameloop="demand" flat dpr={[1, 2]} camera={{ fov: KAT_WIDZENIA }} gl={{ antialias: true, alpha: true }}
           onCreated={({ gl, scene, camera }) => {
             gl.domElement.addEventListener('webglcontextlost', () => { if (gl.domElement.isConnected) onUtrata(); });
             // Dostęp dla pomiarów wydajności, tak jak `strzemie` w main.tsx.
-            if (import.meta.env.DEV) Object.assign(window, { scena3d: { gl, scene, camera, most } });
+            if (import.meta.env.DEV) Object.assign(window, { scena3d: { gl, scene, camera, most, useZniszczenie } });
           }}
         >
           <Zawartosc
-            most={most} zasoby={zasoby} model={model} dane={dane} strzemiona={strzemiona} wyposazenie={wyposazenie} mapa={mapa}
-            skala={skalaUgiecia} x={x} przeciety={przeciety} przekroj={przeciety ? przekroj : null} wytrzymalosci={f} zRamka={onX !== undefined} zaslonieta={zaslonieta}
+            most={most} zasoby={zasoby} model={model} dane={dane} strzemiona={narysowane} wyposazenie={wyposazenie} mapa={mapa}
+            skala={skalaUgiecia} skalaSkretu={skalaSkretu} rysy={rysy} pelny={pelny} pokaz={pokaz} podloga={podloga} x={x} przeciety={przeciety} przekroj={przeciety ? przekroj : null} wytrzymalosci={f} zRamka={zRamka} zaslonieta={zaslonieta}
           />
         </Canvas>
       </div>
       <p id={idOpisu} className="tylko-czytnik">
-        {podsumowanie(kontekst)} {opisSkali(skalaUgiecia)}. Położenie rys jest schematyczne. Strzałki obracają belkę, plus i minus przybliżają, cyfry od 0 do 3 zmieniają widok.
+        {podsumowanie(kontekst)} {opisSkali(skalaUgiecia, skalaSkretu)}. Położenie rys jest schematyczne. Strzałki obracają belkę, plus i minus przybliżają, cyfry od 0 do 3 zmieniają widok.
       </p>
-      <Etykiety most={most} etykiety={etykiety} L={model.projekt.belka.dlugosc} onFokus={onFokus} onOtworz={(z) => onZaznacz?.(z)} onPrzesun={onPrzesun ?? null} />
-      {onX ? <UchwytPrzekroju most={most} cel={cel} x={x} onX={onX} /> : null}
-      <div className={css.dol} style={{ right: zaslonieta.prawo, bottom: zaslonieta.dol }}>
-        {sterowanie?.((widok) => most.ustawWidok(widok))}
-        {legenda ? <Legenda skala={legenda} znacznik={opis?.znacznik ?? null} przekracza={legenda !== skala || przekracza} /> : null}
+      {bezEtykiet ? null : <Etykiety most={most} etykiety={etykiety} L={model.projekt.belka.dlugosc} onFokus={onFokus} onOtworz={(z) => onZaznacz?.(z)} onPrzesun={onPrzesun ?? null} />}
+      {onWybor ? (
+        <UchwytPrzekroju most={most} cel={cel} x={x} krok={KROK_WYBORU} nazwa="Miejsce pęknięcia" onX={(v) => onWybor(v, false)} onWybor={(v) => onWybor(v, true)} />
+      ) : onX && !pokaz ? <UchwytPrzekroju most={most} cel={cel} x={x} krok={KROK_PRZEKROJU} nazwa="Miejsce przekroju" onX={onX} /> : null}
+      <div className={css.dol} data-pasek={pasek ? '' : undefined} style={{ right: zaslonieta.prawo, bottom: zaslonieta.dol }}>
+        {pasek ?? (
+          <>
+            {sterowanie?.((widok) => most.ustawWidok(widok))}
+            {legenda ? <Legenda skala={legenda} znacznik={opis?.znacznik ?? null} przekracza={legenda !== skala || przekracza} /> : null}
+          </>
+        )}
       </div>
       {opis ? <DymekSceny opis={opis} kursor={wskazanie!.kursor} /> : null}
     </div>
@@ -216,7 +267,7 @@ function Obraz({
 
 /** W spoczynku widać same wartości obciążeń. Nazwa dochodzi po wskazaniu, miejsce w trakcie przesuwania. */
 function zlozEtykiety(
-  cel: Cel, { elementy, etykiety }: Wyposazenie, reakcje: readonly Reakcja[], wskazany: Zaznaczenie | null, zaznaczony: Zaznaczenie | null, ciagniety: boolean,
+  cel: Cel, { elementy, etykiety }: Wyposazenie, reakcje: readonly ReakcjaPodpory[], wskazany: Zaznaczenie | null, zaznaczony: Zaznaczenie | null, ciagniety: boolean,
 ): Etykieta[] {
   const { projekt } = cel.model;
   const ten = (z: Zaznaczenie, q: Zaznaczenie | null) => q?.rodzaj === z.rodzaj && q.id === z.id;
@@ -224,7 +275,10 @@ function zlozEtykiety(
     const e = elementy[i]!;
     const z = e.zaznaczenie;
     const wskazana = ten(z, wskazany);
-    return { element: i, z, tekst: tekst(wskazana), miejsca: miejsca.map((m) => ({ ...m, punkt: naBelce(cel, e, m.punkt) })), x: polozenieElementu(projekt, z) ?? 0, opis, aktywna: wskazana || ten(z, zaznaczony), cicha };
+    return {
+      element: i, z, tekst: tekst(wskazana), miejsca: () => miejsca.map((m) => ({ ...m, punkt: naBelce(cel, e, m.punkt) })),
+      lezy: () => z.rodzaj === 'podpora' || (cel.obraz.rozpad?.trzymaSie(e.kx ?? miejsca[0]!.punkt.x) ?? true), x: polozenieElementu(projekt, z) ?? 0, opis, aktywna: wskazana || ten(z, zaznaczony), cicha,
+    };
   };
   const obciazenia = etykiety.flatMap((q) => {
     const o = projekt.obciazenia.find((v) => v.id === elementy[q.element]!.zaznaczenie.id);

@@ -49,13 +49,22 @@ export const przekroczone = (sprawdzenia: readonly Sprawdzenie[]): Sprawdzenie[]
   .filter((s) => s.status === 'przekroczone')
   .sort((a, b) => WAGA[skutek(b)] - WAGA[skutek(a)] || (jakBardzo(a) === jakBardzo(b) ? 0 : jakBardzo(b) - jakBardzo(a)));
 
-export function odpowiedz({ sprawdzenia, zapas }: { sprawdzenia: readonly Sprawdzenie[]; zapas: Pick<Zapas, 'mnoznik'> }): Odpowiedz {
-  const [przekroczony = null] = przekroczone(sprawdzenia);
+/** To, co bada próba do zniszczenia. O prętach wyrwanych z podpory, docisku i pożarze nic nie wie. */
+const BADANE = /^(zginanie|scinanie|skrecanie|scinanieISkrecanie)$/;
+
+/** `niePeka` = próba na średnich wytrzymałościach mówi, że belka uniesie obecne obciążenie. */
+export function odpowiedz(
+  { sprawdzenia, zapas, niePeka = false }: { sprawdzenia: readonly Sprawdzenie[]; zapas: Pick<Zapas, 'mnoznik'>; niePeka?: boolean },
+): Odpowiedz {
+  const przekroczoneWarunki = przekroczone(sprawdzenia);
+  const [przekroczony = null] = przekroczoneWarunki;
   if (!przekroczony) return { zdanie: Number.isFinite(zapas.mnoznik) ? `Belka wytrzyma, ${zapasSlowami(zapas.mnoznik)}` : 'Belka nie jest obciążona', przekroczony };
   const zdanie = ((): string => {
     switch (skutek(przekroczony)) {
       case 'niePoliczymy': return 'Tą metodą nie da się jej policzyć';
-      case 'nieWytrzyma': return 'Belka nie wytrzyma';
+      // Norma ma zapas na słabszy beton i większe obciążenie, więc belka, która jej nie spełnia, zwykle jeszcze nie pęka.
+      case 'nieWytrzyma': return niePeka && przekroczoneWarunki.every((s) => skutek(s) !== 'nieWytrzyma' || BADANE.test(s.id))
+        ? 'Belka nie spełnia normy, choć by nie pękła' : 'Belka nie wytrzyma';
       case 'oderwieSie': return 'Belka oderwie się od podpory';
       case 'przeszkadza': return `Belka wytrzyma, ale ${ALE.find(([id]) => id.test(przekroczony.id))?.[1] ?? 'nie spełnia normy'}`;
       case 'niezgodna': return 'Belka wytrzyma, ale nie spełnia normy';

@@ -2,9 +2,10 @@
 import { Menu } from '@base-ui/react/menu';
 import { Check, ChevronDown } from 'lucide-react';
 import { useWidok, type IdMapy } from '../stan/widok.ts';
+import { stopnie } from '../przekroj/obrot.ts';
 import { NAKLADKA, Przycisk } from '../ui/index.tsx';
 import { WIDOKI_KAMERY, type IdWidoku } from './kadr.ts';
-import { opisSkali } from './mapy.ts';
+import { mnoznikSlownie, opisSkali } from './mapy.ts';
 import css from './scena.module.css';
 
 const MAPY: Record<IdMapy, string> = {
@@ -13,19 +14,25 @@ const MAPY: Record<IdMapy, string> = {
 
 interface Props {
   mapa: IdMapy;
-  /** Mnożnik, przy którym ugięcie dobrze widać. */
+  /** Ile razy powiększone jest teraz ugięcie. */
   skala: number;
+  /** Największe skręcenie, stopnie, i jego powiększenie. null = nic belki nie skręca. */
+  skrecenie: { kat: number; skala: number } | null;
   powiekszone: boolean;
   onPowiekszone: (tak: boolean) => void;
   ustawKamere: (widok: IdWidoku) => void;
 }
 
-export function Ustawienia({ mapa, skala, powiekszone, onPowiekszone, ustawKamere }: Props) {
-  const biezaca = powiekszone ? skala : Math.min(skala, 1);
+export function Ustawienia({ mapa, skala, skrecenie, powiekszone, onPowiekszone, ustawKamere }: Props) {
+  const ugiecie = mnoznikSlownie(skala);
   return (
     <Menu.Root>
       <Menu.Trigger render={<Przycisk wariant="rozwija" />}>
-        <span className={css.ustawienia}>{MAPY[mapa]}{biezaca === 1 ? null : <span> ugięcie ×{biezaca.toLocaleString('pl-PL')}</span>}</span>
+        <span className={css.ustawienia}>
+          {MAPY[mapa]}
+          {ugiecie ? <span> ugięcie {ugiecie}</span> : null}
+          {skrecenie ? <span> skręcenie {stopnie(skrecenie.kat)} {mnoznikSlownie(skrecenie.skala)}</span> : null}
+        </span>
         <ChevronDown size={16} aria-hidden />
       </Menu.Trigger>
       <Menu.Portal>
@@ -42,7 +49,7 @@ export function Ustawienia({ mapa, skala, powiekszone, onPowiekszone, ustawKamer
             <Menu.Separator className={NAKLADKA.przerwa} />
             <Menu.CheckboxItem checked={powiekszone} onCheckedChange={onPowiekszone} className={NAKLADKA.pozycja}>
               <span className={NAKLADKA.ptaszek}><Menu.CheckboxItemIndicator><Check size={16} aria-hidden /></Menu.CheckboxItemIndicator></span>
-              {skala > 1 ? opisSkali(skala) : 'Powiększaj ugięcie'}
+              {powiekszone && skala > 1 ? opisSkali(skala, skrecenie?.skala ?? null) : skrecenie ? 'Powiększaj ugięcie i skręcenie' : 'Powiększaj ugięcie'}
             </Menu.CheckboxItem>
             <Menu.Separator className={NAKLADKA.przerwa} />
             {WIDOKI_KAMERY.map((w) => (

@@ -1,0 +1,101 @@
+.odtwarzacz {
+  display: grid;
+  gap: var(--o-1);
+  width: min(100%, 48rem);
+  font-size: var(--t-2);
+}
+/* Zdanie zmienia się w trakcie filmu, a suwak ma stać w miejscu. */
+.zdanie {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0 var(--o-3);
+  min-height: 1.5em;
+}
+/* Przycisk jest wyższy od wiersza, a nie ma podnosić zdania. */
+.zdanie button {
+  margin: calc(-1 * var(--o-1)) 0;
+}
+@media (pointer: coarse) {
+  .zdanie button {
+    margin: calc(-1 * var(--o-2)) 0;
+  }
+}
+.tor {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--o-3);
+}
+.suwak {
+  position: relative;
+}
+.suwak input {
+  display: block;
+  width: 100%;
+  height: var(--cel);
+  margin: 0;
+  background: transparent;
+  cursor: grab;
+  appearance: none;
+  touch-action: none;
+}
+.suwak input:active {
+  cursor: grabbing;
+}
+.suwak input::-webkit-slider-runnable-track {
+  height: 2px;
+  background: color-mix(in oklab, var(--tekst) 15%, var(--tlo));
+}
+.suwak input::-moz-range-track {
+  height: 2px;
+  background: color-mix(in oklab, var(--tekst) 15%, var(--tlo));
+}
+.suwak input::-webkit-slider-thumb {
+  width: 1rem;
+  height: 1rem;
+  /* Przeglądarka stawia gałkę górą na torze, a nie na jego środku. */
+  transform: translateY(calc(1px - 50%));
+  border-radius: var(--r-chwyt);
+  background: var(--chwyt);
+  appearance: none;
+}
+.suwak input::-moz-range-thumb {
+  width: 1rem;
+  height: 1rem;
+  border: 0;
+  border-radius: var(--r-chwyt);
+  background: var(--chwyt);
+}
+/* Kreska stoi tam, gdzie stanie środek gałki, a gałka nie wychodzi poza tor. */
+.suwak i {
+  position: absolute;
+  top: calc(50% - 5px);
+  left: calc(0.5rem + (100% - 1rem) * var(--miejsce));
+  width: 2px;
+  height: 10px;
+  background: var(--tekst-2);
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+.suwak input:focus-visible {
+  border-radius: var(--r);
+}
+.podpis {
+  min-width: 7.5rem;
+  color: var(--tekst-2);
+  font-size: var(--t-1);
+  white-space: nowrap;
+}
+.stany {
+  width: min(100%, 20rem);
+}
+
+@container (max-width: 35em) {
+  .zdanie {
+    min-height: 3em;
+  }
+  .tor {
+    gap: var(--o-2);
+  }
+}

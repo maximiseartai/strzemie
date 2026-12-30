@@ -1,48 +1,90 @@
-/** Belka 3D połączona ze stanem aplikacji: mapa kolorów, przecięcie, ugięcie i przeciąganie. */
-import { useMemo, useRef, useState } from 'react';
-import { zbudujModel, type PolaStanu, type Projekt } from '@strzemie/silnik';
+/** Belka 3D połączona ze stanem aplikacji: mapa kolorów, przecięcie, ugięcie, przeciąganie i pękanie. */
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { domyslnaPodloga, powiekszenieSkrecenia, zbudujModel, type PolaStanu, type Projekt } from '@strzemie/silnik';
 import { useAnaliza, usePrzekroj, useXPrzekroju } from '../stan/analiza.ts';
+import { chwilePekania } from '../stan/pokaz.ts';
 import { useProjekt, zakonczGest, zmienProjekt } from '../stan/projekt.ts';
 import { otworzElement, otworzPrzekroj, TELEFON, useWidok, wskazX, zaznacz, type Zaznaczenie } from '../stan/widok.ts';
+import { odpowiedzNaPytanie, useZniszczenie, zdanieChwili, zgadnij } from '../stan/zniszczenie.ts';
 import { useZapytanie } from '../ui/kursor.tsx';
+import { reakcjePodpor, stanReakcji } from '../wykresy/reakcje.ts';
 import { Bryla } from './Bryla.tsx';
-import { dobierzSkaleUgiecia } from './mapy.ts';
+import { skalaUgiecia, wytrzymalosciStanu } from './mapy.ts';
+import { wysokoscPodpor } from './obciazenia.ts';
+import { Odtwarzacz, tempo } from './Odtwarzacz.tsx';
 import { przesunElement } from './przesuwanie.ts';
+import { rysyBelki } from './rysy.ts';
 import { Ustawienia } from './Ustawienia.tsx';
 
 export default function Scena({ zaslonietePrawo, zaslonietyDol }: { zaslonietePrawo: number; zaslonietyDol: number }) {
   const wynik = useAnaliza();
   const projekt = useProjekt((s) => s.projekt);
-  const x = useXPrzekroju();
+  const xPrzekroju = useXPrzekroju();
   const przekroj = usePrzekroj();
   const mapa = useWidok((s) => s.mapa);
   const stan = useWidok((s) => s.stan);
   const ciecie = useWidok((s) => s.ciecie);
   const zaznaczenie = useWidok((s) => s.zaznaczenie);
+  const pytanie = useWidok((s) => s.pytanie);
+  const { zbadana, wybor, pokaz: pekajaca } = useZniszczenie();
   const telefon = useZapytanie(TELEFON);
   const [powiekszone, ustawPowiekszone] = useState(true);
   const zaslonieta = useMemo(() => ({ prawo: zaslonietePrawo, dol: zaslonietyDol }), [zaslonietePrawo, zaslonietyDol]);
 
   // Belki bez rozwiązania też nie chowamy: użytkownik ma widzieć, co poprawić.
   const model = useMemo(() => (wynik.ok ? wynik.model : zbudujModel(projekt)), [wynik, projekt]);
-  const pola = useMemo(() => (wynik.ok ? wynik.analiza.stany[stan] : polaZerowe(projekt, model.x.length)), [wynik, stan, projekt, model]);
-  const skala = useSkalaUgiecia(model, pola);
+  // Przecięcie pokazuje naprężenia w całej belce, więc na jego czas kawałki znikają.
+  const pokaz = ciecie ? null : pekajaca;
+  const proba = zbadana?.projekt === projekt ? zbadana.proba : null;
+  const pola = useMemo(() => {
+    // W pytaniu belka stoi w ostatniej chwili, w której jeszcze niesie.
+    if (pytanie && proba) return proba.kroki.at(-1)!.pola;
+    return wynik.ok ? wynik.analiza.stany[stan] : polaZerowe(projekt, model.x.length);
+  }, [pytanie !== null, proba, wynik, stan, projekt, model]);
+  const rysy = useMemo(() => rysyBelki(model, proba?.rysy ?? null), [model, proba]);
+  const wytrzymalosci = useMemo(() => wytrzymalosciStanu(model, stan), [model, stan]);
+  const reakcje = useMemo(() => (wynik.ok ? reakcjePodpor(projekt, wynik.analiza, stanReakcji(stan)) : []), [wynik, projekt, stan]);
+
+  // Pęknięcie widać zawsze w prawdziwej skali, więc powiększenie znika, zanim się zacznie.
+  const zniszczenie = pytanie !== null || pokaz !== null;
+  const skala = zniszczenie ? 1 : skalaUgiecia(model, najwieksza(pola.ugiecie), powiekszone);
+  const powiekszenieSkretu = useSkalaSkretu(pola);
+  const skalaSkretu = powiekszone && !zniszczenie ? (powiekszenieSkretu ?? 1) : 1;
+  const podloga = proba && zniszczenie ? Math.max(wysokoscPodpor(model), domyslnaPodloga(model, proba)) : undefined;
+  useEscape(pytanie !== null || pokaz !== null, () => {
+    if (pytanie) odpowiedzNaPytanie(null);
+    else if (pokaz?.gra) pokaz.ustaw(pokaz.przebieg.czas);
+    else return false;
+    return true;
+  });
 
   // Na telefonie pręt jest cieńszy niż palec. Dotknięcie belki otwiera więc przekrój, a dopiero w nim wybiera się pręt.
   const klik = (z: Zaznaczenie | null) => {
     if (z && !(telefon && (z.rodzaj === 'prety' || z.rodzaj === 'strzemiona'))) otworzElement(z);
     else zaznacz(z);
   };
+  const wybierz = (x: number | null, koniec: boolean) => {
+    if (koniec) odpowiedzNaPytanie(x);
+    else if (x !== null) useWidok.setState({ pytanie: { x } });
+  };
 
   return (
     <Bryla
       model={model} pola={pola} mapa={wynik.ok ? mapa : 'brak'} wytezenie={wynik.ok ? wynik.analiza.wytezenia.miarodajne : null}
-      skalaUgiecia={powiekszone ? skala : Math.min(skala, 1)} x={x} przeciety={ciecie} przekroj={przekroj}
-      {...(wynik.ok ? { reakcje: wynik.analiza.reakcje[stan], onX: otworzPrzekroj } : {})}
-      zaznaczenie={zaznaczenie} onWskazX={wskazX} onZaznacz={klik} onFokus={zaznacz} onPrzesun={przesun}
+      skalaUgiecia={skala} skalaSkretu={skalaSkretu} rysy={rysy} pelny={zniszczenie} pokaz={pokaz} podloga={podloga}
+      x={pytanie ? (pytanie.x ?? projekt.belka.dlugosc / 2) : pokaz ? (wybor ?? xPrzekroju) : xPrzekroju} zRamka={wynik.ok && (pokaz === null || wybor !== null)}
+      przeciety={ciecie} przekroj={przekroj} wytrzymalosci={wytrzymalosci}
+      {...(wynik.ok ? { reakcje, onX: otworzPrzekroj } : {})} onWybor={pytanie ? wybierz : undefined}
+      zaznaczenie={zaznaczenie} onWskazX={pytanie ? (x) => wybierz(x, false) : wskazX} onZaznacz={klik} onFokus={zaznacz} onPrzesun={przesun}
       zaslonieta={zaslonieta}
+      pasek={pytanie ? <></> : pokaz ? (
+        <Odtwarzacz pokaz={pokaz} nazwa="Chwila pęknięcia" zdanie={() => zdanieChwili(model, pokaz, wybor)} chwile={chwilePekania(pokaz.przebieg)} podpis={() => tempo(pokaz)} onZgadnij={wybor === null ? zgadnij : undefined} />
+      ) : null}
       sterowanie={wynik.ok ? (ustawKamere) => (
-        <Ustawienia mapa={mapa} skala={skala} powiekszone={powiekszone} onPowiekszone={ustawPowiekszone} ustawKamere={ustawKamere} />
+        <Ustawienia
+          mapa={mapa} skala={skala} skrecenie={powiekszenieSkretu === null ? null : { kat: (najwieksza(pola.katSkrecenia) * 180) / Math.PI / 1000, skala: skalaSkretu }}
+          powiekszone={powiekszone} onPowiekszone={ustawPowiekszone} ustawKamere={ustawKamere}
+        />
       ) : undefined}
     />
   );
@@ -53,13 +95,31 @@ function przesun(z: Zaznaczenie, x: number, koniec: boolean): void {
   if (koniec) zakonczGest();
 }
 
-function useSkalaUgiecia(model: Parameters<typeof dobierzSkaleUgiecia>[0], pola: PolaStanu): number {
+const najwieksza = (t: ArrayLike<number>): number => Array.prototype.reduce.call(t, (m, v) => (Number.isFinite(v) ? Math.max(m as number, Math.abs(v as number)) : m), 0) as number;
+
+/** Powiększenie zmienia się dopiero po puszczeniu, bo inaczej większe obciążenie mogłoby wyglądać na mniejsze skręcenie. null = nic belki nie skręca. */
+function useSkalaSkretu(pola: PolaStanu): number | null {
+  const wRuchu = useProjekt((s) => s.gest !== null);
   const poprzednia = useRef<number | null>(null);
   return useMemo(() => {
-    const najwieksze = pola.ugiecie.reduce((m, v) => Math.max(m, Math.abs(v)), 0);
-    poprzednia.current = dobierzSkaleUgiecia(model, najwieksze, poprzednia.current);
+    const nowa = powiekszenieSkrecenia(pola.katSkrecenia);
+    if (!wRuchu || poprzednia.current === null || nowa === null) poprzednia.current = nowa;
     return poprzednia.current;
-  }, [model, pola]);
+  }, [pola, wRuchu]);
+}
+
+/** Escape w pytaniu i w trakcie filmu. `obsluz` mówi, czy klawisz zrobił swoje, bo inaczej zamyka panel albo grupę. */
+function useEscape(wlaczony: boolean, obsluz: () => boolean): void {
+  const biezace = useRef(obsluz);
+  useEffect(() => {
+    biezace.current = obsluz;
+  });
+  useEffect(() => {
+    if (!wlaczony) return;
+    const naKlawisz = (e: KeyboardEvent) => { if (e.key === 'Escape' && biezace.current()) e.preventDefault(); };
+    window.addEventListener('keydown', naKlawisz, true);
+    return () => window.removeEventListener('keydown', naKlawisz, true);
+  }, [wlaczony]);
 }
 
 function polaZerowe(projekt: Projekt, n: number): PolaStanu {

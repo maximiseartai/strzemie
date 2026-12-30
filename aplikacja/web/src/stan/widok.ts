@@ -44,6 +44,8 @@ interface StanWidoku {
   /** Czy belka 3D jest przecięta w miejscu przekroju. */
   ciecie: boolean;
   pekniecie: Pekniecie | null;
+  /** Belka zaraz pęknie, a użytkownik ma wskazać gdzie. `x` to miejsce pod kursorem, m. */
+  pytanie: { x: number | null } | null;
 }
 
 export const useWidok = create<StanWidoku>(() => ({
@@ -59,6 +61,7 @@ export const useWidok = create<StanWidoku>(() => ({
   zaznaczenie: null,
   ciecie: false,
   pekniecie: null,
+  pytanie: null,
 }));
 
 /** Na telefonie pod bryłą jest jedno miejsce, więc otwarcie jednej rzeczy zamyka drugą. */

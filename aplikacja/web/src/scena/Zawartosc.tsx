@@ -1,8 +1,9 @@
 /** Obiekty trójwymiarowe. Geometria zależy od belki i zbrojenia, a obciążenie zmienia tylko uniformy i tablicę pól. */
-import { memo, useEffect, useLayoutEffect, useMemo } from 'react';
+import { memo, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { useThree } from '@react-three/fiber';
-import { type BufferGeometry, InstancedBufferAttribute, InstancedMesh, type Material, Matrix4, PlaneGeometry, type Vector3 } from 'three';
+import { BufferAttribute, BufferGeometry, type Group, InstancedBufferAttribute, InstancedMesh, type Material, Matrix4, PlaneGeometry, type Vector3 } from 'three';
 import type { Model, StanPrzekroju } from '@strzemie/silnik';
+import type { Pokaz } from '../stan/pokaz.ts';
 import type { IdMapy } from '../stan/widok.ts';
 import { naHex } from '../ui/kolor.ts';
 import {
@@ -13,9 +14,12 @@ import type { Zaslonieta } from './kadr.ts';
 import { Kamera } from './Kamera.tsx';
 import { NAPREZENIA, skalaPrzekroju, type Wytrzymalosci } from './mapy.ts';
 import type { Most } from './most.ts';
-import { wysokoscPodpor, type Egzemplarz, type Element, type Wyposazenie } from './obciazenia.ts';
+import type { Egzemplarz, Element, Wyposazenie } from './obciazenia.ts';
+import { Ruch } from './Ruch.tsx';
+import { wstegiRys, type Rysa } from './rysy.ts';
 import { BEZ_CIECIA, naOklab, PROBKI_PRZEKROJU, type Zasoby } from './shadery.ts';
 import type { Strzemiona } from './wskazanie.ts';
+import { POZA_STREFAMI } from './zbrojenie.ts';
 
 export interface PropsZawartosci {
   most: Most;
@@ -26,6 +30,14 @@ export interface PropsZawartosci {
   wyposazenie: Wyposazenie;
   mapa: IdMapy;
   skala: number;
+  skalaSkretu: number;
+  rysy: readonly Rysa[];
+  /** Nieprzezroczysty beton zamiast szkła, bez kolorów mapy. */
+  pelny: boolean;
+  /** Pękająca belka. null = belka jest cała. */
+  pokaz: Pokaz | null;
+  /** Odległość od spodu belki do podłogi, m. */
+  podloga: number;
   x: number;
   przeciety: boolean;
   przekroj: StanPrzekroju | null;
@@ -94,16 +106,28 @@ export const Zawartosc = memo(function Zawartosc(p: PropsZawartosci) {
   useEffect(() => void gl.compileAsync(scene, camera), [gl, scene, camera]);
   // Każda zmiana danych to dokładnie jedna nowa klatka.
   useLayoutEffect(() => invalidate());
+  const cala = useRef<Group>(null);
+  const zbrojenie = useRef<Group>(null);
   return (
     <>
-      <Kamera most={most} model={model} x={x} przeciety={p.przeciety} zaslonieta={p.zaslonieta} />
-      <Beton model={model} zasoby={zasoby} />
-      <Prety model={model} zasoby={zasoby} przeciety={p.przeciety} />
-      {p.strzemiona.map((s) => <StrzemionaTypu key={`${s.srednica}/${s.ramiona}`} s={s} zasoby={zasoby} />)}
+      <Kamera most={most} model={model} x={x} przeciety={p.przeciety} zaslonieta={p.zaslonieta} podloga={p.podloga} />
+      <Ruch
+        most={most} zasoby={zasoby} model={model} dane={p.dane} skala={p.skala} skalaSkretu={p.skalaSkretu} pelny={p.pelny}
+        pokaz={p.pokaz} rysy={p.rysy} podloga={p.podloga} cala={cala} zbrojenie={zbrojenie}
+      />
+      <group ref={cala}>
+        <Beton model={model} zasoby={zasoby} />
+        <RysyBelki model={model} zasoby={zasoby} rysy={p.rysy} />
+        <group ref={zbrojenie}>
+          <Prety model={model} zasoby={zasoby} przeciety={p.przeciety} />
+          {p.strzemiona.map((s) => <StrzemionaTypu key={`${s.srednica}/${s.ramiona}`} s={s} zasoby={zasoby} />)}
+        </group>
+      </group>
+      <Przygotowane zasoby={zasoby} />
       <Przekroj model={model} zasoby={zasoby} przeciety={p.przeciety} zRamka={p.zRamka} />
       <WyposazenieBelki w={p.wyposazenie} zasoby={zasoby} />
       {/* Z bliska rozmyty cień zajmowałby pół obrazu i urywał się na jego brzegu. */}
-      {p.przeciety ? null : <Cien model={model} zasoby={zasoby} />}
+      {p.przeciety ? null : <Cien model={model} zasoby={zasoby} podloga={p.podloga} />}
     </>
   );
 });
@@ -115,8 +139,8 @@ const KOLORY_SCENY = {
   uChwyt: 'var(--chwyt)', uChwytMocny: 'color-mix(in oklab, var(--chwyt) 50%, var(--tekst))', uCien: 'var(--tekst)',
 } as const;
 
-function useUniformy({ zasoby, model, dane, mapa, skala, x, przeciety, przekroj, wytrzymalosci }: PropsZawartosci) {
-  const { uniformy: u, pola, rozklad } = zasoby;
+function useUniformy({ zasoby, model, mapa, x, przeciety, przekroj, wytrzymalosci }: PropsZawartosci) {
+  const { uniformy: u, rozklad } = zasoby;
   const { width, height } = useThree((s) => s.size);
 
   useLayoutEffect(() => {
@@ -126,11 +150,6 @@ function useUniformy({ zasoby, model, dane, mapa, skala, x, przeciety, przekroj,
     NAPREZENIA.forEach((k, i) => naOklab(naHex(k), u.uNaprezenia.value[i]));
     skalaPrzekroju(mapa, model)?.kolory.forEach((k, i) => naOklab(naHex(k), u.uMapa.value[i]));
   }, [u, mapa, model]);
-
-  useLayoutEffect(() => {
-    pola.image.data = dane;
-    pola.needsUpdate = true;
-  }, [pola, dane]);
 
   useLayoutEffect(() => {
     const { geometria, projekt } = model;
@@ -146,13 +165,12 @@ function useUniformy({ zasoby, model, dane, mapa, skala, x, przeciety, przekroj,
   }, [u, model, wytrzymalosci]);
 
   useLayoutEffect(() => {
-    u.uSkala.value = skala;
     u.uX.value = x;
     u.uCiecie.value = przeciety ? x : BEZ_CIECIA;
     u.uTryb.value = { brak: 0, wytezenie: 1, ugiecie: 1, rysy: 1, betonNaprezenia: 2, stalNaprezenia: 3 }[mapa];
-    u.uSilaRys.value = mapa === 'rysy' ? 1 : 0.6;
+    u.uSilaRys.value = mapa === 'rysy' ? 1 : 0.75;
     u.uEkran.value.set(width, height);
-  }, [u, skala, x, przeciety, mapa, width, height]);
+  }, [u, x, przeciety, mapa, width, height]);
 
   useLayoutEffect(() => {
     const t = rozklad.image.data as Float32Array;
@@ -180,6 +198,31 @@ const Beton = memo(function Beton({ model, zasoby }: { model: Model; zasoby: Zas
       <mesh geometry={bryla} material={zasoby.materialy.betonPrzod} frustumCulled={false} renderOrder={2} dispose={null} />
       <lineSegments geometry={krawedzie} material={zasoby.materialy.krawedzie} frustumCulled={false} renderOrder={3} dispose={null} />
     </>
+  );
+});
+
+const RysyBelki = memo(function RysyBelki({ model, zasoby, rysy }: { model: Model; zasoby: Zasoby; rysy: readonly Rysa[] }) {
+  const { przekroj, zbrojenie } = model.projekt;
+  const geometria = useZwalniane(() => {
+    const w = wstegiRys(model, rysy);
+    const g = new BufferGeometry();
+    g.setAttribute('position', new BufferAttribute(w.position, 3));
+    g.setAttribute('normal', new BufferAttribute(w.normal, 3));
+    g.setAttribute('aKier', new BufferAttribute(w.aKier, 3));
+    g.setAttribute('aRysa', new BufferAttribute(w.aRysa, 4));
+    g.setIndex(new BufferAttribute(w.indeksy, 1));
+    return g;
+  }, [rysy, przekroj, zbrojenie]);
+  return <mesh geometry={geometria} material={zasoby.materialy.rysy} frustumCulled={false} renderOrder={4} dispose={null} />;
+});
+
+/** Materiały pękniętej belki czekają gotowe. Bez tego pierwsze pęknięcie zatrzymałoby obraz na czas ich kompilacji. */
+const Przygotowane = memo(function Przygotowane({ zasoby }: { zasoby: Zasoby }) {
+  const pusta = useZwalniane(() => new BufferGeometry(), []);
+  return (
+    <group visible={false}>
+      {Object.values(zasoby.rozpad).map((m) => <mesh key={m.uuid} geometry={pusta} material={m} dispose={null} />)}
+    </group>
   );
 });
 
@@ -214,7 +257,7 @@ const Prety = memo(function Prety({ model, zasoby, przeciety }: { model: Model; 
 });
 
 const StrzemionaTypu = memo(function StrzemionaTypu({ s, zasoby }: { s: Strzemiona; zasoby: Zasoby }) {
-  const material = useZwalniane(() => zasoby.materialStrzemion(s.srednica), [zasoby, s.srednica]);
+  const material = useZwalniane(() => zasoby.materialStrzemion(s.srednica, s.strefa[0] === POZA_STREFAMI), [zasoby, s.srednica, s.strefa[0] === POZA_STREFAMI]);
   const dane = useMemo<DaneEgzemplarzy>(() => ({
     macierze: s.x.map((x) => new Matrix4().makeTranslation(x, 0, 0)),
     atrybuty: [['aNumer', 1, s.x.map((_, i) => s.odNumeru + i)], ['aStrefa', 1, s.strefa]],
@@ -277,15 +320,13 @@ const WyposazenieBelki = memo(function WyposazenieBelki({ w, zasoby }: { w: Wypo
   );
 });
 
-const Cien = memo(function Cien({ model, zasoby }: { model: Model; zasoby: Zasoby }) {
+const Cien = memo(function Cien({ model, zasoby, podloga: H }: { model: Model; zasoby: Zasoby; podloga: number }) {
   const L = model.projekt.belka.dlugosc;
-  const H = wysokoscPodpor(model);
   const h = model.geometria.h / 1000;
   const b = Math.max(...model.geometria.pasma.map((q) => q.b)) / 2000;
   const { podpory } = model.projekt.belka;
-  const { uCienBelki, uStopy, uIleStop } = zasoby.uniformy;
+  const { uStopy, uIleStop } = zasoby.uniformy;
   useLayoutEffect(() => {
-    uCienBelki.value.set(b, 0.75 * H);
     uIleStop.value = podpory.length;
     podpory.forEach((p, i) => {
       const naKoncu = p.rodzaj === 'utwierdzenie' && (p.x === 0 || p.x === L);
