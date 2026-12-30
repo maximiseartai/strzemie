@@ -2,6 +2,7 @@
 import { wPunkciePlyty, wPunkcieTarczy } from './pole.ts';
 import { policzPlyte, stanPlyty, type PoliczonaPlyta } from './plyta.ts';
 import type { Plyta, Powierzchnia, Punkt, Tarcza } from './schemat.ts';
+import type { Siatka } from './siatka/index.ts';
 import { policzTarcze, stanTarczy, type NiePoliczona, type OpcjeObliczen, type PoliczonaTarcza } from './tarcza.ts';
 
 export function policz(p: Tarcza, opcje?: OpcjeObliczen): PoliczonaTarcza | NiePoliczona;
@@ -19,16 +20,16 @@ export function mnoznikiKombinacji({ przypadki, kombinacje }: Pick<Powierzchnia,
   return przypadki.map((p) => mnozniki[p.id] ?? 0);
 }
 
-export interface WartoscNaSiatce { trojkatow: number; wartosc: number }
+export interface WartoscNaSiatce { trojkatow: number; wartosc: number; /** Do pokazania, na czym ta liczba stoi. */ siatka: Siatka }
 
 /**
  * Ta sama wielkość w tym samym miejscu na coraz gęstszych siatkach: MPa największego naprężenia głównego albo kNm/m największego momentu głównego.
  * Tam, gdzie wynik jest prawdziwy, liczby się nie zmieniają. Pod siłą w punkcie i we wklęsłym narożu rosną bez końca.
- * Trwa kilkaset milisekund, więc tylko na żądanie. `null` poza betonem albo gdy powierzchnia nie stoi.
+ * Trwa kilkaset milisekund, więc tylko na żądanie. `gestosci` od najrzadszej, jak w `OpcjeObliczen`. `null` poza betonem albo gdy powierzchnia nie stoi.
  */
-export function zaleznoscOdSiatki(p: Powierzchnia, mnozniki: readonly number[], miejsce: Punkt): WartoscNaSiatce[] | null {
+export function zaleznoscOdSiatki(p: Powierzchnia, mnozniki: readonly number[], miejsce: Punkt, gestosci: readonly number[] = [1, 2, 4]): WartoscNaSiatce[] | null {
   const wynik: WartoscNaSiatce[] = [];
-  for (const gestosc of [1, 2, 4]) {
+  for (const gestosc of gestosci) {
     const w = policz(p, { gestosc });
     if (!w.ok) return null;
     let glowne: [number, number];
@@ -42,7 +43,7 @@ export function zaleznoscOdSiatki(p: Powierzchnia, mnozniki: readonly number[], 
       const [srodek, promien] = [(v.Mx + v.My) / 2, Math.hypot((v.Mx - v.My) / 2, v.Mxy)];
       glowne = [srodek + promien, srodek - promien];
     }
-    wynik.push({ trojkatow: w.siatka.trojkaty.length / 3, wartosc: Math.abs(glowne[0]) > Math.abs(glowne[1]) ? glowne[0] : glowne[1] });
+    wynik.push({ siatka: w.siatka, trojkatow: w.siatka.trojkaty.length / 3, wartosc: Math.abs(glowne[0]) > Math.abs(glowne[1]) ? glowne[0] : glowne[1] });
   }
   return wynik;
 }

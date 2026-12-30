@@ -10,6 +10,7 @@
   },
   "dependencies": {
     "@hono/node-server": "^2.2.0",
+    "@strzemie/dokumenty": "*",
     "@strzemie/silnik": "*",
     "@strzemie/strop": "*",
     "@strzemie/uklady": "*",

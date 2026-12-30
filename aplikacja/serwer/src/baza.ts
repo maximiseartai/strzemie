@@ -1,9 +1,7 @@
 /** Zapis projektów i zestawów przykładów w SQLite. Jedyny właściciel bazy, reszta serwera widzi tylko funkcje `Magazyn`. */
 import { DatabaseSync } from 'node:sqlite';
 import { randomUUID } from 'node:crypto';
-import type { Projekt } from '@strzemie/silnik';
-import { wczytajDokument, type Teczka } from '@strzemie/strop';
-import type { Uklad } from '@strzemie/uklady';
+import { wczytajTresc, type Tresc } from '@strzemie/dokumenty';
 import { jsonNaZestaw, FORMATY, type IdZakresu, type Zestaw } from '@strzemie/zestaw';
 
 export interface WpisListy {
@@ -13,12 +11,8 @@ export interface WpisListy {
   zmieniono: string;
 }
 
-/** Belka, konstrukcja z prętów albo strop. Leżą w jednej tabeli, a rozpoznaje je `wczytajDokument`. */
-export type Tresc = Projekt | Uklad | Teczka;
-export const wczytajTresc = (json: unknown): Tresc => {
-  const d = wczytajDokument(json);
-  return d.rodzaj === 'uklad' ? d.uklad : d.rodzaj === 'teczka' ? d.teczka : d.projekt;
-};
+/** Wszystkie dokumenty leżą w jednej tabeli, a rozpoznaje je `wczytajTresc`. */
+export { wczytajTresc, type Tresc };
 
 export interface ZapisanyProjekt extends WpisListy {
   projekt: Tresc;

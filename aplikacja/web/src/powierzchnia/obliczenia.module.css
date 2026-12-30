@@ -1,0 +1,26 @@
+.tabela {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+.tabela th,
+.tabela td {
+  padding: var(--o-1) var(--o-2) var(--o-1) 0;
+  text-align: right;
+}
+.tabela th:first-child {
+  text-align: left;
+}
+.tabela thead th {
+  color: var(--tekst-2);
+  font-weight: 400;
+}
+.tabela tbody th {
+  font-weight: 400;
+}
+.tabela tbody tr {
+  border-top: 1px solid color-mix(in oklab, var(--tekst) 15%, var(--tlo));
+}
+.tabela [data-zle] {
+  color: var(--zle);
+}

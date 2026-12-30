@@ -172,7 +172,7 @@ Na telefonie widoki są na dole, drukowanie w menu pod nazwą belki, a pod brył
 
 Podstawa: [research/24](../research/24-rysowanie-konstrukcji.md). Katalog `uklad/`.
 
-- **Start.** Pierwsze uruchomienie i „Nowa konstrukcja” w menu pytają „Co chcesz policzyć?”. Karta otwiera gotową konstrukcję, którą od razu można zmieniać, a „Narysuj sam” pustą kartkę z piórem w ręku. Kto ma już zapisaną belkę, zaczyna od niej jak dotąd. Płyta i tarcza dostaną karty w tym samym miejscu: `KARTY` w `uklad/Start.tsx`.
+- **Start.** Pierwsze uruchomienie i „Nowa konstrukcja” w menu pytają „Co chcesz policzyć?”. Karta otwiera gotową konstrukcję, którą od razu można zmieniać, a „Narysuj sam” pustą kartkę z piórem w ręku. Kto ma już zapisaną belkę, zaczyna od niej jak dotąd. Ściana i płyta mają karty w tym samym miejscu: `KARTY` w `uklad/Start.tsx`.
 - **Pióro.** Klik zaczyna pręt, klik go kończy i zaczyna następny. Ciąg zamyka się sam na istniejącym węźle albo pręcie. W trakcie rysowania wystarczy wpisać długość. Kto zacznie na pręcie, dzieli go węzłem.
 - **Liczby na rysunku.** Wymiar, wartość siły i obciążenia poprawia się tam, gdzie stoją. Zmiana wymiaru rozsuwa całą konstrukcję, a nie wydłuża jeden pręt na ukos.
 - **Przegub ma stronę.** Klik bliżej końca pręta wstawia przegub tylko w tym pręcie, klik w węzeł we wszystkich.
@@ -231,6 +231,24 @@ Podstawa: [STROP.md](STROP.md) i [research/22c](../research/22c-studia-konstrukc
 - **Strzałka reakcji** zaznaczonej sztuki jest uchwytem. Pociągnięta na inny element opiera na nim podporę. Element, na którym nie da się oprzeć, się nie podświetla. Bez myszy to samo robi lista przy podporze.
 - **Na telefonie** zaznaczona rzecz staje przed listą, a zestawienie zajmuje cały ekran.
 
+### Ściana i płyta
+
+Katalog `powierzchnia/`, silnik: [POWIERZCHNIE.md](POWIERZCHNIE.md). Podstawa: [research/24](../research/24-rysowanie-konstrukcji.md), rozdział 9, i narzędzia obejrzane przed budową (Awatif, QuickerStrut&Tie, Elementarium, AutoCalcs). Żadne nie pokazuje drogi siły przy przesuwaniu okna, więc to ona jest głównym obrazem.
+
+- **Nitki.** Cała siła to 20 nitek, każda niesie tyle samo, a zdanie na górze mówi ile. Pod podporą stoi reakcja i liczba nitek, które do niej doszły, więc rachunek da się sprawdzić palcem. Wskazana podpora albo obciążenie zostawia wyraźne tylko swoje nitki. Siła w bok płynie przerywanymi i ma własny wiersz pod podporą.
+- **Ruch raz.** Po otwarciu i po każdej zmianie siła raz spływa po nitkach. Nie powtarza się sama, a przy `prefers-reduced-motion` jej nie ma.
+- **Kratownica** to drugi obraz tej samej ściany: ściskanie i rozciąganie dwoma kolorami programu, grubość to siła, na ściągu od razu pręty, a na górze kilogramy stali. Gdy ktoś ciągnie okno, znowu płyną nitki, a po puszczeniu wraca kratownica dla nowego kształtu. Pręty słabsze niż 5% największej siły są cienkie i bez liczby, a pasek mówi, ile ich jest.
+- **Węzeł w ręku** bierze ze sobą cały poziomy pas albo pionowy wieszak, bo tak kładzie się zbrojenie i tak kratownica zostaje w równowadze. Alt rusza tylko jeden węzeł. Gdy równowagi brakuje i wystarczy do niej jeden pręt, przycisk go dodaje. Podpowiedź trafia do dokumentu dopiero wtedy, gdy ktoś ją zmieni.
+- **Kilka obciążeń zmiennych.** Liczby na prętach to największe siły ze wszystkich kombinacji. Gdy w którejś kratownica nie stoi, zdanie mówi, bez którego obciążenia, i że ściągi tego układu nie obejmują, a gdy wystarczy jeden pręt, przycisk go dodaje.
+- **Pióro.** Drugi róg na ukos daje prostokąt, a w tym samym poziomie albo pionie zaczyna obrys róg po rogu. Ten sam gest w środku wycina okno, a przeciągnięty przez krawędź drzwi. „5,4 3” z klawiatury to prostokąt. Na kartce ze „Narysuj sam” zaczyna się ścianę, a gdy patrzy się z góry, płytę.
+- **Okno** opiera się o krawędź i ślizga po niej, zamiast się zatrzymać. Do brzegu zostaje zawsze 10 cm betonu.
+- **Kształt nie czeka.** Obrys, okno i węzeł idą za ręką w tej samej klatce, a wynik z wątku dogania je w następnej. Na wolnym komputerze siatka jest w trakcie ciągnięcia rzadsza.
+- **Płyta** zaczyna się z ukosa, wygięta, z liniami na powierzchni, bo bez nich nie widać, że się ugięła. „Naroża trzymane” pokazuje siły, które je trzymają, a „Tylko leżą” ich uniesienie. Kolor mówi, jak duży jest moment, a podpis, czy rozciąga dół, czy górę.
+- **Pręty płyty** stoją w prawdziwym rozstawie, a po jednym w każdym kierunku jest pogrubiony i opisany: „⌀10 co 150”.
+- **Siła w punkcie.** Trzy wycinki prawdziwej siatki i trzy rosnące liczby pod tytułem „Szczyt pod siłą nic nie znaczy”. Przycisk stawia siłę na polu 200 × 200 mm i te same trzy liczby przestają rosnąć.
+- **Wykresy** to jedna kreska przez ścianę albo płytę, a na niej rozkład naprężenia albo momentu. **Obliczenia** prowadzą przez kratownicę albo przez momenty w najgorszym miejscu. Próby nie ma, bo silnik liczy bez rys.
+- **Czego nie sprawdzamy**, mówi zdanie pod odpowiedzią: rys i zakotwienia ściągów w ścianie, rys, przebicia i ścinania w płycie. O ścianie ani o płycie nigdy nie mówimy „wytrzyma”.
+
 ### Klawiatura
 
 | Klawisz | Działanie |
@@ -274,6 +292,18 @@ Na stropie:
 | Enter | otwiera zaznaczoną sztukę |
 | Delete | usuwa zaznaczony element |
 | Esc | przerywa gest, zdejmuje siłę albo zaznaczenie, a w otwartym żebrze wraca do stropu |
+
+Na ścianie i płycie:
+
+| Klawisz | Działanie |
+| --- | --- |
+| R, U, S, Q | obrys albo otwór, podpora, siła, obciążenie |
+| T | pręt kratownicy, gdy ją widać |
+| cyfra | wymiary rysowanego kształtu albo wartość zaznaczonego obciążenia |
+| strzałki | zaznaczone okno albo węzeł o 10 cm, z Shift 50 cm, z Alt 1 cm |
+| Alt w trakcie ciągnięcia | bez przyciągania, a w kratownicy sam jeden węzeł |
+| K, M, O, D | kształt, materiały, obciążenia, podpory i otwory |
+| Delete, Esc | jak w konstrukcji |
 
 Nawiasy i cyfry czyta się z miejsca klawisza, bo na części polskich układów wymagają Alt.
 Tab przechodzi przez etykiety obciążeń, podpór i przegubów na bryle: strzałki przesuwają (Shift 0,5 m, Alt 1 cm), Enter otwiera edycję, Delete usuwa. Enter na uchwycie otwiera przekrój.
@@ -388,6 +418,19 @@ Strop:
 | Na czym się opiera, Usuń | lewy, przy zaznaczonej sztuce | `trash-2` |
 | Przekazywanie sił: reakcja albo pasmo, zajęcia albo jeden układ | lewy, ostatni wiersz | własny `sily` |
 
+Ściana i płyta:
+
+| Funkcja | Miejsce | Znak |
+| --- | --- | --- |
+| Droga siły, Kratownica | lewy, pod odpowiedzią | własny `nitki`, `krata` |
+| Ugięcie, Momenty, Pręty | lewy, pod odpowiedzią | własne `ugiecie`, `wykresy`, `prety` |
+| Naroża trzymane albo leżące, Wzdłuż x albo y, Dołem albo Górą | lewy, pod wyborem obrazu | bez znaku, to przełącznik |
+| Otwór, Podpora, Siła, Obciążenie, Pręt | lewy | własny `obrys` i znaki z konstrukcji |
+| Podpowiedz od nowa | lewy, gdy ktoś zmienił kratownicę | `rotate-ccw` |
+| Postaw na dwóch słupach, Podeprzyj na obwodzie, Zablokuj w poziomie, Dodaj pręt | lewy, następny krok | `podpora`, `lock`, `pret` |
+| Okrągły, Prostokątny | lewy, zaznaczony otwór | `circle`, `square` |
+| Kolory na ścianie, Patrz | prawy, `Widok` | jak w konstrukcji |
+
 ## Strony i widoki
 
 Strop ma trzy widoki: Rzut, 3D i Obliczenia. Konstrukcja z prętów ma dwa widoki: 3D i Wykresy, a stopa trzy, bo ma też własne Obliczenia. Słup ma wszystkie cztery, tak jak belka. W konstrukcji Próba i Obliczenia należą do otwartego pręta, a `Drukuj` tylko do belki. Które widoki ma otwarta rzecz, mówi `zakladkiKonstrukcji` w `powloka/widoki.ts`. „Znajdź belkę” i „Porównaj z innym wynikiem” liczą belkę, która stoi sama, więc przy konstrukcji i jej ryglu ich nie ma.
@@ -454,6 +497,7 @@ Zakres obliczeń, czyli czego program nie sprawdza, stoi tylko w drukowanej notc
 
 | Rzecz | Miejsce |
 | --- | --- |
+| Nowy rodzaj zapisywanego dokumentu | `RODZAJE` w `pakiety/dokumenty`, słowa w `stan/slowa.ts`, a na ekranie `stan/dokument.ts` i `powloka/index.tsx` |
 | Nowa zakładka albo strona | `powloka/widoki.ts`, a stronę także w menu w `powloka/Naglowek.tsx`. Strona zwraca `ZPaskami` z `powloka/Paski.tsx`: jej pytanie i odpowiedź idą do lewego paska, reszta na środek. Moduł z polem `pusty` nie ma wejścia, po zbudowaniu widoku pole się usuwa |
 | Nowa metoda z mechaniki budowli | Kroki bez ekranu w `pakiety/metody`, a na ekranie pozycja w `METODY` i lista `KrokMetody` w `przemieszczenia/` |
 | Nowy przycisk | `Przycisk` z `ui/`, zawsze ze znakiem. Kilka obok siebie w `Przyciski` |
@@ -470,7 +514,7 @@ Zakres obliczeń, czyli czego program nie sprawdza, stoi tylko w drukowanej notc
 | Obciążenie ze stropu | `strop/`: warstwy i użytkowanie zamieniają się w zwykłe obciążenia belki, a na liście są jednym wierszem |
 | Rama, słup albo stopa w zadaniu | Wpis w `ELEMENTY` w `pakiety/zadania`, opis w [ZADANIA.md](ZADANIA.md), a na ekranie jej rysunek i fakty na kartkę obok `zadania/Rysunek.tsx` i `zadania/karta.ts` |
 | Obliczenie dłuższe niż klatka | Wątek: pęknięcie w `stan/liczydlo.ts`, przegląd belek na kilku wątkach w `znajdz/praca.ts`, reszta w `uniesie/usePraca.ts`. Ekran pokazuje poprzedni wynik, aż przyjdzie nowy. Wątek, którego nie potrzebuje pierwszy ekran, rusza przy pierwszym użyciu, a jego kod wchodzi do pliku widoku (`?worker&inline`), żeby działał bez serwera |
-| Nowy rodzaj konstrukcji, na przykład płyta | Karta w `KARTY` w `uklad/Start.tsx`, pole `rodzaj` w dokumencie, `Tresc` i `otworzTresc` w `stan/dokument.ts`, ekran obok `EkranKonstrukcji` w `powloka/index.tsx` |
+| Nowy rodzaj konstrukcji | Karta w `KARTY` w `uklad/Start.tsx`, pole `rodzaj` w dokumencie, `otworzTresc` w `stan/dokument.ts`, ekran obok `EkranKonstrukcji` w `powloka/index.tsx` |
 | Ekran słupa albo stopy w stropie | `EKRANY` w `teczka/ekrany.ts`. Dostaje dokument, siły w trzech zestawach i powrót. `null` = strop pokazuje same siły. Nośność na liście to `sprawdzElement` w `pakiety/strop` |
 | Element, który otwiera się jak belka, a nią nie jest | `OtwartyPret` w `stan/uklad.ts`: własne `analizuj`, własne pola w `grupy` i rodzaje obciążeń, których nie przyjmuje |
 | Gotowa konstrukcja do wyboru | `ZACZATKI` w `uklad/zaczatki.ts`. Obrazek karty powstaje z niej sam |
@@ -492,6 +536,7 @@ Zakres obliczeń, czyli czego program nie sprawdza, stoi tylko w drukowanej notc
 | `slup/` | słup: bryła z siłą, krzywa M-N, przekrój z prętami do ciągnięcia, trzy długości wyboczeniowe, próba i obliczenia. `model.ts` zmienia dokument, `wynik.ts` pamięta rachunek, `prety.ts` zamienia ruch pręta na zbrojenie |
 | `stopa/` | stopa i ława: bryła z naciskiem gruntu, rzut, przekrój, przebicie, dobór i obliczenia. `model.ts` zmienia dokument, `ruchy.ts` mówi, co znaczy pociągnięcie każdej rzeczy, `przestrzen.ts` ma wspólne punkty bryły i uchwytów |
 | `teczka/` | strop: rzut z liniami, bryły z drogą siły, lista elementów i zestawienie sił. `geometria.ts` układa bryły i strumień, `linie.ts` i `polaczenia.ts` zmieniają dokument czystymi funkcjami, `elementy.ts` zamienia płytę i żebro na belkę i z powrotem, `sprawdzanie.ts` pilnuje sprawdzeń w tle |
+| `powierzchnia/` | ściana i płyta. `model.ts` zmienia dokument czystymi funkcjami, `licz.ts` liczy wszystko, co widać, w wątku z `pracownik.ts`, `rozmieszczenie.ts` mówi rysunkowi i ręce, gdzie co stoi, a `gesty.ts` zamienia ruch na zmiany |
 | `przekroj/`, `obliczenia/` | przekrój z naprężeniami i rdzeniem, ślad obliczeń i ugięcie w czasie |
 | `klocki/` | dowolny przekrój z klocków: układanie, rdzeń, naprężenia, dobór wymiaru |
 | `przyklady/`, `porownanie/` | galeria gotowych belek, porównanie kilku przekrojów |

@@ -2,7 +2,8 @@
  * Model kratownicowy ściany (strut and tie), PN-EN 1992-1-1, 5.6.4 i 6.5: siły w prętach, zbrojenie ściągów, naprężenia w krzyżulcach i węzłach.
  *
  * Kratownica nie musi być sztywna. Wystarczy, że jest w równowadze z tym jednym obciążeniem, i dlatego zwykły solver ram by ją odrzucił.
- * Gdy równowagi brakuje, wynik mówi, w którym węźle i jakiej siły.
+ * Gdy równowagi brakuje, wynik mówi, w którym węźle i jakiej siły. Przy kilku kombinacjach każdy pręt dostaje największą siłę ze wszystkich,
+ * w których kratownica stoi, a o pierwszej, w której nie stoi, wynik mówi osobno.
  */
 import type { Krok, Uwaga } from '@strzemie/silnik';
 import { rozwiazPelny } from '../mes/rownania.ts';
@@ -20,12 +21,12 @@ export interface PretKratownicy {
   do: string;
   /** m. */
   dlugosc: number;
-  /** kN, dodatnia = ściąg, ujemna = krzyżulec. */
+  /** kN, dodatnia = ściąg, ujemna = krzyżulec. Z kilku kombinacji największa co do wielkości. */
   N: number;
-  /** Zbrojenie ściągu, cm², i liczba prętów o średnicy z dokumentu. `null` przy krzyżulcu. */
-  sciag: { As: number; prety: number } | null;
+  /** Zbrojenie ściągu, cm², liczba prętów o średnicy z dokumentu i siła, kN, z której wyszły. `null`, gdy nic pręta nie rozciąga. */
+  sciag: { As: number; prety: number; sila: number } | null;
   /** Naprężenie krzyżulca w węższym końcu, MPa. `null`, gdy żaden koniec nie leży przy podporze ani pod siłą: tam beton ma miejsce, żeby się rozłożyć. */
-  krzyzulec: { szerokosc: number; sigma: number; granica: number; wytezenie: number; /** Siła, która rozpycha go w poprzek, kN, 6.5.3(3). */ rozrywanie: number } | null;
+  krzyzulec: { /** kN, ściskanie dodatnie. */ sila: number; szerokosc: number; sigma: number; granica: number; wytezenie: number; /** Siła, która rozpycha go w poprzek, kN, 6.5.3(3). */ rozrywanie: number } | null;
   /** O ile stopni pręt odchodzi od kierunku głównego w sprężystej ścianie. `null` bez pola naprężeń. */
   odchylenie: number | null;
 }
@@ -46,8 +47,10 @@ export interface WezelPoliczony extends Punkt {
 export interface PoliczonaKratownica {
   prety: PretKratownicy[];
   wezly: WezelPoliczony[];
-  /** Czy każdy węzeł jest w równowadze z dokładnością do 1% obciążenia. */
+  /** Czy każdy węzeł jest w równowadze z dokładnością do 1% obciążenia, w pierwszej kombinacji. */
   wRownowadze: boolean;
+  /** Mnożniki pierwszej z pozostałych kombinacji, w której równowagi brakuje. `null` = stoi we wszystkich. */
+  nieStoi: readonly number[] | null;
   /** Stal ściągów bez zakotwień, kg. Lepsza kratownica potrzebuje jej mniej. */
   masaSciagow: number;
   uwagi: Uwaga[];
@@ -92,7 +95,8 @@ function udzialy(miejsca: readonly number[], s: number): number[] {
 
 const PROBEK = 200;
 
-function przylozone(o: ObciazenieTarczy, m: number, k: Krawedz, wezly: readonly WezelKratownicy[], nr: readonly number[]): Przylozona[] {
+/** Przy mnożniku 1. */
+function przylozone(o: ObciazenieTarczy, k: Krawedz, wezly: readonly WezelKratownicy[], nr: readonly number[]): Przylozona[] {
   const [kx, ky] = kierunek(o.pochylenie);
   const [od, dokad] = zakresNaKrawedzi(o, k.dlugosc);
   const miejsca = nr.map((i) => rzut(wezly[i]!, k, [kx, ky]));
@@ -104,7 +108,7 @@ function przylozone(o: ObciazenieTarczy, m: number, k: Krawedz, wezly: readonly 
     udzialy(miejsca, od + t * (dokad - od)).forEach((v, j) => { sily[j]! += v * q * ds; });
   }
   const suma = sily.reduce((a, b) => a + b, 0);
-  return nr.map((wezel, j) => ({ wezel, x: m * sily[j]! * kx, y: m * sily[j]! * ky, a: suma === 0 ? 0 : Math.abs(sily[j]! / suma) * (dokad - od), krawedz: k }));
+  return nr.map((wezel, j) => ({ wezel, x: sily[j]! * kx, y: sily[j]! * ky, a: suma === 0 ? 0 : Math.abs(sily[j]! / suma) * (dokad - od), krawedz: k }));
 }
 
 /** Ciężar ściany na węzły: pionowe paski rozdzielone funkcjami dachowymi. */
@@ -126,36 +130,39 @@ function ciezarNaWezly(p: Tarcza, wezly: readonly WezelKratownicy[], nr: readonl
   return nr.map((wezel, j) => ({ wezel, y: -sily[j]! }));
 }
 
-/**
- * @param mnozniki przy każdym przypadku obciążenia, zwykle jedna z `kombinacjeSgn`
- * @param pole naprężenia w sprężystej ścianie w tej samej kombinacji. Mówią, czy beton w poprzek krzyżulca jest rozciągany, i jak daleko kratownica od nich odeszła
- */
-export function policzKratownice(p: Tarcza, mnozniki: readonly number[], { wezly, prety }: Kratownica, pole: PoleNaprezen | null = null): PoliczonaKratownica {
-  const n = wezly.length;
-  const krawedzie = new Map(krawedzieKsztaltu(p).map((k) => [k.id, k]));
-  const m = new Map(p.przypadki.map((v, i) => [v.id, mnozniki[i]!]));
-  const uwagi: Uwaga[] = [];
+/** Wszystko, co nie zależy od kombinacji: geometria prętów i to, jak każdy przypadek przechodzi na węzły przy mnożniku 1. */
+interface Szkielet {
+  p: Tarcza;
+  k: Kratownica;
+  krawedzie: ReadonlyMap<string, Krawedz>;
+  przypiete: (id: string) => number[];
+  nrWezla: ReadonlyMap<string, number>;
+  geometria: { a: number; b: number; l: number; c: number; s: number }[];
+  /** Obciążenia na węzłach i ciężar ściany, po numerze przypadku. */
+  sily: readonly (readonly Przylozona[])[];
+  ciezar: readonly (readonly { wezel: number; y: number }[])[];
+  /** Zdania o obciążeniach, których nikt nie przejmuje, po numerze przypadku. */
+  braki: readonly (readonly string[])[];
+}
+
+function szkielet(p: Tarcza, k: Kratownica): Szkielet {
+  const { wezly, prety } = k;
+  const krawedzie = new Map(krawedzieKsztaltu(p).map((q) => [q.id, q]));
   const przypiete = (id: string) => wezly.flatMap((w, i) => (w.na?.includes(id) ? [i] : []));
-
-  // --- Obciążenia ---
-  const F = new Float64Array(2 * n);
-  const naWezlach: Przylozona[] = [];
-  for (const o of p.obciazenia) {
-    if (m.get(o.przypadek) === 0) continue;
+  const braki: string[][] = p.przypadki.map(() => []);
+  const sily = p.przypadki.map((v, i) => p.obciazenia.filter((o) => o.przypadek === v.id).flatMap((o) => {
     const nr = przypiete(o.id);
-    if (nr.length === 0) { uwagi.push({ poziom: 'blad', pole: 'kratownica', tresc: `Żaden węzeł nie przejmuje obciążenia ${o.nazwa ?? o.id}.` }); continue; }
-    naWezlach.push(...przylozone(o, m.get(o.przypadek)!, krawedzie.get(o.krawedz)!, wezly, nr));
-  }
-  for (const v of naWezlach) { F[2 * v.wezel]! += v.x; F[2 * v.wezel + 1]! += v.y; }
-  const mnoznikCiezaru = p.przypadki.reduce((s, v, i) => s + (v.ciezarWlasny ? mnozniki[i]! : 0), 0);
-  if (mnoznikCiezaru !== 0) {
-    const nr = przypiete(CIEZAR);
-    if (nr.length === 0) uwagi.push({ poziom: 'blad', pole: 'kratownica', tresc: 'Żaden węzeł nie przejmuje ciężaru ściany.' });
-    else for (const v of ciezarNaWezly(p, wezly, nr)) F[2 * v.wezel + 1]! += mnoznikCiezaru * v.y;
-  }
-  const calosc = F.reduce((s, v) => s + Math.abs(v), 0);
-
-  // --- Siły w prętach ---
+    if (nr.length > 0) return przylozone(o, krawedzie.get(o.krawedz)!, wezly, nr);
+    braki[i]!.push(`Żaden węzeł nie przejmuje obciążenia ${o.nazwa ?? o.id}.`);
+    return [];
+  }));
+  const zCiezarem = przypiete(CIEZAR);
+  const ciezar = p.przypadki.map((v, i) => {
+    if (!v.ciezarWlasny) return [];
+    if (zCiezarem.length > 0) return ciezarNaWezly(p, wezly, zCiezarem);
+    braki[i]!.push('Żaden węzeł nie przejmuje ciężaru ściany.');
+    return [];
+  });
   const nrWezla = new Map(wezly.map((w, i) => [w.id, i]));
   const geometria = prety.map((r) => {
     const [a, b] = [nrWezla.get(r.od)!, nrWezla.get(r.do)!];
@@ -163,6 +170,37 @@ export function policzKratownice(p: Tarcza, mnozniki: readonly number[], { wezly
     const l = Math.max(Math.hypot(dx, dy), 1e-6);
     return { a, b, l, c: dx / l, s: dy / l };
   });
+  return { p, k, krawedzie, przypiete, nrWezla, geometria, sily, ciezar, braki };
+}
+
+/** Kratownica w jednej kombinacji. */
+interface Stan {
+  prety: PretKratownicy[];
+  wezly: WezelPoliczony[];
+  braki: string[];
+  /** Węzły, w których brakuje siły, i węzły, w których krzyżulec biegnie prawie wzdłuż ściągu. */
+  chwiejne: number[];
+  plaskie: number[];
+  /** Suma obciążeń na węzłach, kN. */
+  calosc: number;
+}
+
+/** @param wPoprzek naprężenie w poprzek pręta w połowie jego długości, dodatnie = beton jest rozciągany */
+function wKombinacji({ p, k: { wezly, prety }, krawedzie, przypiete, geometria, sily, ciezar, braki }: Szkielet, mnozniki: readonly number[], wPoprzek: (pret: number) => number): Stan {
+  const n = wezly.length;
+
+  // --- Obciążenia ---
+  const F = new Float64Array(2 * n);
+  const naWezlach: Przylozona[] = [];
+  mnozniki.forEach((m, i) => {
+    if (m === 0) return;
+    for (const v of sily[i]!) naWezlach.push({ ...v, x: m * v.x, y: m * v.y });
+    for (const v of ciezar[i]!) F[2 * v.wezel + 1]! += m * v.y;
+  });
+  for (const v of naWezlach) { F[2 * v.wezel]! += v.x; F[2 * v.wezel + 1]! += v.y; }
+  const calosc = F.reduce((s, v) => s + Math.abs(v), 0);
+
+  // --- Siły w prętach ---
   const trzymany = new Uint8Array(2 * n);
   for (const v of p.podpory) for (const i of przypiete(v.id)) { if (v.x !== 'wolny') trzymany[2 * i] = 1; if (v.y !== 'wolny') trzymany[2 * i + 1] = 1; }
   let N = prety.map(() => 0);
@@ -213,11 +251,12 @@ export function policzKratownice(p: Tarcza, mnozniki: readonly number[], { wezly
   const wyniki = prety.map((r, j): PretKratownicy => {
     const g = geometria[j]!;
     const sila = N[j]!;
-    const srodek = { x: (wezly[g.a]!.x + wezly[g.b]!.x) / 2, y: (wezly[g.a]!.y + wezly[g.b]!.y) / 2 };
-    const wspolne = { id: r.id, od: r.od, do: r.do, dlugosc: g.l, N: sila, odchylenie: odchylenie(pole, wezly[g.a]!, wezly[g.b]!, sila) };
-    if (sila >= 0) {
+    const wspolne = { id: r.id, od: r.od, do: r.do, dlugosc: g.l, N: sila, odchylenie: null };
+    // Pręt, w którym nic nie płynie, wychodzi z rachunku z resztką siły dowolnego znaku.
+    if (Math.abs(sila) <= NIEISTOTNA * calosc) return { ...wspolne, sciag: null, krzyzulec: null };
+    if (sila > 0) {
       const As = (10 * sila) / w.fyd;
-      return { ...wspolne, sciag: { As, prety: Math.ceil(As / ((Math.PI * p.zbrojenie.srednica ** 2) / 400) - 1e-9) }, krzyzulec: null };
+      return { ...wspolne, sciag: { As, prety: Math.ceil(As / ((Math.PI * p.zbrojenie.srednica ** 2) / 400) - 1e-9), sila }, krzyzulec: null };
     }
     let szerokosc = Infinity;
     let granicaWezla = Infinity;
@@ -226,45 +265,111 @@ export function policzKratownice(p: Tarcza, mnozniki: readonly number[], { wezly
       const k = krawedzDocisku[i];
       if (!v.docisk || !k) continue;
       const wzdluz = (q: { c: number; s: number }) => Math.abs(q.c * (k.b.x - k.a.x) + q.s * (k.b.y - k.a.y)) / k.dlugosc;
-      const wPoprzek = (q: { c: number; s: number }) => Math.sqrt(Math.max(0, 1 - wzdluz(q) ** 2));
+      const naKrawedz = (q: { c: number; s: number }) => Math.sqrt(Math.max(0, 1 - wzdluz(q) ** 2));
       // Kilka krzyżulców dzieli się dociskiem w stosunku tego, co na niego przenoszą.
-      const razem = przyWezle[i]!.reduce((s, q) => s + (N[q.r]! < 0 ? -N[q.r]! * wPoprzek(q) : 0), 0);
-      const udzial = razem > 0 ? (-sila * wPoprzek(g)) / razem : 1;
-      const a2 = udzial * v.docisk.a1 * wPoprzek(g) + v.docisk.u * wzdluz(g);
+      const razem = przyWezle[i]!.reduce((s, q) => s + (N[q.r]! < 0 ? -N[q.r]! * naKrawedz(q) : 0), 0);
+      const udzial = razem > 0 ? (-sila * naKrawedz(g)) / razem : 1;
+      const a2 = udzial * v.docisk.a1 * naKrawedz(g) + v.docisk.u * wzdluz(g);
       const sigma = (-1000 * sila) / (a2 * p.grubosc);
       v.docisk.sigma = Math.max(v.docisk.sigma, sigma);
       v.docisk.wytezenie = v.docisk.sigma / v.docisk.granica;
       if (a2 < szerokosc) { szerokosc = a2; granicaWezla = v.docisk.granica; }
     }
     if (szerokosc === Infinity) return { ...wspolne, sciag: null, krzyzulec: null };
-    const s = pole?.(srodek.x, srodek.y);
-    const wPoprzek = s ? s[0] * g.s ** 2 + s[1] * g.c ** 2 - 2 * s[2] * g.c * g.s : 1;
-    const granica = Math.min(granicaWezla, wPoprzek > 0 ? 0.6 * niPrim * w.fcd : w.fcd);
+    const granica = Math.min(granicaWezla, wPoprzek(j) > 0 ? 0.6 * niPrim * w.fcd : w.fcd);
     const sigma = (-1000 * sila) / (szerokosc * p.grubosc);
     const rozrywanie = (Math.max(0, 1 - (0.7 * szerokosc) / (500 * g.l)) * -sila) / 4;
-    return { ...wspolne, sciag: null, krzyzulec: { szerokosc, sigma, granica, wytezenie: sigma / granica, rozrywanie } };
+    return { ...wspolne, sciag: null, krzyzulec: { sila: -sila, szerokosc, sigma, granica, wytezenie: sigma / granica, rozrywanie } };
   });
 
-  // --- Co jest nie tak ---
-  const wRownowadze = uwagi.length === 0 && policzone.every((v) => Math.hypot(v.brakuje.x, v.brakuje.y) <= NIEZROWNOWAZONA * calosc);
-  const pl = (v: number) => String(Math.round(Math.abs(v))).replace('.', ',');
-  for (const v of policzone) {
-    if (Math.hypot(v.brakuje.x, v.brakuje.y) <= NIEZROWNOWAZONA * calosc) continue;
-    const [poziomo, pionowo] = [Math.abs(v.brakuje.x) > NIEZROWNOWAZONA * calosc / 2, Math.abs(v.brakuje.y) > NIEZROWNOWAZONA * calosc / 2];
-    const czego = [...(poziomo ? [`${pl(v.brakuje.x)} kN w ${v.brakuje.x > 0 ? 'prawo' : 'lewo'}`] : []), ...(pionowo ? [`${pl(v.brakuje.y)} kN w ${v.brakuje.y > 0 ? 'górę' : 'dół'}`] : [])].join(' i ');
-    uwagi.push({ poziom: 'blad', pole: `kratownica.wezly.${nrWezla.get(v.id)!}`, tresc: `Węzeł ${v.id} nie jest w równowadze, brakuje ${czego}. Przesuń go albo dodaj pręt.` });
+  const brakuje = policzone.flatMap((v, i) => (Math.hypot(v.brakuje.x, v.brakuje.y) > NIEZROWNOWAZONA * calosc ? [i] : []));
+  const plaskie = przyWezle.flatMap((lista, i) => (lista.some((k) => N[k.r]! < 0 && lista.some((t) => N[t.r]! > 0 && k.c * t.c + k.s * t.s > Math.cos((NAJPLASTSZY * Math.PI) / 180))) ? [i] : []));
+  return { prety: wyniki, wezly: policzone, braki: braki.flatMap((b, i) => (mnozniki[i] === 0 ? [] : b)), chwiejne: brakuje, plaskie, calosc };
+}
+
+/** W każdym pręcie i węźle zostaje to, co najgorsze. */
+function dolacz(naj: Stan, s: Stan): void {
+  s.prety.forEach((r, i) => {
+    const v = naj.prety[i]!;
+    if (Math.abs(r.N) > Math.abs(v.N)) v.N = r.N;
+    if (r.sciag && r.sciag.As > (v.sciag?.As ?? 0)) v.sciag = r.sciag;
+    if (r.krzyzulec && r.krzyzulec.wytezenie > (v.krzyzulec?.wytezenie ?? 0)) v.krzyzulec = r.krzyzulec;
+  });
+  s.wezly.forEach((w, i) => {
+    const v = naj.wezly[i]!;
+    if (w.docisk && w.docisk.wytezenie > (v.docisk?.wytezenie ?? 0)) [v.docisk, v.rodzaj] = [w.docisk, w.rodzaj];
+  });
+  naj.plaskie = [...new Set([...naj.plaskie, ...s.plaskie])];
+}
+
+/** Naprężenie w poprzek każdego pręta w połowie jego długości. Poza betonem dodatnie, czyli niekorzystne. */
+const wPoprzekPretow = (pole: PoleNaprezen, { k: { wezly }, geometria }: Szkielet): number[] => geometria.map(({ a, b, c, s }) => {
+  const v = pole((wezly[a]!.x + wezly[b]!.x) / 2, (wezly[a]!.y + wezly[b]!.y) / 2);
+  return v ? v[0] * s ** 2 + v[1] * c ** 2 - 2 * v[2] * c * s : 1;
+});
+
+/** Kratownica w jednej kombinacji. @param pole naprężenia w sprężystej ścianie w tej samej kombinacji. Mówią, czy beton w poprzek krzyżulca jest rozciągany, i jak daleko kratownica od nich odeszła */
+export function policzKratownice(p: Tarcza, mnozniki: readonly number[], k: Kratownica, pole: PoleNaprezen | null = null): PoliczonaKratownica {
+  const g = szkielet(p, k);
+  const wPoprzek = pole && wPoprzekPretow(pole, g);
+  return obwiednia(g, [mnozniki], pole, (j) => wPoprzek?.[j] ?? 1);
+}
+
+/**
+ * Ta sama kratownica we wszystkich kombinacjach naraz.
+ * @param kombinacje mnożniki przypadków, zwykle z `kombinacjeSgn`. Pierwsza jest tą, dla której kratownica powstała, więc jej brak równowagi jest błędem
+ * @param pola naprężenia w sprężystej ścianie od każdego przypadku osobno, przy mnożniku 1
+ */
+export function policzKratowniceWKombinacjach(p: Tarcza, kombinacje: readonly (readonly number[])[], k: Kratownica, pola: readonly PoleNaprezen[] | null = null): PoliczonaKratownica {
+  const g = szkielet(p, k);
+  // Punkt szuka swojego trójkąta raz na przypadek, a nie raz na kombinację.
+  const wPoprzek = pola?.map((f) => wPoprzekPretow(f, g));
+  return obwiednia(g, kombinacje, pola && zlozone(pola, kombinacje[0]!), (j, mnozniki) => wPoprzek?.reduce((s, v, i) => s + mnozniki[i]! * v[j]!, 0) ?? 1);
+}
+
+/** Naprężenia w kombinacji z naprężeń od pojedynczych przypadków. */
+const zlozone = (pola: readonly PoleNaprezen[], mnozniki: readonly number[]): PoleNaprezen => (x, y) => {
+  const razem: [number, number, number] = [0, 0, 0];
+  for (const [i, f] of pola.entries()) {
+    if (mnozniki[i] === 0) continue;
+    const s = f(x, y);
+    if (!s) return null;
+    for (let q = 0; q < 3; q++) razem[q]! += mnozniki[i]! * s[q]!;
   }
-  geometria.forEach(({ a, b }, j) => {
-    if (!wScianie(p, [...krawedzie.values()], wezly[a]!, wezly[b]!)) uwagi.push({ poziom: 'blad', pole: `kratownica.prety.${j}`, tresc: `Pręt między ${wezly[a]!.id} i ${wezly[b]!.id} wychodzi z betonu.` });
+  return razem;
+};
+
+function obwiednia(g: Szkielet, kombinacje: readonly (readonly number[])[], pole: PoleNaprezen | null, wPoprzek: (pret: number, mnozniki: readonly number[]) => number): PoliczonaKratownica {
+  const { p, k: { wezly } } = g;
+  const licz = (mnozniki: readonly number[]) => wKombinacji(g, mnozniki, (j) => wPoprzek(j, mnozniki));
+  const stan = licz(kombinacje[0]!);
+  const wRownowadze = stan.braki.length === 0 && stan.chwiejne.length === 0;
+  stan.prety.forEach((r, j) => { const { a, b } = g.geometria[j]!; r.odchylenie = odchylenie(pole, wezly[a]!, wezly[b]!, r.N); });
+  let nieStoi: readonly number[] | null = null;
+  if (wRownowadze) for (const m of kombinacje.slice(1)) {
+    const s = licz(m);
+    if (s.braki.length === 0 && s.chwiejne.length === 0) dolacz(stan, s);
+    else nieStoi ??= m;
+  }
+
+  // --- Co jest nie tak ---
+  const uwagi: Uwaga[] = stan.braki.map((tresc) => ({ poziom: 'blad', pole: 'kratownica', tresc }));
+  const pl = (v: number) => String(Math.round(Math.abs(v))).replace('.', ',');
+  for (const i of stan.chwiejne) {
+    const v = stan.wezly[i]!.brakuje;
+    const prog = (NIEZROWNOWAZONA * stan.calosc) / 2;
+    const [poziomo, pionowo] = [Math.abs(v.x) > prog, Math.abs(v.y) > prog];
+    const czego = [...(poziomo ? [`${pl(v.x)} kN w ${v.x > 0 ? 'prawo' : 'lewo'}`] : []), ...(pionowo ? [`${pl(v.y)} kN w ${v.y > 0 ? 'górę' : 'dół'}`] : [])].join(' i ');
+    uwagi.push({ poziom: 'blad', pole: `kratownica.wezly.${i}`, tresc: `Węzeł ${wezly[i]!.id} nie jest w równowadze, brakuje ${czego}. Przesuń go albo dodaj pręt.` });
+  }
+  g.geometria.forEach(({ a, b }, j) => {
+    if (!wScianie(p, [...g.krawedzie.values()], wezly[a]!, wezly[b]!)) uwagi.push({ poziom: 'blad', pole: `kratownica.prety.${j}`, tresc: `Pręt między ${wezly[a]!.id} i ${wezly[b]!.id} wychodzi z betonu.` });
   });
-  przyWezle.forEach((lista, i) => {
-    const plaski = lista.some((k) => N[k.r]! < 0 && lista.some((t) => N[t.r]! > 0 && k.c * t.c + k.s * t.s > Math.cos((NAJPLASTSZY * Math.PI) / 180)));
-    if (plaski) uwagi.push({ poziom: 'ostrzezenie', pole: `kratownica.wezly.${i}`, tresc: `W węźle ${wezly[i]!.id} krzyżulec biegnie prawie wzdłuż ściągu. Kąt powinien mieć co najmniej ${NAJPLASTSZY}°.` });
-  });
-  for (const v of policzone) if (v.docisk && v.docisk.wytezenie > 1) uwagi.push({ poziom: 'blad', pole: `kratownica.wezly.${nrWezla.get(v.id)!}`, tresc: `W węźle ${v.id} beton się miażdży, wykorzystane ${Math.round(100 * v.docisk.wytezenie)}%. Poszerz podparcie albo pogrub ścianę.` });
+  for (const i of stan.plaskie) uwagi.push({ poziom: 'ostrzezenie', pole: `kratownica.wezly.${i}`, tresc: `W węźle ${wezly[i]!.id} krzyżulec biegnie prawie wzdłuż ściągu. Kąt powinien mieć co najmniej ${NAJPLASTSZY}°.` });
+  stan.wezly.forEach((v, i) => { if (v.docisk && v.docisk.wytezenie > 1) uwagi.push({ poziom: 'blad', pole: `kratownica.wezly.${i}`, tresc: `W węźle ${v.id} beton się miażdży, wykorzystane ${Math.round(100 * v.docisk.wytezenie)}%. Poszerz podparcie albo pogrub ścianę.` }); });
   return {
-    prety: wyniki, wezly: policzone, wRownowadze, uwagi, kroki: krokiKratownicy(p, wyniki, policzone),
-    masaSciagow: wyniki.reduce((s, r) => s + (r.sciag ? r.sciag.As * r.dlugosc * 0.785 : 0), 0),
+    prety: stan.prety, wezly: stan.wezly, wRownowadze, nieStoi, uwagi, kroki: krokiKratownicy(p, stan.prety, stan.wezly),
+    masaSciagow: stan.prety.reduce((s, r) => s + (r.sciag ? r.sciag.As * r.dlugosc * 0.785 : 0), 0),
   };
 }
 
@@ -332,10 +437,10 @@ const tex = (v: number, miejsca = 0): string => v.toFixed(miejsca).replace('.', 
 function krokiKratownicy(p: Tarcza, prety: readonly PretKratownicy[], wezly: readonly WezelPoliczony[]): Krok[] {
   const { fcd, fyd, beton: { fck } } = wytrzymalosci(p);
   const kroki: Krok[] = [];
-  const sciag = prety.reduce<PretKratownicy | null>((naj, r) => (r.sciag && r.N > (naj?.N ?? 0) ? r : naj), null);
+  const sciag = prety.reduce<PretKratownicy | null>((naj, r) => (r.sciag && r.sciag.As > (naj?.sciag?.As ?? 0) ? r : naj), null);
   if (sciag?.sciag) kroki.push({
     symbol: 'A_s', nazwa: `Ściąg ${sciag.od}–${sciag.do}`, opis: 'Całą siłę ściągu przejmują pręty. Muszą być zakotwione w węzłach na obu końcach.', punkt: '6.5.3(1)', jednostka: 'mm²',
-    wzor: String.raw`A_s = \frac{F_{td}}{f_{yd}}`, podstawienie: String.raw`\frac{${tex(sciag.N)} \cdot 10^3}{${tex(fyd)}}`, wynik: 100 * sciag.sciag.As,
+    wzor: String.raw`A_s = \frac{F_{td}}{f_{yd}}`, podstawienie: String.raw`\frac{${tex(sciag.sciag.sila)} \cdot 10^3}{${tex(fyd)}}`, wynik: 100 * sciag.sciag.As,
   });
   const wezel = wezly.reduce<WezelPoliczony | null>((naj, v) => (v.docisk && v.docisk.wytezenie > (naj?.docisk?.wytezenie ?? 0) ? v : naj), null);
   if (wezel?.docisk) {
@@ -349,7 +454,7 @@ function krokiKratownicy(p: Tarcza, prety: readonly PretKratownicy[], wezly: rea
   const krzyzulec = prety.reduce<PretKratownicy | null>((naj, r) => (r.krzyzulec && r.krzyzulec.wytezenie > (naj?.krzyzulec?.wytezenie ?? 0) ? r : naj), null);
   if (krzyzulec?.krzyzulec) kroki.push({
     symbol: String.raw`\sigma_{c}`, nazwa: `Krzyżulec ${krzyzulec.od}–${krzyzulec.do}`, opis: 'Naprężenie w najwęższym miejscu, czyli przy węźle. Dalej krzyżulec ma miejsce, żeby się rozłożyć.', punkt: '6.5.2, rys. 6.27', jednostka: 'MPa',
-    wzor: String.raw`\sigma_c = \frac{F_{cd}}{a_2 \cdot t}`, podstawienie: String.raw`\frac{${tex(-krzyzulec.N)} \cdot 10^3}{${tex(krzyzulec.krzyzulec.szerokosc)} \cdot ${tex(p.grubosc)}}`, wynik: krzyzulec.krzyzulec.sigma,
+    wzor: String.raw`\sigma_c = \frac{F_{cd}}{a_2 \cdot t}`, podstawienie: String.raw`\frac{${tex(krzyzulec.krzyzulec.sila)} \cdot 10^3}{${tex(krzyzulec.krzyzulec.szerokosc)} \cdot ${tex(p.grubosc)}}`, wynik: krzyzulec.krzyzulec.sigma,
   });
   return kroki;
 }

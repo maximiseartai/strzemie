@@ -1,5 +1,6 @@
 /** Zapis w pamięci tej przeglądarki (IndexedDB). Nic stąd nie wychodzi z komputera. */
-import { sprawdzTresc, uszkodzony, type Magazyn, type Odpowiedz, type ZapisanyProjekt } from './klient.ts';
+import { slowa } from '../stan/slowa.ts';
+import { sprawdzTresc, type Magazyn, type Odpowiedz, type ZapisanyProjekt } from './klient.ts';
 
 const BELKI = 'belki';
 const SZUFLADY = 'szuflady';
@@ -70,7 +71,7 @@ function odczytany(r: Rekord): { stan: 'ok'; dane: ZapisanyProjekt } | { stan: '
   const wynik = sprawdzTresc(r.projekt);
   return wynik.ok
     ? { stan: 'ok', dane: { ...wpis(r), projekt: wynik.tresc } }
-    : { stan: 'odmowa', tresc: `${uszkodzony(r.projekt)} ${wynik.powod}` };
+    : { stan: 'odmowa', tresc: `${slowa(r.projekt).uszkodzony} albo pochodzi z nowszej wersji programu. ${wynik.powod}` };
 }
 
 /** `crypto.randomUUID` działa tylko na stronach z HTTPS, a uczelnia może wystawić program bez niego. */

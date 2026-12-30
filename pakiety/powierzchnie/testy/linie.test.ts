@@ -24,6 +24,16 @@ describe('nitki', () => {
     }
   });
 
+  it('przy narożu okna nitka skręca za nie, zamiast się zgubić', () => {
+    // Co trzecie położenie okna gubiło nitkę, więc liczba nitek w podporze nie zgadzała się z reakcją.
+    for (let i = 0; i < 12; i++) {
+      const { w, s } = licz(belkaSciana({ otwory: [okno(0.4 + 0.27 * i, i % 2 === 0 ? 0.3 : 0.8, 1.4, 1.1)] }));
+      const lista = nitki(w, s, [1], 20);
+      expect(lista.filter((n) => n.idPodpory === null)).toEqual([]);
+      for (const r of s.reakcje) expect(Math.abs(r.y / 81 - lista.filter((n) => n.idPodpory === r.idPodpory).length)).toBeLessThanOrEqual(1.01);
+    }
+  });
+
   it('obciążenie zawieszone od dołu najpierw idzie w górę', () => {
     const { w, s } = licz(belkaSciana());
     const srodkowa = nitki(w, s, [1], 24).find((n) => n.idObciazenia === 'pod' && Math.abs(n.punkty[0]! - 2.7) < 0.7)!;

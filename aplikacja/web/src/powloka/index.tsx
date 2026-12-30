@@ -10,7 +10,7 @@ import { CZESCI_BELKI } from '../dane/opisy.ts';
 import Porownanie from '../porownanie/index.tsx';
 import { CECHA_POZARU } from '../pozar/slowa.ts';
 import { useUpuszczonyPlik } from '../roznica/upusc.ts';
-import { jestBelka, useDokument, useNaEkranieStopa, useNaEkranieStrop, useNaEkranieUklad } from '../stan/dokument.ts';
+import { jestBelka, useDokument, useNaEkraniePowierzchnia, useNaEkranieStopa, useNaEkranieStrop, useNaEkranieUklad } from '../stan/dokument.ts';
 import { naStope } from '../stan/na-stope.ts';
 import { useSlupNaEkranie } from '../stan/uklad.ts';
 import { useWidok } from '../stan/widok.ts';
@@ -22,9 +22,10 @@ import { ZPaskami } from './Paski.tsx';
 import { useSkroty } from './skroty.ts';
 import { Szkic } from './Szkic.tsx';
 import { usePaski, useUklad, useZasloniete } from './uklad.ts';
+import { CZESCI_POWIERZCHNI } from '../powierzchnia/opisy.ts';
 import { CZESCI_STROPU } from '../teczka/opisy.ts';
 import { CZESCI_KONSTRUKCJI } from '../uklad/opisy.ts';
-import { EkranKonstrukcji, EkranSlupa, EkranStartowy, EkranStopy, EkranStropu, STRONY, WIDOKI } from './widoki.ts';
+import { EkranKonstrukcji, EkranPowierzchni, EkranSlupa, EkranStartowy, EkranStopy, EkranStropu, STRONY, WIDOKI } from './widoki.ts';
 import css from './uklad.module.css';
 
 const Scena = lazy(() => import('../scena/index.tsx'));
@@ -33,7 +34,7 @@ const Notka = lazy(() => import('../notka/index.tsx'));
 uruchomZapis();
 naStope.otworz = (sily) => void import('../stopa/otworz.ts').then((m) => m.otworzZeSlupa(sily));
 
-const CECHY = { belki: [...CZESCI_BELKI, CECHA_POZARU], konstrukcji: CZESCI_KONSTRUKCJI, stropu: CZESCI_STROPU };
+const CECHY = { belki: [...CZESCI_BELKI, CECHA_POZARU], konstrukcji: CZESCI_KONSTRUKCJI, stropu: CZESCI_STROPU, powierzchni: CZESCI_POWIERZCHNI };
 
 export default function Powloka() {
   const strona = useWidok((s) => s.strona);
@@ -42,9 +43,10 @@ export default function Powloka() {
   const slup = useSlupNaEkranie() !== null;
   const stopa = useNaEkranieStopa();
   const strop = useNaEkranieStrop();
+  const powierzchnia = useNaEkraniePowierzchnia();
   const [notka, ustawNotke] = useState(false);
   const telefon = useUklad() === 'telefon';
-  const zDokumentu = strop ? EkranStropu : slup ? EkranSlupa : stopa ? EkranStopy : konstrukcja ? EkranKonstrukcji : undefined;
+  const zDokumentu = powierzchnia ? EkranPowierzchni : strop ? EkranStropu : slup ? EkranSlupa : stopa ? EkranStopy : konstrukcja ? EkranKonstrukcji : undefined;
   const Dodatkowa = strona === 'nowa' ? EkranStartowy : (STRONY.find((s) => s.id === strona)?.Widok ?? zDokumentu);
   const krawedz = usePaski((s) => s.wReku);
   useSkroty();

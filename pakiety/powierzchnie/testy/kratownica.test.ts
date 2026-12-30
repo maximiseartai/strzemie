@@ -1,6 +1,6 @@
 /** Dwa przykłady z literatury, a dalej to, czego kratownica ma pilnować sama. */
 import { describe, expect, it } from 'vitest';
-import { podpowiedzKratownice, poleNaprezen, policz, policzKratownice, stanTarczy, type Kratownica, type PoliczonaKratownica, type Tarcza } from '../src/index.ts';
+import { podpowiedzKratownice, poleNaprezen, policz, policzKratownice, policzKratowniceWKombinacjach, stanTarczy, type Kratownica, type PoliczonaKratownica, type Tarcza } from '../src/index.ts';
 import { belkaSciana, okno, prostokat, tarcza } from './pomoc.ts';
 
 type Wezly = Record<string, [number, number, string[]?]>;
@@ -42,6 +42,53 @@ describe('ECP, Eurocode 2 Worked Examples 2017, przykład 6.8: belka-ściana 5,4
     expect(k.kroki.map((s) => Number(s.wynik.toPrecision(3)))).toEqual([1350, 12.8, 7.27]);
     expect(k.wRownowadze).toBe(true);
     expect(k.uwagi).toEqual([]);
+  });
+});
+
+describe('kratownica z ECP 6.8 w kilku kombinacjach: stałe nad ścianą, użytkowe pod nią', () => {
+  const p = belkaSciana({
+    przypadki: [{ id: 'P', nazwa: '', dzialanie: 'G' }, { id: 'Q', nazwa: '', dzialanie: 'A' }],
+    obciazenia: [{ id: 'nad', rodzaj: 'krawedziowe', przypadek: 'P', krawedz: 'gora', q: 150 }, { id: 'pod', rodzaj: 'krawedziowe', przypadek: 'Q', krawedz: 'dol', q: 150 }],
+  });
+  const k = kratownica(
+    { 1: [1.5, 2.9, ['nad']], 2: [1.5, 2.18], 3: [0.2, 0.18, ['L']], 4: [1.5, 0.18, ['pod']], 5: [3.9, 2.9, ['nad']], 6: [3.9, 2.18], 7: [5.2, 0.18, ['R']], 8: [3.9, 0.18, ['pod']] },
+    'C1:1-2 C2:2-6 C3:2-3 T1:3-4 T2:4-2 T:4-8 C1p:5-6 C3p:6-7 T1p:7-8 T2p:8-6',
+  );
+  /** (6.10b), (6.10a) i samo stałe z mniejszym współczynnikiem. */
+  const kombinacje = [[1.1475, 1.5], [1.35, 1.05], [1, 0]];
+  const w = policz(p);
+  if (!w.ok) throw new Error();
+  const pola = [[1, 0], [0, 1]].map((m) => poleNaprezen(w, stanTarczy(w, m)));
+
+  it('o każdym pręcie decyduje jego najgorsza kombinacja', () => {
+    const q = policzKratowniceWKombinacjach(p, kombinacje, k, pola);
+    expect(q.nieStoi).toBeNull();
+    // Górą i dołem wisi po 405 kN na węzeł. Wieszak niesie tylko dół, słupek nad nim tylko górę, a pas i krzyżulec jedno i drugie.
+    expect(sila(q, 'T2').sciag!.sila).toBeCloseTo(1.5 * 405, 3);
+    expect(sila(q, 'C1').N).toBeCloseTo(-1.35 * 405, 3);
+    // Gdy na górze nic nie stoi, słupek nic nie niesie. Resztka z rachunku nie robi z niego ściągu.
+    expect(sila(policzKratowniceWKombinacjach(p, [...kombinacje, [0, 1.5]], k, pola), 'C1').sciag).toBeNull();
+    expect(sila(q, 'T1').sciag!.sila).toBeCloseTo((2.6475 * 405 * 1.3) / 2, 3);
+    expect(sila(policzKratownice(p, kombinacje[0]!, k), 'C1').N).toBeCloseTo(-1.1475 * 405, 3);
+    expect(q.masaSciagow).toBeCloseTo(q.prety.reduce((s, r) => s + (r.sciag ? r.sciag.As * r.dlugosc * 0.785 : 0), 0), 9);
+  });
+
+  it('naprężenia od przypadków złożone w kombinację dają to samo co policzone od razu', () => {
+    const [m] = kombinacje;
+    const [razem, osobno] = [policzKratownice(p, m!, k, poleNaprezen(w, stanTarczy(w, m!))), policzKratowniceWKombinacjach(p, [m!], k, pola)];
+    for (const [i, r] of razem.prety.entries()) {
+      expect(osobno.prety[i]!.odchylenie!).toBeCloseTo(r.odchylenie!, 5);
+      if (r.krzyzulec) expect(osobno.prety[i]!.krzyzulec!.wytezenie).toBeCloseTo(r.krzyzulec.wytezenie, 9);
+    }
+  });
+
+  it('kombinacja, w której czworokąt bez przekątnej nie stoi, jest nazwana, a jej sił nikt nie wlicza', () => {
+    const zSila = { ...p, obciazenia: [...p.obciazenia.slice(0, 1), { id: 'F', rodzaj: 'sila' as const, przypadek: 'Q', krawedz: 'gora', s: 3.9, P: 200, szerokosc: 200 }] };
+    const zF = { ...k, wezly: k.wezly.map((v) => (v.id === '1' ? { ...v, na: ['nad', 'F'] } : v)) };
+    const q = policzKratowniceWKombinacjach(zSila, [[1.35, 0], [1.1475, 1.5], [1, 0]], zF);
+    expect(q.wRownowadze).toBe(true);
+    expect(q.nieStoi).toEqual([1.1475, 1.5]);
+    expect(sila(q, 'C1').N).toBeCloseTo(-1.35 * 405, 3);
   });
 });
 
@@ -153,5 +200,16 @@ describe('podpowiedź', () => {
       for (const v of k.wezly) if (!v.na) expect(k.prety.filter((r) => r.od === v.id || r.do === v.id).length).toBeGreaterThan(1);
       expect(wynik.uwagi.filter((u) => u.poziom === 'blad' && u.tresc.includes('betonu'))).toEqual([]);
     }
+  });
+
+  // W tych miejscach podpowiedź miała 32 pręty albo nie powstawała wcale, bo w niskim nadprożu nie było dwóch pasów.
+  it.each([[0.66, 0.9, 1, 1.2], [3.74, 0.9, 1, 1.2], [0.61, 1.4, 1.4, 1.1], [3.39, 1.4, 1.4, 1.1], [2.46, 0.4, 1.4, 1.1], [3.85, 0.4, 1.4, 1.1]])('okno %f/%f przy słupie albo pod górną krawędzią: najwyżej 22 pręty w równowadze', (x, y, b, h) => {
+    const { wynik } = podpowiedz(belkaSciana({ otwory: [okno(x, y, b, h)] }));
+    expect(wynik.wRownowadze).toBe(true);
+    expect(wynik.prety.length).toBeLessThanOrEqual(22);
+  });
+
+  it('okno w środku nie zmienia układu z podręcznika', () => {
+    expect(podpowiedz(belkaSciana({ otwory: [okno(2, 1, 1.4, 1.1)] })).wynik.prety).toHaveLength(8);
   });
 });

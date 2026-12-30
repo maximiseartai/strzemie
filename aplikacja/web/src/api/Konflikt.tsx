@@ -1,10 +1,12 @@
 /** Wybór wersji, gdy projekt zapisano w międzyczasie w innym oknie. Bez wyboru zapis stoi, więc okna nie da się po prostu zamknąć. */
 import { Dialog } from '@base-ui/react/dialog';
+import type { Powierzchnia } from '@strzemie/powierzchnie';
 import type { Projekt } from '@strzemie/silnik';
 import type { Teczka } from '@strzemie/strop';
 import type { Uklad } from '@strzemie/uklady';
 import { Check, Copy, RefreshCw } from 'lucide-react';
-import { jestBelka, jestTeczka, jestUkladem, useDokument, type Tresc as Dokument } from '../stan/dokument.ts';
+import { jestBelka, jestPowierzchnia, jestTeczka, jestUkladem, useDokument, type Tresc as Dokument } from '../stan/dokument.ts';
+import { slowa } from '../stan/slowa.ts';
 import { Przycisk } from '../ui/index.tsx';
 import type { ZapisanyProjekt } from './klient.ts';
 import { kiedy } from './Projekty.tsx';
@@ -22,18 +24,18 @@ interface Cechy {
   belki: readonly Cecha[];
   konstrukcji: readonly Cecha<Uklad>[];
   stropu: readonly Cecha<Teczka>[];
+  powierzchni: readonly Cecha<Powierzchnia>[];
 }
 
-const rodzaj = (t: Dokument): string => (jestTeczka(t) ? 'strop' : jestUkladem(t) ? 'konstrukcja' : 'belka');
-
-/** Belka, konstrukcja i strop nie mają wspólnych części. Porównuje się je tylko wtedy, gdy obie wersje są tego samego rodzaju. */
-function roznice(a: Dokument, b: Dokument, { belki, konstrukcji, stropu }: Cechy): { nazwa: string; a: string; b: string }[] {
+/** Dokumenty różnych rodzajów nie mają wspólnych części. Porównuje się je tylko wtedy, gdy obie wersje są tego samego rodzaju. */
+function roznice(a: Dokument, b: Dokument, { belki, konstrukcji, stropu, powierzchni }: Cechy): { nazwa: string; a: string; b: string }[] {
   const porownaj = <T,>(cechy: readonly Cecha<T>[], x: T, y: T) =>
     cechy.filter((c) => JSON.stringify(c.wartosc(x)) !== JSON.stringify(c.wartosc(y))).map((c) => ({ nazwa: c.nazwa, a: c.opis(x), b: c.opis(y) }));
+  if (jestPowierzchnia(a) && jestPowierzchnia(b)) return porownaj(powierzchni, a, b);
   if (jestTeczka(a) && jestTeczka(b)) return porownaj(stropu, a, b);
   if (jestUkladem(a) && jestUkladem(b)) return porownaj(konstrukcji, a, b);
   if (jestBelka(a) && jestBelka(b)) return porownaj(belki, a, b);
-  return [{ nazwa: 'Rodzaj', a: rodzaj(a), b: rodzaj(b) }];
+  return [{ nazwa: 'Rodzaj', a: slowa(a).mianownik, b: slowa(b).mianownik }];
 }
 
 export function Konflikt({ cechy }: { cechy: Cechy }) {

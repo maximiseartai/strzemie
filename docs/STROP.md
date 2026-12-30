@@ -75,7 +75,7 @@ interface Teczka {
 
 ### Zapis
 
-Teczka to trzeci rodzaj zapisywanego dokumentu, obok belki i układu. Poznaje się ją po `rodzaj: 'teczka'`, więc stare belki i ramy są ważne bez zmian. `wczytajDokument` z tego pakietu czyta wszystkie trzy. Mieszka tutaj, a nie w `uklady`, bo teczka mieści w sobie pozostałe dokumenty, a pakiety nie mogą zależeć od siebie nawzajem.
+Teczka to trzeci rodzaj zapisywanego dokumentu, obok belki i układu. Poznaje się ją po `rodzaj: 'teczka'`, więc stare belki i ramy są ważne bez zmian. `wczytajDokument` z tego pakietu czyta wszystkie trzy. Mieszka tutaj, a nie w `uklady`, bo teczka mieści w sobie pozostałe dokumenty, a pakiety nie mogą zależeć od siebie nawzajem. Program woła `wczytajTresc` z `@strzemie/dokumenty`, które zna jeszcze ścianę i płytę.
 
 ## Jak idą siły
 

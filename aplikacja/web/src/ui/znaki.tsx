@@ -56,6 +56,13 @@ export const ZnakPlyty = kreski('plyta', 'M2.5 9 9 5h12.5L15 9zM2.5 9v3.5H15V9M1
 export const ZnakBelki = kreski('belka', 'M2.5 8.5h19v5h-19zM5.5 13.5l-2 4h4zM18.5 13.5l-2 4h4z');
 export const ZnakKonstrukcji = kreski('konstrukcja', 'M4 20V6h16v14M2 20h4M18 20h4');
 
+/** Ściana z oknem na dwóch podporach. */
+export const ZnakSciany = kreski('sciana', 'M3 4h18v13H3zM9 8h6v4.5H9zM3 20.5h4M17 20.5h4');
+/** Dwa rogi obrysu, a między nimi prostokąt. */
+export const ZnakObrysu = zlozony('obrys', [['path', { d: 'M5 16.5V5h11.5M19 7.5V19H7.5', key: 'a' }], ['circle', { cx: 5, cy: 19, r: 2, key: 'b' }], ['circle', { cx: 19, cy: 5, r: 2, key: 'c' }]]);
+/** Siła, która schodzi z góry, omija okno i zbiega się w podporach. */
+export const ZnakNitek = kreski('nitki', 'M9 3c0 5-5 6-5 12v6M12 3c0 4-5 7-5 12v6M15 3c0 5 5 6 5 12v6M12 3c0 4 5 7 5 12v6');
+
 // ---------------------------------------------------------------- widoki i to, co widać na belce
 
 export const ZnakWykresow = kreski('wykresy', 'M3 5h18M3 5c3 15.5 15 15.5 18 0M9 5v10.6M15 5v10.6');

@@ -261,7 +261,7 @@ rozdzialSilyKrytycznej(wynik, wyboczenie), rozdzialDrugiegoRzedu(wynik, drugiRza
 - `Uklad` ma `rodzaj: 'uklad'` i własny numer wersji. `Projekt` belki nie ma pola `rodzaj` i zostaje przy swojej wersji 1, więc stare pliki i baza są ważne bez zmian.
 - `wczytajDokument(json)` rozpoznaje belkę albo układ i podnosi stary układ do bieżącej wersji listą funkcji `MIGRACJE`, tak jak baza podnosi swój schemat.
 - Pole dodane później jest opcjonalne i nie zmienia wersji. Wersja rośnie tylko wtedy, gdy stare pole zmienia znaczenie.
-- Serwer i przeglądarka zapisują wszystkie rodzaje na jednej liście. Baza nie potrzebowała migracji. Wołają `wczytajDokument` z `@strzemie/strop`, które zna też teczkę, a belkę i układ oddaje tej funkcji.
+- Serwer i przeglądarka zapisują wszystkie rodzaje na jednej liście. Baza nie potrzebowała migracji. Wołają `wczytajTresc` z `@strzemie/dokumenty`, które ma jedną listę rodzajów, a belkę i układ oddaje tej funkcji.
 
 ## Obliczenia
 

@@ -67,13 +67,20 @@ export function zakladkiKonstrukcji(): readonly WidokBelki[] {
 }
 
 /** Strop zaczyna się od rzutu. Jego obliczenia to zestawienie sił na stykach, a nie warunki jednej belki. */
-export const ZAKLADKI_STROPU: readonly { id: WidokBelki; nazwa: string; znak: Znak }[] = [
+const ZAKLADKI_STROPU: typeof ZAKLADKI = [
   { id: 'rzut', nazwa: 'Rzut', znak: ZnakRzutu }, { id: '3d', nazwa: '3D', znak: Box }, { id: 'obliczenia', nazwa: 'Obliczenia', znak: Calculator },
 ];
+/** Próby do zniszczenia ściana i płyta nie mają, bo silnik liczy je bez rys. */
+const ZAKLADKI_POWIERZCHNI: readonly WidokBelki[] = ['3d', 'wykresy', 'obliczenia'];
 /** Zakładki tego, co jest na ekranie. */
-export const zakladkiNaEkranie = (co: 'belka' | 'konstrukcja' | 'strop'): typeof ZAKLADKI =>
-  (co === 'strop' ? ZAKLADKI_STROPU : co === 'konstrukcja' ? ZAKLADKI.filter((z) => zakladkiKonstrukcji().includes(z.id)) : ZAKLADKI);
+export function zakladkiNaEkranie(co: 'belka' | 'konstrukcja' | 'strop' | 'powierzchnia'): typeof ZAKLADKI {
+  if (co === 'strop') return ZAKLADKI_STROPU;
+  if (co === 'belka') return ZAKLADKI;
+  const tylko = co === 'powierzchnia' ? ZAKLADKI_POWIERZCHNI : zakladkiKonstrukcji();
+  return ZAKLADKI.filter((z) => tylko.includes(z.id));
+}
 
+export const EkranPowierzchni = widok(() => import('../powierzchnia/index.tsx'));
 export const EkranStropu = widok(() => import('../teczka/index.tsx'));
 /** Rysunek konstrukcji i pytanie, od którego zaczyna się nową. Mają wspólny kod, którego sama belka nie potrzebuje. */
 export const EkranKonstrukcji = widok(() => import('../uklad/index.tsx'));

@@ -1,10 +1,15 @@
 /** Otwieranie i zapis projektu. Zapis dzieje się sam: po `npm start` w bazie na dysku, a w wersji ze strony w tej przeglądarce. */
 import { create } from 'zustand';
 import { projektStartowy, type Projekt } from '@strzemie/silnik';
+import type { Powierzchnia } from '@strzemie/powierzchnie';
 import type { Teczka } from '@strzemie/strop';
 import type { Uklad } from '@strzemie/uklady';
-import { dokument, jestTeczka, jestUkladem, migawka, naZmianeDokumentu, otworzTresc, potwierdz, type Dokument, type Tresc } from '../stan/dokument.ts';
+import {
+  dokument, jestBelka, jestPowierzchnia, jestTeczka, jestUkladem, migawka, naZmianeDokumentu, otworzTresc, potwierdz, type Dokument, type Tresc,
+} from '../stan/dokument.ts';
+import { usePowierzchnia } from '../stan/powierzchnia.ts';
 import { useProjekt, type Zrodlo } from '../stan/projekt.ts';
+import { slowa } from '../stan/slowa.ts';
 import { useTeczka } from '../stan/teczka.ts';
 import { useUklad } from '../stan/uklad.ts';
 import { useWidok } from '../stan/widok.ts';
@@ -61,23 +66,32 @@ export async function odswiezListe(): Promise<void> {
   if (odp.stan === 'ok') useZapis.setState({ lista: odp.dane });
 }
 
-/** Kartki, na której nikt jeszcze nie narysował pręta, nie ma po co zapisywać. */
-const pusta = (t: Tresc): boolean => (jestUkladem(t) && t.prety.length === 0) || (jestTeczka(t) && t.elementy.length === 0);
+/** Kartki, na której nikt jeszcze niczego nie narysował, nie ma po co zapisywać. */
+const pusta = (t: Tresc): boolean => (jestUkladem(t) && t.prety.length === 0) || (jestTeczka(t) && t.elementy.length === 0) || (jestPowierzchnia(t) && t.obrys.length === 0);
 export const jestZapisany = ({ tresc, zapisana }: Pick<Dokument, 'tresc' | 'zapisana'>): boolean => tresc === zapisana || pusta(tresc);
 
 // ---------------------------------------------------------------- otwieranie
 
-/** Otwarta belka od razu jest na ekranie, także gdy ktoś otworzył ją ze strony z menu. Konstrukcja i strop zaczynają od rysunku, bo pozostałe widoki belki ich nie dotyczą. */
+/** Otwarta belka od razu jest na ekranie, także gdy ktoś otworzył ją ze strony z menu. Pozostałe dokumenty zaczynają od rysunku, bo nie wszystkie widoki belki ich dotyczą. */
 function naEkranie(t: Tresc) {
-  const rysunek = jestUkladem(t) || jestTeczka(t) || useWidok.getState().widok === 'rzut';
+  const rysunek = !jestBelka(t) || useWidok.getState().widok === 'rzut';
   return { strona: 'belka', zaznaczenie: null, x: null, xPrzypiety: null, ...(rysunek ? { widok: '3d', panel: null, otwarte: null } as const : {}) } as const;
+}
+
+/** Powrót do tego, co jest teraz otwarte, w tym widoku, w którym to zostaje. Nowy dokument może mieć inne zakładki. */
+function powrot(): () => void {
+  const [{ tresc }, wroc, { widok }] = [dokument(), migawka(), useWidok.getState()];
+  return () => {
+    wroc();
+    useWidok.setState({ ...naEkranie(tresc), widok });
+  };
 }
 
 /**
  * Otwiera projekt. Niezapisane zmiany poprzedniego nie giną: można do niego wrócić razem z historią cofania.
  */
 function zamien(tresc: Tresc, zrodlo: Zrodlo | null, doZapisania = false): void {
-  const [poprzedni, wroc] = [dokument(), migawka()];
+  const [poprzedni, wroc] = [dokument(), powrot()];
   otworzTresc(tresc, zrodlo, doZapisania);
   useWidok.setState(naEkranie(tresc));
   zamknijOkno();
@@ -114,7 +128,7 @@ export async function otworzPrzyklad(projekt: Projekt): Promise<void> {
 }
 
 function otworzKopie(kopia: Tresc, slowa: string, zPowrotem: boolean): void {
-  const [poprzedni, wroc] = [dokument(), migawka()];
+  const [poprzedni, wroc] = [dokument(), powrot()];
   otworzTresc(kopia, null);
   useWidok.setState(naEkranie(kopia));
   if (zPowrotem) powiadom({
@@ -144,7 +158,7 @@ async function otworzZLinku(dane: unknown): Promise<void> {
   const cosBylo = s.sesja > 0 || s.zrodlo !== null || !jestZapisany(s);
   const kopia = await zWolnaNazwa(wynik.tresc);
   zLinkow.add(kopia);
-  otworzKopie(kopia, `Otwarto ${jestTeczka(kopia) ? 'strop' : jestUkladem(kopia) ? 'konstrukcję' : 'belkę'} z linku`, cosBylo);
+  otworzKopie(kopia, `Otwarto ${slowa(kopia).biernik} z linku`, cosBylo);
 }
 
 /** Co zrobić z rzeczą z linku. Nowy rodzaj linku to nowy wiersz. */
@@ -152,6 +166,7 @@ const Z_LINKU: Record<string, (dane: unknown) => void | Promise<void>> = {
   belka: otworzZLinku,
   konstrukcja: otworzZLinku,
   strop: otworzZLinku,
+  powierzchnia: otworzZLinku,
   zadanie: async (dane) => (await import('../zadania/otworz.ts')).otworzZadanie(dane),
 };
 
@@ -172,7 +187,7 @@ export function sluchajLinkow(): () => void {
 
 export function skopiujLinkDoBelki(): Promise<void> {
   const { tresc } = dokument();
-  return skopiujLink(jestTeczka(tresc) ? 'strop' : jestUkladem(tresc) ? 'konstrukcja' : 'belka', tresc);
+  return skopiujLink(slowa(tresc).link, tresc);
 }
 
 export async function nowaBelka(): Promise<void> {
@@ -182,6 +197,11 @@ export async function nowaBelka(): Promise<void> {
 /** Nowa konstrukcja z prętów, także pusta kartka. */
 export async function nowaKonstrukcja(uklad: Uklad): Promise<void> {
   if (await zapiszPrzedZmiana()) zamien(await zWolnaNazwa(uklad), null);
+}
+
+/** Nowa ściana albo płyta, także pusta kartka. */
+export async function nowaPowierzchnia(powierzchnia: Powierzchnia): Promise<void> {
+  if (await zapiszPrzedZmiana()) zamien(await zWolnaNazwa(powierzchnia), null);
 }
 
 /** Nowy strop. Zaczyna się od rzutu, na którym ustawia się linie. */
@@ -330,7 +350,8 @@ async function wyslij(projekt: Tresc, zrodlo: Zrodlo | null, kopia = false): Pro
 
 /** Ta sama praca pod inną nazwą. Historia cofania zostaje. */
 function podmien(tresc: Tresc): void {
-  if (jestTeczka(tresc)) useTeczka.setState({ teczka: tresc });
+  if (jestPowierzchnia(tresc)) usePowierzchnia.setState({ powierzchnia: tresc });
+  else if (jestTeczka(tresc)) useTeczka.setState({ teczka: tresc });
   else if (jestUkladem(tresc)) useUklad.setState({ uklad: tresc });
   else useProjekt.setState({ projekt: tresc });
 }

@@ -22,7 +22,7 @@ const KOSZT_KRZYZULCA = 0.6;
 /** O ile drożej kosztuje ściąg ukośny. Siatka w ścianie jest pozioma i pionowa. */
 const KARA_ZA_UKOS = 4;
 /** Koszt samego pręta, niezależny od siły, jako część kosztu przeniesienia całego obciążenia przez mniejszy wymiar ściany. Większy = mniej prętów. */
-const KOSZT_PRETA = 0.1;
+const KOSZT_PRETA = { tani: 0.1, drogi: 0.5 } as const;
 /** Ile razy poprawiamy wybór, żeby koszt pręta nie zależał od jego siły. */
 const POPRAWEK = 7;
 /** Pręty słabsze niż ta część obciążenia odpadają, jeśli kratownica bez nich stoi. */
@@ -49,8 +49,74 @@ export function podpowiedzKratownice(w: PoliczonaTarcza, stan: StanTarczy, mnozn
   const glebokosc = Math.min(0.25, Math.max(0.06 * wymiar, (p.zbrojenie.otulina + p.zbrojenie.srednica) / 1000));
   const stale = wezlyStale(w, stan, mnozniki, pole, glebokosc, wymiar);
   if (stale.length < 2) return null;
-  const wezly = [...stale, ...srodkiStref(p, pole, stale, glebokosc, wymiar)];
-  const prety = mozliwePrety(p, siatka.krawedzie, pole, wezly, wymiar);
+  // Węzły ze stref naprężeń dają kratownicę bliższą trajektoriom, a węzły na liniach prętów prostszą. Która jest lepsza, zależy od miejsca otworu.
+  const propozycje = ([[srodkiStref(p, pole, stale, glebokosc, wymiar), KOSZT_PRETA.tani], [naLiniachPretow(p, stale, glebokosc), KOSZT_PRETA.drogi]] as const).flatMap(([wolne, koszt]) => {
+    const k = wybierzPrety(p, siatka.krawedzie, pole, [...stale, ...wolne], wymiar, mnozniki, koszt);
+    if (!k) return [];
+    // Węzły stałe stoją zawsze na początku, więc ich numery się nie zmieniają.
+    const prosta = uprosc(p, siatka.krawedzie, pole, k, wymiar, mnozniki, new Map(stale.flatMap((v, i) => (v.reakcja ? [[`K${i + 1}`, v.reakcja] as const] : []))));
+    return [{ k: prosta, ocena: ocen(p, mnozniki, prosta) }];
+  });
+  return propozycje.sort((a, b) => a.ocena - b.ocena)[0]?.k ?? null;
+}
+
+/** Każdy pręt waży w ocenie tyle, co ta część stali. Student ma zobaczyć drogę siły, a nie plątaninę. */
+const WAGA_PRETA = 0.1;
+/** Każda uwaga, na przykład o zbyt płaskim krzyżulcu, waży mniej niż pręt, więc rozstrzyga tylko między podobnymi. */
+const WAGA_UWAGI = 0.03;
+/** Stal i beton razem: krzyżulec z dużą siłą też jest gorszy, choć nie ma w nim stali. */
+function ocen(p: Tarcza, mnozniki: readonly number[], k: Kratownica): number {
+  const { prety, uwagi } = policzKratownice(p, mnozniki, k);
+  const praca = prety.reduce((s, r) => s + Math.abs(r.N) * r.dlugosc * (r.N > 0 ? 1 : KOSZT_KRZYZULCA), 0);
+  return praca * (1 + WAGA_PRETA * prety.length + WAGA_UWAGI * uwagi.length);
+}
+
+/** Węzły na przecięciach linii, wzdłuż których naprawdę kładzie się pręty: przy krawędziach ściany i wokół otworów, a do tego przez podpory i siły. */
+function naLiniachPretow(p: Tarcza, stale: readonly Kandydat[], glebokosc: number): Kandydat[] {
+  const linie = (os: 'x' | 'y'): number[] => {
+    const obrys = [...new Set(p.obrys.map((n) => n[os]))].sort((a, b) => a - b);
+    const otwory = p.otwory.map((o) => {
+      const v = o.ksztalt === 'kolo' ? [o[os] - o.r, o[os] + o.r] : o.naroza.map((n) => n[os]);
+      return [Math.min(...v), Math.max(...v)] as const;
+    });
+    const brzegi = [...obrys, ...otwory.flat()];
+    // Do najbliższego równoległego brzegu: w nadprożu mieszczą się dwie linie, a nie jedna w środku.
+    const odsun = (v: number, strona: 1 | -1): number => v + strona * Math.min(glebokosc, CZESC_PASA * Math.min(...brzegi.filter((q) => strona * (q - v) > 1e-6).map((q) => strona * (q - v))));
+    const przy = [
+      ...obrys.slice(0, -1).map((v) => odsun(v, 1)), ...obrys.slice(1).map((v) => odsun(v, -1)), ...otwory.flatMap(([a, b]) => [odsun(a, -1), odsun(b, 1)]),
+    ];
+    return [...stale.map((v) => v[os]), ...przy].reduce<number[]>((l, v) => (l.some((q) => Math.abs(q - v) < 0.3 * glebokosc) ? l : [...l, v]), []);
+  };
+  const y = linie('y');
+  return linie('x').flatMap((a) => y.map((b): Kandydat => ({ x: a, y: b, na: [], waga: 0 })))
+    .filter((q) => wBetonie(p, q) && stale.every((v) => Math.hypot(v.x - q.x, v.y - q.y) >= 0.3 * glebokosc)).slice(0, NAJWIECEJ_WEZLOW - stale.length);
+}
+
+/**
+ * Im mniej węzłów, tym mniej prętów. Zdejmuje po jednym wolnym węźle i układa kratownicę z pozostałych, dopóki robi się lepsza.
+ * Pierwszy wybór jest najlepszy przy wielu węzłach, a nie najprostszy.
+ */
+function uprosc(p: Tarcza, krawedzie: readonly Krawedz[], pole: PoleNaprezen, k: Kratownica, wymiar: number, mnozniki: readonly number[], reakcje: ReadonlyMap<string, Punkt>): Kratownica {
+  const jako = (v: WezelKratownicy): Kandydat => { const r = reakcje.get(v.id); return { x: v.x, y: v.y, na: v.na ?? [], waga: 0, ...(r ? { reakcja: r } : {}) }; };
+  let [obecna, najlepsza] = [k, ocen(p, mnozniki, k)];
+  for (let poprawiona = true; poprawiona;) {
+    poprawiona = false;
+    const N = new Map(obecna.wezly.map((v) => [v.id, 0]));
+    for (const r of policzKratownice(p, mnozniki, obecna).prety) for (const id of [r.od, r.do]) N.set(id, N.get(id)! + Math.abs(r.N));
+    // Najpierw węzły, przez które przechodzi najmniej.
+    for (const v of obecna.wezly.filter((q) => !q.na).sort((a, b) => N.get(a.id)! - N.get(b.id)!)) {
+      const bez = wybierzPrety(p, krawedzie, pole, obecna.wezly.filter((q) => q !== v).map(jako), wymiar, mnozniki, KOSZT_PRETA.drogi, 3);
+      const ocena = bez ? ocen(p, mnozniki, bez) : Infinity;
+      if (!bez || ocena >= najlepsza) continue;
+      [obecna, najlepsza, poprawiona] = [bez, ocena, true];
+      break;
+    }
+  }
+  return obecna;
+}
+
+function wybierzPrety(p: Tarcza, krawedzie: readonly Krawedz[], pole: PoleNaprezen, wezly: readonly Kandydat[], wymiar: number, mnozniki: readonly number[], kosztPreta: number, poprawek = POPRAWEK): Kratownica | null {
+  const prety = mozliwePrety(p, krawedzie, pole, wezly, wymiar);
   // Obciążenia węzłów liczy ta sama funkcja, która potem policzy kratownicę.
   const robocza: Kratownica = { wezly: wezly.map((v, i) => ({ id: String(i), x: v.x, y: v.y, ...(v.na.length > 0 ? { na: v.na } : {}) })), prety: [{ id: 'x', od: '0', do: '1' }] };
   const sily = policzKratownice(p, mnozniki, robocza).wezly.map((v) => ({ x: v.sila.x - v.reakcja.x, y: v.sila.y - v.reakcja.y }));
@@ -62,13 +128,13 @@ export function podpowiedzKratownice(w: PoliczonaTarcza, stan: StanTarczy, mnozn
   if (calosc === 0) return null;
   const jednostkowe = sily.map((v, i) => ({ x: (v.x + (wezly[i]!.reakcja?.x ?? 0)) / calosc, y: (v.y + (wezly[i]!.reakcja?.y ?? 0)) / calosc }));
   // Koszt za sam pręt nie jest liniowy. Zastępuje go cena podzielona przez siłę z poprzedniego wyboru, więc słabe pręty drożeją i odpadają.
-  const staly = (sila: number) => (KOSZT_PRETA * wymiar) / (sila + 0.02);
+  const staly = (sila: number) => (kosztPreta * wymiar) / (sila + 0.02);
   let N = najtansza(prety, trzymany, jednostkowe, KARA_ZA_REAKCJE * wymiar, prety.map(() => staly(0.3)));
-  for (let raz = 0; raz < POPRAWEK && N; raz++) N = najtansza(prety, trzymany, jednostkowe, KARA_ZA_REAKCJE * wymiar, [...N].map((v) => staly(Math.abs(v))));
+  for (let raz = 0; raz < poprawek && N; raz++) N = najtansza(prety, trzymany, jednostkowe, KARA_ZA_REAKCJE * wymiar, [...N].map((v) => staly(Math.abs(v))));
   if (!N) return null;
   const wybrane = N;
   for (const prog of [0.02, 0.005, 1e-4]) {
-    const k = uporzadkuj(p, siatka.krawedzie, wezly, prety.filter((_, i) => Math.abs(wybrane[i]!) > prog));
+    const k = uporzadkuj(p, krawedzie, wezly, prety.filter((_, i) => Math.abs(wybrane[i]!) > prog));
     if (k && stoi(p, mnozniki, k, DOKLADNIE * calosc)) return bezSlabych(p, mnozniki, k, calosc);
   }
   return null;
@@ -104,6 +170,16 @@ function wGlab(p: Tarcza, k: Krawedz, s: number, ile: number): Punkt {
   return { x: q.x - (z * ile * (k.b.y - k.a.y)) / k.dlugosc, y: q.y + (z * ile * (k.b.x - k.a.x)) / k.dlugosc };
 }
 
+/** W wąskim pasie, na przykład w nadprożu, pręty leżą bliżej krawędzi, bo muszą się w nim zmieścić dwa pasy kratownicy. */
+const CZESC_PASA = 0.2;
+/** To samo, ale nie głębiej niż pozwala beton w tym miejscu. */
+function podKrawedzia(p: Tarcza, k: Krawedz, s: number, ile: number): Punkt {
+  const krok = ile / 8;
+  let pas = krok;
+  while (pas < ile / CZESC_PASA && wBetonie(p, wGlab(p, k, s, pas))) pas += krok;
+  return wGlab(p, k, s, Math.min(ile, CZESC_PASA * pas));
+}
+
 /** Węzły, które muszą być: przy podporach i tam, gdzie działają wypadkowe obciążeń. */
 function wezlyStale(w: PoliczonaTarcza, stan: StanTarczy, mnozniki: readonly number[], pole: PoleNaprezen, glebokosc: number, wymiar: number): Kandydat[] {
   const { dokument: p, siatka } = w;
@@ -119,7 +195,7 @@ function wezlyStale(w: PoliczonaTarcza, stan: StanTarczy, mnozniki: readonly num
   for (const v of p.podpory) {
     const k = krawedz(v.krawedz);
     const r = stan.reakcje.find((q) => q.idPodpory === v.id)!;
-    if (v.rodzaj === 'slup') { dodaj(wGlab(p, k, v.s, glebokosc), [v.id], { x: r.x, y: r.y }); continue; }
+    if (v.rodzaj === 'slup') { dodaj(podKrawedzia(p, k, v.s, glebokosc), [v.id], { x: r.x, y: r.y }); continue; }
     // Nacisk prostopadły do krawędzi dzieli się na strefy o jednym znaku, a długa strefa na kawałki.
     const [nx, ny] = [(k.b.y - k.a.y) / k.dlugosc, (k.b.x - k.a.x) / k.dlugosc];
     const q = r.rozkladX.s.map((_, i) => r.rozkladX.q[i]! * nx - r.rozkladY.q[i]! * ny);
@@ -127,7 +203,7 @@ function wezlyStale(w: PoliczonaTarcza, stan: StanTarczy, mnozniki: readonly num
     const naPrzelomie = kawalki.slice(1).map((s, i) => (s + kawalki[i]!) / 2);
     kawalki.forEach((s, i) => {
       const [od, dokad] = [naPrzelomie[i - 1] ?? -Infinity, naPrzelomie[i] ?? Infinity];
-      dodaj(wGlab(p, k, s, glebokosc), [v.id], { x: calka(r.rozkladX, od, dokad), y: calka(r.rozkladY, od, dokad) });
+      dodaj(podKrawedzia(p, k, s, glebokosc), [v.id], { x: calka(r.rozkladX, od, dokad), y: calka(r.rozkladY, od, dokad) });
     });
   }
   const m = new Map(p.przypadki.map((v, i) => [v.id, mnozniki[i]!]));
@@ -135,7 +211,7 @@ function wezlyStale(w: PoliczonaTarcza, stan: StanTarczy, mnozniki: readonly num
   for (const o of p.obciazenia) {
     if (m.get(o.przypadek) === 0) continue;
     const k = krawedz(o.krawedz);
-    if (o.rodzaj === 'sila') { dodaj(wGlab(p, k, o.s, glebokosc), [o.id]); continue; }
+    if (o.rodzaj === 'sila') { dodaj(podKrawedzia(p, k, o.s, glebokosc), [o.id]); continue; }
     const [od, dokad] = zakresNaKrawedzi(o, k.dlugosc);
     // Obciążenie dzieli się tam, gdzie sąsiednie nitki rozchodzą się do różnych podpór.
     const swoje = linie.filter((v) => v.idObciazenia === o.id);
@@ -147,7 +223,7 @@ function wezlyStale(w: PoliczonaTarcza, stan: StanTarczy, mnozniki: readonly num
     for (let i = 1; i < podzialy.length; i++) {
       const [a, b] = [podzialy[i - 1]!, podzialy[i]!];
       if (b - a < 0.02 * (dokad - od)) continue;
-      for (const c of srodkiKawalkow([a, b], [q(a), q(b)], 1.2 * wymiar)) dodaj(wGlab(p, k, c, wzdluzKrawedzi), [o.id]);
+      for (const c of srodkiKawalkow([a, b], [q(a), q(b)], 1.2 * wymiar)) dodaj(podKrawedzia(p, k, c, wzdluzKrawedzi), [o.id]);
     }
   }
   if (p.przypadki.some((v, i) => v.ciezarWlasny && mnozniki[i] !== 0)) {

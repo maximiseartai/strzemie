@@ -1,0 +1,339 @@
+.nakladka {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+  font-family: var(--kroj-waski);
+  font-size: var(--t-1);
+  font-variant-numeric: tabular-nums;
+}
+.obrys {
+  fill: none;
+  stroke: color-mix(in oklab, var(--tekst) 50%, transparent);
+}
+
+/* ---- Droga siły ---- */
+
+.nitka {
+  fill: none;
+  stroke: var(--dane-3);
+  stroke-width: 1.75;
+  stroke-linejoin: round;
+  transition: opacity 120ms ease;
+}
+/* Siła, która idzie w bok, ma własną drogę i własną reakcję, więc nie liczy się jej razem z pionową. */
+.nitka[data-pozioma] {
+  stroke-dasharray: 9 5;
+}
+.nitka[data-obca] {
+  opacity: 0.2;
+}
+/* Po otwarciu i po każdej zmianie siła raz przepływa od obciążenia do podpory. */
+.kropla {
+  fill: none;
+  stroke: var(--dane-2);
+  stroke-width: 5;
+  stroke-linecap: round;
+  stroke-dasharray: 0.03 2;
+  stroke-dashoffset: 0.04;
+  animation: splyw 1500ms var(--ease-in-out) both;
+}
+@keyframes splyw {
+  0% {
+    opacity: 1;
+    stroke-dashoffset: 0.04;
+  }
+  90% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    stroke-dashoffset: -0.98;
+  }
+}
+
+/* ---- Kratownica ---- */
+
+.tloSciskanie,
+.tloRozciaganie {
+  fill: none;
+  stroke: color-mix(in oklab, var(--sciskanie) 15%, transparent);
+  stroke-width: 1.5;
+}
+.tloRozciaganie {
+  stroke: color-mix(in oklab, var(--rozciaganie) 15%, transparent);
+}
+.krzyzulec {
+  stroke: var(--sciskanie);
+  stroke-linecap: round;
+}
+.sciag {
+  stroke: var(--rozciaganie);
+  stroke-linecap: round;
+}
+.krzyzulec[data-slaby],
+.sciag[data-slaby] {
+  opacity: 0.5;
+}
+.wybranyPret {
+  stroke: color-mix(in oklab, var(--chwyt) 50%, transparent);
+  stroke-linecap: round;
+}
+.zlyWezel {
+  fill: none;
+  stroke: var(--zle);
+  stroke-width: 2;
+}
+.sila,
+.wynik,
+.reakcja,
+.opisPreta {
+  fill: var(--tekst);
+}
+.wynik,
+.reakcja {
+  paint-order: stroke;
+  stroke: var(--tlo);
+  stroke-width: 4;
+  stroke-linejoin: round;
+}
+.sila,
+.wynik {
+  font-weight: 600;
+}
+.liczbaReakcji {
+  font-size: var(--t-2);
+  font-weight: 600;
+}
+
+/* ---- Płyta ---- */
+
+.warstwice {
+  fill: none;
+  stroke: color-mix(in oklab, var(--tekst) 15%, transparent);
+}
+.punkt {
+  fill: var(--tekst);
+}
+.trzyma {
+  stroke: var(--tekst);
+  stroke-width: 2.5;
+}
+.trzymaGrot {
+  fill: var(--tekst);
+}
+.pret {
+  fill: none;
+  stroke: color-mix(in oklab, var(--dane-3) 50%, transparent);
+  stroke-width: 0.75;
+}
+.pretWzor {
+  fill: none;
+  stroke: var(--dane-3);
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+.plytka {
+  fill: var(--tlo);
+  stroke: color-mix(in oklab, var(--tekst) 15%, transparent);
+}
+.opisPreta {
+  font-size: var(--t-2);
+  font-weight: 600;
+}
+
+/* ---- To, co się chwyta ---- */
+
+.oparcie {
+  stroke-width: 1.5;
+}
+/* Szerokość słupa albo podkładki, w prawdziwej skali. */
+.oparcie[data-szerokie] {
+  stroke-width: 4;
+  stroke-linecap: butt;
+}
+.oparcie[data-wybrane] {
+  stroke-width: 4;
+}
+.cienka {
+  stroke-width: 1;
+}
+.cienka[data-wybrane] {
+  stroke-width: 2;
+}
+.otwor {
+  fill: transparent;
+  stroke: transparent;
+  stroke-width: 1.5;
+}
+.otwor[data-pod] {
+  fill: color-mix(in oklab, var(--chwyt) 5%, transparent);
+  stroke: color-mix(in oklab, var(--chwyt) 50%, transparent);
+}
+.otwor[data-wybrany] {
+  stroke: var(--chwyt);
+}
+
+/* ---- Pióro ---- */
+
+.duchKsztaltu {
+  fill: color-mix(in oklab, var(--chwyt) 5%, transparent);
+  stroke: var(--chwyt);
+  stroke-width: 1.5;
+}
+.duchKreski {
+  fill: none;
+  stroke: color-mix(in oklab, var(--chwyt) 50%, transparent);
+  stroke-width: 3;
+  stroke-linejoin: round;
+}
+
+/* ---- Pasek ---- */
+
+.narzedzia,
+.blok,
+.dopisek {
+  margin: 0 var(--brzeg);
+}
+.narzedzia {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--o-2);
+}
+.blok {
+  display: grid;
+  gap: var(--o-2);
+}
+.etykieta {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--o-1);
+  vertical-align: middle;
+}
+.etykieta svg {
+  width: var(--znak);
+  height: var(--znak);
+}
+.blok h2 {
+  font-size: var(--t-2);
+}
+/* Miejsce na dwa wiersze, więc przycisk pod spodem nie skacze, gdy przychodzą liczby. */
+.podSiatkami {
+  min-height: 3lh;
+  color: var(--tekst-2);
+}
+.blok > button {
+  justify-self: start;
+}
+.dopisek {
+  color: var(--tekst-2);
+}
+.zleZdanie {
+  color: var(--zle);
+}
+
+/* Trzy siatki obok siebie, od rzadkiej do gęstej. */
+.siatki {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--o-2);
+  margin: 0;
+}
+.siatki > div {
+  display: grid;
+  gap: var(--o-1);
+}
+.siatki svg {
+  width: 100%;
+  height: auto;
+  border-radius: var(--r);
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--tekst) 15%, var(--tlo));
+}
+.siatki path {
+  fill: none;
+  stroke: color-mix(in oklab, var(--tekst) 50%, transparent);
+  stroke-width: 0.5;
+}
+.siatki circle {
+  fill: var(--chwyt);
+}
+.siatki dt {
+  color: var(--tekst-2);
+  font-size: var(--t-1);
+}
+.siatki dd {
+  margin: 0;
+  font-family: var(--kroj-waski);
+  font-variant-numeric: tabular-nums;
+}
+.siatki strong {
+  font-weight: 600;
+}
+.liczby {
+  display: grid;
+  gap: var(--o-1);
+  margin: 0;
+}
+.liczby > div {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--o-2);
+}
+.liczby dt {
+  color: var(--tekst-2);
+  white-space: nowrap;
+}
+.liczby small {
+  display: block;
+  color: var(--tekst-2);
+  font-size: var(--t-1);
+}
+.liczby strong {
+  font-weight: 600;
+}
+.liczby dd {
+  margin: 0;
+  font-family: var(--kroj-waski);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+@media (max-width: 47.99em) {
+  /* Wybrane narzędzie ma mniej pól niż dane, ale rysunek nad nim nie może przez to skoczyć pod palcem, który w niego celuje. */
+  .pasek {
+    min-height: 40dvh;
+  }
+  .narzedzia {
+    position: sticky;
+    z-index: 3;
+    top: 0;
+    grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
+    grid-auto-columns: minmax(0, 1fr);
+    grid-auto-flow: column;
+    gap: var(--o-1);
+    margin: 0;
+    padding: 0 var(--o-1);
+    background: var(--tlo);
+  }
+  .narzedzia > button {
+    display: grid;
+    align-content: center;
+    justify-items: center;
+    gap: 0;
+    min-width: 0;
+    min-height: 3.25rem;
+    padding: 0;
+    font-family: var(--kroj-waski);
+    font-size: var(--t-1);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .kropla {
+    display: none;
+  }
+  .nitka {
+    transition: none;
+  }
+}

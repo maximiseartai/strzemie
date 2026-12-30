@@ -2,7 +2,8 @@
 import type { Uklad } from '@strzemie/uklady';
 import { projektStartowy } from '@strzemie/silnik';
 import { stropHali } from '@strzemie/strop';
-import { nowaBelka, nowaKonstrukcja, nowyStrop } from '../api/zapis.ts';
+import { nowaBelka, nowaKonstrukcja, nowaPowierzchnia, nowyStrop } from '../api/zapis.ts';
+import { plytaKwadratowa, scianaZOknem } from '../powierzchnia/wzory.ts';
 import { slupStartowy } from '../slup/model.ts';
 import { dokument } from '../stan/dokument.ts';
 import { startowaStopa } from '../stopa/model.ts';
@@ -16,9 +17,10 @@ import { pokazCalosc } from './widok.ts';
 import { ZACZATKI, zbudujZaczatek, type IdZaczatku } from './zaczatki.ts';
 import css from './start.module.css';
 
-type Karta = 'belka' | 'slup' | 'stopa' | 'strop' | IdZaczatku | 'nic';
+type Karta = 'belka' | 'slup' | 'stopa' | 'strop' | 'sciana' | 'plyta' | IdZaczatku | 'nic';
 const KARTY: readonly { id: Karta; nazwa: string }[] = [
-  { id: 'belka', nazwa: 'Belka' }, { id: 'slup', nazwa: 'Słup' }, { id: 'stopa', nazwa: 'Stopa' }, { id: 'strop', nazwa: 'Strop' }, ...(['rama', 'pietra', 'kratownica', 'luk', 'rama3d', 'ruszt'] as const).map((id) => ({ id, nazwa: ZACZATKI[id].nazwa })), { id: 'nic', nazwa: 'Narysuj sam' },
+  { id: 'belka', nazwa: 'Belka' }, { id: 'slup', nazwa: 'Słup' }, { id: 'stopa', nazwa: 'Stopa' }, { id: 'strop', nazwa: 'Strop' }, { id: 'sciana', nazwa: 'Ściana' }, { id: 'plyta', nazwa: 'Płyta' },
+  ...(['rama', 'pietra', 'kratownica', 'luk', 'rama3d', 'ruszt'] as const).map((id) => ({ id, nazwa: ZACZATKI[id].nazwa })), { id: 'nic', nazwa: 'Narysuj sam' },
 ];
 
 async function wybierz(id: Karta): Promise<void> {
@@ -32,6 +34,8 @@ async function wybierz(id: Karta): Promise<void> {
   if (id === 'slup') return nowaKonstrukcja(slupStartowy());
   if (id === 'stopa') return nowaKonstrukcja(startowaStopa());
   if (id === 'strop') return nowyStrop(stropHali());
+  if (id === 'sciana') return nowaPowierzchnia(scianaZOknem());
+  if (id === 'plyta') return nowaPowierzchnia(plytaKwadratowa());
   if (id === 'nic') {
     await nowaKonstrukcja(pustyUklad());
     odNowa({ narzedzie: 'pret' });
@@ -99,6 +103,25 @@ function Obrazek({ id }: { id: Karta }) {
     );
   }
   if (id === 'strop') return <ObrazekStropu />;
+  // Siła opływa okno w drodze do podpór, a płyta ugina się między ścianami: to samo, co pokaże ekran.
+  if (id === 'sciana') {
+    return (
+      <svg viewBox={`0 0 ${SZER} ${WYS}`} aria-hidden>
+        <path className={css.nitka} d="M50 16C50 34 32 40 31 74M66 16C66 34 38 36 36 74M94 16C94 34 122 36 124 74M110 16C110 34 128 40 129 74" />
+        <path className={css.kreska} d="M24 16H136V74H24ZM64 36H96V56H64Z" />
+        <path className={css.podpora} d="M33 76 27 85H39ZM24 88H42M127 76 121 85H133ZM118 88H136" />
+      </svg>
+    );
+  }
+  if (id === 'plyta') {
+    return (
+      <svg viewBox={`0 0 ${SZER} ${WYS}`} aria-hidden>
+        <path className={css.podpora} d="M18 54V70M94 78V94M142 40V56" />
+        <path className={css.nitka} d="M43 44Q84 66 119 66M68 34Q100 58 130 53M44 61Q74 54 92 24M69 69Q102 62 117 32" />
+        <path className={css.kreska} d="M18 50 66 16 142 36 94 74Z" />
+      </svg>
+    );
+  }
   let o = obrazki.get(id);
   if (!o) obrazki.set(id, (o = id === 'belka' || id === 'slup' ? policzObrazek(id === 'slup' ? SLUP : BELKA, false) : policzObrazek(zbudujZaczatek(id), ZACZATKI[id].zUkosa ?? false)));
   return (

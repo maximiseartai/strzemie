@@ -5,9 +5,9 @@
  *
  * Tu naprężenia w MPa, a zbrojenie w cm² na metr.
  */
-import { betonKlasy, stalGatunku, TABELA_ODDZIALYWAN, type Beton, type IdOddzialywania, type Uwaga } from '@strzemie/silnik';
-import type { PoliczonaPlyta, StanPlyty } from './plyta.ts';
-import { wklesleNaroza, type Powierzchnia, type Punkt } from './schemat.ts';
+import { betonKlasy, stalGatunku, TABELA_ODDZIALYWAN, type Beton, type IdOddzialywania, type Krok, type Uwaga } from '@strzemie/silnik';
+import { stanPlyty, type PoliczonaPlyta, type StanPlyty } from './plyta.ts';
+import { wklesleNaroza, type Plyta, type Powierzchnia, type Punkt } from './schemat.ts';
 import type { Siatka } from './siatka/index.ts';
 import { ukladySzkodliwe } from './szkodliwe.ts';
 import type { PoliczonaTarcza, StanTarczy } from './tarcza.ts';
@@ -118,44 +118,172 @@ export type Warstwa = (typeof WARSTWY)[number];
 
 export interface NajwiekszeZbrojenie { As: number; miejsce: Punkt }
 
+/** Momenty Mx, My i Mxy w kombinacji, która o tych prętach zdecydowała, kNm/m. */
+export interface NajwiekszeZbrojeniePlyty extends NajwiekszeZbrojenie { momenty: readonly [number, number, number] }
+
 export interface ZbrojeniePlyty {
-  /** Zbrojenie w każdym wierzchołku siatki, cm²/m, największe ze wszystkich kombinacji. NaN = płyta jest tu za cienka. */
+  /** Zbrojenie w każdym wierzchołku siatki, cm²/m, największe ze wszystkich kombinacji. NaN = na taki moment płyta jest za cienka. */
   As: Record<Warstwa, Float32Array>;
   minimalne: Record<'x' | 'y', number>;
   d: Record<'x' | 'y', number>;
-  najwieksze: Record<Warstwa, NajwiekszeZbrojenie>;
+  najwieksze: Record<Warstwa, NajwiekszeZbrojeniePlyty>;
   /** Największy rozstaw prętów, mm: zwykle i tam, gdzie moment jest największy albo stoi siła, 9.3.1.1(3). */
   rozstaw: { zwykly: number; przySile: number };
   uwagi: Uwaga[];
 }
 
-/** @param stany stany w kombinacjach obliczeniowych */
-export function zbrojeniePlyty(w: PoliczonaPlyta, stany: readonly StanPlyty[]): ZbrojeniePlyty {
+/**
+ * Wierzchołki, w których moment coś znaczy. Nad słupem liczy się moment w jego licu (5.3.2.2(3)), a we wklęsłym narożu, bliżej niż grubość płyty,
+ * moment rośnie razem z siatką, więc żadne zbrojenie by mu nie sprostało. Siła bez śladu zostaje, bo o niej mówi osobna uwaga i da się to poprawić.
+ */
+function wiarygodne({ dokument: p, siatka: { wierzcholki, x, y } }: PoliczonaPlyta): Uint8Array {
+  const naroza = wklesleNaroza(p);
+  const slupy = p.podpory.flatMap((v) => (v.rodzaj === 'slup' ? [v] : []));
+  return Uint8Array.from({ length: wierzcholki }, (_, i) => {
+    const wSlupie = slupy.some((s) => Math.abs(x[i]! - s.x) < s.a / 2000 - 1e-6 && Math.abs(y[i]! - s.y) < s.b / 2000 - 1e-6);
+    return wSlupie || naroza.some((q) => Math.hypot(x[i]! - q.x, y[i]! - q.y) < p.grubosc / 1000) ? 0 : 1;
+  });
+}
+
+/**
+ * Momenty w kolejnych kombinacjach, po jednej. Bywa ich kilka tysięcy, a każda waży do kilkuset kB, więc wszystkie razem nie zmieściłyby się w pamięci.
+ * Dopóki płyta wszędzie trzyma się podpór, momenty od przypadków dodają się i kombinacja nie wymaga nowych obliczeń. Tablica jest wspólna dla wszystkich.
+ */
+export function* momentyWKombinacjach(w: PoliczonaPlyta, kombinacje: Iterable<readonly number[]>): Generator<Pick<StanPlyty, 'momenty'>> {
+  const { podpory, przypadki } = w.dokument;
+  if (podpory.some((v) => v.rodzaj !== 'slup' && v.tylkoDociska)) {
+    for (const m of kombinacje) yield stanPlyty(w, m);
+    return;
+  }
+  const osobno = przypadki.map((_, i) => stanPlyty(w, przypadki.map((_, j) => (i === j ? 1 : 0))).momenty);
+  const momenty = new Float64Array(3 * w.siatka.wierzcholki);
+  for (const m of kombinacje) {
+    momenty.fill(0);
+    osobno.forEach((o, i) => { const k = m[i]!; if (k !== 0) for (let j = 0; j < momenty.length; j++) momenty[j]! += k * o[j]!; });
+    yield { momenty };
+  }
+}
+
+/** @param stany stany w kombinacjach obliczeniowych, zwykle z `momentyWKombinacjach` */
+export function zbrojeniePlyty(w: PoliczonaPlyta, stany: Iterable<Pick<StanPlyty, 'momenty'>>): ZbrojeniePlyty {
   const { dokument: p, siatka } = w;
   const m = wytrzymalosci(p);
   const d = wysokosciUzyteczne(p);
   const n = siatka.wierzcholki;
   const As = Object.fromEntries(WARSTWY.map((k) => [k, new Float32Array(n)])) as Record<Warstwa, Float32Array>;
+  const pewne = wiarygodne(w);
   // Zbrojenie rośnie z momentem, więc wystarczy policzyć je raz, z największego momentu.
-  for (let i = 0; i < n; i++) {
-    const naj = { dolX: 0, dolY: 0, goraX: 0, goraY: 0 };
-    for (const { momenty } of stany) {
-      const v = woodArmer(momenty[3 * i]!, momenty[3 * i + 1]!, momenty[3 * i + 2]!);
-      for (const k of WARSTWY) naj[k] = Math.max(naj[k], v[k]);
+  const naj = Object.fromEntries(WARSTWY.map((k) => [k, new Float64Array(n)])) as Record<Warstwa, Float64Array>;
+  const decyduje = Object.fromEntries(WARSTWY.map((k) => [k, { M: 0, i: Math.max(pewne.indexOf(1), 0), momenty: [0, 0, 0] as [number, number, number] }])) as Record<Warstwa, { M: number; i: number; momenty: [number, number, number] }>;
+  for (const { momenty } of stany) for (let i = 0; i < n; i++) {
+    const [Mx, My, Mxy] = [momenty[3 * i]!, momenty[3 * i + 1]!, momenty[3 * i + 2]!];
+    const v = woodArmer(Mx, My, Mxy);
+    for (const k of WARSTWY) {
+      if (v[k] <= naj[k][i]!) continue;
+      naj[k][i] = v[k];
+      if (pewne[i] === 1 && v[k] > decyduje[k].M) decyduje[k] = { M: v[k], i, momenty: [Mx, My, Mxy] };
     }
-    for (const k of WARSTWY) As[k][i] = zbrojenieNaMoment(naj[k], k.endsWith('X') ? d.x : d.y, m) ?? NaN;
   }
-  const zaCienka = WARSTWY.some((k) => As[k].some(Number.isNaN));
+  for (const k of WARSTWY) for (let i = 0; i < n; i++) As[k][i] = zbrojenieNaMoment(naj[k][i]!, k.endsWith('X') ? d.x : d.y, m) ?? NaN;
+  const zaCienka = WARSTWY.some((k) => As[k].some((v, i) => pewne[i] === 1 && Number.isNaN(v)));
   const h = p.grubosc;
   return {
     As, d, minimalne: { x: zbrojenieMinimalnePlyty(d.x, m), y: zbrojenieMinimalnePlyty(d.y, m) },
-    najwieksze: Object.fromEntries(WARSTWY.map((k) => [k, najwieksze(siatka, As[k])])) as Record<Warstwa, NajwiekszeZbrojenie>,
+    najwieksze: Object.fromEntries(WARSTWY.map((k): [Warstwa, NajwiekszeZbrojeniePlyty] => { const { i, momenty } = decyduje[k]; return [k, { As: As[k][i]!, miejsce: { x: siatka.x[i]!, y: siatka.y[i]! }, momenty }]; })) as Record<Warstwa, NajwiekszeZbrojeniePlyty>,
     rozstaw: { zwykly: Math.min(3 * h, 400), przySile: Math.min(2 * h, 250) },
     uwagi: [
       ...(zaCienka ? [{ poziom: 'blad', pole: 'grubosc', tresc: 'Płyta jest za cienka: w najbardziej wytężonym miejscu beton zgniótłby się, zanim pręty zaczną płynąć. Zwiększ grubość.' } as const] : []),
       ...uwagiSzczytow(p),
     ],
   };
+}
+
+/** Pręty, które kładzie się na budowie: „⌀10 co 150”. */
+export interface PretyNaMetr {
+  /** mm. */
+  srednica: number;
+  rozstaw: number;
+  /** cm²/m, które naprawdę są w płycie. */
+  As: number;
+}
+
+/** Rozstaw zaokrągla się w dół do tylu mm. */
+const KROK_ROZSTAWU = 10;
+/** Gęściej beton nie przejdzie między prętami, 8.2(2) z kruszywem 16 mm. */
+const NAJGESCIEJ = 50;
+
+/** Najrzadsze pręty tej średnicy, które dają co najmniej `As`. `null` = musiałyby stać za gęsto albo płyta jest za cienka. */
+export function pretyNaMetr(As: number, srednica: number, najwiekszyRozstaw: number): PretyNaMetr | null {
+  const jeden = (Math.PI * srednica ** 2) / 400;
+  if (!Number.isFinite(As)) return null;
+  const rozstaw = Math.floor(Math.min(As > 0 ? (1000 * jeden) / As : Infinity, najwiekszyRozstaw) / KROK_ROZSTAWU + 1e-9) * KROK_ROZSTAWU;
+  return rozstaw < NAJGESCIEJ ? null : { srednica, rozstaw, As: (1000 * jeden) / rozstaw };
+}
+
+/** Warstwa jest potrzebna, gdy gdzieś ją coś rozciąga. Poniżej tej części zbrojenia minimalnego to tylko niedokładność rachunku. */
+const ZNIKOME = 0.02;
+/** Pręty w każdej warstwie w miejscu, w którym potrzeba ich najwięcej, nie mniej niż minimum. `null` = nic jej nie rozciąga, `zaGesto` = tą średnicą się nie da. */
+export function doborPretow(z: Pick<ZbrojeniePlyty, 'minimalne' | 'rozstaw'> & { najwieksze: Record<Warstwa, NajwiekszeZbrojenie> }, srednica: number): Record<Warstwa, PretyNaMetr | 'zaGesto' | null> {
+  return Object.fromEntries(WARSTWY.map((k) => {
+    const [potrzeba, minimum] = [z.najwieksze[k].As, z.minimalne[k.endsWith('X') ? 'x' : 'y']];
+    if (potrzeba < ZNIKOME * minimum) return [k, null];
+    return [k, pretyNaMetr(Math.max(potrzeba, minimum), srednica, z.rozstaw.przySile) ?? 'zaGesto'];
+  })) as Record<Warstwa, PretyNaMetr | 'zaGesto' | null>;
+}
+
+const tex = (v: number, miejsca = 1): string => v.toFixed(miejsca).replace('.', '{,}').replace('-', '{-}');
+
+/** Od momentów w najgorszym miejscu do rozstawu prętów w jednej warstwie, tak jak oddaje się to na kartce. Puste, gdy warstwa nie jest potrzebna. */
+export function krokiZbrojenia(p: Plyta, { najwieksze }: Pick<ZbrojeniePlyty, 'najwieksze'>, warstwa: Warstwa): Krok[] {
+  const m = wytrzymalosci(p);
+  const os = warstwa.endsWith('X') ? 'x' : 'y';
+  const [d, minimum] = [wysokosciUzyteczne(p)[os], zbrojenieMinimalnePlyty(wysokosciUzyteczne(p)[os], m)];
+  const { miejsce, momenty: [Mx, My, Mxy] } = najwieksze[warstwa];
+  const M = woodArmer(Mx, My, Mxy)[warstwa];
+  const As = zbrojenieNaMoment(M, d, m);
+  if (M === 0 || As === null || As < ZNIKOME * minimum) return [];
+  // Dla górnych prętów liczy się moment z przeciwnym znakiem.
+  const znak = warstwa.startsWith('dol') ? 1 : -1;
+  const [wlasny, drugi, literaDrugiego] = os === 'x' ? [znak * Mx, znak * My, 'y'] : [znak * My, znak * Mx, 'x'];
+  const [minus, t] = [znak < 0 ? '-' : '', Math.abs(Mxy)];
+  const zwykly = drugi + t >= 0;
+  const { eta, lambda } = m.beton;
+  const mu = (M * 1e6) / (1000 * d * d * eta * m.fcd);
+  const ksi = 1 - Math.sqrt(1 - 2 * mu);
+  const blizej = (p.zbrojenie.blizej ?? 'x') === os;
+  const prety = pretyNaMetr(Math.max(As, minimum), p.zbrojenie.srednica, Math.min(2 * p.grubosc, 250));
+  return [
+    {
+      symbol: `m_{${os}d}`, nazwa: 'Moment wymiarujący', punkt: 'Wood 1968', jednostka: 'kNm/m',
+      opis: `Moment skręcający nie ma własnego pręta, więc dokłada się do prętów w obu kierunkach. Najgorsze miejsce to x = ${miejsce.x.toFixed(2).replace('.', ',')} m, y = ${miejsce.y.toFixed(2).replace('.', ',')} m.`,
+      wzor: zwykly ? `${minus}m_${os} + |m_{xy}|` : `${minus}m_${os} + \\frac{m_{xy}^2}{|m_${literaDrugiego}|}`,
+      podstawienie: zwykly ? `${tex(wlasny)} + ${tex(t)}` : `${tex(wlasny)} + \\frac{${tex(t)}^2}{${tex(Math.abs(drugi))}}`, wynik: M,
+    },
+    {
+      symbol: 'd', nazwa: 'Wysokość użyteczna', punkt: 'rys. 5.3', jednostka: 'mm', opis: blizej ? 'Te pręty leżą bliżej powierzchni.' : 'Te pręty leżą głębiej, na prętach drugiego kierunku.',
+      wzor: blizej ? String.raw`h - c - \frac{\phi}{2}` : String.raw`h - c - 1{,}5\phi`, podstawienie: blizej ? String.raw`${tex(p.grubosc, 0)} - ${tex(p.zbrojenie.otulina, 0)} - \frac{${tex(p.zbrojenie.srednica, 0)}}{2}` : String.raw`${tex(p.grubosc, 0)} - ${tex(p.zbrojenie.otulina, 0)} - 1{,}5 \cdot ${tex(p.zbrojenie.srednica, 0)}`, wynik: d,
+    },
+    {
+      symbol: String.raw`\mu`, nazwa: 'Względny moment', punkt: '3.1.7(3)', jednostka: '', opis: 'Moment porównany z tym, co ściskany beton zniósłby na całej wysokości. Pasek płyty ma szerokość 1 m.',
+      wzor: String.raw`\frac{m_{d}}{b \cdot d^2 \cdot \eta f_{cd}}`, podstawienie: String.raw`\frac{${tex(M)} \cdot 10^6}{1000 \cdot ${tex(d, 0)}^2 \cdot ${tex(eta * m.fcd)}}`, wynik: mu,
+    },
+    {
+      symbol: String.raw`\xi_{eff}`, nazwa: 'Względna wysokość strefy ściskanej', punkt: '3.1.7(3)', jednostka: '', opis: `Taka część wysokości d jest ściskana, przy λ = ${String(lambda).replace('.', ',')}.`,
+      wzor: String.raw`1 - \sqrt{1 - 2\mu}`, podstawienie: String.raw`1 - \sqrt{1 - 2 \cdot ${tex(mu, 4)}}`, wynik: ksi,
+    },
+    {
+      symbol: 'A_s', nazwa: 'Potrzebne zbrojenie', punkt: '6.1', jednostka: 'cm²/m', opis: 'Tyle stali na metr szerokości równoważy ściskany beton.',
+      wzor: String.raw`\frac{\xi_{eff} \cdot b \cdot d \cdot \eta f_{cd}}{f_{yd}}`, podstawienie: String.raw`\frac{${tex(ksi, 4)} \cdot 100 \cdot ${tex(d / 10)} \cdot ${tex(eta * m.fcd)}}{${tex(m.fyd)}}`, wynik: As,
+    },
+    {
+      symbol: 'A_{s,min}', nazwa: 'Najmniejsze zbrojenie', punkt: '9.3.1.1(1)', jednostka: 'cm²/m', opis: 'Mniej prętów pękłoby razem z pierwszą rysą.',
+      wzor: String.raw`\max(0{,}26 \frac{f_{ctm}}{f_{yk}};\ 0{,}0013) \cdot b \cdot d`, podstawienie: String.raw`\max(0{,}26 \cdot \frac{${tex(m.beton.fctm)}}{${tex(m.fyk, 0)}};\ 0{,}0013) \cdot 100 \cdot ${tex(d / 10)}`, wynik: minimum,
+    },
+    ...(prety ? [{
+      symbol: 's', nazwa: 'Rozstaw prętów', punkt: '9.3.1.1(3)', jednostka: 'mm', opis: `Najrzadziej, jak się da, w dół do 10 mm i nie rzadziej niż co ${Math.min(2 * p.grubosc, 250)} mm, bo tyle pozwala norma w miejscu największego momentu.`,
+      wzor: String.raw`\frac{\pi \phi^2 / 4}{A_s} \cdot b`, podstawienie: String.raw`\frac{${tex((Math.PI * p.zbrojenie.srednica ** 2) / 400, 3)}}{${tex(Math.max(As, minimum), 2)}} \cdot 1000`, wynik: prety.rozstaw,
+    } satisfies Krok] : []),
+  ];
 }
 
 function najwieksze({ x, y }: Siatka, As: Float32Array): NajwiekszeZbrojenie {
@@ -203,7 +331,8 @@ export interface ZbrojenieTarczy {
   uwagi: Uwaga[];
 }
 
-export function zbrojenieTarczy({ dokument: p, siatka }: PoliczonaTarcza, stany: readonly StanTarczy[]): ZbrojenieTarczy {
+/** @param stany stany w kombinacjach obliczeniowych, także z generatora: każdy wystarcza na chwilę. Minimum i rozstaw od nich nie zależą */
+export function zbrojenieTarczy({ dokument: p, siatka }: PoliczonaTarcza, stany: Iterable<Pick<StanTarczy, 'naprezenia'>>): ZbrojenieTarczy {
   const m = wytrzymalosci(p);
   const n = siatka.wierzcholki;
   const oslabiony = 0.6 * (1 - m.beton.fck / 250) * m.fcd;

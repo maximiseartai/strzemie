@@ -15,10 +15,10 @@
 }
 .karty {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: var(--o-3);
   width: 100%;
-  max-width: 53rem;
+  max-width: 66rem;
 }
 .karta {
   display: grid;
@@ -51,6 +51,13 @@
 .podpora {
   fill: none;
   stroke: var(--tekst-2);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+}
+/* Droga siły na karcie ściany i ugięcie na karcie płyty. */
+.nitka {
+  fill: none;
+  stroke: var(--dane-2);
   stroke-width: 1.5;
   stroke-linecap: round;
 }

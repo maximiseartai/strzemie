@@ -8,10 +8,12 @@ import { OPCJE_POCHODZENIA } from '../dane/opisy.ts';
 import { WyborZRysunku } from '../dane/WyborZRysunku.tsx';
 import { liczba, zJednostka } from '../format.ts';
 import type { IdWidoku } from '../scena/kadr.ts';
+import { nowaPowierzchnia } from '../api/zapis.ts';
+import { pusta as pustaPowierzchnia } from '../powierzchnia/wzory.ts';
 import { useUklad, zmienUklad } from '../stan/uklad.ts';
 import { KRESKA, Przycisk, Przyciski } from '../ui/index.tsx';
 import {
-  ZnakKraty, ZnakPodpory, ZnakPodpor, ZnakPreta, ZnakPrzegubu, ZnakPrzekroju, ZnakWezla, ZnakWGlab, ZnakZBoku, ZnakZGory, ZnakZPrzodu, ZnakZUkosa, type Znak,
+  ZnakKraty, ZnakObrysu, ZnakPodpory, ZnakPodpor, ZnakPreta, ZnakPrzegubu, ZnakPrzekroju, ZnakWezla, ZnakWGlab, ZnakZBoku, ZnakZGory, ZnakZPrzodu, ZnakZUkosa, type Znak,
 } from '../ui/znaki.tsx';
 import { useKamera, zUkosa } from './kamera.ts';
 import { KLAWISZ, usunPodpory, usunZaznaczone, wybierzNarzedzie } from './klawisze.ts';
@@ -63,11 +65,15 @@ function klawiszPola(e: KeyboardEvent): void {
 
 function Narzedzia() {
   const wybrane = useRysowanie((s) => s.narzedzie);
+  const zGory = useRysowanie((s) => s.widok === 'gora');
+  const pusta = useUklad((s) => s.uklad!.prety.length === 0);
   return (
     <div className={css.narzedzia} role="group" aria-label="Narzędzia">
       {NARZEDZIA.map(({ id, nazwa, znak }) => (
         <Przycisk key={id} znak={znak} aria-pressed={wybrane === id} title={KLAWISZ[id] ? `Klawisz ${KLAWISZ[id]}` : undefined} aria-keyshortcuts={KLAWISZ[id]} onClick={() => wybierzNarzedzie(wybrane === id ? null : id)}>{nazwa}</Przycisk>
       ))}
+      {/* Na pustej kartce tym samym piórem powstaje też ściana, a gdy patrzy się z góry, płyta. */}
+      {pusta ? <Przycisk znak={ZnakObrysu} title="Dwa rogi albo róg po rogu" onClick={() => void nowaPowierzchnia(pustaPowierzchnia(zGory ? 'plyta' : 'tarcza'))}>{zGory ? 'Płyta' : 'Ściana'}</Przycisk> : null}
     </div>
   );
 }

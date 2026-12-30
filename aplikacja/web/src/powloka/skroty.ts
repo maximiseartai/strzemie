@@ -3,7 +3,8 @@ import { useEffect } from 'react';
 import { zapisz } from '../api/zapis.ts';
 import { usun, zmienRaz } from '../dane/edycja.ts';
 import { usun as usunKlocek, useKlocki, zaznacz as zaznaczKlocek } from '../klocki/stan.ts';
-import { naEkranieStrop, naEkranieUklad } from '../stan/dokument.ts';
+import { naEkraniePowierzchnia, naEkranieStrop, naEkranieUklad } from '../stan/dokument.ts';
+import { usePowierzchnia } from '../stan/powierzchnia.ts';
 import { useProjekt } from '../stan/projekt.ts';
 import { useTeczka } from '../stan/teczka.ts';
 import { useUklad, zamknijPret } from '../stan/uklad.ts';
@@ -29,7 +30,7 @@ const BEZ_TEKSTU = new Set(['checkbox', 'radio', 'button', 'range', 'file']);
 function piszeTekst(cel: EventTarget | null): boolean {
   if (cel instanceof HTMLTextAreaElement || (cel instanceof HTMLElement && cel.isContentEditable)) return true;
   if (!(cel instanceof HTMLInputElement) || BEZ_TEKSTU.has(cel.type)) return false;
-  return cel.ariaRoleDescription !== 'Number field' || [useProjekt, useKlocki, useUklad, useTeczka].some((s) => s.getState().gest !== null);
+  return cel.ariaRoleDescription !== 'Number field' || [useProjekt, useKlocki, useUklad, useTeczka, usePowierzchnia].some((s) => s.getState().gest !== null);
 }
 
 function klawisz(e: KeyboardEvent): void {
@@ -69,8 +70,8 @@ function klawisz(e: KeyboardEvent): void {
   }
 }
 
-/** Konstrukcja i strop mają własne zaznaczenie i własną kamerę. */
-const rysunekCalosci = (): boolean => naEkranieUklad() || naEkranieStrop();
+/** Konstrukcja, strop, ściana i płyta mają własne zaznaczenie i własną kamerę. */
+const rysunekCalosci = (): boolean => naEkranieUklad() || naEkranieStrop() || naEkraniePowierzchnia();
 
 export const przelaczLewy = (): void => useWidok.setState((s) => ({ lewySchowany: !s.lewySchowany }));
 /** Przycisk nazywa się „Widok”, więc zawsze otwiera tę zakładkę. */
@@ -87,7 +88,7 @@ function klawiszPaskow(e: KeyboardEvent): boolean {
   if (e.code === 'BracketLeft') przelaczLewy();
   else if (e.code === 'BracketRight') przelaczPrawy();
   else if (e.altKey) {
-    const zakladki = zakladkiNaEkranie(naEkranieStrop() ? 'strop' : naEkranieUklad() ? 'konstrukcja' : 'belka');
+    const zakladki = zakladkiNaEkranie(naEkraniePowierzchnia() ? 'powierzchnia' : naEkranieStrop() ? 'strop' : naEkranieUklad() ? 'konstrukcja' : 'belka');
     const zakladka = /^Digit[1-9]$/.test(e.code) ? zakladki[Number(e.code.slice(5)) - 1] : undefined;
     if (!zakladka) return false;
     useWidok.setState({ strona: 'belka', widok: zakladka.id });

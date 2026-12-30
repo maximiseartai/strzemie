@@ -46,7 +46,7 @@ export function polePlyty({ siatka: { wierzcholki } }: PoliczonaPlyta, { momenty
 /** σ_x, σ_y, τ_xy w dowolnym punkcie, kN/m². `null` poza ścianą. */
 export type PoleNaprezen = (x: number, y: number) => readonly [number, number, number] | null;
 
-export function poleNaprezen({ siatka }: PoliczonaTarcza, { naprezenia: s }: StanTarczy, znajdz: Szukacz = szukacz(siatka)): PoleNaprezen {
+export function poleNaprezen({ siatka }: Pick<PoliczonaTarcza, 'siatka'>, { naprezenia: s }: Pick<StanTarczy, 'naprezenia'>, znajdz: Szukacz = szukacz(siatka)): PoleNaprezen {
   const { trojkaty, srodki } = siatka;
   return (x, y) => {
     const m = znajdz(x, y);
@@ -63,13 +63,13 @@ export function poleNaprezen({ siatka }: PoliczonaTarcza, { naprezenia: s }: Sta
 }
 
 /** To, co pokazuje dymek pod kursorem na ścianie, MPa. */
-export function wPunkcieTarczy(w: PoliczonaTarcza, stan: StanTarczy, { x, y }: Punkt): ({ sigmaX: number; sigmaY: number; tau: number } & Glowne) | null {
+export function wPunkcieTarczy(w: Pick<PoliczonaTarcza, 'siatka'>, stan: Pick<StanTarczy, 'naprezenia'>, { x, y }: Punkt): ({ sigmaX: number; sigmaY: number; tau: number } & Glowne) | null {
   const s = poleNaprezen(w, stan)(x, y);
   return s && { sigmaX: s[0] / 1000, sigmaY: s[1] / 1000, tau: s[2] / 1000, ...glowne(s[0] / 1000, s[1] / 1000, s[2] / 1000) };
 }
 
 /** Momenty kNm/m i ugięcie mm w punkcie płyty. */
-export function wPunkciePlyty({ siatka: { trojkaty }, znajdz }: PoliczonaPlyta, { momenty, ruch }: StanPlyty, { x, y }: Punkt): { Mx: number; My: number; Mxy: number; ugiecie: number } | null {
+export function wPunkciePlyty({ siatka: { trojkaty }, znajdz }: Pick<PoliczonaPlyta, 'siatka' | 'znajdz'>, { momenty, ruch }: Pick<StanPlyty, 'momenty' | 'ruch'>, { x, y }: Punkt): { Mx: number; My: number; Mxy: number; ugiecie: number } | null {
   const m = znajdz(x, y);
   if (!m) return null;
   const suma = (f: (v: number) => number) => m.l.reduce((s, l, i) => s + l * f(trojkaty[3 * m.t + i]!), 0);
@@ -114,7 +114,7 @@ function przetnij(a: Punkt, b: Punkt, grubosc: number | null, wartosci: (x: numb
   return { s, wPoprzek: p.map((v) => v / 1000), wzdluz: t.map((v) => v / 1000), N: N * grubosc, V: V * grubosc, M: M * grubosc };
 }
 
-export const przecietaTarcza = (w: PoliczonaTarcza, stan: StanTarczy, a: Punkt, b: Punkt): Przeciecie => przetnij(a, b, w.dokument.grubosc / 1000, poleNaprezen(w, stan));
+export const przecietaTarcza = (w: Pick<PoliczonaTarcza, 'siatka' | 'dokument'>, stan: Pick<StanTarczy, 'naprezenia'>, a: Punkt, b: Punkt): Przeciecie => przetnij(a, b, w.dokument.grubosc / 1000, poleNaprezen(w, stan));
 
-export const przecietaPlyta = (w: PoliczonaPlyta, stan: StanPlyty, a: Punkt, b: Punkt): Przeciecie =>
+export const przecietaPlyta = (w: Pick<PoliczonaPlyta, 'siatka' | 'znajdz'>, stan: Pick<StanPlyty, 'momenty' | 'ruch'>, a: Punkt, b: Punkt): Przeciecie =>
   przetnij(a, b, null, (x, y) => { const v = wPunkciePlyty(w, stan, { x, y }); return v && [v.Mx, v.My, v.Mxy]; });

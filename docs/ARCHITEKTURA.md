@@ -20,7 +20,8 @@ Program nie zawiera AI, losowości bez jawnego ziarna ani zapytań do zewnętrzn
 | `pakiety/silnik` | norma, statyka, nośności, użytkowalność, próba do zniszczenia, ślad obliczeń, a także słup (`slup/`), stopa i ława (`stopa/`, [STOPA.md](STOPA.md)) i płyta (`plyta/`) | zod |
 | `pakiety/uklady` | ramy, kratownice i ruszty z prętów: model, statyka w przestrzeni, układy, które nie stoją. Opis: [ARCHITEKTURA-UKLADY.md](ARCHITEKTURA-UKLADY.md) | silnik, zod |
 | `pakiety/powierzchnie` | tarcza i płyta metodą elementów skończonych: siatka, naprężenia i linie sił, zbrojenie, model kratownicowy. Opis: [POWIERZCHNIE.md](POWIERZCHNIE.md) | silnik, uklady, zod |
-| `pakiety/strop` | teczka: płyta, żebro, podciąg, słup i stopa połączone siłami, droga siły do gruntu, rozstawienie z rzutu. Zna wszystkie zapisywane dokumenty: `wczytajDokument`. Opis: [STROP.md](STROP.md) | silnik, uklady, zod |
+| `pakiety/strop` | teczka: płyta, żebro, podciąg, słup i stopa połączone siłami, droga siły do gruntu, rozstawienie z rzutu. Opis: [STROP.md](STROP.md) | silnik, uklady, zod |
+| `pakiety/dokumenty` | jedna lista rodzajów, które program zapisuje. Nowy rodzaj to jeden wpis w `RODZAJE` | silnik, uklady, powierzchnie, strop |
 | `pakiety/klimat` | śnieg i wiatr na ramę hali: ze stref, terenu i wymiarów gotowe schematy w kN/m na prętach układu, z krokami. Opis: [KLIMAT.md](KLIMAT.md) | silnik, uklady, zod |
 | `pakiety/wymiana` | układ i siły z innych programów i do nich: SAF sprawdzony na prawdziwych plikach, Robot i Soldis na razie tylko na atrapach. Opis: [research/26](../research/26-laczenie-programow.md) | silnik, uklady, zod |
 | `pakiety/metody` | mechanika budowli krok po kroku na układach: przemieszczenia z pracy wirtualnej, metoda sił, metoda przemieszczeń klasyczna i macierzowa, nośność graniczna z mechanizmów i ze statyki, drgania z masami skupionymi, kontrola kinematyczna i statyczna, zapis z trzech uczelni | silnik, uklady |
@@ -37,7 +38,7 @@ Program nie zawiera AI, losowości bez jawnego ziarna ani zapytań do zewnętrzn
 - Nazwy domenowe po polsku bez znaków diakrytycznych, komentarze i teksty dla użytkownika z pełną polszczyzną.
 - Bez klas, bez stanu globalnego, bez `any`. Funkcje publiczne modułu są eksportowane z jego pliku, reszta zostaje prywatna.
 - Pole dodane do schematu później jest opcjonalne, a jego wartość domyślna stoi w `DOMYSLNE` w `domyslne.ts`. Stary projekt wczytuje się bez zmian.
-- Walidacja tylko na granicy: `wczytajDokument` ze `@strzemie/strop` w API, a w przeglądarce `sprawdzTresc` dla pliku, linku i zapisu w jej pamięci. Silnik ufa typom.
+- Walidacja tylko na granicy: `wczytajTresc` z `pakiety/dokumenty` w API, a w przeglądarce `sprawdzTresc` dla pliku, linku i zapisu w jej pamięci. Silnik ufa typom.
 - Krok z polem `nazwa` pokazuje na ekranie samą nazwę, a `opis` ma w dymku. Bez niej `opis` stoi obok wzoru.
 - Każda funkcja, która liczy wartość do notki, przyjmuje opcjonalny `slad?: Krok[]` i dopisuje do niego kroki w tej samej ścieżce kodu. Nie ma osobnej funkcji, która opisuje obliczenia.
 - Testy porównują z wartością z normy, książki albo wzoru zamkniętego, nigdy z wynikiem samego silnika.
@@ -211,7 +212,7 @@ Rozważone: przenieść też `npm start` do przeglądarki i usunąć serwer. Odr
 - Oba miejsca spełniają jeden interfejs `Magazyn`, a resztę (zapis sam z siebie, konflikt wersji, cofnięcie usunięcia) robi wspólny `api/zapis.ts`. Miejsce wybiera budowanie, a nie próba połączenia: wyłączony serwer nie może udawać pustej listy.
 - Zapis podaje numer wersji, od której zaczął. Gdy druga karta zapisała nowszą, użytkownik wybiera. W przeglądarce porównanie i zapis to jedna transakcja.
 - Belki, której nie da się odczytać, program nie kasuje i nie nadpisuje. Mogła ją zapisać nowsza wersja.
-- Na tej samej liście leżą konstrukcje z prętów i stropy. Granica czyta wszystkie trzy dokumenty: `wczytajDokument` na serwerze, `sprawdzTresc` w przeglądarce.
+- Na tej samej liście leżą konstrukcje z prętów, stropy, ściany i płyty. Granica czyta je wszystkie jedną funkcją: `wczytajTresc` na serwerze i w `sprawdzTresc` w przeglądarce. Jak dokument nazywa się w zdaniach i w linku, mówi jeden wpis w `stan/slowa.ts`.
 - Dane inne niż belki, na przykład odpowiedzi do zadań, mają `szuflada` w `api/przegladarka.ts`.
 
 ### Belka w linku

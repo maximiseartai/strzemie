@@ -170,6 +170,9 @@ export function nitki(w: PoliczonaTarcza, stan: StanTarczy, mnozniki: readonly n
   });
 }
 
+/** Kolejne próby skrętu, od najmniejszego, radiany. */
+const SKRETY = Array.from({ length: 15 }, (_, i) => ((i + 1) * Math.PI) / 18).flatMap((k) => [k, -k]);
+
 function prowadz({ siatka: { krawedzie }, dokument: { podpory } }: PoliczonaTarcza, pole: PoleNaprezen, start: Punkt, poziomo: boolean, sila: number, krok: number, idObciazenia: string): Nitka {
   const punkty = [start.x, start.y];
   const znak = -Math.sign(sila);
@@ -196,6 +199,7 @@ function prowadz({ siatka: { krawedzie }, dokument: { podpory } }: PoliczonaTarc
   const [tx, ty] = [(k0.b.x - k0.a.x) / k0.dlugosc, (k0.b.y - k0.a.y) / k0.dlugosc];
   let q = [[-ty, tx], [ty, -tx]].map(([a, b]) => ({ x: start.x + (a! * krok) / 3, y: start.y + (b! * krok) / 3 })).find((v) => pole(v.x, v.y)) ?? start;
   let idPodpory: string | null = null;
+  let [skret, odKrawedzi] = [0, 0];
   for (let i = 0; i < 1500; i++) {
     const v = predkosc(q.x, q.y);
     if (!v) break;
@@ -204,14 +208,15 @@ function prowadz({ siatka: { krawedzie }, dokument: { podpory } }: PoliczonaTarc
     if (!pole(nowy.x, nowy.y)) {
       idPodpory = wPodporze(nowy) ?? wPodporze(q);
       if (idPodpory) { punkty.push(nowy.x, nowy.y); break; }
-      // Przez wolną krawędź siła nie wychodzi. To niedokładność pola, więc nitka idzie dalej wzdłuż krawędzi.
-      const k = najblizsza(nowy);
-      let [ex, ey] = k.kolo ? [-(q.y - k.kolo.y) / k.kolo.r, (q.x - k.kolo.x) / k.kolo.r] : [(k.b.x - k.a.x) / k.dlugosc, (k.b.y - k.a.y) / k.dlugosc];
-      const z = Math.sign(ex * w[0] + ey * w[1]) || 1;
-      [ex, ey] = [z * ex, z * ey];
-      nowy = { x: q.x + ex * krok, y: q.y + ey * krok };
-      if (!pole(nowy.x, nowy.y)) break;
-    }
+      // Przez wolną krawędź siła nie wychodzi. To niedokładność pola, więc nitka skręca o tyle, ile trzeba, żeby zostać w betonie: wzdłuż krawędzi i za naroże.
+      const wBok = SKRETY.map((kat) => ({ x: q.x + krok * (w[0] * Math.cos(kat) - w[1] * Math.sin(kat)), y: q.y + krok * (w[0] * Math.sin(kat) + w[1] * Math.cos(kat)), kat }))
+        // Przy narożu skręca dalej w tę samą stronę, zamiast wracać.
+        .filter((v) => (skret === 0 || Math.sign(v.kat) === skret) && pole(v.x, v.y))[0];
+      if (!wBok) break;
+      skret = Math.sign(wBok.kat);
+      odKrawedzi = 0;
+      nowy = wBok;
+    } else if (++odKrawedzi > 4) skret = 0;
     punkty.push(nowy.x, nowy.y);
     q = nowy;
   }

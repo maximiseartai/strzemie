@@ -5,7 +5,9 @@ import {
   BookmarkPlus, CircleAlert, CircleCheck, CloudOff, Eye, FileText, FolderOpen, GitCompare, LayoutGrid, Link, Pencil, Plus, Printer, Redo2, Undo2, X,
 } from 'lucide-react';
 import { ZnakKonstrukcji } from '../ui/znaki.tsx';
-import { cofnijNaEkranie, jestBelka, jestTeczka, jestUkladem, useDokument, useNaEkranieStrop, useNaEkranieUklad, zakoncz, zmienNazwe } from '../stan/dokument.ts';
+import {
+  cofnijNaEkranie, jestBelka, jestUkladem, useDokument, useNaEkraniePowierzchnia, useNaEkranieStrop, useNaEkranieUklad, zakoncz, zmienNazwe,
+} from '../stan/dokument.ts';
 import {
   BRAK, czekaZLinku, jestZapisany, nowaBelka, otworzOkno, otworzPrzyklady, skopiujLinkDoBelki, useZapis, zapisz,
 } from '../api/zapis.ts';
@@ -14,6 +16,7 @@ import { otworzPorownanie } from '../porownanie/index.tsx';
 import { useKrotka } from '../stan/krotka.ts';
 import { jestSamymSlupem, useJestPlyta, useSlupNaEkranie } from '../stan/uklad.ts';
 import { pokazPanel, useWidok, zamknijPanel } from '../stan/widok.ts';
+import { slowa } from '../stan/slowa.ts';
 import { Dymek, KRESKA, NAKLADKA, Przycisk } from '../ui/index.tsx';
 import { LewyPasekOtwarty, LewyPasekSchowany, PrawyPasekOtwarty, PrawyPasekSchowany, type Znak } from '../ui/znaki.tsx';
 import { historia, useHistoria } from './historia.ts';
@@ -24,10 +27,10 @@ import { useUklad } from './uklad.ts';
 import { STRONY, zakladkiNaEkranie } from './widoki.ts';
 import css from './naglowek.module.css';
 
-/** Na ekranie jest rysunek całości, a nie jedna belka: konstrukcja z prętów albo strop. */
+/** Na ekranie jest rysunek całości, a nie jedna belka: konstrukcja z prętów, strop, ściana albo płyta. */
 function useCalosc(): boolean {
-  const [konstrukcja, strop] = [useNaEkranieUklad(), useNaEkranieStrop()];
-  return konstrukcja || strop;
+  const [konstrukcja, strop, powierzchnia] = [useNaEkranieUklad(), useNaEkranieStrop(), useNaEkraniePowierzchnia()];
+  return konstrukcja || strop || powierzchnia;
 }
 
 export default function Naglowek({ onNotka }: { onNotka: () => void }) {
@@ -66,12 +69,12 @@ export default function Naglowek({ onNotka }: { onNotka: () => void }) {
 /** Cztery widoki belki, zawsze w tym samym miejscu. Strona z menu nie jest żadnym z nich, a jej nazwa i powrót stoją w lewym pasku. */
 export function Zakladki() {
   const widok = useWidok((s) => (s.strona === 'belka' ? s.widok : null));
-  const [konstrukcja, strop] = [useNaEkranieUklad(), useNaEkranieStrop()];
+  const [konstrukcja, strop, powierzchnia] = [useNaEkranieUklad(), useNaEkranieStrop(), useNaEkraniePowierzchnia()];
   // Słup otwarty z ramy ma inne zakładki niż rama, a dokument jest ten sam.
   useSlupNaEkranie();
   return (
     <nav className={css.zakladki} aria-label="Widok">
-      {zakladkiNaEkranie(strop ? 'strop' : konstrukcja ? 'konstrukcja' : 'belka').map(({ id, nazwa, znak: Znak }, i) => (
+      {zakladkiNaEkranie(powierzchnia ? 'powierzchnia' : strop ? 'strop' : konstrukcja ? 'konstrukcja' : 'belka').map(({ id, nazwa, znak: Znak }, i) => (
         <Dymek key={id} tresc={`Klawisze ${SKROT.widok}${i + 1}`}>
           <button type="button" aria-current={id === widok ? 'page' : undefined} onClick={() => useWidok.setState({ strona: 'belka', widok: id })}>
             <Znak strokeWidth={KRESKA} />{nazwa}
@@ -89,8 +92,7 @@ function Belka({ onNotka, nowa = false }: { onNotka?: () => void; nowa?: boolean
   const nazwaDokumentu = useDokument((d) => d.tresc.nazwa);
   const nazwa = nowa ? 'Nowa konstrukcja' : nazwaDokumentu;
   const konstrukcja = useDokument((d) => !jestBelka(d.tresc));
-  const strop = useDokument((d) => jestTeczka(d.tresc));
-  const slup = useDokument((d) => jestUkladem(d.tresc) && jestSamymSlupem(d.tresc));
+  const dopelniacz = useDokument((d) => (jestUkladem(d.tresc) && jestSamymSlupem(d.tresc) ? 'słupa' : slowa(d.tresc).dopelniacz));
   // „Znajdź belkę” i porównanie z innym wynikiem liczą belkę, która stoi sama, a porównanie wersji stawia obok siebie dwie takie belki. Konstrukcja z prętów jeszcze go nie ma.
   const zmieniona = useDokument((d) => d.zmieniony) && !konstrukcja;
   const [zmiana, ustawZmiane] = useState(false);
@@ -109,7 +111,7 @@ function Belka({ onNotka, nowa = false }: { onNotka?: () => void; nowa?: boolean
           <PozycjaStrony id="robot" />
           {konstrukcja || nowa ? null : <PozycjaStrony id="roznica" />}
           {zmieniona && !nowa ? <Pozycja znak={GitCompare} onClick={() => otworzPorownanie('zmiana')}>Porównaj ze stanem sprzed zmian</Pozycja> : null}
-          {nowa ? null : <><Pozycja znak={Pencil} onClick={() => ustawZmiane(true)}>Zmień nazwę</Pozycja><Pozycja znak={Link} onClick={() => void skopiujLinkDoBelki()}>Skopiuj link do {strop ? 'stropu' : slup ? 'słupa' : konstrukcja ? 'konstrukcji' : 'belki'}</Pozycja></>}
+          {nowa ? null : <><Pozycja znak={Pencil} onClick={() => ustawZmiane(true)}>Zmień nazwę</Pozycja><Pozycja znak={Link} onClick={() => void skopiujLinkDoBelki()}>Skopiuj link do {dopelniacz}</Pozycja></>}
           {onNotka ? <><Menu.Separator className={NAKLADKA.przerwa} /><DoDruku onNotka={onNotka} /></> : null}
           <Menu.Separator className={NAKLADKA.przerwa} />
           <Menu.Group>
@@ -211,7 +213,7 @@ function PrzelacznikLewego() {
 function PrzelacznikPrawego({ telefon = false }: { telefon?: boolean }) {
   // Na telefonie strona z menu zajmuje cały ekran, więc paska wtedy nie widać.
   const otwarty = useWidok((s) => s.panel !== null && !(telefon && s.strona !== 'belka'));
-  const konstrukcja = useNaEkranieUklad();
+  const konstrukcja = useCalosc();
   const slup = useSlupNaEkranie() !== null;
   const strop = useNaEkranieStrop();
   const znak = telefon ? (otwarty ? X : Eye) : otwarty ? PrawyPasekOtwarty : PrawyPasekSchowany;

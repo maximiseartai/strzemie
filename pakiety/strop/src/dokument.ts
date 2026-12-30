@@ -1,7 +1,4 @@
-/**
- * Wczytywanie każdego dokumentu, który program zapisuje. Teczka mieści w sobie belki, a z czasem słup i stopę zapisane jako układ,
- * więc jej pakiet stoi nad pozostałymi i jako jedyny zna je wszystkie.
- */
+/** Wczytywanie belki, układu i teczki. Teczka mieści w sobie belki, a z czasem słup i stopę zapisane jako układ, więc jej pakiet zna tamte dwa. Wszystkie rodzaje razem zna `@strzemie/dokumenty`. */
 import { wczytajDokument as wczytajBelkeAlboUklad, type Dokument as BelkaAlboUklad } from '@strzemie/uklady';
 import { zTeczka, type Teczka } from './schemat.ts';
 

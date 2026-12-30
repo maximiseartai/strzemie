@@ -93,7 +93,7 @@ interface Wspolne {
 | `mes/wygladzanie.ts` | momenty w wierzchołkach z momentów w trójkątach |
 | `tarcza.ts`, `plyta.ts` | od dokumentu do wyniku, reakcje, unoszenie |
 | `pole.ts`, `linie.ts` | wartości pod kursorem, przecięcia, trajektorie, nitki |
-| `zbrojenie.ts` | kombinacje, Wood i Armer, załącznik F, miejsca zależne od siatki |
+| `zbrojenie.ts` | kombinacje, Wood i Armer, załącznik F, rozstaw prętów, kroki obliczeń płyty, miejsca zależne od siatki |
 | `szkodliwe.ts` | układy obciążeń do sprawdzenia, gdy przypadków zmiennych jest więcej niż 6 |
 | `kratownica/` | siły i sprawdzenia 6.5, podpowiedź |
 
@@ -101,6 +101,7 @@ interface Wspolne {
 - **Osobny rozkład macierzy.** Rozkład z ram trzyma profil, a ten przy siatce zagęszczonej wokół otworu jest szeroki: 37 ms przy 3300 równaniach. Rzadki trwa 3,7 ms.
 - **Rząd dokładności.** Ugięcie tarczy zbiega z rzędem 4, jej naprężenia z rzędem 2, ugięcie i momenty płyty z rzędem 2.
 - **Płyta, która leży.** Zadanie sprowadza się do ugięć na podporach i dopiero na tej małej macierzy szukamy miejsc, w których płyta puszcza.
+- **Największe zbrojenie płyty** nie bierze się ze środka słupa, bo norma pozwala wziąć moment w jego licu (5.3.2.2(3)), ani z pasa o szerokości jednej grubości wokół wklęsłego naroża, bo tam moment zależy od siatki. O narożu mówi osobna uwaga. Szczyt pod siłą bez śladu zostaje, dopóki ktoś nie poda jej pola.
 - **Wklęsłe naroże podpartej płyty.** Węzeł w nim może się obracać. Zablokowany usztywniał całą płytę o 3%.
 
 ## Kombinacje
@@ -110,9 +111,14 @@ interface Wspolne {
 - Obciążenie zmienne, które w danym miejscu pomaga, ma tam współczynnik 0 (EN 1990, tablica A1.2(B)). Dlatego na liście jest każdy zestaw obciążeń zmiennych, także pusty, czyli samo 1,35·G.
 - **Do 6 przypadków zmiennych** lista jest pełna: 2 obciążenia z jednej grupy to 12 kombinacji, 6 to 192.
 - **Powyżej 6** zostają układy, które gdzieś szkodzą. Wybiera je ta sama funkcja co w belce (`wyborSzkodliwych`), osobno w każdym wierzchołku i kierunku. Na stropach i ścianie z 7 i 9 przypadkami prętów brakowało najwyżej 1% względem pełnej listy.
+- **Każde obciążenie zmienne z ekranu ma własny przypadek**, a stałe mają wspólny. Razem w jednym przypadku nie dałoby się ich rozdzielić, więc pręty w przęśle wychodziłyby za słabe. Jedno obciążenie na całej płycie nie dzieli się samo na pola: kto chce je rozdzielić, stawia osobne na każdym.
+- **Po jednej, nie wszystkie naraz.** `momentyWKombinacjach` jest generatorem. Kombinacji bywa kilka tysięcy, a stan płyty waży od 65 do kilkuset kB. Płyta, która trzyma się podpór, składa kombinację z momentów od przypadków. Płyta, która tylko leży, liczy każdą od nowa, 4 ms.
+- **Powyżej 4 przypadków** obraz przychodzi przed prętami, a nowa zmiana przerywa ich liczenie.
 - Wszystkie obciążenia stałe mnoży jeden współczynnik, bo pochodzą z jednego źródła (uwaga 3 pod tablicą).
 
 ## Kratownica (strut and tie)
+
+**Kombinacje.** Kratownica powstaje dla tej, w której na ścianę działa najwięcej, a `policzKratowniceWKombinacjach` daje każdemu prętowi największą siłę ze wszystkich, w których kratownica stoi. Z jednej kombinacji ściąg wychodził nawet o 29% za słaby (ściana z ECP 6.8 i cztery siły zmienne na górze). Czworokąt bez przekątnej nie stoi pod każdym układem. Wtedy `nieStoi` podaje pierwszy taki, ekran mówi, bez którego obciążenia to się dzieje, i proponuje brakujący pręt, gdy jeden wystarczy.
 
 `policzKratownice` nie wymaga, żeby kratownica była sztywna. Wystarczy równowaga z tym jednym obciążeniem, bo tak wyglądają modele z podręczników. Gdy równowagi brakuje, uwaga mówi w którym węźle, ile i w którą stronę.
 
@@ -122,7 +128,15 @@ interface Wspolne {
 - **`masaSciagow`** jest jedną liczbą do porównania dwóch kratownic. **`odchylenie`** mówi, o ile stopni pręt odszedł od kierunku naprężeń.
 - Kratownica statycznie niewyznaczalna dzieli siły według sztywności, a krzyżulec jest 6 razy sztywniejszy od ściągu. To przyjęcie własne, z naprężeń przy pełnym wykorzystaniu obu.
 
-`podpowiedzKratownice` bierze węzły ze środków stref ściskanych i rozciąganych, pręty ze wszystkich połączeń w betonie i wybiera najtańszy układ w równowadze. Drożej kosztuje pręt w poprzek kierunku naprężeń, ściąg ukośny i każdy kolejny pręt. To program liniowy, więc wynik jest zawsze ten sam. Podpowiedź jest początkiem, nie projektem: przy otworze blisko podpory ma do 30 prętów i warto ją uprościć.
+`podpowiedzKratownice` bierze węzły ze środków stref ściskanych i rozciąganych, pręty ze wszystkich połączeń w betonie i wybiera najtańszy układ w równowadze. Drożej kosztuje pręt w poprzek kierunku naprężeń, ściąg ukośny i każdy kolejny pręt. To program liniowy, więc wynik jest zawsze ten sam. 
+
+Pierwszy wybór jest tani, ale bywa plątaniną, więc po nim przychodzą trzy kroki:
+
+1. **Dwa zestawy węzłów.** Środki stref naprężeń dają kratownicę bliższą trajektoriom, a przecięcia linii, wzdłuż których naprawdę kładzie się pręty, prostszą. Wygrywa lepsza w ocenie: siła razy długość, a każdy pręt kosztuje dodatkowo 10%.
+2. **Wąskie pasy.** W nadprożu niższym niż podwójna odległość prętów od krawędzi linie zbliżają się do brzegów, bo muszą się w nim zmieścić dwa pasy.
+3. **Mniej węzłów.** Program zdejmuje po jednym wolnym węźle, od najsłabszego, i układa kratownicę z pozostałych, dopóki ocena się poprawia.
+
+Na 119 położeniach okna w ścianie z ECP 6.8 podpowiedź powstaje zawsze i ma od 8 do 18 prętów, zwykle 11. Poprzednia wersja miała ich do 32, a w 18 położeniach pod górną krawędzią nie dawała nic. Podpowiedź dalej jest początkiem, nie projektem.
 
 ## Kontrakt dla ekranu
 
@@ -140,18 +154,23 @@ trajektorie(w, s): { rozciaganie; sciskanie }    // linie z naprężeniem w każ
 nitki(w, s, mnozniki, ile): Nitka[]              // każda niesie tę samą siłę i wie, w której podporze się kończy
 s.reakcje, s.naroza, s.uniesione                 // wykres nacisku wzdłuż krawędzi, siły w narożach, gdzie płyta się unosi
 
+momentyWKombinacjach(w, kombinacje)                                        // generator: momenty w kolejnych kombinacjach, po jednej
 zbrojeniePlyty(w, stany), zbrojenieTarczy(w, stany)                         // cm²/m w każdym wierzchołku i największe
+doborPretow(zbrojenie, srednica), krokiZbrojenia(plyta, zbrojenie, warstwa)         // „⌀10 co 150” i droga do niego krok po kroku
 szczytyZalezneOdSiatki(p), zaleznoscOdSiatki(p, mnozniki, miejsce)          // drugie trwa kilkaset ms, na żądanie
 podpowiedzKratownice(w, s, mnozniki): Kratownica | null                     // zapisuje się do dokumentu
 policzKratownice(p, mnozniki, kratownica, poleNaprezen(w, s))
+policzKratowniceWKombinacjach(p, kombinacje, kratownica, polaPrzypadkow)     // największa siła w każdym pręcie, `nieStoi`
 ```
 
 `ruch` przy `ok: false` to przesunięcie i obrót całej ściany, więc ekran może pokazać, jak ona odjeżdża, zamiast pisać o osobliwej macierzy.
 
+Ekran, który to pokazuje, opisuje [INTERFEJS.md](INTERFEJS.md), część „Ściana i płyta”.
+
 ### Co warto pokazać i jak to chwycić
 
 1. **Nitki jako widok startowy tarczy.** Obciążenie schodzi po 16 nitkach do podpór. Przeciągany otwór je rozsuwa, a pod słupem można je policzyć: 16 nitek po 101 kN, z tego 8 w każdym słupie. Obciążenie zawieszone od dołu idzie najpierw w górę i od razu widać, po co są wieszaki.
-2. **Kratownica na tle bladych trajektorii.** Grubość pręta to siła. Węzeł jest różowy, bo można go chwycić, a przy ciągnięciu rośnie albo maleje jedna liczba: kilogramy stali. Zadanie dla studenta: znajdź lżejszą kratownicę niż podpowiedź.
+2. **Kratownica na tle bladych trajektorii.** Grubość pręta to siła. Węzeł jest różowy, bo można go chwycić, a przy ciągnięciu rośnie albo maleje jedna liczba: kilogramy stali. Zadanie dla studenta: znajdź lżejszą kratownicę niż podpowiedź. W symetrycznej ścianie jest trudne, bo podpowiedź jest tam prawie najlżejsza, a obok okna z boku łatwiejsze.
 3. **Naroże płyty.** Przełącznik „przytrzymane” i „tylko leży”: naroże się unosi, a obok stoi siła, którą trzeba je przytrzymać.
 4. **Kreska przez płytę** daje moment na całej długości i wykres, z którego otwiera się pasmo 1 m jak belka.
 5. **Siła bez śladu.** Trzy liczby z trzech siatek, które rosną, i prośba o wymiary. To uczciwsze niż jedna liczba z mapy.
@@ -176,7 +195,7 @@ interface Uklad {
 3. **Zmiana w `uklady`:** `Siatka.ruchyPretow` ma dziś po 12 liczb na pręt. Trzeba listy elementów o dowolnej liczbie ruchów. `dodajElement` już taką przyjmuje.
 4. **Z powrotem:** po rozwiązaniu ramy ruchy styków wracają do `zBrzegu`, a reszta (naprężenia, nitki, zbrojenie) liczy się jak dziś.
 5. Ściana w budynku, która też się zgina, dostaje obie prace naraz. Macierze się nie mieszają, więc to dwa elementy o wspólnych stykach.
-6. `wczytajDokument` rozpoznaje dokument po polu `rodzaj`, więc dochodzi jeden wiersz dla `'powierzchnia'`.
+6. Samodzielna ściana albo płyta już jest dokumentem: `'powierzchnia'` w `RODZAJE` w `pakiety/dokumenty`. Ten pakiet stoi nad `uklady`, `strop` i `powierzchnie`, bo `uklady` nie może znać pakietu, który z niego korzysta.
 
 ## Co sprawdzono
 
@@ -191,7 +210,8 @@ interface Uklad {
 | 40 losowych płyt, w tym 14, które się unoszą | scikit-fem, element Argyrisa | reakcje 0,12%, ugięcia 1,0%, momenty 2,3% |
 | Belka-ściana, kratownica | [ECP, przykład 6.8](https://www.theconcreteinitiative.eu/images/ECP_Documents/Eurocode2_WorkedExamples.pdf) | wszystkie liczby źródła |
 | Ściana z otworem i uskokiem, 21 prętów | [Ghoraba i in. 2020](https://www.goldenlightpublish.com/dosyalar/baski/JSEAM_2020_196.pdf), rys. 6 | 14 porównanych sił do 2,5% |
-| Podpowiedź na 40 losowych ścianach | równowaga | 40 z 40 |
+| Podpowiedź na 40 losowych ścianach i na 119 położeniach okna | równowaga | 159 z 159 |
+| Nitki na 144 położeniach okna, także na rzadkiej siatce | reakcja z podpory | zgadza się co do jednej nitki w 143, zgubiona jedna w skrajnym |
 | Bilans sił we wszystkich 80 zadaniach | | poniżej 10⁻⁸ |
 
 Podane są największe błędy na zwykłej siatce. Tabele z rzędem zbieżności wypisuje `weryfikacja/powierzchnie/zbieznosc.ts`, a drogę do wzorca opisuje [README](../weryfikacja/powierzchnie/README.md).
@@ -207,7 +227,7 @@ Mac z M4 Max, inne zadania w tle, otwór w każdej klatce w nowym miejscu. Media
 | płyta z otworem i zbrojeniem | 3800 | 39 ms | 59 ms |
 | płyta z otworem, która tylko leży | 3800 | 47 ms | 72 ms |
 
-Gdy na tym samym komputerze liczyło się 30 innych rzeczy naraz, mediany były o połowę dłuższe (od 34 do 77 ms), a pojedyncze klatki trwały do 320 ms. Pierwsza klatka po starcie trwa do 160 ms, zanim silnik JavaScriptu przetłumaczy kod. Mierzone w Node, nie w przeglądarce. Podpowiedź kratownicy zwykle 22 ms, najdłużej 108 ms, i jest na żądanie. Na innym komputerze nie mierzyłem. Dwa albo trzy razy wolniejszy zmieści się w 100 ms ze ścianą, a z płytą nie zawsze. `gestosc: 0.6` skraca wtedy przeciąganie około trzech razy.
+Gdy na tym samym komputerze liczyło się 30 innych rzeczy naraz, mediany były o połowę dłuższe (od 34 do 77 ms), a pojedyncze klatki trwały do 320 ms. Pierwsza klatka po starcie trwa do 160 ms, zanim silnik JavaScriptu przetłumaczy kod. Mierzone w Node, nie w przeglądarce. Podpowiedź kratownicy zwykle 135 ms, najdłużej 390 ms, i jest na żądanie, w osobnym wątku. Na innym komputerze nie mierzyłem. Dwa albo trzy razy wolniejszy zmieści się w 100 ms ze ścianą, a z płytą nie zawsze. `gestosc: 0.6` skraca wtedy przeciąganie około trzech razy.
 
 ## Czego tu nie ma
 
