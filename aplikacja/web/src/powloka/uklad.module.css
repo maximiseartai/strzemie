@@ -1,0 +1,23 @@
+.aplikacja {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  height: 100dvh;
+}
+.belka {
+  display: grid;
+  grid-template: 'wykorzystanie wykorzystanie wykorzystanie' auto 'dane srodek przekroj' minmax(0, 1fr) / 280px minmax(0, 1200px) 340px;
+  justify-content: center;
+  min-height: 0;
+}
+.srodek {
+  display: flex;
+  flex-direction: column;
+  grid-area: srodek;
+  min-width: 0;
+  min-height: 0;
+}
+.widok {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+}

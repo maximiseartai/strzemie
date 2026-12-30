@@ -8,6 +8,8 @@
  * dwa kolejne elementy mają to samo x, pierwszy opisuje lewą stronę, drugi prawą.
  */
 
+import type { Model } from './model.ts';
+
 export type Tablica = Float64Array;
 
 /** Siły w jednym, konkretnym układzie obciążeń. */
@@ -178,6 +180,11 @@ export interface Analiza {
   zapas: { mnoznik: number; przyczyna: RodzajWytezenia; x: number };
   uwagi: Uwaga[];
 }
+
+/** Belka, której nie da się policzyć (na przykład mechanizm), to zwykły wynik z powodem, nie wyjątek. */
+export type WynikAnalizy =
+  | { ok: true; model: Model; analiza: Analiza }
+  | { ok: false; uwagi: Uwaga[] };
 
 export type RodzajZdarzenia =
   | 'zarysowanie' | 'uplastycznienie' | 'uplastycznienieGora' | 'rysaUkosna'

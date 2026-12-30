@@ -1,0 +1,17 @@
+import { StrictMode } from 'react';
+import { createRoot } from 'react-dom/client';
+import Powloka from './powloka/index.tsx';
+import './styl/baza.css';
+
+createRoot(document.getElementById('root')!).render(
+  <StrictMode>
+    <Powloka />
+  </StrictMode>,
+);
+
+// Dostęp do stanu dla skryptów zrzutów i pomiarów. W wersji zbudowanej tego nie ma.
+if (import.meta.env.DEV) {
+  void Promise.all([import('./stan/projekt.ts'), import('./stan/widok.ts')]).then(([projekt, widok]) => {
+    Object.assign(window, { strzemie: { ...projekt, ...widok } });
+  });
+}

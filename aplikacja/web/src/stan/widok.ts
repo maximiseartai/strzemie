@@ -11,7 +11,17 @@ export type Zaznaczenie =
 /** Co pokazują kolory na belce 3D. */
 export type IdMapy = 'brak' | 'wytezenie' | 'ugiecie' | 'betonNaprezenia' | 'stalNaprezenia' | 'rysy';
 
+export type Strona = 'belka' | 'algorytm' | 'sprawdzenie';
+export type WidokBelki = '3d' | 'wykresy' | 'proba' | 'obliczenia';
+export type WielkoscWykresu = 'M' | 'V' | 'T' | 'ugiecie';
+
 interface StanWidoku {
+  strona: Strona;
+  widok: WidokBelki;
+  /** Wykres pokazany w pasku pod bryłą. */
+  pasek: WielkoscWykresu;
+  /** Sprawdzenie otwarte w widoku Obliczenia. null = pierwsze miarodajne. */
+  sprawdzenie: string | null;
   /** Wskazane miejsce na belce, m. Wspólne dla schematu, wykresów, przekroju i 3D. null = nic nie wskazano. */
   x: number | null;
   /** Miejsce, dla którego pokazujemy przekrój, gdy nic nie jest wskazane. Klik przypina, najechanie tylko podgląda. */
@@ -24,6 +34,10 @@ interface StanWidoku {
 }
 
 export const useWidok = create<StanWidoku>(() => ({
+  strona: 'belka',
+  widok: '3d',
+  pasek: 'M',
+  sprawdzenie: null,
   x: null,
   xPrzypiety: null,
   stan: 'teraz',
