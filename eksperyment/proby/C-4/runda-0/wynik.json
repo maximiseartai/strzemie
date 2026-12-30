@@ -1,0 +1,46 @@
+{
+  "ok": true,
+  "zlozonosc": {
+    "dzialania": 118,
+    "stale": 25,
+    "linie": 35
+  },
+  "wielkosci": {
+    "m_rd_knm": {
+      "kara": 2.3374185542053207,
+      "mape": 2.337418554205321,
+      "p95": 9.696624286251055,
+      "niebezpieczneOPonad5": 0,
+      "najgorszeQ": 1
+    },
+    "v_rd_kn": {
+      "kara": 46.8677817178012,
+      "mape": 16.749422801285654,
+      "p95": 25.001642666585823,
+      "niebezpieczneOPonad5": 64,
+      "najgorszeQ": 1.250044977793759
+    },
+    "t_rd_knm": {
+      "kara": 97.20847870593003,
+      "mape": 34.7721731615486,
+      "p95": 111.06002355887337,
+      "niebezpieczneOPonad5": 72.5,
+      "najgorszeQ": 3.107941037368669
+    },
+    "w_k_mm": {
+      "kara": 6.995248727054988,
+      "mape": 3.5760729999507235,
+      "p95": 6.230298083900165,
+      "niebezpieczneOPonad5": 4.191616766467066,
+      "najgorszeQ": 0.47226295360656856
+    },
+    "f_mm": {
+      "kara": 41.634083371324216,
+      "mape": 41.6340833713242,
+      "p95": 135.00315176732119,
+      "niebezpieczneOPonad5": 0,
+      "najgorszeQ": 1
+    }
+  },
+  "kara": 39.00860221526315
+}
