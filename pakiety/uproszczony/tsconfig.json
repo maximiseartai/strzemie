@@ -1,5 +1,12 @@
 {
   "extends": "../../tsconfig.baza.json",
-  "compilerOptions": { "outDir": "../../node_modules/.cache/ts/uproszczony", "rootDir": ".", "types": ["node"] },
-  "include": ["src", "testy"]
+  "compilerOptions": {
+    "types": [
+      "node"
+    ]
+  },
+  "include": [
+    "src",
+    "testy"
+  ]
 }

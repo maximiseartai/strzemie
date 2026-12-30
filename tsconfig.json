@@ -1,9 +1,0 @@
-{
-  "files": [],
-  "references": [
-    { "path": "pakiety/silnik" },
-    { "path": "pakiety/uproszczony" },
-    { "path": "aplikacja/serwer" },
-    { "path": "aplikacja/web" }
-  ]
-}

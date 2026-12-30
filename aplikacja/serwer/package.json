@@ -3,7 +3,11 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "scripts": { "dev": "tsx watch src/main.ts", "start": "tsx src/main.ts" },
+  "scripts": {
+    "dev": "tsx watch src/main.ts",
+    "start": "tsx src/main.ts",
+    "typy": "tsc -p ."
+  },
   "dependencies": {
     "@hono/node-server": "^2.2.0",
     "@strzemie/silnik": "*",
