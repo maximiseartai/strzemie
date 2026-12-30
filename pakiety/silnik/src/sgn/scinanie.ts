@@ -5,7 +5,7 @@
  */
 import type { Model, Sekcja } from '../model.ts';
 import type { Krok } from '../wyniki.ts';
-import { polePasa, przekrojZastepczy } from './skrecanie.ts';
+import { polePasa, przekrojZastepczy, silaWSciance, wysokoscRury } from './skrecanie.ts';
 import { fcd, fctd, fyd, fywd, ni, polePretow, polozeniePreta, tex, wysokoscUzyteczna, type Strona } from './wspolne.ts';
 import { nosnoscZginania } from './zginanie.ts';
 
@@ -184,8 +184,14 @@ function dobierzKat(model: Model, sekcja: Sekcja, strona: Strona, z: number, sil
   } else {
     const VEd = Math.abs(sily.VEd) * 1e3;
     // Wykorzystanie strzemion przy cot θ = 1 i połowa wykorzystania betonu przy cot θ = 1.
-    const strzemion = VEd / ((s.Asw / s.rozstaw) * z * fyw) + TEd / (rura.oporStrzemion * fyw);
-    const betonu = VEd / (bw * z * nuFcd) + TEd / (nuFcd * rura.oporBetonu);
+    let strzemion = VEd / ((s.Asw / s.rozstaw) * z * fyw) + TEd / (rura.oporStrzemion * fyw);
+    let betonu = VEd / (bw * z * nuFcd) + TEd / (nuFcd * rura.oporBetonu);
+    if (!rura.lity) {
+      // W skrzynce liczy się bardziej obciążona ścianka, a w płycie samo skręcanie. Tak samo sprawdzamy ją potem.
+      const obieScianki = 2e3 * silaWSciance(rura.rury[0]!, sily.VEd, sily.TEd);
+      strzemion = obieScianki / ((s.Asw / s.rozstaw) * z * fyw);
+      betonu = Math.max(obieScianki / (bw * z * nuFcd), TEd / (nuFcd * rura.oporBetonu));
+    }
     const zBetonu = Math.sqrt(Math.max(0, strzemion / betonu - 1));
     const fy = fyd(model);
     const zPretow = Math.min(...(['dol', 'gora'] as const).map((pas) => {
@@ -213,8 +219,13 @@ function dobierzKat(model: Model, sekcja: Sekcja, strona: Strona, z: number, sil
 }
 
 /** Kąt, przy którym belka przeniesie najwięcej samego skręcania. Wielkość momentu na niego nie wpływa. */
-export const katSamegoSkrecania = (model: Model, sekcja: Sekcja): number =>
-  (sekcja.strzemiona ? dobierzKat(model, sekcja, 'dol', 1, { VEd: 0, MEd: 0, TEd: 1 }) : wGranicach(model, 1));
+export function katSamegoSkrecania(model: Model, sekcja: Sekcja): number {
+  if (!sekcja.strzemiona) return wGranicach(model, 1);
+  // Ramię sił liczy się tylko w skrzynce, gdzie skręcanie działa w ściance jak siła poprzeczna.
+  const { h, otwor } = model.geometria;
+  const z = otwor ? wysokoscRury(przekrojZastepczy(model, sekcja).rury[0]!) : 0.9 * h;
+  return dobierzKat(model, sekcja, 'dol', z, { VEd: 0, MEd: 0, TEd: 1 });
+}
 
 /** Miejsce, w którym część półki po jednej stronie środnika może się od niego oderwać. */
 export interface StykPolki {

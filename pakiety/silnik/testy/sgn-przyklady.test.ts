@@ -36,7 +36,7 @@ const POMINIETE: Record<string, string> = {
     .map((id) => [id, 'szerokość współpracującą półki podaje użytkownik, silnik jej nie liczy'])),
   'ECP-6.5-ukosne': 'strzemiona ukośne: program zna tylko pionowe',
   'CHO-S3b-odgiete': 'pręty odgięte: program ich nie zna',
-  'ECP-6.6-skrzynka': 'przekrój skrzynkowy: program zna tylko pełne',
+  'ECP-6.6-skrzynka': 'ten sam przykład sprawdza przekroje-przyklady.test.ts, razem z innymi skrzynkami',
 };
 
 /** Pojedyncze wielkości, których nie da się porównać. */
