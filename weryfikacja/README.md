@@ -1,0 +1,96 @@
+# Weryfikacja silnika
+
+Niezależny punkt odniesienia: 150 losowanych belek (ziarno 20261230) i 15 przypadków granicznych, policzonych bibliotekami innych autorów. Kod Pythona nie korzysta z obliczeń silnika. Wspólne są tylko format wejścia, reguła rozmieszczenia prętów i tabela gatunków stali.
+
+## Jak odtworzyć
+
+```
+cd weryfikacja && uv run oblicz.py        # wartości odniesienia, ok. 50 s na 4 procesach, wynik powtarzalny co do bajtu
+npx tsx weryfikacja/porownaj.ts           # z katalogu głównego: porównanie z silnikiem, ok. 1 s
+npx tsx weryfikacja/porownaj.ts --belka L047
+```
+
+Kod wyjścia porównania: 0 = zgodne, 1 = przekroczona tolerancja albo wielkość bez żadnego porównania, 2 = nie da się porównać.
+
+| Plik | Zawartość |
+|---|---|
+| `odniesienie/belki.json` | dokumenty Projekt |
+| `odniesienie/wartosci.json` | wartości w jednostkach i znakach z `wyniki.ts` |
+| `odniesienie/zgodnosc.json` | wersje bibliotek, wzory zamknięte, różnice między bibliotekami |
+| `belki.py`, `geometria.py` | generator zestawu, położenia prętów |
+| `przekroje.py`, `norma.py`, `statyka.py` | nakładki na biblioteki |
+
+## Skąd wartości
+
+| Wielkość | Główna biblioteka | Druga | Największa różnica |
+|---|---|---|---:|
+| M_Rd | structuralcodes 0.8.0 | concreteproperties 0.8.0 | 0,09% |
+| położenie osi x | structuralcodes | concreteproperties | 0,46% |
+| krzywa M-κ | structuralcodes | concreteproperties | 0,48% |
+| M_cr | structuralcodes | concreteproperties | 0,12% |
+| naprężenia w przekroju zarysowanym | structuralcodes | concreteproperties | 0,48% |
+| V_Rd,c, V_Rd,s, V_Rd,max, w_k | structuralcodes | Blueprints 0.8.0 | 0 |
+| skręcanie | Blueprints, wzory (6.26), (6.28), (6.30) | brak | |
+| pełzanie | structuralcodes, zał. B.1 | brak | |
+| M, V | PyNite 3.4.0 | anastruct 1.7.1 | 0,00005% |
+| T, ugięcia, reakcje, osiadanie | PyNite | wzory zamknięte | < 1e-8 |
+
+Zerowa różnica przy ścinaniu i rysach znaczy tylko, że oba zespoły tak samo przepisały wzór z normy.
+
+## Założenia ustawione jawnie
+
+- γ_C = 1,4, γ_S = 1,15, α_cc = α_ct = 1,0, 1 ≤ cot θ ≤ 2. structuralcodes domyślnie bierze γ_C = 1,5 i cot θ do 2,5.
+- Beton: parabola z prostokątem, ε_c2, ε_cu2 i n ze wzorów tablicy 3.1.
+- Stal: gałąź pozioma bez granicy odkształcenia, 3.2.7(2)b. Gałąź wznosząca z ε_ud = 0,9·ε_uk jest zapisana obok (`scWzmocnienie`, opcja `--stal wzmocniona`). Daje M_Rd większe zwykle o 6%, a dla dawnych stali nawet o 30%.
+- Beton w miejscu prętów: `scNetto` go wycina, `scBrutto` zostawia. Różnica M_Rd do 2,5%, σ_c do 4,3%. Norma nie rozstrzyga, więc poprawne jest wszystko pomiędzy.
+- Pręty ściskane liczą się do M_Rd tylko przy strzemionach co najwyżej co 15φ, 9.2.1.2(3).
+- z = 0,9·d. d i A_sl z prętów dolnych albo górnych, bez bocznych.
+- Skręcanie: sam środnik b_w × h jako przekrój pełny.
+- Stan `teraz`: E_cm, bez pełzania i skurczu. Stan `quasiStala`: E_cm/(1 + φ(∞, t₀)), cement N.
+- Ciężar własny, gdy włączony, wchodzi do każdego stanu jako obciążenie stałe.
+
+## Tolerancje
+
+Wartości i krótkie uzasadnienia są w `TOLERANCJE` w `porownaj.ts`. Ustalono je przed pierwszym porównaniem i od tamtej pory się nie zmieniły.
+
+| Wielkość | Tolerancja | Dlaczego tyle |
+|---|---:|---|
+| M, V, T, reakcje | 0,1% | solvery różnią się o 5e-7, interpolacja między stacjami silnika wnosi do 4e-5 |
+| wzory na ścinanie i skręcanie | 0,1% | wzory zamknięte |
+| M_Rd | 0,5% | biblioteki różnią się do 0,09%. Uproszczony blok prostokątny dałby do 0,7% i ma być widoczny |
+| cot θ | 1% | szukanie numeryczne |
+| ugięcie bez rys / z rysami | 1% / 5% | dyskretyzacja odniesienia 0,07%, reszta to wybór f_ctm albo f_ctm,fl i siatka |
+| σ_s / σ_c | 2% / 5% | krzywoliniowy wykres betonu w silniku, porównanie σ_c tylko do 0,45·f_ck |
+| w_k | 5% | 2% w σ_s zmienia w_k do 2,5 raza bardziej |
+
+M, V, T i ugięcia odnosimy do największej wartości w belce, resztę do wartości odniesienia.
+
+## Co zmieniło się w odniesieniu po pierwszym porównaniu
+
+Silnik powstał równolegle, więc pierwsze porównanie wykazało odchyłki. Każdą sprawdzono na wejściu i wyjściu silnika, bez czytania jego kodu. Przyczyny leżały w odniesieniu albo w miejscach, których norma nie rozstrzyga:
+
+1. Brakowało reguły 15φ dla prętów ściskanych.
+2. Stan quasi-stały: silnik pomija obciążenia zmienne tam, gdzie działają korzystnie. Porównanie szuka teraz układu obciążeń, który pasuje do M i T, a V i reakcje muszą się zgodzić same.
+3. T_Rd: norma nie podaje definicji. Dopuszczone są pręty liczone razem albo po słabszym pasie oraz dolna granica T_Rd,c.
+4. V_Rd: dopuszczona jest nośność kratownicy albo V_Rd,c, gdy jest większe.
+5. Pominięte są miejsca, gdzie liniowy model odniesienia nie działa: uplastyczniona stal, pręty boczne, pręt poza A_c,eff, koniec uciętego pręta.
+
+Zgodność w punktach 2-4 jest więc słabszym dowodem niż w pozostałych. Porównanie nadal wykrywa błąd 0,5% w M i V stanu quasi-stałego oraz 1% w T_Rd i V_Rd.
+
+## Czego te wartości nie sprawdzają
+
+- Kombinacji obliczeniowych, obwiedni, stanu charakterystycznego, przesunięcia a_l, zapasu, wytężeń i listy sprawdzeń.
+- Czy układ obciążeń w stanie quasi-stałym jest najniekorzystniejszy. Sprawdzone jest tylko, że to poprawna suma.
+- Ugięć długotrwałych, skurczu i ugięć zarysowanych belek niewyznaczalnych.
+- Współczynnika pełzania wprost, bo `Analiza` go nie podaje. Pośrednio sprawdzają go naprężenia w stanie quasi-stałym. Wartość φ jest w `wartosci.json` do testu jednostkowego.
+- Krzywej M-κ i położenia osi w stanie granicznym: są w `wartosci.json`, ale `analizuj` ich nie zwraca.
+- Pojazdów, temperatury i wirtualnej próby do zniszczenia.
+- T_Rd przekrojów teowych i rys przy kilku warstwach prętów albo w półce rozciąganej.
+- Danych wspólnych: błąd w tabeli gatunków stali, regule rozmieszczenia prętów albo odczytaniu załącznika krajowego byłby po obu stronach taki sam.
+
+## Błędy i pułapki bibliotek
+
+- **structuralcodes 0.8.0:** gdy oś obojętna trafia dokładnie w poziomą krawędź wielokąta, siła w betonie wychodzi 0. Krawędzie są przesunięte o 1e-7 mm.
+- **structuralcodes:** `ElasticPlastic(eps_su=None)` nie znaczy "bez granicy", tylko 2·ε_yd. Skręcania wg EN 1992-1-1:2004 nie ma.
+- **concreteproperties 0.8.0:** `ultimate_bending_capacity` nie sprawdza zerwania pręta. Pas betonu o zerowej wysokości kończy proces błędem segmentacji.
+- **indeterminatebeam 2.4.0** nie uruchamia się bez niezadeklarowanego pakietu pandas, więc nie jest używany.

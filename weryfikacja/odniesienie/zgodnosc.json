@@ -1,0 +1,147 @@
+{
+ "biblioteki": {
+  "structuralcodes": "0.8.0",
+  "concreteproperties": "0.8.0",
+  "sectionproperties": "3.10.2",
+  "blue-prints": "0.8.0",
+  "PyNiteFEA": "3.4.0",
+  "anastruct": "1.7.1",
+  "numpy": "2.6.0",
+  "scipy": "1.18.1"
+ },
+ "wzoryZamkniete": [
+  {
+   "wzor": "swobodna, q: M = qL²/8",
+   "PyNite": 54.0,
+   "wartosc": 54.0
+  },
+  {
+   "wzor": "swobodna, q: f = 5qL⁴/384EI",
+   "PyNite": 4.05,
+   "wartosc": 4.05
+  },
+  {
+   "wzor": "swobodna, q na mimośrodzie e: T(0) = qeL/2",
+   "PyNite": 3.6,
+   "wartosc": 3.6
+  },
+  {
+   "wzor": "utwierdzona, P w a: M_A = -Pab²/L²",
+   "PyNite": -71.11111,
+   "wartosc": -71.11111
+  },
+  {
+   "wzor": "utwierdzona, P w a: f(a) = Pa³b³/3EIL³",
+   "PyNite": 1.264198,
+   "wartosc": 1.264198
+  },
+  {
+   "wzor": "utwierdzona z przegubem, osiadanie δ: M_A = -3EIδ/L²",
+   "PyNite": -16.66667,
+   "wartosc": -16.66667
+  },
+  {
+   "wzor": "utwierdzona z przegubem, trójkąt rosnący do przegubu: M_A = -7qL²/120",
+   "PyNite": -25.2,
+   "wartosc": -25.2
+  }
+ ],
+ "rozniceWzgledne": {
+  "M(κ): concreteproperties / structuralcodes": {
+   "liczba": 660,
+   "mediana": 5.739298e-05,
+   "p95": 0.0007813615,
+   "max": 0.00476909
+  },
+  "M: anastruct / PyNite": {
+   "liczba": 139,
+   "mediana": 5.600893e-08,
+   "p95": 3.423453e-07,
+   "max": 4.993331e-07
+  },
+  "MRd: beton w miejscu prętów brutto / netto": {
+   "liczba": 536,
+   "mediana": 3.28639e-06,
+   "p95": 0.001867615,
+   "max": 0.02469795
+  },
+  "MRd: concreteproperties / structuralcodes": {
+   "liczba": 432,
+   "mediana": 6.884316e-05,
+   "p95": 0.0003102246,
+   "max": 0.0008861947
+  },
+  "MRd: stal ze wzmocnieniem / pozioma": {
+   "liczba": 536,
+   "mediana": 0.06117081,
+   "p95": 0.2618573,
+   "max": 0.3044438
+  },
+  "Mcr: concreteproperties / structuralcodes": {
+   "liczba": 269,
+   "mediana": 6.04921e-05,
+   "p95": 0.0002929073,
+   "max": 0.001189874
+  },
+  "V: anastruct / PyNite": {
+   "liczba": 139,
+   "mediana": 2.675444e-08,
+   "p95": 1.097388e-07,
+   "max": 1.669468e-07
+  },
+  "VRdc: Blueprints / structuralcodes": {
+   "liczba": 269,
+   "mediana": 0.0,
+   "p95": 0.0,
+   "max": 0.0
+  },
+  "VRdmax: Blueprints / structuralcodes": {
+   "liczba": 267,
+   "mediana": 0.0,
+   "p95": 0.0,
+   "max": 0.0
+  },
+  "VRds: Blueprints / structuralcodes": {
+   "liczba": 267,
+   "mediana": 0.0,
+   "p95": 0.0,
+   "max": 0.0
+  },
+  "wk: Blueprints / structuralcodes": {
+   "liczba": 330,
+   "mediana": 0.0,
+   "p95": 0.0,
+   "max": 0.0
+  },
+  "x: concreteproperties / structuralcodes": {
+   "liczba": 432,
+   "mediana": 0.0006859881,
+   "p95": 0.002660126,
+   "max": 0.004635835
+  },
+  "σ_c zarysowany: brutto / netto": {
+   "liczba": 538,
+   "mediana": 0.0113708,
+   "p95": 0.0275485,
+   "max": 0.04328836
+  },
+  "σ_c zarysowany: concreteproperties / structuralcodes": {
+   "liczba": 538,
+   "mediana": 0.0003417217,
+   "p95": 0.001274578,
+   "max": 0.004789695
+  },
+  "σ_s zarysowany: brutto / netto": {
+   "liczba": 538,
+   "mediana": 0.0004937915,
+   "p95": 0.002164943,
+   "max": 0.004187228
+  },
+  "σ_s zarysowany: concreteproperties / structuralcodes": {
+   "liczba": 538,
+   "mediana": 0.0003430147,
+   "p95": 0.001273922,
+   "max": 0.004788175
+  }
+ }
+}

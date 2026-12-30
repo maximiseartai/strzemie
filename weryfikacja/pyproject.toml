@@ -1,0 +1,19 @@
+[project]
+name = "strzemie-weryfikacja"
+version = "0.1.0"
+description = "Niezależny punkt odniesienia dla silnika Strzemię"
+requires-python = "==3.12.*"
+dependencies = [
+    "anastruct==1.7.1",
+    "blue-prints==0.8.0",
+    "concreteproperties==0.8.0",
+    "numpy==2.6.0",
+    "PyNiteFEA==3.4.0",
+    "scipy==1.18.1",
+    "sectionproperties==3.10.2",
+    "shapely==2.2.0",
+    "structuralcodes==0.8.0",
+]
+
+[tool.uv]
+package = false
