@@ -64,6 +64,15 @@
       "powod": "Rozstaw strzemion w tym zbiorze dotyczy strefy zginania. O strzemionach między siłą a podporą zbiór nic nie mówi, więc nośności na ścinanie nie da się dla tych belek policzyć. Wszystkie zniszczyły się od zginania i tylko ono jest porównywane.",
       "dowod": "Database Key.pdf, tablica 1, wiersz „Stirrup Spacing”: „Stirrup spacing in bending zone.”",
       "zrodlo": "https://doi.org/10.5281/zenodo.8062007"
+    },
+    {
+      "rodzaj": "doPorownania",
+      "belki": [
+        "SK-160"
+      ],
+      "powod": "Belka D4 (Hsu 1968) była odłożona, bo pole jednej warstwy prętów nie pasowało do pola całkowitego. Model korzysta tylko z pola całkowitego, a ono jest dobre.",
+      "dowod": "Druga tablica podaje dla D4 te same Al = 15,48 cm2 i At/s = 14,01 cm2/m oraz stopień zbrojenia 1,600%, a 15,48/(25,4·38,1) = 1,600%. Myli się więc pole warstwy.",
+      "zrodlo": "https://www.ncbi.nlm.nih.gov/pmc/articles/PMC6650917/, tablica 1"
     }
   ]
 }
