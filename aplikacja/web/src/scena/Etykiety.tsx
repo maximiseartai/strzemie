@@ -19,6 +19,8 @@ const BEZ_ELEMENTU = -1;
 const POLE_UCHWYTU = 32;
 const PRZESUWAJACE = new Set(['ArrowLeft', 'ArrowRight', 'Home', 'End']);
 const OBRACAJACE = new Set(['ArrowUp', 'ArrowDown']);
+/** Tyle strzałki pod jej podpisem ma zostać widoczne, px. */
+const STRZALKA = { szerokosc: 10, wysokosc: 56 } as const;
 /** Rzecz, która odstaje prosto w stronę kamery, jest na obrazie kropką i podpis nie ma przy czym stać. */
 const NA_WPROST = 0.95;
 
@@ -83,9 +85,12 @@ export function Etykiety({ most, etykiety, L, onFokus, onOtworz, onPrzesun, onOb
       const pod = biezace.current.wyniki.length > 0 ? biezace.current.uchwyt() : null;
       const u = pod && naEkran(pod, kamera, szer, wys);
       const omija = u ? [{ lewa: u.x - POLE_UCHWYTU / 2, gora: u.y + 4, szerokosc: POLE_UCHWYTU, wysokosc: POLE_UCHWYTU }] : [];
+      const etykietyNaObrazie = biezace.current.etykiety.map((e) => ({ e, miejsca: naObrazie(e.miejsca()) }));
+      // Siła ma jedno miejsce na podpis, nad swoją strzałką, a obciążenie rozłożone kilka do wyboru.
+      const strzalki = etykietyNaObrazie.flatMap(({ e, miejsca: [m, inne] }) => (m && !inne && m.strona === 'nad' && widac(e.ku) ? [{ lewa: m.x - STRZALKA.szerokosc / 2, gora: m.y, ...STRZALKA }] : []));
       const pola = rozstawPodpisy([
-        ...biezace.current.etykiety.map((e) => ({
-          element: e.element, szerokosc: szerokosc(e.tekst), aktywny: e.aktywna, ukryty: e.cicha || !widac(e.ku) || !e.lezy(), miejsca: naObrazie(e.miejsca()),
+        ...etykietyNaObrazie.map(({ e, miejsca }) => ({
+          element: e.element, szerokosc: szerokosc(e.tekst), aktywny: e.aktywna, ukryty: e.cicha || !widac(e.ku) || !e.lezy(), miejsca, ...(miejsca.length > 1 ? { woliOminac: strzalki } : {}),
         })),
         ...biezace.current.wyniki.map((e) => ({ element: BEZ_ELEMENTU, szerokosc: szerokosc(e.tekst), aktywny: false, omija, ukryty: !widac(e.ku), miejsca: naObrazie(e.miejsca()) })),
       ], szer, wys, biezace.current.zaslonieta);

@@ -5,11 +5,12 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode, type Ref } from 'react';
 import { flushSync } from 'react-dom';
 import { ArrowDownToLine } from 'lucide-react';
-import { najgorszeUstawienie, podSilaJednostkowa, rzedna, trzyma, zamocowana, type LiniaWplywu, type Model, type Projekt, type Ustawienie } from '@strzemie/silnik';
+import { najgorszeUstawienie, podSilaJednostkowa, rzedna, type LiniaWplywu, type Model, type Podpora, type Projekt, type Ustawienie } from '@strzemie/silnik';
 import { zapis, zJednostka } from '../format.ts';
 import { Pojecie } from '../obliczenia/Pojecie.tsx';
 import { useOsX, type OsX } from '../os-x.ts';
-import { grot, kreskowanie, kreskowanieSciany, ksztaltPasma, strzalkiPasma } from '../schemat/ksztalty.ts';
+import { grot, ksztaltPasma, strzalkiPasma } from '../schemat/ksztalty.ts';
+import { stronaPodpory, znakPodpory, znakPrzegubu } from '../schemat/symbole.ts';
 import { useXPrzekroju } from '../stan/analiza.ts';
 import { przypnijX, wskazX } from '../stan/widok.ts';
 import { PISMO, PLYTKA, szerokoscTekstu } from '../ui/etykiety.ts';
@@ -30,7 +31,7 @@ const MARGINES = 18;
 const NAGLOWEK = 48;
 /** Dwa wiersze ustawień razem z odstępem. */
 const POD_WYKRESEM = 136;
-const [NAJMNIEJ, NAJWIECEJ] = [150, 460];
+const [NAJMNIEJ, NAJWIECEJ] = [150, 600];
 
 export function Wplyw({ projekt, model, miejsce, powrot }: { projekt: Projekt; model: Model; miejsce: number; powrot: ReactNode }) {
   const os = useOsX();
@@ -232,31 +233,29 @@ function Belka({ projekt: { belka }, os, reakcja, wGore }: { projekt: Projekt; o
           const [od, dokad] = wGore ? [PAS.wynik + 6, y + 4] : [y + 4, PAS.wynik + 6];
           return <g key={p.id}><line className={css.reakcja} x1={x} x2={x} y1={od} y2={dokad + (wGore ? 6 : -6)} /><path className={css.grotReakcji} d={grot(x, dokad, 0, wGore ? -1 : 1, 9)} /></g>;
         }
-        const strona = p.x <= 0 ? -1 : 1;
-        if (zamocowana(p)) {
-          const puszcza = !trzyma(p.wiezy.pion);
-          return (
-            <g key={p.id}>
-              {puszcza ? <line className={css.podpora} x1={x - strona * 4} x2={x - strona * 4} y1={y - 9} y2={y + 9} /> : null}
-              <path className={css.podpora} d={`M${x} ${y - 12}V${y + 12}${kreskowanieSciany(x + strona, y - 11, y + 12, strona)}`} />
-            </g>
-          );
-        }
-        const sprezysta = typeof p.wiezy.pion === 'object';
-        return (
-          <g key={p.id}>
-            <path className={css.podpora} d={sprezysta ? `M${x} ${y + 2}l5 2l-10 2.5l10 2.5l-5 2v1` : `M${x} ${y + 2}l6 10h-12z`} />
-            {trzyma(p.wiezy.wzdluz) ? <path className={css.podpora} d={`M${x - 9} ${y + 12.5}h18${kreskowanie(x - 9, x + 12, y + 13, 4)}`} /> : <path className={css.podpora} d={`M${x - 9} ${y + 15.5}h18`} />}
-          </g>
-        );
+        return <ZnakPodpory key={p.id} p={p} x={x} L={belka.dlugosc} />;
       })}
       <line className={css.belka} x1={os.doPx(0)} x2={os.doPx(os.L)} y1={y} y2={y} />
-      {(belka.przeguby ?? []).map(({ id, x: gdzie, zwalnia }) => {
-        const x = os.doPx(gdzie);
-        return zwalnia.obrot ? <circle key={id} className={css.przegub} cx={x} cy={y} r={4} />
-          : <path key={id} className={css.podpora} d={zwalnia.pion ? `M${x - 2} ${y - 8}v16M${x + 2} ${y - 8}v16` : `M${x - 6} ${y - 4}h12M${x - 6} ${y + 4}h12`} />;
+      {(belka.przeguby ?? []).map((g) => {
+        const z = znakPrzegubu(g, { x: os.doPx(g.x), yGora: y - 7, yDol: y + 7 });
+        return <g key={g.id}><path className={css.przerwa} d={z.przerwa} /><path className={css.podpora} d={z.kreski} /><path className={css.podpora} d={z.bryly} /></g>;
       })}
     </g>
+  );
+}
+
+/** Ten sam znak co na schemacie i przy wyborze podpory. Belka jest tu kreską, więc ściana i spirala dostają wysokość, jakiej potrzebują. */
+function ZnakPodpory({ p, x, L }: { p: Podpora; x: number; L: number }) {
+  const strona = stronaPodpory(p.x, L);
+  const przy = (pol: number) => ({ x, yGora: PAS.belka - pol, yDol: PAS.belka + pol, strona });
+  const z = znakPodpory(p, przy(strona !== 0 && p.wiezy.obrot === 'zablokowany' ? 7 : 2));
+  const spirala = typeof p.wiezy.obrot === 'object' ? znakPodpory({ wiezy: { pion: 'wolny', wzdluz: 'wolny', obrot: p.wiezy.obrot } }, przy(10)).kreski : '';
+  return (
+    <>
+      <path className={css.podloze} d={z.podloze} />
+      <path className={css.podpora} d={z.kreski + z.naBelce + spirala} />
+      <path className={css.podpora} d={z.bryly} />
+    </>
   );
 }
 

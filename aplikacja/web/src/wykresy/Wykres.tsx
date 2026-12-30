@@ -200,7 +200,7 @@ function PodpisyGranicy({ dane, uzyte, os, py, wysokosc }: { dane: DaneWykresu; 
     if (podpisy.some((p) => Math.abs(p.wartosc - o.wartosc) < 0.02 * o.wartosc)) continue;
     const y = py(o.wartosc * znak);
     const poza = y < 2 || y > wysokosc - 2;
-    const yLinii = poza ? (kierunek < 0 ? -4 : wysokosc + 4) : y;
+    const yLinii = poza ? (kierunek < 0 ? -4 : wysokosc + 1) : y;
     const liczbowo = liczba(o.wartosc, opis.format);
     const strzalka = poza ? (kierunek < 0 ? '↑ ' : '↓ ') : '';
     const tekst = [...(podpisy.length && !poza ? [] : [`${strzalka}${opis.granica} ${liczbowo}`]), `${strzalka}${liczbowo}`]
@@ -208,7 +208,8 @@ function PodpisyGranicy({ dane, uzyte, os, py, wysokosc }: { dane: DaneWykresu; 
     if (!tekst) continue;
     const szer = szerokoscTekstu(tekst, PISMO);
     const wolne = (x: number, yy: number) => {
-      if (yy < 6 || yy > wysokosc - 4) return false;
+      // Pod linią pisma są jeszcze ogonki liter.
+      if (yy < 6 || yy > wysokosc - 8) return false;
       if (uzyte.some(({ szczyt }) => Math.abs(os.doPx(szczyt.x) - x) < szer / 2 + 50 && Math.abs(py(szczyt.wartosc) - yy) < 22)) return false;
       for (let k = 0; k <= 4; k++) {
         const v = wartosciW(dane.x, skutek, os.doX(x - szer / 2 + (szer * k) / 4)).prawa;
@@ -233,7 +234,7 @@ function PodpisyGranicy({ dane, uzyte, os, py, wysokosc }: { dane: DaneWykresu; 
     });
     const miejsce = [0.8, 0.2, 0.5, 0.65, 0.35].map((u) => Math.min(Math.max(os.doPx(u * os.L), os.doPx(0) + szer / 2 + 4), os.doPx(os.L) - szer / 2 - 4))
       .flatMap((x) => [11, -11].map((d) => ({ x, y: py(wartosciW(dane.x, zmienna.granica!, os.doX(x)).prawa * zmienna.znak) + kierunek * d })))
-      .find((m) => m.y > 6 && m.y < wysokosc - 4 && !naLinii(m.x, m.y) && !podpisy.some((p) => Math.abs(p.x - m.x) < szer / 2 + 30 && Math.abs(p.y - m.y) < 16) && !uzyte.some(({ szczyt }) => Math.abs(os.doPx(szczyt.x) - m.x) < szer / 2 + 30 && Math.abs(py(szczyt.wartosc) - m.y) < 22));
+      .find((m) => m.y > 6 && m.y < wysokosc - 8 && !naLinii(m.x, m.y) && !podpisy.some((p) => Math.abs(p.x - m.x) < szer / 2 + 30 && Math.abs(p.y - m.y) < 16) && !uzyte.some(({ szczyt }) => Math.abs(os.doPx(szczyt.x) - m.x) < szer / 2 + 30 && Math.abs(py(szczyt.wartosc) - m.y) < 22));
     if (miejsce) podpisy.push({ ...miejsce, tekst: opis.granica, wartosc: 0 });
   }
   return podpisy.map((p) => <PodpisGranicy key={`${p.x}:${p.y}`} {...p} os={os} />);

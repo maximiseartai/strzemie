@@ -44,9 +44,10 @@
   justify-content: space-between;
   min-height: calc(var(--cel) + var(--o-4));
   padding: 0 var(--o-3) 0 var(--brzeg);
+  border-bottom: 1px solid color-mix(in oklab, var(--tekst) 15%, var(--tlo));
 }
 .wstep {
-  padding: 0 var(--brzeg) var(--o-3);
+  padding: var(--o-3) var(--brzeg);
 }
 
 .kopia,
@@ -81,7 +82,7 @@
   margin: 0;
   padding: 0;
   overflow-y: auto;
-  border-block: 1px solid color-mix(in oklab, var(--tekst) 15%, var(--tlo));
+  border-bottom: 1px solid color-mix(in oklab, var(--tekst) 15%, var(--tlo));
   list-style: none;
 }
 .wiersz {
@@ -124,7 +125,7 @@
 .pusto {
   flex: 1;
   min-height: 10rem;
-  border-block: 1px solid color-mix(in oklab, var(--tekst) 15%, var(--tlo));
+  border-bottom: 1px solid color-mix(in oklab, var(--tekst) 15%, var(--tlo));
 }
 
 .porownanie {

@@ -1,11 +1,12 @@
-/** Wykres wszystkich zbadanych belek, a pod nim te same belki według tego, co je niszczyło. */
+/** Belki zniszczone w laboratoriach: co przewidział program i przy jakiej sile naprawdę pękły. Osobno dla zginania, ścinania i skręcania. */
 import { useMemo, useState } from 'react';
 import { FolderOpen, List } from 'lucide-react';
 import { zapis } from '../format.ts';
-import { Przycisk } from '../ui/index.tsx';
+import { Przycisk, Segmenty } from '../ui/index.tsx';
 import { Lista, Odnosnik, Pominiete, Wiersz, Zwiniete } from './Czesci.tsx';
 import { otworzBelke } from './otworz.ts';
 import { projektBelki } from './projekt.ts';
+import { RODZAJE, wycinek, type GrupaZRozrzutem, type Rodzaj } from './rodzaje.ts';
 import type { BelkaZbadana, DaneSprawdzenia, GrupaBelek } from './typy.ts';
 import { jednostka, para, podpis, roznicaBadania, zakres } from './zapis.ts';
 import { Wykres } from './Wykres.tsx';
@@ -13,10 +14,20 @@ import css from './sprawdzenie.module.css';
 
 type Dane = DaneSprawdzenia['laboratoria'];
 
+const OPCJE = (Object.keys(RODZAJE) as Rodzaj[]).map((r) => ({ wartosc: r, etykieta: RODZAJE[r].nazwa }));
+
 export function Laboratoria({ dane, blad }: { dane: Dane; blad: number }) {
+  const [rodzaj, wybierz] = useState<Rodzaj>('zginanie');
+  const w = useMemo(() => wycinek(dane, rodzaj, blad), [dane, rodzaj, blad]);
+  const takieSame = w.grupy.flatMap((g) => g.takieSame ?? []);
   return (
     <>
-      <Wykres dane={dane} blad={blad} />
+      <div className={css.rodzaj}><Segmenty nazwa="Co zniszczyło belkę" wartosc={rodzaj} opcje={OPCJE} onZmiana={wybierz} /></div>
+      <p>
+        {zapis(w.belki.length, 0)} belek. W {w.naDziesiec} na 10 program przewidział siłę zniszczenia z różnicą do {zapis(blad * 100, 0)}%.
+        {takieSame.length > 0 ? ` Nawet takie same belki różnią się między sobą o ${zapis(Math.max(...takieSame) * 100, 0)}%.` : ''}
+      </p>
+      <Wykres key={rodzaj} dane={dane} belki={w.belki} osie={RODZAJE[rodzaj]} blad={blad} />
       <Zwiniete nazwa="Belki i autorzy badań">
         <GrupyBelek dane={dane} />
         <Zwiniete nazwa="Skąd są dane">
@@ -32,16 +43,19 @@ export function Laboratoria({ dane, blad }: { dane: Dane; blad: number }) {
   );
 }
 
+/** Rozrzut takich samych belek mówi więcej niż wzór normy, więc gdy dane go mają, zajmuje jego kolumnę. */
 export function GrupyBelek({ dane }: { dane: Dane }) {
+  const grupy: readonly GrupaZRozrzutem[] = dane.grupy;
+  const rozrzut = grupy.some((g) => g.takieSame !== undefined);
   return (
-    <Lista kolumny={['Belek', 'Średnia różnica', '9 na 10 belek', 'Wzór normy']}>
-      {dane.grupy.map((g) => (
+    <Lista kolumny={['Belek', 'Średnia różnica', '9 na 10 belek', rozrzut ? 'Takie same belki' : 'Wzór normy']}>
+      {grupy.map((g) => (
         <Wiersz
           key={g.id} id={g.id}
-          nazwa={<><span className={css.znak} data-wybor={g.wyborModelu || undefined} />{g.nazwa}{g.wyborModelu ? <span className="tylko-czytnik">, użyte do wyboru modelu</span> : null}</>}
+          nazwa={<><span className={css.znak} data-wybor={g.wyborModelu || undefined} />{g.nazwa}{g.wyborModelu ? <span className="tylko-czytnik">, użyte przy doborze wzoru</span> : null}</>}
           komorki={[
             { nazwa: 'belek', wartosc: zapis(g.liczba, 0) }, { nazwa: 'średnio', wartosc: roznicaBadania(g.model.srednia) },
-            { nazwa: '9 na 10', wartosc: zakres(g.model.od, g.model.do) }, { nazwa: 'wzór normy', wartosc: roznicaBadania(g.norma.srednia) },
+            { nazwa: '9 na 10', wartosc: zakres(g.model.od, g.model.do) }, rozrzut ? { nazwa: 'takie same', wartosc: g.takieSame === undefined ? '' : `${zapis(g.takieSame * 100, 0)}%` } : { nazwa: 'wzór normy', wartosc: roznicaBadania(g.norma.srednia) },
           ]}
         >
           <Belki grupa={g} dane={dane} />

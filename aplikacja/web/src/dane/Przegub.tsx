@@ -13,6 +13,7 @@ import css from './podpora.module.css';
 import wspolne from './dane.module.css';
 
 const RODZAJE = Object.keys(RODZAJE_PRZEGUBOW) as IdRodzajuPrzegubu[];
+const PODPIS: Partial<Record<IdRodzajuPrzegubu, string>> = { przegubPrzesuwny: 'Przegub przesuwny' };
 const RUCHY = ['pion', 'wzdluz', 'obrot'] as const satisfies readonly Ruch[];
 /** Siła, która znika razem z zabranym połączeniem. */
 const ZERO: Record<Ruch, string> = { pion: 'V = 0', wzdluz: 'N = 0', obrot: 'M = 0' };
@@ -54,11 +55,11 @@ const WierszPrzegubu = memo(function WierszPrzegubu({ g, nr, zaznaczony }: { g: 
     <Element
       zaznaczenie={{ rodzaj: 'przegub', id: g.id }} zaznaczony={zaznaczony} miejsce={`belka.przeguby.${nr}`} nazwa={`Przegub ${g.id}`}
       opis={`Przegub ${g.id}, ${nazwaPrzegubu(g)}`} usunNazwa="Usuń przegub"
-      pola={<Liczba nazwa={`Położenie przegubu ${g.id}`} jednostka="m" bezJednostki wartosc={g.x} miejsca={2} krok={0.05} krokDuzy={0.5} min={min} max={max} onZmiana={(x) => edytuj(`przegub:${g.id}:x`, (p) => ustawPrzegub(p, g.id, x))} />}
+      pola={<Liczba nazwa={`Położenie przegubu ${g.id}`} jednostka="m" wartosc={g.x} miejsca={2} krok={0.05} krokDuzy={0.5} min={min} max={max} onZmiana={(x) => edytuj(`przegub:${g.id}:x`, (p) => ustawPrzegub(p, g.id, x))} />}
     >
       <WyborZRysunku
         nazwa="Rodzaj przegubu" wartosc={rodzajPrzegubu(g)} odRazu={RODZAJE.length}
-        opcje={RODZAJE.map((k) => ({ wartosc: k, nazwa: RODZAJE_PRZEGUBOW[k].nazwa, rysunek: <Znak zwalnia={RODZAJE_PRZEGUBOW[k].zwalnia} /> }))}
+        opcje={RODZAJE.map((k) => ({ wartosc: k, nazwa: RODZAJE_PRZEGUBOW[k].nazwa, podpis: PODPIS[k] ?? RODZAJE_PRZEGUBOW[k].nazwa, rysunek: <Znak zwalnia={RODZAJE_PRZEGUBOW[k].zwalnia} /> }))}
         onZmiana={(k) => zmienRaz((p) => ustawPrzegub(zmienPrzegub(g.id, { zwalnia: RODZAJE_PRZEGUBOW[k].zwalnia })(p), g.id, g.x))}
       />
       <RuchyPrzegubu g={g} />

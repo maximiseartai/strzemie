@@ -287,16 +287,24 @@ function podpisyObciazenia(o: Obciazenie, os: OsX, aktywne: Aktywne | null, rzut
     : [a, b];
 }
 
-/** Jeden rząd z nazwami, a gdy się nie mieszczą, bez nazw. Gdy i to za dużo, kilka rzędów na przemian. */
+/**
+ * Jeden rząd z nazwami, a gdy się nie mieszczą, bez nazw. Gdy i to za dużo, kilka rzędów na przemian. Czego nie zmieszczą trzy rzędy, tego nie
+ * podpisujemy, bo podpis wyszedłby poza ekran. Zostają wtedy co drugi, co trzeci i tak dalej, a ten, który ktoś właśnie przesuwa, zawsze.
+ */
 function rozlozWRzedach(podpisy: SurowyPodpis[], szerokosc: number): SurowyPodpis[][] {
   if (podpisy.length === 0) return [];
   const suma = (s: SurowyPodpis[]) => s.reduce((v, x) => v + x.szerokosc + 4, 0);
   if (suma(podpisy) <= szerokosc * 0.8) return [podpisy];
   const krotkie = podpisy.map((s) => ({ ...s, nazwa: null, szerokosc: szerokoscPodpisu(null, s.wartosc, s.dopisek) }));
-  const ile = Math.min(Math.ceil(suma(krotkie) / (szerokosc - 8)), 3);
-  const odLewej = krotkie.sort((a, b) => a.kotwica - b.kotwica);
+  const wszystkie = krotkie.sort((a, b) => a.kotwica - b.kotwica);
+  let odLewej = wszystkie;
+  // Rzędy dostają podpisy na przemian, więc jeden może być szerszy od drugiego.
+  for (let co = 2; suma(odLewej) > NAJWIECEJ_RZEDOW * (szerokosc - 8) * 0.9 && co <= wszystkie.length; co++) odLewej = wszystkie.filter((s, i) => i % co === 0 || s.aktywny);
+  const ile = Math.min(Math.ceil(suma(odLewej) / (szerokosc - 8)), NAJWIECEJ_RZEDOW);
   return Array.from({ length: ile }, (_, r) => odLewej.filter((_s, i) => i % ile === r));
 }
+
+const NAJWIECEJ_RZEDOW = 3;
 
 /** Dwie bliskie siły dzielą się polem chwytania w połowie odległości. */
 function zwezPolaChwytania(strzalki: Strzalka[]): void {

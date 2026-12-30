@@ -86,10 +86,11 @@ function klawiszPaskow(e: KeyboardEvent): boolean {
   return true;
 }
 
-/** Esc cofa po jednym poziomie: najpierw prawy pasek, potem zaznaczenie, na końcu otwarta grupa. */
+/** Esc cofa po jednym poziomie: najpierw prawy pasek, potem strona z menu, zaznaczenie i na końcu otwarta grupa. */
 function zamknijNajblizsze(): void {
-  const { panel, zaznaczenie, otwarte } = useWidok.getState();
+  const { panel, strona, zaznaczenie, otwarte } = useWidok.getState();
   if (panel !== null) zamknijPanel();
+  else if (strona !== 'belka') useWidok.setState({ strona: 'belka' });
   else if (zaznaczenie !== null) zaznacz(null);
   else if (otwarte !== null) otworz(null);
 }

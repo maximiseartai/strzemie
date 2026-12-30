@@ -13,7 +13,7 @@ import { dodajPodpore, dodajPrzegub, przerwyBelki, type CzesciPodpor } from './p
 /** Miejsce na podpis: na punkcie, nad nim albo obok, po tej stronie, na którą na ekranie wychodzi koniec pasma. */
 export interface MiejsceEtykiety {
   punkt: Vector3;
-  strona: 'na' | 'nad' | 'obok';
+  strona: 'na' | 'nad' | 'pod' | 'obok';
 }
 
 export interface Etykieta {

@@ -70,7 +70,7 @@
   max-height: min(24rem, var(--available-height));
 }
 
-/* Rachunek czyta się od lewej: co, z czego, ile. */
+/* Co i ile, a pod spodem z czego. Obok siebie działanie wchodziłoby na wynik już w pasku zwykłej szerokości. */
 .rachunek {
   margin: var(--o-2) 0 0;
   border-top: 1px solid color-mix(in oklab, var(--tekst) 15%, var(--tlo));
@@ -78,10 +78,12 @@
 }
 .rachunek > div {
   display: grid;
-  grid-template-columns: 4.5rem minmax(0, 1fr) auto;
-  align-items: center;
-  gap: var(--o-1);
-  min-height: var(--cel);
+  grid-template: 'nazwa wynik' auto 'dzialanie dzialanie' auto / minmax(0, 1fr) auto;
+  gap: 0 var(--o-2);
+  padding-bottom: var(--o-1);
+}
+.rachunek dd:nth-of-type(1) {
+  grid-area: dzialanie;
 }
 .rachunek dt,
 .rachunek dd {

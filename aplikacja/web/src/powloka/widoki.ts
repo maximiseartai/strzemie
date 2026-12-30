@@ -51,7 +51,7 @@ export const WIDOKI: readonly Wpis<Exclude<WidokBelki, '3d'>>[] = [
 /** Zakładki na górze, w tej kolejności działają ⌥1 do ⌥4. */
 export const ZAKLADKI: readonly { id: WidokBelki; nazwa: string; znak: Znak }[] = [{ id: '3d', nazwa: '3D', znak: Box }, ...WIDOKI.filter((w) => !w.pusty)];
 
-/** Strony, które otwiera przycisk albo menu. Na górze dostają wtedy piątą zakładkę. */
+/** Strony, które otwiera przycisk albo menu. Nazwa i powrót do belki stoją na początku lewego paska. */
 export const STRONY: readonly Wpis<Exclude<Strona, 'belka'>>[] = [
   { id: 'uniesie', nazwa: 'Ile jeszcze uniesie', znak: Weight, Widok: widok(() => import('../uniesie/index.tsx')) },
   { id: 'prety', nazwa: 'Pręty na budowę', znak: ZnakPretow, Widok: widok(() => import('../prety/index.tsx')) },

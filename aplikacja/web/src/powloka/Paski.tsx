@@ -1,16 +1,16 @@
 /** Środek ekranu i dwa paski, które na nim leżą. Bryła zostaje na całej szerokości, a dokument ustępuje paskom miejsca. */
 import { Suspense, useState, type ReactNode } from 'react';
 import { Tabs } from '@base-ui/react/tabs';
-import { BookOpen, Eye } from 'lucide-react';
+import { ArrowLeft, BookOpen, Eye } from 'lucide-react';
 import Przekroj from '../przekroj/index.tsx';
 import { pokazPanel, useWidok, type Panel } from '../stan/widok.ts';
-import { KRESKA } from '../ui/index.tsx';
+import { KRESKA, Przycisk } from '../ui/index.tsx';
 import { ZnakPrzekroju, type Znak } from '../ui/znaki.tsx';
 import { Granica } from './Granica.tsx';
 import { Krawedz } from './Krawedz.tsx';
 import Norma from './Norma.tsx';
 import { useUklad, useWymiaryPaskow, useZasloniete, type Uklad } from './uklad.ts';
-import { WidokBryly } from './widoki.ts';
+import { STRONY, WidokBryly } from './widoki.ts';
 import css from './paski.module.css';
 
 export const LEWY = 'lewy-pasek';
@@ -36,7 +36,7 @@ export function ZPaskami({ kolumna, children, srodek, strona = false }: Props) {
   return (
     <main className={css.uklad} data-strona={strona || undefined}>
       <div className={css.tresc}>
-        <Lewy schowany={schowany} telefon={telefon}>{kolumna}</Lewy>
+        <Lewy schowany={schowany} telefon={telefon} strona={strona}>{kolumna}</Lewy>
         <Srodek dokument={srodek === 'dokument'}>{children}</Srodek>
       </div>
       {telefon && strona ? null : <Prawy uklad={uklad} />}
@@ -44,12 +44,24 @@ export function ZPaskami({ kolumna, children, srodek, strona = false }: Props) {
   );
 }
 
-function Lewy({ schowany, telefon, children }: { schowany: boolean; telefon: boolean; children: ReactNode }) {
+function Lewy({ schowany, telefon, strona, children }: { schowany: boolean; telefon: boolean; strona: boolean; children: ReactNode }) {
   const { lewy } = useWymiaryPaskow();
   return (
     <div id={LEWY} className={css.lewy} data-schowany={schowany || undefined} inert={schowany} style={telefon ? undefined : { width: lewy }}>
+      {strona ? <NazwaStrony /> : null}
       <div className={css.przewin}>{children}</div>
       {telefon ? null : <Krawedz id="lewy" sterowany={LEWY} przycisk={PRZYCISK_LEWEGO} />}
+    </div>
+  );
+}
+
+/** Gdzie jestem i jak stąd wyjść, na każdej stronie z menu tak samo. Powrót prowadzi do widoku, z którego ktoś przyszedł. */
+function NazwaStrony() {
+  const nazwa = useWidok((s) => STRONY.find((q) => q.id === s.strona)?.nazwa);
+  return (
+    <div className={css.nazwaStrony}>
+      <Przycisk znak={ArrowLeft} ikona="Wróć do belki (Esc)" onClick={() => useWidok.setState({ strona: 'belka' })} />
+      <span aria-current="page">{nazwa}</span>
     </div>
   );
 }

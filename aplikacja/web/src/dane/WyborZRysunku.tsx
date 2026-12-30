@@ -1,17 +1,18 @@
-/** Wybór po rysunku: znak z wykładów, a obok niego cała nazwa. Najczęstsze widać od razu, reszta czeka pod przyciskiem. */
+/** Wybór po rysunku: znak z wykładów, a pod nim nazwa, tak samo jak przy kształcie. Najczęstsze widać od razu, reszta czeka pod przyciskiem. */
 import { useState, type ReactNode } from 'react';
 import { Ellipsis } from 'lucide-react';
 import { Toggle } from '@base-ui/react/toggle';
 import { ToggleGroup } from '@base-ui/react/toggle-group';
-import { Przycisk } from '../ui/index.tsx';
+import { Dymek, Przycisk } from '../ui/index.tsx';
 import type { Znak } from '../ui/znaki.tsx';
 import css from './podpora.module.css';
 
 export interface OpcjaZRysunkiem<T extends string> {
   wartosc: T;
+  /** Pełna nazwa z wykładów, dla czytnika i w dymku. */
   nazwa: string;
-  /** Druga nazwa z wykładów. */
-  inaczej?: string | undefined;
+  /** Pod małym rysunkiem mieszczą się dwa słowa. */
+  podpis: string;
   rysunek: ReactNode;
 }
 
@@ -35,14 +36,13 @@ export function WyborZRysunku<T extends string>({ nazwa, wartosc, opcje, odRazu,
   return (
     <>
       <ToggleGroup
-        aria-label={nazwa} orientation="vertical" className={css.wybor} value={wartosc === null ? [] : [wartosc]}
+        aria-label={nazwa} className={css.wybor} data-kolumny={odRazu} value={wartosc === null ? [] : [wartosc]}
         onValueChange={([nowa]) => { if (nowa) onZmiana(nowa as T); }}
       >
         {widoczne.map((o) => (
-          <Toggle key={o.wartosc} value={o.wartosc} className={css.opcja}>
-            {o.rysunek}
-            <span>{o.nazwa}{o.inaczej ? <span className={css.inaczej}>, {o.inaczej}</span> : null}</span>
-          </Toggle>
+          <Dymek key={o.wartosc} tresc={o.nazwa}>
+            <Toggle value={o.wartosc} className={css.opcja} aria-label={o.nazwa}>{o.rysunek}<span>{o.podpis}</span></Toggle>
+          </Dymek>
         ))}
       </ToggleGroup>
       {opcje.length > odRazu ? <Przycisk znak={znakReszty} rozwija aria-expanded={wszystkie} onClick={() => ustaw(!wszystkie)}>{reszta}</Przycisk> : null}

@@ -16,6 +16,9 @@
   line-height: 1.15;
   letter-spacing: -0.015em;
 }
+.osobno {
+  padding: var(--o-3) var(--brzeg);
+}
 .belka {
   display: grid;
   gap: var(--o-3);

@@ -11,6 +11,6 @@ export function zastosuj(zmiana: (p: Projekt) => Projekt, tytul: string): void {
 }
 
 /** Późniejsze zmiany też się cofają, ale można je ponowić. W innej otwartej belce nic się nie dzieje. */
-function cofnijDo(projekt: Projekt): void {
+export function cofnijDo(projekt: Projekt): void {
   while (useProjekt.getState().przeszlosc.includes(projekt)) cofnij();
 }

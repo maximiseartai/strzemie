@@ -31,7 +31,23 @@
   height: 3rem;
 }
 
-/* Pokazuje się dopiero wtedy, gdy wczytywanie naprawdę trwa. */
+/* Szkic i napis pokazują się dopiero wtedy, gdy wczytywanie naprawdę trwa. */
+.szkic {
+  position: absolute;
+  top: 0;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: var(--o-3);
+  padding: var(--o-4);
+  color: var(--tekst-2);
+  pointer-events: none;
+  animation: pojawienie 160ms ease 200ms backwards;
+}
+.szkic svg {
+  width: min(100%, 44rem);
+  height: auto;
+}
 .wczytywanie {
   display: grid;
   height: 100%;

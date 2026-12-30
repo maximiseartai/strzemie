@@ -3,10 +3,8 @@
   height: 100%;
 }
 
-/* Zdania pod liczbą mają raz dwa, a raz pięć wierszy. Miejsce na nie jest stałe, więc pytanie pod spodem nie skacze. */
 .odpowiedz {
-  min-height: 19rem;
-  padding: 0 var(--brzeg) var(--o-4);
+  padding: var(--o-4) var(--brzeg);
 }
 .zdanie {
   font-size: var(--t-3);
@@ -115,6 +113,10 @@
   text-decoration-color: color-mix(in oklab, var(--tekst) 50%, var(--tlo));
   text-underline-offset: 0.25em;
 }
+.zastrzezenie {
+  padding: 0 var(--brzeg) var(--o-4);
+  color: var(--tekst-2);
+}
 .plaska {
   display: grid;
   height: 100%;
@@ -133,16 +135,17 @@
 
 /* Na telefonie belka stoi między odpowiedzią a pytaniem, a cała strona przewija się razem. */
 @media (max-width: 47.99em) {
+  /* Zdania pod liczbą mają raz dwa, a raz pięć wierszy. Miejsce na nie jest stałe, więc belka i pytanie pod spodem nie skaczą. */
   .odpowiedz {
     min-height: 12rem;
-    padding-bottom: var(--o-2);
+    padding-block: 0 var(--o-2);
   }
   /* Bryła zostawia pod belką stałe miejsce na legendę, więc w niższym oknie belka byłaby malutka. */
   .scena {
     height: 19rem;
   }
   .pytanie {
-    padding-bottom: var(--o-4);
+    padding-bottom: var(--o-3);
   }
 }
 @media (max-width: 20em) {

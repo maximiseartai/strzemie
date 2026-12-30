@@ -1,35 +1,35 @@
-/* Wybór po rysunku. Rysunek ma stałą szerokość, a nazwa łamie się w wierszu, więc nigdy nie jest ucięta. */
+/* Wybór po rysunku, taki sam jak przy kształcie przekroju. Podpis łamie się między słowami, więc nigdy nie jest ucięty. */
 .wybor {
   display: grid;
+  grid-template-columns: repeat(var(--kolumny, 3), minmax(0, 1fr));
+  gap: var(--o-1);
+}
+.wybor[data-kolumny='4'] {
+  --kolumny: 4;
 }
 .opcja {
   display: grid;
-  grid-template-columns: 3.5rem minmax(0, 1fr);
-  align-items: center;
-  gap: var(--o-2);
-  min-height: var(--wiersz);
-  padding: var(--o-1) var(--o-2) var(--o-1) 0;
+  align-content: start;
+  justify-items: center;
+  gap: var(--o-1);
+  padding: var(--o-1) 0 var(--o-2);
   border: 0;
   border-radius: var(--r);
   background: transparent;
+  color: var(--tekst-2);
+  font-family: var(--kroj-waski);
+  font-size: var(--t-1);
   line-height: 1.25;
-  text-align: left;
+  text-align: center;
   transition:
     transform var(--czas-nacisk) var(--ease-out),
     background-color 120ms ease;
 }
 .opcja:active {
-  transform: scale(0.98);
+  transform: scale(0.97);
 }
 .opcja[data-pressed] {
   background: color-mix(in oklab, var(--tekst) 15%, var(--tlo));
-  font-weight: 600;
-}
-.inaczej {
-  color: var(--tekst-2);
-  font-weight: 400;
-}
-.opcja[data-pressed] .inaczej {
   color: var(--tekst);
 }
 
@@ -210,6 +210,12 @@
     position: absolute;
     inset: calc(-1 * var(--o-2));
     content: '';
+  }
+}
+/* Pasek zwężony do minimum: cztery kafelki obok siebie ucinałyby słowa. */
+@container lewy (max-width: 19em) {
+  .wybor[data-kolumny='4'] {
+    --kolumny: 3;
   }
 }
 @media (prefers-reduced-motion: reduce) {

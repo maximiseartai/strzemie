@@ -34,11 +34,11 @@
   min-width: 0;
   overflow: hidden;
   color: var(--tekst-2);
+  font-family: var(--kroj-waski);
   font-variant-numeric: tabular-nums;
   font-weight: 400;
+  line-height: 1.25;
   text-align: right;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 .strzalka {
   flex-shrink: 0;
@@ -82,6 +82,9 @@
   display: flex;
   flex-direction: column;
   gap: var(--o-1);
+}
+.wiecejPol {
+  padding-top: var(--o-2);
 }
 /* Pola zaczynają się równo z nazwą grupy, a nie z jej znakiem. */
 .trescGrupy {
@@ -167,9 +170,9 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+/* Ta sama grubość co obok, bo pogrubiona nazwa nie mieściłaby się tam, gdzie przed chwilą stała. */
 .element[data-zaznaczony] .nazwaElementu {
   color: var(--chwyt);
-  font-weight: 600;
 }
 .szczegoly {
   display: flex;

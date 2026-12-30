@@ -12,6 +12,8 @@ import { Element, Liczba, Pole, PoleWyboru, TrescUwagi, Uwagi, Wiecej, Zaznaczni
 import css from '../dane/dane.module.css';
 import { odmiana } from '../dane/opisy.ts';
 import { liczba, zapis, zJednostka } from '../format.ts';
+import { powiadom } from '../api/powiadomienia.tsx';
+import { cofnijDo } from '../prety/zastosuj.ts';
 import { useProjekt, zakonczGest } from '../stan/projekt.ts';
 import { Dodaj, Dymek, NAKLADKA, Przycisk, Segmenty } from '../ui/index.tsx';
 import { dodajStrop, obciazeniaZeStropu, zeStropem } from './edycja.ts';
@@ -23,8 +25,21 @@ const naM2 = (v: number): string => `${zapis(v, 2)}\u202fkN/m²`;
 const szczyt = (o: readonly Obciazenie[], czesc: 'stale' | 'zmienne'): number =>
   Math.max(0, ...o.flatMap((v) => (v.rodzaj === 'liniowe' && v.zeStropu?.czesc === czesc ? [v.q1, v.q2] : [])));
 
+/** Strop wchodzi na miejsce nietkniętych obciążeń przykładowych. Kto patrzy na listę, zobaczyłby tylko, że zniknęły. */
+function dodajZPowiadomieniem(): void {
+  const { projekt: przed } = useProjekt.getState();
+  dodaj('obciazenie', dodajStrop);
+  const zostaly = new Set(useProjekt.getState().projekt.obciazenia.map((o) => o.id));
+  const zastapione = przed.obciazenia.filter((o) => !zostaly.has(o.id)).map((o) => `„${o.nazwa}”`);
+  if (zastapione.length > 0) powiadom({ tytul: `Strop zastąpił ${zastapione.join(' i ')}`, przycisk: 'Cofnij', onPrzycisk: () => cofnijDo(przed) });
+}
+
 export function DodajStrop() {
-  return <Przycisk znak={Layers} onClick={() => dodaj('obciazenie', dodajStrop)}><Dodaj />Strop</Przycisk>;
+  return (
+    <Dymek tresc="Liczy obciążenie belki z warstw stropu i z tego, co na nim stoi.">
+      <Przycisk znak={Layers} onClick={dodajZPowiadomieniem}><Dodaj />Strop</Przycisk>
+    </Dymek>
+  );
 }
 
 /** `zaznaczone` to obciążenie wskazane na belce. Każde z tego stropu rozwija ten sam wiersz. */

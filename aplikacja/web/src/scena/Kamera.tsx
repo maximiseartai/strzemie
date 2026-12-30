@@ -57,6 +57,9 @@ export function Kamera({ most, model, x, przeciety, zaslonieta, podloga, dwaKier
   const ruch = useMemo(() => new RuchKamery(obiekt, okno), []);
   /** Widok wybrany z menu albo klawiszem. null = użytkownik ustawił obraz po swojemu i zmiana okna ma go takim zostawić. */
   const widok = useRef<IdWidoku | null>('start');
+  /** Strona, z której patrzymy. Przybliżenie i przesunięcie jej nie zmieniają, więc to nie to samo co `widok`. */
+  const kierunek = useRef<IdWidoku | null>(null);
+  const oglosKierunek = (nowy: IdWidoku | null) => { if (kierunek.current !== nowy) most.naKierunek((kierunek.current = nowy)); };
   const poprzednio = useRef<{ okno: Okno; obiekt: Obiekt; podloga: number; dwaKierunki: boolean; przeciety: boolean; dlugosc: number } | null>(null);
 
   useLayoutEffect(() => {
@@ -68,6 +71,7 @@ export function Kamera({ most, model, x, przeciety, zaslonieta, podloga, dwaKier
     ruch.ustaw(okno, obiekt, { wReku: wReku || inna, skok });
     const ustaw = (nowy: IdWidoku, natychmiast: boolean) => {
       widok.current = nowy;
+      oglosKierunek(nowy);
       ruch.pokaz(katyWidoku(nowy, model, okno, dwaKierunki, przeciety), natychmiast);
       invalidate();
     };
@@ -82,7 +86,7 @@ export function Kamera({ most, model, x, przeciety, zaslonieta, podloga, dwaKier
     most.sterowanie = {
       wlaczone: most.sterowanie?.wlaczone ?? true,
       ustawWidok: (id) => ustaw(id, false),
-      obroc: (obrot, wzniesienie) => { widok.current = null; ruch.krokObrotu(obrot, wzniesienie); invalidate(); },
+      obroc: (obrot, wzniesienie) => { widok.current = null; oglosKierunek(null); ruch.krokObrotu(obrot, wzniesienie); invalidate(); },
       calosc: () => { ruch.calosc(); invalidate(); },
       przybliz: (ile) => { widok.current = null; ruch.krokPrzyblizenia(ile); invalidate(); },
     };
@@ -100,7 +104,7 @@ export function Kamera({ most, model, x, przeciety, zaslonieta, podloga, dwaKier
     return () => zapytanie.removeEventListener('change', ustaw);
   }, [ruch]);
 
-  useEffect(() => podlaczGesty(plotno, ruch, most, (wlasny) => { if (wlasny) widok.current = null; invalidate(); }), [plotno, ruch, most, invalidate]);
+  useEffect(() => podlaczGesty(plotno, ruch, most, (co) => { if (co) widok.current = null; if (co === 'obrot') oglosKierunek(null); invalidate(); }), [plotno, ruch, most, invalidate]);
 
   const plynie = useRef(false);
   const czesc = useRef(false);
@@ -120,7 +124,7 @@ interface Miejsce {
 }
 
 /** Lewy przycisk i jeden palec obracają, prawy, środkowy i dwa palce przesuwają, kółko i szczypanie przybliżają. */
-function podlaczGesty(plotno: HTMLCanvasElement, ruch: RuchKamery, most: Most, zmiana: (wlasny: boolean) => void): () => void {
+function podlaczGesty(plotno: HTMLCanvasElement, ruch: RuchKamery, most: Most, zmiana: (co?: 'obrot' | 'kadr') => void): () => void {
   // Kółko działa też nad uchwytem i legendą. Uchwyt jeździ za kursorem, więc inaczej oddalanie stawałoby w połowie.
   const bryla = plotno.closest<HTMLElement>(`.${css.bryla}`) ?? plotno;
   const wskazniki = new Map<number, Miejsce>();
@@ -157,7 +161,7 @@ function podlaczGesty(plotno: HTMLCanvasElement, ruch: RuchKamery, most: Most, z
     ruszony = wskazniki.size > 1;
     slad = [];
     ruch.chwyc();
-    zmiana(false);
+    zmiana();
   };
   const naRuch = (e: PointerEvent) => {
     const stary = wskazniki.get(e.pointerId);
@@ -176,12 +180,13 @@ function podlaczGesty(plotno: HTMLCanvasElement, ruch: RuchKamery, most: Most, z
     }
     const po = srodek();
     slad = [...slad.filter((p) => e.timeStamp - p.t < OKNO_PREDKOSCI), { ...po, t: e.timeStamp }];
-    if (obraca()) ruch.obroc(po.x - przed.x, po.y - przed.y);
+    const obrot = obraca();
+    if (obrot) ruch.obroc(po.x - przed.x, po.y - przed.y);
     else {
       ruch.przesun(po.x - przed.x, po.y - przed.y);
       if (przed.rozstaw > 0 && rozstaw() > 0) ruch.przybliz(naObrazie(po), Math.log(rozstaw() / przed.rozstaw));
     }
-    zmiana(true);
+    zmiana(obrot ? 'obrot' : 'kadr');
   };
   const naPuszczenie = (e: PointerEvent) => {
     if (!wskazniki.has(e.pointerId)) return;
@@ -192,7 +197,7 @@ function podlaczGesty(plotno: HTMLCanvasElement, ruch: RuchKamery, most: Most, z
     // Drugi palec dalej trzyma obraz i przejmuje go bez skoku.
     if (wskazniki.size > 0) return;
     ruch.pusc(obrot ? v : undefined, obrot ? undefined : v);
-    zmiana(false);
+    zmiana();
   };
   const naKolko = (e: WheelEvent) => {
     e.preventDefault();
@@ -201,7 +206,7 @@ function podlaczGesty(plotno: HTMLCanvasElement, ruch: RuchKamery, most: Most, z
     const ile = -piksele * (e.ctrlKey ? SZCZYPANIE : KOLKO);
     if (ile === 0) return;
     ruch.kolko(naObrazie({ x: e.clientX, y: e.clientY }), Math.min(Math.max(ile, -NAJWYZEJ_NARAZ), NAJWYZEJ_NARAZ));
-    zmiana(true);
+    zmiana('kadr');
   };
   const bezMenu = (e: Event) => e.preventDefault();
 

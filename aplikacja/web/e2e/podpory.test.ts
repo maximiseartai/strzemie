@@ -146,7 +146,7 @@ test('rodzaj podpory wybiera się klawiaturą, a cofnięcie wraca do poprzednieg
   const [przesuwna, utwierdzenie] = ['Przegubowa przesuwna', 'Utwierdzenie'].map((name) => rodzajPodpory(page).getByRole('button', { name, exact: true })) as [Locator, Locator];
   await expect(przesuwna).toHaveAttribute('aria-pressed', 'true');
   await przesuwna.focus();
-  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('ArrowRight');
   await expect(utwierdzenie).toBeFocused();
   await page.keyboard.press('Enter');
   await expect(utwierdzenie).toHaveAttribute('aria-pressed', 'true');

@@ -18,13 +18,15 @@ import css from './widok.module.css';
 const ZNAK_MAPY: Record<IdMapy, Znak> = {
   wytezenie: Gauge, ugiecie: ZnakUgiecia, betonNaprezenia: ZnakBetonu, stalNaprezenia: ZnakStrzemienia, rysy: ZnakRys, temperatura: Thermometer, brak: CircleOff,
 };
-const WYKRESY: readonly { id: WielkoscNaBelce; nazwa: string; Znak: Znak }[] = [{ id: 'M', nazwa: 'Moment', Znak: ZnakWykresow }, { id: 'V', nazwa: 'Siłę poprzeczną', Znak: ZnakScinania }];
+const WYKRESY: readonly { id: WielkoscNaBelce; nazwa: string; Znak: Znak }[] = [{ id: 'M', nazwa: 'Moment zginający', Znak: ZnakWykresow }, { id: 'V', nazwa: 'Siła poprzeczna', Znak: ZnakScinania }];
 const ZNAK_KAMERY: Record<IdWidoku, Znak> = { start: ZnakZUkosa, bok: ZnakZBoku, przod: ZnakZPrzodu, gora: ZnakZGory };
 
 export default function Widok() {
   const wynik = useAnaliza();
   const stan = useWidok((s) => s.stan);
   const mapa = useWidok((s) => s.mapa);
+  // Poza bryłą nie ma z czego patrzeć, więc żaden kierunek nie jest bieżący.
+  const kierunek = useWidok((s) => (s.strona === 'belka' && s.widok === '3d' ? s.kierunek : null));
   return (
     <div className={css.widok}>
       <Czesc tytul="Kolory na belce">
@@ -42,7 +44,7 @@ export default function Widok() {
             const Kierunek = ZNAK_KAMERY[id];
             return (
               <Dymek key={id} tresc={`Klawisz ${klawisz}`}>
-                <button type="button" aria-keyshortcuts={klawisz} onClick={() => naBryle({ patrz: id })}><Kierunek strokeWidth={KRESKA} />{nazwa}</button>
+                <button type="button" aria-pressed={kierunek === id} aria-keyshortcuts={klawisz} onClick={() => naBryle({ patrz: id })}><Kierunek strokeWidth={KRESKA} />{nazwa}</button>
               </Dymek>
             );
           })}
@@ -61,7 +63,7 @@ function NaBelce({ model, pola }: { model: Model; pola: PolaStanu }) {
   const skret = powiekszenieSkrecenia(pola.katSkrecenia);
   const opis = opisSkali(skala, skret);
   return (
-    <Czesc tytul="Na belce rysuj">
+    <Czesc tytul="Rysunek na belce">
       {/* Oba wykresy naraz zlałyby się w jeden, więc włączenie jednego gasi drugi. */}
       {WYKRESY.map(({ id, nazwa, Znak }) => (
         <Pozycja key={id} rodzaj="checkbox" nazwa={nazwa} Znak={Znak} wybrana={wykres === id} onWybor={(tak) => naBryle({ wykresNaBelce: tak ? id : null })} />

@@ -1,17 +1,18 @@
 /** Wszystkie sprawdzenia, które dotyczą tej belki, każde z pełnym tokiem obliczeń. */
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Accordion } from '@base-ui/react/accordion';
+import { Collapsible } from '@base-ui/react/collapsible';
 import { BookOpen, ChartSpline, ChevronDown, GraduationCap, ListChecks, PencilRuler, Scale } from 'lucide-react';
 import { czyPozar, geometriaPrzekroju, sladPrzekroju, type Analiza, type Projekt, type Przekroj, type Sprawdzenie } from '@strzemie/silnik';
 import { pokazPole } from '../dane/cel.ts';
 import { wykorzystanie, zapis, zJednostka } from '../format.ts';
 import { coZmienic } from '../powloka/dzialania.ts';
 import { przyjete, przyjeteZdecydowalo } from '../powloka/przyjete.ts';
-import { nazwaOceny, podwazaReszte, widoczny, wymagaZdania } from '../powloka/werdykt.ts';
+import { nazwaOceny, nazwaWarunku, podwazaReszte, widoczny, wymagaZdania } from '../powloka/werdykt.ts';
 import { useAnaliza } from '../stan/analiza.ts';
 import { useProjekt } from '../stan/projekt.ts';
 import { otworzPrzekroj, pokazPanel, useWidok } from '../stan/widok.ts';
-import { Przycisk, Przyciski, Pusto } from '../ui/index.tsx';
+import { KRESKA, Przycisk, Przyciski, Pusto } from '../ui/index.tsx';
 import { NORMA, NORMA_POZARU, STATUS_NORMY } from './norma.ts';
 import { Kroki, Slad } from './Slad.tsx';
 import { Przedzialy, Uklad, WymiarowanieZginania } from './Studia.tsx';
@@ -51,15 +52,19 @@ export default function Obliczenia() {
           const pozycje = wGrupie.map((s) => <Pozycja key={s.id} s={s} projekt={projekt} analiza={analiza} nauka={nauka} onNauka={ustawNauke} />);
           if (g === 'konstrukcja') {
             const pokaz = wGrupie.some((s) => wymagaZdania(s) || otwarte.includes(s.id));
-            return <Zwiniete key={g} nazwa={NAZWA_GRUPY[g]} znak={ListChecks} pokaz={pokaz}>{pozycje}</Zwiniete>;
+            const dobre = wGrupie.filter((s) => s.status !== 'przekroczone').length;
+            return <section key={g} className={css.grupa}><Zwiniete nazwa={NAZWA_GRUPY[g]} znak={ListChecks} wynik={`spełnione ${dobre} z ${wGrupie.length}`} pokaz={pokaz}>{pozycje}</Zwiniete></section>;
           }
           return <section key={g} className={css.grupa}><h3 className={css.tytulGrupy}>{NAZWA_GRUPY[g]}</h3>{pozycje}</section>;
         })}
       </Accordion.Root>
-      <Zwiniete nazwa="Układ i reakcje" znak={Scale} pokaz={false}><Uklad wynik={wynik} nauka={nauka} onNauka={ustawNauke} /></Zwiniete>
-      <Zwiniete nazwa="Siły w przedziałach" znak={ZnakPrzedzialow} pokaz={false}><Przedzialy wynik={wynik} /></Zwiniete>
-      <Zwiniete nazwa="Wymiarowanie na zginanie" znak={PencilRuler} pokaz={false}><WymiarowanieZginania wynik={wynik} nauka={nauka} onNauka={ustawNauke} /></Zwiniete>
-      <Zwiniete nazwa="Przekrój i rdzeń" znak={ZnakRdzenia} pokaz={false}><KrokiPrzekroju przekroj={projekt.przekroj} /></Zwiniete>
+      <section className={css.grupa}>
+        <h3 className={css.tytulGrupy}>Jak na studiach</h3>
+        <Zwiniete nazwa="Układ i reakcje" znak={Scale}><Uklad wynik={wynik} nauka={nauka} onNauka={ustawNauke} /></Zwiniete>
+        <Zwiniete nazwa="Siły w przedziałach" znak={ZnakPrzedzialow}><Przedzialy wynik={wynik} /></Zwiniete>
+        <Zwiniete nazwa="Wymiarowanie na zginanie" znak={PencilRuler}><WymiarowanieZginania wynik={wynik} nauka={nauka} onNauka={ustawNauke} /></Zwiniete>
+        <Zwiniete nazwa="Przekrój i rdzeń" znak={ZnakRdzenia}><KrokiPrzekroju przekroj={projekt.przekroj} /></Zwiniete>
+      </section>
       <div className={css.norma}>
         <p>{NORMA}, {STATUS_NORMY}{analiza.pozar ? <>. <span className={css.nielamane}>Pożar: {NORMA_POZARU}</span></> : null}</p>
         <Przycisk znak={BookOpen} onClick={() => pokazPanel('norma')}><span><span className="tylko-czytnik">Założenia, </span>γ<sub>C</sub> = {zapis(projekt.parametry.gammaC, Number.isInteger(projekt.parametry.gammaC * 10) ? 1 : 2)}</span></Przycisk>
@@ -74,17 +79,20 @@ function KrokiPrzekroju({ przekroj }: { przekroj: Przekroj }) {
   return <Kroki kroki={kroki} odsloniete={kroki.length} />;
 }
 
-/** Przepisy dla specjalisty. Same otwierają się tylko wtedy, gdy jest w nich coś do poprawienia albo gdy ktoś o nie zapytał. */
-function Zwiniete({ nazwa, znak, pokaz, children }: { nazwa: string; znak: Znak; pokaz: boolean; children: ReactNode }) {
+/** Część, o którą trzeba zapytać: wiersz taki jak warunek nad nią. Przepisy same otwierają się tylko wtedy, gdy jest w nich coś do poprawienia albo gdy ktoś o nie zapytał. */
+function Zwiniete({ nazwa, znak: ZnakCzesci, wynik, pokaz = false, children }: { nazwa: string; znak: Znak; wynik?: string; pokaz?: boolean; children: ReactNode }) {
   const [chce, ustaw] = useState<boolean | null>(null);
-  const otwarte = chce ?? pokaz;
   return (
-    <section className={css.grupa}>
-      <h3 className={css.tytulGrupy}>
-        <Przycisk znak={znak} rozwija aria-expanded={otwarte} onClick={() => ustaw(!otwarte)}>{nazwa}</Przycisk>
-      </h3>
-      {otwarte ? children : null}
-    </section>
+    <Collapsible.Root className={css.pozycja} open={chce ?? pokaz} onOpenChange={ustaw}>
+      <h4>
+        <Collapsible.Trigger className={css.czesc}>
+          <ZnakCzesci strokeWidth={KRESKA} /><span className={css.nazwa}>{nazwa}</span>
+          {wynik ? <span className={css.porownanie}>{wynik}</span> : null}
+          <ChevronDown size={16} className={css.strzalka} aria-hidden />
+        </Collapsible.Trigger>
+      </h4>
+      <Collapsible.Panel className={css.rozwiniecie}>{children}</Collapsible.Panel>
+    </Collapsible.Root>
   );
 }
 
@@ -108,7 +116,7 @@ function Pozycja({ s, projekt, analiza, nauka, onNauka }: PropsPozycji) {
     <Accordion.Item value={s.id} className={css.pozycja} data-status={s.status} data-sprawdzenie={s.id}>
       <Accordion.Header render={<h4 />}>
         <Accordion.Trigger className={css.naglowek}>
-          <span className={css.nazwa}>{s.nazwa}</span>
+          <span className={css.nazwa}>{nazwaWarunku(s)}</span>
           {naWierzchu ? <span className={css.opis}><Tekst>{s.opis}</Tekst> <span className={css.punkt}>{s.punkt}</span></span> : null}
           <span className={css.porownanie}>{para.wartosc} <i>{relacja(s.wartosc, s.granica, s.warunek)}</i> {para.granica}</span>
           <span className={css.wykorzystanie}>

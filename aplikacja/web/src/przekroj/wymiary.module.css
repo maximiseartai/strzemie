@@ -13,6 +13,17 @@
   color: var(--tekst-2);
   font-family: var(--kroj-waski);
   font-size: var(--t-1);
+  transition:
+    transform var(--czas-nacisk) var(--ease-out),
+    background-color 120ms ease;
+}
+.ksztalt:active {
+  transform: scale(0.97);
+}
+@media (prefers-reduced-motion: reduce) {
+  .ksztalt:active {
+    transform: none;
+  }
 }
 .ksztalt path {
   fill: color-mix(in oklab, var(--tekst) 15%, var(--tlo));

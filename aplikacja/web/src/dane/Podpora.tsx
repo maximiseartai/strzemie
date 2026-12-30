@@ -17,6 +17,10 @@ import css from './podpora.module.css';
 const RODZAJE = Object.keys(RODZAJE_PODPOR) as IdRodzajuPodpory[];
 /** Podpory z pierwszego wykładu. Pozostałe stoją pod przyciskiem. */
 const NAJCZESTSZE = 3;
+const PODPIS: Record<IdRodzajuPodpory, string> = {
+  przegubowaNieprzesuwna: 'Przegubowa nieprzesuwna', przegubowaPrzesuwna: 'Przegubowa przesuwna', utwierdzenie: 'Utwierdzenie', utwierdzeniePrzesuwneWzdluz: 'Teleskop',
+  utwierdzeniePrzesuwneWPoprzek: 'Łyżwa', sprezysta: 'Sprężysta', utwierdzenieSprezyste: 'Utwierdzenie sprężyste',
+};
 const RUCHY = ['pion', 'wzdluz', 'obrot'] as const satisfies readonly Ruch[];
 
 /** Znak podpory na końcu belki albo w jej środku, zależnie od tego, gdzie ona stoi. Taki sam jest na schemacie. */
@@ -43,7 +47,7 @@ export function WyborPodpory({ s }: { s: Podpora }) {
       nazwa="Rodzaj podpory" wartosc={rodzajPodpory(s)} odRazu={NAJCZESTSZE} znakReszty={ZnakPodpor} reszta="Rzadsze podpory"
       opcje={RODZAJE.map((k) => {
         const r: RodzajPodpory = RODZAJE_PODPOR[k];
-        return { wartosc: k, nazwa: r.nazwa, inaczej: r.inaczej, rysunek: <Znak wiezy={r.wiezy} strona={strona} /> };
+        return { wartosc: k, nazwa: r.inaczej ? `${r.nazwa}, ${r.inaczej}` : r.nazwa, podpis: PODPIS[k], rysunek: <Znak wiezy={r.wiezy} strona={strona} /> };
       })}
       onZmiana={(k) => zmienRaz(zmienPodpore(s.id, { wiezy: RODZAJE_PODPOR[k].wiezy }))}
     />

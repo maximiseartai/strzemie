@@ -17,15 +17,17 @@ interface Props {
 }
 
 export function ZrodloDowodu({ dane, projekty, pominiete }: Props) {
+  const biblioteki = [...new Set(dane.tematy.flatMap((t) => t.biblioteki ?? []))].sort((a, b) => a.localeCompare(b));
   return (
     <>
-      <Lista kolumny={['Porównań', 'Średnia różnica', 'Największa', 'Tolerancja']}>
+      {biblioteki.length > 0 ? <p className={css.drobne}>{biblioteki.join(', ')}</p> : null}
+      <Lista kolumny={['Porównań', 'Średnia różnica', 'Największa']}>
         {dane.tematy.map((t) => (
           <Wiersz
             key={t.nazwa} id={t.nazwa} nazwa={t.nazwa}
             komorki={[
               { nazwa: 'porównań', wartosc: zapis(t.liczba, 0) }, { nazwa: 'średnio', wartosc: roznica(t.srednia, false) },
-              { nazwa: 'najwięcej', wartosc: roznica(t.najwieksza, false) }, { nazwa: 'tolerancja', wartosc: tolerancja(t.tolerancja) },
+              { nazwa: 'najwięcej', wartosc: roznica(t.najwieksza, false) },
             ]}
           >
             <Porownania temat={t} zrodla={dane.zrodla} projekty={projekty} />
@@ -53,7 +55,7 @@ export function Porownania({ temat, zrodla, projekty }: { temat: Temat; zrodla: 
   return (
     <>
       <div className={css.kolumnyPorownan}>
-        <span>{temat.biblioteki ? `Najgorsze belki, wobec ${temat.biblioteki.join(' i ')}` : ''}</span>
+        <span>{temat.biblioteki ? `Największe różnice, wobec ${temat.biblioteki.join(' i ')}. ` : ''}Dopuszczamy {tolerancja(temat.tolerancja)}.</span>
         <span aria-hidden>Źródło</span><span aria-hidden>Program</span><span aria-hidden>Różnica</span>
       </div>
       <ul className={css.przyklady}>

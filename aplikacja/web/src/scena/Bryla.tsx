@@ -98,6 +98,10 @@ export interface PropsBryly {
   /** Prośba, żeby spojrzeć z tej strony. Po jej spełnieniu bryła woła `onSpojrzenie`. */
   patrz?: IdWidoku | null;
   onSpojrzenie?: () => void;
+  /** Strona, z której teraz patrzymy. null = ktoś obrócił belkę po swojemu. */
+  onKierunek?: (kierunek: IdWidoku | null) => void;
+  /** Narysowała się pierwsza klatka albo wiadomo, że obrazu nie będzie. */
+  onGotowa?: (() => void) | undefined;
   /** Kliknięto legendę. Bez tego propsa legenda tylko objaśnia kolory. */
   onLegenda?: () => void;
   /** Obwódka przekroju w `x`. Domyślnie widać ją zawsze, gdy można obejrzeć przekrój. */
@@ -127,6 +131,8 @@ function maWebGl(): boolean {
 
 export function Bryla(props: PropsBryly) {
   const [dziala, ustawDziala] = useState(maWebGl);
+  const { onGotowa } = props;
+  useEffect(() => { if (!dziala) onGotowa?.(); }, [dziala, onGotowa]);
   if (!dziala) {
     return (
       <div className={css.bryla}>
@@ -145,14 +151,22 @@ export function Bryla(props: PropsBryly) {
 function Obraz({
   model, pola, mapa, ogien = null, wytezenie = null, skalaUgiecia, skalaSkretu = 1, rysy: podaneRysy, pelny = false, pokaz = null, podloga: podanaPodloga, x, przeciety, przekroj,
   reakcje = BEZ_REAKCJI, wytrzymalosci, zaznaczenie = null,
-  onWskazX, onX, onWybor, onZaznacz, onFokus = nic, onPrzesun, onPrzegub, onKat, wykres = null, wRuchu = false, dwaKierunki = false, rosnace = false, mechanizm = null, pasek, patrz = null, onSpojrzenie = nic, onLegenda, zRamka = onX !== undefined || onWybor !== undefined, zaslonieta = NIC_NIE_ZASLANIA, onUtrata,
+  onWskazX, onX, onWybor, onZaznacz, onFokus = nic, onPrzesun, onPrzegub, onKat, wykres = null, wRuchu = false, dwaKierunki = false, rosnace = false, mechanizm = null, pasek, patrz = null, onSpojrzenie = nic, onKierunek = nic, onGotowa = nic, onLegenda, zRamka = onX !== undefined || onWybor !== undefined, zaslonieta = NIC_NIE_ZASLANIA, onUtrata,
 }: PropsBryly & { onUtrata: () => void }) {
   const plotno = useRef<HTMLDivElement>(null);
   const idOpisu = useId();
   const [most] = useState(nowyMost);
   const ustawKamere = useCallback((widok: IdWidoku) => most.sterowanie?.ustawWidok(widok), [most]);
   const [tylkoCzesc, ustawTylkoCzesc] = useState(false);
-  useLayoutEffect(() => { most.naCzesc = ustawTylkoCzesc; }, [most]);
+  useLayoutEffect(() => { Object.assign(most, { naCzesc: ustawTylkoCzesc, naKierunek: onKierunek }); }, [most, onKierunek]);
+  useEffect(() => {
+    const klatka = () => {
+      most.nakladki.delete(klatka);
+      onGotowa();
+    };
+    most.nakladki.add(klatka);
+    return () => { most.nakladki.delete(klatka); };
+  }, [most, onGotowa]);
   // Kto w pytaniu „gdzie pęknie?” podszedł do jednego miejsca, samo pęknięcie i tak ma zobaczyć w całości.
   useEffect(() => { if (pokaz) most.sterowanie?.calosc(); }, [pokaz, most]);
   // Prośba może przyjść razem z powrotem do bryły, zanim powstanie obraz, więc spełnia ją dopiero klatka.
@@ -372,7 +386,7 @@ function zlozEtykiety(
     const najnizej = e.punkty.reduce((a, p) => (p.y < a.y || (p.y === a.y && p.z > a.z) ? p : a));
     const srodek = new Vector3(e.kx ?? najnizej.x, najnizej.y, najnizej.z);
     const napis = (wskazana: boolean) => (wskazana && ciagniety ? `Podpora ${id}, x ${zJednostka(e.kx ?? 0, 'polozenie')}` : napisPodpory(id, reakcje));
-    return zlozona(i, napis, [{ punkt: srodek, strona: 'na' }], `Podpora ${id}, położenie`, true);
+    return zlozona(i, napis, [{ punkt: srodek, strona: 'pod' }], `Podpora ${id}, położenie`, true);
   });
   const przeguby = elementy.flatMap((e, i) => {
     const g = e.zaznaczenie.rodzaj === 'przegub' ? projekt.belka.przeguby?.find((q) => q.id === e.zaznaczenie.id) : undefined;

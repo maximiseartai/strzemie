@@ -17,6 +17,8 @@ export interface Podpis {
   ukryty: boolean;
   /** Miejsca, których nie wolno zasłonić, na przykład uchwyt przekroju. Pilnują ich tylko podpisy wyniku, bo mogą stanąć dalej. */
   omija?: readonly Prostokat[];
+  /** Strzałki sił. Podpis woli ich nie przecinać, ale gdy nie ma gdzie stanąć, zniknięcie byłoby gorsze. */
+  woliOminac?: readonly Prostokat[];
 }
 
 export type Prostokat = Pick<PoleEtykiety, 'lewa' | 'gora' | 'szerokosc' | 'wysokosc'>;
@@ -37,17 +39,18 @@ export function rozstawPodpisy(podpisy: readonly Podpis[], szer: number, wys: nu
   const wynik: (PoleEtykiety | null)[] = podpisy.map(() => null);
   const kolejno = podpisy.map((_, i) => i).sort((a, b) => Number(podpisy[b]!.aktywny) - Number(podpisy[a]!.aktywny) || a - b);
   for (const i of kolejno) {
-    const { element, szerokosc, miejsca, aktywny, ukryty, omija = [] } = podpisy[i]!;
+    const { element, szerokosc, miejsca, aktywny, ukryty, omija = [], woliOminac = [] } = podpisy[i]!;
     if (ukryty && !aktywny) continue;
     const srodek = miejsca.reduce((s, m) => s + m.x, 0) / miejsca.length;
     const pola = miejsca.flatMap(({ x, y, strona }) => {
       const lewa = strona === 'obok' ? (x >= srodek ? x + ODSTEP : x - ODSTEP - szerokosc) : x - szerokosc / 2;
-      const gora = strona === 'nad' ? y - WYSOKOSC - ODSTEP : y - WYSOKOSC / 2;
+      const gora = strona === 'nad' ? y - WYSOKOSC - ODSTEP : strona === 'pod' ? y + ODSTEP : y - WYSOKOSC / 2;
       const przesuniecia = strona === 'obok' ? [0, NAJDALEJ / 2, -NAJDALEJ / 2, NAJDALEJ, -NAJDALEJ] : [0];
       return przesuniecia.map((d) => ({ element, lewa, gora: gora + d, szerokosc, wysokosc: WYSOKOSC }));
     });
     const wObrazie = (p: Prostokat) => p.lewa >= xOd + 2 && p.lewa + szerokosc <= xDo - 2 && p.gora >= 2 && p.gora + WYSOKOSC <= yDo - 2;
-    let pole = pola.find((p) => wObrazie(p) && !zajete.some((z) => nachodza(p, z)) && !omija.some((z) => nachodza(p, z)));
+    const wolne = pola.filter((p) => wObrazie(p) && !zajete.some((z) => nachodza(p, z)) && !omija.some((z) => nachodza(p, z)));
+    let pole = wolne.find((p) => !woliOminac.some((z) => nachodza(p, z))) ?? wolne[0];
     if (!pole && aktywny) {
       const p = pola[0]!;
       pole = { ...p, lewa: Math.min(Math.max(p.lewa, xOd + 4), xDo - szerokosc - 4), gora: Math.min(Math.max(p.gora, 4), yDo - WYSOKOSC - 4) };

@@ -2,6 +2,32 @@
 @import '@fontsource-variable/sofia-sans-semi-condensed';
 @import './tokeny.css';
 
+/* Zanim przyjdzie krój, tekst zajmuje tyle samo miejsca, więc nic pod nim potem nie podjeżdża. Szerokości zmierzone na napisach z ekranu. */
+@font-face {
+  font-family: 'Sofia zastępcza';
+  font-weight: 400;
+  size-adjust: 95%;
+  src: local('Arial'), local('Liberation Sans'), local('Arimo');
+}
+@font-face {
+  font-family: 'Sofia zastępcza';
+  font-weight: 600;
+  size-adjust: 90%;
+  src: local('Arial Bold'), local('Liberation Sans Bold'), local('Arimo Bold');
+}
+@font-face {
+  font-family: 'Sofia wąska zastępcza';
+  font-weight: 400;
+  size-adjust: 90%;
+  src: local('Arial'), local('Liberation Sans'), local('Arimo');
+}
+@font-face {
+  font-family: 'Sofia wąska zastępcza';
+  font-weight: 600;
+  size-adjust: 86%;
+  src: local('Arial Bold'), local('Liberation Sans Bold'), local('Arimo Bold');
+}
+
 *,
 *::before,
 *::after {

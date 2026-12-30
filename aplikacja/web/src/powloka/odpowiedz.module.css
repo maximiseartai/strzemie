@@ -10,6 +10,12 @@
 .zdanie[data-zle] {
   color: var(--zle);
 }
+/* W zwykłym pasku odpowiedź ma jeden albo dwa wiersze, zależnie od belki i widoku. Miejsce jest zawsze na dwa, więc dane pod nią stoją. */
+@container lewy (max-width: 24em) {
+  .zdanie {
+    min-height: 2.3em;
+  }
+}
 .zdanie button {
   padding: 0;
   border: 0;

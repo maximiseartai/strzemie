@@ -39,7 +39,6 @@ export default function Pytanie({ projekt }: { projekt: Projekt }) {
       ) : maBalkon ? <Przycisk znak={BatteryCharging} onClick={() => zmien({ co: 'sprzet', miejsce: 'strop', odcinek: null })}>Panele i magazyn energii na balkonie</Przycisk> : null}
       <Zaznacznik nazwa="Belka już stoi" wartosc={stan.stoi} onZmiana={(stoi) => zmien({ stoi })} />
       {stan.stoi ? <Istniejaca projekt={projekt} niewiadome={stan.niewiadome} /> : null}
-      <p>{'To oszacowanie. Nie zastępuje oceny osoby z\u00a0uprawnieniami.'}</p>
     </section>
   );
 }

@@ -26,12 +26,8 @@
 
 /* ---- Lista ---- */
 
-/* Rozwijane części stoją jedna pod drugą, jak przyciski w rzędzie. */
-.grupa:has(> .tytulGrupy > button) + .grupa:has(> .tytulGrupy > button),
-:has(> .grupa:last-child > .tytulGrupy > button) + .grupa:has(> .tytulGrupy > button) {
-  margin-top: var(--o-2);
-}
-.grupa + .grupa {
+.grupa + .grupa,
+:has(> .grupa) + .grupa {
   margin-top: var(--o-5);
 }
 .tytulGrupy {
@@ -58,10 +54,36 @@
   font-weight: 400;
   text-align: left;
 }
+/* Część bez granicy i procentu: znak, nazwa i strzałka w tej samej kolumnie co przy warunkach. */
+.czesc {
+  display: flex;
+  align-items: center;
+  gap: var(--o-2);
+  width: 100%;
+  min-height: 3rem;
+  padding: var(--o-2) 0;
+  border: 0;
+  background: transparent;
+  font-weight: 400;
+  text-align: left;
+}
+.czesc > svg:first-child {
+  flex-shrink: 0;
+  width: var(--znak);
+  height: var(--znak);
+  color: var(--tekst-2);
+}
+.czesc .nazwa {
+  flex: 1;
+}
+.czesc .strzalka {
+  flex-shrink: 0;
+  margin-left: var(--o-2);
+}
 .nazwa {
   grid-area: nazwa;
 }
-.naglowek[data-panel-open] .nazwa {
+:is(.naglowek, .czesc)[data-panel-open] .nazwa {
   font-weight: 600;
 }
 .punkt {
@@ -137,14 +159,14 @@
   color: var(--tekst-2);
   transition: transform 200ms var(--ease-out);
 }
-:is(.naglowek[data-panel-open], [aria-expanded='true']) .strzalka {
+[data-panel-open] > .strzalka {
   transform: rotate(180deg);
 }
 
 /* Wysokość podaje Base UI. Przejście, nie animacja klatkowa, więc kolejne kliknięcie zawraca z bieżącego miejsca. */
 .rozwiniecie {
   display: flow-root;
-  height: var(--accordion-panel-height);
+  height: var(--accordion-panel-height, var(--collapsible-panel-height));
   overflow: clip;
   transition:
     height 200ms var(--ease-out),
@@ -157,6 +179,9 @@
 }
 .tresc {
   padding-bottom: var(--o-4);
+}
+.tresc > :not(:last-child) {
+  margin-bottom: var(--o-2);
 }
 
 /* ---- Ślad: z lewej, co liczymy i dlaczego, z prawej wzór, podstawienie i wynik jeden pod drugim. ---- */
@@ -239,14 +264,10 @@
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .naglowek:hover .nazwa {
+  :is(.naglowek, .czesc):hover .nazwa {
     text-decoration: underline;
     text-decoration-color: color-mix(in oklab, var(--tekst) 50%, var(--tlo));
     text-underline-offset: 0.25em;
-  }
-}
-@media (max-width: 47.99em) {
-  .arkusz {
   }
 }
 @media (prefers-reduced-motion: reduce) {

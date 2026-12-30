@@ -1,5 +1,5 @@
 /** Wiersze i rozwijane części wspólne dla wszystkich źródeł. */
-import { useState, type ReactNode } from 'react';
+import { useState, type CSSProperties, type ReactNode } from 'react';
 import { Accordion } from '@base-ui/react/accordion';
 import { ChevronDown, List } from 'lucide-react';
 import { zapis } from '../format.ts';
@@ -12,7 +12,7 @@ export interface Komorka { nazwa: string; wartosc: ReactNode }
 /** Nagłówki nad listą. Każda komórka ma też własną nazwę dla czytnika, a na telefonie widać ją przy liczbie. */
 export function Lista({ kolumny, children }: { kolumny: readonly string[]; children: ReactNode }) {
   return (
-    <Accordion.Root multiple className={css.lista}>
+    <Accordion.Root multiple className={css.lista} style={{ '--ile': kolumny.length } as CSSProperties}>
       <div className={css.kolumny} aria-hidden><span />{kolumny.map((k) => <span key={k}>{k}</span>)}<span /></div>
       {children}
     </Accordion.Root>

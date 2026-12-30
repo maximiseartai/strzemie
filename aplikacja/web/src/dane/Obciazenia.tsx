@@ -1,4 +1,4 @@
-import { memo, type ReactNode } from 'react';
+import { memo, useState, type ReactNode } from 'react';
 import { Menu } from '@base-ui/react/menu';
 import { Plus, X } from 'lucide-react';
 import { geometriaPrzekroju, type Obciazenie, type Projekt, type RodzajObciazenia } from '@strzemie/silnik';
@@ -124,7 +124,12 @@ function WartoscWiersza({ o, nazwa }: { o: Obciazenie; nazwa: string }) {
   return <span className={css.wynik}>{wartoscObciazenia(o)}</span>;
 }
 
+/** Wartość jest już w wierszu, więc osobne wartości na końcach widać od razu tylko wtedy, gdy się różnią. */
+const nierowne = (o: Obciazenie): boolean => (o.rodzaj === 'liniowe' ? o.q1 !== o.q2 : o.rodzaj === 'skrecajace_liniowe' && o.t1 !== o.t2);
+
 function Szczegoly({ o, L }: { o: Obciazenie; L: number }): ReactNode {
+  // Raz na otwarcie. Pole, w którym ktoś właśnie wpisuje inną wartość, nie może przeskoczyć w inne miejsce.
+  const [rozne] = useState(nierowne(o));
   const gest = (pole: string) => `obciazenie:${o.id}:${pole}`;
   const polozenie = (nazwa: string, pole: string, wartosc: number, min: number, max: number, zmiana: (v: number) => Parameters<typeof edytuj>[1]) => (
     <Pole nazwa={nazwa} jednostka="m" wartosc={wartosc} miejsca={2} krok={0.05} krokDuzy={0.5} min={min} max={max} onZmiana={(v) => edytuj(gest(pole), zmiana(v))} />
@@ -146,30 +151,40 @@ function Szczegoly({ o, L }: { o: Obciazenie; L: number }): ReactNode {
   );
   switch (o.rodzaj) {
     case 'sila':
-      return <>{polozenie('Położenie x', 'x', o.x, 0, L, (x) => zmienObciazenie(o, { x }))}{mimosrod(o.mimosrod, (e) => zmienObciazenie(o, { mimosrod: e }))}{odDolu}</>;
-    case 'liniowe':
+      return (
+        <>
+          {polozenie('Położenie x', 'x', o.x, 0, L, (x) => zmienObciazenie(o, { x }))}
+          <Wiecej pola={[]} zmienione={o.mimosrod !== 0 || o.poziom === 'dolna_polka'}>{mimosrod(o.mimosrod, (e) => zmienObciazenie(o, { mimosrod: e }))}{odDolu}</Wiecej>
+        </>
+      );
+    case 'liniowe': {
+      const naKoncach = <>{wartosc('Wartość na początku', 'q1', 'kN/m', o.q1, (q1) => zmienObciazenie(o, { q1 }))}{wartosc('Wartość na końcu', 'q2', 'kN/m', o.q2, (q2) => zmienObciazenie(o, { q2 }))}</>;
       return (
         <>
           {polozenie('Początek', 'x1', o.x1, 0, o.x2 - MIN_ODCINEK, (x1) => zmienObciazenie(o, { x1 }))}
           {polozenie('Koniec', 'x2', o.x2, o.x1 + MIN_ODCINEK, L, (x2) => zmienObciazenie(o, { x2 }))}
-          {wartosc('Wartość na początku', 'q1', 'kN/m', o.q1, (q1) => zmienObciazenie(o, { q1 }))}
-          {wartosc('Wartość na końcu', 'q2', 'kN/m', o.q2, (q2) => zmienObciazenie(o, { q2 }))}
-          {mimosrod(o.mimosrod, (e) => zmienObciazenie(o, { mimosrod: e }))}
-          {odDolu}
+          {rozne ? naKoncach : null}
+          <Wiecej pola={[]} zmienione={o.mimosrod !== 0 || o.poziom === 'dolna_polka'}>
+            {rozne ? null : naKoncach}
+            {mimosrod(o.mimosrod, (e) => zmienObciazenie(o, { mimosrod: e }))}
+            {odDolu}
+          </Wiecej>
         </>
       );
+    }
     case 'moment':
     case 'skrecajacy':
       return polozenie('Położenie x', 'x', o.x, 0, L, (x) => zmienObciazenie(o, { x }));
-    case 'skrecajace_liniowe':
+    case 'skrecajace_liniowe': {
+      const naKoncach = <>{wartosc('Wartość na początku', 't1', 'kNm/m', o.t1, (t1) => zmienObciazenie(o, { t1 }))}{wartosc('Wartość na końcu', 't2', 'kNm/m', o.t2, (t2) => zmienObciazenie(o, { t2 }))}</>;
       return (
         <>
           {polozenie('Początek', 'x1', o.x1, 0, o.x2 - MIN_ODCINEK, (x1) => zmienObciazenie(o, { x1 }))}
           {polozenie('Koniec', 'x2', o.x2, o.x1 + MIN_ODCINEK, L, (x2) => zmienObciazenie(o, { x2 }))}
-          {wartosc('Wartość na początku', 't1', 'kNm/m', o.t1, (t1) => zmienObciazenie(o, { t1 }))}
-          {wartosc('Wartość na końcu', 't2', 'kNm/m', o.t2, (t2) => zmienObciazenie(o, { t2 }))}
+          {rozne ? naKoncach : <Wiecej pola={[]}>{naKoncach}</Wiecej>}
         </>
       );
+    }
     case 'pojazd': {
       const zOsiami = (osie: typeof o.osie) => zmienObciazenie(o, { osie });
       const zOsia = (i: number, z: Partial<(typeof o.osie)[number]>) => zOsiami(o.osie.map((os, j) => (j === i ? { ...os, ...z } : os)));

@@ -9,6 +9,7 @@ import Sprawdzenie from '../src/sprawdzenie/index.tsx';
 import { Belki, GrupyBelek } from '../src/sprawdzenie/Laboratoria.tsx';
 import { cechyBelki, znajdzPodobne } from '../src/sprawdzenie/podobne.ts';
 import { projektBelki } from '../src/sprawdzenie/projekt.ts';
+import { RODZAJE, wycinek, type Rodzaj } from '../src/sprawdzenie/rodzaje.ts';
 import type { BelkaZbadana, Cechy } from '../src/sprawdzenie/typy.ts';
 import { ZnaneBledy } from '../src/sprawdzenie/ZnaneBledy.tsx';
 import { Porownania, ZrodloDowodu } from '../src/sprawdzenie/Zrodlo.tsx';
@@ -53,14 +54,33 @@ describe('dane strony Sprawdzenie', () => {
 });
 
 describe('liczby na ekranie są liczbami z pliku', () => {
-  it('zdanie', () => {
-    const zdanie = teksty(createElement(Sprawdzenie))[0]!.replaceAll('\u202f', '').replaceAll('\u00a0', ' ');
-    expect(zdanie).toBe(`Zniszczono ${DANE.laboratoria.belki.length} belek. W ${DANE.glowne.naDziesiec} na 10 program przewidział siłę z błędem do ${DANE.glowne.blad * 100}%.`);
+  it('zdanie mówi o liczeniu, a nie o pękaniu: żaden temat nie różni się od innych programów średnio bardziej', () => {
+    const zdanie = teksty(createElement(Sprawdzenie)).find((t) => t.startsWith('Program liczy dobrze'))!.replaceAll('\u00a0', ' ');
+    const ponizej = Number(/^Program liczy dobrze\. Od innych różni się średnio o mniej niż (\d+,\d)%\.$/.exec(zdanie)![1]!.replace(',', '.')) / 100;
+    const najgorszy = Math.max(...DANE.programy.tematy.map((t) => t.srednia));
+    expect(najgorszy).toBeLessThanOrEqual(ponizej);
+    expect(ponizej - najgorszy).toBeLessThan(0.001);
+  });
+
+  it('każda belka z laboratorium należy do jednego rodzaju zniszczenia, a zdanie nad wykresem nie obiecuje za dużo', () => {
+    const { blad } = DANE.glowne;
+    const wycinki = (Object.keys(RODZAJE) as Rodzaj[]).map((r) => wycinek(DANE.laboratoria, r, blad));
+    expect(wycinki.reduce((n, w) => n + w.belki.length, 0)).toBe(DANE.laboratoria.belki.length);
+    for (const { belki, naDziesiec } of wycinki) {
+      expect(new Set(belki.map((b) => b.wielkosc)).size).toBe(1);
+      expect(belki.filter((b) => Math.abs(b.model - b.zmierzone) <= blad * b.zmierzone).length / belki.length).toBeGreaterThanOrEqual(naDziesiec / 10);
+    }
+  });
+
+  it('rozrzut takich samych belek pokazuje się dopiero wtedy, gdy dane go mają', () => {
+    const { laboratoria: dane } = DANE;
+    expect(renderToStaticMarkup(createElement(GrupyBelek, { dane }))).not.toContain('Takie same belki');
+    const zRozrzutem = { ...dane, grupy: dane.grupy.map((g) => ({ ...g, takieSame: 0.088 })) };
+    expect(teksty(createElement(GrupyBelek, { dane: zRozrzutem })).filter((t) => t === '9%')).toHaveLength(dane.grupy.length);
   });
 
   it.each([['książki', DANE.ksiazki], ['biblioteki', DANE.programy]] as const)('%s: tematy', (_, dane) => {
-    const bezTolerancji = { ...dane, pominiete: [], tematy: dane.tematy.map((t) => ({ ...t, tolerancja: [0.01, 0.01] as [number, number] })) };
-    maLiczby(createElement(ZrodloDowodu, { dane: bezTolerancji, projekty: {}, pominiete: '' }), dane.tematy.flatMap((t) => [t.liczba, t.srednia, t.najwieksza, 0.01]));
+    maLiczby(createElement(ZrodloDowodu, { dane: { ...dane, pominiete: [] }, projekty: {}, pominiete: '' }), dane.tematy.flatMap((t) => [t.liczba, t.srednia, t.najwieksza]));
   });
 
   it('książki i biblioteki: każde porównanie', () => {

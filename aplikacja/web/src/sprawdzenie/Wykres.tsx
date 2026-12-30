@@ -1,4 +1,4 @@
-/** Zmierzone wobec obliczonego, w skali logarytmicznej, bo belki niosły od 2 do 1600 kN. Na linii obie wartości są równe. */
+/** Przewidziane w poziomie, zmierzone w pionie. Skala jest logarytmiczna, bo największa belka niosła kilkaset razy więcej od najmniejszej. Na przekątnej program trafił. */
 import { memo, useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
 import { Popover } from '@base-ui/react/popover';
 import { scaleLog } from 'd3-scale';
@@ -14,9 +14,9 @@ import css from './sprawdzenie.module.css';
 
 type Dane = DaneSprawdzenia['laboratoria'];
 
-const PODZIALKI = [3, 10, 30, 100, 300, 1000];
-const ZAKRES = [2, 2000] as const;
-const BRZEG = { lewy: 40, prawy: 8, gora: 8, dol: 24 } as const;
+const PODZIALKI = [0.3, 1, 3, 10, 30, 100, 300, 1000, 3000];
+/** Nad wykresem i pod podziałką jest miejsce na nazwy osi. */
+const BRZEG = { lewy: 40, prawy: 8, gora: 28, dol: 44 } as const;
 /** Tak daleko od punktu wskaźnik jeszcze go łapie, px. */
 const ZASIEG = 24;
 
@@ -37,7 +37,14 @@ function useRozmiar() {
   return [ref, rozmiar] as const;
 }
 
-export function Wykres({ dane, blad }: { dane: Dane; blad: number }) {
+interface Props {
+  dane: Dane;
+  belki: readonly BelkaZbadana[];
+  osie: { pekla: string; przewidziana: string };
+  blad: number;
+}
+
+export function Wykres({ dane, belki, osie, blad }: Props) {
   const [ref, { szer, wys }] = useRozmiar();
   const [wskazany, wskaz] = useState<Wskazany | null>(null);
   const kotwica = useRef<HTMLSpanElement>(null);
@@ -45,13 +52,15 @@ export function Wykres({ dane, blad }: { dane: Dane; blad: number }) {
   const [zKlawiatury, ustawZKlawiatury] = useState(false);
 
   const { x, y, punkty } = useMemo(() => {
-    const osX = scaleLog(ZAKRES, [BRZEG.lewy, Math.max(szer - BRZEG.prawy, BRZEG.lewy + 1)]);
-    const osY = scaleLog(ZAKRES, [Math.max(wys - BRZEG.dol, BRZEG.gora + 1), BRZEG.gora]);
+    const wartosci = belki.flatMap((b) => [b.model, b.zmierzone]);
+    const zakres = [Math.min(...wartosci) / 1.25, Math.max(...wartosci) * 1.25] as const;
+    const osX = scaleLog(zakres, [BRZEG.lewy, Math.max(szer - BRZEG.prawy, BRZEG.lewy + 1)]);
+    const osY = scaleLog(zakres, [Math.max(wys - BRZEG.dol, BRZEG.gora + 1), BRZEG.gora]);
     const wybor = new Set(dane.grupy.flatMap((g) => (g.wyborModelu ? [g.id] : [])));
     // Niezależnych belek jest mniej, więc rysujemy je na wierzchu.
-    const lista = dane.belki.map((b): Punkt => ({ b, x: osX(b.model), y: osY(b.zmierzone), wybor: wybor.has(b.grupa) })).sort((a, b) => Number(b.wybor) - Number(a.wybor));
+    const lista = belki.map((b): Punkt => ({ b, x: osX(b.model), y: osY(b.zmierzone), wybor: wybor.has(b.grupa) })).sort((a, b) => Number(b.wybor) - Number(a.wybor));
     return { x: osX, y: osY, punkty: lista };
-  }, [dane, szer, wys]);
+  }, [dane.grupy, belki, szer, wys]);
   const kolejno = useMemo(() => [...punkty].sort((a, b) => a.x - b.x || a.y - b.y), [punkty]);
 
   const najblizszy = (e: PointerEvent<HTMLElement>): Punkt | null => {
@@ -84,10 +93,18 @@ export function Wykres({ dane, blad }: { dane: Dane; blad: number }) {
     if (zKlawiatury) ref.current?.focus();
   };
 
+  const [nowe, uzyte] = [punkty.some((p) => !p.wybor), punkty.some((p) => p.wybor)];
   return (
+    <>
+    <ul className={css.legenda}>
+      {nowe ? <li><span className={css.znak} />Belki nowe dla programu</li> : null}
+      {uzyte ? <li><span className={css.znak} data-wybor="" />Belki użyte przy doborze wzoru</li> : null}
+      <li><span className={css.znakLinii} />Program trafił</li>
+      <li><span className={css.znakPasma} />Różnica do {zapis(blad * 100, 0)}%</li>
+    </ul>
     <div
       ref={ref} className={css.wykres} role="group" tabIndex={0}
-      aria-label={`${dane.belki.length} belek: siła zmierzona wobec obliczonej. Strzałki przechodzą po belkach, Enter otwiera szczegóły.`}
+      aria-label={`${belki.length} belek. W pionie: ${osie.pekla}. W poziomie: ${osie.przewidziana}. Strzałki przechodzą po belkach, Enter otwiera szczegóły.`}
       onPointerMove={(e) => {
         if (e.pointerType !== 'mouse' || wskazany?.przypiety) return;
         ustawZKlawiatury(false);
@@ -100,19 +117,12 @@ export function Wykres({ dane, blad }: { dane: Dane; blad: number }) {
     >
       {szer > 0 ? (
         <svg width={szer} height={wys} aria-hidden data-wskazany={wskazany ? '' : undefined}>
-          <Tlo x={x} y={y} szer={szer} wys={wys} blad={blad} />
+          <Tlo x={x} y={y} szer={szer} wys={wys} blad={blad} osie={osie} />
           <Punkty punkty={punkty} />
           {wskazany ? <circle className={css.wskazany} cx={wskazany.punkt.x} cy={wskazany.punkt.y} r={6} /> : null}
         </svg>
       ) : null}
-      <ul className={css.legenda}>
-        <li>W laboratorium, kN lub kNm</li>
-        <li><span className={css.znak} />Belki niezależne</li>
-        <li><span className={css.znak} data-wybor="" />Użyte do wyboru modelu</li>
-        <li><span className={css.znakPasma} />Różnica do {zapis(blad * 100, 0)}%</li>
-      </ul>
       <span className="tylko-czytnik" aria-live="polite">{zKlawiatury && wskazany ? opis(wskazany.punkt.b, dane.zbiory) : ''}</span>
-      <span className={css.osPozioma}>W programie, kN lub kNm</span>
       <span ref={kotwica} className={css.kotwica} style={wskazany ? { left: wskazany.punkt.x, top: wskazany.punkt.y } : undefined} />
       <Popover.Root open={wskazany !== null} onOpenChange={(o, { reason }) => { if (!o && (reason === 'escape-key' || wskazany?.przypiety)) zamknij(); }}>
         <Popover.Portal>
@@ -124,13 +134,14 @@ export function Wykres({ dane, blad }: { dane: Dane; blad: number }) {
         </Popover.Portal>
       </Popover.Root>
     </div>
+    </>
   );
 }
 
 type Skala = ReturnType<typeof scaleLog<number, number>>;
 
-function Tlo({ x, y, szer, wys, blad }: { x: Skala; y: Skala; szer: number; wys: number; blad: number }) {
-  const [min, max] = ZAKRES;
+function Tlo({ x, y, szer, wys, blad, osie }: { x: Skala; y: Skala; szer: number; wys: number; blad: number; osie: Props['osie'] }) {
+  const [min, max] = x.domain() as [number, number];
   const dol = wys - BRZEG.dol;
   const prawa = szer - BRZEG.prawy;
   // Różnica liczy się od wartości zmierzonej, więc pasmo nie jest symetryczne: zmierzone = obliczone / (1 ± błąd).
@@ -139,17 +150,21 @@ function Tlo({ x, y, szer, wys, blad }: { x: Skala; y: Skala; szer: number; wys:
   return (
     <g>
       <clipPath id="pole-wykresu"><rect x={BRZEG.lewy} y={BRZEG.gora} width={prawa - BRZEG.lewy} height={dol - BRZEG.gora} /></clipPath>
-      {PODZIALKI.map((v) => (
+      {PODZIALKI.filter((v) => v >= min && v <= max).map((v) => (
         <g key={v}>
           <path className={css.siatka} d={`M${x(v)} ${BRZEG.gora}V${dol}M${BRZEG.lewy} ${y(v)}H${prawa}`} />
-          <text x={x(v)} y={dol + 16} textAnchor="middle">{zapis(v, 0)}</text>
-          <text x={BRZEG.lewy - 8} y={y(v)} dy="0.35em" textAnchor="end">{zapis(v, 0)}</text>
+          <text x={x(v)} y={dol + 16} textAnchor="middle">{zapis(v, v < 1 ? 1 : 0)}</text>
+          <text x={BRZEG.lewy - 8} y={y(v)} dy="0.35em" textAnchor="end">{zapis(v, v < 1 ? 1 : 0)}</text>
         </g>
       ))}
       <g clipPath="url(#pole-wykresu)">
         <polygon className={css.pasmo} points={pasmo} />
         <path className={css.zgodnosc} d={`M${x(min)} ${y(min)}L${x(max)} ${y(max)}`} />
       </g>
+      <text className={css.nazwaOsi} x={0} y={14}>{osie.pekla}</text>
+      <text className={css.nazwaOsi} x={prawa} y={wys - 6} textAnchor="end">{osie.przewidziana}</text>
+      <text className={css.strona} x={BRZEG.lewy + 12} y={BRZEG.gora + 22}>wytrzymała więcej</text>
+      <text className={css.strona} x={prawa - 12} y={dol - 14} textAnchor="end">pękła wcześniej</text>
     </g>
   );
 }
@@ -161,7 +176,7 @@ const Punkty = memo(function Punkty({ punkty }: { punkty: readonly Punkt[] }) {
 
 function opis(b: BelkaZbadana, zbiory: Dane['zbiory']): string {
   const [zmierzone, model] = para(b.zmierzone, b.model);
-  return `${podpis(b, zbiory)}: zmierzono ${zmierzone}, obliczono ${model} ${jednostka(b)}`;
+  return `${podpis(b, zbiory)}: pękła przy ${zmierzone}, program przewidział ${model} ${jednostka(b)}`;
 }
 
 function Karta({ b, zbiory, przypieta }: { b: BelkaZbadana; zbiory: Dane['zbiory']; przypieta: boolean }) {
@@ -174,8 +189,8 @@ function Karta({ b, zbiory, przypieta }: { b: BelkaZbadana; zbiory: Dane['zbiory
     <div className={css.trescKarty}>
       <strong>{nazwa}</strong>
       <dl>
-        {wiersz('Zmierzono', zmierzone, null)}
-        {wiersz('Obliczono', model, b.model / b.zmierzone - 1)}
+        {wiersz('Pękła przy', zmierzone, null)}
+        {wiersz('Program przewidział', model, b.model / b.zmierzone - 1)}
         {przypieta ? wiersz('Wzór normy', norma, b.norma / b.zmierzone - 1) : null}
       </dl>
       {przypieta ? <Odnosnik url={zbiory[b.zbior]!.url}>Skąd te dane</Odnosnik> : null}

@@ -33,6 +33,8 @@ export interface Most {
   sterowanie: Sterowanie | null;
   /** Obraz przeszedł z całej belki do jej części albo z powrotem. */
   naCzesc: (tylkoCzesc: boolean) => void;
+  /** Zmieniła się strona, z której patrzymy. null = ktoś obrócił belkę po swojemu. */
+  naKierunek: (kierunek: IdWidoku | null) => void;
   /** Rysuje klatkę, gdy coś się zmieniło. */
   odswiez: () => void;
   /** Funkcje, które po ruchu kamery przesuwają etykiety i uchwyt. */
@@ -52,6 +54,6 @@ export interface PoleEtykiety {
 }
 
 export const nowyMost = (): Most => ({
-  kamera: null, sterowanie: null, naCzesc: () => {}, odswiez: () => {}, nakladki: new Set(), etykiety: [],
+  kamera: null, sterowanie: null, naCzesc: () => {}, naKierunek: () => {}, odswiez: () => {}, nakladki: new Set(), etykiety: [],
   obraz: { dane: new Float32Array(KOLUMNY * WIERSZE * 4), skala: 1, skret: 1, rozpad: null },
 });

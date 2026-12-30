@@ -89,7 +89,7 @@ function Przystanki({ przystanki, zaNami, px, szerokosc, onWybor }: PropsPrzysta
         })}
       </svg>
       {przystanki.map((p, i) => (
-        <span key={p.nazwa} data-za={i < zaNami || undefined} style={{ left: srodki[i]! - rozmiary[i]! / 2 }}>
+        <span key={p.nazwa} data-za={i < zaNami || undefined} style={{ left: srodki[i]! - rozmiary[i]! / 2, width: rozmiary[i]! }}>
           <Przycisk znak={ZNAK[p.rodzaj]} onClick={() => onWybor(p)}>{p.nazwa}</Przycisk>
         </span>
       ))}
@@ -97,7 +97,7 @@ function Przystanki({ przystanki, zaNami, px, szerokosc, onWybor }: PropsPrzysta
   );
 }
 
-const WPISANE = '100% to tyle, ile wpisałeś';
+const WPISANE = '100% to tyle, ile wpisano';
 
 /** Skala pod osią: zero, obciążenie z projektu i pęknięcie. Odległość dwóch ostatnich to zapas. */
 function Procenty({ mnoznikGraniczny, px, szerokosc, onWpisane }: { mnoznikGraniczny: number; px: (mnoznik: number) => number; szerokosc: number; onWpisane: () => void }) {

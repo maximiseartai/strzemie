@@ -33,8 +33,8 @@
    * Pismo: opis, treść, odpowiedź. Sąsiednie rozmiary różnią się o tyle, że nie da się ich pomylić.
    * 16 px to także najmniejsze pole, przy którym telefon nie powiększa strony. Grubości są dwie: 400 i 600.
    */
-  --kroj: 'Sofia Sans Variable', system-ui, sans-serif;
-  --kroj-waski: 'Sofia Sans Semi Condensed Variable', 'Sofia Sans Variable', system-ui, sans-serif;
+  --kroj: 'Sofia Sans Variable', 'Sofia zastępcza', system-ui, sans-serif;
+  --kroj-waski: 'Sofia Sans Semi Condensed Variable', 'Sofia wąska zastępcza', system-ui, sans-serif;
   --t-1: 0.8125rem;
   --t-2: 1rem;
   --t-3: 1.75rem;

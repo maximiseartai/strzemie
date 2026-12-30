@@ -12,6 +12,7 @@ import { odpowiedzNaPytanie, useZniszczenie, zdanieChwili, zgadnij } from '../st
 import { useZapytanie } from '../ui/kursor.tsx';
 import { reakcjePodpor, stanReakcji } from '../wykresy/reakcje.ts';
 import { Bryla } from './Bryla.tsx';
+import type { IdWidoku } from './kadr.ts';
 import { najwieksza, skalaUgiecia } from './mapy.ts';
 import { wytrzymalosciStanu } from '../stan/wytrzymalosci.ts';
 import { wysokoscPodpor } from './obciazenia.ts';
@@ -26,9 +27,11 @@ interface PropsSceny {
   zaslonietyDol: number;
   /** Czy ktoś właśnie ciągnie krawędź paska. Obraz idzie wtedy za ręką, a chowanie i pokazywanie paska jest płynne. */
   krawedzWReku?: boolean;
+  /** Od tej chwili widać bryłę. */
+  onGotowa?: () => void;
 }
 
-export default function Scena({ zaslonieteLewo = 0, zaslonietePrawo, zaslonietyDol, krawedzWReku = false }: PropsSceny) {
+export default function Scena({ zaslonieteLewo = 0, zaslonietePrawo, zaslonietyDol, krawedzWReku = false, onGotowa }: PropsSceny) {
   const wynik = useAnaliza();
   const projekt = useProjekt((s) => s.projekt);
   const xPrzekroju = useXPrzekroju();
@@ -116,12 +119,13 @@ export default function Scena({ zaslonieteLewo = 0, zaslonietePrawo, zaslonietyD
       pasek={pytanie ? <></> : pokaz ? (
         <Odtwarzacz pokaz={pokaz} nazwa="Chwila pęknięcia" zdanie={() => zdanieChwili(model, pokaz, wybor)} chwile={chwilePekania(pokaz.przebieg)} onZgadnij={wybor === null ? zgadnij : undefined} />
       ) : null}
-      patrz={patrz} onSpojrzenie={spojrzano} onLegenda={otworzWidok}
+      patrz={patrz} onSpojrzenie={spojrzano} onKierunek={zapamietajKierunek} onGotowa={onGotowa} onLegenda={otworzWidok}
     />
   );
 }
 
 const spojrzano = (): void => useWidok.setState({ patrz: null });
+const zapamietajKierunek = (kierunek: IdWidoku | null): void => useWidok.setState({ kierunek });
 const otworzWidok = (): void => pokazPanel('widok');
 
 function nowyPrzegub(x: number): void {

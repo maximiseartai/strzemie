@@ -1,5 +1,5 @@
 /** Układ całej aplikacji: góra, środek z bryłą albo dokumentem i dwa paski po bokach. */
-import { lazy, Suspense, useEffect, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
 import { Konflikt } from '../api/Konflikt.tsx';
 import { Powiadomienia } from '../api/powiadomienia.tsx';
 import { Projekty } from '../api/Projekty.tsx';
@@ -16,6 +16,7 @@ import Naglowek, { Zakladki } from './Naglowek.tsx';
 import Odpowiedz from './Odpowiedz.tsx';
 import { ZPaskami } from './Paski.tsx';
 import { useSkroty } from './skroty.ts';
+import { Szkic } from './Szkic.tsx';
 import { usePaski, useUklad, useZasloniete } from './uklad.ts';
 import { STRONY, WIDOKI } from './widoki.ts';
 import css from './uklad.module.css';
@@ -69,6 +70,16 @@ function Belka() {
 }
 
 /** Osobno, żeby ciągnięta krawędź odświeżała tylko bryłę, a nie cały ekran. */
-const Bryla = () => <Scena {...useZasloniete()} />;
+function Bryla() {
+  const zasloniete = useZasloniete();
+  const [gotowa, ustawGotowa] = useState(false);
+  const naGotowa = useCallback(() => ustawGotowa(true), []);
+  return (
+    <>
+      <Suspense fallback={null}><Scena {...zasloniete} onGotowa={naGotowa} /></Suspense>
+      {gotowa ? null : <Szkic {...zasloniete} />}
+    </>
+  );
+}
 
 const Wczytywanie = () => <p className={css.wczytywanie}>Wczytuję widok</p>;

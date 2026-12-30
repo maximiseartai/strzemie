@@ -29,6 +29,17 @@
 }
 .lewy {
   left: 0;
+  display: flex;
+  flex-direction: column;
+}
+/* Znak strzałki stoi równo z treścią pod nim, a jego pole dotyku wychodzi w margines. */
+.nazwaStrony {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: var(--o-1);
+  padding: var(--o-2) var(--brzeg) 0 calc(var(--brzeg) - (var(--cel) - var(--znak)) / 2);
+  font-weight: 600;
 }
 .prawy {
   right: 0;
@@ -56,7 +67,8 @@
   scrollbar-width: thin;
 }
 .przewin {
-  height: 100%;
+  flex: 1;
+  min-height: 0;
   padding-bottom: var(--o-4);
   container: lewy / inline-size;
 }
@@ -215,7 +227,7 @@
     flex: none;
     min-height: 0;
   }
-  .przewin > :nth-child(2),
+  .przewin > :nth-child(n + 2),
   .prawy {
     flex-shrink: 0;
     order: 2;

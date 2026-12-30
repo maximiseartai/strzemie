@@ -1,6 +1,6 @@
 /** Dwa paski po bokach: ciągnięcie za krawędź, zapadka, klawiatura, pamięć i ciasne okno. Belka ma zawsze co najmniej 480 px. */
 import type { Locator, Page } from '@playwright/test';
-import { dane, expect, odpowiedz, otworzSzczegoly, otworzWidok, test } from './zaplecze.ts';
+import { dane, expect, odpowiedz, otworzSzczegoly, otworzWidok, test, zMenu } from './zaplecze.ts';
 
 const lewy = (page: Page): Locator => page.locator('#lewy-pasek');
 const prawy = (page: Page): Locator => page.locator('#prawy-pasek');
@@ -249,6 +249,45 @@ test('zakładka „Widok”: legenda ją otwiera, kolor zmienia belkę, a kierun
   await expect(page.getByRole('navigation', { name: 'Widok' }).getByRole('button', { name: '3D' })).toHaveAttribute('aria-current', 'page');
   await expect(uchwyt).toBeVisible();
   await expect.poll(async () => { const r = (await uchwyt.boundingBox())!; return Math.hypot(r.x - zUkosa.x, r.y - zUkosa.y); }).toBeGreaterThan(8);
+});
+
+test('„Patrz” zaznacza stronę, z której widać belkę, a obrót ręką zdejmuje zaznaczenie', async ({ page }) => {
+  await otworzSzczegoly(page, 'Widok');
+  const kierunek = (nazwa: string) => page.getByRole('group', { name: 'Patrz' }).getByRole('button', { name: nazwa });
+  await expect(kierunek('Z ukosa')).toHaveAttribute('aria-pressed', 'true');
+  await kierunek('Z boku').click();
+  await expect(kierunek('Z boku')).toHaveAttribute('aria-pressed', 'true');
+  await expect(kierunek('Z ukosa')).toHaveAttribute('aria-pressed', 'false');
+  // Przybliżenie nie zmienia strony, a obrót tak. Strzałka obraca tak samo jak ręka.
+  const bryla = page.getByRole('group', { name: 'Belka w trzech wymiarach' });
+  await bryla.press('+');
+  await expect(kierunek('Z boku')).toHaveAttribute('aria-pressed', 'true');
+  await bryla.press('ArrowLeft');
+  await expect(page.getByRole('group', { name: 'Patrz' }).locator('[aria-pressed="true"]')).toHaveCount(0);
+});
+
+test('strona z menu ma nazwę i powrót do widoku, z którego ktoś przyszedł', async ({ page }) => {
+  await otworzWidok(page, 'Wykresy');
+  for (const wroc of [() => page.getByRole('button', { name: /^Wróć do belki/ }).click(), () => page.keyboard.press('Escape')]) {
+    await zMenu(page, 'Dokładność programu');
+    await expect(lewy(page).locator('[aria-current="page"]')).toHaveText('Dokładność programu');
+    // Esc w zamykającym się menu należy jeszcze do menu.
+    await expect(page.getByRole('menu')).toHaveCount(0);
+    await wroc();
+    await expect(page.getByRole('navigation', { name: 'Widok' }).getByRole('button', { name: 'Wykresy' })).toHaveAttribute('aria-current', 'page');
+  }
+});
+
+test('zanim powstanie bryła, w jej miejscu stoi rysunek tej samej belki', async ({ page }) => {
+  let puscBryle = () => {};
+  const czeka = new Promise<void>((r) => { puscBryle = r; });
+  await page.route('**/assets/Bryla-*.js', async (r) => { await czeka; await r.continue(); });
+  await page.reload();
+  const szkic = page.getByRole('main').getByRole('img', { name: 'Schemat belki: Belka stropowa' });
+  await expect(szkic).toBeVisible();
+  puscBryle();
+  await expect(page.getByRole('slider', { name: 'Miejsce przekroju' })).toBeVisible();
+  await expect(szkic).toHaveCount(0);
 });
 
 test.describe('telefon', () => {

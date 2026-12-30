@@ -4,7 +4,7 @@ import {
   type BetonZBadan, type GrupaPretow, type IdOddzialywania, type KlasaCementu, type KlasaDodatkowa, type KlasaEkspozycji, type Obciazenie, type Parametry,
   type Podpora, type Projekt, type RodzajKruszywa,
 } from '@strzemie/silnik';
-import { liczba, zJednostka } from '../format.ts';
+import { liczba, zapis, zJednostka } from '../format.ts';
 import { nazwaKsztaltu, wymiaryZewnetrzne } from '../przekroj/nazwa.ts';
 import { opisKierunku } from '../stan/kierunki.ts';
 import type { IdGrupy } from '../stan/widok.ts';
@@ -131,9 +131,9 @@ export function zmienioneParametry(p: Parametry): (keyof Parametry)[] {
 
 /** Jedno zdanie na grupę. Zwinięta grupa nadal mówi, co w niej jest, a okno konfliktu pokazuje różnice. */
 export const STRESZCZENIE: Record<IdGrupy, (p: Projekt) => string> = {
-  belka: ({ belka: { dlugosc, podpory } }) => [
-    zJednostka(dlugosc, 'polozenie'), ...(podpory.length === 2 ? [] : [`${podpory.length} ${odmiana(podpory.length, 'podpora', 'podpory', 'podpór')}`]),
-  ].join(', '),
+  // Obok liczby podpór długość jest bez zer, bo inaczej liczba nie mieści się w wierszu.
+  belka: ({ belka: { dlugosc, podpory } }) => (podpory.length === 2 ? zJednostka(dlugosc, 'polozenie')
+    : `${zapis(dlugosc, Number.isInteger(dlugosc) ? 0 : 2)}\u202fm, ${podpory.length}\u00a0${odmiana(podpory.length, 'podpora', 'podpory', 'podpór')}`),
   przekroj: ({ przekroj: s }) => (s.ksztalt === 'prostokat'
     ? `${liczba(s.b, 'wymiar')}\u00a0×\u00a0${zJednostka(s.h, 'wymiar')}`
     : s.ksztalt === 'teowy' ? `T\u00a0${liczba(s.bw, 'wymiar')}\u00a0×\u00a0${zJednostka(s.h, 'wymiar')}` : `${nazwaKsztaltu(s)} ${wymiaryZewnetrzne(s)}`),

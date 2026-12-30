@@ -60,13 +60,14 @@
 }
 .podpora {
   fill: var(--tlo);
-  stroke: var(--tekst-2);
-  stroke-width: 1.25;
-}
-.przegub {
-  fill: var(--tlo);
   stroke: var(--tekst);
   stroke-width: 1.5;
+}
+.podloze {
+  stroke: var(--tekst-2);
+}
+.przerwa {
+  fill: var(--tlo);
 }
 .reakcja {
   stroke: var(--dane-3);

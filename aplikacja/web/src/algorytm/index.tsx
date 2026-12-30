@@ -19,7 +19,13 @@ export default function Algorytm() {
   const projekt = useProjekt((s) => s.projekt);
   const p = useMemo(() => porownaj(projekt), [projekt]);
   return (
-    <ZPaskami strona srodek="dokument" kolumna={<h1 className={css.zdanie}>{p.zna ? zdanie(p, dane.belek) : p.dlaczego}</h1>}>
+    <ZPaskami strona srodek="dokument" kolumna={(
+      <div>
+        <h1 className={css.zdanie}>{p.zna ? zdanie(p, dane.belek) : p.dlaczego}</h1>
+        <p className={css.osobno}>To osobny eksperyment. Twoją belkę liczy program według normy, a nie te wzory.</p>
+      </div>
+    )}
+    >
       <div className={css.arkusz}>
         {p.zna ? <Belka wielkosci={p.wielkosci} pominiete={p.pominiete} /> : null}
         <Accordion.Root multiple>

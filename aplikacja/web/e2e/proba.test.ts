@@ -12,7 +12,7 @@ function zbadaj(projekt = STARTOWA) {
 
 /** 8 i 10 kN/m na 6 m oraz 30 kN. */
 const RAZEM = 138;
-const obciazenie = (mnoznik: number) => `Obciążenie ${pl(RAZEM * mnoznik, 0)} kN, ${pl(100 * mnoznik, 0)}% tego, co wpisałeś`;
+const obciazenie = (mnoznik: number) => `Obciążenie ${pl(RAZEM * mnoznik, 0)} kN, ${pl(100 * mnoznik, 0)}% tego, co wpisano`;
 
 const suwak = (page: Page) => page.getByRole('slider', { name: 'Obciążenie' });
 const film = (page: Page) => page.getByRole('slider', { name: 'Chwila pęknięcia' });
@@ -43,7 +43,7 @@ test('próba zaczyna się od belki bez obciążenia, dokłada je do pęknięcia 
   await expect(page.getByText('Belka pęka', { exact: true })).toBeVisible();
   expect(await mnoznik(page)).toBeCloseTo(mnoznikGraniczny, 6);
   await expect(przycisk(page, 'Od nowa')).toBeVisible({ timeout: 20_000 });
-  await expect(page.getByText(`Wytrzymała ${pl(RAZEM * mnoznikGraniczny, 0)} kN, ${pl(mnoznikGraniczny, 1)} razy więcej, niż wpisałeś.`)).toBeVisible();
+  await expect(page.getByText(`Wytrzymała ${pl(RAZEM * mnoznikGraniczny, 0)} kN, ${pl(mnoznikGraniczny, 1)} razy więcej, niż wpisano.`)).toBeVisible();
   await expect(page.getByText(/^Pękła w \d,\d\d\sm, bo /)).toBeVisible();
 
   await przycisk(page, 'Od nowa').click();
@@ -61,8 +61,8 @@ test('przystanki prowadzą do zdarzeń z silnika, a przy pęknięciu widać, jak
     await expect(page.getByText(obciazenie(zdarzenie(rodzaj).mnoznik * 1.002))).toBeVisible();
     await expect(page.getByText(zdarzenie(rodzaj).opis, { exact: true })).toBeVisible();
   }
-  await przycisk(page, '100% to tyle, ile wpisałeś').click();
-  await expect(page.getByText(`Obciążenie ${RAZEM} kN, tyle, ile wpisałeś`)).toBeVisible();
+  await przycisk(page, '100% to tyle, ile wpisano').click();
+  await expect(page.getByText(`Obciążenie ${RAZEM} kN, tyle, ile wpisano`)).toBeVisible();
 
   // Strzałki przeskakują po tych samych miejscach, a za ostatnim zaczyna się film.
   await suwak(page).press('ArrowRight');
@@ -129,8 +129,8 @@ test('belka słabsza od obciążenia pęka, zanim dojdzie do tego, co wpisał u�
   await zamknijGrupe(page);
   await otworzWidok(page, 'Próba');
   await expect(suwak(page)).toHaveAttribute('max', '100');
-  await przycisk(page, '100% to tyle, ile wpisałeś').click();
-  await expect(page.getByText(`Wytrzymała tylko ${pl(308 * mnoznikGraniczny, 0)} kN, ${pl(100 * mnoznikGraniczny, 0)}% tego, co wpisałeś.`)).toBeVisible({ timeout: 20_000 });
+  await przycisk(page, '100% to tyle, ile wpisano').click();
+  await expect(page.getByText(`Wytrzymała tylko ${pl(308 * mnoznikGraniczny, 0)} kN, ${pl(100 * mnoznikGraniczny, 0)}% tego, co wpisano.`)).toBeVisible({ timeout: 20_000 });
 });
 
 test.describe('kto prosi system o mniej ruchu', () => {
@@ -143,7 +143,7 @@ test.describe('kto prosi system o mniej ruchu', () => {
     await dalej.click();
     await expect(page.getByText(zdarzenie('zarysowanie').opis, { exact: true })).toBeVisible();
     await dalej.click();
-    await expect(page.getByText(`Obciążenie ${RAZEM} kN, tyle, ile wpisałeś`)).toBeVisible();
+    await expect(page.getByText(`Obciążenie ${RAZEM} kN, tyle, ile wpisano`)).toBeVisible();
     await dalej.click();
     await expect(page.getByText(zdarzenie('uplastycznienie').opis, { exact: true })).toBeVisible();
     await dalej.click();

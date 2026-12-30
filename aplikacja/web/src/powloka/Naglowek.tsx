@@ -48,10 +48,9 @@ export default function Naglowek({ onNotka }: { onNotka: () => void }) {
 
 // ---------------------------------------------------------------- widoki
 
-/** Cztery stałe zakładki nie ruszają się z miejsca. Strona z menu dokłada piątą obok, więc do belki wraca się wszędzie tak samo. */
+/** Cztery widoki belki, zawsze w tym samym miejscu. Strona z menu nie jest żadnym z nich, a jej nazwa i powrót stoją w lewym pasku. */
 export function Zakladki() {
   const widok = useWidok((s) => (s.strona === 'belka' ? s.widok : null));
-  const strona = useWidok((s) => STRONY.find((q) => q.id === s.strona));
   return (
     <nav className={css.zakladki} aria-label="Widok">
       {ZAKLADKI.map(({ id, nazwa, znak: Znak }, i) => (
@@ -61,9 +60,6 @@ export function Zakladki() {
           </button>
         </Dymek>
       ))}
-      {strona ? (
-        <span className={css.piata} aria-current="page" title={strona.nazwa}><strona.znak strokeWidth={KRESKA} /><span>{strona.nazwa}</span></span>
-      ) : null}
     </nav>
   );
 }

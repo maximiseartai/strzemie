@@ -56,6 +56,8 @@ interface StanWidoku {
   powiekszone: boolean;
   /** Prośba, żeby spojrzeć na bryłę z tej strony. Bryła spełnia ją w najbliższej klatce i kasuje. */
   patrz: IdWidoku | null;
+  /** Strona, z której bryła jest teraz widziana. null = ktoś obrócił ją ręką. */
+  kierunek: IdWidoku | null;
   /** Z której strony patrzą schemat i wykresy. Liczy się tylko wtedy, gdy belka zgina się też w bok. */
   rzut: Rzut;
   zaznaczenie: Zaznaczenie | null;
@@ -80,6 +82,7 @@ export const useWidok = create<StanWidoku>(() => ({
   wykresNaBelce: 'auto',
   powiekszone: true,
   patrz: null,
+  kierunek: 'start',
   rzut: 'boku',
   zaznaczenie: null,
   ciecie: false,

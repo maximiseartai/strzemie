@@ -116,11 +116,6 @@
   background: color-mix(in oklab, var(--tekst) 15%, var(--tlo));
   color: var(--tekst);
 }
-/* Strona z menu dokłada zakładkę poza rzędem, więc cztery stałe zostają na środku. */
-.piata {
-  position: absolute;
-  left: calc(100% + var(--o-1));
-}
 
 /* ---- Co mogę zrobić ---- */
 
@@ -142,19 +137,6 @@
   }
 }
 
-/* Piąta zakładka i drukarka mają tu sam znak z dymkiem, żeby widoki zostały na środku. */
-@media (max-width: 87.49em) {
-  .piata {
-    padding: 0 var(--o-1);
-  }
-  .piata span {
-    position: absolute;
-    overflow: hidden;
-    width: 1px;
-    height: 1px;
-    clip-path: inset(50%);
-  }
-}
 @media (max-width: 71.99em) {
   .slowo,
   .slowo + svg,
@@ -180,11 +162,6 @@
     font-size: var(--t-1);
     line-height: 1.25;
   }
-  /* Obok widoków stoi tu od razu cofanie, więc piąta zakładka bierze miejsce nazwie, a nie jemu. */
-  .piata {
-    position: static;
-    min-height: 3rem;
-  }
 }
 @media (max-width: 47.99em) {
   .naglowek {
@@ -206,9 +183,6 @@
     min-width: 0;
     min-height: 3.25rem;
     padding: 0;
-  }
-  .piata {
-    display: none;
   }
   .pole {
     width: calc(100vw - var(--o-3));

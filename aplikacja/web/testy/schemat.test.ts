@@ -144,4 +144,15 @@ describe('rozsuwanie etykiet', () => {
       }
     }
   });
+
+  it('przy czterdziestu obciążeniach w oknie telefonu żaden podpis nie wychodzi poza rysunek, a przesuwane obciążenie ma swój', () => {
+    const p = projekt(Array.from({ length: 40 }, (_, i) => sila(`P${i}`, 0.15 * i, 100 + i)));
+    const { podpisy } = policzUklad(p, utworzOsX(6, 390), false, { id: 'P7', ktora: 'cala', dopisek: '' });
+    expect(podpisy.length).toBeGreaterThan(5);
+    expect(podpisy.map((q) => q.id)).toContain('P7');
+    for (const q of podpisy) {
+      expect(q.x - q.szerokosc / 2, q.id).toBeGreaterThanOrEqual(0);
+      expect(q.x + q.szerokosc / 2, q.id).toBeLessThanOrEqual(390);
+    }
+  });
 });

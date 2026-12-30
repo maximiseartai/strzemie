@@ -71,6 +71,9 @@
 .kamery button:active {
   transform: scale(0.97);
 }
+.kamery [aria-pressed='true'] {
+  background: color-mix(in oklab, var(--tekst) 15%, var(--tlo));
+}
 .kamery svg {
   width: var(--znak);
   height: var(--znak);

@@ -53,12 +53,12 @@ export const Przyciski = ({ children }: { children: ReactNode }) => <div classNa
 export const Dodaj = () => <span className="tylko-czytnik">Dodaj: </span>;
 
 /** Podpowiedź przy najechaniu i fokusie. Kolejne dymki obok pojawiają się natychmiast. */
-export function Dymek({ tresc, children }: { tresc: ReactNode; children: ReactElement }) {
+export function Dymek({ tresc, strona, children }: { tresc: ReactNode; strona?: 'top' | 'left' | 'right'; children: ReactElement }) {
   return (
     <Tooltip.Root>
       <Tooltip.Trigger render={children} />
       <Tooltip.Portal>
-        <Tooltip.Positioner positionMethod="fixed" sideOffset={6} className={css.warstwa}>
+        <Tooltip.Positioner positionMethod="fixed" sideOffset={6} className={css.warstwa} {...(strona ? { side: strona } : {})}>
           <Tooltip.Popup className={css.dymek}>{tresc}</Tooltip.Popup>
         </Tooltip.Positioner>
       </Tooltip.Portal>

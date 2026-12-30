@@ -121,6 +121,9 @@ const PYTANIA: readonly { nazwa: string; pasuje: RegExp }[] = [
 /** Nazwa warunku bez numeru przęsła, taka sama na liście, w tabeli i w zdaniu. */
 export const nazwaPytania = (s: Sprawdzenie): string => PYTANIA.find((q) => q.pasuje.test(s.id))?.nazwa ?? s.nazwa.split(',')[0]!;
 
+/** Nazwa z numerem przęsła, dla obliczeń. Silnik mówi o przyroście, a na liście i w notce ten sam warunek nazywa się po tym, czego pilnuje. */
+export const nazwaWarunku = (s: Sprawdzenie): string => s.nazwa.replace(/^Przyrost ugięcia/, 'Ugięcie po wykonaniu ścianek');
+
 /** Spełnione tylko pod warunkiem, który trzeba przenieść na rysunek, na przykład po zagięciu prętów. */
 export const zWarunkiem = (s: Sprawdzenie): boolean => s.status === 'blisko' && s.wytezenie <= 0.9;
 

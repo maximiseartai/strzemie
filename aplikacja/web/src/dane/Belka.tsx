@@ -37,7 +37,7 @@ export default function Belka() {
       </ul>
       <Przeguby />
       <Wiecej
-        pola={['belka.stezonaZBoku', 'belka.przyrostGraniczny', 'belka.strzalkaOdwrotna', 'belka.obrot']}
+        nazwa="Więcej o belce" pola={['belka.stezonaZBoku', 'belka.przyrostGraniczny', 'belka.strzalkaOdwrotna', 'belka.obrot']}
         obok={(
           <>
             {podpory.length < LIMITY.podpory ? <Przycisk znak={Plus} onClick={() => dodaj('podpora', dodajPodpore)}><Dodaj />Podpora</Przycisk> : null}
@@ -105,7 +105,7 @@ const WierszPodpory = memo(function WierszPodpory({ s, nr, zaznaczony, jedyna }:
       miejsce={`belka.podpory.${nr}`}
       nazwa={`Podpora ${s.id}`}
       opis={`Podpora ${s.id}, ${nazwaRodzaju(s)}`}
-      pola={<Liczba nazwa={`Położenie podpory ${s.id}`} jednostka="m" bezJednostki wartosc={s.x} miejsca={2} krok={0.05} krokDuzy={0.5} min={min} max={max} onZmiana={(x) => edytuj(`podpora:${s.id}:x`, (p) => ustawPodpore(p, s.id, x))} />}
+      pola={<Liczba nazwa={`Położenie podpory ${s.id}`} jednostka="m" wartosc={s.x} miejsca={2} krok={0.05} krokDuzy={0.5} min={min} max={max} onZmiana={(x) => edytuj(`podpora:${s.id}:x`, (p) => ustawPodpore(p, s.id, x))} />}
       usunNazwa={jedyna ? null : 'Usuń podporę'}
     >
       <SzczegolyPodpory s={s} />
@@ -125,8 +125,8 @@ function SzczegolyPodpory({ s }: { s: Podpora }) {
       <RuchyPodpory s={s} />
       <ReakcjePodpory s={s} />
       <Sztywnosc s={s} />
-      <Pole nazwa="Szerokość oparcia" jednostka="mm" wartosc={s.szerokosc} miejsca={0} krok={10} min={0} max={2000} uwagi="podpora.szerokosc" onZmiana={(szerokosc) => zmien('szerokosc', { szerokosc })} />
-      <Wiecej pola={['podpora.zakotwienie', 'podpora.kotwa']}>
+      <Wiecej nazwa="Więcej o podporze" pola={['podpora.szerokosc', 'podpora.zakotwienie', 'podpora.kotwa']}>
+        <Pole nazwa="Szerokość oparcia" jednostka="mm" wartosc={s.szerokosc} miejsca={0} krok={10} min={0} max={2000} uwagi="podpora.szerokosc" onZmiana={(szerokosc) => zmien('szerokosc', { szerokosc })} />
         {skrajna ? (
           <ZPowrotem zmienione={s.zakotwienie !== undefined} domyslna={`${zJednostka(dlugoscZaLicem({ szerokosc: s.szerokosc }, otulina), 'wymiar')}, z szerokości oparcia`} onPowrot={() => wroc('zakotwienie')}>
             <Pole

@@ -260,11 +260,11 @@ describe('obciążenie w próbie', () => {
     expect(razem({ ...startowa, obciazenia: [...startowa.obciazenia, moment] })).toBeNull();
     expect(razem({ ...startowa, obciazenia: [sila(2, 30), sila(4, -10)] })).toBeNull();
     expect(obciazenieTeraz(0, 138)).toEqual(['Belka bez obciążenia', '']);
-    expect(obciazenieTeraz(0.5, 138).map(zwykle)).toEqual(['Obciążenie 69 kN', '50% tego, co wpisałeś']);
-    expect(obciazenieTeraz(1, 138).map(zwykle)).toEqual(['Obciążenie 138 kN', 'tyle, ile wpisałeś']);
-    expect(obciazenieTeraz(1.6, null)[0]).toBe('Obciążenie: 160% tego, co wpisałeś');
+    expect(obciazenieTeraz(0.5, 138).map(zwykle)).toEqual(['Obciążenie 69 kN', '50% tego, co wpisano']);
+    expect(obciazenieTeraz(1, 138).map(zwykle)).toEqual(['Obciążenie 138 kN', 'tyle, ile wpisano']);
+    expect(obciazenieTeraz(1.6, null)[0]).toBe('Obciążenie: 160% tego, co wpisano');
   });
-  it.each([[2.29, 'Wytrzymała 316 kN, 2,3 razy więcej, niż wpisałeś.'], [1.2, 'Wytrzymała 166 kN, o 20% więcej, niż wpisałeś.'], [1, 'Wytrzymała 138 kN, tyle, ile wpisałeś.'], [0.77, 'Wytrzymała tylko 106 kN, 77% tego, co wpisałeś.']])('na końcu porównuje z wpisanym: %s', (mnoznik, zdanie) => {
+  it.each([[2.29, 'Wytrzymała 316 kN, 2,3 razy więcej, niż wpisano.'], [1.2, 'Wytrzymała 166 kN, o 20% więcej, niż wpisano.'], [1, 'Wytrzymała 138 kN, tyle, ile wpisano.'], [0.77, 'Wytrzymała tylko 106 kN, 77% tego, co wpisano.']])('na końcu porównuje z wpisanym: %s', (mnoznik, zdanie) => {
     expect(zwykle(wytrzymala(mnoznik, 138))).toBe(zdanie);
   });
   it('strzałki i liczby rosną równo od zera, a na końcu są takie jak zawsze', () => {

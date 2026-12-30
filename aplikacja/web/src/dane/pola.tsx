@@ -107,16 +107,16 @@ export function JakLiczymy({ miejsce }: { miejsce: string }) {
   );
 }
 
-/** Rzadziej zmieniane pola. `obok` to przyciski, które stoją z „Więcej” w jednym rzędzie. Otwiera się samo, gdy któreś z nich ma uwagę albo gdy prowadzi do niego wynik, bo nie mogą zniknąć pod przyciskiem. */
-export function Wiecej({ pola, obok, children }: { pola: readonly string[]; obok?: ReactNode; children: ReactNode }) {
+/** Rzadziej zmieniane pola. `nazwa` mówi, czego dotyczą, gdy na ekranie mogą stać dwa takie przyciski. `obok` to przyciski, które stoją z „Więcej” w jednym rzędzie. `zmienione` = któreś ma inną wartość niż zwykle, więc widać je od razu. Otwiera się samo, gdy któreś z nich ma uwagę albo gdy prowadzi do niego wynik, bo nie mogą zniknąć pod przyciskiem. */
+export function Wiecej({ nazwa = 'Więcej', pola, obok, zmienione = false, children }: { nazwa?: string; pola: readonly string[]; obok?: ReactNode; zmienione?: boolean; children: ReactNode }) {
   const uwagi = useContext(UwagiKontekst);
-  const [chce, ustaw] = useState(false);
+  const [chce, ustaw] = useState(zmienione);
   const cel = useCel((s) => s.pole !== null && pola.includes(s.pole));
   useEffect(() => { if (cel) ustaw(true); }, [cel]);
   const otwarte = chce || pola.some((p) => uwagi.has(p));
   return (
     <Collapsible.Root open={otwarte} onOpenChange={ustaw}>
-      <Przyciski>{obok}<Collapsible.Trigger render={<Przycisk znak={Ellipsis}>Więcej</Przycisk>} /></Przyciski>
+      <Przyciski>{obok}<Collapsible.Trigger render={<Przycisk znak={Ellipsis}>{nazwa}</Przycisk>} /></Przyciski>
       <Collapsible.Panel className={css.panelGrupy}><div className={css.wiecejPol}>{children}</div></Collapsible.Panel>
     </Collapsible.Root>
   );

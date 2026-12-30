@@ -28,6 +28,8 @@
   color: var(--tekst);
 }
 .przystanki button {
+  /* Szerokość liczy rysunek, więc kreska zawsze dochodzi do przycisku. */
+  width: 100%;
   color: inherit;
   transition: color 120ms ease;
 }
