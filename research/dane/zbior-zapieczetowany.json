@@ -1,0 +1,63 @@
+{
+  "opis": "Zbiór do ostatecznego testu przewidywania. Plik z belkami leży poza repozytorium. Tu są tylko skrót, liczby i zasady, według których powstał.",
+  "sha256": "b89a7a0c33e79f6d44b9efd619584775c830c88846cad336093a0655fa73e16d",
+  "belek": 287,
+  "grupy": {
+    "scinanie_bez_strzemion": 180,
+    "scinanie_ze_strzemionami": 98,
+    "skrecanie": 9
+  },
+  "grupy_i_polowy": {
+    "scinanie_bez_strzemion A": 82,
+    "scinanie_bez_strzemion B": 98,
+    "scinanie_ze_strzemionami A": 16,
+    "scinanie_ze_strzemionami B": 82,
+    "skrecanie A": 9
+  },
+  "scinanie_wedlug_a_d": {
+    "scinanie_bez_strzemion 1 do 1.5": 79,
+    "scinanie_bez_strzemion 1.5 do 2": 77,
+    "scinanie_bez_strzemion 2 do 2.5": 24,
+    "scinanie_ze_strzemionami 1 do 1.5": 41,
+    "scinanie_ze_strzemionami 1.5 do 2": 29,
+    "scinanie_ze_strzemionami 2 do 2.5": 28
+  },
+  "serie": {
+    "scinanie_bez_strzemion": 36,
+    "scinanie_ze_strzemionami": 17,
+    "skrecanie": 1
+  },
+  "skrecanie_z_kruszywem_naturalnym": 3,
+  "odrzucone": {
+    "a/d poniżej 1: tarcza, a nie belka": 115,
+    "mogła się zgiąć: Vu·a ponad 95% momentu granicznego": 159,
+    "powtórzenie starych danych": 1,
+    "powtórzenie wewnątrz zbioru": 16,
+    "skręcanie cykliczne: dwa kierunki tej samej belki": 28,
+    "wartość poza granicami fizycznymi albo brak danych": 4,
+    "zbrojenie poziome środnika, którego model nie opisuje": 275
+  },
+  "zbiory": {
+    "PHOEUK2026_D2": {
+      "tytul": "Data S1 (data2.xlsx, RC deep beams) do: Data Leakage in Machine Learning for the Shear Strength of RC Members",
+      "autorzy": "Phoeuk, Kwon",
+      "rok": 2026,
+      "url": "https://doi.org/10.5281/zenodo.25176002",
+      "licencja": "CC BY 4.0"
+    },
+    "PCA2021": {
+      "tytul": "Application of Principal Component Analysis Approach to Predict Shear Strength of Reinforced Concrete Beams with Stirrups, tablica 3",
+      "autorzy": "artykuł w Materials 14(12)",
+      "rok": 2021,
+      "url": "https://www.ncbi.nlm.nih.gov/pmc/articles/PMC8269491/",
+      "licencja": "CC BY 4.0"
+    },
+    "RCA2023": {
+      "tytul": "Torsional Strength of Recycled Coarse Aggregate Reinforced Concrete Beams, tablica 1",
+      "autorzy": "artykuł w CivilEng 4(1)",
+      "rok": 2023,
+      "url": "https://doi.org/10.3390/civileng4010004",
+      "licencja": "CC BY 4.0"
+    }
+  }
+}
