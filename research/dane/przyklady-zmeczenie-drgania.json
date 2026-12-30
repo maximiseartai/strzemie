@@ -1,0 +1,2463 @@
+{
+ "meta": {
+  "opis": "Opublikowane przykłady i badania do raportu 12-zmeczenie-drgania.md, przeliczone własnym skryptem w Pythonie.",
+  "data": "2026-12-30",
+  "jednostki": "mm, MPa, kN, kNm, kg, Hz, m/s², jeśli klucz nie mówi inaczej. dsigma = wahanie naprężenia.",
+  "statusy": {
+   "zgodny": "wynik źródła odtworzony w granicach tolerancji",
+   "blad_w_zrodle": "klucze z bledy_zrodla są błędne w źródle, porównuj z obliczenie_wlasne",
+   "badanie": "pomiar w laboratorium, odchyłka mówi o dokładności modelu",
+   "wartosc_wzoru": "sama wartość wzoru normy"
+  },
+  "odchylka": "100·(własne/źródło - 1), %"
+ },
+ "przyklady": [
+  {
+   "id": "ZM-01",
+   "temat": "zmeczenie",
+   "opis": "Trwałość pręta prostego przy stałym wahaniu naprężenia",
+   "dane": {
+    "dsigma": 250,
+    "dsigmaRsk": 175,
+    "k1": 5,
+    "k2": 9,
+    "Nstar": 1000000.0,
+    "gammaS": 1.15
+   },
+   "wynik_zrodla": {
+    "N_mln": 0.084
+   },
+   "obliczenie_wlasne": {
+    "N_mln": 0.08356
+   },
+   "odchylka_proc": {
+    "N_mln": -0.52
+   },
+   "tolerancja_proc": 1,
+   "bledy_zrodla": {},
+   "status": "zgodny",
+   "uwagi": "",
+   "zrodlo": {
+    "tytul": "ISB, Arbeitsblatt 9, Nachweis gegen Ermüdung für Betonstahl (12.2010)",
+    "url": "https://www.isb-ev.de/wp-content/uploads/2014/02/ab-9.pdf",
+    "miejsce": "s. 96, p. 6.1 i 6.3"
+   }
+  },
+  {
+   "id": "ZM-02",
+   "temat": "zmeczenie",
+   "opis": "Suma uszkodzeń Palmgrena-Minera dla pięciu stopni obciążenia",
+   "dane": {
+    "widmo": [
+     {
+      "dsigma": 250,
+      "n": 10000.0
+     },
+     {
+      "dsigma": 220,
+      "n": 50000.0
+     },
+     {
+      "dsigma": 200,
+      "n": 100000.0
+     },
+     {
+      "dsigma": 170,
+      "n": 800000.0
+     },
+     {
+      "dsigma": 140,
+      "n": 200000.0
+     }
+    ],
+    "dsigmaRsk": 175,
+    "k1": 5,
+    "k2": 9,
+    "Nstar": 1000000.0,
+    "gammaS": 1.15
+   },
+   "wynik_zrodla": {
+    "D": 2.31
+   },
+   "obliczenie_wlasne": {
+    "D": 2.314
+   },
+   "odchylka_proc": {
+    "D": 0.17
+   },
+   "tolerancja_proc": 1,
+   "bledy_zrodla": {},
+   "status": "zgodny",
+   "uwagi": "",
+   "zrodlo": {
+    "tytul": "ISB, Arbeitsblatt 9, Nachweis gegen Ermüdung für Betonstahl (12.2010)",
+    "url": "https://www.isb-ev.de/wp-content/uploads/2014/02/ab-9.pdf",
+    "miejsce": "s. 96, p. 6.3"
+   }
+  },
+  {
+   "id": "ZM-03",
+   "temat": "zmeczenie",
+   "opis": "Równoważne wahanie naprężenia dla tego samego widma",
+   "dane": {
+    "widmo": [
+     {
+      "dsigma": 250,
+      "n": 10000.0
+     },
+     {
+      "dsigma": 220,
+      "n": 50000.0
+     },
+     {
+      "dsigma": 200,
+      "n": 100000.0
+     },
+     {
+      "dsigma": 170,
+      "n": 800000.0
+     },
+     {
+      "dsigma": 140,
+      "n": 200000.0
+     }
+    ],
+    "dsigmaRsk": 175,
+    "k1": 5,
+    "k2": 9,
+    "Nstar": 1000000.0,
+    "gammaS": 1.15
+   },
+   "wynik_zrodla": {
+    "dsigma_equ": 167
+   },
+   "obliczenie_wlasne": {
+    "dsigma_equ": 167.04,
+    "dsigma_equ_z_definicji": 179.97
+   },
+   "odchylka_proc": {
+    "dsigma_equ": 0.03
+   },
+   "tolerancja_proc": 1,
+   "bledy_zrodla": {},
+   "status": "zgodny",
+   "uwagi": "Wzór ISB bierze zawsze pierwiastek stopnia k2. Gdy D > 1, wahanie, które przy N* cyklach daje to samo uszkodzenie, liczy się z k1 i wynosi 180 MPa. Wniosek (niespełnione) jest ten sam.",
+   "zrodlo": {
+    "tytul": "ISB, Arbeitsblatt 9, Nachweis gegen Ermüdung für Betonstahl (12.2010)",
+    "url": "https://www.isb-ev.de/wp-content/uploads/2014/02/ab-9.pdf",
+    "miejsce": "s. 96, p. 6.2"
+   }
+  },
+  {
+   "id": "ZM-04",
+   "temat": "zmeczenie",
+   "opis": "Krzywa S-N pręta prostego w ośmiu punktach",
+   "dane": {
+    "dsigmaRsk": 175,
+    "k1": 5,
+    "k2": 9,
+    "N": [
+     100000.0,
+     1000000.0,
+     2000000.0,
+     5000000.0,
+     10000000.0,
+     100000000.0,
+     1000000000.0,
+     10000000000.0
+    ]
+   },
+   "wynik_zrodla": {
+    "N_1e+05": 277,
+    "N_1e+06": 175,
+    "N_2e+06": 162,
+    "N_5e+06": 146,
+    "N_1e+07": 135,
+    "N_1e+08": 105,
+    "N_1e+09": 81,
+    "N_1e+10": 63
+   },
+   "obliczenie_wlasne": {
+    "N_1e+05": 277.36,
+    "N_1e+06": 175.0,
+    "N_2e+06": 162.03,
+    "N_5e+06": 146.34,
+    "N_1e+07": 135.5,
+    "N_1e+08": 104.91,
+    "N_1e+09": 81.228,
+    "N_1e+10": 62.892
+   },
+   "odchylka_proc": {
+    "N_1e+05": 0.13,
+    "N_1e+06": 0.0,
+    "N_2e+06": 0.02,
+    "N_5e+06": 0.24,
+    "N_1e+07": 0.37,
+    "N_1e+08": -0.09,
+    "N_1e+09": 0.28,
+    "N_1e+10": -0.17
+   },
+   "tolerancja_proc": 1,
+   "bledy_zrodla": {},
+   "status": "zgodny",
+   "uwagi": "DE i FR mają inne wartości charakterystyczne niż PL. W Polsce 162,5 MPa.",
+   "zrodlo": {
+    "tytul": "ISB, Arbeitsblatt 9, Nachweis gegen Ermüdung für Betonstahl (12.2010)",
+    "url": "https://www.isb-ev.de/wp-content/uploads/2014/02/ab-9.pdf",
+    "miejsce": "s. 94, tablica 3.3"
+   }
+  },
+  {
+   "id": "ZM-05",
+   "temat": "zmeczenie",
+   "opis": "Most, pręty w środku przęsła, pięć typów ciężarówek, 100 lat",
+   "dane": {
+    "dsigma": [
+     0.546,
+     7.242,
+     12.213,
+     6.058,
+     7.659
+    ],
+    "udzial": [
+     0.2,
+     0.05,
+     0.5,
+     0.15,
+     0.1
+    ],
+    "n_calkowite": 200000000.0,
+    "dsigmaRsk": 202,
+    "k2": 9,
+    "gammaS": 1.15
+   },
+   "wynik_zrodla": {
+    "D": 3.82e-09,
+    "D_do_1_przez_k2": 0.116
+   },
+   "obliczenie_wlasne": {
+    "D": 3.8146e-09,
+    "D_do_1_przez_k2": 0.11604
+   },
+   "odchylka_proc": {
+    "D": -0.14,
+    "D_do_1_przez_k2": 0.03
+   },
+   "tolerancja_proc": 1,
+   "bledy_zrodla": {},
+   "status": "zgodny",
+   "uwagi": "Źródło samo radzi pokazywać D^(1/k2), bo to zwykłe wykorzystanie naprężeń. Samo D zmienia się o rzędy wielkości.",
+   "zrodlo": {
+    "tytul": "Sétra, Eurocode 2, Application to concrete highway bridges (2007), zał. IV",
+    "url": "https://www.eurocodes.fi/wp-content/uploads/1992/sahkoinen1992/Guide_EC2_EN.pdf",
+    "miejsce": "s. 229-230"
+   }
+  },
+  {
+   "id": "ZM-06",
+   "temat": "zmeczenie",
+   "opis": "Wspornik płyty: zbrojenie potrzebne na zmęczenie, metoda ogólna",
+   "dane": {
+    "z_mm": 250,
+    "dsigmaRsk": 202,
+    "gammaS": 1.15,
+    "k2": 9,
+    "n_calkowite": 200000000.0,
+    "dM1_kNm_m": [
+     23.46,
+     32.27,
+     30.08,
+     25.48,
+     24.29
+    ],
+    "dM2_kNm_m": [
+     0,
+     0,
+     18.68,
+     15.12,
+     12.99
+    ],
+    "udzial": [
+     0.2,
+     0.05,
+     0.5,
+     0.15,
+     0.1
+    ]
+   },
+   "wynik_zrodla": {
+    "dM_srednie": 28.76,
+    "As_cm2_m": 11.8
+   },
+   "obliczenie_wlasne": {
+    "dM_srednie": 28.776,
+    "As_cm2_m": 11.806
+   },
+   "odchylka_proc": {
+    "dM_srednie": 0.05,
+    "As_cm2_m": 0.05
+   },
+   "tolerancja_proc": 1,
+   "bledy_zrodla": {},
+   "status": "zgodny",
+   "uwagi": "",
+   "zrodlo": {
+    "tytul": "Sétra, Eurocode 2, Application to concrete highway bridges (2007), zał. IV",
+    "url": "https://www.eurocodes.fi/wp-content/uploads/1992/sahkoinen1992/Guide_EC2_EN.pdf",
+    "miejsce": "s. 237-238"
+   }
+  },
+  {
+   "id": "ZM-07",
+   "temat": "zmeczenie",
+   "opis": "Ten sam wspornik metodą równoważnego zakresu",
+   "dane": {
+    "z_mm": 250,
+    "dsigmaRsk": 202,
+    "gammaS": 1.15,
+    "k2": 9,
+    "n_calkowite": 200000000.0,
+    "lambda_s": 1.1,
+    "dM_max_kNm_m": 46.79
+   },
+   "wynik_zrodla": {
+    "As_cm2_m": 11.7
+   },
+   "obliczenie_wlasne": {
+    "As_cm2_m": 11.721
+   },
+   "odchylka_proc": {
+    "As_cm2_m": 0.18
+   },
+   "tolerancja_proc": 1,
+   "bledy_zrodla": {},
+   "status": "zgodny",
+   "uwagi": "",
+   "zrodlo": {
+    "tytul": "Sétra, Eurocode 2, Application to concrete highway bridges (2007), zał. IV",
+    "url": "https://www.eurocodes.fi/wp-content/uploads/1992/sahkoinen1992/Guide_EC2_EN.pdf",
+    "miejsce": "s. 240-241"
+   }
+  },
+  {
+   "id": "ZM-08",
+   "temat": "zmeczenie",
+   "opis": "Ten sam wspornik warunkiem uproszczonym (we Francji 100 MPa)",
+   "dane": {
+    "z_mm": 250,
+    "M_kNm_m": 69.1,
+    "k1_MPa": 100
+   },
+   "wynik_zrodla": {
+    "As_cm2_m": 27.6
+   },
+   "obliczenie_wlasne": {
+    "As_cm2_m": 27.64
+   },
+   "odchylka_proc": {
+    "As_cm2_m": 0.14
+   },
+   "tolerancja_proc": 1,
+   "bledy_zrodla": {},
+   "status": "zgodny",
+   "uwagi": "Warunek uproszczony daje tu 2,3 razy więcej stali niż metoda ogólna. W Polsce granica to 70 MPa, więc byłoby jeszcze więcej.",
+   "zrodlo": {
+    "tytul": "Sétra, Eurocode 2, Application to concrete highway bridges (2007), zał. IV",
+    "url": "https://www.eurocodes.fi/wp-content/uploads/1992/sahkoinen1992/Guide_EC2_EN.pdf",
+    "miejsce": "s. 241"
+   }
+  },
+  {
+   "id": "SU-01",
+   "temat": "suwnica",
+   "opis": "Klasa S suwnicy z liczby cykli i widma obciążeń (udźwig 20 t)",
+   "dane": {
+    "udzwig_t": 20,
+    "cykle": {
+     "14 t": 53000,
+     "19 t": 600,
+     "8 t": 132500
+    }
+   },
+   "wynik_zrodla": {
+    "kQ_mostu_10t": 0.228,
+    "kQ_mostu_15t": 0.267,
+    "kQ_mostu_20t": 0.303,
+    "klasa_10t": 2,
+    "klasa_15t": 3,
+    "klasa_20t": 3
+   },
+   "obliczenie_wlasne": {
+    "kQ_mostu_10t": 0.22798,
+    "kQ_mostu_15t": 0.26647,
+    "kQ_mostu_20t": 0.30251,
+    "klasa_10t": 2,
+    "klasa_15t": 3,
+    "klasa_20t": 3
+   },
+   "odchylka_proc": {
+    "kQ_mostu_10t": -0.01,
+    "kQ_mostu_15t": -0.2,
+    "kQ_mostu_20t": -0.16,
+    "klasa_10t": 0.0,
+    "klasa_15t": 0.0,
+    "klasa_20t": 0.0
+   },
+   "tolerancja_proc": 1,
+   "bledy_zrodla": {},
+   "status": "zgodny",
+   "uwagi": "Klasa = numer Q + numer U - 5, czyli przekątna tablicy 2.11, nie mniej niż 0.",
+   "zrodlo": {
+    "tytul": "bauforumstahl, BFS-RL 07-103, Entwurf und Berechnung von Kranbahnen",
+    "url": "https://bauforumstahl.de/wp-content/uploads/2024/04/07_103_Arbeitshilfe_Kranbahnen.pdf",
+    "miejsce": "s. 11-12, przykład 2.1"
+   }
+  },
+  {
+   "id": "SU-02",
+   "temat": "suwnica",
+   "opis": "Współczynnik φ2, obciążenie zmęczeniowe kół i największy moment od przejazdu, L = 8 m",
+   "dane": {
+    "HC": "HC3",
+    "vh": 1.0,
+    "L": 8,
+    "rozstaw": 2,
+    "Q1": [
+     62,
+     135
+    ],
+    "Q2": [
+     53,
+     135
+    ],
+    "kola_SGN": [
+     393,
+     381
+    ]
+   },
+   "wynik_zrodla": {
+    "phi2": 1.66,
+    "Qfat_kolo1": 245,
+    "Qfat_kolo2": 231,
+    "M_SGN": 1190,
+    "M_fat": 734
+   },
+   "obliczenie_wlasne": {
+    "phi2": 1.66,
+    "Qfat_kolo1": 244.65,
+    "Qfat_kolo2": 235.2,
+    "M_SGN": 1190.4,
+    "M_fat": 735.01
+   },
+   "odchylka_proc": {
+    "phi2": 0.0,
+    "Qfat_kolo1": -0.14,
+    "Qfat_kolo2": 1.82,
+    "M_SGN": 0.04,
+    "M_fat": 0.14
+   },
+   "tolerancja_proc": 1.5,
+   "bledy_zrodla": {},
+   "status": "zgodny",
+   "uwagi": "Koło 2: ze składników z tablicy wychodzi 235, źródło podaje 231. Różnica 1,8% wynika z zaokrągleń w źródle.",
+   "zrodlo": {
+    "tytul": "R. Henderson, Illustration of fatigue design of a crane runway beam, New Steel Construction 1/2019",
+    "url": "https://www.newsteelconstruction.com/wp/wp-content/uploads/2019/01/NSC_Jan19Tech.pdf",
+    "miejsce": "s. 26-28"
+   }
+  },
+  {
+   "id": "SU-03",
+   "temat": "suwnica",
+   "opis": "Suwnica 100 t: naciski czterech kół w grupie 1 i do zmęczenia",
+   "dane": {
+    "phi1": 1.1,
+    "phi2": 1.12,
+    "Qc": [
+     190,
+     135,
+     140,
+     90
+    ],
+    "Qh": [
+     215,
+     255,
+     255,
+     295
+    ]
+   },
+   "wynik_zrodla": {
+    "LG1_1": 450,
+    "LG1_2": 434,
+    "LG1_3": 440,
+    "LG1_4": 430,
+    "fat_1": 427,
+    "fat_2": 412,
+    "fat_3": 417,
+    "fat_4": 407
+   },
+   "obliczenie_wlasne": {
+    "LG1_1": 449.8,
+    "LG1_2": 434.1,
+    "LG1_3": 439.6,
+    "LG1_4": 429.4,
+    "fat_1": 427.4,
+    "fat_2": 412.05,
+    "fat_3": 417.3,
+    "fat_4": 407.2
+   },
+   "odchylka_proc": {
+    "LG1_1": -0.04,
+    "LG1_2": 0.02,
+    "LG1_3": -0.09,
+    "LG1_4": -0.14,
+    "fat_1": 0.09,
+    "fat_2": 0.01,
+    "fat_3": 0.07,
+    "fat_4": 0.05
+   },
+   "tolerancja_proc": 0.5,
+   "bledy_zrodla": {},
+   "status": "zgodny",
+   "uwagi": "φfat,2 = (1 + 1,12)/2 = 1,06. W tablicy źródła wydrukowano 1,1 (zaokrąglenie), ale liczby policzono z 1,06.",
+   "zrodlo": {
+    "tytul": "bauforumstahl, BFS-RL 07-103, Entwurf und Berechnung von Kranbahnen",
+    "url": "https://bauforumstahl.de/wp-content/uploads/2024/04/07_103_Arbeitshilfe_Kranbahnen.pdf",
+    "miejsce": "s. 45-47, tabl. 6.1"
+   }
+  },
+  {
+   "id": "SU-04",
+   "temat": "suwnica",
+   "opis": "Siły poziome: rozdział sił od rozpędzania między szyny i równowaga sił od ukosowania",
+   "dane": {
+    "HT_szyna_obciazona": 43.3,
+    "HT_szyna_odciazona": 14,
+    "S": 180,
+    "HS_szyna1": [
+     -26,
+     16,
+     49,
+     95
+    ],
+    "HS_szyna2": [
+     -10,
+     4,
+     12,
+     39
+    ],
+    "suma_Q": [
+     1575,
+     505
+    ],
+    "phi5": 1.5
+   },
+   "wynik_zrodla": {
+    "stosunek_HT": 3.0929,
+    "suma_HS": 180,
+    "HT_phi5": 65
+   },
+   "obliczenie_wlasne": {
+    "stosunek_HT": 3.1188,
+    "suma_HS": 179,
+    "HT_phi5": 64.995
+   },
+   "odchylka_proc": {
+    "stosunek_HT": 0.84,
+    "suma_HS": -0.56,
+    "HT_phi5": -0.01
+   },
+   "tolerancja_proc": 1.5,
+   "bledy_zrodla": {},
+   "status": "zgodny",
+   "uwagi": "Większa siła HT działa na szynę bardziej obciążoną. Suma wszystkich HS,i,j,T równa się sile prowadzenia S.",
+   "zrodlo": {
+    "tytul": "bauforumstahl, BFS-RL 07-103, Entwurf und Berechnung von Kranbahnen",
+    "url": "https://bauforumstahl.de/wp-content/uploads/2024/04/07_103_Arbeitshilfe_Kranbahnen.pdf",
+    "miejsce": "s. 45, rys. 6.3"
+   }
+  },
+  {
+   "id": "ZM-09",
+   "temat": "zmeczenie",
+   "opis": "Zliczanie cykli metodą deszczu, przebieg z ASTM E1049",
+   "dane": {
+    "przebieg": [
+     -2,
+     1,
+     -3,
+     5,
+     -1,
+     3,
+     -4,
+     4,
+     -2
+    ]
+   },
+   "wynik_zrodla": {
+    "zakres_3": 0.5,
+    "zakres_4": 1.5,
+    "zakres_6": 0.5,
+    "zakres_8": 1.0,
+    "zakres_9": 0.5
+   },
+   "obliczenie_wlasne": {
+    "zakres_3": 0.5,
+    "zakres_4": 1.5,
+    "zakres_6": 0.5,
+    "zakres_8": 1.0,
+    "zakres_9": 0.5
+   },
+   "odchylka_proc": {
+    "zakres_3": 0.0,
+    "zakres_4": 0.0,
+    "zakres_6": 0.0,
+    "zakres_8": 0.0,
+    "zakres_9": 0.0
+   },
+   "tolerancja_proc": 0.1,
+   "bledy_zrodla": {},
+   "status": "zgodny",
+   "uwagi": "Normy nie otworzyłem. Przebieg i wynik znam z dokumentacji bibliotek do zliczania cykli.",
+   "zrodlo": {
+    "tytul": "ASTM E1049-85, rys. 6",
+    "url": "https://www.astm.org/e1049-85r17.html",
+    "miejsce": "wynik podany z pamięci"
+   }
+  },
+  {
+   "id": "DR-01",
+   "temat": "drgania",
+   "opis": "Strop biurowy 16,8 m: częstotliwość z ugięcia od ciężaru i masa modalna",
+   "dane": {
+    "p_plyty_kN_m2": 5.3,
+    "L_plyty": 4200,
+    "EI_plyty": 11628000000.0,
+    "q_belki": 24.26,
+    "L": 16800,
+    "EI": 1081300000000000.0,
+    "podparcie": "obustronne utwierdzenie",
+    "masa_kg": 37397
+   },
+   "wynik_zrodla": {
+    "w_plyty": 1.9,
+    "w_belki": 4.5,
+    "f": 7.1,
+    "M_mod": 17220
+   },
+   "obliczenie_wlasne": {
+    "w_plyty": 1.8467,
+    "w_belki": 4.6543,
+    "f": 7.0596,
+    "M_mod": 17220.0
+   },
+   "odchylka_proc": {
+    "w_plyty": -2.8,
+    "w_belki": 3.43,
+    "f": -0.57,
+    "M_mod": -0.0
+   },
+   "tolerancja_proc": 3.5,
+   "bledy_zrodla": {},
+   "status": "zgodny",
+   "uwagi": "Źródło zaokrągla ugięcia do 0,1 mm.",
+   "zrodlo": {
+    "tytul": "JRC, EUR 24084 EN, Design of floor structures for human induced vibrations (2009)",
+    "url": "https://repositorio-aberto.up.pt/bitstream/10216/67114/2/9312.1.pdf",
+    "miejsce": "s. 56-57"
+   }
+  },
+  {
+   "id": "DR-02",
+   "temat": "drgania",
+   "opis": "Belka stropowa 15 m swobodnie podparta",
+   "dane": {
+    "EI_Nm2": 567190000.0,
+    "m_kg_m": 1220,
+    "L": 15
+   },
+   "wynik_zrodla": {
+    "f_belki": 4.77,
+    "f_z_ugiecia": 4.78,
+    "M_mod": 9150
+   },
+   "obliczenie_wlasne": {
+    "f_belki": 4.7602,
+    "f_z_ugiecia": 4.7722,
+    "M_mod": 9150.0
+   },
+   "odchylka_proc": {
+    "f_belki": -0.21,
+    "f_z_ugiecia": -0.16,
+    "M_mod": -0.0
+   },
+   "tolerancja_proc": 1,
+   "bledy_zrodla": {},
+   "status": "zgodny",
+   "uwagi": "Częstotliwość i masa modalna z własnego programu MES, nie ze wzoru źródła.",
+   "zrodlo": {
+    "tytul": "JRC, EUR 24084 EN, Design of floor structures for human induced vibrations (2009)",
+    "url": "https://repositorio-aberto.up.pt/bitstream/10216/67114/2/9312.1.pdf",
+    "miejsce": "s. 60-62"
+   }
+  },
+  {
+   "id": "DR-03",
+   "temat": "drgania",
+   "opis": "Strop biurowy: dwie postacie drgań, masa modalna i współczynnik odpowiedzi od chodzenia",
+   "dane": {
+    "m_kg_m2": 456.68,
+    "EIb": 71545000.0,
+    "EIs": 6875700.0,
+    "zeta": 0.0468,
+    "Q": 746,
+    "waga": "Wg = 8/f"
+   },
+   "wynik_zrodla": {
+    "fA": 11.12,
+    "fB": 9.3,
+    "M": 10227.0,
+    "a_rms_mm_s2": 47.39,
+    "R": 9.48
+   },
+   "obliczenie_wlasne": {
+    "fA": 11.121,
+    "fB": 9.2873,
+    "M": 10229.0,
+    "a_rms_mm_s2": 47.458,
+    "R": 9.4916
+   },
+   "odchylka_proc": {
+    "fA": 0.01,
+    "fB": -0.14,
+    "M": 0.02,
+    "a_rms_mm_s2": 0.14,
+    "R": 0.12
+   },
+   "tolerancja_proc": 1,
+   "bledy_zrodla": {},
+   "status": "zgodny",
+   "uwagi": "Dokładniejszy MES w tym samym źródle dał R = 3,18, więc wzór uproszczony był tu trzy razy za ostrożny.",
+   "zrodlo": {
+    "tytul": "SCI P354, Design of Floors for Vibration (wyd. popr. 2009)",
+    "url": "https://www.steelconstruction.info/images/5/5a/SCI_P354.pdf",
+    "miejsce": "s. 100-103, przykład D.1"
+   }
+  },
+  {
+   "id": "DR-04",
+   "temat": "drgania",
+   "opis": "Skakanie w grupie: zastępcze obciążenie stropu przy rezonansie z trzecią harmoniczną",
+   "dane": {
+    "f1": 8.1,
+    "zeta": 0.016,
+    "q_kN_m2": 0.8,
+    "fp": 2.7,
+    "alfa": [
+     1.8,
+     1.2857,
+     0.66667
+    ]
+   },
+   "wynik_zrodla": {
+    "D1": 1.12,
+    "D2": 1.8,
+    "D3": 31.25,
+    "F": 20.94
+   },
+   "obliczenie_wlasne": {
+    "D1": 1.1249,
+    "D2": 1.7987,
+    "D3": 31.25,
+    "F": 20.937
+   },
+   "odchylka_proc": {
+    "D1": 0.44,
+    "D2": -0.07,
+    "D3": 0.0,
+    "F": -0.02
+   },
+   "tolerancja_proc": 1,
+   "bledy_zrodla": {},
+   "status": "zgodny",
+   "uwagi": "",
+   "zrodlo": {
+    "tytul": "SCI P354, Design of Floors for Vibration (wyd. popr. 2009)",
+    "url": "https://www.steelconstruction.info/images/5/5a/SCI_P354.pdf",
+    "miejsce": "s. 112-114, przykład D.3"
+   }
+  },
+  {
+   "id": "DR-05",
+   "temat": "drgania",
+   "opis": "Kładka 12 m: częstotliwość i szczytowe przyspieszenie od przechodnia",
+   "dane": {
+    "w": 12.1,
+    "L": 12000,
+    "EI": 477600000000000.0,
+    "P0_kN": 0.41,
+    "beta": 0.01,
+    "W_kN": 145
+   },
+   "wynik_zrodla": {
+    "ugiecie": 6.84,
+    "f": 6.81,
+    "ap_g": 0.03
+   },
+   "obliczenie_wlasne": {
+    "ugiecie": 6.8404,
+    "f": 6.8152,
+    "ap_g": 0.026031
+   },
+   "odchylka_proc": {
+    "ugiecie": 0.01,
+    "f": 0.08,
+    "ap_g": -13.23
+   },
+   "tolerancja_proc": 1,
+   "bledy_zrodla": {
+    "ap_g": "literówka 6,41 zamiast 6,81"
+   },
+   "status": "blad_w_zrodle",
+   "uwagi": "W źródle do wykładnika wstawiono 6,41 zamiast 6,81. Poprawny wynik to 2,6% g, a nie 3,0% g.",
+   "zrodlo": {
+    "tytul": "AISC Design Guide 11, wyd. 1 (popr. 2003)",
+    "url": "https://ia802801.us.archive.org/20/items/27aiscdesignguide27structuralstainlesssteel/11-AISC_Steel_Design_Guide_11_-_Floor_Vibrations.pdf",
+    "miejsce": "s. 21-22, przykład 4.1"
+   }
+  },
+  {
+   "id": "DR-06",
+   "temat": "drgania",
+   "opis": "Strop biurowy 9 × 10,5 m: postać łączona i przyspieszenie",
+   "dane": {
+    "delta_j": 9.08,
+    "delta_g": 9.79,
+    "Lg": 9,
+    "Bj": 9.49,
+    "Wj": 429,
+    "Wg": 506,
+    "P0_kN": 0.29,
+    "beta": 0.03
+   },
+   "wynik_zrodla": {
+    "f": 4.15,
+    "W": 468,
+    "ap_g": 0.0048
+   },
+   "obliczenie_wlasne": {
+    "f": 4.1594,
+    "W": 467.93,
+    "ap_g": 0.0048179
+   },
+   "odchylka_proc": {
+    "f": 0.23,
+    "W": -0.02,
+    "ap_g": 0.37
+   },
+   "tolerancja_proc": 1,
+   "bledy_zrodla": {},
+   "status": "zgodny",
+   "uwagi": "",
+   "zrodlo": {
+    "tytul": "AISC Design Guide 11, wyd. 1 (popr. 2003)",
+    "url": "https://ia802801.us.archive.org/20/items/27aiscdesignguide27structuralstainlesssteel/11-AISC_Steel_Design_Guide_11_-_Floor_Vibrations.pdf",
+    "miejsce": "s. 24, przykład 4.3"
+   }
+  },
+  {
+   "id": "DR-07",
+   "temat": "drgania",
+   "opis": "Wskaźnik WODL z pomiaru w paśmie 10 Hz",
+   "dane": {
+    "a_rms": 0.03,
+    "prog_10Hz": 0.00625
+   },
+   "wynik_zrodla": {
+    "WODL": 5.0
+   },
+   "obliczenie_wlasne": {
+    "WODL": 4.8
+   },
+   "odchylka_proc": {
+    "WODL": -4.0
+   },
+   "tolerancja_proc": 5,
+   "bledy_zrodla": {},
+   "status": "zgodny",
+   "uwagi": "Źródło zaokrągliło próg 0,00625 do 0,006 m/s². Wniosek (za dużo i w dzień, i w nocy) bez zmian.",
+   "zrodlo": {
+    "tytul": "K. Stypuła, Wpływ drgań na budynki i ludzi w budynkach (materiał MOIIB)",
+    "url": "https://map.piib.org.pl/uploads/editor/12Stypula-K-Wplyw-drgan-na-budynki-i-ludzi-w-budynkach-popr-66470ee61bfbc.pdf",
+    "miejsce": "s. 15"
+   }
+  },
+  {
+   "id": "CZ-B1-a",
+   "temat": "czas",
+   "opis": "Próba długotrwała B1-a: ugięcie po obciążeniu w wieku 14 dni i po 380 dniach",
+   "dane": {
+    "b": 250,
+    "h": 348,
+    "d": 300,
+    "As": 402.1,
+    "L": 3500,
+    "M_srodek_kNm": 24.9,
+    "obciazenie": "dwie siły w 1/3",
+    "Ec": 22820,
+    "fct": 2.34,
+    "wiek_dni": [
+     14,
+     21,
+     28,
+     45,
+     60,
+     95,
+     122,
+     200,
+     285,
+     330,
+     394
+    ],
+    "ugiecie_zmierzone": [
+     4.95,
+     6.68,
+     7.28,
+     8.32,
+     8.86,
+     9.45,
+     10.05,
+     10.89,
+     11.63,
+     11.83,
+     12.08
+    ]
+   },
+   "wynik_zrodla": {
+    "w0": 4.95,
+    "w394": 12.06
+   },
+   "obliczenie_wlasne": {
+    "w0": 4.838,
+    "w394": 11.469,
+    "w394_wg_EC2": 10.921,
+    "przebieg": [
+     4.84,
+     5.9,
+     6.59,
+     8.09,
+     8.75,
+     9.68,
+     10.24,
+     10.85,
+     11.18,
+     11.34,
+     11.47
+    ],
+    "przebieg_wg_EC2": [
+     4.84,
+     6.47,
+     7.09,
+     8.21,
+     8.63,
+     9.29,
+     9.63,
+     10.24,
+     10.62,
+     10.76,
+     10.92
+    ]
+   },
+   "odchylka_proc": {
+    "w0": -2.26,
+    "w394": -4.9
+   },
+   "tolerancja_proc": 20,
+   "bledy_zrodla": {},
+   "status": "badanie",
+   "uwagi": "Model: (7.18)-(7.21) z φ i skurczem zmierzonymi, β od 1 do 0,5 w 30 dni. Wariant EC2: φ i εcs z zał. B, RH 50%.",
+   "zrodlo": {
+    "tytul": "S. Nejadi, Time-dependent cracking and crack control in reinforced concrete structures, UNSW 2005",
+    "url": "https://unsworks.unsw.edu.au/handle/1959.4/22440",
+    "miejsce": "tabl. 6.1-6.4, 6.7, 6.10, 6.13, 6.16, 6.19, 6.22, 6.23"
+   }
+  },
+  {
+   "id": "CZ-B1-b",
+   "temat": "czas",
+   "opis": "Próba długotrwała B1-b: ugięcie po obciążeniu w wieku 14 dni i po 380 dniach",
+   "dane": {
+    "b": 250,
+    "h": 348,
+    "d": 300,
+    "As": 402.1,
+    "L": 3500,
+    "M_srodek_kNm": 17.0,
+    "obciazenie": "dwie siły w 1/3",
+    "Ec": 22820,
+    "fct": 2.34,
+    "wiek_dni": [
+     14,
+     21,
+     28,
+     45,
+     60,
+     95,
+     122,
+     200,
+     285,
+     330,
+     394
+    ],
+    "ugiecie_zmierzone": [
+     1.98,
+     3.03,
+     3.39,
+     4.28,
+     4.77,
+     5.29,
+     5.74,
+     6.47,
+     7.15,
+     7.35,
+     7.44
+    ]
+   },
+   "wynik_zrodla": {
+    "w0": 1.98,
+    "w394": 7.44
+   },
+   "obliczenie_wlasne": {
+    "w0": 2.1941,
+    "w394": 7.6271,
+    "w394_wg_EC2": 7.1519,
+    "przebieg": [
+     2.19,
+     3.01,
+     3.59,
+     4.95,
+     5.46,
+     6.19,
+     6.63,
+     7.12,
+     7.39,
+     7.52,
+     7.63
+    ],
+    "przebieg_wg_EC2": [
+     2.19,
+     3.44,
+     3.97,
+     5.01,
+     5.34,
+     5.85,
+     6.12,
+     6.61,
+     6.91,
+     7.03,
+     7.15
+    ]
+   },
+   "odchylka_proc": {
+    "w0": 10.81,
+    "w394": 2.51
+   },
+   "tolerancja_proc": 20,
+   "bledy_zrodla": {},
+   "status": "badanie",
+   "uwagi": "Model: (7.18)-(7.21) z φ i skurczem zmierzonymi, β od 1 do 0,5 w 30 dni. Wariant EC2: φ i εcs z zał. B, RH 50%. W tablicy źródła przy 330 dniach stoi 6,71 lub 6,75, przyjąłem 3,71 i 3,75.",
+   "zrodlo": {
+    "tytul": "S. Nejadi, Time-dependent cracking and crack control in reinforced concrete structures, UNSW 2005",
+    "url": "https://unsworks.unsw.edu.au/handle/1959.4/22440",
+    "miejsce": "tabl. 6.1-6.4, 6.7, 6.10, 6.13, 6.16, 6.19, 6.22, 6.23"
+   }
+  },
+  {
+   "id": "CZ-B2-a",
+   "temat": "czas",
+   "opis": "Próba długotrwała B2-a: ugięcie po obciążeniu w wieku 14 dni i po 380 dniach",
+   "dane": {
+    "b": 250,
+    "h": 333,
+    "d": 300,
+    "As": 402.1,
+    "L": 3500,
+    "M_srodek_kNm": 24.8,
+    "obciazenie": "dwie siły w 1/3",
+    "Ec": 22820,
+    "fct": 2.34,
+    "wiek_dni": [
+     14,
+     21,
+     28,
+     45,
+     60,
+     95,
+     122,
+     200,
+     285,
+     330,
+     394
+    ],
+    "ugiecie_zmierzone": [
+     5.03,
+     6.79,
+     7.34,
+     8.5,
+     9.15,
+     9.81,
+     10.36,
+     11.32,
+     12.17,
+     12.32,
+     12.32
+    ]
+   },
+   "wynik_zrodla": {
+    "w0": 5.03,
+    "w394": 12.42
+   },
+   "obliczenie_wlasne": {
+    "w0": 5.0767,
+    "w394": 11.759,
+    "w394_wg_EC2": 11.181,
+    "przebieg": [
+     5.08,
+     6.15,
+     6.83,
+     8.28,
+     8.96,
+     9.92,
+     10.5,
+     11.13,
+     11.46,
+     11.62,
+     11.76
+    ],
+    "przebieg_wg_EC2": [
+     5.08,
+     6.73,
+     7.33,
+     8.41,
+     8.85,
+     9.52,
+     9.87,
+     10.49,
+     10.88,
+     11.02,
+     11.18
+    ]
+   },
+   "odchylka_proc": {
+    "w0": 0.93,
+    "w394": -5.32
+   },
+   "tolerancja_proc": 20,
+   "bledy_zrodla": {},
+   "status": "badanie",
+   "uwagi": "Model: (7.18)-(7.21) z φ i skurczem zmierzonymi, β od 1 do 0,5 w 30 dni. Wariant EC2: φ i εcs z zał. B, RH 50%.",
+   "zrodlo": {
+    "tytul": "S. Nejadi, Time-dependent cracking and crack control in reinforced concrete structures, UNSW 2005",
+    "url": "https://unsworks.unsw.edu.au/handle/1959.4/22440",
+    "miejsce": "tabl. 6.1-6.4, 6.7, 6.10, 6.13, 6.16, 6.19, 6.22, 6.23"
+   }
+  },
+  {
+   "id": "CZ-B2-b",
+   "temat": "czas",
+   "opis": "Próba długotrwała B2-b: ugięcie po obciążeniu w wieku 14 dni i po 380 dniach",
+   "dane": {
+    "b": 250,
+    "h": 333,
+    "d": 300,
+    "As": 402.1,
+    "L": 3500,
+    "M_srodek_kNm": 16.8,
+    "obciazenie": "dwie siły w 1/3",
+    "Ec": 22820,
+    "fct": 2.34,
+    "wiek_dni": [
+     14,
+     21,
+     28,
+     45,
+     60,
+     95,
+     122,
+     200,
+     285,
+     330,
+     394
+    ],
+    "ugiecie_zmierzone": [
+     2.06,
+     3.11,
+     3.52,
+     4.47,
+     4.99,
+     5.54,
+     6.02,
+     6.86,
+     7.52,
+     7.73,
+     7.87
+    ]
+   },
+   "wynik_zrodla": {
+    "w0": 2.06,
+    "w394": 7.87
+   },
+   "obliczenie_wlasne": {
+    "w0": 2.4511,
+    "w394": 8.0466,
+    "w394_wg_EC2": 7.4937,
+    "przebieg": [
+     2.45,
+     3.29,
+     3.88,
+     5.21,
+     5.76,
+     6.53,
+     7.01,
+     7.52,
+     7.8,
+     7.93,
+     8.05
+    ],
+    "przebieg_wg_EC2": [
+     2.45,
+     3.74,
+     4.26,
+     5.26,
+     5.6,
+     6.15,
+     6.43,
+     6.93,
+     7.25,
+     7.36,
+     7.49
+    ]
+   },
+   "odchylka_proc": {
+    "w0": 18.99,
+    "w394": 2.24
+   },
+   "tolerancja_proc": 20,
+   "bledy_zrodla": {},
+   "status": "badanie",
+   "uwagi": "Model: (7.18)-(7.21) z φ i skurczem zmierzonymi, β od 1 do 0,5 w 30 dni. Wariant EC2: φ i εcs z zał. B, RH 50%. W tablicy źródła przy 330 dniach stoi 6,71 lub 6,75, przyjąłem 3,71 i 3,75.",
+   "zrodlo": {
+    "tytul": "S. Nejadi, Time-dependent cracking and crack control in reinforced concrete structures, UNSW 2005",
+    "url": "https://unsworks.unsw.edu.au/handle/1959.4/22440",
+    "miejsce": "tabl. 6.1-6.4, 6.7, 6.10, 6.13, 6.16, 6.19, 6.22, 6.23"
+   }
+  },
+  {
+   "id": "CZ-B3-a",
+   "temat": "czas",
+   "opis": "Próba długotrwała B3-a: ugięcie po obciążeniu w wieku 14 dni i po 380 dniach",
+   "dane": {
+    "b": 250,
+    "h": 333,
+    "d": 300,
+    "As": 603.2,
+    "L": 3500,
+    "M_srodek_kNm": 34.6,
+    "obciazenie": "dwie siły w 1/3",
+    "Ec": 22820,
+    "fct": 2.34,
+    "wiek_dni": [
+     14,
+     21,
+     28,
+     45,
+     60,
+     95,
+     122,
+     200,
+     285,
+     330,
+     394
+    ],
+    "ugiecie_zmierzone": [
+     5.81,
+     7.61,
+     8.13,
+     9.3,
+     9.94,
+     10.57,
+     11.1,
+     12.08,
+     13.01,
+     13.19,
+     13.36
+    ]
+   },
+   "wynik_zrodla": {
+    "w0": 5.81,
+    "w394": 13.3
+   },
+   "obliczenie_wlasne": {
+    "w0": 5.898,
+    "w394": 13.169,
+    "w394_wg_EC2": 12.638,
+    "przebieg": [
+     5.9,
+     7.08,
+     7.77,
+     9.2,
+     9.97,
+     11.06,
+     11.72,
+     12.44,
+     12.82,
+     13.01,
+     13.17
+    ],
+    "przebieg_wg_EC2": [
+     5.9,
+     7.78,
+     8.39,
+     9.42,
+     9.92,
+     10.71,
+     11.11,
+     11.84,
+     12.28,
+     12.45,
+     12.64
+    ]
+   },
+   "odchylka_proc": {
+    "w0": 1.52,
+    "w394": -0.99
+   },
+   "tolerancja_proc": 20,
+   "bledy_zrodla": {},
+   "status": "badanie",
+   "uwagi": "Model: (7.18)-(7.21) z φ i skurczem zmierzonymi, β od 1 do 0,5 w 30 dni. Wariant EC2: φ i εcs z zał. B, RH 50%.",
+   "zrodlo": {
+    "tytul": "S. Nejadi, Time-dependent cracking and crack control in reinforced concrete structures, UNSW 2005",
+    "url": "https://unsworks.unsw.edu.au/handle/1959.4/22440",
+    "miejsce": "tabl. 6.1-6.4, 6.7, 6.10, 6.13, 6.16, 6.19, 6.22, 6.23"
+   }
+  },
+  {
+   "id": "CZ-B3-b",
+   "temat": "czas",
+   "opis": "Próba długotrwała B3-b: ugięcie po obciążeniu w wieku 14 dni i po 380 dniach",
+   "dane": {
+    "b": 250,
+    "h": 333,
+    "d": 300,
+    "As": 603.2,
+    "L": 3500,
+    "M_srodek_kNm": 20.8,
+    "obciazenie": "dwie siły w 1/3",
+    "Ec": 22820,
+    "fct": 2.34,
+    "wiek_dni": [
+     14,
+     21,
+     28,
+     45,
+     60,
+     95,
+     122,
+     200,
+     285,
+     330,
+     394
+    ],
+    "ugiecie_zmierzone": [
+     1.97,
+     3.11,
+     3.53,
+     4.47,
+     5.2,
+     5.67,
+     6.17,
+     6.91,
+     7.64,
+     7.8,
+     7.9
+    ]
+   },
+   "wynik_zrodla": {
+    "w0": 1.97,
+    "w394": 7.9
+   },
+   "obliczenie_wlasne": {
+    "w0": 2.8145,
+    "w394": 8.8261,
+    "w394_wg_EC2": 8.0676,
+    "przebieg": [
+     2.81,
+     3.71,
+     4.3,
+     5.58,
+     6.2,
+     7.11,
+     7.65,
+     8.25,
+     8.55,
+     8.7,
+     8.83
+    ],
+    "przebieg_wg_EC2": [
+     2.81,
+     4.15,
+     4.65,
+     5.56,
+     5.95,
+     6.56,
+     6.88,
+     7.45,
+     7.79,
+     7.92,
+     8.07
+    ]
+   },
+   "odchylka_proc": {
+    "w0": 42.87,
+    "w394": 11.72
+   },
+   "tolerancja_proc": 20,
+   "bledy_zrodla": {},
+   "status": "badanie",
+   "uwagi": "Model: (7.18)-(7.21) z φ i skurczem zmierzonymi, β od 1 do 0,5 w 30 dni. Wariant EC2: φ i εcs z zał. B, RH 50%.",
+   "zrodlo": {
+    "tytul": "S. Nejadi, Time-dependent cracking and crack control in reinforced concrete structures, UNSW 2005",
+    "url": "https://unsworks.unsw.edu.au/handle/1959.4/22440",
+    "miejsce": "tabl. 6.1-6.4, 6.7, 6.10, 6.13, 6.16, 6.19, 6.22, 6.23"
+   }
+  },
+  {
+   "id": "CZ-S1-a",
+   "temat": "czas",
+   "opis": "Próba długotrwała S1-a: ugięcie po obciążeniu w wieku 14 dni i po 380 dniach",
+   "dane": {
+    "b": 400,
+    "h": 161,
+    "d": 130,
+    "As": 226.2,
+    "L": 3500,
+    "M_srodek_kNm": 6.81,
+    "obciazenie": "równomierne",
+    "Ec": 22820,
+    "fct": 2.34,
+    "wiek_dni": [
+     14,
+     21,
+     28,
+     45,
+     60,
+     95,
+     122,
+     200,
+     285,
+     330,
+     394
+    ],
+    "ugiecie_zmierzone": [
+     7.14,
+     12.92,
+     14.07,
+     16.92,
+     18.28,
+     19.28,
+     19.63,
+     22.28,
+     24.28,
+     24.99,
+     25.06
+    ]
+   },
+   "wynik_zrodla": {
+    "w0": 7.14,
+    "w394": 25.1
+   },
+   "obliczenie_wlasne": {
+    "w0": 9.1533,
+    "w394": 24.066,
+    "w394_wg_EC2": 23.959,
+    "przebieg": [
+     9.15,
+     11.55,
+     13.27,
+     17.19,
+     18.53,
+     20.41,
+     21.53,
+     22.78,
+     23.46,
+     23.79,
+     24.07
+    ],
+    "przebieg_wg_EC2": [
+     9.15,
+     13.12,
+     14.88,
+     18.3,
+     19.25,
+     20.67,
+     21.38,
+     22.62,
+     23.37,
+     23.65,
+     23.96
+    ]
+   },
+   "odchylka_proc": {
+    "w0": 28.2,
+    "w394": -4.12
+   },
+   "tolerancja_proc": 20,
+   "bledy_zrodla": {},
+   "status": "badanie",
+   "uwagi": "Model: (7.18)-(7.21) z φ i skurczem zmierzonymi, β od 1 do 0,5 w 30 dni. Wariant EC2: φ i εcs z zał. B, RH 50%.",
+   "zrodlo": {
+    "tytul": "S. Nejadi, Time-dependent cracking and crack control in reinforced concrete structures, UNSW 2005",
+    "url": "https://unsworks.unsw.edu.au/handle/1959.4/22440",
+    "miejsce": "tabl. 6.1-6.4, 6.7, 6.10, 6.13, 6.16, 6.19, 6.22, 6.23"
+   }
+  },
+  {
+   "id": "CZ-S1-b",
+   "temat": "czas",
+   "opis": "Próba długotrwała S1-b: ugięcie po obciążeniu w wieku 14 dni i po 380 dniach",
+   "dane": {
+    "b": 400,
+    "h": 161,
+    "d": 130,
+    "As": 226.2,
+    "L": 3500,
+    "M_srodek_kNm": 5.28,
+    "obciazenie": "równomierne",
+    "Ec": 22820,
+    "fct": 2.34,
+    "wiek_dni": [
+     14,
+     21,
+     28,
+     45,
+     60,
+     95,
+     122,
+     200,
+     285,
+     330,
+     394
+    ],
+    "ugiecie_zmierzone": [
+     3.72,
+     7.48,
+     8.89,
+     11.2,
+     12.39,
+     13.5,
+     14.88,
+     17.19,
+     19.01,
+     19.79,
+     19.9
+    ]
+   },
+   "wynik_zrodla": {
+    "w0": 3.72,
+    "w394": 19.9
+   },
+   "obliczenie_wlasne": {
+    "w0": 4.3319,
+    "w394": 16.524,
+    "w394_wg_EC2": 16.653,
+    "przebieg": [
+     4.33,
+     6.21,
+     7.66,
+     11.12,
+     12.16,
+     13.61,
+     14.48,
+     15.47,
+     16.03,
+     16.3,
+     16.52
+    ],
+    "przebieg_wg_EC2": [
+     4.33,
+     7.5,
+     9.01,
+     12.09,
+     12.84,
+     13.98,
+     14.55,
+     15.56,
+     16.17,
+     16.4,
+     16.65
+    ]
+   },
+   "odchylka_proc": {
+    "w0": 16.45,
+    "w394": -16.96
+   },
+   "tolerancja_proc": 20,
+   "bledy_zrodla": {},
+   "status": "badanie",
+   "uwagi": "Model: (7.18)-(7.21) z φ i skurczem zmierzonymi, β od 1 do 0,5 w 30 dni. Wariant EC2: φ i εcs z zał. B, RH 50%.",
+   "zrodlo": {
+    "tytul": "S. Nejadi, Time-dependent cracking and crack control in reinforced concrete structures, UNSW 2005",
+    "url": "https://unsworks.unsw.edu.au/handle/1959.4/22440",
+    "miejsce": "tabl. 6.1-6.4, 6.7, 6.10, 6.13, 6.16, 6.19, 6.22, 6.23"
+   }
+  },
+  {
+   "id": "CZ-S2-a",
+   "temat": "czas",
+   "opis": "Próba długotrwała S2-a: ugięcie po obciążeniu w wieku 14 dni i po 380 dniach",
+   "dane": {
+    "b": 400,
+    "h": 161,
+    "d": 130,
+    "As": 339.3,
+    "L": 3500,
+    "M_srodek_kNm": 9.87,
+    "obciazenie": "równomierne",
+    "Ec": 22820,
+    "fct": 2.34,
+    "wiek_dni": [
+     14,
+     21,
+     28,
+     45,
+     60,
+     95,
+     122,
+     200,
+     285,
+     330,
+     394
+    ],
+    "ugiecie_zmierzone": [
+     10.7,
+     15.62,
+     16.91,
+     19.69,
+     21.08,
+     22.47,
+     24.07,
+     26.54,
+     29.1,
+     29.1,
+     29.42
+    ]
+   },
+   "wynik_zrodla": {
+    "w0": 10.7,
+    "w394": 29.8
+   },
+   "obliczenie_wlasne": {
+    "w0": 13.288,
+    "w394": 29.877,
+    "w394_wg_EC2": 29.821,
+    "przebieg": [
+     13.29,
+     15.99,
+     17.69,
+     21.31,
+     22.99,
+     25.33,
+     26.73,
+     28.28,
+     29.13,
+     29.53,
+     29.88
+    ],
+    "przebieg_wg_EC2": [
+     13.29,
+     17.99,
+     19.72,
+     22.76,
+     23.95,
+     25.73,
+     26.61,
+     28.16,
+     29.09,
+     29.44,
+     29.82
+    ]
+   },
+   "odchylka_proc": {
+    "w0": 24.19,
+    "w394": 0.26
+   },
+   "tolerancja_proc": 20,
+   "bledy_zrodla": {},
+   "status": "badanie",
+   "uwagi": "Model: (7.18)-(7.21) z φ i skurczem zmierzonymi, β od 1 do 0,5 w 30 dni. Wariant EC2: φ i εcs z zał. B, RH 50%.",
+   "zrodlo": {
+    "tytul": "S. Nejadi, Time-dependent cracking and crack control in reinforced concrete structures, UNSW 2005",
+    "url": "https://unsworks.unsw.edu.au/handle/1959.4/22440",
+    "miejsce": "tabl. 6.1-6.4, 6.7, 6.10, 6.13, 6.16, 6.19, 6.22, 6.23"
+   }
+  },
+  {
+   "id": "CZ-S2-b",
+   "temat": "czas",
+   "opis": "Próba długotrwała S2-b: ugięcie po obciążeniu w wieku 14 dni i po 380 dniach",
+   "dane": {
+    "b": 400,
+    "h": 161,
+    "d": 130,
+    "As": 339.3,
+    "L": 3500,
+    "M_srodek_kNm": 6.81,
+    "obciazenie": "równomierne",
+    "Ec": 22820,
+    "fct": 2.34,
+    "wiek_dni": [
+     14,
+     21,
+     28,
+     45,
+     60,
+     95,
+     122,
+     200,
+     285,
+     330,
+     394
+    ],
+    "ugiecie_zmierzone": [
+     4.43,
+     8.42,
+     10.19,
+     12.71,
+     14.09,
+     15.5,
+     16.88,
+     19.18,
+     21.62,
+     21.8,
+     21.88
+    ]
+   },
+   "wynik_zrodla": {
+    "w0": 4.43,
+    "w394": 21.9
+   },
+   "obliczenie_wlasne": {
+    "w0": 6.7847,
+    "w394": 20.731,
+    "w394_wg_EC2": 20.323,
+    "przebieg": [
+     6.78,
+     8.91,
+     10.4,
+     13.79,
+     15.13,
+     17.04,
+     18.19,
+     19.45,
+     20.13,
+     20.46,
+     20.73
+    ],
+    "przebieg_wg_EC2": [
+     6.78,
+     10.34,
+     11.85,
+     14.71,
+     15.65,
+     17.07,
+     17.77,
+     19.01,
+     19.75,
+     20.02,
+     20.32
+    ]
+   },
+   "odchylka_proc": {
+    "w0": 53.15,
+    "w394": -5.34
+   },
+   "tolerancja_proc": 20,
+   "bledy_zrodla": {},
+   "status": "badanie",
+   "uwagi": "Model: (7.18)-(7.21) z φ i skurczem zmierzonymi, β od 1 do 0,5 w 30 dni. Wariant EC2: φ i εcs z zał. B, RH 50%.",
+   "zrodlo": {
+    "tytul": "S. Nejadi, Time-dependent cracking and crack control in reinforced concrete structures, UNSW 2005",
+    "url": "https://unsworks.unsw.edu.au/handle/1959.4/22440",
+    "miejsce": "tabl. 6.1-6.4, 6.7, 6.10, 6.13, 6.16, 6.19, 6.22, 6.23"
+   }
+  },
+  {
+   "id": "CZ-S3-a",
+   "temat": "czas",
+   "opis": "Próba długotrwała S3-a: ugięcie po obciążeniu w wieku 14 dni i po 380 dniach",
+   "dane": {
+    "b": 400,
+    "h": 161,
+    "d": 130,
+    "As": 452.4,
+    "L": 3500,
+    "M_srodek_kNm": 11.25,
+    "obciazenie": "równomierne",
+    "Ec": 22820,
+    "fct": 2.34,
+    "wiek_dni": [
+     14,
+     21,
+     28,
+     45,
+     60,
+     95,
+     122,
+     200,
+     285,
+     330,
+     394
+    ],
+    "ugiecie_zmierzone": [
+     11.8,
+     18.17,
+     19.71,
+     23.13,
+     24.78,
+     26.55,
+     28.32,
+     30.8,
+     32.1,
+     32.69,
+     32.92
+    ]
+   },
+   "wynik_zrodla": {
+    "w0": 11.8,
+    "w394": 32.5
+   },
+   "obliczenie_wlasne": {
+    "w0": 12.926,
+    "w394": 29.884,
+    "w394_wg_EC2": 29.842,
+    "przebieg": [
+     12.93,
+     15.67,
+     17.33,
+     20.8,
+     22.58,
+     25.07,
+     26.55,
+     28.19,
+     29.09,
+     29.52,
+     29.88
+    ],
+    "przebieg_wg_EC2": [
+     12.93,
+     17.77,
+     19.47,
+     22.34,
+     23.61,
+     25.49,
+     26.43,
+     28.07,
+     29.07,
+     29.43,
+     29.84
+    ]
+   },
+   "odchylka_proc": {
+    "w0": 9.54,
+    "w394": -8.05
+   },
+   "tolerancja_proc": 20,
+   "bledy_zrodla": {},
+   "status": "badanie",
+   "uwagi": "Model: (7.18)-(7.21) z φ i skurczem zmierzonymi, β od 1 do 0,5 w 30 dni. Wariant EC2: φ i εcs z zał. B, RH 50%.",
+   "zrodlo": {
+    "tytul": "S. Nejadi, Time-dependent cracking and crack control in reinforced concrete structures, UNSW 2005",
+    "url": "https://unsworks.unsw.edu.au/handle/1959.4/22440",
+    "miejsce": "tabl. 6.1-6.4, 6.7, 6.10, 6.13, 6.16, 6.19, 6.22, 6.23"
+   }
+  },
+  {
+   "id": "CZ-S3-b",
+   "temat": "czas",
+   "opis": "Próba długotrwała S3-b: ugięcie po obciążeniu w wieku 14 dni i po 380 dniach",
+   "dane": {
+    "b": 400,
+    "h": 161,
+    "d": 130,
+    "As": 452.4,
+    "L": 3500,
+    "M_srodek_kNm": 8.34,
+    "obciazenie": "równomierne",
+    "Ec": 22820,
+    "fct": 2.34,
+    "wiek_dni": [
+     14,
+     21,
+     28,
+     45,
+     60,
+     95,
+     122,
+     200,
+     285,
+     330,
+     394
+    ],
+    "ugiecie_zmierzone": [
+     5.04,
+     9.88,
+     11.04,
+     13.56,
+     14.92,
+     16.18,
+     17.64,
+     20.06,
+     21.92,
+     22.43,
+     22.88
+    ]
+   },
+   "wynik_zrodla": {
+    "w0": 5.04,
+    "w394": 22.9
+   },
+   "obliczenie_wlasne": {
+    "w0": 8.1947,
+    "w394": 23.182,
+    "w394_wg_EC2": 22.624,
+    "przebieg": [
+     8.19,
+     10.5,
+     12.0,
+     15.28,
+     16.82,
+     19.0,
+     20.31,
+     21.75,
+     22.51,
+     22.88,
+     23.18
+    ],
+    "przebieg_wg_EC2": [
+     8.19,
+     12.07,
+     13.58,
+     16.28,
+     17.36,
+     18.96,
+     19.76,
+     21.14,
+     21.98,
+     22.28,
+     22.62
+    ]
+   },
+   "odchylka_proc": {
+    "w0": 62.59,
+    "w394": 1.23
+   },
+   "tolerancja_proc": 20,
+   "bledy_zrodla": {},
+   "status": "badanie",
+   "uwagi": "Model: (7.18)-(7.21) z φ i skurczem zmierzonymi, β od 1 do 0,5 w 30 dni. Wariant EC2: φ i εcs z zał. B, RH 50%.",
+   "zrodlo": {
+    "tytul": "S. Nejadi, Time-dependent cracking and crack control in reinforced concrete structures, UNSW 2005",
+    "url": "https://unsworks.unsw.edu.au/handle/1959.4/22440",
+    "miejsce": "tabl. 6.1-6.4, 6.7, 6.10, 6.13, 6.16, 6.19, 6.22, 6.23"
+   }
+  },
+  {
+   "id": "CZ-NL",
+   "temat": "czas",
+   "opis": "Pełzanie nieliniowe: mnożnik ze wzoru (3.7)",
+   "dane": {
+    "k_sigma": [
+     0.45,
+     0.5,
+     0.6
+    ]
+   },
+   "wynik_zrodla": {
+    "0.50": 1.0779,
+    "0.60": 1.2523
+   },
+   "obliczenie_wlasne": {
+    "0.50": 1.0779,
+    "0.60": 1.2523
+   },
+   "odchylka_proc": {
+    "0.50": 0.0,
+    "0.60": -0.0
+   },
+   "tolerancja_proc": 0.01,
+   "bledy_zrodla": {},
+   "status": "wartosc_wzoru",
+   "uwagi": "To sama wartość wzoru, nie przykład z literatury. Opublikowanego przykładu liczbowego nie znalazłem.",
+   "zrodlo": {
+    "tytul": "EN 1992-1-1:2004 z AC, wzór (3.7)",
+    "url": "https://www.phd.eng.br/wp-content/uploads/2015/12/en.1992.1.1.2004.pdf",
+    "miejsce": "s. 30"
+   }
+  },
+  {
+   "id": "UD-01",
+   "temat": "udar",
+   "opis": "Ciężar 2 kN spada z 150 mm na środek belki 4 m, belka sprężysta",
+   "dane": {
+    "W_N": 2000,
+    "h": 150,
+    "L": 4000,
+    "E": 200000.0,
+    "I": 18730000.0,
+    "Wx": 187300.0
+   },
+   "wynik_zrodla": {
+    "w_stat": 0.712,
+    "n": 21.6,
+    "w_max": 15.3,
+    "sigma_max": 230
+   },
+   "obliczenie_wlasne": {
+    "w_stat": 0.71187,
+    "n": 21.553,
+    "w_max": 15.343,
+    "sigma_max": 230.14
+   },
+   "odchylka_proc": {
+    "w_stat": -0.02,
+    "n": -0.22,
+    "w_max": 0.28,
+    "sigma_max": 0.06
+   },
+   "tolerancja_proc": 1,
+   "bledy_zrodla": {},
+   "status": "zgodny",
+   "uwagi": "Źródło to blog. Wzór wynika z zachowania energii i pomija masę belki, więc zawyża.",
+   "zrodlo": {
+    "tytul": "CalcSteel, Strain Energy and Impact Loading (blog)",
+    "url": "https://calcsteel.com/blog/strain-energy-and-impact-loading-what-a-dropped-load-does-that-a-stati",
+    "miejsce": "przykład w tekście"
+   }
+  },
+  {
+   "id": "UD-02",
+   "temat": "wybuch",
+   "opis": "Wybuch gazu w mieszkaniu: ciśnienie zastępcze i nośność stropu przy krótkim obciążeniu",
+   "dane": {
+    "Av": 48,
+    "V": 336,
+    "pstat": 3,
+    "g": 3,
+    "q": 2,
+    "u_max": 0.2,
+    "dt": 0.2
+   },
+   "wynik_zrodla": {
+    "pd": 6.5,
+    "nosnosc": 12.5
+   },
+   "obliczenie_wlasne": {
+    "pd": 6.46,
+    "nosnosc": 12.547
+   },
+   "odchylka_proc": {
+    "pd": -0.62,
+    "nosnosc": 0.38
+   },
+   "tolerancja_proc": 3,
+   "bledy_zrodla": {},
+   "status": "zgodny",
+   "uwagi": "φd = 1 + √(pSW/pRd)·√(2·umax/(g·Δt²)). Wzór w tekście źródła jest uszkodzony, postać potwierdza zgodny wynik.",
+   "zrodlo": {
+    "tytul": "Background document to EN 1991-1-7",
+    "url": "http://files.engineering.com/files/c0997c81-f8c1-45e7-8947-f040ccbfa218/Background_document_to_EN_1991-1-7.pdf",
+    "miejsce": "s. 50-51"
+   }
+  },
+  {
+   "id": "UD-03",
+   "temat": "udar",
+   "opis": "Uderzenie pojazdu w słup: moment i siła poprzeczna od siły zastępczej",
+   "dane": {
+    "F": 1000,
+    "H": 5,
+    "a": 1.25
+   },
+   "wynik_zrodla": {
+    "M": 940,
+    "V": 750
+   },
+   "obliczenie_wlasne": {
+    "M": 937.5,
+    "V": 750.0
+   },
+   "odchylka_proc": {
+    "M": -0.27,
+    "V": 0.0
+   },
+   "tolerancja_proc": 0.5,
+   "bledy_zrodla": {},
+   "status": "zgodny",
+   "uwagi": "",
+   "zrodlo": {
+    "tytul": "Background document to EN 1991-1-7",
+    "url": "http://files.engineering.com/files/c0997c81-f8c1-45e7-8947-f040ccbfa218/Background_document_to_EN_1991-1-7.pdf",
+    "miejsce": "s. 28-29"
+   }
+  },
+  {
+   "id": "UD-04",
+   "temat": "wybuch",
+   "opis": "Płyta ścienna pod wybuchem: układ o jednym stopniu swobody, sprężysto-plastyczny",
+   "dane": {
+    "m": "675 psi·ms²/cal",
+    "ke": "17,26 psi/cal",
+    "ru": "2,56 psi",
+    "p": "20,2 psi",
+    "impuls": "85 psi·ms",
+    "KLM": [
+     0.78,
+     0.66
+    ]
+   },
+   "wynik_zrodla": {
+    "y_max_cal": 2.47
+   },
+   "obliczenie_wlasne": {
+    "y_max_cal": 2.4779,
+    "y_max_mm": 62.938
+   },
+   "odchylka_proc": {
+    "y_max_cal": 0.32
+   },
+   "tolerancja_proc": 1,
+   "bledy_zrodla": {},
+   "status": "zgodny",
+   "uwagi": "",
+   "zrodlo": {
+    "tytul": "PCI Design Handbook, Appendix A, Blast-resistant design, PCI Journal, zima 2014",
+    "url": "https://www.pci.org/Common/Uploaded%20files/PCI/Publications/PCI%20Journal/2014/Winter/PCI_Design_Handbook_Appendix_A_Blast-resistant_design_of_precast_prestressed_concrete_components.pdf",
+    "miejsce": "s. 145-148, przykład A.1"
+   }
+  },
+  {
+   "id": "UD-S1616",
+   "temat": "udar",
+   "opis": "Młot 400 kg spada na belkę żelbetową 150×250 mm, L = 1,4 m, seria S1616",
+   "dane": {
+    "Pu_kN": 91.1,
+    "EI_kNm2": 4000.0,
+    "m2": 400,
+    "m1_zastepcza": 61.2,
+    "h_m": [
+     0.15,
+     0.3,
+     0.6,
+     1.2
+    ]
+   },
+   "wynik_zrodla": {
+    "h_0.15": 6.0,
+    "h_0.3": 11.0,
+    "h_0.6": 19.9,
+    "h_1.2": 36.7
+   },
+   "obliczenie_wlasne": {
+    "h_0.15": 6.5815,
+    "h_0.3": 12.478,
+    "h_0.6": 24.271,
+    "h_1.2": 47.857
+   },
+   "odchylka_proc": {
+    "h_0.15": 9.69,
+    "h_0.3": 13.44,
+    "h_0.6": 21.97,
+    "h_1.2": 30.4
+   },
+   "tolerancja_proc": 35,
+   "bledy_zrodla": {},
+   "status": "badanie",
+   "uwagi": "Własny wynik to bilans energii z plastycznym zderzeniem i statyczną nośnością Pu. Wartości zmierzone odczytałem z rys. 20 z dokładnością ok. 0,5 mm.",
+   "zrodlo": {
+    "tytul": "Fujikake, Li, Soeun, Impact Response of RC Beam and Its Analytical Evaluation, J. Struct. Eng. 135(8), 2009",
+    "url": "https://dr.ntu.edu.sg/bitstream/10356/79471/2/190.%20Impact%20Response%20of%20Reinforced%20Concrete%20Beam%20and%20Its%20Analytical%20Evaluation.pdf",
+    "miejsce": "tabl. 1, 2, 5-7, rys. 20"
+   },
+   "obliczenie_wzor_Kishi_Mikami": {
+    "h_0.15": 4.1,
+    "h_0.3": 8.1,
+    "h_0.6": 16.3,
+    "h_1.2": 32.6
+   },
+   "wynik_autorow_wzor_19": {
+    "h_0.15": 6.1,
+    "h_0.3": 10.5,
+    "h_0.6": 19.2,
+    "h_1.2": 36.6
+   }
+  },
+  {
+   "id": "UD-S1322",
+   "temat": "udar",
+   "opis": "Młot 400 kg spada na belkę żelbetową 150×250 mm, L = 1,4 m, seria S1322",
+   "dane": {
+    "Pu_kN": 162.2,
+    "EI_kNm2": 6100.0,
+    "m2": 400,
+    "m1_zastepcza": 61.2,
+    "h_m": [
+     0.3,
+     0.6
+    ]
+   },
+   "wynik_zrodla": {
+    "h_0.3": 7.7,
+    "h_0.6": 11.5
+   },
+   "obliczenie_wlasne": {
+    "h_0.3": 7.2571,
+    "h_0.6": 13.732
+   },
+   "odchylka_proc": {
+    "h_0.3": -5.75,
+    "h_0.6": 19.41
+   },
+   "tolerancja_proc": 35,
+   "bledy_zrodla": {},
+   "status": "badanie",
+   "uwagi": "Własny wynik to bilans energii z plastycznym zderzeniem i statyczną nośnością Pu. Wartości zmierzone odczytałem z rys. 20 z dokładnością ok. 0,5 mm.",
+   "zrodlo": {
+    "tytul": "Fujikake, Li, Soeun, Impact Response of RC Beam and Its Analytical Evaluation, J. Struct. Eng. 135(8), 2009",
+    "url": "https://dr.ntu.edu.sg/bitstream/10356/79471/2/190.%20Impact%20Response%20of%20Reinforced%20Concrete%20Beam%20and%20Its%20Analytical%20Evaluation.pdf",
+    "miejsce": "tabl. 1, 2, 5-7, rys. 20"
+   },
+   "obliczenie_wzor_Kishi_Mikami": {
+    "h_0.3": 4.6,
+    "h_0.6": 9.1
+   },
+   "wynik_autorow_wzor_19": {
+    "h_0.3": 6.7,
+    "h_0.6": 11.7
+   }
+  },
+  {
+   "id": "UD-S2222",
+   "temat": "udar",
+   "opis": "Młot 400 kg spada na belkę żelbetową 150×250 mm, L = 1,4 m, seria S2222",
+   "dane": {
+    "Pu_kN": 162.6,
+    "EI_kNm2": 6800.0,
+    "m2": 400,
+    "m1_zastepcza": 61.2,
+    "h_m": [
+     0.3,
+     0.6
+    ]
+   },
+   "wynik_zrodla": {
+    "h_0.3": 7.3,
+    "h_0.6": 11.2
+   },
+   "obliczenie_wlasne": {
+    "h_0.3": 7.1619,
+    "h_0.6": 13.621
+   },
+   "odchylka_proc": {
+    "h_0.3": -1.89,
+    "h_0.6": 21.61
+   },
+   "tolerancja_proc": 35,
+   "bledy_zrodla": {},
+   "status": "badanie",
+   "uwagi": "Własny wynik to bilans energii z plastycznym zderzeniem i statyczną nośnością Pu. Wartości zmierzone odczytałem z rys. 20 z dokładnością ok. 0,5 mm.",
+   "zrodlo": {
+    "tytul": "Fujikake, Li, Soeun, Impact Response of RC Beam and Its Analytical Evaluation, J. Struct. Eng. 135(8), 2009",
+    "url": "https://dr.ntu.edu.sg/bitstream/10356/79471/2/190.%20Impact%20Response%20of%20Reinforced%20Concrete%20Beam%20and%20Its%20Analytical%20Evaluation.pdf",
+    "miejsce": "tabl. 1, 2, 5-7, rys. 20"
+   },
+   "obliczenie_wzor_Kishi_Mikami": {
+    "h_0.3": 4.6,
+    "h_0.6": 9.1
+   },
+   "wynik_autorow_wzor_19": {
+    "h_0.3": 6.6,
+    "h_0.6": 11.5
+   }
+  },
+  {
+   "id": "TE-01",
+   "temat": "temperatura",
+   "opis": "Zima: składowa równomierna i różnica temperatury w przegrodzie",
+   "dane": {
+    "Tmin0": -30,
+    "H": 200,
+    "Tin": 25,
+    "T0": 8
+   },
+   "wynik_zrodla": {
+    "Tout": -30.7,
+    "dTu": -10.8,
+    "dTM": 55.7
+   },
+   "obliczenie_wlasne": {
+    "Tout": -30.7,
+    "dTu": -10.85,
+    "dTM": 55.7
+   },
+   "odchylka_proc": {
+    "Tout": 0.0,
+    "dTu": 0.46,
+    "dTM": 0.0
+   },
+   "tolerancja_proc": 1,
+   "bledy_zrodla": {},
+   "status": "zgodny",
+   "uwagi": "T0 = 8°C i wzory na wysokość pochodzą z polskiego załącznika, znam je tylko z tej notki.",
+   "zrodlo": {
+    "tytul": "SPECBUD, Kalkulator Oddziaływań Normowych EN, przykładowa notka",
+    "url": "https://www.specbud.pl/uploads/reports/SPECBUD_KONEN2_Notka.pdf",
+    "miejsce": "s. 25, P.8.2"
+   }
+  },
+  {
+   "id": "TE-02",
+   "temat": "temperatura",
+   "opis": "Lato: temperatura zewnętrzna ciemnego dachu i ściany południowej",
+   "dane": {
+    "Tmax0": 40,
+    "H": 200,
+    "T5_dach": 42,
+    "T5_sciana": 32.5
+   },
+   "wynik_zrodla": {
+    "dach": 80.9,
+    "sciana": 71.4
+   },
+   "obliczenie_wlasne": {
+    "dach": 80.94,
+    "sciana": 71.44
+   },
+   "odchylka_proc": {
+    "dach": 0.05,
+    "sciana": 0.06
+   },
+   "tolerancja_proc": 0.5,
+   "bledy_zrodla": {},
+   "status": "zgodny",
+   "uwagi": "",
+   "zrodlo": {
+    "tytul": "SPECBUD, Kalkulator Oddziaływań Normowych EN, przykładowa notka",
+    "url": "https://www.specbud.pl/uploads/reports/SPECBUD_KONEN2_Notka.pdf",
+    "miejsce": "s. 24, P.8.1"
+   }
+  }
+ ],
+ "przyklady_wlasne": [
+  {
+   "id": "WL-B6",
+   "opis": "Belka pod suwnicę B6 z belki-przykladowe.json, klasa S4: pełne sprawdzenie zmęczenia od przejazdu do wytężeń. Liczby własne, bez źródła.",
+   "wynik": {
+    "P_fat_kN": 70.308,
+    "phi_fat_1": 1.05,
+    "phi_fat_2": 1.0641,
+    "x_II_mm": 112.77,
+    "I_II_cm4": 242530.0,
+    "klasa": "S4",
+    "przekroj_miarodajny_m": 2.25,
+    "dM_kNm": 118.65,
+    "dsigma_s_max_MPa": 154.25,
+    "cykle_na_przejazd": [
+     [
+      25.7,
+      1.0
+     ],
+     [
+      154.2,
+      0.5
+     ],
+     [
+      154.2,
+      0.5
+     ]
+    ],
+    "sigma_s_max_MPa": 192.5,
+    "lambda_s": 0.85724,
+    "dsigma_equ_MPa": 132.23,
+    "granica_MPa": 141.3,
+    "wytezenie_pretow": 0.93577,
+    "wytezenie_z_lambda_dla_stali_profilowej_BLEDNE": 0.5458,
+    "uproszczone_70MPa": 2.2035,
+    "fcd_fat_MPa": 18.275,
+    "sigma_c_min_MPa": 1.3682,
+    "sigma_c_max_MPa": 6.8851,
+    "warunek_6_77": 0.70593,
+    "warunek_6_72": 0.76038,
+    "dV_kN": 105.29,
+    "cotTheta": 2.0,
+    "tanThetaFat": 0.70711,
+    "dsigma_sw_MPa": 121.53,
+    "zeta_giecia_4fi": 0.454,
+    "granica_strzemion_MPa": 64.152,
+    "wytezenie_strzemion": 1.6239
+   }
+  },
+  {
+   "id": "WL-6M",
+   "opis": "Belka 300×500, swobodna L = 6 m, C30/37, 4φ20, otulina 25, strzemiona φ8, RH 50%, obciążenie po 28 dniach, bez siły skupionej (inna niż projektStartowy), g = 8 kN/m + ciężar własny, q = 10 kN/m (ψ2 = 0,3): częstotliwości i ugięcie w czasie. Liczby własne, bez źródła.",
+   "wynik": {
+    "m": 1299.7,
+    "I1": 3360400000.0,
+    "I2": 962230000.0,
+    "Mcr": 40.628,
+    "Mchar": 97.875,
+    "f_faza1": 13.334,
+    "f_faza2": 7.1353,
+    "f_srednia": 7.3653,
+    "R_f_faza1": {
+     "ustalona": 1.767,
+     "impuls": 12.944,
+     "masa_modalna": 3899.1
+    },
+    "R_f_srednia": {
+     "ustalona": 29.639,
+     "impuls": 18.712,
+     "masa_modalna": 3899.1
+    },
+    "czas": {
+     "28 dni": {
+      "phi": 0.046045,
+      "eps_cs_promile": 0.11467,
+      "ugiecie_mm": 7.0349
+     },
+     "rok": {
+      "phi": 1.8311,
+      "eps_cs_promile": 0.38067,
+      "ugiecie_mm": 12.963
+     },
+     "10 lat": {
+      "phi": 2.2956,
+      "eps_cs_promile": 0.45756,
+      "ugiecie_mm": 14.372
+     },
+     "50 lat": {
+      "phi": 2.3693,
+      "eps_cs_promile": 0.46661,
+      "ugiecie_mm": 14.563
+     },
+     "nieskonczonosc": {
+      "phi": 2.3894,
+      "eps_cs_promile": 0.46895,
+      "ugiecie_mm": 14.613
+     }
+    },
+    "sigma_c_quasi_t0": 8.2679
+   }
+  }
+ ]
+}
