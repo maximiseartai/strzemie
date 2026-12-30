@@ -1,0 +1,117 @@
+/*
+ * Tokeny wizualne. Kolor niesie tylko znaczenie:
+ *   --chwyt      rzeczy, które można chwycić lub które są zaznaczone. Nic innego nie jest różowe.
+ *   --seria-*    M, V, T, ugięcie. Kolor należy do wielkości, nie do kolejności na wykresie.
+ *   --stan-*     spełnione, blisko granicy, przekroczone. Zawsze z ikoną i słowem.
+ * Zestaw serii z chwytem przechodzi walidator dataviz na wszystkich parach w obu trybach
+ * (najgorsza para przy daltonizmie: jasny 12,2, ciemny 8,7).
+ */
+:root {
+  color-scheme: light;
+
+  --tlo: #e4e8e7;
+  --panel: #f7f8f7;
+  --panel-2: #eef1f0;
+  --pole: #ffffff;
+  --scena-gora: #dfe4e3;
+  --scena-dol: #c9d0cf;
+  --linia: #d3d9d8;
+  --linia-mocna: #a9b3b3;
+  --siatka: #e1e6e5;
+
+  --tekst: #1b2022;
+  --tekst-2: #566064;
+  --tekst-na-chwycie: #ffffff;
+
+  --chwyt: #d9338c;
+  --chwyt-mocny: #b51f70;
+  --chwyt-tlo: #fbe6f1;
+
+  --seria-m: #2389e2;
+  --seria-v: #b37903;
+  --seria-t: #5e2dad;
+  --seria-f: #15632f;
+
+  --stan-ok: #1a7f37;
+  --stan-blisko: #9a5b00;
+  --stan-zle: #c22a2a;
+  --stan-ok-tlo: #e0f1e4;
+  --stan-blisko-tlo: #faecd2;
+  --stan-zle-tlo: #fae1df;
+
+  /* Rozciąganie i ściskanie na mapach naprężeń. */
+  --rozciaganie: #c2392f;
+  --sciskanie: #2467b8;
+
+  --cien-1: 0 1px 2px rgb(27 32 34 / 0.08);
+  --cien-2: 0 2px 6px rgb(27 32 34 / 0.1), 0 12px 32px rgb(27 32 34 / 0.14);
+}
+
+:root[data-motyw='ciemny'] {
+  color-scheme: dark;
+
+  --tlo: #131718;
+  --panel: #1d2123;
+  --panel-2: #252a2d;
+  --pole: #14181a;
+  --scena-gora: #2b3134;
+  --scena-dol: #1a1f21;
+  --linia: #343b3e;
+  --linia-mocna: #59646a;
+  --siatka: #2b3134;
+
+  --tekst: #e8ecec;
+  --tekst-2: #a3aeb1;
+  --tekst-na-chwycie: #ffffff;
+
+  --chwyt: #e0287f;
+  --chwyt-mocny: #ff74b3;
+  --chwyt-tlo: #46182f;
+
+  --seria-m: #5d92f6;
+  --seria-v: #e38305;
+  --seria-t: #7f55d4;
+  --seria-f: #35b4a7;
+
+  --stan-ok: #54c46a;
+  --stan-blisko: #f0b43c;
+  --stan-zle: #ff7b72;
+  --stan-ok-tlo: #17301d;
+  --stan-blisko-tlo: #38290d;
+  --stan-zle-tlo: #3f1b1a;
+
+  --rozciaganie: #f0766a;
+  --sciskanie: #6aa5ee;
+
+  --cien-1: 0 1px 2px rgb(0 0 0 / 0.3);
+  --cien-2: 0 2px 6px rgb(0 0 0 / 0.3), 0 12px 32px rgb(0 0 0 / 0.45);
+}
+
+:root {
+  --kroj: 'Sofia Sans Variable', system-ui, sans-serif;
+  --kroj-waski: 'Sofia Sans Semi Condensed Variable', 'Sofia Sans Variable', system-ui, sans-serif;
+
+  --t-xs: 0.75rem;
+  --t-s: 0.8125rem;
+  --t-m: 0.9375rem;
+  --t-l: 1.125rem;
+  --t-xl: 1.5rem;
+
+  --o-1: 4px;
+  --o-2: 8px;
+  --o-3: 12px;
+  --o-4: 16px;
+  --o-5: 24px;
+  --o-6: 32px;
+
+  --r-pole: 5px;
+  --r-panel: 10px;
+
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+  --czas-nacisk: 140ms;
+  --czas-dymek: 140ms;
+  --czas-lista: 180ms;
+  --czas-okno: 240ms;
+}
