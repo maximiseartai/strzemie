@@ -1,15 +1,15 @@
 /** Pytanie „ile jeszcze uniesie” na drodze, którą idzie ekran: pytanie, wynik z workera, wstawienie do projektu i ocena przez `analizuj`. */
 import { describe, expect, it } from 'vitest';
-import { analizuj, nowyProjekt, PRZYKLADY, projektStartowy, type Projekt } from '@strzemie/silnik';
+import { RODZAJE_PODPOR, type Wiezy, analizuj, nowyProjekt, PRZYKLADY, projektStartowy, type Projekt } from '@strzemie/silnik';
 import { policzUniesie } from '../src/uniesie/licz.ts';
 import { balkon, POCZATEK, polozenie, zlozPytanie, type StanPytania } from '../src/uniesie/pytanie.ts';
 import { coDecyduje, doSprawdzenia, masa, wDol, zapisIlosci, zdanieUzytkowania } from '../src/uniesie/zdania.ts';
 import { doProjektu } from '../src/uniesie/wstaw.ts';
 
-const zPodporami = (L: number, podpory: { x: number; rodzaj?: 'przegubowa' | 'utwierdzenie' }[]): Projekt => {
+const zPodporami = (L: number, podpory: { x: number; wiezy?: Wiezy }[]): Projekt => {
   const p = nowyProjekt();
   return {
-    ...p, belka: { ...p.belka, dlugosc: L, podpory: podpory.map((q, i) => ({ ...p.belka.podpory[0]!, rodzaj: 'przegubowa', id: 'ABCD'[i]!, ...q })) },
+    ...p, belka: { ...p.belka, dlugosc: L, podpory: podpory.map((q, i) => ({ ...p.belka.podpory[0]!, wiezy: RODZAJE_PODPOR.przegubowaPrzesuwna.wiezy, id: 'ABCD'[i]!, ...q })) },
     zbrojenie: { ...p.zbrojenie, prety: p.zbrojenie.prety.map((g) => ({ ...g, doX: L })), strzemiona: [{ ...p.zbrojenie.strzemiona[0]!, doX: L }] },
     obciazenia: [{ ...p.obciazenia[0]!, x2: L } as Projekt['obciazenia'][number]],
   };
@@ -22,7 +22,7 @@ const zapytaj = (p: Projekt, stan: Partial<StanPytania>) => {
 
 describe('pytanie z tego, co widać na belce', () => {
   it('balkon to koniec belki, którego nic nie podpiera', () => {
-    expect(balkon(zPodporami(2, [{ x: 0, rodzaj: 'utwierdzenie' }]))).toEqual({ od: 0, do: 2 });
+    expect(balkon(zPodporami(2, [{ x: 0, wiezy: RODZAJE_PODPOR.utwierdzenie.wiezy }]))).toEqual({ od: 0, do: 2 });
     expect(balkon(zPodporami(6.5, [{ x: 0 }, { x: 5 }]))).toEqual({ od: 5, do: 6.5 });
     // 20 cm za podporą to oparcie, a nie balkon.
     expect(balkon(zPodporami(6.2, [{ x: 0 }, { x: 6 }]))).toBeNull();

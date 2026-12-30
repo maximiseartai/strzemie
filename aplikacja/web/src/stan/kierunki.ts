@@ -2,7 +2,7 @@
  * Kierunki obciążeń i dwie płaszczyzny, w których belkę oglądamy: z boku widać zginanie w pionie, z góry zginanie w bok.
  * Zwykła belka ma tylko pierwszą, więc wszystko, co tu powstaje, jest dla niej puste.
  */
-import { obrotBelki, podporaWBok, skladowe, type Analiza, type Obciazenie, type PolaStanu, type Projekt } from '@strzemie/silnik';
+import { obrotBelki, podporaWBok, skladowe, trzymaWBok, type Analiza, type Obciazenie, type PolaStanu, type Projekt } from '@strzemie/silnik';
 import { zapis } from '../format.ts';
 
 /** Skąd patrzymy na belkę. Te same słowa ma kamera. */
@@ -122,8 +122,8 @@ export function rzutBelki(projekt: Projekt, rzut: Rzut): Projekt {
   });
   if (rzut === 'boku') return { ...projekt, obciazenia };
   const podpory = projekt.belka.podpory.flatMap((p) => {
-    const jak = podporaWBok(p);
-    return jak === 'wolna' ? [] : [{ ...p, rodzaj: jak }];
+    const { przesuw, obrot } = podporaWBok(p);
+    return trzymaWBok(p) ? [{ ...p, wiezy: { ...p.wiezy, pion: przesuw, obrot } }] : [];
   });
   return { ...projekt, obciazenia, belka: { ...projekt.belka, podpory } };
 }

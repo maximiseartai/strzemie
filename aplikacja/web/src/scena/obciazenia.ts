@@ -1,6 +1,6 @@
 /** Obciążenia i podpory jako bryły: co i gdzie stoi na belce. Wszystko w metrach, przed ugięciem. */
 import { Matrix4, Vector3 } from 'three';
-import { obrotBelki, podporaWBok, skladowe, type Geometria, type Model, type Obciazenie, type Podpora } from '@strzemie/silnik';
+import { obrotBelki, oparta, skladowe, trzymaWBok, zamocowana, type Geometria, type Model, type Obciazenie, type Podpora } from '@strzemie/silnik';
 import { bezPodpisu } from '../dane/edycja.ts';
 import { zJednostka } from '../format.ts';
 import { katObciazenia, kierunekObciazenia, opisKierunku } from '../stan/kierunki.ts';
@@ -150,15 +150,17 @@ function bezCudzychPasm({ element, miejsca }: Etykieta, pasy: readonly PasObciaz
 }
 
 function dodajPodpore(w: Wyposazenie, model: Model, p: Podpora, H: number): void {
+  // Podpora, która trzyma tylko wzdłuż, niczego nie podpiera.
+  if (!oparta(p) && !zamocowana(p)) return;
   const h = model.geometria.h / 1000;
   const b = model.geometria.pasma[0]!.b / 1000;
   const L = model.projekt.belka.dlugosc;
   const element = w.elementy.length;
   // Po tym shader poznaje podporę i to, że ta się nie przechyla razem z końcem belki.
-  const baza = { kx: p.x, ky: p.rodzaj === 'utwierdzenie' ? -1 : 0, element };
+  const baza = { kx: p.x, ky: zamocowana(p) ? -1 : 0, element };
   const dodajPudlo = (neutralny: boolean, macierz: Matrix4) => w.pudla.push({ ...baza, neutralny, macierz });
 
-  if (p.rodzaj === 'utwierdzenie' && (p.x === 0 || p.x === L)) {
+  if (zamocowana(p) && (p.x === 0 || p.x === L)) {
     const strona = p.x === 0 ? -1 : 1;
     const gr = 0.05 * h;
     const bMax = Math.max(...model.geometria.pasma.map((q) => q.b)) / 1000;
@@ -181,7 +183,7 @@ function dodajPodpore(w: Wyposazenie, model: Model, p: Podpora, H: number): void
   const plytaOd = Math.max(p.x - szer / 2, -0.12 * h);
   const plytaDo = Math.min(p.x + szer / 2, L + 0.12 * h);
   dodajPudlo(false, pudlo((plytaOd + plytaDo) / 2, -plyta / 2, 0, plytaDo - plytaOd, plyta, b * 0.98));
-  if (model.przestrzen?.bok && podporaWBok(p) !== 'wolna') {
+  if (model.przestrzen?.bok && trzymaWBok(p)) {
     // Dwie blachy, między którymi belka nie ma dokąd uciec. Pytanie, czy podpora trzyma w bok, ma tylko belka, która się w bok wygina.
     const wysokosc = 0.16 * h;
     for (const strona of [-1, 1]) {
@@ -189,7 +191,7 @@ function dodajPodpore(w: Wyposazenie, model: Model, p: Podpora, H: number): void
       dodajPudlo(false, pudlo((plytaOd + plytaDo) / 2, wysokosc / 2 - plyta / 2, strona * (z + plyta / 2), plytaDo - plytaOd, wysokosc + plyta, plyta));
     }
   }
-  if (p.rodzaj === 'utwierdzenie') {
+  if (zamocowana(p)) {
     // Utwierdzenie w środku belki: słup sztywno połączony ze spodem i kołnierz na górze.
     dodajPudlo(false, pudlo(p.x, h + plyta / 2, 0, szer, plyta, b * 0.98));
     dodajPudlo(true, pudlo(p.x, (-plyta - H) / 2, 0, szer * 0.9, H - plyta, b * 0.9));
@@ -378,7 +380,7 @@ function dodajObciazenia(w: Wyposazenie, model: Model, { mnoznik, dlugosc }: Wzr
     if (l.wzdluz) {
       const kier = l.wzdluz * Math.sign(o.P || 1);
       const L = belka.dlugosc;
-      const sciana = belka.podpory.some((p) => p.rodzaj === 'utwierdzenie' && p.x === o.x);
+      const sciana = belka.podpory.some((p) => zamocowana(p) && p.x === o.x);
       const naKoncu = (o.x === 0 || o.x === L) && !sciana;
       const zPrzodu = naKoncu ? l.z : model.geometria.szerokoscCalkowita.do / 1000 + 0.08 * U;
       const naZewnatrz = o.x === 0 ? -1 : 1;

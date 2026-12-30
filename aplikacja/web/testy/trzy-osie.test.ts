@@ -87,8 +87,8 @@ describe('rzuty na schemat', () => {
   });
   it('podpora, która nie trzyma w bok, znika z widoku z góry', () => {
     const p = belka([sila({ kat: 90 })]);
-    p.belka = { ...p.belka, podpory: p.belka.podpory.map((s, i) => ({ ...s, wBok: i === 0 ? ('utwierdzenie' as const) : ('wolna' as const) })) };
-    expect(rzutBelki(p, 'gory').belka.podpory.map((s) => [s.id, s.rodzaj])).toEqual([['A', 'utwierdzenie']]);
+    p.belka = { ...p.belka, podpory: p.belka.podpory.map((s, i) => ({ ...s, wBok: i === 0 ? ({ przesuw: 'zablokowany', obrot: 'zablokowany' } as const) : ({ przesuw: 'wolny', obrot: 'wolny' } as const) })) };
+    expect(rzutBelki(p, 'gory').belka.podpory.map((s) => [s.id, s.wiezy.pion, s.wiezy.obrot])).toEqual([['A', 'zablokowany', 'zablokowany']]);
   });
   it('strop trapezowy ma jeden podpis na każdą swoją część', () => {
     const zeStropu = (czesc: 'stale' | 'zmienne') => ({ czesc, strop: { id: 'st' } }) as unknown as NonNullable<Liniowe['zeStropu']>;
@@ -174,7 +174,7 @@ describe('bryła', () => {
     const wBok = belka([sila({ kat: 90 })]);
     expect(blachy(belka([sila({})]))).toEqual([]);
     expect(blachy(wBok)).toEqual([0, 0, 6, 6]);
-    wBok.belka = { ...wBok.belka, podpory: wBok.belka.podpory.map((s, i) => ({ ...s, wBok: i === 0 ? ('utwierdzenie' as const) : ('wolna' as const) })) };
+    wBok.belka = { ...wBok.belka, podpory: wBok.belka.podpory.map((s, i) => ({ ...s, wBok: i === 0 ? ({ przesuw: 'zablokowany', obrot: 'zablokowany' } as const) : ({ przesuw: 'wolny', obrot: 'wolny' } as const) })) };
     expect(blachy(wBok)).toEqual([0, 0]);
   });
   it('belka na spadku ma podniesioną stronę bliższą patrzącemu, a droga w tamtą i z powrotem wraca do punktu', () => {

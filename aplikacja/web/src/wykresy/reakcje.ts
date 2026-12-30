@@ -1,5 +1,5 @@
 /** Reakcje do wymiarowania podpór: najmniejsza i największa ze wszystkich układów obciążeń, a nie z jednego. */
-import { DOMYSLNE, type Analiza, type IdStanu, type Podpora, type Projekt, type ZakresReakcji } from '@strzemie/silnik';
+import { DOMYSLNE, oparta, trzymaWBok, type Analiza, type IdStanu, type Podpora, type Projekt, type ZakresReakcji } from '@strzemie/silnik';
 import type { Wielkosc } from '../format.ts';
 import type { Rzut } from '../stan/kierunki.ts';
 
@@ -26,9 +26,9 @@ export function reakcjePodpor(projekt: Projekt, { obwiednieReakcji }: Pick<Anali
     const w = (s: keyof Analiza['obwiednieReakcji']) => obwiednieReakcji[s].find((r) => r.idPodpory === podpora.id);
     const zakres = w(stan);
     if (!zakres) return [];
-    if (rzut === 'gory') return zakres.bok && podpora.wBok !== 'wolna' ? [{ podpora, zakres: { ...zakres, ...zakres.bok, bok: null }, przytrzymaj: 0, odrywaSie: false }] : [];
+    if (rzut === 'gory') return zakres.bok && trzymaWBok(podpora) ? [{ podpora, zakres: { ...zakres, ...zakres.bok, bok: null }, przytrzymaj: 0, odrywaSie: false }] : [];
     // Utwierdzenie trzyma belkę w obie strony, więc nie może się od niego oderwać.
-    const unosi = podpora.rodzaj === 'utwierdzenie' ? 0 : -Math.min(w('sgn')?.Rmin ?? 0, w('rownowaga')?.Rmin ?? 0);
+    const unosi = !oparta(podpora) ? 0 : -Math.min(w('sgn')?.Rmin ?? 0, w('rownowaga')?.Rmin ?? 0);
     const przytrzymaj = unosi >= PROG ? unosi : 0;
     return [{ podpora, zakres, przytrzymaj, odrywaSie: przytrzymaj - (podpora.kotwa ?? DOMYSLNE.kotwa) >= PROG }];
   });

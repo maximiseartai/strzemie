@@ -42,7 +42,8 @@ export default function WidokProby() {
       if (!aktualne) return;
       if (!proba || powod) ustawBrak({ powod: powod ?? 'Tej belki nie da się zbadać.', grupa: 'obciazenia', przycisk: 'Zmień obciążenia' });
       else if (ruch === 'przerwany') ustawBrak({ powod: 'Belka jest za cienka, żeby policzyć, jak pęka.', grupa: 'przekroj', przycisk: 'Zmień przekrój' });
-      if (!proba || powod || !ruch || ruch === 'przerwany') return;
+      else if (ruch && 'bezRuchu' in ruch) ustawBrak({ powod: ruch.bezRuchu, grupa: 'belka', przycisk: 'Zmień belkę' });
+      if (!proba || powod || !ruch || ruch === 'przerwany' || 'bezRuchu' in ruch) return;
       ustawBrak(null);
       ustawZbadana((poprzednia) => {
         const przystanki = przystankiProby(proba);

@@ -1,6 +1,6 @@
 /** Podpory, reakcje, granice stref strzemion i wymiary podczas ruchu. Wszystko, co leży pod belką. */
 import type { KeyboardEvent, PointerEvent } from 'react';
-import type { Projekt } from '@strzemie/silnik';
+import { rodzajPodpory, RODZAJE_PODPOR, trzyma, zamocowana, type Projekt, type PrzegubBelki } from '@strzemie/silnik';
 import { liczba, zJednostka } from '../format.ts';
 import type { OsX } from '../os-x.ts';
 import { useAnaliza } from '../stan/analiza.ts';
@@ -29,15 +29,14 @@ interface Props {
 
 export function Podpory({ projekt, os, yGora, yDol, pole, zaznaczone, akcje, onZaznacz, onOtworz, onWskaz }: Props) {
   const podpory = podporyOdLewej(projekt);
-  // Belka potrzebuje jednej podpory nieprzesuwnej w poziomie. Jest nią utwierdzenie, a bez niego pierwszy przegub.
-  const nieprzesuwna = podpory.find((p) => p.rodzaj === 'utwierdzenie') ?? podpory[0];
-  // Kto zaznaczył, która podpora trzyma belkę wzdłuż, ma to zobaczyć na rysunku.
-  const nieruchoma = (p: (typeof podpory)[number]) => p.wzdluz ?? p === nieprzesuwna;
-  return podpory.map((p) => {
+  const nieruchoma = (p: (typeof podpory)[number]) => trzyma(p.wiezy.wzdluz);
+  const symbole = podpory.map((p) => {
     const x = os.doPx(Math.min(p.x, os.L));
     const cel: Cel = { co: 'podpora', id: p.id };
     const { min, max } = zakresPolozenia(projekt, cel);
-    const rodzaj = p.rodzaj === 'utwierdzenie' ? 'utwierdzenie' : nieruchoma(p) ? 'przegub' : 'przegub przesuwny';
+    const id = rodzajPodpory(p);
+    const rodzaj = id ? RODZAJE_PODPOR[id].nazwa.toLowerCase() : 'własny zestaw';
+    const lyzwa = zamocowana(p) && !trzyma(p.wiezy.pion);
     const strona = p.x <= 0 ? -1 : p.x >= os.L ? 1 : null;
     const polSzer = ((p.szerokosc / 2000) * (os.doPx(os.L) - os.doPx(0))) / os.L;
     return (
@@ -67,31 +66,48 @@ export function Podpory({ projekt, os, yGora, yDol, pole, zaznaczone, akcje, onZ
         }}
       >
         <rect className={css.pole} x={x - pole / 2} y={yDol - 2} width={pole} height={Math.max(24, pole * 0.8)} />
-        {p.rodzaj === 'utwierdzenie' && strona ? (
+        {zamocowana(p) && strona ? (
           <>
+            {/* Druga kreska: między nimi belka może jechać, przy łyżwie w górę i w dół. */}
+            {lyzwa ? <line className={css.sciana} x1={x - strona * 4} x2={x - strona * 4} y1={yGora - 3} y2={yDol + 3} /> : null}
             <rect className={css.pole} x={x - (strona < 0 ? 16 : 0)} y={yGora - 6} width={16} height={yDol - yGora + 12} />
             <line className={css.sciana} x1={x} x2={x} y1={yGora - 6} y2={yDol + 6} />
             <path className={css.kreskowanie} d={kreskowanieSciany(x + strona, yGora - 5, yDol + 6, strona)} />
           </>
-        ) : p.rodzaj === 'utwierdzenie' ? (
+        ) : zamocowana(p) ? (
           <>
             <path className={css.symbol} d={`M${x - 8} ${yDol + 1}H${x + 8}V${yDol + 10}H${x - 8}Z`} />
             <path className={css.kreskowanie} d={kreskowanie(x - 9, x + 12, yDol + 11, 4)} />
           </>
         ) : (
           <>
-            <path className={css.symbol} d={`M${x} ${yDol + 1}L${x + 7} ${yDol + 11}H${x - 7}Z`} />
+            {typeof p.wiezy.pion === 'object'
+              ? <path className={css.sciana} fill="none" d={`M${x} ${yDol + 1}l5 2l-10 2.5l10 2.5l-5 2v1`} />
+              : <path className={css.symbol} d={`M${x} ${yDol + 1}L${x + 7} ${yDol + 11}H${x - 7}Z`} />}
             {nieruchoma(p)
               ? <path className={css.kreskowanie} d={kreskowanie(x - 9, x + 12, yDol + 12, 4)} />
               : <line className={css.sciana} x1={x - 9} x2={x + 9} y1={yDol + 14.5} y2={yDol + 14.5} />}
           </>
         )}
-        {polSzer > 1 && !(p.rodzaj === 'utwierdzenie' && strona) ? (
+        {polSzer > 1 && !(zamocowana(p) && strona) ? (
           <line className={css.podparcie} x1={x - polSzer} x2={x + polSzer} y1={yDol + 0.5} y2={yDol + 0.5} />
         ) : null}
       </g>
     );
   });
+  return (
+    <>
+      {symbole}
+      {(projekt.belka.przeguby ?? []).map((g) => <Polaczenie key={g.id} g={g} x={os.doPx(Math.min(g.x, os.L))} yGora={yGora} yDol={yDol} />)}
+    </>
+  );
+}
+
+/** Kółko tam, gdzie części się obracają, a dwie kreski tam, gdzie się tylko przesuwają. */
+function Polaczenie({ g: { zwalnia }, x, yGora, yDol }: { g: PrzegubBelki; x: number; yGora: number; yDol: number }) {
+  const y = (yGora + yDol) / 2;
+  if (zwalnia.obrot) return <circle className={css.symbol} cx={x} cy={y} r={4} pointerEvents="none" />;
+  return <path className={css.sciana} pointerEvents="none" d={zwalnia.pion ? `M${x - 2} ${yGora - 3}V${yDol + 3}M${x + 2} ${yGora - 3}V${yDol + 3}` : `M${x - 6} ${y - 3}h12M${x - 6} ${y + 3}h12`} />;
 }
 
 /** Od najpełniejszego napisu do najkrótszego. Stoi pierwszy, który się mieści. */

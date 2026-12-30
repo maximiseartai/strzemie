@@ -4,7 +4,7 @@
  * tylko w granicach belki. Dlatego belki nie da się zgubić.
  */
 import { Box3, MathUtils, Matrix4, type PerspectiveCamera, Vector3 } from 'three';
-import type { Model } from '@strzemie/silnik';
+import { zamocowana, type Model } from '@strzemie/silnik';
 import type { StanObrazu } from './most.ts';
 import { modul, rozstawWyposazenie, szczytObciazen, wysokoscPodpor } from './obciazenia.ts';
 import { odksztalc, przechyl } from './wskazanie.ts';
@@ -117,7 +117,7 @@ export function obiektZBelki(model: Model, podloga = wysokoscPodpor(model), dwaK
   const h = model.geometria.h / 1000;
   const b = szerokoscBelki(model);
   // Ściana, w której belka jest utwierdzona, sięga dalej niż podpora.
-  const zaKoncem = (x: number) => (podpory.some((p) => p.rodzaj === 'utwierdzenie' && p.x === x) ? 0.65 : 0.2) * h;
+  const zaKoncem = (x: number) => (podpory.some((p) => zamocowana(p) && p.x === x) ? 0.65 : 0.2) * h;
   const glowne = pudlo(-zaKoncem(0), L + zaKoncem(L), -podloga, szczytObciazen(model), b / 2);
   const { elementy, pudla } = rozstawWyposazenie(model, podloga);
   const kostka = naroza(pudlo(-0.5, 0.5, -0.5, 0.5, 0.5));
@@ -241,7 +241,7 @@ export function katyWidoku(widok: IdWidoku, model: Model, { szer, wys, lewo, pra
       const najdalej = MathUtils.clamp(26 + (1.6 * L) / modul(model) - 13 * (wolna / wys - 1.6), 28, 68);
       // Ściana przy prawym końcu zasłania to, co jest tuż za nią, a tam belka pęka najczęściej. Im bardziej z boku patrzymy, tym mniej zasłania.
       // Z wyższego miejsca smukła belka nie jest już kreską, a patrząc wzdłuż niej nie widać, w którą stronę wychodzi wykres w bok.
-      const sciana = podpory.some((p) => p.rodzaj === 'utwierdzenie' && p.x === L);
+      const sciana = podpory.some((p) => zamocowana(p) && p.x === L);
       const obrot = sciana ? Math.min(najdalej, 30) : dwaKierunki ? Math.min(najdalej, 40) : najdalej;
       // Obciążenie przed belką z góry wygląda, jakby wisiało na jej boku. Z niskiego punktu widać je nad nią.
       const przedBelka = model.projekt.obciazenia.some((o) => (o.rodzaj === 'sila' || o.rodzaj === 'liniowe') && o.mimosrod > 500 * szerokoscBelki(model));

@@ -1,5 +1,5 @@
 /** Położenie wszystkiego, co jest na rysunku prętów. Ten sam układ służy ekranowi, kartce i podglądowi propozycji. */
-import { odLewejNaPrzekroju, type GrupaPretow, type Model, type Wykaz } from '@strzemie/silnik';
+import { odLewejNaPrzekroju, oparta, zamocowana, type GrupaPretow, type Model, type Wykaz } from '@strzemie/silnik';
 
 type UlozonyPret = Wykaz['prety'][number];
 export type Sekcja = Model['sekcje'][number];
@@ -56,9 +56,9 @@ const kolejnosc: Record<GrupaPretow['polozenie'], number> = { gora: 0, bok: 1, d
 /** Beton leży na całej szerokości podpory, a ściana stoi poza belką, m. */
 function zasieg({ projekt: { belka } }: Model, { prety }: Pick<Wykaz, 'prety'>): { beton: UkladWidoku['beton']; od: number; do: number } {
   const { dlugosc: L, podpory } = belka;
-  const naKoncu = (x: number, rodzaj: 'przegubowa' | 'utwierdzenie') => podpory.filter((p) => p.rodzaj === rodzaj && Math.abs(p.x - x) < 1e-6);
-  const oparcie = (x: number) => Math.max(0, ...naKoncu(x, 'przegubowa').map((p) => p.szerokosc / 2000));
-  const sciana = (x: number) => Math.max(0, ...naKoncu(x, 'utwierdzenie').map(gruboscSciany));
+  const naKoncu = (x: number, jaka: typeof oparta) => podpory.filter((p) => jaka(p) && Math.abs(p.x - x) < 1e-6);
+  const oparcie = (x: number) => Math.max(0, ...naKoncu(x, oparta).map((p) => p.szerokosc / 2000));
+  const sciana = (x: number) => Math.max(0, ...naKoncu(x, zamocowana).map(gruboscSciany));
   const beton = { od: -oparcie(0), do: L + oparcie(L) };
   return {
     beton, od: Math.min(beton.od, -sciana(0), ...prety.map((p) => p.odX)), do: Math.max(beton.do, L + sciana(L), ...prety.map((p) => p.doX)),

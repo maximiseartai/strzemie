@@ -80,11 +80,11 @@ export function zdanie(p: Extract<Porownanie, { zna: true }>, belekWTescie: numb
 // --- Czego algorytm nie zna ---
 
 function czegoNieZna(projekt: Projekt): string | null {
-  const { belka: { dlugosc, podpory }, przekroj, materialy: m, srodowisko: s, parametry: p, obciazenia } = projekt;
+  const { belka: { dlugosc, podpory, przeguby }, przekroj, materialy: m, srodowisko: s, parametry: p, obciazenia } = projekt;
   const [a, b] = [...podpory].sort((q, r) => q.x - r.x);
   const w = WZORCOWY;
   if (przekroj.ksztalt !== 'prostokat') return 'Szybki algorytm zna tylko belki o przekroju prostokątnym.';
-  if (podpory.length !== 2 || podpory.some((q) => q.rodzaj !== 'przegubowa') || a!.x > 1e-6 || b!.x < dlugosc - 1e-6) return 'Szybki algorytm zna tylko belki oparte swobodnie na obu końcach.';
+  if (podpory.length !== 2 || przeguby?.length || podpory.some((q) => q.wiezy.pion !== 'zablokowany' || q.wiezy.obrot !== 'wolny') || a!.x > 1e-6 || b!.x < dlugosc - 1e-6) return 'Szybki algorytm zna tylko belki oparte swobodnie na obu końcach.';
   if (przestrzenBelki(projekt) || !obciazenia.every(wDol)) return 'Szybki algorytm zna tylko siły i obciążenia rozłożone, które działają prosto w dół.';
   if (obciazenia.some((o) => o.dzialanie === 'wyjatkowe')) return 'Szybki algorytm nie zna obciążeń wyjątkowych.';
   if ([m.stalPodluzna, m.stalStrzemion].some((g) => stalGatunku(g).fyk !== 500)) return 'Szybki algorytm zna tylko stal o granicy plastyczności 500 MPa.';

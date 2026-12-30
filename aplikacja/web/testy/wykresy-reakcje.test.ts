@@ -1,9 +1,9 @@
 import { expect, it } from 'vitest';
-import { analizuj, nowyProjekt, type Obciazenie, type Podpora, type Projekt } from '@strzemie/silnik';
+import { RODZAJE_PODPOR, analizuj, nowyProjekt, type Obciazenie, type Podpora, type Projekt } from '@strzemie/silnik';
 import { reakcjePodpor, skladoweReakcji, stanReakcji } from '../src/wykresy/reakcje.ts';
 import { daneNajwiekszegoUgiecia } from '../src/wykresy/serie.ts';
 
-const podpora = (id: string, x: number, z: Partial<Podpora> = {}): Podpora => ({ id, x, rodzaj: 'przegubowa', blokujeSkrecanie: true, szerokosc: 250, osiadanie: 0, ...z });
+const podpora = (id: string, x: number, z: Partial<Podpora> = {}): Podpora => ({ id, x, wiezy: RODZAJE_PODPOR.przegubowaPrzesuwna.wiezy, blokujeSkrecanie: true, szerokosc: 250, osiadanie: 0, ...z });
 const q = (dzialanie: 'G' | 'A', wartosc: number, L: number): Obciazenie => ({ id: dzialanie, nazwa: dzialanie, dzialanie, rodzaj: 'liniowe', x1: 0, x2: L, q1: wartosc, q2: wartosc, mimosrod: 0 });
 const belka = (L: number, podpory: Podpora[], obciazenia: Obciazenie[]): Projekt => ({
   ...nowyProjekt(), ciezarWlasny: false, belka: { dlugosc: L, podpory }, obciazenia,
@@ -40,7 +40,7 @@ it('kotwa o dostatecznej sile zamyka sprawę, a za słaba nie', () => {
 });
 
 it('utwierdzenie trzyma belkę w górę, więc nic się od niego nie odrywa, i ma moment', () => {
-  const p = belka(8, [podpora('A', 0, { rodzaj: 'utwierdzenie' }), podpora('B', 2), podpora('C', 8)], [{ ...q('A', 10, 8), x1: 2 } as Obciazenie]);
+  const p = belka(8, [podpora('A', 0, { wiezy: RODZAJE_PODPOR.utwierdzenie.wiezy }), podpora('B', 2), podpora('C', 8)], [{ ...q('A', 10, 8), x1: 2 } as Obciazenie]);
   const [a] = reakcjePodpor(p, analiza(p), 'sgn');
   expect(a!.zakres.Rmin).toBeLessThan(0);
   expect(a).toMatchObject({ przytrzymaj: 0, odrywaSie: false });

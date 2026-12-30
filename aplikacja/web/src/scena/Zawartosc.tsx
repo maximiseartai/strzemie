@@ -2,7 +2,7 @@
 import { memo, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import { BufferAttribute, BufferGeometry, type Group, InstancedBufferAttribute, InstancedMesh, LineSegments, type Material, Matrix4, Mesh, PlaneGeometry, Scene, ShaderMaterial, type Vector3 } from 'three';
-import type { AnalizaPozarowa, Model, StanPrzekroju } from '@strzemie/silnik';
+import { zamocowana, type AnalizaPozarowa, type Model, type StanPrzekroju } from '@strzemie/silnik';
 import type { Pokaz } from '../stan/pokaz.ts';
 import type { IdMapy } from '../stan/widok.ts';
 import { naHex } from '../ui/kolor.ts';
@@ -451,7 +451,7 @@ const Cien = memo(function Cien({ model, zasoby, podloga: H }: { model: Model; z
   useLayoutEffect(() => {
     uIleStop.value = podpory.length;
     podpory.forEach((p, i) => {
-      const naKoncu = p.rodzaj === 'utwierdzenie' && (p.x === 0 || p.x === L);
+      const naKoncu = zamocowana(p) && (p.x === 0 || p.x === L);
       const stopa: Vector3 = uStopy.value[i]!;
       if (naKoncu) stopa.set(p.x + (p.x === 0 ? -1 : 1) * 0.35 * h, 0.3 * h, b + 0.2 * h);
       else stopa.set(p.x, Math.max(p.szerokosc / 2000, 0.16 * h), 0.55 * (model.geometria.pasma[0]!.b / 1000));

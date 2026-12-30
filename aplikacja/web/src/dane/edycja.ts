@@ -1,6 +1,6 @@
 /** Zmiany belki wykonywane z panelu danych. Każda zwraca projekt zgodny ze schematem, więc zapis nigdy go nie odrzuci. */
 import {
-  zaokraglijX, type GrupaPretow, type Obciazenie, type Podpora, type Projekt, type RodzajObciazenia, type StrefaStrzemion, type Strop,
+  RODZAJE_PODPOR, zaokraglijX, type GrupaPretow, type Obciazenie, type Podpora, type Projekt, type RodzajObciazenia, type StrefaStrzemion, type Strop,
 } from '@strzemie/silnik';
 import { cofnij, useProjekt, zakonczGest, zmienProjekt } from '../stan/projekt.ts';
 import { zaznacz, type Zaznaczenie } from '../stan/widok.ts';
@@ -64,11 +64,14 @@ export function zmienDlugosc(p: Projekt, nowa: number): Projekt {
   };
   const podpory = p.belka.podpory.map((s) => ({ ...s, x: punkt(s.x) }));
   const ostatnia = p.belka.podpory.findIndex((s) => naKoncu(s.x));
+  // Przegub poza skróconą belką niczego już nie łączy.
+  const przeguby = p.belka.przeguby?.filter((g) => zaokraglijX(g.x) < zaokraglijX(nowa));
   return {
     ...p,
     belka: {
       ...p.belka,
       dlugosc: nowa,
+      ...(przeguby && { przeguby }),
       // Dwie podpory w jednym miejscu to jedna podpora. Zostaje ta, która była na końcu.
       podpory: zLiterami(podpory.filter((s, i) => i === ostatnia
         || (podpory.findIndex((inna) => inna.x === s.x) === i && !(ostatnia >= 0 && s.x === nowa)))),
@@ -232,7 +235,7 @@ export function dodajPodpore(p: Projekt): { projekt: Projekt; id: string } {
   // Wolny koniec podpieramy na samym końcu, a nie w połowie wspornika.
   odcinki.push({ x: 0, dl: miejsca[0]! * 2 }, { x: L, dl: (L - miejsca.at(-1)!) * 2 });
   const { x } = odcinki.reduce((a, b) => (b.dl > a.dl ? b : a));
-  const nowa: Podpora = { id: 'nowa', x: doCentymetra(x), rodzaj: 'przegubowa', blokujeSkrecanie: true, szerokosc: 250, osiadanie: 0 };
+  const nowa: Podpora = { id: 'nowa', x: doCentymetra(x), wiezy: RODZAJE_PODPOR.przegubowaPrzesuwna.wiezy, blokujeSkrecanie: true, szerokosc: 250, osiadanie: 0 };
   const nowe = zLiterami([...podpory, nowa]);
   return { projekt: { ...p, belka: { ...p.belka, podpory: nowe } }, id: nowe.find((s) => s.x === nowa.x)!.id };
 }

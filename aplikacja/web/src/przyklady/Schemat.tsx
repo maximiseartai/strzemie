@@ -1,5 +1,5 @@
 /** Nieruchomy rysunek belki z podporami i obciążeniami. Galeria pokazuje go bez podpisów, notka z podpisami, wymiarami i zbrojeniem. */
-import { geometriaPrzekroju, miejscaStrzemion, rozmiescPrety, zbudujModel, type Obciazenie, type Projekt } from '@strzemie/silnik';
+import { geometriaPrzekroju, miejscaStrzemion, rozmiescPrety, zamocowana, zbudujModel, type Obciazenie, type Projekt } from '@strzemie/silnik';
 import { liczba, zJednostka } from '../format.ts';
 import { utworzOsX, type OsX } from '../os-x.ts';
 import { PISMO, szerokoscTekstu } from '../ui/etykiety.ts';
@@ -79,7 +79,7 @@ export function Schemat({ projekt, szerokosc, podpis, prostopadle = [], zGory = 
       ))}
       {punktowe.map((o) => <Sila key={o.id} o={o} os={os} yOgon={yOgon} yGora={yGora} h={h} />)}
       {podpory.map((p) => (
-        <Podpora key={p.id} x={os.doPx(p.x)} yGora={yGora} yDol={yDol} strona={p.rodzaj === 'przegubowa' ? null : p.x <= 0 ? -1 : p.x >= L ? 1 : 0} />
+        <Podpora key={p.id} x={os.doPx(p.x)} yGora={yGora} yDol={yDol} strona={!zamocowana(p) ? null : p.x <= 0 ? -1 : p.x >= L ? 1 : 0} />
       ))}
       {pasma.map(({ o, srodek }, i) => (podpis && tor >= 14 ? (
         <text key={o.id} className={css.podpis} x={srodek} y={yGora - tory[i]! * tor - tor / 2 + 4}>{tekst(o)}</text>

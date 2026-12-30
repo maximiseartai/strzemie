@@ -1,5 +1,5 @@
 /** Próba do zniszczenia i ruch pękającej belki poza głównym wątkiem: razem do 0,2 s, a obraz ma się w tym czasie ruszać. */
-import { nosnoscProby, probaModelu, ruchZniszczenia, zbudujModel, type Model, type Proba, type Projekt, type PrzebiegZniszczenia } from '@strzemie/silnik';
+import { bezRuchu, nosnoscProby, probaModelu, ruchZniszczenia, zbudujModel, type Model, type Proba, type Projekt, type PrzebiegZniszczenia } from '@strzemie/silnik';
 import { siatkiRozpadu, type SiatkiRozpadu } from '../scena/rozpad-siatki.ts';
 import { probaPodCiezarem } from './wlasny-ciezar.ts';
 
@@ -15,11 +15,16 @@ export type Zlecenie =
 export type Wiadomosc =
   | { co: 'nosnosc'; mnoznik: number | null; koniec: true }
   | { co: 'proba'; proba: Proba | null; powod: string | null; koniec: boolean }
-  | { co: 'ruch'; ruch: RuchBelki; koniec: true };
+  | { co: 'ruch'; ruch: RuchBelki | BezRuchu; koniec: true };
 
 export interface RuchBelki {
   przebieg: PrzebiegZniszczenia;
   siatki: SiatkiRozpadu;
+}
+
+/** Belka pęka, ale silnik nie umie pokazać jak, i mówi dlaczego. */
+export interface BezRuchu {
+  bezRuchu: string;
 }
 
 /** Tablice przechodzą między wątkami bez kopiowania. Ta sama tablica bywa w wyniku kilka razy. */
@@ -29,7 +34,9 @@ function bufory(v: unknown, zebrane = new Set<ArrayBuffer>()): Set<ArrayBuffer> 
   return zebrane;
 }
 
-function policzRuch(model: Model, proba: Proba): RuchBelki {
+function policzRuch(model: Model, proba: Proba): RuchBelki | BezRuchu {
+  const powod = bezRuchu(model);
+  if (powod) return { bezRuchu: powod };
   const przebieg = ruchZniszczenia(model, proba);
   return { przebieg, siatki: siatkiRozpadu(model, przebieg) };
 }

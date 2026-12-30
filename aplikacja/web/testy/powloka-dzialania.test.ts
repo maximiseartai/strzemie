@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { analizuj, nowyProjekt, PRZYKLADY, projektStartowy, zapasBelki, type Obciazenie, type Podpora, type Projekt, type Sprawdzenie } from '@strzemie/silnik';
+import { RODZAJE_PODPOR, analizuj, nowyProjekt, PRZYKLADY, projektStartowy, zapasBelki, type Obciazenie, type Podpora, type Projekt, type Sprawdzenie } from '@strzemie/silnik';
 import { dlugoscZaLicem as wedlugSilnika } from '../../../pakiety/silnik/src/sgn/zakotwienie-podpory.ts';
 import { dlugoscZaLicem } from '../src/dane/opisy.ts';
 import { coZmienic, maDzialanie, przyczyna } from '../src/powloka/dzialania.ts';
@@ -12,7 +12,7 @@ const wynik = (p: Projekt) => {
   return w;
 };
 const policz = (p: Projekt) => wynik(p).analiza;
-const podpora = (id: string, x: number, z: Partial<Podpora> = {}): Podpora => ({ id, x, rodzaj: 'przegubowa', blokujeSkrecanie: true, szerokosc: 250, osiadanie: 0, ...z });
+const podpora = (id: string, x: number, z: Partial<Podpora> = {}): Podpora => ({ id, x, wiezy: RODZAJE_PODPOR.przegubowaPrzesuwna.wiezy, blokujeSkrecanie: true, szerokosc: 250, osiadanie: 0, ...z });
 const liniowe = (dzialanie: Obciazenie['dzialanie'], q: number, L: number): Obciazenie => ({ id: `q-${dzialanie}`, nazwa: `q ${dzialanie}`, dzialanie, rodzaj: 'liniowe', x1: 0, x2: L, q1: q, q2: q, mimosrod: 0 });
 function belka(L: number, podpory: Podpora[], obciazenia: Obciazenie[], z: Partial<Projekt> = {}): Projekt {
   const p = nowyProjekt();

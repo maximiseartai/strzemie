@@ -1,5 +1,7 @@
 /** Zdania i zestawienia notki. Zależą tylko od projektu i jego analizy. */
-import { betonZBadan, DOMYSLNE, sciankiNaBelce, TABELA_ODDZIALYWAN, type Analiza, type BetonZBadan, type Projekt, type Sprawdzenie, type Zapas } from '@strzemie/silnik';
+import {
+  betonZBadan, DOMYSLNE, oparta, RODZAJE_PODPOR, RODZAJE_PRZEGUBOW, rodzajPodpory, rodzajPrzegubu, sciankiNaBelce, TABELA_ODDZIALYWAN, trzyma, type Analiza, type BetonZBadan, type Projekt, type Sprawdzenie, type Zapas, type Podpora, type PrzegubBelki,
+} from '@strzemie/silnik';
 import { dlugoscZaLicem } from '../dane/opisy.ts';
 import { liczba, wykorzystanie, zapis, zJednostka } from '../format.ts';
 import { gdzie, przyczyna } from '../powloka/dzialania.ts';
@@ -91,11 +93,24 @@ export function danePrzyjete(projekt: Projekt): DanaPrzyjeta[] {
     ...podpory.flatMap((p): DanaPrzyjeta[] => [
       ...(Math.min(p.x, L - p.x) <= p.szerokosc / 2000
         ? [{ nazwa: `Pręty za licem podpory ${p.id}`, wartosc: mm(dlugoscZaLicem(p, zbrojenie.otulina)), podana: p.zakotwienie !== undefined }] : []),
-      ...(p.wBok ? [{ nazwa: `Podpora ${p.id} w bok`, wartosc: { przegubowa: 'przegubowa', utwierdzenie: 'utwierdzenie', wolna: 'nie trzyma' }[p.wBok], podana: true }] : []),
-      ...(p.wzdluz !== undefined ? [{ nazwa: `Podpora ${p.id} wzdłuż belki`, wartosc: p.wzdluz ? 'trzyma' : 'nie trzyma', podana: true }] : []),
-      ...(p.rodzaj === 'przegubowa' && p.kotwa ? [{ nazwa: `Kotwa na podporze ${p.id}`, wartosc: zJednostka(p.kotwa, 'sila'), podana: true }] : []),
+      { nazwa: `Podpora ${p.id}`, wartosc: opisWiezow(p), podana: true },
+      ...(p.wBok ? [{ nazwa: `Podpora ${p.id} w bok`, wartosc: trzyma(p.wBok.obrot) ? 'utwierdzenie' : trzyma(p.wBok.przesuw) ? 'przegubowa' : 'nie trzyma', podana: true }] : []),
+      ...(oparta(p) && p.kotwa ? [{ nazwa: `Kotwa na podporze ${p.id}`, wartosc: zJednostka(p.kotwa, 'sila'), podana: true }] : []),
     ]),
+    ...(belka.przeguby ?? []).map((g): DanaPrzyjeta => ({ nazwa: `Połączenie w ${zJednostka(g.x, 'polozenie')}`, wartosc: nazwaPrzegubu(g), podana: true })),
   ];
+}
+
+const nazwaPrzegubu = (g: PrzegubBelki): string => {
+  const rodzaj = rodzajPrzegubu(g);
+  return rodzaj ? RODZAJE_PRZEGUBOW[rodzaj].nazwa.toLowerCase() : 'przecięcie';
+};
+
+/** Nazwa podpory, a przy sprężystej także jej sztywność. */
+function opisWiezow({ wiezy }: Podpora): string {
+  const rodzaj = rodzajPodpory({ wiezy });
+  const sprezyny = [typeof wiezy.pion === 'object' ? `${zapis(wiezy.pion.sztywnosc, 0)} kN/m` : '', typeof wiezy.obrot === 'object' ? `${zapis(wiezy.obrot.sztywnosc, 0)} kNm/rad` : ''].filter(Boolean);
+  return [rodzaj ? RODZAJE_PODPOR[rodzaj].nazwa.toLowerCase() : 'własny zestaw więzi', ...sprezyny].join(', ');
 }
 
 /** Warunki, które decydują o belce: najbardziej wykorzystany w nośności i w użytkowalności, każdy przekroczony i każde pytanie. */

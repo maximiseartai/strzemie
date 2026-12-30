@@ -1,6 +1,6 @@
 /** Belka z boku z wyciągniętymi prętami i jej przekroje. Pręt i pozycja w wykazie wskazują się nawzajem. */
 import type { ReactNode } from 'react';
-import type { Model, Pozycja, Wykaz } from '@strzemie/silnik';
+import { oparta, zamocowana, type Model, type Pozycja, type Wykaz } from '@strzemie/silnik';
 import { zapis, zJednostka } from '../format.ts';
 import { PISMO, rozsun, szerokoscTekstu } from '../ui/etykiety.ts';
 import css from './prety.module.css';
@@ -56,7 +56,8 @@ export function Widok({ model, wykaz, u, przekroje = [], wskazywanie, zmienione 
       {otwor ? <path className={css.ukryta} d={poziomy(otwor)} /> : null}
       {podpory.map((p) => {
         const wLewo = p.x < L / 2;
-        if (p.rodzaj === 'przegubowa') {
+        if (!oparta(p) && !zamocowana(p)) return null;
+        if (oparta(p)) {
           const pol = Math.max(p.szerokosc, 100) / 2000;
           return <rect key={p.id} className={css.podpora} x={x(p.x - pol)} y={y(0)} width={x(2 * pol) - x(0)} height={PODPORA} />;
         }

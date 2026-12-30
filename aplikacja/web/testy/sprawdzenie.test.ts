@@ -3,7 +3,7 @@ import { resolve } from 'node:path';
 import { createElement, type ReactElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
-import { analizuj, nowyProjekt, zProjekt, type Projekt } from '@strzemie/silnik';
+import { RODZAJE_PODPOR, analizuj, nowyProjekt, zProjekt, type Projekt } from '@strzemie/silnik';
 import { DANE } from '../src/sprawdzenie/dane.ts';
 import Sprawdzenie from '../src/sprawdzenie/index.tsx';
 import { Belki, GrupyBelek } from '../src/sprawdzenie/Laboratoria.tsx';
@@ -149,7 +149,7 @@ describe('podobne belki', () => {
 
   it('wspornik z siłą na końcu: a = L, liczą się górne pręty', () => {
     const w = zmierz((p) => {
-      p.belka = { dlugosc: 2, podpory: [{ ...p.belka.podpory[0]!, rodzaj: 'utwierdzenie' }] };
+      p.belka = { dlugosc: 2, podpory: [{ ...p.belka.podpory[0]!, wiezy: RODZAJE_PODPOR.utwierdzenie.wiezy }] };
       p.zbrojenie.prety = [{ id: 'g', polozenie: 'gora', warstwa: 1, liczba: 4, srednica: 16, odX: 0, doX: 2 }];
       p.zbrojenie.strzemiona = [{ id: 's', odX: 0, doX: 2, srednica: 8, ramiona: 2, rozstaw: 100 }];
       p.ciezarWlasny = false;

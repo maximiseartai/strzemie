@@ -4,7 +4,7 @@ import { resolve } from 'node:path';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
-import { nowyProjekt, projektStartowy, PRZEKROJE_DOMYSLNE, type Obciazenie, type Projekt } from '@strzemie/silnik';
+import { RODZAJE_PODPOR, nowyProjekt, projektStartowy, PRZEKROJE_DOMYSLNE, type Obciazenie, type Projekt } from '@strzemie/silnik';
 import { ALGORYTMY, szacuj } from '@strzemie/uproszczony';
 import { jsonNaZestaw, rekordNaProjekt } from '@strzemie/zestaw';
 import dane from '../src/algorytm/dane.json';
@@ -65,7 +65,7 @@ describe('belka, której algorytm nie zna, dostaje jedno zdanie', () => {
   it.each<[string, Projekt, RegExp]>([
     ['dwuteownik', { ...START, przekroj: PRZEKROJE_DOMYSLNE.dwuteowy }, /prostokątnym/],
     ['za wysoka', zWymiarami(300, 900), /od 300 do 800 mm, a ta ma 900 mm/],
-    ['wspornik', { ...START, belka: { ...START.belka, podpory: [{ ...START.belka.podpory[0]!, rodzaj: 'utwierdzenie' }] } }, /oparte swobodnie/],
+    ['wspornik', { ...START, belka: { ...START.belka, podpory: [{ ...START.belka.podpory[0]!, wiezy: RODZAJE_PODPOR.utwierdzenie.wiezy }] } }, /oparte swobodnie/],
     ['siła z boku', zObciazeniem({ kat: 90 }), /prosto w dół/],
     ['siła w górę', zObciazeniem({ P: -5 }), /prosto w dół/],
     ['obciążenie wyjątkowe', zObciazeniem({ dzialanie: 'wyjatkowe' }), /wyjątkowych/],

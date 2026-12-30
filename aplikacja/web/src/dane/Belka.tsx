@@ -1,5 +1,7 @@
 import { memo } from 'react';
-import { DOMYSLNE, podporyWzdluz, type Podpora } from '@strzemie/silnik';
+import {
+  DOMYSLNE, oparta, rodzajPodpory, RODZAJE_PODPOR, trzyma, type IdRodzajuPodpory, type Podpora, type RodzajPodpory,
+} from '@strzemie/silnik';
 import { liczba, zJednostka } from '../format.ts';
 import { useAnaliza } from '../stan/analiza.ts';
 import { useProjekt } from '../stan/projekt.ts';
@@ -10,10 +12,14 @@ import { dlugoscZaLicem } from './opisy.ts';
 import { Element, Liczba, Pole, PoleWyboru, Wiecej, Zaznacznik, ZPowrotem, useZaznaczony } from './pola.tsx';
 import css from './dane.module.css';
 
-const RODZAJE = [
-  { wartosc: 'przegubowa', etykieta: 'Przegubowa' },
-  { wartosc: 'utwierdzenie', etykieta: 'Utwierdzenie' },
-] as const;
+const RODZAJE = (Object.keys(RODZAJE_PODPOR) as IdRodzajuPodpory[]).map((wartosc) => {
+  const { nazwa, ...r }: RodzajPodpory = RODZAJE_PODPOR[wartosc];
+  return { wartosc, etykieta: nazwa, ...(r.inaczej && { opis: r.inaczej }) };
+});
+const W_BOK = {
+  przegubowa: { przesuw: 'zablokowany', obrot: 'wolny' }, utwierdzenie: { przesuw: 'zablokowany', obrot: 'zablokowany' }, wolna: { przesuw: 'wolny', obrot: 'wolny' },
+} as const satisfies Record<string, Podpora['wBok']>;
+const jakWBok = ({ przesuw, obrot }: NonNullable<Podpora['wBok']>): keyof typeof W_BOK => (trzyma(obrot) ? 'utwierdzenie' : trzyma(przesuw) ? 'przegubowa' : 'wolna');
 
 export default function Belka() {
   const { dlugosc, podpory } = useProjekt((s) => s.projekt.belka);
@@ -86,7 +92,7 @@ const WierszPodpory = memo(function WierszPodpory({ s, nr, zaznaczony, jedyna }:
       zaznaczony={zaznaczony}
       miejsce={`belka.podpory.${nr}`}
       nazwa={`Podpora ${s.id}`}
-      opis={`Podpora ${s.id}, ${s.rodzaj}`}
+      opis={`Podpora ${s.id}, ${nazwaRodzaju(s)}`}
       pola={<Liczba nazwa={`Położenie podpory ${s.id}`} jednostka="m" bezJednostki wartosc={s.x} miejsca={2} krok={0.05} krokDuzy={0.5} min={min} max={max} onZmiana={(x) => edytuj(`podpora:${s.id}:x`, zmienPodpore(s.id, { x }))} />}
       usunNazwa={jedyna ? null : 'Usuń podporę'}
     >
@@ -99,12 +105,17 @@ function SzczegolyPodpory({ s }: { s: Podpora }) {
   const otulina = useProjekt((st) => st.projekt.zbrojenie.otulina);
   // Pręty kotwi się w podporze tylko tam, gdzie belka się kończy.
   const skrajna = useProjekt(({ projekt: { belka } }) => Math.min(s.x, belka.dlugosc - s.x) <= s.szerokosc / 2000);
-  const wzdluz = useProjekt(({ projekt }) => podporyWzdluz(projekt).some((i) => projekt.belka.podpory[i]!.id === s.id));
+  const rodzaj = rodzajPodpory(s);
   const zmien = (pole: string, z: Partial<Podpora>) => edytuj(`podpora:${s.id}:${pole}`, zmienPodpore(s.id, z));
   const wroc = (klucz: 'zakotwienie' | 'kotwa' | 'wBok') => zmienRaz((p) => ({ ...p, belka: { ...p.belka, podpory: p.belka.podpory.map((q) => (q.id === s.id ? bez(q, klucz) : q)) } }));
   return (
     <>
-      <PoleWyboru nazwa="Rodzaj" wartosc={s.rodzaj} opcje={RODZAJE} onZmiana={(rodzaj) => zmienRaz(zmienPodpore(s.id, { rodzaj }))} />
+      <PoleWyboru
+        nazwa="Rodzaj" wartosc={rodzaj ?? 'wlasny'} opcje={rodzaj ? RODZAJE : [...RODZAJE, { wartosc: 'wlasny', etykieta: 'Własny zestaw' }]}
+        onZmiana={(v) => { if (v !== 'wlasny') zmienRaz(zmienPodpore(s.id, { wiezy: RODZAJE_PODPOR[v].wiezy })); }}
+      />
+      <Sztywnosc s={s} ruch="pion" nazwa="Sztywność" jednostka="kN/m" />
+      <Sztywnosc s={s} ruch="obrot" nazwa="Sztywność na obrót" jednostka="kNm/rad" />
       <Pole nazwa="Szerokość oparcia" jednostka="mm" wartosc={s.szerokosc} miejsca={0} krok={10} min={0} max={2000} uwagi="podpora.szerokosc" onZmiana={(szerokosc) => zmien('szerokosc', { szerokosc })} />
       <Reakcja id={s.id} />
       <Wiecej pola={['podpora.zakotwienie', 'podpora.kotwa']}>
@@ -116,7 +127,7 @@ function SzczegolyPodpory({ s }: { s: Podpora }) {
             />
           </ZPowrotem>
         ) : null}
-        {s.rodzaj === 'przegubowa' ? (
+        {oparta(s) ? (
           <ZPowrotem zmienione={s.kotwa !== undefined} domyslna="bez kotwy" onPowrot={() => wroc('kotwa')}>
             <Pole
               nazwa={<Dymek tresc="Obliczeniowa siła, którą kotwa przytrzyma belkę, gdy ta chce się unieść."><span>Kotwa trzyma</span></Dymek>} jednostka="kN" uwagi="podpora.kotwa"
@@ -126,14 +137,31 @@ function SzczegolyPodpory({ s }: { s: Podpora }) {
         ) : null}
         <Pole nazwa="Osiadanie" jednostka="mm" wartosc={s.osiadanie} miejsca={1} krok={1} min={-200} max={200} onZmiana={(osiadanie) => zmien('osiadanie', { osiadanie })} />
         <PoleWyboru
-          nazwa="W bok" wartosc={s.wBok ?? 'jak'}
+          nazwa="W bok" wartosc={s.wBok ? jakWBok(s.wBok) : 'jak'}
           opcje={[{ wartosc: 'jak', etykieta: 'Jak w pionie' }, { wartosc: 'przegubowa', etykieta: 'Przegubowa' }, { wartosc: 'utwierdzenie', etykieta: 'Utwierdzenie' }, { wartosc: 'wolna', etykieta: 'Nie trzyma' }]}
-          onZmiana={(v) => (v === 'jak' ? wroc('wBok') : zmienRaz(zmienPodpore(s.id, { wBok: v })))}
+          onZmiana={(v) => (v === 'jak' ? wroc('wBok') : zmienRaz(zmienPodpore(s.id, { wBok: W_BOK[v] })))}
         />
-        <Zaznacznik nazwa="Trzyma wzdłuż belki" wartosc={wzdluz} onZmiana={(v) => zmienRaz(zmienPodpore(s.id, { wzdluz: v }))} />
+        <Zaznacznik nazwa="Trzyma wzdłuż belki" wartosc={trzyma(s.wiezy.wzdluz)} onZmiana={(v) => zmienRaz(zmienPodpore(s.id, { wiezy: { ...s.wiezy, wzdluz: v ? 'zablokowany' : 'wolny' } }))} />
         <Zaznacznik nazwa="Blokuje obrót przy skręcaniu" wartosc={s.blokujeSkrecanie} onZmiana={(blokujeSkrecanie) => zmienRaz(zmienPodpore(s.id, { blokujeSkrecanie }))} />
       </Wiecej>
     </>
+  );
+}
+
+const nazwaRodzaju = (s: Podpora): string => {
+  const rodzaj = rodzajPodpory(s);
+  return rodzaj ? RODZAJE_PODPOR[rodzaj].nazwa.toLowerCase() : 'własny zestaw';
+};
+
+/** Tylko dla ruchu, który podpora trzyma sprężyście. */
+function Sztywnosc({ s, ruch, nazwa, jednostka }: { s: Podpora; ruch: 'pion' | 'obrot'; nazwa: string; jednostka: string }) {
+  const wiez = s.wiezy[ruch];
+  if (typeof wiez !== 'object') return null;
+  return (
+    <Pole
+      nazwa={nazwa} jednostka={jednostka} wartosc={wiez.sztywnosc} miejsca={0} krok={500} krokDuzy={5000} min={1} max={10_000_000}
+      onZmiana={(sztywnosc) => edytuj(`podpora:${s.id}:${ruch}`, zmienPodpore(s.id, { wiezy: { ...s.wiezy, [ruch]: { sztywnosc } } }))}
+    />
   );
 }
 

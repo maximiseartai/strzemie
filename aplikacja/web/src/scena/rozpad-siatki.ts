@@ -3,7 +3,7 @@
  * Kształt pęknięcia bierze z tej samej funkcji co obliczenia ruchu, więc obraz i fizyka nie mogą się rozejść.
  */
 import {
-  brzegPekniecia, nierownoscPrzelomu, odcinkiBetonu, srodekPekniecia, szerokoscSrodnikow, type Model, type Odlamek, type PrzebiegZniszczenia,
+  brzegPekniecia, nierownoscPrzelomu, odcinkiBetonu, srodekPekniecia, oparta, szerokoscSrodnikow, type Model, type Odlamek, type PrzebiegZniszczenia,
 } from '@strzemie/silnik';
 import { losowa, szum } from './rysy.ts';
 import { osieStrzemienia, typyStrzemion, zbrojeniePolek } from './zbrojenie.ts';
@@ -268,7 +268,7 @@ function rura(s: Siatka, a: Zaczep, b: Zaczep, styczna: readonly number[], sredn
 function siatkaPretow(model: Model, p: PrzebiegZniszczenia, { prawy }: Ciecia): Siatka {
   const s = nowaStali();
   const h = model.geometria.h * MM;
-  const poPrzegubowych = model.projekt.belka.podpory.filter((q) => q.rodzaj === 'przegubowa');
+  const poPrzegubowych = model.projekt.belka.podpory.filter(oparta);
   model.prety.forEach((grupa, g) => {
     const { odX, doX } = model.projekt.zbrojenie.prety[g]!;
     for (const pret of grupa) {
