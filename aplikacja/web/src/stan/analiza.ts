@@ -1,12 +1,14 @@
 /** Dostęp widoków do wyników. Wynik zależy tylko od projektu, więc pamiętamy go po referencji projektu. */
 import { useMemo } from 'react';
-import { analizuj, przekrojW, sladObliczen, zapasBelki, type Krok, type Projekt, type StanPrzekroju, type WynikAnalizy, type Zapas } from '@strzemie/silnik';
+import { analizuj, przekrojW, sladObliczen, sladPlyty, zapasBelki, type Krok, type Projekt, type StanPrzekroju, type WynikAnalizy, type WynikPlyty, type Zapas } from '@strzemie/silnik';
 import { maBok, type Rzut } from './kierunki.ts';
 import { useProjekt } from './projekt.ts';
 import { useUklad } from './uklad.ts';
 import { useWidok } from './widok.ts';
 
 type Policzona = Extract<WynikAnalizy, { ok: true }>;
+/** Płyta ze stropu ma wynik w tym samym kształcie co belka, a do tego własne warunki i ich kroki. */
+export const jestPlyta = (w: Policzona): w is Extract<WynikPlyty, { ok: true }> => 'plyta' in w;
 
 const pamiec = new WeakMap<Projekt, WynikAnalizy>();
 const zapasy = new WeakMap<Policzona, Zapas>();
@@ -16,7 +18,7 @@ export function analizaProjektu(projekt: Projekt): WynikAnalizy {
   let wynik = pamiec.get(projekt);
   if (!wynik) {
     const { pret } = useUklad.getState();
-    wynik = pret ? pret.popraw(analizuj(projekt, undefined, pret.sily(projekt) ?? undefined)) : analizuj(projekt);
+    wynik = pret ? pret.popraw(pret.analizuj?.(projekt) ?? analizuj(projekt, undefined, pret.sily(projekt) ?? undefined)) : analizuj(projekt);
     pamiec.set(projekt, wynik);
   }
   return wynik;
@@ -63,5 +65,5 @@ export function usePrzekroj(): StanPrzekroju | null {
 
 export function useSlad(idSprawdzenia: string): Krok[] {
   const wynik = useAnaliza();
-  return useMemo(() => (wynik.ok ? sladObliczen(wynik, idSprawdzenia) : []), [wynik, idSprawdzenia]);
+  return useMemo(() => (wynik.ok ? (jestPlyta(wynik) ? sladPlyty(wynik, idSprawdzenia) : sladObliczen(wynik, idSprawdzenia)) : []), [wynik, idSprawdzenia]);
 }

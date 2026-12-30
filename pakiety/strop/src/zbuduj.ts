@@ -97,14 +97,24 @@ function szerokoscPolki(b: number, osie: number[], obok: number[]): number {
 
 function belkaNaStart(nazwa: string, L: number, { b, h, hf, bf }: { b: number; h: number; hf: number; bf: number }, z: Zalozenia): Projekt {
   const p = nowyProjekt();
-  const pret = (id: string, polozenie: 'dol' | 'gora', liczba: number): GrupaPretow => ({ id, polozenie, warstwa: 1, liczba, srednica: 20, odX: 0, doX: L });
   return {
     ...p, nazwa, belka: { ...p.belka, dlugosc: L, stezonaZBoku: true },
     przekroj: bf > b ? { ksztalt: 'teowy', bw: b, h, bf, hf, polka: 'gora' } : { ksztalt: 'prostokat', b, h },
     materialy: { ...p.materialy, beton: z.beton, stalPodluzna: z.stal },
-    zbrojenie: { otulina: z.otulinaBelek, prety: [pret('dol-1', 'dol', 3), pret('gora-1', 'gora', 3)], strzemiona: [{ id: 's-1', odX: 0, doX: L, srednica: 8, ramiona: 2, rozstaw: 150 }], polki: { srednica: 8, rozstaw: 190, zamkniete: false } },
+    zbrojenie: { otulina: z.otulinaBelek, ...pierwszePrety(L), polki: { srednica: 8, rozstaw: 190, zamkniete: false } },
     obciazenia: [], parametry: z.parametry,
   };
+}
+
+function pierwszePrety(L: number): Pick<Projekt['zbrojenie'], 'prety' | 'strzemiona'> {
+  const pret = (polozenie: 'dol' | 'gora'): GrupaPretow => ({ id: `${polozenie}-1`, polozenie, warstwa: 1, liczba: 3, srednica: 20, odX: 0, doX: L });
+  return { prety: [pret('dol'), pret('gora')], strzemiona: [{ id: 's-1', odX: 0, doX: L, srednica: 8, ramiona: 2, rozstaw: 150 }] };
+}
+/** Nikt jeszcze nie wybrał prętów, więc wynik dotyczy tych, od których zaczyna każda belka z rzutu. */
+export function maPierwszeZbrojenie({ zbrojenie: { prety, strzemiona }, belka: { dlugosc } }: Pick<Projekt, 'zbrojenie' | 'belka'>): boolean {
+  const p = pierwszePrety(dlugosc);
+  const pola = (z: typeof p) => JSON.stringify([z.prety.map((g) => [g.id, g.polozenie, g.warstwa, g.liczba, g.srednica, g.odX, g.doX, g.zasieg]), z.strzemiona.map((s) => [s.odX, s.doX, s.srednica, s.ramiona, s.rozstaw])]);
+  return pola({ prety, strzemiona }) === pola(p);
 }
 
 /**
@@ -154,5 +164,25 @@ function zazbrojPlyte(plyta: Plyta, wiersze: ReturnType<typeof wymiarujPlyte>): 
         return r ? { ...g, srednica: r.srednica, rozstaw: r.rozstaw } : g;
       }),
     },
+  };
+}
+
+/**
+ * Płyta o innej grubości. Półki belek teowych, które pod nią stoją, to ten sam beton, więc zmieniają się razem z nią. Półka, której ktoś dał
+ * inną grubość niż płyta, zostaje.
+ */
+export function ustawGrubosc(t: Teczka, id: string, h: number): Teczka {
+  const plyta = t.elementy.find((e) => e.id === id);
+  if (plyta?.rodzaj !== 'plyta' || plyta.plyta.grubosc === h) return t;
+  const stara = plyta.plyta.grubosc;
+  const pod = new Set([id]);
+  // Belki pod płytą i pod nimi następne: każde przejście schodzi o jedno piętro, więc tyle przejść, ile elementów, wystarcza.
+  for (const _ of t.elementy) for (const p of t.polaczenia) if (pod.has(p.z.element)) pod.add(p.do.element);
+  return {
+    ...t, elementy: t.elementy.map((e): Element => {
+      if (e.id === id && e.rodzaj === 'plyta') return { ...e, plyta: { ...e.plyta, grubosc: h } };
+      const p = e.rodzaj === 'belka' ? e.projekt.przekroj : null;
+      return e.rodzaj === 'belka' && pod.has(e.id) && p?.ksztalt === 'teowy' && p.polka === 'gora' && p.hf === stara && h < p.h ? { ...e, projekt: { ...e.projekt, przekroj: { ...p, hf: h } } } : e;
+    }),
   };
 }

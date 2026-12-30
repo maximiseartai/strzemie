@@ -5,7 +5,7 @@ import { jestKratownica, osOdksztalcona, policzUklad, type Policzony, type Uklad
 import {
   dzialaPrzyczyna, kierunkiPunktu, odPrzyczyn, PRZYCZYNY, sztywnoscPorownawcza, wedlugPrzyczyn, type Kierunek, type Przyczyna, type Punkt,
 } from '@strzemie/metody';
-import type { Tresc } from '../stan/dokument.ts';
+import type { BelkaAlboUklad } from '../stan/dokument.ts';
 import { useProjekt } from '../stan/projekt.ts';
 import { useUklad } from '../stan/uklad.ts';
 import { usePrzemieszczenia, type Przyczyny } from './stan.ts';
@@ -27,7 +27,7 @@ export interface Podstawa {
 }
 
 /** To, co jest otwarte w programie: belka albo konstrukcja z prętów. Pręt otwarty jak belka jest belką. */
-export function useMoje(): Tresc {
+export function useMoje(): BelkaAlboUklad {
   const projekt = useProjekt((s) => s.projekt);
   return useUklad((s) => (s.uklad && !s.pret ? s.uklad : null)) ?? projekt;
 }

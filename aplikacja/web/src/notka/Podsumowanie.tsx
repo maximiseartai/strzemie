@@ -1,6 +1,6 @@
 /** Pierwsza strona: wszystko, czego potrzebuje osoba sprawdzająca, żeby zdecydować, czy czytać dalej. */
 import { useState, type ReactNode } from 'react';
-import { geometriaPrzekroju, PARAMETRY_PL, type GrupaPretow, type Obciazenie, type Projekt, type WynikAnalizy } from '@strzemie/silnik';
+import { geometriaPrzekroju, PARAMETRY_PL, poleNaMetr, type GrupaPretow, type Obciazenie, type Projekt, type WynikAnalizy } from '@strzemie/silnik';
 import { NAZWA_POLOZENIA, opisKruszywa, poleGrupy, wartoscObciazenia, zmienioneParametry } from '../dane/opisy.ts';
 import { liczba, zJednostka } from '../format.ts';
 import { Tekst } from '../obliczenia/Tekst.tsx';
@@ -91,6 +91,11 @@ function Przekroj({ projekt, miejsce: { x, rozciagana }, szerokosc }: { projekt:
   );
 }
 
+type PretyWRozstawie = Pick<GrupaPretow, 'srednica'> & { rozstaw: number };
+/** Płyta ze stropu ma przy prętach rozstaw. Sztuk w metrze zwykle nie wychodzi równo, więc podaje się jego. */
+const opisGrupy = (g: GrupaPretow | PretyWRozstawie): string => ('rozstaw' in g ? `⌀${liczba(g.srednica, 'wymiar')} co ${zJednostka(g.rozstaw, 'wymiar')}, ${zJednostka(poleNaMetr(g) / 100, 'pole')}/m`
+  : `${g.liczba}⌀${liczba(g.srednica, 'wymiar')}, ${zJednostka(poleGrupy(g), 'pole')}`);
+
 function Dane({ projekt }: { projekt: Projekt }) {
   const { belka, przekroj: s, materialy: m, srodowisko, zbrojenie, ciezarWlasny, parametry } = projekt;
   const L = belka.dlugosc;
@@ -103,12 +108,12 @@ function Dane({ projekt }: { projekt: Projekt }) {
       <Pozycja nazwa="Materiały">{m.betonZBadan ? <Tekst>{betonZOdwiertow(m.betonZBadan)}</Tekst> : m.beton}, {m.stalPodluzna}{m.stalStrzemion === m.stalPodluzna ? '' : `, strzemiona ${m.stalStrzemion}`}{opisKruszywa(m) ? `, ${opisKruszywa(m)}` : ''}</Pozycja>
       {(['dol', 'gora', 'bok'] as const).map((polozenie) => (prety(polozenie).length === 0 ? null : (
         <Pozycja key={polozenie} nazwa={`Pręty: ${NAZWA_POLOZENIA[polozenie].toLowerCase()}`}>
-          {prety(polozenie).map((g) => <div key={g.id}>{g.liczba}⌀{liczba(g.srednica, 'wymiar')}, {zJednostka(poleGrupy(g), 'pole')}, {zakresX(g.odX, g.doX, L)}</div>)}
+          {prety(polozenie).map((g) => <div key={g.id}>{opisGrupy(g)}, {zakresX(g.odX, g.doX, L)}</div>)}
         </Pozycja>
       )))}
-      <Pozycja nazwa="Strzemiona">
+      {'rozdzielcze' in zbrojenie ? <Pozycja nazwa="Rozdzielcze">{opisGrupy(zbrojenie.rozdzielcze as PretyWRozstawie)}</Pozycja> : <Pozycja nazwa="Strzemiona">
         {strzemiona.size === 0 ? 'brak' : [...strzemiona].map(([typ, strefy]) => <div key={typ}>{typ}, {strefy.map((z) => zakresX(z.odX, z.doX, L)).join(', ')}</div>)}
-      </Pozycja>
+      </Pozycja>}
       <Pozycja nazwa="Ciężar własny">{ciezarWlasny ? <>uwzględniony, {zJednostka((geometriaPrzekroju(s).A / 1e6) * m.ciezar, 'liniowe')}</> : 'nieuwzględniony'}</Pozycja>
       {zmienione.length === 0 ? null : (
         <Pozycja nazwa="Zmieniono">

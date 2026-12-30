@@ -1,9 +1,10 @@
 /** Wymiarowanie na zginanie w każdym przęśle i nad każdą podporą, w jednej tabeli. Wiersz pokazuje swoje miejsce na belce, a pod tabelą swój rachunek. */
 import { useMemo, useState, type ReactNode } from 'react';
-import { bezWymiarowania, miejscaWymiarowania, wymiarujZginanie, type MiejsceWymiarowania, type Sklad, type Wymiarowanie } from '@strzemie/silnik';
+import { bezWymiarowania, miejscaWymiarowania, wymiarujPlyte, wymiarujZginanie, type MiejsceWymiarowania, type RozstawPretow, type Sklad, type WierszPlyty, type Wymiarowanie } from '@strzemie/silnik';
 import { liczba, zapis, zJednostka } from '../format.ts';
 import { useSzerokosc } from '../przekroj/szerokosc.ts';
 import { stronaPodpory, znakPodpory } from '../schemat/symbole.ts';
+import { jestPlyta } from '../stan/analiza.ts';
 import { useWidok, wskazX } from '../stan/widok.ts';
 import { Przycisk, Przyciski } from '../ui/index.tsx';
 import { ZnakPretow } from '../ui/znaki.tsx';
@@ -17,27 +18,37 @@ import css from './wymiarowanie.module.css';
 interface Wiersz {
   m: MiejsceWymiarowania;
   w: Wymiarowanie;
+  /** Płyta ma w tym miejscu rozstaw zamiast sztuk. */
+  p: WierszPlyty | undefined;
 }
 
 /** Za mało to mniej niż potrzeba na moment albo mniej niż zbrojenie minimalne. */
 const zaMalo = ({ As1, AsMin, AsWBelce }: Wymiarowanie): boolean => AsWBelce < Math.max(As1, AsMin) * (1 - 1e-9);
 const opisSkladu = (sklad: Sklad): string => sklad.map((s) => `${s.liczba}⌀${zapis(s.srednica, 0)}`).join(' + ') || 'brak';
+const opisRozstawu = (r: Pick<RozstawPretow, 'srednica' | 'rozstaw'>): string => `⌀${zapis(r.srednica, 0)} co ${zapis(r.rozstaw, 0)}`;
 const prety = (p: { liczba: number; srednica: number; As: number }): string => `${p.liczba}⌀${zapis(p.srednica, 0)} (${zJednostka(p.As / 100, 'pole')})`;
 
 export function WymiarowanieZginania({ wynik, nauka, onNauka }: Props) {
   const { model, analiza } = wynik;
   const powod = bezWymiarowania(model);
-  const wiersze = useMemo((): Wiersz[] => (powod ? [] : miejscaWymiarowania(model).flatMap((m) => {
-    const w = wymiarujZginanie(model, analiza, m.strona, m);
-    return w ? [{ m, w }] : [];
-  })), [model, analiza, powod]);
+  const plyta = jestPlyta(wynik) ? wynik.plyta : null;
+  const wiersze = useMemo((): Wiersz[] => {
+    if (powod) return [];
+    const plyty = jestPlyta(wynik) ? wymiarujPlyte(wynik) : [];
+    return miejscaWymiarowania(model).flatMap((m) => {
+      const w = wymiarujZginanie(model, analiza, m.strona, m);
+      return w ? [{ m, w, p: plyty.find((q) => q.nazwa === m.nazwa) }] : [];
+    });
+  }, [wynik, model, analiza, powod]);
+  /** Pręty, które płyta ma po tej stronie w tym miejscu. */
+  const wPlycie = ({ m: { strona }, w: { x } }: Wiersz): string => plyta!.zbrojenie.prety.filter((g) => g.polozenie === strona && g.odX <= x && x <= g.doX).map(opisRozstawu).join(' + ') || 'brak';
   const [wybrany, wybierz] = useState<string | null>(null);
   const [wskazany, wskaz] = useState<string | null>(null);
   if (powod) return <p className={studia.czesc}>{powod}</p>;
   // Na początku otwarte jest miejsce, które potrzebuje najwięcej stali.
   const otwarty = wiersze.find((q) => q.m.nazwa === wybrany) ?? wiersze.reduce<Wiersz | null>((a, q) => (!a || q.w.As1 > a.w.As1 ? q : a), null);
   if (!otwarty) return <p className={studia.czesc}>Nic tej belki nie zgina albo jest za niska, żeby zmieścić pręty z otuliną.</p>;
-  const { m, w } = otwarty;
+  const { m, w, p } = otwarty;
   const najedz = (q: Wiersz | null) => { wskaz(q?.m.nazwa ?? null); wskazX(q?.w.x ?? null); };
   return (
     <div className={studia.czesc}>
@@ -49,8 +60,8 @@ export function WymiarowanieZginania({ wynik, nauka, onNauka }: Props) {
             <th scope="col"><Pojecie tytul="Moment obliczeniowy" tresc="Największy ze wszystkich układów obciążeń, ze współczynnikami. Nad podporą w licu albo ze ściętym wierzchołkiem.">M<sub>Ed</sub></Pojecie> <span>kNm</span></th>
             <th scope="col"><Pojecie tytul="Względny moment" tresc="Na innych uczelniach ta sama wielkość to A, A₀ albo samo μ.">μ<sub>eff</sub></Pojecie></th>
             <th scope="col"><Pojecie tytul="Względna wysokość strefy ściskanej" tresc="Nie może być większa od granicznej.">ξ<sub>eff</sub></Pojecie></th>
-            <th scope="col"><Pojecie tytul="Potrzebne pręty rozciągane" tresc="Tyle stali równoważy moment. Gdy zbrojenie minimalne jest większe, stoi tu ono.">A<sub>s1</sub></Pojecie> <span>cm²</span></th>
-            <th scope="col">W belce</th>
+            <th scope="col"><Pojecie tytul="Potrzebne pręty rozciągane" tresc="Tyle stali równoważy moment. Gdy zbrojenie minimalne jest większe, stoi tu ono.">A<sub>s1</sub></Pojecie> <span>{plyta ? 'cm²/m' : 'cm²'}</span></th>
+            <th scope="col">{plyta ? 'W płycie' : 'W belce'}</th>
           </tr>
         </thead>
         <tbody>
@@ -64,7 +75,7 @@ export function WymiarowanieZginania({ wynik, nauka, onNauka }: Props) {
                 <td>{nauka ? '?' : zapis(q.w.muEff, 3)}</td>
                 <td>{nauka ? '?' : q.w.xiEff === null ? '–' : zapis(q.w.xiEff, 3)}</td>
                 <td>{nauka ? '?' : liczba(Math.max(q.w.As1, q.w.AsMin) / 100, 'pole')}</td>
-                <td data-zle={zle || undefined}>{opisSkladu(q.w.skladWBelce)}{zle ? <span className="tylko-czytnik">, za mało</span> : null}</td>
+                <td data-zle={zle || undefined}>{plyta ? wPlycie(q) : opisSkladu(q.w.skladWBelce)}{zle ? <span className="tylko-czytnik">, za mało</span> : null}</td>
               </tr>
             );
           })}
@@ -73,15 +84,15 @@ export function WymiarowanieZginania({ wynik, nauka, onNauka }: Props) {
       <div className={studia.gora}>
         <h4>{m.nazwa}, {m.strona === 'dol' ? 'pręty dolne' : 'pręty górne'}</h4>
         <Przyciski>
-          <Przycisk znak={ZnakPretow} onClick={() => useWidok.setState({ strona: 'prety' })}>Rozrysuj pręty</Przycisk>
+          {plyta ? null : <Przycisk znak={ZnakPretow} onClick={() => useWidok.setState({ strona: 'prety' })}>Rozrysuj pręty</Przycisk>}
           <KrokPoKroku nauka={nauka} onNauka={onNauka} />
         </Przyciski>
       </div>
-      <Odpowiedz w={w} />
+      {p ? <OdpowiedzPlyty p={p} /> : <Odpowiedz w={w} />}
       <dl className={studia.dane}>
         {w.dane.map((d) => <Dana key={d.symbol} symbol={d.symbol} nazwa={d.nazwa} tekst={`${zapis(d.wartosc, d.miejsca)}${d.jednostka === '' ? '' : `\u202f${d.jednostka}`}`} />)}
       </dl>
-      <Tok key={m.nazwa} kroki={w.kroki} nauka={nauka} />
+      <Tok key={m.nazwa} kroki={(p ?? w).kroki} nauka={nauka} />
     </div>
   );
 }
@@ -89,6 +100,12 @@ export function WymiarowanieZginania({ wynik, nauka, onNauka }: Props) {
 function Odpowiedz({ w }: { w: Wymiarowanie }): ReactNode {
   const potrzeba = w.prety ? <>Wystarczy <strong>{prety(w.prety)}</strong>{w.pretySciskane ? <> i ściskane <strong>{prety(w.pretySciskane)}</strong></> : null}.</> : 'Tyle prętów nie zmieści się w trzech warstwach.';
   return <p>x = {zJednostka(w.x, 'polozenie')}. {potrzeba} W belce jest {zJednostka(w.AsWBelce / 100, 'pole')}.</p>;
+}
+
+function OdpowiedzPlyty({ p }: { p: WierszPlyty }): ReactNode {
+  const [r] = p.propozycje;
+  const naMetr = (As: number) => `${zJednostka(As / 100, 'pole')}/m`;
+  return <p>x = {zJednostka(p.x, 'polozenie')}. {r ? <>Wystarczy <strong>{opisRozstawu(r)} ({naMetr(r.As)})</strong>.</> : 'Płyta jest za cienka na ten moment.'} W płycie jest {naMetr(p.AsWBelce)}.</p>;
 }
 
 const WYS = 104;

@@ -4,7 +4,7 @@ import { Box, Calculator, FileInput, Search, Target, Weight, Zap } from 'lucide-
 import { jestStopa } from '../stan/dokument.ts';
 import { slupNaEkranie, useUklad } from '../stan/uklad.ts';
 import type { Strona, WidokBelki } from '../stan/widok.ts';
-import { ZnakKlockow, ZnakPodpor, ZnakPretow, ZnakProby, ZnakPrzemieszczenia, ZnakRoznicy, ZnakWykresow, ZnakZadania, type Znak } from '../ui/znaki.tsx';
+import { ZnakKlockow, ZnakPodpor, ZnakPretow, ZnakProby, ZnakPrzemieszczenia, ZnakRoznicy, ZnakRzutu, ZnakWykresow, ZnakZadania, type Znak } from '../ui/znaki.tsx';
 
 interface Wpis<T extends string> {
   id: T;
@@ -66,12 +66,21 @@ export function zakladkiKonstrukcji(): readonly WidokBelki[] {
   return jestStopa(stan.uklad) ? ZAKLADKI_STOPY : ZAKLADKI_KONSTRUKCJI;
 }
 
+/** Strop zaczyna się od rzutu. Jego obliczenia to zestawienie sił na stykach, a nie warunki jednej belki. */
+export const ZAKLADKI_STROPU: readonly { id: WidokBelki; nazwa: string; znak: Znak }[] = [
+  { id: 'rzut', nazwa: 'Rzut', znak: ZnakRzutu }, { id: '3d', nazwa: '3D', znak: Box }, { id: 'obliczenia', nazwa: 'Obliczenia', znak: Calculator },
+];
+/** Zakładki tego, co jest na ekranie. */
+export const zakladkiNaEkranie = (co: 'belka' | 'konstrukcja' | 'strop'): typeof ZAKLADKI =>
+  (co === 'strop' ? ZAKLADKI_STROPU : co === 'konstrukcja' ? ZAKLADKI.filter((z) => zakladkiKonstrukcji().includes(z.id)) : ZAKLADKI);
+
+export const EkranStropu = widok(() => import('../teczka/index.tsx'));
 /** Rysunek konstrukcji i pytanie, od którego zaczyna się nową. Mają wspólny kod, którego sama belka nie potrzebuje. */
 export const EkranKonstrukcji = widok(() => import('../uklad/index.tsx'));
 export const EkranStopy = widok(() => import('../stopa/index.tsx'));
 export const EkranStartowy = widok(() => import('../uklad/Start.tsx'));
 export const EkranSlupa = widok(() => import('../slup/index.tsx'));
-export const WIDOKI_SLUPA: Readonly<Record<Exclude<WidokBelki, '3d'>, ComponentType>> = {
+export const WIDOKI_SLUPA: Readonly<Record<Exclude<WidokBelki, '3d' | 'rzut'>, ComponentType>> = {
   wykresy: widok(() => import('../slup/Wykresy.tsx')), proba: widok(() => import('../slup/Proba.tsx')), obliczenia: widok(() => import('../slup/Obliczenia.tsx')),
 };
 

@@ -1,38 +1,55 @@
 /**
  * Konstrukcja z prętów i historia jej zmian. Program ma na ekranie jeden dokument: tę konstrukcję albo belkę ze `stan/projekt.ts`.
  *
- * Pręt konstrukcji da się otworzyć jak belkę. Wszystkie widoki belki pokazują wtedy zwykły `Projekt` z `stan/projekt.ts`, z własną historią,
- * a każda jego zmiana od razu wraca do pręta. Po powrocie cała praca w belce to jeden krok cofania.
+ * Pręt konstrukcji da się otworzyć jak belkę, tak samo jak element stropu z `stan/teczka.ts`. Wszystkie widoki belki pokazują wtedy zwykły
+ * `Projekt` z `stan/projekt.ts`, z własną historią, a każda jego zmiana od razu wraca do dokumentu, z którego jest. Po powrocie cała praca w
+ * belce to jeden krok cofania.
  */
+import type { ComponentType } from 'react';
 import { create } from 'zustand';
-import type { Projekt, Przypadek, WynikAnalizy } from '@strzemie/silnik';
+import type { Projekt, Przypadek, RodzajObciazenia, WynikAnalizy } from '@strzemie/silnik';
 import type { Uklad } from '@strzemie/uklady';
 import { otworzProjekt, useProjekt, type Zrodlo } from './projekt.ts';
+import type { GrupaDanych } from './widok.ts';
 
-/** Pręt otwarty jak belka. Funkcje daje katalog `uklad/`, więc belka działa bez jego kodu. */
+/** Pręt ramy albo element stropu otwarty jak belka. Funkcje daje katalog `uklad/` albo `teczka/`, więc belka działa bez ich kodu. */
 export interface OtwartyPret {
   /** Nazwa z rysunku, na przykład „Rygiel BC”. */
   nazwa: string;
-  /** Konstrukcja, w której pręt wygląda jak ta belka. */
-  doUkladu(belka: Projekt): Uklad;
-  /** Belka z siłami, które oddaje jej ta konstrukcja. */
-  zUkladu(uklad: Uklad): Projekt;
-  /** Siły z ramy na stacjach tej belki. null = konstrukcja z nią nie stoi. */
+  /** Belka z siłami, od której zaczyna się praca. */
+  poczatek: Projekt;
+  /** Wpisuje zmienioną belkę do dokumentu, z którego jest, i oddaje ją z siłami po tej zmianie. Ta sama belka = siły zostały. */
+  przyjmij(belka: Projekt): Projekt;
+  /** Koniec pracy w belce. Praca, którą ktoś w całości cofnął, nie zostawia pustego kroku w historii. */
+  zamknij(): void;
+  /** Siły z ramy na stacjach tej belki. null = konstrukcja z nią nie stoi albo belka liczy siły sama. */
   sily(belka: Projekt): Przypadek[] | null;
+  /** Własne obliczenia elementu, który nie jest zwykłą belką. */
+  analizuj?(belka: Projekt): WynikAnalizy;
   /** Belka, którą zbada próba do zniszczenia. */
   doProby(belka: Projekt): Projekt;
   /** Bez warunków, które dotyczą belki leżącej na podporze, a nie rygla zespolonego ze słupem. */
   popraw(wynik: WynikAnalizy): WynikAnalizy;
   /** Słupy pod i nad końcami pręta, po nazwie węzła. Na bryle stoją w miejscu podpór. */
   slupy: ReadonlyMap<string, { dol: boolean; gora: boolean }>;
-  /** Czego program przy tym pręcie jeszcze nie sprawdza. */
+  /** Czego program przy tym pręcie jeszcze nie sprawdza albo skąd ma siły. */
   uwaga: string;
+  /** Grupy danych, które przy tym elemencie wyglądają inaczej niż w belce. */
+  grupy?: Partial<Record<GrupaDanych, InnaGrupa>>;
+  /** Obciążenia, których ten element nie przyjmuje. */
+  bezObciazen?: readonly RodzajObciazenia[];
   /** Czy zbrojenie jest jeszcze przykładowe, bo nikt go nie wybrał. */
   przyklad(belka: Projekt): boolean;
 }
 
+export interface InnaGrupa {
+  streszczenie: (belka: Projekt) => string;
+  /** Brak = pola takie jak w belce. */
+  Tresc?: ComponentType;
+}
+
 interface StanUkladu {
-  /** null = na ekranie jest belka. */
+  /** null = na ekranie jest belka albo strop. */
   uklad: Uklad | null;
   /** Jak w `stan/projekt.ts`: wersja, której nie trzeba zapisywać. */
   zapisany: Uklad | null;
@@ -61,6 +78,9 @@ export function zmienUklad(zmiana: (u: Uklad) => Uklad, gest: string | null = nu
     return { uklad, gest, przeszlosc: kontynuacja ? s.przeszlosc : [...s.przeszlosc, s.uklad].slice(-LIMIT_HISTORII), przyszlosc: [] };
   });
 }
+
+/** Na ekranie jest płyta ze stropu. Ma pręty w rozstawie, więc nie ma dla niej wykazu ani rozrysowania sztuk. */
+export const useJestPlyta = (): boolean => useUklad((s) => s.pret?.analizuj !== undefined);
 
 /** Próba do zniszczenia zgina belkę tylko w pionie, więc pręt ramy bada bez siły podłużnej. */
 export const doProby = (belka: Projekt): Projekt => useUklad.getState().pret?.doProby(belka) ?? belka;
@@ -93,6 +113,12 @@ export function otworzUklad(uklad: Uklad, zrodlo: Zrodlo | null = null, doZapisa
   useUklad.setState({ ...PUSTY, uklad, zrodlo, sesja: ostatniaSesja, zapisany: doZapisania ? null : uklad });
 }
 
+/** Na ekran wchodzi inny dokument. */
+export function zamknijUklad(): void {
+  const { uklad, pret } = useUklad.getState();
+  if (uklad || pret) useUklad.setState(PUSTY);
+}
+
 export const potwierdzZapisUkladu = (zapisany: Uklad, zrodlo: Zrodlo): void => useUklad.setState({ zapisany, zrodlo });
 
 // ---------------------------------------------------------------- pręt jak belka
@@ -113,32 +139,30 @@ export const useSlupNaEkranie = (): string | null => useUklad(slupNaEkranie);
 export const pokazSlup = (slup: string | null): void => useUklad.setState({ slup, gest: null });
 
 export function otworzPret(pret: OtwartyPret): void {
-  const { uklad } = useUklad.getState();
-  if (!uklad) return;
   // Najpierw siły, potem belka: pierwszy widok, który o nią zapyta, musi już wiedzieć, skąd je wziąć.
   useUklad.setState({ pret, gest: null });
   otwieram = true;
-  otworzProjekt(pret.zUkladu(uklad), null);
+  otworzProjekt(pret.poczatek, null);
   otwieram = false;
 }
 
-/** Praca w belce, którą ktoś w całości cofnął, nie zostawia pustego kroku w historii. */
-export const zamknijPret = (): void => useUklad.setState((s) => ({ pret: null, gest: null, ...(s.przeszlosc.at(-1) === s.uklad ? { przeszlosc: s.przeszlosc.slice(0, -1) } : {}) }));
+export function zamknijPret(): void {
+  const { pret } = useUklad.getState();
+  pret?.zamknij();
+  useUklad.setState({ pret: null });
+}
 
-const PRACA_W_BELCE = 'belka';
+/** Wszystko, co zrobiono w otwartej belce, to jeden gest, więc i jeden krok cofania. */
+export const PRACA_W_BELCE = 'belka';
+export const zakonczPraceWBelce = (): void => useUklad.setState((s) => ({ gest: null, ...(s.przeszlosc.at(-1) === s.uklad ? { przeszlosc: s.przeszlosc.slice(0, -1) } : {}) }));
 
 useProjekt.subscribe((s, przed) => {
   if (otwieram || s.projekt === przed.projekt) return;
   if (s.sesja !== przed.sesja) {
     // Ktoś otworzył zwykłą belkę, więc to ona jest teraz dokumentem.
-    if (useUklad.getState().uklad) useUklad.setState(PUSTY);
+    zamknijUklad();
     return;
   }
-  const { pret } = useUklad.getState();
-  if (!pret) return;
-  const nowy = pret.doUkladu(s.projekt);
-  zmienUklad(() => nowy, PRACA_W_BELCE);
-  // Inny przekrój to inna sztywność, więc rama oddaje teraz prętowi inne siły.
-  const belka = pret.zUkladu(nowy);
-  if (JSON.stringify(belka.obciazenia) !== JSON.stringify(s.projekt.obciazenia)) useProjekt.setState({ projekt: belka });
+  const belka = useUklad.getState().pret?.przyjmij(s.projekt) ?? s.projekt;
+  if (belka !== s.projekt) useProjekt.setState({ projekt: belka });
 });

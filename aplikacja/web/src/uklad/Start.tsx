@@ -1,7 +1,8 @@
 /** Co chcesz policzyć? Każda karta otwiera gotową konstrukcję, którą od razu można zmieniać, a ostatnia pustą kartkę. */
 import type { Uklad } from '@strzemie/uklady';
 import { projektStartowy } from '@strzemie/silnik';
-import { nowaBelka, nowaKonstrukcja } from '../api/zapis.ts';
+import { stropHali } from '@strzemie/strop';
+import { nowaBelka, nowaKonstrukcja, nowyStrop } from '../api/zapis.ts';
 import { slupStartowy } from '../slup/model.ts';
 import { dokument } from '../stan/dokument.ts';
 import { startowaStopa } from '../stopa/model.ts';
@@ -15,9 +16,9 @@ import { pokazCalosc } from './widok.ts';
 import { ZACZATKI, zbudujZaczatek, type IdZaczatku } from './zaczatki.ts';
 import css from './start.module.css';
 
-type Karta = 'belka' | 'slup' | 'stopa' | IdZaczatku | 'nic';
+type Karta = 'belka' | 'slup' | 'stopa' | 'strop' | IdZaczatku | 'nic';
 const KARTY: readonly { id: Karta; nazwa: string }[] = [
-  { id: 'belka', nazwa: 'Belka' }, { id: 'slup', nazwa: 'Słup' }, { id: 'stopa', nazwa: 'Stopa' }, ...(['rama', 'pietra', 'kratownica', 'luk', 'rama3d', 'ruszt'] as const).map((id) => ({ id, nazwa: ZACZATKI[id].nazwa })), { id: 'nic', nazwa: 'Narysuj sam' },
+  { id: 'belka', nazwa: 'Belka' }, { id: 'slup', nazwa: 'Słup' }, { id: 'stopa', nazwa: 'Stopa' }, { id: 'strop', nazwa: 'Strop' }, ...(['rama', 'pietra', 'kratownica', 'luk', 'rama3d', 'ruszt'] as const).map((id) => ({ id, nazwa: ZACZATKI[id].nazwa })), { id: 'nic', nazwa: 'Narysuj sam' },
 ];
 
 async function wybierz(id: Karta): Promise<void> {
@@ -30,6 +31,7 @@ async function wybierz(id: Karta): Promise<void> {
   }
   if (id === 'slup') return nowaKonstrukcja(slupStartowy());
   if (id === 'stopa') return nowaKonstrukcja(startowaStopa());
+  if (id === 'strop') return nowyStrop(stropHali());
   if (id === 'nic') {
     await nowaKonstrukcja(pustyUklad());
     odNowa({ narzedzie: 'pret' });
@@ -96,12 +98,27 @@ function Obrazek({ id }: { id: Karta }) {
       </svg>
     );
   }
+  if (id === 'strop') return <ObrazekStropu />;
   let o = obrazki.get(id);
   if (!o) obrazki.set(id, (o = id === 'belka' || id === 'slup' ? policzObrazek(id === 'slup' ? SLUP : BELKA, false) : policzObrazek(zbudujZaczatek(id), ZACZATKI[id].zUkosa ?? false)));
   return (
     <svg viewBox={`0 0 ${SZER} ${WYS}`} aria-hidden>
       <path className={css.kreska} d={o.kreski} />
       {o.podpory.map((p) => <g key={p.wezel} className={css.podpora} transform={p.transform.replace('scale(1.35)', 'scale(0.8)')}><path d={p.znak.podloze + p.znak.kreski} /><path className={css.bryly} d={p.znak.bryly} /></g>)}
+    </svg>
+  );
+}
+
+/** Płyta na żebrach, żebra na podciągu, podciąg na słupach: strop z tej karty, narysowany z ukosa. */
+function ObrazekStropu() {
+  const P = (x: number, y: number, z: number) => `${n(24 + 9.2 * x + 4.4 * z)} ${n(72 - 9 * y - 2.6 * z)}`;
+  const linia = (a: string, b: string) => `M${a}L${b}`;
+  const plyta = [P(0, 4, 0), P(10, 4, 0), P(10, 4, 6), P(0, 4, 6)];
+  return (
+    <svg viewBox={`0 0 ${SZER} ${WYS}`} aria-hidden>
+      <path className={css.podpora} d={[2, 4, 6, 8].map((x) => linia(P(x, 3.6, 0), P(x, 3.6, 6))).join('')} />
+      <path className={css.kreska} d={linia(P(0, 3, 3), P(10, 3, 3)) + [0.2, 5, 9.8].map((x) => linia(P(x, 3, 3), P(x, -1.6, 3))).join('')} />
+      <path className={css.kreska} d={`M${plyta.join('L')}z`} />
     </svg>
   );
 }

@@ -5,7 +5,7 @@
 import { OGRANICZENIA, temperaturaZPomiarow, ukladZBelki, zUklad, type ObciazenieUkladu, type PodporaWezla, type Pret, type Ruch, type Uklad, type Wezel } from '@strzemie/uklady';
 import type { Projekt } from '@strzemie/silnik';
 import { przyczynaObciazenia, zdejmijCiezar } from '@strzemie/metody';
-import { jestUkladem, type Tresc } from '../stan/dokument.ts';
+import { jestUkladem, type BelkaAlboUklad } from '../stan/dokument.ts';
 
 /** °C. `naZewnatrz` to strona dalsza od środka konstrukcji, a w belce góra. */
 export interface Temperatury { naZewnatrz: number; wSrodku: number; montaz: number }
@@ -103,7 +103,7 @@ export function zadanieZBelki(projekt: Projekt): Zadanie {
 function zadanieZUkladu({ elementy: _e, kombinacje: _k, ...uklad }: Uklad): Zadanie {
   return { temperatury: null, uklad: zdejmijCiezar(uklad) };
 }
-export const zadanieZ = (moje: Tresc): Zadanie => (jestUkladem(moje) ? zadanieZUkladu(moje) : zadanieZBelki(moje));
+export const zadanieZ = (moje: BelkaAlboUklad): Zadanie => (jestUkladem(moje) ? zadanieZUkladu(moje) : zadanieZBelki(moje));
 
 /** Belka obrócona wokół osi o kąt pośredni zgina się w dwóch płaszczyznach naraz, więc nie jest zadaniem płaskim. */
 export const zginaSieUkosnie = ({ prety }: Uklad): boolean => prety.some((q) => (q.obrot ?? 0) % 90 !== 0);

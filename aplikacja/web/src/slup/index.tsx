@@ -45,7 +45,7 @@ export default function EkranSlupa() {
   if (!slup) return null;
   const { idPreta, wynik: w, nr, widok: wspolne } = slup;
   const daneWidoczne = !telefon || (panel === null && (widok === '3d' || otwarte !== null));
-  const Inny = widok === '3d' ? null : WIDOKI_SLUPA[widok];
+  const Inny = widok === '3d' || widok === 'rzut' ? null : WIDOKI_SLUPA[widok];
   return (
     <ZPaskami srodek="dokument" szczegoly={SZCZEGOLY} kolumna={<Granica><Odpowiedz w={w} idPreta={idPreta} />{daneWidoczne ? <Dane w={w} idPreta={idPreta} nr={nr} telefon={telefon} /> : null}</Granica>}>
       <Granica>

@@ -216,6 +216,21 @@ Podstawa: [STOPA.md](STOPA.md). Katalog `stopa/`. Część kalkulatorów stóp o
 - **Ze słupa** przychodzi się z gotowymi zestawami sił (`stan/na-stope.ts`), a wraca strzałką nad odpowiedzią. Stopa jest osobnym dokumentem.
 - **Na telefonie** wymiary stoją w wierszu pod rysunkiem, a na nim pojawia się tylko ten, który ktoś właśnie zmienia.
 
+### Strop
+
+Podstawa: [STROP.md](STROP.md) i [research/22c](../research/22c-studia-konstrukcje-betonowe.md), rozdział 6. Katalog `teczka/`. Obejrzane narzędzia: Calcs.com łączy reakcję z następnym elementem listą w formularzu, StructLoads i LoadTakedown zbierają obciążenie z powierzchni wprost na słup. Żadne z nich w swoich opisach nie pozwala postawić siły w dowolnym punkcie podłogi i zobaczyć liczby na każdym styku.
+
+- **Trzy widoki.** `Rzut`: jak strop stoi. `3D`: co niesie i czy wytrzyma. `Obliczenia`: zestawienie sił do przepisania. Nowy strop zaczyna od rzutu, zapisany od 3D.
+- **Rzut to ten sam strop widziany z góry**, a nie osobny rysunek. Przejście do 3D przechyla kamerę, więc widać, że linia jest żebrem. Dłuższy bok hali leży zawsze poziomo.
+- **Linie.** Kółko z cyfrą to oś słupów, z literą podciąg, a kropka żebro. Żebra jadą razem ze słupem, więc równy podział zostaje równy. Linia sama trafia w środek między sąsiadami, a żebro w oś słupa. Alt to wyłącza. Wymiar da się też wpisać tam, gdzie stoi.
+- **Dwa warianty** stoją obok siebie z rozpiętościami i betonem. Klik zamienia strop na drugi, a powrót oddaje pierwszy ze wszystkim, co w nim ustawiono.
+- **Droga siły to obraz tego ekranu.** Różowa siła 1 kN stoi na podłodze i chodzi za ręką. Strop rozsuwa się wtedy piętrami, żeby było widać każdy styk. Grubość strumienia to część siły, a wzdłuż belki siła poprzeczna, którą ta siła wywołuje. Przerywany strumień podnosi, zamiast dociskać. Tabliczka na styku mówi, co ten styk niesie z całego stropu: stałe + zmienne, charakterystyczne. Za pierwszym razem siła stoi od razu, bo inaczej nikt by jej nie odkrył.
+- **Zmiana schodzi w dół.** Siły liczą się w tej samej klatce, a obok każdej stoi, o ile się zmieniła. Sprawdzenia idą w tle, od płyty w dół. Element, który na nie czeka, ma klepsydrę.
+- **Znak stanu:** ptaszek to policzony i spełniony, czerwony wykrzyknik przekroczony, klepsydra nieaktualny. Słup i stopa mają strzałkę, czyli same siły. Ptaszek znaczyłby tam, że wytrzymają, a tego nikt tu nie sprawdza. Odpowiedź na górze wymienia tylko elementy, które program sprawdził.
+- **Płyta, żebro i podciąg otwierają się jak belka**, tą samą drogą co rygiel ramy: te same cztery widoki i strzałka powrotu. Obciążenia z góry są w nich do oglądania, a długość i podpory zmienia się na rzucie. Otwiera się sztuka, która niesie najwięcej. Płyta ma zamiast sztuk rozstaw, „⌀8 co 190”, z suwakiem.
+- **Strzałka reakcji** zaznaczonej sztuki jest uchwytem. Pociągnięta na inny element opiera na nim podporę. Element, na którym nie da się oprzeć, się nie podświetla. Bez myszy to samo robi lista przy podporze.
+- **Na telefonie** zaznaczona rzecz staje przed listą, a zestawienie zajmuje cały ekran.
+
 ### Klawiatura
 
 | Klawisz | Działanie |
@@ -247,6 +262,18 @@ Na rysunku konstrukcji litery grup należą do niej, a reszta działa tak samo.
 | Esc | cofa po jednym poziomie: ciąg prętów, zaznaczenie, narzędzie, grupa, a w otwartym ryglu powrót do konstrukcji |
 
 Na stopie K, G, O, Z i M otwierają kształt, grunt, siły, zbrojenie i materiały, a 0 do 3 kierunki. Tab przechodzi przez uchwyty, strzałki je przesuwają, z Alt drobniej.
+
+Na stropie:
+
+| Klawisz | Działanie |
+| --- | --- |
+| S | siła na podłodze |
+| P | przekazywanie sił |
+| 0, 1, 2, 3 | z ukosa, z boku, z przodu, z góry |
+| strzałki na sile, linii i grubości | ruch o 25 cm, 5 cm i 10 mm (Shift dalej) |
+| Enter | otwiera zaznaczoną sztukę |
+| Delete | usuwa zaznaczony element |
+| Esc | przerywa gest, zdejmuje siłę albo zaznaczenie, a w otwartym żebrze wraca do stropu |
 
 Nawiasy i cyfry czyta się z miejsca klawisza, bo na części polskich układów wymagają Alt.
 Tab przechodzi przez etykiety obciążeń, podpór i przegubów na bryle: strzałki przesuwają (Shift 0,5 m, Alt 1 cm), Enter otwiera edycję, Delete usuwa. Enter na uchwycie otwiera przekrój.
@@ -347,9 +374,23 @@ Stopa:
 | Kombinacja na rysunku | prawy, `Widok`, i podpis pod bryłą | własny `grunt` |
 | Pokaż na stopie | Obliczenia, w rozdziale | własny `stopa` |
 
+Strop:
+
+| Funkcja | Miejsce | Znak |
+| --- | --- | --- |
+| Nowy strop | „Nowa konstrukcja” w menu, karta Strop | |
+| Rzut, 3D, Obliczenia | góra, środek | własny `rzut`, `box`, `calculator` |
+| Dwa warianty, hala, liczba linii, obciążenie podłogi | lewy, przy Rzucie | |
+| Pokaż drogę siły | lewy, przy Rzucie | `arrow-right` |
+| Dobierz zbrojenie płyty i wszystkich belek | lewy, gdy pręty są jeszcze te na początek albo coś jest przekroczone | `strzemie` |
+| Element: płyta, żebro, podciąg, słup, stopa | lewy, wiersze | własne `plyta`, `belka`, `slup`, `stopa` |
+| Dodaj element | lewy, pod wierszami | `plus` |
+| Na czym się opiera, Usuń | lewy, przy zaznaczonej sztuce | `trash-2` |
+| Przekazywanie sił: reakcja albo pasmo, zajęcia albo jeden układ | lewy, ostatni wiersz | własny `sily` |
+
 ## Strony i widoki
 
-Konstrukcja z prętów ma dwa widoki: 3D i Wykresy, a stopa trzy, bo ma też własne Obliczenia. Słup ma wszystkie cztery, tak jak belka. W konstrukcji Próba i Obliczenia należą do otwartego pręta, a `Drukuj` tylko do belki. Które widoki ma otwarta rzecz, mówi `zakladkiKonstrukcji` w `powloka/widoki.ts`. „Znajdź belkę” i „Porównaj z innym wynikiem” liczą belkę, która stoi sama, więc przy konstrukcji i jej ryglu ich nie ma.
+Strop ma trzy widoki: Rzut, 3D i Obliczenia. Konstrukcja z prętów ma dwa widoki: 3D i Wykresy, a stopa trzy, bo ma też własne Obliczenia. Słup ma wszystkie cztery, tak jak belka. W konstrukcji Próba i Obliczenia należą do otwartego pręta, a `Drukuj` tylko do belki. Które widoki ma otwarta rzecz, mówi `zakladkiKonstrukcji` w `powloka/widoki.ts`. „Znajdź belkę” i „Porównaj z innym wynikiem” liczą belkę, która stoi sama, więc przy konstrukcji i jej ryglu ich nie ma.
 
 1. **3D**: bryła. Nic poza nią.
 2. **Wykresy**: schemat z przeciąganiem, a pod nim M, V, T i ugięcie, z nośnością lub granicą. T tylko przy skręcaniu, N tylko przy sile wzdłuż belki. Gdy belka zgina się też w bok, nad schematem jest wybór „Z boku” albo „Z góry”. Wykresy dzielą między siebie całą wysokość okna.
@@ -430,6 +471,8 @@ Zakres obliczeń, czyli czego program nie sprawdza, stoi tylko w drukowanej notc
 | Rama, słup albo stopa w zadaniu | Wpis w `ELEMENTY` w `pakiety/zadania`, opis w [ZADANIA.md](ZADANIA.md), a na ekranie jej rysunek i fakty na kartkę obok `zadania/Rysunek.tsx` i `zadania/karta.ts` |
 | Obliczenie dłuższe niż klatka | Wątek: pęknięcie w `stan/liczydlo.ts`, przegląd belek na kilku wątkach w `znajdz/praca.ts`, reszta w `uniesie/usePraca.ts`. Ekran pokazuje poprzedni wynik, aż przyjdzie nowy. Wątek, którego nie potrzebuje pierwszy ekran, rusza przy pierwszym użyciu, a jego kod wchodzi do pliku widoku (`?worker&inline`), żeby działał bez serwera |
 | Nowy rodzaj konstrukcji, na przykład płyta | Karta w `KARTY` w `uklad/Start.tsx`, pole `rodzaj` w dokumencie, `Tresc` i `otworzTresc` w `stan/dokument.ts`, ekran obok `EkranKonstrukcji` w `powloka/index.tsx` |
+| Ekran słupa albo stopy w stropie | `EKRANY` w `teczka/ekrany.ts`. Dostaje dokument, siły w trzech zestawach i powrót. `null` = strop pokazuje same siły. Nośność na liście to `sprawdzElement` w `pakiety/strop` |
+| Element, który otwiera się jak belka, a nią nie jest | `OtwartyPret` w `stan/uklad.ts`: własne `analizuj`, własne pola w `grupy` i rodzaje obciążeń, których nie przyjmuje |
 | Gotowa konstrukcja do wyboru | `ZACZATKI` w `uklad/zaczatki.ts`. Obrazek karty powstaje z niej sam |
 | Narzędzie rysunku | `NARZEDZIA` w `uklad/Narzedzia.tsx`, klik w `uklad/gesty.ts`, skrót w `uklad/klawisze.ts` |
 | Cięgna | Element w grupie Zbrojenie, widoczny dopiero po dodaniu |
@@ -448,6 +491,7 @@ Zakres obliczeń, czyli czego program nie sprawdza, stoi tylko w drukowanej notc
 | `uklad/` | konstrukcja z prętów: ekran startowy, rysowanie, bryła, wykresy i otwieranie rygla jak belki. `model.ts` zmienia dokument czystymi funkcjami, `gesty.ts` zamienia ruch myszy i palca na te zmiany, `belka.ts` wycina rygiel |
 | `slup/` | słup: bryła z siłą, krzywa M-N, przekrój z prętami do ciągnięcia, trzy długości wyboczeniowe, próba i obliczenia. `model.ts` zmienia dokument, `wynik.ts` pamięta rachunek, `prety.ts` zamienia ruch pręta na zbrojenie |
 | `stopa/` | stopa i ława: bryła z naciskiem gruntu, rzut, przekrój, przebicie, dobór i obliczenia. `model.ts` zmienia dokument, `ruchy.ts` mówi, co znaczy pociągnięcie każdej rzeczy, `przestrzen.ts` ma wspólne punkty bryły i uchwytów |
+| `teczka/` | strop: rzut z liniami, bryły z drogą siły, lista elementów i zestawienie sił. `geometria.ts` układa bryły i strumień, `linie.ts` i `polaczenia.ts` zmieniają dokument czystymi funkcjami, `elementy.ts` zamienia płytę i żebro na belkę i z powrotem, `sprawdzanie.ts` pilnuje sprawdzeń w tle |
 | `przekroj/`, `obliczenia/` | przekrój z naprężeniami i rdzeniem, ślad obliczeń i ugięcie w czasie |
 | `klocki/` | dowolny przekrój z klocków: układanie, rdzeń, naprężenia, dobór wymiaru |
 | `przyklady/`, `porownanie/` | galeria gotowych belek, porównanie kilku przekrojów |

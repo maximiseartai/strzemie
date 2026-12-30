@@ -50,6 +50,10 @@ export const ZnakStopy = kreski('stopa', 'M10 2.5V9M14 2.5V9M3 9h18v5H3zM6 21.5v
 export const ZnakGruntu = kreski('grunt', 'M2.5 5h19M6 5l-2 3M12 5l-2 3M18 5l-2 3M3 13c3-2 6 2 9 0s6-2 9 0M3 19c3-2 6 2 9 0s6-2 9 0');
 /** Słup wybija stożek z płyty. */
 export const ZnakPrzebicia = kreski('przebicie', 'M10 2.5V10M14 2.5V10M2.5 10H10l-4 8H2.5zM21.5 10H14l4 8h3.5zM10 10h4l4 8H6z');
+/** Strop z góry: ściany, podciąg i żebra w poprzek niego. */
+export const ZnakRzutu = kreski('rzut', 'M3 4h18v16H3zM3 12h18M9 4v16M15 4v16');
+export const ZnakPlyty = kreski('plyta', 'M2.5 9 9 5h12.5L15 9zM2.5 9v3.5H15V9M15 12.5l6.5-4V5');
+export const ZnakBelki = kreski('belka', 'M2.5 8.5h19v5h-19zM5.5 13.5l-2 4h4zM18.5 13.5l-2 4h4z');
 export const ZnakKonstrukcji = kreski('konstrukcja', 'M4 20V6h16v14M2 20h4M18 20h4');
 
 // ---------------------------------------------------------------- widoki i to, co widać na belce

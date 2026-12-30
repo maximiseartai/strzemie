@@ -10,7 +10,7 @@ import { CZESCI_BELKI } from '../dane/opisy.ts';
 import Porownanie from '../porownanie/index.tsx';
 import { CECHA_POZARU } from '../pozar/slowa.ts';
 import { useUpuszczonyPlik } from '../roznica/upusc.ts';
-import { jestUkladem, useDokument, useNaEkranieStopa, useNaEkranieUklad } from '../stan/dokument.ts';
+import { jestBelka, useDokument, useNaEkranieStopa, useNaEkranieStrop, useNaEkranieUklad } from '../stan/dokument.ts';
 import { naStope } from '../stan/na-stope.ts';
 import { useSlupNaEkranie } from '../stan/uklad.ts';
 import { useWidok } from '../stan/widok.ts';
@@ -22,8 +22,9 @@ import { ZPaskami } from './Paski.tsx';
 import { useSkroty } from './skroty.ts';
 import { Szkic } from './Szkic.tsx';
 import { usePaski, useUklad, useZasloniete } from './uklad.ts';
+import { CZESCI_STROPU } from '../teczka/opisy.ts';
 import { CZESCI_KONSTRUKCJI } from '../uklad/opisy.ts';
-import { EkranKonstrukcji, EkranSlupa, EkranStartowy, EkranStopy, STRONY, WIDOKI } from './widoki.ts';
+import { EkranKonstrukcji, EkranSlupa, EkranStartowy, EkranStopy, EkranStropu, STRONY, WIDOKI } from './widoki.ts';
 import css from './uklad.module.css';
 
 const Scena = lazy(() => import('../scena/index.tsx'));
@@ -32,7 +33,7 @@ const Notka = lazy(() => import('../notka/index.tsx'));
 uruchomZapis();
 naStope.otworz = (sily) => void import('../stopa/otworz.ts').then((m) => m.otworzZeSlupa(sily));
 
-const CECHY = { belki: [...CZESCI_BELKI, CECHA_POZARU], konstrukcji: CZESCI_KONSTRUKCJI };
+const CECHY = { belki: [...CZESCI_BELKI, CECHA_POZARU], konstrukcji: CZESCI_KONSTRUKCJI, stropu: CZESCI_STROPU };
 
 export default function Powloka() {
   const strona = useWidok((s) => s.strona);
@@ -40,9 +41,11 @@ export default function Powloka() {
   const konstrukcja = useNaEkranieUklad();
   const slup = useSlupNaEkranie() !== null;
   const stopa = useNaEkranieStopa();
+  const strop = useNaEkranieStrop();
   const [notka, ustawNotke] = useState(false);
   const telefon = useUklad() === 'telefon';
-  const Dodatkowa = strona === 'nowa' ? EkranStartowy : (STRONY.find((s) => s.id === strona)?.Widok ?? (slup ? EkranSlupa : stopa ? EkranStopy : konstrukcja ? EkranKonstrukcji : undefined));
+  const zDokumentu = strop ? EkranStropu : slup ? EkranSlupa : stopa ? EkranStopy : konstrukcja ? EkranKonstrukcji : undefined;
+  const Dodatkowa = strona === 'nowa' ? EkranStartowy : (STRONY.find((s) => s.id === strona)?.Widok ?? zDokumentu);
   const krawedz = usePaski((s) => s.wReku);
   useSkroty();
   useUpuszczonyPlik();
@@ -73,7 +76,7 @@ function Belka() {
     return s.widok === '3d' || s.otwarte !== null;
   });
   const grupaNaTelefonie = useWidok((s) => telefon && s.otwarte !== null);
-  const zRamy = useDokument((d) => jestUkladem(d.tresc));
+  const zRamy = useDokument((d) => !jestBelka(d.tresc));
   const Widok = WIDOKI.find((w) => w.id === widok)?.Widok;
   return (
     <ZPaskami srodek={Widok ? 'dokument' : 'bryla'} kolumna={<Granica><Odpowiedz />{daneWidoczne && !grupaNaTelefonie && !zRamy ? <ZnajdzBelke /> : null}{daneWidoczne ? <Dane /> : null}</Granica>}>

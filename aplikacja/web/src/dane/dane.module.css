@@ -132,6 +132,13 @@
 .element {
   scroll-margin: 4rem 0 1rem;
 }
+.zeStropu {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--o-2);
+  min-height: var(--cel);
+}
 /* Zaznaczenie wychodzi za kolumnę, więc pola w środku nadal stoją równo z resztą. */
 .element[data-zaznaczony] {
   margin: var(--o-1) calc(-1 * var(--o-2)) var(--o-1) calc(-1 * var(--znak) - 2 * var(--o-2));

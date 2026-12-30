@@ -16,6 +16,7 @@
     "@react-three/fiber": "^9.8.2",
     "@strzemie/metody": "*",
     "@strzemie/silnik": "*",
+    "@strzemie/strop": "*",
     "@strzemie/uklady": "*",
     "@strzemie/uproszczony": "*",
     "@strzemie/zadania": "*",

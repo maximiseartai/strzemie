@@ -11,6 +11,7 @@
   "dependencies": {
     "@hono/node-server": "^2.2.0",
     "@strzemie/silnik": "*",
+    "@strzemie/strop": "*",
     "@strzemie/uklady": "*",
     "@strzemie/uproszczony": "*",
     "@strzemie/zestaw": "*",

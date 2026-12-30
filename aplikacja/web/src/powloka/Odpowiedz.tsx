@@ -13,6 +13,7 @@ import { stanWykorzystania, wykorzystanie } from '../format.ts';
 import { Tekst } from '../obliczenia/Tekst.tsx';
 import { useAnaliza, useZapas } from '../stan/analiza.ts';
 import { useProjekt } from '../stan/projekt.ts';
+import { useDokument } from '../stan/dokument.ts';
 import { useUklad, zamknijPret } from '../stan/uklad.ts';
 import { PrzyciskPropozycji } from '../prety/Propozycje.tsx';
 import { otworz, pokazObliczenia, pokazPanel, useWidok, wskazX } from '../stan/widok.ts';
@@ -34,10 +35,11 @@ export default function Odpowiedz() {
   );
 }
 
-/** Pręt otwarty jak belka: skąd jest i jak tam wrócić. Esc robi to samo. */
+/** Pręt albo element stropu otwarty jak belka: skąd jest i jak tam wrócić. Esc robi to samo. */
 function PowrotDoKonstrukcji() {
-  const nazwa = useUklad((s) => (s.pret ? s.uklad!.nazwa : null));
-  return nazwa === null ? null : <div className={css.powrot}><Przycisk znak={ArrowLeft} wariant="cichy" onClick={zamknijPret}>{nazwa}</Przycisk></div>;
+  const nazwa = useDokument((d) => d.tresc.nazwa);
+  const otwarty = useUklad((s) => s.pret !== null);
+  return !otwarty ? null : <div className={css.powrot}><Przycisk znak={ArrowLeft} wariant="cichy" onClick={zamknijPret}>{nazwa}</Przycisk></div>;
 }
 /** O pręcie konstrukcji mówimy jego nazwą z rysunku. */
 const useNazwanyPret = (): ((zdanie: string) => string) => {
@@ -97,7 +99,7 @@ function Wynik({ wynik }: { wynik: Policzone }) {
       <div className={css.krok} data-krok="">
         {przekroczony ? <Powod s={przekroczony} projekt={projekt} /> : null}
         <Przyciski>
-          {przekroczony ? <><Popraw s={przekroczony} projekt={projekt} analiza={analiza} wariant="glowny" /><PrzyciskPropozycji /></>
+          {przekroczony ? <><Popraw s={przekroczony} projekt={projekt} analiza={analiza} wariant="glowny" />{pret?.analizuj ? null : <PrzyciskPropozycji />}</>
             : pekniecie || pret ? null : <Przycisk znak={Weight} onClick={() => useWidok.setState({ strona: 'uniesie' })}>Ile jeszcze uniesie</Przycisk>}
           {/* Wynik dotyczy zbrojenia, którego nikt jeszcze nie wybrał, więc to jest następny krok. */}
           {pret?.przyklad(projekt) ? <Przycisk znak={ZNAK_GRUPY.zbrojenie} onClick={() => otworz('zbrojenie')}>Zmień przykładowe zbrojenie</Przycisk> : null}

@@ -2,7 +2,8 @@
 import { DatabaseSync } from 'node:sqlite';
 import { randomUUID } from 'node:crypto';
 import type { Projekt } from '@strzemie/silnik';
-import { wczytajDokument, type Uklad } from '@strzemie/uklady';
+import { wczytajDokument, type Teczka } from '@strzemie/strop';
+import type { Uklad } from '@strzemie/uklady';
 import { jsonNaZestaw, FORMATY, type IdZakresu, type Zestaw } from '@strzemie/zestaw';
 
 export interface WpisListy {
@@ -12,11 +13,11 @@ export interface WpisListy {
   zmieniono: string;
 }
 
-/** Belka albo konstrukcja z prętów. Leżą w jednej tabeli, a rozpoznaje je `wczytajDokument`. */
-export type Tresc = Projekt | Uklad;
+/** Belka, konstrukcja z prętów albo strop. Leżą w jednej tabeli, a rozpoznaje je `wczytajDokument`. */
+export type Tresc = Projekt | Uklad | Teczka;
 export const wczytajTresc = (json: unknown): Tresc => {
   const d = wczytajDokument(json);
-  return d.rodzaj === 'uklad' ? d.uklad : d.projekt;
+  return d.rodzaj === 'uklad' ? d.uklad : d.rodzaj === 'teczka' ? d.teczka : d.projekt;
 };
 
 export interface ZapisanyProjekt extends WpisListy {

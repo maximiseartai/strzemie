@@ -1,9 +1,8 @@
 /** Dane belki: pięć wierszy z bieżącą wartością. Otwarta jest najwyżej jedna grupa. */
 import type { ComponentType, KeyboardEvent } from 'react';
-import type { Projekt } from '@strzemie/silnik';
 import { zJednostka } from '../format.ts';
 import { cofnij, useProjekt } from '../stan/projekt.ts';
-import { useUklad, zamknijPret } from '../stan/uklad.ts';
+import { useUklad, zamknijPret, type InnaGrupa } from '../stan/uklad.ts';
 import { otworz, useWidok, type GrupaDanych } from '../stan/widok.ts';
 import { jestZRamy } from '../stan/z-ramy.ts';
 import { pilnujStropow } from '../strop/edycja.ts';
@@ -39,19 +38,20 @@ export default function Dane() {
 }
 
 function GrupaZeStreszczeniem({ id, Tresc, otwarta }: { id: GrupaDanych; Tresc: ComponentType; otwarta: boolean }) {
-  const zRamy = useUklad((s) => s.pret !== null);
-  const streszczenie = useProjekt((s) => (zRamy ? Z_RAMY[id] : undefined)?.(s.projekt) ?? STRESZCZENIE[id](s.projekt));
+  const inna = useUklad((s) => (s.pret ? (s.pret.grupy ?? Z_RAMY)[id] : undefined));
+  const streszczenie = useProjekt((s) => (inna?.streszczenie ?? STRESZCZENIE[id])(s.projekt));
+  const Pola = inna?.Tresc ?? Tresc;
   return (
     <Grupa id={id} nazwa={NAZWA_GRUPY[id]} streszczenie={streszczenie} otwarta={otwarta} onZmiana={(o) => otworz(o ? id : null)}>
-      {zRamy && id === 'belka' ? <Rozmiar /> : <Tresc />}
+      <Pola />
     </Grupa>
   );
 }
 
 /** Długość i podpory pręta należą do rysunku konstrukcji, a jego obciążenia tylko częściowo. */
-const Z_RAMY: Partial<Record<GrupaDanych, (p: Projekt) => string>> = {
-  belka: (p) => `${zJednostka(p.belka.dlugosc, 'polozenie')}, z ramy`,
-  obciazenia: ({ obciazenia }) => { const swoje = obciazenia.filter((o) => !jestZRamy(o)).length; return swoje > 0 ? `${swoje} i siły z ramy` : 'siły z ramy'; },
+const Z_RAMY: Partial<Record<GrupaDanych, InnaGrupa>> = {
+  belka: { streszczenie: (p) => `${zJednostka(p.belka.dlugosc, 'polozenie')}, z ramy`, Tresc: Rozmiar },
+  obciazenia: { streszczenie: ({ obciazenia }) => { const swoje = obciazenia.filter((o) => !jestZRamy(o)).length; return swoje > 0 ? `${swoje} i siły z ramy` : 'siły z ramy'; } },
 };
 
 function Rozmiar() {

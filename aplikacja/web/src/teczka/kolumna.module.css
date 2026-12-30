@@ -1,0 +1,190 @@
+.elementy {
+  display: grid;
+  justify-items: start;
+  gap: var(--o-2);
+  margin: 0 var(--o-2);
+}
+.elementy > button {
+  margin-left: calc(var(--brzeg) - var(--o-2));
+}
+.elementy ul {
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+/* Wygląda jak wiersz danych belki: znak, nazwa i wartość. */
+.element {
+  display: flex;
+  align-items: center;
+  gap: var(--o-2);
+  width: 100%;
+  min-height: var(--wiersz);
+  padding: 0 calc(var(--brzeg) - var(--o-2));
+  border: 0;
+  border-radius: var(--r);
+  background: transparent;
+  text-align: left;
+  transition: background-color 120ms ease;
+}
+.element[data-zaznaczony] {
+  background: color-mix(in oklab, var(--chwyt) 5%, var(--tlo));
+}
+.element:focus-visible {
+  outline-offset: -2px;
+}
+.znak {
+  flex-shrink: 0;
+  width: var(--znak);
+  height: var(--znak);
+  color: var(--tekst-2);
+}
+.nazwa {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  line-height: 1.25;
+}
+.ile,
+.zmiana {
+  color: var(--tekst-2);
+}
+.wartosc {
+  flex-shrink: 0;
+  font-family: var(--kroj-waski);
+  font-variant-numeric: tabular-nums;
+}
+.stan {
+  flex-shrink: 0;
+  color: var(--tekst-2);
+}
+.element[data-stan='przekroczony'] :is(.wartosc, .stan) {
+  color: var(--zle);
+  font-weight: 600;
+}
+.element[data-stan='nieaktualny'] .wartosc {
+  color: var(--tekst-2);
+}
+
+.zestawy {
+  width: 100%;
+  border-collapse: collapse;
+}
+.zestawy caption {
+  padding-bottom: var(--o-1);
+  color: var(--tekst-2);
+  text-align: left;
+}
+.zestawy th {
+  padding: 0;
+  font-weight: 400;
+  text-align: left;
+}
+.zestawy td,
+.zestawy thead th {
+  padding: 0 0 0 var(--o-2);
+  font-family: var(--kroj-waski);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+.zestawy thead th {
+  color: var(--tekst-2);
+}
+
+.podpory {
+  display: grid;
+  gap: var(--o-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.podpory li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--o-1) var(--o-2);
+}
+.podpory li > :nth-child(n + 3) {
+  grid-column: 1 / -1;
+}
+.przekazywanie p {
+  padding-top: var(--o-2);
+}
+.warianty {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--o-2);
+  margin: 0 var(--brzeg);
+  padding: 0;
+  border: 0;
+}
+.wariant {
+  position: relative;
+  display: grid;
+  align-content: start;
+  gap: var(--o-1);
+  padding: var(--o-2);
+  border-radius: var(--r);
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--tekst) 15%, var(--tlo));
+  cursor: pointer;
+}
+.wariant:has(:checked) {
+  box-shadow: inset 0 0 0 2px var(--tekst);
+}
+.wariant:has(:focus-visible) {
+  outline: 2px solid var(--tekst);
+  outline-offset: 2px;
+}
+.wariant svg {
+  width: 100%;
+  height: 4.5rem;
+}
+.wariant b {
+  font-weight: 600;
+}
+.wariant dl {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  margin: 0;
+  font-family: var(--kroj-waski);
+  font-variant-numeric: tabular-nums;
+}
+.wariant dt {
+  color: var(--tekst-2);
+}
+.wariant dd {
+  margin: 0;
+  text-align: right;
+}
+.sciana {
+  fill: none;
+  stroke: var(--tekst);
+  stroke-width: 1.5;
+}
+.podciag {
+  stroke: var(--tekst);
+  stroke-width: 2.5;
+}
+.zebro {
+  stroke: color-mix(in oklab, var(--tekst) 50%, transparent);
+}
+.slup {
+  fill: var(--tekst);
+}
+.pola {
+  display: grid;
+  gap: var(--o-2);
+  margin: 0 var(--brzeg);
+}
+.pola h2 {
+  margin-top: var(--o-1);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .element:hover {
+    background: color-mix(in oklab, var(--tekst) 5%, var(--tlo));
+  }
+  .wariant:hover:not(:has(:checked)) {
+    box-shadow: inset 0 0 0 1px var(--tekst);
+  }
+}

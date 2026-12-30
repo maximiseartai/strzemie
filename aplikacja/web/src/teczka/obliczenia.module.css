@@ -1,0 +1,55 @@
+.strona {
+  display: grid;
+  align-content: start;
+  gap: var(--o-5);
+  height: 100%;
+  padding: var(--o-4) var(--o-4) var(--o-5);
+  overflow: auto;
+}
+.strona > section {
+  display: grid;
+  gap: var(--o-2);
+  max-width: 52rem;
+  min-width: 0;
+}
+.strona h2 {
+  font-weight: 600;
+}
+.dopisek {
+  color: var(--tekst-2);
+}
+.przewin {
+  overflow-x: auto;
+}
+.przewin table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.przewin :is(th, td) {
+  height: var(--wiersz);
+  padding: 0 var(--o-3) 0 0;
+  border-bottom: 1px solid color-mix(in oklab, var(--tekst) 15%, var(--tlo));
+  font-weight: 400;
+  text-align: left;
+}
+.przewin thead th {
+  color: var(--tekst-2);
+}
+.przewin td:nth-child(n + 3),
+.przewin thead th:nth-child(n + 3),
+.przewin table:not(:has(.jednostka)) :is(td, thead th:nth-child(n + 2)) {
+  font-family: var(--kroj-waski);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+.przewin td.jednostka {
+  padding-left: 0;
+  color: var(--tekst-2);
+  text-align: left;
+}
+
+@media (max-width: 47.99em) {
+  .strona {
+    padding: var(--o-3);
+  }
+}

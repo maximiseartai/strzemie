@@ -35,6 +35,7 @@ export type Odpowiedz =
 export const CALOSC = 'calosc';
 export const portW = (x: number | undefined): string => (x === undefined ? CALOSC : String(x));
 
+export const CIEZAR_BEZ_PLYTY = 'ciezar-bez-plyty';
 /**
  * Płyta ma już w ciężarze beton nad żebrem, więc belka teowa, która pod nią stoi, waży tyle co jej środnik pod płytą.
  * Pamiętamy wynik, bo po tożsamości dokumentu poznajemy, że nic się nie zmieniło.
@@ -47,7 +48,7 @@ export function podPlyta(projekt: Projekt): Projekt {
   const q = p.bw * (p.h - p.hf) * 1e-6 * ciezar;
   const wynik: Projekt = {
     ...projekt, ciezarWlasny: false,
-    obciazenia: [...projekt.obciazenia, { id: 'ciezar-bez-plyty', nazwa: 'Ciężar własny bez płyty', dzialanie: 'G', rodzaj: 'liniowe', x1: 0, x2: dlugosc, q1: q, q2: q, mimosrod: 0 }],
+    obciazenia: [...projekt.obciazenia, { id: CIEZAR_BEZ_PLYTY, nazwa: 'Ciężar własny bez płyty', dzialanie: 'G', rodzaj: 'liniowe', x1: 0, x2: dlugosc, q1: q, q2: q, mimosrod: 0 }],
   };
   bezPlyty.set(projekt, wynik);
   return wynik;

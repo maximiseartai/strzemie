@@ -7,6 +7,7 @@ import { useOsX } from '../os-x.ts';
 import { useAnaliza, useRzut } from '../stan/analiza.ts';
 import { useProjekt } from '../stan/projekt.ts';
 import type { Rzut } from '../stan/kierunki.ts';
+import { useJestPlyta } from '../stan/uklad.ts';
 import { useWidok, type WielkoscWykresu } from '../stan/widok.ts';
 import { Dymek, Przycisk, Przyciski, Pusto, Segmenty } from '../ui/index.tsx';
 import { Kursor, useWskazywanie } from '../ui/kursor.tsx';
@@ -56,6 +57,7 @@ function useKlawiszWplywu(dziala: boolean, przelacz: () => void): void {
 function Zestaw({ projekt, model, analiza, miejsce }: { projekt: Projekt; model: Model; analiza: Analiza; miejsce: number }) {
   const os = useOsX();
   const stan = useWidok((s) => s.stan);
+  const plyta = useJestPlyta();
   const [tabela, ustawTabele] = useState(false);
   const rzut = useRzut();
   const wielkosci = wielkosciWykresow(analiza, stan, rzut).join();
@@ -87,7 +89,7 @@ function Zestaw({ projekt, model, analiza, miejsce }: { projekt: Projekt; model:
       </div>
     );
   }
-  const doPretow = <Dymek tresc="Rozrysowanie prętów pod obwiednią momentów"><Przycisk znak={ZnakPretow} onPointerDown={(e) => e.stopPropagation()} onClick={() => useWidok.setState({ strona: 'prety' })}>Pręty</Przycisk></Dymek>;
+  const doPretow = plyta ? null : <Dymek tresc="Rozrysowanie prętów pod obwiednią momentów"><Przycisk znak={ZnakPretow} onPointerDown={(e) => e.stopPropagation()} onClick={() => useWidok.setState({ strona: 'prety' })}>Pręty</Przycisk></Dymek>;
   const przyciski = <Przyciski>{doPretow}{doWplywu}{przelacznik}</Przyciski>;
   const wybor = <CoPokazujemy analiza={analiza} stan={stan} rzut={rzut} wielkosc={dane[0]!.wielkosc} />;
   return (

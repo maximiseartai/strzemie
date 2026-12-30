@@ -3,6 +3,7 @@
  * powtarza się je tylko tam, gdzie zmienił się dokument elementu albo siła, którą dostaje.
  */
 import { analizuj, analizujPlyte, type Obciazenie, type Projekt, type Sprawdzenie, type WynikAnalizy, type WynikPlyty } from '@strzemie/silnik';
+import { CIEZAR_BEZ_PLYTY } from './odpowiedz.ts';
 import { policzSily, skrajneStyku, type Sily, type SilySztuki } from './sily.ts';
 import { zawyzenie, zestawySil, type Zawyzenie, type ZestawSil } from './slup.ts';
 import { ileSztuk, nazwaElementu, type Element, type Teczka } from './schemat.ts';
@@ -10,6 +11,8 @@ import { ileSztuk, nazwaElementu, type Element, type Teczka } from './schemat.ts
 const ZE_STYKU = 'styk-';
 /** Czy to obciążenie przyszło z innego elementu. Na ekranie jest do oglądania, a nie do zmiany. */
 export const czyZeStyku = ({ id }: Pick<Obciazenie, 'id'>): boolean => id.startsWith(ZE_STYKU);
+/** Wszystko, co teczka dokłada do belki: siły ze styków i ciężar policzony bez płyty. W dokumencie elementu tego nie ma. */
+export const zeStropu = (o: Pick<Obciazenie, 'id'>): boolean => czyZeStyku(o) || o.id === CIEZAR_BEZ_PLYTY;
 
 /**
  * Projekt belki razem z siłami, które dostaje jedna jej sztuka. Tak belka otwiera się na ekranie i taka idzie do sprawdzeń.
@@ -60,6 +63,9 @@ export type WynikElementu = {
   | { rodzaj: 'slup' | 'stopa'; wersje: (WynikSztuk & { zestawy: ZestawSil[]; zawyzenie: Zawyzenie })[] }
 );
 
+/** Tyle wyniku wystarcza, żeby powiedzieć, w jakim stanie jest element. Ekran trzyma tylko to, bo pełny wynik ma megabajty tablic. */
+export type SkrotWyniku = Pick<WynikElementu, 'rodzaj' | 'wejscie' | 'miarodajny'> & { wersje: WynikSztuk[] };
+
 /** Dokument elementu i siły każdej różnej sztuki. */
 interface Wejscie {
   dokument: SilySztuki['dokument'];
@@ -96,7 +102,10 @@ function najgorsze(wynik: WynikAnalizy | WynikPlyty): Omit<WynikSztuk, 'nry'> {
   if (!wynik.ok) return { wytezenie: Infinity, decyduje: null };
   // Pytanie do użytkownika to nie przekroczenie, choć liczba bywa większa od jedności.
   const liczace = wynik.analiza.sprawdzenia.filter((s) => s.status !== 'nieDotyczy' && !s.przyjete);
-  return liczace.reduce<Omit<WynikSztuk, 'nry'>>((naj, s) => (naj.decyduje === null || s.wytezenie > naj.wytezenie ? { wytezenie: s.wytezenie, decyduje: s } : naj), NIC);
+  // Spełniony przepis konstrukcyjny, na przykład otulina, ma zawsze około 100% i jest taki sam w każdej sztuce. Gdyby się liczył, za najgorsze
+  // żebro uchodziłoby pierwsze z brzegu, a nie to, które niesie najwięcej.
+  const zZapasem = liczace.filter((s) => s.grupa !== 'konstrukcja' || s.wytezenie > 1);
+  return (zZapasem.length > 0 ? zZapasem : liczace).reduce<Omit<WynikSztuk, 'nry'>>((naj, s) => (naj.decyduje === null || s.wytezenie > naj.wytezenie ? { wytezenie: s.wytezenie, decyduje: s } : naj), NIC);
 }
 
 /** Pełne sprawdzenie jednego elementu, w każdej z sił, które dostają jego sztuki. null = elementu nie da się policzyć, bo nie ma sił. */
@@ -134,7 +143,7 @@ export function sprawdzElement(teczka: Teczka, sily: Sily, id: string): WynikEle
 }
 
 export type StanElementu = 'policzony' | 'przekroczony' | 'nieaktualny';
-export type Sprawdzone = ReadonlyMap<string, WynikElementu>;
+export type Sprawdzone = ReadonlyMap<string, SkrotWyniku>;
 
 /** Stan elementu na liście i jedno zdanie, skąd się wziął. */
 export function stanElementu(teczka: Teczka, sily: Sily, sprawdzone: Sprawdzone, id: string): { stan: StanElementu; powod: string } {
@@ -164,7 +173,7 @@ export function doSprawdzenia(teczka: Teczka, sily: Sily, sprawdzone: Sprawdzone
 export interface PoliczonyStrop {
   teczka: Teczka;
   sily: Sily;
-  sprawdzone: Sprawdzone;
+  sprawdzone: ReadonlyMap<string, WynikElementu>;
   /** Co naprawdę liczyło się od nowa. */
   przeliczone: string[];
 }

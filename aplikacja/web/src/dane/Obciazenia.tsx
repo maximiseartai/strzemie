@@ -4,7 +4,9 @@ import { Plus, X } from 'lucide-react';
 import { geometriaPrzekroju, type Obciazenie, type Projekt, type RodzajObciazenia } from '@strzemie/silnik';
 import { zJednostka } from '../format.ts';
 import { kierunekObciazenia, maKierunek } from '../stan/kierunki.ts';
+import { CIEZAR_BEZ_PLYTY, zeStropu } from '@strzemie/strop';
 import { useProjekt, zakonczGest } from '../stan/projekt.ts';
+import { useJestPlyta, useUklad } from '../stan/uklad.ts';
 import { jestZRamy } from '../stan/z-ramy.ts';
 import { useWidok } from '../stan/widok.ts';
 import { DodajStrop, WierszStropu } from '../strop/index.tsx';
@@ -24,13 +26,15 @@ export default function Obciazenia() {
   const L = useProjekt((s) => s.projekt.belka.dlugosc);
   const zaznaczony = useZaznaczony('obciazenie');
   const przestrzenna = usePrzestrzenna();
+  const plyta = useJestPlyta();
   return (
     <>
-      <CiezarWlasny />
+      {obciazenia.some((o) => o.id === CIEZAR_BEZ_PLYTY) ? null : <CiezarWlasny />}
       <ul className={css.lista} aria-label="Obciążenia">
         {obciazenia.map((o, i) => {
           // Siły z ramy zmienia tylko rama, więc nie ma tu czego edytować.
           if (jestZRamy(o)) return null;
+          if (zeStropu(o)) return <WierszZeStropu key={o.id} o={o} />;
           const strop = stropObciazenia(o);
           if (!strop) return <WierszObciazenia key={o.id} o={o} nr={i} L={L} zaznaczony={o.id === zaznaczony} />;
           // Strop ma jeden wiersz, w miejscu pierwszego ze swoich obciążeń.
@@ -40,13 +44,17 @@ export default function Obciazenia() {
       {obciazenia.length < LIMITY.obciazenia ? null : <p className={css.dopisek}>To już {LIMITY.obciazenia} obciążeń, więcej nie można dodać.</p>}
       <Przyciski>
         {obciazenia.length < LIMITY.obciazenia ? <DodajObciazenie /> : null}
-        {obciazenia.length < LIMITY.obciazenia - 1 ? <DodajStrop /> : null}
-        <WejsciePozaru />
+        {/* Warstwy podłogi należą do płyty ze stropu, a pożaru płyty program nie sprawdza. */}
+        {obciazenia.length < LIMITY.obciazenia - 1 && !plyta && !obciazenia.some(zeStropu) ? <DodajStrop /> : null}
+        {plyta ? null : <WejsciePozaru />}
       </Przyciski>
       {przestrzenna ? <JakLiczymy miejsce="grupa:obciazenia" /> : null}
     </>
   );
 }
+
+/** To, co oddaje belce element nad nią. Zmienia się tam, a nie tutaj. */
+const WierszZeStropu = ({ o }: { o: Obciazenie }) => <li className={css.zeStropu}><span>{o.nazwa}</span><span className={css.wynik}>{wartoscObciazenia(o)}</span></li>;
 
 function CiezarWlasny() {
   const wlaczony = useProjekt((s) => s.projekt.ciezarWlasny);
@@ -64,6 +72,7 @@ function CiezarWlasny() {
 }
 
 function DodajObciazenie() {
+  const bez = useUklad((s) => s.pret?.bezObciazen);
   const dodajRodzaj = (rodzaj: RodzajObciazenia) =>
     dodaj('obciazenie', (p) => dodajObciazenie(p, rodzaj, useWidok.getState().xPrzypiety ?? p.belka.dlugosc / 2));
   return (
@@ -72,7 +81,7 @@ function DodajObciazenie() {
       <Menu.Portal>
         <Menu.Positioner positionMethod="fixed" className={NAKLADKA.warstwa} sideOffset={4} align="start">
           <Menu.Popup className={NAKLADKA.menu}>
-            {RODZAJE.map((r) => {
+            {RODZAJE.filter((r) => !bez?.includes(r)).map((r) => {
               const Znak = ZNAK_OBCIAZENIA[r];
               return <Menu.Item key={r} className={NAKLADKA.pozycja} onClick={() => dodajRodzaj(r)}><Znak strokeWidth={KRESKA} />{NAZWA_RODZAJU[r]}</Menu.Item>;
             })}

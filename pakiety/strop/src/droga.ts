@@ -64,8 +64,11 @@ export function drogaDoGruntu(teczka: Teczka, sily: Sily, punkt: { x: number; z:
       if (cel) {
         const klucz2 = kluczSztuki(cel.element, cel.nr);
         const t = plyta ? punkt.z - sily.polozenia.get(klucz2)!.z : (o.polaczenie!.do.x ?? 0);
+        const odbiorca = sily.sztuki.get(klucz2);
+        // Siła doszła do elementu, którego nie da się policzyć, więc nikt nie wie, dokąd idzie dalej.
+        if (!odbiorca) return null;
         // Płyta leży na kilku żebrach w jednej linii, a siła stoi tylko nad jednym z nich.
-        const dlugosc = (sily.sztuki.get(klucz2)!.dokument as Projekt).belka?.dlugosc;
+        const dlugosc = (odbiorca.dokument as Projekt).belka?.dlugosc;
         if (plyta && (t < -1e-9 || t > dlugosc + 1e-9)) continue;
         poloz(klucz2, t, P);
       }

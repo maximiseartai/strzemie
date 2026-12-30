@@ -1,0 +1,62 @@
+.prety {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--o-3);
+  margin: 0;
+  padding: 0 0 var(--o-2);
+  list-style: none;
+}
+.rozstaw {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--o-1);
+}
+.pola {
+  /* Trzy rzeczy w jednym wierszu, więc pole jest tu węższe niż wszędzie. */
+  --pole: 6rem;
+  display: flex;
+  align-items: center;
+  gap: var(--o-2);
+}
+.pola > :first-child {
+  flex: 0 0 4.75rem;
+}
+.pola > button:last-child {
+  margin-left: auto;
+}
+.suwak {
+  display: block;
+  width: 100%;
+  height: var(--cel);
+  margin: 0;
+  background: transparent;
+  cursor: grab;
+  appearance: none;
+  touch-action: none;
+}
+.suwak:active {
+  cursor: grabbing;
+}
+.suwak::-webkit-slider-runnable-track {
+  height: 2px;
+  background: color-mix(in oklab, var(--tekst) 15%, var(--tlo));
+}
+.suwak::-moz-range-track {
+  height: 2px;
+  background: color-mix(in oklab, var(--tekst) 15%, var(--tlo));
+}
+.suwak::-webkit-slider-thumb {
+  width: 1rem;
+  height: 1rem;
+  transform: translateY(calc(1px - 50%));
+  border-radius: var(--r-chwyt);
+  background: var(--chwyt);
+  appearance: none;
+}
+.suwak::-moz-range-thumb {
+  width: 1rem;
+  height: 1rem;
+  border: 0;
+  border-radius: var(--r-chwyt);
+  background: var(--chwyt);
+}

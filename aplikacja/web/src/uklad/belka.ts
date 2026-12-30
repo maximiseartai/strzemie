@@ -8,7 +8,7 @@ import {
 import {
   katyKierunku, kierunekSily, osiePreta, policzUklad, przypadkiElementu, stanTeraz, wiersz, wykresPreta, type ElementBelka, type ObciazenieUkladu, type Pret, type Uklad, type Wektor,
 } from '@strzemie/uklady';
-import type { OtwartyPret } from '../stan/uklad.ts';
+import { PRACA_W_BELCE, zakonczPraceWBelce, zmienUklad, type OtwartyPret } from '../stan/uklad.ts';
 import { idZRamy, jestZRamy } from '../stan/z-ramy.ts';
 import {
   czesciObciazenia, dlugosc, gabaryt, jestPionowy, jestZelbetowy, konce, nazwaPreta, nowyId, pret, rola, uporzadkuj, ustawBeton, ustawKsztalt, wezel, wWezle, zCiezarem, zPrzypadkiem,
@@ -257,7 +257,13 @@ function silyZRamy(u: Uklad, id: string, belka: Projekt): Przypadek[] | null {
 
 // ---------------------------------------------------------------- dla widoków belki
 
-export function otwartyPret(u0: Uklad, id: string): OtwartyPret {
+/** Oprócz tego, co widzą widoki belki, umie zamienić belkę na konstrukcję i z powrotem, bez zmiany tego, co jest na ekranie. */
+export interface PretRamy extends OtwartyPret {
+  doUkladu(belka: Projekt): Uklad;
+  zUkladu(uklad: Uklad): Projekt;
+}
+
+export function otwartyPret(u0: Uklad, id: string): PretRamy {
   const poczatek = belkaZPreta(u0, id);
   const uklady = new WeakMap<Projekt, Uklad>();
   const proby = new WeakMap<Projekt, Projekt>();
@@ -271,9 +277,16 @@ export function otwartyPret(u0: Uklad, id: string): OtwartyPret {
   const slupy = new Map([p.od, p.do].map((w) => [w, slupyWezla(u0, w, p)]));
   const zespolony = [p.od, p.do].every((w) => wezel(u0, w).podpora === undefined);
   const N = (belka: Projekt) => belka.obciazenia.find((o) => o.id === idZRamy('N'));
+  const zUkladu = (u: Uklad): Projekt => (u === u0 ? poczatek : belkaZPreta(u, id));
   return {
-    nazwa, doUkladu,
-    zUkladu: (u) => (u === u0 ? poczatek : belkaZPreta(u, id)),
+    nazwa, poczatek, doUkladu, zUkladu, zamknij: zakonczPraceWBelce,
+    przyjmij: (belka) => {
+      const nowy = doUkladu(belka);
+      zmienUklad(() => nowy, PRACA_W_BELCE);
+      // Inny przekrój to inna sztywność, więc rama oddaje teraz prętowi inne siły.
+      const zSilami = zUkladu(nowy);
+      return JSON.stringify(zSilami.obciazenia) === JSON.stringify(belka.obciazenia) ? belka : zSilami;
+    },
     sily: (belka) => silyZRamy(doUkladu(belka), id, belka),
     doProby: (belka) => {
       const sila = N(belka);

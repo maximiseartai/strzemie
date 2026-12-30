@@ -1,6 +1,6 @@
 # Strop: elementy, które przekazują sobie siły
 
-Dotyczy pakietu `pakiety/strop` i płyty w `pakiety/silnik/src/plyta`. Zasady wspólne są w [ARCHITEKTURA.md](ARCHITEKTURA.md). Skąd wymagania: [research/22c](../research/22c-studia-konstrukcje-betonowe.md), rozdział 6.
+Dotyczy pakietu `pakiety/strop`, płyty w `pakiety/silnik/src/plyta` i ekranu w `aplikacja/web/src/teczka`. Jak ten ekran wygląda, mówi [INTERFEJS.md](INTERFEJS.md), rozdział „Strop”. Zasady wspólne są w [ARCHITEKTURA.md](ARCHITEKTURA.md). Skąd wymagania: [research/22c](../research/22c-studia-konstrukcje-betonowe.md), rozdział 6.
 
 ## Zasada
 
@@ -60,7 +60,7 @@ interface Teczka {
 
 - **Element to rzecz, którą się projektuje**, a nie sztuka. Siedem jednakowych żeber to jeden element z `ile: 7`, jednym przekrojem i jednym zbrojeniem. `nr` w połączeniu mówi, o którą sztukę chodzi, bo każda dostaje inną siłę. Brak `ile` i `nr` = jedna sztuka, więc łańcuch złożony ręcznie ich nie potrzebuje.
 - **Połączenie** idzie od podpory do miejsca na następnym elemencie. `x` to miejsce na belce. Płyta obciąża belkę na całej długości, więc `x` nie ma. Słup bierze siłę w głowicy, stopa pod słupem.
-- **Rzut nie jest zapisany.** Położenie każdej sztuki wynika z połączeń: żebro stoi tam, gdzie płyta ma podporę, a podciąg tam, gdzie podporę ma żebro. `polozenia(teczka)` odtwarza rzut, więc nie ma dwóch prawd o rozpiętości.
+- **Rzut nie jest zapisany.** Położenie każdej sztuki wynika z połączeń: żebro stoi tam, gdzie płyta ma podporę, a podciąg tam, gdzie podporę ma żebro. `polozenia(teczka)` odtwarza rzut, a `rzutTeczki(teczka)` jego linie, więc nie ma dwóch prawd o rozpiętości.
 - **Podpora bez połączenia** to ściana albo coś spoza teczki. Jej reakcja idzie do gruntu i liczy się w bilansie.
 
 ### Płyta
@@ -72,6 +72,10 @@ interface Teczka {
 - pręty „φ8 co 190” mają w pasmie dokładnie 1000/190 pręta. Pole, średnica i rozstaw są prawdziwe, niczego nie zaokrąglamy do sztuk,
 - zamiast warunków dla belek (strzemiona, naroża, ramiona) są warunki z 9.3,
 - otulina ma klasę konstrukcji o jeden niższą, bo tak mówi tablica 4.3N o płytach.
+
+### Zapis
+
+Teczka to trzeci rodzaj zapisywanego dokumentu, obok belki i układu. Poznaje się ją po `rodzaj: 'teczka'`, więc stare belki i ramy są ważne bez zmian. `wczytajDokument` z tego pakietu czyta wszystkie trzy. Mieszka tutaj, a nie w `uklady`, bo teczka mieści w sobie pozostałe dokumenty, a pakiety nie mogą zależeć od siebie nawzajem.
 
 ## Jak idą siły
 
@@ -104,7 +108,7 @@ Obie drogi `skladanie` to ten sam rachunek. `zajecia` po prostu zwija pola na ka
 
 Słup dostaje zestawy obliczeniowe: N_max z towarzyszącym M, M_max z N i M_min z N. Układ wybiera ta sama funkcja, która szuka kombinacji belki. Do stopy schodzi N z ciężarem słupa, moment w spodzie i siła pozioma.
 
-Nośności słupa i stopy ten pakiet nie liczy. Powstają w osobnych modułach, a wejdą w jednym miejscu: `sprawdzElement`.
+Nośności słupa i stopy ten pakiet nie liczy. Liczy je silnik, a wejdą w jednym miejscu: `sprawdzElement`. Ich ekrany też podłącza się w jednym miejscu: `EKRANY` w `aplikacja/web/src/teczka/ekrany.ts`. Dopóki stoi tam `null`, strop pokazuje przy nich same siły i to mówi.
 
 ### Ciężar liczony raz
 
@@ -125,6 +129,8 @@ Stan elementu:
 | `przekroczony` | jak wyżej, ale coś jest przekroczone, albo elementu nie da się policzyć |
 | `nieaktualny` | coś nad nim albo w nim się zmieniło i sprawdzeń jeszcze nie powtórzono |
 
+O elemencie decyduje sztuka z największym wytężeniem nośności albo użytkowania. Spełniony przepis konstrukcyjny, na przykład otulina, ma zawsze około 100% i w każdej sztuce tyle samo, więc wybierałby pierwszą z brzegu.
+
 Pętla połączeń (żebro na podciągu, a podciąg na żebrze) nie ma rozwiązania. Teczka z pętlą nie liczy się wcale, a wynik wymienia jej elementy po kolei.
 
 ## Rozstawienie z rzutu
@@ -134,6 +140,9 @@ Pętla połączeń (żebro na podciągu, a podciąg na żebrze) nie ma rozwiąza
 - Wysokość wynika z dwóch warunków i widać oba: smukłość ze wzoru (7.16) i moment 0,1·q·l² przy założonym zbrojeniu (płyta 0,5%, żebro 1,2%, podciąg 1,5%). Decyduje większa.
 - `dwaWarianty(hala)` daje podciągi wzdłuż i w poprzek hali. Taką parę oddaje się na zajęciach.
 - `teczkaZRzutu(rzut, zalozenia, dotychczasowa?)` robi z wariantu teczkę. Po przesunięciu linii w istniejącej teczce zostają materiały, przekroje i pręty.
+- `rzutTeczki(teczka)` czyta z niej linie i założenia z powrotem. Mówi też, czy strop ma jeszcze same wymiary wstępne. `null` = strop złożono ręcznie.
+- `zRzutem(teczka, rzut)` przesuwa linie w gotowym stropie. Wymiary wstępne dobierają się wtedy od nowa, wybrane przez kogoś zostają, a elementy dołożone ręcznie przechodzą bez zmian.
+- `ustawGrubosc(teczka, id, h)` zmienia płytę razem z półkami belek teowych pod nią, bo to ten sam beton.
 - `zazbroj(strop)` dobiera pierwsze zbrojenie. Trwa od 1 do 4 s, więc idzie na życzenie i do osobnego wątku.
 
 ## Kontrakt dla ekranu
@@ -154,18 +163,22 @@ zawyzenie(przekroje, parametry), zdanieZawyzenia(z)
 drogaDoGruntu(teczka, sily, { x, z }): { styki; glowna }
 bilans(sily): { polozono; naGruncie; pozaTeczka; powielone }
 policzWariant(rzut, zalozenia), dwaWarianty(hala)
+rzutTeczki(teczka), zRzutem(teczka, rzut), ustawGrubosc(teczka, id, h)
+betonStropu(teczka, sily)                                                 // z prawdziwych wymiarów, a nie ze wstępnych
+stropHali()                                                               // przykład z Wrocławia, gotowy od razu
+wczytajDokument(json)                                                     // belka, układ albo teczka
 
 // @strzemie/strop, w wolnej chwili, po jednym elemencie
 doSprawdzenia(teczka, sily, sprawdzone): string[]     // od góry w dół
 sprawdzElement(teczka, sily, id): WynikElementu
 stanElementu(teczka, sily, sprawdzone, id): { stan; powod }
 przelicz(teczka, poprzedni?): PoliczonyStrop          // to samo naraz, dla testów i eksportu
-projektZSilami(teczka, silySztuki): Projekt           // belka do otwarcia na ekranie. Obciążenia ze styku poznaje czyZeStyku(o)
+projektZSilami(teczka, silySztuki): Projekt           // belka do otwarcia na ekranie. Wszystko, co dołożyła teczka, poznaje zeStropu(o)
 ```
 
 - Dokumenty są niezmienne. Po tożsamości obiektu poznajemy, że element się nie zmienił, więc edycja podmienia tylko zmieniony element.
 - Obciążenia ze styków są do oglądania. Zapisuje się `element.projekt`, a nigdy `projektZSilami`.
-- `sprawdzone` trzyma ekran. W osobnym wątku wejście wraca jako kopia, więc `wejscie.dokument` trzeba po powrocie podmienić na własny obiekt.
+- `sprawdzone` trzyma ekran. Wystarcza mu `SkrotWyniku`, bo pełny wynik ma megabajty tablic. W osobnym wątku wejście wraca jako kopia, więc `wejscie.dokument` trzeba po powrocie podmienić na własny obiekt.
 - Słup i stopa mają dziś stan `policzony` także wtedy, gdy nikt nie sprawdził ich nośności. Mówi o tym `powod`. Nośność podłącza się w `sprawdzElement`, w gałęziach `slup` i `stopa`.
 
 ## Co sprawdzono
@@ -200,6 +213,8 @@ Czas po zmianie grubości płyty, M4 Max obciążony innymi testami:
 | siły i wszystkie sprawdzenia | 58 ms | 224 ms |
 
 Siły mieszczą się w klatce, sprawdzenia nie. Dlatego są osobno, a do ich końca element jest `nieaktualny`.
+
+Ten sam łańcuch wczytany z pliku pokazuje na ekranie 8,3 + 15,9 kN/m i 80,8 + 129,2 kN (`aplikacja/web/e2e/teczka.test.ts`). Gotowy przykład „Strop hali” ma rozpiętości w osiach, 2,25 m zamiast 2,1 m w świetle, więc z reakcji wychodzi w nim 8,5 i 16,5, a z pasma to samo co w źródle, 7,5 i 13,5.
 
 ## Czego tu nie ma
 

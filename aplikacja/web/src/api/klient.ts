@@ -1,6 +1,6 @@
 /** Belki w bazie na dysku, przez serwer z `npm start`, i belki w plikach. Każda odpowiedź to zwykła wartość, brak serwera też, więc nic tu nie rzuca wyjątku. */
 import { zProjekt, type Projekt } from '@strzemie/silnik';
-import { wczytajDokument } from '@strzemie/uklady';
+import { wczytajDokument } from '@strzemie/strop';
 import { config, ZodError } from 'zod';
 import type { Tresc } from '../stan/dokument.ts';
 
@@ -16,7 +16,7 @@ export interface WpisListy {
 }
 
 export interface ZapisanyProjekt extends WpisListy {
-  /** Belka albo konstrukcja z prętów. */
+  /** Belka, konstrukcja z prętów albo strop. */
   projekt: Tresc;
 }
 
@@ -93,9 +93,15 @@ export function sprawdzProjekt(surowe: unknown): Sprawdzony {
   return { ok: false, powod: `Brakujące lub błędne pola: ${pola.slice(0, 3).join(', ')}${pola.length > 3 ? ` i ${pola.length - 3} więcej` : ''}.` };
 }
 
+/** Zdanie o zapisie, którego nie da się wczytać. */
+export function uszkodzony(surowe: unknown): string {
+  const rodzaj = typeof surowe === 'object' && surowe !== null && 'rodzaj' in surowe ? surowe.rodzaj : null;
+  return `${rodzaj === null ? 'Zapisana belka jest uszkodzona' : rodzaj === 'teczka' ? 'Zapisany strop jest uszkodzony' : 'Zapisana konstrukcja jest uszkodzona'} albo pochodzi z nowszej wersji programu.`;
+}
+
 type SprawdzonaTresc = { ok: true; tresc: Tresc } | { ok: false; powod: string };
 
-/** Belka albo konstrukcja. Rozpoznaje je pole `rodzaj`, którego belka nigdy nie miała. */
+/** Belka, konstrukcja albo strop. Rozpoznaje je pole `rodzaj`, którego belka nigdy nie miała. */
 export function sprawdzTresc(surowe: unknown): SprawdzonaTresc {
   if (typeof surowe !== 'object' || surowe === null || !('rodzaj' in surowe)) {
     const belka = sprawdzProjekt(surowe);
@@ -103,10 +109,11 @@ export function sprawdzTresc(surowe: unknown): SprawdzonaTresc {
   }
   try {
     const d = wczytajDokument(surowe);
-    return { ok: true, tresc: d.rodzaj === 'uklad' ? d.uklad : d.projekt };
+    return { ok: true, tresc: d.rodzaj === 'uklad' ? d.uklad : d.rodzaj === 'teczka' ? d.teczka : d.projekt };
   } catch (e) {
-    if (e instanceof ZodError) return { ok: false, powod: e.issues.find((i) => i.code === 'custom')?.message ?? 'To nie jest konstrukcja ze Strzemienia.' };
-    return { ok: false, powod: e instanceof Error ? e.message : 'To nie jest konstrukcja ze Strzemienia.' };
+    const obcy = surowe.rodzaj === 'teczka' ? 'To nie jest strop ze Strzemienia.' : 'To nie jest konstrukcja ze Strzemienia.';
+    if (e instanceof ZodError) return { ok: false, powod: e.issues.find((i) => i.code === 'custom')?.message ?? obcy };
+    return { ok: false, powod: e instanceof Error ? e.message : obcy };
   }
 }
 
