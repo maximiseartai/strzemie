@@ -1,0 +1,145 @@
+/**
+ * Model obliczeniowy: projekt przeliczony raz na to, czego potrzebują wszystkie moduły.
+ * Siatka stacji, przekroje o stałym zbrojeniu i własności materiałów mają tu jednego właściciela.
+ */
+import { betonKlasy, stalGatunku, type Beton, type Stal } from './materialy.ts';
+import { geometriaPrzekroju, poleKola, rozmiescPrety, type Geometria, type PretWPrzekroju } from './przekroj/geometria.ts';
+import type { Projekt } from './schemat.ts';
+import type { Tablica } from './wyniki.ts';
+
+export interface StrzemionaSekcji {
+  indeksStrefy: number;
+  srednica: number;
+  ramiona: number;
+  rozstaw: number;
+  /** Pole wszystkich ramion jednego strzemienia, mm². */
+  Asw: number;
+  /** Pole jednego ramienia, mm². Ono pracuje przy skręcaniu. */
+  Asw1: number;
+}
+
+/** Odcinek belki, na którym zbrojenie się nie zmienia. Nośności liczymy raz na sekcję. */
+export interface Sekcja {
+  indeks: number;
+  odX: number;
+  doX: number;
+  prety: PretWPrzekroju[];
+  strzemiona: StrzemionaSekcji | null;
+}
+
+export interface Model {
+  projekt: Projekt;
+  geometria: Geometria;
+  beton: Beton;
+  stal: Stal;
+  stalStrzemion: Stal;
+  /** Pręty każdej grupy, indeks zgodny z `projekt.zbrojenie.prety`. */
+  prety: PretWPrzekroju[][];
+  sekcje: Sekcja[];
+  /** Stacje, m. W miejscu skoku siły lub zmiany zbrojenia podwojone. */
+  x: Tablica;
+  /** Numer sekcji dla każdej stacji. */
+  sekcjaStacji: Uint16Array;
+}
+
+const LICZBA_ODCINKOW = 160;
+
+/** Położenia porównujemy przez równość, więc każde przechodzi przez to samo zaokrąglenie do 1 µm. */
+export const zaokraglijX = (x: number): number => Math.round(x * 1e6) / 1e6;
+
+export function zbudujModel(projekt: Projekt): Model {
+  const L = projekt.belka.dlugosc;
+  const prety = rozmiescPrety(projekt);
+  const sekcje = podzielNaSekcje(projekt, prety, L);
+  const x = siatkaStacji(projekt, sekcje, L);
+  return {
+    projekt,
+    geometria: geometriaPrzekroju(projekt.przekroj),
+    beton: betonKlasy(projekt.materialy.beton),
+    stal: stalGatunku(projekt.materialy.stalPodluzna),
+    stalStrzemion: stalGatunku(projekt.materialy.stalStrzemion),
+    prety,
+    sekcje,
+    x,
+    sekcjaStacji: przypiszSekcje(x, sekcje),
+  };
+}
+
+function podzielNaSekcje(projekt: Projekt, prety: PretWPrzekroju[][], L: number): Sekcja[] {
+  const { prety: grupy, strzemiona } = projekt.zbrojenie;
+  const granice = posortowaneRozne([0, L, ...[...grupy, ...strzemiona].flatMap((g) => [g.odX, g.doX])], L);
+  return granice.slice(0, -1).map((odX, indeks) => {
+    const doX = granice[indeks + 1]!;
+    const srodek = (odX + doX) / 2;
+    const zawiera = (g: { odX: number; doX: number }) => g.odX <= srodek && srodek <= g.doX;
+    const indeksStrefy = strzemiona.findIndex(zawiera);
+    const strefa = strzemiona[indeksStrefy];
+    return {
+      indeks,
+      odX,
+      doX,
+      prety: grupy.flatMap((g, i) => (zawiera(g) ? prety[i]! : [])),
+      strzemiona: strefa
+        ? {
+            indeksStrefy,
+            srednica: strefa.srednica,
+            ramiona: strefa.ramiona,
+            rozstaw: strefa.rozstaw,
+            Asw: strefa.ramiona * poleKola(strefa.srednica),
+            Asw1: poleKola(strefa.srednica),
+          }
+        : null,
+    };
+  });
+}
+
+/** Siatka równomierna plus wszystkie miejsca charakterystyczne. Miejsca skoku występują dwa razy. */
+function siatkaStacji(projekt: Projekt, sekcje: Sekcja[], L: number): Tablica {
+  const skoki: number[] = sekcje.slice(1).map((s) => s.odX);
+  const zalamania: number[] = [];
+  for (const p of projekt.belka.podpory) skoki.push(p.x);
+  for (const o of projekt.obciazenia) {
+    switch (o.rodzaj) {
+      case 'sila':
+      case 'moment':
+      case 'skrecajacy':
+        skoki.push(o.x);
+        break;
+      case 'liniowe':
+      case 'skrecajace_liniowe':
+        zalamania.push(o.x1, o.x2);
+        break;
+      case 'pojazd':
+        skoki.push(...o.osie.map((os) => o.x + os.dx));
+        break;
+      case 'temperatura':
+        break;
+      default:
+        o satisfies never;
+    }
+  }
+  const wewnatrz = (v: number) => zaokraglijX(v) > 0 && zaokraglijX(v) < zaokraglijX(L);
+  const podwojne = posortowaneRozne(skoki.filter(wewnatrz), L);
+  const pojedyncze = Array.from({ length: LICZBA_ODCINKOW + 1 }, (_, i) => zaokraglijX((L * i) / LICZBA_ODCINKOW));
+  // Punkt siatki tuż obok miejsca charakterystycznego nic nie wnosi, a psuje szerokości na wykresach.
+  const minOdstep = L / LICZBA_ODCINKOW / 4;
+  const wazne = posortowaneRozne([0, L, ...podwojne, ...zalamania.filter(wewnatrz)], L);
+  const zwykle = pojedyncze.filter((v) => wazne.every((w) => Math.abs(w - v) > minOdstep));
+  return Float64Array.from([...wazne, ...podwojne, ...zwykle].sort((a, b) => a - b));
+}
+
+/** Pierwszy element pary podwojonej należy do sekcji po lewej, drugi do sekcji po prawej. */
+function przypiszSekcje(x: Tablica, sekcje: Sekcja[]): Uint16Array {
+  const wynik = new Uint16Array(x.length);
+  let s = 0;
+  for (let i = 0; i < x.length; i++) {
+    const drugiZPary = i > 0 && x[i] === x[i - 1];
+    while (s < sekcje.length - 1 && (x[i]! > sekcje[s]!.doX || (x[i] === sekcje[s]!.doX && drugiZPary))) s++;
+    wynik[i] = s;
+  }
+  return wynik;
+}
+
+function posortowaneRozne(wartosci: number[], L: number): number[] {
+  return [...new Set(wartosci.map((w) => zaokraglijX(Math.min(Math.max(w, 0), L))))].sort((a, b) => a - b);
+}

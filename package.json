@@ -1,0 +1,27 @@
+{
+  "name": "strzemie",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Deterministyczne badanie belek żelbetowych wg PN-EN 1992-1-1",
+  "workspaces": ["pakiety/*", "aplikacja/*"],
+  "engines": { "node": ">=24" },
+  "scripts": {
+    "dev": "node narzedzia/uruchom.mjs --dev",
+    "start": "node narzedzia/uruchom.mjs",
+    "build": "npm run build -w @strzemie/web",
+    "typy": "tsc -b",
+    "lint": "oxlint",
+    "test": "vitest run",
+    "test:e2e": "playwright test",
+    "sprawdz": "npm run typy && npm run lint && npm run test"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.1",
+    "@types/node": "^24.0.0",
+    "oxlint": "^1.100.0",
+    "tsx": "^4.23.18",
+    "typescript": "^7.1.2",
+    "vitest": "^5.1.2"
+  }
+}

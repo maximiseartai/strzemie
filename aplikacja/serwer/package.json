@@ -1,0 +1,14 @@
+{
+  "name": "@strzemie/serwer",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": { "dev": "tsx watch src/main.ts", "start": "tsx src/main.ts" },
+  "dependencies": {
+    "@hono/node-server": "^2.2.0",
+    "@strzemie/silnik": "*",
+    "@strzemie/uproszczony": "*",
+    "hono": "^5.0.6",
+    "zod": "^4.6.7"
+  }
+}
