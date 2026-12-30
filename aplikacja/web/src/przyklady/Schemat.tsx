@@ -209,7 +209,7 @@ function Wymiary({ projekt, os, yDol }: { projekt: Projekt; os: OsX; yDol: numbe
   return (
     <>
       <path className={css.wymiar} d={`M${n(os.doPx(0))} ${n(y)}H${n(os.doPx(L))}${punkty.map((x) => `M${n(os.doPx(x) - 3)} ${n(y + 3)}l6 -6`).join('')}`} />
-      {kolejne.map((p, i) => <text key={p.id} className={css.litera} x={os.doPx(p.x)} y={yDol + 28}>{String.fromCharCode(65 + i)}</text>)}
+      {kolejne.map((p) => <text key={p.id} className={css.litera} x={os.doPx(p.x)} y={yDol + 28}>{p.id}</text>)}
       {punkty.slice(1).map((x, i) => {
         const od = punkty[i]!;
         const miejsce = os.doPx(x) - os.doPx(od);

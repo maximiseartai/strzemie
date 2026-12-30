@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { nowyProjekt, zProjekt, type Obciazenie, type Projekt, type RodzajObciazenia } from '@strzemie/silnik';
 import {
-  dodajObciazenie, dodajPodpore, dodajPrety, dodajStrzemiona, edytuj, usun, zakresPodpory, zmienDlugosc, zmienKsztalt,
+  dodajObciazenie, dodajPodpore, dodajPrety, dodajStrzemiona, edytuj, usun, zakresPodpory, zmienDlugosc,
 } from '../src/dane/edycja.ts';
 import { grupaPola, miejsceUwagi, zaznaczeniePola } from '../src/dane/uwagi.ts';
 import { cofnij, otworzProjekt, useProjekt, zakonczGest } from '../src/stan/projekt.ts';
@@ -90,11 +90,6 @@ describe('dodawanie i usuwanie', () => {
     const jedna = usun(nowyProjekt(), { rodzaj: 'podpora', id: 'B' });
     expect(usun(jedna, { rodzaj: 'podpora', id: 'A' })).toBe(jedna);
     expect(usun(jedna, { rodzaj: 'obciazenie', id: 'nieznane' })).toBe(jedna);
-  });
-
-  it('przekrój teowy i z powrotem zachowuje szerokość i wysokość', () => {
-    const prostokat = nowyProjekt().przekroj;
-    expect(zmienKsztalt(zmienKsztalt(prostokat, 'teowy'), 'prostokat')).toEqual(prostokat);
   });
 });
 

@@ -133,7 +133,7 @@ Zakres obliczeń, czyli czego program nie sprawdza, stoi tylko w drukowanej notc
 | Nowa zakładka albo strona | `powloka/widoki.ts`. Moduł z polem `pusty` nie ma wejścia, po zbudowaniu widoku pole się usuwa |
 | Pękająca belka | `useWidok.setState({ pekniecie: { zdanie, odtworz } })`. Odpowiedź pokaże zdanie i przycisk „Obejrzyj od początku”. `null` przywraca zwykłą odpowiedź |
 | Nowe sprawdzenie w silniku | Pojawia się samo na liście warunków i w Obliczeniach, gdy jego status jest inny niż `nieDotyczy`. Nowa grupa wymaga nazwy w `obliczenia/index.tsx` i wagi w `powloka/werdykt.ts`, kompilator o tym przypomni |
-| Rzecz do zmiany przy przekroczeniu | `coZmienic` w `powloka/werdykt.ts` |
+| Rzecz do zmiany przy przekroczeniu | `coZmienic` w `powloka/dzialania.ts`, wartości przyjęte przez program w `powloka/przyjete.ts` |
 | Kilka przekrojów, naprężenia styczne, porównanie | Panel przekroju: `przekroj/index.tsx`. Kolumna naprężeń stycznych obok σ na poziomie 1 tylko wtedy, gdy ścinanie jest istotne, reszta pod „Szczegóły” |
 | Siła podłużna, cięgna | Siła: rodzaj w „Dodaj obciążenie”. Cięgna: element w grupie Zbrojenie, widoczny dopiero po dodaniu |
 
