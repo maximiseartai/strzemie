@@ -33,6 +33,16 @@ Osoba, która otwiera program pierwszy raz, ma zobaczyć belkę, obciążenie i 
 - Przekroczony warunek zawsze przebija się na poziom 0.
 - Podpis pomocniczy to znak, że układ nie działa. Najpierw popraw układ.
 
+### Trzy polecenia zleceniodawcy
+
+Obowiązują przy każdej zmianie interfejsu, nie tylko przy sprzątaniu.
+
+1. Cut taglines, helper text and secondary labels. If a screen needs them to make sense, fix the layout.
+2. Remove the 75% of this UI that's agent slop.
+3. Open every page in Chrome and screenshot it. List the 5 biggest hierarchy and density problems first. One spacing scale, one type scale, max 5 color tokens, nothing outside them. No gradients. Screenshot at 1440 and 390, fix what looks off.
+
+Pięć tokenów koloru dotyczy interfejsu. Mapa ciepła, naprężenia i serie wykresów to dane: mają osobne kolory, jak najmniej, i tylko tam gradient ma sens (legenda mapy).
+
 ## Strony i widoki
 
 Nagłówek: `Belka`, `Szybki algorytm`, `Sprawdzenie`. Z prawej cofnij, ponów, projekty, notka.
