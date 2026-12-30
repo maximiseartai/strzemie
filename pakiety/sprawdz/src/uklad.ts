@@ -237,7 +237,7 @@ function zlozKreski(el0: El[], strona: Strona, Rm: number, maly: number): El[] {
 /** Znak pierwiastka tuż przed kreską: litera √ albo ukośna rysa, która dochodzi do początku kreski od dołu. */
 function znakPierwiastka(el: El[], rysy: Rysa[], k: Kreska): { x: number; przed: string; el?: El } | null {
   // kreska ułamka stojącego za √ też zaczyna się przy znaku, ale leży na osi wzoru, a nie nad nim
-  const e = el.find((q) => /√$/.test(q.t.trim()) && Math.abs(koniec(q) - k.x0) < 5 && q.gora > k.y - 2.2 * q.r && k.y - q.baza > 0.45 * q.r && q.dol < k.y + 4);
+  const e = el.find((q) => q.t.trim().endsWith('√') && Math.abs(koniec(q) - k.x0) < 5 && q.gora > k.y - 2.2 * q.r && k.y - q.baza > 0.45 * q.r && q.dol < k.y + 4);
   if (e) return { x: e.x, przed: e.t.trim().replace(/√$/, ''), el: e };
   const r = rysy.find((q) => Math.abs(q.x1 - k.x0) < 1 && Math.abs(q.y1 - k.y) < 1 && q.y1 - q.y0 > 6 && q.x1 - q.x0 > 0.5);
   return r ? { x: r.x0 - 2, przed: '' } : null;

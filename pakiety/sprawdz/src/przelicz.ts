@@ -86,7 +86,7 @@ function doKoncaNawiasu(t: string): string {
 
 /** Inne odczytania tego samego zapisu, gdy autor pominął nawias: 1/2·a jako 1/(2·a), √a·b jako √(a·b). */
 function inneNawiasy(t0: string): Wezel[] {
-  const t = t0.replace(/\b10\s*-\s*(\d)(?![\d.,])/g, '10^(-$1)').replace(/(\d)\s*[xX]\s*(?=\d)/g, '$1*');
+  const t = t0.replace(/\s\.\s|(?<=\d)\.\s(?=[\d(])/g, ' * ').replace(/\b10\s*-\s*(\d)(?![\d.,])/g, '10^(-$1)').replace(/(\d)\s*[xX]\s*(?=\d)/g, '$1*');
   const n = '\\s*(?:\\d+(?:[.,]\\d+)?(?:\\s*\\^⟨[^⟨⟩]*⟩)?|\\([^()]*\\))\\s*';
   const proby = new Set([
     t,
@@ -94,6 +94,8 @@ function inneNawiasy(t0: string): Wezel[] {
     ...((/\d,\d/.test(t) && !t.includes('*')) || /[)⟩]\s*\.|\.\s*[(⟨]/.test(t) ? [t.replace(/(\d)\.(?=\d)/g, '$1*')] : []),
     // 103 zamiast 10³, gdy wykładnik nie jest podniesiony
     t.replace(/([*·]\s*)10(\d)(?![\d.,])/g, '$110^($2)'),
+    // 4,9302 zamiast 4,930², gdy wykładnik jest zwykłą cyfrą
+    t.replace(/(\d+[.,]\d{2,})([234])(?!\d)/g, '$1^($2)'), t.replace(/(\d+[.,]\d+)([234])(?!\d)(?=[^\d]*$)/, '$1^($2)'),
     // 25-8/8 zamiast (25-8)/8
     t.replace(new RegExp(`(${n})-(${n})/(${n})`, 'g'), '($1-$2)/$3'),
     t.replace(new RegExp(`/(${n}(?:\\*${n})+)`, 'g'), '/($1)'),
@@ -128,7 +130,7 @@ function mieszaneJednostki(w: Wezel, b: Wartosc, luzno = false): boolean {
   const sumy = wszystkie(w).filter((q) => q.k === '+' || q.k === '-').filter((q, _, tab) => !tab.some((o) => (o.k === '+' || o.k === '-') && (o.l === q)));
   return sumy.slice(0, 4).some((q) => {
     const s = skladniki(q);
-    if (s.length > 6 || !s.some((o) => ileDzialan(o) > 0)) return false;
+    if (s.length > 6 || (!luzno && !s.some((o) => ileDzialan(o) > 0))) return false;
     // MPa obok kN/cm² to tylko jedno miejsce, więc wymaga, żeby każdy składnik był iloczynem
     // pod pierwiastkiem zamiana mm na m to 10^1,5: 1 + √(200/0,369)
     const pierwiastkuje = s.some((o) => wszystkie(o).some((p) => p.k === 'pierwiastek' || (p.k === '^' && p.r.k === '/')));
@@ -161,8 +163,10 @@ export function porownaj(a: Wezel, b: Wezel, tekst: string, luz = LUZ): Porownan
   // √a·b bez kreski i nawiasu prawie zawsze znaczy √(a·b), więc taką wartość podajemy. √a/b czytamy dosłownie
   const zKreska = /√[^(⟨[]*\//.test(tekst) ? tekst : doKoncaNawiasu(tekst), zz = zetony(zKreska), r = zKreska === tekst ? null : czytajDzialanie(zz);
   const w = r && r.do === zz.length && liczbowe(r.w) ? r.w : a;
-  const v = Math.abs(policz(w, { si: maJednostki(w) }).v), z = Math.abs(wynik.v);
-  const wychodzi = v / 10 ** Math.round(Math.log10(v / z));
+  // rząd wielkości zmieniamy tylko wtedy, gdy różnicę tłumaczy jednostka, a nie sam błąd
+  const bezSi = Math.abs(policz(w).v), z = Math.abs(wynik.v), blisko = (x: number): boolean => x / z > 1 / 30 && x / z < 30;
+  const v = blisko(bezSi) ? bezSi : Math.abs(policz(w, { si: maJednostki(w) }).v);
+  const wychodzi = blisko(v) ? v : v / 10 ** Math.round(Math.log10(v / z));
   const pierwiastkuje = wszystkie(w).some((q) => q.k === 'pierwiastek' || (q.k === '^' && ileDzialan(q.r) > 0));
   const p = dodatnia(policz(w, { si: maJednostki(w) })), b0 = dodatnia(wynik), q = 10 ** Math.round(Math.log10(p.v / b0.v));
   const ponadZaokraglenia = Math.max(0, p.od - b0.do * q, b0.od * q - p.do) / p.v;

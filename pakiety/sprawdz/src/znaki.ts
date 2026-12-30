@@ -72,5 +72,5 @@ export const czysty = (t0: string, font = ''): string => {
   // pogrubione cyfry Worda mają odstęp po przecinku: „411, 53”
   return s.replace(/([\u{1d7ce}-\u{1d7ff}][.,]) (?=[\u{1d7ce}-\u{1d7ff}])/gu, '$1').normalize('NFKC')
     .replace(/[\u2212\u2013\u2014\u2010\u2011\u00ad]/g, '-').replace(/[⋅·∙×∗•]/g, '*').replace(/[ØøΦφϕ∅⌀Ø]/g, 'φ').replace(/µ/g, 'μ').replace(/[ɛϵ]/g, 'ε')
-    .replace(/[⁄∕]/g, '/').replace(/[\u00a0\u2000-\u200b\u202f]/g, ' ').replace(/[\t\n\r]/g, ' ').replace(/[\u0000-\u001f]/g, NIECZYTELNY).replace(/[˂]/g, '<').replace(/[˃]/g, '>');
+    .replace(/[⁄∕]/g, '/').replace(/[\u00a0\u2000-\u200b\u202f]/g, ' ').replace(/[\t\n\r]/g, ' ').replace(/\p{Cc}/gu, NIECZYTELNY).replace(/[˂]/g, '<').replace(/[˃]/g, '>');
 };

@@ -162,7 +162,7 @@ interface Robocza extends Uwaga { nr: number; jest?: string; budowa?: string; /*
 function bezPowtorzen(uwagi: Uwaga[]): Uwaga[] {
   const wg = new Map<string, Uwaga>();
   for (const u of uwagi) {
-    const klucz = `${u.rodzaj}|${u.opis}`, o = wg.get(klucz);
+    const klucz = u.rodzaj === 'norma' ? u.opis.split(' | ').slice(0, 2).join() : `${u.rodzaj}|${u.opis}`, o = wg.get(klucz);
     if (o) o.strony.push(u.str); else wg.set(klucz, u);
   }
   return [...wg.values()];

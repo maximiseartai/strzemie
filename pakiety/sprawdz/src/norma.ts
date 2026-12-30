@@ -41,7 +41,8 @@ const iloczyny = (w: Wezel): Czynniki[] => {
 
 /** A_s,min = 0,26·f_ctm/f_yk·b·d, wzór 9.1N. W mianowniku stoi wytrzymałość charakterystyczna, ta sama co w reszcie pracy. */
 function zbrojenieMinimalne({ gora, dol }: Czynniki, m: Materialy): UwagaNormy | null {
-  if (!wartosci(gora).includes(0.26)) return null;
+  // 0,26 bywa też wysokością użyteczną, więc obok musi stać f_ctm, a nie pierwiastek ze wzoru na zbrojenie
+  if (!wartosci(gora).includes(0.26) || !wartosci(gora).some((v) => v >= 1.5 && v <= 5.5) || gora.some((q) => q.k === '-')) return null;
   const f = wartosci(dol).find((v) => v > 180 && v < 620);
   if (!f) return null;
   const zFyd = FYK.find((k) => bliskie(f, k / GAMMA_S, 0.002) && !FYK.includes(f));
@@ -63,7 +64,7 @@ function scinanieBezStrzemion({ gora, dol }: Czynniki): UwagaNormy | null {
   if (!k || wymiary.length < 2) return null;
   const zD = wymiary.map((x) => ({ d: x < 5 ? x * 1000 : x })).map(({ d }) => ({ d, k: Math.min(2, 1 + Math.sqrt(200 / d)) }));
   if (zD.some((q) => bliskie(k, q.k, 0.012))) return null;
-  const d = zD.sort((a, b) => Math.abs(a.k - k) - Math.abs(b.k - k))[0]!;
+  const d = zD.at(-1)!; // …·b_w·d: wysokość użyteczna stoi na końcu
   return { wzor: 'V_Rd,c (6.2.a)', jest: `k = ${pl(k, 3)}`, powinno: `${pl(d.k, 3)} przy d = ${pl(d.d, 0)} mm` };
 }
 
