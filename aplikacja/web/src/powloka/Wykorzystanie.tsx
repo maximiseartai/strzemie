@@ -35,8 +35,9 @@ function usePodglad() {
     },
     schowaj() {
       clearTimeout(zegar.current);
+      useWidok.setState({ wyrozniony: null });
       if (poprzedni.current === null) return;
-      useWidok.setState({ pasek: poprzedni.current, wyrozniony: null });
+      useWidok.setState({ pasek: poprzedni.current });
       poprzedni.current = null;
       wskazX(null);
     },
