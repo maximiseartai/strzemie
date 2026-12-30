@@ -17,7 +17,7 @@ import type { Analiza, Model, Projekt, Tablica, WynikAnalizy } from '@strzemie/s
  * Wariant to założenie, którego norma nie rozstrzyga (np. beton w miejscu prętów wycięty albo nie), więc każda wartość między
  * wariantami jest poprawna. Rozrzut bibliotek przy tych samych założeniach jest w odniesienie/zgodnosc.json.
  */
-const TOLERANCJE = {
+export const TOLERANCJE = {
   'położenie prętów': [0.01, 'mm; ta sama reguła rozmieszczenia, tylko zaokrąglenia'],
   M: [0.001, 'dwa solvery różnią się o 5e-7; zapas na interpolację między stacjami silnika (4e-5)'],
   V: [0.001, 'jak M'],
@@ -82,7 +82,7 @@ type Para = [R: number, M: number][];
 export interface Belka { id: string; opis: string; projekt: Projekt }
 type Analizuj = (projekt: Projekt, uproszczenia?: silnik.Uproszczenia) => WynikAnalizy;
 
-interface Wpis { wielkosc: Wielkosc; belka: string; miejsce: string; silnik: number; od: number; do: number; odchylka: number }
+export interface Wpis { wielkosc: Wielkosc; belka: string; miejsce: string; silnik: number; od: number; do: number; odchylka: number }
 
 /** Wartość z tablicy stacyjnej. Przy skoku `strona` wybiera element pary, poza stacjami interpolujemy liniowo. */
 export function odczytaj(x: Tablica, pole: Tablica, px: number, strona: 'L' | 'P' | null): number {

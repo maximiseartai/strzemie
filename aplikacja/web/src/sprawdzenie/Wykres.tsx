@@ -1,0 +1,184 @@
+/** Zmierzone wobec obliczonego, w skali logarytmicznej, bo belki niosły od 2 do 1600 kN. Na linii obie wartości są równe. */
+import { memo, useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
+import { Popover } from '@base-ui/react/popover';
+import { scaleLog } from 'd3-scale';
+import { zapis } from '../format.ts';
+import { NAKLADKA, Przycisk } from '../ui/index.tsx';
+import { Odnosnik } from './Czesci.tsx';
+import { otworzBelke } from './otworz.ts';
+import { projektBelki } from './projekt.ts';
+import type { BelkaZbadana, DaneSprawdzenia } from './typy.ts';
+import { jednostka, para, podpis, roznicaBadania } from './zapis.ts';
+import css from './sprawdzenie.module.css';
+
+type Dane = DaneSprawdzenia['laboratoria'];
+
+const PODZIALKI = [3, 10, 30, 100, 300, 1000];
+const ZAKRES = [2, 2000] as const;
+const BRZEG = { lewy: 40, prawy: 8, gora: 8, dol: 24 } as const;
+/** Tak daleko od punktu wskaźnik jeszcze go łapie, px. */
+const ZASIEG = 24;
+
+interface Punkt { b: BelkaZbadana; x: number; y: number; wybor: boolean }
+interface Wskazany { punkt: Punkt; przypiety: boolean }
+
+function useRozmiar() {
+  const ref = useRef<HTMLDivElement>(null);
+  const [rozmiar, ustaw] = useState({ szer: 0, wys: 0 });
+  useEffect(() => {
+    const obserwator = new ResizeObserver(([wpis]) => {
+      const { width, height } = wpis!.contentRect;
+      ustaw({ szer: Math.round(width), wys: Math.round(height) });
+    });
+    obserwator.observe(ref.current!);
+    return () => obserwator.disconnect();
+  }, []);
+  return [ref, rozmiar] as const;
+}
+
+export function Wykres({ dane, blad }: { dane: Dane; blad: number }) {
+  const [ref, { szer, wys }] = useRozmiar();
+  const [wskazany, wskaz] = useState<Wskazany | null>(null);
+  const kotwica = useRef<HTMLSpanElement>(null);
+  const karta = useRef<HTMLDivElement>(null);
+  const [zKlawiatury, ustawZKlawiatury] = useState(false);
+
+  const { x, y, punkty } = useMemo(() => {
+    const osX = scaleLog(ZAKRES, [BRZEG.lewy, Math.max(szer - BRZEG.prawy, BRZEG.lewy + 1)]);
+    const osY = scaleLog(ZAKRES, [Math.max(wys - BRZEG.dol, BRZEG.gora + 1), BRZEG.gora]);
+    const wybor = new Set(dane.grupy.flatMap((g) => (g.wyborModelu ? [g.id] : [])));
+    // Niezależnych belek jest mniej, więc rysujemy je na wierzchu.
+    const lista = dane.belki.map((b): Punkt => ({ b, x: osX(b.model), y: osY(b.zmierzone), wybor: wybor.has(b.grupa) })).sort((a, b) => Number(b.wybor) - Number(a.wybor));
+    return { x: osX, y: osY, punkty: lista };
+  }, [dane, szer, wys]);
+  const kolejno = useMemo(() => [...punkty].sort((a, b) => a.x - b.x || a.y - b.y), [punkty]);
+
+  const najblizszy = (e: PointerEvent<HTMLElement>): Punkt | null => {
+    const { left, top } = e.currentTarget.getBoundingClientRect();
+    const [px, py] = [e.clientX - left, e.clientY - top];
+    let wynik: Punkt | null = null;
+    let odleglosc = ZASIEG;
+    for (const p of punkty) {
+      const d = Math.hypot(p.x - px, p.y - py);
+      if (d <= odleglosc) [wynik, odleglosc] = [p, d];
+    }
+    return wynik;
+  };
+  const klawisz = (e: KeyboardEvent) => {
+    const krok = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1 }[e.key];
+    if (krok) {
+      e.preventDefault();
+      const i = wskazany ? kolejno.indexOf(wskazany.punkt) + krok : krok > 0 ? 0 : kolejno.length - 1;
+      const punkt = kolejno[Math.min(Math.max(i, 0), kolejno.length - 1)];
+      if (punkt) wskaz({ punkt, przypiety: false });
+      ustawZKlawiatury(true);
+    } else if (e.key === 'Enter' && wskazany && e.target === e.currentTarget) {
+      wskaz({ ...wskazany, przypiety: true });
+      // Odnośnik pojawia się dopiero w przypiętej karcie, więc fokus idzie do niego po narysowaniu.
+      requestAnimationFrame(() => karta.current?.querySelector<HTMLElement>('a, button')?.focus());
+    }
+  };
+  const zamknij = () => {
+    wskaz(null);
+    if (zKlawiatury) ref.current?.focus();
+  };
+
+  return (
+    <div
+      ref={ref} className={css.wykres} role="group" tabIndex={0}
+      aria-label={`${dane.belki.length} belek: siła zmierzona wobec obliczonej. Strzałki przechodzą po belkach, Enter otwiera szczegóły.`}
+      onPointerMove={(e) => {
+        if (e.pointerType !== 'mouse' || wskazany?.przypiety) return;
+        ustawZKlawiatury(false);
+        const punkt = najblizszy(e);
+        if (punkt !== (wskazany?.punkt ?? null)) wskaz(punkt && { punkt, przypiety: false });
+      }}
+      onPointerLeave={() => { if (!wskazany?.przypiety) wskaz(null); }}
+      onPointerUp={(e) => { const punkt = najblizszy(e); wskaz(punkt && { punkt, przypiety: true }); }}
+      onKeyDown={klawisz}
+    >
+      {szer > 0 ? (
+        <svg width={szer} height={wys} aria-hidden data-wskazany={wskazany ? '' : undefined}>
+          <Tlo x={x} y={y} szer={szer} wys={wys} blad={blad} />
+          <Punkty punkty={punkty} />
+          {wskazany ? <circle className={css.wskazany} cx={wskazany.punkt.x} cy={wskazany.punkt.y} r={6} /> : null}
+        </svg>
+      ) : null}
+      <ul className={css.legenda}>
+        <li>W laboratorium, kN lub kNm</li>
+        <li><span className={css.znak} />Belki niezależne</li>
+        <li><span className={css.znak} data-wybor="" />Użyte do wyboru modelu</li>
+        <li><span className={css.znakPasma} />Różnica do {zapis(blad * 100, 0)}%</li>
+      </ul>
+      <span className="tylko-czytnik" aria-live="polite">{zKlawiatury && wskazany ? opis(wskazany.punkt.b, dane.zbiory) : ''}</span>
+      <span className={css.osPozioma}>W programie, kN lub kNm</span>
+      <span ref={kotwica} className={css.kotwica} style={wskazany ? { left: wskazany.punkt.x, top: wskazany.punkt.y } : undefined} />
+      <Popover.Root open={wskazany !== null} onOpenChange={(o, { reason }) => { if (!o && (reason === 'escape-key' || wskazany?.przypiety)) zamknij(); }}>
+        <Popover.Portal>
+          <Popover.Positioner className={`${NAKLADKA.warstwa} ${css.karta}`} anchor={kotwica} side="top" sideOffset={12} collisionPadding={8} data-przypieta={wskazany?.przypiety || undefined}>
+            <Popover.Popup ref={karta} className={NAKLADKA.dymek} initialFocus={false} finalFocus={false}>
+              {wskazany ? <Karta b={wskazany.punkt.b} zbiory={dane.zbiory} przypieta={wskazany.przypiety} /> : null}
+            </Popover.Popup>
+          </Popover.Positioner>
+        </Popover.Portal>
+      </Popover.Root>
+    </div>
+  );
+}
+
+type Skala = ReturnType<typeof scaleLog<number, number>>;
+
+function Tlo({ x, y, szer, wys, blad }: { x: Skala; y: Skala; szer: number; wys: number; blad: number }) {
+  const [min, max] = ZAKRES;
+  const dol = wys - BRZEG.dol;
+  const prawa = szer - BRZEG.prawy;
+  // Różnica liczy się od wartości zmierzonej, więc pasmo nie jest symetryczne: zmierzone = obliczone / (1 ± błąd).
+  const brzeg = (b: number) => [`${x(min)},${y(min / (1 + b))}`, `${x(max)},${y(max / (1 + b))}`];
+  const pasmo = [...brzeg(blad), ...brzeg(-blad).reverse()].join(' ');
+  return (
+    <g>
+      <clipPath id="pole-wykresu"><rect x={BRZEG.lewy} y={BRZEG.gora} width={prawa - BRZEG.lewy} height={dol - BRZEG.gora} /></clipPath>
+      {PODZIALKI.map((v) => (
+        <g key={v}>
+          <path className={css.siatka} d={`M${x(v)} ${BRZEG.gora}V${dol}M${BRZEG.lewy} ${y(v)}H${prawa}`} />
+          <text x={x(v)} y={dol + 16} textAnchor="middle">{zapis(v, 0)}</text>
+          <text x={BRZEG.lewy - 8} y={y(v)} dy="0.35em" textAnchor="end">{zapis(v, 0)}</text>
+        </g>
+      ))}
+      <g clipPath="url(#pole-wykresu)">
+        <polygon className={css.pasmo} points={pasmo} />
+        <path className={css.zgodnosc} d={`M${x(min)} ${y(min)}L${x(max)} ${y(max)}`} />
+      </g>
+    </g>
+  );
+}
+
+/** Ponad tysiąc kółek. Rysują się raz, wskazanie tylko dokłada jedno na wierzchu. */
+const Punkty = memo(function Punkty({ punkty }: { punkty: readonly Punkt[] }) {
+  return <g>{punkty.map((p) => <circle key={p.b.id} className={css.punkt} data-wybor={p.wybor || undefined} cx={p.x} cy={p.y} r={p.wybor ? 2.5 : 3.5} />)}</g>;
+});
+
+function opis(b: BelkaZbadana, zbiory: Dane['zbiory']): string {
+  const [zmierzone, model] = para(b.zmierzone, b.model);
+  return `${podpis(b, zbiory)}: zmierzono ${zmierzone}, obliczono ${model} ${jednostka(b)}`;
+}
+
+function Karta({ b, zbiory, przypieta }: { b: BelkaZbadana; zbiory: Dane['zbiory']; przypieta: boolean }) {
+  const nazwa = podpis(b, zbiory);
+  const [zmierzone, model] = para(b.zmierzone, b.model);
+  const [, norma] = para(b.zmierzone, b.norma);
+  const { belka } = b;
+  const wiersz = (co: string, ile: string, r: number | null) => <><dt>{co}</dt><dd>{ile} {jednostka(b)}</dd><dd>{r === null ? '' : roznicaBadania(r)}</dd></>;
+  return (
+    <div className={css.trescKarty}>
+      <strong>{nazwa}</strong>
+      <dl>
+        {wiersz('Zmierzono', zmierzone, null)}
+        {wiersz('Obliczono', model, b.model / b.zmierzone - 1)}
+        {przypieta ? wiersz('Wzór normy', norma, b.norma / b.zmierzone - 1) : null}
+      </dl>
+      {przypieta ? <Odnosnik url={zbiory[b.zbior]!.url}>Skąd te dane</Odnosnik> : null}
+      {przypieta && belka ? <Przycisk wariant="glowny" onClick={() => void otworzBelke(projektBelki(belka, nazwa)!)}>Otwórz belkę</Przycisk> : null}
+    </div>
+  );
+}

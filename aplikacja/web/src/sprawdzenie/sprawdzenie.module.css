@@ -1,0 +1,523 @@
+/* Układ widoku belki: z lewej zdanie i wiersze z wartością, z prawej jedna duża rzecz. */
+.strona {
+  display: grid;
+  grid-template: minmax(0, 1fr) / var(--szer-kolumny) minmax(0, 1fr);
+  height: 100%;
+}
+.kolumna {
+  overflow-y: auto;
+  padding: var(--o-2) 0 var(--o-4);
+  scrollbar-width: thin;
+}
+.zdanie {
+  padding: 0 var(--brzeg) var(--o-3);
+  font-size: var(--t-3);
+  line-height: 1.15;
+  letter-spacing: -0.015em;
+}
+.czesci button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--o-2);
+  width: 100%;
+  min-height: var(--wiersz);
+  padding: 0 var(--brzeg);
+  border: 0;
+  background: transparent;
+  text-align: left;
+}
+.czesci button:focus-visible {
+  outline-offset: -2px;
+}
+.czesci span:first-child {
+  color: var(--tekst-2);
+}
+.czesci span:last-child {
+  font-variant-numeric: tabular-nums;
+  text-decoration: underline;
+  text-decoration-color: color-mix(in oklab, var(--tekst) 50%, var(--tlo));
+  text-underline-offset: 0.25em;
+}
+.czesci [aria-current] span:first-child {
+  color: var(--tekst);
+  font-weight: 600;
+}
+.czesci [aria-current] span:last-child {
+  text-decoration: none;
+}
+/* Na szerszym ekranie do belki wracają zakładki w nagłówku. */
+.powrot {
+  display: none;
+}
+.dowod {
+  container-type: inline-size;
+  position: relative;
+  display: grid;
+  align-content: start;
+  gap: var(--o-3);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: var(--o-2) var(--brzeg) var(--o-5) 0;
+  scrollbar-width: thin;
+}
+.dowod > :not(.wykres) {
+  max-width: 60rem;
+}
+.dowod section {
+  display: grid;
+  gap: var(--o-2);
+}
+
+/* ---- Wykres ---- */
+
+.wykres {
+  position: relative;
+  height: calc(100dvh - 7.5rem);
+  /* Nigdy wyższy niż szerszy, bo wtedy linia zgodności staje dęba. */
+  max-height: 100cqw;
+  min-height: 20rem;
+  max-width: 60rem;
+  border-radius: var(--r);
+  touch-action: pan-y;
+}
+.wykres svg {
+  position: absolute;
+  inset: 0;
+}
+.wykres:has([data-wskazany]) {
+  cursor: pointer;
+}
+.wykres text {
+  fill: var(--tekst-2);
+  font-family: var(--kroj-waski);
+  font-size: var(--t-1);
+  font-variant-numeric: tabular-nums;
+}
+.siatka {
+  stroke: color-mix(in oklab, var(--tekst) 15%, var(--tlo));
+}
+.pasmo {
+  fill: color-mix(in oklab, var(--tekst) 5%, transparent);
+  stroke: color-mix(in oklab, var(--tekst) 15%, var(--tlo));
+}
+.zgodnosc {
+  stroke: var(--tekst-2);
+  stroke-width: 1.5;
+}
+.punkt {
+  fill: var(--dane-3);
+}
+.punkt[data-wybor] {
+  fill: var(--dane-2);
+  fill-opacity: 0.5;
+}
+.wskazany {
+  fill: var(--chwyt);
+  stroke: var(--tlo);
+  stroke-width: 2;
+}
+.legenda {
+  position: absolute;
+  top: 1px;
+  left: 2.75rem;
+  display: grid;
+  gap: var(--o-1);
+  margin: 0;
+  padding: var(--o-1);
+  font-size: var(--t-1);
+  list-style: none;
+  pointer-events: none;
+}
+/* Tło zakrywa siatkę tylko pod tekstem, więc nie zasłania punktów. */
+.legenda li {
+  justify-self: start;
+  padding: 0 var(--o-1);
+  background: var(--tlo);
+}
+.legenda li:first-child {
+  color: var(--tekst-2);
+}
+.osPozioma {
+  position: absolute;
+  right: var(--o-3);
+  bottom: 2rem;
+  padding: var(--o-1);
+  background: var(--tlo);
+  color: var(--tekst-2);
+  font-size: var(--t-1);
+  pointer-events: none;
+}
+.znak,
+.znakPasma {
+  display: inline-block;
+  width: 0.5rem;
+  height: 0.5rem;
+  margin-right: var(--o-2);
+}
+.znak {
+  border-radius: var(--r-chwyt);
+  background: var(--dane-3);
+}
+.znak[data-wybor] {
+  background: color-mix(in oklab, var(--dane-2) 50%, var(--tlo));
+}
+.znakPasma {
+  background: color-mix(in oklab, var(--tekst) 5%, var(--tlo));
+  outline: 1px solid color-mix(in oklab, var(--tekst) 15%, var(--tlo));
+}
+.kotwica {
+  position: absolute;
+  pointer-events: none;
+}
+.karta:not([data-przypieta]) {
+  pointer-events: none;
+}
+.trescKarty {
+  display: grid;
+  gap: var(--o-2);
+  justify-items: start;
+}
+.trescKarty strong {
+  font-weight: 600;
+}
+.trescKarty dl {
+  display: grid;
+  grid-template-columns: auto auto auto;
+  gap: 0 var(--o-3);
+  margin: 0;
+  font-family: var(--kroj-waski);
+  font-variant-numeric: tabular-nums;
+}
+.trescKarty dd {
+  margin: 0;
+  text-align: right;
+}
+/* Na ciemnym dymku główny przycisk jest jasny, bo ma się odróżniać od tła tak samo jak na kartce. */
+.trescKarty button[data-wariant='glowny'] {
+  background: var(--tlo);
+  color: var(--tekst);
+}
+
+/* ---- Listy ---- */
+
+.kolumny,
+.naglowek {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) repeat(4, 7.5rem) 1rem;
+  align-items: center;
+  column-gap: var(--o-3);
+  width: 100%;
+  text-align: right;
+}
+.kolumny,
+.kolumnyPorownan {
+  color: var(--tekst-2);
+  font-size: var(--t-1);
+}
+.kolumny {
+  padding-bottom: var(--o-1);
+}
+.pozycja {
+  border-top: 1px solid color-mix(in oklab, var(--tekst) 15%, var(--tlo));
+}
+.pozycja:last-child {
+  border-bottom: 1px solid color-mix(in oklab, var(--tekst) 15%, var(--tlo));
+}
+.naglowek {
+  min-height: 3rem;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font-weight: 400;
+}
+.nazwa {
+  text-align: left;
+}
+.naglowek[data-panel-open] .nazwa {
+  font-weight: 600;
+}
+.komorka {
+  font-family: var(--kroj-waski);
+  font-variant-numeric: tabular-nums;
+}
+/* Nad kolumną stoi nagłówek, więc nazwa przy liczbie jest tu tylko dla czytnika. Na wąskim ekranie nagłówków nie ma. */
+.nazwaKomorki {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.strzalka {
+  color: var(--tekst-2);
+  transition: transform 200ms var(--ease-out);
+}
+:is(.naglowek[data-panel-open], [aria-expanded='true']) > .strzalka {
+  transform: rotate(180deg);
+}
+.rozwiniecie {
+  height: var(--accordion-panel-height);
+  overflow: clip;
+  transition:
+    height 200ms var(--ease-out),
+    opacity 200ms var(--ease-out);
+}
+.rozwiniecie[data-starting-style],
+.rozwiniecie[data-ending-style] {
+  height: 0;
+  opacity: 0;
+}
+.tresc {
+  padding: var(--o-2) 0 var(--o-4);
+}
+.kolumnyPorownan,
+.porownanie {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) repeat(3, 7.5rem);
+  align-items: baseline;
+  column-gap: var(--o-3);
+}
+.kolumnyPorownan > :not(:first-child),
+.porownanie > :not(:first-child) {
+  text-align: right;
+}
+.porownanie > :not(:first-child) {
+  font-family: var(--kroj-waski);
+  font-variant-numeric: tabular-nums;
+}
+.przyklady,
+.bledy,
+.powody,
+.autorzy {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.przyklad {
+  padding: var(--o-3) 0 0;
+}
+.opisPrzykladu {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--o-3);
+}
+.opisPrzykladu button {
+  flex-shrink: 0;
+}
+/* Belka z laboratorium mieści się w jednym wierszu, więc przycisk ma tu własną kolumnę. */
+.zPrzyciskiem :is(.kolumnyPorownan, .porownanie) {
+  grid-template-columns: minmax(0, 1fr) repeat(3, 6rem) 4rem;
+}
+.zPrzyciskiem .porownanie {
+  align-items: center;
+  min-height: var(--cel);
+}
+.jednostka,
+.drobne {
+  color: var(--tekst-2);
+}
+.drobne,
+.powody,
+.autorzy {
+  font-size: var(--t-1);
+}
+.odnosnik {
+  color: inherit;
+  text-decoration-color: color-mix(in oklab, var(--tekst) 50%, var(--tlo));
+  text-underline-offset: 0.25em;
+}
+.powody li {
+  display: grid;
+  grid-template-columns: 3rem minmax(0, 1fr);
+  gap: var(--o-2);
+}
+.powody li > :first-child {
+  text-align: right;
+}
+.autorzy {
+  display: grid;
+  gap: var(--o-2);
+}
+
+/* ---- Podobne belki i pomyłki ---- */
+
+.wniosek {
+  max-width: 60ch;
+  font-weight: 600;
+}
+.zestawienie {
+  width: 100%;
+  border-collapse: collapse;
+}
+.zestawienie :is(th, td) {
+  height: var(--wiersz);
+  padding: 0 0 0 var(--o-3);
+  border-bottom: 1px solid color-mix(in oklab, var(--tekst) 15%, var(--tlo));
+  font-weight: 400;
+  text-align: right;
+}
+.zestawienie th:first-child {
+  padding-left: 0;
+  font-family: var(--kroj);
+  text-align: left;
+}
+.zestawienie thead :is(th, td) {
+  color: var(--tekst-2);
+  font-size: var(--t-1);
+}
+.zestawienie .twoja > *,
+.zestawienie [data-odstaje] {
+  font-weight: 600;
+}
+.bledy {
+  display: grid;
+  gap: var(--o-3);
+  margin-top: var(--o-4);
+}
+.bledy li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+  column-gap: var(--o-3);
+}
+.bledy p {
+  max-width: 60ch;
+}
+
+/* ---- Wąsko: kolumny się nie mieszczą, więc liczby stoją pod nazwą, każda ze swoim podpisem. ---- */
+
+@container (max-width: 43.99em) {
+  .kolumny,
+  .kolumnyPorownan > [aria-hidden] {
+    display: none;
+  }
+  .nazwaKomorki {
+    position: static;
+    width: auto;
+    height: auto;
+    clip-path: none;
+    color: var(--tekst-2);
+    font-size: var(--t-1);
+  }
+  .naglowek {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) 1rem;
+    padding: var(--o-2) 0;
+    text-align: left;
+  }
+  .nazwa {
+    grid-column: 1 / 3;
+  }
+  .naglowek > .strzalka {
+    grid-area: 1 / 3;
+  }
+  /* Komórki idą po nazwie, więc parzyste stoją z lewej. */
+  .komorka:nth-child(even) {
+    grid-column: 1;
+  }
+  .komorka:nth-child(odd) {
+    grid-column: 2;
+  }
+  .kolumnyPorownan {
+    display: block;
+  }
+  .porownanie,
+  .zPrzyciskiem .porownanie {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .porownanie > :first-child {
+    grid-column: 1 / -1;
+  }
+  .porownanie > :not(:first-child) {
+    text-align: left;
+  }
+  .zPrzyciskiem .porownanie {
+    padding: var(--o-1) 0;
+  }
+  .zPrzyciskiem .porownanie:has(button) > :first-child {
+    grid-column: 1 / 3;
+  }
+  .zPrzyciskiem .porownanie > button {
+    grid-area: 1 / 3;
+    justify-self: end;
+  }
+  .zestawienie thead {
+    display: none;
+  }
+  .zestawienie tr {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0 var(--o-3);
+    padding: var(--o-2) 0;
+    border-bottom: 1px solid color-mix(in oklab, var(--tekst) 15%, var(--tlo));
+  }
+  .zestawienie :is(th, td) {
+    height: auto;
+    padding: 0;
+    border: 0;
+    text-align: left;
+  }
+  .zestawienie th {
+    grid-column: 1 / -1;
+  }
+  .zestawienie td:empty {
+    display: none;
+  }
+  .zestawienie td::before {
+    color: var(--tekst-2);
+    font-size: var(--t-1);
+    font-weight: 400;
+    content: attr(data-nazwa) ' ';
+  }
+  .bledy li {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .bledy li > .drobne {
+    order: 1;
+  }
+}
+
+/* Na telefonie cała strona przewija się razem: zdanie, wejścia, a pod nimi to, co wybrano. */
+@media (max-width: 47.99em) {
+  .strona {
+    display: block;
+    height: auto;
+  }
+  .kolumna {
+    padding-bottom: var(--o-3);
+  }
+  .powrot {
+    display: block;
+    padding: 0 var(--brzeg);
+  }
+  .dowod {
+    padding: 0 var(--brzeg) var(--o-5);
+    overflow: visible;
+  }
+  .wykres {
+    height: auto;
+    min-height: 0;
+    aspect-ratio: 1;
+  }
+}
+@media (hover: hover) and (pointer: fine) {
+  .czesci button:not([aria-current]):hover span:last-child,
+  .odnosnik:hover {
+    text-decoration-color: currentColor;
+  }
+  .naglowek:hover .nazwa {
+    text-decoration: underline;
+    text-decoration-color: color-mix(in oklab, var(--tekst) 50%, var(--tlo));
+    text-underline-offset: 0.25em;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rozwiniecie {
+    transition: opacity 200ms var(--ease-out);
+  }
+  .strzalka {
+    transition: none;
+  }
+}

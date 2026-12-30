@@ -1,0 +1,104 @@
+[
+  {
+    "tytul": "Wykres pokazuje próbę do zniszczenia, a nie warunki normy",
+    "skutek": "O tym, czy belka wytrzyma, decydują ostrożniejsze wzory normy ze współczynnikami bezpieczeństwa. Same wzory, bez współczynników, ocenia kolumna „Wzór normy” przy belkach z laboratoriów.",
+    "znaleziony": "2026-12-30",
+    "naprawiony": null
+  },
+  {
+    "tytul": "Podobne belki nie zapowiadają, o ile program pomyli się na twojej",
+    "skutek": "Sprawdziliśmy to, pomijając kolejno każde badanie. Błąd na podobnych belkach prawie nie wiąże się z błędem na pominiętej.",
+    "znaleziony": "2026-12-30",
+    "naprawiony": null
+  },
+  {
+    "tytul": "Belek ciągłych i teowych nie porównaliśmy z badaniami",
+    "skutek": "W otwartych zbiorach, które znaleźliśmy, nie ma belek opisanych jako ciągłe albo teowe.",
+    "znaleziony": "2026-12-30",
+    "naprawiony": null
+  },
+  {
+    "tytul": "Wyniki badań znamy z opracowań, nie z pierwotnych raportów",
+    "skutek": "Prawie wszystkie wartości przepisali wcześniej inni autorzy. W ich tabelach poprawiliśmy strzemiona 25 belek.",
+    "znaleziony": "2026-12-30",
+    "naprawiony": null
+  },
+  {
+    "tytul": "Zgodność wzorów na ścinanie i skręcanie z innymi programami to słaby dowód",
+    "skutek": "Różnica zero znaczy, że wszyscy tak samo przepisali wzór z normy. Czy wzór jest dobry, pokazują laboratoria.",
+    "znaleziony": "2026-12-30",
+    "naprawiony": null
+  },
+  {
+    "tytul": "Ugięcia zarysowanej belki ciągłej nie porównaliśmy z innym programem",
+    "skutek": "Porównanie obejmuje belki, w których siły nie zależą od rys.",
+    "znaleziony": "2026-12-30",
+    "naprawiony": null
+  },
+  {
+    "tytul": "Ugięcie belki z kruszywem wapiennym albo z piaskowca wychodzi za małe",
+    "skutek": "Program zawsze bierze sztywność betonu z kruszywem kwarcytowym. Norma każe ją zmniejszyć o 10% dla wapienia i o 30% dla piaskowca.",
+    "znaleziony": "2026-12-30",
+    "naprawiony": null
+  },
+  {
+    "tytul": "Nośność na skręcanie belki, której nic nie skręca, była za mała",
+    "skutek": "Program liczył ją dla kąta dobranego do ścinania. Średnio brakowało 10%, najwięcej połowy.",
+    "znaleziony": "2026-12-30",
+    "naprawiony": "2026-12-30"
+  },
+  {
+    "tytul": "Nośność przy obciążeniu wyjątkowym wychodzi za mała",
+    "skutek": "Program dzieli wytrzymałość betonu przez 1,4, a norma pozwala wtedy przez 1,2.",
+    "znaleziony": "2026-12-30",
+    "naprawiony": null
+  },
+  {
+    "tytul": "Reakcje podpór belki ciągłej były za małe",
+    "skutek": "Skrajna podpora trzech przęseł po 6 m miała 18 kN zamiast 105 kN.",
+    "znaleziony": "2026-12-30",
+    "naprawiony": "2026-12-30"
+  },
+  {
+    "tytul": "Rysy i ugięcia belki ciągłej były za małe",
+    "skutek": "Program liczył je dla jednego układu obciążeń. Przęsło miało 1,2 mm zamiast 14,9 mm.",
+    "znaleziony": "2026-12-30",
+    "naprawiony": "2026-12-30"
+  },
+  {
+    "tytul": "Wspornik z prętami uciętymi przy ścianie uchodził za dobry",
+    "skutek": "Program nie sprawdzał, jak głęboko pręty wchodzą w ścianę.",
+    "znaleziony": "2026-12-30",
+    "naprawiony": "2026-12-30"
+  },
+  {
+    "tytul": "Program milczał, gdy obciążenie odrywało belkę od podpory",
+    "skutek": "W belce 3 + 6 m skrajną podporę podnosi 27 kN.",
+    "znaleziony": "2026-12-30",
+    "naprawiony": "2026-12-30"
+  },
+  {
+    "tytul": "Siła tuż przy podporze była zmniejszana także bez zakotwienia prętów",
+    "skutek": "Wtedy nie wolno jej zmniejszać, więc ścinanie wychodziło za małe.",
+    "znaleziony": "2026-12-30",
+    "naprawiony": "2026-12-30"
+  },
+  {
+    "tytul": "Młody beton miał pełną wytrzymałość",
+    "skutek": "Belka obciążona po 3 dniach liczyła się jak po 28, a beton ma wtedy 60% wytrzymałości.",
+    "znaleziony": "2026-12-30",
+    "naprawiony": "2026-12-30"
+  },
+  {
+    "tytul": "Krótki i wysoki element liczył się jak zwykła belka",
+    "skutek": "Wzory dla belek go nie dotyczą, a program nie ostrzegał.",
+    "znaleziony": "2026-12-30",
+    "naprawiony": "2026-12-30"
+  },
+  {
+    "tytul": "Próba do zniszczenia zaniżała nośność belek ze strzemionami",
+    "skutek": "Korzystała ze wzoru normy, który daje średnio o 22% mniej niż badania.",
+    "znaleziony": "2026-12-30",
+    "naprawiony": "2026-12-30"
+  }
+]

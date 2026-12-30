@@ -122,7 +122,7 @@ Tab przechodzi przez etykiety obciążeń i podpór na bryle: strzałki przesuwa
 4. **Próba** (jeszcze pusta): suwak obciążenia od zera do zniszczenia, bryła z rysami, krzywa obciążenie-ugięcie ze zdarzeniami.
 
 Z menu: `Szybki algorytm` (jeszcze pusty): wynik uproszczony obok dokładnego dla bieżącej belki, zestaw przykładów, błąd na przykładach, których algorytm nie widział, czas obliczeń, treść algorytmu.
-`Sprawdzenie` (jeszcze puste): przykłady z literatury i prawdziwe badania laboratoryjne, wartość źródłowa, wartość programu, różnica. Dane z testów, nie wpisane ręcznie.
+`Sprawdzenie`: przykłady z literatury i prawdziwe badania laboratoryjne, wartość źródłowa, wartość programu, różnica. Dane z testów, nie wpisane ręcznie.
 
 Zakres obliczeń, czyli czego program nie sprawdza, stoi tylko w drukowanej notce, przy założeniach. Na żadnym ekranie.
 
