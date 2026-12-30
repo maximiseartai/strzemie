@@ -6,7 +6,7 @@
 import type { Model, Sekcja } from '../model.ts';
 import type { Krok } from '../wyniki.ts';
 import { polePasa, przekrojZastepczy } from './skrecanie.ts';
-import { fcd, fctd, fyd, fywd, ni, polePretow, tex, wysokoscUzyteczna, type Strona } from './wspolne.ts';
+import { fcd, fctd, fyd, fywd, ni, polePretow, polozeniePreta, tex, wysokoscUzyteczna, type Strona } from './wspolne.ts';
 import { nosnoscZginania } from './zginanie.ts';
 
 export interface SilyPrzekroju {
@@ -171,9 +171,9 @@ function dobierzKat(model: Model, sekcja: Sekcja, strona: Strona, z: number, sil
   const nuFcd = ni(model) * fcd(model);
   const fyw = fywd(model);
   const TEd = Math.abs(sily.TEd) * 1e6;
-  const { Ak, tef, uk } = TEd > 0 ? przekrojZastepczy(model, sekcja) : { Ak: 0, tef: 0, uk: 0 };
+  const rura = TEd > 0 ? przekrojZastepczy(model, sekcja) : null;
   let cot: number;
-  if (Ak === 0) {
+  if (!rura || rura.Ak === 0) {
     cot = Math.sqrt(Math.max(0, (bw * s.rozstaw * nuFcd) / (s.Asw * fyw) - 1));
     slad?.push({
       symbol: String.raw`\cot\theta^*`, punkt: '6.2.3(3) (6.8), (6.9)', jednostka: '', wynik: cot,
@@ -184,14 +184,14 @@ function dobierzKat(model: Model, sekcja: Sekcja, strona: Strona, z: number, sil
   } else {
     const VEd = Math.abs(sily.VEd) * 1e3;
     // Wykorzystanie strzemion przy cot θ = 1 i połowa wykorzystania betonu przy cot θ = 1.
-    const strzemion = VEd / ((s.Asw / s.rozstaw) * z * fyw) + TEd / (2 * Ak * (s.Asw1 / s.rozstaw) * fyw);
-    const betonu = VEd / (bw * z * nuFcd) + TEd / (2 * nuFcd * Ak * tef);
+    const strzemion = VEd / ((s.Asw / s.rozstaw) * z * fyw) + TEd / (rura.oporStrzemion * fyw);
+    const betonu = VEd / (bw * z * nuFcd) + TEd / (nuFcd * rura.oporBetonu);
     const zBetonu = Math.sqrt(Math.max(0, strzemion / betonu - 1));
     const fy = fyd(model);
     const zPretow = Math.min(...(['dol', 'gora'] as const).map((pas) => {
       const wolne = pas === strona && sily.MEd !== 0
         ? Math.max(0, 1 - Math.abs(sily.MEd) / (sily.MRd ?? nosnoscZginania(model, sekcja, strona).MRd)) : 1;
-      const pretow = (TEd * uk) / (4 * Ak * fy);
+      const pretow = (TEd * rura.uk) / (4 * rura.Ak * fy);
       return Math.sqrt((strzemion * wolne * polePasa(model, sekcja, pas)) / pretow);
     }));
     cot = Math.min(zBetonu, zPretow);
@@ -212,32 +212,96 @@ function dobierzKat(model: Model, sekcja: Sekcja, strona: Strona, z: number, sil
   return wynik;
 }
 
+/** Miejsce, w którym część półki po jednej stronie środnika może się od niego oderwać. */
+export interface StykPolki {
+  strona: Strona;
+  rodzaj: 'sciskana' | 'rozciagana';
+  /** Grubość półki przy środniku, mm. */
+  hf: number;
+  /** Część siły podłużnej półki, która przechodzi przez styk: szerokości (ściskanie) albo pola prętów (rozciąganie). */
+  zaStykiem: number;
+  calosc: number;
+}
+
+/**
+ * Najbardziej obciążony styk każdej półki, gdy rozciągana jest podana strona. W półce ściskanej siła rozkłada się równo na szerokość,
+ * a w rozciąganej płynie w prętach, więc liczą się te, które leżą poza środnikiem.
+ */
+export function stykiPolek(model: Model, sekcja: Sekcja, rozciagana: Strona): StykPolki[] {
+  return model.geometria.polki.flatMap(({ strona, y0, y1, b, wysiegi }): StykPolki[] => {
+    const wspolne = { strona, hf: y1 - y0 };
+    if (strona !== rozciagana) return [{ ...wspolne, rodzaj: 'sciskana', zaStykiem: Math.max(...wysiegi), calosc: b }];
+    const zaStykiem = pretyZaStykiem(model, sekcja, strona);
+    return zaStykiem > 0 ? [{ ...wspolne, rodzaj: 'rozciagana', zaStykiem, calosc: polePretow(model, sekcja, strona) }] : [];
+  });
+}
+
+/** Największe pole głównych prętów po jednej stronie któregoś środnika, mm². Pręt między ściankami skrzynki należy do bliższej. */
+function pretyZaStykiem(model: Model, sekcja: Sekcja, strona: Strona): number {
+  const { srodniki } = model.geometria;
+  const pola = srodniki.map(() => ({ lewo: 0, prawo: 0 }));
+  for (const p of sekcja.prety) {
+    if (polozeniePreta(model, p) !== strona) continue;
+    const doLica = srodniki.map((s) => Math.max(0, Math.abs(p.z - s.z) - s.b / 2));
+    const najblizej = Math.min(...doLica);
+    if (najblizej === 0) continue;
+    const bliskie = doLica.flatMap((d, i) => (d - najblizej < 1e-6 ? [i] : []));
+    for (const i of bliskie) pola[i]![p.z < srodniki[i]!.z ? 'lewo' : 'prawo'] += p.As / bliskie.length;
+  }
+  return Math.max(...pola.flatMap((q) => [q.lewo, q.prawo]));
+}
+
+export interface SilyStyku {
+  /** kN. */
+  VEd: number;
+  /** Ramię sił, mm. */
+  z: number;
+  /** Domyślnie styk półki ściskanej. */
+  styk?: StykPolki;
+  /** Co skręcanie dokłada w półce: naprężenie, MPa, i zbrojenie poprzeczne, mm²/mm. */
+  skrecanie?: { v: number; AsNaS: number };
+}
+
 export interface PolaczeniePolki {
-  /** Podłużne naprężenie ścinające między półką a środnikiem, MPa. */
+  /** Podłużne naprężenie ścinające między półką a środnikiem, razem ze skręcaniem skrzynki, MPa. */
   vEd: number;
   /** Do tej wartości dodatkowe zbrojenie półki nie jest potrzebne, 6.2.4(6), MPa. */
   prog: number;
   /** Największe naprężenie, które przeniosą krzyżulce w półce (przy 45°), MPa. */
   vRdmax: number;
-  /** Potrzebne zbrojenie poprzeczne półki, mm²/mm. 0 poniżej progu. */
+  /** Potrzebne zbrojenie poprzeczne półki, mm²/mm. 0 poniżej progu i bez skręcania. */
   AsfNaS: number;
 }
 
 /**
- * Ścinanie między ściskaną półką a środnikiem, 6.2.4. Przyrost siły w półce bierzemy z siły poprzecznej: ΔF/Δx = V/z.
- * Cała siła ściskająca przypada na półkę, co jest po bezpiecznej stronie, gdy oś obojętna leży w środniku.
- * @param sily siła poprzeczna w kN i ramię sił w mm
+ * Ścinanie między półką a środnikiem, 6.2.4. Przyrost siły w półce bierzemy z siły poprzecznej: ΔF/Δx = V/z.
+ * W półce ściskanej przypada na nią cała siła ściskająca, co jest po bezpiecznej stronie, gdy oś obojętna leży w środniku.
  */
-export function polaczeniePolki(model: Model, { VEd, z }: { VEd: number; z: number }, slad?: Krok[]): PolaczeniePolki | null {
-  const p = model.projekt.przekroj;
-  if (p.ksztalt !== 'teowy' || p.bf <= p.bw) return null;
-  const vEd = ((p.bf - p.bw) / (2 * p.bf)) * ((Math.abs(VEd) * 1e3) / (z * p.hf));
+export function polaczeniePolki(model: Model, { VEd, z, styk, skrecanie }: SilyStyku, slad?: Krok[]): PolaczeniePolki | null {
+  const [pierwsza] = model.geometria.polki;
+  if (!pierwsza) return null;
+  const { rodzaj, hf, zaStykiem, calosc } = styk
+    ?? { rodzaj: 'sciskana', hf: pierwsza.y1 - pierwsza.y0, zaStykiem: Math.max(...pierwsza.wysiegi), calosc: pierwsza.b };
+  const sciskana = rodzaj === 'sciskana';
+  const vV = (zaStykiem / calosc) * ((Math.abs(VEd) * 1e3) / (z * hf));
   slad?.push({
-    symbol: 'v_{Ed}', punkt: '6.2.4(3) (6.20)', jednostka: 'MPa', wynik: vEd,
-    opis: 'Naprężenie, z którym jedna strona półki chce się oderwać od środnika, gdy siła ściskająca przechodzi ze środnika do półki.',
-    wzor: String.raw`v_{Ed} = \frac{b_f - b_w}{2 \cdot b_f} \cdot \frac{V_{Ed}}{z \cdot h_f}`,
-    podstawienie: String.raw`\frac{${tex(p.bf)} - ${tex(p.bw)}}{2 \cdot ${tex(p.bf)}} \cdot \frac{${tex(Math.abs(VEd), 2)} \cdot 10^{3}}{${tex(z)} \cdot ${tex(p.hf)}}`,
+    symbol: 'v_{Ed}', punkt: '6.2.4(3) (6.20)', jednostka: 'MPa', wynik: vV,
+    opis: sciskana
+      ? 'Naprężenie, z którym jedna strona półki chce się oderwać od środnika, gdy siła ściskająca przechodzi ze środnika do półki.'
+      : 'Naprężenie, z którym jedna strona półki chce się oderwać od środnika. Przechodzi tędy siła do prętów, które leżą w półce poza środnikiem.',
+    wzor: sciskana
+      ? String.raw`v_{Ed} = \frac{b_{wsp}}{b_f} \cdot \frac{V_{Ed}}{z \cdot h_f}`
+      : String.raw`v_{Ed} = \frac{A_{s,wsp}}{A_s} \cdot \frac{V_{Ed}}{z \cdot h_f}`,
+    podstawienie: String.raw`\frac{${tex(zaStykiem)}}{${tex(calosc)}} \cdot \frac{${tex(Math.abs(VEd), 2)} \cdot 10^{3}}{${tex(z)} \cdot ${tex(hf)}}`,
   });
+  const vEd = vV + (skrecanie?.v ?? 0);
+  if (skrecanie && skrecanie.v > 0) {
+    slad?.push({
+      symbol: 'v_{Ed,V+T}', punkt: '6.2.4, 6.3.2(1)', jednostka: 'MPa', wynik: vEd,
+      opis: 'To samo naprężenie razem z przepływem od skręcania. Po jednej stronie ścianki oba się dodają, po drugiej odejmują.',
+      wzor: String.raw`v_{Ed,V+T} = v_{Ed} + \frac{T_{Ed}}{2 \cdot A_k \cdot h_f}`, podstawienie: `${tex(vV, 3)} + ${tex(skrecanie.v, 3)}`,
+    });
+  }
   const nu = ni(model, slad);
   const fc = fcd(model, slad);
   const vRdmax = 0.5 * nu * fc;
@@ -253,17 +317,27 @@ export function polaczeniePolki(model: Model, { VEd, z }: { VEd: number; z: numb
     opis: 'Do tego naprężenia półka trzyma się środnika bez dodatkowych prętów poprzecznych.',
     wzor: String.raw`v_{Ed} \le 0{,}4 \cdot f_{ctd}`, podstawienie: String.raw`0{,}4 \cdot ${tex(fct, 3)}`,
   });
-  if (vEd <= prog) return { vEd, prog, vRdmax, AsfNaS: 0 };
 
-  // Najmniej prętów daje największy cot θ_f, przy którym krzyżulce jeszcze wytrzymują, nie większy niż 2 (półka ściskana).
-  const cotF = Math.min(2, 1 / Math.tan(0.5 * Math.asin(Math.min(1, vEd / vRdmax))));
-  const fy = fyd(model, slad);
-  const AsfNaS = (vEd * p.hf) / (fy * cotF);
-  slad?.push({
-    symbol: 'A_{sf}/s_f', punkt: '6.2.4(4) (6.21)', jednostka: 'mm²/mm', wynik: AsfNaS,
-    opis: 'Potrzebne pręty poprzeczne w półce na każdy milimetr belki.',
-    wzor: String.raw`\frac{A_{sf}}{s_f} = \frac{v_{Ed} \cdot h_f}{f_{yd} \cdot \cot\theta_f}`,
-    podstawienie: String.raw`\frac{${tex(vEd, 3)} \cdot ${tex(p.hf)}}{${tex(fy)} \cdot ${tex(cotF, 3)}}`,
-  });
+  let odScinania = 0;
+  if (vEd > prog) {
+    // Najmniej prętów daje największy cot θ_f, przy którym krzyżulce jeszcze wytrzymują: do 2 w półce ściskanej i do 1,25 w rozciąganej.
+    const cotF = Math.min(sciskana ? 2 : 1.25, 1 / Math.tan(0.5 * Math.asin(Math.min(1, vEd / vRdmax))));
+    const fy = fyd(model, slad);
+    odScinania = (vV * hf) / (fy * cotF);
+    slad?.push({
+      symbol: 'A_{sf}/s_f', punkt: '6.2.4(4) (6.21)', jednostka: 'mm²/mm', wynik: odScinania,
+      opis: 'Potrzebne pręty poprzeczne w półce na każdy milimetr belki.',
+      wzor: String.raw`\frac{A_{sf}}{s_f} = \frac{v_{Ed} \cdot h_f}{f_{yd} \cdot \cot\theta_f}`,
+      podstawienie: String.raw`\frac{${tex(vV, 3)} \cdot ${tex(hf)}}{${tex(fy)} \cdot ${tex(cotF, 3)}}`,
+    });
+  }
+  const AsfNaS = odScinania + (skrecanie?.AsNaS ?? 0);
+  if (skrecanie && skrecanie.AsNaS > 0) {
+    slad?.push({
+      symbol: String.raw`\sum A_{sf}/s_f`, punkt: '6.2.4(4), 6.3.2(2)', jednostka: 'mm²/mm', wynik: AsfNaS,
+      opis: 'Te same pręty przenoszą też skręcanie, więc obie potrzeby się dodają.',
+      wzor: String.raw`\sum \frac{A_{sf}}{s_f} = \frac{A_{sf,V}}{s_f} + \frac{A_{sf,T}}{s_f}`, podstawienie: `${tex(odScinania, 4)} + ${tex(skrecanie.AsNaS, 4)}`,
+    });
+  }
   return { vEd, prog, vRdmax, AsfNaS };
 }

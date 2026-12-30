@@ -1,6 +1,8 @@
 /** Zakotwienie i zakład prętów wg 8.4 i 8.7. Pręty proste, rozciągane, bez dodatkowych prętów poprzecznych i docisku. */
 import { betonKlasy } from '../materialy.ts';
 import type { Model } from '../model.ts';
+import { zakresyZ } from '../przekroj/geometria.ts';
+import { zasiegGrupy } from '../przekroj/prety.ts';
 import type { Krok } from '../wyniki.ts';
 import { fyd, polozeniePreta, tex } from './wspolne.ts';
 
@@ -106,12 +108,15 @@ export const przyczepnoscPreta = (h: number, y: number): WarunkiZakotwienia['prz
 
 /** Warunki zakotwienia każdej grupy prętów, indeks zgodny z `projekt.zbrojenie.prety`. */
 export function warunkiGrup(model: Model): WarunkiZakotwienia[] {
-  const { geometria: { bw, h }, projekt } = model;
+  const { geometria, projekt } = model;
+  const { h } = geometria;
   const { prety: grupy } = projekt.zbrojenie;
   return grupy.map((g, i) => {
     // Pręty grupy bocznej leżą jeden nad drugim, a najwyższy ma najgorsze warunki.
     const pret = model.prety[i]!.at(-1)!;
-    let cd = Math.min(...model.prety[i]!.map((p) => Math.min(bw / 2 - Math.abs(p.z), p.y, h - p.y) - p.srednica / 2));
+    const doBoku = (p: Pret) => Math.max(...zakresyZ(geometria, p.y, g.polozenie === 'bok' ? 'srodnik' : zasiegGrupy(g), 0)
+      .map((o) => Math.min(p.z - o.od, o.do - p.z)));
+    let cd = Math.min(...model.prety[i]!.map((p) => Math.min(doBoku(p), p.y, h - p.y) - p.srednica / 2));
     grupy.forEach((inna, j) => {
       if (inna.odX >= g.doX || g.odX >= inna.doX) return;
       for (const a of model.prety[i]!) {

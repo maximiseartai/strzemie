@@ -35,6 +35,43 @@ export interface Rura {
   J: number;
 }
 
+/** Rury, które pracują razem. Moment dzieli się między nie w stosunku sztywności przed zarysowaniem, 6.3.1(4). */
+export interface PodzialNaRury {
+  rury: readonly Rura[];
+  /** Część momentu, która przypada na każdą rurę, od 0 do 1. */
+  udzialy: readonly number[];
+  /** Najcieńsza ścianka. */
+  tef: number;
+  /** Suma pól wewnątrz linii środkowych. 0 = przekrój za wąski na rurę. */
+  Ak: number;
+  /** Obwód linii środkowej. Przy kilku rurach obwód zastępczy, taki że T·u_k/(4·A_k) to siła w bardziej obciążonym pasie. */
+  uk: number;
+  /** Opór krzyżulców całości, mm³: T_Rd,max = ν·f_cd·oporBetonu·cot θ/(1 + cot²θ). Dla jednej rury 2·A_k·t_ef. */
+  oporBetonu: number;
+  /** Lity beton. Tylko dla niego (6.31) pozwala poprzestać na zbrojeniu minimalnym, 6.3.2(5). */
+  lity: boolean;
+}
+
+function razem(rury: readonly Rura[]): PodzialNaRury {
+  const [r] = rury;
+  if (rury.length === 1) {
+    return { rury, udzialy: [1], tef: r!.tef, Ak: r!.Ak, uk: r!.uk, oporBetonu: 2 * r!.Ak * r!.tef, lity: r!.lita };
+  }
+  const sumaJ = rury.reduce((s, q) => s + q.J, 0);
+  const udzialy = rury.map((q) => q.J / sumaJ);
+  const Ak = rury.reduce((s, q) => s + q.Ak, 0);
+  // Siłę podłużną półki przejmują pręty tej półki, a siłę środnika po połowie oba pasy.
+  const wPasie = (pas: Strona) => rury.reduce((s, q, i) =>
+    s + (q.czesc === 'srodnik' ? 0.5 : q.czesc === pas ? 1 : 0) * ((udzialy[i]! * q.uk) / (2 * q.Ak)), 0);
+  return {
+    rury, udzialy, Ak,
+    tef: Math.min(...rury.map((q) => q.tef)),
+    uk: 4 * Ak * Math.max(wPasie('dol'), wPasie('gora')),
+    oporBetonu: Math.min(...rury.map((q, i) => (2 * q.Ak * q.tef) / udzialy[i]!)),
+    lity: rury.every((q) => q.lita),
+  };
+}
+
 type Czesc = Rura['czesc'];
 
 /** Stała skręcania prostokąta z szeregu Saint-Venanta. Pięć wyrazów daje błąd poniżej 0,001%. */
@@ -69,31 +106,31 @@ function prostokatna(czesc: Czesc, z: Odcinek, y0: number, y1: number, cOsi: num
 
 const wokolOsi = (b: number): Odcinek => ({ od: -b / 2, do: b / 2 });
 
-export const rurySrodnika = (b: number, h: number, cOsi: number): Rura[][] => [[prostokatna('calosc', wokolOsi(b), 0, h, cOsi)]];
+export const rurySrodnika = (b: number, h: number, cOsi: number): PodzialNaRury[] => [razem([prostokatna('calosc', wokolOsi(b), 0, h, cOsi)])];
 
-export function ruryTrapezu(bDol: number, bGora: number, h: number, cOsi: number): Rura[][] {
+export function ruryTrapezu(bDol: number, bGora: number, h: number, cOsi: number): PodzialNaRury[] {
   const m = (bGora - bDol) / 2 / h;
   const bok = h * Math.sqrt(1 + m * m);
   const [b, A, u] = [(bDol + bGora) / 2, ((bDol + bGora) / 2) * h, bDol + bGora + 2 * bok];
   const tef = Math.max(A / u, 2 * cOsi);
   const wspolne = { czesc: 'calosc', lita: true, b, h, A, u, tef } as const;
-  if (tef >= Math.min(bDol, bGora, h)) return [[{ ...wspolne, scianki: [], Ak: 0, uk: 0, J: 0 }]];
+  if (tef >= Math.min(bDol, bGora, h)) return [razem([{ ...wspolne, scianki: [], Ak: 0, uk: 0, J: 0 }])];
   // Obrys odsunięty do środka o t/2. Bok pochyły cofa się w poziomie o więcej niż pionowy.
   const polowa = (y: number) => bDol / 2 + m * y - (tef / 2) * (bok / h);
   const [dol, gora] = [tef / 2, h - tef / 2];
   const [a, c] = [polowa(dol), polowa(gora)];
-  return [[{
+  return [razem([{
     ...wspolne,
     scianki: obwodZNarozy([{ y: dol, z: -a }, { y: dol, z: a }, { y: gora, z: c }, { y: gora, z: -c }], [tef, tef, tef, tef]),
     Ak: (a + c) * (gora - dol),
     uk: 2 * (a + c) + (2 * (gora - dol) * bok) / h,
     // Trapez o łagodnych bokach skręca się jak prostokąt o średniej szerokości, z błędem do 1%.
     J: sztywnoscProstokata(b, h),
-  }]];
+  }])];
 }
 
 /** Wsporniki płyty górnej leżą poza rurą i jej nie pomagają. */
-export function rurySkrzynki(p: { b: number; h: number; tw: number; tg: number; td: number }, cOsi: number): Rura[][] {
+export function rurySkrzynki(p: { b: number; h: number; tw: number; tg: number; td: number }, cOsi: number): PodzialNaRury[] {
   const { b, h } = p;
   const [A, u] = [b * h, 2 * (b + h)];
   const zastepcza = Math.max(A / u, 2 * cOsi);
@@ -103,18 +140,16 @@ export function rurySkrzynki(p: { b: number; h: number; tw: number; tg: number; 
   const Ak = szer * wys;
   const bredt = (4 * ((b - p.tw) * (h - (p.tg + p.td) / 2)) ** 2)
     / ((b - p.tw) / p.tg + (b - p.tw) / p.td + (2 * (h - (p.tg + p.td) / 2)) / p.tw);
-  return [[{
+  return [razem([{
     czesc: 'calosc', lita: false, b, h, A, u,
     scianki: obwodZNarozy([{ y: dol, z: -prawo }, { y: dol, z: prawo }, { y: gora, z: prawo }, { y: gora, z: -prawo }], [td, tw, tg, tw]),
     tef: Math.min(tw, tg, td), Ak, uk: 2 * (szer + wys), J: bredt,
-  }]];
+  }])];
 }
 
 interface PolkaProstokatna {
   strona: Strona;
-  b: number;
   zakres: Odcinek;
-  wysiegi: readonly number[];
   grubosc: number;
 }
 
@@ -122,7 +157,7 @@ interface PolkaProstokatna {
  * Teowy, kątowy i dwuteowy. Kolejno: sam środnik, środnik na całą wysokość z wysięgami osobno
  * i półki na całą szerokość ze środnikiem pomiędzy nimi. Część za wąska na rurę odpada z podziału.
  */
-export function ruryOtwartego({ bw, h, polki }: { bw: number; h: number; polki: readonly PolkaProstokatna[] }, cOsi: number): Rura[][] {
+export function ruryOtwartego({ bw, h, polki }: { bw: number; h: number; polki: readonly PolkaProstokatna[] }, cOsi: number): PodzialNaRury[] {
   const srodnik = prostokatna('srodnik', wokolOsi(bw), 0, h, cOsi);
   const wysokosc = (p: PolkaProstokatna): [number, number] => (p.strona === 'dol' ? [0, p.grubosc] : [h - p.grubosc, h]);
   const wysiegi = polki.flatMap((p) => [{ od: p.zakres.od, do: -bw / 2 }, { od: bw / 2, do: p.zakres.do }]
@@ -132,6 +167,6 @@ export function ruryOtwartego({ bw, h, polki }: { bw: number; h: number; polki: 
   const od = polki.find((p) => p.strona === 'dol')?.grubosc ?? 0;
   const dokad = h - (polki.find((p) => p.strona === 'gora')?.grubosc ?? 0);
   const miedzyPolkami = prostokatna('srodnik', wokolOsi(bw), od, dokad, cOsi);
-  const zRura = (czesci: Rura[]) => czesci.filter((r) => r.Ak > 0);
-  return [[srodnik], zRura([srodnik, ...wysiegi]), zRura([miedzyPolkami, ...pelnePolki])];
+  const podzialy = [[srodnik, ...wysiegi], [miedzyPolkami, ...pelnePolki]].map((czesci) => czesci.filter((r) => r.Ak > 0));
+  return [[srodnik], ...podzialy.filter((czesci) => czesci.length > 0)].map(razem);
 }

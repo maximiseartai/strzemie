@@ -6,7 +6,7 @@
  * nie mogą się rozejść.
  */
 import type { Przekroj } from '../schemat.ts';
-import { rurySkrzynki, ruryOtwartego, rurySrodnika, ruryTrapezu, type Rura } from './rury.ts';
+import { rurySkrzynki, ruryOtwartego, rurySrodnika, ruryTrapezu, type PodzialNaRury } from './rury.ts';
 
 /** Strona przekroju. Przy zginaniu zwykle ta rozciągana. */
 export type Strona = 'dol' | 'gora';
@@ -55,6 +55,8 @@ export interface Polka {
   /** Zasięg razem ze skosem, więc `y1 - y0` to grubość przy środniku. */
   y0: number;
   y1: number;
+  /** Grubość na końcu, bez skosu. */
+  grubosc: number;
   /** Pełna szerokość. */
   b: number;
   /** Szerokość każdej części, która wisi po jednej stronie środnika. W skrzynce także połowa płyty między ściankami. */
@@ -91,10 +93,10 @@ export interface Geometria {
   /** Moment statyczny części nad `y` względem środka ciężkości. */
   S(y: number): number;
   /**
-   * Warianty rur zastępczych do skręcania, 6.3.1(3) i 6.3.2(1). W każdym rury pracują razem. Pierwszy nie używa półek.
+   * Dozwolone podziały na rury zastępcze do skręcania, 6.3.1(3) i 6.3.2(1). Pierwszy nie używa półek.
    * @param cOsi odległość krawędzi betonu od osi prętów podłużnych
    */
-  rury(cOsi: number): readonly (readonly Rura[])[];
+  rury(cOsi: number): readonly PodzialNaRury[];
 }
 
 /** To, co odróżnia kształty. Reszta `Geometria` jest wspólna. */
@@ -184,12 +186,9 @@ function zSrodnikiem(h: number, bw: number, opis: Partial<Record<Strona, OpisPol
     dodaj(y4, h, gora.zakres);
   }
   const polki = ([['dol', dol, 0, y2], ['gora', gora, y3, h]] as const).flatMap(([strona, o, od, dokad]): Polka[] =>
-    (o && o.b > bw ? [{ strona, y0: od, y1: dokad, b: o.b, wysiegi: o.wysiegi }] : []));
+    (o && o.b > bw ? [{ strona, y0: od, y1: dokad, grubosc: o.grubosc, b: o.b, wysiegi: o.wysiegi }] : []));
   // Rura musi się mieścić w betonie, więc z półki ze skosem bierzemy tylko prostokąt.
-  const prostokaty = polki.map(({ strona, b, wysiegi }) => {
-    const { zakres, grubosc } = opis[strona]!;
-    return { strona, b, zakres, wysiegi, grubosc };
-  });
+  const prostokaty = polki.map(({ strona, grubosc }) => ({ strona, grubosc, zakres: opis[strona]!.zakres }));
   return {
     kawalki, otwor: null, srodniki: [staly(0, bw)], polki,
     rury: (c) => (prostokaty.length === 0 ? rurySrodnika(bw, h, c) : ruryOtwartego({ bw, h, polki: prostokaty }, c)),
@@ -216,8 +215,8 @@ function skrzynkowy({ b, h, tw, tg, td, wspornik }: Extract<Przekroj, { ksztalt:
     otwor: [{ y: td, z: wewn }, { y: h - tg, z: wewn }, { y: h - tg, z: -wewn }, { y: td, z: -wewn }],
     srodniki: [staly(-osScianki, tw), staly(osScianki, tw)],
     polki: [
-      { strona: 'dol', y0: 0, y1: td, b, wysiegi: [polowa] },
-      { strona: 'gora', y0: h - tg, y1: h, b: b + 2 * wspornik, wysiegi: wspornik > 0 ? [polowa, wspornik] : [polowa] },
+      { strona: 'dol', y0: 0, y1: td, grubosc: td, b, wysiegi: [polowa] },
+      { strona: 'gora', y0: h - tg, y1: h, grubosc: tg, b: b + 2 * wspornik, wysiegi: wspornik > 0 ? [polowa, wspornik] : [polowa] },
     ],
     rury: (c) => rurySkrzynki({ b, h, tw, tg, td }, c),
   };
@@ -394,10 +393,10 @@ export function strzemionaSrodnikow({ srodniki, h }: Geometria, odstep: number):
 }
 
 /** Naroża osi zamkniętego strzemienia każdej półki. Skos zostaje poza strzemieniem. */
-export function strzemionaPolek({ polki, kawalki, h }: Geometria, odstep: number): Punkt[][] {
+export function strzemionaPolek({ polki, kawalki }: Geometria, odstep: number): Punkt[][] {
   return polki.map(({ strona }) => {
     const { y0, y1, dol } = strona === 'dol' ? kawalki[0]! : kawalki.at(-1)!;
-    const [dolny, gorny] = [Math.max(y0, 0) + odstep, Math.min(y1, h) - odstep];
-    return [{ y: dolny, z: dol.do - odstep }, { y: gorny, z: dol.do - odstep }, { y: gorny, z: dol.od + odstep }, { y: dolny, z: dol.od + odstep }];
+    const [dolny, gorny, lewy, prawy] = [y0 + odstep, y1 - odstep, dol.od + odstep, dol.do - odstep];
+    return [{ y: dolny, z: prawy }, { y: gorny, z: prawy }, { y: gorny, z: lewy }, { y: dolny, z: lewy }];
   });
 }
