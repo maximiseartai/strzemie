@@ -145,6 +145,10 @@ function zlozStan(przypadki, wspolczynniki): { sily; ugiecie; reakcje }
 // porownanie.ts  porownajPrzekroje(projekt, przekroje): PorownanyPrzekroj[];  tenSamBeton(przekroj, ksztalt): TenSamBeton
 // dobor/index.ts     dobierzZbrojenie(projekt): propozycja prętów i strzemion
 // dopuszczalne.ts    ileUniesie(projekt, pytanie): największe obciążenie, przy którym warunki są jeszcze spełnione
+// roznica/           skąd różnica między dwoma wynikami tej samej belki. przygotujRachunek(projekt): ta sama belka z cudzymi założeniami,
+//                    rozpoznaj(rachunek, liczby): które znane powody pasują i na ile. Nowy powód dopisuje się do powody.ts. Opis: docs/ROZNICA.md
+// import/            pliki z innych programów. czytajStr(tekst): surowy model z Robota, belkaZRobota: projekt z jednego ciągu prętów,
+//                    czytajTabele(tekst): siły ze schowka. Czego nie rozumie, oddaje z numerem linii i powodem
 // strop/             warstwy stropu zamienione na obciążenia belki
 // wykaz/             pręty na budowę: kształty, wykaz stali, rysunek i DXF
 // zniszczenie/       ruchZniszczenia(model, proba): jak części belki spadają po pęknięciu, trafienie(): czy użytkownik wskazał dobre miejsce
@@ -206,7 +210,7 @@ Publikację opisuje [PUBLIKACJA.md](PUBLIKACJA.md).
 
 Długie obliczenia mają własne wątki. `stan/liczydlo.ts` pyta o próbę i ruch po pęknięciu, razem z gotową geometrią kawałków, i przerywa ruch po 5 s.
 `zadania/useWarianty.ts` liczy warianty kawałkami i porzuca pracę, gdy zadanie się zmieni.
-`uniesie/usePraca.ts` liczy, ile belka uniesie, propozycje zmian i ugięcie w czasie. Oba robią jedną rzecz naraz, a z czekających zostaje najnowsza.
+`roznica/useLicz.ts` szuka powodu różnicy, `uniesie/usePraca.ts` liczy, ile belka uniesie, propozycje zmian i ugięcie w czasie. Wszystkie robią jedną rzecz naraz, a z czekających zostaje najnowsza.
 
 Wskazane `x` jest jedno dla całej aplikacji. Najechanie na wykres, belkę 3D albo schemat przesuwa ten sam kursor wszędzie.
 

@@ -75,3 +75,5 @@ export { miejscaStrzemion, rozstawione, type MiejscaStrzemion } from './strzemio
 export { wykazStali, type Pozycja, type Wykaz } from './wykaz/pozycje.ts';
 export { punktyKsztaltu, type Ksztalt } from './wykaz/ksztalt.ts';
 export { odLewejNaPrzekroju, rysunekDxf } from './wykaz/rysunek.ts';
+export * from './roznica/index.ts';
+export * from './import/index.ts';

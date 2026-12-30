@@ -1,8 +1,6 @@
 /** Wynik wczytania albo zapisu cudzego pliku. Czego nie umiemy przenieść, stoi w `uwagi`. Nic nie znika po cichu. */
 import type { Uwaga } from '@strzemie/silnik';
 
-export type Wczytane<T> = { ok: true; wartosc: T; uwagi: Uwaga[] } | { ok: false; uwagi: Uwaga[] };
-
 export interface Uwagi {
   /** @param kto pręt, węzeł albo obciążenie, którego to dotyczy. Ta sama uwaga o stu prętach jest jedną uwagą z listą. */
   dodaj(poziom: Uwaga['poziom'], tresc: string, kto?: string): void;

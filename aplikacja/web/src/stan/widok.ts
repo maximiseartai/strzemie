@@ -14,7 +14,8 @@ export type Zaznaczenie =
 /** Co pokazują kolory na belce 3D. `temperatura` należy do pożaru: razem z nią panel przekroju pokazuje nagrzewanie zamiast naprężeń. */
 export type IdMapy = 'brak' | 'wytezenie' | 'ugiecie' | 'betonNaprezenia' | 'stalNaprezenia' | 'rysy' | 'temperatura';
 
-export type Strona = 'belka' | 'klocki' | 'znajdz' | 'uniesie' | 'prety' | 'algorytm' | 'sprawdzenie' | 'zadania' | 'przemieszczenia';
+export type Strona =
+  | 'belka' | 'klocki' | 'znajdz' | 'uniesie' | 'prety' | 'algorytm' | 'sprawdzenie' | 'zadania' | 'przemieszczenia' | 'roznica' | 'robot' | 'podciag';
 export type WidokBelki = '3d' | 'wykresy' | 'proba' | 'obliczenia';
 export type WielkoscWykresu = 'M' | 'V' | 'N' | 'T' | 'ugiecie';
 /** Wykres rysowany wprost na bryle. `auto` = moment, gdy belka zgina się też w bok, a w zwykłej belce nic. */

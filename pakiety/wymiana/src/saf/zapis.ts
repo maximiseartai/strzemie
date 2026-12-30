@@ -1,12 +1,11 @@
 /** Układ zapisany w SAF, czyli w pliku Excela, który czytają między innymi SCIA, RFEM, AxisVM i SOFiSTiK. */
-import { sztywnosc, trzyma, type IdOddzialywania, type Wiez } from '@strzemie/silnik';
+import { sztywnosc, trzyma, type IdOddzialywania, type Wczytane, type WierszSil, type Wiez } from '@strzemie/silnik';
 import {
   kierunekSily, osMomentu, RUCHY, wiersz as os, type Material, type PodporaWezla, type Ruch, type Uklad,
 } from '@strzemie/uklady';
 import { dlugosc, naZwPionie, razy } from '../osie.ts';
-import type { WierszSil } from '../sily.ts';
 import { doZapisu, momentWPrecie, naOsie, rozlozNaPrety, wiezyWPrzestrzeni, type NaPrecie } from '../skladowe.ts';
-import { zbierajUwagi, type Uwagi, type Wczytane } from '../wynik.ts';
+import { zbierajUwagi, type Uwagi } from '../wynik.ts';
 import { zapiszXlsx } from '../xlsx.ts';
 import { arkusz, G, RODZAJE_ZMIENNYCH, RUCH_KONCA, WERSJA_SAF, WIEZI_SAF, type Wiersz } from './arkusze.ts';
 import { przekrojDoSaf, type PrzekrojSaf } from './przekroje.ts';

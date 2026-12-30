@@ -1,13 +1,12 @@
 /** Model i siły z Robota jako układ Strzemienia. */
-import type { IdOddzialywania, Wiez } from '@strzemie/silnik';
+import type { IdOddzialywania, Wczytane, WierszSil, Wiez } from '@strzemie/silnik';
 import {
   katyKierunku, OGRANICZENIA, osiePreta, RUCHY, wiersz as os, zUklad, type KoniecPreta, type ObciazenieUkladu, type PodporaWezla, type Ruch, type Uklad, type Wektor, type Wezel,
 } from '@strzemie/uklady';
 import { dlugosc, iloczyn, jednostkowy, obrotPrzekroju, razy, zZwPionie } from '../osie.ts';
 import { nazwy } from '../nazwy.ts';
 import type { UkladZPliku } from '../saf/odczyt.ts';
-import type { WierszSil } from '../sily.ts';
-import { nieudane, zbierajUwagi, type Uwagi, type Wczytane } from '../wynik.ts';
+import { nieudane, zbierajUwagi, type Uwagi } from '../wynik.ts';
 import { goraRobota, jestZero, NATURY, zRobot, type RekordRobota, type Robot } from './surowy.ts';
 
 /** Nasze ruchy w kolejności Robota: UX, UY, UZ, RX, RY, RZ. */

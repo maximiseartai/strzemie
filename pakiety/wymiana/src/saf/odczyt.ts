@@ -1,13 +1,12 @@
 /** Układ i siły z pliku SAF. Czyta pręty, podpory, przeguby, obciążenia i wyniki. Płyty i ściany pomija i mówi o tym. */
-import { KLASY_BETONU, type IdOddzialywania, type KlasaBetonu, type Wiez } from '@strzemie/silnik';
+import { KLASY_BETONU, type IdOddzialywania, type KlasaBetonu, type Wczytane, type WierszSil, type Wiez } from '@strzemie/silnik';
 import {
   katyKierunku, OGRANICZENIA, osiePreta, RUCHY, wiersz as os, zUklad, type KoniecPreta, type Material, type ObciazenieUkladu, type PodporaWezla, type Pret, type Ruch,
   type Uklad, type Wektor, type Wezel,
 } from '@strzemie/uklady';
 import { dlugosc, iloczyn, jednostkowy, obrotPrzekroju, plus, razy, wektorowo, zZwPionie } from '../osie.ts';
 import { nazwy } from '../nazwy.ts';
-import type { WierszSil } from '../sily.ts';
-import { nieudane, zbierajUwagi, type Uwagi, type Wczytane } from '../wynik.ts';
+import { nieudane, zbierajUwagi, type Uwagi } from '../wynik.ts';
 import { czytajXlsx, type Arkusz } from '../xlsx.ts';
 import { G, RODZAJE_ZMIENNYCH, RUCH_KONCA, wierszeSaf, WIEZI_SAF, wlasciwosci, type WierszSaf } from './arkusze.ts';
 import { przekrojZSaf } from './przekroje.ts';

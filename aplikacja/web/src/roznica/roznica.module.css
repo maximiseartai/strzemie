@@ -1,0 +1,417 @@
+.pytanie {
+  display: grid;
+  gap: var(--o-2);
+  padding: 0 var(--brzeg);
+}
+.wiersz {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--pole) auto;
+  align-items: center;
+  gap: 0 var(--o-1);
+}
+/* Gdy choć jeden wiersz ma kosz, wszystkie zostawiają mu miejsce i pola dalej stoją w kolumnie. */
+.pytanie:has([data-usuwalny]) .wiersz {
+  grid-template-columns: minmax(0, 1fr) var(--pole) var(--cel);
+}
+.nazwa {
+  color: var(--tekst-2);
+  line-height: 1.25;
+}
+.wlasny {
+  display: block;
+  color: var(--tekst);
+  font-family: var(--kroj-waski);
+  font-size: var(--t-1);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.zly {
+  grid-column: 1 / -1;
+  color: var(--zle);
+  font-size: var(--t-1);
+  text-align: right;
+}
+.pytanie > button {
+  justify-self: start;
+}
+.pytanie > :last-child:not(:first-child) {
+  margin-top: var(--o-1);
+}
+
+/* Dwa wiersze także przy krótkim zdaniu, więc pola pod nim nie skaczą podczas pisania. */
+.naGorze {
+  min-height: calc(2 * 1.15 * var(--t-3) + var(--o-3));
+  padding: 0 var(--brzeg) var(--o-3);
+}
+.odpowiedz {
+  display: grid;
+  justify-items: start;
+  gap: var(--o-2);
+  padding: var(--o-4) var(--brzeg);
+}
+.zdanie {
+  font-size: var(--t-3);
+  line-height: 1.15;
+  letter-spacing: -0.015em;
+  text-wrap: balance;
+}
+.powody {
+  display: grid;
+  gap: var(--o-1);
+  width: 100%;
+  margin: 0;
+  padding: var(--o-1) 0;
+  list-style: none;
+}
+.powod {
+  display: grid;
+  grid-template-columns: var(--znak) minmax(0, 1fr) auto;
+  align-items: start;
+  gap: var(--o-2);
+  width: 100%;
+  min-height: var(--cel);
+  padding: var(--o-2);
+  border: 0;
+  border-radius: var(--r);
+  background: color-mix(in oklab, var(--tekst) 5%, var(--tlo));
+  line-height: 1.25;
+  text-align: left;
+  user-select: none;
+  transition:
+    transform var(--czas-nacisk) var(--ease-out),
+    background-color 120ms ease;
+}
+.powod > svg {
+  width: var(--znak);
+  height: var(--znak);
+}
+.powod b {
+  font-weight: 600;
+}
+.powod span span {
+  display: block;
+  color: var(--tekst-2);
+  font-size: var(--t-1);
+}
+.powod span span + span {
+  margin-top: var(--o-1);
+}
+.powod[aria-pressed='true'] {
+  background: color-mix(in oklab, var(--tekst) 15%, var(--tlo));
+}
+.powod[aria-pressed='true'] span span {
+  color: var(--tekst);
+}
+.powod:active {
+  transform: scale(0.97);
+}
+.zmiana {
+  font-family: var(--kroj-waski);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.zapytaj {
+  display: grid;
+  gap: var(--o-2);
+  padding: var(--o-2) 0;
+}
+.zapytaj h2 {
+  font-size: var(--t-2);
+  font-weight: 600;
+}
+.zapytaj p {
+  margin-bottom: var(--o-1);
+}
+.panel {
+  width: 100%;
+  height: var(--collapsible-panel-height);
+  overflow: hidden;
+  transition:
+    height 220ms var(--ease-out),
+    opacity 220ms var(--ease-out);
+}
+.panel[data-starting-style],
+.panel[data-ending-style] {
+  height: 0;
+  opacity: 0;
+}
+.odpowiedz > div:has(> .panel) {
+  width: 100%;
+}
+
+.podtytul {
+  padding-top: var(--o-2);
+  font-size: var(--t-2);
+  font-weight: 600;
+}
+.przyciski {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--o-2);
+  padding-top: var(--o-1);
+}
+.konstrukcja {
+  min-width: 0;
+}
+.konstrukcja svg {
+  display: block;
+  overflow: visible;
+}
+.konstrukcja path {
+  fill: none;
+  stroke-linejoin: round;
+}
+.konstrukcja .bryly {
+  fill: var(--tlo);
+  stroke: var(--tekst);
+  stroke-width: 1.25;
+}
+.konstrukcja .prety {
+  stroke: var(--tekst-2);
+  stroke-width: 1.5;
+}
+.konstrukcja .ciag {
+  stroke: var(--chwyt);
+  stroke-width: 4;
+  stroke-linecap: round;
+}
+.konstrukcja .cel {
+  stroke: transparent;
+  stroke-width: 24;
+  cursor: pointer;
+}
+
+.tytulTabeli {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: var(--tekst-2);
+}
+.schowek {
+  width: 100%;
+  padding: var(--o-2);
+  border: 0;
+  border-radius: var(--r);
+  background: var(--tlo);
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--tekst) 50%, var(--tlo));
+  font-family: var(--kroj-waski);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.25;
+  resize: vertical;
+  tab-size: 6;
+  white-space: pre;
+}
+.schowek:focus-visible {
+  outline: 0;
+  box-shadow: inset 0 0 0 2px var(--tekst);
+}
+.schowek::placeholder {
+  color: var(--tekst-2);
+}
+.odczyt {
+  display: grid;
+  gap: var(--o-2);
+}
+.odczyt:empty {
+  display: none;
+}
+.niezrozumiane {
+  display: grid;
+  gap: var(--o-1);
+  margin: 0;
+  padding: 0;
+  font-size: var(--t-1);
+  list-style: none;
+}
+.niezrozumiane b {
+  font-weight: 600;
+}
+.niezrozumiane code {
+  display: block;
+  overflow: hidden;
+  color: var(--tekst-2);
+  font-family: var(--kroj-waski);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sprawdzenie[data-zle] {
+  color: var(--zle);
+}
+
+.srodek {
+  display: grid;
+  align-content: center;
+  height: 100%;
+  overflow: auto;
+  padding: var(--o-4) var(--brzeg);
+}
+.wykres {
+  min-width: 0;
+  margin: 0;
+}
+.wykres figcaption {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 var(--o-2);
+  padding-bottom: var(--o-2);
+}
+.wykres figcaption b {
+  font-weight: 600;
+}
+.wykres figcaption > span {
+  color: var(--tekst-2);
+  font-size: var(--t-1);
+}
+.legenda {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: var(--o-1) var(--o-3);
+  margin-left: auto;
+}
+.legenda > span {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--o-1);
+}
+.legenda svg {
+  flex-shrink: 0;
+}
+.wykres svg {
+  display: block;
+  overflow: visible;
+  font-family: var(--kroj-waski);
+  font-size: var(--t-1);
+  font-variant-numeric: tabular-nums;
+}
+.wykres path {
+  fill: none;
+  stroke-linejoin: round;
+}
+.wykres .obszar {
+  fill: color-mix(in oklab, var(--dane-3) 5%, var(--tlo));
+}
+.linia {
+  stroke: var(--dane-3);
+  stroke-width: 2.5;
+}
+.cudza {
+  stroke: var(--tekst);
+  stroke-width: 1.5;
+  stroke-dasharray: 5 4;
+}
+.slad {
+  stroke: color-mix(in oklab, var(--dane-3) 50%, var(--tlo));
+  stroke-width: 1;
+}
+.belka {
+  fill: color-mix(in oklab, var(--tekst) 15%, var(--tlo));
+  stroke: var(--tekst-2);
+}
+.podloze {
+  stroke: var(--tekst-2);
+  stroke-width: 0.75;
+}
+.kreski {
+  stroke: var(--tekst);
+  stroke-width: 1.5;
+}
+.wykres .bryly {
+  fill: var(--tlo);
+  stroke: var(--tekst);
+  stroke-width: 1.25;
+}
+.punkt {
+  fill: var(--tekst);
+  stroke: var(--tlo);
+  stroke-width: 1.5;
+}
+.cudzaLiczba,
+.wlasnaLiczba,
+.litera {
+  stroke: var(--tlo);
+  stroke-width: 4px;
+  stroke-linejoin: round;
+  paint-order: stroke;
+}
+.cudzaLiczba {
+  fill: var(--tekst);
+  font-weight: 600;
+}
+.wlasnaLiczba {
+  fill: var(--dane-3);
+}
+.wlasnaLiczba[data-gruba] {
+  font-weight: 600;
+}
+.cudzaLiczba[data-cienka] {
+  font-weight: 400;
+}
+.suwak {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: var(--o-1) var(--o-2);
+}
+.suwak b {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.suwak > div {
+  grid-column: 1 / -1;
+}
+/* Zdanie zmienia się pod suwakiem, a suwak ma stać w miejscu. */
+.trzyWiersze {
+  min-height: 5lh;
+}
+.pytanie + .pytanie {
+  padding-top: var(--o-4);
+}
+.przekroj {
+  width: 100%;
+  max-width: 17rem;
+  justify-self: center;
+}
+.przekroj path {
+  fill: color-mix(in oklab, var(--tekst) 15%, var(--tlo));
+  stroke: var(--tekst-2);
+  stroke-width: 1.25;
+  stroke-linejoin: round;
+}
+.litera {
+  fill: var(--tekst-2);
+  text-anchor: middle;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .powod:hover {
+    background: color-mix(in oklab, var(--tekst) 15%, var(--tlo));
+  }
+}
+@media (max-width: 47.99em) {
+  .trzyWiersze {
+    min-height: 4lh;
+  }
+  .srodek {
+    padding-block: var(--o-3) 0;
+  }
+  .odpowiedz {
+    padding-top: var(--o-3);
+  }
+  .legenda {
+    margin-left: 0;
+  }
+}
+@media (max-width: 20em) {
+  .wiersz {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .nazwa {
+    grid-column: 1 / -1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .panel {
+    transition: opacity 200ms ease;
+  }
+}

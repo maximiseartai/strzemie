@@ -1,18 +1,9 @@
 /** Siły jako tabela: wspólna postać wyników z SAF, Robota, Soldisa i ze schowka. Znaki i jednostki są nasze. */
+import type { WierszSil } from '@strzemie/silnik';
 import { policzUklad, przedzialyPreta, stanKombinacji, wartosc, wykresPreta, type Policzony, type Stan, type Uklad, type Wielkosc } from '@strzemie/uklady';
 
 export const WIELKOSCI_SIL = ['N', 'V', 'M', 'T', 'Vbok', 'Mbok'] as const satisfies readonly Wielkosc[];
 export type WielkoscSily = (typeof WIELKOSCI_SIL)[number];
-
-/** Brak wielkości = program jej nie podał. To nie jest zero. W miejscu skoku są dwa wiersze: pierwszy z lewej, drugi z prawej. */
-export interface WierszSil extends Partial<Record<WielkoscSily, number>> {
-  /** Nazwa pręta z tamtego programu. Może to być ciąg kilku naszych prętów. */
-  pret: string;
-  /** Przypadek albo kombinacja. */
-  przypadek: string;
-  /** m od początku pręta. */
-  x: number;
-}
 
 /** Siły w każdym pręcie i przypadku. @param gestosc na ile części dzielimy odcinek między obciążeniami */
 export function silyUkladu(wynik: Policzony, gestosc = 4): WierszSil[] {

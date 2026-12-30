@@ -1,9 +1,9 @@
 /** Układ Strzemienia jako plik, z którego `strzemie_robot.py` buduje model w Robocie. */
-import { trzyma, type Wiez } from '@strzemie/silnik';
+import { trzyma, type Wczytane, type Wiez } from '@strzemie/silnik';
 import { kierunekSily, osMomentu, RUCHY, type KoniecPreta, type Ruch, type Uklad, type Wektor } from '@strzemie/uklady';
 import { dlugosc, naZwPionie, razy } from '../osie.ts';
 import { doZapisu, momentWPrecie, naOsie, rozlozNaPrety, silaWPrecie, wiezyWPrzestrzeni } from '../skladowe.ts';
-import { zbierajUwagi, type Wczytane } from '../wynik.ts';
+import { zbierajUwagi } from '../wynik.ts';
 import { gammaRobota, NATURY, type RekordRobota, type Robot } from './surowy.ts';
 
 const RUCHY_ROBOTA = ['x', 'z', 'y', 'wokolX', 'wokolZ', 'wokolY'] as const satisfies readonly Ruch[];

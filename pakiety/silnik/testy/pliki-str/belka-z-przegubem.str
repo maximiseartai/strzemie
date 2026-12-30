@@ -1,0 +1,63 @@
+;+---------------------------+-------------------------+---------------------+
+;! Nazwa pliku:  belka       ! Data: 04/11/26    09:12 ! ROBOT 97 v.33.0     !
+;+---------------------------+-------------------------+---------------------+
+ROBOT97
+
+RAMa PŁAska
+
+NUMeracja NIEciągła
+
+WĘZły 5  ELEmenty 4
+
+JEDnostki
+Długość=m   Siła=kN
+
+;! Nr   !  X      !  Z    !
+WĘZły
+    1      0        3
+    2      5        3
+    3      6.5      3
+    4      10       3
+    5      15       3
+
+ELEmenty
+    1   1   2
+    2   2   3
+    3   3   4
+    4   5   4
+
+CHArakterystyki fizyczne
+"BETON C25/30"
+ 1do4 B 30x55
+
+PODpory
+
+1  RY
+2 4 5  UX RY
+
+ZWOlnienia
+
+ELEmenty 3  POczątek RY
+
+OBCiążenie
+
+PRZypadek # 1 STA1
+CIĘżar własny
+    1do4 PZ MInus
+
+PRZypadek # 2 STA2
+ELEmenty
+    1do4 PZ=-14.000000
+
+PRZypadek # 3 EKSP1
+ELEmenty
+    1 3 4 PZ=-9.500000
+    4 FZ=-25.000000    X=0.400        RELatywny
+WĘZły
+    3 FZ=-8.000000
+
+KOMbinacja # 4 SGN
+SGN
+1 1.35 2 1.35 3 1.5
+
+KONiec

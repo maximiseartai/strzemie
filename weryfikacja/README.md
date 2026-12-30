@@ -27,6 +27,7 @@ cd weryfikacja && uv run lico.py         # moment w licu i ze ściętym wierzcho
 npx tsx weryfikacja/porownaj-lico.ts
 cd weryfikacja && uv run przemieszczenia.py # metoda sił i przemieszczenia, ok. 2 s
 npx tsx weryfikacja/porownaj-przemieszczenia.ts
+npx tsx weryfikacja/porownaj-roznica.ts   # czy program wskazuje prawdziwy powód różnicy, do minuty, bez Pythona
 ```
 
 `npm run weryfikacja` uruchamia naraz wszystkie pliki `porownaj*.ts` z tego katalogu.
@@ -45,6 +46,7 @@ Kod wyjścia porównania: 0 = zgodne, 1 = przekroczona tolerancja albo wielkoś�
 | `odniesienie/przegub.json` | 120 wsporników z doczepioną belką i 12 podwójnych wahadeł |
 | `odniesienie/lico.json` | 100 belek ciągłych z 230 podporami pośrednimi |
 | `odniesienie/przemieszczenia.json` | 160 belek, ram i kratownic z siłami, temperaturą i osiadaniami |
+| `roznica/` | drugi program do belek i losowe pomyłki dla `porownaj-roznica.ts`, wyniki w [docs/ROZNICA.md](../docs/ROZNICA.md) |
 | `belki.py`, `geometria.py` | generator zestawu, położenia prętów |
 | `przekroje.py`, `norma.py`, `statyka.py` | nakładki na biblioteki |
 

@@ -9,6 +9,7 @@ import Dane from '../dane/index.tsx';
 import { CZESCI_BELKI } from '../dane/opisy.ts';
 import Porownanie from '../porownanie/index.tsx';
 import { CECHA_POZARU } from '../pozar/slowa.ts';
+import { useUpuszczonyPlik } from '../roznica/upusc.ts';
 import { useProjekt } from '../stan/projekt.ts';
 import { useWidok } from '../stan/widok.ts';
 import { DostawcaDymkow, KRESKA } from '../ui/index.tsx';
@@ -37,6 +38,7 @@ export default function Powloka() {
   const Dodatkowa = STRONY.find((s) => s.id === strona)?.Widok;
   const krawedz = usePaski((s) => s.wReku);
   useSkroty();
+  useUpuszczonyPlik();
   useEffect(sluchajLinkow, []);
   useEffect(() => { document.title = `${nazwa}, Strzemię`; }, [nazwa]);
   return (

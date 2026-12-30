@@ -5,9 +5,9 @@
  * Opis API daje dopiero zainstalowany Soldis, więc to, co od niego zależy, jest osobno, w `Dialekt`. Jedyny gotowy dialekt należy do atrapy
  * w testach. Dla prawdziwego programu trzeba go napisać, gdy będziemy mieli opis.
  */
+import type { Wczytane, WierszSil } from '@strzemie/silnik';
 import type { Uklad } from '@strzemie/uklady';
-import type { WierszSil } from '../sily.ts';
-import { zbierajUwagi, type Uwagi, type Wczytane } from '../wynik.ts';
+import { zbierajUwagi, type Uwagi } from '../wynik.ts';
 import type { KlientMcp } from './mcp.ts';
 
 /** Nazwy z instrukcji i z filmów producenta, stan na grudzień 2026. Szóstego narzędzia nie widać. */

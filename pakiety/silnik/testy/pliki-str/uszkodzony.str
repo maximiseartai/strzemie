@@ -1,0 +1,28 @@
+ROBOT97
+RAMa PŁAska
+WĘZły 3  ELEmenty 2
+JEDnostki
+Długość=m   Siła=kN
+WĘZły
+  1  0  0
+  2  6,0  0
+  3  dwanaście  0
+ELEmenty
+  1  1  2
+  2  2  3
+  3  1  2  3  4
+PODpory
+1 RY
+2 UX RY QQ=5
+OBCiążenie
+PRZypadek # 1 STA1
+ELEmenty
+  1 PZ=-1o
+  1 FZ=-10
+  1 PZ=-8 HAK=3
+TEMperatura
+  1 TX=20
+PRZypadek # 2 EKSP1
+ELEmenty
+  1 PZ=-10
+KONiec

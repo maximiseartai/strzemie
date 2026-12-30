@@ -3,7 +3,10 @@ import { useEffect, useId, useRef, useState, type PointerEvent } from 'react';
 import { Popover } from '@base-ui/react/popover';
 import { PRZYKLADY, przestrzenBelki, type Projekt, type Przyklad } from '@strzemie/silnik';
 import { FolderOpen } from 'lucide-react';
+import { zamknijOkno } from '../api/zapis.ts';
+import { zebro } from '../roznica/podciag.ts';
 import { rzutBelki } from '../stan/kierunki.ts';
+import { useWidok } from '../stan/widok.ts';
 import { NAKLADKA, Przycisk } from '../ui/index.tsx';
 import { Schemat } from './Schemat.tsx';
 import { PRZYKLADY_TRZY_OSIE } from './trzy-osie.ts';
@@ -11,6 +14,9 @@ import { PRZYKLADY_ZE_STUDIOW } from './ze-studiow.ts';
 import css from './przyklady.module.css';
 
 const WSZYSTKIE = [...PRZYKLADY, ...PRZYKLADY_ZE_STUDIOW, ...PRZYKLADY_TRZY_OSIE];
+
+/** Belka z pytaniem, na które odpowiada osobna strona z suwakiem. */
+const NA_PODCIAGU = zebro(23_000);
 
 /** Pierwsze zatrzymanie wskaźnika, a nie samo przejechanie nad galerią. */
 const NAMYSL_MS = 120;
@@ -65,6 +71,12 @@ export function Galeria({ otwarty, onWybierz }: { otwarty: Projekt; onWybierz: (
             </button>
           </li>
         ))}
+        <li>
+          <button type="button" className={css.belka} onClick={() => { zamknijOkno(); useWidok.setState({ strona: 'podciag' }); }}>
+            <Schemat projekt={NA_PODCIAGU} szerokosc={248} />
+            <span>Dlaczego w Robocie zniknął moment nad podciągiem?</span>
+          </button>
+        </li>
       </ul>
       <Popover.Root open={wskazany !== null} onOpenChange={(o) => { if (!o) schowaj(); }}>
         <Popover.Portal>

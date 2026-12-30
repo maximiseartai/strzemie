@@ -1,7 +1,7 @@
 /** Ostatni krok po wczytaniu cudzego układu: wskazane pręty stają się belką żelbetową, którą Strzemię umie zbroić i sprawdzać. */
-import { nowyProjekt } from '@strzemie/silnik';
+import { nowyProjekt, type Wczytane } from '@strzemie/silnik';
 import { jestCiagiem, zUklad, type ElementBelka, type Uklad } from '@strzemie/uklady';
-import { nieudane, zbierajUwagi, type Wczytane } from './wynik.ts';
+import { nieudane, zbierajUwagi } from './wynik.ts';
 
 /**
  * Dokłada do układu element belki. Cudzy plik nie ma zbrojenia ani środowiska, więc wchodzą wartości nowej belki, a uwaga o tym mówi.

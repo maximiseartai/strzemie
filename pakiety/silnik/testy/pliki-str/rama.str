@@ -1,0 +1,48 @@
+ROBOT97
+FRAme SPAce
+NUMbering DIScontinuous
+NODes 8  ELEments 7
+UNIts
+LENgth=mm	Force=N
+NODes
+1   0      0  0
+2   6000   0  0
+3   12000  0  0
+4   0      0  3500
+5   6000   0  3500
+6   12000  0  3500
+7   13500  0  3500
+8   6000   4000  3500
+ELEments
+ 1  1  4
+ 2  2  5
+ 3  3  6
+ 4  4  5
+ 5  5  6
+ 6  6  7
+ 7  5  8
+PROperties
+ "C30/37"
+ 1to3  C 30x30
+ "C30/37"
+ 4to6  B 30x50
+SUPports
+1 2 3
+RELeases
+ELEments4 ORIgin RY  END RY
+LOAds
+CASe # 1 G stale
+SELf-weight
+1to6
+ELEments
+ 4to6 PZ=-18.0
+CASe # 2 wind from left
+ELEments
+ 1 PX=5.0
+CASe # 3 Q1
+ELEments
+ 4 5 PZ=-12.0
+ 6 PZ=-5.0 PX=1.0
+NODes
+ 7 FZ=-9000
+END

@@ -1,0 +1,42 @@
+ROBOT97
+
+PORtique PLAn
+
+NUMérotation DIScontinue
+
+NOEuds 3  ELEments 2
+
+UNItés
+LONgueur=m	Force=kN
+
+NOEuds
+    1    0      0
+    2    5.4    0
+    3    10.8   0
+
+ELEments
+    1    1    2
+    2    2    3
+
+CARactéristiques
+"BETON25"
+ 1A2 B 30x60
+
+APPuis
+
+1  RY
+2 3  UX RY
+
+CHArgements
+
+CAS # 1 PERM1
+POIds propre
+    1A2 PZ MOIns
+ELEments
+    1A2 PZ=-18.5
+
+CAS # 2 EXPL1
+ELEments
+    1A2 PZ=-12
+
+FIN
