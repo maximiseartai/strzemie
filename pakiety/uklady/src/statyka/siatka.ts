@@ -164,9 +164,10 @@ export interface JalowyObrot {
  * Macierz układu z macierzy elementów, podpór i łączników sprężystych. Jałowe obroty dostają własną sprężynę: skoro nic nie stawia im oporu, to nic się z nimi nie wiąże
  * i sprężyna nie wpływa na resztę.
  * @param elementy macierze prętów w osiach węzłów, @param obroty największa sztywność obrotu pręta dochodzącego do węzła
+ * @param znane jałowe obroty tego samego układu, gdy macierz nie jest już zwykłą sztywnością i sama ich nie pokaże
  */
 export function zlozMacierz(
-  siatka: Siatka, elementy: readonly Float64Array[], obroty: Float64Array, laczniki: Model['laczniki'], podpora: (sztywnosc: number) => number,
+  siatka: Siatka, elementy: readonly Float64Array[], obroty: Float64Array, laczniki: Model['laczniki'], podpora: (sztywnosc: number) => number, znane?: readonly JalowyObrot[],
 ): { K: Float64Array; jalowe: JalowyObrot[] } {
   const { profil: p, ruchyPretow, rownanie, podparcie } = siatka;
   const K = new Float64Array(p.dlugosc);
@@ -181,6 +182,17 @@ export function zlozMacierz(
       const s = podpora(sztywnosci[k]!);
       dodajElement(K, p, Int32Array.of(rownanie[6 * a + k]!, rownanie[6 * b + k]!), 0, Float64Array.of(s, -s, -s, s), 2);
     }
+  }
+  if (znane) {
+    for (const { wezel, os, sztywnosc } of znane) {
+      for (let a = 0; a < 3; a++) {
+        for (let b = 0; b < 3; b++) {
+          const [i, j] = [rownanie[6 * wezel + 3 + a]!, rownanie[6 * wezel + 3 + b]!];
+          if (j >= 0 && j <= i) K[p.adres[i]! + j]! += sztywnosc * os[a]! * os[b]!;
+        }
+      }
+    }
+    return { K, jalowe: [...znane] };
   }
   const jalowe: JalowyObrot[] = [];
   for (let w = 0; w < obroty.length; w++) {

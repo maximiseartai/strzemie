@@ -34,7 +34,7 @@ export function policzUklad(uklad: Uklad): WynikUkladu {
  * W układzie z ograniczeniem każda oś pręta musi leżeć cała w kierunkach, w których węzły się ruszają, albo cała poza nimi. Inaczej węzły
  * trzymałyby pręt w płaszczyźnie, a między nimi i tak by z niej wychodził.
  */
-function pozaPlaszczyzna({ ruchy, prety, osieWezlow }: Model): Uwaga | null {
+export function pozaPlaszczyzna({ ruchy, prety, osieWezlow }: Model): Uwaga | null {
   if (ruchy.every(Boolean)) return null;
   const wKierunkach = (os: Wektor, wezel: Osie | null, przesuniecie: 0 | 3): number => Math.hypot(...([0, 1, 2] as const).map((i) =>
     (ruchy[przesuniecie + i] ? (wezel ? iloczyn(os, wiersz(wezel, i)) : os[i]) : 0)));

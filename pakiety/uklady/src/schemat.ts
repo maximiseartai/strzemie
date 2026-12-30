@@ -7,7 +7,7 @@
  * Osie: x w prawo, y w górę, z ku patrzącemu, tak jak w belce. Oś pręta biegnie od węzła `od` do węzła `do`. Wysokość jego przekroju leży
  * w płaszczyźnie pionowej, a góra zostaje górą także wtedy, gdy pręt narysowano od prawej. W pręcie pionowym patrzy w lewo.
  */
-import { KLASY_BETONU, KLASY_CEMENTU, ODDZIALYWANIA, RODZAJE_KRUSZYWA, zObciazenie, zPrzekroj, zProjekt, type Wiez } from '@strzemie/silnik';
+import { KLASY_BETONU, KLASY_CEMENTU, ODDZIALYWANIA, RODZAJE_KRUSZYWA, zObciazenie, zPrzekroj, zProjekt, zZbrojenieSlupa, type Wiez } from '@strzemie/silnik';
 import { z } from 'zod';
 
 const id = z.string().min(1).max(40);
@@ -85,6 +85,8 @@ export type Material = z.infer<typeof zMaterial>;
 
 export const zPrzekrojUkladu = z.discriminatedUnion('rodzaj', [
   z.object({ id, rodzaj: z.literal('ksztalt'), ksztalt: zPrzekroj }),
+  /** Pełne koło, na razie tylko dla słupa: belka ma kształty z silnika. mm. */
+  z.object({ id, rodzaj: z.literal('kolo'), srednica: dodatnia }),
   z.object({
     id,
     rodzaj: z.literal('wlasny'),
@@ -250,7 +252,50 @@ export const zElementBelka = z.object({
 });
 export type ElementBelka = z.infer<typeof zElementBelka>;
 
-export const zElement = z.discriminatedUnion('rodzaj', [zElementBelka]);
+/** Skąd słup bierze długość wyboczeniową w jednej płaszczyźnie. */
+const zDlugoscSlupa = z.object({
+  /** `tablica` = rys. 5.7, `wezly` = wzory (5.15) i (5.16) z podatności węzłów, `silaKrytyczna` = (5.17). Brak = `wezly`. */
+  droga: z.enum(['tablica', 'wezly', 'silaKrytyczna']).optional(),
+  /** Długość podana wprost, m. Wygrywa z drogą. */
+  l0: dodatnia.optional(),
+  /** Czy coś poza słupem trzyma jego górę przed przesunięciem. Brak = program poznaje to z układu. */
+  stezony: z.boolean().optional(),
+});
+
+/** Słup żelbetowy: ciąg prętów o jednym przekroju, prostokątnym albo okrągłym. Słup samodzielny to układ z jednym prętem i siłami na głowicy. */
+export const zElementSlup = z.object({
+  id,
+  nazwa: z.string().max(120).optional(),
+  rodzaj: z.literal('slup'),
+  prety: naPretach.prety,
+  stalPodluzna: materialy.stalPodluzna,
+  stalStrzemion: materialy.stalStrzemion,
+  srodowisko: srodowisko.omit({ wiekObciazenia: true }),
+  parametry,
+  zbrojenie: zZbrojenieSlupa,
+  /**
+   * `norma` = najgorsze układy 6.10 i 6.11b z przypadków. `wpisane` = kombinacje z dokumentu są już obliczeniowe, na przykład N_Ed i M_Ed
+   * przepisane z zadania. Brak = `norma`.
+   */
+  zestawy: z.enum(['norma', 'wpisane']).optional(),
+  /** Osobno na wysokości przekroju i w bok. Brak = domyślne w obu. */
+  wyboczenie: z.object({ pion: zDlugoscSlupa.optional(), bok: zDlugoscSlupa.optional() }).optional(),
+  /** Jaka część sztywności zostaje zarysowanym ryglom, gdy trzymają słup, 5.8.3.2(5). Brak = 0,5. */
+  sztywnoscRygli: dodatnia.max(1).optional(),
+  /** Wysokość w świetle rygli, m, l we wzorach (5.15) i (5.16). Brak = między węzłami. */
+  wSwietle: dodatnia.optional(),
+  metoda: z.enum(['krzywizna', 'sztywnosc']).optional(),
+  /** `mimosrod` = e_i ze wzoru (5.2), `uproszczona` = l₀/400, `przechyl` = siły poziome na całą ramę, 5.2(8). Brak = `mimosrod`. */
+  imperfekcja: z.enum(['mimosrod', 'uproszczona', 'przechyl']).optional(),
+  /** A = 0,7 i B = 1,1 w smukłości granicznej, jak wtedy, gdy zbrojenia jeszcze nie ma. */
+  przyblizoneAB: z.boolean().optional(),
+  /** φ(∞,t₀) i udział obciążeń długotrwałych podane wprost. Brak = z załącznika B i z kombinacji prawie stałej. */
+  pelzanie: nieujemna.optional(),
+  udzialDlugotrwaly: nieujemna.max(1).optional(),
+});
+export type ElementSlup = z.infer<typeof zElementSlup>;
+
+export const zElement = z.discriminatedUnion('rodzaj', [zElementBelka, zElementSlup]);
 export type ElementUkladu = z.infer<typeof zElement>;
 
 const zKsztaltUkladu = z.object({
@@ -346,8 +391,14 @@ export const zUklad = zKsztaltUkladu.superRefine((u, ctx) => {
     if (swoje.some((p) => p.przekroj !== swoje[0]!.przekroj || p.material !== swoje[0]!.material || (p.obrot ?? 0) !== (swoje[0]!.obrot ?? 0))) {
       zle(['elementy', i, 'prety'], `Element ${e.id} musi mieć na całej długości ten sam przekrój, materiał i obrót.`);
     }
-    if (swoje[0] && (przekroj.get(swoje[0].przekroj)?.rodzaj !== 'ksztalt' || u.materialy.find((m) => m.id === swoje[0]!.material)?.rodzaj !== 'beton')) {
-      zle(['elementy', i], `Element ${e.id} jest żelbetowy, więc potrzebuje kształtu przekroju i klasy betonu.`);
+    if (!swoje[0]) return;
+    const p = przekroj.get(swoje[0].przekroj);
+    const zBetonu = u.materialy.find((m) => m.id === swoje[0]!.material)?.rodzaj === 'beton';
+    if (e.rodzaj === 'belka' && (p?.rodzaj !== 'ksztalt' || !zBetonu)) zle(['elementy', i], `Element ${e.id} jest żelbetowy, więc potrzebuje kształtu przekroju i klasy betonu.`);
+    if (e.rodzaj === 'slup') {
+      const okragly = p?.rodzaj === 'kolo';
+      if (!zBetonu || !(okragly || (p?.rodzaj === 'ksztalt' && p.ksztalt.ksztalt === 'prostokat'))) zle(['elementy', i], `Słup ${e.id} potrzebuje przekroju prostokątnego albo okrągłego i klasy betonu.`);
+      else if (okragly !== (e.zbrojenie.prety.uklad === 'okrag')) zle(['elementy', i, 'zbrojenie', 'prety'], okragly ? `Słup ${e.id} jest okrągły, więc pręty stoją na okręgu.` : `Słup ${e.id} jest prostokątny, więc pręty stoją na bokach.`);
     }
   });
 });

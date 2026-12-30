@@ -378,7 +378,7 @@ const odstepPretow: Warunek = ({ model }, slad) => {
 };
 
 /** Tablica 4.4N: c_min,dur dla klas konstrukcji S1 do S6, mm. */
-const OTULINA_TRWALOSC: Record<KlasaEkspozycji, readonly number[]> = {
+export const OTULINA_TRWALOSC: Record<KlasaEkspozycji, readonly number[]> = {
   X0: [10, 10, 10, 10, 15, 20], XC1: [10, 10, 10, 15, 20, 25],
   XC2: [10, 15, 20, 25, 30, 35], XC3: [10, 15, 20, 25, 30, 35], XC4: [15, 20, 25, 30, 35, 40],
   XD1: [20, 25, 30, 35, 40, 45], XS1: [20, 25, 30, 35, 40, 45],
@@ -387,7 +387,7 @@ const OTULINA_TRWALOSC: Record<KlasaEkspozycji, readonly number[]> = {
 };
 
 /** Tablica 4.3N: od tego f_ck klasa konstrukcji maleje o 1. */
-const MOCNY_BETON: Record<KlasaEkspozycji, number> = {
+export const MOCNY_BETON: Record<KlasaEkspozycji, number> = {
   X0: 30, XC1: 30, XC2: 35, XC3: 35, XC4: 40, XD1: 40, XD2: 40, XS1: 40, XD3: 45, XS2: 45, XS3: 45,
 };
 

@@ -139,7 +139,8 @@ export function kondensuj(pelna: Float64Array, sprezyny: Float64Array): Kondensa
     if (s === Infinity || pierwotna === 0) continue;
     const w = k.slice(r * R, (r + 1) * R);
     const p = w[r]! + s;
-    if (p <= 1e-11 * pierwotna) {
+    // Ujemna przekątna to nie luz, tylko pręt ściskany ponad swoją siłę krytyczną.
+    if (Math.abs(p) <= 1e-11 * pierwotna) {
       luzne.push(r);
       usuniete.push({ r, sprezyna: 0, przekatna: 0, wiersz: w });
       for (let i = 0; i < R; i++) k[r * R + i] = k[i * R + r] = 0;
@@ -280,9 +281,9 @@ const ruchZeStanu = (s: Float64Array): readonly number[] => [s[6]!, -s[7]!, s[8]
  * Siły, którymi węzły muszą trzymać oba końce utwierdzonego pręta pod obciążeniem. Pręt odkształca się najpierw swobodnie od początku,
  * a potem jego koniec wraca na miejsce.
  */
-export function silyWyjsciowe(cechy: CechyPreta, c: Podatnosc, dziala: Dziala, granice: Float64Array, o: ObciazeniePreta, k: Float64Array): Float64Array {
+export function silyWyjsciowe(dziala: Dziala, k: Float64Array, przejdzOdPoczatku: (stan: Float64Array) => void): Float64Array {
   const s = new Float64Array(STAN);
-  przejdz(cechy, c, granice, o, s, null, 0);
+  przejdzOdPoczatku(s);
   const d = ruchZeStanu(s);
   const f = new Float64Array(R);
   const czynne = [dziala.wzdluz, dziala.pion, dziala.bok, dziala.skret, dziala.bok, dziala.pion];

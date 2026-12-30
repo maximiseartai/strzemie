@@ -91,6 +91,35 @@ export function rozloz(K: Float64Array, p: Profil, wzorce: Float64Array, prog: n
   return { profil: p, L: K, odwrotnosci, zerowe };
 }
 
+/**
+ * Ile ujemnych wyrazów zostaje na przekątnej po rozkładzie, w miejscu. Tyle samo ujemnych wartości własnych ma macierz (Sylvester),
+ * a gdy sztywność maleje od ściskania, tyle postaci wyboczenia układ ma już za sobą. Obok logarytm wartości bezwzględnej wyznacznika.
+ */
+export function ileUjemnych(K: Float64Array, p: Profil): { ujemne: number; logarytm: number } {
+  const { n, od, adres } = p;
+  const przekatna = new Float64Array(n);
+  let [ujemne, logarytm] = [0, 0];
+  for (let i = 0; i < n; i++) {
+    const [oi, ai] = [od[i]!, adres[i]!];
+    for (let j = oi + 1; j < i; j++) {
+      const pocz = Math.max(oi, od[j]!);
+      if (pocz < j) K[ai + j]! -= suma(K, ai + pocz, adres[j]! + pocz, j - pocz);
+    }
+    const pelna = K[ai + i]!;
+    let d = pelna;
+    for (let j = oi; j < i; j++) {
+      const g = K[ai + j]!;
+      d -= (g * g) / przekatna[j]!;
+      K[ai + j] = g / przekatna[j]!;
+    }
+    // Zero na przekątnej to dokładnie siła krytyczna. Zaliczamy je do ujemnych i liczymy dalej.
+    if (d <= 0) ujemne++;
+    przekatna[i] = d === 0 ? -1e-14 * (Math.abs(pelna) || 1) : d;
+    logarytm += Math.log(Math.abs(przekatna[i]!));
+  }
+  return { ujemne, logarytm };
+}
+
 /** Rozwiązuje układ w miejscu. */
 export function rozwiaz({ profil: { n, od, adres }, L, odwrotnosci }: Rozklad, x: Float64Array): Float64Array {
   for (let i = 0; i < n; i++) {

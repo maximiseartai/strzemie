@@ -7,7 +7,7 @@ import {
   type Reakcja, type Tablica,
 } from '@strzemie/silnik';
 import { osiePodpory, wiersz } from './osie.ts';
-import { RUCHY, zUklad, type ElementBelka, type KoniecPreta, type ObciazenieUkladu, type PodporaWezla, type Pret, type Ruch, type Uklad, type Wezel } from './schemat.ts';
+import { RUCHY, zUklad, type ElementBelka, type ElementUkladu, type KoniecPreta, type ObciazenieUkladu, type PodporaWezla, type Pret, type Ruch, type Uklad, type Wezel } from './schemat.ts';
 import { wolneRuchy } from './statyka/niezmiennosc.ts';
 import type { Stan } from './statyka/rozwiaz.ts';
 import { policzUklad } from './policz.ts';
@@ -125,8 +125,15 @@ function ruchyBelki(projekt: Projekt, uklad: Uklad): Ruch[] {
 /** Czy podpora belki zapisana w węźle naprawdę coś trzyma. Same osie bez więzi mają węzły belki obróconej. */
 const podpiera = ({ podpora }: Wezel): boolean => podpora !== undefined && Object.values(podpora.wiezy).some(trzyma);
 
+/** Element żelbetowy podanego rodzaju. */
+export function element<R extends ElementUkladu['rodzaj']>({ elementy = [] }: Uklad, id: string, rodzaj: R): Extract<ElementUkladu, { rodzaj: R }> {
+  const e = elementy.find((q) => q.id === id);
+  if (e?.rodzaj !== rodzaj) throw new Error(`Element ${id} nie jest z rodzaju ${rodzaj}.`);
+  return e as Extract<ElementUkladu, { rodzaj: R }>;
+}
+
 /** Węzły elementu po kolei i ich odległości od początku. */
-function wezlyElementu({ wezly, prety }: Uklad, { prety: ciag }: ElementBelka): { w: Wezel; x: number; pret: Pret | null }[] {
+function wezlyElementu({ wezly, prety }: Uklad, { prety: ciag }: ElementUkladu): { w: Wezel; x: number; pret: Pret | null }[] {
   const wezel = new Map(wezly.map((w) => [w.id, w]));
   const wynik: { w: Wezel; x: number; pret: Pret | null }[] = [];
   for (const id of ciag) {
@@ -143,7 +150,7 @@ function wezlyElementu({ wezly, prety }: Uklad, { prety: ciag }: ElementBelka): 
  * więc pełną belką jest element układu, który sam jest belką. Rygiel ramy dostaje siły z `przypadkiElementu`.
  */
 export function belkaZUkladu(uklad: Uklad, idElementu: string): Projekt {
-  const e = uklad.elementy!.find((q) => q.id === idElementu)!;
+  const e = element(uklad, idElementu, 'belka');
   const kolejne = wezlyElementu(uklad, e);
   const pierwszy = uklad.prety.find((p) => p.id === e.prety[0])!;
   const m = uklad.materialy.find((q) => q.id === pierwszy.material)!;
@@ -197,7 +204,7 @@ export function belkaZUkladu(uklad: Uklad, idElementu: string): Projekt {
  * @param belka model z `zbudujModel(belkaZUkladu(...))`, z jego stacjami i przekrojem
  */
 export function przypadkiElementu(uklad: Uklad, idElementu: string, belka: ModelBelki): Przypadek[] {
-  const e = uklad.elementy!.find((q) => q.id === idElementu)!;
+  const e = element(uklad, idElementu, 'belka');
   const { rozdzielony, opis } = rozdziel(uklad);
   const wynik = policzUklad(rozdzielony);
   if (!wynik.ok) throw new Error(wynik.uwagi.map((u) => u.tresc).join(' '));
@@ -207,7 +214,7 @@ export function przypadkiElementu(uklad: Uklad, idElementu: string, belka: Model
   }));
 }
 
-interface OpisPrzypadku {
+export interface OpisPrzypadku {
   zrodlo: Uklad['przypadki'][number];
   /** Numer pręta, na którym leży ta część. null = cały przypadek naraz. */
   przeslo: number | null;
@@ -215,7 +222,7 @@ interface OpisPrzypadku {
 }
 
 /** Każda część obciążenia zmiennego, o której kombinacja decyduje osobno, dostaje własny przypadek. */
-function rozdziel(uklad: Uklad): { rozdzielony: Uklad; opis: OpisPrzypadku[] } {
+export function rozdziel(uklad: Uklad): { rozdzielony: Uklad; opis: OpisPrzypadku[] } {
   const numer = new Map(uklad.prety.map((p, i) => [p.id, i]));
   const opis: OpisPrzypadku[] = [];
   const przypadki: Uklad['przypadki'] = [];

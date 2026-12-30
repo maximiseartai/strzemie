@@ -1,5 +1,5 @@
 /** Pierwsze rozdziały każdego zadania: ile brakuje równań, równowaga całości i równowaga każdego węzła. */
-import type { Krok } from '@strzemie/silnik';
+import type { Krok, RozdzialSlupa } from '@strzemie/silnik';
 import type { Policzony } from '../wyniki.ts';
 import { czysty, razem, zapisz, type Wyraz } from './zapis.ts';
 import { dzialaniaNaWezel, miejsceWezla, momentWzgledem, reakcjeUkladu, wypadkoweObciazen, type Dzialanie, type Rachunek, type Trojka } from './sily.ts';
@@ -16,7 +16,7 @@ export interface Czesc {
 
 export interface Rozdzial {
   /** Później dojdą `metodaSil` i `metodaPrzemieszczen`. */
-  id: 'wyznaczalnosc' | 'calosc' | 'wezly' | 'metodaWezlow' | 'ritter';
+  id: 'wyznaczalnosc' | 'calosc' | 'wezly' | 'metodaWezlow' | 'ritter' | 'silaKrytyczna' | 'drugiRzad' | 'przechyl' | 'dlugoscWyboczeniowa' | `slup-${RozdzialSlupa['id']}`;
   tytul: string;
   /** Dlaczego rozdział jest pusty albo niepełny. null = nic nie brakuje. */
   uwaga: string | null;

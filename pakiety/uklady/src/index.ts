@@ -12,5 +12,12 @@ export { temperaturaZPomiarow, wstawWezel, zmienMiare, zmienUklad, type ZmianaUk
 export { katyKierunku, obciazenieWiezi, zdejmijWiez, type WiezUkladu } from './wiezi.ts';
 export { pracaWirtualna, type SkladnikiPracy } from './praca.ts';
 export { belkaZUkladu, przypadkiElementu, ukladZBelki } from './belka.ts';
+export { wyboczenie, type OpcjeWyboczenia, type Wyboczenie } from './statyka/wyboczenie.ts';
+export { drugiRzad, powiekszenieMomentu, type DrugiRzad, type KrokDrugiegoRzedu } from './drugi-rzad.ts';
+export { przechylRamy, type Przechyl } from './imperfekcje.ts';
+export { SZTYWNOSC_RYGLI, type DlugoscWyboczeniowa, type PodatnoscWezla, type SchematWyboczenia } from './dlugosc.ts';
+export { dobierzZbrojenieSlupa, krokiSlupaUkladu, policzSlupUkladu, type SlupUkladu, type WynikSlupaUkladu } from './slup.ts';
+export { ID_SLUPA, slupNaPodporach, slupZSilami, type KoniecSlupa, type SilyNaGlowicy, type SilyWpisane } from './gotowy-slup.ts';
 export * from './gotowe.ts';
 export { jestKratownica, krokiUkladu, przekrojRittera, rachunek, type Czesc, type Dzialanie, type PrzekrojRittera, type Rachunek, type Rozdzial } from './kroki/index.ts';
+export { rozdzialDrugiegoRzedu, rozdzialSilyKrytycznej } from './kroki/statecznosc.ts';

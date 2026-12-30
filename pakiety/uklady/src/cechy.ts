@@ -1,6 +1,6 @@
 /** Sztywność i ciężar pręta z jego przekroju i materiału. Tutaj kończą się milimetry i MPa: wszystko dalej jest w kN i m. */
 import {
-  betonKlasy, betonWWieku, betonZBadan, betonZKruszywem, DOMYSLNE, geometriaPrzekroju, skrecanieSprezyste, type Geometria, type Przekroj,
+  betonKlasy, betonWWieku, betonZBadan, betonZKruszywem, DOMYSLNE, geometriaPrzekroju, skrecanieSprezyste, type Beton, type Geometria, type Przekroj,
 } from '@strzemie/silnik';
 import type { Material, PrzekrojUkladu } from './schemat.ts';
 
@@ -62,6 +62,12 @@ function poleScinane(od: number, dokad: number, srodek: number, I: number, szero
   return (I * I) / suma;
 }
 
+/** @param d m */
+function zKola(d: number): Ksztalt {
+  const [A, I] = [(Math.PI * d ** 2) / 4, (Math.PI * d ** 4) / 64];
+  return { A, I, Ibok: I, D: 0, J: 2 * I, Av: 0.9 * A, AvBok: 0.9 * A, yc: d / 2, yScinania: d / 2, zc: 0, h: d, b: d };
+}
+
 /** Wysokość betonu na pionowej prostej z = const. */
 const wysokoscPrzy = ({ kawalki }: Geometria) => (z: number): number => kawalki.reduce((s, { y0, y1, dol, gora }) => {
   // Boki kawałka są proste, więc część wysokości wewnątrz niego to przedział.
@@ -115,6 +121,7 @@ function ksztalt(p: Exclude<PrzekrojUkladu, Sztywnosc>): Ksztalt {
       h: p.h === undefined ? null : p.h / 1000, b: p.b === undefined ? null : p.b / 1000,
     };
   }
+  if (p.rodzaj === 'kolo') return zKola(p.srednica / 1000);
   const klucz = JSON.stringify(p.ksztalt);
   let k = policzone.get(klucz);
   if (!k) {
@@ -124,14 +131,18 @@ function ksztalt(p: Exclude<PrzekrojUkladu, Sztywnosc>): Ksztalt {
   return k;
 }
 
+/** Beton pręta w chwili obciążenia i po 28 dniach. Z odwiertów zbadano go już w swoim wieku, tak jak w `zbudujModel` silnika. */
+export function betonMaterialu(m: Extract<Material, { rodzaj: 'beton' }>): { beton: Beton; beton28: Beton } {
+  const beton28 = betonZKruszywem(m.betonZBadan ? betonZBadan(m.betonZBadan) : betonKlasy(m.beton), m.rodzajKruszywa ?? DOMYSLNE.rodzajKruszywa);
+  return { beton28, beton: m.betonZBadan ? beton28 : betonWWieku(beton28, m.wiek ?? 28, m.cement ?? DOMYSLNE.cement) };
+}
+
 function sprezystosc(m: Material): Pick<CechyPreta, 'E' | 'G' | 'alfaT'> & { ciezar: number } {
   if (m.rodzaj === 'wlasny') {
     const { E, G = E / (2 * (1 + POISSON_STALI)), alfaT = ALFA_T_STALI, ciezar = 0 } = m;
     return { E: E * 1e3, G: G * 1e3, alfaT, ciezar };
   }
-  const beton28 = betonZKruszywem(m.betonZBadan ? betonZBadan(m.betonZBadan) : betonKlasy(m.beton), m.rodzajKruszywa ?? DOMYSLNE.rodzajKruszywa);
-  // Beton z odwiertów zbadano już w swoim wieku, tak jak w `zbudujModel`.
-  const { Ecm } = m.betonZBadan ? beton28 : betonWWieku(beton28, m.wiek ?? 28, m.cement ?? DOMYSLNE.cement);
+  const { Ecm } = betonMaterialu(m).beton;
   return { E: Ecm * 1e3, G: (Ecm * 1e3) / (2 * (1 + POISSON_BETONU)), alfaT: ALFA_T_BETONU, ciezar: m.ciezar };
 }
 

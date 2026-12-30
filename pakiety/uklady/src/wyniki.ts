@@ -73,7 +73,7 @@ export function wartosc(a: Float64Array, t: number): number {
   return s;
 }
 
-const pochodna = (a: Float64Array): Float64Array => Float64Array.from({ length: a.length - 1 }, (_, k) => (k + 1) * a[k + 1]!);
+export const pochodna = (a: Float64Array): Float64Array => Float64Array.from({ length: a.length - 1 }, (_, k) => (k + 1) * a[k + 1]!);
 
 const POLOWIENIA = 60;
 

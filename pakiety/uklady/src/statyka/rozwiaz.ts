@@ -2,12 +2,12 @@
  * Metoda przemieszczeń: ruchy węzłów z równowagi węzłów, a potem pole w każdym pręcie od jego początku do końca.
  * Wszystko w kN, m i radianach.
  */
-import type { Model } from '../model.ts';
+import type { Model, PretModelu } from '../model.ts';
 import type { Osie } from '../osie.ts';
 import { rozloz, rozwiaz, type Rozklad } from './macierz.ts';
 import type { RozlozoneObciazenia } from './obciazenia.ts';
 import {
-  kondensujSily, kondensuj, macierzPreta, NA_PRZEDZIAL, przejdz, ruchKoncow, silyWyjsciowe, STAN, stanPoczatku, type Kondensacja,
+  kondensujSily, kondensuj, macierzPreta, NA_PRZEDZIAL, przejdz, ruchKoncow, silyWyjsciowe, STAN, stanPoczatku, type Kondensacja, type ObciazeniePreta,
 } from './pret.ts';
 import { doPreta, obrocMacierz, wOsiachWezla, zbudujSiatke, zlozMacierz, zPreta, type JalowyObrot, type Siatka } from './siatka.ts';
 
@@ -39,10 +39,18 @@ export interface Przygotowany {
 /** Największy z trzech kolejnych wyrazów przekątnej. */
 const najsztywniej = (k: Float64Array, od: number): number => Math.max(k[od * (R + 1)]!, k[(od + 1) * (R + 1)]!, k[(od + 2) * (R + 1)]!);
 
-/** @param macierz sztywność pręta połączonego na sztywno, @param koniec i @param podpora co w tym rachunku znaczy sztywność połączenia i podpory */
-export function przygotujUklad(
-  model: Model, siatka: Siatka, macierz: (nr: number) => Float64Array, koniec: (sztywnosc: number) => number, podpora: (sztywnosc: number) => number, prog: number,
-): Przygotowany {
+/** Macierz całego układu przed rozkładem. */
+interface Zlozony extends Omit<Przygotowany, 'rozklad'> {
+  K: Float64Array;
+}
+
+/**
+ * @param macierz sztywność pręta połączonego na sztywno, @param koniec i @param podpora co w tym rachunku znaczy sztywność połączenia i podpory
+ * @param znaneJalowe obroty bez oporu z innego rachunku tego samego układu. Brak = znajdź je z tej macierzy
+ */
+export function zlozUklad(
+  model: Model, siatka: Siatka, macierz: (nr: number) => Float64Array, koniec: (sztywnosc: number) => number, podpora: (sztywnosc: number) => number, znaneJalowe?: readonly JalowyObrot[],
+): Zlozony {
   const n = model.wezly.length;
   /** Jak sztywny jest najsztywniejszy pręt w węźle, zanim przeguby coś z niego zdejmą: na przesunięcie i na obrót. */
   const [przesuniecia, obroty] = [new Float64Array(n), new Float64Array(n)];
@@ -56,13 +64,20 @@ export function przygotujUklad(
     const [A, B] = [wOsiachWezla(p.osie, model.osieWezlow[p.od]!), wOsiachWezla(p.osie, model.osieWezlow[p.do]!)];
     return { A, B, pelna, kondensacja, globalna: obrocMacierz(kondensacja.k, A, B) };
   });
-  const zloz = () => zlozMacierz(siatka, prety.map((p) => p.globalna), obroty, model.laczniki, podpora);
+  const zloz = () => zlozMacierz(siatka, prety.map((p) => p.globalna), obroty, model.laczniki, podpora, znaneJalowe);
   const { K, jalowe } = zloz();
   const wzorce = new Float64Array(siatka.profil.n);
   siatka.rownanie.forEach((r, i) => {
     if (r >= 0) wzorce[r] = Math.max(wzorce[r]!, (i % 6 < 3 ? przesuniecia : obroty)[Math.floor(i / 6)]!);
   });
-  return { model, siatka, prety, jalowe, wzorce, rozklad: rozloz(K, siatka.profil, wzorce, prog), macierz: () => zloz().K };
+  return { model, siatka, prety, jalowe, wzorce, K, macierz: () => zloz().K };
+}
+
+export function przygotujUklad(
+  model: Model, siatka: Siatka, macierz: (nr: number) => Float64Array, koniec: (sztywnosc: number) => number, podpora: (sztywnosc: number) => number, prog: number, znaneJalowe?: readonly JalowyObrot[],
+): Przygotowany {
+  const { K, ...zlozony } = zlozUklad(model, siatka, macierz, koniec, podpora, znaneJalowe);
+  return { ...zlozony, rozklad: rozloz(K, siatka.profil, zlozony.wzorce, prog) };
 }
 
 /** Układ z prawdziwymi sztywnościami. */
@@ -97,10 +112,15 @@ export interface Rozwiazanie {
   niedokladnosc: number;
 }
 
+/** Przejście stanu przekroju od początku pręta do końca. W drugim rzędzie pręt zachowuje się inaczej, a reszta rachunku zostaje. */
+export type PrzejsciePreta = (p: PretModelu, granice: Float64Array, o: ObciazeniePreta | null, stan: Float64Array, W: Float64Array | null, gdzie: number) => void;
+
+const pierwszyRzad: PrzejsciePreta = (p, granice, o, stan, W, gdzie) => przejdz(p.cechy, p.podatnosc, granice, o, stan, W, gdzie);
+
 /** Siła mniejsza od tej części swoich składników jest zerem. */
 const ZAOKRAGLENIE = 1e-9;
 
-export function rozwiazUklad({ model, siatka, prety, rozklad, jalowe }: Przygotowany, { przypadki, granice }: RozlozoneObciazenia): Rozwiazanie {
+export function rozwiazUklad({ model, siatka, prety, rozklad, jalowe }: Przygotowany, { przypadki, granice }: RozlozoneObciazenia, przejscie: PrzejsciePreta = pierwszyRzad): Rozwiazanie {
   const { rownanie, podparcie, trzymany, ruchyPretow, przekazania, profil: { n } } = siatka;
   const w6 = 6 * model.wezly.length;
   const przedzialy = new Int32Array(prety.length + 1);
@@ -137,7 +157,7 @@ export function rozwiazUklad({ model, siatka, prety, rozklad, jalowe }: Przygoto
       const p = model.prety[nr]!;
       const o = obciazenia[nr];
       if (o) {
-        const pelne = silyWyjsciowe(p.cechy, p.podatnosc, p.dziala, granice[nr]!, o, pelna);
+        const pelne = silyWyjsciowe(p.dziala, pelna, (od) => przejscie(p, granice[nr]!, o, od, null, 0));
         const zapis = new Float64Array(kondensacja.usuniete.length);
         f.set(pelne);
         kondensujSily(kondensacja.usuniete, f, zapis);
@@ -203,7 +223,7 @@ export function rozwiazUklad({ model, siatka, prety, rozklad, jalowe }: Przygoto
       for (const u of usuniete) if (u.sprezyna === 0) q[u.r] = 0;
       konce.set(q, R * nr);
       stanPoczatku(d, q, stan);
-      przejdz(p.cechy, p.podatnosc, granice[nr]!, obciazenia[nr] ?? null, stan, W, przedzialy[nr]! * NA_PRZEDZIAL);
+      przejscie(p, granice[nr]!, obciazenia[nr] ?? null, stan, W, przedzialy[nr]! * NA_PRZEDZIAL);
       zPreta(q, A, B, f);
       for (let k = 0; k < 6; k++) {
         reszta[6 * p.od + k]! += f[k]!;

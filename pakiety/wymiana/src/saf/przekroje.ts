@@ -49,7 +49,8 @@ export function przekrojDoSaf(nazwa: string, material: string, p: PrzekrojUkladu
     uwagi.dodaj('informacja', 'SAF nie ma nazwy na ten kształt, więc zapisujemy sam obrys. Po ponownym wczytaniu zostaną tylko pole i momenty bezwładności.', p.id);
     return { wiersz: { ...wspolne, 'Cross-section Type': 'General', Profile: nazwa }, obrys, h, b };
   }
-  const profil = p.nazwa?.trim();
+  // SAF ma nazwę na koło, ale jej tu jeszcze nie zapisujemy: idzie jak przekrój podany liczbami.
+  const profil = p.rodzaj === 'kolo' ? undefined : p.nazwa?.trim();
   if (profil && PROFIL.test(profil)) {
     return {
       wiersz: { ...wspolne, 'Cross-section Type': 'Manufactured', Profile: profil.replace(/\s+/g, '').toUpperCase(), 'Form code': /^U/i.test(profil) ? CEOWNIK_WALCOWANY : DWUTEOWNIK_WALCOWANY },

@@ -9,7 +9,7 @@ Dotyczy pakietu `pakiety/uklady`: ram płaskich i przestrzennych, kratownic, rus
 Trzy warstwy, każda wie tylko o tej pod sobą:
 
 ```
-element konstrukcyjny   belka, później słup, stopa, tarcza: zbrojenie, środowisko, warunki normy
+element konstrukcyjny   belka i słup, później stopa i tarcza: zbrojenie, środowisko, warunki normy
         │ wskazuje pręty i węzły
 układ                   węzły, pręty, podpory, obciążenia: to, co się rysuje i przeciąga
         │ zamienia się na
@@ -62,12 +62,12 @@ interface Uklad {
   ruchy?: Ruch[];                 // które ruchy węzły w ogóle mają. Brak = wszystkie sześć
   wezly: { id; x; y; z; podpora?: { wiezy: Record<Ruch, Wiez>; obrot?; szerokosc?; zakotwienie?; kotwa? } }[];
   materialy: ({ rodzaj: 'beton'; beton: KlasaBetonu; ... } | { rodzaj: 'wlasny'; E; G?; ... })[];
-  przekroje: ({ rodzaj: 'ksztalt'; ksztalt: Przekroj } | { rodzaj: 'wlasny'; A; I; ... } | { rodzaj: 'sztywnosc'; EI?; EA?; ... })[];
+  przekroje: ({ rodzaj: 'ksztalt'; ksztalt: Przekroj } | { rodzaj: 'kolo'; srednica } | { rodzaj: 'wlasny'; A; I; ... } | { rodzaj: 'sztywnosc'; EI?; EA?; ... })[];
   prety: { id; od; do; przekroj; material?; obrot?; praca?: 'osiowa'; koniecOd?; koniecDo?: Partial<Record<RuchPreta, Wiez>> }[];
   przypadki: { id; nazwa; dzialanie: IdOddzialywania; ciezarWlasny?; obustronny? }[];
   obciazenia: ObciazenieUkladu[]; // każde należy do przypadku
   kombinacje?: { id; nazwa; mnozniki: Record<idPrzypadku, number> }[];
-  elementy?: ElementUkladu[];     // dziś tylko belka
+  elementy?: ElementUkladu[];     // belka albo słup, wskazuje ciąg prętów
   laczniki?: { id; a; b; wiezy: Partial<Record<Ruch, Wiez>> }[]; // dwa węzły w jednym miejscu
   scinanie?: boolean;             // czy ścinanie też wygina pręty
   zapis?: { l?; EI? };            // ile metrów ma l i ile kNm² ma EI, gdy zadanie jest na literach
@@ -127,7 +127,6 @@ Obciążenie pręta to **to samo obciążenie co w belce** (te same pola: `x`, `
 
 | Rzecz | Gdzie | Co dochodzi |
 | --- | --- | --- |
-| słup | `elementy`, `rodzaj: 'slup'`, wskazuje ciąg prętów | zbrojenie na obwodzie, l₀ z ramy |
 | stopa, ława | `elementy`, `rodzaj: 'stopa'`, wskazuje węzeł z podporą | wymiary i grunt. Sztywność gruntu trafia do `podpora.wiezy`, tak jak dziś sztywność słupa trafia do podpory belki |
 | tarcza | nowa lista `tarcze`: obrys, otwory, grubość, węzły na brzegu | własna siatka, której węzły i macierze dochodzą do tej samej `Siatka` |
 | cięgno, podpora tylko dociskająca | pole pręta albo podpory | powtarzanie obliczeń |
@@ -155,10 +154,104 @@ Sprawdzenia silnika biorą siły z listy `Przypadek[]` na stacjach `model.x`. `p
 | redukcja siły przy podporze, zakotwienie, moment w licu | działa, gdy słup pod ryglem jest podporą elementu o swojej szerokości | element ustawia podpory w węzłach, w których coś rygiel trzyma |
 | szerokość współpracująca | przybliżona | l₀ między zerami momentu z ramy zamiast z tablicy |
 | ugięcie zarysowanej belki | wymaga zmiany | silnik dopasowuje krzywiznę do nieruchomych podpór, a węzły ramy się przesuwają i obracają. Trzeba podać ich ruch, tak jak dziś `podatne` |
-| smukłość i drugi rząd (`sciskanie.ts`) | wymaga zmiany | l₀ bierze się tam z podpór belki. Musi przyjść z zewnątrz: z siły krytycznej ramy, 5.8.3.2(6), albo z podatności węzłów, 5.8.3.2(3) |
+| smukłość i drugi rząd (`sciskanie.ts`) | wymaga zmiany | l₀ bierze się tam z podpór belki. Dla słupa liczy je już `dlugosc.ts`, tę samą funkcję może dostać ściskany rygiel |
 | próba do zniszczenia, pożar niewyznaczalnej belki | nie działa | przejście momentów między prętami całej ramy |
 
-**Słup** potrzebuje czterech nowych rzeczy: prętów na całym obwodzie i ich rozstawu (9.5), imperfekcji ramy (5.2), l₀ z ramy i momentów drugiego rzędu na obu końcach (5.8.8.2(2)). Nośność M-N i zginanie ukośne już są: `brylaNosnosci`.
+## Słup
+
+### Rozważone kształty
+
+| Pytanie | A. Słup jako pionowa belka (`Projekt` z siłą podłużną) | B. Element układu, a norma w osobnej funkcji silnika |
+| --- | --- | --- |
+| Skąd siły i l₀ | podpory belki udają ramę | z prawdziwej ramy |
+| Pręty na obwodzie i koło | `dol`, `gora`, `bok` na odcinkach belki, koła nie ma | własny opis |
+| Słup samodzielny | drugi rodzaj dokumentu | układ z jednym prętem |
+| Zmiana zbrojenia | cała analiza belki | 0,3 ms, bez ramy |
+| Ryzyko dla belek | każda zmiana dotyka ich drogi | żadne |
+
+**Wybór: B.** Granica biegnie tam, gdzie kończy się wiedza: silnik zna przekrój i normę, ale nie wie, w czym słup stoi. Układ zna ramę, ale nie zna normy. Łączy je `DaneSlupa`.
+
+```
+Uklad ── slup.ts ──> DaneSlupa ── silnik/slup ──> WynikSlupa, RozdzialSlupa[]
+         siły zestawów, l₀, przechył      smukłość, momenty, krzywa M-N, 9.5, dobór
+```
+
+### Element
+
+```ts
+interface ElementSlup {
+  id; rodzaj: 'slup'; prety: string[];                 // ciąg prętów o jednym przekroju: prostokąt albo koło, beton
+  stalPodluzna; stalStrzemion; srodowisko; parametry;  // te same pola co w belce
+  zbrojenie: {
+    otulina; odchylkaOtuliny?;
+    prety: { uklad: 'boki'; dol; gora; przod; tyl: { liczba; srednica } }   // dol i gora razem z narożnymi
+         | { uklad: 'okrag'; liczba; srednica };
+    strzemiona: { srednica; rozstaw; rozstawPrzyKoncach; odcinekPrzyKoncach?; spinki };
+  };
+  zestawy?: 'norma' | 'wpisane';                       // wpisane = `kombinacje` dokumentu są już obliczeniowe
+  wyboczenie?: { pion?; bok?: { droga?: 'tablica' | 'wezly' | 'silaKrytyczna'; l0?; stezony? } };
+  sztywnoscRygli?; wSwietle?; metoda?: 'krzywizna' | 'sztywnosc';
+  imperfekcja?: 'mimosrod' | 'uproszczona' | 'przechyl'; przyblizoneAB?; pelzanie?; udzialDlugotrwaly?;
+}
+```
+
+- `pion` to zginanie na wysokości h przekroju (moment wokół osi y), a `bok` na szerokości b (wokół z). W słupie płaskiej ramy bez obrotu `pion` leży w płaszczyźnie ramy.
+- Strony przekroju nazywają się jak w belce. W pionowym słupie `gora` patrzy w lewo, a `dol` w prawo.
+- W całym module słupa **ściskanie jest dodatnie**. W reszcie programu dodatnie jest rozciąganie. Zamienia je tylko `slup.ts`.
+- Słup z podpór: `slupNaPodporach({ dol, gora, sily: [{ N, H, M }] })`. Słup z sił przepisanych z zadania: `slupZSilami({ l0, stezony, sily: [{ N, M: [góra, dół] }] })`. Oba oddają zwykły `Uklad`.
+
+### Siła krytyczna i drugi rząd
+
+1. **Pręt ściskany jest dokładny** (`statyka/pret-sciskany.ts`). Moment ma dodatkowy wyraz N·w', a rozwiązanie jest szeregiem potęgowym. Jeden pręt wystarcza, bez dzielenia na elementy, także przy sile zmiennej na długości.
+2. **Mnożnik krytyczny** to pierwszy, przy którym macierz układu przestaje być dodatnia. Liczba ujemnych wyrazów na przekątnej mówi, ile postaci wyboczenia minęło, więc żadnej nie da się przeskoczyć. Obok jest wynik z macierzą geometryczną i podziałem na 1, 2, 4 elementy, bo tak liczy się na zajęciach. W ramie z Poznania daje to 158,5 wobec dokładnych 119,2.
+3. **Drugi rząd** idzie krokami: siły podłużne z poprzedniego kroku, nowa sztywność, nowe siły. Wynik jest zwykłym `Policzony`, więc wykresy i odkształcenie rysują te same funkcje.
+4. Przechyły są małe, materiał sprężysty. Rysy i pełzanie uwzględniają dopiero metody normy dla słupa.
+
+### Długość wyboczeniowa trzema drogami
+
+| Droga | Jak |
+| --- | --- |
+| rysunek 5.7 | schemat rozpoznany z podatności końców. Dla węzłów podatnych rysunek podaje tylko zakres |
+| (5.15), (5.16) | słup wyjęty z ramy, węzły bez przesuwu, w węźle moment 1 kNm. Obrót to θ/M z definicji normy. Słup z sąsiedniego piętra dolicza się do słupa, 5.8.3.2(4) |
+| (5.17) | siła krytyczna całej ramy |
+
+- Rygle mają połowę sztywności, bo są zarysowane, 5.8.3.2(5). To przyjęcie własne, do zmiany w `sztywnoscRygli`. Skręcania rygli nie liczymy.
+- **Stężony czy przechyłowy** program poznaje sam: liczy siłę krytyczną jeszcze raz z węzłami, które nie mogą się przesunąć. Gdy różnica jest mniejsza niż 10%, układ jest stężony.
+- Gdy o wyboczeniu ramy decyduje inny słup, długość z siły krytycznej jest za duża. Program o tym mówi, a domyślnie bierze wzory z podatności węzłów.
+- Płaska rama nie zna swojej drugiej płaszczyzny. Przyjmujemy l₀ = l i mówimy o tym w wyniku.
+
+### Rozstrzygnięcia normy
+
+| Miejsce | Co robimy |
+| --- | --- |
+| załącznik krajowy | γ_C = 1,4. θ₀, λ_lim, γ_CE i całe 9.5 zostają zalecane, bo Ap3 nie daje im własnych punktów |
+| C w (5.13N) | 0,7, gdy słup jest przechyłowy, gdy moment z obciążeń jest mniejszy niż od imperfekcji albo gdy coś obciąża słup na długości |
+| 6.1(4) | e₀ to dolna granica gotowego M_Ed, a nie dodatek |
+| 5.8.9(2) | imperfekcja tylko w jednym, gorszym kierunku. Sprawdzamy oba układy |
+| zginanie ukośne | decyduje dokładny rachunek z ukośną osią obojętną. (5.38) i (5.39) stoją obok |
+| beton w miejscu prętów | odejmujemy, tak jak w belce. Nomogramy go zwykle nie odejmują i dają kilka procent więcej |
+| stal przy samym ściskaniu | 400 MPa, bo skrócenie nie przekracza 2‰ |
+| zestawy sił | N_max, N_min, M_max i M_min na obu końcach, a do tego siła i moment rosnące razem w kilku proporcjach, bo najgorszy punkt nie musi mieć żadnej z sił największej |
+
+### Kontrakt dla ekranu
+
+```ts
+policzSlupUkladu(uklad, idElementu): { ok: true; dane; wynik; dlugosci; przechyl; mnozniki; rama } | { ok: false; uwagi }
+policzSlup({ ...dane, zbrojenie })                 // po zmianie samych prętów, 0,3 ms
+wynik.krzywe.pion.punkty                           // zamknięta krzywa M-N, kN i kNm
+wynik.krzywe.pion.charakterystyczne                // punkty z nazwami z PUNKTY_KRZYWEJ
+wynik.zestawy[i].kierunki.pion: { M0; MEd; MRd; smuklosc; krzywizna; sztywnosc; mimosrody; wytezenie }
+wynik.zestawy[i].ukosne, wynik.sprawdzenia, wynik.miarodajny
+nosnoscPrzySile(geometria, materialy, N, M, Mbok)  // oś obojętna i siły w dowolnym punkcie krzywej
+wymiarujSlup(dane, sytuacja, kierunek, N, M, 'symetryczne' | 'niesymetryczne')
+dobierzZbrojenieSlupa(slup, 'obie' | 'brak'), krokiSlupaUkladu(slup, nrZestawu?)
+
+wyboczenie(wynik, mnozniki?, { elementy: [1, 2, 4] }): { mnoznik; naZajeciach; postac; N }
+drugiRzad(wynik, mnozniki?): { ok; wynik; stan; pierwszy; kroki; krytyczny }
+rozdzialSilyKrytycznej(wynik, wyboczenie), rozdzialDrugiegoRzedu(wynik, drugiRzad)
+```
+
+`(M0, N)` i `(MEd, N)` to dwa punkty na jednym wykresie. Odległość między nimi dokłada imperfekcja i drugi rząd.
 
 ## Zapis i wersje
 
@@ -228,6 +321,7 @@ ruchWezla(stan, nr), reakcjaWezla(stan, nr)
 zmienUklad(uklad, zmiany), wstawWezel, zmienMiare // mechanizm.poprawki wykonuje zmienUklad
 GOTOWE, wartosciStartowe(id), zbudujGotowy(id, wartosci)
 krokiUkladu(wynik), przekrojRittera(rachunek(wynik), idPreta)
+// słup, siła krytyczna i drugi rząd: rozdział „Słup”
 ukladZBelki(projekt), belkaZUkladu(uklad, idElementu), przypadkiElementu(uklad, idElementu, model)
 ```
 
@@ -240,17 +334,22 @@ ukladZBelki(projekt), belkaZUkladu(uklad, idElementu), przypadkiElementu(uklad, 
 | 231 losowych ram i kratownic, płaskich i przestrzennych | PyNite 3.4.0 i OpenSees 3.8.0 | siły do 0,0004% i 0,011% |
 | 60 układów z podporami pod kątem, połączeniami podatnymi, łącznikami i ścinaniem | OpenSees | jak wyżej |
 | 200 układów, które nie stoją | rząd macierzy więzi, numpy | wszystkie wykryte, liczba więzi ta sama |
-| 12 zadań z wykładów | research/22b i materiały | zgodne |
+| 80 ram i słupów: mnożnik krytyczny | OpenSees 3.8.0, wzory Eulera | do 0,05% |
+| te same w drugim rzędzie | OpenSees z transformacją PDelta | przesunięcia do 0,008%, momenty do 0,07% |
+| krzywa M-N 200 słupów, także ukośnie, 11 765 punktów | structuralcodes 0.8.0 | do 0,05% |
+| słupy z [przykładów](../pakiety/silnik/testy/slup-przyklady.test.ts) | Concrete Centre 5.1 do 5.4, JRC B2, hala z Wrocławia | zgodne, różnice opisane w testach |
+| 13 zadań z wykładów | research/22b i materiały | zgodne |
 | losowe belki silnika i przykłady jako układy | silnik belek | te same siły, reakcje, ugięcia, obwiednie i sprawdzenia nośności |
 | równowaga, praca wirtualna, metoda sił, Maxwell, obrót całości, podział pręta | same prawa mechaniki | bez wyjątków |
 
-Szczegóły i pułapki bibliotek: [weryfikacja/uklady](../weryfikacja/uklady/README.md).
+Szczegóły i pułapki bibliotek: [weryfikacja/uklady](../weryfikacja/uklady/README.md) i [weryfikacja/slupy](../weryfikacja/slupy/README.md).
 
 Różnica względem belki: silnik belek ogranicza rozciąganie od ochłodzenia, bo beton wtedy pęka. Układ jest liniowy i tego nie robi.
 
 ## Czego tu nie ma
 
-- Drugiego rzędu, wyboczenia ramy, dużych przemieszczeń, zarysowania w ramie, cięgien i podpór tylko dociskających.
+- Dużych przemieszczeń, zarysowania w ramie, wyboczenia skrętnego i zwichrzenia, cięgien i podpór tylko dociskających.
+- W słupie: ścinania, zakładów i zakotwienia w stopie, rys, pożaru, krótkiego wspornika, metody ogólnej 5.8.6 i przekrojów innych niż prostokąt i koło.
 - Skrępowanego skręcania przekrojów otwartych. Skręcanie jest swobodne, jak w belce.
 - Mimośrodu między środkiem ciężkości a środkiem ścinania pręta w węźle. Siła bez podanej wysokości nie skręca, tak jak w belce.
 - Przejazdu pojazdu i obwiedni kombinacji normy dla całego układu. Element żelbetowy bierze je z silnika belek przez `przypadkiElementu`.

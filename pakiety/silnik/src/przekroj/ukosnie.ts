@@ -464,6 +464,13 @@ export function punktGraniczny(p: PrzekrojUkosny, m: MaterialyGraniczne, N: numb
   return { N, M: w[1]!, Mbok: w[2]!, kat, t };
 }
 
+/** Stan graniczny wprost z położenia odkształceń, bez szukania siły. @param t od 0, bez zera, do 2, jak w `PunktGraniczny` */
+export function stanGraniczny(p: PrzekrojUkosny, m: MaterialyGraniczne, kat: number, t: number): PunktGraniczny {
+  const w = new Float64Array(3);
+  silyGraniczne(p, m, kierunekKrzywizny(p, kat), t, w);
+  return { N: w[0]!, M: w[1]!, Mbok: w[2]!, kat, t };
+}
+
 /** Wszystko, co opisuje jeden stan graniczny, do notki i do rysunku przekroju. */
 export interface OpisStanuGranicznego {
   /** Wysokość strefy ściskanej prostopadle do osi obojętnej, mm. Nieskończona, gdy cały przekrój jest ściskany. */
