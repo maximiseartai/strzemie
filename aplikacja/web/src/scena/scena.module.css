@@ -161,11 +161,32 @@
   gap: 0 var(--o-3);
   padding: var(--o-2) var(--brzeg);
   font-size: var(--t-1);
+  /* Zajmuje całą wolną szerokość, a przeciąga się i klika to, co pod nim. */
+  pointer-events: none;
 }
-/* Pasek pękającej belki zajmuje całą szerokość. */
+.dol > * {
+  pointer-events: auto;
+}
 .dol[data-pasek] {
-  left: 0;
   justify-content: flex-start;
+}
+/* Razem z paskiem, który się chowa. Za krawędzią ciągniętą ręką idą wprost. */
+.dol:not([data-w-reku]),
+.calosc:not([data-w-reku]) {
+  transition:
+    right var(--czas-okno) var(--ease-drawer),
+    bottom var(--czas-okno) var(--ease-drawer),
+    left var(--czas-okno) var(--ease-drawer);
+}
+/* Powrót do całej belki. Widać go tylko wtedy, gdy widać jej część, więc leży na niej i ma pod sobą kartkę. */
+.calosc {
+  position: absolute;
+  top: 0;
+  right: 0;
+  padding: var(--o-2) var(--brzeg);
+}
+.calosc > * {
+  background: var(--tlo);
 }
 /* Na telefonie kontrolka i legenda leżą na belce, więc mają pod sobą kartkę, tak jak etykiety obciążeń. Cień jej nie przesuwa. */
 .dol:not([data-pasek]) > * {
@@ -247,6 +268,12 @@
   }
   .pasek {
     width: 5rem;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dol:not([data-w-reku]),
+  .calosc:not([data-w-reku]) {
+    transition: none;
   }
 }
 /* `PASEK_OD` w `kadr.ts`. Tak nisko jest tylko obok otwartej listy warunków na telefonie, a tam czyta się listę. */

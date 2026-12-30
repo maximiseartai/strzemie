@@ -1,29 +1,28 @@
-/** Sterowanie kamerą: obrót, przybliżanie do kursora, przesuwanie i przejścia między widokami. */
-import { useEffect, useLayoutEffect, useMemo } from 'react';
-import { CameraControlsImpl } from '@react-three/drei';
+/** Łączy kamerę z ekranem: mysz, dotyk i gładzik, wymiary okna i klatki. Zasady ruchu są w `kadr.ts`. */
+import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
-import {
-  Box3, MathUtils, Matrix4, type PerspectiveCamera, Quaternion, Raycaster, Sphere, Spherical, Vector2, Vector3, Vector4,
-} from 'three';
+import type { PerspectiveCamera } from 'three';
 import type { Model } from '@strzemie/silnik';
-import { kierunekObciazenia } from '../stan/kierunki.ts';
-import { kadrWidoku, krzywa, type IdWidoku, type Zaslonieta } from './kadr.ts';
+import { katyWidoku, krzywa, obiektZBelki, przyciagnij, RuchKamery, ustawKamere, type IdWidoku, type Obiekt, type Okno, type Zaslonieta } from './kadr.ts';
 import type { Most } from './most.ts';
 
-CameraControlsImpl.install({
-  THREE: { Box3, MathUtils: { clamp: MathUtils.clamp }, Matrix4, Quaternion, Raycaster, Sphere, Spherical, Vector2, Vector3, Vector4 },
-});
-
-const CZAS_PRZEJSCIA = 400;
 /** O tyle razy dłuższa albo krótsza belka to dla oka inna belka. */
 const INNA_BELKA = 1.25;
+/** Mniejsze drgnięcie ręki to jeszcze kliknięcie, px. */
+const PROG_RUCHU = 4;
+/** Prędkość puszczenia liczymy z tylu ostatnich milisekund. Kto zatrzymał rękę przed puszczeniem, nie chce rozpędu. */
+const OKNO_PREDKOSCI = 80;
+const BEZRUCH_PRZED_PUSZCZENIEM = 50;
+/** Logarytm przybliżenia na piksel kółka. Rozsunięcie palców na gładziku przychodzi jako kółko z klawiszem Ctrl i dużo mniejszymi liczbami. */
+const KOLKO = 0.0022;
+const SZCZYPANIE = 0.012;
+const NAJWYZEJ_NARAZ = 0.5;
+/** Pierwsza klatka po bezczynności miałaby przyrost liczony w sekundach, więc dostaje zwykły, s. */
+const PIERWSZA_KLATKA = 1 / 60;
+const NAJDLUZSZA_KLATKA = 0.1;
 
-interface Ujecie {
-  kula: Spherical;
-  cel: Vector3;
-}
-
-export const mniejRuchu = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const MNIEJ_RUCHU = '(prefers-reduced-motion: reduce)';
+export const mniejRuchu = () => window.matchMedia(MNIEJ_RUCHU).matches;
 
 interface Props {
   most: Most;
@@ -40,101 +39,182 @@ interface Props {
 export function Kamera({ most, model, x, przeciety, zaslonieta, podloga, dwaKierunki }: Props) {
   const kamera = useThree((s) => s.camera) as PerspectiveCamera;
   const plotno = useThree((s) => s.gl.domElement);
-  const { width, height } = useThree((s) => s.size);
-  const { prawo, dol, pasek = false } = zaslonieta;
+  const { width: szer, height: wys } = useThree((s) => s.size);
   const invalidate = useThree((s) => s.invalidate);
-  const kontrolki = useMemo(() => new CameraControlsImpl(kamera), [kamera]);
-  const przejscie = useMemo(() => ({ trwa: null as { od: Ujecie; do_: Ujecie; start: number } | null, wybor: '', dlugosc: model.projekt.belka.dlugosc }), []);
+  const { lewo = 0, prawo, dol, pasek = false, wReku = false } = zaslonieta;
+  const { dlugosc } = model.projekt.belka;
+  const podpisy = model.projekt.obciazenia.some((o) => o.rodzaj === 'liniowe');
+  // `x` zmienia się przy każdym ruchu kursora i nie może ruszać kamery. Bierzemy je dopiero przy zmianie widoku.
+  const ciecie = useRef<number | null>(null);
+  useLayoutEffect(() => { ciecie.current = przeciety ? x : null; });
 
-  useEffect(() => {
-    const { ACTION } = CameraControlsImpl;
-    kontrolki.connect(plotno);
-    kontrolki.dollyToCursor = true;
-    kontrolki.dollySpeed = 0.8;
-    kontrolki.smoothTime = mniejRuchu() ? 0 : 0.12;
-    kontrolki.draggingSmoothTime = mniejRuchu() ? 0 : 0.05;
-    kontrolki.mouseButtons.right = ACTION.SCREEN_PAN;
-    kontrolki.mouseButtons.middle = ACTION.SCREEN_PAN;
-    kontrolki.touches.two = ACTION.TOUCH_DOLLY_TRUCK;
-    const odUzytkownika = () => {
-      przejscie.trwa = null;
-      most.widok = null;
-      invalidate();
-    };
-    const odswiez = () => invalidate();
-    kontrolki.addEventListener('controlstart', odUzytkownika);
-    kontrolki.addEventListener('control', odUzytkownika);
-    kontrolki.addEventListener('transitionstart', odswiez);
-    kontrolki.addEventListener('update', odswiez);
-    return () => {
-      kontrolki.disconnect();
-      kontrolki.removeAllEventListeners();
-    };
-  }, [kontrolki, plotno, invalidate, most, przejscie]);
+  const okno = useMemo<Okno>(() => ({ szer, wys, lewo, prawo, dol, pasek, podpisy }), [szer, wys, lewo, prawo, dol, pasek, podpisy]);
+  const obiekt = useMemo(
+    () => obiektZBelki(model, podloga, dwaKierunki, (p) => przyciagnij(model, most.obraz, ciecie.current ?? dlugosc)(p)),
+    [model, podloga, dwaKierunki, most, dlugosc],
+  );
+  const ruch = useMemo(() => new RuchKamery(obiekt, okno), []);
+  /** Widok wybrany z menu albo klawiszem. null = użytkownik ustawił obraz po swojemu i zmiana okna ma go takim zostawić. */
+  const widok = useRef<IdWidoku | null>('start');
+  const poprzednio = useRef<{ okno: Okno; obiekt: Obiekt; podloga: number; dwaKierunki: boolean; przeciety: boolean; dlugosc: number } | null>(null);
 
-  // Kadr zależy od wymiarów belki i okna, ale nie od wartości obciążeń, więc kamera stoi w czasie przeciągania siły.
-  const wymiary = [
-    model.projekt.belka.dlugosc, ...Object.values(model.projekt.przekroj),
-    model.projekt.obciazenia.map((o) => `${o.rodzaj} ${'mimosrod' in o ? o.mimosrod : 0}${kierunekObciazenia(o) === 'wzdluz' && 'x' in o ? ` ${[0, model.projekt.belka.dlugosc].indexOf(o.x)}` : ''}`).sort().join(),
-  ].join();
   useLayoutEffect(() => {
-    const ustaw = (widok: IdWidoku, natychmiast: boolean) => {
-      const { pozycja, cel } = kadrWidoku(widok, model, x, przeciety, width, height, zaslonieta, podloga, dwaKierunki);
-      const h = model.geometria.h / 1000;
-      const r = pozycja.distanceTo(cel);
-      kontrolki.minDistance = 0.2 * h;
-      kontrolki.maxDistance = 4 * (r + model.projekt.belka.dlugosc);
-      kamera.near = Math.max(0.01, 0.05 * h);
-      kamera.far = 12 * (r + model.projekt.belka.dlugosc);
-      kamera.updateProjectionMatrix();
-      most.widok = widok;
-      if (natychmiast || mniejRuchu()) {
-        przejscie.trwa = null;
-        void kontrolki.setLookAt(pozycja.x, pozycja.y, pozycja.z, cel.x, cel.y, cel.z, false);
-      } else {
-        const od = { kula: kontrolki.getSpherical(new Spherical(), false), cel: kontrolki.getTarget(new Vector3(), false) };
-        const do_ = { kula: new Spherical().setFromVector3(pozycja.clone().sub(cel)), cel };
-        // Kamera obraca się krótszą drogą.
-        od.kula.theta = do_.kula.theta + MathUtils.euclideanModulo(od.kula.theta - do_.kula.theta + Math.PI, 2 * Math.PI) - Math.PI;
-        przejscie.trwa = { od, do_, start: performance.now() };
-      }
+    const p = poprzednio.current;
+    poprzednio.current = { okno, obiekt, podloga, dwaKierunki, przeciety, dlugosc };
+    const inna = p === null || Math.max(dlugosc / p.dlugosc, p.dlugosc / dlugosc) > INNA_BELKA;
+    // Zmiana okna lub wymiarów belki przestawia obraz od razu. To, co robi się samo, na przykład podłoga niżej tuż przed pęknięciem, jest płynne.
+    const skok = !inna && (pasek !== p.okno.pasek || podloga !== p.podloga || dwaKierunki !== p.dwaKierunki);
+    ruch.ustaw(okno, obiekt, { wReku: wReku || inna, skok });
+    const ustaw = (nowy: IdWidoku, natychmiast: boolean) => {
+      widok.current = nowy;
+      ruch.pokaz(katyWidoku(nowy, model, okno, dwaKierunki, przeciety), natychmiast);
       invalidate();
     };
+    if (inna) ustaw('start', true);
+    else if (przeciety !== p.przeciety) ustaw('start', false);
+    // Kąt widoku zależy od okna i belki, ale nie od pasków: ciągnięta krawędź nie może obracać belki. Trwające przejście tylko dostaje nowy cel.
+    else if (widok.current && (szer !== p.okno.szer || wys !== p.okno.wys || obiekt !== p.obiekt)) ustaw(widok.current, !skok && !ruch.wPrzejsciu);
+    // Pytanie „gdzie pęknie?” dotyczy całej belki, więc widać ją także wtedy, gdy ktoś był akurat przy jednym pręcie.
+    else if (pasek && !p.okno.pasek) ruch.calosc();
+    invalidate();
     most.kamera = kamera;
-    most.kontrolki = kontrolki;
-    most.ustawWidok = (widok) => ustaw(widok, false);
-    // Przecięcie i otwarcie panelu to decyzje użytkownika, więc kamera podjeżdża. Zmiana okna lub wymiarów przestawia ją od razu.
-    const wybor = `${przeciety} ${prawo} ${dol} ${pasek} ${dwaKierunki}`;
-    // Kamera ustawiona ręcznie zostaje, ale nie po otwarciu innej belki, bo tamtej mogłoby w ogóle nie być w kadrze.
-    const { dlugosc } = model.projekt.belka;
-    if (Math.max(dlugosc / przejscie.dlugosc, przejscie.dlugosc / dlugosc) > INNA_BELKA) most.widok ??= 'start';
-    przejscie.dlugosc = dlugosc;
-    if (most.widok) ustaw(most.widok, przejscie.wybor === '' || przejscie.wybor === wybor);
-    przejscie.wybor = wybor;
-    // `x` zmienia się przy każdym ruchu kursora i nie może ruszać kamery. Bierzemy je dopiero przy zmianie widoku.
-  }, [kamera, kontrolki, most, przejscie, invalidate, width, height, wymiary, przeciety, prawo, dol, pasek, podloga, dwaKierunki]);
+    most.sterowanie = {
+      wlaczone: most.sterowanie?.wlaczone ?? true,
+      ustawWidok: (id) => ustaw(id, false),
+      obroc: (obrot, wzniesienie) => { widok.current = null; ruch.krokObrotu(obrot, wzniesienie); invalidate(); },
+      calosc: () => { ruch.calosc(); invalidate(); },
+      przybliz: (ile) => { widok.current = null; ruch.krokPrzyblizenia(ile); invalidate(); },
+    };
+  }, [ruch, okno, obiekt, przeciety, wReku]);
 
-  const latwo = useMemo(() => krzywa(getComputedStyle(plotno).getPropertyValue('--ease-in-out')), [plotno]);
+  useLayoutEffect(() => {
+    const styl = getComputedStyle(plotno);
+    ruch.ruchPaska = { czas: Number.parseFloat(styl.getPropertyValue('--czas-okno')) / 1000, krzywa: krzywa(styl.getPropertyValue('--ease-drawer')) };
+  }, [ruch, plotno]);
+  useEffect(() => {
+    const zapytanie = window.matchMedia(MNIEJ_RUCHU);
+    const ustaw = () => { ruch.bezRuchu = zapytanie.matches; };
+    ustaw();
+    zapytanie.addEventListener('change', ustaw);
+    return () => zapytanie.removeEventListener('change', ustaw);
+  }, [ruch]);
+
+  useEffect(() => podlaczGesty(plotno, ruch, most, (wlasny) => { if (wlasny) widok.current = null; invalidate(); }), [plotno, ruch, most, invalidate]);
+
+  const plynie = useRef(false);
+  const czesc = useRef(false);
   useFrame((_, dt) => {
-    const p = przejscie.trwa;
-    if (p) {
-      const t = Math.min((performance.now() - p.start) / CZAS_PRZEJSCIA, 1);
-      const u = latwo(t);
-      const kula = new Spherical(
-        MathUtils.lerp(p.od.kula.radius, p.do_.kula.radius, u),
-        MathUtils.lerp(p.od.kula.phi, p.do_.kula.phi, u),
-        MathUtils.lerp(p.od.kula.theta, p.do_.kula.theta, u),
-      );
-      const cel = new Vector3().lerpVectors(p.od.cel, p.do_.cel, u);
-      const pozycja = new Vector3().setFromSpherical(kula).add(cel);
-      void kontrolki.setLookAt(pozycja.x, pozycja.y, pozycja.z, cel.x, cel.y, cel.z, false);
-      if (t === 1) przejscie.trwa = null;
-      invalidate();
-    }
-    // Po bezczynności pierwsza klatka miałaby przyrost liczony w sekundach i obrót przeskoczyłby na koniec.
-    kontrolki.update(Math.min(dt, 1 / 30));
-    kamera.updateMatrixWorld();
+    plynie.current = ruch.krok(Math.min(dt, plynie.current ? NAJDLUZSZA_KLATKA : PIERWSZA_KLATKA));
+    ustawKamere(kamera, ruch.ujecie(), ruch.obiekt, ruch.okno);
+    if (czesc.current !== ruch.czesc) most.naCzesc((czesc.current = ruch.czesc));
     for (const przesun of most.nakladki) przesun();
+    if (plynie.current) invalidate();
   }, -1);
   return null;
+}
+
+interface Miejsce {
+  x: number;
+  y: number;
+}
+
+/** Lewy przycisk i jeden palec obracają, prawy, środkowy i dwa palce przesuwają, kółko i szczypanie przybliżają. */
+function podlaczGesty(plotno: HTMLCanvasElement, ruch: RuchKamery, most: Most, zmiana: (wlasny: boolean) => void): () => void {
+  const wskazniki = new Map<number, Miejsce>();
+  let przyciskObrotu = true;
+  let ruszony = false;
+  let slad: (Miejsce & { t: number })[] = [];
+
+  const srodek = (): Miejsce => {
+    const m = [...wskazniki.values()];
+    return { x: m.reduce((s, p) => s + p.x, 0) / m.length, y: m.reduce((s, p) => s + p.y, 0) / m.length };
+  };
+  const rozstaw = () => {
+    const [a, b] = [...wskazniki.values()];
+    return a && b ? Math.hypot(a.x - b.x, a.y - b.y) : 0;
+  };
+  const obraca = () => przyciskObrotu && wskazniki.size === 1;
+  const naObrazie = ({ x, y }: Miejsce): Miejsce => {
+    const r = plotno.getBoundingClientRect();
+    return { x: x - r.left, y: y - r.top };
+  };
+  const predkosc = (t: number): Miejsce | undefined => {
+    const [a, b] = [slad[0], slad.at(-1)];
+    if (!a || !b || b.t - a.t < 8 || t - b.t > BEZRUCH_PRZED_PUSZCZENIEM) return undefined;
+    return { x: (1000 * (b.x - a.x)) / (b.t - a.t), y: (1000 * (b.y - a.y)) / (b.t - a.t) };
+  };
+
+  const naWcisniecie = (e: PointerEvent) => {
+    if (wskazniki.size >= 2 || (wskazniki.size === 1 && e.pointerType === 'mouse')) return;
+    wskazniki.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    // Pierwszy palec może trzymać obciążenie (`useMysz.ts`). Zostaje na liście, bo gdy dojdzie drugi, oba przejmuje kamera.
+    if (!most.sterowanie?.wlaczone) return;
+    for (const id of wskazniki.keys()) plotno.setPointerCapture(id);
+    przyciskObrotu = e.pointerType === 'touch' || e.button === 0;
+    ruszony = wskazniki.size > 1;
+    slad = [];
+    ruch.chwyc();
+    zmiana(false);
+  };
+  const naRuch = (e: PointerEvent) => {
+    const stary = wskazniki.get(e.pointerId);
+    if (!stary) return;
+    if (!most.sterowanie?.wlaczone) {
+      wskazniki.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      return;
+    }
+    if (!ruszony && Math.hypot(e.clientX - stary.x, e.clientY - stary.y) <= PROG_RUCHU) return;
+    const przed = { ...srodek(), rozstaw: rozstaw() };
+    wskazniki.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    // Pierwszy ruch za progiem tylko zaczyna gest. Inaczej belka przeskoczyłaby o szerokość progu.
+    if (!ruszony) {
+      ruszony = true;
+      return;
+    }
+    const po = srodek();
+    slad = [...slad.filter((p) => e.timeStamp - p.t < OKNO_PREDKOSCI), { ...po, t: e.timeStamp }];
+    if (obraca()) ruch.obroc(po.x - przed.x, po.y - przed.y);
+    else {
+      ruch.przesun(po.x - przed.x, po.y - przed.y);
+      if (przed.rozstaw > 0 && rozstaw() > 0) ruch.przybliz(naObrazie(po), Math.log(rozstaw() / przed.rozstaw));
+    }
+    zmiana(true);
+  };
+  const naPuszczenie = (e: PointerEvent) => {
+    if (!wskazniki.has(e.pointerId)) return;
+    const v = e.type === 'pointerup' ? predkosc(e.timeStamp) : undefined;
+    const obrot = obraca();
+    wskazniki.delete(e.pointerId);
+    slad = [];
+    // Drugi palec dalej trzyma obraz i przejmuje go bez skoku.
+    if (wskazniki.size > 0) return;
+    ruch.pusc(obrot ? v : undefined, obrot ? undefined : v);
+    zmiana(false);
+  };
+  const naKolko = (e: WheelEvent) => {
+    e.preventDefault();
+    if (!most.sterowanie?.wlaczone) return;
+    const piksele = e.deltaY * (e.deltaMode === WheelEvent.DOM_DELTA_LINE ? 16 : e.deltaMode === WheelEvent.DOM_DELTA_PAGE ? plotno.clientHeight : 1);
+    const ile = -piksele * (e.ctrlKey ? SZCZYPANIE : KOLKO);
+    if (ile === 0) return;
+    ruch.kolko(naObrazie({ x: e.clientX, y: e.clientY }), Math.min(Math.max(ile, -NAJWYZEJ_NARAZ), NAJWYZEJ_NARAZ));
+    zmiana(true);
+  };
+  const bezMenu = (e: Event) => e.preventDefault();
+
+  plotno.addEventListener('pointerdown', naWcisniecie);
+  // Palec trzymający obciążenie należy do elementu nad płótnem, więc jego ruch i puszczenie słychać dopiero w oknie.
+  window.addEventListener('pointermove', naRuch);
+  window.addEventListener('pointerup', naPuszczenie);
+  window.addEventListener('pointercancel', naPuszczenie);
+  plotno.addEventListener('wheel', naKolko, { passive: false });
+  plotno.addEventListener('contextmenu', bezMenu);
+  return () => {
+    plotno.removeEventListener('pointerdown', naWcisniecie);
+    window.removeEventListener('pointermove', naRuch);
+    window.removeEventListener('pointerup', naPuszczenie);
+    window.removeEventListener('pointercancel', naPuszczenie);
+    plotno.removeEventListener('wheel', naKolko);
+    plotno.removeEventListener('contextmenu', bezMenu);
+  };
 }

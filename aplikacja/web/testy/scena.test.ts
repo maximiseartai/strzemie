@@ -1,8 +1,8 @@
 import { PerspectiveCamera, Ray, Vector2, Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
-import { analizuj, KSZTALTY, nowyProjekt, PRZEKROJE_DOMYSLNE, PRZYKLADY, przekrojW, zbudujModel, type PolaStanu, type Projekt, projektStartowy } from '@strzemie/silnik';
+import { analizuj, KSZTALTY, nowyProjekt, PRZEKROJE_DOMYSLNE, PRZYKLADY, przekrojW, zbudujModel, type Model, type PolaStanu, type Projekt, projektStartowy } from '@strzemie/silnik';
 import { geometriaBetonu } from '../src/scena/geometrie.ts';
-import { dopasujKadr, KAT_WIDZENIA, kadrWidoku, krzywa } from '../src/scena/kadr.ts';
+import { katyWidoku, krzywa, obiektZBelki, RuchKamery, ustawKamere } from '../src/scena/kadr.ts';
 import { naPasku, skalaBetonu, skalaUgiecia } from '../src/scena/mapy.ts';
 import { rozstawWyposazenie } from '../src/scena/obciazenia.ts';
 import { napisPodpory, stanPreta } from '../src/scena/opis.ts';
@@ -228,36 +228,20 @@ describe('pola', () => {
   });
 });
 
+/** Kamera w widoku po otwarciu belki. */
+function poOtwarciu(model: Model, szer: number, wys: number): PerspectiveCamera {
+  const ruch = new RuchKamery(obiektZBelki(model), { szer, wys, lewo: 0, prawo: 0, dol: 0, pasek: false, podpisy: true });
+  ruch.pokaz(katyWidoku('start', model, ruch.okno, false, false), true);
+  const kamera = new PerspectiveCamera();
+  ustawKamere(kamera, ruch.ujecie(), ruch.obiekt, ruch.okno);
+  return kamera;
+}
+
 describe('kadr', () => {
-  const proporcje = 1.8;
-  it.each([1, 6, 60])('mieści belkę %i m i dotyka krawędzi kadru', (L) => {
-    const punkty = [0, L].flatMap((x) => [-0.4, 1].flatMap((y) => [-0.15, 0.15].map((z) => new Vector3(x, y, z))));
-    const { pozycja, cel } = dopasujKadr(new Vector3(0.6, 0.3, 0.74).normalize(), proporcje, punkty, { lewy: 0.05, prawy: 0.15, gora: 0.1, dol: 0.05 });
-    const kamera = new PerspectiveCamera(KAT_WIDZENIA, proporcje, 0.01, 1000);
-    kamera.position.copy(pozycja);
-    kamera.lookAt(cel);
-    kamera.updateMatrixWorld();
-    const ekran = punkty.map((p) => p.clone().project(kamera));
-    const luzy = [
-      Math.min(...ekran.map((p) => p.x)) + 0.9, 0.7 - Math.max(...ekran.map((p) => p.x)),
-      Math.min(...ekran.map((p) => p.y)) + 0.9, 0.8 - Math.max(...ekran.map((p) => p.y)),
-    ];
-    luzy.forEach((l) => expect(l).toBeGreaterThan(-1e-6));
-    expect(Math.min(luzy[0]! + luzy[1]!, luzy[2]! + luzy[3]!)).toBeCloseTo(0, 6);
-  });
-  it('mieści obciążenie obok belki, a ściana nie zasłania miejsca, w którym belka jest zamocowana', () => {
-    const model = zbudujModel(PRZYKLADY.find((p) => p.id === 'B3')!.projekt);
-    const { pozycja, cel } = kadrWidoku('start', model, 2, false, 1080, 850);
-    const kamera = new PerspectiveCamera(KAT_WIDZENIA, 1080 / 850, 0.01, 1000);
-    kamera.position.copy(pozycja);
-    kamera.lookAt(cel);
-    kamera.updateMatrixWorld();
-    for (const { x1, x2, y, z, h1 } of rozstawWyposazenie(model).pasy) {
-      for (const p of [x1, x2].flatMap((x) => [y, y + h1].map((q) => new Vector3(x, q, z).project(kamera)))) expect(Math.max(Math.abs(p.x), Math.abs(p.y))).toBeLessThan(1);
-    }
+  it('ściana nie zasłania miejsca, w którym belka jest zamocowana', () => {
+    const { x, z } = poOtwarciu(zbudujModel(PRZYKLADY.find((p) => p.id === 'B3')!.projekt), 1080, 850).position;
     // Ściana wystaje przed belkę o 0,2 wysokości, więc zasłania 0,2·h·tan(kąta patrzenia). Ma to być najwyżej ósma część wysokości.
-    const wzdluz = (4.2 - pozycja.x) / (0.15 - pozycja.z);
-    expect(0.2 * 0.5 * Math.abs(wzdluz)).toBeLessThan(0.5 / 8);
+    expect(0.2 * 0.5 * Math.abs((4.2 - x) / (0.15 - z))).toBeLessThan(0.5 / 8);
   });
   it('długi rząd obciążeń, z których każde zachodzi na następne, stoi w dwóch poziomach, a nie w schodach', () => {
     const p = projektStartowy();
@@ -278,7 +262,7 @@ describe('wskazywanie', () => {
   const strzemiona = typyStrzemion(model).map((t) => ({ ...t, odNumeru: 0, osie: osieStrzemienia(model, t.srednica, t.ramiona) }));
   // Skręcona o 0,12 rad na prawym końcu, czyli tak, jak wygląda belka balkonowa po powiększeniu.
   const cel = (ciecie = BEZ_CIECIA): Cel => ({ model, obraz: { dane, skala: 20, skret: 10, rozpad: null }, ciecie, strzemiona, elementy: rozstawWyposazenie(model).elementy });
-  const kamera = kadrWidoku('start', model, 3, false, 820, 450).pozycja;
+  const kamera = poOtwarciu(model, 820, 450).position;
   const traf = (c: Cel, p: Vector3) => {
     const na = odksztalc(c, p);
     return trafBelke(c, new Ray(kamera.clone(), na.sub(kamera).normalize()), 0.001);

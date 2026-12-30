@@ -4,6 +4,7 @@
  */
 import { type KeyboardEvent, type ReactNode, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Canvas } from '@react-three/fiber';
+import { Maximize } from 'lucide-react';
 import { Vector3 } from 'three';
 import { obrotBelki, type AnalizaPozarowa, type Model, type PolaStanu, type StanPrzekroju, type Tablica } from '@strzemie/silnik';
 import { zJednostka } from '../format.ts';
@@ -15,7 +16,7 @@ import { Przycisk } from '../ui/index.tsx';
 import { katObciazenia, maKierunek, pochylenieObciazenia, ugiecieWypadkowe } from '../stan/kierunki.ts';
 import type { ReakcjaPodpory } from '../wykresy/reakcje.ts';
 import { Etykiety, type Etykieta } from './Etykiety.tsx';
-import { KAT_WIDZENIA, WIDOKI_KAMERY, type IdWidoku, type Zaslonieta } from './kadr.ts';
+import { WIDOKI_KAMERY, type IdWidoku, type Zaslonieta } from './kadr.ts';
 import { Legenda } from './Legenda.tsx';
 import { opisSkali, skalaBetonu, skalaPrzekroju, skalaStali } from './mapy.ts';
 import { nowyMost, type Most } from './most.ts';
@@ -93,7 +94,7 @@ export interface PropsBryly {
   sterowanie?: ((ustawKamere: (widok: IdWidoku) => void) => ReactNode) | undefined;
   /** Obwódka przekroju w `x`. Domyślnie widać ją zawsze, gdy można obejrzeć przekrój. */
   zRamka?: boolean;
-  /** Panel leżący na obrazie. Kamera odsuwa od niego belkę. */
+  /** Paski leżące na obrazie. Kamera odsuwa od nich belkę. */
   zaslonieta?: Zaslonieta;
 }
 
@@ -103,6 +104,8 @@ export const Z_PASKIEM: Zaslonieta = { prawo: 0, dol: 0, pasek: true };
 const nic = () => {};
 
 const OBROT_KLAWISZEM = Math.PI / 24;
+/** Logarytm: trochę ponad szóstą część bliżej. */
+const KROK_PRZYBLIZENIA = 0.16;
 const BEZ_REAKCJI: readonly ReakcjaPodpory[] = [];
 /** W pytaniu „gdzie pęknie?” strzałka przesuwa obwódkę o tyle, m. */
 const KROK_WYBORU = 0.1;
@@ -139,7 +142,11 @@ function Obraz({
   const plotno = useRef<HTMLDivElement>(null);
   const idOpisu = useId();
   const [most] = useState(nowyMost);
-  const ustawKamere = useCallback((widok: IdWidoku) => most.ustawWidok(widok), [most]);
+  const ustawKamere = useCallback((widok: IdWidoku) => most.sterowanie?.ustawWidok(widok), [most]);
+  const [tylkoCzesc, ustawTylkoCzesc] = useState(false);
+  useLayoutEffect(() => { most.naCzesc = ustawTylkoCzesc; }, [most]);
+  // Kto w pytaniu „gdzie pęknie?” podszedł do jednego miejsca, samo pęknięcie i tak ma zobaczyć w całości.
+  useEffect(() => { if (pokaz) most.sterowanie?.calosc(); }, [pokaz, most]);
   const [zasoby] = useState(utworzZasoby);
   useEffect(() => () => zasoby.zwolnij(), [zasoby]);
   const [wskazanie, ustawWskazanie] = useState<{ w: Wskazanie; kursor: Kursor; ciagniety: boolean } | null>(null);
@@ -202,6 +209,7 @@ function Obraz({
             : w?.rodzaj === 'strzemie' ? { rodzaj: 'strzemiona', id: strefy[w.strefa]!.id } : null,
       );
     },
+    onDwuklikObok: () => ustawKamere('start'),
     onPrzesun: onPrzesun ?? null, onWybor: onWybor ?? null,
   });
 
@@ -224,7 +232,7 @@ function Obraz({
   };
   const naKlawisz = (e: KeyboardEvent<HTMLDivElement>) => {
     if (e.metaKey || e.ctrlKey) return;
-    const k = most.kontrolki;
+    const k = most.sterowanie;
     if (e.target !== plotno.current || !k) return;
     if (e.key === ' ' && pokaz) {
       e.preventDefault();
@@ -234,24 +242,22 @@ function Obraz({
     }
     const widok = WIDOKI_KAMERY.find((q) => q.klawisz === e.key);
     if (widok) {
-      most.ustawWidok(widok.id);
+      k.ustawWidok(widok.id);
       return;
     }
     const ruchy: Record<string, () => void> = {
-      ArrowLeft: () => void k.rotate(-OBROT_KLAWISZEM, 0, true),
-      ArrowRight: () => void k.rotate(OBROT_KLAWISZEM, 0, true),
-      ArrowUp: () => void k.rotate(0, -OBROT_KLAWISZEM, true),
-      ArrowDown: () => void k.rotate(0, OBROT_KLAWISZEM, true),
-      '+': () => void k.dollyTo(k.distance * 0.85, true),
-      '=': () => void k.dollyTo(k.distance * 0.85, true),
-      '-': () => void k.dollyTo(k.distance / 0.85, true),
+      ArrowLeft: () => k.obroc(-OBROT_KLAWISZEM, 0),
+      ArrowRight: () => k.obroc(OBROT_KLAWISZEM, 0),
+      ArrowUp: () => k.obroc(0, OBROT_KLAWISZEM),
+      ArrowDown: () => k.obroc(0, -OBROT_KLAWISZEM),
+      '+': () => k.przybliz(KROK_PRZYBLIZENIA),
+      '=': () => k.przybliz(KROK_PRZYBLIZENIA),
+      '-': () => k.przybliz(-KROK_PRZYBLIZENIA),
     };
     const ruch = ruchy[e.key];
     if (!ruch) return;
     e.preventDefault();
-    most.widok = null;
     ruch();
-    most.odswiez();
   };
 
   return (
@@ -264,7 +270,7 @@ function Obraz({
         }}
       >
         <Canvas
-          frameloop="demand" flat dpr={[1, 2]} camera={{ fov: KAT_WIDZENIA }} gl={{ antialias: true, alpha: true }}
+          frameloop="demand" flat dpr={[1, 2]} gl={{ antialias: true, alpha: true }}
           onCreated={({ gl, scene, camera }) => {
             gl.domElement.addEventListener('webglcontextlost', () => { if (gl.domElement.isConnected) onUtrata(); });
             // Dostęp dla pomiarów wydajności, tak jak `strzemie` w main.tsx.
@@ -291,7 +297,7 @@ function Obraz({
       {onWybor ? (
         <UchwytPrzekroju most={most} cel={cel} x={x} krok={KROK_WYBORU} nazwa="Miejsce pęknięcia" onX={(v) => onWybor(v, false)} onWybor={(v) => onWybor(v, true)} />
       ) : onX && !pokaz ? <UchwytPrzekroju most={most} cel={cel} x={x} krok={KROK_PRZEKROJU} nazwa="Miejsce przekroju" onX={onX} /> : null}
-      <div className={css.dol} data-pasek={pasek ? '' : undefined} style={{ right: zaslonieta.prawo, bottom: zaslonieta.dol }}>
+      <div className={css.dol} data-pasek={pasek ? '' : undefined} data-w-reku={zaslonieta.wReku || undefined} style={{ left: zaslonieta.lewo ?? 0, right: zaslonieta.prawo, bottom: zaslonieta.dol }}>
         {pasek ?? (
           <>
             {sterowanie?.(ustawKamere)}
@@ -299,6 +305,11 @@ function Obraz({
           </>
         )}
       </div>
+      {tylkoCzesc ? (
+        <div className={css.calosc} data-w-reku={zaslonieta.wReku || undefined} style={{ right: zaslonieta.prawo }}>
+          <Przycisk ikona="Pokaż całą belkę" onClick={() => ustawKamere('start')}><Maximize size={16} aria-hidden /></Przycisk>
+        </div>
+      ) : null}
       {opis ? <DymekSceny opis={opis} kursor={wskazanie!.kursor} /> : null}
     </div>
   );

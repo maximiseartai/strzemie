@@ -1,5 +1,4 @@
 /** Połączenie między obrazem 3D a elementami HTML nad nim. Zmienia się poza Reactem, bo kamera rusza się co klatkę. */
-import type { CameraControlsImpl } from '@react-three/drei';
 import type { PerspectiveCamera } from 'three';
 import { KOLUMNY, WIERSZE } from './pola.ts';
 import type { IdWidoku } from './kadr.ts';
@@ -16,12 +15,24 @@ export interface StanObrazu {
   rozpad: Rozpad | null;
 }
 
+/** Kamera widziana z zewnątrz sceny. */
+export interface Sterowanie {
+  /** Fałsz, gdy ręka trzyma coś na belce, a nie obraz. */
+  wlaczone: boolean;
+  /** Cała belka z wybranej strony. */
+  ustawWidok: (widok: IdWidoku) => void;
+  /** Cała belka z tej strony, z której ktoś właśnie patrzy. */
+  calosc: () => void;
+  /** Kroki z klawiatury: obrót w radianach i logarytm przybliżenia. */
+  obroc: (obrot: number, wzniesienie: number) => void;
+  przybliz: (ile: number) => void;
+}
+
 export interface Most {
   kamera: PerspectiveCamera | null;
-  kontrolki: CameraControlsImpl | null;
-  /** Widok, w którym stoi kamera. null = użytkownik ustawił ją po swojemu. */
-  widok: IdWidoku | null;
-  ustawWidok: (widok: IdWidoku) => void;
+  sterowanie: Sterowanie | null;
+  /** Obraz przeszedł z całej belki do jej części albo z powrotem. */
+  naCzesc: (tylkoCzesc: boolean) => void;
   /** Rysuje klatkę, gdy coś się zmieniło. */
   odswiez: () => void;
   /** Funkcje, które po ruchu kamery przesuwają etykiety i uchwyt. */
@@ -41,6 +52,6 @@ export interface PoleEtykiety {
 }
 
 export const nowyMost = (): Most => ({
-  kamera: null, kontrolki: null, widok: 'start', ustawWidok: () => {}, odswiez: () => {}, nakladki: new Set(), etykiety: [],
+  kamera: null, sterowanie: null, naCzesc: () => {}, odswiez: () => {}, nakladki: new Set(), etykiety: [],
   obraz: { dane: new Float32Array(KOLUMNY * WIERSZE * 4), skala: 1, skret: 1, rozpad: null },
 });

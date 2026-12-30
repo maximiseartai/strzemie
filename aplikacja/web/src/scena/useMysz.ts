@@ -16,6 +16,8 @@ export interface Obsluga {
   cel: Cel;
   onWskaz: (w: Wskazanie | null, kursor: Kursor, ciagniety: boolean) => void;
   onKlik: (w: Wskazanie | null) => void;
+  /** Dwa kliknięcia obok belki. */
+  onDwuklikObok: () => void;
   /** Przeciąganie obciążenia lub podpory. `koniec` zamyka krok cofania. */
   onPrzesun: ((z: Zaznaczenie, x: number, koniec: boolean) => void) | null;
   /** Wskazywanie miejsca na belce zamiast klikania: przycisk albo palec prowadzi obwódkę, a puszczenie zatwierdza. */
@@ -23,6 +25,8 @@ export interface Obsluga {
 }
 
 const PROG_KLIKU = 4;
+/** Drugie kliknięcie w tym czasie i w tej odległości to dwuklik, ms i px. */
+const DWUKLIK = { czas: 350, odleglosc: 24 } as const;
 const SIATKA = 0.05;
 
 /** Promień od kamery przez punkt obrazu i rozmiar piksela w odległości 1 m. */
@@ -61,7 +65,8 @@ export function useMysz(ref: RefObject<HTMLDivElement | null>, obsluga: Obsluga)
     if (!el) return;
     let wcisniety: { x: number; y: number; ruszony: boolean } | null = null;
     let wybierany: { x: number; polozenie: (x: number, y: number) => number } | null = null;
-    let ciagniety: { z: Zaznaczenie; polozenie: (x: number, y: number) => number; ostatnie: number } | null = null;
+    let poprzedniKlik: { x: number; y: number; t: number } | null = null;
+    let ciagniety: { z: Zaznaczenie; polozenie: (x: number, y: number) => number; poczatek: number; ostatnie: number } | null = null;
 
     const traf = (e: PointerEvent): Wskazanie | null => {
       const { most, cel } = biezaca.current;
@@ -97,13 +102,27 @@ export function useMysz(ref: RefObject<HTMLDivElement | null>, obsluga: Obsluga)
       onWskaz(w, kursor(e), false);
     };
 
+    /** Drugi palec to gest kamery. Obciążenie, na które trafił pierwszy, wraca na miejsce, a kamera dostaje oba palce. */
+    const oddajKamerze = (e: PointerEvent) => {
+      const { most, onPrzesun, onWskaz } = biezaca.current;
+      if (ciagniety && wcisniety?.ruszony) onPrzesun?.(ciagniety.z, ciagniety.poczatek, true);
+      if (ciagniety) onWskaz(null, kursor(e), false);
+      ciagniety = null;
+      wybierany = null;
+      if (most.sterowanie) most.sterowanie.wlaczone = true;
+      wcisniety = { x: e.clientX, y: e.clientY, ruszony: true };
+    };
     const naWcisniecie = (e: PointerEvent) => {
+      if (wcisniety && e.pointerType === 'touch' && !e.isPrimary) {
+        oddajKamerze(e);
+        return;
+      }
       wcisniety = { x: e.clientX, y: e.clientY, ruszony: false };
       const { most, cel, onPrzesun, onWybor } = biezaca.current;
-      if (e.button !== 0 || !most.kontrolki) return;
+      if (e.button !== 0 || !most.sterowanie) return;
       const w = traf(e);
       if (onWybor && w && w.rodzaj !== 'element') {
-        most.kontrolki.enabled = false;
+        most.sterowanie.wlaczone = false;
         el.setPointerCapture(e.pointerId);
         const { projekt: { belka }, geometria: { yc, szerokoscCalkowita } } = cel.model;
         const start = { x: w.x, clientX: e.clientX, clientY: e.clientY };
@@ -119,11 +138,11 @@ export function useMysz(ref: RefObject<HTMLDivElement | null>, obsluga: Obsluga)
       const x = polozenieElementu(projekt, w.zaznaczenie) ?? punkt.x;
       const { y, z } = naBelce(cel, q, punkt);
       // Kamera nasłuchuje na tym samym obrazie, więc trzeba ją uprzedzić, zanim dostanie to zdarzenie.
-      most.kontrolki.enabled = false;
+      most.sterowanie.wlaczone = false;
       el.setPointerCapture(e.pointerId);
       el.dataset.kursor = 'ciagniecie';
       ciagniety = {
-        z: w.zaznaczenie, ostatnie: x,
+        z: w.zaznaczenie, poczatek: x, ostatnie: x,
         polozenie: sledzOs(most, el, y, z, { x, clientX: e.clientX, clientY: e.clientY }, projekt.belka.dlugosc),
       };
     };
@@ -147,9 +166,9 @@ export function useMysz(ref: RefObject<HTMLDivElement | null>, obsluga: Obsluga)
       else if (wcisniety?.ruszony) biezaca.current.onWskaz(null, kursor(e), false);
     };
     const naPuszczenie = (e: PointerEvent) => {
-      const { most, onKlik, onPrzesun, onWybor } = biezaca.current;
+      const { most, onKlik, onDwuklikObok, onPrzesun, onWybor } = biezaca.current;
       if (wybierany) {
-        if (most.kontrolki) most.kontrolki.enabled = true;
+        if (most.sterowanie) most.sterowanie.wlaczone = true;
         const { x } = wybierany;
         wybierany = null;
         wcisniety = null;
@@ -159,24 +178,24 @@ export function useMysz(ref: RefObject<HTMLDivElement | null>, obsluga: Obsluga)
       const klik = wcisniety && !wcisniety.ruszony && e.type === 'pointerup' && e.button === 0;
       if (ciagniety) {
         if (wcisniety?.ruszony) onPrzesun?.(ciagniety.z, ciagniety.ostatnie, true);
-        if (most.kontrolki) most.kontrolki.enabled = true;
+        if (most.sterowanie) most.sterowanie.wlaczone = true;
         ciagniety = null;
       }
       wcisniety = null;
       if (e.type !== 'pointerup') return;
       const w = traf(e);
-      if (klik) onKlik(w);
+      if (klik) {
+        onKlik(w);
+        // `dblclick` przychodzi też wtedy, gdy pierwsze kliknięcie trafiło w belkę, a na dotyku nie wszędzie.
+        const p = poprzedniKlik;
+        const drugi = !w && p !== null && e.timeStamp - p.t < DWUKLIK.czas && Math.hypot(e.clientX - p.x, e.clientY - p.y) < DWUKLIK.odleglosc;
+        if (drugi) onDwuklikObok();
+        poprzedniKlik = w || drugi ? null : { x: e.clientX, y: e.clientY, t: e.timeStamp };
+      }
       if (klik || e.pointerType !== 'touch') pokaz(w, e);
     };
     const naWyjscie = (e: PointerEvent) => {
       if (!ciagniety && e.pointerType !== 'touch') biezaca.current.onWskaz(null, kursor(e), false);
-    };
-    // Rozsunięcie palców na gładziku przychodzi jako kółko z klawiszem Ctrl. Ma zbliżać kamerę tak samo jak kółko.
-    const naKolko = (e: WheelEvent) => {
-      if (!e.ctrlKey) return;
-      e.preventDefault();
-      e.stopImmediatePropagation();
-      e.target?.dispatchEvent(new WheelEvent('wheel', { deltaY: e.deltaY * 6, clientX: e.clientX, clientY: e.clientY, bubbles: true, cancelable: true }));
     };
 
     const przechwyt = { capture: true };
@@ -185,14 +204,12 @@ export function useMysz(ref: RefObject<HTMLDivElement | null>, obsluga: Obsluga)
     el.addEventListener('pointerup', naPuszczenie);
     el.addEventListener('pointercancel', naPuszczenie);
     el.addEventListener('pointerleave', naWyjscie);
-    el.addEventListener('wheel', naKolko, { capture: true, passive: false });
     return () => {
       el.removeEventListener('pointerdown', naWcisniecie, przechwyt);
       el.removeEventListener('pointermove', naRuch);
       el.removeEventListener('pointerup', naPuszczenie);
       el.removeEventListener('pointercancel', naPuszczenie);
       el.removeEventListener('pointerleave', naWyjscie);
-      el.removeEventListener('wheel', naKolko, przechwyt);
     };
   }, [ref]);
 }

@@ -19,7 +19,16 @@ import { przesunElement } from './przesuwanie.ts';
 import { rodzajeRys, rysyBelki, rysySchematyczne } from './rysy.ts';
 import { Ustawienia } from './Ustawienia.tsx';
 
-export default function Scena({ zaslonietePrawo, zaslonietyDol }: { zaslonietePrawo: number; zaslonietyDol: number }) {
+interface PropsSceny {
+  /** Ile obrazu zasłaniają paski, px. */
+  zaslonieteLewo?: number;
+  zaslonietePrawo: number;
+  zaslonietyDol: number;
+  /** Czy ktoś właśnie ciągnie krawędź paska. Obraz idzie wtedy za ręką, a chowanie i pokazywanie paska jest płynne. */
+  krawedzWReku?: boolean;
+}
+
+export default function Scena({ zaslonieteLewo = 0, zaslonietePrawo, zaslonietyDol, krawedzWReku = false }: PropsSceny) {
   const wynik = useAnaliza();
   const projekt = useProjekt((s) => s.projekt);
   const xPrzekroju = useXPrzekroju();
@@ -41,7 +50,10 @@ export default function Scena({ zaslonietePrawo, zaslonietyDol }: { zaslonietePr
   const pokaz = ciecie ? null : pekajaca;
   /** Od pytania do ostatniej klatki pod belką jest pasek. Pęknięcie widać zawsze w prawdziwej skali, więc powiększenie znika, zanim się zacznie. */
   const zPaskiem = pytanie !== null || pokaz !== null;
-  const zaslonieta = useMemo(() => ({ prawo: zaslonietePrawo, dol: zaslonietyDol, pasek: zPaskiem }), [zaslonietePrawo, zaslonietyDol, zPaskiem]);
+  const zaslonieta = useMemo(
+    () => ({ lewo: zaslonieteLewo, prawo: zaslonietePrawo, dol: zaslonietyDol, pasek: zPaskiem, wReku: krawedzWReku }),
+    [zaslonieteLewo, zaslonietePrawo, zaslonietyDol, zPaskiem, krawedzWReku],
+  );
   const proba = zbadana?.projekt === projekt ? zbadana.proba : null;
   const pola = useMemo(() => {
     // W pytaniu belka stoi w ostatniej chwili, w której jeszcze niesie.
