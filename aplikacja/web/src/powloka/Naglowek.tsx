@@ -22,10 +22,10 @@ const STRONY: readonly { wartosc: Strona; etykieta: string }[] = [
 ];
 
 const STANY: readonly { wartosc: IdStanu; etykieta: string; opis: string }[] = [
-  { wartosc: 'teraz', etykieta: 'Jak położone', opis: 'Obciążenia dokładnie tak, jak leżą na belce, bez współczynników.' },
-  { wartosc: 'sgn', etykieta: 'Obliczeniowe', opis: 'Obciążenia powiększone współczynnikami bezpieczeństwa. Z nimi porównujemy nośność.' },
-  { wartosc: 'charakterystyczna', etykieta: 'Charakterystyczne', opis: 'Największe obciążenia w normalnym użytkowaniu, zdarzają się rzadko.' },
-  { wartosc: 'quasiStala', etykieta: 'Quasi-stałe', opis: 'Obciążenia obecne przez większość czasu. Od nich zależą rysy i ugięcie po latach.' },
+  { wartosc: 'teraz', etykieta: 'Jak położone', opis: 'Bez współczynników bezpieczeństwa.' },
+  { wartosc: 'sgn', etykieta: 'Obliczeniowe', opis: 'Powiększone współczynnikami bezpieczeństwa. Z nimi porównujemy nośność.' },
+  { wartosc: 'charakterystyczna', etykieta: 'Charakterystyczne', opis: 'Największe w normalnym użytkowaniu.' },
+  { wartosc: 'quasiStala', etykieta: 'Quasi-stałe', opis: 'Obecne przez większość czasu. Od nich zależą rysy i ugięcie.' },
 ];
 
 const zmienStan = (stan: IdStanu): void => useWidok.setState({ stan });

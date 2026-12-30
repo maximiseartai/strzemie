@@ -107,3 +107,23 @@ export function staleOdcinki(x: Tablica, y: Tablica): { od: number; do: number; 
   }
   return wynik.filter((o) => o.do > o.od);
 }
+
+type Punkt = readonly [number, number];
+
+/** Pierwszy odcinek łamanej o podanej długości w poziomie, na którym jej kierunek zmienia się o mniej niż 0,25 rad. null, gdy takiego nie ma. */
+export function prostyOdcinek(punkty: readonly Punkt[], dlugosc: number): [Punkt, Punkt] | null {
+  for (let i = 0; i < punkty.length; i++) {
+    let [min, max] = [Infinity, -Infinity];
+    for (let k = i + 1; k < punkty.length; k++) {
+      const [a, b] = [punkty[k - 1]!, punkty[k]!];
+      if (!Number.isFinite(b[1]) || !Number.isFinite(a[1])) break;
+      if (b[0] > a[0]) {
+        const kat = Math.atan2(b[1] - a[1], b[0] - a[0]);
+        [min, max] = [Math.min(min, kat), Math.max(max, kat)];
+      } else if (b[1] !== a[1]) break;
+      if (max - min >= 0.25) break;
+      if (b[0] - punkty[i]![0] >= dlugosc) return [punkty[i]!, b];
+    }
+  }
+  return null;
+}

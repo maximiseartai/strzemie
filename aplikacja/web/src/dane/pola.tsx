@@ -122,13 +122,14 @@ export function Element({ zaznaczenie, zaznaczony, miejsce, ikona, nazwa, opis, 
             <div className={css.usuwanie}>
               <Przycisk
                 wariant="cichy"
+                aria-label={usunNazwa}
                 onClick={() => {
                   zmienRaz((p) => usun(p, zaznaczenie));
                   zaznacz(null);
                 }}
               >
                 <Trash2 size={14} aria-hidden />
-                {usunNazwa}
+                Usuń
               </Przycisk>
             </div>
           )}
@@ -170,8 +171,8 @@ export function Pole({ nazwa, uwagi, ...reszta }: Omit<PropsLiczby, 'nazwa'> & {
   );
 }
 
-/** Pole bez podpisu, do wiersza elementu. */
-export function Liczba({ nazwa, jednostka, wartosc, miejsca, krok, krokDuzy = krok * 10, onZmiana, ...zakres }: PropsLiczby) {
+/** Pole bez podpisu, do wiersza elementu. `bezJednostki`, gdy tę samą jednostkę podaje już kolumna. */
+export function Liczba({ nazwa, jednostka, bezJednostki = false, wartosc, miejsca, krok, krokDuzy = krok * 10, onZmiana, ...zakres }: PropsLiczby & { bezJednostki?: boolean }) {
   return (
     <NumberField.Root
       className={css.liczba}
@@ -191,7 +192,7 @@ export function Liczba({ nazwa, jednostka, wartosc, miejsca, krok, krokDuzy = kr
           aria-label={jednostka ? `${nazwa}, ${jednostka}` : nazwa}
           onFocus={(e) => e.currentTarget.select()}
         />
-        {jednostka ? <span className={css.jednostka}>{jednostka}</span> : null}
+        {jednostka && !bezJednostki ? <span className={css.jednostka} aria-hidden>{jednostka}</span> : null}
       </NumberField.Group>
     </NumberField.Root>
   );

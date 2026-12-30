@@ -112,7 +112,7 @@ export function opisz(w: Wskazanie, k: Kontekst): Opis {
         ? `Ściskany, wykorzystane ${wykorzystanie(-sigma / f.fc)} wytrzymałości.`
         : sigma > 0 && !zarysowany
           ? 'Rozciągany, ale jeszcze bez rys.'
-          : zarysowany ? 'Zarysowany, rozciąganie przejmują pręty.' : 'Prawie bez naprężeń.';
+          : zarysowany ? 'Zarysowany, rozciąganie przejmują pręty. Położenie rys jest schematyczne.' : 'Prawie bez naprężeń.';
       const naBetonie = w.naCieciu || k.mapa === 'betonNaprezenia';
       return { tytul: 'Beton', wiersze, zdanie, znacznik: naBetonie ? { skala: 'beton', wartosc: sigma } : znacznikPrzekroju(w.x) };
     }

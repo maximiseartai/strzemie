@@ -42,32 +42,6 @@
   font-size: var(--t-s);
   line-height: 14px;
 }
-.tytul span {
-  color: var(--tekst-2);
-  font-family: var(--kroj-waski);
-  font-weight: 400;
-}
-.tytulTabeli {
-  flex: 1;
-  font-size: var(--t-s);
-}
-.legenda {
-  display: flex;
-  flex-shrink: 0;
-  gap: 10px;
-}
-.pozycja {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-}
-.pozycja span {
-  color: var(--tekst-2);
-}
-.pozycja sub {
-  font-size: 0.8em;
-  line-height: 0;
-}
 .ostrzezenie {
   display: flex;
   align-items: center;
@@ -78,9 +52,13 @@
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
-.umowa {
+/* Linia kursora biegnie pod przełącznikiem, nie przez jego napisy. */
+.wybor {
+  position: relative;
+  z-index: 1;
+}
+.naglowek .przelacznik {
   margin-left: auto;
-  color: var(--tekst-2);
 }
 .przelacznik {
   position: relative;
@@ -102,6 +80,10 @@
   position: absolute;
   inset: -5px;
   content: '';
+}
+.przelacznik[aria-pressed='true'] {
+  background: var(--tekst);
+  color: var(--panel);
 }
 .przelacznik:active {
   transform: scale(0.97);
@@ -187,17 +169,6 @@
 .odczytGranicy {
   fill: var(--tekst-2);
 }
-.bezSkrecania {
-  height: 24px;
-  padding-left: 22px;
-  overflow: hidden;
-  color: var(--tekst-2);
-  font-size: var(--t-xs);
-  line-height: 24px;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
 .brakLinii {
   display: grid;
   place-content: center;
@@ -213,24 +184,16 @@
   background: var(--panel);
   font-size: var(--t-s);
 }
-.brak h3 {
-  font-size: var(--t-m);
-}
 .brak p {
   max-width: 60ch;
-  color: var(--tekst-2);
 }
 
 .nadTabela {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 8px 16px 8px 12px;
-}
-.nadTabela p {
-  color: var(--tekst-2);
-  font-size: var(--t-s);
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 8px 16px;
+  font-size: var(--t-xs);
 }
 .przewijana {
   overflow-x: auto;
@@ -285,14 +248,9 @@
     height: auto;
     padding: 6px 8px;
   }
-  .nadTabela {
-    padding: 8px;
-  }
-  .bezSkrecania {
-    height: auto;
-    padding: 4px 8px;
-    line-height: 1.4;
-    white-space: normal;
+  /* Obok przełącznika mieści się sam trójkąt, a odcinek widać na wykresie. */
+  .pasek .gdzie {
+    display: none;
   }
 }
 @media (prefers-reduced-motion: reduce) {

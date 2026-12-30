@@ -11,16 +11,18 @@ const zapas = (mnoznik: number) => ({ mnoznik, przyczyna: 'zginanie' as const, x
 describe('werdykt belki', () => {
   it('przy spełnionych warunkach podaje zapas i to, co decyduje', () => {
     const w = werdykt({ sprawdzenia: [s('zginanie', 'Zginanie', 0.8)], zapas: zapas(1.25) });
-    expect(w).toMatchObject({ stan: 'ok', opis: 'Zapas 25%, decyduje zginanie', id: 'zginanie', x: 3 });
+    expect(w).toMatchObject({ stan: 'ok', tytul: 'Spełnione, zapas 25%', id: 'zginanie', x: 3 });
+    expect(w.zdanie).toContain('zginanie w x = 3,00\u202fm');
   });
   it('przy przekroczeniu podaje najgorszy warunek, jego miejsce i nośność', () => {
     const w = werdykt({ sprawdzenia: [s('zginanie', 'Zginanie', 1.1), s('scinanie', 'Ścinanie', 1.6, 0.45)], zapas: zapas(0.625) });
-    expect(w).toMatchObject({ stan: 'zle', tytul: 'Przekroczone: ścinanie', opis: 'x = 0,45\u202fm, nośność na 63% obciążeń', x: 0.45 });
+    expect(w).toMatchObject({ stan: 'zle', tytul: 'Przekroczone: ścinanie', x: 0.45 });
     expect(w.zdanie).toContain('ścinanie, zginanie');
+    expect(w.zdanie).toContain('przy 0,63 × obciążenia');
   });
   it('nie pokazuje NaN ani nieskończoności dla belki bez obciążeń', () => {
     const w = werdykt({ sprawdzenia: [s('zginanie', 'Zginanie', 0)], zapas: zapas(Number.POSITIVE_INFINITY) });
-    expect(w).toMatchObject({ stan: 'ok', opis: 'Belka nie jest obciążona', x: null });
+    expect(w).toMatchObject({ stan: 'ok', tytul: 'Bez obciążenia', x: null });
     expect(JSON.stringify(w)).not.toMatch(/NaN|Infinity|∞/);
   });
 });

@@ -5,11 +5,11 @@ import css from './wykresy.module.css';
 
 const KROKI = [0.1, 0.2, 0.25, 0.5, 1, 2, 5, 10, 20];
 
-/** Podziałka pozioma. Krok jest najmniejszy, przy którym podpisy mają co najmniej 48 px odstępu. */
+/** Podziałka pozioma. Krok jest najmniejszy, przy którym podpisy mają co najmniej 72 px odstępu. */
 export function Os({ os, wysokosc }: { os: OsX; wysokosc: number }) {
   const kursor = os.doPx(useXPrzekroju());
   const pxNaMetr = os.doPx(1) - os.doPx(0);
-  const krok = KROKI.find((k) => k * pxNaMetr >= 48) ?? 20;
+  const krok = KROKI.find((k) => k * pxNaMetr >= 72) ?? 20;
   const ile = Math.floor(os.L / krok + 1e-6);
   const miejsca = Array.from({ length: ile + 1 }, (_, i) => i * krok);
   // Koniec belki ma podpis zawsze, a sąsiednia podziałka ustępuje mu miejsca.
@@ -28,7 +28,7 @@ export function Os({ os, wysokosc }: { os: OsX; wysokosc: number }) {
           {Math.abs(os.doPx(x) - kursor) < 36 ? null : <text x={os.doPx(x)} y={wysokosc - 6} textAnchor="middle">{liczba(x, wymiar)}</text>}
         </g>
       ))}
-      {kursor < os.doPx(0) + 8 ? null : <text x={os.doPx(0) - 22} y={wysokosc - 6} textAnchor="end">{os.lewy < 50 ? 'm' : 'x, m'}</text>}
+      {kursor < os.doPx(0) + 8 ? null : <text x={os.doPx(0) - 22} y={wysokosc - 6} textAnchor="end">m</text>}
     </svg>
   );
 }

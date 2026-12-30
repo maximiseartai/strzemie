@@ -59,12 +59,6 @@
 .tytulGrupy {
   padding: 0 16px 6px;
 }
-.tytulGrupy span {
-  margin-left: 6px;
-  color: var(--tekst-2);
-  font-size: var(--t-s);
-  font-weight: 400;
-}
 .pozycja {
   border-top: 1px solid var(--linia);
   scroll-margin-top: 53px;
@@ -78,7 +72,7 @@
   align-items: center;
   column-gap: 14px;
   width: 100%;
-  min-height: 56px;
+  min-height: 48px;
   padding: 8px 16px;
   border: 0;
   background: transparent;
@@ -100,21 +94,18 @@
   font-size: var(--t-s);
   font-weight: 400;
 }
-.nazwa .punkt {
-  margin-left: 4px;
-}
 .opis {
   grid-area: opis;
-  overflow: hidden;
   color: var(--tekst-2);
   font-size: var(--t-s);
   font-weight: 400;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
-.pozycja[data-status='przekroczone'] .opis,
-.naglowek[data-panel-open] .opis {
-  white-space: normal;
+.naglowek:not([data-panel-open]) .punkt {
+  display: none;
+}
+.podstawa {
+  padding-bottom: 8px;
+  font-size: var(--t-s);
 }
 .porownanie {
   grid-area: porownanie;
@@ -133,6 +124,7 @@
   font-variant-numeric: tabular-nums;
   font-weight: 650;
   text-align: right;
+  white-space: nowrap;
 }
 .miernik {
   display: block;
@@ -291,6 +283,10 @@
 .nieSprawdzane {
   padding: 28px 16px 32px;
 }
+.nieSprawdzane summary {
+  font-weight: 650;
+  cursor: pointer;
+}
 .nieSprawdzane dl {
   columns: 2;
   column-gap: 32px;
@@ -313,10 +309,6 @@
 .komunikat {
   padding: 24px 16px;
 }
-.komunikat ul {
-  margin-top: 8px;
-  padding-left: 18px;
-}
 
 @media (hover: hover) and (pointer: fine) {
   .naglowek:hover {
@@ -338,6 +330,12 @@
   }
 }
 
+@container (min-width: 600px) {
+  .nazwa:not(:has(+ .opis)) {
+    grid-row: 1 / -1;
+  }
+}
+
 @container (max-width: 599px) {
   /* Pasek ma tu dwa rzędy, więc przyklejony zabierałby za dużo ekranu. */
   .pasek {
@@ -354,12 +352,9 @@
     margin-top: 2px;
   }
   .naglowek {
-    grid-template: 'ikona nazwa wykorzystanie strzalka' auto 'ikona opis opis opis' auto 'ikona porownanie porownanie porownanie' auto / 18px minmax(0, 1fr) 64px 16px;
+    grid-template: 'ikona nazwa wykorzystanie strzalka' auto 'ikona opis opis opis' auto 'ikona porownanie porownanie porownanie' auto / 18px minmax(0, 1fr) minmax(64px, auto) 16px;
     row-gap: 2px;
     column-gap: 10px;
-  }
-  .opis {
-    white-space: normal;
   }
   .tresc {
     padding-left: 16px;

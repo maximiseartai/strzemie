@@ -3,12 +3,12 @@ import { useRef, useState } from 'react';
 import { Check, Minus, TriangleAlert, X } from 'lucide-react';
 import type { Analiza, Sprawdzenie, Uwaga } from '@strzemie/silnik';
 import { zaznaczeniePola } from '../dane/uwagi.ts';
-import { NAZWA_STANU, liczba, wykorzystanie, zJednostka } from '../format.ts';
+import { liczba, wykorzystanie, zJednostka } from '../format.ts';
 import { useAnaliza } from '../stan/analiza.ts';
 import { useProjekt } from '../stan/projekt.ts';
 import { przypnijX, useWidok, wskazX, zaznacz, type WielkoscWykresu } from '../stan/widok.ts';
 import { Dymek } from '../ui/index.tsx';
-import { sprawdzeniaKafelkow, stanKafelka, werdykt, wykresSprawdzenia, type StanKafelka } from './werdykt.ts';
+import { dotyczySkrecania, sprawdzeniaKafelkow, stanKafelka, werdykt, wykresSprawdzenia, type StanKafelka } from './werdykt.ts';
 import css from './wykorzystanie.module.css';
 
 const IKONA = { ok: Check, blisko: TriangleAlert, zle: X, brak: Minus } as const;
@@ -70,10 +70,7 @@ function Kafelki({ analiza }: { analiza: Analiza }) {
       <Dymek tresc={w.zdanie}>
         <button type="button" className={css.werdykt} data-stan={w.stan} onClick={() => podglad.wybierz(w.id, w.x)}>
           <span className={css.znak}><Ikona stan={w.stan} rozmiar={16} /></span>
-          <span className={css.teksty}>
-            <strong><span className={css.pelny}>{w.tytul}</span><span className={css.krotki}>{NAZWA_STANU[w.stan]}</span></strong>
-            <span className={css.opis}><span className={css.pelny}>{w.opis}</span><span className={css.krotki}>{w.zapas}</span></span>
-          </span>
+          <strong>{w.tytul}</strong>
         </button>
       </Dymek>
       <Ogloszenie tekst={w.zdanie} />
@@ -90,7 +87,7 @@ function Kafelek({ s, stan, slowo, podglad }: { s: Sprawdzenie; stan: StanKafelk
   const procent = stan === 'brak' ? '–' : wykorzystanie(s.wytezenie);
   const gdzie = s.x === null || stan === 'brak' ? '' : ` w x = ${zJednostka(s.x, 'polozenie')}`;
   return (
-    <Dymek tresc={stan === 'brak' ? `${s.nazwa}: ${slowo.toLowerCase()}. Punkt ${s.punkt} normy.` : <Opis s={s} gdzie={gdzie} />}>
+    <Dymek tresc={stan === 'brak' ? <Brak s={s} slowo={slowo} /> : <Opis s={s} gdzie={gdzie} />}>
       <button
         type="button"
         className={css.kafelek}
@@ -102,14 +99,20 @@ function Kafelek({ s, stan, slowo, podglad }: { s: Sprawdzenie; stan: StanKafelk
         onClick={() => podglad.wybierz(s.id, stan === 'brak' ? null : s.x)}
       >
         <span className={css.nazwa}>{s.nazwa}</span>
-        <span className={css.slowo}><Ikona stan={stan} rozmiar={12} /><span>{slowo}</span></span>
-        <span className={css.procent}>{procent}</span>
+        <span className={css.procent}>{procent}{stan === 'brak' ? null : <Ikona stan={stan} rozmiar={14} />}</span>
         <span className={css.miara}>
           <span style={{ transform: `scaleX(${stan === 'brak' ? 0 : Math.min(Math.max(s.wytezenie, 0), 1)})` }} />
         </span>
       </button>
     </Dymek>
   );
+}
+
+/** Jedyne miejsce, które mówi, skąd wziąć wykres skręcania, gdy belka nie jest skręcana. */
+function Brak({ s, slowo }: { s: Sprawdzenie; slowo: string }) {
+  return dotyczySkrecania(s.id)
+    ? `${slowo}. Pojawi się, gdy siła działa poza osią belki albo dodasz moment skręcający.`
+    : `${slowo}. ${s.opis}`;
 }
 
 function Opis({ s, gdzie }: { s: Sprawdzenie; gdzie: string }) {
@@ -132,10 +135,7 @@ function Blad({ uwagi }: { uwagi: readonly Uwaga[] }) {
     <>
       <div className={css.werdykt} data-stan="zle">
         <span className={css.znak}><Ikona stan="zle" rozmiar={16} /></span>
-        <span className={css.teksty}>
-          <strong>Nie da się policzyć</strong>
-          <span className={css.opis}>Popraw dane belki</span>
-        </span>
+        <strong>Nie da się policzyć</strong>
       </div>
       <ul className={css.bledy} role="alert">
         {bledy.length === 0 ? <li>Sprawdź podpory i wymiary belki.</li> : bledy.map((u) => <TrescBledu key={u.pole + u.tresc} u={u} />)}

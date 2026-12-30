@@ -15,21 +15,13 @@
 }
 
 .sterowanie {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
-  column-gap: 8px;
-}
-.skad {
-  grid-column: 1 / -1;
-  color: var(--tekst-2);
-  font-size: var(--t-xs);
-}
-
-.czescRysunku {
   display: flex;
-  flex-direction: column;
+  align-items: center;
   gap: 8px;
+}
+/* Podpis i pole czyta się jak jedno zdanie, więc stoją obok siebie. */
+.sterowanie > :first-child {
+  grid-template-columns: auto 112px;
 }
 
 /* ---- Rysunek ---- */
@@ -203,23 +195,6 @@
   stroke-width: 1.25;
   stroke-dasharray: 6 4;
 }
-.probkaSciskania {
-  fill: var(--sciskanie);
-}
-.probkaRozciagania {
-  fill: var(--rozciaganie);
-}
-
-.stanBetonu {
-  min-height: 36px;
-  color: var(--tekst-2);
-  font-size: var(--t-s);
-  line-height: 18px;
-}
-.stanBetonu strong {
-  color: var(--tekst);
-  font-weight: 650;
-}
 
 /* ---- Tabele ---- */
 
@@ -231,12 +206,6 @@
   width: 100%;
   border-collapse: collapse;
   font-size: var(--t-s);
-}
-.naglowekTabeli {
-  padding-bottom: 2px;
-  font-family: var(--kroj);
-  font-weight: 650;
-  text-align: left;
 }
 .tabela th,
 .tabela td {
@@ -261,10 +230,6 @@
 }
 .tabela tbody tr {
   border-top: 1px solid var(--linia);
-}
-.tabela .doLewej {
-  padding-left: 10px;
-  text-align: left;
 }
 .cichy {
   color: var(--tekst-2);
@@ -292,6 +257,11 @@
 }
 .udzial {
   position: relative;
+}
+.udzial svg {
+  margin-right: 3px;
+  color: var(--stan-zle);
+  vertical-align: -2px;
 }
 .pasek {
   position: absolute;
@@ -332,27 +302,11 @@
   padding-left: 0;
 }
 
-.brakWyniku {
-  padding: 12px;
-  border-radius: var(--r-pole);
-  background: var(--stan-zle-tlo);
-  font-size: var(--t-s);
-}
-.brakWyniku ul {
-  margin-top: 4px;
-  padding-left: 16px;
-}
-
 .zapis {
   display: flex;
-  align-items: center;
+  justify-content: flex-end;
   gap: 4px;
-  margin-top: auto;
-  color: var(--tekst-2);
-  font-size: var(--t-s);
-}
-.zapis span {
-  margin-right: auto;
+  margin: auto -12px 0 0;
 }
 
 /* ---- Dymek ---- */
@@ -416,9 +370,6 @@
   .tabela td {
     padding-left: 3px;
   }
-  .tabela .doLewej {
-    padding-left: 6px;
-  }
 }
 
 /* Na szerokim ekranie bez bocznego panelu rysunek i tabele stoją obok siebie. */
@@ -439,8 +390,7 @@
     grid-area: zapis;
     margin-top: 0;
   }
-  .tabele,
-  .brakWyniku {
+  .tabele {
     grid-area: wyniki;
     align-self: start;
   }

@@ -25,23 +25,29 @@ interface Props {
   zaznaczonaGrupa: string | null;
   onWskaz: (klucz: string | null) => void;
   onZaznacz: (idGrupy: string) => void;
+  /** Sam przekrój z wymiarami, bez kolumn z odkształceniami i naprężeniami. Wartość to strona rozciągana, od niej zależy d. */
+  samPrzekroj?: 'dol' | 'gora';
 }
 
 export default function Rysunek({
   ref, szerokosc, opis, projekt, przekroj, wiersze, strefa, wytrzymalosci, krzywiznaMax, uchwyt, wskazany, zaznaczonaGrupa, onWskaz, onZaznacz,
+  samPrzekroj,
 }: Props) {
   const id = useId();
   const { przekroj: ksztalt, zbrojenie: { otulina } } = projekt;
   const u = utworzUklad(ksztalt, szerokosc);
   const obrys = obrysBetonu(ksztalt, u);
-  const rozciaganaGora = (przekroj?.M ?? 0) < 0;
+  const rozciaganaGora = samPrzekroj ? samPrzekroj === 'gora' : (przekroj?.M ?? 0) < 0;
+  // Sam przekrój nie ma nagłówków kolumn, a rysunek na ekranie nie ma otuliny, więc obcinamy miejsce, które na nie czeka.
+  const [nad, pod] = ksztalt.ksztalt === 'prostokat' ? [6, 34] : ksztalt.polka === 'gora' ? [20, 34] : [34, 20];
+  const widok = samPrzekroj ? [0, u.gora - nad, u.przekroj.do, u.dol - u.gora + nad + pod] as const : [0, 0, u.szerokosc, u.wysokosc - 18] as const;
   const d = wysokoscUzyteczna(projekt, wiersze, rozciaganaGora);
   const zginany = przekroj !== null && maMoment(przekroj);
   const os = zginany ? przekroj.yOsi : null;
   const yOsi = os === null ? null : u.y(os);
   const zarysowany = przekroj?.zarysowany ?? false;
   return (
-    <svg ref={ref} className={css.rysunek} width={u.szerokosc} height={u.wysokosc} viewBox={`0 0 ${u.szerokosc} ${u.wysokosc}`} role="group" aria-label={opis}>
+    <svg ref={ref} className={css.rysunek} width={widok[2]} height={widok[3]} viewBox={widok.join(' ')} role="group" aria-label={opis}>
       <defs>
         <clipPath id={`${id}-obrys`}><path d={obrys} /></clipPath>
         <pattern id={`${id}-kreski`} width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
@@ -89,7 +95,7 @@ export default function Rysunek({
         </g>
       ) : null}
 
-      <Wymiary u={u} projekt={projekt} d={d} rozciaganaGora={rozciaganaGora} uchwyt={uchwyt} />
+      <Wymiary u={u} projekt={projekt} d={d} rozciaganaGora={rozciaganaGora} uchwyt={uchwyt} zOtulina={samPrzekroj !== undefined} />
 
       {wiersze.map((w) => (
         <g
@@ -129,11 +135,8 @@ export default function Rysunek({
               uchwyt={uchwyt}
             />
           ) : null}
-          <Legenda x={u.epsilon.od} y={u.wysokosc - 5} />
         </>
-      ) : (
-        <text x={(u.epsilon.od + u.sily.do) / 2} y={(u.gora + u.dol) / 2} className={css.podpis} textAnchor="middle">Brak naprężeń</text>
-      )}
+      ) : null}
     </svg>
   );
 }
@@ -158,8 +161,9 @@ function Pret({ x, y, r, wiersz: { sigma, stan }, fy, wskazany, zaznaczony }: {
   );
 }
 
-function Wymiary({ u, projekt, d, rozciaganaGora, uchwyt }: {
-  u: Uklad; projekt: Projekt; d: number | null; rozciaganaGora: boolean; uchwyt: UchwytDymkow;
+/** Otulinę podajemy tylko w druku. Na ekranie stoi obok, w danych. */
+function Wymiary({ u, projekt, d, rozciaganaGora, uchwyt, zOtulina }: {
+  u: Uklad; projekt: Projekt; d: number | null; rozciaganaGora: boolean; uchwyt: UchwytDymkow; zOtulina: boolean;
 }) {
   const { przekroj: p, zbrojenie: { otulina } } = projekt;
   const lewa = u.z(0) - u.polSrodnika;
@@ -168,6 +172,7 @@ function Wymiary({ u, projekt, d, rozciaganaGora, uchwyt }: {
   const krawedz = odwrocony ? u.gora : u.dol;
   const strona = odwrocony ? -1 : 1;
   const yOtuliny = krawedz + strona * 9;
+  const ySzerokosci = krawedz + strona * (zOtulina ? 25 : 12);
   return (
     <>
       <WymiarPionowy x={u.przekroj.od + 7} a={u.gora} b={u.dol}>h {liczba(p.h, 'wymiar')}</WymiarPionowy>
@@ -182,12 +187,14 @@ function Wymiary({ u, projekt, d, rozciaganaGora, uchwyt }: {
           </WymiarPionowy>
         </Pojecie>
       )}
-      <Pojecie uchwyt={uchwyt} tytul="Otulina" tresc="Warstwa betonu od krawędzi do strzemienia. Chroni stal przed korozją i ogniem.">
-        <path d={linia(lewa, yOtuliny, lewa + otulina * u.skala, yOtuliny)} className={css.wymiar} />
-        <text x={lewa + otulina * u.skala + 5} y={yOtuliny + 4} className={css.objasniony}>otulina {liczba(otulina, 'wymiar')}</text>
-      </Pojecie>
-      <path d={linia(lewa, krawedz + strona * 25, lewa + 2 * u.polSrodnika, krawedz + strona * 25)} className={css.wymiar} />
-      <text x={u.z(0)} y={krawedz + strona * 25 + 4} className={css.podpis} textAnchor="middle">
+      {zOtulina ? (
+        <>
+          <path d={linia(lewa, yOtuliny, lewa + otulina * u.skala, yOtuliny)} className={css.wymiar} />
+          <text x={lewa + otulina * u.skala + 5} y={yOtuliny + 4} className={css.podpis}>otulina {liczba(otulina, 'wymiar')}</text>
+        </>
+      ) : null}
+      <path d={linia(lewa, ySzerokosci, lewa + 2 * u.polSrodnika, ySzerokosci)} className={css.wymiar} />
+      <text x={u.z(0)} y={ySzerokosci + 4} className={css.podpis} textAnchor="middle">
         {p.ksztalt === 'prostokat' ? 'b' : <>b<tspan dy="2.5" fontSize="9">w</tspan><tspan dy="-2.5"> </tspan></>} {liczba(p.ksztalt === 'prostokat' ? p.b : p.bw, 'wymiar')}
       </text>
       {p.ksztalt === 'teowy' ? (
@@ -233,7 +240,7 @@ function Odksztalcenia({ u, beton, h, krzywiznaMax, uchwyt }: {
   const skala = Math.min(px, (k.do - k.od) / Math.max(krzywiznaMax * h, Number.MIN_VALUE));
   return (
     <>
-      <Naglowek k={k} uchwyt={uchwyt} tytul="Odkształcenie ε" tresc="O ile materiał się skraca lub wydłuża, w promilach. Przekrój po zgięciu pozostaje płaski, dlatego ten wykres jest linią prostą.">ε, ‰</Naglowek>
+      <Naglowek k={k} uchwyt={uchwyt} tytul="Odkształcenie ε" tresc="O ile materiał się skraca lub wydłuża, w promilach. Minus i niebieski to ściskanie, plus i pomarańczowy to rozciąganie. Przekrój po zgięciu pozostaje płaski, dlatego ten wykres jest linią prostą.">ε, ‰</Naglowek>
       <PolaWykresu u={u} punkty={punkty} zero={zero} skala={skala} />
       <WartosciSkrajne u={u} k={k} dol={liczba(wartosci[0] ?? Number.NaN, 'promile')} gora={liczba(wartosci.at(-1) ?? Number.NaN, 'promile')} />
     </>
@@ -353,16 +360,5 @@ function OsObojetna({ u, y, odSciskanej, rozciaganaGora, zarysowany, uchwyt }: {
       <line x1={u.z(0) - u.polSrodnika - 4} x2={u.sigma.do} y1={y} y2={y} className={css.os} />
       <text x={u.z(0)} y={rozciaganaGora ? y - 5 : y + 13} className={css.objasniony} textAnchor="middle">{u.polSrodnika < 38 ? 'oś' : 'oś obojętna'}</text>
     </Pojecie>
-  );
-}
-
-function Legenda({ x, y }: { x: number; y: number }) {
-  return (
-    <>
-      <rect x={x} y={y - 8} width="8" height="8" rx="1.5" className={css.probkaSciskania} />
-      <text x={x + 12} y={y} className={css.podpis}>ściskanie</text>
-      <rect x={x + 68} y={y - 8} width="8" height="8" rx="1.5" className={css.probkaRozciagania} />
-      <text x={x + 80} y={y} className={css.podpis}>rozciąganie</text>
-    </>
   );
 }

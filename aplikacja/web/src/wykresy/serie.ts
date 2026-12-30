@@ -27,15 +27,16 @@ export interface OpisWielkosci {
   kolor: string;
   /** Czy dodatnie wartości rysujemy w dół. Moment leży po stronie rozciąganej, ugięcie tam, gdzie ugina się belka. */
   wDol: boolean;
+  /** Co znaczy plus. */
   umowa: string;
   granica: string;
 }
 
 export const WIELKOSCI: Record<WielkoscWykresu, OpisWielkosci> = {
-  M: { symbol: 'M', nazwa: 'Moment zginający', jednostka: 'kNm', format: 'moment', kolor: 'var(--seria-m)', wDol: true, umowa: '+ rozciągany dół', granica: 'nośność' },
-  V: { symbol: 'V', nazwa: 'Siła poprzeczna', jednostka: 'kN', format: 'sila', kolor: 'var(--seria-v)', wDol: false, umowa: '+ lewa część w górę', granica: 'nośność' },
-  T: { symbol: 'T', nazwa: 'Moment skręcający', jednostka: 'kNm', format: 'moment', kolor: 'var(--seria-t)', wDol: false, umowa: 'znaki jak dla V', granica: 'nośność' },
-  ugiecie: { symbol: 'w', nazwa: 'Ugięcie', jednostka: 'mm', format: 'ugiecie', kolor: 'var(--seria-f)', wDol: true, umowa: '+ w dół', granica: 'granica' },
+  M: { symbol: 'M', nazwa: 'Moment zginający', jednostka: 'kNm', format: 'moment', kolor: 'var(--seria-m)', wDol: true, umowa: 'Dodatni, gdy rozciąga dół belki.', granica: 'nośność' },
+  V: { symbol: 'V', nazwa: 'Siła poprzeczna', jednostka: 'kN', format: 'sila', kolor: 'var(--seria-v)', wDol: false, umowa: 'Dodatnia, gdy pcha lewą część belki w górę.', granica: 'nośność' },
+  T: { symbol: 'T', nazwa: 'Moment skręcający', jednostka: 'kNm', format: 'moment', kolor: 'var(--seria-t)', wDol: false, umowa: 'Znaki jak dla siły poprzecznej.', granica: 'nośność' },
+  ugiecie: { symbol: 'w', nazwa: 'Ugięcie', jednostka: 'mm', format: 'ugiecie', kolor: 'var(--seria-f)', wDol: true, umowa: 'Dodatnie w dół.', granica: 'granica' },
 };
 
 /** Te same słowa co w przełączniku stanu w nagłówku strony. */

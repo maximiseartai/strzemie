@@ -47,14 +47,12 @@ export interface PropsBryly {
   onZaznacz?: (z: Zaznaczenie | null) => void;
   /** Przeciąganie obciążenia lub podpory. Bez tego propsa stoją w miejscu. */
   onPrzesun?: (z: Zaznaczenie, x: number, koniec: boolean) => void;
-  /** Dlaczego nie ma wyników, na przykład przy belce bez wystarczającego podparcia. */
-  ostrzezenie?: string | null;
   /** Sterowanie nad obrazem. */
   children?: ReactNode;
 }
 
 const WIDOKI: readonly { id: IdWidoku; nazwa: string; klawisz: string }[] = [
-  { id: 'start', nazwa: 'Start', klawisz: '0' },
+  { id: 'start', nazwa: 'Z ukosa', klawisz: '0' },
   { id: 'bok', nazwa: 'Z boku', klawisz: '1' },
   { id: 'przod', nazwa: 'Z przodu', klawisz: '2' },
   { id: 'gora', nazwa: 'Z góry', klawisz: '3' },
@@ -88,7 +86,7 @@ export function Bryla(props: PropsBryly) {
 
 function Obraz({
   model, pola, mapa, wytezenie = null, skalaUgiecia, x, przeciety, przekroj, reakcje = BEZ_REAKCJI, wytrzymalosci, zaznaczenie = null,
-  onWskazX, onX, onZaznacz, onPrzesun, ostrzezenie = null, children, onUtrata,
+  onWskazX, onX, onZaznacz, onPrzesun, children, onUtrata,
 }: PropsBryly & { onUtrata: () => void }) {
   const plotno = useRef<HTMLDivElement>(null);
   const idOpisu = useId();
@@ -151,9 +149,13 @@ function Obraz({
     const w = wskazanie?.w.rodzaj === 'element' ? wskazanie.w.zaznaczenie : null;
     return z !== undefined && [w, zaznaczenie].some((q) => q?.rodzaj === z.rodzaj && q.id === z.id);
   };
-  const etykiety = wyposazenie.etykiety.filter((e, _, wszystkie) => wszystkie.length <= 8 || wybrany(e.element));
-  const zarysowany = useMemo(() => pola.zarysowany.includes(1), [pola]);
-  const naLegendzie = (s: 'przekroj' | 'beton' | 'stal') => (opis?.znacznik?.skala === s ? opis.znacznik.wartosc : null);
+  // Wartości wszystkich obciążeń podaje schemat nad belką.
+  const etykiety = wyposazenie.etykiety.filter((e) => wybrany(e.element));
+  const legendy = [
+    { id: 'przekroj', skala },
+    { id: 'beton', skala: przeciety || mapa === 'betonNaprezenia' ? skalaBetonu(f) : null },
+    { id: 'stal', skala: przeciety || mapa === 'stalNaprezenia' ? skalaStali(f) : null },
+  ].flatMap((l) => (l.skala ? [{ ...l, skala: l.skala, znacznik: opis?.znacznik?.skala === l.id ? opis.znacznik.wartosc : null }] : []));
 
   const naKlawisz = (e: KeyboardEvent<HTMLDivElement>) => {
     if (e.metaKey || e.ctrlKey) return;
@@ -201,9 +203,9 @@ function Obraz({
         </Canvas>
       </div>
       <p id={idOpisu} className="tylko-czytnik">
-        {podsumowanie(kontekst)} Strzałki obracają belkę, plus i minus przybliżają, cyfry od 0 do 3 zmieniają widok.
+        {podsumowanie(kontekst)} {opisSkali(skalaUgiecia)} Strzałki obracają belkę, plus i minus przybliżają, cyfry od 0 do 3 zmieniają widok.
       </p>
-      {etykiety.map((e) => <EtykietaObciazenia key={e.element} most={most} cel={cel} e={e} wybrana={wybrany(e.element)} />)}
+      {etykiety.map((e) => <EtykietaObciazenia key={e.element} most={most} cel={cel} e={e} />)}
       {onX ? <UchwytPrzekroju most={most} cel={cel} x={x} onX={onX} /> : null}
       <div className={css.gora}>
         <div className={css.sterowanie}>{children}</div>
@@ -214,15 +216,8 @@ function Obraz({
         </div>
       </div>
       <div className={css.legendy}>
-        {skala ? <Legenda skala={skala} znacznik={naLegendzie('przekroj')} /> : null}
-        {przeciety || mapa === 'betonNaprezenia' ? <Legenda skala={skalaBetonu(f)} znacznik={naLegendzie('beton')} /> : null}
-        {przeciety || mapa === 'stalNaprezenia' ? <Legenda skala={skalaStali(f)} znacznik={naLegendzie('stal')} /> : null}
+        {legendy.map((l) => <Legenda key={l.id} skala={l.skala} znacznik={l.znacznik} zTytulem={legendy.length > 1} />)}
       </div>
-      <p className={css.podpis}>
-        {opisSkali(skalaUgiecia)}
-        {zarysowany ? 'Położenie rys schematyczne.' : ''}
-      </p>
-      {ostrzezenie ? <p className={css.ostrzezenie} role="alert">{ostrzezenie}</p> : null}
       {opis ? <DymekSceny opis={opis} kursor={wskazanie!.kursor} /> : null}
     </div>
   );

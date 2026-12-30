@@ -28,8 +28,9 @@ export interface Skala {
   gora: number;
   /** Zmienne CSS od dołu do góry paska. */
   kolory: readonly [string, string, string];
-  slowoGora: string;
-  slowoDol: string;
+  /** Znaczenie końców paska. null, gdy mówią je same liczby. */
+  slowoGora: string | null;
+  slowoDol: string | null;
   /** Co znaczy czerwony koniec paska. */
   ponad: string;
 }
@@ -53,20 +54,20 @@ export function skalaPrzekroju(mapa: IdMapy, { projekt }: Model): Skala | null {
       return {
         tytul: 'Wytężenie', wielkosc: 'procent', dol: 0, gora: 100,
         kolory: ['--mapa-wytezenie-1', '--mapa-wytezenie-2', '--mapa-wytezenie-3'],
-        slowoGora: 'cała nośność', slowoDol: 'bez obciążenia', ponad: 'przekroczone',
+        slowoGora: null, slowoDol: null, ponad: 'przekroczone',
       };
     case 'ugiecie':
       return {
         tytul: 'Ugięcie', wielkosc: 'ugiecie', dol: 0,
         gora: (projekt.belka.dlugosc * 1000) / projekt.parametry.ugiecieGraniczne,
         kolory: ['--mapa-ugiecie-1', '--mapa-ugiecie-2', '--mapa-ugiecie-3'],
-        slowoGora: 'granica', slowoDol: 'bez ugięcia', ponad: 'przekroczone',
+        slowoGora: null, slowoDol: null, ponad: 'przekroczone',
       };
     case 'rysy':
       return {
         tytul: 'Rysy', wielkosc: 'rysa', dol: 0, gora: projekt.parametry.wMax,
         kolory: ['--mapa-rysy-1', '--mapa-rysy-2', '--mapa-rysy-3'],
-        slowoGora: 'granica', slowoDol: 'bez rys', ponad: 'przekroczone',
+        slowoGora: null, slowoDol: null, ponad: 'przekroczone',
       };
     case 'brak':
     case 'betonNaprezenia':
@@ -103,6 +104,8 @@ export function dobierzSkaleUgiecia(model: Model, ugiecieMax: number, poprzednia
   return MNOZNIKI.findLast((m) => m * ugiecieMax <= limit) ?? MNOZNIKI[0]!;
 }
 
-export const opisSkali = (skala: number): string =>
-  skala > 1 ? `Ugięcie powiększone ${skala} razy. `
-    : skala < 1 ? `Ugięcie pomniejszone ${Math.round(1 / skala)} razy, żeby belka zmieściła się na ekranie. ` : '';
+/** Czym obraz różni się od prawdziwej belki. */
+export const opisSkali = (skala: number): string => `${
+  skala > 1 ? `Ugięcie powiększone ${skala} razy.`
+    : skala < 1 ? `Ugięcie pomniejszone ${Math.round(1 / skala)} razy, żeby belka zmieściła się na ekranie.` : 'Ugięcie w prawdziwej skali.'
+} Położenie rys jest schematyczne.`;

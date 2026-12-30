@@ -81,7 +81,7 @@ export function otworzPrzyklad(projekt: Projekt): void {
   const niezapisane = !jestZapisany(poprzedni) && !jestGotowy(poprzedni.projekt);
   powiadom({
     tytul: `Otwarto kopię: ${projekt.nazwa}`,
-    opis: niezapisane ? `W „${poprzedni.projekt.nazwa}” zostały niezapisane zmiany.` : 'Możesz ją dowolnie zmieniać i zapisać.',
+    ...(niezapisane ? { opis: `W „${poprzedni.projekt.nazwa}” zostały niezapisane zmiany.` } : {}),
     czas: 20_000,
     przycisk: 'Wróć do tamtej',
     onPrzycisk: () => useProjekt.setState(poprzedni),

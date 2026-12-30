@@ -3,7 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, 
 import { Popover } from '@base-ui/react/popover';
 import { Trash2 } from 'lucide-react';
 import type { Podpora, Projekt } from '@strzemie/silnik';
-import { liczba, zJednostka } from '../format.ts';
+import { zJednostka } from '../format.ts';
 import { useOsX } from '../os-x.ts';
 import { analizaProjektu } from '../stan/analiza.ts';
 import { useProjekt, zakonczGest, zmienProjekt } from '../stan/projekt.ts';
@@ -178,7 +178,6 @@ export default function Schemat() {
         />
         <g pointerEvents="none">
           <Belka przekroj={projekt.przekroj} zbrojenie={projekt.zbrojenie} projekt={projekt} os={os} yGora={yGora} yDol={yDol} zaznaczone={zaznaczoneId} />
-          <WysokoscBelki h={projekt.przekroj.h} wSkali={uklad.wSkali} x={os.lewy - (os.lewy < 50 ? 9 : 14)} y={(yGora + yDol) / 2} />
           <Reakcje projekt={projekt} os={os} yDol={yDol} />
           {celRuchu === null ? null : (
             <line className={css.prowadnica} x1={os.doPx(celRuchu)} x2={os.doPx(celRuchu)} y1={yGora} y2={yDol + 14} data-magnes={(ruch?.rodzaj === 'polozenie' && ruch.magnes !== null) || undefined} />
@@ -193,7 +192,8 @@ export default function Schemat() {
         <Obciazenia {...wspolne} pole={dotykowy ? 44 : 24} />
         <Podpisy {...wspolne} pole={dotykowy ? 32 : 18} />
         <Strefy
-          projekt={projekt} os={os} yDol={yDol} pole={dotykowy ? 32 : 16} akcje={akcje} zPodpisami={!wymiary}
+          projekt={projekt} os={os} yDol={yDol} pole={dotykowy ? 32 : 16} akcje={akcje}
+          zaznaczona={zaznaczenie?.rodzaj === 'strzemiona' && !wymiary ? zaznaczenie.id : null}
           onZaznacz={(id) => zaznacz({ rodzaj: 'strzemiona', id })}
         />
         <Podpory
@@ -236,15 +236,6 @@ function ktoraDlaCelu(p: Projekt, cel: Cel & { co: 'obciazenie' }): AdresWartosc
   const o = p.obciazenia.find((v) => v.id === cel.id);
   if (!o || !('x1' in o) || wartosc(o, 'poczatek') === wartosc(o, 'koniec')) return 'cala';
   return cel.czesc === 'koniec' ? 'koniec' : 'poczatek';
-}
-
-function WysokoscBelki({ h, wSkali, x, y }: { h: number; wSkali: boolean; x: number; y: number }) {
-  return (
-    <text className={css.wysokosc} x={x} textAnchor="end" y={wSkali ? y + 4 : y - 7}>
-      <tspan>h {liczba(h, 'wymiar')}</tspan>
-      {wSkali ? null : <><tspan x={x} dy={12}>nie w</tspan><tspan x={x} dy={11}>skali</tspan></>}
-    </text>
-  );
 }
 
 interface PropsOkna {

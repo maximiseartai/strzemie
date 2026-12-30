@@ -92,9 +92,11 @@
 .podtytul h3 {
   font-weight: 400;
 }
-.podtytul button {
-  margin-right: calc(-1 * var(--o-2));
-  padding: 0 var(--o-2);
+/* Tej samej szerokości co pole rozstawu pod spodem. */
+.kolumnaRozstawu {
+  width: 74px;
+  padding-right: 7px;
+  text-align: right;
 }
 .dopisek {
   padding: 2px 0 4px;
@@ -293,10 +295,14 @@
   align-items: center;
   gap: 6px;
 }
-.ciezar {
+.ciezar,
+.wartosc {
   display: flex;
   align-items: center;
   justify-content: space-between;
+}
+.wartosc {
+  min-height: 32px;
 }
 .ciezar svg {
   color: var(--tekst-2);
@@ -430,7 +436,8 @@
   .sztuki .liczba {
     width: 34px;
   }
-  .rozstaw .liczba {
+  .rozstaw .liczba,
+  .kolumnaRozstawu {
     width: 70px;
   }
   .srednica {

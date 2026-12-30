@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { utworzOsX } from '../src/os-x.ts';
 import { miejsceKursora } from '../src/ui/kursor.tsx';
 import { ekstremum, wartosciW, type DaneWykresu } from '../src/wykresy/serie.ts';
-import { linia, pole, przekroczenia } from '../src/wykresy/sciezki.ts';
+import { linia, pole, prostyOdcinek, przekroczenia } from '../src/wykresy/sciezki.ts';
 import { ladnyZakres, podzialki, utrzymajZakres } from '../src/wykresy/skala.ts';
 import { kolumnyTabeli, tekstDoSchowka, wierszeTabeli } from '../src/wykresy/wiersze.ts';
 
@@ -56,6 +56,13 @@ describe('ścieżki', () => {
     const wynik = przekroczenia(t(0, 3, 3, 6), t(-8, -8, -8, -8), t(10, 10, 5, 5), -1);
     expect(wynik).toHaveLength(1);
     expect(wynik[0]).toMatchObject({ od: 3, do: 6 });
+  });
+
+  it('podpis linii staje na pierwszym prostym odcinku, za załamaniem i skokiem', () => {
+    // Załamanie o 45 stopni w x = 10, skok w x = 30, dalej prosto do 100.
+    const punkty = [[0, 0], [10, 0], [30, 20], [30, 50], [60, 50], [100, 50]] as const;
+    expect(prostyOdcinek(punkty, 50)).toEqual([[30, 50], [100, 50]]);
+    expect(prostyOdcinek(punkty, 80)).toBeNull();
   });
 
   it('dwa osobne miejsca dają dwa odcinki', () => {

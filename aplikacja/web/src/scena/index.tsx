@@ -6,9 +6,9 @@ import { zbudujModel, type PolaStanu, type Projekt } from '@strzemie/silnik';
 import { useAnaliza, usePrzekroj, useXPrzekroju } from '../stan/analiza.ts';
 import { useProjekt, zakonczGest, zmienProjekt } from '../stan/projekt.ts';
 import { przypnijX, useWidok, wskazX, zaznacz, type IdMapy, type Zaznaczenie } from '../stan/widok.ts';
-import { Przycisk, Wybor } from '../ui/index.tsx';
+import { Dymek, Przycisk, Wybor } from '../ui/index.tsx';
 import { Bryla } from './Bryla.tsx';
-import { dobierzSkaleUgiecia } from './mapy.ts';
+import { dobierzSkaleUgiecia, opisSkali } from './mapy.ts';
 import { przesunElement } from './przesuwanie.ts';
 import css from './scena.module.css';
 
@@ -42,24 +42,27 @@ export default function Scena() {
       model={model} pola={pola} mapa={wynik.ok ? mapa : 'brak'} wytezenie={wynik.ok ? wynik.analiza.wytezenia.miarodajne : null}
       skalaUgiecia={powiekszone ? skala : Math.min(skala, 1)} x={x} przeciety={ciecie} przekroj={przekroj}
       {...(wynik.ok ? { reakcje: wynik.analiza.reakcje[stan] } : {})}
-      ostrzezenie={wynik.ok ? null : (wynik.uwagi[0]?.tresc ?? 'Tej belki nie da się policzyć.')}
       zaznaczenie={zaznaczenie} onWskazX={wskazX} onX={ustawPrzekroj} onZaznacz={zaznacz} onPrzesun={przesun}
     >
       <div className={css.mapa}>
         <Wybor nazwa="Kolory na belce" wartosc={mapa} opcje={MAPY} onZmiana={(m) => useWidok.setState({ mapa: m })} />
       </div>
-      <Przelacznik wlaczony={ciecie} onZmiana={(c) => useWidok.setState({ ciecie: c })}>Przetnij</Przelacznik>
-      <Przelacznik wlaczony={powiekszone} onZmiana={ustawPowiekszone}>Ugięcie ×{skala.toLocaleString('pl-PL')}</Przelacznik>
+      <Przelacznik opis="Pokazuje naprężenia wewnątrz belki" wlaczony={ciecie} onZmiana={(c) => useWidok.setState({ ciecie: c })}>Przetnij</Przelacznik>
+      <Przelacznik opis={opisSkali(powiekszone ? skala : Math.min(skala, 1))} wlaczony={powiekszone} onZmiana={ustawPowiekszone}>
+        Ugięcie ×{skala.toLocaleString('pl-PL')}
+      </Przelacznik>
     </Bryla>
   );
 }
 
-function Przelacznik({ wlaczony, onZmiana, children }: { wlaczony: boolean; onZmiana: (w: boolean) => void; children: ReactNode }) {
+function Przelacznik({ opis, wlaczony, onZmiana, children }: { opis: string; wlaczony: boolean; onZmiana: (w: boolean) => void; children: ReactNode }) {
   return (
-    <Toggle pressed={wlaczony} onPressedChange={onZmiana} render={<Przycisk />} nativeButton>
-      <span className={css.ptaszek} aria-hidden><Check size={11} strokeWidth={3.5} /></span>
-      <span>{children}</span>
-    </Toggle>
+    <Dymek tresc={opis}>
+      <Toggle pressed={wlaczony} onPressedChange={onZmiana} render={<Przycisk />} nativeButton>
+        <span className={css.ptaszek} aria-hidden><Check size={11} strokeWidth={3.5} /></span>
+        <span>{children}</span>
+      </Toggle>
+    </Dymek>
   );
 }
 
@@ -88,6 +91,6 @@ function polaZerowe(projekt: Projekt, n: number): PolaStanu {
   return {
     sily: { M: zero, V: zero, T: zero }, krzywizna: zero, ugiecie: zero, zarysowany: new Uint8Array(n),
     sigmaBetonuGora: zero, sigmaBetonuDol: zero, sigmaPretow: projekt.zbrojenie.prety.map(() => zero),
-    sigmaStrzemion: zero, rysa: zero, rozstawRys: zero,
+    sigmaStrzemion: zero, rysa: zero, rozstawRys: zero, yOsi: zero.map(() => Number.NaN), katSkrecenia: zero,
   };
 }

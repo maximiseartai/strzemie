@@ -1,6 +1,6 @@
 /** Wykresy M, V, T i ugięcia jeden pod drugim, na tej samej osi x co schemat. */
 import { useMemo, useRef, useState } from 'react';
-import { ChartLine, Table2 } from 'lucide-react';
+import { Table2 } from 'lucide-react';
 import type { Analiza, Projekt, Uwaga } from '@strzemie/silnik';
 import { zJednostka } from '../format.ts';
 import { useOsX } from '../os-x.ts';
@@ -10,7 +10,7 @@ import { useWidok, type WielkoscWykresu } from '../stan/widok.ts';
 import { Kursor, useWskazywanie, useWysokieOkno } from '../ui/kursor.tsx';
 import { miejscaCharakterystyczne } from './miejsca.ts';
 import { Os } from './Os.tsx';
-import { daneWykresu, najwiekszyBezwzglednie, NAZWA_SKUTKU, skrecanieWystepuje, wartosciW, WIELKOSCI, type DaneWykresu } from './serie.ts';
+import { daneWykresu, najwiekszyBezwzglednie, skrecanieWystepuje, wartosciW, WIELKOSCI, type DaneWykresu } from './serie.ts';
 import { Tabela } from './Tabela.tsx';
 import { Wykres } from './Wykres.tsx';
 import css from './wykresy.module.css';
@@ -44,15 +44,13 @@ function Zestaw({ projekt, analiza }: { projekt: Projekt; analiza: Analiza }) {
 
   const przelacznik = (
     <button type="button" className={css.przelacznik} aria-pressed={tabela} onClick={() => ustawTabele(!tabela)}>
-      {tabela ? <ChartLine size={13} aria-hidden /> : <Table2 size={13} aria-hidden />}
-      {tabela ? 'Wykresy' : 'Tabela'}
+      <Table2 size={13} aria-hidden />Tabela
     </button>
   );
   if (tabela) {
     return (
       <div className={css.zestaw} data-wysokie={wysokie || undefined}>
-        <header className={css.naglowek}><h3 className={css.tytulTabeli}>Wartości na długości belki</h3>{przelacznik}</header>
-        <Tabela L={os.L} dane={dane} miejsca={miejsca} opisStanu={NAZWA_SKUTKU[stan]} />
+        <Tabela L={os.L} dane={dane} miejsca={miejsca} powrot={przelacznik} />
       </div>
     );
   }
@@ -61,11 +59,10 @@ function Zestaw({ projekt, analiza }: { projekt: Projekt; analiza: Analiza }) {
       <PoleKursora dane={dane} miejsca={miejsca.map((m) => m.x)} maksimum={() => najwiekszyBezwzglednie(dane[0]!)}>
         {dane.map((d, i) => (
           <Wykres
-            key={d.wielkosc} dane={d} stan={stan} os={os} wysokosc={wysokosci[d.wielkosc]} podpory={podpory}
+            key={d.wielkosc} dane={d} os={os} wysokosc={wysokosci[d.wielkosc]} podpory={podpory}
             dodatek={i === 0 ? przelacznik : null}
           />
         ))}
-        {zT ? null : <p className={css.bezSkrecania}>Skręcanie nie występuje. Pojawi się, gdy siła działa poza osią belki albo dodasz moment skręcający.</p>}
         <Os os={os} wysokosc={wysOsi} />
       </PoleKursora>
     </div>
@@ -97,10 +94,9 @@ export function PoleKursora({ dane, miejsca, maksimum, children }: PropsPola) {
   );
 }
 
-export function BrakWynikow({ uwagi }: { uwagi: readonly Uwaga[] }) {
+function BrakWynikow({ uwagi }: { uwagi: readonly Uwaga[] }) {
   return (
     <div className={css.brak} role="status">
-      <h3>Tej belki nie da się policzyć</h3>
       {uwagi.map((u) => <p key={u.pole + u.tresc}>{u.tresc}</p>)}
     </div>
   );

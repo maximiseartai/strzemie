@@ -33,10 +33,11 @@ function usePrzypiecie(most: Most, punkt: () => Vector3, tylkoZBoku = false): Re
   return ref;
 }
 
-export function EtykietaObciazenia({ most, cel, e, wybrana }: { most: Most; cel: Cel; e: Etykieta; wybrana: boolean }) {
+/** Wartość wskazanego albo zaznaczonego obciążenia. */
+export function EtykietaObciazenia({ most, cel, e }: { most: Most; cel: Cel; e: Etykieta }) {
   const kx = cel.elementy[e.element]?.kx ?? null;
   const ref = usePrzypiecie(most, () => naBelce(cel, { kx }, e.punkt), true);
-  return <div ref={ref} className={css.przypiete} aria-hidden><span className={css.etykieta} data-wybrana={wybrana || undefined}>{e.tekst}</span></div>;
+  return <div ref={ref} className={css.przypiete} aria-hidden><span className={css.etykieta}>{e.tekst}</span></div>;
 }
 
 interface PropsUchwytu {
