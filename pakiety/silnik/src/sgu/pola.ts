@@ -1,6 +1,6 @@
 /** Pola wzdłuż belki dla jednego stanu: naprężenia, krzywizna, ugięcie i rysy. Z nich powstają mapy na bryle. */
 import type { Model } from '../model.ts';
-import { prawoSkrecania, type PrawoSkrecania } from '../nieliniowa/skrecanie.ts';
+import { HSU_MO, prawoSkrecania, type PrawoSkrecania } from '../nieliniowa/skrecanie.ts';
 import { calkujKrzywizne, przygotujUgiecie } from '../statyka/belka.ts';
 import { katSkrecenia } from '../statyka/skrecanie.ts';
 import { polePretow, wysokoscUzyteczna, type Strona } from '../sgn/wspolne.ts';
@@ -152,7 +152,7 @@ export function polaWarunkow(model: Model, warunki: Warunki): (sily: SilyWewnetr
   const Ec = model.stal.Es / alfaPrawa(model, prawo);
   const skret = (i: number, T: number): number => {
     const s = sekcjaStacji[i]!;
-    return Math.sign(T) * (skrecanie[s] ??= prawoSkrecania(model, sekcje[s]!, Ec)).skret(Math.abs(T));
+    return Math.sign(T) * (skrecanie[s] ??= prawoSkrecania(model, sekcje[s]!, Ec, HSU_MO)).skret(Math.abs(T));
   };
   // Pręty grupy leżące na jednej wysokości mają to samo naprężenie.
   const poziomyGrup = sekcje.map((s) => {

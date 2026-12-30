@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { analizuj, nowyProjekt, proba, zbudujModel, type Obciazenie, type Proba, type Projekt } from '../src/index.ts';
-import { prawoSkrecania } from '../src/nieliniowa/skrecanie.ts';
+import { analizuj, betonZeSredniej, nowyProjekt, proba, zbudujModel, type Obciazenie, type Proba, type Projekt } from '../src/index.ts';
+import { HSU_MO, prawoSkrecania, VECCHIO_COLLINS } from '../src/nieliniowa/skrecanie.ts';
 
 const moment = (x: number, T: number): Obciazenie => ({ id: `T${x}`, nazwa: 'T', dzialanie: 'A', rodzaj: 'skrecajacy', x, T });
 
@@ -112,5 +112,50 @@ describe('próba skręcania', () => {
     const zmiazdzone = (p: Projekt) => { const z = zbadaj(p).zniszczenie; return z.rodzaj === 'rysaSpiralna' && z.zmiazdzonePasma; };
     expect(zmiazdzone(lekka)).toBe(false);
     expect(zmiazdzone(ciezka)).toBe(true);
+  });
+});
+
+describe('nośność na skręcanie poza zakresem badań', () => {
+  /** Nośność belki 300×500 z betonem o średniej wytrzymałości `fcm`, gdy zbrojenia jest `ile` razy więcej niż φ8 co 150 i 4φ16. */
+  const nosnosc = (fcm: number, strzemion: number, pretow: number, zmiekczenie = VECCHIO_COLLINS): number => {
+    const p = belka(300, 500, []);
+    p.zbrojenie.strzemiona[0]!.rozstaw = 150 / strzemion;
+    p.zbrojenie.prety = (['dol', 'gora'] as const).map((polozenie) => ({ id: polozenie, polozenie, warstwa: 1, liczba: 2, srednica: 16 * Math.sqrt(pretow), odX: 0, doX: 6 }));
+    const model = { ...zbudujModel(p), beton: betonZeSredniej(fcm) };
+    return prawoSkrecania(model, model.sekcje[0]!, model.beton.Ecm, zmiekczenie).TR;
+  };
+  /** Krok co 5%. Nośność, która nie rośnie szybciej niż składnik, nie ma też skoków. */
+  const KROK = 1.05;
+  const rosnieNajwyzejTakJak = (poczatek: number, koniec: number, f: (v: number) => number) => {
+    for (let v = poczatek; v < koniec; v *= KROK) {
+      const przyrost = f(v * KROK) / f(v);
+      expect(przyrost).toBeGreaterThan(0.999);
+      expect(przyrost).toBeLessThan(KROK * 1.001);
+    }
+  };
+
+  it('rośnie z betonem, strzemionami i prętami, ale nigdy szybciej niż one', () => {
+    for (const zbrojenia of [1, 4]) rosnieNajwyzejTakJak(12, 110, (fcm) => nosnosc(fcm, zbrojenia, zbrojenia));
+    for (const fcm of [20, 60, 110]) {
+      rosnieNajwyzejTakJak(0.5, 6, (ile) => nosnosc(fcm, ile, 2));
+      rosnieNajwyzejTakJak(0.5, 6, (ile) => nosnosc(fcm, 2, ile));
+    }
+  });
+
+  it('mocny beton pomaga mniej, niż wynikałoby z jego wytrzymałości, a słabego nowe prawo prawie nie zmienia', () => {
+    expect(nosnosc(110, 5, 5) / nosnosc(38, 5, 5)).toBeLessThan(110 / 38 - 1);
+    expect(nosnosc(110, 5, 5) / nosnosc(110, 5, 5, HSU_MO)).toBeLessThan(0.9);
+    expect(Math.abs(nosnosc(30, 1, 1) / nosnosc(30, 1, 1, HSU_MO) - 1)).toBeLessThan(0.05);
+  });
+
+  it('na filmie belka obraca się według prawa, z którego wyszła siła niszcząca', () => {
+    const p = belka(300, 500, [moment(3, 10)]);
+    const wynik = zbadaj(p);
+    const { pola: { katSkrecenia, sily: { T } } } = wynik.kroki.at(-1)!;
+    const model = zbudujModel(p);
+    const prawo = prawoSkrecania(model, model.sekcje[0]!, model.beton.Ecm);
+    // Moment jest stały na 3 m od podpory do środka.
+    expect(katSkrecenia[wynik.x.indexOf(3)]! / (3 * prawo.skret(T[1]!))).toBeCloseTo(1, 6);
+    expect(T[1]! / prawo.TR).toBeCloseTo(1, 5);
   });
 });

@@ -31,8 +31,28 @@ const EPS_CU = 0.0035;
 const EPS_SU = 0.01;
 const PUNKTY = 20;
 
-/** @param Ec moduł betonu w chwili, którą liczymy. Pełzanie zmniejsza sztywność przed zarysowaniem. */
-export function prawoSkrecania(model: Model, sekcja: Sekcja, Ec: number): PrawoSkrecania {
+/**
+ * Ile razy słabsze od próbki jest ukośne pasmo betonu, gdy w poprzek przecinają je rysy.
+ * @param gamma (ε1 + ε2) / ε2, gdzie ε1 to wydłużenie w poprzek pasma, a ε2 jego średnie skrócenie
+ */
+export type Zmiekczenie = (gamma: number, fcm: number) => number;
+
+/** Hsu i Mo, (31) u Bernardo i Lopesa. Nie zależy od betonu. Tym prawem użytkowanie liczy kąt skręcenia. */
+export const HSU_MO: Zmiekczenie = (gamma) => Math.sqrt(Math.max(1, gamma - 0.3));
+
+/**
+ * F. J. Vecchio, M. P. Collins, Compression response of cracked reinforced concrete, J. Struct. Eng. 119 (1993) 3590-3610:
+ * mocny beton słabnie szybciej, bo jego rysy przecinają ziarna i są gładkie. Tak przewiduje próba.
+ * Wzór przytacza otwarta praca https://doi.org/10.1007/s40069-015-0102-y. Bez stałych dopasowanych do belek skręcanych.
+ */
+export const VECCHIO_COLLINS: Zmiekczenie = (gamma, fcm) =>
+  1 + 0.35 * Math.max(0, gamma - 1.28) ** 0.8 * Math.max(1, 0.1825 * Math.sqrt(fcm));
+
+/**
+ * @param Ec moduł betonu w chwili, którą liczymy. Pełzanie zmniejsza sztywność przed zarysowaniem.
+ * @param zmiekczenie osłabienie ukośnych pasm betonu
+ */
+export function prawoSkrecania(model: Model, sekcja: Sekcja, Ec: number, zmiekczenie: Zmiekczenie = VECCHIO_COLLINS): PrawoSkrecania {
   const { geometria, beton: { fcm }, stal: { Es }, projekt: { zbrojenie: { otulina } } } = model;
   // Obrys, który obejmują strzemiona: prostokąt, sam środnik albo cała skrzynka. Trapez liczymy jak prostokąt o średniej szerokości.
   const { b, h, J } = geometria.rury(0)[0]!.rury[0]!;
@@ -67,7 +87,7 @@ export function prawoSkrecania(model: Model, sekcja: Sekcja, Ec: number): PrawoS
     // Siła podłużna rozciąga dół i górę jednakowo, więc liczy się podwojone pole słabszego pasa.
     const AlSkuteczne = 2 * Math.min(polePasa(model, sekcja, 'dol'), polePasa(model, sekcja, 'gora'));
     if (At > 0 && AlSkuteczne > 0 && x1 > 0) {
-      const galaz = krzywaKratownicy(model, x, y, AlSkuteczne, At, scianka ?? Infinity);
+      const galaz = krzywaKratownicy(model, x, y, AlSkuteczne, At, scianka ?? Infinity, zmiekczenie);
       szczyt = galaz.reduce<PunktKratownicy | null>((m, p) => (m && m.T >= p.T ? m : p), null);
       if (szczyt && szczyt.T > Tcr) {
         // (16) do (19): prosta po zarysowaniu. Przecina oś momentów w ηTc, bo rdzeń betonu jeszcze pomaga.
@@ -134,7 +154,9 @@ interface PunktKratownicy {
  * Krzywa moment-obrót kratownicy przestrzennej ze zmiennym kątem i osłabieniem betonu, (24) do (33).
  * @param scianka prawdziwa grubość ścianki, nieskończoność dla przekroju pełnego
  */
-function krzywaKratownicy({ beton: { fcm }, stal, stalStrzemion }: Model, x: number, y: number, Al: number, At: number, scianka: number): PunktKratownicy[] {
+function krzywaKratownicy(
+  { beton: { fcm }, stal, stalStrzemion }: Model, x: number, y: number, Al: number, At: number, scianka: number, zmiekczenie: Zmiekczenie,
+): PunktKratownicy[] {
   const { Es } = stal;
   const stan = { cL: 0, cT: 0, sigma: 0, Ao: 0, A: 0, lambda: 2 };
 
@@ -148,13 +170,13 @@ function krzywaKratownicy({ beton: { fcm }, stal, stalStrzemion }: Model, x: num
       const K = pole * Es * eps;
       return Math.min((Math.sqrt((K * K) / 4 + 4 * p * K * A) - K / 2) / (2 * p), (pole * fy) / p);
     };
-    /** (31) liczone przy zadanym λ: im bardziej rozciągnięta ścianka w poprzek pasma, tym słabsze pasmo. */
+    /** Osłabienie, które wychodzi przy zadanym λ: im bardziej rozciągnięta ścianka w poprzek pasma, tym słabsze pasmo. */
     const oslabienie = (lambda: number): number => {
       stan.sigma = (srednieNaprezenie(eps, lambda) * fcm) / lambda;
       const p = td * stan.sigma;
       stan.cL = udzial(Al / po, stal.fyk, p);
       stan.cT = udzial(At, stalStrzemion.fyk, p);
-      return Math.sqrt(Math.max(1, 2 * A * (1 / stan.cL + 1 / stan.cT) - 0.3));
+      return zmiekczenie(2 * A * (1 / stan.cL + 1 / stan.cT), fcm);
     };
     // Osłabienie maleje, gdy zakładamy większe, więc rozwiązanie leży między 1 a tym, które daje 1.
     stan.lambda = zero((lambda) => lambda - oslabienie(lambda), 1, oslabienie(1), stan.lambda);

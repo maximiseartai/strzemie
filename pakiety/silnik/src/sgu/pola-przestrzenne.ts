@@ -2,7 +2,7 @@
 import type { Model, Sekcja } from '../model.ts';
 import { trzyma, zamocowana } from '../podpory.ts';
 import { podporaWBok, type Plaszczyzna } from '../przekroj/kierunek.ts';
-import { prawoSkrecania, type PrawoSkrecania } from '../nieliniowa/skrecanie.ts';
+import { HSU_MO, prawoSkrecania, type PrawoSkrecania } from '../nieliniowa/skrecanie.ts';
 import { punktGraniczny, type Obciazenie, type Odksztalcenia } from '../przekroj/ukosnie.ts';
 import { materialyGraniczne } from '../sgn/ukosnie.ts';
 import { przygotujUgiecie } from '../statyka/belka.ts';
@@ -38,7 +38,7 @@ export function polaPrzestrzenne(model: Model, { prawo, beta, kt, epsCs, phi }: 
   const Ec = model.stal.Es / alfaPrawa(model, prawo);
   const skret = (i: number, T: number): number => {
     const s = sekcjaStacji[i]!;
-    return Math.sign(T) * (skrecanie[s] ??= prawoSkrecania(model, sekcje[s]!, Ec)).skret(Math.abs(T));
+    return Math.sign(T) * (skrecanie[s] ??= prawoSkrecania(model, sekcje[s]!, Ec, HSU_MO)).skret(Math.abs(T));
   };
 
   // Ile prętów zajmuje zginanie, liczy się tylko przy skręcaniu, bo wtedy decyduje, ile zostaje na nie. Oba kierunki sumujemy wprost.

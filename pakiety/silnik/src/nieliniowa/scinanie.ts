@@ -34,6 +34,7 @@ import { usztywnij } from '../statyka/belka.ts';
 import { ostatniaStacja, pierwszaStacja, podzialZginania, type Podzial } from '../statyka/uklad.ts';
 import { przygotujZgodnosc, uzgodnij } from '../statyka/zgodnosc.ts';
 import type { SilyWewnetrzne, Tablica } from '../wyniki.ts';
+import { polaczVT } from './laczenie.ts';
 import type { PrawoSkrecania } from './skrecanie.ts';
 
 /** Największe odkształcenie podłużne, dla którego teoria ma sens: pręty już płyną. */
@@ -233,7 +234,7 @@ function odScinaniaZPrzegubami({ x }: Model, gamma: Tablica, podzial: Podzial): 
  * @param skrecanie prawo skręcania sekcji. Wołane tylko tam, gdzie belka się skręca.
  */
 export function przygotujScinanie(model: Model, skrecanie: (sekcja: number) => PrawoSkrecania) {
-  const { x, sekcje, sekcjaStacji, geometria: { bw, h }, beton: { fcm, Ecm }, stal, stalStrzemion } = model;
+  const { x, sekcje, sekcjaStacji, geometria: { bw, h, otwor }, beton: { fcm, Ecm }, stal, stalStrzemion } = model;
   const n = x.length;
   const gotowe = sekcje.map((s) => przygotujSekcje(model, s));
   const wysokosci = gotowe.map((s) => s.d);
@@ -291,9 +292,8 @@ export function przygotujScinanie(model: Model, skrecanie: (sekcja: number) => P
       }
       const doT = prawo ? Ti / nosnoscZeZginaniem(prawo, M[i]!, nosnoscM(i), s.pasy, stal.fyk, p.d) : 0;
       if (prawo && doT > Vi / pole.Vmax) wynik.cotTheta[i] = prawo.cotTheta;
-      // Tę samą ściankę obciąża ścinanie i skręcanie, więc wykorzystania się dodają.
-      wynik.pasma[i] = Vpelna / pole.Vmax + (prawo?.plynie === false ? doT : 0);
-      wynik.kratownica[i] = Math.max(Vi / przekroju + doT, wynik.pasma[i]!);
+      wynik.pasma[i] = polaczVT(Vpelna / pole.Vmax, prawo?.plynie === false ? doT : 0, otwor !== null);
+      wynik.kratownica[i] = Math.max(polaczVT(Vi / przekroju, doT, otwor !== null), wynik.pasma[i]!);
       wynik.strzemiona[i] = stosunek(Vi - pole.Vc, pole.Vs) + (prawo?.plynie === false ? 0 : doT);
       gamma[i] = odksztalcenie(przekroju);
       if (wynik.zarysowanie[i]! > 1) wynik.sigma[i] = stalStrzemion.fyk * Math.min(1, wynik.strzemiona[i]!);

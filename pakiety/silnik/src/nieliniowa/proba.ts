@@ -11,7 +11,7 @@ import { krzywiznaTemperatury, polaWarunkow, WARUNKI_DORAZNE } from '../sgu/pola
 import { odksztalcenie } from '../sgu/rownowaga.ts';
 import { ID_CIEZARU_WLASNEGO, ID_OSIADANIA, przypadkiPodstawowe } from '../statyka/belka.ts';
 import { wspolczynnikiStanu, zlozStan } from '../statyka/kombinacje.ts';
-import { rozlozSkrecanie } from '../statyka/skrecanie.ts';
+import { katSkrecenia, rozlozSkrecanie } from '../statyka/skrecanie.ts';
 import { niosace } from '../podpory.ts';
 import { podzialZginania } from '../statyka/uklad.ts';
 import { uwagiUnoszenia } from '../statyka/unoszenie.ts';
@@ -22,7 +22,7 @@ import type { Materialy } from './krzywa-mk.ts';
 import { DLUGOSC_ZMIAZDZENIA, rysaSpiralna, rysaUkosna, skupPlyniecie, sledzRysy } from './ksztalt.ts';
 import { przygotujPrzekroje, type Przekroj, type Przekroje } from './przekroje.ts';
 import { przygotujScinanie, ugiecieOdScinania } from './scinanie.ts';
-import { prawoSkrecania, type PrawoSkrecania } from './skrecanie.ts';
+import { HSU_MO, prawoSkrecania, VECCHIO_COLLINS, type PrawoSkrecania } from './skrecanie.ts';
 import { przygotujRedystrybucje } from './zgodnosc.ts';
 
 export interface OpcjeProby {
@@ -55,6 +55,8 @@ interface Obciazona {
   przekroje: Przekroje;
   graniczny: { przed: number; po: number; wynik: Miejsce };
   stanPrzy(mnoznik: number): StanBelki;
+  /** Obrót na metr belki w stacji, mrad/m. */
+  skret(stacja: number, T: number): number;
   reakcjePrzy(mnoznik: number, sily: SilyWewnetrzne): Reakcja[];
 }
 
@@ -63,7 +65,7 @@ export function probaModelu(pelny: Model, { materialy }: OpcjeProby): WynikProby
   const obciazona = doprowadzDoZniszczenia(pelny, materialy);
   if (!obciazona.ok) return obciazona;
   const model: Model = pelny.przestrzen ? { ...pelny, przestrzen: null } : pelny;
-  const { przekroje, graniczny, stanPrzy, reakcjePrzy } = obciazona.belka;
+  const { przekroje, graniczny, stanPrzy, skret, reakcjePrzy } = obciazona.belka;
   const zniszczenie = graniczny.wynik;
 
   const wczesniejsze = znajdzZdarzenia(model, przekroje, stanPrzy, graniczny);
@@ -81,6 +83,8 @@ export function probaModelu(pelny: Model, { materialy }: OpcjeProby): WynikProby
     const { kappaRysy, dodatkowa } = skupPlyniecie(model, przekroje, sily.M);
     const wymuszona = krzywiznaTemperatury(model, () => mnoznik);
     const p = pola(sily, { Mrys: [Mrys], kappaRysy, dodatkowa, wymuszona, scinanie: scinanie(), ukosne: rysy.ukosne() });
+    // Belka na filmie obraca się według tego samego prawa, które wyznaczyło siłę niszczącą.
+    p.katSkrecenia.set(katSkrecenia(model, sily.T, skret));
     const { gamma } = scinanie();
     if (gamma) ugiecieOdScinania(model, gamma).forEach((w, i) => { p.ugiecie[i]! += w; });
     return { mnoznik, ugiecieMax: p.ugiecie.reduce((m, w) => Math.max(m, Math.abs(w)), 0), pola: p };
@@ -164,9 +168,10 @@ function doprowadzDoZniszczenia(pelny: Model, materialy: Materialy): { ok: true;
   const przekroje = przygotujPrzekroje(model, materialy);
   const redystrybuuj = przygotujRedystrybucje(model, przekroje.srednie);
   const prawaSkrecania: PrawoSkrecania[] = [];
-  const skrecanie = (sekcja: number) => (prawaSkrecania[sekcja] ??= prawoSkrecania(model, model.sekcje[sekcja]!, model.beton.Ecm));
+  // Wytrzymałości obliczeniowe pokazują, co przewiduje norma, więc ścinanie i skręcanie nie biorą wtedy nic z przewidywania.
+  const zmiekczenie = materialy === 'srednie' ? VECCHIO_COLLINS : HSU_MO;
+  const skrecanie = (sekcja: number) => (prawaSkrecania[sekcja] ??= prawoSkrecania(model, model.sekcje[sekcja]!, model.beton.Ecm, zmiekczenie));
   const skret = (i: number, T: number) => Math.sign(T) * skrecanie(model.sekcjaStacji[i]!).skret(Math.abs(T));
-  // Wytrzymałości obliczeniowe pokazują, co przewiduje norma, więc ścinanie też liczy wtedy norma.
   const policzScinanie = materialy === 'srednie' ? przygotujScinanie(model, skrecanie)
     : (sily: SilyWewnetrzne, nosnoscM: (i: number) => number) => stanScinania(model, sily, nosnoscM);
   const sprezyste = (mnoznik: number): SilyWewnetrzne => {
@@ -207,7 +212,7 @@ function doprowadzDoZniszczenia(pelny: Model, materialy: Materialy): { ok: true;
     pierwsze = zniszczenieW(stanPrzy(niszczy));
   }
   const graniczny = polowienie(nosi, { mnoznik: niszczy, wynik: pierwsze }, (m) => zniszczenieW(stanPrzy(m)));
-  return { ok: true, belka: { przekroje, graniczny, stanPrzy, reakcjePrzy } };
+  return { ok: true, belka: { przekroje, graniczny, stanPrzy, skret, reakcjePrzy } };
 }
 
 // --- Zdarzenia ---
