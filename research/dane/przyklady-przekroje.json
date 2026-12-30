@@ -1,0 +1,1144 @@
+{
+ "meta": {
+  "opis": "Opublikowane przykłady dla przekrojów innych niż prostokąt, przeliczone własnym skryptem. Rozdz. 5 raportu 09-przekroje-belek.md.",
+  "jednostki": "mm, mm², mm⁴, MPa. Siły w kN i momenty w kNm, gdy klucz ma końcówkę _kN lub _kNm. Klucze _cal w calach, _cm4 w cm⁴. As od rozwarstwienia półki w cm²/m.",
+  "statusy": {
+   "zgodny": "wynik źródła odtworzony w granicach tolerancji",
+   "blad_w_zrodle": "klucze z bledy_zrodla są błędne w źródle, porównuj z obliczenie_wlasne",
+   "inna_konwencja": "wynik źródła odtworzony na założeniach źródła, które odbiegają od normy; wartość normowa w wynik_wg_normy"
+  },
+  "data": "2026-12-30"
+ },
+ "przyklady": [
+  {
+   "id": "DUN-2-dwuteowy",
+   "typ": "naprezenia_styczne",
+   "ksztalt": "dwuteowy",
+   "opis": "Dwuteownik niesymetryczny, styk półki górnej ze środnikiem",
+   "dane": {
+    "bg": 60,
+    "hg": 10,
+    "bw": 10,
+    "bd": 40,
+    "hd": 10,
+    "h": 50,
+    "V_kN": 40
+   },
+   "wspolczynniki": {},
+   "wynik_zrodla": {
+    "yc": 28.07,
+    "I": 418300,
+    "tau_srodnik": 97,
+    "tau_polka": 16.18
+   },
+   "obliczenie_wlasne": {
+    "yc": 28.0769,
+    "I": 418526.0,
+    "tau_srodnik": 97.044,
+    "tau_polka": 16.174
+   },
+   "odchylka_proc": {
+    "yc": 0.02,
+    "I": 0.05,
+    "tau_srodnik": 0.05,
+    "tau_polka": -0.04
+   },
+   "tolerancja_proc": 1.0,
+   "bledy_zrodla": {},
+   "status": "zgodny",
+   "uwagi": "",
+   "zrodlo": {
+    "tytul": "D. J. Dunn, Mechanics of Solids, Beams, Tutorial 4: Complementary Shear Stress",
+    "url": "http://www.freestudy.co.uk/statics/beams/beam%20tut4.pdf",
+    "strona": "s. 6-7, Worked Example 2"
+   }
+  },
+  {
+   "id": "DUN-Z1-dwuteowy",
+   "typ": "naprezenia_styczne",
+   "ksztalt": "dwuteowy",
+   "opis": "Ten sam dwuteownik: największe τ i styk półki dolnej",
+   "dane": {
+    "bg": 60,
+    "hg": 10,
+    "bw": 10,
+    "bd": 40,
+    "hd": 10,
+    "h": 50,
+    "V_kN": 40
+   },
+   "wspolczynniki": {},
+   "wynik_zrodla": {
+    "tau_max": 104,
+    "tau_polka": 22,
+    "tau_srodnik": 88.42
+   },
+   "obliczenie_wlasne": {
+    "tau_max": 103.837,
+    "tau_polka": 22.0554,
+    "tau_srodnik": 88.2218
+   },
+   "odchylka_proc": {
+    "tau_max": -0.16,
+    "tau_polka": 0.25,
+    "tau_srodnik": -0.22
+   },
+   "tolerancja_proc": 1.0,
+   "bledy_zrodla": {},
+   "status": "zgodny",
+   "uwagi": "",
+   "zrodlo": {
+    "tytul": "D. J. Dunn, Mechanics of Solids, Beams, Tutorial 4: Complementary Shear Stress",
+    "url": "http://www.freestudy.co.uk/statics/beams/beam%20tut4.pdf",
+    "strona": "s. 10, Self Assessment 1.1"
+   }
+  },
+  {
+   "id": "DUN-3-teowy",
+   "typ": "naprezenia_styczne",
+   "ksztalt": "teowy",
+   "opis": "Teownik, pełny rozkład τ po wysokości",
+   "dane": {
+    "bf": 150,
+    "hf": 20,
+    "bw": 20,
+    "h": 250,
+    "V_kN": 200
+   },
+   "wspolczynniki": {},
+   "wynik_zrodla": {
+    "yc": 164.3,
+    "I": 48750000.0,
+    "tau_max": 55.4,
+    "tau_srodnik": 46.5,
+    "tau_polka": 6.2,
+    "tau_120_pod_osia": 25.9
+   },
+   "obliczenie_wlasne": {
+    "yc": 164.342,
+    "I": 48750000.0,
+    "tau_max": 55.4016,
+    "tau_srodnik": 46.5587,
+    "tau_polka": 6.20782,
+    "tau_120_pod_osia": 25.8632
+   },
+   "odchylka_proc": {
+    "yc": 0.03,
+    "I": 0.0,
+    "tau_max": 0.0,
+    "tau_srodnik": 0.13,
+    "tau_polka": 0.13,
+    "tau_120_pod_osia": -0.14
+   },
+   "tolerancja_proc": 1.0,
+   "bledy_zrodla": {},
+   "status": "zgodny",
+   "uwagi": "",
+   "zrodlo": {
+    "tytul": "D. J. Dunn, Mechanics of Solids, Beams, Tutorial 4: Complementary Shear Stress",
+    "url": "http://www.freestudy.co.uk/statics/beams/beam%20tut4.pdf",
+    "strona": "s. 8-9, Worked Example 3"
+   }
+  },
+  {
+   "id": "DUN-Z2-teowy",
+   "typ": "naprezenia_styczne",
+   "ksztalt": "teowy",
+   "opis": "Teownik o ściankach 12 mm",
+   "dane": {
+    "bf": 80,
+    "hf": 12,
+    "bw": 12,
+    "h": 100,
+    "V_kN": 80
+   },
+   "wspolczynniki": {},
+   "wynik_zrodla": {
+    "tau_max": 94.3,
+    "tau_srodnik": 86,
+    "tau_polka": 12.9
+   },
+   "obliczenie_wlasne": {
+    "tau_max": 94.3141,
+    "tau_srodnik": 85.9525,
+    "tau_polka": 12.8929
+   },
+   "odchylka_proc": {
+    "tau_max": 0.01,
+    "tau_srodnik": -0.06,
+    "tau_polka": -0.06
+   },
+   "tolerancja_proc": 1.0,
+   "bledy_zrodla": {},
+   "status": "zgodny",
+   "uwagi": "",
+   "zrodlo": {
+    "tytul": "D. J. Dunn, Mechanics of Solids, Beams, Tutorial 4: Complementary Shear Stress",
+    "url": "http://www.freestudy.co.uk/statics/beams/beam%20tut4.pdf",
+    "strona": "s. 10, Self Assessment 1.2"
+   }
+  },
+  {
+   "id": "IGN-8.9-teowy",
+   "typ": "naprezenia_styczne",
+   "ksztalt": "teowy",
+   "opis": "Teownik 150x50 + 50x150",
+   "dane": {
+    "bf": 150,
+    "hf": 50,
+    "bw": 50,
+    "h": 200,
+    "V_kN": 100
+   },
+   "wspolczynniki": {},
+   "wynik_zrodla": {
+    "yc": 125,
+    "I": 53125000.0,
+    "tau_max": 14.71,
+    "tau_polka": 4.71,
+    "tau_srodnik": 14.12
+   },
+   "obliczenie_wlasne": {
+    "yc": 125.0,
+    "I": 53125000.0,
+    "tau_max": 14.7059,
+    "tau_polka": 4.70588,
+    "tau_srodnik": 14.1176
+   },
+   "odchylka_proc": {
+    "yc": 0.0,
+    "I": 0.0,
+    "tau_max": -0.03,
+    "tau_polka": -0.09,
+    "tau_srodnik": -0.02
+   },
+   "tolerancja_proc": 1.0,
+   "bledy_zrodla": {},
+   "status": "zgodny",
+   "uwagi": "",
+   "zrodlo": {
+    "tytul": "IGNOU, Unit 8: Stress Distribution in Beams",
+    "url": "https://egyankosh.ac.in/bitstream/123456789/29493/1/Unit-8.pdf",
+    "strona": "druk 89-90, Example 8.9"
+   }
+  },
+  {
+   "id": "IGN-Z3-teowy",
+   "typ": "naprezenia_normalne",
+   "ksztalt": "teowy",
+   "opis": "Ten sam teownik, σ na krawędziach",
+   "dane": {
+    "bf": 150,
+    "hf": 50,
+    "bw": 50,
+    "h": 200,
+    "M_kNm": 3
+   },
+   "wspolczynniki": {},
+   "wynik_zrodla": {
+    "sigma_gora": 4.23,
+    "sigma_dol": 7.06
+   },
+   "obliczenie_wlasne": {
+    "sigma_gora": 4.23529,
+    "sigma_dol": 7.05882
+   },
+   "odchylka_proc": {
+    "sigma_gora": 0.13,
+    "sigma_dol": -0.02
+   },
+   "tolerancja_proc": 1.0,
+   "bledy_zrodla": {},
+   "status": "zgodny",
+   "uwagi": "",
+   "zrodlo": {
+    "tytul": "IGNOU, Unit 8: Stress Distribution in Beams",
+    "url": "https://egyankosh.ac.in/bitstream/123456789/29493/1/Unit-8.pdf",
+    "strona": "druk 74 i 92, SAQ 3"
+   }
+  },
+  {
+   "id": "IGN-Z10-dwuteowy",
+   "typ": "naprezenia_styczne",
+   "ksztalt": "dwuteowy",
+   "opis": "Dwuteownik symetryczny",
+   "dane": {
+    "bg": 120,
+    "hg": 20,
+    "bw": 20,
+    "bd": 120,
+    "hd": 20,
+    "h": 240,
+    "V_kN": 200
+   },
+   "wspolczynniki": {},
+   "wynik_zrodla": {
+    "tau_max": 50.86
+   },
+   "obliczenie_wlasne": {
+    "tau_max": 50.8569
+   },
+   "odchylka_proc": {
+    "tau_max": -0.01
+   },
+   "tolerancja_proc": 1.0,
+   "bledy_zrodla": {},
+   "status": "zgodny",
+   "uwagi": "",
+   "zrodlo": {
+    "tytul": "IGNOU, Unit 8: Stress Distribution in Beams",
+    "url": "https://egyankosh.ac.in/bitstream/123456789/29493/1/Unit-8.pdf",
+    "strona": "druk 90 i 93, SAQ 10"
+   }
+  },
+  {
+   "id": "IGN-8.3-dwuteowy",
+   "typ": "naprezenia_normalne",
+   "ksztalt": "dwuteowy",
+   "opis": "Dwuteownik niesymetryczny z szerszą półką dolną",
+   "dane": {
+    "bg": 60,
+    "hg": 20,
+    "bw": 20,
+    "bd": 100,
+    "hd": 20,
+    "h": 140,
+    "M_kNm": 2.5
+   },
+   "wspolczynniki": {},
+   "wynik_zrodla": {
+    "yc": 60.8,
+    "I": 12850400.0,
+    "sigma_max": 15.41
+   },
+   "obliczenie_wlasne": {
+    "yc": 60.7692,
+    "I": 12850300.0,
+    "sigma_max": 15.4142
+   },
+   "odchylka_proc": {
+    "yc": -0.05,
+    "I": -0.0,
+    "sigma_max": 0.03
+   },
+   "tolerancja_proc": 1.0,
+   "bledy_zrodla": {},
+   "status": "zgodny",
+   "uwagi": "",
+   "zrodlo": {
+    "tytul": "IGNOU, Unit 8: Stress Distribution in Beams",
+    "url": "https://egyankosh.ac.in/bitstream/123456789/29493/1/Unit-8.pdf",
+    "strona": "druk 74, rys. 8.5"
+   }
+  },
+  {
+   "id": "IGN-8.10-trojkat",
+   "typ": "naprezenia_styczne",
+   "ksztalt": "trapezowy",
+   "opis": "Trójkąt, czyli trapez o górnej szerokości 0. Największe τ leży w połowie wysokości, nie na osi ciężkości",
+   "dane": {
+    "b_dol": 120,
+    "b_gora": 0,
+    "h": 80,
+    "V_kN": 3
+   },
+   "wspolczynniki": {},
+   "wynik_zrodla": {
+    "tau_max": 0.9375,
+    "tau_os": 0.8333333333333334,
+    "y_tau_max": 40
+   },
+   "obliczenie_wlasne": {
+    "tau_max": 0.9375,
+    "tau_os": 0.833333,
+    "y_tau_max": 40.0
+   },
+   "odchylka_proc": {
+    "tau_max": -0.0,
+    "tau_os": -0.0,
+    "y_tau_max": 0.0
+   },
+   "tolerancja_proc": 1.0,
+   "bledy_zrodla": {},
+   "status": "zgodny",
+   "uwagi": "Źródło podaje wzory 3F/(bh) i 8F/(3bh), liczby z podstawienia danych zadania.",
+   "zrodlo": {
+    "tytul": "IGNOU, Unit 8: Stress Distribution in Beams",
+    "url": "https://egyankosh.ac.in/bitstream/123456789/29493/1/Unit-8.pdf",
+    "strona": "druk 90-91, Example 8.10"
+   }
+  },
+  {
+   "id": "MAT-819-teowy-odwrocony",
+   "typ": "charakterystyki",
+   "ksztalt": "teowy_odwrocony",
+   "opis": "Teownik odwrócony, cale",
+   "dane": {
+    "bf_cal": 8,
+    "hf_cal": 2,
+    "bw_cal": 2,
+    "h_cal": 10
+   },
+   "wspolczynniki": {},
+   "wynik_zrodla": {
+    "A_cal2": 32,
+    "yc_cal": 3.5,
+    "I_cal4": 290.67
+   },
+   "obliczenie_wlasne": {
+    "A_cal2": 32.0,
+    "yc_cal": 3.5,
+    "I_cal4": 290.667
+   },
+   "odchylka_proc": {
+    "A_cal2": 0.0,
+    "yc_cal": 0.0,
+    "I_cal4": -0.0
+   },
+   "tolerancja_proc": 1.0,
+   "bledy_zrodla": {},
+   "status": "zgodny",
+   "uwagi": "",
+   "zrodlo": {
+    "tytul": "MATHalino, Problem 819: Inverted T-section moment of inertia",
+    "url": "https://mathalino.com/reviewer/engineering-mechanics/819-inverted-t-section-moment-inertia",
+    "strona": "Solution 819"
+   }
+  },
+  {
+   "id": "NCD-II-dwuteowy",
+   "typ": "charakterystyki",
+   "ksztalt": "dwuteowy",
+   "opis": "Dźwigar mostowy AASHTO typ II ze skosami półek",
+   "dane": {
+    "b_gora_cal": 12,
+    "h_gora_cal": 6,
+    "skos_gora_cal": 3,
+    "bw_cal": 6,
+    "h_srodnik_cal": 15,
+    "skos_dol_cal": 6,
+    "h_dol_cal": 6,
+    "b_dol_cal": 18
+   },
+   "wspolczynniki": {},
+   "wynik_zrodla": {
+    "A_cal2": 369,
+    "yc_cal": 15.83,
+    "I_cal4": 50979
+   },
+   "obliczenie_wlasne": {
+    "A_cal2": 369.0,
+    "yc_cal": 15.8293,
+    "I_cal4": 50978.7
+   },
+   "odchylka_proc": {
+    "A_cal2": 0.0,
+    "yc_cal": -0.0,
+    "I_cal4": -0.0
+   },
+   "tolerancja_proc": 1.0,
+   "bledy_zrodla": {},
+   "status": "zgodny",
+   "uwagi": "Element sprężony. Tu użyty tylko do sprawdzenia geometrii ze skosami.",
+   "zrodlo": {
+    "tytul": "NCDOT Structure Design Manual, Figure 6-66: Dimensions, Area and Design Data, AASHTO Types II-IV",
+    "url": "https://connect.ncdot.gov/resources/Structures/Structure%20Design%20Manual/FIG066%20Dimensions,%20Area,%20and%20Design%20Data%20for%20Prestressed%20Concrete%20Girders%20AASHTO%20Types%20II%20through%20IV.pdf",
+    "strona": "Figure 6-66"
+   }
+  },
+  {
+   "id": "NCD-III-dwuteowy",
+   "typ": "charakterystyki",
+   "ksztalt": "dwuteowy",
+   "opis": "Dźwigar mostowy AASHTO typ III ze skosami półek",
+   "dane": {
+    "b_gora_cal": 16,
+    "h_gora_cal": 7,
+    "skos_gora_cal": 4.5,
+    "bw_cal": 7,
+    "h_srodnik_cal": 19,
+    "skos_dol_cal": 7.5,
+    "h_dol_cal": 7,
+    "b_dol_cal": 22
+   },
+   "wspolczynniki": {},
+   "wynik_zrodla": {
+    "A_cal2": 559.5,
+    "yc_cal": 20.27,
+    "I_cal4": 125390
+   },
+   "obliczenie_wlasne": {
+    "A_cal2": 559.5,
+    "yc_cal": 20.2735,
+    "I_cal4": 125390.0
+   },
+   "odchylka_proc": {
+    "A_cal2": 0.0,
+    "yc_cal": 0.02,
+    "I_cal4": 0.0
+   },
+   "tolerancja_proc": 1.0,
+   "bledy_zrodla": {},
+   "status": "zgodny",
+   "uwagi": "Element sprężony. Tu użyty tylko do sprawdzenia geometrii ze skosami.",
+   "zrodlo": {
+    "tytul": "NCDOT Structure Design Manual, Figure 6-66: Dimensions, Area and Design Data, AASHTO Types II-IV",
+    "url": "https://connect.ncdot.gov/resources/Structures/Structure%20Design%20Manual/FIG066%20Dimensions,%20Area,%20and%20Design%20Data%20for%20Prestressed%20Concrete%20Girders%20AASHTO%20Types%20II%20through%20IV.pdf",
+    "strona": "Figure 6-66"
+   }
+  },
+  {
+   "id": "NCD-IV-dwuteowy",
+   "typ": "charakterystyki",
+   "ksztalt": "dwuteowy",
+   "opis": "Dźwigar mostowy AASHTO typ IV ze skosami półek",
+   "dane": {
+    "b_gora_cal": 20,
+    "h_gora_cal": 8,
+    "skos_gora_cal": 6,
+    "bw_cal": 8,
+    "h_srodnik_cal": 23,
+    "skos_dol_cal": 9,
+    "h_dol_cal": 8,
+    "b_dol_cal": 26
+   },
+   "wspolczynniki": {},
+   "wynik_zrodla": {
+    "A_cal2": 789,
+    "yc_cal": 24.73,
+    "I_cal4": 260741
+   },
+   "obliczenie_wlasne": {
+    "A_cal2": 789.0,
+    "yc_cal": 24.7338,
+    "I_cal4": 260741.0
+   },
+   "odchylka_proc": {
+    "A_cal2": 0.0,
+    "yc_cal": 0.02,
+    "I_cal4": -0.0
+   },
+   "tolerancja_proc": 1.0,
+   "bledy_zrodla": {},
+   "status": "zgodny",
+   "uwagi": "Element sprężony. Tu użyty tylko do sprawdzenia geometrii ze skosami.",
+   "zrodlo": {
+    "tytul": "NCDOT Structure Design Manual, Figure 6-66: Dimensions, Area and Design Data, AASHTO Types II-IV",
+    "url": "https://connect.ncdot.gov/resources/Structures/Structure%20Design%20Manual/FIG066%20Dimensions,%20Area,%20and%20Design%20Data%20for%20Prestressed%20Concrete%20Girders%20AASHTO%20Types%20II%20through%20IV.pdf",
+    "strona": "Figure 6-66"
+   }
+  },
+  {
+   "id": "CON-SI-dwuteowy",
+   "typ": "charakterystyki",
+   "ksztalt": "dwuteowy",
+   "opis": "Dźwigar dachowy SI/I: pola półek ze skosami",
+   "dane": {
+    "B1": 500,
+    "B2": 500,
+    "H1": 150,
+    "H2": 95,
+    "H4": 190,
+    "H5": 150,
+    "B3": 120
+   },
+   "wspolczynniki": {},
+   "wynik_zrodla": {
+    "A_polka_gorna": 104000.0,
+    "A_polka_dolna": 134000.0
+   },
+   "obliczenie_wlasne": {
+    "A_polka_gorna": 104450.0,
+    "A_polka_dolna": 133900.0
+   },
+   "odchylka_proc": {
+    "A_polka_gorna": 0.43,
+    "A_polka_dolna": -0.07
+   },
+   "tolerancja_proc": 1.0,
+   "bledy_zrodla": {},
+   "status": "zgodny",
+   "uwagi": "Element strunobetonowy.",
+   "zrodlo": {
+    "tytul": "CONSOLIS, Płatwie, dźwigary i belki, Gorzkowice 2008",
+    "url": "https://agluszko.v.prz.edu.pl/download/lzE1MDMwZwaxRxeRIiIUQQKlIIBCotEh4rGykAThcAHiIqSDM_F0MySG1WBig,vuBl0VLRQVPEY5WRI4HxMdUgJDXzsjQQgIBiNNA1JbTWFRGw/platwie_dzwigary_i_belki.pdf",
+    "strona": "druk 7"
+   }
+  },
+  {
+   "id": "ECP-7.2-skrzynka",
+   "typ": "charakterystyki",
+   "ksztalt": "skrzynkowy",
+   "opis": "Skrzynka ze wspornikami płyty górnej",
+   "dane": {
+    "b_gora": 2500,
+    "h_gora": 250,
+    "b_dol": 1500,
+    "h_dol": 300,
+    "tw": 300,
+    "h": 1800
+   },
+   "wspolczynniki": {},
+   "wynik_zrodla": {
+    "A": 1925000.0,
+    "y_od_gory": 809,
+    "I": 718200000000.0,
+    "W_dol": 725000000.0
+   },
+   "obliczenie_wlasne": {
+    "A": 1825000.0,
+    "y_od_gory": 809.247,
+    "I": 718240000000.0,
+    "W_dol": 724943000.0
+   },
+   "odchylka_proc": {
+    "A": -5.19,
+    "y_od_gory": 0.03,
+    "I": 0.01,
+    "W_dol": -0.01
+   },
+   "tolerancja_proc": 1.0,
+   "bledy_zrodla": {
+    "A": "Literówka w nagłówku zadania. Z rysunku wychodzi 1,825 mln mm² i taką wartość źródło podstawia dalej (r² = I/A = 39,35·10⁴ mm² też daje 1,825)."
+   },
+   "status": "blad_w_zrodle",
+   "uwagi": "",
+   "zrodlo": {
+    "tytul": "Eurocode 2 Worked Examples, European Concrete Platform, rev. A 31-03-2017",
+    "url": "https://www.theconcreteinitiative.eu/images/ECP_Documents/Eurocode2_WorkedExamples.pdf",
+    "strona": "druk 103, Example 7.2"
+   }
+  },
+  {
+   "id": "ECP-7.2-zbrojenie-minimalne",
+   "typ": "zbrojenie_minimalne",
+   "ksztalt": "skrzynkowy",
+   "opis": "Zbrojenie minimalne 7.3.2 osobno dla dolnej płyty i jednej ścianki",
+   "dane": {
+    "b_gora": 2500,
+    "h_gora": 250,
+    "b_dol": 1500,
+    "h_dol": 300,
+    "tw": 300,
+    "h": 1800,
+    "fct_eff": 3.8,
+    "sigma_s": 200,
+    "k": 0.65
+   },
+   "wspolczynniki": {},
+   "wynik_zrodla": {
+    "As_plyta_dolna": 4243,
+    "As_scianka": 1123
+   },
+   "obliczenie_wlasne": {
+    "As_plyta_dolna": 4244.49,
+    "As_scianka": 1125.61
+   },
+   "odchylka_proc": {
+    "As_plyta_dolna": 0.04,
+    "As_scianka": 0.23
+   },
+   "tolerancja_proc": 1.0,
+   "bledy_zrodla": {},
+   "status": "zgodny",
+   "uwagi": "Dla ścianki naprężenie średnie jest rozciągające, więc k1·h/h* = 2/3.",
+   "zrodlo": {
+    "tytul": "Eurocode 2 Worked Examples, European Concrete Platform, rev. A 31-03-2017",
+    "url": "https://www.theconcreteinitiative.eu/images/ECP_Documents/Eurocode2_WorkedExamples.pdf",
+    "strona": "druk 103-104, Example 7.2 a)"
+   }
+  },
+  {
+   "id": "ECP-6.6-skrzynka",
+   "typ": "skrecanie_i_scinanie",
+   "ksztalt": "skrzynkowy",
+   "opis": "Skrzynka 1000x1500, ścianki 200/150, V i T razem",
+   "dane": {
+    "b": 1000,
+    "h": 1500,
+    "tw": 200,
+    "t_pozioma": 150,
+    "V_kN": 1300,
+    "T_kNm": 700,
+    "nu_fcd": 10.5,
+    "fyd": 435
+   },
+   "wspolczynniki": {
+    "nu": "0,7(1-fck/250)",
+    "alfa_cc": 0.85,
+    "gamma_c": 1.5
+   },
+   "wynik_zrodla": {
+    "Ak": 1080000,
+    "uk": 4300,
+    "V_scianka_kN": 1087,
+    "VRdmax_scianka_kN": 1417,
+    "cot_theta": 2.14,
+    "Asw_s_pion": 0.865,
+    "Asw_s_poziom": 0.348,
+    "Asl": 6855
+   },
+   "obliczenie_wlasne": {
+    "Ak": 1080000.0,
+    "uk": 4300.0,
+    "V_scianka_kN": 1087.5,
+    "VRdmax_scianka_kN": 1417.5,
+    "cot_theta": 2.1395,
+    "Asw_s_pion": 0.865555,
+    "Asw_s_poziom": 0.348212,
+    "Asl": 6853.86
+   },
+   "odchylka_proc": {
+    "Ak": 0.0,
+    "uk": 0.0,
+    "V_scianka_kN": 0.05,
+    "VRdmax_scianka_kN": 0.04,
+    "cot_theta": -0.02,
+    "Asw_s_pion": 0.06,
+    "Asw_s_poziom": 0.06,
+    "Asl": -0.02
+   },
+   "tolerancja_proc": 1.0,
+   "bledy_zrodla": {},
+   "status": "inna_konwencja",
+   "wynik_wg_normy": {
+    "VRdmax_scianka_kN": 1211.76,
+    "cot_theta": 1.60577,
+    "Asw_s_pion": 1.15325
+   },
+   "uwagi": "Źródło bierze ν = 0,7(1 − fck/250), a norma 0,6. Przykład jest też w przyklady-obliczeniowe.json (ECP-6.6-skrzynka), tu dodano geometrię zastępczą.",
+   "zrodlo": {
+    "tytul": "Eurocode 2 Worked Examples, European Concrete Platform, rev. A 31-03-2017",
+    "url": "https://www.theconcreteinitiative.eu/images/ECP_Documents/Eurocode2_WorkedExamples.pdf",
+    "strona": "druk 42-43, Example 6.6"
+   }
+  },
+  {
+   "id": "ACI-9.5-geometria",
+   "typ": "przekroj_zastepczy",
+   "ksztalt": "skrzynkowy",
+   "opis": "Skrzynka pomostu kolejki, ścianki pochyłe, wsporniki płyty pominięte",
+   "dane": {
+    "b_gora": 1854,
+    "b_dol": 1791,
+    "h": 1270,
+    "t_min": 178,
+    "c_osi": 66
+   },
+   "wspolczynniki": {},
+   "wynik_zrodla": {
+    "A": 2320000.0,
+    "u": 6185,
+    "tef": 178,
+    "Ak": 1800000.0,
+    "uk": 5486
+   },
+   "obliczenie_wlasne": {
+    "A": 2314580.0,
+    "u": 6185.0,
+    "tef": 178.0,
+    "Ak": 1795790.0,
+    "uk": 5473.0
+   },
+   "odchylka_proc": {
+    "A": -0.23,
+    "u": 0.0,
+    "tef": 0.0,
+    "Ak": -0.23,
+    "uk": -0.24
+   },
+   "tolerancja_proc": 1.0,
+   "bledy_zrodla": {},
+   "status": "zgodny",
+   "uwagi": "",
+   "zrodlo": {
+    "tytul": "ACI 445.1R-12, Report on Torsion in Structural Concrete, 9.5.3 (rozwiązanie wg EC2)",
+    "url": "https://www.concrete.org/Portals/0/Files/PDF/4451R12ed.pdf",
+    "strona": "druk 30-31, 9.5.3.6.1"
+   }
+  },
+  {
+   "id": "ACI-9.5-nosnosc",
+   "typ": "skrecanie_i_scinanie",
+   "ksztalt": "skrzynkowy",
+   "opis": "Ta sama skrzynka: T_Rd,max, V_Rd,max i zbrojenie na skręcanie dla trzech kątów",
+   "dane": {
+    "Ak": 1800000.0,
+    "uk": 5486,
+    "tef": 178,
+    "bw": 470,
+    "z": 910,
+    "nu": 0.48,
+    "fcd": 33.3,
+    "alfa_cw": 1.154,
+    "T_kNm": 705,
+    "V_kN": 1089,
+    "fyd": 365
+   },
+   "wspolczynniki": {
+    "gamma_c": 1.44,
+    "alfa_cw": 1.154
+   },
+   "wynik_zrodla": {
+    "TRdmax_45": 5915,
+    "TRdmax_35": 5559,
+    "TRdmax_22": 4109,
+    "VRdmax_45": 3945,
+    "VRdmax_35": 3707,
+    "VRdmax_22": 2740,
+    "Asw1_s_45": 0.54,
+    "Asl_45": 2943,
+    "Asl_35": 4204,
+    "Asl_22": 7285
+   },
+   "obliczenie_wlasne": {
+    "TRdmax_45": 5909.95,
+    "TRdmax_35": 5553.54,
+    "TRdmax_22": 4105.4,
+    "VRdmax_45": 3944.58,
+    "VRdmax_35": 3706.69,
+    "VRdmax_22": 2740.13,
+    "Asw1_s_45": 0.53653,
+    "Asl_45": 2943.4,
+    "Asl_35": 4203.61,
+    "Asl_22": 7285.18
+   },
+   "odchylka_proc": {
+    "TRdmax_45": -0.09,
+    "TRdmax_35": -0.1,
+    "TRdmax_22": -0.09,
+    "VRdmax_45": -0.01,
+    "VRdmax_35": -0.01,
+    "VRdmax_22": 0.0,
+    "Asw1_s_45": -0.64,
+    "Asl_45": 0.01,
+    "Asl_35": -0.01,
+    "Asl_22": 0.0
+   },
+   "tolerancja_proc": 1.0,
+   "bledy_zrodla": {},
+   "status": "zgodny",
+   "uwagi": "Belka sprężona, stąd α_cw = 1,154. Dla żelbetu α_cw = 1.",
+   "zrodlo": {
+    "tytul": "ACI 445.1R-12, Report on Torsion in Structural Concrete, 9.5.3 (rozwiązanie wg EC2)",
+    "url": "https://www.concrete.org/Portals/0/Files/PDF/4451R12ed.pdf",
+    "strona": "druk 30-32, 9.5.3.6"
+   }
+  },
+  {
+   "id": "SOF-25-skrzynka",
+   "typ": "skrecanie_i_polka",
+   "ksztalt": "skrzynkowy",
+   "opis": "Skrzynka 1600x750: zbrojenie płyty od rozwarstwienia i od skręcania",
+   "dane": {
+    "b": 1600,
+    "h": 750,
+    "hf": 200,
+    "tw": 250,
+    "dF_kN": 352.35,
+    "dx": 1000,
+    "T_kNm": 500,
+    "Ak_zrodla": 975000.0,
+    "cot_theta": 1.75,
+    "fyd": 434.78
+   },
+   "wspolczynniki": {},
+   "wynik_zrodla": {
+    "v_Ed": 1.76,
+    "tau_T": 1.282,
+    "As_V": 4.63,
+    "As_T": 3.36,
+    "As_lewa": 7.99,
+    "As_prawa": 1.27
+   },
+   "obliczenie_wlasne": {
+    "v_Ed": 1.76175,
+    "tau_T": 1.28205,
+    "As_V": 4.63091,
+    "As_T": 3.36998,
+    "As_lewa": 8.0009,
+    "As_prawa": 1.26093
+   },
+   "odchylka_proc": {
+    "v_Ed": 0.1,
+    "tau_T": 0.0,
+    "As_V": 0.02,
+    "As_T": 0.3,
+    "As_lewa": 0.14,
+    "As_prawa": -0.71
+   },
+   "tolerancja_proc": 1.0,
+   "bledy_zrodla": {},
+   "status": "inna_konwencja",
+   "wynik_wg_normy": {
+    "Ak": 742500.0,
+    "tau_T": 1.6835,
+    "As_T": 4.42523
+   },
+   "uwagi": "As w cm² na metr. Źródło bierze A_k = 1,5 × 0,65 m = 0,975 m², czyli linię 50 mm od krawędzi, mimo ścianek 200 i 250 mm. Wg 6.3.2(1) A_k ogranicza oś ścianek rzeczywistych: 1,35 × 0,55 m = 0,7425 m², więc zbrojenia na skręcanie trzeba o 31% więcej.",
+   "zrodlo": {
+    "tytul": "SOFiSTiK Verification Manual 2024, DCE-EN25: Shear between web and flanges of Hollow CS",
+    "url": "https://docs.sofistik.com/2024/en/verification/_static/verification/pdf/dce-en25.pdf",
+    "strona": "s. 8-10"
+   }
+  },
+  {
+   "id": "SOF-10-teowy",
+   "typ": "polka_ze_srodnikiem",
+   "ksztalt": "teowy",
+   "opis": "Teowy 1750/150/400/750: ścinanie na styku półki i środnika",
+   "dane": {
+    "bf": 1750,
+    "hf": 150,
+    "bw": 400,
+    "h": 750,
+    "M_kNm": 697.5,
+    "z": 657,
+    "dx": 1000,
+    "nu_fcd": 10.6275,
+    "cot_theta": 1.619
+   },
+   "wspolczynniki": {
+    "nu": "0,75 (niemiecki NA)",
+    "alfa_cc": 0.85,
+    "gamma_c": 1.5
+   },
+   "wynik_zrodla": {
+    "dF_kN": 409.36,
+    "v_Ed": 2.72,
+    "VRdmax_kN": 712.53
+   },
+   "obliczenie_wlasne": {
+    "dF_kN": 409.491,
+    "v_Ed": 2.72994,
+    "VRdmax_kN": 712.724
+   },
+   "odchylka_proc": {
+    "dF_kN": 0.03,
+    "v_Ed": 0.37,
+    "VRdmax_kN": 0.03
+   },
+   "tolerancja_proc": 1.0,
+   "bledy_zrodla": {},
+   "status": "zgodny",
+   "uwagi": "",
+   "zrodlo": {
+    "tytul": "SOFiSTiK Verification Manual 2024, DCE-EN10: Shear between web and flanges of T-sections",
+    "url": "https://docs.sofistik.com/2024/en/verification/_static/verification/pdf/dce-en10.pdf",
+    "strona": "s. 7-8"
+   }
+  },
+  {
+   "id": "HK-3.16-teowy",
+   "typ": "skrecanie_prostokaty",
+   "ksztalt": "teowy",
+   "opis": "Teowy 1500/400/400/1400: dwa sposoby podziału na prostokąty i rozdział T = 200 kNm",
+   "dane": {
+    "bf": 1500,
+    "hf": 400,
+    "bw": 400,
+    "h": 1400,
+    "T_kNm": 200
+   },
+   "wspolczynniki": {},
+   "wynik_zrodla": {
+    "J_podzial_A": 36992000000.0,
+    "J_podzial_B": 41720000000.0,
+    "T_polka": 124.832,
+    "T_srodnik": 75.168
+   },
+   "obliczenie_wlasne": {
+    "J_podzial_A": 37480300000.0,
+    "J_podzial_B": 42581300000.0,
+    "T_polka": 125.041,
+    "T_srodnik": 74.9595
+   },
+   "odchylka_proc": {
+    "J_podzial_A": 1.32,
+    "J_podzial_B": 2.06,
+    "T_polka": 0.17,
+    "T_srodnik": -0.28
+   },
+   "tolerancja_proc": 2.5,
+   "bledy_zrodla": {},
+   "status": "zgodny",
+   "uwagi": "Źródło interpoluje β liniowo z zaokrąglonej tablicy normy HK (0,27125 dla 3,75), tu β = 0,2773 z szeregu, stąd tolerancja 2,5%. Podział B (półka na całą szerokość) jest sztywniejszy i to on obowiązuje.",
+   "zrodlo": {
+    "tytul": "Hong Kong Housing Authority, Manual for Design and Detailing of Reinforced Concrete to the Code of Practice 2013, Worked Example 3.16",
+    "url": "https://www.housingauthority.gov.hk/common/pdf/business-partnerships/resources/concrete.pdf",
+    "strona": "druk 46-47, Worked Example 3.16"
+   }
+  },
+  {
+   "id": "BE9-4-rura",
+   "typ": "charakterystyki",
+   "ksztalt": "pierscieniowy",
+   "opis": "Rura D = 100, t = 10",
+   "dane": {
+    "D": 100,
+    "t": 10
+   },
+   "wspolczynniki": {},
+   "wynik_zrodla": {
+    "I_cm4": 289.81,
+    "J_cm4": 579.62
+   },
+   "obliczenie_wlasne": {
+    "I_cm4": 289.817,
+    "J_cm4": 579.624
+   },
+   "odchylka_proc": {
+    "I_cm4": 0.0,
+    "J_cm4": 0.0
+   },
+   "tolerancja_proc": 1.0,
+   "bledy_zrodla": {},
+   "status": "zgodny",
+   "uwagi": "",
+   "zrodlo": {
+    "tytul": "SOFiSTiK Verification Manual 2024, BE9: Verification of Beam and Section Types I",
+    "url": "https://docs.sofistik.com/2024/en/verification/_static/verification/pdf/be9.pdf",
+    "strona": "s. 5-6, typ (4)"
+   }
+  },
+  {
+   "id": "BE9-5-teowy",
+   "typ": "skrecanie_J",
+   "ksztalt": "teowy",
+   "opis": "Teownik 100x100x10, ścianki po 10",
+   "dane": {
+    "bf": 100,
+    "hf": 10,
+    "bw": 10,
+    "h": 100
+   },
+   "wspolczynniki": {},
+   "wynik_zrodla": {
+    "I_cm4": 180.0,
+    "J_cm4": 6.37
+   },
+   "obliczenie_wlasne": {
+    "I_cm4": 180.004,
+    "J_cm4": 6.34933
+   },
+   "odchylka_proc": {
+    "I_cm4": 0.0,
+    "J_cm4": -0.32
+   },
+   "tolerancja_proc": 1.0,
+   "bledy_zrodla": {},
+   "status": "zgodny",
+   "uwagi": "",
+   "zrodlo": {
+    "tytul": "SOFiSTiK Verification Manual 2024, BE9: Verification of Beam and Section Types I",
+    "url": "https://docs.sofistik.com/2024/en/verification/_static/verification/pdf/be9.pdf",
+    "strona": "s. 6, typ (5) -poly"
+   }
+  },
+  {
+   "id": "BE9-6-dwuteowy",
+   "typ": "skrecanie_J",
+   "ksztalt": "dwuteowy",
+   "opis": "Dwuteownik 100x100x10",
+   "dane": {
+    "b": 100,
+    "t": 10,
+    "h": 100
+   },
+   "wspolczynniki": {},
+   "wynik_zrodla": {
+    "I_cm4": 449.33,
+    "J_cm4": 9.67
+   },
+   "obliczenie_wlasne": {
+    "I_cm4": 449.333,
+    "J_cm4": 9.5592
+   },
+   "odchylka_proc": {
+    "I_cm4": 0.0,
+    "J_cm4": -1.15
+   },
+   "tolerancja_proc": 1.5,
+   "bledy_zrodla": {},
+   "status": "zgodny",
+   "uwagi": "",
+   "zrodlo": {
+    "tytul": "SOFiSTiK Verification Manual 2024, BE9: Verification of Beam and Section Types I",
+    "url": "https://docs.sofistik.com/2024/en/verification/_static/verification/pdf/be9.pdf",
+    "strona": "s. 6, typ (6) -poly"
+   }
+  },
+  {
+   "id": "BE9-7-skrzynka",
+   "typ": "skrecanie_J",
+   "ksztalt": "skrzynkowy",
+   "opis": "Skrzynka kwadratowa 100x100x10. Bredt i MES",
+   "dane": {
+    "b": 100,
+    "h": 100,
+    "t": 10
+   },
+   "wspolczynniki": {},
+   "wynik_zrodla": {
+    "I_cm4": 492.0,
+    "J_cm4": 772.341,
+    "J_Bredt_cm4": 729.0
+   },
+   "obliczenie_wlasne": {
+    "I_cm4": 492.0,
+    "J_cm4": 771.364,
+    "J_Bredt_cm4": 729.0
+   },
+   "odchylka_proc": {
+    "I_cm4": -0.0,
+    "J_cm4": -0.13,
+    "J_Bredt_cm4": 0.0
+   },
+   "tolerancja_proc": 1.0,
+   "bledy_zrodla": {},
+   "status": "zgodny",
+   "uwagi": "",
+   "zrodlo": {
+    "tytul": "SOFiSTiK Verification Manual 2024, BE9: Verification of Beam and Section Types I",
+    "url": "https://docs.sofistik.com/2024/en/verification/_static/verification/pdf/be9.pdf",
+    "strona": "s. 6, typ (7) -poly, gęsta siatka"
+   }
+  },
+  {
+   "id": "BE9-9-skrzynka",
+   "typ": "skrecanie_J",
+   "ksztalt": "skrzynkowy",
+   "opis": "Skrzynka prostokątna 200x100x10",
+   "dane": {
+    "b": 200,
+    "h": 100,
+    "t": 10
+   },
+   "wspolczynniki": {},
+   "wynik_zrodla": {
+    "I_cm4": 898.67,
+    "J_cm4": 2168.441,
+    "J_Bredt_cm4": 2088.64
+   },
+   "obliczenie_wlasne": {
+    "I_cm4": 898.667,
+    "J_cm4": 2167.15,
+    "J_Bredt_cm4": 2088.64
+   },
+   "odchylka_proc": {
+    "I_cm4": -0.0,
+    "J_cm4": -0.06,
+    "J_Bredt_cm4": 0.0
+   },
+   "tolerancja_proc": 1.0,
+   "bledy_zrodla": {},
+   "status": "zgodny",
+   "uwagi": "Szerokość 200 mm odczytana z I = 898,67 cm⁴, źródło podaje ją tylko na rysunku.",
+   "zrodlo": {
+    "tytul": "SOFiSTiK Verification Manual 2024, BE9: Verification of Beam and Section Types I",
+    "url": "https://docs.sofistik.com/2024/en/verification/_static/verification/pdf/be9.pdf",
+    "strona": "s. 6, typ (9) -poly, gęsta siatka"
+   }
+  }
+ ]
+}

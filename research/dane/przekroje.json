@@ -1,0 +1,1985 @@
+{
+ "meta": {
+  "opis": "Kształty przekrojów belek do programu i porównanie przy tym samym polu betonu i stali. Rozdz. 1-4 raportu 09-przekroje-belek.md.",
+  "jednostki": "mm, mm², mm⁴, MPa, kN, kNm",
+  "data": "2026-12-30",
+  "kolejnosc": "0 = już jest, 1 = pierwszy do wprowadzenia, null = odrzucony"
+ },
+ "zrodlo": "zestawienie własne, źródła przy każdym kształcie",
+ "przekroje": [
+  {
+   "id": "prostokatny",
+   "nazwa": "Prostokątny",
+   "nazwa_en": "rectangular",
+   "kolejnosc": 0,
+   "decyzja": "jest w programie",
+   "material": "zwykły żelbet, w prefabrykacji często sprężony",
+   "zastosowanie": [
+    "belki i podciągi stropowe",
+    "nadproża",
+    "belki prefabrykowane R do ok. 15 m",
+    "belki podsuwnicowe"
+   ],
+   "wymiary": {
+    "b": {
+     "min": 150,
+     "max": 600,
+     "domyslna": 300,
+     "pochodzenie": "katalog 400-600, dolna granica: propozycja autora raportu"
+    },
+    "h": {
+     "min": 200,
+     "max": 1200,
+     "domyslna": 500,
+     "pochodzenie": "katalog 500-1200, dolna granica: propozycja autora raportu"
+    }
+   },
+   "proporcje": "h/b od 1,5 do 3",
+   "zbrojenie": {
+    "prety": "na dole i na górze w narożach strzemienia, przy h > 1 m lub skręcaniu także na bokach co ≤ 350 mm",
+    "strzemiona": "jedno zamknięte, 2 ramiona, przy szerokości ponad min(0,75d; 600) więcej ramion",
+    "polki": null
+   },
+   "ostrzezenia": [],
+   "ilustracja": {
+    "tytul": "CONSOLIS, Płatwie, dźwigary i belki, 2008",
+    "url": "https://agluszko.v.prz.edu.pl/download/lzE1MDMwZwaxRxeRIiIUQQKlIIBCotEh4rGykAThcAHiIqSDM_F0MySG1WBig,vuBl0VLRQVPEY5WRI4HxMdUgJDXzsjQQgIBiNNA1JbTWFRGw/platwie_dzwigary_i_belki.pdf",
+    "gdzie": "druk 3, rys. 1"
+   },
+   "zrodlo": [
+    {
+     "tytul": "CONSOLIS, Płatwie, dźwigary i belki, 2008",
+     "url": "https://agluszko.v.prz.edu.pl/download/lzE1MDMwZwaxRxeRIiIUQQKlIIBCotEh4rGykAThcAHiIqSDM_F0MySG1WBig,vuBl0VLRQVPEY5WRI4HxMdUgJDXzsjQQgIBiNNA1JbTWFRGw/platwie_dzwigary_i_belki.pdf",
+     "gdzie": "druk 3 i 13-14, rys. 5-7"
+    },
+    {
+     "tytul": "SD Żelbet, Belki podsuwnicowe",
+     "url": "https://sdzelbet.pl/oferta/belki-podsuwnicowe/"
+    }
+   ],
+   "domyslny_przekroj": {
+    "wymiary": {
+     "b": 300,
+     "h": 500
+    },
+    "A": 150000,
+    "yc": 250.0,
+    "I": 3125000000.0
+   }
+  },
+  {
+   "id": "teowy",
+   "nazwa": "Teowy",
+   "nazwa_en": "T-beam",
+   "kolejnosc": 0,
+   "decyzja": "jest w programie",
+   "material": "zwykły żelbet, najczęstszy kształt po prostokącie, bo półką jest strop",
+   "zastosowanie": [
+    "belka monolityczna razem z płytą stropu",
+    "żebra stropów",
+    "mosty płytowo-belkowe 10-25 m",
+    "belki podsuwnicowe"
+   ],
+   "wymiary": {
+    "bw": {
+     "min": 150,
+     "max": 500,
+     "domyslna": 250,
+     "pochodzenie": "propozycja autora raportu"
+    },
+    "h": {
+     "min": 300,
+     "max": 1500,
+     "domyslna": 600,
+     "pochodzenie": "propozycja autora raportu"
+    },
+    "bf": {
+     "min": 300,
+     "max": 3000,
+     "domyslna": 1000,
+     "pochodzenie": "5.3.2.1: b_eff liczone, nie wpisywane"
+    },
+    "hf": {
+     "min": 80,
+     "max": 300,
+     "domyslna": 120,
+     "pochodzenie": "propozycja autora raportu"
+    }
+   },
+   "proporcje": "hf/h od 0,15 do 0,3",
+   "zbrojenie": {
+    "prety": "główne w środniku, w półce pręty płyty",
+    "strzemiona": "zamknięte w środniku",
+    "polki": "pręty poprzeczne płyty przechodzą nad środnikiem, ilość z 6.2.4 i ze zginania płyty"
+   },
+   "ostrzezenia": [
+    "Nad podporą półka jest rozciągana: do zginania zostaje sam środnik, a pręty górne wolno rozłożyć na b_eff (9.2.1.2(2))."
+   ],
+   "ilustracja": {
+    "tytul": "FHWA, Post-1945 Highway Bridge Engineering",
+    "url": "https://www.environment.fhwa.dot.gov/env_topics/historic_pres/post1945_engineering/this_bridge.aspx",
+    "gdzie": "this_bridge07.jpg, Reinforced-concrete tee beam"
+   },
+   "zrodlo": [
+    {
+     "tytul": "FHWA, Post-1945 Highway Bridge Engineering",
+     "url": "https://www.environment.fhwa.dot.gov/env_topics/historic_pres/post1945_engineering/this_bridge.aspx",
+     "gdzie": "Reinforced-concrete tee beam: 15-100 stóp"
+    },
+    {
+     "tytul": "Inżynier Budownictwa, Betonowe obiekty mostowe o rozpiętości przęsła do 50 m, cz. I",
+     "url": "https://inzynierbudownictwa.pl/betonowe-obiekty-mostowe-o-rozpietosci-przesla-do-50-m-cz-i/",
+     "gdzie": "mosty belkowe 10-25 m, rozstaw 3-4 m"
+    },
+    {
+     "tytul": "SD Żelbet, Belki podsuwnicowe",
+     "url": "https://sdzelbet.pl/oferta/belki-podsuwnicowe/"
+    }
+   ],
+   "domyslny_przekroj": {
+    "wymiary": {
+     "bw": 250,
+     "h": 600,
+     "bf": 1000,
+     "hf": 120
+    },
+    "A": 240000,
+    "yc": 390.0,
+    "I": 7848000000.0
+   }
+  },
+  {
+   "id": "dwuteowy",
+   "nazwa": "Dwuteowy",
+   "nazwa_en": "I-section",
+   "kolejnosc": 1,
+   "decyzja": "wprowadzić",
+   "material": "zwykle sprężony (dźwigary do 34 m), bywa zwykłym żelbetem w ryglach dachowych",
+   "zastosowanie": [
+    "dźwigary i rygle dachowe hal",
+    "belki stropowe dużych rozpiętości",
+    "prefabrykowane dźwigary mostowe"
+   ],
+   "wymiary": {
+    "bg": {
+     "min": 250,
+     "max": 800,
+     "domyslna": 500,
+     "pochodzenie": "katalog 500"
+    },
+    "hg": {
+     "min": 100,
+     "max": 250,
+     "domyslna": 150,
+     "pochodzenie": "katalog 150 + skos 95"
+    },
+    "bw": {
+     "min": 120,
+     "max": 300,
+     "domyslna": 180,
+     "pochodzenie": "katalog 120 dla sprężonych"
+    },
+    "bd": {
+     "min": 250,
+     "max": 800,
+     "domyslna": 500,
+     "pochodzenie": "katalog 500"
+    },
+    "hd": {
+     "min": 120,
+     "max": 300,
+     "domyslna": 180,
+     "pochodzenie": "katalog 150 + skos 190"
+    },
+    "h": {
+     "min": 500,
+     "max": 2400,
+     "domyslna": 900,
+     "pochodzenie": "katalog 500-2400"
+    }
+   },
+   "proporcje": "bw/bg od 0,2 do 0,4; półki razem 25-40% wysokości",
+   "zbrojenie": {
+    "prety": "główne w półce dolnej na całej jej szerokości, montażowe w półce górnej",
+    "strzemiona": "wąskie w środniku, 2 ramiona, sięgają obu półek",
+    "polki": "osobne zamknięte strzemiona każdej półki, otaczają pręty leżące poza środnikiem"
+   },
+   "ostrzezenia": [
+    "V_Rd,max spada proporcjonalnie do b_w, przy cienkim środniku decyduje zmiażdżenie krzyżulców.",
+    "Skręcanie prawie nic nie wytrzymuje, bo przekrój jest otwarty.",
+    "Katalogi mają skosy półek. Prostokątne półki zaniżają pole i bezwładność.",
+    "Przy małej szerokości półki górnej sprawdź zwichrzenie, 5.9(3).",
+    "Wymiary katalogowe dotyczą głównie belek sprężonych, a program sprężenia nie liczy."
+   ],
+   "ilustracja": {
+    "tytul": "POZBRUK, System prefabrykowanych hal przemysłowych, wyd. 1.0",
+    "url": "https://pozbruk.pl/wp-content/uploads/2025/07/13.-KATALOG-SYSTEM-PREFABRYKOWANYCH-HAL-PRZEMYSLOWYCH.pdf",
+    "gdzie": "druk 4"
+   },
+   "zrodlo": [
+    {
+     "tytul": "SD Żelbet, Rygle dachowe do hal",
+     "url": "https://sdzelbet.pl/oferta/rygle-dachowe-do-hal/",
+     "gdzie": "rygle z betonu zbrojonego: zwykle dwuteowy, teowy lub prostokątny"
+    },
+    {
+     "tytul": "CONSOLIS, Płatwie, dźwigary i belki, 2008",
+     "url": "https://agluszko.v.prz.edu.pl/download/lzE1MDMwZwaxRxeRIiIUQQKlIIBCotEh4rGykAThcAHiIqSDM_F0MySG1WBig,vuBl0VLRQVPEY5WRI4HxMdUgJDXzsjQQgIBiNNA1JbTWFRGw/platwie_dzwigary_i_belki.pdf",
+     "gdzie": "druk 3, 7 i 9"
+    },
+    {
+     "tytul": "POZBRUK, System prefabrykowanych hal przemysłowych, wyd. 1.0",
+     "url": "https://pozbruk.pl/wp-content/uploads/2025/07/13.-KATALOG-SYSTEM-PREFABRYKOWANYCH-HAL-PRZEMYSLOWYCH.pdf",
+     "gdzie": "druk 4-5"
+    }
+   ],
+   "domyslny_przekroj": {
+    "wymiary": {
+     "bg": 500,
+     "hg": 150,
+     "bw": 180,
+     "bd": 500,
+     "hd": 180,
+     "h": 900
+    },
+    "A": 267600,
+    "yc": 439.78,
+    "I": 25367500000.0
+   }
+  },
+  {
+   "id": "teowy_odwrocony",
+   "nazwa": "Teowy odwrócony",
+   "nazwa_en": "inverted T, ledger beam",
+   "kolejnosc": 2,
+   "decyzja": "wprowadzić jako gotowy wybór z układem prętów w półce (geometria już jest: teowy z półką na dole)",
+   "material": "żelbet albo sprężony, producent oferuje oba",
+   "zastosowanie": [
+    "podciąg pod płyty kanałowe lub TT, stropy chowają się w wysokości belki",
+    "oczepy podpór mostów",
+    "belki mostowe Kujan (sprężone)"
+   ],
+   "wymiary": {
+    "bw": {
+     "min": 250,
+     "max": 600,
+     "domyslna": 400,
+     "pochodzenie": "katalog 400-600"
+    },
+    "h": {
+     "min": 400,
+     "max": 1200,
+     "domyslna": 700,
+     "pochodzenie": "katalog 500-1200"
+    },
+    "bf": {
+     "min": 500,
+     "max": 1000,
+     "domyslna": 800,
+     "pochodzenie": "katalog 800-1000"
+    },
+    "hf": {
+     "min": 200,
+     "max": 400,
+     "domyslna": 200,
+     "pochodzenie": "katalog: co najmniej 200"
+    }
+   },
+   "proporcje": "wsporniki po 200 mm z każdej strony",
+   "zbrojenie": {
+    "prety": "główne na dole, także w półkach",
+    "strzemiona": "w środniku na całą wysokość, z dodatkiem na podwieszenie obciążenia",
+    "polki": "zamknięte strzemiona półki albo pręty poprzeczne u góry półki, bo wspornik jest zginany w poprzek"
+   },
+   "ostrzezenia": [
+    "Obciążenie wchodzi w dolną półkę: strzemiona środnika muszą je dodatkowo podwiesić, 6.2.1(9).",
+    "Wspornik półki sprawdza się osobno na zginanie, ścinanie i przebicie.",
+    "Obciążenie z jednej strony (montaż) skręca belkę.",
+    "Zbrojenie minimalne rośnie, bo rozciągana jest szeroka półka."
+   ],
+   "ilustracja": {
+    "tytul": "CONSOLIS, Płatwie, dźwigary i belki, 2008",
+    "url": "https://agluszko.v.prz.edu.pl/download/lzE1MDMwZwaxRxeRIiIUQQKlIIBCotEh4rGykAThcAHiIqSDM_F0MySG1WBig,vuBl0VLRQVPEY5WRI4HxMdUgJDXzsjQQgIBiNNA1JbTWFRGw/platwie_dzwigary_i_belki.pdf",
+    "gdzie": "druk 13, rys. 5"
+   },
+   "zrodlo": [
+    {
+     "tytul": "CONSOLIS, Płatwie, dźwigary i belki, 2008",
+     "url": "https://agluszko.v.prz.edu.pl/download/lzE1MDMwZwaxRxeRIiIUQQKlIIBCotEh4rGykAThcAHiIqSDM_F0MySG1WBig,vuBl0VLRQVPEY5WRI4HxMdUgJDXzsjQQgIBiNNA1JbTWFRGw/platwie_dzwigary_i_belki.pdf",
+     "gdzie": "druk 3 i 13-14, belki RT"
+    },
+    {
+     "tytul": "EN 1992-1-1:2004",
+     "url": "https://www.phd.eng.br/wp-content/uploads/2015/12/en.1992.1.1.2004.pdf",
+     "gdzie": "6.2.1(9)"
+    }
+   ],
+   "domyslny_przekroj": {
+    "wymiary": {
+     "bw": 400,
+     "h": 700,
+     "bf": 800,
+     "hf": 200
+    },
+    "A": 360000,
+    "yc": 294.44,
+    "I": 15588900000.0
+   }
+  },
+  {
+   "id": "skrzynkowy",
+   "nazwa": "Skrzynkowy",
+   "nazwa_en": "box girder",
+   "kolejnosc": 3,
+   "decyzja": "wprowadzić",
+   "material": "dziś prawie zawsze sprężony, dawniej budowany jako zwykły żelbet",
+   "zastosowanie": [
+    "mosty, zwłaszcza w łuku i o dużych rozpiętościach",
+    "elementy silnie skręcane"
+   ],
+   "wymiary": {
+    "b": {
+     "min": 400,
+     "max": 3000,
+     "domyslna": 600,
+     "pochodzenie": "propozycja autora raportu"
+    },
+    "h": {
+     "min": 500,
+     "max": 3000,
+     "domyslna": 800,
+     "pochodzenie": "propozycja autora raportu"
+    },
+    "tw": {
+     "min": 100,
+     "max": 500,
+     "domyslna": 150,
+     "pochodzenie": "propozycja autora raportu, przykłady 200-300"
+    },
+    "tg": {
+     "min": 100,
+     "max": 400,
+     "domyslna": 120,
+     "pochodzenie": "propozycja autora raportu, przykłady 150-250"
+    },
+    "td": {
+     "min": 100,
+     "max": 400,
+     "domyslna": 120,
+     "pochodzenie": "propozycja autora raportu, przykłady 150-300"
+    }
+   },
+   "proporcje": "zwykły żelbet: przęsła 6-30 m, oszczędnie 12-23 m",
+   "zbrojenie": {
+    "prety": "główne w dolnej płycie, reszta rozłożona po obwodzie, pręt w każdym narożu",
+    "strzemiona": "w każdej ściance dwa ramiona (zewnętrzne i wewnętrzne), na skręcanie liczy się zamknięty obwód",
+    "polki": "pręty poprzeczne w obu płytach, zakotwione w ściankach"
+   },
+   "ostrzezenia": [
+    "Ścianka musi zmieścić dwie siatki prętów z otulinami. Poniżej ok. 150 mm to nierealne na budowie.",
+    "t_ef nie może być większe niż rzeczywista ścianka, 6.3.1(4).",
+    "Przy V i T razem sprawdza się najbardziej obciążoną ściankę.",
+    "Dystorsja (zmiana kształtu konturu) i zginanie płyt w poprzek są poza belkowym modelem."
+   ],
+   "ilustracja": {
+    "tytul": "FHWA, Post-1945 Highway Bridge Engineering",
+    "url": "https://www.environment.fhwa.dot.gov/env_topics/historic_pres/post1945_engineering/this_bridge.aspx",
+    "gdzie": "this_bridge05.jpg, Reinforced-concrete box beam"
+   },
+   "zrodlo": [
+    {
+     "tytul": "FHWA, Post-1945 Highway Bridge Engineering",
+     "url": "https://www.environment.fhwa.dot.gov/env_topics/historic_pres/post1945_engineering/this_bridge.aspx",
+     "gdzie": "Reinforced-concrete box beams: 20-100 stóp, najoszczędniej 40-75, wyparte przez sprężone"
+    },
+    {
+     "tytul": "Eurocode 2 Worked Examples, ECP, Example 7.2 i 6.6",
+     "url": "https://www.theconcreteinitiative.eu/images/ECP_Documents/Eurocode2_WorkedExamples.pdf",
+     "gdzie": "druk 42 i 103"
+    }
+   ],
+   "domyslny_przekroj": {
+    "wymiary": {
+     "b": 600,
+     "h": 800,
+     "tw": 150,
+     "tg": 120,
+     "td": 120
+    },
+    "A": 312000,
+    "yc": 400.0,
+    "I": 21209600000.0
+   }
+  },
+  {
+   "id": "katowy",
+   "nazwa": "Kątowy",
+   "nazwa_en": "L-beam, spandrel beam",
+   "kolejnosc": 4,
+   "decyzja": "wprowadzić po dodaniu opcji „bok usztywniony stropem”",
+   "material": "zwykły żelbet i sprężony",
+   "zastosowanie": [
+    "belka krawędziowa stropu",
+    "belka RL z jednostronnym oparciem płyt"
+   ],
+   "wymiary": {
+    "bw": {
+     "min": 250,
+     "max": 600,
+     "domyslna": 300,
+     "pochodzenie": "katalog 400-600"
+    },
+    "h": {
+     "min": 400,
+     "max": 1500,
+     "domyslna": 800,
+     "pochodzenie": "katalog 500-1200"
+    },
+    "bf": {
+     "min": 400,
+     "max": 800,
+     "domyslna": 600,
+     "pochodzenie": "katalog 600-800"
+    },
+    "hf": {
+     "min": 200,
+     "max": 460,
+     "domyslna": 200,
+     "pochodzenie": "katalog ≥ 200, badania PCI 200-460"
+    }
+   },
+   "proporcje": "wspornik 150-250 mm",
+   "zbrojenie": {
+    "prety": "główne na dole, na bokach pręty na skręcanie",
+    "strzemiona": "zamknięte w środniku na V i T, z dodatkiem na podwieszenie",
+    "polki": "pręty wspornika zakotwione w środniku"
+   },
+   "ostrzezenia": [
+    "Bez usztywnienia bocznego belka zgina się ukośnie, a naprężenie w narożu rośnie o kilkadziesiąt procent.",
+    "Obciążenie na wsporniku zawsze skręca belkę.",
+    "W belce monolitycznej półką jest strop i skręcanie bywa tylko skręcaniem zgodności, 6.3.1(2)."
+   ],
+   "ilustracja": {
+    "tytul": "POZBRUK, System prefabrykowanych hal przemysłowych, wyd. 1.0",
+    "url": "https://pozbruk.pl/wp-content/uploads/2025/07/13.-KATALOG-SYSTEM-PREFABRYKOWANYCH-HAL-PRZEMYSLOWYCH.pdf",
+    "gdzie": "druk 4, Belka L"
+   },
+   "zrodlo": [
+    {
+     "tytul": "CONSOLIS, Płatwie, dźwigary i belki, 2008",
+     "url": "https://agluszko.v.prz.edu.pl/download/lzE1MDMwZwaxRxeRIiIUQQKlIIBCotEh4rGykAThcAHiIqSDM_F0MySG1WBig,vuBl0VLRQVPEY5WRI4HxMdUgJDXzsjQQgIBiNNA1JbTWFRGw/platwie_dzwigary_i_belki.pdf",
+     "gdzie": "druk 3 i 13-14, belki RL"
+    },
+    {
+     "tytul": "PCI Journal, March-April 2018, Development of design guidelines for ledges of L-shaped beams",
+     "url": "https://www.pci.org/Common/Uploaded%20files/PCI/Publications/PCI%20Journal/2018/March-April/Development_of_design_guidelines_for_ledges_of_L-shaped_beams.pdf",
+     "gdzie": "zakres badań półek"
+    }
+   ],
+   "domyslny_przekroj": {
+    "wymiary": {
+     "bw": 300,
+     "h": 800,
+     "bf": 600,
+     "hf": 200
+    },
+    "A": 300000,
+    "yc": 340.0,
+    "I": 17320000000.0
+   }
+  },
+  {
+   "id": "trapezowy",
+   "nazwa": "Trapezowy",
+   "nazwa_en": "trapezoidal",
+   "kolejnosc": 5,
+   "decyzja": "wprowadzić",
+   "material": "płatwie zwykle sprężone, w monolicie zwykły żelbet",
+   "zastosowanie": [
+    "płatwie dachowe, skos ułatwia rozformowanie",
+    "belki podwalinowe i podokienne",
+    "zwężające się środniki teowników prefabrykowanych"
+   ],
+   "wymiary": {
+    "bg": {
+     "min": 150,
+     "max": 600,
+     "domyslna": 360,
+     "pochodzenie": "propozycja autora raportu"
+    },
+    "bd": {
+     "min": 120,
+     "max": 600,
+     "domyslna": 240,
+     "pochodzenie": "propozycja autora raportu"
+    },
+    "h": {
+     "min": 300,
+     "max": 1000,
+     "domyslna": 500,
+     "pochodzenie": "płatwie w katalogu 550-800"
+    }
+   },
+   "proporcje": "różnica szerokości 10-35%",
+   "zbrojenie": {
+    "prety": "na dole i na górze, przy pochyłych ściankach położenie z liczy się z szerokości na danej wysokości",
+    "strzemiona": "zamknięte trapezowe, ramiona pochylone jak ścianki",
+    "polki": null
+   },
+   "ostrzezenia": [
+    "b_w to najmniejsza szerokość w strefie rozciąganej (6.2.2) albo między pasami (6.2.3).",
+    "Największe τ nie leży na osi ciężkości."
+   ],
+   "ilustracja": {
+    "tytul": "CONSOLIS, Płatwie, dźwigary i belki, 2008",
+    "url": "https://agluszko.v.prz.edu.pl/download/lzE1MDMwZwaxRxeRIiIUQQKlIIBCotEh4rGykAThcAHiIqSDM_F0MySG1WBig,vuBl0VLRQVPEY5WRI4HxMdUgJDXzsjQQgIBiNNA1JbTWFRGw/platwie_dzwigary_i_belki.pdf",
+    "gdzie": "druk 3, rys. 1, płatwie"
+   },
+   "zrodlo": [
+    {
+     "tytul": "CONSOLIS, Płatwie, dźwigary i belki, 2008",
+     "url": "https://agluszko.v.prz.edu.pl/download/lzE1MDMwZwaxRxeRIiIUQQKlIIBCotEh4rGykAThcAHiIqSDM_F0MySG1WBig,vuBl0VLRQVPEY5WRI4HxMdUgJDXzsjQQgIBiNNA1JbTWFRGw/platwie_dzwigary_i_belki.pdf",
+     "gdzie": "druk 3 i 5"
+    }
+   ],
+   "domyslny_przekroj": {
+    "wymiary": {
+     "bg": 360,
+     "bd": 240,
+     "h": 500
+    },
+    "A": 150000,
+    "yc": 266.67,
+    "I": 3083330000.0
+   }
+  },
+  {
+   "id": "pierscieniowy",
+   "nazwa": "Pierścieniowy",
+   "nazwa_en": "annular, circular hollow",
+   "kolejnosc": 6,
+   "decyzja": "tylko jako ciekawostka w porównaniu, z ostrzeżeniem",
+   "material": "żerdzie i słupy wirowane, zwykle sprężone; jako belka praktycznie nie występuje",
+   "zastosowanie": [
+    "słupy energetyczne i oświetleniowe",
+    "pale rurowe",
+    "kominy i wieże"
+   ],
+   "wymiary": {
+    "D": {
+     "min": 150,
+     "max": 1500,
+     "domyslna": 500,
+     "pochodzenie": "żerdzie 150-308 mm u wierzchołka"
+    },
+    "t": {
+     "min": 50,
+     "max": 300,
+     "domyslna": 120,
+     "pochodzenie": "propozycja autora raportu"
+    }
+   },
+   "proporcje": "brak danych dla belek",
+   "zbrojenie": {
+    "prety": "równo po okręgu, więc część stali leży blisko osi i pracuje słabo",
+    "strzemiona": "spirala lub pierścienie, ramię pracuje pod kątem",
+    "polki": null
+   },
+   "ostrzezenia": [
+    "EC2 nie ma osobnej reguły ścinania dla pierścienia, przyjęcie b_w = 2t to przybliżenie.",
+    "Nie ma osobnych prętów dolnych i górnych, więc pola „dół” i „góra” trzeba zamienić na okrąg."
+   ],
+   "ilustracja": {
+    "tytul": "Betard, Żerdzie wirowane",
+    "url": "https://betard.pl/produkty/zerdzie-wirowane"
+   },
+   "zrodlo": [
+    {
+     "tytul": "Przegląd Budowlany 6/2011, Strunobet-Migacz",
+     "url": "https://www.przegladbudowlany.pl/2011/06/2011-06-PB-22_strunobet.pdf",
+     "gdzie": "długości 9-18 m, średnica u wierzchołka 150-308 mm, zbieżność 15 mm/m"
+    }
+   ],
+   "domyslny_przekroj": {
+    "wymiary": {
+     "D": 500,
+     "t": 120
+    },
+    "A": 143274,
+    "yc": 250.0,
+    "I": 2843880000.0
+   }
+  },
+  {
+   "id": "korytowy",
+   "nazwa": "Korytowy i TT",
+   "nazwa_en": "channel, double tee",
+   "kolejnosc": null,
+   "decyzja": "odrzucić na teraz",
+   "material": "koryta żelbetowe, płyty TT sprężone",
+   "zastosowanie": [
+    "belki korytowe odwadniające dach, do 12 m",
+    "płyty TT stropów"
+   ],
+   "wymiary": {
+    "b": {
+     "min": 500,
+     "max": 500,
+     "domyslna": 500,
+     "pochodzenie": "katalog"
+    },
+    "h": {
+     "min": 600,
+     "max": 600,
+     "domyslna": 600,
+     "pochodzenie": "katalog"
+    }
+   },
+   "proporcje": "",
+   "zbrojenie": {
+    "prety": "w obu środnikach",
+    "strzemiona": "osobne w każdym środniku",
+    "polki": "siatka płyty"
+   },
+   "ostrzezenia": [
+    "Pasy dają te same σ i τ co teownik o b_w równym sumie środników, więc nowy kształt niewiele uczy."
+   ],
+   "ilustracja": {
+    "tytul": "POZBRUK, System prefabrykowanych hal przemysłowych, wyd. 1.0",
+    "url": "https://pozbruk.pl/wp-content/uploads/2025/07/13.-KATALOG-SYSTEM-PREFABRYKOWANYCH-HAL-PRZEMYSLOWYCH.pdf",
+    "gdzie": "druk 6, Żelbetowe belki korytowe"
+   },
+   "zrodlo": [
+    {
+     "tytul": "POZBRUK, System prefabrykowanych hal przemysłowych, wyd. 1.0",
+     "url": "https://pozbruk.pl/wp-content/uploads/2025/07/13.-KATALOG-SYSTEM-PREFABRYKOWANYCH-HAL-PRZEMYSLOWYCH.pdf",
+     "gdzie": "druk 6"
+    }
+   ]
+  }
+ ],
+ "porownanie": {
+  "zrodlo": "obliczenia własne, .tmp/09-przekroje/skrypty/porownanie.py",
+  "zalozenia": {
+   "beton": "C30/37",
+   "stal": "B500",
+   "gamma_c": 1.4,
+   "gamma_s": 1.15,
+   "cot_theta_max": 2.0,
+   "otulina": 30,
+   "strzemiona": "fi 8 co 150, 2 ramiona",
+   "schemat": "belka swobodnie podparta, obciążenie równomierne",
+   "serie": {
+    "6m": {
+     "L": 6,
+     "G": 12,
+     "Q": 12,
+     "n": 4,
+     "fi": 20,
+     "y": 48,
+     "s": 150
+    },
+    "12m": {
+     "L": 12,
+     "G": 15,
+     "Q": 15,
+     "n": 7,
+     "fi": 25,
+     "y": 65,
+     "s": 150
+    }
+   },
+   "ciezar_wlasny": "25 kN/m³, taki sam dla wszystkich, bo pole jest równe",
+   "kombinacje": "nośność 1,35G + 1,5Q; σ i τ dla G + Q; ugięcie dla G + 0,3Q z pełzaniem φ = 2, bez skurczu, 7.4.3",
+   "wysokosc_uzyteczna": "jednakowa, pręty w jednym poziomie. Wyjątek: pierścień, pręty na łuku. W wąskim środniku pręty mogą się nie zmieścić w jednej warstwie.",
+   "opis_pol": {
+    "sigma_dol_I": "σ na dole z przekroju niezarysowanego",
+    "sigma_c_II": "ściskanie betonu w przekroju przez rysę",
+    "sigma_s_II": "rozciąganie stali",
+    "tau_max_I": "największe V·S/(I·b)",
+    "tau_II": "V/(b_w·0,9d)",
+    "VRdmax": "zmiażdżenie przy cot θ = 1",
+    "TRdmax": "zmiażdżenie przy cot θ = 1",
+    "TRd": "z podanymi strzemionami, bez zginania i ścinania, przy zapewnionych prętach podłużnych",
+    "J_num": "J z równania Prandtla",
+    "J_wzor": "J ze wzorów z rozdz. 3",
+    "x_ULS": "oś obojętna w nośności, od góry",
+    "x_II": "oś obojętna po zarysowaniu"
+   }
+  },
+  "serie": {
+   "6m": [
+    {
+     "klucz": "prostokatny",
+     "nazwa": "Prostokątny",
+     "wymiary": "300×500",
+     "A": 150000.0,
+     "yc": 250.0,
+     "I": 3125000000.0,
+     "I_wzgl": 1.0,
+     "W_dol": 12500000.0,
+     "Mcr": 40.443,
+     "sigma_gora_I": -9.5547,
+     "sigma_dol_I": 8.9433,
+     "tau_max_I": 0.8325,
+     "y_tau_max": 250.0,
+     "x_I": 258.26,
+     "x_II": 128.48,
+     "I_II": 1013200000.0,
+     "sigma_c_II": 15.836,
+     "sigma_s_II": 242.86,
+     "tau_II": 0.68215,
+     "d": 452.0,
+     "MRd": 223.1,
+     "x_ULS": 104.99,
+     "z": 408.33,
+     "MEd": 176.68,
+     "wyt_M": 0.79195,
+     "bw": 300,
+     "VRdc": 87.948,
+     "VRds": 237.08,
+     "VRdmax": 690.4,
+     "VRd": 237.08,
+     "VEd": 117.79,
+     "tef": 96.0,
+     "Ak": 82416.0,
+     "uk": 1216.0,
+     "czesci_T": 1,
+     "TRdmax": 89.518,
+     "TRd": 48.031,
+     "J_num": 2816800000.0,
+     "J_wzor": 2816300000.0,
+     "ugiecie": 12.267,
+     "L_250": 24,
+     "ugiecie_I": 7.6519,
+     "b_t": 300,
+     "As_min": 204.24,
+     "As": 1256.6
+    },
+    {
+     "klucz": "trapezowy",
+     "nazwa": "Trapezowy",
+     "wymiary": "góra 360, dół 240, h 500",
+     "A": 150000.0,
+     "yc": 266.67,
+     "I": 3083300000.0,
+     "I_wzgl": 0.98667,
+     "W_dol": 11562000.0,
+     "Mcr": 37.95,
+     "sigma_gora_I": -8.9597,
+     "sigma_dol_I": 9.5309,
+     "tau_max_I": 0.83339,
+     "y_tau_max": 241.75,
+     "x_I": 242.28,
+     "x_II": 120.37,
+     "I_II": 1046800000.0,
+     "sigma_c_II": 14.359,
+     "sigma_s_II": 240.94,
+     "tau_II": 0.85269,
+     "d": 452.0,
+     "MRd": 226.75,
+     "x_ULS": 89.722,
+     "z": 415.03,
+     "MEd": 176.68,
+     "wyt_M": 0.77917,
+     "bw": 240,
+     "VRdc": 75.791,
+     "VRds": 237.08,
+     "VRdmax": 552.32,
+     "VRd": 237.08,
+     "VEd": 117.79,
+     "tef": 96.0,
+     "Ak": 82138.0,
+     "uk": 1220.4,
+     "czesci_T": 1,
+     "TRdmax": 89.216,
+     "TRd": 47.869,
+     "J_num": 2790100000.0,
+     "J_wzor": 2816300000.0,
+     "ugiecie": 11.808,
+     "L_250": 24,
+     "ugiecie_I": 7.4768,
+     "b_t": 240,
+     "As_min": 163.39,
+     "As": 1256.6
+    },
+    {
+     "klucz": "teowy",
+     "nazwa": "Teowy",
+     "wymiary": "bf 700, hf 100, bw 200, h 500",
+     "A": 150000.0,
+     "yc": 316.67,
+     "I": 3458300000.0,
+     "I_wzgl": 1.1067,
+     "W_dol": 10921000.0,
+     "Mcr": 36.966,
+     "sigma_gora_I": -6.2201,
+     "sigma_dol_I": 9.7845,
+     "tau_max_I": 1.207,
+     "y_tau_max": 316.67,
+     "x_I": 194.32,
+     "x_II": 89.086,
+     "I_II": 1173000000.0,
+     "sigma_c_II": 9.4836,
+     "sigma_s_II": 235.31,
+     "tau_II": 1.0232,
+     "d": 452.0,
+     "MRd": 236.73,
+     "x_ULS": 44.994,
+     "z": 433.28,
+     "MEd": 176.68,
+     "wyt_M": 0.74634,
+     "bw": 200,
+     "VRdc": 67.117,
+     "VRds": 237.08,
+     "VRdmax": 460.27,
+     "VRd": 237.08,
+     "VEd": 117.79,
+     "podzial_J": [
+      1122,
+      944
+     ],
+     "TRdmax_warianty": [
+      {
+       "model": "srodnik",
+       "prostokaty": [
+        [
+         200,
+         500
+        ]
+       ],
+       "TRdmax": 45.637
+      },
+      {
+       "model": "podzial",
+       "prostokaty": [
+        [
+         200,
+         500
+        ],
+        [
+         250.0,
+         100
+        ],
+        [
+         250.0,
+         100
+        ]
+       ],
+       "TRdmax": 12.043
+      },
+      {
+       "model": "podzial",
+       "prostokaty": [
+        [
+         200,
+         400
+        ],
+        [
+         700,
+         100
+        ]
+       ],
+       "TRdmax": 11.669
+      }
+     ],
+     "model_T": "srodnik",
+     "tef": 96.0,
+     "Ak": 42016.0,
+     "uk": 1016.0,
+     "czesci_T": 1,
+     "TRdmax": 45.637,
+     "TRd": 24.486,
+     "J_num": 1220300000.0,
+     "J_wzor": 1122100000.0,
+     "ugiecie": 9.8259,
+     "L_250": 24,
+     "ugiecie_I": 6.1803,
+     "b_t": 200,
+     "As_min": 136.16,
+     "As": 1256.6
+    },
+    {
+     "klucz": "teowy_odwrocony",
+     "nazwa": "Teowy odwrócony",
+     "wymiary": "bf 440, hf 150, bw 240, h 500",
+     "A": 150000.0,
+     "yc": 215.0,
+     "I": 3291200000.0,
+     "I_wzgl": 1.0532,
+     "W_dol": 15308000.0,
+     "Mcr": 48.175,
+     "sigma_gora_I": -10.525,
+     "sigma_dol_I": 7.5079,
+     "tau_max_I": 1.0273,
+     "y_tau_max": 215.0,
+     "x_I": 291.83,
+     "x_II": 140.87,
+     "I_II": 964550000.0,
+     "sigma_c_II": 18.238,
+     "sigma_s_II": 245.34,
+     "tau_II": 0.85269,
+     "d": 452.0,
+     "MRd": 217.13,
+     "x_ULS": 131.23,
+     "z": 397.41,
+     "MEd": 176.68,
+     "wyt_M": 0.81371,
+     "bw": 240,
+     "VRdc": 75.791,
+     "VRds": 237.08,
+     "VRdmax": 552.32,
+     "VRd": 237.08,
+     "VEd": 117.79,
+     "podzial_J": [
+      1668,
+      1319
+     ],
+     "TRdmax_warianty": [
+      {
+       "model": "srodnik",
+       "prostokaty": [
+        [
+         240,
+         500
+        ]
+       ],
+       "TRdmax": 63.189
+      },
+      {
+       "model": "podzial",
+       "prostokaty": [
+        [
+         240,
+         500
+        ],
+        [
+         100.0,
+         150
+        ],
+        [
+         100.0,
+         150
+        ]
+       ],
+       "TRdmax": 13.325
+      },
+      {
+       "model": "podzial",
+       "prostokaty": [
+        [
+         240,
+         350
+        ],
+        [
+         440,
+         150
+        ]
+       ],
+       "TRdmax": 56.333
+      }
+     ],
+     "model_T": "srodnik",
+     "tef": 96.0,
+     "Ak": 58176.0,
+     "uk": 1096.0,
+     "czesci_T": 1,
+     "TRdmax": 63.189,
+     "TRd": 33.904,
+     "J_num": 2020100000.0,
+     "J_wzor": 1667700000.0,
+     "ugiecie": 12.758,
+     "L_250": 24,
+     "ugiecie_I": 7.8094,
+     "b_t": 379.53,
+     "As_min": 258.38,
+     "As": 1256.6
+    },
+    {
+     "klucz": "katowy",
+     "nazwa": "Kątowy (L)",
+     "wymiary": "bf 440, hf 150, bw 240, h 500",
+     "A": 150000.0,
+     "yc": 215.0,
+     "I": 3291200000.0,
+     "I_wzgl": 1.0532,
+     "W_dol": 15308000.0,
+     "Mcr": 48.175,
+     "sigma_gora_I": -10.525,
+     "sigma_dol_I": 7.5079,
+     "tau_max_I": 1.0273,
+     "y_tau_max": 215.0,
+     "x_I": 291.83,
+     "x_II": 140.87,
+     "I_II": 964550000.0,
+     "sigma_c_II": 18.238,
+     "sigma_s_II": 245.34,
+     "tau_II": 0.85269,
+     "d": 452.0,
+     "MRd": 217.13,
+     "x_ULS": 131.23,
+     "z": 397.41,
+     "MEd": 176.68,
+     "wyt_M": 0.81371,
+     "bw": 240,
+     "VRdc": 75.791,
+     "VRds": 237.08,
+     "VRdmax": 552.32,
+     "VRd": 237.08,
+     "VEd": 117.79,
+     "podzial_J": [
+      1731,
+      1319
+     ],
+     "TRdmax_warianty": [
+      {
+       "model": "srodnik",
+       "prostokaty": [
+        [
+         240,
+         500
+        ]
+       ],
+       "TRdmax": 63.189
+      },
+      {
+       "model": "podzial",
+       "prostokaty": [
+        [
+         240,
+         500
+        ],
+        [
+         200,
+         150
+        ]
+       ],
+       "TRdmax": 67.973
+      },
+      {
+       "model": "podzial",
+       "prostokaty": [
+        [
+         240,
+         350
+        ],
+        [
+         440,
+         150
+        ]
+       ],
+       "TRdmax": 56.333
+      }
+     ],
+     "model_T": "podzial",
+     "tef": 96.0,
+     "Ak": 63792.0,
+     "uk": 1412.0,
+     "czesci_T": 2,
+     "TRdmax": 67.973,
+     "TRd": 36.471,
+     "J_num": 1933000000.0,
+     "J_wzor": 1730800000.0,
+     "ugiecie": 12.758,
+     "L_250": 24,
+     "ugiecie_I": 7.8094,
+     "b_t": 379.53,
+     "As_min": 258.38,
+     "As": 1256.6
+    },
+    {
+     "klucz": "dwuteowy",
+     "nazwa": "Dwuteowy",
+     "wymiary": "bf 525, hf 100, bw 150, h 500",
+     "A": 150000.0,
+     "yc": 250.0,
+     "I": 4625000000.0,
+     "I_wzgl": 1.48,
+     "W_dol": 18500000.0,
+     "Mcr": 58.416,
+     "sigma_gora_I": -6.615,
+     "sigma_dol_I": 6.1917,
+     "tau_max_I": 1.4625,
+     "y_tau_max": 250.0,
+     "x_I": 258.26,
+     "x_II": 101.15,
+     "I_II": 1123300000.0,
+     "sigma_c_II": 11.245,
+     "sigma_s_II": 237.57,
+     "tau_II": 1.3643,
+     "d": 452.0,
+     "MRd": 233.32,
+     "x_ULS": 59.993,
+     "z": 427.04,
+     "MEd": 176.68,
+     "wyt_M": 0.75724,
+     "bw": 150,
+     "VRdc": 55.404,
+     "VRds": 237.08,
+     "VRdmax": 345.2,
+     "VRd": 237.08,
+     "VEd": 117.79,
+     "podzial_J": [
+      623,
+      540
+     ],
+     "TRdmax_warianty": [
+      {
+       "model": "srodnik",
+       "prostokaty": [
+        [
+         150,
+         500
+        ]
+       ],
+       "TRdmax": 23.696
+      },
+      {
+       "model": "podzial",
+       "prostokaty": [
+        [
+         150,
+         500
+        ],
+        [
+         187.5,
+         100
+        ],
+        [
+         187.5,
+         100
+        ],
+        [
+         187.5,
+         100
+        ],
+        [
+         187.5,
+         100
+        ]
+       ],
+       "TRdmax": 5.9485
+      },
+      {
+       "model": "podzial",
+       "prostokaty": [
+        [
+         150,
+         300
+        ],
+        [
+         525,
+         100
+        ],
+        [
+         525,
+         100
+        ]
+       ],
+       "TRdmax": 6.5302
+      }
+     ],
+     "model_T": "srodnik",
+     "tef": 96.0,
+     "Ak": 21816.0,
+     "uk": 916.0,
+     "czesci_T": 1,
+     "TRdmax": 23.696,
+     "TRd": 12.714,
+     "J_num": 783190000.0,
+     "J_wzor": 622580000.0,
+     "ugiecie": 9.2704,
+     "L_250": 24,
+     "ugiecie_I": 5.5259,
+     "b_t": 300.0,
+     "As_min": 204.24,
+     "As": 1256.6
+    },
+    {
+     "klucz": "skrzynkowy",
+     "nazwa": "Skrzynkowy",
+     "wymiary": "b 400, h 500, ścianki 100, płyty 125",
+     "A": 150000.0,
+     "yc": 250.0,
+     "I": 3906300000.0,
+     "I_wzgl": 1.25,
+     "W_dol": 15625000.0,
+     "Mcr": 49.804,
+     "sigma_gora_I": -7.7589,
+     "sigma_dol_I": 7.2624,
+     "tau_max_I": 1.1655,
+     "y_tau_max": 250.0,
+     "x_I": 258.26,
+     "x_II": 113.77,
+     "I_II": 1071900000.0,
+     "sigma_c_II": 13.254,
+     "sigma_s_II": 239.99,
+     "tau_II": 1.0232,
+     "d": 452.0,
+     "MRd": 229.06,
+     "x_ULS": 78.741,
+     "z": 419.25,
+     "MEd": 176.68,
+     "wyt_M": 0.77133,
+     "bw": 200,
+     "VRdc": 67.117,
+     "VRds": 237.08,
+     "VRdmax": 460.27,
+     "VRd": 237.08,
+     "VEd": 117.79,
+     "tef": 100,
+     "Ak": 116670.0,
+     "uk": 1377.8,
+     "czesci_T": 1,
+     "TRdmax": 132.0,
+     "TRd": 67.992,
+     "J_num": 5049600000.0,
+     "J_wzor": 4756500000.0,
+     "ugiecie": 10.634,
+     "L_250": 24,
+     "ugiecie_I": 6.3745,
+     "b_t": 300.0,
+     "As_min": 204.24,
+     "As": 1256.6
+    },
+    {
+     "klucz": "pierscieniowy",
+     "nazwa": "Pierścieniowy",
+     "wymiary": "D 500, ścianka 128,5",
+     "A": 149990.0,
+     "yc": 250.0,
+     "I": 2897000000.0,
+     "I_wzgl": 0.92704,
+     "W_dol": 11588000.0,
+     "Mcr": 36.995,
+     "sigma_gora_I": -10.372,
+     "sigma_dol_I": 9.7769,
+     "tau_max_I": 1.0311,
+     "y_tau_max": 250.0,
+     "x_I": 257.38,
+     "x_II": 132.77,
+     "I_II": 856090000.0,
+     "sigma_c_II": 19.367,
+     "sigma_s_II": 264.51,
+     "tau_II": 0.83604,
+     "d": 430.5,
+     "MRd": 203.87,
+     "x_ULS": 115.21,
+     "z": 373.13,
+     "MEd": 176.68,
+     "wyt_M": 0.86664,
+     "bw": 257.0,
+     "VRdc": 77.55,
+     "VRds": 225.8,
+     "VRdmax": 563.31,
+     "VRd": 225.8,
+     "VEd": 117.79,
+     "tef": 125.0,
+     "Ak": 110450.0,
+     "uk": 1178.1,
+     "czesci_T": 1,
+     "TRdmax": 156.2,
+     "TRd": 64.367,
+     "J_num": 5781600000.0,
+     "J_wzor": 5793600000.0,
+     "ugiecie": 14.483,
+     "L_250": 24,
+     "ugiecie_I": 8.4723,
+     "b_t": 299.98,
+     "As_min": 194.51,
+     "As": 1256.6
+    }
+   ],
+   "12m": [
+    {
+     "klucz": "prostokatny",
+     "nazwa": "Prostokątny",
+     "wymiary": "375×800",
+     "A": 300000.0,
+     "yc": 400.0,
+     "I": 16000000000.0,
+     "I_wzgl": 1.0,
+     "W_dol": 40000000.0,
+     "Mcr": 135.55,
+     "sigma_gora_I": -15.82,
+     "sigma_dol_I": 14.424,
+     "tau_max_I": 1.125,
+     "y_tau_max": 400.0,
+     "x_I": 418.46,
+     "x_II": 236.0,
+     "I_II": 6854300000.0,
+     "sigma_c_II": 23.241,
+     "sigma_s_II": 299.3,
+     "tau_II": 0.90703,
+     "d": 735.0,
+     "MRd": 955.34,
+     "x_ULS": 229.66,
+     "z": 639.47,
+     "MEd": 951.75,
+     "wyt_M": 0.99624,
+     "bw": 375,
+     "VRdc": 180.33,
+     "VRds": 385.51,
+     "VRdmax": 1403.3,
+     "VRd": 385.51,
+     "VEd": 317.25,
+     "tef": 127.66,
+     "Ak": 166300.0,
+     "uk": 1839.4,
+     "czesci_T": 1,
+     "TRdmax": 240.2,
+     "TRd": 96.916,
+     "J_num": 9922500000.0,
+     "J_wzor": 9918200000.0,
+     "ugiecie": 44.527,
+     "L_250": 48,
+     "ugiecie_I": 30.891,
+     "b_t": 375,
+     "As_min": 415.14,
+     "As": 3436.1
+    },
+    {
+     "klucz": "trapezowy",
+     "nazwa": "Trapezowy",
+     "wymiary": "góra 450, dół 300, h 800",
+     "A": 300000.0,
+     "yc": 426.67,
+     "I": 15787000000.0,
+     "I_wzgl": 0.98667,
+     "W_dol": 37000000.0,
+     "Mcr": 127.82,
+     "sigma_gora_I": -14.789,
+     "sigma_dol_I": 15.296,
+     "tau_max_I": 1.1262,
+     "y_tau_max": 386.8,
+     "x_I": 393.26,
+     "x_II": 221.91,
+     "I_II": 7111000000.0,
+     "sigma_c_II": 21.064,
+     "sigma_s_II": 296.65,
+     "tau_II": 1.1338,
+     "d": 735.0,
+     "MRd": 976.49,
+     "x_ULS": 198.19,
+     "z": 653.63,
+     "MEd": 951.75,
+     "wyt_M": 0.97466,
+     "bw": 300,
+     "VRdc": 155.4,
+     "VRds": 385.51,
+     "VRdmax": 1122.7,
+     "VRd": 385.51,
+     "VEd": 317.25,
+     "tef": 127.28,
+     "Ak": 166270.0,
+     "uk": 1845.7,
+     "czesci_T": 1,
+     "TRdmax": 239.44,
+     "TRd": 96.901,
+     "J_num": 9878800000.0,
+     "J_wzor": 9918200000.0,
+     "ugiecie": 42.287,
+     "L_250": 48,
+     "ugiecie_I": 29.91,
+     "b_t": 300,
+     "As_min": 332.11,
+     "As": 3436.1
+    },
+    {
+     "klucz": "teowy",
+     "nazwa": "Teowy",
+     "wymiary": "bf 1050, hf 125, bw 250, h 800",
+     "A": 300000.0,
+     "yc": 512.5,
+     "I": 18391000000.0,
+     "I_wzgl": 1.1494,
+     "W_dol": 35884000.0,
+     "Mcr": 128.84,
+     "sigma_gora_I": -9.7096,
+     "sigma_dol_I": 15.174,
+     "tau_max_I": 1.6067,
+     "y_tau_max": 512.5,
+     "x_I": 312.16,
+     "x_II": 154.28,
+     "I_II": 8336500000.0,
+     "sigma_c_II": 12.492,
+     "sigma_s_II": 286.39,
+     "tau_II": 1.3605,
+     "d": 735.0,
+     "MRd": 1047.1,
+     "x_ULS": 82.021,
+     "z": 700.88,
+     "MEd": 951.75,
+     "wyt_M": 0.90895,
+     "bw": 250,
+     "VRdc": 137.62,
+     "VRds": 385.51,
+     "VRdmax": 935.55,
+     "VRd": 385.51,
+     "VEd": 317.25,
+     "podzial_J": [
+      3764,
+      3328
+     ],
+     "TRdmax_warianty": [
+      {
+       "model": "srodnik",
+       "prostokaty": [
+        [
+         250,
+         800
+        ]
+       ],
+       "TRdmax": 119.02
+      },
+      {
+       "model": "podzial",
+       "prostokaty": [
+        [
+         250,
+         800
+        ],
+        [
+         400.0,
+         125
+        ],
+        [
+         400.0,
+         125
+        ]
+       ],
+       "TRdmax": 133.9
+      },
+      {
+       "model": "podzial",
+       "prostokaty": [
+        [
+         250,
+         675
+        ],
+        [
+         1050,
+         125
+        ]
+       ],
+       "TRdmax": 120.66
+      }
+     ],
+     "model_T": "podzial",
+     "tef": 101.0,
+     "Ak": 118500.0,
+     "uk": 2988.0,
+     "czesci_T": 3,
+     "TRdmax": 133.9,
+     "TRd": 68.285,
+     "J_num": 4009000000.0,
+     "J_wzor": 3764400000.0,
+     "ugiecie": 33.308,
+     "L_250": 48,
+     "ugiecie_I": 23.524,
+     "b_t": 250,
+     "As_min": 276.76,
+     "As": 3436.1
+    },
+    {
+     "klucz": "teowy_odwrocony",
+     "nazwa": "Teowy odwrócony",
+     "wymiary": "bf 600, hf 200, bw 300, h 800",
+     "A": 300000.0,
+     "yc": 340.0,
+     "I": 17320000000.0,
+     "I_wzgl": 1.0825,
+     "W_dol": 50941000.0,
+     "Mcr": 165.58,
+     "sigma_gora_I": -17.271,
+     "sigma_dol_I": 11.808,
+     "tau_max_I": 1.3744,
+     "y_tau_max": 340.0,
+     "x_I": 475.15,
+     "x_II": 257.98,
+     "I_II": 6479200000.0,
+     "sigma_c_II": 26.877,
+     "sigma_s_II": 302.68,
+     "tau_II": 1.1338,
+     "d": 735.0,
+     "MRd": 919.66,
+     "x_ULS": 287.08,
+     "z": 615.59,
+     "MEd": 951.75,
+     "wyt_M": 1.0349,
+     "bw": 300,
+     "VRdc": 155.4,
+     "VRds": 385.51,
+     "VRdmax": 1122.7,
+     "VRd": 385.51,
+     "VEd": 317.25,
+     "podzial_J": [
+      5743,
+      4969
+     ],
+     "TRdmax_warianty": [
+      {
+       "model": "srodnik",
+       "prostokaty": [
+        [
+         300,
+         800
+        ]
+       ],
+       "TRdmax": 162.8
+      },
+      {
+       "model": "podzial",
+       "prostokaty": [
+        [
+         300,
+         800
+        ],
+        [
+         150.0,
+         200
+        ],
+        [
+         150.0,
+         200
+        ]
+       ],
+       "TRdmax": 170.02
+      },
+      {
+       "model": "podzial",
+       "prostokaty": [
+        [
+         300,
+         600
+        ],
+        [
+         600,
+         200
+        ]
+       ],
+       "TRdmax": 152.19
+      }
+     ],
+     "model_T": "podzial",
+     "tef": 109.09,
+     "Ak": 141600.0,
+     "uk": 2355.6,
+     "czesci_T": 3,
+     "TRdmax": 170.02,
+     "TRd": 80.276,
+     "J_num": 6862200000.0,
+     "J_wzor": 5742700000.0,
+     "ugiecie": 48.032,
+     "L_250": 48,
+     "ugiecie_I": 31.615,
+     "b_t": 476.47,
+     "As_min": 527.47,
+     "As": 3436.1
+    },
+    {
+     "klucz": "katowy",
+     "nazwa": "Kątowy (L)",
+     "wymiary": "bf 600, hf 200, bw 300, h 800",
+     "A": 300000.0,
+     "yc": 340.0,
+     "I": 17320000000.0,
+     "I_wzgl": 1.0825,
+     "W_dol": 50941000.0,
+     "Mcr": 165.58,
+     "sigma_gora_I": -17.271,
+     "sigma_dol_I": 11.808,
+     "tau_max_I": 1.3744,
+     "y_tau_max": 340.0,
+     "x_I": 475.15,
+     "x_II": 257.98,
+     "I_II": 6479200000.0,
+     "sigma_c_II": 26.877,
+     "sigma_s_II": 302.68,
+     "tau_II": 1.1338,
+     "d": 735.0,
+     "MRd": 919.66,
+     "x_ULS": 287.08,
+     "z": 615.59,
+     "MEd": 951.75,
+     "wyt_M": 1.0349,
+     "bw": 300,
+     "VRdc": 155.4,
+     "VRds": 385.51,
+     "VRdmax": 1122.7,
+     "VRd": 385.51,
+     "VEd": 317.25,
+     "podzial_J": [
+      5969,
+      4969
+     ],
+     "TRdmax_warianty": [
+      {
+       "model": "srodnik",
+       "prostokaty": [
+        [
+         300,
+         800
+        ]
+       ],
+       "TRdmax": 162.8
+      },
+      {
+       "model": "podzial",
+       "prostokaty": [
+        [
+         300,
+         800
+        ],
+        [
+         300,
+         200
+        ]
+       ],
+       "TRdmax": 176.71
+      },
+      {
+       "model": "podzial",
+       "prostokaty": [
+        [
+         300,
+         600
+        ],
+        [
+         600,
+         200
+        ]
+       ],
+       "TRdmax": 152.19
+      }
+     ],
+     "model_T": "podzial",
+     "tef": 109.09,
+     "Ak": 151600.0,
+     "uk": 2359.6,
+     "czesci_T": 2,
+     "TRdmax": 176.71,
+     "TRd": 83.438,
+     "J_num": 6590600000.0,
+     "J_wzor": 5968900000.0,
+     "ugiecie": 48.032,
+     "L_250": 48,
+     "ugiecie_I": 31.615,
+     "b_t": 476.47,
+     "As_min": 527.47,
+     "As": 3436.1
+    },
+    {
+     "klucz": "dwuteowy",
+     "nazwa": "Dwuteowy",
+     "wymiary": "bf 700, hf 150, bw 180, h 800",
+     "A": 300000.0,
+     "yc": 400.0,
+     "I": 24450000000.0,
+     "I_wzgl": 1.5281,
+     "W_dol": 61125000.0,
+     "Mcr": 199.69,
+     "sigma_gora_I": -10.738,
+     "sigma_dol_I": 9.7906,
+     "tau_max_I": 2.0322,
+     "y_tau_max": 400.0,
+     "x_I": 418.46,
+     "x_II": 183.87,
+     "I_II": 7800700000.0,
+     "sigma_c_II": 15.91,
+     "sigma_s_II": 290.47,
+     "tau_II": 1.8896,
+     "d": 735.0,
+     "MRd": 1021.6,
+     "x_ULS": 123.03,
+     "z": 683.82,
+     "MEd": 951.75,
+     "wyt_M": 0.93162,
+     "bw": 180,
+     "VRdc": 101.33,
+     "VRds": 385.51,
+     "VRdmax": 673.6,
+     "VRd": 385.51,
+     "VEd": 317.25,
+     "podzial_J": [
+      2083,
+      2114
+     ],
+     "TRdmax_warianty": [
+      {
+       "model": "srodnik",
+       "prostokaty": [
+        [
+         180,
+         800
+        ]
+       ],
+       "TRdmax": 63.103
+      },
+      {
+       "model": "podzial",
+       "prostokaty": [
+        [
+         180,
+         800
+        ],
+        [
+         260.0,
+         150
+        ],
+        [
+         260.0,
+         150
+        ],
+        [
+         260.0,
+         150
+        ],
+        [
+         260.0,
+         150
+        ]
+       ],
+       "TRdmax": 98.48
+      },
+      {
+       "model": "podzial",
+       "prostokaty": [
+        [
+         180,
+         500
+        ],
+        [
+         700,
+         150
+        ],
+        [
+         700,
+         150
+        ]
+       ],
+       "TRdmax": 101.31
+      }
+     ],
+     "model_T": "podzial",
+     "tef": 101.0,
+     "Ak": 90223.0,
+     "uk": 3548.0,
+     "czesci_T": 3,
+     "TRdmax": 101.31,
+     "TRd": 51.669,
+     "J_num": 2783000000.0,
+     "J_wzor": 2113800000.0,
+     "ugiecie": 35.788,
+     "L_250": 48,
+     "ugiecie_I": 22.193,
+     "b_t": 375.0,
+     "As_min": 415.14,
+     "As": 3436.1
+    },
+    {
+     "klucz": "dwuteowy_wyzszy",
+     "nazwa": "Dwuteowy wyższy",
+     "wymiary": "bf 520, hf 150, bw 180, h 1100",
+     "A": 300000.0,
+     "yc": 550.0,
+     "I": 43170000000.0,
+     "I_wzgl": 2.6981,
+     "W_dol": 78491000.0,
+     "Mcr": 260.48,
+     "sigma_gora_I": -8.2725,
+     "sigma_dol_I": 7.5059,
+     "tau_max_I": 1.4897,
+     "y_tau_max": 550.0,
+     "x_I": 576.72,
+     "x_II": 265.88,
+     "I_II": 15462000000.0,
+     "sigma_c_II": 11.607,
+     "sigma_s_II": 204.51,
+     "tau_II": 1.3419,
+     "d": 1035.0,
+     "MRd": 1443.7,
+     "x_ULS": 168.18,
+     "z": 966.38,
+     "MEd": 951.75,
+     "wyt_M": 0.65923,
+     "bw": 180,
+     "VRdc": 131.4,
+     "VRds": 542.87,
+     "VRdmax": 948.53,
+     "VRd": 542.87,
+     "VEd": 317.25,
+     "podzial_J": [
+      2281,
+      2292
+     ],
+     "TRdmax_warianty": [
+      {
+       "model": "srodnik",
+       "prostokaty": [
+        [
+         180,
+         1100
+        ]
+       ],
+       "TRdmax": 90.186
+      },
+      {
+       "model": "podzial",
+       "prostokaty": [
+        [
+         180,
+         1100
+        ],
+        [
+         170.0,
+         150
+        ],
+        [
+         170.0,
+         150
+        ],
+        [
+         170.0,
+         150
+        ],
+        [
+         170.0,
+         150
+        ]
+       ],
+       "TRdmax": 97.108
+      },
+      {
+       "model": "podzial",
+       "prostokaty": [
+        [
+         180,
+         800
+        ],
+        [
+         520,
+         150
+        ],
+        [
+         520,
+         150
+        ]
+       ],
+       "TRdmax": 108.36
+      }
+     ],
+     "model_T": "podzial",
+     "tef": 101.0,
+     "Ak": 96283.0,
+     "uk": 3428.0,
+     "czesci_T": 3,
+     "TRdmax": 108.36,
+     "TRd": 55.265,
+     "J_num": 2954500000.0,
+     "J_wzor": 2292000000.0,
+     "ugiecie": 17.817,
+     "L_250": 48,
+     "ugiecie_I": 12.148,
+     "b_t": 272.73,
+     "As_min": 425.15,
+     "As": 3436.1
+    },
+    {
+     "klucz": "skrzynkowy",
+     "nazwa": "Skrzynkowy",
+     "wymiary": "b 600, h 800, ścianki 150, płyty 100",
+     "A": 300000.0,
+     "yc": 400.0,
+     "I": 20200000000.0,
+     "I_wzgl": 1.2625,
+     "W_dol": 50500000.0,
+     "Mcr": 167.43,
+     "sigma_gora_I": -12.807,
+     "sigma_dol_I": 11.677,
+     "tau_max_I": 1.2809,
+     "y_tau_max": 400.0,
+     "x_I": 418.46,
+     "x_II": 206.23,
+     "I_II": 7485900000.0,
+     "sigma_c_II": 18.595,
+     "sigma_s_II": 290.4,
+     "tau_II": 1.1338,
+     "d": 735.0,
+     "MRd": 1007.8,
+     "x_ULS": 164.73,
+     "z": 674.55,
+     "MEd": 951.75,
+     "wyt_M": 0.94443,
+     "bw": 300,
+     "VRdc": 155.4,
+     "VRds": 385.51,
+     "VRdmax": 1122.7,
+     "VRd": 385.51,
+     "VEd": 317.25,
+     "tef": 100,
+     "Ak": 315000,
+     "uk": 2300,
+     "czesci_T": 1,
+     "TRdmax": 356.4,
+     "TRd": 183.58,
+     "J_num": 25048000000.0,
+     "J_wzor": 23524000000.0,
+     "ugiecie": 39.515,
+     "L_250": 48,
+     "ugiecie_I": 25.855,
+     "b_t": 375.0,
+     "As_min": 415.14,
+     "As": 3436.1
+    },
+    {
+     "klucz": "pierscieniowy",
+     "nazwa": "Pierścieniowy",
+     "wymiary": "D 800, ścianka 146",
+     "A": 300010.0,
+     "yc": 400.0,
+     "I": 16839000000.0,
+     "I_wzgl": 1.0525,
+     "W_dol": 42099000.0,
+     "Mcr": 138.96,
+     "sigma_gora_I": -15.297,
+     "sigma_dol_I": 14.069,
+     "tau_max_I": 1.4527,
+     "y_tau_max": 400.0,
+     "x_I": 416.72,
+     "x_II": 224.33,
+     "I_II": 6195700000.0,
+     "sigma_c_II": 24.44,
+     "sigma_s_II": 317.95,
+     "tau_II": 1.2171,
+     "d": 703.47,
+     "MRd": 907.88,
+     "x_ULS": 200.43,
+     "z": 607.7,
+     "MEd": 951.76,
+     "wyt_M": 1.0483,
+     "bw": 292.0,
+     "VRdc": 149.36,
+     "VRds": 368.98,
+     "VRdmax": 1045.8,
+     "VRd": 368.98,
+     "VEd": 317.25,
+     "tef": 146.0,
+     "Ak": 335930.0,
+     "uk": 2054.6,
+     "czesci_T": 1,
+     "TRdmax": 554.91,
+     "TRd": 195.77,
+     "J_num": 33522000000.0,
+     "J_wzor": 33674000000.0,
+     "ugiecie": 48.068,
+     "L_250": 48,
+     "ugiecie_I": 30.987,
+     "b_t": 375.02,
+     "As_min": 397.35,
+     "As": 3436.1
+    }
+   ]
+  }
+ }
+}
