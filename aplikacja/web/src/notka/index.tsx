@@ -6,7 +6,7 @@ import { ChevronDown, X } from 'lucide-react';
 import type { Projekt, Sprawdzenie, WynikAnalizy } from '@strzemie/silnik';
 import { useAnaliza } from '../stan/analiza.ts';
 import { useProjekt } from '../stan/projekt.ts';
-import { Przycisk, Segmenty } from '../ui/index.tsx';
+import { NAKLADKA, Przycisk, Segmenty } from '../ui/index.tsx';
 import { Podsumowanie } from './Podsumowanie.tsx';
 import { Sily } from './Sily.tsx';
 import { Miara, Strony, usePodzial, type Sekcja } from './Strony.tsx';
@@ -52,10 +52,10 @@ function Zawartosc() {
       <header className={css.pasek}>
         <Dialog.Title className={css.tytul}>Notka</Dialog.Title>
         <Popover.Root>
-          <Popover.Trigger render={<Przycisk wariant="cichy">Więcej stron<ChevronDown size={14} aria-hidden /></Przycisk>} />
+          <Popover.Trigger render={<Przycisk wariant="rozwija">Więcej stron<ChevronDown size={16} aria-hidden /></Przycisk>} />
           <Popover.Portal>
-            <Popover.Positioner className={css.warstwa} align="end" sideOffset={6} collisionPadding={8}>
-              <Popover.Popup className={css.wiecej} aria-label="Więcej stron">
+            <Popover.Positioner className={`${NAKLADKA.warstwa} ${css.nakladka}`} align="end" sideOffset={6} collisionPadding={8}>
+              <Popover.Popup className={`${NAKLADKA.menu} ${css.wiecej}`} aria-label="Więcej stron">
                 <WyborZakresu zakres={zakres} onZmiana={ustawZakres} />
                 {wynik.ok && zakres === 'obliczenia' ? <WyborObliczen sprawdzenia={wynik.analiza.sprawdzenia} wybrane={wybrane} onZmiana={ustawWybrane} /> : null}
               </Popover.Popup>
@@ -63,10 +63,10 @@ function Zawartosc() {
           </Popover.Portal>
         </Popover.Root>
         <Przycisk wariant="glowny" onClick={() => window.print()}>Drukuj</Przycisk>
-        <Dialog.Close render={<Przycisk wariant="cichy" aria-label="Zamknij notkę"><X size={18} aria-hidden /></Przycisk>} />
+        <Dialog.Close render={<Przycisk data-ikona="" aria-label="Zamknij notkę"><X size={16} aria-hidden /></Przycisk>} />
       </header>
       <div ref={stol} className={css.stol} tabIndex={0} role="region" aria-label="Podgląd notki">
-        <div className={css.kartki} style={{ zoom: skala }}>
+        <div className={css.kartki} data-rysunek="" style={{ zoom: skala }}>
           <Strony sekcje={sekcje} strony={strony} projekt={projekt.nazwa} data={data} />
         </div>
       </div>

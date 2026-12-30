@@ -8,10 +8,10 @@ Obowiązują w całości, poza zmianami poniżej. Przy sprzeczności wygrywa ten
 | Temat | Decyzja | Powód |
 | --- | --- | --- |
 | Widok startowy | `3D`: sama bryła, bez schematu i bez wykresu | Zleceniodawca stawia bryłę na pierwszym miejscu, a dwa rysunki tej samej belki to tłok. Schemat należy do wykresów, bo dzieli z nimi oś x |
-| Kolory wykresów | M, V, T i ugięcie mają stałe kolory z `tokeny.css`. E_d ciągła w kolorze wielkości, R_d przerywana w `--tekst-2` | Kolor łączy wykres i tabelę przekroju. Zestaw przeszedł test daltonizmu na wszystkich parach |
-| Rozciąganie i ściskanie | `--rozciaganie` pomarańczowy, `--sciskanie` niebieski | Czerwony znaczy tylko przekroczenie |
+| Kolory wykresów | Wszystkie wykresy i mapy na bryle mają jedną rampę `--dane-1` do `--dane-3`. E_d ciągła w `--dane-3`, R_d przerywana w `--tekst-2` | Na każdym wykresie jest jedna wielkość, a nazywa ją tytuł. Drugi kolor niczego by nie dodał, a kazałby szukać legendy |
+| Rozciąganie i ściskanie | `--rozciaganie` pomarańczowy, `--sciskanie` niebieski. Na płaskim rysunku przekroju strefa ma jeden równy odcień, bez gradientu | Czerwony znaczy tylko przekroczenie. Jak bardzo beton pracuje, mówi wykres σ obok |
 | Rzeczy do chwycenia | Tylko one są w kolorze `--chwyt` | Użytkownik od razu widzi, co może ruszyć |
-| Spełnione | Nie ma koloru. Kolor pojawia się dopiero przy granicy i po przekroczeniu | Ekran bez problemów jest spokojny, a czerwony od razu widać |
+| Spełnione | Nie ma koloru, także blisko granicy. Kolor pojawia się dopiero po przekroczeniu | Ekran bez problemów jest spokojny, a czerwony od razu widać. Bliskość granicy pokazuje miara i procent |
 | Zapis | Dzieje się sam, 1,2 s po ostatniej zmianie. Nagłówek pokazuje stan, nie przycisk | Nikt nie traci pracy i nie musi o niej pamiętać |
 | Próba do zniszczenia | Osobny widok, nie dodatek | Pokazuje kolejność: rysa, uplastycznienie, zniszczenie. Pozwala porównać program z badaniem laboratoryjnym |
 | Dobór zbrojenia | Jest, jako podpowiedź przy niespełnionym warunku, z uzasadnieniem. Nigdy nie zmienia belki sam | Projektant go potrzebuje, a student widzi skutek po zastosowaniu i może cofnąć |
@@ -45,7 +45,44 @@ Obowiązują przy każdej zmianie interfejsu, nie tylko przy sprzątaniu.
 2. Remove the 75% of this UI that's agent slop.
 3. Open every page in Chrome and screenshot it. List the 5 biggest hierarchy and density problems first. One spacing scale, one type scale, max 5 color tokens, nothing outside them. No gradients. Screenshot at 1440 and 390, fix what looks off.
 
-Pięć tokenów koloru dotyczy interfejsu. Mapa ciepła, naprężenia i serie wykresów to dane: mają osobne kolory, jak najmniej, i tylko tam gradient ma sens (legenda mapy).
+## Skala wizualna
+
+Wartości stoją tylko w `aplikacja/web/src/styl/tokeny.css`. Test `aplikacja/web/testy/styl.test.ts` zgłasza plik i wiersz, gdy ktoś użyje koloru, odstępu, pisma, grubości albo promienia spoza skali.
+Nowej wartości się nie dodaje. Bierze się najbliższą, a gdy żadna nie pasuje, poprawia się układ.
+
+| Token | Wartość | Do czego |
+| --- | --- | --- |
+| `--tlo` | `#ffffff` | Jedna kartka: ekran, pola, menu, papier |
+| `--tekst` | `#1b2022` | Treść, główny przycisk, tło dymku |
+| `--tekst-2` | `#566064` | Nazwy, jednostki, osie: to, co opisuje treść |
+| `--chwyt` | `#c91190` | Rzecz, którą można chwycić, albo zaznaczona |
+| `--zle` | `#be241f` | Przekroczone, zawsze ze słowem lub liczbą |
+
+Odcień powstaje na miejscu przez `color-mix` z tych tokenów, w trzech krokach: 5% tło wskazanej rzeczy, 15% linia i tor, 50% obwódka pola. Nie dostaje własnej nazwy.
+
+| Dane | Wartość | Do czego |
+| --- | --- | --- |
+| `--dane-1`, `--dane-2`, `--dane-3` | `#cfe3e2`, `#4e9ea6`, `#0c4453` | Od małego do dużego: każda mapa na bryle i każdy wykres |
+| `--sciskanie`, `--rozciaganie` | `#1b6ab6`, `#c77533` | Naprężenia i odkształcenia |
+
+Gradient jest tylko na samej bryle i w legendzie mapy. Róż, czerwień, dwa naprężenia i `--dane-3` rozróżnia się na wszystkich parach także przy daltonizmie (ΔE 8,5 przy progu 8).
+
+| Skala | Wartości | Zasada |
+| --- | --- | --- |
+| Pismo | 13, 16, 28 px, grubość 400 i 600 | 13 opisuje, 16 to treść, 28 ma tylko odpowiedź. Na ekranie jest jedna rzecz w największym rozmiarze |
+| Odstępy | 4, 8, 16, 24, 40 px | 4 i 8 wewnątrz rzeczy, 16 między rzeczami, 24 między grupami i od krawędzi, 40 między częściami strony |
+| Promień | 6 px, a dla uchwytu na bryle pełne koło | Okrągłe jest tylko to, co się chwyta |
+| Cel | 32 px, na dotyku 44 px (`--cel`) | Mniejszy znak dostaje większe pole dotyku, a nie większy rysunek |
+| Pole | 144 px (`--pole`) | Każde pole ma tę samą szerokość, dwa w wierszu dzielą ją na pół, więc wartości stoją w kolumnie |
+
+Rzeczy, które się klika, są cztery i każda wygląda inaczej:
+
+- podkreślony tekst coś robi albo daje się zmienić,
+- ciemny przycisk to jeden główny krok na ekranie,
+- ramka czeka na wpisaną wartość,
+- strzałka w dół coś rozwija.
+
+Wymiary są w `rem`, a progi układu w `em`, więc pismo powiększone w przeglądarce do 200% przełącza układ tak samo jak powiększenie strony. Rysunki SVG i kartki notki mają pismo w pikselach, bo liczą z niego miejsce na podpisy.
 
 ## Układ
 
@@ -66,7 +103,7 @@ Jedno tło na wszystko. Kolumnę od bryły dzieli odstęp, nie linia. Linię ma 
 | Nagłówek | Nazwa, stan zapisu, zakładki, cofnij, `Menu` | Stan zapisu i cofanie pojawiają się po pierwszej zmianie. Projekty, przykłady, notka i strony dodatkowe są w menu |
 | Odpowiedź | Jedno zdanie, po kliknięciu lista warunków | „Nie wytrzyma” mówimy tylko o nośności. Za duże ugięcie to „wytrzyma, ale za bardzo się ugnie”. Klik w warunek prowadzi do jego obliczeń |
 | Dane | Pięć wierszy, otwarta najwyżej jedna rzecz: grupa albo lista warunków | Podkreślona wartość znaczy, że da się ją zmienić. Klik w rzecz na bryle lub schemacie otwiera jej grupę |
-| Bryła | Etykiety obciążeń, uchwyt przekroju, jedna kontrolka z legendą | Obciążenia i podpory przeciąga się wprost, także za etykietę. Mapy, skala ugięcia i kamera są w tej jednej kontrolce |
+| Bryła | Etykiety obciążeń, uchwyt przekroju, jedna kontrolka z legendą | Wartość obciążenia rozłożonego stoi za końcem belki, nie na strzałkach. Gdy dwie się stykają, rozsuwają się, żadna nie znika. Obciążenia i podpory przeciąga się wprost, także za etykietę. Mapy, skala ugięcia i kamera są w tej jednej kontrolce |
 | Panel | Przekrój albo rzeczy dla specjalisty | Wysuwa się z brzegu, kamera odsuwa belkę. Przecięcie belki jest w panelu przekroju |
 
 Od 1100 px panel stoi z prawej, od 768 px pod bryłą. Na telefonie pod bryłą jest jedno miejsce: dane, otwarta grupa albo panel. Zakładki są na dole.
@@ -80,8 +117,8 @@ Tab przechodzi przez etykiety obciążeń i podpór na bryle: strzałki przesuwa
 ## Strony i widoki
 
 1. **3D**: bryła. Nic poza nią.
-2. **Wykresy**: schemat z przeciąganiem, a pod nim M, V, T i ugięcie, z nośnością lub granicą. T tylko przy skręcaniu.
-3. **Obliczenia**: warunki, które dotyczą belki, jeden pod drugim. Po otwarciu wzór, podstawienie, wynik i punkt normy. Warunki konstrukcyjne są zwinięte.
+2. **Wykresy**: schemat z przeciąganiem, a pod nim M, V, T i ugięcie, z nośnością lub granicą. T tylko przy skręcaniu. Wykresy dzielą między siebie całą wysokość okna.
+3. **Obliczenia**: warunki, które dotyczą belki, jeden pod drugim. Po otwarciu z lewej objaśnienie z punktem normy, z prawej wzór, podstawienie i wynik. Warunki konstrukcyjne są zwinięte.
 4. **Próba** (jeszcze pusta): suwak obciążenia od zera do zniszczenia, bryła z rysami, krzywa obciążenie-ugięcie ze zdarzeniami.
 
 Z menu: `Szybki algorytm` (jeszcze pusty): wynik uproszczony obok dokładnego dla bieżącej belki, zestaw przykładów, błąd na przykładach, których algorytm nie widział, czas obliczeń, treść algorytmu.
@@ -104,7 +141,7 @@ Zakres obliczeń, czyli czego program nie sprawdza, stoi tylko w drukowanej notc
 
 | Katalog | Zawartość |
 | --- | --- |
-| `styl/`, `ui/`, `format.ts`, `os-x.ts`, `stan/` | fundament wspólny |
+| `styl/`, `ui/`, `format.ts`, `os-x.ts`, `stan/` | fundament wspólny. Wygląd menu, list, dymków i pól biorą wszyscy z `ui/` (`NAKLADKA`, `POLE`) |
 | `powloka/` | nagłówek, układ, odpowiedź z listą warunków, panel dla specjalisty, spis widoków |
 | `api/` | zapis, projekty, konflikt wersji, powiadomienia |
 | `dane/` | lista danych belki i założenia normowe |

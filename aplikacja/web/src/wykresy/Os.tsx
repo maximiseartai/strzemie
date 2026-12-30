@@ -25,7 +25,7 @@ export function Os({ os, wysokosc }: { os: OsX; wysokosc: number }) {
         <g key={x}>
           <line x1={os.doPx(x)} x2={os.doPx(x)} y1={0} y2={5} />
           {/* Podpis pod znacznikiem kursora byłby ucięty w połowie. */}
-          {Math.abs(os.doPx(x) - kursor) < 36 ? null : <text x={os.doPx(x)} y={wysokosc - 6} textAnchor="middle">{liczba(x, wymiar)}</text>}
+          {Math.abs(os.doPx(x) - kursor) < 40 ? null : <text x={os.doPx(x)} y={wysokosc - 6} textAnchor="middle">{liczba(x, wymiar)}</text>}
         </g>
       ))}
       {kursor < os.doPx(0) + 8 ? null : <text x={os.doPx(0) - 22} y={wysokosc - 6} textAnchor="end">m</text>}

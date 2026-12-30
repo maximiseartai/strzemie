@@ -1,27 +1,5 @@
-/*
- * Kolory map mają po trzy stopnie: jasny, środkowy i ciemny. Legenda miesza je w OKLab tak samo jak shader.
- * Środek skali naprężeń jest prawie kolorem tła, więc beton bez naprężeń znika, a zostaje to, co pracuje.
- */
 .bryla {
-  --mapa-zero: #d3dbda;
-  --mapa-wytezenie-1: #dcebe9;
-  --mapa-wytezenie-2: #4e9ea6;
-  --mapa-wytezenie-3: #07424f;
-  --mapa-ugiecie-1: #e2ece2;
-  --mapa-ugiecie-2: #67ad7d;
-  --mapa-ugiecie-3: #0c4520;
-  --mapa-rysy-1: #e8eae9;
-  --mapa-rysy-2: #8d979c;
-  --mapa-rysy-3: #262e33;
-  --scena-beton: #c6cdca;
-  --scena-rysa: #20272b;
-  --scena-krawedz: #46545a;
-  --scena-stal: #6f7d83;
-  --scena-strzemie: #a9b5b9;
-  --scena-cokol: #aeb7b6;
-
   position: relative;
-  flex: 1 1 auto;
   height: 100%;
   overflow: hidden;
   isolation: isolate;
@@ -55,6 +33,8 @@
   width: 0;
   height: 0;
   pointer-events: none;
+  /* Miejsce zna dopiero pierwsza klatka obrazu. */
+  visibility: hidden;
 }
 .etykiety {
   position: absolute;
@@ -68,41 +48,44 @@
   top: 0;
   left: 0;
   height: 22px;
-  padding: 0 6px;
-  border-radius: var(--r-pole);
-  background: color-mix(in srgb, var(--panel) 84%, transparent);
-  color: var(--chwyt-mocny);
+  padding: 0 var(--o-1);
+  border-radius: var(--r);
+  background: var(--tlo);
+  color: var(--chwyt);
   font-family: var(--kroj-waski);
-  font-size: 14px;
+  font-size: var(--t-2);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   line-height: 22px;
   white-space: nowrap;
+}
+.etykiety[data-waski] .etykieta {
+  font-size: var(--t-1);
 }
 .etykieta:not([data-widoczna], :focus-visible) {
   opacity: 0;
 }
 .etykieta[data-aktywna] {
   z-index: 1;
-  background: var(--chwyt-mocny);
-  color: var(--tekst-na-chwycie);
+  background: var(--chwyt);
+  color: var(--tlo);
 }
 
 .uchwyt {
   position: absolute;
-  top: 8px;
+  top: var(--o-2);
   left: 0;
   display: flex;
   align-items: center;
-  gap: 5px;
+  gap: var(--o-1);
   justify-content: center;
-  min-width: 24px;
-  height: 24px;
-  padding: 0 5px;
-  border-radius: 12px;
+  min-width: 1.5rem;
+  height: 1.5rem;
+  padding: 0 var(--o-1);
+  border-radius: var(--r-chwyt);
   background: var(--chwyt);
-  color: var(--tekst-na-chwycie);
-  font-size: var(--t-s);
+  color: var(--tlo);
+  font-size: var(--t-1);
   font-weight: 600;
   white-space: nowrap;
   cursor: ew-resize;
@@ -111,15 +94,12 @@
   user-select: none;
   -webkit-user-select: none;
   transform: translateX(-50%);
-  transition: background-color 120ms ease;
 }
+/* Pole chwytania ma 44 px, a znak zostaje mały, żeby nie zasłaniał belki. */
 .uchwyt::before {
   position: absolute;
-  inset: -10px -8px;
+  inset: calc((1.5rem - 2.75rem) / 2);
   content: '';
-}
-.uchwyt:active {
-  background: var(--chwyt-mocny);
 }
 /* Miejsce przekroju uchwyt podaje dopiero w użyciu. */
 .uchwyt:not(:hover, :focus, :active) span {
@@ -131,36 +111,22 @@
   right: 0;
   bottom: 0;
   display: flex;
-  gap: var(--o-3);
-  padding: var(--o-3) 20px;
-}
-.ustawienia {
-  display: inline-flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: var(--o-2);
-  height: 32px;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  font-size: var(--t-s);
-  font-weight: 600;
-  white-space: nowrap;
+  justify-content: flex-end;
+  gap: 0 var(--o-3);
+  padding: var(--o-2) var(--brzeg);
+  font-size: var(--t-1);
 }
 .ustawienia span {
-  color: var(--tekst-2);
-  font-weight: 400;
-}
-.ustawienia svg {
   color: var(--tekst-2);
 }
 .legenda {
   display: flex;
   align-items: center;
   gap: var(--o-2);
-  height: 32px;
   color: var(--tekst-2);
   font-family: var(--kroj-waski);
-  font-size: var(--t-s);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
   pointer-events: none;
@@ -168,7 +134,7 @@
 .pasek {
   position: relative;
   display: flex;
-  width: 120px;
+  width: 7.5rem;
   height: 6px;
 }
 .gradient {
@@ -176,133 +142,50 @@
 }
 .ponad {
   flex: 0 0 8px;
-  background: var(--stan-zle);
+  background: var(--zle);
 }
 .znacznik {
   position: absolute;
   top: -4px;
   bottom: -4px;
   width: 2px;
-  margin-left: -1px;
+  transform: translateX(-50%);
   background: var(--tekst);
 }
 
-.warstwa {
-  z-index: 40;
-}
-.menu {
-  padding: var(--o-1);
-  border-radius: 8px;
-  outline: 0;
-  background: var(--pole);
-  box-shadow: var(--cien-2);
-  transform-origin: var(--transform-origin);
-  transition:
-    transform var(--czas-lista) var(--ease-out),
-    opacity var(--czas-lista) var(--ease-out);
-}
-.menu[data-starting-style],
-.menu[data-ending-style] {
-  opacity: 0;
-  transform: scale(0.96);
-}
-.pozycja {
-  position: relative;
-  display: flex;
-  align-items: center;
-  min-height: 32px;
-  padding: 0 var(--o-3) 0 30px;
-  border-radius: var(--r-pole);
-  outline: 0;
-  font-size: var(--t-s);
-  cursor: pointer;
-}
-.pozycja[data-highlighted] {
-  background: var(--panel-2);
-}
-.ptaszek {
-  position: absolute;
-  left: 9px;
-  display: grid;
-}
-.przerwa {
-  height: var(--o-2);
-}
-
-.dymek {
+/* Wygląd dymku jest wspólny, tu tylko miejsce: obok kursora. */
+.dymekSceny {
   position: absolute;
   top: 0;
   left: 0;
   z-index: 5;
   width: max-content;
-  max-width: 264px;
-  padding: 8px 11px 9px;
-  border-radius: 7px;
-  background: var(--tekst);
-  color: var(--panel);
-  font-size: var(--t-s);
-  line-height: 1.4;
-  box-shadow: var(--cien-2);
+  max-width: 17rem;
   pointer-events: none;
-}
-.dymek strong {
-  font-weight: 650;
 }
 .komunikat {
   display: grid;
-  gap: 10px;
-  place-content: center;
+  gap: var(--o-3);
+  align-content: center;
   justify-items: center;
   height: 100%;
-  padding: 24px;
+  padding: var(--o-4);
   text-align: center;
 }
 .komunikat p {
   max-width: 44ch;
-  color: var(--tekst-2);
 }
 
 /* Obok palca dymek zakryłby pół belki. W wąskim oknie leży płasko u góry, a wskazany element ma obrys. */
-@container (max-width: 560px) {
-  .dymek {
-    top: 8px;
-    right: 8px;
-    left: 8px;
+@container (max-width: 35em) {
+  .dymekSceny {
+    right: var(--o-2);
+    left: var(--o-2);
     width: auto;
     max-width: none;
     transform: none !important;
   }
-  .dol {
-    padding: var(--o-2) var(--o-4);
-  }
   .pasek {
-    width: 72px;
-  }
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .uchwyt:hover {
-    background: var(--chwyt-mocny);
-  }
-}
-
-@media (pointer: coarse) {
-  .uchwyt {
-    min-width: 32px;
-    height: 32px;
-    border-radius: 16px;
-  }
-  .ustawienia,
-  .legenda {
-    height: 44px;
-  }
-  .pozycja {
-    min-height: 44px;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .menu[data-starting-style],
-  .menu[data-ending-style] {
-    transform: none;
+    width: 5rem;
   }
 }

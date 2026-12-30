@@ -97,7 +97,7 @@ function Panel({ telefon }: { telefon: boolean }) {
         {tresc === 'przekroj' ? <Przekroj /> : null}
         {tresc === 'specjalista' ? <Specjalista /> : null}
       </div>
-      <Przycisk wariant="cichy" ikona="Zamknij" onClick={zamknijPanel}><X size={16} aria-hidden /></Przycisk>
+      <Przycisk ikona="Zamknij" onClick={zamknijPanel}><X size={16} aria-hidden /></Przycisk>
     </aside>
   );
 }

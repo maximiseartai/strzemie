@@ -7,6 +7,7 @@ import { polozenie, wartosc, zakresPolozenia, type Cel, type KtoraWartosc } from
 import { grot, ksztaltPasma, luk, petlePasma, strzalkiPasma } from './ksztalty.ts';
 import { promienMomentu, tekstWartosci, type Pasmo, type PodpisObciazenia, type Punktowe, type Uklad } from './uklad.ts';
 import type { AdresWartosci, Chwyt } from './useGesty.ts';
+import { PLYTKA } from '../ui/etykiety.ts';
 import css from './schemat.module.css';
 
 export interface Akcje {
@@ -195,7 +196,7 @@ export function Podpisy(props: Props) {
         }}
       >
         <rect className={css.pole} x={lewa - 2} y={p.y - props.pole / 2} width={p.szerokosc + 4} height={props.pole} />
-        <rect className={css.plytka} x={lewa} y={p.y - 7.5} width={p.szerokosc} height={15} rx={4} />
+        <rect className={css.plytka} x={lewa} y={p.y - PLYTKA.wysokosc / 2} width={p.szerokosc} height={PLYTKA.wysokosc} rx={PLYTKA.promien} />
         <text x={p.x} y={p.y + 4.5} textAnchor="middle">
           {p.nazwa ? <tspan className={css.nazwa}>{p.nazwa}</tspan> : null}
           <tspan className={css.wartosc} dx={p.nazwa ? 6 : 0}>{p.wartosc}</tspan>

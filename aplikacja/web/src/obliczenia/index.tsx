@@ -23,9 +23,7 @@ export default function Obliczenia() {
   if (!wynik.ok) {
     return (
       <div className={css.arkusz}>
-        <div className={css.komunikat} role="status">
-          {wynik.uwagi.map((u) => <p key={u.pole + u.tresc}>{u.tresc}</p>)}
-        </div>
+        <p className={css.pusto} role="status">Obliczenia pojawią się, gdy belka da się policzyć.</p>
       </div>
     );
   }
@@ -56,7 +54,7 @@ function Zwiniete({ nazwa, pokaz, children }: { nazwa: string; pokaz: boolean; c
   return (
     <section className={css.grupa}>
       <h3 className={css.tytulGrupy}>
-        <button type="button" aria-expanded={otwarte} onClick={() => ustaw(!otwarte)}>{nazwa}<ChevronDown size={16} className={css.strzalka} aria-hidden /></button>
+        <Przycisk wariant="rozwija" aria-expanded={otwarte} onClick={() => ustaw(!otwarte)}>{nazwa}<ChevronDown size={16} className={css.strzalka} aria-hidden /></Przycisk>
       </h3>
       {otwarte ? children : null}
     </section>

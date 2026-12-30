@@ -1,6 +1,6 @@
 .schemat {
   /* Linia kursora zaczyna się pod rzędem podpisów, żeby nie przecinać liczb. */
-  --kursor-od: 22px;
+  --kursor-od: 24px;
   position: relative;
   user-select: none;
   -webkit-user-select: none;
@@ -10,6 +10,7 @@
   display: block;
   overflow: visible;
   font-family: var(--kroj-waski);
+  font-size: var(--t-1);
   font-variant-numeric: tabular-nums;
   touch-action: pan-y;
 }
@@ -34,31 +35,28 @@
 
 /* Beton i zbrojenie */
 .beton {
-  fill: var(--tlo);
-  stroke: var(--linia-mocna);
+  fill: color-mix(in oklab, var(--tekst) 5%, var(--tlo));
+  stroke: color-mix(in oklab, var(--tekst) 50%, var(--tlo));
 }
 .polka {
-  stroke: var(--linia-mocna);
+  stroke: color-mix(in oklab, var(--tekst) 50%, var(--tlo));
 }
 .strzemie {
   fill: none;
-  stroke: var(--tekst-2);
-  opacity: 0.55;
+  stroke: color-mix(in oklab, var(--tekst) 50%, var(--tlo));
 }
 .pret {
-  stroke: var(--tekst);
+  stroke: var(--tekst-2);
   stroke-linecap: round;
-  opacity: 0.82;
 }
 .strzemie[data-zaznaczone],
 .pret[data-zaznaczone] {
   stroke: var(--chwyt);
-  opacity: 1;
 }
 .zacheta {
   fill: var(--tekst-2);
   font-family: var(--kroj);
-  font-size: 14px;
+  font-size: var(--t-2);
 }
 
 /* Obciążenia */
@@ -99,17 +97,16 @@
 }
 .halo {
   fill: none;
-  stroke: var(--panel);
+  stroke: var(--tlo);
   stroke-width: 6;
-  opacity: 0.75;
 }
 .uchwyt {
-  fill: var(--pole);
+  fill: var(--tlo);
   stroke: var(--chwyt);
   stroke-width: 2;
 }
 .pasmo {
-  fill: var(--chwyt-tlo);
+  fill: color-mix(in oklab, var(--chwyt) 5%, var(--tlo));
   stroke: var(--chwyt);
   stroke-width: 1;
 }
@@ -117,7 +114,6 @@
   fill: none;
   stroke: var(--chwyt);
   stroke-width: 1;
-  opacity: 0.55;
 }
 .kreskaKrawedzi {
   stroke: var(--chwyt);
@@ -167,18 +163,13 @@
 .liniaPodpisu {
   fill: none;
   stroke: var(--chwyt);
-  opacity: 0.45;
 }
 .plytka {
-  fill: var(--pole);
-  stroke: var(--linia);
-}
-.podpis text {
-  font-size: 13px;
+  fill: var(--tlo);
 }
 .wartosc {
-  fill: var(--chwyt-mocny);
-  font-weight: 650;
+  fill: var(--chwyt);
+  font-weight: 600;
 }
 .nazwa {
   fill: var(--tekst-2);
@@ -188,7 +179,7 @@
   stroke: var(--chwyt);
 }
 .podpis[data-zaznaczone] tspan {
-  fill: var(--tekst-na-chwycie);
+  fill: var(--tlo);
 }
 .schemat:not([data-mysz]) .podpis:focus-visible .plytka {
   stroke: var(--tekst);
@@ -197,7 +188,7 @@
 
 /* Podpory i to, co pod belką */
 .symbol {
-  fill: var(--pole);
+  fill: var(--tlo);
   stroke: var(--chwyt);
   stroke-width: 1.75;
   stroke-linejoin: round;
@@ -233,15 +224,13 @@
 }
 .reakcja text {
   fill: var(--tekst);
-  font-size: 12px;
 }
 .litera {
   fill: var(--tekst-2);
-  font-weight: 650;
+  font-weight: 600;
 }
 .opisStrefy {
   fill: var(--tekst-2);
-  font-size: 12px;
   pointer-events: none;
 }
 
@@ -262,11 +251,10 @@
   stroke: var(--tekst);
 }
 .wymiary rect {
-  fill: var(--panel);
+  fill: var(--tlo);
 }
 .wymiary text {
   fill: var(--tekst);
-  font-size: 12px;
   font-weight: 600;
 }
 
@@ -286,13 +274,12 @@
   fill: var(--chwyt);
 }
 .duch text {
-  fill: var(--tekst-na-chwycie);
-  font-size: 13px;
-  font-weight: 550;
+  fill: var(--tlo);
+  font-weight: 600;
 }
 .duch .plus {
   fill: none;
-  stroke: var(--tekst-na-chwycie);
+  stroke: var(--tlo);
   stroke-width: 2;
 }
 
@@ -302,25 +289,26 @@
   z-index: 2;
   display: flex;
   align-items: center;
-  height: 28px;
-  padding: 0 7px;
-  border-radius: var(--r-pole);
-  background: var(--pole);
-  box-shadow: inset 0 0 0 2px var(--chwyt), var(--cien-2);
+  gap: var(--o-1);
+  height: var(--cel);
+  padding: 0 var(--o-2);
+  border-radius: var(--r);
+  background: var(--tlo);
+  box-shadow: inset 0 0 0 2px var(--chwyt), var(--cien);
   font-family: var(--kroj-waski);
-  font-size: var(--t-s);
 }
 .edytor span {
   color: var(--tekst-2);
+  font-size: var(--t-1);
 }
 .edytor .edytorPole {
   flex: 1;
   min-width: 0;
-  padding-right: 4px;
+  padding: 0;
   border: 0;
   outline: 0;
   background: transparent;
-  font-weight: 650;
+  font-weight: 600;
   text-align: right;
 }
 
@@ -345,11 +333,5 @@
   }
   .granica:hover .uchwyt {
     stroke-width: 3;
-  }
-}
-@media (pointer: coarse) {
-  /* Poniżej 16 px Safari na telefonie powiększa stronę po dotknięciu pola. */
-  .edytorPole {
-    font-size: 16px;
   }
 }

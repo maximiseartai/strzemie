@@ -9,8 +9,17 @@ import { Tooltip } from '@base-ui/react/tooltip';
 import { Check, ChevronsUpDown } from 'lucide-react';
 import css from './ui.module.css';
 
+/** Wygląd menu, list i dymków, które moduły składają same z Base UI. */
+export const NAKLADKA = {
+  warstwa: css.warstwa, menu: css.lista, pozycja: css.pozycja, ptaszek: css.ptaszek, przerwa: css.przerwa, dymek: css.dymek,
+} as const;
+
+/** Wygląd pola do wpisywania, dla pól składanych poza tym plikiem. */
+export const POLE = { ramka: css.wejscieRama, wejscie: css.wejscie, jednostka: css.jednostka } as const;
+
 interface PropsPrzycisku extends Omit<ComponentProps<typeof Button>, 'className'> {
-  wariant?: 'zwykly' | 'glowny' | 'cichy';
+  /** `zwykly` to podkreślony tekst, `glowny` jeden najważniejszy krok na ekranie, `rozwija` tekst ze strzałką. */
+  wariant?: 'zwykly' | 'glowny' | 'rozwija';
   /** Przycisk z samą ikoną. Wymaga nazwy dla czytnika i pokazuje ją w dymku. */
   ikona?: string;
 }
@@ -138,15 +147,15 @@ export function Wybor<T extends string>({ nazwa, wartosc, opcje, onZmiana }: Pro
     >
       <Select.Trigger className={css.wybor} aria-label={nazwa}>
         <Select.Value />
-        <Select.Icon><ChevronsUpDown size={14} aria-hidden /></Select.Icon>
+        <Select.Icon><ChevronsUpDown size={16} aria-hidden /></Select.Icon>
       </Select.Trigger>
       <Select.Portal>
         <Select.Positioner className={css.warstwa} sideOffset={4} alignItemWithTrigger={false}>
-          <Select.Popup className={css.lista}>
+          <Select.Popup className={`${css.lista} ${css.listaWyboru}`}>
             {opcje.map((o) => (
               <Select.Item key={o.wartosc} value={o.wartosc} className={css.pozycja}>
-                <Select.ItemIndicator style={{ gridColumn: 1 }}><Check size={14} strokeWidth={2.5} aria-hidden /></Select.ItemIndicator>
-                <Select.ItemText style={{ gridColumn: 2 }}>{o.etykieta}</Select.ItemText>
+                <span className={css.ptaszek}><Select.ItemIndicator><Check size={16} aria-hidden /></Select.ItemIndicator></span>
+                <Select.ItemText>{o.etykieta}</Select.ItemText>
                 {o.opis ? <span className={css.pozycjaOpis}>{o.opis}</span> : null}
               </Select.Item>
             ))}

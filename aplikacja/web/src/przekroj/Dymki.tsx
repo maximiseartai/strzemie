@@ -1,6 +1,7 @@
 /** Objaśnienia pojęć na rysunku. Jeden dymek dla wszystkich pojęć, otwiera się po najechaniu, dotknięciu i z klawiatury. */
 import type { ReactNode } from 'react';
 import { Popover } from '@base-ui/react/popover';
+import { NAKLADKA } from '../ui/index.tsx';
 import css from './przekroj.module.css';
 
 export interface Objasnienie {
@@ -33,9 +34,9 @@ export function Dymki({ uchwyt }: { uchwyt: UchwytDymkow }) {
     <Popover.Root handle={uchwyt}>
       {({ payload }) => (
         <Popover.Portal>
-          <Popover.Positioner className={css.warstwa} side="left" sideOffset={20} collisionPadding={8}>
-            <Popover.Popup className={css.dymek} initialFocus={false}>
-              <Popover.Title className={css.dymekTytul}>{payload?.tytul}</Popover.Title>
+          <Popover.Positioner className={NAKLADKA.warstwa} side="left" sideOffset={20} collisionPadding={8}>
+            <Popover.Popup className={NAKLADKA.dymek} initialFocus={false}>
+              <Popover.Title>{payload?.tytul}</Popover.Title>
               <Popover.Description>{payload?.tresc}</Popover.Description>
             </Popover.Popup>
           </Popover.Positioner>

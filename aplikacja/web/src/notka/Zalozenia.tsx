@@ -115,10 +115,12 @@ export function Wspolczynniki({ projekt }: { projekt: Projekt }) {
 export function Zakres() {
   return (
     <Kawalki>
-      <p>Obliczenia nie obejmują:</p>
-      <dl className={css.pozaZakresem}>
-        {POZA_ZAKRESEM.map((n) => <div key={n.nazwa}><dt>{n.nazwa}</dt><dd>{n.opis}</dd></div>)}
-      </dl>
+      <div className={css.akapity}>
+        <p>Obliczenia nie obejmują:</p>
+        <dl className={css.pozaZakresem}>
+          {POZA_ZAKRESEM.map((n) => <div key={n.nazwa}><dt>{n.nazwa}</dt><dd>{n.opis}</dd></div>)}
+        </dl>
+      </div>
     </Kawalki>
   );
 }

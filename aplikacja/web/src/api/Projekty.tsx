@@ -32,8 +32,8 @@ function Okno({ okno }: { okno: 'projekty' | 'przyklady' | null }) {
   return (
     <Dialog.Popup className={css.okno} data-szerokie={przyklady || undefined}>
       <div className={css.naglowek}>
-        <Dialog.Title className={css.tytul}>{przyklady ? 'Przykładowe belki' : 'Projekty'}</Dialog.Title>
-        <Dialog.Close render={<Przycisk wariant="cichy" aria-label="Zamknij"><X size={16} aria-hidden /></Przycisk>} />
+        <Dialog.Title>{przyklady ? 'Przykładowe belki' : 'Projekty'}</Dialog.Title>
+        <Dialog.Close render={<Przycisk data-ikona="" aria-label="Zamknij"><X size={16} aria-hidden /></Przycisk>} />
       </div>
       {przyklady ? <Galeria otwarty={projekt} onWybierz={(p) => void otworzPrzyklad(p)} /> : <><Lista /><Pliki /></>}
     </Dialog.Popup>
@@ -57,7 +57,7 @@ function Kopia({ onKoniec }: { onKoniec: () => void }) {
         onFocus={(e) => e.currentTarget.select()} onChange={(e) => ustaw(e.target.value)}
       />
       <Przycisk type="submit" wariant="glowny" disabled={nazwa.trim() === ''}>Zapisz kopię</Przycisk>
-      <Przycisk wariant="cichy" onClick={onKoniec}>Anuluj</Przycisk>
+      <Przycisk onClick={onKoniec}>Anuluj</Przycisk>
     </form>
   );
 }
@@ -92,7 +92,7 @@ function Wiersz({ w, otwarty }: { w: WpisListy; otwarty: boolean }) {
         <span className={css.nazwa}>{w.nazwa}</span>
         <span className={css.data}>{otwarty ? 'otwarty' : kiedy(w.zmieniono)}</span>
       </button>
-      <Przycisk wariant="cichy" ikona={`Usuń „${w.nazwa}”`} onClick={() => void usunZListy(w)}><Trash2 size={14} aria-hidden /></Przycisk>
+      <Przycisk ikona={`Usuń „${w.nazwa}”`} onClick={() => void usunZListy(w)}><Trash2 size={16} aria-hidden /></Przycisk>
     </li>
   );
 }

@@ -19,8 +19,9 @@ export interface OsX {
 
 export function utworzOsX(L: number, szerokosc: number): OsX {
   const waski = szerokosc < 560;
-  const lewy = waski ? 40 : 56;
-  const prawy = waski ? 8 : 16;
+  // Na telefonie podpisy osi trzymają taki sam odstęp od krawędzi ekranu jak tytuły.
+  const lewy = waski ? 52 : 40;
+  const prawy = waski ? 16 : 24;
   const dlugosc = Math.max(szerokosc - lewy - prawy, 1);
   return {
     L,

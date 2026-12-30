@@ -8,7 +8,7 @@ import type { Uwaga } from '@strzemie/silnik';
 import { useAnaliza } from '../stan/analiza.ts';
 import { zakonczGest } from '../stan/projekt.ts';
 import { useWidok, zaznacz, type IdGrupy, type Zaznaczenie } from '../stan/widok.ts';
-import { PoleLiczbowe, Przycisk, Wybor } from '../ui/index.tsx';
+import { POLE, PoleLiczbowe, Przycisk, Wybor } from '../ui/index.tsx';
 import { usun, zmienRaz } from './edycja.ts';
 import { grupaPola, rozdzielUwagi } from './uwagi.ts';
 import css from './dane.module.css';
@@ -83,8 +83,8 @@ export function Wiecej({ pola, children }: { pola: readonly string[]; children: 
   const otwarte = chce || pola.some((p) => uwagi.has(p));
   return (
     <Collapsible.Root open={otwarte} onOpenChange={ustaw}>
-      <Collapsible.Trigger className={css.wiecej}>{otwarte ? 'Mniej' : 'Więcej'}</Collapsible.Trigger>
-      <Collapsible.Panel className={css.panelGrupy}>{children}</Collapsible.Panel>
+      <Collapsible.Trigger render={<Przycisk />}>{otwarte ? 'Mniej' : 'Więcej'}</Collapsible.Trigger>
+      <Collapsible.Panel className={css.panelGrupy}><div className={css.wiecejPol}>{children}</div></Collapsible.Panel>
     </Collapsible.Root>
   );
 }
@@ -130,18 +130,15 @@ export function Element({ zaznaczenie, zaznaczony, miejsce, nazwa, opis, pola, u
         <div className={css.szczegoly}>
           {children}
           {usunNazwa === null ? null : (
-            <div className={css.usuwanie}>
-              <Przycisk
-                wariant="cichy"
-                aria-label={usunNazwa}
-                onClick={() => {
-                  zmienRaz((p) => usun(p, zaznaczenie));
-                  zaznacz(null);
-                }}
-              >
-                Usuń
-              </Przycisk>
-            </div>
+            <Przycisk
+              aria-label={usunNazwa}
+              onClick={() => {
+                zmienRaz((p) => usun(p, zaznaczenie));
+                zaznacz(null);
+              }}
+            >
+              Usuń
+            </Przycisk>
           )}
         </div>
       ) : null}
@@ -196,13 +193,13 @@ export function Liczba({ nazwa, jednostka, bezJednostki = false, wartosc, miejsc
       locale="pl-PL"
       format={{ minimumFractionDigits: jednostka === 'm' ? miejsca : 0, maximumFractionDigits: miejsca }}
     >
-      <NumberField.Group className={css.ramka}>
+      <NumberField.Group className={POLE.ramka}>
         <NumberField.Input
-          className={css.wejscie}
+          className={POLE.wejscie}
           aria-label={jednostka ? `${nazwa}, ${jednostka}` : nazwa}
           onFocus={(e) => e.currentTarget.select()}
         />
-        {jednostka && !bezJednostki ? <span className={css.jednostka} aria-hidden>{jednostka}</span> : null}
+        {jednostka && !bezJednostki ? <span className={POLE.jednostka} aria-hidden>{jednostka}</span> : null}
       </NumberField.Group>
     </NumberField.Root>
   );

@@ -39,8 +39,8 @@ export default function Zalozenia() {
     <div key={klucz} className={css.zPowrotem} data-pole={pole} data-zmienione={zmienione.has(klucz) || undefined}>
       {tresc}
       {zmienione.has(klucz) ? (
-        <Przycisk wariant="cichy" ikona={`Wróć do wartości domyślnej: ${domyslna(klucz)}`} onClick={() => zmien({ [klucz]: PARAMETRY_PL[klucz] })}>
-          <RotateCcw size={14} aria-hidden />
+        <Przycisk ikona={`Wróć do wartości domyślnej: ${domyslna(klucz)}`} onClick={() => zmien({ [klucz]: PARAMETRY_PL[klucz] })}>
+          <RotateCcw size={16} aria-hidden />
         </Przycisk>
       ) : null}
     </div>
@@ -63,7 +63,7 @@ export default function Zalozenia() {
       {powrot('cotTheta', 'wybor', (
         <PoleWyboru
           nazwa="Kąt krzyżulców" wartosc={p.cotTheta === null ? 'auto' : 'staly'}
-          opcje={[{ wartosc: 'auto', etykieta: 'Najkorzystniejszy' }, { wartosc: 'staly', etykieta: 'Ustalony' }]}
+          opcje={[{ wartosc: 'auto', etykieta: 'Automatyczny' }, { wartosc: 'staly', etykieta: 'Ustalony' }]}
           onZmiana={(v) => zmien({ cotTheta: v === 'auto' ? null : p.cotThetaMax })}
         />
       ))}
@@ -102,5 +102,5 @@ function domyslna(klucz: keyof Parametry): string {
   const v = PARAMETRY_PL[klucz];
   if (typeof v === 'number') return zapis.format(v);
   if (typeof v === 'boolean') return v ? 'włączone' : 'wyłączone';
-  return v ?? 'najkorzystniejszy';
+  return v ?? 'automatyczny';
 }

@@ -52,7 +52,7 @@ export function usePodzial(sekcje: readonly Sekcja[]): { miara: RefObject<HTMLDi
 
 export function Miara({ ref, sekcje }: { ref: RefObject<HTMLDivElement | null>; sekcje: readonly Sekcja[] }) {
   return (
-    <div ref={ref} className={css.miara} aria-hidden inert>
+    <div ref={ref} className={css.miara} data-rysunek="" aria-hidden inert>
       {sekcje.map((s) => (
         <section key={s.klucz}>
           {s.tytul === null ? null : <h2 className={css.tytulSekcji}>{s.tytul}</h2>}

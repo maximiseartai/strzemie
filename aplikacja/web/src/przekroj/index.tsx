@@ -23,7 +23,7 @@ export default function Przekroj() {
   const [szczegoly, pokazSzczegoly] = useState(false);
   const [wskazany, ustawWskazany] = useState<string | null>(null);
   const [uchwyt] = useState(utworzUchwyt);
-  const [ramka, szerokosc] = useSzerokosc(308);
+  const [ramka, szerokosc] = useSzerokosc(312);
   const rysunek = useRef<SVGSVGElement>(null);
 
   const wytrzymalosci = useMemo(() => policzWytrzymalosci(projekt, stan), [projekt, stan]);
@@ -86,8 +86,8 @@ export default function Przekroj() {
       ) : null}
       {szczegoly ? (
         <div className={css.przyciski}>
-          <Przycisk wariant="cichy" onClick={() => zapisz('svg')}>Zapisz SVG</Przycisk>
-          <Przycisk wariant="cichy" onClick={() => zapisz('png')}>Zapisz PNG</Przycisk>
+          <Przycisk onClick={() => zapisz('svg')}>Zapisz SVG</Przycisk>
+          <Przycisk onClick={() => zapisz('png')}>Zapisz PNG</Przycisk>
         </div>
       ) : null}
       <Dymki uchwyt={uchwyt} />

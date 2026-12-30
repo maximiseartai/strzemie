@@ -5,7 +5,7 @@ import { liczba, zJednostka } from '../format.ts';
 import type { OsX } from '../os-x.ts';
 import { useAnaliza } from '../stan/analiza.ts';
 import { useWidok } from '../stan/widok.ts';
-import { szerokoscTekstu } from '../ui/etykiety.ts';
+import { PISMO, szerokoscTekstu } from '../ui/etykiety.ts';
 import { graniceStref, literaPodpory, podporyOdLewej, zakresPolozenia, type Cel } from './gest.ts';
 import { grot, kreskowanie, kreskowanieSciany } from './ksztalty.ts';
 import type { Akcje } from './Obciazenia.tsx';
@@ -106,7 +106,7 @@ export function Reakcje({ projekt, os, yDol }: { projekt: Projekt; os: OsX; yDol
     const doPrawej = (podpory[i + 1] ? os.doPx(podpory[i + 1]!.x) : os.szerokosc) - x;
     const wPrawo = doPrawej >= doLewej;
     const miejsce = (wPrawo ? doPrawej : doLewej) - 14;
-    while (teksty.length > 1 && szerokoscTekstu(`${literaPodpory(i)} ${teksty.join('  ')}`, 12) + 8 > miejsce) teksty.pop();
+    while (teksty.length > 1 && szerokoscTekstu(`${literaPodpory(i)} ${teksty.join('  ')}`, PISMO) + 8 > miejsce) teksty.pop();
     const [y0, y1] = r.R >= 0 ? [yDol + 33, yDol + 18] : [yDol + 18, yDol + 33];
     return (
       <g key={p.id} className={css.reakcja}>
@@ -143,7 +143,7 @@ export function Strefy({ projekt, os, yDol, pole, akcje, onZaznacz, zaznaczona }
         }
         const srednica = liczba(s.srednica, 'wymiar');
         const rozstaw = liczba(s.rozstaw, 'wymiar');
-        const tekst = [`⌀${srednica} co ${rozstaw} mm`, `⌀${srednica}/${rozstaw}`].find((t) => szerokoscTekstu(t, 12) <= luka.dl);
+        const tekst = [`⌀${srednica} co ${rozstaw} mm`, `⌀${srednica}/${rozstaw}`].find((t) => szerokoscTekstu(t, PISMO) <= luka.dl);
         return tekst ? <text key={s.id} className={css.opisStrefy} x={luka.od + luka.dl / 2} y={yDol + 13} textAnchor="middle">{tekst}</text> : null;
       })}
       {granice.map((x, nr) => {
@@ -186,14 +186,14 @@ export function Wymiary({ punkty, os, y }: { punkty: readonly number[]; os: OsX;
       {punkty.slice(1).map((x, i) => {
         const [a, b] = [os.doPx(punkty[i]!), os.doPx(x)];
         const tekst = zJednostka(x - punkty[i]!, 'polozenie');
-        const szer = szerokoscTekstu(tekst, 12) + 8;
+        const szer = szerokoscTekstu(tekst, PISMO) + 8;
         const srodek = (a + b) / 2;
         return (
           <g key={i}>
             <path d={`M${a} ${y - 4}V${y + 4}M${b} ${y - 4}V${y + 4}M${a} ${y}H${b}`} />
             {szer < b - a - 4 ? (
               <>
-                <rect x={srodek - szer / 2} y={y - 7} width={szer} height={14} />
+                <rect x={srodek - szer / 2} y={y - 8} width={szer} height={16} />
                 <text x={srodek} y={y + 4} textAnchor="middle">{tekst}</text>
               </>
             ) : null}

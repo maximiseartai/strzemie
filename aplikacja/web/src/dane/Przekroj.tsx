@@ -4,7 +4,6 @@ import { useProjekt } from '../stan/projekt.ts';
 import { Segmenty } from '../ui/index.tsx';
 import { edytuj, zmienKsztalt, zmienRaz } from './edycja.ts';
 import { Pole } from './pola.tsx';
-import css from './dane.module.css';
 
 const KSZTALTY = [{ wartosc: 'prostokat', etykieta: 'Prostokąt' }, { wartosc: 'teowy', etykieta: 'Teowy' }] as const;
 const POLKI = [{ wartosc: 'gora', etykieta: 'Półka górą' }, { wartosc: 'dol', etykieta: 'Półka dołem' }] as const;
@@ -21,9 +20,7 @@ export default function Przekroj() {
   );
   return (
     <>
-      <div className={css.segmenty}>
-        <Segmenty nazwa="Kształt przekroju" wartosc={s.ksztalt} opcje={KSZTALTY} onZmiana={(k) => zmienRaz((p) => ({ ...p, przekroj: zmienKsztalt(p.przekroj, k) }))} />
-      </div>
+      <Segmenty nazwa="Kształt przekroju" wartosc={s.ksztalt} opcje={KSZTALTY} onZmiana={(k) => zmienRaz((p) => ({ ...p, przekroj: zmienKsztalt(p.przekroj, k) }))} />
       {s.ksztalt === 'prostokat' ? (
         <>
           {pole(<>Szerokość <i>b</i></>, 'b', s.b, 100, 3000, (b) => ({ ...s, b }))}
@@ -31,9 +28,7 @@ export default function Przekroj() {
         </>
       ) : (
         <>
-          <div className={css.segmenty}>
-            <Segmenty nazwa="Położenie półki" wartosc={s.polka} opcje={POLKI} onZmiana={(polka) => zmienRaz(zPrzekrojem({ ...s, polka }))} />
-          </div>
+          <Segmenty nazwa="Położenie półki" wartosc={s.polka} opcje={POLKI} onZmiana={(polka) => zmienRaz(zPrzekrojem({ ...s, polka }))} />
           {pole(<>Środnik <i>b</i><sub>w</sub></>, 'bw', s.bw, 100, 3000, (bw) => ({ ...s, bw, bf: Math.max(s.bf, bw) }))}
           {pole(<>Wysokość <i>h</i></>, 'h', s.h, 100, 3000, (h) => ({ ...s, h, hf: Math.min(s.hf, h - 50) }))}
           {pole(<>Półka <i>b</i><sub>eff</sub></>, 'bf', s.bf, s.bw, 6000, (bf) => ({ ...s, bf }))}

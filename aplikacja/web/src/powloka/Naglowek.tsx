@@ -1,11 +1,11 @@
 /** Nagłówek: nazwa projektu, zakładki, cofanie i jedno menu. */
 import { useState, type KeyboardEvent, type ReactNode } from 'react';
 import { Menu } from '@base-ui/react/menu';
-import { Redo2, Undo2 } from 'lucide-react';
+import { ChevronDown, Redo2, Undo2 } from 'lucide-react';
 import { jestZapisany, nowaBelka, otworzOkno, otworzPrzyklady, useZapis } from '../api/zapis.ts';
 import { cofnij, ponow, useProjekt, zakonczGest, zmienProjekt } from '../stan/projekt.ts';
 import { otworzSpecjaliste, useWidok, type WidokBelki } from '../stan/widok.ts';
-import { Dymek, Przycisk } from '../ui/index.tsx';
+import { Dymek, NAKLADKA, Przycisk } from '../ui/index.tsx';
 import { SKROT } from './skroty.ts';
 import { useUklad } from './uklad.ts';
 import { STRONY, WIDOKI } from './widoki.ts';
@@ -94,29 +94,29 @@ function Cofanie() {
   return (
     <>
       <span className={css.zmiana} data-widoczna={moznaPonowic || undefined}>
-        <Przycisk wariant="cichy" ikona={`Ponów (${SKROT.ponow})`} onClick={ponow}><Redo2 size={16} aria-hidden /></Przycisk>
+        <Przycisk ikona={`Ponów (${SKROT.ponow})`} onClick={ponow}><Redo2 size={16} aria-hidden /></Przycisk>
       </span>
       <span className={css.zmiana} data-widoczna={moznaCofnac || undefined}>
-        <Przycisk wariant="cichy" ikona={`Cofnij (${SKROT.cofnij})`} onClick={cofnij}><Undo2 size={16} aria-hidden /></Przycisk>
+        <Przycisk ikona={`Cofnij (${SKROT.cofnij})`} onClick={cofnij}><Undo2 size={16} aria-hidden /></Przycisk>
       </span>
     </>
   );
 }
 
 function MenuGlowne({ onNotka }: { onNotka: () => void }) {
-  const pozycja = (tekst: ReactNode, onClick: () => void) => <Menu.Item className={css.pozycja} onClick={onClick}>{tekst}</Menu.Item>;
+  const pozycja = (tekst: ReactNode, onClick: () => void) => <Menu.Item className={NAKLADKA.pozycja} onClick={onClick}>{tekst}</Menu.Item>;
   return (
     <Menu.Root>
-      <Menu.Trigger render={<Przycisk wariant="cichy">Menu</Przycisk>} />
+      <Menu.Trigger render={<Przycisk wariant="rozwija">Menu<ChevronDown size={16} aria-hidden /></Przycisk>} />
       <Menu.Portal>
-        <Menu.Positioner className={css.warstwa} sideOffset={4} align="end">
-          <Menu.Popup className={css.menu}>
+        <Menu.Positioner className={NAKLADKA.warstwa} sideOffset={4} align="end">
+          <Menu.Popup className={NAKLADKA.menu}>
             {pozycja('Nowa belka', () => void nowaBelka())}
             {pozycja('Projekty', otworzOkno)}
             {pozycja('Przykładowe belki', otworzPrzyklady)}
             {pozycja('Notka do druku', onNotka)}
             {STRONY.filter((s) => !s.pusty).map((s) => (
-              <Menu.Item key={s.id} className={css.pozycja} onClick={() => useWidok.setState({ strona: s.id })}>{s.nazwa}</Menu.Item>
+              <Menu.Item key={s.id} className={NAKLADKA.pozycja} onClick={() => useWidok.setState({ strona: s.id })}>{s.nazwa}</Menu.Item>
             ))}
             {pozycja('Dla specjalisty', otworzSpecjaliste)}
           </Menu.Popup>

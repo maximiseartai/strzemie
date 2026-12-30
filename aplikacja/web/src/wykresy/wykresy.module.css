@@ -1,5 +1,5 @@
 .zestaw {
-  padding-bottom: 4px;
+  padding-bottom: var(--o-3);
 }
 .pole {
   position: relative;
@@ -9,99 +9,76 @@
   -webkit-user-select: none;
 }
 
+/* Tytuł trzyma się swojego wykresu, a od poprzedniego dzieli go odstęp między grupami. */
+.sekcja {
+  padding-top: var(--o-4);
+}
 .naglowek {
   display: flex;
-  align-items: center;
-  gap: 0 10px;
-  height: 18px;
-  padding: 0 16px 0 12px;
-  font-size: var(--t-xs);
-  line-height: 18px;
-  white-space: nowrap;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 var(--o-3);
+  position: relative;
+  padding-right: var(--o-4);
 }
-.zestaw[data-wysokie] .naglowek {
-  height: 20px;
+.tytul b {
+  font-weight: inherit;
 }
-.tytul {
-  flex-shrink: 0;
-  text-wrap: nowrap;
-  padding-left: 7px;
-  border-left: 3px solid;
-  font-size: var(--t-s);
-  line-height: 14px;
+.tytul span {
+  color: var(--tekst-2);
+  font-weight: 400;
 }
 .ostrzezenie {
   display: flex;
-  align-items: center;
-  gap: 4px;
-  overflow: hidden;
-  color: var(--stan-zle);
-  flex-shrink: 0;
-  font-weight: 600;
+  align-items: baseline;
+  gap: var(--o-1);
+  color: var(--zle);
+  font-family: var(--kroj-waski);
   font-variant-numeric: tabular-nums;
 }
-.naglowek .przelacznik {
-  margin-left: auto;
+.ostrzezenie svg {
+  align-self: center;
 }
-.przelacznik {
-  position: relative;
-  height: 18px;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  color: var(--tekst-2);
-  font-size: var(--t-s);
-  line-height: 18px;
-  text-decoration: underline;
-  text-decoration-color: var(--linia-mocna);
-  text-underline-offset: 4px;
-}
-/* Pole kliknięcia większe niż niski przycisk. */
-.przelacznik::before {
+/* Przycisk jest wyższy od tytułu, więc stoi poza wierszem i nie odsuwa pierwszego wykresu od schematu. */
+.naglowek > button {
   position: absolute;
-  inset: -8px;
-  content: '';
-}
-.przelacznik[aria-pressed='true'] {
-  color: var(--tekst);
-  font-weight: 650;
+  right: var(--o-4);
+  bottom: calc((1.5rem - var(--cel)) / 2);
 }
 
 .wykres,
 .os {
   display: block;
   font-family: var(--kroj-waski);
-  font-size: 12px;
+  font-size: var(--t-1);
   font-variant-numeric: tabular-nums;
 }
 .siatka {
-  stroke: var(--siatka);
+  stroke: color-mix(in oklab, var(--tekst) 15%, var(--tlo));
 }
 .zero {
-  stroke: var(--linia-mocna);
+  stroke: color-mix(in oklab, var(--tekst) 50%, var(--tlo));
 }
 .podzialka,
 .os text {
   fill: var(--tekst-2);
 }
 .os line {
-  stroke: var(--linia-mocna);
+  stroke: color-mix(in oklab, var(--tekst) 50%, var(--tlo));
 }
 .wypelnienie {
-  fill: currentcolor;
-  opacity: 0.13;
+  fill: color-mix(in oklab, var(--dane-1) 50%, transparent);
 }
 .skutek {
   fill: none;
-  stroke: currentcolor;
+  stroke: var(--dane-3);
   stroke-width: 2;
   stroke-linejoin: round;
 }
 .przesunieta {
   fill: none;
-  stroke: currentcolor;
+  stroke: color-mix(in oklab, var(--dane-3) 50%, var(--tlo));
   stroke-width: 1;
-  opacity: 0.55;
 }
 .granica {
   fill: none;
@@ -110,67 +87,58 @@
   stroke-dasharray: 6 4;
 }
 .przekroczenie {
-  fill: var(--stan-zle);
-  opacity: 0.42;
+  fill: color-mix(in oklab, var(--zle) 50%, transparent);
 }
 .przekroczonySkutek {
   fill: none;
-  stroke: var(--stan-zle);
+  stroke: var(--zle);
   stroke-width: 2.5;
   stroke-linejoin: round;
 }
 .kropka {
-  stroke: var(--panel);
+  fill: var(--dane-3);
+  stroke: var(--tlo);
   stroke-width: 2;
+}
+.kropkaGranicy {
+  fill: var(--tekst-2);
 }
 .szczyt,
 .podpisGranicy {
-  stroke: var(--panel);
-  stroke-width: 3px;
+  stroke: var(--tlo);
+  stroke-width: 4px;
+  stroke-linejoin: round;
   paint-order: stroke;
 }
 .szczyt {
   fill: var(--tekst);
-  font-weight: 650;
+  font-weight: 600;
 }
 .podpisGranicy {
   fill: var(--tekst-2);
 }
 .plytka {
-  fill: var(--pole);
-  stroke: var(--linia);
+  fill: var(--tlo);
 }
 .odczyt {
   fill: var(--tekst);
-  font-weight: 650;
+  font-weight: 600;
 }
 .odczytGranicy {
   fill: var(--tekst-2);
 }
 .brakLinii {
-  display: grid;
-  place-content: center;
   color: var(--tekst-2);
-  font-size: var(--t-s);
 }
 .brak {
-  display: grid;
-  align-content: center;
-  gap: 6px;
-  min-height: 120px;
-  padding: 16px 24px;
-  font-size: var(--t-s);
-}
-.brak p {
-  max-width: 60ch;
+  padding: var(--o-4) 0;
+  color: var(--tekst-2);
 }
 
 .nadTabela {
   display: flex;
-  justify-content: flex-end;
-  gap: 8px;
-  padding: 8px 16px;
-  font-size: var(--t-xs);
+  gap: var(--o-4);
+  padding: var(--o-2) 0;
 }
 .przewijana {
   overflow-x: auto;
@@ -178,17 +146,17 @@
 .tabela table {
   width: 100%;
   border-collapse: collapse;
-  font-size: var(--t-s);
 }
 .tabela th,
 .tabela td {
-  padding: 3px 10px;
-  border-bottom: 1px solid var(--siatka);
+  padding: var(--o-1) 0 var(--o-1) var(--o-3);
+  border-bottom: 1px solid color-mix(in oklab, var(--tekst) 15%, var(--tlo));
+  font-weight: 400;
   text-align: right;
   white-space: nowrap;
 }
 .tabela th:first-child {
-  padding-left: 16px;
+  padding-left: 0;
 }
 .tabela th:nth-child(2),
 .tabela td:nth-child(2) {
@@ -197,7 +165,7 @@
   white-space: normal;
 }
 .tabela thead th {
-  border-bottom-color: var(--linia-mocna);
+  border-bottom-color: color-mix(in oklab, var(--tekst) 50%, var(--tlo));
   font-weight: 600;
 }
 .tabela thead span {
@@ -207,18 +175,18 @@
 
 @media (hover: hover) and (pointer: fine) {
   .tabela tbody tr:hover {
-    background: var(--panel-2);
-  }
-  .przelacznik:hover {
-    color: var(--tekst);
+    background: color-mix(in oklab, var(--tekst) 5%, var(--tlo));
   }
 }
-@media (max-width: 767px) {
-  .zestaw .naglowek,
-  .zestaw[data-wysokie] .naglowek {
-    flex-wrap: wrap;
-    gap: 2px 12px;
-    height: auto;
-    padding: 6px 8px 2px;
+@media (max-width: 47.99em) {
+  .naglowek,
+  .nadTabela,
+  .przewijana,
+  .brak,
+  .brakLinii {
+    padding-inline: var(--brzeg);
+  }
+  .naglowek > button {
+    right: var(--brzeg);
   }
 }

@@ -13,10 +13,10 @@ const KOLUMNA_STANU: Record<IdStanu, string | null> = {
 };
 
 const SILY = [
-  { klucz: 'M', nazwa: 'Zginanie', jednostka: 'kNm', wielkosc: 'moment', kolor: 'var(--seria-m)' },
-  { klucz: 'V', nazwa: 'Ścinanie', jednostka: 'kN', wielkosc: 'sila', kolor: 'var(--seria-v)' },
-  { klucz: 'T', nazwa: 'Skręcanie', jednostka: 'kNm', wielkosc: 'moment', kolor: 'var(--seria-t)' },
-] as const satisfies readonly { klucz: 'M' | 'V' | 'T'; nazwa: string; jednostka: string; wielkosc: Wielkosc; kolor: string }[];
+  { klucz: 'M', nazwa: 'Zginanie', jednostka: 'kNm', wielkosc: 'moment' },
+  { klucz: 'V', nazwa: 'Ścinanie', jednostka: 'kN', wielkosc: 'sila' },
+  { klucz: 'T', nazwa: 'Skręcanie', jednostka: 'kNm', wielkosc: 'moment' },
+] as const satisfies readonly { klucz: 'M' | 'V' | 'T'; nazwa: string; jednostka: string; wielkosc: Wielkosc }[];
 
 export function TabelaSil({ sily, stan, uchwyt }: { sily: Record<'M' | 'V' | 'T', SilaZNosnoscia>; stan: IdStanu; uchwyt: UchwytDymkow }) {
   const kolumnaStanu = KOLUMNA_STANU[stan];
@@ -43,14 +43,12 @@ export function TabelaSil({ sily, stan, uchwyt }: { sily: Record<'M' | 'V' | 'T'
           return (
             <tr key={s.klucz}>
               <th scope="row">
-                <span className={css.probka} style={{ background: s.kolor }} />
                 {s.nazwa} <span className={css.cichy}>{s.jednostka}</span>
               </th>
               {kolumnaStanu ? <td>{liczba(teraz, s.wielkosc)}</td> : null}
               <td>{liczba(Ed, s.wielkosc)}</td>
               <td>{liczba(Rd, s.wielkosc)}</td>
               <td className={css.wykorzystanie} data-stan={ocena}>
-                {ocena === 'zle' ? <CircleX size={13} aria-hidden /> : ocena === 'blisko' ? <CircleAlert size={13} aria-hidden /> : null}
                 {wykorzystanie(wytezenie)}
                 {ocena === 'ok' ? null : <span className="tylko-czytnik">, {NAZWA_STANU[ocena]}</span>}
               </td>
@@ -169,12 +167,9 @@ function WierszZbrojenia({ nazwa, oznaczenie, sigma, fy, sila, stan, wskazany, z
       </th>
       <td>{liczba(sigma, 'sigmaStali')}</td>
       <td className={css.udzial}>
-        {Ikona ? <Ikona size={13} aria-hidden /> : null}
+        {Ikona ? <Ikona size={14} aria-hidden /> : null}
         {liczba(udzial * 100, 'procent')}
         {stan === null ? null : <span className="tylko-czytnik">, {SLOWA[stan]}</span>}
-        <span className={css.pasek}>
-          <span style={{ transform: `scaleX(${Number.isFinite(udzial) ? Math.min(udzial, 1) : 0})`, background: sigma < 0 ? 'var(--sciskanie)' : 'var(--rozciaganie)' }} />
-        </span>
       </td>
       <td>{liczba(sila, 'sila')}</td>
     </tr>

@@ -2,11 +2,10 @@
 import type { Obciazenie, Projekt } from '@strzemie/silnik';
 import { liczba, zJednostka } from '../format.ts';
 import type { OsX } from '../os-x.ts';
-import { rozsun, szerokoscTekstu } from '../ui/etykiety.ts';
+import { PISMO, PLYTKA, rozsun, szerokoscTekstu } from '../ui/etykiety.ts';
 import { wartosc, type KtoraWartosc } from './gest.ts';
 
-export const PISMO = 13;
-const WYS_PODPISU = 16;
+const WYS_PODPISU = PLYTKA.wysokosc;
 
 export interface Pasmo {
   o: Extract<Obciazenie, { x1: number }>;
@@ -83,13 +82,16 @@ const skroc = (nazwa: string): string => (nazwa.length > 20 ? `${nazwa.slice(0, 
 const szerokoscPodpisu = (nazwa: string | null, tekst: string, dopisek: string | null): number =>
   Math.ceil([nazwa, tekst, dopisek].reduce((s, t) => (t ? s + szerokoscTekstu(t, PISMO) + 5 : s), 0) + 9);
 
+/** Wysokość całego schematu i jego części, px. Zależy tylko od okna, więc wykresy pod nim nie skaczą. */
+export function wymiarySchematu(szerokosc: number, wysokie: boolean) {
+  if (szerokosc < 560) return { wysokosc: 144, pod: 36, maxBelki: 40, strzalka: [24, 44], tor: 20, pasma: 36 } as const;
+  return wysokie
+    ? { wysokosc: 192, pod: 36, maxBelki: 64, strzalka: [28, 64], tor: 22, pasma: 54 } as const
+    : { wysokosc: 160, pod: 35, maxBelki: 52, strzalka: [24, 48], tor: 20, pasma: 40 } as const;
+}
+
 export function policzUklad(p: Projekt, os: OsX, wysokie: boolean, aktywne: Aktywne | null): Uklad {
-  const telefon = os.szerokosc < 560;
-  const wymiary = telefon
-    ? { wysokosc: 132, pod: 36, maxBelki: 40, strzalka: [22, 40], tor: 16, pasma: 32 } as const
-    : wysokie
-      ? { wysokosc: 184, pod: 36, maxBelki: 64, strzalka: [28, 60], tor: 20, pasma: 50 } as const
-      : { wysokosc: 152, pod: 35, maxBelki: 52, strzalka: [24, 44], tor: 16, pasma: 38 } as const;
+  const wymiary = wymiarySchematu(os.szerokosc, wysokie);
   const pxNaMetr = os.doPx(1) - os.doPx(0);
   const hNaturalna = (p.przekroj.h / 1000) * pxNaMetr;
   const hBelki = Math.min(Math.max(hNaturalna, 32), wymiary.maxBelki);
@@ -175,7 +177,7 @@ export function policzUklad(p: Projekt, os: OsX, wysokie: boolean, aktywne: Akty
     .sort((a, b) => (a.pasmo.x2 - a.pasmo.x1 - a.s.szerokosc) - (b.pasmo.x2 - b.pasmo.x1 - b.s.szerokosc));
   for (const { s, pasmo } of naPasmach) {
     const y = pasmo.yBaza - tor / 2;
-    const obok = innePodpisy.filter((z) => Math.abs(z.y - y) < 15);
+    const obok = innePodpisy.filter((z) => Math.abs(z.y - y) < WYS_PODPISU);
     const [od, doo] = [pasmo.x1 + 3, pasmo.x2 - 3];
     // Gdy nie da się ominąć wszystkiego, podpis może przykryć strzałkę, ale nie inny podpis.
     const x = wolneMiejsce(s.kotwica, s.szerokosc, od, doo, [...linieSil, ...obok])

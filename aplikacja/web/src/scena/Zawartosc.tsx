@@ -4,15 +4,16 @@ import { useThree } from '@react-three/fiber';
 import { type BufferGeometry, InstancedBufferAttribute, InstancedMesh, type Material, Matrix4, PlaneGeometry, type Vector3 } from 'three';
 import type { Model, StanPrzekroju } from '@strzemie/silnik';
 import type { IdMapy } from '../stan/widok.ts';
+import { naHex } from '../ui/kolor.ts';
 import {
   geometriaBetonu, geometriaKola, geometriaKrawedzi, geometriaLuku, geometriaObwodki, geometriaPasow, geometriaPreta,
   geometriaPrzekroju, geometriaPudla, geometriaRamki, geometriaStozka, geometriaStrzemienia, geometriaWalca,
 } from './geometrie.ts';
 import type { Zaslonieta } from './kadr.ts';
 import { Kamera } from './Kamera.tsx';
-import { skalaPrzekroju, type Wytrzymalosci } from './mapy.ts';
+import { NAPREZENIA, skalaPrzekroju, type Wytrzymalosci } from './mapy.ts';
 import type { Most } from './most.ts';
-import { wysokoscPodpor, type Egzemplarz, type Wyposazenie } from './obciazenia.ts';
+import { wysokoscPodpor, type Egzemplarz, type Element, type Wyposazenie } from './obciazenia.ts';
 import { BEZ_CIECIA, naOklab, PROBKI_PRZEKROJU, type Zasoby } from './shadery.ts';
 import type { Strzemiona } from './wskazanie.ts';
 
@@ -101,30 +102,30 @@ export const Zawartosc = memo(function Zawartosc(p: PropsZawartosci) {
       {p.strzemiona.map((s) => <StrzemionaTypu key={`${s.srednica}/${s.ramiona}`} s={s} zasoby={zasoby} />)}
       <Przekroj model={model} zasoby={zasoby} przeciety={p.przeciety} zRamka={p.zRamka} />
       <WyposazenieBelki w={p.wyposazenie} zasoby={zasoby} />
-      <Cien model={model} zasoby={zasoby} />
+      {/* Z bliska rozmyty cień zajmowałby pół obrazu i urywał się na jego brzegu. */}
+      {p.przeciety ? null : <Cien model={model} zasoby={zasoby} />}
     </>
   );
 });
 
-const ZMIENNE_KOLOROW = {
-  uZle: '--stan-zle', uBeton: '--scena-beton', uRysa: '--scena-rysa', uLinia: '--scena-krawedz', uStal: '--scena-stal',
-  uStrzemie: '--scena-strzemie', uCokol: '--scena-cokol', uChwyt: '--chwyt', uChwytMocny: '--chwyt-mocny', uCien: '--tekst',
+/** Materiały z tych samych tokenów co interfejs. Kolor niesie tylko mapa i to, co można chwycić. */
+const KOLORY_SCENY = {
+  uZle: 'var(--zle)', uBeton: 'color-mix(in oklab, var(--tekst) 15%, var(--tlo))', uRysa: 'var(--tekst)', uLinia: 'var(--tekst-2)',
+  uStal: 'var(--tekst-2)', uStrzemie: 'color-mix(in oklab, var(--tekst) 50%, var(--tlo))', uCokol: 'color-mix(in oklab, var(--tekst) 15%, var(--tlo))',
+  uChwyt: 'var(--chwyt)', uChwytMocny: 'color-mix(in oklab, var(--chwyt) 50%, var(--tekst))', uCien: 'var(--tekst)',
 } as const;
 
 function useUniformy({ zasoby, model, dane, mapa, skala, x, przeciety, przekroj, wytrzymalosci }: PropsZawartosci) {
   const { uniformy: u, pola, rozklad } = zasoby;
-  const plotno = useThree((s) => s.gl.domElement);
   const { width, height } = useThree((s) => s.size);
 
   useLayoutEffect(() => {
-    const styl = getComputedStyle(plotno);
-    const zmienna = (nazwa: string) => styl.getPropertyValue(nazwa).trim();
-    for (const [uniform, nazwa] of Object.entries(ZMIENNE_KOLOROW)) {
-      u[uniform as keyof typeof ZMIENNE_KOLOROW].value.set(zmienna(nazwa));
+    for (const [uniform, kolor] of Object.entries(KOLORY_SCENY)) {
+      u[uniform as keyof typeof KOLORY_SCENY].value.set(naHex(kolor));
     }
-    ['--sciskanie', '--mapa-zero', '--rozciaganie'].forEach((k, i) => naOklab(zmienna(k), u.uNaprezenia.value[i]));
-    skalaPrzekroju(mapa, model)?.kolory.forEach((k, i) => naOklab(zmienna(k), u.uMapa.value[i]));
-  }, [u, plotno, mapa, model]);
+    NAPREZENIA.forEach((k, i) => naOklab(naHex(k), u.uNaprezenia.value[i]));
+    skalaPrzekroju(mapa, model)?.kolory.forEach((k, i) => naOklab(naHex(k), u.uMapa.value[i]));
+  }, [u, mapa, model]);
 
   useLayoutEffect(() => {
     pola.image.data = dane;
@@ -240,20 +241,25 @@ const Przekroj = memo(function Przekroj({ model, zasoby, przeciety, zRamka }: { 
     <>
       <mesh geometry={wypelnienie} material={m.przekroj} visible={przeciety} frustumCulled={false} dispose={null} />
       <lineSegments geometry={obwodka} material={m.obwodka} visible={przeciety} frustumCulled={false} renderOrder={3} dispose={null} />
-      <mesh geometry={ramka} material={m.ramka} visible={zRamka} frustumCulled={false} dispose={null} />
+      <mesh geometry={ramka} material={m.ramka} visible={zRamka && !przeciety} frustumCulled={false} dispose={null} />
     </>
   );
 });
 
-const daneWyposazenia = (e: readonly Egzemplarz[]): DaneEgzemplarzy => ({
+/** Pojazd ma kilka osi, a zaznacza się go jako całość, więc każda oś dostaje numer pierwszej. */
+const daneWyposazenia = (e: readonly Egzemplarz[], elementy: readonly Element[]): DaneEgzemplarzy => ({
   macierze: e.map((q) => q.macierz),
-  atrybuty: [['aCecha', 4, e.flatMap((q) => [q.kx, q.ky, q.element, q.neutralny ? 1 : 0])]],
+  atrybuty: [['aCecha', 4, e.flatMap((q) => {
+    const { rodzaj, id } = elementy[q.element]!.zaznaczenie;
+    return [q.kx, q.ky, elementy.findIndex((v) => v.zaznaczenie.id === id && v.zaznaczenie.rodzaj === rodzaj), q.neutralny ? 1 : 0];
+  })]],
 });
 
 const WyposazenieBelki = memo(function WyposazenieBelki({ w, zasoby }: { w: Wyposazenie; zasoby: Zasoby }) {
   const { wyposazenie, pasy } = zasoby.materialy;
   const dane = useMemo(() => ({
-    walce: daneWyposazenia(w.walce), stozki: daneWyposazenia(w.stozki), pudla: daneWyposazenia(w.pudla), luki: daneWyposazenia(w.luki),
+    walce: daneWyposazenia(w.walce, w.elementy), stozki: daneWyposazenia(w.stozki, w.elementy),
+    pudla: daneWyposazenia(w.pudla, w.elementy), luki: daneWyposazenia(w.luki, w.elementy),
   }), [w]);
   const walce = usePowielone(geometriaWalca, [], wyposazenie, dane.walce);
   const stozki = usePowielone(geometriaStozka, [], wyposazenie, dane.stozki);

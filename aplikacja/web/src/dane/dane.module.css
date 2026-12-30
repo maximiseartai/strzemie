@@ -1,15 +1,11 @@
-.panel {
-  container-type: inline-size;
-}
-
 /* Wiersz: nazwa i bieżąca wartość. Podkreślona wartość mówi, że da się ją zmienić. */
 .przelacznikGrupy {
   display: flex;
   align-items: center;
   gap: var(--o-2);
   width: 100%;
-  min-height: 40px;
-  padding: 0 var(--o-5) 0 20px;
+  min-height: var(--wiersz);
+  padding: 0 var(--brzeg);
   border: 0;
   background: transparent;
   text-align: left;
@@ -24,19 +20,18 @@
 }
 .znakUwagi {
   flex-shrink: 0;
-  color: var(--stan-blisko);
 }
 .streszczenie {
   flex: 1;
   min-width: 0;
   overflow: hidden;
   font-variant-numeric: tabular-nums;
-  font-weight: 550;
+  font-weight: 400;
   text-align: right;
   text-decoration: underline;
-  text-decoration-color: var(--linia-mocna);
+  text-decoration-color: color-mix(in oklab, var(--tekst) 50%, var(--tlo));
   text-overflow: ellipsis;
-  text-underline-offset: 4px;
+  text-underline-offset: 0.25em;
   white-space: nowrap;
 }
 .strzalka {
@@ -50,11 +45,11 @@
   position: sticky;
   z-index: 2;
   top: 0;
-  background: var(--panel);
+  background: var(--tlo);
 }
 .przelacznikGrupy[data-panel-open] .nazwaGrupy {
   color: var(--tekst);
-  font-weight: 650;
+  font-weight: 600;
 }
 .przelacznikGrupy[data-panel-open] .streszczenie {
   display: none;
@@ -74,173 +69,112 @@
   height: 0;
   opacity: 0;
 }
-.trescGrupy {
+.trescGrupy,
+.wiecejPol {
   display: flex;
   flex-direction: column;
-  gap: 2px;
-  padding: 0 var(--o-5) var(--o-4) 20px;
+  gap: var(--o-1);
+}
+.trescGrupy {
+  padding: 0 var(--brzeg) var(--o-4);
 }
 .trescGrupy > button,
 .szczegoly > button {
   align-self: flex-start;
 }
-/* Wszystko, co jest samym tekstem i daje się kliknąć, ma to samo podkreślenie co wartości na liście. */
-.trescGrupy > button[data-wariant='cichy'],
-.szczegoly > button,
-.wiecej {
-  min-height: 32px;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  color: var(--tekst);
-  font-size: var(--t-s);
-  font-weight: 550;
-  text-decoration: underline;
-  text-decoration-color: var(--linia-mocna);
-  text-underline-offset: 4px;
-}
 .podtytul {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  min-height: 32px;
-  color: var(--tekst-2);
-  font-size: var(--t-s);
+  margin-top: var(--o-3);
 }
 .podtytul h3 {
   font-weight: 400;
 }
-/* Tej samej szerokości co pole rozstawu pod spodem. */
+/* Stoi nad drugim polem wiersza i kończy się tam, gdzie liczba w tym polu. */
 .kolumnaRozstawu {
-  width: 74px;
-  padding-right: 7px;
-  text-align: right;
+  padding-right: var(--o-2);
+  color: var(--tekst-2);
+  font-size: var(--t-1);
 }
 .dopisek {
-  padding: 2px 0 4px;
   color: var(--tekst-2);
-  font-size: var(--t-xs);
-  line-height: 1.4;
-}
-.segmenty {
-  padding: 2px 0 4px;
+  font-size: var(--t-1);
 }
 
 /* Element listy: jedna linia, a po zaznaczeniu szczegóły */
 .lista {
-  margin: 0 calc(-1 * var(--o-2));
+  display: grid;
+  gap: var(--o-1);
+  margin: 0;
   padding: 0;
   list-style: none;
 }
 .element {
-  padding: 0 var(--o-2);
-  border-radius: 6px;
-  scroll-margin: 40px 0 8px;
+  scroll-margin: 4rem 0 1rem;
 }
+/* Zaznaczenie wychodzi za kolumnę, więc pola w środku nadal stoją równo z resztą. */
 .element[data-zaznaczony] {
-  margin: 2px 0;
-  background: var(--chwyt-tlo);
+  margin: var(--o-1) calc(-1 * var(--o-2));
+  padding: var(--o-2);
+  border-radius: var(--r);
+  background: color-mix(in oklab, var(--chwyt) 5%, var(--tlo));
 }
 .wiersz {
   display: flex;
   align-items: center;
-  gap: 6px;
-  min-height: 32px;
+  gap: var(--o-2);
+  min-height: var(--cel);
 }
 .nazwaElementu {
-  display: flex;
   flex: 1;
-  align-items: center;
-  gap: 6px;
   min-width: 0;
-  height: 28px;
+  min-height: var(--cel);
   padding: 0;
   border: 0;
-  border-radius: 4px;
+  border-radius: var(--r);
   background: transparent;
-  font-size: var(--t-s);
   text-align: left;
 }
-.element[data-zaznaczony] .nazwaElementu {
-  font-weight: 600;
-}
-.element[data-zaznaczony] .napis {
+.napis {
+  display: block;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+.element[data-zaznaczony] .nazwaElementu {
+  color: var(--chwyt);
+  font-weight: 600;
+}
 .szczegoly {
   display: flex;
   flex-direction: column;
-  gap: 2px;
-  padding: 2px 0 6px;
-}
-.usuwanie {
-  display: flex;
-  justify-content: flex-end;
-  margin-right: calc(-1 * var(--o-2));
-}
-.usuwanie button {
-  color: var(--stan-zle);
+  gap: var(--o-1);
+  padding-top: var(--o-1);
 }
 
-/* Pola w wierszu */
+/* Pola w wierszu. Dwa obok siebie mają razem szerokość jednego. */
 .liczba {
   flex-shrink: 0;
-  width: 92px;
+  width: var(--pole);
 }
-.ramka {
-  display: flex;
-  align-items: center;
-  height: 28px;
-  padding: 0 7px;
-  border-radius: var(--r-pole);
-  background: var(--pole);
-  box-shadow: inset 0 0 0 1px var(--linia);
-  transition: box-shadow 120ms ease;
+.polowa {
+  flex-shrink: 0;
+  width: calc((var(--pole) - var(--o-2)) / 2);
 }
-.ramka:focus-within {
-  box-shadow: inset 0 0 0 2px var(--tekst);
-}
-.wejscie {
-  flex: 1;
+.polowa .liczba {
   width: 100%;
-  min-width: 0;
-  padding: 0;
-  border: 0;
-  outline: 0;
-  background: transparent;
-  font-size: var(--t-m);
-  text-align: right;
 }
-.jednostka {
-  flex-shrink: 0;
-  padding-left: 4px;
-  color: var(--tekst-2);
+.polowa button {
+  gap: 0;
   font-family: var(--kroj-waski);
-  font-size: var(--t-s);
-}
-.sztuki .liczba {
-  width: 38px;
-}
-.rozstaw .liczba {
-  width: 74px;
-}
-.srednica {
-  flex-shrink: 0;
-  width: 64px;
-}
-.srednica button {
-  font-family: var(--kroj-waski);
-  font-size: var(--t-m);
   font-variant-numeric: tabular-nums;
 }
+/* Wartość, której się nie wpisuje, kończy się w tym samym miejscu co liczby w polach. */
 .wynik {
   flex-shrink: 0;
-  min-width: 64px;
-  color: var(--tekst-2);
+  padding-right: var(--o-2);
   font-family: var(--kroj-waski);
-  font-size: var(--t-s);
   font-variant-numeric: tabular-nums;
   text-align: right;
 }
@@ -248,39 +182,28 @@
 /* Pola z podpisem */
 .poleWyboru {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 144px;
+  grid-template-columns: minmax(0, 1fr) var(--pole);
   align-items: center;
-  gap: 8px;
-  min-height: 32px;
-}
-.poleWyboru button > span:first-child {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  gap: var(--o-2);
 }
 .etykieta {
   color: var(--tekst-2);
-  font-size: var(--t-s);
+  line-height: 1.25;
 }
 .podpis {
   display: block;
   cursor: inherit;
 }
-.podpis sub {
-  font-size: 0.8em;
-  line-height: 0;
-}
 .tekst {
   width: 100%;
-  height: 28px;
-  padding: 0 8px;
+  height: var(--cel);
+  padding: 0 var(--o-2);
   border: 0;
-  border-radius: var(--r-pole);
+  border-radius: var(--r);
   outline: 0;
-  background: var(--pole);
-  box-shadow: inset 0 0 0 1px var(--linia);
+  background: var(--tlo);
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--tekst) 50%, var(--tlo));
   font-family: var(--kroj);
-  font-size: var(--t-s);
 }
 .tekst:focus {
   box-shadow: inset 0 0 0 2px var(--tekst);
@@ -288,16 +211,15 @@
 .zaznacznik {
   display: flex;
   align-items: center;
-  gap: 8px;
-  min-height: 32px;
-  font-size: var(--t-s);
+  gap: var(--o-2);
+  min-height: var(--cel);
+  line-height: 1.25;
   cursor: pointer;
 }
 .zaznacznik input {
   flex-shrink: 0;
-  width: 16px;
-  height: 16px;
-  margin: 0;
+  width: 1rem;
+  height: 1rem;
   accent-color: var(--tekst);
   cursor: pointer;
 }
@@ -306,9 +228,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-}
-.wartosc {
-  min-height: 32px;
+  min-height: var(--cel);
 }
 .ciezar[data-wylaczony] {
   color: var(--tekst-2);
@@ -319,194 +239,78 @@
 }
 .zPowrotem > button {
   position: absolute;
-  top: 2px;
-  right: 114px;
-  width: 28px;
-  height: 28px;
-}
-.zPowrotem[data-pole='wybor'] > button {
-  right: 146px;
+  top: 0;
+  right: var(--pole);
 }
 .zPowrotem[data-pole='zaznacznik'] > button {
   right: 0;
 }
 .zPowrotem[data-zmienione] :is(.podpis, .etykieta, .zaznacznik) {
-  padding-right: 24px;
+  padding-right: var(--cel);
   color: var(--tekst);
-  font-weight: 650;
+  font-weight: 600;
 }
 .osie {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: var(--o-1);
   padding: 0;
   list-style: none;
 }
 .osie li {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 78px 82px 28px;
+  grid-template-columns: minmax(0, 1fr) 5rem 5rem var(--cel);
   align-items: center;
-  gap: 4px;
-  min-height: 32px;
+  gap: var(--o-1);
 }
 .osie .liczba {
   width: 100%;
 }
-.osie button {
-  width: 28px;
-  height: 28px;
-}
 
 /* Uwagi */
 .uwagi {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  padding: 2px 0 6px;
-  font-size: var(--t-xs);
-  line-height: 1.4;
+  display: grid;
+  gap: var(--o-1);
+  margin: 0;
+  padding: var(--o-1) 0 var(--o-2);
+  font-size: var(--t-1);
   list-style: none;
 }
 .panel > .uwagi {
-  padding: var(--o-2) var(--o-5) var(--o-2) 20px;
+  padding: var(--o-2) var(--brzeg);
 }
 .uwagi li {
   display: flex;
-  gap: 5px;
-  color: var(--tekst-2);
+  gap: var(--o-2);
 }
 .uwagi svg {
   flex-shrink: 0;
-  margin-top: 1px;
+  /* Ikona stoi w środku pierwszego wiersza tekstu. */
+  height: 1lh;
 }
-.uwagi li[data-poziom='ostrzezenie'] {
-  color: var(--stan-blisko);
-}
-.uwagi li[data-poziom='blad'] {
-  color: var(--stan-zle);
-}
-
-/* Menu dodawania */
-.warstwa {
-  z-index: 40;
-}
-.menu {
-  padding: 4px;
-  border-radius: 8px;
-  outline: 0;
-  background: var(--pole);
-  box-shadow: var(--cien-2);
-  transform-origin: var(--transform-origin);
-  transition:
-    transform var(--czas-lista) var(--ease-out),
-    opacity var(--czas-lista) var(--ease-out);
-}
-.menu[data-starting-style],
-.menu[data-ending-style] {
-  opacity: 0;
-  transform: scale(0.96);
-}
-.pozycjaMenu {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 32px;
-  padding: 0 14px 0 8px;
-  border-radius: 5px;
-  outline: 0;
-  font-size: var(--t-s);
-  cursor: pointer;
-}
-.pozycjaMenu svg {
+.uwagi li[data-poziom='informacja'] {
   color: var(--tekst-2);
 }
-.pozycjaMenu[data-highlighted] {
-  background: var(--panel-2);
-}
-
-/* Węższa kolumna w średnim oknie. */
-@container (max-width: 270px) {
-  .poleWyboru {
-    grid-template-columns: minmax(0, 1fr) 124px;
-  }
-  .zPowrotem[data-pole='wybor'] > button {
-    right: 126px;
-  }
-  .sztuki .liczba {
-    width: 34px;
-  }
-  .rozstaw .liczba,
-  .kolumnaRozstawu {
-    width: 70px;
-  }
-  .srednica {
-    width: 58px;
-  }
-  .wynik {
-    min-width: 58px;
-  }
+.uwagi li[data-poziom='blad'] {
+  color: var(--zle);
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .przelacznikGrupy:hover .streszczenie,
-  .wiecej:hover {
+  .przelacznikGrupy:hover .streszczenie {
     text-decoration-color: currentColor;
   }
   .nazwaElementu:hover .napis {
     text-decoration: underline;
-    text-decoration-color: var(--linia-mocna);
-    text-underline-offset: 3px;
+    text-decoration-color: color-mix(in oklab, var(--tekst) 50%, var(--tlo));
+    text-underline-offset: 0.25em;
   }
-  .ramka:hover:not(:focus-within),
   .tekst:hover:not(:focus) {
-    box-shadow: inset 0 0 0 1px var(--linia-mocna);
-  }
-}
-
-@media (pointer: coarse) {
-  .trescGrupy,
-  .szczegoly {
-    gap: 6px;
-  }
-  .wiersz {
-    padding-block: 3px;
-  }
-  .przelacznikGrupy,
-  .nazwaElementu,
-  .wiersz,
-  .zaznacznik {
-    min-height: 44px;
-  }
-  .ramka,
-  .tekst,
-  .pozycjaMenu {
-    min-height: 44px;
-  }
-  .wejscie,
-  .tekst {
-    font-size: 16px;
-  }
-  .sztuki .liczba {
-    width: 44px;
-  }
-  .srednica {
-    width: 72px;
-  }
-  .osie li {
-    grid-template-columns: minmax(0, 1fr) 84px 92px 44px;
-  }
-  .osie button,
-  .zPowrotem > button {
-    width: 44px;
-    height: 44px;
-  }
-  .zPowrotem[data-zmienione] :is(.podpis, .etykieta, .zaznacznik) {
-    padding-right: 40px;
+    box-shadow: inset 0 0 0 1px var(--tekst);
   }
 }
 
 /* Na telefonie otwarta grupa zajmuje całe miejsce pod bryłą, a pozostałe wracają po jej zamknięciu. */
-@media (max-width: 767px) {
+@media (max-width: 47.99em) {
   .panel {
     overflow-y: auto;
     overscroll-behavior: contain;
@@ -514,21 +318,34 @@
   .panel[data-otwarte] > :not([data-open], .uwagi) {
     display: none;
   }
-  .przelacznikGrupy {
-    padding-inline: var(--o-4);
-  }
-  .trescGrupy,
-  .panel > .uwagi {
-    padding-inline: var(--o-4);
-  }
 }
 
+/* Pismo powiększone do 200%. */
+@media (max-width: 20em) {
+  .poleWyboru {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+  .przelacznikGrupy,
+  .wiersz {
+    flex-wrap: wrap;
+  }
+  .streszczenie {
+    flex-basis: auto;
+    flex-shrink: 0;
+  }
+  .nazwaElementu {
+    flex-basis: 100%;
+  }
+  .osie li {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) var(--cel);
+  }
+  .osie .etykieta {
+    grid-column: 1 / -1;
+  }
+}
 @media (prefers-reduced-motion: reduce) {
   .panelGrupy {
     transition: opacity 200ms ease;
-  }
-  .menu[data-starting-style],
-  .menu[data-ending-style] {
-    transform: none;
   }
 }

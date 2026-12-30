@@ -1,10 +1,13 @@
-/* Jedno tło na wszystko: bryła, odpowiedź i dane leżą na tej samej kartce, więc nie dzielą ich ramki ani linie. */
+/*
+ * Jedno tło na wszystko: bryła, odpowiedź i dane leżą na tej samej kartce, więc nie dzielą ich ramki ani linie.
+ * Kolumna, zakładki i treść widoku mają wspólne krawędzie: 24 px od brzegu okna i lewą krawędź pierwszej zakładki.
+ */
 .aplikacja {
-  --szer-kolumny: 300px;
+  --szer-kolumny: 22.5rem;
+  --brzeg: var(--o-4);
   display: grid;
   grid-template: auto minmax(0, 1fr) / minmax(0, 1fr);
   height: 100dvh;
-  background: var(--panel);
 }
 .strona {
   overflow: auto;
@@ -17,7 +20,7 @@
 .kolumna {
   overflow-y: auto;
   overscroll-behavior: contain;
-  padding: var(--o-4) 0 var(--o-5);
+  padding: var(--o-2) 0 var(--o-4);
   scrollbar-width: thin;
 }
 .scena {
@@ -35,18 +38,15 @@
   scrollbar-width: thin;
 }
 .naOsi {
-  max-width: 1200px;
-  /* Podpora na końcu belki wystaje poza oś. */
-  margin-right: 12px;
+  max-width: 80rem;
 }
 
 /* Pokazuje się dopiero wtedy, gdy wczytywanie naprawdę trwa. */
 .wczytywanie {
   display: grid;
   height: 100%;
-  min-height: 120px;
+  min-height: 8rem;
   color: var(--tekst-2);
-  font-size: var(--t-s);
   place-items: center;
   animation: pojawienie 160ms ease 400ms backwards;
 }
@@ -61,8 +61,8 @@
   z-index: 10;
   inset: 0 0 0 auto;
   width: var(--szer-panelu);
-  border-left: 1px solid var(--linia);
-  background: var(--panel);
+  border-left: 1px solid color-mix(in oklab, var(--tekst) 15%, var(--tlo));
+  background: var(--tlo);
   visibility: hidden;
   transform: translateX(100%);
   transition:
@@ -80,9 +80,11 @@
   overscroll-behavior: contain;
   scrollbar-width: thin;
 }
+/* Nad przyklejonym nagłówkiem treści. */
 .panel > button {
   position: absolute;
-  top: var(--o-3);
+  z-index: 2;
+  top: var(--o-2);
   right: var(--o-3);
 }
 
@@ -91,15 +93,23 @@
   right: var(--szer-panelu);
 }
 
-@media (max-width: 1099px) {
+@media (max-width: 79.99em) {
   .aplikacja {
-    --szer-kolumny: 260px;
+    --szer-kolumny: 20rem;
+  }
+}
+
+/* Tu bryła jest za wąska, żeby stać obok panelu, więc panel wysuwa się od dołu. */
+@media (max-width: 68.74em) {
+  .aplikacja {
+    --szer-kolumny: 18rem;
+    --brzeg: var(--o-3);
   }
   .panel {
     inset: auto 0 0;
     width: auto;
     height: var(--wys-panelu);
-    border-top: 1px solid var(--linia);
+    border-top: 1px solid color-mix(in oklab, var(--tekst) 15%, var(--tlo));
     border-left: 0;
     transform: translateY(100%);
   }
@@ -110,7 +120,7 @@
 }
 
 /* Na telefonie: odpowiedź, bryła, a pod nią jedno miejsce na dane albo na panel. */
-@media (max-width: 767px) {
+@media (max-width: 47.99em) {
   .belka {
     display: flex;
     flex-direction: column;
@@ -120,12 +130,11 @@
   }
   .kolumna > :first-child {
     order: 0;
-    padding-top: var(--o-1);
   }
   .scena {
     flex: 1;
     order: 1;
-    min-height: 180px;
+    min-height: 11rem;
   }
   .kolumna > :nth-child(2),
   .panel {
@@ -145,10 +154,13 @@
       transform var(--czas-okno) var(--ease-drawer),
       opacity var(--czas-okno) var(--ease-out);
   }
+  .panel > button {
+    right: var(--o-1);
+  }
   @starting-style {
     .panel[data-otwarty] {
       opacity: 0;
-      transform: translateY(32px);
+      transform: translateY(2rem);
     }
   }
 }

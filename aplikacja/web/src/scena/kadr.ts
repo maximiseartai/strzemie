@@ -78,10 +78,12 @@ export function kadrWidoku(
   const proporcje = szer / wys;
   const waskie = szer < 560;
   const px = (v: number, calosc: number) => Math.min(v / calosc, 0.8);
-  // U góry stoi etykieta siły, na dole legenda.
+  // U góry stoi podpis siły, na dole legenda, a za prawym końcem belki wartości obciążeń rozłożonych. Uchwyt pod powierzchnią cięcia też potrzebuje miejsca.
+  const brzeg = waskie ? 16 : 24;
+  const podpisy = model.projekt.obciazenia.some((o) => o.rodzaj === 'liniowe') && !przeciety && widok !== 'gora' && widok !== 'przod' ? (waskie ? 48 : 72) : 0;
   const m: Marginesy = {
-    lewy: px(waskie ? 12 : 32, szer), prawy: px((waskie ? 12 : 32) + zaslonieta.prawo, szer),
-    gora: px(36, wys), dol: px(56 + zaslonieta.dol, wys),
+    lewy: px(brzeg, szer), prawy: px(brzeg + podpisy + zaslonieta.prawo, szer),
+    gora: px(36, wys), dol: px(56 + (przeciety ? 40 : 0) + zaslonieta.dol, wys),
   };
   const pudlo = (x0: number, x1: number, y0: number, y1: number, zz: number) =>
     [x0, x1].flatMap((x) => [y0, y1].flatMap((y) => [-zz, zz].map((z) => new Vector3(x, y, z))));

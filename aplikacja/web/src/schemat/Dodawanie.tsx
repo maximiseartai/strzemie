@@ -4,11 +4,10 @@ import { zJednostka } from '../format.ts';
 import type { OsX } from '../os-x.ts';
 import { useProjekt } from '../stan/projekt.ts';
 import { wskazX } from '../stan/widok.ts';
-import { szerokoscTekstu } from '../ui/etykiety.ts';
+import { PISMO, PLYTKA, szerokoscTekstu } from '../ui/etykiety.ts';
 import { PROG_RUCHU } from '../ui/kursor.tsx';
 import { magnesy, przyciagnij, przyciaganieDla } from './gest.ts';
 import { grot } from './ksztalty.ts';
-import { PISMO } from './uklad.ts';
 import css from './schemat.module.css';
 
 interface Props {
@@ -63,7 +62,7 @@ export function Dodawanie({ os, svg, yGora, trwaGest, onDodaj }: Props) {
         <g className={css.duch}>
           <line x1={px} x2={px} y1={20} y2={yGora - 8} />
           <path d={grot(px, yGora - 1, 0, 1, 9)} />
-          <rect x={srodek - szer / 2} y={3} width={szer} height={18} rx={5} />
+          <rect x={srodek - szer / 2} y={3} width={szer} height={PLYTKA.wysokosc} rx={PLYTKA.promien} />
           <path className={css.plus} d={`M${srodek - szer / 2 + 8} 12h8m-4-4v8`} />
           <text x={srodek - szer / 2 + 22} y={16.5}>{tekst}</text>
         </g>

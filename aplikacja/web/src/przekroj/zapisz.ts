@@ -1,8 +1,10 @@
 /** Zapis rysunku przekroju do pliku. Plik ma wyglądać tak samo jak ekran, więc style i krój pisma trafiają do środka. */
 
+import { naHex } from '../ui/kolor.ts';
+
 const STYLE = [
   'fill', 'fill-opacity', 'stroke', 'stroke-width', 'stroke-opacity', 'stroke-dasharray', 'stroke-linecap', 'stroke-linejoin',
-  'stop-color', 'stop-opacity', 'opacity', 'paint-order', 'text-anchor', 'font-family', 'font-size', 'font-weight', 'font-variant-numeric',
+  'opacity', 'paint-order', 'text-anchor', 'font-family', 'font-size', 'font-weight', 'font-variant-numeric',
 ] as const;
 
 const MARGINES = 12;
@@ -23,13 +25,11 @@ async function samodzielnySvg(zrodlo: SVGSVGElement, podpis: string): Promise<st
   const oryginaly = zrodlo.querySelectorAll('*');
   kopia.querySelectorAll('*').forEach((el, i) => {
     const styl = getComputedStyle(oryginaly[i]!);
-    for (const nazwa of STYLE) el.setAttribute(nazwa, styl.getPropertyValue(nazwa));
+    for (const nazwa of STYLE) el.setAttribute(nazwa, dlaKazdegoProgramu(styl.getPropertyValue(nazwa)));
     for (const nazwa of el.getAttributeNames()) if (/^(class|role|tabindex|aria-|data-(?!pomocnicze))/.test(nazwa)) el.removeAttribute(nazwa);
   });
   // Pola chwytania i obwódki zaznaczenia należą do ekranu, nie do rysunku.
   kopia.querySelectorAll('[data-pomocnicze]').forEach((el) => el.remove());
-  // Obwódka napisów ma na ekranie kolor panelu, a w pliku tło jest białe.
-  kopia.querySelectorAll('text').forEach((el) => el.setAttribute('stroke', '#ffffff'));
 
   const w = zrodlo.width.baseVal.value + 2 * MARGINES;
   const h = zrodlo.height.baseVal.value + 2 * MARGINES + PODPIS;
@@ -41,11 +41,14 @@ async function samodzielnySvg(zrodlo: SVGSVGElement, podpis: string): Promise<st
 
   const krojTekstu = getComputedStyle(zrodlo).fontFamily;
   const styl = element('style', {}, await osadzonyKroj(krojTekstu));
-  const tlo = element('rect', { x: -MARGINES, y: -MARGINES - PODPIS, width: w, height: h, fill: '#ffffff' });
-  const tytul = element('text', { x: 0, y: -PODPIS + 8, fill: '#1b2022', 'font-family': krojTekstu, 'font-size': '13px', 'font-weight': 650 }, podpis);
+  const tlo = element('rect', { x: -MARGINES, y: -MARGINES - PODPIS, width: w, height: h, fill: naHex('var(--tlo)') });
+  const tytul = element('text', { x: 0, y: -PODPIS + 8, fill: naHex('var(--tekst)'), 'font-family': krojTekstu, 'font-size': getComputedStyle(zrodlo).fontSize, 'font-weight': 600 }, podpis);
   kopia.prepend(styl, tlo, tytul);
   return new XMLSerializer().serializeToString(kopia);
 }
+
+/** Odcień z `color-mix` przeglądarka podaje jako oklab(), którego edytory tekstu i grafiki nie znają. */
+const dlaKazdegoProgramu = (wartosc: string): string => (/^(oklab|color)\(/.test(wartosc) ? naHex(wartosc) : wartosc);
 
 function element(nazwa: string, atrybuty: Record<string, string | number>, tresc = ''): SVGElement {
   const el = document.createElementNS('http://www.w3.org/2000/svg', nazwa);

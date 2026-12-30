@@ -21,7 +21,7 @@ export default function Zbrojenie() {
         {prety.map((g, i) => <WierszPretow key={g.id} g={g} nr={i} L={L} zaznaczony={g.id === zaznaczonePrety} />)}
       </ul>
       {prety.length < LIMITY.prety ? (
-        <Przycisk wariant="cichy" onClick={() => dodaj('prety', dodajPrety)}>Dodaj pręty</Przycisk>
+        <Przycisk onClick={() => dodaj('prety', dodajPrety)}>Dodaj pręty</Przycisk>
       ) : <p className={css.dopisek}>To już {LIMITY.prety} grupy prętów, więcej nie można dodać.</p>}
 
       <div className={css.podtytul}>
@@ -32,7 +32,7 @@ export default function Zbrojenie() {
         {strzemiona.map((s, i) => <WierszStrefy key={s.id} s={s} nr={i} L={L} zaznaczony={s.id === zaznaczonaStrefa} />)}
       </ul>
       {strzemiona.length < LIMITY.strzemiona ? (
-        <Przycisk wariant="cichy" onClick={() => dodaj('strzemiona', dodajStrzemiona)}>Dodaj strefę</Przycisk>
+        <Przycisk onClick={() => dodaj('strzemiona', dodajStrzemiona)}>Dodaj strefę</Przycisk>
       ) : null}
       <Pole
         nazwa={<Dymek tresc="Warstwa betonu od krawędzi do strzemienia. Chroni stal przed korozją i ogniem."><span>Otulina</span></Dymek>} jednostka="mm" wartosc={otulina} miejsca={0} krok={5} min={5} max={150} uwagi="zbrojenie.otulina"
@@ -46,7 +46,7 @@ export default function Zbrojenie() {
 function Srednica({ nazwa, wartosc, onZmiana }: { nazwa: string; wartosc: number; onZmiana: (v: number) => void }) {
   const lista = SREDNICE.some((d) => d === wartosc) ? SREDNICE : [...SREDNICE, wartosc].sort((a, b) => a - b);
   return (
-    <div className={css.srednica}>
+    <div className={css.polowa}>
       <Wybor nazwa={nazwa} wartosc={String(wartosc)} opcje={lista.map((d) => ({ wartosc: String(d), etykieta: `⌀${liczba(d, 'wymiar')}` }))} onZmiana={(v) => onZmiana(Number(v))} />
     </div>
   );
@@ -65,7 +65,7 @@ const WierszPretow = memo(function WierszPretow({ g, nr, L, zaznaczony }: { g: G
       opis={`${gdzie}: ${g.liczba}⌀${g.srednica}, od ${zJednostka(g.odX, 'polozenie')} do ${zJednostka(g.doX, 'polozenie')}`}
       pola={(
         <>
-          <div className={css.sztuki}>
+          <div className={css.polowa}>
             <Liczba nazwa={`${gdzie}, liczba prętów`} jednostka="" wartosc={g.liczba} miejsca={0} krok={g.polozenie === 'bok' ? 2 : 1} krokDuzy={g.polozenie === 'bok' ? 2 : 1} min={g.polozenie === 'bok' ? 2 : 1} max={20} onZmiana={(liczbaPretow) => zmien('liczba', { liczba: g.polozenie === 'bok' ? Math.ceil(liczbaPretow / 2) * 2 : liczbaPretow })} />
           </div>
           <Srednica nazwa={`${gdzie}, średnica w mm`} wartosc={g.srednica} onZmiana={(srednica) => zmienRaz(zmienPrety(g.id, { srednica }))} />
@@ -100,7 +100,7 @@ const WierszStrefy = memo(function WierszStrefy({ s, nr, L, zaznaczony }: { s: S
       pola={(
         <>
           <Srednica nazwa={`Strzemiona ${zasieg}, średnica w mm`} wartosc={s.srednica} onZmiana={(srednica) => zmienRaz(zmienStrzemiona(s.id, { srednica }))} />
-          <div className={css.rozstaw}>
+          <div className={css.polowa}>
             <Liczba nazwa={`Strzemiona ${zasieg}, rozstaw`} jednostka="mm" bezJednostki wartosc={s.rozstaw} miejsca={0} krok={10} krokDuzy={50} min={30} max={1000} onZmiana={(rozstaw) => zmien('rozstaw', { rozstaw })} />
           </div>
         </>

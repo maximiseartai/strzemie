@@ -26,7 +26,7 @@ export default function Belka() {
         ))}
       </ul>
       {podpory.length < LIMITY.podpory ? (
-        <Przycisk wariant="cichy" onClick={() => dodaj('podpora', dodajPodpore)}>Dodaj podporę</Przycisk>
+        <Przycisk onClick={() => dodaj('podpora', dodajPodpore)}>Dodaj podporę</Przycisk>
       ) : null}
     </>
   );

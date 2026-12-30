@@ -1,6 +1,7 @@
 import { useMemo, useRef, useState, type ReactNode } from 'react';
 import { liczba } from '../format.ts';
 import { przypnijX, wskazX } from '../stan/widok.ts';
+import { Przycisk } from '../ui/index.tsx';
 import type { Miejsce } from './miejsca.ts';
 import type { DaneWykresu } from './serie.ts';
 import { kolumnyTabeli, tekstDoSchowka, wierszeTabeli } from './wiersze.ts';
@@ -28,10 +29,10 @@ export function Tabela({ L, dane, miejsca, powrot }: { L: number; dane: readonly
   return (
     <div className={css.tabela}>
       <header className={css.nadTabela}>
-        <button type="button" className={css.przelacznik} onClick={() => void kopiuj()}>
-          <span aria-live="polite">{stan === 'gotowe' ? 'Kopiuj' : stan === 'skopiowane' ? 'Skopiowano' : 'Zaznaczono, skopiuj'}</span>
-        </button>
         {powrot}
+        <Przycisk onClick={() => void kopiuj()}>
+          <span aria-live="polite">{stan === 'gotowe' ? 'Kopiuj' : stan === 'skopiowane' ? 'Skopiowano' : 'Zaznaczono, skopiuj'}</span>
+        </Przycisk>
       </header>
       <div className={css.przewijana}>
         <table ref={tabela}>

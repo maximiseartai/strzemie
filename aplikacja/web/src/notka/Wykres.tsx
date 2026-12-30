@@ -2,13 +2,12 @@
 import type { IdStanu, Tablica } from '@strzemie/silnik';
 import { liczba, zJednostka } from '../format.ts';
 import type { OsX } from '../os-x.ts';
-import { szerokoscTekstu } from '../ui/etykiety.ts';
+import { PISMO, szerokoscTekstu } from '../ui/etykiety.ts';
 import { linia, pole, przekroczenia, sciezkaPrzekroczenia, staleOdcinki, type Skala } from '../wykresy/sciezki.ts';
 import { ekstremum, NAZWA_SKUTKU, WIELKOSCI, type DaneWykresu, type Ekstremum } from '../wykresy/serie.ts';
 import { ladnyZakres, podzialki } from '../wykresy/skala.ts';
 import css from './notka.module.css';
 
-const PISMO = 12;
 const MARGINES = 18;
 /** Granica dużo dalsza od skutku spłaszczyłaby wykres, więc wtedy mówi o niej tylko opis. */
 const NAJDALSZA_GRANICA = 2.5;
@@ -46,7 +45,7 @@ export function Wykres({ dane, stan, os, wysokosc, podpory }: { dane: DaneWykres
   return (
     <figure className={css.wykres}>
       <figcaption>
-        <strong style={{ borderColor: opis.kolor }}>{opis.nazwa} {opis.symbol}, {opis.jednostka}</strong>
+        <strong>{opis.nazwa} {opis.symbol}, {opis.jednostka}</strong>
         <span>{NAZWA_SKUTKU[stan]}{dane.obwiednia ? ', obwiednia' : ''}</span>
         {uzyte.some((s) => s.naWykresie) ? <span><Probka /> {opis.granica}</span> : null}
         {poza.length > 0 ? <span>{opis.granica} {zakresLiczb(poza.flatMap((s) => skonczone(s.granica!)), dane)}, poza wykresem</span> : null}
@@ -60,7 +59,7 @@ export function Wykres({ dane, stan, os, wysokosc, podpory }: { dane: DaneWykres
           </g>
         ))}
         {podpory.map((x) => <line key={x} className={css.siatka} x1={os.doPx(x)} x2={os.doPx(x)} y1={0} y2={wysokosc} />)}
-        <g style={{ color: opis.kolor }}>
+        <g>
           <path className={css.wypelnienie} d={pole(dane.x, dane.max, dane.obwiednia ? dane.min : null, os.doPx, py)} />
           {przekroczone.map((p) => <path key={p.od} className={css.przekroczenie} d={sciezkaPrzekroczenia(p, os.doPx, py)} />)}
           <line className={css.zero} x1={lewy} x2={prawy} y1={py(0)} y2={py(0)} />
@@ -86,7 +85,7 @@ export function Wykres({ dane, stan, os, wysokosc, podpory }: { dane: DaneWykres
                   <text key={o.od} className={css.podpisGranicy} x={(os.doPx(o.od) + os.doPx(o.do)) / 2} y={py(o.wartosc * s.znak) + (kierunek < 0 ? -4 : 12)}>{t}</text>
                 );
               })}
-              <circle className={css.szczyt} cx={x} cy={y} r={3.5} style={{ fill: opis.kolor }} />
+              <circle className={css.szczyt} cx={x} cy={y} r={3.5} />
               <text className={css.podpisSzczytu} x={Math.min(Math.max(x, lewy + pol), prawy - pol)} y={y + (naZewnatrz === kierunek < 0 ? -7 : 15)}>{tekst}</text>
             </g>
           );

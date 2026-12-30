@@ -2,7 +2,7 @@
 import { type RefObject, useEffect, useLayoutEffect, useRef } from 'react';
 import { Ray, Vector2, Vector3 } from 'three';
 import type { Zaznaczenie } from '../stan/widok.ts';
-import type { Most } from './most.ts';
+import type { Most, PoleEtykiety } from './most.ts';
 import { polozenieElementu } from './przesuwanie.ts';
 import { naBelce, trafBelke, trafElement, wzdluzBelki, type Cel, type Wskazanie } from './wskazanie.ts';
 
@@ -71,7 +71,12 @@ export function useMysz(ref: RefObject<HTMLDivElement | null>, obsluga: Obsluga)
       const element = (pelne: boolean, tolerancja: number) =>
         wskaz(trafElement(cel, p.punkt, most.kamera!, el.clientWidth, el.clientHeight, pelne, tolerancja));
       const { x, y } = p.punkt;
-      const etykieta = most.etykiety.find((q) => x >= q.lewa && x <= q.lewa + q.szerokosc && y >= q.gora && y <= q.gora + q.wysokosc);
+      // Podpis ma 22 px wysokości. Palec dostaje drugie tyle, a z dwóch sąsiednich wygrywa ten, do którego jest bliżej.
+      const luz = e.pointerType === 'touch' ? 11 : 0;
+      const odleglosc = (q: PoleEtykiety) => Math.abs(y - q.gora - q.wysokosc / 2);
+      const [etykieta] = most.etykiety
+        .filter((q) => x >= q.lewa - luz && x <= q.lewa + q.szerokosc + luz && odleglosc(q) <= q.wysokosc / 2 + luz)
+        .sort((a, b) => odleglosc(a) - odleglosc(b));
       // Cienka strzałka stoi przed belką, a szerokie pole obciążenia ustępuje temu, co widać w środku belki.
       return wskaz(etykieta?.element ?? -1) ?? element(false, e.pointerType === 'touch' ? 22 : 10) ?? trafBelke(cel, p.promien, p.naPiksel) ?? element(true, 0);
     };

@@ -35,7 +35,7 @@ export function odpowiedz({ sprawdzenia, zapas }: Pick<Analiza, 'sprawdzenia' | 
 
 /** „Zginanie 202% w x = 2,55 m”. */
 export const opisPrzekroczenia = (s: Sprawdzenie): string =>
-  `${s.nazwa} ${wykorzystanie(s.wytezenie)}${s.x === null ? '' : ` w x = ${zJednostka(s.x, 'polozenie')}`}`;
+  `${s.nazwa} ${wykorzystanie(s.wytezenie)}${s.x === null ? '' : ` w\u00a0x\u00a0=\u00a0${zJednostka(s.x, 'polozenie')}`}`;
 
 // ---------------------------------------------------------------- co zmienić
 

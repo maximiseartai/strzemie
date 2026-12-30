@@ -2,10 +2,9 @@
 import { rozmiescPrety, type Obciazenie, type Projekt } from '@strzemie/silnik';
 import { liczba, zJednostka } from '../format.ts';
 import { utworzOsX, type OsX } from '../os-x.ts';
-import { szerokoscTekstu } from '../ui/etykiety.ts';
+import { PISMO, szerokoscTekstu } from '../ui/etykiety.ts';
 import css from './schemat.module.css';
 
-const PISMO = 12;
 const RZAD = 16;
 
 type Rozlozone = Extract<Obciazenie, { x1: number }>;

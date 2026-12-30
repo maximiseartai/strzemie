@@ -4,7 +4,7 @@
   max-width: 100%;
   height: auto;
   font-family: var(--kroj-waski);
-  font-size: var(--t-xs);
+  font-size: var(--t-1);
   font-variant-numeric: tabular-nums;
 }
 .schemat path {
@@ -12,11 +12,11 @@
   stroke-linejoin: round;
 }
 .belka {
-  fill: var(--panel);
+  fill: color-mix(in oklab, var(--tekst) 5%, var(--tlo));
   stroke: var(--tekst-2);
 }
 .schemat .pasmo {
-  fill: var(--panel);
+  fill: var(--tlo);
   stroke: var(--tekst-2);
   stroke-width: 0.75;
 }
@@ -30,7 +30,7 @@
   stroke-linecap: round;
 }
 .schemat .podpora {
-  fill: var(--pole);
+  fill: var(--tlo);
   stroke: var(--tekst);
   stroke-width: 1.25;
 }
@@ -53,12 +53,12 @@
 .podpis,
 .litera {
   fill: var(--tekst);
-  stroke: var(--pole);
+  stroke: var(--tlo);
   stroke-width: 5px;
   stroke-linejoin: round;
   paint-order: stroke;
   text-anchor: middle;
 }
 .litera {
-  font-weight: 650;
+  font-weight: 600;
 }

@@ -26,13 +26,13 @@ function Kroki({ kroki, odsloniete }: { kroki: readonly Krok[]; odsloniete: numb
               {k.opis}
               <span className={css.punkt}>{k.punkt}</span>
             </div>
-            <div className={css.wzory}>
+            <div className={css.rachunek}>
               <Wzor tex={k.wzor} className={css.wzor} />
               <Wzor tex={k.podstawienie} className={css.podstawienie} />
-            </div>
-            <div className={css.wynik}>
-              <Wzor tex={`${k.symbol} =`} />
-              <strong data-zakryty={zakryty || undefined}><span>{zapiszWynik(k.wynik, k.jednostka)}</span></strong>
+              <div className={css.wynik}>
+                <Wzor tex={`${k.symbol} =`} />
+                <strong data-zakryty={zakryty || undefined}><span>{zapiszWynik(k.wynik, k.jednostka)}</span></strong>
+              </div>
             </div>
           </li>
         );
@@ -57,7 +57,7 @@ function SladDoNauki({ kroki }: { kroki: readonly Krok[] }) {
           {nastepny ? `Krok ${odsloniete + 1} z ${kroki.length}` : 'Koniec'}
         </p>
         <Przycisk wariant={nastepny ? 'glowny' : 'zwykly'} onClick={() => ustaw(nastepny ? odsloniete + 1 : 0)}>
-          {nastepny ? 'Odsłoń wynik' : <><RotateCcw size={14} aria-hidden /> Od początku</>}
+          {nastepny ? 'Odsłoń wynik' : <><RotateCcw size={16} aria-hidden /> Od początku</>}
         </Przycisk>
       </div>
       <Kroki kroki={kroki} odsloniete={odsloniete} />
