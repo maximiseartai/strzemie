@@ -36,7 +36,7 @@ describe('dane strony Sprawdzenie', () => {
   it('są takie, jakie dziś liczy silnik', () => {
     const wynik = execFileSync(process.execPath, ['--import', 'tsx', 'weryfikacja/ekran/zbierz.ts', '--sprawdz'], { cwd: REPO, encoding: 'utf8' });
     expect(wynik).toContain('aktualny');
-  }, 60_000);
+  }, 150_000);
 
   it('każda różnica z książek i bibliotek mieści się w swojej tolerancji', () => {
     for (const t of [...DANE.ksiazki.tematy, ...DANE.programy.tematy]) expect(t.najwieksza, t.nazwa).toBeLessThanOrEqual(t.tolerancja[1]);

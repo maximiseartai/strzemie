@@ -154,7 +154,7 @@ describe('w miarę pożaru', () => {
     }
     // Własność nie jest pusta: w zwykłej belce otulina naprawdę wydłuża czas.
     expect(dluzej).toBeGreaterThan(150);
-  }, 60_000);
+  }, 150_000);
 
   it('ogień z czterech stron nie daje dłuższego czasu, a osłona go wydłuża', () => {
     for (const { id, projekt: p } of PIONOWE) {

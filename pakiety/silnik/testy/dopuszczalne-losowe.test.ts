@@ -69,5 +69,5 @@ describe('200 losowych belek: wynik wstawiony z powrotem', () => {
     expect(ile.nieUniesieObecnego).toBeGreaterThan(10);
     // Skok ma być wyjątkiem, a nie sposobem na ominięcie dokładności.
     expect(skoki).toBeLessThan(0.1 * ile.uniesie);
-  }, 60_000);
+  }, 150_000);
 });

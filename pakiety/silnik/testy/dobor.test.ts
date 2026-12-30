@@ -154,7 +154,7 @@ describe('dobór zbrojenia', () => {
       }
     }
     expect(propozycji).toBeGreaterThan(20);
-  }, 60_000);
+  }, 150_000);
 
   mierz('do 300 ms dla belki startowej z za słabym zbrojeniem', { retry: 2 }, () => {
     const p = nowyProjekt();

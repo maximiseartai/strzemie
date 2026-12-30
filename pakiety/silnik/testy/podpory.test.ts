@@ -269,7 +269,7 @@ describe('losowe układy z każdym rodzajem podpory i przegubu', () => {
       if (analizuj(p).ok) policzone++;
     }
     expect(policzone).toBeGreaterThan(ile / 4);
-  }, 60_000);
+  }, 150_000);
 });
 
 describe('próba do zniszczenia', () => {

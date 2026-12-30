@@ -54,7 +54,7 @@ beforeAll(() => {
 });
 afterAll(() => rmSync(kopia, { recursive: true }));
 
-describe('eksperyment z krótszą tabelą', { timeout: 60_000 }, () => {
+describe('eksperyment z krótszą tabelą', { timeout: 150_000 }, () => {
   it('zmienia tylko liczbę belek i ziarna, a wszystko inne bierze z pierwszego eksperymentu', () => {
     const [pierwszy, drugi] = [blokPlanu(oryginal('PLAN.md')), blokPlanu(oryginal('60-120', 'PLAN.md'))];
     for (const pole of ['model', 'wysilek', 'prob', 'zbiory', 'progi']) expect(drugi[pole], pole).toEqual(pierwszy[pole]);

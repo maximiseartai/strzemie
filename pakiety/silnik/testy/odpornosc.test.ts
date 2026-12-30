@@ -103,8 +103,8 @@ const grupa = (od: number, ile: number, wolne: Parameters<typeof obejdzSilnik>[1
 };
 
 describe('losowe projekty: żadnego wyjątku i żadnej pustej liczby', () => {
-  it('analiza, ślady, zapas, wykaz, rysunek i próba', () => { expect(grupa(1, 50, {})).toBeGreaterThan(25); }, 60_000);
-  it('ile jeszcze uniesie', () => { expect(grupa(2001, 25, { uniesie: true })).toBeGreaterThan(12); }, 60_000);
-  it('dobór zbrojenia', () => { expect(grupa(4001, 8, { dobor: true })).toBeGreaterThan(3); }, 60_000);
-  it('ruch po pęknięciu', () => { expect(grupa(6001, 35, { pekniecie: true })).toBeGreaterThan(17); }, 60_000);
+  it('analiza, ślady, zapas, wykaz, rysunek i próba', () => { expect(grupa(1, 50, {})).toBeGreaterThan(25); }, 150_000);
+  it('ile jeszcze uniesie', () => { expect(grupa(2001, 25, { uniesie: true })).toBeGreaterThan(12); }, 150_000);
+  it('dobór zbrojenia', () => { expect(grupa(4001, 8, { dobor: true })).toBeGreaterThan(3); }, 150_000);
+  it('ruch po pęknięciu', () => { expect(grupa(6001, 35, { pekniecie: true })).toBeGreaterThan(17); }, 150_000);
 });

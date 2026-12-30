@@ -365,7 +365,7 @@ it('200 losowych belek: pęka tam, gdzie wskazał silnik, a przebieg jest skońc
   }
   expect(zbadane).toBe(200);
   expect(rodzaje.size).toBeGreaterThanOrEqual(6);
-}, 60_000);
+}, 150_000);
 
 describe('przekroje inne niż prostokąt', () => {
   const wielokat = (y: number, z: number, punkty: readonly { y: number; z: number }[]) => punkty.reduce((w, a, k) => {

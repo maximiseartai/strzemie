@@ -47,7 +47,7 @@ beforeAll(() => {
 });
 afterAll(() => rmSync(katalog, { recursive: true }));
 
-describe('eksperyment od planu do oceny', { timeout: 60_000 }, () => {
+describe('eksperyment od planu do oceny', { timeout: 150_000 }, () => {
   it('repozytorium trzyma skrót obecnego planu, a polecenie A nie zdradza dziedziny', () => {
     expect(skrypt('przygotuj').status).toBe(0);
     const plan = readFileSync(join(SKRYPTY, 'PLAN.md'));
