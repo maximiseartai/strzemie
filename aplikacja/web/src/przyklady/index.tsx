@@ -7,9 +7,10 @@ import { rzutBelki } from '../stan/kierunki.ts';
 import { NAKLADKA, Przycisk } from '../ui/index.tsx';
 import { Schemat } from './Schemat.tsx';
 import { PRZYKLADY_TRZY_OSIE } from './trzy-osie.ts';
+import { PRZYKLADY_ZE_STUDIOW } from './ze-studiow.ts';
 import css from './przyklady.module.css';
 
-const WSZYSTKIE = [...PRZYKLADY, ...PRZYKLADY_TRZY_OSIE];
+const WSZYSTKIE = [...PRZYKLADY, ...PRZYKLADY_ZE_STUDIOW, ...PRZYKLADY_TRZY_OSIE];
 
 /** Pierwsze zatrzymanie wskaźnika, a nie samo przejechanie nad galerią. */
 const NAMYSL_MS = 120;

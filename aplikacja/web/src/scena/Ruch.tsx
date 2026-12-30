@@ -7,6 +7,8 @@ import { useFrame, useThree } from '@react-three/fiber';
 import type { Group } from 'three';
 import type { Model } from '@strzemie/silnik';
 import type { Pokaz } from '../stan/pokaz.ts';
+import { useKolysanie, wychylenie } from '../stan/kolysanie.ts';
+import { useProjekt } from '../stan/projekt.ts';
 import { krzywa } from './kadr.ts';
 import { mniejRuchu } from './Kamera.tsx';
 import type { Most } from './most.ts';
@@ -25,6 +27,8 @@ interface Props {
   skalaSkretu: number;
   pelny: boolean;
   pokaz: Pokaz | null;
+  /** Belka nie stoi i kołysze się tak, jak pozwalają podpory. */
+  mechanizm: boolean;
   rysy: readonly Rysa[];
   podloga: number;
   /** Belka przed pęknięciem. Znika w tej samej klatce, w której pojawiają się kawałki. */
@@ -34,12 +38,14 @@ interface Props {
 
 /** Tyle samo co otwieranie paneli, `--czas-okno`, s. */
 const PRZEJSCIE = 0.24;
+/** Jak szybko obraz dochodzi do zadanego wychylenia, s. */
+const DOCHODZENIE = 0.08;
 /** Pierwsza klatka po bezczynności miałaby przyrost liczony w sekundach, więc dostaje zwykły, s. */
 const PIERWSZA_KLATKA = 1 / 60;
 /** Na wolnym komputerze film gubi klatki, ale trwa tyle samo. Dłuższa przerwa to już schowana karta, s. */
 const NAJDLUZSZA_KLATKA = 0.25;
 
-export function Ruch({ most, zasoby, materialyRozpadu, model, dane, skala, skalaSkretu, pelny, pokaz, rysy, podloga, cala, zbrojenie }: Props) {
+export function Ruch({ most, zasoby, materialyRozpadu, model, dane, skala, skalaSkretu, pelny, pokaz, mechanizm, rysy, podloga, cala, zbrojenie }: Props) {
   const invalidate = useThree((s) => s.invalidate);
   const plotno = useThree((s) => s.gl.domElement);
   const latwo = useMemo(() => krzywa(getComputedStyle(plotno).getPropertyValue('--ease-in-out')), [plotno]);
@@ -58,6 +64,16 @@ export function Ruch({ most, zasoby, materialyRozpadu, model, dane, skala, skala
     p.postep = mniejRuchu() ? 1 : 0;
   }, [p, pelny, skalaSkretu]);
 
+  const kolysanie = useRef({ czas: 0, u: 0 }).current;
+  const kolysze = useKolysanie((s) => s.gra);
+  // W trakcie przeciągania belka stoi wychylona, bo inaczej uciekałaby spod palca.
+  const wReku = useProjekt((s) => s.gest !== null);
+  const gra = mechanizm && kolysze && !wReku;
+  useLayoutEffect(() => {
+    kolysanie.czas = 0;
+    kolysanie.u = mechanizm && !kolysze ? 1 : 0;
+  }, [kolysanie, mechanizm]);
+
   const wpisz = (nowe: Float32Array) => {
     if (most.obraz.dane === nowe && tekstura.image.data === nowe) return;
     most.obraz.dane = nowe;
@@ -68,7 +84,7 @@ export function Ruch({ most, zasoby, materialyRozpadu, model, dane, skala, skala
     const e = p.postep === 1 ? 1 : latwo(p.postep);
     const mieszaj = (a: number, b: number) => a + (b - a) * e;
     p.teraz = { skala: mieszaj(p.od.skala, skala), skret: mieszaj(p.od.skret, skalaSkretu), pelny: mieszaj(p.od.pelny, pelny ? 1 : 0) };
-    u.uSkala.value = most.obraz.skala = p.teraz.skala;
+    u.uSkala.value = most.obraz.skala = p.teraz.skala * (mechanizm ? kolysanie.u : 1);
     u.uSkret.value = most.obraz.skret = p.teraz.skret;
     u.uPelny.value = p.teraz.pelny;
     // Szkło nie zasłania tego, co za nim. Beton musi, na przykład środnika pod półką, a prętów pod nim nie widać wcale.
@@ -97,8 +113,16 @@ export function Ruch({ most, zasoby, materialyRozpadu, model, dane, skala, skala
     const krok = Math.min(dt, plynie.current ? NAJDLUZSZA_KLATKA : PIERWSZA_KLATKA);
     if (p.postep < 1) p.postep = Math.min(p.postep + krok / PRZEJSCIE, 1);
     pokaz?.krok(krok);
+    let dochodzi = false;
+    if (mechanizm) {
+      if (gra) kolysanie.czas += 1000 * krok;
+      const cel = gra ? wychylenie(kolysanie.czas) : 1;
+      // Zatrzymany ruch dochodzi do pełnego wychylenia, a nie urywa się w połowie.
+      kolysanie.u = mniejRuchu() ? cel : cel + (kolysanie.u - cel) * Math.exp(-krok / DOCHODZENIE);
+      dochodzi = Math.abs(cel - kolysanie.u) > 1e-3;
+    }
     ustaw();
-    plynie.current = p.postep < 1 || pokaz?.gra === true;
+    plynie.current = p.postep < 1 || pokaz?.gra === true || gra || dochodzi;
     if (plynie.current) invalidate();
   }, -2);
   return rozpad ? <primitive object={rozpad.grupa} /> : null;

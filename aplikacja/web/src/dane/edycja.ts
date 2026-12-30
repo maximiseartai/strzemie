@@ -1,11 +1,12 @@
 /** Zmiany belki wykonywane z panelu danych. Każda zwraca projekt zgodny ze schematem, więc zapis nigdy go nie odrzuci. */
 import {
-  RODZAJE_PODPOR, zaokraglijX, type GrupaPretow, type Obciazenie, type Podpora, type Projekt, type RodzajObciazenia, type StrefaStrzemion, type Strop,
+  nowaPodpora, przegubNadPodpora, RODZAJE_PRZEGUBOW, trzyma, ukladStatyczny, zaokraglijX, zmienUklad, type GrupaPretow, type Obciazenie, type Podpora, type Projekt, type PrzegubBelki,
+  type RodzajObciazenia, type StrefaStrzemion, type Strop, type ZmianaUkladu,
 } from '@strzemie/silnik';
 import { cofnij, useProjekt, zakonczGest, zmienProjekt } from '../stan/projekt.ts';
 import { zaznacz, type Zaznaczenie } from '../stan/widok.ts';
 
-export const LIMITY = { dlugosc: 60, podpory: 8, prety: 24, strzemiona: 12, obciazenia: 40 } as const;
+export const LIMITY = { dlugosc: 60, podpory: 8, przeguby: 8, prety: 24, strzemiona: 12, obciazenia: 40 } as const;
 
 /** Najkrótszy odcinek obciążenia lub zbrojenia, m. */
 export const MIN_ODCINEK = 0.05;
@@ -71,7 +72,7 @@ export function zmienDlugosc(p: Projekt, nowa: number): Projekt {
     belka: {
       ...p.belka,
       dlugosc: nowa,
-      ...(przeguby && { przeguby }),
+      ...(przeguby && { przeguby: zNumerami(przeguby) }),
       // Dwie podpory w jednym miejscu to jedna podpora. Zostaje ta, która była na końcu.
       podpory: zLiterami(podpory.filter((s, i) => i === ostatnia
         || (podpory.findIndex((inna) => inna.x === s.x) === i && !(ostatnia >= 0 && s.x === nowa)))),
@@ -235,9 +236,87 @@ export function dodajPodpore(p: Projekt): { projekt: Projekt; id: string } {
   // Wolny koniec podpieramy na samym końcu, a nie w połowie wspornika.
   odcinki.push({ x: 0, dl: miejsca[0]! * 2 }, { x: L, dl: (L - miejsca.at(-1)!) * 2 });
   const { x } = odcinki.reduce((a, b) => (b.dl > a.dl ? b : a));
-  const nowa: Podpora = { id: 'nowa', x: doCentymetra(x), wiezy: RODZAJE_PODPOR.przegubowaPrzesuwna.wiezy, blokujeSkrecanie: true, szerokosc: 250, osiadanie: 0 };
+  const nowa = nowaPodpora('nowa', doCentymetra(x));
   const nowe = zLiterami([...podpory, nowa]);
   return { projekt: { ...p, belka: { ...p.belka, podpory: nowe } }, id: nowe.find((s) => s.x === nowa.x)!.id };
+}
+
+// ---------------------------------------------------------------- przeguby
+
+/** Od lewej 1, 2, 3, tak jak litery podpór. */
+export const zNumerami = (przeguby: readonly PrzegubBelki[]): PrzegubBelki[] =>
+  [...przeguby].sort((a, b) => a.x - b.x).map((g, i) => ({ ...g, id: String(i + 1) }));
+
+/** Belka bez przegubów nie ma też pustej listy, więc po usunięciu ostatniego jest dokładnie taka jak przed dodaniem pierwszego. */
+const zPrzegubami = (p: Projekt, przeguby: readonly PrzegubBelki[]): Projekt =>
+  ({ ...p, belka: { ...bez(p.belka, 'przeguby'), ...(przeguby.length > 0 && { przeguby: zNumerami(przeguby) }) } });
+
+export const zmienPrzegub = (id: string, z: Partial<PrzegubBelki>) => (p: Projekt): Projekt =>
+  ({ ...p, belka: { ...p.belka, przeguby: podmien(p.belka.przeguby ?? [], id, (g) => ({ ...g, ...z })) } });
+
+/** Przegub nie mija sąsiedniego i nie wychodzi na koniec belki, bo tam niczego by nie łączył. Podpory mijać może. */
+export function zakresPrzegubu({ belka: { dlugosc, przeguby = [] } }: Pick<Projekt, 'belka'>, id: string): { min: number; max: number } {
+  const x = przeguby.find((g) => g.id === id)?.x ?? 0;
+  const inne = przeguby.filter((g) => g.id !== id).map((g) => g.x);
+  return {
+    min: Math.max(MIN_ODSTEP_PODPOR, ...inne.filter((v) => v < x).map((v) => doCentymetra(v + MIN_ODSTEP_PODPOR))),
+    max: Math.min(doCentymetra(dlugosc - MIN_ODSTEP_PODPOR), ...inne.filter((v) => v > x).map((v) => doCentymetra(v - MIN_ODSTEP_PODPOR))),
+  };
+}
+
+/** O tyle przegub odsuwa się od podpory, nad którą nie może stanąć, m. */
+const OBOK = 0.05;
+const wTymMiejscu = (a: number, b: number): boolean => Math.abs(a - b) < OBOK - 1e-9;
+
+/** Miejsce przegubu najbliższe temu, którego chce użytkownik. Podporę, nad którą stać nie może, przeskakuje. */
+export function ustawPrzegub(p: Projekt, id: string, x: number): Projekt {
+  const g = p.belka.przeguby?.find((q) => q.id === id);
+  if (!g) return p;
+  const { min, max } = zakresPrzegubu(p, id);
+  const chciane = doZakresu(x, min, max);
+  const podpora = p.belka.podpory.find((s) => wTymMiejscu(s.x, chciane) && !przegubNadPodpora(g, s));
+  const strony = podpora ? [podpora.x - OBOK, podpora.x + OBOK].sort((a, b) => Math.abs(a - g.x) - Math.abs(b - g.x)) : [chciane];
+  const nowe = strony.find((v) => v >= min - 1e-9 && v <= max + 1e-9);
+  return nowe === undefined || nowe === g.x ? p : zmienPrzegub(id, { x: Math.round(nowe * 1e4) / 1e4 })(p);
+}
+
+/** To samo dla podpory, która wjeżdża pod przegub. */
+export function ustawPodpore(p: Projekt, id: string, x: number): Projekt {
+  const s = p.belka.podpory.find((q) => q.id === id);
+  if (!s) return p;
+  const { min, max } = zakresPodpory(p, id);
+  const chciane = doZakresu(x, min, max);
+  const przegub = p.belka.przeguby?.find((g) => wTymMiejscu(g.x, chciane) && !przegubNadPodpora(g, s));
+  const strony = przegub ? [przegub.x - OBOK, przegub.x + OBOK].sort((a, b) => Math.abs(a - s.x) - Math.abs(b - s.x)) : [chciane];
+  const nowe = strony.find((v) => v >= min - 1e-9 && v <= max + 1e-9);
+  return nowe === undefined || nowe === s.x ? p : zmienPodpore(id, { x: Math.round(nowe * 1e4) / 1e4 })(p);
+}
+
+/**
+ * Nowy przegub staje tam, gdzie belka z nim dalej stoi, a moment i tak przechodzi blisko zera, więc belka prawie nie zmienia pracy.
+ * Gdy takiego miejsca nie ma, staje w środku najdłuższego przęsła, a ekran pokazuje, dlaczego belka się rusza.
+ */
+export function dodajPrzegub(p: Projekt, x?: number): { projekt: Projekt; id: string } {
+  const { dlugosc: L, podpory, przeguby = [] } = p.belka;
+  const wezly = [...new Set([0, ...podpory.map((s) => s.x), L])].sort((a, b) => a - b);
+  const przesla = wezly.slice(1).map((b, i) => ({ a: wezly[i]!, dl: b - wezly[i]! })).sort((q, r) => r.dl - q.dl);
+  const wolne = (v: number) => v >= MIN_ODSTEP_PODPOR && v <= L - MIN_ODSTEP_PODPOR && przeguby.every((g) => Math.abs(g.x - v) >= MIN_ODSTEP_PODPOR - 1e-9);
+  const z = (v: number): Projekt => zPrzegubami(p, [...przeguby, { id: 'nowy', x: v, zwalnia: { ...RODZAJE_PRZEGUBOW.przegub.zwalnia } }]);
+  const stoi = (v: number) => ukladStatyczny(z(v)).wolneRuchy <= ukladStatyczny(p).wolneRuchy;
+  /** Nad wewnętrzną podporą i przy utwierdzeniu belka zgina się w górę, więc niedaleko stamtąd moment zmienia znak. Na skrajnej przegubowej zmienić się nie ma. */
+  const zmieniaZnak = (x: number) => (x > 0 && x < L) || podpory.some((s) => s.x === x && trzyma(s.wiezy.obrot));
+  const udzialy = (a: number, b: number) => [...(zmieniaZnak(a) ? [0.2] : []), ...(zmieniaZnak(b) ? [0.8] : []), 0.5];
+  const kandydaci = przesla.flatMap(({ a, dl }) => udzialy(a, a + dl).map((u) => Math.round((a + u * dl) * 20) / 20)).filter(wolne);
+  const miejsce = x === undefined ? kandydaci.find(stoi) ?? doCentymetra(przesla[0]!.a + przesla[0]!.dl / 2) : doZakresu(doCentymetra(x), MIN_ODSTEP_PODPOR, L - MIN_ODSTEP_PODPOR);
+  const projekt = z(miejsce);
+  const { id } = projekt.belka.przeguby!.find((g) => g.x === miejsce)!;
+  return { projekt: ustawPrzegub(projekt, id, miejsce), id };
+}
+
+/** Wykonuje poprawkę, którą silnik uznał za wystarczającą. Nowe podpory dostają litery od lewej. */
+export function popraw(p: Projekt, zmiany: readonly ZmianaUkladu[]): Projekt {
+  const belka = zmienUklad(p.belka, zmiany);
+  return zPrzegubami({ ...p, belka: { ...belka, podpory: zLiterami(belka.podpory) } }, belka.przeguby ?? []);
 }
 
 /** Zwraca ten sam projekt, gdy nie ma czego usunąć. Ostatniej podpory nie usuwamy, bo belka by spadła. */
@@ -253,9 +332,10 @@ export function usun(p: Projekt, z: Zaznaczenie): Projekt {
       case 'prety': return { ...p, zbrojenie: { ...p.zbrojenie, prety: pozostale(p.zbrojenie.prety) } };
       case 'strzemiona': return { ...p, zbrojenie: { ...p.zbrojenie, strzemiona: pozostale(p.zbrojenie.strzemiona) } };
       case 'podpora': return p.belka.podpory.length > 1 ? { ...p, belka: { ...p.belka, podpory: zLiterami(pozostale(p.belka.podpory)) } } : p;
+      case 'przegub': return zPrzegubami(p, pozostale(p.belka.przeguby ?? []));
       default: return z satisfies never;
     }
   })();
-  const ile = (q: Projekt) => q.obciazenia.length + q.zbrojenie.prety.length + q.zbrojenie.strzemiona.length + q.belka.podpory.length;
+  const ile = (q: Projekt) => q.obciazenia.length + q.zbrojenie.prety.length + q.zbrojenie.strzemiona.length + q.belka.podpory.length + (q.belka.przeguby?.length ?? 0);
   return ile(zmieniony) === ile(p) ? p : zmieniony;
 }

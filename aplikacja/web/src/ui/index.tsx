@@ -160,20 +160,15 @@ interface PropsWyboru<T extends string> {
   wartosc: T;
   opcje: readonly OpcjaWyboru<T>[];
   onZmiana: (wartosc: T) => void;
-  /** Długie opisy stoją pod nazwami, a nie obok nich. */
-  opisyPod?: boolean;
 }
 
 export interface OpcjaWyboru<T extends string> {
   wartosc: T;
   etykieta: string;
   opis?: string;
-  /** Rysunek przy nazwie, gdy sama nazwa nie wystarcza, na przykład przy rodzajach podpór. */
-  znak?: Znak;
 }
 
-export function Wybor<T extends string>({ nazwa, wartosc, opcje, onZmiana, opisyPod = false }: PropsWyboru<T>) {
-  const Wybrany = opcje.find((o) => o.wartosc === wartosc)?.znak;
+export function Wybor<T extends string>({ nazwa, wartosc, opcje, onZmiana }: PropsWyboru<T>) {
   return (
     <Select.Root
       items={opcje.map((o) => ({ value: o.wartosc, label: o.etykieta }))}
@@ -181,17 +176,15 @@ export function Wybor<T extends string>({ nazwa, wartosc, opcje, onZmiana, opisy
       onValueChange={(v) => v !== null && onZmiana(v as T)}
     >
       <Select.Trigger className={css.wybor} aria-label={nazwa}>
-        {Wybrany ? <Wybrany className={css.znak} strokeWidth={KRESKA} /> : null}
         <Select.Value />
         <Select.Icon><ChevronsUpDown size={16} aria-hidden /></Select.Icon>
       </Select.Trigger>
       <Select.Portal>
         <Select.Positioner positionMethod="fixed" className={css.warstwa} sideOffset={4} alignItemWithTrigger={false}>
-          <Select.Popup className={`${css.lista} ${css.listaWyboru}`} data-opisy-pod={opisyPod || undefined}>
-            {opcje.map(({ wartosc: w, etykieta, opis, znak: Rysunek }) => (
+          <Select.Popup className={`${css.lista} ${css.listaWyboru}`}>
+            {opcje.map(({ wartosc: w, etykieta, opis }) => (
               <Select.Item key={w} value={w} className={css.pozycja}>
                 <span className={css.ptaszek}><Select.ItemIndicator><Check size={16} aria-hidden /></Select.ItemIndicator></span>
-                {Rysunek ? <Rysunek className={css.znak} strokeWidth={KRESKA} /> : null}
                 <Select.ItemText>{etykieta}</Select.ItemText>
                 {opis ? <span className={css.pozycjaOpis}>{opis}</span> : null}
               </Select.Item>

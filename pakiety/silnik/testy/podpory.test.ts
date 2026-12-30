@@ -1,7 +1,7 @@
 /** Podpory jako zestawy więzi: nazwy, stary zapis, układy, które nie stoją, i własności, które muszą zachodzić dla każdego układu. */
 import { describe, expect, it } from 'vitest';
 import {
-  analizuj, bezRuchu, nowyProjekt, probaModelu, RODZAJE_PODPOR, RODZAJE_PRZEGUBOW, rodzajPodpory, rodzajPrzegubu, ukladStatyczny, zbudujModel, zProjekt,
+  analizuj, bezRuchu, nowyProjekt, probaModelu, RODZAJE_PODPOR, RODZAJE_PRZEGUBOW, rodzajPodpory, rodzajPrzegubu, sztywnoscPodciagu, sztywnoscSlupa, ukladStatyczny, zbudujModel, zmienUklad, zProjekt,
   type IdRodzajuPodpory, type IdRodzajuPrzegubu, type Podpora, type Projekt, type PrzegubBelki, type Wiez,
 } from '../src/index.ts';
 import { przypadkiPodstawowe, rozwiazZeSztywnoscia } from '../src/statyka/belka.ts';
@@ -87,6 +87,61 @@ describe('układy, które nie stoją, dostają zdanie z radą', () => {
     expect(blad({ ...p, belka: { ...p.belka, przeguby: [] } })).toBe('STOI');
   });
 
+  const mechanizm = (p: Projekt) => {
+    const w = analizuj(p);
+    return w.ok ? null : w.mechanizm;
+  };
+  /** Sama statyka, bez reszty obliczeń: tyle wystarcza, żeby wiedzieć, czy belka stoi. */
+  const bladStatyki = (p: Projekt) => {
+    const w = przypadkiPodstawowe(zbudujModel(p));
+    return w.ok ? null : w.blad;
+  };
+
+  it('każda poprawka, którą program proponuje, wystarcza sama', () => {
+    let sprawdzone = 0;
+    for (const z of ziarna(1, 600)) {
+      const p = losowyUklad(z);
+      const zmienny = bladStatyki(p);
+      if (zmienny?.rodzaj !== 'mechanizm') continue;
+      for (const zmiany of zmienny.poprawki) {
+        const potem = bladStatyki({ ...p, belka: zmienUklad(p.belka, zmiany) });
+        sprawdzone++;
+        // Po naprawie jednego kierunku może wyjść na jaw brak w drugim, ale nigdy ten sam.
+        if (potem) {
+          expect(potem.rodzaj, `ziarno ${z}: ${JSON.stringify(zmiany)} ${potem.opis}`).toBe('mechanizm');
+          expect(potem).not.toMatchObject({ kierunek: zmienny.kierunek });
+        }
+      }
+    }
+    expect(sprawdzone).toBeGreaterThan(100);
+  });
+
+  it('kształt ruchu: zawieszony koniec obraca się w przegubie, a najdalszy punkt przesuwa się o 1 w dół', () => {
+    const { ruch, poprawki, kierunek } = mechanizm(belka(8, [A(0), B(5)], [przegub('p', 6)]))!;
+    expect(kierunek).toBe('pion');
+    expect(ruch).toHaveLength(2);
+    expect(ruch[0]).toMatchObject({ od: 0, do: 6, przesuniecie: 0, przyrost: 0 });
+    expect(ruch[1]!.przesuniecie).toBeCloseTo(0, 12);
+    expect(ruch[1]!.przyrost * 2).toBeCloseTo(1, 12);
+    // Podpora staje na końcu, bo tam część rusza się najmocniej.
+    expect(poprawki).toEqual([[{ co: 'dodajPodpore', x: 8 }], [{ co: 'usunPrzegub', idPrzegubu: 'p' }]]);
+  });
+
+  it('chwiejny układ załamuje się w przegubie, a brak dwóch więzi naprawiają dwie podpory naraz', () => {
+    const { ruch } = mechanizm(belka(8, [A(0), B(8, 'przegubowaNieprzesuwna')], [przegub('p', 4)]))!;
+    expect(ruch.map((t) => [t.przesuniecie, t.przyrost * 4])).toEqual([[0, 1], [1, -1]]);
+    const dwa = mechanizm(belka(9, [A(0), B(9)], [przegub('p', 3), przegub('r', 6)]))!;
+    expect(dwa.poprawki).toEqual([[{ co: 'dodajPodpore', x: expect.any(Number) }, { co: 'dodajPodpore', x: expect.any(Number) }]]);
+  });
+
+  it('popchnięta belka na samych przesuwnych jedzie wzdłuż i wystarczy zablokować jedną', () => {
+    const p = belka(6, [A(0, 'przegubowaPrzesuwna'), B(6)]);
+    p.obciazenia.push({ ...sila('H', 'G', 3, 10), pochylenie: 90 } as Projekt['obciazenia'][number]);
+    expect(mechanizm(p)).toMatchObject({
+      kierunek: 'wzdluz', ruch: [{ przesuniecie: 1, przyrost: 0 }], poprawki: [[{ co: 'zablokuj', idPodpory: 'A', ruch: 'wzdluz' }]],
+    });
+  });
+
   it('przegub na końcu, poza belką, podwójny i nad utwierdzeniem', () => {
     expect(blad(belka(6, [A(0), B(6)], [przegub('p', 6)]))).toContain('niczego nie łączy');
     expect(blad(belka(6, [A(0), B(6)], [przegub('p', 7)]))).toContain('poza belką');
@@ -100,6 +155,36 @@ describe('układy, które nie stoją, dostają zdanie z radą', () => {
     expect(w.analiza.uwagi.some((u) => u.poziom === 'ostrzezenie' && u.tresc.includes('nic nie trzyma wzdłuż'))).toBe(true);
     p.obciazenia.push({ ...sila('H', 'G', 3, 10), pochylenie: 90 } as Projekt['obciazenia'][number]);
     expect(blad(p)).toContain('przesunie się wzdłuż');
+  });
+});
+
+describe('sztywność ze słupa i z podciągu, tabela z research/19', () => {
+  const E = 32_800;
+  const slup = { wzdluz: 300, wPoprzek: 300, wysokosc: 3, ile: 1 } as const;
+  const podciag = { b: 300, h: 500, rozpietosc: 6 } as const;
+  it.each([
+    ['słup, przegub na dole', sztywnoscSlupa({ ...slup, drugiKoniec: 'przegubowy' }, E), 22_200],
+    ['słup, dół utwierdzony', sztywnoscSlupa({ ...slup, drugiKoniec: 'utwierdzony' }, E), 29_600],
+    ['podciąg, belka w środku', sztywnoscPodciagu({ ...podciag, miejsce: 3 }, E), 22_800],
+  ])('%s', (_, { cala, zarysowana }, tabela) => {
+    expect(Math.abs(cala / tabela - 1)).toBeLessThan(0.005);
+    expect(zarysowana).toBeLessThan(0.51 * cala);
+    expect(zarysowana).toBeGreaterThan(0.33 * cala);
+  });
+
+  it('ugięcie podciągu pod siłą zgadza się z całkowaniem, a słupy nad i pod belką się dodają', () => {
+    // Belka swobodnie podparta, siła 1 w odległości a: w(a) = a²·b²/(3·E·I·L), tu policzone metodą Mohra na 2000 pasków.
+    const [L, a, EI] = [6, 1.5, E * 1e3 * ((0.3 * 0.5 ** 3) / 12)];
+    const n = 2000;
+    let w = 0;
+    for (let i = 0; i < n; i++) {
+      const x = ((i + 0.5) * L) / n;
+      const M = x < a ? ((L - a) / L) * x : (a / L) * (L - x);
+      w += ((M * M) / EI) * (L / n);
+    }
+    expect(sztywnoscPodciagu({ ...podciag, miejsce: a }, E).cala * w).toBeCloseTo(1, 4);
+    const dol = { ...slup, drugiKoniec: 'utwierdzony' } as const;
+    expect(sztywnoscSlupa({ ...dol, ile: 2 }, E).cala).toBeCloseTo(2 * sztywnoscSlupa(dol, E).cala, 6);
   });
 });
 

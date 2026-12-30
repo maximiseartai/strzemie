@@ -1,35 +1,14 @@
-/** Obciążenia i podpory jako bryły: co i gdzie stoi na belce. Wszystko w metrach, przed ugięciem. */
+/** Obciążenia jako bryły i całe wyposażenie belki razem z podporami. Wszystko w metrach, przed ugięciem. */
 import { Matrix4, Vector3 } from 'three';
-import { obrotBelki, oparta, skladowe, trzymaWBok, zamocowana, type Geometria, type Model, type Obciazenie, type Podpora } from '@strzemie/silnik';
+import { obrotBelki, skladowe, zamocowana, type Model, type Obciazenie } from '@strzemie/silnik';
 import { bezPodpisu } from '../dane/edycja.ts';
 import { zJednostka } from '../format.ts';
 import { katObciazenia, kierunekObciazenia, opisKierunku } from '../stan/kierunki.ts';
 import { koniecOsi, type Pokaz } from '../stan/pokaz.ts';
-import type { Zaznaczenie } from '../stan/widok.ts';
+import { doKrawedzi, pudlo, wzdluz, type Egzemplarz, type Element } from './bryly.ts';
 import { LUK_DO, LUK_OD, type PasObciazenia } from './geometrie.ts';
 import { najdluzszyOdcinek } from './mapy.ts';
-
-/** Jeden egzemplarz bryły. Przesuwa się razem z punktem belki (kx, ky), do którego jest przyczepiony. */
-export interface Egzemplarz {
-  macierz: Matrix4;
-  kx: number;
-  ky: number;
-  /** Numer w `elementy`. */
-  element: number;
-  /** Cokół lub ściana, a nie rzecz do chwycenia. */
-  neutralny: boolean;
-}
-
-/** To, co można wskazać i przesunąć. Trafienie sprawdzamy na ekranie, bo strzałka ma kilka pikseli szerokości. */
-export interface Element {
-  zaznaczenie: Zaznaczenie;
-  /** Łamana albo punkty bryły, m. */
-  punkty: Vector3[];
-  /** Kształt pełny, a nie sama linia. */
-  pelny: boolean;
-  /** Miejsce na belce, do którego element jest przyczepiony. null = każdy punkt osobno. */
-  kx: number | null;
-}
+import { dodajPodpore, dodajPrzegub, przerwyBelki, type CzesciPodpor } from './podpory.ts';
 
 /** Miejsce na podpis: na punkcie, nad nim albo obok, po tej stronie, na którą na ekranie wychodzi koniec pasma. */
 export interface MiejsceEtykiety {
@@ -56,14 +35,11 @@ export interface Obracane {
   odSrodka: number;
 }
 
-export interface Wyposazenie {
+export interface Wyposazenie extends CzesciPodpor {
   obracane: Obracane[];
-  walce: Egzemplarz[];
   stozki: Egzemplarz[];
-  pudla: Egzemplarz[];
   luki: Egzemplarz[];
   pasy: PasObciazenia[];
-  elementy: Element[];
   etykiety: Etykieta[];
 }
 
@@ -88,21 +64,8 @@ export function szczytObciazen(model: Model): number {
 
 const GORA = new Vector3(0, 1, 0);
 
-/** Walec lub stożek (oś y, wysokość 1) postawiony od `a` w kierunku `k` na długość `dl`. */
-function wzdluz(a: Vector3, k: Vector3, dl: number, r: number): Matrix4 {
-  const obrot = new Matrix4();
-  const y = k.clone().normalize();
-  const x = new Vector3().crossVectors(Math.abs(y.y) > 0.99 ? new Vector3(0, 0, 1) : GORA, y).normalize();
-  const z = new Vector3().crossVectors(x, y);
-  obrot.makeBasis(x.multiplyScalar(r), y.multiplyScalar(dl), z.multiplyScalar(r));
-  return obrot.setPosition(a);
-}
-
 /** Kąt dopisujemy tylko tam, gdzie strzałka go nie rozstrzyga. Że działa w bok albo wzdłuż, widać od razu. */
 const zKierunkiem = (o: Obciazenie, tekst: string): string => (kierunekObciazenia(o) === 'kat' ? `${tekst}, ${opisKierunku(o)}` : tekst);
-
-const pudlo = (x: number, y: number, z: number, dx: number, dy: number, dz: number): Matrix4 =>
-  new Matrix4().makeScale(dx, dy, dz).setPosition(x, y, z);
 
 /** Obciążenie, które w próbie dopiero rośnie: ile razy jest większe niż w projekcie i jaką część pełnej długości mają jego strzałki. */
 export interface Wzrost {
@@ -112,8 +75,9 @@ export interface Wzrost {
 const Z_PROJEKTU: Wzrost = { mnoznik: 1, dlugosc: 1 };
 
 export function rozstawWyposazenie(model: Model, podloga = wysokoscPodpor(model), wzrost = Z_PROJEKTU): Wyposazenie {
-  const w: Wyposazenie = { obracane: [], walce: [], stozki: [], pudla: [], luki: [], pasy: [], elementy: [], etykiety: [] };
+  const w: Wyposazenie = { obracane: [], walce: [], stozki: [], pudla: [], luki: [], kliny: [], sprezyny: [], spirale: [], pasy: [], elementy: [], etykiety: [] };
   for (const p of model.projekt.belka.podpory) dodajPodpore(w, model, p, podloga);
+  for (const p of przerwyBelki(model)) dodajPrzegub(w, model, p);
   dodajObciazenia(w, model, wzrost);
   for (const e of w.etykiety) e.miejsca = bezCudzychPasm(e, w.pasy);
   return w;
@@ -147,80 +111,6 @@ function bezCudzychPasm({ element, miejsca }: Etykieta, pasy: readonly PasObciaz
   if (!wlasny || wlasny.ku.y !== 1) return miejsca;
   return miejsca.filter(({ punkt: { x, y }, strona }) => strona !== 'obok' || !pasy.some((p) => p !== wlasny && p.ku.y === 1
     && y > p.y && y < p.y + Math.max(Math.abs(p.h1), Math.abs(p.h2)) && (x === wlasny.x2 ? p.x2 > x : p.x1 < x)));
-}
-
-function dodajPodpore(w: Wyposazenie, model: Model, p: Podpora, H: number): void {
-  // Podpora, która trzyma tylko wzdłuż, niczego nie podpiera.
-  if (!oparta(p) && !zamocowana(p)) return;
-  const h = model.geometria.h / 1000;
-  const b = model.geometria.pasma[0]!.b / 1000;
-  const L = model.projekt.belka.dlugosc;
-  const element = w.elementy.length;
-  // Po tym shader poznaje podporę i to, że ta się nie przechyla razem z końcem belki.
-  const baza = { kx: p.x, ky: zamocowana(p) ? -1 : 0, element };
-  const dodajPudlo = (neutralny: boolean, macierz: Matrix4) => w.pudla.push({ ...baza, neutralny, macierz });
-
-  if (zamocowana(p) && (p.x === 0 || p.x === L)) {
-    const strona = p.x === 0 ? -1 : 1;
-    const gr = 0.05 * h;
-    const bMax = Math.max(...model.geometria.pasma.map((q) => q.b)) / 1000;
-    const wysokosc = H + 1.55 * h;
-    dodajPudlo(false, pudlo(p.x + strona * gr * 0.5, h / 2, 0, gr, 1.3 * h, bMax + 0.3 * h));
-    dodajPudlo(true, pudlo(p.x + strona * (gr + 0.3 * h), wysokosc / 2 - H, 0, 0.6 * h, wysokosc, bMax + 0.4 * h));
-    const x = p.x + strona * gr;
-    w.elementy.push({
-      zaznaczenie: { rodzaj: 'podpora', id: p.id }, pelny: true, kx: p.x,
-      punkty: [-1, 1].flatMap((s) => [-0.15 * h, 1.15 * h].flatMap((y) => [p.x, x].map((q) => new Vector3(q, y, (s * (bMax + 0.3 * h)) / 2)))),
-    });
-    return;
-  }
-
-  const szer = Math.max(p.szerokosc / 1000, 0.12 * h);
-  const plyta = Math.min(0.05 * h, 0.2 * H);
-  const r = Math.min(0.11 * h, 0.22 * H);
-  const spod = -plyta - 2 * r;
-  // Podpora na końcu belki ma oś na jej krawędzi. Płytę ucinamy tuż za betonem, bo dalej niczego nie podpiera.
-  const plytaOd = Math.max(p.x - szer / 2, -0.12 * h);
-  const plytaDo = Math.min(p.x + szer / 2, L + 0.12 * h);
-  dodajPudlo(false, pudlo((plytaOd + plytaDo) / 2, -plyta / 2, 0, plytaDo - plytaOd, plyta, b * 0.98));
-  if (model.przestrzen?.bok && trzymaWBok(p)) {
-    // Dwie blachy, między którymi belka nie ma dokąd uciec. Pytanie, czy podpora trzyma w bok, ma tylko belka, która się w bok wygina.
-    const wysokosc = 0.16 * h;
-    for (const strona of [-1, 1]) {
-      const z = doKrawedzi(model.geometria, wysokosc / 2, 0, 0, strona);
-      dodajPudlo(false, pudlo((plytaOd + plytaDo) / 2, wysokosc / 2 - plyta / 2, strona * (z + plyta / 2), plytaDo - plytaOd, wysokosc + plyta, plyta));
-    }
-  }
-  if (zamocowana(p)) {
-    // Utwierdzenie w środku belki: słup sztywno połączony ze spodem i kołnierz na górze.
-    dodajPudlo(false, pudlo(p.x, h + plyta / 2, 0, szer, plyta, b * 0.98));
-    dodajPudlo(true, pudlo(p.x, (-plyta - H) / 2, 0, szer * 0.9, H - plyta, b * 0.9));
-  } else {
-    w.walce.push({
-      ...baza, neutralny: false,
-      macierz: wzdluz(new Vector3(p.x, -plyta - r, -b * 0.47), new Vector3(0, 0, 1), b * 0.94, r),
-    });
-    dodajPudlo(true, pudlo(p.x, (spod - H) / 2, 0, Math.max(szer, 3 * r), H + spod, b * 1.1));
-  }
-  w.elementy.push({
-    zaznaczenie: { rodzaj: 'podpora', id: p.id }, pelny: true, kx: p.x,
-    punkty: [-1, 1].flatMap((s) => [spod, 0].flatMap((y) => [-1, 1].map((q) => new Vector3(p.x + (q * szer) / 2, y, (s * b) / 2)))),
-  });
-}
-
-/** Jak daleko od punktu (y, z) w kierunku (uy, uz) kończy się beton, m. Zero, gdy punkt leży poza belką i linia w nią nie wchodzi. */
-export function doKrawedzi({ obrys }: Pick<Geometria, 'obrys'>, y: number, z: number, uy: number, uz: number): number {
-  let naj = 0;
-  obrys.forEach((a, i) => {
-    const b = obrys[(i + 1) % obrys.length]!;
-    const [ay, az, dy, dz] = [a.y / 1000 - y, a.z / 1000 - z, (b.y - a.y) / 1000, (b.z - a.z) / 1000];
-    const wyznacznik = uz * dy - uy * dz;
-    if (Math.abs(wyznacznik) < 1e-12) return;
-    const t = (az * dy - ay * dz) / wyznacznik;
-    const s = (az * uy - ay * uz) / wyznacznik;
-    if (s >= -1e-9 && s <= 1 + 1e-9 && t > naj) naj = t;
-  });
-  return naj;
 }
 
 type Skosne = Extract<Obciazenie, { rodzaj: 'sila' | 'liniowe' }>;

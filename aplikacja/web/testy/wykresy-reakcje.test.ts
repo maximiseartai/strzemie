@@ -44,7 +44,7 @@ it('utwierdzenie trzyma belkę w górę, więc nic się od niego nie odrywa, i m
   const [a] = reakcjePodpor(p, analiza(p), 'sgn');
   expect(a!.zakres.Rmin).toBeLessThan(0);
   expect(a).toMatchObject({ przytrzymaj: 0, odrywaSie: false });
-  expect(skladoweReakcji(a!.zakres).map((s) => s.klucz)).toEqual(['R', 'M']);
+  expect(skladoweReakcji(a!).map((s) => s.klucz)).toEqual(['R', 'M']);
 });
 
 it('wykres największego ugięcia zgadza się z warunkami w każdym przęśle belki ciągłej', () => {

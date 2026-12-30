@@ -14,6 +14,7 @@ import { useCel } from './cel.ts';
 import { usun, zmienRaz } from './edycja.ts';
 import { ZNAK_GRUPY } from './ikony.tsx';
 import { KLAWISZE_GRUPY } from './klawiatura.ts';
+import { doSkrocenia, Skrot } from './skrot.tsx';
 import { grupaPola, rozdzielUwagi } from './uwagi.ts';
 import css from './dane.module.css';
 import type { Znak } from '../ui/znaki.tsx';
@@ -39,9 +40,12 @@ export function Uwagi({ miejsce, tylko }: { miejsce: string; tylko?: 'pilne' | '
   return uwagi?.length ? <ul className={css.uwagi}>{uwagi.map((u) => <TrescUwagi key={u.pole + u.tresc} u={u} />)}</ul> : null;
 }
 
-export function TrescUwagi({ u: { poziom, tresc } }: { u: Pick<Uwaga, 'poziom' | 'tresc'> }) {
-  const Ikona = IKONA_UWAGI[poziom];
-  return <li data-poziom={poziom}><Ikona size={14} aria-hidden /><span><Tekst>{tresc}</Tekst></span></li>;
+export function TrescUwagi({ u }: { u: Pick<Uwaga, 'poziom' | 'tresc'> & Partial<Pick<Uwaga, 'pole'>> }) {
+  const Ikona = IKONA_UWAGI[u.poziom];
+  const wynik = useAnaliza();
+  // Rady z dalszych zdań belki, która nie stoi, są już na przyciskach pod uwagą.
+  const zPoprawkami = u.poziom === 'blad' && !wynik.ok && (wynik.mechanizm?.poprawki.length ?? 0) > 0;
+  return <li data-poziom={u.poziom}><Ikona size={14} aria-hidden /><span>{zPoprawkami || doSkrocenia({ pole: '', ...u }) ? <Skrot tresc={u.tresc} /> : <Tekst>{u.tresc}</Tekst>}</span></li>;
 }
 
 interface PropsGrupy {

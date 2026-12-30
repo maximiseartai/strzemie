@@ -1,6 +1,7 @@
 /** Belka 3D połączona ze stanem aplikacji: mapa kolorów, przecięcie, ugięcie, przeciąganie i pękanie. */
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { domyslnaPodloga, powiekszenieSkrecenia, zbudujModel, type PolaStanu, type Projekt } from '@strzemie/silnik';
+import { dodaj, dodajPrzegub, LIMITY } from '../dane/edycja.ts';
 import { useOgien } from '../pozar/stan.ts';
 import { useAnaliza, useDwaKierunki, usePrzekroj, useXPrzekroju } from '../stan/analiza.ts';
 import { katObciazenia, maKierunek, ugiecieWypadkowe, zKatem } from '../stan/kierunki.ts';
@@ -110,8 +111,8 @@ export default function Scena({ zaslonieteLewo = 0, zaslonietePrawo, zaslonietyD
       x={pytanie ? (pytanie.x ?? projekt.belka.dlugosc / 2) : pokaz ? (wybor ?? xPrzekroju) : xPrzekroju} zRamka={wynik.ok && (pokaz === null || wybor !== null)}
       przeciety={ciecie} przekroj={przekroj} wytrzymalosci={wytrzymalosci}
       {...(wynik.ok ? { reakcje, onX: otworzPrzekroj } : {})} onWybor={pytanie ? wybierz : undefined}
-      zaznaczenie={zaznaczenie} onWskazX={pytanie ? (x) => wybierz(x, false) : wskazX} onZaznacz={klik} onFokus={zaznacz} onPrzesun={przesun} onKat={obroc} wykres={wykres} wRuchu={wRuchu} dwaKierunki={dwaWKadrze}
-      zaslonieta={zaslonieta}
+      zaznaczenie={zaznaczenie} onWskazX={pytanie ? (x) => wybierz(x, false) : wskazX} onZaznacz={klik} onFokus={zaznacz} onPrzesun={przesun} onPrzegub={nowyPrzegub} onKat={obroc} wykres={wykres} wRuchu={wRuchu} dwaKierunki={dwaWKadrze}
+      zaslonieta={zaslonieta} mechanizm={wynik.ok ? null : wynik.mechanizm}
       pasek={pytanie ? <></> : pokaz ? (
         <Odtwarzacz pokaz={pokaz} nazwa="Chwila pęknięcia" zdanie={() => zdanieChwili(model, pokaz, wybor)} chwile={chwilePekania(pokaz.przebieg)} onZgadnij={wybor === null ? zgadnij : undefined} />
       ) : null}
@@ -122,6 +123,10 @@ export default function Scena({ zaslonieteLewo = 0, zaslonietePrawo, zaslonietyD
 
 const spojrzano = (): void => useWidok.setState({ patrz: null });
 const otworzWidok = (): void => pokazPanel('widok');
+
+function nowyPrzegub(x: number): void {
+  if ((useProjekt.getState().projekt.belka.przeguby?.length ?? 0) < LIMITY.przeguby) dodaj('przegub', (p) => dodajPrzegub(p, x));
+}
 
 function przesun(z: Zaznaczenie, x: number, koniec: boolean): void {
   zmienProjekt((p) => przesunElement(p, z, x), `przesun:${z.id}`);

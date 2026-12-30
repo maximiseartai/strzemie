@@ -1,4 +1,5 @@
 /** Słowa o tym, co jest pod kursorem, i podsumowanie sceny dla czytnika ekranu. */
+import { rodzajPodpory, rodzajPrzegubu, RODZAJE_PODPOR, RODZAJE_PRZEGUBOW, trzyma } from '@strzemie/silnik';
 import type { AnalizaPozarowa, GrupaPretow, Model, Obciazenie, PolaStanu, StanPrzekroju, Tablica } from '@strzemie/silnik';
 import { wykorzystanie, zJednostka, type Wielkosc } from '../format.ts';
 import type { IdMapy } from '../stan/widok.ts';
@@ -165,9 +166,20 @@ export function naprezenieBetonu(dane: Float32Array, L: number, h: number, x: nu
 }
 
 /** Ile podpora musi unieść w najgorszym układzie obciążeń albo ile musi trzymać. Te same słowa co na schemacie. */
-const silaPodpory = ({ zakres: { Rmax }, przytrzymaj, odrywaSie }: ReakcjaPodpory): string =>
-  // Kotwa za słaba o zaokrąglenie to nadal za słaba kotwa, więc tę siłę zaokrąglamy w górę.
-  (odrywaSie ? `odrywa się, przytrzymaj ${zJednostka(Math.ceil(przytrzymaj * 10 - 1e-9) / 10, 'sila')}` : `do ${zJednostka(Rmax, 'sila')}`);
+const silaPodpory = ({ podpora, zakres: { Rmax, Mmin, Mmax }, przytrzymaj, odrywaSie }: ReakcjaPodpory): string =>
+  // Łyżwa w pionie puszcza, więc ma sam moment. Kotwa za słaba o zaokrąglenie to nadal za słaba kotwa, więc tę siłę zaokrąglamy w górę.
+  (!trzyma(podpora.wiezy.pion) ? `moment do ${zJednostka(Math.max(Math.abs(Mmin), Math.abs(Mmax)), 'moment')}` : odrywaSie ? `odrywa się, przytrzymaj ${zJednostka(Math.ceil(przytrzymaj * 10 - 1e-9) / 10, 'sila')}` : `do ${zJednostka(Rmax, 'sila')}`);
+
+const nazwaPolaczenia = (g: NonNullable<Model['projekt']['belka']['przeguby']>[number]): string => {
+  const rodzaj = rodzajPrzegubu(g);
+  return rodzaj ? RODZAJE_PRZEGUBOW[rodzaj].nazwa.toLowerCase() : 'przecięcie';
+};
+
+/** Etykieta wskazanego przegubu. */
+export const napisPrzegubu = (g: NonNullable<Model['projekt']['belka']['przeguby']>[number]): string => {
+  const nazwa = nazwaPolaczenia(g);
+  return nazwa.startsWith('przegub') ? `${nazwa[0]!.toUpperCase()}${nazwa.slice(1)} ${g.id}` : `Przegub ${g.id}, ${nazwa}`;
+};
 
 /** Etykieta wskazanej podpory. */
 export function napisPodpory(id: string, reakcje: readonly ReakcjaPodpory[]): string {
@@ -228,8 +240,10 @@ export function podsumowanie({ model, pola, wytezenie, reakcje }: Kontekst): str
     `Strzemiona: ${zbrojenie.strzemiona.map((s) => `średnicy ${s.srednica} co ${s.rozstaw} mm od ${zakres({ x1: s.odX, x2: s.doX })}`).join(', ') || 'brak'}.`,
     `Podpory: ${belka.podpory.map((p) => {
       const r = reakcje.find((q) => q.podpora.id === p.id);
-      return `${p.id} w ${zJednostka(p.x, 'polozenie')}${r ? `, ${r.odrywaSie ? '' : 'reakcja '}${silaPodpory(r)}` : ''}`;
+      const rodzaj = rodzajPodpory(p);
+      return `${p.id}${rodzaj ? `, ${RODZAJE_PODPOR[rodzaj].nazwa.toLowerCase()},` : ''} w ${zJednostka(p.x, 'polozenie')}${r ? `, ${r.odrywaSie ? '' : 'reakcja '}${silaPodpory(r)}` : ''}`;
     }).join('; ')}.`,
+    ...(belka.przeguby?.length ? [`Przeguby: ${belka.przeguby.map((g) => `${nazwaPolaczenia(g)} w ${zJednostka(g.x, 'polozenie')}`).join('; ')}.`] : []),
     `Obciążenia: ${projekt.obciazenia.map((o) => {
       const { tytul, wiersze } = opisObciazenia(o);
       return `${tytul}, ${wiersze.map((q) => `${q.nazwa.toLowerCase()} ${q.wartosc}`).join(', ')}`;

@@ -1,9 +1,11 @@
 /** Belki nie da się zgubić: losowe gesty na różnych belkach i oknach, sprawdzane rzutem prawdziwej kamery three.js. */
 import { Matrix4, PerspectiveCamera, Vector2, Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
-import { domyslnaPodloga, nowyProjekt, proba, PRZYKLADY, RODZAJE_PODPOR, ruchZniszczenia, zbudujModel, type Model, type Projekt } from '@strzemie/silnik';
+import { analizuj, domyslnaPodloga, nowyProjekt, proba, PRZYKLADY, RODZAJE_PODPOR, RODZAJE_PRZEGUBOW, ruchZniszczenia, zbudujModel, type Model, type Projekt } from '@strzemie/silnik';
 import { katyWidoku, obiektZBelki, RuchKamery, ustawKamere, wolneMiejsce, type Okno } from '../src/scena/kadr.ts';
 import { rozstawWyposazenie, wysokoscPodpor } from '../src/scena/obciazenia.ts';
+import { polaRuchu, WYCHYLENIE } from '../src/scena/pola.ts';
+import { odksztalc } from '../src/scena/wskazanie.ts';
 
 const zmieniony = (f: (p: Projekt) => Projekt): Model => zbudujModel(f(nowyProjekt()));
 const podpora = (id: string, x: number, rodzaj: keyof typeof RODZAJE_PODPOR = 'przegubowaNieprzesuwna') => ({ ...nowyProjekt().belka.podpory[0]!, id, x, wiezy: RODZAJE_PODPOR[rodzaj].wiezy });
@@ -13,6 +15,13 @@ const BELKI: Record<string, Model> = {
   'smukła 12 m': zmieniony((p) => ({ ...p, belka: { ...p.belka, dlugosc: 12, podpory: [podpora('A', 0), podpora('B', 12)] }, przekroj: { ...p.przekroj, h: 350 } as Projekt['przekroj'], obciazenia: p.obciazenia.map((o) => ('x2' in o ? { ...o, x1: 0, x2: 12 } : o)) })),
   wspornik: zmieniony((p) => ({ ...p, belka: { ...p.belka, dlugosc: 2.5, podpory: [podpora('A', 0, 'utwierdzenie')] }, obciazenia: p.obciazenia.map((o) => ('x2' in o ? { ...o, x1: 0, x2: 2.5 } : 'x' in o ? { ...o, x: 2.5 } : o)) })),
   'ciągła na czterech podporach': zmieniony((p) => ({ ...p, belka: { ...p.belka, dlugosc: 15, podpory: [podpora('A', 0), podpora('B', 5), podpora('C', 10), podpora('D', 15)] }, obciazenia: p.obciazenia.map((o) => ('x2' in o ? { ...o, x1: 0, x2: 15 } : o)) })),
+  'z teleskopem, sprężyną i łyżwą': zmieniony((p) => ({ ...p, belka: { ...p.belka, dlugosc: 9, podpory: [podpora('A', 0, 'utwierdzeniePrzesuwneWzdluz'), podpora('B', 4, 'sprezysta'), podpora('C', 9, 'utwierdzeniePrzesuwneWPoprzek')] }, obciazenia: p.obciazenia.map((o) => ('x2' in o ? { ...o, x1: 0, x2: 9 } : o)) })),
+  'Gerbera z każdym przegubem i spiralą': zmieniony((p) => ({
+    ...p, belka: {
+      ...p.belka, dlugosc: 16, podpory: [podpora('A', 0, 'utwierdzenieSprezyste'), podpora('B', 5, 'utwierdzeniePrzesuwneWzdluz'), podpora('C', 10, 'przegubowaPrzesuwna'), podpora('D', 16, 'utwierdzenieSprezyste')],
+      przeguby: (['przegub', 'lyzwa', 'teleskop', 'przegubPrzesuwny'] as const).map((k, i) => ({ id: String(i + 1), x: 2 + 3.5 * i, zwalnia: RODZAJE_PRZEGUBOW[k].zwalnia })),
+    }, obciazenia: p.obciazenia.map((o) => ('x2' in o ? { ...o, x1: 0, x2: 16 } : o)),
+  })),
   'z obciążeniem obok belki': zbudujModel(PRZYKLADY.find((p) => p.id === 'B3')!.projekt),
 };
 const OKNA = [[1440, 900], [980, 1000], [390, 500]] as const;
@@ -23,11 +32,14 @@ function naroza(model: Model): Vector3[] {
   const L = model.projekt.belka.dlugosc;
   const h = model.geometria.h / 1000;
   const b = Math.max(...model.geometria.pasma.map((p) => p.b)) / 2000;
-  const { elementy, pudla } = rozstawWyposazenie(model);
+  const { elementy, pudla, kliny, walce, sprezyny, spirale } = rozstawWyposazenie(model);
   const kostka = [-0.5, 0.5].flatMap((x) => [-0.5, 0.5].flatMap((y) => [-0.5, 0.5].map((z) => new Vector3(x, y, z))));
+  /** Walec, sprężyna i spirala mają oś od 0 do 1 i promień 1. */
+  const tulejka = [-1, 1].flatMap((x) => [0, 1].flatMap((y) => [-1, 1].map((z) => new Vector3(x, y, z))));
+  const w = (ksztalt: readonly Vector3[], egzemplarze: readonly { macierz: Matrix4 }[]) => egzemplarze.flatMap(({ macierz }) => ksztalt.map((p) => p.clone().applyMatrix4(macierz)));
   return [
     ...[0, L].flatMap((x) => [0, h].flatMap((y) => [-b, b].map((z) => new Vector3(x, y, z)))),
-    ...elementy.flatMap((e) => e.punkty), ...pudla.flatMap(({ macierz }) => kostka.map((p) => p.clone().applyMatrix4(new Matrix4().copy(macierz)))),
+    ...elementy.flatMap((e) => e.punkty), ...w(kostka, [...pudla, ...kliny]), ...w(tulejka, [...walce.filter((q) => elementy[q.element]!.zaznaczenie.rodzaj !== 'obciazenie'), ...sprezyny]), ...spirale.flatMap((q) => w(tulejka, [q])),
   ];
 }
 
@@ -214,6 +226,33 @@ it('bez animacji każdy gest i powrót kończą się w tej samej klatce', () => 
   r.pokaz({ obrot: 1, wzniesienie: 0.5 });
   expect(r.krok(KLATKA)).toBe(false);
   expect([r.przyblizenie, r.katy.obrot, r.katy.wzniesienie]).toEqual([1, 1, 0.5]);
+});
+
+it.each([
+  ['wiszący koniec', [podpora('A', 0), podpora('B', 5, 'przegubowaPrzesuwna')], [6]],
+  ['załamanie w środku', [podpora('A', 0), podpora('B', 8)], [4]],
+  ['same łyżwy', [podpora('A', 0, 'utwierdzeniePrzesuwneWPoprzek'), podpora('B', 8, 'utwierdzeniePrzesuwneWPoprzek')], []],
+  ['huśtawka na jednej podporze', [podpora('A', 3)], []],
+])('belka, która nie stoi, zostaje w kadrze także wychylona: %s', (_, podpory, przeguby) => {
+  const p = nowyProjekt();
+  const projekt: Projekt = {
+    ...p, belka: { ...p.belka, dlugosc: 8, podpory, ...(przeguby.length > 0 && { przeguby: przeguby.map((x, i) => ({ id: String(i + 1), x, zwalnia: RODZAJE_PRZEGUBOW.przegub.zwalnia })) }) },
+    obciazenia: p.obciazenia.map((o) => ('x2' in o ? { ...o, x1: 0, x2: 8 } : o)),
+  };
+  const w = analizuj(projekt);
+  if (w.ok || !w.mechanizm) throw new Error('Belka z testu ma nie stać.');
+  const model = zbudujModel(projekt);
+  const obraz = { dane: polaRuchu(model, w.mechanizm, WYCHYLENIE * wysokoscPodpor(model)), skala: 1, skret: 1, rozpad: null };
+  const h = model.geometria.h / 1000;
+  const b = Math.max(...model.geometria.pasma.map((q) => q.b)) / 2000;
+  const punkty = Array.from({ length: 33 }, (_, i) => i / 4).flatMap((x) => [0, h].flatMap((y) => [-b, b].map((z) => odksztalc({ model, obraz }, new Vector3(x, y, z)))));
+  for (const [szer, wys] of OKNA) {
+    const r = new RuchKamery(obiektZBelki(model), okno(szer, wys, model));
+    for (let obrot = 0; obrot < 360; obrot += 30) for (const wzniesienie of [0, 17, 60, 90]) {
+      r.pokaz({ obrot: (obrot * Math.PI) / 180, wzniesienie: (wzniesienie * Math.PI) / 180 }, true);
+      expect(wystaje(r, punkty), `${szer} × ${wys}, ${obrot}/${wzniesienie}`).toBeLessThanOrEqual(0);
+    }
+  }
 });
 
 /** Części pękniętej belki w każdej klatce filmu. Ciągła łamie się w dwóch przęsłach, wspornik spada na podłogę. */

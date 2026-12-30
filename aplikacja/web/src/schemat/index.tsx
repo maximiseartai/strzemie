@@ -1,9 +1,10 @@
 /** Belka z boku: obciążenia, podpory i zbrojenie na wspólnej osi x. Tu się chwyta, przesuwa i dodaje, a kliknięcie otwiera edycję. */
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
 import type { Projekt } from '@strzemie/silnik';
+import { dodajPrzegub, LIMITY } from '../dane/edycja.ts';
 import { zJednostka } from '../format.ts';
 import { useOsX } from '../os-x.ts';
-import { analizaProjektu, useRzut } from '../stan/analiza.ts';
+import { analizaProjektu, useAnaliza, useRzut } from '../stan/analiza.ts';
 import { rzutBelki, wRzucie, type Rzut } from '../stan/kierunki.ts';
 import { useProjekt, zakonczGest, zmienProjekt } from '../stan/projekt.ts';
 import { otworzElement, otworzPrzekroj, useWidok, wskazX, zaznacz } from '../stan/widok.ts';
@@ -12,10 +13,11 @@ import { Belka } from './Belka.tsx';
 import { Dodawanie } from './Dodawanie.tsx';
 import {
   dodajSile, magnesy, polozenie, punktyWymiarowania, ustawPolozenie, ustawWartosc,
-  usunObciazenie, usunPodpore, wartosc, zakresPolozenia, type Cel,
+  usunObciazenie, usunZBelki, wartosc, zakresPolozenia, type Cel,
 } from './gest.ts';
 import { LiniePodpisow, Obciazenia, opisPolozenia, Podpisy, type Akcje } from './Obciazenia.tsx';
-import { Podpory, Reakcje, Strefy, Wymiary } from './Podpory.tsx';
+import { RuchUkladu } from './RuchUkladu.tsx';
+import { Podpory, Przeguby, Reakcje, Strefy, Wymiary } from './Podpory.tsx';
 import { PoleWartosci } from './PoleWartosci.tsx';
 import { policzUklad, type Aktywne } from './uklad.ts';
 import { useGesty, type AdresWartosci } from './useGesty.ts';
@@ -72,6 +74,8 @@ export default function Schemat() {
   }, [ruch, widziana]);
   const uklad = useMemo(() => policzUklad(widziana, os, wysokie, aktywne, rzut), [widziana, os, wysokie, aktywne, rzut]);
   const miejscaKursora = useMemo(() => magnesy(projekt, null).map((m) => m.x), [projekt]);
+  const wynik = useAnaliza();
+  const zmienny = wynik.ok ? null : wynik.mechanizm;
   const wskazywanie = useWskazywanie(os, svg, miejscaKursora, znacznik, otworzPrzekroj);
 
   const element = (klucz: string) => svg.current?.querySelector<SVGElement>(`[data-klucz="${CSS.escape(klucz)}"]`) ?? null;
@@ -87,6 +91,15 @@ export default function Schemat() {
     zmienProjekt(() => nowy);
     ustawDoFokusu(`${id}:calosc`);
   }, [rzut]);
+
+  const dodajTuPrzegub = (x: number) => {
+    const { projekt: stary } = useProjekt.getState();
+    if ((stary.belka.przeguby?.length ?? 0) >= LIMITY.przeguby) return;
+    const { projekt: nowy, id } = dodajPrzegub(stary, x);
+    zmienProjekt(() => nowy);
+    zaznacz({ rodzaj: 'przegub', id });
+    ustawDoFokusu(`przegub:${id}`);
+  };
 
   const usun = (zmiana: (p: Projekt) => Projekt) => {
     zmienProjekt(zmiana);
@@ -111,7 +124,7 @@ export default function Schemat() {
       else if (e.key === 'End') przesun(zakres.max);
       else if (e.key === 'Enter' && cel.co === 'obciazenie') ustawEdycje({ id: cel.id, ktora: ktoraDlaCelu(p, cel) });
       else if ((e.key === 'Delete' || e.key === 'Backspace') && cel.co !== 'granica') {
-        usun((stary) => (cel.co === 'podpora' ? usunPodpore(stary, cel.id) : usunObciazenie(stary, cel.id)));
+        usun((stary) => (cel.co === 'obciazenie' ? usunObciazenie(stary, cel.id) : usunZBelki(stary, cel)));
       } else return;
       e.preventDefault();
       e.stopPropagation();
@@ -153,9 +166,11 @@ export default function Schemat() {
       onPointerDownCapture={() => { pudelko.current!.dataset.mysz = ''; }}
       onKeyDownCapture={() => { delete pudelko.current!.dataset.mysz; }}
       onKeyDown={(e: KeyboardEvent) => {
-        if ((e.key !== 'n' && e.key !== 'N') || e.ctrlKey || e.metaKey || e.target instanceof HTMLInputElement) return;
+        const klawisz = e.key.toLowerCase();
+        if ((klawisz !== 'n' && klawisz !== 'g') || e.ctrlKey || e.metaKey || e.target instanceof HTMLInputElement) return;
         e.preventDefault();
-        dodaj(xKursora());
+        if (klawisz === 'n') dodaj(xKursora());
+        else dodajTuPrzegub(xKursora());
       }}
       onKeyUp={() => {
         // Trzymana strzałka to jeden krok cofania, osobne naciśnięcia to osobne kroki.
@@ -190,6 +205,7 @@ export default function Schemat() {
           {celRuchu === null ? null : (
             <line className={css.prowadnica} x1={os.doPx(celRuchu)} x2={os.doPx(celRuchu)} y1={yGora} y2={yDol + 14} data-magnes={(ruch?.rodzaj === 'polozenie' && ruch.magnes !== null) || undefined} />
           )}
+          {zmienny ? <RuchUkladu uklad={zmienny} os={os} yGora={yGora} yDol={yDol} rusza={!ruch} /> : null}
           <LiniePodpisow podpisy={uklad.podpisy} />
           {widziana.obciazenia.length ? null : (
             <text className={css.zacheta} x={(os.doPx(0) + os.doPx(os.L)) / 2} y={yGora / 2 + 6} textAnchor="middle">
@@ -208,6 +224,10 @@ export default function Schemat() {
           projekt={widziana} os={os} yGora={yGora} yDol={yDol} pole={dotykowy ? 44 : 28} akcje={akcje}
           zaznaczone={zaznaczenie?.rodzaj === 'podpora' ? zaznaczenie.id : null}
           onZaznacz={(id) => zaznacz({ rodzaj: 'podpora', id })} onOtworz={(id) => otworzElement({ rodzaj: 'podpora', id })} onWskaz={wskazPodpore}
+        />
+        <Przeguby
+          projekt={projekt} os={os} yGora={yGora} yDol={yDol} pole={dotykowy ? 44 : 24} akcje={akcje} zaznaczony={zaznaczenie?.rodzaj === 'przegub' ? zaznaczenie.id : null}
+          onZaznacz={(id) => zaznacz({ rodzaj: 'przegub', id })} onOtworz={(id) => otworzElement({ rodzaj: 'przegub', id })}
         />
         {wymiary ? <g pointerEvents="none"><Wymiary punkty={wymiary} os={os} y={yDol + 9} /></g> : null}
       </svg>

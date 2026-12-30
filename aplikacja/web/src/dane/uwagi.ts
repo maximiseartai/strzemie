@@ -2,7 +2,7 @@
 import type { Projekt, Uwaga } from '@strzemie/silnik';
 import type { IdGrupy, Zaznaczenie } from '../stan/widok.ts';
 
-const ELEMENT = /^(belka\.podpory|zbrojenie\.prety|zbrojenie\.strzemiona|obciazenia)\.(\d+)/;
+const ELEMENT = /^(belka\.podpory|belka\.przeguby|zbrojenie\.prety|zbrojenie\.strzemiona|obciazenia)\.(\d+)/;
 
 const POLA = new Set([
   'belka.dlugosc', 'belka.stezonaZBoku', 'belka.strzalkaOdwrotna', 'belka.przyrostGraniczny', 'belka.obrot',
@@ -41,6 +41,7 @@ export function zaznaczeniePola(p: Projekt, pole: string): Zaznaczenie | null {
   const element = (rodzaj: Zaznaczenie['rodzaj'], id: string | undefined) => (id === undefined ? null : { rodzaj, id });
   switch (lista) {
     case 'belka.podpory': return element('podpora', p.belka.podpory[i]?.id);
+    case 'belka.przeguby': return element('przegub', p.belka.przeguby?.[i]?.id);
     case 'zbrojenie.prety': return element('prety', p.zbrojenie.prety[i]?.id);
     case 'zbrojenie.strzemiona': return element('strzemiona', p.zbrojenie.strzemiona[i]?.id);
     case 'obciazenia': return element('obciazenie', p.obciazenia[i]?.id);

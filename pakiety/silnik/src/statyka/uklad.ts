@@ -6,14 +6,14 @@
  * W belce bez przegubów to jest to samo.
  */
 import { zaokraglijX, type Model } from '../model.ts';
-import { sztywnosc, type Wiez } from '../podpory.ts';
+import { przegubNadPodpora, sztywnosc, type Wiez } from '../podpory.ts';
 import { podporaWBok, podporyWzdluz, type Plaszczyzna } from '../przekroj/kierunek.ts';
 import type { Tablica } from '../wyniki.ts';
-import { czesciWzdluz, znajdzMechanizm } from './niezmiennosc.ts';
+import { znajdzLuznaCzesc, znajdzMechanizm, type UkladZmienny } from './niezmiennosc.ts';
 
 /** Powód, dla którego belki nie da się policzyć. `opis` jest gotowy do pokazania użytkownikowi. */
 export type BladStatyki =
-  | { rodzaj: 'mechanizm'; opis: string; chwiejny?: boolean; od?: number; do?: number }
+  | ({ rodzaj: 'mechanizm' } & UkladZmienny)
   | { rodzaj: 'brakPodporySkretnej'; idObciazen: string[]; opis: string }
   | { rodzaj: 'podporyWTymSamymMiejscu'; idPodpor: [string, string]; opis: string }
   | { rodzaj: 'podporaPozaBelka'; idPodpory: string; opis: string }
@@ -181,11 +181,14 @@ export function podzialZginania(model: Model): WynikStatyki<Podzial> {
   const zlePolozone = zlePodpory(belka) ?? zlePrzeguby(belka);
   if (zlePolozone) return blad(zlePolozone);
   const { podpory } = belka;
-  if (podpory.length === 1 && !belka.przeguby?.length && sztywnosc(podpory[0]!.wiezy.pion) > 0 && sztywnosc(podpory[0]!.wiezy.obrot) === 0) {
-    return blad({ rodzaj: 'mechanizm', opis: 'Belka na jednej podporze przegubowej obróci się pod obciążeniem. Dodaj drugą podporę albo zmień tę na utwierdzenie.' });
-  }
   const mechanizm = znajdzMechanizm(belka, 'pion');
-  if (mechanizm) return blad({ rodzaj: 'mechanizm', ...mechanizm });
+  if (mechanizm) {
+    const naJednej = podpory.length === 1 && !belka.przeguby?.length && sztywnosc(podpory[0]!.wiezy.pion) > 0 && sztywnosc(podpory[0]!.wiezy.obrot) === 0;
+    return blad({
+      rodzaj: 'mechanizm', ...mechanizm,
+      ...(naJednej && { opis: 'Belka na jednej podporze przegubowej obróci się pod obciążeniem. Dodaj drugą podporę albo zmień tę na utwierdzenie.' }),
+    });
+  }
   return { ok: true, wartosc: podziel(model, punktyZginania(model, 'pion')) };
 }
 
@@ -217,11 +220,7 @@ function zlePrzeguby({ podpory, dlugosc, przeguby = [] }: Model['projekt']['belk
     zajete.add(x);
     if (!zwalnia.pion && !zwalnia.obrot && !zwalnia.wzdluz) return zle('niczego nie puszcza, więc nie jest przegubem. Wybierz jego rodzaj albo go usuń.');
     const podpora = podpory.find((p) => zaokraglijX(p.x) === x);
-    if (!podpora) continue;
-    const w = podpora.wiezy;
-    const niejasny = zwalnia.pion || (zwalnia.obrot && sztywnosc(w.obrot) > 0) || (zwalnia.wzdluz && sztywnosc(w.wzdluz) > 0)
-      || (zwalnia.obrot && podpora.wBok !== undefined && sztywnosc(podpora.wBok.obrot) > 0);
-    if (niejasny) return zle(`leży dokładnie nad podporą ${podpora.id}, więc nie wiadomo, którą część belki ona trzyma. Przesuń go w bok choćby o 10 cm.`);
+    if (podpora && !przegubNadPodpora({ zwalnia }, podpora)) return zle(`leży dokładnie nad podporą ${podpora.id}, więc nie wiadomo, którą część belki ona trzyma. Przesuń go w bok choćby o 10 cm.`);
   }
   return null;
 }
@@ -232,7 +231,7 @@ export function podzialZginaniaWBok(model: Model): WynikStatyki<Podzial> {
   const mechanizm = znajdzMechanizm(belka, 'bok');
   if (mechanizm) {
     return blad({
-      rodzaj: 'mechanizm', chwiejny: mechanizm.chwiejny, od: mechanizm.od, do: mechanizm.do,
+      rodzaj: 'mechanizm', ...mechanizm,
       opis: belka.przeguby?.length ? `${mechanizm.opis} Możesz też zaznaczyć, że belkę trzyma z boku strop.`
         : 'Belka przesunie się w bok, bo za mało podpór ją tam trzyma. Zaznacz przy drugiej podporze, że trzyma belkę w bok, albo zaznacz, że trzyma ją strop.',
     });
@@ -244,16 +243,8 @@ export function podzialZginaniaWBok(model: Model): WynikStatyki<Podzial> {
 export function podzialWzdluz(model: Model): WynikStatyki<Podzial> {
   const { belka } = model.projekt;
   const trzymajace = podporyWzdluz(model.projekt);
-  if (trzymajace.length === 0) {
-    return blad({ rodzaj: 'mechanizm', opis: 'Belka przesunie się wzdłuż, bo żadna podpora jej tam nie trzyma. Zaznacz przy jednej z podpór, że trzyma belkę wzdłuż.' });
-  }
-  const luzna = czesciWzdluz(belka).find((c) => !c.trzymana);
-  if (luzna) {
-    return blad({
-      rodzaj: 'mechanizm', od: luzna.od, do: luzna.do,
-      opis: `Część belki od ${liczba(luzna.od)} do ${liczba(luzna.do)} m przesunie się wzdłuż, bo przegub jej nie trzyma, a żadna podpora pod nią też nie. Zmień tam jedną podporę na nieprzesuwną albo wybierz przegub, który nie puszcza wzdłuż.`,
-    });
-  }
+  const luzna = znajdzLuznaCzesc(belka);
+  if (luzna) return blad({ rodzaj: 'mechanizm', ...luzna });
   const rozciete = (belka.przeguby ?? []).filter((g) => g.zwalnia.wzdluz).map((g) => zaokraglijX(g.x));
   const punkty = trzymajace.map((podpora): Punkt => {
     const p = belka.podpory[podpora]!;

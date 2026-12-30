@@ -9,7 +9,7 @@ import {
   BackSide, Color, DataTexture, DoubleSide, FloatType, RedFormat, RGBAFormat, ShaderMaterial, Vector2, Vector3, Vector4,
   type ShaderMaterialParameters,
 } from 'three';
-import { KOLUMNY, W_BOK, W_PLASZCZYZNA, W_SKRAJNE, WIERSZE, WIERSZ_GRUP } from './pola.ts';
+import { KOLUMNY, W_BOK, W_PLASZCZYZNA, W_PRZESUWU, W_SKRAJNE, WIERSZE, WIERSZ_GRUP } from './pola.ts';
 import {
   BETON_ROZPADU_F, BETON_ROZPADU_V, LINIE_ROZPADU_V, NAJWIECEJ_CZESCI, PROBKI_CZESCI, RUCH, STAL_ROZPADU_F, STAL_ROZPADU_V,
 } from './rozpad-shadery.ts';
@@ -47,12 +47,28 @@ float odksztalcenie(vec4 plaszczyzna, vec2 yz) { return plaszczyzna.x + dot(plas
 /* Przekroje zostają płaskie: najpierw skręcają się wokół środka ciężkości, potem ugięcie w pionie i w bok obraca je o pochylenie osi. */
 vec3 odksztalc(vec3 p) {
   vec4 a = pole(0, p.x);
-  vec2 r = przekrec(vec2(p.y - uYc, p.z), uSkret * a.w);
 #ifdef PRZESTRZEN
   vec4 b = pole(${W_BOK}, p.x);
+#endif
+  p.x += uSkala * pole(${W_PRZESUWU}, p.x).z;
+  vec2 r = przekrec(vec2(p.y - uYc, p.z), uSkret * a.w);
+#ifdef PRZESTRZEN
   return przechyl(vec3(p.x + uSkala * (a.y * r.x - b.y * r.y), uYc + r.x - uSkala * a.x, r.y + uSkala * b.x));
 #else
   return vec3(p.x + uSkala * a.y * r.x, uYc + r.x - uSkala * a.x, r.y);
+#endif
+}
+
+/* Rzecz przykręcona do belki w miejscu x: idzie prosto dalej, tak jak szedłby tam beton, więc wystaje poza przegub bez załamania. */
+vec3 przykrecone(vec3 p, float x) {
+  vec4 a = pole(0, x);
+  vec2 r = przekrec(vec2(p.y - uYc, p.z), uSkret * a.w);
+  float dx = p.x - x, u = uSkala * pole(${W_PRZESUWU}, x).z;
+#ifdef PRZESTRZEN
+  vec4 b = pole(${W_BOK}, x);
+  return przechyl(vec3(p.x + u + uSkala * (a.y * r.x - b.y * r.y), uYc + r.x - uSkala * (a.x + a.y * dx), r.y + uSkala * (b.x + b.y * dx)));
+#else
+  return vec3(p.x + u + uSkala * a.y * r.x, uYc + r.x - uSkala * (a.x + a.y * dx), r.y);
 #endif
 }
 
@@ -285,7 +301,12 @@ void main() {
   if (uWPrzekroju > 0.5) p.x += uX;
   vX = p.x;
   /* Trochę przed betonem, bo pełny zasłaniałby połowę kreski. */
+#ifdef PRZED_RUCHEM
+  /* Ślad po belce, która właśnie jedzie: tak stała na rysunku. */
+  vec3 swiat = p;
+#else
   vec3 swiat = odksztalc(p);
+#endif
   gl_Position = projectionMatrix * viewMatrix * vec4(swiat + normalize(cameraPosition - swiat) * 0.003, 1.0);
 }`;
 
@@ -508,6 +529,7 @@ void main() {
 }`;
 
 const WYPOSAZENIE_V = /* glsl */ `
+attribute vec3 aJazda; /* do jakiej wysokości stoi, od jakiej idzie za belką, 1 = przykręcone do belki */
 attribute vec4 aCecha; /* x i y zaczepu, numer elementu, 1 = neutralny. Podpora ma y = 0, utwierdzenie poniżej zera, a obciążenie jest wyżej. */
 varying vec3 vN, vSwiat;
 varying float vZaczep, vElement, vNeutralny, vWidac;
@@ -515,7 +537,9 @@ void main() {
   bool podpora = aCecha.y <= 0.0;
   vSwiat = (instanceMatrix * vec4(position, 1.0)).xyz;
   vWidac = 1.0;
-  if (podpora) vSwiat = podSpodem(vSwiat, aCecha.x, aCecha.w > 0.5 || aCecha.y < 0.0);
+  bool przykrecona = aJazda.z > 0.5;
+  if (przykrecona && uRozpad < 0.5) vSwiat = przykrecone(vSwiat, aCecha.x);
+  else if (podpora) vSwiat = mix(vSwiat, podSpodem(vSwiat, aCecha.x, aCecha.w > 0.5 || aCecha.y < 0.0), clamp((vSwiat.y - aJazda.x) / (aJazda.y - aJazda.x), 0.0, 1.0));
   else {
     /* Siła na wsporniku stoi obok belki i przy skręcaniu idzie z nim w dół, więc liczy się też jej odległość od osi. */
     vec3 zaczep = vec3(aCecha.xy, instanceMatrix[3].z);
@@ -530,9 +554,10 @@ void main() {
     dot(instanceMatrix[1].xyz, instanceMatrix[1].xyz), dot(instanceMatrix[2].xyz, instanceMatrix[2].xyz))));
 #ifdef PRZESTRZEN
   /* Cokół stoi prosto także pod belką przechyloną, a płyta, wałek i obciążenia są w jej osiach. */
-  if (podpora && aCecha.w < 0.5) vSwiat = przechyl(vSwiat);
-  if (aCecha.w < 0.5) vN = przechyl(vN);
+  if (podpora && aCecha.w < 0.5 && !przykrecona) vSwiat = przechyl(vSwiat);
+  if (aCecha.w < 0.5 && !przykrecona) vN = przechyl(vN);
 #endif
+  if (przykrecona && uRozpad < 0.5) vN = obroc(vN, aCecha.x);
   vZaczep = aCecha.x;
   vElement = aCecha.z;
   vNeutralny = aCecha.w;
@@ -738,6 +763,7 @@ export function utworzZasoby() {
     betonTyl: material(BETON_V, BETON_F, { ...szklo, side: BackSide, defines: { PRZOD: '-1.0' } }),
     betonPrzod: material(BETON_V, BETON_F, { ...szklo, defines: { PRZOD: '1.0' } }),
     krawedzie: material(LINIE_V, LINIE_F, szklo, { uWPrzekroju: { value: 0 } }),
+    slad: material(LINIE_V, LINIE_F, { ...szklo, defines: { PRZED_RUCHEM: '1' } }, { uWPrzekroju: { value: 0 } }),
     obwodka: material(LINIE_V, LINIE_F, szklo, { uWPrzekroju: { value: 1 } }),
     rysy: material(RYSY_V, RYSY_F, { ...szklo, side: DoubleSide }),
     prety: material(PRET_V, STAL + PRET_F),

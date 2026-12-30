@@ -1,6 +1,6 @@
 export * from './schemat.ts';
 export {
-  oparta, RODZAJE_PODPOR, RODZAJE_PRZEGUBOW, niosace, rodzajPodpory, rodzajPrzegubu, sztywnosc, trzyma, zamocowana,
+  oparta, RODZAJE_PODPOR, RODZAJE_PRZEGUBOW, niosace, przegubNadPodpora, rodzajPodpory, rodzajPrzegubu, sztywnosc, trzyma, zamocowana,
   type IdRodzajuPodpory, type IdRodzajuPrzegubu, type RodzajPodpory, type RodzajPrzegubu,
 } from './podpory.ts';
 export type * from './wyniki.ts';
@@ -20,7 +20,8 @@ export * from './dane/oddzialywania.ts';
 export * from './dane/przyklady.ts';
 export * from './analizuj.ts';
 export * from './porownanie.ts';
-export { ukladStatyczny, type UkladStatyczny } from './statyka/niezmiennosc.ts';
+export { nowaPodpora, ukladStatyczny, zmienUklad, type UkladStatyczny, type UkladZmienny, type ZmianaUkladu } from './statyka/niezmiennosc.ts';
+export { sztywnoscPodciagu, sztywnoscSlupa, type DwieSztywnosci, type Podciag, type Slup } from './statyka/sztywnosc-podpory.ts';
 export type { BladStatyki } from './statyka/uklad.ts';
 export {
   liniaWplywu, najgorszeUstawienie, podSilaJednostkowa, rzedna, wynikZLinii,

@@ -1,0 +1,220 @@
+/* Wybór po rysunku. Rysunek ma stałą szerokość, a nazwa łamie się w wierszu, więc nigdy nie jest ucięta. */
+.wybor {
+  display: grid;
+}
+.opcja {
+  display: grid;
+  grid-template-columns: 3.5rem minmax(0, 1fr);
+  align-items: center;
+  gap: var(--o-2);
+  min-height: var(--wiersz);
+  padding: var(--o-1) var(--o-2) var(--o-1) 0;
+  border: 0;
+  border-radius: var(--r);
+  background: transparent;
+  line-height: 1.25;
+  text-align: left;
+  transition:
+    transform var(--czas-nacisk) var(--ease-out),
+    background-color 120ms ease;
+}
+.opcja:active {
+  transform: scale(0.98);
+}
+.opcja[data-pressed] {
+  background: color-mix(in oklab, var(--tekst) 15%, var(--tlo));
+  font-weight: 600;
+}
+.inaczej {
+  color: var(--tekst-2);
+  font-weight: 400;
+}
+.opcja[data-pressed] .inaczej {
+  color: var(--tekst);
+}
+
+/* Znak z wykładu: ta sama kreska co w znakach obok słów. */
+.znak {
+  width: 3.5rem;
+  height: 2.5rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.znak .belka {
+  fill: color-mix(in oklab, var(--tekst) 5%, var(--tlo));
+  stroke-width: 1;
+}
+.znak .bryly {
+  fill: var(--tlo);
+}
+.znak .podloze {
+  stroke-width: 1;
+}
+
+/* Co podpora robi z belką */
+.figura {
+  display: block;
+  width: 100%;
+  max-width: 17rem;
+  height: auto;
+  overflow: visible;
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  font-family: var(--kroj-waski);
+  font-size: var(--t-1);
+}
+.figura .belka {
+  fill: color-mix(in oklab, var(--tekst) 5%, var(--tlo));
+  stroke: color-mix(in oklab, var(--tekst) 50%, var(--tlo));
+}
+.figura .przerwa {
+  fill: var(--tlo);
+}
+.figura .bryly {
+  fill: var(--tlo);
+  stroke: var(--chwyt);
+  stroke-width: 1.75;
+}
+.figura .kreski {
+  stroke: var(--chwyt);
+  stroke-width: 2;
+}
+.figura .podloze {
+  stroke: var(--tekst-2);
+}
+.sily .linia {
+  stroke: var(--tekst);
+  stroke-width: 2;
+}
+.sily .grot,
+.sily text {
+  fill: var(--tekst);
+}
+.sily text {
+  font-size: var(--t-2);
+  font-weight: 600;
+}
+.wolne .linia {
+  stroke: var(--tekst-2);
+  stroke-width: 1.5;
+  stroke-dasharray: 3 4;
+}
+.wolne .grot,
+.wolne text {
+  fill: var(--tekst-2);
+}
+
+/* Reakcje i siły w przegubie: litera z rysunku i wartość */
+.wartosci {
+  display: grid;
+  margin: 0;
+}
+.wartosci > div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--o-2);
+  min-height: 1.5rem;
+}
+.wartosci dt {
+  flex-shrink: 0;
+  color: var(--tekst-2);
+}
+.wartosci dt b {
+  color: var(--tekst);
+}
+.wartosci dd {
+  margin: 0;
+  padding-right: var(--o-2);
+  font-family: var(--kroj-waski);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+/* Rachunek sztywności, który wpisuje wynik do pola wyżej */
+.rachunek {
+  display: grid;
+  gap: var(--o-1);
+  padding-bottom: var(--o-2);
+}
+.wyniki {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--o-1);
+}
+.wyniki > button {
+  display: grid;
+  gap: 0;
+  padding: var(--o-1) var(--o-2);
+  border: 0;
+  border-radius: var(--r);
+  background: color-mix(in oklab, var(--tekst) 5%, var(--tlo));
+  text-align: left;
+  transition:
+    transform var(--czas-nacisk) var(--ease-out),
+    background-color 120ms ease;
+}
+.wyniki > button:active {
+  transform: scale(0.97);
+}
+.wyniki > button[aria-pressed='true'] {
+  background: color-mix(in oklab, var(--tekst) 15%, var(--tlo));
+}
+.wyniki b {
+  font-family: var(--kroj-waski);
+  font-variant-numeric: tabular-nums;
+}
+.wyniki small {
+  color: var(--tekst-2);
+  font-size: var(--t-1);
+}
+.wyniki > button[aria-pressed='true'] small {
+  color: var(--tekst);
+}
+
+/* Nad przyciskami jest jeszcze zdanie, a nad nim przyklejony nagłówek grupy. */
+.wGrupie {
+  scroll-margin-top: 9rem;
+  padding-bottom: var(--o-2);
+}
+
+/* Uwaga skrócona do jednego zdania */
+.skrot {
+  position: relative;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  text-decoration: underline;
+  text-decoration-color: color-mix(in oklab, var(--tekst) 50%, var(--tlo));
+  text-underline-offset: 0.25em;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .opcja:hover:not([data-pressed]) {
+    background: color-mix(in oklab, var(--tekst) 5%, var(--tlo));
+  }
+  .wyniki > button:hover:not([aria-pressed='true']) {
+    background: color-mix(in oklab, var(--tekst) 15%, var(--tlo));
+  }
+}
+@media (pointer: coarse) {
+  /* Pole dotyku jest większe od słowa, a wiersze tekstu zostają na swoich miejscach. */
+  .skrot::before {
+    position: absolute;
+    inset: calc(-1 * var(--o-2));
+    content: '';
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .opcja:active,
+  .wyniki > button:active {
+    transform: none;
+  }
+}

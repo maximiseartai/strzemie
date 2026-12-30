@@ -35,4 +35,11 @@ describe('podpisy obciążeń na bryle', () => {
     expect(aktywny!.lewa + aktywny!.szerokosc).toBeLessThanOrEqual(390);
     expect(ukryty).toBeNull();
   });
+
+  it('pod paskiem żaden podpis nie staje, a wskazany przysuwa się do jego brzegu', () => {
+    const przyLewym = [{ x: 90, y: 100, strona: 'na' as const }];
+    const [aktywny, zwykly] = rozstawPodpisy([pasmo(0, 100, { miejsca: przyLewym, aktywny: true }), pasmo(1, 200, { miejsca: [{ x: 90, y: 200, strona: 'na' }] })], 390, 400, { lewo: 80 });
+    expect(aktywny!.lewa).toBe(84);
+    expect(zwykly).toBeNull();
+  });
 });

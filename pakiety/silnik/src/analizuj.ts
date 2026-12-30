@@ -33,7 +33,8 @@ export function analizuj(projekt: Projekt, uproszczenia?: Uproszczenia): WynikAn
   const model = zbudujModel(projekt, uproszczenia);
   const statyka = przypadkiPodstawowe(model);
   if (!statyka.ok) {
-    return { ok: false, uwagi: [{ poziom: 'blad', pole: polePodpory(projekt, statyka.blad), tresc: statyka.blad.opis }] };
+    const { blad } = statyka;
+    return { ok: false, uwagi: [{ poziom: 'blad', pole: polePodpory(projekt, blad), tresc: blad.opis }], mechanizm: blad.rodzaj === 'mechanizm' ? blad : null };
   }
   const przypadki = statyka.wartosc;
   const nosnosc = nosnoscBelki(model, przypadki);

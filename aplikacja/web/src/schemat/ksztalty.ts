@@ -32,15 +32,15 @@ export function luk(cx: number, cy: number, rx: number, ry: number, od: number, 
 }
 
 /** Kreskowanie podłoża: ukośne kreski pod odcinkiem albo obok ściany. */
-export function kreskowanie(x1: number, x2: number, y: number, dl: number): string {
+export function kreskowanie(x1: number, x2: number, y: number, dl: number, co = 4): string {
   let d = '';
-  for (let x = x1 + 3; x <= x2 + 0.1; x += 4) d += `M${f(x)} ${f(y)}L${f(x - dl)} ${f(y + dl)}`;
+  for (let x = x1 + 3; x <= x2 + 0.1; x += co) d += `M${f(x)} ${f(y)}L${f(x - dl)} ${f(y + dl)}`;
   return d;
 }
 
-export function kreskowanieSciany(x: number, y1: number, y2: number, strona: -1 | 1): string {
+export function kreskowanieSciany(x: number, y1: number, y2: number, strona: -1 | 1, co = 5, dl = 6): string {
   let d = '';
-  for (let y = y1; y <= y2 - 3; y += 5) d += `M${f(x)} ${f(y)}L${f(x + strona * 6)} ${f(y + 6)}`;
+  for (let y = y1; y <= y2 - dl / 2; y += co) d += `M${f(x)} ${f(y)}L${f(x + strona * dl)} ${f(y + dl)}`;
   return d;
 }
 

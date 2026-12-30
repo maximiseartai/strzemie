@@ -1,8 +1,8 @@
-/** Zmiana projektu po przeciągnięciu obciążenia lub podpory wzdłuż belki. */
+/** Zmiana projektu po przeciągnięciu obciążenia, podpory albo przegubu wzdłuż belki. */
 import type { Obciazenie, Projekt } from '@strzemie/silnik';
+import { ustawPodpore, ustawPrzegub } from '../dane/edycja.ts';
 import type { Zaznaczenie } from '../stan/widok.ts';
 
-const MIN_ODSTEP_PODPOR = 0.1;
 const wZakresie = (v: number, od: number, do_: number) => Math.min(Math.max(v, od), do_);
 /** Suma kroków siatki zostawia końcówki w rodzaju 2,3000000000000003. */
 const czyste = (v: number) => Math.round(v * 1e4) / 1e4;
@@ -10,6 +10,7 @@ const czyste = (v: number) => Math.round(v * 1e4) / 1e4;
 /** Punkt zaczepienia, który zmienia `przesunElement`. */
 export function polozenieElementu(p: Projekt, z: Zaznaczenie): number | null {
   if (z.rodzaj === 'podpora') return p.belka.podpory.find((q) => q.id === z.id)?.x ?? null;
+  if (z.rodzaj === 'przegub') return p.belka.przeguby?.find((g) => g.id === z.id)?.x ?? null;
   const o = p.obciazenia.find((q) => q.id === z.id);
   if (!o || o.rodzaj === 'temperatura') return null;
   return 'x1' in o ? o.x1 : o.x;
@@ -26,15 +27,8 @@ function przesuniety(p: Projekt, z: Zaznaczenie, x: number): Projekt {
   if (z.rodzaj === 'obciazenie') {
     return { ...p, obciazenia: p.obciazenia.map((o) => (o.id === z.id ? przesunObciazenie(o, x, L) : o)) };
   }
-  if (z.rodzaj !== 'podpora') return p;
-  const ruszana = p.belka.podpory.find((q) => q.id === z.id);
-  if (!ruszana) return p;
-  // Podpora nie przeskakuje sąsiednich, bo zmieniłaby się kolejność przęseł w połowie ruchu.
-  const inne = p.belka.podpory.filter((q) => q !== ruszana).map((q) => q.x);
-  const od = Math.max(0, ...inne.filter((v) => v < ruszana.x).map((v) => v + MIN_ODSTEP_PODPOR));
-  const do_ = Math.min(L, ...inne.filter((v) => v > ruszana.x).map((v) => v - MIN_ODSTEP_PODPOR));
-  const nowe = czyste(wZakresie(x, od, do_));
-  return { ...p, belka: { ...p.belka, podpory: p.belka.podpory.map((q) => (q === ruszana ? { ...q, x: nowe } : q)) } };
+  if (z.rodzaj === 'podpora') return ustawPodpore(p, z.id, x);
+  return z.rodzaj === 'przegub' ? ustawPrzegub(p, z.id, x) : p;
 }
 
 function przesunObciazenie(o: Obciazenie, x: number, L: number): Obciazenie {

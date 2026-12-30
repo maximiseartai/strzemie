@@ -14,6 +14,7 @@
 
 import type { Model } from './model.ts';
 import type { AnalizaPozarowa } from './pozar/index.ts';
+import type { UkladZmienny } from './statyka/niezmiennosc.ts';
 
 export type Tablica = Float64Array;
 
@@ -327,7 +328,8 @@ export interface Analiza {
 /** Belka, której nie da się policzyć (na przykład mechanizm), to zwykły wynik z powodem, nie wyjątek. */
 export type WynikAnalizy =
   | { ok: true; model: Model; analiza: Analiza }
-  | { ok: false; uwagi: Uwaga[] };
+  /** `mechanizm` ma belka, która nie stoi: co się w niej rusza i co wystarczy zmienić. */
+  | { ok: false; uwagi: Uwaga[]; mechanizm: UkladZmienny | null };
 
 export type RodzajZdarzenia =
   | 'zarysowanie' | 'uplastycznienie' | 'uplastycznienieGora' | 'rysaUkosna'

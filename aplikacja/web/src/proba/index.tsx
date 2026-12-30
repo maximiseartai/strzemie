@@ -43,7 +43,7 @@ export default function WidokProby() {
       if (!aktualne) return;
       if (!proba || powod) ustawBrak({ powod: powod ?? 'Tej belki nie da się zbadać.', grupa: 'obciazenia', przycisk: 'Zmień obciążenia' });
       else if (ruch === 'przerwany') ustawBrak({ powod: 'Belka jest za cienka, żeby policzyć, jak pęka.', grupa: 'przekroj', przycisk: 'Zmień przekrój' });
-      else if (ruch && 'bezRuchu' in ruch) ustawBrak({ powod: ruch.bezRuchu, grupa: 'belka', przycisk: 'Zmień belkę' });
+      else if (ruch && 'bezRuchu' in ruch) ustawBrak({ powod: gdziePeka(proba), grupa: 'belka', przycisk: 'Zmień podpory' });
       if (!proba || powod || !ruch || ruch === 'przerwany' || 'bezRuchu' in ruch) return;
       ustawBrak(null);
       ustawZbadana((poprzednia) => {
@@ -64,6 +64,10 @@ export default function WidokProby() {
   if (brak) return <Brak {...brak} />;
   return zbadana ? <Stanowisko {...zbadana} materialy={materialy} onMaterialy={ustawMaterialy} /> : null;
 }
+
+/** Belka z przegubem albo na łyżwie: program zna miejsce i obciążenie, a nie umie pokazać samego pęknięcia. Mówi więc to, co wie. */
+const gdziePeka = ({ zniszczenie: z, mnoznikGraniczny: m }: Proba): string =>
+  `Ta belka pęknie w x = ${zJednostka('xSrodka' in z ? z.xSrodka : z.x, 'polozenie')}, gdy obciążenie będzie ${zapis(m, 2)} razy takie jak teraz. Ruchu po pęknięciu program przy przegubie i łyżwie nie pokazuje.`;
 
 interface PropsBraku {
   powod: string;

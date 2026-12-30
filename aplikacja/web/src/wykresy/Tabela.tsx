@@ -72,7 +72,7 @@ export function Tabela({ L, dane, miejsca, reakcje, odCzego, powrot }: Props) {
             <tr><th scope="col">x <span>m</span></th><th scope="col">podpora</th><th scope="col">najmniejsza</th><th scope="col">największa</th></tr>
           </thead>
           <tbody>
-            {reakcje.flatMap(({ podpora, zakres }) => skladoweReakcji(zakres).map((s) => (
+            {reakcje.flatMap(({ podpora, zakres }) => skladoweReakcji({ podpora, zakres }).map((s) => (
               <tr key={podpora.id + s.klucz}>
                 <th scope="row">{liczba(podpora.x, 'polozenie')}</th>
                 <td>{podpora.id}, {s.nazwa}, {s.jednostka}</td>

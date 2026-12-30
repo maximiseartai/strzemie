@@ -3,8 +3,8 @@ import { Box3, type PerspectiveCamera, Ray, Vector2, Vector3 } from 'three';
 import { obrotBelki, type Model } from '@strzemie/silnik';
 import type { Zaznaczenie } from '../stan/widok.ts';
 import type { StanObrazu } from './most.ts';
-import type { Element } from './obciazenia.ts';
-import { KOLUMNY, probka, W_BOK } from './pola.ts';
+import type { Element } from './bryly.ts';
+import { KOLUMNY, probka, W_BOK, W_PRZESUWU } from './pola.ts';
 import type { PunktOsi, TypStrzemienia } from './zbrojenie.ts';
 
 export type Wskazanie =
@@ -45,7 +45,7 @@ export function odksztalc({ model, obraz: { dane, skala, skret, rozpad } }: Pick
   const a = skret * probka(dane, L, 0, 3, p.x);
   const [ry, rz] = [(p.y - yc) * Math.cos(a) - p.z * Math.sin(a), (p.y - yc) * Math.sin(a) + p.z * Math.cos(a)];
   const [wBok, pochylenieWBok] = [skala * probka(dane, L, W_BOK, 0, p.x), skala * probka(dane, L, W_BOK, 1, p.x)];
-  return przechyl(model, wynik.set(p.x + skala * probka(dane, L, 0, 1, p.x) * ry - pochylenieWBok * rz, yc + ry - skala * probka(dane, L, 0, 0, p.x), rz + wBok));
+  return przechyl(model, wynik.set(p.x + skala * (probka(dane, L, W_PRZESUWU, 2, p.x) + probka(dane, L, 0, 1, p.x) * ry) - pochylenieWBok * rz, yc + ry - skala * probka(dane, L, 0, 0, p.x), rz + wBok));
 }
 
 /** Odwrotność `odksztalc` całej belki, w jej osiach. Pochylenia są małe, więc dwa kroki wystarczają. */

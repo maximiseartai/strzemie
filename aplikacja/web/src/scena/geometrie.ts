@@ -1,6 +1,6 @@
 /** Geometrie w metrach: x od lewego końca belki, y od spodu, z od osi. Ugięcie dokłada shader. */
 import {
-  BoxGeometry, BufferGeometry, CylinderGeometry, Float32BufferAttribute, TorusGeometry, Vector3,
+  BoxGeometry, BufferGeometry, Curve, CylinderGeometry, Float32BufferAttribute, TorusGeometry, TubeGeometry, Vector3,
 } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { Geometria, Punkt } from '@strzemie/silnik';
@@ -8,6 +8,9 @@ import type { PunktOsi } from './zbrojenie.ts';
 
 const PODZIAL_BELKI = 128;
 const PODZIAL_PRETA = 96;
+
+/** Tyle oczek, żeby każda część belki uginała się równie gładko. */
+const podzial = (od: number, doo: number, L: number): number => Math.max(Math.ceil((PODZIAL_BELKI * (doo - od)) / L), 1);
 
 type Trojka = readonly [number, number, number];
 
@@ -45,21 +48,24 @@ function petle({ obrys, otwor }: Geometria): Punkt[][] {
 
 const odcinki = (petla: readonly Punkt[]): [Punkt, Punkt][] => petla.map((a, i) => [a, petla[(i + 1) % petla.length]!]);
 
-/** Powierzchnia betonu. */
-export function geometriaBetonu(g: Geometria, L: number): BufferGeometry {
+/** Powierzchnia betonu. `czesci` to odcinki między przegubami, każdy zamknięty z obu stron. */
+export function geometriaBetonu(g: Geometria, L: number, czesci: readonly (readonly [od: number, doo: number])[] = [[0, L]]): BufferGeometry {
   const s = siatka();
   petle(g).flatMap(odcinki).forEach(([a, b]) => {
     const dl = Math.hypot(b.y - a.y, b.z - a.z);
     if (dl === 0) return;
     const n: Trojka = [0, -(b.z - a.z) / dl, (b.y - a.y) / dl];
-    for (let k = 0; k <= PODZIAL_BELKI; k++) {
-      const x = (L * k) / PODZIAL_BELKI;
-      const w = s.wierzcholek([x, a.y, a.z], n);
-      s.wierzcholek([x, b.y, b.z], n);
-      if (k > 0) s.czworokat(w - 2, w, w + 1, w - 1);
+    for (const [od, doo] of czesci) {
+      const ile = podzial(od, doo, L);
+      for (let k = 0; k <= ile; k++) {
+        const x = od + ((doo - od) * k) / ile;
+        const w = s.wierzcholek([x, a.y, a.z], n);
+        s.wierzcholek([x, b.y, b.z], n);
+        if (k > 0) s.czworokat(w - 2, w, w + 1, w - 1);
+      }
     }
   });
-  for (const [x, nx] of [[0, -1], [L, 1]] as const) dodajPrzekroj(s, g, x, nx);
+  for (const [od, doo] of czesci) for (const [x, nx] of [[od, -1], [doo, 1]] as const) dodajPrzekroj(s, g, x, nx);
   return s.geometria();
 }
 
@@ -89,12 +95,13 @@ function linie(punkty: number[]): BufferGeometry {
 
 const obwodka = (g: Geometria, x: number): number[] => petle(g).flatMap(odcinki).flatMap(([a, b]) => [x, a.y, a.z, x, b.y, b.z]);
 
-export function geometriaKrawedzi(g: Geometria, L: number): BufferGeometry {
-  const podluzne = petle(g).flat().flatMap(({ y, z }) =>
-    Array.from({ length: PODZIAL_BELKI }, (_, k) => [
-      (L * k) / PODZIAL_BELKI, y, z, (L * (k + 1)) / PODZIAL_BELKI, y, z,
-    ]).flat());
-  return linie([...podluzne, ...obwodka(g, 0), ...obwodka(g, L)]);
+export function geometriaKrawedzi(g: Geometria, L: number, czesci: readonly (readonly [od: number, doo: number])[] = [[0, L]]): BufferGeometry {
+  return linie(czesci.flatMap(([od, doo]) => {
+    const ile = podzial(od, doo, L);
+    const x = (k: number) => od + ((doo - od) * k) / ile;
+    const podluzne = petle(g).flat().flatMap(({ y, z }) => Array.from({ length: ile }, (_, k) => [x(k), y, z, x(k + 1), y, z]).flat());
+    return [...podluzne, ...obwodka(g, od), ...obwodka(g, doo)];
+  }));
 }
 
 export const geometriaObwodki = (g: Geometria): BufferGeometry => linie(obwodka(g, 0));
@@ -188,6 +195,50 @@ export function geometriaStrzemienia(osie: readonly PunktOsi[][], srednica: numb
 export const geometriaWalca = (): BufferGeometry => new CylinderGeometry(1, 1, 1, 24).translate(0, 0.5, 0);
 export const geometriaStozka = (): BufferGeometry => new CylinderGeometry(0, 1, 1, 24).translate(0, 0.5, 0);
 export const geometriaPudla = (): BufferGeometry => new BoxGeometry(1, 1, 1);
+
+/** Klin wpisany w sześcian o boku 1: podstawa na dole, wierzchołek wzdłuż osi z u góry. */
+export function geometriaKlina(): BufferGeometry {
+  const s = siatka();
+  const [a, b, c] = [[-0.5, -0.5], [0.5, -0.5], [0, 0.5]] as const;
+  const sciana = (p: readonly [number, number], q: readonly [number, number]) => {
+    const [nx, ny] = [q[1] - p[1], p[0] - q[0]];
+    const dl = Math.hypot(nx, ny);
+    const n: Trojka = [nx / dl, ny / dl, 0];
+    const w = s.wierzcholek([p[0], p[1], 0.5], n);
+    s.wierzcholek([p[0], p[1], -0.5], n);
+    s.wierzcholek([q[0], q[1], -0.5], n);
+    s.wierzcholek([q[0], q[1], 0.5], n);
+    s.czworokat(w, w + 1, w + 2, w + 3);
+  };
+  sciana(a, b);
+  sciana(b, c);
+  sciana(c, a);
+  for (const z of [0.5, -0.5]) {
+    const [p, q, r] = (z > 0 ? [a, b, c] : [b, a, c]).map(([x, y]) => s.wierzcholek([x, y, z], [0, 0, Math.sign(z)])) as [number, number, number];
+    s.czworokat(p, q, r, r);
+  }
+  return s.geometria();
+}
+
+const rura = (punkt: (u: number) => Vector3, odcinkow: number, r: number): BufferGeometry => {
+  class Os extends Curve<Vector3> {
+    override getPoint(u: number): Vector3 { return punkt(u); }
+  }
+  return new TubeGeometry(new Os(), odcinkow, r, 8);
+};
+
+/** Sprężyna o promieniu 1 od y = 0 do y = 1. Drut jest spłaszczony tak, że po rozciągnięciu do proporcji `promien` znowu jest okrągły. */
+export function geometriaSprezyny(promien: number): BufferGeometry {
+  const zwojow = 4.5;
+  const g = rura((u) => new Vector3(Math.cos(2 * Math.PI * zwojow * u), 0.04 + 0.92 * u, Math.sin(2 * Math.PI * zwojow * u)).multiply(new Vector3(0.86, 1 / promien, 0.86)), 180, 0.14);
+  g.scale(1, promien, 1);
+  g.computeVertexNormals();
+  return g;
+}
+
+/** Płaska spirala o promieniu 1 wokół osi y. */
+export const geometriaSpirali = (): BufferGeometry =>
+  rura((u) => { const kat = 2 * Math.PI * 2.75 * u; const r = 0.16 + 0.78 * u; return new Vector3(r * Math.cos(kat), 0, r * Math.sin(kat)); }, 160, 0.06);
 
 /** Kąty początku i końca łuku momentu, rad. Grot stoi na końcu. */
 export const LUK_OD = (-120 * Math.PI) / 180;

@@ -6,7 +6,7 @@
  * czyli klasyczny układ chwiejny, wychodzą same.
  */
 import { zaokraglijX } from '../model.ts';
-import { sztywnosc, type Podpora, type PrzegubBelki } from '../podpory.ts';
+import { RODZAJE_PODPOR, sztywnosc, type Podpora, type PrzegubBelki } from '../podpory.ts';
 import type { Projekt } from '../schemat.ts';
 import { podporaWBok, type Plaszczyzna } from '../przekroj/kierunek.ts';
 
@@ -122,56 +122,170 @@ export function ukladStatyczny({ belka }: Pick<Projekt, 'belka'>): UkladStatyczn
   return { tarcze, wiezi, wolneRuchy: wolne, stopien: wiezi - 3 * tarcze + wolne };
 }
 
-export interface Mechanizm {
+/** Jedna zmiana podpór albo przegubów, która coś belce zabiera. */
+export type ZmianaUkladu =
+  | { co: 'dodajPodpore'; x: number }
+  | { co: 'zablokuj'; idPodpory: string; ruch: 'pion' | 'wzdluz' | 'bok' }
+  | { co: 'utwierdz'; idPodpory: string }
+  | { co: 'usunPrzegub'; idPrzegubu: string }
+  /** Strop albo inny element trzyma belkę z boku na całej długości. */
+  | { co: 'stezZBoku' };
+
+/** Nowa podpora trzyma tylko w pionie, więc niczego poza tym w belce nie zmienia. */
+export const nowaPodpora = (id: string, x: number): Podpora =>
+  ({ id, x, wiezy: RODZAJE_PODPOR.przegubowaPrzesuwna.wiezy, blokujeSkrecanie: true, szerokosc: 250, osiadanie: 0 });
+
+export function zmienUklad<T extends Projekt['belka'] | Belka>(belka: T, zmiany: readonly ZmianaUkladu[]): T {
+  return zmiany.reduce((b, z): T => {
+    const podpory = (id: string, f: (p: Podpora) => Podpora) => ({ ...b, podpory: b.podpory.map((p) => (p.id === id ? f(p) : p)) });
+    switch (z.co) {
+      case 'dodajPodpore': {
+        const zajete = new Set(b.podpory.map((p) => p.id));
+        let nr = 1;
+        while (zajete.has(`nowa-${nr}`)) nr++;
+        return { ...b, podpory: [...b.podpory, nowaPodpora(`nowa-${nr}`, z.x)] };
+      }
+      case 'zablokuj': return podpory(z.idPodpory, (p) => (z.ruch === 'bok'
+        ? { ...p, wBok: { ...podporaWBok(p), przesuw: 'zablokowany' } } : { ...p, wiezy: { ...p.wiezy, [z.ruch]: 'zablokowany' } }));
+      case 'utwierdz': return podpory(z.idPodpory, (p) => ({ ...p, wiezy: { ...p.wiezy, obrot: 'zablokowany' }, ...(p.wBok && { wBok: { ...p.wBok, obrot: 'zablokowany' } }) }));
+      case 'usunPrzegub': return { ...b, przeguby: (b.przeguby ?? []).filter((g) => g.id !== z.idPrzegubu) };
+      case 'stezZBoku': return { ...b, stezonaZBoku: true };
+      default: return z satisfies never;
+    }
+  }, belka);
+}
+
+/** Belka, która nie stoi. */
+export interface UkladZmienny {
   /** Więzi jest dość, ale źle stoją. */
   chwiejny: boolean;
   /** Część belki, która się rusza, m. */
   od: number;
   do: number;
   opis: string;
+  kierunek: Plaszczyzna | 'wzdluz';
+  /**
+   * Jak ruszają się sztywne części: przesunięcie lewego końca i przyrost na metr. Największe przesunięcie w całej belce to 1,
+   * dodatnie w dół, w bok ku patrzącemu albo wzdłuż w prawo.
+   */
+  ruch: { od: number; do: number; przesuniecie: number; przyrost: number }[];
+  /** Zestawy zmian. Każdy z nich sam wystarcza, żeby belka stanęła. Pusta lista = potrzeba więcej zmian, niż program umie doradzić. */
+  poprawki: ZmianaUkladu[][];
 }
 
 const m = (v: number): string => String(Math.round(v * 1000) / 1000).replace('.', ',');
 const GDZIE: Record<Plaszczyzna, string> = { pion: 'w pionie', bok: 'w bok' };
+/** Tyle podpór przyjmuje projekt. */
+const NAJWIECEJ_PODPOR = 8;
+const naCentymetr = (x: number): number => Math.round(x * 100) / 100;
+
+/** Pierwszy z wolnych ruchów, z największym przesunięciem równym 1. */
+function ksztaltRuchu(b: WPlaszczyznie, ruch: Ruch): UkladZmienny['ruch'] {
+  const tarcze = kranceTarcz(b).map(([od, dokad], k) => ({ od, do: dokad, przesuniecie: ruch[2 * k]!, przyrost: ruch[2 * k + 1]! / b.L }));
+  const naj = tarcze.flatMap((t) => [t.przesuniecie, t.przesuniecie + t.przyrost * (t.do - t.od)]).reduce((a, v) => (Math.abs(v) > Math.abs(a) + ZERO ? v : a), 0);
+  // Dodane zero zamienia -0 na 0.
+  return tarcze.map((t) => ({ ...t, przesuniecie: t.przesuniecie / naj + 0, przyrost: t.przyrost / naj + 0 }));
+}
+
+/** Miejsca na nową podporę, od tego, w którym belka rusza się najmocniej. Tam podpora na pewno coś zatrzyma. */
+function miejscaPodpory(belka: Belka, b: WPlaszczyznie): number[] {
+  const [ruch] = wolneRuchy(b);
+  if (!ruch || belka.podpory.length >= NAJWIECEJ_PODPOR) return [];
+  const zajete = [...belka.podpory.map((p) => p.x), ...b.przeguby.filter((g) => g.pion).map((g) => g.x)];
+  return ksztaltRuchu(b, ruch).flatMap(({ od, do: dokad, przesuniecie, przyrost }) => [0, 0.5, 1].map((u) => {
+    const x = naCentymetr(od + (dokad - od) * u);
+    return { x, w: Math.abs(przesuniecie + przyrost * (x - od)) };
+  })).filter(({ x, w }) => w > ZERO && zajete.every((z) => Math.abs(z - x) > 0.05)).sort((p, q) => q.w - p.w).map(({ x }) => x);
+}
+
+/** Zestawy zmian, po których w tej płaszczyźnie nic się już nie rusza. */
+function poprawkiZginania(belka: Belka, b: WPlaszczyznie, plaszczyzna: Plaszczyzna): ZmianaUkladu[][] {
+  const pomaga = (...zmiany: ZmianaUkladu[]) => wolneRuchy(rzut(zmienUklad(belka, zmiany), plaszczyzna)).length === 0;
+  const wynik: ZmianaUkladu[][] = [];
+  const x = miejscaPodpory(belka, b).find((v) => pomaga({ co: 'dodajPodpore', x: v }));
+  if (x !== undefined) wynik.push([{ co: 'dodajPodpore', x }]);
+  for (const { p, x: xPodpory, przesuw, obrot } of b.podpory) {
+    // Podpora pod przegubem nie może trzymać obrotu, bo nie wiadomo, której części.
+    const podPrzegubem = b.przeguby.some((g) => g.x === xPodpory);
+    const blokada: ZmianaUkladu = { co: 'zablokuj', idPodpory: p.id, ruch: plaszczyzna };
+    if (!przesuw && pomaga(blokada)) { wynik.push([blokada]); break; }
+    if (przesuw && !obrot && !podPrzegubem && pomaga({ co: 'utwierdz', idPodpory: p.id })) { wynik.push([{ co: 'utwierdz', idPodpory: p.id }]); break; }
+  }
+  const zbedny = b.przeguby.find(({ g }) => pomaga({ co: 'usunPrzegub', idPrzegubu: g.id }));
+  if (zbedny) wynik.push([{ co: 'usunPrzegub', idPrzegubu: zbedny.g.id }]);
+  if (wynik.length > 0) return wynik;
+  // Jedna zmiana nie wystarcza, więc podpory dochodzą po kolei tam, gdzie po poprzedniej rusza się najmocniej.
+  const razem: ZmianaUkladu[] = [];
+  for (let teraz = belka; ;) {
+    const [nastepne] = miejscaPodpory(teraz, rzut(teraz, plaszczyzna));
+    if (nastepne === undefined) return [];
+    razem.push({ co: 'dodajPodpore', x: nastepne });
+    teraz = zmienUklad(belka, razem);
+    if (wolneRuchy(rzut(teraz, plaszczyzna)).length === 0) return [razem];
+  }
+}
+
+function rada(z: ZmianaUkladu, belka: Belka, cala: boolean, plaszczyzna: Plaszczyzna): string {
+  switch (z.co) {
+    case 'dodajPodpore': return cala ? 'dodaj jeszcze jedną podporę' : 'dodaj podporę w tej części';
+    case 'zablokuj': return `zablokuj przesuw ${GDZIE[plaszczyzna]} na podporze ${z.idPodpory}`;
+    case 'utwierdz': return `zmień podporę ${z.idPodpory} na utwierdzenie`;
+    case 'usunPrzegub': return `usuń przegub w x = ${m(belka.przeguby!.find((g) => g.id === z.idPrzegubu)!.x)} m`;
+    case 'stezZBoku': return 'zaznacz, że belkę trzyma z boku strop';
+    default: return z satisfies never;
+  }
+}
 
 /** null = belka stoi. W przeciwnym razie co się ruszy i jak temu zaradzić. */
-export function znajdzMechanizm(belka: Belka, plaszczyzna: Plaszczyzna): Mechanizm | null {
+export function znajdzMechanizm(belka: Belka, plaszczyzna: Plaszczyzna): UkladZmienny | null {
   const b = rzut(belka, plaszczyzna);
   const ruchy = wolneRuchy(b);
-  const [ruch] = ruchy;
-  if (!ruch) return null;
-  const tarcze = kranceTarcz(b);
-  const rusza = tarcze.map((_, k) => Math.abs(ruch[2 * k]!) > ZERO || Math.abs(ruch[2 * k + 1]!) > ZERO);
+  const [wolny] = ruchy;
+  if (!wolny) return null;
+  const ruch = ksztaltRuchu(b, wolny);
+  const rusza = ruch.map((t) => Math.abs(t.przesuniecie) > ZERO || Math.abs(t.przyrost) > ZERO);
   const pierwsza = rusza.indexOf(true);
   let ostatnia = pierwsza;
   while (rusza[ostatnia + 1]) ostatnia++;
-  const [od, dokad] = [tarcze[pierwsza]![0], tarcze[ostatnia]![1]];
+  const [od, dokad] = [ruch[pierwsza]!.od, ruch[ostatnia]!.do];
   const cala = od === 0 && dokad === b.L;
-  const obraca = tarcze.some((_, k) => Math.abs(ruch[2 * k + 1]!) > ZERO);
+  const obraca = ruch.some((t) => Math.abs(t.przyrost) > ZERO);
 
-  /** Zmiany, z których każda sama wystarcza, żeby belka stanęła. */
-  const rady: string[] = [];
-  const pomaga = (zmieniona: WPlaszczyznie) => wolneRuchy(zmieniona).length === 0;
-  const nowa = (x: number): WPlaszczyznie['podpory'][number] => ({ p: belka.podpory[0]!, x, przesuw: true, obrot: false });
-  const wTejCzesci = [od, (od + dokad) / 2, dokad].some((x) => pomaga({ ...b, podpory: [...b.podpory, nowa(x)] }));
-  if (wTejCzesci) rady.push(cala ? 'dodaj jeszcze jedną podporę' : 'dodaj podporę w tej części');
-  for (const [i, p] of b.podpory.entries()) {
-    const zmien = (z: Partial<typeof p>) => ({ ...b, podpory: b.podpory.map((q, k) => (k === i ? { ...q, ...z } : q)) });
-    if (!p.przesuw && pomaga(zmien({ przesuw: true }))) { rady.push(`zablokuj przesuw ${GDZIE[plaszczyzna]} na podporze ${p.p.id}`); break; }
-    if (p.przesuw && !p.obrot && pomaga(zmien({ obrot: true }))) { rady.push(`zmień podporę ${p.p.id} na utwierdzenie`); break; }
-  }
-  const zbedny = b.przeguby.find((g) => pomaga({ ...b, przeguby: b.przeguby.filter((q) => q !== g) }));
-  if (zbedny) rady.push(`usuń przegub w x = ${m(zbedny.x)} m`);
-
+  const poprawki = poprawkiZginania(belka, b, plaszczyzna);
   const { tarcze: ileTarcz, wiezi } = ukladStatyczny({ belka });
   const chwiejny = plaszczyzna === 'pion' && b.przeguby.length > 0 && wiezi >= 3 * ileTarcz;
   const co = cala ? 'Belka' : `Część belki od ${m(od)} do ${m(dokad)} m`;
   const przyczyna = chwiejny ? 'Więzi jest dość, ale źle stoją, więc układ jest chwiejny.'
     : ruchy.length > 1 ? `Układ jest geometrycznie zmienny: brakuje mu ${ruchy.length} więzi.` : 'Układ jest geometrycznie zmienny: brakuje mu jednej więzi.';
-  const rada = rady.length > 0 ? rady : ['dodaj podpory albo usuń część przegubów'];
-  const zdanie = rada.length > 1 ? `${rada.slice(0, -1).join(', ')} albo ${rada.at(-1)}` : rada[0]!;
+  const rady = poprawki.flatMap((z) => (z.length === 1 ? [rada(z[0]!, belka, cala, plaszczyzna)] : []));
+  if (rady.length === 0) rady.push('dodaj podpory albo usuń część przegubów');
+  const zdanie = rady.length > 1 ? `${rady.slice(0, -1).join(', ')} albo ${rady.at(-1)}` : rady[0]!;
   return {
-    chwiejny, od, do: dokad,
+    chwiejny, od, do: dokad, kierunek: plaszczyzna, ruch,
+    poprawki: plaszczyzna === 'bok' ? [...poprawki, [{ co: 'stezZBoku' }]] : poprawki,
     opis: `${co} ${obraca ? 'obróci się' : 'przesunie się'}${plaszczyzna === 'bok' || !obraca ? ` ${GDZIE[plaszczyzna]}` : ''} pod obciążeniem. ${przyczyna} ${zdanie[0]!.toUpperCase()}${zdanie.slice(1)}.`,
+  };
+}
+
+/** Część belki, której nic nie trzyma wzdłuż, gdy coś ją popycha. null = wszystkie są trzymane. */
+export function znajdzLuznaCzesc(belka: Belka): UkladZmienny | null {
+  const czesci = czesciWzdluz(belka);
+  const luzne = czesci.filter((c) => !c.trzymana);
+  const [luzna] = luzne;
+  if (!luzna) return null;
+  const { od, do: dokad } = luzna;
+  const rozciecia = (belka.przeguby ?? []).filter((g) => g.zwalnia.wzdluz);
+  const podLuzna = luzne.map((c) => belka.podpory.find((p) => p.x >= c.od && p.x <= c.do && rozciecia.every((g) => zaokraglijX(g.x) !== zaokraglijX(p.x))));
+  const kandydaci: ZmianaUkladu[][] = [
+    podLuzna.flatMap((p): ZmianaUkladu[] => (p ? [{ co: 'zablokuj', idPodpory: p.id, ruch: 'wzdluz' }] : [])),
+    ...rozciecia.map((g): ZmianaUkladu[] => [{ co: 'usunPrzegub', idPrzegubu: g.id }]),
+  ];
+  return {
+    chwiejny: false, od, do: dokad, kierunek: 'wzdluz',
+    ruch: czesci.map((c) => ({ od: c.od, do: c.do, przesuniecie: c === luzna ? 1 : 0, przyrost: 0 })),
+    poprawki: kandydaci.filter((z) => czesciWzdluz(zmienUklad(belka, z)).every((c) => c.trzymana)).slice(0, 2),
+    opis: belka.podpory.every((p) => sztywnosc(p.wiezy.wzdluz) === 0)
+      ? 'Belka przesunie się wzdłuż, bo żadna podpora jej tam nie trzyma. Zaznacz przy jednej z podpór, że trzyma belkę wzdłuż.'
+      : `Część belki od ${m(od)} do ${m(dokad)} m przesunie się wzdłuż, bo przegub jej nie trzyma, a żadna podpora pod nią też nie. Zmień tam jedną podporę na nieprzesuwną albo wybierz przegub, który nie puszcza wzdłuż.`,
   };
 }

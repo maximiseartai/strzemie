@@ -227,22 +227,6 @@
   color: var(--tekst-2);
   font-size: var(--t-1);
 }
-.listaWyboru[data-opisy-pod] {
-  max-height: min(36rem, var(--available-height));
-  max-width: 22rem;
-}
-[data-opisy-pod] > .pozycja {
-  display: grid;
-  grid-template-columns: 1rem var(--znak) minmax(0, 1fr);
-  align-content: center;
-  gap: 0 var(--o-2);
-  padding-block: var(--o-2);
-}
-[data-opisy-pod] .pozycjaOpis {
-  grid-column: 3;
-  margin: 0;
-  padding: 0;
-}
 .tytulGrupy {
   padding: var(--o-1) var(--o-3);
   color: var(--tekst-2);

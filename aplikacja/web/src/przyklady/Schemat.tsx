@@ -1,7 +1,8 @@
 /** Nieruchomy rysunek belki z podporami i obciążeniami. Galeria pokazuje go bez podpisów, notka z podpisami, wymiarami i zbrojeniem. */
-import { geometriaPrzekroju, miejscaStrzemion, rozmiescPrety, zamocowana, zbudujModel, type Obciazenie, type Projekt } from '@strzemie/silnik';
+import { geometriaPrzekroju, miejscaStrzemion, rozmiescPrety, zbudujModel, type Obciazenie, type Projekt, type PrzegubBelki } from '@strzemie/silnik';
 import { liczba, zJednostka } from '../format.ts';
 import { utworzOsX, type OsX } from '../os-x.ts';
+import { stronaPodpory, znakPodpory, znakPrzegubu } from '../schemat/symbole.ts';
 import { PISMO, szerokoscTekstu } from '../ui/etykiety.ts';
 import css from './schemat.module.css';
 
@@ -25,7 +26,7 @@ interface Props {
 const wzdluz = (o: Obciazenie): boolean => 'pochylenie' in o && Math.abs(o.pochylenie ?? 0) > 45;
 
 export function Schemat({ projekt, szerokosc, podpis, prostopadle = [], zGory = false }: Props) {
-  const { belka: { dlugosc: L, podpory }, obciazenia } = projekt;
+  const { belka: { dlugosc: L, podpory, przeguby = [] }, obciazenia } = projekt;
   const margines = podpis ? 26 : 18;
   const os = osSymetryczna(L, szerokosc, margines);
   const lewy = os.lewy - margines;
@@ -61,7 +62,7 @@ export function Schemat({ projekt, szerokosc, podpis, prostopadle = [], zGory = 
   const yOgon = ileWierszy * RZAD + 2;
   const yGora = yOgon + (punktowe.some((o) => o.rodzaj !== 'temperatura') ? (podpis ? 20 : 12) : 0) + ileTorow * tor + 2;
   const yDol = yGora + h;
-  const wysokosc = Math.ceil(yDol + (podpis ? 46 : 17));
+  const wysokosc = Math.ceil(yDol + (podpis ? 46 : 20));
   const maxQ = Math.max(1e-9, ...rozlozone.flatMap((o) => koncePasma(o).map(Math.abs)));
 
   return (
@@ -79,8 +80,9 @@ export function Schemat({ projekt, szerokosc, podpis, prostopadle = [], zGory = 
       ))}
       {punktowe.map((o) => <Sila key={o.id} o={o} os={os} yOgon={yOgon} yGora={yGora} h={h} />)}
       {podpory.map((p) => (
-        <Podpora key={p.id} x={os.doPx(p.x)} yGora={yGora} yDol={yDol} strona={!zamocowana(p) ? null : p.x <= 0 ? -1 : p.x >= L ? 1 : 0} />
+        <Podpora key={p.id} p={p} x={os.doPx(p.x)} yGora={yGora} yDol={yDol} L={L} />
       ))}
+      {przeguby.map((g) => <Przegub key={g.id} g={g} x={os.doPx(g.x)} yGora={yGora} yDol={yDol} />)}
       {pasma.map(({ o, srodek }, i) => (podpis && tor >= 14 ? (
         <text key={o.id} className={css.podpis} x={srodek} y={yGora - tory[i]! * tor - tor / 2 + 4}>{tekst(o)}</text>
       ) : null))}
@@ -191,16 +193,27 @@ function Sila({ o, os, yOgon, yGora, h }: { o: Punktowe; os: OsX; yOgon: number;
   }
 }
 
-/** Utwierdzenie na końcu belki to ściana po tej stronie, w środku belki blok pod nią. `null` = przegub. */
-function Podpora({ x, yGora, yDol, strona }: { x: number; yGora: number; yDol: number; strona: -1 | 0 | 1 | null }) {
-  if (strona === null) return <path className={css.podpora} d={`M${n(x)} ${n(yDol)}l7 11h-14ZM${n(x - 10)} ${n(yDol + 14)}h20`} />;
-  if (strona === 0) return <path className={css.podpora} d={`M${n(x - 8)} ${n(yDol)}h16v11h-16Z`} />;
-  let kreski = '';
-  for (let y = yGora - 6; y <= yDol + 1; y += 5) kreski += `M${n(x)} ${n(y)}l${strona * 6} 5`;
+/** Te same znaki co na schemacie, tylko bez koloru, bo tu nic nie da się chwycić. */
+function Podpora({ p, x, yGora, yDol, L }: { p: Projekt['belka']['podpory'][number]; x: number; yGora: number; yDol: number; L: number }) {
+  const z = znakPodpory(p, { x, yGora, yDol, strona: stronaPodpory(p.x, L) });
   return (
     <>
-      <path className={css.znaki} d={kreski} />
-      <path className={css.sciana} d={`M${n(x)} ${n(yGora - 6)}V${n(yDol + 6)}`} />
+      <path className={css.znaki} d={z.podloze} />
+      <path className={css.sciana} d={z.kreski + z.naBelce} />
+      <path className={css.podpora} d={z.bryly} />
+    </>
+  );
+}
+
+function Przegub({ g, x, yGora, yDol }: { g: PrzegubBelki; x: number; yGora: number; yDol: number }) {
+  // Belka w galerii jest niska, więc znak kurczy się razem z nią.
+  const z = znakPrzegubu(g, { x, yGora, yDol, skala: Math.min(1, (yDol - yGora) / 13) });
+  return (
+    <>
+      <path className={css.przerwa} d={z.przerwa} />
+      <path className={css.znaki} d={z.krawedzie} />
+      <path className={css.sciana} d={z.kreski} />
+      <path className={css.podpora} d={z.bryly} />
     </>
   );
 }

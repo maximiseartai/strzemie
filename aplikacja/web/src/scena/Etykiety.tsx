@@ -4,6 +4,7 @@ import type { Zaznaczenie } from '../stan/widok.ts';
 import type { Vector3 } from 'three';
 import { PISMO, szerokoscTekstu } from '../ui/etykiety.ts';
 import { rozstawPodpisy } from './etykiety.ts';
+import type { Zaslonieta } from './kadr.ts';
 import type { Most, PoleEtykiety } from './most.ts';
 import type { MiejsceEtykiety } from './obciazenia.ts';
 import css from './scena.module.css';
@@ -54,13 +55,15 @@ interface Props {
   wyniki: readonly PodpisWykresu[];
   /** Miejsce, pod którym wisi uchwyt przekroju. */
   uchwyt: () => Vector3 | null;
+  /** Paski leżące na obrazie. Pod nimi podpisu nie byłoby widać. */
+  zaslonieta: Zaslonieta;
 }
 
-export function Etykiety({ most, etykiety, L, onFokus, onOtworz, onPrzesun, onObroc, wyniki, uchwyt }: Props) {
+export function Etykiety({ most, etykiety, L, onFokus, onOtworz, onPrzesun, onObroc, wyniki, uchwyt, zaslonieta }: Props) {
   const warstwa = useRef<HTMLDivElement>(null);
-  const biezace = useRef({ etykiety, wyniki, uchwyt });
+  const biezace = useRef({ etykiety, wyniki, uchwyt, zaslonieta });
   useLayoutEffect(() => {
-    biezace.current = { etykiety, wyniki, uchwyt };
+    biezace.current = { etykiety, wyniki, uchwyt, zaslonieta };
   });
   useLayoutEffect(() => {
     const rozstaw = () => {
@@ -85,7 +88,7 @@ export function Etykiety({ most, etykiety, L, onFokus, onOtworz, onPrzesun, onOb
           element: e.element, szerokosc: szerokosc(e.tekst), aktywny: e.aktywna, ukryty: e.cicha || !widac(e.ku) || !e.lezy(), miejsca: naObrazie(e.miejsca()),
         })),
         ...biezace.current.wyniki.map((e) => ({ element: BEZ_ELEMENTU, szerokosc: szerokosc(e.tekst), aktywny: false, omija, ukryty: !widac(e.ku), miejsca: naObrazie(e.miejsca()) })),
-      ], szer, wys);
+      ], szer, wys, biezace.current.zaslonieta);
       const wezly = el.children as HTMLCollectionOf<HTMLElement>;
       pola.forEach((p, i) => {
         const wezel = wezly[i];

@@ -145,6 +145,15 @@ Klik w belkę otwiera przekrój, klik w pręt przekrój i edycję pręta. Na tel
 Od 1100 px prawy pasek stoi z prawej, od 768 px pod bryłą, z poziomą krawędzią. W tym zakresie podpis widoku schodzi pod jego znak.
 Na telefonie widoki są na dole, drukowanie w menu pod nazwą belki, a pod bryłą jest jedno miejsce: dane, otwarta grupa albo szczegóły (46% wysokości). Krawędzi się tam nie ciągnie. Gdy grupa albo szczegóły są otwarte, następny krok ustępuje im miejsca, a zdanie zostaje.
 
+### Podpory i przeguby
+
+- Wybiera się po znaku z wykładów. Trzy najczęstsze widać od razu, cztery rzadsze pod przyciskiem, a wybrana zostaje na widoku zawsze. Nazwa się łamie, nigdy nie jest ucięta.
+- Pod wyborem jest rysunek: zabrany ruch to siła z literą (V, H, M), a ruch, który został, ma przerywaną strzałkę i czasownik. Belka raz pokazuje ruchy, które jej zostały, i powtarza je po najechaniu.
+- Na bryle każda podpora jest konstrukcją, która robi to, co jej znak: klin ze sworzniem, rolka, ściana, gniazdo z luzem, wózek w prowadnicach, sprężyna, spirala. Różowe jest to, co można chwycić, szary cokół i ściana.
+- W przegubie belka jest przecięta. Każda część połączenia rusza się z tą stroną belki, do której jest przykręcona, więc widać załamanie, a przy łyżwie uskok.
+- Belka, która nie stoi, kołysze się tak, jak pozwalają podpory, na bryle i na schemacie w jednym tempie. Obok zdania stoją zmiany, z których każda sama wystarcza, bo silnik ją sprawdził. Ruch da się zatrzymać, a przy `prefers-reduced-motion` belka od razu stoi wychylona.
+- Długa uwaga o podporze albo przegubie to jedno zdanie i „Więcej o tym”. Notka drukuje ją całą.
+
 ### Kamera
 
 - Cała belka z podporami i obciążeniami mieści się w wolnym miejscu przy każdym kącie, także po przecięciu i obok otwartych pasków.
@@ -160,13 +169,14 @@ Na telefonie widoki są na dole, drukowanie w menu pod nazwą belki, a pod brył
 | ⌘\\ | sama belka, bez pasków, a drugi raz to, co stało |
 | ⌥1 do ⌥4 | widoki |
 | 0, 1, 2, 3 | z ukosa, z boku, z przodu, z góry |
+| G | nowy przegub w miejscu przekroju, na bryle i na schemacie |
 | D, K, M, Z, O | grupa danych. B i P, od dawnych nazw, dalej działają |
 | L | na Wykresach: linia wpływu, a drugi raz wykresy |
 | Esc | cofa po jednym poziomie: prawy pasek, zaznaczenie, grupa |
 | ⌘Z, ⇧⌘Z | cofnij, ponów |
 
 Nawiasy i cyfry czyta się z miejsca klawisza, bo na części polskich układów wymagają Alt.
-Tab przechodzi przez etykiety obciążeń i podpór na bryle: strzałki przesuwają (Shift 0,5 m, Alt 1 cm), Enter otwiera edycję, Delete usuwa. Enter na uchwycie otwiera przekrój.
+Tab przechodzi przez etykiety obciążeń, podpór i przegubów na bryle: strzałki przesuwają (Shift 0,5 m, Alt 1 cm), Enter otwiera edycję, Delete usuwa. Enter na uchwycie otwiera przekrój.
 
 ### Mapa funkcji
 
@@ -182,9 +192,12 @@ Znaki budowlane są w `ui/znaki.tsx`, reszta pochodzi z `lucide-react`. Znaki gr
 | Ile jeszcze uniesie | lewy, pod odpowiedzią | `weight` |
 | Zaproponuj zmiany | lewy, pod odpowiedzią | `lightbulb` |
 | Długość i podpory, Kształt, Materiały, Zbrojenie, Obciążenia | lewy, wiersze | własne `podpory`, `ksztalt`, `beton`, `strzemie`, `obciazenie` |
-| Rodzaj podpory | lewy, po otwarciu podpory | własny rysunek przy każdej nazwie |
+| Rodzaj podpory i przegubu | lewy, po otwarciu podpory albo przegubu | znak z wykładów przy każdej nazwie |
+| Rzadsze podpory | tam samo, pod trzema najczęstszymi | własny `podpory` |
+| Policz ze słupa, Policz z belki pod spodem | przy podporze sprężystej | `calculator` |
+| Poprawki belki, która nie stoi | lewy, pod odpowiedzią albo w otwartej grupie | `plus`, `lock`, `trash-2`, a ruch `pause` i `play` |
 | Pożar, po włączeniu | lewy, szósty wiersz | `flame` |
-| Dodaj podporę, pręty, strefę strzemion, obciążenie | w grupie | `plus` i sam rzeczownik |
+| Dodaj podporę, przegub, pręty, strefę strzemion, obciążenie | w grupie | `plus` i sam rzeczownik |
 | Kolory na belce, Na belce rysuj, Patrz | prawy, `Widok` | znak każdej mapy, `zoom-in`, sześciany z zaznaczoną ścianą |
 | Naprężenia, Rdzeń, a w pożarze Pożar | prawy, `Przekrój`, jeden przełącznik nad rysunkiem | |
 | Przetnij belkę | prawy, `Przekrój`, Naprężenia | `scissors` |
@@ -225,7 +238,7 @@ Zakres obliczeń, czyli czego program nie sprawdza, stoi tylko w drukowanej notc
 | Nowa zakładka albo strona | `powloka/widoki.ts`, a stronę także w menu w `powloka/Naglowek.tsx`. Strona zwraca `ZPaskami` z `powloka/Paski.tsx`: jej pytanie i odpowiedź idą do lewego paska, reszta na środek. Moduł z polem `pusty` nie ma wejścia, po zbudowaniu widoku pole się usuwa |
 | Nowy przycisk | `Przycisk` z `ui/`, zawsze ze znakiem. Kilka obok siebie w `Przyciski` |
 | Nowa zakładka prawego paska | `ZAKLADKI` w `powloka/Paski.tsx` i typ `Panel` w `stan/widok.ts` |
-| Nowy rodzaj podpory | Nazwę i zdanie podaje silnik, znak `ZNAK_PODPORY` w `dane/ikony.tsx`. Bez znaku kod się nie skompiluje |
+| Nowy rodzaj podpory albo przegubu | Nazwę, zdanie i więzi podaje silnik. Znak rysuje `schemat/symbole.ts` z samych więzi, jeden dla wyboru, schematu, galerii i notki. Konstrukcję na bryle dodaje `scena/podpory.ts` |
 | Coś, co widać tylko na bryle | `naBryle` w `stan/widok.ts`: zmienia to i wraca do bryły z każdego widoku |
 | Pękająca belka | `stan/zniszczenie.ts` rozstrzyga, czy belka pęka, i pyta „gdzie?”. `stan/pokaz.ts` to oś czasu, `scena/Ruch.tsx` rysuje klatki. Ten sam pokaz dostaje bryła na stronie głównej i w Próbie |
 | Nowe sprawdzenie w silniku | Pojawia się samo na liście warunków i w Obliczeniach, gdy jego status jest inny niż `nieDotyczy`. Nowa grupa wymaga nazwy w `obliczenia/index.tsx` i wagi w `powloka/werdykt.ts`, kompilator o tym przypomni |

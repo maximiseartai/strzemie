@@ -4,7 +4,7 @@
  *
  *   0  ugięcie m, pochylenie osi, wartość mapy przekroju (0 do 1), kąt skręcenia rad
  *   1  σ betonu na górze, σ betonu na dole, wysokość zera naprężeń od spodu m (-1 = rozkład liniowy), σ strzemion
- *   2  szerokość rysy od zginania względem granicy, jej wysokość m (ujemna = od góry, 0 = brak rys)
+ *   2  szerokość rysy od zginania względem granicy, jej wysokość m (ujemna = od góry, 0 = brak rys), przesunięcie wzdłuż belki m
  *   3  szerokość rysy ukośnej względem granicy, jej kierunek od ścinania (1 = wznosi się w prawo, 0 = brak), kierunek spirali od skręcania
  *   4+ σ grup prętów, po cztery w wierszu
  *
@@ -14,9 +14,11 @@
  *   W_PLASZCZYZNA  odkształcenie w promilach: przy spodzie w osi, na metr w górę i na metr ku patrzącemu, stan (0 = brak, 1 = cały, 2 = w rysie)
  *   W_SKRAJNE      największe i najmniejsze odkształcenie w narożach, σ betonu przy jednym i przy drugim
  */
-import type { Geometria, Model, PolaStanu, Tablica } from '@strzemie/silnik';
+import type { Geometria, Model, PolaStanu, Tablica, UkladZmienny } from '@strzemie/silnik';
 
 export const KOLUMNY = 512;
+/** Belka jedzie wzdłuż tylko wtedy, gdy nic jej tam nie trzyma. Trzeci kanał tego wiersza. */
+export const W_PRZESUWU = 2;
 export const WIERSZ_GRUP = 4;
 export const W_BOK = WIERSZ_GRUP + 6;
 export const W_PLASZCZYZNA = W_BOK + 1;
@@ -55,6 +57,32 @@ export interface WykresPol {
   skala: number;
 }
 
+/** Kolumny, z których liczy się pochylenie w kolumnie `i`. Nie sięgają za przegub, bo załamanie albo uskok wyszłyby jako stroma rampa. */
+function sasiednie(i: number, dx: number, przeguby: readonly number[]): [number, number] {
+  const x = i * dx;
+  const wolne = (od: number, doo: number) => !przeguby.some((g) => g > od + 1e-9 && g <= doo + 1e-9);
+  return [i > 0 && wolne(x - dx, x) ? i - 1 : i, i < KOLUMNY - 1 && wolne(x, x + dx) ? i + 1 : i];
+}
+
+/** Najdalsze miejsce belki, która nie stoi, przebywa taką część drogi do podłogi. Nic nie wychodzi wtedy z kadru. */
+export const WYCHYLENIE = 0.55;
+
+/** Belka, która nie stoi, w pełnym wychyleniu: jej sztywne części przesunięte tak, jak pozwalają podpory. `amplituda` to największe przesunięcie, m. */
+export function polaRuchu(model: Model, { ruch, kierunek }: UkladZmienny, amplituda: number): Float32Array<ArrayBuffer> {
+  const dane = new Float32Array(KOLUMNY * WIERSZE * 4);
+  const dx = model.projekt.belka.dlugosc / (KOLUMNY - 1);
+  const [wiersz, kanal] = kierunek === 'pion' ? [0, 0] : kierunek === 'bok' ? [W_BOK, 0] : [W_PRZESUWU, 2];
+  for (let i = 0; i < KOLUMNY; i++) {
+    const t = ruch.findLast((q) => q.od <= i * dx + 1e-9) ?? ruch[0]!;
+    const o = (wiersz * KOLUMNY + i) * 4 + kanal;
+    dane[o] = amplituda * (t.przesuniecie + t.przyrost * (i * dx - t.od));
+    if (kierunek !== 'wzdluz') dane[o + 1] = amplituda * t.przyrost;
+    // Bez wyniku nie ma rys ani naprężeń, a przekrój uchodzi za niezarysowany.
+    dane[(KOLUMNY + i) * 4 + 2] = -1;
+  }
+  return dane;
+}
+
 /** Tablica dla shadera. `mapa` to wartość mapy przekroju podzielona przez jej granicę. */
 export function utworzPola(model: Model, pola: PolaStanu, mapa: Tablica | null, wykres: WykresPol | null = null): Float32Array<ArrayBuffer> {
   const dane = new Float32Array(KOLUMNY * WIERSZE * 4);
@@ -86,10 +114,10 @@ export function utworzPola(model: Model, pola: PolaStanu, mapa: Tablica | null, 
 
   // Belka bez skończonego ugięcia zostaje prosta, a dymek pokazuje kreskę zamiast liczby.
   przepisz(0, 0, pola.ugiecie.map((v) => (Number.isFinite(v) ? v : 0)), 1e-3);
+  const przeguby = (projekt.belka.przeguby ?? []).map((g) => g.x);
   for (let i = 0; i < KOLUMNY; i++) {
-    const a = Math.max(i - 1, 0);
-    const b = Math.min(i + 1, KOLUMNY - 1);
-    ustaw(0, 1, i, (czytaj(0, 0, b) - czytaj(0, 0, a)) / ((b - a) * dx));
+    const [a, b] = sasiednie(i, dx, przeguby);
+    ustaw(0, 1, i, b > a ? (czytaj(0, 0, b) - czytaj(0, 0, a)) / ((b - a) * dx) : 0);
   }
   if (mapa) przepisz(0, 2, mapa);
   przepisz(0, 3, pola.katSkrecenia, 1e-3);
@@ -103,8 +131,8 @@ export function utworzPola(model: Model, pola: PolaStanu, mapa: Tablica | null, 
   if (pola.bok) {
     przepisz(W_BOK, 0, pola.bok.ugiecie.map((v) => (Number.isFinite(v) ? v : 0)), 1e-3);
     for (let i = 0; i < KOLUMNY; i++) {
-      const [a, b] = [Math.max(i - 1, 0), Math.min(i + 1, KOLUMNY - 1)];
-      ustaw(W_BOK, 1, i, (czytaj(W_BOK, 0, b) - czytaj(W_BOK, 0, a)) / ((b - a) * dx));
+      const [a, b] = sasiednie(i, dx, przeguby);
+      ustaw(W_BOK, 1, i, b > a ? (czytaj(W_BOK, 0, b) - czytaj(W_BOK, 0, a)) / ((b - a) * dx) : 0);
     }
   }
   if (wykres) {

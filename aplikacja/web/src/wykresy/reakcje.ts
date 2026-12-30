@@ -1,5 +1,5 @@
 /** Reakcje do wymiarowania podpór: najmniejsza i największa ze wszystkich układów obciążeń, a nie z jednego. */
-import { DOMYSLNE, oparta, trzymaWBok, type Analiza, type IdStanu, type Podpora, type Projekt, type ZakresReakcji } from '@strzemie/silnik';
+import { DOMYSLNE, oparta, trzyma, trzymaWBok, type Analiza, type IdStanu, type Podpora, type Projekt, type ZakresReakcji } from '@strzemie/silnik';
 import type { Wielkosc } from '../format.ts';
 import type { Rzut } from '../stan/kierunki.ts';
 
@@ -50,6 +50,11 @@ const SKLADOWE: readonly SkladowaReakcji[] = [
   { klucz: 'T', nazwa: 'moment skręcający', format: 'moment', jednostka: 'kNm' },
 ];
 
+/** Te, które widać na rysunku samej podpory. Litery jak na wykładzie. */
+export const SKLADOWE_PODPORY = [
+  { ...SKLADOWE[0]!, litera: 'V' }, { ...SKLADOWE[4]!, litera: 'H' }, { ...SKLADOWE[1]!, litera: 'M' },
+] as const satisfies readonly (SkladowaReakcji & { litera: string })[];
+
 export function skrajne(z: ZakresReakcji, { klucz }: SkladowaReakcji): readonly [min: number, max: number] {
   switch (klucz) {
     case 'R': return [z.Rmin, z.Rmax];
@@ -62,6 +67,6 @@ export function skrajne(z: ZakresReakcji, { klucz }: SkladowaReakcji): readonly 
   }
 }
 
-/** Siła pionowa zawsze, a momenty tylko tam, gdzie nie są zerami. */
-export const skladoweReakcji = (z: ZakresReakcji): SkladowaReakcji[] =>
-  SKLADOWE.filter((s) => s.klucz === 'R' || skrajne(z, s).some((v) => Math.abs(v) >= PROG));
+/** Siła pionowa zawsze, gdy podpora trzyma w pionie, a reszta tylko tam, gdzie nie jest zerem. */
+export const skladoweReakcji = ({ podpora, zakres: z }: Pick<ReakcjaPodpory, 'podpora' | 'zakres'>): SkladowaReakcji[] =>
+  SKLADOWE.filter((s) => (s.klucz === 'R' && trzyma(podpora.wiezy.pion)) || skrajne(z, s).some((v) => Math.abs(v) >= PROG));

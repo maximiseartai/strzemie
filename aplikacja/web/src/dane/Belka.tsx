@@ -1,34 +1,31 @@
 import { memo } from 'react';
 import { Plus } from 'lucide-react';
-import {
-  DOMYSLNE, oparta, rodzajPodpory, RODZAJE_PODPOR, trzyma, type IdRodzajuPodpory, type Podpora, type RodzajPodpory,
-} from '@strzemie/silnik';
-import { liczba, zJednostka } from '../format.ts';
+import { DOMYSLNE, oparta, rodzajPodpory, RODZAJE_PODPOR, trzyma, type Podpora } from '@strzemie/silnik';
+import { zJednostka } from '../format.ts';
 import { useAnaliza } from '../stan/analiza.ts';
 import { useProjekt } from '../stan/projekt.ts';
-import { Dodaj, Dymek, Przycisk, Wybor } from '../ui/index.tsx';
-import { reakcjePodpor } from '../wykresy/reakcje.ts';
-import { LIMITY, bez, dodaj, dodajPodpore, edytuj, zakresPodpory, zmienBelke, zmienDlugosc, zmienPodpore, zmienRaz } from './edycja.ts';
-import { ZNAK_PODPORY } from './ikony.tsx';
+import { Dodaj, Dymek, Przycisk } from '../ui/index.tsx';
+import { LIMITY, bez, dodaj, dodajPodpore, dodajPrzegub, edytuj, ustawPodpore, zakresPodpory, zmienBelke, zmienDlugosc, zmienPodpore, zmienRaz } from './edycja.ts';
 import { dlugoscZaLicem } from './opisy.ts';
+import { ReakcjePodpory, RuchyPodpory, WyborPodpory } from './Podpora.tsx';
+import { PoprawkiWGrupie } from './Poprawki.tsx';
+import { Przeguby } from './Przegub.tsx';
+import { Sztywnosc } from './Sztywnosc.tsx';
 import { Element, Liczba, Pole, PoleWyboru, Wiecej, Zaznacznik, ZPowrotem, useZaznaczony } from './pola.tsx';
 import css from './dane.module.css';
 
-/** Nazwy i zdania podaje silnik, a znak przy nazwie `ikony.tsx`. */
-const RODZAJE = (Object.keys(RODZAJE_PODPOR) as IdRodzajuPodpory[]).map((wartosc) => {
-  const { nazwa, inaczej, opis }: RodzajPodpory = RODZAJE_PODPOR[wartosc];
-  return { wartosc, etykieta: nazwa, opis: inaczej ? `${inaczej.charAt(0).toLocaleUpperCase('pl')}${inaczej.slice(1)}. ${opis}` : opis, znak: ZNAK_PODPORY[wartosc] };
-});
 const W_BOK = {
   przegubowa: { przesuw: 'zablokowany', obrot: 'wolny' }, utwierdzenie: { przesuw: 'zablokowany', obrot: 'zablokowany' }, wolna: { przesuw: 'wolny', obrot: 'wolny' },
 } as const satisfies Record<string, Podpora['wBok']>;
 const jakWBok = ({ przesuw, obrot }: NonNullable<Podpora['wBok']>): keyof typeof W_BOK => (trzyma(obrot) ? 'utwierdzenie' : trzyma(przesuw) ? 'przegubowa' : 'wolna');
 
 export default function Belka() {
-  const { dlugosc, podpory } = useProjekt((s) => s.projekt.belka);
+  const { dlugosc, podpory, przeguby } = useProjekt((s) => s.projekt.belka);
   const zaznaczony = useZaznaczony('podpora');
+  const wynik = useAnaliza();
   return (
     <>
+      {!wynik.ok && wynik.mechanizm ? <PoprawkiWGrupie mechanizm={wynik.mechanizm} /> : null}
       <Pole
         nazwa="Długość" jednostka="m" wartosc={dlugosc} miejsca={2} krok={0.1} krokDuzy={1} min={0.5} max={LIMITY.dlugosc}
         uwagi="belka.dlugosc" onZmiana={(v) => edytuj('dlugosc', (p) => zmienDlugosc(p, v))}
@@ -38,9 +35,19 @@ export default function Belka() {
           <WierszPodpory key={s.id} s={s} nr={i} zaznaczony={s.id === zaznaczony} jedyna={podpory.length === 1} />
         ))}
       </ul>
+      <Przeguby />
       <Wiecej
         pola={['belka.stezonaZBoku', 'belka.przyrostGraniczny', 'belka.strzalkaOdwrotna', 'belka.obrot']}
-        obok={podpory.length < LIMITY.podpory ? <Przycisk znak={Plus} onClick={() => dodaj('podpora', dodajPodpore)}><Dodaj />Podpora</Przycisk> : null}
+        obok={(
+          <>
+            {podpory.length < LIMITY.podpory ? <Przycisk znak={Plus} onClick={() => dodaj('podpora', dodajPodpore)}><Dodaj />Podpora</Przycisk> : null}
+            {(przeguby?.length ?? 0) < LIMITY.przeguby ? (
+              <Dymek tresc="Klawisz G na bryle i na schemacie stawia go tam, gdzie wskazujesz przekrój.">
+                <Przycisk znak={Plus} aria-keyshortcuts="G" onClick={() => dodaj('przegub', dodajPrzegub)}><Dodaj />Przegub</Przycisk>
+              </Dymek>
+            ) : null}
+          </>
+        )}
       >
         <Rzadsze />
       </Wiecej>
@@ -98,7 +105,7 @@ const WierszPodpory = memo(function WierszPodpory({ s, nr, zaznaczony, jedyna }:
       miejsce={`belka.podpory.${nr}`}
       nazwa={`Podpora ${s.id}`}
       opis={`Podpora ${s.id}, ${nazwaRodzaju(s)}`}
-      pola={<Liczba nazwa={`Położenie podpory ${s.id}`} jednostka="m" bezJednostki wartosc={s.x} miejsca={2} krok={0.05} krokDuzy={0.5} min={min} max={max} onZmiana={(x) => edytuj(`podpora:${s.id}:x`, zmienPodpore(s.id, { x }))} />}
+      pola={<Liczba nazwa={`Położenie podpory ${s.id}`} jednostka="m" bezJednostki wartosc={s.x} miejsca={2} krok={0.05} krokDuzy={0.5} min={min} max={max} onZmiana={(x) => edytuj(`podpora:${s.id}:x`, (p) => ustawPodpore(p, s.id, x))} />}
       usunNazwa={jedyna ? null : 'Usuń podporę'}
     >
       <SzczegolyPodpory s={s} />
@@ -110,19 +117,15 @@ function SzczegolyPodpory({ s }: { s: Podpora }) {
   const otulina = useProjekt((st) => st.projekt.zbrojenie.otulina);
   // Pręty kotwi się w podporze tylko tam, gdzie belka się kończy.
   const skrajna = useProjekt(({ projekt: { belka } }) => Math.min(s.x, belka.dlugosc - s.x) <= s.szerokosc / 2000);
-  const rodzaj = rodzajPodpory(s);
   const zmien = (pole: string, z: Partial<Podpora>) => edytuj(`podpora:${s.id}:${pole}`, zmienPodpore(s.id, z));
   const wroc = (klucz: 'zakotwienie' | 'kotwa' | 'wBok') => zmienRaz((p) => ({ ...p, belka: { ...p.belka, podpory: p.belka.podpory.map((q) => (q.id === s.id ? bez(q, klucz) : q)) } }));
   return (
     <>
-      <Wybor
-        nazwa="Rodzaj podpory" wartosc={rodzaj ?? 'wlasny'} opcje={rodzaj ? RODZAJE : [...RODZAJE, { wartosc: 'wlasny', etykieta: 'Własny zestaw' }]} opisyPod
-        onZmiana={(v) => { if (v !== 'wlasny') zmienRaz(zmienPodpore(s.id, { wiezy: RODZAJE_PODPOR[v].wiezy })); }}
-      />
-      <Sztywnosc s={s} ruch="pion" nazwa="Sztywność" jednostka="kN/m" />
-      <Sztywnosc s={s} ruch="obrot" nazwa="Sztywność na obrót" jednostka="kNm/rad" />
+      <WyborPodpory s={s} />
+      <RuchyPodpory s={s} />
+      <ReakcjePodpory s={s} />
+      <Sztywnosc s={s} />
       <Pole nazwa="Szerokość oparcia" jednostka="mm" wartosc={s.szerokosc} miejsca={0} krok={10} min={0} max={2000} uwagi="podpora.szerokosc" onZmiana={(szerokosc) => zmien('szerokosc', { szerokosc })} />
-      <Reakcja id={s.id} />
       <Wiecej pola={['podpora.zakotwienie', 'podpora.kotwa']}>
         {skrajna ? (
           <ZPowrotem zmienione={s.zakotwienie !== undefined} domyslna={`${zJednostka(dlugoscZaLicem({ szerokosc: s.szerokosc }, otulina), 'wymiar')}, z szerokości oparcia`} onPowrot={() => wroc('zakotwienie')}>
@@ -157,30 +160,3 @@ const nazwaRodzaju = (s: Podpora): string => {
   const rodzaj = rodzajPodpory(s);
   return rodzaj ? RODZAJE_PODPOR[rodzaj].nazwa.toLowerCase() : 'własny zestaw';
 };
-
-/** Tylko dla ruchu, który podpora trzyma sprężyście. */
-function Sztywnosc({ s, ruch, nazwa, jednostka }: { s: Podpora; ruch: 'pion' | 'obrot'; nazwa: string; jednostka: string }) {
-  const wiez = s.wiezy[ruch];
-  if (typeof wiez !== 'object') return null;
-  return (
-    <Pole
-      nazwa={nazwa} jednostka={jednostka} wartosc={wiez.sztywnosc} miejsca={0} krok={500} krokDuzy={5000} min={1} max={10_000_000}
-      onZmiana={(sztywnosc) => edytuj(`podpora:${s.id}:${ruch}`, zmienPodpore(s.id, { wiezy: { ...s.wiezy, [ruch]: { sztywnosc } } }))}
-    />
-  );
-}
-
-/** Siła do zaprojektowania podpory, w obu skrajnych układach obciążeń. */
-function Reakcja({ id }: { id: string }) {
-  const wynik = useAnaliza();
-  const projekt = useProjekt((s) => s.projekt);
-  const r = wynik.ok ? reakcjePodpor(projekt, wynik.analiza, 'sgn').find((q) => q.podpora.id === id) : undefined;
-  if (!r) return null;
-  const { Rmin, Rmax } = r.zakres;
-  return (
-    <div className={css.wartosc}>
-      <span className={css.etykieta}>Reakcja obliczeniowa</span>
-      <span className={css.wynik}>{liczba(Rmin, 'sila')} do {zJednostka(Rmax, 'sila')}</span>
-    </div>
-  );
-}

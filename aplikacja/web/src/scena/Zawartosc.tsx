@@ -2,13 +2,13 @@
 import { memo, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import { BufferAttribute, BufferGeometry, type Group, InstancedBufferAttribute, InstancedMesh, LineSegments, type Material, Matrix4, Mesh, PlaneGeometry, Scene, ShaderMaterial, type Vector3 } from 'three';
-import { zamocowana, type AnalizaPozarowa, type Model, type StanPrzekroju } from '@strzemie/silnik';
+import { trzyma, type AnalizaPozarowa, type Model, type StanPrzekroju } from '@strzemie/silnik';
 import type { Pokaz } from '../stan/pokaz.ts';
 import type { IdMapy } from '../stan/widok.ts';
 import { naHex } from '../ui/kolor.ts';
 import {
-  geometriaBetonu, geometriaKola, geometriaKrawedzi, geometriaLuku, geometriaObwodki, geometriaPasow, geometriaPreta,
-  geometriaPrzekroju, geometriaPudla, geometriaRamki, geometriaStozka, geometriaStrzemienia, geometriaWalca, geometriaWykresu,
+  geometriaBetonu, geometriaKlina, geometriaKola, geometriaKrawedzi, geometriaLuku, geometriaObwodki, geometriaPasow, geometriaPreta,
+  geometriaPrzekroju, geometriaPudla, geometriaRamki, geometriaSpirali, geometriaSprezyny, geometriaStozka, geometriaStrzemienia, geometriaWalca, geometriaWykresu,
 } from './geometrie.ts';
 import type { Zaslonieta } from './kadr.ts';
 import { Kamera } from './Kamera.tsx';
@@ -16,7 +16,9 @@ import { skrajneOdksztalcenia } from './pola.ts';
 import { NAPREZENIA, skalaPrzekroju } from './mapy.ts';
 import type { Wytrzymalosci } from '../stan/wytrzymalosci.ts';
 import type { Most } from './most.ts';
-import type { Egzemplarz, Element, RosnaceObciazenie, Wyposazenie } from './obciazenia.ts';
+import type { Egzemplarz, Element } from './bryly.ts';
+import type { RosnaceObciazenie, Wyposazenie } from './obciazenia.ts';
+import { pozaPrzerwami, PROMIEN_SPREZYNY, przerwyBelki, type Przerwa } from './podpory.ts';
 import { materialyRozpadu, type MaterialyRozpadu } from './rozpad.ts';
 import { Ruch } from './Ruch.tsx';
 import { wstegiRys, type Rysa } from './rysy.ts';
@@ -58,6 +60,8 @@ export interface PropsZawartosci {
   wykres: 'pion' | 'obie' | null;
   /** Czy belka zgina się też w bok. */
   dwaKierunki: boolean;
+  /** Belka nie stoi, więc kołysze się tak, jak pozwalają podpory, a w miejscu zostaje jej ślad. */
+  mechanizm: boolean;
 }
 
 /** Od takiego cosinusa kąta między osią belki a kierunkiem patrzenia widać już właściwie samo jej czoło. */
@@ -132,14 +136,14 @@ export const Zawartosc = memo(function Zawartosc(p: PropsZawartosci) {
       <Kamera most={most} model={model} x={x} przeciety={p.przeciety} zaslonieta={p.zaslonieta} podloga={p.podloga} dwaKierunki={p.dwaKierunki} />
       <Ruch
         most={most} zasoby={zasoby} materialyRozpadu={wlasne} model={model} dane={p.dane} skala={p.skala} skalaSkretu={p.skalaSkretu} pelny={p.pelny}
-        pokaz={p.pokaz} rysy={p.rysy} podloga={p.podloga} cala={cala} zbrojenie={zbrojenie}
+        pokaz={p.pokaz} mechanizm={p.mechanizm} rysy={p.rysy} podloga={p.podloga} cala={cala} zbrojenie={zbrojenie}
       />
       <group ref={cala}>
-        <Beton model={model} zasoby={zasoby} />
+        <Beton model={model} zasoby={zasoby} slad={p.mechanizm} />
         <RysyBelki model={model} zasoby={zasoby} rysy={p.rysy} />
         <group ref={zbrojenie}>
           <Prety model={model} zasoby={zasoby} przeciety={p.przeciety} />
-          {p.strzemiona.map((s) => <StrzemionaTypu key={`${s.srednica}/${s.ramiona}`} s={s} zasoby={zasoby} />)}
+          {p.strzemiona.map((s) => <StrzemionaTypu key={`${s.srednica}/${s.ramiona}`} s={s} zasoby={zasoby} model={model} />)}
         </group>
       </group>
       <Przygotowane zasoby={zasoby} wlasne={wlasne} />
@@ -293,24 +297,31 @@ const WykresNaBelce = memo(function WykresNaBelce({ model, zasoby, most, wBok }:
   );
 });
 
-const Beton = memo(function Beton({ model, zasoby }: { model: Model; zasoby: Zasoby }) {
+/** Szczeliny w przegubach. Zależą tylko od belki i przekroju, więc przeciąganie siły ich nie liczy. */
+const usePrzerwy = (model: Model): Przerwa[] => useMemo(() => przerwyBelki(model), [model.projekt.belka.przeguby, model.projekt.belka.dlugosc, model.projekt.przekroj]);
+
+const Beton = memo(function Beton({ model, zasoby, slad }: { model: Model; zasoby: Zasoby; slad: boolean }) {
   const { przekroj, belka } = model.projekt;
   const { geometria } = model;
-  const bryla = useZwalniane(() => geometriaBetonu(geometria, belka.dlugosc), [przekroj, belka.dlugosc]);
-  const krawedzie = useZwalniane(() => geometriaKrawedzi(geometria, belka.dlugosc), [przekroj, belka.dlugosc]);
+  const przerwy = usePrzerwy(model);
+  const czesci = useMemo(() => pozaPrzerwami(0, belka.dlugosc, przerwy), [belka.dlugosc, przerwy]);
+  const bryla = useZwalniane(() => geometriaBetonu(geometria, belka.dlugosc, czesci), [przekroj, czesci]);
+  const krawedzie = useZwalniane(() => geometriaKrawedzi(geometria, belka.dlugosc, czesci), [przekroj, czesci]);
   return (
     <>
       <mesh geometry={bryla} material={zasoby.materialy.betonTyl} frustumCulled={false} renderOrder={1} dispose={null} />
       <mesh geometry={bryla} material={zasoby.materialy.betonPrzod} frustumCulled={false} renderOrder={2} dispose={null} />
       <lineSegments geometry={krawedzie} material={zasoby.materialy.krawedzie} frustumCulled={false} renderOrder={3} dispose={null} />
+      <lineSegments geometry={krawedzie} material={zasoby.materialy.slad} visible={slad} frustumCulled={false} renderOrder={3} dispose={null} />
     </>
   );
 });
 
 const RysyBelki = memo(function RysyBelki({ model, zasoby, rysy }: { model: Model; zasoby: Zasoby; rysy: readonly Rysa[] }) {
   const { przekroj, zbrojenie } = model.projekt;
+  const przerwy = usePrzerwy(model);
   const geometria = useZwalniane(() => {
-    const w = wstegiRys(model, rysy);
+    const w = wstegiRys(model, rysy.filter((r) => pozaSzczelina(r.x, przerwy)));
     const g = new BufferGeometry();
     g.setAttribute('position', new BufferAttribute(w.position, 3));
     g.setAttribute('normal', new BufferAttribute(w.normal, 3));
@@ -318,7 +329,7 @@ const RysyBelki = memo(function RysyBelki({ model, zasoby, rysy }: { model: Mode
     g.setAttribute('aRysa', new BufferAttribute(w.aRysa, 4));
     g.setIndex(new BufferAttribute(w.indeksy, 1));
     return g;
-  }, [rysy, przekroj, zbrojenie]);
+  }, [rysy, przekroj, zbrojenie, przerwy]);
   return <mesh geometry={geometria} material={zasoby.materialy.rysy} frustumCulled={false} renderOrder={4} dispose={null} />;
 });
 
@@ -332,15 +343,23 @@ const Przygotowane = memo(function Przygotowane({ zasoby, wlasne }: { zasoby: Za
   );
 });
 
-function danePretow(model: Model): DaneEgzemplarzy {
+const pozaSzczelina = (x: number, przerwy: readonly Przerwa[]): boolean => przerwy.every((p) => x <= p.od || x >= p.do);
+
+function danePretow(model: Model, przerwy: readonly Przerwa[]): DaneEgzemplarzy {
   const macierze: Matrix4[] = [];
   const pret: number[] = [];
+  let numer = 0;
   model.prety.forEach((grupa, g) => {
     const { odX, doX } = model.projekt.zbrojenie.prety[g]!;
+    // Belka jest w przegubie przecięta, więc pręt też. Oba kawałki mają ten sam numer i zaznaczają się razem.
+    const kawalki = pozaPrzerwami(odX, doX, przerwy);
     for (const { y, z, srednica } of grupa) {
       const r = srednica / 2000;
-      pret.push(g, macierze.length, odX, doX);
-      macierze.push(new Matrix4().makeScale(doX - odX, r, r).setPosition(odX, y / 1000, z / 1000));
+      for (const [od, doo] of kawalki) {
+        pret.push(g, numer, od, doo);
+        macierze.push(new Matrix4().makeScale(doo - od, r, r).setPosition(od, y / 1000, z / 1000));
+      }
+      numer++;
     }
   });
   return { macierze, atrybuty: [['aPret', 4, pret]] };
@@ -349,7 +368,8 @@ function danePretow(model: Model): DaneEgzemplarzy {
 const Prety = memo(function Prety({ model, zasoby, przeciety }: { model: Model; zasoby: Zasoby; przeciety: boolean }) {
   const { prety, obrysPretow, kola } = zasoby.materialy;
   const { zbrojenie, przekroj } = model.projekt;
-  const dane = useMemo(() => danePretow(model), [zbrojenie, przekroj, model.projekt.materialy.kruszywo]);
+  const przerwy = usePrzerwy(model);
+  const dane = useMemo(() => danePretow(model, przerwy), [zbrojenie, przekroj, model.projekt.materialy.kruszywo, przerwy]);
   const siatka = usePowielone(geometriaPreta, [], prety, dane);
   const obrys = usePowielone(geometriaPreta, [], obrysPretow, dane, 4);
   const naCieciu = usePowielone(geometriaKola, [], kola, dane);
@@ -362,12 +382,16 @@ const Prety = memo(function Prety({ model, zasoby, przeciety }: { model: Model; 
   );
 });
 
-const StrzemionaTypu = memo(function StrzemionaTypu({ s, zasoby }: { s: Strzemiona; zasoby: Zasoby }) {
+const StrzemionaTypu = memo(function StrzemionaTypu({ s, zasoby, model }: { s: Strzemiona; zasoby: Zasoby; model: Model }) {
+  const przerwy = usePrzerwy(model);
   const material = useZwalniane(() => zasoby.materialStrzemion(s.srednica, s.strefa[0] === POZA_STREFAMI), [zasoby, s.srednica, s.strefa[0] === POZA_STREFAMI]);
-  const dane = useMemo<DaneEgzemplarzy>(() => ({
-    macierze: s.x.map((x) => new Matrix4().makeTranslation(x, 0, 0)),
-    atrybuty: [['aNumer', 1, s.x.map((_, i) => s.odNumeru + i)], ['aStrefa', 1, s.strefa]],
-  }), [s]);
+  const dane = useMemo<DaneEgzemplarzy>(() => {
+    const widoczne = s.x.flatMap((x, i) => (pozaSzczelina(x, przerwy) ? [i] : []));
+    return {
+      macierze: widoczne.map((i) => new Matrix4().makeTranslation(s.x[i]!, 0, 0)),
+      atrybuty: [['aNumer', 1, widoczne.map((i) => s.odNumeru + i)], ['aStrefa', 1, widoczne.map((i) => s.strefa[i]!)]],
+    };
+  }, [s, przerwy]);
   const geometria = () => geometriaStrzemienia(s.osie, s.srednica);
   const siatka = usePowielone(geometria, [s], material, dane);
   const obrys = usePowielone(geometria, [s], zasoby.materialy.obrysStrzemion, dane, 4);
@@ -395,10 +419,13 @@ const Przekroj = memo(function Przekroj({ model, zasoby, przeciety, zRamka }: { 
   );
 });
 
+/** Podpora osiada razem z belką w całości, chyba że sama mówi inaczej. */
+const IDZIE_CALA = [-1e6, -1e6 + 64] as const;
+
 /** Pojazd ma kilka osi, a zaznacza się go jako całość, więc każda oś dostaje numer pierwszej. */
 const daneWyposazenia = (e: readonly Egzemplarz[], elementy: readonly Element[]): DaneEgzemplarzy => ({
   macierze: e.map((q) => q.macierz),
-  atrybuty: [['aCecha', 4, e.flatMap((q) => {
+  atrybuty: [['aJazda', 3, e.flatMap((q) => [...(q.sciska ?? IDZIE_CALA), q.sztywno ? 1 : 0])], ['aCecha', 4, e.flatMap((q) => {
     const { rodzaj, id } = elementy[q.element]!.zaznaczenie;
     return [q.kx, q.ky, elementy.findIndex((v) => v.zaznaczenie.id === id && v.zaznaczenie.rodzaj === rodzaj), q.neutralny ? 1 : 0];
   })]],
@@ -409,11 +436,15 @@ const WyposazenieBelki = memo(function WyposazenieBelki({ w, rosnace, zasoby }: 
   const dane = useMemo(() => ({
     walce: daneWyposazenia(w.walce, w.elementy), stozki: daneWyposazenia(w.stozki, w.elementy),
     pudla: daneWyposazenia(w.pudla, w.elementy), luki: daneWyposazenia(w.luki, w.elementy),
+    kliny: daneWyposazenia(w.kliny, w.elementy), sprezyny: daneWyposazenia(w.sprezyny, w.elementy), spirale: daneWyposazenia(w.spirale, w.elementy),
   }), [w]);
   const walce = usePowielone(geometriaWalca, [], wyposazenie, dane.walce);
   const stozki = usePowielone(geometriaStozka, [], wyposazenie, dane.stozki);
   const pudla = usePowielone(geometriaPudla, [], wyposazenie, dane.pudla);
   const luki = usePowielone(geometriaLuku, [], wyposazenie, dane.luki);
+  const kliny = usePowielone(geometriaKlina, [], wyposazenie, dane.kliny);
+  const sprezyny = usePowielone(() => geometriaSprezyny(PROMIEN_SPREZYNY), [], wyposazenie, dane.sprezyny);
+  const spirale = usePowielone(geometriaSpirali, [], wyposazenie, dane.spirale);
   const sciany = useZwalniane(() => geometriaPasow(w.pasy), [w.pasy]);
   const narysowane = useRef<Wyposazenie | null>(null);
   useLayoutEffect(() => { narysowane.current = null; }, [w, rosnace]);
@@ -437,6 +468,9 @@ const WyposazenieBelki = memo(function WyposazenieBelki({ w, rosnace, zasoby }: 
       <primitive object={stozki} />
       <primitive object={pudla} />
       <primitive object={luki} visible={w.luki.length > 0} />
+      <primitive object={kliny} visible={w.kliny.length > 0} />
+      <primitive object={sprezyny} visible={w.sprezyny.length > 0} />
+      <primitive object={spirale} visible={w.spirale.length > 0} />
       <mesh geometry={sciany} material={pasy} visible={w.pasy.length > 0} frustumCulled={false} renderOrder={5} dispose={null} />
     </>
   );
@@ -451,9 +485,11 @@ const Cien = memo(function Cien({ model, zasoby, podloga: H }: { model: Model; z
   useLayoutEffect(() => {
     uIleStop.value = podpory.length;
     podpory.forEach((p, i) => {
-      const naKoncu = zamocowana(p) && (p.x === 0 || p.x === L);
+      const naKoncu = p.wiezy.obrot === 'zablokowany' && (p.x === 0 || p.x === L);
       const stopa: Vector3 = uStopy.value[i]!;
-      if (naKoncu) stopa.set(p.x + (p.x === 0 ? -1 : 1) * 0.35 * h, 0.3 * h, b + 0.2 * h);
+      // Teleskop i łyżwa mają luz między belką a ścianą.
+      const luz = trzyma(p.wiezy.wzdluz) && trzyma(p.wiezy.pion) ? 0.05 : 0.24;
+      if (naKoncu) stopa.set(p.x + (p.x === 0 ? -1 : 1) * (0.3 + luz) * h, 0.3 * h, b + 0.2 * h);
       else stopa.set(p.x, Math.max(p.szerokosc / 2000, 0.16 * h), 0.55 * (model.geometria.pasma[0]!.b / 1000));
     });
   });

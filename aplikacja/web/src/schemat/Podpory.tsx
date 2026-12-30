@@ -1,6 +1,6 @@
 /** Podpory, reakcje, granice stref strzemion i wymiary podczas ruchu. Wszystko, co leży pod belką. */
 import type { KeyboardEvent, PointerEvent } from 'react';
-import { rodzajPodpory, RODZAJE_PODPOR, trzyma, zamocowana, type Projekt, type PrzegubBelki } from '@strzemie/silnik';
+import { podporaWBok, rodzajPodpory, rodzajPrzegubu, RODZAJE_PODPOR, RODZAJE_PRZEGUBOW, trzyma, zamocowana, type Projekt } from '@strzemie/silnik';
 import { liczba, zJednostka } from '../format.ts';
 import type { OsX } from '../os-x.ts';
 import { useAnaliza } from '../stan/analiza.ts';
@@ -9,8 +9,9 @@ import { useWidok } from '../stan/widok.ts';
 import { PISMO, szerokoscTekstu } from '../ui/etykiety.ts';
 import { reakcjePodpor, stanReakcji, type ReakcjaPodpory } from '../wykresy/reakcje.ts';
 import { graniceStref, podporyOdLewej, zakresPolozenia, type Cel } from './gest.ts';
-import { grot, kreskowanie, kreskowanieSciany } from './ksztalty.ts';
+import { grot } from './ksztalty.ts';
 import type { Akcje } from './Obciazenia.tsx';
+import { stronaPodpory, znakPodpory, znakPrzegubu } from './symbole.ts';
 import css from './schemat.module.css';
 
 interface Props {
@@ -28,92 +29,88 @@ interface Props {
 }
 
 export function Podpory({ projekt, os, yGora, yDol, pole, zaznaczone, akcje, onZaznacz, onOtworz, onWskaz }: Props) {
-  const podpory = podporyOdLewej(projekt);
-  const nieruchoma = (p: (typeof podpory)[number]) => trzyma(p.wiezy.wzdluz);
-  const symbole = podpory.map((p) => {
+  return podporyOdLewej(projekt).map((p) => {
     const x = os.doPx(Math.min(p.x, os.L));
     const cel: Cel = { co: 'podpora', id: p.id };
-    const { min, max } = zakresPolozenia(projekt, cel);
     const id = rodzajPodpory(p);
-    const rodzaj = id ? RODZAJE_PODPOR[id].nazwa.toLowerCase() : 'własny zestaw';
-    const lyzwa = zamocowana(p) && !trzyma(p.wiezy.pion);
-    const strona = p.x <= 0 ? -1 : p.x >= os.L ? 1 : null;
+    const strona = stronaPodpory(p.x, os.L);
+    const znak = znakPodpory(p, { x, yGora, yDol, strona });
+    const zBoku = zamocowana(p) && strona !== 0;
     const polSzer = ((p.szerokosc / 2000) * (os.doPx(os.L) - os.doPx(0))) / os.L;
     return (
       <g
         key={p.id}
-        role="slider"
-        tabIndex={0}
-        data-klucz={`podpora:${p.id}`}
-        aria-label={`Podpora ${p.id}, ${rodzaj}, położenie`}
-        aria-valuemin={min}
-        aria-valuemax={max}
-        aria-valuenow={p.x}
-        aria-valuetext={`${liczba(p.x, 'polozenie')} metra`}
+        {...suwak({ projekt, cel, x: p.x, nazwa: `Podpora ${p.id}, ${id ? RODZAJE_PODPOR[id].nazwa.toLowerCase() : 'własny zestaw'}`, akcje, onZaznacz, onOtworz })}
         className={css.podpora}
         data-zaznaczone={p.id === zaznaczone || undefined}
-        onFocus={() => onZaznacz(p.id)}
         onPointerEnter={(e) => { if (e.pointerType === 'mouse') onWskaz(p.id); }}
         onPointerLeave={() => onWskaz(null)}
-        onKeyDown={(e: KeyboardEvent) => {
-          if (e.key !== 'Enter' && e.key !== ' ') return akcje.klawiszPolozenia(e, cel);
-          e.preventDefault();
-          onOtworz(p.id);
-        }}
-        onPointerDown={(e: PointerEvent<SVGElement>) => {
-          e.currentTarget.focus({ preventScroll: true });
-          akcje.chwyc(e, { cel, wartosc: null, klik: () => onOtworz(p.id) });
-        }}
       >
         <rect className={css.pole} x={x - pole / 2} y={yDol - 2} width={pole} height={Math.max(24, pole * 0.8)} />
-        {zamocowana(p) && strona ? (
-          <>
-            {/* Druga kreska: między nimi belka może jechać, przy łyżwie w górę i w dół. */}
-            {lyzwa ? <line className={css.sciana} x1={x - strona * 4} x2={x - strona * 4} y1={yGora - 3} y2={yDol + 3} /> : null}
-            <rect className={css.pole} x={x - (strona < 0 ? 16 : 0)} y={yGora - 6} width={16} height={yDol - yGora + 12} />
-            <line className={css.sciana} x1={x} x2={x} y1={yGora - 6} y2={yDol + 6} />
-            <path className={css.kreskowanie} d={kreskowanieSciany(x + strona, yGora - 5, yDol + 6, strona)} />
-          </>
-        ) : zamocowana(p) ? (
-          <>
-            <path className={css.symbol} d={`M${x - 8} ${yDol + 1}H${x + 8}V${yDol + 10}H${x - 8}Z`} />
-            <path className={css.kreskowanie} d={kreskowanie(x - 9, x + 12, yDol + 11, 4)} />
-          </>
-        ) : (
-          <>
-            {typeof p.wiezy.pion === 'object'
-              ? <path className={css.sciana} fill="none" d={`M${x} ${yDol + 1}l5 2l-10 2.5l10 2.5l-5 2v1`} />
-              : <path className={css.symbol} d={`M${x} ${yDol + 1}L${x + 7} ${yDol + 11}H${x - 7}Z`} />}
-            {nieruchoma(p)
-              ? <path className={css.kreskowanie} d={kreskowanie(x - 9, x + 12, yDol + 12, 4)} />
-              : <line className={css.sciana} x1={x - 9} x2={x + 9} y1={yDol + 14.5} y2={yDol + 14.5} />}
-          </>
-        )}
-        {polSzer > 1 && !(zamocowana(p) && strona) ? (
-          <line className={css.podparcie} x1={x - polSzer} x2={x + polSzer} y1={yDol + 0.5} y2={yDol + 0.5} />
-        ) : null}
+        {zBoku ? <rect className={css.pole} x={x - (strona < 0 ? 18 : 0)} y={yGora - 8} width={18} height={yDol - yGora + 16} /> : null}
+        <path className={css.kreskowanie} d={znak.podloze} />
+        <path className={css.sciana} d={znak.kreski + znak.naBelce} />
+        <path className={css.symbol} d={znak.bryly} />
+        {polSzer > 1 && !zBoku ? <line className={css.podparcie} x1={x - polSzer} x2={x + polSzer} y1={yDol + 0.5} y2={yDol + 0.5} /> : null}
       </g>
     );
   });
-  return (
-    <>
-      {symbole}
-      {(projekt.belka.przeguby ?? []).map((g) => <Polaczenie key={g.id} g={g} x={os.doPx(Math.min(g.x, os.L))} yGora={yGora} yDol={yDol} />)}
-    </>
-  );
 }
 
-/** Kółko tam, gdzie części się obracają, a dwie kreski tam, gdzie się tylko przesuwają. */
-function Polaczenie({ g: { zwalnia }, x, yGora, yDol }: { g: PrzegubBelki; x: number; yGora: number; yDol: number }) {
-  const y = (yGora + yDol) / 2;
-  if (zwalnia.obrot) return <circle className={css.symbol} cx={x} cy={y} r={4} pointerEvents="none" />;
-  return <path className={css.sciana} pointerEvents="none" d={zwalnia.pion ? `M${x - 2} ${yGora - 3}V${yDol + 3}M${x + 2} ${yGora - 3}V${yDol + 3}` : `M${x - 6} ${y - 3}h12M${x - 6} ${y + 3}h12`} />;
+/** Wszystko, co ma rzecz do przesuwania wzdłuż belki: strzałki, Enter, Delete, chwytanie i nazwa dla czytnika. */
+function suwak({ projekt, cel, x, nazwa, akcje, onZaznacz, onOtworz }: {
+  projekt: Projekt; cel: Cel & { id: string }; x: number; nazwa: string;
+} & Pick<Props, 'akcje' | 'onZaznacz' | 'onOtworz'>) {
+  const { min, max } = zakresPolozenia(projekt, cel);
+  return {
+    role: 'slider',
+    tabIndex: 0,
+    'data-klucz': `${cel.co}:${cel.id}`,
+    'aria-label': `${nazwa}, położenie`,
+    'aria-valuemin': min,
+    'aria-valuemax': max,
+    'aria-valuenow': x,
+    'aria-valuetext': `${liczba(x, 'polozenie')} metra`,
+    onFocus: () => onZaznacz(cel.id),
+    onKeyDown: (e: KeyboardEvent) => {
+      if (e.key !== 'Enter' && e.key !== ' ') return akcje.klawiszPolozenia(e, cel);
+      e.preventDefault();
+      onOtworz(cel.id);
+    },
+    onPointerDown: (e: PointerEvent<SVGElement>) => {
+      e.currentTarget.focus({ preventScroll: true });
+      akcje.chwyc(e, { cel, wartosc: null, klik: () => onOtworz(cel.id) });
+    },
+  } as const;
+}
+
+/** Przeguby leżą na belce i przesuwa się je tak samo jak podpory. Szczelina pokazuje, że belka jest tu przecięta. */
+export function Przeguby({ projekt, os, yGora, yDol, pole, zaznaczony, akcje, onZaznacz, onOtworz }: Omit<Props, 'zaznaczone' | 'onWskaz'> & { zaznaczony: string | null }) {
+  return (projekt.belka.przeguby ?? []).map((g) => {
+    const x = os.doPx(Math.min(g.x, os.L));
+    const rodzaj = rodzajPrzegubu(g);
+    const znak = znakPrzegubu(g, { x, yGora, yDol });
+    const nazwa = rodzaj ? RODZAJE_PRZEGUBOW[rodzaj].nazwa.toLowerCase() : 'przecięcie';
+    return (
+      <g
+        key={g.id} className={css.podpora} data-zaznaczone={g.id === zaznaczony || undefined}
+        {...suwak({ projekt, cel: { co: 'przegub', id: g.id }, x: g.x, nazwa: `Przegub ${g.id}, ${nazwa}`, akcje, onZaznacz, onOtworz })}
+      >
+        <path className={css.przerwa} d={znak.przerwa} />
+        <path className={css.krawedzPrzerwy} d={znak.krawedzie} />
+        <path className={css.sciana} d={znak.kreski} />
+        <path className={css.symbol} d={znak.bryly} />
+        <rect className={css.pole} x={x - pole / 2} y={yGora - 4} width={pole} height={yDol - yGora + 8} />
+      </g>
+    );
+  });
 }
 
 /** Od najpełniejszego napisu do najkrótszego. Stoi pierwszy, który się mieści. */
 function napisyReakcji({ podpora, zakres: r, przytrzymaj, odrywaSie }: ReakcjaPodpory, wskazana: boolean, rzut: Rzut): string[] {
   const zakresem = (min: number, max: number, w: 'sila' | 'moment') => (liczba(min, w) === liczba(max, w) ? zJednostka(max, w) : `${liczba(min, w)} do ${zJednostka(max, w)}`);
-  if (wskazana) {
+  const wPoprzek = trzyma(rzut === 'gory' ? podporaWBok(podpora).przesuw : podpora.wiezy.pion);
+  if (wskazana && wPoprzek) {
     const R = zakresem(r.Rmin, r.Rmax, 'sila');
     const M = Math.max(Math.abs(r.Mmin), Math.abs(r.Mmax)) >= 0.05 ? `\u2002M\u202f${zakresem(r.Mmin, r.Mmax, 'moment')}` : '';
     const T = Math.max(Math.abs(r.Tmin), Math.abs(r.Tmax)) >= 0.05 ? `\u2002T\u202f${zakresem(r.Tmin, r.Tmax, 'moment')}` : '';
@@ -124,9 +121,13 @@ function napisyReakcji({ podpora, zakres: r, przytrzymaj, odrywaSie }: ReakcjaPo
     const sila = zJednostka(Math.ceil(przytrzymaj * 10 - 1e-9) / 10, 'sila');
     return [`odrywa się, przytrzymaj ${sila}`, `przytrzymaj ${sila}`, `\u2212${sila}`];
   }
+  const M = Math.max(Math.abs(r.Mmin), Math.abs(r.Mmax));
+  const moment = M >= 0.05 ? `M do ${zJednostka(M, 'moment')}` : '';
+  // Łyżwa puszcza w poprzek belki, więc zostaje jej sam moment.
+  if (!wPoprzek) return moment ? [moment, zJednostka(M, 'moment')] : [''];
   // W bok podpora trzyma belkę tak samo z obu stron, więc liczy się większa siła, bez znaku.
   const naj = rzut === 'gory' ? Math.max(Math.abs(r.Rmin), Math.abs(r.Rmax)) : r.Rmax;
-  return [`do ${zJednostka(naj, 'sila')}`, zJednostka(naj, 'sila'), liczba(naj, 'sila')];
+  return [...(moment ? [`do ${zJednostka(naj, 'sila')}, ${moment}`] : []), `do ${zJednostka(naj, 'sila')}`, zJednostka(naj, 'sila'), liczba(naj, 'sila')];
 }
 
 /** Największa siła, na którą trzeba zaprojektować podporę. Po wskazaniu także najmniejsza. */

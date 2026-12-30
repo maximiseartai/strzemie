@@ -59,7 +59,9 @@ function rozwiazZeSztywnoscia(model, wspolczynniki, EI: Tablica): { sily: SilyWe
 function calkujKrzywizne(model, krzywizna: Tablica): Tablica       // ugięcie z krzywizny przy danych podporach
 
 // podpory.ts             podpora to zestaw więzi, przegub oddaje ruch. Nazwy to gotowe zestawy. Silnik pyta tylko `oparta`, `zamocowana`, `trzyma`
-// statyka/niezmiennosc.ts  czy belka w ogóle stoi, a gdy nie, czego brakuje i co wystarczy dodać
+// statyka/niezmiennosc.ts  czy belka w ogóle stoi, a gdy nie, jak się ruszy (`ruch`) i które zmiany wystarczą (`poprawki`). Wykonuje je `zmienUklad`,
+//                          a wynik bez rozwiązania niesie je w `mechanizm`
+// statyka/sztywnosc-podpory.ts  sztywność sprężystej podpory ze słupa albo z belki pod spodem, z betonu całego i zarysowanego
 // statyka/ogolny.ts      belka z przegubem, łyżwą albo sprężyną. Zwykła idzie równaniem trzech momentów w belka.ts
 // statyka/wzdluz.ts      siła podłużna przy podporach sprężystych i przegubach
 // statyka/wyboczenie.ts  siła krytyczna, gdy nie pasuje żaden schemat z normy

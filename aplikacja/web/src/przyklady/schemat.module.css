@@ -41,9 +41,12 @@
   stroke: var(--tekst);
   stroke-width: 1.25;
 }
+.schemat .przerwa {
+  fill: var(--tlo);
+}
 .sciana {
   stroke: var(--tekst);
-  stroke-width: 2;
+  stroke-width: 1.5;
 }
 .strzemiona {
   stroke: var(--tekst-2);

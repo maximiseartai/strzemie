@@ -32,8 +32,7 @@ test('belka niewyznaczalna mówi, jaką metodą liczy program, i pokazuje, że r
   await page.goto('/');
   await otworzGrupe(page, 'Długość i podpory');
   await page.getByRole('button', { name: /^Podpora A/ }).click();
-  await dane(page).getByRole('combobox', { name: 'Rodzaj podpory' }).click();
-  await page.getByRole('option', { name: /^Utwierdzenie\s*Trzyma/ }).click();
+  await dane(page).getByRole('group', { name: 'Rodzaj podpory' }).getByRole('button', { name: 'Utwierdzenie', exact: true }).click();
   await zamknijGrupe(page);
   await rozwin(page, 'Układ i reakcje');
   await expect(krok(page, 'Statycznie niewyznaczalna, 1 raz').getByRole('strong')).toHaveText('1');

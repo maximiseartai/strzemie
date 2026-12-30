@@ -71,6 +71,6 @@ export function tekstDoSchowka(kolumny: readonly Kolumna[], wiersze: readonly Wi
 
 export const reakcjeDoSchowka = (reakcje: readonly ReakcjaPodpory[], odCzego: string): string => [
   ['x [m]', `reakcje podpór, ${odCzego}`, 'najmniejsza', 'największa'],
-  ...reakcje.flatMap(({ podpora, zakres }) => skladoweReakcji(zakres).map((s) =>
+  ...reakcje.flatMap(({ podpora, zakres }) => skladoweReakcji({ podpora, zakres }).map((s) =>
     [surowa(podpora.x, 'polozenie'), `${podpora.id}, ${s.nazwa} [${s.jednostka}]`, ...skrajne(zakres, s).map((v) => surowa(v, s.format))])),
 ].map((w) => w.join('\t')).join('\n');

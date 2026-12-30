@@ -2,10 +2,12 @@
 import { useRef, useState, type ReactNode } from 'react';
 import { Collapsible } from '@base-ui/react/collapsible';
 import { BookOpen, ChevronDown, Pencil, Play, SkipForward, Weight } from 'lucide-react';
-import type { Analiza, Projekt, Sprawdzenie, Uwaga, WynikAnalizy, Zapas } from '@strzemie/silnik';
+import type { Analiza, Projekt, Sprawdzenie, UkladZmienny, Uwaga, WynikAnalizy, Zapas } from '@strzemie/silnik';
 import { pokazPole, poprawBlad } from '../dane/cel.ts';
 import { ZNAK_GRUPY } from '../dane/ikony.tsx';
 import { odmiana, zmienioneParametry } from '../dane/opisy.ts';
+import { Poprawki } from '../dane/Poprawki.tsx';
+import { Skrot } from '../dane/skrot.tsx';
 import { grupaPola } from '../dane/uwagi.ts';
 import { stanWykorzystania, wykorzystanie } from '../format.ts';
 import { Tekst } from '../obliczenia/Tekst.tsx';
@@ -25,7 +27,7 @@ export default function Odpowiedz() {
   const wynik = useAnaliza();
   return (
     <section className={css.odpowiedz} aria-label="Odpowiedź">
-      {wynik.ok ? <Wynik wynik={wynik} /> : <Blad uwagi={wynik.uwagi} />}
+      {wynik.ok ? <Wynik wynik={wynik} /> : <Blad uwagi={wynik.uwagi} mechanizm={wynik.mechanizm} />}
     </section>
   );
 }
@@ -180,7 +182,7 @@ function Ogloszenie({ tekst }: { tekst: string }) {
   return <p role="status" className="tylko-czytnik">{ogloszony}</p>;
 }
 
-function Blad({ uwagi }: { uwagi: readonly Uwaga[] }) {
+function Blad({ uwagi, mechanizm }: { uwagi: readonly Uwaga[]; mechanizm: UkladZmienny | null }) {
   const otwarte = useWidok((s) => s.otwarte);
   // Otwarta grupa pokazuje to samo zdanie przy polu, które trzeba zmienić.
   const bledy = uwagi.filter((u) => u.poziom === 'blad' && (otwarte === null || grupaPola(u.pole) !== otwarte));
@@ -190,13 +192,14 @@ function Blad({ uwagi }: { uwagi: readonly Uwaga[] }) {
       <h1 className={css.zdanie} data-zle>Nie da się policzyć</h1>
       <div role="alert">
         <ul className={css.bledy}>
-          {nieznany ? <li>Sprawdź podpory i wymiary belki.</li> : bledy.map((u) => <TrescBledu key={u.pole + u.tresc} u={u} />)}
+          {nieznany ? <li>Sprawdź podpory i wymiary belki.</li> : bledy.map((u) => <TrescBledu key={u.pole + u.tresc} u={u} mechanizm={mechanizm} />)}
         </ul>
       </div>
     </>
   );
 }
 
-const TrescBledu = ({ u }: { u: Uwaga }) => (
-  <li><p><Tekst>{u.tresc}</Tekst></p>{grupaPola(u.pole) ? <Przycisk znak={Pencil} wariant="glowny" onClick={() => poprawBlad(u)}>Popraw</Przycisk> : null}</li>
+/** Belka, która nie stoi, dostaje od razu zmiany, które wystarczą. Przy innych błędach przycisk prowadzi do pola. */
+const TrescBledu = ({ u, mechanizm }: { u: Uwaga; mechanizm: UkladZmienny | null }) => (
+  <li><p>{mechanizm ? <Skrot tresc={u.tresc} /> : <Tekst>{u.tresc}</Tekst>}</p>{mechanizm?.poprawki.length ? <Poprawki mechanizm={mechanizm} /> : grupaPola(u.pole) ? <Przycisk znak={Pencil} wariant="glowny" onClick={() => poprawBlad(u)}>Popraw</Przycisk> : null}</li>
 );

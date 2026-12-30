@@ -91,6 +91,27 @@ test('belka zginana w dwóch kierunkach', async ({ page }) => {
   await zbadaj(page, 'przekrój z pochyloną osią');
 });
 
+test('podpory, przeguby i belka, która nie stoi', async ({ page }) => {
+  await otworzGrupe(page, 'Długość i podpory');
+  await page.getByRole('button', { name: /^Podpora B,/ }).click();
+  await page.getByRole('button', { name: 'Rzadsze podpory' }).click();
+  await page.getByRole('group', { name: 'Rodzaj podpory' }).getByRole('button', { name: 'Utwierdzenie sprężyste' }).click();
+  await page.getByRole('button', { name: 'Policz ze słupa' }).click();
+  await zbadaj(page, 'podpora i sztywność ze słupa');
+  await dane(page).getByRole('button', { name: 'Dodaj: Przegub' }).click();
+  await expect(page.getByRole('group', { name: 'Rodzaj przegubu' })).toBeVisible();
+  await zbadaj(page, 'przegub');
+  await page.getByRole('button', { name: /^Podpora B,/ }).click();
+  await page.getByRole('group', { name: 'Rodzaj podpory' }).getByRole('button', { name: 'Przegubowa przesuwna' }).click();
+  await expect(odpowiedz(page)).toHaveText('Nie da się policzyć');
+  await zbadaj(page, 'belka, która nie stoi, w danych');
+  await zamknijGrupe(page);
+  await zbadaj(page, 'belka, która nie stoi, na bryle');
+  await otworzWidok(page, 'Wykresy');
+  await expect(page.locator('[data-mechanizm]')).toBeVisible();
+  await zbadaj(page, 'belka, która nie stoi, na schemacie');
+});
+
 test('belka, która pęka, i belka, której nie da się policzyć', async ({ page }) => {
   await otworzGrupe(page, 'Obciążenia');
   await wpisz(page.getByRole('textbox', { name: 'Słup na belce, wartość, kN' }), '200');

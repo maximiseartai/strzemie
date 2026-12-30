@@ -7,6 +7,7 @@ import type { Rzut } from './kierunki.ts';
 export type Zaznaczenie =
   | { rodzaj: 'obciazenie'; id: string }
   | { rodzaj: 'podpora'; id: string }
+  | { rodzaj: 'przegub'; id: string }
   | { rodzaj: 'prety'; id: string }
   | { rodzaj: 'strzemiona'; id: string };
 
@@ -96,7 +97,7 @@ export const przypnijX = (x: number | null): void => useWidok.setState({ xPrzypi
 export const zaznacz = (zaznaczenie: Zaznaczenie | null): void => useWidok.setState({ zaznaczenie });
 
 const GRUPA_ELEMENTU: Record<Zaznaczenie['rodzaj'], GrupaDanych> = {
-  podpora: 'belka', prety: 'zbrojenie', strzemiona: 'zbrojenie', obciazenie: 'obciazenia',
+  podpora: 'belka', przegub: 'belka', prety: 'zbrojenie', strzemiona: 'zbrojenie', obciazenie: 'obciazenia',
 };
 
 export function otworz(otwarte: StanWidoku['otwarte'], zaznaczenie: Zaznaczenie | null = null): void {

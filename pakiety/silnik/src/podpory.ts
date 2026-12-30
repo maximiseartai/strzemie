@@ -177,6 +177,10 @@ export const oparta = ({ wiezy }: Trzymanie): boolean => trzyma(wiezy.pion) && !
 /** Belka jest zespolona z podporą i dostaje od niej moment. Kończy się wtedy w jej licu, a pręty muszą wejść w głąb. */
 export const zamocowana = ({ wiezy }: Trzymanie): boolean => trzyma(wiezy.obrot);
 
+/** Czy przegub może stać dokładnie nad podporą. Nie może, gdy nie wiadomo, którą z rozłączonych części ona trzyma. */
+export const przegubNadPodpora = ({ zwalnia: z }: Pick<PrzegubBelki, 'zwalnia'>, { wiezy: w, wBok }: Pick<Podpora, 'wiezy' | 'wBok'>): boolean =>
+  !z.pion && !(z.obrot && (trzyma(w.obrot) || (wBok !== undefined && trzyma(wBok.obrot)))) && !(z.wzdluz && trzyma(w.wzdluz));
+
 /** Podpory, na które schodzi siła poprzeczna. Łyżwa daje belce tylko moment. */
 export const niosace = <T extends Trzymanie>(podpory: readonly T[]): T[] => podpory.filter((p) => trzyma(p.wiezy.pion));
 

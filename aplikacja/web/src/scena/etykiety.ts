@@ -1,4 +1,5 @@
 /** Miejsce podpisów na obrazie. Czysta geometria w pikselach, bez kamery i Reacta. */
+import type { Zaslonieta } from './kadr.ts';
 import type { PoleEtykiety } from './most.ts';
 import type { MiejsceEtykiety } from './obciazenia.ts';
 
@@ -27,10 +28,11 @@ const nachodza = (a: Prostokat, b: Prostokat): boolean =>
 const NAJDALEJ = 14;
 
 /**
- * Każdy podpis dostaje pierwsze miejsce, które mieści się w obrazie i jest wolne. Gdy podpisy obok końca belki
+ * Każdy podpis dostaje pierwsze miejsce, które mieści się w niezasłoniętej części obrazu i jest wolne. Gdy podpisy obok końca belki
  * nachodzą na siebie, rozsuwają się w pionie, bo zniknięcie jednego wyglądałoby jak brak obciążenia.
  */
-export function rozstawPodpisy(podpisy: readonly Podpis[], szer: number, wys: number): (PoleEtykiety | null)[] {
+export function rozstawPodpisy(podpisy: readonly Podpis[], szer: number, wys: number, { lewo = 0, prawo = 0, dol = 0 }: Partial<Zaslonieta> = {}): (PoleEtykiety | null)[] {
+  const [xOd, xDo, yDo] = [lewo, szer - prawo, wys - dol];
   const zajete: PoleEtykiety[] = [];
   const wynik: (PoleEtykiety | null)[] = podpisy.map(() => null);
   const kolejno = podpisy.map((_, i) => i).sort((a, b) => Number(podpisy[b]!.aktywny) - Number(podpisy[a]!.aktywny) || a - b);
@@ -44,11 +46,11 @@ export function rozstawPodpisy(podpisy: readonly Podpis[], szer: number, wys: nu
       const przesuniecia = strona === 'obok' ? [0, NAJDALEJ / 2, -NAJDALEJ / 2, NAJDALEJ, -NAJDALEJ] : [0];
       return przesuniecia.map((d) => ({ element, lewa, gora: gora + d, szerokosc, wysokosc: WYSOKOSC }));
     });
-    const wObrazie = (p: Prostokat) => p.lewa >= 2 && p.lewa + szerokosc <= szer - 2 && p.gora >= 2 && p.gora + WYSOKOSC <= wys - 2;
+    const wObrazie = (p: Prostokat) => p.lewa >= xOd + 2 && p.lewa + szerokosc <= xDo - 2 && p.gora >= 2 && p.gora + WYSOKOSC <= yDo - 2;
     let pole = pola.find((p) => wObrazie(p) && !zajete.some((z) => nachodza(p, z)) && !omija.some((z) => nachodza(p, z)));
     if (!pole && aktywny) {
       const p = pola[0]!;
-      pole = { ...p, lewa: Math.min(Math.max(p.lewa, 4), szer - szerokosc - 4), gora: Math.min(Math.max(p.gora, 4), wys - WYSOKOSC - 4) };
+      pole = { ...p, lewa: Math.min(Math.max(p.lewa, xOd + 4), xDo - szerokosc - 4), gora: Math.min(Math.max(p.gora, 4), yDo - WYSOKOSC - 4) };
     }
     if (!pole) continue;
     zajete.push(pole);

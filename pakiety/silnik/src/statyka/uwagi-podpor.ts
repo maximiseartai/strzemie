@@ -32,7 +32,7 @@ function zaMiekkie(model: Model, sgn: Obwiednia): Uwaga[] {
     if (jest >= W_LICU * trzeba - 1e-6) return [];
     return [{
       poziom: 'ostrzezenie', pole: `belka.podpory.${nr}`,
-      tresc: `Moment na podporze ${p.id} wyszedł ${pl(jest, 1)} kNm. Norma nie pozwala przyjąć w belce zespolonej z podporą mniej niż 65% pełnego utwierdzenia (5.3.2.2(3)), więc górne pręty dobierz tam na ${pl(W_LICU * trzeba, 1)} kNm.`,
+      tresc: `Górne pręty na podporze ${p.id} dobierz na ${pl(W_LICU * trzeba, 1)} kNm, choć moment wyszedł tam ${pl(jest, 1)} kNm. Norma nie pozwala przyjąć w belce zespolonej z podporą mniej niż 65% pełnego utwierdzenia (5.3.2.2(3)).`,
     }];
   });
 }

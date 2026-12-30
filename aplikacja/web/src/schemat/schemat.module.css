@@ -194,8 +194,25 @@
   stroke-linejoin: round;
 }
 .sciana {
+  fill: none;
   stroke: var(--chwyt);
   stroke-width: 2;
+  stroke-linejoin: round;
+}
+.przerwa {
+  fill: var(--tlo);
+}
+.krawedzPrzerwy {
+  stroke: color-mix(in oklab, var(--tekst) 50%, var(--tlo));
+}
+
+/* Belka, która nie stoi: jej części jadą tam, dokąd nic im nie broni */
+.ruchUkladu path {
+  fill: color-mix(in oklab, var(--zle) 5%, var(--tlo));
+  fill-opacity: 0.8;
+  stroke: var(--zle);
+  stroke-width: 1.5;
+  vector-effect: non-scaling-stroke;
 }
 .kreskowanie {
   stroke: var(--tekst-2);

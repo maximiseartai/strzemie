@@ -1,12 +1,13 @@
 /** Zamiana ruchu na zmianę projektu. Czyste funkcje: zawsze liczą od projektu sprzed gestu, więc błąd się nie sumuje. */
 import type { Obciazenie, Podpora, Projekt } from '@strzemie/silnik';
-import { zakresPodpory, zLiterami } from '../dane/edycja.ts';
+import { usun, ustawPodpore, ustawPrzegub, zakresPodpory, zakresPrzegubu } from '../dane/edycja.ts';
 import type { Rzut } from '../stan/kierunki.ts';
 
 /** Rzecz, którą można przesunąć wzdłuż belki. */
 export type Cel =
   | { co: 'obciazenie'; id: string; czesc: 'calosc' | 'poczatek' | 'koniec' }
   | { co: 'podpora'; id: string }
+  | { co: 'przegub'; id: string }
   /** Granica stref strzemion, numer od lewej wśród granic wewnątrz belki. */
   | { co: 'granica'; nr: number };
 
@@ -39,6 +40,7 @@ export function graniceStref(p: Projekt): number[] {
 /** Położenie punktu, za który trzymamy. null, gdy rzeczy już nie ma albo nie ma ona położenia (temperatura). */
 export function polozenie(p: Projekt, cel: Cel): number | null {
   if (cel.co === 'podpora') return p.belka.podpory.find((s) => s.id === cel.id)?.x ?? null;
+  if (cel.co === 'przegub') return p.belka.przeguby?.find((g) => g.id === cel.id)?.x ?? null;
   if (cel.co === 'granica') return graniceStref(p)[cel.nr] ?? null;
   const o = p.obciazenia.find((v) => v.id === cel.id);
   if (!o || o.rodzaj === 'temperatura') return null;
@@ -55,6 +57,7 @@ export function zakresPolozenia(p: Projekt, cel: Cel): { min: number; max: numbe
   const x = polozenie(p, cel);
   if (x === null) return { min: 0, max: L };
   if (cel.co === 'podpora') return zakresPodpory(p, cel.id);
+  if (cel.co === 'przegub') return zakresPrzegubu(p, cel.id);
   if (cel.co === 'granica') return miedzy([0, ...graniceStref(p), L], x, MIN_ODCINEK);
   const o = p.obciazenia.find((v) => v.id === cel.id)!;
   if (o.rodzaj === 'pojazd') return { min: -Math.max(...o.osie.map((os) => os.dx)), max: L };
@@ -76,9 +79,8 @@ export function ustawPolozenie(p: Projekt, cel: Cel, xNowe: number): Projekt {
   const { min, max } = zakresPolozenia(p, cel);
   const x = doMm(ogranicz(xNowe, min, max));
   if (x === doMm(stare)) return p;
-  if (cel.co === 'podpora') {
-    return { ...p, belka: { ...p.belka, podpory: p.belka.podpory.map((s) => (s.id === cel.id ? { ...s, x } : s)) } };
-  }
+  if (cel.co === 'podpora') return ustawPodpore(p, cel.id, x);
+  if (cel.co === 'przegub') return ustawPrzegub(p, cel.id, x);
   if (cel.co === 'granica') {
     // Sąsiednie strefy dzielą granicę, więc przesuwają się obie i nie powstaje przerwa bez strzemion.
     const strzemiona = p.zbrojenie.strzemiona.map((s) => ({
@@ -112,6 +114,7 @@ export function magnesy(p: Projekt, pomin: Cel | null): Magnes[] {
     }
   });
   wynik.push({ x: 0, opis: 'koniec belki' }, { x: p.belka.dlugosc, opis: 'koniec belki' });
+  for (const g of p.belka.przeguby ?? []) if (pomin?.co !== 'przegub' || pomin.id !== g.id) wynik.push({ x: g.x, opis: `przegub ${g.id}` });
   for (const o of p.obciazenia) {
     if (o.rodzaj === 'temperatura' || (pomin?.co === 'obciazenie' && pomin.id === o.id)) continue;
     if ('x1' in o) wynik.push({ x: o.x1, opis: `początek, ${o.nazwa}` }, { x: o.x2, opis: `koniec, ${o.nazwa}` });
@@ -221,8 +224,7 @@ export const usunObciazenie = (p: Projekt, id: string): Projekt => ({
 });
 
 /** Ostatniej podpory nie da się usunąć. */
-export const usunPodpore = (p: Projekt, id: string): Projekt =>
-  p.belka.podpory.length < 2 ? p : { ...p, belka: { ...p.belka, podpory: zLiterami(p.belka.podpory.filter((s) => s.id !== id)) } };
+export const usunZBelki = (p: Projekt, { co, id }: Extract<Cel, { co: 'podpora' | 'przegub' }>): Projekt => usun(p, { rodzaj: co, id });
 
 /** Kolejne punkty wymiarowania podczas ruchu: podpora z lewej, przesuwana rzecz, podpora z prawej. Bez podpory liczy się koniec belki. */
 export function punktyWymiarowania(p: Projekt, cel: Cel): number[] {

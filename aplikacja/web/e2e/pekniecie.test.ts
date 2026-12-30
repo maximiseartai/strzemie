@@ -86,8 +86,7 @@ test('belka utwierdzona w obu ścianach też pęka na oczach, zamiast zostawić 
   await otworzGrupe(page, 'Długość i podpory');
   for (const p of ['A', 'B']) {
     await page.getByRole('button', { name: new RegExp(`^Podpora ${p}, `) }).click();
-    await page.getByRole('combobox', { name: 'Rodzaj podpory' }).click();
-    await page.getByRole('option', { name: /^Utwierdzenie\s*Trzyma/ }).click();
+    await page.getByRole('group', { name: 'Rodzaj podpory' }).getByRole('button', { name: 'Utwierdzenie', exact: true }).click();
   }
   await zamknijGrupe(page);
   await otworzGrupe(page, 'Obciążenia');

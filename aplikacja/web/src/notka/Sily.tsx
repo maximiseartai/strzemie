@@ -50,7 +50,7 @@ const STANY: readonly StanReakcji[] = ['charakterystyczna', 'quasiStala', 'sgn']
 function Reakcje({ projekt, analiza }: { projekt: Projekt; analiza: Analiza }) {
   const wStanach = STANY.map((s) => reakcjePodpor(projekt, analiza, s));
   const obliczeniowe = wStanach.at(-1)!;
-  const wiersze = obliczeniowe.flatMap(({ podpora, zakres }, i) => skladoweReakcji(zakres).map((s) => ({
+  const wiersze = obliczeniowe.flatMap(({ podpora, zakres }, i) => skladoweReakcji({ podpora, zakres }).map((s) => ({
     s, podpora, zakresy: wStanach.map((r) => skrajne(r[i]!.zakres, s)),
   })));
   return (

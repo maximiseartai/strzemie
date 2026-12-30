@@ -6,7 +6,7 @@ import { type KeyboardEvent, type ReactNode, useCallback, useEffect, useId, useL
 import { Canvas } from '@react-three/fiber';
 import { Maximize, RotateCw } from 'lucide-react';
 import { Vector3 } from 'three';
-import { obrotBelki, type AnalizaPozarowa, type Model, type PolaStanu, type StanPrzekroju, type Tablica } from '@strzemie/silnik';
+import { obrotBelki, type AnalizaPozarowa, type Model, type PolaStanu, type StanPrzekroju, type Tablica, type UkladZmienny } from '@strzemie/silnik';
 import { zJednostka } from '../format.ts';
 import type { Pokaz } from '../stan/pokaz.ts';
 import { mniejRuchu, useZniszczenie } from '../stan/zniszczenie.ts';
@@ -23,8 +23,8 @@ import { NAZWA_MAPY, opisSkali, skalaBetonu, skalaPrzekroju, skalaStali } from '
 import { nowyMost, type Most } from './most.ts';
 import { DymekSceny, miejsceUchwytu, UchwytPrzekroju } from './Nakladki.tsx';
 import { rosnaceObciazenie, rozstawWyposazenie, wysokoscPodpor, type MiejsceEtykiety, type Wyposazenie } from './obciazenia.ts';
-import { miejsceObciazenia, napisPodpory, opisz, podsumowanie, type Kontekst } from './opis.ts';
-import { utworzPola } from './pola.ts';
+import { miejsceObciazenia, napisPodpory, napisPrzegubu, opisz, podsumowanie, type Kontekst } from './opis.ts';
+import { polaRuchu, utworzPola, WYCHYLENIE } from './pola.ts';
 import { polozenieElementu } from './przesuwanie.ts';
 import { rysyBelki, type Rysa } from './rysy.ts';
 import css from './scena.module.css';
@@ -79,6 +79,8 @@ export interface PropsBryly {
   onFokus?: (z: Zaznaczenie) => void;
   /** Przeciąganie obciążenia lub podpory. Bez tego propsa stoją w miejscu. */
   onPrzesun?: (z: Zaznaczenie, x: number, koniec: boolean) => void;
+  /** Klawisz G: nowy przegub w miejscu przekroju. */
+  onPrzegub?: ((x: number) => void) | undefined;
   /** Obracanie obciążenia wokół belki. Bez tego propsa zaznaczone obciążenie nie ma uchwytu. */
   onKat?: ((id: string, kat: number, koniec: 'nie' | 'tak' | 'odwolaj') => void) | undefined;
   /** Moment albo siła poprzeczna rysowane wprost na belce. */
@@ -89,6 +91,8 @@ export interface PropsBryly {
   dwaKierunki?: boolean;
   /** Obciążenia rosną razem z pokazem: długość strzałek i liczby przy nich są takie jak w tej chwili próby, a nie jak w projekcie. */
   rosnace?: boolean;
+  /** Belka, która nie stoi. Zamiast ugięcia pokazuje, dokąd pojedzie. */
+  mechanizm?: UkladZmienny | null;
   /** Pasek pod belką zamiast legendy. */
   pasek?: ReactNode;
   /** Prośba, żeby spojrzeć z tej strony. Po jej spełnieniu bryła woła `onSpojrzenie`. */
@@ -141,7 +145,7 @@ export function Bryla(props: PropsBryly) {
 function Obraz({
   model, pola, mapa, ogien = null, wytezenie = null, skalaUgiecia, skalaSkretu = 1, rysy: podaneRysy, pelny = false, pokaz = null, podloga: podanaPodloga, x, przeciety, przekroj,
   reakcje = BEZ_REAKCJI, wytrzymalosci, zaznaczenie = null,
-  onWskazX, onX, onWybor, onZaznacz, onFokus = nic, onPrzesun, onKat, wykres = null, wRuchu = false, dwaKierunki = false, rosnace = false, pasek, patrz = null, onSpojrzenie = nic, onLegenda, zRamka = onX !== undefined || onWybor !== undefined, zaslonieta = NIC_NIE_ZASLANIA, onUtrata,
+  onWskazX, onX, onWybor, onZaznacz, onFokus = nic, onPrzesun, onPrzegub, onKat, wykres = null, wRuchu = false, dwaKierunki = false, rosnace = false, mechanizm = null, pasek, patrz = null, onSpojrzenie = nic, onLegenda, zRamka = onX !== undefined || onWybor !== undefined, zaslonieta = NIC_NIE_ZASLANIA, onUtrata,
 }: PropsBryly & { onUtrata: () => void }) {
   const plotno = useRef<HTMLDivElement>(null);
   const idOpisu = useId();
@@ -177,8 +181,8 @@ function Obraz({
     const zrodlo = mapa === 'wytezenie' ? wytezenie : mapa === 'ugiecie' ? ugiecieWypadkowe(pola) : mapa === 'rysy' ? pola.rysa : null;
     const granica = mapa === 'wytezenie' ? 1 : (skala?.gora ?? 1);
     const udzial = zrodlo && zrodlo.map((v) => Math.abs(v) / granica);
-    return { dane: utworzPola(model, pola, udzial, daneWykresu), przekracza: udzial?.some((v) => v > 1) ?? false };
-  }, [model, pola, wytezenie, mapa, skala, daneWykresu]);
+    return { dane: mechanizm ? polaRuchu(model, mechanizm, WYCHYLENIE * podloga) : utworzPola(model, pola, udzial, daneWykresu), przekracza: udzial?.some((v) => v > 1) ?? false };
+  }, [model, pola, wytezenie, mapa, skala, daneWykresu, mechanizm, podloga]);
 
   const { zbrojenie, przekroj: ksztalt } = model.projekt;
   const { strzemiona, narysowane } = useMemo(() => {
@@ -256,6 +260,11 @@ function Obraz({
       else if (!mniejRuchu()) pokaz.graj();
       return;
     }
+    if (e.key.toLowerCase() === 'g' && onPrzegub) {
+      e.preventDefault();
+      onPrzegub(x);
+      return;
+    }
     const widok = WIDOKI_KAMERY.find((q) => q.klawisz === e.key);
     if (widok) {
       k.ustawWidok(widok.id);
@@ -295,7 +304,7 @@ function Obraz({
         >
           <Zawartosc
             most={most} zasoby={zasoby} model={model} dane={dane} strzemiona={narysowane} wyposazenie={wyposazenie} rosnaceObciazenie={wProbie} mapa={mapa} ogien={ogien}
-            skala={skalaUgiecia} skalaSkretu={skalaSkretu} rysy={rysy} pelny={pelny} pokaz={pokaz} podloga={podloga} x={x} przeciety={przeciety} przekroj={przeciety ? przekroj : null} wytrzymalosci={f} zRamka={zRamka} zaslonieta={zaslonieta}
+            skala={mechanizm ? 1 : skalaUgiecia} mechanizm={mechanizm !== null} skalaSkretu={skalaSkretu} rysy={rysy} pelny={pelny} pokaz={pokaz} podloga={podloga} x={x} przeciety={przeciety} przekroj={przeciety ? przekroj : null} wytrzymalosci={f} zRamka={zRamka} zaslonieta={zaslonieta}
             wykres={daneWykresu ? (dwaKierunki ? 'obie' : 'pion') : null} dwaKierunki={dwaKierunki}
           />
         </Canvas>
@@ -303,7 +312,7 @@ function Obraz({
       <p id={idOpisu} className="tylko-czytnik">
         {podsumowanie(kontekst)} {opisSkali(skalaUgiecia, skalaSkretu)}. Położenie rys jest schematyczne. Strzałki obracają belkę, plus i minus przybliżają, cyfry od 0 do 3 zmieniają widok.
       </p>
-      {wProbie ? <WartosciObciazen most={most} cel={cel} obciazenie={wProbie} /> : <Etykiety most={most} etykiety={etykiety} L={model.projekt.belka.dlugosc} onFokus={onFokus} onOtworz={(z) => onZaznacz?.(z)} onPrzesun={onPrzesun ?? null} onObroc={onKat ? obroc : null} wyniki={wyniki} uchwyt={() => (onX ? miejsceUchwytu(most, cel, x) : null)} />}
+      {wProbie ? <WartosciObciazen most={most} cel={cel} obciazenie={wProbie} /> : <Etykiety most={most} etykiety={etykiety} L={model.projekt.belka.dlugosc} onFokus={onFokus} onOtworz={(z) => onZaznacz?.(z)} onPrzesun={onPrzesun ?? null} onObroc={onKat ? obroc : null} wyniki={wyniki} uchwyt={() => (onX ? miejsceUchwytu(most, cel, x) : null)} zaslonieta={zaslonieta} />}
       {obracane && obciazenie ? (
         <UchwytKata
           key={obracane.id} most={most} cel={cel} obracane={obracane} kat={katObciazenia(obciazenie)} obrot={obrotBelki(model.projekt)} nazwa={obciazenie.nazwa || 'Obciążenie'}
@@ -365,7 +374,14 @@ function zlozEtykiety(
     const napis = (wskazana: boolean) => (wskazana && ciagniety ? `Podpora ${id}, x ${zJednostka(e.kx ?? 0, 'polozenie')}` : napisPodpory(id, reakcje));
     return zlozona(i, napis, [{ punkt: srodek, strona: 'na' }], `Podpora ${id}, położenie`, true);
   });
-  return [...obciazenia, ...podpory];
+  const przeguby = elementy.flatMap((e, i) => {
+    const g = e.zaznaczenie.rodzaj === 'przegub' ? projekt.belka.przeguby?.find((q) => q.id === e.zaznaczenie.id) : undefined;
+    if (!g) return [];
+    const najnizej = e.punkty.reduce((a, p) => (p.y < a.y ? p : a));
+    const napis = (wskazana: boolean) => (wskazana && ciagniety ? `Przegub ${g.id}, x ${zJednostka(g.x, 'polozenie')}` : napisPrzegubu(g));
+    return zlozona(i, napis, [{ punkt: new Vector3(g.x, Math.min(najnizej.y, 0), najnizej.z), strona: 'na' }], `Przegub ${g.id}, położenie`, true);
+  });
+  return [...obciazenia, ...podpory, ...przeguby];
 }
 
 /** Obrys wskazanych i zaznaczonych elementów. Osobno od reszty sceny, bo zmienia się przy każdym ruchu myszy. */
@@ -395,7 +411,7 @@ function istnieje(w: Wskazanie, { projekt }: Model): boolean {
     case 'pret': return w.nr < (projekt.zbrojenie.prety[w.grupa]?.liczba ?? 0);
     case 'strzemie': return w.strefa < projekt.zbrojenie.strzemiona.length;
     case 'beton': return w.x <= projekt.belka.dlugosc;
-    case 'element': return [...projekt.obciazenia, ...projekt.belka.podpory].some((q) => q.id === w.zaznaczenie.id);
+    case 'element': return polozenieElementu(projekt, w.zaznaczenie) !== null;
     default: return w satisfies never;
   }
 }
