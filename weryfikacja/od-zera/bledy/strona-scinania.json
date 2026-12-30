@@ -1,0 +1,170 @@
+{
+ "wersja": 1,
+ "nazwa": "Belka stropowa",
+ "belka": {
+  "dlugosc": 24.9,
+  "podpory": [
+   {
+    "id": "A",
+    "x": 0.0,
+    "rodzaj": "przegubowa",
+    "blokujeSkrecanie": true,
+    "szerokosc": 300,
+    "osiadanie": 0
+   },
+   {
+    "id": "B",
+    "x": 7.6,
+    "rodzaj": "przegubowa",
+    "blokujeSkrecanie": true,
+    "szerokosc": 300,
+    "osiadanie": 0
+   },
+   {
+    "id": "C",
+    "x": 13.7,
+    "rodzaj": "przegubowa",
+    "blokujeSkrecanie": true,
+    "szerokosc": 200,
+    "osiadanie": 0
+   },
+   {
+    "id": "D",
+    "x": 20.4,
+    "rodzaj": "przegubowa",
+    "blokujeSkrecanie": true,
+    "szerokosc": 200,
+    "osiadanie": 0
+   },
+   {
+    "id": "E",
+    "x": 24.9,
+    "rodzaj": "przegubowa",
+    "blokujeSkrecanie": true,
+    "szerokosc": 400,
+    "osiadanie": 0
+   }
+  ]
+ },
+ "przekroj": {
+  "ksztalt": "teowy",
+  "bw": 450,
+  "h": 550,
+  "bf": 850,
+  "hf": 80,
+  "polka": "gora"
+ },
+ "materialy": {
+  "beton": "C35/45",
+  "stalPodluzna": "B500B",
+  "stalStrzemion": "B500B",
+  "kruszywo": 16,
+  "ciezar": 25
+ },
+ "srodowisko": {
+  "ekspozycja": "XC1",
+  "wilgotnosc": 50,
+  "wiekObciazenia": 28
+ },
+ "zbrojenie": {
+  "otulina": 30,
+  "prety": [
+   {
+    "id": "d1",
+    "polozenie": "dol",
+    "warstwa": 1,
+    "liczba": 5,
+    "srednica": 12,
+    "odX": 0,
+    "doX": 24.9
+   },
+   {
+    "id": "g1",
+    "polozenie": "gora",
+    "warstwa": 1,
+    "liczba": 5,
+    "srednica": 20,
+    "odX": 0,
+    "doX": 24.9
+   }
+  ],
+  "strzemiona": [
+   {
+    "id": "s1",
+    "odX": 0,
+    "doX": 6.225,
+    "srednica": 6,
+    "ramiona": 2,
+    "rozstaw": 200
+   },
+   {
+    "id": "s2",
+    "odX": 6.225,
+    "doX": 18.675,
+    "srednica": 6,
+    "ramiona": 2,
+    "rozstaw": 300
+   },
+   {
+    "id": "s3",
+    "odX": 18.675,
+    "doX": 24.9,
+    "srednica": 6,
+    "ramiona": 2,
+    "rozstaw": 200
+   }
+  ],
+  "polki": null
+ },
+ "ciezarWlasny": true,
+ "obciazenia": [
+  {
+   "id": "g",
+   "nazwa": "g",
+   "dzialanie": "G",
+   "rodzaj": "liniowe",
+   "x1": 0,
+   "x2": 24.9,
+   "q1": 7.72,
+   "q2": 7.72,
+   "mimosrod": 0
+  },
+  {
+   "id": "q",
+   "nazwa": "q",
+   "dzialanie": "E",
+   "rodzaj": "liniowe",
+   "x1": 0,
+   "x2": 24.9,
+   "q1": 9.71,
+   "q2": 9.71,
+   "mimosrod": 0
+  },
+  {
+   "id": "P0",
+   "nazwa": "P0",
+   "dzialanie": "B",
+   "rodzaj": "sila",
+   "x": 2.86,
+   "P": 6.43,
+   "mimosrod": 0
+  }
+ ],
+ "parametry": {
+  "gammaC": 1.4,
+  "gammaS": 1.15,
+  "alfaCC": 1,
+  "alfaCT": 1,
+  "cotThetaMin": 1,
+  "cotThetaMax": 2,
+  "cotTheta": null,
+  "kombinacja": "6.10ab",
+  "gammaGsup": 1.35,
+  "gammaGinf": 1,
+  "gammaQ": 1.5,
+  "ksi": 0.85,
+  "szachownica": true,
+  "wMax": 0.3,
+  "ugiecieGraniczne": 250
+ }
+}

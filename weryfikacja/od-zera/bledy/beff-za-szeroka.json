@@ -1,0 +1,121 @@
+{
+ "wersja": 1,
+ "nazwa": "Belka stropowa",
+ "belka": {
+  "dlugosc": 4.0,
+  "podpory": [
+   {
+    "id": "A",
+    "x": 0,
+    "rodzaj": "przegubowa",
+    "blokujeSkrecanie": true,
+    "szerokosc": 250,
+    "osiadanie": 0
+   },
+   {
+    "id": "B",
+    "x": 4,
+    "rodzaj": "przegubowa",
+    "blokujeSkrecanie": true,
+    "szerokosc": 250,
+    "osiadanie": 0
+   }
+  ]
+ },
+ "przekroj": {
+  "ksztalt": "teowy",
+  "bw": 250,
+  "h": 400,
+  "bf": 3000,
+  "hf": 80,
+  "polka": "gora"
+ },
+ "materialy": {
+  "beton": "C30/37",
+  "stalPodluzna": "B500SP",
+  "stalStrzemion": "B500SP",
+  "kruszywo": 16,
+  "ciezar": 25
+ },
+ "srodowisko": {
+  "ekspozycja": "XC1",
+  "wilgotnosc": 50,
+  "wiekObciazenia": 28
+ },
+ "zbrojenie": {
+  "otulina": 25,
+  "prety": [
+   {
+    "id": "d",
+    "polozenie": "dol",
+    "warstwa": 1,
+    "liczba": 6,
+    "srednica": 25,
+    "odX": 0,
+    "doX": 4
+   },
+   {
+    "id": "g",
+    "polozenie": "gora",
+    "warstwa": 1,
+    "liczba": 2,
+    "srednica": 12,
+    "odX": 0,
+    "doX": 4
+   }
+  ],
+  "strzemiona": [
+   {
+    "id": "a",
+    "odX": 0,
+    "doX": 4,
+    "srednica": 10,
+    "ramiona": 2,
+    "rozstaw": 100
+   }
+  ],
+  "polki": null
+ },
+ "ciezarWlasny": true,
+ "obciazenia": [
+  {
+   "id": "g",
+   "nazwa": "g",
+   "dzialanie": "G",
+   "rodzaj": "liniowe",
+   "x1": 0,
+   "x2": 4,
+   "q1": 50,
+   "q2": 50,
+   "mimosrod": 0
+  },
+  {
+   "id": "q",
+   "nazwa": "q",
+   "dzialanie": "A",
+   "rodzaj": "liniowe",
+   "x1": 0,
+   "x2": 4,
+   "q1": 40,
+   "q2": 40,
+   "mimosrod": 0
+  }
+ ],
+ "parametry": {
+  "gammaC": 1.4,
+  "gammaS": 1.15,
+  "alfaCC": 1,
+  "alfaCT": 1,
+  "cotThetaMin": 1,
+  "cotThetaMax": 2,
+  "cotTheta": null,
+  "kombinacja": "6.10ab",
+  "gammaGsup": 1.35,
+  "gammaGinf": 1,
+  "gammaQ": 1.5,
+  "ksi": 0.85,
+  "szachownica": true,
+  "wMax": 0.3,
+  "ugiecieGraniczne": 250
+ }
+}
