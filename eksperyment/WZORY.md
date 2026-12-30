@@ -1,6 +1,6 @@
 # Skąd są wzory w kodzie A, B i C
 
-**Oznaczenia wstępne, do potwierdzenia przez autora pracy.** Plan (krok 7) każe oznaczyć wzory człowiekowi. Tę tabelę przygotował model językowy, porównując zamrożony kod z PN-EN 1992-1-1, więc przed użyciem w pracy trzeba sprawdzić każdy wiersz.
+Tabelę przygotował model językowy, porównując zamrożony kod z PN-EN 1992-1-1. Autor pracy zaakceptował oznaczenia 30.12.2026. Plan (krok 7) przewidywał, że wzory oznaczy człowiek.
 
 Trzy oznaczenia:
 

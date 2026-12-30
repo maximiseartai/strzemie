@@ -1,0 +1,1669 @@
+{
+  "data": "2026-12-30T17:25:01.966Z",
+  "silnik": "@strzemie/silnik 0.1.0",
+  "skroty": {
+    "plan": "3178f6154ae40e5a4adb9215319b6afd38f47539a72e513d0cc16c9957212405",
+    "zbiory": {
+      "pokazowy": "3008e46067a4c3f81b4615c7c0878259ab03911655076cb4e5c710605c7acbad",
+      "sprawdzajacy": "4f068fe6ea5cc168d76d9ad4aaae74f9487b66de5d2d15894638caa72e952d61",
+      "kalibracyjny": "d038da14bae7c9066aadb81fe30f0feb2639ffdcaae724ec4478c89fddaea244"
+    },
+    "polecenia": {
+      "A60": "044b8faea1c37d475bc9f9738a0e83eb7717a753523f7fb90c19b721eb25f2de",
+      "A120": "23f830eccd6b88efdd6b9ed0922b82dbec575bc047d9acee19c1f36225af9219"
+    }
+  },
+  "algorytmy": [
+    {
+      "wariant": "A60",
+      "proba": 3,
+      "runda": 3,
+      "kara": 2.545204679490091,
+      "autor": {
+        "model": "claude-opus-5-5",
+        "data": "2026-12-30T15:50:45.625Z",
+        "ustawienia": "claude -p --model claude-opus-5-5 --effort high --output-format json --tools \"\" --safe-mode --strict-mcp-config --disable-slash-commands --no-session-persistence --system-prompt \"Odpowiadasz na jedno polecenie. Nie masz narzędzi i nie możesz uruchamiać kodu.\"",
+        "polecenieSha256": "fde406f6395ad2f78debc5e20d3c55a61fda1102069e63fc207ef80c8c86916b"
+      },
+      "kod": "export function oblicz(b) {\n  const B = b.x1, H = b.x2, D = b.x3, F = b.x5, As = b.x6, A2 = b.x7, f = b.x10;\n  const M = b.x15 * 1e6;\n  const bh = B * H;\n  const bd = B * D;\n  const hd = H - D;\n  // fk = 0.18*fctm, Mcr = moment rysujący przyjęty w danych\n  const fk = 0.054 * Math.pow(F, 0.6667);\n  const Mcr = fk * bh * H;\n  // y1: zginanie, blok naprężeń, bez zbrojenia ściskanego\n  const BF = B * F;\n  const y1 = Math.max(As * (D - 312.8 * As / BF), 0) * 4.391e-4;\n  // y2: ścinanie, zmienny kąt krzyżulca (cot od 1 do 2)\n  const A = b.x8 * D * 3.913e-4;\n  const V = bd * F * (250 - F) * 1.5429e-6;\n  const m = Math.min(A, V / 2);\n  const y2 = Math.min(2 * A, Math.sqrt(m * (V - m)));\n  // y3: skręcanie\n  const t = Math.max(bh / (2 * (B + H)), 2 * Math.max(hd, b.x4));\n  const p = Math.max(B - t, 0);\n  const r = Math.max(H - t, 0);\n  const a = b.x8 / b.x9;\n  const l = 1000 * Math.min(As, A2) / (p + r);\n  const y3 = p * r * Math.max(Math.min(l, 2 * a, Math.sqrt(a * l)), 6.389 * t * fk) * 8.6956e-7;\n  // przekrój zarysowany z długotrwałym alfa_e ~ 1/fctm\n  const n = 8.64 / fk * As / bd;\n  const x = (Math.sqrt(n * (n + 2)) - n) * D;\n  const z = D - x / 3;\n  const hx = H - x;\n  const ss = M / (As * z);\n  // y4: szerokość rys (gałąź 1.3(h-x) przy dużym rozstawie prętów)\n  const ire = B * Math.min(7.5 * hd, hx) / As;\n  const cc = b.x13 + b.x11;\n  const g = cc + f / 2;\n  const w = 0.7854 * f * f;\n  const sr = (B - 2 * g) * w > 5 * g * (As - w) ? 6.5e-6 * hx : 1.7e-5 * cc + 2.833e-7 * f * ire;\n  const de = Math.max(ss - fk * (0.7407 * ire + 10), 0.6 * ss);\n  const cr = M > Mcr;\n  const y4 = cr ? Math.max(sr * de, 0) : 0;\n  // y5: ugięcie długotrwałe (pełzanie + skurcz, interpolacja zarysowania)\n  const rr = Mcr / M;\n  const kI = 5.512e-5 * (M / H + 32 * (As - A2)) / Mcr;\n  const kII = (ss / (D - x) + 135 / z) / ((1 + rr * rr) * (1.808e6 + 4.519e7 * A2 / bd));\n  const y5 = b.x14 * b.x14 * Math.max(cr ? kII : kI, 0);\n  return { y1, y2, y3, y4, y5 };\n}\n",
+      "kodSha256": "8603680394b73eb490d0a29add583bf07ba9783ffa897d99b260d4a9b706f587",
+      "k": {
+        "m_rd_knm": 0.9891736591863466,
+        "v_rd_kn": 0.9999576610051547,
+        "t_rd_knm": 0.9521440097997277,
+        "w_k_mm": 1.8921776647642998,
+        "f_mm": 1.2656717827117412
+      }
+    },
+    {
+      "wariant": "A120",
+      "proba": 2,
+      "runda": 2,
+      "kara": 2.6255462299804897,
+      "autor": {
+        "model": "claude-opus-5-5",
+        "data": "2026-12-30T15:23:39.584Z",
+        "ustawienia": "claude -p --model claude-opus-5-5 --effort high --output-format json --tools \"\" --safe-mode --strict-mcp-config --disable-slash-commands --no-session-persistence --system-prompt \"Odpowiadasz na jedno polecenie. Nie masz narzędzi i nie możesz uruchamiać kodu.\"",
+        "polecenieSha256": "1420fcb89a9689c713c85ed1d405b308e348f60ef47e38449f1d6b206359df02"
+      },
+      "kod": "export function oblicz(b) {\n  const B = b.x1, h = b.x2, d = b.x3, f = b.x5, As = b.x6, A2 = b.x7, M = b.x15, L = b.x14;\n  const ft = 3e-7 * f ** 0.6667, Bf = B * f, BH = B * h, a = h - d;\n  const Tm = As * 4.3478e-4;\n  const y1 = Math.max(Tm * (d - 7e5 * Tm / Bf), 0);\n  const r = Bf * Math.max(0.9857 - f / 253.6, 0) / b.x8;\n  const y2 = b.x8 * d * 3.913e-4 * Math.min(Math.sqrt(Math.max(r - 1, 1)), 2, r / 2);\n  const t = Math.max(BH / (2 * (B + h)), 2 * a);\n  const Bt = Math.max(B - t, 1), ht = Math.max(h - t, 1);\n  const as = 6.83e-4 * b.x11 * b.x11 / b.x12;\n  const al = 8.6956e-4 * Math.min(As, A2) / (Bt + ht);\n  const y3 = Math.max(ft * t, Math.min(Math.sqrt(as * al), 2 * as, al)) * Bt * ht;\n  const E = 2.179e-3 * f + 0.02923, ae = 1.92 / E;\n  const S = As + A2, Sd = As * d + A2 * b.x4, P = ae * S;\n  const x = (Math.sqrt(P * P + 2 * B * ae * Sd) - P) / B;\n  const dq = d - x / 3, I2 = ae * As * (d - x) * dq;\n  const W = BH * h, Mcr = 0.1755 * ft * W, cr = M > Mcr;\n  const ri = B * Math.min(7.5 * a, h - x) / As, ss = M / (As * dq);\n  const e = Math.max(ss - ft * (ri / 7.5 + 2.4), 0.6 * ss);\n  const y4 = cr ? Math.max(e * (17 * (b.x13 + b.x11) + 0.2833 * b.x10 * ri), 0) : 0;\n  const k1 = (M + 9.68e-5 * (Sd - S * h / 2)) / (0.0958 * W * h);\n  const k2 = (M + 1.1e-4 * (Sd - S * x)) / I2;\n  const zt = cr ? 1 - 0.83 * (Mcr / M) ** 2 : 0;\n  const y5 = Math.max(L * L * (k1 + zt * (k2 - k1)) / E, 0);\n  return { y1, y2, y3, y4, y5 };\n}\n",
+      "kodSha256": "c53084597f8e63ee7794454cf28c25eac1c7a307df122399af439fd977607b6c",
+      "k": {
+        "m_rd_knm": 0.9930155823161236,
+        "v_rd_kn": 0.9999784329808639,
+        "t_rd_knm": 0.9107307649483847,
+        "w_k_mm": 2.4190973531451836,
+        "f_mm": 1.0489128834118384
+      }
+    }
+  ],
+  "proby": [
+    {
+      "wariant": "A60",
+      "proba": 1,
+      "runda": 0,
+      "autor": {
+        "model": "claude-opus-5-5",
+        "data": "2026-12-30T14:42:17.821Z",
+        "ustawienia": "claude -p --model claude-opus-5-5 --effort high --output-format json --tools \"\" --safe-mode --strict-mcp-config --disable-slash-commands --no-session-persistence --system-prompt \"Odpowiadasz na jedno polecenie. Nie masz narzędzi i nie możesz uruchamiać kodu.\"",
+        "polecenieSha256": "044b8faea1c37d475bc9f9738a0e83eb7717a753523f7fb90c19b721eb25f2de"
+      },
+      "kara": null,
+      "wynik": {
+        "ok": false,
+        "bledy": [
+          "Kod ma 27 stałych liczbowych, a limit to 25."
+        ]
+      }
+    },
+    {
+      "wariant": "A60",
+      "proba": 1,
+      "runda": 1,
+      "autor": {
+        "model": "claude-opus-5-5",
+        "data": "2026-12-30T15:03:06.155Z",
+        "ustawienia": "claude -p --model claude-opus-5-5 --effort high --output-format json --tools \"\" --safe-mode --strict-mcp-config --disable-slash-commands --no-session-persistence --system-prompt \"Odpowiadasz na jedno polecenie. Nie masz narzędzi i nie możesz uruchamiać kodu.\"",
+        "polecenieSha256": "90ca9510c322a51ca9f2706545e4f9e874fa02cff12e59ce5e93eaf1c3d52e21"
+      },
+      "kara": 34.754469609639756,
+      "wynik": {
+        "ok": true,
+        "zlozonosc": {
+          "dzialania": 120,
+          "stale": 24,
+          "linie": 30
+        },
+        "kara": 34.754469609639756,
+        "wielkosci": {
+          "m_rd_knm": {
+            "kara": 2.4309972063598004,
+            "mape": 0.8103324021199332,
+            "p95": 3.533312630443919,
+            "niebezpieczneOPonad5": 3.5,
+            "najgorszeQ": 1.2579635436897145
+          },
+          "v_rd_kn": {
+            "kara": 0.038182600648149594,
+            "mape": 0.037794530635667956,
+            "p95": 0.0047158388736701085,
+            "niebezpieczneOPonad5": 0,
+            "najgorszeQ": 1
+          },
+          "t_rd_knm": {
+            "kara": 81.79389922672917,
+            "mape": 32.30293587549361,
+            "p95": 100.92115094214304,
+            "niebezpieczneOPonad5": 55.5,
+            "najgorszeQ": 3.770852504824177
+          },
+          "w_k_mm": {
+            "kara": 24.07483846554131,
+            "mape": 9.785714365400793,
+            "p95": 54.31132780493241,
+            "niebezpieczneOPonad5": 20.114942528735632,
+            "najgorszeQ": 0
+          },
+          "f_mm": {
+            "kara": 65.43443054892036,
+            "mape": 35.340668034953396,
+            "p95": 90.21380073138926,
+            "niebezpieczneOPonad5": 59,
+            "najgorszeQ": 0.4031779104094846
+          }
+        }
+      }
+    },
+    {
+      "wariant": "A60",
+      "proba": 1,
+      "runda": 2,
+      "autor": {
+        "model": "claude-opus-5-5",
+        "data": "2026-12-30T15:24:22.759Z",
+        "ustawienia": "claude -p --model claude-opus-5-5 --effort high --output-format json --tools \"\" --safe-mode --strict-mcp-config --disable-slash-commands --no-session-persistence --system-prompt \"Odpowiadasz na jedno polecenie. Nie masz narzędzi i nie możesz uruchamiać kodu.\"",
+        "polecenieSha256": "40da8b3315691c0581dc0ffff4df649dd52a6c67dc4f42731960236f7fe0da0c"
+      },
+      "kara": 34.75447275672883,
+      "wynik": {
+        "ok": true,
+        "zlozonosc": {
+          "dzialania": 117,
+          "stale": 23,
+          "linie": 30
+        },
+        "kara": 34.75447275672883,
+        "wielkosci": {
+          "m_rd_knm": {
+            "kara": 2.4310129418051822,
+            "mape": 0.8103376472683944,
+            "p95": 3.533315624405642,
+            "niebezpieczneOPonad5": 3.5,
+            "najgorszeQ": 1.2579638525071875
+          },
+          "v_rd_kn": {
+            "kara": 0.03818260064814975,
+            "mape": 0.037794530635668566,
+            "p95": 0.0047158388736701085,
+            "niebezpieczneOPonad5": 0,
+            "najgorszeQ": 1
+          },
+          "t_rd_knm": {
+            "kara": 81.79389922672917,
+            "mape": 32.30293587549361,
+            "p95": 100.92115094214304,
+            "niebezpieczneOPonad5": 55.5,
+            "najgorszeQ": 3.770852504824177
+          },
+          "w_k_mm": {
+            "kara": 24.07483846554131,
+            "mape": 9.785714365400793,
+            "p95": 54.31132780493241,
+            "niebezpieczneOPonad5": 20.114942528735632,
+            "najgorszeQ": 0
+          },
+          "f_mm": {
+            "kara": 65.43443054892036,
+            "mape": 35.340668034953396,
+            "p95": 90.21380073138926,
+            "niebezpieczneOPonad5": 59,
+            "najgorszeQ": 0.4031779104094846
+          }
+        }
+      }
+    },
+    {
+      "wariant": "A60",
+      "proba": 1,
+      "runda": 3,
+      "autor": {
+        "model": "claude-opus-5-5",
+        "data": "2026-12-30T15:44:55.313Z",
+        "ustawienia": "claude -p --model claude-opus-5-5 --effort high --output-format json --tools \"\" --safe-mode --strict-mcp-config --disable-slash-commands --no-session-persistence --system-prompt \"Odpowiadasz na jedno polecenie. Nie masz narzędzi i nie możesz uruchamiać kodu.\"",
+        "polecenieSha256": "ec59386eed61749a9811266509979e915fae74e41c6512ddd85eea027f91f60c"
+      },
+      "kara": 34.75447275672883,
+      "wynik": {
+        "ok": true,
+        "zlozonosc": {
+          "dzialania": 117,
+          "stale": 23,
+          "linie": 30
+        },
+        "kara": 34.75447275672883,
+        "wielkosci": {
+          "m_rd_knm": {
+            "kara": 2.4310129418051822,
+            "mape": 0.8103376472683944,
+            "p95": 3.533315624405642,
+            "niebezpieczneOPonad5": 3.5,
+            "najgorszeQ": 1.2579638525071875
+          },
+          "v_rd_kn": {
+            "kara": 0.03818260064814975,
+            "mape": 0.037794530635668566,
+            "p95": 0.0047158388736701085,
+            "niebezpieczneOPonad5": 0,
+            "najgorszeQ": 1
+          },
+          "t_rd_knm": {
+            "kara": 81.79389922672917,
+            "mape": 32.30293587549361,
+            "p95": 100.92115094214304,
+            "niebezpieczneOPonad5": 55.5,
+            "najgorszeQ": 3.770852504824177
+          },
+          "w_k_mm": {
+            "kara": 24.07483846554131,
+            "mape": 9.785714365400793,
+            "p95": 54.31132780493241,
+            "niebezpieczneOPonad5": 20.114942528735632,
+            "najgorszeQ": 0
+          },
+          "f_mm": {
+            "kara": 65.43443054892036,
+            "mape": 35.340668034953396,
+            "p95": 90.21380073138926,
+            "niebezpieczneOPonad5": 59,
+            "najgorszeQ": 0.4031779104094846
+          }
+        }
+      }
+    },
+    {
+      "wariant": "A60",
+      "proba": 2,
+      "runda": 0,
+      "autor": {
+        "model": "claude-opus-5-5",
+        "data": "2026-12-30T14:51:16.050Z",
+        "ustawienia": "claude -p --model claude-opus-5-5 --effort high --output-format json --tools \"\" --safe-mode --strict-mcp-config --disable-slash-commands --no-session-persistence --system-prompt \"Odpowiadasz na jedno polecenie. Nie masz narzędzi i nie możesz uruchamiać kodu.\"",
+        "polecenieSha256": "044b8faea1c37d475bc9f9738a0e83eb7717a753523f7fb90c19b721eb25f2de"
+      },
+      "kara": 11.900517540161685,
+      "wynik": {
+        "ok": true,
+        "zlozonosc": {
+          "dzialania": 115,
+          "stale": 25,
+          "linie": 32
+        },
+        "kara": 11.900517540161685,
+        "wielkosci": {
+          "m_rd_knm": {
+            "kara": 1.6145549713617122,
+            "mape": 1.4381671006134678,
+            "p95": 4.556775354188125,
+            "niebezpieczneOPonad5": 0,
+            "najgorszeQ": 1.0072377209964896
+          },
+          "v_rd_kn": {
+            "kara": 0.0383249507524725,
+            "mape": 0.037992376766219305,
+            "p95": 0.004754049032595908,
+            "niebezpieczneOPonad5": 0,
+            "najgorszeQ": 1
+          },
+          "t_rd_knm": {
+            "kara": 10.893447269047197,
+            "mape": 10.893144790943586,
+            "p95": 46.70703498232515,
+            "niebezpieczneOPonad5": 0,
+            "najgorszeQ": 1
+          },
+          "w_k_mm": {
+            "kara": 15.724487332628165,
+            "mape": 5.485439257959965,
+            "p95": 9.525950335124211,
+            "niebezpieczneOPonad5": 32.758620689655174,
+            "najgorszeQ": 0.3941874119888822
+          },
+          "f_mm": {
+            "kara": 31.23177317701888,
+            "mape": 15.48227050353702,
+            "p95": 32.257121932017405,
+            "niebezpieczneOPonad5": 52,
+            "najgorszeQ": 0.636236359138585
+          }
+        }
+      }
+    },
+    {
+      "wariant": "A60",
+      "proba": 2,
+      "runda": 1,
+      "autor": {
+        "model": "claude-opus-5-5",
+        "data": "2026-12-30T15:18:00.433Z",
+        "ustawienia": "claude -p --model claude-opus-5-5 --effort high --output-format json --tools \"\" --safe-mode --strict-mcp-config --disable-slash-commands --no-session-persistence --system-prompt \"Odpowiadasz na jedno polecenie. Nie masz narzędzi i nie możesz uruchamiać kodu.\"",
+        "polecenieSha256": "ac063bd29f28d03e3423fc921b20b2064a73f8c4ecee801f1071b1317131f135"
+      },
+      "kara": 13.344078603094028,
+      "wynik": {
+        "ok": true,
+        "zlozonosc": {
+          "dzialania": 117,
+          "stale": 24,
+          "linie": 33
+        },
+        "kara": 13.344078603094028,
+        "wielkosci": {
+          "m_rd_knm": {
+            "kara": 2.3770236352833267,
+            "mape": 0.7923412117611089,
+            "p95": 3.5331130260957355,
+            "niebezpieczneOPonad5": 4,
+            "najgorszeQ": 1.2458900357198166
+          },
+          "v_rd_kn": {
+            "kara": 0.03832495075247207,
+            "mape": 0.03799237676621775,
+            "p95": 0.004754049032595908,
+            "niebezpieczneOPonad5": 0,
+            "najgorszeQ": 1
+          },
+          "t_rd_knm": {
+            "kara": 14.984765245867674,
+            "mape": 11.884985330811935,
+            "p95": 46.70703498232515,
+            "niebezpieczneOPonad5": 12.5,
+            "najgorszeQ": 1.1653832755164424
+          },
+          "w_k_mm": {
+            "kara": 18.00457759533108,
+            "mape": 6.1562178574872295,
+            "p95": 10.669628248226125,
+            "niebezpieczneOPonad5": 44.827586206896555,
+            "najgorszeQ": 0.37815698836017286
+          },
+          "f_mm": {
+            "kara": 31.315701588235584,
+            "mape": 15.492770368334938,
+            "p95": 32.221915187142045,
+            "niebezpieczneOPonad5": 52.5,
+            "najgorszeQ": 0.6365241568418272
+          }
+        }
+      }
+    },
+    {
+      "wariant": "A60",
+      "proba": 2,
+      "runda": 2,
+      "autor": {
+        "model": "claude-opus-5-5",
+        "data": "2026-12-30T15:38:53.954Z",
+        "ustawienia": "claude -p --model claude-opus-5-5 --effort high --output-format json --tools \"\" --safe-mode --strict-mcp-config --disable-slash-commands --no-session-persistence --system-prompt \"Odpowiadasz na jedno polecenie. Nie masz narzędzi i nie możesz uruchamiać kodu.\"",
+        "polecenieSha256": "166d03dd7ccae227b7b76e8c53e3088412274dbd3c00175c9f805e955bb19577"
+      },
+      "kara": 13.344078603094028,
+      "wynik": {
+        "ok": true,
+        "zlozonosc": {
+          "dzialania": 118,
+          "stale": 24,
+          "linie": 33
+        },
+        "kara": 13.344078603094028,
+        "wielkosci": {
+          "m_rd_knm": {
+            "kara": 2.3770236352833267,
+            "mape": 0.7923412117611089,
+            "p95": 3.5331130260957355,
+            "niebezpieczneOPonad5": 4,
+            "najgorszeQ": 1.2458900357198166
+          },
+          "v_rd_kn": {
+            "kara": 0.03832495075247207,
+            "mape": 0.03799237676621775,
+            "p95": 0.004754049032595908,
+            "niebezpieczneOPonad5": 0,
+            "najgorszeQ": 1
+          },
+          "t_rd_knm": {
+            "kara": 14.984765245867674,
+            "mape": 11.884985330811935,
+            "p95": 46.70703498232515,
+            "niebezpieczneOPonad5": 12.5,
+            "najgorszeQ": 1.1653832755164424
+          },
+          "w_k_mm": {
+            "kara": 18.00457759533108,
+            "mape": 6.1562178574872295,
+            "p95": 10.669628248226125,
+            "niebezpieczneOPonad5": 44.827586206896555,
+            "najgorszeQ": 0.37815698836017286
+          },
+          "f_mm": {
+            "kara": 31.315701588235584,
+            "mape": 15.492770368334938,
+            "p95": 32.221915187142045,
+            "niebezpieczneOPonad5": 52.5,
+            "najgorszeQ": 0.6365241568418272
+          }
+        }
+      }
+    },
+    {
+      "wariant": "A60",
+      "proba": 2,
+      "runda": 3,
+      "autor": {
+        "model": "claude-opus-5-5",
+        "data": "2026-12-30T15:59:22.625Z",
+        "ustawienia": "claude -p --model claude-opus-5-5 --effort high --output-format json --tools \"\" --safe-mode --strict-mcp-config --disable-slash-commands --no-session-persistence --system-prompt \"Odpowiadasz na jedno polecenie. Nie masz narzędzi i nie możesz uruchamiać kodu.\"",
+        "polecenieSha256": "f14574478265599824ec9d46272fc2cf3f3ffd4a007ff1e1f2e9dd260b2c466d"
+      },
+      "kara": 13.344078603094028,
+      "wynik": {
+        "ok": true,
+        "zlozonosc": {
+          "dzialania": 118,
+          "stale": 24,
+          "linie": 33
+        },
+        "kara": 13.344078603094028,
+        "wielkosci": {
+          "m_rd_knm": {
+            "kara": 2.3770236352833267,
+            "mape": 0.7923412117611089,
+            "p95": 3.5331130260957355,
+            "niebezpieczneOPonad5": 4,
+            "najgorszeQ": 1.2458900357198166
+          },
+          "v_rd_kn": {
+            "kara": 0.03832495075247207,
+            "mape": 0.03799237676621775,
+            "p95": 0.004754049032595908,
+            "niebezpieczneOPonad5": 0,
+            "najgorszeQ": 1
+          },
+          "t_rd_knm": {
+            "kara": 14.984765245867674,
+            "mape": 11.884985330811935,
+            "p95": 46.70703498232515,
+            "niebezpieczneOPonad5": 12.5,
+            "najgorszeQ": 1.1653832755164424
+          },
+          "w_k_mm": {
+            "kara": 18.00457759533108,
+            "mape": 6.1562178574872295,
+            "p95": 10.669628248226125,
+            "niebezpieczneOPonad5": 44.827586206896555,
+            "najgorszeQ": 0.37815698836017286
+          },
+          "f_mm": {
+            "kara": 31.315701588235584,
+            "mape": 15.492770368334938,
+            "p95": 32.221915187142045,
+            "niebezpieczneOPonad5": 52.5,
+            "najgorszeQ": 0.6365241568418272
+          }
+        }
+      }
+    },
+    {
+      "wariant": "A60",
+      "proba": 3,
+      "runda": 0,
+      "autor": {
+        "model": "claude-opus-5-5",
+        "data": "2026-12-30T14:55:12.222Z",
+        "ustawienia": "claude -p --model claude-opus-5-5 --effort high --output-format json --tools \"\" --safe-mode --strict-mcp-config --disable-slash-commands --no-session-persistence --system-prompt \"Odpowiadasz na jedno polecenie. Nie masz narzędzi i nie możesz uruchamiać kodu.\"",
+        "polecenieSha256": "044b8faea1c37d475bc9f9738a0e83eb7717a753523f7fb90c19b721eb25f2de"
+      },
+      "kara": null,
+      "wynik": {
+        "ok": false,
+        "bledy": [
+          "Odpowiedź nie ma bloku kodu z `export function oblicz(b)`."
+        ]
+      }
+    },
+    {
+      "wariant": "A60",
+      "proba": 3,
+      "runda": 1,
+      "autor": {
+        "model": "claude-opus-5-5",
+        "data": "2026-12-30T15:12:17.830Z",
+        "ustawienia": "claude -p --model claude-opus-5-5 --effort high --output-format json --tools \"\" --safe-mode --strict-mcp-config --disable-slash-commands --no-session-persistence --system-prompt \"Odpowiadasz na jedno polecenie. Nie masz narzędzi i nie możesz uruchamiać kodu.\"",
+        "polecenieSha256": "3af871bcf6790907d46938a96f9c665fb2e567c0c64fad98b0107ab75470acff"
+      },
+      "kara": 8.936683363165969,
+      "wynik": {
+        "ok": true,
+        "zlozonosc": {
+          "dzialania": 116,
+          "stale": 25,
+          "linie": 35
+        },
+        "kara": 8.936683363165969,
+        "wielkosci": {
+          "m_rd_knm": {
+            "kara": 1.552892679426215,
+            "mape": 0.5750818975816401,
+            "p95": 2.398670294076366,
+            "niebezpieczneOPonad5": 2,
+            "najgorszeQ": 1.2082917644955304
+          },
+          "v_rd_kn": {
+            "kara": 0.03953689394020365,
+            "mape": 0.03811487779834555,
+            "p95": 0.004754049032595908,
+            "niebezpieczneOPonad5": 0,
+            "najgorszeQ": 1.0000541463414634
+          },
+          "t_rd_knm": {
+            "kara": 0.015485086330948916,
+            "mape": 0.0055387221711701295,
+            "p95": 0.013542398745847173,
+            "niebezpieczneOPonad5": 0,
+            "najgorszeQ": 1.000154730754895
+          },
+          "w_k_mm": {
+            "kara": 7.8503008092449775,
+            "mape": 3.3514817539217443,
+            "p95": 7.371867310752567,
+            "niebezpieczneOPonad5": 4.022988505747127,
+            "najgorszeQ": 0.40995436216928227
+          },
+          "f_mm": {
+            "kara": 35.225201346887495,
+            "mape": 30.89633256078911,
+            "p95": 100.14288294192042,
+            "niebezpieczneOPonad5": 17,
+            "najgorszeQ": 0.7200025472530994
+          }
+        }
+      }
+    },
+    {
+      "wariant": "A60",
+      "proba": 3,
+      "runda": 2,
+      "autor": {
+        "model": "claude-opus-5-5",
+        "data": "2026-12-30T15:32:55.687Z",
+        "ustawienia": "claude -p --model claude-opus-5-5 --effort high --output-format json --tools \"\" --safe-mode --strict-mcp-config --disable-slash-commands --no-session-persistence --system-prompt \"Odpowiadasz na jedno polecenie. Nie masz narzędzi i nie możesz uruchamiać kodu.\"",
+        "polecenieSha256": "90da8c925a20f2782e93e2c709c30fc92d5275bc5e5e6d656c7c135e1965372a"
+      },
+      "kara": 8.936683363165969,
+      "wynik": {
+        "ok": true,
+        "zlozonosc": {
+          "dzialania": 117,
+          "stale": 25,
+          "linie": 35
+        },
+        "kara": 8.936683363165969,
+        "wielkosci": {
+          "m_rd_knm": {
+            "kara": 1.552892679426215,
+            "mape": 0.5750818975816401,
+            "p95": 2.398670294076366,
+            "niebezpieczneOPonad5": 2,
+            "najgorszeQ": 1.2082917644955304
+          },
+          "v_rd_kn": {
+            "kara": 0.03953689394020365,
+            "mape": 0.03811487779834555,
+            "p95": 0.004754049032595908,
+            "niebezpieczneOPonad5": 0,
+            "najgorszeQ": 1.0000541463414634
+          },
+          "t_rd_knm": {
+            "kara": 0.015485086330948916,
+            "mape": 0.0055387221711701295,
+            "p95": 0.013542398745847173,
+            "niebezpieczneOPonad5": 0,
+            "najgorszeQ": 1.000154730754895
+          },
+          "w_k_mm": {
+            "kara": 7.8503008092449775,
+            "mape": 3.3514817539217443,
+            "p95": 7.371867310752567,
+            "niebezpieczneOPonad5": 4.022988505747127,
+            "najgorszeQ": 0.40995436216928227
+          },
+          "f_mm": {
+            "kara": 35.225201346887495,
+            "mape": 30.89633256078911,
+            "p95": 100.14288294192042,
+            "niebezpieczneOPonad5": 17,
+            "najgorszeQ": 0.7200025472530994
+          }
+        }
+      }
+    },
+    {
+      "wariant": "A60",
+      "proba": 3,
+      "runda": 3,
+      "autor": {
+        "model": "claude-opus-5-5",
+        "data": "2026-12-30T15:50:45.625Z",
+        "ustawienia": "claude -p --model claude-opus-5-5 --effort high --output-format json --tools \"\" --safe-mode --strict-mcp-config --disable-slash-commands --no-session-persistence --system-prompt \"Odpowiadasz na jedno polecenie. Nie masz narzędzi i nie możesz uruchamiać kodu.\"",
+        "polecenieSha256": "fde406f6395ad2f78debc5e20d3c55a61fda1102069e63fc207ef80c8c86916b"
+      },
+      "kara": 2.545204679490091,
+      "wynik": {
+        "ok": true,
+        "zlozonosc": {
+          "dzialania": 117,
+          "stale": 24,
+          "linie": 39
+        },
+        "kara": 2.545204679490091,
+        "wielkosci": {
+          "m_rd_knm": {
+            "kara": 2.909645520899416,
+            "mape": 1.576690045174959,
+            "p95": 6.775884357739182,
+            "niebezpieczneOPonad5": 1,
+            "najgorszeQ": 1.1313127630417148
+          },
+          "v_rd_kn": {
+            "kara": 0.03953689394020365,
+            "mape": 0.03811487779834555,
+            "p95": 0.004754049032595908,
+            "niebezpieczneOPonad5": 0,
+            "najgorszeQ": 1.0000541463414634
+          },
+          "t_rd_knm": {
+            "kara": 0.016852195114104518,
+            "mape": 0.0059944250988897,
+            "p95": 0.014681673009997454,
+            "niebezpieczneOPonad5": 0,
+            "najgorszeQ": 1.000166123717464
+          },
+          "w_k_mm": {
+            "kara": 2.466974370113163,
+            "mape": 1.7644361278458065,
+            "p95": 3.325949135729367,
+            "niebezpieczneOPonad5": 0.5747126436781609,
+            "najgorszeQ": 0.5449717550657911
+          },
+          "f_mm": {
+            "kara": 7.293014417383567,
+            "mape": 5.7844685039523895,
+            "p95": 22.3516936305709,
+            "niebezpieczneOPonad5": 4,
+            "najgorszeQ": 0.776483063694291
+          }
+        }
+      }
+    },
+    {
+      "wariant": "A60",
+      "proba": 4,
+      "runda": 0,
+      "autor": {
+        "model": "claude-opus-5-5",
+        "data": "2026-12-30T16:13:47.960Z",
+        "ustawienia": "claude -p --model claude-opus-5-5 --effort high --output-format json --tools \"\" --safe-mode --strict-mcp-config --disable-slash-commands --no-session-persistence --system-prompt \"Odpowiadasz na jedno polecenie. Nie masz narzędzi i nie możesz uruchamiać kodu.\"",
+        "polecenieSha256": "044b8faea1c37d475bc9f9738a0e83eb7717a753523f7fb90c19b721eb25f2de"
+      },
+      "kara": 37.37106322699682,
+      "wynik": {
+        "ok": true,
+        "zlozonosc": {
+          "dzialania": 118,
+          "stale": 25,
+          "linie": 35
+        },
+        "kara": 37.37106322699682,
+        "wielkosci": {
+          "m_rd_knm": {
+            "kara": 1.8084069947625923,
+            "mape": 0.8330312090669859,
+            "p95": 2.809507416384238,
+            "niebezpieczneOPonad5": 2.5,
+            "najgorszeQ": 1.2162928943266738
+          },
+          "v_rd_kn": {
+            "kara": 0.0387258929849754,
+            "mape": 0.03841524563059551,
+            "p95": 0.004821425329093465,
+            "niebezpieczneOPonad5": 0,
+            "najgorszeQ": 1
+          },
+          "t_rd_knm": {
+            "kara": 92.46153170390672,
+            "mape": 37.93826819198995,
+            "p95": 113.46480278711373,
+            "niebezpieczneOPonad5": 47.5,
+            "najgorszeQ": 4.187340339030094
+          },
+          "w_k_mm": {
+            "kara": 41.97247915747529,
+            "mape": 14.571367911084064,
+            "p95": 100,
+            "niebezpieczneOPonad5": 45.40229885057471,
+            "najgorszeQ": 0
+          },
+          "f_mm": {
+            "kara": 50.574172385854524,
+            "mape": 28.68772012514362,
+            "p95": 72.12818875076445,
+            "niebezpieczneOPonad5": 29.5,
+            "najgorszeQ": 0.25609293167624547
+          }
+        }
+      }
+    },
+    {
+      "wariant": "A60",
+      "proba": 4,
+      "runda": 1,
+      "autor": {
+        "model": "claude-opus-5-5",
+        "data": "2026-12-30T16:34:10.989Z",
+        "ustawienia": "claude -p --model claude-opus-5-5 --effort high --output-format json --tools \"\" --safe-mode --strict-mcp-config --disable-slash-commands --no-session-persistence --system-prompt \"Odpowiadasz na jedno polecenie. Nie masz narzędzi i nie możesz uruchamiać kodu.\"",
+        "polecenieSha256": "a4557ff75060f402362c4124633678624c233b3d2052bea684dfe2d448d48f67"
+      },
+      "kara": 37.37106322699682,
+      "wynik": {
+        "ok": true,
+        "zlozonosc": {
+          "dzialania": 118,
+          "stale": 25,
+          "linie": 35
+        },
+        "kara": 37.37106322699682,
+        "wielkosci": {
+          "m_rd_knm": {
+            "kara": 1.8084069947625923,
+            "mape": 0.8330312090669859,
+            "p95": 2.809507416384238,
+            "niebezpieczneOPonad5": 2.5,
+            "najgorszeQ": 1.2162928943266738
+          },
+          "v_rd_kn": {
+            "kara": 0.0387258929849754,
+            "mape": 0.03841524563059551,
+            "p95": 0.004821425329093465,
+            "niebezpieczneOPonad5": 0,
+            "najgorszeQ": 1
+          },
+          "t_rd_knm": {
+            "kara": 92.46153170390672,
+            "mape": 37.93826819198995,
+            "p95": 113.46480278711373,
+            "niebezpieczneOPonad5": 47.5,
+            "najgorszeQ": 4.187340339030094
+          },
+          "w_k_mm": {
+            "kara": 41.97247915747529,
+            "mape": 14.571367911084064,
+            "p95": 100,
+            "niebezpieczneOPonad5": 45.40229885057471,
+            "najgorszeQ": 0
+          },
+          "f_mm": {
+            "kara": 50.574172385854524,
+            "mape": 28.68772012514362,
+            "p95": 72.12818875076445,
+            "niebezpieczneOPonad5": 29.5,
+            "najgorszeQ": 0.25609293167624547
+          }
+        }
+      }
+    },
+    {
+      "wariant": "A60",
+      "proba": 4,
+      "runda": 2,
+      "autor": {
+        "model": "claude-opus-5-5",
+        "data": "2026-12-30T16:55:26.943Z",
+        "ustawienia": "claude -p --model claude-opus-5-5 --effort high --output-format json --tools \"\" --safe-mode --strict-mcp-config --disable-slash-commands --no-session-persistence --system-prompt \"Odpowiadasz na jedno polecenie. Nie masz narzędzi i nie możesz uruchamiać kodu.\"",
+        "polecenieSha256": "61c6b1c4930c1adbd9fdc4859d1c43b0b1d8bf45230ab82e8876e9ba3ccf2f58"
+      },
+      "kara": 37.37106322699682,
+      "wynik": {
+        "ok": true,
+        "zlozonosc": {
+          "dzialania": 117,
+          "stale": 24,
+          "linie": 35
+        },
+        "kara": 37.37106322699682,
+        "wielkosci": {
+          "m_rd_knm": {
+            "kara": 1.8084069947625923,
+            "mape": 0.8330312090669859,
+            "p95": 2.809507416384238,
+            "niebezpieczneOPonad5": 2.5,
+            "najgorszeQ": 1.2162928943266738
+          },
+          "v_rd_kn": {
+            "kara": 0.0387258929849754,
+            "mape": 0.03841524563059551,
+            "p95": 0.004821425329093465,
+            "niebezpieczneOPonad5": 0,
+            "najgorszeQ": 1
+          },
+          "t_rd_knm": {
+            "kara": 92.46153170390672,
+            "mape": 37.93826819198995,
+            "p95": 113.46480278711373,
+            "niebezpieczneOPonad5": 47.5,
+            "najgorszeQ": 4.187340339030094
+          },
+          "w_k_mm": {
+            "kara": 41.97247915747529,
+            "mape": 14.571367911084065,
+            "p95": 100,
+            "niebezpieczneOPonad5": 45.40229885057471,
+            "najgorszeQ": 0
+          },
+          "f_mm": {
+            "kara": 50.574172385854524,
+            "mape": 28.68772012514362,
+            "p95": 72.12818875076445,
+            "niebezpieczneOPonad5": 29.5,
+            "najgorszeQ": 0.25609293167624547
+          }
+        }
+      }
+    },
+    {
+      "wariant": "A60",
+      "proba": 4,
+      "runda": 3,
+      "autor": {
+        "model": "claude-opus-5-5",
+        "data": "2026-12-30T17:16:13.462Z",
+        "ustawienia": "claude -p --model claude-opus-5-5 --effort high --output-format json --tools \"\" --safe-mode --strict-mcp-config --disable-slash-commands --no-session-persistence --system-prompt \"Odpowiadasz na jedno polecenie. Nie masz narzędzi i nie możesz uruchamiać kodu.\"",
+        "polecenieSha256": "7af2d665d78396e811aae45da2d579da84b83ce7664c19cf341404dfa1ea4c16"
+      },
+      "kara": null,
+      "wynik": {
+        "ok": false,
+        "bledy": [
+          "Kod ma 121 działań, a limit to 120."
+        ]
+      }
+    },
+    {
+      "wariant": "A60",
+      "proba": 5,
+      "runda": 0,
+      "autor": {
+        "model": "claude-opus-5-5",
+        "data": "2026-12-30T16:23:52.793Z",
+        "ustawienia": "claude -p --model claude-opus-5-5 --effort high --output-format json --tools \"\" --safe-mode --strict-mcp-config --disable-slash-commands --no-session-persistence --system-prompt \"Odpowiadasz na jedno polecenie. Nie masz narzędzi i nie możesz uruchamiać kodu.\"",
+        "polecenieSha256": "044b8faea1c37d475bc9f9738a0e83eb7717a753523f7fb90c19b721eb25f2de"
+      },
+      "kara": null,
+      "wynik": {
+        "ok": false,
+        "bledy": [
+          "Kod ma 28 stałych liczbowych, a limit to 25."
+        ]
+      }
+    },
+    {
+      "wariant": "A60",
+      "proba": 5,
+      "runda": 1,
+      "autor": {
+        "model": "claude-opus-5-5",
+        "data": "2026-12-30T16:44:59.805Z",
+        "ustawienia": "claude -p --model claude-opus-5-5 --effort high --output-format json --tools \"\" --safe-mode --strict-mcp-config --disable-slash-commands --no-session-persistence --system-prompt \"Odpowiadasz na jedno polecenie. Nie masz narzędzi i nie możesz uruchamiać kodu.\"",
+        "polecenieSha256": "d2857bbe6f292ccb91831f5b362e9d737dc69dbe3b3e1b9c956c91aeb416d19d"
+      },
+      "kara": null,
+      "wynik": {
+        "ok": false,
+        "bledy": [
+          "Kod ma 122 działań, a limit to 120.",
+          "Kod ma 28 stałych liczbowych, a limit to 25."
+        ]
+      }
+    },
+    {
+      "wariant": "A60",
+      "proba": 5,
+      "runda": 2,
+      "autor": {
+        "model": "claude-opus-5-5",
+        "data": "2026-12-30T17:05:43.292Z",
+        "ustawienia": "claude -p --model claude-opus-5-5 --effort high --output-format json --tools \"\" --safe-mode --strict-mcp-config --disable-slash-commands --no-session-persistence --system-prompt \"Odpowiadasz na jedno polecenie. Nie masz narzędzi i nie możesz uruchamiać kodu.\"",
+        "polecenieSha256": "37c2ff8d4dd487f990813d22e2c86e89a618552842ddb7e2b777cd3e1967170c"
+      },
+      "kara": null,
+      "wynik": {
+        "ok": false,
+        "bledy": [
+          "Kod ma 122 działań, a limit to 120.",
+          "Kod ma 28 stałych liczbowych, a limit to 25."
+        ]
+      }
+    },
+    {
+      "wariant": "A120",
+      "proba": 1,
+      "runda": 0,
+      "autor": {
+        "model": "claude-opus-5-5",
+        "data": "2026-12-30T14:36:13.488Z",
+        "ustawienia": "claude -p --model claude-opus-5-5 --effort high --output-format json --tools \"\" --safe-mode --strict-mcp-config --disable-slash-commands --no-session-persistence --system-prompt \"Odpowiadasz na jedno polecenie. Nie masz narzędzi i nie możesz uruchamiać kodu.\"",
+        "polecenieSha256": "23f830eccd6b88efdd6b9ed0922b82dbec575bc047d9acee19c1f36225af9219"
+      },
+      "kara": 71.98717720908091,
+      "wynik": {
+        "ok": true,
+        "zlozonosc": {
+          "dzialania": 51,
+          "stale": 17,
+          "linie": 21
+        },
+        "kara": 71.98717720908091,
+        "wielkosci": {
+          "m_rd_knm": {
+            "kara": 5.750108696000114,
+            "mape": 4.544516192569179,
+            "p95": 15.510081400137777,
+            "niebezpieczneOPonad5": 2,
+            "najgorszeQ": 1.3203344133969916
+          },
+          "v_rd_kn": {
+            "kara": 9.41390567593596,
+            "mape": 6.997047786236943,
+            "p95": 33.35945714774476,
+            "niebezpieczneOPonad5": 7.5,
+            "najgorszeQ": 1.361911936137039
+          },
+          "t_rd_knm": {
+            "kara": 178.80847943818276,
+            "mape": 62.076231909525866,
+            "p95": 158.80937350511263,
+            "niebezpieczneOPonad5": 78,
+            "najgorszeQ": 3.66151998996211
+          },
+          "w_k_mm": {
+            "kara": 48.25218807808291,
+            "mape": 36.66523249311213,
+            "p95": 101.00502512562817,
+            "niebezpieczneOPonad5": 26.436781609195403,
+            "najgorszeQ": 0.30867600044096566
+          },
+          "f_mm": {
+            "kara": 117.71120415720283,
+            "mape": 91.47150564169573,
+            "p95": 423.7631138743135,
+            "niebezpieczneOPonad5": 55,
+            "najgorszeQ": 0.5191541380312292
+          }
+        }
+      }
+    },
+    {
+      "wariant": "A120",
+      "proba": 1,
+      "runda": 1,
+      "autor": {
+        "model": "claude-opus-5-5",
+        "data": "2026-12-30T14:57:15.865Z",
+        "ustawienia": "claude -p --model claude-opus-5-5 --effort high --output-format json --tools \"\" --safe-mode --strict-mcp-config --disable-slash-commands --no-session-persistence --system-prompt \"Odpowiadasz na jedno polecenie. Nie masz narzędzi i nie możesz uruchamiać kodu.\"",
+        "polecenieSha256": "fcf8e841e2f3182ff774d4993a95c061c8e75e97b82777d4edc2db39e360f2b4"
+      },
+      "kara": 71.82511976129317,
+      "wynik": {
+        "ok": true,
+        "zlozonosc": {
+          "dzialania": 76,
+          "stale": 20,
+          "linie": 31
+        },
+        "kara": 71.82511976129317,
+        "wielkosci": {
+          "m_rd_knm": {
+            "kara": 4.939821457061362,
+            "mape": 3.0723771880988373,
+            "p95": 9.651328641231927,
+            "niebezpieczneOPonad5": 3.5,
+            "najgorszeQ": 1.366804261944718
+          },
+          "v_rd_kn": {
+            "kara": 9.41390567593596,
+            "mape": 6.997047786236943,
+            "p95": 33.35945714774476,
+            "niebezpieczneOPonad5": 7.5,
+            "najgorszeQ": 1.361911936137039
+          },
+          "t_rd_knm": {
+            "kara": 178.80847943818276,
+            "mape": 62.076231909525866,
+            "p95": 158.80937350511263,
+            "niebezpieczneOPonad5": 78,
+            "najgorszeQ": 3.66151998996211
+          },
+          "w_k_mm": {
+            "kara": 48.25218807808291,
+            "mape": 36.66523249311213,
+            "p95": 101.00502512562817,
+            "niebezpieczneOPonad5": 26.436781609195403,
+            "najgorszeQ": 0.30867600044096566
+          },
+          "f_mm": {
+            "kara": 117.71120415720283,
+            "mape": 91.47150564169573,
+            "p95": 423.7631138743135,
+            "niebezpieczneOPonad5": 55,
+            "najgorszeQ": 0.5191541380312292
+          }
+        }
+      }
+    },
+    {
+      "wariant": "A120",
+      "proba": 1,
+      "runda": 2,
+      "autor": {
+        "model": "claude-opus-5-5",
+        "data": "2026-12-30T15:32:00.610Z",
+        "ustawienia": "claude -p --model claude-opus-5-5 --effort high --output-format json --tools \"\" --safe-mode --strict-mcp-config --disable-slash-commands --no-session-persistence --system-prompt \"Odpowiadasz na jedno polecenie. Nie masz narzędzi i nie możesz uruchamiać kodu.\"",
+        "polecenieSha256": "92c5af26757ad4e28589263b33bff0ab9ce5bb33896165bf1dd838b7cb94d080"
+      },
+      "kara": 11.09643650388234,
+      "wynik": {
+        "ok": true,
+        "zlozonosc": {
+          "dzialania": 118,
+          "stale": 25,
+          "linie": 30
+        },
+        "kara": 11.09643650388234,
+        "wielkosci": {
+          "m_rd_knm": {
+            "kara": 2.4309972063597987,
+            "mape": 0.8103324021199326,
+            "p95": 3.533312630443919,
+            "niebezpieczneOPonad5": 3.5,
+            "najgorszeQ": 1.2579635436897147
+          },
+          "v_rd_kn": {
+            "kara": 0.03820699006585725,
+            "mape": 0.038015734801171375,
+            "p95": 0.004049023399732565,
+            "niebezpieczneOPonad5": 0,
+            "najgorszeQ": 1
+          },
+          "t_rd_knm": {
+            "kara": 19.922710529152692,
+            "mape": 12.42554484530079,
+            "p95": 41.545572315465826,
+            "niebezpieczneOPonad5": 33,
+            "najgorszeQ": 1.2342986456041667
+          },
+          "w_k_mm": {
+            "kara": 9.475980699505254,
+            "mape": 5.723711321072255,
+            "p95": 22.224617695767968,
+            "niebezpieczneOPonad5": 4.022988505747127,
+            "najgorszeQ": 0.41079054189357156
+          },
+          "f_mm": {
+            "kara": 23.6142870943281,
+            "mape": 12.712146755402777,
+            "p95": 32.89537946776754,
+            "niebezpieczneOPonad5": 35,
+            "najgorszeQ": 0.6330007796462687
+          }
+        }
+      }
+    },
+    {
+      "wariant": "A120",
+      "proba": 1,
+      "runda": 3,
+      "autor": {
+        "model": "claude-opus-5-5",
+        "data": "2026-12-30T15:52:34.043Z",
+        "ustawienia": "claude -p --model claude-opus-5-5 --effort high --output-format json --tools \"\" --safe-mode --strict-mcp-config --disable-slash-commands --no-session-persistence --system-prompt \"Odpowiadasz na jedno polecenie. Nie masz narzędzi i nie możesz uruchamiać kodu.\"",
+        "polecenieSha256": "1a8a46c96e7bf1b966fd7528db4c2dc5a713901932af529bd7f240edc1067322"
+      },
+      "kara": 11.09643650388234,
+      "wynik": {
+        "ok": true,
+        "zlozonosc": {
+          "dzialania": 118,
+          "stale": 25,
+          "linie": 30
+        },
+        "kara": 11.09643650388234,
+        "wielkosci": {
+          "m_rd_knm": {
+            "kara": 2.4309972063597987,
+            "mape": 0.8103324021199326,
+            "p95": 3.533312630443919,
+            "niebezpieczneOPonad5": 3.5,
+            "najgorszeQ": 1.2579635436897147
+          },
+          "v_rd_kn": {
+            "kara": 0.03820699006585725,
+            "mape": 0.038015734801171375,
+            "p95": 0.004049023399732565,
+            "niebezpieczneOPonad5": 0,
+            "najgorszeQ": 1
+          },
+          "t_rd_knm": {
+            "kara": 19.922710529152692,
+            "mape": 12.42554484530079,
+            "p95": 41.545572315465826,
+            "niebezpieczneOPonad5": 33,
+            "najgorszeQ": 1.2342986456041667
+          },
+          "w_k_mm": {
+            "kara": 9.475980699505254,
+            "mape": 5.723711321072255,
+            "p95": 22.224617695767968,
+            "niebezpieczneOPonad5": 4.022988505747127,
+            "najgorszeQ": 0.41079054189357156
+          },
+          "f_mm": {
+            "kara": 23.6142870943281,
+            "mape": 12.712146755402777,
+            "p95": 32.89537946776754,
+            "niebezpieczneOPonad5": 35,
+            "najgorszeQ": 0.6330007796462687
+          }
+        }
+      }
+    },
+    {
+      "wariant": "A120",
+      "proba": 2,
+      "runda": 0,
+      "autor": {
+        "model": "claude-opus-5-5",
+        "data": "2026-12-30T14:43:30.185Z",
+        "ustawienia": "claude -p --model claude-opus-5-5 --effort high --output-format json --tools \"\" --safe-mode --strict-mcp-config --disable-slash-commands --no-session-persistence --system-prompt \"Odpowiadasz na jedno polecenie. Nie masz narzędzi i nie możesz uruchamiać kodu.\"",
+        "polecenieSha256": "23f830eccd6b88efdd6b9ed0922b82dbec575bc047d9acee19c1f36225af9219"
+      },
+      "kara": null,
+      "wynik": {
+        "ok": false,
+        "bledy": [
+          "Kod ma 27 stałych liczbowych, a limit to 25."
+        ]
+      }
+    },
+    {
+      "wariant": "A120",
+      "proba": 2,
+      "runda": 1,
+      "autor": {
+        "model": "claude-opus-5-5",
+        "data": "2026-12-30T15:03:48.725Z",
+        "ustawienia": "claude -p --model claude-opus-5-5 --effort high --output-format json --tools \"\" --safe-mode --strict-mcp-config --disable-slash-commands --no-session-persistence --system-prompt \"Odpowiadasz na jedno polecenie. Nie masz narzędzi i nie możesz uruchamiać kodu.\"",
+        "polecenieSha256": "1420fcb89a9689c713c85ed1d405b308e348f60ef47e38449f1d6b206359df02"
+      },
+      "kara": null,
+      "wynik": {
+        "ok": false,
+        "bledy": [
+          "Kod ma 27 stałych liczbowych, a limit to 25."
+        ]
+      }
+    },
+    {
+      "wariant": "A120",
+      "proba": 2,
+      "runda": 2,
+      "autor": {
+        "model": "claude-opus-5-5",
+        "data": "2026-12-30T15:23:39.584Z",
+        "ustawienia": "claude -p --model claude-opus-5-5 --effort high --output-format json --tools \"\" --safe-mode --strict-mcp-config --disable-slash-commands --no-session-persistence --system-prompt \"Odpowiadasz na jedno polecenie. Nie masz narzędzi i nie możesz uruchamiać kodu.\"",
+        "polecenieSha256": "1420fcb89a9689c713c85ed1d405b308e348f60ef47e38449f1d6b206359df02"
+      },
+      "kara": 2.6255462299804897,
+      "wynik": {
+        "ok": true,
+        "zlozonosc": {
+          "dzialania": 118,
+          "stale": 24,
+          "linie": 26
+        },
+        "kara": 2.6255462299804897,
+        "wielkosci": {
+          "m_rd_knm": {
+            "kara": 1.8535390311240354,
+            "mape": 1.416779084186455,
+            "p95": 6.994311586616108,
+            "niebezpieczneOPonad5": 1,
+            "najgorszeQ": 1.1356697243825198
+          },
+          "v_rd_kn": {
+            "kara": 0.03880346818251751,
+            "mape": 0.0384928208281376,
+            "p95": 0.004827168170395968,
+            "niebezpieczneOPonad5": 0,
+            "najgorszeQ": 1
+          },
+          "t_rd_knm": {
+            "kara": 0.7875843327445992,
+            "mape": 0.26263086766414184,
+            "p95": 2.2778827706687377,
+            "niebezpieczneOPonad5": 1,
+            "najgorszeQ": 1.071278475525014
+          },
+          "w_k_mm": {
+            "kara": 6.455768090743846,
+            "mape": 2.546394366421841,
+            "p95": 3.875522142713428,
+            "niebezpieczneOPonad5": 4.022988505747127,
+            "najgorszeQ": 0.41655193202143104
+          },
+          "f_mm": {
+            "kara": 3.9920362271074508,
+            "mape": 3.214717783792629,
+            "p95": 6.959047596501966,
+            "niebezpieczneOPonad5": 0.5,
+            "najgorszeQ": 0.7912793922136534
+          }
+        }
+      }
+    },
+    {
+      "wariant": "A120",
+      "proba": 2,
+      "runda": 3,
+      "autor": {
+        "model": "claude-opus-5-5",
+        "data": "2026-12-30T15:37:26.200Z",
+        "ustawienia": "claude -p --model claude-opus-5-5 --effort high --output-format json --tools \"\" --safe-mode --strict-mcp-config --disable-slash-commands --no-session-persistence --system-prompt \"Odpowiadasz na jedno polecenie. Nie masz narzędzi i nie możesz uruchamiać kodu.\"",
+        "polecenieSha256": "4764287a9231b80a5428b8a8d30dafb7f0cf7df53fb1b2949b60e80af63b1708"
+      },
+      "kara": 4.618776357337492,
+      "wynik": {
+        "ok": true,
+        "zlozonosc": {
+          "dzialania": 118,
+          "stale": 25,
+          "linie": 30
+        },
+        "kara": 4.618776357337492,
+        "wielkosci": {
+          "m_rd_knm": {
+            "kara": 1.5342883996285073,
+            "mape": 1.356116166282747,
+            "p95": 4.556775354188125,
+            "niebezpieczneOPonad5": 0,
+            "najgorszeQ": 1.0072377209964896
+          },
+          "v_rd_kn": {
+            "kara": 0.03880346818251751,
+            "mape": 0.0384928208281376,
+            "p95": 0.004827168170395968,
+            "niebezpieczneOPonad5": 0,
+            "najgorszeQ": 1
+          },
+          "t_rd_knm": {
+            "kara": 10.896328648530346,
+            "mape": 10.893177138655398,
+            "p95": 46.70517876082306,
+            "niebezpieczneOPonad5": 0,
+            "najgorszeQ": 1.0001093132332566
+          },
+          "w_k_mm": {
+            "kara": 6.4532336966854205,
+            "mape": 2.5475881708744383,
+            "p95": 3.872188253420872,
+            "niebezpieczneOPonad5": 4.022988505747127,
+            "najgorszeQ": 0.4165814311731437
+          },
+          "f_mm": {
+            "kara": 4.171227573660666,
+            "mape": 3.2912316613569272,
+            "p95": 7.023345852073626,
+            "niebezpieczneOPonad5": 0.5,
+            "najgorszeQ": 0.6688976482008342
+          }
+        }
+      }
+    },
+    {
+      "wariant": "A120",
+      "proba": 3,
+      "runda": 0,
+      "autor": {
+        "model": "claude-opus-5-5",
+        "data": "2026-12-30T16:08:25.945Z",
+        "ustawienia": "claude -p --model claude-opus-5-5 --effort high --output-format json --tools \"\" --safe-mode --strict-mcp-config --disable-slash-commands --no-session-persistence --system-prompt \"Odpowiadasz na jedno polecenie. Nie masz narzędzi i nie możesz uruchamiać kodu.\"",
+        "polecenieSha256": "23f830eccd6b88efdd6b9ed0922b82dbec575bc047d9acee19c1f36225af9219"
+      },
+      "kara": null,
+      "wynik": {
+        "ok": false,
+        "bledy": [
+          "Kod ma 26 stałych liczbowych, a limit to 25."
+        ]
+      }
+    },
+    {
+      "wariant": "A120",
+      "proba": 3,
+      "runda": 1,
+      "autor": {
+        "model": "claude-opus-5-5",
+        "data": "2026-12-30T16:29:02.661Z",
+        "ustawienia": "claude -p --model claude-opus-5-5 --effort high --output-format json --tools \"\" --safe-mode --strict-mcp-config --disable-slash-commands --no-session-persistence --system-prompt \"Odpowiadasz na jedno polecenie. Nie masz narzędzi i nie możesz uruchamiać kodu.\"",
+        "polecenieSha256": "045ba7f37459b806a8a41e7057adb6fbb9e05dfd9758c45ee9109e0984b7fbe7"
+      },
+      "kara": 12.155816974048436,
+      "wynik": {
+        "ok": true,
+        "zlozonosc": {
+          "dzialania": 114,
+          "stale": 25,
+          "linie": 38
+        },
+        "kara": 12.155816974048436,
+        "wielkosci": {
+          "m_rd_knm": {
+            "kara": 1.706302724540121,
+            "mape": 1.4657349606595926,
+            "p95": 7.693051699061337,
+            "niebezpieczneOPonad5": 1,
+            "najgorszeQ": 1.1201825623212858
+          },
+          "v_rd_kn": {
+            "kara": 0.03852904979323394,
+            "mape": 0.03762291374683219,
+            "p95": 0.004204746186931008,
+            "niebezpieczneOPonad5": 0,
+            "najgorszeQ": 1
+          },
+          "t_rd_knm": {
+            "kara": 14.988903867068474,
+            "mape": 11.885618461725095,
+            "p95": 46.70517876082306,
+            "niebezpieczneOPonad5": 12.5,
+            "najgorszeQ": 1.1654235766015983
+          },
+          "w_k_mm": {
+            "kara": 10.175850302959738,
+            "mape": 5.016333268691372,
+            "p95": 13.029718425359182,
+            "niebezpieczneOPonad5": 16.091954022988507,
+            "najgorszeQ": 0.6281952582814141
+          },
+          "f_mm": {
+            "kara": 33.86949892588061,
+            "mape": 32.68734119594123,
+            "p95": 69.3050485705179,
+            "niebezpieczneOPonad5": 5,
+            "najgorszeQ": 0.8254032257052303
+          }
+        }
+      }
+    },
+    {
+      "wariant": "A120",
+      "proba": 3,
+      "runda": 2,
+      "autor": {
+        "model": "claude-opus-5-5",
+        "data": "2026-12-30T16:49:42.362Z",
+        "ustawienia": "claude -p --model claude-opus-5-5 --effort high --output-format json --tools \"\" --safe-mode --strict-mcp-config --disable-slash-commands --no-session-persistence --system-prompt \"Odpowiadasz na jedno polecenie. Nie masz narzędzi i nie możesz uruchamiać kodu.\"",
+        "polecenieSha256": "f75c8886e8d13e8758ad662da2463b04a62ea683f2cea6ddcb3b4358e47a5445"
+      },
+      "kara": 12.155816974048436,
+      "wynik": {
+        "ok": true,
+        "zlozonosc": {
+          "dzialania": 114,
+          "stale": 25,
+          "linie": 38
+        },
+        "kara": 12.155816974048436,
+        "wielkosci": {
+          "m_rd_knm": {
+            "kara": 1.706302724540121,
+            "mape": 1.4657349606595926,
+            "p95": 7.693051699061337,
+            "niebezpieczneOPonad5": 1,
+            "najgorszeQ": 1.1201825623212858
+          },
+          "v_rd_kn": {
+            "kara": 0.03852904979323394,
+            "mape": 0.03762291374683219,
+            "p95": 0.004204746186931008,
+            "niebezpieczneOPonad5": 0,
+            "najgorszeQ": 1
+          },
+          "t_rd_knm": {
+            "kara": 14.988903867068474,
+            "mape": 11.885618461725095,
+            "p95": 46.70517876082306,
+            "niebezpieczneOPonad5": 12.5,
+            "najgorszeQ": 1.1654235766015983
+          },
+          "w_k_mm": {
+            "kara": 10.175850302959738,
+            "mape": 5.016333268691372,
+            "p95": 13.029718425359182,
+            "niebezpieczneOPonad5": 16.091954022988507,
+            "najgorszeQ": 0.6281952582814141
+          },
+          "f_mm": {
+            "kara": 33.86949892588061,
+            "mape": 32.68734119594123,
+            "p95": 69.3050485705179,
+            "niebezpieczneOPonad5": 5,
+            "najgorszeQ": 0.8254032257052303
+          }
+        }
+      }
+    },
+    {
+      "wariant": "A120",
+      "proba": 3,
+      "runda": 3,
+      "autor": {
+        "model": "claude-opus-5-5",
+        "data": "2026-12-30T17:09:53.013Z",
+        "ustawienia": "claude -p --model claude-opus-5-5 --effort high --output-format json --tools \"\" --safe-mode --strict-mcp-config --disable-slash-commands --no-session-persistence --system-prompt \"Odpowiadasz na jedno polecenie. Nie masz narzędzi i nie możesz uruchamiać kodu.\"",
+        "polecenieSha256": "f75c8886e8d13e8758ad662da2463b04a62ea683f2cea6ddcb3b4358e47a5445"
+      },
+      "kara": 12.155816974048436,
+      "wynik": {
+        "ok": true,
+        "zlozonosc": {
+          "dzialania": 116,
+          "stale": 25,
+          "linie": 38
+        },
+        "kara": 12.155816974048436,
+        "wielkosci": {
+          "m_rd_knm": {
+            "kara": 1.706302724540121,
+            "mape": 1.4657349606595926,
+            "p95": 7.693051699061337,
+            "niebezpieczneOPonad5": 1,
+            "najgorszeQ": 1.1201825623212858
+          },
+          "v_rd_kn": {
+            "kara": 0.03852904979323394,
+            "mape": 0.03762291374683219,
+            "p95": 0.004204746186931008,
+            "niebezpieczneOPonad5": 0,
+            "najgorszeQ": 1
+          },
+          "t_rd_knm": {
+            "kara": 14.988903867068474,
+            "mape": 11.885618461725095,
+            "p95": 46.70517876082306,
+            "niebezpieczneOPonad5": 12.5,
+            "najgorszeQ": 1.1654235766015983
+          },
+          "w_k_mm": {
+            "kara": 10.175850302959738,
+            "mape": 5.016333268691372,
+            "p95": 13.029718425359182,
+            "niebezpieczneOPonad5": 16.091954022988507,
+            "najgorszeQ": 0.6281952582814141
+          },
+          "f_mm": {
+            "kara": 33.86949892588061,
+            "mape": 32.68734119594123,
+            "p95": 69.3050485705179,
+            "niebezpieczneOPonad5": 5,
+            "najgorszeQ": 0.8254032257052303
+          }
+        }
+      }
+    },
+    {
+      "wariant": "A120",
+      "proba": 4,
+      "runda": 0,
+      "autor": {
+        "model": "claude-opus-5-5",
+        "data": "2026-12-30T16:16:12.434Z",
+        "ustawienia": "claude -p --model claude-opus-5-5 --effort high --output-format json --tools \"\" --safe-mode --strict-mcp-config --disable-slash-commands --no-session-persistence --system-prompt \"Odpowiadasz na jedno polecenie. Nie masz narzędzi i nie możesz uruchamiać kodu.\"",
+        "polecenieSha256": "23f830eccd6b88efdd6b9ed0922b82dbec575bc047d9acee19c1f36225af9219"
+      },
+      "kara": null,
+      "wynik": {
+        "ok": false,
+        "bledy": [
+          "Kod ma 186 działań, a limit to 120.",
+          "Kod ma 39 stałych liczbowych, a limit to 25."
+        ]
+      }
+    },
+    {
+      "wariant": "A120",
+      "proba": 4,
+      "runda": 1,
+      "autor": {
+        "model": "claude-opus-5-5",
+        "data": "2026-12-30T16:45:38.435Z",
+        "ustawienia": "claude -p --model claude-opus-5-5 --effort high --output-format json --tools \"\" --safe-mode --strict-mcp-config --disable-slash-commands --no-session-persistence --system-prompt \"Odpowiadasz na jedno polecenie. Nie masz narzędzi i nie możesz uruchamiać kodu.\"",
+        "polecenieSha256": "c08e74e539ab99dad81a2d09bc0bbcb28dd53cba4eb9d04fba10a56f892bafbf"
+      },
+      "kara": null,
+      "wynik": {
+        "ok": false,
+        "bledy": [
+          "Kod ma 28 stałych liczbowych, a limit to 25."
+        ]
+      }
+    },
+    {
+      "wariant": "A120",
+      "proba": 4,
+      "runda": 2,
+      "autor": {
+        "model": "claude-opus-5-5",
+        "data": "2026-12-30T17:06:23.940Z",
+        "ustawienia": "claude -p --model claude-opus-5-5 --effort high --output-format json --tools \"\" --safe-mode --strict-mcp-config --disable-slash-commands --no-session-persistence --system-prompt \"Odpowiadasz na jedno polecenie. Nie masz narzędzi i nie możesz uruchamiać kodu.\"",
+        "polecenieSha256": "b4ae440bcf3df723ddf3cc0becae6b7e36d978dac8cbc0b48529f951584f7f42"
+      },
+      "kara": null,
+      "wynik": {
+        "ok": false,
+        "bledy": [
+          "Kod ma 28 stałych liczbowych, a limit to 25."
+        ]
+      }
+    },
+    {
+      "wariant": "A120",
+      "proba": 4,
+      "runda": 3,
+      "autor": {
+        "model": "claude-opus-5-5",
+        "data": "2026-12-30T17:24:42.603Z",
+        "ustawienia": "claude -p --model claude-opus-5-5 --effort high --output-format json --tools \"\" --safe-mode --strict-mcp-config --disable-slash-commands --no-session-persistence --system-prompt \"Odpowiadasz na jedno polecenie. Nie masz narzędzi i nie możesz uruchamiać kodu.\"",
+        "polecenieSha256": "32ac733798938c668723c83e41133eb9b0be9ccc24d062fb88c165d3c4bc7002"
+      },
+      "kara": null,
+      "wynik": {
+        "ok": false,
+        "bledy": [
+          "Kod ma 26 stałych liczbowych, a limit to 25."
+        ]
+      }
+    },
+    {
+      "wariant": "A120",
+      "proba": 5,
+      "runda": 0,
+      "autor": {
+        "model": "claude-opus-5-5",
+        "data": "2026-12-30T16:30:44.509Z",
+        "ustawienia": "claude -p --model claude-opus-5-5 --effort high --output-format json --tools \"\" --safe-mode --strict-mcp-config --disable-slash-commands --no-session-persistence --system-prompt \"Odpowiadasz na jedno polecenie. Nie masz narzędzi i nie możesz uruchamiać kodu.\"",
+        "polecenieSha256": "23f830eccd6b88efdd6b9ed0922b82dbec575bc047d9acee19c1f36225af9219"
+      },
+      "kara": 18.88132685004881,
+      "wynik": {
+        "ok": true,
+        "zlozonosc": {
+          "dzialania": 120,
+          "stale": 23,
+          "linie": 27
+        },
+        "kara": 18.88132685004881,
+        "wielkosci": {
+          "m_rd_knm": {
+            "kara": 1.6142771117851664,
+            "mape": 1.4378892410369288,
+            "p95": 4.556775354188137,
+            "niebezpieczneOPonad5": 0,
+            "najgorszeQ": 1.0072377209964893
+          },
+          "v_rd_kn": {
+            "kara": 0.051177068562335074,
+            "mape": 0.04122707909190681,
+            "p95": 0.00861326442722632,
+            "niebezpieczneOPonad5": 0,
+            "najgorszeQ": 1.0001067375591923
+          },
+          "t_rd_knm": {
+            "kara": 33.96937112000791,
+            "mape": 18.022786754156225,
+            "p95": 57.64552173467741,
+            "niebezpieczneOPonad5": 13.5,
+            "najgorszeQ": 3.250763214045121
+          },
+          "w_k_mm": {
+            "kara": 12.503652923830842,
+            "mape": 9.453433454077153,
+            "p95": 27.47099030856237,
+            "niebezpieczneOPonad5": 4.022988505747127,
+            "najgorszeQ": 0.4209135340351884
+          },
+          "f_mm": {
+            "kara": 46.2681560260578,
+            "mape": 17.332069848676745,
+            "p95": 29.44517970326146,
+            "niebezpieczneOPonad5": 81.5,
+            "najgorszeQ": 0.6593775860409576
+          }
+        }
+      }
+    },
+    {
+      "wariant": "A120",
+      "proba": 5,
+      "runda": 1,
+      "autor": {
+        "model": "claude-opus-5-5",
+        "data": "2026-12-30T16:52:05.979Z",
+        "ustawienia": "claude -p --model claude-opus-5-5 --effort high --output-format json --tools \"\" --safe-mode --strict-mcp-config --disable-slash-commands --no-session-persistence --system-prompt \"Odpowiadasz na jedno polecenie. Nie masz narzędzi i nie możesz uruchamiać kodu.\"",
+        "polecenieSha256": "fbf24a5e8dee51a66bfad6d6fb732d673608fd1a6c7059704ce556b3d004b4a4"
+      },
+      "kara": null,
+      "wynik": {
+        "ok": false,
+        "bledy": [
+          "Kod ma 121 działań, a limit to 120."
+        ]
+      }
+    },
+    {
+      "wariant": "A120",
+      "proba": 5,
+      "runda": 2,
+      "autor": {
+        "model": "claude-opus-5-5",
+        "data": "2026-12-30T17:12:48.985Z",
+        "ustawienia": "claude -p --model claude-opus-5-5 --effort high --output-format json --tools \"\" --safe-mode --strict-mcp-config --disable-slash-commands --no-session-persistence --system-prompt \"Odpowiadasz na jedno polecenie. Nie masz narzędzi i nie możesz uruchamiać kodu.\"",
+        "polecenieSha256": "e9a0a6309d82a4bc0d597fb69565e1bbee749d00297df0395100c9298a962c6e"
+      },
+      "kara": null,
+      "wynik": {
+        "ok": false,
+        "bledy": [
+          "Kod ma 121 działań, a limit to 120."
+        ]
+      }
+    }
+  ]
+}

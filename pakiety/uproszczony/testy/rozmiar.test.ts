@@ -4,8 +4,9 @@ import { chmodSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rm
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { jsonNaZestaw, zOcena } from '@strzemie/zestaw';
-import { kluczPrzekroju } from '@strzemie/zestaw/node';
+import { jsonNaZestaw, NAZWY_WARIANTU, policzMiary, wejscieRekordu, WIELKOSCI, zOcena } from '@strzemie/zestaw';
+import { kluczPrzekroju, sprawdzKod, wykonaj } from '@strzemie/zestaw/node';
+import { punktyPar, werdykt } from '../../../eksperyment/rozmiar.ts';
 
 const SKRYPTY = resolve(import.meta.dirname, '../../../eksperyment');
 let kopia: string;
@@ -102,5 +103,51 @@ describe('eksperyment z krótszą tabelą', { timeout: 60_000 }, () => {
     expect(Object.keys(proby)).toEqual(['A60', 'A120', 'A240']);
     expect(proby.A60).toEqual(proby.A120);
     expect(proby.A240![0]).toBeLessThan(proby.A60![0]!);
+  });
+});
+
+describe('zapisany wynik', () => {
+  const zamrozenie = (...c: string[]) => JSON.parse(oryginal(...c, 'zamrozenie.json')) as { algorytmy: { wariant: string; kod: string; k: Record<string, number> }[] };
+  const ocena = zOcena.parse(JSON.parse(oryginal('60-120', 'wyniki', 'ocena.json')));
+
+  it.each(['A60', 'A120', 'A240'])('kod %s odtwarza swoje błędy z jedynej oceny', (id) => {
+    const { kod: zrodlo } = (id === 'A240' ? zamrozenie() : zamrozenie('60-120')).algorytmy.find((a) => a.wariant === (id === 'A240' ? 'A' : id))!;
+    const nazwy = NAZWY_WARIANTU.A;
+    const kontrola = sprawdzKod(zrodlo, { nazwy });
+    if (!kontrola.ok) throw new Error(kontrola.bledy.join(' '));
+    const { k } = ocena.metody.find((m) => m.id === `llm-${id}`)!;
+    for (const zbior of ['testowy', 'poza_zakresem', 'trudny'] as const) {
+      const { rekordy } = jsonNaZestaw(oryginal('60-120', 'zbiory', `${zbior}.json`));
+      const w = wykonaj({ kod: kontrola.kod, nazwy, wiersze: rekordy.map(wejscieRekordu) });
+      if (!w.ok) throw new Error(w.bledy.join(' '));
+      for (const { wielkosc, wersja, miary } of ocena.wiersze.filter((v) => v.metoda === `llm-${id}` && v.zbior === zbior)) {
+        const mnoznik = wersja === 'bezpieczna' ? k[wielkosc]! : 1;
+        expect(policzMiary(rekordy, wielkosc, w.wyniki.map((v) => v[WIELKOSCI.indexOf(wielkosc)]! * mnoznik)), `${zbior} ${wielkosc} ${wersja}`).toEqual(miary);
+      }
+    }
+  });
+});
+
+describe('werdykt według reguł zapisanych w planie', () => {
+  const pelna = [5, 6, 7, 8, null];
+  it('liczy pary: niedziałająca próba przegrywa, a dwie niedziałające remisują', () => {
+    expect(punktyPar([4, 4, 4, 4, 4], pelna)).toBe(25);
+    expect(punktyPar([9, 9, 9, 9, null], pelna)).toBe(4.5);
+    expect(punktyPar(pelna, pelna)).toBe(12.5);
+  });
+
+  it.each([
+    [1.25, pelna, 'tak samo dobry', 'nie widać różnicy'],
+    [0.8, pelna, 'tak samo dobry', 'nie widać różnicy'],
+    [1.26, pelna, 'gorszy', 'mógł to być przypadek'],
+    [0.79, pelna, 'lepszy', 'mógł to być przypadek'],
+    [1.26, [9, 9, 9, null, null], 'gorszy', 'mógł to być przypadek'],
+    [1.26, [9, 9, 9, 9, 9], 'gorszy', 'mógł to być przypadek'],
+    [0.79, [4, 4, 4, 4, 4], 'lepszy', 'z powodu liczby belek'],
+    [1.1, [4, 4, 4, 4, 4], 'tak samo dobry', 'zwykła próba wypada lepiej'],
+    [1.26, [4, 4, 4, 4, 4], 'gorszy', 'przeczą'],
+    [1.26, [9, 9, null, null, null], null, 'za mało'],
+  ] as const)('%s raza kary, próby %j: %s', (stosunek, proby, kod, zdanie) => {
+    expect(werdykt(stosunek, proby, pelna)).toEqual({ kod, zdanie: expect.stringContaining(zdanie) });
   });
 });

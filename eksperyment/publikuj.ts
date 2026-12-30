@@ -5,8 +5,10 @@
  */
 import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { OPIS_WIELKOSCI, WARIANTY, WEJSCIA, WIELKOSCI, zOcena, type IdZbioru, type Rekord, type Wariant, type Wersja, type Wielkosc, type WierszOceny } from '@strzemie/zestaw';
+import { OPIS_WIELKOSCI, WARIANTY, WEJSCIA, WIELKOSCI, zOcena, type IdZbioru, type Rekord, type Wariant, type Wielkosc } from '@strzemie/zestaw';
 import { czytaj, naJson, plik, przerwij, sha256, wczytajPlan, zapisz } from './wspolne.ts';
+import { blokiRozmiaru } from './rozmiar.ts';
+import { KSIAZKA, MIARY, nazwa, pl, spelniaWszystkie, tabela, wierszeOceny, type Miara } from './tabele.ts';
 import { zZamrozenie } from './zamrozenie.ts';
 
 const REPO = resolve(import.meta.dirname, '..');
@@ -16,24 +18,11 @@ const zamrozenie = zZamrozenie.parse(JSON.parse(tekstZamrozenia));
 const ocena = zOcena.parse(JSON.parse(czytaj(plik('wyniki', 'ocena.json'))));
 if (ocena.zamrozenie !== sha256(tekstZamrozenia)) przerwij('Ocena dotyczy innego zamrożenia.');
 
-/** Najlepszy wzór z książki dla każdej wielkości, wybrany w planie, przed testem. */
-const KSIAZKA: Record<Wielkosc, string> = {
-  m_rd_knm: 'zginanie-blok', v_rd_kn: 'scinanie-min', t_rd_knm: 'skrecanie-min', w_k_mm: 'rysa-06', f_mm: 'ugiecie-zeta',
-};
-const wiersz = (zbior: IdZbioru, metoda: string, wielkosc: Wielkosc, wersja: Wersja = 'srodkowa'): WierszOceny =>
-  ocena.wiersze.find((w) => w.zbior === zbior && w.metoda === metoda && w.wielkosc === wielkosc && w.wersja === wersja) ?? przerwij(`Ocena nie ma wiersza ${zbior} ${metoda} ${wielkosc}.`);
+const wiersz = wierszeOceny(ocena);
 const metoda = (id: string) => ocena.metody.find((m) => m.id === id) ?? przerwij(`Ocena nie ma metody ${id}.`);
 const algorytm = (w: Wariant) => zamrozenie.algorytmy.find((a) => a.wariant === w)!;
 const liczbaBelek = (zbior: IdZbioru): number => ocena.zbiory.find((z) => z.zbior === zbior)!.liczba;
-/** Wszystkie progi zbioru, w obu wersjach. */
-const zdaje = (zbior: IdZbioru, w: Wariant, wielkosc: Wielkosc): boolean =>
-  (['srodkowa', 'bezpieczna'] as const).every((wersja) => wiersz(zbior, `llm-${w}`, wielkosc, wersja).spelnia !== false);
-
-const pl = (v: number, miejsca: number): string => v.toFixed(miejsca).replace('.', ',').replace(/^-/, '−');
-const nazwa = (w: Wielkosc): string => OPIS_WIELKOSCI[w].nazwa;
-/** @param liczbowe numery kolumn z liczbami, domyślnie wszystkie poza pierwszą */
-const tabela = (naglowek: readonly string[], wiersze: readonly (readonly string[])[], liczbowe = naglowek.map((_, i) => i).slice(1)): string =>
-  [naglowek, naglowek.map((_, i) => (liczbowe.includes(i) ? '---:' : '---')), ...wiersze].map((w) => `| ${w.join(' | ')} |`).join('\n');
+const zdaje = (zbior: IdZbioru, w: Wariant, wielkosc: Wielkosc): boolean => spelniaWszystkie(wiersz, zbior, `llm-${w}`, wielkosc);
 
 // --- Funkcje TypeScript ---
 
@@ -107,19 +96,6 @@ function daneEkranu(): string {
 const ZBIORY = { testowy: 'w zakresie', poza_zakresem: 'poza zakresem' } as const;
 type Porownywany = keyof typeof ZBIORY;
 const POROWNYWANE = Object.keys(ZBIORY) as Porownywany[];
-
-/** Porównujemy liczby takie, jakie stoją w tabeli, więc różnica mniejsza niż ostatnia cyfra to remis. */
-interface Miara {
-  wartosc: (w: WierszOceny) => number;
-  zapis: (v: number) => string;
-}
-const doMiejsc = (v: number, miejsca: number): number => Number(v.toFixed(miejsca));
-const MIARY = {
-  srednia: { wartosc: (w) => doMiejsc(w.miary.mape, 2), zapis: (v) => pl(v, 2) },
-  p95: { wartosc: (w) => doMiejsc(w.miary.p95, 2), zapis: (v) => pl(v, 2) },
-  /** Najgorsza belka po niebezpiecznej stronie. Zero = żadna nie jest niebezpieczna. */
-  najgorsza: { wartosc: (w) => doMiejsc(Math.abs(w.miary.najgorszy?.odchylka ?? 0), 1), zapis: (v) => (v === 0 ? 'brak' : pl(v, 1)) },
-} satisfies Record<string, Miara>;
 
 const lepszy = (m: Miara, zbior: Porownywany, w: Wariant, wielkosc: Wielkosc): boolean =>
   m.wartosc(wiersz(zbior, `llm-${w}`, wielkosc)) < m.wartosc(wiersz(zbior, KSIAZKA[wielkosc], wielkosc));
@@ -230,6 +206,7 @@ const BLOKI: Record<string, () => string> = {
     const p = ocena.progi[w];
     return [nazwa(w), ...[p.mape, p.p95, p.mapeBezpieczna, p.niebezpieczneOPonad5, p.najgorszy].map((v) => `≤ ${String(v).replace('.', ',')}%`)];
   })),
+  ...blokiRozmiaru(),
 };
 
 function raport(): string {
