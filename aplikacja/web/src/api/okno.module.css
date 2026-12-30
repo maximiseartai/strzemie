@@ -24,6 +24,10 @@
     transform var(--czas-okno) var(--ease-out),
     opacity var(--czas-okno) var(--ease-out);
 }
+.okno[data-szerokie] {
+  width: min(880px, calc(100vw - 2 * var(--o-3)));
+  max-height: min(760px, calc(100dvh - 2 * var(--o-5)));
+}
 .tlo[data-starting-style],
 .tlo[data-ending-style] {
   opacity: 0;

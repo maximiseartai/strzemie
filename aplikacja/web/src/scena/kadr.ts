@@ -1,0 +1,111 @@
+/** Ustawienie kamery tak, żeby belka wypełniła wolne miejsce na ekranie. */
+import { Matrix4, Vector3 } from 'three';
+import type { Model } from '@strzemie/silnik';
+import { modul, szczytObciazen, wysokoscPodpor } from './obciazenia.ts';
+
+export type IdWidoku = 'start' | 'bok' | 'przod' | 'gora';
+
+export interface Kadr {
+  pozycja: Vector3;
+  cel: Vector3;
+}
+
+/** Udział ekranu zajęty przez przyciski i legendę, od każdej krawędzi. */
+export interface Marginesy {
+  lewy: number;
+  prawy: number;
+  gora: number;
+  dol: number;
+}
+
+export const KAT_WIDZENIA = 30;
+
+/** Kierunek od belki do kamery. Kąty w stopniach: obrót wokół pionu od widoku z boku w stronę prawego końca i wzniesienie. */
+const kierunek = (obrot: number, wzniesienie: number): Vector3 => {
+  const [a, w] = [(obrot * Math.PI) / 180, (wzniesienie * Math.PI) / 180];
+  return new Vector3(Math.sin(a) * Math.cos(w), Math.sin(w), Math.cos(a) * Math.cos(w));
+};
+
+/**
+ * Najbliższe ustawienie kamery, przy którym wszystkie punkty mieszczą się w kadrze.
+ * Każda krawędź ekranu to płaszczyzna przez kamerę, więc w układzie kamery warunki są liniowe i rozwiązanie jest zamknięte.
+ */
+export function dopasujKadr(k: Vector3, proporcje: number, punkty: readonly Vector3[], m: Marginesy): Kadr {
+  const baza = new Matrix4().lookAt(k, new Vector3(), new Vector3(0, 1, 0));
+  const [prawo, gora, tyl] = [new Vector3(), new Vector3(), new Vector3()];
+  baza.extractBasis(prawo, gora, tyl);
+  const ty = Math.tan((KAT_WIDZENIA * Math.PI) / 360);
+  const tx = ty * proporcje;
+  const os = (kier: Vector3, plus: number, minus: number) => {
+    let a = -Infinity;
+    let b = -Infinity;
+    for (const p of punkty) {
+      const [u, w] = [p.dot(kier), p.dot(tyl)];
+      a = Math.max(a, u + plus * w);
+      b = Math.max(b, -u + minus * w);
+    }
+    return { potrzebne: (a + b) / (plus + minus), srodek: (w: number) => (a - plus * w + minus * w - b) / 2 };
+  };
+  const poziom = os(prawo, tx * (1 - 2 * m.prawy), tx * (1 - 2 * m.lewy));
+  const pion = os(gora, ty * (1 - 2 * m.gora), ty * (1 - 2 * m.dol));
+  const w = Math.max(poziom.potrzebne, pion.potrzebne);
+  const pozycja = new Vector3().addScaledVector(prawo, poziom.srodek(w)).addScaledVector(gora, pion.srodek(w)).addScaledVector(tyl, w);
+  // Obrót ma się odbywać wokół belki, więc cel leży na głębokości jej środka.
+  const glebokosc = punkty.reduce((s, p) => s + p.dot(tyl), 0) / punkty.length;
+  return { pozycja, cel: pozycja.clone().addScaledVector(tyl, glebokosc - w) };
+}
+
+export function kadrWidoku(widok: IdWidoku, model: Model, xPrzekroju: number, przeciety: boolean, szer: number, wys: number): Kadr {
+  const L = model.projekt.belka.dlugosc;
+  const h = model.geometria.h / 1000;
+  const b = Math.max(...model.geometria.pasma.map((p) => p.b)) / 1000;
+  const proporcje = szer / wys;
+  const waskie = szer < 560;
+  const px = (v: number, calosc: number) => Math.min(v / calosc, 0.45);
+  // Po prawej stoi legenda, u góry przyciski, a w wąskim oknie przyciski zajmują dwa rzędy.
+  const m: Marginesy = {
+    lewy: px(24, szer), prawy: px(waskie && przeciety ? 165 : 104, szer), gora: px(waskie ? 112 : 56, wys), dol: px(!waskie ? 30 : przeciety ? 96 : 58, wys),
+  };
+  const pudlo = (x0: number, x1: number, y0: number, y1: number, zz: number) =>
+    [x0, x1].flatMap((x) => [y0, y1].flatMap((y) => [-zz, zz].map((z) => new Vector3(x, y, z))));
+  const dol = -wysokoscPodpor(model);
+  const caly = pudlo(-0.2 * h, L + 0.2 * h, dol, szczytObciazen(model), b / 2);
+
+  switch (widok) {
+    case 'start': {
+      if (przeciety) {
+        // Po przecięciu ważna jest powierzchnia cięcia, więc kamera podchodzi do niej, a reszta belki ucieka w głąb.
+        return dopasujKadr(kierunek(48, 16), proporcje, pudlo(xPrzekroju - 1.6 * h, xPrzekroju + (waskie ? 0 : 1.1 * h), -0.45 * h, 1.7 * h, b / 2), m);
+      }
+      // Smukła belka z boku byłaby kreską, więc im smuklejsza i im węższe okno, tym bardziej patrzymy wzdłuż niej.
+      const smuklosc = L / modul(model);
+      const obrot = Math.min(Math.max(26 + 1.6 * smuklosc - 13 * (proporcje - 1.6), 28), 68);
+      return dopasujKadr(kierunek(obrot, 17), proporcje, caly, m);
+    }
+    case 'bok':
+      return dopasujKadr(kierunek(0, 0), proporcje, caly, m);
+    case 'gora':
+      return dopasujKadr(kierunek(0, 89.9), proporcje, caly, m);
+    case 'przod': {
+      const czolo = przeciety ? xPrzekroju : L;
+      return dopasujKadr(kierunek(90, 0), proporcje, pudlo(czolo, czolo, -0.32 * h, 1.35 * h, b * 0.65), m);
+    }
+    default:
+      return widok satisfies never;
+  }
+}
+
+/** Krzywa CSS `cubic-bezier` policzona w JavaScripcie, żeby kamera poruszała się tak samo jak reszta interfejsu. */
+export function krzywa(css: string): (t: number) => number {
+  const [x1 = 0, y1 = 0, x2 = 1, y2 = 1] = (css.match(/-?[\d.]+/g) ?? []).map(Number);
+  const os = (a: number, b: number, s: number) => 3 * a * s * (1 - s) ** 2 + 3 * b * s * s * (1 - s) + s ** 3;
+  return (t) => {
+    let [a, b] = [0, 1];
+    for (let i = 0; i < 24; i++) {
+      const s = (a + b) / 2;
+      if (os(x1, x2, s) < t) a = s;
+      else b = s;
+    }
+    return os(y1, y2, (a + b) / 2);
+  };
+}

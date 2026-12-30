@@ -1,6 +1,6 @@
 /** Otwieranie, zapis i kopia robocza projektu. Stan połączenia z serwerem ma tu jednego właściciela. */
 import { create } from 'zustand';
-import { projektStartowy, zProjekt, type Projekt } from '@strzemie/silnik';
+import { projektStartowy, PRZYKLADY, zProjekt, type Projekt } from '@strzemie/silnik';
 import { otworzProjekt, potwierdzZapis, useProjekt, type Zrodlo } from '../stan/projekt.ts';
 import { useWidok } from '../stan/widok.ts';
 import {
@@ -10,8 +10,8 @@ import {
 import { powiadom } from './powiadomienia.tsx';
 
 interface StanZapisu {
-  /** Czy okno projektów jest otwarte. */
-  okno: boolean;
+  /** Co pokazuje otwarte okno. null = zamknięte. */
+  okno: 'projekty' | 'przyklady' | null;
   /** null = lista jeszcze nie przyszła. */
   lista: WpisListy[] | null;
   brakSerwera: boolean;
@@ -21,14 +21,15 @@ interface StanZapisu {
 }
 
 export const useZapis = create<StanZapisu>(() => ({
-  okno: false, lista: null, brakSerwera: false, zapisuje: false, konflikt: null,
+  okno: null, lista: null, brakSerwera: false, zapisuje: false, konflikt: null,
 }));
 
 export function otworzOkno(): void {
-  useZapis.setState({ okno: true });
+  useZapis.setState({ okno: 'projekty' });
   void odswiezListe();
 }
-export const zamknijOkno = (): void => useZapis.setState({ okno: false });
+export const otworzPrzyklady = (): void => useZapis.setState({ okno: 'przyklady' });
+export const zamknijOkno = (): void => useZapis.setState({ okno: null });
 
 /** Każda odpowiedź mówi też, czy serwer działa. */
 async function pytaj<T>(odpowiedz: Promise<Odpowiedz<T>>): Promise<Odpowiedz<T>> {
@@ -54,7 +55,7 @@ function zamien(projekt: Projekt, zrodlo: Zrodlo | null): void {
   otworzProjekt(projekt, zrodlo);
   useWidok.setState({ zaznaczenie: null, x: null, xPrzypiety: null });
   zamknijOkno();
-  if (jestZapisany(poprzedni) || jestDomyslny(poprzedni.projekt)) return;
+  if (jestZapisany(poprzedni) || jestGotowy(poprzedni.projekt)) return;
   powiadom({
     tytul: `Otwarto „${projekt.nazwa}”`,
     opis: `W „${poprzedni.projekt.nazwa}” zostały niezapisane zmiany.`,
@@ -64,7 +65,28 @@ function zamien(projekt: Projekt, zrodlo: Zrodlo | null): void {
   });
 }
 
-const jestDomyslny = (p: Projekt): boolean => JSON.stringify(p) === JSON.stringify(projektStartowy());
+/** Belka startowa albo przykład, w których użytkownik niczego nie zmienił. */
+function jestGotowy(p: Projekt): boolean {
+  const tresc = JSON.stringify(p);
+  return [projektStartowy(), ...PRZYKLADY.map((e) => e.projekt)].some((g) => JSON.stringify(g) === tresc);
+}
+
+/** Otwiera kopię przykładu jako nowy projekt. Powrót jest zawsze, bo przykłady ogląda się jeden po drugim. */
+export function otworzPrzyklad(projekt: Projekt): void {
+  const poprzedni = useProjekt.getState();
+  zamknijOkno();
+  if (projekt === poprzedni.projekt) return;
+  otworzProjekt(projekt, null);
+  useWidok.setState({ zaznaczenie: null, x: null, xPrzypiety: null });
+  const niezapisane = !jestZapisany(poprzedni) && !jestGotowy(poprzedni.projekt);
+  powiadom({
+    tytul: `Otwarto kopię: ${projekt.nazwa}`,
+    opis: niezapisane ? `W „${poprzedni.projekt.nazwa}” zostały niezapisane zmiany.` : 'Możesz ją dowolnie zmieniać i zapisać.',
+    czas: 20_000,
+    przycisk: 'Wróć do tamtej',
+    onPrzycisk: () => useProjekt.setState(poprzedni),
+  });
+}
 
 export const nowaBelka = (): void => zamien(projektStartowy(), null);
 
@@ -85,12 +107,17 @@ export async function otworzPlik(plik: File): Promise<void> {
 
 export function zapiszDoPliku(): void {
   const { projekt } = useProjekt.getState();
-  const url = URL.createObjectURL(new Blob([JSON.stringify(projekt, null, 2)], { type: 'application/json' }));
+  pobierzPlik(JSON.stringify(projekt, null, 2), 'application/json', nazwaPliku(projekt.nazwa, 'json'));
+}
+
+export function pobierzPlik(tresc: string, typ: string, nazwa: string): void {
+  const url = URL.createObjectURL(new Blob([tresc], { type: typ }));
   const a = document.createElement('a');
   a.href = url;
-  a.download = nazwaPliku(projekt.nazwa);
+  a.download = nazwa;
   a.click();
-  URL.revokeObjectURL(url);
+  // Safari zaczyna pobieranie dopiero po powrocie z obsługi kliknięcia.
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
 // ---------------------------------------------------------------- zapis
@@ -122,7 +149,7 @@ async function wyslij(projekt: Projekt, zrodlo: Zrodlo | null): Promise<boolean>
       void odswiezListe();
       return true;
     case 'konflikt':
-      useZapis.setState({ konflikt: odp.aktualny, okno: false });
+      useZapis.setState({ konflikt: odp.aktualny, okno: null });
       return false;
     case 'brakSerwera':
       powiadom({ tytul: 'Nie zapisano na serwerze', opis: 'Zmiany są bezpieczne w tej przeglądarce.', przycisk: 'Zapisz do pliku', onPrzycisk: zapiszDoPliku });

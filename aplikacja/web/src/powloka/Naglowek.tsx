@@ -4,9 +4,9 @@ import { Menu } from '@base-ui/react/menu';
 import { Select } from '@base-ui/react/select';
 import { Toggle } from '@base-ui/react/toggle';
 import { ToggleGroup } from '@base-ui/react/toggle-group';
-import { Check, ChevronsUpDown, Ellipsis, FolderOpen, Printer, Redo2, Undo2 } from 'lucide-react';
+import { Check, ChevronsUpDown, Ellipsis, FolderOpen, Library, Printer, Redo2, Undo2 } from 'lucide-react';
 import type { IdStanu } from '@strzemie/silnik';
-import { jestZapisany, otworzOkno, useZapis, zapisz } from '../api/zapis.ts';
+import { jestZapisany, otworzOkno, otworzPrzyklady, useZapis, zapisz } from '../api/zapis.ts';
 import { cofnij, ponow, useProjekt, zakonczGest, zmienProjekt } from '../stan/projekt.ts';
 import { useWidok, type Strona, type WidokBelki } from '../stan/widok.ts';
 import { Dymek, Przycisk } from '../ui/index.tsx';
@@ -61,6 +61,7 @@ export default function Naglowek({ onNotka }: { onNotka: () => void }) {
       {strona === 'belka' ? <><SegmentyStanow /><ListaStanow /></> : null}
       <div className={css.akcje}>
         <Cofanie />
+        <AkcjaZNazwa nazwa="Przykłady" opis="Przykładowe belki" ikona={<Library size={16} aria-hidden />} onClick={otworzPrzyklady} />
         <AkcjaZNazwa nazwa="Projekty" ikona={<FolderOpen size={16} aria-hidden />} onClick={otworzOkno} />
         <AkcjaZNazwa nazwa="Notka" opis="Notka do druku" ikona={<Printer size={16} aria-hidden />} onClick={onNotka} />
       </div>
@@ -217,6 +218,7 @@ function Wiecej({ onNotka }: { onNotka: () => void }) {
             {pozycja('Ponów', ponow, false, !moznaPonowic)}
             {pozycja('Zapisz projekt', () => void zapisz(), false, zapisany)}
             {pozycja('Projekty', otworzOkno)}
+            {pozycja('Przykładowe belki', otworzPrzyklady)}
             {pozycja('Notka do druku', onNotka)}
           </Menu.Popup>
         </Menu.Positioner>

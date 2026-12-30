@@ -1,0 +1,159 @@
+/** Mysz i dotyk na obrazie: wskazywanie, klikanie i przeciąganie. Obrót i przybliżanie należą do kamery. */
+import { type RefObject, useEffect, useLayoutEffect, useRef } from 'react';
+import { Ray, Vector2, Vector3 } from 'three';
+import type { Zaznaczenie } from '../stan/widok.ts';
+import type { Most } from './most.ts';
+import { naBelce, trafBelke, trafElement, wzdluzBelki, type Cel, type Wskazanie } from './wskazanie.ts';
+
+export interface Kursor {
+  x: number;
+  y: number;
+}
+
+export interface Obsluga {
+  most: Most;
+  cel: Cel;
+  onWskaz: (w: Wskazanie | null, kursor: Kursor) => void;
+  onKlik: (w: Wskazanie | null) => void;
+  /** Przeciąganie obciążenia lub podpory. `koniec` zamyka krok cofania. */
+  onPrzesun: ((z: Zaznaczenie, x: number, koniec: boolean) => void) | null;
+}
+
+const PROG_KLIKU = 4;
+const SIATKA = 0.05;
+
+/** Promień od kamery przez punkt obrazu i rozmiar piksela w odległości 1 m. */
+export function promienPrzez({ kamera }: Most, el: HTMLElement, clientX: number, clientY: number): { promien: Ray; punkt: Vector2; naPiksel: number } | null {
+  if (!kamera) return null;
+  const r = el.getBoundingClientRect();
+  const punkt = new Vector2(clientX - r.left, clientY - r.top);
+  const kierunek = new Vector3((punkt.x / r.width) * 2 - 1, 1 - (punkt.y / r.height) * 2, 0.5).unproject(kamera).sub(kamera.position).normalize();
+  return {
+    promien: new Ray(kamera.position.clone(), kierunek), punkt,
+    naPiksel: (2 * Math.tan((kamera.fov * Math.PI) / 360)) / r.height,
+  };
+}
+
+/** Położenie na belce pod kursorem podczas przeciągania. Patrząc wzdłuż belki, przeliczamy ruch w poziomie na jej długość. */
+export function sledzOs(most: Most, el: HTMLElement, y: number, z: number, poczatek: { x: number; clientX: number; clientY: number }, L: number) {
+  const pod = (clientX: number, clientY: number) => {
+    const p = promienPrzez(most, el, clientX, clientY);
+    return p ? wzdluzBelki(p.promien, y, z) : null;
+  };
+  const start = pod(poczatek.clientX, poczatek.clientY);
+  return (clientX: number, clientY: number): number => {
+    const teraz = start === null ? null : pod(clientX, clientY);
+    const dx = start === null || teraz === null ? ((clientX - poczatek.clientX) / el.clientWidth) * L : teraz - start;
+    return Math.min(Math.max(poczatek.x + dx, 0), L);
+  };
+}
+
+export function useMysz(ref: RefObject<HTMLDivElement | null>, obsluga: Obsluga): void {
+  const biezaca = useRef(obsluga);
+  useLayoutEffect(() => {
+    biezaca.current = obsluga;
+  });
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    let wcisniety: { x: number; y: number; ruszony: boolean } | null = null;
+    let ciagniety: { z: Zaznaczenie; polozenie: (x: number, y: number) => number; ostatnie: number } | null = null;
+
+    const traf = (e: PointerEvent): Wskazanie | null => {
+      const { most, cel } = biezaca.current;
+      const p = promienPrzez(most, el, e.clientX, e.clientY);
+      if (!p || !most.kamera) return null;
+      const element = (pelne: boolean, tolerancja: number): Wskazanie | null => {
+        const i = trafElement(cel, p.punkt, most.kamera!, el.clientWidth, el.clientHeight, pelne, tolerancja);
+        const q = cel.elementy[i];
+        return q ? { rodzaj: 'element', zaznaczenie: q.zaznaczenie, x: q.kx } : null;
+      };
+      // Cienka strzałka stoi przed belką, a szerokie pole obciążenia ustępuje temu, co widać w środku belki.
+      return element(false, e.pointerType === 'touch' ? 22 : 10) ?? trafBelke(cel, p.promien, p.naPiksel) ?? element(true, 0);
+    };
+    const kursor = (e: PointerEvent): Kursor => {
+      const r = el.getBoundingClientRect();
+      return { x: e.clientX - r.left, y: e.clientY - r.top };
+    };
+    const pokaz = (w: Wskazanie | null, e: PointerEvent) => {
+      const { onPrzesun, onWskaz } = biezaca.current;
+      el.dataset.kursor = !w || w.rodzaj === 'beton' ? '' : w.rodzaj === 'element' && onPrzesun ? 'chwyt' : 'wybor';
+      onWskaz(w, kursor(e));
+    };
+
+    const naWcisniecie = (e: PointerEvent) => {
+      wcisniety = { x: e.clientX, y: e.clientY, ruszony: false };
+      const { most, cel, onPrzesun } = biezaca.current;
+      if (!onPrzesun || e.button !== 0 || !most.kontrolki) return;
+      const w = traf(e);
+      if (w?.rodzaj !== 'element') return;
+      const q = cel.elementy.find((k) => k.zaznaczenie === w.zaznaczenie);
+      const punkt = q?.punkty[0];
+      if (!q || !punkt) return;
+      const x = q.kx ?? punkt.x;
+      const { y, z } = naBelce(cel, q, punkt);
+      // Kamera nasłuchuje na tym samym obrazie, więc trzeba ją uprzedzić, zanim dostanie to zdarzenie.
+      most.kontrolki.enabled = false;
+      el.setPointerCapture(e.pointerId);
+      el.dataset.kursor = 'ciagniecie';
+      ciagniety = {
+        z: w.zaznaczenie, ostatnie: x,
+        polozenie: sledzOs(most, el, y, z, { x, clientX: e.clientX, clientY: e.clientY }, cel.model.projekt.belka.dlugosc),
+      };
+    };
+    const naRuch = (e: PointerEvent) => {
+      if (wcisniety && Math.hypot(e.clientX - wcisniety.x, e.clientY - wcisniety.y) > PROG_KLIKU) wcisniety.ruszony = true;
+      if (ciagniety) {
+        if (!wcisniety?.ruszony) return;
+        const surowe = ciagniety.polozenie(e.clientX, e.clientY);
+        ciagniety.ostatnie = e.altKey ? surowe : Math.round(surowe / SIATKA) * SIATKA;
+        biezaca.current.onPrzesun?.(ciagniety.z, ciagniety.ostatnie, false);
+        biezaca.current.onWskaz({ rodzaj: 'element', zaznaczenie: ciagniety.z, x: ciagniety.ostatnie }, kursor(e));
+        return;
+      }
+      if (e.pointerType === 'touch') return;
+      if (e.buttons === 0) pokaz(traf(e), e);
+      else if (wcisniety?.ruszony) biezaca.current.onWskaz(null, kursor(e));
+    };
+    const naPuszczenie = (e: PointerEvent) => {
+      const { most, onKlik, onPrzesun } = biezaca.current;
+      const klik = wcisniety && !wcisniety.ruszony && e.type === 'pointerup' && e.button === 0;
+      if (ciagniety) {
+        if (wcisniety?.ruszony) onPrzesun?.(ciagniety.z, ciagniety.ostatnie, true);
+        if (most.kontrolki) most.kontrolki.enabled = true;
+        ciagniety = null;
+      }
+      wcisniety = null;
+      if (e.type !== 'pointerup') return;
+      const w = traf(e);
+      if (klik) onKlik(w);
+      if (klik || e.pointerType !== 'touch') pokaz(w, e);
+    };
+    const naWyjscie = (e: PointerEvent) => {
+      if (!ciagniety && e.pointerType !== 'touch') biezaca.current.onWskaz(null, kursor(e));
+    };
+    // Rozsunięcie palców na gładziku przychodzi jako kółko z klawiszem Ctrl. Ma zbliżać kamerę tak samo jak kółko.
+    const naKolko = (e: WheelEvent) => {
+      if (!e.ctrlKey) return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      e.target?.dispatchEvent(new WheelEvent('wheel', { deltaY: e.deltaY * 6, clientX: e.clientX, clientY: e.clientY, bubbles: true, cancelable: true }));
+    };
+
+    const przechwyt = { capture: true };
+    el.addEventListener('pointerdown', naWcisniecie, przechwyt);
+    el.addEventListener('pointermove', naRuch);
+    el.addEventListener('pointerup', naPuszczenie);
+    el.addEventListener('pointercancel', naPuszczenie);
+    el.addEventListener('pointerleave', naWyjscie);
+    el.addEventListener('wheel', naKolko, { capture: true, passive: false });
+    return () => {
+      el.removeEventListener('pointerdown', naWcisniecie, przechwyt);
+      el.removeEventListener('pointermove', naRuch);
+      el.removeEventListener('pointerup', naPuszczenie);
+      el.removeEventListener('pointercancel', naPuszczenie);
+      el.removeEventListener('pointerleave', naWyjscie);
+      el.removeEventListener('wheel', naKolko, przechwyt);
+    };
+  }, [ref]);
+}

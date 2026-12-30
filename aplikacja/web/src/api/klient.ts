@@ -67,5 +67,5 @@ export function projektZTekstu(tekst: string): { ok: true; projekt: Projekt } | 
 }
 
 /** Nazwa pliku bez znaków, których nie przyjmie Windows. */
-export const nazwaPliku = (nazwa: string): string =>
-  `${nazwa.replace(/[\\/:*?"<>|\p{Cc}]+/gu, ' ').replace(/\s+/g, ' ').replace(/[. ]+$/, '').trim() || 'belka'}.json`;
+export const nazwaPliku = (nazwa: string, rozszerzenie: 'json' | 'csv'): string =>
+  `${nazwa.replace(/[\\/:*?"<>|\p{Cc}]+/gu, ' ').replace(/\s+/g, ' ').replace(/[. ]+$/, '').trim() || 'belka'}.${rozszerzenie}`;

@@ -1,32 +1,48 @@
 /** Okno projektów: lista z serwera, zapis i pliki. */
 import { useRef, useState, type FormEvent } from 'react';
 import { Dialog } from '@base-ui/react/dialog';
-import { FileDown, FolderOpen, Plus, RefreshCw, Trash2, X } from 'lucide-react';
+import { FileDown, FolderOpen, Library, Plus, RefreshCw, Trash2, X } from 'lucide-react';
+import { Galeria } from '../przyklady/index.tsx';
 import { useProjekt } from '../stan/projekt.ts';
 import { Przycisk } from '../ui/index.tsx';
 import type { WpisListy } from './klient.ts';
 import {
-  jestZapisany, nowaBelka, odswiezListe, otworzPlik, otworzZapisany, useZapis, usunZListy, zamknijOkno, zapisz, zapiszDoPliku, zapiszJako,
+  jestZapisany, nowaBelka, odswiezListe, otworzPlik, otworzPrzyklad, otworzPrzyklady, otworzZapisany, useZapis, usunZListy, zamknijOkno, zapisz, zapiszDoPliku,
+  zapiszJako,
 } from './zapis.ts';
 import css from './okno.module.css';
 
 export function Projekty() {
   const okno = useZapis((s) => s.okno);
   return (
-    <Dialog.Root open={okno} onOpenChange={(o) => { if (!o) zamknijOkno(); }}>
+    <Dialog.Root open={okno !== null} onOpenChange={(o) => { if (!o) zamknijOkno(); }}>
       <Dialog.Portal>
         <Dialog.Backdrop className={css.tlo} />
-        <Dialog.Popup className={css.okno}>
-          <div className={css.naglowek}>
-            <Dialog.Title className={css.tytul}>Projekty</Dialog.Title>
-            <Dialog.Close render={<Przycisk wariant="cichy" aria-label="Zamknij"><X size={16} aria-hidden /></Przycisk>} />
-          </div>
-          <Biezacy />
-          <Lista />
-          <Pliki />
-        </Dialog.Popup>
+        <Okno okno={okno} />
       </Dialog.Portal>
     </Dialog.Root>
+  );
+}
+
+function Okno({ okno }: { okno: 'projekty' | 'przyklady' | null }) {
+  // Podczas zamykania okno pokazuje to, co przed chwilą, zamiast na mgnienie zmienić treść.
+  const [widoczne, zapamietaj] = useState(okno);
+  if (okno !== null && okno !== widoczne) zapamietaj(okno);
+  const przyklady = widoczne === 'przyklady';
+  const projekt = useProjekt((s) => s.projekt);
+  return (
+    <Dialog.Popup className={css.okno} data-szerokie={przyklady || undefined}>
+      <div className={css.naglowek}>
+        <Dialog.Title className={css.tytul}>{przyklady ? 'Przykładowe belki' : 'Projekty'}</Dialog.Title>
+        <Dialog.Close render={<Przycisk wariant="cichy" aria-label="Zamknij"><X size={16} aria-hidden /></Przycisk>} />
+      </div>
+      {przyklady ? (
+        <>
+          <Dialog.Description className={css.wstep}>Wybierz belkę, żeby otworzyć jej kopię. Do poprzedniej wrócisz jednym przyciskiem.</Dialog.Description>
+          <Galeria otwarty={projekt} onWybierz={otworzPrzyklad} />
+        </>
+      ) : <><Biezacy /><Lista /><Pliki /></>}
+    </Dialog.Popup>
   );
 }
 
@@ -108,6 +124,7 @@ function Pliki() {
   return (
     <div className={css.stopka}>
       <Przycisk onClick={nowaBelka}><Plus size={14} aria-hidden />Nowa belka</Przycisk>
+      <Przycisk onClick={otworzPrzyklady}><Library size={14} aria-hidden />Przykłady</Przycisk>
       <Przycisk onClick={() => wejscie.current!.click()}><FolderOpen size={14} aria-hidden />Otwórz z pliku</Przycisk>
       <Przycisk onClick={zapiszDoPliku}><FileDown size={14} aria-hidden />Zapisz do pliku</Przycisk>
       <input
