@@ -1,12 +1,26 @@
 /**
  * Najlepsze przewidywanie ścinania dla prawdziwej belki o średnich wytrzymałościach, bez zapasów normy. N, mm, MPa.
  *
- * Bez strzemion: EN 1992-1-1:2023, wzory (8.20), (8.27) do (8.30), z γ_V = 1. Zależy od kruszywa, wysokości belki i M/V.
- *   https://github.com/Blueprints-org/blueprints (FprEN 1992-1-1:2023, rozdz. 8.2)
+ * Bez strzemion: średnia geometryczna trzech wzorów, każdy z innym opisem wpływu wysokości belki. Mylą się na różnych belkach,
+ * więc ich średnia myli się mniej niż każdy z osobna. Żadna stała nie jest dopasowana, a wagi są równe.
+ *   1. EN 1992-1-1:2023, wzory (8.20), (8.27) do (8.30), z γ_V = 1: szerokość rysy i uziarnienie.
+ *      https://github.com/Blueprints-org/blueprints (FprEN 1992-1-1:2023, rozdz. 8.2)
+ *   2. J. Niwa i in. 1986, rozciąganie ukośne, za wzorem (4) w https://eprints.lib.hokudai.ac.jp/repo/huscap/all/54300/easec13-C-6-2.pdf
+ *   3. Z. P. Bažant, Q. Yu 2005, mechanika pękania, z μ = 13,3 dla wartości średniej, za wzorem (6) w
+ *      https://www.ncbi.nlm.nih.gov/pmc/articles/PMC9146404/
+ * Siła blisko podpory idzie do niej krzyżulcem betonowym, a decyduje większa z dwóch nośności, Tanabe i in. 2000, za wzorami (4) i (5)
+ *   tamże. Krzyżulec to znów średnia geometryczna trzech wzorów z równymi wagami i bez dopasowanych stałych:
+ *   1. J. Niwa 1983, wzór (5) tamże: szerokość podpory.
+ *   2. G. Russo, R. Venir, M. Pauletta 2005, ACI Structural Journal 102(3) 429-437, https://doi.org/10.14359/14414: wysokość strefy ściskanej.
+ *      Współczynnik 0,76 dla wartości średniej podaję za https://www.researchgate.net/publication/381706526 (oryginału nie otwierałem).
+ *   3. Z. P. Bažant, H.-H. Sun 1987, wzór (3), http://www.civil.northwestern.edu/people/bazant/PDFs/Papers/216.pdf: wysokość belki i uziarnienie.
+ *   Strzemiona między siłą a podporą dokładają (6.19) razy udział (2a/z - 1)/3 z CEB-FIP Model Code 1990, za
+ *   https://www.researchgate.net/publication/285864139_Investigation_of_load-transfer_mechanisms_in_deep_beams_and_corbels
  * Ze strzemionami: uproszczona teoria zmodyfikowanego pola ściskanego, SMCFT, wzory (18), (22), (27), (28) i granica 0,25·fc.
  *   E. C. Bentz, F. J. Vecchio, M. P. Collins, ACI Structural Journal 103 (2006) 614-624,
  *   http://www.vectoranalysisgroup.com/journal_publications/jp58.pdf
  * Odkształcenie podłużne i ramię d_v dla belki: CSA A23.3-04, wzór (11-13), za ACI 445.1R-12, rozdz. 9.5.
+ *   Rozstaw rys 300 mm dopiero od minimalnych strzemion: CSA A23.3-04, 11.3.6.4. Poniżej przechodzi liniowo w rozstaw bez strzemion.
  *
  * Wybór z trzech modeli na 839 belkach bez strzemion i 50 ze strzemionami opisuje weryfikacja/laboratorium/modele-scinania.ts.
  */
@@ -46,21 +60,90 @@ export interface PrzekrojScinany {
 /** Ramię sił przy ścinaniu wg CSA A23.3. */
 const ramie = ({ d, h }: PrzekrojScinany): number => Math.max(0.9 * d, 0.72 * h);
 
+/** Nośność belki bez strzemion, N. Rysa ukośna przecina ją przy sile `V` i momencie `M`. */
+export function nosnoscBetonu(p: PrzekrojScinany, V: number, M: number): number {
+  // M/V w przekroju krytycznym, który leży d przed siłą. (8.30): bliżej niż d już nie maleje.
+  const acs = Math.max(V > 0 ? M / V : Infinity, p.d);
+  return sredniaWzorow(p, acs, acs + p.d);
+}
+
 /**
- * Nośność belki bez strzemion, N.
- * @param bezLuku od 0 do 1: jaka część wzmocnienia przy podporze jeszcze nie działa. Łuk ściskany między siłą a podporą
- *   zaczyna nieść dopiero wtedy, gdy rysa ukośna już powstała, więc jej samej nie opóźnia.
+ * Siła, od której między siłą skupioną a bliską podporą powstaje rysa ukośna, N. Krzyżulec ściskany zaczyna nieść dopiero po niej.
+ * @param a odległość siły od osi podpory, mm
  */
-export function nosnoscBetonu({ bw, d, As, fy, fcm, kruszywo }: PrzekrojScinany, V: number, M: number, bezLuku = 0): number {
+const rysaPrzyPodporze = (p: PrzekrojScinany, a: number): number => sredniaWzorow(p, Math.max(a - p.d, p.d), Math.max(a, p.d));
+
+/** @param acs ramię M/V w przekroju krytycznym @param a odległość siły od podpory, mm */
+function sredniaWzorow({ bw, d, As, fy, fcm, kruszywo }: PrzekrojScinany, acs: number, a: number): number {
   const ddg = Math.min(40, 16 + kruszywo * Math.min(1, 60 / fcm) ** 2);
   // (8.30): blisko podpory obciążenie schodzi do niej wprost, więc belka zachowuje się jak niższa.
-  const acs = Math.max(V > 0 ? M / V : Infinity, d);
-  const zLukiem = acs < 4 * d ? Math.sqrt((acs / 4) * d) : d;
-  const av = zLukiem + (d - zLukiem) * bezLuku;
+  const av = acs < 4 * d ? Math.sqrt((acs / 4) * d) : d;
   const tau = 0.66 * Math.cbrt(((100 * As) / (bw * d)) * fcm * (ddg / av));
   const tauMin = 11 * Math.sqrt((fcm / fy) * (ddg / d));
-  return Math.max(tau, tauMin) * bw * 0.9 * d;
+  const ro = As / (bw * d);
+  return Math.cbrt(Math.max(tau, tauMin) * 0.9 * rozciaganieUkosne(ro, fcm, d, d / a) * mechanikaPekania(ro, fcm, d, d / a, kruszywo)) * bw * d;
 }
+
+/** Niwa i in. 1986, MPa. */
+const rozciaganieUkosne = (ro: number, fcm: number, d: number, dDoA: number): number =>
+  0.2 * Math.cbrt(100 * ro * fcm) * (1000 / d) ** 0.25 * (0.75 + 1.4 * dDoA);
+
+/** Jeden MPa w psi i jeden cal w mm. */
+const PSI = 145.04;
+const CAL = 25.4;
+
+/** Bažant i Yu 2005, MPa. Wzór jest w calach i psi. */
+function mechanikaPekania(ro: number, fcm: number, d: number, dDoA: number, kruszywo: number): number {
+  const d0 = 3800 * Math.sqrt(kruszywo / CAL) * (fcm * PSI) ** (-2 / 3);
+  return (13.3 * ro ** 0.375 * (1 + dDoA) * Math.sqrt((fcm * PSI) / (1 + d / CAL / d0))) / PSI;
+}
+
+/** Szerokość podpory, gdy projekt jej nie podaje, mm: mediana płytek w badaniach krótkich belek, 150 mm i trzecia część d. */
+const plytka = (szerokosc: number, d: number): number => (szerokosc > 0 ? szerokosc : Math.min(150, d / 3));
+
+/**
+ * Nośność ukośnego krzyżulca betonu między siłą a podporą, N, gdy belka ma już rysę ukośną. Im bardziej płaski krzyżulec, tym jest węższy
+ * i tym mniejszą część siły niesie w pionie.
+ * @param a odległość siły od osi podpory, mm
+ */
+export function nosnoscKrzyzulca(p: PrzekrojScinany, a: number, szerokoscPodpory: number): number {
+  const { bw, d, As, fcm, kruszywo } = p;
+  const ro = As / (bw * d);
+  const aDoD = a / d;
+  const niwa = (0.24 * fcm ** (2 / 3) * (1 + Math.sqrt(100 * ro)) * (1 + (3.33 * plytka(szerokoscPodpory, d)) / d)) / (1 + aDoD ** 2);
+  return Math.cbrt(niwa * strefaSciskana(p, ro, aDoD) * mechanikaPekaniaLuku(ro, fcm, d, aDoD, kruszywo)) * bw * d;
+}
+
+/** Russo i in. 2005, MPa: krzyżulec tak szeroki jak strefa ściskana. Mocny beton słabnie w nim szybciej, niż rośnie jego wytrzymałość. */
+function strefaSciskana({ Es, fcm }: PrzekrojScinany, ro: number, aDoD: number): number {
+  const nRo = (Es / (22_000 * (fcm / 10) ** 0.3)) * ro;
+  const k = Math.sqrt(nRo ** 2 + 2 * nRo) - nRo;
+  const f = Math.min(fcm, 105) / 105;
+  const oslabienie = 0.74 * f ** 3 - 1.28 * f ** 2 + 0.22 * f + 0.87;
+  return (0.76 * k * oslabienie * fcm) / Math.sqrt(1 + (aDoD / 0.9) ** 2);
+}
+
+/** Bažant i Sun 1987, MPa. Wzór jest w calach i psi. */
+function mechanikaPekaniaLuku(ro: number, fcm: number, d: number, aDoD: number, kruszywo: number): number {
+  const ziarno = kruszywo / CAL;
+  return (6.5 * Math.cbrt(ro) * (1 + Math.sqrt(0.2 / ziarno)) * (Math.sqrt(fcm * PSI) + 3000 * Math.sqrt(ro / aDoD ** 5))) / Math.sqrt(1 + d / kruszywo / 25) / PSI;
+}
+
+/**
+ * Ile do krzyżulca dokładają strzemiona, N. Pracują te ze środkowych trzech czwartych odcinka między podporą a siłą, (6.19),
+ * i tym słabiej, im bardziej stromy jest krzyżulec: przy a = z/2 wcale, a od a = 2z w pełni.
+ */
+function strzemionaPrzyKrzyzulcu({ d, strzemiona, rozstaw }: PrzekrojScinany, a: number, szerokoscPodpory: number): number {
+  const z = 0.9 * d;
+  const odcinek = Math.min(0.75 * Math.max(a - plytka(szerokoscPodpory, d), 0.5 * d), z);
+  return rozstaw > odcinek ? 0 : Math.min(1, Math.max(0, ((2 * a) / z - 1) / 3)) * strzemiona * odcinek;
+}
+
+/**
+ * Jaka część krzyżulca działa. Do a = 2d cały. Od 2,5d rysa ukośna przecina go, zanim się wykształci, i belka zachowuje się jak długa.
+ * Norma w 6.2.2(6) stawia granicę przy 2d mierzonym między krawędziami płytek, czyli przy 2,3 do 2,5d między osiami.
+ */
+const udzialKrzyzulca = (a: number, d: number): number => Math.min(1, Math.max(0, (2.5 - a / d) / 0.5));
 
 export interface PoleSciskane {
   /** Udział betonu, N. */
@@ -77,8 +160,11 @@ export function poleSciskane(p: PrzekrojScinany, V: number, M: number): PoleScis
   const { bw, As, Es, fcm, kruszywo, strzemiona, rozstaw } = p;
   const dv = ramie(p);
   const epsX = Math.min((Math.max(M / dv, V) + V) / (2 * Es * As), EPS_X_MAX);
-  // Strzemiona zagęszczają rysy ukośne do najwyżej 300 mm. W betonie ponad 70 MPa rysy przecinają ziarna.
-  const sxe = strzemiona > 0 ? 300 : (35 * dv) / ((fcm > 70 ? 0 : kruszywo) + 16);
+  // Rozstaw rys ukośnych. W betonie ponad 70 MPa rysy przecinają ziarna. Strzemiona zagęszczają rysy do 300 mm, gdy jest ich co najmniej
+  // tyle, ile każe (9.5N). Gdy jest ich mniej, działają częściowo, a wysoka belka zachowuje się podobnie jak belka bez strzemion.
+  const bezStrzemion = (35 * dv) / ((fcm > 70 ? 0 : kruszywo) + 16);
+  const minimalne = Math.min(1, strzemiona / (0.08 * Math.sqrt(Math.max(0, fcm - 8)) * bw));
+  const sxe = strzemiona > 0 ? 300 + Math.max(0, bezStrzemion - 300) * (1 - minimalne) : bezStrzemion;
   const beta = (0.4 / (1 + 1500 * epsX)) * (1300 / (1000 + sxe));
   const theta = Math.min((29 + 7000 * epsX) * (0.88 + sxe / 2500), 75);
   const cotTheta = 1 / Math.tan((theta * Math.PI) / 180);
@@ -163,31 +249,38 @@ export function przygotujScinanie(model: Model, skrecanie: (sekcja: number) => P
     const gamma = nowa();
     wynik.gamma = gamma;
     const przyPodporach = silaPrzyPodporach(model, { Vmin: V, Vmax: V, Mmin: M, Mmax: M, Tmin: T, Tmax: T }, wysokosci);
-    const poLukach = silaPozaLukami(luki, V, przyPodporach.wOdleglosciD);
     for (let i = 0; i < n; i++) {
       const s = gotowe[sekcjaStacji[i]!]!;
       if (!s.sekcja.strzemiona) wynik.sigma[i] = NaN;
       const k = krytyczne[i]!;
       const strona = s.zPretami(M[k]! < 0 ? 'gora' : 'dol');
       if (!strona) continue;
-      const Vi = poLukach[i]! * 1e3;
+      const Vrysujaca = przyPodporach.wOdleglosciD[i]! * 1e3;
       const Vpelna = przyPodporach.pelna[i]! * 1e3;
       const Ti = Math.abs(T[i]!);
-      if (Vi === 0 && Vpelna === 0 && Ti === 0) continue;
+      if (Vrysujaca === 0 && Vpelna === 0 && Ti === 0) continue;
 
       const p = s.przekroj[strona]!;
       const Mk = Math.abs(M[k]!) * 1e6;
       const Vk = Math.abs(V[k]!) * 1e3;
       const Vbeton = nosnoscBetonu(p, Vk, Mk);
-      // Siła skupiona bliżej niż 2d od podpory: rysa powstaje od pełnej siły, a niszczy dopiero ta, której nie przejął łuk.
-      const Vrysujaca = przyPodporach.wOdleglosciD[i]! * 1e3;
-      const beta = Vrysujaca > 0 ? Vi / Vrysujaca : 1;
-      const Vrysy = nosnoscBetonu(p, Vk, Mk, Math.min(1, 2 * (1 - beta)));
+      const pole = poleSciskane(p, Vrysujaca, Mk);
+      // Rzadkie strzemiona, które rysa omija, nie osłabiają belki: niesie wtedy tyle, co bez nich.
+      const przekroju = pole.Vs === 0 ? Vbeton : Math.max(Vbeton, Math.min(pole.Vc + pole.Vs, pole.Vmax));
+      // Siła blisko podpory: rysa powstaje od pełnej siły, a przekrój niszczy dopiero ta, której nie przejął krzyżulec.
+      let Vi = Vrysujaca;
+      let Vrysy = Vbeton;
+      for (const luk of luki) {
+        if (i < luk.od || i > luk.do) continue;
+        const udzial = udzialKrzyzulca(luk.a, p.d);
+        const krzyzulca = udzial * Math.min(nosnoscKrzyzulca(p, luk.a, luk.szerokosc) + strzemionaPrzyKrzyzulcu(p, luk.a, luk.szerokosc), pole.Vmax) + (1 - udzial) * przekroju;
+        Vi = Math.max(0, Vi - (1 - przekroju / Math.max(przekroju, krzyzulca)) * silaLuku(luk, V));
+        Vrysy = Math.max(Vrysy, rysaPrzyPodporze(p, luk.a));
+      }
       const prawo = Ti > 0 ? skrecanie(sekcjaStacji[i]!) : null;
       const odT = prawo ? Ti / prawo.Tcr : 0;
       wynik.odSkrecania[i] = odT;
       wynik.zarysowanie[i] = Vrysujaca / Vrysy + odT;
-      const pole = poleSciskane(p, Vi, Mk);
       wynik.cotTheta[i] = pole.cotTheta;
       const odksztalcenie = (V_R: number) => (V[i]! * 1e3) / sztywnoscScinania(p, Ecm, stalStrzemion.fyk, Vrysujaca, Vrysy, V_R);
       if (p.strzemiona === 0) {
@@ -199,11 +292,10 @@ export function przygotujScinanie(model: Model, skrecanie: (sekcja: number) => P
       const doT = prawo ? Ti / nosnoscZeZginaniem(prawo, M[i]!, nosnoscM(i), s.pasy, stal.fyk, p.d) : 0;
       if (prawo && doT > Vi / pole.Vmax) wynik.cotTheta[i] = prawo.cotTheta;
       // Tę samą ściankę obciąża ścinanie i skręcanie, więc wykorzystania się dodają.
-      const V_R = pole.Vs === 0 ? Vbeton : Math.max(Vbeton, Math.min(pole.Vc + pole.Vs, pole.Vmax));
       wynik.pasma[i] = Vpelna / pole.Vmax + (prawo?.plynie === false ? doT : 0);
-      wynik.kratownica[i] = Math.max(Vi / V_R + doT, wynik.pasma[i]!);
+      wynik.kratownica[i] = Math.max(Vi / przekroju + doT, wynik.pasma[i]!);
       wynik.strzemiona[i] = stosunek(Vi - pole.Vc, pole.Vs) + (prawo?.plynie === false ? 0 : doT);
-      gamma[i] = odksztalcenie(V_R);
+      gamma[i] = odksztalcenie(przekroju);
       if (wynik.zarysowanie[i]! > 1) wynik.sigma[i] = stalStrzemion.fyk * Math.min(1, wynik.strzemiona[i]!);
     }
     return wynik;
@@ -246,7 +338,7 @@ function nosnoscZeZginaniem(prawo: PrawoSkrecania, M: number, MR: number, pasy: 
   return prawo.TR * Math.sqrt(Math.min(1, stosunek(wolne, pelna)));
 }
 
-/** Siła skupiona bliżej niż 2d od podpory. Część siły poprzecznej między nimi schodzi do podpory ukośnym łukiem betonu. */
+/** Siła skupiona bliżej niż 2,5d od podpory. Część siły poprzecznej między nimi schodzi do podpory ukośnym łukiem betonu. */
 interface Luk {
   od: number;
   do: number;
@@ -255,8 +347,9 @@ interface Luk {
   dalej: number;
   /** 1, gdy podpora stoi po lewej stronie siły, a -1, gdy po prawej. */
   znak: 1 | -1;
-  /** a_v/2d z 6.2.2(6): taka część siły obciąża jeszcze rysę ukośną. */
-  beta: number;
+  /** Odległość siły od osi podpory i szerokość podpory, mm. */
+  a: number;
+  szerokosc: number;
 }
 
 function znajdzLuki({ x, sekcjaStacji, projekt }: Model, wysokosci: readonly number[]): Luk[] {
@@ -269,28 +362,19 @@ function znajdzLuki({ x, sekcjaStacji, projekt }: Model, wysokosci: readonly num
       const miedzy = [...podpory, ...(projekt.belka.przeguby ?? []).filter((g) => g.zwalnia.pion)].some((q) => (zaokraglijX(q.x) - os) * znak > 0 && (a - zaokraglijX(q.x)) * znak >= 0);
       const [lewa, prawa] = [pierwszaStacja(x, a), ostatniaStacja(x, a)];
       if (os === a || miedzy || lewa === prawa) continue;
-      const d = wysokosci[sekcjaStacji[lewa]!]! / 1000;
-      const av = Math.max(Math.abs(a - os) - p.szerokosc / 2000, 0.5 * d);
-      if (!(av < 2 * d)) continue;
+      const odOsi = Math.abs(a - os) * 1000;
+      if (udzialKrzyzulca(odOsi, wysokosci[sekcjaStacji[lewa]!]!) === 0) continue;
       luki.push({
         ...(znak > 0 ? { od: ostatniaStacja(x, os), do: lewa, blizej: lewa, dalej: prawa } : { od: prawa, do: pierwszaStacja(x, os), blizej: prawa, dalej: lewa }),
-        znak, beta: av / (2 * d),
+        znak, a: odOsi, szerokosc: p.szerokosc,
       });
     }
   }
   return luki;
 }
 
-/** Siła, która obciąża rysę ukośną. Do łuku trafia tylko to, co przyszło z jego siły skupionej, a nie z dalszej części belki. */
-function silaPozaLukami(luki: readonly Luk[], V: Tablica, pelna: Tablica): Tablica {
-  if (luki.length === 0) return pelna;
-  const wynik = pelna.slice();
-  for (const { od, do: do_, blizej, dalej, znak, beta } of luki) {
-    const zSily = Math.max(0, znak * V[blizej]! - Math.max(0, znak * V[dalej]!));
-    for (let i = od; i <= do_; i++) wynik[i] = Math.max(0, wynik[i]! - (1 - beta) * zSily);
-  }
-  return wynik;
-}
+/** Siła w krzyżulcu, N: tylko to, co przyszło z jego siły skupionej, a nie z dalszej części belki. */
+const silaLuku = ({ znak, blizej, dalej }: Luk, V: Tablica): number => Math.max(0, znak * V[blizej]! - Math.max(0, znak * V[dalej]!)) * 1e3;
 
 const silySkupione = ({ obciazenia, belka }: Model['projekt']): number[] =>
   obciazenia.flatMap((o) => (o.rodzaj === 'sila' ? [o.x] : o.rodzaj === 'pojazd' ? o.osie.map((os) => o.x + os.dx) : []))

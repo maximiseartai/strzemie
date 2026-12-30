@@ -149,23 +149,26 @@ describe('ścinanie', () => {
     expect(p.rysy.filter((r) => r.rodzaj === 'ukosna').map((r) => r.pochylenie)).toContain(1);
   });
 
-  it('W13: bez strzemion rysa ukośna i zniszczenie to ten sam mnożnik', () => {
-    for (const a of [2.2 * d, 3 * d, 4.8 * d]) {
+  it('W13: bez strzemion rysa ukośna i zniszczenie to ten sam mnożnik, gdy siła stoi co najmniej 2,5d od podpory', () => {
+    for (const a of [2.5 * d, 3 * d, 4.8 * d]) {
       const p = zbadaj(belka({ L: 6, strzemiona: null }, [a, 6 - a]));
       expect(p.postac).toBe('scinanie');
       expect(zdarzenie(p, 'rysaUkosna')!.mnoznik / p.mnoznikGraniczny).toBeCloseTo(1, 5);
     }
   });
 
-  it('W14: krótki odcinek ścinania niesie dalej po rysie ukośnej: przy a/d = 1,14 zmierzono 0,38 i 0,47, a przy 1,86 od 0,86 do 1', () => {
+  it('W14: krótki odcinek ścinania niesie dalej po rysie ukośnej, tym dłużej, im bliżej podpory stoi siła', () => {
+    // Belka o proporcjach SEL-114: h = 335 mm, zbrojenie 1,4%.
     const udzial = (stosunek: number) => {
-      const p = zbadaj(belka({ L: 4, strzemiona: null, dol: [6, 25] }, [stosunek * 0.4625, 4 - stosunek * 0.4625]));
+      const p = zbadaj(belka({ L: 4, h: 335, strzemiona: null }, [stosunek * 0.3, 4 - stosunek * 0.3]));
       expect(p.postac).toBe('scinanie');
       return zdarzenie(p, 'rysaUkosna')!.mnoznik / p.mnoznikGraniczny;
     };
-    expect(udzial(1.1)).toBeLessThan(0.5);
-    expect(udzial(1.14)).toBeGreaterThan(0.35);
-    expect(udzial(1.86)).toBeGreaterThan(0.8);
+    // Zmierzono 0,38 i 0,47. Trzy belki z a/d = 1,86 zarysowały się dopiero przy 0,86 do 1, ale 36 innych z a/d od 1,5 do 2,5
+    // uniosło średnio dwa razy więcej, niż daje wzór dla długich belek, więc krzyżulec zwykle tam działa.
+    expect(udzial(1.14)).toBeGreaterThan(0.3);
+    expect(udzial(1.14)).toBeLessThan(0.5);
+    expect(udzial(1.86)).toBeGreaterThan(udzial(1.14) + 0.1);
   });
 
   it('W15: strzemiona rzadsze niż rzut rysy z·cotθ nie pomagają', () => {

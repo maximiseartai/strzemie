@@ -1,5 +1,5 @@
 /**
- * Trzy modele ścinania na tych samych belkach, wzór na wzór, bez reszty próby. Z tego porównania wynika wybór w
+ * Cztery modele ścinania na tych samych belkach, wzór na wzór, bez reszty próby. Z tego porównania wynika wybór w
  * pakiety/silnik/src/nieliniowa/scinanie.ts. Żadna stała nie jest dopasowana do tych danych.
  *
  * Te belki posłużyły do wyboru, więc ich statystyki nie są niezależnym potwierdzeniem. Dlatego wybór jest powtórzony na połowach:
@@ -43,10 +43,24 @@ function smcft(w: Badanie): number {
   });
 }
 
+/** EN 1992-1-1:2023, (8.20) i (8.27) do (8.30), bez strzemion. */
+function beton2023({ bw, d, As, fy, fcm, kruszywo: ziarno }: PrzekrojScinany, acs: number): number {
+  const ddg = Math.min(40, 16 + ziarno * Math.min(1, 60 / fcm) ** 2);
+  const av = acs < 4 * d ? Math.sqrt((acs / 4) * d) : d;
+  return Math.max(0.66 * Math.cbrt(((100 * As) / (bw * d)) * fcm * (ddg / av)), 11 * Math.sqrt((fcm / fy) * (ddg / d))) * bw * 0.9 * d;
+}
+
+/** Model z programu: średnia trzech wzorów bez strzemion, a ze strzemionami SMCFT, ale nie mniej niż bez nich. */
+function zProgramu(w: Badanie): number {
+  const p = przekroj(w);
+  const beton = rozwiaz((V) => nosnoscBetonu(p, V, V * ramieMomentu(w)));
+  return p.strzemiona === 0 ? beton : Math.max(beton, smcft(w));
+}
+
 /** EN 1992-1-1:2023: (8.27) bez strzemion, a ze strzemionami (8.42), (8.44) i (8.45) z najlepszym cot θ od 1 do 2,5. */
 function ec2023(w: Badanie): number {
   const p = przekroj(w);
-  const beton = rozwiaz((V) => nosnoscBetonu(p, V, V * ramieMomentu(w)));
+  const beton = beton2023(p, ramieMomentu(w));
   if (p.strzemiona === 0) return beton;
   const z = 0.9 * p.d;
   let najlepsza = beton;
@@ -65,6 +79,7 @@ const MODELE = [
   { id: 'ec2', nazwa: 'EN 1992-1-1:2004 ze współczynnikami 1', policz: ec2 },
   { id: 'smcft', nazwa: 'SMCFT, Bentz, Vecchio, Collins 2006', policz: smcft },
   { id: 'ec2023', nazwa: 'EN 1992-1-1:2023 ze współczynnikami 1', policz: ec2023 },
+  { id: 'program', nazwa: 'Model z programu: średnia trzech wzorów, a ze strzemionami SMCFT', policz: zProgramu },
 ] as const;
 type IdModelu = (typeof MODELE)[number]['id'];
 

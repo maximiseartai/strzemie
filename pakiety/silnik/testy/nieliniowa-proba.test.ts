@@ -101,18 +101,24 @@ describe('próba belki swobodnie podpartej', () => {
     expect(zdarzenie(p, 'uplastycznienie')).toBeUndefined();
   });
 
-  it('bez strzemion belkę niszczy rysa ukośna tam, gdzie V najwcześniej osiąga nośność wg EN 1992-1-1:2023', () => {
+  it('bez strzemion belkę niszczy rysa ukośna tam, gdzie V najwcześniej osiąga średnią z trzech wzorów', () => {
     const projekt = nowyProjekt();
     projekt.zbrojenie.strzemiona = [];
     const p = zbadaj(projekt);
     expect(p.postac).toBe('scinanie');
     // d = 500 - 25 - 10 = 465 mm (bez strzemienia), As = 1256,6 mm², fcm = 38 MPa, D = 16 mm, więc d_dg = 32 mm.
-    // Wzór (8.27) z γV = 1. Nośność maleje z M/V, a siła z odległością od podpory, więc szukamy przekroju, który ustępuje pierwszy.
+    // Nośność maleje z M/V, a siła z odległością od podpory, więc szukamy przekroju, który ustępuje pierwszy.
     const d = 0.465;
+    const ro = (400 * Math.PI) / (300 * 465);
     const VRc = (x: number) => {
       const acs = Math.max((3 * x - x ** 2 / 2) / (3 - x), d);
       const av = Math.min(Math.sqrt((acs / 4) * d), d);
-      return 0.66 * Math.cbrt(((100 * 400 * Math.PI) / (300 * 465)) * 38 * (32 / (av * 1000))) * 300 * 0.9 * d;
+      const a = acs + d;
+      const norma2023 = 0.66 * Math.cbrt(100 * ro * 38 * (32 / (av * 1000))) * 0.9;
+      const niwa = 0.2 * Math.cbrt(100 * ro * 38) * (1 / d) ** 0.25 * (0.75 + (1.4 * d) / a);
+      // 38 MPa = 5511,5 psi, 16 mm = 0,6299 cala, 465 mm = 18,307 cala, więc d0 = 3800·√0,6299/5511,5^(2/3) = 9,666 cala.
+      const bazant = (13.3 * ro ** (3 / 8) * (1 + d / a) * Math.sqrt(5511.5 / (1 + 18.307 / 9.666))) / 145.04;
+      return Math.cbrt(norma2023 * niwa * bazant) * 300 * d;
     };
     const przekroje = Array.from({ length: 200 }, (_, i) => 0.125 + d + i * 0.01).filter((x) => x < 2.8);
     const q = (x: number) => VRc(x) / (3 - x);
