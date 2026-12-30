@@ -107,7 +107,7 @@ function przyjmijRuch(projekt: Projekt, { proba, powod, ruch }: Badanie): void {
     return;
   }
   if ('bezRuchu' in ruch) {
-    useWidok.setState({ pekniecie: { zdanie: ruch.bezRuchu, odtworz: null } });
+    useWidok.setState({ pekniecie: { zdanie: BEZ_FILMU, odtworz: null } });
     return;
   }
   const { przebieg } = ruch;
@@ -231,6 +231,7 @@ const ZDANIE: Record<Mechanizm, string> = {
 };
 
 const ZA_CIENKA = 'Belka pęka, ale jest za cienka, żeby pokazać jak';
+const BEZ_FILMU = 'Belka pęka, ale tak połączonej nie da się pokazać w ruchu';
 
 const POWOD: Record<Mechanizm, string> = {
   zginanie: 'tam zgina się najmocniej, a pręty już się wydłużyły',
