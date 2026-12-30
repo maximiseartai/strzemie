@@ -297,6 +297,12 @@ describe('próba do zniszczenia', () => {
   });
 });
 
+it('moment, który jest tylko resztą z zaokrągleń, nie odbiera belce nośności nad podporą', () => {
+  // Nad podporą sprężystą tej belki wychodziło 1e-14 kNm zamiast zera, a z niego nośność prawie zerowa i wytężenie 1,5e12.
+  const { analiza } = policz(zProjekt.parse(losowyUklad(24)));
+  expect(analiza.sprawdzenia.find((s) => s.id === 'pretyNadPodpora')!.wytezenie).toBeLessThan(10);
+});
+
 describe('uwagi', () => {
   it('miękkie utwierdzenie nie zwalnia z 65% momentu pełnego utwierdzenia, 5.3.2.2(3)', () => {
     const z = (sztywnosc: number) => {

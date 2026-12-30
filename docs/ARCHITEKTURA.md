@@ -18,6 +18,7 @@ Program nie zawiera AI, losowości bez jawnego ziarna ani zapytań do zewnętrzn
 | Ścieżka | Odpowiada za | Zależy od |
 | --- | --- | --- |
 | `pakiety/silnik` | norma, statyka, nośności, użytkowalność, próba do zniszczenia, ślad obliczeń | zod |
+| `pakiety/uklady` | ramy, kratownice i ruszty z prętów: model, statyka w przestrzeni, układy, które nie stoją. Opis: [ARCHITEKTURA-UKLADY.md](ARCHITEKTURA-UKLADY.md) | silnik, zod |
 | `pakiety/uproszczony` | `szybki.ts`: szybki algorytm, wersja 2. `szukaj.ts`: przegląd setek tysięcy belek tym algorytmem. `algorytmy.ts`: zamrożone kody A, B i C z pierwszego eksperymentu | nic, także nie silnik |
 | `pakiety/zestaw` | zestaw przykładów i ich format, ocena algorytmów, `potwierdz.ts`: silnik potwierdza belkę znalezioną przez przegląd | silnik, uproszczony |
 | `aplikacja/serwer` | zapis projektów (SQLite) po `npm start`, API, generator zestawu przykładów, eksport. Wersja ze strony go nie ma | silnik, uproszczony |

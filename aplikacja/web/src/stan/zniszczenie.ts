@@ -241,13 +241,11 @@ const POWOD: Record<Mechanizm, string> = {
 /** Zdanie po wszystkim: gdzie i dlaczego, a gdy ktoś zgadywał, także obok jego odpowiedzi. Bez ocen. */
 export function zdanieKoncowe(model: Model, { proba, przebieg, podWlasnymCiezarem = false }: Pick<Pokaz, 'proba' | 'przebieg'> & Partial<Pokaz>, wybor: number | null): string {
   const mocujaca = model.projekt.belka.podpory.find((p) => zamocowana(p) && Math.abs(p.x - przebieg.x) < 1e-3);
-  const miejsce = !mocujaca ? `w ${zJednostka(przebieg.x, 'polozenie')}` : trzyma(mocujaca.wiezy.pion) ? 'przy ścianie' : 'przy łyżwie';
-  const gdzie = `${podWlasnymCiezarem ? 'pod własnym ciężarem ' : ''}${miejsce}`;
-  if (wybor === null) return `Pękła ${gdzie}, bo ${POWOD[przebieg.mechanizm]}.`;
+  const gdzie = !mocujaca ? `w ${zJednostka(przebieg.x, 'polozenie')}` : trzyma(mocujaca.wiezy.pion) ? 'przy ścianie' : 'przy łyżwie';
+  const pekla = `ękła ${gdzie}, bo ${POWOD[przebieg.mechanizm]}.${podWlasnymCiezarem ? ' Nie uniosłaby nawet samej siebie.' : ''}`;
+  if (wybor === null) return `P${pekla}`;
   const twoj = `Twój wybór: ${zJednostka(wybor, 'polozenie')}.`;
-  return trafienie(model, proba, wybor) === 'takze'
-    ? `${twoj} Mogła pęknąć także tutaj, a pękła ${gdzie}, bo ${POWOD[przebieg.mechanizm]}.`
-    : `${twoj} Pękła ${gdzie}, bo ${POWOD[przebieg.mechanizm]}.`;
+  return trafienie(model, proba, wybor) === 'takze' ? `${twoj} Mogła pęknąć także tutaj, a p${pekla}` : `${twoj} P${pekla}`;
 }
 
 /** Zdanie do obrazu w tej chwili. */

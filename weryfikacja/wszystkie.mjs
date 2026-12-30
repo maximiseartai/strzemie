@@ -1,11 +1,11 @@
-/** Puszcza naraz wszystkie porównania `weryfikacja/porownaj*.ts`. Nowe porównanie wystarczy tu położyć. Kod wyjścia jest najgorszy z nich. */
+/** Puszcza naraz wszystkie porównania `porownaj*.ts` z tego katalogu i jego podkatalogów. Nowe porównanie wystarczy tu położyć. Kod wyjścia jest najgorszy z nich. */
 import { spawn } from 'node:child_process';
 import { readdirSync } from 'node:fs';
 import { availableParallelism } from 'node:os';
 import { fileURLToPath } from 'node:url';
 
 const katalog = fileURLToPath(new URL('.', import.meta.url));
-const kolejka = readdirSync(katalog).filter((p) => /^porownaj.*\.ts$/.test(p)).sort();
+const kolejka = readdirSync(katalog, { recursive: true }).filter((p) => /^(\w+\/)?porownaj[^/]*\.ts$/.test(p)).sort();
 let najgorszy = 0;
 
 const uruchom = (plik) => new Promise((gotowe) => {

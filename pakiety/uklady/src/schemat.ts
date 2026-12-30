@@ -1,0 +1,353 @@
+/**
+ * Dokument układu prętów: ramy, kratownicy, rusztu albo belki ciągłej. Jedyne źródło prawdy, wszystko inne jest z niego wyliczane.
+ *
+ * Jednostki jak w belce: położenie m, wymiary i wysokości w przekroju mm, siły kN, momenty kNm, obciążenie liniowe kN/m, temperatura °C.
+ * Przekrój podany liczbami ma jednostki z tablic profili: cm² i cm⁴.
+ *
+ * Osie: x w prawo, y w górę, z ku patrzącemu, tak jak w belce. Oś pręta biegnie od węzła `od` do węzła `do`. Wysokość jego przekroju leży
+ * w płaszczyźnie pionowej, a góra zostaje górą także wtedy, gdy pręt narysowano od prawej. W pręcie pionowym patrzy w lewo.
+ */
+import { KLASY_BETONU, KLASY_CEMENTU, ODDZIALYWANIA, RODZAJE_KRUSZYWA, zObciazenie, zPrzekroj, zProjekt, type Wiez } from '@strzemie/silnik';
+import { z } from 'zod';
+
+const id = z.string().min(1).max(40);
+const dodatnia = z.number().positive();
+const nieujemna = z.number().nonnegative();
+const nazwa = z.string().max(80).optional();
+
+/** Ruchy węzła w osiach globalnych. Kolejność jest taka jak w macierzy. */
+export const RUCHY = ['x', 'y', 'z', 'wokolX', 'wokolY', 'wokolZ'] as const;
+export type Ruch = (typeof RUCHY)[number];
+
+/** Ruchy końca pręta w jego osiach, w tej samej kolejności. Nazwy jak w belce: `pion` i `obrot` to zginanie w wysokości przekroju. */
+export const RUCHY_PRETA = ['wzdluz', 'pion', 'bok', 'skret', 'obrotWBok', 'obrot'] as const;
+export type RuchPreta = (typeof RUCHY_PRETA)[number];
+
+/** Które ruchy mają węzły układu z ograniczeniem. */
+export const OGRANICZENIA = {
+  /** Rama i kratownica w płaszczyźnie rysunku. */
+  plaski: ['x', 'y', 'wokolZ'],
+  /** Belki w poziomej płaszczyźnie, obciążone z góry. */
+  ruszt: ['y', 'wokolX', 'wokolZ'],
+} as const satisfies Record<string, readonly Ruch[]>;
+
+/** Ten sam zapis co w `podpory.ts` silnika. */
+export const zWiez: z.ZodType<Wiez> = z.union([z.enum(['wolny', 'zablokowany']), z.object({ sztywnosc: dodatnia })]);
+
+export const zWiezyWezla = z.object({ x: zWiez, y: zWiez, z: zWiez, wokolX: zWiez, wokolY: zWiez, wokolZ: zWiez });
+export type WiezyWezla = z.infer<typeof zWiezyWezla>;
+
+export const zPodporaWezla = z.object({
+  /** Sprężyna: kN/m przy przesunięciu, kNm/rad przy obrocie. */
+  wiezy: zWiezyWezla,
+  /** Podpora obrócona, na przykład wałek na pochyłej ścianie: stopnie wokół osi z, potem y, potem x. Brak = osie globalne. */
+  obrot: z.object({ x: z.number().optional(), y: z.number().optional(), z: z.number().optional() }).optional(),
+  /** To, czego statyka nie czyta, a potrzebuje element żelbetowy oparty w tym węźle. Znaczenie jak w podporze belki. */
+  szerokosc: nieujemna.optional(),
+  zakotwienie: nieujemna.optional(),
+  kotwa: nieujemna.optional(),
+});
+export type PodporaWezla = z.infer<typeof zPodporaWezla>;
+
+export const zWezel = z.object({ id, x: z.number(), y: z.number(), z: z.number(), podpora: zPodporaWezla.optional() });
+export type Wezel = z.infer<typeof zWezel>;
+
+export const zMaterial = z.discriminatedUnion('rodzaj', [
+  z.object({
+    id,
+    rodzaj: z.literal('beton'),
+    beton: z.enum(KLASY_BETONU),
+    betonZBadan: zProjekt.shape.materialy.shape.betonZBadan,
+    /** Największy wymiar kruszywa, mm. */
+    kruszywo: dodatnia,
+    rodzajKruszywa: z.enum(RODZAJE_KRUSZYWA).optional(),
+    /** kN/m³. */
+    ciezar: dodatnia,
+    cement: z.enum(KLASY_CEMENTU).optional(),
+    /** Wiek w chwili obciążenia, dni. Młodszy beton jest bardziej podatny. Brak = 28. */
+    wiek: dodatnia.optional(),
+  }),
+  z.object({
+    id,
+    rodzaj: z.literal('wlasny'),
+    nazwa,
+    /** Moduł sprężystości, MPa. */
+    E: dodatnia,
+    /** Moduł ścinania, MPa. Brak = E/2,6, jak dla stali. */
+    G: dodatnia.optional(),
+    /** Wydłużenie na stopień, 1/°C. Brak = 1,2·10⁻⁵, jak dla stali. */
+    alfaT: nieujemna.optional(),
+    /** kN/m³. Brak = nieważki. */
+    ciezar: nieujemna.optional(),
+  }),
+]);
+export type Material = z.infer<typeof zMaterial>;
+
+export const zPrzekrojUkladu = z.discriminatedUnion('rodzaj', [
+  z.object({ id, rodzaj: z.literal('ksztalt'), ksztalt: zPrzekroj }),
+  z.object({
+    id,
+    rodzaj: z.literal('wlasny'),
+    nazwa,
+    /** Pole, cm². */
+    A: dodatnia,
+    /** Moment bezwładności przy zginaniu w wysokości przekroju i w bok, cm⁴. Bez drugiego pręt zgina się w bok tak samo. */
+    I: dodatnia,
+    Ibok: dodatnia.optional(),
+    /** Moment bezwładności na skręcanie, cm⁴. Brak = suma obu poprzednich, jak w rurze okrągłej. */
+    J: dodatnia.optional(),
+    /** Pole ścinane przy sile w wysokości przekroju i w bok, cm². Brak = ścinanie pręta nie wygina. */
+    Av: dodatnia.optional(),
+    AvBok: dodatnia.optional(),
+    /** Wymiary, mm. Potrzebne tylko do nierównego ogrzania i do rysunku. */
+    h: dodatnia.optional(),
+    b: dodatnia.optional(),
+  }),
+  /** Sztywność podana wprost, jak w zadaniach: typ 1 ma EI, a typ 2 na przykład 1,351 EI. Taki pręt nie potrzebuje materiału. */
+  z.object({
+    id,
+    rodzaj: z.literal('sztywnosc'),
+    nazwa,
+    /** kNm², w wysokości przekroju i w bok. Bez pierwszej pręt może być tylko prętem kratownicy, bez drugiej obie są równe. */
+    EI: dodatnia.optional(),
+    EIbok: dodatnia.optional(),
+    /** kN. Brak = pręt nierozciągliwy. */
+    EA: dodatnia.optional(),
+    /** kNm². Brak = EI. */
+    GJ: dodatnia.optional(),
+    /** 1/°C. Brak = 1,2·10⁻⁵. */
+    alfaT: nieujemna.optional(),
+    /** kN na metr pręta. Brak = nieważki. */
+    ciezar: nieujemna.optional(),
+    h: dodatnia.optional(),
+    b: dodatnia.optional(),
+  }),
+]);
+export type PrzekrojUkladu = z.infer<typeof zPrzekrojUkladu>;
+
+/** Jak koniec pręta jest połączony z węzłem. Brak ruchu na liście = połączony sztywno. `wolny` obrót to przegub. */
+const zKoniec = z.partialRecord(z.enum(RUCHY_PRETA), zWiez);
+export type KoniecPreta = z.infer<typeof zKoniec>;
+
+export const zPret = z.object({
+  id,
+  od: id,
+  do: id,
+  przekroj: id,
+  /** Brak tylko przy przekroju, który podaje samą sztywność. */
+  material: id.optional(),
+  /** Obrót przekroju wokół osi pręta, stopnie, tak jak `belka.obrot`. Brak = 0. */
+  obrot: z.number().min(-180).max(180).optional(),
+  /** Pręt kratownicy: przegub na obu końcach w każdą stronę. Brak = pręt zginany. */
+  praca: z.literal('osiowa').optional(),
+  koniecOd: zKoniec.optional(),
+  koniecDo: zKoniec.optional(),
+});
+export type Pret = z.infer<typeof zPret>;
+
+/**
+ * Dwa węzły w tym samym miejscu, które przekazują sobie tylko niektóre ruchy. Belki rusztu leżące na sobie mają wspólne samo ugięcie,
+ * a obracają się niezależnie. Zwykły przegub jest prostszy: zapisuje się go na końcu pręta.
+ */
+export const zLacznik = z.object({
+  id,
+  a: id,
+  b: id,
+  /** Ruchy wspólne. Sprężyna łączy podatnie. Brak ruchu na liście = węzły nic o sobie nie wiedzą. */
+  wiezy: z.partialRecord(z.enum(RUCHY), zWiez),
+});
+export type Lacznik = z.infer<typeof zLacznik>;
+
+/** Obciążenia działające razem, o których kombinacja decyduje jedną liczbą. */
+export const zPrzypadek = z.object({
+  id,
+  nazwa: z.string().max(80),
+  dzialanie: z.enum(ODDZIALYWANIA),
+  /** Do przypadku należy też ciężar wszystkich prętów. */
+  ciezarWlasny: z.boolean().optional(),
+  /** Działa też w przeciwną stronę, jak wiatr. */
+  obustronny: z.boolean().optional(),
+});
+export type PrzypadekUkladu = z.infer<typeof zPrzypadek>;
+
+const zeWspolnych = { id, nazwa, przypadek: id };
+/**
+ * Pręty po kolei, każdy zaczyna się tam, gdzie kończy się poprzedni. Położenia `x` liczą się wzdłuż całego ciągu od jego początku,
+ * więc obciążenie belki ciągłej jest jedno, a wstawiony węzeł niczego w nim nie przesuwa.
+ */
+const naPretach = {
+  ...zeWspolnych,
+  prety: z.array(id).min(1).max(200),
+};
+/** Od czego liczy się `kat` i `pochylenie`: od pionu i osi x całego układu czy od osi pręta. Brak = od pionu. */
+const wzgledem = z.enum(['pionu', 'preta']).optional();
+const kierunekWezla = {
+  /** Stopnie od pionu w dół ku patrzącemu, jak w belce. 180 = w górę. */
+  kat: z.number().min(-180).max(180).optional(),
+  /** Stopnie w stronę dodatniego x. 90 = poziomo w prawo, -90 = w lewo. */
+  pochylenie: z.number().min(-90).max(90).optional(),
+};
+
+const [zSila, zLiniowe, zMoment, zSkrecajacy, zSkrecajaceLiniowe, zPojazd, zTemperatura] = zObciazenie.options;
+const bezBelki = { nazwa: true, dzialanie: true } as const;
+const zKierunkiem = { ...bezBelki, obustronne: true } as const;
+
+/** Obciążenia prętów mają te same pola i znaki co obciążenia belki. */
+export const zObciazenieUkladu = z.discriminatedUnion('rodzaj', [
+  zSila.omit(zKierunkiem).extend({ ...naPretach, mimosrod: z.number().optional(), wzgledem }),
+  zLiniowe.omit(zKierunkiem).extend({
+    ...naPretach, mimosrod: z.number().optional(), wzgledem,
+    /** Wartość na metr rzutu na płaszczyznę prostopadłą do obciążenia, jak śnieg na połaci. Brak = na metr pręta. */
+    naRzut: z.boolean().optional(),
+  }),
+  zMoment.omit(bezBelki).extend({ ...naPretach, wzgledem }),
+  zSkrecajacy.omit(bezBelki).extend(naPretach),
+  zSkrecajaceLiniowe.omit(bezBelki).extend(naPretach),
+  zPojazd.omit(bezBelki).extend(naPretach),
+  zTemperatura.omit(bezBelki).extend(naPretach),
+  z.object({ ...zeWspolnych, rodzaj: z.literal('silaWezla'), wezel: id, /** kN. */ P: z.number(), ...kierunekWezla }),
+  z.object({
+    ...zeWspolnych,
+    rodzaj: z.literal('momentWezla'),
+    wezel: id,
+    /** kNm, dodatni zgodnie z ruchem wskazówek zegara. */
+    M: z.number(),
+    /** Płaszczyzna momentu, jak w belce: 0 = zgina w płaszczyźnie rysunku, 90 = w bok, a `pochylenie` 90 = wokół osi x. */
+    ...kierunekWezla,
+  }),
+  z.object({
+    ...zeWspolnych,
+    rodzaj: z.literal('osiadanie'),
+    wezel: id,
+    /** O ile podpora przesuwa i obraca się sama, mm i mrad, w kierunkach, w których trzyma. W dół to ujemne `y`. */
+    ruch: z.partialRecord(z.enum(RUCHY), z.number()),
+  }),
+]);
+export type ObciazenieUkladu = z.infer<typeof zObciazenieUkladu>;
+export type RodzajObciazeniaUkladu = ObciazenieUkladu['rodzaj'];
+
+export const zKombinacja = z.object({ id, nazwa: z.string().max(80), mnozniki: z.record(id, z.number()) });
+export type Kombinacja = z.infer<typeof zKombinacja>;
+
+const { belka: { shape: belka }, materialy: { shape: materialy }, srodowisko, zbrojenie, pozar, parametry } = zProjekt.shape;
+
+/** Belka żelbetowa: ciąg prętów o jednym przekroju i wszystko, czego statyka nie potrzebuje, a potrzebuje norma. */
+export const zElementBelka = z.object({
+  id,
+  nazwa: z.string().max(120).optional(),
+  rodzaj: z.literal('belka'),
+  prety: naPretach.prety,
+  stalPodluzna: materialy.stalPodluzna,
+  stalStrzemion: materialy.stalStrzemion,
+  srodowisko: srodowisko.omit({ wiekObciazenia: true }),
+  /** Położenia prętów i strzemion liczą się wzdłuż ciągu. */
+  zbrojenie,
+  parametry,
+  stezonaZBoku: belka.stezonaZBoku,
+  strzalkaOdwrotna: belka.strzalkaOdwrotna,
+  przyrostGraniczny: belka.przyrostGraniczny,
+  pozar,
+});
+export type ElementBelka = z.infer<typeof zElementBelka>;
+
+export const zElement = z.discriminatedUnion('rodzaj', [zElementBelka]);
+export type ElementUkladu = z.infer<typeof zElement>;
+
+const zKsztaltUkladu = z.object({
+  rodzaj: z.literal('uklad'),
+  wersja: z.literal(1),
+  nazwa: z.string().min(1).max(120),
+  /** Ruchy, które węzły w ogóle mają. Rama płaska ma trzy z `OGRANICZENIA`. Brak = wszystkie sześć. */
+  ruchy: z.array(z.enum(RUCHY)).min(1).optional(),
+  /** Czy ścinanie też wygina pręty. Brak = nie, jak w obliczeniach na kartce. */
+  scinanie: z.boolean().optional(),
+  /**
+   * Ile metrów ma l i ile kNm² ma EI, gdy zadanie jest na literach. Dokument trzyma zawsze metry i kNm², a ekran pisze 1,5 l i 2 EI.
+   * Zmienia je `zmienMiare`, razem ze wszystkim, co jest ich wielokrotnością.
+   */
+  zapis: z.object({ l: dodatnia.optional(), EI: dodatnia.optional() }).optional(),
+  wezly: z.array(zWezel).min(2).max(2000),
+  materialy: z.array(zMaterial).max(50),
+  przekroje: z.array(zPrzekrojUkladu).min(1).max(200),
+  prety: z.array(zPret).min(1).max(4000),
+  laczniki: z.array(zLacznik).max(2000).optional(),
+  przypadki: z.array(zPrzypadek).min(1).max(60),
+  obciazenia: z.array(zObciazenieUkladu).max(5000),
+  kombinacje: z.array(zKombinacja).max(200).optional(),
+  elementy: z.array(zElement).max(500).optional(),
+});
+export type Uklad = z.infer<typeof zKsztaltUkladu>;
+
+/** Bliżej siebie dwa węzły są jednym miejscem, m. */
+export const NAJKROTSZY_PRET = 1e-3;
+
+/** Czy każdy pręt zaczyna się tam, gdzie kończy się poprzedni. */
+export const jestCiagiem = (prety: readonly Pick<Pret, 'od' | 'do'>[]): boolean => prety.every((p, i) => i === 0 || prety[i - 1]!.do === p.od);
+
+/** Każdy id wskazuje coś, co istnieje, i nic nie ma dwóch właścicieli. Czy układ stoi, mówią dopiero obliczenia. */
+export const zUklad = zKsztaltUkladu.superRefine((u, ctx) => {
+  const zle = (path: (string | number)[], message: string) => ctx.addIssue({ code: 'custom', path, message });
+  const zbior = (pole: 'wezly' | 'materialy' | 'przekroje' | 'prety' | 'laczniki' | 'przypadki' | 'obciazenia' | 'kombinacje' | 'elementy') => {
+    const ids = new Set<string>();
+    (u[pole] ?? []).forEach((v, i) => {
+      if (ids.has(v.id)) zle([pole, i, 'id'], `Dwie rzeczy mają tę samą nazwę ${v.id}.`);
+      ids.add(v.id);
+    });
+    return ids;
+  };
+  const [wezly, materialy_, przypadki] = [zbior('wezly'), zbior('materialy'), zbior('przypadki')];
+  zbior('przekroje');
+  zbior('prety');
+  zbior('laczniki');
+  zbior('obciazenia');
+  zbior('kombinacje');
+  zbior('elementy');
+  const wezel = new Map(u.wezly.map((w) => [w.id, w]));
+  const pret = new Map(u.prety.map((p) => [p.id, p]));
+  const przekroj = new Map(u.przekroje.map((p) => [p.id, p]));
+  u.prety.forEach((p, i) => {
+    const [a, b] = [wezel.get(p.od), wezel.get(p.do)];
+    if (!a) zle(['prety', i, 'od'], `Pręt ${p.id} zaczyna się w węźle ${p.od}, którego nie ma.`);
+    if (!b) zle(['prety', i, 'do'], `Pręt ${p.id} kończy się w węźle ${p.do}, którego nie ma.`);
+    if (a && b && Math.hypot(b.x - a.x, b.y - a.y, b.z - a.z) < NAJKROTSZY_PRET) zle(['prety', i], `Pręt ${p.id} nie ma długości, bo oba jego węzły leżą w tym samym miejscu.`);
+    const s = przekroj.get(p.przekroj);
+    if (!s) zle(['prety', i, 'przekroj'], `Pręt ${p.id} ma przekrój ${p.przekroj}, którego nie ma.`);
+    if (p.material !== undefined && !materialy_.has(p.material)) zle(['prety', i, 'material'], `Pręt ${p.id} ma materiał ${p.material}, którego nie ma.`);
+    if (s && s.rodzaj !== 'sztywnosc' && p.material === undefined) zle(['prety', i, 'material'], `Pręt ${p.id} nie ma materiału, a jego przekrój nie podaje sztywności.`);
+    if (s?.rodzaj === 'sztywnosc' && s.EI === undefined && !p.praca) zle(['prety', i, 'przekroj'], `Pręt ${p.id} się zgina, więc jego typ musi mieć EI.`);
+  });
+  u.laczniki?.forEach((l, i) => {
+    const [a, b] = [wezel.get(l.a), wezel.get(l.b)];
+    if (!a || !b) zle(['laczniki', i], `Łącznik ${l.id} łączy węzeł, którego nie ma.`);
+    else if (a === b) zle(['laczniki', i], `Łącznik ${l.id} łączy węzeł ${l.a} z nim samym.`);
+    else if (Math.hypot(b.x - a.x, b.y - a.y, b.z - a.z) > NAJKROTSZY_PRET) zle(['laczniki', i], `Łącznik ${l.id} łączy węzły w różnych miejscach. Połącz je prętem.`);
+    else if ((['x', 'y', 'z'] as const).some((k) => (a.podpora?.obrot?.[k] ?? 0) !== (b.podpora?.obrot?.[k] ?? 0))) zle(['laczniki', i], `Węzły łącznika ${l.id} mają różnie obrócone podpory.`);
+  });
+  const ciag = (path: (string | number)[], czyj: string, ids: readonly string[]) => {
+    const lista = ids.map((v) => pret.get(v));
+    const brak = ids.find((_, i) => !lista[i]);
+    if (brak !== undefined) zle(path, `${czyj} leży na pręcie ${brak}, którego nie ma.`);
+    else if (!jestCiagiem(lista as Pret[])) zle(path, `${czyj} leży na prętach, które nie łączą się po kolei w jeden ciąg.`);
+  };
+  u.obciazenia.forEach((o, i) => {
+    if (!przypadki.has(o.przypadek)) zle(['obciazenia', i, 'przypadek'], `Obciążenie ${o.id} należy do przypadku ${o.przypadek}, którego nie ma.`);
+    if ('prety' in o) {
+      if (o.rodzaj === 'temperatura') {
+        if (o.prety.some((p) => !pret.has(p))) zle(['obciazenia', i, 'prety'], `Obciążenie ${o.id} leży na pręcie, którego nie ma.`);
+      } else ciag(['obciazenia', i, 'prety'], `Obciążenie ${o.id}`, o.prety);
+    } else if (!wezly.has(o.wezel)) zle(['obciazenia', i, 'wezel'], `Obciążenie ${o.id} działa w węźle ${o.wezel}, którego nie ma.`);
+  });
+  (u.kombinacje ?? []).forEach((k, i) => {
+    for (const p of Object.keys(k.mnozniki)) if (!przypadki.has(p)) zle(['kombinacje', i, 'mnozniki'], `Kombinacja ${k.nazwa} używa przypadku ${p}, którego nie ma.`);
+  });
+  (u.elementy ?? []).forEach((e, i) => {
+    ciag(['elementy', i, 'prety'], `Element ${e.id}`, e.prety);
+    const swoje = e.prety.flatMap((p) => pret.get(p) ?? []);
+    if (swoje.some((p) => p.przekroj !== swoje[0]!.przekroj || p.material !== swoje[0]!.material || (p.obrot ?? 0) !== (swoje[0]!.obrot ?? 0))) {
+      zle(['elementy', i, 'prety'], `Element ${e.id} musi mieć na całej długości ten sam przekrój, materiał i obrót.`);
+    }
+    if (swoje[0] && (przekroj.get(swoje[0].przekroj)?.rodzaj !== 'ksztalt' || u.materialy.find((m) => m.id === swoje[0]!.material)?.rodzaj !== 'beton')) {
+      zle(['elementy', i], `Element ${e.id} jest żelbetowy, więc potrzebuje kształtu przekroju i klasy betonu.`);
+    }
+  });
+});

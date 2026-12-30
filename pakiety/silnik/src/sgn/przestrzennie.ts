@@ -440,6 +440,9 @@ function policz(belka: Belka) {
   const przesuniete = przesun(model.x, obwiednia, al);
   const bokPrzesuniety = bok && przesun(model.x, bok.obwiednia, al);
   const wytezenia = { zginanie: zginanie.policz(al), scinanie: tablica(), skrecanie: tablica(), scinanieISkrecanie: tablica() };
+  // Mniejszy moment to reszta z zaokrągleń, na przykład 1e-14 kNm nad podporą sprężystą. Nie wyznacza kierunku zginania.
+  const najwiekszyM = [przesuniete, bokPrzesuniety].flatMap((o) => (o ? [o.Mmax, o.Mmin] : [])).reduce((m, t) => t.reduce((w, v) => Math.max(w, Math.abs(v)), m), 0);
+  const zgina = (M: number): boolean => M > 1e-9 * najwiekszyM;
 
   // Bryła jest wypukła, a prawdziwa powierzchnia przy dużej sile miejscami nie. W miejscu miarodajnym sprawdzamy więc przekrój wprost.
   const iM = miejsceZginania(belka, wytezenia.zginanie);
@@ -460,7 +463,7 @@ function policz(belka: Belka) {
     if (!t) skrecania.set(klucz, (t = skrecanieW(belka, i, katT)));
     const u = wytezenia.zginanie[i]!;
     // Nośność przy obecnym kierunku to moment podzielony przez wytężenie. Gdzie momentu nie ma, zostaje nośność na samo zginanie w pionie.
-    const przyKierunku = (M: number, strona: Strona) => (M > 0 && u > 0 && Number.isFinite(u) ? M / u : zginanie.wPionie(i, strona));
+    const przyKierunku = (M: number, strona: Strona) => (zgina(M) && u > 0 && Number.isFinite(u) ? M / u : zginanie.wPionie(i, strona));
     nosnosci.MRdDol[i] = przyKierunku(przesuniete.Mmax[i]!, 'dol');
     nosnosci.MRdGora[i] = przyKierunku(-przesuniete.Mmin[i]!, 'gora');
     nosnosci.VRdc[i] = v.VRdc;
@@ -477,7 +480,7 @@ function policz(belka: Belka) {
     nosnosci.VRd[i] = s.Vy > 0 && s.Vz > 0 && Number.isFinite(s.wytezenie) ? s.Vz / s.wytezenie : v.VRd;
     if (nosnosciBok) {
       const Mb = Math.max(bokPrzesuniety!.Mmax[i]!, -bokPrzesuniety!.Mmin[i]!);
-      nosnosciBok.MRd[i] = Mb > 0 && u > 0 && Number.isFinite(u) ? Mb / u : 0;
+      nosnosciBok.MRd[i] = zgina(Mb) && u > 0 && Number.isFinite(u) ? Mb / u : 0;
       nosnosciBok.VRds[i] = v.bok!.VRds;
       nosnosciBok.VRdmax[i] = v.bok!.VRdmax;
       nosnosciBok.VRdc[i] = v.bok!.VRdc;
