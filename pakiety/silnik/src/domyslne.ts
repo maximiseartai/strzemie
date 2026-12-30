@@ -45,6 +45,7 @@ export function nowyProjekt(): Projekt {
         { id: 's-2', odX: 1.5, doX: 4.5, srednica: 8, ramiona: 2, rozstaw: 300 },
         { id: 's-3', odX: 4.5, doX: 6, srednica: 8, ramiona: 2, rozstaw: 150 },
       ],
+      polki: null,
     },
     ciezarWlasny: true,
     obciazenia: [

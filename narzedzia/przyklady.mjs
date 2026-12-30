@@ -35,6 +35,7 @@ const przyklady = zrodlo.map((b) => {
       strzemiona: b.zbrojenie.strzemiona.map((s, i) => ({
         id: `s-${i + 1}`, odX: m(s.x1_mm), doX: m(s.x2_mm), srednica: s.fi_mm, ramiona: s.ramiona, rozstaw: s.rozstaw_mm,
       })),
+      polki: null,
     },
     ciezarWlasny: true,
     obciazenia: b.przypadki_obciazen.filter((p) => p.id !== 'G0' && !p.nazwa.includes('sprawdzenie lokalne')).flatMap(obciazeniaPrzypadku),

@@ -1,155 +1,403 @@
-/** Geometria przekroju betonowego i rozmieszczenie prętów. Wymiary w mm, y od spodu, z od osi symetrii. */
-import type { GrupaPretow, Projekt, Przekroj } from '../schemat.ts';
+/**
+ * Geometria przekroju betonowego. Wymiary w mm, y od spodu, z od osi symetrii, a w kątowym od osi środnika.
+ *
+ * Kształt opisuje jedna funkcja, `opiszKsztalt`: kawałki betonu o prostych bokach, środniki, półki i rury do skręcania.
+ * Wszystko inne (pasma do całek, szerokość, obrys, charakterystyki) z tego wynika, więc obliczenia i rysunki 2D i 3D
+ * nie mogą się rozejść.
+ */
+import type { Przekroj } from '../schemat.ts';
+import { rurySkrzynki, ruryOtwartego, rurySrodnika, ruryTrapezu, type Rura } from './rury.ts';
 
-/** Poziomy pas przekroju o stałej szerokości. Każdy obsługiwany kształt to suma pasów od spodu do góry. */
+/** Strona przekroju. Przy zginaniu zwykle ta rozciągana. */
+export type Strona = 'dol' | 'gora';
+
+export interface Punkt {
+  y: number;
+  z: number;
+}
+
+/** Zakres w poprzek belki. */
+export interface Odcinek {
+  od: number;
+  do: number;
+}
+
+/** Kawałek betonu między dwiema wysokościami, o prostych bokach. W skrzynce ścianki to dwa kawałki obok siebie. */
+export interface Kawalek {
+  y0: number;
+  y1: number;
+  /** Boki na wysokości `y0` i `y1`. */
+  dol: Odcinek;
+  gora: Odcinek;
+}
+
+/** Poziomy pas o stałej szerokości, w skrzynce suma ścianek. Skos zastępują schodki o tym samym polu. Tylko do całek naprężeń. */
 export interface Pasmo {
   y0: number;
   y1: number;
   b: number;
 }
 
+/** Pionowa część przekroju, która przenosi ścinanie. Ma własne strzemiona. */
+export interface Srodnik {
+  /** Oś środnika. */
+  z: number;
+  /** Najmniejsza szerokość. */
+  b: number;
+  /** Szerokość u spodu i u góry belki. Różne tylko w trapezie. */
+  bDol: number;
+  bGora: number;
+}
+
+/** Część przekroju, która wystaje poza środnik. */
+export interface Polka {
+  strona: Strona;
+  /** Zasięg razem ze skosem, więc `y1 - y0` to grubość przy środniku. */
+  y0: number;
+  y1: number;
+  /** Pełna szerokość. */
+  b: number;
+  /** Szerokość każdej części, która wisi po jednej stronie środnika. W skrzynce także połowa płyty między ściankami. */
+  wysiegi: number[];
+}
+
 export interface Geometria {
   pasma: readonly Pasmo[];
+  kawalki: readonly Kawalek[];
   h: number;
-  /** Szerokość środnika. */
+  /** Najmniejsza szerokość środnika, w skrzynce suma ścianek. */
   bw: number;
+  /** Skrajne położenia betonu w poprzek belki. */
+  szerokoscCalkowita: Odcinek;
   A: number;
   /** Środek ciężkości od spodu. */
   yc: number;
   I: number;
   /** Obwód zewnętrzny. */
   u: number;
+  /** Obwód, przez który beton wysycha. W skrzynce z połową obwodu otworu, bo wewnątrz powietrze prawie się nie wymienia. */
+  uWysychania: number;
+  /** Przeciwnie do ruchu wskazówek, gdy z rośnie w prawo, od prawego dolnego naroża. */
+  obrys: readonly Punkt[];
+  otwor: readonly Punkt[] | null;
+  /** Jeden, a w skrzynce dwa. */
+  srodniki: readonly Srodnik[];
+  /** Puste dla prostokąta i trapezu. */
+  polki: readonly Polka[];
+  /** Dokładna szerokość betonu na wysokości `y`. Na skoku ta węższa, bo tam naprężenie styczne jest większe. */
+  szerokosc(y: number): number;
+  /** Pole części nad `y` i jej moment statyczny względem spodu. */
+  nad(y: number): { A: number; S: number };
+  /** Moment statyczny części nad `y` względem środka ciężkości. */
+  S(y: number): number;
+  /**
+   * Warianty rur zastępczych do skręcania, 6.3.1(3) i 6.3.2(1). W każdym rury pracują razem. Pierwszy nie używa półek.
+   * @param cOsi odległość krawędzi betonu od osi prętów podłużnych
+   */
+  rury(cOsi: number): readonly (readonly Rura[])[];
 }
 
-export function pasmaPrzekroju(p: Przekroj): Pasmo[] {
-  if (p.ksztalt === 'prostokat') return [{ y0: 0, y1: p.h, b: p.b }];
-  if (p.polka === 'gora') {
-    return [
-      { y0: 0, y1: p.h - p.hf, b: p.bw },
-      { y0: p.h - p.hf, y1: p.h, b: p.bf },
-    ];
+/** To, co odróżnia kształty. Reszta `Geometria` jest wspólna. */
+interface Ksztalt {
+  kawalki: Kawalek[];
+  otwor: Punkt[] | null;
+  srodniki: Srodnik[];
+  polki: Polka[];
+  rury: Geometria['rury'];
+}
+
+/** Na tyle schodków dzielimy pochyły bok. Przy tej liczbie błąd I i M_Rd jest poniżej 0,05%. */
+const SCHODKI = { trapez: 16, skos: 4 } as const;
+
+const wokol = (z: number, b: number): Odcinek => ({ od: z - b / 2, do: z + b / 2 });
+
+const kawalek = (y0: number, y1: number, dol: Odcinek, gora: Odcinek = dol): Kawalek => ({ y0, y1, dol, gora });
+
+const staly = (z: number, b: number): Srodnik => ({ z, b, bDol: b, bGora: b });
+
+function opiszKsztalt(p: Przekroj): Ksztalt {
+  switch (p.ksztalt) {
+    case 'prostokat':
+      return lity(p.b, p.b, p.h);
+    case 'trapezowy':
+      return lity(p.bd, p.bg, p.h);
+    case 'teowy': {
+      const wysieg = (p.bf - p.bw) / 2;
+      const zPolka = { b: p.bf, zakres: wokol(0, p.bf), wysiegi: [wysieg, wysieg] };
+      return zSrodnikiem(p.h, p.bw, { [p.polka]: { ...zPolka, grubosc: p.hf, skos: 0 } });
+    }
+    case 'katowy': {
+      const zakres = p.strona === 'prawa' ? { od: -p.bw / 2, do: p.bf - p.bw / 2 } : { od: p.bw / 2 - p.bf, do: p.bw / 2 };
+      return zSrodnikiem(p.h, p.bw, { [p.polka]: { b: p.bf, zakres, wysiegi: [p.bf - p.bw], grubosc: p.hf, skos: 0 } });
+    }
+    case 'dwuteowy': {
+      const polka = (b: number, grubosc: number, skos: number): OpisPolki =>
+        ({ b, zakres: wokol(0, b), wysiegi: [(b - p.bw) / 2, (b - p.bw) / 2], grubosc, skos });
+      return zSrodnikiem(p.h, p.bw, { dol: polka(p.bd, p.hd, p.skosD), gora: polka(p.bg, p.hg, p.skosG) });
+    }
+    case 'skrzynkowy':
+      return skrzynkowy(p);
+    default:
+      return p satisfies never;
   }
-  return [
-    { y0: 0, y1: p.hf, b: p.bf },
-    { y0: p.hf, y1: p.h, b: p.bw },
-  ];
 }
 
-export function geometriaPrzekroju(p: Przekroj): Geometria {
-  const pasma = pasmaPrzekroju(p);
-  let A = 0;
-  let S = 0;
-  for (const { y0, y1, b } of pasma) {
-    const a = b * (y1 - y0);
-    A += a;
-    S += a * (y0 + y1) / 2;
+/** Prostokąt i trapez. */
+function lity(bDol: number, bGora: number, h: number): Ksztalt {
+  return {
+    kawalki: [kawalek(0, h, wokol(0, bDol), wokol(0, bGora))],
+    otwor: null,
+    srodniki: [{ z: 0, b: Math.min(bDol, bGora), bDol, bGora }],
+    polki: [],
+    rury: bDol === bGora ? (c) => rurySrodnika(bDol, h, c) : (c) => ruryTrapezu(bDol, bGora, h, c),
+  };
+}
+
+interface OpisPolki {
+  b: number;
+  zakres: Odcinek;
+  wysiegi: number[];
+  grubosc: number;
+  skos: number;
+}
+
+/** Teowy, kątowy i dwuteowy: jeden środnik na całą wysokość i półka na którymś końcu. */
+function zSrodnikiem(h: number, bw: number, opis: Partial<Record<Strona, OpisPolki>>): Ksztalt {
+  const srodnik = wokol(0, bw);
+  const dol = opis.dol;
+  const gora = opis.gora;
+  const kawalki: Kawalek[] = [];
+  const dodaj = (y0: number, y1: number, a: Odcinek, b: Odcinek = a) => {
+    if (y1 > y0) kawalki.push(kawalek(y0, y1, a, b));
+  };
+  const y1 = dol?.grubosc ?? 0;
+  const y2 = y1 + (dol?.skos ?? 0);
+  const y4 = h - (gora?.grubosc ?? 0);
+  const y3 = y4 - (gora?.skos ?? 0);
+  if (dol) {
+    dodaj(0, y1, dol.zakres);
+    dodaj(y1, y2, dol.zakres, srodnik);
   }
-  const yc = S / A;
-  let I = 0;
-  for (const { y0, y1, b } of pasma) {
-    const wys = y1 - y0;
-    I += b * wys ** 3 / 12 + b * wys * ((y0 + y1) / 2 - yc) ** 2;
+  dodaj(y2, y3, srodnik);
+  if (gora) {
+    dodaj(y3, y4, srodnik, gora.zakres);
+    dodaj(y4, h, gora.zakres);
   }
-  const bw = p.ksztalt === 'prostokat' ? p.b : p.bw;
-  const bMax = p.ksztalt === 'prostokat' ? p.b : p.bf;
-  return { pasma, h: p.h, bw, A, yc, I, u: 2 * (bMax + p.h) };
+  const polki = ([['dol', dol, 0, y2], ['gora', gora, y3, h]] as const).flatMap(([strona, o, od, dokad]): Polka[] =>
+    (o && o.b > bw ? [{ strona, y0: od, y1: dokad, b: o.b, wysiegi: o.wysiegi }] : []));
+  // Rura musi się mieścić w betonie, więc z półki ze skosem bierzemy tylko prostokąt.
+  const prostokaty = polki.map(({ strona, b, wysiegi }) => {
+    const { zakres, grubosc } = opis[strona]!;
+    return { strona, b, zakres, wysiegi, grubosc };
+  });
+  return {
+    kawalki, otwor: null, srodniki: [staly(0, bw)], polki,
+    rury: (c) => (prostokaty.length === 0 ? rurySrodnika(bw, h, c) : ruryOtwartego({ bw, h, polki: prostokaty }, c)),
+  };
 }
 
-export interface PretWPrzekroju {
-  /** Indeks w `projekt.zbrojenie.prety`. */
-  indeksGrupy: number;
-  nr: number;
-  y: number;
-  z: number;
-  srednica: number;
-  As: number;
+function skrzynkowy({ b, h, tw, tg, td, wspornik }: Extract<Przekroj, { ksztalt: 'skrzynkowy' }>): Ksztalt {
+  const plyta = wokol(0, b + 2 * wspornik);
+  const pusta = 2 * tw < b && tg + td < h;
+  if (!pusta) {
+    const wysiegi = [wspornik, wspornik];
+    return zSrodnikiem(h, b, { gora: { b: b + 2 * wspornik, zakres: plyta, wysiegi, grubosc: tg, skos: 0 } });
+  }
+  const wewn = b / 2 - tw;
+  const osScianki = b / 2 - tw / 2;
+  const polowa = (b - 2 * tw) / 2;
+  return {
+    kawalki: [
+      kawalek(0, td, wokol(0, b)),
+      kawalek(td, h - tg, { od: -b / 2, do: -wewn }),
+      kawalek(td, h - tg, { od: wewn, do: b / 2 }),
+      kawalek(h - tg, h, plyta),
+    ],
+    otwor: [{ y: td, z: wewn }, { y: h - tg, z: wewn }, { y: h - tg, z: -wewn }, { y: td, z: -wewn }],
+    srodniki: [staly(-osScianki, tw), staly(osScianki, tw)],
+    polki: [
+      { strona: 'dol', y0: 0, y1: td, b, wysiegi: [polowa] },
+      { strona: 'gora', y0: h - tg, y1: h, b: b + 2 * wspornik, wysiegi: wspornik > 0 ? [polowa, wspornik] : [polowa] },
+    ],
+    rury: (c) => rurySkrzynki({ b, h, tw, tg, td }, c),
+  };
 }
 
-export const poleKola = (srednica: number): number => Math.PI * srednica ** 2 / 4;
+// --- Wielkości wspólne dla wszystkich kształtów ---
 
-/** Najmniejszy odstęp prętów w świetle wg 8.2(2): max(średnica, d_g + 5, 20). */
-export const minOdstepPretow = (srednica: number, kruszywo: number): number =>
-  Math.max(srednica, kruszywo + 5, 20);
+/** Pas o szerokości zmiennej liniowo. Kawałki leżące na tej samej wysokości są tu zsumowane. */
+interface Pas {
+  y0: number;
+  y1: number;
+  b0: number;
+  b1: number;
+}
 
-export const najwiekszeStrzemie = (projekt: Projekt): number =>
-  projekt.zbrojenie.strzemiona.reduce((m, s) => Math.max(m, s.srednica), 0);
+const dlugosc = (o: Odcinek): number => o.do - o.od;
 
-const zachodza = (a: GrupaPretow, b: GrupaPretow): boolean => a.odX < b.doX && b.odX < a.doX;
-
-/**
- * Położenia prętów wszystkich grup. Pręt ma jedno miejsce w przekroju na całej swojej długości,
- * więc grupy leżące w tej samej warstwie i zachodzące na siebie wzdłuż belki dostają rozłączne miejsca,
- * a grupy rozłączne (np. górą nad dwiema podporami) mogą zająć te same.
- */
-export function rozmiescPrety(projekt: Projekt): PretWPrzekroju[][] {
-  const { prety, otulina } = projekt.zbrojenie;
-  const { bw, h } = geometriaPrzekroju(projekt.przekroj);
-  const odKrawedzi = otulina + najwiekszeStrzemie(projekt);
-  const wynik: PretWPrzekroju[][] = prety.map(() => []);
-  const zasiegWarstw = { dol: odKrawedzi, gora: odKrawedzi };
-
-  for (const strona of ['dol', 'gora'] as const) {
-    for (let warstwa = 1; warstwa <= 4; warstwa++) {
-      const indeksy = prety.flatMap((g, i) => (g.polozenie === strona && g.warstwa === warstwa ? [i] : []));
-      if (indeksy.length === 0) continue;
-      const grupy = indeksy.map((i) => prety[i]!);
-      const fiMax = Math.max(...grupy.map((g) => g.srednica));
-      if (warstwa > 1) zasiegWarstw[strona] += minOdstepPretow(fiMax, projekt.materialy.kruszywo);
-
-      const miejsca = przydzielMiejsca(grupy);
-      const ile = Math.max(...miejsca.flat()) + 1;
-      const zSkrajny = bw / 2 - odKrawedzi - fiMax / 2;
-      grupy.forEach((g, k) => {
-        const yOdKrawedzi = zasiegWarstw[strona] + g.srednica / 2;
-        wynik[indeksy[k]!] = miejsca[k]!.map((m, nr) => ({
-          indeksGrupy: indeksy[k]!,
-          nr,
-          y: strona === 'dol' ? yOdKrawedzi : h - yOdKrawedzi,
-          z: ile === 1 ? 0 : -zSkrajny + (2 * zSkrajny * m) / (ile - 1),
-          srednica: g.srednica,
-          As: poleKola(g.srednica),
-        }));
-      });
-      zasiegWarstw[strona] += fiMax;
+function pasyZKawalkow(kawalki: readonly Kawalek[]): Pas[] {
+  const pasy: Pas[] = [];
+  for (const { y0, y1, dol, gora } of kawalki) {
+    const [b0, b1] = [dlugosc(dol), dlugosc(gora)];
+    const p = pasy.at(-1);
+    if (p?.y0 === y0) {
+      p.b0 += b0;
+      p.b1 += b1;
+    } else if (p && p.b0 === p.b1 && p.b1 === b0 && b0 === b1) {
+      // Półka o szerokości środnika to dalej ten sam prostokąt.
+      p.y1 = y1;
+    } else {
+      pasy.push({ y0, y1, b0, b1 });
     }
   }
-
-  const yDol = zasiegWarstw.dol;
-  const yGora = h - zasiegWarstw.gora;
-  prety.forEach((g, i) => {
-    if (g.polozenie !== 'bok') return;
-    const naScianie = Math.ceil(g.liczba / 2);
-    const zBok = bw / 2 - odKrawedzi - g.srednica / 2;
-    wynik[i] = Array.from({ length: g.liczba }, (_, nr) => ({
-      indeksGrupy: i,
-      nr,
-      y: yDol + ((yGora - yDol) * (Math.floor(nr / 2) + 1)) / (naScianie + 1),
-      z: nr % 2 === 0 ? -zBok : zBok,
-      srednica: g.srednica,
-      As: poleKola(g.srednica),
-    }));
-  });
-  return wynik;
+  return pasy;
 }
 
-/** Dla każdej grupy lista numerów miejsc w warstwie. Dłuższe grupy dostają miejsca skrajne (naroża strzemion). */
-function przydzielMiejsca(grupy: GrupaPretow[]): number[][] {
-  let ile = 0;
-  for (const g of grupy) {
-    const wPrzekroju = grupy.filter((inna) => inna === g || (inna.odX <= g.odX && g.odX < inna.doX));
-    ile = Math.max(ile, wPrzekroju.reduce((s, x) => s + x.liczba, 0));
+/** Pole, środek ciężkości i własny moment bezwładności trapezu. */
+function trapez({ y0, y1, b0, b1 }: Pas): { A: number; y: number; I: number } {
+  const wys = y1 - y0;
+  const suma = b0 + b1;
+  if (suma === 0) return { A: 0, y: y0, I: 0 };
+  return {
+    A: (suma / 2) * wys,
+    y: y0 + (wys * (b0 + 2 * b1)) / (3 * suma),
+    I: (wys ** 3 * (b0 * b0 + 4 * b0 * b1 + b1 * b1)) / (36 * suma),
+  };
+}
+
+function schodki({ y0, y1, b0, b1 }: Pas, ile: number): Pasmo[] {
+  if (b0 === b1) return [{ y0, y1, b: b0 }];
+  const granica = (i: number) => (i === ile ? y1 : y0 + ((y1 - y0) * i) / ile);
+  return Array.from({ length: ile }, (_, i) => ({ y0: granica(i), y1: granica(i + 1), b: b0 + ((b1 - b0) * (i + 0.5)) / ile }));
+}
+
+/** Obrys z kawałków: prawym bokiem w górę, lewym w dół. */
+function obrysKawalkow(kawalki: readonly Kawalek[]): Punkt[] {
+  const poziomy = new Map<number, Kawalek[]>();
+  for (const k of kawalki) poziomy.set(k.y0, [...(poziomy.get(k.y0) ?? []), k]);
+  const prawy: Punkt[] = [];
+  const lewy: Punkt[] = [];
+  for (const [y0, obok] of [...poziomy].sort(([a], [b]) => a - b)) {
+    const { y1 } = obok[0]!;
+    prawy.push({ y: y0, z: Math.max(...obok.map((k) => k.dol.do)) }, { y: y1, z: Math.max(...obok.map((k) => k.gora.do)) });
+    lewy.push({ y: y0, z: Math.min(...obok.map((k) => k.dol.od)) }, { y: y1, z: Math.min(...obok.map((k) => k.gora.od)) });
   }
-  const kolejnosc = Array.from({ length: ile }, (_, i) => (i % 2 === 0 ? i / 2 : ile - 1 - (i - 1) / 2));
-  const wynik: number[][] = grupy.map(() => []);
-  const odNajdluzszej = grupy.map((_, i) => i).sort((a, b) =>
-    (grupy[b]!.doX - grupy[b]!.odX) - (grupy[a]!.doX - grupy[a]!.odX) || a - b);
-  for (const i of odNajdluzszej) {
-    const zajete = new Set(grupy.flatMap((inna, j) => (j !== i && zachodza(inna, grupy[i]!) ? wynik[j]! : [])));
-    const wolne = kolejnosc.filter((m) => !zajete.has(m));
-    // Przy trzech wzajemnie przesuniętych grupach wolnych miejsc może zabraknąć, wtedy dokładamy nowe.
-    let nowe = ile;
-    while (wolne.length < grupy[i]!.liczba) wolne.push(nowe++);
-    wynik[i] = wolne.slice(0, grupy[i]!.liczba).sort((a, b) => a - b);
+  return bezZbednych([...prawy, ...lewy.reverse()]);
+}
+
+/** Usuwa punkty powtórzone i leżące na prostej między sąsiadami. */
+function bezZbednych(punkty: Punkt[]): Punkt[] {
+  const rozne = punkty.filter((p, i) => {
+    const q = punkty[(i + 1) % punkty.length]!;
+    return p.y !== q.y || p.z !== q.z;
+  });
+  return rozne.filter((p, i) => {
+    const a = rozne[(i + rozne.length - 1) % rozne.length]!;
+    const b = rozne[(i + 1) % rozne.length]!;
+    return Math.abs((p.y - a.y) * (b.z - p.z) - (p.z - a.z) * (b.y - p.y)) > 1e-9;
+  });
+}
+
+const obwod = (punkty: readonly Punkt[]): number =>
+  punkty.reduce((s, a, i) => {
+    const b = punkty[(i + 1) % punkty.length]!;
+    return s + Math.hypot(b.y - a.y, b.z - a.z);
+  }, 0);
+
+export function geometriaPrzekroju(p: Przekroj): Geometria {
+  const { kawalki, otwor, srodniki, polki, rury } = opiszKsztalt(p);
+  const { h } = p;
+  const pasy = pasyZKawalkow(kawalki);
+  const czesci = pasy.map(trapez);
+  let A = 0;
+  let moment = 0;
+  for (const c of czesci) {
+    A += c.A;
+    moment += c.A * c.y;
   }
-  return wynik;
+  const yc = moment / A;
+  const I = czesci.reduce((s, c) => s + c.I + c.A * (c.y - yc) ** 2, 0);
+
+  const szerokoscPasa = ({ y0, y1, b0, b1 }: Pas, y: number) => b0 + ((b1 - b0) * (y - y0)) / (y1 - y0);
+  const nad = (y: number): { A: number; S: number } => {
+    let pole = 0;
+    let S = 0;
+    pasy.forEach((q, i) => {
+      if (q.y1 <= y) return;
+      const c = q.y0 >= y ? czesci[i]! : trapez({ ...q, y0: y, b0: szerokoscPasa(q, y) });
+      pole += c.A;
+      S += c.A * c.y;
+    });
+    return { A: pole, S };
+  };
+  const obrys = obrysKawalkow(kawalki);
+  const u = obwod(obrys);
+  // Odległość osi prętów jest w belce prawie zawsze jedna, a pytamy o nią w każdej stacji.
+  const policzoneRury = new Map<number, ReturnType<Geometria['rury']>>();
+  return {
+    pasma: pasy.flatMap((q) => schodki(q, p.ksztalt === 'trapezowy' ? SCHODKI.trapez : SCHODKI.skos)),
+    kawalki,
+    h,
+    bw: srodniki.reduce((s, q) => s + q.b, 0),
+    szerokoscCalkowita: { od: Math.min(...obrys.map((q) => q.z)), do: Math.max(...obrys.map((q) => q.z)) },
+    A, yc, I, u,
+    uWysychania: otwor ? u + obwod(otwor) / 2 : u,
+    obrys, otwor, srodniki, polki, nad,
+    szerokosc: (y) => pasy.reduce((b, q) => (y >= q.y0 && y <= q.y1 ? Math.min(b, szerokoscPasa(q, y)) : b), Infinity),
+    S: (y) => {
+      const { A: pole, S } = nad(y);
+      return S - pole * yc;
+    },
+    rury(cOsi) {
+      let wynik = policzoneRury.get(cOsi);
+      if (!wynik) policzoneRury.set(cOsi, (wynik = rury(cOsi)));
+      return wynik;
+    },
+  };
+}
+
+// --- Miejsce na pręty i strzemiona ---
+
+/** Bok pochylony o `m` (przyrost z na przyrost y): o tyle razy większy odstęp w poziomie daje ten sam odstęp prostopadły. */
+const wPoziomie = (m: number): number => Math.sqrt(1 + m * m);
+
+/** Zakres środnika na wysokości `y`, odsunięty od obu boków o `odstep`. Gdy środnik jest za wąski, zostaje sama jego oś. */
+export function zakresSrodnika({ z, bDol, bGora }: Srodnik, h: number, y: number, odstep: number): Odcinek {
+  const m = (bGora - bDol) / 2 / h;
+  const polowa = Math.max(0, bDol / 2 + m * y - odstep * wPoziomie(m));
+  return { od: z - polowa, do: z + polowa };
+}
+
+/** Odcinki betonu na wysokości `y`, w których może leżeć pręt, odsunięte od boków o `odstep`. */
+export function zakresyZ(g: Geometria, y: number, zasieg: 'srodnik' | 'polka', odstep: number): Odcinek[] {
+  if (zasieg === 'srodnik') return g.srodniki.map((s) => zakresSrodnika(s, g.h, y, odstep));
+  const naWysokosci = g.kawalki.filter((k) => y >= k.y0 && y <= k.y1);
+  // Na granicy kawałków liczy się ten węższy.
+  const { y0 } = naWysokosci.reduce((a, b) => (Math.min(dlugosc(b.dol), dlugosc(b.gora)) < Math.min(dlugosc(a.dol), dlugosc(a.gora)) ? b : a));
+  return naWysokosci.filter((k) => k.y0 === y0).map((k) => {
+    const t = (y - k.y0) / (k.y1 - k.y0);
+    const bok = (a: number, b: number) => ({ z: a + (b - a) * t, odstep: odstep * wPoziomie((b - a) / (k.y1 - k.y0)) });
+    const lewy = bok(k.dol.od, k.gora.od);
+    const prawy = bok(k.dol.do, k.gora.do);
+    const [od, dokad] = [lewy.z + lewy.odstep, prawy.z - prawy.odstep];
+    return od <= dokad ? { od, do: dokad } : { od: (lewy.z + prawy.z) / 2, do: (lewy.z + prawy.z) / 2 };
+  });
+}
+
+/** Naroża osi strzemienia każdego środnika, w kolejności obrysu. `odstep` to otulina i pół średnicy strzemienia. */
+export function strzemionaSrodnikow({ srodniki, h }: Geometria, odstep: number): Punkt[][] {
+  return srodniki.map((s) => {
+    const dol = zakresSrodnika(s, h, odstep, odstep);
+    const gora = zakresSrodnika(s, h, h - odstep, odstep);
+    return [{ y: odstep, z: dol.do }, { y: h - odstep, z: gora.do }, { y: h - odstep, z: gora.od }, { y: odstep, z: dol.od }];
+  });
+}
+
+/** Naroża osi zamkniętego strzemienia każdej półki. Skos zostaje poza strzemieniem. */
+export function strzemionaPolek({ polki, kawalki, h }: Geometria, odstep: number): Punkt[][] {
+  return polki.map(({ strona }) => {
+    const { y0, y1, dol } = strona === 'dol' ? kawalki[0]! : kawalki.at(-1)!;
+    const [dolny, gorny] = [Math.max(y0, 0) + odstep, Math.min(y1, h) - odstep];
+    return [{ y: dolny, z: dol.do - odstep }, { y: gorny, z: dol.do - odstep }, { y: gorny, z: dol.od + odstep }, { y: dolny, z: dol.od + odstep }];
+  });
 }

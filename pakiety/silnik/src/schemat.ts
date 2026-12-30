@@ -4,7 +4,8 @@
  * Jednostki dokumentu: położenie wzdłuż belki m, wymiary przekroju i prętów mm, siły kN,
  * momenty kNm, obciążenie liniowe kN/m, temperatura °C.
  *
- * Osie: x od lewego końca belki w prawo, y od spodu przekroju w górę, z w poprzek belki od osi symetrii.
+ * Osie: x od lewego końca belki w prawo, y od spodu przekroju w górę, z w poprzek belki od osi symetrii,
+ * a w przekroju kątowym od osi środnika.
  * Obciążenia i ugięcia są dodatnie w dół. Moment zginający dodatni rozciąga dół.
  */
 import { z } from 'zod';
@@ -45,6 +46,61 @@ export const zPodpora = z.object({
   osiadanie: z.number(),
 });
 
+const zDwuteowy = z.object({
+  ksztalt: z.literal('dwuteowy'),
+  h: dodatnia,
+  /** Szerokość środnika. */
+  bw: dodatnia,
+  /** Półka górna: szerokość i grubość na końcu. */
+  bg: dodatnia,
+  hg: dodatnia,
+  /** Półka dolna. */
+  bd: dodatnia,
+  hd: dodatnia,
+  /** Wysokość skosu, na której półka zwęża się od pełnej szerokości do środnika. 0 = bez skosu. */
+  skosG: nieujemna,
+  skosD: nieujemna,
+})
+  .refine((p) => p.hg + p.skosG + p.hd + p.skosD < p.h, {
+    path: ['h'], message: 'Półki ze skosami nie mieszczą się w wysokości belki. Zwiększ wysokość albo zmniejsz półki.',
+  })
+  .refine((p) => p.bw <= Math.min(p.bg, p.bd), { path: ['bw'], message: 'Środnik nie może być szerszy od półek.' });
+
+const zSkrzynkowy = z.object({
+  ksztalt: z.literal('skrzynkowy'),
+  /** Szerokość między zewnętrznymi licami ścianek. */
+  b: dodatnia,
+  h: dodatnia,
+  /** Grubość jednej ścianki. */
+  tw: dodatnia,
+  /** Grubość płyty górnej i dolnej. */
+  tg: dodatnia,
+  td: dodatnia,
+  /** Wysięg płyty górnej poza ściankę, z każdej strony. */
+  wspornik: nieujemna,
+})
+  .refine((p) => 2 * p.tw < p.b, { path: ['tw'], message: 'Dwie ścianki muszą być razem węższe niż skrzynka, inaczej nie ma otworu.' })
+  .refine((p) => p.tg + p.td < p.h, {
+    path: ['h'], message: 'Obie płyty nie mieszczą się w wysokości belki. Zwiększ wysokość albo zmniejsz płyty.',
+  });
+
+const zKatowy = z.object({
+  ksztalt: z.literal('katowy'),
+  /** Szerokość środnika. */
+  bw: dodatnia,
+  h: dodatnia,
+  /** Szerokość półki razem ze środnikiem. */
+  bf: dodatnia,
+  hf: dodatnia,
+  polka: z.enum(['gora', 'dol']),
+  /** Strona, w którą wystaje półka. Prawa = dodatnie z. */
+  strona: z.enum(['lewa', 'prawa']),
+  /** Czy strop trzyma belkę z boku. Bez tego belka wygina się także w bok, czego program nie liczy. */
+  usztywniony: z.boolean(),
+})
+  .refine((p) => p.bf > p.bw, { path: ['bf'], message: 'Półka musi być szersza od środnika.' })
+  .refine((p) => p.hf < p.h, { path: ['hf'], message: 'Półka musi być niższa od belki.' });
+
 export const zPrzekroj = z.discriminatedUnion('ksztalt', [
   z.object({ ksztalt: z.literal('prostokat'), b: dodatnia, h: dodatnia }),
   z.object({
@@ -55,8 +111,18 @@ export const zPrzekroj = z.discriminatedUnion('ksztalt', [
     /** Szerokość współpracująca półki. */
     bf: dodatnia,
     hf: dodatnia,
-    /** Gdzie leży półka. */
+    /** Gdzie leży półka. Z półką na dole to teowy odwrócony. */
     polka: z.enum(['gora', 'dol']),
+  }),
+  zDwuteowy,
+  zSkrzynkowy,
+  zKatowy,
+  z.object({
+    ksztalt: z.literal('trapezowy'),
+    /** Szerokość u góry i u spodu. */
+    bg: dodatnia,
+    bd: dodatnia,
+    h: dodatnia,
   }),
 ]);
 
@@ -70,6 +136,11 @@ export const zGrupaPretow = z.object({
   srednica: dodatnia,
   odX: nieujemna,
   doX: dodatnia,
+  /**
+   * Gdzie w poprzek leżą pręty dolne i górne: w środniku czy na całej szerokości półki. Brak = w środniku.
+   * W skrzynce `srodnik` to obie ścianki, a `polka` to cała płyta. Dla 'bok' bez znaczenia.
+   */
+  zasieg: z.enum(['srodnik', 'polka']).optional(),
 });
 
 export const zStrefaStrzemion = z.object({
@@ -77,9 +148,17 @@ export const zStrefaStrzemion = z.object({
   odX: nieujemna,
   doX: dodatnia,
   srednica: dodatnia,
-  /** Liczba ramion przenoszących ścinanie. */
+  /** Liczba ramion przenoszących ścinanie w jednym środniku. Skrzynka ma dwa środniki, więc razem dwa razy tyle. */
   ramiona: z.number().int().min(2).max(6),
   rozstaw: dodatnia,
+});
+
+/** Pręty w poprzek półek. Trzymają półkę przy środniku, a zamknięte pozwalają jej też pracować przy skręcaniu. */
+export const zZbrojeniePolek = z.object({
+  srednica: dodatnia,
+  rozstaw: dodatnia,
+  /** Zamknięte strzemię półki ma w styku ze środnikiem dwa ramiona, a pręt prosty jedno. */
+  zamkniete: z.boolean(),
 });
 
 const obcBaza = { id, nazwa: z.string().max(80), dzialanie: z.enum(ODDZIALYWANIA) };
@@ -198,6 +277,8 @@ export const zProjekt = z.object({
     otulina: dodatnia,
     prety: z.array(zGrupaPretow).max(24),
     strzemiona: z.array(zStrefaStrzemion).max(12),
+    /** Wspólne dla wszystkich półek, na całej długości belki. null = nie podano. */
+    polki: zZbrojeniePolek.nullable().default(null),
   }),
   ciezarWlasny: z.boolean(),
   obciazenia: z.array(zObciazenie).max(40),
@@ -208,6 +289,7 @@ export type Podpora = z.infer<typeof zPodpora>;
 export type Przekroj = z.infer<typeof zPrzekroj>;
 export type GrupaPretow = z.infer<typeof zGrupaPretow>;
 export type StrefaStrzemion = z.infer<typeof zStrefaStrzemion>;
+export type ZbrojeniePolek = z.infer<typeof zZbrojeniePolek>;
 export type Obciazenie = z.infer<typeof zObciazenie>;
 export type RodzajObciazenia = Obciazenie['rodzaj'];
 export type Parametry = z.infer<typeof zParametry>;

@@ -1,6 +1,6 @@
 /** Warunki konstrukcyjne belek wg 4.4.1, 8.2 i 9.2. Każdy warunek to jedna funkcja, która wybiera najgorsze miejsce na belce. */
 import { zaokraglijX, type Model, type Sekcja } from '../model.ts';
-import { minOdstepPretow, najwiekszeStrzemie, poleKola } from '../przekroj/geometria.ts';
+import { minOdstepPretow, najwiekszeStrzemie, poleKola } from '../przekroj/prety.ts';
 import type { KlasaEkspozycji, Podpora } from '../schemat.ts';
 import type { Krok, Obwiednia, Sprawdzenie } from '../wyniki.ts';
 import { nosnoscScinania } from './scinanie.ts';

@@ -104,7 +104,8 @@ export const PRZYKLADY: readonly Przyklad[] = [
             "ramiona": 2,
             "rozstaw": 150
           }
-        ]
+        ],
+        "polki": null
       },
       "ciezarWlasny": true,
       "obciazenia": [
@@ -229,7 +230,8 @@ export const PRZYKLADY: readonly Przyklad[] = [
             "ramiona": 2,
             "rozstaw": 150
           }
-        ]
+        ],
+        "polki": null
       },
       "ciezarWlasny": true,
       "obciazenia": [
@@ -402,7 +404,8 @@ export const PRZYKLADY: readonly Przyklad[] = [
             "ramiona": 2,
             "rozstaw": 120
           }
-        ]
+        ],
+        "polki": null
       },
       "ciezarWlasny": true,
       "obciazenia": [
@@ -536,7 +539,8 @@ export const PRZYKLADY: readonly Przyklad[] = [
             "ramiona": 2,
             "rozstaw": 200
           }
-        ]
+        ],
+        "polki": null
       },
       "ciezarWlasny": true,
       "obciazenia": [
@@ -773,7 +777,8 @@ export const PRZYKLADY: readonly Przyklad[] = [
             "ramiona": 2,
             "rozstaw": 175
           }
-        ]
+        ],
+        "polki": null
       },
       "ciezarWlasny": true,
       "obciazenia": [
@@ -903,7 +908,8 @@ export const PRZYKLADY: readonly Przyklad[] = [
             "ramiona": 2,
             "rozstaw": 150
           }
-        ]
+        ],
+        "polki": null
       },
       "ciezarWlasny": true,
       "obciazenia": [
@@ -1054,7 +1060,8 @@ export const PRZYKLADY: readonly Przyklad[] = [
             "ramiona": 2,
             "rozstaw": 200
           }
-        ]
+        ],
+        "polki": null
       },
       "ciezarWlasny": true,
       "obciazenia": [
@@ -1197,7 +1204,8 @@ export const PRZYKLADY: readonly Przyklad[] = [
             "ramiona": 2,
             "rozstaw": 100
           }
-        ]
+        ],
+        "polki": null
       },
       "ciezarWlasny": true,
       "obciazenia": [

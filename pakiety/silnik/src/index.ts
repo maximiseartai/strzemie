@@ -3,6 +3,8 @@ export type * from './wyniki.ts';
 export * from './materialy.ts';
 export * from './model.ts';
 export * from './przekroj/geometria.ts';
+export * from './przekroj/prety.ts';
+export * from './przekroj/rury.ts';
 export * from './domyslne.ts';
 export * from './statyka/belka.ts';
 export * from './statyka/kombinacje.ts';

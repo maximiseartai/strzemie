@@ -3,18 +3,23 @@
  * Siatka stacji, przekroje o stałym zbrojeniu i własności materiałów mają tu jednego właściciela.
  */
 import { betonKlasy, stalGatunku, type Beton, type Stal } from './materialy.ts';
-import { geometriaPrzekroju, poleKola, rozmiescPrety, type Geometria, type PretWPrzekroju } from './przekroj/geometria.ts';
+import { geometriaPrzekroju, type Geometria } from './przekroj/geometria.ts';
+import { poleKola, rozmiescPrety, type PretWPrzekroju } from './przekroj/prety.ts';
 import type { Projekt } from './schemat.ts';
 import type { Tablica } from './wyniki.ts';
 
 export interface StrzemionaSekcji {
   indeksStrefy: number;
   srednica: number;
+  /** W jednym środniku. */
   ramiona: number;
   rozstaw: number;
-  /** Pole wszystkich ramion jednego strzemienia, mm². */
+  /** Pole wszystkich ramion we wszystkich środnikach, mm². */
   Asw: number;
-  /** Pole jednego ramienia, mm². Ono pracuje przy skręcaniu. */
+  /**
+   * Pole ramion, które przy skręcaniu pracują w jednej ściance rury, mm². W litym przekroju to jedno skrajne ramię,
+   * a w skrzynce wszystkie ramiona ścianki.
+   */
   Asw1: number;
 }
 
@@ -49,12 +54,13 @@ export const zaokraglijX = (x: number): number => Math.round(x * 1e6) / 1e6;
 
 export function zbudujModel(projekt: Projekt): Model {
   const L = projekt.belka.dlugosc;
-  const prety = rozmiescPrety(projekt);
-  const sekcje = podzielNaSekcje(projekt, prety, L);
+  const geometria = geometriaPrzekroju(projekt.przekroj);
+  const prety = rozmiescPrety(projekt, geometria);
+  const sekcje = podzielNaSekcje(projekt, geometria, prety, L);
   const x = siatkaStacji(projekt, sekcje, L);
   return {
     projekt,
-    geometria: geometriaPrzekroju(projekt.przekroj),
+    geometria,
     beton: betonKlasy(projekt.materialy.beton),
     stal: stalGatunku(projekt.materialy.stalPodluzna),
     stalStrzemion: stalGatunku(projekt.materialy.stalStrzemion),
@@ -65,7 +71,7 @@ export function zbudujModel(projekt: Projekt): Model {
   };
 }
 
-function podzielNaSekcje(projekt: Projekt, prety: PretWPrzekroju[][], L: number): Sekcja[] {
+function podzielNaSekcje(projekt: Projekt, { srodniki, otwor }: Geometria, prety: PretWPrzekroju[][], L: number): Sekcja[] {
   const { prety: grupy, strzemiona } = projekt.zbrojenie;
   const granice = posortowaneRozne([0, L, ...[...grupy, ...strzemiona].flatMap((g) => [g.odX, g.doX])], L);
   return granice.slice(0, -1).map((odX, indeks) => {
@@ -85,8 +91,8 @@ function podzielNaSekcje(projekt: Projekt, prety: PretWPrzekroju[][], L: number)
             srednica: strefa.srednica,
             ramiona: strefa.ramiona,
             rozstaw: strefa.rozstaw,
-            Asw: strefa.ramiona * poleKola(strefa.srednica),
-            Asw1: poleKola(strefa.srednica),
+            Asw: srodniki.length * strefa.ramiona * poleKola(strefa.srednica),
+            Asw1: (otwor ? strefa.ramiona : 1) * poleKola(strefa.srednica),
           }
         : null,
     };

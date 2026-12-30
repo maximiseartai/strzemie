@@ -3,12 +3,12 @@
  * Wewnątrz `sgn` liczymy w N i mm. Funkcje publiczne oddają kN i kNm.
  */
 import type { Model, Sekcja } from '../model.ts';
-import type { PretWPrzekroju } from '../przekroj/geometria.ts';
+import type { Strona } from '../przekroj/geometria.ts';
+import type { PretWPrzekroju } from '../przekroj/prety.ts';
 import type { GrupaPretow } from '../schemat.ts';
 import type { Krok, Sprawdzenie, Tablica } from '../wyniki.ts';
 
-/** Strona rozciągana przekroju. */
-export type Strona = 'dol' | 'gora';
+export type { Strona } from '../przekroj/geometria.ts';
 
 export const przeciwna = (strona: Strona): Strona => (strona === 'dol' ? 'gora' : 'dol');
 

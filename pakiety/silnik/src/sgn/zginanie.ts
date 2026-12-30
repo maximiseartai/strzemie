@@ -6,7 +6,7 @@
  * Każda warstwa prętów ma własne odkształcenie. Pręt ściskany zajmuje miejsce betonu, więc naprężenie betonu w tym miejscu odejmujemy.
  */
 import type { Model, Sekcja } from '../model.ts';
-import type { PretWPrzekroju } from '../przekroj/geometria.ts';
+import type { PretWPrzekroju } from '../przekroj/prety.ts';
 import type { Krok } from '../wyniki.ts';
 import { fcd, fyd, polePretow, tex, wysokoscUzyteczna, type Strona } from './wspolne.ts';
 
