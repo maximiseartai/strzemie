@@ -54,11 +54,7 @@ function SladDoNauki({ kroki }: { kroki: readonly Krok[] }) {
     <div onKeyDown={klawisz}>
       <div className={css.nauka}>
         <p aria-live="polite">
-          {nastepny ? (
-            <>
-              <strong>Krok {odsloniete + 1} z {kroki.length}.</strong> Oszacuj w pamięci <Wzor tex={nastepny.symbol} />, potem porównaj.
-            </>
-          ) : <><strong>Koniec.</strong> To był cały tok obliczeń.</>}
+          {nastepny ? `Krok ${odsloniete + 1} z ${kroki.length}` : 'Koniec'}
         </p>
         <Przycisk wariant={nastepny ? 'glowny' : 'zwykly'} onClick={() => ustaw(nastepny ? odsloniete + 1 : 0)}>
           {nastepny ? 'Odsłoń wynik' : <><RotateCcw size={14} aria-hidden /> Od początku</>}

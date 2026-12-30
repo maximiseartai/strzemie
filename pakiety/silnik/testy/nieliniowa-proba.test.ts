@@ -51,7 +51,7 @@ describe('próba belki swobodnie podpartej', () => {
       const p = zbadaj(projekt, materialy);
       expect(p.mnoznikGraniczny / mnoznik(Mu)).toBeCloseTo(1, 3);
       expect(zdarzenie(p, 'zarysowanie')!.mnoznik).toBeCloseTo(mnoznik(Mcr), 5);
-      expect(zdarzenie(p, 'uplastycznienie')!.mnoznik).toBeCloseTo(mnoznik(My), 5);
+      expect(zdarzenie(p, 'uplastycznienie')!.mnoznik).toBeCloseTo(mnoznik(My!), 5);
       expect(p.postac).toBe('zmiazdzenie');
       expect(p.zdarzenia.every((z) => z.rodzaj !== 'scinanie')).toBe(true);
       expect(zdarzenie(p, 'zmiazdzenie')!.x).toBe(3);
@@ -75,7 +75,7 @@ describe('próba belki swobodnie podpartej', () => {
         const poprzedni = p.kroki[i]!;
         expect(k.mnoznik).toBeGreaterThan(poprzedni.mnoznik);
         expect(k.ugiecieMax).toBeGreaterThan(poprzedni.ugiecieMax * (1 - 1e-6));
-        poprzedni.pola.zarysowany.forEach((rysa, s) => { if (rysa) expect(k.pola.zarysowany[s]).toBe(1); });
+        poprzedni.pola.zarysowany.forEach((rysa, s) => { if (rysa) expect(k.pola.zarysowany[s]).toBeGreaterThan(0); });
       });
       for (const z of p.zdarzenia) expect(p.kroki[z.krok]!.mnoznik).toBeCloseTo(z.mnoznik, 9);
       expect(p.zdarzenia.map((z) => z.mnoznik)).toEqual(p.zdarzenia.map((z) => z.mnoznik).sort((a, b) => a - b));
@@ -101,18 +101,24 @@ describe('próba belki swobodnie podpartej', () => {
     expect(zdarzenie(p, 'uplastycznienie')).toBeUndefined();
   });
 
-  it('bez strzemion belkę niszczy rysa ukośna, gdy V w odległości d od lica osiąga VR,c', () => {
+  it('bez strzemion belkę niszczy rysa ukośna tam, gdzie V najwcześniej osiąga nośność wg EN 1992-1-1:2023', () => {
     const projekt = nowyProjekt();
     projekt.zbrojenie.strzemiona = [];
     const p = zbadaj(projekt);
     expect(p.postac).toBe('scinanie');
-    // d = 500 - 25 - 10 = 465 mm (bez strzemienia), As = 1256,6 mm², fcm = 38 MPa, wzór (6.2.a) bez γC.
-    const d = 465;
-    const k = 1 + Math.sqrt(200 / d);
-    const VRc = (0.18 * k * Math.cbrt((100 * 400 * Math.PI * 38) / (300 * d)) * 300 * d) / 1000;
-    const ramie = 3 - 0.125 - d / 1000;
-    expect(p.mnoznikGraniczny).toBeCloseTo((VRc / ramie - 3.75) / 22, 2);
-    expect(zdarzenie(p, 'scinanie')!.x).toBeCloseTo(0.125 + d / 1000, 1);
+    // d = 500 - 25 - 10 = 465 mm (bez strzemienia), As = 1256,6 mm², fcm = 38 MPa, D = 16 mm, więc d_dg = 32 mm.
+    // Wzór (8.27) z γV = 1. Nośność maleje z M/V, a siła z odległością od podpory, więc szukamy przekroju, który ustępuje pierwszy.
+    const d = 0.465;
+    const VRc = (x: number) => {
+      const acs = Math.max((3 * x - x ** 2 / 2) / (3 - x), d);
+      const av = Math.min(Math.sqrt((acs / 4) * d), d);
+      return 0.66 * Math.cbrt(((100 * 400 * Math.PI) / (300 * 465)) * 38 * (32 / (av * 1000))) * 300 * 0.9 * d;
+    };
+    const przekroje = Array.from({ length: 200 }, (_, i) => 0.125 + d + i * 0.01).filter((x) => x < 2.8);
+    const q = (x: number) => VRc(x) / (3 - x);
+    const x = przekroje.reduce((m, v) => (q(v) < q(m) ? v : m));
+    expect(p.mnoznikGraniczny).toBeCloseTo((q(x) - 3.75) / 22, 2);
+    expect(Math.min(zdarzenie(p, 'scinanie')!.x, 6 - zdarzenie(p, 'scinanie')!.x)).toBeCloseTo(x, 1);
   });
 
   it('skręcanie bez strzemion ukręca belkę', () => {
@@ -141,7 +147,9 @@ describe('próba belki ciągłej', () => {
       // Różnica bierze się z tego, że solver interpoluje między stacjami podatność, a próba krzywiznę.
       M.forEach((m, i) => expect(Math.abs(sieczna.wartosc.sily.M[i]! - m) / Mmax).toBeLessThan(0.015));
       const ugiecieSieczne = sieczna.wartosc.ugiecie.reduce((a, w) => Math.max(a, Math.abs(w)), 0);
-      expect(Math.abs(ugiecieSieczne / krok.ugiecieMax - 1)).toBeLessThan(0.01);
+      // Solver zna tylko zginanie, a próba dodaje odkształcenia postaciowe: przy L/h = 12 kilka procent.
+      expect(krok.ugiecieMax / ugiecieSieczne).toBeGreaterThan(1);
+      expect(krok.ugiecieMax / ugiecieSieczne).toBeLessThan(1.08);
     }
   });
 
@@ -157,7 +165,7 @@ describe('próba belki ciągłej', () => {
     const M = p.kroki.at(-1)!.pola.sily.M;
     const [podpora, przeslo] = [Math.min(...M), Math.max(...M)];
     expect(-podpora / krzywaMK(model, model.sekcje[0]!, 'gora', 'srednie').Mu).toBeCloseTo(1, 2);
-    expect(przeslo).toBeGreaterThan(krzywaMK(model, model.sekcje[0]!, 'dol', 'srednie').My);
+    expect(przeslo).toBeGreaterThan(krzywaMK(model, model.sekcje[0]!, 'dol', 'srednie').My!);
     // Równowaga przęsła: moment w środku to qL²/8 pomniejszone o połowę podporowego.
     const q = 3.75 + 20 * p.mnoznikGraniczny;
     const srodek = p.x.indexOf(3);

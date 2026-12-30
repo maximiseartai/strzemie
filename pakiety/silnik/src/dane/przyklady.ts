@@ -156,7 +156,7 @@ export const PRZYKLADY: readonly Przyklad[] = [
     "opis": "Nadproże nad otworem 1,50 m w ścianie 250 mm, mur nad otworem jako obciążenie trójkątne.",
     "pokazuje": "Obciążenie trójkątne i mała belka, w której decyduje zbrojenie minimalne i konstrukcyjne.",
     "uwagi": [
-      "Trójkąt 60 stopni to praktyka projektowania nadproży [z pamięci]. Nad otworem nie może być innych otworów ani obciążeń skupionych."
+      "Nad otworem nie może być innych otworów ani sił skupionych."
     ],
     "projekt": {
       "wersja": 1,
@@ -304,8 +304,7 @@ export const PRZYKLADY: readonly Przyklad[] = [
     "opis": "Belka krawędziowa z jednostronnym wspornikiem płyty balkonu 1,5 m. Płyta nie jest zakotwiona w stropie, więc całe skręcanie przejmuje belka.",
     "pokazuje": "Skręcanie równowagi (EC2 6.3.1(1)P): T największe przy podporach, zero w środku. Strzemiona zamknięte i pręty przy bokach.",
     "uwagi": [
-      "Gdy płyta balkonu przechodzi w strop, moment wspornika przejmuje strop, a skręcanie belki jest drugorzędne (EC2 6.3.1(2)).",
-      "Balkon może mieć obciążenie zmienne także tylko na części długości."
+      "Gdy płyta balkonu przechodzi w strop, skręcanie belki jest dużo mniejsze."
     ],
     "projekt": {
       "wersja": 1,
@@ -600,7 +599,7 @@ export const PRZYKLADY: readonly Przyklad[] = [
     "opis": "Trójprzęsłowa belka garażu podziemnego 3 x 7,5 m, pasmo 5,0 m, samochody do 30 kN.",
     "pokazuje": "Obwiednia i szachownica: maksimum w przęśle i nad podporą pochodzą z różnych ułożeń obciążenia zmiennego.",
     "uwagi": [
-      "beff z EC2 5.3.2.1, b1=2300 mm. Przęsło skrajne: l0=0,85*7500=6375, beff,i=1097, beff=2595 mm. Przęsło środkowe: l0=0,7*7500=5250, beff,i=985, beff=2370 mm. Przyjęto jedną, mniejszą wartość."
+      "Szerokość współpracującą płyty przyjęto jak dla przęsła środkowego, czyli mniejszą."
     ],
     "projekt": {
       "wersja": 1,
@@ -829,9 +828,8 @@ export const PRZYKLADY: readonly Przyklad[] = [
     "opis": "Wolnopodparta belka podsuwnicowa 6,0 m, suwnica pomostowa o udźwigu 100 kN, dwa koła na belce w rozstawie 3,0 m.",
     "pokazuje": "Obciążenie ruchome, obwiednia od przesuwu dwóch sił, współczynniki dynamiczne i gamma_Q=1,35 dla suwnicy.",
     "uwagi": [
-      "Dane suwnicy są założeniem, nie kartą producenta. W projekcie wpisać naciski kół z karty.",
-      "Pominięto siły poziome kół i zmęczenie. Aplikacja powinna to napisać na ekranie.",
-      "Załącznik krajowy do EC2 (NA.2.4) wymaga stali klasy C przy obciążeniach dynamicznych."
+      "Naciski kół są założone. Wpisz wartości z karty suwnicy.",
+      "Program nie liczy sił poziomych kół ani zmęczenia."
     ],
     "projekt": {
       "wersja": 1,
@@ -966,9 +964,7 @@ export const PRZYKLADY: readonly Przyklad[] = [
     "id": "B7",
     "opis": "Żebro monolityczne co 2,5 m współpracujące z płytą 150 mm, biuro z lekkimi ściankami.",
     "pokazuje": "Przekrój teowy: oś obojętna w półce, małe x, duży wpływ zarysowania na ugięcie.",
-    "uwagi": [
-      "beff z EC2 5.3.2.1: b1=1125, beff,i=0,2*1125+0,1*7200=945 mm, beff=2*945+250=2140 mm."
-    ],
+    "uwagi": [],
     "projekt": {
       "wersja": 1,
       "nazwa": "Belka teowa stropu biurowego",
@@ -1112,9 +1108,8 @@ export const PRZYKLADY: readonly Przyklad[] = [
     "opis": "Podciąg z lat 70. pod stropem DZ-3, beton odpowiadający C12/15, stal 34GS, strzemiona St0S. Sprawdzenie według Eurokodu przy obecnym użytkowaniu mieszkalnym.",
     "pokazuje": "Przykład celowo przekroczony na zginanie. Ta sama belka mieści się w dawnych normach, a przy qk=1,5 kN/m2 także w Eurokodzie. Wybór qk zmienia wynik.",
     "uwagi": [
-      "fyk 34GS = 410 MPa i St0S = 220 MPa według PN-B-03264:2002; wartości potwierdzić w pliku materiałów.",
-      "W starych belkach część prętów bywa odgięta przy podporach. Ten model tego nie pokazuje.",
-      "Wytrzymałość betonu i stali istniejącej belki trzeba potwierdzić badaniem."
+      "Wytrzymałość betonu i stali istniejącej belki trzeba potwierdzić badaniem.",
+      "W starych belkach część prętów bywa odgięta przy podporach. Program tego nie liczy."
     ],
     "projekt": {
       "wersja": 1,

@@ -2,7 +2,7 @@
 import { liczba, zapis, type Wielkosc } from '../format.ts';
 
 const WIELKOSC_JEDNOSTKI: Record<string, Wielkosc> = {
-  kNm: 'moment', kN: 'sila', 'kN/m': 'liniowe', MPa: 'sigmaBetonu', '‰': 'promile', '%': 'procent', 'cm²': 'pole', m: 'polozenie',
+  kNm: 'moment', kN: 'sila', 'kN/m': 'liniowe', MPa: 'sigmaBetonu', '‰': 'promile', 'cm²': 'pole', m: 'polozenie',
 };
 
 /** W milimetrach podajemy i rysy, i ugięcia, i rozstawy. Rozróżnia je rząd wielkości granicy. */

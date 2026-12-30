@@ -1,0 +1,80 @@
+/** Galeria gotowych belek: rysunek i nazwa. Czego uczy belka, widać po wskazaniu, a na ekranie dotykowym po stuknięciu. */
+import { useEffect, useId, useRef, useState, type PointerEvent } from 'react';
+import { Popover } from '@base-ui/react/popover';
+import { PRZYKLADY, type Projekt, type Przyklad } from '@strzemie/silnik';
+import { Przycisk } from '../ui/index.tsx';
+import { Schemat } from './Schemat.tsx';
+import css from './przyklady.module.css';
+
+/** Pierwsze zatrzymanie wskaźnika, a nie samo przejechanie nad galerią. */
+const NAMYSL_MS = 120;
+
+interface Wskazany {
+  p: Przyklad;
+  element: HTMLElement;
+  /** Palec nie ma stanu „nad”, więc pierwsze stuknięcie pokazuje opis, a belkę otwiera przycisk w opisie. */
+  dotyk: boolean;
+}
+
+export function Galeria({ otwarty, onWybierz }: { otwarty: Projekt; onWybierz: (projekt: Projekt) => void }) {
+  const [wskazany, wskaz] = useState<Wskazany | null>(null);
+  const zegar = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const wskaznik = useRef('');
+  const idOpisu = useId();
+  useEffect(() => () => clearTimeout(zegar.current), []);
+  const schowaj = () => {
+    clearTimeout(zegar.current);
+    wskaz(null);
+  };
+  return (
+    <>
+      <ul className={css.lista}>
+        {PRZYKLADY.map((p) => (
+          <li key={p.id}>
+            <button
+              type="button"
+              className={css.belka}
+              aria-current={p.projekt === otwarty || undefined}
+              aria-describedby={wskazany?.p === p ? idOpisu : undefined}
+              onPointerDown={(e) => { wskaznik.current = e.pointerType; }}
+              onPointerEnter={(e: PointerEvent<HTMLButtonElement>) => {
+                if (e.pointerType !== 'mouse') return;
+                const element = e.currentTarget;
+                clearTimeout(zegar.current);
+                // Gdy opis jest już otwarty, przechodzi na sąsiednią belkę od razu.
+                if (wskazany) wskaz({ p, element, dotyk: false });
+                else zegar.current = setTimeout(() => wskaz({ p, element, dotyk: false }), NAMYSL_MS);
+              }}
+              onPointerLeave={(e) => { if (e.pointerType === 'mouse') schowaj(); }}
+              onFocus={(e) => { if (e.currentTarget.matches(':focus-visible')) wskaz({ p, element: e.currentTarget, dotyk: false }); }}
+              onBlur={() => { if (!wskazany?.dotyk) schowaj(); }}
+              onClick={(e) => {
+                // Naciśnięcie klawisza nie ma wskaźnika i liczy się jak kliknięcie myszą.
+                if (e.detail > 0 && wskaznik.current === 'touch') wskaz({ p, element: e.currentTarget, dotyk: true });
+                else onWybierz(p.projekt);
+              }}
+            >
+              <Schemat projekt={p.projekt} szerokosc={248} />
+              <span>{p.projekt.nazwa}</span>
+            </button>
+          </li>
+        ))}
+      </ul>
+      <Popover.Root open={wskazany !== null} onOpenChange={(o) => { if (!o) schowaj(); }}>
+        <Popover.Portal>
+          <Popover.Positioner className={css.warstwa} anchor={wskazany?.element ?? null} side="bottom" sideOffset={-6} collisionPadding={8} data-dotyk={wskazany?.dotyk || undefined}>
+            <Popover.Popup id={idOpisu} className={css.opis} initialFocus={false} finalFocus={false}>
+              {wskazany ? (
+                <>
+                  <p>{wskazany.p.pokazuje}</p>
+                  {wskazany.p.uwagi.map((u) => <p key={u} className={css.uwaga}>{u}</p>)}
+                  {wskazany.dotyk ? <Przycisk onClick={() => onWybierz(wskazany.p.projekt)}>Otwórz belkę</Przycisk> : null}
+                </>
+              ) : null}
+            </Popover.Popup>
+          </Popover.Positioner>
+        </Popover.Portal>
+      </Popover.Root>
+    </>
+  );
+}

@@ -15,6 +15,6 @@ describe('projekt z pliku', () => {
 });
 
 it('nazwa pliku nie zawiera znaków zakazanych w Windows i nigdy nie jest pusta', () => {
-  expect(nazwaPliku('Belka 3/4: "oś C"')).toBe('Belka 3 4 oś C.json');
-  expect(nazwaPliku(' ... ')).toBe('belka.json');
+  expect(nazwaPliku('Belka 3/4: "oś C"', 'json')).toBe('Belka 3 4 oś C.json');
+  expect(nazwaPliku(' ... ', 'csv')).toBe('belka.csv');
 });

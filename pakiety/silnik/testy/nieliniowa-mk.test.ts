@@ -21,7 +21,7 @@ describe('krzywa moment-krzywizna', () => {
   ] as const)('ρ = $ro, $stal zgadza się z prototypem włóknowym', ({ ro, stal, Mcr, My, Mu, postac }) => {
     const { model, sekcja } = zeStopniem(ro, stal);
     const k = krzywaMK(model, sekcja, 'dol', 'srednie');
-    for (const [nasz, wzor] of [[k.Mcr, Mcr], [k.My, My], [k.Mu, Mu]] as const) expect(Math.abs(nasz / wzor - 1)).toBeLessThan(0.01);
+    for (const [nasz, wzor] of [[k.Mcr, Mcr], [k.My!, My], [k.Mu, Mu]] as const) expect(Math.abs(nasz / wzor - 1)).toBeLessThan(0.01);
     expect(k.postac).toBe(postac);
     expect(k.krucha).toBe(false);
   });
@@ -40,7 +40,8 @@ describe('krzywa moment-krzywizna', () => {
   it('za dużo prętów: beton miażdży się, zanim stal zacznie płynąć', () => {
     const { model, sekcja } = zeStopniem(0.045, 'B500B');
     const k = krzywaMK(model, sekcja, 'dol', 'srednie');
-    expect(k.My).toBeNaN();
+    expect(k.My).toBeNull();
+    expect(k.krzywiznaY).toBeNull();
     expect(k.postac).toBe('zmiazdzenie');
     // Tabela w research/02 podaje 763,6, bo prototyp szedł krokiem 4·10⁻⁶ 1/mm i minął szczyt. Ten sam prototyp z krokiem 2·10⁻⁷ daje 794,6.
     expect(Math.abs(k.Mu / 794.6 - 1)).toBeLessThan(0.001);
@@ -63,7 +64,7 @@ describe('krzywa moment-krzywizna', () => {
           k.punkty.slice(1).forEach((punkt, i) => {
             const poprzedni = k.punkty[i]!;
             expect(punkt.krzywizna).toBeGreaterThan(poprzedni.krzywizna * (1 - 1e-9));
-            if (punkt.krzywizna <= k.krzywiznaY) expect(punkt.M).toBeGreaterThan(poprzedni.M * (1 - 1e-9));
+            if (k.krzywiznaY !== null && punkt.krzywizna <= k.krzywiznaY) expect(punkt.M).toBeGreaterThan(poprzedni.M * (1 - 1e-9));
           });
           expect(Math.max(...k.punkty.map((q) => q.M))).toBeCloseTo(k.Mu, 6);
         }

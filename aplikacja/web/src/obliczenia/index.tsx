@@ -14,10 +14,10 @@ import { Slad } from './Slad.tsx';
 import { relacja, zapiszPare } from './zapis.ts';
 import css from './obliczenia.module.css';
 
-const GRUPY: readonly { id: Sprawdzenie['grupa']; nazwa: string; opis: string }[] = [
-  { id: 'nosnosc', nazwa: 'Nośność', opis: 'Czy belka się nie zniszczy' },
-  { id: 'uzytkowalnosc', nazwa: 'Użytkowalność', opis: 'Czy nie ugina się i nie rysuje za mocno' },
-  { id: 'konstrukcja', nazwa: 'Konstrukcja', opis: 'Czy zbrojenie spełnia zasady rozmieszczania' },
+const GRUPY: readonly { id: Sprawdzenie['grupa']; nazwa: string }[] = [
+  { id: 'nosnosc', nazwa: 'Nośność' },
+  { id: 'uzytkowalnosc', nazwa: 'Użytkowalność' },
+  { id: 'konstrukcja', nazwa: 'Konstrukcja' },
 ];
 
 const STATUSY: Record<StatusSprawdzenia, { ikona: LucideIcon; slowo: string }> = {
@@ -40,8 +40,7 @@ export default function Obliczenia() {
     return (
       <div className={css.arkusz}>
         <div className={css.komunikat} role="status">
-          <h2>Nie ma czego sprawdzić, bo belki nie da się policzyć</h2>
-          {wynik.uwagi.length > 0 ? <ul>{wynik.uwagi.map((u) => <li key={u.pole + u.tresc}>{u.tresc}</li>)}</ul> : <p>Sprawdź podpory i obciążenia.</p>}
+          {wynik.uwagi.map((u) => <p key={u.pole + u.tresc}>{u.tresc}</p>)}
         </div>
       </div>
     );
@@ -60,7 +59,7 @@ export default function Obliczenia() {
         />
         <label className={css.przelacznik}>
           <Switch.Root checked={nauka} onCheckedChange={ustawNauke} className={css.tor}><Switch.Thumb className={css.galka} /></Switch.Root>
-          Pokazuj krok po kroku
+          Krok po kroku
         </label>
       </div>
       <Accordion.Root multiple value={otwarte} onValueChange={zmienOtwarte}>
@@ -69,19 +68,19 @@ export default function Obliczenia() {
           if (wGrupie.length === 0) return null;
           return (
             <section key={g.id} className={css.grupa}>
-              <h3 className={css.tytulGrupy}>{g.nazwa} <span>{g.opis}</span></h3>
+              <h3 className={css.tytulGrupy}>{g.nazwa}</h3>
               {wGrupie.map((s) => <Pozycja key={s.id} s={s} nauka={nauka} />)}
             </section>
           );
         })}
       </Accordion.Root>
       {widoczne.length === 0 ? <p className={css.pustyFiltr}><CircleCheck size={16} aria-hidden /> Żaden warunek nie jest przekroczony ani na granicy.</p> : null}
-      <section className={css.nieSprawdzane}>
-        <h3>Czego program nie sprawdza</h3>
+      <details className={css.nieSprawdzane}>
+        <summary>Czego program nie sprawdza</summary>
         <dl>
           {NIE_SPRAWDZANE.map((n) => <div key={n.nazwa}><dt>{n.nazwa}</dt><dd>{n.opis}</dd></div>)}
         </dl>
-      </section>
+      </details>
     </div>
   );
 }
@@ -90,13 +89,15 @@ function Pozycja({ s, nauka }: { s: Sprawdzenie; nauka: boolean }) {
   const { ikona: Ikona, slowo } = STATUSY[s.status];
   const para = zapiszPare(s.wartosc, s.granica, s.jednostka);
   const dotyczy = s.status !== 'nieDotyczy';
+  // Opis przekroczonego warunku mówi, co zmienić, więc widać go bez otwierania.
+  const naWierzchu = s.status === 'przekroczone';
   return (
     <Accordion.Item value={s.id} className={css.pozycja} data-status={s.status} data-sprawdzenie={s.id}>
       <Accordion.Header render={<h4 />}>
         <Accordion.Trigger className={css.naglowek}>
           <Ikona size={18} className={css.ikona} aria-hidden />
-          <span className={css.nazwa}>{s.nazwa} <span className={css.punkt}>{s.punkt}</span></span>
-          <span className={css.opis}>{s.opis}</span>
+          <span className={css.nazwa}>{s.nazwa}</span>
+          {naWierzchu ? <span className={css.opis}>{s.opis} <span className={css.punkt}>{s.punkt}</span></span> : null}
           <span className={css.porownanie}>{dotyczy ? <>{para.wartosc} <i>{relacja(s.wartosc, s.granica, s.warunek)}</i> {para.granica}</> : null}</span>
           <span className={css.wykorzystanie}>
             <span className="tylko-czytnik">{slowo}, </span>
@@ -108,10 +109,11 @@ function Pozycja({ s, nauka }: { s: Sprawdzenie; nauka: boolean }) {
       </Accordion.Header>
       <Accordion.Panel className={css.rozwiniecie}>
         <div className={css.tresc}>
+          {naWierzchu ? null : <p className={css.podstawa}>{s.opis} <span className={css.punkt}>{s.punkt}</span></p>}
           {s.x === null ? null : (
             <div className={css.miejsce}>
               <Przycisk wariant="cichy" onClick={() => przypnijX(s.x)}>
-                <Crosshair size={14} aria-hidden /> Pokaż najgorsze miejsce, x = {zJednostka(s.x, 'polozenie')}
+                <Crosshair size={14} aria-hidden /> Pokaż na belce, x = {zJednostka(s.x, 'polozenie')}
               </Przycisk>
             </div>
           )}

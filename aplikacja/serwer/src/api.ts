@@ -4,6 +4,8 @@ import { bodyLimit } from 'hono/body-limit';
 import { z } from 'zod';
 import { zProjekt } from '@strzemie/silnik';
 import type { Magazyn } from './baza.ts';
+import { blad, BladDanych, cialo } from './granica.ts';
+import { trasyZestawow } from './zestawy.ts';
 
 const zZapis = z.object({ rewizja: z.number().int().positive(), projekt: zProjekt });
 const zNowy = z.object({ projekt: zProjekt });
@@ -47,28 +49,9 @@ export function utworzApi(magazyn: Magazyn): Hono {
   api.delete('/projekty/:id', (c) => (magazyn.usun(c.req.param('id')) ? c.body(null, 204) : brakProjektu(c)));
   api.post('/projekty/:id/przywroc', (c) => (magazyn.przywroc(c.req.param('id')) ? c.body(null, 204) : brakProjektu(c)));
 
+  api.route('/zestawy', trasyZestawow(magazyn));
+
   return api;
 }
 
-class BladDanych extends Error {
-  readonly pola: { sciezka: string; tresc: string }[];
-  constructor(tresc: string, pola: { sciezka: string; tresc: string }[] = []) {
-    super(tresc);
-    this.pola = pola;
-  }
-}
-
-async function cialo<S extends z.ZodType>(c: Context, schemat: S): Promise<z.infer<S>> {
-  // Bez tego obca strona mogłaby wysłać formularz jako text/plain z pominięciem kontroli przeglądarki.
-  if (!c.req.header('content-type')?.startsWith('application/json')) throw new BladDanych('Wyślij dane jako application/json.');
-  const surowe: unknown = await c.req.json().catch(() => {
-    throw new BladDanych('Treść nie jest poprawnym JSON.');
-  });
-  const wynik = schemat.safeParse(surowe);
-  if (wynik.success) return wynik.data;
-  throw new BladDanych('Dane projektu są niepoprawne.',
-    wynik.error.issues.map((i) => ({ sciezka: i.path.join('.'), tresc: i.message })));
-}
-
-const blad = (c: Context, status: 403 | 404 | 413 | 500, tresc: string) => c.json({ blad: tresc }, status);
 const brakProjektu = (c: Context) => blad(c, 404, 'Nie ma takiego projektu. Mógł zostać usunięty.');

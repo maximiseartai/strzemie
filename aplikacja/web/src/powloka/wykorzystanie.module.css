@@ -24,27 +24,13 @@
   border-radius: 50%;
   place-items: center;
 }
-.teksty {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-}
-.teksty strong,
-.opis {
+.werdykt strong {
+  display: -webkit-box;
   overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.teksty strong {
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
   font-size: var(--t-m);
   font-weight: 650;
-  line-height: 1.3;
-}
-.opis {
-  color: var(--tekst-2);
-  font-family: var(--kroj-waski);
-  font-size: var(--t-s);
-  font-variant-numeric: tabular-nums;
   line-height: 1.3;
 }
 
@@ -54,14 +40,11 @@
   grid-auto-flow: column;
   min-width: 0;
 }
-.krotki {
-  display: none;
-}
 .kafelek {
   display: grid;
   position: relative;
   container-type: inline-size;
-  grid-template: 'nazwa nazwa' 16px 'slowo procent' minmax(0, 1fr) / minmax(0, 1fr) auto;
+  grid-template-rows: 16px minmax(0, 1fr);
   align-items: center;
   min-width: 0;
   padding: 6px var(--o-3) 9px;
@@ -79,7 +62,6 @@
   outline-offset: -2px;
 }
 .nazwa {
-  grid-area: nazwa;
   overflow: hidden;
   font-family: var(--kroj-waski);
   font-size: var(--t-s);
@@ -87,29 +69,13 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-/* Słowo, które nie mieści się obok procentu, spada do niewidocznego wiersza. Zostaje ikona, nigdy ucięte słowo. */
-.slowo {
-  display: flex;
-  flex-wrap: wrap;
-  grid-area: slowo;
-  align-items: center;
-  column-gap: 4px;
-  height: 16px;
-  overflow: hidden;
-  font-family: var(--kroj-waski);
-  font-size: var(--t-xs);
-  font-weight: 550;
-  line-height: 16px;
-  white-space: nowrap;
-}
 .ikona {
   flex-shrink: 0;
 }
-.slowo .ikona {
-  height: 16px;
-}
 .procent {
-  grid-area: procent;
+  display: flex;
+  align-items: center;
+  gap: 5px;
   font-family: var(--kroj-waski);
   font-size: 1.25rem;
   font-variant-numeric: tabular-nums;
@@ -133,22 +99,20 @@
   transform-origin: left;
 }
 
-.kafelek[data-stan='ok'] :is(.slowo, .miara) {
+.kafelek[data-stan='ok'] :is(.ikona, .miara) {
   color: var(--stan-ok);
 }
-.kafelek[data-stan='blisko'] :is(.slowo, .miara, .procent) {
+.kafelek[data-stan='blisko'] :is(.miara, .procent) {
   color: var(--stan-blisko);
 }
-.kafelek[data-stan='zle'] :is(.slowo, .miara, .procent) {
+.kafelek[data-stan='zle'] :is(.miara, .procent) {
   color: var(--stan-zle);
 }
 .kafelek[data-stan='zle'] {
   background: var(--stan-zle-tlo);
 }
-.kafelek[data-stan='brak'] :is(.slowo, .procent) {
-  color: var(--tekst-2);
-}
 .kafelek[data-stan='brak'] .procent {
+  color: var(--tekst-2);
   font-weight: 400;
 }
 .werdykt[data-stan='ok'] .znak {
@@ -219,7 +183,7 @@
   }
 }
 @media (max-width: 1439px) {
-  .teksty strong {
+  .werdykt strong {
     font-family: var(--kroj-waski);
     font-size: 0.875rem;
   }
@@ -261,11 +225,12 @@
     min-width: 0;
     padding-block: 6px;
   }
-  .pelny {
-    display: none;
+  .werdykt {
+    max-width: 236px;
   }
-  .krotki {
-    display: inline;
+  /* W dwóch wierszach, żeby obok było widać początek trzeciego kafelka. */
+  .werdykt:not([data-stan='zle']) {
+    max-width: 132px;
   }
   .kafelki {
     grid-auto-columns: max-content;

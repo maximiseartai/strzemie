@@ -54,9 +54,8 @@ export default function Zalozenia() {
 
   return (
     <>
-      <p className={css.dopisek}>Wartości domyślne to załącznik krajowy PL do PN-EN 1992-1-1 i PN-EN 1990.</p>
       {zmienione.size > 0 ? (
-        <Przycisk onClick={() => zmien(PARAMETRY_PL)}><RotateCcw size={14} aria-hidden />Przywróć wszystkie domyślne</Przycisk>
+        <Przycisk onClick={() => zmien(PARAMETRY_PL)}><RotateCcw size={14} aria-hidden />Przywróć domyślne</Przycisk>
       ) : null}
       <div className={css.podtytul}><h3>Materiały</h3></div>
       {liczbowe(MATERIALY)}

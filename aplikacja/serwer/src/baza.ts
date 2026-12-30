@@ -1,7 +1,8 @@
-/** Zapis projektów w SQLite. Jedyny właściciel bazy, reszta serwera widzi tylko funkcje `Magazyn`. */
+/** Zapis projektów i zestawów przykładów w SQLite. Jedyny właściciel bazy, reszta serwera widzi tylko funkcje `Magazyn`. */
 import { DatabaseSync } from 'node:sqlite';
 import { randomUUID } from 'node:crypto';
 import { zProjekt, type Projekt } from '@strzemie/silnik';
+import { jsonNaZestaw, FORMATY, type IdZakresu, type Zestaw } from '@strzemie/zestaw';
 
 export interface WpisListy {
   id: string;
@@ -20,6 +21,16 @@ export type WynikZapisu =
   | { stan: 'konflikt'; aktualny: ZapisanyProjekt }
   | { stan: 'brak' };
 
+/** Zestaw przykładów na liście. Liczba, ziarno, zakres i silnik jednoznacznie wyznaczają jego treść. */
+export interface WpisZestawu {
+  id: string;
+  liczba: number;
+  ziarno: number;
+  zakres: IdZakresu;
+  silnik: string;
+  utworzono: string;
+}
+
 export interface Magazyn {
   lista(): WpisListy[];
   odczytaj(id: string): ZapisanyProjekt | null;
@@ -28,6 +39,9 @@ export interface Magazyn {
   /** Usunięcie jest odwracalne, wpis tylko znika z listy. */
   usun(id: string): boolean;
   przywroc(id: string): boolean;
+  zestawy(): WpisZestawu[];
+  odczytajZestaw(id: string): Zestaw | null;
+  dodajZestaw(zlecenie: Pick<WpisZestawu, 'liczba' | 'ziarno' | 'zakres'>, zestaw: Zestaw): WpisZestawu;
   zamknij(): void;
 }
 
@@ -43,6 +57,16 @@ const MIGRACJE = [
      usunieto text
    ) strict;
    create index projekty_zmieniono on projekty (zmieniono desc) where usunieto is null;`,
+  `create table zestawy (
+     id text primary key,
+     liczba integer not null,
+     ziarno integer not null,
+     zakres text not null,
+     silnik text not null,
+     utworzono text not null,
+     tresc text not null,
+     unique (liczba, ziarno, zakres, silnik)
+   ) strict;`,
 ];
 
 export function otworzMagazyn(sciezka: string): Magazyn {
@@ -60,6 +84,11 @@ export function otworzMagazyn(sciezka: string): Magazyn {
      where id = ? and rewizja = ? and usunieto is null returning ${KOLUMNY}`);
   const qUsun = db.prepare('update projekty set usunieto = ? where id = ? and usunieto is null');
   const qPrzywroc = db.prepare('update projekty set usunieto = null where id = ? and usunieto is not null');
+  const KOLUMNY_ZESTAWU = 'id, liczba, ziarno, zakres, silnik, utworzono';
+  const qZestawy = db.prepare(`select ${KOLUMNY_ZESTAWU} from zestawy order by utworzono desc, rowid desc`);
+  const qZestaw = db.prepare('select tresc from zestawy where id = ?');
+  const qDodajZestaw = db.prepare(
+    `insert into zestawy (id, liczba, ziarno, zakres, silnik, utworzono, tresc) values (?, ?, ?, ?, ?, ?, ?) returning ${KOLUMNY_ZESTAWU}`);
   const teraz = () => new Date().toISOString();
 
   const odczytaj = (id: string): ZapisanyProjekt | null => {
@@ -84,6 +113,14 @@ export function otworzMagazyn(sciezka: string): Magazyn {
     },
     usun: (id) => qUsun.run(teraz(), id).changes > 0,
     przywroc: (id) => qPrzywroc.run(id).changes > 0,
+    zestawy: () => (qZestawy.all() as unknown as WpisZestawu[]).map((w) => ({ ...w })),
+    odczytajZestaw: (id) => {
+      const w = qZestaw.get(id) as { tresc: string } | undefined;
+      return w ? jsonNaZestaw(w.tresc) : null;
+    },
+    dodajZestaw: ({ liczba, ziarno, zakres }, zestaw) => ({
+      ...(qDodajZestaw.get(randomUUID(), liczba, ziarno, zakres, zestaw.silnik, teraz(), FORMATY.json.zapisz(zestaw)) as unknown as WpisZestawu),
+    }),
     zamknij: () => db.close(),
   };
 }

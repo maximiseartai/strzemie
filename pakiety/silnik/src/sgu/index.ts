@@ -124,7 +124,7 @@ function rysa(model: Model, quasi: PolaStanu): Zadanie {
       const { ekspozycja } = model.projekt.srodowisko;
       const dane = { id: this.id, nazwa: 'Szerokość rysy', grupa, punkt: '7.3.4 (7.8), tabl. 7.1N', warunek: 'max' as const, jednostka: 'mm' };
       const i = indeksNajwiekszego(quasi.rysa);
-      if (quasi.zarysowany[i] === 0) {
+      if (quasi.zarysowany[i] !== 1) {
         return sprawdzenie({
           ...dane, x: null, wartosc: 0, granica: wMax,
           opis: { dobrze: 'Belka nie pęka, bo moment jest mniejszy od rysującego.', zle: '' },

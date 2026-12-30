@@ -2,7 +2,8 @@
 import type { GatunekStali, KlasaBetonu } from './schemat.ts';
 
 export interface Beton {
-  klasa: KlasaBetonu;
+  /** null = beton o zmierzonej wytrzymałości, bez klasy. */
+  klasa: KlasaBetonu | null;
   fck: number;
   fckCube: number;
   fcm: number;
@@ -39,7 +40,19 @@ export interface Stal {
 
 export function betonKlasy(klasa: KlasaBetonu): Beton {
   const [fck, fckCube] = klasa.slice(1).split('/').map(Number) as [number, number];
-  const fcm = fck + 8;
+  return wlasnosciBetonu(klasa, fck, fckCube, fck + 8);
+}
+
+/**
+ * Beton o średniej wytrzymałości walcowej `fcm` zmierzonej na próbkach, np. z laboratorium. Wzory są te same co dla klas,
+ * a fck = fcm - 8. Poniżej fcm = 16 MPa, gdzie norma nie ma już klas, przyjmujemy fck = fcm / 2, żeby fck nie spadło do zera.
+ */
+export const betonZeSredniej = (fcm: number): Beton => {
+  const fck = Math.max(fcm - 8, fcm / 2);
+  return wlasnosciBetonu(null, fck, fck / 0.8, fcm);
+};
+
+function wlasnosciBetonu(klasa: KlasaBetonu | null, fck: number, fckCube: number, fcm: number): Beton {
   const fctm = fck <= 50 ? 0.3 * fck ** (2 / 3) : 2.12 * Math.log(1 + fcm / 10);
   const wysoki = fck > 50;
   const reszta = ((90 - fck) / 100) ** 4;

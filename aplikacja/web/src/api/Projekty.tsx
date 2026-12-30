@@ -36,12 +36,7 @@ function Okno({ okno }: { okno: 'projekty' | 'przyklady' | null }) {
         <Dialog.Title className={css.tytul}>{przyklady ? 'Przykładowe belki' : 'Projekty'}</Dialog.Title>
         <Dialog.Close render={<Przycisk wariant="cichy" aria-label="Zamknij"><X size={16} aria-hidden /></Przycisk>} />
       </div>
-      {przyklady ? (
-        <>
-          <Dialog.Description className={css.wstep}>Wybierz belkę, żeby otworzyć jej kopię. Do poprzedniej wrócisz jednym przyciskiem.</Dialog.Description>
-          <Galeria otwarty={projekt} onWybierz={otworzPrzyklad} />
-        </>
-      ) : <><Biezacy /><Lista /><Pliki /></>}
+      {przyklady ? <Galeria otwarty={projekt} onWybierz={otworzPrzyklad} /> : <><Biezacy /><Lista /><Pliki /></>}
     </Dialog.Popup>
   );
 }

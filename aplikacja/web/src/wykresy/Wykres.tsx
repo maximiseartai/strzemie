@@ -1,13 +1,15 @@
 /** Jeden wykres na wspólnej osi x. Kursora słucha tylko `WartosciKursora`, więc najechanie nie przerysowuje ścieżek. */
 import { memo, useMemo, useState, type ReactNode } from 'react';
 import { TriangleAlert } from 'lucide-react';
-import type { IdStanu, Tablica } from '@strzemie/silnik';
+import type { Tablica } from '@strzemie/silnik';
 import { liczba, zJednostka } from '../format.ts';
 import type { OsX } from '../os-x.ts';
 import { useXPrzekroju } from '../stan/analiza.ts';
+import { useWidok } from '../stan/widok.ts';
 import { rozsun, szerokoscTekstu } from '../ui/etykiety.ts';
-import { ekstremum, NAZWA_SKUTKU, wartosciW, WIELKOSCI, type DaneWykresu, type Ekstremum } from './serie.ts';
-import { linia, pole, przekroczenia, sciezkaPrzekroczenia, sciezkaSkutku, staleOdcinki, type Przekroczenie, type Skala } from './sciezki.ts';
+import { Dymek } from '../ui/index.tsx';
+import { ekstremum, wartosciW, WIELKOSCI, type DaneWykresu, type Ekstremum } from './serie.ts';
+import { linia, pole, prostyOdcinek, przekroczenia, sciezkaPrzekroczenia, sciezkaSkutku, staleOdcinki, type Przekroczenie, type Skala } from './sciezki.ts';
 import { podzialki, utrzymajZakres, type Zakres } from './skala.ts';
 import css from './wykresy.module.css';
 
@@ -18,12 +20,11 @@ const NAJDALSZA_GRANICA = 2.5;
 
 interface Props {
   dane: DaneWykresu;
-  stan: IdStanu;
   os: OsX;
   wysokosc: number;
   /** Położenia podpór, przez które biegną pionowe linie pomocnicze. */
   podpory: readonly number[];
-  /** Zamiast nazwy wykresu, na przykład przełącznik. */
+  /** Zamiast nazwy wykresu z jednostką, na przykład przełącznik. Jednostka stoi wtedy przy liczbach. */
   tytul?: ReactNode;
   /** Na końcu nagłówka. */
   dodatek?: ReactNode;
@@ -66,10 +67,13 @@ function zakresDanych(d: DaneWykresu, uzyte: readonly Strona[]): [number, number
 
 const pusta = (y: Tablica, { min, max }: Zakres): boolean => y.every((v) => !(Math.abs(v) > 0.01 * (max - min)));
 
+/** Nikt nie wskazał ani nie przypiął miejsca: kursor stoi w miejscu miarodajnym i tylko powtarzałby największą wartość. */
+const useSpoczynek = (): boolean => useWidok((s) => s.x === null && s.xPrzypiety === null);
+
 const podpisPodzialki = (v: number, krok: number): string =>
   liczba(v, krok >= 1 && Number.isInteger(krok) ? 'wymiar' : krok >= 0.1 ? 'sila' : 'bezwymiarowa');
 
-export const Wykres = memo(function Wykres({ dane, stan, os, wysokosc, podpory, tytul, dodatek }: Props) {
+export const Wykres = memo(function Wykres({ dane, os, wysokosc, podpory, tytul, dodatek }: Props) {
   const opis = WIELKOSCI[dane.wielkosc];
   const uzyte = useMemo(() => strony(dane), [dane]);
   const [min, max] = useMemo(() => zakresDanych(dane, uzyte), [dane, uzyte]);
@@ -88,8 +92,11 @@ export const Wykres = memo(function Wykres({ dane, stan, os, wysokosc, podpory, 
   const przekroczone = uzyte.flatMap((s) => (s.granica ? przekroczenia(dane.x, porownywany(s, dane.zredukowany), s.granica, s.znak) : []));
   const [lewy, prawy] = [os.doPx(0), os.doPx(os.L)];
   const naglowek = tytul ?? (
-    <h3 className={css.tytul} style={{ borderColor: opis.kolor }}>{opis.nazwa} <span>{opis.symbol}, {opis.jednostka}</span></h3>
+    <h3 className={css.tytul} style={{ borderColor: opis.kolor }}>
+      <Dymek tresc={opis.umowa}><span tabIndex={0}>{opis.nazwa}, {opis.jednostka}</span></Dymek>
+    </h3>
   );
+  const zapisz = tytul === undefined ? liczba : zJednostka;
   if (!dane.max.some(Number.isFinite)) {
     return (
       <section className={css.sekcja}>
@@ -103,16 +110,14 @@ export const Wykres = memo(function Wykres({ dane, stan, os, wysokosc, podpory, 
     <section className={css.sekcja}>
       <header className={css.naglowek}>
         {naglowek}
-        <Legenda dane={dane} stan={stan} uzyte={uzyte} />
         {przekroczone.length ? (
-          <span className={css.ostrzezenie}><TriangleAlert size={13} strokeWidth={2.25} aria-hidden />{dane.przesunieta && os.szerokosc < 900 ? 'przekroczone' : opisPrzekroczenia(przekroczone)}</span>
+          <span className={css.ostrzezenie}><TriangleAlert size={13} strokeWidth={2.25} aria-hidden /><span className="tylko-czytnik">Przekroczone: </span><span className={css.gdzie}>{gdziePrzekroczone(przekroczone)}</span></span>
         ) : null}
-        <span className={css.umowa}>{opis.umowa}</span>
         {dodatek}
       </header>
       <svg
         className={css.wykres} width={os.szerokosc} height={wysokosc} role="img"
-        aria-label={`${opis.nazwa}. ${uzyte.map((s) => `${s.znak > 0 ? 'Największa wartość dodatnia' : 'Największa wartość ujemna'} ${zJednostka(s.szczyt.wartosc, opis.format)} w ${zJednostka(s.szczyt.x, 'polozenie')}`).join('. ') || 'Wszędzie zero'}.`}
+        aria-label={`${opis.nazwa}. ${opis.umowa} ${uzyte.map((s) => `${s.znak > 0 ? 'Największa wartość dodatnia' : 'Największa wartość ujemna'} ${zJednostka(s.szczyt.wartosc, opis.format)} w ${zJednostka(s.szczyt.x, 'polozenie')}`).join('. ') || 'Wszędzie zero'}.`}
       >
         {podzialki(zakres).map((v) => (
           <g key={v}>
@@ -139,19 +144,23 @@ export const Wykres = memo(function Wykres({ dane, stan, os, wysokosc, podpory, 
           {przekroczone.map((p) => <path key={p.od} className={css.przekroczonySkutek} d={sciezkaSkutku(p, os.doPx, py)} />)}
         </g>
         <PodpisyGranicy dane={dane} uzyte={uzyte} os={os} py={py} wysokosc={wysokosc} />
-        {uzyte.map((s) => <Szczyt key={s.znak} strona={s} dane={dane} os={os} py={py} wysokosc={wysokosc} />)}
-        <WartosciKursora dane={dane} zMin={zMin} uzyte={uzyte} os={os} py={py} wysokosc={wysokosc} />
+        <PodpisPrzesunietej dane={dane} uzyte={uzyte} os={os} py={py} />
+        {uzyte.map((s) => <Szczyt key={s.znak} strona={s} dane={dane} os={os} py={py} wysokosc={wysokosc} zapisz={zapisz} />)}
+        <WartosciKursora dane={dane} zMin={zMin} uzyte={uzyte} os={os} py={py} wysokosc={wysokosc} zapisz={zapisz} />
       </svg>
     </section>
   );
 });
 
 /** Podpis największej wartości: na zewnątrz linii, a gdy tam nie ma miejsca albo biegnie granica, po stronie zera. */
-function Szczyt({ strona: { znak, szczyt, granica }, dane, os, py, wysokosc }: { strona: Strona; dane: DaneWykresu; os: OsX; py: Skala; wysokosc: number }) {
+function Szczyt({ strona: { znak, szczyt, granica }, dane, os, py, wysokosc, zapisz }: {
+  strona: Strona; dane: DaneWykresu; os: OsX; py: Skala; wysokosc: number; zapisz: typeof liczba;
+}) {
   const opis = WIELKOSCI[dane.wielkosc];
   const kursor = os.doPx(useXPrzekroju());
+  const spoczynek = useSpoczynek();
   const [x, y] = [os.doPx(szczyt.x), py(szczyt.wartosc)];
-  const tekst = zJednostka(szczyt.wartosc, opis.format);
+  const tekst = zapisz(szczyt.wartosc, opis.format);
   const szer = szerokoscTekstu(tekst, PISMO);
   const kierunek = Math.sign(py(znak) - py(0));
   const yGranicy = granica ? py(granica[szczyt.i]! * znak) : Number.NaN;
@@ -160,76 +169,114 @@ function Szczyt({ strona: { znak, szczyt, granica }, dane, os, py, wysokosc }: {
   const mieszcziSie = naZewnatrz > 7 && naZewnatrz < wysokosc - 5;
   const yTekstu = (mieszcziSie && !zajete ? naZewnatrz : y - kierunek * 13) + 4;
   const wBelce = (v: number) => Math.min(Math.max(v, os.doPx(0) + szer / 2 + 6), os.doPx(os.L) - szer / 2 - 6);
-  // Podpis ustępuje miejsca liczbom przy kursorze, a gdy kursor stoi dokładnie w szczycie, one go zastępują.
-  const nachodza = wBelce(x) + szer / 2 > kursor - 6 && wBelce(x) - szer / 2 < kursor + 56;
-  const xTekstu = wBelce(!nachodza ? x : x - kursor > 40 ? kursor + 60 + szer / 2 : kursor - 8 - szer / 2);
+  // Podpis ustępuje miejsca linii kursora i liczbom przy niej, a gdy kursor stoi dokładnie w szczycie, one go zastępują.
+  const zaKursorem = spoczynek ? 6 : 56;
+  const nachodza = wBelce(x) + szer / 2 > kursor - 6 && wBelce(x) - szer / 2 < kursor + zaKursorem;
+  const xTekstu = wBelce(!nachodza ? x : x - kursor > zaKursorem - 16 ? kursor + zaKursorem + 4 + szer / 2 : kursor - 8 - szer / 2);
   return (
     <g>
       <circle className={css.kropka} cx={x} cy={y} r={4} style={{ fill: opis.kolor }} />
-      {Math.abs(x - kursor) < 1 ? null : <text className={css.szczyt} x={xTekstu} y={yTekstu} textAnchor="middle">{tekst}</text>}
+      {!spoczynek && Math.abs(x - kursor) < 1 ? null : <text className={css.szczyt} x={xTekstu} y={yTekstu} textAnchor="middle">{tekst}</text>}
     </g>
   );
 }
 
-/** Nazwa i liczba przy każdym stałym odcinku granicy, w miejscu, którego nie przecina linia skutku. */
+/**
+ * Liczba przy stałym odcinku granicy, w miejscu, którego nie przecina linia skutku. Nazwa stoi raz, na najdłuższym odcinku,
+ * a prawie takiej samej liczby nie powtarzamy.
+ */
 function PodpisyGranicy({ dane, uzyte, os, py, wysokosc }: { dane: DaneWykresu; uzyte: readonly Strona[]; os: OsX; py: Skala; wysokosc: number }) {
   const opis = WIELKOSCI[dane.wielkosc];
   const symetryczna = dane.granicaPlus === dane.granicaMinus && uzyte.length === 2;
-  const podpisy: { x: number; y: number; tekst: string }[] = [];
-  for (const { znak, skutek, granica } of uzyte) {
-    if (!granica) continue;
+  const podpisy: { x: number; y: number; tekst: string; wartosc: number }[] = [];
+  const odcinki = uzyte
+    .flatMap((s) => (s.granica ? staleOdcinki(dane.x, s.granica).map((o) => ({ ...s, o })) : []))
+    .sort((a, b) => (b.o.do - b.o.od) - (a.o.do - a.o.od));
+  for (const { znak, skutek, o } of odcinki) {
     const kierunek = Math.sign(py(znak) - py(0));
-    for (const o of staleOdcinki(dane.x, granica)) {
-      const [od, doo] = [os.doPx(o.od), os.doPx(o.do)];
-      const srodek = (o.od + o.do) / 2;
-      // Ta sama nośność po obu stronach zera: podpis stoi tam, gdzie na tym odcinku jest większy skutek.
-      if (symetryczna) {
-        const [p, m] = [wartosciW(dane.x, dane.max, srodek).prawa, -wartosciW(dane.x, dane.min, srodek).prawa];
-        if (znak > 0 !== p >= m) continue;
-      }
-      const y = py(o.wartosc * znak);
-      const poza = y < 2 || y > wysokosc - 2;
-      const yLinii = poza ? (kierunek < 0 ? -4 : wysokosc + 4) : y;
-      const liczbowo = liczba(o.wartosc, opis.format);
-      const strzalka = poza ? (kierunek < 0 ? '↑ ' : '↓ ') : '';
-      const tekst = [`${strzalka}${opis.granica} ${liczbowo}`, `${strzalka}${liczbowo}`].find((t) => szerokoscTekstu(t, PISMO) + 12 <= doo - od);
-      if (!tekst) continue;
-      const szer = szerokoscTekstu(tekst, PISMO);
-      const wolne = (x: number, yy: number) => {
-        if (yy < 6 || yy > wysokosc - 4) return false;
-        if (uzyte.some(({ szczyt }) => Math.abs(os.doPx(szczyt.x) - x) < szer / 2 + 50 && Math.abs(py(szczyt.wartosc) - yy) < 22)) return false;
-        for (let k = 0; k <= 4; k++) {
-          const v = wartosciW(dane.x, skutek, os.doX(x - szer / 2 + (szer * k) / 4)).prawa;
-          if (Math.abs(py(v) - yy) < 10) return false;
-        }
-        return true;
-      };
-      const miejsca = [doo - szer / 2 - 6, od + szer / 2 + 6, (od + doo) / 2]
-        .flatMap((x) => [yLinii + kierunek * 9, yLinii - kierunek * 9].map((yy) => ({ x, y: yy })));
-      const miejsce = miejsca.find((m) => wolne(m.x, m.y));
-      if (miejsce) podpisy.push({ ...miejsce, tekst });
+    const [od, doo] = [os.doPx(o.od), os.doPx(o.do)];
+    const srodek = (o.od + o.do) / 2;
+    // Ta sama nośność po obu stronach zera: podpis stoi tam, gdzie na tym odcinku jest większy skutek.
+    if (symetryczna) {
+      const [p, m] = [wartosciW(dane.x, dane.max, srodek).prawa, -wartosciW(dane.x, dane.min, srodek).prawa];
+      if (znak > 0 !== p >= m) continue;
     }
+    if (podpisy.some((p) => Math.abs(p.wartosc - o.wartosc) < 0.02 * o.wartosc)) continue;
+    const y = py(o.wartosc * znak);
+    const poza = y < 2 || y > wysokosc - 2;
+    const yLinii = poza ? (kierunek < 0 ? -4 : wysokosc + 4) : y;
+    const liczbowo = liczba(o.wartosc, opis.format);
+    const strzalka = poza ? (kierunek < 0 ? '↑ ' : '↓ ') : '';
+    const tekst = [...(podpisy.length && !poza ? [] : [`${strzalka}${opis.granica} ${liczbowo}`]), `${strzalka}${liczbowo}`]
+      .find((t) => szerokoscTekstu(t, PISMO) + 12 <= doo - od);
+    if (!tekst) continue;
+    const szer = szerokoscTekstu(tekst, PISMO);
+    const wolne = (x: number, yy: number) => {
+      if (yy < 6 || yy > wysokosc - 4) return false;
+      if (uzyte.some(({ szczyt }) => Math.abs(os.doPx(szczyt.x) - x) < szer / 2 + 50 && Math.abs(py(szczyt.wartosc) - yy) < 22)) return false;
+      for (let k = 0; k <= 4; k++) {
+        const v = wartosciW(dane.x, skutek, os.doX(x - szer / 2 + (szer * k) / 4)).prawa;
+        if (Math.abs(py(v) - yy) < 10) return false;
+      }
+      return true;
+    };
+    const miejsca = [doo - szer / 2 - 6, od + szer / 2 + 6, (od + doo) / 2]
+      .flatMap((x) => [yLinii + kierunek * 9, yLinii - kierunek * 9].map((yy) => ({ x, y: yy })));
+    const miejsce = miejsca.find((m) => wolne(m.x, m.y));
+    if (miejsce) podpisy.push({ ...miejsce, tekst, wartosc: o.wartosc });
   }
-  return podpisy.map((p) => (
-    <text key={`${p.x}:${p.y}`} className={css.podpisGranicy} x={p.x} y={p.y + 4} textAnchor="middle">{p.tekst}</text>
-  ));
+  return podpisy.map((p) => <PodpisGranicy key={`${p.x}:${p.y}`} {...p} os={os} />);
 }
 
-/** Kropki i liczby na liniach w miejscu kursora. Jedyna część wykresu, która zmienia się z x. */
-function WartosciKursora({ dane, zMin, uzyte, os, py, wysokosc }: { dane: DaneWykresu; zMin: boolean; uzyte: readonly Strona[]; os: OsX; py: Skala; wysokosc: number }) {
+/** Znika, gdy w tym samym miejscu stoi liczba przy kursorze. */
+function PodpisGranicy({ x, y, tekst, os }: { x: number; y: number; tekst: string; os: OsX }) {
+  const kursor = os.doPx(useXPrzekroju());
+  const spoczynek = useSpoczynek();
+  const pol = szerokoscTekstu(tekst, PISMO) / 2;
+  if (!spoczynek && x + pol > kursor - 4 && x - pol < kursor + 56) return null;
+  return <text className={css.podpisGranicy} x={x} y={y + 4} textAnchor="middle">{tekst}</text>;
+}
+
+/** Podpis stoi po zewnętrznej stronie przesuniętej obwiedni, wzdłuż pierwszego odcinka, na którym linia jest prawie prosta. */
+function PodpisPrzesunietej({ dane: { x, przesunieta }, uzyte, os, py }: { dane: DaneWykresu; uzyte: readonly Strona[]; os: OsX; py: Skala }) {
+  const [strona] = uzyte.toSorted((a, b) => Math.abs(b.szczyt.wartosc) - Math.abs(a.szczyt.wartosc));
+  if (!przesunieta || !strona) return null;
+  const y = strona.znak > 0 ? przesunieta.max : przesunieta.min;
+  const szer = szerokoscTekstu('przesunięta o al', PISMO);
+  const odcinek = prostyOdcinek(Array.from(x, (v, i) => [os.doPx(v), py(y[i]!)] as const), szer + 8);
+  if (!odcinek) return null;
+  const [[x1, y1], [x2, y2]] = odcinek;
+  const kat = (Math.atan2(y2 - y1, x2 - x1) * 180) / Math.PI;
+  return (
+    <text
+      className={css.podpisGranicy} textAnchor="middle" dy={py(strona.znak) > py(0) ? 15 : -7}
+      transform={`translate(${(x1 + x2) / 2} ${(y1 + y2) / 2}) rotate(${kat})`}
+    >
+      przesunięta o a<tspan dy={2.5} fontSize={9}>l</tspan>
+    </text>
+  );
+}
+
+/** Kropki i liczby na liniach we wskazanym miejscu. Jedyna część wykresu, która zmienia się z x. */
+function WartosciKursora({ dane, zMin, uzyte, os, py, wysokosc, zapisz }: {
+  dane: DaneWykresu; zMin: boolean; uzyte: readonly Strona[]; os: OsX; py: Skala; wysokosc: number; zapisz: typeof liczba;
+}) {
   const x = useXPrzekroju();
+  const spoczynek = useSpoczynek();
   const opis = WIELKOSCI[dane.wielkosc];
+  if (spoczynek) return null;
   const px = os.doPx(x);
   const odczyty: { klucz: string; tekst: string; punkty: number[]; glowny: boolean }[] = [];
   const dodaj = (klucz: string, y: Tablica, znak: 1 | -1, glowny: boolean) => {
     const { lewa, prawa } = wartosciW(dane.x, y, x);
     if (!Number.isFinite(lewa) || !Number.isFinite(prawa)) return;
-    const [a, b] = [liczba(lewa * znak, opis.format), liczba(prawa * znak, opis.format)];
+    const [a, b] = [liczba(lewa * znak, opis.format), (glowny ? zapisz : liczba)(prawa * znak, opis.format)];
+    const skok = a !== liczba(prawa * znak, opis.format);
     odczyty.push({
       klucz, glowny,
       // W miejscu skoku są dwie wartości: tuż przed nim i tuż za nim.
-      tekst: a === b ? a : `${a} | ${b}`,
-      punkty: a === b ? [py(prawa * znak)] : [py(lewa * znak), py(prawa * znak)],
+      tekst: skok ? `${a} | ${b}` : b,
+      punkty: skok ? [py(lewa * znak), py(prawa * znak)] : [py(prawa * znak)],
     });
   };
   dodaj('max', dane.max, 1, true);
@@ -266,28 +313,6 @@ function WartosciKursora({ dane, zMin, uzyte, os, py, wysokosc }: { dane: DaneWy
   );
 }
 
-function Legenda({ dane, stan, uzyte }: { dane: DaneWykresu; stan: IdStanu; uzyte: readonly Strona[] }) {
-  const { kolor, granica } = WIELKOSCI[dane.wielkosc];
-  const zGranica = uzyte.some((s) => s.granica);
-  if (!zGranica && !dane.przesunieta) return null;
-  const pozycje = [
-    { nazwa: NAZWA_SKUTKU[stan], wariant: 'skutek' },
-    ...(zGranica ? [{ nazwa: granica, wariant: 'granica' }] : []),
-    ...(dane.przesunieta ? [{ nazwa: <>przesunięta o a<sub>l</sub></>, wariant: 'przesunieta' }] : []),
-  ];
-  return (
-    <span className={css.legenda} style={{ color: kolor }}>
-      {pozycje.map((p) => (
-        <span key={p.wariant} className={css.pozycja}>
-          <svg width={16} height={8} aria-hidden><line className={css[p.wariant]} x1={0} x2={16} y1={4} y2={4} /></svg>
-          <span>{p.nazwa}</span>
-        </span>
-      ))}
-    </span>
-  );
-}
-
-function opisPrzekroczenia(odcinki: readonly Przekroczenie[]): string {
-  if (odcinki.length > 2) return `przekroczone w ${odcinki.length} miejscach`;
-  return `przekroczone ${odcinki.map((o) => `${liczba(o.od, 'polozenie')}–${zJednostka(o.do, 'polozenie')}`).join(' i ')}`;
-}
+const gdziePrzekroczone = (odcinki: readonly Przekroczenie[]): string => (odcinki.length > 2
+  ? `w ${odcinki.length} miejscach`
+  : odcinki.map((o) => `${liczba(o.od, 'polozenie')}–${zJednostka(o.do, 'polozenie')}`).join(' i '));

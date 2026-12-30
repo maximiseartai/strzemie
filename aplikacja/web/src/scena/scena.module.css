@@ -64,8 +64,8 @@
   left: 0;
   padding: 1px 6px;
   border-radius: 4px;
-  background: color-mix(in srgb, var(--panel) 86%, transparent);
-  color: var(--chwyt-mocny);
+  background: var(--chwyt-mocny);
+  color: var(--tekst-na-chwycie);
   font-family: var(--kroj-waski);
   font-size: var(--t-s);
   font-weight: 600;
@@ -77,10 +77,6 @@
 .przypiete[data-ukryte] {
   visibility: hidden;
 }
-.etykieta[data-wybrana] {
-  background: var(--chwyt-mocny);
-  color: var(--tekst-na-chwycie);
-}
 
 .uchwyt {
   position: absolute;
@@ -89,8 +85,10 @@
   display: flex;
   align-items: center;
   gap: 5px;
+  justify-content: center;
+  min-width: 24px;
   height: 24px;
-  padding: 0 9px 0 7px;
+  padding: 0 5px;
   border-radius: 12px;
   background: var(--chwyt);
   color: var(--tekst-na-chwycie);
@@ -112,6 +110,10 @@
 }
 .uchwyt:active {
   background: var(--chwyt-mocny);
+}
+/* W spoczynku miejsce przekroju podaje oś wykresu, więc uchwyt pokazuje je dopiero w użyciu. */
+.uchwyt:not(:hover, :focus, :active) span {
+  display: none;
 }
 
 .gora {
@@ -142,9 +144,11 @@
   position: absolute;
   right: 12px;
   bottom: 10px;
-  display: flex;
-  gap: 14px;
-  padding: 8px 4px 6px 10px;
+  display: grid;
+  grid-auto-flow: column;
+  grid-template-rows: repeat(4, auto);
+  column-gap: 14px;
+  padding: 6px 4px 6px 10px;
   border-radius: 8px;
   background: color-mix(in srgb, var(--panel) 62%, transparent);
   pointer-events: none;
@@ -152,13 +156,21 @@
 .legendy:empty {
   display: none;
 }
+/* Wspólne wiersze trzymają paski na jednej wysokości, także gdy jedna skala nie ma słów na końcach. */
 .legenda {
+  display: grid;
+  grid-row: 1 / -1;
+  grid-template-rows: subgrid;
   width: 74px;
   font-family: var(--kroj-waski);
   font-size: var(--t-xs);
   line-height: 1.3;
 }
+.legendy > :only-child {
+  width: 62px;
+}
 .legenda figcaption {
+  grid-row: 1;
   margin-bottom: 4px;
   font-size: var(--t-s);
   font-weight: 650;
@@ -169,11 +181,16 @@
   font-weight: 450;
 }
 .slowo {
+  grid-row: 2;
   color: var(--tekst-2);
   white-space: nowrap;
 }
+.skala + .slowo {
+  grid-row: 4;
+}
 .skala {
   display: flex;
+  grid-row: 3;
   gap: 6px;
   height: 160px;
   margin: 10px 0;
@@ -221,16 +238,6 @@
   border: 5px solid transparent;
   border-left-color: var(--tekst);
   content: '';
-}
-
-.podpis {
-  position: absolute;
-  bottom: 10px;
-  left: 12px;
-  max-width: calc(100% - 130px);
-  color: var(--tekst-2);
-  font-size: var(--t-xs);
-  pointer-events: none;
 }
 
 .dymek {
@@ -284,20 +291,6 @@
   color: var(--tekst-2);
 }
 
-.ostrzezenie {
-  position: absolute;
-  bottom: 14px;
-  left: 50%;
-  z-index: 4;
-  max-width: min(440px, calc(100% - 24px));
-  padding: 8px 14px;
-  border-radius: var(--r-pole);
-  background: var(--stan-zle-tlo);
-  color: var(--stan-zle);
-  font-size: var(--t-s);
-  transform: translateX(-50%);
-}
-
 .mapa {
   flex: 0 1 auto;
   width: 178px;
@@ -319,14 +312,11 @@
   color: var(--panel);
 }
 
-/* W wąskim oknie wartości obciążeń podaje schemat nad belką, a paski legendy muszą zmieścić się obok przekroju. */
+/* W wąskim oknie paski legendy muszą zmieścić się obok przekroju. */
 @container (max-width: 560px) {
-  .etykieta:not([data-wybrana]) {
-    display: none;
-  }
   .legendy {
     right: 8px;
-    gap: 8px;
+    column-gap: 8px;
     padding-right: 2px;
   }
   .legendy > :not(:only-child) {
@@ -376,6 +366,7 @@
 
 @media (pointer: coarse) {
   .uchwyt {
+    min-width: 32px;
     height: 32px;
     border-radius: 16px;
   }

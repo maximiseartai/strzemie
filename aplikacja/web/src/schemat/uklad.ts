@@ -55,7 +55,6 @@ export interface Uklad {
   wysokosc: number;
   yGora: number;
   yDol: number;
-  wSkali: boolean;
   pasma: Pasmo[];
   punktowe: Punktowe[];
   podpisy: PodpisObciazenia[];
@@ -187,7 +186,7 @@ export function policzUklad(p: Projekt, os: OsX, wysokie: boolean, aktywne: Akty
   }
 
   return {
-    wysokosc: wymiary.wysokosc, yGora, yDol, wSkali: Math.abs(hBelki - hNaturalna) < 0.5, pasma, punktowe,
+    wysokosc: wymiary.wysokosc, yGora, yDol, pasma, punktowe,
     podpisy: podpisy.sort((a, b) => kolejnosc(p, a) - kolejnosc(p, b)),
   };
 }

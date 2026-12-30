@@ -22,7 +22,7 @@ export function TabelaSil({ sily, stan, uchwyt }: { sily: Record<'M' | 'V' | 'T'
   const kolumnaStanu = KOLUMNA_STANU[stan];
   return (
     <table className={css.tabela}>
-      <caption className={css.naglowekTabeli}>Siły w tym miejscu</caption>
+      <caption className="tylko-czytnik">Siły w tym miejscu</caption>
       <thead>
         <tr>
           <th scope="col"><span className="tylko-czytnik">Siła</span></th>
@@ -33,7 +33,7 @@ export function TabelaSil({ sily, stan, uchwyt }: { sily: Record<'M' | 'V' | 'T'
           <th scope="col">
             <Pojecie wTekscie uchwyt={uchwyt} tytul="Nośność" tresc="Tyle przekrój przeniesie w tym miejscu, z zapasem na słabszy beton i słabszą stal.">R<sub>d</sub></Pojecie>
           </th>
-          <th scope="col">wykorz.</th>
+          <th scope="col"><span className="tylko-czytnik">Wykorzystanie</span></th>
         </tr>
       </thead>
       <tbody>
@@ -62,9 +62,13 @@ export function TabelaSil({ sily, stan, uchwyt }: { sily: Record<'M' | 'V' | 'T'
   );
 }
 
-const SLOWA: Record<StanPreta['stan'], string> = {
-  rozciagany: 'rozciągany', sciskany: 'ściskany', uplastyczniony: 'uplastyczniony', zerwany: 'zerwany',
+type Stan = StanPreta['stan'] | 'bezSily';
+
+const SLOWA: Record<Stan, string> = {
+  rozciagany: 'rozciągany', sciskany: 'ściskany', uplastyczniony: 'uplastyczniony', zerwany: 'zerwany', bezSily: 'bez siły',
 };
+/** Znak liczby mówi, czy pręt jest ściskany. Ikonę dostaje tylko to, czego z liczby nie widać na pierwszy rzut oka. */
+const IKONA_STANU = { uplastyczniony: CircleAlert, zerwany: CircleX } as const;
 
 /** Poniżej tej wartości pręt praktycznie nie pracuje, a znak naprężenia to szum. */
 const BEZ_SILY = 0.5;
@@ -89,7 +93,7 @@ export function TabelaPretow({
 }: PropsPretow) {
   return (
     <table className={css.tabela} onKeyDown={przejdzStrzalka}>
-      <caption className={css.naglowekTabeli}>Zbrojenie w tym miejscu</caption>
+      <caption className="tylko-czytnik">Zbrojenie w tym miejscu</caption>
       <thead>
         <tr>
           <th scope="col"><span className="tylko-czytnik">Pręty</span></th>
@@ -99,13 +103,12 @@ export function TabelaPretow({
               wTekscie
               uchwyt={uchwyt}
               tytul="Granica plastyczności"
-              tresc={`Naprężenie, przy którym stal zaczyna się trwale wydłużać: ${zJednostka(wytrzymalosci.stal, 'sigmaStali')}${stan === 'sgn' ? ', już ze współczynnikiem bezpieczeństwa' : ''}. Kolumna mówi, jaką jej część wykorzystuje pręt.`}
+              tresc={`Naprężenie, przy którym stal zaczyna się trwale wydłużać: ${zJednostka(wytrzymalosci.stal, 'sigmaStali')}${stan === 'sgn' ? ', już ze współczynnikiem bezpieczeństwa' : ''}. Kolumna mówi, jaką jej część wykorzystuje pręt. Od 100% pręt wydłuża się, ale nie przejmuje już więcej siły.`}
             >
               % f<sub>{stan === 'sgn' ? 'yd' : 'yk'}</sub>
             </Pojecie>
           </th>
           <th scope="col">siła, kN</th>
-          <th scope="col" className={css.doLewej}>stan</th>
         </tr>
       </thead>
       <tbody>
@@ -117,7 +120,7 @@ export function TabelaPretow({
             sigma={w.sigma}
             fy={wytrzymalosci.stal}
             sila={w.sila}
-            stan={w.stan === null ? '–' : Math.abs(w.sigma) < BEZ_SILY ? 'bez siły' : SLOWA[w.stan]}
+            stan={w.stan !== null && Math.abs(w.sigma) < BEZ_SILY ? 'bezSily' : w.stan}
             wskazany={w.klucz === wskazany}
             zaznaczony={w.idGrupy === zaznaczonaGrupa}
             onWskaz={(tak) => onWskaz(tak ? w.klucz : null)}
@@ -131,13 +134,13 @@ export function TabelaPretow({
             sigma={sigmaStrzemion}
             fy={wytrzymalosci.strzemiona}
             sila={(sigmaStrzemion * strefa.ramiona * poleKola(strefa.srednica)) / 1000}
-            stan={!Number.isFinite(sigmaStrzemion) ? '–' : Math.abs(sigmaStrzemion) < BEZ_SILY ? 'bez siły' : sigmaStrzemion >= wytrzymalosci.strzemiona ? SLOWA.uplastyczniony : 'rozciągane'}
+            stan={!Number.isFinite(sigmaStrzemion) ? null : Math.abs(sigmaStrzemion) < BEZ_SILY ? 'bezSily' : sigmaStrzemion >= wytrzymalosci.strzemiona ? 'uplastyczniony' : 'rozciagany'}
             wskazany={false}
             zaznaczony={strefa.id === zaznaczonaStrefa}
             onZaznacz={() => onZaznaczStrefe(strefa.id)}
           />
         ) : (
-          <tr><td colSpan={5} className={css.brak}>Tu nie ma strzemion. Ścinanie przenosi sam beton.</td></tr>
+          <tr><td colSpan={4} className={css.brak}>Tu nie ma strzemion.</td></tr>
         )}
       </tbody>
     </table>
@@ -145,10 +148,11 @@ export function TabelaPretow({
 }
 
 function WierszZbrojenia({ nazwa, oznaczenie, sigma, fy, sila, stan, wskazany, zaznaczony, onWskaz, onZaznacz }: {
-  nazwa: string; oznaczenie: string; sigma: number; fy: number; sila: number; stan: string;
+  nazwa: string; oznaczenie: string; sigma: number; fy: number; sila: number; stan: Stan | null;
   wskazany: boolean; zaznaczony: boolean; onWskaz?: (tak: boolean) => void; onZaznacz: () => void;
 }) {
   const udzial = Math.abs(sigma) / fy;
+  const Ikona = stan === 'uplastyczniony' || stan === 'zerwany' ? IKONA_STANU[stan] : null;
   return (
     <tr
       className={css.wiersz}
@@ -165,13 +169,14 @@ function WierszZbrojenia({ nazwa, oznaczenie, sigma, fy, sila, stan, wskazany, z
       </th>
       <td>{liczba(sigma, 'sigmaStali')}</td>
       <td className={css.udzial}>
+        {Ikona ? <Ikona size={13} aria-hidden /> : null}
         {liczba(udzial * 100, 'procent')}
+        {stan === null ? null : <span className="tylko-czytnik">, {SLOWA[stan]}</span>}
         <span className={css.pasek}>
           <span style={{ transform: `scaleX(${Number.isFinite(udzial) ? Math.min(udzial, 1) : 0})`, background: sigma < 0 ? 'var(--sciskanie)' : 'var(--rozciaganie)' }} />
         </span>
       </td>
       <td>{liczba(sila, 'sila')}</td>
-      <td className={css.doLewej}>{stan}</td>
     </tr>
   );
 }

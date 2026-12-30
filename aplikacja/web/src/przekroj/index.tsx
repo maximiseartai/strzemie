@@ -1,7 +1,7 @@
 /** Przekrój belki w miejscu wspólnego kursora: rysunek, siły obok nośności i naprężenia w prętach. */
 import { useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { Pin, PinOff } from 'lucide-react';
-import type { Projekt, StanPrzekroju, Tablica, Uwaga } from '@strzemie/silnik';
+import { Download, Pin, PinOff } from 'lucide-react';
+import type { Projekt, StanPrzekroju, Tablica } from '@strzemie/silnik';
 import { liczba, zJednostka } from '../format.ts';
 import { useAnaliza, usePrzekroj, useXPrzekroju } from '../stan/analiza.ts';
 import { useProjekt } from '../stan/projekt.ts';
@@ -41,27 +41,24 @@ export default function Przekroj() {
   return (
     <div className={css.ramka}><div className={css.panel}>
       <h2 className="tylko-czytnik">Przekrój</h2>
-      <Sterowanie x={x} L={projekt.belka.dlugosc} policzona={wynik.ok} />
-      <div className={css.czescRysunku}>
-        <div ref={ramka}>
-          <Rysunek
-            ref={rysunek}
-            szerokosc={szerokosc}
-            opis={`Rysunek przekroju. ${opisKsztaltu(projekt)}, x = ${zJednostka(x, 'polozenie')}`}
-            projekt={projekt}
-            przekroj={przekroj}
-            wiersze={wiersze}
-            strefa={strefa}
-            wytrzymalosci={wytrzymalosci}
-            krzywiznaMax={krzywiznaMax}
-            uchwyt={uchwyt}
-            wskazany={wskazany}
-            zaznaczonaGrupa={zaznaczonaGrupa}
-            onWskaz={ustawWskazany}
-            onZaznacz={zaznaczPrety}
-          />
-        </div>
-        {przekroj ? <StanBetonu przekroj={przekroj} /> : null}
+      <Sterowanie x={x} L={projekt.belka.dlugosc} />
+      <div ref={ramka} className={css.czescRysunku}>
+        <Rysunek
+          ref={rysunek}
+          szerokosc={szerokosc}
+          opis={`Rysunek przekroju. ${opisKsztaltu(projekt)}, x = ${zJednostka(x, 'polozenie')}${przekroj ? `, ${stanBetonu(przekroj)}` : ''}`}
+          projekt={projekt}
+          przekroj={przekroj}
+          wiersze={wiersze}
+          strefa={strefa}
+          wytrzymalosci={wytrzymalosci}
+          krzywiznaMax={krzywiznaMax}
+          uchwyt={uchwyt}
+          wskazany={wskazany}
+          zaznaczonaGrupa={zaznaczonaGrupa}
+          onWskaz={ustawWskazany}
+          onZaznacz={zaznaczPrety}
+        />
       </div>
       {wynik.ok ? (
         <div className={css.tabele}>
@@ -81,11 +78,13 @@ export default function Przekroj() {
             onZaznaczStrefe={zaznaczStrzemiona}
           />
         </div>
-      ) : <BrakWyniku uwagi={wynik.uwagi} />}
+      ) : null}
       <div className={css.zapis}>
-        <span>Zapisz rysunek</span>
-        <Przycisk wariant="cichy" onClick={() => zapisz('svg')}>SVG</Przycisk>
-        <Przycisk wariant="cichy" onClick={() => zapisz('png')}>PNG</Przycisk>
+        {(['svg', 'png'] as const).map((f) => (
+          <Przycisk key={f} wariant="cichy" aria-label={`Zapisz rysunek jako ${f.toUpperCase()}`} onClick={() => zapisz(f)}>
+            <Download size={14} aria-hidden />{f.toUpperCase()}
+          </Przycisk>
+        ))}
       </div>
       <Dymki uchwyt={uchwyt} />
     </div></div>
@@ -95,13 +94,12 @@ export default function Przekroj() {
 const zaznaczPrety = (id: string): void => zaznacz({ rodzaj: 'prety', id });
 const zaznaczStrzemiona = (id: string): void => zaznacz({ rodzaj: 'strzemiona', id });
 
-function Sterowanie({ x, L, policzona }: { x: number; L: number; policzona: boolean }) {
+function Sterowanie({ x, L }: { x: number; L: number }) {
   const przypiety = useWidok((s) => s.xPrzypiety !== null);
-  const podglad = useWidok((s) => s.x !== null);
   return (
     <div className={css.sterowanie}>
       <PoleLiczbowe
-        etykieta="Przekrój w x"
+        etykieta="Przekrój w"
         jednostka="m"
         wartosc={x}
         onZmiana={(v) => useWidok.setState({ x: null, xPrzypiety: v })}
@@ -114,43 +112,18 @@ function Sterowanie({ x, L, policzona }: { x: number; L: number; policzona: bool
         stale
       />
       <Przycisk
-        ikona={przypiety ? 'Odepnij przekrój' : 'Przypnij przekrój w tym miejscu'}
+        ikona={przypiety ? 'Wróć do najbardziej wytężonego miejsca' : 'Przypnij przekrój w tym miejscu'}
         wariant={przypiety ? 'glowny' : 'zwykly'}
         aria-pressed={przypiety}
         onClick={() => przypnijX(przypiety ? null : x)}
       >
         {przypiety ? <PinOff size={15} aria-hidden /> : <Pin size={15} aria-hidden />}
       </Przycisk>
-      <p className={css.skad}>
-        {podglad ? 'Miejsce pod kursorem' : przypiety ? 'Przypięty, nie rusza się przy zmianie obciążeń' : policzona ? 'Najbardziej wytężone miejsce belki' : 'Środek belki'}
-      </p>
     </div>
   );
 }
 
-function StanBetonu({ przekroj }: { przekroj: StanPrzekroju }) {
-  const { zarysowany, M } = przekroj;
-  if (!maMoment(przekroj)) {
-    return <p className={css.stanBetonu}><strong>Bez zginania.</strong> Moment jest tu zerowy, więc ani beton, ani pręty podłużne nie pracują.</p>;
-  }
-  return (
-    <p className={css.stanBetonu}>
-      <strong>{zarysowany ? 'Zarysowany.' : 'Niezarysowany.'}</strong>{' '}
-      {zarysowany
-        ? `Beton ${M < 0 ? 'powyżej' : 'poniżej'} osi obojętnej popękał i nie pracuje. Ciągną tylko pręty.`
-        : 'Beton jeszcze nie pękł. Pracuje cały, także po stronie rozciąganej.'}
-    </p>
-  );
-}
-
-function BrakWyniku({ uwagi }: { uwagi: Uwaga[] }) {
-  return (
-    <div className={css.brakWyniku} role="status">
-      <h3>Tej belki nie da się policzyć</h3>
-      {uwagi.length > 0 ? <ul>{uwagi.map((u) => <li key={u.pole + u.tresc}>{u.tresc}</li>)}</ul> : <p>Sprawdź podpory i obciążenia.</p>}
-    </div>
-  );
-}
+const stanBetonu = (p: StanPrzekroju): string => (!maMoment(p) ? 'bez zginania' : p.zarysowany ? 'zarysowany' : 'niezarysowany');
 
 const opisKsztaltu = ({ przekroj: p }: Projekt): string =>
   p.ksztalt === 'prostokat'

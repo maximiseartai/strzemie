@@ -1,0 +1,623 @@
+@page {
+  size: A4 portrait;
+  margin: 0;
+}
+
+/* ---- Okno ---- */
+
+.notka {
+  --szer-tresci: 174mm;
+  --wys-tresci: 254mm;
+  position: fixed;
+  z-index: 50;
+  inset: 0;
+  display: grid;
+  grid-template: auto minmax(0, 1fr) / minmax(0, 1fr);
+  outline: 0;
+  background: var(--tlo);
+}
+.pasek {
+  display: flex;
+  align-items: center;
+  gap: var(--o-2);
+  height: 48px;
+  padding: 0 var(--o-3) 0 var(--o-4);
+  border-bottom: 1px solid var(--linia);
+  background: var(--panel);
+}
+.tytul {
+  flex: 1;
+  font-size: var(--t-m);
+}
+.stol {
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: var(--o-5) var(--o-4);
+}
+.stol:focus-visible {
+  outline-offset: -2px;
+}
+.kartki {
+  display: grid;
+  gap: var(--o-5);
+  justify-content: center;
+}
+
+/* ---- Więcej stron i dane ---- */
+
+.warstwa {
+  z-index: 55;
+}
+.wiecej {
+  width: min(300px, calc(100vw - var(--o-4)));
+  max-height: var(--available-height);
+  overflow-y: auto;
+  padding: var(--o-2);
+  border-radius: var(--r-panel);
+  outline: 0;
+  background: var(--pole);
+  box-shadow: var(--cien-2);
+  font-size: var(--t-s);
+  transform-origin: var(--transform-origin);
+  transition:
+    transform var(--czas-lista) var(--ease-out),
+    opacity var(--czas-lista) var(--ease-out);
+}
+.wiecej[data-starting-style],
+.wiecej[data-ending-style] {
+  opacity: 0;
+  transform: scale(0.97);
+}
+.zakres {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.wiecej label {
+  display: flex;
+  align-items: center;
+  gap: var(--o-3);
+  min-height: 32px;
+  padding: 0 var(--o-2);
+  border-radius: var(--r-pole);
+  cursor: pointer;
+}
+.wiecej input {
+  flex-shrink: 0;
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: var(--tekst);
+}
+.obliczenia {
+  padding: var(--o-1) var(--o-2);
+}
+.obliczenia ul {
+  margin: var(--o-1) calc(-1 * var(--o-2)) 0;
+  padding: 0;
+  list-style: none;
+}
+.pliki {
+  display: grid;
+  margin-top: var(--o-2);
+  padding-top: var(--o-2);
+  border-top: 1px solid var(--linia);
+}
+.pliki button {
+  justify-content: flex-start;
+  gap: var(--o-3);
+  padding: 0 var(--o-2);
+}
+
+/* ---- Kartka ---- */
+
+.strona,
+.miara {
+  color: var(--tekst);
+  font-size: var(--t-s);
+  line-height: 1.4;
+}
+.strona {
+  display: grid;
+  grid-template: 8mm var(--wys-tresci) 8mm / minmax(0, 1fr);
+  align-content: space-between;
+  width: 210mm;
+  height: 297mm;
+  padding: 11mm 18mm 9mm;
+  overflow: hidden;
+  background: var(--pole);
+  box-shadow: var(--cien-2);
+}
+.naglowekStrony,
+.stopkaStrony {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--o-4);
+  color: var(--tekst-2);
+  font-size: var(--t-xs);
+  white-space: nowrap;
+}
+.naglowekStrony span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.stopkaStrony {
+  align-items: end;
+}
+/* Ukryty układ, z którego mierzymy wysokości. Ma szerokość i wysokość treści jednej kartki. */
+.miara {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: var(--szer-tresci);
+  height: var(--wys-tresci);
+  visibility: hidden;
+  contain: layout;
+  pointer-events: none;
+}
+.kawalek {
+  display: flow-root;
+  padding-bottom: var(--o-4);
+}
+.tytulSekcji {
+  height: 40px;
+  padding-top: var(--o-2);
+  font-size: var(--t-l);
+}
+.tytulSekcji span {
+  color: var(--tekst-2);
+  font-size: var(--t-s);
+  font-weight: 400;
+}
+.strona h3,
+.miara h3 {
+  margin-bottom: var(--o-1);
+}
+.strona sub,
+.miara sub {
+  font-size: 0.8em;
+  line-height: 0;
+}
+.dopisek {
+  color: var(--tekst-2);
+}
+.tabela + .dopisek {
+  margin-top: var(--o-2);
+}
+.nielamane {
+  white-space: nowrap;
+}
+.akapity {
+  display: grid;
+  gap: var(--o-2);
+}
+
+/* ---- Pierwsza strona ---- */
+
+.tytulowa h1 {
+  font-size: var(--t-xl);
+  overflow-wrap: anywhere;
+}
+.wniosek {
+  margin-top: var(--o-1);
+  font-size: var(--t-m);
+}
+.wniosek[data-zle] {
+  color: var(--stan-zle);
+  font-weight: 650;
+}
+.przekrojIDane {
+  display: flex;
+  gap: var(--o-4);
+}
+.przekroj {
+  flex-shrink: 0;
+  text-align: center;
+}
+.przekroj figcaption {
+  color: var(--tekst-2);
+  font-family: var(--kroj-waski);
+  font-size: var(--t-xs);
+}
+/* Kropkowane podkreślenie znaczy na ekranie „tu jest objaśnienie”. Na papierze go nie ma. */
+.przekroj text {
+  text-decoration: none;
+}
+.dane {
+  display: grid;
+  flex: 1;
+  align-content: start;
+  grid-template-columns: max-content minmax(0, 1fr);
+  font-size: var(--t-xs);
+}
+.dane > div {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  column-gap: var(--o-4);
+  padding: var(--o-1) 0;
+  border-top: 1px solid var(--linia);
+}
+.dane > div:first-child {
+  border-top: 0;
+}
+.dane dt {
+  color: var(--tekst-2);
+}
+.dane dd {
+  margin: 0;
+  font-family: var(--kroj-waski);
+  font-variant-numeric: tabular-nums;
+}
+.zmieniono {
+  font-weight: 650;
+}
+.uwagi {
+  display: grid;
+  gap: var(--o-1);
+  font-size: var(--t-xs);
+}
+
+/* ---- Tabele ---- */
+
+.tabela {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--t-xs);
+}
+.tabela th,
+.tabela td {
+  padding: 3px 0 3px var(--o-3);
+  font-weight: 450;
+  text-align: right;
+  vertical-align: baseline;
+}
+.tabela :is(th, td):first-child {
+  padding-left: 0;
+  text-align: left;
+}
+.tabela thead th,
+.tabela i,
+.tabela small,
+.krok i {
+  color: var(--tekst-2);
+  font-style: normal;
+}
+.tabela tbody tr {
+  border-top: 1px solid var(--linia);
+}
+.tabela td {
+  white-space: nowrap;
+}
+.tabela[data-warunki] {
+  table-layout: fixed;
+}
+.tabela[data-warunki] th:nth-child(2) {
+  width: 138px;
+}
+.tabela[data-warunki] th:nth-child(3) {
+  width: 66px;
+}
+.tabela[data-warunki] th:nth-child(4) {
+  width: 112px;
+}
+.tabela .ocena {
+  width: 82px;
+  text-align: left;
+}
+.tabela .doLewej {
+  text-align: left;
+}
+.tabela .podWierszem {
+  border-top: 0;
+}
+.tabela .podWierszem td {
+  padding: 0 0 var(--o-1);
+  color: var(--tekst-2);
+  white-space: normal;
+}
+.tabela small {
+  display: block;
+  font-family: var(--kroj);
+  font-size: inherit;
+}
+.tabela b {
+  display: inline-block;
+  min-width: 36px;
+  font-weight: 650;
+}
+.tabela tr[data-status='nieDotyczy'] {
+  color: var(--tekst-2);
+}
+.tabela tr[data-status='blisko'] :is(.ocena, b) {
+  color: var(--stan-blisko);
+}
+.tabela tr[data-status='przekroczone'] :is(.ocena, b) {
+  color: var(--stan-zle);
+  font-weight: 650;
+}
+.miernik {
+  display: inline-block;
+  width: 56px;
+  height: 4px;
+  margin-right: var(--o-1);
+  border-radius: 2px;
+  overflow: hidden;
+  background: var(--linia);
+  vertical-align: 2px;
+}
+.miernik span {
+  display: block;
+  height: 100%;
+  background: var(--tekst-2);
+}
+tr[data-status='blisko'] .miernik span {
+  background: var(--stan-blisko);
+}
+tr[data-status='przekroczone'] .miernik span {
+  background: var(--stan-zle);
+}
+.tabela tr[data-zmieniony] > * {
+  font-weight: 650;
+}
+.tabela em {
+  margin-left: var(--o-2);
+  color: var(--tekst-2);
+  font-style: normal;
+  font-weight: 450;
+}
+
+/* ---- Wykresy ---- */
+
+.wykres + .wykres {
+  margin-top: var(--o-2);
+}
+.wykres figcaption {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 var(--o-4);
+  color: var(--tekst-2);
+  font-size: var(--t-xs);
+}
+.wykres strong {
+  padding-left: var(--o-2);
+  border-left: 3px solid;
+  color: var(--tekst);
+  font-size: var(--t-s);
+  font-weight: 650;
+  line-height: 1.1;
+}
+.wykres .zle {
+  color: var(--stan-zle);
+  font-weight: 650;
+}
+.wykres svg,
+.os {
+  display: block;
+  overflow: visible;
+  font-family: var(--kroj-waski);
+  font-size: var(--t-xs);
+  font-variant-numeric: tabular-nums;
+}
+.wykres figcaption svg {
+  display: inline-block;
+}
+.siatka {
+  stroke: var(--linia);
+  stroke-width: 0.75;
+}
+.zero {
+  stroke: var(--tekst-2);
+  stroke-width: 0.75;
+}
+.podzialka,
+.podpisGranicy {
+  fill: var(--tekst-2);
+}
+.wypelnienie {
+  fill: currentColor;
+  fill-opacity: 0.1;
+}
+.skutek {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.75;
+  stroke-linejoin: round;
+}
+.granica {
+  fill: none;
+  stroke: var(--tekst-2);
+  stroke-width: 1.25;
+  stroke-dasharray: 6 4;
+}
+.przekroczenie {
+  fill: var(--stan-zle);
+  fill-opacity: 0.3;
+}
+.szczyt {
+  stroke: var(--pole);
+  stroke-width: 1.5;
+}
+.podpisSzczytu,
+.podpisGranicy {
+  stroke: var(--pole);
+  stroke-width: 3.5px;
+  stroke-linejoin: round;
+  paint-order: stroke;
+  text-anchor: middle;
+}
+.podpisSzczytu {
+  fill: var(--tekst);
+  font-weight: 650;
+}
+
+/* ---- Założenia ---- */
+
+.nieSprawdzane {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--o-2) var(--o-5);
+}
+.nieSprawdzane dt,
+.znaki strong {
+  font-weight: 650;
+}
+.nieSprawdzane dd {
+  margin: 0;
+  color: var(--tekst-2);
+}
+.znaki {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: var(--o-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.znaki li {
+  display: flex;
+  flex-direction: column;
+}
+.znaki svg {
+  margin-bottom: var(--o-1);
+  font-family: var(--kroj-waski);
+  font-size: var(--t-xs);
+}
+.znaki path {
+  fill: none;
+  stroke: var(--tekst);
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.znaki .znakTlo {
+  fill: var(--panel);
+  stroke: var(--tekst-2);
+  stroke-width: 0.75;
+}
+.znaki .znakUgiecie {
+  stroke: var(--seria-f);
+  stroke-dasharray: 5 3;
+}
+.znaki .znakRozciaganie {
+  stroke: var(--rozciaganie);
+  stroke-width: 2.5;
+}
+.znaki .znakOs {
+  stroke: var(--tekst-2);
+  stroke-width: 0.75;
+}
+.znaki span {
+  color: var(--tekst-2);
+}
+
+/* ---- Tok obliczeń ---- */
+
+.krok {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) max-content;
+  align-items: baseline;
+  gap: var(--o-1) var(--o-5);
+  padding-top: var(--o-2);
+  border-top: 1px solid var(--linia);
+  font-size: var(--t-xs);
+}
+.poczatekSladu {
+  display: grid;
+  gap: var(--o-3);
+}
+.kawalek:has(> .krok, > .poczatekSladu) {
+  padding-bottom: var(--o-2);
+}
+/* Wzór i podstawienie stoją obok siebie, a gdy są za długie, jedno pod drugim. */
+.krokWzory {
+  display: flex;
+  flex-wrap: wrap;
+  grid-column: 1 / -1;
+  align-items: center;
+  gap: var(--o-1) var(--o-5);
+}
+.wzor {
+  color: var(--tekst-2);
+}
+.krokWynik {
+  text-align: right;
+  white-space: nowrap;
+}
+.krokWynik b {
+  font-family: var(--kroj-waski);
+  font-size: var(--t-s);
+  font-variant-numeric: tabular-nums;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .wiecej label:hover {
+    background: var(--panel);
+  }
+}
+@media (pointer: coarse) {
+  .wiecej label {
+    min-height: 44px;
+  }
+}
+@media (max-width: 767px) {
+  .pasek {
+    gap: 0;
+    padding-right: var(--o-1);
+  }
+  .stol {
+    padding: var(--o-3) var(--o-2);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .wiecej[data-starting-style],
+  .wiecej[data-ending-style] {
+    transform: none;
+  }
+}
+
+/* ---- Druk ---- */
+
+@media print {
+  /* Na papier idą same kartki. Aplikacja pod notką i dymki znikają. */
+  :global(html):has(.notka),
+  :global(body):has(.notka) {
+    height: auto;
+    overflow: visible !important;
+    background: none;
+  }
+  :global(body):has(.notka) > *:not(:has(.notka)) {
+    display: none !important;
+  }
+  .notka {
+    position: static;
+    display: block;
+    background: none;
+  }
+  /* Otwarta lista wystaje poza szerokość kartki. Widoczna w druku zmniejszyłaby całą notkę. */
+  .warstwa,
+  .pasek,
+  .miara {
+    display: none;
+  }
+  .stol,
+  .kartki {
+    display: block;
+    overflow: visible;
+    padding: 0;
+  }
+  .kartki {
+    zoom: 1 !important;
+  }
+  .strona {
+    box-shadow: none;
+    break-after: page;
+    break-inside: avoid;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+  .strona:last-child {
+    break-after: auto;
+  }
+}

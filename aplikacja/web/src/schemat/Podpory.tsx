@@ -125,14 +125,14 @@ export function Reakcje({ projekt, os, yDol }: { projekt: Projekt; os: OsX; yDol
   });
 }
 
-/** Opisy stref strzemion i uchwyty na ich granicach. */
-export function Strefy({ projekt, os, yDol, pole, akcje, onZaznacz, zPodpisami }: Omit<Props, 'onOtworz' | 'zaznaczone' | 'yGora'> & { zPodpisami: boolean }) {
+/** Uchwyty na granicach stref strzemion i opis strefy, której dotyczy zaznaczenie. */
+export function Strefy({ projekt, os, yDol, pole, akcje, onZaznacz, zaznaczona }: Omit<Props, 'onOtworz' | 'zaznaczone' | 'yGora'> & { zaznaczona: string | null }) {
   const granice = graniceStref(projekt);
   const { strzemiona } = projekt.zbrojenie;
   const przeszkody = projekt.belka.podpory.map((p) => os.doPx(p.x));
   return (
     <>
-      {zPodpisami ? strzemiona.map((s) => {
+      {strzemiona.filter((s) => s.id === zaznaczona).map((s) => {
         const [od, doo] = [Math.max(os.doPx(s.odX), os.lewy) + 8, os.doPx(Math.min(s.doX, os.L)) - 8];
         const wewnatrz = przeszkody.filter((x) => x > od - 12 && x < doo + 12).sort((a, b) => a - b);
         const brzegi = [od, ...wewnatrz.flatMap((x) => [x - 13, x + 13]), doo];
@@ -145,7 +145,7 @@ export function Strefy({ projekt, os, yDol, pole, akcje, onZaznacz, zPodpisami }
         const rozstaw = liczba(s.rozstaw, 'wymiar');
         const tekst = [`⌀${srednica} co ${rozstaw} mm`, `⌀${srednica}/${rozstaw}`].find((t) => szerokoscTekstu(t, 12) <= luka.dl);
         return tekst ? <text key={s.id} className={css.opisStrefy} x={luka.od + luka.dl / 2} y={yDol + 13} textAnchor="middle">{tekst}</text> : null;
-      }) : null}
+      })}
       {granice.map((x, nr) => {
         const cel: Cel = { co: 'granica', nr };
         const { min, max } = zakresPolozenia(projekt, cel);

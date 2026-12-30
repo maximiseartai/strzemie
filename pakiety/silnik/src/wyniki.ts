@@ -52,7 +52,7 @@ export interface PolaStanu {
   /** 1/m. */
   krzywizna: Tablica;
   ugiecie: Tablica;
-  /** 1 = przekrój zarysowany. */
+  /** 0 = beton cały, 1 = rysa od zginania, 2 = tylko rysa ukośna albo spiralna. */
   zarysowany: Uint8Array;
   sigmaBetonuGora: Tablica;
   sigmaBetonuDol: Tablica;
@@ -64,6 +64,14 @@ export interface PolaStanu {
   rysa: Tablica;
   /** Rozstaw rys, mm. 0 = brak rys. */
   rozstawRys: Tablica;
+  /** Rozstaw rys ukośnych od ścinania i spiralnych od skręcania, mm, wzdłuż belki. 0 = brak rys. */
+  rozstawRysSkosnych: Tablica;
+  /** Szerokość rysy ukośnej albo spiralnej, mm. Szacunek: norma nie ma na nią wzoru. */
+  rysaSkosna: Tablica;
+  /** Oś obojętna od spodu przekroju, mm: w przekroju zarysowanym oś w rysie. NaN, gdy moment jest zerowy albo oś leży poza przekrojem. */
+  yOsi: Tablica;
+  /** Obrót przekroju wokół osi belki, mrad, dodatni zgodnie z dodatnim obciążeniem skręcającym. Zero na podporach, które go blokują. */
+  katSkrecenia: Tablica;
 }
 
 /** Nośności wzdłuż belki, zawsze dodatnie. */
@@ -208,6 +216,71 @@ export interface KrokProby {
   pola: PolaStanu;
 }
 
+/** Miejsce, w którym pręty popłynęły i belka załamuje się jak na zawiasie. */
+export interface Przegub {
+  /** Przekrój o największej krzywiźnie, m. */
+  x: number;
+  /** Strona, po której płyną pręty. */
+  strona: 'dol' | 'gora';
+  /** Odcinek, na którym pręty płyną, m. */
+  odX: number;
+  doX: number;
+  /** Kąt załamania belki na tym odcinku, mrad. */
+  obrot: number;
+}
+
+/** Rysa w stałym miejscu belki. W próbie tylko się otwiera i wydłuża. Położenie pierwszej wynika z obliczeń, reszty jest schematyczne. */
+export interface RysaProby {
+  /** Przy krawędzi rozciąganej, a rysa ukośna i spiralna w połowie wysokości, m. */
+  x: number;
+  strona: 'dol' | 'gora';
+  rodzaj: 'glowna' | 'krotka' | 'ukosna' | 'spiralna';
+  /** 1 = wznosi się w prawo, -1 = w lewo, 0 = prostopadła do osi. Spirala jest tak opisana na przedniej ścianie. */
+  pochylenie: 1 | 0 | -1;
+  /** Mnożnik, przy którym się pojawia. */
+  mnoznik: number;
+}
+
+/**
+ * Miejsce i kształt zniszczenia, z którego powstaje rysunek. Położenia wzdłuż belki w m, wymiary w przekroju w mm.
+ * `strona` to zawsze strona rozciągana.
+ */
+export type Zniszczenie =
+  /** Beton pokruszony przy krawędzi ściskanej. `dlugosc` jest po obu stronach `x` łącznie, `glebokosc` od krawędzi w głąb. */
+  | { rodzaj: 'zmiazdzenie'; x: number; strona: 'dol' | 'gora'; dlugosc: number; glebokosc: number }
+  /** Pręty zerwane w jednej szerokiej rysie, która sięga od krawędzi rozciąganej na `wysokoscRysy`. */
+  | { rodzaj: 'zerwaniePretow'; x: number; strona: 'dol' | 'gora'; wysokoscRysy: number }
+  /** Nic nie przejęło siły z pękniętego betonu, więc jedna rysa rozcięła cały przekrój. */
+  | { rodzaj: 'pekniecie'; x: number; strona: 'dol' | 'gora' }
+  | {
+    rodzaj: 'rysaUkosna';
+    /** Koniec rysy przy prętach rozciąganych, bliżej podpory. */
+    x1: number;
+    /** Przecięcie ze środkiem wysokości. */
+    xSrodka: number;
+    /** Koniec rysy przy krawędzi ściskanej, bliżej siły. */
+    x2: number;
+    strona: 'dol' | 'gora';
+    /** Po której stronie siły belka się ścięła. */
+    stronaSily: 'lewa' | 'prawa';
+    /** Prawda, gdy ukośne pasma betonu zmiażdżyły się, zanim strzemiona popłynęły. */
+    zmiazdzonePasma: boolean;
+    /** Dokąd rysa biegnie dalej wzdłuż prętów i odrywa je od betonu, m. null = strzemiona ją zatrzymały. */
+    odspojenieDo: number | null;
+  }
+  | {
+    /** Rysa owija belkę jak śruba na odcinku od `odX` do `doX`. */
+    rodzaj: 'rysaSpiralna';
+    x: number;
+    odX: number;
+    doX: number;
+    cotTheta: number;
+    /** Znak momentu skręcającego. */
+    skret: 1 | -1;
+    /** Prawda, gdy ukośne pasma betonu zmiażdżyły się, zanim zbrojenie popłynęło. */
+    zmiazdzonePasma: boolean;
+  };
+
 /** Wirtualna próba: obciążenia rosną proporcjonalnie aż do zniszczenia. */
 export interface Proba {
   /** Stacje, m. */
@@ -218,15 +291,26 @@ export interface Proba {
   zdarzenia: ZdarzenieProby[];
   mnoznikGraniczny: number;
   postac: RodzajZdarzenia;
+  /** Przeguby plastyczne w chwili zniszczenia, od lewej. */
+  przeguby: Przegub[];
+  zniszczenie: Zniszczenie;
+  /** Wszystkie rysy, które powstały do zniszczenia, od lewej. */
+  rysy: RysaProby[];
+  /** Największe ugięcie, które zostanie po zdjęciu obciążeń, mm. */
+  ugiecieTrwale: number;
+  uwagi: Uwaga[];
 }
 
 /** Krzywa moment-krzywizna jednego przekroju. */
 export interface KrzywaMK {
   punkty: { krzywizna: number; M: number; epsilonBetonu: number; epsilonStali: number }[];
   Mcr: number;
-  My: number;
+  /** null, gdy beton miażdży się, zanim pręty zaczną płynąć. */
+  My: number | null;
   Mu: number;
-  krzywiznaY: number;
+  krzywiznaY: number | null;
   krzywiznaU: number;
   postac: 'zmiazdzenie' | 'zerwaniePreta';
+  /** Po zarysowaniu przekrój niesie mniej niż tuż przed nim (Mu < Mcr), więc pęka i od razu traci nośność. */
+  krucha: boolean;
 }

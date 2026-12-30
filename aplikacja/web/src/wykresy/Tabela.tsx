@@ -1,20 +1,18 @@
-import { useMemo, useRef, useState } from 'react';
+import { useMemo, useRef, useState, type ReactNode } from 'react';
 import { Check, Copy } from 'lucide-react';
-import { liczba, zJednostka } from '../format.ts';
+import { liczba } from '../format.ts';
 import { przypnijX, wskazX } from '../stan/widok.ts';
-import { Przycisk } from '../ui/index.tsx';
 import type { Miejsce } from './miejsca.ts';
-import { WIELKOSCI, type DaneWykresu } from './serie.ts';
+import type { DaneWykresu } from './serie.ts';
 import { kolumnyTabeli, tekstDoSchowka, wierszeTabeli } from './wiersze.ts';
 import css from './wykresy.module.css';
 
-export function Tabela({ L, dane, miejsca, opisStanu }: { L: number; dane: readonly DaneWykresu[]; miejsca: readonly Miejsce[]; opisStanu: string }) {
+/** `powrot` to przełącznik, który zamienia tabelę z powrotem na wykresy. */
+export function Tabela({ L, dane, miejsca, powrot }: { L: number; dane: readonly DaneWykresu[]; miejsca: readonly Miejsce[]; powrot: ReactNode }) {
   const kolumny = useMemo(() => kolumnyTabeli(dane), [dane]);
   const wiersze = useMemo(() => wierszeTabeli(L, miejsca, kolumny, dane[0]!.x), [L, miejsca, kolumny, dane]);
   const tabela = useRef<HTMLTableElement>(null);
   const [stan, ustawStan] = useState<'gotowe' | 'skopiowane' | 'zaznaczone'>('gotowe');
-  const ugiecie = dane.find((d) => d.wielkosc === 'ugiecie');
-  const granicaUgiecia = ugiecie?.granicaPlus?.[0];
 
   const kopiuj = async () => {
     try {
@@ -30,16 +28,13 @@ export function Tabela({ L, dane, miejsca, opisStanu }: { L: number; dane: reado
 
   return (
     <div className={css.tabela}>
-      <div className={css.nadTabela}>
-        <p>
-          Co 0,1 długości belki i w miejscach charakterystycznych, obciążenia {opisStanu}.
-          {granicaUgiecia === undefined ? null : ` Granica ugięcia ${zJednostka(granicaUgiecia, WIELKOSCI.ugiecie.format)}.`}
-        </p>
-        <Przycisk onClick={() => void kopiuj()}>
-          {stan === 'skopiowane' ? <Check size={14} aria-hidden /> : <Copy size={14} aria-hidden />}
-          <span aria-live="polite">{stan === 'gotowe' ? 'Kopiuj tabelę' : stan === 'skopiowane' ? 'Skopiowano' : 'Zaznaczono, skopiuj'}</span>
-        </Przycisk>
-      </div>
+      <header className={css.nadTabela}>
+        <button type="button" className={css.przelacznik} onClick={() => void kopiuj()}>
+          {stan === 'skopiowane' ? <Check size={13} aria-hidden /> : <Copy size={13} aria-hidden />}
+          <span aria-live="polite">{stan === 'gotowe' ? 'Kopiuj' : stan === 'skopiowane' ? 'Skopiowano' : 'Zaznaczono, skopiuj'}</span>
+        </button>
+        {powrot}
+      </header>
       <div className={css.przewijana}>
         <table ref={tabela}>
           <thead>

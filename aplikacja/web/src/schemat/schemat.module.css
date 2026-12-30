@@ -63,10 +63,6 @@
   font-family: var(--kroj);
   font-size: 14px;
 }
-.wysokosc {
-  fill: var(--tekst-2);
-  font-size: 11px;
-}
 
 /* Obciążenia */
 .punkt,

@@ -46,7 +46,8 @@ export const DostawcaDymkow = Tooltip.Provider;
 interface PropsSegmentow<T extends string> {
   nazwa: string;
   wartosc: T;
-  opcje: readonly { wartosc: T; etykieta: ReactNode }[];
+  /** `opis` pokazuje się w dymku. */
+  opcje: readonly { wartosc: T; etykieta: ReactNode; opis?: string }[];
   onZmiana: (wartosc: T) => void;
 }
 
@@ -62,11 +63,10 @@ export function Segmenty<T extends string>({ nazwa, wartosc, opcje, onZmiana }: 
         if (nowa !== undefined) onZmiana(nowa);
       }}
     >
-      {opcje.map((o) => (
-        <Toggle key={o.wartosc} value={o.wartosc} className={css.segment}>
-          {o.etykieta}
-        </Toggle>
-      ))}
+      {opcje.map((o) => {
+        const segment = <Toggle key={o.wartosc} value={o.wartosc} className={css.segment}>{o.etykieta}</Toggle>;
+        return o.opis ? <Dymek key={o.wartosc} tresc={o.opis}>{segment}</Dymek> : segment;
+      })}
     </ToggleGroup>
   );
 }

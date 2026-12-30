@@ -1,6 +1,6 @@
 /** Słowne opisy danych: nazwy z normy przełożone na zwykły język i jednozdaniowe streszczenia grup. */
 import {
-  GATUNKI_STALI, KLASY_BETONU, KLASY_EKSPOZYCJI, ODDZIALYWANIA, PARAMETRY_PL, betonKlasy, poleKola, stalGatunku,
+  GATUNKI_STALI, KLASY_BETONU, KLASY_EKSPOZYCJI, ODDZIALYWANIA, PARAMETRY_PL, poleKola, stalGatunku,
   type GrupaPretow, type IdOddzialywania, type KlasaEkspozycji, type Obciazenie, type Parametry, type Projekt,
 } from '@strzemie/silnik';
 import { liczba, zJednostka } from '../format.ts';
@@ -9,14 +9,12 @@ import type { IdGrupy } from './uwagi.ts';
 /** Średnice, które można kupić, mm. */
 export const SREDNICE = [6, 8, 10, 12, 14, 16, 20, 25, 28, 32, 40] as const;
 
-export const OPCJE_BETONU = KLASY_BETONU.map((k) => {
-  const b = betonKlasy(k);
-  return { wartosc: k, etykieta: k, opis: `fck ${b.fck}, fctm ${liczba(b.fctm, 'sigmaBetonu')} MPa` };
-});
+export const OPCJE_BETONU = KLASY_BETONU.map((k) => ({ wartosc: k, etykieta: k }));
 
+/** Wytrzymałość dawnych gatunków nie wynika z nazwy, więc podajemy ją obok. */
 export const OPCJE_STALI = GATUNKI_STALI.map((g) => {
   const { fyk, dawna } = stalGatunku(g);
-  return { wartosc: g, etykieta: g, opis: `fyk ${fyk} MPa${dawna ? ', istniejące belki' : ''}` };
+  return { wartosc: g, etykieta: g, ...(dawna ? { opis: `fyk ${fyk} MPa, istniejące belki` } : {}) };
 });
 
 const EKSPOZYCJE: Record<KlasaEkspozycji, string> = {
@@ -34,27 +32,24 @@ const EKSPOZYCJE: Record<KlasaEkspozycji, string> = {
 };
 export const OPCJE_EKSPOZYCJI = KLASY_EKSPOZYCJI.map((k) => ({ wartosc: k, etykieta: k, opis: EKSPOZYCJE[k] }));
 
-const POCHODZENIE: Record<IdOddzialywania, [string, string?]> = {
-  G: ['Stałe'],
-  A: ['Mieszkania', 'kat. A'],
-  B: ['Biura', 'kat. B'],
-  C: ['Miejsca zebrań', 'kat. C'],
-  D: ['Sklepy', 'kat. D'],
-  E: ['Magazyny', 'kat. E'],
-  F: ['Pojazdy do 30 kN', 'kat. F'],
-  Gp: ['Pojazdy do 160 kN', 'kat. G'],
-  H: ['Dachy', 'kat. H'],
-  snieg: ['Śnieg', 'do 1000 m n.p.m.'],
-  sniegGory: ['Śnieg w górach', 'powyżej 1000 m'],
-  wiatr: ['Wiatr'],
-  temperatura: ['Temperatura'],
-  suwnica: ['Suwnica'],
-  wyjatkowe: ['Wyjątkowe'],
+const POCHODZENIE: Record<IdOddzialywania, string> = {
+  G: 'Stałe',
+  A: 'Mieszkania',
+  B: 'Biura',
+  C: 'Miejsca zebrań',
+  D: 'Sklepy',
+  E: 'Magazyny',
+  F: 'Pojazdy do 30 kN',
+  Gp: 'Pojazdy do 160 kN',
+  H: 'Dachy',
+  snieg: 'Śnieg do 1000 m',
+  sniegGory: 'Śnieg ponad 1000 m',
+  wiatr: 'Wiatr',
+  temperatura: 'Temperatura',
+  suwnica: 'Suwnica',
+  wyjatkowe: 'Wyjątkowe',
 };
-export const OPCJE_POCHODZENIA = ODDZIALYWANIA.map((o) => {
-  const [etykieta, opis] = POCHODZENIE[o];
-  return { wartosc: o, etykieta, ...(opis ? { opis } : {}) };
-});
+export const OPCJE_POCHODZENIA = ODDZIALYWANIA.map((o) => ({ wartosc: o, etykieta: POCHODZENIE[o] }));
 
 export const NAZWA_POLOZENIA: Record<GrupaPretow['polozenie'], string> = { dol: 'Dół', gora: 'Góra', bok: 'Boki' };
 
@@ -105,11 +100,11 @@ export const STRESZCZENIE: Record<IdGrupy, (p: Projekt) => string> = {
   obciazenia: (p) => {
     const n = p.obciazenia.length;
     if (n === 0) return p.ciezarWlasny ? 'tylko ciężar własny' : 'brak';
-    return `${n} ${odmiana(n, 'obciążenie', 'obciążenia', 'obciążeń')}`;
+    return String(n);
   },
   zalozenia: (p) => {
     const n = zmienioneParametry(p.parametry).length;
-    return n === 0 ? 'domyślne, załącznik PL' : `${n} ${odmiana(n, 'zmieniona', 'zmienione', 'zmienionych')}`;
+    return n === 0 ? 'załącznik PL' : `${n} ${odmiana(n, 'zmieniona', 'zmienione', 'zmienionych')}`;
   },
 };
 

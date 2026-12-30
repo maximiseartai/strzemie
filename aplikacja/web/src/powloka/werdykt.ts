@@ -15,9 +15,6 @@ const PRZYCZYNA: Record<RodzajWytezenia, string> = {
 export interface Werdykt {
   stan: StanWykorzystania;
   tytul: string;
-  opis: string;
-  /** Sam zapas, na wąski ekran. */
-  zapas: string;
   /** Pełne zdanie do dymku i czytnika ekranu. */
   zdanie: string;
   /** Sprawdzenie, o którym mowa, i jego miejsce. */
@@ -27,11 +24,7 @@ export interface Werdykt {
 
 const zMalej = (s: string): string => s.charAt(0).toLowerCase() + s.slice(1);
 
-function zapasSlowami(m: number): string {
-  if (m >= 3) return `${liczba(m, 'wymiar')}-krotny zapas`;
-  if (m >= 1) return `Zapas ${wykorzystanie(m - 1)}`;
-  return m < 0.01 ? 'Nośność poniżej 1% obciążeń' : `Nośność na ${wykorzystanie(m)} obciążeń`;
-}
+const zapasSlowami = (m: number): string => (m >= 3 ? `${liczba(m, 'wymiar')}-krotny zapas` : `zapas ${wykorzystanie(Math.max(m - 1, 0))}`);
 
 export function werdykt({ sprawdzenia, zapas }: Pick<Analiza, 'sprawdzenia' | 'zapas'>): Werdykt {
   const zle = sprawdzenia.filter((s) => s.status === 'przekroczone').sort((a, b) => b.wytezenie - a.wytezenie);
@@ -39,26 +32,20 @@ export function werdykt({ sprawdzenia, zapas }: Pick<Analiza, 'sprawdzenia' | 'z
   const zapasZdanie = maZapas
     ? `Nośność wyczerpie się przy ${liczba(zapas.mnoznik, 'bezwymiarowa')} × obciążenia obliczeniowe: ${PRZYCZYNA[zapas.przyczyna]} w x = ${zJednostka(zapas.x, 'polozenie')}.`
     : 'Obecne obciążenia nie wyczerpią nośności, nawet zwielokrotnione.';
-  const samZapas = maZapas ? zapasSlowami(zapas.mnoznik) : 'Bez obciążenia';
   const [najgorsze] = zle;
   if (najgorsze) {
-    const gdzie = najgorsze.x === null ? 'cała belka' : `x = ${zJednostka(najgorsze.x, 'polozenie')}`;
     return {
       stan: 'zle',
       tytul: `Przekroczone: ${zMalej(najgorsze.nazwa)}`,
-      opis: maZapas ? `${gdzie}, ${zMalej(samZapas)}` : gdzie,
-      zapas: samZapas,
       zdanie: `Przekroczone: ${zle.map((s) => zMalej(s.nazwa)).join(', ')}. ${zapasZdanie}`,
       id: najgorsze.id,
       x: najgorsze.x,
     };
   }
-  const blisko = sprawdzenia.some((s) => s.status === 'blisko');
+  const stan = sprawdzenia.some((s) => s.status === 'blisko') ? 'blisko' : 'ok';
   return {
-    stan: blisko ? 'blisko' : 'ok',
-    tytul: blisko ? 'Spełnione, na granicy' : 'Wszystko spełnione',
-    opis: maZapas ? `${samZapas}, decyduje ${PRZYCZYNA[zapas.przyczyna]}` : 'Belka nie jest obciążona',
-    zapas: samZapas,
+    stan,
+    tytul: maZapas ? `${NAZWA_STANU[stan]}, ${zapasSlowami(zapas.mnoznik)}` : 'Bez obciążenia',
     zdanie: `Belka spełnia warunki. ${zapasZdanie}`,
     id: sprawdzenia.find((s) => s.id === zapas.przyczyna)?.id ?? null,
     x: maZapas ? zapas.x : null,

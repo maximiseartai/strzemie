@@ -136,12 +136,6 @@ function Szczegoly({ o, L }: { o: Obciazenie; L: number }): ReactNode {
         </>
       );
     case 'moment':
-      return (
-        <>
-          {polozenie('Położenie x', 'x', o.x, 0, L, (x) => zmienObciazenie(o, { x }))}
-          <p className={css.dopisek}>Dodatni kręci zgodnie z ruchem wskazówek zegara.</p>
-        </>
-      );
     case 'skrecajacy':
       return polozenie('Położenie x', 'x', o.x, 0, L, (x) => zmienObciazenie(o, { x }));
     case 'skrecajace_liniowe':
@@ -188,7 +182,7 @@ function Szczegoly({ o, L }: { o: Obciazenie; L: number }): ReactNode {
       );
     }
     case 'temperatura':
-      return <p className={css.dopisek}>Góra cieplejsza od dołu to wartość dodatnia. W belce swobodnie podpartej zmienia tylko ugięcie.</p>;
+      return null;
     default:
       return o satisfies never;
   }

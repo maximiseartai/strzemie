@@ -24,12 +24,20 @@ export interface StanScinania {
   zarysowanie: Tablica;
   /** Wykorzystanie samych strzemion. Ma sens dopiero po zarysowaniu ukośnym, a bez strzemion jest nieskończone. */
   strzemiona: Tablica;
+  /** Wykorzystanie ukośnych pasm betonu między rysami. */
+  pasma: Tablica;
   /** Największe wykorzystanie z trzech: strzemion, krzyżulców i prętów podłużnych. */
   kratownica: Tablica;
   /** Część `zarysowanie`, która pochodzi od skręcania. */
   odSkrecania: Tablica;
   /** Naprężenie w strzemionach, MPa. NaN poza strefami. */
   sigma: Tablica;
+  /** Cotangens kąta między rysą ukośną a osią belki. */
+  cotTheta: Tablica;
+  /** Odkształcenie postaciowe, rad, ze znakiem siły poprzecznej. Podaje je tylko przewidywanie zachowania prawdziwej belki. */
+  gamma?: Tablica;
+  /** Stacja, w której model ocenił ścinanie tej stacji. Przez nią przechodzi rysa ukośna. */
+  krytyczny: Uint16Array;
 }
 
 /**
@@ -40,7 +48,8 @@ export function stanScinania(model: Model, { M, V, T }: SilyWewnetrzne, nosnoscM
   const n = model.x.length;
   const wynik: StanScinania = {
     zarysowanie: new Float64Array(n), strzemiona: new Float64Array(n), kratownica: new Float64Array(n),
-    odSkrecania: new Float64Array(n), sigma: new Float64Array(n),
+    odSkrecania: new Float64Array(n), sigma: new Float64Array(n), pasma: new Float64Array(n),
+    cotTheta: new Float64Array(n).fill(1), krytyczny: Uint16Array.from(M, (_, i) => i),
   };
   const sekcje = model.sekcje.map((s) => przygotujSekcje(model, s));
   const przyPodporach = silaPrzyPodporach(model, { Vmin: V, Vmax: V, Mmin: M, Mmax: M, Tmin: T, Tmax: T }, sekcje.map((s) => s.d));
@@ -79,6 +88,8 @@ export function stanScinania(model: Model, { M, V, T }: SilyWewnetrzne, nosnoscM
       );
     }
     wynik.strzemiona[i] = wStrzemionach;
+    wynik.pasma[i] = wBetonie;
+    wynik.cotTheta[i] = o.cotTheta;
     wynik.kratownica[i] = Math.max(wStrzemionach, wBetonie, wPretach);
     if (strzemiona && zarysowanie > 1) wynik.sigma[i] = fyw * Math.min(1, wStrzemionach);
   }
