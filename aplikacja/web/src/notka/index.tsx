@@ -11,6 +11,7 @@ import { useProjekt } from '../stan/projekt.ts';
 import { NAKLADKA, Przycisk, Segmenty } from '../ui/index.tsx';
 import { Podsumowanie, ZWIEZLOSC } from './Podsumowanie.tsx';
 import { Pozar } from './Pozar.tsx';
+import { Rdzen } from './Rdzen.tsx';
 import { Sily } from './Sily.tsx';
 import { Miara, MiaraWariantow, Strony, usePierwszyPasujacy, usePodzial, type Sekcja } from './Strony.tsx';
 import { miarodajne, skrotWarunkow } from './tresc.ts';
@@ -100,6 +101,7 @@ function zlozSekcje(projekt: Projekt, wynik: WynikAnalizy, zakres: Zakres, zalac
   return [
     podsumowanie,
     { klucz: 'sily', tytul: 'Siły i ugięcie', odNowejStrony: true, tresc: <Sily projekt={projekt} analiza={analiza} szerokosc={SZER_TRESCI} /> },
+    { klucz: 'rdzen', tytul: 'Przekrój i rdzeń', tresc: <Rdzen przekroj={projekt.przekroj} /> },
     ...(analiza.pozar ? [{ klucz: 'pozar', tytul: 'Pożar', tresc: <Pozar projekt={projekt} pozar={analiza.pozar} /> }] : []),
     ...zalozenia,
     ...(skrotWarunkow(analiza.sprawdzenia).niepelny

@@ -1,15 +1,15 @@
 /** Pełny tok obliczeń jednego warunku. Każdy krok jest osobną częścią, więc wzór nigdy nie przełamuje się między kartkami. */
 import type { Krok, Sprawdzenie } from '@strzemie/silnik';
 import { wykorzystanie, zJednostka } from '../format.ts';
+import { useKroki } from '../obliczenia/kroki.ts';
 import { Tekst } from '../obliczenia/Tekst.tsx';
 import { Wzor } from '../obliczenia/Wzor.tsx';
 import { relacja, zapiszPare, zapiszWynik } from '../obliczenia/zapis.ts';
-import { useSlad } from '../stan/analiza.ts';
 import { Kawalki } from './Strony.tsx';
 import css from './notka.module.css';
 
 export function Zalacznik({ s }: { s: Sprawdzenie }) {
-  const kroki = useSlad(s.id);
+  const kroki = useKroki(s.id);
   const para = zapiszPare(s.wartosc, s.granica, s.jednostka);
   const [pierwszy, ...reszta] = kroki;
   return (

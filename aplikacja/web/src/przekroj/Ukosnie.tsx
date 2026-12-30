@@ -11,7 +11,7 @@ type Punkt = readonly [number, number];
 type OsNaRysunku = { a: Punkt; b: Punkt; sciskana: string; rozciagana: string };
 
 /** Prosta ε = 0 i obie półpłaszczyzny, w pikselach. Beton wycina z nich obrys. */
-export function osNaRysunku({ os, naroza = [] }: Pick<StanPrzekroju, 'os' | 'naroza'>, u: Uklad): OsNaRysunku | null {
+export function osNaRysunku({ os, naroza = [] }: Pick<StanPrzekroju, 'os' | 'naroza'>, u: Pick<Uklad, 'y' | 'z' | 'gora' | 'dol' | 'przekroj'>): OsNaRysunku | null {
   if (!os) return null;
   const { kat, punkt } = os;
   const a = (kat * Math.PI) / 180;

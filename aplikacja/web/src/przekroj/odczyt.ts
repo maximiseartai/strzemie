@@ -1,7 +1,7 @@
 /** Wartości, które panel przekroju czyta z analizy w jednym miejscu belki. */
 import {
-  rozmiescPrety,
-  type Analiza, type Geometria, type GrupaPretow, type IdStanu, type NaprezeniaStyczne, type Projekt, type StanPreta, type StanPrzekroju, type StrefaStrzemion, type Tablica,
+  rozmiescPrety, strefaWStacji,
+  type Analiza, type Geometria, type GrupaPretow, type IdStanu, type NaprezeniaStyczne, type Model, type Projekt, type StanPreta, type StanPrzekroju, type StrefaSciskana, type StrefaStrzemion, type Tablica,
 } from '@strzemie/silnik';
 import { maBok, maSilePodluzna } from '../stan/kierunki.ts';
 
@@ -231,4 +231,13 @@ export function udzialV(a: Analiza, stan: IdStanu, x: number): number {
   const { V } = a.stany[stan].sily;
   const najwieksza = V.reduce((m, v) => Math.max(m, Math.abs(v)), 0);
   return najwieksza > 0 ? Math.min(Math.abs(czytnik(a.x, x, a.wytezenia.scinanie)(V)) / najwieksza, 1) : 0;
+}
+
+/**
+ * Względna wysokość strefy ściskanej i ramię sił w tym miejscu, przy wyczerpaniu nośności. Wzory są na zginanie w pionie, więc belka,
+ * która zgina się też w bok albo ma siłę podłużną, ich nie ma.
+ */
+export function strefaWMiejscu(model: Model, a: Analiza, przekroj: StanPrzekroju | null, x: number): StrefaSciskana | null {
+  if (model.przestrzen || !przekroj || !maMoment(przekroj)) return null;
+  return strefaWStacji(model, najblizszaStacja(a.x, x, a.wytezenia.zginanie), przekroj.M < 0 ? 'gora' : 'dol');
 }

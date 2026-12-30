@@ -1,8 +1,8 @@
 /** Siły obok nośności i naprężenia w zbrojeniu, w tym samym miejscu co rysunek. */
 import type { KeyboardEvent } from 'react';
 import { CircleAlert, CircleX } from 'lucide-react';
-import { poleKola, type IdStanu, type StanPreta, type StrefaStrzemion } from '@strzemie/silnik';
-import { liczba, zJednostka, NAZWA_STANU, stanWykorzystania, wykorzystanie, type Wielkosc } from '../format.ts';
+import { poleKola, type IdStanu, type StanPreta, type StrefaSciskana, type StrefaStrzemion } from '@strzemie/silnik';
+import { liczba, zapis, zJednostka, NAZWA_STANU, stanWykorzystania, wykorzystanie, type Wielkosc } from '../format.ts';
 import { Pojecie, type UchwytDymkow } from './Dymki.tsx';
 import type { Wytrzymalosci } from '../stan/wytrzymalosci.ts';
 import type { KluczSily, SilaZNosnoscia, Wiersz } from './odczyt.ts';
@@ -61,6 +61,40 @@ export function TabelaSil({ sily, stan, uchwyt }: { sily: Partial<Record<KluczSi
             </tr>
           );
         })}
+      </tbody>
+    </table>
+  );
+}
+
+/** To, co w projekcie belki sprawdza się literami: strefa ściskana, ramię sił i ilość stali w chwili wyczerpania nośności. */
+export function TabelaStrefy({ strefa: { xiEff, xiEffLim, zetaEff, ro }, uchwyt }: { strefa: StrefaSciskana; uchwyt: UchwytDymkow }) {
+  const zaDuza = xiEff > xiEffLim;
+  return (
+    <table className={css.tabela}>
+      <caption className="tylko-czytnik">Strefa ściskana przy pełnym wykorzystaniu</caption>
+      <thead>
+        <tr>
+          <th scope="col">
+            <Pojecie wTekscie uchwyt={uchwyt} tytul="Ksi: względna wysokość strefy ściskanej" tresc="Jaka część wysokości użytecznej d jest ściskana, gdy belka niesie tyle, ile może. Mała wartość znaczy, że stal pracuje w pełni.">ξ<sub>eff</sub></Pojecie>
+          </th>
+          <th scope="col">
+            <Pojecie wTekscie uchwyt={uchwyt} tytul="Graniczne ksi" tresc="Do tej wartości stal zaczyna płynąć, zanim beton się zmiażdży, więc belka ostrzega ugięciem. Powyżej niej pęka nagle.">ξ<sub>eff,lim</sub></Pojecie>
+          </th>
+          <th scope="col">
+            <Pojecie wTekscie uchwyt={uchwyt} tytul="Dzeta: względne ramię sił" tresc="Odległość między siłą w betonie a siłą w prętach, podzielona przez wysokość użyteczną d. Bliżej jedynki stal pracuje na dłuższym ramieniu.">ζ<sub>eff</sub></Pojecie>
+          </th>
+          <th scope="col">
+            <Pojecie wTekscie uchwyt={uchwyt} tytul="Ro: stopień zbrojenia" tresc="Pole prętów rozciąganych podzielone przez szerokość środnika razy wysokość użyteczną. W belkach ma zwykle od 0,5% do 1,5%.">ρ<sub>l</sub></Pojecie>
+          </th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td className={css.wykorzystanie} data-stan={zaDuza ? 'zle' : 'ok'}>{zapis(xiEff, 3)}{zaDuza ? <span className="tylko-czytnik">, {NAZWA_STANU.zle}</span> : null}</td>
+          <td>{zapis(xiEffLim, 3)}</td>
+          <td>{zapis(zetaEff, 3)}</td>
+          <td>{zapis(ro * 100, 2)}%</td>
+        </tr>
       </tbody>
     </table>
   );

@@ -7,7 +7,7 @@ export * from './przekroj/prety.ts';
 export * from './przekroj/rury.ts';
 export * from './przekroj/rdzen.ts';
 export { charakterystyki, sladPrzekroju, type Charakterystyki } from './przekroj/charakterystyki.ts';
-export { strefaSciskana, type StrefaSciskana } from './przekroj/strefa-sciskana.ts';
+export { strefaSciskana, strefaWStacji, type StrefaSciskana } from './przekroj/strefa-sciskana.ts';
 export { obrotBelki, podporaWBok, podporyWzdluz, przestrzenBelki, skladowe, trzymanaZBoku, type Przestrzen, type Skladowe } from './przekroj/kierunek.ts';
 export * from './domyslne.ts';
 export * from './statyka/belka.ts';

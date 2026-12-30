@@ -2,20 +2,20 @@
 import { useState, type KeyboardEvent } from 'react';
 import { RotateCcw } from 'lucide-react';
 import type { Krok } from '@strzemie/silnik';
-import { useSlad } from '../stan/analiza.ts';
 import { Przycisk } from '../ui/index.tsx';
+import { useKroki } from './kroki.ts';
 import { Tekst } from './Tekst.tsx';
 import { Wzor } from './Wzor.tsx';
 import { zapiszWynik } from './zapis.ts';
 import css from './obliczenia.module.css';
 
 export function Slad({ id, nauka }: { id: string; nauka: boolean }) {
-  const kroki = useSlad(id);
+  const kroki = useKroki(id);
   if (kroki.length === 0) return <p className={css.pusto}>Ten warunek nie ma osobnych obliczeń.</p>;
   return nauka ? <SladDoNauki kroki={kroki} /> : <Kroki kroki={kroki} odsloniete={kroki.length} />;
 }
 
-function Kroki({ kroki, odsloniete }: { kroki: readonly Krok[]; odsloniete: number }) {
+export function Kroki({ kroki, odsloniete }: { kroki: readonly Krok[]; odsloniete: number }) {
   return (
     <ol className={css.kroki}>
       {/* Kolejność kroków jest stała, a symbole mogą się powtarzać, więc kluczem jest miejsce. */}

@@ -9,11 +9,12 @@ import { useProjekt } from '../stan/projekt.ts';
 import { otworzElement, useWidok } from '../stan/widok.ts';
 import { wytrzymalosciStanu } from '../stan/wytrzymalosci.ts';
 import { PoleLiczbowe, Przycisk, Segmenty } from '../ui/index.tsx';
-import { Dymki, utworzUchwyt } from './Dymki.tsx';
-import { coIstotne, czytnik, maMoment, silyWMiejscu, strefaStrzemion, udzialV, zginanyUkosnie, wierszePretow } from './odczyt.ts';
+import { Dymki, utworzUchwyt, type UchwytDymkow } from './Dymki.tsx';
+import { coIstotne, czytnik, maMoment, silyWMiejscu, strefaStrzemion, strefaWMiejscu, udzialV, zginanyUkosnie, wierszePretow } from './odczyt.ts';
+import Rdzen from './Rdzen.tsx';
 import Rysunek from './Rysunek.tsx';
 import Skrecanie from './Skrecanie.tsx';
-import { TabelaPretow, TabelaSil } from './Tabele.tsx';
+import { TabelaPretow, TabelaSil, TabelaStrefy } from './Tabele.tsx';
 import { nazwaKsztaltu, wymiaryZewnetrzne } from './nazwa.ts';
 import { useSzerokosc } from './szerokosc.ts';
 import { KrzywaNosnosci, nosnoscUkosna } from './Ukosnie.tsx';
@@ -24,7 +25,10 @@ export default function Przekroj() {
   const wynik = useAnaliza();
   const ogien = useOgien();
   const x = useXPrzekroju();
-  const L = useProjekt((s) => s.projekt.belka.dlugosc);
+  const projekt = useProjekt((s) => s.projekt);
+  const L = projekt.belka.dlugosc;
+  const [rdzen, pokazRdzen] = useState(false);
+  const [uchwyt] = useState(utworzUchwyt);
   const pozar = wynik.ok ? wynik.analiza.pozar : null;
   return (
     <div className={css.ramka}><div className={css.panel}>
@@ -37,12 +41,15 @@ export default function Przekroj() {
           />
         ) : null}
       </Sterowanie>
-      {wynik.ok && ogien ? <PrzekrojWPozarze model={wynik.model} pozar={ogien} x={x} ciecie={<Ciecie />} /> : <Naprezenia />}
+      {wynik.ok && ogien ? <PrzekrojWPozarze model={wynik.model} pozar={ogien} x={x} ciecie={<Ciecie />} />
+        : rdzen ? <Rdzen uchwyt={uchwyt} onZamknij={() => pokazRdzen(false)} onZapisz={(svg, format) => void zapiszRysunek(svg, `${opisKsztaltu(projekt)}, rdzeń`, 'rdzen-przekroju', format)} />
+          : <Naprezenia uchwyt={uchwyt} onRdzen={() => pokazRdzen(true)} />}
+      <Dymki uchwyt={uchwyt} />
     </div></div>
   );
 }
 
-function Naprezenia() {
+function Naprezenia({ uchwyt, onRdzen }: { uchwyt: UchwytDymkow; onRdzen: () => void }) {
   const wynik = useAnaliza();
   const przekroj = usePrzekroj();
   const x = useXPrzekroju();
@@ -51,7 +58,6 @@ function Naprezenia() {
   const zaznaczenie = useWidok((s) => s.zaznaczenie);
   const [szczegoly, pokazSzczegoly] = useState(false);
   const [wskazany, ustawWskazany] = useState<string | null>(null);
-  const [uchwyt] = useState(utworzUchwyt);
   const [ramka, szerokosc] = useSzerokosc(312);
   const rysunek = useRef<SVGSVGElement>(null);
 
@@ -63,6 +69,7 @@ function Naprezenia() {
   const istotne = wynik.ok ? coIstotne(wynik.analiza, x) : null;
   const skrecany = wynik.ok && przekroj !== null && przekroj.tau.skrecanie.length > 0 && (szczegoly || istotne!.skrecanie);
   const krzywa = wynik.ok && szczegoly && zginanyUkosnie(przekroj) ? nosnoscUkosna(wynik.analiza, wynik.model.sekcjaStacji, x, wynik.analiza.wytezenia.zginanie) : null;
+  const sciskana = useMemo(() => (wynik.ok && szczegoly ? strefaWMiejscu(wynik.model, wynik.analiza, przekroj, x) : null), [wynik, szczegoly, przekroj, x]);
   const zaznaczonaGrupa = zaznaczenie?.rodzaj === 'prety' ? zaznaczenie.id : null;
 
   const zapisz = (format: Format) => {
@@ -97,6 +104,7 @@ function Naprezenia() {
       <div className={css.przyciski}>
         <Ciecie />
         {wynik.ok ? <Przycisk aria-expanded={szczegoly} onClick={() => pokazSzczegoly(!szczegoly)}>{szczegoly ? 'Mniej' : 'Szczegóły'}</Przycisk> : null}
+        <Przycisk onClick={onRdzen}>Rdzeń</Przycisk>
       </div>
       {wynik.ok && wytrzymalosci && szczegoly ? (
         <div className={css.tabele}>
@@ -115,6 +123,7 @@ function Naprezenia() {
             onZaznacz={zaznaczPrety}
             onZaznaczStrefe={zaznaczStrzemiona}
           />
+          {sciskana ? <TabelaStrefy strefa={sciskana} uchwyt={uchwyt} /> : null}
         </div>
       ) : null}
       {szczegoly ? (
@@ -123,7 +132,6 @@ function Naprezenia() {
           <Przycisk onClick={() => zapisz('png')}>Zapisz PNG</Przycisk>
         </div>
       ) : null}
-      <Dymki uchwyt={uchwyt} />
     </>
   );
 }

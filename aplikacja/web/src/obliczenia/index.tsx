@@ -1,8 +1,8 @@
 /** Wszystkie sprawdzenia, które dotyczą tej belki, każde z pełnym tokiem obliczeń. */
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Accordion } from '@base-ui/react/accordion';
 import { ChevronDown } from 'lucide-react';
-import { czyPozar, type Analiza, type Projekt, type Sprawdzenie } from '@strzemie/silnik';
+import { czyPozar, geometriaPrzekroju, sladPrzekroju, type Analiza, type Projekt, type Przekroj, type Sprawdzenie } from '@strzemie/silnik';
 import { pokazPole } from '../dane/cel.ts';
 import { wykorzystanie, zapis, zJednostka } from '../format.ts';
 import { coZmienic } from '../powloka/dzialania.ts';
@@ -13,7 +13,7 @@ import { useProjekt } from '../stan/projekt.ts';
 import { otworzPrzekroj, otworzSpecjaliste, useWidok } from '../stan/widok.ts';
 import { Przycisk, Pusto } from '../ui/index.tsx';
 import { NORMA, NORMA_POZARU, STATUS_NORMY } from './norma.ts';
-import { Slad } from './Slad.tsx';
+import { Kroki, Slad } from './Slad.tsx';
 import { Tekst } from './Tekst.tsx';
 import { WCzasie } from './WCzasie.tsx';
 import { bezZapasu, relacja, zapiszPare } from './zapis.ts';
@@ -53,12 +53,19 @@ export default function Obliczenia() {
           return <section key={g} className={css.grupa}><h3 className={css.tytulGrupy}>{NAZWA_GRUPY[g]}</h3>{pozycje}</section>;
         })}
       </Accordion.Root>
+      <Zwiniete nazwa="Przekrój i rdzeń" pokaz={false}><KrokiPrzekroju przekroj={projekt.przekroj} /></Zwiniete>
       <div className={css.norma}>
         <p>{NORMA}, {STATUS_NORMY}{analiza.pozar ? <>. <span className={css.nielamane}>Pożar: {NORMA_POZARU}</span></> : null}</p>
         <Przycisk onClick={otworzSpecjaliste}><span><span className="tylko-czytnik">Założenia, </span>γ<sub>C</sub> = {zapis(projekt.parametry.gammaC, Number.isInteger(projekt.parametry.gammaC * 10) ? 1 : 2)}</span></Przycisk>
       </div>
     </div>
   );
+}
+
+/** Od wymiarów przekroju do rdzenia. To nie warunek, więc nie ma ani granicy, ani procentu. */
+function KrokiPrzekroju({ przekroj }: { przekroj: Przekroj }) {
+  const kroki = useMemo(() => sladPrzekroju(geometriaPrzekroju(przekroj)), [przekroj]);
+  return <Kroki kroki={kroki} odsloniete={kroki.length} />;
 }
 
 /** Przepisy dla specjalisty. Same otwierają się tylko wtedy, gdy jest w nich coś do poprawienia albo gdy ktoś o nie zapytał. */

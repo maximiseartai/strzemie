@@ -4,6 +4,8 @@
  */
 import { pracujacy, type Model, type Sekcja } from '../model.ts';
 import { fcd, fyd, polePretow, tex, wysokoscUzyteczna } from '../sgn/wspolne.ts';
+import { zakotwieniaGrup } from '../sgn/zakotwienie.ts';
+import { zakotwioneWMiejscu } from '../sgn/zginanie.ts';
 import type { Krok } from '../wyniki.ts';
 import type { Strona } from './geometria.ts';
 
@@ -106,4 +108,10 @@ export function strefaSciskana(model: Model, sekcja: Sekcja, strona: Strona, sla
     },
   );
   return wynik;
+}
+
+/** Strefa ściskana w stacji belki, z tymi samymi prętami co w M_Rd: niezakotwiony pręt liczy się tylko w części. */
+export function strefaWStacji(model: Model, stacja: number, strona: Strona, slad?: Krok[]): StrefaSciskana | null {
+  const sekcja = zakotwioneWMiejscu(model, model.sekcje[model.sekcjaStacji[stacja]!]!, zakotwieniaGrup(model), model.x[stacja]!);
+  return strefaSciskana(model, sekcja, strona, slad);
 }

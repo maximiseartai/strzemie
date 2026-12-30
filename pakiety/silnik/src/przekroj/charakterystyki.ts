@@ -37,7 +37,6 @@ export function charakterystyki({ A, yc, zc, I, Ibok, D, otoczka }: PrzekrojSpre
 /** Pole, środek ciężkości i momenty bezwładności jednego kawałka względem jego własnego środka. */
 function zKawalka({ y0, y1, dol, gora }: Kawalek) {
   const h = y1 - y0;
-  // Trapez to różnica dwóch trójkątów i równoległoboku. Prościej policzyć go z całek, ścisłych dla prostych boków.
   const calka = (f: (y: number, a: number, b: number) => number): number => {
     const w = [[0.5 - Math.sqrt(0.15), 5 / 18], [0.5, 8 / 18], [0.5 + Math.sqrt(0.15), 5 / 18]] as const;
     return h * w.reduce((s, [t, waga]) => s + waga * f(y0 + h * t, dol.od + (gora.od - dol.od) * t, dol.do + (gora.do - dol.do) * t), 0);
@@ -58,7 +57,6 @@ const CM3 = 1e3;
 const CM4 = 1e4;
 /** Liczba ze znakiem w sumie: ujemna w nawiasie. */
 const wNawiasie = (v: number, miejsca = 2): string => (v < 0 ? `(${tex(v, miejsca)})` : tex(v, miejsca));
-const WYTRZYMALOSC = 'wytrzymałość materiałów';
 
 /**
  * Kroki od wymiarów do rdzenia, w centymetrach, bo w nich podają te wielkości tablice i zadania. Dotyczą samego betonu.
@@ -67,18 +65,29 @@ const WYTRZYMALOSC = 'wytrzymałość materiałów';
 export function sladPrzekroju(g: Geometria): Krok[] {
   const p = przekrojSprezysty(g);
   const c = charakterystyki(p);
-  const czesci = g.kawalki.map(zKawalka).map((q) => ({ A: q.A / CM2, y: -q.z / 10, z: q.y / 10, Iy: q.I / CM4, Iz: q.Ibok / CM4, Iyz: -q.D / CM4 }));
+  const czesci = g.kawalki.map((k) => {
+    const q = zKawalka(k);
+    const [b, h] = [(k.dol.do - k.dol.od) / 10, (k.y1 - k.y0) / 10];
+    const prostokat = k.dol.od === k.gora.od && k.dol.do === k.gora.do;
+    /** Prostokąt ma wzór z tablic, a część z pochyłym bokiem samą wartość. */
+    const wlasny = (a: number, c: number, wartosc: number) => (prostokat ? String.raw`\frac{${tex(a)} \cdot ${tex(c)}^3}{12}` : tex(wartosc / CM4, 0));
+    return {
+      A: q.A / CM2, y: -q.z / 10, z: q.y / 10, pole: prostokat ? String.raw`${tex(b)} \cdot ${tex(h)}` : tex(q.A / CM2),
+      Iy: wlasny(b, h, q.I), Iz: wlasny(h, b, q.Ibok), Iyz: wNawiasie(-q.D / CM4, 0),
+    };
+  });
   const [A, yc, zc, Iy, Iz, Iyz] = [p.A / CM2, -p.zc / 10, p.yc / 10, p.I / CM4, p.Ibok / CM4, -p.D / CM4];
   const kroki: Krok[] = [];
   const dodaj = (symbol: string, wynik: number, jednostka: string, opis: string, wzor: string, podstawienie: string) =>
-    kroki.push({ symbol, wynik, jednostka, opis, wzor, podstawienie, punkt: WYTRZYMALOSC });
+    // To nie są warunki z normy, więc nie ma punktu, na który można by wskazać.
+    kroki.push({ symbol, wynik, jednostka, opis, wzor, podstawienie, punkt: '' });
   type Czesc = (typeof czesci)[number];
   const suma = (f: (q: Czesc) => string) => czesci.map(f).join(' + ');
   /** Własny moment części i jej pole razy odległości od wspólnego środka. */
-  const steiner = (wlasny: (q: Czesc) => number, odleglosci: (q: Czesc) => string) =>
-    suma((q) => `${wNawiasie(wlasny(q), 0)}${czesci.length > 1 ? String.raw` + ${tex(q.A)} \cdot ${odleglosci(q)}` : ''}`);
+  const steiner = (wlasny: (q: Czesc) => string, odleglosci: (q: Czesc) => string) =>
+    suma((q) => `${wlasny(q)}${czesci.length > 1 ? String.raw` + ${tex(q.A)} \cdot ${odleglosci(q)}` : ''}`);
 
-  dodaj('A', A, 'cm²', czesci.length > 1 ? 'Pole przekroju, suma pól części od dołu do góry.' : 'Pole przekroju.', String.raw`A = \sum A_i`, suma((q) => tex(q.A)));
+  dodaj('A', A, 'cm²', czesci.length > 1 ? 'Pole przekroju, suma pól części od dołu do góry.' : 'Pole przekroju.', String.raw`A = \sum A_i`, suma((q) => q.pole));
   dodaj('z_c', zc, 'cm', 'Wysokość środka ciężkości nad spodem.', String.raw`z_c = \frac{\sum A_i \cdot z_i}{A}`,
     String.raw`\frac{${suma((q) => String.raw`${tex(q.A)} \cdot ${tex(q.z)}`)}}{${tex(A)}}`);
   if (p.zc !== 0) {
@@ -128,12 +137,12 @@ function sladRdzenia(p: PrzekrojSprezysty): Krok[] {
       const odcinek = (n: number) => (Math.abs(n) < 1e-9 * Math.hypot(ny, nz) ? String.raw`\infty` : tex((ny * a.y + nz * a.z) / n, 2));
       const wspolrzedna = (v: number) => tex(Math.abs(v) < blad ? 0 : v, 2);
       return {
-        symbol: `e_{${i + 1}}`, jednostka: 'cm', wynik: Math.hypot(e.y, e.z), punkt: WYTRZYMALOSC,
-        opis: `Wierzchołek rdzenia, który odpowiada osi obojętnej wzdłuż boku od (${pl(a.y, 1)}; ${pl(a.z, 1)}) do (${pl(b.y, 1)}; ${pl(b.z, 1)}). Wynik to jego odległość od środka ciężkości.`,
+        symbol: `e_{${i + 1}}`, jednostka: 'cm', wynik: Math.hypot(e.y, e.z), punkt: '',
+        opis: `Wierzchołek rdzenia, gdy oś obojętna leży wzdłuż boku od (${pl(a.y, 1)}; ${pl(a.z, 1)}) do (${pl(b.y, 1)}; ${pl(b.z, 1)}). Wynik to jego odległość od środka ciężkości.`,
         wzor: ukosny
           ? String.raw`e_y = -\frac{1}{A}\left(\frac{I_z}{a_y} + \frac{I_{yz}}{a_z}\right),\quad e_z = -\frac{1}{A}\left(\frac{I_{yz}}{a_y} + \frac{I_y}{a_z}\right)`
           : String.raw`e_y = -\frac{i_z^2}{a_y},\quad e_z = -\frac{i_y^2}{a_z}`,
-        podstawienie: String.raw`a_y = ${odcinek(ny)},\ a_z = ${odcinek(nz)}\ \Rightarrow\ e_y = ${wspolrzedna(e.y)},\ e_z = ${wspolrzedna(e.z)}`,
+        podstawienie: String.raw`a_y = ${odcinek(ny)},\ a_z = ${odcinek(nz)}\ \Rightarrow\ (${wspolrzedna(e.y)};\ ${wspolrzedna(e.z)})`,
       };
     });
 }

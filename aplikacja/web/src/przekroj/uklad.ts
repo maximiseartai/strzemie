@@ -110,7 +110,8 @@ export function utworzUklad(p: Przekroj, szerokosc: number, zakres: ZakresRysunk
 const n = (v: number): string => String(Math.round(v * 100) / 100);
 const punkt = (x: number, y: number): string => `${n(x)} ${n(y)}`;
 
-const wielokat = (punkty: readonly Punkt[], u: Rzut): string => `M${punkty.map((q) => punkt(u.z(q.z), u.y(q.y))).join('L')}Z`;
+/** Zamknięta linia przez punkty przekroju. */
+export const wielokat = (punkty: readonly Punkt[], u: Rzut): string => `M${punkty.map((q) => punkt(u.z(q.z), u.y(q.y))).join('L')}Z`;
 
 /** Cały beton w skali. Otwór biegnie w przeciwną stronę niż obrys, więc zostaje pusty. */
 export const obrysWSkali = ({ obrys, otwor }: Geometria, r: Rzut): string => wielokat(obrys, r) + (otwor ? wielokat(otwor.toReversed(), r) : '');

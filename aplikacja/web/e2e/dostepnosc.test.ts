@@ -56,6 +56,9 @@ test('widoki belki i panele', async ({ page }) => {
   await page.getByRole('slider', { name: 'Miejsce przekroju' }).press('Enter');
   await page.getByRole('button', { name: 'Szczegóły' }).click();
   await zbadaj(page, 'panel przekroju');
+  await page.getByRole('button', { name: 'Rdzeń', exact: true }).click();
+  await page.getByRole('button', { name: 'Szczegóły' }).click();
+  await zbadaj(page, 'rdzeń przekroju');
   await zMenu(page, 'Dla specjalisty');
   await zbadaj(page, 'dla specjalisty');
 });
