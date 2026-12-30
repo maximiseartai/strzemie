@@ -1,0 +1,5933 @@
+{
+ "opis": "Macierz kompletności programu do belek żelbetowych: norma, funkcje, praca, nauka.",
+ "stanNa": "2026-12-30",
+ "silnik": {
+  "skrotShasum": "0830d3e10a8f6a45c02fe36bda10a891aa5b5ba1",
+  "uwaga": "W pakiety/silnik: find src -name *.ts | sort | xargs shasum | shasum, w chwili prób. Silnik jest rozwijany równolegle."
+ },
+ "jednostki": "mm, MPa, kN, kNm, m wzdłuż belki",
+ "legenda": {
+  "ryzyko": {
+   "wysokie": "Program może dziś uznać za dobrą belkę, która jest niebezpieczna.",
+   "średnie": "Zły lub niepełny wynik w rzadszych przypadkach albo szkoda dla trwałości i użytkowania.",
+   "małe": "Wynik po bezpiecznej stronie albo sama niewygoda."
+  },
+  "naklad": {
+   "mały": "jedna funkcja lub warunek z testem",
+   "średni": "nowe pole danych, obliczenie i widok",
+   "duży": "nowy moduł obliczeń"
+  },
+  "kolejnosc": "1 do 20 = miejsce na liście najważniejszych, B10 do B13 = bada inny raport, 'w toku' = właśnie programowane."
+ },
+ "macierz": [
+  {
+   "id": "K001",
+   "grupa": "PN-EN 1992-1-1, rozdziały 1 do 4: podstawy, materiały, trwałość",
+   "punkt": "2.1.2; EN 1990 zał. B",
+   "temat": "Klasa konsekwencji i współczynnik K_FI",
+   "stan": "brak",
+   "plik": "pakiety/silnik/src/schemat.ts: zParametry",
+   "brak": "Można ręcznie zmienić γ, ale program nie pyta o klasę CC1 do CC3 i nie zna K_FI = 1,1",
+   "dlaKogo": [
+    "projektant",
+    "rzeczoznawca"
+   ],
+   "ryzyko": "średnie",
+   "naklad": "mały",
+   "kolejnosc": "później",
+   "zrodlo": [
+    {
+     "nazwa": "EN 1990:2002 z A1:2005",
+     "adres": "https://www.phd.eng.br/wp-content/uploads/2015/12/en.1990.2002.pdf",
+     "pewnosc": "sprawdzone"
+    }
+   ]
+  },
+  {
+   "id": "K002",
+   "grupa": "PN-EN 1992-1-1, rozdziały 1 do 4: podstawy, materiały, trwałość",
+   "punkt": "2.1.3; EN 1990 2.3",
+   "temat": "Projektowy okres użytkowania",
+   "stan": "częściowo",
+   "plik": "pakiety/silnik/src/sgn/konstrukcja.ts: otulina",
+   "brak": "Na stałe 50 lat. Przy 100 latach klasa konstrukcji rośnie o 2",
+   "dlaKogo": [
+    "projektant",
+    "rzeczoznawca"
+   ],
+   "ryzyko": "średnie",
+   "naklad": "mały",
+   "kolejnosc": 11,
+   "zrodlo": [
+    {
+     "nazwa": "EN 1992-1-1:2004 z AC, tekst angielski",
+     "adres": "https://www.phd.eng.br/wp-content/uploads/2015/12/en.1992.1.1.2004.pdf",
+     "pewnosc": "sprawdzone"
+    }
+   ]
+  },
+  {
+   "id": "K003",
+   "grupa": "PN-EN 1992-1-1, rozdziały 1 do 4: podstawy, materiały, trwałość",
+   "punkt": "2.3.1.2",
+   "temat": "Temperatura: różnica góra i dół",
+   "stan": "jest",
+   "plik": "pakiety/silnik/src/statyka/belka.ts: skladnikiObciazenia",
+   "brak": null,
+   "dlaKogo": [
+    "projektant",
+    "student"
+   ],
+   "ryzyko": "–",
+   "naklad": "–",
+   "kolejnosc": null,
+   "zrodlo": [
+    {
+     "nazwa": "EN 1992-1-1:2004 z AC, tekst angielski",
+     "adres": "https://www.phd.eng.br/wp-content/uploads/2015/12/en.1992.1.1.2004.pdf",
+     "pewnosc": "sprawdzone"
+    }
+   ]
+  },
+  {
+   "id": "K004",
+   "grupa": "PN-EN 1992-1-1, rozdziały 1 do 4: podstawy, materiały, trwałość",
+   "punkt": "2.3.1.2; EN 1991-1-5 4",
+   "temat": "Temperatura: równomierne ogrzanie i skrępowanie",
+   "stan": "brak",
+   "plik": null,
+   "brak": "Daje siłę podłużną, więc czeka na Badanie 11",
+   "dlaKogo": [
+    "projektant",
+    "rzeczoznawca"
+   ],
+   "ryzyko": "średnie",
+   "naklad": "średni",
+   "kolejnosc": "B11",
+   "zrodlo": [
+    {
+     "nazwa": "EN 1991-1-5:2003, spis treści i wyszukiwanie",
+     "adres": "https://www.phd.eng.br/wp-content/uploads/2015/12/en.1991.1.5.2003.pdf",
+     "pewnosc": "sprawdzone"
+    }
+   ]
+  },
+  {
+   "id": "K005",
+   "grupa": "PN-EN 1992-1-1, rozdziały 1 do 4: podstawy, materiały, trwałość",
+   "punkt": "2.3.1.3",
+   "temat": "Osiadanie podpór",
+   "stan": "jest",
+   "plik": "pakiety/silnik/src/statyka/belka.ts: osiadaniaWezlow",
+   "brak": null,
+   "dlaKogo": [
+    "projektant",
+    "student"
+   ],
+   "ryzyko": "–",
+   "naklad": "–",
+   "kolejnosc": null,
+   "zrodlo": [
+    {
+     "nazwa": "EN 1992-1-1:2004 z AC, tekst angielski",
+     "adres": "https://www.phd.eng.br/wp-content/uploads/2015/12/en.1992.1.1.2004.pdf",
+     "pewnosc": "sprawdzone"
+    }
+   ]
+  },
+  {
+   "id": "K006",
+   "grupa": "PN-EN 1992-1-1, rozdziały 1 do 4: podstawy, materiały, trwałość",
+   "punkt": "2.3.3; EN 1992-1-1:2023 zał. D",
+   "temat": "Skurcz skrępowany, rysy wczesne, dylatacje",
+   "stan": "brak",
+   "plik": null,
+   "brak": "Brak ostrzeżenia dla belki między sztywnymi trzonami",
+   "dlaKogo": [
+    "projektant",
+    "wykonawca"
+   ],
+   "ryzyko": "średnie",
+   "naklad": "średni",
+   "kolejnosc": "później",
+   "zrodlo": [
+    {
+     "nazwa": "EN 1992-1-1:2004 z AC, tekst angielski",
+     "adres": "https://www.phd.eng.br/wp-content/uploads/2015/12/en.1992.1.1.2004.pdf",
+     "pewnosc": "sprawdzone"
+    },
+    {
+     "nazwa": "A. Pérez Caldentey, prezentacja o EN 1992-1-1:2023, stufib 17.09.2024 (plik pobrany do research/02)",
+     "adres": "research/02-materialy-sgu-nieliniowosc.md",
+     "pewnosc": "sprawdzone"
+    }
+   ]
+  },
+  {
+   "id": "K007",
+   "grupa": "PN-EN 1992-1-1, rozdziały 1 do 4: podstawy, materiały, trwałość",
+   "punkt": "2.4.2.4",
+   "temat": "γ_C i γ_S, sytuacja trwała",
+   "stan": "jest",
+   "plik": "pakiety/silnik/src/domyslne.ts: PARAMETRY_PL",
+   "brak": null,
+   "dlaKogo": [
+    "projektant",
+    "student"
+   ],
+   "ryzyko": "–",
+   "naklad": "–",
+   "kolejnosc": null,
+   "zrodlo": [
+    {
+     "nazwa": "PN-EN 1992-1-1:2008/Ap3:2018-08, załącznik krajowy",
+     "adres": "https://sklep.pkn.pl/fileuploader/download/download/?d=0&fileId=7859",
+     "pewnosc": "sprawdzone"
+    }
+   ]
+  },
+  {
+   "id": "K008",
+   "grupa": "PN-EN 1992-1-1, rozdziały 1 do 4: podstawy, materiały, trwałość",
+   "punkt": "2.4.2.4",
+   "temat": "γ_C i γ_S, sytuacja wyjątkowa",
+   "stan": "częściowo",
+   "plik": "pakiety/silnik/src/statyka/kombinacje.ts: regulySgn",
+   "brak": "Liczy na γ_C = 1,4 zamiast 1,2. Po bezpiecznej stronie",
+   "dlaKogo": [
+    "projektant",
+    "rzeczoznawca"
+   ],
+   "ryzyko": "małe",
+   "naklad": "mały",
+   "kolejnosc": "później",
+   "zrodlo": [
+    {
+     "nazwa": "PN-EN 1992-1-1:2008/Ap3:2018-08, załącznik krajowy",
+     "adres": "https://sklep.pkn.pl/fileuploader/download/download/?d=0&fileId=7859",
+     "pewnosc": "sprawdzone"
+    }
+   ]
+  },
+  {
+   "id": "K009",
+   "grupa": "PN-EN 1992-1-1, rozdziały 1 do 4: podstawy, materiały, trwałość",
+   "punkt": "2.4.3",
+   "temat": "Kombinacje podstawowe i użytkowe",
+   "stan": "jest",
+   "plik": "pakiety/silnik/src/statyka/kombinacje.ts: obwiedniaSgn",
+   "brak": null,
+   "dlaKogo": [
+    "projektant",
+    "student"
+   ],
+   "ryzyko": "–",
+   "naklad": "–",
+   "kolejnosc": null,
+   "zrodlo": [
+    {
+     "nazwa": "EN 1990:2002 z A1:2005",
+     "adres": "https://www.phd.eng.br/wp-content/uploads/2015/12/en.1990.2002.pdf",
+     "pewnosc": "sprawdzone"
+    }
+   ]
+  },
+  {
+   "id": "K010",
+   "grupa": "PN-EN 1992-1-1, rozdziały 1 do 4: podstawy, materiały, trwałość",
+   "punkt": "2.4.4",
+   "temat": "Równowaga statyczna EQU",
+   "stan": "brak",
+   "plik": "pakiety/silnik/src/statyka/unoszenie.ts: uwagiUnoszenia",
+   "brak": "Jest tylko uwaga o unoszeniu, bez współczynników 1,1 i 0,9",
+   "dlaKogo": [
+    "projektant",
+    "rzeczoznawca"
+   ],
+   "ryzyko": "wysokie",
+   "naklad": "mały",
+   "kolejnosc": "B13",
+   "zrodlo": [
+    {
+     "nazwa": "EN 1990:2002 z A1:2005",
+     "adres": "https://www.phd.eng.br/wp-content/uploads/2015/12/en.1990.2002.pdf",
+     "pewnosc": "sprawdzone"
+    }
+   ]
+  },
+  {
+   "id": "K011",
+   "grupa": "PN-EN 1992-1-1, rozdziały 1 do 4: podstawy, materiały, trwałość",
+   "punkt": "2.6; zał. G",
+   "temat": "Belka na podłożu sprężystym (ława)",
+   "stan": "brak",
+   "plik": null,
+   "brak": "Brak podpory ciągłej i sprężystej",
+   "dlaKogo": [
+    "projektant",
+    "student"
+   ],
+   "ryzyko": "małe",
+   "naklad": "średni",
+   "kolejnosc": 18,
+   "zrodlo": [
+    {
+     "nazwa": "EN 1992-1-1:2004 z AC, tekst angielski",
+     "adres": "https://www.phd.eng.br/wp-content/uploads/2015/12/en.1992.1.1.2004.pdf",
+     "pewnosc": "sprawdzone"
+    }
+   ]
+  },
+  {
+   "id": "K012",
+   "grupa": "PN-EN 1992-1-1, rozdziały 1 do 4: podstawy, materiały, trwałość",
+   "punkt": "2.7",
+   "temat": "Kotwy i łączniki w betonie",
+   "stan": "nie dotyczy belek",
+   "plik": null,
+   "brak": "Osobna norma PN-EN 1992-4",
+   "dlaKogo": [
+    "projektant"
+   ],
+   "ryzyko": "–",
+   "naklad": "–",
+   "kolejnosc": null,
+   "zrodlo": [
+    {
+     "nazwa": "EN 1992-1-1:2004 z AC, tekst angielski",
+     "adres": "https://www.phd.eng.br/wp-content/uploads/2015/12/en.1992.1.1.2004.pdf",
+     "pewnosc": "sprawdzone"
+    }
+   ]
+  },
+  {
+   "id": "K013",
+   "grupa": "PN-EN 1992-1-1, rozdziały 1 do 4: podstawy, materiały, trwałość",
+   "punkt": "3.1.2, tabl. 3.1",
+   "temat": "Klasy betonu od C12/15 do C90/105",
+   "stan": "jest",
+   "plik": "pakiety/silnik/src/materialy.ts: betonKlasy",
+   "brak": null,
+   "dlaKogo": [
+    "projektant",
+    "student"
+   ],
+   "ryzyko": "–",
+   "naklad": "–",
+   "kolejnosc": null,
+   "zrodlo": [
+    {
+     "nazwa": "EN 1992-1-1:2004 z AC, tekst angielski",
+     "adres": "https://www.phd.eng.br/wp-content/uploads/2015/12/en.1992.1.1.2004.pdf",
+     "pewnosc": "sprawdzone"
+    }
+   ]
+  },
+  {
+   "id": "K014",
+   "grupa": "PN-EN 1992-1-1, rozdziały 1 do 4: podstawy, materiały, trwałość",
+   "punkt": "3.1.2(6), (3.1), (3.2)",
+   "temat": "Wytrzymałość betonu przed 28. dniem",
+   "stan": "brak",
+   "plik": "pakiety/silnik/src/materialy.ts: betonKlasy",
+   "brak": "Wiek obciążenia 3 dni zmienia pełzanie, a nośność zostaje jak po 28 dniach",
+   "dlaKogo": [
+    "projektant",
+    "wykonawca"
+   ],
+   "ryzyko": "wysokie",
+   "naklad": "mały",
+   "kolejnosc": 7,
+   "zrodlo": [
+    {
+     "nazwa": "EN 1992-1-1:2004 z AC, tekst angielski",
+     "adres": "https://www.phd.eng.br/wp-content/uploads/2015/12/en.1992.1.1.2004.pdf",
+     "pewnosc": "sprawdzone"
+    },
+    {
+     "nazwa": "Uruchomienie silnika, .tmp/14-kompletnosc/skrypty",
+     "adres": ".tmp/14-kompletnosc/skrypty",
+     "pewnosc": "sprawdzone"
+    }
+   ]
+  },
+  {
+   "id": "K015",
+   "grupa": "PN-EN 1992-1-1, rozdziały 1 do 4: podstawy, materiały, trwałość",
+   "punkt": "3.1.2; PN-EN 13791",
+   "temat": "Wytrzymałość zmierzona na odwiertach",
+   "stan": "częściowo",
+   "plik": "pakiety/silnik/src/materialy.ts: betonZeSredniej",
+   "brak": "Funkcja jest, ale projekt i ekran nie mają pola na wynik badania",
+   "dlaKogo": [
+    "rzeczoznawca",
+    "student"
+   ],
+   "ryzyko": "średnie",
+   "naklad": "średni",
+   "kolejnosc": 15,
+   "zrodlo": [
+    {
+     "nazwa": "Uruchomienie silnika, .tmp/14-kompletnosc/skrypty",
+     "adres": ".tmp/14-kompletnosc/skrypty",
+     "pewnosc": "sprawdzone"
+    }
+   ]
+  },
+  {
+   "id": "K016",
+   "grupa": "PN-EN 1992-1-1, rozdziały 1 do 4: podstawy, materiały, trwałość",
+   "punkt": "3.1.3(2)",
+   "temat": "Moduł E_cm zależny od kruszywa",
+   "stan": "brak",
+   "plik": "pakiety/silnik/src/materialy.ts: wlasnosciBetonu",
+   "brak": "Wapień −10%, piaskowiec −30%, bazalt +20%. Dziś zawsze kwarcyt, więc ugięcie bywa zaniżone",
+   "dlaKogo": [
+    "projektant",
+    "student"
+   ],
+   "ryzyko": "średnie",
+   "naklad": "mały",
+   "kolejnosc": "później",
+   "zrodlo": [
+    {
+     "nazwa": "EN 1992-1-1:2004 z AC, tekst angielski",
+     "adres": "https://www.phd.eng.br/wp-content/uploads/2015/12/en.1992.1.1.2004.pdf",
+     "pewnosc": "sprawdzone"
+    }
+   ]
+  },
+  {
+   "id": "K017",
+   "grupa": "PN-EN 1992-1-1, rozdziały 1 do 4: podstawy, materiały, trwałość",
+   "punkt": "3.1.4, zał. B",
+   "temat": "Pełzanie i skurcz",
+   "stan": "jest",
+   "plik": "pakiety/silnik/src/sgu/reologia.ts: pelzanie",
+   "brak": null,
+   "dlaKogo": [
+    "projektant",
+    "student"
+   ],
+   "ryzyko": "–",
+   "naklad": "–",
+   "kolejnosc": null,
+   "zrodlo": [
+    {
+     "nazwa": "EN 1992-1-1:2004 z AC, tekst angielski",
+     "adres": "https://www.phd.eng.br/wp-content/uploads/2015/12/en.1992.1.1.2004.pdf",
+     "pewnosc": "sprawdzone"
+    }
+   ]
+  },
+  {
+   "id": "K018",
+   "grupa": "PN-EN 1992-1-1, rozdziały 1 do 4: podstawy, materiały, trwałość",
+   "punkt": "3.1.4, zał. B",
+   "temat": "Klasa cementu S, N, R",
+   "stan": "częściowo",
+   "plik": "pakiety/silnik/src/sgu/reologia.ts: skurcz",
+   "brak": "Kod zna trzy klasy, projekt zawsze bierze N",
+   "dlaKogo": [
+    "projektant",
+    "student"
+   ],
+   "ryzyko": "małe",
+   "naklad": "mały",
+   "kolejnosc": 7,
+   "zrodlo": [
+    {
+     "nazwa": "EN 1992-1-1:2004 z AC, tekst angielski",
+     "adres": "https://www.phd.eng.br/wp-content/uploads/2015/12/en.1992.1.1.2004.pdf",
+     "pewnosc": "sprawdzone"
+    }
+   ]
+  },
+  {
+   "id": "K019",
+   "grupa": "PN-EN 1992-1-1, rozdziały 1 do 4: podstawy, materiały, trwałość",
+   "punkt": "3.1.4(4), 7.2(3)",
+   "temat": "Pełzanie nieliniowe",
+   "stan": "brak",
+   "plik": "pakiety/silnik/src/sgu/index.ts: naprezenia",
+   "brak": "Dziś przekroczenie 0,45 f_ck świeci na czerwono, choć norma każe tylko policzyć inaczej",
+   "dlaKogo": [
+    "projektant",
+    "student"
+   ],
+   "ryzyko": "średnie",
+   "naklad": "średni",
+   "kolejnosc": "B12",
+   "zrodlo": [
+    {
+     "nazwa": "EN 1992-1-1:2004 z AC, tekst angielski",
+     "adres": "https://www.phd.eng.br/wp-content/uploads/2015/12/en.1992.1.1.2004.pdf",
+     "pewnosc": "sprawdzone"
+    }
+   ]
+  },
+  {
+   "id": "K020",
+   "grupa": "PN-EN 1992-1-1, rozdziały 1 do 4: podstawy, materiały, trwałość",
+   "punkt": "3.1.5 do 3.1.7",
+   "temat": "Wykresy naprężenie-odkształcenie betonu",
+   "stan": "jest",
+   "plik": "pakiety/silnik/src/sgu/odpowiedz.ts: prawaMaterialow",
+   "brak": null,
+   "dlaKogo": [
+    "projektant",
+    "student"
+   ],
+   "ryzyko": "–",
+   "naklad": "–",
+   "kolejnosc": null,
+   "zrodlo": [
+    {
+     "nazwa": "EN 1992-1-1:2004 z AC, tekst angielski",
+     "adres": "https://www.phd.eng.br/wp-content/uploads/2015/12/en.1992.1.1.2004.pdf",
+     "pewnosc": "sprawdzone"
+    }
+   ]
+  },
+  {
+   "id": "K021",
+   "grupa": "PN-EN 1992-1-1, rozdziały 1 do 4: podstawy, materiały, trwałość",
+   "punkt": "3.1.9",
+   "temat": "Beton skrępowany strzemionami",
+   "stan": "brak",
+   "plik": null,
+   "brak": "Podnosi ciągliwość. Przydatny w próbie do zniszczenia",
+   "dlaKogo": [
+    "student",
+    "rzeczoznawca"
+   ],
+   "ryzyko": "małe",
+   "naklad": "średni",
+   "kolejnosc": "później",
+   "zrodlo": [
+    {
+     "nazwa": "EN 1992-1-1:2004 z AC, tekst angielski",
+     "adres": "https://www.phd.eng.br/wp-content/uploads/2015/12/en.1992.1.1.2004.pdf",
+     "pewnosc": "sprawdzone"
+    }
+   ]
+  },
+  {
+   "id": "K022",
+   "grupa": "PN-EN 1992-1-1, rozdziały 1 do 4: podstawy, materiały, trwałość",
+   "punkt": "3.2.2 do 3.2.4",
+   "temat": "Stale współczesne i dawne",
+   "stan": "jest",
+   "plik": "pakiety/silnik/src/materialy.ts: stalGatunku",
+   "brak": null,
+   "dlaKogo": [
+    "projektant",
+    "rzeczoznawca",
+    "student"
+   ],
+   "ryzyko": "–",
+   "naklad": "–",
+   "kolejnosc": null,
+   "zrodlo": [
+    {
+     "nazwa": "EN 1992-1-1:2004 z AC, tekst angielski",
+     "adres": "https://www.phd.eng.br/wp-content/uploads/2015/12/en.1992.1.1.2004.pdf",
+     "pewnosc": "sprawdzone"
+    }
+   ]
+  },
+  {
+   "id": "K023",
+   "grupa": "PN-EN 1992-1-1, rozdziały 1 do 4: podstawy, materiały, trwałość",
+   "punkt": "3.2.2(3), NA.2.4",
+   "temat": "Wymóg stali klasy C",
+   "stan": "brak",
+   "plik": "pakiety/silnik/src/analizuj.ts: uwagiMaterialow",
+   "brak": "Załącznik krajowy żąda jej przy obciążeniach wyjątkowych, dynamicznych i na terenach górniczych. Program milczy",
+   "dlaKogo": [
+    "projektant",
+    "rzeczoznawca"
+   ],
+   "ryzyko": "średnie",
+   "naklad": "mały",
+   "kolejnosc": 12,
+   "zrodlo": [
+    {
+     "nazwa": "PN-EN 1992-1-1:2008/Ap3:2018-08, załącznik krajowy",
+     "adres": "https://sklep.pkn.pl/fileuploader/download/download/?d=0&fileId=7859",
+     "pewnosc": "sprawdzone"
+    },
+    {
+     "nazwa": "Uruchomienie silnika, .tmp/14-kompletnosc/skrypty",
+     "adres": ".tmp/14-kompletnosc/skrypty",
+     "pewnosc": "sprawdzone"
+    }
+   ]
+  },
+  {
+   "id": "K024",
+   "grupa": "PN-EN 1992-1-1, rozdziały 1 do 4: podstawy, materiały, trwałość",
+   "punkt": "3.2.2",
+   "temat": "Własny gatunek stali z badań",
+   "stan": "brak",
+   "plik": "pakiety/silnik/src/schemat.ts: GATUNKI_STALI",
+   "brak": "Lista jest zamknięta",
+   "dlaKogo": [
+    "rzeczoznawca",
+    "student"
+   ],
+   "ryzyko": "małe",
+   "naklad": "mały",
+   "kolejnosc": 15,
+   "zrodlo": [
+    {
+     "nazwa": "EN 1992-1-1:2004 z AC, tekst angielski",
+     "adres": "https://www.phd.eng.br/wp-content/uploads/2015/12/en.1992.1.1.2004.pdf",
+     "pewnosc": "sprawdzone"
+    }
+   ]
+  },
+  {
+   "id": "K025",
+   "grupa": "PN-EN 1992-1-1, rozdziały 1 do 4: podstawy, materiały, trwałość",
+   "punkt": "3.2.5, 8.6",
+   "temat": "Spajanie prętów i pręty poprzeczne spawane",
+   "stan": "brak",
+   "plik": null,
+   "brak": "Rzadkie w belkach, częste w szkieletach prefabrykowanych",
+   "dlaKogo": [
+    "projektant",
+    "wykonawca"
+   ],
+   "ryzyko": "małe",
+   "naklad": "średni",
+   "kolejnosc": "później",
+   "zrodlo": [
+    {
+     "nazwa": "EN 1992-1-1:2004 z AC, tekst angielski",
+     "adres": "https://www.phd.eng.br/wp-content/uploads/2015/12/en.1992.1.1.2004.pdf",
+     "pewnosc": "sprawdzone"
+    }
+   ]
+  },
+  {
+   "id": "K026",
+   "grupa": "PN-EN 1992-1-1, rozdziały 1 do 4: podstawy, materiały, trwałość",
+   "punkt": "3.2.6, 6.8",
+   "temat": "Zmęczenie",
+   "stan": "brak",
+   "plik": null,
+   "brak": "Bada Badanie 12",
+   "dlaKogo": [
+    "projektant",
+    "rzeczoznawca"
+   ],
+   "ryzyko": "wysokie",
+   "naklad": "średni",
+   "kolejnosc": "B12",
+   "zrodlo": [
+    {
+     "nazwa": "EN 1992-1-1:2004 z AC, tekst angielski",
+     "adres": "https://www.phd.eng.br/wp-content/uploads/2015/12/en.1992.1.1.2004.pdf",
+     "pewnosc": "sprawdzone"
+    }
+   ]
+  },
+  {
+   "id": "K027",
+   "grupa": "PN-EN 1992-1-1, rozdziały 1 do 4: podstawy, materiały, trwałość",
+   "punkt": "3.3, 3.4, 5.10, 8.10",
+   "temat": "Sprężenie",
+   "stan": "brak",
+   "plik": null,
+   "brak": "Bada Badanie 11",
+   "dlaKogo": [
+    "projektant",
+    "student"
+   ],
+   "ryzyko": "średnie",
+   "naklad": "duży",
+   "kolejnosc": "B11",
+   "zrodlo": [
+    {
+     "nazwa": "EN 1992-1-1:2004 z AC, tekst angielski",
+     "adres": "https://www.phd.eng.br/wp-content/uploads/2015/12/en.1992.1.1.2004.pdf",
+     "pewnosc": "sprawdzone"
+    }
+   ]
+  },
+  {
+   "id": "K028",
+   "grupa": "PN-EN 1992-1-1, rozdziały 1 do 4: podstawy, materiały, trwałość",
+   "punkt": "4.2, tabl. 4.1",
+   "temat": "Klasy ekspozycji X0, XC, XD, XS",
+   "stan": "jest",
+   "plik": "pakiety/silnik/src/schemat.ts: KLASY_EKSPOZYCJI",
+   "brak": null,
+   "dlaKogo": [
+    "projektant",
+    "student"
+   ],
+   "ryzyko": "–",
+   "naklad": "–",
+   "kolejnosc": null,
+   "zrodlo": [
+    {
+     "nazwa": "EN 1992-1-1:2004 z AC, tekst angielski",
+     "adres": "https://www.phd.eng.br/wp-content/uploads/2015/12/en.1992.1.1.2004.pdf",
+     "pewnosc": "sprawdzone"
+    }
+   ]
+  },
+  {
+   "id": "K029",
+   "grupa": "PN-EN 1992-1-1, rozdziały 1 do 4: podstawy, materiały, trwałość",
+   "punkt": "4.2, tabl. 4.1",
+   "temat": "Klasy ekspozycji XF (mróz) i XA (chemia)",
+   "stan": "brak",
+   "plik": "pakiety/silnik/src/schemat.ts: KLASY_EKSPOZYCJI",
+   "brak": "Nie da się ich wybrać, choć tekst programu powołuje się na XF",
+   "dlaKogo": [
+    "projektant",
+    "rzeczoznawca"
+   ],
+   "ryzyko": "średnie",
+   "naklad": "mały",
+   "kolejnosc": 11,
+   "zrodlo": [
+    {
+     "nazwa": "EN 1992-1-1:2004 z AC, tekst angielski",
+     "adres": "https://www.phd.eng.br/wp-content/uploads/2015/12/en.1992.1.1.2004.pdf",
+     "pewnosc": "sprawdzone"
+    }
+   ]
+  },
+  {
+   "id": "K030",
+   "grupa": "PN-EN 1992-1-1, rozdziały 1 do 4: podstawy, materiały, trwałość",
+   "punkt": "4.4.1",
+   "temat": "Otulina minimalna i nominalna",
+   "stan": "częściowo",
+   "plik": "pakiety/silnik/src/sgn/konstrukcja.ts: otulina",
+   "brak": "Brak ścierania, betonowania na gruncie (40 i 75 mm) i zmiany odchyłki Δc_dev",
+   "dlaKogo": [
+    "projektant",
+    "wykonawca"
+   ],
+   "ryzyko": "średnie",
+   "naklad": "mały",
+   "kolejnosc": 11,
+   "zrodlo": [
+    {
+     "nazwa": "EN 1992-1-1:2004 z AC, tekst angielski",
+     "adres": "https://www.phd.eng.br/wp-content/uploads/2015/12/en.1992.1.1.2004.pdf",
+     "pewnosc": "sprawdzone"
+    }
+   ]
+  },
+  {
+   "id": "K031",
+   "grupa": "PN-EN 1992-1-1, rozdziały 1 do 4: podstawy, materiały, trwałość",
+   "punkt": "zał. E, tabl. E.1N",
+   "temat": "Najniższa klasa betonu dla środowiska",
+   "stan": "brak",
+   "plik": null,
+   "brak": "C20/25 w klasie XD3 przechodzi bez uwagi, tablica podaje C35/45",
+   "dlaKogo": [
+    "projektant",
+    "rzeczoznawca"
+   ],
+   "ryzyko": "średnie",
+   "naklad": "mały",
+   "kolejnosc": 11,
+   "zrodlo": [
+    {
+     "nazwa": "EN 1992-1-1:2004 z AC, tekst angielski",
+     "adres": "https://www.phd.eng.br/wp-content/uploads/2015/12/en.1992.1.1.2004.pdf",
+     "pewnosc": "sprawdzone"
+    },
+    {
+     "nazwa": "Uruchomienie silnika, .tmp/14-kompletnosc/skrypty",
+     "adres": ".tmp/14-kompletnosc/skrypty",
+     "pewnosc": "sprawdzone"
+    }
+   ]
+  },
+  {
+   "id": "K032",
+   "grupa": "PN-EN 1992-1-1, rozdział 5: analiza",
+   "punkt": "5.1.3",
+   "temat": "Układy obciążeń (szachownica) w nośności",
+   "stan": "jest",
+   "plik": "pakiety/silnik/src/statyka/kombinacje.ts: obwiedniaSgn",
+   "brak": null,
+   "dlaKogo": [
+    "projektant",
+    "student"
+   ],
+   "ryzyko": "–",
+   "naklad": "–",
+   "kolejnosc": null,
+   "zrodlo": [
+    {
+     "nazwa": "EN 1992-1-1:2004 z AC, tekst angielski",
+     "adres": "https://www.phd.eng.br/wp-content/uploads/2015/12/en.1992.1.1.2004.pdf",
+     "pewnosc": "sprawdzone"
+    }
+   ]
+  },
+  {
+   "id": "K033",
+   "grupa": "PN-EN 1992-1-1, rozdział 5: analiza",
+   "punkt": "5.1.3",
+   "temat": "Układy obciążeń w użytkowalności",
+   "stan": "częściowo",
+   "plik": "pakiety/silnik/src/statyka/kombinacje.ts: wspolczynnikiStanu",
+   "brak": "Rysa, naprężenia i ugięcie liczone są tylko w jednym układzie, tym z największym |M|. Ugięcie bywa zaniżone o 92%",
+   "dlaKogo": [
+    "projektant",
+    "rzeczoznawca",
+    "student"
+   ],
+   "ryzyko": "średnie",
+   "naklad": "średni",
+   "kolejnosc": 3,
+   "zrodlo": [
+    {
+     "nazwa": "EN 1992-1-1:2004 z AC, tekst angielski",
+     "adres": "https://www.phd.eng.br/wp-content/uploads/2015/12/en.1992.1.1.2004.pdf",
+     "pewnosc": "sprawdzone"
+    },
+    {
+     "nazwa": "Uruchomienie silnika, .tmp/14-kompletnosc/skrypty",
+     "adres": ".tmp/14-kompletnosc/skrypty",
+     "pewnosc": "sprawdzone"
+    }
+   ]
+  },
+  {
+   "id": "K034",
+   "grupa": "PN-EN 1992-1-1, rozdział 5: analiza",
+   "punkt": "5.2, 5.8",
+   "temat": "Imperfekcje i efekty drugiego rzędu",
+   "stan": "brak",
+   "plik": null,
+   "brak": "Dotyczą belki ze ściskaniem albo smukłej w planie",
+   "dlaKogo": [
+    "projektant"
+   ],
+   "ryzyko": "średnie",
+   "naklad": "średni",
+   "kolejnosc": "B11",
+   "zrodlo": [
+    {
+     "nazwa": "EN 1992-1-1:2004 z AC, tekst angielski",
+     "adres": "https://www.phd.eng.br/wp-content/uploads/2015/12/en.1992.1.1.2004.pdf",
+     "pewnosc": "sprawdzone"
+    }
+   ]
+  },
+  {
+   "id": "K035",
+   "grupa": "PN-EN 1992-1-1, rozdział 5: analiza",
+   "punkt": "5.3.1(3)",
+   "temat": "Granica belki i tarczy: L ≥ 3h",
+   "stan": "brak",
+   "plik": "pakiety/silnik/src/analizuj.ts: analizuj",
+   "brak": "Element 1,5 × 1,2 m dostaje „spełnione” i 81% zapasu",
+   "dlaKogo": [
+    "projektant",
+    "student"
+   ],
+   "ryzyko": "wysokie",
+   "naklad": "mały",
+   "kolejnosc": 4,
+   "zrodlo": [
+    {
+     "nazwa": "EN 1992-1-1:2004 z AC, tekst angielski",
+     "adres": "https://www.phd.eng.br/wp-content/uploads/2015/12/en.1992.1.1.2004.pdf",
+     "pewnosc": "sprawdzone"
+    },
+    {
+     "nazwa": "Uruchomienie silnika, .tmp/14-kompletnosc/skrypty",
+     "adres": ".tmp/14-kompletnosc/skrypty",
+     "pewnosc": "sprawdzone"
+    }
+   ]
+  },
+  {
+   "id": "K036",
+   "grupa": "PN-EN 1992-1-1, rozdział 5: analiza",
+   "punkt": "5.3.2.1",
+   "temat": "Szerokość współpracująca półki",
+   "stan": "częściowo",
+   "plik": "pakiety/silnik/src/schemat.ts: zPrzekroj",
+   "brak": "Wpisuje ją użytkownik, program jej nie liczy ani nie sprawdza. Na M_Rd wpływa mało (3% w próbie)",
+   "dlaKogo": [
+    "projektant",
+    "student"
+   ],
+   "ryzyko": "średnie",
+   "naklad": "mały",
+   "kolejnosc": "w toku",
+   "zrodlo": [
+    {
+     "nazwa": "EN 1992-1-1:2004 z AC, tekst angielski",
+     "adres": "https://www.phd.eng.br/wp-content/uploads/2015/12/en.1992.1.1.2004.pdf",
+     "pewnosc": "sprawdzone"
+    },
+    {
+     "nazwa": "Uruchomienie silnika, .tmp/14-kompletnosc/skrypty",
+     "adres": ".tmp/14-kompletnosc/skrypty",
+     "pewnosc": "sprawdzone"
+    }
+   ]
+  },
+  {
+   "id": "K037",
+   "grupa": "PN-EN 1992-1-1, rozdział 5: analiza",
+   "punkt": "5.3.2.2(1)",
+   "temat": "Rozpiętość efektywna z rozpiętości w świetle",
+   "stan": "brak",
+   "plik": null,
+   "brak": "Użytkownik musi sam podać osie. Rozpiętość w świetle da za małe momenty",
+   "dlaKogo": [
+    "projektant",
+    "student"
+   ],
+   "ryzyko": "średnie",
+   "naklad": "mały",
+   "kolejnosc": 8,
+   "zrodlo": [
+    {
+     "nazwa": "EN 1992-1-1:2004 z AC, tekst angielski",
+     "adres": "https://www.phd.eng.br/wp-content/uploads/2015/12/en.1992.1.1.2004.pdf",
+     "pewnosc": "sprawdzone"
+    }
+   ]
+  },
+  {
+   "id": "K038",
+   "grupa": "PN-EN 1992-1-1, rozdział 5: analiza",
+   "punkt": "5.3.2.2(3), (4)",
+   "temat": "Moment w licu i ścięcie wierzchołka nad podporą",
+   "stan": "brak",
+   "plik": null,
+   "brak": "Brak redukcji. Po bezpiecznej stronie, ale daje zbędne pręty",
+   "dlaKogo": [
+    "projektant"
+   ],
+   "ryzyko": "małe",
+   "naklad": "mały",
+   "kolejnosc": "później",
+   "zrodlo": [
+    {
+     "nazwa": "EN 1992-1-1:2004 z AC, tekst angielski",
+     "adres": "https://www.phd.eng.br/wp-content/uploads/2015/12/en.1992.1.1.2004.pdf",
+     "pewnosc": "sprawdzone"
+    }
+   ]
+  },
+  {
+   "id": "K039",
+   "grupa": "PN-EN 1992-1-1, rozdział 5: analiza",
+   "punkt": "5.3.2.2(3); EN 1990 6.4.3",
+   "temat": "Obwiednia reakcji podpór",
+   "stan": "częściowo",
+   "plik": "pakiety/silnik/src/analizuj.ts: policzStany",
+   "brak": "Reakcja pochodzi z jednego układu: 33 kN zamiast 99 kN, a unoszenie 27 kN zostaje bez ostrzeżenia",
+   "dlaKogo": [
+    "projektant",
+    "rzeczoznawca"
+   ],
+   "ryzyko": "wysokie",
+   "naklad": "mały",
+   "kolejnosc": 1,
+   "zrodlo": [
+    {
+     "nazwa": "EN 1992-1-1:2004 z AC, tekst angielski",
+     "adres": "https://www.phd.eng.br/wp-content/uploads/2015/12/en.1992.1.1.2004.pdf",
+     "pewnosc": "sprawdzone"
+    },
+    {
+     "nazwa": "Uruchomienie silnika, .tmp/14-kompletnosc/skrypty",
+     "adres": ".tmp/14-kompletnosc/skrypty",
+     "pewnosc": "sprawdzone"
+    }
+   ]
+  },
+  {
+   "id": "K040",
+   "grupa": "PN-EN 1992-1-1, rozdział 5: analiza",
+   "punkt": "5.4",
+   "temat": "Analiza liniowa, belka ciągła do 7 przęseł",
+   "stan": "jest",
+   "plik": "pakiety/silnik/src/statyka/belka.ts: przypadkiPodstawowe",
+   "brak": null,
+   "dlaKogo": [
+    "projektant",
+    "student"
+   ],
+   "ryzyko": "–",
+   "naklad": "–",
+   "kolejnosc": null,
+   "zrodlo": [
+    {
+     "nazwa": "EN 1992-1-1:2004 z AC, tekst angielski",
+     "adres": "https://www.phd.eng.br/wp-content/uploads/2015/12/en.1992.1.1.2004.pdf",
+     "pewnosc": "sprawdzone"
+    }
+   ]
+  },
+  {
+   "id": "K041",
+   "grupa": "PN-EN 1992-1-1, rozdział 5: analiza",
+   "punkt": "5.4",
+   "temat": "Podpory sprężyste i przeguby w przęśle",
+   "stan": "brak",
+   "plik": "pakiety/silnik/src/schemat.ts: zPodpora",
+   "brak": "Tylko przegub i pełne utwierdzenie na sztywnej podporze",
+   "dlaKogo": [
+    "projektant",
+    "student"
+   ],
+   "ryzyko": "średnie",
+   "naklad": "średni",
+   "kolejnosc": 18,
+   "zrodlo": [
+    {
+     "nazwa": "FRILO, podręczniki DLT, DLT+ i BTM+",
+     "adres": "https://www.frilo.eu/wp-content/uploads/EN/Manuals/fl_btm_eng.pdf",
+     "pewnosc": "sprawdzone"
+    },
+    {
+     "nazwa": "Cadsis, RM-Win i RM-Zelb",
+     "adres": "http://www.cadsis.com.pl/produkty/opis/rm-win",
+     "pewnosc": "sprawdzone"
+    }
+   ]
+  },
+  {
+   "id": "K042",
+   "grupa": "PN-EN 1992-1-1, rozdział 5: analiza",
+   "punkt": "5.5",
+   "temat": "Redystrybucja momentów",
+   "stan": "brak",
+   "plik": null,
+   "brak": "Bada Badanie 13",
+   "dlaKogo": [
+    "projektant",
+    "student"
+   ],
+   "ryzyko": "małe",
+   "naklad": "średni",
+   "kolejnosc": "B13",
+   "zrodlo": [
+    {
+     "nazwa": "EN 1992-1-1:2004 z AC, tekst angielski",
+     "adres": "https://www.phd.eng.br/wp-content/uploads/2015/12/en.1992.1.1.2004.pdf",
+     "pewnosc": "sprawdzone"
+    }
+   ]
+  },
+  {
+   "id": "K043",
+   "grupa": "PN-EN 1992-1-1, rozdział 5: analiza",
+   "punkt": "5.6.3",
+   "temat": "Zdolność do obrotu przegubu",
+   "stan": "częściowo",
+   "plik": "pakiety/silnik/src/nieliniowa/ksztalt.ts: skupPlyniecie",
+   "brak": "Próba liczy obrót, ale nie porównuje go z θ_pl,d",
+   "dlaKogo": [
+    "projektant",
+    "student"
+   ],
+   "ryzyko": "średnie",
+   "naklad": "mały",
+   "kolejnosc": "B13",
+   "zrodlo": [
+    {
+     "nazwa": "EN 1992-1-1:2004 z AC, tekst angielski",
+     "adres": "https://www.phd.eng.br/wp-content/uploads/2015/12/en.1992.1.1.2004.pdf",
+     "pewnosc": "sprawdzone"
+    }
+   ]
+  },
+  {
+   "id": "K044",
+   "grupa": "PN-EN 1992-1-1, rozdział 5: analiza",
+   "punkt": "5.6.4, 6.5",
+   "temat": "Kratownice (strut and tie), węzły",
+   "stan": "brak",
+   "plik": null,
+   "brak": "Bada Badanie 13",
+   "dlaKogo": [
+    "projektant",
+    "student"
+   ],
+   "ryzyko": "średnie",
+   "naklad": "duży",
+   "kolejnosc": "B13",
+   "zrodlo": [
+    {
+     "nazwa": "EN 1992-1-1:2004 z AC, tekst angielski",
+     "adres": "https://www.phd.eng.br/wp-content/uploads/2015/12/en.1992.1.1.2004.pdf",
+     "pewnosc": "sprawdzone"
+    }
+   ]
+  },
+  {
+   "id": "K045",
+   "grupa": "PN-EN 1992-1-1, rozdział 5: analiza",
+   "punkt": "5.7",
+   "temat": "Analiza nieliniowa do zniszczenia",
+   "stan": "jest",
+   "plik": "pakiety/silnik/src/nieliniowa/proba.ts: proba",
+   "brak": null,
+   "dlaKogo": [
+    "student",
+    "rzeczoznawca"
+   ],
+   "ryzyko": "–",
+   "naklad": "–",
+   "kolejnosc": null,
+   "zrodlo": [
+    {
+     "nazwa": "EN 1992-1-1:2004 z AC, tekst angielski",
+     "adres": "https://www.phd.eng.br/wp-content/uploads/2015/12/en.1992.1.1.2004.pdf",
+     "pewnosc": "sprawdzone"
+    }
+   ]
+  },
+  {
+   "id": "K046",
+   "grupa": "PN-EN 1992-1-1, rozdział 5: analiza",
+   "punkt": "5.9",
+   "temat": "Zwichrzenie smukłej belki",
+   "stan": "brak",
+   "plik": null,
+   "brak": "Belka 150 × 900 mm o L = 14 m ma „spełnione” zginanie",
+   "dlaKogo": [
+    "projektant",
+    "wykonawca"
+   ],
+   "ryzyko": "wysokie",
+   "naklad": "mały",
+   "kolejnosc": "B11",
+   "zrodlo": [
+    {
+     "nazwa": "EN 1992-1-1:2004 z AC, tekst angielski",
+     "adres": "https://www.phd.eng.br/wp-content/uploads/2015/12/en.1992.1.1.2004.pdf",
+     "pewnosc": "sprawdzone"
+    },
+    {
+     "nazwa": "Uruchomienie silnika, .tmp/14-kompletnosc/skrypty",
+     "adres": ".tmp/14-kompletnosc/skrypty",
+     "pewnosc": "sprawdzone"
+    }
+   ]
+  },
+  {
+   "id": "K047",
+   "grupa": "PN-EN 1992-1-1, rozdział 6: stany graniczne nośności",
+   "punkt": "6.1",
+   "temat": "Zginanie, wiele warstw, zbrojenie ściskane",
+   "stan": "jest",
+   "plik": "pakiety/silnik/src/sgn/zginanie.ts: nosnoscZginania",
+   "brak": null,
+   "dlaKogo": [
+    "projektant",
+    "student"
+   ],
+   "ryzyko": "–",
+   "naklad": "–",
+   "kolejnosc": null,
+   "zrodlo": [
+    {
+     "nazwa": "EN 1992-1-1:2004 z AC, tekst angielski",
+     "adres": "https://www.phd.eng.br/wp-content/uploads/2015/12/en.1992.1.1.2004.pdf",
+     "pewnosc": "sprawdzone"
+    }
+   ]
+  },
+  {
+   "id": "K048",
+   "grupa": "PN-EN 1992-1-1, rozdział 6: stany graniczne nośności",
+   "punkt": "6.1",
+   "temat": "Zginanie z siłą podłużną i zginanie ukośne",
+   "stan": "brak",
+   "plik": null,
+   "brak": "Bada Badanie 11",
+   "dlaKogo": [
+    "projektant",
+    "rzeczoznawca",
+    "student"
+   ],
+   "ryzyko": "średnie",
+   "naklad": "duży",
+   "kolejnosc": "B11",
+   "zrodlo": [
+    {
+     "nazwa": "EN 1992-1-1:2004 z AC, tekst angielski",
+     "adres": "https://www.phd.eng.br/wp-content/uploads/2015/12/en.1992.1.1.2004.pdf",
+     "pewnosc": "sprawdzone"
+    }
+   ]
+  },
+  {
+   "id": "K049",
+   "grupa": "PN-EN 1992-1-1, rozdział 6: stany graniczne nośności",
+   "punkt": "6.2.1(8), 6.2.2(6)",
+   "temat": "Ścinanie przy podporze, siła blisko podpory",
+   "stan": "jest",
+   "plik": "pakiety/silnik/src/sgn/przypodporze.ts: silaPrzyPodporach",
+   "brak": null,
+   "dlaKogo": [
+    "projektant",
+    "student"
+   ],
+   "ryzyko": "–",
+   "naklad": "–",
+   "kolejnosc": null,
+   "zrodlo": [
+    {
+     "nazwa": "EN 1992-1-1:2004 z AC, tekst angielski",
+     "adres": "https://www.phd.eng.br/wp-content/uploads/2015/12/en.1992.1.1.2004.pdf",
+     "pewnosc": "sprawdzone"
+    }
+   ]
+  },
+  {
+   "id": "K050",
+   "grupa": "PN-EN 1992-1-1, rozdział 6: stany graniczne nośności",
+   "punkt": "6.2.1(6)",
+   "temat": "Belka o zmiennej wysokości: V_ccd i V_td",
+   "stan": "brak",
+   "plik": "pakiety/silnik/src/schemat.ts: zProjekt",
+   "brak": "Jeden przekrój na całej długości. Brak skosów, wut i podcięć",
+   "dlaKogo": [
+    "projektant",
+    "student"
+   ],
+   "ryzyko": "średnie",
+   "naklad": "duży",
+   "kolejnosc": 18,
+   "zrodlo": [
+    {
+     "nazwa": "EN 1992-1-1:2004 z AC, tekst angielski",
+     "adres": "https://www.phd.eng.br/wp-content/uploads/2015/12/en.1992.1.1.2004.pdf",
+     "pewnosc": "sprawdzone"
+    },
+    {
+     "nazwa": "Cadsis, RM-Win i RM-Zelb",
+     "adres": "http://www.cadsis.com.pl/produkty/opis/rm-win",
+     "pewnosc": "sprawdzone"
+    },
+    {
+     "nazwa": "FRILO, podręczniki DLT, DLT+ i BTM+",
+     "adres": "https://www.frilo.eu/wp-content/uploads/EN/Manuals/fl_btm_eng.pdf",
+     "pewnosc": "sprawdzone"
+    }
+   ]
+  },
+  {
+   "id": "K051",
+   "grupa": "PN-EN 1992-1-1, rozdział 6: stany graniczne nośności",
+   "punkt": "6.2.1(9)",
+   "temat": "Obciążenie przyłożone od dołu, podwieszenie",
+   "stan": "brak",
+   "plik": "pakiety/silnik/src/sgn/index.ts: wykorzystanieScinania",
+   "brak": "Program pisze „dotyczy siły od góry”, ale nie pyta, skąd działa siła",
+   "dlaKogo": [
+    "projektant",
+    "rzeczoznawca"
+   ],
+   "ryzyko": "wysokie",
+   "naklad": "mały",
+   "kolejnosc": 6,
+   "zrodlo": [
+    {
+     "nazwa": "EN 1992-1-1:2004 z AC, tekst angielski",
+     "adres": "https://www.phd.eng.br/wp-content/uploads/2015/12/en.1992.1.1.2004.pdf",
+     "pewnosc": "sprawdzone"
+    }
+   ]
+  },
+  {
+   "id": "K052",
+   "grupa": "PN-EN 1992-1-1, rozdział 6: stany graniczne nośności",
+   "punkt": "6.2.2",
+   "temat": "Ścinanie bez strzemion",
+   "stan": "jest",
+   "plik": "pakiety/silnik/src/sgn/scinanie.ts: nosnoscBezStrzemion",
+   "brak": null,
+   "dlaKogo": [
+    "projektant",
+    "student"
+   ],
+   "ryzyko": "–",
+   "naklad": "–",
+   "kolejnosc": null,
+   "zrodlo": [
+    {
+     "nazwa": "EN 1992-1-1:2004 z AC, tekst angielski",
+     "adres": "https://www.phd.eng.br/wp-content/uploads/2015/12/en.1992.1.1.2004.pdf",
+     "pewnosc": "sprawdzone"
+    }
+   ]
+  },
+  {
+   "id": "K053",
+   "grupa": "PN-EN 1992-1-1, rozdział 6: stany graniczne nośności",
+   "punkt": "6.2.3",
+   "temat": "Strzemiona pionowe, dobór cot θ",
+   "stan": "jest",
+   "plik": "pakiety/silnik/src/sgn/scinanie.ts: nosnoscScinania",
+   "brak": null,
+   "dlaKogo": [
+    "projektant",
+    "student"
+   ],
+   "ryzyko": "–",
+   "naklad": "–",
+   "kolejnosc": null,
+   "zrodlo": [
+    {
+     "nazwa": "EN 1992-1-1:2004 z AC, tekst angielski",
+     "adres": "https://www.phd.eng.br/wp-content/uploads/2015/12/en.1992.1.1.2004.pdf",
+     "pewnosc": "sprawdzone"
+    }
+   ]
+  },
+  {
+   "id": "K054",
+   "grupa": "PN-EN 1992-1-1, rozdział 6: stany graniczne nośności",
+   "punkt": "6.2.3(4), 9.2.2(4)",
+   "temat": "Pręty odgięte i strzemiona ukośne",
+   "stan": "brak",
+   "plik": null,
+   "brak": "Bada Badanie 13. Potrzebne w starych belkach",
+   "dlaKogo": [
+    "rzeczoznawca",
+    "student"
+   ],
+   "ryzyko": "średnie",
+   "naklad": "średni",
+   "kolejnosc": "B13",
+   "zrodlo": [
+    {
+     "nazwa": "EN 1992-1-1:2004 z AC, tekst angielski",
+     "adres": "https://www.phd.eng.br/wp-content/uploads/2015/12/en.1992.1.1.2004.pdf",
+     "pewnosc": "sprawdzone"
+    }
+   ]
+  },
+  {
+   "id": "K055",
+   "grupa": "PN-EN 1992-1-1, rozdział 6: stany graniczne nośności",
+   "punkt": "6.2.4",
+   "temat": "Połączenie półki ze środnikiem",
+   "stan": "częściowo",
+   "plik": "pakiety/silnik/src/sgn/scinanie.ts: polaczeniePolki",
+   "brak": "Tylko półka ściskana. Brak pola na pręty poprzeczne i zginania płyty z 6.2.4(5)",
+   "dlaKogo": [
+    "projektant"
+   ],
+   "ryzyko": "średnie",
+   "naklad": "średni",
+   "kolejnosc": "w toku",
+   "zrodlo": [
+    {
+     "nazwa": "EN 1992-1-1:2004 z AC, tekst angielski",
+     "adres": "https://www.phd.eng.br/wp-content/uploads/2015/12/en.1992.1.1.2004.pdf",
+     "pewnosc": "sprawdzone"
+    }
+   ]
+  },
+  {
+   "id": "K056",
+   "grupa": "PN-EN 1992-1-1, rozdział 6: stany graniczne nośności",
+   "punkt": "6.2.5",
+   "temat": "Styk betonów układanych w różnym czasie",
+   "stan": "brak",
+   "plik": null,
+   "brak": "Belka prefabrykowana z nadbetonem liczona jest jak odlana w całości",
+   "dlaKogo": [
+    "projektant",
+    "wykonawca"
+   ],
+   "ryzyko": "wysokie",
+   "naklad": "średni",
+   "kolejnosc": 13,
+   "zrodlo": [
+    {
+     "nazwa": "EN 1992-1-1:2004 z AC, tekst angielski",
+     "adres": "https://www.phd.eng.br/wp-content/uploads/2015/12/en.1992.1.1.2004.pdf",
+     "pewnosc": "sprawdzone"
+    },
+    {
+     "nazwa": "FRILO, podręczniki DLT, DLT+ i BTM+",
+     "adres": "https://www.frilo.eu/wp-content/uploads/EN/Manuals/fl_btm_eng.pdf",
+     "pewnosc": "sprawdzone"
+    }
+   ]
+  },
+  {
+   "id": "K057",
+   "grupa": "PN-EN 1992-1-1, rozdział 6: stany graniczne nośności",
+   "punkt": "6.3.1, 6.3.2",
+   "temat": "Skręcanie, ścinanie ze skręcaniem",
+   "stan": "jest",
+   "plik": "pakiety/silnik/src/sgn/skrecanie.ts: nosnoscSkrecania",
+   "brak": null,
+   "dlaKogo": [
+    "projektant",
+    "student"
+   ],
+   "ryzyko": "–",
+   "naklad": "–",
+   "kolejnosc": null,
+   "zrodlo": [
+    {
+     "nazwa": "EN 1992-1-1:2004 z AC, tekst angielski",
+     "adres": "https://www.phd.eng.br/wp-content/uploads/2015/12/en.1992.1.1.2004.pdf",
+     "pewnosc": "sprawdzone"
+    }
+   ]
+  },
+  {
+   "id": "K058",
+   "grupa": "PN-EN 1992-1-1, rozdział 6: stany graniczne nośności",
+   "punkt": "6.3.1(2)",
+   "temat": "Skręcanie równowagi i skręcanie zgodności",
+   "stan": "brak",
+   "plik": null,
+   "brak": "Brak przełącznika. Pełne skręcanie jest po bezpiecznej stronie, lecz daje zbędne strzemiona",
+   "dlaKogo": [
+    "projektant",
+    "student"
+   ],
+   "ryzyko": "małe",
+   "naklad": "mały",
+   "kolejnosc": "później",
+   "zrodlo": [
+    {
+     "nazwa": "EN 1992-1-1:2004 z AC, tekst angielski",
+     "adres": "https://www.phd.eng.br/wp-content/uploads/2015/12/en.1992.1.1.2004.pdf",
+     "pewnosc": "sprawdzone"
+    }
+   ]
+  },
+  {
+   "id": "K059",
+   "grupa": "PN-EN 1992-1-1, rozdział 6: stany graniczne nośności",
+   "punkt": "6.3.1(3)",
+   "temat": "Skręcanie przekroju złożonego z prostokątów",
+   "stan": "częściowo",
+   "plik": "pakiety/silnik/src/sgn/skrecanie.ts: przekrojZastepczy",
+   "brak": "Liczy sam środnik. W budowie",
+   "dlaKogo": [
+    "projektant",
+    "student"
+   ],
+   "ryzyko": "małe",
+   "naklad": "średni",
+   "kolejnosc": "w toku",
+   "zrodlo": [
+    {
+     "nazwa": "EN 1992-1-1:2004 z AC, tekst angielski",
+     "adres": "https://www.phd.eng.br/wp-content/uploads/2015/12/en.1992.1.1.2004.pdf",
+     "pewnosc": "sprawdzone"
+    }
+   ]
+  },
+  {
+   "id": "K060",
+   "grupa": "PN-EN 1992-1-1, rozdział 6: stany graniczne nośności",
+   "punkt": "6.3.3",
+   "temat": "Skręcanie skrępowane",
+   "stan": "brak",
+   "plik": null,
+   "brak": "Ważne dopiero dla przekrojów cienkościennych",
+   "dlaKogo": [
+    "projektant",
+    "student"
+   ],
+   "ryzyko": "małe",
+   "naklad": "mały",
+   "kolejnosc": "w toku",
+   "zrodlo": [
+    {
+     "nazwa": "EN 1992-1-1:2004 z AC, tekst angielski",
+     "adres": "https://www.phd.eng.br/wp-content/uploads/2015/12/en.1992.1.1.2004.pdf",
+     "pewnosc": "sprawdzone"
+    }
+   ]
+  },
+  {
+   "id": "K061",
+   "grupa": "PN-EN 1992-1-1, rozdział 6: stany graniczne nośności",
+   "punkt": "mechanika",
+   "temat": "Naprężenia styczne τ po wysokości",
+   "stan": "brak",
+   "plik": null,
+   "brak": "W budowie",
+   "dlaKogo": [
+    "student"
+   ],
+   "ryzyko": "małe",
+   "naklad": "średni",
+   "kolejnosc": "w toku",
+   "zrodlo": [
+    {
+     "nazwa": "Raport 09 tego projektu",
+     "adres": "research/09-przekroje-belek.md",
+     "pewnosc": "sprawdzone"
+    }
+   ]
+  },
+  {
+   "id": "K062",
+   "grupa": "PN-EN 1992-1-1, rozdział 6: stany graniczne nośności",
+   "punkt": "6.4",
+   "temat": "Przebicie",
+   "stan": "nie dotyczy belek",
+   "plik": null,
+   "brak": "Dotyczy płyt i fundamentów",
+   "dlaKogo": [
+    "projektant"
+   ],
+   "ryzyko": "–",
+   "naklad": "–",
+   "kolejnosc": null,
+   "zrodlo": [
+    {
+     "nazwa": "EN 1992-1-1:2004 z AC, tekst angielski",
+     "adres": "https://www.phd.eng.br/wp-content/uploads/2015/12/en.1992.1.1.2004.pdf",
+     "pewnosc": "sprawdzone"
+    }
+   ]
+  },
+  {
+   "id": "K063",
+   "grupa": "PN-EN 1992-1-1, rozdział 6: stany graniczne nośności",
+   "punkt": "6.7",
+   "temat": "Docisk pod oparciem",
+   "stan": "brak",
+   "plik": null,
+   "brak": "Oparcie na 20 mm nie wywołuje uwagi o docisku",
+   "dlaKogo": [
+    "projektant",
+    "wykonawca"
+   ],
+   "ryzyko": "wysokie",
+   "naklad": "mały",
+   "kolejnosc": "B13",
+   "zrodlo": [
+    {
+     "nazwa": "EN 1992-1-1:2004 z AC, tekst angielski",
+     "adres": "https://www.phd.eng.br/wp-content/uploads/2015/12/en.1992.1.1.2004.pdf",
+     "pewnosc": "sprawdzone"
+    },
+    {
+     "nazwa": "Uruchomienie silnika, .tmp/14-kompletnosc/skrypty",
+     "adres": ".tmp/14-kompletnosc/skrypty",
+     "pewnosc": "sprawdzone"
+    }
+   ]
+  },
+  {
+   "id": "K064",
+   "grupa": "PN-EN 1992-1-1, rozdział 6: stany graniczne nośności",
+   "punkt": "6.5, 9.9",
+   "temat": "Otwory w środniku na instalacje",
+   "stan": "brak",
+   "plik": null,
+   "brak": "Zadeklarowane jako niesprawdzane. Trzeba potwierdzić, że Badanie 13 obejmuje otwory",
+   "dlaKogo": [
+    "projektant",
+    "architekt",
+    "wykonawca"
+   ],
+   "ryzyko": "wysokie",
+   "naklad": "duży",
+   "kolejnosc": "B13",
+   "zrodlo": [
+    {
+     "nazwa": "EN 1992-1-1:2004 z AC, tekst angielski",
+     "adres": "https://www.phd.eng.br/wp-content/uploads/2015/12/en.1992.1.1.2004.pdf",
+     "pewnosc": "sprawdzone"
+    },
+    {
+     "nazwa": "IDEA StatiCa Concrete, lista funkcji",
+     "adres": "https://www.ideastatica.com/support-center/idea-statica-concrete-features",
+     "pewnosc": "sprawdzone"
+    }
+   ]
+  },
+  {
+   "id": "K065",
+   "grupa": "PN-EN 1992-1-1, rozdział 7: użytkowalność",
+   "punkt": "7.2",
+   "temat": "Ograniczenie naprężeń",
+   "stan": "jest",
+   "plik": "pakiety/silnik/src/sgu/naprezenia.ts: naprezeniaUzytkowe",
+   "brak": "Układ obciążeń: patrz 5.1.3",
+   "dlaKogo": [
+    "projektant",
+    "student"
+   ],
+   "ryzyko": "–",
+   "naklad": "–",
+   "kolejnosc": null,
+   "zrodlo": [
+    {
+     "nazwa": "EN 1992-1-1:2004 z AC, tekst angielski",
+     "adres": "https://www.phd.eng.br/wp-content/uploads/2015/12/en.1992.1.1.2004.pdf",
+     "pewnosc": "sprawdzone"
+    }
+   ]
+  },
+  {
+   "id": "K066",
+   "grupa": "PN-EN 1992-1-1, rozdział 7: użytkowalność",
+   "punkt": "7.3.2",
+   "temat": "Zbrojenie minimalne na rysy",
+   "stan": "jest",
+   "plik": "pakiety/silnik/src/sgu/rysy.ts: zbrojenieMinimalne",
+   "brak": null,
+   "dlaKogo": [
+    "projektant",
+    "student"
+   ],
+   "ryzyko": "–",
+   "naklad": "–",
+   "kolejnosc": null,
+   "zrodlo": [
+    {
+     "nazwa": "EN 1992-1-1:2004 z AC, tekst angielski",
+     "adres": "https://www.phd.eng.br/wp-content/uploads/2015/12/en.1992.1.1.2004.pdf",
+     "pewnosc": "sprawdzone"
+    }
+   ]
+  },
+  {
+   "id": "K067",
+   "grupa": "PN-EN 1992-1-1, rozdział 7: użytkowalność",
+   "punkt": "7.3.3(3)",
+   "temat": "Pręty boczne w belce o h ≥ 1000 mm",
+   "stan": "brak",
+   "plik": null,
+   "brak": "Belka h = 1200 bez prętów bocznych przechodzi bez uwagi",
+   "dlaKogo": [
+    "projektant",
+    "student"
+   ],
+   "ryzyko": "średnie",
+   "naklad": "mały",
+   "kolejnosc": 17,
+   "zrodlo": [
+    {
+     "nazwa": "EN 1992-1-1:2004 z AC, tekst angielski",
+     "adres": "https://www.phd.eng.br/wp-content/uploads/2015/12/en.1992.1.1.2004.pdf",
+     "pewnosc": "sprawdzone"
+    },
+    {
+     "nazwa": "Uruchomienie silnika, .tmp/14-kompletnosc/skrypty",
+     "adres": ".tmp/14-kompletnosc/skrypty",
+     "pewnosc": "sprawdzone"
+    }
+   ]
+  },
+  {
+   "id": "K068",
+   "grupa": "PN-EN 1992-1-1, rozdział 7: użytkowalność",
+   "punkt": "7.3.4",
+   "temat": "Szerokość i rozstaw rys",
+   "stan": "jest",
+   "plik": "pakiety/silnik/src/sgu/rysy.ts: szerokoscRysy",
+   "brak": "Układ obciążeń: patrz 5.1.3",
+   "dlaKogo": [
+    "projektant",
+    "student"
+   ],
+   "ryzyko": "–",
+   "naklad": "–",
+   "kolejnosc": null,
+   "zrodlo": [
+    {
+     "nazwa": "EN 1992-1-1:2004 z AC, tekst angielski",
+     "adres": "https://www.phd.eng.br/wp-content/uploads/2015/12/en.1992.1.1.2004.pdf",
+     "pewnosc": "sprawdzone"
+    }
+   ]
+  },
+  {
+   "id": "K069",
+   "grupa": "PN-EN 1992-1-1, rozdział 7: użytkowalność",
+   "punkt": "7.4.2",
+   "temat": "Smukłość L/d",
+   "stan": "jest",
+   "plik": "pakiety/silnik/src/sgu/ugiecia.ts: smuklosc",
+   "brak": null,
+   "dlaKogo": [
+    "projektant",
+    "student"
+   ],
+   "ryzyko": "–",
+   "naklad": "–",
+   "kolejnosc": null,
+   "zrodlo": [
+    {
+     "nazwa": "EN 1992-1-1:2004 z AC, tekst angielski",
+     "adres": "https://www.phd.eng.br/wp-content/uploads/2015/12/en.1992.1.1.2004.pdf",
+     "pewnosc": "sprawdzone"
+    }
+   ]
+  },
+  {
+   "id": "K070",
+   "grupa": "PN-EN 1992-1-1, rozdział 7: użytkowalność",
+   "punkt": "7.4.3",
+   "temat": "Ugięcie z pełzaniem i skurczem",
+   "stan": "jest",
+   "plik": "pakiety/silnik/src/sgu/ugiecia.ts: ugieciaPrzesel",
+   "brak": "Układ obciążeń: patrz 5.1.3",
+   "dlaKogo": [
+    "projektant",
+    "student"
+   ],
+   "ryzyko": "–",
+   "naklad": "–",
+   "kolejnosc": null,
+   "zrodlo": [
+    {
+     "nazwa": "EN 1992-1-1:2004 z AC, tekst angielski",
+     "adres": "https://www.phd.eng.br/wp-content/uploads/2015/12/en.1992.1.1.2004.pdf",
+     "pewnosc": "sprawdzone"
+    }
+   ]
+  },
+  {
+   "id": "K071",
+   "grupa": "PN-EN 1992-1-1, rozdział 7: użytkowalność",
+   "punkt": "7.4.1(5); EN 1990 A1.4.3(3)",
+   "temat": "Przyrost ugięcia po wykonaniu ścianek, L/500",
+   "stan": "brak",
+   "plik": "pakiety/silnik/src/sgu/index.ts: ugiecie",
+   "brak": "24 z 44 belek uznanych za dobre przekracza L/500",
+   "dlaKogo": [
+    "projektant",
+    "architekt",
+    "wykonawca"
+   ],
+   "ryzyko": "średnie",
+   "naklad": "średni",
+   "kolejnosc": 9,
+   "zrodlo": [
+    {
+     "nazwa": "EN 1992-1-1:2004 z AC, tekst angielski",
+     "adres": "https://www.phd.eng.br/wp-content/uploads/2015/12/en.1992.1.1.2004.pdf",
+     "pewnosc": "sprawdzone"
+    },
+    {
+     "nazwa": "SCIA Engineer 22.1, Advanced Concept Training Concrete",
+     "adres": "https://eu-1.cdn77-storage.com/scia-supportstore/support/sciaengineer/manuals/MAN%20[Eng]%20SCIA22.1%20-%20Advanced%20Concept%20Training%20Concrete.pdf",
+     "pewnosc": "sprawdzone"
+    },
+    {
+     "nazwa": "Uruchomienie silnika, .tmp/14-kompletnosc/skrypty",
+     "adres": ".tmp/14-kompletnosc/skrypty",
+     "pewnosc": "sprawdzone"
+    }
+   ]
+  },
+  {
+   "id": "K072",
+   "grupa": "PN-EN 1992-1-1, rozdział 7: użytkowalność",
+   "punkt": "7.4.1(4); EN 1990 A1.4.3",
+   "temat": "Strzałka odwrotna szalunku",
+   "stan": "brak",
+   "plik": null,
+   "brak": "Nie da się jej wpisać ani dobrać",
+   "dlaKogo": [
+    "projektant",
+    "wykonawca"
+   ],
+   "ryzyko": "małe",
+   "naklad": "mały",
+   "kolejnosc": 9,
+   "zrodlo": [
+    {
+     "nazwa": "EN 1992-1-1:2004 z AC, tekst angielski",
+     "adres": "https://www.phd.eng.br/wp-content/uploads/2015/12/en.1992.1.1.2004.pdf",
+     "pewnosc": "sprawdzone"
+    }
+   ]
+  },
+  {
+   "id": "K073",
+   "grupa": "PN-EN 1992-1-1, rozdział 7: użytkowalność",
+   "punkt": "EN 1990 A1.4.4",
+   "temat": "Drgania",
+   "stan": "brak",
+   "plik": null,
+   "brak": "Bada Badanie 12",
+   "dlaKogo": [
+    "projektant",
+    "architekt"
+   ],
+   "ryzyko": "średnie",
+   "naklad": "średni",
+   "kolejnosc": "B12",
+   "zrodlo": [
+    {
+     "nazwa": "EN 1990:2002 z A1:2005",
+     "adres": "https://www.phd.eng.br/wp-content/uploads/2015/12/en.1990.2002.pdf",
+     "pewnosc": "sprawdzone"
+    }
+   ]
+  },
+  {
+   "id": "K074",
+   "grupa": "PN-EN 1992-1-1, rozdziały 8 do 12 i załączniki: konstrukcja",
+   "punkt": "8.2",
+   "temat": "Odstęp prętów w świetle",
+   "stan": "jest",
+   "plik": "pakiety/silnik/src/sgn/konstrukcja.ts: odstepPretow",
+   "brak": null,
+   "dlaKogo": [
+    "projektant",
+    "wykonawca",
+    "student"
+   ],
+   "ryzyko": "–",
+   "naklad": "–",
+   "kolejnosc": null,
+   "zrodlo": [
+    {
+     "nazwa": "EN 1992-1-1:2004 z AC, tekst angielski",
+     "adres": "https://www.phd.eng.br/wp-content/uploads/2015/12/en.1992.1.1.2004.pdf",
+     "pewnosc": "sprawdzone"
+    }
+   ]
+  },
+  {
+   "id": "K075",
+   "grupa": "PN-EN 1992-1-1, rozdziały 8 do 12 i załączniki: konstrukcja",
+   "punkt": "8.3",
+   "temat": "Średnica gięcia prętów",
+   "stan": "brak",
+   "plik": null,
+   "brak": "Program każe zagiąć pręt, ale nie podaje średnicy trzpienia 4ø lub 7ø ani nie sprawdza (8.1)",
+   "dlaKogo": [
+    "projektant",
+    "wykonawca"
+   ],
+   "ryzyko": "średnie",
+   "naklad": "mały",
+   "kolejnosc": 16,
+   "zrodlo": [
+    {
+     "nazwa": "EN 1992-1-1:2004 z AC, tekst angielski",
+     "adres": "https://www.phd.eng.br/wp-content/uploads/2015/12/en.1992.1.1.2004.pdf",
+     "pewnosc": "sprawdzone"
+    }
+   ]
+  },
+  {
+   "id": "K076",
+   "grupa": "PN-EN 1992-1-1, rozdziały 8 do 12 i załączniki: konstrukcja",
+   "punkt": "8.4",
+   "temat": "Długość zakotwienia",
+   "stan": "jest",
+   "plik": "pakiety/silnik/src/sgn/zakotwienie.ts: dlugoscZakotwienia",
+   "brak": "α_1, α_3 i α_5 równe 1, po bezpiecznej stronie",
+   "dlaKogo": [
+    "projektant",
+    "student"
+   ],
+   "ryzyko": "–",
+   "naklad": "–",
+   "kolejnosc": null,
+   "zrodlo": [
+    {
+     "nazwa": "EN 1992-1-1:2004 z AC, tekst angielski",
+     "adres": "https://www.phd.eng.br/wp-content/uploads/2015/12/en.1992.1.1.2004.pdf",
+     "pewnosc": "sprawdzone"
+    }
+   ]
+  },
+  {
+   "id": "K077",
+   "grupa": "PN-EN 1992-1-1, rozdziały 8 do 12 i załączniki: konstrukcja",
+   "punkt": "8.4, 9.2.1.2",
+   "temat": "Zakotwienie prętów górnych w utwierdzeniu",
+   "stan": "brak",
+   "plik": "pakiety/silnik/src/sgn/zginanie.ts: udzialZakotwienia",
+   "brak": "Pręt kończący się w licu ściany liczy się jako w pełni zakotwiony. Wspornik potrzebuje 0,8 do 0,9 m",
+   "dlaKogo": [
+    "projektant",
+    "rzeczoznawca",
+    "wykonawca"
+   ],
+   "ryzyko": "wysokie",
+   "naklad": "mały",
+   "kolejnosc": 2,
+   "zrodlo": [
+    {
+     "nazwa": "EN 1992-1-1:2004 z AC, tekst angielski",
+     "adres": "https://www.phd.eng.br/wp-content/uploads/2015/12/en.1992.1.1.2004.pdf",
+     "pewnosc": "sprawdzone"
+    },
+    {
+     "nazwa": "Uruchomienie silnika, .tmp/14-kompletnosc/skrypty",
+     "adres": ".tmp/14-kompletnosc/skrypty",
+     "pewnosc": "sprawdzone"
+    }
+   ]
+  },
+  {
+   "id": "K078",
+   "grupa": "PN-EN 1992-1-1, rozdziały 8 do 12 i załączniki: konstrukcja",
+   "punkt": "8.5",
+   "temat": "Zakotwienie i kształt strzemion",
+   "stan": "brak",
+   "plik": null,
+   "brak": "Brak informacji o hakach. Przy skręcaniu program zakłada strzemiona zamknięte i o to nie pyta",
+   "dlaKogo": [
+    "projektant",
+    "wykonawca",
+    "rzeczoznawca"
+   ],
+   "ryzyko": "średnie",
+   "naklad": "mały",
+   "kolejnosc": 16,
+   "zrodlo": [
+    {
+     "nazwa": "EN 1992-1-1:2004 z AC, tekst angielski",
+     "adres": "https://www.phd.eng.br/wp-content/uploads/2015/12/en.1992.1.1.2004.pdf",
+     "pewnosc": "sprawdzone"
+    }
+   ]
+  },
+  {
+   "id": "K079",
+   "grupa": "PN-EN 1992-1-1, rozdziały 8 do 12 i załączniki: konstrukcja",
+   "punkt": "8.7",
+   "temat": "Zakłady prętów",
+   "stan": "częściowo",
+   "plik": "pakiety/silnik/src/sgn/zakotwienie.ts: dlugoscZakotwienia",
+   "brak": "Długość l_0 jest w śladzie, ale pręt może mieć 18 m. Brak miejsca zakładu, odstępów i zbrojenia poprzecznego",
+   "dlaKogo": [
+    "projektant",
+    "wykonawca"
+   ],
+   "ryzyko": "wysokie",
+   "naklad": "średni",
+   "kolejnosc": 10,
+   "zrodlo": [
+    {
+     "nazwa": "EN 1992-1-1:2004 z AC, tekst angielski",
+     "adres": "https://www.phd.eng.br/wp-content/uploads/2015/12/en.1992.1.1.2004.pdf",
+     "pewnosc": "sprawdzone"
+    },
+    {
+     "nazwa": "Uruchomienie silnika, .tmp/14-kompletnosc/skrypty",
+     "adres": ".tmp/14-kompletnosc/skrypty",
+     "pewnosc": "sprawdzone"
+    }
+   ]
+  },
+  {
+   "id": "K080",
+   "grupa": "PN-EN 1992-1-1, rozdziały 8 do 12 i załączniki: konstrukcja",
+   "punkt": "8.8, 9.2.4, zał. J.1",
+   "temat": "Pręty grubsze niż 32 mm i siatka przypowierzchniowa",
+   "stan": "brak",
+   "plik": null,
+   "brak": "ø40 jest na liście średnic, zasad dodatkowych brak",
+   "dlaKogo": [
+    "projektant"
+   ],
+   "ryzyko": "średnie",
+   "naklad": "mały",
+   "kolejnosc": 17,
+   "zrodlo": [
+    {
+     "nazwa": "EN 1992-1-1:2004 z AC, tekst angielski",
+     "adres": "https://www.phd.eng.br/wp-content/uploads/2015/12/en.1992.1.1.2004.pdf",
+     "pewnosc": "sprawdzone"
+    }
+   ]
+  },
+  {
+   "id": "K081",
+   "grupa": "PN-EN 1992-1-1, rozdziały 8 do 12 i załączniki: konstrukcja",
+   "punkt": "8.9",
+   "temat": "Wiązki prętów",
+   "stan": "brak",
+   "plik": null,
+   "brak": "Nie da się ich wprowadzić",
+   "dlaKogo": [
+    "projektant",
+    "wykonawca"
+   ],
+   "ryzyko": "małe",
+   "naklad": "średni",
+   "kolejnosc": "później",
+   "zrodlo": [
+    {
+     "nazwa": "EN 1992-1-1:2004 z AC, tekst angielski",
+     "adres": "https://www.phd.eng.br/wp-content/uploads/2015/12/en.1992.1.1.2004.pdf",
+     "pewnosc": "sprawdzone"
+    }
+   ]
+  },
+  {
+   "id": "K082",
+   "grupa": "PN-EN 1992-1-1, rozdziały 8 do 12 i załączniki: konstrukcja",
+   "punkt": "9.2.1.1",
+   "temat": "Zbrojenie minimalne i maksymalne",
+   "stan": "jest",
+   "plik": "pakiety/silnik/src/sgn/konstrukcja.ts: zbrojenieMinimalne",
+   "brak": null,
+   "dlaKogo": [
+    "projektant",
+    "student"
+   ],
+   "ryzyko": "–",
+   "naklad": "–",
+   "kolejnosc": null,
+   "zrodlo": [
+    {
+     "nazwa": "EN 1992-1-1:2004 z AC, tekst angielski",
+     "adres": "https://www.phd.eng.br/wp-content/uploads/2015/12/en.1992.1.1.2004.pdf",
+     "pewnosc": "sprawdzone"
+    }
+   ]
+  },
+  {
+   "id": "K083",
+   "grupa": "PN-EN 1992-1-1, rozdziały 8 do 12 i załączniki: konstrukcja",
+   "punkt": "9.2.1.2(1)",
+   "temat": "Górą nad podporą co najmniej 15% momentu z przęsła",
+   "stan": "brak",
+   "plik": null,
+   "brak": "Belka bez żadnych prętów górnych ma wszystko „spełnione”, a strzemiona nie mają na czym wisieć",
+   "dlaKogo": [
+    "projektant",
+    "wykonawca",
+    "student"
+   ],
+   "ryzyko": "wysokie",
+   "naklad": "mały",
+   "kolejnosc": 5,
+   "zrodlo": [
+    {
+     "nazwa": "EN 1992-1-1:2004 z AC, tekst angielski",
+     "adres": "https://www.phd.eng.br/wp-content/uploads/2015/12/en.1992.1.1.2004.pdf",
+     "pewnosc": "sprawdzone"
+    },
+    {
+     "nazwa": "Uruchomienie silnika, .tmp/14-kompletnosc/skrypty",
+     "adres": ".tmp/14-kompletnosc/skrypty",
+     "pewnosc": "sprawdzone"
+    }
+   ]
+  },
+  {
+   "id": "K084",
+   "grupa": "PN-EN 1992-1-1, rozdziały 8 do 12 i załączniki: konstrukcja",
+   "punkt": "9.2.1.2(2)",
+   "temat": "Rozłożenie prętów górnych na szerokość półki",
+   "stan": "brak",
+   "plik": "pakiety/silnik/src/przekroj/geometria.ts: rozmiescPrety",
+   "brak": "Wszystkie pręty leżą w środniku. W budowie razem z przekrojami",
+   "dlaKogo": [
+    "projektant"
+   ],
+   "ryzyko": "małe",
+   "naklad": "średni",
+   "kolejnosc": "w toku",
+   "zrodlo": [
+    {
+     "nazwa": "EN 1992-1-1:2004 z AC, tekst angielski",
+     "adres": "https://www.phd.eng.br/wp-content/uploads/2015/12/en.1992.1.1.2004.pdf",
+     "pewnosc": "sprawdzone"
+    }
+   ]
+  },
+  {
+   "id": "K085",
+   "grupa": "PN-EN 1992-1-1, rozdziały 8 do 12 i załączniki: konstrukcja",
+   "punkt": "9.2.1.2(3)",
+   "temat": "Pręty ściskane trzymane strzemionami co 15ø",
+   "stan": "jest",
+   "plik": "pakiety/silnik/src/sgn/zginanie.ts: zbierzWarstwy",
+   "brak": null,
+   "dlaKogo": [
+    "projektant",
+    "student"
+   ],
+   "ryzyko": "–",
+   "naklad": "–",
+   "kolejnosc": null,
+   "zrodlo": [
+    {
+     "nazwa": "EN 1992-1-1:2004 z AC, tekst angielski",
+     "adres": "https://www.phd.eng.br/wp-content/uploads/2015/12/en.1992.1.1.2004.pdf",
+     "pewnosc": "sprawdzone"
+    }
+   ]
+  },
+  {
+   "id": "K086",
+   "grupa": "PN-EN 1992-1-1, rozdziały 8 do 12 i załączniki: konstrukcja",
+   "punkt": "9.2.1.3",
+   "temat": "Skracanie prętów, przesunięcie wykresu",
+   "stan": "jest",
+   "plik": "pakiety/silnik/src/sgn/index.ts: przesun",
+   "brak": null,
+   "dlaKogo": [
+    "projektant",
+    "student"
+   ],
+   "ryzyko": "–",
+   "naklad": "–",
+   "kolejnosc": null,
+   "zrodlo": [
+    {
+     "nazwa": "EN 1992-1-1:2004 z AC, tekst angielski",
+     "adres": "https://www.phd.eng.br/wp-content/uploads/2015/12/en.1992.1.1.2004.pdf",
+     "pewnosc": "sprawdzone"
+    }
+   ]
+  },
+  {
+   "id": "K087",
+   "grupa": "PN-EN 1992-1-1, rozdziały 8 do 12 i załączniki: konstrukcja",
+   "punkt": "9.2.1.4, 9.2.1.5",
+   "temat": "Pręty dolne nad podporą skrajną i pośrednią",
+   "stan": "jest",
+   "plik": "pakiety/silnik/src/sgn/konstrukcja.ts: doprowadzeniePretow",
+   "brak": null,
+   "dlaKogo": [
+    "projektant",
+    "student"
+   ],
+   "ryzyko": "–",
+   "naklad": "–",
+   "kolejnosc": null,
+   "zrodlo": [
+    {
+     "nazwa": "EN 1992-1-1:2004 z AC, tekst angielski",
+     "adres": "https://www.phd.eng.br/wp-content/uploads/2015/12/en.1992.1.1.2004.pdf",
+     "pewnosc": "sprawdzone"
+    }
+   ]
+  },
+  {
+   "id": "K088",
+   "grupa": "PN-EN 1992-1-1, rozdziały 8 do 12 i załączniki: konstrukcja",
+   "punkt": "9.2.2",
+   "temat": "Stopień i rozstaw strzemion",
+   "stan": "jest",
+   "plik": "pakiety/silnik/src/sgn/konstrukcja.ts: rozstawStrzemion",
+   "brak": null,
+   "dlaKogo": [
+    "projektant",
+    "student"
+   ],
+   "ryzyko": "–",
+   "naklad": "–",
+   "kolejnosc": null,
+   "zrodlo": [
+    {
+     "nazwa": "EN 1992-1-1:2004 z AC, tekst angielski",
+     "adres": "https://www.phd.eng.br/wp-content/uploads/2015/12/en.1992.1.1.2004.pdf",
+     "pewnosc": "sprawdzone"
+    }
+   ]
+  },
+  {
+   "id": "K089",
+   "grupa": "PN-EN 1992-1-1, rozdziały 8 do 12 i załączniki: konstrukcja",
+   "punkt": "9.2.3",
+   "temat": "Zbrojenie na skręcanie",
+   "stan": "jest",
+   "plik": "pakiety/silnik/src/sgn/konstrukcja.ts: pretyNaObwodzie",
+   "brak": null,
+   "dlaKogo": [
+    "projektant",
+    "student"
+   ],
+   "ryzyko": "–",
+   "naklad": "–",
+   "kolejnosc": null,
+   "zrodlo": [
+    {
+     "nazwa": "EN 1992-1-1:2004 z AC, tekst angielski",
+     "adres": "https://www.phd.eng.br/wp-content/uploads/2015/12/en.1992.1.1.2004.pdf",
+     "pewnosc": "sprawdzone"
+    }
+   ]
+  },
+  {
+   "id": "K090",
+   "grupa": "PN-EN 1992-1-1, rozdziały 8 do 12 i załączniki: konstrukcja",
+   "punkt": "9.2.5",
+   "temat": "Belka oparta na belce",
+   "stan": "brak",
+   "plik": "pakiety/silnik/src/schemat.ts: zPodpora",
+   "brak": "Brak rodzaju podpory „na belce” i strzemion podwieszających na całą reakcję",
+   "dlaKogo": [
+    "projektant",
+    "rzeczoznawca",
+    "wykonawca"
+   ],
+   "ryzyko": "wysokie",
+   "naklad": "mały",
+   "kolejnosc": 6,
+   "zrodlo": [
+    {
+     "nazwa": "EN 1992-1-1:2004 z AC, tekst angielski",
+     "adres": "https://www.phd.eng.br/wp-content/uploads/2015/12/en.1992.1.1.2004.pdf",
+     "pewnosc": "sprawdzone"
+    },
+    {
+     "nazwa": "Specbud, Belka Żelbetowa EN",
+     "adres": "https://www.specbud.pl/programy/belka-zelbetowa-en,803",
+     "pewnosc": "sprawdzone"
+    }
+   ]
+  },
+  {
+   "id": "K091",
+   "grupa": "PN-EN 1992-1-1, rozdziały 8 do 12 i załączniki: konstrukcja",
+   "punkt": "9.3 do 9.6, 9.8",
+   "temat": "Płyty, słupy, ściany, stopy, pale",
+   "stan": "nie dotyczy belek",
+   "plik": null,
+   "brak": "Inne elementy",
+   "dlaKogo": [
+    "projektant"
+   ],
+   "ryzyko": "–",
+   "naklad": "–",
+   "kolejnosc": null,
+   "zrodlo": [
+    {
+     "nazwa": "EN 1992-1-1:2004 z AC, tekst angielski",
+     "adres": "https://www.phd.eng.br/wp-content/uploads/2015/12/en.1992.1.1.2004.pdf",
+     "pewnosc": "sprawdzone"
+    }
+   ]
+  },
+  {
+   "id": "K092",
+   "grupa": "PN-EN 1992-1-1, rozdziały 8 do 12 i załączniki: konstrukcja",
+   "punkt": "9.7",
+   "temat": "Tarcze",
+   "stan": "nie dotyczy belek",
+   "plik": null,
+   "brak": "Program ma je rozpoznać i odmówić, patrz 5.3.1(3)",
+   "dlaKogo": [
+    "projektant"
+   ],
+   "ryzyko": "–",
+   "naklad": "–",
+   "kolejnosc": null,
+   "zrodlo": [
+    {
+     "nazwa": "EN 1992-1-1:2004 z AC, tekst angielski",
+     "adres": "https://www.phd.eng.br/wp-content/uploads/2015/12/en.1992.1.1.2004.pdf",
+     "pewnosc": "sprawdzone"
+    }
+   ]
+  },
+  {
+   "id": "K093",
+   "grupa": "PN-EN 1992-1-1, rozdziały 8 do 12 i załączniki: konstrukcja",
+   "punkt": "9.8.3",
+   "temat": "Belki ściągowe fundamentów",
+   "stan": "brak",
+   "plik": null,
+   "brak": "Brak podpowiedzi o najmniejszym obciążeniu od zagęszczania gruntu",
+   "dlaKogo": [
+    "projektant"
+   ],
+   "ryzyko": "małe",
+   "naklad": "mały",
+   "kolejnosc": "później",
+   "zrodlo": [
+    {
+     "nazwa": "EN 1992-1-1:2004 z AC, tekst angielski",
+     "adres": "https://www.phd.eng.br/wp-content/uploads/2015/12/en.1992.1.1.2004.pdf",
+     "pewnosc": "sprawdzone"
+    }
+   ]
+  },
+  {
+   "id": "K094",
+   "grupa": "PN-EN 1992-1-1, rozdziały 8 do 12 i załączniki: konstrukcja",
+   "punkt": "9.10; EN 1991-1-7 A.5",
+   "temat": "Ściągi przeciw katastrofie postępującej",
+   "stan": "brak",
+   "plik": null,
+   "brak": "Belka jest zwykle ściągiem stropu. Program o tym nie wspomina",
+   "dlaKogo": [
+    "projektant",
+    "rzeczoznawca"
+   ],
+   "ryzyko": "wysokie",
+   "naklad": "średni",
+   "kolejnosc": 12,
+   "zrodlo": [
+    {
+     "nazwa": "EN 1992-1-1:2004 z AC, tekst angielski",
+     "adres": "https://www.phd.eng.br/wp-content/uploads/2015/12/en.1992.1.1.2004.pdf",
+     "pewnosc": "sprawdzone"
+    },
+    {
+     "nazwa": "EN 1991-1-7:2006",
+     "adres": "https://www.phd.eng.br/wp-content/uploads/2015/12/en.1991.1.7.2006.pdf",
+     "pewnosc": "sprawdzone"
+    }
+   ]
+  },
+  {
+   "id": "K095",
+   "grupa": "PN-EN 1992-1-1, rozdziały 8 do 12 i załączniki: konstrukcja",
+   "punkt": "10.2, 5.9(1)",
+   "temat": "Prefabrykat: podnoszenie, transport, montaż",
+   "stan": "brak",
+   "plik": null,
+   "brak": "Brak sytuacji przejściowych i współczynnika dynamicznego",
+   "dlaKogo": [
+    "projektant",
+    "wykonawca"
+   ],
+   "ryzyko": "wysokie",
+   "naklad": "średni",
+   "kolejnosc": 7,
+   "zrodlo": [
+    {
+     "nazwa": "EN 1992-1-1:2004 z AC, tekst angielski",
+     "adres": "https://www.phd.eng.br/wp-content/uploads/2015/12/en.1992.1.1.2004.pdf",
+     "pewnosc": "sprawdzone"
+    }
+   ]
+  },
+  {
+   "id": "K096",
+   "grupa": "PN-EN 1992-1-1, rozdziały 8 do 12 i załączniki: konstrukcja",
+   "punkt": "10.9.4.6, zał. J.3",
+   "temat": "Podcięcia, krótkie wsporniki",
+   "stan": "brak",
+   "plik": null,
+   "brak": "Bada Badanie 13",
+   "dlaKogo": [
+    "projektant"
+   ],
+   "ryzyko": "wysokie",
+   "naklad": "duży",
+   "kolejnosc": "B13",
+   "zrodlo": [
+    {
+     "nazwa": "EN 1992-1-1:2004 z AC, tekst angielski",
+     "adres": "https://www.phd.eng.br/wp-content/uploads/2015/12/en.1992.1.1.2004.pdf",
+     "pewnosc": "sprawdzone"
+    },
+    {
+     "nazwa": "FRILO, podręczniki DLT, DLT+ i BTM+",
+     "adres": "https://www.frilo.eu/wp-content/uploads/EN/Manuals/fl_btm_eng.pdf",
+     "pewnosc": "sprawdzone"
+    }
+   ]
+  },
+  {
+   "id": "K097",
+   "grupa": "PN-EN 1992-1-1, rozdziały 8 do 12 i załączniki: konstrukcja",
+   "punkt": "10.9.5",
+   "temat": "Łożyska i głębokość oparcia prefabrykatu",
+   "stan": "brak",
+   "plik": null,
+   "brak": "Bada Badanie 13",
+   "dlaKogo": [
+    "projektant",
+    "wykonawca"
+   ],
+   "ryzyko": "średnie",
+   "naklad": "mały",
+   "kolejnosc": "B13",
+   "zrodlo": [
+    {
+     "nazwa": "EN 1992-1-1:2004 z AC, tekst angielski",
+     "adres": "https://www.phd.eng.br/wp-content/uploads/2015/12/en.1992.1.1.2004.pdf",
+     "pewnosc": "sprawdzone"
+    }
+   ]
+  },
+  {
+   "id": "K098",
+   "grupa": "PN-EN 1992-1-1, rozdziały 8 do 12 i załączniki: konstrukcja",
+   "punkt": "11",
+   "temat": "Beton lekki",
+   "stan": "brak",
+   "plik": "pakiety/silnik/src/schemat.ts: KLASY_BETONU",
+   "brak": "Brak klas LC",
+   "dlaKogo": [
+    "projektant",
+    "student"
+   ],
+   "ryzyko": "małe",
+   "naklad": "średni",
+   "kolejnosc": "później",
+   "zrodlo": [
+    {
+     "nazwa": "EN 1992-1-1:2004 z AC, tekst angielski",
+     "adres": "https://www.phd.eng.br/wp-content/uploads/2015/12/en.1992.1.1.2004.pdf",
+     "pewnosc": "sprawdzone"
+    }
+   ]
+  },
+  {
+   "id": "K099",
+   "grupa": "PN-EN 1992-1-1, rozdziały 8 do 12 i załączniki: konstrukcja",
+   "punkt": "12",
+   "temat": "Element niezbrojony",
+   "stan": "nie dotyczy belek",
+   "plik": null,
+   "brak": "Belka bez zbrojenia to nie konstrukcja. Program zgłasza za małe zbrojenie",
+   "dlaKogo": [
+    "projektant"
+   ],
+   "ryzyko": "–",
+   "naklad": "–",
+   "kolejnosc": null,
+   "zrodlo": [
+    {
+     "nazwa": "EN 1992-1-1:2004 z AC, tekst angielski",
+     "adres": "https://www.phd.eng.br/wp-content/uploads/2015/12/en.1992.1.1.2004.pdf",
+     "pewnosc": "sprawdzone"
+    }
+   ]
+  },
+  {
+   "id": "K100",
+   "grupa": "PN-EN 1992-1-1, rozdziały 8 do 12 i załączniki: konstrukcja",
+   "punkt": "zał. A",
+   "temat": "Obniżone γ przy kontroli wymiarów",
+   "stan": "brak",
+   "plik": "pakiety/silnik/src/schemat.ts: zParametry",
+   "brak": "Można wpisać ręcznie, bez uzasadnienia w notce",
+   "dlaKogo": [
+    "rzeczoznawca"
+   ],
+   "ryzyko": "małe",
+   "naklad": "mały",
+   "kolejnosc": 15,
+   "zrodlo": [
+    {
+     "nazwa": "EN 1992-1-1:2004 z AC, tekst angielski",
+     "adres": "https://www.phd.eng.br/wp-content/uploads/2015/12/en.1992.1.1.2004.pdf",
+     "pewnosc": "sprawdzone"
+    }
+   ]
+  },
+  {
+   "id": "K101",
+   "grupa": "PN-EN 1992-1-1, rozdziały 8 do 12 i załączniki: konstrukcja",
+   "punkt": "zał. C",
+   "temat": "Klasy ciągliwości stali",
+   "stan": "jest",
+   "plik": "pakiety/silnik/src/materialy.ts: STALE",
+   "brak": null,
+   "dlaKogo": [
+    "projektant",
+    "student"
+   ],
+   "ryzyko": "–",
+   "naklad": "–",
+   "kolejnosc": null,
+   "zrodlo": [
+    {
+     "nazwa": "EN 1992-1-1:2004 z AC, tekst angielski",
+     "adres": "https://www.phd.eng.br/wp-content/uploads/2015/12/en.1992.1.1.2004.pdf",
+     "pewnosc": "sprawdzone"
+    }
+   ]
+  },
+  {
+   "id": "K102",
+   "grupa": "PN-EN 1992-1-1, rozdziały 8 do 12 i załączniki: konstrukcja",
+   "punkt": "zał. D",
+   "temat": "Relaksacja stali sprężającej",
+   "stan": "brak",
+   "plik": null,
+   "brak": "Bada Badanie 11",
+   "dlaKogo": [
+    "projektant"
+   ],
+   "ryzyko": "małe",
+   "naklad": "średni",
+   "kolejnosc": "B11",
+   "zrodlo": [
+    {
+     "nazwa": "EN 1992-1-1:2004 z AC, tekst angielski",
+     "adres": "https://www.phd.eng.br/wp-content/uploads/2015/12/en.1992.1.1.2004.pdf",
+     "pewnosc": "sprawdzone"
+    }
+   ]
+  },
+  {
+   "id": "K103",
+   "grupa": "PN-EN 1992-1-1, rozdziały 8 do 12 i załączniki: konstrukcja",
+   "punkt": "zał. F, H, I",
+   "temat": "Stany płaskie, stateczność budynku, stropy płaskie",
+   "stan": "nie dotyczy belek",
+   "plik": null,
+   "brak": "Inne elementy lub cała konstrukcja",
+   "dlaKogo": [
+    "projektant"
+   ],
+   "ryzyko": "–",
+   "naklad": "–",
+   "kolejnosc": null,
+   "zrodlo": [
+    {
+     "nazwa": "EN 1992-1-1:2004 z AC, tekst angielski",
+     "adres": "https://www.phd.eng.br/wp-content/uploads/2015/12/en.1992.1.1.2004.pdf",
+     "pewnosc": "sprawdzone"
+    }
+   ]
+  },
+  {
+   "id": "K104",
+   "grupa": "PN-EN 1992-1-2: pożar (całość bada Badanie 10)",
+   "punkt": "2.4.2",
+   "temat": "Obciążenie w pożarze E_d,fi",
+   "stan": "brak",
+   "plik": null,
+   "brak": "Brak kombinacji pożarowej",
+   "dlaKogo": [
+    "projektant",
+    "rzeczoznawca"
+   ],
+   "ryzyko": "wysokie",
+   "naklad": "mały",
+   "kolejnosc": "B10",
+   "zrodlo": [
+    {
+     "nazwa": "EN 1992-1-2:2004, tekst angielski",
+     "adres": "https://www.phd.eng.br/wp-content/uploads/2015/12/en.1992.1.2.2004.pdf",
+     "pewnosc": "sprawdzone"
+    }
+   ]
+  },
+  {
+   "id": "K105",
+   "grupa": "PN-EN 1992-1-2: pożar (całość bada Badanie 10)",
+   "punkt": "5.2, 5.6",
+   "temat": "Tablice: szerokość i odległość osiowa",
+   "stan": "brak",
+   "plik": null,
+   "brak": "Najtańszy pierwszy krok",
+   "dlaKogo": [
+    "projektant",
+    "rzeczoznawca",
+    "student"
+   ],
+   "ryzyko": "wysokie",
+   "naklad": "mały",
+   "kolejnosc": "B10",
+   "zrodlo": [
+    {
+     "nazwa": "EN 1992-1-2:2004, tekst angielski",
+     "adres": "https://www.phd.eng.br/wp-content/uploads/2015/12/en.1992.1.2.2004.pdf",
+     "pewnosc": "sprawdzone"
+    }
+   ]
+  },
+  {
+   "id": "K106",
+   "grupa": "PN-EN 1992-1-2: pożar (całość bada Badanie 10)",
+   "punkt": "5.6.3",
+   "temat": "Belka ciągła w pożarze",
+   "stan": "brak",
+   "plik": null,
+   "brak": "Dodatkowe pręty górne",
+   "dlaKogo": [
+    "projektant"
+   ],
+   "ryzyko": "wysokie",
+   "naklad": "mały",
+   "kolejnosc": "B10",
+   "zrodlo": [
+    {
+     "nazwa": "EN 1992-1-2:2004, tekst angielski",
+     "adres": "https://www.phd.eng.br/wp-content/uploads/2015/12/en.1992.1.2.2004.pdf",
+     "pewnosc": "sprawdzone"
+    }
+   ]
+  },
+  {
+   "id": "K107",
+   "grupa": "PN-EN 1992-1-2: pożar (całość bada Badanie 10)",
+   "punkt": "4.2, zał. B, E",
+   "temat": "Izoterma 500°C i metoda strefowa",
+   "stan": "brak",
+   "plik": null,
+   "brak": "Nośność w czasie pożaru",
+   "dlaKogo": [
+    "projektant",
+    "rzeczoznawca",
+    "student"
+   ],
+   "ryzyko": "średnie",
+   "naklad": "duży",
+   "kolejnosc": "B10",
+   "zrodlo": [
+    {
+     "nazwa": "EN 1992-1-2:2004, tekst angielski",
+     "adres": "https://www.phd.eng.br/wp-content/uploads/2015/12/en.1992.1.2.2004.pdf",
+     "pewnosc": "sprawdzone"
+    }
+   ]
+  },
+  {
+   "id": "K108",
+   "grupa": "PN-EN 1992-1-2: pożar (całość bada Badanie 10)",
+   "punkt": "4.5, 6",
+   "temat": "Odpryskiwanie i beton wysokiej wytrzymałości",
+   "stan": "brak",
+   "plik": null,
+   "brak": "Ważne od klasy C55/67, ostrzej powyżej C80/95",
+   "dlaKogo": [
+    "projektant"
+   ],
+   "ryzyko": "średnie",
+   "naklad": "mały",
+   "kolejnosc": "B10",
+   "zrodlo": [
+    {
+     "nazwa": "EN 1992-1-2:2004, tekst angielski",
+     "adres": "https://www.phd.eng.br/wp-content/uploads/2015/12/en.1992.1.2.2004.pdf",
+     "pewnosc": "sprawdzone"
+    }
+   ]
+  },
+  {
+   "id": "K109",
+   "grupa": "PN-EN 1992-1-2: pożar (całość bada Badanie 10)",
+   "punkt": "4.3",
+   "temat": "Zaawansowane modele obliczeniowe",
+   "stan": "brak",
+   "plik": null,
+   "brak": "Mapa temperatury przekroju",
+   "dlaKogo": [
+    "student"
+   ],
+   "ryzyko": "małe",
+   "naklad": "duży",
+   "kolejnosc": "B10",
+   "zrodlo": [
+    {
+     "nazwa": "EN 1992-1-2:2004, tekst angielski",
+     "adres": "https://www.phd.eng.br/wp-content/uploads/2015/12/en.1992.1.2.2004.pdf",
+     "pewnosc": "sprawdzone"
+    }
+   ]
+  },
+  {
+   "id": "K110",
+   "grupa": "PN-EN 1992-1-2: pożar (całość bada Badanie 10)",
+   "punkt": "5.3 do 5.5, 5.7",
+   "temat": "Słupy, ściany, elementy rozciągane, płyty",
+   "stan": "nie dotyczy belek",
+   "plik": null,
+   "brak": "Inne elementy",
+   "dlaKogo": [
+    "projektant"
+   ],
+   "ryzyko": "–",
+   "naklad": "–",
+   "kolejnosc": null,
+   "zrodlo": [
+    {
+     "nazwa": "EN 1992-1-2:2004, tekst angielski",
+     "adres": "https://www.phd.eng.br/wp-content/uploads/2015/12/en.1992.1.2.2004.pdf",
+     "pewnosc": "sprawdzone"
+    }
+   ]
+  },
+  {
+   "id": "K111",
+   "grupa": "PN-EN 1990: podstawy projektowania",
+   "punkt": "3.2",
+   "temat": "Sytuacja przejściowa: wykonanie i remont",
+   "stan": "brak",
+   "plik": null,
+   "brak": "Program zna tylko belkę gotową",
+   "dlaKogo": [
+    "projektant",
+    "wykonawca"
+   ],
+   "ryzyko": "wysokie",
+   "naklad": "średni",
+   "kolejnosc": 7,
+   "zrodlo": [
+    {
+     "nazwa": "EN 1990:2002 z A1:2005",
+     "adres": "https://www.phd.eng.br/wp-content/uploads/2015/12/en.1990.2002.pdf",
+     "pewnosc": "sprawdzone"
+    }
+   ]
+  },
+  {
+   "id": "K112",
+   "grupa": "PN-EN 1990: podstawy projektowania",
+   "punkt": "6.4.3.2",
+   "temat": "6.10 oraz para 6.10a i 6.10b",
+   "stan": "jest",
+   "plik": "pakiety/silnik/src/statyka/kombinacje.ts: regulySgn",
+   "brak": null,
+   "dlaKogo": [
+    "projektant",
+    "student"
+   ],
+   "ryzyko": "–",
+   "naklad": "–",
+   "kolejnosc": null,
+   "zrodlo": [
+    {
+     "nazwa": "EN 1990:2002 z A1:2005",
+     "adres": "https://www.phd.eng.br/wp-content/uploads/2015/12/en.1990.2002.pdf",
+     "pewnosc": "sprawdzone"
+    }
+   ]
+  },
+  {
+   "id": "K113",
+   "grupa": "PN-EN 1990: podstawy projektowania",
+   "punkt": "6.4.3.3",
+   "temat": "Kombinacja wyjątkowa 6.11b",
+   "stan": "jest",
+   "plik": "pakiety/silnik/src/statyka/kombinacje.ts: regulySgn",
+   "brak": null,
+   "dlaKogo": [
+    "projektant"
+   ],
+   "ryzyko": "–",
+   "naklad": "–",
+   "kolejnosc": null,
+   "zrodlo": [
+    {
+     "nazwa": "EN 1990:2002 z A1:2005",
+     "adres": "https://www.phd.eng.br/wp-content/uploads/2015/12/en.1990.2002.pdf",
+     "pewnosc": "sprawdzone"
+    }
+   ]
+  },
+  {
+   "id": "K114",
+   "grupa": "PN-EN 1990: podstawy projektowania",
+   "punkt": "6.4.3.4",
+   "temat": "Kombinacja sejsmiczna 6.12b",
+   "stan": "brak",
+   "plik": null,
+   "brak": "W Polsce wyjątkowo",
+   "dlaKogo": [
+    "projektant"
+   ],
+   "ryzyko": "małe",
+   "naklad": "mały",
+   "kolejnosc": "później",
+   "zrodlo": [
+    {
+     "nazwa": "EN 1990:2002 z A1:2005",
+     "adres": "https://www.phd.eng.br/wp-content/uploads/2015/12/en.1990.2002.pdf",
+     "pewnosc": "sprawdzone"
+    }
+   ]
+  },
+  {
+   "id": "K115",
+   "grupa": "PN-EN 1990: podstawy projektowania",
+   "punkt": "6.5.3",
+   "temat": "Kombinacja charakterystyczna i quasi-stała",
+   "stan": "jest",
+   "plik": "pakiety/silnik/src/statyka/kombinacje.ts: REGULY_SGU",
+   "brak": null,
+   "dlaKogo": [
+    "projektant",
+    "student"
+   ],
+   "ryzyko": "–",
+   "naklad": "–",
+   "kolejnosc": null,
+   "zrodlo": [
+    {
+     "nazwa": "EN 1990:2002 z A1:2005",
+     "adres": "https://www.phd.eng.br/wp-content/uploads/2015/12/en.1990.2002.pdf",
+     "pewnosc": "sprawdzone"
+    }
+   ]
+  },
+  {
+   "id": "K116",
+   "grupa": "PN-EN 1990: podstawy projektowania",
+   "punkt": "6.5.3",
+   "temat": "Kombinacja częsta 6.15b",
+   "stan": "brak",
+   "plik": "pakiety/silnik/src/statyka/kombinacje.ts: REGULY_SGU",
+   "brak": "Potrzebna przy sprężeniu, drganiach i rysach widocznych",
+   "dlaKogo": [
+    "projektant",
+    "student"
+   ],
+   "ryzyko": "małe",
+   "naklad": "mały",
+   "kolejnosc": "B12",
+   "zrodlo": [
+    {
+     "nazwa": "EN 1990:2002 z A1:2005",
+     "adres": "https://www.phd.eng.br/wp-content/uploads/2015/12/en.1990.2002.pdf",
+     "pewnosc": "sprawdzone"
+    }
+   ]
+  },
+  {
+   "id": "K117",
+   "grupa": "PN-EN 1990: podstawy projektowania",
+   "punkt": "zał. C",
+   "temat": "Niezawodność: wskaźnik β, losowanie Monte Carlo",
+   "stan": "brak",
+   "plik": null,
+   "brak": "Dobry temat na pracę dyplomową",
+   "dlaKogo": [
+    "student"
+   ],
+   "ryzyko": "małe",
+   "naklad": "średni",
+   "kolejnosc": 19,
+   "zrodlo": [
+    {
+     "nazwa": "EN 1990:2002 z A1:2005",
+     "adres": "https://www.phd.eng.br/wp-content/uploads/2015/12/en.1990.2002.pdf",
+     "pewnosc": "sprawdzone"
+    }
+   ]
+  },
+  {
+   "id": "K118",
+   "grupa": "PN-EN 1990: podstawy projektowania",
+   "punkt": "zał. D",
+   "temat": "Projektowanie wspomagane badaniami",
+   "stan": "brak",
+   "plik": null,
+   "brak": "Jak z wyników prób wyznaczyć wartość obliczeniową",
+   "dlaKogo": [
+    "student",
+    "rzeczoznawca"
+   ],
+   "ryzyko": "małe",
+   "naklad": "średni",
+   "kolejnosc": 19,
+   "zrodlo": [
+    {
+     "nazwa": "EN 1990:2002 z A1:2005",
+     "adres": "https://www.phd.eng.br/wp-content/uploads/2015/12/en.1990.2002.pdf",
+     "pewnosc": "sprawdzone"
+    }
+   ]
+  },
+  {
+   "id": "K119",
+   "grupa": "PN-EN 1991: obciążenia belek",
+   "punkt": "1991-1-1, zał. A",
+   "temat": "Biblioteka ciężarów i warstw",
+   "stan": "brak",
+   "plik": "aplikacja/web/src/dane/Obciazenia.tsx: Obciazenia",
+   "brak": "Dane leżą w research/dane/obciazenia.json, ekran ich nie używa",
+   "dlaKogo": [
+    "projektant",
+    "student"
+   ],
+   "ryzyko": "średnie",
+   "naklad": "średni",
+   "kolejnosc": 8,
+   "zrodlo": [
+    {
+     "nazwa": "EN 1991-1-1:2002",
+     "adres": "https://www.phd.eng.br/wp-content/uploads/2015/12/en.1991.1.1.2002.pdf",
+     "pewnosc": "sprawdzone"
+    },
+    {
+     "nazwa": "Specbud, Belka Żelbetowa EN",
+     "adres": "https://www.specbud.pl/programy/belka-zelbetowa-en,803",
+     "pewnosc": "sprawdzone"
+    }
+   ]
+  },
+  {
+   "id": "K120",
+   "grupa": "PN-EN 1991: obciążenia belek",
+   "punkt": "1991-1-1, 6.2, 6.3",
+   "temat": "Obciążenie z powierzchni: kN/m² razy pasmo",
+   "stan": "brak",
+   "plik": "pakiety/silnik/src/schemat.ts: zObciazenie",
+   "brak": "Użytkownik sam mnoży i sumuje, czyli robi poza programem krok, w którym łatwo o pomyłkę",
+   "dlaKogo": [
+    "projektant",
+    "student"
+   ],
+   "ryzyko": "wysokie",
+   "naklad": "średni",
+   "kolejnosc": 8,
+   "zrodlo": [
+    {
+     "nazwa": "EN 1991-1-1:2002",
+     "adres": "https://www.phd.eng.br/wp-content/uploads/2015/12/en.1991.1.1.2002.pdf",
+     "pewnosc": "sprawdzone"
+    },
+    {
+     "nazwa": "Raport 03 tego projektu",
+     "adres": "research/03-obciazenia.md",
+     "pewnosc": "sprawdzone"
+    }
+   ]
+  },
+  {
+   "id": "K121",
+   "grupa": "PN-EN 1991: obciążenia belek",
+   "punkt": "1991-1-1, 6.3.1.2",
+   "temat": "Wartości q_k z kategorii użytkowania",
+   "stan": "częściowo",
+   "plik": "pakiety/silnik/src/dane/oddzialywania.ts: TABELA_ODDZIALYWAN",
+   "brak": "Kategoria daje ψ, ale nie q_k",
+   "dlaKogo": [
+    "projektant",
+    "student"
+   ],
+   "ryzyko": "średnie",
+   "naklad": "mały",
+   "kolejnosc": 8,
+   "zrodlo": [
+    {
+     "nazwa": "EN 1991-1-1:2002",
+     "adres": "https://www.phd.eng.br/wp-content/uploads/2015/12/en.1991.1.1.2002.pdf",
+     "pewnosc": "sprawdzone"
+    }
+   ]
+  },
+  {
+   "id": "K122",
+   "grupa": "PN-EN 1991: obciążenia belek",
+   "punkt": "1991-1-1, 6.3.1.2(8)",
+   "temat": "Ścianki działowe 0,5; 0,8 i 1,2 kN/m²",
+   "stan": "brak",
+   "plik": null,
+   "brak": "Brak podpowiedzi",
+   "dlaKogo": [
+    "projektant",
+    "student"
+   ],
+   "ryzyko": "średnie",
+   "naklad": "mały",
+   "kolejnosc": 8,
+   "zrodlo": [
+    {
+     "nazwa": "EN 1991-1-1:2002",
+     "adres": "https://www.phd.eng.br/wp-content/uploads/2015/12/en.1991.1.1.2002.pdf",
+     "pewnosc": "sprawdzone"
+    }
+   ]
+  },
+  {
+   "id": "K123",
+   "grupa": "PN-EN 1991: obciążenia belek",
+   "punkt": "1991-1-1, 6.3.1.2(10)",
+   "temat": "Redukcja α_A dla dużej powierzchni",
+   "stan": "brak",
+   "plik": null,
+   "brak": "Brak jest po bezpiecznej stronie",
+   "dlaKogo": [
+    "projektant"
+   ],
+   "ryzyko": "małe",
+   "naklad": "mały",
+   "kolejnosc": 8,
+   "zrodlo": [
+    {
+     "nazwa": "EN 1991-1-1:2002",
+     "adres": "https://www.phd.eng.br/wp-content/uploads/2015/12/en.1991.1.1.2002.pdf",
+     "pewnosc": "sprawdzone"
+    }
+   ]
+  },
+  {
+   "id": "K124",
+   "grupa": "PN-EN 1991: obciążenia belek",
+   "punkt": "1991-1-1, 6.4",
+   "temat": "Siły poziome na balustrady",
+   "stan": "brak",
+   "plik": null,
+   "brak": "Dają skręcanie i zginanie boczne belki krawędziowej",
+   "dlaKogo": [
+    "projektant"
+   ],
+   "ryzyko": "średnie",
+   "naklad": "średni",
+   "kolejnosc": "B11",
+   "zrodlo": [
+    {
+     "nazwa": "EN 1991-1-1:2002",
+     "adres": "https://www.phd.eng.br/wp-content/uploads/2015/12/en.1991.1.1.2002.pdf",
+     "pewnosc": "sprawdzone"
+    }
+   ]
+  },
+  {
+   "id": "K125",
+   "grupa": "PN-EN 1991: obciążenia belek",
+   "punkt": "1991-1-3",
+   "temat": "Śnieg i zaspy",
+   "stan": "częściowo",
+   "plik": "pakiety/silnik/src/dane/oddzialywania.ts: TABELA_ODDZIALYWAN",
+   "brak": "Można wpisać trapez, wartości trzeba policzyć samemu",
+   "dlaKogo": [
+    "projektant"
+   ],
+   "ryzyko": "średnie",
+   "naklad": "średni",
+   "kolejnosc": "później",
+   "zrodlo": [
+    {
+     "nazwa": "Raport 03 tego projektu",
+     "adres": "research/03-obciazenia.md",
+     "pewnosc": "sprawdzone"
+    }
+   ]
+  },
+  {
+   "id": "K126",
+   "grupa": "PN-EN 1991: obciążenia belek",
+   "punkt": "1991-1-4",
+   "temat": "Wiatr, także ssanie dachu",
+   "stan": "częściowo",
+   "plik": "pakiety/silnik/src/dane/oddzialywania.ts: TABELA_ODDZIALYWAN",
+   "brak": "Przyjmuje wartość ujemną, nie liczy jej. Ssanie zmienia znak momentu",
+   "dlaKogo": [
+    "projektant"
+   ],
+   "ryzyko": "średnie",
+   "naklad": "średni",
+   "kolejnosc": "później",
+   "zrodlo": [
+    {
+     "nazwa": "EN 1991-1-4:2005, spis treści i wyszukiwanie",
+     "adres": "https://www.phd.eng.br/wp-content/uploads/2015/12/en.1991.1.4.2005.pdf",
+     "pewnosc": "sprawdzone"
+    }
+   ]
+  },
+  {
+   "id": "K127",
+   "grupa": "PN-EN 1991: obciążenia belek",
+   "punkt": "1991-1-6, 4.11",
+   "temat": "Obciążenia w czasie betonowania",
+   "stan": "brak",
+   "plik": null,
+   "brak": "Belka jako podpora szalunku, 0,75 do 1,5 kN/m²",
+   "dlaKogo": [
+    "projektant",
+    "wykonawca"
+   ],
+   "ryzyko": "wysokie",
+   "naklad": "średni",
+   "kolejnosc": 7,
+   "zrodlo": [
+    {
+     "nazwa": "EN 1991-1-6:2005",
+     "adres": "https://www.phd.eng.br/wp-content/uploads/2015/12/en.1991.1.6.2005.pdf",
+     "pewnosc": "sprawdzone"
+    }
+   ]
+  },
+  {
+   "id": "K128",
+   "grupa": "PN-EN 1991: obciążenia belek",
+   "punkt": "1991-1-7",
+   "temat": "Uderzenie i wybuch",
+   "stan": "częściowo",
+   "plik": "pakiety/silnik/src/dane/oddzialywania.ts: TABELA_ODDZIALYWAN",
+   "brak": "Jest kategoria „wyjątkowe”, bez podpowiedzi wartości",
+   "dlaKogo": [
+    "projektant"
+   ],
+   "ryzyko": "małe",
+   "naklad": "średni",
+   "kolejnosc": "później",
+   "zrodlo": [
+    {
+     "nazwa": "EN 1991-1-7:2006",
+     "adres": "https://www.phd.eng.br/wp-content/uploads/2015/12/en.1991.1.7.2006.pdf",
+     "pewnosc": "sprawdzone"
+    }
+   ]
+  },
+  {
+   "id": "K129",
+   "grupa": "PN-EN 1991: obciążenia belek",
+   "punkt": "1991-2",
+   "temat": "Modele obciążeń mostów LM1 i LM2",
+   "stan": "brak",
+   "plik": "pakiety/silnik/src/statyka/belka.ts: przejazd",
+   "brak": "Przejazd osi już jest, brakuje gotowych pojazdów",
+   "dlaKogo": [
+    "projektant",
+    "student"
+   ],
+   "ryzyko": "średnie",
+   "naklad": "średni",
+   "kolejnosc": "później",
+   "zrodlo": [
+    {
+     "nazwa": "Raport 03 tego projektu",
+     "adres": "research/03-obciazenia.md",
+     "pewnosc": "sprawdzone"
+    }
+   ]
+  },
+  {
+   "id": "K130",
+   "grupa": "PN-EN 1991: obciążenia belek",
+   "punkt": "1991-3",
+   "temat": "Suwnice: współczynniki dynamiczne i siły poziome",
+   "stan": "częściowo",
+   "plik": "pakiety/silnik/src/statyka/belka.ts: przejazd",
+   "brak": "Nacisk trzeba podać już z φ, program o to nie pyta. Siły poziome czekają na Badanie 11",
+   "dlaKogo": [
+    "projektant",
+    "rzeczoznawca"
+   ],
+   "ryzyko": "wysokie",
+   "naklad": "średni",
+   "kolejnosc": "B12",
+   "zrodlo": [
+    {
+     "nazwa": "EN 1991-3:2006, za raportem research/03",
+     "adres": "research/03-obciazenia.md",
+     "pewnosc": "sprawdzone"
+    }
+   ]
+  },
+  {
+   "id": "K131",
+   "grupa": "PN-EN 1991: obciążenia belek",
+   "punkt": "1991-4",
+   "temat": "Silosy i zbiorniki",
+   "stan": "nie dotyczy belek",
+   "plik": null,
+   "brak": "Dotyczy ścian i lejów",
+   "dlaKogo": [
+    "projektant"
+   ],
+   "ryzyko": "–",
+   "naklad": "–",
+   "kolejnosc": null,
+   "zrodlo": [
+    {
+     "nazwa": "Praktyka zawodowa, bez otwartego źródła",
+     "adres": null,
+     "pewnosc": "z pamięci"
+    }
+   ]
+  },
+  {
+   "id": "K132",
+   "grupa": "Polskie warunki techniczne i projekt techniczny",
+   "punkt": "WT § 214 pkt 4",
+   "temat": "Zniszczenie nieproporcjonalne do przyczyny",
+   "stan": "brak",
+   "plik": null,
+   "brak": "Patrz ściągi, 9.10",
+   "dlaKogo": [
+    "projektant",
+    "rzeczoznawca"
+   ],
+   "ryzyko": "wysokie",
+   "naklad": "średni",
+   "kolejnosc": 12,
+   "zrodlo": [
+    {
+     "nazwa": "Warunki techniczne, Dz.U. 2026 poz. 1579",
+     "adres": "https://dziennikustaw.gov.pl/D2026000157901.pdf",
+     "pewnosc": "sprawdzone"
+    }
+   ]
+  },
+  {
+   "id": "K133",
+   "grupa": "Polskie warunki techniczne i projekt techniczny",
+   "punkt": "WT § 215 ust. 1 do 3",
+   "temat": "Stany graniczne nośności i użytkowalności",
+   "stan": "jest",
+   "plik": "pakiety/silnik/src/analizuj.ts: analizuj",
+   "brak": "Drgania z ust. 3 pkt 3: Badanie 12",
+   "dlaKogo": [
+    "projektant"
+   ],
+   "ryzyko": "–",
+   "naklad": "–",
+   "kolejnosc": null,
+   "zrodlo": [
+    {
+     "nazwa": "Warunki techniczne, Dz.U. 2026 poz. 1579",
+     "adres": "https://dziennikustaw.gov.pl/D2026000157901.pdf",
+     "pewnosc": "sprawdzone"
+    }
+   ]
+  },
+  {
+   "id": "K134",
+   "grupa": "Polskie warunki techniczne i projekt techniczny",
+   "punkt": "WT § 216",
+   "temat": "Teren górniczy",
+   "stan": "brak",
+   "plik": null,
+   "brak": "Rozpełzanie i krzywizna terenu, stal klasy C",
+   "dlaKogo": [
+    "projektant",
+    "rzeczoznawca"
+   ],
+   "ryzyko": "średnie",
+   "naklad": "średni",
+   "kolejnosc": "później",
+   "zrodlo": [
+    {
+     "nazwa": "Warunki techniczne, Dz.U. 2026 poz. 1579",
+     "adres": "https://dziennikustaw.gov.pl/D2026000157901.pdf",
+     "pewnosc": "sprawdzone"
+    },
+    {
+     "nazwa": "PN-EN 1992-1-1:2008/Ap3:2018-08, załącznik krajowy",
+     "adres": "https://sklep.pkn.pl/fileuploader/download/download/?d=0&fileId=7859",
+     "pewnosc": "sprawdzone"
+    }
+   ]
+  },
+  {
+   "id": "K135",
+   "grupa": "Polskie warunki techniczne i projekt techniczny",
+   "punkt": "WT § 227",
+   "temat": "Klasa odporności ogniowej R",
+   "stan": "brak",
+   "plik": null,
+   "brak": "Bada Badanie 10",
+   "dlaKogo": [
+    "projektant",
+    "rzeczoznawca"
+   ],
+   "ryzyko": "wysokie",
+   "naklad": "mały",
+   "kolejnosc": "B10",
+   "zrodlo": [
+    {
+     "nazwa": "Warunki techniczne, Dz.U. 2026 poz. 1579",
+     "adres": "https://dziennikustaw.gov.pl/D2026000157901.pdf",
+     "pewnosc": "sprawdzone"
+    }
+   ]
+  },
+  {
+   "id": "K136",
+   "grupa": "Polskie warunki techniczne i projekt techniczny",
+   "punkt": "projekt techniczny § 23 pkt 1",
+   "temat": "Schemat, założenia, obciążenia, podstawowe wyniki",
+   "stan": "jest",
+   "plik": "aplikacja/web/src/notka/index.tsx: Notka",
+   "brak": null,
+   "dlaKogo": [
+    "projektant"
+   ],
+   "ryzyko": "–",
+   "naklad": "–",
+   "kolejnosc": null,
+   "zrodlo": [
+    {
+     "nazwa": "Zakres i forma projektu budowlanego, Dz.U. 2022 poz. 1679, tekst ze zmianami od 19.05.2026",
+     "adres": "https://kursy.ipbp.pl/wp-content/uploads/2026/05/Rozp-szczegolowy-zakres-i-forma-PB-zmiany-od-19-maja-2026.pdf",
+     "pewnosc": "sprawdzone"
+    }
+   ]
+  },
+  {
+   "id": "K137",
+   "grupa": "Polskie warunki techniczne i projekt techniczny",
+   "punkt": "projekt techniczny § 23 pkt 1",
+   "temat": "Ekspertyza przy przebudowie i nadbudowie",
+   "stan": "brak",
+   "plik": null,
+   "brak": "Brak trybu oceny istniejącej belki",
+   "dlaKogo": [
+    "rzeczoznawca"
+   ],
+   "ryzyko": "wysokie",
+   "naklad": "duży",
+   "kolejnosc": 15,
+   "zrodlo": [
+    {
+     "nazwa": "Zakres i forma projektu budowlanego, Dz.U. 2022 poz. 1679, tekst ze zmianami od 19.05.2026",
+     "adres": "https://kursy.ipbp.pl/wp-content/uploads/2026/05/Rozp-szczegolowy-zakres-i-forma-PB-zmiany-od-19-maja-2026.pdf",
+     "pewnosc": "sprawdzone"
+    }
+   ]
+  },
+  {
+   "id": "K138",
+   "grupa": "Polskie warunki techniczne i projekt techniczny",
+   "punkt": "projekt techniczny § 23 pkt 1",
+   "temat": "Program pomiarów ugięć",
+   "stan": "brak",
+   "plik": null,
+   "brak": "Brak tabeli ugięć oczekiwanych na budowie",
+   "dlaKogo": [
+    "projektant",
+    "wykonawca"
+   ],
+   "ryzyko": "małe",
+   "naklad": "mały",
+   "kolejnosc": 9,
+   "zrodlo": [
+    {
+     "nazwa": "Zakres i forma projektu budowlanego, Dz.U. 2022 poz. 1679, tekst ze zmianami od 19.05.2026",
+     "adres": "https://kursy.ipbp.pl/wp-content/uploads/2026/05/Rozp-szczegolowy-zakres-i-forma-PB-zmiany-od-19-maja-2026.pdf",
+     "pewnosc": "sprawdzone"
+    }
+   ]
+  },
+  {
+   "id": "K139",
+   "grupa": "Polskie warunki techniczne i projekt techniczny",
+   "punkt": "projekt techniczny § 24",
+   "temat": "Rysunki konstrukcyjne",
+   "stan": "brak",
+   "plik": null,
+   "brak": "Notka ma przekroje, nie ma rysunku zbrojenia",
+   "dlaKogo": [
+    "projektant",
+    "wykonawca"
+   ],
+   "ryzyko": "średnie",
+   "naklad": "duży",
+   "kolejnosc": 16,
+   "zrodlo": [
+    {
+     "nazwa": "Zakres i forma projektu budowlanego, Dz.U. 2022 poz. 1679, tekst ze zmianami od 19.05.2026",
+     "adres": "https://kursy.ipbp.pl/wp-content/uploads/2026/05/Rozp-szczegolowy-zakres-i-forma-PB-zmiany-od-19-maja-2026.pdf",
+     "pewnosc": "sprawdzone"
+    }
+   ]
+  },
+  {
+   "id": "K140",
+   "grupa": "Polskie warunki techniczne i projekt techniczny",
+   "punkt": "wydanie normy",
+   "temat": "Notka podaje edycję i załącznik",
+   "stan": "jest",
+   "plik": "aplikacja/web/src/notka/Zalozenia.tsx",
+   "brak": null,
+   "dlaKogo": [
+    "projektant",
+    "rzeczoznawca"
+   ],
+   "ryzyko": "–",
+   "naklad": "–",
+   "kolejnosc": null,
+   "zrodlo": [
+    {
+     "nazwa": "Raport 02 tego projektu",
+     "adres": "research/02-materialy-sgu-nieliniowosc.md",
+     "pewnosc": "sprawdzone"
+    }
+   ]
+  },
+  {
+   "id": "K141",
+   "grupa": "Polskie warunki techniczne i projekt techniczny",
+   "punkt": "PN-EN 1992-1-1:2024-05",
+   "temat": "Druga generacja Eurokodu 2",
+   "stan": "brak",
+   "plik": null,
+   "brak": "Czeka na polską wersję i załącznik. Pierwsza generacja działa do 31.03.2028",
+   "dlaKogo": [
+    "projektant",
+    "student"
+   ],
+   "ryzyko": "małe",
+   "naklad": "duży",
+   "kolejnosc": "później",
+   "zrodlo": [
+    {
+     "nazwa": "Raport 02 tego projektu",
+     "adres": "research/02-materialy-sgu-nieliniowosc.md",
+     "pewnosc": "sprawdzone"
+    },
+    {
+     "nazwa": "A. Pérez Caldentey, prezentacja o EN 1992-1-1:2023, stufib 17.09.2024 (plik pobrany do research/02)",
+     "adres": "research/02-materialy-sgu-nieliniowosc.md",
+     "pewnosc": "sprawdzone"
+    }
+   ]
+  },
+  {
+   "id": "K142",
+   "grupa": "Funkcje, które mają inne programy",
+   "punkt": "dobór",
+   "temat": "Automatyczny dobór prętów i strzemion",
+   "stan": "brak",
+   "plik": null,
+   "brak": "Obiecany w docs/ARCHITEKTURA.md jako dobor.ts, pliku nie ma. Są tylko rady przy przekroczeniu",
+   "dlaKogo": [
+    "projektant",
+    "student"
+   ],
+   "ryzyko": "małe",
+   "naklad": "średni",
+   "kolejnosc": 14,
+   "zrodlo": [
+    {
+     "nazwa": "Specbud, Belka Żelbetowa EN",
+     "adres": "https://www.specbud.pl/programy/belka-zelbetowa-en,803",
+     "pewnosc": "sprawdzone"
+    },
+    {
+     "nazwa": "INTERsoft, Konstruktor: Belka żelbetowa Eurokod",
+     "adres": "https://www.intersoft.pl/cad/index.php?kup-program-cad=konstruktor-belka-zelbetowa-eurokod-pn-en",
+     "pewnosc": "sprawdzone"
+    },
+    {
+     "nazwa": "Cadsis, RM-Win i RM-Zelb",
+     "adres": "http://www.cadsis.com.pl/produkty/opis/rm-win",
+     "pewnosc": "sprawdzone"
+    },
+    {
+     "nazwa": "SCIA Engineer 22.1, Advanced Concept Training Concrete",
+     "adres": "https://eu-1.cdn77-storage.com/scia-supportstore/support/sciaengineer/manuals/MAN%20[Eng]%20SCIA22.1%20-%20Advanced%20Concept%20Training%20Concrete.pdf",
+     "pewnosc": "sprawdzone"
+    }
+   ]
+  },
+  {
+   "id": "K143",
+   "grupa": "Funkcje, które mają inne programy",
+   "punkt": "rysunek",
+   "temat": "Rysunek zbrojenia DXF lub PDF w skali",
+   "stan": "brak",
+   "plik": null,
+   "brak": "Mają go Specbud, INTERsoft i FRILO",
+   "dlaKogo": [
+    "projektant",
+    "wykonawca"
+   ],
+   "ryzyko": "średnie",
+   "naklad": "duży",
+   "kolejnosc": 16,
+   "zrodlo": [
+    {
+     "nazwa": "Specbud, Belka Żelbetowa EN",
+     "adres": "https://www.specbud.pl/programy/belka-zelbetowa-en,803",
+     "pewnosc": "sprawdzone"
+    },
+    {
+     "nazwa": "INTERsoft, Konstruktor: Belka żelbetowa Eurokod",
+     "adres": "https://www.intersoft.pl/cad/index.php?kup-program-cad=konstruktor-belka-zelbetowa-eurokod-pn-en",
+     "pewnosc": "sprawdzone"
+    },
+    {
+     "nazwa": "FRILO, podręczniki DLT, DLT+ i BTM+",
+     "adres": "https://www.frilo.eu/wp-content/uploads/EN/Manuals/fl_btm_eng.pdf",
+     "pewnosc": "sprawdzone"
+    }
+   ]
+  },
+  {
+   "id": "K144",
+   "grupa": "Funkcje, które mają inne programy",
+   "punkt": "wykaz stali",
+   "temat": "Zestawienie stali",
+   "stan": "brak",
+   "plik": null,
+   "brak": "Bada Badanie 13",
+   "dlaKogo": [
+    "projektant",
+    "wykonawca"
+   ],
+   "ryzyko": "średnie",
+   "naklad": "średni",
+   "kolejnosc": "B13",
+   "zrodlo": [
+    {
+     "nazwa": "Specbud, Belka Żelbetowa EN",
+     "adres": "https://www.specbud.pl/programy/belka-zelbetowa-en,803",
+     "pewnosc": "sprawdzone"
+    }
+   ]
+  },
+  {
+   "id": "K145",
+   "grupa": "Funkcje, które mają inne programy",
+   "punkt": "notka",
+   "temat": "Wydruk z krokami i punktami normy",
+   "stan": "jest",
+   "plik": "aplikacja/web/src/notka/index.tsx: Notka",
+   "brak": null,
+   "dlaKogo": [
+    "projektant",
+    "student"
+   ],
+   "ryzyko": "–",
+   "naklad": "–",
+   "kolejnosc": null,
+   "zrodlo": [
+    {
+     "nazwa": "Specbud, Belka Żelbetowa EN",
+     "adres": "https://www.specbud.pl/programy/belka-zelbetowa-en,803",
+     "pewnosc": "sprawdzone"
+    }
+   ]
+  },
+  {
+   "id": "K146",
+   "grupa": "Funkcje, które mają inne programy",
+   "punkt": "notka",
+   "temat": "Eksport do edytora tekstu",
+   "stan": "brak",
+   "plik": null,
+   "brak": "Specbud, FRILO i IDEA dają RTF lub Word",
+   "dlaKogo": [
+    "projektant",
+    "student"
+   ],
+   "ryzyko": "małe",
+   "naklad": "średni",
+   "kolejnosc": "później",
+   "zrodlo": [
+    {
+     "nazwa": "Specbud, Belka Żelbetowa EN",
+     "adres": "https://www.specbud.pl/programy/belka-zelbetowa-en,803",
+     "pewnosc": "sprawdzone"
+    },
+    {
+     "nazwa": "FRILO, podręczniki DLT, DLT+ i BTM+",
+     "adres": "https://www.frilo.eu/wp-content/uploads/EN/Manuals/fl_btm_eng.pdf",
+     "pewnosc": "sprawdzone"
+    },
+    {
+     "nazwa": "IDEA StatiCa Concrete, lista funkcji",
+     "adres": "https://www.ideastatica.com/support-center/idea-statica-concrete-features",
+     "pewnosc": "sprawdzone"
+    }
+   ]
+  },
+  {
+   "id": "K147",
+   "grupa": "Funkcje, które mają inne programy",
+   "punkt": "wiele belek",
+   "temat": "Wiele belek w jednym opracowaniu, pozycje",
+   "stan": "częściowo",
+   "plik": "aplikacja/web/src/api/Projekty.tsx: Projekty",
+   "brak": "Jest lista projektów, brak wspólnej notki i wykazu",
+   "dlaKogo": [
+    "projektant"
+   ],
+   "ryzyko": "małe",
+   "naklad": "średni",
+   "kolejnosc": 14,
+   "zrodlo": [
+    {
+     "nazwa": "Specbud, Belka Żelbetowa EN",
+     "adres": "https://www.specbud.pl/programy/belka-zelbetowa-en,803",
+     "pewnosc": "sprawdzone"
+    }
+   ]
+  },
+  {
+   "id": "K148",
+   "grupa": "Funkcje, które mają inne programy",
+   "punkt": "powiązanie",
+   "temat": "Przekazanie reakcji na słup lub belkę niżej",
+   "stan": "brak",
+   "plik": null,
+   "brak": "Ma je FRILO. Wymaga obwiedni reakcji",
+   "dlaKogo": [
+    "projektant"
+   ],
+   "ryzyko": "średnie",
+   "naklad": "mały",
+   "kolejnosc": 1,
+   "zrodlo": [
+    {
+     "nazwa": "FRILO, podręczniki DLT, DLT+ i BTM+",
+     "adres": "https://www.frilo.eu/wp-content/uploads/EN/Manuals/fl_btm_eng.pdf",
+     "pewnosc": "sprawdzone"
+    }
+   ]
+  },
+  {
+   "id": "K149",
+   "grupa": "Funkcje, które mają inne programy",
+   "punkt": "etapy",
+   "temat": "Etapy budowy i belka zespolona beton-beton",
+   "stan": "brak",
+   "plik": null,
+   "brak": "Ma je IDEA StatiCa",
+   "dlaKogo": [
+    "projektant",
+    "student"
+   ],
+   "ryzyko": "średnie",
+   "naklad": "duży",
+   "kolejnosc": 13,
+   "zrodlo": [
+    {
+     "nazwa": "IDEA StatiCa Concrete, lista funkcji",
+     "adres": "https://www.ideastatica.com/support-center/idea-statica-concrete-features",
+     "pewnosc": "sprawdzone"
+    }
+   ]
+  },
+  {
+   "id": "K150",
+   "grupa": "Funkcje, które mają inne programy",
+   "punkt": "przekroje",
+   "temat": "Dwuteowy, skrzynkowy, kątowy, trapezowy",
+   "stan": "brak",
+   "plik": "pakiety/silnik/src/przekroj/geometria.ts: pasmaPrzekroju",
+   "brak": "W budowie",
+   "dlaKogo": [
+    "projektant",
+    "student"
+   ],
+   "ryzyko": "małe",
+   "naklad": "średni",
+   "kolejnosc": "w toku",
+   "zrodlo": [
+    {
+     "nazwa": "Raport 09 tego projektu",
+     "adres": "research/09-przekroje-belek.md",
+     "pewnosc": "sprawdzone"
+    }
+   ]
+  },
+  {
+   "id": "K151",
+   "grupa": "Funkcje, które mają inne programy",
+   "punkt": "3D",
+   "temat": "Bryła ze zbrojeniem, mapą i cięciem",
+   "stan": "jest",
+   "plik": "aplikacja/web/src/scena/index.tsx: Scena",
+   "brak": null,
+   "dlaKogo": [
+    "student",
+    "projektant"
+   ],
+   "ryzyko": "–",
+   "naklad": "–",
+   "kolejnosc": null,
+   "zrodlo": [
+    {
+     "nazwa": "Specbud, Belka Żelbetowa EN",
+     "adres": "https://www.specbud.pl/programy/belka-zelbetowa-en,803",
+     "pewnosc": "sprawdzone"
+    }
+   ]
+  },
+  {
+   "id": "K152",
+   "grupa": "Funkcje, które mają inne programy",
+   "punkt": "załączniki",
+   "temat": "Załączniki krajowe innych państw",
+   "stan": "brak",
+   "plik": "pakiety/silnik/src/domyslne.ts: PARAMETRY_PL",
+   "brak": "Wartości można zmienić ręcznie",
+   "dlaKogo": [
+    "student"
+   ],
+   "ryzyko": "małe",
+   "naklad": "mały",
+   "kolejnosc": "później",
+   "zrodlo": [
+    {
+     "nazwa": "Specbud, Belka Żelbetowa EN",
+     "adres": "https://www.specbud.pl/programy/belka-zelbetowa-en,803",
+     "pewnosc": "sprawdzone"
+    }
+   ]
+  },
+  {
+   "id": "K153",
+   "grupa": "Funkcje, które mają inne programy",
+   "punkt": "materiały",
+   "temat": "Własny beton i stal",
+   "stan": "brak",
+   "plik": "pakiety/silnik/src/schemat.ts: zProjekt",
+   "brak": "Ma je Specbud",
+   "dlaKogo": [
+    "rzeczoznawca",
+    "student"
+   ],
+   "ryzyko": "średnie",
+   "naklad": "mały",
+   "kolejnosc": 15,
+   "zrodlo": [
+    {
+     "nazwa": "Specbud, Belka Żelbetowa EN",
+     "adres": "https://www.specbud.pl/programy/belka-zelbetowa-en,803",
+     "pewnosc": "sprawdzone"
+    }
+   ]
+  },
+  {
+   "id": "K154",
+   "grupa": "Praca projektanta: od założeń do odbioru",
+   "punkt": "1. założenia",
+   "temat": "Wstępny wymiar belki z rozpiętości",
+   "stan": "brak",
+   "plik": null,
+   "brak": "Reguły L/10 do L/18 są w research/03, ekran ich nie podpowiada",
+   "dlaKogo": [
+    "projektant",
+    "student",
+    "architekt"
+   ],
+   "ryzyko": "małe",
+   "naklad": "mały",
+   "kolejnosc": 14,
+   "zrodlo": [
+    {
+     "nazwa": "Raport 03 tego projektu",
+     "adres": "research/03-obciazenia.md",
+     "pewnosc": "sprawdzone"
+    }
+   ]
+  },
+  {
+   "id": "K155",
+   "grupa": "Praca projektanta: od założeń do odbioru",
+   "punkt": "2. obciążenia",
+   "temat": "Zebranie obciążeń ze stropu",
+   "stan": "brak",
+   "plik": null,
+   "brak": "Patrz 1991-1-1",
+   "dlaKogo": [
+    "projektant",
+    "student"
+   ],
+   "ryzyko": "wysokie",
+   "naklad": "średni",
+   "kolejnosc": 8,
+   "zrodlo": [
+    {
+     "nazwa": "Raport 03 tego projektu",
+     "adres": "research/03-obciazenia.md",
+     "pewnosc": "sprawdzone"
+    }
+   ]
+  },
+  {
+   "id": "K156",
+   "grupa": "Praca projektanta: od założeń do odbioru",
+   "punkt": "3. warianty",
+   "temat": "Porównanie dwóch wersji belki obok siebie",
+   "stan": "brak",
+   "plik": null,
+   "brak": "Jest cofanie, nie ma zestawienia przed i po",
+   "dlaKogo": [
+    "projektant",
+    "student",
+    "architekt"
+   ],
+   "ryzyko": "małe",
+   "naklad": "średni",
+   "kolejnosc": 14,
+   "zrodlo": [
+    {
+     "nazwa": "Raport 04 tego projektu",
+     "adres": "research/04-narzedzia-ui.md",
+     "pewnosc": "sprawdzone"
+    }
+   ]
+  },
+  {
+   "id": "K157",
+   "grupa": "Praca projektanta: od założeń do odbioru",
+   "punkt": "4. optymalizacja",
+   "temat": "Najtańszy przekrój spełniający warunki",
+   "stan": "brak",
+   "plik": null,
+   "brak": "Po doborze zbrojenia i cenach",
+   "dlaKogo": [
+    "projektant"
+   ],
+   "ryzyko": "małe",
+   "naklad": "średni",
+   "kolejnosc": 14,
+   "zrodlo": [
+    {
+     "nazwa": "Raport 04 tego projektu",
+     "adres": "research/04-narzedzia-ui.md",
+     "pewnosc": "sprawdzone"
+    }
+   ]
+  },
+  {
+   "id": "K158",
+   "grupa": "Praca projektanta: od założeń do odbioru",
+   "punkt": "5. koszt i CO₂",
+   "temat": "Koszt oraz ślad węglowy betonu, stali i szalunku",
+   "stan": "brak",
+   "plik": null,
+   "brak": "Ilości wynikają z modelu, brakuje cen i wskaźników z datą i źródłem",
+   "dlaKogo": [
+    "projektant",
+    "architekt"
+   ],
+   "ryzyko": "małe",
+   "naklad": "średni",
+   "kolejnosc": 14,
+   "zrodlo": [
+    {
+     "nazwa": "Praktyka zawodowa, bez otwartego źródła",
+     "adres": null,
+     "pewnosc": "z pamięci"
+    }
+   ]
+  },
+  {
+   "id": "K159",
+   "grupa": "Praca projektanta: od założeń do odbioru",
+   "punkt": "6. architekt",
+   "temat": "Uzgodnienie: wysokość pod belką, otwory, ugięcie",
+   "stan": "brak",
+   "plik": null,
+   "brak": "Brak karty na jedną stronę bez wzorów",
+   "dlaKogo": [
+    "architekt",
+    "projektant"
+   ],
+   "ryzyko": "małe",
+   "naklad": "średni",
+   "kolejnosc": 9,
+   "zrodlo": [
+    {
+     "nazwa": "Praktyka zawodowa, bez otwartego źródła",
+     "adres": null,
+     "pewnosc": "z pamięci"
+    }
+   ]
+  },
+  {
+   "id": "K160",
+   "grupa": "Praca projektanta: od założeń do odbioru",
+   "punkt": "7. weryfikacja",
+   "temat": "Sprawdzenie przez drugą osobę",
+   "stan": "częściowo",
+   "plik": "aplikacja/web/src/notka/index.tsx: Notka",
+   "brak": "Notka jest, brak statusu, uwag i podpisu sprawdzającego",
+   "dlaKogo": [
+    "projektant",
+    "rzeczoznawca"
+   ],
+   "ryzyko": "średnie",
+   "naklad": "średni",
+   "kolejnosc": "później",
+   "zrodlo": [
+    {
+     "nazwa": "Praktyka zawodowa, bez otwartego źródła",
+     "adres": null,
+     "pewnosc": "z pamięci"
+    }
+   ]
+  },
+  {
+   "id": "K161",
+   "grupa": "Praca projektanta: od założeń do odbioru",
+   "punkt": "8. budowa",
+   "temat": "Zamiana prętów na budowie",
+   "stan": "brak",
+   "plik": null,
+   "brak": "Najczęstsze pytanie z budowy: inne średnice o tym samym polu",
+   "dlaKogo": [
+    "wykonawca",
+    "projektant"
+   ],
+   "ryzyko": "średnie",
+   "naklad": "mały",
+   "kolejnosc": 14,
+   "zrodlo": [
+    {
+     "nazwa": "Praktyka zawodowa, bez otwartego źródła",
+     "adres": null,
+     "pewnosc": "z pamięci"
+    }
+   ]
+  },
+  {
+   "id": "K162",
+   "grupa": "Praca projektanta: od założeń do odbioru",
+   "punkt": "8. budowa",
+   "temat": "Rozdeskowanie, przerwy robocze, stemple",
+   "stan": "brak",
+   "plik": null,
+   "brak": "Patrz 3.1.2(6)",
+   "dlaKogo": [
+    "wykonawca",
+    "projektant"
+   ],
+   "ryzyko": "wysokie",
+   "naklad": "średni",
+   "kolejnosc": 7,
+   "zrodlo": [
+    {
+     "nazwa": "EN 1991-1-6:2005",
+     "adres": "https://www.phd.eng.br/wp-content/uploads/2015/12/en.1991.1.6.2005.pdf",
+     "pewnosc": "sprawdzone"
+    }
+   ]
+  },
+  {
+   "id": "K163",
+   "grupa": "Praca projektanta: od założeń do odbioru",
+   "punkt": "9. odbiór",
+   "temat": "Karta kontroli zbrojenia i odchyłki",
+   "stan": "brak",
+   "plik": null,
+   "brak": "Lista: średnice, liczba, otulina, zakłady, strzemiona",
+   "dlaKogo": [
+    "wykonawca",
+    "projektant"
+   ],
+   "ryzyko": "średnie",
+   "naklad": "mały",
+   "kolejnosc": 16,
+   "zrodlo": [
+    {
+     "nazwa": "Praktyka zawodowa, bez otwartego źródła",
+     "adres": null,
+     "pewnosc": "z pamięci"
+    }
+   ]
+  },
+  {
+   "id": "K164",
+   "grupa": "Praca projektanta: od założeń do odbioru",
+   "punkt": "10. istniejąca belka",
+   "temat": "Dopuszczalne obciążenie istniejącej belki",
+   "stan": "częściowo",
+   "plik": "pakiety/silnik/src/analizuj.ts: policzZapas",
+   "brak": "Jest mnożnik wszystkich obciążeń razem z ciężarem. Brak odpowiedzi „ile kN/m² można dołożyć”",
+   "dlaKogo": [
+    "rzeczoznawca"
+   ],
+   "ryzyko": "średnie",
+   "naklad": "mały",
+   "kolejnosc": 15,
+   "zrodlo": [
+    {
+     "nazwa": "Raport 05 tego projektu",
+     "adres": "research/05-glosy-branzy.md",
+     "pewnosc": "sprawdzone"
+    }
+   ]
+  },
+  {
+   "id": "K165",
+   "grupa": "Praca projektanta: od założeń do odbioru",
+   "punkt": "10. istniejąca belka",
+   "temat": "Korozja, ubytek przekroju, odspojona otulina",
+   "stan": "brak",
+   "plik": null,
+   "brak": "Nie da się zmniejszyć pola pręta ani otuliny miejscowo",
+   "dlaKogo": [
+    "rzeczoznawca"
+   ],
+   "ryzyko": "wysokie",
+   "naklad": "średni",
+   "kolejnosc": 15,
+   "zrodlo": [
+    {
+     "nazwa": "A. Pérez Caldentey, prezentacja o EN 1992-1-1:2023, stufib 17.09.2024 (plik pobrany do research/02)",
+     "adres": "research/02-materialy-sgu-nieliniowosc.md",
+     "pewnosc": "sprawdzone"
+    }
+   ]
+  },
+  {
+   "id": "K166",
+   "grupa": "Praca projektanta: od założeń do odbioru",
+   "punkt": "10. istniejąca belka",
+   "temat": "Próbne obciążenie i porównanie z ugięciem",
+   "stan": "brak",
+   "plik": null,
+   "brak": "Próba do zniszczenia ma już potrzebne obliczenia",
+   "dlaKogo": [
+    "rzeczoznawca",
+    "student"
+   ],
+   "ryzyko": "małe",
+   "naklad": "średni",
+   "kolejnosc": 15,
+   "zrodlo": [
+    {
+     "nazwa": "Praktyka zawodowa, bez otwartego źródła",
+     "adres": null,
+     "pewnosc": "z pamięci"
+    }
+   ]
+  },
+  {
+   "id": "K167",
+   "grupa": "Praca projektanta: od założeń do odbioru",
+   "punkt": "11. wzmocnienie",
+   "temat": "Taśmy CFRP, płaszcz żelbetowy, dodatkowe podparcie",
+   "stan": "brak",
+   "plik": null,
+   "brak": "Najpierw stan belki pod obciążeniem, potem nowa warstwa",
+   "dlaKogo": [
+    "rzeczoznawca",
+    "projektant"
+   ],
+   "ryzyko": "średnie",
+   "naklad": "duży",
+   "kolejnosc": 20,
+   "zrodlo": [
+    {
+     "nazwa": "A. Pérez Caldentey, prezentacja o EN 1992-1-1:2023, stufib 17.09.2024 (plik pobrany do research/02)",
+     "adres": "research/02-materialy-sgu-nieliniowosc.md",
+     "pewnosc": "sprawdzone"
+    }
+   ]
+  },
+  {
+   "id": "K168",
+   "grupa": "Student i praca dyplomowa",
+   "punkt": "nauka",
+   "temat": "Obliczenia krok po kroku",
+   "stan": "jest",
+   "plik": "aplikacja/web/src/obliczenia/Slad.tsx: Slad",
+   "brak": null,
+   "dlaKogo": [
+    "student"
+   ],
+   "ryzyko": "–",
+   "naklad": "–",
+   "kolejnosc": null,
+   "zrodlo": [
+    {
+     "nazwa": "Raport 05 tego projektu",
+     "adres": "research/05-glosy-branzy.md",
+     "pewnosc": "sprawdzone"
+    }
+   ]
+  },
+  {
+   "id": "K169",
+   "grupa": "Student i praca dyplomowa",
+   "punkt": "nauka",
+   "temat": "Tryb zadania: policz sam, potem porównaj",
+   "stan": "brak",
+   "plik": null,
+   "brak": "Decyzja 14 z research/05, niewykonana",
+   "dlaKogo": [
+    "student"
+   ],
+   "ryzyko": "małe",
+   "naklad": "średni",
+   "kolejnosc": 19,
+   "zrodlo": [
+    {
+     "nazwa": "Raport 05 tego projektu",
+     "adres": "research/05-glosy-branzy.md",
+     "pewnosc": "sprawdzone"
+    }
+   ]
+  },
+  {
+   "id": "K170",
+   "grupa": "Student i praca dyplomowa",
+   "punkt": "nauka",
+   "temat": "Linie wpływu",
+   "stan": "brak",
+   "plik": "pakiety/silnik/src/statyka/belka.ts: przejazd",
+   "brak": "Obliczenia są, wykresu nie ma",
+   "dlaKogo": [
+    "student"
+   ],
+   "ryzyko": "małe",
+   "naklad": "mały",
+   "kolejnosc": 19,
+   "zrodlo": [
+    {
+     "nazwa": "Praktyka zawodowa, bez otwartego źródła",
+     "adres": null,
+     "pewnosc": "z pamięci"
+    }
+   ]
+  },
+  {
+   "id": "K171",
+   "grupa": "Student i praca dyplomowa",
+   "punkt": "nauka",
+   "temat": "Wykres moment-krzywizna na ekranie",
+   "stan": "częściowo",
+   "plik": "pakiety/silnik/src/nieliniowa/krzywa-mk.ts: krzywaMK",
+   "brak": "Funkcja jest, żaden ekran jej nie pokazuje",
+   "dlaKogo": [
+    "student",
+    "rzeczoznawca"
+   ],
+   "ryzyko": "małe",
+   "naklad": "mały",
+   "kolejnosc": 19,
+   "zrodlo": [
+    {
+     "nazwa": "Uruchomienie silnika, .tmp/14-kompletnosc/skrypty",
+     "adres": ".tmp/14-kompletnosc/skrypty",
+     "pewnosc": "sprawdzone"
+    }
+   ]
+  },
+  {
+   "id": "K172",
+   "grupa": "Student i praca dyplomowa",
+   "punkt": "badanie",
+   "temat": "Próba do zniszczenia na ekranie",
+   "stan": "częściowo",
+   "plik": "aplikacja/web/src/proba/index.tsx: Proba",
+   "brak": "Silnik działa, widok jest pusty (w budowie)",
+   "dlaKogo": [
+    "student"
+   ],
+   "ryzyko": "małe",
+   "naklad": "średni",
+   "kolejnosc": "w toku",
+   "zrodlo": [
+    {
+     "nazwa": "Uruchomienie silnika, .tmp/14-kompletnosc/skrypty",
+     "adres": ".tmp/14-kompletnosc/skrypty",
+     "pewnosc": "sprawdzone"
+    }
+   ]
+  },
+  {
+   "id": "K173",
+   "grupa": "Student i praca dyplomowa",
+   "punkt": "badanie",
+   "temat": "Porównanie z badaniami laboratoryjnymi na ekranie",
+   "stan": "częściowo",
+   "plik": "aplikacja/web/src/sprawdzenie/index.tsx: Sprawdzenie",
+   "brak": "Dane i porównania są w weryfikacja/, widok jest pusty (w budowie)",
+   "dlaKogo": [
+    "student",
+    "rzeczoznawca"
+   ],
+   "ryzyko": "małe",
+   "naklad": "średni",
+   "kolejnosc": "w toku",
+   "zrodlo": [
+    {
+     "nazwa": "Uruchomienie silnika, .tmp/14-kompletnosc/skrypty",
+     "adres": ".tmp/14-kompletnosc/skrypty",
+     "pewnosc": "sprawdzone"
+    }
+   ]
+  },
+  {
+   "id": "K174",
+   "grupa": "Student i praca dyplomowa",
+   "punkt": "badanie",
+   "temat": "Szybki algorytm z eksperymentu",
+   "stan": "częściowo",
+   "plik": "aplikacja/web/src/algorytm/index.tsx: Algorytm",
+   "brak": "Zbiory są, algorytmu i widoku jeszcze nie ma (w budowie)",
+   "dlaKogo": [
+    "student"
+   ],
+   "ryzyko": "małe",
+   "naklad": "średni",
+   "kolejnosc": "w toku",
+   "zrodlo": [
+    {
+     "nazwa": "Uruchomienie silnika, .tmp/14-kompletnosc/skrypty",
+     "adres": ".tmp/14-kompletnosc/skrypty",
+     "pewnosc": "sprawdzone"
+    }
+   ]
+  },
+  {
+   "id": "K175",
+   "grupa": "Student i praca dyplomowa",
+   "punkt": "badanie",
+   "temat": "Badanie parametryczne: jeden parametr, wykres, CSV",
+   "stan": "brak",
+   "plik": null,
+   "brak": "Najkrótsza droga do rozdziału pracy dyplomowej",
+   "dlaKogo": [
+    "student",
+    "projektant"
+   ],
+   "ryzyko": "małe",
+   "naklad": "średni",
+   "kolejnosc": 19,
+   "zrodlo": [
+    {
+     "nazwa": "Praktyka zawodowa, bez otwartego źródła",
+     "adres": null,
+     "pewnosc": "z pamięci"
+    }
+   ]
+  },
+  {
+   "id": "K176",
+   "grupa": "Student i praca dyplomowa",
+   "punkt": "badanie",
+   "temat": "Wpisanie własnej próby laboratoryjnej",
+   "stan": "brak",
+   "plik": "pakiety/silnik/src/materialy.ts: betonZeSredniej",
+   "brak": "Brak pól na f_cm, f_y z rozciągania i zmierzoną krzywą",
+   "dlaKogo": [
+    "student"
+   ],
+   "ryzyko": "małe",
+   "naklad": "średni",
+   "kolejnosc": 15,
+   "zrodlo": [
+    {
+     "nazwa": "Raport 06 tego projektu",
+     "adres": "research/06-badania-laboratoryjne.md",
+     "pewnosc": "sprawdzone"
+    }
+   ]
+  },
+  {
+   "id": "K177",
+   "grupa": "Student i praca dyplomowa",
+   "punkt": "badanie",
+   "temat": "Generator zestawu belek",
+   "stan": "jest",
+   "plik": "aplikacja/serwer/src/zestawy.ts",
+   "brak": null,
+   "dlaKogo": [
+    "student"
+   ],
+   "ryzyko": "–",
+   "naklad": "–",
+   "kolejnosc": null,
+   "zrodlo": [
+    {
+     "nazwa": "Raport 07 tego projektu",
+     "adres": "research/07-algorytm-uproszczony.md",
+     "pewnosc": "sprawdzone"
+    }
+   ]
+  },
+  {
+   "id": "K178",
+   "grupa": "Student i praca dyplomowa",
+   "punkt": "badanie",
+   "temat": "Powtarzalność: wersja silnika i skrót danych w wyniku",
+   "stan": "brak",
+   "plik": null,
+   "brak": "Bez tego nie da się po roku odtworzyć liczby z pracy",
+   "dlaKogo": [
+    "student",
+    "rzeczoznawca"
+   ],
+   "ryzyko": "średnie",
+   "naklad": "mały",
+   "kolejnosc": 19,
+   "zrodlo": [
+    {
+     "nazwa": "Praktyka zawodowa, bez otwartego źródła",
+     "adres": null,
+     "pewnosc": "z pamięci"
+    }
+   ]
+  },
+  {
+   "id": "K179",
+   "grupa": "Student i praca dyplomowa",
+   "punkt": "badanie",
+   "temat": "Wykres jako plik SVG lub PNG do pracy",
+   "stan": "brak",
+   "plik": null,
+   "brak": "Jest tylko CSV wartości wzdłuż belki",
+   "dlaKogo": [
+    "student"
+   ],
+   "ryzyko": "małe",
+   "naklad": "mały",
+   "kolejnosc": 19,
+   "zrodlo": [
+    {
+     "nazwa": "Praktyka zawodowa, bez otwartego źródła",
+     "adres": null,
+     "pewnosc": "z pamięci"
+    }
+   ]
+  },
+  {
+   "id": "K180",
+   "grupa": "Student i praca dyplomowa",
+   "punkt": "badanie",
+   "temat": "Porównanie z PN-B-03264 i drugą generacją",
+   "stan": "brak",
+   "plik": null,
+   "brak": "Częsty rozdział prac, wymaga tekstów norm",
+   "dlaKogo": [
+    "student",
+    "rzeczoznawca"
+   ],
+   "ryzyko": "małe",
+   "naklad": "duży",
+   "kolejnosc": "później",
+   "zrodlo": [
+    {
+     "nazwa": "Praktyka zawodowa, bez otwartego źródła",
+     "adres": null,
+     "pewnosc": "z pamięci"
+    }
+   ]
+  }
+ ],
+ "najwazniejsze": [
+  {
+   "nr": 1,
+   "nazwa": "Obwiednia reakcji i unoszenia",
+   "dlaczego": "Reakcja 33 kN zamiast 99 kN trafi na słup, a oderwanie belki siłą 27 kN przechodzi bez słowa.",
+   "pierwszyKrok": "Policzyć minimum i maksimum reakcji z tych samych przypadków co obwiednia V.",
+   "naklad": "mały",
+   "punkty": [
+    "5.3.2.2(3); EN 1990 6.4.3",
+    "powiązanie"
+   ],
+   "zrodlo": [
+    {
+     "nazwa": "Uruchomienie silnika, .tmp/14-kompletnosc/skrypty",
+     "adres": ".tmp/14-kompletnosc/skrypty",
+     "pewnosc": "sprawdzone"
+    },
+    {
+     "nazwa": "FRILO, podręczniki DLT, DLT+ i BTM+",
+     "adres": "https://www.frilo.eu/wp-content/uploads/EN/Manuals/fl_btm_eng.pdf",
+     "pewnosc": "sprawdzone"
+    },
+    {
+     "nazwa": "EN 1992-1-1:2004 z AC, tekst angielski",
+     "adres": "https://www.phd.eng.br/wp-content/uploads/2015/12/en.1992.1.1.2004.pdf",
+     "pewnosc": "sprawdzone"
+    }
+   ]
+  },
+  {
+   "nr": 2,
+   "nazwa": "Zakotwienie prętów górnych w utwierdzeniu",
+   "dlaczego": "Wspornik balkonowy trzyma się tylko na tych prętach, a program uznaje pręt ucięty w licu ściany za zakotwiony.",
+   "pierwszyKrok": "Pokazać wymagane l_bd w ścianie i zapytać, ile pręt tam wchodzi.",
+   "naklad": "mały",
+   "punkty": [
+    "8.4, 9.2.1.2"
+   ],
+   "zrodlo": [
+    {
+     "nazwa": "Uruchomienie silnika, .tmp/14-kompletnosc/skrypty",
+     "adres": ".tmp/14-kompletnosc/skrypty",
+     "pewnosc": "sprawdzone"
+    },
+    {
+     "nazwa": "EN 1992-1-1:2004 z AC, tekst angielski",
+     "adres": "https://www.phd.eng.br/wp-content/uploads/2015/12/en.1992.1.1.2004.pdf",
+     "pewnosc": "sprawdzone"
+    }
+   ]
+  },
+  {
+   "nr": 3,
+   "nazwa": "Użytkowalność w najgorszym układzie obciążeń",
+   "dlaczego": "Rysy i ugięcie belki ciągłej są zaniżone w wielu przęsłach, więc liczba na ekranie i w notce jest nieprawdziwa, nawet gdy werdykt się nie zmienia.",
+   "pierwszyKrok": "Dla każdego przęsła i każdej podpory wybrać własny układ, tak jak robi to już obwiednia nośności.",
+   "naklad": "średni",
+   "punkty": [
+    "5.1.3"
+   ],
+   "zrodlo": [
+    {
+     "nazwa": "Uruchomienie silnika, .tmp/14-kompletnosc/skrypty",
+     "adres": ".tmp/14-kompletnosc/skrypty",
+     "pewnosc": "sprawdzone"
+    },
+    {
+     "nazwa": "EN 1992-1-1:2004 z AC, tekst angielski",
+     "adres": "https://www.phd.eng.br/wp-content/uploads/2015/12/en.1992.1.1.2004.pdf",
+     "pewnosc": "sprawdzone"
+    }
+   ]
+  },
+  {
+   "nr": 4,
+   "nazwa": "Odmowa dla tarczy (L < 3h)",
+   "dlaczego": "Dla krótkiego i wysokiego elementu wzory belkowe nie obowiązują, a dziś dają zielony wynik z 81% zapasu.",
+   "pierwszyKrok": "Ostrzeżenie zamiast werdyktu, z odesłaniem do kratownicy z Badania 13.",
+   "naklad": "mały",
+   "punkty": [
+    "5.3.1(3)"
+   ],
+   "zrodlo": [
+    {
+     "nazwa": "Uruchomienie silnika, .tmp/14-kompletnosc/skrypty",
+     "adres": ".tmp/14-kompletnosc/skrypty",
+     "pewnosc": "sprawdzone"
+    },
+    {
+     "nazwa": "EN 1992-1-1:2004 z AC, tekst angielski",
+     "adres": "https://www.phd.eng.br/wp-content/uploads/2015/12/en.1992.1.1.2004.pdf",
+     "pewnosc": "sprawdzone"
+    }
+   ]
+  },
+  {
+   "nr": 5,
+   "nazwa": "Pręty górne przy podporze i w narożach strzemion",
+   "dlaczego": "Norma żąda górą nośności na 15% momentu z przęsła, a belka bez prętów górnych ma dziś komplet zielonych pól.",
+   "pierwszyKrok": "Dwa warunki konstrukcyjne w sgn/konstrukcja.ts.",
+   "naklad": "mały",
+   "punkty": [
+    "9.2.1.2(1)"
+   ],
+   "zrodlo": [
+    {
+     "nazwa": "Uruchomienie silnika, .tmp/14-kompletnosc/skrypty",
+     "adres": ".tmp/14-kompletnosc/skrypty",
+     "pewnosc": "sprawdzone"
+    },
+    {
+     "nazwa": "EN 1992-1-1:2004 z AC, tekst angielski",
+     "adres": "https://www.phd.eng.br/wp-content/uploads/2015/12/en.1992.1.1.2004.pdf",
+     "pewnosc": "sprawdzone"
+    }
+   ]
+  },
+  {
+   "nr": 6,
+   "nazwa": "Belka oparta na belce i obciążenie od dołu",
+   "dlaczego": "Bez strzemion podwieszających dolna część belki może się oderwać, a program nie wie, że takie obciążenie istnieje.",
+   "pierwszyKrok": "Pole „przyłożone od dołu” przy obciążeniu i rodzaj podpory „na belce”.",
+   "naklad": "mały",
+   "punkty": [
+    "6.2.1(9)",
+    "9.2.5"
+   ],
+   "zrodlo": [
+    {
+     "nazwa": "EN 1992-1-1:2004 z AC, tekst angielski",
+     "adres": "https://www.phd.eng.br/wp-content/uploads/2015/12/en.1992.1.1.2004.pdf",
+     "pewnosc": "sprawdzone"
+    },
+    {
+     "nazwa": "Specbud, Belka Żelbetowa EN",
+     "adres": "https://www.specbud.pl/programy/belka-zelbetowa-en,803",
+     "pewnosc": "sprawdzone"
+    }
+   ]
+  },
+  {
+   "nr": 7,
+   "nazwa": "Młody beton i faza budowy",
+   "dlaczego": "Po 3 dniach beton ma około 60% wytrzymałości, a wpisanie wieku 3 dni nie zmienia dziś nośności.",
+   "pierwszyKrok": "Wytrzymałość z (3.1) i (3.2), stan „montaż” z obciążeniem od szalunku i transportu.",
+   "naklad": "średni",
+   "punkty": [
+    "3.1.2(6), (3.1), (3.2)",
+    "3.1.4, zał. B",
+    "10.2, 5.9(1)",
+    "3.2",
+    "1991-1-6, 4.11",
+    "8. budowa"
+   ],
+   "zrodlo": [
+    {
+     "nazwa": "Uruchomienie silnika, .tmp/14-kompletnosc/skrypty",
+     "adres": ".tmp/14-kompletnosc/skrypty",
+     "pewnosc": "sprawdzone"
+    },
+    {
+     "nazwa": "EN 1991-1-6:2005",
+     "adres": "https://www.phd.eng.br/wp-content/uploads/2015/12/en.1991.1.6.2005.pdf",
+     "pewnosc": "sprawdzone"
+    },
+    {
+     "nazwa": "EN 1992-1-1:2004 z AC, tekst angielski",
+     "adres": "https://www.phd.eng.br/wp-content/uploads/2015/12/en.1992.1.1.2004.pdf",
+     "pewnosc": "sprawdzone"
+    },
+    {
+     "nazwa": "EN 1990:2002 z A1:2005",
+     "adres": "https://www.phd.eng.br/wp-content/uploads/2015/12/en.1990.2002.pdf",
+     "pewnosc": "sprawdzone"
+    }
+   ]
+  },
+  {
+   "nr": 8,
+   "nazwa": "Zebranie obciążeń z powierzchni",
+   "dlaczego": "To pierwszy krok każdego projektu i pomyłki z niego nie wykryje żadne dalsze sprawdzenie.",
+   "pierwszyKrok": "Lista warstw razy szerokość pasma, q_k z kategorii, ścianki działowe. Dane są już w research/dane/obciazenia.json.",
+   "naklad": "średni",
+   "punkty": [
+    "5.3.2.2(1)",
+    "1991-1-1, zał. A",
+    "1991-1-1, 6.2, 6.3",
+    "1991-1-1, 6.3.1.2",
+    "1991-1-1, 6.3.1.2(8)",
+    "1991-1-1, 6.3.1.2(10)",
+    "2. obciążenia"
+   ],
+   "zrodlo": [
+    {
+     "nazwa": "Raport 03 tego projektu",
+     "adres": "research/03-obciazenia.md",
+     "pewnosc": "sprawdzone"
+    },
+    {
+     "nazwa": "EN 1991-1-1:2002",
+     "adres": "https://www.phd.eng.br/wp-content/uploads/2015/12/en.1991.1.1.2002.pdf",
+     "pewnosc": "sprawdzone"
+    },
+    {
+     "nazwa": "EN 1992-1-1:2004 z AC, tekst angielski",
+     "adres": "https://www.phd.eng.br/wp-content/uploads/2015/12/en.1992.1.1.2004.pdf",
+     "pewnosc": "sprawdzone"
+    },
+    {
+     "nazwa": "Specbud, Belka Żelbetowa EN",
+     "adres": "https://www.specbud.pl/programy/belka-zelbetowa-en,803",
+     "pewnosc": "sprawdzone"
+    }
+   ]
+  },
+  {
+   "nr": 9,
+   "nazwa": "Przyrost ugięcia i strzałka odwrotna",
+   "dlaczego": "Ponad połowa próbnych belek uznanych za dobre (24 z 44) przekracza L/500, od którego pękają ścianki.",
+   "pierwszyKrok": "Rozdzielić ugięcie na część przed i po wykonaniu ścianek, dodać pole strzałki.",
+   "naklad": "średni",
+   "punkty": [
+    "7.4.1(5); EN 1990 A1.4.3(3)",
+    "7.4.1(4); EN 1990 A1.4.3",
+    "projekt techniczny § 23 pkt 1",
+    "6. architekt"
+   ],
+   "zrodlo": [
+    {
+     "nazwa": "SCIA Engineer 22.1, Advanced Concept Training Concrete",
+     "adres": "https://eu-1.cdn77-storage.com/scia-supportstore/support/sciaengineer/manuals/MAN%20[Eng]%20SCIA22.1%20-%20Advanced%20Concept%20Training%20Concrete.pdf",
+     "pewnosc": "sprawdzone"
+    },
+    {
+     "nazwa": "Uruchomienie silnika, .tmp/14-kompletnosc/skrypty",
+     "adres": ".tmp/14-kompletnosc/skrypty",
+     "pewnosc": "sprawdzone"
+    },
+    {
+     "nazwa": "Zakres i forma projektu budowlanego, Dz.U. 2022 poz. 1679, tekst ze zmianami od 19.05.2026",
+     "adres": "https://kursy.ipbp.pl/wp-content/uploads/2026/05/Rozp-szczegolowy-zakres-i-forma-PB-zmiany-od-19-maja-2026.pdf",
+     "pewnosc": "sprawdzone"
+    },
+    {
+     "nazwa": "Praktyka zawodowa, bez otwartego źródła",
+     "adres": null,
+     "pewnosc": "z pamięci"
+    },
+    {
+     "nazwa": "EN 1992-1-1:2004 z AC, tekst angielski",
+     "adres": "https://www.phd.eng.br/wp-content/uploads/2015/12/en.1992.1.1.2004.pdf",
+     "pewnosc": "sprawdzone"
+    }
+   ]
+  },
+  {
+   "nr": 10,
+   "nazwa": "Zakłady prętów i długość handlowa",
+   "dlaczego": "Pręta 18 m zwykle nie da się kupić, a zakład zrobiony na budowie w złym miejscu osłabia belkę.",
+   "pierwszyKrok": "Ostrzeżenie powyżej 12 m, miejsce i długość zakładu, warunki 8.7.2 do 8.7.4.",
+   "naklad": "średni",
+   "punkty": [
+    "8.7"
+   ],
+   "zrodlo": [
+    {
+     "nazwa": "Uruchomienie silnika, .tmp/14-kompletnosc/skrypty",
+     "adres": ".tmp/14-kompletnosc/skrypty",
+     "pewnosc": "sprawdzone"
+    },
+    {
+     "nazwa": "EN 1992-1-1:2004 z AC, tekst angielski",
+     "adres": "https://www.phd.eng.br/wp-content/uploads/2015/12/en.1992.1.1.2004.pdf",
+     "pewnosc": "sprawdzone"
+    }
+   ]
+  },
+  {
+   "nr": 11,
+   "nazwa": "Trwałość: XF, XA, klasa betonu, 100 lat",
+   "dlaczego": "Garaż, balkon i most mają mróz i sól, a program nie pozwala wybrać mrozu i przyjmuje C20/25 w klasie XD3.",
+   "pierwszyKrok": "Dopisać klasy, tablicę E.1N i okres użytkowania.",
+   "naklad": "mały",
+   "punkty": [
+    "2.1.3; EN 1990 2.3",
+    "4.2, tabl. 4.1",
+    "4.4.1",
+    "zał. E, tabl. E.1N"
+   ],
+   "zrodlo": [
+    {
+     "nazwa": "Uruchomienie silnika, .tmp/14-kompletnosc/skrypty",
+     "adres": ".tmp/14-kompletnosc/skrypty",
+     "pewnosc": "sprawdzone"
+    },
+    {
+     "nazwa": "EN 1992-1-1:2004 z AC, tekst angielski",
+     "adres": "https://www.phd.eng.br/wp-content/uploads/2015/12/en.1992.1.1.2004.pdf",
+     "pewnosc": "sprawdzone"
+    }
+   ]
+  },
+  {
+   "nr": 12,
+   "nazwa": "Ściągi i stal klasy C",
+   "dlaczego": "Przepisy żądają, by lokalne uszkodzenie nie zawaliło budynku, a belka jest zwykle głównym ściągiem.",
+   "pierwszyKrok": "Siła ściągu z 9.10 lub A.5, porównanie z ciągłymi prętami, uwaga o klasie C.",
+   "naklad": "średni",
+   "punkty": [
+    "3.2.2(3), NA.2.4",
+    "9.10; EN 1991-1-7 A.5",
+    "WT § 214 pkt 4"
+   ],
+   "zrodlo": [
+    {
+     "nazwa": "Uruchomienie silnika, .tmp/14-kompletnosc/skrypty",
+     "adres": ".tmp/14-kompletnosc/skrypty",
+     "pewnosc": "sprawdzone"
+    },
+    {
+     "nazwa": "Warunki techniczne, Dz.U. 2026 poz. 1579",
+     "adres": "https://dziennikustaw.gov.pl/D2026000157901.pdf",
+     "pewnosc": "sprawdzone"
+    },
+    {
+     "nazwa": "EN 1991-1-7:2006",
+     "adres": "https://www.phd.eng.br/wp-content/uploads/2015/12/en.1991.1.7.2006.pdf",
+     "pewnosc": "sprawdzone"
+    },
+    {
+     "nazwa": "EN 1992-1-1:2004 z AC, tekst angielski",
+     "adres": "https://www.phd.eng.br/wp-content/uploads/2015/12/en.1992.1.1.2004.pdf",
+     "pewnosc": "sprawdzone"
+    },
+    {
+     "nazwa": "PN-EN 1992-1-1:2008/Ap3:2018-08, załącznik krajowy",
+     "adres": "https://sklep.pkn.pl/fileuploader/download/download/?d=0&fileId=7859",
+     "pewnosc": "sprawdzone"
+    }
+   ]
+  },
+  {
+   "nr": 13,
+   "nazwa": "Styk betonów układanych w różnym czasie",
+   "dlaczego": "Belka prefabrykowana z nadbetonem bez zszycia pracuje jak dwie osobne belki, a program liczy jedną.",
+   "pierwszyKrok": "Warunek 6.2.5 z wyborem szorstkości, potem etapy.",
+   "naklad": "średni",
+   "punkty": [
+    "6.2.5",
+    "etapy"
+   ],
+   "zrodlo": [
+    {
+     "nazwa": "IDEA StatiCa Concrete, lista funkcji",
+     "adres": "https://www.ideastatica.com/support-center/idea-statica-concrete-features",
+     "pewnosc": "sprawdzone"
+    },
+    {
+     "nazwa": "FRILO, podręczniki DLT, DLT+ i BTM+",
+     "adres": "https://www.frilo.eu/wp-content/uploads/EN/Manuals/fl_btm_eng.pdf",
+     "pewnosc": "sprawdzone"
+    },
+    {
+     "nazwa": "EN 1992-1-1:2004 z AC, tekst angielski",
+     "adres": "https://www.phd.eng.br/wp-content/uploads/2015/12/en.1992.1.1.2004.pdf",
+     "pewnosc": "sprawdzone"
+    }
+   ]
+  },
+  {
+   "nr": 14,
+   "nazwa": "Dobór zbrojenia i porównanie wariantów",
+   "dlaczego": "Bez tego projektant i tak otworzy drugi program, bo dobór ma większość porównywanych polskich programów.",
+   "pierwszyKrok": "dobor.ts z trzema propozycjami, obok siebie: stal, wykorzystanie, koszt, CO₂.",
+   "naklad": "średni",
+   "punkty": [
+    "dobór",
+    "wiele belek",
+    "1. założenia",
+    "3. warianty",
+    "4. optymalizacja",
+    "5. koszt i CO₂",
+    "8. budowa"
+   ],
+   "zrodlo": [
+    {
+     "nazwa": "SCIA Engineer 22.1, Advanced Concept Training Concrete",
+     "adres": "https://eu-1.cdn77-storage.com/scia-supportstore/support/sciaengineer/manuals/MAN%20[Eng]%20SCIA22.1%20-%20Advanced%20Concept%20Training%20Concrete.pdf",
+     "pewnosc": "sprawdzone"
+    },
+    {
+     "nazwa": "Cadsis, RM-Win i RM-Zelb",
+     "adres": "http://www.cadsis.com.pl/produkty/opis/rm-win",
+     "pewnosc": "sprawdzone"
+    },
+    {
+     "nazwa": "Praktyka zawodowa, bez otwartego źródła",
+     "adres": null,
+     "pewnosc": "z pamięci"
+    },
+    {
+     "nazwa": "INTERsoft, Konstruktor: Belka żelbetowa Eurokod",
+     "adres": "https://www.intersoft.pl/cad/index.php?kup-program-cad=konstruktor-belka-zelbetowa-eurokod-pn-en",
+     "pewnosc": "sprawdzone"
+    },
+    {
+     "nazwa": "Raport 04 tego projektu",
+     "adres": "research/04-narzedzia-ui.md",
+     "pewnosc": "sprawdzone"
+    },
+    {
+     "nazwa": "Raport 03 tego projektu",
+     "adres": "research/03-obciazenia.md",
+     "pewnosc": "sprawdzone"
+    },
+    {
+     "nazwa": "Specbud, Belka Żelbetowa EN",
+     "adres": "https://www.specbud.pl/programy/belka-zelbetowa-en,803",
+     "pewnosc": "sprawdzone"
+    }
+   ]
+  },
+  {
+   "nr": 15,
+   "nazwa": "Tryb istniejącej belki",
+   "dlaczego": "Rzeczoznawca pyta, ile belka uniesie po korozji i z betonem z odwiertu, a program zna tylko klasy i nowe pręty.",
+   "pierwszyKrok": "Pola na f_c, f_y i ubytek pręta oraz wynik „ile kN/m² można dołożyć”.",
+   "naklad": "średni",
+   "punkty": [
+    "3.1.2; PN-EN 13791",
+    "3.2.2",
+    "zał. A",
+    "projekt techniczny § 23 pkt 1",
+    "materiały",
+    "10. istniejąca belka",
+    "10. istniejąca belka",
+    "10. istniejąca belka",
+    "badanie"
+   ],
+   "zrodlo": [
+    {
+     "nazwa": "Uruchomienie silnika, .tmp/14-kompletnosc/skrypty",
+     "adres": ".tmp/14-kompletnosc/skrypty",
+     "pewnosc": "sprawdzone"
+    },
+    {
+     "nazwa": "Zakres i forma projektu budowlanego, Dz.U. 2022 poz. 1679, tekst ze zmianami od 19.05.2026",
+     "adres": "https://kursy.ipbp.pl/wp-content/uploads/2026/05/Rozp-szczegolowy-zakres-i-forma-PB-zmiany-od-19-maja-2026.pdf",
+     "pewnosc": "sprawdzone"
+    },
+    {
+     "nazwa": "Praktyka zawodowa, bez otwartego źródła",
+     "adres": null,
+     "pewnosc": "z pamięci"
+    },
+    {
+     "nazwa": "Raport 05 tego projektu",
+     "adres": "research/05-glosy-branzy.md",
+     "pewnosc": "sprawdzone"
+    },
+    {
+     "nazwa": "Raport 06 tego projektu",
+     "adres": "research/06-badania-laboratoryjne.md",
+     "pewnosc": "sprawdzone"
+    },
+    {
+     "nazwa": "A. Pérez Caldentey, prezentacja o EN 1992-1-1:2023, stufib 17.09.2024 (plik pobrany do research/02)",
+     "adres": "research/02-materialy-sgu-nieliniowosc.md",
+     "pewnosc": "sprawdzone"
+    },
+    {
+     "nazwa": "EN 1992-1-1:2004 z AC, tekst angielski",
+     "adres": "https://www.phd.eng.br/wp-content/uploads/2015/12/en.1992.1.1.2004.pdf",
+     "pewnosc": "sprawdzone"
+    },
+    {
+     "nazwa": "Specbud, Belka Żelbetowa EN",
+     "adres": "https://www.specbud.pl/programy/belka-zelbetowa-en,803",
+     "pewnosc": "sprawdzone"
+    }
+   ]
+  },
+  {
+   "nr": 16,
+   "nazwa": "Rysunek zbrojenia z gięciem prętów",
+   "dlaczego": "Wynik obliczeń trafia na budowę dopiero jako rysunek, a bez średnic gięcia i haków nie da się wykonać prętów.",
+   "pierwszyKrok": "Widok, przekroje i pręty wyjęte w skali, PDF i DXF, razem z wykazem z Badania 13.",
+   "naklad": "duży",
+   "punkty": [
+    "8.3",
+    "8.5",
+    "projekt techniczny § 24",
+    "rysunek",
+    "9. odbiór"
+   ],
+   "zrodlo": [
+    {
+     "nazwa": "Zakres i forma projektu budowlanego, Dz.U. 2022 poz. 1679, tekst ze zmianami od 19.05.2026",
+     "adres": "https://kursy.ipbp.pl/wp-content/uploads/2026/05/Rozp-szczegolowy-zakres-i-forma-PB-zmiany-od-19-maja-2026.pdf",
+     "pewnosc": "sprawdzone"
+    },
+    {
+     "nazwa": "Praktyka zawodowa, bez otwartego źródła",
+     "adres": null,
+     "pewnosc": "z pamięci"
+    },
+    {
+     "nazwa": "INTERsoft, Konstruktor: Belka żelbetowa Eurokod",
+     "adres": "https://www.intersoft.pl/cad/index.php?kup-program-cad=konstruktor-belka-zelbetowa-eurokod-pn-en",
+     "pewnosc": "sprawdzone"
+    },
+    {
+     "nazwa": "FRILO, podręczniki DLT, DLT+ i BTM+",
+     "adres": "https://www.frilo.eu/wp-content/uploads/EN/Manuals/fl_btm_eng.pdf",
+     "pewnosc": "sprawdzone"
+    },
+    {
+     "nazwa": "EN 1992-1-1:2004 z AC, tekst angielski",
+     "adres": "https://www.phd.eng.br/wp-content/uploads/2015/12/en.1992.1.1.2004.pdf",
+     "pewnosc": "sprawdzone"
+    },
+    {
+     "nazwa": "Specbud, Belka Żelbetowa EN",
+     "adres": "https://www.specbud.pl/programy/belka-zelbetowa-en,803",
+     "pewnosc": "sprawdzone"
+    }
+   ]
+  },
+  {
+   "nr": 17,
+   "nazwa": "Pręty boczne od h = 1000 i siatka przy ø > 32",
+   "dlaczego": "Wysoka belka pęka szeroko w połowie wysokości, gdzie program rysy nie liczy.",
+   "pierwszyKrok": "Dwa warunki konstrukcyjne: 7.3.3(3) i J.1.",
+   "naklad": "mały",
+   "punkty": [
+    "7.3.3(3)",
+    "8.8, 9.2.4, zał. J.1"
+   ],
+   "zrodlo": [
+    {
+     "nazwa": "Uruchomienie silnika, .tmp/14-kompletnosc/skrypty",
+     "adres": ".tmp/14-kompletnosc/skrypty",
+     "pewnosc": "sprawdzone"
+    },
+    {
+     "nazwa": "EN 1992-1-1:2004 z AC, tekst angielski",
+     "adres": "https://www.phd.eng.br/wp-content/uploads/2015/12/en.1992.1.1.2004.pdf",
+     "pewnosc": "sprawdzone"
+    }
+   ]
+  },
+  {
+   "nr": 18,
+   "nazwa": "Zmienna wysokość, przeguby, podpory sprężyste",
+   "dlaczego": "Wuty, dźwigary dwuspadowe, belki Gerbera i ławy nie dają się dziś w ogóle wprowadzić.",
+   "pierwszyKrok": "Najpierw podpora sprężysta i przegub (tylko statyka), potem przekrój zmienny.",
+   "naklad": "duży",
+   "punkty": [
+    "2.6; zał. G",
+    "5.4",
+    "6.2.1(6)"
+   ],
+   "zrodlo": [
+    {
+     "nazwa": "FRILO, podręczniki DLT, DLT+ i BTM+",
+     "adres": "https://www.frilo.eu/wp-content/uploads/EN/Manuals/fl_btm_eng.pdf",
+     "pewnosc": "sprawdzone"
+    },
+    {
+     "nazwa": "Cadsis, RM-Win i RM-Zelb",
+     "adres": "http://www.cadsis.com.pl/produkty/opis/rm-win",
+     "pewnosc": "sprawdzone"
+    },
+    {
+     "nazwa": "EN 1992-1-1:2004 z AC, tekst angielski",
+     "adres": "https://www.phd.eng.br/wp-content/uploads/2015/12/en.1992.1.1.2004.pdf",
+     "pewnosc": "sprawdzone"
+    }
+   ]
+  },
+  {
+   "nr": 19,
+   "nazwa": "Badanie parametryczne i zadania",
+   "dlaczego": "Student dostaje wykres zależności jednym poleceniem zamiast stu ręcznych prób, a wynik da się powtórzyć.",
+   "pierwszyKrok": "Suwak jednego parametru, wykres, CSV i SVG, wersja silnika w pliku.",
+   "naklad": "średni",
+   "punkty": [
+    "zał. C",
+    "zał. D",
+    "nauka",
+    "nauka",
+    "nauka",
+    "badanie",
+    "badanie",
+    "badanie"
+   ],
+   "zrodlo": [
+    {
+     "nazwa": "Uruchomienie silnika, .tmp/14-kompletnosc/skrypty",
+     "adres": ".tmp/14-kompletnosc/skrypty",
+     "pewnosc": "sprawdzone"
+    },
+    {
+     "nazwa": "Raport 05 tego projektu",
+     "adres": "research/05-glosy-branzy.md",
+     "pewnosc": "sprawdzone"
+    },
+    {
+     "nazwa": "Praktyka zawodowa, bez otwartego źródła",
+     "adres": null,
+     "pewnosc": "z pamięci"
+    },
+    {
+     "nazwa": "EN 1990:2002 z A1:2005",
+     "adres": "https://www.phd.eng.br/wp-content/uploads/2015/12/en.1990.2002.pdf",
+     "pewnosc": "sprawdzone"
+    }
+   ]
+  },
+  {
+   "nr": 20,
+   "nazwa": "Wzmocnienie belki",
+   "dlaczego": "To naturalny koniec oceny istniejącej belki, ale źle policzone jest groźniejsze niż żadne.",
+   "pierwszyKrok": "Po punkcie 15: dodatkowe podparcie i płaszcz, dopiero potem taśmy CFRP.",
+   "naklad": "duży",
+   "punkty": [
+    "11. wzmocnienie"
+   ],
+   "zrodlo": [
+    {
+     "nazwa": "A. Pérez Caldentey, prezentacja o EN 1992-1-1:2023, stufib 17.09.2024 (plik pobrany do research/02)",
+     "adres": "research/02-materialy-sgu-nieliniowosc.md",
+     "pewnosc": "sprawdzone"
+    }
+   ]
+  }
+ ],
+ "uproszczenia": [
+  {
+   "co": "Reakcje i uwaga o unoszeniu",
+   "dzis": "Cztery te same układy co wykresy",
+   "powinno": "Obwiednia reakcji",
+   "kierunekBledu": "niebezpieczny",
+   "plik": "pakiety/silnik/src/analizuj.ts: policzStany",
+   "zrodlo": [
+    {
+     "nazwa": "Uruchomienie silnika, .tmp/14-kompletnosc/skrypty",
+     "adres": ".tmp/14-kompletnosc/skrypty",
+     "pewnosc": "sprawdzone"
+    }
+   ]
+  },
+  {
+   "co": "Koniec pręta na końcu belki",
+   "dzis": "Zawsze w pełni zakotwiony",
+   "powinno": "Dla przegubu sprawdzane osobno, dla utwierdzenia trzeba dodać",
+   "kierunekBledu": "niebezpieczny przy wsporniku",
+   "plik": "pakiety/silnik/src/sgn/zginanie.ts: udzialZakotwienia",
+   "zrodlo": [
+    {
+     "nazwa": "Uruchomienie silnika, .tmp/14-kompletnosc/skrypty",
+     "adres": ".tmp/14-kompletnosc/skrypty",
+     "pewnosc": "sprawdzone"
+    }
+   ]
+  },
+  {
+   "co": "Rysy, naprężenia i ugięcie",
+   "dzis": "Jeden układ obciążeń z największym |M| na całej belce",
+   "powinno": "Osobny najgorszy układ dla każdego przęsła i podpory",
+   "kierunekBledu": "wartości za małe: ugięcie do 92%, rysa do 21%",
+   "plik": "pakiety/silnik/src/statyka/kombinacje.ts: wspolczynnikiStanu",
+   "zrodlo": [
+    {
+     "nazwa": "Uruchomienie silnika, .tmp/14-kompletnosc/skrypty",
+     "adres": ".tmp/14-kompletnosc/skrypty",
+     "pewnosc": "sprawdzone"
+    }
+   ]
+  },
+  {
+   "co": "Wiek betonu",
+   "dzis": "Wpływa tylko na pełzanie",
+   "powinno": "Także na wytrzymałość i moduł",
+   "kierunekBledu": "niebezpieczny przed 28. dniem",
+   "plik": "pakiety/silnik/src/sgu/reologia.ts: dlugotrwale",
+   "zrodlo": [
+    {
+     "nazwa": "Uruchomienie silnika, .tmp/14-kompletnosc/skrypty",
+     "adres": ".tmp/14-kompletnosc/skrypty",
+     "pewnosc": "sprawdzone"
+    }
+   ]
+  },
+  {
+   "co": "Moduł betonu",
+   "dzis": "Zawsze jak dla kruszywa kwarcytowego",
+   "powinno": "Poprawka na kruszywo, 3.1.3(2)",
+   "kierunekBledu": "ugięcie za małe przy wapieniu i piaskowcu",
+   "plik": "pakiety/silnik/src/materialy.ts: wlasnosciBetonu",
+   "zrodlo": [
+    {
+     "nazwa": "Uruchomienie silnika, .tmp/14-kompletnosc/skrypty",
+     "adres": ".tmp/14-kompletnosc/skrypty",
+     "pewnosc": "sprawdzone"
+    }
+   ]
+  },
+  {
+   "co": "Historia obciążenia",
+   "dzis": "Wszystko działa od jednego dnia t₀",
+   "powinno": "Ciężar po rozdeskowaniu, warstwy i ścianki później",
+   "kierunekBledu": "zależy od przypadku, brak przyrostu ugięcia",
+   "plik": "pakiety/silnik/src/sgu/reologia.ts: dlugotrwale",
+   "zrodlo": [
+    {
+     "nazwa": "Uruchomienie silnika, .tmp/14-kompletnosc/skrypty",
+     "adres": ".tmp/14-kompletnosc/skrypty",
+     "pewnosc": "sprawdzone"
+    }
+   ]
+  },
+  {
+   "co": "Klasa cementu",
+   "dzis": "Zawsze N",
+   "powinno": "Pole wyboru S, N, R",
+   "kierunekBledu": "mały, w obie strony",
+   "plik": "pakiety/silnik/src/sgu/reologia.ts: pelzanie",
+   "zrodlo": [
+    {
+     "nazwa": "Uruchomienie silnika, .tmp/14-kompletnosc/skrypty",
+     "adres": ".tmp/14-kompletnosc/skrypty",
+     "pewnosc": "sprawdzone"
+    }
+   ]
+  },
+  {
+   "co": "Granica 0,45 f_ck",
+   "dzis": "Świeci jako warunek niespełniony",
+   "powinno": "Uwaga i pełzanie nieliniowe (Badanie 12)",
+   "kierunekBledu": "fałszywy alarm, w przykładach B1 i B8",
+   "plik": "pakiety/silnik/src/sgu/index.ts: naprezenia",
+   "zrodlo": [
+    {
+     "nazwa": "Uruchomienie silnika, .tmp/14-kompletnosc/skrypty",
+     "adres": ".tmp/14-kompletnosc/skrypty",
+     "pewnosc": "sprawdzone"
+    }
+   ]
+  },
+  {
+   "co": "Szerokość półki",
+   "dzis": "Liczba od użytkownika bez kontroli",
+   "powinno": "b_eff z 5.3.2.1",
+   "kierunekBledu": "niebezpieczny przy zbyt szerokiej półce, na M_Rd mały",
+   "plik": "pakiety/silnik/src/schemat.ts: zPrzekroj",
+   "zrodlo": [
+    {
+     "nazwa": "Uruchomienie silnika, .tmp/14-kompletnosc/skrypty",
+     "adres": ".tmp/14-kompletnosc/skrypty",
+     "pewnosc": "sprawdzone"
+    }
+   ]
+  },
+  {
+   "co": "Skręcanie teownika",
+   "dzis": "Sam środnik",
+   "powinno": "Suma prostokątów (w budowie)",
+   "kierunekBledu": "bezpieczny",
+   "plik": "pakiety/silnik/src/sgn/skrecanie.ts: przekrojZastepczy",
+   "zrodlo": [
+    {
+     "nazwa": "Uruchomienie silnika, .tmp/14-kompletnosc/skrypty",
+     "adres": ".tmp/14-kompletnosc/skrypty",
+     "pewnosc": "sprawdzone"
+    }
+   ]
+  },
+  {
+   "co": "Kombinacja wyjątkowa",
+   "dzis": "γ_C = 1,4 i γ_S = 1,15",
+   "powinno": "γ_C = 1,2 i γ_S = 1,0",
+   "kierunekBledu": "bezpieczny",
+   "plik": "pakiety/silnik/src/statyka/kombinacje.ts: regulySgn",
+   "zrodlo": [
+    {
+     "nazwa": "Uruchomienie silnika, .tmp/14-kompletnosc/skrypty",
+     "adres": ".tmp/14-kompletnosc/skrypty",
+     "pewnosc": "sprawdzone"
+    }
+   ]
+  },
+  {
+   "co": "M, V i T w jednym przekroju",
+   "dzis": "Maksima z różnych kombinacji razem",
+   "powinno": "Zestawy sił z jednej kombinacji",
+   "kierunekBledu": "bezpieczny",
+   "plik": "pakiety/silnik/src/sgn/index.ts: wykorzystanieLaczne",
+   "zrodlo": [
+    {
+     "nazwa": "Uruchomienie silnika, .tmp/14-kompletnosc/skrypty",
+     "adres": ".tmp/14-kompletnosc/skrypty",
+     "pewnosc": "sprawdzone"
+    }
+   ]
+  },
+  {
+   "co": "Moment nad podporą",
+   "dzis": "Wartość w osi",
+   "powinno": "Lico albo ścięcie wierzchołka, 5.3.2.2",
+   "kierunekBledu": "bezpieczny",
+   "plik": "pakiety/silnik/src/statyka/belka.ts: przypadkiPodstawowe",
+   "zrodlo": [
+    {
+     "nazwa": "Uruchomienie silnika, .tmp/14-kompletnosc/skrypty",
+     "adres": ".tmp/14-kompletnosc/skrypty",
+     "pewnosc": "sprawdzone"
+    }
+   ]
+  },
+  {
+   "co": "Długość zakotwienia",
+   "dzis": "Tylko α_2",
+   "powinno": "Także α_1, α_3, α_4, α_5",
+   "kierunekBledu": "bezpieczny",
+   "plik": "pakiety/silnik/src/sgn/zakotwienie.ts: dlugoscZakotwienia",
+   "zrodlo": [
+    {
+     "nazwa": "Uruchomienie silnika, .tmp/14-kompletnosc/skrypty",
+     "adres": ".tmp/14-kompletnosc/skrypty",
+     "pewnosc": "sprawdzone"
+    }
+   ]
+  },
+  {
+   "co": "Osiadanie i temperatura w nośności",
+   "dzis": "Sztywność niezarysowana",
+   "powinno": "Zmniejszona przez rysy i pełzanie, 5.4(3)",
+   "kierunekBledu": "bezpieczny",
+   "plik": "pakiety/silnik/src/statyka/belka.ts: przypadkiPodstawowe",
+   "zrodlo": [
+    {
+     "nazwa": "Uruchomienie silnika, .tmp/14-kompletnosc/skrypty",
+     "adres": ".tmp/14-kompletnosc/skrypty",
+     "pewnosc": "sprawdzone"
+    }
+   ]
+  }
+ ],
+ "pozaProgramem": [
+  {
+   "co": "Przebicie (6.4)",
+   "powod": "Zjawisko płyty i fundamentu wokół słupa.",
+   "zrodlo": [
+    {
+     "nazwa": "EN 1992-1-1:2004 z AC, tekst angielski",
+     "adres": "https://www.phd.eng.br/wp-content/uploads/2015/12/en.1992.1.1.2004.pdf",
+     "pewnosc": "sprawdzone"
+    }
+   ]
+  },
+  {
+   "co": "Płyty, słupy, ściany, stopy i pale (9.3 do 9.6, 9.8)",
+   "powod": "Inne elementy. Belka przekazuje im tylko reakcję, więc wystarczy obwiednia reakcji.",
+   "zrodlo": [
+    {
+     "nazwa": "EN 1992-1-1:2004 z AC, tekst angielski",
+     "adres": "https://www.phd.eng.br/wp-content/uploads/2015/12/en.1992.1.1.2004.pdf",
+     "pewnosc": "sprawdzone"
+    }
+   ]
+  },
+  {
+   "co": "Tarcze (9.7)",
+   "powod": "Norma sama wyłącza je z belek (5.3.1(3)). Program ma je rozpoznać i odmówić.",
+   "zrodlo": [
+    {
+     "nazwa": "EN 1992-1-1:2004 z AC, tekst angielski",
+     "adres": "https://www.phd.eng.br/wp-content/uploads/2015/12/en.1992.1.1.2004.pdf",
+     "pewnosc": "sprawdzone"
+    }
+   ]
+  },
+  {
+   "co": "Element niezbrojony (rozdz. 12)",
+   "powod": "Zginana belka bez zbrojenia niszczy się nagle po pierwszej rysie. Program słusznie zgłasza brak stali.",
+   "zrodlo": [
+    {
+     "nazwa": "EN 1992-1-1:2004 z AC, tekst angielski",
+     "adres": "https://www.phd.eng.br/wp-content/uploads/2015/12/en.1992.1.1.2004.pdf",
+     "pewnosc": "sprawdzone"
+    }
+   ]
+  },
+  {
+   "co": "Kotwy i łączniki (2.7)",
+   "powod": "Osobna norma PN-EN 1992-4 i osobne zagadnienie.",
+   "zrodlo": [
+    {
+     "nazwa": "EN 1992-1-1:2004 z AC, tekst angielski",
+     "adres": "https://www.phd.eng.br/wp-content/uploads/2015/12/en.1992.1.1.2004.pdf",
+     "pewnosc": "sprawdzone"
+    }
+   ]
+  },
+  {
+   "co": "Stany płaskie, stateczność budynku, stropy płaskie (zał. F, H, I)",
+   "powod": "Dotyczą tarcz, całej konstrukcji i płyt.",
+   "zrodlo": [
+    {
+     "nazwa": "EN 1992-1-1:2004 z AC, tekst angielski",
+     "adres": "https://www.phd.eng.br/wp-content/uploads/2015/12/en.1992.1.1.2004.pdf",
+     "pewnosc": "sprawdzone"
+    }
+   ]
+  },
+  {
+   "co": "Pożar słupów, ścian i płyt (EN 1992-1-2, 5.3 do 5.5, 5.7)",
+   "powod": "Inne elementy. Belki mają własny punkt 5.6.",
+   "zrodlo": [
+    {
+     "nazwa": "EN 1992-1-1:2004 z AC, tekst angielski",
+     "adres": "https://www.phd.eng.br/wp-content/uploads/2015/12/en.1992.1.1.2004.pdf",
+     "pewnosc": "sprawdzone"
+    }
+   ]
+  },
+  {
+   "co": "Silosy i zbiorniki (EN 1991-4)",
+   "powod": "Parcie na ściany i leje.",
+   "zrodlo": [
+    {
+     "nazwa": "EN 1992-1-1:2004 z AC, tekst angielski",
+     "adres": "https://www.phd.eng.br/wp-content/uploads/2015/12/en.1992.1.1.2004.pdf",
+     "pewnosc": "sprawdzone"
+    }
+   ]
+  },
+  {
+   "co": "Rama przestrzenna i siatka MES całego budynku",
+   "powod": "Belka bierze z niej siły. Wystarczy wczytać M, V, T z pliku.",
+   "zrodlo": [
+    {
+     "nazwa": "EN 1992-1-1:2004 z AC, tekst angielski",
+     "adres": "https://www.phd.eng.br/wp-content/uploads/2015/12/en.1992.1.1.2004.pdf",
+     "pewnosc": "sprawdzone"
+    }
+   ]
+  }
+ ],
+ "probkaJest": [
+  {
+   "nr": 1,
+   "punkt": "6.1",
+   "funkcja": "nosnoscZginania",
+   "silnik": 225.828,
+   "niezaleznie": 225.828,
+   "jednostka": "kNm",
+   "odchylkaProc": 0,
+   "dopuszczalna": 0.05,
+   "zgodne": true,
+   "jak": "x = As·fyd/(17/21·b·fcd), M = As·fyd·(d − 99/238·x)",
+   "zrodlo": [
+    {
+     "nazwa": "Uruchomienie silnika, .tmp/14-kompletnosc/skrypty",
+     "adres": ".tmp/14-kompletnosc/skrypty",
+     "pewnosc": "sprawdzone"
+    }
+   ]
+  },
+  {
+   "nr": 2,
+   "punkt": "6.2.3 (6.8)",
+   "funkcja": "nosnoscScinania",
+   "silnik": 119.85,
+   "niezaleznie": 119.85,
+   "jednostka": "kN",
+   "odchylkaProc": 0,
+   "dopuszczalna": 0.05,
+   "zgodne": true,
+   "jak": "miarodajna strefa s = 300 mm, cot θ obcięty do 2",
+   "zrodlo": [
+    {
+     "nazwa": "Uruchomienie silnika, .tmp/14-kompletnosc/skrypty",
+     "adres": ".tmp/14-kompletnosc/skrypty",
+     "pewnosc": "sprawdzone"
+    }
+   ]
+  },
+  {
+   "nr": 3,
+   "punkt": "6.2.2 (6.2)",
+   "funkcja": "nosnoscBezStrzemion",
+   "silnik": 89.1221,
+   "niezaleznie": 89.1221,
+   "jednostka": "kN",
+   "odchylkaProc": 0,
+   "dopuszczalna": 0.05,
+   "zgodne": true,
+   "jak": "C_Rd,c = 0,18/1,4",
+   "zrodlo": [
+    {
+     "nazwa": "Uruchomienie silnika, .tmp/14-kompletnosc/skrypty",
+     "adres": ".tmp/14-kompletnosc/skrypty",
+     "pewnosc": "sprawdzone"
+    }
+   ]
+  },
+  {
+   "nr": 4,
+   "punkt": "9.2.1.3 (9.2)",
+   "funkcja": "przesun",
+   "silnik": 411.3,
+   "niezaleznie": 411.3,
+   "jednostka": "mm",
+   "odchylkaProc": 0,
+   "dopuszczalna": 0.05,
+   "zgodne": true,
+   "jak": "a_l = z·cot θ/2",
+   "zrodlo": [
+    {
+     "nazwa": "Uruchomienie silnika, .tmp/14-kompletnosc/skrypty",
+     "adres": ".tmp/14-kompletnosc/skrypty",
+     "pewnosc": "sprawdzone"
+    }
+   ]
+  },
+  {
+   "nr": 5,
+   "punkt": "6.3.2 (6.30)",
+   "funkcja": "nosnoscSkrecania",
+   "silnik": 78.0887,
+   "niezaleznie": 78.0887,
+   "jednostka": "kNm",
+   "odchylkaProc": 0,
+   "dopuszczalna": 0.05,
+   "zgodne": true,
+   "jak": "t_ef = max(A/u; 2c), α_cw = 1",
+   "zrodlo": [
+    {
+     "nazwa": "Uruchomienie silnika, .tmp/14-kompletnosc/skrypty",
+     "adres": ".tmp/14-kompletnosc/skrypty",
+     "pewnosc": "sprawdzone"
+    }
+   ]
+  },
+  {
+   "nr": 6,
+   "punkt": "6.4.3.2, 6.3",
+   "funkcja": "obwiedniaSgn (T)",
+   "silnik": 16.2,
+   "niezaleznie": 16.2,
+   "jednostka": "kNm",
+   "odchylkaProc": 0,
+   "dopuszczalna": 0.05,
+   "zgodne": true,
+   "jak": "T = γ·t·L/2 na podporze blokującej obrót",
+   "zrodlo": [
+    {
+     "nazwa": "Uruchomienie silnika, .tmp/14-kompletnosc/skrypty",
+     "adres": ".tmp/14-kompletnosc/skrypty",
+     "pewnosc": "sprawdzone"
+    }
+   ]
+  },
+  {
+   "nr": 7,
+   "punkt": "EN 1990 (6.10a), (6.10b)",
+   "funkcja": "obwiedniaSgn (M)",
+   "silnik": 148.829,
+   "niezaleznie": 148.829,
+   "jednostka": "kNm",
+   "odchylkaProc": 0,
+   "dopuszczalna": 0.05,
+   "zgodne": true,
+   "jak": "gorsza z dwóch par, ψ0 = 0,7, ξ = 0,85",
+   "zrodlo": [
+    {
+     "nazwa": "Uruchomienie silnika, .tmp/14-kompletnosc/skrypty",
+     "adres": ".tmp/14-kompletnosc/skrypty",
+     "pewnosc": "sprawdzone"
+    }
+   ]
+  },
+  {
+   "nr": 8,
+   "punkt": "5.1.3",
+   "funkcja": "zakresSkutku (szachownica)",
+   "silnik": 55.08,
+   "niezaleznie": 55.08,
+   "jednostka": "kNm",
+   "odchylkaProc": 0,
+   "dopuszczalna": 0.05,
+   "zgodne": true,
+   "jak": "środek przęsła środkowego: 0,025·g·l² i 0,075·q·l²",
+   "zrodlo": [
+    {
+     "nazwa": "Uruchomienie silnika, .tmp/14-kompletnosc/skrypty",
+     "adres": ".tmp/14-kompletnosc/skrypty",
+     "pewnosc": "sprawdzone"
+    }
+   ]
+  },
+  {
+   "nr": 9,
+   "punkt": "8.4.3, 8.4.4, 9.2.1.4",
+   "funkcja": "dlugoscZakotwienia",
+   "silnik": 317.826,
+   "niezaleznie": 317.826,
+   "jednostka": "mm",
+   "odchylkaProc": 0,
+   "dopuszczalna": 0.05,
+   "zgodne": true,
+   "jak": "F_E = V·a_l/z, α_2 z c_d, minimum 10ø",
+   "zrodlo": [
+    {
+     "nazwa": "Uruchomienie silnika, .tmp/14-kompletnosc/skrypty",
+     "adres": ".tmp/14-kompletnosc/skrypty",
+     "pewnosc": "sprawdzone"
+    }
+   ]
+  },
+  {
+   "nr": 10,
+   "punkt": "9.2.1.1 (9.1N)",
+   "funkcja": "zbrojenieMinimalne",
+   "silnik": 2.06495,
+   "niezaleznie": 2.06495,
+   "jednostka": "cm²",
+   "odchylkaProc": 0,
+   "dopuszczalna": 0.05,
+   "zgodne": true,
+   "jak": "0,26·fctm/fyk·b·d",
+   "zrodlo": [
+    {
+     "nazwa": "Uruchomienie silnika, .tmp/14-kompletnosc/skrypty",
+     "adres": ".tmp/14-kompletnosc/skrypty",
+     "pewnosc": "sprawdzone"
+    }
+   ]
+  },
+  {
+   "nr": 11,
+   "punkt": "4.4.1 (4.1), tabl. 4.3N i 4.4N",
+   "funkcja": "otulina",
+   "silnik": 22,
+   "niezaleznie": 22,
+   "jednostka": "mm",
+   "odchylkaProc": 0,
+   "dopuszczalna": 0.05,
+   "zgodne": true,
+   "jak": "max(strzemię; pręt − strzemię) + 10",
+   "zrodlo": [
+    {
+     "nazwa": "Uruchomienie silnika, .tmp/14-kompletnosc/skrypty",
+     "adres": ".tmp/14-kompletnosc/skrypty",
+     "pewnosc": "sprawdzone"
+    }
+   ]
+  },
+  {
+   "nr": 12,
+   "punkt": "7.3.4 (7.8), (7.9), (7.11)",
+   "funkcja": "szerokoscRysy",
+   "silnik": 0.203745,
+   "niezaleznie": 0.203745,
+   "jednostka": "mm",
+   "odchylkaProc": 0,
+   "dopuszczalna": 0.5,
+   "zgodne": true,
+   "jak": "k_t = 0,4, k_1 = 0,8, k_2 = 0,5, c = 33 mm",
+   "zrodlo": [
+    {
+     "nazwa": "Uruchomienie silnika, .tmp/14-kompletnosc/skrypty",
+     "adres": ".tmp/14-kompletnosc/skrypty",
+     "pewnosc": "sprawdzone"
+    }
+   ]
+  },
+  {
+   "nr": 13,
+   "punkt": "3.1.4, B.1",
+   "funkcja": "pelzanie",
+   "silnik": 2.3894,
+   "niezaleznie": 2.3894,
+   "jednostka": "",
+   "odchylkaProc": 0,
+   "dopuszczalna": 0.05,
+   "zgodne": true,
+   "jak": "RH 50%, t0 = 28 dni, h0 = 187,5 mm",
+   "zrodlo": [
+    {
+     "nazwa": "Uruchomienie silnika, .tmp/14-kompletnosc/skrypty",
+     "adres": ".tmp/14-kompletnosc/skrypty",
+     "pewnosc": "sprawdzone"
+    }
+   ]
+  },
+  {
+   "nr": 14,
+   "punkt": "7.4.3",
+   "funkcja": "calkujKrzywizne",
+   "silnik": 0.758423,
+   "niezaleznie": 0.758447,
+   "jednostka": "mm",
+   "odchylkaProc": -0.003,
+   "dopuszczalna": 0.5,
+   "zgodne": true,
+   "jak": "M < M_cr, więc faza I",
+   "zrodlo": [
+    {
+     "nazwa": "Uruchomienie silnika, .tmp/14-kompletnosc/skrypty",
+     "adres": ".tmp/14-kompletnosc/skrypty",
+     "pewnosc": "sprawdzone"
+    }
+   ]
+  },
+  {
+   "nr": 15,
+   "punkt": "EN 1991-3, linie wpływu",
+   "funkcja": "przejazd",
+   "silnik": 90,
+   "niezaleznie": 90,
+   "jednostka": "kNm",
+   "odchylkaProc": 0,
+   "dopuszczalna": 0.05,
+   "zgodne": true,
+   "jak": "M = γ·P·L/4",
+   "zrodlo": [
+    {
+     "nazwa": "Uruchomienie silnika, .tmp/14-kompletnosc/skrypty",
+     "adres": ".tmp/14-kompletnosc/skrypty",
+     "pewnosc": "sprawdzone"
+    }
+   ]
+  },
+  {
+   "nr": 16,
+   "punkt": "2.3.1.3",
+   "funkcja": "przypadek osiadania",
+   "silnik": 85.5119,
+   "niezaleznie": 85.5119,
+   "jednostka": "kNm",
+   "odchylkaProc": 0,
+   "dopuszczalna": 0.05,
+   "zgodne": true,
+   "jak": "M = 3·EI·δ/l², sztywność fazy I",
+   "zrodlo": [
+    {
+     "nazwa": "Uruchomienie silnika, .tmp/14-kompletnosc/skrypty",
+     "adres": ".tmp/14-kompletnosc/skrypty",
+     "pewnosc": "sprawdzone"
+    }
+   ]
+  },
+  {
+   "nr": 17,
+   "punkt": "2.3.1.2, EN 1991-1-5",
+   "funkcja": "krzywizna wymuszona",
+   "silnik": 41.0457,
+   "niezaleznie": 41.0457,
+   "jednostka": "kNm",
+   "odchylkaProc": 0,
+   "dopuszczalna": 0.05,
+   "zgodne": true,
+   "jak": "stały moment na całej belce",
+   "zrodlo": [
+    {
+     "nazwa": "Uruchomienie silnika, .tmp/14-kompletnosc/skrypty",
+     "adres": ".tmp/14-kompletnosc/skrypty",
+     "pewnosc": "sprawdzone"
+    }
+   ]
+  },
+  {
+   "nr": 18,
+   "punkt": "5.7",
+   "funkcja": "proba",
+   "silnik": 224.735,
+   "niezaleznie": 224.735,
+   "jednostka": "kNm",
+   "odchylkaProc": 0,
+   "dopuszczalna": 0.05,
+   "zgodne": true,
+   "jak": "postać: zmiazdzenie",
+   "zrodlo": [
+    {
+     "nazwa": "Uruchomienie silnika, .tmp/14-kompletnosc/skrypty",
+     "adres": ".tmp/14-kompletnosc/skrypty",
+     "pewnosc": "sprawdzone"
+    }
+   ]
+  }
+ ],
+ "probyUkladow": [
+  {
+   "przesla_m": [
+    6,
+    6
+   ],
+   "g_kNm": 8,
+   "q_kNm": 20,
+   "kategoria": "E",
+   "wielkosc": "ugięcie, przęsło 1",
+   "program": 9.101,
+   "najgorszyUklad": 13.312,
+   "jednostka": "mm",
+   "zrodlo": [
+    {
+     "nazwa": "Uruchomienie silnika, .tmp/14-kompletnosc/skrypty",
+     "adres": ".tmp/14-kompletnosc/skrypty",
+     "pewnosc": "sprawdzone"
+    }
+   ]
+  },
+  {
+   "przesla_m": [
+    6,
+    6
+   ],
+   "g_kNm": 10,
+   "q_kNm": 15,
+   "kategoria": "A",
+   "wielkosc": "ugięcie, przęsło 1",
+   "program": 6.265,
+   "najgorszyUklad": 8.213,
+   "jednostka": "mm",
+   "zrodlo": [
+    {
+     "nazwa": "Uruchomienie silnika, .tmp/14-kompletnosc/skrypty",
+     "adres": ".tmp/14-kompletnosc/skrypty",
+     "pewnosc": "sprawdzone"
+    }
+   ]
+  },
+  {
+   "przesla_m": [
+    6,
+    6,
+    6
+   ],
+   "g_kNm": 8,
+   "q_kNm": 20,
+   "kategoria": "E",
+   "wielkosc": "rysa",
+   "program": 0.192,
+   "najgorszyUklad": 0.243,
+   "jednostka": "mm",
+   "zrodlo": [
+    {
+     "nazwa": "Uruchomienie silnika, .tmp/14-kompletnosc/skrypty",
+     "adres": ".tmp/14-kompletnosc/skrypty",
+     "pewnosc": "sprawdzone"
+    }
+   ]
+  },
+  {
+   "przesla_m": [
+    6,
+    6,
+    6
+   ],
+   "g_kNm": 8,
+   "q_kNm": 20,
+   "kategoria": "E",
+   "wielkosc": "ugięcie, przęsło 1",
+   "program": 10.922,
+   "najgorszyUklad": 14.935,
+   "jednostka": "mm",
+   "zrodlo": [
+    {
+     "nazwa": "Uruchomienie silnika, .tmp/14-kompletnosc/skrypty",
+     "adres": ".tmp/14-kompletnosc/skrypty",
+     "pewnosc": "sprawdzone"
+    }
+   ]
+  },
+  {
+   "przesla_m": [
+    6,
+    6,
+    6
+   ],
+   "g_kNm": 8,
+   "q_kNm": 20,
+   "kategoria": "E",
+   "wielkosc": "ugięcie, przęsło 2",
+   "program": 3.233,
+   "najgorszyUklad": 7.002,
+   "jednostka": "mm",
+   "zrodlo": [
+    {
+     "nazwa": "Uruchomienie silnika, .tmp/14-kompletnosc/skrypty",
+     "adres": ".tmp/14-kompletnosc/skrypty",
+     "pewnosc": "sprawdzone"
+    }
+   ]
+  },
+  {
+   "przesla_m": [
+    6,
+    6,
+    6
+   ],
+   "g_kNm": 8,
+   "q_kNm": 20,
+   "kategoria": "E",
+   "wielkosc": "ugięcie, przęsło 3",
+   "program": 1.237,
+   "najgorszyUklad": 14.935,
+   "jednostka": "mm",
+   "zrodlo": [
+    {
+     "nazwa": "Uruchomienie silnika, .tmp/14-kompletnosc/skrypty",
+     "adres": ".tmp/14-kompletnosc/skrypty",
+     "pewnosc": "sprawdzone"
+    }
+   ]
+  },
+  {
+   "przesla_m": [
+    7,
+    7
+   ],
+   "g_kNm": 8,
+   "q_kNm": 18,
+   "kategoria": "C",
+   "wielkosc": "ugięcie, przęsło 1",
+   "program": 18.208,
+   "najgorszyUklad": 25.609,
+   "jednostka": "mm",
+   "zrodlo": [
+    {
+     "nazwa": "Uruchomienie silnika, .tmp/14-kompletnosc/skrypty",
+     "adres": ".tmp/14-kompletnosc/skrypty",
+     "pewnosc": "sprawdzone"
+    }
+   ]
+  },
+  {
+   "przesla_m": [
+    3,
+    6
+   ],
+   "g_kNm": 5,
+   "q_kNm": 20,
+   "kategoria": "A",
+   "wielkosc": "najmniejsza reakcja A",
+   "program": 15.0,
+   "najgorszyUklad": -26.7,
+   "jednostka": "kN",
+   "zrodlo": [
+    {
+     "nazwa": "Uruchomienie silnika, .tmp/14-kompletnosc/skrypty",
+     "adres": ".tmp/14-kompletnosc/skrypty",
+     "pewnosc": "sprawdzone"
+    }
+   ]
+  },
+  {
+   "przesla_m": [
+    6,
+    6,
+    6
+   ],
+   "g_kNm": 10,
+   "q_kNm": 15,
+   "kategoria": "A",
+   "wielkosc": "największa reakcja D",
+   "program": 33.4,
+   "najgorszyUklad": 98.6,
+   "jednostka": "kN",
+   "zrodlo": [
+    {
+     "nazwa": "Uruchomienie silnika, .tmp/14-kompletnosc/skrypty",
+     "adres": ".tmp/14-kompletnosc/skrypty",
+     "pewnosc": "sprawdzone"
+    }
+   ]
+  }
+ ],
+ "belkiBezOstrzezenia": [
+  {
+   "nazwa": "Tarcza",
+   "dane": "L = 1,5 m, h = 1,2 m, 300 kN/m",
+   "program": "zginanie 19%, ścinanie 18%, brak uwag",
+   "powinien": "odmówić, 5.3.1(3)",
+   "zrodlo": [
+    {
+     "nazwa": "Uruchomienie silnika, .tmp/14-kompletnosc/skrypty",
+     "adres": ".tmp/14-kompletnosc/skrypty",
+     "pewnosc": "sprawdzone"
+    }
+   ]
+  },
+  {
+   "nazwa": "Wspornik",
+   "dane": "2,5 m, pręty górne od lica ściany",
+   "program": "„Belka nie ma skrajnej podpory przegubowej”, brak uwag",
+   "powinien": "podać l_bd w ścianie, tu do 0,91 m",
+   "zrodlo": [
+    {
+     "nazwa": "Uruchomienie silnika, .tmp/14-kompletnosc/skrypty",
+     "adres": ".tmp/14-kompletnosc/skrypty",
+     "pewnosc": "sprawdzone"
+    }
+   ]
+  },
+  {
+   "nazwa": "Unoszenie",
+   "dane": "3 + 6 m, g = 5, q = 20 kN/m",
+   "program": "reakcja A = 15 kN, brak uwag",
+   "powinien": "ostrzec: od −26,7 do 45 kN",
+   "zrodlo": [
+    {
+     "nazwa": "Uruchomienie silnika, .tmp/14-kompletnosc/skrypty",
+     "adres": ".tmp/14-kompletnosc/skrypty",
+     "pewnosc": "sprawdzone"
+    }
+   ]
+  },
+  {
+   "nazwa": "Ugięcie",
+   "dane": "3 × 6 m, g = 8, q = 20 kN/m, magazyn",
+   "program": "przęsło 3: 1,2 mm",
+   "powinien": "14,9 mm",
+   "zrodlo": [
+    {
+     "nazwa": "Uruchomienie silnika, .tmp/14-kompletnosc/skrypty",
+     "adres": ".tmp/14-kompletnosc/skrypty",
+     "pewnosc": "sprawdzone"
+    }
+   ]
+  },
+  {
+   "nazwa": "Bez prętów górnych",
+   "dane": "belka 6 m, sam dół",
+   "program": "wszystko spełnione",
+   "powinien": "9.2.1.2(1)",
+   "zrodlo": [
+    {
+     "nazwa": "Uruchomienie silnika, .tmp/14-kompletnosc/skrypty",
+     "adres": ".tmp/14-kompletnosc/skrypty",
+     "pewnosc": "sprawdzone"
+    }
+   ]
+  },
+  {
+   "nazwa": "Młody beton",
+   "dane": "wiek obciążenia 3 dni",
+   "program": "M_Rd = 225,8 kNm, tyle co po 28 dniach",
+   "powinien": "około 60% f_cm",
+   "zrodlo": [
+    {
+     "nazwa": "Uruchomienie silnika, .tmp/14-kompletnosc/skrypty",
+     "adres": ".tmp/14-kompletnosc/skrypty",
+     "pewnosc": "sprawdzone"
+    }
+   ]
+  },
+  {
+   "nazwa": "Środowisko",
+   "dane": "C20/25 w klasie XD3",
+   "program": "otulina wystarcza, brak uwag",
+   "powinien": "tabl. E.1N: C35/45",
+   "zrodlo": [
+    {
+     "nazwa": "Uruchomienie silnika, .tmp/14-kompletnosc/skrypty",
+     "adres": ".tmp/14-kompletnosc/skrypty",
+     "pewnosc": "sprawdzone"
+    }
+   ]
+  },
+  {
+   "nazwa": "Długie pręty",
+   "dane": "pręty 18 m bez zakładu",
+   "program": "brak uwag",
+   "powinien": "8.7",
+   "zrodlo": [
+    {
+     "nazwa": "Uruchomienie silnika, .tmp/14-kompletnosc/skrypty",
+     "adres": ".tmp/14-kompletnosc/skrypty",
+     "pewnosc": "sprawdzone"
+    }
+   ]
+  },
+  {
+   "nazwa": "Wysoka belka",
+   "dane": "h = 1200, bez prętów bocznych",
+   "program": "rysa 0,06 mm, brak uwag o bokach",
+   "powinien": "7.3.3(3)",
+   "zrodlo": [
+    {
+     "nazwa": "Uruchomienie silnika, .tmp/14-kompletnosc/skrypty",
+     "adres": ".tmp/14-kompletnosc/skrypty",
+     "pewnosc": "sprawdzone"
+    }
+   ]
+  },
+  {
+   "nazwa": "Stal klasy A",
+   "dane": "obciążenie wyjątkowe i suwnica",
+   "program": "brak uwag",
+   "powinien": "NA.2.4: klasa C",
+   "zrodlo": [
+    {
+     "nazwa": "Uruchomienie silnika, .tmp/14-kompletnosc/skrypty",
+     "adres": ".tmp/14-kompletnosc/skrypty",
+     "pewnosc": "sprawdzone"
+    }
+   ]
+  },
+  {
+   "nazwa": "Smukła w planie",
+   "dane": "150 × 900 mm, L = 14 m",
+   "program": "zginanie 84%, brak uwag",
+   "powinien": "5.9: h/b ≤ 2,5 (Badanie 11)",
+   "zrodlo": [
+    {
+     "nazwa": "Uruchomienie silnika, .tmp/14-kompletnosc/skrypty",
+     "adres": ".tmp/14-kompletnosc/skrypty",
+     "pewnosc": "sprawdzone"
+    }
+   ]
+  }
+ ]
+}
