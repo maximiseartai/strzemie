@@ -81,9 +81,15 @@ function wspolczynnikiStanu(model, przypadki, stan: IdStanu): Float64Array   // 
 function obwiedniaReakcji(model, przypadki, stan): ZakresReakcji[]           // najmniejsza i największa, także EQU w obwiedniaRownowagi
 function najgorszyUkladStanu(model, przypadki, stan, skutki): { skutek; mnozniki }   // układ, który decyduje o dowolnym skutku
 function zlozStan(przypadki, wspolczynniki): { sily; ugiecie; reakcje }
+// statyka/moment-podporowy.ts  moment nad podporą pośrednią, 5.3.2.2(3) i (4): w licu, gdy belka i podpora to jeden beton (`podpora.zespolona`), albo ze szczytem
+//                     mniejszym o F·t/8. `sgn/sytuacje.ts` zmniejsza nim obwiednię, zanim cokolwiek z niej skorzysta, więc `analiza.sgn` jest już do wymiarowania,
+//                     a wykres z osi zostaje w `sgn.nadPodporami`. Użytkowalność, pożar i belka zginana też w bok biorą moment z osi, po bezpiecznej stronie
+// statyka/uklad-przesel.ts     ukladPrzesel(model, siła, stacja, znak): które przęsła są obciążone, gdy w tym miejscu jest najwięcej
 
 // sgn/zginanie.ts     nosnoscZginania(model, sekcja, strona: 'dol' | 'gora', slad?): { MRd; x; epsS; d; z; ... }
-// sgn/wymiarowanie.ts wymiarujZginanie(model, analiza, strona): od M_Ed do liczby prętów metodą uproszczoną, prostokąt i teownik. Osobna droga, niczego nie zmienia w wynikach
+// sgn/wymiarowanie.ts wymiarujZginanie(model, analiza, strona): od M_Ed do liczby prętów metodą uproszczoną, prostokąt i teownik. Osobna droga, niczego nie zmienia w wynikach. Miejsca do tabeli daje miejscaWymiarowania(model)
+// sgn/rozrysowanie.ts rozrysujPrety(model, analiza): poziomy nośności opisane prętami, a dla końców prętów miejsce, w którym są zbędne, i najkrótszy dozwolony koniec
+// sgn/zaklady.ts      zakladyPreta(model, analiza, grupa, pręt): miejsca i długości zakładów, każda z naprężenia w swoim miejscu
 // sgn/scinanie.ts     stykiPolek(model, sekcja, strona), polaczeniePolki(model, sily, slad?): półka ściskana i rozciągana, 6.2.4
 // sgn/scinanie.ts     nosnoscScinania(model, sekcja, sily: { VEd; MEd; TEd }, slad?): { VRdc; VRds; VRdmax; VRd; cotTheta; al }
 // sgn/skrecanie.ts    nosnoscSkrecania(model, sekcja, cotTheta, slad?): { TRdc; TRdmax; TRdsStrzemiona; TRdsPodluzne; TRd; tef; Ak; uk; rury; udzialy }

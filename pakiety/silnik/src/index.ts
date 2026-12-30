@@ -29,8 +29,12 @@ export {
   type LiniaWplywu, type OdcinekLinii, type PodSila, type Ustawienie, type WielkoscWplywu,
 } from './statyka/linie-wplywu.ts';
 export { silyWPrzedzialach, wspolczynniki, wzorPrzedzialu, type Przedzial } from './statyka/sily-w-przedzialach.ts';
+export { ukladPrzesel, type PrzesloWUkladzie } from './statyka/uklad-przesel.ts';
+export { type StrefaPodpory } from './statyka/moment-podporowy.ts';
 export { ukladKrokami, type UkladKrokami } from './statyka/reakcje-krokami.ts';
-export { bezWymiarowania, wymiarujZginanie, type DanaWymiarowania, type Wymiarowanie } from './sgn/wymiarowanie.ts';
+export type { Sklad } from './sgn/wspolne.ts';
+export { bezWymiarowania, miejscaWymiarowania, wymiarujZginanie, type DanaWymiarowania, type MiejsceWymiarowania, type Wymiarowanie } from './sgn/wymiarowanie.ts';
+export { rozrysujPrety, type KoniecGrupy, type PoziomNosnosci, type Rozrysowanie } from './sgn/rozrysowanie.ts';
 export { zapasBelki } from './zapas.ts';
 export { wspolczynnikiMaterialow } from './sgn/sytuacje.ts';
 export { sciankiNaBelce, type Scianki } from './sgu/scianki.ts';

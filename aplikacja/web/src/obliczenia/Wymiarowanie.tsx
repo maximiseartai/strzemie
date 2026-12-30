@@ -1,0 +1,136 @@
+/** Wymiarowanie na zginanie w każdym przęśle i nad każdą podporą, w jednej tabeli. Wiersz pokazuje swoje miejsce na belce, a pod tabelą swój rachunek. */
+import { useMemo, useState, type ReactNode } from 'react';
+import { bezWymiarowania, miejscaWymiarowania, wymiarujZginanie, type MiejsceWymiarowania, type Sklad, type Wymiarowanie } from '@strzemie/silnik';
+import { liczba, zapis, zJednostka } from '../format.ts';
+import { useSzerokosc } from '../przekroj/szerokosc.ts';
+import { stronaPodpory, znakPodpory } from '../schemat/symbole.ts';
+import { useWidok, wskazX } from '../stan/widok.ts';
+import { Przycisk, Przyciski } from '../ui/index.tsx';
+import { ZnakPretow } from '../ui/znaki.tsx';
+import { pole } from '../wykresy/sciezki.ts';
+import { Pojecie } from './Pojecie.tsx';
+import { Tok } from './Slad.tsx';
+import { Dana, KrokPoKroku, type Policzona, type Props } from './Studia.tsx';
+import studia from './studia.module.css';
+import css from './wymiarowanie.module.css';
+
+interface Wiersz {
+  m: MiejsceWymiarowania;
+  w: Wymiarowanie;
+}
+
+/** Za mało to mniej niż potrzeba na moment albo mniej niż zbrojenie minimalne. */
+const zaMalo = ({ As1, AsMin, AsWBelce }: Wymiarowanie): boolean => AsWBelce < Math.max(As1, AsMin) * (1 - 1e-9);
+const opisSkladu = (sklad: Sklad): string => sklad.map((s) => `${s.liczba}⌀${zapis(s.srednica, 0)}`).join(' + ') || 'brak';
+const prety = (p: { liczba: number; srednica: number; As: number }): string => `${p.liczba}⌀${zapis(p.srednica, 0)} (${zJednostka(p.As / 100, 'pole')})`;
+
+export function WymiarowanieZginania({ wynik, nauka, onNauka }: Props) {
+  const { model, analiza } = wynik;
+  const powod = bezWymiarowania(model);
+  const wiersze = useMemo((): Wiersz[] => (powod ? [] : miejscaWymiarowania(model).flatMap((m) => {
+    const w = wymiarujZginanie(model, analiza, m.strona, m);
+    return w ? [{ m, w }] : [];
+  })), [model, analiza, powod]);
+  const [wybrany, wybierz] = useState<string | null>(null);
+  const [wskazany, wskaz] = useState<string | null>(null);
+  if (powod) return <p className={studia.czesc}>{powod}</p>;
+  // Na początku otwarte jest miejsce, które potrzebuje najwięcej stali.
+  const otwarty = wiersze.find((q) => q.m.nazwa === wybrany) ?? wiersze.reduce<Wiersz | null>((a, q) => (!a || q.w.As1 > a.w.As1 ? q : a), null);
+  if (!otwarty) return <p className={studia.czesc}>Nic tej belki nie zgina albo jest za niska, żeby zmieścić pręty z otuliną.</p>;
+  const { m, w } = otwarty;
+  const najedz = (q: Wiersz | null) => { wskaz(q?.m.nazwa ?? null); wskazX(q?.w.x ?? null); };
+  return (
+    <div className={studia.czesc}>
+      <Miejsca wynik={wynik} wiersze={wiersze} zaznaczony={wskazany ?? m.nazwa} onWybierz={wybierz} />
+      <table className={css.tabela} aria-label="Wymiarowanie w przęsłach i nad podporami">
+        <thead>
+          <tr>
+            <th scope="col">Miejsce</th>
+            <th scope="col"><Pojecie tytul="Moment obliczeniowy" tresc="Największy ze wszystkich układów obciążeń, ze współczynnikami. Nad podporą w licu albo ze ściętym wierzchołkiem.">M<sub>Ed</sub></Pojecie> <span>kNm</span></th>
+            <th scope="col"><Pojecie tytul="Względny moment" tresc="Na innych uczelniach ta sama wielkość to A, A₀ albo samo μ.">μ<sub>eff</sub></Pojecie></th>
+            <th scope="col"><Pojecie tytul="Względna wysokość strefy ściskanej" tresc="Nie może być większa od granicznej.">ξ<sub>eff</sub></Pojecie></th>
+            <th scope="col"><Pojecie tytul="Potrzebne pręty rozciągane" tresc="Tyle stali równoważy moment. Gdy zbrojenie minimalne jest większe, stoi tu ono.">A<sub>s1</sub></Pojecie> <span>cm²</span></th>
+            <th scope="col">W belce</th>
+          </tr>
+        </thead>
+        <tbody>
+          {wiersze.map((q) => {
+            const zle = zaMalo(q.w);
+            return (
+              <tr key={q.m.nazwa} data-wybrany={q === otwarty || undefined} onPointerEnter={() => najedz(q)} onPointerLeave={() => najedz(null)} onClick={() => wybierz(q.m.nazwa)}>
+                <th scope="row"><button type="button" aria-pressed={q === otwarty} onFocus={() => najedz(q)} onBlur={() => najedz(null)}>{q.m.nazwa}</button></th>
+                <td>{liczba(q.w.MEd, 'moment')}</td>
+                {/* W nauce krok po kroku te trzy wychodzą dopiero z rachunku pod tabelą. */}
+                <td>{nauka ? '?' : zapis(q.w.muEff, 3)}</td>
+                <td>{nauka ? '?' : q.w.xiEff === null ? '–' : zapis(q.w.xiEff, 3)}</td>
+                <td>{nauka ? '?' : liczba(Math.max(q.w.As1, q.w.AsMin) / 100, 'pole')}</td>
+                <td data-zle={zle || undefined}>{opisSkladu(q.w.skladWBelce)}{zle ? <span className="tylko-czytnik">, za mało</span> : null}</td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+      <div className={studia.gora}>
+        <h4>{m.nazwa}, {m.strona === 'dol' ? 'pręty dolne' : 'pręty górne'}</h4>
+        <Przyciski>
+          <Przycisk znak={ZnakPretow} onClick={() => useWidok.setState({ strona: 'prety' })}>Rozrysuj pręty</Przycisk>
+          <KrokPoKroku nauka={nauka} onNauka={onNauka} />
+        </Przyciski>
+      </div>
+      <Odpowiedz w={w} />
+      <dl className={studia.dane}>
+        {w.dane.map((d) => <Dana key={d.symbol} symbol={d.symbol} nazwa={d.nazwa} tekst={`${zapis(d.wartosc, d.miejsca)}${d.jednostka === '' ? '' : `\u202f${d.jednostka}`}`} />)}
+      </dl>
+      <Tok key={m.nazwa} kroki={w.kroki} nauka={nauka} />
+    </div>
+  );
+}
+
+function Odpowiedz({ w }: { w: Wymiarowanie }): ReactNode {
+  const potrzeba = w.prety ? <>Wystarczy <strong>{prety(w.prety)}</strong>{w.pretySciskane ? <> i ściskane <strong>{prety(w.pretySciskane)}</strong></> : null}.</> : 'Tyle prętów nie zmieści się w trzech warstwach.';
+  return <p>x = {zJednostka(w.x, 'polozenie')}. {potrzeba} W belce jest {zJednostka(w.AsWBelce / 100, 'pole')}.</p>;
+}
+
+const WYS = 104;
+const BELKA = { yGora: 8, yDol: 18 } as const;
+const OBWIEDNIA = { gora: 44, dol: WYS - 6 } as const;
+const BRZEG = 12;
+
+/** Belka z obwiednią. Zaznaczone jest miejsce wskazanego wiersza: dół przęsła albo góra nad podporą. */
+function Miejsca({ wynik: { model, analiza: { x: xs, sgn } }, wiersze, zaznaczony, onWybierz }: { wynik: Policzona; wiersze: readonly Wiersz[]; zaznaczony: string; onWybierz: (nazwa: string) => void }) {
+  const [ref, szerokosc] = useSzerokosc(640);
+  const { belka: { dlugosc: L, podpory } } = model.projekt;
+  const x = (v: number) => BRZEG + (v / L) * (szerokosc - 2 * BRZEG);
+  const [min, max] = [Math.min(0, ...sgn.Mmin), Math.max(0, ...sgn.Mmax)];
+  const y = (M: number) => OBWIEDNIA.gora + ((M - min) / Math.max(max - min, 1e-9)) * (OBWIEDNIA.dol - OBWIEDNIA.gora);
+  /** Podpora ma ułamek szerokości belki, więc zaznaczenie dostaje tyle, żeby było je widać. */
+  const odcinek = ({ m }: Wiersz): [number, number] => {
+    if (m.rodzaj === 'przeslo') return [x(m.od) + 4, x(m.do) - 4];
+    const srodek = x((m.od + m.do) / 2);
+    return [Math.max(srodek - 20, x(0)), Math.min(srodek + 20, x(L))];
+  };
+  return (
+    <div ref={ref}>
+      <svg className={css.belka} width={szerokosc} height={WYS} aria-hidden>
+        <path className={css.obwiednia} d={pole(xs, sgn.Mmax, sgn.Mmin, x, y)} />
+        <path className={css.zero} d={`M${x(0)} ${y(0)}H${x(L)}`} />
+        <rect className={css.beton} x={x(0)} y={BELKA.yGora} width={x(L) - x(0)} height={BELKA.yDol - BELKA.yGora} />
+        {podpory.map((p) => {
+          const z = znakPodpory(p, { x: x(p.x), ...BELKA, strona: stronaPodpory(p.x, L), skala: 0.9 });
+          return <g key={p.id} className={css.podpora}><path d={z.podloze} /><path d={z.kreski + z.naBelce} /><path className={css.bryly} d={z.bryly} /></g>;
+        })}
+        {wiersze.map((q) => {
+          const [a, b] = odcinek(q);
+          const { m, w } = q;
+          return (
+            <g key={m.nazwa} className={css.miejsce} data-zaznaczone={m.nazwa === zaznaczony || undefined} onClick={() => onWybierz(m.nazwa)}>
+              <rect className={css.pole} x={a} y={0} width={b - a} height={WYS} />
+              <path d={`M${a} ${m.strona === 'dol' ? BELKA.yDol : BELKA.yGora}H${b}`} />
+              <circle cx={x(w.x)} cy={y(m.strona === 'dol' ? w.MEd : -w.MEd)} r={4} />
+            </g>
+          );
+        })}
+      </svg>
+    </div>
+  );
+}

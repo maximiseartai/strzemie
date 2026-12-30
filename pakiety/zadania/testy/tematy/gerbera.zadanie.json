@@ -220,6 +220,12 @@
       }
     },
     {
+      "nazwa": "moment w osi podpory, bez zmniejszenia na jej szerokości",
+      "zmiana": {
+        "belka.podpory.1.szerokosc": 0
+      }
+    },
+    {
       "nazwa": "γ_C = 1,5 zamiast 1,4",
       "zmiana": {
         "parametry.gammaC": 1.5

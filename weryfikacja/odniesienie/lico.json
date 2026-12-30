@@ -1,0 +1,6901 @@
+{
+ "EI": 102614.375,
+ "belki": [
+  {
+   "id": "M001",
+   "L": 10.72,
+   "podpory": [
+    {
+     "x": 0,
+     "szerokosc": 250,
+     "zespolona": false,
+     "obrot": 0
+    },
+    {
+     "x": 6.47,
+     "szerokosc": 500,
+     "zespolona": false,
+     "obrot": 1630
+    },
+    {
+     "x": 10.72,
+     "szerokosc": 350,
+     "zespolona": false,
+     "obrot": 0
+    }
+   ],
+   "g": [
+    20.3,
+    21.3
+   ],
+   "q": 17.3,
+   "kategoria": "E",
+   "sila": null,
+   "momenty": [
+    {
+     "x": 6.47,
+     "wOsi": 219.428257,
+     "zasada": "lico",
+     "lico": 177.341293,
+     "najmniej": 162.327632,
+     "przyjety": 177.341293,
+     "wLicach": [
+      169.051892,
+      177.341293
+     ]
+    }
+   ]
+  },
+  {
+   "id": "M002",
+   "L": 19.32,
+   "podpory": [
+    {
+     "x": 0,
+     "szerokosc": 500,
+     "zespolona": false,
+     "obrot": 0
+    },
+    {
+     "x": 6.27,
+     "szerokosc": 350,
+     "zespolona": true,
+     "obrot": 0
+    },
+    {
+     "x": 12.63,
+     "szerokosc": 150,
+     "zespolona": true,
+     "obrot": 0
+    },
+    {
+     "x": 19.32,
+     "szerokosc": 350,
+     "zespolona": false,
+     "obrot": 0
+    }
+   ],
+   "g": [
+    23.4,
+    5.3
+   ],
+   "q": 38.8,
+   "kategoria": "A",
+   "sila": {
+    "x": 7.1,
+    "P": 19.0
+   },
+   "momenty": [
+    {
+     "x": 6.27,
+     "wOsi": 365.218753,
+     "zasada": "lico",
+     "lico": 314.254024,
+     "najmniej": 226.03972,
+     "przyjety": 314.254024,
+     "wLicach": [
+      312.029301,
+      314.254024
+     ]
+    },
+    {
+     "x": 12.63,
+     "wOsi": 342.454742,
+     "zasada": "lico",
+     "lico": 322.809088,
+     "najmniej": 229.688486,
+     "przyjety": 322.809088,
+     "wLicach": [
+      322.809088,
+      321.48696
+     ]
+    }
+   ]
+  },
+  {
+   "id": "M003",
+   "L": 10.95,
+   "podpory": [
+    {
+     "x": 1.33,
+     "szerokosc": 150,
+     "zespolona": true,
+     "obrot": 0
+    },
+    {
+     "x": 6.68,
+     "szerokosc": 250,
+     "zespolona": false,
+     "obrot": 0
+    },
+    {
+     "x": 10.95,
+     "szerokosc": 350,
+     "zespolona": false,
+     "obrot": 0
+    }
+   ],
+   "g": [
+    12.7,
+    18.2
+   ],
+   "q": 38.7,
+   "kategoria": "A",
+   "sila": null,
+   "momenty": [
+    {
+     "x": 1.33,
+     "wOsi": 64.4576316,
+     "zasada": "lico",
+     "lico": 61.6367336,
+     "najmniej": 107.202269,
+     "przyjety": 107.202269,
+     "wLicach": [
+      57.381598,
+      107.202269
+     ]
+    },
+    {
+     "x": 6.68,
+     "wOsi": 224.176088,
+     "zasada": "wierzcholek",
+     "przyjety": 209.838904,
+     "wLicach": [
+      194.614919,
+      197.583418
+     ],
+     "wPolowie": [
+      205.661916,
+      207.146025
+     ]
+    }
+   ]
+  },
+  {
+   "id": "M004",
+   "L": 16.33,
+   "podpory": [
+    {
+     "x": 1.82,
+     "szerokosc": 800,
+     "zespolona": true,
+     "obrot": 0
+    },
+    {
+     "x": 4.9,
+     "szerokosc": 350,
+     "zespolona": true,
+     "obrot": 0
+    },
+    {
+     "x": 11.24,
+     "szerokosc": 500,
+     "zespolona": false,
+     "obrot": 0
+    },
+    {
+     "x": 16.33,
+     "szerokosc": 800,
+     "zespolona": false,
+     "obrot": 0
+    }
+   ],
+   "g": [
+    10.2,
+    21.5
+   ],
+   "q": 22.1,
+   "kategoria": "A",
+   "sila": null,
+   "momenty": [
+    {
+     "x": 1.82,
+     "wOsi": 75.0858483,
+     "zasada": "lico",
+     "lico": 73.1119504,
+     "najmniej": 16.1155155,
+     "przyjety": 73.1119504,
+     "wLicach": [
+      45.6012367,
+      73.1119504
+     ]
+    },
+    {
+     "x": 4.9,
+     "wOsi": 142.034964,
+     "zasada": "lico",
+     "lico": 122.940088,
+     "najmniej": 96.2030352,
+     "przyjety": 122.940088,
+     "wLicach": [
+      122.940088,
+      114.654546
+     ]
+    },
+    {
+     "x": 11.24,
+     "wOsi": 195.820073,
+     "zasada": "wierzcholek",
+     "przyjety": 173.381915,
+     "wLicach": [
+      152.438288,
+      152.810449
+     ],
+     "wPolowie": [
+      168.100264,
+      168.284793
+     ]
+    }
+   ]
+  },
+  {
+   "id": "M005",
+   "L": 22.86,
+   "podpory": [
+    {
+     "x": 0,
+     "szerokosc": 150,
+     "zespolona": false,
+     "obrot": 0
+    },
+    {
+     "x": 4.15,
+     "szerokosc": 250,
+     "zespolona": false,
+     "obrot": 0
+    },
+    {
+     "x": 10.17,
+     "szerokosc": 500,
+     "zespolona": true,
+     "obrot": 0
+    },
+    {
+     "x": 14.23,
+     "szerokosc": 500,
+     "zespolona": false,
+     "obrot": 0
+    },
+    {
+     "x": 21.0,
+     "szerokosc": 800,
+     "zespolona": false,
+     "obrot": 33084
+    }
+   ],
+   "g": [
+    24.8,
+    7.0
+   ],
+   "q": 39.7,
+   "kategoria": "A",
+   "sila": {
+    "x": 4.7,
+    "P": 61.8
+   },
+   "momenty": [
+    {
+     "x": 4.15,
+     "wOsi": 278.928696,
+     "zasada": "wierzcholek",
+     "przyjety": 260.690659,
+     "wLicach": [
+      249.000221,
+      237.22221
+     ],
+     "wPolowie": [
+      259.240192,
+      253.351405
+     ]
+    },
+    {
+     "x": 10.17,
+     "wOsi": 231.138107,
+     "zasada": "lico",
+     "lico": 182.016905,
+     "najmniej": 141.455639,
+     "przyjety": 182.016905,
+     "wLicach": [
+      169.715384,
+      182.016905
+     ]
+    },
+    {
+     "x": 14.23,
+     "wOsi": 273.222512,
+     "zasada": "wierzcholek",
+     "przyjety": 242.991664,
+     "wLicach": [
+      222.140469,
+      208.087002
+     ],
+     "wPolowie": [
+      239.534676,
+      232.509687
+     ]
+    },
+    {
+     "x": 21.0,
+     "wOsi": 203.718331,
+     "zasada": "lico",
+     "lico": 111.516092,
+     "najmniej": 145.644324,
+     "przyjety": 145.644324,
+     "wLicach": [
+      145.644324,
+      72.4928795
+     ]
+    }
+   ]
+  },
+  {
+   "id": "M006",
+   "L": 20.52,
+   "podpory": [
+    {
+     "x": 0,
+     "szerokosc": 350,
+     "zespolona": false,
+     "obrot": 0
+    },
+    {
+     "x": 6.55,
+     "szerokosc": 350,
+     "zespolona": true,
+     "obrot": 0
+    },
+    {
+     "x": 14.17,
+     "szerokosc": 800,
+     "zespolona": true,
+     "obrot": 1808
+    },
+    {
+     "x": 19.62,
+     "szerokosc": 500,
+     "zespolona": true,
+     "obrot": 0
+    }
+   ],
+   "g": [
+    16.9,
+    22.0
+   ],
+   "q": 15.1,
+   "kategoria": "E",
+   "sila": null,
+   "momenty": [
+    {
+     "x": 6.55,
+     "wOsi": 259.979524,
+     "zasada": "lico",
+     "lico": 226.86621,
+     "najmniej": 145.647113,
+     "przyjety": 226.86621,
+     "wLicach": [
+      226.86621,
+      226.347838
+     ]
+    },
+    {
+     "x": 14.17,
+     "wOsi": 229.708025,
+     "zasada": "lico",
+     "lico": 161.021872,
+     "najmniej": 132.107194,
+     "przyjety": 161.021872,
+     "wLicach": [
+      156.317299,
+      161.021872
+     ]
+    },
+    {
+     "x": 19.62,
+     "wOsi": 21.1609836,
+     "zasada": "lico",
+     "lico": 11.0435802,
+     "najmniej": 64.0472779,
+     "przyjety": 64.0472779,
+     "wLicach": [
+      64.0472779,
+      11.0435802
+     ]
+    }
+   ]
+  },
+  {
+   "id": "M007",
+   "L": 14.31,
+   "podpory": [
+    {
+     "x": 0,
+     "szerokosc": 250,
+     "zespolona": false,
+     "obrot": 0
+    },
+    {
+     "x": 4.67,
+     "szerokosc": 350,
+     "zespolona": true,
+     "obrot": 0
+    },
+    {
+     "x": 10.56,
+     "szerokosc": 500,
+     "zespolona": false,
+     "obrot": 0
+    },
+    {
+     "x": 14.31,
+     "szerokosc": 800,
+     "zespolona": false,
+     "obrot": 0
+    }
+   ],
+   "g": [
+    12.3,
+    20.9
+   ],
+   "q": 16.2,
+   "kategoria": "A",
+   "sila": {
+    "x": 5.8,
+    "P": 42.5
+   },
+   "momenty": [
+    {
+     "x": 4.67,
+     "wOsi": 147.497235,
+     "zasada": "lico",
+     "lico": 126.032603,
+     "najmniej": 90.606131,
+     "przyjety": 126.032603,
+     "wLicach": [
+      126.032603,
+      117.750917
+     ]
+    },
+    {
+     "x": 10.56,
+     "wOsi": 130.614131,
+     "zasada": "wierzcholek",
+     "przyjety": 114.020118,
+     "wLicach": [
+      96.1962999,
+      101.511952
+     ],
+     "wPolowie": [
+      108.900381,
+      111.556859
+     ]
+    }
+   ]
+  },
+  {
+   "id": "M008",
+   "L": 12.75,
+   "podpory": [
+    {
+     "x": 0,
+     "szerokosc": 500,
+     "zespolona": false,
+     "obrot": 0
+    },
+    {
+     "x": 6.62,
+     "szerokosc": 500,
+     "zespolona": false,
+     "obrot": 61175
+    },
+    {
+     "x": 11.62,
+     "szerokosc": 250,
+     "zespolona": true,
+     "obrot": 0
+    }
+   ],
+   "g": [
+    3.5,
+    14.2
+   ],
+   "q": 35.6,
+   "kategoria": "E",
+   "sila": null,
+   "momenty": [
+    {
+     "x": 6.62,
+     "wOsi": 303.789727,
+     "zasada": "lico",
+     "lico": 242.129162,
+     "najmniej": 188.999589,
+     "przyjety": 242.129162,
+     "wLicach": [
+      242.129162,
+      203.397392
+     ]
+    },
+    {
+     "x": 11.62,
+     "wOsi": 46.0598636,
+     "zasada": "lico",
+     "lico": 43.5151156,
+     "najmniej": 80.0079634,
+     "przyjety": 80.0079634,
+     "wLicach": [
+      80.0079634,
+      36.4570871
+     ]
+    }
+   ]
+  },
+  {
+   "id": "M009",
+   "L": 27.08,
+   "podpory": [
+    {
+     "x": 0,
+     "szerokosc": 150,
+     "zespolona": false,
+     "obrot": 0
+    },
+    {
+     "x": 5.89,
+     "szerokosc": 500,
+     "zespolona": true,
+     "obrot": 0
+    },
+    {
+     "x": 12.97,
+     "szerokosc": 250,
+     "zespolona": false,
+     "obrot": 0
+    },
+    {
+     "x": 20.81,
+     "szerokosc": 800,
+     "zespolona": false,
+     "obrot": 0
+    },
+    {
+     "x": 27.08,
+     "szerokosc": 800,
+     "zespolona": false,
+     "obrot": 0
+    }
+   ],
+   "g": [
+    11.9,
+    14.6
+   ],
+   "q": 34.4,
+   "kategoria": "E",
+   "sila": null,
+   "momenty": [
+    {
+     "x": 5.89,
+     "wOsi": 328.61912,
+     "zasada": "lico",
+     "lico": 266.602407,
+     "najmniej": 171.292659,
+     "przyjety": 266.602407,
+     "wLicach": [
+      266.602407,
+      263.610835
+     ]
+    },
+    {
+     "x": 12.97,
+     "wOsi": 387.501207,
+     "zasada": "wierzcholek",
+     "przyjety": 369.70286,
+     "wLicach": [
+      353.49507,
+      351.398499
+     ],
+     "wPolowie": [
+      365.913,
+      364.864682
+     ]
+    },
+    {
+     "x": 20.81,
+     "wOsi": 399.048018,
+     "zasada": "wierzcholek",
+     "przyjety": 340.427534,
+     "wLicach": [
+      284.376737,
+      290.511931
+     ],
+     "wPolowie": [
+      325.648474,
+      328.714994
+     ]
+    }
+   ]
+  },
+  {
+   "id": "M010",
+   "L": 14.97,
+   "podpory": [
+    {
+     "x": 0,
+     "szerokosc": 500,
+     "zespolona": false,
+     "obrot": 0
+    },
+    {
+     "x": 5.15,
+     "szerokosc": 800,
+     "zespolona": false,
+     "obrot": 0
+    },
+    {
+     "x": 8.65,
+     "szerokosc": 800,
+     "zespolona": true,
+     "obrot": 0
+    },
+    {
+     "x": 14.97,
+     "szerokosc": 350,
+     "zespolona": false,
+     "obrot": 0
+    }
+   ],
+   "g": [
+    19.4,
+    8.0
+   ],
+   "q": 21.5,
+   "kategoria": "A",
+   "sila": null,
+   "momenty": [
+    {
+     "x": 5.15,
+     "wOsi": 124.215947,
+     "zasada": "wierzcholek",
+     "przyjety": 97.652406,
+     "wLicach": [
+      65.5216938,
+      87.9002858
+     ],
+     "wPolowie": [
+      87.224216,
+      96.799273
+     ]
+    },
+    {
+     "x": 8.65,
+     "wOsi": 162.503184,
+     "zasada": "lico",
+     "lico": 123.427346,
+     "najmniej": 118.691249,
+     "przyjety": 123.427346,
+     "wLicach": [
+      123.427346,
+      118.691249
+     ]
+    }
+   ]
+  },
+  {
+   "id": "M011",
+   "L": 20.03,
+   "podpory": [
+    {
+     "x": 0,
+     "szerokosc": 350,
+     "zespolona": false,
+     "obrot": 0
+    },
+    {
+     "x": 7.1,
+     "szerokosc": 350,
+     "zespolona": true,
+     "obrot": 0
+    },
+    {
+     "x": 14.85,
+     "szerokosc": 350,
+     "zespolona": true,
+     "obrot": 0
+    },
+    {
+     "x": 20.03,
+     "szerokosc": 500,
+     "zespolona": false,
+     "obrot": 0
+    }
+   ],
+   "g": [
+    21.9,
+    6.4
+   ],
+   "q": 32.6,
+   "kategoria": "A",
+   "sila": null,
+   "momenty": [
+    {
+     "x": 7.1,
+     "wOsi": 419.864274,
+     "zasada": "lico",
+     "lico": 371.013749,
+     "najmniej": 261.6471,
+     "przyjety": 371.013749,
+     "wLicach": [
+      367.173236,
+      371.013749
+     ]
+    },
+    {
+     "x": 14.85,
+     "wOsi": 294.764116,
+     "zasada": "lico",
+     "lico": 258.854265,
+     "najmniej": 188.729942,
+     "przyjety": 258.854265,
+     "wLicach": [
+      251.677326,
+      258.854265
+     ]
+    }
+   ]
+  },
+  {
+   "id": "M012",
+   "L": 13.45,
+   "podpory": [
+    {
+     "x": 0,
+     "szerokosc": 350,
+     "zespolona": false,
+     "obrot": 0
+    },
+    {
+     "x": 7.84,
+     "szerokosc": 800,
+     "zespolona": true,
+     "obrot": 0
+    },
+    {
+     "x": 11.69,
+     "szerokosc": 800,
+     "zespolona": false,
+     "obrot": 0
+    }
+   ],
+   "g": [
+    20.7,
+    10.1
+   ],
+   "q": 14.9,
+   "kategoria": "E",
+   "sila": {
+    "x": 12.2,
+    "P": 78.6
+   },
+   "momenty": [
+    {
+     "x": 7.84,
+     "wOsi": 250.433444,
+     "zasada": "lico",
+     "lico": 206.165922,
+     "najmniej": 197.20775,
+     "przyjety": 206.165922,
+     "wLicach": [
+      197.20775,
+      206.165922
+     ]
+    },
+    {
+     "x": 11.69,
+     "wOsi": 110.816396,
+     "zasada": "wierzcholek",
+     "przyjety": 93.5233279,
+     "wLicach": [
+      111.332649,
+      45.3970773
+     ],
+     "wPolowie": [
+      106.436849,
+      73.0305745
+     ]
+    }
+   ]
+  },
+  {
+   "id": "M013",
+   "L": 21.99,
+   "podpory": [
+    {
+     "x": 0,
+     "szerokosc": 500,
+     "zespolona": false,
+     "obrot": 0
+    },
+    {
+     "x": 7.67,
+     "szerokosc": 350,
+     "zespolona": false,
+     "obrot": 13492
+    },
+    {
+     "x": 14.54,
+     "szerokosc": 500,
+     "zespolona": false,
+     "obrot": 50155
+    },
+    {
+     "x": 21.99,
+     "szerokosc": 150,
+     "zespolona": false,
+     "obrot": 0
+    }
+   ],
+   "g": [
+    20.8,
+    7.6
+   ],
+   "q": 6.0,
+   "kategoria": "E",
+   "sila": {
+    "x": 7.5,
+    "P": 118.2
+   },
+   "momenty": [
+    {
+     "x": 7.67,
+     "wOsi": 215.154536,
+     "zasada": "lico",
+     "lico": 175.186258,
+     "najmniej": 143.921048,
+     "przyjety": 175.186258,
+     "wLicach": [
+      164.815138,
+      175.186258
+     ]
+    },
+    {
+     "x": 14.54,
+     "wOsi": 135.456723,
+     "zasada": "lico",
+     "lico": 110.015627,
+     "najmniej": 92.394169,
+     "przyjety": 110.015627,
+     "wLicach": [
+      89.5689048,
+      110.015627
+     ]
+    }
+   ]
+  },
+  {
+   "id": "M014",
+   "L": 12.5,
+   "podpory": [
+    {
+     "x": 1.2,
+     "szerokosc": 250,
+     "zespolona": false,
+     "obrot": 0
+    },
+    {
+     "x": 8.46,
+     "szerokosc": 500,
+     "zespolona": false,
+     "obrot": 0
+    },
+    {
+     "x": 12.5,
+     "szerokosc": 150,
+     "zespolona": false,
+     "obrot": 0
+    }
+   ],
+   "g": [
+    9.7,
+    10.8
+   ],
+   "q": 18.3,
+   "kategoria": "A",
+   "sila": null,
+   "momenty": [
+    {
+     "x": 1.2,
+     "wOsi": 27.8072222,
+     "zasada": "wierzcholek",
+     "przyjety": 25.2324663,
+     "wLicach": [
+      22.3133475,
+      23.3923377
+     ],
+     "wPolowie": [
+      24.3410185,
+      24.9341022
+     ]
+    },
+    {
+     "x": 8.46,
+     "wOsi": 191.797373,
+     "zasada": "wierzcholek",
+     "przyjety": 173.36108,
+     "wLicach": [
+      151.136301,
+      161.177963
+     ],
+     "wPolowie": [
+      166.549776,
+      171.57041
+     ]
+    }
+   ]
+  },
+  {
+   "id": "M015",
+   "L": 17.68,
+   "podpory": [
+    {
+     "x": 0,
+     "szerokosc": 250,
+     "zespolona": false,
+     "obrot": 0
+    },
+    {
+     "x": 7.11,
+     "szerokosc": 500,
+     "zespolona": false,
+     "obrot": 0
+    },
+    {
+     "x": 13.45,
+     "szerokosc": 350,
+     "zespolona": true,
+     "obrot": 0
+    },
+    {
+     "x": 17.68,
+     "szerokosc": 350,
+     "zespolona": false,
+     "obrot": 0
+    }
+   ],
+   "g": [
+    5.0,
+    8.0
+   ],
+   "q": 33.4,
+   "kategoria": "A",
+   "sila": {
+    "x": 12.8,
+    "P": 89.7
+   },
+   "momenty": [
+    {
+     "x": 7.11,
+     "wOsi": 312.560488,
+     "zasada": "wierzcholek",
+     "przyjety": 283.251564,
+     "wLicach": [
+      252.912158,
+      258.549489
+     ],
+     "wPolowie": [
+      274.962236,
+      277.780521
+     ]
+    },
+    {
+     "x": 13.45,
+     "wOsi": 224.950992,
+     "zasada": "lico",
+     "lico": 194.802016,
+     "najmniej": 136.72613,
+     "przyjety": 194.802016,
+     "wLicach": [
+      174.613,
+      194.802016
+     ]
+    }
+   ]
+  },
+  {
+   "id": "M016",
+   "L": 9.49,
+   "podpory": [
+    {
+     "x": 0,
+     "szerokosc": 500,
+     "zespolona": false,
+     "obrot": 0
+    },
+    {
+     "x": 5.19,
+     "szerokosc": 250,
+     "zespolona": true,
+     "obrot": 0
+    },
+    {
+     "x": 9.49,
+     "szerokosc": 350,
+     "zespolona": false,
+     "obrot": 0
+    }
+   ],
+   "g": [
+    3.0,
+    14.0
+   ],
+   "q": 8.3,
+   "kategoria": "A",
+   "sila": null,
+   "momenty": [
+    {
+     "x": 5.19,
+     "wOsi": 62.7115002,
+     "zasada": "lico",
+     "lico": 54.7308324,
+     "najmniej": 36.9975034,
+     "przyjety": 54.7308324,
+     "wLicach": [
+      54.7308324,
+      54.4283282
+     ]
+    }
+   ]
+  },
+  {
+   "id": "M017",
+   "L": 20.61,
+   "podpory": [
+    {
+     "x": 0,
+     "szerokosc": 250,
+     "zespolona": false,
+     "obrot": 0
+    },
+    {
+     "x": 6.62,
+     "szerokosc": 350,
+     "zespolona": false,
+     "obrot": 0
+    },
+    {
+     "x": 12.11,
+     "szerokosc": 150,
+     "zespolona": true,
+     "obrot": 0
+    },
+    {
+     "x": 19.44,
+     "szerokosc": 150,
+     "zespolona": true,
+     "obrot": 0
+    }
+   ],
+   "g": [
+    12.8,
+    21.6
+   ],
+   "q": 28.4,
+   "kategoria": "A",
+   "sila": null,
+   "momenty": [
+    {
+     "x": 6.62,
+     "wOsi": 255.580967,
+     "zasada": "wierzcholek",
+     "przyjety": 236.807027,
+     "wLicach": [
+      215.314514,
+      222.605439
+     ],
+     "wPolowie": [
+      230.522697,
+      234.167832
+     ]
+    },
+    {
+     "x": 12.11,
+     "wOsi": 327.123895,
+     "zasada": "lico",
+     "lico": 311.10201,
+     "najmniej": 271.841404,
+     "przyjety": 311.10201,
+     "wLicach": [
+      311.10201,
+      306.419843
+     ]
+    },
+    {
+     "x": 19.44,
+     "wOsi": 45.991561,
+     "zasada": "lico",
+     "lico": 40.7609195,
+     "najmniej": 182.537392,
+     "przyjety": 182.537392,
+     "wLicach": [
+      182.537392,
+      40.2915361
+     ]
+    }
+   ]
+  },
+  {
+   "id": "M018",
+   "L": 18.38,
+   "podpory": [
+    {
+     "x": 0,
+     "szerokosc": 800,
+     "zespolona": false,
+     "obrot": 0
+    },
+    {
+     "x": 5.49,
+     "szerokosc": 250,
+     "zespolona": true,
+     "obrot": 0
+    },
+    {
+     "x": 11.88,
+     "szerokosc": 150,
+     "zespolona": false,
+     "obrot": 0
+    },
+    {
+     "x": 17.47,
+     "szerokosc": 800,
+     "zespolona": false,
+     "obrot": 0
+    }
+   ],
+   "g": [
+    9.8,
+    15.7
+   ],
+   "q": 5.2,
+   "kategoria": "A",
+   "sila": null,
+   "momenty": [
+    {
+     "x": 5.49,
+     "wOsi": 77.6557858,
+     "zasada": "lico",
+     "lico": 69.0545653,
+     "najmniej": 46.0673205,
+     "przyjety": 69.0545653,
+     "wLicach": [
+      69.0545653,
+      68.9004767
+     ]
+    },
+    {
+     "x": 11.88,
+     "wOsi": 88.0644908,
+     "zasada": "wierzcholek",
+     "przyjety": 85.0603105,
+     "wLicach": [
+      82.3456698,
+      81.9006806
+     ],
+     "wPolowie": [
+      84.4372854,
+      84.214768
+     ]
+    },
+    {
+     "x": 17.47,
+     "wOsi": 10.9820759,
+     "zasada": "wierzcholek",
+     "przyjety": 4.65121767,
+     "wLicach": [
+      0.0,
+      3.456902
+     ],
+     "wPolowie": [
+      2.36023684,
+      4.98785273
+     ]
+    }
+   ]
+  },
+  {
+   "id": "M019",
+   "L": 11.77,
+   "podpory": [
+    {
+     "x": 1.27,
+     "szerokosc": 250,
+     "zespolona": true,
+     "obrot": 0
+    },
+    {
+     "x": 6.08,
+     "szerokosc": 150,
+     "zespolona": false,
+     "obrot": 0
+    },
+    {
+     "x": 11.77,
+     "szerokosc": 250,
+     "zespolona": false,
+     "obrot": 0
+    }
+   ],
+   "g": [
+    9.6,
+    19.2
+   ],
+   "q": 30.5,
+   "kategoria": "A",
+   "sila": null,
+   "momenty": [
+    {
+     "x": 1.27,
+     "wOsi": 46.0984676,
+     "zasada": "lico",
+     "lico": 44.805681,
+     "najmniej": 68.8362228,
+     "przyjety": 68.8362228,
+     "wLicach": [
+      37.4449826,
+      68.8362228
+     ]
+    },
+    {
+     "x": 6.08,
+     "wOsi": 220.275594,
+     "zasada": "wierzcholek",
+     "przyjety": 212.551855,
+     "wLicach": [
+      206.165122,
+      203.842429
+     ],
+     "wPolowie": [
+      211.245533,
+      210.084137
+     ]
+    }
+   ]
+  },
+  {
+   "id": "M020",
+   "L": 22.91,
+   "podpory": [
+    {
+     "x": 0,
+     "szerokosc": 800,
+     "zespolona": false,
+     "obrot": 0
+    },
+    {
+     "x": 6.17,
+     "szerokosc": 350,
+     "zespolona": false,
+     "obrot": 83416
+    },
+    {
+     "x": 13.5,
+     "szerokosc": 800,
+     "zespolona": false,
+     "obrot": 0
+    },
+    {
+     "x": 18.15,
+     "szerokosc": 500,
+     "zespolona": true,
+     "obrot": 0
+    },
+    {
+     "x": 22.91,
+     "szerokosc": 800,
+     "zespolona": false,
+     "obrot": 0
+    }
+   ],
+   "g": [
+    9.8,
+    17.2
+   ],
+   "q": 30.0,
+   "kategoria": "E",
+   "sila": null,
+   "momenty": [
+    {
+     "x": 6.17,
+     "wOsi": 324.81384,
+     "zasada": "lico",
+     "lico": 282.126227,
+     "najmniej": 153.673323,
+     "przyjety": 282.126227,
+     "wLicach": [
+      259.266849,
+      282.126227
+     ]
+    },
+    {
+     "x": 13.5,
+     "wOsi": 239.22135,
+     "zasada": "wierzcholek",
+     "przyjety": 197.259239,
+     "wLicach": [
+      152.201443,
+      168.651491
+     ],
+     "wPolowie": [
+      183.940278,
+      192.161814
+     ]
+    },
+    {
+     "x": 18.15,
+     "wOsi": 166.344748,
+     "zasada": "lico",
+     "lico": 125.087743,
+     "najmniej": 92.0795466,
+     "przyjety": 125.087743,
+     "wLicach": [
+      125.087743,
+      119.90873
+     ]
+    }
+   ]
+  },
+  {
+   "id": "M021",
+   "L": 25.01,
+   "podpory": [
+    {
+     "x": 1.81,
+     "szerokosc": 350,
+     "zespolona": true,
+     "obrot": 0
+    },
+    {
+     "x": 6.02,
+     "szerokosc": 150,
+     "zespolona": false,
+     "obrot": 91549
+    },
+    {
+     "x": 11.72,
+     "szerokosc": 150,
+     "zespolona": false,
+     "obrot": 0
+    },
+    {
+     "x": 19.65,
+     "szerokosc": 350,
+     "zespolona": true,
+     "obrot": 0
+    },
+    {
+     "x": 24.02,
+     "szerokosc": 350,
+     "zespolona": true,
+     "obrot": 0
+    }
+   ],
+   "g": [
+    16.0,
+    7.4
+   ],
+   "q": 12.9,
+   "kategoria": "E",
+   "sila": {
+    "x": 15.4,
+    "P": 105.8
+   },
+   "momenty": [
+    {
+     "x": 1.81,
+     "wOsi": 66.6193691,
+     "zasada": "lico",
+     "lico": 57.9505653,
+     "najmniej": 33.3764462,
+     "przyjety": 57.9505653,
+     "wLicach": [
+      54.3961232,
+      57.9505653
+     ]
+    },
+    {
+     "x": 6.02,
+     "wOsi": 68.3329736,
+     "zasada": "lico",
+     "lico": 61.7184949,
+     "najmniej": 61.8836027,
+     "przyjety": 61.8836027,
+     "wLicach": [
+      61.7184949,
+      61.8836027
+     ]
+    },
+    {
+     "x": 11.72,
+     "wOsi": 276.058392,
+     "zasada": "wierzcholek",
+     "przyjety": 269.129861,
+     "wLicach": [
+      264.89905,
+      259.70335
+     ],
+     "wPolowie": [
+      268.721608,
+      266.123783
+     ]
+    },
+    {
+     "x": 19.65,
+     "wOsi": 250.486479,
+     "zasada": "lico",
+     "lico": 229.229825,
+     "najmniej": 189.861132,
+     "przyjety": 229.229825,
+     "wLicach": [
+      216.235365,
+      229.229825
+     ]
+    },
+    {
+     "x": 24.02,
+     "wOsi": 14.4531381,
+     "zasada": "lico",
+     "lico": 19.0047198,
+     "najmniej": 26.8097307,
+     "przyjety": 26.8097307,
+     "wLicach": [
+      26.8097307,
+      9.78606397
+     ]
+    }
+   ]
+  },
+  {
+   "id": "M022",
+   "L": 17.36,
+   "podpory": [
+    {
+     "x": 1.54,
+     "szerokosc": 800,
+     "zespolona": false,
+     "obrot": 4027
+    },
+    {
+     "x": 5.62,
+     "szerokosc": 250,
+     "zespolona": false,
+     "obrot": 71638
+    },
+    {
+     "x": 11.09,
+     "szerokosc": 150,
+     "zespolona": false,
+     "obrot": 0
+    },
+    {
+     "x": 17.36,
+     "szerokosc": 150,
+     "zespolona": false,
+     "obrot": 0
+    }
+   ],
+   "g": [
+    8.3,
+    11.1
+   ],
+   "q": 16.2,
+   "kategoria": "A",
+   "sila": {
+    "x": 5.8,
+    "P": 74.9
+   },
+   "momenty": [
+    {
+     "x": 1.54,
+     "wOsi": 41.0330479,
+     "zasada": "lico",
+     "lico": 31.0821126,
+     "najmniej": 23.5806792,
+     "przyjety": 31.0821126,
+     "wLicach": [
+      22.0246985,
+      31.0821126
+     ]
+    },
+    {
+     "x": 5.62,
+     "wOsi": 97.4904202,
+     "zasada": "lico",
+     "lico": 74.8585684,
+     "najmniej": 56.0793664,
+     "przyjety": 74.8585684,
+     "wLicach": [
+      71.2826028,
+      74.8585684
+     ]
+    },
+    {
+     "x": 11.09,
+     "wOsi": 148.511911,
+     "zasada": "wierzcholek",
+     "przyjety": 143.733502,
+     "wLicach": [
+      139.802108,
+      138.309887
+     ],
+     "wPolowie": [
+      142.937186,
+      142.191066
+     ]
+    }
+   ]
+  },
+  {
+   "id": "M023",
+   "L": 13.18,
+   "podpory": [
+    {
+     "x": 0,
+     "szerokosc": 350,
+     "zespolona": false,
+     "obrot": 0
+    },
+    {
+     "x": 6.75,
+     "szerokosc": 500,
+     "zespolona": true,
+     "obrot": 1636
+    },
+    {
+     "x": 13.18,
+     "szerokosc": 250,
+     "zespolona": false,
+     "obrot": 0
+    }
+   ],
+   "g": [
+    13.2,
+    20.8
+   ],
+   "q": 21.3,
+   "kategoria": "E",
+   "sila": {
+    "x": 3.0,
+    "P": 62.9
+   },
+   "momenty": [
+    {
+     "x": 6.75,
+     "wOsi": 351.196512,
+     "zasada": "lico",
+     "lico": 291.957642,
+     "najmniej": 233.163702,
+     "przyjety": 291.957642,
+     "wLicach": [
+      285.522601,
+      291.957642
+     ]
+    }
+   ]
+  },
+  {
+   "id": "M024",
+   "L": 19.67,
+   "podpory": [
+    {
+     "x": 0,
+     "szerokosc": 250,
+     "zespolona": false,
+     "obrot": 0
+    },
+    {
+     "x": 5.77,
+     "szerokosc": 150,
+     "zespolona": true,
+     "obrot": 0
+    },
+    {
+     "x": 11.89,
+     "szerokosc": 350,
+     "zespolona": false,
+     "obrot": 0
+    },
+    {
+     "x": 15.43,
+     "szerokosc": 500,
+     "zespolona": true,
+     "obrot": 0
+    },
+    {
+     "x": 19.67,
+     "szerokosc": 800,
+     "zespolona": false,
+     "obrot": 0
+    }
+   ],
+   "g": [
+    10.5,
+    8.5
+   ],
+   "q": 31.2,
+   "kategoria": "A",
+   "sila": null,
+   "momenty": [
+    {
+     "x": 5.77,
+     "wOsi": 233.516619,
+     "zasada": "lico",
+     "lico": 218.664456,
+     "najmniej": 147.433876,
+     "przyjety": 218.664456,
+     "wLicach": [
+      218.008648,
+      218.664456
+     ]
+    },
+    {
+     "x": 11.89,
+     "wOsi": 163.030905,
+     "zasada": "wierzcholek",
+     "przyjety": 148.749783,
+     "wLicach": [
+      131.812068,
+      138.885011
+     ],
+     "wPolowie": [
+      143.631197,
+      147.167747
+     ]
+    },
+    {
+     "x": 15.43,
+     "wOsi": 110.535354,
+     "zasada": "lico",
+     "lico": 79.160151,
+     "najmniej": 59.5035186,
+     "przyjety": 79.160151,
+     "wLicach": [
+      79.160151,
+      75.6521172
+     ]
+    }
+   ]
+  },
+  {
+   "id": "M025",
+   "L": 9.98,
+   "podpory": [
+    {
+     "x": 0,
+     "szerokosc": 250,
+     "zespolona": false,
+     "obrot": 0
+    },
+    {
+     "x": 5.97,
+     "szerokosc": 350,
+     "zespolona": false,
+     "obrot": 0
+    },
+    {
+     "x": 9.98,
+     "szerokosc": 500,
+     "zespolona": false,
+     "obrot": 0
+    }
+   ],
+   "g": [
+    18.0,
+    9.9
+   ],
+   "q": 25.0,
+   "kategoria": "E",
+   "sila": null,
+   "momenty": [
+    {
+     "x": 5.97,
+     "wOsi": 198.374192,
+     "zasada": "wierzcholek",
+     "przyjety": 182.536189,
+     "wLicach": [
+      163.401556,
+      171.687113
+     ],
+     "wPolowie": [
+      176.716469,
+      180.859982
+     ]
+    }
+   ]
+  },
+  {
+   "id": "M026",
+   "L": 13.1,
+   "podpory": [
+    {
+     "x": 0,
+     "szerokosc": 500,
+     "zespolona": false,
+     "obrot": 0
+    },
+    {
+     "x": 4.93,
+     "szerokosc": 500,
+     "zespolona": false,
+     "obrot": 0
+    },
+    {
+     "x": 8.26,
+     "szerokosc": 500,
+     "zespolona": false,
+     "obrot": 0
+    },
+    {
+     "x": 11.8,
+     "szerokosc": 150,
+     "zespolona": true,
+     "obrot": 0
+    }
+   ],
+   "g": [
+    16.2,
+    25.0
+   ],
+   "q": 6.0,
+   "kategoria": "A",
+   "sila": null,
+   "momenty": [
+    {
+     "x": 4.93,
+     "wOsi": 69.929013,
+     "zasada": "wierzcholek",
+     "przyjety": 59.8487108,
+     "wLicach": [
+      48.2040376,
+      53.3728341
+     ],
+     "wPolowie": [
+      56.2923286,
+      58.8749556
+     ]
+    },
+    {
+     "x": 8.26,
+     "wOsi": 32.38175,
+     "zasada": "wierzcholek",
+     "przyjety": 25.2445409,
+     "wLicach": [
+      20.9152059,
+      17.4217475
+     ],
+     "wPolowie": [
+      24.5996423,
+      22.8514075
+     ]
+    },
+    {
+     "x": 11.8,
+     "wOsi": 33.5101844,
+     "zasada": "lico",
+     "lico": 29.7721709,
+     "najmniej": 21.0720587,
+     "przyjety": 29.7721709,
+     "wLicach": [
+      29.2449746,
+      29.7721709
+     ]
+    }
+   ]
+  },
+  {
+   "id": "M027",
+   "L": 17.24,
+   "podpory": [
+    {
+     "x": 0,
+     "szerokosc": 150,
+     "zespolona": false,
+     "obrot": 0
+    },
+    {
+     "x": 3.21,
+     "szerokosc": 250,
+     "zespolona": false,
+     "obrot": 0
+    },
+    {
+     "x": 8.66,
+     "szerokosc": 350,
+     "zespolona": false,
+     "obrot": 1265
+    },
+    {
+     "x": 11.89,
+     "szerokosc": 350,
+     "zespolona": false,
+     "obrot": 0
+    },
+    {
+     "x": 17.24,
+     "szerokosc": 250,
+     "zespolona": false,
+     "obrot": 0
+    }
+   ],
+   "g": [
+    8.5,
+    17.0
+   ],
+   "q": 13.1,
+   "kategoria": "E",
+   "sila": {
+    "x": 2.4,
+    "P": 76.6
+   },
+   "momenty": [
+    {
+     "x": 3.21,
+     "wOsi": 104.370314,
+     "zasada": "wierzcholek",
+     "przyjety": 96.0084681,
+     "wLicach": [
+      84.3709814,
+      91.4419752
+     ],
+     "wPolowie": [
+      92.2153034,
+      95.7506378
+     ]
+    },
+    {
+     "x": 8.66,
+     "wOsi": 64.8397629,
+     "zasada": "lico",
+     "lico": 53.6417062,
+     "najmniej": 50.85905,
+     "przyjety": 53.6417062,
+     "wLicach": [
+      50.85905,
+      53.6417062
+     ]
+    },
+    {
+     "x": 11.89,
+     "wOsi": 106.929508,
+     "zasada": "wierzcholek",
+     "przyjety": 97.3743923,
+     "wLicach": [
+      91.6347333,
+      85.19939
+     ],
+     "wPolowie": [
+      96.7441184,
+      93.5260008
+     ]
+    }
+   ]
+  },
+  {
+   "id": "M028",
+   "L": 17.39,
+   "podpory": [
+    {
+     "x": 0,
+     "szerokosc": 500,
+     "zespolona": false,
+     "obrot": 0
+    },
+    {
+     "x": 6.35,
+     "szerokosc": 250,
+     "zespolona": true,
+     "obrot": 0
+    },
+    {
+     "x": 11.67,
+     "szerokosc": 500,
+     "zespolona": false,
+     "obrot": 0
+    },
+    {
+     "x": 17.39,
+     "szerokosc": 800,
+     "zespolona": false,
+     "obrot": 0
+    }
+   ],
+   "g": [
+    22.3,
+    21.2
+   ],
+   "q": 35.3,
+   "kategoria": "E",
+   "sila": null,
+   "momenty": [
+    {
+     "x": 6.35,
+     "wOsi": 332.042333,
+     "zasada": "lico",
+     "lico": 300.35367,
+     "najmniej": 240.064365,
+     "przyjety": 300.35367,
+     "wLicach": [
+      293.331743,
+      300.35367
+     ]
+    },
+    {
+     "x": 11.67,
+     "wOsi": 277.193452,
+     "zasada": "wierzcholek",
+     "przyjety": 244.379699,
+     "wLicach": [
+      219.173464,
+      209.087079
+     ],
+     "wPolowie": [
+      239.338855,
+      234.295829
+     ]
+    }
+   ]
+  },
+  {
+   "id": "M029",
+   "L": 25.13,
+   "podpory": [
+    {
+     "x": 0,
+     "szerokosc": 350,
+     "zespolona": false,
+     "obrot": 0
+    },
+    {
+     "x": 5.94,
+     "szerokosc": 150,
+     "zespolona": true,
+     "obrot": 0
+    },
+    {
+     "x": 13.9,
+     "szerokosc": 350,
+     "zespolona": true,
+     "obrot": 0
+    },
+    {
+     "x": 20.59,
+     "szerokosc": 500,
+     "zespolona": false,
+     "obrot": 0
+    },
+    {
+     "x": 23.91,
+     "szerokosc": 800,
+     "zespolona": true,
+     "obrot": 0
+    }
+   ],
+   "g": [
+    21.9,
+    13.3
+   ],
+   "q": 32.4,
+   "kategoria": "A",
+   "sila": null,
+   "momenty": [
+    {
+     "x": 5.94,
+     "wOsi": 385.472324,
+     "zasada": "lico",
+     "lico": 364.729064,
+     "najmniej": 225.898029,
+     "przyjety": 364.729064,
+     "wLicach": [
+      364.729064,
+      363.289479
+     ]
+    },
+    {
+     "x": 13.9,
+     "wOsi": 373.508882,
+     "zasada": "lico",
+     "lico": 328.596789,
+     "najmniej": 223.948256,
+     "przyjety": 328.596789,
+     "wLicach": [
+      323.678547,
+      328.596789
+     ]
+    },
+    {
+     "x": 20.59,
+     "wOsi": 224.368992,
+     "zasada": "wierzcholek",
+     "przyjety": 199.087698,
+     "wLicach": [
+      168.38944,
+      183.326157
+     ],
+     "wPolowie": [
+      189.545661,
+      197.014786
+     ]
+    },
+    {
+     "x": 23.91,
+     "wOsi": 47.644761,
+     "zasada": "lico",
+     "lico": 55.7548739,
+     "najmniej": 25.0677428,
+     "przyjety": 55.7548739,
+     "wLicach": [
+      55.7548739,
+      21.5064072
+     ]
+    }
+   ]
+  },
+  {
+   "id": "M030",
+   "L": 18.19,
+   "podpory": [
+    {
+     "x": 0,
+     "szerokosc": 350,
+     "zespolona": false,
+     "obrot": 0
+    },
+    {
+     "x": 7.16,
+     "szerokosc": 250,
+     "zespolona": true,
+     "obrot": 0
+    },
+    {
+     "x": 11.04,
+     "szerokosc": 350,
+     "zespolona": false,
+     "obrot": 0
+    },
+    {
+     "x": 18.19,
+     "szerokosc": 250,
+     "zespolona": false,
+     "obrot": 0
+    }
+   ],
+   "g": [
+    4.9,
+    22.1
+   ],
+   "q": 24.5,
+   "kategoria": "A",
+   "sila": {
+    "x": 5.9,
+    "P": 40.6
+   },
+   "momenty": [
+    {
+     "x": 7.16,
+     "wOsi": 242.343426,
+     "zasada": "lico",
+     "lico": 225.004556,
+     "najmniej": 204.232221,
+     "przyjety": 225.004556,
+     "wLicach": [
+      212.425665,
+      225.004556
+     ]
+    },
+    {
+     "x": 11.04,
+     "wOsi": 265.440541,
+     "zasada": "wierzcholek",
+     "przyjety": 248.025325,
+     "wLicach": [
+      238.729409,
+      224.155329
+     ],
+     "wPolowie": [
+      247.52347,
+      240.235703
+     ]
+    }
+   ]
+  },
+  {
+   "id": "M031",
+   "L": 21.31,
+   "podpory": [
+    {
+     "x": 0,
+     "szerokosc": 150,
+     "zespolona": false,
+     "obrot": 0
+    },
+    {
+     "x": 4.86,
+     "szerokosc": 250,
+     "zespolona": true,
+     "obrot": 0
+    },
+    {
+     "x": 11.61,
+     "szerokosc": 150,
+     "zespolona": false,
+     "obrot": 15909
+    },
+    {
+     "x": 16.32,
+     "szerokosc": 800,
+     "zespolona": true,
+     "obrot": 0
+    },
+    {
+     "x": 21.31,
+     "szerokosc": 500,
+     "zespolona": false,
+     "obrot": 0
+    }
+   ],
+   "g": [
+    24.7,
+    3.6
+   ],
+   "q": 38.2,
+   "kategoria": "E",
+   "sila": {
+    "x": 18.3,
+    "P": 97.7
+   },
+   "momenty": [
+    {
+     "x": 4.86,
+     "wOsi": 322.231924,
+     "zasada": "lico",
+     "lico": 288.384003,
+     "najmniej": 187.02496,
+     "przyjety": 288.384003,
+     "wLicach": [
+      288.384003,
+      285.888692
+     ]
+    },
+    {
+     "x": 11.61,
+     "wOsi": 272.577506,
+     "zasada": "lico",
+     "lico": 252.453648,
+     "najmniej": 182.955668,
+     "przyjety": 252.453648,
+     "wLicach": [
+      252.453648,
+      233.738303
+     ]
+    },
+    {
+     "x": 16.32,
+     "wOsi": 252.900388,
+     "zasada": "lico",
+     "lico": 174.997615,
+     "najmniej": 170.83795,
+     "przyjety": 174.997615,
+     "wLicach": [
+      174.997615,
+      170.83795
+     ]
+    }
+   ]
+  },
+  {
+   "id": "M032",
+   "L": 16.75,
+   "podpory": [
+    {
+     "x": 0.82,
+     "szerokosc": 250,
+     "zespolona": false,
+     "obrot": 0
+    },
+    {
+     "x": 4.46,
+     "szerokosc": 500,
+     "zespolona": true,
+     "obrot": 0
+    },
+    {
+     "x": 9.56,
+     "szerokosc": 800,
+     "zespolona": false,
+     "obrot": 0
+    },
+    {
+     "x": 16.75,
+     "szerokosc": 500,
+     "zespolona": false,
+     "obrot": 0
+    }
+   ],
+   "g": [
+    21.1,
+    24.0
+   ],
+   "q": 22.0,
+   "kategoria": "E",
+   "sila": null,
+   "momenty": [
+    {
+     "x": 0.82,
+     "wOsi": 20.6927357,
+     "zasada": "wierzcholek",
+     "przyjety": 17.9831404,
+     "wLicach": [
+      14.8624734,
+      16.3905023
+     ],
+     "wPolowie": [
+      16.979772,
+      17.8081825
+     ]
+    },
+    {
+     "x": 4.46,
+     "wOsi": 107.42969,
+     "zasada": "lico",
+     "lico": 74.3429133,
+     "najmniej": 67.5780869,
+     "przyjety": 74.3429133,
+     "wLicach": [
+      74.3429133,
+      72.9264486
+     ]
+    },
+    {
+     "x": 9.56,
+     "wOsi": 320.358273,
+     "zasada": "wierzcholek",
+     "przyjety": 271.188927,
+     "wLicach": [
+      239.032522,
+      215.201755
+     ],
+     "wPolowie": [
+      266.129606,
+      254.212353
+     ]
+    }
+   ]
+  },
+  {
+   "id": "M033",
+   "L": 11.08,
+   "podpory": [
+    {
+     "x": 0,
+     "szerokosc": 150,
+     "zespolona": false,
+     "obrot": 0
+    },
+    {
+     "x": 4.62,
+     "szerokosc": 800,
+     "zespolona": false,
+     "obrot": 0
+    },
+    {
+     "x": 11.08,
+     "szerokosc": 250,
+     "zespolona": false,
+     "obrot": 0
+    }
+   ],
+   "g": [
+    10.8,
+    9.1
+   ],
+   "q": 22.3,
+   "kategoria": "A",
+   "sila": {
+    "x": 6.3,
+    "P": 21.8
+   },
+   "momenty": [
+    {
+     "x": 4.62,
+     "wOsi": 201.627108,
+     "zasada": "wierzcholek",
+     "przyjety": 167.404154,
+     "wLicach": [
+      145.916583,
+      127.650554
+     ],
+     "wPolowie": [
+      164.314811,
+      155.183205
+     ]
+    }
+   ]
+  },
+  {
+   "id": "M034",
+   "L": 17.34,
+   "podpory": [
+    {
+     "x": 0.94,
+     "szerokosc": 250,
+     "zespolona": true,
+     "obrot": 12875
+    },
+    {
+     "x": 5.24,
+     "szerokosc": 500,
+     "zespolona": false,
+     "obrot": 0
+    },
+    {
+     "x": 9.52,
+     "szerokosc": 350,
+     "zespolona": true,
+     "obrot": 65185
+    },
+    {
+     "x": 17.34,
+     "szerokosc": 500,
+     "zespolona": false,
+     "obrot": 0
+    }
+   ],
+   "g": [
+    6.1,
+    4.1
+   ],
+   "q": 11.9,
+   "kategoria": "A",
+   "sila": {
+    "x": 2.0,
+    "P": 32.2
+   },
+   "momenty": [
+    {
+     "x": 0.94,
+     "wOsi": 20.2587472,
+     "zasada": "lico",
+     "lico": 10.4035979,
+     "najmniej": 33.476948,
+     "przyjety": 33.476948,
+     "wLicach": [
+      8.2409712,
+      33.476948
+     ]
+    },
+    {
+     "x": 5.24,
+     "wOsi": 53.8467224,
+     "zasada": "wierzcholek",
+     "przyjety": 45.8709172,
+     "wLicach": [
+      36.7514529,
+      40.5485348
+     ],
+     "wPolowie": [
+      43.1162866,
+      45.0150861
+     ]
+    },
+    {
+     "x": 9.52,
+     "wOsi": 147.797857,
+     "zasada": "lico",
+     "lico": 128.94624,
+     "najmniej": 102.682547,
+     "przyjety": 128.94624,
+     "wLicach": [
+      88.0144585,
+      128.94624
+     ]
+    }
+   ]
+  },
+  {
+   "id": "M035",
+   "L": 18.81,
+   "podpory": [
+    {
+     "x": 0,
+     "szerokosc": 150,
+     "zespolona": false,
+     "obrot": 0
+    },
+    {
+     "x": 5.34,
+     "szerokosc": 150,
+     "zespolona": false,
+     "obrot": 0
+    },
+    {
+     "x": 10.21,
+     "szerokosc": 250,
+     "zespolona": false,
+     "obrot": 0
+    },
+    {
+     "x": 13.69,
+     "szerokosc": 500,
+     "zespolona": false,
+     "obrot": 28917
+    },
+    {
+     "x": 18.81,
+     "szerokosc": 250,
+     "zespolona": false,
+     "obrot": 0
+    }
+   ],
+   "g": [
+    3.3,
+    21.9
+   ],
+   "q": 24.3,
+   "kategoria": "E",
+   "sila": null,
+   "momenty": [
+    {
+     "x": 5.34,
+     "wOsi": 146.872427,
+     "zasada": "wierzcholek",
+     "przyjety": 141.353782,
+     "wLicach": [
+      135.801729,
+      136.138734
+     ],
+     "wPolowie": [
+      139.923679,
+      140.092111
+     ]
+    },
+    {
+     "x": 10.21,
+     "wOsi": 92.7278277,
+     "zasada": "wierzcholek",
+     "przyjety": 85.246022,
+     "wLicach": [
+      76.5149662,
+      79.8655698
+     ],
+     "wPolowie": [
+      82.6445955,
+      84.3195715
+     ]
+    },
+    {
+     "x": 13.69,
+     "wOsi": 164.145008,
+     "zasada": "lico",
+     "lico": 118.649567,
+     "najmniej": 114.279003,
+     "przyjety": 118.649567,
+     "wLicach": [
+      111.271245,
+      118.649567
+     ]
+    }
+   ]
+  },
+  {
+   "id": "M036",
+   "L": 25.65,
+   "podpory": [
+    {
+     "x": 0,
+     "szerokosc": 250,
+     "zespolona": false,
+     "obrot": 0
+    },
+    {
+     "x": 6.61,
+     "szerokosc": 800,
+     "zespolona": false,
+     "obrot": 52929
+    },
+    {
+     "x": 12.76,
+     "szerokosc": 500,
+     "zespolona": true,
+     "obrot": 0
+    },
+    {
+     "x": 19.34,
+     "szerokosc": 500,
+     "zespolona": true,
+     "obrot": 3567
+    },
+    {
+     "x": 25.65,
+     "szerokosc": 150,
+     "zespolona": false,
+     "obrot": 0
+    }
+   ],
+   "g": [
+    6.8,
+    17.3
+   ],
+   "q": 25.8,
+   "kategoria": "E",
+   "sila": null,
+   "momenty": [
+    {
+     "x": 6.61,
+     "wOsi": 254.684469,
+     "zasada": "lico",
+     "lico": 176.872357,
+     "najmniej": 149.648581,
+     "przyjety": 176.872357,
+     "wLicach": [
+      176.872357,
+      163.482987
+     ]
+    },
+    {
+     "x": 12.76,
+     "wOsi": 211.333016,
+     "zasada": "lico",
+     "lico": 167.860803,
+     "najmniej": 112.959858,
+     "przyjety": 167.860803,
+     "wLicach": [
+      167.860803,
+      164.817075
+     ]
+    },
+    {
+     "x": 19.34,
+     "wOsi": 280.40134,
+     "zasada": "lico",
+     "lico": 226.637786,
+     "najmniej": 175.349893,
+     "przyjety": 226.637786,
+     "wLicach": [
+      226.637786,
+      224.011377
+     ]
+    }
+   ]
+  },
+  {
+   "id": "M037",
+   "L": 17.08,
+   "podpory": [
+    {
+     "x": 1.24,
+     "szerokosc": 800,
+     "zespolona": false,
+     "obrot": 0
+    },
+    {
+     "x": 4.62,
+     "szerokosc": 150,
+     "zespolona": false,
+     "obrot": 0
+    },
+    {
+     "x": 7.98,
+     "szerokosc": 500,
+     "zespolona": true,
+     "obrot": 0
+    },
+    {
+     "x": 15.23,
+     "szerokosc": 350,
+     "zespolona": true,
+     "obrot": 0
+    }
+   ],
+   "g": [
+    10.9,
+    24.1
+   ],
+   "q": 22.1,
+   "kategoria": "E",
+   "sila": {
+    "x": 4.8,
+    "P": 108.9
+   },
+   "momenty": [
+    {
+     "x": 1.24,
+     "wOsi": 37.1301502,
+     "zasada": "wierzcholek",
+     "przyjety": 27.9280535,
+     "wLicach": [
+      16.9898359,
+      25.7763704
+     ],
+     "wPolowie": [
+      23.7804677,
+      28.7779398
+     ]
+    },
+    {
+     "x": 4.62,
+     "wOsi": 59.6752055,
+     "zasada": "wierzcholek",
+     "przyjety": 53.842126,
+     "wLicach": [
+      52.7507913,
+      43.5351668
+     ],
+     "wPolowie": [
+      54.7212657,
+      50.1134127
+     ]
+    },
+    {
+     "x": 7.98,
+     "wOsi": 280.579802,
+     "zasada": "lico",
+     "lico": 235.831702,
+     "najmniej": 226.227333,
+     "przyjety": 235.831702,
+     "wLicach": [
+      235.831702,
+      226.227333
+     ]
+    },
+    {
+     "x": 15.23,
+     "wOsi": 111.302465,
+     "zasada": "lico",
+     "lico": 93.8135888,
+     "najmniej": 153.213736,
+     "przyjety": 153.213736,
+     "wLicach": [
+      153.213736,
+      91.3265679
+     ]
+    }
+   ]
+  },
+  {
+   "id": "M038",
+   "L": 21.77,
+   "podpory": [
+    {
+     "x": 0,
+     "szerokosc": 150,
+     "zespolona": false,
+     "obrot": 0
+    },
+    {
+     "x": 7.95,
+     "szerokosc": 500,
+     "zespolona": true,
+     "obrot": 47051
+    },
+    {
+     "x": 15.83,
+     "szerokosc": 250,
+     "zespolona": false,
+     "obrot": 0
+    },
+    {
+     "x": 21.77,
+     "szerokosc": 350,
+     "zespolona": false,
+     "obrot": 0
+    }
+   ],
+   "g": [
+    15.6,
+    24.9
+   ],
+   "q": 5.5,
+   "kategoria": "A",
+   "sila": null,
+   "momenty": [
+    {
+     "x": 7.95,
+     "wOsi": 216.525973,
+     "zasada": "lico",
+     "lico": 180.992602,
+     "najmniej": 138.049858,
+     "przyjety": 180.992602,
+     "wLicach": [
+      180.992602,
+      165.657688
+     ]
+    },
+    {
+     "x": 15.83,
+     "wOsi": 170.084418,
+     "zasada": "wierzcholek",
+     "przyjety": 161.537667,
+     "wLicach": [
+      153.533101,
+      153.010674
+     ],
+     "wPolowie": [
+      159.601899,
+      159.340545
+     ]
+    }
+   ]
+  },
+  {
+   "id": "M039",
+   "L": 11.41,
+   "podpory": [
+    {
+     "x": 0,
+     "szerokosc": 800,
+     "zespolona": false,
+     "obrot": 0
+    },
+    {
+     "x": 4.7,
+     "szerokosc": 350,
+     "zespolona": true,
+     "obrot": 0
+    },
+    {
+     "x": 11.41,
+     "szerokosc": 800,
+     "zespolona": false,
+     "obrot": 0
+    }
+   ],
+   "g": [
+    20.2,
+    3.9
+   ],
+   "q": 22.1,
+   "kategoria": "E",
+   "sila": null,
+   "momenty": [
+    {
+     "x": 4.7,
+     "wOsi": 213.209747,
+     "zasada": "lico",
+     "lico": 183.696593,
+     "najmniej": 139.133765,
+     "przyjety": 183.696593,
+     "wLicach": [
+      183.696593,
+      180.814179
+     ]
+    }
+   ]
+  },
+  {
+   "id": "M040",
+   "L": 12.91,
+   "podpory": [
+    {
+     "x": 0,
+     "szerokosc": 150,
+     "zespolona": false,
+     "obrot": 0
+    },
+    {
+     "x": 6.48,
+     "szerokosc": 500,
+     "zespolona": true,
+     "obrot": 0
+    },
+    {
+     "x": 12.91,
+     "szerokosc": 350,
+     "zespolona": false,
+     "obrot": 0
+    }
+   ],
+   "g": [
+    16.9,
+    3.1
+   ],
+   "q": 39.3,
+   "kategoria": "A",
+   "sila": null,
+   "momenty": [
+    {
+     "x": 6.48,
+     "wOsi": 366.954953,
+     "zasada": "lico",
+     "lico": 300.417917,
+     "najmniej": 228.467841,
+     "przyjety": 300.417917,
+     "wLicach": [
+      295.835274,
+      300.417917
+     ]
+    }
+   ]
+  },
+  {
+   "id": "M041",
+   "L": 16.54,
+   "podpory": [
+    {
+     "x": 0,
+     "szerokosc": 500,
+     "zespolona": false,
+     "obrot": 0
+    },
+    {
+     "x": 3.94,
+     "szerokosc": 350,
+     "zespolona": false,
+     "obrot": 0
+    },
+    {
+     "x": 10.94,
+     "szerokosc": 250,
+     "zespolona": false,
+     "obrot": 0
+    },
+    {
+     "x": 16.54,
+     "szerokosc": 150,
+     "zespolona": false,
+     "obrot": 0
+    }
+   ],
+   "g": [
+    19.3,
+    10.4
+   ],
+   "q": 15.4,
+   "kategoria": "E",
+   "sila": {
+    "x": 12.1,
+    "P": 107.7
+   },
+   "momenty": [
+    {
+     "x": 3.94,
+     "wOsi": 149.602201,
+     "zasada": "wierzcholek",
+     "przyjety": 137.195124,
+     "wLicach": [
+      127.378562,
+      123.615252
+     ],
+     "wPolowie": [
+      135.211154,
+      133.329985
+     ]
+    },
+    {
+     "x": 10.94,
+     "wOsi": 238.696806,
+     "zasada": "wierzcholek",
+     "przyjety": 225.021235,
+     "wLicach": [
+      218.002625,
+      205.33258
+     ],
+     "wPolowie": [
+      224.85025,
+      218.515405
+     ]
+    }
+   ]
+  },
+  {
+   "id": "M042",
+   "L": 9.84,
+   "podpory": [
+    {
+     "x": 0,
+     "szerokosc": 250,
+     "zespolona": false,
+     "obrot": 0
+    },
+    {
+     "x": 5.07,
+     "szerokosc": 150,
+     "zespolona": true,
+     "obrot": 0
+    },
+    {
+     "x": 9.84,
+     "szerokosc": 800,
+     "zespolona": false,
+     "obrot": 0
+    }
+   ],
+   "g": [
+    18.2,
+    18.7
+   ],
+   "q": 35.6,
+   "kategoria": "A",
+   "sila": null,
+   "momenty": [
+    {
+     "x": 5.07,
+     "wOsi": 226.244355,
+     "zasada": "lico",
+     "lico": 209.539712,
+     "najmniej": 143.451972,
+     "przyjety": 209.539712,
+     "wLicach": [
+      208.946487,
+      209.539712
+     ]
+    }
+   ]
+  },
+  {
+   "id": "M043",
+   "L": 15.76,
+   "podpory": [
+    {
+     "x": 1.52,
+     "szerokosc": 150,
+     "zespolona": false,
+     "obrot": 0
+    },
+    {
+     "x": 8.04,
+     "szerokosc": 250,
+     "zespolona": false,
+     "obrot": 0
+    },
+    {
+     "x": 11.48,
+     "szerokosc": 250,
+     "zespolona": true,
+     "obrot": 0
+    },
+    {
+     "x": 15.76,
+     "szerokosc": 150,
+     "zespolona": false,
+     "obrot": 0
+    }
+   ],
+   "g": [
+    21.4,
+    6.7
+   ],
+   "q": 26.6,
+   "kategoria": "A",
+   "sila": {
+    "x": 1.6,
+    "P": 105.3
+   },
+   "momenty": [
+    {
+     "x": 1.52,
+     "wOsi": 73.8336888,
+     "zasada": "wierzcholek",
+     "przyjety": 68.7915226,
+     "wLicach": [
+      66.7551639,
+      60.9847467
+     ],
+     "wPolowie": [
+      68.9896795,
+      66.1325821
+     ]
+    },
+    {
+     "x": 8.04,
+     "wOsi": 227.754467,
+     "zasada": "wierzcholek",
+     "przyjety": 215.796184,
+     "wLicach": [
+      200.463973,
+      208.084505
+     ],
+     "wPolowie": [
+      211.010434,
+      214.820962
+     ]
+    },
+    {
+     "x": 11.48,
+     "wOsi": 86.0658528,
+     "zasada": "lico",
+     "lico": 73.9808763,
+     "najmniej": 67.6226745,
+     "przyjety": 73.9808763,
+     "wLicach": [
+      73.9808763,
+      70.4126741
+     ]
+    }
+   ]
+  },
+  {
+   "id": "M044",
+   "L": 14.14,
+   "podpory": [
+    {
+     "x": 0,
+     "szerokosc": 350,
+     "zespolona": false,
+     "obrot": 0
+    },
+    {
+     "x": 7.66,
+     "szerokosc": 150,
+     "zespolona": true,
+     "obrot": 0
+    },
+    {
+     "x": 10.77,
+     "szerokosc": 150,
+     "zespolona": true,
+     "obrot": 3146
+    },
+    {
+     "x": 14.14,
+     "szerokosc": 250,
+     "zespolona": false,
+     "obrot": 0
+    }
+   ],
+   "g": [
+    8.7,
+    20.1
+   ],
+   "q": 14.9,
+   "kategoria": "E",
+   "sila": {
+    "x": 12.3,
+    "P": 22.7
+   },
+   "momenty": [
+    {
+     "x": 7.66,
+     "wOsi": 216.558608,
+     "zasada": "lico",
+     "lico": 206.35178,
+     "najmniej": 172.146791,
+     "przyjety": 206.35178,
+     "wLicach": [
+      203.167166,
+      206.35178
+     ]
+    },
+    {
+     "x": 10.77,
+     "wOsi": 49.3861782,
+     "zasada": "lico",
+     "lico": 44.0792297,
+     "najmniej": 50.871048,
+     "przyjety": 50.871048,
+     "wLicach": [
+      44.0792297,
+      50.871048
+     ]
+    }
+   ]
+  },
+  {
+   "id": "M045",
+   "L": 26.79,
+   "podpory": [
+    {
+     "x": 1.54,
+     "szerokosc": 350,
+     "zespolona": false,
+     "obrot": 0
+    },
+    {
+     "x": 6.46,
+     "szerokosc": 800,
+     "zespolona": false,
+     "obrot": 0
+    },
+    {
+     "x": 13.74,
+     "szerokosc": 250,
+     "zespolona": false,
+     "obrot": 0
+    },
+    {
+     "x": 19.67,
+     "szerokosc": 150,
+     "zespolona": false,
+     "obrot": 0
+    },
+    {
+     "x": 26.79,
+     "szerokosc": 150,
+     "zespolona": false,
+     "obrot": 0
+    }
+   ],
+   "g": [
+    14.6,
+    16.4
+   ],
+   "q": 21.3,
+   "kategoria": "A",
+   "sila": null,
+   "momenty": [
+    {
+     "x": 1.54,
+     "wOsi": 57.7995417,
+     "zasada": "wierzcholek",
+     "przyjety": 53.646389,
+     "wLicach": [
+      45.4054707,
+      54.5869486
+     ],
+     "wPolowie": [
+      50.3773462,
+      55.0903422
+     ]
+    },
+    {
+     "x": 6.46,
+     "wOsi": 217.001159,
+     "zasada": "wierzcholek",
+     "przyjety": 181.545664,
+     "wLicach": [
+      156.623135,
+      143.429451
+     ],
+     "wPolowie": [
+      176.96455,
+      170.367091
+     ]
+    },
+    {
+     "x": 13.74,
+     "wOsi": 214.73653,
+     "zasada": "wierzcholek",
+     "przyjety": 203.629472,
+     "wLicach": [
+      191.296194,
+      194.526179
+     ],
+     "wPolowie": [
+      200.142414,
+      201.757388
+     ]
+    },
+    {
+     "x": 19.67,
+     "wOsi": 256.925985,
+     "zasada": "wierzcholek",
+     "przyjety": 249.532282,
+     "wLicach": [
+      243.656405,
+      240.903241
+     ],
+     "wPolowie": [
+      248.40746,
+      247.030874
+     ]
+    }
+   ]
+  },
+  {
+   "id": "M046",
+   "L": 23.26,
+   "podpory": [
+    {
+     "x": 0,
+     "szerokosc": 800,
+     "zespolona": false,
+     "obrot": 0
+    },
+    {
+     "x": 7.24,
+     "szerokosc": 500,
+     "zespolona": false,
+     "obrot": 5744
+    },
+    {
+     "x": 12.43,
+     "szerokosc": 800,
+     "zespolona": false,
+     "obrot": 0
+    },
+    {
+     "x": 19.01,
+     "szerokosc": 800,
+     "zespolona": false,
+     "obrot": 0
+    },
+    {
+     "x": 23.26,
+     "szerokosc": 500,
+     "zespolona": false,
+     "obrot": 0
+    }
+   ],
+   "g": [
+    12.6,
+    12.5
+   ],
+   "q": 36.8,
+   "kategoria": "E",
+   "sila": {
+    "x": 15.7,
+    "P": 39.2
+   },
+   "momenty": [
+    {
+     "x": 7.24,
+     "wOsi": 367.845339,
+     "zasada": "lico",
+     "lico": 295.515366,
+     "najmniej": 254.715207,
+     "przyjety": 295.515366,
+     "wLicach": [
+      292.074065,
+      295.515366
+     ]
+    },
+    {
+     "x": 12.43,
+     "wOsi": 280.498989,
+     "zasada": "wierzcholek",
+     "przyjety": 230.925956,
+     "wLicach": [
+      198.042853,
+      176.205047
+     ],
+     "wPolowie": [
+      225.434883,
+      214.516026
+     ]
+    },
+    {
+     "x": 19.01,
+     "wOsi": 297.921802,
+     "zasada": "wierzcholek",
+     "przyjety": 246.844742,
+     "wLicach": [
+      188.699021,
+      214.372287
+     ],
+     "wPolowie": [
+      229.09913,
+      241.935809
+     ]
+    }
+   ]
+  },
+  {
+   "id": "M047",
+   "L": 9.3,
+   "podpory": [
+    {
+     "x": 1.32,
+     "szerokosc": 500,
+     "zespolona": true,
+     "obrot": 85217
+    },
+    {
+     "x": 6.0,
+     "szerokosc": 350,
+     "zespolona": true,
+     "obrot": 0
+    },
+    {
+     "x": 9.3,
+     "szerokosc": 500,
+     "zespolona": false,
+     "obrot": 0
+    }
+   ],
+   "g": [
+    13.1,
+    22.9
+   ],
+   "q": 21.7,
+   "kategoria": "A",
+   "sila": {
+    "x": 6.6,
+    "P": 48.7
+   },
+   "momenty": [
+    {
+     "x": 1.32,
+     "wOsi": 74.468091,
+     "zasada": "lico",
+     "lico": 46.6739602,
+     "najmniej": 50.5434593,
+     "przyjety": 50.5434593,
+     "wLicach": [
+      27.4853447,
+      50.5434593
+     ]
+    },
+    {
+     "x": 6.0,
+     "wOsi": 109.924276,
+     "zasada": "lico",
+     "lico": 87.0239732,
+     "najmniej": 51.5526114,
+     "przyjety": 87.0239732,
+     "wLicach": [
+      87.0239732,
+      80.7158985
+     ]
+    }
+   ]
+  },
+  {
+   "id": "M048",
+   "L": 10.06,
+   "podpory": [
+    {
+     "x": 0,
+     "szerokosc": 250,
+     "zespolona": false,
+     "obrot": 0
+    },
+    {
+     "x": 5.94,
+     "szerokosc": 800,
+     "zespolona": false,
+     "obrot": 0
+    },
+    {
+     "x": 10.06,
+     "szerokosc": 250,
+     "zespolona": false,
+     "obrot": 0
+    }
+   ],
+   "g": [
+    21.3,
+    7.7
+   ],
+   "q": 24.3,
+   "kategoria": "A",
+   "sila": null,
+   "momenty": [
+    {
+     "x": 5.94,
+     "wOsi": 188.088889,
+     "zasada": "wierzcholek",
+     "przyjety": 153.890194,
+     "wLicach": [
+      114.532308,
+      133.119025
+     ],
+     "wPolowie": [
+      141.721178,
+      151.026947
+     ]
+    }
+   ]
+  },
+  {
+   "id": "M049",
+   "L": 15.22,
+   "podpory": [
+    {
+     "x": 0,
+     "szerokosc": 350,
+     "zespolona": false,
+     "obrot": 0
+    },
+    {
+     "x": 3.92,
+     "szerokosc": 350,
+     "zespolona": false,
+     "obrot": 0
+    },
+    {
+     "x": 6.97,
+     "szerokosc": 800,
+     "zespolona": false,
+     "obrot": 0
+    },
+    {
+     "x": 10.67,
+     "szerokosc": 350,
+     "zespolona": true,
+     "obrot": 1361
+    },
+    {
+     "x": 15.22,
+     "szerokosc": 150,
+     "zespolona": false,
+     "obrot": 0
+    }
+   ],
+   "g": [
+    14.6,
+    4.8
+   ],
+   "q": 25.4,
+   "kategoria": "A",
+   "sila": null,
+   "momenty": [
+    {
+     "x": 3.92,
+     "wOsi": 84.0486278,
+     "zasada": "wierzcholek",
+     "przyjety": 73.9138849,
+     "wLicach": [
+      62.9402578,
+      66.2092142
+     ],
+     "wPolowie": [
+      70.7616111,
+      72.3965843
+     ]
+    },
+    {
+     "x": 6.97,
+     "wOsi": 55.6484839,
+     "zasada": "wierzcholek",
+     "przyjety": 37.5375959,
+     "wLicach": [
+      28.3737633,
+      21.2939667
+     ],
+     "wPolowie": [
+      35.0555065,
+      32.9523863
+     ]
+    },
+    {
+     "x": 10.67,
+     "wOsi": 99.5296133,
+     "zasada": "lico",
+     "lico": 80.2144582,
+     "najmniej": 68.1417021,
+     "przyjety": 80.2144582,
+     "wLicach": [
+      80.2144582,
+      78.1663965
+     ]
+    }
+   ]
+  },
+  {
+   "id": "M050",
+   "L": 17.24,
+   "podpory": [
+    {
+     "x": 0,
+     "szerokosc": 500,
+     "zespolona": false,
+     "obrot": 0
+    },
+    {
+     "x": 3.07,
+     "szerokosc": 500,
+     "zespolona": true,
+     "obrot": 0
+    },
+    {
+     "x": 10.68,
+     "szerokosc": 250,
+     "zespolona": true,
+     "obrot": 0
+    },
+    {
+     "x": 17.24,
+     "szerokosc": 250,
+     "zespolona": false,
+     "obrot": 0
+    }
+   ],
+   "g": [
+    11.1,
+    12.2
+   ],
+   "q": 19.9,
+   "kategoria": "A",
+   "sila": {
+    "x": 5.6,
+    "P": 15.0
+   },
+   "momenty": [
+    {
+     "x": 3.07,
+     "wOsi": 197.157275,
+     "zasada": "lico",
+     "lico": 166.29368,
+     "najmniej": 134.005169,
+     "przyjety": 166.29368,
+     "wLicach": [
+      166.29368,
+      153.476907
+     ]
+    },
+    {
+     "x": 10.68,
+     "wOsi": 244.481592,
+     "zasada": "lico",
+     "lico": 222.314858,
+     "najmniej": 141.028964,
+     "przyjety": 222.314858,
+     "wLicach": [
+      222.123964,
+      222.314858
+     ]
+    }
+   ]
+  },
+  {
+   "id": "M051",
+   "L": 19.53,
+   "podpory": [
+    {
+     "x": 0,
+     "szerokosc": 250,
+     "zespolona": false,
+     "obrot": 0
+    },
+    {
+     "x": 7.27,
+     "szerokosc": 150,
+     "zespolona": false,
+     "obrot": 0
+    },
+    {
+     "x": 12.3,
+     "szerokosc": 150,
+     "zespolona": true,
+     "obrot": 8077
+    },
+    {
+     "x": 19.53,
+     "szerokosc": 250,
+     "zespolona": false,
+     "obrot": 0
+    }
+   ],
+   "g": [
+    8.5,
+    3.3
+   ],
+   "q": 27.7,
+   "kategoria": "A",
+   "sila": {
+    "x": 12.2,
+    "P": 103.6
+   },
+   "momenty": [
+    {
+     "x": 7.27,
+     "wOsi": 253.601564,
+     "zasada": "wierzcholek",
+     "przyjety": 246.400968,
+     "wLicach": [
+      237.540401,
+      241.136435
+     ],
+     "wPolowie": [
+      243.736314,
+      245.534347
+     ]
+    },
+    {
+     "x": 12.3,
+     "wOsi": 240.906836,
+     "zasada": "lico",
+     "lico": 225.850304,
+     "najmniej": 186.800554,
+     "przyjety": 225.850304,
+     "wLicach": [
+      209.13694,
+      225.850304
+     ]
+    }
+   ]
+  },
+  {
+   "id": "M052",
+   "L": 9.67,
+   "podpory": [
+    {
+     "x": 0,
+     "szerokosc": 800,
+     "zespolona": false,
+     "obrot": 0
+    },
+    {
+     "x": 6.58,
+     "szerokosc": 500,
+     "zespolona": true,
+     "obrot": 0
+    },
+    {
+     "x": 9.67,
+     "szerokosc": 350,
+     "zespolona": false,
+     "obrot": 0
+    }
+   ],
+   "g": [
+    19.7,
+    12.5
+   ],
+   "q": 25.9,
+   "kategoria": "A",
+   "sila": {
+    "x": 4.4,
+    "P": 44.2
+   },
+   "momenty": [
+    {
+     "x": 6.58,
+     "wOsi": 278.078881,
+     "zasada": "lico",
+     "lico": 236.271124,
+     "najmniej": 202.826058,
+     "przyjety": 236.271124,
+     "wLicach": [
+      213.316994,
+      236.271124
+     ]
+    }
+   ]
+  },
+  {
+   "id": "M053",
+   "L": 17.9,
+   "podpory": [
+    {
+     "x": 0,
+     "szerokosc": 800,
+     "zespolona": false,
+     "obrot": 0
+    },
+    {
+     "x": 7.59,
+     "szerokosc": 350,
+     "zespolona": false,
+     "obrot": 13558
+    },
+    {
+     "x": 13.5,
+     "szerokosc": 150,
+     "zespolona": false,
+     "obrot": 36069
+    },
+    {
+     "x": 17.9,
+     "szerokosc": 250,
+     "zespolona": false,
+     "obrot": 0
+    }
+   ],
+   "g": [
+    23.5,
+    10.9
+   ],
+   "q": 11.6,
+   "kategoria": "A",
+   "sila": {
+    "x": 6.7,
+    "P": 25.7
+   },
+   "momenty": [
+    {
+     "x": 7.59,
+     "wOsi": 248.743418,
+     "zasada": "lico",
+     "lico": 212.288355,
+     "najmniej": 175.697667,
+     "przyjety": 212.288355,
+     "wLicach": [
+      212.288355,
+      201.823012
+     ]
+    },
+    {
+     "x": 13.5,
+     "wOsi": 78.5051176,
+     "zasada": "lico",
+     "lico": 71.7775124,
+     "najmniej": 61.3433958,
+     "przyjety": 71.7775124,
+     "wLicach": [
+      71.7775124,
+      71.4199393
+     ]
+    }
+   ]
+  },
+  {
+   "id": "M054",
+   "L": 18.79,
+   "podpory": [
+    {
+     "x": 0,
+     "szerokosc": 150,
+     "zespolona": false,
+     "obrot": 0
+    },
+    {
+     "x": 7.42,
+     "szerokosc": 250,
+     "zespolona": true,
+     "obrot": 0
+    },
+    {
+     "x": 10.93,
+     "szerokosc": 250,
+     "zespolona": false,
+     "obrot": 0
+    },
+    {
+     "x": 18.79,
+     "szerokosc": 500,
+     "zespolona": false,
+     "obrot": 0
+    }
+   ],
+   "g": [
+    18.9,
+    24.2
+   ],
+   "q": 34.5,
+   "kategoria": "A",
+   "sila": {
+    "x": 11.5,
+    "P": 70.8
+   },
+   "momenty": [
+    {
+     "x": 7.42,
+     "wOsi": 363.379025,
+     "zasada": "lico",
+     "lico": 339.516781,
+     "najmniej": 316.422252,
+     "przyjety": 339.516781,
+     "wLicach": [
+      323.05054,
+      339.516781
+     ]
+    },
+    {
+     "x": 10.93,
+     "wOsi": 471.520114,
+     "zasada": "wierzcholek",
+     "przyjety": 449.951731,
+     "wLicach": [
+      440.996273,
+      416.973164
+     ],
+     "wPolowie": [
+      450.715795,
+      438.704161
+     ]
+    }
+   ]
+  },
+  {
+   "id": "M055",
+   "L": 13.96,
+   "podpory": [
+    {
+     "x": 1.62,
+     "szerokosc": 250,
+     "zespolona": true,
+     "obrot": 0
+    },
+    {
+     "x": 9.62,
+     "szerokosc": 800,
+     "zespolona": true,
+     "obrot": 0
+    },
+    {
+     "x": 13.96,
+     "szerokosc": 350,
+     "zespolona": false,
+     "obrot": 0
+    }
+   ],
+   "g": [
+    16.4,
+    6.1
+   ],
+   "q": 21.2,
+   "kategoria": "E",
+   "sila": {
+    "x": 1.2,
+    "P": 45.0
+   },
+   "momenty": [
+    {
+     "x": 1.62,
+     "wOsi": 95.5892717,
+     "zasada": "lico",
+     "lico": 86.7033017,
+     "najmniej": 148.980135,
+     "przyjety": 148.980135,
+     "wLicach": [
+      77.6451746,
+      148.980135
+     ]
+    },
+    {
+     "x": 9.62,
+     "wOsi": 269.089252,
+     "zasada": "lico",
+     "lico": 211.727418,
+     "najmniej": 218.963268,
+     "przyjety": 218.963268,
+     "wLicach": [
+      218.963268,
+      211.727418
+     ]
+    }
+   ]
+  },
+  {
+   "id": "M056",
+   "L": 14.27,
+   "podpory": [
+    {
+     "x": 0,
+     "szerokosc": 800,
+     "zespolona": false,
+     "obrot": 0
+    },
+    {
+     "x": 3.19,
+     "szerokosc": 500,
+     "zespolona": true,
+     "obrot": 0
+    },
+    {
+     "x": 7.06,
+     "szerokosc": 150,
+     "zespolona": false,
+     "obrot": 0
+    },
+    {
+     "x": 11.26,
+     "szerokosc": 250,
+     "zespolona": true,
+     "obrot": 0
+    },
+    {
+     "x": 14.27,
+     "szerokosc": 800,
+     "zespolona": false,
+     "obrot": 0
+    }
+   ],
+   "g": [
+    6.6,
+    15.2
+   ],
+   "q": 24.7,
+   "kategoria": "A",
+   "sila": {
+    "x": 2.4,
+    "P": 29.2
+   },
+   "momenty": [
+    {
+     "x": 3.19,
+     "wOsi": 74.6417667,
+     "zasada": "lico",
+     "lico": 50.2986534,
+     "najmniej": 32.6627457,
+     "przyjety": 50.2986534,
+     "wLicach": [
+      45.5713987,
+      50.2986534
+     ]
+    },
+    {
+     "x": 7.06,
+     "wOsi": 79.1317039,
+     "zasada": "wierzcholek",
+     "przyjety": 75.0598217,
+     "wLicach": [
+      71.4487366,
+      70.8056129
+     ],
+     "wPolowie": [
+      74.2374591,
+      73.9158608
+     ]
+    },
+    {
+     "x": 11.26,
+     "wOsi": 79.3224232,
+     "zasada": "lico",
+     "lico": 66.4477418,
+     "najmniej": 44.3884859,
+     "przyjety": 66.4477418,
+     "wLicach": [
+      65.0418365,
+      66.4477418
+     ]
+    }
+   ]
+  },
+  {
+   "id": "M057",
+   "L": 14.6,
+   "podpory": [
+    {
+     "x": 0,
+     "szerokosc": 800,
+     "zespolona": false,
+     "obrot": 0
+    },
+    {
+     "x": 3.99,
+     "szerokosc": 150,
+     "zespolona": false,
+     "obrot": 27644
+    },
+    {
+     "x": 11.03,
+     "szerokosc": 150,
+     "zespolona": true,
+     "obrot": 0
+    },
+    {
+     "x": 14.6,
+     "szerokosc": 500,
+     "zespolona": false,
+     "obrot": 0
+    }
+   ],
+   "g": [
+    13.3,
+    9.2
+   ],
+   "q": 15.5,
+   "kategoria": "A",
+   "sila": {
+    "x": 9.4,
+    "P": 98.7
+   },
+   "momenty": [
+    {
+     "x": 3.99,
+     "wOsi": 179.157175,
+     "zasada": "lico",
+     "lico": 167.653006,
+     "najmniej": 113.382386,
+     "przyjety": 167.653006,
+     "wLicach": [
+      143.372595,
+      167.653006
+     ]
+    },
+    {
+     "x": 11.03,
+     "wOsi": 197.068842,
+     "zasada": "lico",
+     "lico": 188.398449,
+     "najmniej": 160.870227,
+     "przyjety": 188.398449,
+     "wLicach": [
+      180.802931,
+      188.398449
+     ]
+    }
+   ]
+  },
+  {
+   "id": "M058",
+   "L": 19.78,
+   "podpory": [
+    {
+     "x": 0,
+     "szerokosc": 150,
+     "zespolona": false,
+     "obrot": 0
+    },
+    {
+     "x": 4.78,
+     "szerokosc": 250,
+     "zespolona": true,
+     "obrot": 30680
+    },
+    {
+     "x": 10.09,
+     "szerokosc": 250,
+     "zespolona": false,
+     "obrot": 0
+    },
+    {
+     "x": 15.84,
+     "szerokosc": 250,
+     "zespolona": false,
+     "obrot": 0
+    },
+    {
+     "x": 19.78,
+     "szerokosc": 150,
+     "zespolona": false,
+     "obrot": 0
+    }
+   ],
+   "g": [
+    6.6,
+    7.0
+   ],
+   "q": 11.4,
+   "kategoria": "E",
+   "sila": null,
+   "momenty": [
+    {
+     "x": 4.78,
+     "wOsi": 73.9833347,
+     "zasada": "lico",
+     "lico": 64.4563599,
+     "najmniej": 44.4468323,
+     "przyjety": 64.4563599,
+     "wLicach": [
+      64.4563599,
+      64.4195565
+     ]
+    },
+    {
+     "x": 10.09,
+     "wOsi": 77.9852224,
+     "zasada": "wierzcholek",
+     "przyjety": 73.0775878,
+     "wLicach": [
+      68.6565839,
+      68.0940327
+     ],
+     "wPolowie": [
+      72.042659,
+      71.7613768
+     ]
+    },
+    {
+     "x": 15.84,
+     "wOsi": 72.1887013,
+     "zasada": "wierzcholek",
+     "przyjety": 67.4678679,
+     "wLicach": [
+      62.3224703,
+      63.5847619
+     ],
+     "wPolowie": [
+      66.0237354,
+      66.6548745
+     ]
+    }
+   ]
+  },
+  {
+   "id": "M059",
+   "L": 22.85,
+   "podpory": [
+    {
+     "x": 0,
+     "szerokosc": 800,
+     "zespolona": false,
+     "obrot": 0
+    },
+    {
+     "x": 5.72,
+     "szerokosc": 500,
+     "zespolona": true,
+     "obrot": 0
+    },
+    {
+     "x": 8.84,
+     "szerokosc": 500,
+     "zespolona": false,
+     "obrot": 1108
+    },
+    {
+     "x": 14.71,
+     "szerokosc": 250,
+     "zespolona": false,
+     "obrot": 0
+    },
+    {
+     "x": 21.34,
+     "szerokosc": 150,
+     "zespolona": false,
+     "obrot": 0
+    }
+   ],
+   "g": [
+    14.0,
+    19.9
+   ],
+   "q": 34.5,
+   "kategoria": "A",
+   "sila": null,
+   "momenty": [
+    {
+     "x": 5.72,
+     "wOsi": 218.324994,
+     "zasada": "lico",
+     "lico": 172.853308,
+     "najmniej": 143.553984,
+     "przyjety": 172.853308,
+     "wLicach": [
+      161.658655,
+      172.853308
+     ]
+    },
+    {
+     "x": 8.84,
+     "wOsi": 176.13662,
+     "zasada": "lico",
+     "lico": 139.252075,
+     "najmniej": 116.38596,
+     "przyjety": 139.252075,
+     "wLicach": [
+      139.252075,
+      124.806577
+     ]
+    },
+    {
+     "x": 14.71,
+     "wOsi": 334.388881,
+     "zasada": "wierzcholek",
+     "przyjety": 317.408488,
+     "wLicach": [
+      303.026119,
+      298.957782
+     ],
+     "wPolowie": [
+      314.321475,
+      312.287233
+     ]
+    },
+    {
+     "x": 21.34,
+     "wOsi": 84.860895,
+     "zasada": "wierzcholek",
+     "przyjety": 81.5990306,
+     "wLicach": [
+      80.2978279,
+      76.647983
+     ],
+     "wPolowie": [
+      81.7481617,
+      79.8868369
+     ]
+    }
+   ]
+  },
+  {
+   "id": "M060",
+   "L": 11.95,
+   "podpory": [
+    {
+     "x": 0,
+     "szerokosc": 150,
+     "zespolona": false,
+     "obrot": 0
+    },
+    {
+     "x": 5.62,
+     "szerokosc": 800,
+     "zespolona": true,
+     "obrot": 0
+    },
+    {
+     "x": 10.63,
+     "szerokosc": 500,
+     "zespolona": false,
+     "obrot": 0
+    }
+   ],
+   "g": [
+    16.4,
+    17.2
+   ],
+   "q": 19.0,
+   "kategoria": "E",
+   "sila": null,
+   "momenty": [
+    {
+     "x": 5.62,
+     "wOsi": 177.454157,
+     "zasada": "lico",
+     "lico": 117.58986,
+     "najmniej": 109.462988,
+     "przyjety": 117.58986,
+     "wLicach": [
+      111.614878,
+      117.58986
+     ]
+    },
+    {
+     "x": 10.63,
+     "wOsi": 45.0238201,
+     "zasada": "wierzcholek",
+     "przyjety": 38.2221022,
+     "wLicach": [
+      35.5865258,
+      29.5886615
+     ],
+     "wPolowie": [
+      38.4243575,
+      35.2025926
+     ]
+    }
+   ]
+  },
+  {
+   "id": "M061",
+   "L": 11.34,
+   "podpory": [
+    {
+     "x": 0,
+     "szerokosc": 350,
+     "zespolona": false,
+     "obrot": 0
+    },
+    {
+     "x": 5.53,
+     "szerokosc": 150,
+     "zespolona": false,
+     "obrot": 2519
+    },
+    {
+     "x": 11.34,
+     "szerokosc": 500,
+     "zespolona": false,
+     "obrot": 0
+    }
+   ],
+   "g": [
+    5.7,
+    24.7
+   ],
+   "q": 23.1,
+   "kategoria": "E",
+   "sila": null,
+   "momenty": [
+    {
+     "x": 5.53,
+     "wOsi": 223.987408,
+     "zasada": "lico",
+     "lico": 209.029406,
+     "najmniej": 148.652052,
+     "przyjety": 209.029406,
+     "wLicach": [
+      209.029406,
+      208.344855
+     ]
+    }
+   ]
+  },
+  {
+   "id": "M062",
+   "L": 14.63,
+   "podpory": [
+    {
+     "x": 0,
+     "szerokosc": 350,
+     "zespolona": false,
+     "obrot": 0
+    },
+    {
+     "x": 3.07,
+     "szerokosc": 350,
+     "zespolona": true,
+     "obrot": 0
+    },
+    {
+     "x": 8.74,
+     "szerokosc": 150,
+     "zespolona": true,
+     "obrot": 0
+    },
+    {
+     "x": 12.74,
+     "szerokosc": 350,
+     "zespolona": false,
+     "obrot": 0
+    }
+   ],
+   "g": [
+    17.9,
+    9.3
+   ],
+   "q": 21.1,
+   "kategoria": "A",
+   "sila": {
+    "x": 3.6,
+    "P": 56.4
+   },
+   "momenty": [
+    {
+     "x": 3.07,
+     "wOsi": 141.372899,
+     "zasada": "lico",
+     "lico": 120.433485,
+     "najmniej": 90.2779535,
+     "przyjety": 120.433485,
+     "wLicach": [
+      120.433485,
+      105.655725
+     ]
+    },
+    {
+     "x": 8.74,
+     "wOsi": 123.194597,
+     "zasada": "lico",
+     "lico": 114.577157,
+     "najmniej": 76.9868405,
+     "przyjety": 114.577157,
+     "wLicach": [
+      112.626044,
+      114.577157
+     ]
+    },
+    {
+     "x": 12.74,
+     "wOsi": 76.3477602,
+     "zasada": "wierzcholek",
+     "przyjety": 71.7261336,
+     "wLicach": [
+      72.2535409,
+      62.8059793
+     ],
+     "wPolowie": [
+      73.0992848,
+      68.2547957
+     ]
+    }
+   ]
+  },
+  {
+   "id": "M063",
+   "L": 19.31,
+   "podpory": [
+    {
+     "x": 1.32,
+     "szerokosc": 150,
+     "zespolona": false,
+     "obrot": 0
+    },
+    {
+     "x": 8.28,
+     "szerokosc": 150,
+     "zespolona": false,
+     "obrot": 14942
+    },
+    {
+     "x": 13.33,
+     "szerokosc": 800,
+     "zespolona": false,
+     "obrot": 0
+    },
+    {
+     "x": 19.31,
+     "szerokosc": 150,
+     "zespolona": false,
+     "obrot": 0
+    }
+   ],
+   "g": [
+    9.2,
+    12.4
+   ],
+   "q": 27.5,
+   "kategoria": "E",
+   "sila": {
+    "x": 3.2,
+    "P": 47.6
+   },
+   "momenty": [
+    {
+     "x": 1.32,
+     "wOsi": 46.8430615,
+     "zasada": "wierzcholek",
+     "przyjety": 44.1707212,
+     "wLicach": [
+      41.6668754,
+      41.5174255
+     ],
+     "wPolowie": [
+      43.5489449,
+      43.5032121
+     ]
+    },
+    {
+     "x": 8.28,
+     "wOsi": 296.393516,
+     "zasada": "lico",
+     "lico": 277.815587,
+     "najmniej": 241.517615,
+     "przyjety": 277.815587,
+     "wLicach": [
+      277.815587,
+      253.841793
+     ]
+    },
+    {
+     "x": 13.33,
+     "wOsi": 200.239774,
+     "zasada": "wierzcholek",
+     "przyjety": 163.416064,
+     "wLicach": [
+      139.158023,
+      123.09103
+     ],
+     "wPolowie": [
+      159.360823,
+      151.325536
+     ]
+    }
+   ]
+  },
+  {
+   "id": "M064",
+   "L": 11.45,
+   "podpory": [
+    {
+     "x": 0,
+     "szerokosc": 800,
+     "zespolona": false,
+     "obrot": 0
+    },
+    {
+     "x": 7.74,
+     "szerokosc": 150,
+     "zespolona": true,
+     "obrot": 3730
+    },
+    {
+     "x": 11.45,
+     "szerokosc": 150,
+     "zespolona": false,
+     "obrot": 0
+    }
+   ],
+   "g": [
+    19.5,
+    14.6
+   ],
+   "q": 29.7,
+   "kategoria": "A",
+   "sila": {
+    "x": 2.7,
+    "P": 22.0
+   },
+   "momenty": [
+    {
+     "x": 7.74,
+     "wOsi": 387.380919,
+     "zasada": "lico",
+     "lico": 364.45445,
+     "najmniej": 294.983349,
+     "przyjety": 364.45445,
+     "wLicach": [
+      364.45445,
+      359.217791
+     ]
+    }
+   ]
+  },
+  {
+   "id": "M065",
+   "L": 16.44,
+   "podpory": [
+    {
+     "x": 0,
+     "szerokosc": 500,
+     "zespolona": false,
+     "obrot": 0
+    },
+    {
+     "x": 5.45,
+     "szerokosc": 350,
+     "zespolona": false,
+     "obrot": 5504
+    },
+    {
+     "x": 11.61,
+     "szerokosc": 250,
+     "zespolona": false,
+     "obrot": 10128
+    },
+    {
+     "x": 16.44,
+     "szerokosc": 350,
+     "zespolona": false,
+     "obrot": 0
+    }
+   ],
+   "g": [
+    6.8,
+    3.3
+   ],
+   "q": 39.2,
+   "kategoria": "E",
+   "sila": {
+    "x": 9.9,
+    "P": 109.7
+   },
+   "momenty": [
+    {
+     "x": 5.45,
+     "wOsi": 293.459748,
+     "zasada": "lico",
+     "lico": 249.338514,
+     "najmniej": 152.292789,
+     "przyjety": 249.338514,
+     "wLicach": [
+      249.338514,
+      249.085236
+     ]
+    },
+    {
+     "x": 11.61,
+     "wOsi": 304.884138,
+     "zasada": "lico",
+     "lico": 264.09062,
+     "najmniej": 202.760979,
+     "przyjety": 264.09062,
+     "wLicach": [
+      264.09062,
+      262.327492
+     ]
+    }
+   ]
+  },
+  {
+   "id": "M066",
+   "L": 18.93,
+   "podpory": [
+    {
+     "x": 0,
+     "szerokosc": 800,
+     "zespolona": false,
+     "obrot": 0
+    },
+    {
+     "x": 7.67,
+     "szerokosc": 800,
+     "zespolona": true,
+     "obrot": 0
+    },
+    {
+     "x": 15.06,
+     "szerokosc": 150,
+     "zespolona": true,
+     "obrot": 0
+    },
+    {
+     "x": 18.93,
+     "szerokosc": 250,
+     "zespolona": false,
+     "obrot": 0
+    }
+   ],
+   "g": [
+    22.7,
+    10.5
+   ],
+   "q": 29.6,
+   "kategoria": "A",
+   "sila": null,
+   "momenty": [
+    {
+     "x": 7.67,
+     "wOsi": 425.030114,
+     "zasada": "lico",
+     "lico": 322.077296,
+     "najmniej": 258.625989,
+     "przyjety": 322.077296,
+     "wLicach": [
+      305.787464,
+      322.077296
+     ]
+    },
+    {
+     "x": 15.06,
+     "wOsi": 236.830381,
+     "zasada": "lico",
+     "lico": 223.938379,
+     "najmniej": 159.062699,
+     "przyjety": 223.938379,
+     "wLicach": [
+      220.053167,
+      223.938379
+     ]
+    }
+   ]
+  },
+  {
+   "id": "M067",
+   "L": 14.62,
+   "podpory": [
+    {
+     "x": 0,
+     "szerokosc": 150,
+     "zespolona": false,
+     "obrot": 0
+    },
+    {
+     "x": 7.62,
+     "szerokosc": 150,
+     "zespolona": false,
+     "obrot": 3952
+    },
+    {
+     "x": 14.62,
+     "szerokosc": 350,
+     "zespolona": false,
+     "obrot": 0
+    }
+   ],
+   "g": [
+    13.3,
+    5.3
+   ],
+   "q": 38.5,
+   "kategoria": "A",
+   "sila": null,
+   "momenty": [
+    {
+     "x": 7.62,
+     "wOsi": 462.886195,
+     "zasada": "lico",
+     "lico": 438.57053,
+     "najmniej": 319.467122,
+     "przyjety": 438.57053,
+     "wLicach": [
+      438.57053,
+      435.898422
+     ]
+    }
+   ]
+  },
+  {
+   "id": "M068",
+   "L": 17.53,
+   "podpory": [
+    {
+     "x": 0,
+     "szerokosc": 250,
+     "zespolona": false,
+     "obrot": 0
+    },
+    {
+     "x": 7.47,
+     "szerokosc": 800,
+     "zespolona": false,
+     "obrot": 0
+    },
+    {
+     "x": 12.68,
+     "szerokosc": 150,
+     "zespolona": false,
+     "obrot": 0
+    },
+    {
+     "x": 17.53,
+     "szerokosc": 250,
+     "zespolona": false,
+     "obrot": 0
+    }
+   ],
+   "g": [
+    17.2,
+    21.8
+   ],
+   "q": 5.1,
+   "kategoria": "A",
+   "sila": {
+    "x": 6.1,
+    "P": 23.6
+   },
+   "momenty": [
+    {
+     "x": 7.47,
+     "wOsi": 176.476257,
+     "zasada": "wierzcholek",
+     "przyjety": 149.484676,
+     "wLicach": [
+      113.786853,
+      136.194738
+     ],
+     "wPolowie": [
+      137.760652,
+      148.96176
+     ]
+    },
+    {
+     "x": 12.68,
+     "wOsi": 66.7017377,
+     "zasada": "wierzcholek",
+     "przyjety": 63.615957,
+     "wLicach": [
+      61.6012615,
+      59.6450922
+     ],
+     "wPolowie": [
+      63.3568136,
+      62.3787103
+     ]
+    }
+   ]
+  },
+  {
+   "id": "M069",
+   "L": 14.99,
+   "podpory": [
+    {
+     "x": 0,
+     "szerokosc": 800,
+     "zespolona": false,
+     "obrot": 0
+    },
+    {
+     "x": 5.09,
+     "szerokosc": 500,
+     "zespolona": false,
+     "obrot": 14894
+    },
+    {
+     "x": 10.91,
+     "szerokosc": 800,
+     "zespolona": false,
+     "obrot": 11495
+    },
+    {
+     "x": 14.99,
+     "szerokosc": 500,
+     "zespolona": false,
+     "obrot": 0
+    }
+   ],
+   "g": [
+    18.9,
+    4.5
+   ],
+   "q": 21.7,
+   "kategoria": "A",
+   "sila": null,
+   "momenty": [
+    {
+     "x": 5.09,
+     "wOsi": 161.066003,
+     "zasada": "lico",
+     "lico": 123.923527,
+     "najmniej": 81.9869319,
+     "przyjety": 123.923527,
+     "wLicach": [
+      122.548741,
+      123.923527
+     ]
+    },
+    {
+     "x": 10.91,
+     "wOsi": 118.325327,
+     "zasada": "lico",
+     "lico": 72.7120376,
+     "najmniej": 65.053009,
+     "przyjety": 72.7120376,
+     "wLicach": [
+      69.0882669,
+      72.7120376
+     ]
+    }
+   ]
+  },
+  {
+   "id": "M070",
+   "L": 13.28,
+   "podpory": [
+    {
+     "x": 1.54,
+     "szerokosc": 500,
+     "zespolona": false,
+     "obrot": 0
+    },
+    {
+     "x": 5.74,
+     "szerokosc": 500,
+     "zespolona": false,
+     "obrot": 0
+    },
+    {
+     "x": 13.28,
+     "szerokosc": 350,
+     "zespolona": false,
+     "obrot": 0
+    }
+   ],
+   "g": [
+    4.5,
+    10.3
+   ],
+   "q": 37.3,
+   "kategoria": "E",
+   "sila": null,
+   "momenty": [
+    {
+     "x": 1.54,
+     "wOsi": 73.9081459,
+     "zasada": "wierzcholek",
+     "przyjety": 70.2539996,
+     "wLicach": [
+      51.8188522,
+      83.565729
+     ],
+     "wPolowie": [
+      61.4588743,
+      77.7682704
+     ]
+    },
+    {
+     "x": 5.74,
+     "wOsi": 357.337472,
+     "zasada": "wierzcholek",
+     "przyjety": 324.932591,
+     "wLicach": [
+      304.653501,
+      284.490002
+     ],
+     "wPolowie": [
+      322.383831,
+      312.30093
+     ]
+    }
+   ]
+  },
+  {
+   "id": "M071",
+   "L": 15.34,
+   "podpory": [
+    {
+     "x": 0,
+     "szerokosc": 350,
+     "zespolona": false,
+     "obrot": 0
+    },
+    {
+     "x": 6.54,
+     "szerokosc": 350,
+     "zespolona": true,
+     "obrot": 0
+    },
+    {
+     "x": 13.95,
+     "szerokosc": 350,
+     "zespolona": true,
+     "obrot": 0
+    }
+   ],
+   "g": [
+    3.7,
+    22.4
+   ],
+   "q": 18.2,
+   "kategoria": "E",
+   "sila": {
+    "x": 13.6,
+    "P": 60.3
+   },
+   "momenty": [
+    {
+     "x": 6.54,
+     "wOsi": 273.049577,
+     "zasada": "lico",
+     "lico": 243.814212,
+     "najmniej": 202.126874,
+     "przyjety": 243.814212,
+     "wLicach": [
+      243.814212,
+      236.708273
+     ]
+    },
+    {
+     "x": 13.95,
+     "wOsi": 54.8498976,
+     "zasada": "lico",
+     "lico": 41.9790357,
+     "najmniej": 144.655482,
+     "przyjety": 144.655482,
+     "wLicach": [
+      144.655482,
+      41.9790357
+     ]
+    }
+   ]
+  },
+  {
+   "id": "M072",
+   "L": 12.59,
+   "podpory": [
+    {
+     "x": 0,
+     "szerokosc": 500,
+     "zespolona": false,
+     "obrot": 0
+    },
+    {
+     "x": 7.62,
+     "szerokosc": 350,
+     "zespolona": true,
+     "obrot": 0
+    },
+    {
+     "x": 11.53,
+     "szerokosc": 350,
+     "zespolona": true,
+     "obrot": 0
+    }
+   ],
+   "g": [
+    18.9,
+    12.2
+   ],
+   "q": 11.8,
+   "kategoria": "E",
+   "sila": {
+    "x": 7.4,
+    "P": 70.0
+   },
+   "momenty": [
+    {
+     "x": 7.62,
+     "wOsi": 228.451696,
+     "zasada": "lico",
+     "lico": 206.633001,
+     "najmniej": 172.155944,
+     "przyjety": 206.633001,
+     "wLicach": [
+      182.176011,
+      206.633001
+     ]
+    },
+    {
+     "x": 11.53,
+     "wOsi": 19.3393157,
+     "zasada": "lico",
+     "lico": 22.1585273,
+     "najmniej": 24.7686437,
+     "przyjety": 24.7686437,
+     "wLicach": [
+      24.7686437,
+      13.4643959
+     ]
+    }
+   ]
+  },
+  {
+   "id": "M073",
+   "L": 14.72,
+   "podpory": [
+    {
+     "x": 0,
+     "szerokosc": 500,
+     "zespolona": false,
+     "obrot": 0
+    },
+    {
+     "x": 6.93,
+     "szerokosc": 500,
+     "zespolona": false,
+     "obrot": 0
+    },
+    {
+     "x": 11.52,
+     "szerokosc": 800,
+     "zespolona": false,
+     "obrot": 0
+    },
+    {
+     "x": 14.72,
+     "szerokosc": 500,
+     "zespolona": false,
+     "obrot": 0
+    }
+   ],
+   "g": [
+    14.2,
+    12.7
+   ],
+   "q": 21.3,
+   "kategoria": "E",
+   "sila": {
+    "x": 11.8,
+    "P": 66.5
+   },
+   "momenty": [
+    {
+     "x": 6.93,
+     "wOsi": 230.048879,
+     "zasada": "wierzcholek",
+     "przyjety": 207.088336,
+     "wLicach": [
+      179.58578,
+      191.805224
+     ],
+     "wPolowie": [
+      198.685133,
+      204.795123
+     ]
+    },
+    {
+     "x": 11.52,
+     "wOsi": 81.7992855,
+     "zasada": "wierzcholek",
+     "przyjety": 52.2034589,
+     "wLicach": [
+      41.9816757,
+      27.7392076
+     ],
+     "wPolowie": [
+      53.5002693,
+      40.5778845
+     ]
+    }
+   ]
+  },
+  {
+   "id": "M074",
+   "L": 17.89,
+   "podpory": [
+    {
+     "x": 0,
+     "szerokosc": 350,
+     "zespolona": false,
+     "obrot": 0
+    },
+    {
+     "x": 6.68,
+     "szerokosc": 500,
+     "zespolona": true,
+     "obrot": 0
+    },
+    {
+     "x": 12.23,
+     "szerokosc": 150,
+     "zespolona": false,
+     "obrot": 0
+    },
+    {
+     "x": 17.89,
+     "szerokosc": 800,
+     "zespolona": false,
+     "obrot": 0
+    }
+   ],
+   "g": [
+    10.4,
+    8.2
+   ],
+   "q": 19.0,
+   "kategoria": "A",
+   "sila": null,
+   "momenty": [
+    {
+     "x": 6.68,
+     "wOsi": 178.638823,
+     "zasada": "lico",
+     "lico": 146.868719,
+     "najmniej": 126.961002,
+     "przyjety": 146.868719,
+     "wLicach": [
+      139.950052,
+      146.868719
+     ]
+    },
+    {
+     "x": 12.23,
+     "wOsi": 133.975012,
+     "zasada": "wierzcholek",
+     "przyjety": 129.257042,
+     "wLicach": [
+      125.146603,
+      124.149275
+     ],
+     "wPolowie": [
+      128.354095,
+      127.855438
+     ]
+    }
+   ]
+  },
+  {
+   "id": "M075",
+   "L": 12.85,
+   "podpory": [
+    {
+     "x": 1.46,
+     "szerokosc": 500,
+     "zespolona": true,
+     "obrot": 15688
+    },
+    {
+     "x": 5.73,
+     "szerokosc": 350,
+     "zespolona": false,
+     "obrot": 14260
+    },
+    {
+     "x": 12.85,
+     "szerokosc": 350,
+     "zespolona": false,
+     "obrot": 0
+    }
+   ],
+   "g": [
+    11.5,
+    18.7
+   ],
+   "q": 23.6,
+   "kategoria": "E",
+   "sila": null,
+   "momenty": [
+    {
+     "x": 1.46,
+     "wOsi": 55.9079943,
+     "zasada": "lico",
+     "lico": 38.0556126,
+     "najmniej": 42.7482601,
+     "przyjety": 42.7482601,
+     "wLicach": [
+      37.502987,
+      42.7482601
+     ]
+    },
+    {
+     "x": 5.73,
+     "wOsi": 282.668865,
+     "zasada": "lico",
+     "lico": 241.023109,
+     "najmniej": 215.17366,
+     "przyjety": 241.023109,
+     "wLicach": [
+      225.827948,
+      241.023109
+     ]
+    }
+   ]
+  },
+  {
+   "id": "M076",
+   "L": 20.9,
+   "podpory": [
+    {
+     "x": 0,
+     "szerokosc": 250,
+     "zespolona": false,
+     "obrot": 0
+    },
+    {
+     "x": 7.74,
+     "szerokosc": 500,
+     "zespolona": false,
+     "obrot": 0
+    },
+    {
+     "x": 11.71,
+     "szerokosc": 350,
+     "zespolona": true,
+     "obrot": 0
+    },
+    {
+     "x": 15.59,
+     "szerokosc": 500,
+     "zespolona": false,
+     "obrot": 0
+    },
+    {
+     "x": 20.9,
+     "szerokosc": 250,
+     "zespolona": false,
+     "obrot": 0
+    }
+   ],
+   "g": [
+    14.9,
+    11.2
+   ],
+   "q": 8.1,
+   "kategoria": "E",
+   "sila": null,
+   "momenty": [
+    {
+     "x": 7.74,
+     "wOsi": 177.848008,
+     "zasada": "wierzcholek",
+     "przyjety": 162.092423,
+     "wLicach": [
+      143.031408,
+      151.543217
+     ],
+     "wPolowie": [
+      156.26296,
+      160.519331
+     ]
+    },
+    {
+     "x": 11.71,
+     "wOsi": 17.0266186,
+     "zasada": "lico",
+     "lico": 11.6116345,
+     "najmniej": 20.3173245,
+     "przyjety": 20.3173245,
+     "wLicach": [
+      20.3173245,
+      18.8120181
+     ]
+    },
+    {
+     "x": 15.59,
+     "wOsi": 83.9460094,
+     "zasada": "wierzcholek",
+     "przyjety": 73.1359862,
+     "wLicach": [
+      64.2126687,
+      62.2229489
+     ],
+     "wPolowie": [
+      71.1536384,
+      70.1592453
+     ]
+    }
+   ]
+  },
+  {
+   "id": "M077",
+   "L": 20.24,
+   "podpory": [
+    {
+     "x": 1.88,
+     "szerokosc": 500,
+     "zespolona": true,
+     "obrot": 0
+    },
+    {
+     "x": 8.12,
+     "szerokosc": 500,
+     "zespolona": false,
+     "obrot": 0
+    },
+    {
+     "x": 15.64,
+     "szerokosc": 150,
+     "zespolona": true,
+     "obrot": 0
+    },
+    {
+     "x": 20.24,
+     "szerokosc": 250,
+     "zespolona": false,
+     "obrot": 0
+    }
+   ],
+   "g": [
+    16.3,
+    12.9
+   ],
+   "q": 16.5,
+   "kategoria": "A",
+   "sila": {
+    "x": 19.0,
+    "P": 90.8
+   },
+   "momenty": [
+    {
+     "x": 1.88,
+     "wOsi": 76.5788774,
+     "zasada": "lico",
+     "lico": 65.4316729,
+     "najmniej": 76.0285252,
+     "przyjety": 76.0285252,
+     "wLicach": [
+      57.5876646,
+      76.0285252
+     ]
+    },
+    {
+     "x": 8.12,
+     "wOsi": 203.863166,
+     "zasada": "wierzcholek",
+     "przyjety": 183.744198,
+     "wLicach": [
+      165.334663,
+      164.533861
+     ],
+     "wPolowie": [
+      179.241726,
+      178.841702
+     ]
+    },
+    {
+     "x": 15.64,
+     "wOsi": 204.454787,
+     "zasada": "lico",
+     "lico": 192.236393,
+     "najmniej": 114.992496,
+     "przyjety": 192.236393,
+     "wLicach": [
+      192.236393,
+      192.203676
+     ]
+    }
+   ]
+  },
+  {
+   "id": "M078",
+   "L": 9.54,
+   "podpory": [
+    {
+     "x": 0,
+     "szerokosc": 250,
+     "zespolona": false,
+     "obrot": 0
+    },
+    {
+     "x": 5.52,
+     "szerokosc": 350,
+     "zespolona": false,
+     "obrot": 0
+    },
+    {
+     "x": 9.54,
+     "szerokosc": 150,
+     "zespolona": false,
+     "obrot": 0
+    }
+   ],
+   "g": [
+    23.3,
+    3.1
+   ],
+   "q": 9.0,
+   "kategoria": "A",
+   "sila": null,
+   "momenty": [
+    {
+     "x": 5.52,
+     "wOsi": 91.8645563,
+     "zasada": "wierzcholek",
+     "przyjety": 84.2851854,
+     "wLicach": [
+      74.2494332,
+      79.9837029
+     ],
+     "wPolowie": [
+      81.0586498,
+      83.9274124
+     ]
+    }
+   ]
+  },
+  {
+   "id": "M079",
+   "L": 9.6,
+   "podpory": [
+    {
+     "x": 0,
+     "szerokosc": 800,
+     "zespolona": false,
+     "obrot": 0
+    },
+    {
+     "x": 4.71,
+     "szerokosc": 250,
+     "zespolona": true,
+     "obrot": 0
+    },
+    {
+     "x": 8.77,
+     "szerokosc": 350,
+     "zespolona": false,
+     "obrot": 0
+    }
+   ],
+   "g": [
+    22.9,
+    9.5
+   ],
+   "q": 5.4,
+   "kategoria": "A",
+   "sila": null,
+   "momenty": [
+    {
+     "x": 4.71,
+     "wOsi": 69.3970184,
+     "zasada": "lico",
+     "lico": 61.233617,
+     "najmniej": 45.0038109,
+     "przyjety": 61.233617,
+     "wLicach": [
+      58.7444554,
+      61.233617
+     ]
+    },
+    {
+     "x": 8.77,
+     "wOsi": 6.69762089,
+     "zasada": "wierzcholek",
+     "przyjety": 5.26436485,
+     "wLicach": [
+      4.00979084,
+      4.15102251
+     ],
+     "wPolowie": [
+      4.94803479,
+      4.98871583
+     ]
+    }
+   ]
+  },
+  {
+   "id": "M080",
+   "L": 9.27,
+   "podpory": [
+    {
+     "x": 1.28,
+     "szerokosc": 150,
+     "zespolona": false,
+     "obrot": 0
+    },
+    {
+     "x": 5.1,
+     "szerokosc": 500,
+     "zespolona": false,
+     "obrot": 0
+    },
+    {
+     "x": 9.27,
+     "szerokosc": 350,
+     "zespolona": false,
+     "obrot": 0
+    }
+   ],
+   "g": [
+    21.0,
+    18.5
+   ],
+   "q": 20.6,
+   "kategoria": "A",
+   "sila": {
+    "x": 5.5,
+    "P": 113.6
+   },
+   "momenty": [
+    {
+     "x": 1.28,
+     "wOsi": 44.9457858,
+     "zasada": "wierzcholek",
+     "przyjety": 43.0303722,
+     "wLicach": [
+      39.8386275,
+      42.6115162
+     ],
+     "wPolowie": [
+      41.8749535,
+      43.2831407
+     ]
+    },
+    {
+     "x": 5.1,
+     "wOsi": 125.712677,
+     "zasada": "wierzcholek",
+     "przyjety": 101.398052,
+     "wLicach": [
+      94.7445741,
+      63.7178806
+     ],
+     "wPolowie": [
+      103.732329,
+      87.7411383
+     ]
+    }
+   ]
+  },
+  {
+   "id": "M081",
+   "L": 8.69,
+   "podpory": [
+    {
+     "x": 0,
+     "szerokosc": 350,
+     "zespolona": false,
+     "obrot": 0
+    },
+    {
+     "x": 5.1,
+     "szerokosc": 500,
+     "zespolona": false,
+     "obrot": 0
+    },
+    {
+     "x": 8.69,
+     "szerokosc": 350,
+     "zespolona": false,
+     "obrot": 0
+    }
+   ],
+   "g": [
+    19.4,
+    15.1
+   ],
+   "q": 24.4,
+   "kategoria": "A",
+   "sila": {
+    "x": 5.9,
+    "P": 13.6
+   },
+   "momenty": [
+    {
+     "x": 5.1,
+     "wOsi": 149.542579,
+     "zasada": "wierzcholek",
+     "przyjety": 129.072679,
+     "wLicach": [
+      107.668983,
+      113.03443
+     ],
+     "wPolowie": [
+      123.05052,
+      125.734352
+     ]
+    }
+   ]
+  },
+  {
+   "id": "M082",
+   "L": 10.82,
+   "podpory": [
+    {
+     "x": 0,
+     "szerokosc": 250,
+     "zespolona": false,
+     "obrot": 0
+    },
+    {
+     "x": 5.43,
+     "szerokosc": 150,
+     "zespolona": true,
+     "obrot": 0
+    },
+    {
+     "x": 10.82,
+     "szerokosc": 350,
+     "zespolona": false,
+     "obrot": 0
+    }
+   ],
+   "g": [
+    16.1,
+    19.7
+   ],
+   "q": 20.9,
+   "kategoria": "A",
+   "sila": null,
+   "momenty": [
+    {
+     "x": 5.43,
+     "wOsi": 189.824701,
+     "zasada": "lico",
+     "lico": 176.921756,
+     "najmniej": 113.430916,
+     "przyjety": 176.921756,
+     "wLicach": [
+      176.921756,
+      176.700836
+     ]
+    }
+   ]
+  },
+  {
+   "id": "M083",
+   "L": 15.64,
+   "podpory": [
+    {
+     "x": 0,
+     "szerokosc": 350,
+     "zespolona": false,
+     "obrot": 0
+    },
+    {
+     "x": 6.49,
+     "szerokosc": 250,
+     "zespolona": false,
+     "obrot": 0
+    },
+    {
+     "x": 9.95,
+     "szerokosc": 500,
+     "zespolona": true,
+     "obrot": 0
+    },
+    {
+     "x": 13.8,
+     "szerokosc": 150,
+     "zespolona": false,
+     "obrot": 47821
+    }
+   ],
+   "g": [
+    16.6,
+    19.0
+   ],
+   "q": 38.0,
+   "kategoria": "A",
+   "sila": null,
+   "momenty": [
+    {
+     "x": 6.49,
+     "wOsi": 307.806117,
+     "zasada": "wierzcholek",
+     "przyjety": 291.350849,
+     "wLicach": [
+      271.324442,
+      279.672833
+     ],
+     "wPolowie": [
+      285.30072,
+      289.474872
+     ]
+    },
+    {
+     "x": 9.95,
+     "wOsi": 93.771297,
+     "zasada": "lico",
+     "lico": 62.4786098,
+     "najmniej": 52.5607719,
+     "przyjety": 62.4786098,
+     "wLicach": [
+      62.4786098,
+      56.4617022
+     ]
+    },
+    {
+     "x": 13.8,
+     "wOsi": 139.673859,
+     "zasada": "lico",
+     "lico": 125.655606,
+     "najmniej": 52.6443258,
+     "przyjety": 125.655606,
+     "wLicach": [
+      125.655606,
+      122.582394
+     ]
+    }
+   ]
+  },
+  {
+   "id": "M084",
+   "L": 20.93,
+   "podpory": [
+    {
+     "x": 0,
+     "szerokosc": 150,
+     "zespolona": false,
+     "obrot": 0
+    },
+    {
+     "x": 7.57,
+     "szerokosc": 800,
+     "zespolona": false,
+     "obrot": 0
+    },
+    {
+     "x": 10.63,
+     "szerokosc": 500,
+     "zespolona": false,
+     "obrot": 0
+    },
+    {
+     "x": 16.31,
+     "szerokosc": 800,
+     "zespolona": true,
+     "obrot": 5299
+    },
+    {
+     "x": 20.93,
+     "szerokosc": 150,
+     "zespolona": false,
+     "obrot": 0
+    }
+   ],
+   "g": [
+    17.9,
+    17.1
+   ],
+   "q": 29.1,
+   "kategoria": "A",
+   "sila": null,
+   "momenty": [
+    {
+     "x": 7.57,
+     "wOsi": 351.458136,
+     "zasada": "wierzcholek",
+     "przyjety": 300.576367,
+     "wLicach": [
+      241.147242,
+      279.421814
+     ],
+     "wPolowie": [
+      282.304907,
+      297.567848
+     ]
+    },
+    {
+     "x": 10.63,
+     "wOsi": 131.525827,
+     "zasada": "wierzcholek",
+     "przyjety": 113.617542,
+     "wLicach": [
+      107.07616,
+      88.325105
+     ],
+     "wPolowie": [
+      114.326035,
+      104.950594
+     ]
+    },
+    {
+     "x": 16.31,
+     "wOsi": 204.218046,
+     "zasada": "lico",
+     "lico": 130.663038,
+     "najmniej": 88.4653668,
+     "przyjety": 130.663038,
+     "wLicach": [
+      126.343238,
+      130.663038
+     ]
+    }
+   ]
+  },
+  {
+   "id": "M085",
+   "L": 9.91,
+   "podpory": [
+    {
+     "x": 0,
+     "szerokosc": 800,
+     "zespolona": false,
+     "obrot": 0
+    },
+    {
+     "x": 6.85,
+     "szerokosc": 500,
+     "zespolona": false,
+     "obrot": 0
+    },
+    {
+     "x": 9.91,
+     "szerokosc": 500,
+     "zespolona": false,
+     "obrot": 0
+    }
+   ],
+   "g": [
+    3.9,
+    6.6
+   ],
+   "q": 14.9,
+   "kategoria": "A",
+   "sila": null,
+   "momenty": [
+    {
+     "x": 6.85,
+     "wOsi": 124.016549,
+     "zasada": "wierzcholek",
+     "przyjety": 111.503646,
+     "wLicach": [
+      96.2031942,
+      104.021563
+     ],
+     "wPolowie": [
+      106.755648,
+      110.4478
+     ]
+    }
+   ]
+  },
+  {
+   "id": "M086",
+   "L": 15.79,
+   "podpory": [
+    {
+     "x": 1.96,
+     "szerokosc": 250,
+     "zespolona": false,
+     "obrot": 0
+    },
+    {
+     "x": 7.65,
+     "szerokosc": 150,
+     "zespolona": true,
+     "obrot": 0
+    },
+    {
+     "x": 12.34,
+     "szerokosc": 800,
+     "zespolona": false,
+     "obrot": 3929
+    },
+    {
+     "x": 15.79,
+     "szerokosc": 250,
+     "zespolona": false,
+     "obrot": 0
+    }
+   ],
+   "g": [
+    22.2,
+    12.0
+   ],
+   "q": 24.7,
+   "kategoria": "A",
+   "sila": {
+    "x": 5.0,
+    "P": 119.6
+   },
+   "momenty": [
+    {
+     "x": 1.96,
+     "wOsi": 119.166835,
+     "zasada": "wierzcholek",
+     "przyjety": 111.760035,
+     "wLicach": [
+      104.503673,
+      104.867588
+     ],
+     "wPolowie": [
+      109.864183,
+      110.118685
+     ]
+    },
+    {
+     "x": 7.65,
+     "wOsi": 262.942579,
+     "zasada": "lico",
+     "lico": 249.436356,
+     "najmniej": 237.378566,
+     "przyjety": 249.436356,
+     "wLicach": [
+      242.338917,
+      249.436356
+     ]
+    },
+    {
+     "x": 12.34,
+     "wOsi": 80.5439166,
+     "zasada": "lico",
+     "lico": 39.1173147,
+     "najmniej": 52.8550391,
+     "przyjety": 52.8550391,
+     "wLicach": [
+      52.8550391,
+      39.1173147
+     ]
+    }
+   ]
+  },
+  {
+   "id": "M087",
+   "L": 14.36,
+   "podpory": [
+    {
+     "x": 0,
+     "szerokosc": 500,
+     "zespolona": false,
+     "obrot": 0
+    },
+    {
+     "x": 3.16,
+     "szerokosc": 500,
+     "zespolona": false,
+     "obrot": 0
+    },
+    {
+     "x": 7.94,
+     "szerokosc": 350,
+     "zespolona": true,
+     "obrot": 0
+    },
+    {
+     "x": 14.36,
+     "szerokosc": 250,
+     "zespolona": false,
+     "obrot": 0
+    }
+   ],
+   "g": [
+    19.0,
+    23.0
+   ],
+   "q": 17.1,
+   "kategoria": "E",
+   "sila": {
+    "x": 1.0,
+    "P": 91.5
+   },
+   "momenty": [
+    {
+     "x": 3.16,
+     "wOsi": 99.96143,
+     "zasada": "wierzcholek",
+     "przyjety": 82.8823095,
+     "wLicach": [
+      63.3434025,
+      71.5434941
+     ],
+     "wPolowie": [
+      76.9729385,
+      81.0722499
+     ]
+    },
+    {
+     "x": 7.94,
+     "wOsi": 216.875198,
+     "zasada": "lico",
+     "lico": 189.356409,
+     "najmniej": 168.669477,
+     "przyjety": 189.356409,
+     "wLicach": [
+      189.356409,
+      180.847974
+     ]
+    }
+   ]
+  },
+  {
+   "id": "M088",
+   "L": 24.22,
+   "podpory": [
+    {
+     "x": 0,
+     "szerokosc": 500,
+     "zespolona": false,
+     "obrot": 0
+    },
+    {
+     "x": 5.69,
+     "szerokosc": 500,
+     "zespolona": true,
+     "obrot": 0
+    },
+    {
+     "x": 11.57,
+     "szerokosc": 350,
+     "zespolona": true,
+     "obrot": 0
+    },
+    {
+     "x": 15.8,
+     "szerokosc": 500,
+     "zespolona": true,
+     "obrot": 0
+    },
+    {
+     "x": 23.18,
+     "szerokosc": 250,
+     "zespolona": true,
+     "obrot": 0
+    }
+   ],
+   "g": [
+    13.7,
+    12.9
+   ],
+   "q": 38.1,
+   "kategoria": "A",
+   "sila": {
+    "x": 17.9,
+    "P": 87.1
+   },
+   "momenty": [
+    {
+     "x": 5.69,
+     "wOsi": 297.397988,
+     "zasada": "lico",
+     "lico": 234.874803,
+     "najmniej": 159.231523,
+     "przyjety": 234.874803,
+     "wLicach": [
+      234.874803,
+      234.807454
+     ]
+    },
+    {
+     "x": 11.57,
+     "wOsi": 176.150881,
+     "zasada": "lico",
+     "lico": 149.418697,
+     "najmniej": 116.893058,
+     "przyjety": 149.418697,
+     "wLicach": [
+      139.047641,
+      149.418697
+     ]
+    },
+    {
+     "x": 15.8,
+     "wOsi": 458.644345,
+     "zasada": "lico",
+     "lico": 392.90535,
+     "najmniej": 364.378408,
+     "przyjety": 392.90535,
+     "wLicach": [
+      392.90535,
+      364.378408
+     ]
+    },
+    {
+     "x": 23.18,
+     "wOsi": 38.9191531,
+     "zasada": "lico",
+     "lico": 31.428996,
+     "najmniej": 215.005395,
+     "przyjety": 215.005395,
+     "wLicach": [
+      215.005395,
+      30.1251598
+     ]
+    }
+   ]
+  },
+  {
+   "id": "M089",
+   "L": 12.11,
+   "podpory": [
+    {
+     "x": 0,
+     "szerokosc": 250,
+     "zespolona": false,
+     "obrot": 0
+    },
+    {
+     "x": 3.36,
+     "szerokosc": 350,
+     "zespolona": true,
+     "obrot": 0
+    },
+    {
+     "x": 11.01,
+     "szerokosc": 150,
+     "zespolona": true,
+     "obrot": 0
+    }
+   ],
+   "g": [
+    10.5,
+    14.6
+   ],
+   "q": 26.4,
+   "kategoria": "E",
+   "sila": null,
+   "momenty": [
+    {
+     "x": 3.36,
+     "wOsi": 308.833921,
+     "zasada": "lico",
+     "lico": 277.484507,
+     "najmniej": 253.469722,
+     "przyjety": 277.484507,
+     "wLicach": [
+      277.484507,
+      265.083137
+     ]
+    },
+    {
+     "x": 11.01,
+     "wOsi": 35.7811588,
+     "zasada": "lico",
+     "lico": 31.2814723,
+     "najmniej": 170.317455,
+     "przyjety": 170.317455,
+     "wLicach": [
+      170.317455,
+      31.0742504
+     ]
+    }
+   ]
+  },
+  {
+   "id": "M090",
+   "L": 11.49,
+   "podpory": [
+    {
+     "x": 0,
+     "szerokosc": 250,
+     "zespolona": false,
+     "obrot": 0
+    },
+    {
+     "x": 3.79,
+     "szerokosc": 250,
+     "zespolona": false,
+     "obrot": 0
+    },
+    {
+     "x": 11.49,
+     "szerokosc": 350,
+     "zespolona": false,
+     "obrot": 0
+    }
+   ],
+   "g": [
+    10.1,
+    6.5
+   ],
+   "q": 20.0,
+   "kategoria": "E",
+   "sila": {
+    "x": 2.0,
+    "P": 22.1
+   },
+   "momenty": [
+    {
+     "x": 3.79,
+     "wOsi": 233.645667,
+     "zasada": "wierzcholek",
+     "przyjety": 222.831858,
+     "wLicach": [
+      214.217292,
+      210.475557
+     ],
+     "wPolowie": [
+      221.145882,
+      219.275118
+     ]
+    }
+   ]
+  },
+  {
+   "id": "M091",
+   "L": 13.21,
+   "podpory": [
+    {
+     "x": 0,
+     "szerokosc": 350,
+     "zespolona": false,
+     "obrot": 0
+    },
+    {
+     "x": 5.09,
+     "szerokosc": 250,
+     "zespolona": true,
+     "obrot": 0
+    },
+    {
+     "x": 8.32,
+     "szerokosc": 500,
+     "zespolona": true,
+     "obrot": 0
+    },
+    {
+     "x": 12.14,
+     "szerokosc": 800,
+     "zespolona": false,
+     "obrot": 1560
+    }
+   ],
+   "g": [
+    4.9,
+    4.5
+   ],
+   "q": 17.4,
+   "kategoria": "A",
+   "sila": null,
+   "momenty": [
+    {
+     "x": 5.09,
+     "wOsi": 78.3626471,
+     "zasada": "lico",
+     "lico": 69.2647371,
+     "najmniej": 58.9609954,
+     "przyjety": 69.2647371,
+     "wLicach": [
+      66.6303932,
+      69.2647371
+     ]
+    },
+    {
+     "x": 8.32,
+     "wOsi": 44.6767373,
+     "zasada": "lico",
+     "lico": 30.9053873,
+     "najmniej": 17.0811158,
+     "przyjety": 30.9053873,
+     "wLicach": [
+      30.9053873,
+      27.9802047
+     ]
+    },
+    {
+     "x": 12.14,
+     "wOsi": 18.5090141,
+     "zasada": "lico",
+     "lico": 13.6632978,
+     "najmniej": 17.0691249,
+     "przyjety": 17.0691249,
+     "wLicach": [
+      17.0691249,
+      7.01889043
+     ]
+    }
+   ]
+  },
+  {
+   "id": "M092",
+   "L": 14.75,
+   "podpory": [
+    {
+     "x": 0.89,
+     "szerokosc": 800,
+     "zespolona": false,
+     "obrot": 0
+    },
+    {
+     "x": 7.37,
+     "szerokosc": 350,
+     "zespolona": true,
+     "obrot": 0
+    },
+    {
+     "x": 14.75,
+     "szerokosc": 350,
+     "zespolona": false,
+     "obrot": 0
+    }
+   ],
+   "g": [
+    11.0,
+    5.7
+   ],
+   "q": 22.5,
+   "kategoria": "E",
+   "sila": {
+    "x": 8.7,
+    "P": 47.0
+   },
+   "momenty": [
+    {
+     "x": 0.89,
+     "wOsi": 19.191035,
+     "zasada": "wierzcholek",
+     "przyjety": 13.6125318,
+     "wLicach": [
+      5.82491838,
+      16.9922356
+     ],
+     "wPolowie": [
+      10.1480451,
+      16.0361203
+     ]
+    },
+    {
+     "x": 7.37,
+     "wOsi": 303.407822,
+     "zasada": "lico",
+     "lico": 269.937883,
+     "najmniej": 210.602817,
+     "przyjety": 269.937883,
+     "wLicach": [
+      269.937883,
+      259.495269
+     ]
+    }
+   ]
+  },
+  {
+   "id": "M093",
+   "L": 16.86,
+   "podpory": [
+    {
+     "x": 1.64,
+     "szerokosc": 250,
+     "zespolona": false,
+     "obrot": 0
+    },
+    {
+     "x": 6.16,
+     "szerokosc": 500,
+     "zespolona": true,
+     "obrot": 0
+    },
+    {
+     "x": 11.03,
+     "szerokosc": 350,
+     "zespolona": true,
+     "obrot": 0
+    },
+    {
+     "x": 16.86,
+     "szerokosc": 250,
+     "zespolona": false,
+     "obrot": 0
+    }
+   ],
+   "g": [
+    18.3,
+    4.1
+   ],
+   "q": 11.4,
+   "kategoria": "E",
+   "sila": null,
+   "momenty": [
+    {
+     "x": 1.64,
+     "wOsi": 55.3834823,
+     "zasada": "wierzcholek",
+     "przyjety": 51.7394163,
+     "wLicach": [
+      47.3169925,
+      49.3641815
+     ],
+     "wPolowie": [
+      50.3610737,
+      51.4183442
+     ]
+    },
+    {
+     "x": 6.16,
+     "wOsi": 75.3264798,
+     "zasada": "lico",
+     "lico": 54.8865497,
+     "najmniej": 52.0477804,
+     "przyjety": 54.8865497,
+     "wLicach": [
+      53.4115512,
+      54.8865497
+     ]
+    },
+    {
+     "x": 11.03,
+     "wOsi": 95.317188,
+     "zasada": "lico",
+     "lico": 80.3852968,
+     "najmniej": 64.9265281,
+     "przyjety": 80.3852968,
+     "wLicach": [
+      80.3852968,
+      79.102109
+     ]
+    }
+   ]
+  },
+  {
+   "id": "M094",
+   "L": 17.46,
+   "podpory": [
+    {
+     "x": 1.8,
+     "szerokosc": 800,
+     "zespolona": false,
+     "obrot": 0
+    },
+    {
+     "x": 8.34,
+     "szerokosc": 800,
+     "zespolona": false,
+     "obrot": 0
+    },
+    {
+     "x": 15.88,
+     "szerokosc": 350,
+     "zespolona": true,
+     "obrot": 0
+    }
+   ],
+   "g": [
+    16.6,
+    3.6
+   ],
+   "q": 27.5,
+   "kategoria": "E",
+   "sila": null,
+   "momenty": [
+    {
+     "x": 1.8,
+     "wOsi": 102.15219,
+     "zasada": "wierzcholek",
+     "przyjety": 86.5439162,
+     "wLicach": [
+      61.9271093,
+      86.5402914
+     ],
+     "wPolowie": [
+      76.8965461,
+      90.0361784
+     ]
+    },
+    {
+     "x": 8.34,
+     "wOsi": 331.787307,
+     "zasada": "wierzcholek",
+     "przyjety": 284.263994,
+     "wLicach": [
+      242.919604,
+      239.40608
+     ],
+     "wPolowie": [
+      274.363067,
+      272.614346
+     ]
+    },
+    {
+     "x": 15.88,
+     "wOsi": 58.2152759,
+     "zasada": "lico",
+     "lico": 54.7800955,
+     "najmniej": 133.156702,
+     "przyjety": 133.156702,
+     "wLicach": [
+      133.156702,
+      45.97578
+     ]
+    }
+   ]
+  },
+  {
+   "id": "M095",
+   "L": 20.02,
+   "podpory": [
+    {
+     "x": 0,
+     "szerokosc": 150,
+     "zespolona": false,
+     "obrot": 0
+    },
+    {
+     "x": 6.42,
+     "szerokosc": 150,
+     "zespolona": true,
+     "obrot": 0
+    },
+    {
+     "x": 9.69,
+     "szerokosc": 350,
+     "zespolona": true,
+     "obrot": 4463
+    },
+    {
+     "x": 14.02,
+     "szerokosc": 800,
+     "zespolona": false,
+     "obrot": 0
+    },
+    {
+     "x": 19.02,
+     "szerokosc": 250,
+     "zespolona": false,
+     "obrot": 0
+    }
+   ],
+   "g": [
+    21.6,
+    12.0
+   ],
+   "q": 17.9,
+   "kategoria": "E",
+   "sila": {
+    "x": 19.2,
+    "P": 92.4
+   },
+   "momenty": [
+    {
+     "x": 6.42,
+     "wOsi": 209.078419,
+     "zasada": "lico",
+     "lico": 197.814949,
+     "najmniej": 171.835978,
+     "przyjety": 197.814949,
+     "wLicach": [
+      193.96443,
+      197.814949
+     ]
+    },
+    {
+     "x": 9.69,
+     "wOsi": 55.0228275,
+     "zasada": "lico",
+     "lico": 42.3550201,
+     "najmniej": 37.1576814,
+     "przyjety": 42.3550201,
+     "wLicach": [
+      42.3550201,
+      37.4542419
+     ]
+    },
+    {
+     "x": 14.02,
+     "wOsi": 121.093743,
+     "zasada": "wierzcholek",
+     "przyjety": 94.6235972,
+     "wLicach": [
+      72.530298,
+      71.286064
+     ],
+     "wPolowie": [
+      89.2532123,
+      88.6362741
+     ]
+    },
+    {
+     "x": 19.02,
+     "wOsi": 44.0860921,
+     "zasada": "wierzcholek",
+     "przyjety": 37.5765797,
+     "wLicach": [
+      39.1940828,
+      23.4130574
+     ],
+     "wPolowie": [
+      39.9797254,
+      32.0369293
+     ]
+    }
+   ]
+  },
+  {
+   "id": "M096",
+   "L": 13.02,
+   "podpory": [
+    {
+     "x": 0,
+     "szerokosc": 350,
+     "zespolona": false,
+     "obrot": 0
+    },
+    {
+     "x": 4.6,
+     "szerokosc": 800,
+     "zespolona": true,
+     "obrot": 0
+    },
+    {
+     "x": 9.3,
+     "szerokosc": 800,
+     "zespolona": false,
+     "obrot": 0
+    },
+    {
+     "x": 13.02,
+     "szerokosc": 500,
+     "zespolona": false,
+     "obrot": 0
+    }
+   ],
+   "g": [
+    3.6,
+    14.8
+   ],
+   "q": 28.9,
+   "kategoria": "E",
+   "sila": null,
+   "momenty": [
+    {
+     "x": 4.6,
+     "wOsi": 128.760627,
+     "zasada": "lico",
+     "lico": 75.547592,
+     "najmniej": 67.0077774,
+     "przyjety": 75.547592,
+     "wLicach": [
+      74.2062317,
+      75.547592
+     ]
+    },
+    {
+     "x": 9.3,
+     "wOsi": 117.27202,
+     "zasada": "wierzcholek",
+     "przyjety": 88.1906156,
+     "wLicach": [
+      63.2395103,
+      64.4205123
+     ],
+     "wPolowie": [
+      81.8098592,
+      82.3910698
+     ]
+    }
+   ]
+  },
+  {
+   "id": "M097",
+   "L": 8.35,
+   "podpory": [
+    {
+     "x": 0,
+     "szerokosc": 250,
+     "zespolona": false,
+     "obrot": 0
+    },
+    {
+     "x": 3.4,
+     "szerokosc": 250,
+     "zespolona": true,
+     "obrot": 1629
+    },
+    {
+     "x": 8.35,
+     "szerokosc": 350,
+     "zespolona": false,
+     "obrot": 0
+    }
+   ],
+   "g": [
+    12.7,
+    12.7
+   ],
+   "q": 19.0,
+   "kategoria": "A",
+   "sila": null,
+   "momenty": [
+    {
+     "x": 3.4,
+     "wOsi": 103.850225,
+     "zasada": "lico",
+     "lico": 90.507293,
+     "najmniej": 75.672297,
+     "przyjety": 90.507293,
+     "wLicach": [
+      90.507293,
+      88.2384678
+     ]
+    }
+   ]
+  },
+  {
+   "id": "M098",
+   "L": 19.93,
+   "podpory": [
+    {
+     "x": 0,
+     "szerokosc": 800,
+     "zespolona": false,
+     "obrot": 0
+    },
+    {
+     "x": 6.91,
+     "szerokosc": 150,
+     "zespolona": false,
+     "obrot": 0
+    },
+    {
+     "x": 14.42,
+     "szerokosc": 800,
+     "zespolona": true,
+     "obrot": 0
+    },
+    {
+     "x": 18.99,
+     "szerokosc": 350,
+     "zespolona": false,
+     "obrot": 0
+    }
+   ],
+   "g": [
+    14.3,
+    8.5
+   ],
+   "q": 11.4,
+   "kategoria": "E",
+   "sila": {
+    "x": 17.1,
+    "P": 11.8
+   },
+   "momenty": [
+    {
+     "x": 6.91,
+     "wOsi": 194.102145,
+     "zasada": "wierzcholek",
+     "przyjety": 188.782085,
+     "wLicach": [
+      183.125704,
+      183.987856
+     ],
+     "wPolowie": [
+      187.260211,
+      187.691308
+     ]
+    },
+    {
+     "x": 14.42,
+     "wOsi": 131.975057,
+     "zasada": "lico",
+     "lico": 93.1427517,
+     "najmniej": 85.7913366,
+     "przyjety": 93.1427517,
+     "wLicach": [
+      86.969904,
+      93.1427517
+     ]
+    },
+    {
+     "x": 18.99,
+     "wOsi": 12.678821,
+     "zasada": "wierzcholek",
+     "przyjety": 10.8879521,
+     "wLicach": [
+      10.4280251,
+      8.39071703
+     ],
+     "wPolowie": [
+      11.0602327,
+      9.97638097
+     ]
+    }
+   ]
+  },
+  {
+   "id": "M099",
+   "L": 12.65,
+   "podpory": [
+    {
+     "x": 0,
+     "szerokosc": 500,
+     "zespolona": false,
+     "obrot": 0
+    },
+    {
+     "x": 5.4,
+     "szerokosc": 150,
+     "zespolona": true,
+     "obrot": 0
+    },
+    {
+     "x": 9.4,
+     "szerokosc": 800,
+     "zespolona": false,
+     "obrot": 0
+    },
+    {
+     "x": 12.65,
+     "szerokosc": 350,
+     "zespolona": false,
+     "obrot": 0
+    }
+   ],
+   "g": [
+    10.8,
+    9.7
+   ],
+   "q": 39.0,
+   "kategoria": "E",
+   "sila": {
+    "x": 8.1,
+    "P": 88.1
+   },
+   "momenty": [
+    {
+     "x": 5.4,
+     "wOsi": 227.68786,
+     "zasada": "lico",
+     "lico": 211.247771,
+     "najmniej": 152.204133,
+     "przyjety": 211.247771,
+     "wLicach": [
+      210.01617,
+      211.247771
+     ]
+    },
+    {
+     "x": 9.4,
+     "wOsi": 145.630506,
+     "zasada": "wierzcholek",
+     "przyjety": 105.621773,
+     "wLicach": [
+      55.9807814,
+      87.8506825
+     ],
+     "wPolowie": [
+      89.3634605,
+      104.754781
+     ]
+    }
+   ]
+  },
+  {
+   "id": "M100",
+   "L": 17.84,
+   "podpory": [
+    {
+     "x": 0,
+     "szerokosc": 150,
+     "zespolona": false,
+     "obrot": 0
+    },
+    {
+     "x": 3.6,
+     "szerokosc": 350,
+     "zespolona": true,
+     "obrot": 0
+    },
+    {
+     "x": 9.54,
+     "szerokosc": 500,
+     "zespolona": false,
+     "obrot": 0
+    },
+    {
+     "x": 16.81,
+     "szerokosc": 350,
+     "zespolona": true,
+     "obrot": 0
+    }
+   ],
+   "g": [
+    6.2,
+    9.7
+   ],
+   "q": 26.3,
+   "kategoria": "A",
+   "sila": {
+    "x": 6.3,
+    "P": 32.4
+   },
+   "momenty": [
+    {
+     "x": 3.6,
+     "wOsi": 153.297184,
+     "zasada": "lico",
+     "lico": 131.732453,
+     "najmniej": 96.8688495,
+     "przyjety": 131.732453,
+     "wLicach": [
+      131.732453,
+      124.281358
+     ]
+    },
+    {
+     "x": 9.54,
+     "wOsi": 274.143319,
+     "zasada": "wierzcholek",
+     "przyjety": 248.560621,
+     "wLicach": [
+      227.32277,
+      221.677588
+     ],
+     "wPolowie": [
+      243.957026,
+      241.133995
+     ]
+    },
+    {
+     "x": 16.81,
+     "wOsi": 26.7895586,
+     "zasada": "lico",
+     "lico": 22.4628079,
+     "najmniej": 126.117372,
+     "przyjety": 126.117372,
+     "wLicach": [
+      126.117372,
+      18.4644448
+     ]
+    }
+   ]
+  }
+ ]
+}

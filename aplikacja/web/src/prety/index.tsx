@@ -1,22 +1,24 @@
-/** Pręty na budowę: ile stali, rysunek z wyciągniętymi prętami i wykaz. */
+/** Rozrysowanie prętów: ile stali, belka z obwiednią i wyciągniętymi prętami na jednej osi i wykaz. */
 import { useMemo, useState } from 'react';
 import { rysunekDxf, wykazStali, type Projekt, type Wykaz, type WynikAnalizy } from '@strzemie/silnik';
-import { Download, Pencil, Plus, Printer } from 'lucide-react';
+import { Calculator, Download, Pencil, Plus, Printer } from 'lucide-react';
 import { nazwaPliku } from '../api/klient.ts';
 import { pobierzPlik } from '../api/zapis.ts';
 import { poprawBlad } from '../dane/cel.ts';
-import { zapis } from '../format.ts';
+import { wykorzystanie, zapis } from '../format.ts';
 import { Tekst } from '../obliczenia/Tekst.tsx';
 import { ZPaskami } from '../powloka/Paski.tsx';
+import { nazwaWarunku, przekroczone } from '../powloka/werdykt.ts';
 import { useSzerokosc } from '../przekroj/szerokosc.ts';
 import { useAnaliza } from '../stan/analiza.ts';
 import { useProjekt } from '../stan/projekt.ts';
-import { otworzGrupe, useWidok } from '../stan/widok.ts';
+import { otworzGrupe, pokazObliczenia, useWidok } from '../stan/widok.ts';
 import { Dodaj, Przycisk, Przyciski } from '../ui/index.tsx';
 import css from './prety.module.css';
-import { PrzekrojPretow, Widok } from './Rysunek.tsx';
+import { Arkusz } from './Arkusz.tsx';
+import { PrzekrojPretow } from './Rysunek.tsx';
 import { Tabela } from './Tabela.tsx';
-import { roznePrzekroje, skalaPrzekroju, ulozWidok } from './uklad.ts';
+import { roznePrzekroje, skalaPrzekroju } from './uklad.ts';
 import Wydruk from './Wydruk.tsx';
 
 const dodajPrety = () => {
@@ -48,11 +50,11 @@ export default function Prety() {
 }
 
 function Rysunek({ projekt, wynik, wykaz }: { projekt: Projekt; wynik: Extract<WynikAnalizy, { ok: true }>; wykaz: Wykaz }) {
-  const [nr, onWskaz] = useState<number | null>(null);
+  const [{ nr, grupa }, wskaz] = useState<{ nr: number | null; grupa: number | null }>({ nr: null, grupa: null });
   const [druk, ustawDruk] = useState(false);
   const [ref, szerokosc] = useSzerokosc(900);
   const przekroje = useMemo(() => roznePrzekroje(wynik.model), [wynik]);
-  const wskazywanie = { nr, onWskaz };
+  const wskazywanie = { nr, onWskaz: (nowy: number | null, indeksGrupy?: number) => wskaz({ nr: nowy, grupa: nowy === null ? null : indeksGrupy ?? null }) };
   const jednaStal = new Set(wykaz.sumy.map((s) => s.gatunek)).size === 1;
   return (
     <ZPaskami strona srodek="dokument" kolumna={(
@@ -65,13 +67,19 @@ function Rysunek({ projekt, wynik, wykaz }: { projekt: Projekt; wynik: Extract<W
         <dl className={css.sumy}>
           {wykaz.sumy.map((s) => <div key={`${s.gatunek}/${s.srednica}`}><dt>⌀{s.srednica}{jednaStal ? '' : ` ${s.gatunek}`}</dt><dd>{zapis(s.masa, 1)} kg</dd></div>)}
         </dl>
+        {/* Krótszy pręt może zepsuć coś, czego na obwiedni nie widać, na przykład rysy. Stoi na końcu, więc przy ciągnięciu nic się nie przesuwa. */}
+        <Przyciski>
+          {przekroczone(wynik.analiza.sprawdzenia).slice(0, 3).map((s) => (
+            <Przycisk key={s.id} znak={Calculator} onClick={() => pokazObliczenia(s.id)}><span className={css.zle}>{nazwaWarunku(s)}, {wykorzystanie(s.wytezenie)}</span></Przycisk>
+          ))}
+        </Przyciski>
         {wykaz.uwagi.map((u) => <p key={u}><Tekst>{u}</Tekst></p>)}
       </div>
     )}
     >
       <div className={css.arkusz}>
         <div ref={ref}>
-          <Widok model={wynik.model} wykaz={wykaz} u={ulozWidok(wynik.model, wykaz, { szerokosc })} przekroje={przekroje} wskazywanie={wskazywanie} />
+          <Arkusz wynik={wynik} wykaz={wykaz} szerokosc={szerokosc} przekroje={przekroje} wskazywanie={wskazywanie} grupa={grupa} />
         </div>
         <div className={css.dol} data-wiele={przekroje.length > 2 || undefined}>
           <div className={css.przekroje}>

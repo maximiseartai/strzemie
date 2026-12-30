@@ -72,7 +72,7 @@ test.describe('bez serwera', () => {
     await expect(page.getByRole('slider', { name: 'Obciążenie' })).toBeVisible();
     await otworzWidok(page, 'Obliczenia');
     await expect(page.getByRole('button', { name: /^Zginanie/ })).toBeVisible();
-    await doDruku(page, 'Pręty na budowę');
+    await doDruku(page, 'Rozrysowanie prętów');
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(/kg stali$/);
     await otworzWidok(page, '3D');
     await ileUniesie(page);

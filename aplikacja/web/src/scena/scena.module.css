@@ -99,10 +99,10 @@
   -webkit-user-select: none;
   transform: translateX(-50%);
 }
-/* Pole chwytania ma 44 px, a znak zostaje mały, żeby nie zasłaniał belki. */
+/* Pole chwytania ma 44 px, a znak zostaje mały, żeby nie zasłaniał belki. Rośnie w dół, bo nad znakiem bywa etykieta przegubu albo siły. */
 .uchwyt::before {
   position: absolute;
-  inset: calc((1.5rem - 2.75rem) / 2);
+  inset: 0 calc((1.5rem - 2.75rem) / 2) calc(1.5rem - 2.75rem);
   content: '';
 }
 /* W spoczynku uchwyt mówi, co otwiera, a w użyciu, gdzie stoi. */

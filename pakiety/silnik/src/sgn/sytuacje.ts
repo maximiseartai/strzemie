@@ -9,6 +9,7 @@ import type { Model } from '../model.ts';
 import type { Parametry } from '../schemat.ts';
 import type { Przypadek } from '../statyka/belka.ts';
 import { obwiedniaSgn } from '../statyka/kombinacje.ts';
+import { zmniejszNadPodporami } from '../statyka/moment-podporowy.ts';
 import type { Krok, NosnosciBok, Obwiednia, Sprawdzenie, StatusSprawdzenia, Sytuacja, Tablica, Uwaga, Zapas } from '../wyniki.ts';
 import { sprawdzeniaGraniczne, uwagiGraniczne } from './granice.ts';
 import { nosnosciWzdluz, type NosnosciWzdluz, type RodzajNosnosci } from './index.ts';
@@ -36,7 +37,7 @@ export interface NosnoscSytuacji extends NosnosciWzdluz {
 export function nosnoscWSytuacjach(model: Model, przypadki: readonly Przypadek[]): NosnoscSytuacji[] {
   const wyjatkowa = przypadki.some((p) => TABELA_ODDZIALYWAN[p.dzialanie].grupa === 'wyjatkowe');
   const policz = (m: Model, sytuacja: Sytuacja): NosnoscSytuacji => {
-    const sgn = obwiedniaSgn(m, przypadki);
+    const sgn = zmniejszNadPodporami(m, przypadki, obwiedniaSgn(m, przypadki));
     const wzdluz = nosnosciWzdluz(m, sgn, przypadki);
     return { ...wzdluz, sytuacja, model: m, sgn, graniczne: sprawdzeniaGraniczne({ model: m, przypadki, analiza: { sgn, ...wzdluz } }) };
   };
@@ -79,6 +80,15 @@ export function nosnoscBelki(model: Model, przypadki: readonly Przypadek[]): Nos
       bok: a.sgn.bok && b.sgn.bok ? {
         Mmin: zgina(a.sgn.bok.Mmin, b.sgn.bok.Mmin), Mmax: zgina(a.sgn.bok.Mmax, b.sgn.bok.Mmax), Vmin: scina(a.sgn.bok.Vmin, b.sgn.bok.Vmin), Vmax: scina(a.sgn.bok.Vmax, b.sgn.bok.Vmax),
       } : null,
+      ...(a.sgn.nadPodporami && b.sgn.nadPodporami && {
+        nadPodporami: {
+          MminWOsi: zgina(a.sgn.nadPodporami.MminWOsi, b.sgn.nadPodporami.MminWOsi),
+          podpory: a.sgn.nadPodporami.podpory.map((p, i) => {
+            const s = model.x.indexOf(p.x);
+            return b.wytezenia.zginanie[s]! > a.wytezenia.zginanie[s]! ? b.sgn.nadPodporami!.podpory[i]! : p;
+          }),
+        },
+      }),
     },
     nosnosci: {
       MRdDol: zgina(na.MRdDol, nb.MRdDol), MRdGora: zgina(na.MRdGora, nb.MRdGora),

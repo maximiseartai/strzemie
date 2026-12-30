@@ -2,15 +2,19 @@
 import type { Model, Wykaz } from '@strzemie/silnik';
 import { dlugoscRysunku, SZEROKOSC_BRZEGOW, ulozPrzekroj, ulozWidok, type Przekroj, type UkladWidoku } from './uklad.ts';
 
-export type Format = 'A4' | 'A3';
+export type Format = 'A4' | 'A3' | 'A2' | 'A1';
 
 /** 96 pikseli na cal, tak jak w druku. */
 export const MM = 96 / 25.4;
 /** Kartka leżąca, mm. */
-export const KARTKA: Record<Format, { szerokosc: number; wysokosc: number }> = { A4: { szerokosc: 297, wysokosc: 210 }, A3: { szerokosc: 420, wysokosc: 297 } };
+export const KARTKA: Record<Format, { szerokosc: number; wysokosc: number }> = { A4: { szerokosc: 297, wysokosc: 210 }, A3: { szerokosc: 420, wysokosc: 297 }, A2: { szerokosc: 594, wysokosc: 420 }, A1: { szerokosc: 841, wysokosc: 594 } };
 export const MARGINES = 12;
-/** Nagłówek z nazwą i stopka ze skalą, mm. */
+/** Nagłówek z nazwą, mm. */
 export const PASEK = 10;
+/** Stopka ze skalą, mm. Od A3 stoi w niej tabelka rysunkowa, a na A4 zabrałaby miejsce rysunkowi. */
+export const stopka = (format: Format): number => (format === 'A4' ? PASEK : 32);
+/** Pas na obwiednię momentów, mm. */
+const wysObwiedni = (format: Format): number => (format === 'A4' ? 34 : 45);
 export const ODSTEP = 16;
 /** Wiersz z kształtem pręta oraz nagłówek i suma, px. */
 export const WYS_POZYCJI = 52;
@@ -29,20 +33,33 @@ export type Czesc =
 
 export interface Arkusze {
   widok: UkladWidoku;
-  /** Mianowniki skali. */
+  /** Mianowniki skali. `skale` to te, w których widok mieści się na kartce, od największego rysunku. */
+  skale: readonly number[];
   skalaWidoku: number;
   skalaPrzekrojow: number;
   kartki: Czesc[][];
 }
 
 export const wnetrze = (format: Format): { szerokosc: number; wysokosc: number } => ({
-  szerokosc: (KARTKA[format].szerokosc - 2 * MARGINES) * MM, wysokosc: (KARTKA[format].wysokosc - 2 * MARGINES - 2 * PASEK) * MM,
+  szerokosc: (KARTKA[format].szerokosc - 2 * MARGINES) * MM, wysokosc: (KARTKA[format].wysokosc - 2 * MARGINES - PASEK - stopka(format)) * MM,
 });
 
-export function zlozArkusze(model: Model, wykaz: Wykaz, przekroje: readonly Przekroj[], format: Format): Arkusze {
+export interface OpcjeWydruku {
+  /** Mianownik skali widoku. Brak albo skala, która się nie mieści = największa możliwa. */
+  skala?: number | null;
+  zObwiednia?: boolean;
+}
+
+export function zlozArkusze(model: Model, wykaz: Wykaz, przekroje: readonly Przekroj[], format: Format, { skala = null, zObwiednia = false }: OpcjeWydruku = {}): Arkusze {
   const { szerokosc: W, wysokosc: H } = wnetrze(format);
-  const widokW = (s: number) => ulozWidok(model, wykaz, { szerokosc: W, skala: MM / s });
-  const skalaWidoku = SKALE.find((s) => (dlugoscRysunku(model, wykaz) * MM) / s + SZEROKOSC_BRZEGOW <= W && widokW(s).wysokosc <= H) ?? SKALE.at(-1)!;
+  const uloz = (s: number, obwiednia: boolean) => ulozWidok(model, wykaz, { szerokosc: W, skala: MM / s, obwiednia: obwiednia ? wysObwiedni(format) * MM : 0 });
+  const pasujace = (obwiednia: boolean) => SKALE.filter((s) => (dlugoscRysunku(model, wykaz) * MM) / s + SZEROKOSC_BRZEGOW <= W && uloz(s, obwiednia).wysokosc <= H);
+  // Przy wielu rzędach prętów na małej kartce obwiednia ustępuje im miejsca, bo rysunku bez prętów nikt nie potrzebuje.
+  const zNia = zObwiednia && pasujace(true).length > 0;
+  const widokW = (s: number) => uloz(s, zNia);
+  const wszystkie = pasujace(zNia);
+  const skale = wszystkie.length > 0 ? wszystkie : [SKALE.at(-1)!];
+  const skalaWidoku = skale.find((s) => s === skala) ?? skale[0]!;
   const widok = widokW(skalaWidoku);
 
   const { h, szerokoscCalkowita: { od, do: dokad } } = model.geometria;
@@ -69,7 +86,7 @@ export function zlozArkusze(model: Model, wykaz: Wykaz, przekroje: readonly Prze
   const razem = Math.max(przekroj.wysokosc, wysWykazu(n, true));
   if (przekroje.length * (przekroj.szerokosc + ODSTEP) + SZER_WYKAZU <= W && razem <= H) {
     poloz({ rodzaj: 'wykaz', od: 0, do: n, zSumami: true, obok: przekroje }, razem);
-    return { widok, skalaWidoku, skalaPrzekrojow, kartki };
+    return { widok, skale, skalaWidoku, skalaPrzekrojow, kartki };
   }
   for (let i = 0; i < przekroje.length; i += wRzedzie) poloz({ rodzaj: 'przekroje', przekroje: przekroje.slice(i, i + wRzedzie) }, przekroj.wysokosc);
   for (let i = 0; i < n;) {
@@ -84,5 +101,5 @@ export function zlozArkusze(model: Model, wykaz: Wykaz, przekroje: readonly Prze
     i += ile;
     if (i < n) nowaKartka();
   }
-  return { widok, skalaWidoku, skalaPrzekrojow, kartki };
+  return { widok, skale, skalaWidoku, skalaPrzekrojow, kartki };
 }

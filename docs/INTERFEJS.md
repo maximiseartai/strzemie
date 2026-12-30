@@ -203,7 +203,10 @@ Znaki budowlane są w `ui/znaki.tsx`, reszta pochodzi z `lucide-react`. Znaki gr
 | Dokładność programu, Szybki algorytm | menu pod nazwą, „O programie”, a algorytm także z licznika w `Znajdź belkę` | `target`, `zap` |
 | 3D, Wykresy, Próba, Obliczenia | góra, środek | `box`, własne `wykresy` i `proba`, `calculator` |
 | Powrót ze strony z menu | lewy, początek paska | `arrow-left` |
-| Notka z obliczeniami, Pręty na budowę | `Drukuj` | `file-text`, własny `prety` |
+| Notka z obliczeniami | `Drukuj` | `file-text` |
+| Rozrysowanie prętów | Wykresy, przy tytule pierwszego wykresu, grupa Zbrojenie, Wymiarowanie i `Drukuj` | własny `prety` |
+| To obciążenie albo Obwiednia | Wykresy, przy tytule pierwszego wykresu | przełącznik z obiema liczbami, bez znaku |
+| Belka i podpora: leży albo jeden beton | lewy, przy podporze pośredniej, pod „Więcej o podporze” | lista |
 | Ile jeszcze uniesie | lewy, pod odpowiedzią | `weight` |
 | Zaproponuj zmiany | lewy, pod odpowiedzią | `lightbulb` |
 | Długość i podpory, Kształt, Materiały, Zbrojenie, Obciążenia | lewy, wiersze | własne `podpory`, `ksztalt`, `beton`, `strzemie`, `obciazenie` |
@@ -224,7 +227,7 @@ Znaki budowlane są w `ui/znaki.tsx`, reszta pochodzi z `lucide-react`. Znaki gr
 | Najgorsze ustawienie siły i obciążenia rozłożonego | Linie wpływu, pod rysunkiem | `arrow-down-to-line`, własny `obciazenie` |
 | Układ i reakcje | Obliczenia, na końcu | `scale` |
 | Siły w przedziałach | Obliczenia, na końcu | własny `przedzialy` |
-| Wymiarowanie na zginanie | Obliczenia, na końcu | `pencil-ruler` |
+| Wymiarowanie w każdym przęśle i nad każdą podporą | Obliczenia, na końcu | `pencil-ruler` |
 | Krok po kroku, czyli wyniki do odgadnięcia | Obliczenia, w każdym warunku, w Układzie i w Wymiarowaniu | `graduation-cap` |
 | Przekrój i rdzeń, krok po kroku | Obliczenia, na końcu | własny `rdzen` |
 
@@ -232,8 +235,9 @@ Znaki budowlane są w `ui/znaki.tsx`, reszta pochodzi z `lucide-react`. Znaki gr
 
 1. **3D**: bryła. Nic poza nią.
 2. **Wykresy**: schemat z przeciąganiem, a pod nim M, V, T i ugięcie, z nośnością lub granicą. T tylko przy skręcaniu, N tylko przy sile wzdłuż belki. Gdy belka zgina się też w bok, nad schematem jest wybór „Z boku” albo „Z góry”. Wykresy dzielą między siebie całą wysokość okna.
+   Przełącznik „To obciążenie / Obwiednia” stoi przy tytule i ma w sobie obie największe liczby: bez współczynników i tę, która trafia do Obliczeń. Stany użytkowe zostają w zakładce Norma. W obwiedni szczyt nad podporą pośrednią jest ścięty na jej szerokości, a obok stoją dwie podpisane liczby: „w osi” i „w licu” albo „ścięty”. Przy liczbie pod kursorem mały schemat pokazuje, które przęsła są wtedy obciążone. Na czerwono jest to, co naprawdę przekracza warunek, czyli obwiednia przesunięta o a_l.
    Po kliknięciu „Linie wpływu” wykresy i schemat ustępują jednemu rysunkowi. Różowa siła 1 kN stoi na belce i tylko ją się chwyta, a przekrój przesuwa się znacznikiem na osi. Linia stoi, a pod siłą i w przekroju zmienia się ta sama liczba. Przy momencie widać też zwykły wykres od tej siły, bo te dwa rysunki najłatwiej pomylić. Dodatnie rzędne idą w dół, jak w materiałach Politechniki Poznańskiej. Skala nie zależy od miejsca siły.
-3. **Obliczenia**: warunki, które dotyczą belki, jeden pod drugim. Po otwarciu z lewej objaśnienie z punktem normy, z prawej wzór, podstawienie i wynik. Warunki konstrukcyjne są zwinięte, a norma stoi na końcu. Długi wzór łamie się po znaku działania i nigdy nie jest ucięty. Przy ugięciu „Ugięcie w czasie” odsłania wykres od obciążenia do 50 lat na osi logarytmicznej. Suwak staje tylko w chwilach, które policzył silnik. Na końcu, pod nagłówkiem „Jak na studiach”, stoi zwinięte to, co się tam oddaje: układ i reakcje, siły w przedziałach, wymiarowanie, przekrój i rdzeń. Każda zwinięta część wygląda jak warunek nad nią: wiersz, a na końcu strzałka. Tam przy wzorze stoi sama nazwa wielkości, a jej sens jest w dymku (`Pojecie` w `obliczenia/`).
+3. **Obliczenia**: warunki, które dotyczą belki, jeden pod drugim. Po otwarciu z lewej objaśnienie z punktem normy, z prawej wzór, podstawienie i wynik. Warunki konstrukcyjne są zwinięte, a norma stoi na końcu. Długi wzór łamie się po znaku działania i nigdy nie jest ucięty. Przy ugięciu „Ugięcie w czasie” odsłania wykres od obciążenia do 50 lat na osi logarytmicznej. Suwak staje tylko w chwilach, które policzył silnik. Na końcu, pod nagłówkiem „Jak na studiach”, stoi zwinięte to, co się tam oddaje: układ i reakcje, siły w przedziałach, wymiarowanie, przekrój i rdzeń. Wymiarowanie to jedna tabela z wierszem na każde przęsło i podporę: M_Ed, μ, ξ, A_s i pręty, które belka tam ma. Wskazany wiersz zaznacza swoje miejsce na belce nad tabelą, a wybrany ma pod nią swój rachunek. Każda zwinięta część wygląda jak warunek nad nią: wiersz, a na końcu strzałka. Tam przy wzorze stoi sama nazwa wielkości, a jej sens jest w dymku (`Pojecie` w `obliczenia/`).
 4. **Próba**: zaczyna się od belki z pełnego betonu, bez obciążenia. Jeden ciemny przycisk dokłada obciążenie, a pod bryłą biegnie oś obciążenia od zera do pęknięcia z nazwanymi przystankami: pierwsza rysa, pręty płyną, pęka. Klik w przystanek przenosi do niego, a pod osią stoi ugięcie w tej samej skali. Samo pękanie to już czas, a nie obciążenie, więc ma osobny suwak w sekundach. Moment i krzywizna przekroju oraz wybór wytrzymałości są pod „Przekrój i wytrzymałości”.
 
 Obciążenie ma kierunek: w dół, w bok, wzdłuż belki albo pod kątem. Na bryle obraca się je uchwytem na łuku, moment z obu płaszczyzn leży na ścianach belki, a podpora, która trzyma ją w bok, ma dwie blachy. Zwykła belka wygląda jak dotąd.
@@ -252,7 +256,9 @@ Obciążenie ma kierunek: w dół, w bok, wzdłuż belki albo pod kątem. Na bry
 `Dokładność programu` (katalog `sprawdzenie/`) odpowiada na dwa różne pytania i nigdy ich nie miesza. „Czy dobrze liczy”: te same belki w innych programach i w książkach, o tym jest pierwsze zdanie. „Kiedy pęknie prawdziwa belka”: badania laboratoryjne, osobno zginanie, ścinanie i skręcanie, więc na osiach stoi jedna wielkość z jedną jednostką, nazwana słowami. Zleceniodawca przeczytał kiedyś 20% z laboratoriów jako błąd liczenia. Dane z testów, nie wpisane ręcznie.
 
 `Ile jeszcze uniesie`: jedno pytanie (kto albo co, i gdzie) i jedna liczba z kilogramami, pod nią pręt, który decyduje. Obok bryły pytanie stoi nad odpowiedzią, więc nie skacze, gdy zdań pod liczbą przybywa. „Belka już stoi” odsłania dane, przy których wolno odpowiedzieć „Nie wiem”; wynik ma wtedy wariant prawdopodobny i ostrożny.
-`Pręty na budowę`: rysunek z wyciągniętymi prętami i wykaz stali, wskazywane w obie strony, DXF i druk w skali.
+`Rozrysowanie prętów` (katalog `prety/`): od góry belka, na tej samej osi obwiednia momentów z nośnością i poziomami opisanymi prętami („2⌀20”), a pod nią wyciągnięte pręty i wykaz stali, wskazywane w obie strony. Tak wygląda arkusz, który oddaje się na konstrukcjach betonowych.
+Różowe są końce prętów. Linia nośności, masa i warunki idą za ręką w tej samej klatce. Kółko na obwiedni to miejsce, w którym pręt przestaje być potrzebny. Koniec przyciągają trzy miejsca: koniec belki, najkrótszy dozwolony koniec i pełne zakotwienie za tym punktem. Za krótki pręt zostawia na obwiedni czerwony odcinek i liczbę, ile brakuje.
+To ta sama strona co dawne „Pręty na budowę”, a nie trzecia obok niej i Wykresów: dwie trzecie arkusza już tam były, na Wykresach nie ma miejsca na pręty, a rysunek na budowę i arkusz na zajęcia różnią się tylko obwiednią, którą na wydruku można wyłączyć. Druk: A4 do A1, skala do wyboru, a od A3 tabelka rysunkowa. Pręty, które na siebie nie zachodzą, stoją w jednym rzędzie, więc trzy przęsła mieszczą się na ekranie bez przewijania.
 
 `Zadanie dla studentów` (katalog `zadania/`): jedna strona dla dwóch osób.
 Wykładowca klika liczbę przy belce i od razu ma ją zmienną, w proponowanym zakresie. Okienko pozwala poprawić od, do i co. Największe zdanie mówi, ile różnych belek z tego wyjdzie, a pod belką stoją trzy przykłady. Trzy części, `Dane`, `Pytania` i `Klucz`, to wiersze lewego paska, takie jak dane belki. Pod nimi jest jeden ciemny przycisk: druk.
@@ -294,7 +300,7 @@ Zakres obliczeń, czyli czego program nie sprawdza, stoi tylko w drukowanej notc
 | `scena/` | bryła 3D |
 | `przekroj/`, `obliczenia/` | przekrój z naprężeniami i rdzeniem, ślad obliczeń i ugięcie w czasie |
 | `przyklady/`, `porownanie/` | galeria gotowych belek, porównanie kilku przekrojów |
-| `uniesie/`, `prety/` | ile jeszcze uniesie belka, pręty na budowę i propozycje zmian |
+| `uniesie/`, `prety/` | ile jeszcze uniesie belka, rozrysowanie prętów z obwiednią i propozycje zmian |
 | `znajdz/` | belka z rozpiętości i obciążenia: pytanie z bieżącej belki, wątki przeglądu, wybór i chmura |
 | `pozar/` | przekrój w pożarze: mapa temperatury, suwak minut, spadek nośności |
 | `zadania/` | zadanie dla studentów: układanie, klucz, kartki do druku i sprawdzanie liczb |

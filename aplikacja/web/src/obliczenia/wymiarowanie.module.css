@@ -1,0 +1,105 @@
+.tabela {
+  width: 100%;
+  border-collapse: collapse;
+}
+.tabela :is(th, td) {
+  padding: var(--o-1) 0 var(--o-1) var(--o-2);
+  border-bottom: 1px solid color-mix(in oklab, var(--tekst) 15%, var(--tlo));
+  font-weight: 400;
+  text-align: right;
+  white-space: nowrap;
+}
+.tabela td {
+  font-family: var(--kroj-waski);
+  font-variant-numeric: tabular-nums;
+}
+.tabela :is(th, td):first-child {
+  padding-left: 0;
+  text-align: left;
+}
+.tabela thead {
+  color: var(--tekst-2);
+}
+.tabela thead span {
+  font-size: var(--t-1);
+}
+.tabela tbody tr {
+  cursor: pointer;
+}
+.tabela tr[data-wybrany] {
+  background: color-mix(in oklab, var(--chwyt) 5%, var(--tlo));
+}
+.tabela tr[data-wybrany] :is(th, td) {
+  font-weight: 600;
+}
+.tabela td[data-zle] {
+  color: var(--zle);
+  font-weight: 600;
+}
+.tabela tbody button {
+  min-height: var(--cel);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font-weight: inherit;
+  text-align: left;
+}
+
+/* ---- Belka nad tabelą ---- */
+
+.belka {
+  display: block;
+}
+.belka path {
+  fill: none;
+}
+.belka .obwiednia {
+  fill: color-mix(in oklab, var(--dane-1) 50%, transparent);
+  stroke: var(--dane-3);
+}
+.zero {
+  stroke: color-mix(in oklab, var(--tekst) 50%, var(--tlo));
+}
+.beton {
+  fill: color-mix(in oklab, var(--tekst) 5%, var(--tlo));
+  stroke: var(--tekst-2);
+}
+.podpora path {
+  stroke: var(--tekst);
+}
+.podpora .bryly {
+  fill: var(--tlo);
+}
+.miejsce {
+  cursor: pointer;
+}
+.pole {
+  fill: transparent;
+}
+.miejsce path,
+.miejsce circle {
+  opacity: 0;
+}
+.miejsce path {
+  stroke: var(--chwyt);
+  stroke-width: 4;
+}
+.miejsce circle {
+  fill: var(--chwyt);
+  stroke: var(--tlo);
+  stroke-width: 2;
+}
+.miejsce[data-zaznaczone] :is(path, circle) {
+  opacity: 1;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .tabela tbody tr:hover:not([data-wybrany]) {
+    background: color-mix(in oklab, var(--tekst) 5%, var(--tlo));
+  }
+}
+@media (max-width: 30em) {
+  .tabela thead span {
+    display: block;
+  }
+}

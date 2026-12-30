@@ -73,7 +73,7 @@ describe('rozkład strzemion', () => {
     const w = wykazStali(p);
     expect(w.strzemiona.map((s) => s.x)).toEqual(miejscaStrzemion(zbudujModel(p)).map((s) => s.x));
     const dxf = rysunekDxf(p);
-    expect(dxf).toContain('11%%c8 co 274');
+    expect(dxf).toMatch(/11 nr\d+ co 274/);
     expect(dxf).not.toContain('co 300');
   });
 });

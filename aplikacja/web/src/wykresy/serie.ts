@@ -1,5 +1,5 @@
 /** Co rysuje każdy wykres. Jedyne miejsce, które wie, z których tablic analizy bierze się M, V, T i ugięcie. */
-import type { Analiza, IdStanu, Tablica } from '@strzemie/silnik';
+import type { Analiza, IdStanu, Obwiednia, Tablica } from '@strzemie/silnik';
 import type { Wielkosc } from '../format.ts';
 import { maBok, maSilePodluzna, type Rzut } from '../stan/kierunki.ts';
 import type { WielkoscWykresu } from '../stan/widok.ts';
@@ -18,6 +18,8 @@ export interface DaneWykresu {
   granicaMinus: Tablica | null;
   /** Skutek porównywany z nośnością, bez znaku, gdy norma zmniejsza go względem wykresu. Dotyczy ścinania przy podporze. */
   zredukowany: Tablica | null;
+  /** Szczyty nad podporami pośrednimi sprzed zmniejszenia. Brak = nic nie ścięto. */
+  nadPodporami?: NonNullable<Obwiednia['nadPodporami']>;
   /** Nazwy z drugiej płaszczyzny. Bez nich obowiązuje `WIELKOSCI`. */
   opis: OpisWielkosci;
 }
@@ -103,6 +105,7 @@ export function daneWykresu(wielkosc: WielkoscWykresu, analiza: Analiza, stan: I
         min: obwiednia ? sgn.Mmin : sily.M,
         max: obwiednia ? sgn.Mmax : sily.M,
         przesunieta: obwiednia ? { min: sgnPrzesunieta.Mmin, max: sgnPrzesunieta.Mmax } : null,
+        ...(obwiednia && sgn.nadPodporami && { nadPodporami: sgn.nadPodporami }),
         granicaPlus: nosnosci.MRdDol,
         granicaMinus: nosnosci.MRdGora,
       };

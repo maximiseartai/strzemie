@@ -1,27 +1,24 @@
-/** To, co oddaje się w projekcie na studiach: reakcje z równowagi, wzory na siły w przedziałach i wymiarowanie na zginanie. */
-import { useMemo, useState, type ReactNode } from 'react';
+/** To, co oddaje się w projekcie na studiach: reakcje z równowagi i wzory na siły w przedziałach. Wymiarowanie jest w `Wymiarowanie.tsx`. */
+import { useMemo } from 'react';
 import { GraduationCap } from 'lucide-react';
-import {
-  bezWymiarowania, silyWPrzedzialach, trzyma, ukladKrokami, wymiarujZginanie, wzorPrzedzialu,
-  type Przedzial, type Wymiarowanie, type WynikAnalizy,
-} from '@strzemie/silnik';
-import { liczba, zapis, zJednostka } from '../format.ts';
-import { Przycisk, Przyciski, Segmenty } from '../ui/index.tsx';
+import { silyWPrzedzialach, trzyma, ukladKrokami, wzorPrzedzialu, type Przedzial, type WynikAnalizy } from '@strzemie/silnik';
+import { liczba, zJednostka } from '../format.ts';
+import { Przycisk, Przyciski } from '../ui/index.tsx';
 import { Pojecie } from './Pojecie.tsx';
 import { Kroki, Tok } from './Slad.tsx';
 import { Symbol } from './Tekst.tsx';
 import { Wzor } from './Wzor.tsx';
 import css from './studia.module.css';
 
-type Policzona = Extract<WynikAnalizy, { ok: true }>;
-interface Props {
+export type Policzona = Extract<WynikAnalizy, { ok: true }>;
+export interface Props {
   wynik: Policzona;
   /** Wyniki zakryte do odgadnięcia, wspólne dla całej strony. */
   nauka: boolean;
   onNauka: (tak: boolean) => void;
 }
 
-const KrokPoKroku = ({ nauka, onNauka }: Pick<Props, 'nauka' | 'onNauka'>) => (
+export const KrokPoKroku = ({ nauka, onNauka }: Pick<Props, 'nauka' | 'onNauka'>) => (
   <Przyciski><Przycisk znak={GraduationCap} aria-pressed={nauka} onClick={() => onNauka(!nauka)}>Krok po kroku</Przycisk></Przyciski>
 );
 
@@ -59,7 +56,7 @@ export function Uklad({ wynik: { model, analiza }, nauka, onNauka }: Props) {
   );
 }
 
-const Dana = ({ symbol, nazwa, opis, tekst }: { symbol: string; nazwa: string; opis?: string; tekst: string }) => (
+export const Dana = ({ symbol, nazwa, opis, tekst }: { symbol: string; nazwa: string; opis?: string; tekst: string }) => (
   <div><dt><Pojecie tytul={nazwa} tresc={opis}><Symbol>{symbol}</Symbol></Pojecie></dt><dd>{tekst}</dd></div>
 );
 
@@ -119,34 +116,4 @@ function PrzedzialBelki({ p, granice }: { p: Przedzial; granice: readonly [boole
       </table>
     </li>
   );
-}
-
-const STRONY = { dol: 'Pręty dolne', gora: 'Pręty górne' } as const;
-const prety = (p: { liczba: number; srednica: number; As: number }): string => `${p.liczba}\u202f⌀\u202f${zapis(p.srednica, 0)} (${zJednostka(p.As / 100, 'pole')})`;
-
-export function WymiarowanieZginania({ wynik: { model, analiza }, nauka, onNauka }: Props) {
-  const [wybrana, wybierz] = useState<keyof typeof STRONY>('dol');
-  const powod = bezWymiarowania(model);
-  const strony = useMemo(() => (powod ? [] : (['dol', 'gora'] as const).flatMap((s) => wymiarujZginanie(model, analiza, s) ?? [])), [model, analiza, powod]);
-  if (powod) return <p className={css.czesc}>{powod}</p>;
-  const w = strony.find((s) => s.strona === wybrana) ?? strony[0];
-  if (!w) return <p className={css.czesc}>Nic tej belki nie zgina albo jest za niska, żeby zmieścić pręty z otuliną.</p>;
-  return (
-    <div className={css.czesc}>
-      <div className={css.gora}>
-        {strony.length > 1 ? <div className={css.strony}><Segmenty nazwa="Które pręty" wartosc={w.strona} opcje={strony.map((s) => ({ wartosc: s.strona, etykieta: STRONY[s.strona] }))} onZmiana={wybierz} /></div> : null}
-        <KrokPoKroku nauka={nauka} onNauka={onNauka} />
-      </div>
-      <Odpowiedz w={w} jedna={strony.length === 1} />
-      <dl className={css.dane}>
-        {w.dane.map((d) => <Dana key={d.symbol} symbol={d.symbol} nazwa={d.nazwa} tekst={`${zapis(d.wartosc, d.miejsca)}${d.jednostka === '' ? '' : `\u202f${d.jednostka}`}`} />)}
-      </dl>
-      <Tok key={w.strona} kroki={w.kroki} nauka={nauka} />
-    </div>
-  );
-}
-
-function Odpowiedz({ w, jedna }: { w: Wymiarowanie; jedna: boolean }): ReactNode {
-  const potrzeba = w.prety ? <>Wystarczy <strong>{prety(w.prety)}</strong>{w.pretySciskane ? <> i ściskane <strong>{prety(w.pretySciskane)}</strong></> : null}.</> : 'Tyle prętów nie zmieści się w trzech warstwach.';
-  return <p>{jedna ? `${STRONY[w.strona]}, x = ${zJednostka(w.x, 'polozenie')}` : `x = ${zJednostka(w.x, 'polozenie')}`}. {potrzeba} W belce jest {zJednostka(w.AsWBelce / 100, 'pole')}.</p>;
 }

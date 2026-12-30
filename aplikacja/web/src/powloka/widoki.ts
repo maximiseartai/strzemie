@@ -57,7 +57,7 @@ export const ZAKLADKI: readonly { id: WidokBelki; nazwa: string; znak: Znak }[] 
 export const STRONY: readonly Wpis<Exclude<Strona, 'belka'>>[] = [
   { id: 'uniesie', nazwa: 'Ile jeszcze uniesie', znak: Weight, Widok: widok(() => import('../uniesie/index.tsx')) },
   { id: 'znajdz', nazwa: 'Znajdź belkę', znak: Search, Widok: widok(() => import('../znajdz/index.tsx')) },
-  { id: 'prety', nazwa: 'Pręty na budowę', znak: ZnakPretow, Widok: widok(() => import('../prety/index.tsx')) },
+  { id: 'prety', nazwa: 'Rozrysowanie prętów', znak: ZnakPretow, Widok: widok(() => import('../prety/index.tsx')) },
   { id: 'zadania', nazwa: 'Zadanie dla studentów', znak: ZnakZadania, Widok: widok(() => import('../zadania/index.tsx')) },
   { id: 'sprawdzenie', nazwa: 'Dokładność programu', znak: Target, Widok: widok(() => import('../sprawdzenie/index.tsx')) },
   { id: 'algorytm', nazwa: 'Szybki algorytm', znak: Zap, Widok: widok(() => import('../algorytm/index.tsx')) },

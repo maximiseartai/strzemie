@@ -12,6 +12,9 @@
 .zdanie[data-zle] {
   color: var(--zle);
 }
+.zle {
+  color: var(--zle);
+}
 .sumy {
   margin: 0;
 }
@@ -77,6 +80,9 @@
   fill: color-mix(in oklab, var(--tekst) 5%, var(--tlo));
   stroke: var(--tekst-2);
 }
+.os {
+  stroke: color-mix(in oklab, var(--tekst) 15%, var(--tlo));
+}
 .krawedz {
   stroke: color-mix(in oklab, var(--tekst) 50%, var(--tlo));
 }
@@ -133,7 +139,7 @@
 .rysunek .opisZakladu {
   fill: var(--tekst-2);
 }
-/* Opis krótkiego pręta wystaje poza niego i trafia na linie zakładu. */
+/* Opis krótkiego pręta wystaje poza niego i trafia na linie osi podpór. */
 .opis {
   white-space: pre;
   stroke: var(--tlo);
@@ -141,7 +147,7 @@
   paint-order: stroke;
 }
 .opisZakladu {
-  text-anchor: end;
+  text-anchor: middle;
 }
 
 /* Wskazana pozycja jest różowa wszędzie naraz: w belce, pod nią, w przekroju i w wykazie. */

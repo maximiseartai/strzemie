@@ -14,13 +14,12 @@ import { sprawdzOdrywanie } from '../statyka/unoszenie.ts';
 import { podzialZginania } from '../statyka/uklad.ts';
 import type { Analiza, Krok, Sprawdzenie, Uwaga } from '../wyniki.ts';
 import { ilePretow, srednicaStrony } from './konstrukcja.ts';
-import { DLUGOSC_HANDLOWA, daSieNaZaklad, miejscaZakladow } from './zaklady.ts';
+import { DLUGOSC_HANDLOWA, zakladyPreta } from './zaklady.ts';
 import { brylaNosnosci, poziomySily, wytezeniePunktu } from './bryla.ts';
 import { drugiRzadBoczny, opiszDrugiRzad, sztywnoscBoczna } from './statecznosc.ts';
 import { klasaBetonuWSrodowisku, klasaStali, uwagiMlodegoBetonu } from './trwalosc.ts';
 import { fcd, fywd, nieDotyczy, pl, polozeniePreta, sprawdzenie, stezonaZBoku, stosunek, tex, wGore, zeroJedynkowe } from './wspolne.ts';
 import { materialyGraniczne, przekrojUkosny } from './ukosnie.ts';
-import { dlugoscZakotwienia, warunkiGrup } from './zakotwienie.ts';
 import { dlugoscZaLicem, koniecBelki, zakotwienieWUtwierdzeniu } from './zakotwienie-podpory.ts';
 import { nosnoscZginania } from './zginanie.ts';
 
@@ -462,21 +461,22 @@ function wPodporze({ projekt: { belka, zbrojenie } }: Model, koniec: number): nu
 }
 
 /** Dłuższy pręt trzeba złożyć z kawałków. Zakład kładziemy tam, gdzie pręty są najmniej potrzebne. */
-function uwagiZakladow({ model, analiza: { sgnPrzesunieta } }: Kontekst): Uwaga[] {
-  const warunki = warunkiGrup(model);
-  return model.projekt.zbrojenie.prety.flatMap((g, nr) => model.kawalki[nr]!.flatMap((k): Uwaga[] => {
+function uwagiZakladow({ model, analiza }: Kontekst): Uwaga[] {
+  return model.projekt.zbrojenie.prety.flatMap((_, nr) => model.kawalki[nr]!.flatMap((k): Uwaga[] => {
     const L = model.projekt.belka.dlugosc;
     const pret = { od: k.od - (k.od <= 0 ? wPodporze(model, 0) : 0), do: k.do + (k.do >= L ? wPodporze(model, L) : 0) };
     const dlugosc = pret.do - pret.od;
     if (dlugosc <= DLUGOSC_HANDLOWA || k.do - k.od <= DLUGOSC_HANDLOWA / 2) return [];
-    const l0 = Math.ceil(dlugoscZakotwienia(model, g.srednica, warunki[nr]!).l0 / 10) * 10;
     const wstep = { poziom: 'ostrzezenie', pole: `zbrojenie.prety.${nr}` } as const;
     const zaDlugie = `Pręty mają ${pl(dlugosc, 1)} m, a kupisz najwyżej ${DLUGOSC_HANDLOWA} m.`;
-    if (!daSieNaZaklad(l0 / 1000)) return [{ ...wstep, tresc: `${zaDlugie} Zakład musiałby mieć ${pl(l0 / 1000, 1)} m, więc połącz je łącznikami albo spawaniem.` }];
-    const miejsca = miejscaZakladow(model, sgnPrzesunieta, g.polozenie, pret, l0 / 1000);
+    const z = zakladyPreta(model, analiza, nr, pret);
+    if ('zaDlugi' in z) return [{ ...wstep, tresc: `${zaDlugie} Zakład musiałby mieć ${pl(z.zaDlugi, 1)} m, więc połącz je łącznikami albo spawaniem.` }];
+    // Równe zakłady mają jedną długość w zdaniu, a różne każdy swoją.
+    const dlugosci = [...new Set(z.zaklady.map((q) => q.l0))];
+    const gdzie = dlugosci.map((l0, i) => `${i === 0 ? '' : 'na '}${pl(l0 * 1000)} mm, ${i === 0 ? 'najlepiej ' : ''}w x = ${z.zaklady.filter((q) => q.l0 === l0).map((q) => pl(q.srodek, 2)).join(' i ')} m`);
     return [{
       ...wstep,
-      tresc: `${zaDlugie} Połącz je na zakład ${pl(l0)} mm, najlepiej w x = ${miejsca.map((x) => pl(x, 2)).join(' i ')} m, gdzie są najmniej potrzebne.`,
+      tresc: `${zaDlugie} Połącz je na zakład ${gdzie.join(' i ')}, gdzie są najmniej potrzebne.`,
     }];
   }));
 }

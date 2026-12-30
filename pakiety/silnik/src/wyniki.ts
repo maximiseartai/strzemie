@@ -44,6 +44,28 @@ export interface Obwiednia {
   Tmax: Tablica;
   N?: { min: Tablica; max: Tablica } | null;
   bok?: { Mmin: Tablica; Mmax: Tablica; Vmin: Tablica; Vmax: Tablica } | null;
+  /** Co się stało z momentami nad podporami pośrednimi: `MminWOsi` to wykres sprzed zmniejszenia. Brak = nie ma czego zmniejszać. */
+  nadPodporami?: { MminWOsi: Tablica; podpory: MomentPodpory[] };
+}
+
+/** Obliczeniowy moment nad podporą pośrednią, 5.3.2.2(3) i (4). Momenty w kNm bez znaku, wszystkie rozciągają górę belki. */
+export interface MomentPodpory {
+  idPodpory: string;
+  /** Oś i oba lica, m. */
+  x: number;
+  od: number;
+  do: number;
+  /** `lico` = belka zespolona z podporą, liczy się moment w licu. `wierzcholek` = belka na niej leży, szczyt maleje o F·t/8. */
+  zasada: 'lico' | 'wierzcholek';
+  /** Największy moment w osi, z obliczeń na podporze bez szerokości. */
+  wOsi: number;
+  /** Moment, na który wymiaruje się belkę nad tą podporą. */
+  przyjety: number;
+  /** Reakcja w układzie, który daje `przyjety`, kN. null = zasada jej nie potrzebuje. */
+  reakcja: number | null;
+  /** Większy z momentów w obu licach i 65% pełnego utwierdzenia, od którego przyjęty nie może być mniejszy. Podane przy zasadzie `lico`. */
+  lico?: number;
+  najmniej: number | null;
 }
 
 export interface Reakcja {

@@ -1,6 +1,6 @@
 /**
  * Belki, które rysuje się na mechanice budowli: Gerbera, wspornik z doczepioną belką, połowa belki symetrycznej i rygiel między słupami.
- * Wymiary, obciążenia i pręty są własne, dobrane tak, żeby każda spełniała normę.
+ * Wymiary, obciążenia i pręty są własne, dobrane tak, żeby każda spełniała normę. Do tego żebro z projektu stropu na konstrukcjach betonowych.
  */
 import {
   nowyProjekt, RODZAJE_PODPOR, RODZAJE_PRZEGUBOW, sztywnoscSlupa, zbudujModel, type GrupaPretow, type IdRodzajuPodpory, type IdRodzajuPrzegubu, type Podpora, type Projekt, type Przyklad,
@@ -28,10 +28,50 @@ function belka(nazwa: string, L: number, b: Omit<Projekt['belka'], 'dlugosc'>, o
   };
 }
 
+/**
+ * Żebro stropu hali: 6,625 + 7,0 + 6,625 m, obciążenia, przekrój i pręty z przykładu projektu na Politechnice Wrocławskiej,
+ * http://minch.pl/projekt/Hala%20zelbetowa.pdf. Zmienione są dwie rzeczy, bo tego program nie zna albo liczy ostrożniej:
+ * zamiast prętów odgiętych są proste, a strzemiona przy podciągach stoją co 250, a nie co 300 mm.
+ */
+function zebroStropu(): Projekt {
+  const [L, B, C] = [20.25, 6.625, 13.625];
+  const lustro = <T,>(co: (odX: number, doX: number) => T, od: number, doo: number): T[] => [co(od, doo), co(L - doo, L - od)];
+  const strefa = (rozstaw: number) => (odX: number, doX: number) => ({ odX, doX, rozstaw });
+  const podciag = { szerokosc: 350, zespolona: true };
+  const zwykla = belka('Strop hali, żebro', L, {
+    podpory: [podpora('A', 0, 'przegubowaNieprzesuwna'), podpora('B', B, 'przegubowaPrzesuwna', podciag), podpora('C', C, 'przegubowaPrzesuwna', podciag), podpora('D', L, 'przegubowaPrzesuwna')],
+  }, { g: 10.76, q: 15.89 }, [
+    ['dol', 2, 20, 0, L], ...lustro((od, doo): Prety => ['dol', 1, 20, od, doo], 0, 5.3), ['gora', 2, 20, 0, L], ...lustro((od, doo): Prety => ['gora', 1, 20, od, doo], 4.9, 8.4),
+  ], 250);
+  const { prety } = zwykla.zbrojenie;
+  return {
+    ...zwykla,
+    przekroj: { ksztalt: 'teowy', bw: 250, h: 500, bf: 1770, hf: 100, polka: 'gora' },
+    materialy: { ...zwykla.materialy, beton: 'C25/30' },
+    zbrojenie: {
+      ...zwykla.zbrojenie,
+      // Pręty rozdzielcze płyty, φ6 co 350 mm, biegną wzdłuż żebra w obu warstwach i pracują razem z nim nad podciągiem.
+      prety: [...prety, ...[1, 2].map((warstwa) => ({ id: `plyta-${warstwa}`, polozenie: 'gora' as const, warstwa, liczba: 5, srednica: 6, odX: 0, doX: L, zasieg: 'polka' as const }))],
+      strzemiona: [strefa(250)(0, 1.25), strefa(300)(1.25, 4.5), strefa(250)(4.5, 8.75), strefa(300)(8.75, 11.5), strefa(250)(11.5, 15.75), strefa(300)(15.75, 19), strefa(250)(19, L)]
+        .map((s, i) => ({ id: `s-${i + 1}`, srednica: 8, ramiona: 2, ...s })),
+      // Zbrojenie główne płyty nad żebrem, w poprzek niego.
+      polki: { srednica: 6, rozstaw: 140, zamkniete: false },
+    },
+    // Ciężar żebra jest już w obciążeniu stałym, tak jak w źródle.
+    ciezarWlasny: false,
+    obciazenia: zwykla.obciazenia.map((o) => (o.id === 'Q' ? { ...o, nazwa: 'Magazyn', dzialanie: 'E' } : { ...o, nazwa: 'Płyta i żebro' })),
+  };
+}
+
 /** Słup 300 na 300 mm, 3 m, utwierdzony na dole, z niezarysowanego betonu. */
 const slup = { pion: 'zablokowany', wzdluz: 'zablokowany', obrot: { sztywnosc: Math.round(sztywnoscSlupa({ wzdluz: 300, wPoprzek: 300, wysokosc: 3, drugiKoniec: 'utwierdzony', ile: 1 }, zbudujModel(wzor).beton28.Ecm).cala / 100) * 100 } } as const;
 
 export const PRZYKLADY_ZE_STUDIOW: readonly Przyklad[] = [
+  {
+    id: 'S5', opis: '', uwagi: [],
+    pokazuje: 'Żebro z projektu stropu na studiach. Nad podciągiem moment liczy się w licu, więc jest o 25 kNm mniejszy niż w osi, a co trzeci pręt kończy się tam, gdzie reszta już wystarcza.',
+    projekt: zebroStropu(),
+  },
   {
     id: 'S1', opis: '', uwagi: [],
     pokazuje: 'Cztery podpory i dwa przeguby, a reakcje dalej wychodzą z samej równowagi. W przegubach moment jest zerowy, więc środkowa część leży na wspornikach.',

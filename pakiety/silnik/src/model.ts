@@ -10,6 +10,7 @@ import { kawalkiPreta, type KawalekPreta } from './przekroj/kawalki.ts';
 import { poleKola, rozmiescPrety, type PretWPrzekroju } from './przekroj/prety.ts';
 import { rozpietosciZastepcze, wysiegi, zwezPolke, type RozpietosciZastepcze, type ZwezonaPolka } from './przekroj/wspolpraca.ts';
 import type { Projekt } from './schemat.ts';
+import { stacjeStref, strefyPodpor, type StrefaPodpory } from './statyka/moment-podporowy.ts';
 import type { Sytuacja, Tablica } from './wyniki.ts';
 
 export interface StrzemionaSekcji {
@@ -71,6 +72,8 @@ export interface Model {
   calaPolka: boolean;
   /** Co belka przenosi oprócz zginania w pionie. null = nic, więc idzie zwykłą drogą. */
   przestrzen: Przestrzen | null;
+  /** Podpory pośrednie, nad którymi moment się zmniejsza. Pusta w belce z `przestrzen`: tam zostaje moment z osi, po bezpiecznej stronie. */
+  strefyPodpor: StrefaPodpory[];
   /** Z której sytuacji obliczeniowej brać kombinacje nośności. Brak = ze wszystkich naraz. Ustawia to `wSytuacji` razem ze współczynnikami materiałów. */
   sytuacja?: Sytuacja;
 }
@@ -105,7 +108,8 @@ export function zbudujModel(projekt: Projekt, { pelzanieLiniowe = false, betonPo
   const zwezone = calaPolka || przestrzen ? [] : rozpietosci.map((r) => ({ odX: r.odX, doX: r.doX, polki: zwezonePolki(projekt, r) }));
   const kawalki = projekt.zbrojenie.prety.map((g) => kawalkiPreta(projekt.belka, g));
   const sekcje = podzielNaSekcje(projekt, geometria, prety, kawalki, L, zwezone.some((z) => z.polki) ? zwezone : []);
-  const x = siatkaStacji(projekt, sekcje, L);
+  const strefy = przestrzen ? [] : strefyPodpor(projekt);
+  const x = siatkaStacji(projekt, sekcje, L, stacjeStref(strefy));
   return {
     projekt,
     geometria,
@@ -122,6 +126,7 @@ export function zbudujModel(projekt: Projekt, { pelzanieLiniowe = false, betonPo
     rozpietosci,
     calaPolka: calaPolka || przestrzen !== null,
     przestrzen,
+    strefyPodpor: strefy,
   };
 }
 
@@ -167,9 +172,9 @@ function podzielNaSekcje(projekt: Projekt, { srodniki, otwor }: Geometria, prety
 }
 
 /** Siatka równomierna plus wszystkie miejsca charakterystyczne. Miejsca skoku występują dwa razy. */
-function siatkaStacji(projekt: Projekt, sekcje: Sekcja[], L: number): Tablica {
+function siatkaStacji(projekt: Projekt, sekcje: Sekcja[], L: number, wPodporach: readonly number[]): Tablica {
   const skoki: number[] = sekcje.slice(1).map((s) => s.odX);
-  const zalamania: number[] = [];
+  const zalamania: number[] = [...wPodporach];
   for (const p of [...projekt.belka.podpory, ...(projekt.belka.przeguby ?? [])]) skoki.push(p.x);
   for (const o of projekt.obciazenia) {
     switch (o.rodzaj) {

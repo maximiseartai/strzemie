@@ -2,7 +2,10 @@
 import { describe, expect, it } from 'vitest';
 import { analizuj, nowyProjekt, PRZEKROJE_DOMYSLNE, PRZYKLADY, rysunekDxf, wykazStali, type Projekt } from '@strzemie/silnik';
 import { MM, ODSTEP, wnetrze, WYS_POZYCJI, WYS_WIERSZA, zlozArkusze, type Czesc, type Format } from '../src/prety/arkusz.ts';
+import { magnesyPretow } from '../src/prety/magnesy.ts';
 import { OPISY_PRZEKROJU, roznePrzekroje, ulozPrzekroj, ulozWidok } from '../src/prety/uklad.ts';
+import { PRZYKLADY_ZE_STUDIOW } from '../src/przyklady/ze-studiow.ts';
+import { polozenie, ustawPolozenie, type Cel } from '../src/schemat/gest.ts';
 
 function policz(projekt: Projekt) {
   const wynik = analizuj(projekt);
@@ -16,7 +19,8 @@ const dluga = (): Projekt => {
     zbrojenie: { ...p.zbrojenie, prety: p.zbrojenie.prety.map((g) => ({ ...g, doX: 20 })), strzemiona: [{ ...p.zbrojenie.strzemiona[0]!, doX: 20 }] },
   };
 };
-const belki = [...PRZYKLADY.map(({ id, projekt }) => ({ id, projekt })), { id: 'dluga', projekt: dluga() }];
+const ZEBRO = PRZYKLADY_ZE_STUDIOW.find((p) => p.id === 'S5')!.projekt;
+const belki = [...PRZYKLADY.map(({ id, projekt }) => ({ id, projekt })), { id: 'dluga', projekt: dluga() }, { id: 'zebro', projekt: ZEBRO }];
 
 describe('kartki do druku', () => {
   it.each(belki)('$id: każda część mieści się na kartce, a wykaz jest cały', ({ projekt }) => {
@@ -80,5 +84,54 @@ describe('rysunek', () => {
       expect(u.prawa).toBeGreaterThan(u.lewa);
       expect(u.prawa + OPISY_PRZEKROJU).toBeLessThanOrEqual(u.szerokosc);
     }
+  });
+});
+
+describe('arkusz z obwiednią', () => {
+  it('pręty w jednym rzędzie nie zachodzą na siebie, a kawałki na zakład leżą tuż obok', () => {
+    for (const { id, projekt } of belki) {
+      const { model, wykaz } = policz(projekt);
+      const u = ulozWidok(model, wykaz, { szerokosc: 1000, obwiednia: 200 });
+      if (!u.obwiednia) throw new Error('brak obwiedni');
+      const pozostale = u.wyciagniete.filter((p) => p.zaklad === 0);
+      expect(Math.min(...u.wyciagniete.map((p) => p.py)), id).toBeGreaterThan(u.obwiednia.dol);
+      pozostale.forEach((p, i) => pozostale.slice(i + 1).filter((q) => q.py === p.py).forEach((q) => expect(Math.max(p.odX, q.odX), id).toBeGreaterThan(Math.min(p.doX, q.doX))));
+      for (const p of u.wyciagniete) if (p.zaklad > 0) expect(Math.abs(p.yZakladu - p.py), id).toBeLessThanOrEqual(8);
+      expect(new Set(u.wyciagniete.map((p) => p.nr)), id).toEqual(new Set(wykaz.pozycje.filter((p) => p.rodzaj === 'pret').map((p) => p.nr)));
+    }
+  });
+
+  it('wybrana skala zostaje, gdy się mieści, a na małej kartce obwiednia ustępuje prętom', () => {
+    const { model, wykaz, przekroje } = policz(ZEBRO);
+    const a2 = zlozArkusze(model, wykaz, przekroje, 'A2', { zObwiednia: true });
+    expect(a2.skale[0]).toBe(50);
+    expect(a2.widok.obwiednia).not.toBeNull();
+    expect(zlozArkusze(model, wykaz, przekroje, 'A2', { skala: 100 }).skalaWidoku).toBe(100);
+    expect(zlozArkusze(model, wykaz, przekroje, 'A2', { skala: 10 }).skalaWidoku).toBe(50);
+    for (const format of ['A4', 'A3', 'A2', 'A1'] as const) {
+      const a = zlozArkusze(model, wykaz, przekroje, format, { zObwiednia: true });
+      expect(a.widok.wysokosc, format).toBeLessThanOrEqual(wnetrze(format).wysokosc);
+    }
+  });
+});
+
+describe('koniec pręta w ręku', () => {
+  const i = ZEBRO.zbrojenie.prety.findIndex((g) => g.polozenie === 'gora' && g.liczba === 1);
+  const cel: Cel = { co: 'pret', id: ZEBRO.zbrojenie.prety[i]!.id, koniec: 'doX' };
+
+  it('przesuwa się między drugim końcem a końcem belki, a reszta prętów stoi', () => {
+    const p = ustawPolozenie(ZEBRO, cel, 7.6);
+    expect(polozenie(p, cel)).toBe(7.6);
+    expect(p.zbrojenie.prety.filter((_, k) => k !== i)).toEqual(ZEBRO.zbrojenie.prety.filter((_, k) => k !== i));
+    expect(polozenie(ustawPolozenie(ZEBRO, cel, 100), cel)).toBe(20.25);
+    expect(polozenie(ustawPolozenie(ZEBRO, cel, 0), cel)).toBeCloseTo(ZEBRO.zbrojenie.prety[i]!.odX + 0.3, 9);
+  });
+
+  it('magnes „krócej się nie da” stawia pręt tam, gdzie zginanie jeszcze jest spełnione', () => {
+    const najkrocej = magnesyPretow(ZEBRO, cel).find((m) => m.opis === 'krócej się nie da')!.x;
+    const zginanie = (x: number) => { const w = analizuj(ustawPolozenie(ZEBRO, cel, x)); return w.ok ? w.analiza.sprawdzenia.find((s) => s.id === 'zginanie')!.wytezenie : NaN; };
+    expect(zginanie(najkrocej)).toBeLessThanOrEqual(1);
+    expect(zginanie(najkrocej - 0.3)).toBeGreaterThan(1);
+    expect(magnesyPretow(ZEBRO, cel).map((m) => m.opis)).toContain('pełne zakotwienie za punktem');
   });
 });

@@ -93,7 +93,8 @@ describe('najgorszy układ obciążeń w użytkowalności', () => {
         // Sprawdzenie liczy pręty po pełzaniu, więc jego wartość jest nie mniejsza niż doraźna.
         expect(sigma, opis).toBeLessThanOrEqual(jedno('sgu-stal').wartosc * 1.01);
         ugieciaPrzesel(model, poWszystkich.ugiecie).przesla.forEach((q) => {
-          expect(Math.abs(q.w), `${opis}, część ${q.numer}`).toBeLessThanOrEqual(jedno(`sgu-ugiecie-${q.numer}`).wartosc * 1.01);
+          // Koniec strefy zarysowanej wypada między stacjami, więc przy ugięciach poniżej 1 mm sam procent byłby za ostry.
+          expect(Math.abs(q.w), `${opis}, część ${q.numer}`).toBeLessThanOrEqual(jedno(`sgu-ugiecie-${q.numer}`).wartosc * 1.01 + 0.001 * q.granica);
           porownan++;
         });
         // Belka, która nie widziała innych układów. Przy ugięciach rzędu 1 mm liczy się dokładność względem granicy.

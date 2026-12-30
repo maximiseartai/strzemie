@@ -549,15 +549,15 @@
 {
 "nazwa": "Siły w belce",
 "liczba": 17951,
-"srednia": 4.163e-8,
+"srednia": 1.12e-7,
 "najwieksza": 0.0002533,
 "tolerancja": [0.001,0.001],
 "porownania": [
 {"opis":"Trzy przęsła, nr 118","wielkosc":"Moment zginający, x = 4,38 m","jednostka":"kNm","zrodlo":-95.03,"program":-95.11,"roznica":-0.0002533,"projekt":"L118"},
-{"opis":"Wspornik, nr 114","wielkosc":"Moment skręcający, x = 0,15 m","jednostka":"kNm","zrodlo":-10.4,"program":-10.4,"roznica":4.718e-7,"projekt":"L114"},
-{"opis":"Dwa przęsła, nr 10","wielkosc":"Moment zginający, x = 4,50 m","jednostka":"kNm","zrodlo":-107.9,"program":-107.9,"roznica":-4.632e-7,"projekt":"L010"},
-{"opis":"Trzy przęsła, nr 76","wielkosc":"Moment zginający, x = 5,00 m","jednostka":"kNm","zrodlo":-103.7,"program":-103.7,"roznica":-4.563e-7,"projekt":"L076"},
-{"opis":"Trzy przęsła, nr 125","wielkosc":"Siła poprzeczna, x = 12,80 m","jednostka":"kN","zrodlo":-100.9,"program":-100.9,"roznica":4.408e-7,"projekt":"L125"}
+{"opis":"Trzy przęsła, nr 146","wielkosc":"Moment zginający, x = 4,55 m","jednostka":"kNm","zrodlo":-14.22,"program":-14.22,"roznica":-0.0001485,"projekt":"L146"},
+{"opis":"Trzy przęsła, nr 76","wielkosc":"Moment zginający, x = 8,45 m","jednostka":"kNm","zrodlo":-56.04,"program":-56.05,"roznica":-0.0001459,"projekt":"L076"},
+{"opis":"Ze wspornikiem, nr 25","wielkosc":"Moment zginający, x = 1,57 m","jednostka":"kNm","zrodlo":-7.719,"program":-7.722,"roznica":-0.00006855,"projekt":"L025"},
+{"opis":"Ze wspornikiem, nr 130","wielkosc":"Moment zginający, x = 1,57 m","jednostka":"kNm","zrodlo":-37.34,"program":-37.36,"roznica":-0.00006272,"projekt":"L130"}
 ],
 "biblioteki": ["PyNiteFEA 3.4.0","anastruct 1.7.1"]
 },
@@ -579,15 +579,15 @@
 {
 "nazwa": "Ugięcie bez rys",
 "liczba": 878,
-"srednia": 0.00002609,
+"srednia": 0.00002653,
 "najwieksza": 0.0002811,
 "tolerancja": [0.01,0.01],
 "porownania": [
 {"opis":"Ze wspornikiem, nr 109","wielkosc":"Ugięcie, x = 0,00 m","jednostka":"mm","zrodlo":-0.2867,"program":-0.2865,"roznica":0.0002811,"projekt":"L109"},
-{"opis":"Ze wspornikiem, nr 39","wielkosc":"Ugięcie, x = 0,00 m","jednostka":"mm","zrodlo":-0.1437,"program":-0.1436,"roznica":0.0002622,"projekt":"L039"},
-{"opis":"Trzy przęsła, nr 111","wielkosc":"Ugięcie, x = 14,03 m","jednostka":"mm","zrodlo":0.545,"program":0.5449,"roznica":-0.0001951,"projekt":"L111"},
-{"opis":"Ze wspornikiem, nr 60","wielkosc":"Ugięcie, x = 0,00 m","jednostka":"mm","zrodlo":-0.2263,"program":-0.2262,"roznica":0.0001919,"projekt":"L060"},
-{"opis":"Trzy przęsła, nr 55","wielkosc":"Ugięcie, x = 2,40 m","jednostka":"mm","zrodlo":0.8075,"program":0.8074,"roznica":-0.000143,"projekt":"L055"}
+{"opis":"Ze wspornikiem, nr 39","wielkosc":"Ugięcie, x = 0,00 m","jednostka":"mm","zrodlo":-0.1437,"program":-0.1436,"roznica":0.0002543,"projekt":"L039"},
+{"opis":"Trzy przęsła, nr 111","wielkosc":"Ugięcie, x = 14,03 m","jednostka":"mm","zrodlo":0.545,"program":0.5449,"roznica":-0.0002017,"projekt":"L111"},
+{"opis":"Ze wspornikiem, nr 60","wielkosc":"Ugięcie, x = 0,00 m","jednostka":"mm","zrodlo":-0.2263,"program":-0.2262,"roznica":0.0001878,"projekt":"L060"},
+{"opis":"Trzy przęsła, nr 55","wielkosc":"Ugięcie, x = 2,40 m","jednostka":"mm","zrodlo":0.8075,"program":0.8074,"roznica":-0.0001518,"projekt":"L055"}
 ],
 "biblioteki": ["PyNiteFEA 3.4.0"]
 },
@@ -600,7 +600,7 @@
 "porownania": [
 {"opis":"Przezbrojenie, dwie warstwy 32 mm w C20/25","wielkosc":"Ugięcie, x = 3,00 m","jednostka":"mm","zrodlo":8.578,"program":8.771,"roznica":0.02244,"projekt":"G04"},
 {"opis":"Przezbrojenie C90/105, cztery warstwy 32 mm","wielkosc":"Ugięcie, x = 3,50 m","jednostka":"mm","zrodlo":12.62,"program":12.45,"roznica":-0.01279,"projekt":"G05"},
-{"opis":"Ze wspornikiem, nr 53","wielkosc":"Ugięcie, x = 9,00 m","jednostka":"mm","zrodlo":-5.179,"program":-5.349,"roznica":-0.01216,"projekt":"L053"},
+{"opis":"Ze wspornikiem, nr 53","wielkosc":"Ugięcie, x = 9,00 m","jednostka":"mm","zrodlo":-5.179,"program":-5.349,"roznica":-0.01217,"projekt":"L053"},
 {"opis":"Ze wspornikiem, nr 74","wielkosc":"Ugięcie, x = 3,58 m","jednostka":"mm","zrodlo":5.342,"program":5.307,"roznica":-0.005837,"projekt":"L074"},
 {"opis":"Swobodnie podparta, nr 15","wielkosc":"Ugięcie, x = 2,50 m","jednostka":"mm","zrodlo":14.84,"program":14.75,"roznica":-0.005331,"projekt":"L015"}
 ],
@@ -2021,42 +2021,31 @@
 ],
 "parametry": {"gammaC":1.4,"gammaS":1.15,"alfaCC":1,"alfaCT":1,"cotThetaMin":1,"cotThetaMax":2,"cotTheta":1,"kombinacja":"6.10ab","gammaGsup":1.35,"gammaGinf":1,"gammaQ":1.5,"ksi":0.85,"szachownica":true,"wMax":0.3,"ugiecieGraniczne":250}
 },
-"L114": {
+"L146": {
 "wersja": 1,
-"nazwa": "Wspornik, nr 114",
-"belka": {"dlugosc":1.5,"podpory":[{"id":"A","x":0,"rodzaj":"utwierdzenie","blokujeSkrecanie":true,"szerokosc":250,"osiadanie":0}]},
-"przekroj": {"ksztalt":"prostokat","b":200,"h":300},
-"materialy": {"beton":"C80/95","stalPodluzna":"25G2S","stalStrzemion":"St3SX-b","kruszywo":8,"ciezar":25},
-"srodowisko": {"ekspozycja":"XC1","wilgotnosc":65,"wiekObciazenia":28},
-"zbrojenie": {"otulina":35,"prety":[{"id":"dol-1","polozenie":"dol","warstwa":1,"liczba":3,"srednica":14,"odX":0,"doX":1.5},{"id":"gora-1","polozenie":"gora","warstwa":1,"liczba":3,"srednica":14,"odX":0,"doX":1.5},{"id":"gora-2","polozenie":"gora","warstwa":2,"liczba":3,"srednica":14,"odX":0,"doX":1.5}],"strzemiona":[{"id":"s-1","odX":0,"doX":1.5,"srednica":12,"ramiona":2,"rozstaw":150}]},
-"ciezarWlasny": true,
-"obciazenia": [
-{"id":"q-g","nazwa":"","dzialanie":"G","rodzaj":"liniowe","x1":0,"x2":1.5,"q1":45.7,"q2":45.7,"mimosrod":0},
-{"id":"o-0","nazwa":"","dzialanie":"C","rodzaj":"sila","x":0.9,"P":18.3,"mimosrod":50},
-{"id":"o-1","nazwa":"","dzialanie":"B","rodzaj":"moment","x":1,"M":-7.6},
-{"id":"o-2","nazwa":"","dzialanie":"D","rodzaj":"liniowe","x1":0.35,"x2":1.3,"q1":4.5,"q2":11.3,"mimosrod":150},
-{"id":"t-1","nazwa":"","dzialanie":"snieg","rodzaj":"skrecajacy","x":0.85,"T":5.7},
-{"id":"t-2","nazwa":"","dzialanie":"G","rodzaj":"skrecajace_liniowe","x1":0,"x2":1.5,"t1":1.27,"t2":2.54}
-],
-"parametry": {"gammaC":1.4,"gammaS":1.15,"alfaCC":1,"alfaCT":1,"cotThetaMin":1,"cotThetaMax":2,"cotTheta":2,"kombinacja":"6.10ab","gammaGsup":1.35,"gammaGinf":1,"gammaQ":1.5,"ksi":0.85,"szachownica":true,"wMax":0.3,"ugiecieGraniczne":250}
+"nazwa": "Trzy przęsła, nr 146",
+"belka": {
+"dlugosc": 13,
+"podpory": [
+{"id":"A","x":0,"rodzaj":"przegubowa","blokujeSkrecanie":true,"szerokosc":250,"osiadanie":0},
+{"id":"B","x":4.5,"rodzaj":"przegubowa","blokujeSkrecanie":true,"szerokosc":250,"osiadanie":0},
+{"id":"C","x":8.5,"rodzaj":"przegubowa","blokujeSkrecanie":true,"szerokosc":250,"osiadanie":0},
+{"id":"D","x":13,"rodzaj":"przegubowa","blokujeSkrecanie":true,"szerokosc":250,"osiadanie":0}
+]
 },
-"L010": {
-"wersja": 1,
-"nazwa": "Dwa przęsła, nr 10",
-"belka": {"dlugosc":12,"podpory":[{"id":"A","x":0,"rodzaj":"przegubowa","blokujeSkrecanie":true,"szerokosc":250,"osiadanie":0},{"id":"B","x":4.5,"rodzaj":"przegubowa","blokujeSkrecanie":false,"szerokosc":250,"osiadanie":0},{"id":"C","x":12,"rodzaj":"przegubowa","blokujeSkrecanie":true,"szerokosc":250,"osiadanie":0}]},
-"przekroj": {"ksztalt":"teowy","bw":400,"h":600,"bf":1600,"hf":80,"polka":"dol"},
-"materialy": {"beton":"C70/85","stalPodluzna":"B500A","stalStrzemion":"St0S-b","kruszywo":22,"ciezar":25},
-"srodowisko": {"ekspozycja":"XC1","wilgotnosc":65,"wiekObciazenia":90},
-"zbrojenie": {"otulina":40,"prety":[{"id":"dol-1","polozenie":"dol","warstwa":1,"liczba":2,"srednica":28,"odX":0,"doX":12},{"id":"gora-1","polozenie":"gora","warstwa":1,"liczba":2,"srednica":25,"odX":0,"doX":12},{"id":"bok-1","polozenie":"bok","warstwa":1,"liczba":2,"srednica":12,"odX":0,"doX":12}],"strzemiona":[{"id":"s-1","odX":0,"doX":3,"srednica":8,"ramiona":2,"rozstaw":100},{"id":"s-2","odX":3,"doX":9,"srednica":8,"ramiona":2,"rozstaw":200},{"id":"s-3","odX":9,"doX":12,"srednica":8,"ramiona":2,"rozstaw":100}]},
-"ciezarWlasny": true,
+"przekroj": {"ksztalt":"prostokat","b":200,"h":350},
+"materialy": {"beton":"C45/55","stalPodluzna":"St3SX-b","stalStrzemion":"B500SP","kruszywo":22,"ciezar":25},
+"srodowisko": {"ekspozycja":"XC1","wilgotnosc":40,"wiekObciazenia":7},
+"zbrojenie": {"otulina":35,"prety":[{"id":"dol-1","polozenie":"dol","warstwa":1,"liczba":2,"srednica":20,"odX":0,"doX":13},{"id":"gora-1","polozenie":"gora","warstwa":1,"liczba":2,"srednica":20,"odX":0,"doX":13}],"strzemiona":[{"id":"s-1","odX":0,"doX":13,"srednica":8,"ramiona":2,"rozstaw":250}]},
+"ciezarWlasny": false,
 "obciazenia": [
-{"id":"q-g","nazwa":"","dzialanie":"G","rodzaj":"liniowe","x1":0,"x2":12,"q1":11.8,"q2":11.8,"mimosrod":0},
-{"id":"o-0","nazwa":"","dzialanie":"wiatr","rodzaj":"liniowe","x1":0,"x2":12,"q1":3.9,"q2":3.9,"mimosrod":100},
-{"id":"o-1","nazwa":"","dzialanie":"A","rodzaj":"moment","x":2.95,"M":18.5},
-{"id":"t-1","nazwa":"","dzialanie":"wiatr","rodzaj":"skrecajacy","x":7.05,"T":3.7},
-{"id":"t-2","nazwa":"","dzialanie":"G","rodzaj":"skrecajace_liniowe","x1":0,"x2":12,"t1":0.33,"t2":0.66}
+{"id":"q-g","nazwa":"","dzialanie":"G","rodzaj":"liniowe","x1":0,"x2":13,"q1":7.1,"q2":7.1,"mimosrod":0},
+{"id":"o-0","nazwa":"","dzialanie":"D","rodzaj":"sila","x":2.85,"P":6.4,"mimosrod":50},
+{"id":"o-1","nazwa":"","dzialanie":"B","rodzaj":"sila","x":9.15,"P":6.4,"mimosrod":100},
+{"id":"t-1","nazwa":"","dzialanie":"E","rodzaj":"skrecajacy","x":5.85,"T":1.3},
+{"id":"t-2","nazwa":"","dzialanie":"G","rodzaj":"skrecajace_liniowe","x1":0,"x2":13,"t1":0.2,"t2":0.39}
 ],
-"parametry": {"gammaC":1.4,"gammaS":1.15,"alfaCC":1,"alfaCT":1,"cotThetaMin":1,"cotThetaMax":2,"cotTheta":1,"kombinacja":"6.10ab","gammaGsup":1.35,"gammaGinf":1,"gammaQ":1.5,"ksi":0.85,"szachownica":true,"wMax":0.3,"ugiecieGraniczne":250}
+"parametry": {"gammaC":1.4,"gammaS":1.15,"alfaCC":1,"alfaCT":1,"cotThetaMin":1,"cotThetaMax":2,"cotTheta":null,"kombinacja":"6.10ab","gammaGsup":1.35,"gammaGinf":1,"gammaQ":1.5,"ksi":0.85,"szachownica":true,"wMax":0.3,"ugiecieGraniczne":250}
 },
 "L076": {
 "wersja": 1,
@@ -2078,27 +2067,7 @@
 "obciazenia": [{"id":"q-g","nazwa":"","dzialanie":"G","rodzaj":"liniowe","x1":0,"x2":13,"q1":36.2,"q2":36.2,"mimosrod":0},{"id":"o-0","nazwa":"","dzialanie":"wiatr","rodzaj":"liniowe","x1":0,"x2":13,"q1":12.1,"q2":12.1,"mimosrod":0},{"id":"o-1","nazwa":"","dzialanie":"snieg","rodzaj":"moment","x":9.9,"M":-25.1}],
 "parametry": {"gammaC":1.4,"gammaS":1.15,"alfaCC":1,"alfaCT":1,"cotThetaMin":1,"cotThetaMax":2,"cotTheta":1,"kombinacja":"6.10ab","gammaGsup":1.35,"gammaGinf":1,"gammaQ":1.5,"ksi":0.85,"szachownica":true,"wMax":0.3,"ugiecieGraniczne":250}
 },
-"L125": {
-"wersja": 1,
-"nazwa": "Trzy przęsła, nr 125",
-"belka": {
-"dlugosc": 16,
-"podpory": [
-{"id":"A","x":0,"rodzaj":"przegubowa","blokujeSkrecanie":true,"szerokosc":250,"osiadanie":0},
-{"id":"B","x":6,"rodzaj":"przegubowa","blokujeSkrecanie":true,"szerokosc":250,"osiadanie":0},
-{"id":"C","x":13,"rodzaj":"przegubowa","blokujeSkrecanie":true,"szerokosc":250,"osiadanie":0},
-{"id":"D","x":16,"rodzaj":"przegubowa","blokujeSkrecanie":true,"szerokosc":250,"osiadanie":0}
-]
-},
-"przekroj": {"ksztalt":"prostokat","b":300,"h":600},
-"materialy": {"beton":"C50/60","stalPodluzna":"B500SP","stalStrzemion":"St0S-b","kruszywo":22,"ciezar":25},
-"srodowisko": {"ekspozycja":"XC1","wilgotnosc":80,"wiekObciazenia":7},
-"zbrojenie": {"otulina":35,"prety":[{"id":"dol-1","polozenie":"dol","warstwa":1,"liczba":4,"srednica":16,"odX":0,"doX":16},{"id":"gora-1","polozenie":"gora","warstwa":1,"liczba":6,"srednica":12,"odX":0,"doX":16},{"id":"gora-2","polozenie":"gora","warstwa":2,"liczba":3,"srednica":12,"odX":0,"doX":16}],"strzemiona":[{"id":"s-1","odX":0,"doX":16,"srednica":8,"ramiona":2,"rozstaw":150}]},
-"ciezarWlasny": true,
-"obciazenia": [{"id":"q-g","nazwa":"","dzialanie":"G","rodzaj":"liniowe","x1":0,"x2":16,"q1":20.1,"q2":20.1,"mimosrod":0},{"id":"o-0","nazwa":"","dzialanie":"C","rodzaj":"liniowe","x1":6.35,"x2":15.7,"q1":4.1,"q2":12.6,"mimosrod":0},{"id":"o-1","nazwa":"","dzialanie":"C","rodzaj":"sila","x":3.15,"P":28.2,"mimosrod":0}],
-"parametry": {"gammaC":1.4,"gammaS":1.15,"alfaCC":1,"alfaCT":1,"cotThetaMin":1,"cotThetaMax":2,"cotTheta":1.5,"kombinacja":"6.10ab","gammaGsup":1.35,"gammaGinf":1,"gammaQ":1.5,"ksi":0.85,"szachownica":true,"wMax":0.3,"ugiecieGraniczne":250}
-},
-"L004": {"wersja":1,"nazwa":"Ze wspornikiem, nr 4","belka":{"dlugosc":8.5,"podpory":[{"id":"A","x":2,"rodzaj":"przegubowa","blokujeSkrecanie":true,"szerokosc":250,"osiadanie":0},{"id":"B","x":7,"rodzaj":"przegubowa","blokujeSkrecanie":true,"szerokosc":250,"osiadanie":0}]},"przekroj":{"ksztalt":"prostokat","b":200,"h":450},"materialy":{"beton":"C35/45","stalPodluzna":"B500C","stalStrzemion":"St3SX-b","kruszywo":16,"ciezar":25},"srodowisko":{"ekspozycja":"XC1","wilgotnosc":40,"wiekObciazenia":7},"zbrojenie":{"otulina":35,"prety":[{"id":"dol-1","polozenie":"dol","warstwa":1,"liczba":3,"srednica":12,"odX":0,"doX":8.5},{"id":"gora-1","polozenie":"gora","warstwa":1,"liczba":3,"srednica":12,"odX":0,"doX":8.5}],"strzemiona":[{"id":"s-1","odX":0,"doX":2.1,"srednica":12,"ramiona":2,"rozstaw":50},{"id":"s-2","odX":2.1,"doX":6.4,"srednica":12,"ramiona":2,"rozstaw":75},{"id":"s-3","odX":6.4,"doX":8.5,"srednica":12,"ramiona":2,"rozstaw":50}]},"ciezarWlasny":true,"obciazenia":[{"id":"q-g","nazwa":"","dzialanie":"G","rodzaj":"liniowe","x1":0,"x2":8.5,"q1":14.7,"q2":14.7,"mimosrod":0},{"id":"o-0","nazwa":"","dzialanie":"D","rodzaj":"liniowe","x1":0,"x2":8.5,"q1":4.9,"q2":4.9,"mimosrod":0},{"id":"o-1","nazwa":"","dzialanie":"B","rodzaj":"moment","x":3.2,"M":10.2}],"parametry":{"gammaC":1.4,"gammaS":1.15,"alfaCC":1,"alfaCT":1,"cotThetaMin":1,"cotThetaMax":2,"cotTheta":null,"kombinacja":"6.10ab","gammaGsup":1.35,"gammaGinf":1,"gammaQ":1.5,"ksi":0.85,"szachownica":true,"wMax":0.3,"ugiecieGraniczne":250}},
+"L025": {"wersja":1,"nazwa":"Ze wspornikiem, nr 25","belka":{"dlugosc":10.5,"podpory":[{"id":"A","x":1.5,"rodzaj":"przegubowa","blokujeSkrecanie":true,"szerokosc":250,"osiadanie":0},{"id":"B","x":8.5,"rodzaj":"przegubowa","blokujeSkrecanie":true,"szerokosc":250,"osiadanie":0}]},"przekroj":{"ksztalt":"prostokat","b":250,"h":500},"materialy":{"beton":"C30/37","stalPodluzna":"B500SP","stalStrzemion":"St0S-b","kruszywo":16,"ciezar":25},"srodowisko":{"ekspozycja":"XC1","wilgotnosc":65,"wiekObciazenia":14},"zbrojenie":{"otulina":25,"prety":[{"id":"dol-1","polozenie":"dol","warstwa":1,"liczba":4,"srednica":20,"odX":0,"doX":10.5},{"id":"dol-2","polozenie":"dol","warstwa":2,"liczba":2,"srednica":20,"odX":0,"doX":10.5},{"id":"gora-1","polozenie":"gora","warstwa":1,"liczba":2,"srednica":32,"odX":0,"doX":10.5}],"strzemiona":[{"id":"s-1","odX":0,"doX":2.6,"srednica":12,"ramiona":2,"rozstaw":50},{"id":"s-2","odX":2.6,"doX":7.9,"srednica":12,"ramiona":2,"rozstaw":75},{"id":"s-3","odX":7.9,"doX":10.5,"srednica":12,"ramiona":2,"rozstaw":50}]},"ciezarWlasny":true,"obciazenia":[{"id":"q-g","nazwa":"","dzialanie":"G","rodzaj":"liniowe","x1":0,"x2":10.5,"q1":5.7,"q2":5.7,"mimosrod":0},{"id":"o-0","nazwa":"","dzialanie":"wiatr","rodzaj":"liniowe","x1":0,"x2":10.5,"q1":3.8,"q2":3.8,"mimosrod":0}],"parametry":{"gammaC":1.4,"gammaS":1.15,"alfaCC":1,"alfaCT":1,"cotThetaMin":1,"cotThetaMax":2,"cotTheta":null,"kombinacja":"6.10ab","gammaGsup":1.35,"gammaGinf":1,"gammaQ":1.5,"ksi":0.85,"szachownica":true,"wMax":0.3,"ugiecieGraniczne":250}},
 "L130": {
 "wersja": 1,
 "nazwa": "Ze wspornikiem, nr 130",
@@ -2117,6 +2086,7 @@
 ],
 "parametry": {"gammaC":1.4,"gammaS":1.15,"alfaCC":1,"alfaCT":1,"cotThetaMin":1,"cotThetaMax":2,"cotTheta":null,"kombinacja":"6.10ab","gammaGsup":1.35,"gammaGinf":1,"gammaQ":1.5,"ksi":0.85,"szachownica":true,"wMax":0.3,"ugiecieGraniczne":250}
 },
+"L004": {"wersja":1,"nazwa":"Ze wspornikiem, nr 4","belka":{"dlugosc":8.5,"podpory":[{"id":"A","x":2,"rodzaj":"przegubowa","blokujeSkrecanie":true,"szerokosc":250,"osiadanie":0},{"id":"B","x":7,"rodzaj":"przegubowa","blokujeSkrecanie":true,"szerokosc":250,"osiadanie":0}]},"przekroj":{"ksztalt":"prostokat","b":200,"h":450},"materialy":{"beton":"C35/45","stalPodluzna":"B500C","stalStrzemion":"St3SX-b","kruszywo":16,"ciezar":25},"srodowisko":{"ekspozycja":"XC1","wilgotnosc":40,"wiekObciazenia":7},"zbrojenie":{"otulina":35,"prety":[{"id":"dol-1","polozenie":"dol","warstwa":1,"liczba":3,"srednica":12,"odX":0,"doX":8.5},{"id":"gora-1","polozenie":"gora","warstwa":1,"liczba":3,"srednica":12,"odX":0,"doX":8.5}],"strzemiona":[{"id":"s-1","odX":0,"doX":2.1,"srednica":12,"ramiona":2,"rozstaw":50},{"id":"s-2","odX":2.1,"doX":6.4,"srednica":12,"ramiona":2,"rozstaw":75},{"id":"s-3","odX":6.4,"doX":8.5,"srednica":12,"ramiona":2,"rozstaw":50}]},"ciezarWlasny":true,"obciazenia":[{"id":"q-g","nazwa":"","dzialanie":"G","rodzaj":"liniowe","x1":0,"x2":8.5,"q1":14.7,"q2":14.7,"mimosrod":0},{"id":"o-0","nazwa":"","dzialanie":"D","rodzaj":"liniowe","x1":0,"x2":8.5,"q1":4.9,"q2":4.9,"mimosrod":0},{"id":"o-1","nazwa":"","dzialanie":"B","rodzaj":"moment","x":3.2,"M":10.2}],"parametry":{"gammaC":1.4,"gammaS":1.15,"alfaCC":1,"alfaCT":1,"cotThetaMin":1,"cotThetaMax":2,"cotTheta":null,"kombinacja":"6.10ab","gammaGsup":1.35,"gammaGinf":1,"gammaQ":1.5,"ksi":0.85,"szachownica":true,"wMax":0.3,"ugiecieGraniczne":250}},
 "L126": {
 "wersja": 1,
 "nazwa": "Utwierdzona z przegubem, nr 126",

@@ -44,6 +44,8 @@ test('widoki belki i panele', async ({ page }) => {
   await otworzWidok(page, 'Wykresy');
   await expect(page.getByRole('img', { name: /^Moment zginający/ })).toBeVisible();
   await zbadaj(page, 'wykresy');
+  await page.getByRole('button', { name: /^Obwiednia/ }).click();
+  await zbadaj(page, 'obwiednia');
   await page.getByRole('button', { name: 'Tabela' }).click();
   await zbadaj(page, 'tabela sił');
   // Drugi przycisk o tej nazwie jest zakładką na górze.
@@ -169,8 +171,10 @@ test('strony z menu', async ({ page }) => {
   await page.getByRole('checkbox', { name: 'Belka już stoi' }).check();
   await odpowiedz(page).getByRole('button').click();
   await zbadaj(page, 'ile uniesie');
-  await doDruku(page, 'Pręty na budowę');
+  await doDruku(page, 'Rozrysowanie prętów');
   await zbadaj(page, 'pręty');
+  await page.getByRole('slider', { name: /^Koniec prętów/ }).first().focus();
+  await zbadaj(page, 'koniec pręta w fokusie');
   await page.getByRole('button', { name: 'Drukuj rysunek' }).click();
   await zbadaj(page, 'wydruk prętów');
   await page.keyboard.press('Escape');

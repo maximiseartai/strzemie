@@ -1,29 +1,32 @@
 /** Wykresy M, V, T i ugięcia jeden pod drugim, na tej samej osi x co schemat. */
 import { useEffect, useMemo, useRef, useState } from 'react';
-import type { Analiza, Model, Projekt } from '@strzemie/silnik';
+import type { Analiza, IdStanu, Model, Projekt } from '@strzemie/silnik';
 import { Table2 } from 'lucide-react';
-import { zJednostka } from '../format.ts';
+import { liczba, zJednostka } from '../format.ts';
 import { useOsX } from '../os-x.ts';
 import { useAnaliza, useRzut } from '../stan/analiza.ts';
 import { useProjekt } from '../stan/projekt.ts';
-import { useWidok } from '../stan/widok.ts';
-import { Dymek, Przycisk, Przyciski, Pusto } from '../ui/index.tsx';
+import type { Rzut } from '../stan/kierunki.ts';
+import { useWidok, type WielkoscWykresu } from '../stan/widok.ts';
+import { Dymek, Przycisk, Przyciski, Pusto, Segmenty } from '../ui/index.tsx';
 import { Kursor, useWskazywanie } from '../ui/kursor.tsx';
 import { miejscaCharakterystyczne } from './miejsca.ts';
 import { Os } from './Os.tsx';
 import { reakcjePodpor, stanReakcji } from './reakcje.ts';
-import { daneWykresu, najwiekszyBezwzglednie, NAZWA_SKUTKU, wartosciW, wielkosciWykresow, type DaneWykresu } from './serie.ts';
+import { daneWykresu, najwiekszyBezwzglednie, NAZWA_SKUTKU, wartosciW, WIELKOSCI, wielkosciWykresow, type DaneWykresu } from './serie.ts';
 import { Tabela } from './Tabela.tsx';
 import { Wykres } from './Wykres.tsx';
 import { rozdzielWysokosc, WYS_OSI } from './wysokosci.ts';
 import css from './wykresy.module.css';
 import { REM } from '../ui/rem.ts';
-import { ZnakWplywu, ZnakWykresow } from '../ui/znaki.tsx';
+import { ZnakPretow, ZnakWplywu, ZnakWykresow } from '../ui/znaki.tsx';
 import { przelaczWplyw, useMaLinieWplywu, useWidacWplyw } from './wplyw.ts';
 import { Wplyw } from './Wplyw.tsx';
 
-/** Przycisk na dotyku razem z odstępem nad nim, tyle samo co w `wykresy.module.css`. */
-const WYS_PRZYCISKOW = 3.75 * REM;
+/** Poniżej tej szerokości przełącznik ma jeden wiersz, a przyciski drugi, px. */
+const DWA_WIERSZE = 680;
+/** Przełącznik i przyciski z odstępem nad nimi, tyle samo co w `wykresy.module.css`. Na telefonie są wyższe, bo trafia w nie palec. */
+const wysPrzyciskow = (szerokosc: number): number => (szerokosc < 560 ? 7 : szerokosc < DWA_WIERSZE ? 5.5 : 3.75) * REM;
 
 /** `miejsce` to wysokość okna pod schematem, px. */
 export default function Wykresy({ miejsce }: { miejsce: number }) {
@@ -59,9 +62,9 @@ function Zestaw({ projekt, model, analiza, miejsce }: { projekt: Projekt; model:
   const dane = useMemo(() => wielkosciWykresow(analiza, stan, rzut).map((w) => daneWykresu(w, analiza, stan, rzut)), [analiza, stan, rzut]);
   const miejsca = useMemo(() => miejscaCharakterystyczne(projekt, dane), [projekt, dane]);
   const podpory = useMemo(() => projekt.belka.podpory.map((p) => p.x), [projekt.belka.podpory]);
-  // Na telefonie przyciski nie mieszczą się obok tytułu, więc mają własny wiersz.
-  const osobno = os.szerokosc < 560;
-  const wysokosci = useMemo(() => rozdzielWysokosc(miejsce - (osobno ? WYS_PRZYCISKOW : 0), dane.map((d) => d.wielkosc)), [miejsce, osobno, wielkosci]);
+  // W węższym oknie przełącznik i przyciski nie mieszczą się obok tytułu, więc mają własny wiersz.
+  const osobno = os.szerokosc < 940;
+  const wysokosci = useMemo(() => rozdzielWysokosc(miejsce - (osobno ? wysPrzyciskow(os.szerokosc) : 0), dane.map((d) => d.wielkosc)), [miejsce, osobno, os.szerokosc, wielkosci]);
 
   const [maWplyw, wplyw] = [useMaLinieWplywu(), useWidacWplyw()];
   /** Przycisk powrotu nazywa się „Wykresy”, więc wraca do nich także z tabeli. */
@@ -84,19 +87,43 @@ function Zestaw({ projekt, model, analiza, miejsce }: { projekt: Projekt; model:
       </div>
     );
   }
-  const przyciski = <Przyciski>{doWplywu}{przelacznik}</Przyciski>;
+  const doPretow = <Dymek tresc="Rozrysowanie prętów pod obwiednią momentów"><Przycisk znak={ZnakPretow} onPointerDown={(e) => e.stopPropagation()} onClick={() => useWidok.setState({ strona: 'prety' })}>Pręty</Przycisk></Dymek>;
+  const przyciski = <Przyciski>{doPretow}{doWplywu}{przelacznik}</Przyciski>;
+  const wybor = <CoPokazujemy analiza={analiza} stan={stan} rzut={rzut} wielkosc={dane[0]!.wielkosc} />;
   return (
     <div className={css.zestaw}>
-      {osobno ? <div className={css.przyciski}>{przyciski}</div> : null}
+      {osobno ? <div className={css.przyciski} data-dwa={os.szerokosc < DWA_WIERSZE || undefined}>{wybor}{przyciski}</div> : null}
       <PoleKursora dane={dane} miejsca={miejsca.map((m) => m.x)} maksimum={() => najwiekszyBezwzglednie(dane[0]!)}>
         {dane.map((d, i) => (
           <Wykres
             key={`${rzut}:${d.wielkosc}`} dane={d} os={os} wysokosc={wysokosci[d.wielkosc]} podpory={podpory}
-            dodatek={i === 0 && !osobno ? przyciski : null}
+            wybor={i === 0 && !osobno ? wybor : null} dodatek={i === 0 && !osobno ? przyciski : null}
           />
         ))}
         <Os os={os} wysokosc={WYS_OSI} />
       </PoleKursora>
+    </div>
+  );
+}
+
+/**
+ * To obciążenie albo obwiednia, każde ze swoją największą liczbą. Pierwsza jest bez współczynników, a druga trafia do Obliczeń, więc obok
+ * siebie od razu widać, która jest która. Pozostałe stany wybiera się w zakładce Norma i wtedy żaden z dwóch nie jest wciśnięty.
+ */
+function CoPokazujemy({ analiza, stan, rzut, wielkosc }: { analiza: Analiza; stan: IdStanu; rzut: Rzut; wielkosc: WielkoscWykresu }) {
+  const [teraz, obwiednia] = useMemo(() => (['teraz', 'sgn'] as const).map((s) => {
+    const { min, max } = daneWykresu(wielkosc, analiza, s, rzut);
+    return liczba(max.reduce((m, v, i) => Math.max(m, v, -min[i]!), 0), WIELKOSCI[wielkosc].format);
+  }), [analiza, rzut, wielkosc]);
+  return (
+    <div className={css.wybor} onPointerDown={(e) => e.stopPropagation()}>
+      <Segmenty
+        nazwa="Co pokazują wykresy" wartosc={stan} onZmiana={(s) => useWidok.setState({ stan: s })}
+        opcje={[
+          { wartosc: 'teraz' as IdStanu, etykieta: <>To obciążenie <b>{teraz}</b></>, dymek: 'Tak, jak stoi na rysunku, bez współczynników.' },
+          { wartosc: 'sgn' as IdStanu, etykieta: <>Obwiednia <b>{obwiednia}</b></>, dymek: 'Największe wartości ze wszystkich układów obciążeń, ze współczynnikami. Te liczby są w Obliczeniach i z nimi porównuje się nośność.' },
+        ]}
+      />
     </div>
   );
 }

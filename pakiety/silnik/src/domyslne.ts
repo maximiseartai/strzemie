@@ -56,7 +56,7 @@ export const GAMMA_C_Z_BADAN = { mnoznik: 0.85, najmniej: 1.3 } as const;
  * Silnik i ekran biorą je stąd, więc puste pole znaczy wszędzie to samo.
  */
 export const DOMYSLNE = {
-  cement: 'N', rodzajKruszywa: 'kwarcyt', okresUzytkowania: 50, odchylkaOtuliny: 10, przyrostGraniczny: 500, strzalkaOdwrotna: 0, stezonaZBoku: false, kotwa: 0, poziom: 'gora',
+  cement: 'N', rodzajKruszywa: 'kwarcyt', okresUzytkowania: 50, odchylkaOtuliny: 10, przyrostGraniczny: 500, strzalkaOdwrotna: 0, stezonaZBoku: false, kotwa: 0, zespolona: false, poziom: 'gora',
   kat: 0, pochylenie: 0, obustronne: false, obrot: 0,
 } as const;
 

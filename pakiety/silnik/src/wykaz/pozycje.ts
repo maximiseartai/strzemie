@@ -12,8 +12,7 @@ import { strzemionaPolek, strzemionaSrodnikow, type Punkt, type Strona } from '.
 import { poleKola } from '../przekroj/prety.ts';
 import type { GatunekStali, GrupaPretow, Podpora, Projekt } from '../schemat.ts';
 import { pl } from '../sgn/wspolne.ts';
-import { DLUGOSC_HANDLOWA, daSieNaZaklad, miejscaZakladow } from '../sgn/zaklady.ts';
-import { dlugoscZakotwienia, warunkiGrup } from '../sgn/zakotwienie.ts';
+import { DLUGOSC_HANDLOWA, zakladyPreta } from '../sgn/zaklady.ts';
 import { dlugoscZaLicem, koniecBelki } from '../sgn/zakotwienie-podpory.ts';
 import { koncePrzyPrzegubach, ramiePrzyPrzegubie } from '../sgn/zakotwienie-przegubu.ts';
 import { miejscaStrzemion, rozstawione } from '../strzemiona.ts';
@@ -226,16 +225,14 @@ const przyPodporze = ({ x }: Model, podpora: Podpora, t: Float64Array): number[]
 
 /** Pręt dłuższy niż z hurtowni dzielimy na kawałki z zakładem, w miejscach, które podaje też uwaga o zakładach. */
 function podzielNaHandlowe(
-  model: Model, { sgnPrzesunieta }: Analiza, g: GrupaPretow, indeksGrupy: number, poczatek: KoniecKawalka, koniec: KoniecKawalka, uwagi: string[],
+  model: Model, analiza: Analiza, g: GrupaPretow, indeksGrupy: number, poczatek: KoniecKawalka, koniec: KoniecKawalka, uwagi: string[],
 ): [number, number][] {
   const pret = { od: poczatek.x - poczatek.ramie / 1000, do: koniec.x + koniec.ramie / 1000 };
   if (pret.do - pret.od <= DLUGOSC_HANDLOWA) return [[poczatek.x, koniec.x]];
-  const l0 = wGore10(dlugoscZakotwienia(model, g.srednica, warunkiGrup(model)[indeksGrupy]!).l0) / 1000;
-  const naZaklad = daSieNaZaklad(l0);
-  if (!naZaklad) uwagi.push(`Pręty fi ${pl(g.srednica)} są dłuższe niż ${DLUGOSC_HANDLOWA} m, a zakład musiałby mieć ${pl(l0, 1)} m. Połącz je łącznikami albo spawaniem.`);
-  const zaklad = naZaklad ? l0 : 0;
-  const srodki = miejscaZakladow(model, sgnPrzesunieta, g.polozenie, pret, zaklad);
-  return [...srodki, null].map((srodek, i) => [i === 0 ? poczatek.x : srodki[i - 1]! - zaklad / 2, srodek === null ? koniec.x : srodek + zaklad / 2]);
+  const z = zakladyPreta(model, analiza, indeksGrupy, pret);
+  if ('zaDlugi' in z) uwagi.push(`Pręty fi ${pl(g.srednica)} są dłuższe niż ${DLUGOSC_HANDLOWA} m, a zakład musiałby mieć ${pl(z.zaDlugi, 1)} m. Połącz je łącznikami albo spawaniem.`);
+  const zaklady = 'zaDlugi' in z ? z.srodki.map((srodek) => ({ srodek, l0: 0 })) : z.zaklady;
+  return [...zaklady, null].map((q, i) => [i === 0 ? poczatek.x : zaklady[i - 1]!.srodek - zaklady[i - 1]!.l0 / 2, q === null ? koniec.x : q.srodek + q.l0 / 2]);
 }
 
 // --- Strzemiona ---

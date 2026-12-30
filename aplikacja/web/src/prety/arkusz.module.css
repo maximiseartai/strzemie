@@ -1,0 +1,51 @@
+.uchwyt {
+  cursor: grab;
+  outline: none;
+}
+.uchwyt[data-wreku] {
+  cursor: grabbing;
+}
+.pole {
+  fill: transparent;
+}
+.kolo {
+  fill: var(--chwyt);
+  stroke: var(--tlo);
+  stroke-width: 2;
+}
+.uchwyt[data-wreku] .kolo,
+.uchwyt:focus-visible .kolo {
+  r: 8px;
+}
+.uchwyt:focus-visible .pole {
+  stroke: var(--chwyt);
+  stroke-width: 2;
+  r: 12px;
+}
+.uchwyt .prowadnica {
+  stroke: var(--chwyt);
+  stroke-dasharray: 3 3;
+}
+.uchwyt .odczyt {
+  fill: var(--tekst-2);
+  stroke: var(--tlo);
+  stroke-width: 4px;
+  stroke-linejoin: round;
+  paint-order: stroke;
+  white-space: pre;
+}
+.odczyt tspan {
+  fill: var(--chwyt);
+  font-weight: 600;
+}
+
+@media (pointer: coarse) {
+  .pole {
+    r: 22px;
+  }
+}
+@media (hover: hover) and (pointer: fine) {
+  .uchwyt:hover .kolo {
+    r: 8px;
+  }
+}

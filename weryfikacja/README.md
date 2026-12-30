@@ -21,6 +21,8 @@ cd weryfikacja && uv run studia.py        # linie wpływu, wzory w przedziałach
 npx tsx weryfikacja/porownaj-studia.ts
 cd weryfikacja && uv run przegub.py      # pręty przy przegubie i ruch na przegubach, ok. 1 s
 npx tsx weryfikacja/porownaj-przegub.ts
+cd weryfikacja && uv run lico.py         # moment w licu i ze ściętym wierzchołkiem nad podporą, ok. 1 s
+npx tsx weryfikacja/porownaj-lico.ts
 ```
 
 `npm run weryfikacja` uruchamia naraz wszystkie pliki `porownaj*.ts` z tego katalogu.
@@ -37,6 +39,7 @@ Kod wyjścia porównania: 0 = zgodne, 1 = przekroczona tolerancja albo wielkoś�
 | `odniesienie/podpory.json` | 160 belek na dowolnych podporach i z przegubami oraz 80 układów, które nie stoją |
 | `odniesienie/studia.json` | 240 belek z siłą 1 kN w 12 miejscach i 240 przekrojów do zwymiarowania |
 | `odniesienie/przegub.json` | 120 wsporników z doczepioną belką i 12 podwójnych wahadeł |
+| `odniesienie/lico.json` | 100 belek ciągłych z 230 podporami pośrednimi |
 | `belki.py`, `geometria.py` | generator zestawu, położenia prętów |
 | `przekroje.py`, `norma.py`, `statyka.py` | nakładki na biblioteki |
 
@@ -84,6 +87,20 @@ Odchyłka to zaokrąglenie pliku odniesienia do 7 cyfr. ζ_eff porównujemy tam,
 | kąty wahadeł przez 0,6 s, rad | 288 | 0,0004 | 0,002 |
 
 Wykorzystanie różni się najbardziej, bo silnik szuka najgorszego miejsca co kilka centymetrów, a Python co milimetr.
+
+## Moment nad podporą
+
+`lico.py` losuje 100 belek ciągłych (ziarno 20261230) z 230 podporami pośrednimi: część zespolona z belką, część ze słupem, który hamuje obrót, część zwykła. Siły liczy metodą przemieszczeń z węzłami w licach i przegląda po kolei wszystkie kombinacje 6.10a i 6.10b. Moment pełnego utwierdzenia bierze z osobnej belki o rozpiętości w świetle, a silnik z pola wykresu momentów.
+
+| Wielkość | Porównań | Największa odchyłka | Tolerancja |
+|---|---:|---:|---:|
+| moment w osi podpory | 230 | 0,00004% | 0,01% |
+| moment przyjęty do wymiarowania | 230 | 0,00001% | 0,01% |
+| moment w obu licach | 460 | 0,00001% | 0,01% |
+| moment w połowie między licem a osią | 188 | 0,00001% | 0,01% |
+| 65% pełnego utwierdzenia | 136 | 0,00000% | 0,05% |
+
+Porównanie sprawdza też jedną stronę osobno: nigdzie silnik nie przyjmuje mniej, niż pozwala 5.3.2.2(3) i (4). O 25 podporach decyduje granica 65%.
 
 ## Belki zginane w dwóch płaszczyznach
 

@@ -1,6 +1,6 @@
 /** Zamiana ruchu na zmianę projektu. Czyste funkcje: zawsze liczą od projektu sprzed gestu, więc błąd się nie sumuje. */
 import type { Obciazenie, Podpora, Projekt } from '@strzemie/silnik';
-import { usun, ustawPodpore, ustawPrzegub, zakresPodpory, zakresPrzegubu } from '../dane/edycja.ts';
+import { usun, ustawPodpore, ustawPrzegub, zakresPodpory, zakresPrzegubu, zmienPrety } from '../dane/edycja.ts';
 import type { Rzut } from '../stan/kierunki.ts';
 
 /** Rzecz, którą można przesunąć wzdłuż belki. */
@@ -9,7 +9,9 @@ export type Cel =
   | { co: 'podpora'; id: string }
   | { co: 'przegub'; id: string }
   /** Granica stref strzemion, numer od lewej wśród granic wewnątrz belki. */
-  | { co: 'granica'; nr: number };
+  | { co: 'granica'; nr: number }
+  /** Koniec grupy prętów na arkuszu z wyciągniętymi prętami. */
+  | { co: 'pret'; id: string; koniec: 'odX' | 'doX' };
 
 /** Obciążenie o dwóch różnych wartościach na końcach ma dwie osobne liczby. */
 export type KtoraWartosc = 'cala' | 'poczatek' | 'koniec';
@@ -21,6 +23,8 @@ export interface Magnes {
 
 /** Najkrótszy odcinek obciążenia i strefy, m. */
 const MIN_ODCINEK = 0.05;
+/** Krótszego pręta nikt nie wkłada do belki, a na rysunku oba jego końce by się zlały, m. */
+const MIN_PRET = 0.3;
 /** Tyle pikseli ruchu w pionie zmienia wartość o jeden krok. */
 const PX_NA_KROK = 3;
 
@@ -42,6 +46,7 @@ export function polozenie(p: Projekt, cel: Cel): number | null {
   if (cel.co === 'podpora') return p.belka.podpory.find((s) => s.id === cel.id)?.x ?? null;
   if (cel.co === 'przegub') return p.belka.przeguby?.find((g) => g.id === cel.id)?.x ?? null;
   if (cel.co === 'granica') return graniceStref(p)[cel.nr] ?? null;
+  if (cel.co === 'pret') return p.zbrojenie.prety.find((g) => g.id === cel.id)?.[cel.koniec] ?? null;
   const o = p.obciazenia.find((v) => v.id === cel.id);
   if (!o || o.rodzaj === 'temperatura') return null;
   if ('x1' in o) return cel.czesc === 'koniec' ? o.x2 : o.x1;
@@ -59,6 +64,10 @@ export function zakresPolozenia(p: Projekt, cel: Cel): { min: number; max: numbe
   if (cel.co === 'podpora') return zakresPodpory(p, cel.id);
   if (cel.co === 'przegub') return zakresPrzegubu(p, cel.id);
   if (cel.co === 'granica') return miedzy([0, ...graniceStref(p), L], x, MIN_ODCINEK);
+  if (cel.co === 'pret') {
+    const g = p.zbrojenie.prety.find((q) => q.id === cel.id)!;
+    return cel.koniec === 'odX' ? { min: 0, max: g.doX - MIN_PRET } : { min: g.odX + MIN_PRET, max: L };
+  }
   const o = p.obciazenia.find((v) => v.id === cel.id)!;
   if (o.rodzaj === 'pojazd') return { min: -Math.max(...o.osie.map((os) => os.dx)), max: L };
   if (!('x1' in o)) return { min: 0, max: L };
@@ -90,6 +99,7 @@ export function ustawPolozenie(p: Projekt, cel: Cel, xNowe: number): Projekt {
     }));
     return { ...p, zbrojenie: { ...p.zbrojenie, strzemiona } };
   }
+  if (cel.co === 'pret') return zmienPrety(cel.id, { [cel.koniec]: x })(p);
   return zmienObciazenie(p, cel.id, (o) => {
     if (o.rodzaj === 'temperatura') return o;
     if (!('x1' in o)) return { ...o, x };

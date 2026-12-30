@@ -2,9 +2,11 @@
 import { useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { Dialog } from '@base-ui/react/dialog';
 import { Maximize2, Minimize2, Printer, X } from 'lucide-react';
-import type { Projekt, Wykaz, WynikAnalizy } from '@strzemie/silnik';
-import { Przycisk, Segmenty } from '../ui/index.tsx';
-import { KARTKA, MM, zlozArkusze, type Arkusze, type Czesc, type Format } from './arkusz.ts';
+import { rozrysujPrety, type Projekt, type Rozrysowanie, type Wykaz, type WynikAnalizy } from '@strzemie/silnik';
+import { Zaznacznik } from '../dane/pola.tsx';
+import { Przycisk, Segmenty, Wybor } from '../ui/index.tsx';
+import { KARTKA, MM, stopka, zlozArkusze, type Arkusze, type Czesc, type Format } from './arkusz.ts';
+import { Obwiednia } from './Obwiednia.tsx';
 import { PrzekrojPretow, Widok } from './Rysunek.tsx';
 import { TabelaNaKartce } from './Tabela.tsx';
 import type { Przekroj } from './uklad.ts';
@@ -19,7 +21,7 @@ interface Props {
   onZamknij: () => void;
 }
 
-const FORMATY = [{ wartosc: 'A4', etykieta: 'A4' }, { wartosc: 'A3', etykieta: 'A3' }] as const;
+const FORMATY = (['A4', 'A3', 'A2', 'A1'] as const).map((f) => ({ wartosc: f, etykieta: f }));
 const formatDaty = new Intl.DateTimeFormat('pl-PL', { day: 'numeric', month: 'long', year: 'numeric' });
 
 export default function Wydruk(props: Props) {
@@ -35,16 +37,21 @@ export default function Wydruk(props: Props) {
 
 function Zawartosc({ wynik, wykaz, przekroje }: Props) {
   const [format, ustawFormat] = useState<Format>('A4');
+  const [skala, ustawSkale] = useState<number | null>(null);
+  const [obwiednia, ustawObwiednie] = useState(true);
   const [naturalna, ustawNaturalna] = useState(false);
+  const r = useMemo(() => rozrysujPrety(wynik.model, wynik.analiza), [wynik]);
   const [stol, miejsce] = useMiejsce();
-  const arkusze = useMemo(() => zlozArkusze(wynik.model, wykaz, przekroje, format), [wynik, wykaz, przekroje, format]);
+  const arkusze = useMemo(() => zlozArkusze(wynik.model, wykaz, przekroje, format, { skala, zObwiednia: obwiednia && r !== null }), [wynik, wykaz, przekroje, format, skala, obwiednia, r]);
   const dopasowana = Math.min(miejsce / (KARTKA[format].szerokosc * MM), 1);
   const zoom = naturalna ? 1 : dopasowana;
   return (
     <>
       <header className={css.pasek}>
-        <Dialog.Title className={css.tytul}>Pręty na budowę</Dialog.Title>
-        {dopasowana < 1 ? <Przycisk znak={naturalna ? Minimize2 : Maximize2} onClick={() => ustawNaturalna(!naturalna)}>{naturalna ? 'Cała kartka' : 'Skala 1:1'}</Przycisk> : null}
+        <Dialog.Title className={css.tytul}>Rozrysowanie prętów</Dialog.Title>
+        {dopasowana < 1 ? <Przycisk znak={naturalna ? Minimize2 : Maximize2} onClick={() => ustawNaturalna(!naturalna)}>{naturalna ? 'Cała kartka' : 'Prawdziwy rozmiar'}</Przycisk> : null}
+        {r ? <Zaznacznik nazwa="Obwiednia" wartosc={arkusze.widok.obwiednia !== null} onZmiana={ustawObwiednie} /> : null}
+        <div className={css.skala}><Wybor nazwa="Skala" wartosc={String(arkusze.skalaWidoku)} opcje={arkusze.skale.map((s) => ({ wartosc: String(s), etykieta: `1:${s}` }))} onZmiana={(s) => ustawSkale(Number(s))} /></div>
         <div className={css.formaty}><Segmenty nazwa="Kartka" wartosc={format} opcje={FORMATY} onZmiana={ustawFormat} /></div>
         <Przycisk znak={Printer} wariant="glowny" onClick={() => window.print()}>Drukuj</Przycisk>
         <Dialog.Close render={<Przycisk znak={X} aria-label="Zamknij podgląd" />} />
@@ -53,7 +60,7 @@ function Zawartosc({ wynik, wykaz, przekroje }: Props) {
         <div className={css.kartki} data-rysunek="" style={{ zoom }}>
           {arkusze.kartki.map((czesci, i) => (
             <Kartka key={`${format}/${i}`} projekt={wynik.model.projekt} arkusze={arkusze} format={format} nr={i + 1}>
-              {czesci.map((c, k) => <CzescKartki key={k} c={c} arkusze={arkusze} wynik={wynik} wykaz={wykaz} przekroje={przekroje} />)}
+              {czesci.map((c, k) => <CzescKartki key={k} c={c} arkusze={arkusze} wynik={wynik} r={r} wykaz={wykaz} przekroje={przekroje} />)}
             </Kartka>
           ))}
         </div>
@@ -65,22 +72,42 @@ function Zawartosc({ wynik, wykaz, przekroje }: Props) {
 function Kartka({ projekt: { nazwa, materialy: m, zbrojenie }, arkusze: { skalaWidoku, skalaPrzekrojow, kartki }, format, nr, children }: {
   projekt: Projekt; arkusze: Arkusze; format: Format; nr: number; children: ReactNode;
 }) {
-  const wymiary = { '--szer': `${KARTKA[format].szerokosc}mm`, '--wys': `${KARTKA[format].wysokosc}mm` } as CSSProperties;
+  const wymiary = { '--szer': `${KARTKA[format].szerokosc}mm`, '--wys': `${KARTKA[format].wysokosc}mm`, '--stopka': `${stopka(format)}mm` } as CSSProperties;
+  const skale = `Belka 1:${skalaWidoku}, przekroje 1:${skalaPrzekrojow}`;
+  const data = formatDaty.format(new Date());
   return (
     <article className={css.kartka} data-format={format} style={wymiary}>
       <header><b>{nazwa}</b><span>Beton {m.beton}, pręty {m.stalPodluzna}, strzemiona {m.stalStrzemion}, otulina {zbrojenie.otulina} mm</span></header>
       <div className={css.trescKartki}>{children}</div>
-      <footer><span>Belka 1:{skalaWidoku}, przekroje 1:{skalaPrzekrojow}, wymiary w mm</span><span>{formatDaty.format(new Date())}{kartki.length > 1 ? `, kartka ${nr} z ${kartki.length}` : ''}</span></footer>
+      <footer>
+        {format === 'A4' ? <><span>{skale}, wymiary w mm</span><span>{data}{kartki.length > 1 ? `, kartka ${nr} z ${kartki.length}` : ''}</span></> : (
+          <>
+            <span>Wymiary w mm</span>
+            <table className={css.tabelka}>
+              <tbody>
+                <tr><th scope="row">Rysunek</th><td colSpan={3}><b>{nazwa}</b>, zbrojenie</td></tr>
+                <tr><th scope="row">Skala</th><td>{skale}</td><th scope="row">Data</th><td>{data}</td></tr>
+                <tr><th scope="row">Wykonał</th><td /><th scope="row">Kartka</th><td>{nr} z {kartki.length}</td></tr>
+                <tr><th scope="row">Sprawdził</th><td /><th scope="row">Ocena</th><td /></tr>
+              </tbody>
+            </table>
+          </>
+        )}
+      </footer>
     </article>
   );
 }
 
-function CzescKartki({ c, arkusze: { widok, skalaPrzekrojow }, wynik: { model }, wykaz, przekroje }: {
-  c: Czesc; arkusze: Arkusze; wynik: Ok; wykaz: Wykaz; przekroje: readonly Przekroj[];
+function CzescKartki({ c, arkusze: { widok, skalaPrzekrojow }, wynik: { model, analiza }, r, wykaz, przekroje }: {
+  c: Czesc; arkusze: Arkusze; wynik: Ok; r: Rozrysowanie | null; wykaz: Wykaz; przekroje: readonly Przekroj[];
 }) {
   const rysunki = (lista: readonly Przekroj[]) => lista.map((p) => <PrzekrojPretow key={p.nazwa} model={model} wykaz={wykaz} przekroj={p} skala={MM / skalaPrzekrojow} />);
   switch (c.rodzaj) {
-    case 'widok': return <Widok model={model} wykaz={wykaz} u={widok} przekroje={przekroje} />;
+    case 'widok': return (
+      <Widok model={model} wykaz={wykaz} u={widok} przekroje={przekroje}>
+        {r && widok.obwiednia ? <Obwiednia analiza={analiza} r={r} x={widok.x} szerokosc={widok.szerokosc} pas={widok.obwiednia} wskazana={null} ciagniety={null} /> : null}
+      </Widok>
+    );
     case 'przekroje': return <div className={css.rzad}>{rysunki(c.przekroje)}</div>;
     case 'wykaz': return <div className={css.rzad}>{rysunki(c.obok)}<TabelaNaKartce wykaz={wykaz} od={c.od} do={c.do} zSumami={c.zSumami} /></div>;
     default: return c satisfies never;

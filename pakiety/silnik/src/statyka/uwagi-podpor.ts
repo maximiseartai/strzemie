@@ -6,13 +6,11 @@ import { pl } from '../sgn/wspolne.ts';
 import type { Obwiednia, Uwaga } from '../wyniki.ts';
 import { przypadkiPodstawowe } from './belka.ts';
 import { obwiedniaSgn } from './kombinacje.ts';
+import { strefyPodpor, W_LICU } from './moment-podporowy.ts';
 import { czesciWzdluz } from './niezmiennosc.ts';
 
 const sprezysta = (w: Wiez): boolean => typeof w === 'object';
 const wieksze = (a: Float64Array, b: Float64Array, i: number): number => Math.max(Math.abs(a[i]!), Math.abs(b[i]!));
-
-/** Najmniejsza część momentu pełnego utwierdzenia, na którą trzeba zazbroić belkę zespoloną z podporą, 5.3.2.2(3). */
-const W_LICU = 0.65;
 
 /** Sprężyna na obrót, przy której moment w podporze wychodzi mniejszy, niż norma pozwala przyjąć. */
 function zaMiekkie(model: Model, sgn: Obwiednia): Uwaga[] {
@@ -26,7 +24,8 @@ function zaMiekkie(model: Model, sgn: Obwiednia): Uwaga[] {
   if (!przypadki.ok) return [];
   const pelne = obwiedniaSgn(sztywny, przypadki.wartosc);
   return podpory.flatMap((p, nr): Uwaga[] => {
-    if (!sprezysta(p.wiezy.obrot)) return [];
+    // Nad podporą pośrednią te 65% jest już w momencie, na który program sprawdza belkę.
+    if (!sprezysta(p.wiezy.obrot) || model.strefyPodpor.some((s) => s.id === p.id)) return [];
     const stacje = [x.indexOf(zaokraglijX(p.x)), x.lastIndexOf(zaokraglijX(p.x))];
     const [jest, trzeba] = [sgn.Mmin, pelne.Mmin].map((M) => Math.max(0, ...stacje.map((i) => -M[i]!))) as [number, number];
     if (jest >= W_LICU * trzeba - 1e-6) return [];
@@ -59,6 +58,13 @@ export function uwagiPodpor(model: Model, sgn: Obwiednia): Uwaga[] {
   }
 
   uwagi.push(...zaMiekkie(model, sgn));
+
+  if (przestrzen && strefyPodpor(projekt).length > 0) {
+    uwagi.push({
+      poziom: 'informacja', pole: 'belka.podpory',
+      tresc: 'Nad podporami pośrednimi program bierze tu moment z osi podpory, choć norma pozwala go zmniejszyć (5.3.2.2). Robi tak, gdy belka zgina się też w bok albo ma siłę wzdłuż. Wynik jest po bezpiecznej stronie.',
+    });
+  }
 
   podpory.forEach((p, i) => {
     const pole = `belka.podpory.${i}`;

@@ -1,5 +1,6 @@
 /** Przeciąganie na schemacie. Wskaźnik przechwytuje cały rysunek, więc gest trwa także po wyjściu poza niego. */
 import { useEffect, useRef, useState, type PointerEvent, type RefObject } from 'react';
+import type { Projekt } from '@strzemie/silnik';
 import type { OsX } from '../os-x.ts';
 import { rzutBelki, wRzucie, type Rzut } from '../stan/kierunki.ts';
 import { useProjekt, zakonczGest, zmienProjekt } from '../stan/projekt.ts';
@@ -46,7 +47,13 @@ export const migawka = () => {
   return { projekt, przeszlosc, przyszlosc, gest: null };
 };
 
-export function useGesty(os: OsX, svg: RefObject<SVGSVGElement | null>, rzut: Rzut) {
+/** Magnes silniejszy od siatki, m. Na arkuszu prętów siatka ma 5 cm, a miejsca, które coś znaczą, są trzy. */
+export interface WlasneMagnesy {
+  magnesy: (p: Projekt, cel: Cel) => Magnes[];
+  zasiegPx: number;
+}
+
+export function useGesty(os: Pick<OsX, 'doPx'>, svg: RefObject<SVGSVGElement | null>, rzut: Rzut, wlasne?: WlasneMagnesy) {
   const [ruch, ustawRuch] = useState<Ruch | null>(null);
   const trwajacy = useRef<Trwajacy | null>(null);
 
@@ -66,9 +73,9 @@ export function useGesty(os: OsX, svg: RefObject<SVGSVGElement | null>, rzut: Rz
       const pxNaMetr = os.doPx(1) - os.doPx(0);
       const x0 = polozenie(start, cel);
       if (x0 === null) return;
-      const { x, magnes } = przyciagnij(
-        x0 + dx / pxNaMetr, punktyZaczepienia(start, cel), magnesy(start, cel), przyciaganieDla(pxNaMetr, z.dotyk, z.alt),
-      );
+      const przyciaganie = przyciaganieDla(pxNaMetr, z.dotyk, z.alt);
+      if (wlasne && !z.alt) przyciaganie.zasieg = wlasne.zasiegPx / pxNaMetr;
+      const { x, magnes } = przyciagnij(x0 + dx / pxNaMetr, punktyZaczepienia(start, cel), (wlasne?.magnesy ?? magnesy)(start, cel), przyciaganie);
       const nowy = ustawPolozenie(start, cel, x);
       if (polozenie(nowy, cel) !== polozenie(useProjekt.getState().projekt, cel)) zmienProjekt(() => nowy, 'przeciaganie');
       ustawRuch((r) => (r?.rodzaj === 'polozenie' && r.magnes?.opis === magnes?.opis ? r : { rodzaj: 'polozenie', cel, magnes }));

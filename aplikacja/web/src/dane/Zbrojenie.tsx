@@ -3,7 +3,9 @@ import { DOMYSLNE, type GrupaPretow, type StrefaStrzemion } from '@strzemie/siln
 import { Plus } from 'lucide-react';
 import { liczba, zJednostka } from '../format.ts';
 import { useProjekt } from '../stan/projekt.ts';
-import { Dodaj, Dymek, Przycisk, Wybor } from '../ui/index.tsx';
+import { useWidok } from '../stan/widok.ts';
+import { Dodaj, Dymek, Przycisk, Przyciski, Wybor } from '../ui/index.tsx';
+import { ZnakPretow } from '../ui/znaki.tsx';
 import { LIMITY, MIN_ODCINEK, bez, dodaj, dodajPrety, dodajStrzemiona, edytuj, zmienPrety, zmienRaz, zmienStrzemiona, zmienZbrojenie } from './edycja.ts';
 import { NAZWA_POLOZENIA, SREDNICE, poleGrupy } from './opisy.ts';
 import { Element, Liczba, Pole, PoleWyboru, Wiecej, ZPowrotem, useZaznaczony } from './pola.tsx';
@@ -23,9 +25,11 @@ export default function Zbrojenie() {
       <ul className={css.lista} aria-label="Pręty podłużne">
         {prety.map((g, i) => <WierszPretow key={g.id} g={g} nr={i} L={L} zaznaczony={g.id === zaznaczonePrety} />)}
       </ul>
-      {prety.length < LIMITY.prety ? (
-        <Przycisk znak={Plus} onClick={() => dodaj('prety', dodajPrety)}><Dodaj />Pręty</Przycisk>
-      ) : <p className={css.dopisek}>To już {LIMITY.prety} grupy prętów, więcej nie można dodać.</p>}
+      <Przyciski>
+        {prety.length < LIMITY.prety ? <Przycisk znak={Plus} onClick={() => dodaj('prety', dodajPrety)}><Dodaj />Pręty</Przycisk> : null}
+        {prety.length > 0 ? <Przycisk znak={ZnakPretow} onClick={() => useWidok.setState({ strona: 'prety' })}>Rozrysuj</Przycisk> : null}
+      </Przyciski>
+      {prety.length < LIMITY.prety ? null : <p className={css.dopisek}>To już {LIMITY.prety} grupy prętów, więcej nie można dodać.</p>}
 
       <div className={css.podtytul}>
         <h3>Strzemiona{strzemiona.length > 0 ? ', m' : ''}</h3>

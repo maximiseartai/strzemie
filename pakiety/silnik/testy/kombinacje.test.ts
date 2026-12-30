@@ -1,10 +1,10 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { nowyProjekt, zbudujModel, type IdOddzialywania, type IdStanu, type Obciazenie, type Parametry, type Projekt } from '../src/index.ts';
+import { nowyProjekt, ukladPrzesel, zbudujModel, type IdOddzialywania, type IdStanu, type Model, type Obciazenie, type Parametry, type Projekt } from '../src/index.ts';
 import { TABELA_ODDZIALYWAN } from '../src/dane/oddzialywania.ts';
 import { przypadkiPodstawowe } from '../src/statyka/belka.ts';
 import { obwiedniaSgn, wspolczynnikiStanu, zlozStan } from '../src/statyka/kombinacje.ts';
-import { przegubowe } from './pomoc.ts';
+import { belkaNaPodporach, liniowe as rozlozone, przegubowe } from './pomoc.ts';
 
 const { obwiednie, obciazenia_ruchome, kombinacje } = JSON.parse(
   readFileSync(new URL('../../../research/dane/schematy-wzory.json', import.meta.url), 'utf8'),
@@ -299,5 +299,24 @@ describe('szczególne oddziaływania', () => {
     const { stan } = policz(belka(6, [0, 6], [liniowe('g', 'G', 10, 0, 6), { id: 't', nazwa: 't', dzialanie: 'A', rodzaj: 'skrecajacy', x: 3, T: 8 }]));
     expect(stan('sgn').opis['t/0']).toBeGreaterThan(0);
     expect(najwiekszy(stan('teraz').sily.T)).toBeCloseTo(4, 9);
+  });
+});
+
+describe('układ przęseł', () => {
+  const trzy = (zmien?: (p: Projekt) => void) => zbudujModel(belkaNaPodporach([0, 6, 12, 18], 18, [rozlozone('g', 'G', 8, 0, 18), rozlozone('q', 'A', 12, 0, 18)], zmien));
+  const gdzie = (m: Model, sila: 'M' | 'V', x: number, znak: 1 | -1) => ukladPrzesel(m, sila, m.x.findIndex((v) => v >= x - 1e-9), znak)?.map((p) => p.obciazone);
+
+  it('trzy przęsła: układy z tablic Winklera dla przęsła, podpory i siły przy podporze', () => {
+    const m = trzy();
+    expect(gdzie(m, 'M', 2.4, 1)).toEqual([true, false, true]);
+    expect(gdzie(m, 'M', 9, 1)).toEqual([false, true, false]);
+    expect(gdzie(m, 'M', 6, -1)).toEqual([true, true, false]);
+    expect(gdzie(m, 'V', 0, 1)).toEqual([true, false, true]);
+    expect(ukladPrzesel(m, 'M', 0, 1)!.map((p) => [p.od, p.do])).toEqual([[0, 6], [6, 12], [12, 18]]);
+  });
+
+  it('jedno przęsło i sam ciężar nie mają czego wybierać', () => {
+    expect(ukladPrzesel(zbudujModel(belkaNaPodporach([0, 6], 6, [rozlozone('q', 'A', 12, 0, 6)])), 'M', 5, 1)).toBeNull();
+    expect(ukladPrzesel(trzy((p) => { p.obciazenia.pop(); }), 'M', 5, 1)).toBeNull();
   });
 });

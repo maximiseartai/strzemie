@@ -118,7 +118,7 @@ function SzczegolyPodpory({ s }: { s: Podpora }) {
   // Pręty kotwi się w podporze tylko tam, gdzie belka się kończy.
   const skrajna = useProjekt(({ projekt: { belka } }) => Math.min(s.x, belka.dlugosc - s.x) <= s.szerokosc / 2000);
   const zmien = (pole: string, z: Partial<Podpora>) => edytuj(`podpora:${s.id}:${pole}`, zmienPodpore(s.id, z));
-  const wroc = (klucz: 'zakotwienie' | 'kotwa' | 'wBok') => zmienRaz((p) => ({ ...p, belka: { ...p.belka, podpory: p.belka.podpory.map((q) => (q.id === s.id ? bez(q, klucz) : q)) } }));
+  const wroc = (klucz: 'zakotwienie' | 'kotwa' | 'wBok' | 'zespolona') => zmienRaz((p) => ({ ...p, belka: { ...p.belka, podpory: p.belka.podpory.map((q) => (q.id === s.id ? bez(q, klucz) : q)) } }));
   return (
     <>
       <WyborPodpory s={s} />
@@ -142,6 +142,13 @@ function SzczegolyPodpory({ s }: { s: Podpora }) {
               wartosc={s.kotwa ?? DOMYSLNE.kotwa} miejsca={1} krok={1} min={0} max={10_000} onZmiana={(kotwa) => zmien('kotwa', { kotwa })}
             />
           </ZPowrotem>
+        ) : null}
+        {!skrajna && oparta(s) ? (
+          <PoleWyboru
+            nazwa="Belka i podpora" wartosc={s.zespolona ? 'jeden' : 'lezy'}
+            opcje={[{ wartosc: 'lezy', etykieta: 'Belka leży', opis: 'na murze, na podkładce' }, { wartosc: 'jeden', etykieta: 'Jeden beton', opis: 'z podciągiem albo słupem' }]}
+            onZmiana={(v) => (v === 'lezy' ? wroc('zespolona') : zmienRaz(zmienPodpore(s.id, { zespolona: true })))}
+          />
         ) : null}
         <Pole nazwa="Osiadanie" jednostka="mm" wartosc={s.osiadanie} miejsca={1} krok={1} min={-200} max={200} onZmiana={(osiadanie) => zmien('osiadanie', { osiadanie })} />
         <PoleWyboru

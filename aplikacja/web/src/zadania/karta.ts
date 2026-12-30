@@ -1,5 +1,5 @@
 /** Co student musi wiedzieć, żeby policzyć swoją belkę, i nic ponad to. Zależy od tego, o co pyta zadanie. */
-import { trzyma } from '@strzemie/silnik';
+import { trzyma, zbudujModel } from '@strzemie/silnik';
 import { wielkosciZadania, type DaneElementu, type Wariant, type Zadanie } from '@strzemie/zadania';
 import { NAZWA_POLOZENIA, OPCJE_POCHODZENIA } from '../dane/opisy.ts';
 import { zakresX } from '../notka/tresc.ts';
@@ -17,6 +17,19 @@ export interface Fakt {
 /** Wymiary przekroju z literami, które stoją też we wzorach. */
 const przekroj = ({ przekroj: s }: DaneElementu): string =>
   `${nazwaKsztaltu(s)}, ${Object.entries(s).filter(([, v]) => typeof v === 'number' && v > 0).map(([k, v]) => `${k}\u202f=\u202f${wartosc(v as number)}`).join(', ')} mm`;
+
+/** Jak zmniejszyć szczyt momentu nad podporą. Bez tego student liczy w osi i dostaje inną liczbę niż klucz. */
+function momentNadPodpora(dane: DaneElementu): Fakt[] {
+  const strefy = zbudujModel(dane).strefyPodpor;
+  const jak = { lico: 'w licu podpory, nie mniej niż 65% pełnego utwierdzenia', wierzcholek: 'szczyt mniejszy o F·t/8' };
+  const zasady = [...new Set(strefy.map((s) => s.zasada))];
+  return zasady.map((zasada) => {
+    const swoje = strefy.filter((s) => s.zasada === zasada);
+    const ktore = zasady.length > 1 ? ` ${swoje.map((s) => s.id).join(', ')}` : '';
+    const szerokosci = [...new Set(swoje.map((s) => Math.round((s.do - s.od) * 1000)))];
+    return { nazwa: `Moment nad podporą${ktore}`, tresc: `${jak[zasada]}, szerokość ${szerokosci.map(wartosc).join(' i ')}\u202fmm` };
+  });
+}
 
 export function faktyBelki(zadanie: Zadanie, { dane, parametry }: Pick<Wariant, 'dane' | 'parametry'>, { pola, wybor }: Zmienne): Fakt[] {
   const grupy = new Set(zadanie.pytania.flatMap((p) => wielkosciZadania(zadanie).find((w) => w.id === p.wielkosc)?.grupa ?? []));
@@ -46,6 +59,7 @@ export function faktyBelki(zadanie: Zadanie, { dane, parametry }: Pick<Wariant, 
     ...(obliczeniowe ? [
       { nazwa: 'Kombinacja', tresc: `${p.kombinacja === '6.10ab' ? '6.10a i 6.10b' : '6.10'}, γ_G = ${wartosc(p.gammaGsup)}, γ_Q = ${wartosc(p.gammaQ)}${p.kombinacja === '6.10ab' ? `, ξ = ${wartosc(p.ksi)}` : ''}${p.szachownica && belka.podpory.filter((s) => trzyma(s.wiezy.pion)).length > 2 ? ', obciążenie zmienne w najgorszym układzie' : ''}` },
     ] : []),
+    ...(obliczeniowe && zadanie.pytania.some((q) => q.wielkosc.endsWith('_podpora')) ? momentNadPodpora(dane) : []),
     ...(zMaterialem ? [
       { nazwa: 'Beton', tresc: `${m.beton}, γ_C = ${wartosc(p.gammaC)}, α_cc = ${wartosc(p.alfaCC)}`, wlasny: wybor['materialy.beton'] !== undefined },
       { nazwa: 'Stal', tresc: `${m.stalPodluzna}, γ_S = ${wartosc(p.gammaS)}` },

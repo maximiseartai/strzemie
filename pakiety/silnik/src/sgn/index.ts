@@ -6,6 +6,7 @@
  */
 import type { Model, Sekcja } from '../model.ts';
 import { przypadkiBelki, type Przypadek } from '../statyka/belka.ts';
+import { opiszMomentPodporowy } from '../statyka/moment-podporowy.ts';
 import type { Analiza, Krok, Nosnosci, NosnosciBok, Obwiednia, Sprawdzenie, Tablica, Uwaga, Wytezenia } from '../wyniki.ts';
 import {
   czyKonstrukcyjny, czySkreca, ilePretow, sladKonstrukcyjny, sprawdzeniaKonstrukcyjne, srednicaStrony, type IdWarunkuKonstrukcyjnego,
@@ -246,6 +247,9 @@ function wykorzystanieZginania(belka: Belka, { Mmin, Mmax }: Analiza['sgnPrzesun
   });
   const n = strony[0]!.wytezenie >= strony[1]!.wytezenie ? strony[0]! : strony[1]!;
   if (slad) {
+    const [x, al] = [belka.model.x[i]!, v.al / 1000];
+    const podporowy = n.strona === 'gora' && belka.obwiednia.nadPodporami?.podpory.find((p) => x >= p.od - al - 1e-9 && x <= p.do + al + 1e-9 && Math.abs(p.przyjety - n.MEd) <= 1e-9 * n.MEd);
+    if (podporowy) opiszMomentPodporowy(podporowy, slad);
     slad.push({
       symbol: 'M_{Ed}', punkt: '9.2.1.3(2)', jednostka: 'kNm', wynik: n.MEd,
       opis: `Największy moment z odcinka ${pl(v.al)} mm w obie strony od przekroju, bo ukośna rysa przenosi rozciąganie o a_l.`,

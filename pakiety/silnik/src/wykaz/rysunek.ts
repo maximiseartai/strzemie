@@ -120,7 +120,7 @@ function widok(model: Model, wykaz: Wykaz, przekroje: readonly Przekroj[]): Elem
     ...miejsca(wykaz).flatMap(({ x, y0, y1 }) => x.map((v) => linia('STRZEMIONA', [v * 1000, y0], [v * 1000, y1]))),
     ...zbrojenie.strzemiona.flatMap((s, i) => {
       const u = wykaz.strzemiona.find((q) => q.indeksStrefy === i);
-      return u ? wymiar(Math.max(0, s.odX * 1000), Math.min(L, s.doX * 1000), -1.4 * ODSTEP, `${u.x.length}ø${pl(s.srednica)} co ${pl(Math.floor((u.rozstaw ?? s.rozstaw) + 1e-6))}`) : [];
+      return u ? wymiar(Math.max(0, s.odX * 1000), Math.min(L, s.doX * 1000), -1.4 * ODSTEP, `${u.x.length} nr${u.nr} co ${pl(Math.floor((u.rozstaw ?? s.rozstaw) + 1e-6))}`) : [];
     }),
     ...osie.slice(1).flatMap((x, i) => wymiar(osie[i]!, x, -1.9 * ODSTEP)),
     ...przekroje.flatMap((p) => {

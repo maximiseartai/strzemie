@@ -1,5 +1,5 @@
 /** Gotowe typowe błędy. Każdy to zmiana danych: program liczy tę samą belkę źle i porównuje z odpowiedzią. */
-import { oparta, type Projekt } from '@strzemie/silnik';
+import { oparta, zbudujModel, type Projekt } from '@strzemie/silnik';
 import type { TypowyBlad } from '../element.ts';
 import type { Wartosc } from '../wzor.ts';
 
@@ -10,10 +10,13 @@ export function gotoweBledy(wzor: Projekt, dane: Readonly<Record<string, Wartosc
   const zapis = (sciezka: string, wartosc: number): string => bezZnakuRownosci(dane[sciezka] ?? wartosc);
   const zmienne = obciazenia.some((o) => o.dzialanie !== 'G');
   const przesel = belka.podpory.filter(oparta).length - 1 + (belka.podpory.some((s) => s.x > 0 && s.x < belka.dlugosc) ? 1 : 0);
+  const szerokie = zbudujModel(wzor).strefyPodpor.map((s) => belka.podpory.findIndex((q) => q.id === s.id));
   return [
     ...(ciezarWlasny ? [{ nazwa: 'pominięty ciężar własny', zmiana: { ciezarWlasny: false } }] : []),
     { nazwa: 'obciążenia bez współczynników', zmiana: { 'parametry.gammaGsup': 1, 'parametry.gammaGinf': 1, 'parametry.gammaQ': 1, 'parametry.ksi': 1 } },
     ...(p.szachownica && zmienne && przesel > 1 ? [{ nazwa: 'obciążenie zmienne wszędzie naraz, bez najgorszego układu', zmiana: { 'parametry.szachownica': false } }] : []),
+    // Podpora bez szerokości to ostrze z rachunku statycznego, nad którym zostaje cały szczyt.
+    ...(szerokie.length > 0 ? [{ nazwa: 'moment w osi podpory, bez zmniejszenia na jej szerokości', zmiana: Object.fromEntries(szerokie.map((i) => [`belka.podpory.${i}.szerokosc`, 0])) }] : []),
     p.gammaC === 1.5 ? { nazwa: 'γ_C = 1,4 zamiast 1,5', zmiana: { 'parametry.gammaC': 1.4 } } : { nazwa: 'γ_C = 1,5 zamiast 1,4', zmiana: { 'parametry.gammaC': 1.5 } },
     ...(p.kombinacja === '6.10ab' && zmienne ? [{ nazwa: 'kombinacja 6.10 zamiast 6.10a i 6.10b', zmiana: { 'parametry.kombinacja': '6.10' } }] : []),
     ...(zmienne ? [{ nazwa: 'współczynniki stałego i zmiennego zamienione', zmiana: { 'parametry.gammaGsup': p.gammaQ, 'parametry.gammaQ': p.gammaGsup } }] : []),

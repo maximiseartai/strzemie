@@ -6,6 +6,14 @@
   size: A3 landscape;
   margin: 0;
 }
+@page kartka-a2 {
+  size: 594mm 420mm;
+  margin: 0;
+}
+@page kartka-a1 {
+  size: 841mm 594mm;
+  margin: 0;
+}
 
 .okno {
   position: fixed;
@@ -29,7 +37,10 @@
   white-space: nowrap;
 }
 .formaty {
-  width: 7rem;
+  width: 12rem;
+}
+.skala {
+  width: 6rem;
 }
 .stol {
   overflow: auto;
@@ -47,7 +58,7 @@
 
 .kartka {
   display: grid;
-  grid-template: 10mm minmax(0, 1fr) 10mm / minmax(0, 1fr);
+  grid-template: 10mm minmax(0, 1fr) var(--stopka) / minmax(0, 1fr);
   width: var(--szer);
   height: var(--wys);
   padding: 12mm;
@@ -67,6 +78,22 @@
 }
 .kartka footer {
   align-items: end;
+}
+.tabelka {
+  width: 150mm;
+  border-collapse: collapse;
+}
+.tabelka :is(th, td) {
+  height: 7mm;
+  padding: 0 var(--o-2);
+  border: 1px solid var(--tekst-2);
+  color: var(--tekst);
+  font-weight: 400;
+  text-align: left;
+}
+.tabelka th {
+  width: 22mm;
+  color: var(--tekst-2);
 }
 .kartka b {
   overflow: hidden;
@@ -116,7 +143,9 @@
     overflow: visible !important;
     background: none;
   }
-  :global(body):has(.okno) > *:not(:has(.okno)) {
+  :global(body):has(.okno) > *:not(:has(.okno)),
+  /* Obok okna zostaje pusty pojemnik po liście ze skalą. Nie należy do żadnej kartki, więc drukowałby własną. */
+  :has(> .okno) > *:not(.okno) {
     display: none !important;
   }
   .okno {
@@ -145,6 +174,12 @@
   }
   .kartka[data-format='A3'] {
     page: kartka-a3;
+  }
+  .kartka[data-format='A2'] {
+    page: kartka-a2;
+  }
+  .kartka[data-format='A1'] {
+    page: kartka-a1;
   }
   .kartka:last-child {
     break-after: auto;

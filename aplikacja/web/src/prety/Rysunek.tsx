@@ -1,5 +1,5 @@
 /** Belka z boku z wyciągniętymi prętami i jej przekroje. Pręt i pozycja w wykazie wskazują się nawzajem. */
-import type { ReactNode } from 'react';
+import type { ComponentProps, ReactNode } from 'react';
 import { oparta, zamocowana, type Model, type Pozycja, type Wykaz } from '@strzemie/silnik';
 import { zapis, zJednostka } from '../format.ts';
 import { PISMO, rozsun, szerokoscTekstu } from '../ui/etykiety.ts';
@@ -8,7 +8,8 @@ import { gruboscSciany, PODPORA, ulozPrzekroj, wWidoku, type Przekroj, type Ukla
 
 export interface Wskazywanie {
   nr: number | null;
-  onWskaz: (nr: number | null) => void;
+  /** Grupa jest podana tylko wtedy, gdy wskazano pręt na rysunku, a nie pozycję w wykazie. */
+  onWskaz: (nr: number | null, indeksGrupy?: number) => void;
 }
 
 interface PropsWidoku {
@@ -19,6 +20,10 @@ interface PropsWidoku {
   wskazywanie?: Wskazywanie;
   /** Grupy prętów i strefy strzemion, które różnią się od belki obok. */
   zmienione?: ReadonlySet<string>;
+  /** To, co na arkuszu dochodzi do rysunku: obwiednia pod belką i uchwyty na prętach. */
+  children?: ReactNode;
+  /** Zdarzenia rysunku, na którym coś się ciągnie. Taki rysunek jest grupą z uchwytami, a nie obrazem. */
+  gesty?: ComponentProps<'svg'>;
 }
 
 const n = (v: number): string => String(Math.round(v * 10) / 10);
@@ -27,20 +32,20 @@ const mm = (m: number): string => zapis(m * 1000, 0);
 export const pozycjaNr = ({ pozycje }: Wykaz, nr: number): Pozycja => pozycje[nr - 1]!;
 
 /** Najechanie działa myszą, a stuknięcie palcem. Linia ma pole trafienia szersze niż ona sama. */
-export const wskazuje = (nr: number, { nr: wskazany, onWskaz }: Wskazywanie) => ({
-  onPointerEnter: (e: { pointerType: string }) => { if (e.pointerType === 'mouse') onWskaz(nr); },
+export const wskazuje = (nr: number, { nr: wskazany, onWskaz }: Wskazywanie, indeksGrupy?: number) => ({
+  onPointerEnter: (e: { pointerType: string }) => { if (e.pointerType === 'mouse') onWskaz(nr, indeksGrupy); },
   onPointerLeave: (e: { pointerType: string }) => { if (e.pointerType === 'mouse') onWskaz(null); },
-  onPointerUp: (e: { pointerType: string }) => { if (e.pointerType !== 'mouse') onWskaz(wskazany === nr ? null : nr); },
+  onPointerUp: (e: { pointerType: string }) => { if (e.pointerType !== 'mouse') onWskaz(wskazany === nr ? null : nr, indeksGrupy); },
 });
 
-function Czesc({ nr, wskazywanie, wyrozniona = false, children }: { nr: number; wskazywanie: Wskazywanie | undefined; wyrozniona?: boolean; children: ReactNode }) {
-  return <g className={css.czesc} data-wskazana={wskazywanie?.nr === nr || wyrozniona || undefined} {...(wskazywanie ? wskazuje(nr, wskazywanie) : {})}>{children}</g>;
+function Czesc({ nr, grupa, wskazywanie, wyrozniona = false, children }: { nr: number; grupa?: number; wskazywanie: Wskazywanie | undefined; wyrozniona?: boolean; children: ReactNode }) {
+  return <g className={css.czesc} data-wskazana={wskazywanie?.nr === nr || wyrozniona || undefined} {...(wskazywanie ? wskazuje(nr, wskazywanie, grupa) : {})}>{children}</g>;
 }
 
 /** Widoczna linia i niewidoczna, w którą łatwo trafić. */
 const Linia = ({ d, klasa }: { d: string; klasa: string | undefined }) => <><path className={css.trafienie} d={d} /><path className={klasa} d={d} /></>;
 
-export function Widok({ model, wykaz, u, przekroje = [], wskazywanie, zmienione }: PropsWidoku) {
+export function Widok({ model, wykaz, u, przekroje = [], wskazywanie, zmienione, gesty, children }: PropsWidoku) {
   const { projekt, geometria: { h, obrys, otwor } } = model;
   const { belka: { podpory, dlugosc: L }, zbrojenie } = projekt;
   const { x, y } = u;
@@ -50,7 +55,8 @@ export function Widok({ model, wykaz, u, przekroje = [], wskazywanie, zmienione 
   const osie = [...new Set([0, ...podpory.map((p) => p.x), L])].sort((a, b) => a - b);
   const zWymiarami = u.wyciagniete.length > 0;
   return (
-    <svg className={css.rysunek} width={u.szerokosc} height={u.wysokosc} viewBox={`0 0 ${u.szerokosc} ${u.wysokosc}`} role="img" aria-label={`Zbrojenie belki: ${projekt.nazwa}`}>
+    <svg className={css.rysunek} width={u.szerokosc} height={u.wysokosc} viewBox={`0 0 ${u.szerokosc} ${u.wysokosc}`} role={gesty ? 'group' : 'img'} aria-label={`Zbrojenie belki: ${projekt.nazwa}`} {...gesty}>
+      {u.obwiednia ? <path className={css.os} d={podpory.flatMap((p) => { const s = model.strefyPodpor.find((q) => q.id === p.id); return (s ? [s.od, s.do] : [p.x]).map((v) => `M${n(x(v))} ${n(y(0))}V${u.wysokosc}`); }).join('')} /> : null}
       <rect className={css.beton} x={x(u.beton.od)} y={y(h)} width={x(u.beton.do) - x(u.beton.od)} height={y(0) - y(h)} />
       <path className={css.krawedz} d={poziomy(obrys)} />
       {otwor ? <path className={css.ukryta} d={poziomy(otwor)} /> : null}
@@ -73,7 +79,7 @@ export function Widok({ model, wykaz, u, przekroje = [], wskazywanie, zmienione 
         );
       })}
       {wWidoku(wykaz).map((p) => (
-        <Czesc key={`${p.indeksGrupy}/${p.y}/${p.odX}`} nr={p.nr} wskazywanie={wskazywanie} wyrozniona={zmienione?.has(zbrojenie.prety[p.indeksGrupy]!.id) ?? false}>
+        <Czesc key={`${p.indeksGrupy}/${p.y}/${p.odX}`} nr={p.nr} grupa={p.indeksGrupy} wskazywanie={wskazywanie} wyrozniona={zmienione?.has(zbrojenie.prety[p.indeksGrupy]!.id) ?? false}>
           <Linia klasa={css.pret} d={`${p.ramieOd ? `M${n(x(p.odX))} ${n(y(wBetonie(p.y + p.ramieOd, h)))}L` : 'M'}${n(x(p.odX))} ${n(y(p.y))}H${n(x(p.doX))}${p.ramieDo ? `V${n(y(wBetonie(p.y + p.ramieDo, h)))}` : ''}`} />
         </Czesc>
       ))}
@@ -91,7 +97,7 @@ export function Widok({ model, wykaz, u, przekroje = [], wskazywanie, zmienione 
             const [a, b] = [x(Math.max(0, s.odX)), x(Math.min(L, s.doX))];
             // Odległość, w której naprawdę staną. Bywa mniejsza od wpisanej, gdy strefa nie dzieli się równo.
             const co = Math.round(ulozone.rozstaw ?? s.rozstaw);
-            const opis = [`${ulozone.x.length}⌀${s.srednica} co ${co}`, `co ${co}`].find((t) => szerokoscTekstu(t, PISMO) < b - a - 8);
+            const opis = [`${ulozone.x.length} nr${ulozone.nr} co ${co}`, `co ${co}`].find((t) => szerokoscTekstu(t, PISMO) < b - a - 8);
             return <Czesc key={s.id} nr={ulozone.nr} wskazywanie={wskazywanie}><Wymiar a={a} b={b} y={u.yStref} opis={opis} /></Czesc>;
           })}
           {osie.slice(1).map((b, i) => {
@@ -100,7 +106,8 @@ export function Widok({ model, wykaz, u, przekroje = [], wskazywanie, zmienione 
           })}
         </>
       ) : null}
-      {u.wyciagniete.map((p) => <WyciagnietyPret key={`${p.nr}/${p.indeksGrupy}/${p.odX}`} p={p} u={u} wykaz={wykaz} wskazywanie={wskazywanie} />)}
+      {u.wyciagniete.map((p, i) => <WyciagnietyPret key={`${p.indeksGrupy}/${i}`} p={p} u={u} wykaz={wykaz} wskazywanie={wskazywanie} />)}
+      {children}
     </svg>
   );
 }
@@ -115,22 +122,15 @@ function WyciagnietyPret({ p, u: { x, szerokosc }, wykaz, wskazywanie }: { p: Uk
   const szer = szerokoscTekstu(opis, PISMO) + 26;
   const od = Math.max(Math.min((a + b) / 2 - szer / 2, szerokosc - szer), 0);
   return (
-    <Czesc nr={p.nr} wskazywanie={wskazywanie}>
+    <Czesc nr={p.nr} grupa={p.indeksGrupy} wskazywanie={wskazywanie}>
       <Linia klasa={css.pret} d={`M${n(a)} ${n(p.py + p.hakOd)}V${n(p.py)}H${n(b)}V${n(p.py + p.hakDo)}`} />
       <Numer nr={p.nr} x={od + 9} y={p.py - 12} />
       <text className={css.opis} x={od + 24} y={p.py - 7.5}>{opis}</text>
-      {p.zaklad > 0 ? (
-        <>
-          <path className={css.pomocnicza} d={`M${n(a)} ${n(p.py)}v-${NAD_ZAKLADEM}M${n(a + (x(p.zaklad) - x(0)))} ${n(p.py)}v-${NAD_ZAKLADEM}`} />
-          {/* Na lewo od początku pręta jest pusto, chyba że wystaje tam opis pręta krótszego od niego. */}
-          <text className={css.opisZakladu} x={a - 6} y={p.py + (od < a ? 14 : 4.5)}>zakład {mm(p.zaklad)}</text>
-        </>
-      ) : null}
+      {/* Oba kawałki leżą tuż obok siebie, a długość zakładu stoi pod miejscem, w którym zachodzą. */}
+      {p.zaklad > 0 ? <text className={css.opisZakladu} x={a + (x(p.zaklad) - x(0)) / 2} y={p.yZakladu + 15}>zakład {mm(p.zaklad)}</text> : null}
     </Czesc>
   );
 }
-
-const NAD_ZAKLADEM = 40;
 
 export const Numer = ({ nr, x, y }: { nr: number; x: number; y: number }) => (
   <g className={css.numer}>

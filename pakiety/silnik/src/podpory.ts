@@ -33,6 +33,8 @@ const WSPOLNE = {
   szerokosc: z.number().nonnegative(),
   /** Wymuszone osiadanie w dół, mm. */
   osiadanie: z.number(),
+  /** Czy belka i podpora to jeden beton, jak żebro na podciągu albo belka na słupie. Wtedy moment nad podporą liczy się w jej licu. Brak = belka na niej leży. */
+  zespolona: z.boolean().optional(),
   /** Jak daleko pręty wchodzą za lico podpory na końcu belki, mierzone po osi pręta razem z zagięciem, mm. Brak = szerokość podpory bez otuliny. */
   zakotwienie: z.number().nonnegative().optional(),
   /** Obliczeniowa siła, którą kotwa trzyma belkę przy podporze, gdy ta chce się unieść, kN. Brak = podpora tylko podpiera. */

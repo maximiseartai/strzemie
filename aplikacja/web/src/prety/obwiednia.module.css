@@ -1,0 +1,61 @@
+/* Te same kolory i kreski co na Wykresach: moment ciągły, nośność przerywana, czerwone tylko to, czego brakuje. */
+.obwiednia .wypelnienie {
+  fill: color-mix(in oklab, var(--dane-1) 50%, transparent);
+}
+.zero {
+  stroke: color-mix(in oklab, var(--tekst) 50%, var(--tlo));
+}
+.moment {
+  stroke: var(--dane-3);
+  stroke-width: 2;
+}
+.przesunieta {
+  stroke: color-mix(in oklab, var(--dane-3) 50%, var(--tlo));
+}
+.nosnosc {
+  stroke: var(--tekst);
+  stroke-width: 1.5;
+  stroke-dasharray: 6 4;
+}
+.obwiednia .brak {
+  fill: color-mix(in oklab, var(--zle) 50%, transparent);
+  stroke: var(--zle);
+}
+.obwiednia text {
+  stroke: var(--tlo);
+  stroke-width: 4px;
+  stroke-linejoin: round;
+  paint-order: stroke;
+}
+.wOsi {
+  stroke: var(--dane-3);
+  stroke-dasharray: 3 3;
+}
+.poziom,
+.szczyt,
+.brakuje {
+  text-anchor: middle;
+}
+.poziom {
+  font-weight: 600;
+}
+.obwiednia .poziom tspan {
+  fill: var(--tekst-2);
+  font-weight: 400;
+}
+.obwiednia .szczyt {
+  fill: var(--dane-3);
+  font-weight: 600;
+}
+.obwiednia .brakuje {
+  fill: var(--zle);
+  font-weight: 600;
+}
+.punkt circle {
+  fill: var(--tlo);
+  stroke: var(--dane-3);
+  stroke-width: 1.5;
+}
+.punkt[data-wskazany] circle {
+  fill: var(--dane-3);
+}

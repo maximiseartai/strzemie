@@ -8,10 +8,11 @@
 import { pracujacy, type Model } from '../model.ts';
 import { minOdstepPretow, najwiekszeStrzemie, poleKola } from '../przekroj/prety.ts';
 import { calaSzerokosc } from '../przekroj/wspolpraca.ts';
+import { niosace, zamocowana } from '../podpory.ts';
 import type { Analiza, Krok } from '../wyniki.ts';
 import { minimumPodluzne, srednicaStrony } from './konstrukcja.ts';
 import { wSytuacji } from './sytuacje.ts';
-import { fcd, fyd, opiszZwezenie, pl, polePretow, przeciwna, tex, texKrotko as t, type Strona } from './wspolne.ts';
+import { fcd, fyd, opiszZwezenie, pl, polePretow, przeciwna, skladPretow, tex, texKrotko as t, type Sklad, type Strona } from './wspolne.ts';
 
 export interface Wymiarowanie {
   /** Strona rozciągana, na którą idą pręty, i miejsce największego momentu, m. */
@@ -32,8 +33,9 @@ export interface Wymiarowanie {
   prety: { liczba: number; srednica: number; As: number; warstwy: number } | null;
   /** Dobrane pręty ściskane. null = nie są potrzebne. */
   pretySciskane: { liczba: number; srednica: number; As: number } | null;
-  /** Pręty, które belka ma w tym miejscu po stronie rozciąganej, mm². */
+  /** Pręty, które belka ma w tym miejscu po stronie rozciąganej: ich pole, mm², i skład. */
   AsWBelce: number;
+  skladWBelce: Sklad;
   /** Litery, które wchodzą do wzorów wprost z projektu, z normy albo z tabeli materiałów. */
   dane: DanaWymiarowania[];
   kroki: Krok[];
@@ -60,14 +62,43 @@ const NAJWIECEJ_WARSTW = 3;
 /** Moment mniejszy niż ta część największego to zaokrąglenie, a nie strona do zbrojenia. */
 const PROG = 1e-3;
 
-/** null = po tej stronie nic nie jest rozciągane, wzory nie pasują do belki albo jest za niska, żeby zmieścić pręty z otuliną. */
-export function wymiarujZginanie(belka: Model, { sgn, sprawdzenia }: Pick<Analiza, 'sgn' | 'sprawdzenia'>, strona: Strona): Wymiarowanie | null {
+/** Przęsło albo podpora: miejsce, w którym na zajęciach dobiera się pręty osobno. */
+export interface MiejsceWymiarowania {
+  nazwa: string;
+  rodzaj: 'przeslo' | 'podpora';
+  strona: Strona;
+  /** Odcinek, na którym szukamy największego momentu, m. */
+  od: number;
+  do: number;
+}
+
+/** Od lewej: dół każdego przęsła między podporami i góra nad każdą podporą, w której belka się zgina. */
+export function miejscaWymiarowania({ projekt: { belka }, strefyPodpor }: Model): MiejsceWymiarowania[] {
+  const podpory = [...belka.podpory].sort((a, b) => a.x - b.x).filter((p) => niosace([p]).length > 0 || zamocowana(p));
+  const nad = (p: (typeof podpory)[number]): MiejsceWymiarowania => {
+    const s = strefyPodpor.find((q) => q.id === p.id);
+    return { nazwa: `Podpora ${p.id}`, rodzaj: 'podpora', strona: 'gora', od: s?.od ?? p.x, do: s?.do ?? p.x };
+  };
+  return podpory.flatMap((p, i): MiejsceWymiarowania[] => {
+    const nastepna = podpory[i + 1];
+    return [nad(p), ...(nastepna ? [{ nazwa: `Przęsło ${i + 1}`, rodzaj: 'przeslo', strona: 'dol', od: p.x, do: nastepna.x } as const] : [])];
+  });
+}
+
+/**
+ * null = po tej stronie nic nie jest rozciągane, wzory nie pasują do belki albo jest za niska, żeby zmieścić pręty z otuliną.
+ * @param odcinek część belki, w której szukamy największego momentu. Brak = cała.
+ */
+export function wymiarujZginanie(
+  belka: Model, { sgn, sprawdzenia }: Pick<Analiza, 'sgn' | 'sprawdzenia'>, strona: Strona, odcinek: { od: number; do: number } = { od: 0, do: Infinity },
+): Wymiarowanie | null {
   if (bezWymiarowania(belka)) return null;
   const M = (s: Strona) => (s === 'dol' ? sgn.Mmax : sgn.Mmin.map((v) => -v));
   const momenty = M(strona);
-  const i = momenty.reduce((naj, v, k) => (v > momenty[naj]! * (1 + 1e-9) ? k : naj), 0);
+  const wOdcinku = (k: number) => belka.x[k]! >= odcinek.od - 1e-9 && belka.x[k]! <= odcinek.do + 1e-9;
+  const i = momenty.reduce((naj, v, k) => (wOdcinku(k) && (naj < 0 || v > momenty[naj]! * (1 + 1e-9)) ? k : naj), -1);
   const MEd = momenty[i]!;
-  if (MEd <= PROG * Math.max(1, ...M(przeciwna(strona)))) return null;
+  if (MEd <= PROG * Math.max(1, ...momenty, ...M(przeciwna(strona)))) return null;
 
   const model = wSytuacji(belka, sprawdzenia.find((s) => s.id === 'zginanie')?.sytuacja ?? 'trwala');
   const { beton, stal, projekt: { przekroj, zbrojenie, materialy } } = model;
@@ -224,7 +255,7 @@ export function wymiarujZginanie(belka: Model, { sgn, sprawdzenia }: Pick<Analiz
   ];
   return {
     dane, pretySciskane, strona, x: model.x[i]!, MEd, muEff: mu, xiEff: xi, xiEffLim: xiLim, zetaEff: podwojne ? 1 - xiLim / 2 : zeta,
-    As1: r.As1, As2: r.As2, AsMin, prety, AsWBelce: polePretow(model, sekcja, strona), kroki,
+    As1: r.As1, As2: r.As2, AsMin, prety, AsWBelce: polePretow(model, sekcja, strona), skladWBelce: skladPretow(model, sekcja, strona), kroki,
   };
 }
 

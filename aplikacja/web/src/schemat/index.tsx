@@ -123,7 +123,7 @@ export default function Schemat() {
       else if (e.key === 'Home') przesun(zakres.min);
       else if (e.key === 'End') przesun(zakres.max);
       else if (e.key === 'Enter' && cel.co === 'obciazenie') ustawEdycje({ id: cel.id, ktora: ktoraDlaCelu(p, cel) });
-      else if ((e.key === 'Delete' || e.key === 'Backspace') && cel.co !== 'granica') {
+      else if ((e.key === 'Delete' || e.key === 'Backspace') && cel.co !== 'granica' && cel.co !== 'pret') {
         usun((stary) => (cel.co === 'obciazenie' ? usunObciazenie(stary, cel.id) : usunZBelki(stary, cel)));
       } else return;
       e.preventDefault();

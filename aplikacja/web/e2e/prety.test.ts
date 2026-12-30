@@ -7,7 +7,7 @@ import { dane, doDruku, expect, otworzGrupe, otworzSzczegoly, test } from './zap
 test('wykaz stali ma masę z silnika, a pobrany DXF to jego rysunek', async ({ page }) => {
   const wykaz = wykazStali(STARTOWA, policz(STARTOWA));
   await page.goto('/');
-  await doDruku(page, 'Pręty na budowę');
+  await doDruku(page, 'Rozrysowanie prętów');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(`${pl(wykaz.masa, 0)} kg stali`);
   const wiersze = page.getByRole('table', { name: 'Wykaz stali' }).getByRole('row');
   await expect(wiersze).toHaveCount(wykaz.pozycje.length + 1);
@@ -22,12 +22,12 @@ test('wykaz stali ma masę z silnika, a pobrany DXF to jego rysunek', async ({ p
 test('wydruk prętów ma tyle kartek, ile podgląd, w wybranym formacie', async ({ page, browserName }) => {
   test.skip(browserName !== 'chromium', 'Plik PDF potrafi zapisać tylko Chromium.');
   await page.goto('/');
-  await doDruku(page, 'Pręty na budowę');
+  await doDruku(page, 'Rozrysowanie prętów');
   await page.getByRole('button', { name: 'Drukuj rysunek' }).click();
-  const okno = page.getByRole('dialog', { name: 'Pręty na budowę' });
-  for (const [format, kartka] of [['A4', { szerokosc: 297, wysokosc: 210 }], ['A3', { szerokosc: 420, wysokosc: 297 }]] as const) {
+  const okno = page.getByRole('dialog', { name: 'Rozrysowanie prętów' });
+  for (const [format, kartka] of [['A4', { szerokosc: 297, wysokosc: 210 }], ['A3', { szerokosc: 420, wysokosc: 297 }], ['A2', { szerokosc: 594, wysokosc: 420 }], ['A1', { szerokosc: 841, wysokosc: 594 }]] as const) {
     await okno.getByRole('button', { name: format }).click();
-    await expect(okno.getByRole('article').first()).toContainText('wymiary w mm');
+    await expect(okno.getByRole('article').first()).toContainText(/wymiary w mm/i);
     expect(await kartki(page)).toEqual(Array.from({ length: await okno.getByRole('article').count() }, () => kartka));
   }
 });
@@ -43,11 +43,11 @@ test('belka bez prętów mówi, czego brakuje, i prowadzi do zbrojenia, a normę
     await dane(page).getByRole('list').last().getByRole('button', { name: /–/ }).first().click();
     await dane(page).getByRole('button', { name: /^Usuń/ }).click();
   }
-  await doDruku(page, 'Pręty na budowę');
+  await doDruku(page, 'Rozrysowanie prętów');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Ta belka nie ma prętów');
   await otworzSzczegoly(page, 'Norma');
   await expect(page.getByRole('combobox', { name: 'Pokazuj obciążenia' })).toBeVisible();
-  await doDruku(page, 'Pręty na budowę');
+  await doDruku(page, 'Rozrysowanie prętów');
   await page.getByRole('button', { name: 'Dodaj: Pręty' }).click();
   await expect(dane(page).getByRole('button', { name: 'Dodaj: Pręty' })).toBeVisible();
 });

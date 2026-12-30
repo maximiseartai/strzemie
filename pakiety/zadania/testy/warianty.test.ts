@@ -68,7 +68,8 @@ describe('klucz zgadza się z rachunkiem na kartce', () => {
       const { L, s, g, p, h, beton } = parametry as Record<'L' | 's' | 'g' | 'p' | 'h', number> & { beton: keyof typeof fcd };
       const G = g * s + 0.25 * (h / 1000) * 25;
       const q = Math.max(1.35 * G + 1.5 * 0.7 * p * s, 0.85 * 1.35 * G + 1.5 * p * s);
-      const M = (q * L * L) / 8;
+      // Belka leży na podporze szerokiej na 250 mm, więc szczyt momentu maleje o F·t/8, a F = 1,25qL, 5.3.2.2(4).
+      const M = (q * L * L) / 8 - (1.25 * q * L * 0.25) / 8;
       zgodne(wyniki.M_Ed_podpora, M);
       zgodne(wyniki.V_Ed, (5 * q * L) / 8);
       const mi = (wyniki.M_Ed_podpora! * 1e6) / (fcd[beton] * 250 * wyniki.d_podpora! ** 2);

@@ -114,7 +114,8 @@ function Popraw({ s, projekt, analiza, wariant }: { s: Sprawdzenie; projekt: Pro
 /** Zmiany zrobione w zakładce Norma widać przy odpowiedzi, bo zmieniają jej sens albo to, co pokazują rysunki. */
 function Zastrzezenie({ uwagi }: { uwagi: readonly Uwaga[] }) {
   const zmienione = useProjekt((s) => zmienioneParametry(s.projekt.parametry).length);
-  const stan = useWidok((s) => s.stan);
+  // Na Wykresach mówi o tym przełącznik przy tytule.
+  const stan = useWidok((s) => (s.strona === 'belka' && s.widok === 'wykresy' && s.stan === 'sgn' ? 'teraz' : s.stan));
   const doSprawdzenia = uwagi.some((u) => u.poziom !== 'informacja' && grupaPola(u.pole) === 'zalozenia');
   const teksty = [
     doSprawdzenia ? 'Sprawdź założenia' : zmienione > 0 ? `Przy ${zmienione} ${odmiana(zmienione, 'zmienionym założeniu', 'zmienionych założeniach', 'zmienionych założeniach')}` : '',

@@ -117,18 +117,29 @@ describe('wykaz stali', () => {
     const w = wykazStali(p);
     const kawalki = w.prety.filter((q) => q.indeksGrupy === 0 && q.z === w.prety[0]!.z).sort((a, b) => a.odX - b.odX);
     expect(kawalki.length).toBeGreaterThan(1);
-    // l_0 = 1,5·α_2·(20/4)·434,78/3,041 = 1072·α_2 mm, a α_2 mieści się między 0,7 a 1.
-    kawalki.slice(1).forEach((k, i) => {
-      const zaklad = (kawalki[i]!.doX - k.odX) * 1000;
-      expect(zaklad).toBeGreaterThan(0.7 * 1072);
-      expect(zaklad).toBeLessThan(1072 + 10);
-    });
+    // Przy pełnym naprężeniu l_0 = 1,5·α_2·(20/4)·434,78/3,041 = 1072·α_2 mm. Zakład leży tam, gdzie dół jest prawie nierozciągany, więc
+    // zostaje najmniejsza długość, 15φ = 300 mm.
+    kawalki.slice(1).forEach((k, i) => expect((kawalki[i]!.doX - k.odX) * 1000).toBeCloseTo(300, 6));
     for (const k of kawalki) expect(k.doX - k.odX).toBeLessThanOrEqual(12 + 1e-9);
     expect([kawalki[0]!.odX, kawalki.at(-1)!.doX]).toEqual([-0.1, 20.1]);
     // Zakład leży tam, gdzie każe go położyć uwaga z obliczeń.
     const uwaga = policz(p).analiza.uwagi.find((u) => u.pole === 'zbrojenie.prety.0' && u.tresc.includes('zakład'))!.tresc;
     const srodek = (kawalki[0]!.doX + kawalki[1]!.odX) / 2;
     expect(uwaga).toContain(`x = ${srodek.toFixed(2).replace('.', ',')}`);
+  });
+
+  it('zakład w miejscu, gdzie pręt pracuje, jest dłuższy: tyle razy, ile wynosi jego naprężenie', () => {
+    // Belka swobodna 14 m: każdy zakład wypada tam, gdzie moment jest duży.
+    const p = swobodna(14, [liniowe('g', 'G', 6, 0, 14)]);
+    const { analiza } = policz(p);
+    const [a, b] = wykazStali(p).prety.filter((q, _, t) => q.indeksGrupy === 0 && q.z === t[0]!.z).sort((q, r) => q.odX - r.odX);
+    const zaklad = (a!.doX - b!.odX) * 1000;
+    const w = Math.max(...analiza.x.map((x, i) => (Math.abs(x - (a!.doX + b!.odX) / 2) <= 0.536 ? analiza.sgnPrzesunieta.Mmax[i]! / analiza.nosnosci.MRdDol[i]! : 0)));
+    expect(w).toBeGreaterThan(0.3);
+    expect(w).toBeLessThan(0.95);
+    // α_2 ≤ 1, więc zakład nie jest dłuższy niż 1072 mm razy naprężenie, w górę do centymetra, i nie krótszy niż 0,7 tego.
+    expect(zaklad).toBeLessThanOrEqual(1072 * w + 10);
+    expect(zaklad).toBeGreaterThanOrEqual(Math.max(300, 0.7 * 1072 * w));
   });
 
   it('cztery ramiona to dwie pętle, a trzy to pętla i spinka', () => {

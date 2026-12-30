@@ -124,6 +124,16 @@ export const polozeniePreta = (model: Model, pret: PretWPrzekroju): GrupaPretow[
 export const polePretow = (model: Model, sekcja: Sekcja, polozenie: GrupaPretow['polozenie']): number =>
   sekcja.prety.reduce((s, p) => (polozeniePreta(model, p) === polozenie ? s + p.As : s), 0);
 
+/** Pręty jednej strony, na przykład 2⌀20 i 1⌀16. */
+export type Sklad = { liczba: number; srednica: number }[];
+
+/** Od najgrubszych, z grupami o tej samej średnicy razem. */
+export function skladPretow(model: Model, sekcja: Sekcja, polozenie: GrupaPretow['polozenie']): Sklad {
+  const ile = new Map<number, number>();
+  for (const p of sekcja.prety) if (polozeniePreta(model, p) === polozenie) ile.set(p.srednica, (ile.get(p.srednica) ?? 0) + 1);
+  return [...ile].map(([srednica, liczba]) => ({ liczba, srednica })).sort((a, b) => b.srednica - a.srednica);
+}
+
 /**
  * Wysokość użyteczna: od krawędzi ściskanej do środka ciężkości głównych prętów strony rozciąganej, mm.
  * Pręty boczne pracują przy zginaniu, ale nie są pasem kratownicy, więc tu ich nie wliczamy. Bez prętów po tej stronie 0.

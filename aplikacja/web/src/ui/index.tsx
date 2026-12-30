@@ -80,7 +80,8 @@ export const Pusto = ({ children, przyciski }: { children: ReactNode; przyciski?
 interface PropsSegmentow<T extends string> {
   nazwa: string;
   wartosc: T;
-  opcje: readonly { wartosc: T; etykieta: ReactNode }[];
+  /** `dymek` mówi więcej niż etykieta. */
+  opcje: readonly { wartosc: T; etykieta: ReactNode; dymek?: string }[];
   onZmiana: (wartosc: T) => void;
 }
 
@@ -96,7 +97,10 @@ export function Segmenty<T extends string>({ nazwa, wartosc, opcje, onZmiana }: 
         if (nowa !== undefined) onZmiana(nowa);
       }}
     >
-      {opcje.map((o) => <Toggle key={o.wartosc} value={o.wartosc} className={css.segment}>{o.etykieta}</Toggle>)}
+      {opcje.map((o) => {
+        const segment = <Toggle key={o.wartosc} value={o.wartosc} className={css.segment}>{o.etykieta}</Toggle>;
+        return o.dymek ? <Dymek key={o.wartosc} tresc={o.dymek}>{segment}</Dymek> : segment;
+      })}
     </ToggleGroup>
   );
 }

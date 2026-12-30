@@ -61,7 +61,7 @@ test('wymiarowanie od momentu do prętów, a przy innym kształcie jedno zdanie 
   // C30/37 z γ_C = 1,4, d = 457 mm, stal 500 MPa.
   const As = (ksi * 300 * 457 * (30 / 1.4)) / (500 / 1.15) / 100;
   expect(await liczba('Potrzebne pręty rozciągane')).toBeCloseTo(As, 1);
-  await expect(page.getByText(`Wystarczy ${Math.ceil(As / Math.PI)} ⌀ 20`)).toBeVisible();
+  await expect(page.getByText(`Wystarczy ${Math.ceil(As / Math.PI)}⌀20`)).toBeVisible();
   await otworzWidok(page, '3D');
   await otworzGrupe(page, 'Kształt');
   await dane(page).getByRole('button', { name: 'Trapezowy' }).click();
