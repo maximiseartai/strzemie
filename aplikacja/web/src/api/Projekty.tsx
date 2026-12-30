@@ -46,7 +46,7 @@ function Kopia({ onKoniec }: { onKoniec: () => void }) {
   const zapisz = async (e: FormEvent) => {
     e.preventDefault();
     if (nazwa.trim() === '') return;
-    await zapiszJako(nazwa.trim());
+    if (!await zapiszJako(nazwa.trim())) return;
     void odswiezListe();
     onKoniec();
   };

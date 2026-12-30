@@ -153,10 +153,14 @@ export const zapisz = (): Promise<void> => wKolejce(async () => {
 });
 
 /** Zapisuje kopię pod nową nazwą i na niej pracujemy dalej. */
-export const zapiszJako = (nazwa: string): Promise<void> => wKolejce(async () => {
+export const zapiszJako = (nazwa: string): Promise<boolean> => wKolejce(async () => {
   const s = useProjekt.getState();
   const projekt = nazwa === s.projekt.nazwa ? s.projekt : { ...s.projekt, nazwa };
-  if (await wyslij(projekt, null) && useProjekt.getState().sesja === s.sesja) useProjekt.setState({ projekt });
+  const zapisany = await wyslij(projekt, null);
+  if (zapisany && useProjekt.getState().sesja === s.sesja) useProjekt.setState({ projekt });
+  // O kopię użytkownik prosi sam, więc brak serwera nie może przejść bez słowa tak jak przy zapisie w tle.
+  if (useZapis.getState().brakSerwera) powiadom({ tytul: 'Nie zapisano kopii', opis: 'Serwer nie odpowiada. Możesz zapisać belkę do pliku.' });
+  return zapisany;
 });
 
 async function wyslij(projekt: Projekt, zrodlo: Zrodlo | null): Promise<boolean> {

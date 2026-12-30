@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { nowyProjekt, type Projekt } from '@strzemie/silnik';
-import { nowaBelka, usunZListy, useZapis, zapisz } from '../src/api/zapis.ts';
+import * as powiadomienia from '../src/api/powiadomienia.tsx';
+import { nowaBelka, usunZListy, useZapis, zapisz, zapiszJako } from '../src/api/zapis.ts';
 import { otworzProjekt, useProjekt, zakonczGest, zmienProjekt } from '../src/stan/projekt.ts';
 
 interface Wpis { id: string; rewizja: number; projekt: Projekt }
@@ -89,4 +90,16 @@ it('usunięta otwarta belka nie wraca przy następnym zapisie', async () => {
   await zapisz();
   expect(baza.size).toBe(0);
   expect(useProjekt.getState().zrodlo).toBeNull();
+});
+
+it('kopia bez serwera nie powstaje, mówi o tym i zostawia otwartą belkę bez zmian', async () => {
+  const powiadom = vi.spyOn(powiadomienia, 'powiadom');
+  zmien('Belka');
+  vi.stubGlobal('fetch', () => Promise.reject(new TypeError('brak sieci')));
+  expect(await zapiszJako('Belka (kopia)')).toBe(false);
+  expect(powiadom).toHaveBeenCalledWith(expect.objectContaining({ tytul: 'Nie zapisano kopii' }));
+  expect(useProjekt.getState().projekt.nazwa).toBe('Belka');
+  vi.stubGlobal('fetch', serwer);
+  expect(await zapiszJako('Belka (kopia)')).toBe(true);
+  expect([...baza.values()].map((w) => w.projekt.nazwa)).toEqual(['Belka (kopia)']);
 });
