@@ -1,14 +1,15 @@
 /** Zdania i zestawienia notki. Zależą tylko od projektu i jego analizy. */
-import { TABELA_ODDZIALYWAN, type Analiza, type Projekt, type Sprawdzenie } from '@strzemie/silnik';
+import { DOMYSLNE, TABELA_ODDZIALYWAN, type Analiza, type Projekt, type Sprawdzenie } from '@strzemie/silnik';
+import { dlugoscZaLicem } from '../dane/opisy.ts';
 import { liczba, wykorzystanie, zapis, zJednostka } from '../format.ts';
+import type { Zapas } from '../obliczenia/zapas.ts';
+import { gdzie, przyczyna } from '../powloka/dzialania.ts';
+import { nazwaPytania, odpowiedz, opisZapasu, podwazaReszte, przekroczone, warunkiBelki } from '../powloka/werdykt.ts';
 import { ekstremum } from '../wykresy/serie.ts';
 
 const dotyczy = (s: Sprawdzenie): boolean => s.status !== 'nieDotyczy';
 const naj = (a: Sprawdzenie, b: Sprawdzenie): Sprawdzenie => (b.wytezenie > a.wytezenie ? b : a);
 const zMalej = (t: string): string => t.charAt(0).toLowerCase() + t.slice(1);
-/** Twarde spacje, bo „x = 0,85 m” nie może się przełamać. */
-const gdzie = (x: number | null): string => (x === null ? '' : ` w\u00a0x\u00a0=\u00a0${zJednostka(x, 'polozenie')}`);
-const WAGA: Record<Sprawdzenie['grupa'], number> = { nosnosc: 0, uzytkowalnosc: 1, konstrukcja: 2 };
 
 function wymien(pozycje: readonly string[], ile: number): string {
   const widoczne = pozycje.slice(0, ile);
@@ -16,47 +17,72 @@ function wymien(pozycje: readonly string[], ile: number): string {
   return widoczne.length < 2 ? widoczne.join('') : `${widoczne.slice(0, -1).join(', ')} i ${widoczne.at(-1)}`;
 }
 
-/** Jedno zdanie dla osoby, która przeczyta tylko pierwszą stronę. */
-export function wniosek({ sprawdzenia, zapas }: Pick<Analiza, 'sprawdzenia' | 'zapas'>): string {
+/** Wniosek dla osoby, która przeczyta tylko pierwszą stronę. Zaczyna się tymi samymi słowami co odpowiedź na ekranie. */
+export function wniosek(sprawdzenia: readonly Sprawdzenie[], zapas: Zapas, projekt: Projekt): string {
   const liczone = sprawdzenia.filter(dotyczy);
-  const opis = (s: Sprawdzenie) => `${zMalej(s.nazwa)}${Number.isFinite(s.wytezenie) ? ` ${wykorzystanie(s.wytezenie)}` : ''}${gdzie(s.x)}`;
-  // Niewystarczająca nośność jest ważniejsza niż każdy inny warunek, nawet mocniej przekroczony.
-  const wgStatusu = (status: Sprawdzenie['status']) =>
-    liczone.filter((s) => s.status === status).sort((a, b) => WAGA[a.grupa] - WAGA[b.grupa] || b.wytezenie - a.wytezenie);
-  const zle = wgStatusu('przekroczone');
-  if (zle.length > 0) return `Belka nie spełnia ${zle.length} z ${liczone.length} sprawdzanych warunków: ${wymien(zle.map(opis), 3)}.`;
-  if (!Number.isFinite(zapas.mnoznik)) return 'Belka spełnia wszystkie sprawdzane warunki, a obecne obciążenia nie wyczerpią jej nośności.';
-  const przyczyna = sprawdzenia.find((s) => s.id === zapas.przyczyna)?.nazwa ?? zapas.przyczyna;
-  const blisko = wgStatusu('blisko');
-  const naGranicy = blisko.length > 0 ? ` (na granicy: ${wymien(blisko.map((s) => zMalej(s.nazwa)), 3)})` : '';
-  return `Belka spełnia wszystkie sprawdzane warunki${naGranicy}, a nośność wyczerpie się, gdy obciążenia obliczeniowe wzrosną ${zapis(zapas.mnoznik, 2)} raza: ${zMalej(przyczyna)}${gdzie(zapas.x)}.`;
-}
-
-export interface WierszSkrotu {
-  s: Sprawdzenie;
-  /** Ile warunków tego rodzaju ma belka, na przykład ugięć osobno w każdym przęśle. Wiersz pokazuje najgorszy. */
-  ile: number;
+  const { zdanie, przekroczony } = odpowiedz({ sprawdzenia, zapas });
+  if (przekroczony && podwazaReszte(przekroczony)) return `${zdanie}. ${przyczyna(przekroczony, projekt)}.`;
+  if (przekroczony) {
+    const zle = przekroczone(sprawdzenia);
+    // Kilka przęseł z tym samym kłopotem to jedna pozycja, z najgorszego miejsca.
+    const nazwy = new Map(zle.toReversed().map((s) => [nazwaPytania(s), s]));
+    const opis = ([nazwa, s]: [string, Sprawdzenie]) =>
+      [zMalej(nazwa).replace(/ nad podporą$/, ''), Number.isFinite(s.wytezenie) ? wykorzystanie(s.wytezenie) : '', gdzie(s.x, projekt)].filter(Boolean).join(' ');
+    return `${zdanie}. Nie spełnia ${zle.length} z ${liczone.length} warunków: ${wymien([...nazwy].toReversed().map(opis), 3)}.`;
+  }
+  const blisko = liczone.filter((s) => s.status === 'blisko').sort((a, b) => b.wytezenie - a.wytezenie);
+  const naGranicy = blisko.length > 0 ? `, na granicy: ${wymien([...new Set(blisko.map((s) => zMalej(nazwaPytania(s))))], 3)}` : '';
+  const oZapasie = opisZapasu(zapas, projekt, sprawdzenia);
+  return `Belka spełnia wszystkie sprawdzane warunki${naGranicy}. ${oZapasie ?? 'Obecne obciążenia nie wyczerpią jej nośności.'}`;
 }
 
 export interface Skrot {
-  wiersze: WierszSkrotu[];
+  wiersze: ReturnType<typeof warunkiBelki>;
   /** Zasady konstrukcyjne mają na pierwszej stronie jeden wspólny wiersz, a przekroczone także własny. */
   konstrukcja: { spelnione: number; wszystkie: number };
   /** Czy skrót coś pomija, więc notka potrzebuje pełnej tabeli. */
   niepelny: boolean;
 }
 
-/** Warunki na pierwszą stronę. Nośność jest w całości, także gdy nie dotyczy, żeby brak skręcania był widoczny. */
+/** Warunki na pierwszą stronę, te same co na ekranie. */
 export function skrotWarunkow(sprawdzenia: readonly Sprawdzenie[]): Skrot {
   const konstrukcyjne = sprawdzenia.filter((s) => s.grupa === 'konstrukcja' && dotyczy(s));
-  const przekroczone = konstrukcyjne.filter((s) => s.status === 'przekroczone');
-  const pokazywane = sprawdzenia.filter((s) => s.grupa === 'nosnosc' || (s.grupa === 'uzytkowalnosc' && dotyczy(s)));
-  const wiersze = [...Map.groupBy(pokazywane, (s) => s.nazwa.split(',')[0]!).values()].map((grupa) => ({ s: grupa.reduce(naj), ile: grupa.length }));
+  const wiersze = warunkiBelki(sprawdzenia);
   return {
-    wiersze: [...wiersze, ...przekroczone.map((s) => ({ s, ile: 1 }))],
-    konstrukcja: { spelnione: konstrukcyjne.length - przekroczone.length, wszystkie: konstrukcyjne.length },
+    wiersze,
+    konstrukcja: { spelnione: konstrukcyjne.filter((s) => s.status !== 'przekroczone').length, wszystkie: konstrukcyjne.length },
     niepelny: wiersze.length < sprawdzenia.length,
   };
+}
+
+export interface DanaPrzyjeta {
+  nazwa: string;
+  wartosc: string;
+  /** Fałsz = projekt jej nie podaje i program przyjął ją sam. */
+  podana: boolean;
+}
+
+/** Dane, których projekt może nie mieć. Notka mówi, które z nich są czyjąś decyzją, a które założeniem programu. */
+export function danePrzyjete({ belka, srodowisko, materialy, zbrojenie, przekroj }: Projekt): DanaPrzyjeta[] {
+  const mm = (v: number) => zJednostka(v, 'wymiar');
+  const L = belka.dlugosc;
+  const podpory = [...belka.podpory].sort((a, b) => a.x - b.x);
+  const katowaZeStropem = przekroj.ksztalt === 'katowy' && przekroj.usztywniony;
+  const przyrost = belka.przyrostGraniczny === undefined ? DOMYSLNE.przyrostGraniczny : belka.przyrostGraniczny;
+  return [
+    { nazwa: 'Klasa cementu', wartosc: materialy.cement ?? DOMYSLNE.cement, podana: materialy.cement !== undefined },
+    { nazwa: 'Mróz i agresja chemiczna', wartosc: srodowisko.ekspozycjaDodatkowa?.join(', ') || 'nie ma', podana: srodowisko.ekspozycjaDodatkowa !== undefined },
+    { nazwa: 'Okres użytkowania', wartosc: `${srodowisko.okresUzytkowania ?? DOMYSLNE.okresUzytkowania} lat`, podana: srodowisko.okresUzytkowania !== undefined },
+    { nazwa: 'Odchyłka otuliny na budowie', wartosc: mm(zbrojenie.odchylkaOtuliny ?? DOMYSLNE.odchylkaOtuliny), podana: zbrojenie.odchylkaOtuliny !== undefined },
+    { nazwa: 'Podparcie belki z boku', wartosc: katowaZeStropem || belka.stezonaZBoku ? 'na całej długości' : 'tylko w podporach', podana: katowaZeStropem || belka.stezonaZBoku !== undefined },
+    { nazwa: 'Ugięcie po wykonaniu ścianek', wartosc: przyrost === null ? 'bez ograniczenia, ścianek nie będzie' : `do L/${przyrost}`, podana: belka.przyrostGraniczny !== undefined },
+    { nazwa: 'Strzałka odwrotna szalunku', wartosc: mm(belka.strzalkaOdwrotna ?? DOMYSLNE.strzalkaOdwrotna), podana: belka.strzalkaOdwrotna !== undefined },
+    ...podpory.flatMap((p): DanaPrzyjeta[] => [
+      ...(Math.min(p.x, L - p.x) <= p.szerokosc / 2000
+        ? [{ nazwa: `Pręty za licem podpory ${p.id}`, wartosc: mm(dlugoscZaLicem(p, zbrojenie.otulina)), podana: p.zakotwienie !== undefined }] : []),
+      ...(p.rodzaj === 'przegubowa' && p.kotwa ? [{ nazwa: `Kotwa na podporze ${p.id}`, wartosc: zJednostka(p.kotwa, 'sila'), podana: true }] : []),
+    ]),
+  ];
 }
 
 /** Warunki, które decydują o belce: najbardziej wykorzystany w nośności i w użytkowalności oraz każdy przekroczony. */

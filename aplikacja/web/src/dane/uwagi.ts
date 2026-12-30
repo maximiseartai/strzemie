@@ -5,11 +5,11 @@ import type { IdGrupy, Zaznaczenie } from '../stan/widok.ts';
 const ELEMENT = /^(belka\.podpory|zbrojenie\.prety|zbrojenie\.strzemiona|obciazenia)\.(\d+)/;
 
 const POLA = new Set([
-  'belka.dlugosc',
-  'przekroj.b', 'przekroj.bw', 'przekroj.h', 'przekroj.bf', 'przekroj.hf',
-  'materialy.beton', 'materialy.stalPodluzna', 'materialy.stalStrzemion', 'materialy.kruszywo', 'materialy.ciezar',
-  'srodowisko.ekspozycja', 'srodowisko.wilgotnosc', 'srodowisko.wiekObciazenia',
-  'zbrojenie.otulina', 'ciezarWlasny',
+  'belka.dlugosc', 'belka.stezonaZBoku', 'belka.strzalkaOdwrotna', 'belka.przyrostGraniczny',
+  ...['b', 'bw', 'h', 'bf', 'hf', 'bg', 'hg', 'bd', 'hd', 'skosG', 'skosD', 'tw', 'tg', 'td', 'wspornik', 'usztywniony'].map((w) => `przekroj.${w}`),
+  'materialy.beton', 'materialy.stalPodluzna', 'materialy.stalStrzemion', 'materialy.kruszywo', 'materialy.ciezar', 'materialy.cement',
+  'srodowisko.ekspozycja', 'srodowisko.wilgotnosc', 'srodowisko.wiekObciazenia', 'srodowisko.okresUzytkowania',
+  'zbrojenie.otulina', 'zbrojenie.odchylkaOtuliny', 'zbrojenie.polki', 'ciezarWlasny',
 ]);
 
 const GRUPA_POLA: Record<string, IdGrupy> = {
@@ -17,7 +17,8 @@ const GRUPA_POLA: Record<string, IdGrupy> = {
   obciazenia: 'obciazenia', ciezarWlasny: 'obciazenia', parametry: 'zalozenia',
 };
 
-export const grupaPola = (pole: string): IdGrupy | null => GRUPA_POLA[pole.split('.')[0]!] ?? null;
+/** Pręty półek podaje się przy kształcie, bo tylko od niego zależy, czy półka jest. */
+export const grupaPola = (pole: string): IdGrupy | null => (pole.startsWith('zbrojenie.polki') ? 'przekroj' : GRUPA_POLA[pole.split('.')[0]!] ?? null);
 
 /** Najbliższe miejsce, w którym panel pokazuje uwagę: element listy, pole, `grupa:…` albo pusty napis dla całej belki. */
 export function miejsceUwagi(pole: string): string {

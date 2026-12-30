@@ -1,4 +1,4 @@
-/** Zapis liczb, których jednostka przychodzi z silnika jako tekst. */
+/** Zapis liczb i zdań, które przychodzą z silnika jako zwykły tekst. */
 import { liczba, zapis, type Wielkosc } from '../format.ts';
 
 const WIELKOSC_JEDNOSTKI: Record<string, Wielkosc> = {
@@ -32,4 +32,25 @@ export const zapiszWynik = (wynik: number, jednostka: string): string =>
 export function relacja(wartosc: number, granica: number, warunek: 'max' | 'min'): string {
   if (warunek === 'max') return wartosc <= granica ? '≤' : '>';
   return wartosc >= granica ? '≥' : '<';
+}
+
+const JEDNOSTKA = String.raw`(?:mm²|cm²|mm|cm|kNm|kN/m|kN|MPa|m)(?![\p{L}²])`;
+
+/** Średnica dostaje swój znak, a liczba nie rozstaje się z jednostką na końcu wiersza. */
+export const zapiszTekst = (tekst: string): string => tekst
+  .replace(/\bfi (?=\d)/g, '⌀')
+  .replace(/(?<=\p{L}) = (?=[\d\u2212-])/gu, '\u00a0=\u00a0')
+  .replace(new RegExp(String.raw`(?<=\d) (?=${JEDNOSTKA})`, 'gu'), '\u202f');
+
+/** Symbole z indeksem, które silnik zapisuje podkreśleniem: a_l, f_ck, h_c,ef. */
+export function rozbijTekst(tekst: string): { tekst: string; indeks?: string }[] {
+  const wynik: { tekst: string; indeks?: string }[] = [];
+  let od = 0;
+  const calosc = zapiszTekst(tekst);
+  for (const m of calosc.matchAll(/_((?:[A-Za-z0-9]+,)*[A-Za-z0-9]+)/g)) {
+    wynik.push({ tekst: calosc.slice(od, m.index), indeks: m[1]! });
+    od = m.index + m[0].length;
+  }
+  if (od < calosc.length) wynik.push({ tekst: calosc.slice(od) });
+  return wynik;
 }

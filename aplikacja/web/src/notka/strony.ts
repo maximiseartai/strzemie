@@ -17,7 +17,7 @@ export interface Fragment {
 }
 
 /** Każda część kończy się odstępem co najmniej tej wysokości. Na samym dole kartki nie jest potrzebny. */
-const LUZ = 8;
+export const LUZ = 8;
 
 export function rozlozNaStrony(sekcje: readonly ZmierzonaSekcja[], wysokosc: number): Fragment[][] {
   const strony: Fragment[][] = [[]];
@@ -46,4 +46,20 @@ export function rozlozNaStrony(sekcje: readonly ZmierzonaSekcja[], wysokosc: num
 
 export function porcje<T>(lista: readonly T[], ile: number): T[][] {
   return Array.from({ length: Math.ceil(lista.length / ile) }, (_, i) => lista.slice(i * ile, (i + 1) * ile));
+}
+
+/** Porcje, z których każda mieści się na kartce, gdy wiersze mają różną wysokość. Wiersz wyższy od kartki dostaje własną porcję. */
+export function porcjeNaKartke<T>(lista: readonly T[], wysokosc: (t: T) => number, max: number): T[][] {
+  const wynik: T[][] = [];
+  let zajete = Number.POSITIVE_INFINITY;
+  for (const t of lista) {
+    const h = wysokosc(t);
+    if (zajete + h > max) {
+      wynik.push([]);
+      zajete = 0;
+    }
+    wynik.at(-1)!.push(t);
+    zajete += h;
+  }
+  return wynik;
 }

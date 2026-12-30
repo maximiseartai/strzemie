@@ -1,5 +1,5 @@
 /** Przekrój belki w miejscu wspólnego kursora. Najpierw sam rysunek z naprężeniami, tabele i zapis pod „Szczegóły”. */
-import { useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import type { Projekt, StanPrzekroju, Tablica } from '@strzemie/silnik';
 import { liczba, zJednostka } from '../format.ts';
 import { useAnaliza, usePrzekroj, useXPrzekroju } from '../stan/analiza.ts';
@@ -7,10 +7,12 @@ import { useProjekt } from '../stan/projekt.ts';
 import { otworzElement, useWidok } from '../stan/widok.ts';
 import { PoleLiczbowe, Przycisk } from '../ui/index.tsx';
 import { Dymki, utworzUchwyt } from './Dymki.tsx';
-import { czytnik, maMoment, silyWMiejscu, strefaStrzemion, wierszePretow, wytrzymalosci as policzWytrzymalosci } from './odczyt.ts';
+import { coIstotne, czytnik, maMoment, silyWMiejscu, strefaStrzemion, udzialV, wierszePretow, wytrzymalosci as policzWytrzymalosci } from './odczyt.ts';
 import Rysunek from './Rysunek.tsx';
+import Skrecanie from './Skrecanie.tsx';
 import { TabelaPretow, TabelaSil } from './Tabele.tsx';
 import { nazwaKsztaltu, wymiaryZewnetrzne } from './nazwa.ts';
+import { useSzerokosc } from './szerokosc.ts';
 import { zapiszRysunek, type Format } from './zapisz.ts';
 import css from './przekroj.module.css';
 
@@ -32,6 +34,8 @@ export default function Przekroj() {
   const krzywiznaMax = useMemo(() => najwiekszaBezwzgledna(krzywizna), [krzywizna]);
   const wiersze = wierszePretow(projekt, przekroj, x);
   const strefa = strefaStrzemion(projekt, x);
+  const istotne = wynik.ok ? coIstotne(wynik.analiza, x) : null;
+  const skrecany = wynik.ok && przekroj !== null && przekroj.tau.skrecanie.length > 0 && (szczegoly || istotne!.skrecanie);
   const zaznaczonaGrupa = zaznaczenie?.rodzaj === 'prety' ? zaznaczenie.id : null;
 
   const zapisz = (format: Format) => {
@@ -60,7 +64,9 @@ export default function Przekroj() {
           onWskaz={ustawWskazany}
           onZaznacz={zaznaczPrety}
           szczegoly={szczegoly}
+          styczne={wynik.ok && (szczegoly || istotne!.scinanie) ? udzialV(wynik.analiza, stan, x) : null}
         />
+        {skrecany ? <Skrecanie szerokosc={szerokosc} projekt={projekt} tau={przekroj.tau} x={x} stacje={wynik.analiza.x} kat={wynik.analiza.stany[stan].katSkrecenia} uchwyt={uchwyt} /> : null}
       </div>
       <div className={css.przyciski}>
         <Ciecie />
@@ -138,18 +144,3 @@ const opisKsztaltu = ({ przekroj: p }: Projekt): string =>
 
 const najwiekszaBezwzgledna = (t: Tablica | null): number =>
   t?.reduce((m, v) => (Number.isFinite(v) ? Math.max(m, Math.abs(v)) : m), 0) ?? 0;
-
-function useSzerokosc(poczatkowa: number) {
-  const ref = useRef<HTMLDivElement>(null);
-  const [szerokosc, ustaw] = useState(poczatkowa);
-  useLayoutEffect(() => {
-    const el = ref.current!;
-    // Ukryty panel ma szerokość zero. Zostajemy wtedy przy ostatniej prawdziwej.
-    const zmierz = () => ustaw((poprzednia) => el.clientWidth || poprzednia);
-    zmierz();
-    const obserwator = new ResizeObserver(zmierz);
-    obserwator.observe(el);
-    return () => obserwator.disconnect();
-  }, []);
-  return [ref, szerokosc] as const;
-}

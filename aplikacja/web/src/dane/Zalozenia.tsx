@@ -1,19 +1,21 @@
-import type { ReactNode } from 'react';
-import { RotateCcw } from 'lucide-react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { PARAMETRY_PL, type Parametry } from '@strzemie/silnik';
+import { zapasBelki } from '../obliczenia/zapas.ts';
+import { zapasSlowami } from '../powloka/werdykt.ts';
+import { analizaProjektu } from '../stan/analiza.ts';
 import { useProjekt } from '../stan/projekt.ts';
-import { Przycisk } from '../ui/index.tsx';
+import { Przycisk, Segmenty } from '../ui/index.tsx';
 import { edytuj, zmienRaz } from './edycja.ts';
 import { zmienioneParametry } from './opisy.ts';
-import { Pole, PoleWyboru, Zaznacznik } from './pola.tsx';
+import { Pole, PoleWyboru, Zaznacznik, ZPowrotem } from './pola.tsx';
 import css from './dane.module.css';
 
 type Liczbowy = { [K in keyof Parametry]: Parametry[K] extends number ? K : never }[keyof Parametry];
 
 interface Opis { klucz: Liczbowy; nazwa: ReactNode; jednostka?: string; miejsca?: number; krok?: number; min?: number; max?: number }
 
+const GAMMA_C: readonly Opis[] = [{ klucz: 'gammaC', nazwa: <>Beton γ<sub>C</sub></>, min: 1, max: 3 }];
 const MATERIALY: readonly Opis[] = [
-  { klucz: 'gammaC', nazwa: <>Beton γ<sub>C</sub></>, min: 1, max: 3 },
   { klucz: 'gammaS', nazwa: <>Stal γ<sub>S</sub></>, min: 1, max: 3 },
   { klucz: 'alfaCC', nazwa: <>Ściskanie α<sub>cc</sub></>, min: 0.5, max: 1 },
   { klucz: 'alfaCT', nazwa: <>Rozciąganie α<sub>ct</sub></>, min: 0.5, max: 1 },
@@ -36,14 +38,7 @@ export default function Zalozenia() {
   const zmienione = new Set(zmienioneParametry(p));
 
   const powrot = (klucz: keyof Parametry, pole: 'liczba' | 'wybor' | 'zaznacznik', tresc: ReactNode) => (
-    <div key={klucz} className={css.zPowrotem} data-pole={pole} data-zmienione={zmienione.has(klucz) || undefined}>
-      {tresc}
-      {zmienione.has(klucz) ? (
-        <Przycisk ikona={`Wróć do wartości domyślnej: ${domyslna(klucz)}`} onClick={() => zmien({ [klucz]: PARAMETRY_PL[klucz] })}>
-          <RotateCcw size={16} aria-hidden />
-        </Przycisk>
-      ) : null}
-    </div>
+    <ZPowrotem key={klucz} pole={pole} zmienione={zmienione.has(klucz)} domyslna={domyslna(klucz)} onPowrot={() => zmien({ [klucz]: PARAMETRY_PL[klucz] })}>{tresc}</ZPowrotem>
   );
   const liczbowe = (opisy: readonly Opis[]) => opisy.map(({ klucz, nazwa, jednostka = '', miejsca = 2, krok = 0.05, ...zakres }) => powrot(klucz, 'liczba', (
     <Pole
@@ -58,6 +53,7 @@ export default function Zalozenia() {
         <Przycisk onClick={() => zmien(PARAMETRY_PL)}>Przywróć domyślne</Przycisk>
       ) : null}
       <h3>Materiały</h3>
+      <GammaC inna={liczbowe(GAMMA_C)} />
       {liczbowe(MATERIALY)}
       <h3>Ścinanie</h3>
       {powrot('cotTheta', 'wybor', (
@@ -92,6 +88,38 @@ export default function Zalozenia() {
       ))}
       <h3>Użytkowanie</h3>
       {liczbowe(UZYTKOWALNOSC)}
+    </>
+  );
+}
+
+/** Załącznik krajowy podaje 1,4, a wielu konstruktorów liczy ostrożniej, na 1,5. Oba wyniki stoją obok siebie, więc widać, ile ten spór znaczy dla tej belki. */
+const SPORNE = [1.4, 1.5] as const;
+
+function GammaC({ inna }: { inna: ReactNode }) {
+  const projekt = useProjekt((s) => s.projekt);
+  const { gammaC } = projekt.parametry;
+  const sporna = SPORNE.some((v) => v === gammaC);
+  const [chceInna, ustaw] = useState(false);
+  const wyniki = useMemo(() => SPORNE.map((v) => {
+    const p = v === gammaC ? projekt : { ...projekt, parametry: { ...projekt.parametry, gammaC: v } };
+    const wynik = analizaProjektu(p);
+    const mnoznik = wynik.ok ? zapasBelki(p, wynik.analiza).mnoznik : Number.POSITIVE_INFINITY;
+    return Number.isFinite(mnoznik) ? zapasSlowami(mnoznik) : '';
+  }), [projekt, gammaC]);
+  const opcje = [
+    ...SPORNE.map((v, i) => ({ wartosc: String(v), etykieta: <span className={css.wariant}><span>γ<sub>C</sub> {zapis.format(v)}</span><small>{wyniki[i]}</small></span> })),
+    { wartosc: 'inna', etykieta: 'Inny' },
+  ];
+  return (
+    <>
+      <Segmenty
+        nazwa="Współczynnik betonu" wartosc={chceInna || !sporna ? 'inna' : String(gammaC)} opcje={opcje}
+        onZmiana={(v) => {
+          ustaw(v === 'inna');
+          if (v !== 'inna') zmien({ gammaC: Number(v) });
+        }}
+      />
+      {chceInna || !sporna ? inna : null}
     </>
   );
 }

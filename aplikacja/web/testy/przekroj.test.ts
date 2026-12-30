@@ -44,10 +44,11 @@ describe('układ rysunku', () => {
     for (const szerokosc of [276, 308, 358]) {
       for (const p of [{ ksztalt: 'prostokat', b: 300, h: 500 }, { ksztalt: 'prostokat', b: 600, h: 300 }] as const) {
         const u = utworzUklad(p, szerokosc);
-        expect((u.z(p.b / 2) - u.z(-p.b / 2)) / (u.y(0) - u.y(p.h))).toBeCloseTo(p.b / p.h, 9);
-        const granice = [u.przekroj, u.epsilon, u.sigma, u.sily].flatMap((k) => [k.od, k.do]);
+        // Dodatnie z leży po lewej, tak jak na powierzchni cięcia bryły.
+        expect((u.z(-p.b / 2) - u.z(p.b / 2)) / (u.y(0) - u.y(p.h))).toBeCloseTo(p.b / p.h, 9);
+        const granice = [u.przekroj, u.epsilon, u.sigma, u.tau, u.sily].flatMap((k) => [k.od, k.do]);
         expect(granice).toEqual(granice.toSorted((a, b) => a - b));
-        expect(granice.at(-1)).toBe(szerokosc);
+        expect(granice.at(-1)).toBeCloseTo(szerokosc, 6);
       }
     }
   });
@@ -57,6 +58,8 @@ describe('układ rysunku', () => {
     expect(szeroki.urwana).toBe(true);
     expect((2 * szeroki.polSrodnika) / (szeroki.dol - szeroki.gora)).toBeCloseTo(0.6, 9);
     expect(utworzUklad(teowy(320), 308).urwana).toBe(false);
+    // Dolna półka teowego odwróconego nie jest stropem, więc widać ją całą, choćby była szeroka.
+    expect(utworzUklad({ ...teowy(1200), polka: 'dol' }, 308).urwana).toBe(false);
     // Linia łamana dokłada po cztery punkty na każdym końcu półki.
     const punkty = (bf: number) => obrysBetonu(teowy(bf), utworzUklad(teowy(bf), 308)).match(/[ML]/g)!.length;
     expect(punkty(1200) - punkty(320)).toBe(8);
@@ -72,8 +75,8 @@ describe('układ rysunku', () => {
       return s + q.reduce((a, [x, y], i) => a + (x * q[(i + 1) % q.length]![1] - q[(i + 1) % q.length]![0] * y) / 2, 0);
     }, 0);
     expect(Math.abs(pole) / u.skala ** 2 / geometriaPrzekroju(p).A).toBeCloseTo(1, 2);
-    expect(u.z(geometriaPrzekroju(p).szerokoscCalkowita.od)).toBeGreaterThanOrEqual(u.przekroj.od);
-    expect(u.z(geometriaPrzekroju(p).szerokoscCalkowita.do)).toBeLessThanOrEqual(u.przekroj.do);
+    expect(u.z(geometriaPrzekroju(p).szerokoscCalkowita.do)).toBeGreaterThanOrEqual(u.przekroj.od);
+    expect(u.z(geometriaPrzekroju(p).szerokoscCalkowita.od)).toBeLessThanOrEqual(u.przekroj.do);
   });
   it('rysuje osobno stronę ściskaną i rozciąganą', () => {
     const p = { ksztalt: 'prostokat', b: 300, h: 500 } as const;

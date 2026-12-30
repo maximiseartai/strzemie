@@ -47,6 +47,9 @@
   gap: var(--o-3);
   margin: var(--o-2) 0;
 }
+.zalozenie {
+  color: var(--tekst-2);
+}
 .przyciski {
   display: flex;
   flex-wrap: wrap;
@@ -66,12 +69,15 @@
   height: 0;
   opacity: 0;
 }
+.zapas {
+  padding-top: var(--o-2);
+}
 .lista {
   margin: 0;
   padding: var(--o-2) 0 0;
   list-style: none;
 }
-.lista button {
+.lista li > button {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
@@ -83,6 +89,9 @@
   background: transparent;
   line-height: 1.25;
   text-align: left;
+}
+.szczegoly {
+  padding: var(--o-2) 0;
 }
 .procent {
   font-family: var(--kroj-waski);
@@ -118,7 +127,7 @@
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .lista button:hover > span:first-child {
+  .lista li > button:hover > span:first-child {
     text-decoration: underline;
     text-underline-offset: 0.25em;
   }
@@ -132,15 +141,12 @@
     padding-bottom: var(--o-2);
   }
   .powod {
-    grid-template-columns: minmax(0, 1fr) auto;
-    align-items: center;
+    gap: var(--o-2);
     margin-bottom: 0;
   }
-}
-/* Pismo powiększone do 200%. */
-@media (max-width: 20em) {
-  .powod {
-    grid-template-columns: minmax(0, 1fr);
+  /* Kto otworzył grupę, już coś zmienia. Powód oddaje wtedy miejsce polom, a zdanie dalej pokazuje, czy zmiana pomogła. */
+  .odpowiedz:has(+ [data-otwarte]) .powod {
+    display: none;
   }
 }
 @media (prefers-reduced-motion: reduce) {

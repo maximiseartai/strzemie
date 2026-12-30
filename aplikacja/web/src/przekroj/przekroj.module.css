@@ -180,6 +180,12 @@
   stroke-width: 1.5;
   stroke-linejoin: round;
 }
+.poleStycznych {
+  fill: color-mix(in oklab, var(--dane-3) 15%, var(--tlo));
+  stroke: var(--dane-3);
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+}
 .stalSciskana,
 .stalRozciagana {
   stroke-width: 3;
@@ -207,6 +213,31 @@
   stroke: var(--tekst);
   stroke-width: 1.25;
   stroke-dasharray: 6 4;
+}
+
+/* ---- Skręcanie ---- */
+
+.cien {
+  fill: color-mix(in oklab, var(--tekst) 15%, var(--tlo));
+}
+.obrocony {
+  fill: color-mix(in oklab, var(--tlo) 50%, transparent);
+  stroke: var(--tekst-2);
+  stroke-width: 1.25;
+  stroke-linejoin: round;
+}
+.scianka {
+  fill: none;
+  stroke: color-mix(in oklab, var(--dane-3) 15%, transparent);
+  stroke-linejoin: miter;
+}
+.przeplyw {
+  fill: none;
+  stroke: var(--dane-3);
+  stroke-width: 1.5;
+}
+.grot {
+  fill: var(--dane-3);
 }
 
 /* ---- Tabele ---- */

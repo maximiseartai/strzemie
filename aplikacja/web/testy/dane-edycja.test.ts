@@ -1,9 +1,9 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { nowyProjekt, zProjekt, type Obciazenie, type Projekt, type RodzajObciazenia } from '@strzemie/silnik';
 import {
-  dodajObciazenie, dodajPodpore, dodajPrety, dodajStrzemiona, edytuj, usun, zmienDlugosc, zmienKsztalt,
+  dodajObciazenie, dodajPodpore, dodajPrety, dodajStrzemiona, edytuj, usun, zakresPodpory, zmienDlugosc, zmienKsztalt,
 } from '../src/dane/edycja.ts';
-import { miejsceUwagi, zaznaczeniePola } from '../src/dane/uwagi.ts';
+import { grupaPola, miejsceUwagi, zaznaczeniePola } from '../src/dane/uwagi.ts';
 import { cofnij, otworzProjekt, useProjekt, zakonczGest } from '../src/stan/projekt.ts';
 
 const sila = (id: string, x: number): Obciazenie => ({ id, nazwa: id, dzialanie: 'A', rodzaj: 'sila', x, P: 10, mimosrod: 0 });
@@ -23,11 +23,17 @@ describe('zmiana długości belki', () => {
   it('zatrzymuje na końcu to, co wypadłoby poza skróconą belkę, i nie zostawia dwóch podpór w jednym miejscu', () => {
     const start = zObciazeniami(sila('daleko', 5), { ...nowyProjekt().obciazenia[0]!, x1: 4, x2: 5 } as Obciazenie);
     const trzy = dodajPodpore(start).projekt;
-    expect(trzy.belka.podpory.map((s) => [s.id, s.x])).toEqual([['A', 0], ['C', 3], ['B', 6]]);
+    expect(trzy.belka.podpory.map((s) => [s.id, s.x])).toEqual([['A', 0], ['B', 3], ['C', 6]]);
     const p = zmienDlugosc(trzy, 2.5);
     expect(p.belka.podpory.map((s) => [s.id, s.x])).toEqual([['A', 0], ['B', 2.5]]);
     expect(polozenia(p)).toEqual([2.5, [1.5, 2.5]]);
     expect(zProjekt.safeParse(p).success).toBe(true);
+  });
+
+  it('nie gubi pól belki, które doszły później', () => {
+    const start = nowyProjekt();
+    const pelna: Projekt = { ...start, belka: { ...start.belka, stezonaZBoku: true, strzalkaOdwrotna: 12, przyrostGraniczny: null } };
+    expect(zmienDlugosc(pelna, 8).belka).toMatchObject({ dlugosc: 8, stezonaZBoku: true, strzalkaOdwrotna: 12, przyrostGraniczny: null });
   });
 
   it('przy wpisywaniu cyfra po cyfrze liczy od belki sprzed wpisywania i cofa się jednym krokiem', () => {
@@ -68,6 +74,18 @@ describe('dodawanie i usuwanie', () => {
     expect(dodajPodpore(wspornik).projekt.belka.podpory.map((s) => s.x)).toEqual([0, 6]);
   });
 
+  it('litery podpór idą od lewej po dodaniu w środku i po usunięciu, a nowa zostaje zaznaczona pod swoją literą', () => {
+    const { projekt, id } = dodajPodpore(nowyProjekt());
+    expect([id, projekt.belka.podpory.map((s) => s.id)]).toEqual(['B', ['A', 'B', 'C']]);
+    expect(usun(projekt, { rodzaj: 'podpora', id: 'A' }).belka.podpory.map((s) => [s.id, s.x])).toEqual([['A', 3], ['B', 6]]);
+  });
+
+  it('podpory nie da się przestawić za sąsiednią', () => {
+    const { projekt } = dodajPodpore(nowyProjekt());
+    expect(zakresPodpory(projekt, 'B')).toEqual({ min: 0.1, max: 5.9 });
+    expect(zakresPodpory(projekt, 'A')).toEqual({ min: 0, max: 2.9 });
+  });
+
   it('nie usuwa ostatniej podpory ani elementu, którego nie ma', () => {
     const jedna = usun(nowyProjekt(), { rodzaj: 'podpora', id: 'B' });
     expect(usun(jedna, { rodzaj: 'podpora', id: 'A' })).toBe(jedna);
@@ -84,6 +102,8 @@ describe('miejsce uwagi', () => {
   it('trafia do elementu, pola, grupy albo na górę panelu', () => {
     expect(['zbrojenie.prety.0.srednica', 'przekroj.h', 'przekroj.polka', 'parametry.gammaC', '', 'nieznane'].map(miejsceUwagi))
       .toEqual(['zbrojenie.prety.0', 'przekroj.h', 'grupa:przekroj', 'parametry.gammaC', '', '']);
+    // Pręty półek podaje się przy kształcie.
+    expect(grupaPola('zbrojenie.polki')).toBe('przekroj');
   });
   it('wskazuje element do zaznaczenia tylko wtedy, gdy istnieje', () => {
     expect(zaznaczeniePola(nowyProjekt(), 'belka.podpory.1.x')).toEqual({ rodzaj: 'podpora', id: 'B' });

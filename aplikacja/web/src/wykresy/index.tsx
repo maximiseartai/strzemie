@@ -10,7 +10,8 @@ import { Przycisk } from '../ui/index.tsx';
 import { Kursor, useWskazywanie } from '../ui/kursor.tsx';
 import { miejscaCharakterystyczne } from './miejsca.ts';
 import { Os } from './Os.tsx';
-import { daneWykresu, najwiekszyBezwzglednie, skrecanieWystepuje, wartosciW, WIELKOSCI, type DaneWykresu } from './serie.ts';
+import { reakcjePodpor, stanReakcji } from './reakcje.ts';
+import { daneWykresu, najwiekszyBezwzglednie, NAZWA_SKUTKU, skrecanieWystepuje, wartosciW, WIELKOSCI, type DaneWykresu } from './serie.ts';
 import { Tabela } from './Tabela.tsx';
 import { Wykres } from './Wykres.tsx';
 import { rozdzielWysokosc, WYS_OSI } from './wysokosci.ts';
@@ -37,11 +38,15 @@ function Zestaw({ projekt, analiza, miejsce }: { projekt: Projekt; analiza: Anal
   const podpory = useMemo(() => projekt.belka.podpory.map((p) => p.x), [projekt.belka.podpory]);
   const wysokosci = useMemo(() => rozdzielWysokosc(miejsce, dane.map((d) => d.wielkosc)), [miejsce, zT]);
 
-  const przelacznik = <Przycisk onClick={() => ustawTabele(!tabela)}>{tabela ? 'Wykresy' : 'Tabela'}</Przycisk>;
+  // Przycisk leży na polu kursora, które przechwytuje wskaźnik i zabrałoby mu kliknięcie.
+  const przelacznik = <Przycisk onPointerDown={(e) => e.stopPropagation()} onClick={() => ustawTabele(!tabela)}>{tabela ? 'Wykresy' : 'Tabela'}</Przycisk>;
   if (tabela) {
     return (
       <div className={css.zestaw}>
-        <Tabela L={os.L} dane={dane} miejsca={miejsca} powrot={przelacznik} />
+        <Tabela
+          L={os.L} dane={dane} miejsca={miejsca} powrot={przelacznik}
+          reakcje={reakcjePodpor(projekt, analiza, stanReakcji(stan))} odCzego={NAZWA_SKUTKU[stanReakcji(stan)]}
+        />
       </div>
     );
   }

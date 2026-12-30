@@ -6,7 +6,8 @@ import type { OsX } from '../os-x.ts';
 import { useAnaliza } from '../stan/analiza.ts';
 import { useWidok } from '../stan/widok.ts';
 import { PISMO, szerokoscTekstu } from '../ui/etykiety.ts';
-import { graniceStref, literaPodpory, podporyOdLewej, zakresPolozenia, type Cel } from './gest.ts';
+import { reakcjePodpor, stanReakcji, type ReakcjaPodpory } from '../wykresy/reakcje.ts';
+import { graniceStref, podporyOdLewej, zakresPolozenia, type Cel } from './gest.ts';
 import { grot, kreskowanie, kreskowanieSciany } from './ksztalty.ts';
 import type { Akcje } from './Obciazenia.tsx';
 import css from './schemat.module.css';
@@ -21,13 +22,15 @@ interface Props {
   akcje: Pick<Akcje, 'chwyc' | 'klawiszPolozenia'>;
   onZaznacz: (id: string) => void;
   onOtworz: (id: string) => void;
+  /** Wskaźnik nad podporą. null = odszedł. */
+  onWskaz: (id: string | null) => void;
 }
 
-export function Podpory({ projekt, os, yGora, yDol, pole, zaznaczone, akcje, onZaznacz, onOtworz }: Props) {
+export function Podpory({ projekt, os, yGora, yDol, pole, zaznaczone, akcje, onZaznacz, onOtworz, onWskaz }: Props) {
   const podpory = podporyOdLewej(projekt);
   // Belka potrzebuje jednej podpory nieprzesuwnej w poziomie. Jest nią utwierdzenie, a bez niego pierwszy przegub.
   const nieprzesuwna = podpory.find((p) => p.rodzaj === 'utwierdzenie') ?? podpory[0];
-  return podpory.map((p, i) => {
+  return podpory.map((p) => {
     const x = os.doPx(Math.min(p.x, os.L));
     const cel: Cel = { co: 'podpora', id: p.id };
     const { min, max } = zakresPolozenia(projekt, cel);
@@ -40,7 +43,7 @@ export function Podpory({ projekt, os, yGora, yDol, pole, zaznaczone, akcje, onZ
         role="slider"
         tabIndex={0}
         data-klucz={`podpora:${p.id}`}
-        aria-label={`Podpora ${literaPodpory(i)}, ${rodzaj}, położenie`}
+        aria-label={`Podpora ${p.id}, ${rodzaj}, położenie`}
         aria-valuemin={min}
         aria-valuemax={max}
         aria-valuenow={p.x}
@@ -48,6 +51,8 @@ export function Podpory({ projekt, os, yGora, yDol, pole, zaznaczone, akcje, onZ
         className={css.podpora}
         data-zaznaczone={p.id === zaznaczone || undefined}
         onFocus={() => onZaznacz(p.id)}
+        onPointerEnter={(e) => { if (e.pointerType === 'mouse') onWskaz(p.id); }}
+        onPointerLeave={() => onWskaz(null)}
         onKeyDown={(e: KeyboardEvent) => {
           if (e.key !== 'Enter' && e.key !== ' ') return akcje.klawiszPolozenia(e, cel);
           e.preventDefault();
@@ -86,39 +91,68 @@ export function Podpory({ projekt, os, yGora, yDol, pole, zaznaczone, akcje, onZ
   });
 }
 
-export function Reakcje({ projekt, os, yDol }: { projekt: Projekt; os: OsX; yDol: number }) {
+/** Od najpełniejszego napisu do najkrótszego. Stoi pierwszy, który się mieści. */
+function napisyReakcji({ podpora, zakres: r, przytrzymaj, odrywaSie }: ReakcjaPodpory, wskazana: boolean): string[] {
+  const zakresem = (min: number, max: number, w: 'sila' | 'moment') => (liczba(min, w) === liczba(max, w) ? zJednostka(max, w) : `${liczba(min, w)} do ${zJednostka(max, w)}`);
+  if (wskazana) {
+    const R = zakresem(r.Rmin, r.Rmax, 'sila');
+    const M = Math.max(Math.abs(r.Mmin), Math.abs(r.Mmax)) >= 0.05 ? `\u2002M\u202f${zakresem(r.Mmin, r.Mmax, 'moment')}` : '';
+    const T = Math.max(Math.abs(r.Tmin), Math.abs(r.Tmax)) >= 0.05 ? `\u2002T\u202f${zakresem(r.Tmin, r.Tmax, 'moment')}` : '';
+    const kotwa = podpora.kotwa && !odrywaSie ? `, kotwa ${zJednostka(podpora.kotwa, 'sila')}` : '';
+    return [`${R}${kotwa}${M}${T}`, `${R}${M}${T}`, `${R}${M}`, R];
+  }
+  if (odrywaSie) {
+    const sila = zJednostka(Math.ceil(przytrzymaj * 10 - 1e-9) / 10, 'sila');
+    return [`odrywa się, przytrzymaj ${sila}`, `przytrzymaj ${sila}`, `\u2212${sila}`];
+  }
+  return [`do ${zJednostka(r.Rmax, 'sila')}`, zJednostka(r.Rmax, 'sila'), liczba(r.Rmax, 'sila')];
+}
+
+/** Największa siła, na którą trzeba zaprojektować podporę. Po wskazaniu także najmniejsza. */
+export function Reakcje({ projekt, os, yDol, wskazana }: { projekt: Projekt; os: OsX; yDol: number; wskazana: string | null }) {
   const wynik = useAnaliza();
   const stan = useWidok((s) => s.stan);
   if (!wynik.ok) return null;
-  const reakcje = wynik.analiza.reakcje[stan];
-  const podpory = podporyOdLewej(projekt);
-  return podpory.map((p, i) => {
-    const r = reakcje.find((v) => v.idPodpory === p.id);
-    if (!r || !Number.isFinite(r.R)) return null;
-    const x = os.doPx(p.x);
-    const teksty = [
-      zJednostka(r.R, 'sila'),
-      Math.abs(r.M) >= 0.05 ? `M\u202f${zJednostka(r.M, 'moment')}` : '',
-      Math.abs(r.T) >= 0.05 ? `T\u202f${zJednostka(r.T, 'moment')}` : '',
-    ].filter(Boolean);
-    // Podpis stoi po stronie, po której jest więcej miejsca do sąsiedniej podpory.
-    const doLewej = x - (podpory[i - 1] ? os.doPx(podpory[i - 1]!.x) : 0);
-    const doPrawej = (podpory[i + 1] ? os.doPx(podpory[i + 1]!.x) : os.szerokosc) - x;
-    const wPrawo = doPrawej >= doLewej;
-    const miejsce = (wPrawo ? doPrawej : doLewej) - 14;
-    while (teksty.length > 1 && szerokoscTekstu(`${literaPodpory(i)} ${teksty.join('  ')}`, PISMO) + 8 > miejsce) teksty.pop();
-    const [y0, y1] = r.R >= 0 ? [yDol + 33, yDol + 18] : [yDol + 18, yDol + 33];
+  const reakcje = reakcjePodpor(projekt, wynik.analiza, stanReakcji(stan)).filter((r) => Number.isFinite(r.zakres.Rmax));
+  const x = reakcje.map((r) => os.doPx(r.podpora.x));
+  const doLewej = (i: number) => x[i]! - (x[i - 1] ?? 0);
+  const doPrawej = (i: number) => (x[i + 1] ?? os.szerokosc) - x[i]!;
+  // Podpis stoi po stronie, po której jest więcej miejsca do sąsiedniej podpory.
+  const wPrawo = reakcje.map((_, i) => doPrawej(i) >= doLewej(i));
+  const nrWskazanej = reakcje.findIndex((r) => r.podpora.id === wskazana);
+
+  const podpisy = reakcje.map((r, i) => {
+    const prawo = wPrawo[i]!;
+    const sasiad = prawo ? i + 1 : i - 1;
+    const razem = reakcje[sasiad] !== undefined && wPrawo[sasiad] !== prawo;
+    const luka = prawo ? doPrawej(i) : doLewej(i);
+    // Dwa podpisy w jednej luce dzielą ją na pół. Wskazany bierze całą, a drugi na ten czas znika.
+    const napisy = napisyReakcji(r, i === nrWskazanej);
+    const szer = (t: string) => szerokoscTekstu(t, PISMO) + 8;
+    const zLitera = (t: string) => szer(`${r.podpora.id} ${t}`);
+    const miejsce = razem ? luka / 2 - 4 : luka - 14;
+    const obok = napisy.find((t) => zLitera(t) <= miejsce);
+    const pelny = i === nrWskazanej && razem && obok !== napisy[0];
+    // Na wąskim ekranie liczba jest ważniejsza od litery, więc litera przechodzi wyżej, obok znaku podpory.
+    const tekst = pelny ? napisy.find((t) => zLitera(t) <= luka - 14) ?? napisy.at(-1)! : obok ?? napisy.find((t) => szer(t) <= miejsce) ?? '';
+    return { r, x: x[i]!, prawo, tekst, literaWyzej: !pelny && obok === undefined, zaslania: pelny ? sasiad : -1 };
+  });
+  return podpisy.map(({ r, x: xs, prawo, tekst, literaWyzej }, i) => {
+    if (podpisy.some((p) => p.zaslania === i)) return null;
+    const wGore = !r.odrywaSie;
+    const [y0, y1] = wGore ? [yDol + 33, yDol + 18] : [yDol + 18, yDol + 33];
     return (
-      <g key={p.id} className={css.reakcja}>
-        {Math.abs(r.R) >= 0.05 ? (
+      <g key={r.podpora.id} className={css.reakcja} data-zle={r.odrywaSie || undefined}>
+        {r.odrywaSie || r.zakres.Rmax >= 0.05 ? (
           <>
-            <line x1={x} x2={x} y1={y0} y2={y1 + (r.R >= 0 ? 5 : -5)} />
-            <path d={grot(x, y1, 0, r.R >= 0 ? -1 : 1, 7)} />
+            <line x1={xs} x2={xs} y1={y0} y2={y1 + (wGore ? 5 : -5)} />
+            <path d={grot(xs, y1, 0, wGore ? -1 : 1, 7)} />
           </>
         ) : null}
-        <text x={x + (wPrawo ? 8 : -8)} y={yDol + 30} textAnchor={wPrawo ? 'start' : 'end'}>
-          <tspan className={css.litera}>{literaPodpory(i)}</tspan>
-          {teksty.map((t) => <tspan key={t} dx={5}>{t}</tspan>)}
+        {literaWyzej ? <text className={css.litera} x={xs + (prawo ? 12 : -12)} y={yDol + 13} textAnchor={prawo ? 'start' : 'end'}>{r.podpora.id}</text> : null}
+        <text x={xs + (prawo ? 8 : -8)} y={yDol + 30} textAnchor={prawo ? 'start' : 'end'}>
+          {literaWyzej ? null : <tspan className={css.litera}>{r.podpora.id}</tspan>}
+          <tspan dx={literaWyzej ? 0 : 5}>{tekst}</tspan>
         </text>
       </g>
     );
@@ -126,7 +160,7 @@ export function Reakcje({ projekt, os, yDol }: { projekt: Projekt; os: OsX; yDol
 }
 
 /** Uchwyty na granicach stref strzemion i opis strefy, której dotyczy zaznaczenie. */
-export function Strefy({ projekt, os, yDol, pole, akcje, onZaznacz, zaznaczona }: Omit<Props, 'onOtworz' | 'zaznaczone' | 'yGora'> & { zaznaczona: string | null }) {
+export function Strefy({ projekt, os, yDol, pole, akcje, onZaznacz, zaznaczona }: Omit<Props, 'onOtworz' | 'onWskaz' | 'zaznaczone' | 'yGora'> & { zaznaczona: string | null }) {
   const granice = graniceStref(projekt);
   const { strzemiona } = projekt.zbrojenie;
   const przeszkody = projekt.belka.podpory.map((p) => os.doPx(p.x));

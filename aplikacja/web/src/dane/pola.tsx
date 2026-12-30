@@ -1,14 +1,16 @@
 /** Cegiełki panelu danych: grupa, wiersz elementu, pola i uwagi. */
-import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { Collapsible } from '@base-ui/react/collapsible';
 import { Field } from '@base-ui/react/field';
 import { NumberField } from '@base-ui/react/number-field';
-import { ChevronDown, CircleAlert, Info, TriangleAlert } from 'lucide-react';
+import { ChevronDown, CircleAlert, Info, RotateCcw, TriangleAlert } from 'lucide-react';
 import type { Uwaga } from '@strzemie/silnik';
+import { Tekst } from '../obliczenia/Tekst.tsx';
 import { useAnaliza } from '../stan/analiza.ts';
 import { zakonczGest } from '../stan/projekt.ts';
 import { useWidok, zaznacz, type IdGrupy, type Zaznaczenie } from '../stan/widok.ts';
 import { POLE, PoleLiczbowe, Przycisk, Wybor } from '../ui/index.tsx';
+import { useCel } from './cel.ts';
 import { usun, zmienRaz } from './edycja.ts';
 import { grupaPola, rozdzielUwagi } from './uwagi.ts';
 import css from './dane.module.css';
@@ -25,22 +27,15 @@ export function DostawcaUwag({ children }: { children: ReactNode }) {
 
 const IKONA_UWAGI = { blad: CircleAlert, ostrzezenie: TriangleAlert, informacja: Info } as const;
 
-export function Uwagi({ miejsce }: { miejsce: string }) {
-  const uwagi = useContext(UwagiKontekst).get(miejsce);
-  if (!uwagi) return null;
-  return (
-    <ul className={css.uwagi}>
-      {uwagi.map((u) => {
-        const Ikona = IKONA_UWAGI[u.poziom];
-        return (
-          <li key={u.pole + u.tresc} data-poziom={u.poziom}>
-            <Ikona size={14} aria-hidden />
-            <span>{u.tresc}</span>
-          </li>
-        );
-      })}
-    </ul>
-  );
+/** `tylko` rozdziela uwagi, które wymagają działania, od informacji, które mogą poczekać pod „Więcej”. */
+export function Uwagi({ miejsce, tylko }: { miejsce: string; tylko?: 'pilne' | 'informacja' }) {
+  const uwagi = useContext(UwagiKontekst).get(miejsce)?.filter((u) => !tylko || (u.poziom === 'informacja') === (tylko === 'informacja'));
+  return uwagi?.length ? <ul className={css.uwagi}>{uwagi.map((u) => <TrescUwagi key={u.pole + u.tresc} u={u} />)}</ul> : null;
+}
+
+function TrescUwagi({ u: { poziom, tresc } }: { u: Pick<Uwaga, 'poziom' | 'tresc'> }) {
+  const Ikona = IKONA_UWAGI[poziom];
+  return <li data-poziom={poziom}><Ikona size={14} aria-hidden /><span><Tekst>{tresc}</Tekst></span></li>;
 }
 
 interface PropsGrupy {
@@ -68,7 +63,7 @@ export function Grupa({ id, nazwa, streszczenie, otwarta, onZmiana, children }: 
       </h2>
       <Collapsible.Panel className={css.panelGrupy}>
         <div className={css.trescGrupy}>
-          <Uwagi miejsce={`grupa:${id}`} />
+          <Uwagi miejsce={`grupa:${id}`} {...(id === 'przekroj' ? { tylko: 'pilne' } : {})} />
           {children}
         </div>
       </Collapsible.Panel>
@@ -76,10 +71,12 @@ export function Grupa({ id, nazwa, streszczenie, otwarta, onZmiana, children }: 
   );
 }
 
-/** Rzadziej zmieniane pola grupy. Otwiera się samo, gdy któreś z nich ma uwagę, bo ta nie może zniknąć pod przyciskiem. */
+/** Rzadziej zmieniane pola. Otwiera się samo, gdy któreś z nich ma uwagę albo gdy prowadzi do niego wynik, bo nie mogą zniknąć pod przyciskiem. */
 export function Wiecej({ pola, children }: { pola: readonly string[]; children: ReactNode }) {
   const uwagi = useContext(UwagiKontekst);
   const [chce, ustaw] = useState(false);
+  const cel = useCel((s) => s.pole !== null && pola.includes(s.pole));
+  useEffect(() => { if (cel) ustaw(true); }, [cel]);
   const otwarte = chce || pola.some((p) => uwagi.has(p));
   return (
     <Collapsible.Root open={otwarte} onOpenChange={ustaw}>
@@ -149,6 +146,22 @@ export function Element({ zaznaczenie, zaznaczony, miejsce, nazwa, opis, pola, u
 export const useZaznaczony = (rodzaj: Zaznaczenie['rodzaj']): string | null =>
   useWidok((s) => (s.zaznaczenie?.rodzaj === rodzaj ? s.zaznaczenie.id : null));
 
+/** Tyle rozwijają się grupa i „Więcej”. Dopiero potem pole ma swoje miejsce i można do niego przewinąć. */
+const ROZWIJANIE_MS = 240;
+
+/** Ustawia fokus w polu, do którego poprowadził wynik. */
+function usePoleCelu<T extends HTMLElement>(sciezka: string | undefined): RefObject<T | null> {
+  const ref = useRef<T>(null);
+  const cel = useCel((s) => sciezka !== undefined && s.pole === sciezka);
+  useEffect(() => {
+    if (!cel) return;
+    ref.current!.querySelector<HTMLElement>('input, button')?.focus({ preventScroll: true });
+    useCel.setState({ pole: null });
+    setTimeout(() => ref.current?.scrollIntoView({ block: 'center' }), ROZWIJANIE_MS);
+  }, [cel]);
+  return ref;
+}
+
 export interface PropsLiczby {
   nazwa: string;
   jednostka: string;
@@ -161,9 +174,13 @@ export interface PropsLiczby {
   onZmiana: (v: number) => void;
 }
 
-/** Pole liczbowe z podpisem i uwagami, które go dotyczą. */
-export function Pole({ nazwa, uwagi, ...reszta }: Omit<PropsLiczby, 'nazwa'> & { nazwa: ReactNode; uwagi?: string }) {
+/**
+ * Pole liczbowe z podpisem i uwagami, które go dotyczą. `uwagi` to ścieżka pola: po niej trafiają tu uwagi i przyciski przy wyniku.
+ * `blad` to komunikat o wartości, której nie da się przyjąć, zanim jeszcze powstanie wynik.
+ */
+export function Pole({ nazwa, uwagi, blad, ...reszta }: Omit<PropsLiczby, 'nazwa'> & { nazwa: ReactNode; uwagi?: string; blad?: string | undefined }) {
   const bledy = useContext(UwagiKontekst).get(uwagi ?? '\0')?.filter((u) => u.poziom === 'blad');
+  const ref = usePoleCelu<HTMLDivElement>(uwagi);
   // Podpis z symbolem i indeksem nie jest zwykłym napisem, więc z polem wiąże go Field.Label.
   const podpis = (
     <Field.Label className={css.podpis}>
@@ -171,8 +188,9 @@ export function Pole({ nazwa, uwagi, ...reszta }: Omit<PropsLiczby, 'nazwa'> & {
     </Field.Label>
   );
   return (
-    <Field.Root>
-      <PoleLiczbowe etykieta={podpis} {...reszta} stale={reszta.jednostka === 'm'} onKoniec={zakonczGest} blad={bledy?.map((u) => u.tresc).join(' ') || undefined} />
+    <Field.Root ref={ref}>
+      <PoleLiczbowe etykieta={podpis} {...reszta} stale={reszta.jednostka === 'm'} onKoniec={zakonczGest} blad={[...(blad ? [blad] : []), ...(bledy ?? []).map((u) => u.tresc)].join(' ') || undefined} />
+      {blad ? <ul className={css.uwagi}><TrescUwagi u={{ poziom: 'blad', tresc: blad }} /></ul> : null}
       {uwagi ? <Uwagi miejsce={uwagi} /> : null}
     </Field.Root>
   );
@@ -214,8 +232,9 @@ interface PropsPolaWyboru<T extends string> {
 }
 
 export function PoleWyboru<T extends string>({ nazwa, uwagi, ...reszta }: PropsPolaWyboru<T>) {
+  const ref = usePoleCelu<HTMLDivElement>(uwagi);
   return (
-    <div>
+    <div ref={ref}>
       <div className={css.poleWyboru}>
         <span className={css.etykieta}>{nazwa}</span>
         <Wybor nazwa={nazwa} {...reszta} />
@@ -226,11 +245,35 @@ export function PoleWyboru<T extends string>({ nazwa, uwagi, ...reszta }: PropsP
 }
 
 /** Pole wyboru tak lub nie. Cały wiersz jest klikalny. */
-export function Zaznacznik({ nazwa, wartosc, onZmiana }: { nazwa: ReactNode; wartosc: boolean; onZmiana: (v: boolean) => void }) {
+export function Zaznacznik({ nazwa, wartosc, uwagi, onZmiana }: { nazwa: ReactNode; wartosc: boolean; uwagi?: string; onZmiana: (v: boolean) => void }) {
+  const ref = usePoleCelu<HTMLDivElement>(uwagi);
   return (
-    <label className={css.zaznacznik}>
-      <input type="checkbox" checked={wartosc} onChange={(e) => onZmiana(e.target.checked)} />
-      <span>{nazwa}</span>
-    </label>
+    <div ref={ref}>
+      <label className={css.zaznacznik}>
+        <input type="checkbox" checked={wartosc} onChange={(e) => onZmiana(e.target.checked)} />
+        <span>{nazwa}</span>
+      </label>
+      {uwagi ? <Uwagi miejsce={uwagi} /> : null}
+    </div>
+  );
+}
+
+interface PropsPowrotu {
+  /** Czym jest zawartość. Od tego zależy miejsce przycisku. */
+  pole?: 'liczba' | 'wybor' | 'zaznacznik';
+  zmienione: boolean;
+  /** Wartość, do której wraca przycisk, słowami. */
+  domyslna: string;
+  onPowrot: () => void;
+  children: ReactNode;
+}
+
+/** Pole z wartością, którą program przyjmuje sam, dopóki nikt jej nie zmieni. Zmienione wyróżnia się i pozwala wrócić. */
+export function ZPowrotem({ pole = 'liczba', zmienione, domyslna, onPowrot, children }: PropsPowrotu) {
+  return (
+    <div className={css.zPowrotem} data-pole={pole} data-zmienione={zmienione || undefined}>
+      {children}
+      {zmienione ? <Przycisk ikona={`Wróć do wartości domyślnej: ${domyslna}`} onClick={onPowrot}><RotateCcw size={16} aria-hidden /></Przycisk> : null}
+    </div>
   );
 }

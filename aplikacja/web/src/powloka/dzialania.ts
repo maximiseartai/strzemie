@@ -1,0 +1,146 @@
+/**
+ * Co jest nie tak i co z tym zrobić, osobno dla każdego sprawdzenia z silnika. Przycisk zawsze prowadzi do tego pola,
+ * o którym mówi rada silnika. Nowe sprawdzenie bez wpisu wyłapuje test `powloka-dzialania.test.ts`.
+ */
+import type { Analiza, GrupaPretow, Projekt, Sprawdzenie, Tablica } from '@strzemie/silnik';
+import type { CelPola } from '../dane/cel.ts';
+import { wykorzystanie, zJednostka } from '../format.ts';
+import { zapiszPare, zapiszTekst } from '../obliczenia/zapis.ts';
+import { podporaW, przyjeteZdecydowalo } from './przyjete.ts';
+
+export interface Zmiana extends CelPola {
+  etykieta: string;
+}
+
+interface Kontekst {
+  s: Sprawdzenie;
+  projekt: Projekt;
+  analiza: Pick<Analiza, 'x' | 'sgn'>;
+}
+
+// ---------------------------------------------------------------- cele
+
+const PRZYMIOTNIK: Record<GrupaPretow['polozenie'], string> = { dol: 'dolne', gora: 'górne', bok: 'boczne' };
+
+/** Najmocniejsza grupa prętów po tej stronie w miejscu przekroczenia. */
+function prety({ s, projekt }: Kontekst, polozenie: GrupaPretow['polozenie']): Zmiana {
+  const pole = (g: GrupaPretow) => g.liczba * g.srednica ** 2;
+  const grupa = projekt.zbrojenie.prety
+    .filter((g) => g.polozenie === polozenie && (s.x === null || (g.odX <= s.x + 1e-6 && s.x - 1e-6 <= g.doX)))
+    .reduce<GrupaPretow | null>((a, b) => (a && pole(a) >= pole(b) ? a : b), null);
+  return {
+    etykieta: `${grupa ? 'Zmień' : 'Dodaj'} pręty ${PRZYMIOTNIK[polozenie]}`, grupa: 'zbrojenie',
+    element: grupa ? { rodzaj: 'prety', id: grupa.id } : null, pole: null,
+  };
+}
+
+function strzemiona({ s, projekt }: Kontekst): Zmiana {
+  const x = s.x ?? 0;
+  const strefa = projekt.zbrojenie.strzemiona.find((q) => q.odX <= x && x <= q.doX);
+  return { etykieta: strefa ? 'Zmień strzemiona' : 'Dodaj strzemiona', grupa: 'zbrojenie', element: strefa ? { rodzaj: 'strzemiona', id: strefa.id } : null, pole: null };
+}
+
+const pole = (etykieta: string, grupa: CelPola['grupa'], sciezka: string | null) => (): Zmiana => ({ etykieta, grupa, element: null, pole: sciezka });
+const przekroj = pole('Zmień przekrój', 'przekroj', 'przekroj.h');
+
+const podpora = (etykieta: string, sciezka: string) => ({ s, projekt }: Kontekst): Zmiana => {
+  const p = podporaW(projekt, s.x);
+  return { etykieta: p ? `${etykieta} ${p.id}` : etykieta, grupa: 'belka', element: p ? { rodzaj: 'podpora', id: p.id } : null, pole: sciezka };
+};
+
+function rozciaganaGora({ s, analiza: { x, sgn } }: Kontekst): boolean {
+  const miejsce = s.x ?? 0;
+  const i = Math.max(x.findIndex((v) => v >= miejsce - 1e-9), 0);
+  const w = (t: Tablica) => t[i] ?? 0;
+  return -w(sgn.Mmin) > w(sgn.Mmax);
+}
+
+const rozciagane = (k: Kontekst): Zmiana => prety(k, rozciaganaGora(k) ? 'gora' : 'dol');
+
+/** Rada silnika mówi, które ogniwo zawiodło. Przycisk nie może kazać czego innego. */
+const gdyBetonMiazdzy = (inaczej: (k: Kontekst) => Zmiana) => (k: Kontekst): Zmiana => (/miażdży się beton/i.test(k.s.opis) ? przekroj() : inaczej(k));
+
+/** Pręty, o których mówi rada: górne, dolne albo boczne. */
+const wymienione = (k: Kontekst): Zmiana => (/boczn|bokach/i.test(k.s.opis) ? prety(k, 'bok') : prety(k, /górn/i.test(k.s.opis) ? 'gora' : 'dol'));
+
+// ---------------------------------------------------------------- sprawdzenia
+
+/** Pierwszy pasujący wpis wygrywa. */
+const DZIALANIA: readonly (readonly [RegExp, (k: Kontekst) => Zmiana])[] = [
+  [/^zginanie$/, gdyBetonMiazdzy(rozciagane)],
+  // Bez prętów podłużnych strzemiona nie mają się o co oprzeć, więc nośność jest zerowa i to one są do dodania.
+  [/^scinanie$/, gdyBetonMiazdzy((k) => (k.s.granica === 0 ? rozciagane(k) : strzemiona(k)))],
+  [/^(skrecanie|scinanieISkrecanie)$/, gdyBetonMiazdzy((k) => (/Środnik jest za wąski/.test(k.s.opis) ? przekroj() : /brakuje prętów podłużnych|nie wystarczą/.test(k.s.opis) ? wymienione(k) : strzemiona(k)))],
+  [/^(podwieszenie|stopienStrzemion|rozstawStrzemion|rozstawRamion)$/, strzemiona],
+  [/^polkaISrodnik$/, (k) => (k.s.punkt.includes('(6.21)') ? pole('Zmień pręty półek', 'przekroj', 'zbrojenie.polki')() : przekroj())],
+  [/^rozstawPolek$/, pole('Zmień pręty półek', 'przekroj', 'zbrojenie.polki')],
+  [/^(granicaBelki|smukloscBoczna|zbrojenieMaksymalne|gruboscScianek)$/, przekroj],
+  [/^docisk$/, podpora('Poszerz podporę', 'podpora.szerokosc')],
+  [/^odrywanie$/, podpora('Zakotwij podporę', 'podpora.kotwa')],
+  [/^zakotwienieWUtwierdzeniu$/, (k) => ({ ...podpora('', 'podpora.zakotwienie')(k), etykieta: 'Wydłuż zakotwienie' })],
+  [/^zakotwienieNaPodporze$/, (k) => (k.s.granica === 0 ? prety(k, 'dol') : podpora('Poszerz podporę', 'podpora.szerokosc')(k))],
+  [/^doprowadzeniePretow$|^sgu-as-min-dol$/, (k) => prety(k, 'dol')],
+  [/^pretyNadPodpora$|^sgu-as-min-gora$/, (k) => prety(k, 'gora')],
+  [/^(odstepPretow|pretyWNarozach)$/, wymienione],
+  [/^pretyNaObwodzie$/, (k) => (/boczn/.test(k.s.opis) ? prety(k, 'bok') : pole('Dodaj pręty', 'zbrojenie', null)())],
+  [/^sgu-boki$/, (k) => prety(k, 'bok')],
+  [/^(zbrojenieMinimalne|sgu-stal|sgu-rysa)$/, rozciagane],
+  [/^otulina$/, pole('Zmień otulinę', 'zbrojenie', 'zbrojenie.otulina')],
+  [/^klasaBetonu$/, pole('Zmień beton', 'materialy', 'materialy.beton')],
+  [/^klasaStali$/, pole('Zmień stal prętów', 'materialy', 'materialy.stalPodluzna')],
+  [/^sgu-(beton|ugiecie|przyrost|smuklosc)/, przekroj],
+  [/^pozar-(scinanie|skrecanie)$/, strzemiona],
+  [/^pozar-(zginanie|odpryskiwanie|tablica)$/, pole('Zmień otulinę', 'zbrojenie', 'zbrojenie.otulina')],
+];
+
+export const maDzialanie = (id: string): boolean => DZIALANIA.some(([wzor]) => wzor.test(id));
+
+/** Rzecz, którą trzeba zmienić, żeby warunek był spełniony. Gdy zdecydowała wartość przyjęta przez program, najpierw trzeba ją potwierdzić. */
+export function coZmienic(s: Sprawdzenie, projekt: Projekt, analiza: Kontekst['analiza']): Zmiana {
+  const zalozenie = przyjeteZdecydowalo(s, projekt);
+  // Odchyłkę wolno zmniejszyć tylko przy kontroli na budowie, więc zwykłą drogą jest sama otulina.
+  if (zalozenie && s.id !== 'otulina') return zalozenie;
+  const wpis = DZIALANIA.find(([wzor]) => wzor.test(s.id));
+  return wpis ? wpis[1]({ s, projekt, analiza }) : przekroj();
+}
+
+// ---------------------------------------------------------------- przyczyna
+
+/** Miejsce słowami: nad podporą ma swoją literę, gdzie indziej zostaje współrzędna. */
+export function gdzie(x: number | null, p: Projekt): string {
+  if (x === null) return '';
+  const nad = podporaW(p, x);
+  return nad ? `nad\u00a0podporą\u00a0${nad.id}` : `w\u00a0x\u00a0=\u00a0${zJednostka(x, 'polozenie')}`;
+}
+
+/** Kątownik bez podparcia z boku wygina się ukośnie. Silnik nie podaje wtedy nośności, bo jej nie liczy, a nie dlatego, że belka się zniszczy. */
+export const wyginaSieUkosnie = (s: Sprawdzenie): boolean => s.id === 'zginanie' && s.opis.startsWith('Belka kątowa');
+
+const pierwszeZdanie = (t: string): string => (/^.*?(?=\.(?:\s+\p{Lu}|$))/su.exec(t)?.[0] ?? t);
+
+/** Jedno zdanie bez kropki: co jest przekroczone, o ile i gdzie. `naLiscie` = nazwa i procent stoją już obok, więc zamiast nich jest rada. */
+export function przyczyna(s: Sprawdzenie, p: Projekt, naLiscie = false): string {
+  const miejsce = gdzie(s.x, p);
+  const zMiejscem = (t: string) => (miejsce ? `${t} ${miejsce}` : t);
+  if (s.id === 'odrywanie') {
+    const podporaBelki = podporaW(p, s.x);
+    const kotwa = podporaBelki?.kotwa ?? 0;
+    // W górę do 0,1 kN, tak samo jak rada silnika.
+    const potrzeba = zJednostka(Math.ceil((s.wartosc - s.granica + kotwa) * 10 - 1e-9) / 10, 'sila');
+    const na = `Na podporze ${podporaBelki?.id ?? ''}`.trim();
+    return kotwa > 0 ? `${na} kotwa trzyma ${zJednostka(kotwa, 'sila')}, a potrzeba ${potrzeba}` : `${na} trzeba ją przytrzymać siłą ${potrzeba}`;
+  }
+  if (/^sgu-(ugiecie|przyrost|rysa)/.test(s.id)) {
+    const { wartosc, granica } = zapiszPare(s.wartosc, s.granica, s.jednostka);
+    const co = s.id === 'sgu-rysa' ? 'Rysa ma' : s.id.startsWith('sgu-przyrost') ? 'Po ich wykonaniu ugnie się jeszcze o' : 'Ugnie się o';
+    return zMiejscem(`${co} ${wartosc} przy dopuszczalnych ${granica}`);
+  }
+  if (/^pozar-(?!tablica)/.test(s.id)) return zMiejscem(`${s.nazwa}: ${zJednostka(s.wartosc, 'wymiar').replace('mm', 'min')} z wymaganych ${s.granica}`);
+  const zdanie = zapiszTekst(pierwszeZdanie(s.opis));
+  // Zwykle rada każe coś dodać albo zagęścić, więc powodem jest sam procent. Czasem silnik zna powód dokładniej.
+  const znaPowod = naLiscie || wyginaSieUkosnie(s) || /kończą się za wcześnie|brakuje prętów|miażdży się beton|za wąski|oderwie się/.test(zdanie);
+  if (/^(zginanie|scinanie|skrecanie|scinanieISkrecanie|polkaISrodnik|sgu-stal)$/.test(s.id) && Number.isFinite(s.wytezenie) && !znaPowod) {
+    return zMiejscem(`${s.nazwa} ${wykorzystanie(s.wytezenie)}`);
+  }
+  return !miejsce || /x\s=|podpor|między|przęsło|wspornik/i.test(zdanie) ? zdanie : `${zdanie}, ${miejsce}`;
+}

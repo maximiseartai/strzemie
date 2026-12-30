@@ -3,6 +3,8 @@ import { useState, type ReactNode } from 'react';
 import { geometriaPrzekroju, PARAMETRY_PL, type GrupaPretow, type Obciazenie, type Projekt, type WynikAnalizy } from '@strzemie/silnik';
 import { NAZWA_POLOZENIA, poleGrupy, wartoscObciazenia, zmienioneParametry } from '../dane/opisy.ts';
 import { liczba, zJednostka } from '../format.ts';
+import { Tekst } from '../obliczenia/Tekst.tsx';
+import { zapasBelki } from '../obliczenia/zapas.ts';
 import { utworzUchwyt } from '../przekroj/Dymki.tsx';
 import { strefaStrzemion, wierszePretow, wytrzymalosci } from '../przekroj/odczyt.ts';
 import Rysunek from '../przekroj/Rysunek.tsx';
@@ -15,10 +17,34 @@ import { SkrotWarunkow } from './Warunki.tsx';
 import css from './notka.module.css';
 
 const podpisObciazenia = (o: Obciazenie): string =>
-  `${o.nazwa} ${wartoscObciazenia(o)}${'mimosrod' in o && o.mimosrod !== 0 ? `, e\u202f=\u202f${zJednostka(o.mimosrod, 'wymiar')}` : ''}`;
+  `${o.nazwa} ${wartoscObciazenia(o)}${'mimosrod' in o && o.mimosrod !== 0 ? `, e\u202f=\u202f${zJednostka(o.mimosrod, 'wymiar')}` : ''}${'poziom' in o && o.poziom === 'dolna_polka' ? ', od dołu' : ''}`;
 
-export function Podsumowanie({ projekt, wynik, szerokosc }: { projekt: Projekt; wynik: WynikAnalizy; szerokosc: number }) {
+/**
+ * Od pełnego podsumowania do najkrótszego. Notka bierze pierwsze, które mieści się na jednej kartce, więc belka z wieloma obciążeniami
+ * i przekroczeniami traci najpierw światło między wierszami, potem uwagi, a dopiero na końcu rady. Komplet jest zawsze na dalszych stronach.
+ */
+export const ZWIEZLOSC = [
+  { rysunek: 308, uwagi: 99, rady: 99, gesto: false },
+  { rysunek: 240, uwagi: 99, rady: 99, gesto: false },
+  { rysunek: 240, uwagi: 99, rady: 99, gesto: true },
+  { rysunek: 240, uwagi: 2, rady: 4, gesto: true },
+  { rysunek: 200, uwagi: 0, rady: 2, gesto: true },
+  { rysunek: 200, uwagi: 0, rady: 0, gesto: true },
+] as const;
+
+interface Props {
+  projekt: Projekt;
+  wynik: WynikAnalizy;
+  szerokosc: number;
+  zwiezlosc: (typeof ZWIEZLOSC)[number];
+}
+
+export function Podsumowanie({ projekt, wynik, szerokosc, zwiezlosc }: Props) {
   const analiza = wynik.ok ? wynik.analiza : null;
+  // Najpierw uwagi, które każą coś zrobić.
+  const uwagi = (analiza?.uwagi ?? []).toSorted((a, b) => Number(a.poziom === 'informacja') - Number(b.poziom === 'informacja'));
+  const widoczne = uwagi.slice(0, zwiezlosc.uwagi);
+  const reszta = uwagi.length - widoczne.length;
   const przekroje = miejscaPrzekrojow(analiza, projekt.belka.dlugosc);
   const zle = !analiza || analiza.sprawdzenia.some((s) => s.status === 'przekroczone');
   return (
@@ -26,16 +52,21 @@ export function Podsumowanie({ projekt, wynik, szerokosc }: { projekt: Projekt; 
       <div className={css.tytulowa}>
         <h1>{projekt.nazwa}</h1>
         <p className={css.wniosek} data-zle={zle || undefined}>
-          {wynik.ok ? wniosek(wynik.analiza) : `Tej belki nie da się policzyć. ${wynik.uwagi.map((u) => u.tresc).join(' ')}`}
+          {wynik.ok ? wniosek(wynik.analiza.sprawdzenia, zapasBelki(projekt, wynik.analiza), projekt) : `Tej belki nie da się policzyć. ${wynik.uwagi.map((u) => u.tresc).join(' ')}`}
         </p>
       </div>
       <div className={css.schemat}><Schemat projekt={projekt} szerokosc={szerokosc} podpis={podpisObciazenia} /></div>
       <div className={css.przekrojIDane}>
-        {przekroje.map((m) => <Przekroj key={m.rozciagana} projekt={projekt} miejsce={m} szerokosc={przekroje.length > 1 ? 264 : 308} />)}
+        {przekroje.map((m) => <Przekroj key={m.rozciagana} projekt={projekt} miejsce={m} szerokosc={przekroje.length > 1 ? Math.min(264, zwiezlosc.rysunek) : zwiezlosc.rysunek} />)}
         <Dane projekt={projekt} />
       </div>
-      {analiza ? <SkrotWarunkow sprawdzenia={analiza.sprawdzenia} /> : null}
-      {analiza && analiza.uwagi.length > 0 ? <div className={css.uwagi}>{analiza.uwagi.map((u) => <p key={u.pole + u.tresc}>{u.tresc}</p>)}</div> : null}
+      {analiza ? <SkrotWarunkow projekt={projekt} sprawdzenia={analiza.sprawdzenia} rady={zwiezlosc.rady} gesto={zwiezlosc.gesto} /> : null}
+      {uwagi.length > 0 ? (
+        <div className={css.uwagi}>
+          {widoczne.map((u) => <p key={u.pole + u.tresc}><Tekst>{u.tresc}</Tekst></p>)}
+          {reszta > 0 ? <p className={css.dopisek}>{widoczne.length > 0 ? 'Pozostałe uwagi' : 'Uwagi'} ({reszta}) są na dalszych stronach notki.</p> : null}
+        </div>
+      ) : null}
     </Kawalki>
   );
 }

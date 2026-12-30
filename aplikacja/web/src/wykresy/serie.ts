@@ -81,6 +81,18 @@ export function daneWykresu(wielkosc: WielkoscWykresu, analiza: Analiza, stan: I
   }
 }
 
+/**
+ * Ugięcie po latach, w każdym miejscu z tego układu obciążeń, który jest tam najgorszy. Zgadza się z warunkami w tabeli, a jeden układ
+ * w belce ciągłej by się nie zgadzał. Bez znaku, bo sąsiednie przęsła ugina w przeciwne strony inny układ.
+ */
+export function daneNajwiekszegoUgiecia(analiza: Analiza): DaneWykresu {
+  const zwykle = daneWykresu('ugiecie', analiza, 'quasiStala');
+  const granica = zwykle.granicaPlus;
+  if (!granica) return zwykle;
+  const w = analiza.wytezenia.ugiecie.map((u, i) => u * granica[i]!);
+  return { ...zwykle, min: w, max: w };
+}
+
 /** Granica ugięcia zależy od rozpiętości, więc każda część belki między podporami ma swoją. */
 function granicaUgiecia({ x, reakcje, sprawdzenia }: Analiza): Tablica | null {
   const L = x[x.length - 1]!;

@@ -1,38 +1,145 @@
-import type { ReactNode } from 'react';
-import type { Projekt, Przekroj as TPrzekroj } from '@strzemie/silnik';
-import { useProjekt } from '../stan/projekt.ts';
-import { Segmenty } from '../ui/index.tsx';
-import { edytuj, zmienKsztalt, zmienRaz } from './edycja.ts';
-import { Pole } from './pola.tsx';
+import { useState, type ReactNode } from 'react';
+import { geometriaPrzekroju, idKsztaltu, zPrzekrojem, type IdKsztaltu, type Projekt, type Przekroj as TPrzekroj } from '@strzemie/silnik';
+import { otworzPorownanie } from '../porownanie/index.tsx';
+import {
+  bledyWymiarow, granice, nowyKsztalt, pochodzenie, przeciagnietyWymiar, przelaczWymiary, wymiar, zWymiarem, type KluczWymiaru,
+} from '../przekroj/ksztalt.ts';
+import WyborKsztaltu from '../przekroj/WyborKsztaltu.tsx';
+import WymiaryPrzekroju from '../przekroj/WymiaryPrzekroju.tsx';
+import { useProjekt, zakonczGest } from '../stan/projekt.ts';
+import { Przycisk, Segmenty } from '../ui/index.tsx';
+import { edytuj, zmienRaz } from './edycja.ts';
+import { SREDNICE } from './opisy.ts';
+import { Pole, PoleWyboru, Uwagi, Wiecej, Zaznacznik } from './pola.tsx';
+import css from './dane.module.css';
 
-const KSZTALTY = [{ wartosc: 'prostokat', etykieta: 'Prostokąt' }, { wartosc: 'teowy', etykieta: 'Teowy' }] as const;
+const WYMIARY = [{ wartosc: 'beton', etykieta: 'Tyle samo betonu' }, { wartosc: 'typowe', etykieta: 'Typowe wymiary' }] as const;
 const POLKI = [{ wartosc: 'gora', etykieta: 'Półka górą' }, { wartosc: 'dol', etykieta: 'Półka dołem' }] as const;
 
-const zPrzekrojem = (przekroj: TPrzekroj) => (p: Projekt): Projekt => ({ ...p, przekroj });
+type Wiersz = readonly [KluczWymiaru, ReactNode];
+const w = (klucz: KluczWymiaru, nazwa: string, litera: string, indeks = ''): Wiersz => [klucz, <>{nazwa} <i>{litera}</i>{indeks ? <sub>{indeks}</sub> : null}</>];
+
+const [B, H, BW] = [w('b', 'Szerokość', 'b'), w('h', 'Wysokość', 'h'), w('bw', 'Środnik', 'b', 'w')];
+const HF = w('hf', 'Grubość', 'h', 'f');
+const POLKA = w('bf', 'Półka', 'b', 'f');
+const POLA: Record<IdKsztaltu, readonly Wiersz[]> = {
+  prostokat: [B, H],
+  teowy: [BW, H, w('bf', 'Półka', 'b', 'eff'), HF],
+  teowyOdwrocony: [BW, H, POLKA, HF],
+  katowy: [BW, H, POLKA, HF],
+  dwuteowy: [BW, H, w('bg', 'Półka górna', 'b', 'g'), w('hg', 'Grubość', 'h', 'g'), w('bd', 'Półka dolna', 'b', 'd'), w('hd', 'Grubość', 'h', 'd')],
+  skrzynkowy: [B, H, w('tw', 'Ścianka', 't', 'w'), w('tg', 'Płyta górna', 't', 'g'), w('td', 'Płyta dolna', 't', 'd')],
+  trapezowy: [w('bg', 'Góra', 'b', 'g'), w('bd', 'Dół', 'b', 'd'), H],
+};
+const RZADSZE: Partial<Record<TPrzekroj['ksztalt'], readonly (readonly [KluczWymiaru, string])[]>> = {
+  dwuteowy: [['skosG', 'Skos półki górnej'], ['skosD', 'Skos półki dolnej']],
+  skrzynkowy: [['wspornik', 'Wysięg płyty górnej']],
+};
+
+const zPrzekroju = (zmiana: (s: TPrzekroj) => TPrzekroj) => (p: Projekt): Projekt => ({ ...p, przekroj: zmiana(p.przekroj) });
+
+/** Wpisane wymiary, które razem nie dają poprawnej belki. Belka czeka z ostatnimi dobrymi, a pole pokazuje, co jest nie tak. */
+interface Szkic {
+  zamiast: TPrzekroj;
+  przekroj: TPrzekroj;
+}
 
 export default function Przekroj() {
   const s = useProjekt((st) => st.projekt.przekroj);
-  const pole = (nazwa: ReactNode, klucz: string, wartosc: number, min: number, max: number, zmiana: (v: number) => TPrzekroj) => (
-    <Pole
-      key={klucz} nazwa={nazwa} jednostka="mm" wartosc={wartosc} miejsca={0} krok={10} min={min} max={max}
-      uwagi={`przekroj.${klucz}`} onZmiana={(v) => edytuj(`przekroj:${klucz}`, zPrzekrojem(zmiana(v)))}
-    />
-  );
+  const [szkic, ustawSzkic] = useState<Szkic | null>(null);
+  // Cofnięcie i zmiana kształtu wymieniają przekrój, więc szkic do starego przestaje obowiązywać.
+  const biezacy = szkic?.zamiast === s ? szkic.przekroj : s;
+  const bledy = biezacy === s ? null : bledyWymiarow(biezacy);
+  const skad = pochodzenie(s);
+  const bezPolek = s.ksztalt === 'prostokat' || s.ksztalt === 'trapezowy';
+  const informacje = <Uwagi miejsce="grupa:przekroj" tylko="informacja" />;
+
+  const wpisz = (klucz: KluczWymiaru, wartosc: number) => edytuj(`przekroj:${klucz}`, (p) => {
+    const przekroj = zWymiarem(biezacy === s ? p.przekroj : biezacy, klucz, wartosc);
+    const poprawny = bledyWymiarow(przekroj).size === 0;
+    ustawSzkic(poprawny ? null : { zamiast: p.przekroj, przekroj });
+    return poprawny ? { ...p, przekroj } : p;
+  });
+  const pole = (klucz: KluczWymiaru, nazwa: ReactNode) => {
+    const [min, max] = granice(biezacy, klucz);
+    return (
+      <Pole
+        key={klucz} nazwa={nazwa} jednostka="mm" wartosc={wymiar(biezacy, klucz)} miejsca={0} krok={10} min={min} max={max}
+        blad={bledy?.get(klucz)} uwagi={`przekroj.${klucz}`} onZmiana={(v) => wpisz(klucz, v)}
+      />
+    );
+  };
+
   return (
     <>
-      <Segmenty nazwa="Kształt przekroju" wartosc={s.ksztalt as (typeof KSZTALTY)[number]['wartosc']} opcje={KSZTALTY} onZmiana={(k) => zmienRaz((p) => ({ ...p, przekroj: zmienKsztalt(p.przekroj, k) }))} />
-      {s.ksztalt === 'prostokat' ? (
+      <WyborKsztaltu wartosc={idKsztaltu(s)} onZmiana={(id) => zmienRaz((p) => zPrzekrojem(p, nowyKsztalt(p.przekroj, id)))}>
+        <Przycisk onClick={() => otworzPorownanie('ksztalt')}>Porównaj</Przycisk>
+      </WyborKsztaltu>
+      {skad ? (
         <>
-          {pole(<>Szerokość <i>b</i></>, 'b', s.b, 100, 3000, (b) => ({ ...s, b }))}
-          {pole(<>Wysokość <i>h</i></>, 'h', s.h, 100, 3000, (h) => ({ ...s, h }))}
+          <Segmenty nazwa="Wymiary nowego kształtu" wartosc={skad.wymiary ?? ''} opcje={WYMIARY} onZmiana={(v) => zmienRaz((p) => zPrzekrojem(p, przelaczWymiary(p.przekroj, v === 'typowe' ? v : 'beton')))} />
+          {skad.komunikat ? <p className={css.dopisek}>{skad.komunikat}</p> : null}
         </>
-      ) : s.ksztalt === 'teowy' ? (
+      ) : null}
+      <WymiaryPrzekroju
+        przekroj={s} onKoniec={zakonczGest}
+        onZmiana={(klucz, v, krok) => edytuj(`przekroj:${klucz}`, zPrzekroju((p) => zWymiarem(p, klucz, przeciagnietyWymiar(p, klucz, v, krok))))}
+      />
+      {POLA[idKsztaltu(s)].map(([klucz, nazwa]) => pole(klucz, nazwa))}
+      {s.ksztalt === 'katowy' ? (
         <>
-          <Segmenty nazwa="Położenie półki" wartosc={s.polka} opcje={POLKI} onZmiana={(polka) => zmienRaz(zPrzekrojem({ ...s, polka }))} />
-          {pole(<>Środnik <i>b</i><sub>w</sub></>, 'bw', s.bw, 100, 3000, (bw) => ({ ...s, bw, bf: Math.max(s.bf, bw) }))}
-          {pole(<>Wysokość <i>h</i></>, 'h', s.h, 100, 3000, (h) => ({ ...s, h, hf: Math.min(s.hf, h - 50) }))}
-          {pole(<>Półka <i>b</i><sub>eff</sub></>, 'bf', s.bf, s.bw, 6000, (bf) => ({ ...s, bf }))}
-          {pole(<>Grubość <i>h</i><sub>f</sub></>, 'hf', s.hf, 40, s.h - 50, (hf) => ({ ...s, hf }))}
+          <Segmenty nazwa="Położenie półki" wartosc={s.polka} opcje={POLKI} onZmiana={(polka) => zmienRaz((p) => zPrzekrojem(p, { ...s, polka }))} />
+          <Zaznacznik nazwa="Usztywniony stropem" wartosc={s.usztywniony} uwagi="przekroj.usztywniony" onZmiana={(usztywniony) => zmienRaz(zPrzekroju(() => ({ ...s, usztywniony })))} />
+        </>
+      ) : null}
+      {bezPolek ? null : (
+        <Wiecej key={s.ksztalt} pola={['zbrojenie.polki', ...(RZADSZE[s.ksztalt] ?? []).map(([klucz]) => `przekroj.${klucz}`)]}>
+          {(RZADSZE[s.ksztalt] ?? []).map(([klucz, nazwa]) => pole(klucz, nazwa))}
+          {s.ksztalt === 'katowy' ? <Przycisk onClick={() => zmienRaz(zPrzekroju(() => ({ ...s, strona: s.strona === 'prawa' ? 'lewa' : 'prawa' })))}>Przełóż półkę na drugą stronę</Przycisk> : null}
+          <PretyWPolkach />
+          {informacje}
+        </Wiecej>
+      )}
+      {bezPolek ? informacje : null}
+    </>
+  );
+}
+
+const NAZWA_STRONY = { dol: 'Pręty dolne', gora: 'Pręty górne' } as const;
+const OPCJE_SREDNIC = SREDNICE.map((d) => ({ wartosc: String(d), etykieta: `⌀${d}` }));
+
+/** Gdzie leżą pręty i co trzyma półki. Pytamy tylko o te strony, po których jest półka i są pręty. */
+function PretyWPolkach() {
+  const { przekroj, zbrojenie } = useProjekt((s) => s.projekt);
+  const zmien = (z: Partial<Projekt['zbrojenie']>) => (p: Projekt): Projekt => ({ ...p, zbrojenie: { ...p.zbrojenie, ...z } });
+  const { polki } = zbrojenie;
+  const skrzynka = przekroj.ksztalt === 'skrzynkowy';
+  const strony = geometriaPrzekroju(przekroj).polki.map((p) => p.strona).filter((strona) => zbrojenie.prety.some((g) => g.polozenie === strona));
+  const zmienPolki = (z: Partial<NonNullable<typeof polki>>) => zmien({ polki: { srednica: 8, rozstaw: 150, zamkniete: true, ...polki, ...z } });
+  return (
+    <>
+      {strony.map((strona) => {
+        const wPolce = zbrojenie.prety.filter((g) => g.polozenie === strona).map((g) => g.zasieg === 'polka');
+        const mieszane = wPolce.includes(true) && wPolce.includes(false);
+        return (
+          <PoleWyboru
+            key={strona} nazwa={NAZWA_STRONY[strona]} wartosc={mieszane ? 'rozne' : wPolce[0] ? 'polka' : 'srodnik'}
+            opcje={[
+              { wartosc: 'srodnik', etykieta: skrzynka ? 'W ściankach' : 'W środniku' }, { wartosc: 'polka', etykieta: skrzynka ? 'W całej płycie' : 'W całej półce' },
+              ...(mieszane ? [{ wartosc: 'rozne', etykieta: 'Różnie' }] : []),
+            ]}
+            onZmiana={(zasieg) => {
+              if (zasieg !== 'rozne') zmienRaz(zmien({ prety: zbrojenie.prety.map((g) => (g.polozenie === strona ? { ...g, zasieg: zasieg === 'polka' ? 'polka' : 'srodnik' } : g)) }));
+            }}
+          />
+        );
+      })}
+      <Zaznacznik nazwa={skrzynka ? 'Zbrojenie płyt w poprzek' : 'Zbrojenie półek w poprzek'} wartosc={polki !== null} uwagi="zbrojenie.polki" onZmiana={(tak) => zmienRaz(tak ? zmienPolki({}) : zmien({ polki: null }))} />
+      {polki ? (
+        <>
+          <PoleWyboru nazwa="Średnica" wartosc={String(polki.srednica)} opcje={OPCJE_SREDNIC} onZmiana={(d) => zmienRaz(zmienPolki({ srednica: Number(d) }))} />
+          <Pole nazwa="Rozstaw" jednostka="mm" wartosc={polki.rozstaw} miejsca={0} krok={10} krokDuzy={50} min={30} max={1000} onZmiana={(rozstaw) => edytuj('polki:rozstaw', zmienPolki({ rozstaw }))} />
+          <Zaznacznik nazwa="Zamknięte strzemiona" wartosc={polki.zamkniete} onZmiana={(zamkniete) => zmienRaz(zmienPolki({ zamkniete }))} />
         </>
       ) : null}
     </>

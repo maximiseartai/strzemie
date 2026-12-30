@@ -1,11 +1,11 @@
 /** Przekrój w skali, a obok na tej samej wysokości odkształcenia, naprężenia i siły wypadkowe. */
-import { useId, type ReactNode, type Ref } from 'react';
-import type { Projekt, StanPrzekroju, StrefaStrzemion } from '@strzemie/silnik';
-import { liczba, zJednostka } from '../format.ts';
+import { useId, useMemo, type ReactNode, type Ref } from 'react';
+import { geometriaPrzekroju, type Projekt, type StanPrzekroju, type StrefaStrzemion } from '@strzemie/silnik';
+import { liczba, zapis, zJednostka } from '../format.ts';
 import { Pojecie, type UchwytDymkow } from './Dymki.tsx';
-import { maMoment, silaRozciagania, wysokoscUzyteczna, type Wiersz, type Wytrzymalosci } from './odczyt.ts';
+import { gladkiRozklad, maMoment, silaRozciagania, skokTau, wysokoscUzyteczna, type SkokTau, type Wiersz, type Wytrzymalosci } from './odczyt.ts';
 import {
-  obrysBetonu, poleWykresu, ramionaWewnetrzne, sciezkaStrzemienia, skalaWykresu, utworzUklad, type Kolumna, type Uklad,
+  obrysBetonu, poleWykresu, ramionaWewnetrzne, sciezkaStrzemienia, skalaWykresu, utworzUklad, zbrojeniePolek, type Kolumna, type Uklad,
 } from './uklad.ts';
 import { szerokoscCalkowita } from './nazwa.ts';
 import css from './przekroj.module.css';
@@ -28,17 +28,21 @@ interface Props {
   onZaznacz: (idGrupy: string) => void;
   /** Domyślnie sam przekrój z naprężeniami. `szczegoly` dodaje odkształcenia, siły i wysokość użyteczną. */
   szczegoly?: boolean;
+  /** Część największej siły poprzecznej w belce, od 0 do 1. null = naprężeń stycznych nie pokazujemy, a miejsce na nie zostaje puste. */
+  styczne?: number | null;
   /** Sam przekrój z wymiarami, bez kolumn z odkształceniami i naprężeniami. Wartość to strona rozciągana, od niej zależy d. */
   samPrzekroj?: 'dol' | 'gora';
 }
 
 export default function Rysunek({
   ref, szerokosc, opis, projekt, przekroj, wiersze, strefa, wytrzymalosci, krzywiznaMax, uchwyt, wskazany, zaznaczonaGrupa, onWskaz, onZaznacz,
-  szczegoly = false, samPrzekroj,
+  szczegoly = false, styczne = null, samPrzekroj,
 }: Props) {
   const id = useId();
-  const { przekroj: ksztalt, zbrojenie: { otulina } } = projekt;
-  const u = utworzUklad(ksztalt, szerokosc, szczegoly || samPrzekroj ? 'pelny' : 'naprezenia');
+  const { przekroj: ksztalt, zbrojenie } = projekt;
+  const { otulina } = zbrojenie;
+  const geometria = useMemo(() => geometriaPrzekroju(ksztalt), [ksztalt]);
+  const u = utworzUklad(ksztalt, szerokosc, samPrzekroj ? 'sam' : szczegoly ? 'pelny' : 'naprezenia');
   const obrys = obrysBetonu(ksztalt, u);
   const rozciaganaGora = samPrzekroj ? samPrzekroj === 'gora' : (przekroj?.M ?? 0) < 0;
   // Sam przekrój nie ma nagłówków kolumn, a rysunek na ekranie nie ma otuliny, więc obcinamy miejsce, które na nie czeka.
@@ -77,6 +81,9 @@ export default function Rysunek({
           ))}
         </g>
       ) : null}
+      {zbrojenie.polki && geometria.polki.length > 0 ? (
+        <path d={zbrojeniePolek(geometria, u, zbrojenie)} className={css.strzemie} strokeWidth={Math.max(zbrojenie.polki.srednica * u.skala, 1.5)} clipPath={`url(#${id}-obrys)`} />
+      ) : null}
 
       <Wymiary u={u} projekt={projekt} d={szczegoly || samPrzekroj ? d : null} rozciaganaGora={rozciaganaGora} uchwyt={uchwyt} zOtulina={samPrzekroj !== undefined} />
 
@@ -88,7 +95,7 @@ export default function Rysunek({
           onPointerLeave={() => onWskaz(null)}
           onClick={() => onZaznacz(w.idGrupy)}
         >
-          {w.prety.map((p) => (
+          {w.prety.filter((p) => !u.urwana || Math.abs(p.z * u.skala) + (w.srednica * u.skala) / 2 < u.polPolki).map((p) => (
             <Pret
               key={p.z}
               x={u.z(p.z)}
@@ -107,6 +114,7 @@ export default function Rysunek({
         <>
           {szczegoly ? <Odksztalcenia u={u} beton={przekroj.beton} h={ksztalt.h} krzywiznaMax={krzywiznaMax} uchwyt={uchwyt} /> : null}
           <Naprezenia u={u} beton={przekroj.beton} wiersze={wiersze} wytrzymalosci={wytrzymalosci} rozciaganaGora={rozciaganaGora} uchwyt={uchwyt} />
+          {styczne === null ? null : <Styczne u={u} tau={przekroj.tau} skok={skokTau(przekroj.tau, geometria.polki)} udzial={styczne} uchwyt={uchwyt} />}
           {szczegoly ? <Sily u={u} przekroj={przekroj} wiersze={wiersze} uchwyt={uchwyt} /> : null}
           {os !== null && yOsi !== null ? (
             <OsObojetna
@@ -285,6 +293,38 @@ function Naprezenia({ u, beton, wiersze, wytrzymalosci, rozciaganaGora, uchwyt }
       <WartosciSkrajne u={u} k={k} dol={naKrawedzi(beton[0]?.sigma)} gora={naKrawedzi(beton.at(-1)?.sigma)} />
       {skrajny ? (
         <text x={k.do} y={yPodpisu} className={css.wartosc} textAnchor="end">{liczba(skrajny.sigma, 'sigmaStali')}</text>
+      ) : null}
+    </>
+  );
+}
+
+const OPIS_TAU = 'Jak mocno sąsiednie warstwy betonu próbują się po sobie przesunąć. W półce to średnia z całej jej szerokości.';
+const OPIS_SKOKU = ' Przez półkę i środnik przechodzi ta sama siła, a środnik jest węższy, dlatego na ich styku wykres skacze.';
+
+/** Wykres stoi na tej samej wysokości co przekrój. Liczby są przy skoku i w miejscu największego naprężenia. */
+function Styczne({ u, tau, skok, udzial, uchwyt }: { u: Uklad; tau: StanPrzekroju['tau']; skok: SkokTau | null; udzial: number; uchwyt: UchwytDymkow }) {
+  const k = u.tau;
+  const { najwieksze } = tau;
+  const px = najwieksze.tau > 0 ? ((k.do - k.od) * udzial) / najwieksze.tau : 0;
+  const yNajwieksze = Math.min(Math.max(u.y(najwieksze.y) + 4, u.gora + 10), u.dol - 2);
+  // Liczba przy styku stoi po tej stronie, której dotyczy: w górę od niego jest półka górna, w dół dolna.
+  const wGlab = skok?.strona === 'dol' ? -1 : 1;
+  const yStyku = skok ? u.y(skok.y) : 0;
+  // W wąskiej kolumnie trzy liczby by się zlały. Zostaje skok, bo to on wymaga wyjaśnienia.
+  const osobno = !skok || (k.do - k.od > 48 && najwieksze.tau > 1.03 * skok.wSrodniku && Math.abs(yNajwieksze - 4 - yStyku) > 26);
+  return (
+    <>
+      <Naglowek k={k} uchwyt={uchwyt} tytul="Naprężenie styczne τ" tresc={OPIS_TAU + (skok ? OPIS_SKOKU : '')}>τ, MPa</Naglowek>
+      <path d={poleWykresu(gladkiRozklad(tau.rozklad).map((p) => ({ y: p.y, v: p.tau })), u, k.od, px, 1)} className={css.poleStycznych} />
+      <line x1={k.od} x2={k.od} y1={u.gora} y2={u.dol} className={css.zero} />
+      {skok ? (
+        <>
+          <text x={Math.min(k.od + skok.wPolce * px + 4, k.do - 24)} y={yStyku - wGlab * 5 + (wGlab < 0 ? 9 : 0)} className={css.wartosc}>{zapis(skok.wPolce, 2)}</text>
+          <text x={Math.max(k.od + skok.wSrodniku * px - 4, k.od + 28)} y={yStyku + wGlab * 5 + (wGlab > 0 ? 9 : 0)} className={css.wartosc} textAnchor="end">{zapis(skok.wSrodniku, 2)}</text>
+        </>
+      ) : null}
+      {osobno && najwieksze.tau >= 0.005 ? (
+        <text x={Math.max(k.od + najwieksze.tau * px - 4, k.od + 28)} y={yNajwieksze} className={css.wartosc} textAnchor="end">{zapis(najwieksze.tau, 2)}</text>
       ) : null}
     </>
   );

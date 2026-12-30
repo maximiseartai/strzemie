@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { relacja, zapiszPare, zapiszWynik } from '../src/obliczenia/zapis.ts';
+import { relacja, rozbijTekst, zapiszPare, zapiszTekst, zapiszWynik } from '../src/obliczenia/zapis.ts';
 
 describe('zapis liczb w obliczeniach', () => {
   it('daje wartości i granicy tę samą dokładność, zależną od wielkości', () => {
@@ -18,5 +18,16 @@ describe('zapis liczb w obliczeniach', () => {
   });
   it('zapisuje znak, który naprawdę zachodzi', () => {
     expect([relacja(1, 2, 'max'), relacja(3, 2, 'max'), relacja(3, 2, 'min'), relacja(1, 2, 'min')]).toEqual(['≤', '>', '≥', '<']);
+  });
+});
+
+describe('zdania silnika', () => {
+  it('symbole dostają indeksy, a znaki przestankowe zostają w zdaniu', () => {
+    expect(rozbijTekst('Rysa przenosi rozciąganie o a_l.')).toEqual([{ tekst: 'Rysa przenosi rozciąganie o a', indeks: 'l' }, { tekst: '.' }]);
+    expect(rozbijTekst('beton (I_cc) i strefa h_c,ef, dalej')).toEqual([{ tekst: 'beton (I', indeks: 'cc' }, { tekst: ') i strefa h', indeks: 'c,ef' }, { tekst: ', dalej' }]);
+  });
+  it('średnica ma swój znak, a liczba nie rozstaje się z jednostką', () => {
+    expect(zapiszTekst('Dodaj 2 pręty fi 20, razem 6,3 cm² na 1 m.')).toBe('Dodaj 2 pręty ⌀20, razem 6,3\u202fcm² na 1\u202fm.');
+    expect(zapiszTekst('potrzeba 210 mm i 3 miejsca')).toBe('potrzeba 210\u202fmm i 3 miejsca');
   });
 });

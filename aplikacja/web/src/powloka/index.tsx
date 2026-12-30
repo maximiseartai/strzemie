@@ -7,6 +7,7 @@ import { Projekty } from '../api/Projekty.tsx';
 import { uruchomZapis } from '../api/zapis.ts';
 import Dane from '../dane/index.tsx';
 import { CZESCI_BELKI } from '../dane/opisy.ts';
+import Porownanie from '../porownanie/index.tsx';
 import Przekroj from '../przekroj/index.tsx';
 import { useProjekt } from '../stan/projekt.ts';
 import { useWidok, zamknijPanel } from '../stan/widok.ts';
@@ -40,6 +41,7 @@ export default function Powloka() {
       {notka ? <Suspense fallback={null}><Notka onZamknij={() => ustawNotke(false)} /></Suspense> : null}
       <Projekty />
       <Konflikt cechy={CZESCI_BELKI} />
+      <Porownanie cechy={CZESCI_BELKI} />
       <Powiadomienia />
     </DostawcaDymkow>
   );

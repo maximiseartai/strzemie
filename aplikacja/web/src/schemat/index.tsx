@@ -46,6 +46,7 @@ export default function Schemat() {
   const pudelko = useRef<HTMLDivElement>(null);
   const [edycja, ustawEdycje] = useState<AdresWartosci | null>(null);
   const [doFokusu, ustawDoFokusu] = useState<string | null>(null);
+  const [wskazanaPodpora, wskazPodpore] = useState<string | null>(null);
   const { ruch, chwyc, trwa, naSvg } = useGesty(os, svg);
 
   const aktywne = useMemo((): Aktywne | null => {
@@ -174,7 +175,7 @@ export default function Schemat() {
         />
         <g pointerEvents="none">
           <Belka przekroj={projekt.przekroj} zbrojenie={projekt.zbrojenie} projekt={projekt} os={os} yGora={yGora} yDol={yDol} zaznaczone={zaznaczoneId} />
-          <Reakcje projekt={projekt} os={os} yDol={yDol} />
+          <Reakcje projekt={projekt} os={os} yDol={yDol} wskazana={wskazanaPodpora ?? (zaznaczenie?.rodzaj === 'podpora' ? zaznaczenie.id : null)} />
           {celRuchu === null ? null : (
             <line className={css.prowadnica} x1={os.doPx(celRuchu)} x2={os.doPx(celRuchu)} y1={yGora} y2={yDol + 14} data-magnes={(ruch?.rodzaj === 'polozenie' && ruch.magnes !== null) || undefined} />
           )}
@@ -195,7 +196,7 @@ export default function Schemat() {
         <Podpory
           projekt={projekt} os={os} yGora={yGora} yDol={yDol} pole={dotykowy ? 44 : 28} akcje={akcje}
           zaznaczone={zaznaczenie?.rodzaj === 'podpora' ? zaznaczenie.id : null}
-          onZaznacz={(id) => zaznacz({ rodzaj: 'podpora', id })} onOtworz={(id) => otworzElement({ rodzaj: 'podpora', id })}
+          onZaznacz={(id) => zaznacz({ rodzaj: 'podpora', id })} onOtworz={(id) => otworzElement({ rodzaj: 'podpora', id })} onWskaz={wskazPodpore}
         />
         {wymiary ? <g pointerEvents="none"><Wymiary punkty={wymiary} os={os} y={yDol + 9} /></g> : null}
       </svg>

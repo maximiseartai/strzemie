@@ -4,6 +4,7 @@ import { RotateCcw } from 'lucide-react';
 import type { Krok } from '@strzemie/silnik';
 import { useSlad } from '../stan/analiza.ts';
 import { Przycisk } from '../ui/index.tsx';
+import { Tekst } from './Tekst.tsx';
 import { Wzor } from './Wzor.tsx';
 import { zapiszWynik } from './zapis.ts';
 import css from './obliczenia.module.css';
@@ -23,7 +24,7 @@ function Kroki({ kroki, odsloniete }: { kroki: readonly Krok[]; odsloniete: numb
         return (
           <li key={i} className={css.krok} data-zakryty={zakryty || undefined}>
             <div className={css.objasnienie}>
-              {k.opis}
+              <Tekst>{k.opis}</Tekst>
               <span className={css.punkt}>{k.punkt}</span>
             </div>
             <div className={css.rachunek}>

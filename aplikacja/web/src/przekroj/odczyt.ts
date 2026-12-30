@@ -1,7 +1,7 @@
 /** Wartości, które panel przekroju czyta z analizy w jednym miejscu belki. */
 import {
   rozmiescPrety, stalGatunku, betonKlasy,
-  type Analiza, type GrupaPretow, type IdStanu, type Projekt, type StanPreta, type StanPrzekroju, type StrefaStrzemion, type Tablica,
+  type Analiza, type Geometria, type GrupaPretow, type IdStanu, type NaprezeniaStyczne, type Projekt, type StanPreta, type StanPrzekroju, type StrefaStrzemion, type Tablica,
 } from '@strzemie/silnik';
 
 /**
@@ -141,4 +141,77 @@ export function wytrzymalosci(projekt: Projekt, stan: IdStanu): Wytrzymalosci {
     stal: stalGatunku(m.stalPodluzna).fyk / gammaS,
     strzemiona: stalGatunku(m.stalStrzemion).fyk / gammaS,
   };
+}
+
+/** Od takiej części nośności ścinanie samo jest ważną wiadomością. */
+const DUZO = 0.5;
+/** A od takiej, gdy wyprzedza zginanie. Mniejsze wartości przy podporze nic nie znaczą, choć zginania tam nie ma. */
+const NIEMALO = 0.15;
+
+/**
+ * Czy naprężenia styczne i skręcanie mówią w tym miejscu coś ważnego. Jeżeli nie, czekają pod „Szczegóły”.
+ * Skręcanie jest rzadkie i zaskakuje, więc wystarczy, że jest niemałe.
+ */
+export function coIstotne(a: Analiza, x: number): { scinanie: boolean; skrecanie: boolean } {
+  const { wytezenia: w } = a;
+  const u = czytnik(a.x, x, w.miarodajne);
+  const scinanie = Math.max(u(w.scinanie), u(w.scinanieISkrecanie));
+  return { scinanie: scinanie >= DUZO || (scinanie >= NIEMALO && scinanie >= u(w.zginanie)), skrecanie: u(w.skrecanie) >= NIEMALO };
+}
+
+type Rozklad = NaprezeniaStyczne['rozklad'];
+
+/**
+ * Silnik podaje τ w kilku miejscach na wysokości, a między nimi to parabola. Dokładamy punkty na paraboli przez trzy sąsiednie,
+ * żeby łuk na rysunku nie był łamaną. Dwa punkty na jednej wysokości to załamanie albo skok, więc każdy kawałek liczymy osobno.
+ */
+export function gladkiRozklad(rozklad: Rozklad): Rozklad {
+  const kawalki: Rozklad[] = [];
+  for (const p of rozklad) {
+    const ostatni = kawalki.at(-1);
+    if (ostatni && p.y - ostatni.at(-1)!.y > 1e-6) ostatni.push(p);
+    else kawalki.push([p]);
+  }
+  return kawalki.flatMap((k) => (k.length < 3 ? k : k.flatMap((p, i) => {
+    const nastepny = k[i + 1];
+    if (!nastepny) return [p];
+    const [a, b, c] = k.slice(Math.min(i, k.length - 3), Math.min(i, k.length - 3) + 3) as [typeof p, typeof p, typeof p];
+    const naParaboli = (y: number) =>
+      (a.tau * (y - b.y) * (y - c.y)) / ((a.y - b.y) * (a.y - c.y)) + (b.tau * (y - a.y) * (y - c.y)) / ((b.y - a.y) * (b.y - c.y)) + (c.tau * (y - a.y) * (y - b.y)) / ((c.y - a.y) * (c.y - b.y));
+    return [p, ...[0.25, 0.5, 0.75].map((t) => {
+      const y = p.y + (nastepny.y - p.y) * t;
+      return { y, tau: Math.max(naParaboli(y), 0) };
+    })];
+  })));
+}
+
+export interface SkokTau {
+  /** Styk półki i środnika, mm od spodu. */
+  y: number;
+  strona: 'dol' | 'gora';
+  wPolce: number;
+  wSrodniku: number;
+}
+
+/** Największy skok τ na styku półki i środnika. Siła jest po obu stronach ta sama, więc naprężenie skacze tyle razy, ile razy zwęża się beton. */
+export function skokTau({ rozklad }: NaprezeniaStyczne, polki: Geometria['polki']): SkokTau | null {
+  let najwiekszy: SkokTau | null = null;
+  for (const { strona, y0, y1 } of polki) {
+    const y = strona === 'gora' ? y0 : y1;
+    const naStyku = rozklad.filter((p) => Math.abs(p.y - y) < 1e-6).map((p) => p.tau);
+    if (naStyku.length < 2) continue;
+    const [ponizej, powyzej] = [naStyku[0]!, naStyku.at(-1)!];
+    const [wPolce, wSrodniku] = strona === 'gora' ? [powyzej, ponizej] : [ponizej, powyzej];
+    if (wSrodniku > 1.05 * wPolce && wSrodniku >= 0.05 && wSrodniku - wPolce > (najwiekszy ? najwiekszy.wSrodniku - najwiekszy.wPolce : 0)) {
+      najwiekszy = { y, strona, wPolce, wSrodniku };
+    }
+  }
+  return najwiekszy;
+}
+
+/** Jaka część największej siły poprzecznej działa w tym miejscu. Dzięki niej wykres τ rośnie i maleje przy ruchu wzdłuż belki. */
+export function udzialV(a: Analiza, stan: IdStanu, x: number): number {
+  const { V } = a.stany[stan].sily;
+  const najwieksza = V.reduce((m, v) => Math.max(m, Math.abs(v)), 0);
+  return najwieksza > 0 ? Math.min(Math.abs(czytnik(a.x, x, a.wytezenia.scinanie)(V)) / najwieksza, 1) : 0;
 }

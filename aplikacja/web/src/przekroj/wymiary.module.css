@@ -1,0 +1,105 @@
+.wybor {
+  display: grid;
+  grid-template-columns: repeat(var(--kolumny, 4), minmax(0, 1fr));
+  gap: var(--o-1);
+}
+.wybor > :not(.ksztalt) {
+  place-self: center;
+}
+.ksztalt {
+  display: grid;
+  justify-items: center;
+  padding: var(--o-2) 0 var(--o-1);
+  border: 0;
+  border-radius: var(--r);
+  background: transparent;
+  color: var(--tekst-2);
+  font-family: var(--kroj-waski);
+  font-size: var(--t-1);
+}
+.ksztalt path {
+  fill: color-mix(in oklab, var(--tekst) 15%, var(--tlo));
+  stroke: var(--tekst-2);
+  stroke-linejoin: round;
+}
+.ksztalt[data-pressed] {
+  color: var(--tekst);
+  font-weight: 600;
+}
+.ksztalt[data-pressed] path {
+  fill: var(--tekst);
+  stroke: var(--tekst);
+}
+
+.rysunek {
+  min-width: 0;
+  user-select: none;
+}
+.rysunek svg {
+  display: block;
+  overflow: visible;
+  font-family: var(--kroj-waski);
+  font-size: var(--t-1);
+  font-variant-numeric: tabular-nums;
+}
+.beton {
+  fill: color-mix(in oklab, var(--tekst) 15%, var(--tlo));
+  stroke: var(--tekst-2);
+  stroke-width: 1.25;
+  stroke-linejoin: round;
+}
+.wymiar {
+  cursor: ew-resize;
+  /* Palec na wymiarze zmienia wymiar, a obok niego przewija listę. */
+  touch-action: none;
+}
+.wymiar[data-pion] {
+  cursor: ns-resize;
+}
+.pole {
+  stroke: transparent;
+  stroke-width: 20;
+}
+.poleUchwytu {
+  fill: transparent;
+}
+.linia {
+  fill: none;
+  stroke: var(--chwyt);
+}
+.uchwyt {
+  fill: var(--chwyt);
+  stroke: var(--tlo);
+  stroke-width: 1.5;
+}
+.symbol {
+  fill: var(--chwyt);
+  stroke: var(--tlo);
+  stroke-width: 4px;
+  stroke-linejoin: round;
+  paint-order: stroke;
+}
+.wartosc,
+.wymiar[data-chwycony] .symbol {
+  font-weight: 600;
+}
+.wymiar[data-chwycony] .linia {
+  stroke-width: 2;
+}
+
+@media (pointer: coarse) {
+  .poleUchwytu {
+    r: 22px;
+  }
+}
+@media (hover: hover) and (pointer: fine) {
+  .ksztalt:hover:not([data-pressed]) {
+    color: var(--tekst);
+  }
+  .ksztalt:hover:not([data-pressed]) path {
+    stroke: var(--tekst);
+  }
+  .wymiar:hover .linia {
+    stroke-width: 2;
+  }
+}

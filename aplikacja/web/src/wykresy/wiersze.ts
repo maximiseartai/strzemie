@@ -2,6 +2,7 @@
 import type { Tablica } from '@strzemie/silnik';
 import { liczba, type Wielkosc } from '../format.ts';
 import type { Miejsce } from './miejsca.ts';
+import { skladoweReakcji, skrajne, type ReakcjaPodpory } from './reakcje.ts';
 import { wartosciW, WIELKOSCI, type DaneWykresu } from './serie.ts';
 
 export interface Kolumna {
@@ -56,12 +57,20 @@ export function wierszeTabeli(L: number, miejsca: readonly Miejsce[], kolumny: r
   });
 }
 
-/** Tekst do wklejenia w arkusz: kolumny rozdzielone tabulatorem, zwykły minus, bez odstępów w liczbach. */
+/** Zwykły minus i liczba bez odstępów, tak jak czyta arkusz. */
+const surowa = (v: number, format: Wielkosc): string => liczba(v, format).replace('\u2212', '-').replaceAll('\u202f', '');
+
+/** Tekst do wklejenia w arkusz: kolumny rozdzielone tabulatorem. */
 export function tekstDoSchowka(kolumny: readonly Kolumna[], wiersze: readonly Wiersz[]): string {
-  const surowa = (v: number, format: Wielkosc) => liczba(v, format).replace('\u2212', '-').replaceAll('\u202f', '');
   const naglowek = ['x [m]', 'miejsce', ...kolumny.map((k) => `${k.naglowek} [${k.jednostka}]`)];
   return [
     naglowek,
     ...wiersze.map((w) => [surowa(w.x, 'polozenie'), w.opis, ...w.wartosci.map((v, i) => surowa(v, kolumny[i]!.format))]),
   ].map((w) => w.join('\t')).join('\n');
 }
+
+export const reakcjeDoSchowka = (reakcje: readonly ReakcjaPodpory[], odCzego: string): string => [
+  ['x [m]', `reakcje podpór, ${odCzego}`, 'najmniejsza', 'największa'],
+  ...reakcje.flatMap(({ podpora, zakres }) => skladoweReakcji(zakres).map((s) =>
+    [surowa(podpora.x, 'polozenie'), `${podpora.id}, ${s.nazwa} [${s.jednostka}]`, ...skrajne(zakres, s).map((v) => surowa(v, s.format))])),
+].map((w) => w.join('\t')).join('\n');

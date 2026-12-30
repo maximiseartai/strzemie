@@ -1,5 +1,6 @@
 /** Zamiana ruchu na zmianę projektu. Czyste funkcje: zawsze liczą od projektu sprzed gestu, więc błąd się nie sumuje. */
 import type { Obciazenie, Podpora, Projekt } from '@strzemie/silnik';
+import { zakresPodpory, zLiterami } from '../dane/edycja.ts';
 
 /** Rzecz, którą można przesunąć wzdłuż belki. */
 export type Cel =
@@ -18,7 +19,6 @@ export interface Magnes {
 
 /** Najkrótszy odcinek obciążenia i strefy, m. */
 const MIN_ODCINEK = 0.05;
-const MIN_ODSTEP_PODPOR = 0.1;
 /** Tyle pikseli ruchu w pionie zmienia wartość o jeden krok. */
 const PX_NA_KROK = 3;
 
@@ -26,8 +26,6 @@ const doMm = (x: number): number => Math.round(x * 1000) / 1000;
 const ogranicz = (x: number, min: number, max: number): number => Math.min(Math.max(x, min), max);
 
 export const podporyOdLewej = (p: Projekt): Podpora[] => [...p.belka.podpory].sort((a, b) => a.x - b.x);
-
-export const literaPodpory = (nr: number): string => String.fromCharCode(65 + nr);
 
 export function graniceStref(p: Projekt): number[] {
   const { strzemiona } = p.zbrojenie;
@@ -55,7 +53,7 @@ export function zakresPolozenia(p: Projekt, cel: Cel): { min: number; max: numbe
   });
   const x = polozenie(p, cel);
   if (x === null) return { min: 0, max: L };
-  if (cel.co === 'podpora') return miedzy(p.belka.podpory.map((s) => s.x), x, MIN_ODSTEP_PODPOR);
+  if (cel.co === 'podpora') return zakresPodpory(p, cel.id);
   if (cel.co === 'granica') return miedzy([0, ...graniceStref(p), L], x, MIN_ODCINEK);
   const o = p.obciazenia.find((v) => v.id === cel.id)!;
   if (o.rodzaj === 'pojazd') return { min: -Math.max(...o.osie.map((os) => os.dx)), max: L };
@@ -106,7 +104,7 @@ export function magnesy(p: Projekt, pomin: Cel | null): Magnes[] {
   const podpory = podporyOdLewej(p);
   podpory.forEach((s, i) => {
     const pominieta = (id: string) => pomin?.co === 'podpora' && pomin.id === id;
-    if (!pominieta(s.id)) wynik.push({ x: s.x, opis: `podpora ${literaPodpory(i)}` });
+    if (!pominieta(s.id)) wynik.push({ x: s.x, opis: `podpora ${s.id}` });
     const nastepna = podpory[i + 1];
     if (nastepna && !pominieta(s.id) && !pominieta(nastepna.id)) {
       wynik.push({ x: (s.x + nastepna.x) / 2, opis: 'środek przęsła' });
@@ -222,7 +220,7 @@ export const usunObciazenie = (p: Projekt, id: string): Projekt => ({
 
 /** Ostatniej podpory nie da się usunąć. */
 export const usunPodpore = (p: Projekt, id: string): Projekt =>
-  p.belka.podpory.length < 2 ? p : { ...p, belka: { ...p.belka, podpory: p.belka.podpory.filter((s) => s.id !== id) } };
+  p.belka.podpory.length < 2 ? p : { ...p, belka: { ...p.belka, podpory: zLiterami(p.belka.podpory.filter((s) => s.id !== id)) } };
 
 /** Kolejne punkty wymiarowania podczas ruchu: podpora z lewej, przesuwana rzecz, podpora z prawej. Bez podpory liczy się koniec belki. */
 export function punktyWymiarowania(p: Projekt, cel: Cel): number[] {

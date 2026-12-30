@@ -267,6 +267,17 @@
   width: 100%;
 }
 
+/* Wariant z wynikiem pod spodem, do porównania dwóch założeń. */
+.wariant {
+  display: grid;
+  padding: var(--o-1) 0;
+  line-height: 1.25;
+}
+.wariant small {
+  color: var(--tekst-2);
+  font-size: var(--t-1);
+}
+
 /* Uwagi */
 .uwagi {
   display: grid;
@@ -312,6 +323,8 @@
 /* Na telefonie otwarta grupa zajmuje całe miejsce pod bryłą, a pozostałe wracają po jej zamknięciu. */
 @media (max-width: 47.99em) {
   .panel {
+    /* Napisy dla czytnika są pozycjonowane bezwzględnie. Bez tego wydłużałyby całą stronę, a nie przewijany obszar. */
+    position: relative;
     overflow-y: auto;
     overscroll-behavior: contain;
   }

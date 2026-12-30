@@ -1,0 +1,156 @@
+import { describe, expect, it } from 'vitest';
+import { analizuj, nowyProjekt, PRZYKLADY, projektStartowy, type Obciazenie, type Podpora, type Projekt, type Sprawdzenie } from '@strzemie/silnik';
+import { dlugoscZaLicem as wedlugSilnika } from '../../../pakiety/silnik/src/sgn/zakotwienie-podpory.ts';
+import { dlugoscZaLicem } from '../src/dane/opisy.ts';
+import { zapasBelki } from '../src/obliczenia/zapas.ts';
+import { coZmienic, maDzialanie, przyczyna } from '../src/powloka/dzialania.ts';
+import { przyjete, przyjeteZdecydowalo } from '../src/powloka/przyjete.ts';
+import { odpowiedz, opisZapasu } from '../src/powloka/werdykt.ts';
+
+const policz = (p: Projekt) => {
+  const wynik = analizuj(p);
+  if (!wynik.ok) throw new Error('Belka z testu ma się dać policzyć.');
+  return wynik.analiza;
+};
+const podpora = (id: string, x: number, z: Partial<Podpora> = {}): Podpora => ({ id, x, rodzaj: 'przegubowa', blokujeSkrecanie: true, szerokosc: 250, osiadanie: 0, ...z });
+const liniowe = (dzialanie: Obciazenie['dzialanie'], q: number, L: number): Obciazenie => ({ id: `q-${dzialanie}`, nazwa: `q ${dzialanie}`, dzialanie, rodzaj: 'liniowe', x1: 0, x2: L, q1: q, q2: q, mimosrod: 0 });
+function belka(L: number, podpory: Podpora[], obciazenia: Obciazenie[], z: Partial<Projekt> = {}): Projekt {
+  const p = nowyProjekt();
+  const pret = { warstwa: 1, liczba: 4, srednica: 20, odX: 0, doX: L };
+  return {
+    ...p, belka: { dlugosc: L, podpory }, obciazenia,
+    zbrojenie: { ...p.zbrojenie, prety: [{ id: 'dol', polozenie: 'dol', ...pret }, { id: 'gora', polozenie: 'gora', ...pret }], strzemiona: [{ id: 's', odX: 0, doX: L, srednica: 8, ramiona: 2, rozstaw: 150 }] },
+    ...z,
+  };
+}
+const przyklad = (id: string) => PRZYKLADY.find((p) => p.id === id)!.projekt;
+
+const unoszona = belka(9, [podpora('A', 0), podpora('B', 3), podpora('C', 9)], [liniowe('G', 5, 9), liniowe('A', 20, 9)]);
+const tarcza = belka(1.5, [podpora('A', 0), podpora('B', 1.5)], [liniowe('G', 300, 1.5)], { przekroj: { ksztalt: 'prostokat', b: 300, h: 1200 } });
+const miazdzona = belka(6, [podpora('A', 0), podpora('B', 6)], [liniowe('G', 400, 6)], { przekroj: { ksztalt: 'prostokat', b: 200, h: 400 } });
+
+const zPozarem: Projekt = { ...projektStartowy(), pozar: { wymagana: 120, strony: 'trzy', kruszywo: 'krzemionkowe', stalNaZimno: null, wilgotnosc: 1.5, oslona: 0 } };
+const dwuteowa: Projekt = belka(12, [podpora('A', 0), podpora('B', 12)], [{ ...liniowe('G', 30, 12), mimosrod: 200, poziom: 'dolna_polka' } as Obciazenie], {
+  przekroj: { ksztalt: 'dwuteowy', h: 900, bw: 180, bg: 500, hg: 150, bd: 500, hd: 180, skosG: 0, skosD: 0 },
+});
+const skrecana: Projekt = {
+  ...nowyProjekt(), przekroj: { ksztalt: 'teowy', bw: 250, h: 600, bf: 1000, hf: 120, polka: 'gora' },
+  zbrojenie: { ...nowyProjekt().zbrojenie, polki: { srednica: 10, rozstaw: 200, zamkniete: true } },
+  obciazenia: [{ id: 't', nazwa: 'Skręcanie', dzialanie: 'G', rodzaj: 'skrecajace_liniowe', x1: 0, x2: 6, t1: 10, t2: 10 }],
+};
+const WSZYSTKIE = [...PRZYKLADY.map((p) => p.projekt), projektStartowy(), unoszona, tarcza, miazdzona, zPozarem, dwuteowa, skrecana];
+
+describe('działanie przy każdym sprawdzeniu', () => {
+  it('ma je każde sprawdzenie, które silnik potrafi zwrócić', () => {
+    const id = new Set(WSZYSTKIE.flatMap((p) => policz(p).sprawdzenia.map((s) => s.id)));
+    // Gdyby lista belek przestała pokrywać silnik, test by niczego nie pilnował.
+    for (const rzadkie of ['granicaBelki', 'podwieszenie', 'polkaISrodnik', 'rozstawPolek', 'gruboscScianek', 'klasaStali', 'pozar-tablica', 'sgu-boki']) expect(id).toContain(rzadkie);
+    expect([...id].filter((i) => !maDzialanie(i))).toEqual([]);
+  });
+
+  it('każdy przekroczony warunek ma przyczynę, a przycisk nazwę i miejsce, do którego prowadzi', () => {
+    for (const p of WSZYSTKIE) {
+      const analiza = policz(p);
+      for (const s of analiza.sprawdzenia.filter((q) => q.status === 'przekroczone')) {
+        const zmiana = coZmienic(s, p, analiza);
+        expect(przyczyna(s, p), s.id).toMatch(/^\p{Lu}.{12,}[^.]$/u);
+        expect(przyczyna(s, p), s.id).not.toMatch(/NaN|Infinity|undefined|_|\bfi \d/);
+        expect(zmiana.etykieta.length, s.id).toBeGreaterThan(8);
+        expect(zmiana.element !== null || zmiana.pole !== null || zmiana.grupa === 'zbrojenie', s.id).toBe(true);
+      }
+    }
+  });
+
+  it('prowadzi tam, gdzie mówi rada silnika, a nie zawsze do prętów', () => {
+    const zmiana = (p: Projekt, id: string) => {
+      const analiza = policz(p);
+      return coZmienic(analiza.sprawdzenia.find((s) => s.id === id)!, p, analiza);
+    };
+    expect(zmiana(unoszona, 'odrywanie')).toMatchObject({ etykieta: 'Zakotwij podporę A', element: { rodzaj: 'podpora', id: 'A' }, pole: 'podpora.kotwa' });
+    expect(zmiana(tarcza, 'granicaBelki')).toMatchObject({ grupa: 'przekroj', pole: 'przekroj.h' });
+    expect(zmiana(przyklad('B8'), 'docisk')).toMatchObject({ etykieta: 'Poszerz podporę A', pole: 'podpora.szerokosc' });
+    expect(zmiana(przyklad('B8'), 'klasaBetonu')).toMatchObject({ grupa: 'materialy', pole: 'materialy.beton' });
+    expect(zmiana(przyklad('B3'), 'zakotwienieWUtwierdzeniu').pole).toBe('podpora.zakotwienie');
+  });
+
+  it('gdy miażdży się beton, nie każe dokładać strzemion ani prętów', () => {
+    const analiza = policz(miazdzona);
+    const zle = analiza.sprawdzenia.filter((s) => ['zginanie', 'scinanie'].includes(s.id));
+    expect(zle.map((s) => [s.id, s.status])).toEqual([['zginanie', 'przekroczone'], ['scinanie', 'przekroczone']]);
+    expect(zle.map((s) => coZmienic(s, miazdzona, analiza).etykieta)).toEqual(['Zmień przekrój', 'Zmień przekrój']);
+  });
+});
+
+describe('zdanie z odpowiedzią na prawdziwych belkach', () => {
+  const zdanie = (p: Projekt) => {
+    const analiza = policz(p);
+    return odpowiedz({ sprawdzenia: analiza.sprawdzenia, zapas: zapasBelki(p, analiza) }).zdanie;
+  };
+  it('odróżnia belkę, która pęknie, od takiej, której nie da się policzyć, i takiej, która komuś przeszkadza', () => {
+    expect([tarcza, unoszona, przyklad('B8'), przyklad('B1'), projektStartowy()].map(zdanie)).toEqual([
+      'Tą metodą nie da się jej policzyć', 'Belka oderwie się od podpory', 'Belka nie wytrzyma', 'Belka wytrzyma, ale ścianki mogą popękać', 'Belka wytrzyma, zapas 37%',
+    ]);
+  });
+});
+
+describe('wartości przyjęte przez program', () => {
+  const s = (p: Projekt, id: string): Sprawdzenie => policz(p).sprawdzenia.find((q) => q.id === id)!;
+  it('mówi o niej, gdy zdecydowała, a po podaniu jej przez użytkownika już nie', () => {
+    const p = przyklad('B1');
+    expect(przyjeteZdecydowalo(s(p, 'sgu-przyrost-1'), p)?.pole).toBe('belka.przyrostGraniczny');
+    const podane: Projekt = { ...p, belka: { ...p.belka, przyrostGraniczny: 500 } };
+    expect(przyjeteZdecydowalo(s(podane, 'sgu-przyrost-1'), podane)).toBeNull();
+    expect(coZmienic(s(podane, 'sgu-przyrost-1'), podane, policz(podane)).etykieta).toBe('Zmień przekrój');
+  });
+  it('odchyłka otuliny decyduje tylko wtedy, gdy bez niej otulina by wystarczyła', () => {
+    const otulina = (mm: number): Projekt => ({ ...projektStartowy(), zbrojenie: { ...projektStartowy().zbrojenie, otulina: mm } });
+    // XC1, S4, pręty 20: potrzeba max(20 + 10 − 8, 15 + 10) = 25 mm, a bez odchyłki 15 mm.
+    expect(przyjeteZdecydowalo(s(otulina(20), 'otulina'), otulina(20))?.pole).toBe('zbrojenie.odchylkaOtuliny');
+    expect(przyjeteZdecydowalo(s(otulina(10), 'otulina'), otulina(10))).toBeNull();
+  });
+  it('długość prętów za licem podpory jest taka sama jak w silniku', () => {
+    for (const q of [podpora('A', 0), podpora('A', 0, { zakotwienie: 700 }), podpora('A', 0, { szerokosc: 400 })]) expect(dlugoscZaLicem(q, 30)).toBe(wedlugSilnika(q, 30));
+  });
+  it('cement ma znaczenie tylko w młodym betonie', () => {
+    const wWieku = (dni: number): Projekt => ({ ...projektStartowy(), srodowisko: { ...projektStartowy().srodowisko, wiekObciazenia: dni } });
+    const pola = (p: Projekt) => przyjete(s(p, 'zginanie'), p).map((q) => q.pole);
+    expect([pola(wWieku(3)), pola(wWieku(28))]).toEqual([['materialy.cement'], []]);
+  });
+});
+
+describe('zapas', () => {
+  /** Mnożnik obciążeń znaleziony wprost: wszystkie współczynniki obciążeń razy m, aż przekroczy się pierwszy warunek nośności, który od nich zależy. */
+  const wprost = (p: Projekt): number => {
+    const wytrzymuje = (m: number) => {
+      const { gammaGsup, gammaGinf, gammaQ } = p.parametry;
+      return policz({ ...p, parametry: { ...p.parametry, gammaGsup: gammaGsup * m, gammaGinf: gammaGinf * m, gammaQ: gammaQ * m } }).sprawdzenia
+        .every((s) => s.grupa !== 'nosnosc' || s.status !== 'przekroczone' || ['granicaBelki', 'smukloscBoczna', 'odrywanie'].includes(s.id));
+    };
+    let [dobry, zly] = [1, 6];
+    for (let i = 0; i < 12; i++) {
+      const m = (dobry + zly) / 2;
+      if (wytrzymuje(m)) dobry = m;
+      else zly = m;
+    }
+    return dobry;
+  };
+  it.each(['B1', 'B2', 'B4', 'B5', 'B7'])('w przykładzie %s zgadza się z przeciążeniem belki', (id) => {
+    const p = przyklad(id);
+    expect(zapasBelki(p, policz(p)).mnoznik / wprost(p)).toBeCloseTo(1, 2);
+  });
+  it('nie pomija zakotwienia: w B4 pręty wyrwą się ze ściany, zanim wyczerpie się zginanie', () => {
+    const p = przyklad('B4');
+    const analiza = policz(p);
+    expect(zapasBelki(p, analiza)).toMatchObject({ przyczyna: 'zakotwienieWUtwierdzeniu' });
+    expect(zapasBelki(p, analiza).mnoznik).toBeLessThan(analiza.zapas.mnoznik);
+  });
+  it('mówi, które obciążenia rosną i gdzie belka się podda', () => {
+    const p = projektStartowy();
+    const { sprawdzenia } = policz(p);
+    const z = { mnoznik: 1.37, przyczyna: 'zginanie', x: 2.5875 };
+    expect(opisZapasu(z, p, sprawdzenia)).toBe('Wszystkie obciążenia razem z ciężarem belki mogą naraz wzrosnąć o 37%. Potem wyczerpie się zginanie w\u00a0x\u00a0=\u00a02,59\u202fm.');
+    const ciagla = policz(unoszona);
+    expect(opisZapasu({ mnoznik: 1.7, przyczyna: 'zginanie', x: 3 }, unoszona, ciagla.sprawdzenia)).toContain('a zmienne stać na najgorszych przęsłach. Potem wyczerpie się zginanie nad\u00a0podporą\u00a0B');
+    expect(opisZapasu({ mnoznik: 0.9, przyczyna: 'zginanie', x: 3 }, p, sprawdzenia)).toBeNull();
+  });
+});

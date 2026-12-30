@@ -3,6 +3,7 @@ import { useState, type KeyboardEvent, type ReactNode } from 'react';
 import { Menu } from '@base-ui/react/menu';
 import { ChevronDown, Redo2, Undo2 } from 'lucide-react';
 import { jestZapisany, nowaBelka, otworzOkno, otworzPrzyklady, useZapis } from '../api/zapis.ts';
+import { otworzPorownanie } from '../porownanie/index.tsx';
 import { cofnij, ponow, useProjekt, zakonczGest, zmienProjekt } from '../stan/projekt.ts';
 import { otworzSpecjaliste, useWidok, type WidokBelki } from '../stan/widok.ts';
 import { Dymek, NAKLADKA, Przycisk } from '../ui/index.tsx';
@@ -104,6 +105,7 @@ function Cofanie() {
 }
 
 function MenuGlowne({ onNotka }: { onNotka: () => void }) {
+  const zmieniona = useProjekt((s) => s.przeszlosc.length > 0);
   const pozycja = (tekst: ReactNode, onClick: () => void) => <Menu.Item className={NAKLADKA.pozycja} onClick={onClick}>{tekst}</Menu.Item>;
   return (
     <Menu.Root>
@@ -115,6 +117,7 @@ function MenuGlowne({ onNotka }: { onNotka: () => void }) {
             {pozycja('Projekty', otworzOkno)}
             {pozycja('Przykładowe belki', otworzPrzyklady)}
             {pozycja('Notka do druku', onNotka)}
+            {zmieniona ? pozycja('Porównaj z belką sprzed zmian', () => otworzPorownanie('zmiana')) : null}
             {STRONY.filter((s) => !s.pusty).map((s) => (
               <Menu.Item key={s.id} className={NAKLADKA.pozycja} onClick={() => useWidok.setState({ strona: s.id })}>{s.nazwa}</Menu.Item>
             ))}

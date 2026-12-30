@@ -118,12 +118,19 @@ function Szczegoly({ o, L }: { o: Obciazenie; L: number }): ReactNode {
   const wartosc = (nazwa: string, pole: string, jednostka: string, v0: number, zmiana: (v: number) => Parameters<typeof edytuj>[1]) => (
     <Pole nazwa={nazwa} jednostka={jednostka} wartosc={v0} miejsca={1} krok={1} min={-10_000} max={10_000} onZmiana={(v) => edytuj(gest(pole), zmiana(v))} />
   );
+  const dolnaPolka = useProjekt(({ projekt: { przekroj } }) => 'polka' in przekroj && przekroj.polka === 'dol');
+  const odDolu = o.rodzaj === 'sila' || o.rodzaj === 'liniowe' || o.rodzaj === 'pojazd' ? (
+    <Zaznacznik
+      nazwa={dolnaPolka ? 'Leży na dolnej półce' : 'Wisi pod belką'} wartosc={o.poziom === 'dolna_polka'}
+      onZmiana={(v) => zmienRaz(zmienObciazenie(o, { poziom: v ? 'dolna_polka' : 'gora' }))}
+    />
+  ) : null;
   const mimosrod = (e: number, zmiana: (v: number) => Parameters<typeof edytuj>[1]) => (
     <Pole nazwa="Mimośród od osi" jednostka="mm" wartosc={e} miejsca={0} krok={10} min={-5000} max={5000} onZmiana={(v) => edytuj(gest('mimosrod'), zmiana(v))} />
   );
   switch (o.rodzaj) {
     case 'sila':
-      return <>{polozenie('Położenie x', 'x', o.x, 0, L, (x) => zmienObciazenie(o, { x }))}{mimosrod(o.mimosrod, (e) => zmienObciazenie(o, { mimosrod: e }))}</>;
+      return <>{polozenie('Położenie x', 'x', o.x, 0, L, (x) => zmienObciazenie(o, { x }))}{mimosrod(o.mimosrod, (e) => zmienObciazenie(o, { mimosrod: e }))}{odDolu}</>;
     case 'liniowe':
       return (
         <>
@@ -132,6 +139,7 @@ function Szczegoly({ o, L }: { o: Obciazenie; L: number }): ReactNode {
           {wartosc('Wartość na początku', 'q1', 'kN/m', o.q1, (q1) => zmienObciazenie(o, { q1 }))}
           {wartosc('Wartość na końcu', 'q2', 'kN/m', o.q2, (q2) => zmienObciazenie(o, { q2 }))}
           {mimosrod(o.mimosrod, (e) => zmienObciazenie(o, { mimosrod: e }))}
+          {odDolu}
         </>
       );
     case 'moment':
@@ -153,6 +161,7 @@ function Szczegoly({ o, L }: { o: Obciazenie; L: number }): ReactNode {
         <>
           {polozenie('Pierwsza oś x', 'x', o.x, -L, L, (x) => zmienObciazenie(o, { x }))}
           <Zaznacznik nazwa="Sprawdź przejazd po całej belce" wartosc={o.przejazd} onZmiana={(przejazd) => zmienRaz(zmienObciazenie(o, { przejazd }))} />
+          {odDolu}
           <ul className={css.osie} aria-label="Osie pojazdu">
             {o.osie.map((os, i) => (
               // Osie nie mają własnych identyfikatorów, a ich kolejność się nie zmienia.

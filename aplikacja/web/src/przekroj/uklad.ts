@@ -1,23 +1,39 @@
 /** Zamiana przekroju w milimetrach na rysunek w pikselach. Czysta geometria, bez Reacta. */
-import { geometriaPrzekroju, strzemionaSrodnikow, zakresSrodnika, type Przekroj, type Punkt } from '@strzemie/silnik';
+import {
+  geometriaPrzekroju, strzemionaPolek, strzemionaSrodnikow, zakresSrodnika, type Geometria, type Projekt, type Przekroj, type Punkt,
+} from '@strzemie/silnik';
 
 export interface Kolumna {
   od: number;
   do: number;
 }
 
-export interface Uklad {
-  szerokosc: number;
-  wysokosc: number;
+/** Położenie punktu przekroju na rysunku. */
+export interface Rzut {
   /** px na mm. Jedna dla obu kierunków, bo przekrój jest w skali. */
   skala: number;
   /** Od spodu przekroju, mm. */
   y: (mm: number) => number;
-  /** Od osi symetrii, mm. */
+  /**
+   * Od osi symetrii, mm. Dodatnie z jest po lewej, bo tak widać powierzchnię cięcia na bryle: patrzymy na nią od końca belki.
+   * Różnicę widać tylko w przekroju kątowym.
+   */
   z: (mm: number) => number;
+}
+
+/** @param x0 miejsce osi z = 0, px. @param dol spód przekroju, px. */
+export const utworzRzut = (skala: number, x0: number, dol: number): Rzut => ({ skala, y: (mm) => dol - mm * skala, z: (mm) => x0 - mm * skala });
+
+/** `naprezenia`: przekrój, σ i τ. `pelny` dodaje odkształcenia i siły. `sam`: tylko przekrój, więc może być większy. */
+export type ZakresRysunku = 'naprezenia' | 'pelny' | 'sam';
+
+export interface Uklad extends Rzut {
+  szerokosc: number;
+  wysokosc: number;
   przekroj: Kolumna;
   epsilon: Kolumna;
   sigma: Kolumna;
+  tau: Kolumna;
   sily: Kolumna;
   gora: number;
   dol: number;
@@ -36,39 +52,49 @@ const POD = 42;
 
 const ogranicz = (v: number, min: number, max: number): number => Math.min(Math.max(v, min), max);
 
-/** `zakres`: sam rysunek z naprężeniami albo także odkształcenia i siły. Prostszy ma mniej kolumn, więc przekrój jest większy. */
-export function utworzUklad(p: Przekroj, szerokosc: number, zakres: 'naprezenia' | 'pelny' = 'pelny'): Uklad {
-  const prosty = zakres === 'naprezenia';
-  const pole = Math.round(ogranicz(szerokosc * (prosty ? 0.65 : 0.55), 140, 200));
-  // Urywamy tylko półkę teowego, bo jest nią strop. Pozostałe kształty mają własne, skończone wymiary i rysujemy je całe.
+/** Podział miejsca obok przekroju. Kolumna, której nie ma, ma zero. */
+const KOLUMNY: Record<ZakresRysunku, Record<'epsilon' | 'sigma' | 'tau' | 'sily', number>> = {
+  naprezenia: { epsilon: 0, sigma: 1, tau: 1, sily: 0 },
+  pelny: { epsilon: 0.9, sigma: 1.1, tau: 0.9, sily: 1.1 },
+  sam: { epsilon: 0.9, sigma: 1.1, tau: 0.9, sily: 1.1 },
+};
+/** Największa część szerokości, którą zajmuje przekrój. */
+const NA_PRZEKROJ: Record<ZakresRysunku, number> = { naprezenia: 0.5, pelny: 0.42, sam: 0.5 };
+
+export function utworzUklad(p: Przekroj, szerokosc: number, zakres: ZakresRysunku = 'pelny'): Uklad {
+  const najwyzej = Math.round(ogranicz(szerokosc * (zakres === 'naprezenia' ? 0.65 : 0.55), 140, 200));
+  // Urywamy tylko górną półkę teowego, bo jest nią strop. Pozostałe kształty mają własne, skończone wymiary i rysujemy je całe.
+  const strop = p.ksztalt === 'teowy' && p.polka === 'gora';
   const { od: zLewa, do: zPrawa } = geometriaPrzekroju(p).szerokoscCalkowita;
   const bPolki = zPrawa - zLewa;
   const bSrodnika = p.ksztalt === 'teowy' ? p.bw : bPolki;
-  const zSrodka = (zLewa + zPrawa) / 2;
-  const potrzebna = (pole / p.h) * bPolki + 2 * MARGINES;
-  const kolumna = ogranicz(potrzebna, 0.4 * szerokosc, (prosty ? 0.66 : 0.5) * szerokosc);
+  const potrzebna = (najwyzej / p.h) * bPolki + 2 * MARGINES;
+  const kolumna = ogranicz(potrzebna, 0.4 * szerokosc, NA_PRZEKROJ[zakres] * szerokosc);
   const naBeton = kolumna - 2 * MARGINES;
   // Szeroką półkę urywamy, żeby środnik ze zbrojeniem pozostał czytelny.
-  const skala = Math.min(pole / p.h, (p.ksztalt === 'teowy' ? naBeton * 0.6 : naBeton) / bSrodnika);
+  const skala = Math.min(najwyzej / p.h, strop ? (naBeton * 0.6) / bSrodnika : naBeton / bPolki);
 
-  const wys = p.h * skala;
-  const gora = NAD + (pole - wys) / 2;
-  const dol = gora + wys;
-  const srodek = kolumna / 2;
-  const reszta = szerokosc - kolumna - 3 * ODSTEP;
-  const e0 = kolumna + ODSTEP;
-  const s0 = prosty ? kolumna + 3 * ODSTEP : e0 + reszta * 0.3 + ODSTEP;
-  const f0 = prosty ? Math.min(szerokosc, s0 + 110) + ODSTEP : s0 + reszta * 0.36 + ODSTEP;
+  const gora = NAD;
+  const dol = gora + p.h * skala;
+
+  const udzialy = KOLUMNY[zakres];
+  const widoczne = Object.values(udzialy).filter((u) => u > 0);
+  const naUdzial = (szerokosc - kolumna - ODSTEP * (widoczne.length + 1)) / widoczne.reduce((s, u) => s + u, 0);
+  let x = kolumna + 2 * ODSTEP;
+  const nastepna = (udzial: number): Kolumna => {
+    const k = { od: x, do: x + udzial * naUdzial };
+    if (udzial > 0) x = k.do + ODSTEP;
+    return k;
+  };
   return {
+    ...utworzRzut(skala, kolumna / 2 + ((zLewa + zPrawa) / 2) * skala, dol),
     szerokosc,
-    wysokosc: NAD + pole + POD,
-    skala,
-    y: (mm) => dol - mm * skala,
-    z: (mm) => srodek + (mm - zSrodka) * skala,
+    wysokosc: dol + POD,
     przekroj: { od: 0, do: kolumna },
-    epsilon: { od: e0, do: s0 - ODSTEP },
-    sigma: { od: s0, do: f0 - ODSTEP },
-    sily: { od: f0, do: szerokosc },
+    epsilon: nastepna(udzialy.epsilon),
+    sigma: nastepna(udzialy.sigma),
+    tau: nastepna(udzialy.tau),
+    sily: nastepna(udzialy.sily),
     gora,
     dol,
     polSrodnika: (bSrodnika * skala) / 2,
@@ -80,7 +106,25 @@ export function utworzUklad(p: Przekroj, szerokosc: number, zakres: 'naprezenia'
 const n = (v: number): string => String(Math.round(v * 100) / 100);
 const punkt = (x: number, y: number): string => `${n(x)} ${n(y)}`;
 
-const wielokat = (punkty: readonly Punkt[], u: Uklad): string => `M${punkty.map((q) => punkt(u.z(q.z), u.y(q.y))).join('L')}Z`;
+const wielokat = (punkty: readonly Punkt[], u: Rzut): string => `M${punkty.map((q) => punkt(u.z(q.z), u.y(q.y))).join('L')}Z`;
+
+/** Cały beton w skali. Otwór biegnie w przeciwną stronę niż obrys, więc zostaje pusty. */
+export const obrysWSkali = ({ obrys, otwor }: Geometria, r: Rzut): string => wielokat(obrys, r) + (otwor ? wielokat(otwor.toReversed(), r) : '');
+
+/** Strzemiona środników bez haków, do małych rysunków. */
+export const strzemionaWSkali = (g: Geometria, r: Rzut, otulina: number, srednica: number): string =>
+  strzemionaSrodnikow(g, otulina + srednica / 2).map((naroza) => wielokat(naroza, r)).join('');
+
+/** Zbrojenie w poprzek półek: zamknięte strzemię albo prosty pręt przy zewnętrznej krawędzi. */
+export function zbrojeniePolek(g: Geometria, r: Rzut, { polki, otulina }: Projekt['zbrojenie']): string {
+  if (!polki) return '';
+  return strzemionaPolek(g, otulina + polki.srednica / 2).map((naroza, i) => {
+    if (polki.zamkniete) return wielokat(naroza, r);
+    const [dolny, gorny, naprzeciw] = naroza as [Punkt, Punkt, Punkt];
+    const y = r.y((g.polki[i]!.strona === 'dol' ? dolny : gorny).y);
+    return `M${punkt(r.z(gorny.z), y)}L${punkt(r.z(naprzeciw.z), y)}`;
+  }).join('');
+}
 
 /** Obrys betonu. Urwany koniec półki to linia łamana, zgodnie z rysunkiem technicznym. */
 export function obrysBetonu(p: Przekroj, u: Uklad): string {
@@ -90,9 +134,7 @@ export function obrysBetonu(p: Przekroj, u: Uklad): string {
     return `M${punkt(x0 - s, u.dol)}V${n(u.gora)}H${n(x0 + s)}V${n(u.dol)}Z`;
   }
   if (p.ksztalt !== 'teowy') {
-    const { obrys, otwor } = geometriaPrzekroju(p);
-    // Otwór biegnie w przeciwną stronę niż obrys, więc zostaje pusty.
-    return wielokat(obrys, u) + (otwor ? wielokat(otwor.toReversed(), u) : '');
+    return obrysWSkali(geometriaPrzekroju(p), u);
   }
   const f = u.polPolki;
   const koniec = (x: number, od: number, dokad: number): string => {
@@ -111,12 +153,10 @@ export function obrysBetonu(p: Przekroj, u: Uklad): string {
  * Promień osi to 2,5 średnicy (trzpień 4φ), prosty koniec haka ma 10 średnic.
  */
 export function sciezkaStrzemienia(p: Przekroj, u: Uklad, otulina: number, srednica: number): string {
+  if (p.ksztalt !== 'prostokat' && p.ksztalt !== 'teowy') return strzemionaWSkali(geometriaPrzekroju(p), u, otulina, srednica);
   const os = otulina + srednica / 2;
-  if (p.ksztalt !== 'prostokat' && p.ksztalt !== 'teowy') {
-    return strzemionaSrodnikow(geometriaPrzekroju(p), os).map((naroza) => wielokat(naroza, u)).join('');
-  }
   const bw = p.ksztalt === 'prostokat' ? p.b : p.bw;
-  const [lewa, prawa] = [u.z(-bw / 2 + os), u.z(bw / 2 - os)];
+  const [lewa, prawa] = [u.z(bw / 2 - os), u.z(-bw / 2 + os)];
   const [gora, dol] = [u.y(p.h - os), u.y(os)];
   const rdzen = Math.min(prawa - lewa, dol - gora);
   if (rdzen <= 0) return '';

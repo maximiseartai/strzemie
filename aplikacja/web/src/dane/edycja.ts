@@ -60,10 +60,11 @@ export function zmienDlugosc(p: Projekt, nowa: number): Projekt {
   return {
     ...p,
     belka: {
+      ...p.belka,
       dlugosc: nowa,
       // Dwie podpory w jednym miejscu to jedna podpora. Zostaje ta, która była na końcu.
-      podpory: podpory.filter((s, i) => i === ostatnia
-        || (podpory.findIndex((inna) => inna.x === s.x) === i && !(ostatnia >= 0 && s.x === nowa))),
+      podpory: zLiterami(podpory.filter((s, i) => i === ostatnia
+        || (podpory.findIndex((inna) => inna.x === s.x) === i && !(ostatnia >= 0 && s.x === nowa)))),
     },
     zbrojenie: { ...p.zbrojenie, prety: p.zbrojenie.prety.map(strefa), strzemiona: p.zbrojenie.strzemiona.map(strefa) },
     obciazenia: p.obciazenia.map((o): Obciazenie => {
@@ -87,6 +88,15 @@ export function zmienKsztalt(p: Przekroj, ksztalt: 'prostokat' | 'teowy'): Przek
   if (p.ksztalt !== 'prostokat') return tenSamBeton(p, ksztalt).przekroj;
   return { ksztalt: 'teowy', bw: p.b, h: p.h, bf: p.b * 3, hf: Math.min(120, Math.round(p.h / 3)), polka: 'gora' };
 }
+
+/** Ten sam obiekt bez jednego pola. Brak pola znaczy, że program przyjmuje wartość sam. */
+export function bez<T extends object, K extends keyof T>(o: T, klucz: K): Omit<T, K> {
+  const { [klucz]: _, ...reszta } = o;
+  return reszta;
+}
+
+export const zmienBelke = (z: Partial<Projekt['belka']>) => (p: Projekt): Projekt => ({ ...p, belka: { ...p.belka, ...z } });
+export const zmienZbrojenie = (z: Partial<Projekt['zbrojenie']>) => (p: Projekt): Projekt => ({ ...p, zbrojenie: { ...p.zbrojenie, ...z } });
 
 const podmien = <T extends { id: string }>(lista: T[], id: string, zmiana: (e: T) => T): T[] =>
   lista.map((e) => (e.id === id ? zmiana(e) : e));
@@ -175,6 +185,23 @@ export function dodajStrzemiona(p: Projekt): { projekt: Projekt; id: string } {
     (s.id === dzielona.id ? [{ ...s, doX: srodek }, { ...s, id, odX: srodek }] : [s])));
 }
 
+/** Najmniejszy odstęp dwóch podpór, m. */
+const MIN_ODSTEP_PODPOR = 0.1;
+
+/** Między sąsiednimi podporami, więc podpory nigdy nie zamieniają się miejscami, a ich litery idą od lewej. */
+export function zakresPodpory(p: Pick<Projekt, 'belka'>, id: string): { min: number; max: number } {
+  const x = p.belka.podpory.find((s) => s.id === id)?.x ?? 0;
+  const inne = p.belka.podpory.filter((s) => s.id !== id).map((s) => s.x);
+  return {
+    min: Math.max(0, ...inne.filter((v) => v < x).map((v) => doCentymetra(v + MIN_ODSTEP_PODPOR))),
+    max: Math.min(p.belka.dlugosc, ...inne.filter((v) => v > x).map((v) => doCentymetra(v - MIN_ODSTEP_PODPOR))),
+  };
+}
+
+/** Od lewej A, B, C. Te same litery są w danych, na schemacie, w notce i w zdaniach silnika. */
+export const zLiterami = (podpory: readonly Podpora[]): Podpora[] =>
+  [...podpory].sort((a, b) => a.x - b.x).map((s, i) => ({ ...s, id: String.fromCharCode(65 + i) }));
+
 /** Nowa podpora staje w środku najdłuższego odcinka bez podpory. */
 export function dodajPodpore(p: Projekt): { projekt: Projekt; id: string } {
   const L = p.belka.dlugosc;
@@ -184,21 +211,20 @@ export function dodajPodpore(p: Projekt): { projekt: Projekt; id: string } {
   // Wolny koniec podpieramy na samym końcu, a nie w połowie wspornika.
   odcinki.push({ x: 0, dl: miejsca[0]! * 2 }, { x: L, dl: (L - miejsca.at(-1)!) * 2 });
   const { x } = odcinki.reduce((a, b) => (b.dl > a.dl ? b : a));
-  const uzyte = new Set(podpory.map((s) => s.id));
-  const id = [...'ABCDEFGHIJKLMNOP'].find((litera) => !uzyte.has(litera))!;
-  const nowa: Podpora = { id, x: doCentymetra(x), rodzaj: 'przegubowa', blokujeSkrecanie: true, szerokosc: 250, osiadanie: 0 };
-  return { projekt: { ...p, belka: { ...p.belka, podpory: [...podpory, nowa].sort((a, b) => a.x - b.x) } }, id };
+  const nowa: Podpora = { id: 'nowa', x: doCentymetra(x), rodzaj: 'przegubowa', blokujeSkrecanie: true, szerokosc: 250, osiadanie: 0 };
+  const nowe = zLiterami([...podpory, nowa]);
+  return { projekt: { ...p, belka: { ...p.belka, podpory: nowe } }, id: nowe.find((s) => s.x === nowa.x)!.id };
 }
 
 /** Zwraca ten sam projekt, gdy nie ma czego usunąć. Ostatniej podpory nie usuwamy, bo belka by spadła. */
 export function usun(p: Projekt, z: Zaznaczenie): Projekt {
-  const bez = <T extends { id: string }>(lista: T[]): T[] => lista.filter((e) => e.id !== z.id);
+  const pozostale = <T extends { id: string }>(lista: T[]): T[] => lista.filter((e) => e.id !== z.id);
   const zmieniony = ((): Projekt => {
     switch (z.rodzaj) {
-      case 'obciazenie': return { ...p, obciazenia: bez(p.obciazenia) };
-      case 'prety': return { ...p, zbrojenie: { ...p.zbrojenie, prety: bez(p.zbrojenie.prety) } };
-      case 'strzemiona': return { ...p, zbrojenie: { ...p.zbrojenie, strzemiona: bez(p.zbrojenie.strzemiona) } };
-      case 'podpora': return p.belka.podpory.length > 1 ? { ...p, belka: { ...p.belka, podpory: bez(p.belka.podpory) } } : p;
+      case 'obciazenie': return { ...p, obciazenia: pozostale(p.obciazenia) };
+      case 'prety': return { ...p, zbrojenie: { ...p.zbrojenie, prety: pozostale(p.zbrojenie.prety) } };
+      case 'strzemiona': return { ...p, zbrojenie: { ...p.zbrojenie, strzemiona: pozostale(p.zbrojenie.strzemiona) } };
+      case 'podpora': return p.belka.podpory.length > 1 ? { ...p, belka: { ...p.belka, podpory: zLiterami(pozostale(p.belka.podpory)) } } : p;
       default: return z satisfies never;
     }
   })();

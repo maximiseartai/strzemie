@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { nowyProjekt, type Projekt, type Sprawdzenie } from '@strzemie/silnik';
-import { coZmienic, odpowiedz, opisPrzekroczenia, warunkiBelki } from '../src/powloka/werdykt.ts';
+import { coZmienic, przyczyna } from '../src/powloka/dzialania.ts';
+import { odpowiedz, warunkiBelki } from '../src/powloka/werdykt.ts';
 
 const s = (id: string, wytezenie: number, zmiany: Partial<Sprawdzenie> = {}): Sprawdzenie => ({
   id, nazwa: id, grupa: 'nosnosc', punkt: '6.1', wartosc: wytezenie, granica: 1, warunek: 'max', jednostka: 'kNm', wytezenie, x: 3, opis: '',
@@ -26,9 +27,18 @@ describe('odpowiedź', () => {
   it('nie pokazuje nieskończoności dla belki bez obciążeń', () => {
     expect(odpowiedz({ sprawdzenia: [s('zginanie', 0)], zapas: zapas(Number.POSITIVE_INFINITY) }).zdanie).toBe('Belka nie jest obciążona');
   });
-  it('podaje warunek, stopień i miejsce przekroczenia', () => {
-    expect(opisPrzekroczenia(s('zginanie', 2.02, { nazwa: 'Zginanie', x: 2.55 }))).toBe('Zginanie 202% w\u00a0x\u00a0=\u00a02,55\u202fm');
-    expect(opisPrzekroczenia(s('otulina', 1.2, { nazwa: 'Otulina', x: null }))).toBe('Otulina 120%');
+  it('podaje warunek, stopień i miejsce przekroczenia, a na liście, gdzie nazwa i procent już stoją, radę', () => {
+    const zginanie = s('zginanie', 2.02, { nazwa: 'Zginanie', x: 2.55, opis: 'Dodaj w x = 2,55 m pręty dolne: brakuje 2,1 cm², czyli 1 pręt fi 20. Możesz też zwiększyć belkę.' });
+    expect(przyczyna(zginanie, nowyProjekt())).toBe('Zginanie 202% w\u00a0x\u00a0=\u00a02,55\u202fm');
+    expect(przyczyna(zginanie, nowyProjekt(), true)).toBe('Dodaj w x\u00a0=\u00a02,55\u202fm pręty dolne: brakuje 2,1\u202fcm², czyli 1 pręt ⌀20');
+    expect(przyczyna(s('otulina', 1.2, { x: null, opis: 'Zwiększ otulinę do co najmniej 25 mm. Wymaga tego klasa XC1.' }), nowyProjekt())).toBe('Zwiększ otulinę do co najmniej 25\u202fmm');
+  });
+  it('gdy metoda nie pasuje do belki, mówi o tym, choćby inny warunek był przekroczony mocniej', () => {
+    expect(odpowiedz({ sprawdzenia: [s('zginanie', 9), s('granicaBelki', 1.1)], zapas: zapas(0.1) })).toMatchObject({ zdanie: 'Tą metodą nie da się jej policzyć', przekroczony: { id: 'granicaBelki' } });
+  });
+  it('brak prętów tłumaczy zginaniem, a nie nieskończonym ścinaniem, które z niego wynika', () => {
+    const scinanie = s('scinanie', Number.POSITIVE_INFINITY, { wartosc: 50, granica: 0 });
+    expect(odpowiedz({ sprawdzenia: [scinanie, s('zginanie', 19)], zapas: zapas(0) }).przekroczony?.id).toBe('zginanie');
   });
 });
 
@@ -59,6 +69,12 @@ describe('lista warunków', () => {
   });
   it('z kilku przęseł pokazuje najgorsze', () => {
     expect(warunkiBelki([s('sgu-ugiecie-1', 0.4), s('sgu-ugiecie-2', 0.7, { x: 9 })])).toMatchObject([{ id: 'sgu-ugiecie-2', nazwa: 'Ugięcie', x: 9 }]);
+  });
+  it('pytanie „belka czy tarcza” i smukłość pokazuje dopiero wtedy, gdy trzeba coś zrobić', () => {
+    expect(warunkiBelki([s('zginanie', 0.5), s('granicaBelki', 0.3), s('smukloscBoczna', 1.2)]).map((w) => w.id)).toEqual(['smukloscBoczna', 'zginanie']);
+  });
+  it('pokazuje też warunek spełniony pod warunkiem, na przykład po zagięciu prętów', () => {
+    expect(warunkiBelki([s('zakotwienieNaPodporze', 0.4, { grupa: 'konstrukcja', status: 'blisko' })]).map((w) => w.id)).toEqual(['zakotwienieNaPodporze']);
   });
   it('przepis konstrukcyjny pokazuje dopiero po przekroczeniu, a nieznane sprawdzenie nośności zawsze', () => {
     const lista = [s('otulina', 0.8, { grupa: 'konstrukcja' }), s('rozstawRamion', 1.1, { grupa: 'konstrukcja' }), s('pozar-zginanie', 0.6, { nazwa: 'Zginanie w pożarze' })];

@@ -1,13 +1,14 @@
 /** Skąd wzięły się liczby: obciążenia, kombinacje, współczynniki, znaki, norma i zakres programu. */
-import { geometriaPrzekroju, PARAMETRY_PL, TABELA_ODDZIALYWAN, type Obciazenie, type Parametry, type Projekt } from '@strzemie/silnik';
+import { geometriaPrzekroju, PARAMETRY_PL, TABELA_ODDZIALYWAN, type Obciazenie, type Parametry, type Projekt, type Sprawdzenie, type Uwaga } from '@strzemie/silnik';
 import { wartoscObciazenia, zmienioneParametry } from '../dane/opisy.ts';
 import { liczba, zapis, zJednostka } from '../format.ts';
+import { Tekst } from '../obliczenia/Tekst.tsx';
 import { Wzor } from '../obliczenia/Wzor.tsx';
 import { PARAMETRY, zapiszParametr } from './parametry.tsx';
 import { Kawalki } from './Strony.tsx';
 import { porcje } from './strony.ts';
-import { kombinacje, zakresX } from './tresc.ts';
-import { POZA_ZAKRESEM } from './zakres.ts';
+import { danePrzyjete, kombinacje, zakresX } from './tresc.ts';
+import { pozaZakresem } from './zakres.ts';
 import css from './notka.module.css';
 
 function polozenie(o: Obciazenie, L: number): string {
@@ -34,12 +35,12 @@ export function Obciazenia({ projekt }: { projekt: Projekt }) {
   const wieleCzesci = new Set([0, ...belka.podpory.map((s) => s.x), L]).size > 2;
   const wiersze = [
     ...(ciezarWlasny ? [{
-      id: 'ciezar', nazwa: 'Ciężar własny belki', dzialanie: TABELA_ODDZIALYWAN.G, gdzie: 'cała długość', mimosrod: 0,
+      id: 'ciezar', nazwa: 'Ciężar własny belki', dzialanie: TABELA_ODDZIALYWAN.G, gdzie: 'cała długość', mimosrod: 0, odDolu: false,
       wartosc: zJednostka((geometriaPrzekroju(projekt.przekroj).A / 1e6) * projekt.materialy.ciezar, 'liniowe'),
     }] : []),
     ...obciazenia.map((o) => ({
       id: o.id, nazwa: o.nazwa, dzialanie: TABELA_ODDZIALYWAN[o.dzialanie], gdzie: polozenie(o, L),
-      mimosrod: 'mimosrod' in o ? o.mimosrod : 0, wartosc: wartoscObciazenia(o),
+      mimosrod: 'mimosrod' in o ? o.mimosrod : 0, odDolu: 'poziom' in o && o.poziom === 'dolna_polka', wartosc: wartoscObciazenia(o),
     })),
   ];
   return (
@@ -53,7 +54,7 @@ export function Obciazenia({ projekt }: { projekt: Projekt }) {
           <tbody>
             {porcja.map((w) => (
               <tr key={w.id}>
-                <th scope="row">{w.nazwa}<small>{w.gdzie}{w.mimosrod === 0 ? '' : `, mimośród ${zJednostka(w.mimosrod, 'wymiar')}`}</small></th>
+                <th scope="row">{w.nazwa}<small>{w.gdzie}{w.mimosrod === 0 ? '' : `, mimośród ${zJednostka(w.mimosrod, 'wymiar')}`}{w.odDolu ? ', działa od dołu belki' : ''}</small></th>
                 <td className={css.doLewej}>{w.dzialanie.nazwa}</td>
                 <td>{w.wartosc}</td>
                 {(['psi0', 'psi1', 'psi2'] as const).map((k) => <td key={k}>{w.dzialanie.psi ? zapis(w.dzialanie.psi[k], 1) : ''}</td>)}
@@ -112,13 +113,33 @@ export function Wspolczynniki({ projekt }: { projekt: Projekt }) {
   );
 }
 
-export function Zakres() {
+/** Osobno to, co podał projektant, i to, co program założył za niego. */
+export function DanePrzyjete({ projekt }: { projekt: Projekt }) {
+  return (
+    <Kawalki>
+      <table className={css.tabela}>
+        <thead><tr><th scope="col">Dana</th><th scope="col">Wartość</th><th scope="col" className={css.doLewej}>Skąd</th></tr></thead>
+        <tbody>
+          {danePrzyjete(projekt).map((d) => (
+            <tr key={d.nazwa}><th scope="row">{d.nazwa}</th><td>{d.wartosc}</td><td className={css.doLewej}>{d.podana ? 'z projektu' : 'przyjął program'}</td></tr>
+          ))}
+        </tbody>
+      </table>
+    </Kawalki>
+  );
+}
+
+export function UwagiProgramu({ uwagi }: { uwagi: readonly Uwaga[] }) {
+  return <Kawalki>{uwagi.map((u) => <p key={u.pole + u.tresc}><Tekst>{u.tresc}</Tekst></p>)}</Kawalki>;
+}
+
+export function Zakres({ projekt, sprawdzenia }: { projekt: Projekt; sprawdzenia: readonly Sprawdzenie[] }) {
   return (
     <Kawalki>
       <div className={css.akapity}>
         <p>Obliczenia nie obejmują:</p>
         <dl className={css.pozaZakresem}>
-          {POZA_ZAKRESEM.map((n) => <div key={n.nazwa}><dt>{n.nazwa}</dt><dd>{n.opis}</dd></div>)}
+          {pozaZakresem(projekt, sprawdzenia).map((n) => <div key={n.nazwa}><dt>{n.nazwa}</dt><dd>{n.opis}</dd></div>)}
         </dl>
       </div>
     </Kawalki>

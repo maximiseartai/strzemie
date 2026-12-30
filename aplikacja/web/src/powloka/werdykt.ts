@@ -1,7 +1,8 @@
 /** Jedna odpowiedź na pytanie, czy belka wytrzyma, i lista warunków, z których wynika. */
-import type { Analiza, GrupaPretow, Projekt, Sprawdzenie, Tablica } from '@strzemie/silnik';
-import { liczba, wykorzystanie, zJednostka } from '../format.ts';
-import type { IdGrupy, Zaznaczenie } from '../stan/widok.ts';
+import type { Projekt, Sprawdzenie } from '@strzemie/silnik';
+import { liczba, wykorzystanie } from '../format.ts';
+import type { Zapas } from '../obliczenia/zapas.ts';
+import { gdzie, wyginaSieUkosnie } from './dzialania.ts';
 
 export interface Odpowiedz {
   zdanie: string;
@@ -9,69 +10,72 @@ export interface Odpowiedz {
   przekroczony: Sprawdzenie | null;
 }
 
-/** Najpierw to, od czego belka się zniszczy, potem użytkowanie, na końcu przepisy konstrukcyjne. */
-const WAGA: Record<Sprawdzenie['grupa'], number> = { nosnosc: 2, uzytkowalnosc: 1, konstrukcja: 0 };
+/**
+ * Co się stanie z belką, gdy warunek nie jest spełniony. „Nie wytrzyma” mówimy tylko wtedy, gdy zniszczy się przekrój albo wyrwą się pręty.
+ * Gdy metoda belkowa nie pasuje do elementu, żadna z policzonych nośności nic nie znaczy, więc nie wiadomo, czy wytrzyma.
+ */
+type Skutek = 'niePoliczymy' | 'nieWytrzyma' | 'oderwieSie' | 'przeszkadza' | 'niezgodna';
+
+/** Najpierw to, co podważa resztę wyników, potem zniszczenie, użytkowanie i na końcu przepisy. */
+const WAGA: Record<Skutek, number> = { niePoliczymy: 4, nieWytrzyma: 3, oderwieSie: 2, przeszkadza: 1, niezgodna: 0 };
+
+function skutek(s: Sprawdzenie): Skutek {
+  if (/^(granicaBelki|smukloscBoczna)$/.test(s.id) || wyginaSieUkosnie(s)) return 'niePoliczymy';
+  if (s.id === 'odrywanie') return 'oderwieSie';
+  // Silnik trzyma to wśród warunków konstrukcyjnych, ale pręty, których nic nie trzyma nad podporą, po prostu się wysuną.
+  if (s.id === 'zakotwienieNaPodporze' || s.grupa === 'nosnosc') return 'nieWytrzyma';
+  return s.grupa === 'uzytkowalnosc' ? 'przeszkadza' : 'niezgodna';
+}
+
+/** Przekroczony warunek, przy którym pozostałe wyniki nic nie znaczą. Na listach stoi pierwszy. */
+export const podwazaReszte = (s: Sprawdzenie): boolean => s.status === 'przekroczone' && skutek(s) === 'niePoliczymy';
 
 /** Belka, która się nie zniszczy, ale komuś będzie przeszkadzać. */
 const ALE: readonly [RegExp, string][] = [
   [/^sgu-ugiecie/, 'za bardzo się ugnie'],
-  [/^sgu-rysa/, 'rysy będą za szerokie'],
+  [/^sgu-przyrost/, 'ścianki mogą popękać'],
+  [/^sgu-(rysa|as-min|boki)/, 'rysy będą za szerokie'],
   [/^sgu-(beton|stal)/, 'naprężenia są za duże'],
 ];
 
-const zapasSlowami = (m: number): string => (m >= 3 ? `${liczba(m, 'wymiar')}-krotny zapas` : `zapas ${wykorzystanie(Math.max(m - 1, 0))}`);
+export const zapasSlowami = (m: number): string =>
+  (m >= 3 ? `${liczba(m, 'wymiar')}-krotny zapas` : m >= 1 ? `zapas ${wykorzystanie(m - 1)}` : `brakuje ${wykorzystanie(1 - m)}`);
 
-export function odpowiedz({ sprawdzenia, zapas }: Pick<Analiza, 'sprawdzenia' | 'zapas'>): Odpowiedz {
-  const [przekroczony = null] = sprawdzenia
-    .filter((s) => s.status === 'przekroczone')
-    .sort((a, b) => WAGA[b.grupa] - WAGA[a.grupa] || b.wytezenie - a.wytezenie);
-  if (przekroczony?.grupa === 'nosnosc') return { zdanie: 'Belka nie wytrzyma', przekroczony };
-  if (przekroczony) {
-    const ale = ALE.find(([id]) => id.test(przekroczony.id))?.[1] ?? 'nie spełnia normy';
-    return { zdanie: `Belka wytrzyma, ale ${ale}`, przekroczony };
-  }
-  return { zdanie: Number.isFinite(zapas.mnoznik) ? `Belka wytrzyma, ${zapasSlowami(zapas.mnoznik)}` : 'Belka nie jest obciążona', przekroczony };
+/** Ścinanie bez prętów podłużnych jest nieskończone, ale to skutek ich braku. O przyczynie mówi zginanie. */
+const jakBardzo = (s: Sprawdzenie): number => (s.id === 'scinanie' && s.granica === 0 ? 1 : s.wytezenie);
+
+/** Przekroczone warunki od najważniejszego. */
+export const przekroczone = (sprawdzenia: readonly Sprawdzenie[]): Sprawdzenie[] => sprawdzenia
+  .filter((s) => s.status === 'przekroczone')
+  .sort((a, b) => WAGA[skutek(b)] - WAGA[skutek(a)] || (jakBardzo(a) === jakBardzo(b) ? 0 : jakBardzo(b) - jakBardzo(a)));
+
+export function odpowiedz({ sprawdzenia, zapas }: { sprawdzenia: readonly Sprawdzenie[]; zapas: Pick<Zapas, 'mnoznik'> }): Odpowiedz {
+  const [przekroczony = null] = przekroczone(sprawdzenia);
+  if (!przekroczony) return { zdanie: Number.isFinite(zapas.mnoznik) ? `Belka wytrzyma, ${zapasSlowami(zapas.mnoznik)}` : 'Belka nie jest obciążona', przekroczony };
+  const zdanie = ((): string => {
+    switch (skutek(przekroczony)) {
+      case 'niePoliczymy': return 'Tą metodą nie da się jej policzyć';
+      case 'nieWytrzyma': return 'Belka nie wytrzyma';
+      case 'oderwieSie': return 'Belka oderwie się od podpory';
+      case 'przeszkadza': return `Belka wytrzyma, ale ${ALE.find(([id]) => id.test(przekroczony.id))?.[1] ?? 'nie spełnia normy'}`;
+      case 'niezgodna': return 'Belka wytrzyma, ale nie spełnia normy';
+    }
+  })();
+  return { zdanie, przekroczony };
 }
 
-/** „Zginanie 202% w x = 2,55 m”. */
-export const opisPrzekroczenia = (s: Sprawdzenie): string =>
-  `${s.nazwa} ${wykorzystanie(s.wytezenie)}${s.x === null ? '' : ` w\u00a0x\u00a0=\u00a0${zJednostka(s.x, 'polozenie')}`}`;
-
-// ---------------------------------------------------------------- co zmienić
-
-export interface Zmiana {
-  etykieta: string;
-  grupa: IdGrupy;
-  /** Konkretny element, jeśli taki jest. */
-  element: Zaznaczenie | null;
-}
-
-/** Rzecz, którą trzeba zmienić, żeby warunek był spełniony. */
-export function coZmienic(s: Sprawdzenie, projekt: Projekt, analiza: Pick<Analiza, 'x' | 'sgn'>): Zmiana {
-  const { prety, strzemiona } = projekt.zbrojenie;
-  if (/^(scinanie|skrecanie|scinanieISkrecanie|stopienStrzemion|rozstawStrzemion|rozstawRamion)$/.test(s.id)) {
-    const x = s.x ?? 0;
-    const strefa = strzemiona.find((q) => q.odX <= x && x <= q.doX);
-    return { etykieta: strefa ? 'Zmień strzemiona' : 'Dodaj strzemiona', grupa: 'zbrojenie', element: strefa ? { rodzaj: 'strzemiona', id: strefa.id } : null };
-  }
-  if (/^sgu-(beton|ugiecie|smuklosc)|^polkaISrodnik$/.test(s.id)) return { etykieta: 'Zmień przekrój', grupa: 'przekroj', element: null };
-  if (s.id === 'otulina') return { etykieta: 'Zmień otulinę', grupa: 'zbrojenie', element: null };
-  const gora = s.id === 'sgu-as-min-gora' || (s.x !== null && rozciaganaGora(analiza, s.x));
-  const strona = gora ? 'gora' : 'dol';
-  const pole = (g: GrupaPretow) => g.liczba * g.srednica ** 2;
-  const grupa = prety
-    .filter((g) => g.polozenie === strona && (s.x === null || (g.odX <= s.x && s.x <= g.doX)))
-    .reduce<GrupaPretow | null>((a, b) => (a && pole(a) >= pole(b) ? a : b), null);
-  return {
-    etykieta: `${grupa ? 'Zmień' : 'Dodaj'} pręty ${gora ? 'górne' : 'dolne'}`, grupa: 'zbrojenie',
-    element: grupa ? { rodzaj: 'prety', id: grupa.id } : null,
-  };
-}
-
-function rozciaganaGora({ x, sgn }: Pick<Analiza, 'x' | 'sgn'>, miejsce: number): boolean {
-  const i = x.findIndex((v) => v >= miejsce - 1e-9);
-  const w = (t: Tablica) => t[Math.max(i, 0)] ?? 0;
-  return -w(sgn.Mmin) > w(sgn.Mmax);
+/** Co dokładnie znaczy zapas: które obciążenia rosną, o ile i co wyczerpie się pierwsze. null = nie ma o czym mówić. */
+export function opisZapasu({ mnoznik, przyczyna: id, x }: Zapas, p: Projekt, sprawdzenia: readonly Sprawdzenie[]): string | null {
+  const s = sprawdzenia.find((q) => q.id === id);
+  if (!s || mnoznik < 1 || !Number.isFinite(mnoznik)) return null;
+  const ciezar = p.ciezarWlasny ? ' razem z ciężarem belki' : '';
+  const przesla = new Set([0, ...p.belka.podpory.map((q) => q.x), p.belka.dlugosc]).size - 1;
+  const zmienne = p.obciazenia.some((o) => o.dzialanie !== 'G');
+  const uklad = przesla > 1 && zmienne && p.parametry.szachownica ? ', a zmienne stać na najgorszych przęsłach' : '';
+  const nazwa = s.nazwa.charAt(0).toLowerCase() + s.nazwa.slice(1);
+  // „Docisk nad podporą” ma już miejsce w nazwie, brakuje tylko litery.
+  const co = nazwa.endsWith('nad podporą') ? nazwa.replace(/nad podporą$/, gdzie(x, p)) : `${nazwa} ${gdzie(x, p)}`.trim();
+  return `Wszystkie obciążenia${ciezar} mogą naraz wzrosnąć o ${wykorzystanie(mnoznik - 1)}${uklad}. Potem wyczerpie się ${co}.`;
 }
 
 // ---------------------------------------------------------------- lista warunków
@@ -83,21 +87,33 @@ const PYTANIA: readonly { nazwa: string; pasuje: RegExp }[] = [
   { nazwa: 'Skręcanie', pasuje: /^skrecanie$/ },
   { nazwa: 'Ścinanie i skręcanie', pasuje: /^scinanieISkrecanie$/ },
   { nazwa: 'Naprężenia', pasuje: /^sgu-(beton|stal)/ },
-  { nazwa: 'Rysy', pasuje: /^sgu-(rysa|as-min)/ },
+  { nazwa: 'Rysy', pasuje: /^sgu-(rysa|as-min|boki)/ },
   { nazwa: 'Ugięcie', pasuje: /^sgu-(ugiecie|smuklosc)/ },
+  { nazwa: 'Ugięcie po wykonaniu ścianek', pasuje: /^sgu-przyrost/ },
 ];
+
+/** Nazwa warunku bez numeru przęsła, taka sama na liście, w tabeli i w zdaniu. */
+export const nazwaPytania = (s: Sprawdzenie): string => PYTANIA.find((q) => q.pasuje.test(s.id))?.nazwa ?? s.nazwa.split(',')[0]!;
+
+/** Spełnione tylko pod warunkiem, który trzeba przenieść na rysunek, na przykład po zagięciu prętów. */
+export const zWarunkiem = (s: Sprawdzenie): boolean => s.status === 'blisko' && s.wytezenie <= 0.9;
+
+/** Pytania „czy tak wolno liczyć” i przepisy konstrukcyjne nie mają zapasu, więc widać je dopiero, gdy trzeba coś zrobić. */
+const milczyGdySpelnione = (s: Sprawdzenie): boolean => s.grupa === 'konstrukcja' || /^(granicaBelki|smukloscBoczna)$/.test(s.id);
 
 /**
  * Warunki, które dotyczą tej belki. Lista powstaje z wyniku silnika: nowe sprawdzenie nośności lub użytkowania pojawia się
- * samo, pod własną nazwą. Przepisy konstrukcyjne są sprawą specjalisty, więc trafiają tu tylko przekroczone.
+ * samo, pod własną nazwą. `ile` to liczba sprawdzeń, z których pokazane jest najgorsze.
  */
-export function warunkiBelki(sprawdzenia: readonly Sprawdzenie[]): Sprawdzenie[] {
+export function warunkiBelki(sprawdzenia: readonly Sprawdzenie[]): (Sprawdzenie & { ile: number })[] {
   const dotycza = sprawdzenia.filter((s) => s.status !== 'nieDotyczy' && !Number.isNaN(s.wytezenie));
   const najgorszy = (lista: readonly Sprawdzenie[]) => lista.reduce((a, b) => (b.wytezenie > a.wytezenie ? b : a));
   const pytania = PYTANIA.flatMap(({ nazwa, pasuje }) => {
     const pasujace = dotycza.filter((s) => pasuje.test(s.id));
-    return pasujace.length === 0 ? [] : [{ ...najgorszy(pasujace), nazwa }];
+    return pasujace.length === 0 ? [] : [{ ...najgorszy(pasujace), nazwa, ile: pasujace.length }];
   });
-  const pozostale = dotycza.filter((s) => !PYTANIA.some((q) => q.pasuje.test(s.id)) && (s.grupa !== 'konstrukcja' || s.status === 'przekroczone'));
-  return [...pytania, ...pozostale];
+  const pozostale = dotycza
+    .filter((s) => !PYTANIA.some((q) => q.pasuje.test(s.id)) && (!milczyGdySpelnione(s) || s.status === 'przekroczone' || zWarunkiem(s)))
+    .map((s) => ({ ...s, ile: 1 }));
+  return [...pytania, ...pozostale].sort((a, b) => Number(podwazaReszte(b)) - Number(podwazaReszte(a)));
 }

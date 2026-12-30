@@ -7,6 +7,20 @@
   padding: var(--o-2) var(--brzeg) var(--o-5) 0;
 }
 
+.norma {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0 var(--o-4);
+  margin-bottom: var(--o-3);
+  color: var(--tekst-2);
+  font-size: var(--t-1);
+}
+.norma button {
+  color: var(--tekst);
+}
+
 /* ---- Lista ---- */
 
 .grupa + .grupa {
@@ -55,8 +69,21 @@
 .naglowek:not([data-panel-open]) .punkt {
   display: none;
 }
-.podstawa {
+.podstawa,
+.zalozenie,
+.zmiana {
   max-width: 60ch;
+}
+/* Rzecz do zrobienia stoi pod opisem, poza przyciskiem, który rozwija obliczenia. */
+.zmiana {
+  padding-bottom: var(--o-2);
+}
+.zmiana p,
+.zalozenie {
+  color: var(--tekst-2);
+}
+.zalozenie button {
+  color: var(--tekst);
 }
 .porownanie {
   grid-area: porownanie;

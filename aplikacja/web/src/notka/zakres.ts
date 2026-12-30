@@ -1,10 +1,25 @@
 /** Czego nie obejmują obliczenia. Stoi tylko w druku, przy założeniach, żeby „spełnione” nie znaczyło więcej, niż znaczy. */
-export const POZA_ZAKRESEM: readonly { nazwa: string; opis: string }[] = [
-  { nazwa: 'Pełzanie nieliniowe', opis: 'Pojawia się, gdy beton jest długo ściskany powyżej 45% swojej wytrzymałości. Ugięcie może być wtedy większe.' },
-  { nazwa: 'Zmęczenie', opis: 'Ważne przy belkach podsuwnicowych, mostach i pod maszynami.' },
-  { nazwa: 'Pożar', opis: 'Wymaga osobnych obliczeń według PN-EN 1992-1-2.' },
-  { nazwa: 'Stateczność boczna', opis: 'Wysoka i wąska belka bez stężenia może się wychylić w bok.' },
-  { nazwa: 'Węzły i strefy zakłócone poza podporą', opis: 'Otwory, podcięcia i miejsca oparcia innych belek wymagają osobnego modelu.' },
+import type { Projekt, Sprawdzenie } from '@strzemie/silnik';
+
+interface Pozycja {
+  nazwa: string;
+  opis: string;
+}
+
+const ZAWSZE: readonly Pozycja[] = [
+  { nazwa: 'Zmęczenie i drgania', opis: 'Ważne przy belkach podsuwnicowych, mostach i pod maszynami.' },
+  { nazwa: 'Otwory, podcięcia i oparcie innych belek', opis: 'Takie miejsca wymagają osobnego modelu, na przykład kratownicowego.' },
+  { nazwa: 'Podpory', opis: 'Sprawdzony jest tylko beton belki. Mur, słup i fundament pod nią trzeba policzyć osobno.' },
   { nazwa: 'Zginanie ukośne', opis: 'Obciążenia działają tylko w płaszczyźnie pionowej belki.' },
   { nazwa: 'Siła podłużna', opis: 'Belka nie jest ściskana, rozciągana ani sprężona wzdłuż osi.' },
 ];
+
+/** Lista zależy od belki: pożar i przechylanie na bok znikają z niej, gdy obliczenia je obejmują. */
+export function pozaZakresem(projekt: Projekt, sprawdzenia: readonly Sprawdzenie[]): Pozycja[] {
+  const przechyla = sprawdzenia.some((s) => s.id === 'smukloscBoczna' && s.status === 'przekroczone');
+  return [
+    ...ZAWSZE,
+    ...(projekt.pozar ? [] : [{ nazwa: 'Pożar', opis: 'Tej belki nie sprawdzono w warunkach pożaru według PN-EN 1992-1-2.' }]),
+    ...(przechyla ? [{ nazwa: 'Przechylenie na bok', opis: 'Belka jest smuklejsza, niż pozwala 5.9(3), więc trzeba to policzyć osobno.' }] : []),
+  ];
+}

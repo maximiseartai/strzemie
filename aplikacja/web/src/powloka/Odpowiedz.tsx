@@ -2,16 +2,21 @@
 import { useRef, useState } from 'react';
 import { Collapsible } from '@base-ui/react/collapsible';
 import { ChevronDown } from 'lucide-react';
-import type { Analiza, Sprawdzenie, Uwaga } from '@strzemie/silnik';
+import type { Analiza, Projekt, Sprawdzenie, Uwaga } from '@strzemie/silnik';
+import { pokazPole } from '../dane/cel.ts';
 import { odmiana, zmienioneParametry } from '../dane/opisy.ts';
 import { grupaPola, zaznaczeniePola } from '../dane/uwagi.ts';
 import { NAZWA_STANU, stanWykorzystania, wykorzystanie } from '../format.ts';
+import { Tekst } from '../obliczenia/Tekst.tsx';
+import { zapasBelki } from '../obliczenia/zapas.ts';
 import { useAnaliza } from '../stan/analiza.ts';
 import { useProjekt } from '../stan/projekt.ts';
 import { otworz, otworzElement, otworzGrupe, otworzSpecjaliste, pokazObliczenia, useWidok, wskazX } from '../stan/widok.ts';
 import { Przycisk } from '../ui/index.tsx';
 import { NAZWA_SKUTKU } from '../wykresy/serie.ts';
-import { coZmienic, odpowiedz, opisPrzekroczenia, warunkiBelki } from './werdykt.ts';
+import { coZmienic, przyczyna } from './dzialania.ts';
+import { przyjeteZdecydowalo } from './przyjete.ts';
+import { odpowiedz, opisZapasu, warunkiBelki, zWarunkiem } from './werdykt.ts';
 import css from './odpowiedz.module.css';
 
 export default function Odpowiedz() {
@@ -26,35 +31,47 @@ export default function Odpowiedz() {
 function Wynik({ analiza }: { analiza: Analiza }) {
   const otwarte = useWidok((s) => s.otwarte === 'warunki');
   const pekniecie = useWidok((s) => s.pekniecie);
-  const { zdanie, przekroczony } = odpowiedz(analiza);
+  const projekt = useProjekt((s) => s.projekt);
+  const { zdanie, przekroczony } = odpowiedz({ sprawdzenia: analiza.sprawdzenia, zapas: zapasBelki(projekt, analiza) });
   const tresc = pekniecie?.zdanie ?? zdanie;
   return (
     <Collapsible.Root open={otwarte} onOpenChange={(o) => otworz(o ? 'warunki' : null)}>
       <h1 className={css.zdanie} data-zle={pekniecie !== null || przekroczony !== null || undefined}>
         <Collapsible.Trigger>{tresc}<ChevronDown size={20} aria-label="Pokaż warunki" /></Collapsible.Trigger>
       </h1>
-      <Ogloszenie tekst={przekroczony ? `${tresc}. ${opisPrzekroczenia(przekroczony)}.` : `${tresc}.`} />
+      <Ogloszenie tekst={przekroczony ? `${tresc}. ${przyczyna(przekroczony, projekt)}.` : `${tresc}.`} />
       {przekroczony || pekniecie ? (
         <div className={css.powod}>
-          {przekroczony ? <p>{opisPrzekroczenia(przekroczony)}</p> : null}
+          {przekroczony ? <Powod s={przekroczony} projekt={projekt} /> : null}
           <div className={css.przyciski}>
-            {przekroczony ? <Popraw s={przekroczony} analiza={analiza} /> : null}
+            {przekroczony ? <Popraw s={przekroczony} projekt={projekt} analiza={analiza} wariant="glowny" /> : null}
             {pekniecie ? <Przycisk onClick={pekniecie.odtworz}>Obejrzyj od początku</Przycisk> : null}
           </div>
         </div>
       ) : null}
       <Zastrzezenie uwagi={analiza.uwagi} />
       <Collapsible.Panel className={css.warunki}>
-        <Warunki analiza={analiza} />
+        <Warunki analiza={analiza} projekt={projekt} pominPowod={przekroczony?.id ?? null} />
       </Collapsible.Panel>
     </Collapsible.Root>
   );
 }
 
-/** Prowadzi do rzeczy, którą trzeba zmienić. */
-function Popraw({ s, analiza }: { s: Sprawdzenie; analiza: Analiza }) {
-  const { etykieta, grupa, element } = coZmienic(s, useProjekt((p) => p.projekt), analiza);
-  return <Przycisk wariant="glowny" onClick={() => (element ? otworzElement(element) : otworzGrupe(grupa))}>{etykieta}</Przycisk>;
+/** Przyczyna i miejsce, a gdy zdecydowała wartość przyjęta przez program, także ona. */
+function Powod({ s, projekt, naLiscie = false }: { s: Sprawdzenie; projekt: Projekt; naLiscie?: boolean }) {
+  const zalozenie = przyjeteZdecydowalo(s, projekt);
+  return (
+    <div>
+      <p><Tekst>{przyczyna(s, projekt, naLiscie)}</Tekst></p>
+      {zalozenie ? <p className={css.zalozenie}>{zalozenie.tekst}</p> : null}
+    </div>
+  );
+}
+
+/** Prowadzi do pola, które trzeba zmienić. */
+function Popraw({ s, projekt, analiza, wariant }: { s: Sprawdzenie; projekt: Projekt; analiza: Analiza; wariant: 'glowny' | 'zwykly' }) {
+  const zmiana = coZmienic(s, projekt, analiza);
+  return <Przycisk wariant={wariant} onClick={() => pokazPole(zmiana)}>{zmiana.etykieta}</Przycisk>;
 }
 
 /** Zmiany zrobione w panelu dla specjalisty widać przy odpowiedzi, bo zmieniają jej sens albo to, co pokazują rysunki. */
@@ -72,7 +89,8 @@ function Zastrzezenie({ uwagi }: { uwagi: readonly Uwaga[] }) {
 /** Pierwsze zatrzymanie wskaźnika, a nie samo przejechanie nad listą. */
 const NAMYSL_MS = 90;
 
-function Warunki({ analiza }: { analiza: Analiza }) {
+/** `pominPowod` to warunek, którego powód stoi już pod zdaniem. */
+function Warunki({ analiza, projekt, pominPowod }: { analiza: Analiza; projekt: Projekt; pominPowod: string | null }) {
   const zegar = useRef<ReturnType<typeof setTimeout>>(undefined);
   const pokaz = (x: number | null) => {
     clearTimeout(zegar.current);
@@ -82,10 +100,14 @@ function Warunki({ analiza }: { analiza: Analiza }) {
     clearTimeout(zegar.current);
     wskazX(null);
   };
+  const zapas = opisZapasu(zapasBelki(projekt, analiza), projekt, analiza.sprawdzenia);
   return (
+    <>
+    {zapas ? <p className={css.zapas}>{zapas}</p> : null}
     <ul className={css.lista}>
       {warunkiBelki(analiza.sprawdzenia).map((s) => {
         const stan = s.status === 'przekroczone' ? 'zle' : s.status === 'blisko' ? 'blisko' : stanWykorzystania(s.wytezenie);
+        const doZrobienia = s.id !== pominPowod && (s.status === 'przekroczone' || zWarunkiem(s));
         return (
           <li key={s.id}>
             <button
@@ -97,10 +119,17 @@ function Warunki({ analiza }: { analiza: Analiza }) {
               <span className={css.procent}>{wykorzystanie(s.wytezenie)}<span className="tylko-czytnik">, {NAZWA_STANU[stan]}</span></span>
               <span className={css.miara}><span style={{ transform: `scaleX(${Math.min(Math.max(s.wytezenie, 0), 1)})` }} /></span>
             </button>
+            {doZrobienia ? (
+              <div className={css.szczegoly}>
+                {s.status === 'przekroczone' ? <Powod s={s} projekt={projekt} naLiscie /> : <p><Tekst>{s.opis}</Tekst></p>}
+                <Popraw s={s} projekt={projekt} analiza={analiza} wariant="zwykly" />
+              </div>
+            ) : null}
           </li>
         );
       })}
     </ul>
+    </>
   );
 }
 
@@ -131,5 +160,5 @@ function TrescBledu({ u }: { u: Uwaga }) {
     if (element) otworzElement(element);
     else if (grupa) otworzGrupe(grupa);
   };
-  return <li><p>{u.tresc}</p>{grupa ? <Przycisk wariant="glowny" onClick={popraw}>Popraw</Przycisk> : null}</li>;
+  return <li><p><Tekst>{u.tresc}</Tekst></p>{grupa ? <Przycisk wariant="glowny" onClick={popraw}>Popraw</Przycisk> : null}</li>;
 }

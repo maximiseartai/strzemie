@@ -1,17 +1,17 @@
 import { memo } from 'react';
-import type { GrupaPretow, StrefaStrzemion } from '@strzemie/silnik';
+import { DOMYSLNE, type GrupaPretow, type StrefaStrzemion } from '@strzemie/silnik';
 import { liczba, zJednostka } from '../format.ts';
 import { useProjekt } from '../stan/projekt.ts';
 import { Dymek, Przycisk, Wybor } from '../ui/index.tsx';
-import { LIMITY, MIN_ODCINEK, dodaj, dodajPrety, dodajStrzemiona, edytuj, zmienPrety, zmienRaz, zmienStrzemiona } from './edycja.ts';
+import { LIMITY, MIN_ODCINEK, bez, dodaj, dodajPrety, dodajStrzemiona, edytuj, zmienPrety, zmienRaz, zmienStrzemiona, zmienZbrojenie } from './edycja.ts';
 import { NAZWA_POLOZENIA, SREDNICE, poleGrupy } from './opisy.ts';
-import { Element, Liczba, Pole, PoleWyboru, useZaznaczony } from './pola.tsx';
+import { Element, Liczba, Pole, PoleWyboru, Wiecej, ZPowrotem, useZaznaczony } from './pola.tsx';
 import css from './dane.module.css';
 
 const POLOZENIA = (['dol', 'gora', 'bok'] as const).map((wartosc) => ({ wartosc, etykieta: NAZWA_POLOZENIA[wartosc] }));
 
 export default function Zbrojenie() {
-  const { otulina, prety, strzemiona } = useProjekt((s) => s.projekt.zbrojenie);
+  const { otulina, odchylkaOtuliny, prety, strzemiona } = useProjekt((s) => s.projekt.zbrojenie);
   const L = useProjekt((s) => s.projekt.belka.dlugosc);
   const zaznaczonePrety = useZaznaczony('prety');
   const zaznaczonaStrefa = useZaznaczony('strzemiona');
@@ -36,8 +36,17 @@ export default function Zbrojenie() {
       ) : null}
       <Pole
         nazwa={<Dymek tresc="Warstwa betonu od krawędzi do strzemienia. Chroni stal przed korozją i ogniem."><span>Otulina</span></Dymek>} jednostka="mm" wartosc={otulina} miejsca={0} krok={5} min={5} max={150} uwagi="zbrojenie.otulina"
-        onZmiana={(v) => edytuj('otulina', (p) => ({ ...p, zbrojenie: { ...p.zbrojenie, otulina: v } }))}
+        onZmiana={(v) => edytuj('otulina', zmienZbrojenie({ otulina: v }))}
       />
+      <Wiecej pola={['zbrojenie.odchylkaOtuliny']}>
+        <ZPowrotem zmienione={odchylkaOtuliny !== undefined} domyslna={zJednostka(DOMYSLNE.odchylkaOtuliny, 'wymiar')} onPowrot={() => zmienRaz((p) => ({ ...p, zbrojenie: bez(p.zbrojenie, 'odchylkaOtuliny') }))}>
+          <Pole
+            nazwa={<Dymek tresc="O tyle otulina na budowie może wyjść mniejsza od podanej."><span>Odchyłka otuliny</span></Dymek>} jednostka="mm" uwagi="zbrojenie.odchylkaOtuliny"
+            wartosc={odchylkaOtuliny ?? DOMYSLNE.odchylkaOtuliny} miejsca={0} krok={1} krokDuzy={5} min={0} max={50}
+            onZmiana={(v) => edytuj('odchylkaOtuliny', zmienZbrojenie({ odchylkaOtuliny: v }))}
+          />
+        </ZPowrotem>
+      </Wiecej>
     </>
   );
 }

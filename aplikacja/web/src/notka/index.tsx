@@ -1,5 +1,5 @@
 /** Notka obliczeniowa: podgląd kartek A4 i druk. Dalsze strony są pod jednym przyciskiem. */
-import { useLayoutEffect, useMemo, useRef, useState, type RefObject } from 'react';
+import { useLayoutEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { Dialog } from '@base-ui/react/dialog';
 import { Popover } from '@base-ui/react/popover';
 import { ChevronDown, X } from 'lucide-react';
@@ -7,13 +7,13 @@ import type { Projekt, Sprawdzenie, WynikAnalizy } from '@strzemie/silnik';
 import { useAnaliza } from '../stan/analiza.ts';
 import { useProjekt } from '../stan/projekt.ts';
 import { NAKLADKA, Przycisk, Segmenty } from '../ui/index.tsx';
-import { Podsumowanie } from './Podsumowanie.tsx';
+import { Podsumowanie, ZWIEZLOSC } from './Podsumowanie.tsx';
 import { Sily } from './Sily.tsx';
-import { Miara, Strony, usePodzial, type Sekcja } from './Strony.tsx';
+import { Miara, MiaraWariantow, Strony, usePierwszyPasujacy, usePodzial, type Sekcja } from './Strony.tsx';
 import { miarodajne, skrotWarunkow } from './tresc.ts';
 import { WszystkieWarunki } from './Warunki.tsx';
 import { Zalacznik } from './Zalacznik.tsx';
-import { Norma, Obciazenia, Wspolczynniki, Zakres as ZakresObliczen } from './Zalozenia.tsx';
+import { DanePrzyjete, Norma, Obciazenia, UwagiProgramu, Wspolczynniki, Zakres as ZakresObliczen } from './Zalozenia.tsx';
 import { Znaki } from './Znaki.tsx';
 import css from './notka.module.css';
 
@@ -44,7 +44,9 @@ function Zawartosc() {
   const [data] = useState(() => formatDaty.format(new Date()));
   const [zakres, ustawZakres] = useState<Zakres>('podsumowanie');
   const [wybrane, ustawWybrane] = useState<readonly string[]>(() => (wynik.ok ? miarodajne(wynik.analiza.sprawdzenia) : []));
-  const sekcje = useMemo(() => zlozSekcje(projekt, wynik, zakres, wybrane), [projekt, wynik, zakres, wybrane]);
+  const warianty = useMemo(() => ZWIEZLOSC.map((z, i) => <Podsumowanie key={i} projekt={projekt} wynik={wynik} szerokosc={SZER_TRESCI} zwiezlosc={z} />), [projekt, wynik]);
+  const { miara: miaraWariantow, wybrany } = usePierwszyPasujacy(warianty);
+  const sekcje = useMemo(() => zlozSekcje(projekt, wynik, zakres, wybrane, warianty[wybrany]), [projekt, wynik, zakres, wybrane, warianty, wybrany]);
   const { miara, strony } = usePodzial(sekcje);
   const [stol, skala] = useSkala();
   return (
@@ -71,19 +73,21 @@ function Zawartosc() {
         </div>
       </div>
       <Miara ref={miara} sekcje={sekcje} />
+      <MiaraWariantow ref={miaraWariantow}>{warianty}</MiaraWariantow>
     </>
   );
 }
 
-function zlozSekcje(projekt: Projekt, wynik: WynikAnalizy, zakres: Zakres, zalaczniki: readonly string[]): Sekcja[] {
-  const podsumowanie: Sekcja = { klucz: 'podsumowanie', tytul: null, tresc: <Podsumowanie projekt={projekt} wynik={wynik} szerokosc={SZER_TRESCI} /> };
+function zlozSekcje(projekt: Projekt, wynik: WynikAnalizy, zakres: Zakres, zalaczniki: readonly string[], pierwszaStrona: ReactNode): Sekcja[] {
+  const podsumowanie: Sekcja = { klucz: 'podsumowanie', tytul: null, tresc: pierwszaStrona };
   if (zakres === 'podsumowanie') return [podsumowanie];
   const zalozenia: Sekcja[] = [
     { klucz: 'obciazenia', tytul: 'Obciążenia i kombinacje', odNowejStrony: true, tresc: <Obciazenia projekt={projekt} /> },
     { klucz: 'wspolczynniki', tytul: 'Założenia i współczynniki', tresc: <Wspolczynniki projekt={projekt} /> },
+    { klucz: 'przyjete', tytul: 'Dane podane i przyjęte przez program', tresc: <DanePrzyjete projekt={projekt} /> },
   ];
   const koniec: Sekcja[] = [
-    { klucz: 'zakres', tytul: 'Zakres obliczeń', tresc: <ZakresObliczen /> },
+    { klucz: 'zakres', tytul: 'Zakres obliczeń', tresc: <ZakresObliczen projekt={projekt} sprawdzenia={wynik.ok ? wynik.analiza.sprawdzenia : []} /> },
     { klucz: 'znaki', tytul: 'Umowa znaków', tresc: <Znaki /> },
     { klucz: 'norma', tytul: 'Norma i sposób obliczeń', tresc: <Norma /> },
   ];
@@ -96,6 +100,7 @@ function zlozSekcje(projekt: Projekt, wynik: WynikAnalizy, zakres: Zakres, zalac
     ...zalozenia,
     ...(skrotWarunkow(analiza.sprawdzenia).niepelny
       ? [{ klucz: 'warunki', tytul: 'Wszystkie warunki', tresc: <WszystkieWarunki sprawdzenia={analiza.sprawdzenia} /> }] : []),
+    ...(analiza.uwagi.length > 0 ? [{ klucz: 'uwagi', tytul: 'Uwagi', tresc: <UwagiProgramu uwagi={analiza.uwagi} /> }] : []),
     ...koniec,
     ...wybrane.map((s, i): Sekcja => ({
       klucz: `zalacznik:${s.id}`, tytul: `Załącznik ${i + 1}. ${s.nazwa}`, odNowejStrony: i === 0, tresc: <Zalacznik s={s} />,

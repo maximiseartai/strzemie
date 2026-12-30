@@ -142,10 +142,21 @@
 }
 .przewijana {
   overflow-x: auto;
+  padding-right: var(--o-4);
 }
 .tabela table {
   width: 100%;
   border-collapse: collapse;
+}
+.tabela table + table {
+  width: auto;
+  margin-top: var(--o-4);
+}
+.tabela caption {
+  padding-bottom: var(--o-1);
+  font-family: var(--kroj);
+  font-weight: 600;
+  text-align: left;
 }
 .tabela th,
 .tabela td {

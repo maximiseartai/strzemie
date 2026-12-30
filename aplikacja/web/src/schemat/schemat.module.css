@@ -225,8 +225,17 @@
 .reakcja text {
   fill: var(--tekst);
 }
-.litera {
+.reakcja .litera {
   fill: var(--tekst-2);
+  font-weight: 600;
+}
+.reakcja[data-zle] :is(path, text, .litera) {
+  fill: var(--zle);
+}
+.reakcja[data-zle] line {
+  stroke: var(--zle);
+}
+.reakcja[data-zle] text {
   font-weight: 600;
 }
 .opisStrefy {

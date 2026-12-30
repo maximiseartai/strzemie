@@ -1,5 +1,5 @@
 /** Nieruchomy wykres do druku. Dane, skala i ścieżki są te same co na ekranie, zmienia się tylko opis: wszystko stoi na papierze, nic pod kursorem. */
-import type { IdStanu, Tablica } from '@strzemie/silnik';
+import type { IdStanu, Podpora, Tablica } from '@strzemie/silnik';
 import { liczba, zJednostka } from '../format.ts';
 import type { OsX } from '../os-x.ts';
 import { PISMO, szerokoscTekstu } from '../ui/etykiety.ts';
@@ -109,13 +109,13 @@ function zakresLiczb(wartosci: readonly number[], { wielkosc }: DaneWykresu): st
 
 const Probka = () => <svg width={18} height={8} aria-hidden><line className={css.granica} x1={0} x2={18} y1={4} y2={4} /></svg>;
 
-export function OsPozioma({ os, podpory }: { os: OsX; podpory: readonly number[] }) {
+export function OsPozioma({ os, podpory }: { os: OsX; podpory: readonly Podpora[] }) {
   const { krok } = ladnyZakres(0, os.L, 10);
   return (
     <svg className={css.os} width={os.szerokosc} height={36} role="img" aria-label="Położenie wzdłuż belki, m">
       {podzialki({ min: 0, max: os.L + 1e-9, krok }).map((x) => <text key={x} className={css.podzialka} x={os.doPx(x)} y={12} textAnchor="middle">{liczba(x, krok < 0.1 ? 'polozenie' : 'sila')}</text>)}
       <text className={css.podzialka} x={os.doPx(0) - 24} y={12} textAnchor="end">x, m</text>
-      {podpory.map((x, i) => <text key={x} className={css.podpisSzczytu} x={os.doPx(x)} y={29}>{String.fromCharCode(65 + i)}</text>)}
+      {podpory.map((p) => <text key={p.id} className={css.podpisSzczytu} x={os.doPx(p.x)} y={29}>{p.id}</text>)}
     </svg>
   );
 }

@@ -1,6 +1,7 @@
 /** Pełny tok obliczeń jednego warunku. Każdy krok jest osobną częścią, więc wzór nigdy nie przełamuje się między kartkami. */
 import type { Krok, Sprawdzenie } from '@strzemie/silnik';
 import { wykorzystanie, zJednostka } from '../format.ts';
+import { Tekst } from '../obliczenia/Tekst.tsx';
 import { Wzor } from '../obliczenia/Wzor.tsx';
 import { relacja, zapiszPare, zapiszWynik } from '../obliczenia/zapis.ts';
 import { useSlad } from '../stan/analiza.ts';
@@ -15,7 +16,7 @@ export function Zalacznik({ s }: { s: Sprawdzenie }) {
     <Kawalki>
       <div className={css.poczatekSladu}>
         <p>
-          <strong>{para.wartosc} {relacja(s.wartosc, s.granica, s.warunek)} {para.granica}, {wykorzystanie(s.wytezenie)}{s.x === null ? '' : ` w x = ${zJednostka(s.x, 'polozenie')}`}.</strong> {s.opis}
+          <strong>{para.wartosc} {relacja(s.wartosc, s.granica, s.warunek)} {para.granica}, {wykorzystanie(s.wytezenie)}{s.x === null ? '' : ` w x = ${zJednostka(s.x, 'polozenie')}`}.</strong> <Tekst>{s.opis}</Tekst>
         </p>
         {pierwszy ? <KrokSladu k={pierwszy} /> : null}
       </div>
@@ -27,7 +28,7 @@ export function Zalacznik({ s }: { s: Sprawdzenie }) {
 function KrokSladu({ k }: { k: Krok }) {
   return (
     <div className={css.krok}>
-      <div>{k.opis} <i>{k.punkt}</i></div>
+      <div><Tekst>{k.opis}</Tekst> <i>{k.punkt}</i></div>
       <div className={css.krokWynik}><Wzor tex={`${k.symbol} =`} /> <b>{zapiszWynik(k.wynik, k.jednostka)}</b></div>
       <div className={css.krokWzory}>
         <Wzor tex={k.wzor} className={css.wzor} />

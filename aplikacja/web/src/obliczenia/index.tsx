@@ -2,12 +2,19 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Accordion } from '@base-ui/react/accordion';
 import { ChevronDown } from 'lucide-react';
-import type { Sprawdzenie } from '@strzemie/silnik';
-import { NAZWA_STANU, wykorzystanie, zJednostka } from '../format.ts';
+import type { Analiza, Projekt, Sprawdzenie } from '@strzemie/silnik';
+import { pokazPole } from '../dane/cel.ts';
+import { NAZWA_STANU, wykorzystanie, zapis, zJednostka } from '../format.ts';
+import { coZmienic } from '../powloka/dzialania.ts';
+import { przyjete, przyjeteZdecydowalo } from '../powloka/przyjete.ts';
+import { podwazaReszte, zWarunkiem } from '../powloka/werdykt.ts';
 import { useAnaliza } from '../stan/analiza.ts';
-import { otworzPrzekroj, useWidok } from '../stan/widok.ts';
+import { useProjekt } from '../stan/projekt.ts';
+import { otworzPrzekroj, otworzSpecjaliste, useWidok } from '../stan/widok.ts';
 import { Przycisk } from '../ui/index.tsx';
+import { NORMA, STATUS_NORMY } from './norma.ts';
 import { Slad } from './Slad.tsx';
+import { Tekst } from './Tekst.tsx';
 import { relacja, zapiszPare } from './zapis.ts';
 import css from './obliczenia.module.css';
 
@@ -17,6 +24,7 @@ const GRUPY = Object.keys(NAZWA_GRUPY) as Sprawdzenie['grupa'][];
 
 export default function Obliczenia() {
   const wynik = useAnaliza();
+  const projekt = useProjekt((s) => s.projekt);
   const [nauka, ustawNauke] = useState(false);
   const { otwarte, zmienOtwarte, lista } = useOtwarte();
 
@@ -27,17 +35,22 @@ export default function Obliczenia() {
       </div>
     );
   }
-  const dotycza = wynik.analiza.sprawdzenia.filter((s) => s.status !== 'nieDotyczy');
+  const { analiza } = wynik;
+  const dotycza = analiza.sprawdzenia.filter((s) => s.status !== 'nieDotyczy').sort((a, b) => Number(podwazaReszte(b)) - Number(podwazaReszte(a)));
   return (
     <div className={css.arkusz} ref={lista}>
       <h2 className="tylko-czytnik">Obliczenia</h2>
+      <div className={css.norma}>
+        <p>{NORMA}, {STATUS_NORMY}</p>
+        <Przycisk onClick={otworzSpecjaliste}><span><span className="tylko-czytnik">Założenia, </span>γ<sub>C</sub> = {zapis(projekt.parametry.gammaC, Number.isInteger(projekt.parametry.gammaC * 10) ? 1 : 2)}</span></Przycisk>
+      </div>
       <Accordion.Root multiple value={otwarte} onValueChange={zmienOtwarte}>
         {GRUPY.map((g) => {
           const wGrupie = dotycza.filter((s) => s.grupa === g);
           if (wGrupie.length === 0) return null;
-          const pozycje = wGrupie.map((s) => <Pozycja key={s.id} s={s} nauka={nauka} onNauka={ustawNauke} />);
+          const pozycje = wGrupie.map((s) => <Pozycja key={s.id} s={s} projekt={projekt} analiza={analiza} nauka={nauka} onNauka={ustawNauke} />);
           if (g === 'konstrukcja') {
-            const pokaz = wGrupie.some((s) => s.status === 'przekroczone' || otwarte.includes(s.id));
+            const pokaz = wGrupie.some((s) => s.status === 'przekroczone' || zWarunkiem(s) || otwarte.includes(s.id));
             return <Zwiniete key={g} nazwa={NAZWA_GRUPY[g]} pokaz={pokaz}>{pozycje}</Zwiniete>;
           }
           return <section key={g} className={css.grupa}><h3 className={css.tytulGrupy}>{NAZWA_GRUPY[g]}</h3>{pozycje}</section>;
@@ -63,16 +76,26 @@ function Zwiniete({ nazwa, pokaz, children }: { nazwa: string; pokaz: boolean; c
 
 const SLOWO = { spelnione: NAZWA_STANU.ok, blisko: NAZWA_STANU.blisko, przekroczone: NAZWA_STANU.zle, nieDotyczy: '' } as const;
 
-function Pozycja({ s, nauka, onNauka }: { s: Sprawdzenie; nauka: boolean; onNauka: (tak: boolean) => void }) {
+interface PropsPozycji {
+  s: Sprawdzenie;
+  projekt: Projekt;
+  analiza: Analiza;
+  nauka: boolean;
+  onNauka: (tak: boolean) => void;
+}
+
+function Pozycja({ s, projekt, analiza, nauka, onNauka }: PropsPozycji) {
   const para = zapiszPare(s.wartosc, s.granica, s.jednostka);
-  // Opis przekroczonego warunku mówi, co zmienić, więc widać go bez otwierania.
-  const naWierzchu = s.status === 'przekroczone';
+  // Gdy trzeba coś zmienić, opis mówi co, więc widać go bez otwierania.
+  const naWierzchu = s.status === 'przekroczone' || zWarunkiem(s);
+  const zmiana = naWierzchu ? coZmienic(s, projekt, analiza) : null;
+  const zdecydowalo = przyjeteZdecydowalo(s, projekt);
   return (
     <Accordion.Item value={s.id} className={css.pozycja} data-status={s.status} data-sprawdzenie={s.id}>
       <Accordion.Header render={<h4 />}>
         <Accordion.Trigger className={css.naglowek}>
           <span className={css.nazwa}>{s.nazwa}</span>
-          {naWierzchu ? <span className={css.opis}>{s.opis} <span className={css.punkt}>{s.punkt}</span></span> : null}
+          {naWierzchu ? <span className={css.opis}><Tekst>{s.opis}</Tekst> <span className={css.punkt}>{s.punkt}</span></span> : null}
           <span className={css.porownanie}>{para.wartosc} <i>{relacja(s.wartosc, s.granica, s.warunek)}</i> {para.granica}</span>
           <span className={css.wykorzystanie}>
             <span className="tylko-czytnik">{SLOWO[s.status]}, </span>
@@ -82,9 +105,16 @@ function Pozycja({ s, nauka, onNauka }: { s: Sprawdzenie; nauka: boolean; onNauk
           <ChevronDown size={16} className={css.strzalka} aria-hidden />
         </Accordion.Trigger>
       </Accordion.Header>
+      {zmiana ? (
+        <div className={css.zmiana}>
+          {zdecydowalo ? <p>{zdecydowalo.tekst}</p> : null}
+          <Przycisk onClick={() => pokazPole(zmiana)}>{zmiana.etykieta}</Przycisk>
+        </div>
+      ) : null}
       <Accordion.Panel className={css.rozwiniecie}>
         <div className={css.tresc}>
-          {naWierzchu ? null : <p className={css.podstawa}>{s.opis} <span className={css.punkt}>{s.punkt}</span></p>}
+          {naWierzchu ? null : <p className={css.podstawa}><Tekst>{s.opis}</Tekst> <span className={css.punkt}>{s.punkt}</span></p>}
+          {przyjete(s, projekt).filter((q) => q.pole !== zdecydowalo?.pole).map((q) => <p key={q.pole} className={css.zalozenie}>{q.tekst} <Przycisk onClick={() => pokazPole(q)}>{q.etykieta}</Przycisk></p>)}
           <div className={css.przyciski}>
             {s.x === null ? null : <Przycisk onClick={() => pokazNaBelce(s.x!)}>Pokaż na belce, x = {zJednostka(s.x, 'polozenie')}</Przycisk>}
             <Przycisk aria-pressed={nauka} onClick={() => onNauka(!nauka)}>{nauka ? 'Wszystkie kroki' : 'Krok po kroku'}</Przycisk>

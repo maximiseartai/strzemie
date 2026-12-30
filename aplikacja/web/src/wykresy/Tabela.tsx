@@ -3,20 +3,31 @@ import { liczba } from '../format.ts';
 import { przypnijX, wskazX } from '../stan/widok.ts';
 import { Przycisk } from '../ui/index.tsx';
 import type { Miejsce } from './miejsca.ts';
+import { skladoweReakcji, skrajne, type ReakcjaPodpory } from './reakcje.ts';
 import type { DaneWykresu } from './serie.ts';
-import { kolumnyTabeli, tekstDoSchowka, wierszeTabeli } from './wiersze.ts';
+import { kolumnyTabeli, reakcjeDoSchowka, tekstDoSchowka, wierszeTabeli } from './wiersze.ts';
 import css from './wykresy.module.css';
 
-/** `powrot` to przełącznik, który zamienia tabelę z powrotem na wykresy. */
-export function Tabela({ L, dane, miejsca, powrot }: { L: number; dane: readonly DaneWykresu[]; miejsca: readonly Miejsce[]; powrot: ReactNode }) {
+interface Props {
+  L: number;
+  dane: readonly DaneWykresu[];
+  miejsca: readonly Miejsce[];
+  reakcje: readonly ReakcjaPodpory[];
+  /** Nazwa obciążeń, od których są reakcje, na przykład „obliczeniowe”. */
+  odCzego: string;
+  /** Przełącznik, który zamienia tabelę z powrotem na wykresy. */
+  powrot: ReactNode;
+}
+
+export function Tabela({ L, dane, miejsca, reakcje, odCzego, powrot }: Props) {
   const kolumny = useMemo(() => kolumnyTabeli(dane), [dane]);
   const wiersze = useMemo(() => wierszeTabeli(L, miejsca, kolumny, dane[0]!.x), [L, miejsca, kolumny, dane]);
-  const tabela = useRef<HTMLTableElement>(null);
+  const tabela = useRef<HTMLDivElement>(null);
   const [stan, ustawStan] = useState<'gotowe' | 'skopiowane' | 'zaznaczone'>('gotowe');
 
   const kopiuj = async () => {
     try {
-      await navigator.clipboard.writeText(tekstDoSchowka(kolumny, wiersze));
+      await navigator.clipboard.writeText(`${tekstDoSchowka(kolumny, wiersze)}\n\n${reakcjeDoSchowka(reakcje, odCzego)}`);
       ustawStan('skopiowane');
     } catch {
       // Schowek działa tylko na bezpiecznym adresie. Bez niego zostaje zaznaczenie do skopiowania klawiszem.
@@ -34,8 +45,8 @@ export function Tabela({ L, dane, miejsca, powrot }: { L: number; dane: readonly
           <span aria-live="polite">{stan === 'gotowe' ? 'Kopiuj' : stan === 'skopiowane' ? 'Skopiowano' : 'Zaznaczono, skopiuj'}</span>
         </Przycisk>
       </header>
-      <div className={css.przewijana}>
-        <table ref={tabela}>
+      <div ref={tabela} className={css.przewijana}>
+        <table>
           <thead>
             <tr>
               <th scope="col">x <span>m</span></th>
@@ -51,6 +62,21 @@ export function Tabela({ L, dane, miejsca, powrot }: { L: number; dane: readonly
                 {w.wartosci.map((v, i) => <td key={kolumny[i]!.klucz}>{liczba(v, kolumny[i]!.format)}</td>)}
               </tr>
             ))}
+          </tbody>
+        </table>
+        <table>
+          <caption>Reakcje podpór, {odCzego}</caption>
+          <thead>
+            <tr><th scope="col">x <span>m</span></th><th scope="col">podpora</th><th scope="col">najmniejsza</th><th scope="col">największa</th></tr>
+          </thead>
+          <tbody>
+            {reakcje.flatMap(({ podpora, zakres }) => skladoweReakcji(zakres).map((s) => (
+              <tr key={podpora.id + s.klucz}>
+                <th scope="row">{liczba(podpora.x, 'polozenie')}</th>
+                <td>{podpora.id}, {s.nazwa}, {s.jednostka}</td>
+                {skrajne(zakres, s).map((v, i) => <td key={i}>{liczba(v, s.format)}</td>)}
+              </tr>
+            )))}
           </tbody>
         </table>
       </div>

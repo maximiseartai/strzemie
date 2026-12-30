@@ -1,6 +1,7 @@
 /** Kartki A4. Treść jest najpierw ułożona w ukryciu i zmierzona, potem każda kartka pokazuje swój fragment. */
 import { Children, createContext, use, useCallback, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
-import { rozlozNaStrony, type Fragment } from './strony.ts';
+import { NORMA, STATUS_NORMY } from '../obliczenia/norma.ts';
+import { LUZ, rozlozNaStrony, type Fragment } from './strony.ts';
 import css from './notka.module.css';
 
 export interface Sekcja {
@@ -50,6 +51,28 @@ export function usePodzial(sekcje: readonly Sekcja[]): { miara: RefObject<HTMLDi
   return { miara, strony };
 }
 
+/** Pierwszy wariant, który mieści się na jednej kartce, a gdy żaden się nie mieści, ostatni. Mierzy je ułożone obok siebie w ukryciu. */
+export function usePierwszyPasujacy(warianty: readonly ReactNode[]): { miara: RefObject<HTMLDivElement | null>; wybrany: number } {
+  const miara = useRef<HTMLDivElement>(null);
+  const [wybrany, ustaw] = useState(0);
+  useLayoutEffect(() => {
+    const zmierz = () => {
+      const el = miara.current;
+      if (!el || el.clientHeight === 0) return;
+      const nr = [...el.children].findIndex((e) => e.getBoundingClientRect().height <= el.clientHeight + LUZ);
+      ustaw(nr < 0 ? warianty.length - 1 : nr);
+    };
+    zmierz();
+    document.fonts.addEventListener('loadingdone', zmierz);
+    return () => document.fonts.removeEventListener('loadingdone', zmierz);
+  }, [warianty]);
+  return { miara, wybrany };
+}
+
+export function MiaraWariantow({ ref, children }: { ref: RefObject<HTMLDivElement | null>; children: readonly ReactNode[] }) {
+  return <div ref={ref} className={css.miara} data-rysunek="" aria-hidden inert>{children.map((c, i) => <section key={i}>{c}</section>)}</div>;
+}
+
 export function Miara({ ref, sekcje }: { ref: RefObject<HTMLDivElement | null>; sekcje: readonly Sekcja[] }) {
   return (
     <div ref={ref} className={css.miara} data-rysunek="" aria-hidden inert>
@@ -80,7 +103,7 @@ export function Strony({ sekcje, strony, projekt, data }: { sekcje: readonly Sek
           ) : null;
         })}
       </div>
-      <footer className={css.stopkaStrony}><span>Strzemię, obliczenia według PN-EN 1992-1-1:2008 z załącznikiem krajowym PL</span><span>Strona {nr + 1} z {strony.length}</span></footer>
+      <footer className={css.stopkaStrony}><span>{NORMA}, {STATUS_NORMY}</span><span>Strona {nr + 1} z {strony.length}</span></footer>
     </article>
   ));
 }

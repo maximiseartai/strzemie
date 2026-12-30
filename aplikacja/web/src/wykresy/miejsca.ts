@@ -13,7 +13,7 @@ export function miejscaCharakterystyczne(projekt: Projekt, dane: readonly DaneWy
   const L = projekt.belka.dlugosc;
   const wynik: Miejsce[] = [...projekt.belka.podpory]
     .sort((a, b) => a.x - b.x)
-    .map((p, i) => ({ x: p.x, opis: `podpora ${String.fromCharCode(65 + i)}` }));
+    .map((p) => ({ x: p.x, opis: `podpora ${p.id}` }));
   for (const o of projekt.obciazenia) {
     if (o.rodzaj === 'temperatura') continue;
     if ('x1' in o) {

@@ -1,7 +1,8 @@
 /** Słowne opisy danych: nazwy z normy przełożone na zwykły język i jednozdaniowe streszczenia grup. */
 import {
-  GATUNKI_STALI, KLASY_BETONU, KLASY_EKSPOZYCJI, ODDZIALYWANIA, PARAMETRY_PL, poleKola, stalGatunku,
-  type GrupaPretow, type IdOddzialywania, type KlasaEkspozycji, type Obciazenie, type Parametry, type Projekt,
+  DOMYSLNE, GATUNKI_STALI, KLASY_BETONU, KLASY_EKSPOZYCJI, ODDZIALYWANIA, PARAMETRY_PL, poleKola, stalGatunku,
+  type GrupaPretow, type IdOddzialywania, type KlasaCementu, type KlasaDodatkowa, type KlasaEkspozycji, type Obciazenie, type Parametry,
+  type Podpora, type Projekt,
 } from '@strzemie/silnik';
 import { liczba, zJednostka } from '../format.ts';
 import { nazwaKsztaltu, wymiaryZewnetrzne } from '../przekroj/nazwa.ts';
@@ -33,6 +34,25 @@ const EKSPOZYCJE: Record<KlasaEkspozycji, string> = {
 };
 export const OPCJE_EKSPOZYCJI = KLASY_EKSPOZYCJI.map((k) => ({ wartosc: k, etykieta: k, opis: EKSPOZYCJE[k] }));
 
+const DODATKOWE: Record<KlasaDodatkowa, string> = {
+  XF1: 'ściana na deszczu',
+  XF2: 'ściana, sól drogowa',
+  XF3: 'mokra powierzchnia',
+  XF4: 'mokra powierzchnia, sól',
+  XA1: 'słaba agresja',
+  XA2: 'średnia agresja',
+  XA3: 'silna agresja',
+};
+/** Mróz i chemia to dwa osobne pytania. Projekt trzyma odpowiedzi na jednej liście. */
+export const RODZAJE_DODATKOWE = [{ przedrostek: 'XF', nazwa: 'Mróz' }, { przedrostek: 'XA', nazwa: 'Chemia' }] as const;
+export const opcjeDodatkowe = (przedrostek: 'XF' | 'XA') => [
+  { wartosc: 'brak', etykieta: 'Nie ma' },
+  ...(Object.keys(DODATKOWE) as KlasaDodatkowa[]).filter((k) => k.startsWith(przedrostek)).map((k) => ({ wartosc: k, etykieta: k, opis: DODATKOWE[k] })),
+];
+
+const CEMENTY: Record<KlasaCementu, string> = { R: 'Szybki (R)', N: 'Zwykły (N)', S: 'Wolny (S)' };
+export const OPCJE_CEMENTU = (['R', 'N', 'S'] as const).map((k) => ({ wartosc: k, etykieta: CEMENTY[k] }));
+
 const POCHODZENIE: Record<IdOddzialywania, string> = {
   G: 'Stałe',
   A: 'Mieszkania',
@@ -53,6 +73,10 @@ const POCHODZENIE: Record<IdOddzialywania, string> = {
 export const OPCJE_POCHODZENIA = ODDZIALYWANIA.map((o) => ({ wartosc: o, etykieta: POCHODZENIE[o] }));
 
 export const NAZWA_POLOZENIA: Record<GrupaPretow['polozenie'], string> = { dol: 'Dół', gora: 'Góra', bok: 'Boki' };
+
+/** O ile pręt wchodzi za lico podpory, mm. Tak samo przyjmuje silnik, gdy projekt tego nie podaje: do drugiej krawędzi bez otuliny. */
+export const dlugoscZaLicem = ({ zakotwienie, szerokosc }: Pick<Podpora, 'zakotwienie' | 'szerokosc'>, otulina: number): number =>
+  zakotwienie ?? Math.max(szerokosc - otulina, 0);
 
 /** Pole grupy prętów, cm². */
 export const poleGrupy = (g: Pick<GrupaPretow, 'liczba' | 'srednica'>): number => (g.liczba * poleKola(g.srednica)) / 100;
@@ -136,3 +160,7 @@ export const CZESCI_BELKI = [
   { nazwa: 'Nazwa', wartosc: (p: Projekt): unknown => p.nazwa, opis: (p: Projekt) => p.nazwa },
   ...(Object.keys(NAZWA_GRUPY) as IdGrupy[]).map((id) => ({ nazwa: NAZWA_GRUPY[id], wartosc: WYCINEK[id], opis: STRESZCZENIE[id] })),
 ];
+
+/** Czy strop, żebro albo inny element trzyma belkę z boku. W przekroju kątowym mówi o tym także sam przekrój. */
+export const trzymanaZBoku = ({ belka, przekroj }: Projekt): boolean =>
+  (belka.stezonaZBoku ?? DOMYSLNE.stezonaZBoku) || (przekroj.ksztalt === 'katowy' && przekroj.usztywniony);
