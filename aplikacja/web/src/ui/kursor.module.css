@@ -1,0 +1,46 @@
+.warstwa {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.linia {
+  position: absolute;
+  top: var(--kursor-od, 0);
+  bottom: 0;
+  left: -0.5px;
+  width: 1px;
+  background: var(--tekst);
+}
+.warstwa[data-stan='spoczynek'] .linia {
+  opacity: 0.4;
+}
+.znacznik {
+  position: absolute;
+  bottom: 2px;
+  left: 0;
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  height: 18px;
+  padding: 0 6px;
+  border-radius: 4px;
+  background: var(--tekst);
+  color: var(--panel);
+  font-family: var(--kroj-waski);
+  font-size: var(--t-xs);
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.warstwa[data-stan='spoczynek'] .znacznik {
+  background: var(--tekst-2);
+}
+.warstwa[data-stan='spoczynek'] .znacznik:not([data-zawsze], :focus-visible) {
+  opacity: 0;
+}
+.znacznik:focus-visible {
+  outline: 2px solid var(--tekst);
+  outline-offset: 1px;
+  box-shadow: 0 0 0 1px var(--panel);
+}

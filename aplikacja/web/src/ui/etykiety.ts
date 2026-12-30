@@ -1,0 +1,73 @@
+/** Szerokość tekstu i rozsuwanie podpisów. Używają tego schemat i wykresy. */
+
+export interface Podpis {
+  /** Miejsce, w którym podpis chciałby stać, px. */
+  srodek: number;
+  rozmiar: number;
+  /** Cięższy podpis mniej się odsuwa. Domyślnie 1. */
+  waga?: number;
+}
+
+interface Grupa {
+  od: number;
+  rozmiar: number;
+  waga: number;
+  /** Suma waga · (pożądany początek grupy), z której wynika jej najlepsze miejsce. */
+  suma: number;
+  indeksy: number[];
+}
+
+/**
+ * Rozsuwa podpisy na jednej osi tak, żeby się nie nakładały i jak najmniej odeszły od swoich miejsc.
+ * Zwraca środki w kolejności wejścia. Gdy wszystkie razem nie mieszczą się w zakresie, wychodzą poza `koniec`.
+ */
+export function rozsun(podpisy: readonly Podpis[], poczatek: number, koniec: number, odstep: number): number[] {
+  const kolejnosc = podpisy.map((_, i) => i).sort((a, b) => podpisy[a]!.srodek - podpisy[b]!.srodek || a - b);
+  const miejsce = (g: Grupa) => Math.max(Math.min(g.suma / g.waga, koniec - g.rozmiar), poczatek);
+  const grupy: Grupa[] = [];
+  for (const i of kolejnosc) {
+    const { srodek, rozmiar, waga = 1 } = podpisy[i]!;
+    let g: Grupa = { od: 0, rozmiar, waga, suma: waga * (srodek - rozmiar / 2), indeksy: [i] };
+    g.od = miejsce(g);
+    for (let p = grupy.at(-1); p && p.od + p.rozmiar + odstep > g.od; p = grupy.at(-1)) {
+      grupy.pop();
+      const przesuniecie = p.rozmiar + odstep;
+      g = {
+        od: 0,
+        rozmiar: przesuniecie + g.rozmiar,
+        waga: p.waga + g.waga,
+        suma: p.suma + g.suma - g.waga * przesuniecie,
+        indeksy: [...p.indeksy, ...g.indeksy],
+      };
+      g.od = miejsce(g);
+    }
+    grupy.push(g);
+  }
+  const wynik = podpisy.map((p) => p.srodek);
+  for (const g of grupy) {
+    let x = g.od;
+    for (const i of g.indeksy) {
+      const { rozmiar } = podpisy[i]!;
+      wynik[i] = x + rozmiar / 2;
+      x += rozmiar + odstep;
+    }
+  }
+  return wynik;
+}
+
+/**
+ * Szerokość tekstu w kroju wąskim z cyframi tabelarycznymi, px. Szacunek z szerokości znaków zmierzonych w przeglądarce,
+ * z lekkim zapasem. Nie zależy od tego, czy krój już się wczytał, więc podpisy nie skaczą po starcie.
+ */
+export function szerokoscTekstu(tekst: string, pismo: number): number {
+  let em = 0;
+  for (const z of tekst) {
+    if (z >= '0' && z <= '9') em += 0.555;
+    else if (z === ',' || z === '.' || z === ' ' || z === 'i' || z === 'l' || z === 'j') em += 0.24;
+    else if (z === '\u202f') em += 0.13;
+    else if (z === 'm' || z === 'w' || z === 'W' || z === 'M') em += 0.8;
+    else if (z >= 'A' && z <= 'Z') em += 0.6;
+    else em += 0.5;
+  }
+  return em * pismo;
+}

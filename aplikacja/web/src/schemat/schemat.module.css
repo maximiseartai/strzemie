@@ -1,0 +1,398 @@
+.schemat {
+  /* Linia kursora zaczyna się pod rzędem podpisów, żeby nie przecinać liczb. */
+  --kursor-od: 22px;
+  position: relative;
+  flex: none;
+  background: var(--panel);
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+.schemat svg {
+  display: block;
+  overflow: visible;
+  font-family: var(--kroj-waski);
+  font-variant-numeric: tabular-nums;
+  touch-action: pan-y;
+}
+.schemat [role='slider'],
+.okno:focus-visible {
+  outline: none;
+}
+.schemat svg [role='slider'] {
+  touch-action: none;
+}
+
+.pole,
+.puste,
+.podBelka {
+  fill: transparent;
+}
+.puste {
+  cursor: copy;
+}
+.podBelka {
+  cursor: crosshair;
+}
+
+/* Beton i zbrojenie */
+.beton {
+  fill: var(--scena-gora);
+  stroke: var(--linia-mocna);
+}
+.polka {
+  stroke: var(--linia-mocna);
+}
+.strzemie {
+  fill: none;
+  stroke: var(--tekst-2);
+  opacity: 0.55;
+}
+.pret {
+  stroke: var(--tekst);
+  stroke-linecap: round;
+  opacity: 0.82;
+}
+.strzemie[data-zaznaczone],
+.pret[data-zaznaczone] {
+  stroke: var(--chwyt);
+  opacity: 1;
+}
+.zacheta {
+  fill: var(--tekst-2);
+  font-family: var(--kroj);
+  font-size: 14px;
+}
+.wysokosc {
+  fill: var(--tekst-2);
+  font-size: 11px;
+}
+
+/* Obciążenia */
+.punkt,
+.srodekPasma,
+.podpora {
+  cursor: grab;
+}
+.krawedz,
+.granica {
+  cursor: ew-resize;
+}
+.podpis {
+  cursor: ns-resize;
+}
+.schemat[data-ruch='polozenie'],
+.schemat[data-ruch='polozenie'] * {
+  cursor: grabbing;
+}
+.schemat[data-ruch='wartosc'],
+.schemat[data-ruch='wartosc'] * {
+  cursor: ns-resize;
+}
+
+.trzon,
+.rama {
+  fill: none;
+  stroke: var(--chwyt);
+  stroke-width: 2.5;
+}
+.rama {
+  stroke-width: 4;
+  stroke-linecap: round;
+}
+.grot,
+.kropka {
+  fill: var(--chwyt);
+}
+.halo {
+  fill: none;
+  stroke: var(--panel);
+  stroke-width: 6;
+  opacity: 0.75;
+}
+.uchwyt {
+  fill: var(--pole);
+  stroke: var(--chwyt);
+  stroke-width: 2;
+}
+.pasmo {
+  fill: var(--chwyt-tlo);
+  stroke: var(--chwyt);
+  stroke-width: 1;
+}
+.strzalkiPasma {
+  fill: none;
+  stroke: var(--chwyt);
+  stroke-width: 1;
+  opacity: 0.55;
+}
+.kreskaKrawedzi {
+  stroke: var(--chwyt);
+  stroke-width: 2;
+}
+.krawedz .uchwyt {
+  opacity: 0;
+}
+.obciazenie[data-zaznaczone] .krawedz .uchwyt,
+.schemat:not([data-mysz]) .krawedz:focus-visible .uchwyt {
+  opacity: 1;
+}
+.temperatura {
+  stroke: var(--chwyt);
+  stroke-width: 2.5;
+  stroke-dasharray: 1 5;
+  stroke-linecap: round;
+}
+[data-poza] {
+  opacity: 0.35;
+}
+
+.obciazenie[data-zaznaczone] .trzon {
+  stroke-width: 3.5;
+}
+.obciazenie[data-zaznaczone] .pasmo {
+  stroke-width: 2;
+}
+.obciazenie[data-zaznaczone] .punkt .uchwyt {
+  fill: var(--chwyt);
+}
+.schemat:not([data-mysz]) .punkt:focus-visible .uchwyt,
+.schemat:not([data-mysz]) .krawedz:focus-visible .uchwyt,
+.schemat:not([data-mysz]) .granica:focus-visible .uchwyt {
+  stroke: var(--tekst);
+}
+.schemat:not([data-mysz]) .punkt:focus-visible .trzon,
+.schemat:not([data-mysz]) .srodekPasma:focus-visible .pasmo,
+.schemat:not([data-mysz]) .krawedz:focus-visible .kreskaKrawedzi {
+  stroke: var(--tekst);
+}
+.schemat:not([data-mysz]) .punkt:focus-visible .grot {
+  fill: var(--tekst);
+}
+
+/* Podpisy */
+.liniaPodpisu {
+  fill: none;
+  stroke: var(--chwyt);
+  opacity: 0.45;
+}
+.plytka {
+  fill: var(--pole);
+  stroke: var(--linia);
+}
+.podpis text {
+  font-size: 13px;
+}
+.wartosc {
+  fill: var(--chwyt-mocny);
+  font-weight: 650;
+}
+.nazwa {
+  fill: var(--tekst-2);
+}
+.podpis[data-zaznaczone] .plytka {
+  fill: var(--chwyt);
+  stroke: var(--chwyt);
+}
+.podpis[data-zaznaczone] tspan {
+  fill: var(--tekst-na-chwycie);
+}
+.schemat:not([data-mysz]) .podpis:focus-visible .plytka {
+  stroke: var(--tekst);
+  stroke-width: 2;
+}
+
+/* Podpory i to, co pod belką */
+.symbol {
+  fill: var(--pole);
+  stroke: var(--chwyt);
+  stroke-width: 1.75;
+  stroke-linejoin: round;
+}
+.sciana {
+  stroke: var(--chwyt);
+  stroke-width: 2;
+}
+.kreskowanie {
+  stroke: var(--tekst-2);
+  stroke-width: 1;
+}
+.podparcie {
+  stroke: var(--tekst-2);
+  stroke-width: 2;
+}
+.podpora[data-zaznaczone] .symbol {
+  fill: var(--chwyt);
+}
+.podpora[data-zaznaczone] .sciana {
+  stroke-width: 3.5;
+}
+.schemat:not([data-mysz]) .podpora:focus-visible .symbol,
+.schemat:not([data-mysz]) .podpora:focus-visible .sciana {
+  stroke: var(--tekst);
+}
+.reakcja line {
+  stroke: var(--tekst-2);
+  stroke-width: 1.5;
+}
+.reakcja path {
+  fill: var(--tekst-2);
+}
+.reakcja text {
+  fill: var(--tekst);
+  font-size: 12px;
+}
+.litera {
+  fill: var(--tekst-2);
+  font-weight: 650;
+}
+.opisStrefy {
+  fill: var(--tekst-2);
+  font-size: 12px;
+  pointer-events: none;
+}
+
+/* Podczas ruchu */
+.schemat[data-ruch='polozenie'] .granica:not(:focus) {
+  opacity: 0;
+}
+.prowadnica {
+  stroke: var(--chwyt);
+  stroke-dasharray: 2 3;
+}
+.prowadnica[data-magnes] {
+  stroke-width: 2;
+  stroke-dasharray: none;
+}
+.wymiary path {
+  fill: none;
+  stroke: var(--tekst);
+}
+.wymiary rect {
+  fill: var(--panel);
+}
+.wymiary text {
+  fill: var(--tekst);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+/* Miejsce na nową siłę */
+.duch {
+  pointer-events: none;
+}
+.duch line {
+  stroke: var(--chwyt);
+  stroke-width: 2;
+  stroke-dasharray: 4 4;
+}
+.duch path {
+  fill: var(--chwyt);
+}
+.duch rect {
+  fill: var(--chwyt);
+}
+.duch text {
+  fill: var(--tekst-na-chwycie);
+  font-size: 13px;
+  font-weight: 550;
+}
+.duch .plus {
+  fill: none;
+  stroke: var(--tekst-na-chwycie);
+  stroke-width: 2;
+}
+
+/* Wpisywanie wartości */
+.edytor {
+  position: absolute;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  height: 28px;
+  padding: 0 7px;
+  border-radius: var(--r-pole);
+  background: var(--pole);
+  box-shadow: inset 0 0 0 2px var(--chwyt), var(--cien-2);
+  font-family: var(--kroj-waski);
+  font-size: var(--t-s);
+}
+.edytor span {
+  color: var(--tekst-2);
+}
+.edytor .edytorPole {
+  flex: 1;
+  min-width: 0;
+  padding-right: 4px;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  font-weight: 650;
+  text-align: right;
+}
+
+/* Okno podpory */
+.warstwaOkna {
+  z-index: 40;
+}
+.okno {
+  padding: 10px 12px 12px;
+  border-radius: 8px;
+  background: var(--pole);
+  box-shadow: var(--cien-2);
+  outline: 0;
+  transform-origin: var(--transform-origin);
+  transition:
+    transform var(--czas-lista) var(--ease-out),
+    opacity var(--czas-lista) var(--ease-out);
+}
+.okno[data-starting-style],
+.okno[data-ending-style] {
+  opacity: 0;
+  transform: scale(0.96);
+}
+.tytulOkna {
+  margin-bottom: 8px;
+  font-size: var(--t-s);
+}
+.trescOkna {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .punkt:hover .trzon {
+    stroke-width: 3.5;
+  }
+  .punkt:hover .uchwyt {
+    stroke-width: 3;
+  }
+  .srodekPasma:hover .pasmo {
+    stroke-width: 2;
+  }
+  .obciazenie:hover .krawedz .uchwyt {
+    opacity: 1;
+  }
+  .podpis:hover:not([data-zaznaczone]) .plytka {
+    stroke: var(--chwyt);
+  }
+  .podpora:hover .symbol {
+    stroke-width: 2.5;
+  }
+  .granica:hover .uchwyt {
+    stroke-width: 3;
+  }
+}
+@media (pointer: coarse) {
+  /* Poniżej 16 px Safari na telefonie powiększa stronę po dotknięciu pola. */
+  .edytorPole {
+    font-size: 16px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .okno[data-starting-style],
+  .okno[data-ending-style] {
+    transform: none;
+  }
+}
