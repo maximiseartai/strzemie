@@ -7,7 +7,7 @@ import type { CelPola } from '../dane/cel.ts';
 import { wykorzystanie, zJednostka } from '../format.ts';
 import { zapiszPare, zapiszTekst } from '../obliczenia/zapis.ts';
 import { okolo } from '../pozar/slowa.ts';
-import { podporaW, przyjeteZdecydowalo } from './przyjete.ts';
+import { podporaW, przyjete, przyjeteZdecydowalo } from './przyjete.ts';
 
 export interface Zmiana extends CelPola {
   etykieta: string;
@@ -43,6 +43,7 @@ function strzemiona({ s, projekt }: Kontekst): Zmiana {
 
 const pole = (etykieta: string, grupa: CelPola['grupa'], sciezka: string | null) => (): Zmiana => ({ etykieta, grupa, element: null, pole: sciezka });
 const przekroj = pole('Zmień przekrój', 'przekroj', 'przekroj.h');
+const szerszyPrzekroj = ({ projekt: { przekroj: p } }: Kontekst): Zmiana => pole('Poszerz przekrój', 'przekroj', 'b' in p ? 'przekroj.b' : p.ksztalt === 'trapezowy' ? 'przekroj.bg' : 'przekroj.bw')();
 
 const podpora = (etykieta: string, sciezka: string) => ({ s, projekt }: Kontekst): Zmiana => {
   const p = podporaW(projekt, s.x);
@@ -56,7 +57,8 @@ function rozciaganaGora({ s, analiza: { x, sgn } }: Kontekst): boolean {
   return -w(sgn.Mmin) > w(sgn.Mmax);
 }
 
-const rozciagane = (k: Kontekst): Zmiana => prety(k, rozciaganaGora(k) ? 'gora' : 'dol');
+/** Gdy belka zgina się też w bok, silnik radzi czasem dodać pręty na bokach. Przycisk prowadzi wtedy do nich, a nie do dolnych. */
+const rozciagane = (k: Kontekst): Zmiana => prety(k, /bokach|boczn/i.test(k.s.opis) ? 'bok' : rozciaganaGora(k) ? 'gora' : 'dol');
 
 /** Rada silnika mówi, które ogniwo zawiodło. Przycisk nie może kazać czego innego. */
 const gdyBetonMiazdzy = (inaczej: (k: Kontekst) => Zmiana) => (k: Kontekst): Zmiana => (/miażdży się beton/i.test(k.s.opis) ? przekroj() : inaczej(k));
@@ -92,7 +94,9 @@ const DZIALANIA: readonly (readonly [RegExp, (k: Kontekst) => Zmiana])[] = [
   [/^(podwieszenie|stopienStrzemion|rozstawStrzemion|rozstawRamion)$/, strzemiona],
   [/^polkaISrodnik$/, (k) => (k.s.punkt.includes('(6.21)') ? pole('Zmień pręty półek', 'przekroj', 'zbrojenie.polki')() : przekroj())],
   [/^rozstawPolek$/, pole('Zmień pręty półek', 'przekroj', 'zbrojenie.polki')],
-  [/^(granicaBelki|smukloscBoczna|statecznoscBoczna|zbrojenieMaksymalne|gruboscScianek)$/, przekroj],
+  [/^(granicaBelki|smukloscBoczna|zbrojenieMaksymalne|gruboscScianek)$/, przekroj],
+  // Węższa belka przewraca się na bok, zanim wyczerpie się przekrój, więc pomaga szerokość, a nie pręty.
+  [/^statecznoscBoczna$/, szerszyPrzekroj],
   [/^docisk$/, podpora('Poszerz podporę', 'podpora.szerokosc')],
   [/^odrywanie$/, podpora('Zakotwij podporę', 'podpora.kotwa')],
   [/^zakotwienieWUtwierdzeniu$/, (k) => ({ ...podpora('', 'podpora.zakotwienie')(k), etykieta: 'Wydłuż zakotwienie' })],
@@ -114,6 +118,9 @@ export const maDzialanie = (id: string): boolean => DZIALANIA.some(([wzor]) => w
 
 /** Rzecz, którą trzeba zmienić, żeby warunek był spełniony. Gdy zdecydowała wartość przyjęta przez program, najpierw trzeba ją potwierdzić. */
 export function coZmienic(s: Sprawdzenie, projekt: Projekt, analiza: Kontekst['analiza']): Zmiana {
+  // Pytanie prowadzi do pola, w którym się na nie odpowiada.
+  const [pytanie] = s.przyjete === undefined ? [] : przyjete(s, projekt);
+  if (pytanie) return pytanie;
   const zalozenie = przyjeteZdecydowalo(s, projekt);
   // Odchyłkę wolno zmniejszyć tylko przy kontroli na budowie, więc zwykłą drogą jest sama otulina.
   if (zalozenie && s.id !== 'otulina') return zalozenie;
@@ -129,9 +136,6 @@ export function gdzie(x: number | null, p: Projekt): string {
   const nad = podporaW(p, x);
   return nad ? `nad\u00a0podporą\u00a0${nad.id}` : `w\u00a0x\u00a0=\u00a0${zJednostka(x, 'polozenie')}`;
 }
-
-/** Kątownik bez podparcia z boku wygina się ukośnie. Silnik nie podaje wtedy nośności, bo jej nie liczy, a nie dlatego, że belka się zniszczy. */
-export const wyginaSieUkosnie = (s: Sprawdzenie): boolean => s.id === 'zginanie' && s.opis.startsWith('Belka kątowa');
 
 const NOSNOSC_W_OGNIU: Record<string, string> = {
   'pozar-zginanie': 'Nośność na zginanie', 'pozar-scinanie': 'Nośność na ścinanie', 'pozar-skrecanie': 'Nośność na skręcanie',
@@ -161,7 +165,7 @@ export function przyczyna(s: Sprawdzenie, p: Projekt, naLiscie = false): string 
   if (wOgniu && !naLiscie) return zMiejscem(`${wOgniu} wystarczy na ${okolo(s.wartosc)}`);
   const zdanie = zapiszTekst(pierwszeZdanie(s.opis));
   // Zwykle rada każe coś dodać albo zagęścić, więc powodem jest sam procent. Czasem silnik zna powód dokładniej.
-  const znaPowod = naLiscie || wyginaSieUkosnie(s) || /kończą się za wcześnie|brakuje prętów|miażdży się beton|za wąski|oderwie się/.test(zdanie);
+  const znaPowod = naLiscie || /kończą się za wcześnie|brakuje prętów|miażdży się beton|za wąski|oderwie się/.test(zdanie);
   if (/^(zginanie|scinanie|skrecanie|scinanieISkrecanie|polkaISrodnik|sgu-stal)$/.test(s.id) && Number.isFinite(s.wytezenie) && !znaPowod) {
     return zMiejscem(`${s.nazwa} ${wykorzystanie(s.wytezenie)}`);
   }

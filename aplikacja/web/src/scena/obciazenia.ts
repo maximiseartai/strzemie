@@ -1,7 +1,9 @@
 /** Obciążenia i podpory jako bryły: co i gdzie stoi na belce. Wszystko w metrach, przed ugięciem. */
 import { Matrix4, Vector3 } from 'three';
-import type { Model, Obciazenie, Podpora } from '@strzemie/silnik';
+import { obrotBelki, skladowe, type Geometria, type Model, type Obciazenie, type Podpora } from '@strzemie/silnik';
+import { bezPodpisu } from '../dane/edycja.ts';
 import { zJednostka } from '../format.ts';
+import { katObciazenia, kierunekObciazenia, opisKierunku } from '../stan/kierunki.ts';
 import type { Zaznaczenie } from '../stan/widok.ts';
 import { LUK_DO, LUK_OD, type PasObciazenia } from './geometrie.ts';
 import { najdluzszyOdcinek } from './mapy.ts';
@@ -37,11 +39,24 @@ export interface MiejsceEtykiety {
 export interface Etykieta {
   element: number;
   tekst: string;
+  /** W którą stronę obciążenie odstaje od belki. Patrząc wzdłuż niej, podpis zasłaniałby przekrój. Brak = w górę. */
+  ku?: Vector3;
   /** Od najlepszego. Podpis staje na pierwszym, które mieści się w kadrze i na nic nie nachodzi. */
   miejsca: MiejsceEtykiety[];
 }
 
+/** Koło, po którym jeździ ogon obciążenia obracanego wokół belki. */
+export interface Obracane {
+  id: string;
+  /** Miejsce, przez które przechodzi linia działania, m. */
+  srodek: Vector3;
+  promien: number;
+  /** Od tej odległości rysunek obciążenia nie sięga uchwytu, więc łączy je cienka linia. */
+  odSrodka: number;
+}
+
 export interface Wyposazenie {
+  obracane: Obracane[];
   walce: Egzemplarz[];
   stozki: Egzemplarz[];
   pudla: Egzemplarz[];
@@ -62,7 +77,8 @@ export const wysokoscPodpor = (model: Model): number => Math.max(model.geometria
  * więc kadr stoi, gdy użytkownik zmienia siłę. Siła na samym końcu belki może dlatego wejść pod przyciski.
  */
 export function szczytObciazen(model: Model): number {
-  const { obciazenia } = model.projekt;
+  // Obciążenie, które działa dokładnie w bok, nie stoi na belce i nie potrzebuje miejsca nad nią.
+  const obciazenia = model.projekt.obciazenia.filter((o) => kierunekObciazenia(o) !== 'bok' || o.rodzaj === 'moment');
   const h = model.geometria.h / 1000;
   const rozlozone = obciazenia.filter((o) => o.rodzaj === 'liniowe').length;
   const skupione = obciazenia.some((o) => o.rodzaj !== 'liniowe' && o.rodzaj !== 'temperatura');
@@ -81,11 +97,14 @@ function wzdluz(a: Vector3, k: Vector3, dl: number, r: number): Matrix4 {
   return obrot.setPosition(a);
 }
 
+/** Kąt dopisujemy tylko tam, gdzie strzałka go nie rozstrzyga. Że działa w bok albo wzdłuż, widać od razu. */
+const zKierunkiem = (o: Obciazenie, tekst: string): string => (kierunekObciazenia(o) === 'kat' ? `${tekst}, ${opisKierunku(o)}` : tekst);
+
 const pudlo = (x: number, y: number, z: number, dx: number, dy: number, dz: number): Matrix4 =>
   new Matrix4().makeScale(dx, dy, dz).setPosition(x, y, z);
 
 export function rozstawWyposazenie(model: Model, podloga = wysokoscPodpor(model)): Wyposazenie {
-  const w: Wyposazenie = { walce: [], stozki: [], pudla: [], luki: [], pasy: [], elementy: [], etykiety: [] };
+  const w: Wyposazenie = { obracane: [], walce: [], stozki: [], pudla: [], luki: [], pasy: [], elementy: [], etykiety: [] };
   for (const p of model.projekt.belka.podpory) dodajPodpore(w, model, p, podloga);
   dodajObciazenia(w, model);
   for (const e of w.etykiety) e.miejsca = bezCudzychPasm(e, w.pasy);
@@ -95,8 +114,8 @@ export function rozstawWyposazenie(model: Model, podloga = wysokoscPodpor(model)
 /** Podpis obok końca pasma nie może stanąć na sąsiednim paśmie, bo opisywałby wtedy nie to obciążenie. */
 function bezCudzychPasm({ element, miejsca }: Etykieta, pasy: readonly PasObciazenia[]): MiejsceEtykiety[] {
   const wlasny = pasy.find((p) => p.element === element);
-  if (!wlasny) return miejsca;
-  return miejsca.filter(({ punkt: { x, y }, strona }) => strona !== 'obok' || !pasy.some((p) => p !== wlasny
+  if (!wlasny || wlasny.ku.y !== 1) return miejsca;
+  return miejsca.filter(({ punkt: { x, y }, strona }) => strona !== 'obok' || !pasy.some((p) => p !== wlasny && p.ku.y === 1
     && y > p.y && y < p.y + Math.max(Math.abs(p.h1), Math.abs(p.h2)) && (x === wlasny.x2 ? p.x2 > x : p.x1 < x)));
 }
 
@@ -149,6 +168,39 @@ function dodajPodpore(w: Wyposazenie, model: Model, p: Podpora, H: number): void
   });
 }
 
+/** Jak daleko od punktu (y, z) w kierunku (uy, uz) kończy się beton, m. Zero, gdy punkt leży poza belką i linia w nią nie wchodzi. */
+export function doKrawedzi({ obrys }: Pick<Geometria, 'obrys'>, y: number, z: number, uy: number, uz: number): number {
+  let naj = 0;
+  obrys.forEach((a, i) => {
+    const b = obrys[(i + 1) % obrys.length]!;
+    const [ay, az, dy, dz] = [a.y / 1000 - y, a.z / 1000 - z, (b.y - a.y) / 1000, (b.z - a.z) / 1000];
+    const wyznacznik = uz * dy - uy * dz;
+    if (Math.abs(wyznacznik) < 1e-12) return;
+    const t = (az * dy - ay * dz) / wyznacznik;
+    const s = (az * uy - ay * uz) / wyznacznik;
+    if (s >= -1e-9 && s <= 1 + 1e-9 && t > naj) naj = t;
+  });
+  return naj;
+}
+
+type Skosne = Extract<Obciazenie, { rodzaj: 'sila' | 'liniowe' }>;
+
+/** Linia działania w osiach przekroju: punkt, przez który przechodzi, i kierunek, z którego przychodzi obciążenie. */
+export function liniaDzialania(model: Model, o: Skosne, kat = katObciazenia(o)) {
+  const { geometria: g, projekt } = model;
+  const s = skladowe({ kat, pochylenie: o.pochylenie }, obrotBelki(projekt));
+  const wPrzekroju = Math.hypot(s.pion, s.bok);
+  return {
+    /** Siła dokładnie wzdłuż belki nie ma w przekroju żadnego kierunku. */
+    wzdluz: wPrzekroju < 1e-6 ? Math.sign(s.wzdluz) : 0,
+    prosto: s.pion === 1,
+    y: (o.wysokosc ?? (wPrzekroju < 1e-6 ? g.yc : g.yScinania)) / 1000,
+    z: o.mimosrod / 1000,
+    /** W stronę ogona, z długością 1 w płaszczyźnie przekroju. */
+    ku: new Vector3(-s.wzdluz, s.pion, -s.bok).divideScalar(wPrzekroju < 1e-6 ? 1 : wPrzekroju),
+  };
+}
+
 function dodajObciazenia(w: Wyposazenie, model: Model): void {
   const { obciazenia, belka } = model.projekt;
   const h = model.geometria.h / 1000;
@@ -165,18 +217,74 @@ function dodajObciazenia(w: Wyposazenie, model: Model): void {
   const dodaj = (o: Obciazenie, element: Omit<Element, 'zaznaczenie'>): number =>
     w.elementy.push({ ...element, zaznaczenie: { rodzaj: 'obciazenie', id: o.id } }) - 1;
 
-  /** Strzałka od `ogon` do `grot`. */
-  const strzalka = (element: number, kx: number, ogon: Vector3, grot: Vector3, r: number) => {
+  /** Strzałka od `ogon` do `grot`. Jedzie razem z miejscem belki, do którego jest przyczepiona. */
+  const strzalka = (element: number, kx: number, ogon: Vector3, grot: Vector3, r: number, zaczep?: { y: number }) => {
     const k = new Vector3().subVectors(grot, ogon);
     const dl = k.length();
     const glowa = Math.min(6.5 * r, 0.6 * dl);
-    const baza = { kx, ky: h, element, neutralny: false };
+    // Zero i mniej znaczy w shaderze podporę.
+    const baza = { kx, ky: zaczep ? Math.max(zaczep.y, 1e-3) : h, element, neutralny: false };
     w.walce.push({ ...baza, macierz: wzdluz(ogon, k, dl - glowa * 0.9, r) });
     w.stozki.push({ ...baza, macierz: wzdluz(grot.clone().addScaledVector(k, -glowa / dl), k, glowa, 2.6 * r) });
   };
 
+  const opisane = bezPodpisu(obciazenia);
+  const obrys = model.geometria.obrys.map((p) => new Vector3(0, p.y / 1000, p.z / 1000));
+  const najdalszyRog = (y: number, z: number) => Math.max(...obrys.map((p) => Math.hypot(p.y - y, p.z - z)));
+  /** Obciążenia z jednej strony belki stoją jedno za drugim, tak jak pionowe jedno na drugim. */
+  const zajeteZBoku: { x1: number; x2: number; strona: number; d: number }[] = [];
+
+  /** Obciążenie rozłożone, które nie działa prosto w dół. */
+  const pasmoPodKatem = (o: Extract<Obciazenie, { rodzaj: 'liniowe' }>, wys: (q: number) => number) => {
+    const l = liniaDzialania(model, o);
+    const [h1, h2] = [wys(o.q1), wys(o.q2)];
+    const szczyt = Math.max(Math.abs(h1), Math.abs(h2));
+    const strona = Math.round(Math.atan2(-l.ku.z, l.ku.y) / (Math.PI / 12));
+    const przesuniecie = l.wzdluz ? 0 : zajeteZBoku.reduce((d, q) => (q.strona === strona && q.x1 < o.x2 && o.x1 < q.x2 ? Math.max(d, q.d) : d), 0);
+    // Wzdłuż belki pasmo stoi na niej, a strzałki leżą w nim.
+    const od = l.wzdluz ? 0 : doKrawedzi(model.geometria, l.y, l.z, l.ku.y, l.ku.z) + przesuniecie;
+    const ku = l.wzdluz ? GORA.clone() : l.ku;
+    const [y, z] = l.wzdluz ? [poziom(o.x1, o.x2), l.z] : [l.y + ku.y * od, l.z + ku.z * od];
+    if (l.wzdluz) zajete.push({ x1: o.x1, x2: o.x2, y: y + szczyt + 0.03 * U });
+    else zajeteZBoku.push({ x1: o.x1, x2: o.x2, strona, d: przesuniecie + szczyt + 0.03 * U });
+    const naPasmie = (x: number, d: number) => new Vector3(x, y, z).addScaledVector(ku, d);
+    const element = dodaj(o, {
+      pelny: true, kx: null,
+      punkty: [[o.x1, h1], [(o.x1 + o.x2) / 2, (h1 + h2) / 2], [o.x2, h2]].flatMap(([x, h0]) => [naPasmie(x!, 0), naPasmie(x!, Math.abs(h0!))]),
+    });
+    w.pasy.push({ element, x1: o.x1, x2: o.x2, y, z, h1, h2, ku });
+    const ile = Math.min(Math.max(Math.round((o.x2 - o.x1) / (0.5 * U)), 1), 60);
+    const krok = (o.x2 - o.x1) / ile;
+    for (let k = 0; k < ile + (l.wzdluz ? 0 : 1); k++) {
+      const u = (k + (l.wzdluz ? 0.5 : 0)) / ile;
+      const wysokosc = h1 + (h2 - h1) * u;
+      if (Math.abs(wysokosc) < 0.05 * U) continue;
+      const x = o.x1 + (o.x2 - o.x1) * u;
+      if (l.wzdluz) {
+        const pol = 0.38 * krok * l.wzdluz * Math.sign(wysokosc);
+        strzalka(element, x, naPasmie(x - pol, Math.abs(wysokosc) / 2), naPasmie(x + pol, Math.abs(wysokosc) / 2), 0.0085 * U);
+      } else {
+        const [przy, dalej] = [naPasmie(x, 0), naPasmie(x, Math.abs(wysokosc))];
+        strzalka(element, x, wysokosc > 0 ? dalej : przy, wysokosc > 0 ? przy : dalej, 0.0085 * U, l);
+      }
+    }
+    if (!opisane.has(o.id)) w.etykiety.push({
+      element, ku, tekst: zKierunkiem(o, o.q1 === o.q2 ? zJednostka(o.q1, 'liniowe') : `${zJednostka(o.q1, 'liniowe')} do ${zJednostka(o.q2, 'liniowe')}`),
+      miejsca: [
+        { punkt: naPasmie(o.x2, Math.abs(h2) / 2), strona: 'obok' }, { punkt: naPasmie(o.x1, Math.abs(h1) / 2), strona: 'obok' },
+        ...[0.5, 0.25, 0.75].map((u) => ({ punkt: naPasmie(o.x1 + (o.x2 - o.x1) * u, szczyt), strona: 'nad' as const })),
+      ],
+    });
+    if (!l.wzdluz) w.obracane.push({ id: o.id, srodek: new Vector3((o.x1 + o.x2) / 2, l.y, l.z), promien: Math.max(najdalszyRog(l.y, l.z) + przesuniecie, od) + szczyt + 0.15 * U, odSrodka: od + szczyt });
+  };
+
   for (const o of obciazenia) {
     if (o.rodzaj !== 'liniowe' || (o.q1 === 0 && o.q2 === 0)) continue;
+    const wysokoscPasma = (q: number) => (q === 0 ? 0 : Math.sign(q) * U * (0.12 + (0.28 * Math.abs(q)) / qMax));
+    if (!liniaDzialania(model, o).prosto) {
+      pasmoPodKatem(o, wysokoscPasma);
+      continue;
+    }
     const y = poziom(o.x1, o.x2);
     const wys = (q: number) => (q === 0 ? 0 : Math.sign(q) * U * (0.12 + (0.28 * Math.abs(q)) / qMax));
     const [h1, h2] = [wys(o.q1), wys(o.q2)];
@@ -190,7 +298,9 @@ function dodajObciazenia(w: Wyposazenie, model: Model): void {
         new Vector3(x, y, z), new Vector3(x, y + Math.abs([h1, (h1 + h2) / 2, h2][i]!), z),
       ]),
     });
-    w.pasy.push({ element, x1: o.x1, x2: o.x2, y, z, h1, h2 });
+    w.pasy.push({ element, x1: o.x1, x2: o.x2, y, z, h1, h2, ku: GORA });
+    const l = liniaDzialania(model, o);
+    w.obracane.push({ id: o.id, srodek: new Vector3((o.x1 + o.x2) / 2, l.y, l.z), promien: Math.max(najdalszyRog(l.y, l.z) + szczyt, y + szczyt - l.y) + 0.15 * U, odSrodka: y + szczyt - l.y });
     const ile = Math.min(Math.max(Math.round((o.x2 - o.x1) / (0.5 * U)), 1), 60);
     for (let k = 0; k <= ile; k++) {
       const u = k / ile;
@@ -202,7 +312,7 @@ function dodajObciazenia(w: Wyposazenie, model: Model): void {
       if (wysokosc > 0) strzalka(element, x, gora, dol, 0.0085 * U);
       else strzalka(element, x, dol, gora, 0.0085 * U);
     }
-    w.etykiety.push({
+    if (!opisane.has(o.id)) w.etykiety.push({
       element,
       tekst: o.q1 === o.q2 ? zJednostka(o.q1, 'liniowe') : `${zJednostka(o.q1, 'liniowe')} do ${zJednostka(o.q2, 'liniowe')}`,
       miejsca: [
@@ -212,6 +322,38 @@ function dodajObciazenia(w: Wyposazenie, model: Model): void {
       ],
     });
   }
+
+  /** Siła, która nie działa prosto w dół. Ogon jeździ po kole wokół linii działania, więc przy obracaniu strzałka się nie rozciąga. */
+  const silaPodKatem = (o: Extract<Obciazenie, { rodzaj: 'sila' }>) => {
+    const l = liniaDzialania(model, o);
+    const dl = U * (0.3 + (0.6 * Math.abs(o.P)) / pMax);
+    let [grot, ogon]: [Vector3, Vector3] = [new Vector3(), new Vector3()];
+    if (l.wzdluz) {
+      const kier = l.wzdluz * Math.sign(o.P || 1);
+      const L = belka.dlugosc;
+      const sciana = belka.podpory.some((p) => p.rodzaj === 'utwierdzenie' && p.x === o.x);
+      const naKoncu = (o.x === 0 || o.x === L) && !sciana;
+      const zPrzodu = naKoncu ? l.z : model.geometria.szerokoscCalkowita.do / 1000 + 0.08 * U;
+      const naZewnatrz = o.x === 0 ? -1 : 1;
+      // Na końcu belki strzałka stoi przed jej czołem, a w środku leży na przedniej ścianie.
+      const [a, b] = naKoncu && kier === naZewnatrz ? [o.x, o.x + kier * dl] : [o.x - kier * dl, o.x];
+      [ogon, grot] = [new Vector3(a, l.y, zPrzodu), new Vector3(b, l.y, zPrzodu)];
+    } else {
+      const t = doKrawedzi(model.geometria, l.y, l.z, l.ku.y, l.ku.z);
+      const R = Math.max(poziom(o.x - 1e-6, o.x + 1e-6) - l.y + dl, najdalszyRog(l.y, l.z) + 0.25 * U);
+      const na = (d: number) => new Vector3(o.x + l.ku.x * (d - t), l.y + l.ku.y * d, l.z + l.ku.z * d);
+      [ogon, grot] = o.P >= 0 ? [na(R), na(t)] : [na(t), na(R)];
+      w.obracane.push({ id: o.id, srodek: new Vector3(o.x, l.y, l.z), promien: R, odSrodka: R });
+    }
+    const element = dodaj(o, { punkty: [grot, ogon], pelny: false, kx: o.x });
+    strzalka(element, o.x, ogon, grot, 0.028 * U, l);
+    const nadBelka = l.y - h;
+    if (!l.wzdluz && nadBelka > 0.02 * U) {
+      // Poręcz albo szyna: siła działa nad belką, więc pokazujemy, na czym stoi.
+      w.pudla.push({ kx: o.x, ky: h, element, neutralny: true, macierz: pudlo(o.x, h + nadBelka / 2, l.z, 0.06 * U, nadBelka, 0.06 * U) });
+    }
+    w.etykiety.push({ element, ku: l.ku, tekst: zKierunkiem(o, zJednostka(o.P, 'sila')), miejsca: [{ punkt: o.P >= 0 || l.wzdluz ? ogon : grot, strona: 'nad' }] });
+  };
 
   const sila = (o: Obciazenie, x: number, P: number, z: number) => {
     const y = poziom(x - 1e-6, x + 1e-6);
@@ -230,12 +372,24 @@ function dodajObciazenia(w: Wyposazenie, model: Model): void {
       });
     }
     w.etykiety.push({ element, tekst: zJednostka(P, 'sila'), miejsca: [{ punkt: gora, strona: 'nad' }] });
+    if (o.rodzaj === 'sila') {
+      const l = liniaDzialania(model, o);
+      w.obracane.push({ id: o.id, srodek: new Vector3(x, l.y, l.z), promien: gora.y - l.y, odSrodka: gora.y - l.y });
+    }
   };
 
-  const luk = (o: Obciazenie, x: number, wartosc: number, element: number, r: number, wBelce: boolean) => {
+  /** Siła pozioma koła suwnicy, na wysokości główki szyny. Działa na zmianę w obie strony, a rysujemy jedną. */
+  const silaKola = (o: Extract<Obciazenie, { rodzaj: 'pojazd' }>, x: number, { H, ramie }: { H: number; ramie: number }) => {
+    const y = h + ramie / 1000;
+    const dl = U * (0.3 + (0.6 * H) / pMax);
+    const [ogon, grot] = [new Vector3(x, y, -dl), new Vector3(x, y, 0)];
+    strzalka(dodaj(o, { punkty: [grot, ogon], pelny: false, kx: x }), x, ogon, grot, 0.02 * U, { y });
+  };
+
+  const luk = (o: Obciazenie, x: number, wartosc: number, element: number, r: number, wBelce: boolean, kat = 0) => {
     const e1 = wBelce ? new Vector3(1, 0, 0) : new Vector3(0, 1, 0);
     // Moment dodatni kręci zgodnie z ruchem wskazówek patrząc z boku, skręcający od góry ku patrzącemu.
-    const e2 = (wBelce ? new Vector3(0, -1, 0) : new Vector3(0, 0, 1)).multiplyScalar(wartosc >= 0 ? 1 : -1);
+    const e2 = (wBelce ? new Vector3(0, -Math.cos(kat), Math.sin(kat)) : new Vector3(0, 0, 1)).multiplyScalar(wartosc >= 0 ? 1 : -1);
     const e3 = new Vector3().crossVectors(e1, e2);
     const srodek = new Vector3(x, h / 2, 0);
     const naLuku = (kat: number) => srodek.clone().addScaledVector(e1, r * Math.cos(kat)).addScaledVector(e2, r * Math.sin(kat));
@@ -255,12 +409,16 @@ function dodajObciazenia(w: Wyposazenie, model: Model): void {
     const element = w.elementy.length;
     switch (o.rodzaj) {
       case 'sila':
-        if (o.P !== 0) sila(o, o.x, o.P, o.mimosrod / 1000);
+        if (o.P === 0) break;
+        if (liniaDzialania(model, o).prosto) sila(o, o.x, o.P, o.mimosrod / 1000);
+        else silaPodKatem(o);
         break;
       case 'pojazd':
         for (const os of o.osie) {
           const x = o.x + os.dx;
-          if (x >= 0 && x <= belka.dlugosc) sila(o, x, os.P, 0);
+          if (x < 0 || x > belka.dlugosc) continue;
+          sila(o, x, os.P, 0);
+          if (o.poziome && o.poziome.H > 0) silaKola(o, x, o.poziome);
         }
         break;
       case 'moment':
@@ -269,9 +427,10 @@ function dodajObciazenia(w: Wyposazenie, model: Model): void {
         const wartosc = wBelce ? o.M : o.T;
         if (wartosc === 0) break;
         const r = wBelce ? rMomentu : rSkrecania;
-        const punkty = luk(o, o.x, wartosc, element, r, wBelce);
+        const kat = wBelce ? ((katObciazenia(o) - obrotBelki(model.projekt)) * Math.PI) / 180 : 0;
+        const punkty = luk(o, o.x, wartosc, element, r, wBelce, kat);
         dodaj(o, { punkty, pelny: false, kx: o.x });
-        w.etykiety.push({ element, tekst: zJednostka(wartosc, 'moment'), miejsca: [{ punkt: new Vector3(o.x, h / 2 + r, 0), strona: 'nad' }] });
+        w.etykiety.push({ element, tekst: zKierunkiem(o, zJednostka(wartosc, 'moment')), miejsca: [{ punkt: kat === 0 ? new Vector3(o.x, h / 2 + r, 0) : punkty.reduce((a, b) => (b.y > a.y ? b : a)), strona: 'nad' }] });
         break;
       }
       case 'skrecajace_liniowe': {

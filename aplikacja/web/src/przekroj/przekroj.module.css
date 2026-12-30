@@ -191,6 +191,23 @@
   stroke-width: 1.5;
   stroke-linejoin: round;
 }
+/* Krzywa nośności ma kolory wykresów: nośność przerywana, obciążenie pełne. */
+.krzywa {
+  fill: color-mix(in oklab, var(--dane-1) 50%, transparent);
+  stroke: var(--tekst-2);
+  stroke-width: 1.5;
+  stroke-dasharray: 6 4;
+  stroke-linejoin: round;
+}
+.promien {
+  fill: none;
+  stroke: var(--dane-3);
+}
+.punktObciazenia {
+  fill: var(--dane-3);
+  stroke: var(--tlo);
+  stroke-width: 2;
+}
 .stalSciskana,
 .stalRozciagana {
   stroke-width: 3;

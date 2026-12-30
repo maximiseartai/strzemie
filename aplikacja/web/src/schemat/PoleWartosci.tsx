@@ -1,7 +1,7 @@
 /** Pole do wpisania liczby w miejscu etykiety. Belka zmienia się już podczas pisania, Esc przywraca poprzednią wartość. */
 import { useRef } from 'react';
 import { NumberField } from '@base-ui/react/number-field';
-import type { Obciazenie } from '@strzemie/silnik';
+import type { Obciazenie, Projekt } from '@strzemie/silnik';
 import { useProjekt, zakonczGest, zmienProjekt } from '../stan/projekt.ts';
 import { ustawWartosc, wartosc } from './gest.ts';
 import { nazwaObciazenia } from './Obciazenia.tsx';
@@ -14,10 +14,12 @@ interface Props {
   adres: AdresWartosci;
   podpis: PodpisObciazenia;
   szerokosc: number;
+  /** Zamienia składową widoczną na rysunku na całą wartość obciążenia. */
+  calosc: (p: Projekt, id: string, v: number) => number;
   onKoniec: (oddajFokus: boolean) => void;
 }
 
-export function PoleWartosci({ o, adres, podpis, szerokosc, onKoniec }: Props) {
+export function PoleWartosci({ o, adres, podpis, szerokosc, calosc, onKoniec }: Props) {
   const start = useRef(migawka());
   const szer = 96;
   const jednostka = podpis.wartosc.split('\u202f').at(-1);
@@ -26,7 +28,7 @@ export function PoleWartosci({ o, adres, podpis, szerokosc, onKoniec }: Props) {
       className={css.edytor}
       style={{ left: Math.min(Math.max(podpis.x - szer / 2, 2), szerokosc - szer - 2), top: Math.max(podpis.y - 14, 1), width: szer }}
       value={wartosc(o, adres.ktora)}
-      onValueChange={(v) => v !== null && zmienProjekt((p) => ustawWartosc(p, adres.id, adres.ktora, v), 'wpisywanie')}
+      onValueChange={(v) => v !== null && zmienProjekt((p) => ustawWartosc(p, adres.id, adres.ktora, calosc(p, adres.id, v)), 'wpisywanie')}
       step={1}
       smallStep={0.1}
       largeStep={10}

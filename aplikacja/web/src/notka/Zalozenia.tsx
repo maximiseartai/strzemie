@@ -25,7 +25,9 @@ function polozenie(o: Obciazenie, L: number): string {
     case 'pojazd':
       return o.przejazd ? `osi ${o.osie.length}, przejazd po całej belce` : `osi ${o.osie.length}, pierwsza w x = ${zJednostka(o.x, 'polozenie')}`;
     case 'temperatura':
-      return o.roznica < 0 ? 'dół cieplejszy' : 'góra cieplejsza';
+      return [
+        o.roznica < 0 ? 'dół cieplejszy' : 'góra cieplejsza', o.roznicaBok ? `przód minus tył ${zJednostka(o.roznicaBok, 'temperatura')}` : '', o.rownomierna ? `cały przekrój o ${zJednostka(o.rownomierna, 'temperatura')}` : '',
+      ].filter(Boolean).join(', ');
     default:
       return o satisfies never;
   }
@@ -42,7 +44,8 @@ export function Obciazenia({ projekt }: { projekt: Projekt }) {
       wartosc: zJednostka((geometriaPrzekroju(projekt.przekroj).A / 1e6) * projekt.materialy.ciezar, 'liniowe'),
     }] : []),
     ...obciazenia.map((o) => ({
-      id: o.id, nazwa: o.nazwa, dzialanie: TABELA_ODDZIALYWAN[o.dzialanie], gdzie: polozenie(o, L),
+      id: o.id, nazwa: o.nazwa, dzialanie: TABELA_ODDZIALYWAN[o.dzialanie],
+      gdzie: [polozenie(o, L), 'wysokosc' in o && o.wysokosc !== undefined ? `${zJednostka(o.wysokosc, 'wymiar')} nad spodem` : '', 'obustronne' in o && o.obustronne ? 'działa w obie strony' : ''].filter(Boolean).join(', '),
       mimosrod: 'mimosrod' in o ? o.mimosrod : 0, odDolu: 'poziom' in o && o.poziom === 'dolna_polka', wartosc: wartoscObciazenia(o),
     })),
   ];

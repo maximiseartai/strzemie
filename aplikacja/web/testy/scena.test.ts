@@ -6,7 +6,7 @@ import { dopasujKadr, KAT_WIDZENIA, kadrWidoku, krzywa } from '../src/scena/kadr
 import { naPasku, skalaBetonu, skalaUgiecia, wytrzymalosciStanu } from '../src/scena/mapy.ts';
 import { rozstawWyposazenie } from '../src/scena/obciazenia.ts';
 import { napisPodpory, stanPreta } from '../src/scena/opis.ts';
-import { KOLUMNY, probka, utworzPola, wPunkcie } from '../src/scena/pola.ts';
+import { KOLUMNY, probka, utworzPola, WIERSZE, wPunkcie } from '../src/scena/pola.ts';
 import { przesunElement } from '../src/scena/przesuwanie.ts';
 import { BEZ_CIECIA, naOklab } from '../src/scena/shadery.ts';
 import { odksztalc, otoczka, trafBelke, type Cel } from '../src/scena/wskazanie.ts';
@@ -198,7 +198,7 @@ describe('pola', () => {
     const { model, pola } = przyklad();
     const dane = utworzPola(model, pola, Float64Array.from(model.x, (x) => (x < 3 ? Number.POSITIVE_INFINITY : Number.NaN)));
     expect(dane.every(Number.isFinite)).toBe(true);
-    expect(dane).toHaveLength(KOLUMNY * 10 * 4);
+    expect(dane).toHaveLength(KOLUMNY * WIERSZE * 4);
   });
 });
 

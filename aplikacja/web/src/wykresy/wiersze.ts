@@ -3,7 +3,7 @@ import type { Tablica } from '@strzemie/silnik';
 import { liczba, type Wielkosc } from '../format.ts';
 import type { Miejsce } from './miejsca.ts';
 import { skladoweReakcji, skrajne, type ReakcjaPodpory } from './reakcje.ts';
-import { wartosciW, WIELKOSCI, type DaneWykresu } from './serie.ts';
+import { wartosciW, type DaneWykresu } from './serie.ts';
 
 export interface Kolumna {
   klucz: string;
@@ -22,7 +22,7 @@ export interface Wiersz {
 
 export function kolumnyTabeli(dane: readonly DaneWykresu[]): Kolumna[] {
   return dane.flatMap((d) => {
-    const { symbol, jednostka, format } = WIELKOSCI[d.wielkosc];
+    const { symbol, jednostka, format } = d.opis;
     const kolumna = (naglowek: string, y: Tablica): Kolumna => ({ klucz: `${d.wielkosc}:${naglowek}`, naglowek, jednostka, format, y });
     const skutek = d.obwiednia ? [kolumna(`${symbol} max`, d.max), kolumna(`${symbol} min`, d.min)] : [kolumna(symbol, d.max)];
     if (d.wielkosc === 'ugiecie' || !d.granicaPlus) return skutek;

@@ -5,6 +5,7 @@ import { NAZWA_POLOZENIA, poleGrupy, wartoscObciazenia, zmienioneParametry } fro
 import { liczba, zJednostka } from '../format.ts';
 import { Tekst } from '../obliczenia/Tekst.tsx';
 import { zapasBelki } from '../obliczenia/zapas.ts';
+import { maBok, NAZWA_RZUTU, rzutBelki, type Rzut } from '../stan/kierunki.ts';
 import { utworzUchwyt } from '../przekroj/Dymki.tsx';
 import { strefaStrzemion, wierszePretow, wytrzymalosci } from '../przekroj/odczyt.ts';
 import Rysunek from '../przekroj/Rysunek.tsx';
@@ -55,7 +56,9 @@ export function Podsumowanie({ projekt, wynik, szerokosc, zwiezlosc }: Props) {
           {wynik.ok ? wniosek(wynik.analiza.sprawdzenia, zapasBelki(projekt, wynik.analiza), projekt) : `Tej belki nie da się policzyć. ${wynik.uwagi.map((u) => u.tresc).join(' ')}`}
         </p>
       </div>
-      <div className={css.schemat}><Schemat projekt={projekt} szerokosc={szerokosc} podpis={podpisObciazenia} /></div>
+      {analiza && maBok(analiza) ? (['boku', 'gory'] as const satisfies readonly Rzut[]).map((r) => (
+        <div key={r} className={css.schemat}><h3>{NAZWA_RZUTU[r]}</h3><Schemat projekt={rzutBelki(projekt, r)} szerokosc={szerokosc} podpis={podpisObciazenia} zGory={r === 'gory'} /></div>
+      )) : <div className={css.schemat}><Schemat projekt={rzutBelki(projekt, 'boku')} szerokosc={szerokosc} podpis={podpisObciazenia} /></div>}
       <div className={css.przekrojIDane}>
         {przekroje.map((m) => <Przekroj key={m.rozciagana} projekt={projekt} miejsce={m} szerokosc={przekroje.length > 1 ? Math.min(264, zwiezlosc.rysunek) : zwiezlosc.rysunek} />)}
         <Dane projekt={projekt} />

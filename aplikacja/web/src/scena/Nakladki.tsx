@@ -44,19 +44,22 @@ interface PropsUchwytu {
   krok: number;
 }
 
+/** Uchwyt wisi pod tym narożem ramki, które jest najniżej na ekranie, więc nie zasłania belki także w widoku z góry. */
+export function miejsceUchwytu(most: Most, cel: Cel, x: number): Vector3 {
+  const h = cel.model.geometria.h / 1000;
+  const b = Math.max(...cel.model.geometria.pasma.map((p) => p.b)) / 2000;
+  const naroza = [-0.08 * h, 1.08 * h].flatMap((y) => [-1, 1].map((s) => odksztalc(cel, new Vector3(x, y, s * (b + 0.08 * h)))));
+  const { kamera } = most;
+  if (!kamera) return naroza[0]!;
+  const wysokosc = (p: Vector3) => p.clone().project(kamera).y;
+  return naroza.reduce((a, q) => (wysokosc(q) < wysokosc(a) ? q : a));
+}
+
 /** Uchwyt płaszczyzny w poprzek belki. Przeciągnięcie przesuwa ją, a samo kliknięcie wybiera miejsce, w którym stoi. */
 export function UchwytPrzekroju({ most, cel, x, onX, onWybor, nazwa, krok: krokStrzalki }: PropsUchwytu) {
   const L = cel.model.projekt.belka.dlugosc;
-  const h = cel.model.geometria.h / 1000;
   const b = Math.max(...cel.model.geometria.pasma.map((p) => p.b)) / 2000;
-  // Uchwyt wisi pod tym narożem ramki, które jest najniżej na ekranie, więc nie zasłania belki także w widoku z góry.
-  const ref = usePrzypiecie(most, () => {
-    const naroza = [-0.08 * h, 1.08 * h].flatMap((y) => [-1, 1].map((s) => odksztalc(cel, new Vector3(x, y, s * (b + 0.08 * h)))));
-    const { kamera } = most;
-    if (!kamera) return naroza[0]!;
-    const wysokosc = (p: Vector3) => p.clone().project(kamera).y;
-    return naroza.reduce((a, q) => (wysokosc(q) < wysokosc(a) ? q : a));
-  });
+  const ref = usePrzypiecie(most, () => miejsceUchwytu(most, cel, x));
   const ruch = useRef<((x: number, y: number) => number) | null>(null);
   const ustaw = (v: number) => onX(Math.min(Math.max(Math.round(v * 100) / 100, 0), L));
 

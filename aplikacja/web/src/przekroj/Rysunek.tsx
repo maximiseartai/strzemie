@@ -3,11 +3,12 @@ import { useId, useMemo, type ReactNode, type Ref } from 'react';
 import { geometriaPrzekroju, type Projekt, type StanPrzekroju, type StrefaStrzemion } from '@strzemie/silnik';
 import { liczba, zapis, zJednostka } from '../format.ts';
 import { Pojecie, type UchwytDymkow } from './Dymki.tsx';
-import { gladkiRozklad, maMoment, silaRozciagania, skokTau, wysokoscUzyteczna, type SkokTau, type Wiersz, type Wytrzymalosci } from './odczyt.ts';
+import { gladkiRozklad, maMoment, silaRozciagania, skokTau, wysokoscUzyteczna, zginanyUkosnie, type SkokTau, type Wiersz, type Wytrzymalosci } from './odczyt.ts';
 import {
   obrysBetonu, poleWykresu, ramionaWewnetrzne, sciezkaStrzemienia, skalaWykresu, utworzUklad, zbrojeniePolek, type Kolumna, type Uklad,
 } from './uklad.ts';
 import { szerokoscCalkowita } from './nazwa.ts';
+import { Naroza, osNaRysunku, OsUkosna } from './Ukosnie.tsx';
 import css from './przekroj.module.css';
 
 interface Props {
@@ -42,7 +43,8 @@ export default function Rysunek({
   const { przekroj: ksztalt, zbrojenie } = projekt;
   const { otulina } = zbrojenie;
   const geometria = useMemo(() => geometriaPrzekroju(ksztalt), [ksztalt]);
-  const u = utworzUklad(ksztalt, szerokosc, samPrzekroj ? 'sam' : szczegoly ? 'pelny' : 'naprezenia');
+  const ukosnie = samPrzekroj === undefined && zginanyUkosnie(przekroj);
+  const u = utworzUklad(ksztalt, szerokosc, samPrzekroj ? 'sam' : ukosnie ? 'ukosny' : szczegoly ? 'pelny' : 'naprezenia');
   const obrys = obrysBetonu(ksztalt, u);
   const rozciaganaGora = samPrzekroj ? samPrzekroj === 'gora' : (przekroj?.M ?? 0) < 0;
   // Sam przekrój nie ma nagłówków kolumn, a rysunek na ekranie nie ma otuliny, więc obcinamy miejsce, które na nie czeka.
@@ -50,7 +52,8 @@ export default function Rysunek({
   const widok = samPrzekroj ? [0, u.gora - nad, u.przekroj.do, u.dol - u.gora + nad + pod] as const : [0, 0, u.szerokosc, u.wysokosc - 18] as const;
   const d = wysokoscUzyteczna(projekt, wiersze, rozciaganaGora);
   const zginany = przekroj !== null && maMoment(przekroj);
-  const os = zginany ? przekroj.yOsi : null;
+  const os = zginany && !ukosnie ? przekroj.yOsi : null;
+  const pochylona = ukosnie ? osNaRysunku(przekroj!, u) : null;
   const yOsi = os === null ? null : u.y(os);
   const zarysowany = przekroj?.zarysowany ?? false;
   const [powyzej, ponizej] = [{ y: u.gora, height: Math.max((yOsi ?? u.gora) - u.gora, 0) }, { y: yOsi ?? u.dol, height: Math.max(u.dol - (yOsi ?? u.dol), 0) }];
@@ -71,6 +74,13 @@ export default function Rysunek({
           {zarysowany ? <rect fill={`url(#${id}-kreski)`} x="0" width={u.przekroj.do} {...(rozciaganaGora ? powyzej : ponizej)} /> : null}
         </g>
       )}
+      {pochylona ? (
+        <g clipPath={`url(#${id}-obrys)`}>
+          <path className={css.strefaSciskana} d={pochylona.sciskana} />
+          <path className={zarysowany ? css.betonPekniety : css.strefaRozciagana} d={pochylona.rozciagana} />
+          {zarysowany ? <path fill={`url(#${id}-kreski)`} d={pochylona.rozciagana} /> : null}
+        </g>
+      ) : null}
       <path d={obrys} className={css.obrys} />
 
       {strefa ? (
@@ -85,7 +95,7 @@ export default function Rysunek({
         <path d={zbrojeniePolek(geometria, u, zbrojenie)} className={css.strzemie} strokeWidth={Math.max(zbrojenie.polki.srednica * u.skala, 1.5)} clipPath={`url(#${id}-obrys)`} />
       ) : null}
 
-      <Wymiary u={u} projekt={projekt} d={szczegoly || samPrzekroj ? d : null} rozciaganaGora={rozciaganaGora} uchwyt={uchwyt} zOtulina={samPrzekroj !== undefined} />
+      <Wymiary u={u} projekt={projekt} d={(szczegoly && !ukosnie) || samPrzekroj ? d : null} rozciaganaGora={rozciaganaGora} uchwyt={uchwyt} zOtulina={samPrzekroj !== undefined} />
 
       {wiersze.map((w) => (
         <g
@@ -112,10 +122,12 @@ export default function Rysunek({
 
       {przekroj ? (
         <>
-          {szczegoly ? <Odksztalcenia u={u} beton={przekroj.beton} h={ksztalt.h} krzywiznaMax={krzywiznaMax} uchwyt={uchwyt} /> : null}
-          <Naprezenia u={u} beton={przekroj.beton} wiersze={wiersze} wytrzymalosci={wytrzymalosci} rozciaganaGora={rozciaganaGora} uchwyt={uchwyt} />
+          {szczegoly && !ukosnie ? <Odksztalcenia u={u} beton={przekroj.beton} h={ksztalt.h} krzywiznaMax={krzywiznaMax} uchwyt={uchwyt} /> : null}
+          {ukosnie ? null : <Naprezenia u={u} beton={przekroj.beton} wiersze={wiersze} wytrzymalosci={wytrzymalosci} rozciaganaGora={rozciaganaGora} uchwyt={uchwyt} />}
           {styczne === null ? null : <Styczne u={u} tau={przekroj.tau} skok={skokTau(przekroj.tau, geometria.polki)} udzial={styczne} uchwyt={uchwyt} />}
-          {szczegoly ? <Sily u={u} przekroj={przekroj} wiersze={wiersze} uchwyt={uchwyt} /> : null}
+          {szczegoly && !ukosnie ? <Sily u={u} przekroj={przekroj} wiersze={wiersze} uchwyt={uchwyt} /> : null}
+          {pochylona && przekroj.os ? <OsUkosna os={pochylona} kat={przekroj.os.kat} uchwyt={uchwyt} /> : null}
+          {ukosnie && przekroj.naroza ? <Naroza u={u} naroza={przekroj.naroza} uchwyt={uchwyt} /> : null}
           {os !== null && yOsi !== null ? (
             <OsObojetna
               u={u}

@@ -26,8 +26,10 @@ function przemnoz(o: Obciazenie, m: number): Obciazenie {
     case 'moment': return { ...o, M: o.M * m };
     case 'skrecajacy': return { ...o, T: o.T * m };
     case 'skrecajace_liniowe': return { ...o, t1: o.t1 * m, t2: o.t2 * m };
-    case 'pojazd': return { ...o, osie: o.osie.map((os) => ({ ...os, P: os.P * m })) };
-    case 'temperatura': return { ...o, roznica: o.roznica * m };
+    case 'pojazd': return { ...o, osie: o.osie.map((os) => ({ ...os, P: os.P * m })), ...(o.poziome ? { poziome: { ...o.poziome, H: o.poziome.H * m } } : {}) };
+    case 'temperatura': return {
+      ...o, roznica: o.roznica * m, ...(o.roznicaBok === undefined ? {} : { roznicaBok: o.roznicaBok * m }), ...(o.rownomierna === undefined ? {} : { rownomierna: o.rownomierna * m }),
+    };
     default: return o satisfies never;
   }
 }
@@ -78,6 +80,15 @@ function policz(projekt: Projekt, analiza: Analiza): Zapas {
 }
 
 const pamiec = new WeakMap<Projekt, Zapas>();
+
+/**
+ * Zapas w trakcie przeciągania belki, która zgina się w dwóch płaszczyznach. Jej analiza trwa kilka razy dłużej, a dokładny zapas wymaga
+ * dwóch następnych, więc na czas ruchu wystarcza odwrotność wytężenia. Po puszczeniu liczy go `zapasBelki`.
+ */
+export function zapasWRuchu(analiza: Analiza): Zapas {
+  const teraz = najgorsze(analiza);
+  return teraz && teraz.wytezenie > 0 ? { mnoznik: 1 / teraz.wytezenie, przyczyna: teraz.id, x: teraz.x } : { mnoznik: Number.POSITIVE_INFINITY, przyczyna: '', x: null };
+}
 
 export function zapasBelki(projekt: Projekt, analiza: Analiza): Zapas {
   let wynik = pamiec.get(projekt);

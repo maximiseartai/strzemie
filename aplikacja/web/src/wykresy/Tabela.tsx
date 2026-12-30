@@ -1,5 +1,6 @@
 import { useMemo, useRef, useState, type ReactNode } from 'react';
 import { liczba } from '../format.ts';
+import { Symbol } from '../obliczenia/Tekst.tsx';
 import { przypnijX, wskazX } from '../stan/widok.ts';
 import { Przycisk } from '../ui/index.tsx';
 import type { Miejsce } from './miejsca.ts';
@@ -51,7 +52,7 @@ export function Tabela({ L, dane, miejsca, reakcje, odCzego, powrot }: Props) {
             <tr>
               <th scope="col">x <span>m</span></th>
               <th scope="col">miejsce</th>
-              {kolumny.map((k) => <th key={k.klucz} scope="col">{k.naglowek} <span>{k.jednostka}</span></th>)}
+              {kolumny.map((k) => <th key={k.klucz} scope="col"><Symbol>{k.naglowek}</Symbol> <span>{k.jednostka}</span></th>)}
             </tr>
           </thead>
           <tbody>

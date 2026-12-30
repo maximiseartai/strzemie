@@ -6,6 +6,7 @@ import {
 } from '@strzemie/silnik';
 import { liczba, zJednostka } from '../format.ts';
 import { nazwaKsztaltu, wymiaryZewnetrzne } from '../przekroj/nazwa.ts';
+import { opisKierunku } from '../stan/kierunki.ts';
 import type { IdGrupy } from '../stan/widok.ts';
 
 /** Średnice, które można kupić, mm. */
@@ -95,8 +96,10 @@ export function odmiana(n: number, jeden: string, kilka: string, wiele: string):
   return d >= 2 && d <= 4 && (s < 12 || s > 14) ? kilka : wiele;
 }
 
-/** Wartość obciążenia jednym napisem, dla wierszy, których nie da się zapisać jedną liczbą. */
-export function wartoscObciazenia(o: Obciazenie): string {
+/** Wartość obciążenia jednym napisem, razem z kierunkiem, gdy nie działa ono w dół. */
+export const wartoscObciazenia = (o: Obciazenie): string => [bezKierunku(o), opisKierunku(o)].filter(Boolean).join(', ');
+
+function bezKierunku(o: Obciazenie): string {
   switch (o.rodzaj) {
     case 'sila': return zJednostka(o.P, 'sila');
     case 'liniowe': return o.q1 === o.q2 ? zJednostka(o.q1, 'liniowe') : `${liczba(o.q1, 'liniowe')} do ${zJednostka(o.q2, 'liniowe')}`;
@@ -104,7 +107,7 @@ export function wartoscObciazenia(o: Obciazenie): string {
     case 'skrecajacy': return zJednostka(o.T, 'moment');
     case 'skrecajace_liniowe':
       return `${o.t1 === o.t2 ? '' : `${liczba(o.t1, 'moment')} do `}${zJednostka(o.t2, 'moment')}/m`;
-    case 'pojazd': return zJednostka(o.osie.reduce((s, os) => s + os.P, 0), 'sila');
+    case 'pojazd': return `${zJednostka(o.osie.reduce((s, os) => s + os.P, 0), 'sila')}${o.poziome?.H ? `, w bok po ${zJednostka(o.poziome.H, 'sila')}` : ''}`;
     case 'temperatura': return `${liczba(o.roznica, 'wymiar')}\u202f°C`;
     default: return o satisfies never;
   }

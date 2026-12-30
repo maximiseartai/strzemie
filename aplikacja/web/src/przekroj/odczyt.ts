@@ -3,6 +3,7 @@ import {
   rozmiescPrety, stalGatunku, betonKlasy,
   type Analiza, type Geometria, type GrupaPretow, type IdStanu, type NaprezeniaStyczne, type Projekt, type StanPreta, type StanPrzekroju, type StrefaStrzemion, type Tablica,
 } from '@strzemie/silnik';
+import { maBok, maSilePodluzna } from '../stan/kierunki.ts';
 
 /**
  * Czyta tablice stacyjne w miejscu x, liniowo między stacjami.
@@ -27,7 +28,23 @@ export function czytnik(xs: Tablica, x: number, wytezenie: Tablica): (t: Tablica
 }
 
 /** Poniżej zaokrąglenia do 0,1 kNm moment na ekranie jest zerem, więc przekrój opisujemy jako niezginany. */
-export const maMoment = (p: StanPrzekroju): boolean => Math.abs(p.M) >= 0.05;
+export const maMoment = (p: StanPrzekroju): boolean => Math.max(Math.abs(p.M), Math.abs(p.Mbok ?? 0), Math.abs(p.N ?? 0)) >= 0.05;
+
+/** Czy naprężenia zmieniają się też w poprzek belki. Od 0,5° widać to na rysunku i w liczbach. */
+export const zginanyUkosnie = (p: StanPrzekroju | null): boolean => p !== null && maMoment(p)
+  && (p.os ? Math.abs(p.os.kat) >= 0.5 : Math.abs(p.Mbok ?? 0) >= 0.05);
+
+/** Stacja najbliższa miejscu. Na skoku siły ta, po której stronie wytężenie jest większe. */
+export function najblizszaStacja(xs: Tablica, x: number, wytezenie: Tablica): number {
+  let naj = 0;
+  for (let i = 1; i < xs.length; i++) {
+    const [d, dNaj] = [Math.abs(xs[i]! - x), Math.abs(xs[naj]! - x)];
+    if (d < dNaj || (xs[i] === xs[naj] && wytezenie[i]! > wytezenie[naj]!)) naj = i;
+  }
+  return naj;
+}
+
+export type KluczSily = 'M' | 'V' | 'T' | 'Mbok' | 'Vbok' | 'N';
 
 export interface SilaZNosnoscia {
   /** Wartość w oglądanym stanie. */
@@ -37,8 +54,11 @@ export interface SilaZNosnoscia {
   wytezenie: number;
 }
 
-/** Siły w miejscu x obok nośności. Z obwiedni wybieramy tę stronę, która jest bliżej wyczerpania. */
-export function silyWMiejscu(a: Analiza, stan: IdStanu, x: number): Record<'M' | 'V' | 'T', SilaZNosnoscia> {
+/**
+ * Siły w miejscu x obok nośności. Z obwiedni wybieramy tę stronę, która jest bliżej wyczerpania. Kierunek w bok i siła podłużna są tylko
+ * wtedy, gdy belka je ma. O wytężeniu mówią razem z pionem, więc własnego nie podają.
+ */
+export function silyWMiejscu(a: Analiza, stan: IdStanu, x: number): Record<'M' | 'V' | 'T', SilaZNosnoscia> & Partial<Record<KluczSily, SilaZNosnoscia>> {
   const { sgn, nosnosci: R, wytezenia: w } = a;
   const { sily } = a.stany[stan];
   const m = czytnik(a.x, x, w.zginanie);
@@ -54,10 +74,15 @@ export function silyWMiejscu(a: Analiza, stan: IdStanu, x: number): Record<'M' |
     },
     V: { teraz: v(sily.V), Ed: wieksza(v(sgn.Vmax), v(sgn.Vmin)), Rd: v(R.VRd), wytezenie: v(w.scinanie) },
     T: { teraz: t(sily.T), Ed: wieksza(t(sgn.Tmax), t(sgn.Tmin)), Rd: t(R.TRd), wytezenie: t(w.skrecanie) },
+    ...(maBok(a) && sgn.bok && sily.bok ? {
+      Mbok: { teraz: m(sily.bok.M), Ed: wieksza(m(sgn.bok.Mmax), m(sgn.bok.Mmin)), Rd: a.nosnosciBok ? m(a.nosnosciBok.MRd) : Number.NaN, wytezenie: Number.NaN },
+      Vbok: { teraz: v(sily.bok.V), Ed: wieksza(v(sgn.bok.Vmax), v(sgn.bok.Vmin)), Rd: Number.NaN, wytezenie: Number.NaN },
+    } : {}),
+    ...(maSilePodluzna(a) && sgn.N && sily.N ? { N: { teraz: m(sily.N), Ed: wieksza(m(sgn.N.max), m(sgn.N.min)), Rd: Number.NaN, wytezenie: Number.NaN } } : {}),
   };
 }
 
-/** Pręty jednej grupy na jednej wysokości. Mają to samo naprężenie, więc są jednym wierszem tabeli. */
+/** Pręty jednej grupy na jednej wysokości. Zwykle mają to samo naprężenie, więc są jednym wierszem tabeli. */
 export interface Wiersz {
   klucz: string;
   idGrupy: string;
@@ -75,6 +100,16 @@ const NAZWY: Record<GrupaPretow['polozenie'], string> = { dol: 'Dół', gora: 'G
 
 type Pret = Omit<StanPreta, 'stan' | 'epsilon'> & { stan: StanPreta['stan'] | null };
 
+/** Naprężenia, które różnią się mniej, są na ekranie tą samą liczbą, MPa. */
+const TA_SAMA_SIGMA = 0.5;
+
+/** Gdy belka zgina się też w bok, każdy pręt rzędu pracuje inaczej i ma własny wiersz, od lewej na rysunku. */
+function rozdziel(rzad: Pret[]): Pret[][] {
+  const sigmy = rzad.map((p) => p.sigma);
+  if (!(Math.max(...sigmy) - Math.min(...sigmy) > TA_SAMA_SIGMA)) return [rzad];
+  return [...rzad].sort((a, b) => b.z - a.z).map((p) => [p]);
+}
+
 /** Bez wyniku obliczeń zwraca same położenia prętów, z naprężeniem NaN. */
 export function wierszePretow(projekt: Projekt, przekroj: StanPrzekroju | null, x: number): Wiersz[] {
   const { prety: grupy } = projekt.zbrojenie;
@@ -85,17 +120,17 @@ export function wierszePretow(projekt: Projekt, przekroj: StanPrzekroju | null, 
     .filter((g) => g.odX <= x && x <= g.doX)
     .flatMap((g) => {
       const wgWysokosci = Map.groupBy(prety.filter((p) => p.idGrupy === g.id), (p) => Math.round(p.y));
-      return [...wgWysokosci].sort(([a], [b]) => a - b).map(([y, rzad], i): Wiersz => ({
-        klucz: `${g.id}:${y}`,
+      return [...wgWysokosci].sort(([a], [b]) => a - b).flatMap(([y, caly], i) => rozdziel(caly).map((rzad, j, czesci): Wiersz => ({
+        klucz: czesci.length > 1 ? `${g.id}:${y}:${j}` : `${g.id}:${y}`,
         idGrupy: g.id,
-        nazwa: g.polozenie === 'bok' ? `Bok ${i + 1}` : g.warstwa > 1 ? `${NAZWY[g.polozenie]} ${g.warstwa}` : NAZWY[g.polozenie],
+        nazwa: `${g.polozenie === 'bok' ? `Bok ${i + 1}` : g.warstwa > 1 ? `${NAZWY[g.polozenie]} ${g.warstwa}` : NAZWY[g.polozenie]}${czesci.length > 1 ? `, ${j + 1}. od lewej` : ''}`,
         srednica: g.srednica,
         prety: rzad.map((p) => ({ y: p.y, z: p.z })),
         y: rzad[0]!.y,
         sigma: rzad[0]!.sigma,
         sila: rzad.reduce((s, p) => s + p.sila, 0),
         stan: rzad[0]!.stan,
-      }));
+      })));
     });
 }
 

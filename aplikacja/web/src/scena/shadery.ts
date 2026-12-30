@@ -1,13 +1,15 @@
 /**
  * Materiały sceny. Wszystkie czytają te same uniformy, a ugięcie, skręcenie, kolor, rysy i cięcie liczą z tablicy pól (pola.ts).
  * Współrzędna `vMat` to miejsce w belce przed ugięciem. Od niej zależy wszystko poza światłem.
+ * Belka, która zgina się w dwóch płaszczyznach albo ma siłę podłużną, dostaje te same materiały z definicją PRZESTRZEN. Zwykła jej nie ma,
+ * więc jej shadery nie liczą niczego dodatkowego i obraz jest co do piksela taki sam jak bez drugiego kierunku.
  * Belkę, która pękła, rysują osobne materiały (rozpad-shadery.ts), a jej obciążenia, podpory i cień te same co całą.
  */
 import {
   BackSide, Color, DataTexture, DoubleSide, FloatType, RedFormat, RGBAFormat, ShaderMaterial, Vector2, Vector3, Vector4,
   type ShaderMaterialParameters,
 } from 'three';
-import { KOLUMNY, WIERSZE, WIERSZ_GRUP } from './pola.ts';
+import { KOLUMNY, W_BOK, W_PLASZCZYZNA, W_SKRAJNE, WIERSZE, WIERSZ_GRUP } from './pola.ts';
 import {
   BETON_ROZPADU_F, BETON_ROZPADU_V, LINIE_ROZPADU_V, NAJWIECEJ_CZESCI, PROBKI_CZESCI, RUCH, STAL_ROZPADU_F, STAL_ROZPADU_V,
 } from './rozpad-shadery.ts';
@@ -34,18 +36,36 @@ vec2 przekrec(vec2 r, float a) {
   return vec2(r.x * c - r.y * s, r.x * s + r.y * c);
 }
 
-/* Przekroje zostają płaskie: najpierw skręcają się wokół środka ciężkości, potem ugięcie obraca je o pochylenie osi. */
+#ifdef PRZESTRZEN
+uniform vec2 uObrot; /* cosinus i sinus kąta, o który cała belka jest przechylona na spadku dachu */
+/* Z osi przekroju do świata. Podniesiona jest strona bliższa patrzącemu. */
+vec3 przechyl(vec3 p) { return vec3(p.x, p.y * uObrot.x + p.z * uObrot.y, p.z * uObrot.x - p.y * uObrot.y); }
+/* Odkształcenie w punkcie przekroju, promile. */
+float odksztalcenie(vec4 plaszczyzna, vec2 yz) { return plaszczyzna.x + dot(plaszczyzna.yz, yz); }
+#endif
+
+/* Przekroje zostają płaskie: najpierw skręcają się wokół środka ciężkości, potem ugięcie w pionie i w bok obraca je o pochylenie osi. */
 vec3 odksztalc(vec3 p) {
   vec4 a = pole(0, p.x);
   vec2 r = przekrec(vec2(p.y - uYc, p.z), uSkret * a.w);
+#ifdef PRZESTRZEN
+  vec4 b = pole(${W_BOK}, p.x);
+  return przechyl(vec3(p.x + uSkala * (a.y * r.x - b.y * r.y), uYc + r.x - uSkala * a.x, r.y + uSkala * b.x));
+#else
   return vec3(p.x + uSkala * a.y * r.x, uYc + r.x - uSkala * a.x, r.y);
+#endif
 }
 
 vec3 obroc(vec3 n, float x) {
   vec4 a = pole(0, x);
   float s = uSkala * a.y;
   n.yz = przekrec(n.yz, uSkret * a.w);
+#ifdef PRZESTRZEN
+  float t = uSkala * pole(${W_BOK}, x).y;
+  return przechyl(normalize(vec3(n.x + s * n.y - t * n.z, n.y - s * n.x, n.z + t * n.x)));
+#else
   return normalize(vec3(n.x + s * n.y, n.y - s * n.x, n.z));
+#endif
 }
 `;
 
@@ -135,11 +155,17 @@ uniform float uPelny; /* 0 = szkło, przez które widać pręty, 1 = prawdziwy, 
 varying vec3 vMat, vN, vSwiat;
 
 float naprezenieBetonu(vec3 p) {
+#ifdef PRZESTRZEN
+  vec4 q = pole(${W_PLASZCZYZNA}, p.x), s = pole(${W_SKRAJNE}, p.x);
+  float e = odksztalcenie(q, p.yz);
+  return e > 0.0 ? s.z * e / max(s.x, 1e-6) : s.w * e / min(s.y, -1e-6);
+#else
   vec4 a = pole(1, p.x);
   if (a.z < 0.0) return mix(a.y, a.x, p.y / uH);
   return a.x < a.y
     ? a.x * clamp((p.y - a.z) / max(uH - a.z, 1e-4), 0.0, 1.0)
     : a.y * clamp((a.z - p.y) / max(a.z, 1e-4), 0.0, 1.0);
+#endif
 }
 
 void main() {
@@ -199,6 +225,11 @@ void main() {
   vec3 p = vec3(aRysa.x + kier * position.x, position.yz);
   vec4 r = pole(2, spirala ? p.x : aRysa.x), sk = pole(3, spirala ? p.x : aRysa.x);
   float strona = sign(aRysa.z), odKrawedzi = strona > 0.0 ? p.y : uH - p.y;
+#ifdef PRZESTRZEN
+  /* Rysa kończy się przed pochyloną osią obojętną, więc na każdej ścianie sięga gdzie indziej. */
+  vec4 q = pole(${W_PLASZCZYZNA}, aRysa.x);
+  if (q.w > 1.5) odKrawedzi = (pole(${W_SKRAJNE}, aRysa.x).x - odksztalcenie(q, p.yz)) / max(length(q.yz), 1e-6);
+#endif
   /* Tam, gdzie beton pęka ukośnie, rysy od zginania zostają niskie, a dalej w górę idą już ukośne. */
   float zasieg = krotka ? min(abs(aRysa.z), 0.8 * abs(r.y)) : abs(r.y) * (abs(sk.y) > 0.5 ? 0.5 : 1.0);
   bool jest = odZginania ? r.y * strona > 0.0 : abs(spirala ? sk.z : sk.y) > 0.5;
@@ -309,8 +340,15 @@ void main() {
   gl_Position = projectionMatrix * viewMatrix * vec4(vSwiat, 1.0);
 }`;
 
+/* Przy zginaniu ukośnym każdy pręt grupy pracuje inaczej, więc liczy się jego miejsce, a nie grupa. Powyżej granicy pręt płynie. */
 const SIGMA_PRETA = /* glsl */ `
-float sigmaPreta(float grupa, float x) {
+#ifdef PRZESTRZEN
+uniform float uEs;
+#endif
+float sigmaPreta(float grupa, float x, vec2 srodek) {
+#ifdef PRZESTRZEN
+  return uEs * odksztalcenie(pole(${W_PLASZCZYZNA}, x), srodek);
+#endif
   int g = int(grupa + 0.5);
   return pole(${WIERSZ_GRUP} + g / 4, x)[g % 4];
 }`;
@@ -325,7 +363,7 @@ void main() {
   float cien;
   vec3 n = zebruj(normalize(vN), uZebra, vFi, cien);
   vec3 v = normalize(cameraPosition - vSwiat);
-  vec3 kolor = uTryb == 3 ? kolorNaprezenia(sigmaPreta(vGrupa, vMat.x) / uFy) : uTryb == 4 ? kolorTemperatury(vSrodek) : uStal;
+  vec3 kolor = uTryb == 3 ? kolorNaprezenia(sigmaPreta(vGrupa, vMat.x, vSrodek) / uFy) : uTryb == 4 ? kolorTemperatury(vSrodek) : uStal;
   gl_FragColor = vec4(oswietl(kolor, n, v, uTryb >= 3 ? 0.05 : 0.26, 34.0) * cien, 1.0);
   ${WYJSCIE}
 }`;
@@ -406,10 +444,20 @@ const PRZEKROJ_F = /* glsl */ `
 uniform highp sampler2D uRozklad;
 uniform float uYOsi;
 uniform vec3 uLinia;
+#ifdef PRZESTRZEN
+uniform vec3 uPlaszczyzna; /* odkształcenie przy spodzie w osi i jego przyrost na metr w górę i ku patrzącemu, promile */
+uniform vec2 uSkrajne; /* zakres odkształceń, w którym uRozklad ma naprężenia. Równe = tablica idzie po wysokości */
+#endif
 varying vec3 vMat, vN, vSwiat;
 void main() {
   vec3 n = normalize(vN) * (gl_FrontFacing ? 1.0 : -1.0);
+#ifdef PRZESTRZEN
+  bool ukosnie = uSkrajne.y > uSkrajne.x;
+  float e = uPlaszczyzna.x + dot(uPlaszczyzna.yz, vMat.yz);
+  float u = clamp(ukosnie ? (e - uSkrajne.x) / (uSkrajne.y - uSkrajne.x) : vMat.y / uH, 0.0, 1.0) * ${(PROBKI_PRZEKROJU - 1).toFixed(1)};
+#else
   float u = clamp(vMat.y / uH, 0.0, 1.0) * ${(PROBKI_PRZEKROJU - 1).toFixed(1)};
+#endif
   int i = min(int(u), ${PROBKI_PRZEKROJU - 2});
   float s = mix(texelFetch(uRozklad, ivec2(i, 0), 0).r, texelFetch(uRozklad, ivec2(i + 1, 0), 0).r, u - float(i));
   vec3 kolor = uTryb == 4 ? kolorTemperatury(vMat.yz) : kolorNaprezenia(wzgledneBetonu(s));
@@ -418,6 +466,14 @@ void main() {
   /* Oś obojętna kreską przerywaną. */
   float px = fwidth(vMat.y);
   float kreska = step(fract(vMat.z / (px * 11.0)), 0.6) * (1.0 - smoothstep(0.6, 1.4, abs(vMat.y - uYOsi) / px));
+#ifdef PRZESTRZEN
+  if (ukosnie) {
+    vec2 k = uPlaszczyzna.yz / max(length(uPlaszczyzna.yz), 1e-6);
+    kreska = uSkrajne.x > 0.0 || uSkrajne.y < 0.0 ? 0.0
+      : step(fract(dot(vMat.yz, vec2(-k.y, k.x)) / (px * 11.0)), 0.6) * (1.0 - smoothstep(0.6, 1.4, abs(e) / max(fwidth(e), 1e-9)));
+    gl_FragColor = vec4(mix(kolor, uLinia, uTryb == 4 ? 0.0 : kreska * 0.8), 1.0);
+  } else
+#endif
   gl_FragColor = vec4(mix(kolor, uLinia, uYOsi < 0.0 || uTryb == 4 ? 0.0 : kreska * 0.8), 1.0);
   ${WYJSCIE}
 }`;
@@ -425,10 +481,11 @@ void main() {
 const KOLO_V = /* glsl */ `
 attribute vec4 aPret;
 varying float vGrupa, vR;
-varying vec2 vKolo;
+varying vec2 vKolo, vSrodek;
 void main() {
   vec4 p = instanceMatrix * vec4(position, 1.0);
   vGrupa = aPret.x;
+  vSrodek = instanceMatrix[3].yz;
   vKolo = position.yz;
   /* Tuż przed powierzchnią betonu, żeby oba koła nie walczyły o ten sam piksel. */
   vec3 s = odksztalc(vec3(uX, p.yz)) + vec3(0.0015, 0.0, 0.0);
@@ -440,12 +497,12 @@ const KOLO_F = /* glsl */ `
 ${SIGMA_PRETA}
 uniform vec3 uLinia, uBeton;
 varying float vGrupa;
-varying vec2 vKolo;
+varying vec2 vKolo, vSrodek;
 void main() {
   float r = length(vKolo);
   float brzeg = smoothstep(1.0 - 1.6 * fwidth(r), 1.0 - 0.6 * fwidth(r), r);
   /* Pręt ma temperaturę betonu wokół siebie, więc w jej kolorze byłby niewidoczny. */
-  vec3 kolor = uTryb == 4 ? uBeton : kolorNaprezenia(sigmaPreta(vGrupa, uX) / uFy);
+  vec3 kolor = uTryb == 4 ? uBeton : kolorNaprezenia(sigmaPreta(vGrupa, uX, vSrodek) / uFy);
   gl_FragColor = vec4(mix(kolor, uLinia, brzeg * 0.75), 1.0);
   ${WYJSCIE}
 }`;
@@ -462,11 +519,20 @@ void main() {
   else {
     /* Siła na wsporniku stoi obok belki i przy skręcaniu idzie z nim w dół, więc liczy się też jej odległość od osi. */
     vec3 zaczep = vec3(aCecha.xy, instanceMatrix[3].z);
+#ifdef PRZESTRZEN
+    vSwiat = zaczepiony(zaczep) + przechyl(vSwiat - zaczep);
+#else
     vSwiat += zaczepiony(zaczep) - zaczep;
+#endif
     vWidac = trzymaSie(aCecha.x);
   }
   vN = normalize(mat3(instanceMatrix) * (normal / vec3(dot(instanceMatrix[0].xyz, instanceMatrix[0].xyz),
     dot(instanceMatrix[1].xyz, instanceMatrix[1].xyz), dot(instanceMatrix[2].xyz, instanceMatrix[2].xyz))));
+#ifdef PRZESTRZEN
+  /* Cokół stoi prosto także pod belką przechyloną, a płyta, wałek i obciążenia są w jej osiach. */
+  if (podpora && aCecha.w < 0.5) vSwiat = przechyl(vSwiat);
+  if (aCecha.w < 0.5) vN = przechyl(vN);
+#endif
   vZaczep = aCecha.x;
   vElement = aCecha.z;
   vNeutralny = aCecha.w;
@@ -498,7 +564,11 @@ void main() {
   vWysokosc = aPas.y;
   vX = position.x;
   vec3 zaczep = vec3(position.x, uH, position.z);
+#ifdef PRZESTRZEN
+  gl_Position = projectionMatrix * viewMatrix * vec4(zaczepiony(zaczep) + przechyl(position - zaczep), 1.0);
+#else
   gl_Position = projectionMatrix * viewMatrix * vec4(position + zaczepiony(zaczep) - zaczep, 1.0);
+#endif
 }`;
 
 const PAS_F = /* glsl */ `
@@ -534,6 +604,54 @@ uniform vec3 uChwyt;
 varying vec3 vN, vSwiat;
 void main() {
   gl_FragColor = vec4(oswietl(uChwyt, normalize(vN), normalize(cameraPosition - vSwiat), 0.0, 1.0), 1.0);
+  ${WYJSCIE}
+}`;
+
+/**
+ * Wykres na bryle wychodzi z tej ściany, która jest rozciągana: w pionie od spodu albo od góry, w bok od przodu albo od tyłu.
+ * Wysokość czyta z tablicy pól, więc przeciąganie obciążenia nie rusza geometrii. Linie są wstęgami o stałej grubości na ekranie.
+ */
+const WYKRES_V = /* glsl */ `
+attribute vec4 aWykres; /* płaszczyzna (0 = pion, 1 = bok), 0 przy ścianie i 1 na wykresie, bok wstęgi, grubość w pikselach (0 = wypełnienie) */
+uniform vec3 uSciany; /* przód, tył i wysokość, na której wykres wychodzi ze ściany bocznej, m */
+uniform vec2 uEkran;
+varying float vStrona, vPol, vBok;
+#ifndef PRZESTRZEN
+vec3 przechyl(vec3 p) { return p; }
+#endif
+vec3 miejsce(float x, float t, out float v) {
+  vec4 b = pole(${W_BOK}, x);
+  bool wBok = aWykres.x > 0.5;
+  v = wBok ? b.w : b.z;
+  vec3 sciana = wBok ? vec3(x, uSciany.z, v < 0.0 ? uSciany.y : uSciany.x) : vec3(x, v < 0.0 ? uH : 0.0, 0.0);
+  return odksztalc(sciana) + przechyl(wBok ? vec3(0.0, 0.0, v * t) : vec3(0.0, -v * t, 0.0));
+}
+void main() {
+  float v, obok, x = position.x, t = aWykres.y;
+  vec3 swiat = miejsce(x, t, v);
+  vStrona = v < 0.0 ? -1.0 : 1.0;
+  gl_Position = projectionMatrix * viewMatrix * vec4(swiat, 1.0);
+  vPol = 0.5 * aWykres.w;
+  vBok = aWykres.z * (vPol + 1.0);
+  if (aWykres.w > 0.0) {
+    /* Kreska stoi w poprzek, a wykres i jego podstawa biegną wzdłuż belki. */
+    bool kreska = aWykres.w < 1.25;
+    float e = x > 0.5 * uL ? -0.002 * uL : 0.002 * uL;
+    vec3 dalej = kreska ? przechyl(aWykres.x > 0.5 ? vec3(0.0, 0.0, 1.0) : vec3(0.0, 1.0, 0.0)) : miejsce(x + e, t, obok) - swiat;
+    vec4 b = projectionMatrix * viewMatrix * vec4(swiat + dalej * (kreska ? 0.01 : 1.0), 1.0);
+    vec2 k = normalize((b.xy / b.w - gl_Position.xy / gl_Position.w) * uEkran + 1e-6);
+    gl_Position.xy += vec2(-k.y, k.x) * vBok * 2.0 / uEkran * gl_Position.w;
+  }
+}`;
+
+const WYKRES_F = /* glsl */ `
+uniform vec3 uTlo, uWykres;
+varying float vStrona, vPol, vBok;
+void main() {
+  /* Tam, gdzie wartość zmienia znak, wykres przechodzi na drugą ścianę. Łącznik przez beton nic by nie znaczył. */
+  if (abs(vStrona) < 0.999) discard;
+  if (vPol <= 0.0) gl_FragColor = vec4(uTlo, 0.72);
+  else gl_FragColor = vec4(uWykres, (vPol < 0.7 ? 0.6 : 1.0) * (1.0 - smoothstep(vPol - 0.5, vPol + 0.5, abs(vBok))));
   ${WYJSCIE}
 }`;
 
@@ -592,11 +710,12 @@ export function utworzZasoby() {
     uPola: { value: pola }, uRozklad: { value: rozklad },
     uTemperatura: { value: temperatura }, uPoleT: { value: new Vector4(0, 0, 1, 1) },
     uL: { value: 1 }, uH: { value: 1 }, uYc: { value: 0 }, uSkala: { value: 1 }, uSkret: { value: 1 }, uX: { value: 0 }, uCiecie: { value: BEZ_CIECIA },
+    uObrot: { value: new Vector2(1, 0) }, uPlaszczyzna: { value: new Vector3() }, uSkrajne: { value: new Vector2() }, uSciany: { value: new Vector3() },
     uYOsi: { value: -1 }, uTryb: { value: 0 }, uSilaRys: { value: 1 }, uPelny: { value: 0 },
-    uFc: { value: 1 }, uFct: { value: 1 }, uFy: { value: 1 }, uFyw: { value: 1 },
+    uFc: { value: 1 }, uFct: { value: 1 }, uFy: { value: 1 }, uFyw: { value: 1 }, uEs: { value: 200 },
     uMapa: trojka(), uNaprezenia: trojka(),
     uZle: kolor(), uBeton: kolor(), uRysa: kolor(), uLinia: kolor(), uStal: kolor(), uStrzemie: kolor(), uCokol: kolor(),
-    uChwyt: kolor(), uChwytMocny: kolor(), uCien: kolor(),
+    uChwyt: kolor(), uChwytMocny: kolor(), uCien: kolor(), uTlo: kolor(), uWykres: kolor(),
     uZebra: { value: 1 }, uZebraStrzemion: { value: 1 },
     uEkran: { value: new Vector2(1, 1) }, uElement: { value: new Vector2(-1, -1) },
     uWybor: { value: [-1, -1, -1, -1] },
@@ -635,6 +754,7 @@ export function utworzZasoby() {
     wyposazenie: material(WYPOSAZENIE_V, WYPOSAZENIE_F, { transparent: true }),
     pasy: material(PAS_V, PAS_F, { ...szklo, side: DoubleSide }),
     ramka: material(RAMKA_V, RAMKA_F),
+    wykres: material(WYKRES_V, WYKRES_F, { ...szklo, side: DoubleSide }),
     cien: material(CIEN_V, CIEN_F, szklo),
   };
   const rozpad = {
@@ -646,8 +766,25 @@ export function utworzZasoby() {
     prety: material(STAL_ROZPADU_V, STAL_ROZPADU_F),
     strzemiona: material(STAL_ROZPADU_V, STAL_ROZPADU_F, { defines: { STRZEMIE: '1' } }),
   };
+  /** Materiały, które mają drugi wariant. Pęknięta belka go nie potrzebuje, bo próba bada tylko zginanie w pionie. */
+  const dwoiste: ShaderMaterial[] = Object.values(materialy);
+  let przestrzen = false;
+  const zWariantem = (m: ShaderMaterial, tak: boolean): ShaderMaterial => {
+    const { PRZESTRZEN: _, ...reszta } = m.defines ?? {};
+    m.defines = tak ? { ...reszta, PRZESTRZEN: '1' } : reszta;
+    m.needsUpdate = true;
+    return m;
+  };
   return {
     uniformy: u,
+    /** Przełącza wszystkie materiały na belkę zginaną w dwóch płaszczyznach albo z powrotem na zwykłą. */
+    ustawPrzestrzen(tak: boolean): void {
+      if (tak === przestrzen) return;
+      przestrzen = tak;
+      for (const m of dwoiste) zWariantem(m, tak);
+    },
+    /** Kopia w drugim wariancie, tylko po to, żeby karta graficzna przygotowała program, zanim będzie potrzebny. */
+    blizniak: (m: ShaderMaterial): ShaderMaterial | null => (dwoiste.includes(m) ? zWariantem(m.clone(), !przestrzen) : null),
     pola,
     rozklad,
     temperatura,
@@ -655,7 +792,12 @@ export function utworzZasoby() {
     materialy,
     rozpad,
     /** Materiał strzemion zna swoją średnicę, bo od niej zależy rozstaw żeber. */
-    materialStrzemion: (srednica: number, polki: boolean) => material(STRZEMIE_V, STAL + STRZEMIE_F, {}, { uFi: { value: srednica / 1000 }, uPolki: { value: polki ? 1 : 0 } }),
+    materialStrzemion(srednica: number, polki: boolean): ShaderMaterial {
+      const m = zWariantem(material(STRZEMIE_V, STAL + STRZEMIE_F, {}, { uFi: { value: srednica / 1000 }, uPolki: { value: polki ? 1 : 0 } }), przestrzen);
+      dwoiste.push(m);
+      m.addEventListener('dispose', () => { if (dwoiste.includes(m)) dwoiste.splice(dwoiste.indexOf(m), 1); });
+      return m;
+    },
     zwolnij(): void {
       pola.dispose();
       rozklad.dispose();

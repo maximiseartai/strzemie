@@ -1,6 +1,7 @@
 /** Wartości wzdłuż belki jako plik CSV. Liczby idą prosto z tablic analizy, zaokrąglone dopiero na szóstym miejscu. */
 import type { Analiza, GrupaPretow, IdStanu, Projekt, Tablica } from '@strzemie/silnik';
 import { liczba } from '../format.ts';
+import { maBok, maSilePodluzna } from '../stan/kierunki.ts';
 import { NAZWA_SKUTKU } from '../wykresy/serie.ts';
 
 /** `kropka`: przecinek między kolumnami i kropka w liczbach. `excel`: średnik i przecinek, tak jak czyta polski Excel. */
@@ -24,6 +25,13 @@ export function csvBelki(projekt: Projekt, analiza: Analiza, stan: IdStanu, odmi
     [`ugięcie ${w} [mm]`, ugiecie], [`rysa ${w} [mm]`, rysa],
     ...projekt.zbrojenie.prety.map((g, i): [string, Tablica] => [`σ ${grupa(g)}, ${w} [MPa]`, sigmaPretow[i]!]),
     [`σ strzemiona ${w} [MPa]`, sigmaStrzemion],
+    ...(maBok(analiza) && sgn.bok && sily.bok ? [
+      ['M_Ed w bok max [kNm]', sgn.bok.Mmax], ['M_Ed w bok min [kNm]', sgn.bok.Mmin], ['V_Ed w bok max [kN]', sgn.bok.Vmax], ['V_Ed w bok min [kN]', sgn.bok.Vmin],
+      ...(analiza.nosnosciBok ? [['M_Rd w bok przy tym kierunku [kNm]', analiza.nosnosciBok.MRd] as [string, Tablica]] : []),
+      [`M w bok ${w} [kNm]`, sily.bok.M], [`V w bok ${w} [kN]`, sily.bok.V],
+      ...(stany[stan].bok ? [[`ugięcie w bok ${w} [mm]`, stany[stan].bok.ugiecie] as [string, Tablica]] : []),
+    ] as [string, Tablica][] : []),
+    ...(maSilePodluzna(analiza) && sgn.N && sily.N ? [['N_Ed max [kN]', sgn.N.max], ['N_Ed min [kN]', sgn.N.min], [`N ${w} [kN]`, sily.N]] as [string, Tablica][] : []),
   ];
   const separator = odmiana === 'excel' ? ';' : ',';
   const pole = (t: string) => (/[;,"\n]/.test(t) ? `"${t.replaceAll('"', '""')}"` : t);

@@ -1,5 +1,6 @@
 /** Umowa znaków na rysunkach: każdy pokazuje, jak wygląda wartość dodatnia. */
 import type { ReactNode } from 'react';
+import { Symbol } from '../obliczenia/Tekst.tsx';
 import { Kawalki } from './Strony.tsx';
 import css from './notka.module.css';
 
@@ -60,15 +61,40 @@ const ZNAKI: readonly { nazwa: string; opis: string; rysunek: ReactNode }[] = [
   },
 ];
 
-export function Znaki() {
+/** Drugi kierunek ma te same zasady co pion, tylko widziane z góry. */
+const W_BOK: typeof ZNAKI = [
+  {
+    nazwa: 'Kierunek w bok, widok z góry', opis: 'Obciążenie, ugięcie i moment są dodatnie ku patrzącemu na belkę z boku. W pionie stoją litery M_y i V_z, w bok M_z i V_y.',
+    rysunek: (
+      <>
+        <path className={css.znakTlo} d="M20 20h100v12h-100Z" />
+        <path className={css.znakUgiecie} d="M20 26Q70 56 120 26" />
+        <path d={strzalka(70, 0, 18)} />
+      </>
+    ),
+  },
+];
+const PODLUZNA: typeof ZNAKI = [
+  {
+    nazwa: 'Siła podłużna N', opis: 'Dodatnia, gdy rozciąga belkę.',
+    rysunek: (
+      <>
+        <path className={css.znakTlo} d="M40 14h60v20h-60Z" />
+        <path d="M36 24H12M17 20.5L12 24L17 27.5M104 24H128M123 20.5L128 24L123 27.5" />
+      </>
+    ),
+  },
+];
+
+export function Znaki({ wBok, podluzna }: { wBok: boolean; podluzna: boolean }) {
   return (
     <Kawalki>
       <ul className={css.znaki}>
-        {ZNAKI.map((z) => (
+        {[...ZNAKI, ...(wBok ? W_BOK : []), ...(podluzna ? PODLUZNA : [])].map((z) => (
           <li key={z.nazwa}>
             <svg width={140} height={48} aria-hidden>{z.rysunek}</svg>
             <strong>{z.nazwa}</strong>
-            <span>{z.opis}</span>
+            <span><Symbol>{z.opis}</Symbol></span>
           </li>
         ))}
       </ul>

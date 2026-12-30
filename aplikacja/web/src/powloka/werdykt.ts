@@ -2,7 +2,7 @@
 import { czyPozar, type Projekt, type Sprawdzenie } from '@strzemie/silnik';
 import { liczba, wykorzystanie } from '../format.ts';
 import type { Zapas } from '../obliczenia/zapas.ts';
-import { gdzie, wyginaSieUkosnie } from './dzialania.ts';
+import { gdzie } from './dzialania.ts';
 
 export interface Odpowiedz {
   zdanie: string;
@@ -20,7 +20,7 @@ type Skutek = 'niePoliczymy' | 'nieWytrzyma' | 'zawiedzieWOgniu' | 'oderwieSie' 
 const WAGA: Record<Skutek, number> = { niePoliczymy: 5, nieWytrzyma: 4, zawiedzieWOgniu: 3, oderwieSie: 2, przeszkadza: 1, niezgodna: 0 };
 
 function skutek(s: Sprawdzenie): Skutek {
-  if (/^(granicaBelki|smukloscBoczna)$/.test(s.id) || wyginaSieUkosnie(s)) return 'niePoliczymy';
+  if (/^(granicaBelki|smukloscBoczna)$/.test(s.id)) return 'niePoliczymy';
   if (s.id === 'odrywanie') return 'oderwieSie';
   if (czyPozar(s.id)) return 'zawiedzieWOgniu';
   // Silnik trzyma to wśród warunków konstrukcyjnych, ale pręty, których nic nie trzyma nad podporą, po prostu się wysuną.
@@ -116,6 +116,12 @@ export const nazwaPytania = (s: Sprawdzenie): string => PYTANIA.find((q) => q.pa
 /** Spełnione tylko pod warunkiem, który trzeba przenieść na rysunek, na przykład po zagięciu prętów. */
 export const zWarunkiem = (s: Sprawdzenie): boolean => s.status === 'blisko' && s.wytezenie <= 0.9;
 
+/**
+ * Warunek zależy od czegoś, czego użytkownik nie podał, na przykład od tego, czy na belce staną ścianki. Silnik nie ocenia wtedy belki,
+ * tylko pyta, więc warunek nie jest czerwony, ale nie może też zniknąć.
+ */
+export const jestPytaniem = (s: Sprawdzenie): boolean => s.przyjete !== undefined && s.wytezenie > 1;
+
 /** Pytania „czy tak wolno liczyć” i przepisy konstrukcyjne nie mają zapasu, więc widać je dopiero, gdy trzeba coś zrobić. */
 const milczyGdySpelnione = (s: Sprawdzenie): boolean => s.grupa === 'konstrukcja' || /^(granicaBelki|smukloscBoczna)$/.test(s.id);
 
@@ -124,7 +130,7 @@ const milczyGdySpelnione = (s: Sprawdzenie): boolean => s.grupa === 'konstrukcja
  * samo, pod własną nazwą. `ile` to liczba sprawdzeń, z których pokazane jest najgorsze.
  */
 export function warunkiBelki(sprawdzenia: readonly Sprawdzenie[]): (Sprawdzenie & { ile: number })[] {
-  const dotycza = sprawdzenia.filter((s) => s.status !== 'nieDotyczy' && !Number.isNaN(s.wytezenie) && !powtarza(s));
+  const dotycza = sprawdzenia.filter((s) => (s.status !== 'nieDotyczy' || jestPytaniem(s)) && !Number.isNaN(s.wytezenie) && !powtarza(s));
   const najgorszy = (lista: readonly Sprawdzenie[]) => lista.reduce((a, b) => (b.wytezenie > a.wytezenie ? b : a));
   const pytania = PYTANIA.flatMap(({ nazwa, pasuje }) => {
     const pasujace = dotycza.filter((s) => pasuje.test(s.id));

@@ -9,11 +9,19 @@ export interface Objasnienie {
   tresc: string;
 }
 
+interface PropsPojecia extends Objasnienie {
+  uchwyt: UchwytDymkow;
+  wTekscie?: boolean;
+  /** Nazwa dla czytnika, gdy pojęcie jest samą linią. Gdzie indziej nazwą jest to, co widać. */
+  nazwa?: string;
+  children: ReactNode;
+}
+
 export type UchwytDymkow = Popover.Handle<Objasnienie>;
 export const utworzUchwyt = (): UchwytDymkow => Popover.createHandle<Objasnienie>();
 
 /** Pojęcie z objaśnieniem. Domyślnie część rysunku SVG, z `wTekscie` zwykły przycisk w tabeli. */
-export function Pojecie({ uchwyt, tytul, tresc, wTekscie = false, children }: Objasnienie & { uchwyt: UchwytDymkow; wTekscie?: boolean; children: ReactNode }) {
+export function Pojecie({ uchwyt, tytul, tresc, wTekscie = false, nazwa, children }: PropsPojecia) {
   return (
     <Popover.Trigger
       handle={uchwyt}
@@ -21,7 +29,8 @@ export function Pojecie({ uchwyt, tytul, tresc, wTekscie = false, children }: Ob
       openOnHover
       delay={200}
       nativeButton={wTekscie}
-      aria-label={`${tytul}, objaśnienie`}
+      aria-label={nazwa}
+      aria-description={`${tytul}, objaśnienie`}
       render={wTekscie ? <button type="button" className={css.pojecieWTekscie} /> : <g className={css.pojecie} />}
     >
       {children}
@@ -34,7 +43,7 @@ export function Dymki({ uchwyt }: { uchwyt: UchwytDymkow }) {
     <Popover.Root handle={uchwyt}>
       {({ payload }) => (
         <Popover.Portal>
-          <Popover.Positioner className={NAKLADKA.warstwa} side="left" sideOffset={20} collisionPadding={8}>
+          <Popover.Positioner positionMethod="fixed" className={NAKLADKA.warstwa} side="left" sideOffset={20} collisionPadding={8}>
             <Popover.Popup className={NAKLADKA.dymek} initialFocus={false}>
               <Popover.Title>{payload?.tytul}</Popover.Title>
               <Popover.Description>{payload?.tresc}</Popover.Description>

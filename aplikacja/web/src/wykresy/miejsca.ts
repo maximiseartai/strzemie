@@ -7,7 +7,7 @@ export interface Miejsce {
   opis: string;
 }
 
-const NAJWIEKSZE = { M: 'największy moment', V: 'największa siła poprzeczna', T: 'największe skręcanie', ugiecie: 'największe ugięcie' };
+const NAJWIEKSZE = { M: 'największy moment', V: 'największa siła poprzeczna', N: 'największa siła podłużna', T: 'największe skręcanie', ugiecie: 'największe ugięcie' };
 
 export function miejscaCharakterystyczne(projekt: Projekt, dane: readonly DaneWykresu[]): Miejsce[] {
   const L = projekt.belka.dlugosc;

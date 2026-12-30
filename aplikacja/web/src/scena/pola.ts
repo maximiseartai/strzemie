@@ -7,12 +7,21 @@
  *   2  szerokość rysy od zginania względem granicy, jej wysokość m (ujemna = od góry, 0 = brak rys)
  *   3  szerokość rysy ukośnej względem granicy, jej kierunek od ścinania (1 = wznosi się w prawo, 0 = brak), kierunek spirali od skręcania
  *   4+ σ grup prętów, po cztery w wierszu
+ *
+ * Trzy ostatnie wiersze ma tylko belka, która zgina się w dwóch płaszczyznach albo ma siłę podłużną. W zwykłej są w nich zera.
+ *
+ *   W_BOK          ugięcie w bok m, pochylenie osi w bok, wysokość wykresu na bryle w pionie i w bok, m
+ *   W_PLASZCZYZNA  odkształcenie w promilach: przy spodzie w osi, na metr w górę i na metr ku patrzącemu, stan (0 = brak, 1 = cały, 2 = w rysie)
+ *   W_SKRAJNE      największe i najmniejsze odkształcenie w narożach, σ betonu przy jednym i przy drugim
  */
-import type { Model, PolaStanu, Tablica } from '@strzemie/silnik';
+import type { Geometria, Model, PolaStanu, Tablica } from '@strzemie/silnik';
 
 export const KOLUMNY = 512;
 export const WIERSZ_GRUP = 4;
-export const WIERSZE = WIERSZ_GRUP + 6;
+export const W_BOK = WIERSZ_GRUP + 6;
+export const W_PLASZCZYZNA = W_BOK + 1;
+export const W_SKRAJNE = W_BOK + 2;
+export const WIERSZE = W_BOK + 3;
 
 /** Brak wartości po jednej stronie, na przykład na końcu pręta, nie psuje wartości po drugiej. */
 const miedzy = (a: number, b: number, t: number) =>
@@ -39,8 +48,15 @@ export function probka(dane: Float32Array, L: number, wiersz: number, kanal: num
   return dane[o]! + (dane[o + 4]! - dane[o]!) * (u - i);
 }
 
+/** Wykres rysowany na bryle: wartości w obu płaszczyznach i ile metrów na ekranie ma jednostka. */
+export interface WykresPol {
+  pion: Tablica;
+  bok: Tablica | null;
+  skala: number;
+}
+
 /** Tablica dla shadera. `mapa` to wartość mapy przekroju podzielona przez jej granicę. */
-export function utworzPola(model: Model, pola: PolaStanu, mapa: Tablica | null): Float32Array<ArrayBuffer> {
+export function utworzPola(model: Model, pola: PolaStanu, mapa: Tablica | null, wykres: WykresPol | null = null): Float32Array<ArrayBuffer> {
   const dane = new Float32Array(KOLUMNY * WIERSZE * 4);
   const { x: stacje, geometria, projekt } = model;
   const L = projekt.belka.dlugosc;
@@ -84,8 +100,57 @@ export function utworzPola(model: Model, pola: PolaStanu, mapa: Tablica | null):
   przepisz(3, 0, pola.rysaSkosna, 1 / projekt.parametry.wMax);
   pola.sigmaPretow.forEach((sigma, g) => przepisz(WIERSZ_GRUP + (g >> 2), g & 3, sigma));
 
+  if (pola.bok) {
+    przepisz(W_BOK, 0, pola.bok.ugiecie.map((v) => (Number.isFinite(v) ? v : 0)), 1e-3);
+    for (let i = 0; i < KOLUMNY; i++) {
+      const [a, b] = [Math.max(i - 1, 0), Math.min(i + 1, KOLUMNY - 1)];
+      ustaw(W_BOK, 1, i, (czytaj(W_BOK, 0, b) - czytaj(W_BOK, 0, a)) / ((b - a) * dx));
+    }
+  }
+  if (wykres) {
+    przepisz(W_BOK, 2, wykres.pion, wykres.skala);
+    if (wykres.bok) przepisz(W_BOK, 3, wykres.bok, wykres.skala);
+  }
   zapiszRysy(model, pola, h, { lewa, ustaw });
+  if (pola.plaszczyzna) zapiszPlaszczyzne(model, pola, pola.plaszczyzna, { lewa, ustaw });
   return dane;
+}
+
+/** Odkształcenia w narożach, z których powstają kolory w poprzek belki i wysokość rys na każdej ścianie. */
+export function skrajneOdksztalcenia({ obrys }: Geometria, e0: number, ky: number, kz: number): [max: number, min: number] {
+  let [max, min] = [-Infinity, Infinity];
+  for (const { y, z } of obrys) {
+    const e = e0 + ky * y + kz * z;
+    if (e > max) max = e;
+    if (e < min) min = e;
+  }
+  return [max, min];
+}
+
+/** Jak w `zapiszRysy`: stan przekroju się nie miesza, więc kolumna bierze stację po swojej lewej stronie. */
+function zapiszPlaszczyzne({ geometria, stal: { fyk } }: Model, pola: PolaStanu, { eps0, ky, kz }: NonNullable<PolaStanu['plaszczyzna']>, { lewa, ustaw }: Dostep): void {
+  for (let i = 0; i < KOLUMNY; i++) {
+    const k = lewa[i]!;
+    const [e, a, b] = [eps0[k]!, ky[k]!, kz[k]!];
+    const [max, min] = skrajneOdksztalcenia(geometria, e, a, b);
+    const wRysie = pola.zarysowany[k] === 1;
+    const [gora, dol] = [pola.sigmaBetonuGora[k]!, pola.sigmaBetonuDol[k]!];
+    // Cały przekrój jest sprężysty, więc naprężenie w każdym punkcie ma ten sam stosunek do odkształcenia. W rysie beton nic nie ciągnie.
+    const E = Math.max(Math.abs(gora), Math.abs(dol)) / Math.max(Math.abs(max), Math.abs(min), 1e-12);
+    ustaw(W_PLASZCZYZNA, 0, i, e);
+    ustaw(W_PLASZCZYZNA, 1, i, a * 1000);
+    ustaw(W_PLASZCZYZNA, 2, i, b * 1000);
+    ustaw(W_PLASZCZYZNA, 3, i, wRysie ? 2 : 1);
+    ustaw(W_SKRAJNE, 0, i, max);
+    ustaw(W_SKRAJNE, 1, i, min);
+    ustaw(W_SKRAJNE, 2, i, wRysie ? 0 : E * max);
+    ustaw(W_SKRAJNE, 3, i, wRysie ? Math.min(gora, dol, 0) : E * min);
+    if (!wRysie || max <= 0) continue;
+    // Rysa idzie od najbardziej rozciąganego naroża w stronę osi obojętnej, a nie prosto w górę.
+    const plynie = pola.sigmaPretow.some((t) => t[k]! >= 0.999 * fyk);
+    const doOsi = max / Math.max(Math.hypot(a, b) * 1000, 1e-9);
+    ustaw(2, 1, i, (a > 0 ? -1 : 1) * Math.min((plynie ? DO_OSI_PO_PLYNIECIU : DO_OSI) * doOsi, 1e3));
+  }
 }
 
 /** Rysa od zginania kończy się przed osią obojętną, a gdy pręty płyną, podchodzi do niej bliżej. W2. */

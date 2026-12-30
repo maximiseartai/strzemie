@@ -9,12 +9,13 @@ import { useProjekt } from '../stan/projekt.ts';
 import { otworzElement, useWidok } from '../stan/widok.ts';
 import { PoleLiczbowe, Przycisk, Segmenty } from '../ui/index.tsx';
 import { Dymki, utworzUchwyt } from './Dymki.tsx';
-import { coIstotne, czytnik, maMoment, silyWMiejscu, strefaStrzemion, udzialV, wierszePretow, wytrzymalosci as policzWytrzymalosci } from './odczyt.ts';
+import { coIstotne, czytnik, maMoment, silyWMiejscu, strefaStrzemion, udzialV, zginanyUkosnie, wierszePretow, wytrzymalosci as policzWytrzymalosci } from './odczyt.ts';
 import Rysunek from './Rysunek.tsx';
 import Skrecanie from './Skrecanie.tsx';
 import { TabelaPretow, TabelaSil } from './Tabele.tsx';
 import { nazwaKsztaltu, wymiaryZewnetrzne } from './nazwa.ts';
 import { useSzerokosc } from './szerokosc.ts';
+import { KrzywaNosnosci, nosnoscUkosna } from './Ukosnie.tsx';
 import { zapiszRysunek, type Format } from './zapisz.ts';
 import css from './przekroj.module.css';
 
@@ -60,6 +61,7 @@ function Naprezenia() {
   const strefa = strefaStrzemion(projekt, x);
   const istotne = wynik.ok ? coIstotne(wynik.analiza, x) : null;
   const skrecany = wynik.ok && przekroj !== null && przekroj.tau.skrecanie.length > 0 && (szczegoly || istotne!.skrecanie);
+  const krzywa = wynik.ok && szczegoly && zginanyUkosnie(przekroj) ? nosnoscUkosna(wynik.analiza, wynik.model.sekcjaStacji, x, wynik.analiza.wytezenia.zginanie) : null;
   const zaznaczonaGrupa = zaznaczenie?.rodzaj === 'prety' ? zaznaczenie.id : null;
 
   const zapisz = (format: Format) => {
@@ -89,6 +91,7 @@ function Naprezenia() {
           styczne={wynik.ok && (szczegoly || istotne!.scinanie) ? udzialV(wynik.analiza, stan, x) : null}
         />
         {skrecany ? <Skrecanie szerokosc={szerokosc} projekt={projekt} tau={przekroj.tau} x={x} stacje={wynik.analiza.x} kat={wynik.analiza.stany[stan].katSkrecenia} uchwyt={uchwyt} /> : null}
+        {krzywa ? <KrzywaNosnosci dane={krzywa} szerokosc={szerokosc} uchwyt={uchwyt} /> : null}
       </div>
       <div className={css.przyciski}>
         <Ciecie />

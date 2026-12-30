@@ -2,22 +2,23 @@
  * Belka 3D wielokrotnego użytku. Wszystko dostaje przez propsy, więc ten sam widok pokazuje belkę
  * pod obecnym obciążeniem i kolejne kroki próby do zniszczenia.
  */
-import { type KeyboardEvent, type ReactNode, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { type KeyboardEvent, type ReactNode, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Canvas } from '@react-three/fiber';
 import { Vector3 } from 'three';
-import type { AnalizaPozarowa, Model, PolaStanu, StanPrzekroju, Tablica } from '@strzemie/silnik';
+import { obrotBelki, type AnalizaPozarowa, type Model, type PolaStanu, type StanPrzekroju, type Tablica } from '@strzemie/silnik';
 import { zJednostka } from '../format.ts';
 import type { Pokaz } from '../stan/pokaz.ts';
 import { useZniszczenie } from '../stan/zniszczenie.ts';
 import { useWidok, type IdMapy, type Zaznaczenie } from '../stan/widok.ts';
 import { Przycisk } from '../ui/index.tsx';
+import { katObciazenia, maKierunek, pochylenieObciazenia, ugiecieWypadkowe } from '../stan/kierunki.ts';
 import type { ReakcjaPodpory } from '../wykresy/reakcje.ts';
 import { Etykiety, type Etykieta } from './Etykiety.tsx';
 import { KAT_WIDZENIA, WIDOKI_KAMERY, type IdWidoku, type Zaslonieta } from './kadr.ts';
 import { Legenda } from './Legenda.tsx';
 import { opisSkali, skalaBetonu, skalaPrzekroju, skalaStali, wytrzymalosciStanu, type Wytrzymalosci } from './mapy.ts';
 import { nowyMost, type Most } from './most.ts';
-import { DymekSceny, UchwytPrzekroju } from './Nakladki.tsx';
+import { DymekSceny, miejsceUchwytu, UchwytPrzekroju } from './Nakladki.tsx';
 import { rozstawWyposazenie, wysokoscPodpor, type MiejsceEtykiety, type Wyposazenie } from './obciazenia.ts';
 import { miejsceObciazenia, napisPodpory, opisz, podsumowanie, type Kontekst } from './opis.ts';
 import { utworzPola } from './pola.ts';
@@ -25,9 +26,11 @@ import { polozenieElementu } from './przesuwanie.ts';
 import { rysyBelki, type Rysa } from './rysy.ts';
 import css from './scena.module.css';
 import { BEZ_CIECIA, utworzZasoby, type Zasoby } from './shadery.ts';
+import { UchwytKata, zawin } from './UchwytKata.tsx';
 import { useMysz, type Kursor } from './useMysz.ts';
 import { naBelce, type Cel, type Strzemiona, type Wskazanie } from './wskazanie.ts';
 import { osieStrzemienia, POZA_STREFAMI, typyStrzemion, zbrojeniePolek } from './zbrojenie.ts';
+import { najwiekszaNaBelce, pelnaSkala, podpisyWykresu, wykresPol, type WielkoscNaBelce } from './wykres.ts';
 import { Zawartosc } from './Zawartosc.tsx';
 
 export interface PropsBryly {
@@ -72,6 +75,14 @@ export interface PropsBryly {
   onFokus?: (z: Zaznaczenie) => void;
   /** Przeciąganie obciążenia lub podpory. Bez tego propsa stoją w miejscu. */
   onPrzesun?: (z: Zaznaczenie, x: number, koniec: boolean) => void;
+  /** Obracanie obciążenia wokół belki. Bez tego propsa zaznaczone obciążenie nie ma uchwytu. */
+  onKat?: ((id: string, kat: number, koniec: 'nie' | 'tak' | 'odwolaj') => void) | undefined;
+  /** Moment albo siła poprzeczna rysowane wprost na belce. */
+  wykres?: WielkoscNaBelce | null;
+  /** Trwa zmiana belki, więc skala wykresu stoi i widać, czy rośnie on, czy maleje. */
+  wRuchu?: boolean;
+  /** Czy belka zgina się też w bok. */
+  dwaKierunki?: boolean;
   /** Bez wartości przy obciążeniach. W próbie rosną, więc liczby z projektu wprowadzałyby w błąd. */
   bezEtykiet?: boolean;
   /** Pasek pod belką zamiast kontrolki i legendy. */
@@ -119,23 +130,28 @@ export function Bryla(props: PropsBryly) {
 function Obraz({
   model, pola, mapa, ogien = null, wytezenie = null, skalaUgiecia, skalaSkretu = 1, rysy: podaneRysy, pelny = false, pokaz = null, podloga: podanaPodloga, x, przeciety, przekroj,
   reakcje = BEZ_REAKCJI, wytrzymalosci, zaznaczenie = null,
-  onWskazX, onX, onWybor, onZaznacz, onFokus = nic, onPrzesun, bezEtykiet = false, pasek, sterowanie, zRamka = onX !== undefined || onWybor !== undefined, zaslonieta = NIC_NIE_ZASLANIA, onUtrata,
+  onWskazX, onX, onWybor, onZaznacz, onFokus = nic, onPrzesun, onKat, wykres = null, wRuchu = false, dwaKierunki = false, bezEtykiet = false, pasek, sterowanie, zRamka = onX !== undefined || onWybor !== undefined, zaslonieta = NIC_NIE_ZASLANIA, onUtrata,
 }: PropsBryly & { onUtrata: () => void }) {
   const plotno = useRef<HTMLDivElement>(null);
   const idOpisu = useId();
   const [most] = useState(nowyMost);
+  const ustawKamere = useCallback((widok: IdWidoku) => most.ustawWidok(widok), [most]);
   const [zasoby] = useState(utworzZasoby);
   useEffect(() => () => zasoby.zwolnij(), [zasoby]);
   const [wskazanie, ustawWskazanie] = useState<{ w: Wskazanie; kursor: Kursor; ciagniety: boolean } | null>(null);
 
   const f = useMemo(() => wytrzymalosci ?? wytrzymalosciStanu(model, 'teraz'), [wytrzymalosci, model]);
   const skala = useMemo(() => skalaPrzekroju(mapa, model), [mapa, model]);
+  const podloga = podanaPodloga ?? wysokoscPodpor(model);
+  const naBelce = przeciety || pelny ? null : wykres;
+  const skalaWykresu = useSkalaWykresu(naBelce && najwiekszaNaBelce(pola, naBelce), naBelce, wRuchu);
+  const daneWykresu = useMemo(() => naBelce && wykresPol(pola, naBelce, skalaWykresu, podloga), [pola, naBelce, skalaWykresu, podloga]);
   const { dane, przekracza } = useMemo(() => {
-    const zrodlo = mapa === 'wytezenie' ? wytezenie : mapa === 'ugiecie' ? pola.ugiecie : mapa === 'rysy' ? pola.rysa : null;
+    const zrodlo = mapa === 'wytezenie' ? wytezenie : mapa === 'ugiecie' ? ugiecieWypadkowe(pola) : mapa === 'rysy' ? pola.rysa : null;
     const granica = mapa === 'wytezenie' ? 1 : (skala?.gora ?? 1);
     const udzial = zrodlo && zrodlo.map((v) => Math.abs(v) / granica);
-    return { dane: utworzPola(model, pola, udzial), przekracza: udzial?.some((v) => v > 1) ?? false };
-  }, [model, pola, wytezenie, mapa, skala]);
+    return { dane: utworzPola(model, pola, udzial, daneWykresu), przekracza: udzial?.some((v) => v > 1) ?? false };
+  }, [model, pola, wytezenie, mapa, skala, daneWykresu]);
 
   const { zbrojenie, przekroj: ksztalt } = model.projekt;
   const { strzemiona, narysowane } = useMemo(() => {
@@ -151,7 +167,6 @@ function Obraz({
     // Strzemiona zależą tylko od zbrojenia i kształtu, a model zmienia się przy każdym ruchu obciążenia.
   }, [zbrojenie, ksztalt, model.projekt.belka.dlugosc]);
   const rysy = useMemo(() => podaneRysy ?? rysyBelki(model, null), [podaneRysy, model]);
-  const podloga = podanaPodloga ?? wysokoscPodpor(model);
   const wyposazenie = useMemo(() => rozstawWyposazenie(model, podloga), [model, podloga]);
 
   useWyroznienie(most, zasoby, model, wyposazenie, wskazanie?.w ?? null, zaznaczenie);
@@ -190,8 +205,17 @@ function Obraz({
   const opis = w && w.rodzaj !== 'element' && !pelny ? opisz(w, kontekst) : null;
   const etykiety = zlozEtykiety(cel, wyposazenie, reakcje, w?.rodzaj === 'element' ? w.zaznaczenie : null, zaznaczenie, wskazanie?.ciagniety ?? false);
   // Po przecięciu naprężenia na powierzchni cięcia objaśnia rysunek przekroju obok, więc druga legenda nie jest potrzebna.
+  const wyniki = useMemo(() => (naBelce && daneWykresu ? podpisyWykresu(cel, pola, naBelce, daneWykresu) : []), [cel, pola, naBelce, daneWykresu]);
+  const obracane = onKat && zaznaczenie?.rodzaj === 'obciazenie' && !przeciety && !pelny ? wyposazenie.obracane.find((q) => q.id === zaznaczenie.id) : undefined;
+  const obciazenie = obracane && model.projekt.obciazenia.find((o) => o.id === obracane.id);
   const legenda = skala ?? (mapa === 'betonNaprezenia' ? skalaBetonu(f) : mapa === 'stalNaprezenia' ? skalaStali(f) : null);
 
+  const obroc = (z: Zaznaczenie, krok: number, koniec: boolean) => {
+    const o = model.projekt.obciazenia.find((q) => q.id === z.id);
+    // Siła dokładnie wzdłuż belki nie ma kąta, o który można by ją obrócić.
+    if (!o || !maKierunek(o) || o.rodzaj === 'moment' || Math.abs(pochylenieObciazenia(o)) === 90) return;
+    onKat!(z.id, zawin(katObciazenia(o) + krok), koniec ? 'tak' : 'nie');
+  };
   const naKlawisz = (e: KeyboardEvent<HTMLDivElement>) => {
     if (e.metaKey || e.ctrlKey) return;
     const k = most.kontrolki;
@@ -244,20 +268,27 @@ function Obraz({
           <Zawartosc
             most={most} zasoby={zasoby} model={model} dane={dane} strzemiona={narysowane} wyposazenie={wyposazenie} mapa={mapa} ogien={ogien}
             skala={skalaUgiecia} skalaSkretu={skalaSkretu} rysy={rysy} pelny={pelny} pokaz={pokaz} podloga={podloga} x={x} przeciety={przeciety} przekroj={przeciety ? przekroj : null} wytrzymalosci={f} zRamka={zRamka} zaslonieta={zaslonieta}
+            wykres={daneWykresu ? (dwaKierunki ? 'obie' : 'pion') : null} dwaKierunki={dwaKierunki}
           />
         </Canvas>
       </div>
       <p id={idOpisu} className="tylko-czytnik">
         {podsumowanie(kontekst)} {opisSkali(skalaUgiecia, skalaSkretu)}. Położenie rys jest schematyczne. Strzałki obracają belkę, plus i minus przybliżają, cyfry od 0 do 3 zmieniają widok.
       </p>
-      {bezEtykiet ? null : <Etykiety most={most} etykiety={etykiety} L={model.projekt.belka.dlugosc} onFokus={onFokus} onOtworz={(z) => onZaznacz?.(z)} onPrzesun={onPrzesun ?? null} />}
+      {bezEtykiet ? null : <Etykiety most={most} etykiety={etykiety} L={model.projekt.belka.dlugosc} onFokus={onFokus} onOtworz={(z) => onZaznacz?.(z)} onPrzesun={onPrzesun ?? null} onObroc={onKat ? obroc : null} wyniki={wyniki} uchwyt={() => (onX ? miejsceUchwytu(most, cel, x) : null)} />}
+      {obracane && obciazenie ? (
+        <UchwytKata
+          key={obracane.id} most={most} cel={cel} obracane={obracane} kat={katObciazenia(obciazenie)} obrot={obrotBelki(model.projekt)} nazwa={obciazenie.nazwa || 'Obciążenie'}
+          onKat={(kat) => onKat!(obracane.id, kat, 'nie')} onKoniec={() => onKat!(obracane.id, katObciazenia(obciazenie), 'tak')} onOdwolaj={() => onKat!(obracane.id, katObciazenia(obciazenie), 'odwolaj')}
+        />
+      ) : null}
       {onWybor ? (
         <UchwytPrzekroju most={most} cel={cel} x={x} krok={KROK_WYBORU} nazwa="Miejsce pęknięcia" onX={(v) => onWybor(v, false)} onWybor={(v) => onWybor(v, true)} />
       ) : onX && !pokaz ? <UchwytPrzekroju most={most} cel={cel} x={x} krok={KROK_PRZEKROJU} nazwa="Miejsce przekroju" onX={onX} /> : null}
       <div className={css.dol} data-pasek={pasek ? '' : undefined} style={{ right: zaslonieta.prawo, bottom: zaslonieta.dol }}>
         {pasek ?? (
           <>
-            {sterowanie?.((widok) => most.ustawWidok(widok))}
+            {sterowanie?.(ustawKamere)}
             {legenda ? <Legenda skala={legenda} znacznik={opis?.znacznik ?? null} przekracza={legenda !== skala || przekracza} /> : null}
           </>
         )}
@@ -267,26 +298,36 @@ function Obraz({
   );
 }
 
+/** Skala wykresu zmienia się dopiero po puszczeniu albo gdy wykres przestaje się mieścić. Inaczej większe obciążenie mogłoby wyglądać na mniejsze. */
+function useSkalaWykresu(max: number | null, wielkosc: WielkoscNaBelce | null, wRuchu: boolean): number {
+  const poprzednia = useRef<{ wielkosc: WielkoscNaBelce | null; skala: number } | null>(null);
+  return useMemo(() => {
+    const p = poprzednia.current;
+    if (!wRuchu || p?.wielkosc !== wielkosc || (max ?? 0) > p.skala) poprzednia.current = { wielkosc, skala: pelnaSkala(max ?? 0) };
+    return poprzednia.current!.skala;
+  }, [max, wielkosc, wRuchu]);
+}
+
 /** W spoczynku widać same wartości obciążeń. Nazwa dochodzi po wskazaniu, miejsce w trakcie przesuwania. */
 function zlozEtykiety(
   cel: Cel, { elementy, etykiety }: Wyposazenie, reakcje: readonly ReakcjaPodpory[], wskazany: Zaznaczenie | null, zaznaczony: Zaznaczenie | null, ciagniety: boolean,
 ): Etykieta[] {
   const { projekt } = cel.model;
   const ten = (z: Zaznaczenie, q: Zaznaczenie | null) => q?.rodzaj === z.rodzaj && q.id === z.id;
-  const zlozona = (i: number, tekst: (wskazana: boolean) => string, miejsca: readonly MiejsceEtykiety[], opis: string, cicha: boolean): Etykieta => {
+  const zlozona = (i: number, tekst: (wskazana: boolean) => string, miejsca: readonly MiejsceEtykiety[], opis: string, cicha: boolean, ku?: Vector3): Etykieta => {
     const e = elementy[i]!;
     const z = e.zaznaczenie;
     const wskazana = ten(z, wskazany);
     return {
       element: i, z, tekst: tekst(wskazana), miejsca: () => miejsca.map((m) => ({ ...m, punkt: naBelce(cel, e, m.punkt) })),
-      lezy: () => z.rodzaj === 'podpora' || (cel.obraz.rozpad?.trzymaSie(e.kx ?? miejsca[0]!.punkt.x) ?? true), x: polozenieElementu(projekt, z) ?? 0, opis, aktywna: wskazana || ten(z, zaznaczony), cicha,
+      lezy: () => z.rodzaj === 'podpora' || (cel.obraz.rozpad?.trzymaSie(e.kx ?? miejsca[0]!.punkt.x) ?? true), x: polozenieElementu(projekt, z) ?? 0, opis, aktywna: wskazana || ten(z, zaznaczony), cicha, ku,
     };
   };
   const obciazenia = etykiety.flatMap((q) => {
     const o = projekt.obciazenia.find((v) => v.id === elementy[q.element]!.zaznaczenie.id);
     if (!o) return [];
     const nazwa = o.nazwa || 'Obciążenie';
-    return zlozona(q.element, (wskazana) => (!wskazana ? q.tekst : ciagniety ? `${q.tekst}, ${miejsceObciazenia(o)}` : `${nazwa}, ${q.tekst}`), q.miejsca, `${nazwa}, położenie`, false);
+    return zlozona(q.element, (wskazana) => (!wskazana ? q.tekst : ciagniety ? `${q.tekst}, ${miejsceObciazenia(o)}` : `${nazwa}, ${q.tekst}`), q.miejsca, `${nazwa}, położenie`, false, q.ku);
   });
   const podpory = elementy.flatMap((e, i) => {
     if (e.zaznaczenie.rodzaj !== 'podpora') return [];

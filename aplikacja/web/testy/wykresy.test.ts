@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { utworzOsX } from '../src/os-x.ts';
 import { miejsceKursora } from '../src/ui/kursor.tsx';
-import { ekstremum, wartosciW, type DaneWykresu } from '../src/wykresy/serie.ts';
+import { ekstremum, wartosciW, WIELKOSCI, type DaneWykresu } from '../src/wykresy/serie.ts';
 import { linia, pole, prostyOdcinek, przekroczenia } from '../src/wykresy/sciezki.ts';
 import { ladnyZakres, podzialki, utrzymajZakres } from '../src/wykresy/skala.ts';
 import { kolumnyTabeli, tekstDoSchowka, wierszeTabeli } from '../src/wykresy/wiersze.ts';
@@ -95,7 +95,7 @@ describe('tabela', () => {
   const x = t(0, 2, 2, 4);
   const dane: DaneWykresu = {
     wielkosc: 'V', x, min: t(10, 6, -4, -8), max: t(10, 6, -4, -8), obwiednia: false, przesunieta: null,
-    granicaPlus: t(1200, 1200, 1200, 1200), granicaMinus: null,
+    granicaPlus: t(1200, 1200, 1200, 1200), granicaMinus: null, zredukowany: null, opis: WIELKOSCI.V,
   };
   const kolumny = kolumnyTabeli([dane]);
   const wiersze = wierszeTabeli(4, [{ x: 2, opis: 'P1' }], kolumny, x);

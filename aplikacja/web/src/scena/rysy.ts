@@ -2,7 +2,7 @@
  * Rysy na betonie: gdzie stoją i jaki mają kształt. Miejsca podaje próba do zniszczenia i wyznaczamy je raz dla belki. Od obciążenia
  * zależy tylko, które widać, jak wysoko sięgają i jak są szerokie, a to liczy shader z tablicy pól. Reguły W1 do W25: research/08, rozdział 7.
  */
-import type { Geometria, Model, RysaProby, Tablica } from '@strzemie/silnik';
+import type { Geometria, Model, PolaStanu, RysaProby, Tablica } from '@strzemie/silnik';
 import { wPunkcie } from './pola.ts';
 
 export interface Rysa {
@@ -127,6 +127,36 @@ function spirale(znane: readonly Rysa[], model: Model, sily: SilyWBelce | null):
     }
     return wynik.sort((a, b) => a - b).map((x) => ({ ...srodkowa, x, zwoj: zwoj(x) }));
   }).sort((a, b) => a.x - b.x);
+}
+
+/**
+ * Miejsca rys w belce, której próba nie bada, bo zgina się też w bok. Odstęp bierzemy z obliczeń szerokości rys, a między dwie długie
+ * wchodzi jedna krótka. Które z nich widać i jak wysoko sięgają na której ścianie, i tak rozstrzyga shader.
+ */
+export function rysySchematyczne(model: Model, pola: Pick<PolaStanu, 'rozstawRys' | 'rozstawRysSkosnych' | 'sily'>): RysaProby[] {
+  const L = model.projekt.belka.dlugosc;
+  const najmniejszy = (t: Tablica) => t.reduce((m, v) => (v > 0 && v < m ? v : m), Infinity) / 1000;
+  const rzad = (s: number, zrob: (x: number, i: number) => RysaProby[]): RysaProby[] => {
+    if (!Number.isFinite(s)) return [];
+    const ile = Math.min(Math.max(Math.round(L / s), 1), 160);
+    return Array.from({ length: ile }, (_, i) => zrob((L * (i + 0.5)) / ile, i)).flat();
+  };
+  const wspolne = { pochylenie: 0, mnoznik: 1 } as const;
+  const M = pola.sily.M;
+  const strony = (['dol', 'gora'] as const).filter((s) => (s === 'dol' ? M.some((v) => v >= -0.05) : M.some((v) => v < -0.05)));
+  return [
+    ...rzad(najmniejszy(pola.rozstawRys) / 2, (x, i) => strony.map((strona): RysaProby => ({ ...wspolne, x, strona, rodzaj: i % 2 === 0 ? 'glowna' : 'krotka' }))),
+    ...rzad(najmniejszy(pola.rozstawRysSkosnych), (x) => {
+      const skreca = Math.abs(wPunkcie(model.x, pola.sily.T, x)) >= 0.05;
+      return [{ ...wspolne, x, strona: wPunkcie(model.x, M, x) < 0 ? 'gora' : 'dol', rodzaj: skreca ? 'spiralna' : 'ukosna' }];
+    }),
+  ];
+}
+
+/** Jakie rysy ma teraz belka: od spodu, od góry, ukośne. Ten sam napis znaczy, że nie trzeba dokładać żadnego rodzaju. */
+export function rodzajeRys({ rozstawRys, rozstawRysSkosnych, sily: { M, T } }: Pick<PolaStanu, 'rozstawRys' | 'rozstawRysSkosnych' | 'sily'>): string {
+  const jest = (t: Tablica) => t.some((v) => v > 0);
+  return [jest(rozstawRys) ? `zginanie${M.some((v) => v < -0.05) ? ' gora' : ''}${M.some((v) => v >= -0.05) ? ' dol' : ''}` : '', jest(rozstawRysSkosnych) ? `ukosne${T.some((v) => Math.abs(v) >= 0.05)}` : ''].join();
 }
 
 /** Belka bez obciążeń. Dopóki się nie zmieni, rysy stoją w tych samych miejscach. */

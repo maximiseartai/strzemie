@@ -1,6 +1,7 @@
 /** To, na co użytkownik patrzy. Nie wpływa na obliczenia i nie jest zapisywane w projekcie. */
 import { create } from 'zustand';
 import type { IdStanu } from '@strzemie/silnik';
+import type { Rzut } from './kierunki.ts';
 
 export type Zaznaczenie =
   | { rodzaj: 'obciazenie'; id: string }
@@ -13,7 +14,9 @@ export type IdMapy = 'brak' | 'wytezenie' | 'ugiecie' | 'betonNaprezenia' | 'sta
 
 export type Strona = 'belka' | 'uniesie' | 'prety' | 'algorytm' | 'sprawdzenie';
 export type WidokBelki = '3d' | 'wykresy' | 'proba' | 'obliczenia';
-export type WielkoscWykresu = 'M' | 'V' | 'T' | 'ugiecie';
+export type WielkoscWykresu = 'M' | 'V' | 'N' | 'T' | 'ugiecie';
+/** Wykres rysowany wprost na bryle. `auto` = moment, gdy belka zgina się też w bok, a w zwykłej belce nic. */
+export type WykresNaBelce = 'auto' | 'M' | 'V' | null;
 
 /** Dane belki. Założenia normowe mają własne miejsce, w panelu dla specjalisty. */
 export type IdGrupy = 'belka' | 'przekroj' | 'materialy' | 'zbrojenie' | 'obciazenia' | 'zalozenia';
@@ -40,6 +43,9 @@ interface StanWidoku {
   xPrzypiety: number | null;
   stan: IdStanu;
   mapa: IdMapy;
+  wykresNaBelce: WykresNaBelce;
+  /** Z której strony patrzą schemat i wykresy. Liczy się tylko wtedy, gdy belka zgina się też w bok. */
+  rzut: Rzut;
   zaznaczenie: Zaznaczenie | null;
   /** Czy belka 3D jest przecięta w miejscu przekroju. */
   ciecie: boolean;
@@ -58,6 +64,8 @@ export const useWidok = create<StanWidoku>(() => ({
   xPrzypiety: null,
   stan: 'teraz',
   mapa: 'wytezenie',
+  wykresNaBelce: 'auto',
+  rzut: 'boku',
   zaznaczenie: null,
   ciecie: false,
   pekniecie: null,

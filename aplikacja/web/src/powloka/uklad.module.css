@@ -42,6 +42,11 @@
 .naOsi {
   max-width: 80rem;
 }
+.rzut {
+  display: flex;
+  align-items: center;
+  height: 3rem;
+}
 
 /* Pokazuje się dopiero wtedy, gdy wczytywanie naprawdę trwa. */
 .wczytywanie {
@@ -146,6 +151,19 @@
   }
   .belka > nav {
     order: 3;
+    flex-shrink: 0;
+  }
+  /* Kto otworzył przekrój, ogląda go razem z bryłą. Powód oddaje im miejsce, a zdanie zostaje. */
+  .belka:has(> .panel) [data-powod] {
+    display: none;
+  }
+  /* Długa odpowiedź zabiera miejsce bryle i panelowi, a nie zakładkom: bez nich nie da się stąd wyjść. */
+  .belka:has(> .panel) > .scena {
+    min-height: 7rem;
+  }
+  .belka > .panel {
+    flex-shrink: 1;
+    min-height: 9rem;
   }
   .panel {
     position: relative;
@@ -158,6 +176,9 @@
   }
   .panel > button {
     right: var(--o-1);
+  }
+  .rzut {
+    padding-inline: var(--brzeg);
   }
   @starting-style {
     .panel[data-otwarty] {

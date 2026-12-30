@@ -115,7 +115,7 @@ export function Wykres({ dane, blad }: { dane: Dane; blad: number }) {
       <span ref={kotwica} className={css.kotwica} style={wskazany ? { left: wskazany.punkt.x, top: wskazany.punkt.y } : undefined} />
       <Popover.Root open={wskazany !== null} onOpenChange={(o, { reason }) => { if (!o && (reason === 'escape-key' || wskazany?.przypiety)) zamknij(); }}>
         <Popover.Portal>
-          <Popover.Positioner className={`${NAKLADKA.warstwa} ${css.karta}`} anchor={kotwica} side="top" sideOffset={12} collisionPadding={8} data-przypieta={wskazany?.przypiety || undefined}>
+          <Popover.Positioner positionMethod="fixed" className={`${NAKLADKA.warstwa} ${css.karta}`} anchor={kotwica} side="top" sideOffset={12} collisionPadding={8} data-przypieta={wskazany?.przypiety || undefined}>
             <Popover.Popup ref={karta} className={NAKLADKA.dymek} initialFocus={false} finalFocus={false}>
               {wskazany ? <Karta b={wskazany.punkt.b} zbiory={dane.zbiory} przypieta={wskazany.przypiety} /> : null}
             </Popover.Popup>

@@ -5,6 +5,7 @@ import { Popover } from '@base-ui/react/popover';
 import { ChevronDown, X } from 'lucide-react';
 import type { Projekt, Sprawdzenie, WynikAnalizy } from '@strzemie/silnik';
 import { useAnaliza } from '../stan/analiza.ts';
+import { maBok, maSilePodluzna } from '../stan/kierunki.ts';
 import { useProjekt } from '../stan/projekt.ts';
 import { NAKLADKA, Przycisk, Segmenty } from '../ui/index.tsx';
 import { Podsumowanie, ZWIEZLOSC } from './Podsumowanie.tsx';
@@ -57,7 +58,7 @@ function Zawartosc() {
         <Popover.Root>
           <Popover.Trigger render={<Przycisk wariant="rozwija">Więcej stron<ChevronDown size={16} aria-hidden /></Przycisk>} />
           <Popover.Portal>
-            <Popover.Positioner className={`${NAKLADKA.warstwa} ${css.nakladka}`} align="end" sideOffset={6} collisionPadding={8}>
+            <Popover.Positioner positionMethod="fixed" className={`${NAKLADKA.warstwa} ${css.nakladka}`} align="end" sideOffset={6} collisionPadding={8}>
               <Popover.Popup className={`${NAKLADKA.menu} ${css.wiecej}`} aria-label="Więcej stron">
                 <WyborZakresu zakres={zakres} onZmiana={ustawZakres} />
                 {wynik.ok && zakres === 'obliczenia' ? <WyborObliczen sprawdzenia={wynik.analiza.sprawdzenia} wybrane={wybrane} onZmiana={ustawWybrane} /> : null}
@@ -89,7 +90,7 @@ function zlozSekcje(projekt: Projekt, wynik: WynikAnalizy, zakres: Zakres, zalac
   ];
   const koniec: Sekcja[] = [
     { klucz: 'zakres', tytul: 'Zakres obliczeń', tresc: <ZakresObliczen projekt={projekt} sprawdzenia={wynik.ok ? wynik.analiza.sprawdzenia : []} /> },
-    { klucz: 'znaki', tytul: 'Umowa znaków', tresc: <Znaki /> },
+    { klucz: 'znaki', tytul: 'Umowa znaków', tresc: <Znaki wBok={wynik.ok && maBok(wynik.analiza)} podluzna={wynik.ok && maSilePodluzna(wynik.analiza)} /> },
     { klucz: 'norma', tytul: 'Norma i sposób obliczeń', tresc: <Norma /> },
   ];
   if (!wynik.ok) return [podsumowanie, ...zalozenia, ...koniec];

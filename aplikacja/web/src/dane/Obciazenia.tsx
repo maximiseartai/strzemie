@@ -1,16 +1,18 @@
 import { memo, type ReactNode } from 'react';
 import { Menu } from '@base-ui/react/menu';
 import { X } from 'lucide-react';
-import { geometriaPrzekroju, type Obciazenie, type RodzajObciazenia } from '@strzemie/silnik';
+import { geometriaPrzekroju, type Obciazenie, type Projekt, type RodzajObciazenia } from '@strzemie/silnik';
 import { zJednostka } from '../format.ts';
+import { kierunekObciazenia, maKierunek } from '../stan/kierunki.ts';
 import { useProjekt, zakonczGest } from '../stan/projekt.ts';
 import { useWidok } from '../stan/widok.ts';
 import { DodajStrop, WierszStropu } from '../strop/index.tsx';
-import { NAKLADKA, Przycisk } from '../ui/index.tsx';
-import { LIMITY, MIN_ODCINEK, NAZWA_RODZAJU, dodaj, dodajObciazenie, edytuj, stropObciazenia, zmienObciazenie, zmienRaz } from './edycja.ts';
+import { Dymek, NAKLADKA, Przycisk } from '../ui/index.tsx';
+import { LIMITY, MIN_ODCINEK, NAZWA_RODZAJU, bez, dodaj, dodajObciazenie, edytuj, stropObciazenia, zmienObciazenie, zmienRaz } from './edycja.ts';
 import { IkonaObciazenia } from './ikony.tsx';
 import { OPCJE_POCHODZENIA, wartoscObciazenia } from './opisy.ts';
-import { Element, Liczba, Pole, PoleWyboru, Zaznacznik, useZaznaczony } from './pola.tsx';
+import { Kierunek } from './Kierunek.tsx';
+import { Element, JakLiczymy, Liczba, Pole, PoleWyboru, Wiecej, Zaznacznik, usePrzestrzenna, useZaznaczony } from './pola.tsx';
 import { WejsciePozaru } from './Pozar.tsx';
 import css from './dane.module.css';
 
@@ -20,6 +22,7 @@ export default function Obciazenia() {
   const obciazenia = useProjekt((s) => s.projekt.obciazenia);
   const L = useProjekt((s) => s.projekt.belka.dlugosc);
   const zaznaczony = useZaznaczony('obciazenie');
+  const przestrzenna = usePrzestrzenna();
   return (
     <>
       <CiezarWlasny />
@@ -36,6 +39,7 @@ export default function Obciazenia() {
         <p className={css.dopisek}>To już {LIMITY.obciazenia} obciążeń, więcej nie można dodać.</p>
       )}
       <WejsciePozaru />
+      {przestrzenna ? <JakLiczymy miejsce="grupa:obciazenia" /> : null}
     </>
   );
 }
@@ -62,7 +66,7 @@ function Dodaj() {
     <Menu.Root>
       <Menu.Trigger render={<Przycisk>Dodaj obciążenie</Przycisk>} />
       <Menu.Portal>
-        <Menu.Positioner className={NAKLADKA.warstwa} sideOffset={4} align="start">
+        <Menu.Positioner positionMethod="fixed" className={NAKLADKA.warstwa} sideOffset={4} align="start">
           <Menu.Popup className={NAKLADKA.menu}>
             {RODZAJE.map((r) => (
               <Menu.Item key={r} className={NAKLADKA.pozycja} onClick={() => dodajRodzaj(r)}>
@@ -96,6 +100,7 @@ const WierszObciazenia = memo(function WierszObciazenia({ o, nr, L, zaznaczony }
         />
       </div>
       <PoleWyboru nazwa="Pochodzenie" wartosc={o.dzialanie} opcje={OPCJE_POCHODZENIA} onZmiana={(dzialanie) => zmienRaz(zmienObciazenie(o, { dzialanie }))} />
+      {maKierunek(o) ? <Kierunek o={o} /> : null}
       <Szczegoly o={o} L={L} />
     </Element>
   );
@@ -128,7 +133,9 @@ function Szczegoly({ o, L }: { o: Obciazenie; L: number }): ReactNode {
     <Pole nazwa={nazwa} jednostka={jednostka} wartosc={v0} miejsca={1} krok={1} min={-10_000} max={10_000} onZmiana={(v) => edytuj(gest(pole), zmiana(v))} />
   );
   const dolnaPolka = useProjekt(({ projekt: { przekroj } }) => 'polka' in przekroj && przekroj.polka === 'dol');
-  const odDolu = o.rodzaj === 'sila' || o.rodzaj === 'liniowe' || o.rodzaj === 'pojazd' ? (
+  const kierunek = kierunekObciazenia(o);
+  // Strzemiona podwieszają tylko to, co ciągnie belkę w dół.
+  const odDolu = (o.rodzaj === 'sila' || o.rodzaj === 'liniowe' || o.rodzaj === 'pojazd') && (kierunek === 'dol' || kierunek === 'kat') ? (
     <Zaznacznik
       nazwa={dolnaPolka ? 'Leży na dolnej półce' : 'Wisi pod belką'} wartosc={o.poziom === 'dolna_polka'}
       onZmiana={(v) => zmienRaz(zmienObciazenie(o, { poziom: v ? 'dolna_polka' : 'gora' }))}
@@ -194,12 +201,33 @@ function Szczegoly({ o, L }: { o: Obciazenie; L: number }): ReactNode {
               Dodaj oś
             </Przycisk>
           ) : null}
+          <Wiecej pola={[]}>
+            <Zaznacznik nazwa="Siły w bok, w obie strony" wartosc={o.poziome !== undefined} onZmiana={(tak) => zmienRaz(zPoziomymi(o, tak ? { H: SILA_POZIOMA * Math.max(...o.osie.map((os) => os.P)), ramie: 0 } : null))} />
+            {o.poziome ? (
+              <>
+                <Pole nazwa="Siła na każdą oś" jednostka="kN" wartosc={o.poziome.H} miejsca={1} krok={1} min={0} max={10_000} onZmiana={(H) => edytuj(gest('H'), zPoziomymi(o, { ...o.poziome!, H }))} />
+                <Pole nazwa={<Dymek tresc="Siła działa na główce szyny, więc skręca belkę."><span>Wysokość nad belką</span></Dymek>} jednostka="mm" wartosc={o.poziome.ramie} miejsca={0} krok={10} min={0} max={2000} onZmiana={(ramie) => edytuj(gest('ramie'), zPoziomymi(o, { ...o.poziome!, ramie }))} />
+              </>
+            ) : null}
+          </Wiecej>
         </>
       );
     }
     case 'temperatura':
-      return null;
+      return (
+        <Wiecej pola={[]}>
+          <Pole nazwa={<Dymek tresc="Przód to strona patrzącego na belkę z boku."><span>Przód minus tył</span></Dymek>} jednostka="°C" wartosc={o.roznicaBok ?? 0} miejsca={1} krok={1} min={-200} max={200} onZmiana={(roznicaBok) => edytuj(gest('roznicaBok'), zmienObciazenie(o, { roznicaBok }))} />
+          <Pole nazwa={<Dymek tresc="Daje siłę tylko wtedy, gdy wzdłuż trzymają belkę co najmniej dwie podpory."><span>Cały przekrój</span></Dymek>} jednostka="°C" wartosc={o.rownomierna ?? 0} miejsca={1} krok={1} min={-200} max={200} onZmiana={(rownomierna) => edytuj(gest('rownomierna'), zmienObciazenie(o, { rownomierna }))} />
+        </Wiecej>
+      );
     default:
       return o satisfies never;
   }
 }
+
+type Pojazd = Extract<Obciazenie, { rodzaj: 'pojazd' }>;
+/** Hamowanie wózka: jedna dziesiąta nacisku koła, tyle samo co dla suwnicy podwieszonej (research/12, 2.8). Dokładną wartość podaje karta suwnicy. */
+const SILA_POZIOMA = 0.1;
+const zPoziomymi = (o: Pojazd, poziome: Pojazd['poziome'] | null) => (p: Projekt): Projekt => ({
+  ...p, obciazenia: p.obciazenia.map((e) => (e.id === o.id ? { ...bez(o, 'poziome'), ...(poziome ? { poziome } : {}) } : e)),
+});

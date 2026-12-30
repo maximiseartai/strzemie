@@ -45,10 +45,10 @@ export function przyjete(s: Sprawdzenie, p: Projekt): Przyjete[] {
     });
   }
   const katowa = przekroj.ksztalt === 'katowy';
-  if ((s.id === 'smukloscBoczna' || (s.id === 'zginanie' && katowa)) && b.stezonaZBoku === undefined && !(katowa && przekroj.usztywniony)) {
-    wynik.push({ ...belka('belka.stezonaZBoku'), etykieta: 'Podaj stężenie z boku', zdecydowalo: zawsze, tekst: 'Program przyjął, że nic nie trzyma belki z boku.' });
+  if ((s.id === 'smukloscBoczna' || s.id === 'statecznoscBoczna' || (s.id === 'zginanie' && katowa)) && b.stezonaZBoku === undefined && !(katowa && przekroj.usztywniony)) {
+    wynik.push({ ...belka('belka.stezonaZBoku'), etykieta: 'Podaj stężenie z boku', zdecydowalo: zeStezeniem, tekst: 'Program przyjął, że nic nie trzyma belki z boku.' });
   }
-  if (s.id.startsWith('sgu-przyrost') && b.przyrostGraniczny === undefined) {
+  if (s.przyjete === 'belka.przyrostGraniczny') {
     wynik.push({
       ...belka('belka.przyrostGraniczny'), etykieta: 'Podaj, czy będą ścianki', zdecydowalo: zawsze,
       tekst: `Program przyjął, że na belce staną ścianki, dla których norma podaje granicę L/${DOMYSLNE.przyrostGraniczny}.`,
@@ -77,6 +77,12 @@ export function przyjete(s: Sprawdzenie, p: Projekt): Przyjete[] {
     });
   }
   return wynik;
+}
+
+/** Trzymana z boku belka nie przewraca się i nie ucieka w bok, ale za słaba w pionie zostaje za słaba. */
+function zeStezeniem({ id }: Sprawdzenie, p: Projekt): boolean {
+  const wynik = analizaProjektu({ ...p, belka: { ...p.belka, stezonaZBoku: true } });
+  return wynik.ok && !wynik.analiza.sprawdzenia.some((s) => s.id === id && s.status === 'przekroczone');
 }
 
 function zSzybkimCementem({ id }: Sprawdzenie, p: Projekt): boolean {

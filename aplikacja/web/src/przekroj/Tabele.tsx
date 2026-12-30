@@ -4,7 +4,7 @@ import { CircleAlert, CircleX } from 'lucide-react';
 import { poleKola, type IdStanu, type StanPreta, type StrefaStrzemion } from '@strzemie/silnik';
 import { liczba, zJednostka, NAZWA_STANU, stanWykorzystania, wykorzystanie, type Wielkosc } from '../format.ts';
 import { Pojecie, type UchwytDymkow } from './Dymki.tsx';
-import type { SilaZNosnoscia, Wiersz, Wytrzymalosci } from './odczyt.ts';
+import type { KluczSily, SilaZNosnoscia, Wiersz, Wytrzymalosci } from './odczyt.ts';
 import css from './przekroj.module.css';
 
 /** Nagłówek kolumny z wartościami oglądanego stanu. W stanie obliczeniowym kolumny nie ma, bo powtarzałaby E_d. */
@@ -14,11 +14,14 @@ const KOLUMNA_STANU: Record<IdStanu, string | null> = {
 
 const SILY = [
   { klucz: 'M', nazwa: 'Zginanie', jednostka: 'kNm', wielkosc: 'moment' },
+  { klucz: 'Mbok', nazwa: 'Zginanie w bok', jednostka: 'kNm', wielkosc: 'moment' },
   { klucz: 'V', nazwa: 'Ścinanie', jednostka: 'kN', wielkosc: 'sila' },
+  { klucz: 'Vbok', nazwa: 'Ścinanie w bok', jednostka: 'kN', wielkosc: 'sila' },
+  { klucz: 'N', nazwa: 'Siła podłużna', jednostka: 'kN', wielkosc: 'sila' },
   { klucz: 'T', nazwa: 'Skręcanie', jednostka: 'kNm', wielkosc: 'moment' },
-] as const satisfies readonly { klucz: 'M' | 'V' | 'T'; nazwa: string; jednostka: string; wielkosc: Wielkosc }[];
+] as const satisfies readonly { klucz: KluczSily; nazwa: string; jednostka: string; wielkosc: Wielkosc }[];
 
-export function TabelaSil({ sily, stan, uchwyt }: { sily: Record<'M' | 'V' | 'T', SilaZNosnoscia>; stan: IdStanu; uchwyt: UchwytDymkow }) {
+export function TabelaSil({ sily, stan, uchwyt }: { sily: Partial<Record<KluczSily, SilaZNosnoscia>>; stan: IdStanu; uchwyt: UchwytDymkow }) {
   const kolumnaStanu = KOLUMNA_STANU[stan];
   return (
     <table className={css.tabela}>
@@ -38,7 +41,9 @@ export function TabelaSil({ sily, stan, uchwyt }: { sily: Record<'M' | 'V' | 'T'
       </thead>
       <tbody>
         {SILY.map((s) => {
-          const { teraz, Ed, Rd, wytezenie } = sily[s.klucz];
+          const wiersz = sily[s.klucz];
+          if (!wiersz) return null;
+          const { teraz, Ed, Rd, wytezenie } = wiersz;
           const ocena = stanWykorzystania(wytezenie);
           return (
             <tr key={s.klucz}>
@@ -47,9 +52,9 @@ export function TabelaSil({ sily, stan, uchwyt }: { sily: Record<'M' | 'V' | 'T'
               </th>
               {kolumnaStanu ? <td>{liczba(teraz, s.wielkosc)}</td> : null}
               <td>{liczba(Ed, s.wielkosc)}</td>
-              <td>{liczba(Rd, s.wielkosc)}</td>
+              <td>{Number.isNaN(Rd) ? null : liczba(Rd, s.wielkosc)}</td>
               <td className={css.wykorzystanie} data-stan={ocena}>
-                {wykorzystanie(wytezenie)}
+                {Number.isNaN(wytezenie) ? null : wykorzystanie(wytezenie)}
                 {ocena === 'ok' ? null : <span className="tylko-czytnik">, {NAZWA_STANU[ocena]}</span>}
               </td>
             </tr>

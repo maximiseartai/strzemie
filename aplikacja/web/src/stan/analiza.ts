@@ -1,6 +1,7 @@
 /** Dostęp widoków do wyników. Wynik zależy tylko od projektu, więc pamiętamy go po referencji projektu. */
 import { useMemo } from 'react';
 import { analizuj, przekrojW, sladObliczen, type Krok, type Projekt, type StanPrzekroju, type WynikAnalizy } from '@strzemie/silnik';
+import { maBok, type Rzut } from './kierunki.ts';
 import { useProjekt } from './projekt.ts';
 import { useWidok } from './widok.ts';
 
@@ -16,6 +17,18 @@ export function analizaProjektu(projekt: Projekt): WynikAnalizy {
 }
 
 export const useAnaliza = (): WynikAnalizy => analizaProjektu(useProjekt((s) => s.projekt));
+
+/** Czy belka zgina się też w bok. Tylko wtedy jest z czego wybierać. */
+export const useDwaKierunki = (): boolean => {
+  const wynik = useAnaliza();
+  return wynik.ok && maBok(wynik.analiza);
+};
+
+/** Strona, z której patrzą schemat i wykresy. Zwykłą belkę widać tylko z boku. */
+export function useRzut(): Rzut {
+  const rzut = useWidok((s) => s.rzut);
+  return useDwaKierunki() ? rzut : 'boku';
+}
 
 /** Miejsce pokazywane w przekroju: wskazane, a gdy nic nie wskazano, przypięte lub miarodajne. */
 export function useXPrzekroju(): number {

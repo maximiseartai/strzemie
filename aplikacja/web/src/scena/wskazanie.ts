@@ -1,10 +1,10 @@
 /** Co leży pod kursorem. Liczymy to sami, bo belka ugina się dopiero na karcie graficznej. */
 import { Box3, type PerspectiveCamera, Ray, Vector2, Vector3 } from 'three';
-import type { Model } from '@strzemie/silnik';
+import { obrotBelki, type Model } from '@strzemie/silnik';
 import type { Zaznaczenie } from '../stan/widok.ts';
 import type { StanObrazu } from './most.ts';
 import type { Element } from './obciazenia.ts';
-import { KOLUMNY, probka } from './pola.ts';
+import { KOLUMNY, probka, W_BOK } from './pola.ts';
 import type { PunktOsi, TypStrzemienia } from './zbrojenie.ts';
 
 export type Wskazanie =
@@ -29,6 +29,14 @@ export interface Cel {
   elementy: readonly Element[];
 }
 
+/** Z osi przekroju do świata i z powrotem. Belka na spadku dachu jest przechylona, a obliczenia odnoszą się do jej osi. To samo robi `przechyl` w shaderze. */
+export function przechyl(model: Model, p: Vector3, zPowrotem = false): Vector3 {
+  const kat = obrotBelki(model.projekt);
+  if (kat === 0) return p;
+  const [c, s] = [Math.cos((kat * Math.PI) / 180), Math.sin((kat * Math.PI) / 180) * (zPowrotem ? -1 : 1)];
+  return p.set(p.x, p.y * c + p.z * s, p.z * c - p.y * s);
+}
+
 /** Punkt belki po skręceniu i ugięciu albo na kawałku, na którym leży. To samo liczy shader w `odksztalc` i `ruszony`. */
 export function odksztalc({ model, obraz: { dane, skala, skret, rozpad } }: Pick<Cel, 'model' | 'obraz'>, p: Vector3, wynik = new Vector3()): Vector3 {
   if (rozpad) return rozpad.punkt(p, wynik);
@@ -36,21 +44,23 @@ export function odksztalc({ model, obraz: { dane, skala, skret, rozpad } }: Pick
   const yc = model.geometria.yc / 1000;
   const a = skret * probka(dane, L, 0, 3, p.x);
   const [ry, rz] = [(p.y - yc) * Math.cos(a) - p.z * Math.sin(a), (p.y - yc) * Math.sin(a) + p.z * Math.cos(a)];
-  return wynik.set(p.x + skala * probka(dane, L, 0, 1, p.x) * ry, yc + ry - skala * probka(dane, L, 0, 0, p.x), rz);
+  const [wBok, pochylenieWBok] = [skala * probka(dane, L, W_BOK, 0, p.x), skala * probka(dane, L, W_BOK, 1, p.x)];
+  return przechyl(model, wynik.set(p.x + skala * probka(dane, L, 0, 1, p.x) * ry - pochylenieWBok * rz, yc + ry - skala * probka(dane, L, 0, 0, p.x), rz + wBok));
 }
 
-/** Odwrotność `odksztalc` całej belki. Pochylenia są małe, więc dwa kroki wystarczają. */
+/** Odwrotność `odksztalc` całej belki, w jej osiach. Pochylenia są małe, więc dwa kroki wystarczają. */
 function doBelki({ model, obraz: { dane, skala, skret } }: Cel, p: Vector3, wynik: Vector3): Vector3 {
   const L = model.projekt.belka.dlugosc;
   const yc = model.geometria.yc / 1000;
   let x = p.x;
-  let ry = 0;
+  let [ry, rz] = [0, 0];
   for (let i = 0; i < 2; i++) {
     ry = p.y - yc + skala * probka(dane, L, 0, 0, x);
-    x = p.x - skala * probka(dane, L, 0, 1, x) * ry;
+    rz = p.z - skala * probka(dane, L, W_BOK, 0, x);
+    x = p.x - skala * probka(dane, L, 0, 1, x) * ry + skala * probka(dane, L, W_BOK, 1, x) * rz;
   }
   const a = skret * probka(dane, L, 0, 3, x);
-  return wynik.set(x, yc + ry * Math.cos(a) + p.z * Math.sin(a), p.z * Math.cos(a) - ry * Math.sin(a));
+  return wynik.set(x, yc + ry * Math.cos(a) + rz * Math.sin(a), rz * Math.cos(a) - ry * Math.sin(a));
 }
 
 const odlegloscOdOdcinka = (py: number, pz: number, a: PunktOsi, b: PunktOsi): number => {
@@ -72,8 +82,10 @@ function najblizsze(xs: readonly number[], x: number): number {
 }
 
 /** Idzie wzdłuż promienia przez beton i zwraca pierwszy pręt lub strzemię, a gdy ich nie ma, miejsce wejścia w beton. */
-export function trafBelke(cel: Cel, promien: Ray, naPiksel: number): Wskazanie | null {
+export function trafBelke(cel: Cel, zEkranu: Ray, naPiksel: number): Wskazanie | null {
   const { model, ciecie, obraz } = cel;
+  // Przechyloną belkę trafiamy w jej własnych osiach: łatwiej obrócić promień niż wszystko, w co może trafić.
+  const promien = obrotBelki(model.projekt) === 0 ? zEkranu : new Ray(przechyl(model, zEkranu.origin.clone(), true), przechyl(model, zEkranu.direction.clone(), true));
   if (obraz.rozpad) {
     const x = obraz.rozpad.traf(promien);
     return x === null ? null : { rodzaj: 'beton', x, y: 0, z: 0, naCieciu: false };
@@ -82,11 +94,14 @@ export function trafBelke(cel: Cel, promien: Ray, naPiksel: number): Wskazanie |
   const L = model.projekt.belka.dlugosc;
   const h = model.geometria.h / 1000;
   const bMax = Math.max(-szerokoscCalkowita.od, szerokoscCalkowita.do) / 1000;
-  let zapas = 0;
-  for (let i = 0; i < KOLUMNY; i++) zapas = Math.max(zapas, Math.abs(obraz.dane[i * 4]!) * obraz.skala);
+  let [zapas, zapasWBok] = [0, 0];
+  for (let i = 0; i < KOLUMNY; i++) {
+    zapas = Math.max(zapas, Math.abs(obraz.dane[i * 4]!) * obraz.skala);
+    zapasWBok = Math.max(zapasWBok, Math.abs(obraz.dane[(W_BOK * KOLUMNY + i) * 4]!) * obraz.skala);
+  }
   // Skręcony przekrój wystaje poza swój obrys na boki i w pionie.
   const skrecona = obraz.dane.subarray(0, KOLUMNY * 4).some((v, i) => i % 4 === 3 && Math.abs(v * obraz.skret) > 1e-3) ? 0.2 * Math.hypot(h, bMax) : 0;
-  const pudlo = new Box3(new Vector3(-0.2 * h, -zapas - skrecona - 0.01, -bMax - skrecona), new Vector3(L + 0.2 * h, h + zapas + skrecona, bMax + skrecona));
+  const pudlo = new Box3(new Vector3(-0.2 * h, -zapas - skrecona - 0.01, -bMax - skrecona - zapasWBok), new Vector3(L + 0.2 * h, h + zapas + skrecona, bMax + skrecona + zapasWBok));
   const wejscie = promien.intersectBox(pudlo, new Vector3());
   if (!wejscie) return null;
   const start = promien.origin.distanceTo(wejscie);
@@ -217,6 +232,7 @@ export function naBelce(cel: Pick<Cel, 'model' | 'obraz'>, e: Pick<Element, 'kx'
   // Podpora stoi na podłodze i nie idzie za belką, która z niej spadła.
   if (cel.obraz.rozpad && e.zaznaczenie.rodzaj === 'podpora') return p.clone();
   const zaczep = new Vector3(e.kx ?? p.x, cel.model.geometria.h / 1000, 0);
+  if (obrotBelki(cel.model.projekt) !== 0) return odksztalc(cel, zaczep).add(przechyl(cel.model, p.clone().sub(zaczep)));
   return odksztalc(cel, zaczep).sub(zaczep).add(p);
 }
 

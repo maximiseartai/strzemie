@@ -188,7 +188,7 @@ function MenuWarstw({ przycisk, onWybierz, onUsun }: { przycisk: ReactElement; o
     <Menu.Root>
       <Menu.Trigger render={przycisk} />
       <Menu.Portal>
-        <Menu.Positioner className={NAKLADKA.warstwa} sideOffset={4} align="start">
+        <Menu.Positioner positionMethod="fixed" className={NAKLADKA.warstwa} sideOffset={4} align="start">
           <Menu.Popup className={`${NAKLADKA.menu} ${wlasne.menu}`}>
             {onUsun ? <>{pozycja('Usuń warstwę', 'usun', onUsun)}<div className={NAKLADKA.przerwa} /></> : null}
             {lista(MATERIALY_WARSTW)}

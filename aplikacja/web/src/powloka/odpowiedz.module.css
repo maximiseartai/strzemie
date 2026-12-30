@@ -140,6 +140,13 @@
     flex-shrink: 0;
     padding-bottom: var(--o-2);
   }
+  /* Otwarta lista warunków bywa wyższa od ekranu. Przewija się wtedy sama, a zakładki zostają na dole. */
+  .odpowiedz:has([data-panel-open]) {
+    flex-shrink: 1;
+    min-height: 8rem;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
   .powod {
     gap: var(--o-2);
     margin-bottom: 0;

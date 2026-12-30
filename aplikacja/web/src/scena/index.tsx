@@ -2,7 +2,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { domyslnaPodloga, powiekszenieSkrecenia, zbudujModel, type PolaStanu, type Projekt } from '@strzemie/silnik';
 import { useOgien } from '../pozar/stan.ts';
-import { useAnaliza, usePrzekroj, useXPrzekroju } from '../stan/analiza.ts';
+import { useAnaliza, useDwaKierunki, usePrzekroj, useXPrzekroju } from '../stan/analiza.ts';
+import { katObciazenia, maKierunek, ugiecieWypadkowe, zKatem } from '../stan/kierunki.ts';
 import { chwilePekania } from '../stan/pokaz.ts';
 import { useProjekt, zakonczGest, zmienProjekt } from '../stan/projekt.ts';
 import { otworzElement, otworzPrzekroj, TELEFON, useWidok, wskazX, zaznacz, type Zaznaczenie } from '../stan/widok.ts';
@@ -14,7 +15,7 @@ import { skalaUgiecia, wytrzymalosciStanu } from './mapy.ts';
 import { wysokoscPodpor } from './obciazenia.ts';
 import { Odtwarzacz, tempo } from './Odtwarzacz.tsx';
 import { przesunElement } from './przesuwanie.ts';
-import { rysyBelki } from './rysy.ts';
+import { rodzajeRys, rysyBelki, rysySchematyczne } from './rysy.ts';
 import { Ustawienia } from './Ustawienia.tsx';
 
 export default function Scena({ zaslonietePrawo, zaslonietyDol }: { zaslonietePrawo: number; zaslonietyDol: number }) {
@@ -44,15 +45,30 @@ export default function Scena({ zaslonietePrawo, zaslonietyDol }: { zaslonietePr
     if (pytanie && proba) return proba.kroki.at(-1)!.pola;
     return wynik.ok ? wynik.analiza.stany[stan] : polaZerowe(projekt, model.x.length);
   }, [pytanie !== null, proba, wynik, stan, projekt, model]);
-  const rysy = useMemo(() => rysyBelki(model, proba?.rysy ?? null, proba?.kroki.at(-1)!.pola.sily), [model, proba]);
+  // Próba bada belkę zginaną w pionie. Gdy silnik jej tu nie robi, rysy stoją co tyle, co wychodzi z normy, a ich miejsca i tak są schematyczne.
+  const przestrzenna = wynik.ok && model.przestrzen !== null;
   const wytrzymalosci = useMemo(() => wytrzymalosciStanu(model, stan), [model, stan]);
+  // Miejsca rys zależą od belki, a nie od obciążenia. Przy przeciąganiu liczymy je na nowo tylko wtedy, gdy pojawia się nowy ich rodzaj.
+  const { belka, przekroj: ksztalt, zbrojenie, materialy } = projekt;
+  const rodzaje = przestrzenna ? rodzajeRys(pola) : '';
+  const rysy = useMemo(
+    () => (przestrzenna ? rysyBelki(model, rysySchematyczne(model, pola), pola.sily) : rysyBelki(model, proba?.rysy ?? null, proba?.kroki.at(-1)!.pola.sily)),
+    przestrzenna ? [belka, ksztalt, zbrojenie, materialy, rodzaje] : [model, proba, null, null, ''],
+  );
   const reakcje = useMemo(() => (wynik.ok ? reakcjePodpor(projekt, wynik.analiza, stanReakcji(stan)) : []), [wynik, projekt, stan]);
 
   // Pęknięcie widać zawsze w prawdziwej skali, więc powiększenie znika, zanim się zacznie.
   const zniszczenie = pytanie !== null || pokaz !== null;
   // Ugięcia w pożarze program nie liczy, a powiększone zwykłe wyglądałoby na skutek ognia.
   const wielkie = powiekszone && !ogien;
-  const skala = zniszczenie ? 1 : skalaUgiecia(model, najwieksza(pola.ugiecie), wielkie);
+  const skala = zniszczenie ? 1 : skalaUgiecia(model, najwieksza(ugiecieWypadkowe(pola)), wielkie);
+  // Kamera stoi, dopóki ktoś trzyma uchwyt. Dopiero po puszczeniu podnosi się, żeby było widać drugi kierunek.
+  const wRuchu = useProjekt((s) => s.gest !== null);
+  const dwaKierunki = useDwaKierunki();
+  const [dwaWKadrze, ustawDwaWKadrze] = useState(dwaKierunki);
+  if (!wRuchu && dwaWKadrze !== dwaKierunki) ustawDwaWKadrze(dwaKierunki);
+  const wybranyWykres = useWidok((s) => s.wykresNaBelce);
+  const wykres = !wynik.ok || ogien ? null : wybranyWykres === 'auto' ? (dwaKierunki ? 'M' : null) : wybranyWykres;
   const powiekszenieSkretu = useSkalaSkretu(pola);
   const skalaSkretu = wielkie && !zniszczenie ? (powiekszenieSkretu ?? 1) : 1;
   const podloga = proba && zniszczenie ? Math.max(wysokoscPodpor(model), domyslnaPodloga(model, proba)) : undefined;
@@ -80,14 +96,14 @@ export default function Scena({ zaslonietePrawo, zaslonietyDol }: { zaslonietePr
       x={pytanie ? (pytanie.x ?? projekt.belka.dlugosc / 2) : pokaz ? (wybor ?? xPrzekroju) : xPrzekroju} zRamka={wynik.ok && (pokaz === null || wybor !== null)}
       przeciety={ciecie} przekroj={przekroj} wytrzymalosci={wytrzymalosci}
       {...(wynik.ok ? { reakcje, onX: otworzPrzekroj } : {})} onWybor={pytanie ? wybierz : undefined}
-      zaznaczenie={zaznaczenie} onWskazX={pytanie ? (x) => wybierz(x, false) : wskazX} onZaznacz={klik} onFokus={zaznacz} onPrzesun={przesun}
+      zaznaczenie={zaznaczenie} onWskazX={pytanie ? (x) => wybierz(x, false) : wskazX} onZaznacz={klik} onFokus={zaznacz} onPrzesun={przesun} onKat={obroc} wykres={wykres} wRuchu={wRuchu} dwaKierunki={dwaWKadrze}
       zaslonieta={zaslonieta}
       pasek={pytanie ? <></> : pokaz ? (
         <Odtwarzacz pokaz={pokaz} nazwa="Chwila pęknięcia" zdanie={() => zdanieChwili(model, pokaz, wybor)} chwile={chwilePekania(pokaz.przebieg)} podpis={() => tempo(pokaz)} onZgadnij={wybor === null ? zgadnij : undefined} />
       ) : null}
       sterowanie={wynik.ok ? (ustawKamere) => (
         <Ustawienia
-          mapa={mapa} skala={skala} skrecenie={powiekszenieSkretu === null || ogien ? null : { kat: (najwieksza(pola.katSkrecenia) * 180) / Math.PI / 1000, skala: skalaSkretu }}
+          mapa={mapa} wykres={wykres} skala={skala} skrecenie={powiekszenieSkretu === null || ogien ? null : { kat: (najwieksza(pola.katSkrecenia) * 180) / Math.PI / 1000, skala: skalaSkretu }}
           powiekszone={powiekszone} onPowiekszone={ustawPowiekszone} ustawKamere={ustawKamere}
         />
       ) : undefined}
@@ -98,6 +114,29 @@ export default function Scena({ zaslonietePrawo, zaslonietyDol }: { zaslonietePr
 function przesun(z: Zaznaczenie, x: number, koniec: boolean): void {
   zmienProjekt((p) => przesunElement(p, z, x), `przesun:${z.id}`);
   if (koniec) zakonczGest();
+}
+
+/** Belka sprzed obracania razem z historią, żeby Esc i powrót w to samo miejsce nie zostawiały pustego kroku cofania. */
+let przedObrotem: Pick<ReturnType<typeof useProjekt.getState>, 'projekt' | 'przeszlosc' | 'przyszlosc'> | null = null;
+
+function obroc(id: string, kat: number, koniec: 'nie' | 'tak' | 'odwolaj'): void {
+  const klucz = `obroc:${id}`;
+  if (koniec === 'nie') {
+    const { projekt, przeszlosc, przyszlosc, gest } = useProjekt.getState();
+    if (gest !== klucz) przedObrotem = { projekt, przeszlosc, przyszlosc };
+    // Zawsze od belki sprzed ruchu, więc przejście przez pion nie gubi wysokości ani „działa w obie strony”.
+    const baza = przedObrotem!.projekt;
+    zmienProjekt((p) => {
+      const teraz = p.obciazenia.find((o) => o.id === id);
+      return teraz && katObciazenia(teraz) !== kat ? { ...baza, obciazenia: baza.obciazenia.map((o) => (o.id === id && maKierunek(o) ? zKatem(o, kat) : o)) } : p;
+    }, klucz);
+    return;
+  }
+  if (useProjekt.getState().gest !== klucz || !przedObrotem) return;
+  const przed = przedObrotem.projekt.obciazenia.find((o) => o.id === id);
+  if (koniec === 'odwolaj' || (przed && katObciazenia(przed) === kat)) useProjekt.setState({ ...przedObrotem, gest: null });
+  else zakonczGest();
+  przedObrotem = null;
 }
 
 const najwieksza = (t: ArrayLike<number>): number => Array.prototype.reduce.call(t, (m, v) => (Number.isFinite(v) ? Math.max(m as number, Math.abs(v as number)) : m), 0) as number;

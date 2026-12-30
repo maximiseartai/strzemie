@@ -1,6 +1,7 @@
 /** Przeciąganie na schemacie. Wskaźnik przechwytuje cały rysunek, więc gest trwa także po wyjściu poza niego. */
 import { useEffect, useRef, useState, type PointerEvent, type RefObject } from 'react';
 import type { OsX } from '../os-x.ts';
+import { rzutBelki, wRzucie, type Rzut } from '../stan/kierunki.ts';
 import { useProjekt, zakonczGest, zmienProjekt } from '../stan/projekt.ts';
 import { wskazX } from '../stan/widok.ts';
 import { PROG_RUCHU } from '../ui/kursor.tsx';
@@ -45,7 +46,7 @@ export const migawka = () => {
   return { projekt, przeszlosc, przyszlosc, gest: null };
 };
 
-export function useGesty(os: OsX, svg: RefObject<SVGSVGElement | null>) {
+export function useGesty(os: OsX, svg: RefObject<SVGSVGElement | null>, rzut: Rzut) {
   const [ruch, ustawRuch] = useState<Ruch | null>(null);
   const trwajacy = useRef<Trwajacy | null>(null);
 
@@ -72,10 +73,13 @@ export function useGesty(os: OsX, svg: RefObject<SVGSVGElement | null>) {
       if (polozenie(nowy, cel) !== polozenie(useProjekt.getState().projekt, cel)) zmienProjekt(() => nowy, 'przeciaganie');
       ustawRuch((r) => (r?.rodzaj === 'polozenie' && r.magnes?.opis === magnes?.opis ? r : { rodzaj: 'polozenie', cel, magnes }));
     } else if (adres) {
-      const o = start.obciazenia.find((v) => v.id === adres.id);
-      if (!o) return;
+      const o = rzutBelki(start, rzut).obciazenia.find((v) => v.id === adres.id);
+      const cale = start.obciazenia.find((v) => v.id === adres.id);
+      if (!o || !cale) return;
+      // Na rysunku widać składową, a zmienia się cała siła, w tej samej proporcji.
+      const { czesc } = wRzucie(cale, start, rzut);
       zmienProjekt((p) => {
-        const nowy = ustawWartosc(start, adres.id, adres.ktora, wartoscZRuchu(wartosc(o, adres.ktora), dy, z.shift, z.alt));
+        const nowy = ustawWartosc(start, adres.id, adres.ktora, wartoscZRuchu(wartosc(o, adres.ktora), dy, z.shift, z.alt) / czesc);
         const teraz = p.obciazenia.find((v) => v.id === adres.id);
         const potem = nowy.obciazenia.find((v) => v.id === adres.id);
         return teraz && potem && wartosc(teraz, adres.ktora) === wartosc(potem, adres.ktora) ? p : nowy;

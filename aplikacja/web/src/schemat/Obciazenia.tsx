@@ -4,7 +4,7 @@ import type { Obciazenie, Projekt } from '@strzemie/silnik';
 import { liczba, zJednostka } from '../format.ts';
 import type { OsX } from '../os-x.ts';
 import { polozenie, wartosc, zakresPolozenia, type Cel, type KtoraWartosc } from './gest.ts';
-import { grot, ksztaltPasma, luk, petlePasma, strzalkiPasma } from './ksztalty.ts';
+import { grot, ksztaltPasma, luk, petlePasma, strzalkiPasma, strzalkiWzdluz } from './ksztalty.ts';
 import { promienMomentu, tekstWartosci, type Pasmo, type PodpisObciazenia, type Punktowe, type Uklad } from './uklad.ts';
 import type { AdresWartosci, Chwyt } from './useGesty.ts';
 import { PLYTKA } from '../ui/etykiety.ts';
@@ -78,7 +78,7 @@ function suwak({ projekt, akcje }: Props, o: Obciazenie, cel: Cel & { co: 'obcia
 }
 
 function RysunekPasma(props: Props & { pasmo: Pasmo }) {
-  const { pasmo: { o, x1, x2, yBaza, tor, h1, h2 }, pole } = props;
+  const { pasmo: { o, x1, x2, yBaza, tor, h1, h2, wzdluz }, pole } = props;
   const wys = Math.max(tor, Math.min(pole, 24));
   const y = yBaza - tor / 2 - wys / 2;
   const szerKrawedzi = Math.min(Math.max(pole * 0.6, 14), Math.max((x2 - x1) / 3, 10) + pole / 3);
@@ -97,7 +97,7 @@ function RysunekPasma(props: Props & { pasmo: Pasmo }) {
       <g {...suwak(props, o, { co: 'obciazenie', id: o.id, czesc: 'calosc' }, 'położenie')} className={css.srodekPasma}>
         <rect className={css.pole} x={x1} y={y} width={Math.max(x2 - x1, 1)} height={wys} />
         <path className={css.pasmo} d={ksztaltPasma(x1, x2, yBaza, h1, h2)} />
-        <path className={css.strzalkiPasma} d={(o.rodzaj === 'liniowe' ? strzalkiPasma : petlePasma)(x1, x2, yBaza, h1, h2)} />
+        <path className={css.strzalkiPasma} d={wzdluz ? strzalkiWzdluz(x1, x2, yBaza, h1, h2, wzdluz) : (o.rodzaj === 'liniowe' ? strzalkiPasma : petlePasma)(x1, x2, yBaza, h1, h2)} />
       </g>
       {krawedz('poczatek', x1, h1)}
       {krawedz('koniec', x2, h2)}
@@ -133,6 +133,7 @@ function RysunekPunktowy(props: Props & { punktowe: Punktowe }) {
   }
 
   const yOgona = Math.min(...strzalki.map((s) => Math.min(s.yOd, s.yDo)));
+  if (strzalki.some((s) => s.xOd !== s.x)) return <Pochylona {...props} s={strzalki[0]!} />;
   const pierwsza = strzalki[0]!;
   const ostatnia = strzalki.at(-1)!;
   return (
@@ -154,6 +155,21 @@ function RysunekPunktowy(props: Props & { punktowe: Punktowe }) {
           </g>
         );
       })}
+    </g>
+  );
+}
+
+/** Siła, która działa też wzdłuż belki. */
+function Pochylona(props: Props & { punktowe: Punktowe; s: Punktowe['strzalki'][number] }) {
+  const { punktowe: { o }, pole, s: { x, xOd, yOd, yDo } } = props;
+  const [dx, dy] = [x - xOd, yDo - yOd];
+  const dl = Math.hypot(dx, dy) || 1;
+  return (
+    <g {...suwak(props, o, { co: 'obciazenie', id: o.id, czesc: 'calosc' }, 'położenie')} className={css.punkt}>
+      <rect className={css.pole} x={Math.min(x, xOd) - pole / 4} y={Math.min(yOd, yDo) - pole / 4} width={Math.abs(dx) + pole / 2} height={Math.abs(dy) + pole / 2} />
+      <line className={css.trzon} x1={xOd} y1={yOd} x2={x - (dx / dl) * 7} y2={yDo - (dy / dl) * 7} />
+      <path className={css.grot} d={grot(x, yDo, dx, dy, 10)} />
+      <circle className={css.uchwyt} cx={xOd} cy={yOd} r={4} />
     </g>
   );
 }

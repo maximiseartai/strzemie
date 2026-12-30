@@ -3,12 +3,6 @@ import { AxeBuilder } from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
 import { expect, odpowiedz, otworzGrupe, otworzWidok, test, wpisz, zamknijGrupe, zapisana, zMenu, dane } from './zaplecze.ts';
 
-/** Naruszenia czekające na poprawkę w swoim module. Po poprawce wiersz trzeba usunąć. */
-const ZNANE: readonly { regula: string; html: RegExp; poprawka: string }[] = [
-  { regula: 'label-content-name-mismatch', html: /_pojecie/, poprawka: 'przekroj/Dymki.tsx: nazwa przycisku ma zawierać widoczny symbol, więc objaśnienie w aria-description zamiast aria-label' },
-  { regula: 'aria-dialog-name', html: /_opis_/, poprawka: 'przyklady/index.tsx: dymek z opisem przykładu potrzebuje nazwy, na przykład aria-label z nazwą belki' },
-];
-
 /** Wszystkie naruszenia na wszystkich ekranach naraz, każde z miejscem, żeby jedno nie zasłaniało następnych. */
 async function zbadaj(page: Page, ekran: string): Promise<void> {
   // W połowie wysuwania kolory są półprzezroczyste i kontrast wychodzi za mały.
@@ -18,7 +12,7 @@ async function zbadaj(page: Page, ekran: string): Promise<void> {
   });
   const { violations } = await new AxeBuilder({ page }).analyze();
   const powazne = violations.filter((v) => v.impact === 'serious' || v.impact === 'critical')
-    .flatMap((v) => v.nodes.filter((n) => !ZNANE.some((z) => z.regula === v.id && z.html.test(n.html))).map((n) => `${v.id}: ${n.target.join(' ')} | ${n.html.slice(0, 160)} | ${n.any[0]?.message ?? n.all[0]?.message ?? v.help}`));
+    .flatMap((v) => v.nodes.map((n) => `${v.id}: ${n.target.join(' ')} | ${n.html.slice(0, 160)} | ${n.any[0]?.message ?? n.all[0]?.message ?? v.help}`));
   expect.soft(powazne, ekran).toEqual([]);
 }
 
@@ -64,6 +58,24 @@ test('widoki belki i panele', async ({ page }) => {
   await zbadaj(page, 'panel przekroju');
   await zMenu(page, 'Dla specjalisty');
   await zbadaj(page, 'dla specjalisty');
+});
+
+test('belka zginana w dwóch kierunkach', async ({ page }) => {
+  await otworzGrupe(page, 'Obciążenia');
+  await page.getByRole('button', { name: /^Słup na belce/ }).click();
+  await dane(page).getByRole('combobox', { name: 'Kierunek' }).click();
+  await page.getByRole('option', { name: 'Pod kątem' }).click();
+  await zbadaj(page, 'kierunek i uchwyt kąta');
+  await zamknijGrupe(page);
+  await otworzWidok(page, 'Wykresy');
+  await page.getByRole('button', { name: 'Z góry' }).click();
+  await zbadaj(page, 'wykresy z góry');
+  await page.getByRole('button', { name: 'Tabela' }).click();
+  await zbadaj(page, 'tabela sił z góry');
+  await otworzWidok(page, '3D');
+  await page.getByRole('slider', { name: 'Miejsce przekroju' }).press('Enter');
+  await page.getByRole('button', { name: 'Szczegóły' }).click();
+  await zbadaj(page, 'przekrój z pochyloną osią');
 });
 
 test('belka, która pęka, i belka, której nie da się policzyć', async ({ page }) => {

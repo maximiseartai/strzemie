@@ -1,6 +1,7 @@
 /** Zamiana ruchu na zmianę projektu. Czyste funkcje: zawsze liczą od projektu sprzed gestu, więc błąd się nie sumuje. */
 import type { Obciazenie, Podpora, Projekt } from '@strzemie/silnik';
 import { zakresPodpory, zLiterami } from '../dane/edycja.ts';
+import type { Rzut } from '../stan/kierunki.ts';
 
 /** Rzecz, którą można przesunąć wzdłuż belki. */
 export type Cel =
@@ -205,11 +206,12 @@ export function wartoscZRuchu(start: number, dyPx: number, duzy: boolean, doklad
 
 // ---------------------------------------------------------------- dodawanie i usuwanie
 
-export function dodajSile(p: Projekt, x: number): { projekt: Projekt; id: string } {
+/** Siła staje tak, jak ją widać: z boku działa w dół, a z góry w bok. */
+export function dodajSile(p: Projekt, x: number, rzut: Rzut = 'boku'): { projekt: Projekt; id: string } {
   let nr = 1;
   while (p.obciazenia.some((o) => o.nazwa === `P${nr}` || o.id === `P${nr}`)) nr++;
   const id = `P${nr}`;
-  const sila: Obciazenie = { id, nazwa: id, dzialanie: 'A', rodzaj: 'sila', x: doMm(ogranicz(x, 0, p.belka.dlugosc)), P: 10, mimosrod: 0 };
+  const sila: Obciazenie = { id, nazwa: id, dzialanie: 'A', rodzaj: 'sila', x: doMm(ogranicz(x, 0, p.belka.dlugosc)), P: 10, mimosrod: 0, ...(rzut === 'gory' ? { kat: 90 } : {}) };
   return { projekt: { ...p, obciazenia: [...p.obciazenia, sila] }, id };
 }
 

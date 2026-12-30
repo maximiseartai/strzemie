@@ -7,7 +7,7 @@ import { pokazPole } from '../dane/cel.ts';
 import { NAZWA_STANU, wykorzystanie, zapis, zJednostka } from '../format.ts';
 import { coZmienic } from '../powloka/dzialania.ts';
 import { przyjete, przyjeteZdecydowalo } from '../powloka/przyjete.ts';
-import { podwazaReszte, zWarunkiem } from '../powloka/werdykt.ts';
+import { jestPytaniem, podwazaReszte, zWarunkiem } from '../powloka/werdykt.ts';
 import { useAnaliza } from '../stan/analiza.ts';
 import { useProjekt } from '../stan/projekt.ts';
 import { otworzPrzekroj, otworzSpecjaliste, useWidok } from '../stan/widok.ts';
@@ -40,7 +40,7 @@ export default function Obliczenia() {
     );
   }
   const { analiza } = wynik;
-  const dotycza = analiza.sprawdzenia.filter((s) => s.status !== 'nieDotyczy').sort((a, b) => Number(podwazaReszte(b)) - Number(podwazaReszte(a)));
+  const dotycza = analiza.sprawdzenia.filter((s) => s.status !== 'nieDotyczy' || jestPytaniem(s)).sort((a, b) => Number(podwazaReszte(b)) - Number(podwazaReszte(a)));
   return (
     <div className={css.arkusz} ref={lista}>
       <h2 className="tylko-czytnik">Obliczenia</h2>
@@ -91,7 +91,7 @@ interface PropsPozycji {
 function Pozycja({ s, projekt, analiza, nauka, onNauka }: PropsPozycji) {
   const para = zapiszPare(s.wartosc, s.granica, s.jednostka);
   // Gdy trzeba coś zmienić, opis mówi co, więc widać go bez otwierania.
-  const naWierzchu = s.status === 'przekroczone' || zWarunkiem(s);
+  const naWierzchu = s.status === 'przekroczone' || zWarunkiem(s) || jestPytaniem(s);
   const zmiana = naWierzchu ? coZmienic(s, projekt, analiza) : null;
   const zdecydowalo = przyjeteZdecydowalo(s, projekt);
   return (

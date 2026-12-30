@@ -14,9 +14,11 @@ export interface Podpis {
   /** Wskazany albo zaznaczony: widać go zawsze, choćby przysunięty do brzegu. */
   aktywny: boolean;
   ukryty: boolean;
+  /** Miejsca, których nie wolno zasłonić, na przykład uchwyt przekroju. Pilnują ich tylko podpisy wyniku, bo mogą stanąć dalej. */
+  omija?: readonly Prostokat[];
 }
 
-type Prostokat = Pick<PoleEtykiety, 'lewa' | 'gora' | 'szerokosc' | 'wysokosc'>;
+export type Prostokat = Pick<PoleEtykiety, 'lewa' | 'gora' | 'szerokosc' | 'wysokosc'>;
 
 const nachodza = (a: Prostokat, b: Prostokat): boolean =>
   a.lewa < b.lewa + b.szerokosc + 2 && b.lewa < a.lewa + a.szerokosc + 2 && a.gora < b.gora + b.wysokosc + 2 && b.gora < a.gora + a.wysokosc + 2;
@@ -33,7 +35,7 @@ export function rozstawPodpisy(podpisy: readonly Podpis[], szer: number, wys: nu
   const wynik: (PoleEtykiety | null)[] = podpisy.map(() => null);
   const kolejno = podpisy.map((_, i) => i).sort((a, b) => Number(podpisy[b]!.aktywny) - Number(podpisy[a]!.aktywny) || a - b);
   for (const i of kolejno) {
-    const { element, szerokosc, miejsca, aktywny, ukryty } = podpisy[i]!;
+    const { element, szerokosc, miejsca, aktywny, ukryty, omija = [] } = podpisy[i]!;
     if (ukryty && !aktywny) continue;
     const srodek = miejsca.reduce((s, m) => s + m.x, 0) / miejsca.length;
     const pola = miejsca.flatMap(({ x, y, strona }) => {
@@ -43,7 +45,7 @@ export function rozstawPodpisy(podpisy: readonly Podpis[], szer: number, wys: nu
       return przesuniecia.map((d) => ({ element, lewa, gora: gora + d, szerokosc, wysokosc: WYSOKOSC }));
     });
     const wObrazie = (p: Prostokat) => p.lewa >= 2 && p.lewa + szerokosc <= szer - 2 && p.gora >= 2 && p.gora + WYSOKOSC <= wys - 2;
-    let pole = pola.find((p) => wObrazie(p) && !zajete.some((z) => nachodza(p, z)));
+    let pole = pola.find((p) => wObrazie(p) && !zajete.some((z) => nachodza(p, z)) && !omija.some((z) => nachodza(p, z)));
     if (!pole && aktywny) {
       const p = pola[0]!;
       pole = { ...p, lewa: Math.min(Math.max(p.lewa, 4), szer - szerokosc - 4), gora: Math.min(Math.max(p.gora, 4), wys - WYSOKOSC - 4) };

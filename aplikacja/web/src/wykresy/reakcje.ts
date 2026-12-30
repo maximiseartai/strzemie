@@ -1,6 +1,7 @@
 /** Reakcje do wymiarowania podpór: najmniejsza i największa ze wszystkich układów obciążeń, a nie z jednego. */
 import { DOMYSLNE, type Analiza, type IdStanu, type Podpora, type Projekt, type ZakresReakcji } from '@strzemie/silnik';
 import type { Wielkosc } from '../format.ts';
+import type { Rzut } from '../stan/kierunki.ts';
 
 export type StanReakcji = Exclude<IdStanu, 'teraz'>;
 
@@ -19,12 +20,13 @@ export interface ReakcjaPodpory {
 /** Mniejsza siła to zaokrąglenie, kN. */
 const PROG = 0.05;
 
-/** Od lewej. */
-export function reakcjePodpor(projekt: Projekt, { obwiednieReakcji }: Pick<Analiza, 'obwiednieReakcji'>, stan: StanReakcji): ReakcjaPodpory[] {
+/** Od lewej. Z góry `R` i `M` to siła i moment w bok, a podporę, która belki w bok nie trzyma, pomijamy. */
+export function reakcjePodpor(projekt: Projekt, { obwiednieReakcji }: Pick<Analiza, 'obwiednieReakcji'>, stan: StanReakcji, rzut: Rzut = 'boku'): ReakcjaPodpory[] {
   return [...projekt.belka.podpory].sort((a, b) => a.x - b.x).flatMap((podpora) => {
     const w = (s: keyof Analiza['obwiednieReakcji']) => obwiednieReakcji[s].find((r) => r.idPodpory === podpora.id);
     const zakres = w(stan);
     if (!zakres) return [];
+    if (rzut === 'gory') return zakres.bok && podpora.wBok !== 'wolna' ? [{ podpora, zakres: { ...zakres, ...zakres.bok, bok: null }, przytrzymaj: 0, odrywaSie: false }] : [];
     // Utwierdzenie trzyma belkę w obie strony, więc nie może się od niego oderwać.
     const unosi = podpora.rodzaj === 'utwierdzenie' ? 0 : -Math.min(w('sgn')?.Rmin ?? 0, w('rownowaga')?.Rmin ?? 0);
     const przytrzymaj = unosi >= PROG ? unosi : 0;
@@ -33,7 +35,7 @@ export function reakcjePodpor(projekt: Projekt, { obwiednieReakcji }: Pick<Anali
 }
 
 export interface SkladowaReakcji {
-  klucz: 'R' | 'M' | 'T';
+  klucz: 'R' | 'M' | 'T' | 'bokR' | 'bokM' | 'wzdluz';
   nazwa: string;
   format: Wielkosc;
   jednostka: string;
@@ -42,11 +44,23 @@ export interface SkladowaReakcji {
 const SKLADOWE: readonly SkladowaReakcji[] = [
   { klucz: 'R', nazwa: 'siła pionowa', format: 'sila', jednostka: 'kN' },
   { klucz: 'M', nazwa: 'moment utwierdzenia', format: 'moment', jednostka: 'kNm' },
+  { klucz: 'bokR', nazwa: 'siła w bok', format: 'sila', jednostka: 'kN' },
+  { klucz: 'bokM', nazwa: 'moment utwierdzenia w bok', format: 'moment', jednostka: 'kNm' },
+  { klucz: 'wzdluz', nazwa: 'siła wzdłuż belki', format: 'sila', jednostka: 'kN' },
   { klucz: 'T', nazwa: 'moment skręcający', format: 'moment', jednostka: 'kNm' },
 ];
 
-export const skrajne = (z: ZakresReakcji, { klucz }: SkladowaReakcji): readonly [min: number, max: number] =>
-  (klucz === 'R' ? [z.Rmin, z.Rmax] : klucz === 'M' ? [z.Mmin, z.Mmax] : [z.Tmin, z.Tmax]);
+export function skrajne(z: ZakresReakcji, { klucz }: SkladowaReakcji): readonly [min: number, max: number] {
+  switch (klucz) {
+    case 'R': return [z.Rmin, z.Rmax];
+    case 'M': return [z.Mmin, z.Mmax];
+    case 'T': return [z.Tmin, z.Tmax];
+    case 'bokR': return z.bok ? [z.bok.Rmin, z.bok.Rmax] : [0, 0];
+    case 'bokM': return z.bok ? [z.bok.Mmin, z.bok.Mmax] : [0, 0];
+    case 'wzdluz': return z.wzdluz ? [z.wzdluz.min, z.wzdluz.max] : [0, 0];
+    default: return klucz satisfies never;
+  }
+}
 
 /** Siła pionowa zawsze, a momenty tylko tam, gdzie nie są zerami. */
 export const skladoweReakcji = (z: ZakresReakcji): SkladowaReakcji[] =>

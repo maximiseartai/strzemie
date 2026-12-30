@@ -118,6 +118,24 @@ export const zmienObciazenie = <T extends Obciazenie>(o: T, z: Partial<Omit<T, '
 /** Strop, z którego zebrano to obciążenie. */
 export const stropObciazenia = (o: Obciazenie | undefined): Strop | null => (o?.rodzaj === 'liniowe' ? o.zeStropu?.strop ?? null : null);
 
+/**
+ * Obciążenie, które podpisu nie dostaje, bo opisuje je podpis obok. Strop trapezowy to na belce trójkąt, prostokąt i trójkąt, a dla
+ * użytkownika jedna rzecz, więc podpis ma tylko ta część, w której wartość jest największa, a z równych najdłuższa.
+ */
+export function bezPodpisu(obciazenia: readonly Obciazenie[]): ReadonlySet<string> {
+  const czesci = new Map<string, Extract<Obciazenie, { rodzaj: 'liniowe' }>[]>();
+  for (const o of obciazenia) {
+    if (o.rodzaj !== 'liniowe' || !o.zeStropu) continue;
+    const klucz = `${o.zeStropu.strop.id}:${o.zeStropu.czesc}`;
+    czesci.set(klucz, [...(czesci.get(klucz) ?? []), o]);
+  }
+  const waga = (o: { x1: number; x2: number; q1: number; q2: number }) => Math.min(Math.abs(o.q1), Math.abs(o.q2)) * 1e3 + Math.max(Math.abs(o.q1), Math.abs(o.q2)) + (o.x2 - o.x1) * 1e-3;
+  return new Set([...czesci.values()].flatMap((lista) => {
+    const glowna = lista.reduce((a, b) => (waga(b) > waga(a) ? b : a));
+    return lista.filter((o) => o !== glowna).map((o) => o.id);
+  }));
+}
+
 /** Najmniejszy wolny numer, na przykład `sila-3`. */
 export function wolnyId(zajete: readonly { id: string }[], przedrostek: string): { id: string; nr: number } {
   const uzyte = new Set(zajete.map((e) => e.id));

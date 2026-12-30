@@ -8,7 +8,7 @@ import { odmiana, zmienioneParametry } from '../dane/opisy.ts';
 import { grupaPola, zaznaczeniePola } from '../dane/uwagi.ts';
 import { NAZWA_STANU, stanWykorzystania, wykorzystanie } from '../format.ts';
 import { Tekst } from '../obliczenia/Tekst.tsx';
-import { zapasBelki } from '../obliczenia/zapas.ts';
+import { zapasBelki, zapasWRuchu } from '../obliczenia/zapas.ts';
 import { useAnaliza } from '../stan/analiza.ts';
 import { useProjekt } from '../stan/projekt.ts';
 import { PrzyciskPropozycji } from '../prety/Propozycje.tsx';
@@ -18,24 +18,25 @@ import { Przycisk } from '../ui/index.tsx';
 import { NAZWA_SKUTKU } from '../wykresy/serie.ts';
 import { coZmienic, przyczyna } from './dzialania.ts';
 import { przyjeteZdecydowalo } from './przyjete.ts';
-import { odpowiedz, opisZapasu, warunkiBelki, zWarunkiem } from './werdykt.ts';
+import { jestPytaniem, odpowiedz, opisZapasu, warunkiBelki, zWarunkiem } from './werdykt.ts';
 import css from './odpowiedz.module.css';
 
 export default function Odpowiedz() {
   const wynik = useAnaliza();
   return (
     <section className={css.odpowiedz} aria-label="Odpowiedź">
-      {wynik.ok ? <Wynik analiza={wynik.analiza} /> : <Blad uwagi={wynik.uwagi} />}
+      {wynik.ok ? <Wynik analiza={wynik.analiza} przestrzenna={wynik.model.przestrzen !== null} /> : <Blad uwagi={wynik.uwagi} />}
     </section>
   );
 }
 
-function Wynik({ analiza }: { analiza: Analiza }) {
+function Wynik({ analiza, przestrzenna }: { analiza: Analiza; przestrzenna: boolean }) {
+  const zgrubnie = useProjekt((s) => s.gest !== null) && przestrzenna;
   const otwarte = useWidok((s) => s.otwarte === 'warunki');
   const pekniecie = useWidok((s) => s.pekniecie);
   const projekt = useProjekt((s) => s.projekt);
   const niePeka = useZniszczenie((s) => (s.mnoznik ?? 0) > 1);
-  const { zdanie, przekroczony } = odpowiedz({ sprawdzenia: analiza.sprawdzenia, zapas: zapasBelki(projekt, analiza), niePeka });
+  const { zdanie, przekroczony } = odpowiedz({ sprawdzenia: analiza.sprawdzenia, zapas: zgrubnie ? zapasWRuchu(analiza) : zapasBelki(projekt, analiza), niePeka });
   const pytanie = useWidok((s) => s.pytanie !== null);
   const naBryle = useWidok((s) => s.widok === '3d');
   const tresc = pekniecie?.zdanie ?? zdanie;
@@ -55,7 +56,7 @@ function Wynik({ analiza }: { analiza: Analiza }) {
       </h1>
       <Ogloszenie tekst={przekroczony ? `${tresc}. ${przyczyna(przekroczony, projekt)}.` : `${tresc}.`} />
       {przekroczony || pekniecie ? (
-        <div className={css.powod}>
+        <div className={css.powod} data-powod="">
           {przekroczony ? <Powod s={przekroczony} projekt={projekt} /> : null}
           <div className={css.przyciski}>
             {przekroczony ? <Popraw s={przekroczony} projekt={projekt} analiza={analiza} wariant="glowny" /> : null}
@@ -66,7 +67,7 @@ function Wynik({ analiza }: { analiza: Analiza }) {
       ) : null}
       <Zastrzezenie uwagi={analiza.uwagi} />
       <Collapsible.Panel className={css.warunki}>
-        <Warunki analiza={analiza} projekt={projekt} pominPowod={przekroczony?.id ?? null} />
+        <Warunki analiza={analiza} projekt={projekt} zgrubnie={zgrubnie} pominPowod={przekroczony?.id ?? null} />
       </Collapsible.Panel>
     </Collapsible.Root>
   );
@@ -105,7 +106,7 @@ function Zastrzezenie({ uwagi }: { uwagi: readonly Uwaga[] }) {
 const NAMYSL_MS = 90;
 
 /** `pominPowod` to warunek, którego powód stoi już pod zdaniem. */
-function Warunki({ analiza, projekt, pominPowod }: { analiza: Analiza; projekt: Projekt; pominPowod: string | null }) {
+function Warunki({ analiza, projekt, zgrubnie, pominPowod }: { analiza: Analiza; projekt: Projekt; zgrubnie: boolean; pominPowod: string | null }) {
   const zegar = useRef<ReturnType<typeof setTimeout>>(undefined);
   const pokaz = (x: number | null) => {
     clearTimeout(zegar.current);
@@ -115,14 +116,14 @@ function Warunki({ analiza, projekt, pominPowod }: { analiza: Analiza; projekt: 
     clearTimeout(zegar.current);
     wskazX(null);
   };
-  const zapas = opisZapasu(zapasBelki(projekt, analiza), projekt, analiza.sprawdzenia);
+  const zapas = opisZapasu(zgrubnie ? zapasWRuchu(analiza) : zapasBelki(projekt, analiza), projekt, analiza.sprawdzenia);
   return (
     <>
     {zapas ? <p className={css.zapas}>{zapas}</p> : null}
     <ul className={css.lista}>
       {warunkiBelki(analiza.sprawdzenia).map((s) => {
-        const stan = s.status === 'przekroczone' ? 'zle' : s.status === 'blisko' ? 'blisko' : stanWykorzystania(s.wytezenie);
-        const doZrobienia = s.id !== pominPowod && (s.status === 'przekroczone' || zWarunkiem(s));
+        const stan = s.status === 'przekroczone' ? 'zle' : s.status === 'blisko' || jestPytaniem(s) ? 'blisko' : stanWykorzystania(s.wytezenie);
+        const doZrobienia = s.id !== pominPowod && (s.status === 'przekroczone' || zWarunkiem(s) || jestPytaniem(s));
         return (
           <li key={s.id}>
             <button

@@ -1,17 +1,18 @@
 /** Obiekty trójwymiarowe. Geometria zależy od belki i zbrojenia, a obciążenie zmienia tylko uniformy i tablicę pól. */
 import { memo, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { useThree } from '@react-three/fiber';
-import { BufferAttribute, BufferGeometry, type Group, InstancedBufferAttribute, InstancedMesh, type Material, Matrix4, PlaneGeometry, type Vector3 } from 'three';
+import { BufferAttribute, BufferGeometry, type Group, InstancedBufferAttribute, InstancedMesh, LineSegments, type Material, Matrix4, Mesh, PlaneGeometry, Scene, ShaderMaterial, type Vector3 } from 'three';
 import type { AnalizaPozarowa, Model, StanPrzekroju } from '@strzemie/silnik';
 import type { Pokaz } from '../stan/pokaz.ts';
 import type { IdMapy } from '../stan/widok.ts';
 import { naHex } from '../ui/kolor.ts';
 import {
   geometriaBetonu, geometriaKola, geometriaKrawedzi, geometriaLuku, geometriaObwodki, geometriaPasow, geometriaPreta,
-  geometriaPrzekroju, geometriaPudla, geometriaRamki, geometriaStozka, geometriaStrzemienia, geometriaWalca,
+  geometriaPrzekroju, geometriaPudla, geometriaRamki, geometriaStozka, geometriaStrzemienia, geometriaWalca, geometriaWykresu,
 } from './geometrie.ts';
 import type { Zaslonieta } from './kadr.ts';
 import { Kamera } from './Kamera.tsx';
+import { skrajneOdksztalcenia } from './pola.ts';
 import { NAPREZENIA, skalaPrzekroju, type Wytrzymalosci } from './mapy.ts';
 import type { Most } from './most.ts';
 import type { Egzemplarz, Element, Wyposazenie } from './obciazenia.ts';
@@ -21,6 +22,7 @@ import { wstegiRys, type Rysa } from './rysy.ts';
 import { BEZ_CIECIA, naOklab, PROBKI_PRZEKROJU, type Zasoby } from './shadery.ts';
 import { Temperatura } from './Temperatura.tsx';
 import type { Strzemiona } from './wskazanie.ts';
+import { obrotWUniformie, scianyBoczne } from './wykres.ts';
 import { POZA_STREFAMI } from './zbrojenie.ts';
 
 export interface PropsZawartosci {
@@ -49,7 +51,14 @@ export interface PropsZawartosci {
   zaslonieta: Zaslonieta;
   /** Obrys miejsca, w którym można obejrzeć przekrój. */
   zRamka: boolean;
+  /** Wykres siły na bryle: w ilu płaszczyznach. Wysokość jest w tablicy pól. */
+  wykres: 'pion' | 'obie' | null;
+  /** Czy belka zgina się też w bok. */
+  dwaKierunki: boolean;
 }
+
+/** Od takiego cosinusa kąta między osią belki a kierunkiem patrzenia widać już właściwie samo jej czoło. */
+export const WZDLUZ_BELKI = 0.97;
 
 interface Zwalniane {
   dispose: () => void;
@@ -108,6 +117,7 @@ export const Zawartosc = memo(function Zawartosc(p: PropsZawartosci) {
   const { gl, scene, camera } = useThree();
   // Materiały przekroju są na początku niewidoczne. Bez tego pierwsze przecięcie czekałoby na ich kompilację.
   useEffect(() => void gl.compileAsync(scene, camera), [gl, scene, camera]);
+  useBlizniaki(zasoby);
   // Każda zmiana danych to dokładnie jedna nowa klatka.
   useLayoutEffect(() => invalidate());
   const cala = useRef<Group>(null);
@@ -116,7 +126,7 @@ export const Zawartosc = memo(function Zawartosc(p: PropsZawartosci) {
   useEffect(() => () => { wlasne.pekniecie.dispose(); wlasne.cien.dispose(); }, [wlasne]);
   return (
     <>
-      <Kamera most={most} model={model} x={x} przeciety={p.przeciety} zaslonieta={p.zaslonieta} podloga={p.podloga} />
+      <Kamera most={most} model={model} x={x} przeciety={p.przeciety} zaslonieta={p.zaslonieta} podloga={p.podloga} dwaKierunki={p.dwaKierunki} />
       <Ruch
         most={most} zasoby={zasoby} materialyRozpadu={wlasne} model={model} dane={p.dane} skala={p.skala} skalaSkretu={p.skalaSkretu} pelny={p.pelny}
         pokaz={p.pokaz} rysy={p.rysy} podloga={p.podloga} cala={cala} zbrojenie={zbrojenie}
@@ -133,17 +143,43 @@ export const Zawartosc = memo(function Zawartosc(p: PropsZawartosci) {
       {p.ogien ? <Temperatura model={model} pozar={p.ogien} zasoby={zasoby} /> : null}
       <Przekroj model={model} zasoby={zasoby} przeciety={p.przeciety} zRamka={p.zRamka} />
       <WyposazenieBelki w={p.wyposazenie} zasoby={zasoby} />
+      {p.wykres ? <WykresNaBelce model={model} zasoby={zasoby} most={most} wBok={p.wykres === 'obie'} /> : null}
       {/* Z bliska rozmyty cień zajmowałby pół obrazu i urywał się na jego brzegu. */}
       {p.przeciety ? null : <Cien model={model} zasoby={zasoby} podloga={p.podloga} />}
     </>
   );
 });
 
+/**
+ * Pierwsze obciążenie w bok przełącza wszystkie materiały na drugi wariant. Bez przygotowania obraz stanąłby wtedy na czas ich
+ * kompilacji, akurat w trakcie obracania strzałki. Czekamy, aż przeglądarka nie ma nic do roboty, więc start się nie wydłuża.
+ */
+function useBlizniaki(zasoby: Zasoby): void {
+  const { gl, scene, camera } = useThree();
+  useEffect(() => {
+    const obok = new Scene();
+    const przygotuj = () => {
+      scene.traverse((o) => {
+        if (!(o instanceof Mesh || o instanceof LineSegments) || !(o.material instanceof ShaderMaterial)) return;
+        const m = zasoby.blizniak(o.material);
+        if (m) obok.add(o instanceof InstancedMesh ? new InstancedMesh(o.geometry, m, 1) : o instanceof LineSegments ? new LineSegments(o.geometry, m) : new Mesh(o.geometry, m));
+      });
+      void gl.compileAsync(obok, camera);
+    };
+    const wolne = 'requestIdleCallback' in window ? { id: requestIdleCallback(przygotuj, { timeout: 4000 }), odwolaj: (id: number) => cancelIdleCallback(id) }
+      : { id: setTimeout(przygotuj, 1500) as unknown as number, odwolaj: (id: number) => clearTimeout(id) };
+    return () => {
+      wolne.odwolaj(wolne.id);
+      obok.traverse((o) => { if (o instanceof Mesh || o instanceof LineSegments) (o.material as ShaderMaterial).dispose(); });
+    };
+  }, [gl, scene, camera, zasoby]);
+}
+
 /** Materiały z tych samych tokenów co interfejs. Kolor niesie tylko mapa i to, co można chwycić. */
 const KOLORY_SCENY = {
   uZle: 'var(--zle)', uBeton: 'color-mix(in oklab, var(--tekst) 15%, var(--tlo))', uRysa: 'var(--tekst)', uLinia: 'var(--tekst-2)',
   uStal: 'var(--tekst-2)', uStrzemie: 'color-mix(in oklab, var(--tekst) 50%, var(--tlo))', uCokol: 'color-mix(in oklab, var(--tekst) 15%, var(--tlo))',
-  uChwyt: 'var(--chwyt)', uChwytMocny: 'color-mix(in oklab, var(--chwyt) 50%, var(--tekst))', uCien: 'var(--tekst)',
+  uChwyt: 'var(--chwyt)', uChwytMocny: 'color-mix(in oklab, var(--chwyt) 50%, var(--tekst))', uCien: 'var(--tekst)', uTlo: 'var(--tlo)', uWykres: 'var(--dane-3)',
 } as const;
 
 function useUniformy({ zasoby, model, mapa, x, przeciety, przekroj, wytrzymalosci }: PropsZawartosci) {
@@ -167,6 +203,11 @@ function useUniformy({ zasoby, model, mapa, x, przeciety, przekroj, wytrzymalosc
     u.uFct.value = wytrzymalosci.fct;
     u.uFy.value = wytrzymalosci.fy;
     u.uFyw.value = wytrzymalosci.fyw;
+    // Odkształcenia są w promilach.
+    u.uEs.value = model.stal.Es / 1000;
+    zasoby.ustawPrzestrzen(model.przestrzen !== null);
+    u.uObrot.value.set(...obrotWUniformie(model));
+    u.uSciany.value.copy(scianyBoczne(geometria));
     u.uZebra.value = model.stal.zebrowana ? 1 : 0;
     u.uZebraStrzemion.value = model.stalStrzemion.zebrowana ? 1 : 0;
   }, [u, model, wytrzymalosci]);
@@ -184,6 +225,11 @@ function useUniformy({ zasoby, model, mapa, x, przeciety, przekroj, wytrzymalosc
     const t = rozklad.image.data as Float32Array;
     const beton = przekroj?.beton ?? [];
     const h = model.geometria.h;
+    u.uSkrajne.value.set(0, 0);
+    if (przekroj?.naroza && ukosnyRozklad(przekroj, model, t, u)) {
+      rozklad.needsUpdate = true;
+      return;
+    }
     for (let i = 0, k = 0; i < PROBKI_PRZEKROJU; i++) {
       const y = (h * i) / (PROBKI_PRZEKROJU - 1);
       while (k < beton.length - 2 && beton[k + 1]!.y < y) k++;
@@ -194,6 +240,55 @@ function useUniformy({ zasoby, model, mapa, x, przeciety, przekroj, wytrzymalosc
     u.uYOsi.value = przekroj?.yOsi == null ? -1 : przekroj.yOsi / 1000;
   }, [u, rozklad, przekroj, model]);
 }
+
+/**
+ * Naprężenie na powierzchni cięcia, gdy oś obojętna jest pochylona. Zależy już nie od wysokości, tylko od odkształcenia w danym miejscu,
+ * więc tablica idzie po odkształceniach, a shader liczy je z płaszczyzny. Fałsz = oś jest pozioma i wystarcza zwykły rozkład.
+ */
+function ukosnyRozklad({ naroza = [], beton }: StanPrzekroju, { geometria }: Model, t: Float32Array, u: Zasoby['uniformy']): boolean {
+  const punkty = [...naroza, ...beton.map((p) => ({ ...p, z: 0 }))];
+  // Płaszczyzna przez trzy naroża, które nie leżą na jednej prostej.
+  const [a] = naroza;
+  const b = a && naroza.find((p) => Math.abs(p.y - a.y) > 1);
+  const c = a && b && naroza.find((p) => Math.abs((b.y - a.y) * (p.z - a.z) - (b.z - a.z) * (p.y - a.y)) > 1);
+  if (!a || !b || !c) return false;
+  const det = (b.y - a.y) * (c.z - a.z) - (b.z - a.z) * (c.y - a.y);
+  const ky = ((b.epsilon - a.epsilon) * (c.z - a.z) - (c.epsilon - a.epsilon) * (b.z - a.z)) / det;
+  const kz = ((c.epsilon - a.epsilon) * (b.y - a.y) - (b.epsilon - a.epsilon) * (c.y - a.y)) / det;
+  const e0 = a.epsilon - ky * a.y - kz * a.z;
+  const [max, min] = skrajneOdksztalcenia(geometria, e0, ky, kz);
+  if (!(max > min)) return false;
+  punkty.sort((p, q) => p.epsilon - q.epsilon);
+  for (let i = 0, k = 0; i < PROBKI_PRZEKROJU; i++) {
+    const e = min + ((max - min) * i) / (PROBKI_PRZEKROJU - 1);
+    while (k < punkty.length - 2 && punkty[k + 1]!.epsilon < e) k++;
+    const [p, q] = [punkty[k]!, punkty[k + 1]!];
+    t[i] = p.sigma + (q.sigma - p.sigma) * Math.min(Math.max((e - p.epsilon) / Math.max(q.epsilon - p.epsilon, 1e-9), 0), 1);
+  }
+  u.uPlaszczyzna.value.set(e0, ky * 1000, kz * 1000);
+  u.uSkrajne.value.set(min, max);
+  return true;
+}
+
+/** Wykres nie zależy od obciążenia, tylko od długości belki. Wysokość bierze shader z tablicy pól. */
+const WykresNaBelce = memo(function WykresNaBelce({ model, zasoby, most, wBok }: { model: Model; zasoby: Zasoby; most: Most; wBok: boolean }) {
+  const L = model.projekt.belka.dlugosc;
+  const grupa = useRef<Group>(null);
+  const siatki = useMemo(() => geometriaWykresu(L, wBok), [L, wBok]);
+  useEffect(() => () => { siatki.wypelnienie.dispose(); siatki.linie.dispose(); }, [siatki]);
+  useLayoutEffect(() => {
+    // Patrząc wzdłuż belki, wykres jest ustawiony krawędzią i tylko zasłania przekrój.
+    const schowaj = () => { if (grupa.current && most.kamera) grupa.current.visible = Math.abs(most.kamera.matrixWorld.elements[8]!) < WZDLUZ_BELKI; };
+    most.nakladki.add(schowaj);
+    return () => void most.nakladki.delete(schowaj);
+  }, [most]);
+  return (
+    <group ref={grupa}>
+      <mesh geometry={siatki.wypelnienie} material={zasoby.materialy.wykres} frustumCulled={false} renderOrder={5} dispose={null} />
+      <mesh geometry={siatki.linie} material={zasoby.materialy.wykres} frustumCulled={false} renderOrder={6} dispose={null} />
+    </group>
+  );
+});
 
 const Beton = memo(function Beton({ model, zasoby }: { model: Model; zasoby: Zasoby }) {
   const { przekroj, belka } = model.projekt;

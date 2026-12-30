@@ -104,7 +104,8 @@ describe('zdania', () => {
   });
 
   it('mówi, co decyduje i od jakiej wartości belka zacznie przeszkadzać', () => {
-    const p = projektStartowy();
+    // Ścianki ograniczają obciążenie dopiero wtedy, gdy ktoś powie, że będą.
+    const p: Projekt = { ...projektStartowy(), belka: { ...projektStartowy().belka, przyrostGraniczny: 500 } };
     const { glowna, uzytkowanie } = zapytaj(p, { miejsce: 'punkt' }).wynik;
     if (glowna.rodzaj !== 'uniesie') throw new Error(glowna.rodzaj);
     expect(coDecyduje(glowna.decyduje, p)).toBe('zginanie w\u00a0x\u00a0=\u00a03,00\u202fm: pręty dolne 4⌀20');

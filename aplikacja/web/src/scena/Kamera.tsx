@@ -6,6 +6,7 @@ import {
   Box3, MathUtils, Matrix4, type PerspectiveCamera, Quaternion, Raycaster, Sphere, Spherical, Vector2, Vector3, Vector4,
 } from 'three';
 import type { Model } from '@strzemie/silnik';
+import { kierunekObciazenia } from '../stan/kierunki.ts';
 import { kadrWidoku, krzywa, type IdWidoku, type Zaslonieta } from './kadr.ts';
 import type { Most } from './most.ts';
 
@@ -32,9 +33,11 @@ interface Props {
   zaslonieta: Zaslonieta;
   /** Odległość od spodu belki do podłogi, m. Belka spadnie właśnie tam, więc podłoga zawsze jest w kadrze i kamera nie musi za nią jechać. */
   podloga: number;
+  /** Czy belka zgina się też w bok. Kamera patrzy wtedy z wyższego miejsca. */
+  dwaKierunki: boolean;
 }
 
-export function Kamera({ most, model, x, przeciety, zaslonieta, podloga }: Props) {
+export function Kamera({ most, model, x, przeciety, zaslonieta, podloga, dwaKierunki }: Props) {
   const kamera = useThree((s) => s.camera) as PerspectiveCamera;
   const plotno = useThree((s) => s.gl.domElement);
   const { width, height } = useThree((s) => s.size);
@@ -72,11 +75,11 @@ export function Kamera({ most, model, x, przeciety, zaslonieta, podloga }: Props
   // Kadr zależy od wymiarów belki i okna, ale nie od wartości obciążeń, więc kamera stoi w czasie przeciągania siły.
   const wymiary = [
     model.projekt.belka.dlugosc, ...Object.values(model.projekt.przekroj),
-    model.projekt.obciazenia.map((o) => `${o.rodzaj} ${'mimosrod' in o ? o.mimosrod : 0}`).sort().join(),
+    model.projekt.obciazenia.map((o) => `${o.rodzaj} ${'mimosrod' in o ? o.mimosrod : 0}${kierunekObciazenia(o) === 'wzdluz' && 'x' in o ? ` ${[0, model.projekt.belka.dlugosc].indexOf(o.x)}` : ''}`).sort().join(),
   ].join();
   useLayoutEffect(() => {
     const ustaw = (widok: IdWidoku, natychmiast: boolean) => {
-      const { pozycja, cel } = kadrWidoku(widok, model, x, przeciety, width, height, zaslonieta, podloga);
+      const { pozycja, cel } = kadrWidoku(widok, model, x, przeciety, width, height, zaslonieta, podloga, dwaKierunki);
       const h = model.geometria.h / 1000;
       const r = pozycja.distanceTo(cel);
       kontrolki.minDistance = 0.2 * h;
@@ -101,7 +104,7 @@ export function Kamera({ most, model, x, przeciety, zaslonieta, podloga }: Props
     most.kontrolki = kontrolki;
     most.ustawWidok = (widok) => ustaw(widok, false);
     // Przecięcie i otwarcie panelu to decyzje użytkownika, więc kamera podjeżdża. Zmiana okna lub wymiarów przestawia ją od razu.
-    const wybor = `${przeciety} ${prawo} ${dol}`;
+    const wybor = `${przeciety} ${prawo} ${dol} ${dwaKierunki}`;
     // Kamera ustawiona ręcznie zostaje, ale nie po otwarciu innej belki, bo tamtej mogłoby w ogóle nie być w kadrze.
     const { dlugosc } = model.projekt.belka;
     if (Math.max(dlugosc / przejscie.dlugosc, przejscie.dlugosc / dlugosc) > INNA_BELKA) most.widok ??= 'start';
@@ -109,7 +112,7 @@ export function Kamera({ most, model, x, przeciety, zaslonieta, podloga }: Props
     if (most.widok) ustaw(most.widok, przejscie.wybor === '' || przejscie.wybor === wybor);
     przejscie.wybor = wybor;
     // `x` zmienia się przy każdym ruchu kursora i nie może ruszać kamery. Bierzemy je dopiero przy zmianie widoku.
-  }, [kamera, kontrolki, most, przejscie, invalidate, width, height, wymiary, przeciety, prawo, dol, podloga]);
+  }, [kamera, kontrolki, most, przejscie, invalidate, width, height, wymiary, przeciety, prawo, dol, podloga, dwaKierunki]);
 
   const latwo = useMemo(() => krzywa(getComputedStyle(plotno).getPropertyValue('--ease-in-out')), [plotno]);
   useFrame((_, dt) => {

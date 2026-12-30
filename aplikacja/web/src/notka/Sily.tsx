@@ -2,32 +2,44 @@
 import type { Analiza, Projekt } from '@strzemie/silnik';
 import { liczba, zJednostka } from '../format.ts';
 import { utworzOsX } from '../os-x.ts';
+import { maBok, NAZWA_RZUTU, type Rzut } from '../stan/kierunki.ts';
+import type { WielkoscWykresu } from '../stan/widok.ts';
 import { reakcjePodpor, skladoweReakcji, skrajne, type StanReakcji } from '../wykresy/reakcje.ts';
-import { daneNajwiekszegoUgiecia, daneWykresu, NAZWA_SKUTKU, skrecanieWystepuje } from '../wykresy/serie.ts';
+import { daneNajwiekszegoUgiecia, daneWykresu, NAZWA_SKUTKU, skrecanieWystepuje, wielkosciWykresow } from '../wykresy/serie.ts';
 import { Kawalki } from './Strony.tsx';
 import { OsPozioma, Wykres } from './Wykres.tsx';
 import css from './notka.module.css';
 
-const WYSOKOSC = { M: 148, V: 116, T: 168, ugiecie: 96 };
+const WYSOKOSC = { M: 148, V: 116, N: 84, T: 168, ugiecie: 96 };
 
 /** Nośność porównujemy z obwiednią obliczeniową, a ugięcie z granicą przy obciążeniu quasi-stałym, bo tak każe 7.4.1(4). */
-const STAN = { M: 'sgn', V: 'sgn', T: 'sgn', ugiecie: 'quasiStala' } as const;
+const STAN = { M: 'sgn', V: 'sgn', N: 'sgn', T: 'sgn', ugiecie: 'quasiStala' } as const;
 
 export function Sily({ projekt, analiza, szerokosc }: { projekt: Projekt; analiza: Analiza; szerokosc: number }) {
   const os = utworzOsX(projekt.belka.dlugosc, szerokosc);
   const podpory = [...projekt.belka.podpory].sort((a, b) => a.x - b.x);
   const zT = skrecanieWystepuje(analiza, 'sgn');
-  return (
-    <Kawalki>
-      <div>
-        {(['M', 'V', ...(zT ? ['T' as const] : []), 'ugiecie'] as const).map((w) => (
-          <Wykres key={w} dane={w === 'ugiecie' ? daneNajwiekszegoUgiecia(analiza) : daneWykresu(w, analiza, STAN[w])} stan={STAN[w]} os={os} wysokosc={WYSOKOSC[w]} podpory={podpory.map((p) => p.x)} />
-        ))}
-        <OsPozioma os={os} podpory={podpory} />
+  const dwaKierunki = maBok(analiza);
+  const dane = (w: WielkoscWykresu, rzut: Rzut) => (w === 'ugiecie' && !dwaKierunki ? daneNajwiekszegoUgiecia(analiza) : daneWykresu(w, analiza, STAN[w], rzut));
+  const wykresy = (rzut: Rzut, wielkosci: readonly WielkoscWykresu[]) => (
+    <div key={rzut}>
+      {dwaKierunki ? <h3>{NAZWA_RZUTU[rzut]}</h3> : null}
+      {wielkosci.map((w) => <Wykres key={w} dane={dane(w, rzut)} stan={STAN[w]} os={os} wysokosc={WYSOKOSC[w]} podpory={podpory.map((p) => p.x)} />)}
+      <OsPozioma os={os} podpory={podpory} />
+      {rzut === 'boku' ? (
         <p className={css.dopisek}>
           Każde miejsce na wykresie ma własny, najgorszy dla siebie układ obciążeń.{zT ? '' : ' Skręcanie nie występuje.'}
         </p>
-      </div>
+      ) : (
+        <p className={css.dopisek}>W programach Robot i RFEM moment w bok M<sub>z</sub> ma przeciwny znak.</p>
+      )}
+    </div>
+  );
+  return (
+    <Kawalki>
+      {wykresy('boku', wielkosciWykresow(analiza, 'sgn', 'boku'))}
+      {/* Siła podłużna i skręcanie są z obu stron takie same, więc stoją raz. */}
+      {dwaKierunki ? wykresy('gory', wielkosciWykresow(analiza, 'sgn', 'gory').filter((w) => w !== 'N' && w !== 'T')) : null}
       <Reakcje projekt={projekt} analiza={analiza} />
     </Kawalki>
   );

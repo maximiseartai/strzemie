@@ -37,6 +37,12 @@ export const KAT_WIDZENIA = 30;
 /** Miejsce pod belką na kontrolkę i legendę albo na pasek pękającej belki, px. Zawsze takie samo, żeby kamera stała, gdy jedno zastępuje drugie. */
 const POD_BELKA = { waskie: 148, szerokie: 104 } as const;
 
+/** Wysokość, z której patrzymy z ukosa, stopnie. Gdy belka zgina się też w bok, z niższej drugi wykres zasłaniałby całą przednią ścianę. */
+const WZNIESIENIE = { zwykle: 17, dwaKierunki: 32, dwaKierunkiWaskie: 24 } as const;
+
+/** Jak daleko od belki sięga wykres na bryle, jako część wysokości podpór. Mniej niż cała, więc nie przebija podłogi. */
+export const WYKRES_DO_PODLOGI = 0.8;
+
 /** Kierunek od belki do kamery. Kąty w stopniach: obrót wokół pionu od widoku z boku w stronę prawego końca i wzniesienie. */
 const kierunek = (obrot: number, wzniesienie: number): Vector3 => {
   const [a, w] = [(obrot * Math.PI) / 180, (wzniesienie * Math.PI) / 180];
@@ -73,7 +79,7 @@ export function dopasujKadr(k: Vector3, proporcje: number, punkty: readonly Vect
 }
 
 export function kadrWidoku(
-  widok: IdWidoku, model: Model, xPrzekroju: number, przeciety: boolean, szer: number, wys: number, zaslonieta: Zaslonieta = NIC, podloga = wysokoscPodpor(model),
+  widok: IdWidoku, model: Model, xPrzekroju: number, przeciety: boolean, szer: number, wys: number, zaslonieta: Zaslonieta = NIC, podloga = wysokoscPodpor(model), dwaKierunki = false,
 ): Kadr {
   const L = model.projekt.belka.dlugosc;
   const h = model.geometria.h / 1000;
@@ -97,9 +103,14 @@ export function kadrWidoku(
   // Obciążenie obok belki, na przykład płyta balkonu, też musi się zmieścić.
   const obok = model.projekt.obciazenia.flatMap((o) => (o.rodzaj === 'sila' || o.rodzaj === 'liniowe' ? [o.mimosrod / 1000] : []));
   const [zaBelka, przedBelka] = [Math.min(...obok, -b / 2), Math.max(...obok, b / 2)];
+  // Siła z boku stoi za belką, a wykres w bok wychodzi przed nią. Siła wzdłuż belki na jej końcu stoi przed czołem.
+  const zBoku = dwaKierunki ? pudlo(0, L, 0, h, b / 2 + Math.max(0.7 * modul(model), WYKRES_DO_PODLOGI * podloga)) : [];
+  const uCzola = [0, L].filter((x) => model.projekt.obciazenia.some((o) => o.rodzaj === 'sila' && o.pochylenie !== undefined && Math.abs(o.pochylenie) === 90 && o.x === x))
+    .map((x) => new Vector3(x + (x === 0 ? -1 : 1) * 0.9 * modul(model), h / 2, 0));
   const caly = [
     ...pudlo(-zaKoncem(0), L + zaKoncem(L), -podloga, szczyt, b / 2),
     ...[0, L].flatMap((x) => [h, szczyt].flatMap((y) => [zaBelka, przedBelka].map((z) => new Vector3(x, y, z)))),
+    ...zBoku, ...uCzola,
   ];
 
   switch (widok) {
@@ -112,9 +123,10 @@ export function kadrWidoku(
       const smuklosc = L / modul(model);
       const najdalej = Math.min(Math.max(26 + 1.6 * smuklosc - 13 * (proporcje - 1.6), 28), 68);
       // Ściana przy prawym końcu zasłania to, co jest tuż za nią, a tam belka pęka najczęściej. Im bardziej z boku patrzymy, tym mniej zasłania.
-      const obrot = sciana(L) ? Math.min(najdalej, 30) : najdalej;
+      // Z wyższego miejsca smukła belka nie jest już kreską, a patrząc wzdłuż niej nie widać, w którą stronę wychodzi wykres w bok.
+      const obrot = sciana(L) ? Math.min(najdalej, 30) : dwaKierunki ? Math.min(najdalej, 40) : najdalej;
       // Obciążenie przed belką z góry wygląda, jakby wisiało na jej boku. Z niskiego punktu widać je nad nią.
-      return dopasujKadr(kierunek(obrot, przedBelka > b / 2 ? 6 : 17), proporcje, caly, m);
+      return dopasujKadr(kierunek(obrot, dwaKierunki ? (waskie ? WZNIESIENIE.dwaKierunkiWaskie : WZNIESIENIE.dwaKierunki) : przedBelka > b / 2 ? 6 : WZNIESIENIE.zwykle), proporcje, caly, m);
     }
     case 'bok':
       return dopasujKadr(kierunek(0, 0), proporcje, caly, m);

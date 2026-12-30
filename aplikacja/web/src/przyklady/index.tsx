@@ -1,10 +1,14 @@
 /** Galeria gotowych belek: rysunek i nazwa. Czego uczy belka, widać po wskazaniu, a na ekranie dotykowym po stuknięciu. */
 import { useEffect, useId, useRef, useState, type PointerEvent } from 'react';
 import { Popover } from '@base-ui/react/popover';
-import { PRZYKLADY, type Projekt, type Przyklad } from '@strzemie/silnik';
+import { PRZYKLADY, przestrzenBelki, type Projekt, type Przyklad } from '@strzemie/silnik';
+import { rzutBelki } from '../stan/kierunki.ts';
 import { NAKLADKA, Przycisk } from '../ui/index.tsx';
 import { Schemat } from './Schemat.tsx';
+import { PRZYKLADY_TRZY_OSIE } from './trzy-osie.ts';
 import css from './przyklady.module.css';
+
+const WSZYSTKIE = [...PRZYKLADY, ...PRZYKLADY_TRZY_OSIE];
 
 /** Pierwsze zatrzymanie wskaźnika, a nie samo przejechanie nad galerią. */
 const NAMYSL_MS = 120;
@@ -29,7 +33,7 @@ export function Galeria({ otwarty, onWybierz }: { otwarty: Projekt; onWybierz: (
   return (
     <>
       <ul className={css.lista}>
-        {PRZYKLADY.map((p) => (
+        {WSZYSTKIE.map((p) => (
           <li key={p.id}>
             <button
               type="button"
@@ -54,7 +58,7 @@ export function Galeria({ otwarty, onWybierz }: { otwarty: Projekt; onWybierz: (
                 else onWybierz(p.projekt);
               }}
             >
-              <Schemat projekt={p.projekt} szerokosc={248} />
+              <Schemat projekt={rzutBelki(p.projekt, 'boku')} szerokosc={248} prostopadle={przestrzenBelki(p.projekt) ? rzutBelki(p.projekt, 'gory').obciazenia : []} />
               <span>{p.projekt.nazwa}</span>
             </button>
           </li>
@@ -62,8 +66,8 @@ export function Galeria({ otwarty, onWybierz }: { otwarty: Projekt; onWybierz: (
       </ul>
       <Popover.Root open={wskazany !== null} onOpenChange={(o) => { if (!o) schowaj(); }}>
         <Popover.Portal>
-          <Popover.Positioner className={`${NAKLADKA.warstwa} ${css.warstwa}`} anchor={wskazany?.element ?? null} side="bottom" sideOffset={-6} collisionPadding={8} data-dotyk={wskazany?.dotyk || undefined}>
-            <Popover.Popup id={idOpisu} className={`${NAKLADKA.dymek} ${css.opis}`} initialFocus={false} finalFocus={false}>
+          <Popover.Positioner positionMethod="fixed" className={`${NAKLADKA.warstwa} ${css.warstwa}`} anchor={wskazany?.element ?? null} side="bottom" sideOffset={-6} collisionPadding={8} data-dotyk={wskazany?.dotyk || undefined}>
+            <Popover.Popup id={idOpisu} className={`${NAKLADKA.dymek} ${css.opis}`} aria-label={wskazany?.p.projekt.nazwa} initialFocus={false} finalFocus={false}>
               {wskazany ? (
                 <>
                   <p>{wskazany.p.pokazuje}</p>

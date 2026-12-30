@@ -67,6 +67,21 @@ export function strzalkiPasma(x1: number, x2: number, y0: number, h1: number, h2
   return d;
 }
 
+/** Strzałki w paśmie obciążenia, które działa wzdłuż belki. */
+export function strzalkiWzdluz(x1: number, x2: number, y0: number, h1: number, h2: number, strona: 1 | -1): string {
+  const ile = Math.max(Math.round((x2 - x1) / 26), 1);
+  let d = '';
+  for (let i = 0; i < ile; i++) {
+    const wys = Math.abs(h1 + ((h2 - h1) * (i + 0.5)) / ile);
+    if (wys < 5) continue;
+    const y = y0 - wys / 2;
+    const srodek = x1 + ((x2 - x1) * (i + 0.5)) / ile;
+    const [od, doo] = [srodek - strona * 8, srodek + strona * 8];
+    d += `M${f(od)} ${f(y)}H${f(doo)}M${f(doo - strona * 3.5)} ${f(y - 2.5)}L${f(doo)} ${f(y)}L${f(doo - strona * 3.5)} ${f(y + 2.5)}`;
+  }
+  return d;
+}
+
 /** Małe pętle w paśmie: moment skręcający rozłożony na długości. */
 export function petlePasma(x1: number, x2: number, y0: number, h1: number, h2: number): string {
   const ile = Math.max(Math.round((x2 - x1) / 22), 1);

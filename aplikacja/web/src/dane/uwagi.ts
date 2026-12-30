@@ -5,7 +5,7 @@ import type { IdGrupy, Zaznaczenie } from '../stan/widok.ts';
 const ELEMENT = /^(belka\.podpory|zbrojenie\.prety|zbrojenie\.strzemiona|obciazenia)\.(\d+)/;
 
 const POLA = new Set([
-  'belka.dlugosc', 'belka.stezonaZBoku', 'belka.strzalkaOdwrotna', 'belka.przyrostGraniczny',
+  'belka.dlugosc', 'belka.stezonaZBoku', 'belka.strzalkaOdwrotna', 'belka.przyrostGraniczny', 'belka.obrot',
   ...['b', 'bw', 'h', 'bf', 'hf', 'bg', 'hg', 'bd', 'hd', 'skosG', 'skosD', 'tw', 'tg', 'td', 'wspornik', 'usztywniony'].map((w) => `przekroj.${w}`),
   'materialy.beton', 'materialy.betonZBadan', 'materialy.stalPodluzna', 'materialy.stalStrzemion', 'materialy.kruszywo', 'materialy.ciezar', 'materialy.cement',
   'srodowisko.ekspozycja', 'srodowisko.wilgotnosc', 'srodowisko.wiekObciazenia', 'srodowisko.okresUzytkowania',

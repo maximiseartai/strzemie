@@ -18,7 +18,7 @@ test('odpowiedź „ile jeszcze uniesie” wstawiona do belki wyczerpuje jej no�
   await expect(odpowiedz(page)).toHaveText(`Uniesie jeszcze ${pl(ile, 1)} kN/m`);
   await expect(page.getByText(`${pl(Math.floor((ile * 1000) / 9.81), 0)} kg na metr belki`)).toBeVisible();
   await page.getByRole('button', { name: 'Wstaw do belki' }).click();
-  await expect(odpowiedz(page)).toHaveText(/^Belka wytrzyma, ale/);
+  await expect(odpowiedz(page)).toHaveText(/^Belka wytrzyma, zapas 0%/);
   const belka = await zapisana(page, serwer);
   expect(belka.obciazenia.at(-1)).toMatchObject({ nazwa: 'Ludzie', rodzaj: 'liniowe', x1: 0, x2: 6, q1: ile, q2: ile });
   const { wytezenie } = sprawdzenie(policz(belka), 'zginanie');

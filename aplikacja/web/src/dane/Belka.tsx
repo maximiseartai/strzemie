@@ -1,5 +1,5 @@
 import { memo } from 'react';
-import { DOMYSLNE, type Podpora } from '@strzemie/silnik';
+import { DOMYSLNE, podporyWzdluz, type Podpora } from '@strzemie/silnik';
 import { liczba, zJednostka } from '../format.ts';
 import { useAnaliza } from '../stan/analiza.ts';
 import { useProjekt } from '../stan/projekt.ts';
@@ -32,15 +32,15 @@ export default function Belka() {
       {podpory.length < LIMITY.podpory ? (
         <Przycisk onClick={() => dodaj('podpora', dodajPodpore)}>Dodaj podporę</Przycisk>
       ) : null}
-      <Wiecej pola={['belka.stezonaZBoku', 'belka.przyrostGraniczny', 'belka.strzalkaOdwrotna']}><Rzadsze /></Wiecej>
+      <Wiecej pola={['belka.stezonaZBoku', 'belka.przyrostGraniczny', 'belka.strzalkaOdwrotna', 'belka.obrot']}><Rzadsze /></Wiecej>
     </>
   );
 }
 
-const bezPola = (klucz: 'stezonaZBoku' | 'przyrostGraniczny' | 'strzalkaOdwrotna') => zmienRaz((p) => ({ ...p, belka: bez(p.belka, klucz) }));
+const bezPola = (klucz: 'stezonaZBoku' | 'przyrostGraniczny' | 'strzalkaOdwrotna' | 'obrot') => zmienRaz((p) => ({ ...p, belka: bez(p.belka, klucz) }));
 
 function Rzadsze() {
-  const { stezonaZBoku, przyrostGraniczny, strzalkaOdwrotna } = useProjekt((s) => s.projekt.belka);
+  const { stezonaZBoku, przyrostGraniczny, strzalkaOdwrotna, obrot } = useProjekt((s) => s.projekt.belka);
   return (
     <>
       <PoleWyboru
@@ -64,6 +64,13 @@ function Rzadsze() {
           nazwa={<Dymek tresc="O tyle szalunek jest wygięty w górę w środku przęsła."><span>Strzałka odwrotna</span></Dymek>} jednostka="mm" uwagi="belka.strzalkaOdwrotna"
           wartosc={strzalkaOdwrotna ?? DOMYSLNE.strzalkaOdwrotna} miejsca={0} krok={1} krokDuzy={5} min={0} max={300}
           onZmiana={(v) => edytuj('strzalkaOdwrotna', zmienBelke({ strzalkaOdwrotna: v }))}
+        />
+      </ZPowrotem>
+      <ZPowrotem zmienione={obrot !== undefined} domyslna="belka stoi prosto" onPowrot={() => bezPola('obrot')}>
+        <Pole
+          nazwa={<Dymek tresc="Na spadku dachu belka jest przechylona razem z połacią. Obciążenia nadal działają prosto w dół."><span>Obrót przekroju</span></Dymek>} jednostka="°" uwagi="belka.obrot"
+          wartosc={obrot ?? DOMYSLNE.obrot} miejsca={1} krok={1} krokDuzy={5} min={-90} max={90}
+          onZmiana={(v) => edytuj('obrot', zmienBelke({ obrot: v }))}
         />
       </ZPowrotem>
     </>
@@ -92,8 +99,9 @@ function SzczegolyPodpory({ s }: { s: Podpora }) {
   const otulina = useProjekt((st) => st.projekt.zbrojenie.otulina);
   // Pręty kotwi się w podporze tylko tam, gdzie belka się kończy.
   const skrajna = useProjekt(({ projekt: { belka } }) => Math.min(s.x, belka.dlugosc - s.x) <= s.szerokosc / 2000);
+  const wzdluz = useProjekt(({ projekt }) => podporyWzdluz(projekt).some((i) => projekt.belka.podpory[i]!.id === s.id));
   const zmien = (pole: string, z: Partial<Podpora>) => edytuj(`podpora:${s.id}:${pole}`, zmienPodpore(s.id, z));
-  const wroc = (klucz: 'zakotwienie' | 'kotwa') => zmienRaz((p) => ({ ...p, belka: { ...p.belka, podpory: p.belka.podpory.map((q) => (q.id === s.id ? bez(q, klucz) : q)) } }));
+  const wroc = (klucz: 'zakotwienie' | 'kotwa' | 'wBok') => zmienRaz((p) => ({ ...p, belka: { ...p.belka, podpory: p.belka.podpory.map((q) => (q.id === s.id ? bez(q, klucz) : q)) } }));
   return (
     <>
       <PoleWyboru nazwa="Rodzaj" wartosc={s.rodzaj} opcje={RODZAJE} onZmiana={(rodzaj) => zmienRaz(zmienPodpore(s.id, { rodzaj }))} />
@@ -117,6 +125,12 @@ function SzczegolyPodpory({ s }: { s: Podpora }) {
           </ZPowrotem>
         ) : null}
         <Pole nazwa="Osiadanie" jednostka="mm" wartosc={s.osiadanie} miejsca={1} krok={1} min={-200} max={200} onZmiana={(osiadanie) => zmien('osiadanie', { osiadanie })} />
+        <PoleWyboru
+          nazwa="W bok" wartosc={s.wBok ?? 'jak'}
+          opcje={[{ wartosc: 'jak', etykieta: 'Jak w pionie' }, { wartosc: 'przegubowa', etykieta: 'Przegubowa' }, { wartosc: 'utwierdzenie', etykieta: 'Utwierdzenie' }, { wartosc: 'wolna', etykieta: 'Nie trzyma' }]}
+          onZmiana={(v) => (v === 'jak' ? wroc('wBok') : zmienRaz(zmienPodpore(s.id, { wBok: v })))}
+        />
+        <Zaznacznik nazwa="Trzyma wzdłuż belki" wartosc={wzdluz} onZmiana={(v) => zmienRaz(zmienPodpore(s.id, { wzdluz: v }))} />
         <Zaznacznik nazwa="Blokuje obrót przy skręcaniu" wartosc={s.blokujeSkrecanie} onZmiana={(blokujeSkrecanie) => zmienRaz(zmienPodpore(s.id, { blokujeSkrecanie }))} />
       </Wiecej>
     </>

@@ -1,7 +1,9 @@
 /** Rozmieszczenie rysunku w pikselach. Czysta funkcja projektu, osi i wysokości okna. */
-import type { Obciazenie, Projekt } from '@strzemie/silnik';
+import { geometriaPrzekroju, type Obciazenie, type Projekt } from '@strzemie/silnik';
+import { bezPodpisu } from '../dane/edycja.ts';
 import { liczba, zJednostka } from '../format.ts';
 import type { OsX } from '../os-x.ts';
+import type { Rzut } from '../stan/kierunki.ts';
 import { PISMO, PLYTKA, rozsun, szerokoscTekstu } from '../ui/etykiety.ts';
 import { wartosc, type KtoraWartosc } from './gest.ts';
 
@@ -18,10 +20,14 @@ export interface Pasmo {
   /** Wysokość kształtu na początku i na końcu, ze znakiem wartości. */
   h1: number;
   h2: number;
+  /** W którą stronę obciążenie działa wzdłuż belki. 0 = w poprzek, jak zwykle. */
+  wzdluz: -1 | 0 | 1;
 }
 
 export interface Strzalka {
   x: number;
+  /** Koniec bez grotu w poziomie. Inny niż `x` tylko przy sile, która działa też wzdłuż belki. */
+  xOd: number;
   /** Koniec bez grotu, dla siły w górę leży na belce. */
   yOd: number;
   yDo: number;
@@ -90,10 +96,17 @@ export function wymiarySchematu(szerokosc: number, wysokie: boolean) {
     : { wysokosc: 160, pod: 35, maxBelki: 52, strzalka: [24, 48], tor: 20, pasma: 40 } as const;
 }
 
-export function policzUklad(p: Projekt, os: OsX, wysokie: boolean, aktywne: Aktywne | null): Uklad {
+/** Pochylenie strzałki w rzucie, stopnie. */
+const skos = (o: Obciazenie): number => ('pochylenie' in o ? o.pochylenie ?? 0 : 0);
+/** Najdłuższa strzałka wzdłuż belki. Przed początkiem belki jest miejsce tylko na taką. */
+const NAJDLUZSZA_WZDLUZ = 36;
+
+/** @param p belka już widziana z tej strony, więc obciążenia mają swoje składowe */
+export function policzUklad(p: Projekt, os: OsX, wysokie: boolean, aktywne: Aktywne | null, rzut: Rzut = 'boku'): Uklad {
   const wymiary = wymiarySchematu(os.szerokosc, wysokie);
   const pxNaMetr = os.doPx(1) - os.doPx(0);
-  const hNaturalna = (p.przekroj.h / 1000) * pxNaMetr;
+  const { od: zOd, do: zDo } = geometriaPrzekroju(p.przekroj).szerokoscCalkowita;
+  const hNaturalna = ((rzut === 'boku' ? p.przekroj.h : zDo - zOd) / 1000) * pxNaMetr;
   const hBelki = Math.min(Math.max(hNaturalna, 32), wymiary.maxBelki);
 
   // Podpisy w rzędzie u góry: siły, momenty, pojazdy, temperatura i odcinki za krótkie na własny podpis.
@@ -101,7 +114,8 @@ export function policzUklad(p: Projekt, os: OsX, wysokie: boolean, aktywne: Akty
   const odcinki = p.obciazenia.filter((o) => 'x1' in o);
   const tory = przydzielTory(odcinki);
   const ileTorow = Math.max(...tory, -1) + 1;
-  const surowe = p.obciazenia.flatMap((o) => podpisyObciazenia(o, os, aktywne));
+  const opisane = bezPodpisu(p.obciazenia);
+  const surowe = p.obciazenia.filter((o) => !opisane.has(o.id)).flatMap((o) => podpisyObciazenia(o, os, aktywne, rzut));
   const rzedy = rozlozWRzedach(surowe.filter((s) => !s.wPasmie), os.szerokosc);
 
   // Każdy dodatkowy rząd podpisów zabiera miejsce strzałkom i pasmom, a nie belce.
@@ -125,6 +139,7 @@ export function policzUklad(p: Projekt, os: OsX, wysokie: boolean, aktywne: Akty
       tor,
       h1: max === 0 ? 0 : (h * w1) / max,
       h2: max === 0 ? 0 : (h * w2) / max,
+      wzdluz: Math.abs(skos(o)) > 45 ? (skos(o) * (w1 + w2) < 0 ? -1 : 1) : 0,
     };
   });
 
@@ -139,8 +154,26 @@ export function policzUklad(p: Projekt, os: OsX, wysokie: boolean, aktywne: Akty
     if (o.rodzaj === 'moment') return { o, strzalki: [], kotwica: { x: os.doPx(o.x), y: yOsi - promienMomentu(hBelki) } };
     if (o.rodzaj === 'skrecajacy') return { o, strzalki: [], kotwica: { x: os.doPx(o.x), y: yGora - 5 } };
     const strzalka = (x: number, P: number, d: number): Strzalka => ({
-      x: os.doPx(x), yOd: P < 0 ? yGora - 1 : yGora - d, yDo: P < 0 ? yGora - d : yGora - 1, polOd: 0, polDo: 0,
+      x: os.doPx(x), xOd: os.doPx(x), yOd: P < 0 ? yGora - 1 : yGora - d, yDo: P < 0 ? yGora - d : yGora - 1, polOd: 0, polDo: 0,
     });
+    if (o.rodzaj === 'sila' && Math.abs(skos(o)) > 85) {
+      // Siła wzdłuż belki leży w jej osi. Gdy przed nią nie ma miejsca, wychodzi z belki, zamiast w nią wchodzić.
+      const kier = skos(o) * o.P < 0 ? -1 : 1;
+      const d = Math.min(dlugosc(o.P), NAJDLUZSZA_WZDLUZ);
+      const x = os.doPx(o.x);
+      const ogon = x - kier * d;
+      const zmiescisie = ogon > 2 && ogon < os.szerokosc - 2;
+      const [xOd, xDo] = zmiescisie ? [ogon, x] : [x, x + kier * d];
+      return { o, strzalki: [{ x: xDo, xOd, yOd: yOsi, yDo: yOsi, polOd: 0, polDo: 0 }], kotwica: { x: (xOd + xDo) / 2, y: yOsi - 6 } };
+    }
+    if (o.rodzaj === 'sila' && skos(o) !== 0) {
+      const d = dlugosc(o.P);
+      const s = strzalka(o.x, o.P, d);
+      const dx = Math.min(d * Math.tan((Math.min(Math.abs(skos(o)), 60) * Math.PI) / 180), NAJDLUZSZA_WZDLUZ) * Math.sign(skos(o)) * (o.P < 0 ? -1 : 1);
+      // Grot siły w górę jest daleko od belki, więc przesuwa się on, a nie miejsce na belce.
+      const pochylona = o.P < 0 ? { ...s, x: s.x + dx, xOd: s.x } : { ...s, xOd: s.x - dx };
+      return { o, strzalki: [pochylona], kotwica: { x: o.P < 0 ? pochylona.x : pochylona.xOd, y: yGora - d } };
+    }
     if (o.rodzaj === 'sila') return { o, strzalki: [strzalka(o.x, o.P, dlugosc(o.P))], kotwica: { x: os.doPx(o.x), y: yGora - dlugosc(o.P) } };
     const d = dlugosc(Math.max(...o.osie.map((v) => v.P)));
     const strzalki = o.osie.map((v) => strzalka(o.x + v.dx, v.P, d));
@@ -222,7 +255,7 @@ interface SurowyPodpis {
   aktywny: boolean;
 }
 
-function podpisyObciazenia(o: Obciazenie, os: OsX, aktywne: Aktywne | null): SurowyPodpis[] {
+function podpisyObciazenia(o: Obciazenie, os: OsX, aktywne: Aktywne | null, rzut: Rzut): SurowyPodpis[] {
   const nazwa = skroc(o.nazwa);
   const podpis = (ktora: KtoraWartosc, kotwica: number, zNazwa: boolean): SurowyPodpis => {
     const aktywny = aktywne?.id === o.id && aktywne.ktora === ktora;
@@ -234,7 +267,7 @@ function podpisyObciazenia(o: Obciazenie, os: OsX, aktywne: Aktywne | null): Sur
   if (!('x1' in o)) {
     if (o.rodzaj === 'temperatura') {
       const s = podpis('cala', os.doPx(os.L) - 40, false);
-      const strona = o.roznica < 0 ? 'dół cieplejszy' : 'góra cieplejsza';
+      const strona = rzut === 'gory' ? (o.roznica < 0 ? 'tył cieplejszy' : 'przód cieplejszy') : o.roznica < 0 ? 'dół cieplejszy' : 'góra cieplejsza';
       return [{ ...s, nazwa: strona, szerokosc: szerokoscPodpisu(strona, s.wartosc, null) }];
     }
     const x = o.rodzaj === 'pojazd' ? o.x + Math.max(...o.osie.map((v) => v.dx)) / 2 : o.x;

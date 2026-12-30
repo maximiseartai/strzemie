@@ -24,8 +24,8 @@ export interface Rzut {
 /** @param x0 miejsce osi z = 0, px. @param dol spód przekroju, px. */
 export const utworzRzut = (skala: number, x0: number, dol: number): Rzut => ({ skala, y: (mm) => dol - mm * skala, z: (mm) => x0 - mm * skala });
 
-/** `naprezenia`: przekrój, σ i τ. `pelny` dodaje odkształcenia i siły. `sam`: tylko przekrój, więc może być większy. */
-export type ZakresRysunku = 'naprezenia' | 'pelny' | 'sam';
+/** `ukosny`: przekrój z liczbami przy narożach i τ, bo σ zmienia się też w poprzek i jedna kolumna by jej nie pokazała. `naprezenia`: przekrój, σ i τ. `pelny` dodaje odkształcenia i siły. `sam`: tylko przekrój, więc może być większy. */
+export type ZakresRysunku = 'naprezenia' | 'pelny' | 'sam' | 'ukosny';
 
 export interface Uklad extends Rzut {
   szerokosc: number;
@@ -46,6 +46,8 @@ export interface Uklad extends Rzut {
 
 /** Miejsce na wymiar h z lewej i d z prawej strony przekroju. */
 const MARGINES = 18;
+/** Miejsce na liczbę przy narożu, z każdej strony. */
+const PRZY_NAROZU = 44;
 const ODSTEP = 6;
 const NAD = 38;
 const POD = 42;
@@ -57,20 +59,22 @@ const KOLUMNY: Record<ZakresRysunku, Record<'epsilon' | 'sigma' | 'tau' | 'sily'
   naprezenia: { epsilon: 0, sigma: 1, tau: 1, sily: 0 },
   pelny: { epsilon: 0.9, sigma: 1.1, tau: 0.9, sily: 1.1 },
   sam: { epsilon: 0.9, sigma: 1.1, tau: 0.9, sily: 1.1 },
+  ukosny: { epsilon: 0, sigma: 0, tau: 1, sily: 0 },
 };
 /** Największa część szerokości, którą zajmuje przekrój. */
-const NA_PRZEKROJ: Record<ZakresRysunku, number> = { naprezenia: 0.5, pelny: 0.42, sam: 0.5 };
+const NA_PRZEKROJ: Record<ZakresRysunku, number> = { naprezenia: 0.5, pelny: 0.42, sam: 0.5, ukosny: 0.74 };
 
 export function utworzUklad(p: Przekroj, szerokosc: number, zakres: ZakresRysunku = 'pelny'): Uklad {
-  const najwyzej = Math.round(ogranicz(szerokosc * (zakres === 'naprezenia' ? 0.65 : 0.55), 140, 200));
+  const najwyzej = Math.round(ogranicz(szerokosc * (zakres === 'naprezenia' || zakres === 'ukosny' ? 0.65 : 0.55), 140, 200));
   // Urywamy tylko górną półkę teowego, bo jest nią strop. Pozostałe kształty mają własne, skończone wymiary i rysujemy je całe.
   const strop = p.ksztalt === 'teowy' && p.polka === 'gora';
   const { od: zLewa, do: zPrawa } = geometriaPrzekroju(p).szerokoscCalkowita;
   const bPolki = zPrawa - zLewa;
   const bSrodnika = p.ksztalt === 'teowy' ? p.bw : bPolki;
-  const potrzebna = (najwyzej / p.h) * bPolki + 2 * MARGINES;
+  const margines = zakres === 'ukosny' ? PRZY_NAROZU : MARGINES;
+  const potrzebna = (najwyzej / p.h) * bPolki + 2 * margines;
   const kolumna = ogranicz(potrzebna, 0.4 * szerokosc, NA_PRZEKROJ[zakres] * szerokosc);
-  const naBeton = kolumna - 2 * MARGINES;
+  const naBeton = kolumna - 2 * margines;
   // Szeroką półkę urywamy, żeby środnik ze zbrojeniem pozostał czytelny.
   const skala = Math.min(najwyzej / p.h, strop ? (naBeton * 0.6) / bSrodnika : naBeton / bPolki);
 

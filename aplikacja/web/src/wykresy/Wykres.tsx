@@ -71,7 +71,7 @@ const podpisPodzialki = (v: number, krok: number): string =>
   liczba(v, krok >= 1 && Number.isInteger(krok) ? 'wymiar' : krok >= 0.1 ? 'sila' : 'bezwymiarowa');
 
 export const Wykres = memo(function Wykres({ dane, os, wysokosc, podpory, dodatek }: Props) {
-  const opis = WIELKOSCI[dane.wielkosc];
+  const { opis } = dane;
   const uzyte = useMemo(() => strony(dane), [dane]);
   const [min, max] = useMemo(() => zakresDanych(dane, uzyte), [dane, uzyte]);
   const ilePodzialek = Math.max(Math.floor(wysokosc / 34), 2);
@@ -152,7 +152,7 @@ export const Wykres = memo(function Wykres({ dane, os, wysokosc, podpory, dodate
 function Szczyt({ strona: { znak, szczyt, granica }, dane, os, py, wysokosc }: {
   strona: Strona; dane: DaneWykresu; os: OsX; py: Skala; wysokosc: number;
 }) {
-  const opis = WIELKOSCI[dane.wielkosc];
+  const { opis } = dane;
   const kursor = os.doPx(useXPrzekroju());
   const spoczynek = useSpoczynek();
   const [x, y] = [os.doPx(szczyt.x), py(szczyt.wartosc)];
@@ -182,7 +182,7 @@ function Szczyt({ strona: { znak, szczyt, granica }, dane, os, py, wysokosc }: {
  * a prawie takiej samej liczby nie powtarzamy.
  */
 function PodpisyGranicy({ dane, uzyte, os, py, wysokosc }: { dane: DaneWykresu; uzyte: readonly Strona[]; os: OsX; py: Skala; wysokosc: number }) {
-  const opis = WIELKOSCI[dane.wielkosc];
+  const { opis } = dane;
   const symetryczna = dane.granicaPlus === dane.granicaMinus && uzyte.length === 2;
   const podpisy: { x: number; y: number; tekst: string; wartosc: number }[] = [];
   const odcinki = uzyte
@@ -220,6 +220,21 @@ function PodpisyGranicy({ dane, uzyte, os, py, wysokosc }: { dane: DaneWykresu; 
       .flatMap((x) => [yLinii + kierunek * 9, yLinii - kierunek * 9].map((yy) => ({ x, y: yy })));
     const miejsce = miejsca.find((m) => wolne(m.x, m.y));
     if (miejsce) podpisy.push({ ...miejsce, tekst, wartosc: o.wartosc });
+  }
+  // Nośność przy kierunku, który zmienia się wzdłuż belki, ma mało stałych odcinków. Podpis bez liczby mówi wtedy tylko, co to za linia.
+  const nazwana = podpisy.some((p) => p.tekst.includes(opis.granica));
+  const zmienna = nazwana || (odcinki.length > 0 && opis.granica === WIELKOSCI[dane.wielkosc].granica) ? undefined : uzyte.find((s) => s.granica);
+  if (zmienna) {
+    const szer = szerokoscTekstu(opis.granica, PISMO);
+    const kierunek = Math.sign(py(zmienna.znak) - py(0));
+    const naLinii = (x: number, y: number) => [0, 0.25, 0.5, 0.75, 1].some((u) => {
+      const xw = os.doX(x - szer / 2 + szer * u);
+      return [dane.max, dane.min].some((t) => Math.abs(py(wartosciW(dane.x, t, xw).prawa) - y) < 10) || Math.abs(py(wartosciW(dane.x, zmienna.granica!, xw).prawa * zmienna.znak) - y) < 8;
+    });
+    const miejsce = [0.8, 0.2, 0.5, 0.65, 0.35].map((u) => Math.min(Math.max(os.doPx(u * os.L), os.doPx(0) + szer / 2 + 4), os.doPx(os.L) - szer / 2 - 4))
+      .flatMap((x) => [11, -11].map((d) => ({ x, y: py(wartosciW(dane.x, zmienna.granica!, os.doX(x)).prawa * zmienna.znak) + kierunek * d })))
+      .find((m) => m.y > 6 && m.y < wysokosc - 4 && !naLinii(m.x, m.y) && !podpisy.some((p) => Math.abs(p.x - m.x) < szer / 2 + 30 && Math.abs(p.y - m.y) < 16) && !uzyte.some(({ szczyt }) => Math.abs(os.doPx(szczyt.x) - m.x) < szer / 2 + 30 && Math.abs(py(szczyt.wartosc) - m.y) < 22));
+    if (miejsce) podpisy.push({ ...miejsce, tekst: opis.granica, wartosc: 0 });
   }
   return podpisy.map((p) => <PodpisGranicy key={`${p.x}:${p.y}`} {...p} os={os} />);
 }
@@ -259,7 +274,7 @@ function WartosciKursora({ dane, zMin, uzyte, os, py, wysokosc }: {
 }) {
   const x = useXPrzekroju();
   const spoczynek = useSpoczynek();
-  const opis = WIELKOSCI[dane.wielkosc];
+  const { opis } = dane;
   if (spoczynek) return null;
   const px = os.doPx(x);
   const odczyty: { klucz: string; tekst: string; punkty: number[]; glowny: boolean }[] = [];

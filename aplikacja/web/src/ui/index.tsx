@@ -9,7 +9,10 @@ import { Tooltip } from '@base-ui/react/tooltip';
 import { Check, ChevronsUpDown } from 'lucide-react';
 import css from './ui.module.css';
 
-/** Wygląd menu, list i dymków, które moduły składają same z Base UI. */
+/**
+ * Wygląd menu, list i dymków, które moduły składają same z Base UI. Każda nakładka ma `positionMethod="fixed"`: liczona względem okna nigdy
+ * nie poszerza strony, także w chwili, zanim znajdzie swoje miejsce.
+ */
 export const NAKLADKA = {
   warstwa: css.warstwa, menu: css.lista, pozycja: css.pozycja, ptaszek: css.ptaszek, przerwa: css.przerwa, dymek: css.dymek,
 } as const;
@@ -42,7 +45,7 @@ export function Dymek({ tresc, children }: { tresc: ReactNode; children: ReactEl
     <Tooltip.Root>
       <Tooltip.Trigger render={children} />
       <Tooltip.Portal>
-        <Tooltip.Positioner sideOffset={6} className={css.warstwa}>
+        <Tooltip.Positioner positionMethod="fixed" sideOffset={6} className={css.warstwa}>
           <Tooltip.Popup className={css.dymek}>{tresc}</Tooltip.Popup>
         </Tooltip.Positioner>
       </Tooltip.Portal>
@@ -150,7 +153,7 @@ export function Wybor<T extends string>({ nazwa, wartosc, opcje, onZmiana }: Pro
         <Select.Icon><ChevronsUpDown size={16} aria-hidden /></Select.Icon>
       </Select.Trigger>
       <Select.Portal>
-        <Select.Positioner className={css.warstwa} sideOffset={4} alignItemWithTrigger={false}>
+        <Select.Positioner positionMethod="fixed" className={css.warstwa} sideOffset={4} alignItemWithTrigger={false}>
           <Select.Popup className={`${css.lista} ${css.listaWyboru}`}>
             {opcje.map((o) => (
               <Select.Item key={o.wartosc} value={o.wartosc} className={css.pozycja}>

@@ -1,6 +1,7 @@
 /** Co rysuje każdy wykres. Jedyne miejsce, które wie, z których tablic analizy bierze się M, V, T i ugięcie. */
 import type { Analiza, IdStanu, Tablica } from '@strzemie/silnik';
 import type { Wielkosc } from '../format.ts';
+import { maBok, maSilePodluzna, type Rzut } from '../stan/kierunki.ts';
 import type { WielkoscWykresu } from '../stan/widok.ts';
 
 export interface DaneWykresu {
@@ -17,6 +18,8 @@ export interface DaneWykresu {
   granicaMinus: Tablica | null;
   /** Skutek porównywany z nośnością, bez znaku, gdy norma zmniejsza go względem wykresu. Dotyczy ścinania przy podporze. */
   zredukowany: Tablica | null;
+  /** Nazwy z drugiej płaszczyzny. Bez nich obowiązuje `WIELKOSCI`. */
+  opis: OpisWielkosci;
 }
 
 export interface OpisWielkosci {
@@ -34,8 +37,22 @@ export interface OpisWielkosci {
 export const WIELKOSCI: Record<WielkoscWykresu, OpisWielkosci> = {
   M: { symbol: 'M', nazwa: 'Moment zginający', jednostka: 'kNm', format: 'moment', wDol: true, umowa: 'Dodatni, gdy rozciąga dół belki.', granica: 'nośność' },
   V: { symbol: 'V', nazwa: 'Siła poprzeczna', jednostka: 'kN', format: 'sila', wDol: false, umowa: 'Dodatnia, gdy pcha lewą część belki w górę.', granica: 'nośność' },
+  N: { symbol: 'N', nazwa: 'Siła podłużna', jednostka: 'kN', format: 'sila', wDol: false, umowa: 'Dodatnia, gdy rozciąga belkę.', granica: 'nośność' },
   T: { symbol: 'T', nazwa: 'Moment skręcający', jednostka: 'kNm', format: 'moment', wDol: false, umowa: 'Znaki jak dla siły poprzecznej.', granica: 'nośność' },
   ugiecie: { symbol: 'w', nazwa: 'Ugięcie', jednostka: 'mm', format: 'ugiecie', wDol: true, umowa: 'Dodatnie w dół.', granica: 'granica' },
+};
+
+/** W belce, która zgina się w dwóch płaszczyznach, moment pionowy sam nie rozstrzyga, więc granica dotyczy tylko obecnego kierunku. */
+const PRZY_KIERUNKU = 'nośność przy tym kierunku';
+
+/** Litery są z Eurokodu, takie same jak w Robocie i RFEM: M_y i V_z w pionie, M_z i V_y w bok. */
+const W_DWOCH_PLASZCZYZNACH: Record<Rzut, Partial<Record<WielkoscWykresu, Partial<OpisWielkosci>>>> = {
+  boku: { M: { symbol: 'M_y', granica: PRZY_KIERUNKU }, V: { symbol: 'V_z', granica: PRZY_KIERUNKU } },
+  gory: {
+    M: { symbol: 'M_z', umowa: 'Dodatni, gdy rozciąga przód belki.', granica: PRZY_KIERUNKU },
+    V: { symbol: 'V_y', umowa: 'Znaki jak dla siły w pionie, widziane z góry.', granica: 'nośność na samą siłę w bok' },
+    ugiecie: { symbol: 'w_y', nazwa: 'Ugięcie w bok', umowa: 'Dodatnie ku patrzącemu na belkę z boku.' },
+  },
 };
 
 /** Te same słowa co w przełączniku stanu w nagłówku strony. */
@@ -46,11 +63,39 @@ export const NAZWA_SKUTKU: Record<IdStanu, string> = {
   quasiStala: 'quasi-stałe',
 };
 
-export function daneWykresu(wielkosc: WielkoscWykresu, analiza: Analiza, stan: IdStanu): DaneWykresu {
+/** Wykresy tej belki od góry. Siła podłużna i skręcanie są tylko wtedy, gdy występują, a z góry widać też samo ugięcie w bok. */
+export function wielkosciWykresow(analiza: Analiza, stan: IdStanu, rzut: Rzut = 'boku'): WielkoscWykresu[] {
+  const { sgn, stany } = analiza;
+  const zgina = rzut === 'boku' || [sgn.bok?.Mmin, sgn.bok?.Mmax, sgn.bok?.Vmin, sgn.bok?.Vmax, stany[stan].sily.bok?.M].some((t) => t?.some((v) => Math.abs(v) >= 0.05));
+  return [...(zgina ? ['M', 'V'] as const : []), ...(maSilePodluzna(analiza) ? ['N'] as const : []), ...(skrecanieWystepuje(analiza, stan) ? ['T'] as const : []), 'ugiecie'];
+}
+
+/** Dane w drugiej płaszczyźnie: te same zasady co w pionie, inne tablice. */
+function daneWBok(wielkosc: 'M' | 'V' | 'ugiecie', analiza: Analiza, stan: IdStanu, opis: OpisWielkosci): DaneWykresu {
+  const { x, sgn: { bok: sgn }, nosnosciBok: R } = analiza;
+  const pola = analiza.stany[stan];
+  const zera = new Float64Array(x.length);
+  const obwiednia = stan === 'sgn' && wielkosc !== 'ugiecie';
+  const wspolne = { wielkosc, x, obwiednia, przesunieta: null, zredukowany: null, opis };
+  if (wielkosc === 'ugiecie') {
+    const linia = stan === 'sgn' ? null : granicaUgiecia(analiza);
+    const w = pola.bok?.ugiecie ?? zera;
+    return { ...wspolne, min: w, max: w, granicaPlus: linia, granicaMinus: linia };
+  }
+  const teraz = pola.sily.bok?.[wielkosc] ?? zera;
+  const [min, max] = obwiednia ? [sgn?.[`${wielkosc}min`] ?? zera, sgn?.[`${wielkosc}max`] ?? zera] : [teraz, teraz];
+  // Ścinanie w bok ma własną nośność, a jak łączy się ze ścinaniem w pionie, mówi dopiero wytężenie.
+  const granica = !R ? null : wielkosc === 'M' ? R.MRd : R.VRdc.map((c, i) => Math.max(c, Math.min(R.VRds[i]!, R.VRdmax[i]!)));
+  return { ...wspolne, min, max, granicaPlus: granica, granicaMinus: granica };
+}
+
+export function daneWykresu(wielkosc: WielkoscWykresu, analiza: Analiza, stan: IdStanu, rzut: Rzut = 'boku'): DaneWykresu {
   const { x, sgn, nosnosci, sgnPrzesunieta } = analiza;
   const { sily, ugiecie } = analiza.stany[stan];
   const obwiednia = stan === 'sgn' && wielkosc !== 'ugiecie';
-  const wspolne = { wielkosc, x, obwiednia, przesunieta: null, zredukowany: null };
+  const opis = maBok(analiza) ? { ...WIELKOSCI[wielkosc], ...W_DWOCH_PLASZCZYZNACH[rzut][wielkosc] } : WIELKOSCI[wielkosc];
+  if (rzut === 'gory' && (wielkosc === 'M' || wielkosc === 'V' || wielkosc === 'ugiecie')) return daneWBok(wielkosc, analiza, stan, opis);
+  const wspolne = { wielkosc, x, obwiednia, przesunieta: null, zredukowany: null, opis };
   switch (wielkosc) {
     case 'M':
       return {
@@ -66,6 +111,11 @@ export function daneWykresu(wielkosc: WielkoscWykresu, analiza: Analiza, stan: I
         ...wspolne, min: obwiednia ? sgn.Vmin : sily.V, max: obwiednia ? sgn.Vmax : sily.V,
         granicaPlus: nosnosci.VRd, granicaMinus: nosnosci.VRd, zredukowany: obwiednia ? analiza.VEdMiarodajne : null,
       };
+    case 'N': {
+      const zera = new Float64Array(x.length);
+      const teraz = sily.N ?? zera;
+      return { ...wspolne, min: obwiednia ? sgn.N?.min ?? zera : teraz, max: obwiednia ? sgn.N?.max ?? zera : teraz, granicaPlus: null, granicaMinus: null };
+    }
     case 'T':
       return {
         ...wspolne, min: obwiednia ? sgn.Tmin : sily.T, max: obwiednia ? sgn.Tmax : sily.T,

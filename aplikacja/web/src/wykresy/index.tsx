@@ -3,15 +3,15 @@ import { useMemo, useRef, useState } from 'react';
 import type { Analiza, Projekt } from '@strzemie/silnik';
 import { zJednostka } from '../format.ts';
 import { useOsX } from '../os-x.ts';
-import { useAnaliza } from '../stan/analiza.ts';
+import { useAnaliza, useRzut } from '../stan/analiza.ts';
 import { useProjekt } from '../stan/projekt.ts';
-import { useWidok, type WielkoscWykresu } from '../stan/widok.ts';
+import { useWidok } from '../stan/widok.ts';
 import { Przycisk } from '../ui/index.tsx';
 import { Kursor, useWskazywanie } from '../ui/kursor.tsx';
 import { miejscaCharakterystyczne } from './miejsca.ts';
 import { Os } from './Os.tsx';
 import { reakcjePodpor, stanReakcji } from './reakcje.ts';
-import { daneWykresu, najwiekszyBezwzglednie, NAZWA_SKUTKU, skrecanieWystepuje, wartosciW, WIELKOSCI, type DaneWykresu } from './serie.ts';
+import { daneWykresu, najwiekszyBezwzglednie, NAZWA_SKUTKU, wartosciW, wielkosciWykresow, type DaneWykresu } from './serie.ts';
 import { Tabela } from './Tabela.tsx';
 import { Wykres } from './Wykres.tsx';
 import { rozdzielWysokosc, WYS_OSI } from './wysokosci.ts';
@@ -29,14 +29,12 @@ function Zestaw({ projekt, analiza, miejsce }: { projekt: Projekt; analiza: Anal
   const os = useOsX();
   const stan = useWidok((s) => s.stan);
   const [tabela, ustawTabele] = useState(false);
-  const zT = skrecanieWystepuje(analiza, stan);
-  const dane = useMemo(
-    () => (['M', 'V', ...(zT ? ['T'] : []), 'ugiecie'] as WielkoscWykresu[]).map((w) => daneWykresu(w, analiza, stan)),
-    [analiza, stan, zT],
-  );
+  const rzut = useRzut();
+  const wielkosci = wielkosciWykresow(analiza, stan, rzut).join();
+  const dane = useMemo(() => wielkosciWykresow(analiza, stan, rzut).map((w) => daneWykresu(w, analiza, stan, rzut)), [analiza, stan, rzut]);
   const miejsca = useMemo(() => miejscaCharakterystyczne(projekt, dane), [projekt, dane]);
   const podpory = useMemo(() => projekt.belka.podpory.map((p) => p.x), [projekt.belka.podpory]);
-  const wysokosci = useMemo(() => rozdzielWysokosc(miejsce, dane.map((d) => d.wielkosc)), [miejsce, zT]);
+  const wysokosci = useMemo(() => rozdzielWysokosc(miejsce, dane.map((d) => d.wielkosc)), [miejsce, wielkosci]);
 
   // Przycisk leży na polu kursora, które przechwytuje wskaźnik i zabrałoby mu kliknięcie.
   const przelacznik = <Przycisk onPointerDown={(e) => e.stopPropagation()} onClick={() => ustawTabele(!tabela)}>{tabela ? 'Wykresy' : 'Tabela'}</Przycisk>;
@@ -55,7 +53,7 @@ function Zestaw({ projekt, analiza, miejsce }: { projekt: Projekt; analiza: Anal
       <PoleKursora dane={dane} miejsca={miejsca.map((m) => m.x)} maksimum={() => najwiekszyBezwzglednie(dane[0]!)}>
         {dane.map((d, i) => (
           <Wykres
-            key={d.wielkosc} dane={d} os={os} wysokosc={wysokosci[d.wielkosc]} podpory={podpory}
+            key={`${rzut}:${d.wielkosc}`} dane={d} os={os} wysokosc={wysokosci[d.wielkosc]} podpory={podpory}
             dodatek={i === 0 ? przelacznik : null}
           />
         ))}
@@ -80,7 +78,7 @@ function PoleKursora({ dane, miejsca, maksimum, children }: PropsPola) {
   const wskazywanie = useWskazywanie(os, obszar, miejsca, znacznik);
   const opis = (x: number) => [
     zJednostka(x, 'polozenie'),
-    ...dane.map((d) => `${WIELKOSCI[d.wielkosc].nazwa} ${zJednostka(wartosciW(d.x, d.max, x).prawa, WIELKOSCI[d.wielkosc].format)}`),
+    ...dane.map((d) => `${d.opis.nazwa} ${zJednostka(wartosciW(d.x, d.max, x).prawa, d.opis.format)}`),
   ].join(', ');
   return (
     <div ref={obszar} className={css.pole} {...wskazywanie}>

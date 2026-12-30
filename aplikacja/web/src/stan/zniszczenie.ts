@@ -135,6 +135,12 @@ export const daSieZbadac = (projekt: Projekt): boolean => {
   return w.ok && !w.analiza.sprawdzenia.some(podwazaReszte);
 };
 
+/** Próba zgina belkę tylko w pionie. Dla belki, która zgina się też w bok, jej wynik byłby zawyżony, więc na bryle nic z niego nie pokazujemy. */
+const tylkoWPionie = (projekt: Projekt): boolean => {
+  const w = analizaProjektu(projekt);
+  return w.ok && w.model.przestrzen === null;
+};
+
 /** Użytkownik puścił obciążenie albo zatwierdził liczbę. */
 function ustal(projekt: Projekt): void {
   const nowaBelka = useProjekt.getState().sesja !== sesja;
@@ -149,7 +155,7 @@ function ustal(projekt: Projekt): void {
     if (biezacy !== projekt || gest !== null) return;
     if (pierwszaOdpowiedz) {
       pierwszaOdpowiedz = false;
-      const mnoznik = daSieZbadac(projekt) ? (b.proba?.mnoznikGraniczny ?? null) : null;
+      const mnoznik = daSieZbadac(projekt) && tylkoWPionie(projekt) ? (b.proba?.mnoznikGraniczny ?? null) : null;
       niosla = mnoznik === null || mnoznik > 1;
       useZniszczenie.setState({ mnoznik, zbadana: b.proba && { projekt, proba: b.proba } });
       if (niosla) {
@@ -177,7 +183,7 @@ useProjekt.subscribe((s, przed) => {
   const { gest, projekt } = s;
   zapytajONosnosc(projekt, (mnoznik) => {
     // Podczas przeciągania odpowiedź dotyczy położenia sprzed kilku milisekund. To nadal lepsze niż wynik sprzed gestu.
-    if (useProjekt.getState().gest === gest) useZniszczenie.setState({ mnoznik: daSieZbadac(projekt) ? mnoznik : null });
+    if (useProjekt.getState().gest === gest) useZniszczenie.setState({ mnoznik: daSieZbadac(projekt) && tylkoWPionie(projekt) ? mnoznik : null });
   });
 });
 

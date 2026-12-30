@@ -84,9 +84,12 @@ export function danePrzyjete({ belka, srodowisko, materialy, zbrojenie, przekroj
     { nazwa: 'Podparcie belki z boku', wartosc: katowaZeStropem || belka.stezonaZBoku ? 'na całej długości' : 'tylko w podporach', podana: katowaZeStropem || belka.stezonaZBoku !== undefined },
     { nazwa: 'Ugięcie po wykonaniu ścianek', wartosc: przyrost === null ? 'bez ograniczenia, ścianek nie będzie' : `do L/${przyrost}`, podana: belka.przyrostGraniczny !== undefined },
     { nazwa: 'Strzałka odwrotna szalunku', wartosc: mm(belka.strzalkaOdwrotna ?? DOMYSLNE.strzalkaOdwrotna), podana: belka.strzalkaOdwrotna !== undefined },
+    ...(belka.obrot ? [{ nazwa: 'Obrót przekroju, belka na spadku', wartosc: `${zapis(belka.obrot, Number.isInteger(belka.obrot) ? 0 : 1)}°`, podana: true }] : []),
     ...podpory.flatMap((p): DanaPrzyjeta[] => [
       ...(Math.min(p.x, L - p.x) <= p.szerokosc / 2000
         ? [{ nazwa: `Pręty za licem podpory ${p.id}`, wartosc: mm(dlugoscZaLicem(p, zbrojenie.otulina)), podana: p.zakotwienie !== undefined }] : []),
+      ...(p.wBok ? [{ nazwa: `Podpora ${p.id} w bok`, wartosc: { przegubowa: 'przegubowa', utwierdzenie: 'utwierdzenie', wolna: 'nie trzyma' }[p.wBok], podana: true }] : []),
+      ...(p.wzdluz !== undefined ? [{ nazwa: `Podpora ${p.id} wzdłuż belki`, wartosc: p.wzdluz ? 'trzyma' : 'nie trzyma', podana: true }] : []),
       ...(p.rodzaj === 'przegubowa' && p.kotwa ? [{ nazwa: `Kotwa na podporze ${p.id}`, wartosc: zJednostka(p.kotwa, 'sila'), podana: true }] : []),
     ]),
   ];

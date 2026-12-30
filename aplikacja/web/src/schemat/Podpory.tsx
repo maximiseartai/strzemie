@@ -4,6 +4,7 @@ import type { Projekt } from '@strzemie/silnik';
 import { liczba, zJednostka } from '../format.ts';
 import type { OsX } from '../os-x.ts';
 import { useAnaliza } from '../stan/analiza.ts';
+import type { Rzut } from '../stan/kierunki.ts';
 import { useWidok } from '../stan/widok.ts';
 import { PISMO, szerokoscTekstu } from '../ui/etykiety.ts';
 import { reakcjePodpor, stanReakcji, type ReakcjaPodpory } from '../wykresy/reakcje.ts';
@@ -30,11 +31,13 @@ export function Podpory({ projekt, os, yGora, yDol, pole, zaznaczone, akcje, onZ
   const podpory = podporyOdLewej(projekt);
   // Belka potrzebuje jednej podpory nieprzesuwnej w poziomie. Jest nią utwierdzenie, a bez niego pierwszy przegub.
   const nieprzesuwna = podpory.find((p) => p.rodzaj === 'utwierdzenie') ?? podpory[0];
+  // Kto zaznaczył, która podpora trzyma belkę wzdłuż, ma to zobaczyć na rysunku.
+  const nieruchoma = (p: (typeof podpory)[number]) => p.wzdluz ?? p === nieprzesuwna;
   return podpory.map((p) => {
     const x = os.doPx(Math.min(p.x, os.L));
     const cel: Cel = { co: 'podpora', id: p.id };
     const { min, max } = zakresPolozenia(projekt, cel);
-    const rodzaj = p.rodzaj === 'utwierdzenie' ? 'utwierdzenie' : p === nieprzesuwna ? 'przegub' : 'przegub przesuwny';
+    const rodzaj = p.rodzaj === 'utwierdzenie' ? 'utwierdzenie' : nieruchoma(p) ? 'przegub' : 'przegub przesuwny';
     const strona = p.x <= 0 ? -1 : p.x >= os.L ? 1 : null;
     const polSzer = ((p.szerokosc / 2000) * (os.doPx(os.L) - os.doPx(0))) / os.L;
     return (
@@ -78,7 +81,7 @@ export function Podpory({ projekt, os, yGora, yDol, pole, zaznaczone, akcje, onZ
         ) : (
           <>
             <path className={css.symbol} d={`M${x} ${yDol + 1}L${x + 7} ${yDol + 11}H${x - 7}Z`} />
-            {p === nieprzesuwna
+            {nieruchoma(p)
               ? <path className={css.kreskowanie} d={kreskowanie(x - 9, x + 12, yDol + 12, 4)} />
               : <line className={css.sciana} x1={x - 9} x2={x + 9} y1={yDol + 14.5} y2={yDol + 14.5} />}
           </>
@@ -92,7 +95,7 @@ export function Podpory({ projekt, os, yGora, yDol, pole, zaznaczone, akcje, onZ
 }
 
 /** Od najpełniejszego napisu do najkrótszego. Stoi pierwszy, który się mieści. */
-function napisyReakcji({ podpora, zakres: r, przytrzymaj, odrywaSie }: ReakcjaPodpory, wskazana: boolean): string[] {
+function napisyReakcji({ podpora, zakres: r, przytrzymaj, odrywaSie }: ReakcjaPodpory, wskazana: boolean, rzut: Rzut): string[] {
   const zakresem = (min: number, max: number, w: 'sila' | 'moment') => (liczba(min, w) === liczba(max, w) ? zJednostka(max, w) : `${liczba(min, w)} do ${zJednostka(max, w)}`);
   if (wskazana) {
     const R = zakresem(r.Rmin, r.Rmax, 'sila');
@@ -105,15 +108,17 @@ function napisyReakcji({ podpora, zakres: r, przytrzymaj, odrywaSie }: ReakcjaPo
     const sila = zJednostka(Math.ceil(przytrzymaj * 10 - 1e-9) / 10, 'sila');
     return [`odrywa się, przytrzymaj ${sila}`, `przytrzymaj ${sila}`, `\u2212${sila}`];
   }
-  return [`do ${zJednostka(r.Rmax, 'sila')}`, zJednostka(r.Rmax, 'sila'), liczba(r.Rmax, 'sila')];
+  // W bok podpora trzyma belkę tak samo z obu stron, więc liczy się większa siła, bez znaku.
+  const naj = rzut === 'gory' ? Math.max(Math.abs(r.Rmin), Math.abs(r.Rmax)) : r.Rmax;
+  return [`do ${zJednostka(naj, 'sila')}`, zJednostka(naj, 'sila'), liczba(naj, 'sila')];
 }
 
 /** Największa siła, na którą trzeba zaprojektować podporę. Po wskazaniu także najmniejsza. */
-export function Reakcje({ projekt, os, yDol, wskazana }: { projekt: Projekt; os: OsX; yDol: number; wskazana: string | null }) {
+export function Reakcje({ projekt, os, yDol, wskazana, rzut }: { projekt: Projekt; os: OsX; yDol: number; wskazana: string | null; rzut: Rzut }) {
   const wynik = useAnaliza();
   const stan = useWidok((s) => s.stan);
   if (!wynik.ok) return null;
-  const reakcje = reakcjePodpor(projekt, wynik.analiza, stanReakcji(stan)).filter((r) => Number.isFinite(r.zakres.Rmax));
+  const reakcje = reakcjePodpor(projekt, wynik.analiza, stanReakcji(stan), rzut).filter((r) => Number.isFinite(r.zakres.Rmax));
   const x = reakcje.map((r) => os.doPx(r.podpora.x));
   const doLewej = (i: number) => x[i]! - (x[i - 1] ?? 0);
   const doPrawej = (i: number) => (x[i + 1] ?? os.szerokosc) - x[i]!;
@@ -127,7 +132,7 @@ export function Reakcje({ projekt, os, yDol, wskazana }: { projekt: Projekt; os:
     const razem = reakcje[sasiad] !== undefined && wPrawo[sasiad] !== prawo;
     const luka = prawo ? doPrawej(i) : doLewej(i);
     // Dwa podpisy w jednej luce dzielą ją na pół. Wskazany bierze całą, a drugi na ten czas znika.
-    const napisy = napisyReakcji(r, i === nrWskazanej);
+    const napisy = napisyReakcji(r, i === nrWskazanej, rzut);
     const szer = (t: string) => szerokoscTekstu(t, PISMO) + 8;
     const zLitera = (t: string) => szer(`${r.podpora.id} ${t}`);
     const miejsce = razem ? luka / 2 - 4 : luka - 14;
@@ -143,7 +148,7 @@ export function Reakcje({ projekt, os, yDol, wskazana }: { projekt: Projekt; os:
     const [y0, y1] = wGore ? [yDol + 33, yDol + 18] : [yDol + 18, yDol + 33];
     return (
       <g key={r.podpora.id} className={css.reakcja} data-zle={r.odrywaSie || undefined}>
-        {r.odrywaSie || r.zakres.Rmax >= 0.05 ? (
+        {r.odrywaSie || r.zakres.Rmax >= 0.05 || (rzut === 'gory' && r.zakres.Rmin <= -0.05) ? (
           <>
             <line x1={xs} x2={xs} y1={y0} y2={y1 + (wGore ? 5 : -5)} />
             <path d={grot(xs, y1, 0, wGore ? -1 : 1, 7)} />

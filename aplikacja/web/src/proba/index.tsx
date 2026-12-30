@@ -72,6 +72,8 @@ function Stanowisko({ model, pokaz, materialy, onMaterialy }: Zbadana & { materi
   const zdarzenia = useMemo(() => zdarzeniaProby(proba), [proba]);
   const rysy = useMemo(() => rysyBelki(model, proba.rysy, proba.kroki.at(-1)!.pola.sily), [model, proba]);
   const podloga = Math.max(wysokoscPodpor(model), domyslnaPodloga(model, proba));
+  // Belkę, która ucieka też w bok, próba bada tak, jakby trzymał ją strop. Silnik mówi, co z tego wynika.
+  const zastrzezenie = model.przestrzen === null ? undefined : proba.uwagi.find((u) => u.poziom === 'ostrzezenie' && u.pole.startsWith('przekroj'));
   const idz = (mnoznik: number) => pokaz.ustaw(pokaz.chwilaObciazenia(mnoznik / mGr));
   // Zniszczenie oglądamy od chwili pęknięcia, a wcześniejsze zdarzenia tuż po tym, jak zaszły.
   const przejdz = (z: Zdarzenie) => (z.mnoznik >= mGr ? pokaz.ustaw(0) : idz(z.mnoznik * 1.002));
@@ -98,6 +100,7 @@ function Stanowisko({ model, pokaz, materialy, onMaterialy }: Zbadana & { materi
         />
       </div>
       <section ref={ref} className={css.wykresy} aria-label="Krzywe z próby">
+        {zastrzezenie ? <p>{zastrzezenie.tresc}</p> : null}
         <div className={css.rzad}>
           <Krzywa
             tytul="Obciążenie i ugięcie" szerokosc={szerokoscWykresu(szerokosc, wiecej)} wysokosc={WYSOKOSC_WYKRESU}

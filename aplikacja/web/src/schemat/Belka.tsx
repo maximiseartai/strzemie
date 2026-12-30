@@ -1,7 +1,8 @@
-/** Beton, pręty i strzemiona widziane z boku, w skali długości. Nie zależy od obciążeń, więc przeciąganie siły go nie przerysowuje. */
+/** Beton, pręty i strzemiona widziane z boku albo z góry, w skali długości. Nie zależy od obciążeń, więc przeciąganie siły go nie przerysowuje. */
 import { memo, useMemo } from 'react';
-import { rozmiescPrety, type Projekt } from '@strzemie/silnik';
+import { geometriaPrzekroju, rozmiescPrety, type Projekt } from '@strzemie/silnik';
 import type { OsX } from '../os-x.ts';
+import type { Rzut } from '../stan/kierunki.ts';
 import css from './schemat.module.css';
 
 interface PropsBelki {
@@ -12,20 +13,29 @@ interface PropsBelki {
   yGora: number;
   yDol: number;
   zaznaczone: string | null;
+  rzut: Rzut;
 }
 
-export const Belka = memo(function Belka({ przekroj, zbrojenie, projekt, os, yGora, yDol, zaznaczone }: PropsBelki) {
-  const skalaY = (yDol - yGora) / przekroj.h;
-  const y = (mm: number) => yDol - mm * skalaY;
+export const Belka = memo(function Belka({ przekroj, zbrojenie, projekt, os, yGora, yDol, zaznaczone, rzut }: PropsBelki) {
+  const { szerokoscCalkowita: { od: zOd, do: zDo }, srodniki } = useMemo(() => geometriaPrzekroju(przekroj), [przekroj]);
+  // Z góry bliższa patrzącemu strona belki jest na dole ekranu.
+  const zGory = rzut === 'gory';
+  const skalaY = (yDol - yGora) / (zGory ? zDo - zOd : przekroj.h);
+  const y = (mm: number) => (zGory ? yGora + (mm - zOd) * skalaY : yDol - mm * skalaY);
   const [lewy, prawy] = [os.doPx(0), os.doPx(os.L)];
 
   const prety = useMemo(() => {
     const miejsca = rozmiescPrety(projekt);
     return zbrojenie.prety.map((g, i) => ({
-      id: g.id, odX: g.odX, doX: Math.min(g.doX, os.L), srednica: g.srednica, poziomy: [...new Set(miejsca[i]!.map((p) => p.y))],
+      id: g.id, odX: g.odX, doX: Math.min(g.doX, os.L), srednica: g.srednica, poziomy: [...new Set(miejsca[i]!.map((p) => (zGory ? Math.round(p.z) : p.y)))],
     }));
     // Rozmieszczenie zależy tylko od przekroju, zbrojenia i kruszywa.
-  }, [przekroj, zbrojenie, projekt.materialy.kruszywo, os.L]);
+  }, [przekroj, zbrojenie, projekt.materialy.kruszywo, os.L, zGory]);
+
+  // Z góry strzemię to kreska przez środnik, a półka wystaje poza nią.
+  const [strzemieOd, strzemieDo] = zGory
+    ? [Math.max(...srodniki.map((q) => q.z + q.b / 2)) - zbrojenie.otulina, Math.min(...srodniki.map((q) => q.z - q.b / 2)) + zbrojenie.otulina]
+    : [przekroj.h - zbrojenie.otulina, zbrojenie.otulina];
 
   const strzemiona = zbrojenie.strzemiona.map((s) => {
     const dl = Math.min(s.doX, os.L) - s.odX;
@@ -34,12 +44,12 @@ export const Belka = memo(function Belka({ przekroj, zbrojenie, projekt, os, yGo
     const start = s.odX + (dl - ile * krok) / 2;
     let d = '';
     for (let i = 0; i <= ile; i++) {
-      d += `M${os.doPx(start + i * krok).toFixed(1)} ${y(przekroj.h - zbrojenie.otulina).toFixed(1)}V${y(zbrojenie.otulina).toFixed(1)}`;
+      d += `M${os.doPx(start + i * krok).toFixed(1)} ${y(strzemieOd).toFixed(1)}V${y(strzemieDo).toFixed(1)}`;
     }
     return { id: s.id, d, grubosc: Math.max(s.srednica * skalaY, 0.9) };
   });
 
-  const yPolki = przekroj.ksztalt === 'teowy' ? (przekroj.polka === 'gora' ? y(przekroj.h - przekroj.hf) : y(przekroj.hf)) : null;
+  const yPolki = !zGory && przekroj.ksztalt === 'teowy' ? (przekroj.polka === 'gora' ? y(przekroj.h - przekroj.hf) : y(przekroj.hf)) : null;
 
   return (
     <g>
@@ -58,5 +68,5 @@ export const Belka = memo(function Belka({ przekroj, zbrojenie, projekt, os, yGo
     </g>
   );
 }, (a, b) =>
-  a.os === b.os && a.przekroj === b.przekroj && a.zbrojenie === b.zbrojenie && a.zaznaczone === b.zaznaczone
+  a.os === b.os && a.rzut === b.rzut && a.przekroj === b.przekroj && a.zbrojenie === b.zbrojenie && a.zaznaczone === b.zaznaczone
   && a.yGora === b.yGora && a.yDol === b.yDol && a.projekt.materialy === b.projekt.materialy);

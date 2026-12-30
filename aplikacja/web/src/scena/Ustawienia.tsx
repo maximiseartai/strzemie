@@ -1,7 +1,9 @@
 /** Jedyna kontrolka na bryle: co znaczą kolory, jak powiększone jest ugięcie i skąd patrzymy. */
+import { memo } from 'react';
 import { Menu } from '@base-ui/react/menu';
 import { Check, ChevronDown } from 'lucide-react';
 import { useWidok, type IdMapy } from '../stan/widok.ts';
+import type { WielkoscNaBelce } from './wykres.ts';
 import { stopnie } from '../przekroj/obrot.ts';
 import { NAKLADKA, Przycisk } from '../ui/index.tsx';
 import { WIDOKI_KAMERY, type IdWidoku } from './kadr.ts';
@@ -12,8 +14,12 @@ const MAPY: Record<IdMapy, string> = {
   wytezenie: 'Wytężenie', ugiecie: 'Ugięcie', betonNaprezenia: 'Naprężenia w betonie', stalNaprezenia: 'Naprężenia w stali', rysy: 'Rysy', temperatura: 'Temperatura', brak: 'Bez kolorów',
 };
 
+const WYKRESY: readonly { id: WielkoscNaBelce; nazwa: string }[] = [{ id: 'M', nazwa: 'Moment na belce' }, { id: 'V', nazwa: 'Siła poprzeczna na belce' }];
+
 interface Props {
   mapa: IdMapy;
+  /** Wykres, który teraz widać na bryle. */
+  wykres: WielkoscNaBelce | null;
   /** Ile razy powiększone jest teraz ugięcie. */
   skala: number;
   /** Największe skręcenie, stopnie, i jego powiększenie. null = nic belki nie skręca. */
@@ -23,7 +29,8 @@ interface Props {
   ustawKamere: (widok: IdWidoku) => void;
 }
 
-export function Ustawienia({ mapa, skala, skrecenie, powiekszone, onPowiekszone, ustawKamere }: Props) {
+/** Przy przeciąganiu bryła rysuje się co klatkę, a ta kontrolka prawie nigdy się nie zmienia, więc na ten czas ma stać. */
+export const Ustawienia = memo(function Ustawienia({ mapa, wykres, skala, skrecenie, powiekszone, onPowiekszone, ustawKamere }: Props) {
   const ugiecie = mnoznikSlownie(skala);
   return (
     <Menu.Root>
@@ -36,7 +43,7 @@ export function Ustawienia({ mapa, skala, skrecenie, powiekszone, onPowiekszone,
         <ChevronDown size={16} aria-hidden />
       </Menu.Trigger>
       <Menu.Portal>
-        <Menu.Positioner className={NAKLADKA.warstwa} side="top" align="start" sideOffset={6}>
+        <Menu.Positioner positionMethod="fixed" className={NAKLADKA.warstwa} side="top" align="start" sideOffset={6}>
           <Menu.Popup className={NAKLADKA.menu}>
             <Menu.RadioGroup value={mapa} onValueChange={(m: IdMapy) => useWidok.setState({ mapa: m })} aria-label="Kolory na belce">
               {/* Temperatura ma suwak minut w panelu przekroju, więc włącza się ją tam. */}
@@ -48,6 +55,18 @@ export function Ustawienia({ mapa, skala, skrecenie, powiekszone, onPowiekszone,
               ))}
             </Menu.RadioGroup>
             <Menu.Separator className={NAKLADKA.przerwa} />
+            {/* Oba naraz zlałyby się w jeden, więc włączenie jednego gasi drugi. */}
+            {mapa === 'temperatura' ? null : (
+              <>
+                {WYKRESY.map((w) => (
+                  <Menu.CheckboxItem key={w.id} checked={wykres === w.id} onCheckedChange={(tak) => useWidok.setState({ wykresNaBelce: tak ? w.id : null })} className={NAKLADKA.pozycja}>
+                    <span className={NAKLADKA.ptaszek}><Menu.CheckboxItemIndicator><Check size={16} aria-hidden /></Menu.CheckboxItemIndicator></span>
+                    {w.nazwa}
+                  </Menu.CheckboxItem>
+                ))}
+                <Menu.Separator className={NAKLADKA.przerwa} />
+              </>
+            )}
             {/* W pożarze belka jest na obrazie prosta, bo ugięcia w ogniu program nie liczy. */}
             {mapa === 'temperatura' ? null : (
               <>
@@ -66,4 +85,5 @@ export function Ustawienia({ mapa, skala, skrecenie, powiekszone, onPowiekszone,
       </Menu.Portal>
     </Menu.Root>
   );
-}
+}, (a, b) => a.mapa === b.mapa && a.wykres === b.wykres && a.skala === b.skala && a.powiekszone === b.powiekszone && a.onPowiekszone === b.onPowiekszone
+  && a.ustawKamere === b.ustawKamere && a.skrecenie?.kat === b.skrecenie?.kat && a.skrecenie?.skala === b.skrecenie?.skala);

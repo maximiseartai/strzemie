@@ -3,7 +3,8 @@ import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, 
 import type { Projekt } from '@strzemie/silnik';
 import { zJednostka } from '../format.ts';
 import { useOsX } from '../os-x.ts';
-import { analizaProjektu } from '../stan/analiza.ts';
+import { analizaProjektu, useRzut } from '../stan/analiza.ts';
+import { rzutBelki, wRzucie, type Rzut } from '../stan/kierunki.ts';
 import { useProjekt, zakonczGest, zmienProjekt } from '../stan/projekt.ts';
 import { otworzElement, otworzPrzekroj, useWidok, wskazX, zaznacz } from '../stan/widok.ts';
 import { Kursor, miejsceKursora, useWskazywanie, useWysokieOkno, useZapytanie } from '../ui/kursor.tsx';
@@ -28,16 +29,26 @@ function xKursora(): number {
   return Math.min(x ?? xPrzypiety ?? (wynik.ok ? wynik.analiza.zapas.x : projekt.belka.dlugosc / 2), projekt.belka.dlugosc);
 }
 
-const najwiekszyMoment = (): number | null => {
+const najwiekszyMoment = (rzut: Rzut) => (): number | null => {
   const wynik = analizaProjektu(useProjekt.getState().projekt);
   if (!wynik.ok) return null;
-  const { M } = wynik.analiza.stany[useWidok.getState().stan].sily;
+  const { sily } = wynik.analiza.stany[useWidok.getState().stan];
+  const M = (rzut === 'gory' ? sily.bok?.M : null) ?? sily.M;
   return wynik.analiza.x[M.reduce((naj, v, i) => (Math.abs(v) > Math.abs(M[naj]!) ? i : naj), 0)]!;
 };
 
 export default function Schemat() {
   const os = useOsX();
   const projekt = useProjekt((s) => s.projekt);
+  const rzut = useRzut();
+  /** Belka widziana z tej strony. Rysunek bierze ją, a zmiany trafiają zawsze do prawdziwej. */
+  const widziana = useMemo(() => rzutBelki(projekt, rzut), [projekt, rzut]);
+  /** Liczba na ekranie to składowa, więc wpisana zmienia całą siłę w tej samej proporcji. */
+  const calaWartosc = useCallback((p: Projekt, id: string, v: number) => {
+    const o = p.obciazenia.find((q) => q.id === id);
+    const czesc = o ? wRzucie(o, p, rzut).czesc : 1;
+    return czesc === 0 ? v : v / czesc;
+  }, [rzut]);
   const zaznaczenie = useWidok((s) => s.zaznaczenie);
   const wysokie = useWysokieOkno();
   const dotykowy = useZapytanie('(pointer: coarse)');
@@ -47,19 +58,19 @@ export default function Schemat() {
   const [edycja, ustawEdycje] = useState<AdresWartosci | null>(null);
   const [doFokusu, ustawDoFokusu] = useState<string | null>(null);
   const [wskazanaPodpora, wskazPodpore] = useState<string | null>(null);
-  const { ruch, chwyc, trwa, naSvg } = useGesty(os, svg);
+  const { ruch, chwyc, trwa, naSvg } = useGesty(os, svg, rzut);
 
   const aktywne = useMemo((): Aktywne | null => {
     if (ruch?.rodzaj === 'wartosc') return { ...ruch.adres, dopisek: '' };
     if (ruch?.rodzaj !== 'polozenie' || ruch.cel.co !== 'obciazenie') return null;
     const { cel } = ruch;
-    const o = projekt.obciazenia.find((v) => v.id === cel.id);
+    const o = widziana.obciazenia.find((v) => v.id === cel.id);
     if (!o) return null;
     const jedna = !('x1' in o) || wartosc(o, 'poczatek') === wartosc(o, 'koniec');
     const magnes = ruch.magnes ? `, ${ruch.magnes.opis}` : '';
     return { id: o.id, ktora: jedna ? 'cala' : cel.czesc === 'koniec' ? 'koniec' : 'poczatek', dopisek: opisPolozenia(o, cel) + magnes };
-  }, [ruch, projekt]);
-  const uklad = useMemo(() => policzUklad(projekt, os, wysokie, aktywne), [projekt, os, wysokie, aktywne]);
+  }, [ruch, widziana]);
+  const uklad = useMemo(() => policzUklad(widziana, os, wysokie, aktywne, rzut), [widziana, os, wysokie, aktywne, rzut]);
   const miejscaKursora = useMemo(() => magnesy(projekt, null).map((m) => m.x), [projekt]);
   const wskazywanie = useWskazywanie(os, svg, miejscaKursora, znacznik, otworzPrzekroj);
 
@@ -71,11 +82,11 @@ export default function Schemat() {
   }, [doFokusu]);
 
   const dodaj = useCallback((x: number) => {
-    const { projekt: nowy, id } = dodajSile(useProjekt.getState().projekt, x);
+    const { projekt: nowy, id } = dodajSile(useProjekt.getState().projekt, x, rzut);
     if (nowy.obciazenia.length > 40) return;
     zmienProjekt(() => nowy);
     ustawDoFokusu(`${id}:calosc`);
-  }, []);
+  }, [rzut]);
 
   const usun = (zmiana: (p: Projekt) => Projekt) => {
     zmienProjekt(zmiana);
@@ -108,8 +119,8 @@ export default function Schemat() {
     klawiszWartosci(e, adres) {
       const krok = e.shiftKey ? 10 : e.altKey ? 0.1 : 1;
       const zmien = (d: number) => zmienProjekt((p) => {
-        const o = p.obciazenia.find((v) => v.id === adres.id);
-        return o ? ustawWartosc(p, adres.id, adres.ktora, wartosc(o, adres.ktora) + d) : p;
+        const o = rzutBelki(p, rzut).obciazenia.find((v) => v.id === adres.id);
+        return o ? ustawWartosc(p, adres.id, adres.ktora, calaWartosc(p, adres.id, wartosc(o, adres.ktora) + d)) : p;
       }, 'klawisze');
       if (e.key === 'ArrowUp') zmien(krok);
       else if (e.key === 'ArrowDown') zmien(-krok);
@@ -123,9 +134,9 @@ export default function Schemat() {
 
   const zaznaczoneId = zaznaczenie?.id ?? null;
   const zaznaczoneObciazenie = zaznaczenie?.rodzaj === 'obciazenie' ? zaznaczenie.id : null;
-  const wspolne = { projekt, os, uklad, zaznaczone: zaznaczoneObciazenie, edycja, akcje };
+  const wspolne = { projekt: widziana, os, uklad, zaznaczone: zaznaczoneObciazenie, edycja, akcje };
   const edytowane = edycja && {
-    o: projekt.obciazenia.find((o) => o.id === edycja.id),
+    o: widziana.obciazenia.find((o) => o.id === edycja.id),
     podpis: uklad.podpisy.find((p) => p.id === edycja.id && p.ktora === edycja.ktora) ?? uklad.podpisy.find((p) => p.id === edycja.id),
   };
   const wymiary = ruch?.rodzaj === 'polozenie' ? punktyWymiarowania(projekt, ruch.cel) : null;
@@ -174,13 +185,13 @@ export default function Schemat() {
           }}
         />
         <g pointerEvents="none">
-          <Belka przekroj={projekt.przekroj} zbrojenie={projekt.zbrojenie} projekt={projekt} os={os} yGora={yGora} yDol={yDol} zaznaczone={zaznaczoneId} />
-          <Reakcje projekt={projekt} os={os} yDol={yDol} wskazana={wskazanaPodpora ?? (zaznaczenie?.rodzaj === 'podpora' ? zaznaczenie.id : null)} />
+          <Belka przekroj={projekt.przekroj} zbrojenie={projekt.zbrojenie} projekt={projekt} os={os} yGora={yGora} yDol={yDol} zaznaczone={zaznaczoneId} rzut={rzut} />
+          <Reakcje projekt={projekt} rzut={rzut} os={os} yDol={yDol} wskazana={wskazanaPodpora ?? (zaznaczenie?.rodzaj === 'podpora' ? zaznaczenie.id : null)} />
           {celRuchu === null ? null : (
             <line className={css.prowadnica} x1={os.doPx(celRuchu)} x2={os.doPx(celRuchu)} y1={yGora} y2={yDol + 14} data-magnes={(ruch?.rodzaj === 'polozenie' && ruch.magnes !== null) || undefined} />
           )}
           <LiniePodpisow podpisy={uklad.podpisy} />
-          {projekt.obciazenia.length ? null : (
+          {widziana.obciazenia.length ? null : (
             <text className={css.zacheta} x={(os.doPx(0) + os.doPx(os.L)) / 2} y={yGora / 2 + 6} textAnchor="middle">
               {dotykowy ? 'Dotknij' : 'Kliknij'} nad belką, żeby dodać siłę
             </text>
@@ -194,16 +205,16 @@ export default function Schemat() {
           onZaznacz={(id) => zaznacz({ rodzaj: 'strzemiona', id })}
         />
         <Podpory
-          projekt={projekt} os={os} yGora={yGora} yDol={yDol} pole={dotykowy ? 44 : 28} akcje={akcje}
+          projekt={widziana} os={os} yGora={yGora} yDol={yDol} pole={dotykowy ? 44 : 28} akcje={akcje}
           zaznaczone={zaznaczenie?.rodzaj === 'podpora' ? zaznaczenie.id : null}
           onZaznacz={(id) => zaznacz({ rodzaj: 'podpora', id })} onOtworz={(id) => otworzElement({ rodzaj: 'podpora', id })} onWskaz={wskazPodpore}
         />
         {wymiary ? <g pointerEvents="none"><Wymiary punkty={wymiary} os={os} y={yDol + 9} /></g> : null}
       </svg>
-      {ruch ? null : <Kursor os={os} znacznik={znacznik} opis={(x) => zJednostka(x, 'polozenie')} maksimum={najwiekszyMoment} />}
+      {ruch ? null : <Kursor os={os} znacznik={znacznik} opis={(x) => zJednostka(x, 'polozenie')} maksimum={najwiekszyMoment(rzut)} />}
       {edycja && edytowane?.o && edytowane.podpis ? (
         <PoleWartosci
-          key={`${edycja.id}:${edycja.ktora}`} o={edytowane.o} adres={edycja} podpis={edytowane.podpis} szerokosc={os.szerokosc}
+          key={`${edycja.id}:${edycja.ktora}`} o={edytowane.o} adres={edycja} podpis={edytowane.podpis} szerokosc={os.szerokosc} calosc={calaWartosc}
           onKoniec={(oddajFokus) => {
             ustawEdycje(null);
             if (oddajFokus) ustawDoFokusu(`${edycja.id}:${edycja.ktora}:wartosc`);

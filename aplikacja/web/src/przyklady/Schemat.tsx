@@ -1,5 +1,5 @@
 /** Nieruchomy rysunek belki z podporami i obciążeniami. Galeria pokazuje go bez podpisów, notka z podpisami, wymiarami i zbrojeniem. */
-import { rozmiescPrety, type Obciazenie, type Projekt } from '@strzemie/silnik';
+import { geometriaPrzekroju, rozmiescPrety, type Obciazenie, type Projekt } from '@strzemie/silnik';
 import { liczba, zJednostka } from '../format.ts';
 import { utworzOsX, type OsX } from '../os-x.ts';
 import { PISMO, szerokoscTekstu } from '../ui/etykiety.ts';
@@ -15,9 +15,16 @@ interface Props {
   szerokosc: number;
   /** Tekst przy obciążeniu. Bez niego powstaje sam rysunek, bez wymiarów i zbrojenia. */
   podpis?: (o: Obciazenie) => string;
+  /** Obciążenia prostopadłe do rysunku. Rysuje się je jak na tablicy: kółko z kropką to grot, który idzie ku patrzącemu, a z krzyżykiem ogon, który idzie od niego. */
+  prostopadle?: readonly Obciazenie[];
+  /** Belka widziana z góry. Projekt ma już wtedy obciążenia i podpory z tej płaszczyzny. */
+  zGory?: boolean;
 }
 
-export function Schemat({ projekt, szerokosc, podpis }: Props) {
+/** Czy obciążenie działa wzdłuż belki. */
+const wzdluz = (o: Obciazenie): boolean => 'pochylenie' in o && Math.abs(o.pochylenie ?? 0) > 45;
+
+export function Schemat({ projekt, szerokosc, podpis, prostopadle = [], zGory = false }: Props) {
   const { belka: { dlugosc: L, podpory }, obciazenia } = projekt;
   const margines = podpis ? 26 : 18;
   const os = osSymetryczna(L, szerokosc, margines);
@@ -49,7 +56,8 @@ export function Schemat({ projekt, szerokosc, podpis }: Props) {
 
   const pxNaMetr = os.doPx(1) - os.doPx(0);
   const [hMin, hMax] = podpis ? [34, 60] : [12, 24];
-  const h = Math.min(Math.max((projekt.przekroj.h / 1000) * pxNaMetr, hMin), hMax);
+  const { od: zOd, do: zDo } = geometriaPrzekroju(projekt.przekroj).szerokoscCalkowita;
+  const h = Math.min(Math.max(((zGory ? zDo - zOd : projekt.przekroj.h) / 1000) * pxNaMetr, hMin), hMax);
   const yOgon = ileWierszy * RZAD + 2;
   const yGora = yOgon + (punktowe.some((o) => o.rodzaj !== 'temperatura') ? (podpis ? 20 : 12) : 0) + ileTorow * tor + 2;
   const yDol = yGora + h;
@@ -62,7 +70,13 @@ export function Schemat({ projekt, szerokosc, podpis }: Props) {
         <Pasmo key={o.id} o={o} x1={x1} x2={x2} y={yGora - tory[i]! * tor - 1} tor={tor} maxQ={maxQ} podpis={{ od: srodek - szer / 2, do: srodek + szer / 2 }} />
       ))}
       <rect className={css.belka} x={os.doPx(0)} y={yGora} width={os.doPx(L) - os.doPx(0)} height={h} />
-      {podpis ? <Zbrojenie projekt={projekt} os={os} yGora={yGora} h={h} /> : null}
+      {podpis && !zGory ? <Zbrojenie projekt={projekt} os={os} yGora={yGora} h={h} /> : null}
+      {prostopadle.flatMap((o) => groty(o, os).map((x) => ({ x, od: o.rodzaj === 'liniowe' ? o.q1 + o.q2 < 0 : o.rodzaj === 'sila' && o.P < 0 }))).map(({ x, od }, i) => (
+        <g key={i}>
+          <circle className={css.grot} cx={x} cy={yGora + h / 2} r={3.5} />
+          {od ? <path className={css.grot} d={`M${n(x - 2.5)} ${n(yGora + h / 2 - 2.5)}l5 5m0 -5l-5 5`} /> : <circle className={css.kropka} cx={x} cy={yGora + h / 2} r={1} />}
+        </g>
+      ))}
       {punktowe.map((o) => <Sila key={o.id} o={o} os={os} yOgon={yOgon} yGora={yGora} h={h} />)}
       {podpory.map((p) => (
         <Podpora key={p.id} x={os.doPx(p.x)} yGora={yGora} yDol={yDol} strona={p.rodzaj === 'przegubowa' ? null : p.x <= 0 ? -1 : p.x >= L ? 1 : 0} />
@@ -76,6 +90,16 @@ export function Schemat({ projekt, szerokosc, podpis }: Props) {
       {podpis ? <Wymiary projekt={projekt} os={os} yDol={yDol} /> : null}
     </svg>
   );
+}
+
+/** Miejsca grotów na belce, px. */
+function groty(o: Obciazenie, os: OsX): number[] {
+  if (o.rodzaj === 'pojazd') return o.osie.map((s) => os.doPx(o.x + s.dx));
+  if (o.rodzaj === 'sila') return [os.doPx(o.x)];
+  if (o.rodzaj !== 'liniowe') return [];
+  const [a, b] = [os.doPx(o.x1), os.doPx(o.x2)];
+  const ile = Math.max(Math.round((b - a) / 20), 1);
+  return Array.from({ length: ile }, (_, i) => a + ((b - a) * (i + 0.5)) / ile);
 }
 
 /** `utworzOsX` zostawia miejsce na podpisy osi pionowej. Tu ich nie ma, więc oś jest dłuższa, a rysunek przesunięty. */
@@ -133,7 +157,9 @@ function Pasmo({ o, x1, x2, y, tor, maxQ, podpis }: { o: Rozlozone; x1: number; 
     const x = x1 + (x2 - x1) * t;
     const h = h1 + (h2 - h1) * t;
     if (Math.abs(h) < 5 || (x > podpis.od && x < podpis.do)) continue;
-    znaki += o.rodzaj === 'liniowe'
+    znaki += wzdluz(o)
+      ? i === ile ? '' : poziomaStrzalka(x + 1, x + (x2 - x1) / ile - 3, y - Math.abs(h) / 2, 2.5, (('pochylenie' in o && o.pochylenie) || 0) * h)
+      : o.rodzaj === 'liniowe'
       ? h > 0 ? strzalka(x, y - h, y, 2.5) : strzalka(x, y, y + h, 2.5)
       : i === ile ? '' : petla(x + (x2 - x1) / ile / 2, y - Math.abs(h) / 2, 3, Math.abs(h) / 2 - 1, Math.sign(h));
   }
@@ -150,6 +176,7 @@ function Pasmo({ o, x1, x2, y, tor, maxQ, podpis }: { o: Rozlozone; x1: number; 
 function Sila({ o, os, yOgon, yGora, h }: { o: Punktowe; os: OsX; yOgon: number; yGora: number; h: number }) {
   switch (o.rodzaj) {
     case 'sila':
+      if (wzdluz(o)) return <path className={css.sila} d={poziomaStrzalka(os.doPx(o.x) - (o.x > 0 ? 36 : 0), os.doPx(o.x) + (o.x > 0 ? 0 : 36), yGora + h / 2, 4, (o.pochylenie ?? 0) * o.P)} />;
       return <path className={css.sila} d={o.P < 0 ? strzalka(os.doPx(o.x), yGora - 1, yOgon, 4) : strzalka(os.doPx(o.x), yOgon, yGora - 1, 4)} />;
     case 'pojazd':
       return <path className={css.sila} d={o.osie.map((s) => strzalka(os.doPx(o.x + s.dx), yOgon, yGora - 1, 4)).join('')} />;
@@ -226,6 +253,13 @@ const n = (v: number): string => String(Math.round(v * 10) / 10);
 function strzalka(x: number, od: number, doo: number, grot: number): string {
   const k = Math.sign(od - doo) * grot * 1.4;
   return `M${n(x)} ${n(od)}V${n(doo)}M${n(x - grot)} ${n(doo + k)}L${n(x)} ${n(doo)}L${n(x + grot)} ${n(doo + k)}`;
+}
+
+/** Strzałka wzdłuż belki. Znak mówi, w którą stronę. */
+function poziomaStrzalka(od: number, doo: number, y: number, grot: number, znak: number): string {
+  const [a, b] = znak < 0 ? [doo, od] : [od, doo];
+  const k = Math.sign(a - b) * grot * 1.4;
+  return `M${n(a)} ${n(y)}H${n(b)}M${n(b + k)} ${n(y - grot)}L${n(b)} ${n(y)}L${n(b + k)} ${n(y + grot)}`;
 }
 
 /** Trzy czwarte elipsy z grotem na dole. Dodatni znak obraca zgodnie z ruchem wskazówek zegara. */

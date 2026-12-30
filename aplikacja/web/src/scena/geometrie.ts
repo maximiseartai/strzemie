@@ -204,6 +204,8 @@ export interface PasObciazenia {
   /** Wysokość bryły obciążenia na początku i na końcu, m. */
   h1: number;
   h2: number;
+  /** W którą stronę pasmo rośnie. Zwykle prosto w górę. */
+  ku: Vector3;
 }
 
 /** Półprzezroczyste ściany nad belką w miejscu obciążeń rozłożonych. `aPas`: numer elementu, 0 na dole i 1 na górze. */
@@ -216,9 +218,49 @@ export function geometriaPasow(pasy: readonly PasObciazenia[]): BufferGeometry {
       const u = k / N;
       const x = p.x1 + (p.x2 - p.x1) * u;
       const w = s.wierzcholek([x, p.y, p.z], [0, 0, 1], p.element, 0);
-      s.wierzcholek([x, p.y + Math.abs(p.h1 + (p.h2 - p.h1) * u), p.z], [0, 0, 1], p.element, 1);
+      const h = Math.abs(p.h1 + (p.h2 - p.h1) * u);
+      s.wierzcholek([x + h * p.ku.x, p.y + h * p.ku.y, p.z + h * p.ku.z], [0, 0, 1], p.element, 1);
       if (k > 0) s.czworokat(w - 2, w, w + 1, w - 1);
     }
   }
   return s.geometria();
+}
+
+const PODZIAL_WYKRESU = 256;
+/** Tyle kresek ma wykres na tablicy: dość, żeby czytać wysokość, i za mało, żeby zlały się w plamę. */
+const KRESKI_WYKRESU = 48;
+/** Grubość na ekranie, px. Po niej shader odróżnia kreskę od linii. */
+const GRUBOSC = { kreska: 1, podstawa: 1.5, linia: 2.5 } as const;
+
+/** Wykres na bryle w obu płaszczyznach. Niesie same miejsca wzdłuż belki, a wysokość bierze shader z tablicy pól. */
+export function geometriaWykresu(L: number, wBok: boolean): { wypelnienie: BufferGeometry; linie: BufferGeometry } {
+  const [pola, linie] = [siatka('aWykres', 4), siatka('aWykres', 4)];
+  for (const plaszczyzna of wBok ? [0, 1] : [0]) {
+    const punkt = (s: typeof pola, x: number, t: number, bok: number, grubosc: number) => s.wierzcholek([x, 0, 0], [0, 0, 1], plaszczyzna, t, bok, grubosc);
+    for (let k = 0; k <= PODZIAL_WYKRESU; k++) {
+      const x = (L * k) / PODZIAL_WYKRESU;
+      const w = punkt(pola, x, 0, 0, 0);
+      punkt(pola, x, 1, 0, 0);
+      if (k > 0) pola.czworokat(w - 2, w, w + 1, w - 1);
+    }
+    for (let k = 1; k < KRESKI_WYKRESU; k++) {
+      const x = (L * k) / KRESKI_WYKRESU;
+      const w = punkt(linie, x, 0, -1, GRUBOSC.kreska);
+      punkt(linie, x, 0, 1, GRUBOSC.kreska);
+      punkt(linie, x, 1, -1, GRUBOSC.kreska);
+      punkt(linie, x, 1, 1, GRUBOSC.kreska);
+      linie.czworokat(w, w + 1, w + 3, w + 2);
+    }
+    for (const [t, grubosc] of [[0, GRUBOSC.podstawa], [1, GRUBOSC.linia]] as const) {
+      for (let k = 0; k <= PODZIAL_WYKRESU; k++) {
+        // Kierunek wstęgi liczy się w stronę środka belki, więc za nim boki zamieniają się miejscami.
+        const x = (L * k) / PODZIAL_WYKRESU;
+        const bok = x > 0.5 * L ? -1 : 1;
+        const w = punkt(linie, x, t, -bok, grubosc);
+        punkt(linie, x, t, bok, grubosc);
+        if (k > 0) linie.czworokat(w - 2, w, w + 1, w - 1);
+      }
+    }
+  }
+  return { wypelnienie: pola.geometria(), linie: linie.geometria() };
 }

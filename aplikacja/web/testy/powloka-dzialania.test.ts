@@ -5,7 +5,7 @@ import { dlugoscZaLicem } from '../src/dane/opisy.ts';
 import { zapasBelki } from '../src/obliczenia/zapas.ts';
 import { coZmienic, maDzialanie, przyczyna } from '../src/powloka/dzialania.ts';
 import { przyjete, przyjeteZdecydowalo } from '../src/powloka/przyjete.ts';
-import { odpowiedz, opisZapasu } from '../src/powloka/werdykt.ts';
+import { odpowiedz, opisZapasu, warunkiBelki } from '../src/powloka/werdykt.ts';
 
 const policz = (p: Projekt) => {
   const wynik = analizuj(p);
@@ -88,16 +88,21 @@ describe('zdanie z odpowiedzią na prawdziwych belkach', () => {
   };
   it('odróżnia belkę, która pęknie, od takiej, której nie da się policzyć, i takiej, która komuś przeszkadza', () => {
     expect([tarcza, unoszona, przyklad('B8'), przyklad('B1'), projektStartowy()].map(zdanie)).toEqual([
-      'Tą metodą nie da się jej policzyć', 'Belka oderwie się od podpory', 'Belka nie wytrzyma', 'Belka wytrzyma, ale ścianki mogą popękać', 'Belka wytrzyma, zapas 37%',
+      'Tą metodą nie da się jej policzyć', 'Belka oderwie się od podpory', 'Belka nie wytrzyma', expect.stringMatching(/^Belka wytrzyma, zapas \d+%$/), 'Belka wytrzyma, zapas 37%',
     ]);
+    // O ściankach czerwone zdanie jest dopiero wtedy, gdy ktoś powie, że będą.
+    const b1 = przyklad('B1');
+    expect(zdanie({ ...b1, belka: { ...b1.belka, przyrostGraniczny: 500 } })).toBe('Belka wytrzyma, ale ścianki mogą popękać');
   });
 });
 
 describe('wartości przyjęte przez program', () => {
   const s = (p: Projekt, id: string): Sprawdzenie => policz(p).sprawdzenia.find((q) => q.id === id)!;
-  it('mówi o niej, gdy zdecydowała, a po podaniu jej przez użytkownika już nie', () => {
+  it('o ściankach pyta, dopóki nikt o nich nie powie, a pytanie zostaje na liście warunków', () => {
     const p = przyklad('B1');
-    expect(przyjeteZdecydowalo(s(p, 'sgu-przyrost-1'), p)?.pole).toBe('belka.przyrostGraniczny');
+    const pytanie = s(p, 'sgu-przyrost-1');
+    expect(coZmienic(pytanie, p, policz(p))).toMatchObject({ etykieta: 'Podaj, czy będą ścianki', pole: 'belka.przyrostGraniczny' });
+    expect(warunkiBelki(policz(p).sprawdzenia).map((q) => q.nazwa)).toContain('Ugięcie po wykonaniu ścianek');
     const podane: Projekt = { ...p, belka: { ...p.belka, przyrostGraniczny: 500 } };
     expect(przyjeteZdecydowalo(s(podane, 'sgu-przyrost-1'), podane)).toBeNull();
     expect(coZmienic(s(podane, 'sgu-przyrost-1'), podane, policz(podane)).etykieta).toBe('Zmień przekrój');
@@ -142,7 +147,7 @@ describe('zapas', () => {
     const p = przyklad('B4');
     const analiza = policz(p);
     expect(zapasBelki(p, analiza)).toMatchObject({ przyczyna: 'zakotwienieWUtwierdzeniu' });
-    expect(zapasBelki(p, analiza).mnoznik).toBeLessThan(analiza.zapas.mnoznik);
+    expect(zapasBelki(p, analiza).mnoznik).toBeLessThan(1 / analiza.sprawdzenia.find((q) => q.id === 'zginanie')!.wytezenie);
   });
   it('mówi, które obciążenia rosną i gdzie belka się podda', () => {
     const p = projektStartowy();

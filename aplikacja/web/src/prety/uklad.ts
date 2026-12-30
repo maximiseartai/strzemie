@@ -1,5 +1,5 @@
 /** Położenie wszystkiego, co jest na rysunku prętów. Ten sam układ służy ekranowi, kartce i podglądowi propozycji. */
-import type { GrupaPretow, Model, Wykaz } from '@strzemie/silnik';
+import { odLewejNaPrzekroju, type GrupaPretow, type Model, type Wykaz } from '@strzemie/silnik';
 
 type UlozonyPret = Wykaz['prety'][number];
 export type Sekcja = Model['sekcje'][number];
@@ -142,12 +142,13 @@ export interface UkladPrzekroju {
 }
 
 /** @param skala px na mm, w obu kierunkach ta sama */
-export function ulozPrzekroj({ geometria: { h, szerokoscCalkowita: { od, do: dokad } } }: Model, skala: number, zOpisami = true): UkladPrzekroju {
+export function ulozPrzekroj({ geometria }: Model, skala: number, zOpisami = true): UkladPrzekroju {
+  const { h, szerokoscCalkowita: { od, do: dokad } } = geometria;
   const dol = (zOpisami ? NAD_PRZEKROJEM : BRZEG) + h * skala;
   return {
     szerokosc: Math.ceil((dokad - od) * skala + 2 * BRZEG + (zOpisami ? OPISY_PRZEKROJU : 0)), wysokosc: Math.ceil(dol + (zOpisami ? POD_PRZEKROJEM : BRZEG)),
-    // Dodatnie z po prawej, tak samo jak w pliku DXF, bo oba rysunki trafiają na budowę razem.
-    x: (z) => BRZEG + (z - od) * skala, y: (mm) => dol - mm * skala,
+    // Ta sama strona co w pliku DXF i w panelu przekroju, bo rysunki trafiają na budowę razem.
+    x: (z) => BRZEG + odLewejNaPrzekroju(geometria, z) * skala, y: (mm) => dol - mm * skala,
   };
 }
 

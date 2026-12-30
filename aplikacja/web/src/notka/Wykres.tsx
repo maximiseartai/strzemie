@@ -2,9 +2,10 @@
 import type { IdStanu, Podpora, Tablica } from '@strzemie/silnik';
 import { liczba, zJednostka } from '../format.ts';
 import type { OsX } from '../os-x.ts';
+import { Symbol } from '../obliczenia/Tekst.tsx';
 import { PISMO, szerokoscTekstu } from '../ui/etykiety.ts';
 import { linia, pole, przekroczenia, sciezkaPrzekroczenia, staleOdcinki, type Skala } from '../wykresy/sciezki.ts';
-import { ekstremum, NAZWA_SKUTKU, WIELKOSCI, type DaneWykresu, type Ekstremum } from '../wykresy/serie.ts';
+import { ekstremum, NAZWA_SKUTKU, type DaneWykresu, type Ekstremum } from '../wykresy/serie.ts';
 import { ladnyZakres, podzialki } from '../wykresy/skala.ts';
 import css from './notka.module.css';
 
@@ -20,7 +21,7 @@ interface Strona {
 }
 
 export function Wykres({ dane, stan, os, wysokosc, podpory }: { dane: DaneWykresu; stan: IdStanu; os: OsX; wysokosc: number; podpory: readonly number[] }) {
-  const opis = WIELKOSCI[dane.wielkosc];
+  const { opis } = dane;
   const strony = ([[1, dane.max, dane.granicaPlus], [-1, dane.min, dane.granicaMinus]] as const).flatMap(([znak, skutek, granica]): Strona[] => {
     const szczyt = ekstremum(dane.x, skutek, znak);
     return szczyt ? [{ znak, skutek, granica, szczyt }] : [];
@@ -45,7 +46,7 @@ export function Wykres({ dane, stan, os, wysokosc, podpory }: { dane: DaneWykres
   return (
     <figure className={css.wykres}>
       <figcaption>
-        <strong>{opis.nazwa} {opis.symbol}, {opis.jednostka}</strong>
+        <strong>{opis.nazwa} <Symbol>{opis.symbol}</Symbol>, {opis.jednostka}</strong>
         <span>{NAZWA_SKUTKU[stan]}{dane.obwiednia ? ', obwiednia' : ''}</span>
         {uzyte.some((s) => s.naWykresie) ? <span><Probka /> {opis.granica}</span> : null}
         {poza.length > 0 ? <span>{opis.granica} {zakresLiczb(poza.flatMap((s) => skonczone(s.granica!)), dane)}, poza wykresem</span> : null}
@@ -101,8 +102,7 @@ const porownywany = (skutek: Tablica, znak: 1 | -1, zredukowany: Tablica | null)
 
 const skonczone = (t: Tablica): number[] => Array.from(t).filter(Number.isFinite);
 
-function zakresLiczb(wartosci: readonly number[], { wielkosc }: DaneWykresu): string {
-  const { format } = WIELKOSCI[wielkosc];
+function zakresLiczb(wartosci: readonly number[], { opis: { format } }: DaneWykresu): string {
   const [min, max] = [Math.min(...wartosci), Math.max(...wartosci)].map((v) => liczba(v, format));
   return min === max ? min! : `od ${min} do ${max}`;
 }

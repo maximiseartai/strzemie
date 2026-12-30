@@ -17,13 +17,16 @@ import { grupaPola, rozdzielUwagi } from './uwagi.ts';
 import css from './dane.module.css';
 
 const UwagiKontekst = createContext<ReadonlyMap<string, Uwaga[]>>(new Map());
+/** Czy belka zgina się w dwóch płaszczyznach albo ma siłę podłużną. */
+const PrzestrzenKontekst = createContext(false);
+export const usePrzestrzenna = (): boolean => useContext(PrzestrzenKontekst);
 
 /** Podczas przeciągania wyniki zmieniają się co klatkę, a uwagi rzadko. Panel odświeża się tylko z powodu uwag. */
 export function DostawcaUwag({ children }: { children: ReactNode }) {
   const wynik = useAnaliza();
   const tresc = JSON.stringify(wynik.ok ? wynik.analiza.uwagi : wynik.uwagi);
   const mapa = useMemo(() => rozdzielUwagi(JSON.parse(tresc) as Uwaga[]), [tresc]);
-  return <UwagiKontekst value={mapa}>{children}</UwagiKontekst>;
+  return <PrzestrzenKontekst value={wynik.ok && wynik.model.przestrzen !== null}><UwagiKontekst value={mapa}>{children}</UwagiKontekst></PrzestrzenKontekst>;
 }
 
 const IKONA_UWAGI = { blad: CircleAlert, ostrzezenie: TriangleAlert, informacja: Info } as const;
@@ -50,6 +53,7 @@ interface PropsGrupy {
 
 export function Grupa({ id, nazwa, streszczenie, otwarta, onZmiana, children }: PropsGrupy) {
   const uwagi = useContext(UwagiKontekst);
+  const przestrzenna = usePrzestrzenna();
   const ukryte = otwarta ? 0 : [...uwagi.values()].flat()
     .filter((u) => u.poziom !== 'informacja' && grupaPola(u.pole) === id).length;
   return (
@@ -66,11 +70,24 @@ export function Grupa({ id, nazwa, streszczenie, otwarta, onZmiana, children }: 
       </h2>
       <Collapsible.Panel className={css.panelGrupy}>
         <div className={css.trescGrupy} data-tresc="">
-          <Uwagi miejsce={`grupa:${id}`} {...(id === 'przekroj' ? { tylko: 'pilne' } : {})} />
+          <Uwagi miejsce={`grupa:${id}`} {...(id === 'przekroj' || (id === 'obciazenia' && przestrzenna) ? { tylko: 'pilne' } : {})} />
           {children}
         </div>
       </Collapsible.Panel>
     </Collapsible.Root>
+  );
+}
+
+/** Informacje o tym, jak program liczy. Nic nie trzeba z nimi robić, więc czekają, aż ktoś o nie zapyta. */
+export function JakLiczymy({ miejsce }: { miejsce: string }) {
+  const sa = useContext(UwagiKontekst).get(miejsce)?.some((u) => u.poziom === 'informacja');
+  const [otwarte, ustaw] = useState(false);
+  if (!sa) return null;
+  return (
+    <>
+      <Przycisk aria-expanded={otwarte} onClick={() => ustaw(!otwarte)}>Jak to liczymy</Przycisk>
+      {otwarte ? <Uwagi miejsce={miejsce} tylko="informacja" /> : null}
+    </>
   );
 }
 
