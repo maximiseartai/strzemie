@@ -1,0 +1,4703 @@
+{
+  "schemat": "strzemie-ocena/1.0.0",
+  "silnik": "@strzemie/silnik 0.1.0",
+  "zamrozenie": null,
+  "zbiory": [
+    {
+      "zbior": "testowy",
+      "liczba": 2000,
+      "ziarno": 103,
+      "sha256": "434cc23232a2c822d179ffb0890343a8f52ee939df9110f7522d58851acaae03"
+    },
+    {
+      "zbior": "poza_zakresem",
+      "liczba": 1000,
+      "ziarno": 104,
+      "sha256": "d7bbf938119e8ebbbb7fb0f146229d4f280b9a4d9f7f32a8d5a82ec6146b3404"
+    },
+    {
+      "zbior": "trudny",
+      "liczba": 300,
+      "ziarno": 105,
+      "sha256": "3575045a81c03996088ba2cf63179f7e1b9ab80cc466c8c82c3f7b69de65fdfb"
+    }
+  ],
+  "progi": {
+    "m_rd_knm": {
+      "mape": 3,
+      "p95": 8,
+      "niebezpieczneOPonad5": 0.5,
+      "najgorszy": 10,
+      "mapeBezpieczna": 5
+    },
+    "v_rd_kn": {
+      "mape": 2,
+      "p95": 10,
+      "niebezpieczneOPonad5": 0.5,
+      "najgorszy": 10,
+      "mapeBezpieczna": 5
+    },
+    "t_rd_knm": {
+      "mape": 8,
+      "p95": 20,
+      "niebezpieczneOPonad5": 0.5,
+      "najgorszy": 10,
+      "mapeBezpieczna": 15
+    },
+    "w_k_mm": {
+      "mape": 10,
+      "p95": 20,
+      "niebezpieczneOPonad5": 2,
+      "najgorszy": 15,
+      "mapeBezpieczna": 20
+    },
+    "f_mm": {
+      "mape": 10,
+      "p95": 25,
+      "niebezpieczneOPonad5": 2,
+      "najgorszy": 15,
+      "mapeBezpieczna": 20
+    }
+  },
+  "metody": [
+    {
+      "id": "silnik",
+      "nazwa": "dokładny silnik, cała belka",
+      "rodzaj": "wzorzec",
+      "wielkosci": [
+        "m_rd_knm",
+        "v_rd_kn",
+        "t_rd_knm",
+        "w_k_mm",
+        "f_mm"
+      ],
+      "k": {
+        "m_rd_knm": 1,
+        "v_rd_kn": 1,
+        "t_rd_knm": 1,
+        "w_k_mm": 1,
+        "f_mm": 1
+      },
+      "zlozonosc": null,
+      "czas": {
+        "mediana": 958850,
+        "minimum": 843704.2,
+        "rozrzut": 166220.80000000005,
+        "narzut": null,
+        "powtorzenia": 25
+      }
+    },
+    {
+      "id": "silnik-przekroj",
+      "nazwa": "dokładny silnik, same nośności przekroju",
+      "rodzaj": "wzorzec",
+      "wielkosci": [
+        "m_rd_knm",
+        "v_rd_kn",
+        "t_rd_knm"
+      ],
+      "k": {
+        "m_rd_knm": 1,
+        "v_rd_kn": 1,
+        "t_rd_knm": 1
+      },
+      "zlozonosc": null,
+      "czas": {
+        "mediana": 1952.50625,
+        "minimum": 1849.25078125,
+        "rozrzut": 132.97578125000018,
+        "narzut": null,
+        "powtorzenia": 25
+      }
+    },
+    {
+      "id": "zginanie-szybki",
+      "nazwa": "0,9·d·As·fyd",
+      "rodzaj": "wzor",
+      "wielkosci": [
+        "m_rd_knm"
+      ],
+      "k": {
+        "m_rd_knm": 0.8267672852214857
+      },
+      "zlozonosc": {
+        "dzialania": 5,
+        "stale": 3,
+        "linie": 3
+      },
+      "czas": {
+        "mediana": 2.1132412109375,
+        "minimum": 2.041259765625,
+        "rozrzut": 0.05655957031249992,
+        "narzut": 1.4453330078125,
+        "powtorzenia": 25
+      }
+    },
+    {
+      "id": "zginanie-szybki-limit",
+      "nazwa": "min(0,9·d·As·fyd ; 0,372·b·d²·fcd)",
+      "rodzaj": "wzor",
+      "wielkosci": [
+        "m_rd_knm"
+      ],
+      "k": {
+        "m_rd_knm": 0.8984955820341755
+      },
+      "zlozonosc": {
+        "dzialania": 11,
+        "stale": 5,
+        "linie": 3
+      },
+      "czas": {
+        "mediana": 2.6185302734375,
+        "minimum": 2.5632724609375,
+        "rozrzut": 0.06844042968750008,
+        "narzut": 1.45450830078125,
+        "powtorzenia": 25
+      }
+    },
+    {
+      "id": "zginanie-blok",
+      "nazwa": "blok naprężeń z limitem strefy ściskanej",
+      "rodzaj": "wzor",
+      "wielkosci": [
+        "m_rd_knm"
+      ],
+      "k": {
+        "m_rd_knm": 0.9938239314759493
+      },
+      "zlozonosc": {
+        "dzialania": 14,
+        "stale": 5,
+        "linie": 5
+      },
+      "czas": {
+        "mediana": 2.7137451171875,
+        "minimum": 2.634603515625,
+        "rozrzut": 0.08711718750000008,
+        "narzut": 1.4223837890625,
+        "powtorzenia": 25
+      }
+    },
+    {
+      "id": "scinanie-strzemiona",
+      "nazwa": "same strzemiona, ctgθ = 2",
+      "rodzaj": "wzor",
+      "wielkosci": [
+        "v_rd_kn"
+      ],
+      "k": {
+        "v_rd_kn": 0.3006900238725113
+      },
+      "zlozonosc": {
+        "dzialania": 6,
+        "stale": 3,
+        "linie": 3
+      },
+      "czas": {
+        "mediana": 2.383015625,
+        "minimum": 2.2939453125,
+        "rozrzut": 0.06819726562499984,
+        "narzut": 1.4508056640625,
+        "powtorzenia": 25
+      }
+    },
+    {
+      "id": "scinanie-min",
+      "nazwa": "min(strzemiona ; beton), ctgθ = 2",
+      "rodzaj": "wzor",
+      "wielkosci": [
+        "v_rd_kn"
+      ],
+      "k": {
+        "v_rd_kn": 0.9999598950930244
+      },
+      "zlozonosc": {
+        "dzialania": 19,
+        "stale": 7,
+        "linie": 5
+      },
+      "czas": {
+        "mediana": 2.9927978515625,
+        "minimum": 2.9012451171875,
+        "rozrzut": 0.0631103515625,
+        "narzut": 1.42500830078125,
+        "powtorzenia": 25
+      }
+    },
+    {
+      "id": "skrecanie-strzemiona",
+      "nazwa": "same strzemiona, ctgθ = 1",
+      "rodzaj": "wzor",
+      "wielkosci": [
+        "t_rd_knm"
+      ],
+      "k": {
+        "t_rd_knm": 0.23077025100301735
+      },
+      "zlozonosc": {
+        "dzialania": 18,
+        "stale": 2,
+        "linie": 4
+      },
+      "czas": {
+        "mediana": 3.0393876953125,
+        "minimum": 2.9754638671875,
+        "rozrzut": 0.08284570312499984,
+        "narzut": 1.516255859375,
+        "powtorzenia": 25
+      }
+    },
+    {
+      "id": "skrecanie-min",
+      "nazwa": "min(strzemiona ; pręty ; beton), ctgθ = 1",
+      "rodzaj": "wzor",
+      "wielkosci": [
+        "t_rd_knm"
+      ],
+      "k": {
+        "t_rd_knm": 0.9999747460959383
+      },
+      "zlozonosc": {
+        "dzialania": 35,
+        "stale": 7,
+        "linie": 8
+      },
+      "czas": {
+        "mediana": 4.51318359375,
+        "minimum": 4.45418359375,
+        "rozrzut": 0.06689453125,
+        "narzut": 1.613078125,
+        "powtorzenia": 25
+      }
+    },
+    {
+      "id": "rysa-06",
+      "nazwa": "ramię 0,9·d, odkształcenie 0,6·σs/Es",
+      "rodzaj": "wzor",
+      "wielkosci": [
+        "w_k_mm"
+      ],
+      "k": {
+        "w_k_mm": 2.801518555148576
+      },
+      "zlozonosc": {
+        "dzialania": 16,
+        "stale": 6,
+        "linie": 5
+      },
+      "czas": {
+        "mediana": 3.2735185546875,
+        "minimum": 3.121296875,
+        "rozrzut": 0.07438183593749992,
+        "narzut": 1.44728564453125,
+        "powtorzenia": 25
+      }
+    },
+    {
+      "id": "ugiecie-faza2",
+      "nazwa": "tylko przekrój zarysowany, φ = 2",
+      "rodzaj": "wzor",
+      "wielkosci": [
+        "f_mm"
+      ],
+      "k": {
+        "f_mm": 1.4299674987779591
+      },
+      "zlozonosc": {
+        "dzialania": 40,
+        "stale": 8,
+        "linie": 8
+      },
+      "czas": {
+        "mediana": 26.1197890625,
+        "minimum": 25.5078125,
+        "rozrzut": 0.41146093749999935,
+        "narzut": 1.41068505859375,
+        "powtorzenia": 25
+      }
+    },
+    {
+      "id": "ugiecie-zeta",
+      "nazwa": "interpolacja ζ w środku przęsła, φ = 2, bez skurczu",
+      "rodzaj": "wzor",
+      "wielkosci": [
+        "f_mm"
+      ],
+      "k": {
+        "f_mm": 1.4300595290374338
+      },
+      "zlozonosc": {
+        "dzialania": 59,
+        "stale": 13,
+        "linie": 11
+      },
+      "czas": {
+        "mediana": 51.755203125,
+        "minimum": 50.278,
+        "rozrzut": 0.8580781249999987,
+        "narzut": 1.4336748046875,
+        "powtorzenia": 25
+      }
+    },
+    {
+      "id": "potegowy",
+      "nazwa": "wzór potęgowy z 240 belek",
+      "rodzaj": "potegowy",
+      "wielkosci": [
+        "m_rd_knm",
+        "v_rd_kn",
+        "t_rd_knm",
+        "w_k_mm",
+        "f_mm"
+      ],
+      "k": {
+        "m_rd_knm": 0.892344662268341,
+        "v_rd_kn": 0.4767819532880182,
+        "t_rd_knm": 0.5837916487812017,
+        "w_k_mm": 1.7310484982671859,
+        "f_mm": 1.7444816857297536
+      },
+      "zlozonosc": {
+        "dzialania": 128,
+        "stale": 69,
+        "linie": 9
+      },
+      "czas": {
+        "mediana": 370.69275,
+        "minimum": 356.448,
+        "rozrzut": 8.296875,
+        "narzut": 1.50828076171875,
+        "powtorzenia": 25
+      }
+    },
+    {
+      "id": "gbr",
+      "nazwa": "GBR z 240 belek",
+      "rodzaj": "gbr",
+      "wielkosci": [
+        "m_rd_knm",
+        "v_rd_kn",
+        "t_rd_knm",
+        "w_k_mm",
+        "f_mm"
+      ],
+      "k": {
+        "m_rd_knm": 0.7411083080808198,
+        "v_rd_kn": 0.6929444107468656,
+        "t_rd_knm": 0.625552976523409,
+        "w_k_mm": 1.7324544345806432,
+        "f_mm": 4.327304741507262
+      },
+      "zlozonosc": null,
+      "czas": null
+    }
+  ],
+  "wiersze": [
+    {
+      "zbior": "testowy",
+      "metoda": "silnik",
+      "wielkosc": "m_rd_knm",
+      "wersja": "srodkowa",
+      "miary": {
+        "liczba": 2000,
+        "mape": 0,
+        "p50": 0,
+        "p95": 0,
+        "p99": 0,
+        "niebezpieczne": 0,
+        "niebezpieczneOPonad5": 0,
+        "najgorszy": null,
+        "sredniaQ": 1,
+        "zmiennoscQ": 0,
+        "r2": 1,
+        "kara": 0,
+        "decyzja": null,
+        "zgodnoscZarysowania": null
+      },
+      "spelnia": true
+    },
+    {
+      "zbior": "testowy",
+      "metoda": "silnik",
+      "wielkosc": "m_rd_knm",
+      "wersja": "bezpieczna",
+      "miary": {
+        "liczba": 2000,
+        "mape": 0,
+        "p50": 0,
+        "p95": 0,
+        "p99": 0,
+        "niebezpieczne": 0,
+        "niebezpieczneOPonad5": 0,
+        "najgorszy": null,
+        "sredniaQ": 1,
+        "zmiennoscQ": 0,
+        "r2": 1,
+        "kara": 0,
+        "decyzja": null,
+        "zgodnoscZarysowania": null
+      },
+      "spelnia": true
+    },
+    {
+      "zbior": "testowy",
+      "metoda": "silnik",
+      "wielkosc": "v_rd_kn",
+      "wersja": "srodkowa",
+      "miary": {
+        "liczba": 2000,
+        "mape": 0,
+        "p50": 0,
+        "p95": 0,
+        "p99": 0,
+        "niebezpieczne": 0,
+        "niebezpieczneOPonad5": 0,
+        "najgorszy": null,
+        "sredniaQ": 1,
+        "zmiennoscQ": 0,
+        "r2": 1,
+        "kara": 0,
+        "decyzja": null,
+        "zgodnoscZarysowania": null
+      },
+      "spelnia": true
+    },
+    {
+      "zbior": "testowy",
+      "metoda": "silnik",
+      "wielkosc": "v_rd_kn",
+      "wersja": "bezpieczna",
+      "miary": {
+        "liczba": 2000,
+        "mape": 0,
+        "p50": 0,
+        "p95": 0,
+        "p99": 0,
+        "niebezpieczne": 0,
+        "niebezpieczneOPonad5": 0,
+        "najgorszy": null,
+        "sredniaQ": 1,
+        "zmiennoscQ": 0,
+        "r2": 1,
+        "kara": 0,
+        "decyzja": null,
+        "zgodnoscZarysowania": null
+      },
+      "spelnia": true
+    },
+    {
+      "zbior": "testowy",
+      "metoda": "silnik",
+      "wielkosc": "t_rd_knm",
+      "wersja": "srodkowa",
+      "miary": {
+        "liczba": 2000,
+        "mape": 0,
+        "p50": 0,
+        "p95": 0,
+        "p99": 0,
+        "niebezpieczne": 0,
+        "niebezpieczneOPonad5": 0,
+        "najgorszy": null,
+        "sredniaQ": 1,
+        "zmiennoscQ": 0,
+        "r2": 1,
+        "kara": 0,
+        "decyzja": null,
+        "zgodnoscZarysowania": null
+      },
+      "spelnia": true
+    },
+    {
+      "zbior": "testowy",
+      "metoda": "silnik",
+      "wielkosc": "t_rd_knm",
+      "wersja": "bezpieczna",
+      "miary": {
+        "liczba": 2000,
+        "mape": 0,
+        "p50": 0,
+        "p95": 0,
+        "p99": 0,
+        "niebezpieczne": 0,
+        "niebezpieczneOPonad5": 0,
+        "najgorszy": null,
+        "sredniaQ": 1,
+        "zmiennoscQ": 0,
+        "r2": 1,
+        "kara": 0,
+        "decyzja": null,
+        "zgodnoscZarysowania": null
+      },
+      "spelnia": true
+    },
+    {
+      "zbior": "testowy",
+      "metoda": "silnik",
+      "wielkosc": "w_k_mm",
+      "wersja": "srodkowa",
+      "miary": {
+        "liczba": 1666,
+        "mape": 0,
+        "p50": 0,
+        "p95": 0,
+        "p99": 0,
+        "niebezpieczne": 0,
+        "niebezpieczneOPonad5": 0,
+        "najgorszy": null,
+        "sredniaQ": 1,
+        "zmiennoscQ": 0,
+        "r2": 1,
+        "kara": 0,
+        "decyzja": {
+          "zgodna": 100,
+          "blednieDobra": 0
+        },
+        "zgodnoscZarysowania": 100
+      },
+      "spelnia": true
+    },
+    {
+      "zbior": "testowy",
+      "metoda": "silnik",
+      "wielkosc": "w_k_mm",
+      "wersja": "bezpieczna",
+      "miary": {
+        "liczba": 1666,
+        "mape": 0,
+        "p50": 0,
+        "p95": 0,
+        "p99": 0,
+        "niebezpieczne": 0,
+        "niebezpieczneOPonad5": 0,
+        "najgorszy": null,
+        "sredniaQ": 1,
+        "zmiennoscQ": 0,
+        "r2": 1,
+        "kara": 0,
+        "decyzja": {
+          "zgodna": 100,
+          "blednieDobra": 0
+        },
+        "zgodnoscZarysowania": 100
+      },
+      "spelnia": true
+    },
+    {
+      "zbior": "testowy",
+      "metoda": "silnik",
+      "wielkosc": "f_mm",
+      "wersja": "srodkowa",
+      "miary": {
+        "liczba": 2000,
+        "mape": 0,
+        "p50": 0,
+        "p95": 0,
+        "p99": 0,
+        "niebezpieczne": 0,
+        "niebezpieczneOPonad5": 0,
+        "najgorszy": null,
+        "sredniaQ": 1,
+        "zmiennoscQ": 0,
+        "r2": 1,
+        "kara": 0,
+        "decyzja": {
+          "zgodna": 100,
+          "blednieDobra": 0
+        },
+        "zgodnoscZarysowania": null
+      },
+      "spelnia": true
+    },
+    {
+      "zbior": "testowy",
+      "metoda": "silnik",
+      "wielkosc": "f_mm",
+      "wersja": "bezpieczna",
+      "miary": {
+        "liczba": 2000,
+        "mape": 0,
+        "p50": 0,
+        "p95": 0,
+        "p99": 0,
+        "niebezpieczne": 0,
+        "niebezpieczneOPonad5": 0,
+        "najgorszy": null,
+        "sredniaQ": 1,
+        "zmiennoscQ": 0,
+        "r2": 1,
+        "kara": 0,
+        "decyzja": {
+          "zgodna": 100,
+          "blednieDobra": 0
+        },
+        "zgodnoscZarysowania": null
+      },
+      "spelnia": true
+    },
+    {
+      "zbior": "testowy",
+      "metoda": "silnik-przekroj",
+      "wielkosc": "m_rd_knm",
+      "wersja": "srodkowa",
+      "miary": {
+        "liczba": 2000,
+        "mape": 0,
+        "p50": 0,
+        "p95": 0,
+        "p99": 0,
+        "niebezpieczne": 0,
+        "niebezpieczneOPonad5": 0,
+        "najgorszy": null,
+        "sredniaQ": 1,
+        "zmiennoscQ": 0,
+        "r2": 1,
+        "kara": 0,
+        "decyzja": null,
+        "zgodnoscZarysowania": null
+      },
+      "spelnia": true
+    },
+    {
+      "zbior": "testowy",
+      "metoda": "silnik-przekroj",
+      "wielkosc": "m_rd_knm",
+      "wersja": "bezpieczna",
+      "miary": {
+        "liczba": 2000,
+        "mape": 0,
+        "p50": 0,
+        "p95": 0,
+        "p99": 0,
+        "niebezpieczne": 0,
+        "niebezpieczneOPonad5": 0,
+        "najgorszy": null,
+        "sredniaQ": 1,
+        "zmiennoscQ": 0,
+        "r2": 1,
+        "kara": 0,
+        "decyzja": null,
+        "zgodnoscZarysowania": null
+      },
+      "spelnia": true
+    },
+    {
+      "zbior": "testowy",
+      "metoda": "silnik-przekroj",
+      "wielkosc": "v_rd_kn",
+      "wersja": "srodkowa",
+      "miary": {
+        "liczba": 2000,
+        "mape": 0,
+        "p50": 0,
+        "p95": 0,
+        "p99": 0,
+        "niebezpieczne": 0,
+        "niebezpieczneOPonad5": 0,
+        "najgorszy": null,
+        "sredniaQ": 1,
+        "zmiennoscQ": 0,
+        "r2": 1,
+        "kara": 0,
+        "decyzja": null,
+        "zgodnoscZarysowania": null
+      },
+      "spelnia": true
+    },
+    {
+      "zbior": "testowy",
+      "metoda": "silnik-przekroj",
+      "wielkosc": "v_rd_kn",
+      "wersja": "bezpieczna",
+      "miary": {
+        "liczba": 2000,
+        "mape": 0,
+        "p50": 0,
+        "p95": 0,
+        "p99": 0,
+        "niebezpieczne": 0,
+        "niebezpieczneOPonad5": 0,
+        "najgorszy": null,
+        "sredniaQ": 1,
+        "zmiennoscQ": 0,
+        "r2": 1,
+        "kara": 0,
+        "decyzja": null,
+        "zgodnoscZarysowania": null
+      },
+      "spelnia": true
+    },
+    {
+      "zbior": "testowy",
+      "metoda": "silnik-przekroj",
+      "wielkosc": "t_rd_knm",
+      "wersja": "srodkowa",
+      "miary": {
+        "liczba": 2000,
+        "mape": 0,
+        "p50": 0,
+        "p95": 0,
+        "p99": 0,
+        "niebezpieczne": 0,
+        "niebezpieczneOPonad5": 0,
+        "najgorszy": null,
+        "sredniaQ": 1,
+        "zmiennoscQ": 0,
+        "r2": 1,
+        "kara": 0,
+        "decyzja": null,
+        "zgodnoscZarysowania": null
+      },
+      "spelnia": true
+    },
+    {
+      "zbior": "testowy",
+      "metoda": "silnik-przekroj",
+      "wielkosc": "t_rd_knm",
+      "wersja": "bezpieczna",
+      "miary": {
+        "liczba": 2000,
+        "mape": 0,
+        "p50": 0,
+        "p95": 0,
+        "p99": 0,
+        "niebezpieczne": 0,
+        "niebezpieczneOPonad5": 0,
+        "najgorszy": null,
+        "sredniaQ": 1,
+        "zmiennoscQ": 0,
+        "r2": 1,
+        "kara": 0,
+        "decyzja": null,
+        "zgodnoscZarysowania": null
+      },
+      "spelnia": true
+    },
+    {
+      "zbior": "testowy",
+      "metoda": "zginanie-szybki",
+      "wielkosc": "m_rd_knm",
+      "wersja": "srodkowa",
+      "miary": {
+        "liczba": 2000,
+        "mape": 6.1606313388631415,
+        "p50": 5.6006184065163005,
+        "p95": 13.068233093362046,
+        "p99": 23.625389786699238,
+        "niebezpieczne": 19.55,
+        "niebezpieczneOPonad5": 8.95,
+        "najgorszy": {
+          "id": "T-001067",
+          "odchylka": 129.12944555245315
+        },
+        "sredniaQ": 0.96662186567269,
+        "zmiennoscQ": 7.897254790390652,
+        "r2": 0.9867314350334655,
+        "kara": 8.983449244995215,
+        "decyzja": null,
+        "zgodnoscZarysowania": null
+      },
+      "spelnia": false
+    },
+    {
+      "zbior": "testowy",
+      "metoda": "zginanie-szybki",
+      "wielkosc": "m_rd_knm",
+      "wersja": "bezpieczna",
+      "miary": {
+        "liczba": 2000,
+        "mape": 20.42627550175051,
+        "p50": 21.215621242157045,
+        "p95": 26.26343904411432,
+        "p99": 30.766663548925845,
+        "niebezpieczne": 1.15,
+        "niebezpieczneOPonad5": 0.75,
+        "najgorszy": {
+          "id": "T-001067",
+          "odchylka": 89.4367296637059
+        },
+        "sredniaQ": 0.7991713357179361,
+        "zmiennoscQ": 7.897254790390667,
+        "r2": 0.9019694847362817,
+        "kara": 20.769684575294644,
+        "decyzja": null,
+        "zgodnoscZarysowania": null
+      },
+      "spelnia": false
+    },
+    {
+      "zbior": "testowy",
+      "metoda": "zginanie-szybki-limit",
+      "wielkosc": "m_rd_knm",
+      "wersja": "srodkowa",
+      "miary": {
+        "liczba": 2000,
+        "mape": 5.733685656086619,
+        "p50": 5.470691168495733,
+        "p95": 11.716828826353154,
+        "p99": 19.187706737148737,
+        "niebezpieczne": 16.5,
+        "niebezpieczneOPonad5": 5.5,
+        "najgorszy": {
+          "id": "T-001093",
+          "odchylka": 14.244270923733371
+        },
+        "sredniaQ": 0.9556173592433821,
+        "zmiennoscQ": 5.475167237169406,
+        "r2": 0.9922287402862044,
+        "kara": 7.029107236511378,
+        "decyzja": null,
+        "zgodnoscZarysowania": null
+      },
+      "spelnia": false
+    },
+    {
+      "zbior": "testowy",
+      "metoda": "zginanie-szybki-limit",
+      "wielkosc": "m_rd_knm",
+      "wersja": "bezpieczna",
+      "miary": {
+        "liczba": 2000,
+        "mape": 14.155646819241436,
+        "p50": 14.600281700024553,
+        "p95": 20.39526777867735,
+        "p99": 27.390511529277973,
+        "niebezpieczne": 0.6,
+        "niebezpieczneOPonad5": 0,
+        "najgorszy": {
+          "id": "T-001093",
+          "odchylka": 2.6479726976898377
+        },
+        "sredniaQ": 0.8586179753953438,
+        "zmiennoscQ": 5.475167237169406,
+        "r2": 0.9557671440486154,
+        "kara": 14.173091178017213,
+        "decyzja": null,
+        "zgodnoscZarysowania": null
+      },
+      "spelnia": false
+    },
+    {
+      "zbior": "testowy",
+      "metoda": "zginanie-blok",
+      "wielkosc": "m_rd_knm",
+      "wersja": "srodkowa",
+      "miary": {
+        "liczba": 2000,
+        "mape": 1.5109221611310717,
+        "p50": 0.44455976067175884,
+        "p95": 6.362333256322916,
+        "p99": 14.432937603865748,
+        "niebezpieczne": 37.8,
+        "niebezpieczneOPonad5": 0,
+        "najgorszy": {
+          "id": "T-000804",
+          "odchylka": 0.9160868484779261
+        },
+        "sredniaQ": 0.9865030327187887,
+        "zmiennoscQ": 3.0485946128133152,
+        "r2": 0.9973575717169647,
+        "kara": 1.67214759414118,
+        "decyzja": null,
+        "zgodnoscZarysowania": null
+      },
+      "spelnia": true
+    },
+    {
+      "zbior": "testowy",
+      "metoda": "zginanie-blok",
+      "wielkosc": "m_rd_knm",
+      "wersja": "bezpieczna",
+      "miary": {
+        "liczba": 2000,
+        "mape": 1.962437396120553,
+        "p50": 0.920098585650897,
+        "p95": 6.94064590256408,
+        "p99": 14.96140564462599,
+        "niebezpieczne": 1.15,
+        "niebezpieczneOPonad5": 0,
+        "najgorszy": {
+          "id": "T-000804",
+          "odchylka": 0.29282218092268053
+        },
+        "sredniaQ": 0.9804103223895361,
+        "zmiennoscQ": 3.048594612813303,
+        "r2": 0.9967947478008573,
+        "kara": 1.965907031194634,
+        "decyzja": null,
+        "zgodnoscZarysowania": null
+      },
+      "spelnia": true
+    },
+    {
+      "zbior": "testowy",
+      "metoda": "scinanie-strzemiona",
+      "wielkosc": "v_rd_kn",
+      "wersja": "srodkowa",
+      "miary": {
+        "liczba": 2000,
+        "mape": 13.637587827028703,
+        "p50": 0.0017223905732444145,
+        "p95": 84.19884184923265,
+        "p99": 202.18546670720593,
+        "niebezpieczne": 26.4,
+        "niebezpieczneOPonad5": 23.1,
+        "najgorszy": {
+          "id": "T-000514",
+          "odchylka": 343.43241371381527
+        },
+        "sredniaQ": 1.1358267585168824,
+        "zmiennoscQ": 33.25684237459004,
+        "r2": 0.15066134774295026,
+        "kara": 40.85785150574573,
+        "decyzja": null,
+        "zgodnoscZarysowania": null
+      },
+      "spelnia": false
+    },
+    {
+      "zbior": "testowy",
+      "metoda": "scinanie-strzemiona",
+      "wielkosc": "v_rd_kn",
+      "wersja": "bezpieczna",
+      "miary": {
+        "liczba": 2000,
+        "mape": 65.99805249597232,
+        "p50": 69.93077323305543,
+        "p95": 69.93183314203154,
+        "p99": 69.93226003814152,
+        "niebezpieczne": 0.4,
+        "niebezpieczneOPonad5": 0.4,
+        "najgorszy": {
+          "id": "T-000514",
+          "odchylka": 33.33570306545239
+        },
+        "sredniaQ": 0.34153177513347865,
+        "zmiennoscQ": 33.25684237459004,
+        "r2": -0.45096317160221644,
+        "kara": 66.14928250529252,
+        "decyzja": null,
+        "zgodnoscZarysowania": null
+      },
+      "spelnia": false
+    },
+    {
+      "zbior": "testowy",
+      "metoda": "scinanie-min",
+      "wielkosc": "v_rd_kn",
+      "wersja": "srodkowa",
+      "miary": {
+        "liczba": 2000,
+        "mape": 3.1990282338696616,
+        "p50": 0.0017223905732444145,
+        "p95": 19.72924547083418,
+        "p99": 20.000414282385226,
+        "niebezpieczne": 0.05,
+        "niebezpieczneOPonad5": 0,
+        "najgorszy": {
+          "id": "T-000530",
+          "odchylka": 0.005442142043499132
+        },
+        "sredniaQ": 0.9680191680981589,
+        "zmiennoscQ": 6.52767709656164,
+        "r2": 0.9654302347389634,
+        "kara": 3.1999732775553986,
+        "decyzja": null,
+        "zgodnoscZarysowania": null
+      },
+      "spelnia": false
+    },
+    {
+      "zbior": "testowy",
+      "metoda": "scinanie-min",
+      "wielkosc": "v_rd_kn",
+      "wersja": "bezpieczna",
+      "miary": {
+        "liczba": 2000,
+        "mape": 3.2019677504488167,
+        "p50": 0.00485393251324906,
+        "p95": 19.73246472197743,
+        "p99": 20.003622658328524,
+        "niebezpieczne": 0,
+        "niebezpieczneOPonad5": 0,
+        "najgorszy": null,
+        "sredniaQ": 0.9679803457794739,
+        "zmiennoscQ": 6.527677096561641,
+        "r2": 0.9654151477363629,
+        "kara": 3.2019700788449925,
+        "decyzja": null,
+        "zgodnoscZarysowania": null
+      },
+      "spelnia": true
+    },
+    {
+      "zbior": "testowy",
+      "metoda": "skrecanie-strzemiona",
+      "wielkosc": "t_rd_knm",
+      "wersja": "srodkowa",
+      "miary": {
+        "liczba": 2000,
+        "mape": 42.807490055238134,
+        "p50": 38.033547410349,
+        "p95": 107.04876615186598,
+        "p99": 191.8352354747474,
+        "niebezpieczne": 24.1,
+        "niebezpieczneOPonad5": 22.25,
+        "najgorszy": {
+          "id": "T-001343",
+          "odchylka": 480.9096361584349
+        },
+        "sredniaQ": 0.8772442727437438,
+        "zmiennoscQ": 62.950694261740445,
+        "r2": -0.31873024744559375,
+        "kara": 73.3394073848507,
+        "decyzja": null,
+        "zgodnoscZarysowania": null
+      },
+      "spelnia": false
+    },
+    {
+      "zbior": "testowy",
+      "metoda": "skrecanie-strzemiona",
+      "wielkosc": "t_rd_knm",
+      "wersja": "bezpieczna",
+      "miary": {
+        "liczba": 2000,
+        "mape": 79.82285816653125,
+        "p50": 83.28886574473965,
+        "p95": 92.00865017316801,
+        "p99": 94.47769255927493,
+        "niebezpieczne": 0.1,
+        "niebezpieczneOPonad5": 0.1,
+        "najgorszy": {
+          "id": "T-001343",
+          "odchylka": 34.056662546353486
+        },
+        "sredniaQ": 0.20244188101203386,
+        "zmiennoscQ": 62.95069426174023,
+        "r2": -2.333319343348011,
+        "kara": 79.88990443426609,
+        "decyzja": null,
+        "zgodnoscZarysowania": null
+      },
+      "spelnia": false
+    },
+    {
+      "zbior": "testowy",
+      "metoda": "skrecanie-min",
+      "wielkosc": "t_rd_knm",
+      "wersja": "srodkowa",
+      "miary": {
+        "liczba": 2000,
+        "mape": 30.616363603720746,
+        "p50": 31.534783332368434,
+        "p95": 65.60095220593577,
+        "p99": 76.0701068845617,
+        "niebezpieczne": 0,
+        "niebezpieczneOPonad5": 0,
+        "najgorszy": null,
+        "sredniaQ": 0.6938379460195516,
+        "zmiennoscQ": 30.9494419648785,
+        "r2": 0.3478579462242153,
+        "kara": 30.616521809396694,
+        "decyzja": null,
+        "zgodnoscZarysowania": null
+      },
+      "spelnia": false
+    },
+    {
+      "zbior": "testowy",
+      "metoda": "skrecanie-min",
+      "wielkosc": "t_rd_knm",
+      "wersja": "bezpieczna",
+      "miary": {
+        "liczba": 2000,
+        "mape": 30.617963748236033,
+        "p50": 31.536512346381727,
+        "p95": 65.60182091618859,
+        "p99": 76.07071120778663,
+        "niebezpieczne": 0,
+        "niebezpieczneOPonad5": 0,
+        "najgorszy": null,
+        "sredniaQ": 0.6938204239026275,
+        "zmiennoscQ": 30.949441964878545,
+        "r2": 0.3478174345603132,
+        "kara": 30.617969886735004,
+        "decyzja": null,
+        "zgodnoscZarysowania": null
+      },
+      "spelnia": false
+    },
+    {
+      "zbior": "testowy",
+      "metoda": "rysa-06",
+      "wielkosc": "w_k_mm",
+      "wersja": "srodkowa",
+      "miary": {
+        "liczba": 1666,
+        "mape": 21.696365268691803,
+        "p50": 22.57415456504711,
+        "p95": 35.6146746698764,
+        "p99": 58.61031936355886,
+        "niebezpieczne": 92.79711884753901,
+        "niebezpieczneOPonad5": 88.23529411764706,
+        "najgorszy": {
+          "id": "T-000207",
+          "odchylka": -72.44097654686516
+        },
+        "sredniaQ": 0.7916998248941346,
+        "zmiennoscQ": 16.084193116868462,
+        "r2": 0.22779904219587443,
+        "kara": 64.22274804797001,
+        "decyzja": {
+          "zgodna": 82.45,
+          "blednieDobra": 13.3
+        },
+        "zgodnoscZarysowania": 83.3
+      },
+      "spelnia": false
+    },
+    {
+      "zbior": "testowy",
+      "metoda": "rysa-06",
+      "wielkosc": "w_k_mm",
+      "wersja": "bezpieczna",
+      "miary": {
+        "liczba": 1666,
+        "mape": 121.86493278329662,
+        "p50": 117.00719398350996,
+        "p95": 184.5837364981228,
+        "p99": 216.76680215124625,
+        "niebezpieczne": 0.4801920768307323,
+        "niebezpieczneOPonad5": 0.24009603841536614,
+        "najgorszy": {
+          "id": "T-000207",
+          "odchylka": -22.792884434267958
+        },
+        "sredniaQ": 2.2179617495487975,
+        "zmiennoscQ": 16.084193116868462,
+        "r2": -13.098859863789528,
+        "kara": 121.93369061171343,
+        "decyzja": {
+          "zgodna": 22.7,
+          "blednieDobra": 0
+        },
+        "zgodnoscZarysowania": 83.3
+      },
+      "spelnia": false
+    },
+    {
+      "zbior": "testowy",
+      "metoda": "ugiecie-faza2",
+      "wielkosc": "f_mm",
+      "wersja": "srodkowa",
+      "miary": {
+        "liczba": 2000,
+        "mape": 77.44557800860221,
+        "p50": 17.864587358669326,
+        "p95": 396.4428485150876,
+        "p99": 622.992645529962,
+        "niebezpieczne": 60.85,
+        "niebezpieczneOPonad5": 54.3,
+        "najgorszy": {
+          "id": "T-001067",
+          "odchylka": -36.53808999721622
+        },
+        "sredniaQ": 1.595620515394319,
+        "zmiennoscQ": 100.72785221708153,
+        "r2": 0.7382387006810449,
+        "kara": 95.32910447777257,
+        "decyzja": {
+          "zgodna": 88.9,
+          "blednieDobra": 9.4
+        },
+        "zgodnoscZarysowania": null
+      },
+      "spelnia": false
+    },
+    {
+      "zbior": "testowy",
+      "metoda": "ugiecie-faza2",
+      "wielkosc": "f_mm",
+      "wersja": "bezpieczna",
+      "miary": {
+        "liczba": 2000,
+        "mape": 128.22551823786682,
+        "p50": 31.540739888231183,
+        "p95": 609.8971383773251,
+        "p99": 933.8559849633393,
+        "niebezpieczne": 0.8,
+        "niebezpieczneOPonad5": 0.15,
+        "najgorszy": {
+          "id": "T-001067",
+          "odchylka": -9.25153128564733
+        },
+        "sredniaQ": 2.2816854773972115,
+        "zmiennoscQ": 100.72785221708156,
+        "r2": 0.28420444939108136,
+        "kara": 128.28248873601305,
+        "decyzja": {
+          "zgodna": 74.1,
+          "blednieDobra": 0
+        },
+        "zgodnoscZarysowania": null
+      },
+      "spelnia": false
+    },
+    {
+      "zbior": "testowy",
+      "metoda": "ugiecie-zeta",
+      "wielkosc": "f_mm",
+      "wersja": "srodkowa",
+      "miary": {
+        "liczba": 2000,
+        "mape": 21.528414801443635,
+        "p50": 15.831783160363322,
+        "p95": 58.913659984691094,
+        "p99": 157.68147417258257,
+        "niebezpieczne": 72,
+        "niebezpieczneOPonad5": 67.1,
+        "najgorszy": {
+          "id": "T-001067",
+          "odchylka": -36.16226382904113
+        },
+        "sredniaQ": 0.9958946186767212,
+        "zmiennoscQ": 35.936489082701456,
+        "r2": 0.911805545759104,
+        "kara": 43.46736773521518,
+        "decyzja": {
+          "zgodna": 89.15,
+          "blednieDobra": 10.8
+        },
+        "zgodnoscZarysowania": null
+      },
+      "spelnia": false
+    },
+    {
+      "zbior": "testowy",
+      "metoda": "ugiecie-zeta",
+      "wielkosc": "f_mm",
+      "wersja": "bezpieczna",
+      "miary": {
+        "liczba": 2000,
+        "mape": 42.47342439633823,
+        "p50": 26.18424976129281,
+        "p95": 127.25599375532224,
+        "p99": 268.4998475969151,
+        "niebezpieczne": 0.75,
+        "niebezpieczneOPonad5": 0.15,
+        "najgorszy": {
+          "id": "T-001067",
+          "odchylka": -8.708237076542602
+        },
+        "sredniaQ": 1.4241885893557462,
+        "zmiennoscQ": 35.93648908270146,
+        "r2": 0.8056971191863522,
+        "kara": 42.52798985710185,
+        "decyzja": {
+          "zgodna": 84.2,
+          "blednieDobra": 0
+        },
+        "zgodnoscZarysowania": null
+      },
+      "spelnia": false
+    },
+    {
+      "zbior": "testowy",
+      "metoda": "potegowy",
+      "wielkosc": "m_rd_knm",
+      "wersja": "srodkowa",
+      "miary": {
+        "liczba": 2000,
+        "mape": 4.221527726628693,
+        "p50": 3.7652062812007947,
+        "p95": 9.417127396349567,
+        "p99": 11.915959710951329,
+        "niebezpieczne": 39.05,
+        "niebezpieczneOPonad5": 12.75,
+        "najgorszy": {
+          "id": "T-001067",
+          "odchylka": 59.772702080927886
+        },
+        "sredniaQ": 0.989795999683077,
+        "zmiennoscQ": 5.249272225775225,
+        "r2": 0.9921950735663645,
+        "kara": 7.422655421565278,
+        "decyzja": null,
+        "zgodnoscZarysowania": null
+      },
+      "spelnia": false
+    },
+    {
+      "zbior": "testowy",
+      "metoda": "potegowy",
+      "wielkosc": "m_rd_knm",
+      "wersja": "bezpieczna",
+      "miary": {
+        "liczba": 2000,
+        "mape": 11.75730141611868,
+        "p50": 12.112758762777819,
+        "p95": 18.428367923713918,
+        "p99": 20.453549195005483,
+        "niebezpieczne": 0.6,
+        "niebezpieczneOPonad5": 0.25,
+        "najgorszy": {
+          "id": "T-001067",
+          "odchylka": 42.57231787810585
+        },
+        "sredniaQ": 0.8832391770517518,
+        "zmiennoscQ": 5.249272225775209,
+        "r2": 0.9428654185392698,
+        "kara": 11.838520537412531,
+        "decyzja": null,
+        "zgodnoscZarysowania": null
+      },
+      "spelnia": false
+    },
+    {
+      "zbior": "testowy",
+      "metoda": "potegowy",
+      "wielkosc": "v_rd_kn",
+      "wersja": "srodkowa",
+      "miary": {
+        "liczba": 2000,
+        "mape": 12.05115923737021,
+        "p50": 9.233910600983197,
+        "p95": 27.881978308566403,
+        "p99": 87.48495643889396,
+        "niebezpieczne": 45.25,
+        "niebezpieczneOPonad5": 32.2,
+        "najgorszy": {
+          "id": "T-000302",
+          "odchylka": 161.9121045908754
+        },
+        "sredniaQ": 1.0200664744790076,
+        "zmiennoscQ": 18.770309546312173,
+        "r2": 0.8364851128846146,
+        "kara": 26.10896592264108,
+        "decyzja": null,
+        "zgodnoscZarysowania": null
+      },
+      "spelnia": false
+    },
+    {
+      "zbior": "testowy",
+      "metoda": "potegowy",
+      "wielkosc": "v_rd_kn",
+      "wersja": "bezpieczna",
+      "miary": {
+        "liczba": 2000,
+        "mape": 51.47064878634053,
+        "p50": 53.114839834251434,
+        "p95": 60.21237523997034,
+        "p99": 61.704316122576344,
+        "niebezpieczne": 0.45,
+        "niebezpieczneOPonad5": 0.35,
+        "najgorszy": {
+          "id": "T-000302",
+          "odchylka": 24.874964816613286
+        },
+        "sredniaQ": 0.48634928618572276,
+        "zmiennoscQ": 18.77030954631219,
+        "r2": 0.002539839388923326,
+        "kara": 51.576226191253475,
+        "decyzja": null,
+        "zgodnoscZarysowania": null
+      },
+      "spelnia": false
+    },
+    {
+      "zbior": "testowy",
+      "metoda": "potegowy",
+      "wielkosc": "t_rd_knm",
+      "wersja": "srodkowa",
+      "miary": {
+        "liczba": 2000,
+        "mape": 14.177362142719911,
+        "p50": 11.444464265821264,
+        "p95": 36.30996601900589,
+        "p99": 51.946788256979644,
+        "niebezpieczne": 50.65,
+        "niebezpieczneOPonad5": 39.9,
+        "najgorszy": {
+          "id": "T-001646",
+          "odchylka": 91.39164082016384
+        },
+        "sredniaQ": 1.0177988539616476,
+        "zmiennoscQ": 18.08211051966437,
+        "r2": 0.83553708892179,
+        "kara": 30.134609681604765,
+        "decyzja": null,
+        "zgodnoscZarysowania": null
+      },
+      "spelnia": false
+    },
+    {
+      "zbior": "testowy",
+      "metoda": "potegowy",
+      "wielkosc": "t_rd_knm",
+      "wersja": "bezpieczna",
+      "miary": {
+        "liczba": 2000,
+        "mape": 40.610850314413675,
+        "p50": 41.42105821977107,
+        "p95": 56.72458221304196,
+        "p99": 61.5762910932267,
+        "niebezpieczne": 0.25,
+        "niebezpieczneOPonad5": 0.15,
+        "najgorszy": {
+          "id": "T-001646",
+          "odchylka": 11.732841557342999
+        },
+        "sredniaQ": 0.5941824710818897,
+        "zmiennoscQ": 18.082110519664297,
+        "r2": -0.04140297298271789,
+        "kara": 40.63994773701654,
+        "decyzja": null,
+        "zgodnoscZarysowania": null
+      },
+      "spelnia": false
+    },
+    {
+      "zbior": "testowy",
+      "metoda": "potegowy",
+      "wielkosc": "w_k_mm",
+      "wersja": "srodkowa",
+      "miary": {
+        "liczba": 1666,
+        "mape": 9.297998291733254,
+        "p50": 7.181657614269432,
+        "p95": 26.08640796599404,
+        "p99": 42.189822191318704,
+        "niebezpieczne": 42.79711884753902,
+        "niebezpieczneOPonad5": 25.930372148859544,
+        "najgorszy": {
+          "id": "T-000522",
+          "odchylka": -50.51699302749142
+        },
+        "sredniaQ": 1.0216490482266953,
+        "zmiennoscQ": 12.134874336629505,
+        "r2": 0.7561363598886742,
+        "kara": 16.4310917607967,
+        "decyzja": {
+          "zgodna": 86.4,
+          "blednieDobra": 3.75
+        },
+        "zgodnoscZarysowania": 83.3
+      },
+      "spelnia": false
+    },
+    {
+      "zbior": "testowy",
+      "metoda": "potegowy",
+      "wielkosc": "w_k_mm",
+      "wersja": "bezpieczna",
+      "miary": {
+        "liczba": 1666,
+        "mape": 76.9084167143765,
+        "p50": 75.99085148453403,
+        "p95": 112.08851323200176,
+        "p99": 133.41452443709665,
+        "niebezpieczne": 0.4801920768307323,
+        "niebezpieczneOPonad5": 0.18007202881152462,
+        "najgorszy": {
+          "id": "T-000522",
+          "odchylka": -14.342515090494345
+        },
+        "sredniaQ": 1.7685240506889264,
+        "zmiennoscQ": 12.134874336629474,
+        "r2": -4.175088381198171,
+        "kara": 76.96442835986049,
+        "decyzja": {
+          "zgodna": 33.15,
+          "blednieDobra": 0
+        },
+        "zgodnoscZarysowania": 83.3
+      },
+      "spelnia": false
+    },
+    {
+      "zbior": "testowy",
+      "metoda": "potegowy",
+      "wielkosc": "f_mm",
+      "wersja": "srodkowa",
+      "miary": {
+        "liczba": 2000,
+        "mape": 29.514020545005632,
+        "p50": 24.26023023625854,
+        "p95": 78.20291529265661,
+        "p99": 127.44087708311747,
+        "niebezpieczne": 57.5,
+        "niebezpieczneOPonad5": 53.1,
+        "najgorszy": {
+          "id": "T-001740",
+          "odchylka": -55.680788576120676
+        },
+        "sredniaQ": 1.0479447400717359,
+        "zmiennoscQ": 39.23579702486098,
+        "r2": 0.7896978766100651,
+        "kara": 54.2335670828376,
+        "decyzja": {
+          "zgodna": 90.55,
+          "blednieDobra": 5.75
+        },
+        "zgodnoscZarysowania": null
+      },
+      "spelnia": false
+    },
+    {
+      "zbior": "testowy",
+      "metoda": "potegowy",
+      "wielkosc": "f_mm",
+      "wersja": "bezpieczna",
+      "miary": {
+        "liczba": 2000,
+        "mape": 82.94606308782483,
+        "p50": 60.88011299894123,
+        "p95": 210.87172207169007,
+        "p99": 296.7664446578105,
+        "niebezpieczne": 1.15,
+        "niebezpieczneOPonad5": 0.55,
+        "najgorszy": {
+          "id": "T-001740",
+          "odchylka": -22.685947345057645
+        },
+        "sredniaQ": 1.828120406711971,
+        "zmiennoscQ": 39.23579702486098,
+        "r2": -1.3686663614929477,
+        "kara": 83.08008550445304,
+        "decyzja": {
+          "zgodna": 75.05,
+          "blednieDobra": 0.1
+        },
+        "zgodnoscZarysowania": null
+      },
+      "spelnia": false
+    },
+    {
+      "zbior": "testowy",
+      "metoda": "gbr",
+      "wielkosc": "m_rd_knm",
+      "wersja": "srodkowa",
+      "miary": {
+        "liczba": 2000,
+        "mape": 9.610544570922158,
+        "p50": 8.157674828784478,
+        "p95": 22.571763895832177,
+        "p99": 29.13044526292341,
+        "niebezpieczne": 51.65,
+        "niebezpieczneOPonad5": 35.3,
+        "najgorszy": {
+          "id": "T-000242",
+          "odchylka": 49.03600995486605
+        },
+        "sredniaQ": 1.0065766769274076,
+        "zmiennoscQ": 11.84377842057146,
+        "r2": 0.9627219966869782,
+        "kara": 19.87875683458512,
+        "decyzja": null,
+        "zgodnoscZarysowania": null
+      },
+      "spelnia": false
+    },
+    {
+      "zbior": "testowy",
+      "metoda": "gbr",
+      "wielkosc": "m_rd_knm",
+      "wersja": "bezpieczna",
+      "miary": {
+        "liczba": 2000,
+        "mape": 25.43577077491133,
+        "p50": 25.54592078447131,
+        "p95": 39.43288231970218,
+        "p99": 43.647860621021415,
+        "niebezpieczne": 0.5,
+        "niebezpieczneOPonad5": 0.15,
+        "najgorszy": {
+          "id": "T-000242",
+          "odchylka": 10.451825180767017
+        },
+        "sredniaQ": 0.7459823379912861,
+        "zmiennoscQ": 11.843778420571429,
+        "r2": 0.7651078008512163,
+        "kara": 25.46977534895118,
+        "decyzja": null,
+        "zgodnoscZarysowania": null
+      },
+      "spelnia": false
+    },
+    {
+      "zbior": "testowy",
+      "metoda": "gbr",
+      "wielkosc": "v_rd_kn",
+      "wersja": "srodkowa",
+      "miary": {
+        "liczba": 2000,
+        "mape": 6.26152096804368,
+        "p50": 3.8313718591845403,
+        "p95": 21.796825649230357,
+        "p99": 35.25808966957482,
+        "niebezpieczne": 50.45,
+        "niebezpieczneOPonad5": 22.2,
+        "najgorszy": {
+          "id": "T-001458",
+          "odchylka": 60.77754629127321
+        },
+        "sredniaQ": 1.0083115350567466,
+        "zmiennoscQ": 9.48457586198558,
+        "r2": 0.949589966343797,
+        "kara": 13.354195441762073,
+        "decyzja": null,
+        "zgodnoscZarysowania": null
+      },
+      "spelnia": false
+    },
+    {
+      "zbior": "testowy",
+      "metoda": "gbr",
+      "wielkosc": "v_rd_kn",
+      "wersja": "bezpieczna",
+      "miary": {
+        "liczba": 2000,
+        "mape": 30.16367878540407,
+        "p50": 30.65428938026179,
+        "p95": 39.59162302358815,
+        "p99": 47.599351962268955,
+        "niebezpieczne": 0.4,
+        "niebezpieczneOPonad5": 0.1,
+        "najgorszy": {
+          "id": "T-001458",
+          "odchylka": 11.409902076133239
+        },
+        "sredniaQ": 0.6987038425091656,
+        "zmiennoscQ": 9.484575861985562,
+        "r2": 0.593152724602249,
+        "kara": 30.197741821724716,
+        "decyzja": null,
+        "zgodnoscZarysowania": null
+      },
+      "spelnia": false
+    },
+    {
+      "zbior": "testowy",
+      "metoda": "gbr",
+      "wielkosc": "t_rd_knm",
+      "wersja": "srodkowa",
+      "miary": {
+        "liczba": 2000,
+        "mape": 12.26675911217025,
+        "p50": 9.57802763892034,
+        "p95": 32.95278404595907,
+        "p99": 53.43433076970343,
+        "niebezpieczne": 47.9,
+        "niebezpieczneOPonad5": 35.3,
+        "najgorszy": {
+          "id": "T-000073",
+          "odchylka": 105.58663592826143
+        },
+        "sredniaQ": 1.0102628164422403,
+        "zmiennoscQ": 16.36829015324325,
+        "r2": 0.876041365896286,
+        "kara": 25.559799868564507,
+        "decyzja": null,
+        "zgodnoscZarysowania": null
+      },
+      "spelnia": false
+    },
+    {
+      "zbior": "testowy",
+      "metoda": "gbr",
+      "wielkosc": "t_rd_knm",
+      "wersja": "bezpieczna",
+      "miary": {
+        "liczba": 2000,
+        "mape": 36.92366514428711,
+        "p50": 37.80206642875229,
+        "p95": 51.95121375283722,
+        "p99": 58.899097654629216,
+        "niebezpieczne": 0.65,
+        "niebezpieczneOPonad5": 0.4,
+        "najgorszy": {
+          "id": "T-000073",
+          "odchylka": 28.605332038358334
+        },
+        "sredniaQ": 0.6319729118963656,
+        "zmiennoscQ": 16.368290153243258,
+        "r2": 0.0963913752788167,
+        "kara": 37.0446214782109,
+        "decyzja": null,
+        "zgodnoscZarysowania": null
+      },
+      "spelnia": false
+    },
+    {
+      "zbior": "testowy",
+      "metoda": "gbr",
+      "wielkosc": "w_k_mm",
+      "wersja": "srodkowa",
+      "miary": {
+        "liczba": 1666,
+        "mape": 18.81095033393955,
+        "p50": 15.414362829498218,
+        "p95": 48.291297450151305,
+        "p99": 73.018033193399,
+        "niebezpieczne": 47.59903961584634,
+        "niebezpieczneOPonad5": 39.075630252100844,
+        "najgorszy": {
+          "id": "T-001526",
+          "odchylka": -55.721773547939726
+        },
+        "sredniaQ": 1.0450084822451184,
+        "zmiennoscQ": 23.16370294827488,
+        "r2": 0.45477853383569367,
+        "kara": 33.12105244336715,
+        "decyzja": {
+          "zgodna": 82.1,
+          "blednieDobra": 10.4
+        },
+        "zgodnoscZarysowania": 83.3
+      },
+      "spelnia": false
+    },
+    {
+      "zbior": "testowy",
+      "metoda": "gbr",
+      "wielkosc": "w_k_mm",
+      "wersja": "bezpieczna",
+      "miary": {
+        "liczba": 1666,
+        "mape": 81.27325991994273,
+        "p50": 75.66977438035718,
+        "p95": 153.338748583464,
+        "p99": 199.745858868325,
+        "niebezpieczne": 1.2004801920768307,
+        "niebezpieczneOPonad5": 0.8403361344537815,
+        "najgorszy": {
+          "id": "T-001526",
+          "odchylka": -23.289990227762225
+        },
+        "sredniaQ": 1.810429579239948,
+        "zmiennoscQ": 23.163702948274814,
+        "r2": -3.9443090080063605,
+        "kara": 81.50356191589101,
+        "decyzja": {
+          "zgodna": 23.5,
+          "blednieDobra": 0
+        },
+        "zgodnoscZarysowania": 83.3
+      },
+      "spelnia": false
+    },
+    {
+      "zbior": "testowy",
+      "metoda": "gbr",
+      "wielkosc": "f_mm",
+      "wersja": "srodkowa",
+      "miary": {
+        "liczba": 2000,
+        "mape": 30.90011383047853,
+        "p50": 19.6563451362358,
+        "p95": 101.60647346706271,
+        "p99": 187.0752290460694,
+        "niebezpieczne": 54.65,
+        "niebezpieczneOPonad5": 47.4,
+        "najgorszy": {
+          "id": "T-001740",
+          "odchylka": -85.7152802288865
+        },
+        "sredniaQ": 1.0585595127843315,
+        "zmiennoscQ": 48.105515029087364,
+        "r2": 0.8401544748052137,
+        "kara": 55.94427638252373,
+        "decyzja": {
+          "zgodna": 87.9,
+          "blednieDobra": 7.25
+        },
+        "zgodnoscZarysowania": null
+      },
+      "spelnia": false
+    },
+    {
+      "zbior": "testowy",
+      "metoda": "gbr",
+      "wielkosc": "f_mm",
+      "wersja": "bezpieczna",
+      "miary": {
+        "liczba": 2000,
+        "mape": 358.167315401693,
+        "p50": 319.18177173688946,
+        "p95": 772.4126485525783,
+        "p99": 1142.2619998203393,
+        "niebezpieczne": 0.35,
+        "niebezpieczneOPonad5": 0.3,
+        "najgorszy": {
+          "id": "T-001740",
+          "odchylka": -38.18566440335802
+        },
+        "sredniaQ": 4.580709598839258,
+        "zmiennoscQ": 48.10551502908737,
+        "r2": -22.486464210818696,
+        "kara": 358.26367091946094,
+        "decyzja": {
+          "zgodna": 40.1,
+          "blednieDobra": 0.1
+        },
+        "zgodnoscZarysowania": null
+      },
+      "spelnia": false
+    },
+    {
+      "zbior": "poza_zakresem",
+      "metoda": "silnik",
+      "wielkosc": "m_rd_knm",
+      "wersja": "srodkowa",
+      "miary": {
+        "liczba": 1000,
+        "mape": 0,
+        "p50": 0,
+        "p95": 0,
+        "p99": 0,
+        "niebezpieczne": 0,
+        "niebezpieczneOPonad5": 0,
+        "najgorszy": null,
+        "sredniaQ": 1,
+        "zmiennoscQ": 0,
+        "r2": 1,
+        "kara": 0,
+        "decyzja": null,
+        "zgodnoscZarysowania": null
+      },
+      "spelnia": true
+    },
+    {
+      "zbior": "poza_zakresem",
+      "metoda": "silnik",
+      "wielkosc": "m_rd_knm",
+      "wersja": "bezpieczna",
+      "miary": {
+        "liczba": 1000,
+        "mape": 0,
+        "p50": 0,
+        "p95": 0,
+        "p99": 0,
+        "niebezpieczne": 0,
+        "niebezpieczneOPonad5": 0,
+        "najgorszy": null,
+        "sredniaQ": 1,
+        "zmiennoscQ": 0,
+        "r2": 1,
+        "kara": 0,
+        "decyzja": null,
+        "zgodnoscZarysowania": null
+      },
+      "spelnia": true
+    },
+    {
+      "zbior": "poza_zakresem",
+      "metoda": "silnik",
+      "wielkosc": "v_rd_kn",
+      "wersja": "srodkowa",
+      "miary": {
+        "liczba": 1000,
+        "mape": 0,
+        "p50": 0,
+        "p95": 0,
+        "p99": 0,
+        "niebezpieczne": 0,
+        "niebezpieczneOPonad5": 0,
+        "najgorszy": null,
+        "sredniaQ": 1,
+        "zmiennoscQ": 0,
+        "r2": 1,
+        "kara": 0,
+        "decyzja": null,
+        "zgodnoscZarysowania": null
+      },
+      "spelnia": true
+    },
+    {
+      "zbior": "poza_zakresem",
+      "metoda": "silnik",
+      "wielkosc": "v_rd_kn",
+      "wersja": "bezpieczna",
+      "miary": {
+        "liczba": 1000,
+        "mape": 0,
+        "p50": 0,
+        "p95": 0,
+        "p99": 0,
+        "niebezpieczne": 0,
+        "niebezpieczneOPonad5": 0,
+        "najgorszy": null,
+        "sredniaQ": 1,
+        "zmiennoscQ": 0,
+        "r2": 1,
+        "kara": 0,
+        "decyzja": null,
+        "zgodnoscZarysowania": null
+      },
+      "spelnia": true
+    },
+    {
+      "zbior": "poza_zakresem",
+      "metoda": "silnik",
+      "wielkosc": "t_rd_knm",
+      "wersja": "srodkowa",
+      "miary": {
+        "liczba": 1000,
+        "mape": 0,
+        "p50": 0,
+        "p95": 0,
+        "p99": 0,
+        "niebezpieczne": 0,
+        "niebezpieczneOPonad5": 0,
+        "najgorszy": null,
+        "sredniaQ": 1,
+        "zmiennoscQ": 0,
+        "r2": 1,
+        "kara": 0,
+        "decyzja": null,
+        "zgodnoscZarysowania": null
+      },
+      "spelnia": true
+    },
+    {
+      "zbior": "poza_zakresem",
+      "metoda": "silnik",
+      "wielkosc": "t_rd_knm",
+      "wersja": "bezpieczna",
+      "miary": {
+        "liczba": 1000,
+        "mape": 0,
+        "p50": 0,
+        "p95": 0,
+        "p99": 0,
+        "niebezpieczne": 0,
+        "niebezpieczneOPonad5": 0,
+        "najgorszy": null,
+        "sredniaQ": 1,
+        "zmiennoscQ": 0,
+        "r2": 1,
+        "kara": 0,
+        "decyzja": null,
+        "zgodnoscZarysowania": null
+      },
+      "spelnia": true
+    },
+    {
+      "zbior": "poza_zakresem",
+      "metoda": "silnik",
+      "wielkosc": "w_k_mm",
+      "wersja": "srodkowa",
+      "miary": {
+        "liczba": 679,
+        "mape": 0,
+        "p50": 0,
+        "p95": 0,
+        "p99": 0,
+        "niebezpieczne": 0,
+        "niebezpieczneOPonad5": 0,
+        "najgorszy": null,
+        "sredniaQ": 1,
+        "zmiennoscQ": 0,
+        "r2": 1,
+        "kara": 0,
+        "decyzja": {
+          "zgodna": 100,
+          "blednieDobra": 0
+        },
+        "zgodnoscZarysowania": 100
+      },
+      "spelnia": true
+    },
+    {
+      "zbior": "poza_zakresem",
+      "metoda": "silnik",
+      "wielkosc": "w_k_mm",
+      "wersja": "bezpieczna",
+      "miary": {
+        "liczba": 679,
+        "mape": 0,
+        "p50": 0,
+        "p95": 0,
+        "p99": 0,
+        "niebezpieczne": 0,
+        "niebezpieczneOPonad5": 0,
+        "najgorszy": null,
+        "sredniaQ": 1,
+        "zmiennoscQ": 0,
+        "r2": 1,
+        "kara": 0,
+        "decyzja": {
+          "zgodna": 100,
+          "blednieDobra": 0
+        },
+        "zgodnoscZarysowania": 100
+      },
+      "spelnia": true
+    },
+    {
+      "zbior": "poza_zakresem",
+      "metoda": "silnik",
+      "wielkosc": "f_mm",
+      "wersja": "srodkowa",
+      "miary": {
+        "liczba": 1000,
+        "mape": 0,
+        "p50": 0,
+        "p95": 0,
+        "p99": 0,
+        "niebezpieczne": 0,
+        "niebezpieczneOPonad5": 0,
+        "najgorszy": null,
+        "sredniaQ": 1,
+        "zmiennoscQ": 0,
+        "r2": 1,
+        "kara": 0,
+        "decyzja": {
+          "zgodna": 100,
+          "blednieDobra": 0
+        },
+        "zgodnoscZarysowania": null
+      },
+      "spelnia": true
+    },
+    {
+      "zbior": "poza_zakresem",
+      "metoda": "silnik",
+      "wielkosc": "f_mm",
+      "wersja": "bezpieczna",
+      "miary": {
+        "liczba": 1000,
+        "mape": 0,
+        "p50": 0,
+        "p95": 0,
+        "p99": 0,
+        "niebezpieczne": 0,
+        "niebezpieczneOPonad5": 0,
+        "najgorszy": null,
+        "sredniaQ": 1,
+        "zmiennoscQ": 0,
+        "r2": 1,
+        "kara": 0,
+        "decyzja": {
+          "zgodna": 100,
+          "blednieDobra": 0
+        },
+        "zgodnoscZarysowania": null
+      },
+      "spelnia": true
+    },
+    {
+      "zbior": "poza_zakresem",
+      "metoda": "silnik-przekroj",
+      "wielkosc": "m_rd_knm",
+      "wersja": "srodkowa",
+      "miary": {
+        "liczba": 1000,
+        "mape": 0,
+        "p50": 0,
+        "p95": 0,
+        "p99": 0,
+        "niebezpieczne": 0,
+        "niebezpieczneOPonad5": 0,
+        "najgorszy": null,
+        "sredniaQ": 1,
+        "zmiennoscQ": 0,
+        "r2": 1,
+        "kara": 0,
+        "decyzja": null,
+        "zgodnoscZarysowania": null
+      },
+      "spelnia": true
+    },
+    {
+      "zbior": "poza_zakresem",
+      "metoda": "silnik-przekroj",
+      "wielkosc": "m_rd_knm",
+      "wersja": "bezpieczna",
+      "miary": {
+        "liczba": 1000,
+        "mape": 0,
+        "p50": 0,
+        "p95": 0,
+        "p99": 0,
+        "niebezpieczne": 0,
+        "niebezpieczneOPonad5": 0,
+        "najgorszy": null,
+        "sredniaQ": 1,
+        "zmiennoscQ": 0,
+        "r2": 1,
+        "kara": 0,
+        "decyzja": null,
+        "zgodnoscZarysowania": null
+      },
+      "spelnia": true
+    },
+    {
+      "zbior": "poza_zakresem",
+      "metoda": "silnik-przekroj",
+      "wielkosc": "v_rd_kn",
+      "wersja": "srodkowa",
+      "miary": {
+        "liczba": 1000,
+        "mape": 0,
+        "p50": 0,
+        "p95": 0,
+        "p99": 0,
+        "niebezpieczne": 0,
+        "niebezpieczneOPonad5": 0,
+        "najgorszy": null,
+        "sredniaQ": 1,
+        "zmiennoscQ": 0,
+        "r2": 1,
+        "kara": 0,
+        "decyzja": null,
+        "zgodnoscZarysowania": null
+      },
+      "spelnia": true
+    },
+    {
+      "zbior": "poza_zakresem",
+      "metoda": "silnik-przekroj",
+      "wielkosc": "v_rd_kn",
+      "wersja": "bezpieczna",
+      "miary": {
+        "liczba": 1000,
+        "mape": 0,
+        "p50": 0,
+        "p95": 0,
+        "p99": 0,
+        "niebezpieczne": 0,
+        "niebezpieczneOPonad5": 0,
+        "najgorszy": null,
+        "sredniaQ": 1,
+        "zmiennoscQ": 0,
+        "r2": 1,
+        "kara": 0,
+        "decyzja": null,
+        "zgodnoscZarysowania": null
+      },
+      "spelnia": true
+    },
+    {
+      "zbior": "poza_zakresem",
+      "metoda": "silnik-przekroj",
+      "wielkosc": "t_rd_knm",
+      "wersja": "srodkowa",
+      "miary": {
+        "liczba": 1000,
+        "mape": 0,
+        "p50": 0,
+        "p95": 0,
+        "p99": 0,
+        "niebezpieczne": 0,
+        "niebezpieczneOPonad5": 0,
+        "najgorszy": null,
+        "sredniaQ": 1,
+        "zmiennoscQ": 0,
+        "r2": 1,
+        "kara": 0,
+        "decyzja": null,
+        "zgodnoscZarysowania": null
+      },
+      "spelnia": true
+    },
+    {
+      "zbior": "poza_zakresem",
+      "metoda": "silnik-przekroj",
+      "wielkosc": "t_rd_knm",
+      "wersja": "bezpieczna",
+      "miary": {
+        "liczba": 1000,
+        "mape": 0,
+        "p50": 0,
+        "p95": 0,
+        "p99": 0,
+        "niebezpieczne": 0,
+        "niebezpieczneOPonad5": 0,
+        "najgorszy": null,
+        "sredniaQ": 1,
+        "zmiennoscQ": 0,
+        "r2": 1,
+        "kara": 0,
+        "decyzja": null,
+        "zgodnoscZarysowania": null
+      },
+      "spelnia": true
+    },
+    {
+      "zbior": "poza_zakresem",
+      "metoda": "zginanie-szybki",
+      "wielkosc": "m_rd_knm",
+      "wersja": "srodkowa",
+      "miary": {
+        "liczba": 1000,
+        "mape": 6.309237144203363,
+        "p50": 6.806304196847012,
+        "p95": 8.783330824308678,
+        "p99": 9.27179062342871,
+        "niebezpieczne": 3.5,
+        "niebezpieczneOPonad5": 0.4,
+        "najgorszy": {
+          "id": "Z-000245",
+          "odchylka": 7.400646438031533
+        },
+        "sredniaQ": 0.9383964165183307,
+        "zmiennoscQ": 2.643494414609728,
+        "r2": 0.9862944290825171,
+        "kara": 6.45811594023972,
+        "decyzja": null,
+        "zgodnoscZarysowania": null
+      },
+      "spelnia": false
+    },
+    {
+      "zbior": "poza_zakresem",
+      "metoda": "zginanie-szybki",
+      "wielkosc": "m_rd_knm",
+      "wersja": "bezpieczna",
+      "miary": {
+        "liczba": 1000,
+        "mape": 22.416454225356993,
+        "p50": 22.942772671866894,
+        "p95": 24.585042058667305,
+        "p99": 24.988884640725615,
+        "niebezpieczne": 0,
+        "niebezpieczneOPonad5": 0,
+        "najgorszy": null,
+        "sredniaQ": 0.7758354577464299,
+        "zmiennoscQ": 2.643494414609732,
+        "r2": 0.7894546292223888,
+        "kara": 22.41645422535692,
+        "decyzja": null,
+        "zgodnoscZarysowania": null
+      },
+      "spelnia": false
+    },
+    {
+      "zbior": "poza_zakresem",
+      "metoda": "zginanie-szybki-limit",
+      "wielkosc": "m_rd_knm",
+      "wersja": "srodkowa",
+      "miary": {
+        "liczba": 1000,
+        "mape": 6.309237144203363,
+        "p50": 6.806304196847012,
+        "p95": 8.783330824308678,
+        "p99": 9.27179062342871,
+        "niebezpieczne": 3.5,
+        "niebezpieczneOPonad5": 0.4,
+        "najgorszy": {
+          "id": "Z-000245",
+          "odchylka": 7.400646438031533
+        },
+        "sredniaQ": 0.9383964165183307,
+        "zmiennoscQ": 2.643494414609728,
+        "r2": 0.9862944290825171,
+        "kara": 6.45811594023972,
+        "decyzja": null,
+        "zgodnoscZarysowania": null
+      },
+      "spelnia": false
+    },
+    {
+      "zbior": "poza_zakresem",
+      "metoda": "zginanie-szybki-limit",
+      "wielkosc": "m_rd_knm",
+      "wersja": "bezpieczna",
+      "miary": {
+        "liczba": 1000,
+        "mape": 15.685496556157842,
+        "p50": 16.257477096976626,
+        "p95": 18.04222573776839,
+        "p99": 18.481104709279037,
+        "niebezpieczne": 0,
+        "niebezpieczneOPonad5": 0,
+        "najgorszy": null,
+        "sredniaQ": 0.8431450344384211,
+        "zmiennoscQ": 2.6434944146097323,
+        "r2": 0.9018505624346937,
+        "kara": 15.685496556157847,
+        "decyzja": null,
+        "zgodnoscZarysowania": null
+      },
+      "spelnia": false
+    },
+    {
+      "zbior": "poza_zakresem",
+      "metoda": "zginanie-blok",
+      "wielkosc": "m_rd_knm",
+      "wersja": "srodkowa",
+      "miary": {
+        "liczba": 1000,
+        "mape": 0.39703667792218283,
+        "p50": 0.13586962319094287,
+        "p95": 1.8532279827168763,
+        "p99": 2.978606703588138,
+        "niebezpieczne": 45.9,
+        "niebezpieczneOPonad5": 0,
+        "najgorszy": {
+          "id": "Z-000574",
+          "odchylka": 0.38634456401869244
+        },
+        "sredniaQ": 0.9970002906010649,
+        "zmiennoscQ": 0.7159535931520399,
+        "r2": 0.9994573729620768,
+        "kara": 0.4941024159508231,
+        "decyzja": null,
+        "zgodnoscZarysowania": null
+      },
+      "spelnia": true
+    },
+    {
+      "zbior": "poza_zakresem",
+      "metoda": "zginanie-blok",
+      "wielkosc": "m_rd_knm",
+      "wersja": "bezpieczna",
+      "miary": {
+        "liczba": 1000,
+        "mape": 0.915725151218608,
+        "p50": 0.6339685294528774,
+        "p95": 2.4593891721100047,
+        "p99": 3.5778174768856585,
+        "niebezpieczne": 0,
+        "niebezpieczneOPonad5": 0,
+        "najgorszy": null,
+        "sredniaQ": 0.990842748487814,
+        "zmiennoscQ": 0.7159535931520401,
+        "r2": 0.9989840977319215,
+        "kara": 0.9157251512186098,
+        "decyzja": null,
+        "zgodnoscZarysowania": null
+      },
+      "spelnia": true
+    },
+    {
+      "zbior": "poza_zakresem",
+      "metoda": "scinanie-strzemiona",
+      "wielkosc": "v_rd_kn",
+      "wersja": "srodkowa",
+      "miary": {
+        "liczba": 1000,
+        "mape": 3.484509917574083,
+        "p50": 0.0010876720954677843,
+        "p95": 23.60749741621817,
+        "p99": 82.11226837060704,
+        "niebezpieczne": 13.1,
+        "niebezpieczneOPonad5": 8.9,
+        "najgorszy": {
+          "id": "Z-000079",
+          "odchylka": 166.05896171317326
+        },
+        "sredniaQ": 1.0348331334411216,
+        "zmiennoscQ": 14.497328855258155,
+        "r2": 0.7313810536459302,
+        "kara": 10.452333179260316,
+        "decyzja": null,
+        "zgodnoscZarysowania": null
+      },
+      "spelnia": true
+    },
+    {
+      "zbior": "poza_zakresem",
+      "metoda": "scinanie-strzemiona",
+      "wielkosc": "v_rd_kn",
+      "wersja": "bezpieczna",
+      "miary": {
+        "liczba": 1000,
+        "mape": 68.8836000401523,
+        "p50": 69.93093319912789,
+        "p95": 69.93189985477674,
+        "p99": 69.93232692319924,
+        "niebezpieczne": 0,
+        "niebezpieczneOPonad5": 0,
+        "najgorszy": null,
+        "sredniaQ": 0.31116399959847674,
+        "zmiennoscQ": 14.497328855258155,
+        "r2": -0.7950177559785809,
+        "kara": 68.8836000401523,
+        "decyzja": null,
+        "zgodnoscZarysowania": null
+      },
+      "spelnia": false
+    },
+    {
+      "zbior": "poza_zakresem",
+      "metoda": "scinanie-min",
+      "wielkosc": "v_rd_kn",
+      "wersja": "srodkowa",
+      "miary": {
+        "liczba": 1000,
+        "mape": 1.0830667665301499,
+        "p50": 0.0010876720954677843,
+        "p95": 10.556384980397148,
+        "p99": 19.64696485623003,
+        "niebezpieczne": 1.8,
+        "niebezpieczneOPonad5": 0,
+        "najgorszy": {
+          "id": "Z-000984",
+          "odchylka": 0.006845349151407554
+        },
+        "sredniaQ": 0.9891813310655286,
+        "zmiennoscQ": 3.786549754271764,
+        "r2": 0.9812027491381262,
+        "kara": 1.0842666396131553,
+        "decyzja": null,
+        "zgodnoscZarysowania": null
+      },
+      "spelnia": true
+    },
+    {
+      "zbior": "poza_zakresem",
+      "metoda": "scinanie-min",
+      "wielkosc": "v_rd_kn",
+      "wersja": "bezpieczna",
+      "miary": {
+        "liczba": 1000,
+        "mape": 1.0859056074292575,
+        "p50": 0.0042493272347066124,
+        "p95": 10.559972108257076,
+        "p99": 19.65018740722968,
+        "niebezpieczne": 0,
+        "niebezpieczneOPonad5": 0,
+        "najgorszy": null,
+        "sredniaQ": 0.9891416600402633,
+        "zmiennoscQ": 3.786549754271766,
+        "r2": 0.9811935165451102,
+        "kara": 1.0859772188849321,
+        "decyzja": null,
+        "zgodnoscZarysowania": null
+      },
+      "spelnia": true
+    },
+    {
+      "zbior": "poza_zakresem",
+      "metoda": "skrecanie-strzemiona",
+      "wielkosc": "t_rd_knm",
+      "wersja": "srodkowa",
+      "miary": {
+        "liczba": 1000,
+        "mape": 43.62847887703668,
+        "p50": 40.67994114296564,
+        "p95": 91.86776268932802,
+        "p99": 159.51469335350214,
+        "niebezpieczne": 23.3,
+        "niebezpieczneOPonad5": 20.9,
+        "najgorszy": {
+          "id": "Z-000757",
+          "odchylka": 240.8171460083653
+        },
+        "sredniaQ": 0.8190455746230638,
+        "zmiennoscQ": 61.73218921932534,
+        "r2": -2.0825774008480264,
+        "kara": 69.16151521637985,
+        "decyzja": null,
+        "zgodnoscZarysowania": null
+      },
+      "spelnia": false
+    },
+    {
+      "zbior": "poza_zakresem",
+      "metoda": "skrecanie-strzemiona",
+      "wielkosc": "t_rd_knm",
+      "wersja": "bezpieczna",
+      "miary": {
+        "liczba": 1000,
+        "mape": 81.0988647161325,
+        "p50": 83.80930781506083,
+        "p95": 93.99450003107529,
+        "p99": 95.09748342033237,
+        "niebezpieczne": 0,
+        "niebezpieczneOPonad5": 0,
+        "najgorszy": null,
+        "sredniaQ": 0.1890113528386749,
+        "zmiennoscQ": 61.73218921932545,
+        "r2": -6.819657401887755,
+        "kara": 81.09886471613245,
+        "decyzja": null,
+        "zgodnoscZarysowania": null
+      },
+      "spelnia": false
+    },
+    {
+      "zbior": "poza_zakresem",
+      "metoda": "skrecanie-min",
+      "wielkosc": "t_rd_knm",
+      "wersja": "srodkowa",
+      "miary": {
+        "liczba": 1000,
+        "mape": 47.28273893999401,
+        "p50": 51.32873343906027,
+        "p95": 77.70291649650305,
+        "p99": 82.35535173544169,
+        "niebezpieczne": 0.3,
+        "niebezpieczneOPonad5": 0,
+        "najgorszy": {
+          "id": "Z-000074",
+          "odchylka": 0.0050290719041390375
+        },
+        "sredniaQ": 0.5271733967689681,
+        "zmiennoscQ": 42.96014818492406,
+        "r2": -2.472444747078079,
+        "kara": 47.2828175568849,
+        "decyzja": null,
+        "zgodnoscZarysowania": null
+      },
+      "spelnia": false
+    },
+    {
+      "zbior": "poza_zakresem",
+      "metoda": "skrecanie-min",
+      "wielkosc": "t_rd_knm",
+      "wersja": "bezpieczna",
+      "miary": {
+        "liczba": 1000,
+        "mape": 47.2840145671076,
+        "p50": 51.32996257855657,
+        "p95": 77.70347958491071,
+        "p99": 82.35579733169615,
+        "niebezpieczne": 0,
+        "niebezpieczneOPonad5": 0,
+        "najgorszy": null,
+        "sredniaQ": 0.5271600835825814,
+        "zmiennoscQ": 42.960148184924144,
+        "r2": -2.4725575933535606,
+        "kara": 47.28403749247337,
+        "decyzja": null,
+        "zgodnoscZarysowania": null
+      },
+      "spelnia": false
+    },
+    {
+      "zbior": "poza_zakresem",
+      "metoda": "rysa-06",
+      "wielkosc": "w_k_mm",
+      "wersja": "srodkowa",
+      "miary": {
+        "liczba": 679,
+        "mape": 30.91790585846402,
+        "p50": 28.605410399377895,
+        "p95": 68.33565963675633,
+        "p99": 78.1250558542255,
+        "niebezpieczne": 100,
+        "niebezpieczneOPonad5": 99.70544918998527,
+        "najgorszy": {
+          "id": "Z-000307",
+          "odchylka": -79.84447360581488
+        },
+        "sredniaQ": 0.6908209414153599,
+        "zmiennoscQ": 20.15993344180779,
+        "r2": 0.03680570056205301,
+        "kara": 92.75371757539207,
+        "decyzja": {
+          "zgodna": 72,
+          "blednieDobra": 21.4
+        },
+        "zgodnoscZarysowania": 67.9
+      },
+      "spelnia": false
+    },
+    {
+      "zbior": "poza_zakresem",
+      "metoda": "rysa-06",
+      "wielkosc": "w_k_mm",
+      "wersja": "bezpieczna",
+      "miary": {
+        "liczba": 679,
+        "mape": 96.24083922993643,
+        "p50": 100.01326750336044,
+        "p95": 137.12354174480828,
+        "p99": 157.46677831924654,
+        "niebezpieczne": 6.62739322533137,
+        "niebezpieczneOPonad5": 5.891016200294551,
+        "najgorszy": {
+          "id": "Z-000307",
+          "odchylka": -43.533918817903526
+        },
+        "sredniaQ": 1.9353476856603398,
+        "zmiennoscQ": 20.159933441807784,
+        "r2": -0.4484799220611402,
+        "kara": 98.94690989383906,
+        "decyzja": {
+          "zgodna": 31,
+          "blednieDobra": 0
+        },
+        "zgodnoscZarysowania": 67.9
+      },
+      "spelnia": false
+    },
+    {
+      "zbior": "poza_zakresem",
+      "metoda": "ugiecie-faza2",
+      "wielkosc": "f_mm",
+      "wersja": "srodkowa",
+      "miary": {
+        "liczba": 1000,
+        "mape": 98.1364215510274,
+        "p50": 20.861950412053453,
+        "p95": 335.99381849249903,
+        "p99": 378.4243175865506,
+        "niebezpieczne": 39.2,
+        "niebezpieczneOPonad5": 33.5,
+        "najgorszy": {
+          "id": "Z-000408",
+          "odchylka": -26.847258173301537
+        },
+        "sredniaQ": 1.883518026130952,
+        "zmiennoscQ": 67.86298042297288,
+        "r2": 0.5866296780231143,
+        "kara": 107.92104048895995,
+        "decyzja": {
+          "zgodna": 92.2,
+          "blednieDobra": 5.1
+        },
+        "zgodnoscZarysowania": null
+      },
+      "spelnia": false
+    },
+    {
+      "zbior": "poza_zakresem",
+      "metoda": "ugiecie-faza2",
+      "wielkosc": "f_mm",
+      "wersja": "bezpieczna",
+      "miary": {
+        "liczba": 1000,
+        "mape": 169.33695607296775,
+        "p50": 62.9943472133536,
+        "p95": 523.4569901123704,
+        "p99": 584.1312247737917,
+        "niebezpieczne": 0,
+        "niebezpieczneOPonad5": 0,
+        "najgorszy": null,
+        "sredniaQ": 2.693369560729675,
+        "zmiennoscQ": 67.86298042297294,
+        "r2": -0.2909974653807701,
+        "kara": 169.33695607296806,
+        "decyzja": {
+          "zgodna": 72,
+          "blednieDobra": 0
+        },
+        "zgodnoscZarysowania": null
+      },
+      "spelnia": false
+    },
+    {
+      "zbior": "poza_zakresem",
+      "metoda": "ugiecie-zeta",
+      "wielkosc": "f_mm",
+      "wersja": "srodkowa",
+      "miary": {
+        "liczba": 1000,
+        "mape": 16.7174553817003,
+        "p50": 13.082668442923673,
+        "p95": 46.78034369629589,
+        "p99": 124.11513041524569,
+        "niebezpieczne": 64.7,
+        "niebezpieczneOPonad5": 56.2,
+        "najgorszy": {
+          "id": "Z-000018",
+          "odchylka": -27.57405726295017
+        },
+        "sredniaQ": 1.001085090757938,
+        "zmiennoscQ": 25.7238570053654,
+        "r2": 0.932648660049155,
+        "kara": 33.326401687606854,
+        "decyzja": {
+          "zgodna": 93.2,
+          "blednieDobra": 6.7
+        },
+        "zgodnoscZarysowania": null
+      },
+      "spelnia": true
+    },
+    {
+      "zbior": "poza_zakresem",
+      "metoda": "ugiecie-zeta",
+      "wielkosc": "f_mm",
+      "wersja": "bezpieczna",
+      "miary": {
+        "liczba": 1000,
+        "mape": 43.161127341569234,
+        "p50": 32.57817104504011,
+        "p95": 109.90462917827757,
+        "p99": 220.4979778517893,
+        "niebezpieczne": 0,
+        "niebezpieczneOPonad5": 0,
+        "najgorszy": null,
+        "sredniaQ": 1.4316112734156938,
+        "zmiennoscQ": 25.72385700536538,
+        "r2": 0.7519537110421282,
+        "kara": 43.16112734156924,
+        "decyzja": {
+          "zgodna": 86.3,
+          "blednieDobra": 0
+        },
+        "zgodnoscZarysowania": null
+      },
+      "spelnia": false
+    },
+    {
+      "zbior": "poza_zakresem",
+      "metoda": "potegowy",
+      "wielkosc": "m_rd_knm",
+      "wersja": "srodkowa",
+      "miary": {
+        "liczba": 1000,
+        "mape": 4.580497138159816,
+        "p50": 4.068671380355859,
+        "p95": 10.479270779182592,
+        "p99": 13.182994476360822,
+        "niebezpieczne": 39.3,
+        "niebezpieczneOPonad5": 13.8,
+        "najgorszy": {
+          "id": "Z-000054",
+          "odchylka": 13.25205768151887
+        },
+        "sredniaQ": 0.9869196402148418,
+        "zmiennoscQ": 5.516882915511988,
+        "r2": 0.9800862502411417,
+        "kara": 7.852958297803936,
+        "decyzja": null,
+        "zgodnoscZarysowania": null
+      },
+      "spelnia": true
+    },
+    {
+      "zbior": "poza_zakresem",
+      "metoda": "potegowy",
+      "wielkosc": "m_rd_knm",
+      "wersja": "bezpieczna",
+      "miary": {
+        "liczba": 1000,
+        "mape": 11.934872434975352,
+        "p50": 12.045596614511666,
+        "p95": 19.736380285533517,
+        "p99": 22.315658849282993,
+        "niebezpieczne": 0.1,
+        "niebezpieczneOPonad5": 0,
+        "najgorszy": {
+          "id": "Z-000054",
+          "odchylka": 1.059869163009619
+        },
+        "sredniaQ": 0.8806724730335065,
+        "zmiennoscQ": 5.516882915511982,
+        "r2": 0.8917303685005622,
+        "kara": 11.936992173301364,
+        "decyzja": null,
+        "zgodnoscZarysowania": null
+      },
+      "spelnia": false
+    },
+    {
+      "zbior": "poza_zakresem",
+      "metoda": "potegowy",
+      "wielkosc": "v_rd_kn",
+      "wersja": "srodkowa",
+      "miary": {
+        "liczba": 1000,
+        "mape": 9.839067514728303,
+        "p50": 8.377324129393882,
+        "p95": 20.919005283671332,
+        "p99": 27.016378997240366,
+        "niebezpieczne": 33.8,
+        "niebezpieczneOPonad5": 20.2,
+        "najgorszy": {
+          "id": "Z-000079",
+          "odchylka": 66.7847249436332
+        },
+        "sredniaQ": 0.9555089210282226,
+        "zmiennoscQ": 11.785867653455034,
+        "r2": 0.9042757154864952,
+        "kara": 15.229027132278866,
+        "decyzja": null,
+        "zgodnoscZarysowania": null
+      },
+      "spelnia": false
+    },
+    {
+      "zbior": "poza_zakresem",
+      "metoda": "potegowy",
+      "wielkosc": "v_rd_kn",
+      "wersja": "bezpieczna",
+      "miary": {
+        "liczba": 1000,
+        "mape": 54.4430590248038,
+        "p50": 54.86897017540902,
+        "p95": 61.94878763310342,
+        "p99": 63.878369247363054,
+        "niebezpieczne": 0,
+        "niebezpieczneOPonad5": 0,
+        "najgorszy": null,
+        "sredniaQ": 0.45556940975196286,
+        "zmiennoscQ": 11.785867653455044,
+        "r2": -0.29778670803675866,
+        "kara": 54.44305902480371,
+        "decyzja": null,
+        "zgodnoscZarysowania": null
+      },
+      "spelnia": false
+    },
+    {
+      "zbior": "poza_zakresem",
+      "metoda": "potegowy",
+      "wielkosc": "t_rd_knm",
+      "wersja": "srodkowa",
+      "miary": {
+        "liczba": 1000,
+        "mape": 16.75282567015696,
+        "p50": 14.583324262136188,
+        "p95": 39.11557326105321,
+        "p99": 48.26374222244814,
+        "niebezpieczne": 45.5,
+        "niebezpieczneOPonad5": 36.7,
+        "najgorszy": {
+          "id": "Z-000143",
+          "odchylka": 62.370882389282215
+        },
+        "sredniaQ": 0.970236248985055,
+        "zmiennoscQ": 20.926721444495865,
+        "r2": 0.48707442661437694,
+        "kara": 30.529276238819396,
+        "decyzja": null,
+        "zgodnoscZarysowania": null
+      },
+      "spelnia": false
+    },
+    {
+      "zbior": "poza_zakresem",
+      "metoda": "potegowy",
+      "wielkosc": "t_rd_knm",
+      "wersja": "bezpieczna",
+      "miary": {
+        "liczba": 1000,
+        "mape": 43.35841804977268,
+        "p50": 43.36075042971982,
+        "p95": 62.489000033227306,
+        "p99": 67.05330146852862,
+        "niebezpieczne": 0,
+        "niebezpieczneOPonad5": 0,
+        "najgorszy": null,
+        "sredniaQ": 0.5664158195022736,
+        "zmiennoscQ": 20.92672144449586,
+        "r2": -1.5212246753652576,
+        "kara": 43.35841804977261,
+        "decyzja": null,
+        "zgodnoscZarysowania": null
+      },
+      "spelnia": false
+    },
+    {
+      "zbior": "poza_zakresem",
+      "metoda": "potegowy",
+      "wielkosc": "w_k_mm",
+      "wersja": "srodkowa",
+      "miary": {
+        "liczba": 679,
+        "mape": 31.34243395843496,
+        "p50": 31.274834181183643,
+        "p95": 61.60412932544688,
+        "p99": 77.85961770068674,
+        "niebezpieczne": 11.634756995581737,
+        "niebezpieczneOPonad5": 10.014727540500736,
+        "najgorszy": {
+          "id": "Z-000685",
+          "odchylka": -56.62632782559377
+        },
+        "sredniaQ": 1.22245847823634,
+        "zmiennoscQ": 23.06113256436089,
+        "r2": 0.4810230165233449,
+        "kara": 40.439020093235825,
+        "decyzja": {
+          "zgodna": 59.8,
+          "blednieDobra": 0
+        },
+        "zgodnoscZarysowania": 67.9
+      },
+      "spelnia": false
+    },
+    {
+      "zbior": "poza_zakresem",
+      "metoda": "potegowy",
+      "wielkosc": "w_k_mm",
+      "wersja": "bezpieczna",
+      "miary": {
+        "liczba": 679,
+        "mape": 113.16646323566172,
+        "p50": 117.90230524805274,
+        "p95": 179.7445853825909,
+        "p99": 207.88362412314956,
+        "niebezpieczne": 7.069219440353461,
+        "niebezpieczneOPonad5": 5.891016200294551,
+        "najgorszy": {
+          "id": "Z-000685",
+          "odchylka": -24.918069918160867
+        },
+        "sredniaQ": 2.1161349129450064,
+        "zmiennoscQ": 23.06113256436088,
+        "r2": -0.7887967985620046,
+        "kara": 114.71943517682286,
+        "decyzja": {
+          "zgodna": 29.9,
+          "blednieDobra": 0
+        },
+        "zgodnoscZarysowania": 67.9
+      },
+      "spelnia": false
+    },
+    {
+      "zbior": "poza_zakresem",
+      "metoda": "potegowy",
+      "wielkosc": "f_mm",
+      "wersja": "srodkowa",
+      "miary": {
+        "liczba": 1000,
+        "mape": 26.891639019620474,
+        "p50": 25.498124307337445,
+        "p95": 59.32830314843456,
+        "p99": 83.63558533094282,
+        "niebezpieczne": 56.2,
+        "niebezpieczneOPonad5": 52.1,
+        "najgorszy": {
+          "id": "Z-000363",
+          "odchylka": -48.32957944205807
+        },
+        "sredniaQ": 1.0023644775832246,
+        "zmiennoscQ": 31.93375434873298,
+        "r2": 0.8489747602394947,
+        "kara": 53.54683028091849,
+        "decyzja": {
+          "zgodna": 94.2,
+          "blednieDobra": 4.6
+        },
+        "zgodnoscZarysowania": null
+      },
+      "spelnia": false
+    },
+    {
+      "zbior": "poza_zakresem",
+      "metoda": "potegowy",
+      "wielkosc": "f_mm",
+      "wersja": "bezpieczna",
+      "miary": {
+        "liczba": 1000,
+        "mape": 74.95936383882335,
+        "p50": 59.62059626959822,
+        "p95": 177.94530686084235,
+        "p99": 220.34891545809313,
+        "niebezpieczne": 1.5,
+        "niebezpieczneOPonad5": 0.2,
+        "najgorszy": {
+          "id": "Z-000363",
+          "odchylka": -9.861897642716144
+        },
+        "sredniaQ": 1.7486064735700044,
+        "zmiennoscQ": 31.933754348733036,
+        "r2": -0.2095708492669639,
+        "kara": 75.05808032064618,
+        "decyzja": {
+          "zgodna": 83.2,
+          "blednieDobra": 0
+        },
+        "zgodnoscZarysowania": null
+      },
+      "spelnia": false
+    },
+    {
+      "zbior": "poza_zakresem",
+      "metoda": "gbr",
+      "wielkosc": "m_rd_knm",
+      "wersja": "srodkowa",
+      "miary": {
+        "liczba": 1000,
+        "mape": 21.543974466661695,
+        "p50": 20.55368589618215,
+        "p95": 46.20926402606765,
+        "p99": 55.998974928804216,
+        "niebezpieczne": 6.7,
+        "niebezpieczneOPonad5": 1.7,
+        "najgorszy": {
+          "id": "Z-000477",
+          "odchylka": 24.22072715635657
+        },
+        "sredniaQ": 0.7899540005932739,
+        "zmiennoscQ": 17.915680077978724,
+        "r2": 0.4068044714688456,
+        "kara": 22.083348992650663,
+        "decyzja": null,
+        "zgodnoscZarysowania": null
+      },
+      "spelnia": false
+    },
+    {
+      "zbior": "poza_zakresem",
+      "metoda": "gbr",
+      "wielkosc": "m_rd_knm",
+      "wersja": "bezpieczna",
+      "miary": {
+        "liczba": 1000,
+        "mape": 41.45585271586451,
+        "p50": 41.09562643803686,
+        "p95": 60.13523867193691,
+        "p99": 67.39047475566436,
+        "niebezpieczne": 0,
+        "niebezpieczneOPonad5": 0,
+        "najgorszy": null,
+        "sredniaQ": 0.585441472841356,
+        "zmiennoscQ": 17.915680077978724,
+        "r2": -0.21393731450382547,
+        "kara": 41.4558527158645,
+        "decyzja": null,
+        "zgodnoscZarysowania": null
+      },
+      "spelnia": false
+    },
+    {
+      "zbior": "poza_zakresem",
+      "metoda": "gbr",
+      "wielkosc": "v_rd_kn",
+      "wersja": "srodkowa",
+      "miary": {
+        "liczba": 1000,
+        "mape": 25.787595879005046,
+        "p50": 26.15927298411531,
+        "p95": 42.58623395681255,
+        "p99": 50.84145638509657,
+        "niebezpieczne": 0,
+        "niebezpieczneOPonad5": 0,
+        "najgorszy": null,
+        "sredniaQ": 0.7421240412099497,
+        "zmiennoscQ": 14.376456763213225,
+        "r2": 0.5017423202910346,
+        "kara": 25.78759587900501,
+        "decyzja": null,
+        "zgodnoscZarysowania": null
+      },
+      "spelnia": false
+    },
+    {
+      "zbior": "poza_zakresem",
+      "metoda": "gbr",
+      "wielkosc": "v_rd_kn",
+      "wersja": "bezpieczna",
+      "miary": {
+        "liczba": 1000,
+        "mape": 48.5749293562689,
+        "p50": 48.83248092885761,
+        "p95": 60.21545172044507,
+        "p99": 65.93586196159666,
+        "niebezpieczne": 0,
+        "niebezpieczneOPonad5": 0,
+        "najgorszy": null,
+        "sredniaQ": 0.5142507064373107,
+        "zmiennoscQ": 14.376456763213247,
+        "r2": -0.1798607384740425,
+        "kara": 48.57492935626884,
+        "decyzja": null,
+        "zgodnoscZarysowania": null
+      },
+      "spelnia": false
+    },
+    {
+      "zbior": "poza_zakresem",
+      "metoda": "gbr",
+      "wielkosc": "t_rd_knm",
+      "wersja": "srodkowa",
+      "miary": {
+        "liczba": 1000,
+        "mape": 46.57932513054697,
+        "p50": 47.83743357075142,
+        "p95": 68.68193500366151,
+        "p99": 73.69957986457457,
+        "niebezpieczne": 0.1,
+        "niebezpieczneOPonad5": 0.1,
+        "najgorszy": {
+          "id": "Z-000712",
+          "odchylka": 5.861528379587089
+        },
+        "sredniaQ": 0.5343239792621217,
+        "zmiennoscQ": 27.267391525697956,
+        "r2": -2.410792041803891,
+        "kara": 46.591048187306185,
+        "decyzja": null,
+        "zgodnoscZarysowania": null
+      },
+      "spelnia": false
+    },
+    {
+      "zbior": "poza_zakresem",
+      "metoda": "gbr",
+      "wielkosc": "t_rd_knm",
+      "wersja": "bezpieczna",
+      "miary": {
+        "liczba": 1000,
+        "mape": 66.57520443447473,
+        "p50": 67.3695513070835,
+        "p95": 80.40889122258687,
+        "p99": 83.54769390046842,
+        "niebezpieczne": 0,
+        "niebezpieczneOPonad5": 0,
+        "najgorszy": null,
+        "sredniaQ": 0.33424795565525245,
+        "zmiennoscQ": 27.267391525697946,
+        "r2": -4.767729907753326,
+        "kara": 66.57520443447477,
+        "decyzja": null,
+        "zgodnoscZarysowania": null
+      },
+      "spelnia": false
+    },
+    {
+      "zbior": "poza_zakresem",
+      "metoda": "gbr",
+      "wielkosc": "w_k_mm",
+      "wersja": "srodkowa",
+      "miary": {
+        "liczba": 679,
+        "mape": 27.648359595369236,
+        "p50": 24.360133625911285,
+        "p95": 66.4312596431194,
+        "p99": 85.34973160918557,
+        "niebezpieczne": 57.29013254786451,
+        "niebezpieczneOPonad5": 50.8100147275405,
+        "najgorszy": {
+          "id": "Z-000685",
+          "odchylka": -76.48495738651266
+        },
+        "sredniaQ": 0.9811859428553419,
+        "zmiennoscQ": 35.07365429413783,
+        "r2": 0.28629926400632977,
+        "kara": 57.17812490520442,
+        "decyzja": {
+          "zgodna": 50.6,
+          "blednieDobra": 13.6
+        },
+        "zgodnoscZarysowania": 67.9
+      },
+      "spelnia": false
+    },
+    {
+      "zbior": "poza_zakresem",
+      "metoda": "gbr",
+      "wielkosc": "w_k_mm",
+      "wersja": "bezpieczna",
+      "miary": {
+        "liczba": 679,
+        "mape": 74.62591164511095,
+        "p50": 63.12737422447696,
+        "p95": 178.00395510849137,
+        "p99": 221.10996447466556,
+        "niebezpieczne": 10.1620029455081,
+        "niebezpieczneOPonad5": 8.541973490427099,
+        "najgorszy": {
+          "id": "Z-000685",
+          "odchylka": -59.26126014491106
+        },
+        "sredniaQ": 1.6998599378479256,
+        "zmiennoscQ": 35.07365429413785,
+        "r2": 0.06009975886234287,
+        "kara": 79.26582950542941,
+        "decyzja": {
+          "zgodna": 29.8,
+          "blednieDobra": 0
+        },
+        "zgodnoscZarysowania": 67.9
+      },
+      "spelnia": false
+    },
+    {
+      "zbior": "poza_zakresem",
+      "metoda": "gbr",
+      "wielkosc": "f_mm",
+      "wersja": "srodkowa",
+      "miary": {
+        "liczba": 1000,
+        "mape": 96.54726798972834,
+        "p50": 44.327613034581915,
+        "p95": 369.6860788734537,
+        "p99": 496.16938275854665,
+        "niebezpieczne": 38.6,
+        "niebezpieczneOPonad5": 33.6,
+        "najgorszy": {
+          "id": "Z-000246",
+          "odchylka": -71.34695145082495
+        },
+        "sredniaQ": 1.7526165098428617,
+        "zmiennoscQ": 76.2524593982341,
+        "r2": 0.4140521069778771,
+        "kara": 117.83288499517049,
+        "decyzja": {
+          "zgodna": 86.5,
+          "blednieDobra": 13.4
+        },
+        "zgodnoscZarysowania": null
+      },
+      "spelnia": false
+    },
+    {
+      "zbior": "poza_zakresem",
+      "metoda": "gbr",
+      "wielkosc": "f_mm",
+      "wersja": "bezpieczna",
+      "miary": {
+        "liczba": 1000,
+        "mape": 658.4105733086927,
+        "p50": 442.8121933778991,
+        "p95": 1932.4747961290498,
+        "p99": 2479.8065967525163,
+        "niebezpieczne": 0,
+        "niebezpieczneOPonad5": 0,
+        "najgorszy": null,
+        "sredniaQ": 7.584105733086926,
+        "zmiennoscQ": 76.25245939823402,
+        "r2": -16.538535501886706,
+        "kara": 658.4105733086936,
+        "decyzja": {
+          "zgodna": 15.3,
+          "blednieDobra": 0
+        },
+        "zgodnoscZarysowania": null
+      },
+      "spelnia": false
+    },
+    {
+      "zbior": "trudny",
+      "metoda": "silnik",
+      "wielkosc": "m_rd_knm",
+      "wersja": "srodkowa",
+      "miary": {
+        "liczba": 300,
+        "mape": 0,
+        "p50": 0,
+        "p95": 0,
+        "p99": 0,
+        "niebezpieczne": 0,
+        "niebezpieczneOPonad5": 0,
+        "najgorszy": null,
+        "sredniaQ": 1,
+        "zmiennoscQ": 0,
+        "r2": 1,
+        "kara": 0,
+        "decyzja": null,
+        "zgodnoscZarysowania": null
+      },
+      "spelnia": null
+    },
+    {
+      "zbior": "trudny",
+      "metoda": "silnik",
+      "wielkosc": "m_rd_knm",
+      "wersja": "bezpieczna",
+      "miary": {
+        "liczba": 300,
+        "mape": 0,
+        "p50": 0,
+        "p95": 0,
+        "p99": 0,
+        "niebezpieczne": 0,
+        "niebezpieczneOPonad5": 0,
+        "najgorszy": null,
+        "sredniaQ": 1,
+        "zmiennoscQ": 0,
+        "r2": 1,
+        "kara": 0,
+        "decyzja": null,
+        "zgodnoscZarysowania": null
+      },
+      "spelnia": true
+    },
+    {
+      "zbior": "trudny",
+      "metoda": "silnik",
+      "wielkosc": "v_rd_kn",
+      "wersja": "srodkowa",
+      "miary": {
+        "liczba": 300,
+        "mape": 0,
+        "p50": 0,
+        "p95": 0,
+        "p99": 0,
+        "niebezpieczne": 0,
+        "niebezpieczneOPonad5": 0,
+        "najgorszy": null,
+        "sredniaQ": 1,
+        "zmiennoscQ": 0,
+        "r2": 1,
+        "kara": 0,
+        "decyzja": null,
+        "zgodnoscZarysowania": null
+      },
+      "spelnia": null
+    },
+    {
+      "zbior": "trudny",
+      "metoda": "silnik",
+      "wielkosc": "v_rd_kn",
+      "wersja": "bezpieczna",
+      "miary": {
+        "liczba": 300,
+        "mape": 0,
+        "p50": 0,
+        "p95": 0,
+        "p99": 0,
+        "niebezpieczne": 0,
+        "niebezpieczneOPonad5": 0,
+        "najgorszy": null,
+        "sredniaQ": 1,
+        "zmiennoscQ": 0,
+        "r2": 1,
+        "kara": 0,
+        "decyzja": null,
+        "zgodnoscZarysowania": null
+      },
+      "spelnia": true
+    },
+    {
+      "zbior": "trudny",
+      "metoda": "silnik",
+      "wielkosc": "t_rd_knm",
+      "wersja": "srodkowa",
+      "miary": {
+        "liczba": 300,
+        "mape": 0,
+        "p50": 0,
+        "p95": 0,
+        "p99": 0,
+        "niebezpieczne": 0,
+        "niebezpieczneOPonad5": 0,
+        "najgorszy": null,
+        "sredniaQ": 1,
+        "zmiennoscQ": 0,
+        "r2": 1,
+        "kara": 0,
+        "decyzja": null,
+        "zgodnoscZarysowania": null
+      },
+      "spelnia": null
+    },
+    {
+      "zbior": "trudny",
+      "metoda": "silnik",
+      "wielkosc": "t_rd_knm",
+      "wersja": "bezpieczna",
+      "miary": {
+        "liczba": 300,
+        "mape": 0,
+        "p50": 0,
+        "p95": 0,
+        "p99": 0,
+        "niebezpieczne": 0,
+        "niebezpieczneOPonad5": 0,
+        "najgorszy": null,
+        "sredniaQ": 1,
+        "zmiennoscQ": 0,
+        "r2": 1,
+        "kara": 0,
+        "decyzja": null,
+        "zgodnoscZarysowania": null
+      },
+      "spelnia": true
+    },
+    {
+      "zbior": "trudny",
+      "metoda": "silnik",
+      "wielkosc": "w_k_mm",
+      "wersja": "srodkowa",
+      "miary": {
+        "liczba": 300,
+        "mape": 0,
+        "p50": 0,
+        "p95": 0,
+        "p99": 0,
+        "niebezpieczne": 0,
+        "niebezpieczneOPonad5": 0,
+        "najgorszy": null,
+        "sredniaQ": 1,
+        "zmiennoscQ": 0,
+        "r2": 1,
+        "kara": 0,
+        "decyzja": {
+          "zgodna": 100,
+          "blednieDobra": 0
+        },
+        "zgodnoscZarysowania": 100
+      },
+      "spelnia": null
+    },
+    {
+      "zbior": "trudny",
+      "metoda": "silnik",
+      "wielkosc": "w_k_mm",
+      "wersja": "bezpieczna",
+      "miary": {
+        "liczba": 300,
+        "mape": 0,
+        "p50": 0,
+        "p95": 0,
+        "p99": 0,
+        "niebezpieczne": 0,
+        "niebezpieczneOPonad5": 0,
+        "najgorszy": null,
+        "sredniaQ": 1,
+        "zmiennoscQ": 0,
+        "r2": 1,
+        "kara": 0,
+        "decyzja": {
+          "zgodna": 100,
+          "blednieDobra": 0
+        },
+        "zgodnoscZarysowania": 100
+      },
+      "spelnia": true
+    },
+    {
+      "zbior": "trudny",
+      "metoda": "silnik",
+      "wielkosc": "f_mm",
+      "wersja": "srodkowa",
+      "miary": {
+        "liczba": 300,
+        "mape": 0,
+        "p50": 0,
+        "p95": 0,
+        "p99": 0,
+        "niebezpieczne": 0,
+        "niebezpieczneOPonad5": 0,
+        "najgorszy": null,
+        "sredniaQ": 1,
+        "zmiennoscQ": 0,
+        "r2": 1,
+        "kara": 0,
+        "decyzja": {
+          "zgodna": 100,
+          "blednieDobra": 0
+        },
+        "zgodnoscZarysowania": null
+      },
+      "spelnia": null
+    },
+    {
+      "zbior": "trudny",
+      "metoda": "silnik",
+      "wielkosc": "f_mm",
+      "wersja": "bezpieczna",
+      "miary": {
+        "liczba": 300,
+        "mape": 0,
+        "p50": 0,
+        "p95": 0,
+        "p99": 0,
+        "niebezpieczne": 0,
+        "niebezpieczneOPonad5": 0,
+        "najgorszy": null,
+        "sredniaQ": 1,
+        "zmiennoscQ": 0,
+        "r2": 1,
+        "kara": 0,
+        "decyzja": {
+          "zgodna": 100,
+          "blednieDobra": 0
+        },
+        "zgodnoscZarysowania": null
+      },
+      "spelnia": true
+    },
+    {
+      "zbior": "trudny",
+      "metoda": "silnik-przekroj",
+      "wielkosc": "m_rd_knm",
+      "wersja": "srodkowa",
+      "miary": {
+        "liczba": 300,
+        "mape": 0,
+        "p50": 0,
+        "p95": 0,
+        "p99": 0,
+        "niebezpieczne": 0,
+        "niebezpieczneOPonad5": 0,
+        "najgorszy": null,
+        "sredniaQ": 1,
+        "zmiennoscQ": 0,
+        "r2": 1,
+        "kara": 0,
+        "decyzja": null,
+        "zgodnoscZarysowania": null
+      },
+      "spelnia": null
+    },
+    {
+      "zbior": "trudny",
+      "metoda": "silnik-przekroj",
+      "wielkosc": "m_rd_knm",
+      "wersja": "bezpieczna",
+      "miary": {
+        "liczba": 300,
+        "mape": 0,
+        "p50": 0,
+        "p95": 0,
+        "p99": 0,
+        "niebezpieczne": 0,
+        "niebezpieczneOPonad5": 0,
+        "najgorszy": null,
+        "sredniaQ": 1,
+        "zmiennoscQ": 0,
+        "r2": 1,
+        "kara": 0,
+        "decyzja": null,
+        "zgodnoscZarysowania": null
+      },
+      "spelnia": true
+    },
+    {
+      "zbior": "trudny",
+      "metoda": "silnik-przekroj",
+      "wielkosc": "v_rd_kn",
+      "wersja": "srodkowa",
+      "miary": {
+        "liczba": 300,
+        "mape": 0,
+        "p50": 0,
+        "p95": 0,
+        "p99": 0,
+        "niebezpieczne": 0,
+        "niebezpieczneOPonad5": 0,
+        "najgorszy": null,
+        "sredniaQ": 1,
+        "zmiennoscQ": 0,
+        "r2": 1,
+        "kara": 0,
+        "decyzja": null,
+        "zgodnoscZarysowania": null
+      },
+      "spelnia": null
+    },
+    {
+      "zbior": "trudny",
+      "metoda": "silnik-przekroj",
+      "wielkosc": "v_rd_kn",
+      "wersja": "bezpieczna",
+      "miary": {
+        "liczba": 300,
+        "mape": 0,
+        "p50": 0,
+        "p95": 0,
+        "p99": 0,
+        "niebezpieczne": 0,
+        "niebezpieczneOPonad5": 0,
+        "najgorszy": null,
+        "sredniaQ": 1,
+        "zmiennoscQ": 0,
+        "r2": 1,
+        "kara": 0,
+        "decyzja": null,
+        "zgodnoscZarysowania": null
+      },
+      "spelnia": true
+    },
+    {
+      "zbior": "trudny",
+      "metoda": "silnik-przekroj",
+      "wielkosc": "t_rd_knm",
+      "wersja": "srodkowa",
+      "miary": {
+        "liczba": 300,
+        "mape": 0,
+        "p50": 0,
+        "p95": 0,
+        "p99": 0,
+        "niebezpieczne": 0,
+        "niebezpieczneOPonad5": 0,
+        "najgorszy": null,
+        "sredniaQ": 1,
+        "zmiennoscQ": 0,
+        "r2": 1,
+        "kara": 0,
+        "decyzja": null,
+        "zgodnoscZarysowania": null
+      },
+      "spelnia": null
+    },
+    {
+      "zbior": "trudny",
+      "metoda": "silnik-przekroj",
+      "wielkosc": "t_rd_knm",
+      "wersja": "bezpieczna",
+      "miary": {
+        "liczba": 300,
+        "mape": 0,
+        "p50": 0,
+        "p95": 0,
+        "p99": 0,
+        "niebezpieczne": 0,
+        "niebezpieczneOPonad5": 0,
+        "najgorszy": null,
+        "sredniaQ": 1,
+        "zmiennoscQ": 0,
+        "r2": 1,
+        "kara": 0,
+        "decyzja": null,
+        "zgodnoscZarysowania": null
+      },
+      "spelnia": true
+    },
+    {
+      "zbior": "trudny",
+      "metoda": "zginanie-szybki",
+      "wielkosc": "m_rd_knm",
+      "wersja": "srodkowa",
+      "miary": {
+        "liczba": 300,
+        "mape": 38.003485419893956,
+        "p50": 33.12540624444191,
+        "p95": 72.84296233667074,
+        "p99": 92.96159587140434,
+        "niebezpieczne": 100,
+        "niebezpieczneOPonad5": 100,
+        "najgorszy": {
+          "id": "N-000226",
+          "odchylka": 105.63330312227679
+        },
+        "sredniaQ": 1.38003485419894,
+        "zmiennoscQ": 12.509872095332915,
+        "r2": 0.3294146817747433,
+        "kara": 114.01045625968193,
+        "decyzja": null,
+        "zgodnoscZarysowania": null
+      },
+      "spelnia": null
+    },
+    {
+      "zbior": "trudny",
+      "metoda": "zginanie-szybki",
+      "wielkosc": "m_rd_knm",
+      "wersja": "bezpieczna",
+      "miary": {
+        "liczba": 300,
+        "mape": 14.413102593858278,
+        "p50": 10.063730714724661,
+        "p95": 42.90090674072875,
+        "p99": 59.534334770606414,
+        "niebezpieczne": 91.66666666666667,
+        "niebezpieczneOPonad5": 68,
+        "najgorszy": {
+          "id": "N-000226",
+          "odchylka": 70.01088777353162
+        },
+        "sredniaQ": 1.1409676699170865,
+        "zmiennoscQ": 12.50987209533292,
+        "r2": 0.8797479445300717,
+        "kara": 42.92297217942519,
+        "decyzja": null,
+        "zgodnoscZarysowania": null
+      },
+      "spelnia": false
+    },
+    {
+      "zbior": "trudny",
+      "metoda": "zginanie-szybki-limit",
+      "wielkosc": "m_rd_knm",
+      "wersja": "srodkowa",
+      "miary": {
+        "liczba": 300,
+        "mape": 14.617509810934864,
+        "p50": 14.065755283520021,
+        "p95": 36.65022323280941,
+        "p99": 41.95398221034983,
+        "niebezpieczne": 2,
+        "niebezpieczneOPonad5": 0,
+        "najgorszy": {
+          "id": "N-000038",
+          "odchylka": 0.19392372333548735
+        },
+        "sredniaQ": 0.8538655308455111,
+        "zmiennoscQ": 13.664464195410982,
+        "r2": 0.8773876370562457,
+        "kara": 14.621572706420865,
+        "decyzja": null,
+        "zgodnoscZarysowania": null
+      },
+      "spelnia": null
+    },
+    {
+      "zbior": "trudny",
+      "metoda": "zginanie-szybki-limit",
+      "wielkosc": "m_rd_knm",
+      "wersja": "bezpieczna",
+      "miary": {
+        "liczba": 300,
+        "mape": 23.280559288404188,
+        "p50": 22.788460776799056,
+        "p95": 43.08050545182801,
+        "p99": 47.845909461322165,
+        "niebezpieczne": 0,
+        "niebezpieczneOPonad5": 0,
+        "najgorszy": null,
+        "sredniaQ": 0.7671944071159582,
+        "zmiennoscQ": 13.664464195410975,
+        "r2": 0.7401195105956945,
+        "kara": 23.280559288404195,
+        "decyzja": null,
+        "zgodnoscZarysowania": null
+      },
+      "spelnia": true
+    },
+    {
+      "zbior": "trudny",
+      "metoda": "zginanie-blok",
+      "wielkosc": "m_rd_knm",
+      "wersja": "srodkowa",
+      "miary": {
+        "liczba": 300,
+        "mape": 14.666420159634779,
+        "p50": 14.11668749393693,
+        "p95": 36.687769896200884,
+        "p99": 41.98838539852794,
+        "niebezpieczne": 1.3333333333333333,
+        "niebezpieczneOPonad5": 0,
+        "najgorszy": {
+          "id": "N-000038",
+          "odchylka": 0.1345399698341021
+        },
+        "sredniaQ": 0.8533594548448641,
+        "zmiennoscQ": 13.664464195410984,
+        "r2": 0.8768305157664511,
+        "kara": 14.668785803755966,
+        "decyzja": null,
+        "zgodnoscZarysowania": null
+      },
+      "spelnia": null
+    },
+    {
+      "zbior": "trudny",
+      "metoda": "zginanie-blok",
+      "wielkosc": "m_rd_knm",
+      "wersja": "bezpieczna",
+      "miary": {
+        "liczba": 300,
+        "mape": 15.191095162390441,
+        "p50": 14.647108717046853,
+        "p95": 37.07879056773241,
+        "p99": 42.34666910549745,
+        "niebezpieczne": 0,
+        "niebezpieczneOPonad5": 0,
+        "najgorszy": null,
+        "sredniaQ": 0.8480890483760954,
+        "zmiennoscQ": 13.664464195410988,
+        "r2": 0.8708578830945989,
+        "kara": 15.191095162390447,
+        "decyzja": null,
+        "zgodnoscZarysowania": null
+      },
+      "spelnia": true
+    },
+    {
+      "zbior": "trudny",
+      "metoda": "scinanie-strzemiona",
+      "wielkosc": "v_rd_kn",
+      "wersja": "srodkowa",
+      "miary": {
+        "liczba": 300,
+        "mape": 32.12663249773201,
+        "p50": 1.8840151045746323,
+        "p95": 163.94153509116026,
+        "p99": 246.42491600629418,
+        "niebezpieczne": 47.666666666666664,
+        "niebezpieczneOPonad5": 44.333333333333336,
+        "najgorszy": {
+          "id": "N-000298",
+          "odchylka": 398.86153647314285
+        },
+        "sredniaQ": 1.3130639444985357,
+        "zmiennoscQ": 44.34168584436245,
+        "r2": -1.2793971922566678,
+        "kara": 95.55965944531748,
+        "decyzja": null,
+        "zgodnoscZarysowania": null
+      },
+      "spelnia": null
+    },
+    {
+      "zbior": "trudny",
+      "metoda": "scinanie-strzemiona",
+      "wielkosc": "v_rd_kn",
+      "wersja": "bezpieczna",
+      "miary": {
+        "liczba": 300,
+        "mape": 61.08603098602591,
+        "p50": 69.92999179180867,
+        "p95": 69.93214395061725,
+        "p99": 74.00264835018857,
+        "niebezpieczne": 1.3333333333333333,
+        "niebezpieczneOPonad5": 1,
+        "najgorszy": {
+          "id": "N-000298",
+          "odchylka": 50.002687311186975
+        },
+        "sredniaQ": 0.3948252288173981,
+        "zmiennoscQ": 44.341685844362495,
+        "r2": -0.7618458628722777,
+        "kara": 61.65458485379164,
+        "decyzja": null,
+        "zgodnoscZarysowania": null
+      },
+      "spelnia": false
+    },
+    {
+      "zbior": "trudny",
+      "metoda": "scinanie-min",
+      "wielkosc": "v_rd_kn",
+      "wersja": "srodkowa",
+      "miary": {
+        "liczba": 300,
+        "mape": 6.8844909880395395,
+        "p50": 1.1011562247915996,
+        "p95": 20.000260777442726,
+        "p99": 20.000984320088588,
+        "niebezpieczne": 0,
+        "niebezpieczneOPonad5": 0,
+        "najgorszy": null,
+        "sredniaQ": 0.9311634130890302,
+        "zmiennoscQ": 8.648390455115626,
+        "r2": 0.9241479693091621,
+        "kara": 6.885323284981989,
+        "decyzja": null,
+        "zgodnoscZarysowania": null
+      },
+      "spelnia": null
+    },
+    {
+      "zbior": "trudny",
+      "metoda": "scinanie-min",
+      "wielkosc": "v_rd_kn",
+      "wersja": "bezpieczna",
+      "miary": {
+        "liczba": 300,
+        "mape": 6.8873975783627595,
+        "p50": 1.105122553721205,
+        "p95": 20.00346915954233,
+        "p99": 20.00419267317057,
+        "niebezpieczne": 0,
+        "niebezpieczneOPonad5": 0,
+        "najgorszy": null,
+        "sredniaQ": 0.9311260688669679,
+        "zmiennoscQ": 8.648390455115635,
+        "r2": 0.9241160154354138,
+        "kara": 6.887402043422324,
+        "decyzja": null,
+        "zgodnoscZarysowania": null
+      },
+      "spelnia": true
+    },
+    {
+      "zbior": "trudny",
+      "metoda": "skrecanie-strzemiona",
+      "wielkosc": "t_rd_knm",
+      "wersja": "srodkowa",
+      "miary": {
+        "liczba": 300,
+        "mape": 44.682495534325255,
+        "p50": 40.20910662153664,
+        "p95": 104.48843741176591,
+        "p99": 237.0467986030268,
+        "niebezpieczne": 25.333333333333332,
+        "niebezpieczneOPonad5": 24.333333333333332,
+        "najgorszy": {
+          "id": "N-000078",
+          "odchylka": 370.807523340195
+        },
+        "sredniaQ": 0.920183846695677,
+        "zmiennoscQ": 66.08107331082945,
+        "r2": -0.49931222143500165,
+        "kara": 81.38337573821829,
+        "decyzja": null,
+        "zgodnoscZarysowania": null
+      },
+      "spelnia": null
+    },
+    {
+      "zbior": "trudny",
+      "metoda": "skrecanie-strzemiona",
+      "wielkosc": "t_rd_knm",
+      "wersja": "bezpieczna",
+      "miary": {
+        "liczba": 300,
+        "mape": 78.82255007514723,
+        "p50": 83.50061786993402,
+        "p95": 89.36510045556115,
+        "p99": 91.18467973189856,
+        "niebezpieczne": 0.3333333333333333,
+        "niebezpieczneOPonad5": 0.3333333333333333,
+        "najgorszy": {
+          "id": "N-000078",
+          "odchylka": 8.648370335325772
+        },
+        "sredniaQ": 0.21235105727088335,
+        "zmiennoscQ": 66.08107331082945,
+        "r2": -2.1053135535661838,
+        "kara": 78.88020587738268,
+        "decyzja": null,
+        "zgodnoscZarysowania": null
+      },
+      "spelnia": true
+    },
+    {
+      "zbior": "trudny",
+      "metoda": "skrecanie-min",
+      "wielkosc": "t_rd_knm",
+      "wersja": "srodkowa",
+      "miary": {
+        "liczba": 300,
+        "mape": 26.986135505145697,
+        "p50": 28.74059388483239,
+        "p95": 53.915639046993945,
+        "p99": 61.80044771894718,
+        "niebezpieczne": 0,
+        "niebezpieczneOPonad5": 0,
+        "najgorszy": null,
+        "sredniaQ": 0.7301410832870228,
+        "zmiennoscQ": 27.467907200707018,
+        "r2": 0.5443889142518672,
+        "kara": 26.986379338993693,
+        "decyzja": null,
+        "zgodnoscZarysowania": null
+      },
+      "spelnia": null
+    },
+    {
+      "zbior": "trudny",
+      "metoda": "skrecanie-min",
+      "wielkosc": "t_rd_knm",
+      "wersja": "bezpieczna",
+      "miary": {
+        "liczba": 300,
+        "mape": 26.98774627102604,
+        "p50": 28.742393463037917,
+        "p95": 53.9168028570242,
+        "p99": 61.80141240677569,
+        "niebezpieczne": 0,
+        "niebezpieczneOPonad5": 0,
+        "najgorszy": null,
+        "sredniaQ": 0.7301226443741539,
+        "zmiennoscQ": 27.467907200707,
+        "r2": 0.5443533988075689,
+        "kara": 26.987756979467502,
+        "decyzja": null,
+        "zgodnoscZarysowania": null
+      },
+      "spelnia": true
+    },
+    {
+      "zbior": "trudny",
+      "metoda": "rysa-06",
+      "wielkosc": "w_k_mm",
+      "wersja": "srodkowa",
+      "miary": {
+        "liczba": 300,
+        "mape": 37.30602062107535,
+        "p50": 29.745013565392565,
+        "p95": 63.83854471124104,
+        "p99": 65.43232136318342,
+        "niebezpieczne": 100,
+        "niebezpieczneOPonad5": 100,
+        "najgorszy": {
+          "id": "N-000099",
+          "odchylka": -66.77232682147289
+        },
+        "sredniaQ": 0.6269397937892457,
+        "zmiennoscQ": 23.81417062609547,
+        "r2": -0.721160144313336,
+        "kara": 111.91806186322613,
+        "decyzja": {
+          "zgodna": 89.33333333333333,
+          "blednieDobra": 10.666666666666666
+        },
+        "zgodnoscZarysowania": 100
+      },
+      "spelnia": null
+    },
+    {
+      "zbior": "trudny",
+      "metoda": "rysa-06",
+      "wielkosc": "w_k_mm",
+      "wersja": "bezpieczna",
+      "miary": {
+        "liczba": 300,
+        "mape": 75.89197970604882,
+        "p50": 96.7306816046735,
+        "p95": 114.12795409605665,
+        "p99": 122.18742432009594,
+        "niebezpieczne": 5,
+        "niebezpieczneOPonad5": 1,
+        "najgorszy": {
+          "id": "N-000099",
+          "odchylka": -6.91205704594362
+        },
+        "sredniaQ": 1.7563834652615935,
+        "zmiennoscQ": 23.814170626095475,
+        "r2": -2.1239031954270984,
+        "kara": 76.14561288593805,
+        "decyzja": {
+          "zgodna": 55.666666666666664,
+          "blednieDobra": 0.3333333333333333
+        },
+        "zgodnoscZarysowania": 100
+      },
+      "spelnia": true
+    },
+    {
+      "zbior": "trudny",
+      "metoda": "ugiecie-faza2",
+      "wielkosc": "f_mm",
+      "wersja": "srodkowa",
+      "miary": {
+        "liczba": 300,
+        "mape": 27.60158757635247,
+        "p50": 27.83253519705211,
+        "p95": 33.952555970511725,
+        "p99": 37.47771153932936,
+        "niebezpieczne": 100,
+        "niebezpieczneOPonad5": 100,
+        "najgorszy": {
+          "id": "N-000102",
+          "odchylka": -38.66875139303367
+        },
+        "sredniaQ": 0.7239841242364751,
+        "zmiennoscQ": 5.565338945023706,
+        "r2": 0.7268935881196218,
+        "kara": 82.8047627290574,
+        "decyzja": {
+          "zgodna": 63.666666666666664,
+          "blednieDobra": 36.333333333333336
+        },
+        "zgodnoscZarysowania": null
+      },
+      "spelnia": null
+    },
+    {
+      "zbior": "trudny",
+      "metoda": "ugiecie-faza2",
+      "wielkosc": "f_mm",
+      "wersja": "bezpieczna",
+      "miary": {
+        "liczba": 300,
+        "mape": 5.301392027109877,
+        "p50": 4.381357152324017,
+        "p95": 13.661530284426405,
+        "p99": 16.615720726508343,
+        "niebezpieczne": 28.333333333333332,
+        "niebezpieczneOPonad5": 6.333333333333333,
+        "najgorszy": {
+          "id": "N-000102",
+          "odchylka": -12.298307832567179
+        },
+        "sredniaQ": 1.035273767289384,
+        "zmiennoscQ": 5.565338945023704,
+        "r2": 0.9814491027892136,
+        "kara": 7.075407325281372,
+        "decyzja": {
+          "zgodna": 94.66666666666667,
+          "blednieDobra": 2
+        },
+        "zgodnoscZarysowania": null
+      },
+      "spelnia": false
+    },
+    {
+      "zbior": "trudny",
+      "metoda": "ugiecie-zeta",
+      "wielkosc": "f_mm",
+      "wersja": "srodkowa",
+      "miary": {
+        "liczba": 300,
+        "mape": 27.416440092821887,
+        "p50": 27.614483904713673,
+        "p95": 33.63228874087515,
+        "p99": 36.89337678606326,
+        "niebezpieczne": 100,
+        "niebezpieczneOPonad5": 100,
+        "najgorszy": {
+          "id": "N-000102",
+          "odchylka": -38.06361165928186
+        },
+        "sredniaQ": 0.7258355990717805,
+        "zmiennoscQ": 5.519126368526858,
+        "r2": 0.7303442662279249,
+        "kara": 82.24932027846575,
+        "decyzja": {
+          "zgodna": 64.33333333333333,
+          "blednieDobra": 35.666666666666664
+        },
+        "zgodnoscZarysowania": null
+      },
+      "spelnia": null
+    },
+    {
+      "zbior": "trudny",
+      "metoda": "ugiecie-zeta",
+      "wielkosc": "f_mm",
+      "wersja": "bezpieczna",
+      "miary": {
+        "liczba": 300,
+        "mape": 5.393677075569022,
+        "p50": 4.635242056176936,
+        "p95": 13.731591921749885,
+        "p99": 16.899978715297472,
+        "niebezpieczne": 25,
+        "niebezpieczneOPonad5": 5.333333333333333,
+        "najgorszy": {
+          "id": "N-000102",
+          "odchylka": -11.427277659193024
+        },
+        "sredniaQ": 1.037988114967195,
+        "zmiennoscQ": 5.5191263685268535,
+        "r2": 0.9806557938184116,
+        "kara": 6.988542654418558,
+        "decyzja": {
+          "zgodna": 94.33333333333333,
+          "blednieDobra": 2
+        },
+        "zgodnoscZarysowania": null
+      },
+      "spelnia": false
+    },
+    {
+      "zbior": "trudny",
+      "metoda": "potegowy",
+      "wielkosc": "m_rd_knm",
+      "wersja": "srodkowa",
+      "miary": {
+        "liczba": 300,
+        "mape": 10.842765709522102,
+        "p50": 7.134883178883822,
+        "p95": 33.64000241151381,
+        "p99": 46.725864652161,
+        "niebezpieczne": 79.66666666666667,
+        "niebezpieczneOPonad5": 60.333333333333336,
+        "najgorszy": {
+          "id": "N-000155",
+          "odchylka": 53.01116040948437
+        },
+        "sredniaQ": 1.0948413387748142,
+        "zmiennoscQ": 10.551794261883803,
+        "r2": 0.9210746379474011,
+        "kara": 31.16966529652561,
+        "decyzja": null,
+        "zgodnoscZarysowania": null
+      },
+      "spelnia": null
+    },
+    {
+      "zbior": "trudny",
+      "metoda": "potegowy",
+      "wielkosc": "m_rd_knm",
+      "wersja": "bezpieczna",
+      "miary": {
+        "liczba": 300,
+        "mape": 8.568429766619444,
+        "p50": 7.4923344501085065,
+        "p95": 19.480374232966803,
+        "p99": 30.93004213906292,
+        "niebezpieczne": 33,
+        "niebezpieczneOPonad5": 20,
+        "najgorszy": {
+          "id": "N-000155",
+          "odchylka": 36.53869225888826
+        },
+        "sredniaQ": 0.9769758246864299,
+        "zmiennoscQ": 10.551794261883803,
+        "r2": 0.9565463152169784,
+        "kara": 14.83444200188188,
+        "decyzja": null,
+        "zgodnoscZarysowania": null
+      },
+      "spelnia": false
+    },
+    {
+      "zbior": "trudny",
+      "metoda": "potegowy",
+      "wielkosc": "v_rd_kn",
+      "wersja": "srodkowa",
+      "miary": {
+        "liczba": 300,
+        "mape": 15.930465046982233,
+        "p50": 10.20563120620247,
+        "p95": 54.737159628989595,
+        "p99": 102.6306652373063,
+        "niebezpieczne": 42.333333333333336,
+        "niebezpieczneOPonad5": 27.333333333333332,
+        "najgorszy": {
+          "id": "N-000298",
+          "odchylka": 154.84919171653559
+        },
+        "sredniaQ": 1.0467798462240738,
+        "zmiennoscQ": 25.43508802323129,
+        "r2": 0.61909142522697,
+        "kara": 36.53891471637183,
+        "decyzja": null,
+        "zgodnoscZarysowania": null
+      },
+      "spelnia": null
+    },
+    {
+      "zbior": "trudny",
+      "metoda": "potegowy",
+      "wielkosc": "v_rd_kn",
+      "wersja": "bezpieczna",
+      "miary": {
+        "liczba": 300,
+        "mape": 50.37798888643872,
+        "p50": 53.338741476095954,
+        "p95": 60.440982914990926,
+        "p99": 64.00163893824683,
+        "niebezpieczne": 1,
+        "niebezpieczneOPonad5": 0.6666666666666666,
+        "najgorszy": {
+          "id": "N-000298",
+          "odchylka": 21.50749542048247
+        },
+        "sredniaQ": 0.49908573974524517,
+        "zmiennoscQ": 25.435088023231298,
+        "r2": -0.26581173524642887,
+        "kara": 50.66455174740187,
+        "decyzja": null,
+        "zgodnoscZarysowania": null
+      },
+      "spelnia": false
+    },
+    {
+      "zbior": "trudny",
+      "metoda": "potegowy",
+      "wielkosc": "t_rd_knm",
+      "wersja": "srodkowa",
+      "miary": {
+        "liczba": 300,
+        "mape": 15.594625332119783,
+        "p50": 12.182315513113762,
+        "p95": 45.28949435501606,
+        "p99": 71.72104551429402,
+        "niebezpieczne": 54.333333333333336,
+        "niebezpieczneOPonad5": 44,
+        "najgorszy": {
+          "id": "N-000078",
+          "odchylka": 91.52569507237132
+        },
+        "sredniaQ": 1.0505964765516005,
+        "zmiennoscQ": 19.69588404908044,
+        "r2": 0.8424340426595008,
+        "kara": 36.24889831939963,
+        "decyzja": null,
+        "zgodnoscZarysowania": null
+      },
+      "spelnia": null
+    },
+    {
+      "zbior": "trudny",
+      "metoda": "potegowy",
+      "wielkosc": "t_rd_knm",
+      "wersja": "bezpieczna",
+      "miary": {
+        "liczba": 300,
+        "mape": 38.77633526256413,
+        "p50": 40.17302434851533,
+        "p95": 54.548151781096934,
+        "p99": 57.66300244375127,
+        "niebezpieczne": 1.3333333333333333,
+        "niebezpieczneOPonad5": 0.3333333333333333,
+        "najgorszy": {
+          "id": "N-000078",
+          "odchylka": 11.811101310265325
+        },
+        "sredniaQ": 0.6133294492497804,
+        "zmiennoscQ": 19.695884049080423,
+        "r2": -0.008546848486104208,
+        "kara": 38.88561545010626,
+        "decyzja": null,
+        "zgodnoscZarysowania": null
+      },
+      "spelnia": false
+    },
+    {
+      "zbior": "trudny",
+      "metoda": "potegowy",
+      "wielkosc": "w_k_mm",
+      "wersja": "srodkowa",
+      "miary": {
+        "liczba": 300,
+        "mape": 15.749931443985936,
+        "p50": 12.292437456782434,
+        "p95": 40.34489041539937,
+        "p99": 47.53361062763024,
+        "niebezpieczne": 39,
+        "niebezpieczneOPonad5": 31,
+        "najgorszy": {
+          "id": "N-000152",
+          "odchylka": -48.7437752561213
+        },
+        "sredniaQ": 0.9819379089101405,
+        "zmiennoscQ": 20.324969580738273,
+        "r2": 0.5748808330129758,
+        "kara": 33.30607199695782,
+        "decyzja": {
+          "zgodna": 91.66666666666667,
+          "blednieDobra": 8
+        },
+        "zgodnoscZarysowania": 100
+      },
+      "spelnia": null
+    },
+    {
+      "zbior": "trudny",
+      "metoda": "potegowy",
+      "wielkosc": "w_k_mm",
+      "wersja": "bezpieczna",
+      "miary": {
+        "liczba": 300,
+        "mape": 70.40798117702964,
+        "p50": 79.96305940462709,
+        "p95": 113.20690406715941,
+        "p99": 126.60178801841778,
+        "niebezpieczne": 4.333333333333333,
+        "niebezpieczneOPonad5": 1.6666666666666667,
+        "najgorszy": {
+          "id": "N-000152",
+          "odchylka": -11.272989130263422
+        },
+        "sredniaQ": 1.6997821426105184,
+        "zmiennoscQ": 20.324969580738294,
+        "r2": -1.7942793680869569,
+        "kara": 70.83774809300736,
+        "decyzja": {
+          "zgodna": 60.333333333333336,
+          "blednieDobra": 0
+        },
+        "zgodnoscZarysowania": 100
+      },
+      "spelnia": true
+    },
+    {
+      "zbior": "trudny",
+      "metoda": "potegowy",
+      "wielkosc": "f_mm",
+      "wersja": "srodkowa",
+      "miary": {
+        "liczba": 300,
+        "mape": 27.446432647806493,
+        "p50": 23.532695417825288,
+        "p95": 69.08136915793908,
+        "p99": 80.46114772760001,
+        "niebezpieczne": 18.333333333333332,
+        "niebezpieczneOPonad5": 12,
+        "najgorszy": {
+          "id": "N-000080",
+          "odchylka": -39.320758144645005
+        },
+        "sredniaQ": 1.2325744413055841,
+        "zmiennoscQ": 20.23926153298585,
+        "r2": 0.27857688396978886,
+        "kara": 31.635421165054606,
+        "decyzja": {
+          "zgodna": 85.33333333333333,
+          "blednieDobra": 3.3333333333333335
+        },
+        "zgodnoscZarysowania": null
+      },
+      "spelnia": null
+    },
+    {
+      "zbior": "trudny",
+      "metoda": "potegowy",
+      "wielkosc": "f_mm",
+      "wersja": "bezpieczna",
+      "miary": {
+        "liczba": 300,
+        "mape": 115.02035391561745,
+        "p50": 113.74542122002475,
+        "p95": 194.95935189413635,
+        "p99": 214.81116719656973,
+        "niebezpieczne": 0,
+        "niebezpieczneOPonad5": 0,
+        "najgorszy": null,
+        "sredniaQ": 2.150203539156175,
+        "zmiennoscQ": 20.239261532985843,
+        "r2": -6.741742758875129,
+        "kara": 115.0203539156174,
+        "decyzja": {
+          "zgodna": 68,
+          "blednieDobra": 0
+        },
+        "zgodnoscZarysowania": null
+      },
+      "spelnia": true
+    },
+    {
+      "zbior": "trudny",
+      "metoda": "gbr",
+      "wielkosc": "m_rd_knm",
+      "wersja": "srodkowa",
+      "miary": {
+        "liczba": 300,
+        "mape": 13.269108166083852,
+        "p50": 11.971156021046037,
+        "p95": 28.671219917200407,
+        "p99": 37.201674690759525,
+        "niebezpieczne": 51,
+        "niebezpieczneOPonad5": 41.666666666666664,
+        "najgorszy": {
+          "id": "N-000167",
+          "odchylka": 54.648276906982886
+        },
+        "sredniaQ": 1.0146827629039301,
+        "zmiennoscQ": 15.965478540420426,
+        "r2": 0.8814894223240387,
+        "kara": 28.006492622560714,
+        "decyzja": null,
+        "zgodnoscZarysowania": null
+      },
+      "spelnia": null
+    },
+    {
+      "zbior": "trudny",
+      "metoda": "gbr",
+      "wielkosc": "m_rd_knm",
+      "wersja": "bezpieczna",
+      "miary": {
+        "liczba": 300,
+        "mape": 24.977219133500906,
+        "p50": 25.524490989363947,
+        "p95": 42.77612944308259,
+        "p99": 46.93538464230287,
+        "niebezpieczne": 2,
+        "niebezpieczneOPonad5": 0.6666666666666666,
+        "najgorszy": {
+          "id": "N-000167",
+          "odchylka": 14.611122846148206
+        },
+        "sredniaQ": 0.7519898256545038,
+        "zmiennoscQ": 15.965478540420419,
+        "r2": 0.563028747528053,
+        "kara": 25.15342083245215,
+        "decyzja": null,
+        "zgodnoscZarysowania": null
+      },
+      "spelnia": false
+    },
+    {
+      "zbior": "trudny",
+      "metoda": "gbr",
+      "wielkosc": "v_rd_kn",
+      "wersja": "srodkowa",
+      "miary": {
+        "liczba": 300,
+        "mape": 9.42161880685975,
+        "p50": 5.723079617027205,
+        "p95": 29.70193350598629,
+        "p99": 48.22115865163488,
+        "niebezpieczne": 56,
+        "niebezpieczneOPonad5": 35,
+        "najgorszy": {
+          "id": "N-000053",
+          "odchylka": 65.22333494614931
+        },
+        "sredniaQ": 1.045621190531176,
+        "zmiennoscQ": 12.87153986494768,
+        "r2": 0.9283665715241833,
+        "kara": 23.405356666837044,
+        "decyzja": null,
+        "zgodnoscZarysowania": null
+      },
+      "spelnia": null
+    },
+    {
+      "zbior": "trudny",
+      "metoda": "gbr",
+      "wielkosc": "v_rd_kn",
+      "wersja": "bezpieczna",
+      "miary": {
+        "liczba": 300,
+        "mape": 27.839239403642303,
+        "p50": 29.731553252186828,
+        "p95": 39.29944482473412,
+        "p99": 42.36754419050032,
+        "niebezpieczne": 1.6666666666666667,
+        "niebezpieczneOPonad5": 1,
+        "najgorszy": {
+          "id": "N-000053",
+          "odchylka": 14.490586475891455
+        },
+        "sredniaQ": 0.7245573597370618,
+        "zmiennoscQ": 12.871539864947685,
+        "r2": 0.5124902940872766,
+        "kara": 28.134214780990774,
+        "decyzja": null,
+        "zgodnoscZarysowania": null
+      },
+      "spelnia": false
+    },
+    {
+      "zbior": "trudny",
+      "metoda": "gbr",
+      "wielkosc": "t_rd_knm",
+      "wersja": "srodkowa",
+      "miary": {
+        "liczba": 300,
+        "mape": 17.057464757399963,
+        "p50": 11.217305858290171,
+        "p95": 53.62391668132551,
+        "p99": 74.09332424224525,
+        "niebezpieczne": 62.666666666666664,
+        "niebezpieczneOPonad5": 50.666666666666664,
+        "najgorszy": {
+          "id": "N-000045",
+          "odchylka": 98.44804819093751
+        },
+        "sredniaQ": 1.0926559290007334,
+        "zmiennoscQ": 20.425412590411327,
+        "r2": 0.877839915816513,
+        "kara": 43.380522414873276,
+        "decyzja": null,
+        "zgodnoscZarysowania": null
+      },
+      "spelnia": null
+    },
+    {
+      "zbior": "trudny",
+      "metoda": "gbr",
+      "wielkosc": "t_rd_knm",
+      "wersja": "bezpieczna",
+      "miary": {
+        "liczba": 300,
+        "mape": 32.24384222895806,
+        "p50": 33.98005084269818,
+        "p95": 49.55606572437752,
+        "p99": 54.25091318042197,
+        "niebezpieczne": 3.3333333333333335,
+        "niebezpieczneOPonad5": 2.6666666666666665,
+        "najgorszy": {
+          "id": "N-000045",
+          "odchylka": 24.13976723110187
+        },
+        "sredniaQ": 0.6835141687023597,
+        "zmiennoscQ": 20.425412590411334,
+        "r2": 0.24258287937754808,
+        "kara": 32.83910132815204,
+        "decyzja": null,
+        "zgodnoscZarysowania": null
+      },
+      "spelnia": false
+    },
+    {
+      "zbior": "trudny",
+      "metoda": "gbr",
+      "wielkosc": "w_k_mm",
+      "wersja": "srodkowa",
+      "miary": {
+        "liczba": 300,
+        "mape": 19.545837828848743,
+        "p50": 16.27149245163132,
+        "p95": 48.39500145966843,
+        "p99": 68.68967201462,
+        "niebezpieczne": 48,
+        "niebezpieczneOPonad5": 37.666666666666664,
+        "najgorszy": {
+          "id": "N-000167",
+          "odchylka": -60.7827856955146
+        },
+        "sredniaQ": 1.0247669905650862,
+        "zmiennoscQ": 24.84536461768788,
+        "r2": 0.5040876816637803,
+        "kara": 36.61497660118884,
+        "decyzja": {
+          "zgodna": 91,
+          "blednieDobra": 8.666666666666666
+        },
+        "zgodnoscZarysowania": 100
+      },
+      "spelnia": null
+    },
+    {
+      "zbior": "trudny",
+      "metoda": "gbr",
+      "wielkosc": "w_k_mm",
+      "wersja": "bezpieczna",
+      "miary": {
+        "liczba": 300,
+        "mape": 78.43662383300637,
+        "p50": 75.03771840710118,
+        "p95": 145.78963492986418,
+        "p99": 192.24717034968265,
+        "niebezpieczne": 4,
+        "niebezpieczneOPonad5": 3,
+        "najgorszy": {
+          "id": "N-000167",
+          "odchylka": -32.057963166294826
+        },
+        "sredniaQ": 1.7753621172163438,
+        "zmiennoscQ": 24.84536461768789,
+        "r2": -2.1509210414704336,
+        "kara": 79.33703594437827,
+        "decyzja": {
+          "zgodna": 58.333333333333336,
+          "blednieDobra": 0.6666666666666666
+        },
+        "zgodnoscZarysowania": 100
+      },
+      "spelnia": false
+    },
+    {
+      "zbior": "trudny",
+      "metoda": "gbr",
+      "wielkosc": "f_mm",
+      "wersja": "srodkowa",
+      "miary": {
+        "liczba": 300,
+        "mape": 15.925250813347775,
+        "p50": 14.078175161438278,
+        "p95": 36.44039062799828,
+        "p99": 52.16972842148326,
+        "niebezpieczne": 60.333333333333336,
+        "niebezpieczneOPonad5": 52.666666666666664,
+        "najgorszy": {
+          "id": "N-000175",
+          "odchylka": -45.31558670404514
+        },
+        "sredniaQ": 0.9679331079070389,
+        "zmiennoscQ": 20.506329385755524,
+        "r2": 0.8799637105283404,
+        "kara": 35.057190835991626,
+        "decyzja": {
+          "zgodna": 86.66666666666667,
+          "blednieDobra": 8.666666666666666
+        },
+        "zgodnoscZarysowania": null
+      },
+      "spelnia": null
+    },
+    {
+      "zbior": "trudny",
+      "metoda": "gbr",
+      "wielkosc": "f_mm",
+      "wersja": "bezpieczna",
+      "miary": {
+        "liczba": 300,
+        "mape": 318.8541527307994,
+        "p50": 305.09510650377285,
+        "p95": 458.22706025369666,
+        "p99": 558.4847873121568,
+        "niebezpieczne": 0,
+        "niebezpieczneOPonad5": 0,
+        "najgorszy": null,
+        "sredniaQ": 4.188541527307994,
+        "zmiennoscQ": 20.506329385755503,
+        "r2": -32.11436854966321,
+        "kara": 318.8541527307992,
+        "decyzja": {
+          "zgodna": 64,
+          "blednieDobra": 0
+        },
+        "zgodnoscZarysowania": null
+      },
+      "spelnia": true
+    }
+  ]
+}
