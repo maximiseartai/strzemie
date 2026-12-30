@@ -6,7 +6,7 @@ Stan na 30.12.2026. Policzyliśmy Strzemieniem prawdziwe projekty z kursów KB-I
 
 1. **Statyka jest dokładna.** Siły zgadzają się z programem Robot do 0,3%, a współczynniki belek ciągłych z tablicami Winklera do czwartej cyfry.
 2. **Wymiarowanie liczy to samo co podręczniki**, w większości przykładów do 1%.
-3. **Znaleźliśmy własne błędy**, część po niebezpiecznej stronie. Spis jest niżej. Każdy ma dostać test, zanim zostanie naprawiony.
+3. **Znaleźliśmy własne błędy**, część po niebezpiecznej stronie. Spis jest niżej. Każdy dostaje test, zanim zostanie naprawiony.
 4. **Największa luka to nie kolejne sprawdzenie przekroju, tylko łańcuch.** W projekcie ramy student przepisuje ręcznie kilkaset liczb między tabelą, programem do statyki, arkuszem i opisem. W projekcie stropu dwie trzecie zapisanych liczb to powtórzenia.
 
 ## Zgodność
@@ -24,7 +24,7 @@ Tam, gdzie różnica jest większa, powodem jest najczęściej inna dopuszczalna
 
 ## Nasze błędy
 
-Po niebezpiecznej stronie:
+Po niebezpiecznej stronie, wszystkie naprawione i z testem:
 
 | Gdzie | Co było źle | Punkt |
 | --- | --- | --- |
@@ -35,9 +35,9 @@ Po niebezpiecznej stronie:
 | półka nad podporą pośrednią | siła z odległości d zamiast od podpory, do 15% za mało | EC2 6.2.4(3) |
 | pręty w poprzek półki | bez zginania płyty i bez ostrzeżenia | EC2 6.2.4(5) |
 | tarcza i płyta, kombinacje | liczyły się obciążenia zmienne, które pomagają. Ekran tego jeszcze nie używa | EN 1990, tabl. A1.2(B) |
-| rama z samym EI | węzeł tuż przy końcu pręta psuł siły w całej ramie | rachunek, naprawione |
+| rama z samym EI | węzeł tuż przy końcu pręta psuł siły w całej ramie | rachunek |
 
-Po bezpiecznej stronie, ale odrzucały dobre konstrukcje:
+Po bezpiecznej stronie, ale odrzucały dobre konstrukcje. Naprawa w toku:
 
 | Gdzie | Co było źle | Punkt |
 | --- | --- | --- |
@@ -46,8 +46,6 @@ Po bezpiecznej stronie, ale odrzucały dobre konstrukcje:
 | zbrojenie minimalne nad podporą | cała płyta zamiast szerokości współpracującej | EC2 9.2.1.1 |
 | śnieg i wiatr w ramie | układy, które się wykluczają, działały naraz | EN 1990 |
 | pręty ściskane | przy rzadkich strzemionach rada, żeby powiększyć przekrój, a wystarczy zagęścić strzemiona | EC2 9.2.1.2(3) |
-
-Naprawione jest to, przy czym tak napisano. Reszta jest w toku i ten akapit zniknie razem z nią.
 
 ## Co rozstrzygnęła norma
 

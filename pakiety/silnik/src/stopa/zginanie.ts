@@ -1,10 +1,11 @@
 /** Zginanie: stopa to wsporniki wystające ze słupa, zginane w górę odporem gruntu. Zbrojenie, minimum, rozstaw i ścinanie jak w belce. */
+import { siegaPoza } from '../przekroj/kawalki.ts';
 import { minOdstepPretow } from '../przekroj/prety.ts';
 import { pl, tex, texKrotko as t } from '../sgn/wspolne.ts';
 import type { Krok } from '../wyniki.ts';
 import { drugi, type DaneStopy, type KierunekStopy } from './dane.ts';
 import type { CiezarStopy, KombinacjaStopy } from './obciazenia.ts';
-import { cm2, KIERUNKI_PRACY, materialyStopy, odporNetto, podparcia, pretyStopy, type OdporNetto, type Podparcie } from './przekroje.ts';
+import { cm2, KIERUNKI_PRACY, materialyStopy, odporNetto, podparcia, pretOdKoncaDoKonca, pretyStopy, zakotwieniePreta, type OdporNetto, type Podparcie } from './przekroje.ts';
 import { prostokat, type PunktRzutu } from './pole.ts';
 
 /** O tyle w głąb słupa zaczyna się wspornik, część jego szerokości. 9.8.2.2(3) przyjmuje tak samo przy zakotwieniu. */
@@ -175,15 +176,23 @@ export interface ScinanieStopy {
   kierunek: KierunekStopy;
   strona: 1 | -1;
   podparcie: Podparcie;
-  /** Przekrój w odległości d od lica, m od środka podstawy. */
+  /** Przekrój, m od środka podstawy: w odległości d od lica albo dalej, tam, gdzie pręty przestają się liczyć. */
   x: number;
   d: number;
+  /** Ile pręta jest za przekrojem i ile musi go być, żeby się liczył, l_bd + d, mm. */
+  zaPrzekrojem: number;
+  potrzeba: number;
+  /** Pręty, które się liczą, mm². 0 = kończą się za blisko. */
+  Asl: number;
   VEd: number;
   VRdc: number;
   wytezenie: number;
 }
 
-/** Ścinanie jednokierunkowe: cała szerokość stopy, przekrój w odległości d od lica, 6.2.1(8). null = przekrój wypada poza stopą. */
+/**
+ * Ścinanie jednokierunkowe na całej szerokości stopy, 6.2.1(8). Najgorzej jest w odległości d od lica albo dalej, w pierwszym przekroju,
+ * za którym pręta zostaje mniej niż l_bd + d: siła jest tam mniejsza, ale nośność spada do v_min. null = przekrój wypada poza stopą.
+ */
 export function scinanieStopy(dane: DaneStopy, ciezar: CiezarStopy, k: KombinacjaStopy, kierunek: KierunekStopy, slad?: Krok[]): ScinanieStopy | null {
   const netto = odporNetto(dane, ciezar, k);
   if (!netto) return null;
@@ -193,9 +202,11 @@ export function scinanieStopy(dane: DaneStopy, ciezar: CiezarStopy, k: Kombinacj
   const pret = pretyStopy(dane)[kierunek];
   const { fck } = dane.beton;
   const { gammaC } = materialyStopy(dane, k.sytuacja);
-  const nosnosc = (b: number, d: number) => {
+  const { lbd } = zakotwieniePreta(dane, k.sytuacja, kierunek);
+  const kawalek = pretOdKoncaDoKonca(dane.stopa, kierunek);
+  const nosnosc = (b: number, d: number, Asl: number) => {
     const kd = Math.min(2, 1 + Math.sqrt(200 / d));
-    const ro = Math.min(0.02, pret.As / (b * d));
+    const ro = Math.min(0.02, Asl / (b * d));
     const vmin = 0.035 * kd ** 1.5 * Math.sqrt(fck);
     const v = Math.max((0.18 / gammaC) * kd * Math.cbrt(100 * ro * fck), vmin);
     return { kd, ro, vmin, b, d, V: (v * b * d) / 1e3 };
@@ -203,35 +214,50 @@ export function scinanieStopy(dane: DaneStopy, ciezar: CiezarStopy, k: Kombinacj
   let naj: (ScinanieStopy & { n: ReturnType<typeof nosnosc> }) | null = null;
   for (const p of podparcia(dane.stopa)) {
     const d = p.h - pret.a;
+    const potrzeba = lbd + d;
     for (const wsp of wsporniki(dane, kierunek, p, 'lico', 'prostokatne')) {
-      const x = wsp.x + (wsp.strona * d) / 1e3;
-      const krawedz = (wsp.strona * a[kierunek]) / 2;
+      const { strona } = wsp;
+      const krawedz = (strona * a[kierunek]) / 2;
       // Poza wyższym stopniem beton jest niższy i sprawdza go przekrój od krawędzi tego stopnia.
-      const wyzszy = p.stopien > 0 ? dane.stopa.przesuniecie[kierunek] + (wsp.strona * stopnie[p.stopien]![kierunek]) / 2 : krawedz;
-      if (wsp.strona * (wyzszy - x) <= 0) continue;
-      const zakres = [Math.min(x, krawedz), Math.max(x, krawedz)] as const;
-      const szer = [-a[w] / 2, a[w] / 2] as const;
-      const VEd = netto.na(kierunek === 'L' ? prostokat(zakres, szer) : prostokat(szer, zakres)).R;
-      // W stopie schodkowej liczy się lepszy z dwóch prostokątów, które mieszczą się w przekroju: wąski i wysoki albo szeroki i niski.
-      const mozliwe = [nosnosc(stopnie[p.stopien]![w] * 1e3, d), nosnosc(a[w] * 1e3, a.h * 1e3 - pret.a)];
-      const n = mozliwe[1]!.V > mozliwe[0]!.V ? mozliwe[1]! : mozliwe[0]!;
-      const wytezenie = Math.max(0, VEd) / n.V;
-      if (!naj || wytezenie > naj.wytezenie) naj = { kierunek, strona: wsp.strona, podparcie: p, x, d, VEd, VRdc: n.V, wytezenie, n };
+      const wyzszy = p.stopien > 0 ? dane.stopa.przesuniecie[kierunek] + (strona * stopnie[p.stopien]![kierunek]) / 2 : krawedz;
+      const koniec = strona > 0 ? kawalek.do : -kawalek.od;
+      const xd = wsp.x + (strona * d) / 1e3;
+      const siega = siegaPoza([kawalek], xd, potrzeba / 1e3);
+      const przekroje = [{ x: xd, Asl: siega ? pret.As : 0 }, ...(siega ? [{ x: strona * (koniec - potrzeba / 1e3), Asl: 0 }] : [])];
+      for (const { x, Asl } of przekroje) {
+        if (strona * (wyzszy - x) <= 0) continue;
+        const zakres = [Math.min(x, krawedz), Math.max(x, krawedz)] as const;
+        const szer = [-a[w] / 2, a[w] / 2] as const;
+        const VEd = netto.na(kierunek === 'L' ? prostokat(zakres, szer) : prostokat(szer, zakres)).R;
+        // W stopie schodkowej liczy się lepszy z dwóch prostokątów, które mieszczą się w przekroju: wąski i wysoki albo szeroki i niski.
+        const mozliwe = [nosnosc(stopnie[p.stopien]![w] * 1e3, d, Asl), nosnosc(a[w] * 1e3, a.h * 1e3 - pret.a, Asl)];
+        const n = mozliwe[1]!.V > mozliwe[0]!.V ? mozliwe[1]! : mozliwe[0]!;
+        const wytezenie = Math.max(0, VEd) / n.V;
+        if (!naj || wytezenie > naj.wytezenie) naj = { kierunek, strona, podparcie: p, x, d, zaPrzekrojem: (koniec - strona * x) * 1e3, potrzeba, Asl, VEd, VRdc: n.V, wytezenie, n };
+      }
     }
   }
   if (!naj) return null;
   const { n, ...wynik } = naj;
-  slad?.push(
-    krok('V_{Ed}', 'Siła poprzeczna', 'Odpór gruntu na części stopy dalszej niż d od lica. Bliżej siła idzie w słup wprost.', wynik.VEd, 'kN', String.raw`V_{Ed} = \int_{x > d} (q - q_G)\,dA`,
-      tex(wynik.VEd, 1), '6.2.1(8)'),
+  if (slad) opiszScinanie(dane, wynik, n, lbd, gammaC, slad);
+  return wynik;
+}
+
+function opiszScinanie({ stopa: { przesuniecie, zbrojenie: { zagiecie } }, beton: { fck } }: DaneStopy, r: ScinanieStopy, n: { kd: number; ro: number; vmin: number; b: number; d: number; V: number }, lbd: number, gammaC: number, slad: Krok[]): void {
+  const odLica = r.strona * (r.x - przesuniecie[r.kierunek]) - r.podparcie.bok[r.kierunek] / 2;
+  const wD = r.Asl > 0 || r.zaPrzekrojem < r.potrzeba - 1e-6;
+  slad.push(
+    krok('V_{Ed}', 'Siła poprzeczna', wD ? 'Odpór gruntu na części stopy dalszej niż d od lica. Bliżej siła idzie w słup wprost.' : 'Odpór gruntu za miejscem, od którego pręty już się nie liczą. Siła jest tu mniejsza niż przy słupie, ale nośność też.', r.VEd, 'kN',
+      wD ? String.raw`V_{Ed} = \int_{x > d} (q - q_G)\,dA` : String.raw`V_{Ed} = \int_{x > x_1} (q - q_G)\,dA`, tex(r.VEd, 1), '6.2.1(8)'),
     krok('k', 'Wpływ grubości', 'Im grubsza stopa, tym mniejsze naprężenie przenosi beton.', n.kd, '', String.raw`k = \min\left(1 + \sqrt{\frac{200}{d}}; 2\right)`, String.raw`\min(1 + \sqrt{\frac{200}{${t(n.d, 1)}}}; 2)`, '6.2.2(1)'),
-    krok(String.raw`\rho_l`, 'Stopień zbrojenia', 'Dolne pręty na szerokości przekroju.', 100 * n.ro, '%', String.raw`\rho_l = \frac{A_s}{b \cdot d}`, String.raw`\frac{${tex(pret.As, 0)}}{${t(n.b)} \cdot ${t(n.d, 1)}}`, '6.2.2(1)'),
+    krok('l_{bd} + d', 'Potrzebna długość pręta', `Pręt pomaga betonowi tylko wtedy, gdy sięga tak daleko za przekrój. ${wD ? `Tu ma za nim ${pl(r.zaPrzekrojem)} mm${zagiecie === undefined ? '' : ' razem z zagięciem'}, więc ${r.Asl > 0 ? 'się liczy' : 'się nie liczy'}.` : 'Tu ma za nim jeszcze tyle, ale dalej już mniej, więc od tego miejsca się nie liczy.'}`, r.potrzeba, 'mm', 'l_{bd} + d', `${tex(lbd)} + ${t(r.d, 1)}`, '6.2.2(1), rys. 6.3'),
+    krok(String.raw`\rho_l`, 'Stopień zbrojenia', r.Asl > 0 ? 'Dolne pręty na szerokości przekroju.' : 'Pręty kończą się za blisko, więc zostaje sam beton.', 100 * n.ro, '%', String.raw`\rho_l = \frac{A_{sl}}{b \cdot d}`, String.raw`\frac{${tex(r.Asl, 0)}}{${t(n.b)} \cdot ${t(n.d, 1)}}`, '6.2.2(1)'),
     krok('V_{Rd,c}', 'Nośność betonu na ścinanie', 'Stopa nie ma strzemion, więc ścinanie przenosi sam beton.', n.V, 'kN',
       String.raw`V_{Rd,c} = \max\big(\frac{0{,}18}{\gamma_C} \cdot k \cdot (100 \cdot \rho_l \cdot f_{ck})^{1/3}; 0{,}035 \cdot k^{1{,}5} \cdot \sqrt{f_{ck}}\big) \cdot b \cdot d`,
       String.raw`\max(\frac{0{,}18}{${t(gammaC)}} \cdot ${tex(n.kd, 3)} \cdot (${tex(100 * n.ro, 3)} \cdot ${t(fck)})^{1/3}; ${tex(n.vmin, 3)}) \cdot ${t(n.b)} \cdot ${t(n.d, 1)} \cdot 10^{-3}`, '6.2.2(1) (6.2.a), (6.2.b)'),
-    krok(String.raw`\frac{V_{Ed}}{V_{Rd,c}}`, 'Wykorzystanie', wynik.wytezenie <= 1 ? 'Beton wystarczy.' : 'Beton nie wystarczy. Podwyższ stopę.', 100 * wynik.wytezenie, '%', String.raw`V_{Ed} \le V_{Rd,c}`, String.raw`\frac{${tex(wynik.VEd, 1)}}{${tex(n.V, 1)}}`, '6.2.2(1)'),
+    krok(String.raw`\frac{V_{Ed}}{V_{Rd,c}}`, 'Wykorzystanie', r.wytezenie <= 1 ? 'Beton wystarczy.' : 'Beton nie wystarczy. Podwyższ stopę.', 100 * r.wytezenie, '%', String.raw`V_{Ed} \le V_{Rd,c}`, String.raw`\frac{${tex(r.VEd, 1)}}{${tex(n.V, 1)}}`, '6.2.2(1)'),
   );
-  return wynik;
+  if (!wD) slad.unshift(krok('x_1', 'Przekrój', 'Tyle od lica pręta zostaje dokładnie tyle, ile trzeba. Dalej norma go już nie liczy.', odLica, 'm', String.raw`x_1`, tex(odLica, 3), '6.2.2(1), rys. 6.3'));
 }
 
 /** Kierunki, w których stopa pracuje, z prętami do sprawdzenia. W ławie też rozdzielcze. */

@@ -133,7 +133,7 @@ export function prawoStali({ fyk, Es, epsUk }: Stal, krzywe: KrzyweStali, T: num
 export const iso834 = (min: number): number => 20 + 345 * Math.log10(8 * min + 1);
 
 /**
- * Przewodność betonu, dolna granica z 3.3.3, W/mK. Wybór należy do kraju, a treści PN-EN 1992-1-2:2008/NA:2010 nie znamy.
+ * Przewodność betonu, dolna granica z 3.3.3, W/mK. Wybór należy do kraju, a załącznik krajowy z 2008 r. nic tu nie postanawia.
  * Dolną krzywą liczono załącznik A normy i lepiej pasuje do pomiarów. Trzyma się jej też norma z 2023 r. powyżej 160°C.
  */
 export const przewodnosc = (T: number): number => {

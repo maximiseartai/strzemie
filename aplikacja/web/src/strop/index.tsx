@@ -94,7 +94,7 @@ const gotowy = (s: Strop): GotowyStrop | '' => GOTOWE_STROPY.find((g) => {
 function zakresNormy(u: Strop['uzytkowanie']): string {
   const { zakres: [od, dokad], zalacznikPL } = OPIS_UZYTKOWANIA[u];
   const norma = od === dokad ? `Norma podaje ${liczba(od, 'liniowe')} kN/m².` : `Norma pozwala przyjąć od ${liczba(od, 'liniowe')} do ${liczba(dokad, 'liniowe')} kN/m².`;
-  return zalacznikPL === null || od === dokad ? norma : `${norma} W polskim załączniku jest ${liczba(zalacznikPL, 'liniowe')}.`;
+  return zalacznikPL === null || od === dokad ? norma : `${norma} Polski załącznik nie pozwala zejść poniżej ${liczba(zalacznikPL, 'liniowe')}.`;
 }
 
 interface PropsEdycji {

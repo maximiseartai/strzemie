@@ -531,7 +531,7 @@ Według `docs/INTERFEJS.md` w wersji z 30.12.2026. Włączenie: `Menu`, „Spraw
 
 ## 11. Luki
 
-- **Polski załącznik krajowy NA:2010**: płatny, nie otwarty. Nieznany wybór λ, klasy WA/WB/WC, k i η_fi. ψ_fi mam ze źródła wtórnego. Dwie strony normy rozstrzygnęłyby wszystko.
+- **Polski załącznik krajowy NA:2010**: płatny, nie otwarty. Załącznik drukowany razem z normą w 2008 r. zaleca klasę WA (5.6.1(1)) i wartości zalecane w 4.5.1(2), a o λ (3.3.3(1)) nic nie postanawia. ψ_fi mam ze źródła wtórnego. Dwie strony normy rozstrzygnęłyby wszystko.
 - **Tablice belek w EN 1992-1-2:2023**: nie znaleziono, czy się zmieniły.
 - **Film z próbą obciążonej belki żelbetowej**: nie znaleziono.
 - **Próby w piecu**: siedem, wszystkie z niepełnymi danymi. Za mało, by podać dokładność czasu wobec rzeczywistości. Warto zdobyć oryginał Dwaikata i Kodura z 2009 r.

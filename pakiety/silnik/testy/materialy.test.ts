@@ -60,7 +60,7 @@ describe('współczynnik betonu z odwiertów, A.2.3', () => {
     // f_cm = 38 MPa to C30/37, więc nośność ma być taka sama jak dla klasy z tym samym γC.
     expect(zBadan(1.4).jedno('zginanie').granica).toBeCloseTo(zBadan(1.4, false).jedno('zginanie').granica, 9);
     // 0,85·1,4 = 1,19, ale nie mniej niż 1,3. Przy zalecanym 1,5 wychodzi 1,275, więc też 1,3.
-    for (const gammaC of [1.4, 1.5]) expect(uwaga(zBadan(gammaC))).toContain('norma pozwala go obniżyć do 1,30 (A.2.3, NA.2.10)');
+    for (const gammaC of [1.4, 1.5]) expect(uwaga(zBadan(gammaC))).toContain('norma pozwala go obniżyć do 1,30 (A.2.3, NA.2.10 w Ap3:2018)');
   });
 
   it('nie odzywa się, gdy beton ma klasę albo współczynnik jest już obniżony', () => {

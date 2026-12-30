@@ -108,6 +108,8 @@ function zlozStan(przypadki, wspolczynniki): { sily; ugiecie; reakcje }
 // sgn/rozrysowanie.ts rozrysujPrety(model, analiza): poziomy nośności opisane prętami, a dla końców prętów miejsce, w którym są zbędne, i najkrótszy dozwolony koniec
 // sgn/zaklady.ts      zakladyPreta(model, analiza, grupa, pręt): miejsca i długości zakładów, każda z naprężenia w swoim miejscu
 // sgn/scinanie.ts     stykiPolek(model, sekcja, strona), polaczeniePolki(model, sily, slad?): półka ściskana i rozciągana, 6.2.4
+//                     Pręty na zginanie samej płyty podaje `zbrojenie.polki.zginaniePlyty`, cm²/m w jednej warstwie, i wtedy warunek liczy 6.2.4(5). Bez tego
+//                     pola opis warunku mówi, że zginania nie doliczono. Belka sama go nie zna: w stropie jest to zbrojenie górne płyty nad żebrem
 // sgn/scinanie.ts     nosnoscScinania(model, sekcja, sily: { VEd; MEd; TEd }, slad?): { VRdc; VRds; VRdmax; VRd; cotTheta; al }
 // sgn/skrecanie.ts    nosnoscSkrecania(model, sekcja, cotTheta, slad?): { TRdc; TRdmax; TRdsStrzemiona; TRdsPodluzne; TRd; tef; Ak; uk; rury; udzialy }
 // sgn/konstrukcja.ts  sprawdzeniaKonstrukcyjne(model, obwiednia): Sprawdzenie[]

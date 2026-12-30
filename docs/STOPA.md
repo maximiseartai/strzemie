@@ -102,6 +102,7 @@ slupStopy(uklad, element), zmienSlupStopy(uklad, element, slup)
 | Rdzeń od samych stałych | zasada z [Olsztyna][o] | nie z normy, można wyłączyć |
 | Wspornik 0,15 za licem, z = 0,9d | EC2, 9.8.2.2(3) | [Olsztyn][s], [Wrocław][w], [JRC][j] |
 | Zakotwienie od h/2 | EC2, 9.8.2.2(5) | [JRC][j] |
+| Pręty przy ścinaniu | EC2, 6.2.2(1), rys. 6.3 | liczą się tylko te, które sięgają l_bd + d za przekrój, razem z zagięciem. Ta sama funkcja co w belce |
 | Przebicie, β, W | EC2, 6.4.4(2), (6.51), (6.40) | [Knauff i Knyziak][k] |
 | v_Rd,max = 0,4·ν·f_cd | EC2, 6.4.5(3) po poprawce z 2011 | przyjmują ją [Knauff i Knyziak][k]. W tekście Ap3:2018 **nie sprawdziłem** |
 | Rozstaw do 2h i 250 mm | EC2, 9.3.1.1(3), dla płyt | przyjęcie własne, rozdział 9.8 o rozstawie milczy |
@@ -111,12 +112,14 @@ slupStopy(uklad, element), zmienSlupStopy(uklad, element, slup)
 
 - **Ciężar stopy i gruntu** schodzi wprost w podłoże, więc do zginania i przebicia się go odejmuje. Gdy stopa się oderwie, zostaje na niej i rozciąga górę: program podaje ten moment, ale górnych prętów nie dobiera.
 - **Moment przy przebiciu** wchodzi do (6.51) cały, tak jak w obu źródłach z Olsztyna i Wrocławia. To bezpieczne, bo część przejmuje grunt wewnątrz obwodu.
+- **Dwa przekroje na ścinanie.** Pierwszy jest d od lica, drugi tam, gdzie pręta zostaje za mało, żeby się liczył. Siła jest w nim mniejsza, ale nośność spada do v_min, więc bywa gorszy.
+- **Pręty przy przebiciu** liczą się wszystkie. 6.4.4(1) wymaga tylko, żeby miały przyczepność, i nie podaje długości jak 6.2.2(1). Własny, ostrzejszy warunek (l_bd za najgorszym obwodem) zmieniłby odpowiedź w 2 z 300 losowych stóp, a obie i tak nie przechodzą innych warunków.
 - **Obwód ucięty krawędzią stopy.** Norma o nim nie mówi. Liczy się tylko część w betonie, a moment wynika z równowagi wyciętego stożka. Przy krawędzi naprężenie skacze, bo obwód traci naraz cały bok.
 - **Momenty z dwóch kierunków** dodają się w β. Norma ma wzór przybliżony (6.43) tylko dla obwodu 2d.
 - **Stopa schodkowa:** każdy stopień jest podparciem dla niższego, z jego wysokością. Ścinanie bierze lepszy z dwóch prostokątów, które mieszczą się w przekroju.
 - **Woda** odejmuje wypór i zmniejsza ciężar gruntu, a poniżej spodu działa stopniowo na głębokość równą szerokości stopy.
 - **Kąt tarcia pod stopą** bez podanej wartości to 2/3 φ′. Parcia na bok stopy nie liczymy.
-- **Dobór** szuka najmniejszego rzutu przy najniższej stopie, która wystarcza. Prętami nie ratuje przebicia. Wynik jest zawsze płaski.
+- **Dobór** szuka najmniejszego rzutu przy najniższej stopie, która wystarcza. Prętami nie ratuje przebicia, a przy ścinaniu próbuje najpierw zagiąć ich końce. Wynik jest zawsze płaski.
 
 ## Co sprawdzono
 
@@ -128,7 +131,7 @@ slupStopy(uklad, element), zmienSlupStopy(uklad, element, slup)
 | nośność gruntu z odpływem i bez | 600 | 0,000001% | 0,0001% |
 | moment wspornika prostokątnego | 600 | 0,001% | 0,2% |
 | moment wspornika trapezowego | 600 | 0,19% | 1% |
-| ścinanie | 289 | 0,001% | 0,3% |
+| ścinanie, przegląd wszystkich przekrojów, co czwarta stopa z zagiętymi prętami | 289 | 0,001% | 0,3% |
 | długość i wskaźnik obwodu | 3342 | 0,011% | 0,1 i 0,2% |
 | naprężenie na obwodzie | 1114 | 0,24% | 0,3% |
 | wykorzystanie na najgorszym obwodzie | 300 | 0,15% | 0,3% |

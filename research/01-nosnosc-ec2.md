@@ -242,7 +242,7 @@ Warunek pozornej teowości sprawdzaj na **x_eff ≤ h_f**, nie x ≤ h_f. Przy l
 
 ```
 b_eff   = b_w + Σ b_eff,i ≤ b                      (5.7)
-b_eff,i = min(0,2·b_i + 0,1·l_0 ; 0,2·l_0 ; b_i)   (5.7a), (5.7b)
+b_eff,i = min(0,2·b_i + 0,1·l_0 ; 0,2·l_0 ; b_i)   (5.7a), w wydaniu angielskim drugie ograniczenie ma numer (5.7b)
 ```
 
 b_i to połowa odległości w świetle między środnikami (albo wysięg półki skrajnej). l_0 z rys. 5.2:

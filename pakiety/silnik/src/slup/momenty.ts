@@ -9,8 +9,8 @@ import type { Krok } from '../wyniki.ts';
 import type { DaneKierunku, MomentySlupa, OpcjeSlupa, SilySlupa } from './dane.ts';
 import type { GeometriaSlupa } from './przekroj.ts';
 
-/** θ₀ w (5.1), γ_CE w (5.20), n_bal w (5.36) i c w (5.33). Załącznik krajowy zostawia wartości zalecane. */
-const [THETA_0, GAMMA_CE, N_BAL, ROZKLAD_KRZYWIZNY] = [1 / 200, 1.2, 0.4, 10];
+/** θ₀ w (5.1), γ_CE w (5.20) i n_bal w (5.36). Załącznik krajowy zostawia wartości zalecane. */
+const [THETA_0, GAMMA_CE, N_BAL] = [1 / 200, 1.2, 0.4];
 /** c₀ przy zastępczym stałym momencie, 5.8.7.3(3). */
 const C0 = 8;
 
@@ -59,6 +59,10 @@ export interface Krzywizna {
   Kfi: number;
   /** 1/mm. */
   krzywizna: number;
+  /** Moment z obciążeń, który jest na całej wysokości słupa, i największy moment pierwszego rzędu z imperfekcją, kNm. Z nich jest współczynnik c z (5.33). */
+  staly: number;
+  M0: number;
+  c: number;
   e2: number;
 }
 
@@ -107,6 +111,20 @@ export function mimosrody({ l, opcje: { imperfekcja } }: Pick<KontekstMomentow, 
   return { thetaI, alfaH, ei: imperfekcja === 'uklad' ? 0 : imperfekcja === 'uproszczona' ? l0 / 400 : (thetaI * l0) / 2, e0: Math.max(wymiar / 30, 20) };
 }
 
+/**
+ * Współczynnik c z (5.33). 5.8.8.2(4): zwykle 10, mniej przy stałym momencie pierwszego rzędu, a najmniej 8, gdy cały moment jest stały.
+ * Wartości pomiędzy norma nie podaje, więc prosta jest naszym przyjęciem: 8 wychodzi już wtedy, gdy stała część to 80% momentu, bo resztę daje
+ * zwykle imperfekcja. Porównanie ze słupem zarysowanym: weryfikacja/slupy/README.md.
+ * @param stalaCzesc jaka część największego momentu pierwszego rzędu jest na całej wysokości słupa
+ */
+export const rozkladKrzywizny = (stalaCzesc: number): number => Math.max(8, 10 - 2.5 * stalaCzesc);
+
+/** Moment z obciążeń, który jest na całej wysokości po tej samej stronie, kNm. 0 = gdzieś spada do zera albo zmienia stronę. */
+function stalyMoment({ poczatek, koniec, miedzy }: MomentySlupa): number {
+  const wartosci = [poczatek, koniec, ...(miedzy ? [miedzy.min, miedzy.max] : [])];
+  return Math.max(0, Math.min(...wartosci), -Math.max(...wartosci));
+}
+
 /** Większy co do modułu moment pierwszego rzędu, kNm. */
 const najwiekszy = (m: MomentySlupa): number => Math.max(Math.abs(m.poczatek), Math.abs(m.koniec), m.miedzy ? Math.max(Math.abs(m.miedzy.min), Math.abs(m.miedzy.max)) : 0);
 
@@ -121,7 +139,9 @@ export function momentyKierunku(k: KontekstMomentow, kierunek: Plaszczyzna, dane
 
   const [M02, M01] = Math.abs(momenty.poczatek) >= Math.abs(momenty.koniec) ? [momenty.poczatek, momenty.koniec] : [momenty.koniec, momenty.poczatek];
   // Gdy moment bierze się głównie z krzywizny słupa albo z obciążenia między końcami, norma każe przyjąć C = 0,7.
-  const rm = !dane.stezony || momenty.miedzy !== null || Math.abs(M02) <= odImperfekcji || M02 === 0 ? null : M01 / M02;
+  // Imperfekcja jest częścią pierwszego rzędu (5.8.1), więc r_m bierze te same momenty co (5.32): obu końcom dokłada w stronę większego.
+  const strona02 = Math.sign(M02);
+  const rm = !dane.stezony || momenty.miedzy !== null || Math.abs(M02) <= odImperfekcji || M02 === 0 ? null : (strona02 * M01 + odImperfekcji) / (strona02 * M02 + odImperfekcji);
   const M0 = najwiekszy(momenty) + odImperfekcji;
   const udzial = prawieStale && M0 > 0
     ? Math.min(1, (najwiekszy(prawieStale[kierunek]) + (Math.max(0, prawieStale.N) * mim.ei) / 1e3) / M0) : opcje.udzialDlugotrwaly;
@@ -142,7 +162,10 @@ export function momentyKierunku(k: KontekstMomentow, kierunek: Plaszczyzna, dane
   const Kr = Math.min(1, Math.max(0, (1 + omega - n) / (1 + omega - N_BAL)));
   const Kfi = Math.max(1, 1 + (0.35 + fck / 200 - lambda / 150) * fiEf);
   const krzywiznaPreta = (Kr * Kfi * (m.fyd / m.Es)) / (0.45 * d);
-  const krzywizna: Krzywizna = { d, Kr, Kfi, krzywizna: krzywiznaPreta, e2: (krzywiznaPreta * l0 ** 2) / ROZKLAD_KRZYWIZNY };
+  // Imperfekcja jest łukiem, zerowym na końcach (rys. 5.1), więc stałej części nie powiększa.
+  const staly = stalyMoment(momenty);
+  const c = rozkladKrzywizny(M0 > 0 ? staly / M0 : 0);
+  const krzywizna: Krzywizna = { d, Kr, Kfi, krzywizna: krzywiznaPreta, staly, M0, c, e2: (krzywiznaPreta * l0 ** 2) / c };
 
   const Kc = (Math.sqrt(fck / 20) * Math.min(0.2, (n * lambda) / 170)) / (1 + fiEf);
   const EI = ((Kc * Ecm * I) / GAMMA_CE + m.Es * Is) * 1e-9;
@@ -209,8 +232,8 @@ export function opiszSmuklosc({ kierunek, smuklosc: s }: MomentyKierunku, dane: 
     symbol: 'C', nazwa: 'Wpływ momentów na końcach', punkt: '5.8.3.1(1)', jednostka: '', wynik: s.C,
     opis: s.rm === null
       ? `${!dane.stezony ? 'Górę słupa nic poza nim nie trzyma' : 'Moment bierze się głównie z imperfekcji albo z obciążenia na długości słupa'}, więc norma każe przyjąć r_m = 1.`
-      : s.rm < 0 ? 'Końce są wygięte w przeciwne strony, więc środek słupa jest prawie prosty i granica rośnie.' : 'Oba końce są wygięte w tę samą stronę, więc granica maleje.',
-    wzor: String.raw`C = 1{,}7 - \frac{M_{01}}{M_{02}}`, podstawienie: String.raw`1{,}7 - ${s.rm !== null && s.rm < 0 ? `(${tex(s.rm, 3)})` : tex(s.rm ?? 1, s.rm === null ? 0 : 3)}`,
+      : s.rm < 0 ? 'Końce są wygięte w przeciwne strony, więc środek słupa jest prawie prosty i granica rośnie. Momenty są razem z imperfekcją.' : 'Oba końce są wygięte w tę samą stronę, więc granica maleje. Momenty są razem z imperfekcją.',
+    wzor: String.raw`C = 1{,}7 - r_m,\quad r_m = \frac{M_{01}}{M_{02}}`, podstawienie: String.raw`1{,}7 - ${s.rm !== null && s.rm < 0 ? `(${tex(s.rm, 3)})` : tex(s.rm ?? 1, s.rm === null ? 0 : 3)}`,
   }, {
     symbol: String.raw`\lambda_{lim,${os}}`, nazwa: 'Smukłość graniczna', punkt: '5.8.3.1(1) (5.13N)', jednostka: '', wynik: s.granica,
     opis: s.smukly ? `Słup jest smuklejszy, ${pl(s.lambda, 1)} > ${pl(s.granica, 1)}, więc trzeba policzyć drugi rząd.` : `Słup jest krępy, ${pl(s.lambda, 1)} ≤ ${pl(s.granica, 1)}, więc drugi rząd wolno pominąć.`,
@@ -276,8 +299,13 @@ export function opiszMoment(k: KontekstMomentow, r: MomentyKierunku, dane: DaneK
       opis: `Krzywizna, przy której pręty zaczynają płynąć, z obiema poprawkami. Wysokość użyteczna d = ${pl(q.d)} mm jest z (5.35), z rozkładu wszystkich prętów.`,
       wzor: String.raw`\frac{1}{r} = K_r \cdot K_\varphi \cdot \frac{\varepsilon_{yd}}{0{,}45 \cdot d}`, podstawienie: String.raw`${tex(q.Kr, 3)} \cdot ${tex(q.Kfi, 3)} \cdot \frac{${tex((m.fyd / m.Es) * 1e3, 3)} \cdot 10^{-3}}{0{,}45 \cdot ${tex(q.d)}}`,
     }, {
-      symbol: 'e_2', nazwa: 'Ugięcie drugiego rzędu', punkt: '5.8.8.2(3)', jednostka: 'mm', wynik: q.e2, opis: 'O tyle słup odsunie się od linii siły tam, gdzie wygina się najbardziej. Dziesiątka odpowiada wygięciu w kształcie sinusa.',
-      wzor: String.raw`e_2 = \frac{1}{r} \cdot \frac{l_0^2}{10}`, podstawienie: String.raw`${tex(q.krzywizna * 1e6, 2)} \cdot 10^{-6} \cdot \frac{${tex(smuklosc.l0, 0)}^2}{10}`,
+      symbol: 'c', nazwa: 'Kształt wygięcia', punkt: '5.8.8.2(4)', jednostka: '', wynik: q.c,
+      opis: q.staly === 0 ? 'Żaden moment z obciążeń nie jest po tej samej stronie na całej wysokości słupa, więc wygięcie jest podobne do sinusa i norma daje 10.'
+        : `Moment ${pl(q.staly, 1)} kNm jest na całej wysokości słupa, więc słup ugnie się bardziej niż zwykle. Norma daje 10 zwykle i 8, gdy cały moment jest stały. Prostą pomiędzy przyjęliśmy sami, ostrożnie.`,
+      wzor: String.raw`c = \max\left(8; 10 - 2{,}5 \cdot \frac{M_{st}}{M_{0,max}}\right)`, podstawienie: String.raw`\max\left(8; 10 - 2{,}5 \cdot \frac{${tex(q.staly, 2)}}{${tex(q.M0, 2)}}\right)`,
+    }, {
+      symbol: 'e_2', nazwa: 'Ugięcie drugiego rzędu', punkt: '5.8.8.2(3)', jednostka: 'mm', wynik: q.e2, opis: 'O tyle słup odsunie się od linii siły tam, gdzie wygina się najbardziej.',
+      wzor: String.raw`e_2 = \frac{1}{r} \cdot \frac{l_0^2}{c}`, podstawienie: String.raw`${tex(q.krzywizna * 1e6, 2)} \cdot 10^{-6} \cdot \frac{${tex(smuklosc.l0, 0)}^2}{${tex(q.c, 2)}}`,
     }, {
       symbol: `M_{2,${os}}`, nazwa: 'Moment drugiego rzędu', punkt: '5.8.8.2(3) (5.33)', jednostka: 'kNm', wynik: s.M2, opis: 'Siła w słupie razy jego własne ugięcie.',
       wzor: String.raw`M_2 = N_{Ed} \cdot e_2`, podstawienie: String.raw`${tex(N)} \cdot ${tex(q.e2 / 1e3, 4)}`,

@@ -22,7 +22,7 @@ def lico(p, kier):
 
 
 def najmniejsze(p, w):
-    """Wytężenie: siły skupione × β (6.2.2(6), 6.2.3(8)), ciągłe w odległości d od lica (6.2.1(8)), VRd,max z pełną siłą w licu."""
+    """Wytężenie: siły skupione × β (6.2.2(6), 6.2.3(8)) przy nośności bez dolnej granicy v_min albo bez β, ciągłe w odległości d od lica (6.2.1(8)), VRd,max z pełną siłą w licu."""
     c, fyd, fywd = stale(p)
     s = moj_przekroj(p)
     d = {1: d_uzyteczne(s)[1], -1: d_uzyteczne(s.odwrocony())[1]}
@@ -37,7 +37,7 @@ def najmniejsze(p, w):
     for ks, slownik in (('G', K.G), ('Q', K.Q)):
         for k, v in slownik.items():
             o = next((q for q in p['obciazenia'] if q['id'] == (k if ks == 'G' else k[1][1])), None)
-            V = v['V'].copy()
+            V, bez_beta = v['V'].copy(), v['V'].copy()
             for i, xx in enumerate(x):
                 dd = d[M[i]] / 1000
                 for pp in podp:
@@ -52,9 +52,10 @@ def najmniejsze(p, w):
                     elif (xx - lc) * kier < dd:
                         j = int(np.argmin(np.abs(x - (lc + kier * dd))))
                         if v['V'][j] * v['V'][i] > 0 and abs(v['V'][j]) < abs(V[i]):
-                            V[i] = v['V'][j]
-            v['Vr'] = V
+                            V[i] = bez_beta[i] = v['V'][j]
+            v['Vr'], v['Vd'] = V, bez_beta
     Vr = np.maximum(np.abs(K.obwiednia('Vr', 1)), np.abs(K.obwiednia('Vr', -1)))
+    Vd = np.maximum(np.abs(K.obwiednia('Vd', 1)), np.abs(K.obwiednia('Vd', -1)))
     V = np.maximum(np.abs(K.obwiednia('V', 1)), np.abs(K.obwiednia('V', -1)))
     N = {}
     ut = []
@@ -63,14 +64,15 @@ def najmniejsze(p, w):
         st = next((q for q in p['zbrojenie']['strzemiona'] if q['odX'] - 1e-9 <= xx <= q['doX'] + 1e-9), None)
         key = (m, st and st['id'])
         if key not in N:
-            vc = vrdc(c, s.bw, d[m], A[m]) / 1e3
+            vc, vca = vrdc(c, s.bw, d[m], A[m]) / 1e3, vrdc_a(c, s.bw, d[m], A[m]) / 1e3
             if st:
                 asw = st['ramiona'] * pole(st['srednica']) / st['rozstaw']
                 cot = cot_najlepszy(c, s.bw, asw, fywd)
-                N[key] = max(vc, min(vrds(asw, .9 * d[m], fywd, cot), vrdmax(c, s.bw, .9 * d[m], cot)) / 1e3)
+                krata = min(vrds(asw, .9 * d[m], fywd, cot), vrdmax(c, s.bw, .9 * d[m], cot)) / 1e3
+                N[key] = max(vc, krata), max(vca, krata)
             else:
-                N[key] = vc
-        ut.append(Vr[i] / N[key])
+                N[key] = vc, vca
+        ut.append(min(Vd[i] / N[key][0], Vr[i] / N[key][1]))
     return np.array(ut), Vr, V
 
 

@@ -287,7 +287,8 @@ function wykorzystanieScinania({ model, sila }: Belka, v: ScinanieStacji, i: num
   const VBeta = v.udzialSily * sila.zBeta[i]!;
   if (VBeta < VEd) {
     const VRds619 = s ? strzemionaPrzySile(model, sila, i, s) : 0;
-    const VRdBeta = Math.max(v.VRdc, Math.min(v.VRds, v.VRdmax, VRds619));
+    // Dolnej granicy (6.2.b) norma tu nie dopuszcza, 6.2.2(6).
+    const VRdBeta = Math.max(v.VRdcA, Math.min(v.VRds, v.VRdmax, VRds619));
     strzemion = Math.min(strzemion, stosunek(VBeta, Math.min(v.VRds, VRds619)));
     if (stosunek(VBeta, VRdBeta) < stosunek(VEd, VRd)) {
       slad?.push({
@@ -304,6 +305,13 @@ function wykorzystanieScinania({ model, sila }: Belka, v: ScinanieStacji, i: num
           opis: `Strzemiona między siłą a podporą, na środkowych trzech czwartych tego odcinka, muszą przenieść zmniejszoną siłę.${policzone ? ` Liczymy te, które tam stoją: ${pl(stoi / s.Asw)}.` : ''}`,
           wzor: policzone ? String.raw`V_{Rd,s,av} = \sum A_{sw} \cdot f_{ywd}` : String.raw`V_{Rd,s,av} = \frac{A_{sw}}{s} \cdot 0{,}75 \cdot a_v \cdot f_{ywd}`,
           podstawienie: policzone ? String.raw`${tex(stoi, 2)} \cdot ${tex(fywd(model))} \cdot 10^{-3}` : String.raw`\frac{${tex(s.Asw, 2)}}{${tex(s.rozstaw)}} \cdot ${tex(sila.odcinekBeta[i]!)} \cdot ${tex(fywd(model))} \cdot 10^{-3}`,
+        });
+      }
+      if (VRdBeta === v.VRdcA) {
+        slad?.push({
+          symbol: 'V_{Rd,c}', punkt: '6.2.2(6), 6.2.2(1) (6.2.a)', jednostka: 'kN', wynik: v.VRdcA,
+          opis: 'Zmniejszoną siłę norma pozwala porównać tylko z tym wzorem. Niektóre podręczniki dopuszczają też dolną granicę z v_min.',
+          wzor: String.raw`V_{Rd,c} = \frac{0{,}18}{\gamma_C} \cdot k \cdot (100 \cdot \rho_l \cdot f_{ck})^{1/3} \cdot b_w \cdot d`, podstawienie: tex(v.VRdcA, 2),
         });
       }
       VEd = VBeta;
@@ -356,14 +364,15 @@ function wykorzystanieLaczne(
   const TEd = belka.TEd[i]!;
   const V = wykorzystanieScinania(belka, v, i);
   const pelna = sila.pelna[i]!;
-  const bezRysy = Math.min(sila.wOdleglosciD[i]!, sila.zBeta[i]!);
+  const [zwykla, zBeta] = [{ V: sila.wOdleglosciD[i]!, VRdc: v.VRdc }, { V: sila.zBeta[i]!, VRdc: v.VRdcA }];
+  const bezRysy = stosunek(zBeta.V, zBeta.VRdc) < stosunek(zwykla.V, zwykla.VRdc) ? zBeta : zwykla;
 
   // W skrzynce każda ścianka pracuje osobno, więc sprawdzamy tę, w której ścinanie i skręcanie mają ten sam kierunek.
   const scianka = t.lity || t.Ak === 0 ? null : t.rury[0]!;
   const odSkrecania = scianka ? silaWSciance(scianka, 0, TEd) : 0;
 
   // Ulga (6.31) dotyczy przekrojów litych. Bez skręcania skrzynka jest zwykłą belką ścinaną.
-  const rysa = t.lity || TEd === 0 ? stosunek(TEd, t.TRdc) + stosunek(bezRysy, v.VRdc) : Infinity;
+  const rysa = t.lity || TEd === 0 ? stosunek(TEd, t.TRdc) + stosunek(bezRysy.V, bezRysy.VRdc) : Infinity;
   const beton = scianka
     ? Math.max(stosunek(TEd, t.TRdmax), stosunek(silaWSciance(scianka, pelna, TEd), v.VRdmax / 2))
     : stosunek(TEd, t.TRdmax) + stosunek(pelna, v.VRdmax);
@@ -401,7 +410,7 @@ function wykorzystanieLaczne(
         podstawienie: String.raw`\max(\frac{${tex(Vi, 2)}}{${tex(v.VRdmax / 2, 2)}}; \frac{${tex(TEd, 3)}}{${tex(t.TRdmax, 3)}})`,
       });
     } else if (t.TRdc > 0 && v.VRdc > 0) {
-      suma(TEd, t.TRdc, String.raw`\frac{${tex(bezRysy, 2)}}{${tex(v.VRdc, 2)}}`, rysa, {
+      suma(TEd, t.TRdc, String.raw`\frac{${tex(bezRysy.V, 2)}}{${tex(bezRysy.VRdc, 2)}}`, rysa, {
         symbol: String.raw`\eta_{rysa}`, punkt: '6.3.2(5) (6.31)',
         opis: 'Do wartości 1 beton nie rysuje się ukośnie i wystarcza zbrojenie minimalne. Powyżej 1 całość przejmuje kratownica.',
         wzor: String.raw`\frac{T_{Ed}}{T_{Rd,c}} + \frac{V_{Ed}}{V_{Rd,c}} \le 1`,

@@ -118,6 +118,11 @@ def zgiecie(p: Przekroj, c: Beton, fyd: float, N: float = 0.0, sciskane=True):
     return M, x, k * (h - ymin) - et
 
 
+def vrdc_a(c: Beton, bw, d, Asl):
+    """Sam wzór (6.2.a). Tylko z nim wolno porównać siłę zmniejszoną przez β, 6.2.2(6)."""
+    return 0.18 / c.gc * min(2, 1 + (200 / d) ** 0.5) * (100 * min(0.02, Asl / (bw * d)) * c.fck) ** (1 / 3) * bw * d
+
+
 def vrdc(c: Beton, bw, d, Asl, scp=0.0):
     """6.2.2(1), (6.2.a), (6.2.b), (6.3N)."""
     k = min(1 + sqrt(200 / d), 2)

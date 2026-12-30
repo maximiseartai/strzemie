@@ -83,7 +83,7 @@ function najmniejszyRzut(stopaO: (L: number, B: number) => DaneStopy, dane: Dane
 const OD_PRETOW = /^(zginanie|zakotwienie|minimum|rozstaw|odstep)Stopy-/;
 
 /**
- * Najlżejsze pręty jednej średnicy, proste, a gdy się nie zakotwią, zagięte w górę. Potem sprawdzamy całą stopę. Przebicia nie ratujemy
+ * Najlżejsze pręty jednej średnicy, proste, a gdy się nie zakotwią albo są za krótkie na ścinanie, zagięte w górę. Potem sprawdzamy całą stopę. Przebicia nie ratujemy
  * dodatkowymi prętami, bo pomagają mało, a wyższa stopa dużo. null = stopa jest za niska.
  */
 function zPretami(dane: DaneStopy, srednice: readonly number[]): { stopa: Stopa; wynik: WynikStopy } | null {
@@ -126,7 +126,11 @@ function zPretami(dane: DaneStopy, srednice: readonly number[]): { stopa: Stopa;
         prety = nowe;
       }
     }
-    if (naj) return naj.wynik.sprawdzenia.some((s) => s.status === 'przekroczone') ? null : { stopa: naj.stopa, wynik: naj.wynik };
+    if (!naj) continue;
+    const zle = naj.wynik.sprawdzenia.filter((s) => s.status === 'przekroczone');
+    if (zle.length === 0) return { stopa: naj.stopa, wynik: naj.wynik };
+    // Proste pręty mogą być za krótkie, żeby pomagać przy ścinaniu. Zagięte mają zapas długości, więc próbujemy ich przed wyższą stopą.
+    if (zle.some((s) => s.id !== 'scinanieStopy') || naj.wynik.scinanie!.Asl > 0) return null;
   }
   return null;
 }

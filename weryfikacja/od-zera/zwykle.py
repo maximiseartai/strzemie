@@ -1,4 +1,4 @@
-"""Temat 1: moje liczby dla losowych zwykłych belek. `python zwykle.py licz SEED ILE plik` zapisuje projekty i moje wyniki przed uruchomieniem silnika."""
+"""Temat 1: moje liczby dla losowych zwykłych belek. `python zwykle.py SEED ILE plik` zapisuje projekty i moje wyniki przed uruchomieniem silnika."""
 import json
 import random
 import sys

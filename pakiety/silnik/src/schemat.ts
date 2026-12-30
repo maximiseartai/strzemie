@@ -164,6 +164,11 @@ export const zZbrojeniePolek = z.object({
   rozstaw: dodatnia,
   /** Zamknięte strzemię półki ma w styku ze środnikiem dwa ramiona, a pręt prosty jedno. */
   zamkniete: z.boolean(),
+  /**
+   * Pręty potrzebne na samo zginanie płyty w poprzek belki, cm²/m, w jednej warstwie: górą nad środnikiem, gdy półka jest u góry. Te same pręty
+   * trzymają półkę, więc 6.2.4(5) każe je zsumować. 0 = płyta się nie zgina. Brak = nie podano i warunek mówi, że zginania nie doliczono.
+   */
+  zginaniePlyty: nieujemna.optional(),
 });
 
 const obcBaza = { id, nazwa: z.string().max(80), dzialanie: z.enum(ODDZIALYWANIA) };

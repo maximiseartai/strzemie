@@ -8,7 +8,7 @@
 import { TABELA_ODDZIALYWAN, type GrupaZmienna, type Psi } from '../dane/oddzialywania.ts';
 import type { Model } from '../model.ts';
 import { sinCos } from '../przekroj/kierunek.ts';
-import type { Parametry } from '../schemat.ts';
+import type { IdOddzialywania, Parametry } from '../schemat.ts';
 import type { RuchPodpor, IdStanu, Obwiednia, Tablica, ZakresReakcji } from '../wyniki.ts';
 import { ID_OSIADANIA, type Przypadek, type StanSprezysty } from './belka.ts';
 
@@ -293,6 +293,16 @@ export function najgorszyUkladStanu(
 }
 
 /**
+ * Ten sam wybór szkodliwych dla konstrukcji, która nie jest belką, np. dla płyty: każde działanie jest w całości albo wcale.
+ * Kombinacje podstawowe, bez sytuacji wyjątkowej. Oddaje funkcję, która ze skutków w jednym miejscu robi mnożniki działań.
+ */
+export function wyborSzkodliwych(dzialania: readonly IdOddzialywania[], parametry: ParametrySgn): (skutki: ArrayLike<number>) => Float64Array {
+  const zestaw = nowyZestaw(dzialania.map((dzialanie, i) => ({ idObciazenia: String(i), dzialanie, polozenie: null })), false);
+  const reguly = regulySgn({ projekt: { parametry }, sytuacja: 'trwala' }, zestaw);
+  return (skutki) => najgorszyUklad(zestaw, reguly, skutki).mnozniki;
+}
+
+/**
  * Mnożnik każdego przypadku w jednym, konkretnym stanie, który można obejrzeć na belce.
  * `teraz` to obciążenia tak, jak je położono. Pozostałe stany to ta kombinacja, która daje największy bezwzględny moment
  * na belce. Obciążenie bez wpływu na ten moment (np. skręcające) zostaje w kombinacji.
@@ -401,7 +411,9 @@ interface Regula {
   wyjatkowe: boolean;
 }
 
-function regulySgn({ projekt: { parametry: p }, sytuacja }: Model, zestaw: Zestaw): Regula[] {
+type ParametrySgn = Pick<Parametry, 'kombinacja' | 'gammaGsup' | 'gammaGinf' | 'gammaQ' | 'ksi'>;
+
+function regulySgn({ projekt: { parametry: p }, sytuacja }: { projekt: { parametry: ParametrySgn }; sytuacja?: Model['sytuacja'] }, zestaw: Zestaw): Regula[] {
   // 6.11b. Norma daje jej mniejsze współczynniki materiałów, więc `sgn/sytuacje.ts` liczy ją osobno.
   const wyjatkowa: Regula = {
     staleNiekorzystne: 1, staleKorzystne: 1, osiadanieKorzystne: 0,
@@ -476,7 +488,9 @@ function zbudujZestaw(model: Model, przypadki: readonly Przypadek[]): Zestaw {
   return zestaw;
 }
 
-function nowyZestaw(przypadki: readonly Przypadek[], szachownica: boolean): Zestaw {
+type OpisPrzypadku = Pick<Przypadek, 'idObciazenia' | 'dzialanie' | 'polozenie' | 'zwrot' | 'lustro'>;
+
+function nowyZestaw(przypadki: readonly OpisPrzypadku[], szachownica: boolean): Zestaw {
   const obciazenia = new Map<string, number[]>();
   przypadki.forEach((p, k) => {
     const lista = obciazenia.get(p.idObciazenia);

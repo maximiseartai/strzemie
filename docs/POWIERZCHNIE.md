@@ -94,6 +94,7 @@ interface Wspolne {
 | `tarcza.ts`, `plyta.ts` | od dokumentu do wyniku, reakcje, unoszenie |
 | `pole.ts`, `linie.ts` | wartości pod kursorem, przecięcia, trajektorie, nitki |
 | `zbrojenie.ts` | kombinacje, Wood i Armer, załącznik F, miejsca zależne od siatki |
+| `szkodliwe.ts` | układy obciążeń do sprawdzenia, gdy przypadków zmiennych jest więcej niż 6 |
 | `kratownica/` | siły i sprawdzenia 6.5, podpowiedź |
 
 - **Bez bibliotek.** Podział na trójkąty to 330 wierszy i trwa 3 do 9 ms. Małe biblioteki dają samą triangulację, a najwięcej pracy jest w zagęszczaniu.
@@ -101,6 +102,15 @@ interface Wspolne {
 - **Rząd dokładności.** Ugięcie tarczy zbiega z rzędem 4, jej naprężenia z rzędem 2, ugięcie i momenty płyty z rzędem 2.
 - **Płyta, która leży.** Zadanie sprowadza się do ugięć na podporach i dopiero na tej małej macierzy szukamy miejsc, w których płyta puszcza.
 - **Wklęsłe naroże podpartej płyty.** Węzeł w nim może się obracać. Zablokowany usztywniał całą płytę o 3%.
+
+## Kombinacje
+
+`kombinacjeSgn` oddaje listę mnożników, a nie obwiednię, bo zbrojenie nie zależy od momentów liniowo, a płyta, która się unosi, nie sumuje przypadków.
+
+- Obciążenie zmienne, które w danym miejscu pomaga, ma tam współczynnik 0 (EN 1990, tablica A1.2(B)). Dlatego na liście jest każdy zestaw obciążeń zmiennych, także pusty, czyli samo 1,35·G.
+- **Do 6 przypadków zmiennych** lista jest pełna: 2 obciążenia z jednej grupy to 12 kombinacji, 6 to 192.
+- **Powyżej 6** zostają układy, które gdzieś szkodzą. Wybiera je ta sama funkcja co w belce (`wyborSzkodliwych`), osobno w każdym wierzchołku i kierunku. Na stropach i ścianie z 7 i 9 przypadkami prętów brakowało najwyżej 1% względem pełnej listy.
+- Wszystkie obciążenia stałe mnoży jeden współczynnik, bo pochodzą z jednego źródła (uwaga 3 pod tablicą).
 
 ## Kratownica (strut and tie)
 
@@ -120,7 +130,7 @@ interface Wspolne {
 zPowierzchnia.parse(json)                        // tylko na granicy, przy przeciąganiu nie
 policz(powierzchnia): PoliczonaTarcza | PoliczonaPlyta | { ok: false; uwagi; ruch }
 mnoznikiTeraz(p), mnoznikiKombinacji(p, id), kombinacjeSgn(p)
-stanTarczy(w, mnozniki), stanPlyty(w, mnozniki)  // 1 do 4 ms, więc kombinacji może być wiele
+stanTarczy(w, mnozniki), stanPlyty(w, mnozniki)  // 1 do 4 ms na kombinację. Jest ich do kilkuset, więc zbrojenie liczy się po puszczeniu, nie w trakcie przeciągania
 
 // rysunek: w.siatka.x, .y i .trojkaty idą prosto do bufora sceny, a wartości mają tę samą kolejność
 poleTarczy(w, s, 'sigma2'), polePlyty(w, s, 'Mx'): Float32Array            // MPa, kNm/m, mm

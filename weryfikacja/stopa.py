@@ -52,11 +52,13 @@ def losuj(r: random.Random, nr: int) -> dict:
         grunt['woda'] = round(r.uniform(0, 3), 2)
     if r.random() < 0.3:
         grunt['ciezarPod'] = round(r.uniform(16, 22), 1)
+    # Co czwarta stopa ma pręty zagięte w górę. Długość wynika z numeru, żeby nie ruszać losowania reszty danych.
+    zagiecie = {'zagiecie': 100 + 50 * (nr % 5)} if nr % 4 == 1 else {}
     return {
         'id': f'S{nr:03d}',
         'stopa': {
             'rodzaj': 'stopa', 'stopnie': [{'L': L, 'B': B, 'h': h}], 'slup': slup, 'przesuniecie': przes, 'glebokosc': glebokosc, 'zasypka': round(r.uniform(16, 20), 1), 'naziom': r.choice([0, 6]), 'poziomSil': poziom,
-            'zbrojenie': {'otulina': r.choice([40, 50, 70]), 'dolem': r.choice('LB'), 'L': {'liczba': r.randint(6, 25), 'srednica': r.choice([12, 16, 20])}, 'B': {'liczba': r.randint(6, 25), 'srednica': r.choice([12, 16, 20])}},
+            'zbrojenie': {**zagiecie, 'otulina': r.choice([40, 50, 70]), 'dolem': r.choice('LB'), 'L': {'liczba': r.randint(6, 25), 'srednica': r.choice([12, 16, 20])}, 'B': {'liczba': r.randint(6, 25), 'srednica': r.choice([12, 16, 20])}},
         },
         'grunt': grunt, 'fck': r.choice([20, 25, 30, 40]), 'stale': czesc(1 - udzial), 'zmienne': czesc(udzial),
     }
@@ -210,12 +212,29 @@ def policz(d: dict) -> dict | None:
         trapezy[k] = max(tr)
         kk = min(2, 1 + math.sqrt(200 / dk[k]))
         szer = wym[inny] * 1000
-        v = max(0.18 / gc * kk * (100 * min(0.02, As[k] / (szer * dk[k])) * fck) ** (1 / 3), 0.035 * kk**1.5 * math.sqrt(fck))
+        # Pręt wchodzi do ρ_l tylko wtedy, gdy sięga l_bd + d za przekrój (rys. 6.3), a zagięcie w górę też kotwi. Przeglądamy wszystkie przekroje
+        # od d za licem do krawędzi, bo dalej siła maleje, ale w pewnym miejscu pręty przestają się liczyć.
+        fi, pionowo = zb[k]['srednica'], zb.get('zagiecie', 0)
+        swiatlo = (szer - 2 * zb['otulina'] - fi) / (zb[k]['liczba'] - 1) - fi
+        cd, prog = min(zb['otulina'], swiatlo / 2), (3 if pionowo else 1) * fi
+        alfy = (0.7 if pionowo and cd > prog else 1) * min(1, max(0.7, 1 - 0.15 * (cd - prog) / fi))
+        lbrqd = fi / 4 * (500 / 1.15) / (2.25 * 0.7 * 0.3 * fck ** (2 / 3) / gc)
+        potrzeba = (max(alfy * lbrqd, 0.3 * lbrqd, 10 * fi, 100) + dk[k]) / 1000
+        paski = netto.sum(axis=1 if osie[k][0, 0] != osie[k][-1, 0] else 0) * dA
+        krawedzie = np.linspace(-wym[k] / 2, wym[k] / 2, SIATKA + 1)
+        narastajaco = np.concatenate([[0], np.cumsum(paski)])
         for z in (1, -1):
-            od = prz[k] + z * (c[k] / 2 + dk[k] / 1000)
-            if z * (z * wym[k] / 2 - od) <= 1e-9:
+            od, kraw = prz[k] + z * (c[k] / 2 + dk[k] / 1000), z * wym[k] / 2
+            if z * (kraw - od) <= 1e-9:
                 continue
-            w = max(0, pas(k, z, od, None)) / (v * szer * dk[k] / 1000)
+            konce = wym[k] / 2 - zb['otulina'] / 1000 + pionowo / 1000
+            granica = z * (konce - potrzeba) + z * 1e-9
+            miejsca = np.array([od, *([granica] if z * (granica - od) > 0 and z * (kraw - granica) > 0 else []), *np.linspace(od, kraw, 400)])
+            V_za = np.interp(miejsca, krawedzie, narastajaco)
+            V_za = narastajaco[-1] - V_za if z > 0 else V_za
+            liczy = (z * (z * konce - miejsca) >= potrzeba) & (z * miejsca + konce >= potrzeba)
+            v = [max(0.18 / gc * kk * (100 * min(0.02, q_as / (szer * dk[k])) * fck) ** (1 / 3), 0.035 * kk**1.5 * math.sqrt(fck)) for q_as in (0, As[k])]
+            w = float(np.max(np.maximum(0, V_za) / (np.where(liczy, v[1], v[0]) * szer * dk[k] / 1000)))
             V_max = w if V_max is None else max(V_max, w)
     wynik.update(momenty=momenty, trapezy=trapezy, scinanie=V_max)
 

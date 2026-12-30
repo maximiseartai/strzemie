@@ -35,14 +35,14 @@ interface OpisUzytkowania {
   q: number;
   /** Przedział, w którym norma pozwala wybrać wartość. */
   zakres: readonly [number, number];
-  /** Wartość z załącznika krajowego PL według ITB 2010. null = nie znaleziono. */
+  /** Najmniejsza wartość, na jaką pozwala załącznik krajowy: dolna granica przedziału. Dla A do D mówi to NB.1, dla reszty ITB 2010. null = nie znaleziono. */
   zalacznikPL: number | null;
 }
 
 const opis = (nazwa: string, dzialanie: IdOddzialywania, q: number, od: number, dokad: number, zalacznikPL: number | null = od): OpisUzytkowania =>
   ({ nazwa, dzialanie, q, zakres: [od, dokad], zalacznikPL });
 
-/** Domyślna jest wartość zalecana. Polski załącznik przyjmuje dolną granicę przedziału, więc zalecana jest po bezpiecznej stronie. */
+/** Domyślna jest wartość zalecana. Polski załącznik każe wziąć co najmniej dolną granicę przedziału z tablicy 6.2, a żadna nasza nie jest od niej mniejsza. */
 export const OPIS_UZYTKOWANIA: Record<Uzytkowanie, OpisUzytkowania> = {
   'A-stropy': opis('Mieszkanie', 'A', 2, 1.5, 2),
   'A-schody': opis('Schody', 'A', 2, 2, 4),

@@ -1,7 +1,9 @@
 /** Wytrzymałości obliczeniowe, wysokości użyteczne i odpór netto, czyli to, z czego korzystają zginanie, ścinanie, przebicie i zakotwienie. */
+import type { KawalekPreta } from '../przekroj/kawalki.ts';
 import { poleKola } from '../przekroj/prety.ts';
 import { wspolczynnikiMaterialow } from '../sgn/sytuacje.ts';
 import { tex, texKrotko as t } from '../sgn/wspolne.ts';
+import { dlugoscZakotwienia, type DlugoscZakotwienia } from '../sgn/zakotwienie.ts';
 import type { Krok, Sytuacja } from '../wyniki.ts';
 import { drugi, KIERUNKI_STOPY, wymiarySlupa, wysokosc, type DaneStopy, type KierunekStopy, type WKierunkach } from './dane.ts';
 import type { CiezarStopy, KombinacjaStopy } from './obciazenia.ts';
@@ -47,6 +49,21 @@ export function pretyStopy({ stopa: { rodzaj, stopnie: [podstawa], zbrojenie: z 
     };
   };
   return { L: prety('L'), B: prety('B') };
+}
+
+/** Zakotwienie dolnego pręta, tak jak w belce. Pręt leży nisko, w dobrych warunkach. @param sigmaSd brak = pręt w pełni wykorzystany */
+export function zakotwieniePreta({ stopa, beton, stal, parametry }: DaneStopy, sytuacja: Sytuacja, kierunek: KierunekStopy, sigmaSd?: number): DlugoscZakotwienia {
+  const { srednica, rozstaw } = pretyStopy({ stopa })[kierunek];
+  const { otulina, zagiecie } = stopa.zbrojenie;
+  return dlugoscZakotwienia({ beton, stal, projekt: { parametry: { ...parametry, ...wspolczynnikiMaterialow(parametry, sytuacja) } } }, srednica, {
+    przyczepnosc: 'dobra', cd: Math.min(otulina, (rozstaw - srednica) / 2), zagiety: zagiecie !== undefined, ...(sigmaSd !== undefined && { sigmaSd }),
+  });
+}
+
+/** Od końca do końca pręta, m od środka podstawy. Zagięcie w górę też kotwi, więc wydłuża pręt, 9.8.2.2(4). */
+export function pretOdKoncaDoKonca({ stopnie: [podstawa], zbrojenie: { otulina, zagiecie = 0 } }: DaneStopy['stopa'], kierunek: KierunekStopy): KawalekPreta {
+  const koniec = podstawa![kierunek] / 2 - (otulina - zagiecie) / 1e3;
+  return { od: -koniec, do: koniec, lewy: 'wBelce', prawy: 'wBelce' };
 }
 
 /** Miejsce, w którym stopa jest utwierdzona: słup albo krawędź wyższego stopnia. */

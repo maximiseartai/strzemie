@@ -149,7 +149,7 @@ Wniosek dla programu: przykład wykładowcy to wzór układu i kolejności, a ni
 - Strona tytułowa z tabelką oceny, spis treści, 28 stron ([przykład][w4]) `[sprawdzone]`.
 - Cztery przekroje charakterystyczne, dla każdego ten sam blok: smukłość, smukłość graniczna, decyzja o II rzędzie, mimośrody, równowaga, dobór prętów. Na końcu jedna tabela zbiorcza `[sprawdzone]`.
 - Trzy zestawy sił do sprawdzenia: N_max z odpowiadającym M, M_max z N i M_min z N `[sprawdzone]`. To samo pytanie jest na liście z Poznania `[sprawdzone]`.
-- II rząd metodą nominalnej krzywizny z c = 10. Taką metodę ma już silnik Strzemienia `[sprawdzone]`.
+- II rząd metodą nominalnej krzywizny z c = 10. Taką metodę ma silnik Strzemienia, a przy momencie stałym na wysokości słupa bierze mniejsze c, 5.8.8.2(4) `[sprawdzone]`.
 - Wspornik policzono według starej PN-B-03264 `[sprawdzone]`. Faza transportu i podnoszenia ma współczynnik dynamiczny 1,4 `[sprawdzone]`.
 - Rysunek 1:20, przekroje i szczegóły 1:10 `[sprawdzone]`.
 

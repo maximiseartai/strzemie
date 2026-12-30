@@ -218,8 +218,8 @@ interface WykorzystanieScinania {
 }
 
 /** Elipsa dla betonu bez strzemion. W skrzynce każda ścianka pracuje osobno. */
-const betonBezStrzemion = (model: Model, v: Scinanie, Vz: number, Vy: number): number => {
-  const [z, y] = [stosunek(Vz, v.VRdc), v.bok ? stosunek(Vy, v.bok.VRdc) : 0];
+const betonBezStrzemion = (model: Model, v: Scinanie, Vz: number, VRdc: number, Vy: number): number => {
+  const [z, y] = [stosunek(Vz, VRdc), v.bok ? stosunek(Vy, v.bok.VRdc) : 0];
   return y === 0 ? z : model.geometria.otwor ? Math.max(z, y) : Math.hypot(z, y);
 };
 
@@ -235,12 +235,13 @@ function wykorzystanieScinania(belka: Belka, v: Scinanie, i: number, slad?: Krok
   const otwor = model.geometria.otwor !== null;
   const { Vz, VzBeta, VzPelna, Vy } = silyPoprzeczne(belka, i, v.udzialSily);
   // Redukcję β wolno zastosować, a nie trzeba, więc liczymy oba warianty i bierzemy łagodniejszy.
-  const warianty = [{ Vz, VRds: v.VRds }];
-  if (VzBeta < Vz) warianty.push({ Vz: VzBeta, VRds: Math.min(v.VRds, s ? strzemionaPrzySile(model, sila, i, s) : 0) });
+  // Zmniejszoną siłę wolno porównać tylko z (6.2.a), bez dolnej granicy, 6.2.2(6).
+  const warianty = [{ Vz, VRds: v.VRds, VRdc: v.VRdc }];
+  if (VzBeta < Vz) warianty.push({ Vz: VzBeta, VRds: Math.min(v.VRds, s ? strzemionaPrzySile(model, sila, i, s) : 0), VRdc: v.VRdcA });
   const ocenione = warianty.map((w) => {
     const q = regula(model, w.Vz, Vy);
     const [pion, bok] = [stosunek(q.pion, w.VRds), v.bok ? stosunek(q.bok, v.bok.VRds) : 0];
-    const beton = betonBezStrzemion(model, v, w.Vz, Vy);
+    const beton = betonBezStrzemion(model, v, w.Vz, w.VRdc, Vy);
     const pasma = krzyzulce(v, q, w.Vz, Vy, otwor);
     const kratownica = s ? Math.max(pion, bok, pasma) : Infinity;
     return { ...w, q, pion, bok, beton, pasma, kratownica, u: Math.min(beton, kratownica) };
@@ -256,13 +257,13 @@ function wykorzystanieScinania(belka: Belka, v: Scinanie, i: number, slad?: Krok
     strzemion: { pion: lzejsze.pion, bok: lzejsze.bok }, krzyzulcow, betonu: Math.min(...ocenione.map((o) => o.beton)), poRedukcji: naj.Vz,
     regula: zmiazdzenie ? pelna : naj.q,
   };
-  if (slad) opiszScinanie(model, v, wynik, naj.VRds, slad);
+  if (slad) opiszScinanie(model, v, wynik, naj, slad);
   return wynik;
 }
 
 const wypadkowaV = ({ Vz, Vy }: Pick<WykorzystanieScinania, 'Vz' | 'Vy'>): number => (Vy === 0 ? Vz : Math.hypot(Vz, Vy));
 
-function opiszScinanie(model: Model, v: Scinanie, w: WykorzystanieScinania, VRds: number, slad: Krok[]): void {
+function opiszScinanie(model: Model, v: Scinanie, w: WykorzystanieScinania, { VRds, VRdc }: { VRds: number; VRdc: number }, slad: Krok[]): void {
   const { bw, h, otwor } = model.geometria;
   const { Vz, Vy, regula: q, wytezenie } = w;
   if (v.bok && Vy > 0) {
@@ -276,7 +277,7 @@ function opiszScinanie(model: Model, v: Scinanie, w: WykorzystanieScinania, VRds
         symbol: String.raw`\eta_{beton}`, punkt: 'przyjęcie własne', jednostka: '', wynik: w.betonu,
         opis: 'Sam beton przenosi siłę ukośną, dopóki suma kwadratów wykorzystań w obu kierunkach nie przekroczy 1. Norma nie podaje tu reguły. Elipsę potwierdziło pięć badań.',
         wzor: String.raw`\sqrt{(\frac{V_{Ed,z}}{V_{Rd,c}})^2 + (\frac{V_{Ed,y}}{V_{Rd,c,y}})^2}`,
-        podstawienie: String.raw`\sqrt{(\frac{${tex(Vz, 2)}}{${tex(v.VRdc, 2)}})^2 + (\frac{${tex(Vy, 2)}}{${tex(v.bok.VRdc, 2)}})^2}`,
+        podstawienie: String.raw`\sqrt{(\frac{${tex(Vz, 2)}}{${tex(VRdc, 2)}})^2 + (\frac{${tex(Vy, 2)}}{${tex(v.bok.VRdc, 2)}})^2}`,
       });
     } else {
       if (!otwor) opiszRegule(q, Vz, Vy, bw, h, slad);

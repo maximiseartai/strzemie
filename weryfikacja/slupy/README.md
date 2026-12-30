@@ -5,6 +5,7 @@ Przekroje i ramy losuje i liczy Python programami innych autorów. Silnik widzi 
 ```
 cd weryfikacja/slupy && uv run slupy.py przekroje   # slupy.json, ok. 1 min, ziarno 20261231
 cd weryfikacja/slupy && uv run slupy.py ramy        # ramy.json, ok. 5 s
+cd weryfikacja/slupy && uv run rozklad_krzywizny.py # tabela dla współczynnika c, ok. 15 s
 npx tsx weryfikacja/slupy/porownaj.ts               # z katalogu głównego, ok. 3 s
 npx tsx weryfikacja/slupy/porownaj.ts --id S017
 ```
@@ -24,6 +25,28 @@ Kod wyjścia: 0 = zgodne, 1 = przekroczona tolerancja albo wielkość bez porów
 
 Tolerancje ustalono przed pierwszym porównaniem i się nie zmieniły. 200 słupów to 150 prostokątów, w tym 50 z różnymi prętami na każdym boku, i 50 kół, z betonu od C20/25 do C80/95. Układy to 64 ramy płaskie i 16 słupów przestrzennych z obróconym przekrojem.
 
+## Współczynnik c w nominalnej krzywiźnie
+
+5.8.8.2(4) daje c = 10 zwykle, każe wziąć mniej przy stałym momencie pierwszego rzędu, a 8 podaje jako najmniejszą wartość. Tego, co pomiędzy, norma nie mówi, więc reguła jest nasza:
+
+**c = max(8; 10 − 2,5·s)**, gdzie s to moment z obciążeń, który jest na całej wysokości słupa po tej samej stronie, podzielony przez największy moment pierwszego rzędu razem z imperfekcją.
+
+- Przegub na końcu, zmiana strony momentu albo siła na osi: s = 0 i zostaje 10, jak w przykładach z książek.
+- Imperfekcja nie powiększa stałej części, bo słup usztywniony wygina się w łuk, zerowy na końcach (rys. 5.1 a2).
+- Przy takich samych momentach na obu końcach wychodzi 8, gdy są co najmniej cztery razy większe od momentu z imperfekcji, a przy mniejszych trochę więcej.
+
+`rozklad_krzywizny.py` szuka momentu, który zniesie słup zarysowany, metodą ogólną 5.8.6, i dzieli przez niego moment z nominalnej krzywizny. Więcej niż 1 = metoda uproszczona obiecuje za dużo. 300 × 300 i 300 × 400 mm, C30/37, od 4 do 7 m, bez pełzania.
+
+| M₀₁/M₀₂ | słupów | zawsze 10 | max(8; 10 - 2,5 s) | zawsze 8 |
+|---:|---:|---:|---:|---:|
+| 0 | 24 | 0,99, najwyżej 1,15 | 0,99, najwyżej 1,15 | 0,95, najwyżej 1,04 |
+| 0,3 | 24 | 1,02, najwyżej 1,18 | 1,00, najwyżej 1,11 | 0,95, najwyżej 1,02 |
+| 0,6 | 24 | 1,05, najwyżej 1,22 | 1,00, najwyżej 1,06 | 0,96, najwyżej 1,03 |
+| 0,8 | 24 | 1,07, najwyżej 1,25 | 0,98, najwyżej 1,04 | 0,97, najwyżej 1,02 |
+| 1 | 24 | 1,08, najwyżej 1,27 | 0,99, najwyżej 1,04 | 0,98, najwyżej 1,04 |
+
+Przy stałym momencie nasza reguła jest tak samo bezpieczna jak 8, czyli najmniej, na co pozwala norma, a przy momencie, który spada do zera, jak samo 10 z normy. W słupie sprężystym, gdzie rozwiązanie jest znane dokładnie, sprawdza ją `pakiety/silnik/testy/norma-tekst.test.ts`.
+
 ## Co zmieniło się po pierwszym porównaniu
 
 Każdą różnicę sprawdzono osobno.
@@ -38,4 +61,4 @@ Każdą różnicę sprawdzono osobno.
 - structuralcodes kończy krzywą na skróceniu 2‰ także powyżej C50/60, choć tablica 3.1 daje tam więcej. Dla tych betonów pomijamy punkty, w których cały przekrój jest ściskany.
 - concreteproperties nie zna obrotu odkształceń wokół punktu C, więc bierzemy z niego tylko punkty z osią obojętną w przekroju.
 - Przy różnych prętach po obu stronach pomijamy końce krzywej, na których prosta w danym kierunku przecina ją dwa razy.
-- Smukłości, imperfekcji, nominalnej krzywizny i sztywności, warunków 9.5 i długości wyboczeniowej żadna z tych bibliotek nie liczy. Sprawdzają je przykłady z książek i własności w `pakiety/silnik/testy/slup-*.test.ts` i `pakiety/uklady/testy/slup.test.ts`.
+- Smukłości, imperfekcji, nominalnej krzywizny (poza c) i sztywności, warunków 9.5 i długości wyboczeniowej żadna z tych bibliotek nie liczy. Sprawdzają je przykłady z książek i własności w `pakiety/silnik/testy/slup-*.test.ts` i `pakiety/uklady/testy/slup.test.ts`.

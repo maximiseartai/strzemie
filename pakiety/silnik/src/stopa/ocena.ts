@@ -179,7 +179,7 @@ function sprawdzenia(dane: DaneStopy, w: BezListy): Sprawdzenie[] {
     })() : []),
     w.scinanie ? sprawdzenie({
       id: 'scinanieStopy', nazwa: 'Ścinanie na całej szerokości', grupa: 'nosnosc', punkt: '6.2.2(1)', warunek: 'max', jednostka: 'kN', x: null, wartosc: Math.max(0, w.scinanie.VEd), granica: w.scinanie.VRdc, ...wyjatkowa(w.kombinacje[w.scinanie.kombinacja]!),
-      opis: { dobrze: 'Beton przenosi ścinanie bez strzemion.', zle: 'Stopa pęknie na całej szerokości. Podwyższ ją.' },
+      opis: { dobrze: 'Beton przenosi ścinanie bez strzemion.', zle: `Stopa pęknie na całej szerokości. Podwyższ ją${w.scinanie.Asl === 0 && z.zagiecie === undefined ? ' albo zagnij końce prętów w górę, bo proste są za krótkie, żeby pomóc betonowi' : ''}.` },
     }) : nieDotyczy({ id: 'scinanieStopy', nazwa: 'Ścinanie na całej szerokości', grupa: 'nosnosc', punkt: '6.2.2(1)', warunek: 'max', jednostka: 'kN', opis: 'Przekrój w odległości d od słupa wypada już poza stopą.' }),
     ...(['L', 'B'] as const).flatMap((q) => {
       const r = w.zakotwienie[q];

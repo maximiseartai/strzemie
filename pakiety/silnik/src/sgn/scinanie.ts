@@ -4,6 +4,7 @@
  * Ten sam kąt θ obowiązuje dla ścinania, skręcania i dodatkowego rozciągania prętów podłużnych.
  */
 import { pracujacy, type Model, type Sekcja } from '../model.ts';
+import type { ZbrojeniePolek } from '../schemat.ts';
 import type { Krok } from '../wyniki.ts';
 import { polePasa, przekrojZastepczy, silaWSciance, wysokoscRury, type PrzekrojZastepczy } from './skrecanie.ts';
 import { fcd, fctd, fyd, fywd, ni, polePretow, polozeniePreta, tex, wysokoscUzyteczna, type Strona } from './wspolne.ts';
@@ -84,6 +85,8 @@ export interface NosnoscScinania {
   d: number;
   /** Bez strzemion, (6.2), kN. */
   VRdc: number;
+  /** Sam wzór (6.2.a), bez dolnej granicy (6.2.b), kN. Tylko z nim wolno porównać siłę zmniejszoną przez β, 6.2.2(6). */
+  VRdcA: number;
   /** Strzemiona, (6.8), kN. */
   VRds: number;
   /** Zmiażdżenie krzyżulców, (6.9), a bez strzemion (6.5), kN. */
@@ -100,10 +103,12 @@ export function nosnoscScinania(model: Model, sekcja: Sekcja, sily: SilyPrzekroj
   const d = wysokoscUzyteczna(model, sekcja, strona);
   const s = sekcja.strzemiona;
   if (d === 0) {
-    return { strona, d, VRdc: 0, VRds: 0, VRdmax: 0, VRd: 0, cotTheta: wGranicach(model, 1), al: 0 };
+    return { strona, d, VRdc: 0, VRdcA: 0, VRds: 0, VRdmax: 0, VRd: 0, cotTheta: wGranicach(model, 1), al: 0 };
   }
   const { bw } = model.geometria;
-  const VRdc = nosnoscBezStrzemion(model, { b: bw, d, Asl: sily.Asl ?? polePretow(model, sekcja, strona), N: sily.N }, slad);
+  const pas: PasScinany = { b: bw, d, Asl: sily.Asl ?? polePretow(model, sekcja, strona), N: sily.N };
+  const VRdc = nosnoscBezStrzemion(model, pas, slad);
+  const VRdcA = naPrzekroj(pas, naprezeniaBezStrzemion(model, pas).zPretow, wplyw(model, pas));
   const nu = ni(model, slad);
   const fc = fcd(model, slad);
 
@@ -119,7 +124,7 @@ export function nosnoscScinania(model: Model, sekcja: Sekcja, sily: SilyPrzekroj
       opis: 'O tyle przesuwa się wykres momentów, bo ukośna rysa przenosi rozciąganie do sąsiedniego przekroju.',
       wzor: 'a_l = d', podstawienie: tex(d),
     });
-    return { strona, d, VRdc, VRds: 0, VRdmax, VRd: VRdc, cotTheta: wGranicach(model, 1), al: d };
+    return { strona, d, VRdc, VRdcA, VRds: 0, VRdmax, VRd: VRdc, cotTheta: wGranicach(model, 1), al: d };
   }
 
   const z = sily.z ?? 0.9 * d;
@@ -166,7 +171,7 @@ export function nosnoscScinania(model: Model, sekcja: Sekcja, sily: SilyPrzekroj
       podstawienie: String.raw`\frac{${tex(z)} \cdot ${tex(cotTheta, 3)}}{2}`,
     },
   );
-  return { strona, d, VRdc, VRds, VRdmax, VRd, cotTheta, al };
+  return { strona, d, VRdc, VRdcA, VRds, VRdmax, VRd, cotTheta, al };
 }
 
 /** Pas betonu, który przenosi ścinanie bez strzemion: szerokość, wysokość użyteczna i pręty rozciągane, mm i mm². */
@@ -177,16 +182,23 @@ interface PasScinany {
   N?: ZakresSily | undefined;
 }
 
-/** Wzory (6.2.a) i (6.2.b), kN. */
-export function nosnoscBezStrzemion(model: Model, { b, d, Asl, N }: PasScinany, slad?: Krok[]): number {
-  const { beton: { fck }, projekt: { parametry: { gammaC } } } = model;
+/** Naprężenia z (6.2.a) i (6.3N), bez wpływu siły podłużnej, MPa. */
+function naprezeniaBezStrzemion({ beton: { fck }, projekt: { parametry: { gammaC } } }: Model, { b, d, Asl }: PasScinany) {
   const k = Math.min(2, 1 + Math.sqrt(200 / d));
   const rho = Math.min(0.02, Asl / (b * d));
-  const C = 0.18 / gammaC;
-  const vmin = 0.035 * k ** 1.5 * Math.sqrt(fck);
-  const zPodluzna = N ? wplywNaBeton(model, N, slad) : 0;
-  const vBetonu = Math.max(C * k * Math.cbrt(100 * rho * fck), vmin);
-  const VRdc = N ? (Math.max(0, vBetonu + zPodluzna) * b * d) / 1e3 : (vBetonu * b * d) / 1e3;
+  return { k, rho, zPretow: (0.18 / gammaC) * k * Math.cbrt(100 * rho * fck), vmin: 0.035 * k ** 1.5 * Math.sqrt(fck) };
+}
+
+const wplyw = (model: Model, { N }: PasScinany, slad?: Krok[]): number => (N ? wplywNaBeton(model, N, slad) : 0);
+const naPrzekroj = ({ b, d }: PasScinany, v: number, zPodluzna: number): number => (Math.max(0, v + zPodluzna) * b * d) / 1e3;
+
+/** Większa z nośności (6.2.a) i (6.2.b), kN. */
+export function nosnoscBezStrzemion(model: Model, pas: PasScinany, slad?: Krok[]): number {
+  const { beton: { fck }, projekt: { parametry: { gammaC } } } = model;
+  const { b, d, Asl, N } = pas;
+  const { k, rho, zPretow, vmin } = naprezeniaBezStrzemion(model, pas);
+  const zPodluzna = wplyw(model, pas, slad);
+  const VRdc = naPrzekroj(pas, Math.max(zPretow, vmin), zPodluzna);
   slad?.push(
     {
       symbol: 'k', punkt: '6.2.2(1)', jednostka: '', wynik: k,
@@ -369,10 +381,13 @@ export interface PolaczeniePolki {
   vRdmax: number;
   /** Potrzebne zbrojenie poprzeczne półki, mm²/mm. 0 poniżej progu i bez skręcania. */
   AsfNaS: number;
+  /** Tyle potrzeba w warstwie, którą rozciąga też zginanie płyty, 6.2.4(5), mm²/mm. null = zginania płyty nie podano. */
+  zeZginaniem: number | null;
 }
 
 /**
- * Ścinanie między półką a środnikiem, 6.2.4. Przyrost siły w półce bierzemy z siły poprzecznej: ΔF/Δx = V/z.
+ * Ścinanie między półką a środnikiem, 6.2.4. Przyrost siły w półce bierzemy z siły poprzecznej w tym samym miejscu: ΔF/Δx = V/z. Norma pozwala
+ * uśrednić go na odcinku do połowy drogi od największego momentu do zera, a średnia nigdy nie jest większa od tego, co wychodzi tutaj.
  * W półce ściskanej przypada na nią cała siła ściskająca, co jest po bezpiecznej stronie, gdy oś obojętna leży w środniku.
  */
 export function polaczeniePolki(model: Model, { VEd, z, styk, skrecanie }: SilyStyku, slad?: Krok[]): PolaczeniePolki | null {
@@ -437,5 +452,20 @@ export function polaczeniePolki(model: Model, { VEd, z, styk, skrecanie }: SilyS
       wzor: String.raw`\sum \frac{A_{sf}}{s_f} = \frac{A_{sf,V}}{s_f} + \frac{A_{sf,T}}{s_f}`, podstawienie: `${tex(odScinania, 4)} + ${tex(skrecanie.AsNaS, 4)}`,
     });
   }
-  return { vEd, prog, vRdmax, AsfNaS };
+  const { polki } = model.projekt.zbrojenie;
+  if (polki?.zginaniePlyty === undefined) return { vEd, prog, vRdmax, AsfNaS, zeZginaniem: null };
+  const naZginanie = polki.zginaniePlyty / 10;
+  // Skręcanie rozkłada się na wszystkie ramiona, a zginanie bierze jedno.
+  const odSkrecania = (skrecanie?.AsNaS ?? 0) / ramionaPolki(polki);
+  const zeZginaniem = naZginanie + odScinania / 2 + odSkrecania;
+  slad?.push({
+    symbol: String.raw`A_{sf,g}/s_f`, punkt: '6.2.4(5)', jednostka: 'mm²/mm', wynik: zeZginaniem,
+    opis: 'Pręty, które płyta ma na własne zginanie, trzymają też półkę. Potrzeba ich tyle, ile na zginanie, i do tego połowy prętów na ścinanie.',
+    wzor: String.raw`\frac{A_{sf,g}}{s_f} = A_{s,pl} + \frac{1}{2} \cdot \frac{A_{sf}}{s_f}`,
+    podstawienie: `${tex(naZginanie, 4)} + \\frac{1}{2} \\cdot ${tex(odScinania, 4)}${odSkrecania > 0 ? ` + ${tex(odSkrecania, 4)}` : ''}`,
+  });
+  return { vEd, prog, vRdmax, AsfNaS, zeZginaniem };
 }
+
+/** Tyle warstw prętów przechodzi przez styk półki ze środnikiem. */
+export const ramionaPolki = ({ zamkniete }: ZbrojeniePolek): 1 | 2 => (zamkniete ? 2 : 1);

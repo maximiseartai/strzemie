@@ -117,7 +117,7 @@ function zPrzegubami({ dlugosc: L, przeguby = [] }: Projekt['belka'], podpory: r
   });
 }
 
-/** (5.7a) i (5.7b) dla całej płyty o wysięgu `b`, mm. */
+/** (5.7a) z oboma ograniczeniami dla całej płyty o wysięgu `b`, mm. */
 export const zCalejPlyty = (b: number, l0: number): number => Math.min(0.2 * b + 100 * l0, 200 * l0, b);
 
 /** Największy wysięg, jaki może mieć szerokość współpracująca, 0,2·l_0, mm. */

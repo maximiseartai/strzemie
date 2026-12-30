@@ -229,7 +229,7 @@ function uwagaBetonuZBadan({ projekt: { materialy, parametry: { gammaC } } }: Mo
   if (!materialy.betonZBadan || gammaC <= dozwolony) return [];
   return [{
     poziom: 'informacja', pole: 'materialy.betonZBadan',
-    tresc: `Wytrzymałość jest z badań, a współczynnik betonu został taki jak dla nowej belki: γC = ${pl(gammaC, 2)}. Gdy beton oceniono w gotowej belce według PN-EN 13791, norma pozwala go obniżyć do ${pl(dozwolony, 2)} (A.2.3, NA.2.10). Program nie robi tego sam. Wpisz tę wartość w założeniach, jeśli badanie na to pozwala.`,
+    tresc: `Wytrzymałość jest z badań, a współczynnik betonu został taki jak dla nowej belki: γC = ${pl(gammaC, 2)}. Gdy beton oceniono w gotowej belce według PN-EN 13791, norma pozwala go obniżyć do ${pl(dozwolony, 2)} (A.2.3, NA.2.10 w Ap3:2018). Program nie robi tego sam. Wpisz tę wartość w założeniach, jeśli badanie na to pozwala.`,
   }];
 }
 

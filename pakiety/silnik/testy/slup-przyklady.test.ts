@@ -7,13 +7,22 @@
  * [HALA] Projekt stropu hali, Politechnika Wrocławska: http://minch.pl/projekt/Hala%20zelbetowa.pdf
  */
 import { describe, expect, it } from 'vitest';
-import { betonKlasy, geometriaSlupa, materialySlupa, nosnoscPrzySile, policzSlup, stalGatunku, wymiarujSlup } from '../src/index.ts';
+import { betonKlasy, geometriaSlupa, materialySlupa, nosnoscPrzySile, policzSlup, stalGatunku, wymiarujSlup, type SmukloscSlupa } from '../src/index.ts';
 import { boki, slup, UK, zbrojenie, zestaw } from './slup-pomoc.ts';
 
 const kwadrat = (a: number) => ({ ksztalt: 'prostokat', b: a, h: a }) as const;
 const UPROSZCZENIA = { imperfekcja: 'uproszczona', przyblizoneAB: true } as const;
 /** Zgodność co do części wartości ze źródła. */
 const blisko = (wynik: number, zrodlo: number, czesc: number) => expect(Math.abs(wynik - zrodlo) / Math.abs(zrodlo), `${wynik} wobec ${zrodlo}`).toBeLessThan(czesc);
+
+/**
+ * Smukłość graniczna przy r_m źródła. Źródła dzielą same momenty z obciążeń, a pierwszy rząd zawiera też imperfekcję (5.8.1), więc granica silnika
+ * jest niższa. Reszta wzoru (5.13N) ma się zgadzać.
+ */
+const przyRm = ({ granica, C, rm }: SmukloscSlupa, zrodla: number) => {
+  expect(rm!).toBeGreaterThan(zrodla);
+  return (granica / C) * (1.7 - zrodla);
+};
 
 describe('[TCC] 5.1, słup skrajny 300 × 300, zadanie 13 z research/22c', () => {
   const dane = slup({
@@ -23,8 +32,10 @@ describe('[TCC] 5.1, słup skrajny 300 × 300, zadanie 13 z research/22c', () =>
 
   it('smukłość i granica', () => {
     blisko(w.kierunki.pion.smuklosc.lambda, 36.8, 0.001);
-    blisko(w.kierunki.pion.smuklosc.granica, 40.4, 0.001);
-    expect(w.kierunki.pion.smuklosc.smukly).toBe(false);
+    blisko(przyRm(w.kierunki.pion.smuklosc, -1), 40.4, 0.001);
+    // Z imperfekcją granica to 32,9, więc słup jest smukły. W źródle jest krępy. Decyduje i tak koniec słupa, więc moment jest ten sam.
+    expect(w.kierunki.pion.smuklosc.smukly).toBe(true);
+    expect(w.kierunki.pion.zImperfekcja[0].decyduje).toBe('koniec');
   });
   it('moment obliczeniowy razem z imperfekcją', () => {
     blisko(w.kierunki.pion.MEd, 51.4, 0.001);
@@ -83,7 +94,7 @@ describe('[TCC] 5.3, słup wewnętrzny 500 × 500 z dużą siłą', () => {
     blisko(w.smuklosc.lambda, 24.1, 0.002);
     blisko(w.smuklosc.n, 1.26, 0.002);
     // Źródło zaokrągla C do 2,48, a dokładnie jest 2,477.
-    blisko(w.smuklosc.granica, 34.0, 0.003);
+    blisko(przyRm(w.smuklosc, -84.9 / 109.3), 34.0, 0.003);
     expect(w.MEd).toBeCloseTo(109.3 + 8933 * 3.478 / 400, 1);
   });
 });
@@ -96,7 +107,7 @@ describe('[TCC] 5.4, smukły słup 350 × 350', () => {
   const w = policzSlup(dane).zestawy[0]!;
   it('smukły w jednym kierunku, krępy w drugim', () => {
     blisko(w.kierunki.pion.smuklosc.lambda, 29.3, 0.003);
-    blisko(w.kierunki.pion.smuklosc.granica, 27.9, 0.006);
+    blisko(przyRm(w.kierunki.pion.smuklosc, 0), 27.9, 0.006);
     expect([w.kierunki.pion.smuklosc.smukly, w.kierunki.bok.smuklosc.smukly]).toEqual([true, false]);
   });
   it('K_φ i moment na końcu, który decyduje', () => {

@@ -6,25 +6,26 @@ import type { Uwaga } from '../wyniki.ts';
 import type { UstawieniaPozaru } from './ustawienia.ts';
 
 /**
- * Wybory, które należą do załącznika krajowego. Treści PN-EN 1992-1-2:2008/NA:2010 nie znamy, więc przyjęliśmy wartości
- * bezpieczne albo zalecane. Gdy ktoś otworzy załącznik, wystarczy porównać tę listę. Miejsca w kodzie podaje `gdzie`.
+ * Wybory, które norma zostawia krajowi. Załącznik krajowy w PN-EN 1992-1-2:2008 zaleca klasę WA i wartości z Eurokodu w 4.5.1(2),
+ * a o przewodności w 3.3.3(1) nic nie postanawia. Osobnego NA:2010 nie widzieliśmy, więc gdy ktoś go otworzy, niech porówna tę listę.
+ * Miejsca w kodzie podaje `gdzie`.
  */
 export const ZALOZENIA_NA = [
   {
-    gdzie: 'materialy.ts, przewodnosc', punkt: '3.3.3',
-    tresc: 'Przewodność cieplną betonu przyjęto według dolnej krzywej normy. Polskiego wyboru nie znamy. Krzywa z normy z 2023 r. zmienia temperaturę prętów najwyżej o 3°C.',
+    gdzie: 'materialy.ts, przewodnosc', punkt: '3.3.3(1)',
+    tresc: 'Przewodność cieplną betonu przyjęto według dolnej krzywej normy. Załącznik krajowy z 2008 r. nie wybiera żadnej. Krzywa z normy z 2023 r. zmienia temperaturę prętów najwyżej o 3°C.',
   },
   {
     gdzie: 'obciazenie.ts, obwiedniaPozaru', punkt: 'PN-EN 1991-1-2, 4.3.1(2)',
     tresc: 'Największe obciążenie zmienne liczone jest w pożarze z ψ1. Tak podaje polski załącznik według źródła wtórnego. Sama norma zaleca mniejsze ψ2, więc ψ1 jest ostrożniejsze.',
   },
   {
-    gdzie: 'tablice.ts, SRODNIK_WA', punkt: '5.6.1(3)',
-    tresc: 'Najmniejszą grubość środnika w tablicach wzięto z klasy WA, najostrzejszej.',
+    gdzie: 'tablice.ts, SRODNIK_WA', punkt: '5.6.1(1)',
+    tresc: 'Najmniejszą grubość środnika w tablicach wzięto z klasy WA, najostrzejszej. Tak zaleca załącznik krajowy z 2008 r.',
   },
   {
     gdzie: 'zakres.ts, odpryskiwanie', punkt: '4.5.1(2)',
-    tresc: 'Granicę wilgotności, od której beton może odpryskiwać, przyjęto jak w zaleceniu normy: 3% masy.',
+    tresc: 'Granicę wilgotności, od której beton może odpryskiwać, przyjęto jak w zaleceniu normy, które potwierdza załącznik krajowy z 2008 r.: 3% masy.',
   },
 ] as const;
 

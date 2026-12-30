@@ -7,7 +7,7 @@ import { poleKola } from '../przekroj/prety.ts';
 import type { Analiza, Obwiednia, Sprawdzenie, Tablica } from '../wyniki.ts';
 import { minimumPodluzne, minimumStrzemion } from './konstrukcja.ts';
 import type { SilaPoprzeczna } from './przypodporze.ts';
-import { polaczeniePolki, stykiPolek, type NosnoscScinania, type PolaczeniePolki, type SilyStyku, type StykPolki } from './scinanie.ts';
+import { polaczeniePolki, ramionaPolki, stykiPolek, type NosnoscScinania, type PolaczeniePolki, type SilyStyku, type StykPolki } from './scinanie.ts';
 import { nosnoscSkrecania, type NosnoscSkrecania } from './skrecanie.ts';
 import { fyd, pl, sprawdzenie, stosunek, type Strona } from './wspolne.ts';
 
@@ -92,7 +92,17 @@ export interface NajgorszyStyk {
 
 /** Pręty poprzeczne półek, które przechodzą przez styk, mm²/mm. null = projekt ich nie podaje. */
 export function zbrojenieStyku({ projekt: { zbrojenie: { polki } } }: Model): number | null {
-  return polki && ((polki.zamkniete ? 2 : 1) * poleKola(polki.srednica)) / polki.rozstaw;
+  return polki && (ramionaPolki(polki) * poleKola(polki.srednica)) / polki.rozstaw;
+}
+
+/** Potrzeba i to, co jest, w warunku prętów, który jest bliżej granicy: sam styk (6.21) albo styk razem ze zginaniem płyty, 6.2.4(5). */
+function warunekPretow(model: Model, { AsfNaS, zeZginaniem }: PolaczeniePolki): { potrzeba: number; jest: number; zeZginaniem: boolean } | null {
+  const { polki } = model.projekt.zbrojenie;
+  const wszystkie = zbrojenieStyku(model);
+  if (!polki || wszystkie === null) return null;
+  const warstwa = wszystkie / ramionaPolki(polki);
+  return zeZginaniem !== null && stosunek(zeZginaniem, warstwa) > stosunek(AsfNaS, wszystkie)
+    ? { potrzeba: zeZginaniem, jest: warstwa, zeZginaniem: true } : { potrzeba: AsfNaS, jest: wszystkie, zeZginaniem: false };
 }
 
 /** Miejsce, w którym każda półka jest najmocniej ścinana na styku ze środnikiem, osobno dla półki ściskanej i rozciąganej. */
@@ -110,7 +120,8 @@ export function stykiWzdluz({ model, sila, wstepne, TEd, skreca }: SilyBelki, sc
     let styki = gotowe.get(klucz);
     if (!styki) gotowe.set(klucz, (styki = stykiPolek(model, sekcjaW(model, i), v.strona)));
     if (styki.length === 0) return;
-    const [VEd, z] = [sila.wOdleglosciD[i]!, 0.9 * v.d];
+    // Przyrost siły w półce liczy się od samej podpory, 6.2.4(3). Ulga z 6.2.1(8), siła w odległości d od lica, dotyczy tylko środnika.
+    const [VEd, z] = [sila.pelna[i]!, 0.9 * v.d];
     const t = zeSkrecaniem && TEd[i]! > 0 ? nosnoscSkrecania(model, sekcjaW(model, i), v.cotTheta) : null;
     for (const styk of styki) {
       const skrecanie = t && skrecaniePolki(t, styk, TEd[i]!, v.cotTheta, fy);
@@ -120,13 +131,10 @@ export function stykiWzdluz({ model, sila, wstepne, TEd, skreca }: SilyBelki, sc
       if (!dotad || napr > dotad.v) najgorsze.set(id, { i, v: napr, styk, sily: { VEd, z, styk, ...(skrecanie ? { skrecanie } : {}) } });
     }
   });
-  const dane = zbrojenieStyku(model);
   return [...najgorsze.values()].map(({ i, styk, sily }): NajgorszyStyk => {
     const wynik = polaczeniePolki(model, sily)!;
-    return {
-      styk, x: model.x[i]!, sily, wynik,
-      betonu: stosunek(wynik.vEd, wynik.vRdmax), zbrojenia: dane === null ? 0 : stosunek(wynik.AsfNaS, dane),
-    };
+    const w = warunekPretow(model, wynik);
+    return { styk, x: model.x[i]!, sily, wynik, betonu: stosunek(wynik.vEd, wynik.vRdmax), zbrojenia: w === null ? 0 : stosunek(w.potrzeba, w.jest) };
   });
 }
 
@@ -153,22 +161,27 @@ export function sprawdzPolke({ model }: Pick<SilyBelki, 'model'>, { styk, x, wyn
   const opis = { id: 'polkaISrodnik', nazwa: 'Połączenie półki ze środnikiem', grupa: 'nosnosc', warunek: 'max', x } as const;
   const jedna = model.geometria.polki.length === 1 && styk.rodzaj === 'sciskana';
   const polka = jedna ? 'Półka' : `Półka ${styk.strona === 'dol' ? 'dolna' : 'górna'}`;
+  // Bez tego zdania „spełnione” znaczyłoby więcej, niż program policzył.
+  const pominiete = model.projekt.zbrojenie.polki?.zginaniePlyty === undefined ? ' Zginanie płyty w poprzek belki nie jest tu doliczone, 6.2.4(5).' : '';
   if (zbrojenia > betonu) {
-    const dane = zbrojenieStyku(model)!;
+    const { potrzeba, jest, zeZginaniem } = warunekPretow(model, wynik)!;
     return sprawdzenie({
-      ...opis, punkt: '6.2.4 (6.21)', jednostka: 'cm²/m', wartosc: wynik.AsfNaS * 10, granica: dane * 10,
-      opis: {
-        dobrze: `${polka} trzyma się środnika dzięki prętom poprzecznym. ${zapas(zbrojenia)}`,
-        zle: `${polka} oderwie się od środnika, bo ma za mało prętów poprzecznych. Potrzeba ${naMetr(wynik.AsfNaS)}, a jest ${pl(dane * 10, 2)} cm². Zagęść je albo użyj grubszych.`,
+      ...opis, punkt: zeZginaniem ? '6.2.4(5) (6.21)' : '6.2.4 (6.21)', jednostka: 'cm²/m', wartosc: potrzeba * 10, granica: jest * 10,
+      opis: zeZginaniem ? {
+        dobrze: `Pręty poprzeczne przenoszą zginanie płyty i trzymają półkę przy środniku. ${zapas(zbrojenia)}`,
+        zle: `Prętów poprzecznych jest za mało na zginanie płyty i trzymanie półki naraz. W jednej warstwie potrzeba ${naMetr(potrzeba)}, a jest ${pl(jest * 10, 2)} cm². Zagęść je albo użyj grubszych.`,
+      } : {
+        dobrze: `${polka} trzyma się środnika dzięki prętom poprzecznym. ${zapas(zbrojenia)}${pominiete}`,
+        zle: `${polka} oderwie się od środnika, bo ma za mało prętów poprzecznych. Potrzeba ${naMetr(potrzeba)}, a jest ${pl(jest * 10, 2)} cm². Zagęść je albo użyj grubszych.${pominiete}`,
       },
     });
   }
   return sprawdzenie({
     ...opis, punkt: '6.2.4 (6.22)', jednostka: 'MPa', wartosc: wynik.vEd, granica: wynik.vRdmax,
     opis: {
-      dobrze: wynik.AsfNaS === 0 ? `${polka} trzyma się środnika bez dodatkowych prętów poprzecznych.`
+      dobrze: `${wynik.AsfNaS === 0 ? `${polka} trzyma się środnika bez dodatkowych prętów poprzecznych.`
         : zbrojenia > 0 ? `${polka} trzyma się środnika dzięki prętom poprzecznym. ${zapas(betonu)}`
-          : `${polka} utrzyma się przy środniku, jeśli dostanie pręty poprzeczne: ${naMetr(wynik.AsfNaS)}.`,
+          : `${polka} utrzyma się przy środniku, jeśli dostanie pręty poprzeczne: ${naMetr(wynik.AsfNaS)}.`}${pominiete}`,
       zle: 'Beton między półką a środnikiem się miażdży. Zwiększ grubość półki, wysokość belki albo klasę betonu.',
     },
   });

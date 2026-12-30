@@ -50,7 +50,7 @@ describe('szerokość współpracująca', () => {
     expect(jedno('zginanie').granica).toBeCloseTo(426.8, 0);
     expect(analiza.uwagi.find((u) => u.pole === 'przekroj.bf')!.tresc).toContain('b_eff: 1600 mm');
     const krok = slad(p, 'zginanie').find((k) => k.symbol === 'b_{eff}')!;
-    expect(krok).toMatchObject({ wynik: 1600, punkt: '5.3.2.1(3) (5.7), (5.7a), (5.7b)' });
+    expect(krok).toMatchObject({ wynik: 1600, punkt: '5.3.2.1(3) (5.7), (5.7a)' });
     // Szerokość, która mogłaby być i płytą, i jej współpracującą częścią: program liczy podaną i pyta.
     const pytanie = policz({ ...p, przekroj: teowy({ bw: 250, h: 400, bf: 1650, hf: 80 }) }).analiza.uwagi.filter((u) => u.pole === 'przekroj.bf');
     expect(pytanie).toHaveLength(1);

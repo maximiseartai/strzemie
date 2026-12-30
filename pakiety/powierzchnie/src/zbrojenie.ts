@@ -9,6 +9,7 @@ import { betonKlasy, stalGatunku, TABELA_ODDZIALYWAN, type Beton, type IdOddzial
 import type { PoliczonaPlyta, StanPlyty } from './plyta.ts';
 import { wklesleNaroza, type Powierzchnia, type Punkt } from './schemat.ts';
 import type { Siatka } from './siatka/index.ts';
+import { ukladySzkodliwe } from './szkodliwe.ts';
 import type { PoliczonaTarcza, StanTarczy } from './tarcza.ts';
 
 /** Moduł sprężystości stali, MPa, 3.2.7(4). */
@@ -33,29 +34,44 @@ export interface KombinacjaSgn {
   wiodacy: string | null;
 }
 
+/** Do tylu przypadków zmiennych wypisujemy każdy układ. Kolejny podwaja ich liczbę, więc dalej zostają tylko te, które gdzieś szkodzą. */
+const NAJWIECEJ_WPROST = 6;
+
 /**
- * Kombinacje podstawowe z załącznikiem krajowym. Każdy przypadek zmienny bywa wiodący, a obciążenia zmienne mogą też nie działać.
+ * Kombinacje podstawowe z załącznikiem krajowym. Obciążenie zmienne, które w jakimś miejscu pomaga, nie może tam działać (EN 1990, tablica
+ * A1.2(B)), a w innym miejscu szkodzi, dlatego jest tu każdy zestaw obciążeń zmiennych, także pusty, z każdą grupą jako wiodącą.
  * Sytuacji wyjątkowej tu nie ma.
  */
-export function kombinacjeSgn({ przypadki, parametry: g }: Pick<Powierzchnia, 'przypadki' | 'parametry'>): KombinacjaSgn[] {
+export function kombinacjeSgn(p: Powierzchnia): KombinacjaSgn[] {
+  const { przypadki, parametry: g } = p;
   const rodzaj = (d: IdOddzialywania) => TABELA_ODDZIALYWAN[d];
-  const stale = (gamma: number) => przypadki.map((p) => (rodzaj(p.dzialanie).grupa === 'stale' ? gamma : 0));
-  const zmienne = przypadki.flatMap((p, i) => { const o = rodzaj(p.dzialanie); return o.psi ? [{ i, id: p.id, grupa: o.grupa, psi0: o.psi.psi0 }] : []; });
-  const zZmiennymi = (gammaG: number, mnoznik: (z: (typeof zmienne)[number]) => number): number[] => { const m = stale(gammaG); for (const z of zmienne) m[z.i] = g.gammaQ * mnoznik(z); return m; };
-  const wynik: KombinacjaSgn[] = [{ mnozniki: stale(g.gammaGinf), wzor: '6.10', wiodacy: null }];
-  const zWiodacym = (wzor: '6.10' | '6.10b', gammaG: number) => {
-    for (const w of zmienne) wynik.push({ wzor, wiodacy: w.id, mnozniki: zZmiennymi(gammaG, (z) => (z.grupa === w.grupa ? 1 : z.psi0)) });
-    if (zmienne.length === 0) wynik.push({ wzor, wiodacy: null, mnozniki: stale(gammaG) });
-  };
-  if (g.kombinacja === '6.10') zWiodacym('6.10', g.gammaGsup);
-  else {
-    wynik.push({ wzor: '6.10a', wiodacy: null, mnozniki: zZmiennymi(g.gammaGsup, (z) => z.psi0) });
-    zWiodacym('6.10b', g.ksi * g.gammaGsup);
+  const stale = przypadki.flatMap((v, i) => (rodzaj(v.dzialanie).grupa === 'stale' ? [i] : []));
+  const zmienne = przypadki.flatMap((v, i) => { const o = rodzaj(v.dzialanie); return o.psi ? [{ i, id: v.id, grupa: o.grupa, psi0: o.psi.psi0 }] : []; });
+  if (zmienne.length > NAJWIECEJ_WPROST) {
+    const wzor = (gammaG: number) => (g.kombinacja === '6.10' || gammaG === g.gammaGinf ? '6.10' : gammaG === g.gammaGsup ? '6.10a' : '6.10b');
+    return ukladySzkodliwe(p, stale, zmienne.map((z) => z.i)).map((mnozniki) => ({
+      mnozniki, wzor: wzor(mnozniki[stale[0] ?? -1] ?? g.gammaGsup), wiodacy: zmienne.find((z) => mnozniki[z.i]! >= g.gammaQ)?.id ?? null,
+    }));
   }
-  // Pas, który obciążenie zmienne odciąża, sprawdza kombinacja ze stałym zmniejszonym i zmiennym wiodącym.
-  for (const w of zmienne) wynik.push({ wzor: '6.10', wiodacy: w.id, mnozniki: zZmiennymi(g.gammaGinf, (z) => (z === w ? 1 : 0)) });
+  const wynik: KombinacjaSgn[] = [];
   const widziane = new Set<string>();
-  return wynik.filter((k) => { const klucz = k.mnozniki.join(); if (widziane.has(klucz)) return false; widziane.add(klucz); return true; });
+  const dodaj = (wzor: KombinacjaSgn['wzor'], gammaG: number, dzialaja: typeof zmienne, wiodacy: (typeof zmienne)[number] | null) => {
+    const mnozniki = przypadki.map((_, i) => (stale.includes(i) ? gammaG : 0));
+    for (const z of dzialaja) mnozniki[z.i] = g.gammaQ * (z.grupa === wiodacy?.grupa ? 1 : z.psi0);
+    const klucz = mnozniki.join();
+    if (!widziane.has(klucz)) { widziane.add(klucz); wynik.push({ mnozniki, wzor, wiodacy: wiodacy?.id ?? null }); }
+  };
+  // Od wszystkich obciążeń zmiennych do żadnego.
+  for (let maska = 2 ** zmienne.length - 1; maska >= 0; maska--) {
+    const dzialaja = zmienne.filter((_, k) => (maska >> k) & 1);
+    if (g.kombinacja === '6.10ab') dodaj('6.10a', g.gammaGsup, dzialaja, null);
+    for (const w of dzialaja.length > 0 ? dzialaja : [null]) {
+      if (g.kombinacja === '6.10') dodaj('6.10', g.gammaGsup, dzialaja, w); else dodaj('6.10b', g.ksi * g.gammaGsup, dzialaja, w);
+      // Tam, gdzie stałe pomaga, bierze się je z mniejszym współczynnikiem.
+      dodaj('6.10', g.gammaGinf, dzialaja, w);
+    }
+  }
+  return wynik;
 }
 
 // --- Płyta ---

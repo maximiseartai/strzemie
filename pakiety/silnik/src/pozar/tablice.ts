@@ -41,7 +41,7 @@ export const TABLICE: Record<'5.5' | '5.6', { pary: Record<KlasaTablicy, Pary>; 
 };
 
 /**
- * Najmniejsza grubość środnika, klasa WA. Wybór klasy należy do kraju, a treści NA:2010 nie znamy, więc przyjmujemy najostrzejszą.
+ * Najmniejsza grubość środnika, klasa WA. Wybór klasy należy do kraju, 5.6.1(1), a załącznik krajowy z 2008 r. zaleca WA, najostrzejszą.
  */
 export const SRODNIK_WA: Record<KlasaTablicy, number> = { 30: 80, 60: 100, 90: 110, 120: 130, 180: 150, 240: 170 };
 

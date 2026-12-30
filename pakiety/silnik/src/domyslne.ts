@@ -45,6 +45,9 @@ export const PARAMETRY_PL: Parametry = {
 export const GAMMA_WYJATKOWE = { gammaC: 1.2, gammaS: 1 } as const;
 
 /**
+ * Numery NA.2.x wszędzie w programie są z Ap3:2018-08. W załączniku z 2008 r. te same postanowienia mają inne numery: NA.2.5 to NA.4, NA.2.6 to
+ * NA.5, NA.2.10 to NA.9, a NA.2.4 jeszcze nie ma.
+ *
  * O ile norma pozwala obniżyć γC, gdy wytrzymałość oceniono w gotowej konstrukcji według PN-EN 13791: razy 0,85, ale nie poniżej 1,3.
  * PN-EN 1992-1-1, A.2.3(1). Załącznik krajowy przyjmuje wartości zalecane (NA.1 i NA.2.10 w Ap3:2018-08). Program tylko o tym mówi.
  */

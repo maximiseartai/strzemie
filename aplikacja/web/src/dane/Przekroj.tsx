@@ -127,7 +127,8 @@ function PretyWPolkach() {
   const zmien = (z: Partial<Projekt['zbrojenie']>) => (p: Projekt): Projekt => ({ ...p, zbrojenie: { ...p.zbrojenie, ...z } });
   const { polki } = zbrojenie;
   const skrzynka = przekroj.ksztalt === 'skrzynkowy';
-  const strony = geometriaPrzekroju(przekroj).polki.map((p) => p.strona).filter((strona) => zbrojenie.prety.some((g) => g.polozenie === strona));
+  const wPrzekroju = geometriaPrzekroju(przekroj).polki;
+  const strony = wPrzekroju.map((p) => p.strona).filter((strona) => zbrojenie.prety.some((g) => g.polozenie === strona));
   const zmienPolki = (z: Partial<NonNullable<typeof polki>>) => zmien({ polki: { srednica: 8, rozstaw: 150, zamkniete: true, ...polki, ...z } });
   return (
     <>
@@ -153,6 +154,20 @@ function PretyWPolkach() {
           <PoleWyboru nazwa="Średnica" wartosc={String(polki.srednica)} opcje={OPCJE_SREDNIC} onZmiana={(d) => zmienRaz(zmienPolki({ srednica: Number(d) }))} />
           <Pole nazwa="Rozstaw" jednostka="mm" wartosc={polki.rozstaw} miejsca={0} krok={10} krokDuzy={50} min={30} max={1000} onZmiana={(rozstaw) => edytuj('polki:rozstaw', zmienPolki({ rozstaw }))} />
           <Zaznacznik nazwa="Zamknięte strzemiona" wartosc={polki.zamkniete} onZmiana={(zamkniete) => zmienRaz(zmienPolki({ zamkniete }))} />
+          <Zaznacznik
+            nazwa="Dolicz zginanie płyty" wartosc={polki.zginaniePlyty !== undefined}
+            onZmiana={(tak) => {
+              const { zginaniePlyty: _, ...bez } = polki;
+              // Zaczynamy od najmniejszego zbrojenia płyty, 0,13% z 9.2.1.1(1).
+              zmienRaz(zmien({ polki: tak ? { ...bez, zginaniePlyty: Math.ceil(0.13 * Math.max(...wPrzekroju.map((p) => p.grubosc))) / 10 } : bez }));
+            }}
+          />
+          {polki.zginaniePlyty === undefined ? null : (
+            <Pole
+              nazwa={<Dymek tresc="Tyle prętów w poprzek belki potrzebuje sama płyta, w jednej warstwie. Te same pręty trzymają półkę przy środniku."><span>Pręty na zginanie płyty</span></Dymek>}
+              jednostka="cm²/m" wartosc={polki.zginaniePlyty} miejsca={2} krok={0.1} krokDuzy={1} min={0} max={100} onZmiana={(zginaniePlyty) => edytuj('polki:zginaniePlyty', zmienPolki({ zginaniePlyty }))}
+            />
+          )}
         </>
       ) : null}
     </>

@@ -27,15 +27,15 @@ export function uwagiPozaNorma({ parametry: p, materialy, zbrojenie, obciazenia 
   }
 
   const [cotMin, cotMax] = [N.cotThetaMin, N.cotThetaMax];
-  const granice = `${pl(cotMin, 1)} do ${pl(cotMax, 1)} z załącznika krajowego (NA.2.5)`;
+  const granice = `${pl(cotMin, 1)} do ${pl(cotMax, 1)} z załącznika krajowego (NA.2.5 w Ap3:2018)`;
   if (p.cotTheta !== null) {
     if (p.cotTheta < cotMin || p.cotTheta > cotMax) dodaj('parametry.cotTheta', `Narzucony cot θ = ${pl(p.cotTheta, 2)} leży poza granicami ${granice}, więc nośności na ścinanie i skręcanie nie są zgodne z normą.`);
     else if (p.cotTheta < p.cotThetaMin || p.cotTheta > p.cotThetaMax) dodaj('parametry.cotTheta', `Narzucony cot θ = ${pl(p.cotTheta, 2)} leży poza granicami ${pl(p.cotThetaMin, 2)} do ${pl(p.cotThetaMax, 2)} podanymi w założeniach, a program liczy z narzuconym.`);
   } else if (p.cotThetaMin > p.cotThetaMax) {
     dodaj('parametry.cotThetaMin', `Najmniejszy cot θ = ${pl(p.cotThetaMin, 2)} jest większy od największego, więc program bierze największy: ${pl(p.cotThetaMax, 2)}.`);
   }
-  if (p.cotTheta === null && p.cotThetaMax > cotMax) dodaj('parametry.cotThetaMax', `Największy cot θ = ${pl(p.cotThetaMax, 2)} przekracza ${pl(cotMax, 1)} z załącznika krajowego (NA.2.5), więc strzemiona mogą wyjść za słabe.`);
-  if (p.cotTheta === null && p.cotThetaMin < cotMin) dodaj('parametry.cotThetaMin', `Najmniejszy cot θ = ${pl(p.cotThetaMin, 2)} jest mniejszy od ${pl(cotMin, 1)} z załącznika krajowego (NA.2.5), więc beton przy ścinaniu może wyjść za mocny.`);
+  if (p.cotTheta === null && p.cotThetaMax > cotMax) dodaj('parametry.cotThetaMax', `Największy cot θ = ${pl(p.cotThetaMax, 2)} przekracza ${pl(cotMax, 1)} z załącznika krajowego (NA.2.5 w Ap3:2018), więc strzemiona mogą wyjść za słabe.`);
+  if (p.cotTheta === null && p.cotThetaMin < cotMin) dodaj('parametry.cotThetaMin', `Najmniejszy cot θ = ${pl(p.cotThetaMin, 2)} jest mniejszy od ${pl(cotMin, 1)} z załącznika krajowego (NA.2.5 w Ap3:2018), więc beton przy ścinaniu może wyjść za mocny.`);
 
   // Dla betonu ocenionego w gotowej belce załącznik A pozwala na mniejszy współczynnik.
   const gammaC = materialy.betonZBadan ? Math.max(GAMMA_C_Z_BADAN.najmniej, GAMMA_C_Z_BADAN.mnoznik * N.gammaC) : N.gammaC;

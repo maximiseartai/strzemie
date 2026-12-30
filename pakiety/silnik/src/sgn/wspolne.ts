@@ -5,7 +5,7 @@
 import type { Model, Sekcja } from '../model.ts';
 import type { Strona } from '../przekroj/geometria.ts';
 import type { PretWPrzekroju } from '../przekroj/prety.ts';
-import type { GrupaPretow } from '../schemat.ts';
+import type { GrupaPretow, Parametry } from '../schemat.ts';
 import type { Krok, Sprawdzenie, Tablica } from '../wyniki.ts';
 
 export type { Strona } from '../przekroj/geometria.ts';
@@ -61,7 +61,7 @@ export function fctd({ beton, projekt: { parametry: p } }: Model, slad?: Krok[])
   return wynik;
 }
 
-export function fyd({ stal, projekt: { parametry: p } }: Model, slad?: Krok[]): number {
+export function fyd({ stal, projekt: { parametry: p } }: Pick<Model, 'stal'> & { projekt: { parametry: Pick<Parametry, 'gammaS'> } }, slad?: Krok[]): number {
   const wynik = stal.fyk / p.gammaS;
   if (brakuje(slad, 'f_{yd}')) {
     slad.push({
@@ -93,7 +93,7 @@ export function opiszZwezenie({ zwezone }: Pick<Sekcja, 'zwezone'>, rozciagana: 
   if (!q || !brakuje(slad, 'b_{eff}')) return;
   const wysieg = String.raw`\min(0{,}2 \cdot b_i + 0{,}1 \cdot l_0; 0{,}2 \cdot l_0; b_i)`;
   slad.push({
-    symbol: 'b_{eff}', punkt: '5.3.2.1(3) (5.7), (5.7a), (5.7b)', jednostka: 'mm', wynik: q.bw + q.ile * q.bEff,
+    symbol: 'b_{eff}', punkt: '5.3.2.1(3) (5.7), (5.7a)', jednostka: 'mm', wynik: q.bw + q.ile * q.bEff,
     opis: `Szerokość współpracująca półki. Podana półka wystaje ${pl(q.b)} mm poza środnik, więcej niż 0,2·l0 = ${pl(200 * q.l0)} mm, więc jej dalsza część nie pracuje. l0 = ${pl(q.l0, 2)} m to odległość miejsc, w których moment jest zerem (rys. 5.2).`,
     wzor: String.raw`b_{eff} = b_w + ${q.ile === 2 ? String.raw`2 \cdot ` : ''}${wysieg}`,
     podstawienie: String.raw`${tex(q.bw, 0)} + ${q.ile === 2 ? String.raw`2 \cdot ` : ''}\min(0{,}2 \cdot ${tex(q.b, 0)} + 0{,}1 \cdot ${tex(q.l0 * 1000, 0)}; 0{,}2 \cdot ${tex(q.l0 * 1000, 0)}; ${tex(q.b, 0)})`,

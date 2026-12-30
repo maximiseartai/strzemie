@@ -4,6 +4,7 @@ import type { Model } from '../model.ts';
 import { zakresyZ } from '../przekroj/geometria.ts';
 import { siegaPoza } from '../przekroj/kawalki.ts';
 import { zasiegGrupy } from '../przekroj/prety.ts';
+import type { Parametry } from '../schemat.ts';
 import type { Krok } from '../wyniki.ts';
 import { fyd, pl, polozeniePreta, tex } from './wspolne.ts';
 
@@ -22,14 +23,21 @@ export interface WarunkiZakotwienia {
   udzialZakladu?: number;
 }
 
-/** mm. */
 export interface DlugoscZakotwienia {
+  /** Przyczepność, MPa, i iloczyn α_1·α_2. */
+  fbd: number;
+  alfa: number;
+  /** mm. */
   lbrqd: number;
   lbd: number;
   l0: number;
 }
 
-const GRANICZNA_KLASA = betonKlasy('C60/75').fctk005;
+/** Tyle z modelu belki potrzebuje przyczepność. Stopa nie ma modelu belki, więc podaje same materiały. */
+export type MaterialyZakotwienia = Pick<Model, 'beton' | 'stal'> & { projekt: { parametry: Pick<Parametry, 'alfaCT' | 'gammaC' | 'gammaS'> } };
+
+/** Mocniejszy beton nie poprawia już przyczepności, 8.4.2(2), MPa. */
+export const FCTK_GRANICZNE = betonKlasy('C60/75').fctk005;
 
 /** Tablica 8.3, wartości pośrednie liniowo. */
 const ALFA_6 = [[0.25, 1], [0.33, 1.15], [0.5, 1.4]] as const;
@@ -44,14 +52,14 @@ function alfa6(udzial: number): number {
   return 1.4;
 }
 
-export function dlugoscZakotwienia(model: Model, srednica: number, warunki: WarunkiZakotwienia, slad?: Krok[]): DlugoscZakotwienia {
+export function dlugoscZakotwienia(model: MaterialyZakotwienia, srednica: number, warunki: WarunkiZakotwienia, slad?: Krok[]): DlugoscZakotwienia {
   const { beton, stal, projekt: { parametry: p } } = model;
   const sigmaSd = warunki.sigmaSd ?? fyd(model, slad);
   let fbd: number;
   if (stal.zebrowana) {
     const eta1 = warunki.przyczepnosc === 'dobra' ? 1 : 0.7;
     const eta2 = srednica <= 32 ? 1 : (132 - srednica) / 100;
-    const fctk = Math.min(beton.fctk005, GRANICZNA_KLASA);
+    const fctk = Math.min(beton.fctk005, FCTK_GRANICZNE);
     fbd = (2.25 * eta1 * eta2 * p.alfaCT * fctk) / p.gammaC;
     slad?.push({
       symbol: 'f_{bd}', punkt: '8.4.2(2) (8.2)', jednostka: 'MPa', wynik: fbd,
@@ -112,7 +120,7 @@ export function dlugoscZakotwienia(model: Model, srednica: number, warunki: Waru
       podstawienie: String.raw`\max(${tex(alfa2, 3)} \cdot ${tex(a6, 2)} \cdot ${tex(lbrqd)}; 0{,}3 \cdot ${tex(a6, 2)} \cdot ${tex(lbrqd)}; 15 \cdot ${tex(srednica)}; 200)`,
     },
   );
-  return { lbrqd, lbd, l0 };
+  return { fbd, alfa: alfa1 * alfa2, lbrqd, lbd, l0 };
 }
 
 /** Warunki przyczepności wg rys. 8.2 dla pręta poziomego na wysokości `y` od spodu, mm. */
