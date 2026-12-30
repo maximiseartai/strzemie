@@ -1,5 +1,6 @@
 /** Układ całej aplikacji: góra, środek z bryłą albo dokumentem i dwa paski po bokach. */
 import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
+import { ArrowRight, Search } from 'lucide-react';
 import { Konflikt } from '../api/Konflikt.tsx';
 import { Powiadomienia } from '../api/powiadomienia.tsx';
 import { Projekty } from '../api/Projekty.tsx';
@@ -10,7 +11,7 @@ import Porownanie from '../porownanie/index.tsx';
 import { CECHA_POZARU } from '../pozar/slowa.ts';
 import { useProjekt } from '../stan/projekt.ts';
 import { useWidok } from '../stan/widok.ts';
-import { DostawcaDymkow } from '../ui/index.tsx';
+import { DostawcaDymkow, KRESKA } from '../ui/index.tsx';
 import { Granica } from './Granica.tsx';
 import Naglowek, { Zakladki } from './Naglowek.tsx';
 import Odpowiedz from './Odpowiedz.tsx';
@@ -62,13 +63,21 @@ function Belka() {
     if (s.panel !== null || s.otwarte === 'warunki') return false;
     return s.widok === '3d' || s.otwarte !== null;
   });
+  const grupaNaTelefonie = useWidok((s) => telefon && s.otwarte !== null);
   const Widok = WIDOKI.find((w) => w.id === widok)?.Widok;
   return (
-    <ZPaskami srodek={Widok ? 'dokument' : 'bryla'} kolumna={<Granica><Odpowiedz />{daneWidoczne ? <Dane /> : null}</Granica>}>
+    <ZPaskami srodek={Widok ? 'dokument' : 'bryla'} kolumna={<Granica><Odpowiedz />{daneWidoczne && !grupaNaTelefonie ? <ZnajdzBelke /> : null}{daneWidoczne ? <Dane /> : null}</Granica>}>
       <Granica><Suspense fallback={<Wczytywanie />}>{Widok ? <div className={css.widok}><Widok /></div> : <Bryla />}</Suspense></Granica>
     </ZPaskami>
   );
 }
+
+/** Stoi zawsze w tym samym miejscu, nad danymi: kto nie ma jeszcze wymiarów, zaczyna stąd, a nie od ich wpisywania. */
+const ZnajdzBelke = () => (
+  <div className={css.znajdz}>
+    <button type="button" onClick={() => useWidok.setState({ strona: 'znajdz' })}><Search strokeWidth={KRESKA} aria-hidden />Znajdź belkę<ArrowRight size={16} aria-hidden /></button>
+  </div>
+);
 
 /** Osobno, żeby ciągnięta krawędź odświeżała tylko bryłę, a nie cały ekran. */
 function Bryla() {

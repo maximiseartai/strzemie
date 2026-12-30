@@ -1,0 +1,18 @@
+.przekroj {
+  display: block;
+  overflow: visible;
+}
+.przekroj rect {
+  vector-effect: non-scaling-stroke;
+}
+.beton {
+  fill: color-mix(in oklab, var(--tekst) 5%, var(--tlo));
+  stroke: color-mix(in oklab, var(--tekst) 50%, var(--tlo));
+}
+.strzemie {
+  fill: none;
+  stroke: var(--dane-2);
+}
+.przekroj circle {
+  fill: var(--dane-3);
+}

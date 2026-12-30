@@ -108,7 +108,7 @@ Wymiary są w `rem`, a progi układu w `em`, więc pismo powiększone w przeglą
 Belka wytrzyma,     |                                       | Widok  Przekrój  Norma
 zapas 37% v         |                                       |
 [Ile jeszcze uniesie]                                       | Kolory na belce
-                    |              bryła                    | Rysunek na belce
+Znajdź belkę      ->|              bryła                    | Rysunek na belce
 Długość i podpory > |                                       | Patrz
 Kształt           > ||  <- krawędź                krawędź -> ||
 ...                 |                 Wytężenie 0 ▬ 100%    |
@@ -119,7 +119,7 @@ Sterowanie stoi w trzech miejscach i każde odpowiada na jedno pytanie.
 | Miejsce | Pytanie | Co tam jest | Zasady |
 | --- | --- | --- | --- |
 | Góra | Na co patrzę i co mogę z tym zrobić? | Nazwa belki z menu, cztery widoki, cofanie, `Drukuj`, `Widok` | Widoki stoją na środku okna i nie ruszają się, gdy ktoś ciągnie pasek ani gdy otworzy stronę z menu. Menu pod nazwą ma dwie grupy: belki i „O programie”. Stan zapisu pojawia się po pierwszej zmianie. Przy belce z linku stoi w jego miejscu „Zapisz u siebie”, a w wąskim oknie „Zapisz” |
-| Lewy pasek | Co mam i czy wytrzyma? | Odpowiedź, jeden następny krok, pięć wierszy danych | Następny krok jest zawsze jeden: przy zapasie `Ile jeszcze uniesie`, przy przekroczeniu ciemny przycisk z rzeczą do zmiany, a obok `Zaproponuj zmiany`. Na stronie z menu zaczyna się od strzałki powrotu i nazwy strony, a dalej trzyma jej pytanie i odpowiedź |
+| Lewy pasek | Co mam i czy wytrzyma? | Odpowiedź, jeden następny krok, `Znajdź belkę`, pięć wierszy danych | `Znajdź belkę` stoi zawsze w tym samym miejscu, nad danymi: kto nie ma jeszcze wymiarów, zaczyna stąd, a nie od ich wpisywania. Następny krok jest zawsze jeden: przy zapasie `Ile jeszcze uniesie`, przy przekroczeniu ciemny przycisk z rzeczą do zmiany, a obok `Zaproponuj zmiany`. Na stronie z menu zaczyna się od strzałki powrotu i nazwy strony, a dalej trzyma jej pytanie i odpowiedź |
 | Prawy pasek, na życzenie | Jak na to patrzę i co jest w środku? | Zakładki `Widok`, `Przekrój`, `Norma` | Przycisk na górze otwiera `Widok`, klik w belkę `Przekrój`. Przycisk mówi, co zrobi: `Widok` albo `Schowaj`. Krzyżyka nie ma |
 
 Na samej belce zostają chwyty i legenda, a klik w legendę otwiera `Widok`. Uchwyt przekroju ma w spoczynku słowo „Przekrój”, a w użyciu miejsce w metrach.
@@ -197,7 +197,10 @@ Znaki budowlane są w `ui/znaki.tsx`, reszta pochodzi z `lucide-react`. Znaki gr
 | Zadanie dla studentów | menu pod nazwą belki | własny `zadanie`: dwie kartki, na wierzchniej belka |
 | Drukuj kartki i klucz, Skopiuj link, Pobierz plik, Zapisz zadanie | Zadanie dla studentów, lewy pasek | `printer`, `link`, `file-down`, `save` |
 | Zostaw liczbę stałą, Tak samo jak inna | okienko klikniętej liczby | `lock`, `equal` |
-| Dokładność programu, Eksperyment: AI kontra program | menu pod nazwą, „O programie” | `target`, `flask-conical` |
+| Znajdź belkę | lewy, nad danymi, i menu pod nazwą, zaraz po `Nowa belka` | `search` |
+| Najtańsza, Najmniej stali, Najniższa | Znajdź belkę, nad chmurą | bez znaku, to przełącznik |
+| Ceny przykładowe, Więcej | Znajdź belkę, pod ograniczeniami | `coins`, `ellipsis` |
+| Dokładność programu, Szybki algorytm | menu pod nazwą, „O programie”, a algorytm także z licznika w `Znajdź belkę` | `target`, `zap` |
 | 3D, Wykresy, Próba, Obliczenia | góra, środek | `box`, własne `wykresy` i `proba`, `calculator` |
 | Powrót ze strony z menu | lewy, początek paska | `arrow-left` |
 | Notka z obliczeniami, Pręty na budowę | `Drukuj` | `file-text`, własny `prety` |
@@ -235,7 +238,17 @@ Znaki budowlane są w `ui/znaki.tsx`, reszta pochodzi z `lucide-react`. Znaki gr
 
 Obciążenie ma kierunek: w dół, w bok, wzdłuż belki albo pod kątem. Na bryle obraca się je uchwytem na łuku, moment z obu płaszczyzn leży na ścianach belki, a podpora, która trzyma ją w bok, ma dwie blachy. Zwykła belka wygląda jak dotąd.
 
-`AI kontra program` (katalog `algorytm/`): eksperyment, w którym model językowy napisał własne wzory. Pod odpowiedzią stoi jedno zdanie, że belki te wzory nie liczą, bo bez niego dwa razy wzięto je za część programu. Kolumny `Program`, `Wzory od AI` i `Różnica` dla bieżącej belki, a niżej test na belkach, których AI nie widziało, czas obliczeń, kod i przykłady. Nazwa stawia dwie strony naprzeciw siebie, żeby nikt nie wziął AI za silnik. Słowa „szybki algorytm” nie używamy na ekranie.
+`Znajdź belkę` (katalog `znajdz/`): rozpiętość i obciążenie na wejściu, najlepsza belka na wyjściu. Szybki algorytm przegląda w wątkach wszystkie przekroje ze wszystkimi prętami i strzemionami, a silnik potwierdza te, które widać na liście i na brzegu chmury.
+
+- **Chmura.** Punkt to jeden przekrój z jednego betonu, z najlepszym zbrojeniem, jakie w nim wystarcza. W poziomie wysokość, w pionie koszt albo stal. Osobny punkt dla każdej z milionów dobrych belek zlewał się w słupki, po których nie dało się jeździć, a nad brzegiem stały te same przekroje z droższymi prętami.
+- **Ograniczenie** wysokości chwyta się na samej chmurze, różową kreską. Odcięte punkty szarzeją w tej samej klatce, a skala stoi, więc widać, co się traci. Szare są też belki, które odrzucił silnik. Nowego przeglądu to nie wymaga.
+- **Kto co powiedział.** Licznik mówi, ile belek naprawdę policzył algorytm i w jakim czasie, a zdanie pod listą, ile sprawdził i odrzucił silnik. Zanim silnik sprawdzi belkę, jej cena ma słowo „około”.
+- **Bieżąca belka.** Pola zaczynają się od jej rozpiętości i obciążeń. Siłę algorytm liczy jak obciążenie równomierne, które obciąża belkę co najmniej tak samo, a silnik tam, gdzie stoi. Dopóki nikt nie zmieni liczb, belka zachowuje swoje obciążenia. O kształcie, podporach i obciążeniach spoza zakresu mówi jedno zdanie, a szuka się tego, co się da.
+- **Ceny** są przykładowe i mówi to oś oraz przycisk, pod którym się je zmienia.
+- „Najmniej stali”, a nie „najlżejsza”, bo belka z najmniejszą ilością stali jest zwykle najcięższa.
+- `Weź tę belkę` wstawia ją jako jedną zmianę, więc cofnięcie przywraca poprzednią. Na telefonie pola i odpowiedź stoją nad chmurą, a ograniczenia pod nią.
+
+`Szybki algorytm` (katalog `algorytm/`): pierwsze zdanie mówi, że algorytm szuka, a silnik potwierdza, bo dwa razy wzięto go za coś, co liczy belkę. Potem różnica od silnika w tej belce i w teście, szybkość i kod, a na końcu pierwsza wersja, której program nie używa, z kodem A, B i C. Liczby czyta się z plików w `eksperyment/`.
 `Dokładność programu` (katalog `sprawdzenie/`) odpowiada na dwa różne pytania i nigdy ich nie miesza. „Czy dobrze liczy”: te same belki w innych programach i w książkach, o tym jest pierwsze zdanie. „Kiedy pęknie prawdziwa belka”: badania laboratoryjne, osobno zginanie, ścinanie i skręcanie, więc na osiach stoi jedna wielkość z jedną jednostką, nazwana słowami. Zleceniodawca przeczytał kiedyś 20% z laboratoriów jako błąd liczenia. Dane z testów, nie wpisane ręcznie.
 
 `Ile jeszcze uniesie`: jedno pytanie (kto albo co, i gdzie) i jedna liczba z kilogramami, pod nią pręt, który decyduje. Obok bryły pytanie stoi nad odpowiedzią, więc nie skacze, gdy zdań pod liczbą przybywa. „Belka już stoi” odsłania dane, przy których wolno odpowiedzieć „Nie wiem”; wynik ma wtedy wariant prawdopodobny i ostrożny.
@@ -264,8 +277,8 @@ Zakres obliczeń, czyli czego program nie sprawdza, stoi tylko w drukowanej notc
 | Pożar | Wejście jest w grupie Obciążenia, a po włączeniu pożar ma własny wiersz danych: `dane/Pozar.tsx`. Obraz włącza mapa `temperatura`, a chwilę trzyma `pozar/stan.ts` |
 | Kierunek obciążenia | `dane/Kierunek.tsx` i `stan/kierunki.ts`. Siła podłużna to nie rodzaj obciążenia, tylko kierunek „wzdłuż” siły albo obciążenia rozłożonego |
 | Obciążenie ze stropu | `strop/`: warstwy i użytkowanie zamieniają się w zwykłe obciążenia belki, a na liście są jednym wierszem |
-| Obliczenie dłuższe niż klatka | Wątek: pęknięcie w `stan/liczydlo.ts`, reszta w `uniesie/usePraca.ts`. Ekran pokazuje poprzedni wynik, aż przyjdzie nowy |
 | Rama, słup albo stopa w zadaniu | Wpis w `ELEMENTY` w `pakiety/zadania`, opis w [ZADANIA.md](ZADANIA.md), a na ekranie jej rysunek i fakty na kartkę obok `zadania/Rysunek.tsx` i `zadania/karta.ts` |
+| Obliczenie dłuższe niż klatka | Wątek: pęknięcie w `stan/liczydlo.ts`, przegląd belek na kilku wątkach w `znajdz/praca.ts`, reszta w `uniesie/usePraca.ts`. Ekran pokazuje poprzedni wynik, aż przyjdzie nowy. Wątek, którego nie potrzebuje pierwszy ekran, rusza przy pierwszym użyciu, a jego kod wchodzi do pliku widoku (`?worker&inline`), żeby działał bez serwera |
 | Cięgna | Element w grupie Zbrojenie, widoczny dopiero po dodaniu |
 
 ## Podział plików w `aplikacja/web/src`
@@ -282,6 +295,7 @@ Zakres obliczeń, czyli czego program nie sprawdza, stoi tylko w drukowanej notc
 | `przekroj/`, `obliczenia/` | przekrój z naprężeniami i rdzeniem, ślad obliczeń i ugięcie w czasie |
 | `przyklady/`, `porownanie/` | galeria gotowych belek, porównanie kilku przekrojów |
 | `uniesie/`, `prety/` | ile jeszcze uniesie belka, pręty na budowę i propozycje zmian |
+| `znajdz/` | belka z rozpiętości i obciążenia: pytanie z bieżącej belki, wątki przeglądu, wybór i chmura |
 | `pozar/` | przekrój w pożarze: mapa temperatury, suwak minut, spadek nośności |
 | `zadania/` | zadanie dla studentów: układanie, klucz, kartki do druku i sprawdzanie liczb |
 | `proba/`, `algorytm/`, `sprawdzenie/`, `notka/` | pozostałe widoki |

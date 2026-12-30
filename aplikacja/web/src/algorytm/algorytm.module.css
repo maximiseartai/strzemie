@@ -3,7 +3,7 @@
   /* Bez tego najdłuższy wiersz kodu rozpychałby całą stronę. */
   grid-template-columns: minmax(0, 60rem);
   align-content: start;
-  gap: var(--o-4);
+  gap: var(--o-5);
   height: 100%;
   overflow-y: auto;
   overscroll-behavior: contain;
@@ -16,12 +16,28 @@
   line-height: 1.15;
   letter-spacing: -0.015em;
 }
-.osobno {
+.wstep {
+  display: grid;
+  justify-items: start;
+  gap: var(--o-3);
   padding: var(--o-3) var(--brzeg);
 }
-.belka {
+.arkusz h2 {
+  margin-bottom: var(--o-2);
+}
+.arkusz h2:has(> .naglowek) {
+  margin: 0;
+}
+.dopisek {
+  padding-top: var(--o-2);
+}
+.historia {
+  margin-top: var(--o-3);
+}
+.warianty {
   display: grid;
-  gap: var(--o-3);
+  justify-items: start;
+  margin-bottom: var(--o-2);
 }
 
 /* ---- Tabele ---- */
@@ -56,6 +72,15 @@
 }
 .roznica {
   font-weight: 600;
+}
+.pasek {
+  width: 60%;
+}
+.pasek span {
+  display: block;
+  min-width: 1px;
+  height: var(--o-3);
+  background: var(--dane-3);
 }
 .wzor {
   display: block;

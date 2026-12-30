@@ -1,0 +1,146 @@
+.wykres {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  font-family: var(--kroj-waski);
+  font-variant-numeric: tabular-nums;
+}
+.wykres > svg {
+  position: absolute;
+  inset: 0;
+  font-size: var(--t-1);
+}
+.wykres text {
+  fill: var(--tekst-2);
+}
+.siatka {
+  stroke: color-mix(in oklab, var(--tekst) 15%, var(--tlo));
+}
+.wykres path {
+  fill: none;
+  stroke-linecap: round;
+}
+.dobre {
+  stroke: var(--dane-2);
+}
+.odciete {
+  stroke: color-mix(in oklab, var(--tekst) 15%, var(--tlo));
+}
+.brzeg {
+  fill: none;
+  stroke: var(--dane-3);
+  stroke-width: 1.5;
+}
+.najlepsze {
+  stroke: var(--dane-3);
+}
+.wykres .wartosc {
+  fill: var(--tekst);
+  stroke: var(--tlo);
+  stroke-width: 4;
+  paint-order: stroke;
+}
+.pod {
+  fill: none;
+  stroke: var(--tekst);
+  stroke-width: 2;
+}
+.wybrany {
+  fill: none;
+  stroke: var(--chwyt);
+  stroke-width: 3;
+}
+
+/* Całą powierzchnię obsługuje jedno pole, więc w punkt nie trzeba trafić. Strona nadal przewija się palcem w pionie. */
+.pole {
+  position: absolute;
+  inset: 0;
+  border-radius: var(--r);
+  cursor: pointer;
+  touch-action: pan-y;
+}
+.pole:focus-visible {
+  outline-offset: -2px;
+}
+
+/* Ta sama krawędź co w paskach: linia 1 px, różowy uchwyt i większe pole chwytania. */
+.granica {
+  --pole: 17px;
+  position: absolute;
+  left: calc(var(--pole) / -2);
+  display: grid;
+  width: var(--pole);
+  outline: 0;
+  cursor: col-resize;
+  place-items: center;
+  touch-action: none;
+  transition: transform var(--czas-nacisk) var(--ease-out);
+}
+.granica[data-wreku] {
+  transition: none;
+}
+.granica::before,
+.granica::after {
+  grid-area: 1 / 1;
+  background: var(--chwyt);
+  content: '';
+}
+.granica::before {
+  width: 1px;
+  height: 100%;
+}
+.granica::after {
+  width: 5px;
+  height: 2.5rem;
+  border-radius: var(--r-chwyt);
+}
+.granica:focus-visible::before {
+  width: 3px;
+}
+.podpisGranicy {
+  position: absolute;
+  top: 0;
+  padding-inline: var(--o-1);
+  color: var(--chwyt);
+  font-size: var(--t-1);
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.dymek {
+  position: absolute;
+  z-index: 2;
+  display: flex;
+  align-items: end;
+  gap: var(--o-3);
+  padding: var(--o-2) var(--o-3);
+  border-radius: var(--r);
+  background: var(--tlo);
+  box-shadow: var(--cien);
+  white-space: nowrap;
+  pointer-events: none;
+  transform: translate(1rem, calc(-100% - 1rem));
+}
+.dymek[data-lewo] {
+  transform: translate(calc(-100% - 1rem), calc(-100% - 1rem));
+}
+.dymek[data-dol] {
+  transform: translate(1rem, 1rem);
+}
+.dymek[data-lewo][data-dol] {
+  transform: translate(calc(-100% - 1rem), 1rem);
+}
+.dymek > div {
+  display: grid;
+}
+
+@media (pointer: coarse) {
+  .granica {
+    --pole: 44px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .granica {
+    transition: none;
+  }
+}

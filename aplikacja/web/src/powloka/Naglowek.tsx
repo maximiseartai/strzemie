@@ -81,6 +81,7 @@ function Belka({ onNotka }: { onNotka?: () => void }) {
         <Menu.Trigger render={<Przycisk wariant="cichy" znak={null} rozwija title={nazwa}><span className={css.nazwa}>{nazwa}</span></Przycisk>} />
         <Rozwiniete align="start" pole={pole}>
           <Pozycja znak={Plus} onClick={() => void nowaBelka()}>Nowa belka</Pozycja>
+          <PozycjaStrony id="znajdz" />
           <Pozycja znak={FolderOpen} onClick={otworzOkno}>Projekty</Pozycja>
           <Pozycja znak={LayoutGrid} onClick={otworzPrzyklady}>Przykładowe belki</Pozycja>
           {zmieniona ? <Pozycja znak={GitCompare} onClick={() => otworzPorownanie('zmiana')}>Porównaj ze stanem sprzed zmian</Pozycja> : null}
@@ -197,8 +198,8 @@ function DoDruku({ onNotka }: { onNotka: () => void }) {
 }
 
 function PozycjaStrony({ id }: { id: (typeof STRONY)[number]['id'] }) {
-  const { nazwa, wMenu, znak } = STRONY.find((s) => s.id === id)!;
-  return <Pozycja znak={znak} onClick={() => useWidok.setState({ strona: id })}>{wMenu ?? nazwa}</Pozycja>;
+  const { nazwa, znak } = STRONY.find((s) => s.id === id)!;
+  return <Pozycja znak={znak} onClick={() => useWidok.setState({ strona: id })}>{nazwa}</Pozycja>;
 }
 
 const Pozycja = ({ znak: Znak, onClick, children }: { znak: Znak; onClick: () => void; children: ReactNode }) => (

@@ -1,52 +1,52 @@
 import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
-import { AxeBuilder } from '@axe-core/playwright';
 import { pl, policz, sprawdzenie, STARTOWA } from './silnik.ts';
-import { expect, otworzGrupe, test, wpisz, zMenu } from './zaplecze.ts';
+import { expect, odpowiedz, otworzGrupe, test, zMenu } from './zaplecze.ts';
 
-const ZBIORY = resolve(import.meta.dirname, '../../../eksperyment/zbiory');
+const REPO = resolve(import.meta.dirname, '../../..');
 
-test('wzory od AI obok wyniku programu, test, kod i przykłady, a dla nieznanej belki jedno zdanie', async ({ page, browserName }) => {
+test('mówi, że belkę potwierdza silnik, porównuje obie strony, prowadzi do szukania i pokazuje kod obu wersji', async ({ page, browserName }) => {
   await page.goto('/');
-  await zMenu(page, 'Eksperyment: AI kontra program');
-  const zdanie = page.getByRole('heading', { level: 1 });
-  await expect(zdanie).toHaveText('W tej belce AI myli się najwyżej o 1%, ale testu na 2 000 belek nie zdało');
+  await zMenu(page, 'Szybki algorytm');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Szybki algorytm szuka belki, a silnik ją potwierdza');
   const belka = policz(STARTOWA);
-  const wiersz = (nazwa: string) => page.getByRole('row').filter({ has: page.getByRole('rowheader', { name: nazwa, exact: true }) });
+  const wiersz = (nazwa: string) => page.getByRole('row').filter({ has: page.getByRole('rowheader', { name: nazwa, exact: true }) }).first();
   await expect(wiersz('Zginanie')).toContainText(`${pl(sprawdzenie(belka, 'zginanie').granica, 1)} kNm`);
   await expect(wiersz('Ścinanie')).toContainText(`${pl(sprawdzenie(belka, 'scinanie').granica, 1)} kN`);
-  await expect(wiersz('Rysa')).toContainText(`${pl(sprawdzenie(belka, 'sgu-rysa').wartosc, 2)} mm`);
 
-  await page.getByRole('button', { name: /^Test na/ }).click();
-  await expect(page.getByRole('row', { name: /^Skręcanie/ })).toContainText('nie spełnia');
-  await page.getByRole('button', { name: /^Czas obliczeń/ }).click();
-  await expect(page.getByRole('row', { name: /^Program, cała belka/ })).toContainText('µs');
-  await page.getByRole('button', { name: /^Kod/ }).click();
-  await expect(page.getByRole('region', { name: 'Kod wzorów', exact: true })).toContainText('export function oblicz(b)');
+  await page.getByRole('button', { name: /^Kod szybkiego algorytmu/ }).click();
+  await expect(page.getByRole('region', { name: 'Kod szybkiego algorytmu', exact: true })).toContainText('export function policzSzybko(');
   if (browserName === 'chromium') {
     await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
     await page.getByRole('button', { name: 'Kopiuj kod' }).click();
     await expect(page.getByRole('button', { name: 'Skopiowano' })).toBeVisible();
-    expect(await page.evaluate(() => navigator.clipboard.readText())).toMatch(/^\/\/ Szybkie oszacowanie[\s\S]+return \{ y1, y2, y3, y4, y5 \};\n\}\n$/);
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(await readFile(resolve(REPO, 'pakiety/uproszczony/src/szybki.ts'), 'utf8'));
   }
+
+  await page.getByRole('button', { name: /^Test na/ }).click();
+  await expect(page.getByRole('row', { name: /^Skręcanie.*nie spełnia/ })).toBeVisible();
+  await page.getByRole('button', { name: /^Kod A, B i C/ }).click();
+  await expect(page.getByRole('region', { name: 'Kod A', exact: true })).toContainText('export function oblicz(b)');
+  await page.getByRole('button', { name: 'C: sam opis' }).click();
+  await expect(page.getByRole('region', { name: 'Kod C', exact: true })).toContainText('export function obliczC(');
 
   await page.getByRole('button', { name: /^Przykłady/ }).click();
-  for (const [nazwa, plik] of [['CSV', 'testowy.csv'], ['JSON', 'testowy.json']] as const) {
-    const pobieranie = page.waitForEvent('download');
-    await page.getByRole('link', { name: `Test, ${nazwa}` }).click();
-    const pobrany = await pobieranie;
-    expect(pobrany.suggestedFilename()).toBe(`belki-${plik}`);
-    expect(await readFile(await pobrany.path(), 'utf8')).toBe(await readFile(resolve(ZBIORY, plik), 'utf8'));
-  }
-  if (browserName === 'chromium') {
-    const { violations } = await new AxeBuilder({ page }).analyze();
-    expect(violations.filter((v) => v.impact === 'serious' || v.impact === 'critical').map((v) => `${v.id}: ${v.nodes[0]?.html}`)).toEqual([]);
-  }
+  const pobieranie = page.waitForEvent('download');
+  await page.getByRole('link', { name: 'Test, CSV' }).click();
+  const pobrany = await pobieranie;
+  expect(pobrany.suggestedFilename()).toBe('belki-testowy.csv');
+  expect(await readFile(await pobrany.path(), 'utf8')).toBe(await readFile(resolve(REPO, 'eksperyment/zbiory/testowy.csv'), 'utf8'));
 
+  await page.getByRole('main').getByRole('button', { name: 'Znajdź belkę' }).click();
+  await expect(odpowiedz(page)).toHaveText(/^Najtańsza belka/, { timeout: 20_000 });
+  await page.getByRole('button', { name: 'Szybki algorytm', exact: true }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(/^Szybki algorytm szuka/);
+});
+
+test('o belce, której algorytm nie zna, mówi jednym zdaniem', async ({ page }) => {
   await page.goto('/');
   await otworzGrupe(page, 'Kształt');
-  await wpisz(page.getByRole('textbox', { name: /^Wysokość/ }).first(), '900');
-  await zMenu(page, 'Eksperyment: AI kontra program');
-  await expect(zdanie).toHaveText('AI zna belki o wysokości od 300 do 800 mm, a ta ma 900 mm.');
-  await expect(page.getByRole('row')).toHaveCount(0);
+  await page.getByRole('main').getByRole('button', { name: 'Dwuteowy', exact: true }).first().click();
+  await zMenu(page, 'Szybki algorytm');
+  await expect(page.getByText(/^Takiej belki algorytm nie zna\./)).toBeVisible();
 });

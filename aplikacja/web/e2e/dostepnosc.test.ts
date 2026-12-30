@@ -182,3 +182,20 @@ test('strony z menu', async ({ page }) => {
     await zbadaj(page, `sprawdzenie: ${await d.textContent()}`);
   }
 });
+
+test('znajdź belkę i szybki algorytm', async ({ page }) => {
+  await zMenu(page, 'Znajdź belkę');
+  await expect(page.getByText(/^Silnik sprawdził/)).toBeVisible({ timeout: 20_000 });
+  await zbadaj(page, 'znajdź belkę');
+  await page.getByRole('button', { name: 'Ceny przykładowe' }).click();
+  await zbadaj(page, 'ceny');
+  await page.getByRole('button', { name: 'Więcej' }).click();
+  await zbadaj(page, 'więcej o szukaniu');
+  await wpisz(page.getByRole('textbox', { name: /^Nie wyższa niż/ }), '250');
+  await expect(odpowiedz(page)).toHaveText('Żadna belka nie wystarcza');
+  await zbadaj(page, 'żadna belka');
+  await page.getByRole('button', { name: 'Szybki algorytm', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Belek na sekundę, w jednym wątku' })).toBeVisible();
+  for (const nazwa of [/^Kod szybkiego/, /^Test na/, /^Kod A, B/]) await page.getByRole('button', { name: nazwa }).click();
+  await zbadaj(page, 'szybki algorytm');
+});

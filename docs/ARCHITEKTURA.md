@@ -23,7 +23,7 @@ Program nie zawiera AI, losowości bez jawnego ziarna ani zapytań do zewnętrzn
 | `pakiety/zestaw` | zestaw przykładów i ich format, ocena algorytmów, `potwierdz.ts`: silnik potwierdza belkę znalezioną przez przegląd | silnik, uproszczony |
 | `pakiety/zadania` | plik zadania, warianty z numeru na liście, klucz i sprawdzanie liczb studenta, opis w [ZADANIA.md](ZADANIA.md). Bez ekranu | silnik, zod |
 | `aplikacja/serwer` | zapis projektów (SQLite) po `npm start`, API, generator zestawu przykładów, eksport. Wersja ze strony go nie ma | silnik, uproszczony |
-| `aplikacja/web` | interfejs, zapis w przeglądarce, belka w linku | silnik, uproszczony, zadania |
+| `aplikacja/web` | interfejs, zapis w przeglądarce, belka w linku | silnik, uproszczony, zadania, zestaw |
 | `weryfikacja` | porównanie z bibliotekami Pythona i badaniami laboratoryjnymi | nic z powyższych w obliczeniach |
 
 ## Konwencje

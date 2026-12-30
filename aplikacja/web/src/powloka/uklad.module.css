@@ -31,6 +31,41 @@
   height: 3rem;
 }
 
+/* Wygląda jak wiersz danych pod spodem, a strzałka w prawo mówi, że prowadzi na inną stronę. */
+.znajdz button {
+  display: flex;
+  align-items: center;
+  gap: var(--o-2);
+  width: calc(100% - 2 * var(--o-2));
+  min-height: var(--wiersz);
+  margin: 0 var(--o-2);
+  padding: 0 calc(var(--brzeg) - var(--o-2));
+  border: 0;
+  border-radius: var(--r);
+  background: transparent;
+  text-align: left;
+  transition: background-color 120ms ease;
+}
+.znajdz button:focus-visible {
+  outline-offset: -2px;
+}
+.znajdz svg {
+  flex-shrink: 0;
+  color: var(--tekst-2);
+}
+.znajdz svg:first-child {
+  width: var(--znak);
+  height: var(--znak);
+}
+.znajdz svg:last-child {
+  margin-left: auto;
+}
+@media (hover: hover) and (pointer: fine) {
+  .znajdz button:hover {
+    background: color-mix(in oklab, var(--tekst) 5%, var(--tlo));
+  }
+}
+
 /* Szkic i napis pokazują się dopiero wtedy, gdy wczytywanie naprawdę trwa. */
 .szkic {
   position: absolute;

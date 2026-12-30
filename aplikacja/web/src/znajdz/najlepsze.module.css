@@ -1,0 +1,52 @@
+.najlepsze {
+  display: grid;
+  gap: var(--o-2);
+}
+.najlepsze ol {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: var(--o-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.najlepsze button {
+  display: grid;
+  align-content: end;
+  justify-items: start;
+  width: 100%;
+  height: 100%;
+  padding: var(--o-2);
+  border: 0;
+  border-radius: var(--r);
+  background: transparent;
+  text-align: left;
+  font-family: var(--kroj-waski);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.35;
+  transition: background-color 120ms ease;
+}
+.najlepsze button[aria-pressed='true'] {
+  background: color-mix(in oklab, var(--tekst) 15%, var(--tlo));
+}
+.najlepsze svg {
+  margin-bottom: var(--o-2);
+}
+.nazwa {
+  font-weight: 600;
+}
+.opis,
+.najlepsze p {
+  color: var(--tekst-2);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .najlepsze button:not([aria-pressed='true']):hover {
+    background: color-mix(in oklab, var(--tekst) 5%, var(--tlo));
+  }
+}
+@media (max-width: 68.74em) {
+  .najlepsze ol {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}

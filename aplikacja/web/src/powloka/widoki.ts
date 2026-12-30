@@ -1,6 +1,6 @@
 /** Spis widoków. Zakładki powstają z tej listy, więc nowy widok dopisuje się tylko tutaj, a stronę także w menu nagłówka. */
 import { createElement, lazy, useState, type ComponentType } from 'react';
-import { Box, Calculator, FlaskConical, Target, Weight } from 'lucide-react';
+import { Box, Calculator, Search, Target, Weight, Zap } from 'lucide-react';
 import type { Strona, WidokBelki } from '../stan/widok.ts';
 import { ZnakPretow, ZnakProby, ZnakWykresow, ZnakZadania, type Znak } from '../ui/znaki.tsx';
 
@@ -9,8 +9,6 @@ interface Wpis<T extends string> {
   nazwa: string;
   znak: Znak;
   Widok: ComponentType;
-  /** Nazwa w menu, gdy ma powiedzieć więcej niż zakładka. */
-  wMenu?: string;
   /** Moduł jeszcze nic nie rysuje, więc nie ma do niego wejścia. Po zbudowaniu widoku usuń to pole. */
   pusty?: true;
 }
@@ -58,8 +56,9 @@ export const ZAKLADKI: readonly { id: WidokBelki; nazwa: string; znak: Znak }[] 
 /** Strony, które otwiera przycisk albo menu. Nazwa i powrót do belki stoją na początku lewego paska. */
 export const STRONY: readonly Wpis<Exclude<Strona, 'belka'>>[] = [
   { id: 'uniesie', nazwa: 'Ile jeszcze uniesie', znak: Weight, Widok: widok(() => import('../uniesie/index.tsx')) },
+  { id: 'znajdz', nazwa: 'Znajdź belkę', znak: Search, Widok: widok(() => import('../znajdz/index.tsx')) },
   { id: 'prety', nazwa: 'Pręty na budowę', znak: ZnakPretow, Widok: widok(() => import('../prety/index.tsx')) },
   { id: 'zadania', nazwa: 'Zadanie dla studentów', znak: ZnakZadania, Widok: widok(() => import('../zadania/index.tsx')) },
   { id: 'sprawdzenie', nazwa: 'Dokładność programu', znak: Target, Widok: widok(() => import('../sprawdzenie/index.tsx')) },
-  { id: 'algorytm', nazwa: 'AI kontra program', wMenu: 'Eksperyment: AI kontra program', znak: FlaskConical, Widok: widok(() => import('../algorytm/index.tsx')) },
+  { id: 'algorytm', nazwa: 'Szybki algorytm', znak: Zap, Widok: widok(() => import('../algorytm/index.tsx')) },
 ];

@@ -1,90 +1,60 @@
-/** Ekran „AI kontra program”: belka z zestawu ma dać te same liczby co jej rekord, a belka, której AI nie zna, jedno zdanie. */
+/** Strona „Szybki algorytm”: liczby z zamkniętego testu i z silnika, a pierwsza wersja opisana jako ta, której program nie używa. */
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { describe, expect, it } from 'vitest';
-import { RODZAJE_PODPOR, nowyProjekt, projektStartowy, PRZEKROJE_DOMYSLNE, type Obciazenie, type Projekt } from '@strzemie/silnik';
-import { ALGORYTMY, szacuj } from '@strzemie/uproszczony';
-import { jsonNaZestaw, rekordNaProjekt } from '@strzemie/zestaw';
-import dane from '../src/algorytm/dane.json';
+import { afterEach, describe, expect, it } from 'vitest';
+import { nowyProjekt, PRZEKROJE_DOMYSLNE, projektStartowy, type Projekt } from '@strzemie/silnik';
+import { obliczB, obliczC } from '@strzemie/uproszczony';
 import Algorytm from '../src/algorytm/index.tsx';
-import { porownaj, roznica, zdanie, type Porownana } from '../src/algorytm/porownaj.ts';
+import { BELEK_W_TESCIE, KOD, kodPierwszej, POTWIERDZONE, TEST } from '../src/algorytm/wersja2.ts';
+import { useProjekt } from '../src/stan/projekt.ts';
 
-const { rekordy } = jsonNaZestaw(readFileSync(resolve(import.meta.dirname, '../../../eksperyment/zbiory/testowy.json'), 'utf8'));
-const START = projektStartowy();
-const zna = (p: Projekt) => {
-  const wynik = porownaj(p);
-  if (!wynik.zna) throw new Error(wynik.dlaczego);
-  return wynik;
+const RAPORT = readFileSync(resolve(import.meta.dirname, '../../../eksperyment/wersja-2/RAPORT.md'), 'utf8');
+const strona = (projekt: Projekt): string => {
+  // Bez przeglądarki React bierze stan początkowy magazynu, więc podmieniamy właśnie jego.
+  Object.assign(useProjekt.getInitialState(), { projekt });
+  return renderToStaticMarkup(createElement(Algorytm)).replaceAll(/<[^>]+>/g, ' ').replaceAll('&lt;', '<').replaceAll(/\s+/g, ' ');
 };
-const wartosc = (t: readonly Porownana[], id: string) => t.find((w) => w.id === id)!;
-const zObciazeniem = (zmiana: object): Projekt => ({ ...START, obciazenia: START.obciazenia.map((o) => (o.id === 'P-1' ? { ...o, ...zmiana } as Obciazenie : o)) });
+afterEach(() => { Object.assign(useProjekt.getInitialState(), { projekt: projektStartowy() }); });
 
-describe('porównanie dla belki', () => {
-  it('belka z zestawu daje liczby ze swojego rekordu: z programu i ze wzorów od AI', () => {
-    const belki = rekordy.slice(0, 100).filter((r) => szacuj(r).odpowiada);
-    expect(belki.length).toBeGreaterThan(90);
-    for (const r of belki) {
-      const { wielkosci, pominiete } = zna(rekordNaProjekt(r));
-      expect(pominiete).toBeNull();
-      expect(wielkosci.map((w) => w.id)).toEqual(['m_rd_knm', 'v_rd_kn', 'w_k_mm', 'f_mm']);
-      const zeWzorow = ALGORYTMY.A(r);
-      for (const { id, program, ai } of wielkosci) {
-        // Rekord ma pięć cyfr. Ugięcia dokładnego nie porównujemy, bo silnik liczy dziś także pełzanie nieliniowe, a zestaw go nie ma.
-        if (id !== 'f_mm') expect(Math.abs(program - r[id]), `${r.id} ${id}`).toBeLessThanOrEqual(1e-4 * r[id]);
-        expect(Math.abs(ai - zeWzorow[id]), `${r.id} ${id}`).toBeLessThanOrEqual(5e-4 * zeWzorow[id]);
-      }
-    }
-  });
-
-  it('przy sile skupionej nie podaje ugięcia i mówi dlaczego', () => {
-    const { wielkosci, pominiete } = zna(START);
-    expect(wielkosci.map((w) => w.nazwa)).toEqual(['Zginanie', 'Ścinanie', 'Rysa']);
-    expect(pominiete).toBe('Ugięcia nie podaje, bo zna je tylko przy obciążeniu równomiernym.');
-  });
-
-  it('skręcanie pojawia się dopiero, gdy coś skręca, i jest liczone osobno od ścinania', () => {
-    const { wielkosci } = zna(zObciazeniem({ mimosrod: 150 }));
-    expect(wielkosci.map((w) => w.nazwa)).toEqual(['Zginanie', 'Samo ścinanie', 'Samo skręcanie', 'Rysa']);
-    expect(wartosc(wielkosci, 'v_rd_kn').program).toBe(wartosc(zna(START).wielkosci, 'v_rd_kn').program);
-  });
-
-  it('zdanie podaje największą różnicę zaokrągloną w górę, a źle rozpoznaną rysę nazywa wprost', () => {
-    const w = (program: number, ai: number): Porownana => ({ id: 'w_k_mm', nazwa: 'Rysa', format: 'rysa', program, ai });
-    const zdanieDla = (...wielkosci: Porownana[]) => zdanie({ zna: true, wielkosci, pominiete: null }, 2000).replaceAll(/\s/g, ' ');
-    expect(zdanieDla(w(1, 1.001))).toBe('W tej belce AI myli się najwyżej o 1%, ale testu na 2 000 belek nie zdało');
-    expect(zdanieDla(w(1, 1.01), w(1, 0.879))).toContain('najwyżej o 13%');
-    expect(zdanieDla(w(0.4, 0))).toBe('W tej belce AI źle rozpoznaje rysę i testu na 2 000 belek nie zdało');
-    expect([roznica(w(0, 0)), roznica(w(0.4, 0)), roznica(w(0, 0.1))]).toEqual([0, null, null]);
+describe('liczby z testu', () => {
+  it('są takie same jak w raporcie', () => {
+    const [ugiecie] = TEST.filter((w) => w.id === 'f_mm');
+    const nosnosciIRysa = Math.max(...TEST.filter((w) => w.id !== 'f_mm').map((w) => w.najwieksza));
+    expect(RAPORT).toContain(`najgorsza belka różni się o ${nosnosciIRysa.toFixed(2).replace('.', ',')}%`);
+    expect(RAPORT).toContain(`a najgorzej o ${ugiecie!.najwieksza.toFixed(1).replace('.', ',')}%`);
+    expect(RAPORT).toContain(`Test: ${BELEK_W_TESCIE} nowych belek`);
+    expect(RAPORT).toContain(`w ${POTWIERDZONE.ile} z ${POTWIERDZONE.zadan} zadań`);
   });
 });
 
-describe('belka, której AI nie zna, dostaje jedno zdanie', () => {
-  const zWymiarami = (b: number, h: number): Projekt => ({ ...START, przekroj: { ksztalt: 'prostokat', b, h } });
-  it.each<[string, Projekt, RegExp]>([
-    ['dwuteownik', { ...START, przekroj: PRZEKROJE_DOMYSLNE.dwuteowy }, /prostokątnym/],
-    ['za wysoka', zWymiarami(300, 900), /od 300 do 800 mm, a ta ma 900 mm/],
-    ['wspornik', { ...START, belka: { ...START.belka, podpory: [{ ...START.belka.podpory[0]!, wiezy: RODZAJE_PODPOR.utwierdzenie.wiezy }] } }, /oparte swobodnie/],
-    ['siła z boku', zObciazeniem({ kat: 90 }), /prosto w dół/],
-    ['siła w górę', zObciazeniem({ P: -5 }), /prosto w dół/],
-    ['obciążenie wyjątkowe', zObciazeniem({ dzialanie: 'wyjatkowe' }), /wyjątkowych/],
-    ['dawna stal', { ...START, materialy: { ...START.materialy, stalPodluzna: '34GS' } }, /500 MPa/],
-    ['mocny beton', { ...START, materialy: { ...START.materialy, beton: 'C55/67' } }, /a tu jest C55\/67/],
-    ['inny współczynnik', { ...START, parametry: { ...START.parametry, gammaC: 1.5 } }, /polskiego załącznika/],
-    ['wilgotno', { ...START, srodowisko: { ...START.srodowisko, wilgotnosc: 80 } }, /suchym wnętrzu/],
-    ['druga warstwa', { ...START, zbrojenie: { ...START.zbrojenie, prety: [...START.zbrojenie.prety, { ...START.zbrojenie.prety[0]!, id: 'dol-2', warstwa: 2 }] } }, /jedną warstwę/],
-    ['bez strzemion', { ...START, zbrojenie: { ...START.zbrojenie, strzemiona: [] } }, /ze strzemionami/],
-    ['bez obciążenia', { ...nowyProjekt(), ciezarWlasny: false, obciazenia: [] }, /a ta dźwiga 0%/],
-  ])('%s', (_, projekt, wzor) => {
-    const wynik = porownaj(projekt);
-    expect(wynik).toEqual({ zna: false, dlaczego: expect.stringMatching(wzor) });
+describe('strona', () => {
+  it('zaczyna się od tego, kto liczy belkę, a pierwszą wersję nazywa nieużywaną', () => {
+    const tekst = strona(projektStartowy());
+    expect(tekst.indexOf('a silnik ją potwierdza')).toBeLessThan(tekst.indexOf('Różnica w tej belce'));
+    expect(tekst).toContain('Pierwsza wersja, której program nie używa');
+    expect(tekst).toContain('zdane 1 z 5');
+    expect(tekst).toContain('Rysę i ugięcie algorytm zna tylko przy stałym obciążeniu równomiernym.');
+  });
+  it('przy stałym obciążeniu równomiernym porównuje wszystkie pięć wielkości', () => {
+    const p = nowyProjekt();
+    const tekst = strona({ ...p, obciazenia: p.obciazenia.filter((o) => o.dzialanie === 'G') });
+    for (const nazwa of ['Zginanie', 'Ścinanie', 'Skręcanie', 'Rysa', 'Ugięcie']) expect(tekst.split(nazwa).length - 1, nazwa).toBeGreaterThan(1);
+    expect(tekst).not.toContain('Rysę i ugięcie algorytm zna tylko');
+  });
+  it('o belce, której algorytm nie zna, mówi jednym zdaniem', () => {
+    expect(strona({ ...projektStartowy(), przekroj: PRZEKROJE_DOMYSLNE.dwuteowy })).toContain('Takiej belki algorytm nie zna.');
   });
 });
 
-it('strona mówi, że AI nie zdało testu, bo tak wyszło w ocenie', () => {
-  expect(dane.wielkosci.filter((w) => w.spelnia)).toHaveLength(1);
-  const tekst = renderToStaticMarkup(createElement(Algorytm)).replaceAll(/<[^>]+>/g, ' ').replaceAll(/\s+/g, ' ');
-  expect(tekst).toContain('ale testu na 2 000 belek nie zdało');
-  expect(tekst).toContain('zdane 1 z 5');
+it('pokazuje kod, który naprawdę działa: obecny i trzy pierwsze', () => {
+  expect(KOD).toContain('export function policzSzybko(');
+  expect(kodPierwszej('A')).toContain('export function oblicz(b)');
+  for (const [wariant, funkcja, inna] of [['B', obliczB, 'obliczC'], ['C', obliczC, 'obliczB']] as const) {
+    const kod = kodPierwszej(wariant);
+    expect(kod).toContain(`export function ${funkcja.name}(`);
+    expect(kod).not.toContain(inna);
+    expect(kod.trimEnd().endsWith('}')).toBe(true);
+  }
 });

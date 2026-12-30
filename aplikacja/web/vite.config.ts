@@ -8,7 +8,8 @@ import { defineConfig, type Plugin } from 'vite';
 const POLITYKA = [
   "default-src 'none'",
   "script-src 'self'",
-  "worker-src 'self'",
+  // blob: to wątek, którego kod przyszedł razem z plikiem widoku (`?worker&inline`), więc działa też po zatrzymaniu serwera.
+  "worker-src 'self' blob:",
   // Adres data: niczego nie wysyła, to dane wpisane w sam adres.
   "connect-src 'self' data:",
   "font-src 'self'",

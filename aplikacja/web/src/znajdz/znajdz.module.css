@@ -1,0 +1,195 @@
+/* ---- Lewy pasek ---- */
+
+.pytanie,
+.narzucone {
+  display: grid;
+  gap: var(--o-2);
+  padding: 0 var(--brzeg);
+}
+.pytanie > p {
+  padding: var(--o-1) 0;
+}
+.narzucone {
+  padding-top: var(--o-4);
+}
+.pola {
+  display: grid;
+  gap: var(--o-2);
+}
+.dodatkowe {
+  padding-top: var(--o-2);
+}
+.pola {
+  justify-items: stretch;
+  padding-top: var(--o-3);
+}
+.pola > button {
+  justify-self: start;
+}
+.panel {
+  height: var(--collapsible-panel-height);
+  overflow: hidden;
+  transition:
+    height 220ms var(--ease-out),
+    opacity 220ms var(--ease-out);
+}
+.panel[data-starting-style],
+.panel[data-ending-style] {
+  height: 0;
+  opacity: 0;
+}
+
+.suwak {
+  height: var(--cel);
+}
+.suwak input {
+  display: block;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  background: transparent;
+  cursor: grab;
+  appearance: none;
+  touch-action: none;
+}
+.suwak input:active {
+  cursor: grabbing;
+}
+.suwak input:focus-visible {
+  border-radius: var(--r);
+  outline-offset: -2px;
+}
+.suwak input::-webkit-slider-runnable-track {
+  height: 2px;
+  background: color-mix(in oklab, var(--tekst) 15%, var(--tlo));
+}
+.suwak input::-moz-range-track {
+  height: 2px;
+  background: color-mix(in oklab, var(--tekst) 15%, var(--tlo));
+}
+.suwak input::-webkit-slider-thumb {
+  width: 1rem;
+  height: 1rem;
+  /* Przeglądarka stawia gałkę górą na torze, a nie na jego środku. */
+  transform: translateY(calc(1px - 50%));
+  border-radius: var(--r-chwyt);
+  background: var(--chwyt);
+  appearance: none;
+}
+.suwak input::-moz-range-thumb {
+  width: 1rem;
+  height: 1rem;
+  border: 0;
+  border-radius: var(--r-chwyt);
+  background: var(--chwyt);
+}
+
+.odpowiedz {
+  padding: var(--o-4) var(--brzeg);
+}
+.zdanie {
+  font-size: var(--t-3);
+  line-height: 1.15;
+  letter-spacing: -0.015em;
+}
+.zdanie[data-zle] {
+  color: var(--zle);
+}
+/* Wymiary mają zawsze własny wiersz, więc nic pod nimi nie skacze, gdy zmieniają się w trakcie ciągnięcia. */
+.liczba {
+  display: block;
+  font-variant-numeric: tabular-nums;
+}
+.powod {
+  display: grid;
+  justify-items: start;
+  gap: var(--o-2);
+  margin-top: var(--o-2);
+}
+.powod > button {
+  margin-top: var(--o-2);
+}
+.koszt {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.potwierdza {
+  display: flex;
+  gap: var(--o-2);
+}
+.potwierdza svg {
+  flex-shrink: 0;
+}
+
+/* ---- Środek ---- */
+
+.srodek {
+  display: grid;
+  grid-template-rows: auto minmax(16rem, 1fr) auto;
+  gap: var(--o-3);
+  height: 100%;
+  overflow-y: auto;
+  padding: var(--o-3) var(--brzeg);
+  scrollbar-width: thin;
+}
+.gora {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--o-2) var(--o-4);
+}
+/* Pierwszy przegląd zwykle kończy się, zanim ten napis się pokaże. */
+.szukam {
+  color: var(--tekst-2);
+  place-self: center;
+  animation: pojawienie 160ms ease 400ms backwards;
+}
+@keyframes pojawienie {
+  from {
+    opacity: 0;
+  }
+}
+/* Miejsce na listę zostaje także wtedy, gdy nie ma na niej żadnej belki, więc chmura nie skacze pod ręką. */
+.podChmura {
+  min-height: 13rem;
+}
+.licznik {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--o-3);
+  font-variant-numeric: tabular-nums;
+}
+.licznik button {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  text-decoration: underline;
+  text-decoration-color: color-mix(in oklab, var(--tekst) 50%, var(--tlo));
+  text-underline-offset: 0.25em;
+}
+
+/* Na telefonie pytanie i odpowiedź stoją nad chmurą, a ograniczenia pod nią. Wysokość przycina się palcem na samej chmurze. */
+@media (max-width: 47.99em) {
+  .nadChmura {
+    flex-shrink: 0;
+  }
+  /* Miejsce na odpowiedź jest stałe, więc chmura pod nią nie skacze, gdy zmieniają się pręty. */
+  .odpowiedz {
+    min-height: 17rem;
+    padding-block: var(--o-3);
+  }
+  .srodek {
+    grid-template-rows: auto 20rem auto;
+    height: auto;
+    padding: 0 var(--brzeg) var(--o-3);
+    overflow: visible;
+  }
+  .narzucone {
+    padding-block: 0 var(--o-4);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .panel {
+    transition: opacity 200ms ease;
+  }
+}
