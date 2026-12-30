@@ -1,5 +1,6 @@
 /**
  * Belki z laboratoriów jako modele silnika. Dane: research/dane/badania.json, opis: research/06-badania-laboratoryjne.md.
+ * Poprawki ze źródeł leżą w research/dane/poprawki-badan.json i nakładają się przy wczytaniu, więc każdy liczy z tych samych danych.
  *
  * Obciążenie modelu to dokładnie to, które zniszczyło prawdziwą belkę. Mnożnik niszczący z próby jest więc stosunkiem
  * siły obliczonej do zmierzonej, a 1 oznacza trafienie.
@@ -25,14 +26,49 @@ const zBadanie = z.object({
   oryginal: z.object({
     d_kruszywa_mm: z.number().nullish(), fsu_MPa: z.number().nullish(), x1_m: z.number().nullish(), y1_m: z.number().nullish(),
   }),
+  /** Źródło nie opisuje strzemion przy podporze, a belka się zgięła, więc porównujemy samo zginanie. Ustawia to poprawka. */
+  strefaScinaniaNieznana: z.boolean().optional(),
 });
 export type Badanie = z.infer<typeof zBadanie>;
 
 const zZbior = z.object({ tytul: z.string(), autorzy: z.string(), rok: z.number(), url: z.string(), licencja: z.string() });
 const zPlik = z.object({ belki: z.array(zBadanie), zbiory: z.record(z.string(), zZbior) });
 
-export const wczytajBadania = (): z.infer<typeof zPlik> =>
-  zPlik.parse(JSON.parse(readFileSync(new URL('../../research/dane/badania.json', import.meta.url), 'utf8')));
+const zrodlo = { powod: z.string(), dowod: z.string(), zrodlo: z.string() };
+const zPoprawki = z.object({
+  poprawki: z.array(z.object({ rodzaj: z.enum(['strefaScinaniaNieznana', 'doPorownania', 'bezWyniku']), belki: z.array(z.string()), ...zrodlo })),
+  poprawkiWartosci: z.array(z.object({
+    pewnosc: z.string(), belki: z.record(z.string(), z.record(z.string(), z.object({ bylo: liczba, jest: z.number() }))), ...zrodlo,
+  })),
+});
+
+const W_SCHEMACIE = new Set(['L_mm', 'a_mm']);
+const W_ORYGINALE = new Set(['fsu_MPa', 'x1_m', 'y1_m']);
+
+export function wczytajBadania(): z.infer<typeof zPlik> & { poprawek: number } {
+  const dane = (nazwa: string): unknown => JSON.parse(readFileSync(new URL(`../../research/dane/${nazwa}.json`, import.meta.url), 'utf8'));
+  const plik = zPlik.parse(dane('badania'));
+  const { poprawki, poprawkiWartosci } = zPoprawki.parse(dane('poprawki-badan'));
+  const poId = new Map(plik.belki.map((b) => [b.id, b]));
+  const belka = (id: string): Badanie => {
+    const b = poId.get(id);
+    if (!b) throw new Error(`Poprawka dotyczy belki ${id}, której nie ma w danych.`);
+    return b;
+  };
+  for (const p of poprawki) for (const b of p.belki.map(belka)) {
+    if (p.rodzaj === 'strefaScinaniaNieznana') b.strefaScinaniaNieznana = true;
+    else if (p.rodzaj === 'doPorownania') Object.assign(b, { w_statystyce: true, powod_poza_statystyka: null });
+    else Object.assign(b, { w_statystyce: false, powod_poza_statystyka: p.powod });
+  }
+  for (const p of poprawkiWartosci) for (const [id, pola] of Object.entries(p.belki)) for (const [pole, { bylo, jest }] of Object.entries(pola)) {
+    const b = belka(id);
+    const miejsce = (W_SCHEMACIE.has(pole) ? b.schemat : W_ORYGINALE.has(pole) ? b.oryginal : b) as Record<string, unknown>;
+    // Poprawka pasuje tylko do danych, na których powstała.
+    if ((miejsce[pole] ?? null) !== bylo) throw new Error(`Poprawka belki ${id}: ${pole} miało być ${bylo}, a jest ${String(miejsce[pole])}.`);
+    miejsce[pole] = jest;
+  }
+  return { ...plik, poprawek: poprawki.length + poprawkiWartosci.length };
+}
 
 /** Gdy źródło nie podaje ziarna, bierzemy 16 mm. Belki BS i VS miały 20 mm: Vecchio i Shim 2004, str. 461. */
 export const kruszywo = (b: Badanie): number => b.oryginal.d_kruszywa_mm ?? (/^(BS|VS)-/.test(b.id) ? 20 : 16);
@@ -63,7 +99,9 @@ function zeZmierzonymi(projekt: Projekt, w: Badanie, wysokosciPretow: readonly n
 }
 
 /** Belka swobodnie podparta z jedną siłą w środku albo dwiema w odległości `a` od podpór. */
-export function belkaZginana(w: Badanie): Model {
+export function belkaZginana(zbadana: Badanie): Model {
+  // Strzemiona tak gęste, że belka na pewno nie zniszczy się od ścinania.
+  const w: Badanie = zbadana.strefaScinaniaNieznana ? { ...zbadana, Asw: 1000, s: 50, fyw: 500 } : zbadana;
   const h = wysokosc(w);
   const d = w.d!;
   const a = w.schemat.a_mm! / 1000;

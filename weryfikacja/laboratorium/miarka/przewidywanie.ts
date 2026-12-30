@@ -5,12 +5,9 @@ import { prawoSkrecania } from '../../../pakiety/silnik/src/nieliniowa/skrecanie
 import { belkaSkrecana, belkaZginana, przekrojZlozony, type Badanie } from '../belki.ts';
 import type { Belka } from './dane.ts';
 
-/** Strzemiona tak gęste, że belka na pewno nie zniszczy się od ścinania. Do belek, o których wiemy tylko, że się zgięły. */
-const bezScinania = (b: Badanie): Badanie => ({ ...b, Asw: 1000, s: 50, fyw: 500 });
-
-export function przewidz({ badanie: b, grupa, samoZginanie }: Belka): number {
+export function przewidz({ badanie: b, grupa }: Belka): number {
   if (grupa === 'skrecanieZlozone') return ukladSil(b);
-  const model = b.grupa === 'skrecanie' ? belkaSkrecana(b) : belkaZginana(samoZginanie ? bezScinania(b) : b);
+  const model = b.grupa === 'skrecanie' ? belkaSkrecana(b) : belkaZginana(b);
   const w = nosnoscProby(model, { materialy: 'srednie' });
   if (!w.ok) throw new Error(w.powod);
   return w.mnoznik;

@@ -10,7 +10,7 @@ import { zBadanie } from './miarka/odlozone.ts';
 import { przewidz } from './miarka/przewidywanie.ts';
 
 const { belki } = z.object({ belki: z.array(zBadanie) }).parse(JSON.parse(readFileSync(plikDanych('zbior-odloniety-a.json'), 'utf8')));
-const policzone = przygotujBelki(belki, new Set()).map((b) => ({ ...b, blad: przewidz(b) - 1 }));
+const policzone = przygotujBelki(belki).map((b) => ({ ...b, blad: przewidz(b) - 1 }));
 const srednia = (t: readonly number[]) => t.reduce((s, v) => s + v, 0) / t.length;
 const proc = (v: number) => `${(100 * v).toFixed(1).replace('.', ',')}%`;
 

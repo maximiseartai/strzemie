@@ -73,6 +73,464 @@
       "powod": "Belka D4 (Hsu 1968) była odłożona, bo pole jednej warstwy prętów nie pasowało do pola całkowitego. Model korzysta tylko z pola całkowitego, a ono jest dobre.",
       "dowod": "Druga tablica podaje dla D4 te same Al = 15,48 cm2 i At/s = 14,01 cm2/m oraz stopień zbrojenia 1,600%, a 15,48/(25,4·38,1) = 1,600%. Myli się więc pole warstwy.",
       "zrodlo": "https://www.ncbi.nlm.nih.gov/pmc/articles/PMC6650917/, tablica 1"
+    },
+    {
+      "rodzaj": "strefaScinaniaNieznana",
+      "belki": [
+        "ZG-A252",
+        "ZG-A253",
+        "ZG-A254",
+        "ZG-A255",
+        "ZG-A256",
+        "ZG-A257",
+        "ZG-A258",
+        "ZG-A259",
+        "ZG-A260",
+        "ZG-A261",
+        "ZG-A262",
+        "ZG-A263",
+        "ZG-A264",
+        "ZG-A265",
+        "ZG-A266",
+        "ZG-A267"
+      ],
+      "powod": "Rozstaw strzemion podany w zbiorze dotyczy strefy między siłami. Przy podporach strzemiona są gęstsze, a ich rozstawu dla poszczególnych belek nie znamy. Wszystkie belki z tablicy zniszczyły się od zginania. Ta poprawka idzie w parze z mniejszą wysokością d z poprawkiWartosci: sama zaniżałaby błąd.",
+      "dowod": "Rysunek stanowiska z pracy Rashida i Mansura (2005), przedrukowany w pracy de Puttera (TU Delft 2020), rys. 4.3, s. 38: strzemiona co około 140 mm w strefie ścinania i co około 200 mm między siłami (pomiar na rysunku). Tablica 4.1, s. 41 i 42: zniszczenie „F”. Belki B211 w tablicy nie ma. Oryginału nie otworzyłem, bo jest płatny.",
+      "zrodlo": "https://repository.tudelft.nl/file/File_34b1139a-25f5-4620-85ec-84898b4272a7"
+    },
+    {
+      "rodzaj": "bezWyniku",
+      "belki": [
+        "SK-142"
+      ],
+      "powod": "Awaria siłownika: moment przyłożono gwałtownie, więc zmierzona siła nie jest nośnością belki MT30-1.32.",
+      "dowod": "Ju i in., s. 8: „failed prematurely as the torsional moment was applied rapidly to the member due to the malfunction of the actuator”.",
+      "zrodlo": "research/21b-dane-skrecania.md, rozdział o belkach Ju"
+    }
+  ],
+  "opisWartosci": "poprawkiWartosci zmieniają pojedyncze liczby. Pola fsu_MPa, x1_m i y1_m leżą w oryginal, a L_mm i a_mm w schemat.",
+  "poprawkiWartosci": [
+    {
+      "pewnosc": "dane autorów",
+      "belki": {
+        "ZG-B18L30": {
+          "fsu_MPa": {
+            "bylo": null,
+            "jest": 612
+          }
+        },
+        "ZG-B18L35": {
+          "fsu_MPa": {
+            "bylo": null,
+            "jest": 612
+          }
+        },
+        "ZG-B18M30": {
+          "fsu_MPa": {
+            "bylo": null,
+            "jest": 612
+          }
+        },
+        "ZG-B18M35": {
+          "fsu_MPa": {
+            "bylo": null,
+            "jest": 612
+          }
+        },
+        "ZG-B18H30": {
+          "fsu_MPa": {
+            "bylo": null,
+            "jest": 612
+          }
+        },
+        "ZG-B18H35": {
+          "fsu_MPa": {
+            "bylo": null,
+            "jest": 612
+          }
+        },
+        "ZG-B19L30": {
+          "fsu_MPa": {
+            "bylo": null,
+            "jest": 612
+          }
+        },
+        "ZG-B19L35": {
+          "fsu_MPa": {
+            "bylo": null,
+            "jest": 612
+          }
+        },
+        "ZG-B19M30": {
+          "fsu_MPa": {
+            "bylo": null,
+            "jest": 612
+          }
+        },
+        "ZG-B19M35": {
+          "fsu_MPa": {
+            "bylo": null,
+            "jest": 612
+          }
+        },
+        "ZG-B19H30": {
+          "fsu_MPa": {
+            "bylo": null,
+            "jest": 612
+          }
+        },
+        "ZG-B19H35": {
+          "fsu_MPa": {
+            "bylo": null,
+            "jest": 612
+          }
+        },
+        "ZG-B20L30": {
+          "fsu_MPa": {
+            "bylo": null,
+            "jest": 612
+          }
+        },
+        "ZG-B20L35": {
+          "fsu_MPa": {
+            "bylo": null,
+            "jest": 612
+          }
+        },
+        "ZG-B20M30": {
+          "fsu_MPa": {
+            "bylo": null,
+            "jest": 612
+          }
+        },
+        "ZG-B20M35": {
+          "fsu_MPa": {
+            "bylo": null,
+            "jest": 612
+          }
+        },
+        "ZG-B20H30": {
+          "fsu_MPa": {
+            "bylo": null,
+            "jest": 612
+          }
+        },
+        "ZG-B20H35": {
+          "fsu_MPa": {
+            "bylo": null,
+            "jest": 612
+          }
+        }
+      },
+      "powod": "Brakowało zmierzonej wytrzymałości stali.",
+      "dowod": "Arkusz „Materials Sections”, część B: fy 503 i fu 612 MPa, status „Measured”.",
+      "zrodlo": "https://doi.org/10.5281/zenodo.25678604"
+    },
+    {
+      "pewnosc": "praca pierwotna",
+      "belki": {
+        "BS-A3": {
+          "fsu_MPa": {
+            "bylo": null,
+            "jest": 933
+          }
+        },
+        "BS-B3": {
+          "fsu_MPa": {
+            "bylo": null,
+            "jest": 933
+          }
+        },
+        "BS-C3": {
+          "fsu_MPa": {
+            "bylo": null,
+            "jest": 933
+          }
+        },
+        "VS-A3": {
+          "fsu_MPa": {
+            "bylo": null,
+            "jest": 694.7
+          }
+        },
+        "VS-B3": {
+          "fsu_MPa": {
+            "bylo": null,
+            "jest": 693.5
+          }
+        },
+        "VS-C3": {
+          "fsu_MPa": {
+            "bylo": null,
+            "jest": 691.7
+          }
+        }
+      },
+      "powod": "Brakowało zmierzonej wytrzymałości stali.",
+      "dowod": "Vecchio i Shim 2004, tab. 2, s. 462: No. 9 fu 933. Tab. 4, s. 463: M25b fu 680, M30 fu 700, średnia ważona polem prętów z tab. 3. Dane belek Breslera autorzy podają za pracą z 1963 r.",
+      "zrodlo": "http://www.vectoranalysisgroup.com/journal_publications/jp49.pdf"
+    },
+    {
+      "pewnosc": "praca pierwotna",
+      "belki": {
+        "ZG-M635": {
+          "As": {
+            "bylo": 190.1,
+            "jest": 200
+          },
+          "As2": {
+            "bylo": 190.1,
+            "jest": 200
+          }
+        }
+      },
+      "powod": "Zbiór wtórny policzył pole z zaokrąglonej średnicy 11 mm.",
+      "dowod": "Njeem i in. 2019, tab. 1 i rys. 1, s. 2: „2-10M” na dole i na górze. Pręt 10M ma pole nominalne 100 mm2 (CSA G30.18).",
+      "zrodlo": "https://legacy.csce.ca/elf/apps/CONFERENCEVIEWER/conferences/2019/pdfs/PaperPDFVersion_102_0301111148.pdf"
+    },
+    {
+      "pewnosc": "praca pierwotna",
+      "belki": {
+        "ZG-M389": {
+          "fy": {
+            "bylo": 345.0,
+            "jest": 366
+          },
+          "fsu_MPa": {
+            "bylo": 490.0,
+            "jest": 433
+          }
+        }
+      },
+      "powod": "Zbiór wtórny podał wartości nominalne gatunku SD345 zamiast zmierzonych.",
+      "dowod": "Oyado i in. 2006, tab. 5, s. 544: D13 fy 366, fu 433. Tablica dotyczy serii C, więc belki S-0N nie zmieniam.",
+      "zrodlo": "https://www.jstage.jst.go.jp/article/jsceje/62/3/62_3_542/_pdf"
+    },
+    {
+      "pewnosc": "praca pierwotna",
+      "belki": {
+        "ZG-M381": {
+          "As": {
+            "bylo": 265.5,
+            "jest": 253.4
+          },
+          "As2": {
+            "bylo": 56.5,
+            "jest": 63.3
+          }
+        },
+        "ZG-M389": {
+          "As": {
+            "bylo": 265.5,
+            "jest": 253.4
+          },
+          "As2": {
+            "bylo": 56.5,
+            "jest": 63.3
+          }
+        }
+      },
+      "powod": "Pole policzone z liczby w nazwie pręta jest za duże o 5%.",
+      "dowod": "Oyado i in. 2006, rys. 1, s. 543: 2 × D13 i 2 × D6. Pola nominalne według JIS G 3112: 126,7 i 31,67 mm2.",
+      "zrodlo": "https://www.jstage.jst.go.jp/article/jsceje/62/3/62_3_542/_pdf"
+    },
+    {
+      "pewnosc": "praca pierwotna",
+      "belki": {
+        "ZG-M368": {
+          "As": {
+            "bylo": 603.2,
+            "jest": 595.8
+          }
+        },
+        "ZG-M370": {
+          "As": {
+            "bylo": 603.2,
+            "jest": 595.8
+          }
+        },
+        "ZG-M375": {
+          "As": {
+            "bylo": 603.2,
+            "jest": 595.8
+          }
+        },
+        "ZG-M377": {
+          "As": {
+            "bylo": 603.2,
+            "jest": 595.8
+          }
+        }
+      },
+      "powod": "Pole policzone z liczby w nazwie pręta jest za duże o 1%.",
+      "dowod": "Dong i in. 2011, rys. 1, s. 262: 3 × D16. Pole nominalne według JIS G 3112: 198,6 mm2.",
+      "zrodlo": "https://doi.org/10.3151/jact.9.261"
+    },
+    {
+      "pewnosc": "praca pierwotna",
+      "belki": {
+        "ZG-M414": {
+          "L_mm": {
+            "bylo": 2860.0,
+            "jest": 2800
+          },
+          "a_mm": {
+            "bylo": 1430.0,
+            "jest": 1400
+          }
+        }
+      },
+      "powod": "Rozpiętość w zbiorze wtórnym jest za duża o 60 mm.",
+      "dowod": "Rozprawa V. H. Danga, INSA Toulouse 2013, s. 136 druku: siła „at a distance of 1400 mm from the supports”. Zdanie opisuje stanowisko belki A2CL1, a A2T jest z nią porównana na jednym wykresie (rys. 15, s. 139).",
+      "zrodlo": "https://theses.fr/2013ISAT0039"
+    },
+    {
+      "pewnosc": "przedruk",
+      "belki": {
+        "ZG-A256": {
+          "d": {
+            "bylo": 357.5,
+            "jest": 340.8
+          }
+        },
+        "ZG-A257": {
+          "d": {
+            "bylo": 357.5,
+            "jest": 340.8
+          }
+        },
+        "ZG-A258": {
+          "d": {
+            "bylo": 357.5,
+            "jest": 340.5
+          }
+        },
+        "ZG-A259": {
+          "d": {
+            "bylo": 357.5,
+            "jest": 340.8
+          }
+        },
+        "ZG-A260": {
+          "d": {
+            "bylo": 357.5,
+            "jest": 340.8
+          }
+        },
+        "ZG-A261": {
+          "d": {
+            "bylo": 357.5,
+            "jest": 332.5
+          }
+        },
+        "ZG-A262": {
+          "d": {
+            "bylo": 357.5,
+            "jest": 350.8
+          }
+        },
+        "ZG-A263": {
+          "d": {
+            "bylo": 357.5,
+            "jest": 346.7
+          }
+        },
+        "ZG-A264": {
+          "d": {
+            "bylo": 357.5,
+            "jest": 335
+          }
+        },
+        "ZG-A265": {
+          "d": {
+            "bylo": 357.5,
+            "jest": 322
+          }
+        }
+      },
+      "powod": "Zbiór wtórny wpisał wszystkim belkom d jak dla jednej warstwy prętów. Ta poprawka zwiększa błąd modelu.",
+      "dowod": "de Putter 2020, tab. 4.1, s. 41 i 42, kolumny d i ρ. Podane d i ρ dają nasze pola prętów z dokładnością do 1,3%.",
+      "zrodlo": "https://repository.tudelft.nl/file/File_34b1139a-25f5-4620-85ec-84898b4272a7"
+    },
+    {
+      "pewnosc": "praca pierwotna",
+      "belki": {
+        "SK-145": {
+          "x1_m": {
+            "bylo": 0.168,
+            "jest": 0.16
+          },
+          "y1_m": {
+            "bylo": 0.268,
+            "jest": 0.26
+          }
+        },
+        "SK-147": {
+          "x1_m": {
+            "bylo": 0.168,
+            "jest": 0.16
+          },
+          "y1_m": {
+            "bylo": 0.268,
+            "jest": 0.26
+          }
+        },
+        "SK-146": {
+          "x1_m": {
+            "bylo": 0.138,
+            "jest": 0.13
+          },
+          "y1_m": {
+            "bylo": 0.238,
+            "jest": 0.23
+          }
+        },
+        "SK-148": {
+          "x1_m": {
+            "bylo": 0.138,
+            "jest": 0.13
+          },
+          "y1_m": {
+            "bylo": 0.238,
+            "jest": 0.23
+          }
+        }
+      },
+      "powod": "Zbiór wtórny wpisał otulinę netto jako odległość osi strzemion od krawędzi.",
+      "dowod": "Ibrahim i Gebreyouhannes 2024, tab. 1, s. 6: „Clear cover” 16 mm (C30) i 31 mm (C45). Oś strzemienia fi 8 leży 4 mm głębiej.",
+      "zrodlo": "https://repository.tudelft.nl/file/File_9e9c1691-ae35-421d-8332-f319997d7aaf"
+    },
+    {
+      "pewnosc": "praca pierwotna",
+      "belki": {
+        "SK-145": {
+          "fc_walec": {
+            "bylo": 42.1,
+            "jest": 33.7
+          }
+        },
+        "SK-146": {
+          "fc_walec": {
+            "bylo": 39.4,
+            "jest": 31.5
+          }
+        },
+        "SK-147": {
+          "fc_walec": {
+            "bylo": 60.8,
+            "jest": 48.6
+          }
+        },
+        "SK-148": {
+          "fc_walec": {
+            "bylo": 60.8,
+            "jest": 48.6
+          }
+        }
+      },
+      "powod": "Beton badano na kostkach, a w danych jest wpisany jako walec. Przelicznik 0,8 jak w badania.json.",
+      "dowod": "Muhdin, Addis Ababa University 2019, s. 20 druku: kostki 150 × 150 × 150 mm, tab. 3-5, s. 21: „Mean cube compressive strength”.",
+      "zrodlo": "https://etd.aau.edu.et/server/api/core/bitstreams/077a1366-c193-4a30-a1e4-58f190764709/content"
     }
   ]
 }

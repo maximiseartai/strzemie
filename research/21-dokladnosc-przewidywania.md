@@ -139,7 +139,7 @@ npx tsx weryfikacja/laboratorium/miarka/miarka.ts      # wszystko, ok. 4 s
 npx tsx weryfikacja/laboratorium/miarka/czulosc.ts     # czy miarka odróżnia lepszy model od gorszego
 ```
 
-Skrót: `991edfb19ef8adfbb3b708b8fc741d7774cb6164d96b8f4106efbeef55fc5db2`. Obejmuje kod, dane i punkt wyjścia. Po każdej ich zmianie miarka pisze, że wyniki się nie liczą, i kończy kodem 2. Silnika nie obejmuje.
+Skrót: `92759799a882bc03200cc0516127956677581c98ab56be167487920308f8cf36` (od 30.12.2026 z poprawkami danych z [21a](21a-dane-zginania.md) i [21b](21b-dane-skrecania.md); pierwszy skrót to `991edfb1…`). Obejmuje kod, dane i punkt wyjścia. Po każdej ich zmianie miarka pisze, że wyniki się nie liczą, i kończy kodem 2. Silnika nie obejmuje.
 
 **Dowody, że mierzy**
 
@@ -154,3 +154,14 @@ Skrót: `991edfb19ef8adfbb3b708b8fc741d7774cb6164d96b8f4106efbeef55fc5db2`. Obej
 2. Koniec: średni błąd na częściach niewidzianych najwyżej 5% albo najwyżej 1,15 raza błąd doskonałego modelu, i co najmniej 15 prób na rodzaj zniszczenia.
 3. Zbiór odłożony liczy się raz, na końcu.
 4. Miarka woła `nosnoscProby`, `krzywaMK`, `przygotujScinanie` i `prawoSkrecania`. Ich wywołania muszą zostać takie same.
+
+## 8. Test końcowy
+
+**Plan, zapisany przed otwarciem zbioru.** Praca nad modelem jest zakończona: przyjęto 5 zmian w ścinaniu i 2 w skręcaniu, w zginaniu żadnej.
+
+1. Liczymy raz: 180 belek na ścinanie z połowy B (98 bez strzemion, 82 ze strzemionami) i 9 belek skręcanych. Program: [koncowy.ts](../weryfikacja/laboratorium/koncowy.ts).
+2. Liczymy dwa modele: sprzed zmian (commit 99ee66f) i dzisiejszy. Miara to średni błąd bez znaku, przedział 95% z losowania całych laboratoriów.
+3. **Sukces:** dzisiejszy model jest lepszy przy obu rodzajach ścinania, a cały przedział zmiany leży poniżej zera.
+4. Belki skręcane to jedna seria, więc podajemy wynik bez werdyktu.
+5. Wszystkie te belki są krótkie, a/d od 1 do 2,5. O długich belkach test nic nie mówi. Nowych belek zginanych nie ma.
+6. Wynik zapisujemy, jaki by nie był. Po teście nie zmieniamy modelu pod te belki.

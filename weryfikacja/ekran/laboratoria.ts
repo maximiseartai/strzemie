@@ -90,6 +90,7 @@ const POWODY: readonly (readonly [string, string])[] = [
   ['a/d < 2,5', 'siła stała za blisko podpory, wzór normy tego nie obejmuje'],
   ['rozpiętość przyjęta z rysunku', 'rozpiętość odczytano z rysunku, więc moment jest niepewny'],
   ['Al = ', 'źródło podaje sprzeczne pola prętów'],
+  ['Awaria siłownika', 'zepsuł się siłownik, więc nie wiadomo, ile by uniosła'],
 ];
 
 function powodPominiecia({ id, powod_poza_statystyka: powod }: Badanie): string {

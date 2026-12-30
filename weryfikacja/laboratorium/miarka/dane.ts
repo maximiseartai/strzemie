@@ -1,6 +1,4 @@
 /** Belki do miarki: badania.json z poprawkami, laboratorium każdej belki i podział laboratoriów na części. */
-import { readFileSync } from 'node:fs';
-import { z } from 'zod';
 import { wczytajBadania, type Badanie } from '../belki.ts';
 
 export const GRUPY = {
@@ -21,15 +19,7 @@ export interface Belka {
   laboratorium: string;
   /** Od 1 do 5. Całe laboratorium leży w jednej części. */
   czesc: number;
-  /** Źródło nie opisuje strzemion przy podporze, więc porównujemy samo zginanie. */
-  samoZginanie: boolean;
 }
-
-const zPoprawki = z.object({
-  poprawki: z.array(z.object({
-    rodzaj: z.enum(['strefaScinaniaNieznana', 'doPorownania']), belki: z.array(z.string()), powod: z.string(), dowod: z.string(), zrodlo: z.string(),
-  })),
-});
 
 export const plikDanych = (nazwa: string): URL => new URL(`../../../research/dane/${nazwa}`, import.meta.url);
 
@@ -64,7 +54,7 @@ function podziel(liczby: ReadonlyMap<string, number>): Map<string, number> {
   }));
 }
 
-export function przygotujBelki(badania: readonly Badanie[], samoZginanie: ReadonlySet<string>): Belka[] {
+export function przygotujBelki(badania: readonly Badanie[]): Belka[] {
   const lab = laboratoria(badania);
   const wGrupach = Map.groupBy(badania, grupaBelki);
   return ID_GRUP.flatMap((grupa) => {
@@ -73,17 +63,13 @@ export function przygotujBelki(badania: readonly Badanie[], samoZginanie: Readon
     const czesci = podziel(liczby);
     return swoje.map((badanie): Belka => {
       const laboratorium = lab.get(badanie)!;
-      return { badanie, grupa, laboratorium, czesc: czesci.get(laboratorium)!, samoZginanie: samoZginanie.has(badanie.id) };
+      return { badanie, grupa, laboratorium, czesc: czesci.get(laboratorium)! };
     });
   });
 }
 
 export function wczytajBelki(): { belki: Belka[]; pominiete: Map<IdGrupy, number>; poprawek: number } {
-  const { poprawki } = zPoprawki.parse(JSON.parse(readFileSync(plikDanych('poprawki-badan.json'), 'utf8')));
-  const zbior = (rodzaj: (typeof poprawki)[number]['rodzaj']) => new Set(poprawki.filter((p) => p.rodzaj === rodzaj).flatMap((p) => p.belki));
-  const doPorownania = zbior('doPorownania');
-  const wszystkie = wczytajBadania().belki;
-  const nadaje = (b: Badanie) => b.w_statystyce || doPorownania.has(b.id);
-  const pominiete = new Map(ID_GRUP.map((g) => [g, wszystkie.filter((b) => grupaBelki(b) === g && !nadaje(b)).length]));
-  return { belki: przygotujBelki(wszystkie.filter(nadaje), zbior('strefaScinaniaNieznana')), pominiete, poprawek: poprawki.length };
+  const { belki, poprawek } = wczytajBadania();
+  const pominiete = new Map(ID_GRUP.map((g) => [g, belki.filter((b) => grupaBelki(b) === g && !b.w_statystyce).length]));
+  return { belki: przygotujBelki(belki.filter((b) => b.w_statystyce)), pominiete, poprawek };
 }

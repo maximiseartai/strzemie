@@ -126,7 +126,7 @@ function odlozone(sciezka: string, polowa: string | undefined): Belka[] {
   const dane: unknown = JSON.parse(tresc.toString('utf8'));
   const polowy = z.object({ belki: z.array(z.object({ polowa: z.enum(['A', 'B']) })) }).parse(dane).belki;
   const { belki } = z.object({ belki: z.array(zBadanie) }).parse(dane);
-  return przygotujBelki(belki.filter((_, i) => polowa === undefined || polowy[i]!.polowa === polowa), new Set());
+  return przygotujBelki(belki.filter((_, i) => polowa === undefined || polowy[i]!.polowa === polowa));
 }
 
 const numerCzesci = (t: string | undefined): number | null => {
