@@ -38,10 +38,10 @@ export function miejscaZlaczy(model: Model, proba: Proba, pola: PolaStanu, niewy
   const h = model.geometria.h * MM;
   const L = model.projekt.belka.dlugosc;
   const z = proba.zniszczenie;
-  const glowne = przyLicuPodpory(model, proba, glownePekniecie(model, proba));
+  const glowne = wBelce(model, przyLicuPodpory(model, proba, glownePekniecie(model, proba)));
   const wynik: MiejsceZlacza[] = [{ pekniecie: glowne, glowne: true, skret: z.rodzaj === 'rysaSpiralna' }];
   const poprzeczne = (x: number, strona: 'dol' | 'gora'): Pekniecie =>
-    przyLicuPodpory(model, proba, { ...puste, ksztalt: 'poprzeczne', x, strona, odX: x, xSrodka: x, doX: x, yPretow: 0, prety: [], strzemiona: [] });
+    wBelce(model, przyLicuPodpory(model, proba, { ...puste, ksztalt: 'poprzeczne', x, strona, odX: x, xSrodka: x, doX: x, yPretow: 0, prety: [], strzemiona: [] }));
   const dodaj = (m: MiejsceZlacza) => {
     const [a, b] = [Math.min(m.pekniecie.odX, m.pekniecie.doX), Math.max(m.pekniecie.odX, m.pekniecie.doX)];
     const wolne = wynik.every(({ pekniecie: p }) => a - Math.max(p.odX, p.doX) > 0.6 * h || Math.min(p.odX, p.doX) - b > 0.6 * h);
@@ -102,6 +102,15 @@ export function miejscaZlaczy(model: Model, proba: Proba, pola: PolaStanu, niewy
     for (const { x, strona } of kandydaci) dodaj({ glowne: false, skret: false, pekniecie: poprzeczne(x, strona) });
   }
   return wynik.sort((a, b) => a.pekniecie.x - b.pekniecie.x);
+}
+
+/** Pęknięcie przy samym swobodnym końcu odcięłoby okruch bez masy. Zostawiamy tam tyle belki, żeby było co oderwać. */
+function wBelce({ geometria: { h }, projekt: { belka: { dlugosc: L, podpory } } }: Model, p: Pekniecie): Pekniecie {
+  const najmniej = Math.min(0.2 * h * MM, L / 4);
+  const wSciane = (koniec: number) => podpory.some((q) => q.rodzaj === 'utwierdzenie' && Math.abs(q.x - koniec) < 1e-5);
+  const [od, dokad] = [wSciane(0) ? 0 : najmniej, wSciane(L) ? L : L - najmniej];
+  const w = (x: number) => Math.min(Math.max(x, od), dokad);
+  return { ...p, x: w(p.x), odX: w(p.odX), xSrodka: w(p.xSrodka), doX: w(p.doX) };
 }
 
 /** Spirala mieści się tam, gdzie moment skręcający ma jeden znak: po drugiej stronie miejsca, w którym belkę ukręcamy, rysy biegną odwrotnie. */

@@ -13,6 +13,10 @@ export * from './dane/oddzialywania.ts';
 export * from './dane/przyklady.ts';
 export * from './analizuj.ts';
 export * from './porownanie.ts';
+export { zapasBelki } from './zapas.ts';
+export { wspolczynnikiMaterialow } from './sgn/sytuacje.ts';
+export { sciankiNaBelce, type Scianki } from './sgu/scianki.ts';
+export { CZASY, ugiecieWCzasie, type CzescWCzasie, type OpcjeCzasu, type UgiecieWCzasie } from './sgu/w-czasie.ts';
 export * from './pozar/index.ts';
 export * from './strop/index.ts';
 export { naprezeniaStyczne, type SilyPrzekroju } from './sgu/naprezenia-styczne.ts';
@@ -27,4 +31,4 @@ export { dobierzZbrojenie, type Dobor, type Propozycja, type Zmiana } from './do
 export type { Element } from './dobor/elementy.ts';
 export { miejscaStrzemion, wykazStali, type Pozycja, type Wykaz } from './wykaz/pozycje.ts';
 export { punktyKsztaltu, type Ksztalt } from './wykaz/ksztalt.ts';
-export { rysunekDxf } from './wykaz/rysunek.ts';
+export { odLewejNaPrzekroju, rysunekDxf } from './wykaz/rysunek.ts';

@@ -38,12 +38,24 @@ export const PARAMETRY_PL: Parametry = {
 };
 
 /**
+ * Współczynniki materiałów w kombinacji z obciążeniem wyjątkowym: 2.4.2.4(1), tablica NA.2 w PN-EN 1992-1-1:2008/Ap3:2018-08.
+ * Takie same zaleca tablica 2.1N.
+ */
+export const GAMMA_WYJATKOWE = { gammaC: 1.2, gammaS: 1 } as const;
+
+/**
+ * O ile norma pozwala obniżyć γC, gdy wytrzymałość oceniono w gotowej konstrukcji według PN-EN 13791: razy 0,85, ale nie poniżej 1,3.
+ * PN-EN 1992-1-1, A.2.3(1). Załącznik krajowy przyjmuje wartości zalecane (NA.1 i NA.2.10 w Ap3:2018-08). Program tylko o tym mówi.
+ */
+export const GAMMA_C_Z_BADAN = { mnoznik: 0.85, najmniej: 1.3 } as const;
+
+/**
  * Wartości pól, których projekt może nie mieć, bo powstał przed ich dodaniem. Zakotwienie zależy od podpory, liczy je `dlugoscZaLicem`.
  * To, jak podpory trzymają belkę w bok i wzdłuż, też zależy od podpór: `podporaWBok` i `podporyWzdluz` w `przekroj/kierunek.ts`.
  * Silnik i ekran biorą je stąd, więc puste pole znaczy wszędzie to samo.
  */
 export const DOMYSLNE = {
-  cement: 'N', okresUzytkowania: 50, odchylkaOtuliny: 10, przyrostGraniczny: 500, strzalkaOdwrotna: 0, stezonaZBoku: false, kotwa: 0, poziom: 'gora',
+  cement: 'N', rodzajKruszywa: 'kwarcyt', okresUzytkowania: 50, odchylkaOtuliny: 10, przyrostGraniczny: 500, strzalkaOdwrotna: 0, stezonaZBoku: false, kotwa: 0, poziom: 'gora',
   kat: 0, pochylenie: 0, obustronne: false, obrot: 0,
 } as const;
 

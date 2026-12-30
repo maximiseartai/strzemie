@@ -19,7 +19,7 @@ import {
 import { nosnoscSkrecania, podzialPretow, przekrojZastepczy, silaWSciance, wysokoscRury, type NosnoscSkrecania, type PodzialPretow } from './skrecanie.ts';
 import { opiszZginanie, przygotujZginanie, wypadkowy, type Miarodajny, type ZginanieUkosne } from './ukosnie.ts';
 import {
-  fcd, fywd, indeksNajwiekszego, ni, nieDotyczy, pl, sprawdzenie, stosunek, tex, wysokoscUzyteczna, type Strona,
+  fcd, fywd, indeksNajwiekszego, ni, nieDotyczy, pl, sprawdzenie, stosunek, tex, wGore, wysokoscUzyteczna, type Strona,
 } from './wspolne.ts';
 import {
   brakDoMinimum, najgorszyStyk, NAZWA, naMetr, przesun, sekcjaW, sprawdzPolke, stykiWzdluz, wDol10, wMiejscu, zapas, zMinimum, type SilyBelki,
@@ -595,7 +595,7 @@ function radaNaZginanie(belka: Belka, m: Miarodajny, u: number, i: number): stri
   const ile = ilePretow(brakuje, srednicaStrony(model, strona));
   const gdzie = Math.abs(sin) < 0.35 ? `${NAZWA[strona]}` : Math.abs(cos) < 0.35 ? `na ${sin > 0 ? 'przednim' : 'tylnym'} boku belki`
     : `w narożu ${cos > 0 ? 'dolnym' : 'górnym'} od ${sin > 0 ? 'przodu' : 'tyłu'}`;
-  return `Dodaj w ${wx} pręty ${gdzie}: brakuje około ${pl(brakuje / 100, 1)} cm², czyli ${ile}. Możesz też powiększyć przekrój${Math.abs(sin) >= 0.35 ? ' w bok albo przytrzymać belkę stropem' : ''}.${kierunekZginania(belka, m)}`;
+  return `Dodaj w ${wx} pręty ${gdzie}: brakuje około ${wGore(brakuje / 100, 1)} cm², czyli ${ile}. Możesz też powiększyć przekrój${Math.abs(sin) >= 0.35 ? ' w bok albo przytrzymać belkę stropem' : ''}.${kierunekZginania(belka, m)}`;
 }
 
 const wKierunkach = ({ Vz, Vy }: Pick<WykorzystanieScinania, 'Vz' | 'Vy'>): string => (Vy > 1e-6 ? ` W pionie działa ${pl(Vz, 1)} kN, a w bok ${pl(Vy, 1)} kN.` : '');
@@ -652,7 +652,7 @@ function sprawdzSkrecanie(
   const wx = wMiejscu(model, j);
   const radaVT = !sj ? `Beton sam nie przeniesie ścinania razem ze skręcaniem. Dodaj w ${wx} zamknięte strzemiona i pręty w narożach.`
     : l.decyduje === 'beton' ? `W ${wx} ${PRZEKROJ_ZA_MALY}.`
-      : l.decyduje === 'prety' ? `W ${wx} pręty ${NAZWA[l.pas]} nie wystarczą na zginanie i skręcanie razem. Brakuje ${pl(-l.podzial.wolne / 100, 1)} cm², czyli ${ilePretow(-l.podzial.wolne, srednicaStrony(model, l.pas))}.`
+      : l.decyduje === 'prety' ? `W ${wx} pręty ${NAZWA[l.pas]} nie wystarczą na zginanie i skręcanie razem. Brakuje ${wGore(-l.podzial.wolne / 100, 1)} cm², czyli ${ilePretow(-l.podzial.wolne, srednicaStrony(model, l.pas))}.`
         : `Zagęść strzemiona w ${wx} do najwyżej ${pl(Math.max(10, wDol10(sj.rozstaw / l.wytezenie)))} mm.${l.decyduje === 'strzemionaBok' ? ' Najwięcej pracują ich poziome ramiona, bo siła działa też w bok.' : ''}`;
   const SCIANKA = { pionowa: ' Najbardziej obciążona jest ścianka pionowa.', pozioma: ' Najbardziej obciążona jest płyta, górna albo dolna.' };
   const OGNIWO = { rysa: 'beton nie rysuje się ukośnie', beton: 'krzyżulce betonowe', strzemiona: 'pionowe ramiona strzemion', strzemionaBok: 'poziome ramiona strzemion', prety: `pręty ${NAZWA[l.pas]}` };

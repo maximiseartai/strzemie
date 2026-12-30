@@ -13,7 +13,7 @@ import { ocenBelke, przekroczone, type Ocena as OcenaBelki } from './dobor/ocena
 import { TABELA_ODDZIALYWAN } from './dane/oddzialywania.ts';
 import { zbudujModel } from './model.ts';
 import type { BetonZBadan, GatunekStali, IdOddzialywania, Obciazenie, Projekt } from './schemat.ts';
-import { pl } from './sgn/wspolne.ts';
+import { pl, wGore } from './sgn/wspolne.ts';
 import { dlugoscZaLicem } from './sgn/zakotwienie-podpory.ts';
 import { przypadkiPodstawowe, type Przypadek } from './statyka/belka.ts';
 import type { Sprawdzenie, Tablica } from './wyniki.ts';
@@ -85,7 +85,8 @@ export interface Uniesie {
   skok: boolean;
   /**
    * Nie ograniczają obciążenia, ale trzeba o nich powiedzieć: warunki konstrukcyjne, których belka nie spełnia,
-   * i te, które spełnia tylko pod warunkiem, np. gdy pręty nad podporą są zagięte albo półka ma pręty poprzeczne.
+   * te, które spełnia tylko pod warunkiem, np. gdy pręty nad podporą są zagięte albo półka ma pręty poprzeczne,
+   * i pytania, np. co się stanie ze ściankami, jeśli staną na belce.
    */
   zastrzezenia: Sprawdzenie[];
   zdanie: string;
@@ -277,6 +278,8 @@ const POZA_MODELEM: ReadonlySet<string> = new Set(['granicaBelki']);
 
 /** Warunki, które ograniczają obciążenie. Wyrwanie prętów z podpory norma opisuje przy szczegółach, ale belka się od niego zawala. */
 function ogranicza(s: Sprawdzenie, { warunki }: Pytanie): boolean {
+  // Ścianki, których nikt nie zapowiedział, nie ograniczają obciążenia. Trafiają do zastrzeżeń.
+  if (s.przyjete !== undefined) return false;
   if (s.grupa === 'nosnosc') return !POZA_MODELEM.has(s.id);
   if (s.id === 'zakotwienieNaPodporze') return true;
   return warunki === 'nosnoscIUzytkowalnosc' && s.grupa === 'uzytkowalnosc' && !iloscZbrojenia(s) && s.id !== MOCNE_PELZANIE;
@@ -297,11 +300,12 @@ const zastrzezenia = (o: Ocena): Sprawdzenie[] =>
   o.sprawdzenia.filter((s) => (przekroczone(s) ? iloscZbrojenia(s) || (s.grupa === 'konstrukcja' && s.id !== 'zakotwienieNaPodporze') : podWarunkiem(s)));
 
 /** Spełnione, o ile w belce jest coś, czego projekt nie opisuje: zagięcie prętów albo pręty poprzeczne półki. */
-const podWarunkiem = (s: Sprawdzenie): boolean => /Zagnij pręty|jeśli dostanie pręty/.test(s.opis);
+const podWarunkiem = (s: Sprawdzenie): boolean => (s.przyjete !== undefined ? s.wytezenie > 1 : /Zagnij pręty|jeśli dostanie pręty/.test(s.opis));
 
 /** Warunek przy danym obciążeniu. Sprawdzenie bierzemy stamtąd, a nazwę z miejsca, w którym został przekroczony. */
 function przyczynaPrzy(o: Ocena, winny: Sprawdzenie): Przyczyna {
-  const sprawdzenie = o.sprawdzenia.find((s) => s.id === winny.id)!;
+  // Warunek, który przy tym obciążeniu jeszcze nie dotyczy belki, np. stateczność bez żadnego momentu, nic w niej nie zajmuje.
+  const sprawdzenie = o.sprawdzenia.find((s) => s.id === winny.id) ?? { ...winny, wartosc: 0, wytezenie: 0 };
   return { sprawdzenie, element: elementSprawdzenia(o, sprawdzenie) };
 }
 
@@ -342,7 +346,8 @@ function pierwszePrzekroczenie(ocen: Ocen, pytanie: Pytanie, pomin: ReadonlySet<
   let przewidywana = Infinity;
   for (const [id, w] of wytezenia(od + PROBNE)) {
     const przyrost = w - (baza.get(id) ?? 0);
-    if (przyrost > 1e-9) przewidywana = Math.min(przewidywana, Math.max(0, (1 - w) / przyrost) + PROBNE);
+    // Bez prętów wytężenie od razu jest nieskończone, więc granica leży przed obciążeniem próbnym.
+    if (przyrost > 1e-9) przewidywana = Math.min(przewidywana, (w === Infinity ? 0 : Math.max(0, (1 - w) / przyrost)) + PROBNE);
   }
   if (przewidywana === Infinity) przewidywana = PROBNE;
 
@@ -395,7 +400,7 @@ function nieUniesieObecnego(o: Ocena, zle: Sprawdzenie[]): OdpowiedzObciazenia {
   const s = zle[0]!;
   const decyduje = przyczynaPrzy(o, s);
   const brakuje = { wartosc: Math.abs(s.wartosc - s.granica), jednostka: s.jednostka };
-  const ile = s.jednostka ? `${pl(brakuje.wartosc, brakuje.wartosc < 10 ? 2 : 1)} ${s.jednostka}` : `${pl(100 * brakuje.wartosc)}%`;
+  const ile = s.jednostka ? `${wGore(brakuje.wartosc, brakuje.wartosc < 10 ? 2 : 1)} ${s.jednostka}` : `${wGore(100 * brakuje.wartosc)}%`;
   return {
     rodzaj: 'nieUniesieObecnego', decyduje, przekroczone: zle, brakuje, zastrzezenia: zastrzezenia(o),
     zdanie: s.grupa === 'uzytkowalnosc'

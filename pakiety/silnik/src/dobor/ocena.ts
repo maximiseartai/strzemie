@@ -4,11 +4,10 @@
  */
 import type { Model } from '../model.ts';
 import { pozarBelki } from '../pozar/w-pionie.ts';
-import { sprawdzeniaGraniczne } from '../sgn/granice.ts';
-import { nosnosciWzdluz } from '../sgn/index.ts';
+import { nosnoscBelki } from '../sgn/sytuacje.ts';
 import { przygotujUzytkowanie, sprawdzeniaSgu } from '../sgu/index.ts';
 import type { Przypadek } from '../statyka/belka.ts';
-import { obwiedniaSgn, wspolczynnikiStanu } from '../statyka/kombinacje.ts';
+import { wspolczynnikiStanu } from '../statyka/kombinacje.ts';
 import type { Sprawdzenie } from '../wyniki.ts';
 import type { Podstawa } from './elementy.ts';
 
@@ -17,18 +16,16 @@ export interface Ocena extends Podstawa {
 }
 
 export function ocenBelke(model: Model, przypadki: Przypadek[], zUzytkowalnoscia: boolean): Ocena {
-  const sgn = obwiedniaSgn(model, przypadki);
-  const analiza = nosnosciWzdluz(model, sgn, przypadki);
-  const { nosnosci } = analiza;
+  const analiza = nosnoscBelki(model, przypadki);
   const { pozar } = model.projekt;
-  const sprawdzenia = [...analiza.sprawdzenia, ...sprawdzeniaGraniczne({ model, przypadki, analiza: { sgn, ...analiza } })];
+  const sprawdzenia = [...analiza.sprawdzenia, ...analiza.graniczne];
   if (zUzytkowalnoscia) {
     const uzytkowanie = przygotujUzytkowanie(model, przypadki);
     // Ten sam układ dodaje do kandydatów `analizuj`. Rysy ukośne nie zmieniają ugięcia, więc ich tu nie liczymy.
     uzytkowanie.pokazUklad(wspolczynnikiStanu(model, przypadki, 'quasiStala'), new Uint8Array(model.x.length));
     sprawdzenia.push(...sprawdzeniaSgu(uzytkowanie).sprawdzenia);
   }
-  if (pozar) sprawdzenia.push(...pozarBelki(model, { przypadki, sgn, nosnosci }, pozar).sprawdzenia);
+  if (pozar) sprawdzenia.push(...pozarBelki(model, { przypadki, ...analiza.trwala }, pozar).sprawdzenia);
   return { model, analiza, sprawdzenia };
 }
 

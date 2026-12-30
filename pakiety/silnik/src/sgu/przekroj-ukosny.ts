@@ -191,7 +191,11 @@ export function przekrojUzytkowy(model: Model, sekcja: Sekcja, prawo: PrawoMater
         }
       }
       const z = zeta(s.rysowanie, 1, beta);
-      const [cs1, cs2] = epsCs !== 0 && prawo.rodzaj === 'liniowe' ? [odSkurczu(caly, epsCs), odSkurczu(podatnosc(s.sztywnosc, trzymana), epsCs)] : [{ ky: 0, kz: 0 }, { ky: 0, kz: 0 }];
+      const skurcz = epsCs !== 0 && prawo.rodzaj === 'liniowe';
+      const cs1 = skurcz ? odSkurczu(caly, epsCs) : { ky: 0, kz: 0 };
+      const wRysie = skurcz ? odSkurczu(podatnosc(s.sztywnosc, trzymana), epsCs) : cs1;
+      // Bez żadnego obciążenia strefa ściskana nie istnieje, więc przekrój przez rysę nie ma sztywności, z której dałoby się to policzyć.
+      const cs2 = Number.isFinite(wRysie.ky) && Number.isFinite(wRysie.kz) ? wRysie : cs1;
       return {
         pion: -(z * (s.ky + cs2.ky) + (1 - z) * (I.ky + cs1.ky)),
         bok: z * (s.kz + cs2.kz) + (1 - z) * (I.kz + cs1.kz),

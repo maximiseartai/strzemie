@@ -14,7 +14,7 @@ import type { Zlacze } from './zlacze.ts';
 export type * from './typy.ts';
 export type { KsztaltCzesci } from './ksztalt.ts';
 export { brzegPekniecia, polowaZmiazdzenia, srodekPekniecia } from './pekniecie.ts';
-export { polozenieOdlamka, punktCzesci } from './odlamki.ts';
+export { nierownoscPrzelomu, polozenieOdlamka, punktCzesci } from './odlamki.ts';
 export { obrocPrzekroj, powiekszenieSkrecenia } from './skrecenie.ts';
 export { trafienie, type Trafienie } from './trafienie.ts';
 export { odcinkiBetonu, szerokoscSrodnikow } from './wspolne.ts';

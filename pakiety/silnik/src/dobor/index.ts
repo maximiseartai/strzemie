@@ -46,7 +46,7 @@ export interface Propozycja {
 export interface Dobor {
   /** Co belka dziś przekracza. Puste = nie ma czego poprawiać. */
   przekroczone: Sprawdzenie[];
-  /** Najwyżej trzy, od najlepszej. */
+  /** Najwyżej trzy, od najlepszej. Dla tarczy zawsze puste. */
   propozycje: Propozycja[];
 }
 
@@ -60,6 +60,12 @@ const KROKOW_WYSOKOSCI = 12;
 const NAJWIECEJ_KROKOW = 12;
 /** Tylu kandydatów sprawdzamy, zanim uznamy, że ta dźwignia nie pomoże. */
 const NAJWIECEJ_KANDYDATOW = 24;
+/**
+ * Tyle belek oceniamy na jednej drodze. Zwykła belka potrzebuje kilkudziesięciu, a z pożarem i siedmioma błędami naraz około stu.
+ * Belka, w której zawodzi prawie wszystko, bez limitu liczyłaby się minutami. Limit jest w sztukach, a nie w czasie, żeby wynik był zawsze ten sam.
+ * Ocena z pożarem albo ze zginaniem w bok trwa kilka razy dłużej, więc ma mniejszy.
+ */
+const NAJWIECEJ_OCEN = { zwykla: 250, dluga: 100 } as const;
 
 type Droga = 'stal' | 'wysokosc' | 'sztuki';
 
@@ -67,7 +73,9 @@ export function dobierzZbrojenie(projekt: Projekt): Dobor {
   const dzis = analizuj(projekt);
   if (!dzis.ok) return { przekroczone: [], propozycje: [] };
   const zle = dzis.analiza.sprawdzenia.filter(przekroczone);
-  const start = zle.length > 0 ? stan(projekt) : null;
+  // Tarczy wzory belkowe nie opisują, więc żadna zmiana policzona nimi nic o niej nie mówi.
+  const tarcza = zle.some((s) => s.id === 'granicaBelki');
+  const start = zle.length > 0 && !tarcza ? stan(projekt) : null;
   if (!start) return { przekroczone: zle, propozycje: [] };
 
   const przed = { sprawdzenia: dzis.analiza.sprawdzenia, stal: wykazStali(projekt, dzis).masa, beton: objetosc(dzis.model.geometria.A, projekt) };
@@ -104,13 +112,15 @@ const kolejnosc = (s: Sprawdzenie): number =>
 
 function napraw(start: Stan, droga: Droga): Projekt {
   let s = start;
+  const { przestrzen, projekt } = start.model;
+  const budzet = { zostalo: NAJWIECEJ_OCEN[przestrzen || projekt.pozar ? 'dluga' : 'zwykla'] };
   /** Warunki, których nie dało się naprawić, i belka, w której próbowaliśmy. Późniejsza zmiana, np. wyższy przekrój, może to odmienić. */
   const nieudane = new Map<string, Stan>();
   for (let i = 0; i < NAJWIECEJ_KROKOW; i++) {
     const zle = s.sprawdzenia.filter(przekroczone).sort((a, b) => kolejnosc(a) - kolejnosc(b) || b.wytezenie - a.wytezenie);
     const cel = zle.find((q) => !nieudane.has(q.id)) ?? zle.find((q) => nieudane.get(q.id) !== s);
-    if (!cel) break;
-    const lepszy = najmniejszaZmiana(s, cel, droga);
+    if (!cel || budzet.zostalo <= 0) break;
+    const lepszy = najmniejszaZmiana(s, cel, droga, budzet);
     if (lepszy) s = lepszy;
     else nieudane.set(cel.id, s);
   }
@@ -184,13 +194,13 @@ interface Kandydat {
   ciasno?: { klucz: string; liczba: number };
 }
 
-function najmniejszaZmiana(s: Stan, cel: Sprawdzenie, droga: Droga): Stan | null {
+function najmniejszaZmiana(s: Stan, cel: Sprawdzenie, droga: Droga, budzet: { zostalo: number }): Stan | null {
   for (const d of dzwignie(s, cel, droga)) {
     const zaDuzo = new Map<string, number>();
     let sprawdzonych = 0;
     for (const { projekt, ciasno } of kandydaci(s, cel, d, droga).sort((a, b) => a.koszt - b.koszt)) {
       if (ciasno && ciasno.liczba >= (zaDuzo.get(ciasno.klucz) ?? Infinity)) continue;
-      if (++sprawdzonych > NAJWIECEJ_KANDYDATOW) break;
+      if (++sprawdzonych > NAJWIECEJ_KANDYDATOW || budzet.zostalo-- <= 0) break;
       const po = stan(projekt);
       if (!po) continue;
       const noweZle = po.sprawdzenia.filter((q) => przekroczone(q) && !przekroczone(s.sprawdzenia.find((p) => p.id === q.id) ?? q));

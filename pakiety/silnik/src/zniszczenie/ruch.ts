@@ -112,6 +112,41 @@ export function calkuj(u: UkladRuchu, o: OpcjeCalkowania): Zapis {
   const zaglebienie = wZasiegu.map((p) => new Float64Array(p.length));
   const margines = 0.02 * o.h;
 
+  /** Naroże, które w tym kroku dojdzie do podłogi. Pytamy przed policzeniem uderzenia, bo ciężar musi osiąść, zanim podłoga pchnie część. */
+  function dotknie(i: number): { x: number; y: number } | undefined {
+    if (s.y[i]! - promien[i]! + H + Math.min(0, s.vy[i]!) * dt - Math.abs(s.om[i]!) * promien[i]! * dt > 1e-4) return undefined;
+    return u.ciala[i]!.naroza.find((q) => {
+      const [rx, ry] = [q.x - s.cx[i]!, q.y - s.cy[i]!];
+      const wPoziomie = s.c[i]! * rx - s.s[i]! * ry;
+      return s.y[i]! + s.s[i]! * rx + s.c[i]! * ry + H + (s.vy[i]! + s.om[i]! * wPoziomie) * dt < 1e-4;
+    });
+  }
+
+  /**
+   * Obie części tworzą po uderzeniu zagłębienie, a ciężar ma szerokość, więc opiera się o nie brzegami, dalej od rysy. Punkt dokładnie nad rysą
+   * stałby po drugiej stronie naroża, które oparło się o podłogę, i jak na huśtawce podrywałby drugi koniec z podpory.
+   */
+  function osiadz(i: number): void {
+    const c = u.ciala[i]!;
+    const energia = () => (masa[i]! * (s.vx[i]! ** 2 + s.vy[i]! ** 2) + bezwladnosc[i]! * s.om[i]! ** 2) / 2;
+    const ruchu = energia();
+    const rx = c.osiadle.cx - s.cx[i]!;
+    const wyzej = masa[i]! * G * s.s[i]! * rx;
+    s.x[i]! += s.c[i]! * rx;
+    s.y[i]! += s.s[i]! * rx;
+    s.vx[i]! -= s.om[i]! * s.s[i]! * rx;
+    s.vy[i]! += s.om[i]! * s.c[i]! * rx;
+    s.cx[i] = c.osiadle.cx;
+    bezwladnosc[i] = c.osiadle.J;
+    wJ[i] = 1 / c.osiadle.J;
+    promien[i] = Math.max(...c.naroza.map((q) => Math.hypot(q.x - s.cx[i]!, q.y - s.cy[i]!)));
+    // Brzeg zagłębienia leży wyżej niż jego dno. Energię na podniesienie ciężaru daje ruch, który uderzenie i tak zatrzymuje.
+    const zostaje = Math.sqrt(Math.min(1, Math.max(0, ruchu - wyzej) / Math.max(energia(), 1e-9)));
+    s.vx[i]! *= zostaje;
+    s.vy[i]! *= zostaje;
+    s.om[i]! *= zostaje;
+  }
+
   /** Obciążenie zsuwa się z pochylonej części. Zostaje sam beton, z własnym środkiem masy i prędkością, jaką w nim miał. */
   function zrzuc(i: number, t: number): void {
     const c = u.ciala[i]!;
@@ -287,6 +322,14 @@ export function calkuj(u: UkladRuchu, o: OpcjeCalkowania): Zapis {
         s.vx[i]! *= f;
         s.om[i]! *= f;
       }
+      if (!uderzyla[i]) {
+        const naroze = dotknie(i);
+        if (naroze) {
+          uderzyla[i] = true;
+          if (!bezObciazenia[i]) osiadz(i);
+          zapis.chwile.push({ t, rodzaj: 'uderzenie', x: naroze.x, opis: 'Belka uderza o podłogę.' });
+        }
+      }
       ile = 0;
       const cosT = s.c[i]!;
       const sinT = s.s[i]!;
@@ -304,10 +347,6 @@ export function calkuj(u: UkladRuchu, o: OpcjeCalkowania): Zapis {
         const py = Y + sinT * (q.x - cx) + cosT * (q.y - cy);
         if (nisko && py + H < zapas) {
           dodajKontakt(i, px, py, 0, 1, py + H, TARCIE_PODLOGI, 0);
-          if (py + H < 1e-4 && !uderzyla[i]) {
-            uderzyla[i] = true;
-            zapis.chwile.push({ t, rodzaj: 'uderzenie', x: q.x, opis: 'Belka uderza o podłogę.' });
-          }
         }
         if (q.y > 0.5 * o.h) continue;
         for (let m = 0; m < podpory.length; m++) {

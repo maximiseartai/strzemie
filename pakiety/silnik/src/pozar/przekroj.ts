@@ -7,7 +7,7 @@ import { zakresSrodnika, type Geometria } from '../przekroj/geometria.ts';
 import type { Strona } from '../sgn/index.ts';
 import type { Tablica } from '../wyniki.ts';
 import { czyNaZimno, krzywaBetonu, krzyweStali, KS_STRZEMION, odczytaj, type Krzywa, type KrzyweStali } from './materialy.ts';
-import { poleTemperatury, przebiegTemperatury, type PoleTemperatury } from './pole.ts';
+import { poleTemperatury, przebiegWBetonie, type PoleTemperatury } from './pole.ts';
 import type { UstawieniaPozaru } from './ustawienia.ts';
 
 export type Pret = Sekcja['prety'][number];
@@ -45,7 +45,7 @@ export function przekrojWOgniu(model: Model, ustawienia: UstawieniaPozaru): Prze
 }
 
 function przebiegStali(pole: PoleTemperatury, z: number, y: number, krzywa: Krzywa): PrzebiegStali {
-  const T = przebiegTemperatury(pole, z, y);
+  const T = przebiegWBetonie(pole, z, y);
   return { T, reszta: T.map((t) => odczytaj(krzywa, t)) };
 }
 

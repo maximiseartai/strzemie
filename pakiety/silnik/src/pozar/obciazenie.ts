@@ -9,8 +9,8 @@ import type { Obwiednia, Tablica } from '../wyniki.ts';
 import type { BelkaDoRozwiazania } from './redystrybucja.ts';
 
 /**
- * Regułę (6.11b) z ψ_1 dla obciążenia wiodącego mają już kombinacje nośności, ale włącza ją dopiero obciążenie wyjątkowe.
- * Dlatego dokładamy zerowe, a zwykłym regułom zerujemy obciążenia zmienne, żeby nigdy nie wygrały.
+ * Regułę (6.11b) z ψ_1 dla obciążenia wiodącego mają już kombinacje nośności, w sytuacji wyjątkowej. Obciążeniem wyjątkowym jest tu
+ * sam pożar, a on sił nie zwiększa.
  *
  * ψ_1 to wybór polskiego załącznika do PN-EN 1991-1-2, znany nam ze źródła wtórnego. Sama norma zaleca mniejsze ψ_2.
  */
@@ -20,12 +20,8 @@ export function obwiedniaPozaru(model: Model, przypadki: readonly Przypadek[]): 
     ...reszta, idObciazenia: '\0pozar', dzialanie: 'wyjatkowe', przeslo: null, polozenie: null,
     sily: { M: sily.M.map(() => 0), V: sily.V.map(() => 0), T: sily.T.map(() => 0) },
   };
-  const parametry = { ...model.projekt.parametry, kombinacja: '6.10', gammaGsup: 1, gammaGinf: 1, gammaQ: 0 } as const;
-  return obwiedniaSgn(
-    { ...model, projekt: { ...model.projekt, parametry } },
-    // Drugiego wyjątkowego zdarzenia, np. uderzenia, nie łączy się z pożarem.
-    [...przypadki.filter((p) => p.dzialanie !== 'wyjatkowe'), pozar],
-  );
+  // Drugiego wyjątkowego zdarzenia, np. uderzenia, nie łączy się z pożarem.
+  return obwiedniaSgn({ ...model, sytuacja: 'wyjatkowa' }, [...przypadki.filter((p) => p.dzialanie !== 'wyjatkowe'), pozar]);
 }
 
 interface Koniec {

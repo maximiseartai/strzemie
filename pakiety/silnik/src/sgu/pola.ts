@@ -234,7 +234,8 @@ function zapiszRyseSkosna(model: Model, pola: PolaStanu, s: StanScinania, i: num
   const { M, V, bok } = pola.sily;
   const { h } = model.geometria;
   if (pola.zarysowany[i] === 0) pola.zarysowany[i] = 2;
-  const odT = s.zarysowanie[i]! > 0 ? s.odSkrecania[i]! / s.zarysowanie[i]! : 0;
+  // Bez nośności na skręcanie oba składniki są nieskończone i rysa jest w całości spiralna.
+  const odT = s.odSkrecania[i] === Infinity ? 1 : s.zarysowanie[i]! > 0 ? s.odSkrecania[i]! / s.zarysowanie[i]! : 0;
   const rozstaw = (1 - odT) * ROZSTAW_UKOSNYCH * (d || h) + odT * ROZSTAW_SPIRALNYCH * h;
   const wPoprzek = (s.sigma[i]! || 0) / model.stal.Es;
   const Vi = bok ? Math.hypot(V[i]!, bok.V[i]!) : Math.abs(V[i]!);

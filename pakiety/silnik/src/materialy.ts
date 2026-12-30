@@ -1,5 +1,5 @@
 /** Własności betonu wg tablicy 3.1 PN-EN 1992-1-1 i stali zbrojeniowej. MPa, odkształcenia bezwymiarowe. */
-import type { BetonZBadan, GatunekStali, KlasaBetonu, KlasaCementu } from './schemat.ts';
+import type { BetonZBadan, GatunekStali, KlasaBetonu, KlasaCementu, RodzajKruszywa } from './schemat.ts';
 
 export interface Beton {
   /** null = beton o zmierzonej wytrzymałości, bez klasy. */
@@ -59,6 +59,19 @@ export const betonZBadan = (b: BetonZBadan): Beton =>
 /** Do zdań na ekranie: „C30/37” albo „o f_ck = 14 MPa”, gdy klasy nie ma. */
 export const nazwaBetonu = ({ klasa, fck }: Beton): string => klasa ?? `o f_ck = ${String(Math.round(fck * 10) / 10).replace('.', ',')} MPa`;
 
+/** Ile razy sztywniejszy jest beton z kruszywem z danej skały niż z kwarcytem, 3.1.3(2). */
+export const SZTYWNOSC_KRUSZYWA: Record<RodzajKruszywa, number> = { kwarcyt: 1, wapien: 0.9, piaskowiec: 0.7, bazalt: 1.2 };
+
+/**
+ * Od kruszywa zależy tylko sztywność. Wytrzymałość podaje klasa albo badanie. Norma podaje ε_c1 dla kwarcytu, a gdyby przy miększym
+ * kruszywie zostało takie samo, wykres (3.14) schodziłby poniżej zera. Miększy beton skraca się więc przy szczycie proporcjonalnie bardziej,
+ * a kształt wykresu zostaje. To przyjęcie własne, używane tylko w próbie do zniszczenia i w stanie `teraz`.
+ */
+export function betonZKruszywem(beton: Beton, rodzaj: RodzajKruszywa): Beton {
+  const ile = SZTYWNOSC_KRUSZYWA[rodzaj];
+  return ile === 1 ? beton : { ...beton, Ecm: ile * beton.Ecm, epsC1: beton.epsC1 / Math.min(1, ile) };
+}
+
 /** Współczynnik `s` ze wzoru (3.2). */
 const TWARDNIENIE: Record<KlasaCementu, number> = { S: 0.38, N: 0.25, R: 0.2 };
 
@@ -77,9 +90,14 @@ export function betonWWieku(beton: Beton, wiek: number, cement: KlasaCementu): B
   const fck = Math.max(fcm - 8, 1);
   return {
     ...beton, fcm, fck, fckCube: (beton.fckCube * fck) / beton.fck,
-    fctm: udzial * beton.fctm, fctk005: udzial * beton.fctk005, Ecm: 22_000 * (fcm / 10) ** 0.3,
+    fctm: udzial * beton.fctm, fctk005: udzial * beton.fctk005,
+    // (3.5) z tablicą 3.1, razem z poprawką na kruszywo, którą beton po 28 dniach już ma.
+    Ecm: modul(fcm) * (beton.Ecm / modul(beton.fcm)),
   };
 }
+
+/** E_cm betonu z kruszywem kwarcytowym, tablica 3.1. */
+const modul = (fcm: number): number => 22_000 * (fcm / 10) ** 0.3;
 
 function wlasnosciBetonu(klasa: KlasaBetonu | null, fck: number, fckCube: number, fcm: number): Beton {
   const fctm = fck <= 50 ? 0.3 * fck ** (2 / 3) : 2.12 * Math.log(1 + fcm / 10);
@@ -93,7 +111,7 @@ function wlasnosciBetonu(klasa: KlasaBetonu | null, fck: number, fckCube: number
     fcm,
     fctm,
     fctk005: 0.7 * fctm,
-    Ecm: 22_000 * (fcm / 10) ** 0.3,
+    Ecm: modul(fcm),
     epsC1: Math.min(0.7 * fcm ** 0.31, 2.8) / 1000,
     epsCu1: (wysoki ? 2.8 + 27 * ((98 - fcm) / 100) ** 4 : 3.5) / 1000,
     // Dla C90/105 wzór daje epsC2 o włos większe od epsCu2.

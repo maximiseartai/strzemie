@@ -41,6 +41,13 @@ export function odcinekWBok(model: Model): (i: number) => Odcinek | null {
   return (i) => (podzial.ok ? podzial.wartosc.odcinki.find((o) => i >= o.od && i <= o.do) ?? null : null);
 }
 
+/** Ugięcie stacji `i` po odjęciu strzałki odwrotnej, mm. W belce, która wygina się też w bok, wypadkowe. */
+export function ugiecieWMiejscu(model: Model, odcinek: Odcinek, i: number, ugiecie: Tablica, strzalka: number, bok?: Tablica | null): number {
+  const pion = odCieciwy(model.x, ugiecie, odcinek, i) - strzalka * ksztaltStrzalki(model.x, odcinek, i);
+  const boczny = bok ? odcinekWBok(model)(i) : null;
+  return bok ? Math.hypot(pion, boczny ? odCieciwy(model.x, bok, boczny, i) : 0) : pion;
+}
+
 /**
  * @param strzalka o ile szalunek jest wygięty w górę, mm
  * @param bok ugięcie w bok, mm. Norma nie odróżnia kierunków, więc z granicą porównujemy ugięcie wypadkowe, co jest przyjęciem własnym.

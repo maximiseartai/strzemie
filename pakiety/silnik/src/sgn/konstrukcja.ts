@@ -10,7 +10,7 @@ import { nosnoscScinania } from './scinanie.ts';
 import { odlegloscOsiPretow, przekrojZastepczy } from './skrecanie.ts';
 import { materialyGraniczne, przekrojUkosny } from './ukosnie.ts';
 import { wplywyNaNaroza } from '../sgu/przekroj-ukosny.ts';
-import { nieDotyczy, pl, polePretow, polozeniePreta, sprawdzenie, tex, wysokoscUzyteczna, type Strona } from './wspolne.ts';
+import { nieDotyczy, pl, polePretow, polozeniePreta, sprawdzenie, tex, wGore, wysokoscUzyteczna, type Strona } from './wspolne.ts';
 import { odstepWSwietle, warunkiGrup } from './zakotwienie.ts';
 import { dlugoscZaLicem, koniecPreta } from './zakotwienie-podpory.ts';
 
@@ -122,7 +122,7 @@ const zbrojenieMinimalne: Warunek = (k, slad) => {
     ...opis, wartosc: n.As / CM2, granica: n.min / CM2, x: n.x,
     opis: {
       dobrze: `Prętów ${NAZWA_PRETOW[n.strona]} jest dość, żeby belka nie pękła nagle po zarysowaniu.`,
-      zle: `Za mało prętów ${NAZWA_PRETOW[n.strona]}: brakuje ${pl((n.min - n.As) / CM2, 2)} cm². ${przekroj.ksztalt === 'teowy' && n.bt > bw * (1 + 1e-9)
+      zle: `Za mało prętów ${NAZWA_PRETOW[n.strona]}: brakuje ${wGore((n.min - n.As) / CM2, 2)} cm². ${przekroj.ksztalt === 'teowy' && n.bt > bw * (1 + 1e-9)
         ? 'Rozciągana jest szeroka półka, więc liczą się też pręty płyty, których program nie zna.'
         : `Dodaj ${ilePretow(n.min - n.As, srednicaStrony(model, n.strona))}.`}`,
     },
@@ -187,7 +187,7 @@ const zbrojenieMaksymalne: Warunek = ({ model }, slad) => {
     wartosc: n.As / CM2, granica: max / CM2, x: srodek(n.s),
     opis: {
       dobrze: 'Pręty zajmują mniej niż 4% przekroju, więc beton da się ułożyć.',
-      zle: `Pręty ${n.strona === 'dol' ? 'dolne' : 'górne'} zajmują ponad 4% przekroju. Powiększ przekrój do co najmniej ${pl(n.As / 0.04 / CM2)} cm² albo usuń część prętów.`,
+      zle: `Pręty ${n.strona === 'dol' ? 'dolne' : 'górne'} zajmują ponad 4% przekroju. Powiększ przekrój do co najmniej ${wGore(n.As / 0.04 / CM2)} cm² albo usuń część prętów.`,
     },
   });
 };
@@ -293,6 +293,18 @@ const rozstawRamion: Warunek = ({ model }, slad) => {
 const odstepPretow: Warunek = ({ model }, slad) => {
   const { kruszywo } = model.projekt.materialy;
   const opis = { id: 'odstepPretow', nazwa: 'Odstęp prętów w świetle', grupa: 'konstrukcja', punkt: '8.2(2)', warunek: 'min', jednostka: 'mm' } as const;
+  const wypchniety = model.prety.flat().find((p) => p.nieMiesciSie);
+  if (wypchniety) {
+    const { zbrojenie } = model.projekt;
+    const g = zbrojenie.prety[wypchniety.indeksGrupy]!;
+    return sprawdzenie({
+      ...opis, wartosc: 0, granica: minOdstepPretow(g.srednica, kruszywo), x: (g.odX + g.doX) / 2,
+      opis: {
+        dobrze: '',
+        zle: `Pręty ${{ dol: 'dolne', gora: 'górne', bok: 'boczne' }[g.polozenie]} fi ${pl(g.srednica)} nie mieszczą się w belce o wysokości ${pl(model.geometria.h)} mm: miejsce zajmują otulina ${pl(zbrojenie.otulina)} mm, strzemiona i pozostałe warstwy. Zwiększ wysokość belki albo daj mniej prętów.`,
+      },
+    });
+  }
   let n: { s: Sekcja; odstep: number; min: number; fi: number; polozenie: string } | undefined;
   for (const s of model.sekcje) {
     for (let i = 0; i < s.prety.length; i++) {
@@ -429,7 +441,7 @@ const doprowadzeniePretow: Warunek = (k, slad) => {
     ...opis, wartosc: n.doprowadzone / CM2, granica: (0.25 * n.wPrzesle) / CM2, x: n.styk.podpora.x,
     opis: {
       dobrze: 'Do każdej podpory dochodzi co najmniej jedna czwarta dolnych prętów z przęsła.',
-      zle: `Do podpory ${n.styk.podpora.id} dochodzi za mało prętów dolnych. Przedłuż poza jej lico pręty o polu co najmniej ${pl((0.25 * n.wPrzesle - n.doprowadzone) / CM2, 2)} cm².`,
+      zle: `Do podpory ${n.styk.podpora.id} dochodzi za mało prętów dolnych. Przedłuż poza jej lico pręty o polu co najmniej ${wGore((0.25 * n.wPrzesle - n.doprowadzone) / CM2, 2)} cm².`,
     },
   });
 };
@@ -499,7 +511,7 @@ const zakotwienieNaPodporze: Warunek = ({ model, obwiednia, skreca }, slad) => {
     ...opis, wartosc: n.lbd, granica: n.koniec.dostepne, x: n.styk.podpora.x,
     opis: {
       dobrze: zagiety
-        ? `Prosty pręt się nie mieści: potrzeba ${pl(n.lbd)} mm, a nad podporą ${n.styk.podpora.id} jest ${pl(n.dostepne)} mm. Zagnij pręty dolne w górę na co najmniej ${pl(Math.max(n.lbd - n.dostepne, 10 * n.srednica))} mm.`
+        ? `Prosty pręt się nie mieści: potrzeba ${pl(n.lbd)} mm, a nad podporą ${n.styk.podpora.id} jest ${pl(n.dostepne)} mm. Zagnij pręty dolne w górę na co najmniej ${wGore(Math.max(n.lbd - n.dostepne, 10 * n.srednica))} mm.`
         : `Pręty dolne mieszczą potrzebną długość nad podporą, także bez zagięcia.`,
       zle: `Nad podporą ${n.styk.podpora.id} pręty nie mają gdzie się zakotwić: potrzeba ${pl(n.lbd)} mm. Poszerz podporę, zwiększ wysokość belki albo dodaj pręty dolne przy podporze.`,
     },

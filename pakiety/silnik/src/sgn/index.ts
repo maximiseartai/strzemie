@@ -16,7 +16,7 @@ import { silaPrzyPodporach, type SilaPoprzeczna } from './przypodporze.ts';
 import { katSamegoSkrecania, nosnoscScinania, polaczeniePolki, type NosnoscScinania } from './scinanie.ts';
 import { nosnoscSkrecania, podzialPretow, silaWSciance, type NosnoscSkrecania, type PodzialPretow } from './skrecanie.ts';
 import {
-  fcd, fywd, indeksNajwiekszego, ni, nieDotyczy, pl, przeciwna, sprawdzenie, stosunek, tex, wysokoscUzyteczna, type Strona,
+  fcd, fywd, indeksNajwiekszego, ni, nieDotyczy, pl, przeciwna, sprawdzenie, stosunek, tex, wGore, wysokoscUzyteczna, type Strona,
 } from './wspolne.ts';
 import {
   brakDoMinimum, najgorszyStyk, NAZWA, naMetr, przesun, sekcjaW, sprawdzPolke, stykiWzdluz, wDol10, wMiejscu, zapas, zMinimum, type NajgorszyStyk,
@@ -491,7 +491,7 @@ function radaNaZginanie(belka: Belka, przesuniete: Analiza['sgnPrzesunieta'], n:
   if (n.postac === 'przezbrojony' || ramie < 0.4 * pelna.d) {
     return `W ${wx} miażdży się beton, zanim zadziała cała stal, więc samo dokładanie prętów nie pomoże. Zwiększ wysokość lub szerokość przekroju albo klasę betonu.`;
   }
-  return `Dodaj w ${wx} pręty ${NAZWA[strona]}: brakuje około ${pl(brakuje / 100, 1)} cm², czyli ${ilePretow(brakuje, srednica)}. Możesz też zwiększyć wysokość belki.`;
+  return `Dodaj w ${wx} pręty ${NAZWA[strona]}: brakuje około ${wGore(brakuje / 100, 1)} cm², czyli ${ilePretow(brakuje, srednica)}. Możesz też zwiększyć wysokość belki.`;
 }
 
 /** Największy rozstaw istniejących strzemion, który przeniesie siłę, mm. null = nie wytrzyma już beton. */
@@ -557,7 +557,7 @@ function sprawdzSkrecanie(
   const wx = wMiejscu(model, j);
   const radaVT = !sj ? `Beton sam nie przeniesie ścinania razem ze skręcaniem. Dodaj w ${wx} zamknięte strzemiona i pręty w narożach.`
     : l.decyduje === 'beton' ? `W ${wx} ${PRZEKROJ_ZA_MALY}.`
-      : l.decyduje === 'prety' ? `W ${wx} pręty ${NAZWA[l.pas]} nie wystarczą na zginanie i skręcanie razem. Brakuje ${pl(-l.podzial.wolne / 100, 1)} cm², czyli ${ilePretow(-l.podzial.wolne, srednicaStrony(model, l.pas))}.`
+      : l.decyduje === 'prety' ? `W ${wx} pręty ${NAZWA[l.pas]} nie wystarczą na zginanie i skręcanie razem. Brakuje ${wGore(-l.podzial.wolne / 100, 1)} cm², czyli ${ilePretow(-l.podzial.wolne, srednicaStrony(model, l.pas))}.`
         : `Zagęść strzemiona w ${wx} do najwyżej ${pl(Math.max(10, wDol10(sj.rozstaw / l.wytezenie)))} mm.`;
   const ogniwoBetonu = t.lity && t.TRdc >= ogniwo;
   const OGNIWO = { rysa: 'beton nie rysuje się ukośnie', beton: 'krzyżulce betonowe', strzemiona: 'strzemiona', prety: `pręty ${NAZWA[l.pas]}` };

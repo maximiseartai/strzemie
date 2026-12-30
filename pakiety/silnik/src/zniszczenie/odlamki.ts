@@ -37,13 +37,19 @@ type Bryla = Pick<Odlamek, 'czesc' | 't' | 'obrys' | 'odZ' | 'doZ' | 'okruch'> &
 const srednia = (v: readonly number[]) => v.reduce((s, q) => s + q, 0) / v.length;
 
 export function odlamki(swiat: Swiat, pekniecia: readonly Pekniecie[], kruszenie: readonly ((glebokosc: number) => number)[]): Odlamek[] {
-  return pekniecia.flatMap((p, j) => (p.t === null ? [] : [
+  const bryly = pekniecia.flatMap((p, j) => (p.t === null ? [] : [
     ...zmiazdzone(swiat, p, j, kruszenie[j]!), ...otulina(swiat, p, j), ...naroze(swiat, p, j), ...okruchy(swiat, p, j),
-  ])).map((b) => ({ czesc: b.czesc, t: b.t, obrys: b.obrys, odZ: b.odZ, doZ: b.doZ, okruch: b.okruch, lot: lec(swiat, b) }));
+  ]));
+  const loty = bryly.map((b) => przygotujLot(swiat, b));
+  rozloz(swiat, loty);
+  return bryly.map((b, i) => ({ czesc: b.czesc, t: b.t, obrys: b.obrys, odZ: b.odZ, doZ: b.doZ, okruch: b.okruch, lot: odcinkiLotu(loty[i]!) }));
 }
 
 const sasiad = (czesci: readonly Czesc[], j: number, strona: 'lewa' | 'prawa'): number =>
   czesci.findIndex((c) => (strona === 'lewa' ? c.prawe : c.lewe) === j);
+
+/** Bardzo szeroka półka pęka na większe płaty. Każdy kawałek to osobna bryła do narysowania w każdej klatce. */
+const NAJWIECEJ_PASOW = 7;
 
 function zmiazdzone({ model, czesci, los }: Swiat, p: Pekniecie, j: number, kiedy: (glebokosc: number) => number): Bryla[] {
   const { dlugosc, glebokosc } = p.zmiazdzenie;
@@ -60,32 +66,34 @@ function zmiazdzone({ model, czesci, los }: Swiat, p: Pekniecie, j: number, kied
     const czesc = sasiad(czesci, j, strona);
     if (czesc < 0 || p.naPodporze === strona) continue;
     const kier = strona === 'lewa' ? -1 : 1;
-    const ile = 2 + Math.round(los());
-    const granice = Array.from({ length: ile + 1 }, (_, k) => Math.min(1, Math.max(0, k / ile + (k > 0 && k < ile ? (los() - 0.5) * 0.25 : 0))));
-    for (let k = 0; k < ile; k++) {
-      const [u0, u1] = [granice[k]!, granice[k + 1]!];
-      const gleb = (u: number) => glebokosc * (1 - u * u);
-      const x = (u: number) => os + (kier * u * dlugosc) / 2;
-      // Dno soczewki jest krzywe, więc obrys ma na nim kilka punktów. Inaczej w belce zostałaby dziura.
-      const dno = Array.from({ length: 6 }, (_, m) => u1 - ((u1 - u0) * m) / 5).filter((u) => u < 0.995)
-        .map((u): [number, number] => [x(u), krawedz + wGlab * gleb(u)]);
-      const obrys: [number, number][] = [[x(u0), krawedz], [x(u1), krawedz], ...dno];
-      const srodek = gleb((u0 + u1) / 2);
-      // Gruba soczewka kruszy się warstwami: najpierw wierzch, potem to, co pod nim.
-      const y0 = krawedz + wGlab * Math.min(glebokosc * (0.4 + 0.2 * los()), 0.6 * srodek);
-      const warstwy = srodek > 0.12 * h
-        ? [{ obrys: przytnij(obrys, (y) => (y - y0) * wGlab <= 0, y0), do_: 0.5 * srodek }, { obrys: przytnij(obrys, (y) => (y - y0) * wGlab >= 0, y0), do_: 0.8 * srodek }]
-        : [{ obrys, do_: 0.7 * srodek }];
-      for (const w of warstwy) {
-        // Szeroka półka pęka na więcej kawałków, bo płaski beton dłuższy niż wysokość belki nie spadłby w całości.
-        const wPoprzek = Math.max(2, Math.round(b / (0.7 * h)));
-        const podzialy = Array.from({ length: wPoprzek - 1 }, (_, m) => lewy + (b * (m + 1 + 0.8 * (los() - 0.5))) / wPoprzek);
-        [lewy, ...podzialy].forEach((odZ, m) => {
+    const gleb = (u: number) => glebokosc * (1 - u * u);
+    const x = (u: number) => os + (kier * u * dlugosc) / 2;
+    // Beton kruszy się na bryły o zbliżonych wymiarach, więc im szersza półka, tym więcej pasów w poprzek belki. Każdy pas pęka po swojemu.
+    const pasow = Math.min(NAJWIECEJ_PASOW, Math.max(2, Math.round(b / Math.max(dlugosc / 3.2, 0.7 * glebokosc))));
+    const miedzyPasami = Array.from({ length: pasow - 1 }, (_, m) => lewy + (b * (m + 1 + 0.7 * (los() - 0.5))) / pasow);
+    [lewy, ...miedzyPasami].forEach((odZ, m) => {
+      const doZ = miedzyPasami[m] ?? prawy;
+      // Rysa między bryłami biegnie na skos: u góry przecina krawędź w innym miejscu niż na dnie soczewki. Obie bryły mają ją wspólną.
+      const rysa = 0.32 + 0.36 * los();
+      const skos = 0.36 * (los() - 0.5);
+      const granice = los() < 0.2 ? [[0, 0], [1, 1]] as const : [[0, 0], [rysa, rysa + skos], [1, 1]] as const;
+      for (let k = 0; k + 1 < granice.length; k++) {
+        const [[u0, d0], [u1, d1]] = [granice[k]!, granice[k + 1]!];
+        // Dno soczewki jest krzywe, więc obrys ma na nim kilka punktów. Inaczej w belce zostałaby dziura.
+        const dno = Array.from({ length: 6 }, (_, q) => d1 - ((d1 - d0) * q) / 5).filter((u) => u < 0.995).map((u): [number, number] => [x(u), krawedz + wGlab * gleb(u)]);
+        const obrys: [number, number][] = [[x(u0), krawedz], [x(u1), krawedz], ...dno];
+        const srodek = gleb((d0 + d1) / 2);
+        // Gruba soczewka kruszy się warstwami: najpierw wierzch, potem to, co pod nim.
+        const y0 = krawedz + wGlab * Math.min(glebokosc * (0.35 + 0.3 * los()), 0.6 * srodek);
+        const warstwy = srodek > 0.12 * h
+          ? [{ obrys: przytnij(obrys, (y) => (y - y0) * wGlab <= 0, y0), do_: 0.5 * srodek }, { obrys: przytnij(obrys, (y) => (y - y0) * wGlab >= 0, y0), do_: 0.8 * srodek }]
+          : [{ obrys, do_: 0.7 * srodek }];
+        for (const w of warstwy) {
           const t = kiedy(w.do_) + 0.05 * los();
-          wynik.push(...wBetonie(model, w.obrys, odZ, podzialy[m] ?? prawy).map((q): Bryla => ({ ...q, czesc, t, okruch: false, skad: naDole ? 'dol' : 'gora' })));
-        });
+          wynik.push(...wBetonie(model, w.obrys, odZ, doZ).map((q): Bryla => ({ ...q, czesc, t, okruch: false, skad: naDole ? 'dol' : 'gora' })));
+        }
       }
-    }
+    });
   }
   return wynik;
 }
@@ -177,8 +185,27 @@ const CWIARTKA = Math.PI / 2;
 /** Bryła upuszczona na beton odbija się z 0,18 prędkości: https://open.library.ubc.ca/media/stream/pdf/24/1.0167542/1 */
 const ODBICIE = 0.18;
 
-/** Lot kawałka: odrzut, spadanie, jedno małe odbicie i spoczynek na podłodze na którejś ścianie. */
-function lec({ model, czesci, dt, podloga, los }: Swiat, b: Bryla): OdcinekLotu[] {
+/** Lot, który ma jeszcze swobodę wyboru, gdzie kawałek spadnie. */
+interface Lot {
+  duzy: boolean;
+  t: number;
+  p: [number, number, number];
+  v: [number, number, number];
+  /** Wysokość środka kawałka, który leży. */
+  dno: number;
+  /** Czas do uderzenia i czas małego odbicia. */
+  t1: number;
+  t2: number;
+  uderza: number;
+  os: [number, number, number];
+  kat: number;
+  /** Strona belki, na którą wylatuje. */
+  bok: number;
+  /** Połowy prostokąta, który kawałek zajmuje na podłodze, jego obrót wokół pionu i wysokość. */
+  lezy: { polowaX: number; polowaZ: number; obrot: number; wysokosc: number };
+}
+
+function przygotujLot({ model, czesci, dt, podloga, los }: Swiat, b: Bryla): Lot {
   const c = czesci[b.czesc]!;
   const x = srednia(b.obrys.map((q) => q[0]));
   const y = srednia(b.obrys.map((q) => q[1]));
@@ -205,25 +232,116 @@ function lec({ model, czesci, dt, podloga, los }: Swiat, b: Bryla): OdcinekLotu[
   // Płaski kawałek nie staje na sztorc: przewraca się na dużą ścianę.
   const naSztorc = !b.okruch && wylosowane % 2 === 1 && (osX ? dz : dx) > 1.5 * dy;
   const cwiartki = naSztorc ? wylosowane + (b.skad === 'gora' ? 1 : -1) : wylosowane;
-  const os: [number, number, number] = osX ? [1, 0, 0] : [0, 0, 1];
   const zwrot = osX ? bok : los() < 0.5 ? -1 : 1;
-  const polowa = (cwiartki % 2 === 0 ? dy : osX ? dz : dx) / 2;
-  const kat0 = osX ? 0 : teraz.obrot;
-  const doKonca = zwrot * cwiartki * CWIARTKA - (osX ? 0 : teraz.obrot);
-  const dno = -podloga + polowa;
-  const czas = (y0: number, vy: number) => (vy + Math.sqrt(Math.max(0, vy * vy + 2 * G * (y0 - dno)))) / G;
-  const p0: [number, number, number] = [teraz.x, Math.max(teraz.y, dno), z];
-  const t1 = Math.max(czas(p0[1], v[1]), 1e-3);
+  const polozony = cwiartki % 2 === 1;
+  const wysokosc = polozony ? (osX ? dz : dx) : dy;
+  const [polowaX, polowaZ] = osX ? [dx / 2, (polozony ? dy : dz) / 2] : [(polozony ? dy : dx) / 2, dz / 2];
+  // W locie kawałek obraca się też wokół pionu. Długi mniej, bo zahacza o podłogę całą długością.
+  const obrot = (los() - 0.5) * Math.PI * (Math.min(polowaX, polowaZ) / Math.max(polowaX, polowaZ));
+  // Złożenie przewrotu z obrotem wokół pionu to jeden obrót wokół skośnej osi, i taki właśnie robi swobodna bryła.
+  const [ca, sa] = [Math.cos((zwrot * cwiartki * CWIARTKA) / 2), Math.sin((zwrot * cwiartki * CWIARTKA) / 2)];
+  const [cb, sb] = [Math.cos(obrot / 2), Math.sin(obrot / 2)];
+  const os: [number, number, number] = osX ? [cb * sa, sb * ca, -sb * sa] : [sb * sa, sb * ca, cb * sa];
+  const dlugosc = Math.hypot(...os);
+  const dno = -podloga + wysokosc / 2;
+  const p: [number, number, number] = [teraz.x, Math.max(teraz.y, dno), z];
+  const t1 = Math.max((v[1] + Math.sqrt(Math.max(0, v[1] * v[1] + 2 * G * (p[1] - dno)))) / G, 1e-3);
   const uderza = v[1] - G * t1;
+  return {
+    duzy: !b.okruch, t: b.t, p, v, dno, t1, t2: Math.max((-2 * ODBICIE * uderza) / G, 1e-3), uderza, bok, lezy: { polowaX, polowaZ, obrot, wysokosc },
+    os: dlugosc > 1e-9 ? [os[0] / dlugosc, os[1] / dlugosc, os[2] / dlugosc] : [1, 0, 0], kat: 2 * Math.atan2(dlugosc, ca * cb),
+  };
+}
+
+/** Po odbiciu kawałek ma w poziomie połowę prędkości, więc tyle razy prędkość daje drogę do miejsca, w którym leży. */
+const czasDrogi = ({ t1, t2 }: Lot): number => t1 + 0.5 * t2;
+
+/** Lot kawałka: odrzut, spadanie, jedno małe odbicie i spoczynek na podłodze na którejś ścianie. */
+function odcinkiLotu({ t, p, v, dno, t1, t2, uderza, os, kat }: Lot): OdcinekLotu[] {
   const v2: [number, number, number] = [0.5 * v[0], -ODBICIE * uderza, 0.5 * v[2]];
-  const t2 = Math.max((2 * v2[1]) / G, 1e-3);
-  const p1: [number, number, number] = [p0[0] + v[0] * t1, dno, p0[2] + v[2] * t1];
+  const p1: [number, number, number] = [p[0] + v[0] * t1, dno, p[2] + v[2] * t1];
   const p2: [number, number, number] = [p1[0] + v2[0] * t2, dno, p1[2] + v2[2] * t2];
   return [
-    { t: b.t, p: p0, v, a: -G, os, kat: kat0, omega: (0.85 * doKonca) / t1 },
-    { t: b.t + t1, p: p1, v: v2, a: -G, os, kat: kat0 + 0.85 * doKonca, omega: (0.15 * doKonca) / t2 },
-    { t: b.t + t1 + t2, p: p2, v: [0, 0, 0], a: 0, os, kat: kat0 + doKonca, omega: 0 },
+    { t, p, v, a: -G, os, kat: 0, omega: (0.85 * kat) / t1 },
+    { t: t + t1, p: p1, v: v2, a: -G, os, kat: 0.85 * kat, omega: (0.15 * kat) / t2 },
+    { t: t + t1 + t2, p: p2, v: [0, 0, 0], a: 0, os, kat, omega: 0 },
   ];
+}
+
+// --- Gdzie kawałki leżą ---
+
+/** Przełom jest nierówny i kawałek wystaje poza swój obrys o tyle, m. Rysunek powiększa go o to samo. */
+export const nierownoscPrzelomu = (h: number, kruszywo: number): number => 0.03 * h + 0.6 * kruszywo;
+
+/** Prostokąt na podłodze: środek, połowy boków i obrót wokół pionu. */
+interface Slad { x: number; z: number; a: number; c: number; cos: number; sin: number; promien: number }
+
+const utworzSlad = (x: number, z: number, { polowaX, polowaZ, obrot }: Lot['lezy'], zapas: number): Slad => {
+  const [a, c] = [polowaX + zapas, polowaZ + zapas];
+  return { x, z, a, c, cos: Math.cos(obrot), sin: Math.sin(obrot), promien: Math.hypot(a, c) };
+};
+
+/** Czy dwa obrócone prostokąty na siebie zachodzą: twierdzenie o osi rozdzielającej. */
+function nachodza(p: Slad, q: Slad): boolean {
+  const [dx, dz] = [q.x - p.x, q.z - p.z];
+  if (dx * dx + dz * dz >= (p.promien + q.promien) ** 2) return false;
+  for (const s of [p, q]) {
+    // Osie obróconego prostokąta. Dodatni obrót wokół pionu prowadzi od +z do +x.
+    for (const [ux, uz] of [[s.cos, -s.sin], [s.sin, s.cos]] as const) {
+      const zasieg = (r: Slad) => r.a * Math.abs(r.cos * ux - r.sin * uz) + r.c * Math.abs(r.sin * ux + r.cos * uz);
+      if (Math.abs(dx * ux + dz * uz) >= zasieg(p) + zasieg(q)) return false;
+    }
+  }
+  return true;
+}
+
+const KROK_SZUKANIA = 0.05;
+const NAJDALEJ = 1.6;
+const KIERUNKOW = 12;
+
+/**
+ * Kawałki nie mogą leżeć w sobie, pod belką ani w podporze. W powietrzu się zderzają i rozpychają, więc każdy spada w najbliższe wolne
+ * miejsce po swojej stronie belki. Zmienia się tylko jego prędkość w poziomie, i tak losowa. Kolejność jest taka, w jakiej spadają.
+ */
+function rozloz(swiat: Swiat, loty: readonly Lot[]): void {
+  const { model: { geometria: g, projekt }, czesci, dt, podloga, los } = swiat;
+  const zapas = nierownoscPrzelomu(g.h * MM, projekt.materialy.kruszywo * MM);
+  const polowaBelki = Math.max(-g.szerokoscCalkowita.od, g.szerokoscCalkowita.do) * MM;
+  const spody = czesci.map((c) => [punktCzesci(c, dt, Infinity, c.odX, 0), punktCzesci(c, dt, Infinity, c.doX, 0)] as const);
+  const podpory = projekt.belka.podpory.map((p) => ({ x: p.x, polowa: Math.max(p.szerokosc / 2, 0.06 * g.h) * MM, sciana: p.rodzaj === 'utwierdzenie' ? (p.x < projekt.belka.dlugosc / 2 ? 1 : -1) : 0 }));
+  const lezace: Slad[] = [];
+
+  const wBelce = (s: Slad, wysokosc: number): boolean => {
+    const [rx, rz] = [s.a * Math.abs(s.cos) + s.c * Math.abs(s.sin), s.a * Math.abs(s.sin) + s.c * Math.abs(s.cos)];
+    if (Math.abs(s.z) - rz >= polowaBelki) return podpory.some((p) => p.sciana !== 0 && (s.x - p.x) * p.sciana < rx);
+    return podpory.some((p) => (p.sciana === 0 ? Math.abs(s.x - p.x) < p.polowa + rx : (s.x - p.x) * p.sciana < rx)) || spody.some(([a, b]) => {
+      const [od, dokad] = [Math.max(s.x - rx, a.x), Math.min(s.x + rx, b.x)];
+      if (od >= dokad) return false;
+      const spod = (x: number) => a.y + ((b.y - a.y) * (x - a.x)) / Math.max(b.x - a.x, 1e-9);
+      return Math.min(spod(od), spod(dokad)) + podloga < wysokosc + zapas;
+    });
+  };
+
+  for (const l of loty.filter((q) => q.duzy).sort((a, b) => a.t + a.t1 - b.t - b.t1)) {
+    const droga = czasDrogi(l);
+    const [x0, z0] = [l.p[0] + l.v[0] * droga, l.p[2] + l.v[2] * droga];
+    const obrot = 2 * Math.PI * los();
+    let wybrany: Slad | null = null;
+    for (let r = 0; r <= NAJDALEJ && !wybrany; r += KROK_SZUKANIA) {
+      for (let k = 0; k < (r === 0 ? 1 : KIERUNKOW) && !wybrany; k++) {
+        const kat = obrot + (2 * Math.PI * k) / KIERUNKOW;
+        const wBok = r * Math.sin(kat);
+        // Nigdy bliżej belki, niż leciał, bo zahaczyłby o nią po drodze.
+        if (wBok * l.bok < -1e-9) continue;
+        const s = utworzSlad(x0 + r * Math.cos(kat), z0 + wBok, l.lezy, zapas);
+        if (!wBelce(s, l.lezy.wysokosc) && !lezace.some((q) => nachodza(q, s))) wybrany = s;
+      }
+    }
+    const s = wybrany ?? utworzSlad(x0, z0, l.lezy, zapas);
+    lezace.push(s);
+    l.v[0] = (s.x - l.p[0]) / droga;
+    l.v[2] = (s.z - l.p[2]) / droga;
+  }
 }
 
 const rozpietosc = (v: readonly number[]) => Math.max(...v) - Math.min(...v);

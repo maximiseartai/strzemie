@@ -18,7 +18,7 @@ export type StanKombinacji = Exclude<IdStanu, 'teraz'>;
 /** Obwiednia nośności: najbardziej niekorzystny skutek osobno w każdej stacji i dla każdej siły. */
 export function obwiedniaSgn(model: Model, przypadki: readonly Przypadek[]): Obwiednia {
   const zestaw = zbudujZestaw(model, przypadki);
-  const reguly = regulyStanu(model.projekt.parametry, zestaw, 'sgn');
+  const reguly = regulyStanu(model, zestaw, 'sgn');
   const [M, V, T] = (['M', 'V', 'T'] as const).map((sila) => zakres(zestaw, reguly, przypadki.map((p) => p.sily[sila])));
   const { bok, N } = przypadki[0]!.sily;
   const wBok = bok && (['M', 'V'] as const).map((sila) => zakres(zestaw, reguly, przypadki.map((p) => p.sily.bok![sila])));
@@ -37,7 +37,7 @@ export interface Zakres {
 /** Najmniejszy i największy moment w każdej stacji po wszystkich układach danego stanu. */
 export function obwiedniaMomentow(model: Model, przypadki: readonly Przypadek[], stan: StanKombinacji): Zakres {
   const zestaw = zbudujZestaw(model, przypadki);
-  return zakres(zestaw, regulyStanu(model.projekt.parametry, zestaw, stan), przypadki.map((p) => p.sily.M));
+  return zakres(zestaw, regulyStanu(model, zestaw, stan), przypadki.map((p) => p.sily.M));
 }
 
 /** Szukanie najgorszych układów jednego stanu, gdy skutków jest wiele, np. moment w każdym z kilkunastu kierunków. */
@@ -53,7 +53,7 @@ export interface Wyszukiwarka {
 
 export function wyszukiwarka(model: Model, przypadki: readonly Przypadek[], stan: StanKombinacji): Wyszukiwarka {
   const zestaw = zbudujZestaw(model, przypadki);
-  const reguly = regulyStanu(model.projekt.parametry, zestaw, stan);
+  const reguly = regulyStanu(model, zestaw, stan);
   const policzone = reguly.map((r) => wLiczbach(zestaw, r));
   const { jednostki } = zestaw;
   const wMiejscu = new Float64Array(jednostki.length);
@@ -92,7 +92,7 @@ export function wyszukiwarka(model: Model, przypadki: readonly Przypadek[], stan
 /** Obwiednie reakcji z tych samych reguł co obwiednie sił. */
 export function obwiedniaReakcji(model: Model, przypadki: readonly Przypadek[], stan: StanKombinacji): ZakresReakcji[] {
   const zestaw = zbudujZestaw(model, przypadki);
-  return zakresReakcji(zestaw, regulyStanu(model.projekt.parametry, zestaw, stan), przypadki);
+  return zakresReakcji(zestaw, regulyStanu(model, zestaw, stan), przypadki);
 }
 
 /** Równowaga położenia (EQU): 1,1 dla ciężaru, który unosi, 0,9 dla tego, który dociska. EN 1990, tablica A1.2(A). */
@@ -138,8 +138,7 @@ export interface Odrywanie {
  */
 export function odrywanie(model: Model, przypadki: readonly Przypadek[], podpora: number, rownowaga: boolean): Odrywanie {
   const zestaw = zbudujZestaw(model, przypadki);
-  const { parametry } = model.projekt;
-  const reguly = rownowaga ? [regulaRownowagi(parametry)] : regulyStanu(parametry, zestaw, 'sgn');
+  const reguly = rownowaga ? [regulaRownowagi(model.projekt.parametry)] : regulyStanu(model, zestaw, 'sgn');
   const { mnozniki } = najgorszyUklad(zestaw, reguly, przypadki.map((p) => -p.reakcje[podpora]!.R));
   let unosi = 0;
   let dociska = 0;
@@ -159,7 +158,7 @@ export function najgorszyUkladStanu(
   model: Model, przypadki: readonly Przypadek[], stan: StanKombinacji, skutki: ArrayLike<number>,
 ): { skutek: number; mnozniki: Float64Array } {
   const zestaw = zbudujZestaw(model, przypadki);
-  return najgorszyUklad(zestaw, regulyStanu(model.projekt.parametry, zestaw, stan), skutki);
+  return najgorszyUklad(zestaw, regulyStanu(model, zestaw, stan), skutki);
 }
 
 /**
@@ -172,7 +171,7 @@ export function wspolczynnikiStanu(model: Model, przypadki: readonly Przypadek[]
   if (stan === 'teraz') return Float64Array.from(przypadki, (p) => (p.polozenie === null && p.zwrot !== -1 ? 1 : 0));
 
   const zestaw = zbudujZestaw(model, przypadki);
-  const reguly = regulyStanu(model.projekt.parametry, zestaw, stan);
+  const reguly = regulyStanu(model, zestaw, stan);
   if (przypadki[0]!.sily.bok) return ukladWypadkowego(zestaw, reguly, przypadki);
   const { min, max } = zakres(zestaw, reguly, przypadki.map((p) => p.sily.M));
   let miarodajna = { M: -Infinity, i: 0, znak: 1 };
@@ -261,7 +260,13 @@ interface Regula {
   wyjatkowe: boolean;
 }
 
-function regulySgn(p: Parametry, zestaw: Zestaw): Regula[] {
+function regulySgn({ projekt: { parametry: p }, sytuacja }: Model, zestaw: Zestaw): Regula[] {
+  // 6.11b. Norma daje jej mniejsze współczynniki materiałów, więc `sgn/sytuacje.ts` liczy ją osobno.
+  const wyjatkowa: Regula = {
+    staleNiekorzystne: 1, staleKorzystne: 1, osiadanieKorzystne: 0,
+    wiodace: ({ psi1 }) => psi1, towarzyszace: ({ psi2 }) => psi2, wyjatkowe: true,
+  };
+  if (sytuacja === 'wyjatkowa') return [wyjatkowa];
   const podstawowa = { staleNiekorzystne: p.gammaGsup, staleKorzystne: p.gammaGinf, osiadanieKorzystne: 0, wyjatkowe: false };
   const towarzyszace = ({ psi0 }: Psi) => p.gammaQ * psi0;
   const reguly: Regula[] = p.kombinacja === '6.10'
@@ -270,18 +275,12 @@ function regulySgn(p: Parametry, zestaw: Zestaw): Regula[] {
         { ...podstawowa, wiodace: towarzyszace, towarzyszace },
         { ...podstawowa, staleNiekorzystne: p.ksi * p.gammaGsup, wiodace: () => p.gammaQ, towarzyszace },
       ];
-  // 6.11b. Nośności liczymy ze zwykłymi współczynnikami materiałowymi, co jest po bezpiecznej stronie.
-  if (zestaw.jednostki.some((j) => j.rola === 'wyjatkowe')) {
-    reguly.push({
-      staleNiekorzystne: 1, staleKorzystne: 1, osiadanieKorzystne: 0,
-      wiodace: ({ psi1 }) => psi1, towarzyszace: ({ psi2 }) => psi2, wyjatkowe: true,
-    });
-  }
+  if (sytuacja !== 'trwala' && zestaw.jednostki.some((j) => j.rola === 'wyjatkowe')) reguly.push(wyjatkowa);
   return reguly;
 }
 
-function regulyStanu(p: Parametry, zestaw: Zestaw, stan: StanKombinacji): Regula[] {
-  return stan === 'sgn' ? regulySgn(p, zestaw) : [REGULY_SGU[stan]];
+function regulyStanu(model: Model, zestaw: Zestaw, stan: StanKombinacji): Regula[] {
+  return stan === 'sgn' ? regulySgn(model, zestaw) : [REGULY_SGU[stan]];
 }
 
 /** 6.10 z zestawem A. Osiadanie, które dociska podporę, pomijamy tak jak w nośności. */

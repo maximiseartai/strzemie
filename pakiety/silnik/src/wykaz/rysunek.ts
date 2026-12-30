@@ -4,6 +4,7 @@
  */
 import { analizuj } from '../analizuj.ts';
 import type { Model, Sekcja } from '../model.ts';
+import type { Geometria } from '../przekroj/geometria.ts';
 import type { GrupaPretow, Podpora, Projekt } from '../schemat.ts';
 import { pl } from '../sgn/wspolne.ts';
 import type { WynikAnalizy } from '../wyniki.ts';
@@ -73,8 +74,8 @@ function wymiar(x1: number, x2: number, y: number, tresc = pl(x2 - x1)): Element
   ];
 }
 
-const opisMaterialow = ({ materialy: m, zbrojenie }: Projekt): string =>
-  `Beton ${m.beton}, pręty ${m.stalPodluzna}, strzemiona ${m.stalStrzemion}, otulina ${pl(zbrojenie.otulina)} mm. Wymiary w mm.`;
+const opisMaterialow = ({ materialy: m, zbrojenie, przekroj }: Projekt): string =>
+  `Beton ${m.beton}, pręty ${m.stalPodluzna}, strzemiona ${m.stalStrzemion}, otulina ${pl(zbrojenie.otulina)} mm. Wymiary w mm.${przekroj.ksztalt === 'katowy' ? ' Przekroje widziane od prawego końca belki.' : ''}`;
 
 export const opisPozycji = (p: Pozycja): string => `${p.nr}  ${p.liczba}ø${pl(p.srednica)}  L=${p.dlugosc}`;
 
@@ -232,9 +233,16 @@ function roznePrzekroje({ sekcje }: Model): Przekroj[] {
 
 const szerokosc = ({ geometria: { szerokoscCalkowita: { od, do: dokad } } }: Model): number => dokad - od;
 
+/**
+ * Miejsce punktu na rysunku przekroju, mm od lewego brzegu. Dodatnie z jest po lewej, bo tak widać cięcie belki, gdy patrzy się na nie
+ * od prawego końca, i tak samo rysuje je panel przekroju. Różnicę widać tylko w przekroju kątowym, a odbity poszedłby źle na budowę.
+ */
+export const odLewejNaPrzekroju = ({ szerokoscCalkowita }: Pick<Geometria, 'szerokoscCalkowita'>, z: number): number => szerokoscCalkowita.do - z;
+
 function przekroj(model: Model, wykaz: Wykaz, { nazwa, sekcja, x }: Przekroj, wX: number): ElementRysunku[] {
-  const { geometria: { h, obrys, otwor, szerokoscCalkowita }, projekt: { zbrojenie } } = model;
-  const naRysunek = ({ y, z }: { y: number; z: number }): Punkt2 => [wX + z - szerokoscCalkowita.od, y];
+  const { geometria, projekt: { zbrojenie } } = model;
+  const { h, obrys, otwor } = geometria;
+  const naRysunek = ({ y, z }: { y: number; z: number }): Punkt2 => [wX + odLewejNaPrzekroju(geometria, z), y];
   const strefa = sekcja.strzemiona?.indeksStrefy;
   const opisy = zbrojenie.prety.flatMap((g, i) => {
     const wSekcji = sekcja.prety.filter((p) => p.indeksGrupy === i);

@@ -67,14 +67,15 @@ export function krzywaMK(model: Model, sekcja: Sekcja, strona: Strona, materialy
     return punkt({ ...p, M }, p.kappa);
   });
   const galaz = galazZarysowana(o);
-  const srednia = (kappa: number) => (galaz.find((p) => p.kappa === kappa)?.srednia ?? NaN) * 1000;
+  // Słabo zbrojony przekrój pęka przy momencie, który dla samych prętów jest już za duży, więc płyną od razu w chwili pęknięcia.
+  const plynie = o.plyniecie && (galaz.find((p) => p.kappa >= o.plyniecie!.kappa) ?? null);
   return {
     punkty: [...fazaPierwsza, ...galaz.map((p) => punkt(p, p.srednia))],
     Mcr: o.Mcr / 1e6,
-    My: o.plyniecie && o.plyniecie.M / 1e6,
+    My: plynie && (plynie.kappa === o.plyniecie!.kappa ? o.plyniecie!.M : plynie.M) / 1e6,
     Mu: o.Mu / 1e6,
-    krzywiznaY: o.plyniecie && srednia(o.plyniecie.kappa),
-    krzywiznaU: o.granica ? srednia(o.granica.koniec.kappa) : fazaPierwsza[2]!.krzywizna,
+    krzywiznaY: plynie && plynie.srednia * 1000,
+    krzywiznaU: galaz.length > 0 ? galaz.at(-1)!.srednia * 1000 : fazaPierwsza[2]!.krzywizna,
     postac: o.granica?.przyczyna === 'beton' ? 'zmiazdzenie' : 'zerwaniePreta',
     krucha: o.Mu < o.Mcr,
   };

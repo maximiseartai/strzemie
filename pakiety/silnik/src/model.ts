@@ -3,12 +3,12 @@
  * Siatka stacji, przekroje o stałym zbrojeniu i własności materiałów mają tu jednego właściciela.
  */
 import { DOMYSLNE } from './domyslne.ts';
-import { betonKlasy, betonWWieku, betonZBadan, stalGatunku, type Beton, type Stal } from './materialy.ts';
+import { betonKlasy, betonWWieku, betonZBadan, betonZKruszywem, stalGatunku, type Beton, type Stal } from './materialy.ts';
 import { geometriaPrzekroju, type Geometria } from './przekroj/geometria.ts';
 import { przestrzenBelki, type Przestrzen } from './przekroj/kierunek.ts';
 import { poleKola, rozmiescPrety, type PretWPrzekroju } from './przekroj/prety.ts';
 import type { Projekt } from './schemat.ts';
-import type { Tablica } from './wyniki.ts';
+import type { Sytuacja, Tablica } from './wyniki.ts';
 
 export interface StrzemionaSekcji {
   indeksStrefy: number;
@@ -54,6 +54,8 @@ export interface Model {
   sekcjaStacji: Uint16Array;
   /** Co belka przenosi oprócz zginania w pionie. null = nic, więc idzie zwykłą drogą. */
   przestrzen: Przestrzen | null;
+  /** Z której sytuacji obliczeniowej brać kombinacje nośności. Brak = ze wszystkich naraz. Ustawia to `wSytuacji` razem ze współczynnikami materiałów. */
+  sytuacja?: Sytuacja;
 }
 
 const LICZBA_ODCINKOW = 160;
@@ -74,8 +76,8 @@ export interface Uproszczenia {
 
 export function zbudujModel(projekt: Projekt, { pelzanieLiniowe = false, betonPo28Dniach = false }: Uproszczenia = {}): Model {
   const L = projekt.belka.dlugosc;
-  const { beton: klasa, betonZBadan: zBadan, cement = DOMYSLNE.cement } = projekt.materialy;
-  const beton28 = zBadan ? betonZBadan(zBadan) : betonKlasy(klasa);
+  const { beton: klasa, betonZBadan: zBadan, cement = DOMYSLNE.cement, rodzajKruszywa = DOMYSLNE.rodzajKruszywa } = projekt.materialy;
+  const beton28 = betonZKruszywem(zBadan ? betonZBadan(zBadan) : betonKlasy(klasa), rodzajKruszywa);
   const geometria = geometriaPrzekroju(projekt.przekroj);
   const prety = rozmiescPrety(projekt, geometria);
   const sekcje = podzielNaSekcje(projekt, geometria, prety, L);

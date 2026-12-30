@@ -8,6 +8,8 @@ import { limitCzasu } from './szybkosc.ts';
 
 const przekroczone = (p: Projekt): string[] => policz(p).analiza.sprawdzenia.filter((s) => s.status === 'przekroczone').map((s) => s.id);
 const przyklad = (id: string): Projekt => PRZYKLADY.find((p) => p.id === id)!.projekt;
+/** Z zapowiedzianymi ściankami, bo o niepodanych program tylko pyta. */
+const zeSciankami = (p: Projekt): Projekt => ({ ...p, belka: { ...p.belka, przyrostGraniczny: 500 } });
 
 /** To, co obiecuje każda propozycja. */
 function sprawdzObietnice(projekt: Projekt, d: Dobor, opis = ''): void {
@@ -34,6 +36,17 @@ function sprawdzObietnice(projekt: Projekt, d: Dobor, opis = ''): void {
 describe('dobór zbrojenia', () => {
   it('belka, która wszystko spełnia, nie dostaje propozycji', () => {
     expect(dobierzZbrojenie(nowyProjekt())).toEqual({ przekroczone: [], propozycje: [] });
+  });
+
+  it('nie wzmacnia belki dla ścianek, których nikt nie zapowiedział, a dla podanych tak', () => {
+    const belka = (przyrostGraniczny?: number) => swobodna(8.5, [liniowe('g', 'G', 10, 0, 8.5), liniowe('q', 'A', 8, 0, 8.5)], (p) => {
+      if (przyrostGraniczny !== undefined) p.belka.przyrostGraniczny = przyrostGraniczny;
+    });
+    expect(dobierzZbrojenie(belka()).przekroczone.map((q) => q.id)).not.toContain('sgu-przyrost-1');
+    const d = dobierzZbrojenie(belka(500));
+    expect(d.przekroczone.map((q) => q.id)).toContain('sgu-przyrost-1');
+    expect(d.propozycje.length).toBeGreaterThan(0);
+    for (const q of d.propozycje) expect(q.pozostale.map((r) => r.id)).not.toContain('sgu-przyrost-1');
   });
 
   it('nie zmienia podanego projektu', () => {
@@ -85,7 +98,7 @@ describe('dobór zbrojenia', () => {
   });
 
   it('zbyt duże ugięcie: jedna z propozycji podnosi belkę i mówi, ile betonu dojdzie', () => {
-    const p = przyklad('B1');
+    const p = zeSciankami(przyklad('B1'));
     const d = dobierzZbrojenie(p);
     sprawdzObietnice(p, d);
     const wyzsza = d.propozycje.find((q) => q.zmiany.some((z) => z.rodzaj === 'wysokosc'))!;
@@ -95,7 +108,7 @@ describe('dobór zbrojenia', () => {
   });
 
   it('kilka warunków naraz: otulina, beton, strzemiona i ugięcie w starym projekcie', () => {
-    const p = przyklad('B8');
+    const p = zeSciankami(przyklad('B8'));
     const d = dobierzZbrojenie(p);
     sprawdzObietnice(p, d);
     expect(d.propozycje[0]!.pozostale).toEqual([]);

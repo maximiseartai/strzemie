@@ -10,6 +10,8 @@ export interface PretWPrzekroju {
   z: number;
   srednica: number;
   As: number;
+  /** Otulina i warstwy nie zostawiają mu miejsca, więc stoi przy krawędzi, a nie tam, gdzie powinien. */
+  nieMiesciSie?: true;
 }
 
 export const poleKola = (srednica: number): number => Math.PI * srednica ** 2 / 4;
@@ -30,6 +32,7 @@ const zachodza = (a: GrupaPretow, b: GrupaPretow): boolean => a.odX < b.doX && b
  * Położenia prętów wszystkich grup. Pręt ma jedno miejsce w przekroju na całej swojej długości,
  * więc grupy leżące w tej samej warstwie i zachodzące na siebie wzdłuż belki dostają rozłączne miejsca,
  * a grupy rozłączne (np. górą nad dwiema podporami) mogą zająć te same.
+ * Pręt, który wypadłby poza beton, zostaje przy krawędzi. Bez tego ramię sił byłoby ujemne, a każda nośność bez sensu.
  */
 export function rozmiescPrety(projekt: Projekt, geometria: Geometria = geometriaPrzekroju(projekt.przekroj)): PretWPrzekroju[][] {
   const { prety, otulina } = projekt.zbrojenie;
@@ -47,13 +50,13 @@ export function rozmiescPrety(projekt: Projekt, geometria: Geometria = geometria
       if (warstwa > 1) zasiegWarstw[strona] += odstep;
       const wysokosc = (srednica: number) => {
         const odSkraju = zasiegWarstw[strona] + srednica / 2;
-        return strona === 'dol' ? odSkraju : h - odSkraju;
+        return wBetonie(strona === 'dol' ? odSkraju : h - odSkraju, srednica, h);
       };
 
       const wZasiegu = (zasieg: 'srodnik' | 'polka') => indeksy.filter((i) => zasiegGrupy(prety[i]!) === zasieg);
       const wSrodniku = wZasiegu('srodnik');
       const wPolce = wZasiegu('polka');
-      const zakresy = (zasieg: 'srodnik' | 'polka') => zakresyZ(geometria, wysokosc(fiMax), zasieg, odKrawedzi + fiMax / 2);
+      const zakresy = (zasieg: 'srodnik' | 'polka') => zakresyZ(geometria, wysokosc(fiMax).y, zasieg, odKrawedzi + fiMax / 2);
       const obok = wSrodniku.length > 0 && wPolce.length > 0;
       const miejscaWPolce = obok ? pozaSrodnikiem(zakresy('polka'), zakresy('srodnik'), fiMax + odstep) : zakresy('polka');
 
@@ -64,7 +67,7 @@ export function rozmiescPrety(projekt: Projekt, geometria: Geometria = geometria
         grupa.forEach((i, k) => {
           const { srednica } = prety[i]!;
           wynik[i] = miejsca[k]!.map((m, nr) => ({
-            indeksGrupy: i, nr, y: wysokosc(srednica), z: z[m]!, srednica, As: poleKola(srednica),
+            indeksGrupy: i, nr, z: z[m]!, srednica, As: poleKola(srednica), ...wysokosc(srednica),
           }));
         });
       }
@@ -78,12 +81,18 @@ export function rozmiescPrety(projekt: Projekt, geometria: Geometria = geometria
     if (g.polozenie !== 'bok') return;
     const naScianie = Math.ceil(g.liczba / 2);
     wynik[i] = Array.from({ length: g.liczba }, (_, nr) => {
-      const y = yDol + ((yGora - yDol) * (Math.floor(nr / 2) + 1)) / (naScianie + 1);
-      const lico = (s: (typeof srodniki)[number]) => zakresSrodnika(s, h, y, odKrawedzi + g.srednica / 2);
-      return { indeksGrupy: i, nr, y, z: nr % 2 === 0 ? lico(srodniki[0]!).od : lico(srodniki.at(-1)!).do, srednica: g.srednica, As: poleKola(g.srednica) };
+      const wysokosc = wBetonie(yDol + ((yGora - yDol) * (Math.floor(nr / 2) + 1)) / (naScianie + 1), g.srednica, h);
+      const lico = (s: (typeof srodniki)[number]) => zakresSrodnika(s, h, wysokosc.y, odKrawedzi + g.srednica / 2);
+      return { indeksGrupy: i, nr, ...wysokosc, z: nr % 2 === 0 ? lico(srodniki[0]!).od : lico(srodniki.at(-1)!).do, srednica: g.srednica, As: poleKola(g.srednica) };
     });
   });
   return wynik;
+}
+
+/** Wysokość osi pręta, który ma cały zostać w przekroju. */
+function wBetonie(y: number, srednica: number, h: number): Pick<PretWPrzekroju, 'y' | 'nieMiesciSie'> {
+  const r = Math.min(srednica, h) / 2;
+  return y >= r && y <= h - r ? { y } : { y: Math.min(Math.max(y, r), h - r), nieMiesciSie: true };
 }
 
 /** Zostawia części odcinków oddalone od prętów środnika. Gdy nic nie zostaje, oddaje całe odcinki, a zbyt mały odstęp wykryje sprawdzenie 8.2. */

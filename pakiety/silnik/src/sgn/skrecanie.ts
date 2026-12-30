@@ -262,9 +262,10 @@ export function podzialPretow(model: Model, sekcja: Sekcja, strona: Strona, sily
   const { Ak, uk } = przekrojZastepczy(model, sekcja);
   const fy = fyd(model, slad);
   const calkowite = polePasa(model, sekcja, strona);
-  const naZginanie = (M: number) => (M > 0 && MRd > 0 ? (calkowite * M) / MRd : 0);
+  const naZginanie = (M: number) => (M > 0 && MRd > 0 && calkowite > 0 ? (calkowite * M) / MRd : 0);
   const zginanie = naZginanie(MEd);
-  const scinanie = naZginanie(MPrzesuniety) - zginanie;
+  // Przy nieskończonym wytężeniu pręty zajmuje już samo zginanie.
+  const scinanie = zginanie === Infinity ? 0 : naZginanie(MPrzesuniety) - zginanie;
   const odSkrecania = Ak === 0 ? 0 : (TEd * 1e6 * uk * cotTheta) / (4 * Ak);
   const docisk = MPrzesuniety < 0 && zSciskania > 0 ? (-MPrzesuniety * 1e6) / zSciskania : 0;
   const skrecanie = Math.max(0, odSkrecania - docisk) / fy;

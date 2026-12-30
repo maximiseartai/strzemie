@@ -18,6 +18,8 @@ export interface Cialo {
   J: number;
   /** To samo dla samego betonu, gdy obciążenie już spadło. */
   beton: { cx: number; cy: number; J: number };
+  /** To samo, gdy ciężar po uderzeniu osiadł w zagłębieniu między częściami. Wysokość środka masy się nie zmienia. */
+  osiadle: { cx: number; J: number };
   /** Bezwładność obrotu wokół osi belki i czy podpora ten obrót blokuje. */
   Jx: number;
   blokuje: boolean;
@@ -69,7 +71,7 @@ export function utworzCialo(model: Model, lewe: Pekniecie | undefined, prawe: Pe
   const nieruchome = (!lewe && sciany.scianaL) || (!prawe && sciany.scianaP)
     || naPodporach.some((p) => p.rodzaj === 'utwierdzenie' && p.x > odX + 1e-6 && p.x < doX - 1e-6);
   return {
-    odX, doX, nieruchome, masa: m, masaObciazenia: 0, cx, cy, J: J0 - m * (cx * cx + cy * cy), beton: { cx, cy, J: J0 - m * (cx * cx + cy * cy) }, Jx: m * promienBezwladnosci2(geometria),
+    odX, doX, nieruchome, masa: m, masaObciazenia: 0, cx, cy, J: J0 - m * (cx * cx + cy * cy), beton: { cx, cy, J: J0 - m * (cx * cx + cy * cy) }, osiadle: { cx, J: J0 - m * (cx * cx + cy * cy) }, Jx: m * promienBezwladnosci2(geometria),
     blokuje: nieruchome || naPodporach.some((p) => p.blokujeSkrecanie && Math.abs(p.x - odX) + Math.abs(p.x - doX) > 1e-6 && (p.x > odX + 1e-6 || !lewe) && (p.x < doX - 1e-6 || !prawe)),
     naroza, spod: [lewe?.odspojenieDo != null && lewe.strona === 'dol' ? lewe.odX : od(1e-6), prawe?.odspojenieDo != null && prawe.strona === 'dol' ? prawe.odX : do_(1e-6)],
     sily: [], start: { dx: 0, dy: 0, obrot: 0 }, moment: 0, skret: 0,
@@ -95,6 +97,8 @@ export interface Ladunek {
 }
 
 const LICZBA_LADUNKOW = 120;
+/** Ciężar opiera się o podkładkę albo o własny spód. Połowa jego szerokości względem wysokości belki: słup 300 mm na belce 600 mm. */
+const POLOWA_CIEZARU = 0.25;
 
 function ladunki(model: Model): Ladunek[] {
   return model.projekt.obciazenia.flatMap((o): Ladunek[] => {
@@ -150,7 +154,8 @@ export function rozlozObciazenia(model: Model, ciala: Cialo[], pekniecia: readon
   const h = model.geometria.h * MM;
   const silownik = opcje.obciazenie === 'silownik';
   const suw = opcje.suwSilownika ?? SUW_SILOWNIKA;
-  const naCiele = ciala.map(() => ({ m: 0, Sx: 0, Jo: 0, Jx: 0 }));
+  const naCiele = ciala.map(() => ({ m: 0, Sx: 0, Jo: 0, Jx: 0, osiadle: 0, osiadleJ: 0 }));
+  const odRysy = POLOWA_CIEZARU * h;
   for (const { x, P, dl, e } of ladunki(model)) {
     const F = P * mnoznik;
     for (const { cialo, czesc } of podzialLadunku(model, pekniecia, ciala, x)) {
@@ -162,6 +167,11 @@ export function rozlozObciazenia(model: Model, ciala: Cialo[], pekniecia: readon
         n.m += m;
         n.Sx += m * x;
         n.Jo += m * (x * x + dl ** 2 / 12);
+        const doPrawej = cialo > 0 ? Math.min(c.odX + odRysy, (c.odX + c.doX) / 2) : -Infinity;
+        const doLewej = cialo < ciala.length - 1 ? Math.max(c.doX - odRysy, (c.odX + c.doX) / 2) : Infinity;
+        const xo = Math.min(Math.max(x, doPrawej), doLewej);
+        n.osiadle += m * xo;
+        n.osiadleJ += m * (xo * xo + dl ** 2 / 12);
         n.Jx += m * (e * e + (h / 2) ** 2);
       } else c.sily.push({ x, y: h, P: F * czesc, suw: silownik ? suw : Infinity });
     }
@@ -172,16 +182,20 @@ export function rozlozObciazenia(model: Model, ciala: Cialo[], pekniecia: readon
       ciala[cialo]!.skret += T * mnoznik * czesc;
       naCiele[cialo]!.Jx += (Math.abs(T) * mnoznik * czesc * RAMIE_MOMENTU) / G;
       naCiele[cialo]!.Jo += (Math.abs(M) * mnoznik * czesc * RAMIE_MOMENTU) / G;
+      naCiele[cialo]!.osiadleJ += (Math.abs(M) * mnoznik * czesc * RAMIE_MOMENTU) / G;
     }
   }
   ciala.forEach((c, i) => {
-    const { m, Sx, Jo, Jx } = naCiele[i]!;
-    const [m0, cx0, cy0] = [c.masa, c.cx, c.cy];
+    const { m, Sx, Jo, Jx, osiadle, osiadleJ } = naCiele[i]!;
+    const [m0, cx0, cy0, J0] = [c.masa, c.cx, c.cy, c.J];
     const razem = m0 + m;
     c.masaObciazenia = m;
     c.cx = (m0 * cx0 + Sx) / razem;
     c.cy = (m0 * cy0 + m * h) / razem;
-    c.J += m0 * (cx0 ** 2 + cy0 ** 2) + Jo + m * h * h - razem * (c.cx ** 2 + c.cy ** 2);
+    const wzgledem = (cx: number, odCiezaru: number) => J0 + m0 * (cx0 ** 2 + cy0 ** 2) + odCiezaru + m * h * h - razem * (cx ** 2 + c.cy ** 2);
+    c.J = wzgledem(c.cx, Jo);
+    const cx = (m0 * cx0 + osiadle) / razem;
+    c.osiadle = { cx, J: wzgledem(cx, osiadleJ) };
     c.Jx += Jx;
   });
 }

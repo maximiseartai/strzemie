@@ -20,6 +20,12 @@ export const tex = (v: number, miejsca = 1): string => v.toFixed(miejsca).replac
 /** Liczba w zwykłym zdaniu. */
 export const pl = (v: number, miejsca = 0): string => v.toFixed(miejsca).replace('.', ',');
 
+/** Ilość, której brakuje albo którą trzeba dodać. W górę, żeby zaokrąglona rada nie była za mała ani zerowa. */
+export const wGore = (v: number, miejsca = 0): string => {
+  const krok = 10 ** miejsca;
+  return pl((v > 0 ? Math.max(1, Math.ceil(v * krok - 1e-6)) : 0) / krok, miejsca);
+};
+
 /** Czy ślad jest prowadzony i nie ma w nim jeszcze tej wielkości. Wytrzymałości potrzebuje kilka funkcji, a krok ma być jeden. */
 const brakuje = (slad: Krok[] | undefined, symbol: string): slad is Krok[] =>
   slad !== undefined && !slad.some((k) => k.symbol === symbol);

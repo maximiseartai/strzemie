@@ -248,7 +248,7 @@ export function przygotujZginanie(model: Model, obwiednia: Obwiednia, przypadki:
           const odObciazen = { N: N0, M, Mbok };
           const skutek = zDodatkami(odObciazen, i);
           const u = zginanie.wytezenie(i, skutek);
-          if (u > najU) [najU, naj] = [u, { skutek, odObciazen, stacja: j, mnozniki, stan: null, opis: null }];
+          if (!naj || u > najU) [najU, naj] = [u, { skutek, odObciazen, stacja: j, mnozniki, stan: null, opis: null }];
         }
       }
       const { skutek } = naj!;

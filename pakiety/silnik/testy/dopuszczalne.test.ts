@@ -19,6 +19,24 @@ function uniesie(o: OdpowiedzObciazenia): Uniesie {
   return o;
 }
 
+describe('ścianki', () => {
+  const belka = (przyrostGraniczny?: number) => swobodna(8, [liniowe('g', 'G', 10, 0, 8)], (p) => {
+    p.zbrojenie.strzemiona[0]!.rozstaw = 100;
+    if (przyrostGraniczny !== undefined) p.belka.przyrostGraniczny = przyrostGraniczny;
+  });
+  const pytanie = naBelce('nosnoscIUzytkowalnosc');
+
+  it('podane ograniczają obciążenie, a przyjęte są tylko zastrzeżeniem', () => {
+    const podane = uniesie(ileUniesie(belka(500), pytanie));
+    expect(podane.decyduje.sprawdzenie.id).toBe('sgu-przyrost-1');
+    const przyjete = uniesie(ileUniesie(belka(), pytanie));
+    expect(przyjete.wartosc).toBeGreaterThan(podane.wartosc);
+    expect(przyjete.decyduje.sprawdzenie.id).not.toBe('sgu-przyrost-1');
+    expect(przyjete.zastrzezenia.find((s) => s.id === 'sgu-przyrost-1')?.opis).toMatch(/^Jeśli staną/);
+    expect(policz(zObciazeniem(belka(), przyjete.obciazenie)).analiza.sprawdzenia.filter((s) => s.grupa !== 'konstrukcja' && s.status === 'przekroczone')).toEqual([]);
+  });
+});
+
 describe('belka swobodnie podparta, wzór zamknięty', () => {
   // Same pręty dolne 4 fi 20 w 300 × 500: d = 500 − 25 − 8 − 10 = 457 mm, wykres paraboliczno-prostokątny.
   const As = 400 * Math.PI;

@@ -131,6 +131,7 @@ export function nosnoscProby(model: Model, { materialy }: OpcjeProby): WynikNosn
   return { ok: true, mnoznik: przed, postac: rodzaj, zniszczenie: ksztalt };
 }
 
+const ZA_KROTKA = 'Element jest krótszy niż wysoki, więc nie pęka jak belka i próba go nie opisuje.';
 const TYLKO_W_PIONIE = 'Próba do zniszczenia liczy na razie tylko obciążenie w pionie, a na tę belkę działa też siła w bok albo wzdłuż. Bez niej wynik byłby zawyżony, więc go nie pokazujemy.';
 const KATOWNIK_BEZ_PODPARCIA = 'Próba zakłada, że belka kątowa wygina się tylko w pionie. Bez stropu z boku wygnie się też w bok i zniszczy wcześniej, niż tu widać.';
 
@@ -138,11 +139,18 @@ const KATOWNIK_BEZ_PODPARCIA = 'Próba zakłada, że belka kątowa wygina się t
 const samKatownik = ({ przestrzen, projekt }: Model): boolean =>
   przestrzen !== null && projekt.przekroj.ksztalt === 'katowy' && przestrzenBelki({ ...projekt, przekroj: { ...projekt.przekroj, usztywniony: true } }) === null;
 
+/** Rozpiętość najdłuższego przęsła albo podwójny wysięg wspornika, m. */
+function najdluzszaCzesc(model: Model): number {
+  const podzial = podzialZginania(model);
+  return podzial.ok ? Math.max(...podzial.wartosc.odcinki.map((o) => (o.rodzaj === 'przeslo' ? 1 : 2) * o.dlugosc)) : 0;
+}
+
 function doprowadzDoZniszczenia(pelny: Model, materialy: Materialy): { ok: true; belka: Obciazona } | { ok: false; powod: string } {
   if (pelny.przestrzen && !samKatownik(pelny)) return { ok: false, powod: TYLKO_W_PIONIE };
   const model: Model = pelny.przestrzen ? { ...pelny, przestrzen: null } : pelny;
   const przypadki = przypadkiPodstawowe(model);
   if (!przypadki.ok) return { ok: false, powod: przypadki.blad.opis };
+  if (najdluzszaCzesc(model) * 1000 < model.geometria.h) return { ok: false, powod: ZA_KROTKA };
 
   const polozone = wspolczynnikiStanu(model, przypadki.wartosc, 'teraz');
   const odPoczatku = przypadki.wartosc.map((p) => p.idObciazenia === ID_CIEZARU_WLASNEGO || p.idObciazenia === ID_OSIADANIA);

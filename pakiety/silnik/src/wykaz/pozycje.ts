@@ -142,6 +142,8 @@ function kawalkiGrupy(model: Model, analiza: Analiza, g: GrupaPretow, indeksGrup
   const kierunek = g.polozenie === 'gora' ? -1 : 1;
   const odcinki = podzielNaHandlowe(model, analiza, g, indeksGrupy, poczatek, koniec, uwagi);
   return odcinki.flatMap(([odX, doX], k) => {
+    // Pręta krótszego niż centymetr nikt nie utnie. Zostaje taki po błędzie w położeniu końców.
+    if (wDol10((doX - odX) * 1000) <= 0) return [];
     const [ramieOd, ramieDo] = [k === 0 ? poczatek.ramie : 0, k === odcinki.length - 1 ? koniec.ramie : 0];
     const ksztalt = pretZRamionami(wDol10((doX - odX) * 1000), [ramieOd, ramieDo], g.srednica);
     return model.prety[indeksGrupy]!.map(({ y, z }) =>

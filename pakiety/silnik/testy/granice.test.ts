@@ -18,7 +18,8 @@ describe('stare projekty', () => {
     const jawny: Projekt = {
       ...stary,
       belka: {
-        ...stary.belka, stezonaZBoku: false, strzalkaOdwrotna: 0, przyrostGraniczny: 500,
+        // Bez `przyrostGraniczny`: brak tego pola to pytanie o ścianki, a nie wartość 500.
+        ...stary.belka, stezonaZBoku: false, strzalkaOdwrotna: 0,
         podpory: stary.belka.podpory.map((p) => ({ ...p, kotwa: 0, zakotwienie: p.szerokosc - stary.zbrojenie.otulina })),
       },
       materialy: { ...stary.materialy, cement: 'N' },
@@ -308,7 +309,7 @@ describe('dziwne dane', () => {
   });
 
   it('belka wielokrotnie przeciążona dalej ma skończone ugięcie, a wynik nie jest zielony', () => {
-    const p = belkaNaPodporach([0, 6, 12], 12, g(200, 12), (q) => { q.zbrojenie.prety = [q.zbrojenie.prety[0]!]; });
+    const p = belkaNaPodporach([0, 6, 12], 12, g(200, 12), (q) => { q.zbrojenie.prety = [q.zbrojenie.prety[0]!]; q.belka.przyrostGraniczny = 500; });
     for (const id of ['sgu-ugiecie-1', 'sgu-przyrost-1']) {
       expect(Number.isFinite(sprawdz(p, id).wartosc), id).toBe(true);
       expect(sprawdz(p, id).status, id).toBe('przekroczone');

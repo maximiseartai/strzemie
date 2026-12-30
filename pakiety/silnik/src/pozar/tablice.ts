@@ -4,7 +4,7 @@
  * ścinania, skręcania, zakotwienia ani odpryskiwania, 5.1(3) i (4).
  */
 import type { Krok } from '../wyniki.ts';
-import { pl, tex } from '../sgn/wspolne.ts';
+import { pl, tex, wGore } from '../sgn/wspolne.ts';
 import { temperaturaKrytyczna } from './materialy.ts';
 
 export const KLASY_TABLIC = [30, 60, 90, 120, 180, 240] as const;
@@ -190,14 +190,14 @@ function zapiszSlad(d: BelkaWTablicy, T: number, deltaA: number, w: WierszTablic
   if (w.a !== null) {
     slad.push({
       symbol: 'a_{min}', punkt, jednostka: 'mm', wynik: w.a,
-      opis: `Najmniejsza odległość osi dla R ${w.klasa}, po poprawkach. ${w.a <= d.a ? 'Pręty leżą dość głęboko.' : `Brakuje ${pl(w.a - d.a, 1)} mm.`}`,
+      opis: `Najmniejsza odległość osi dla R ${w.klasa}, po poprawkach. ${w.a <= d.a ? 'Pręty leżą dość głęboko.' : `Brakuje ${wGore(w.a - d.a, 1)} mm.`}`,
       wzor: String.raw`a_m \ge a_{min}`, podstawienie: String.raw`${tex(d.a)} \ge ${tex(w.a)}`,
     });
   }
   if (w.aBok !== null) {
     slad.push({
       symbol: 'a_{sd}', punkt: '5.6.1(8)', jednostka: 'mm', wynik: d.aBok,
-      opis: `Pręt w narożu grzeje się z dwóch stron, więc od boku potrzebuje o 10 mm więcej. ${w.aBok <= d.aBok ? 'Tyle jest.' : `Brakuje ${pl(w.aBok - d.aBok, 1)} mm.`}`,
+      opis: `Pręt w narożu grzeje się z dwóch stron, więc od boku potrzebuje o 10 mm więcej. ${w.aBok <= d.aBok ? 'Tyle jest.' : `Brakuje ${wGore(w.aBok - d.aBok, 1)} mm.`}`,
       wzor: String.raw`a_{sd} \ge a_{min} + 10`, podstawienie: String.raw`${tex(d.aBok)} \ge ${tex(w.aBok)}`,
     });
   }

@@ -2,6 +2,7 @@
 import type { Model } from '../model.ts';
 import type { NosnosciWzdluz } from '../sgn/index.ts';
 import { pl, type Strona } from '../sgn/wspolne.ts';
+import { wSytuacji } from '../sgn/sytuacje.ts';
 import { nosnoscZginania } from '../sgn/zginanie.ts';
 import type { GrupaPretow, StrefaStrzemion } from '../schemat.ts';
 import type { Sprawdzenie } from '../wyniki.ts';
@@ -49,7 +50,8 @@ export function stronaRozciagana({ sgnPrzesunieta: { Mmin, Mmax }, nosnosci: { M
 }
 
 export function elementSprawdzenia(p: Podstawa, s: Sprawdzenie): Element {
-  const { model, analiza } = p;
+  const { analiza } = p;
+  const model = s.sytuacja ? wSytuacji(p.model, s.sytuacja) : p.model;
   const { zbrojenie, belka } = model.projekt;
   const i = stacjaSprawdzenia(p, s);
   const x = model.x[i]!;

@@ -397,8 +397,12 @@ export function zakresSrodnika({ z, bDol, bGora }: Srodnik, h: number, y: number
   return { od: z - polowa, do: z + polowa };
 }
 
-/** Odcinki betonu na wysokości `y`, w których może leżeć pręt, odsunięte od boków o `odstep`. */
-export function zakresyZ(g: Geometria, y: number, zasieg: 'srodnik' | 'polka', odstep: number): Odcinek[] {
+/**
+ * Odcinki betonu na wysokości `y`, w których może leżeć pręt, odsunięte od boków o `odstep`. W bardzo niskiej belce z grubą otuliną pręt
+ * wypada poza przekrój. Dostaje wtedy miejsce z najbliższej krawędzi, a że się nie mieści, mówią sprawdzenia.
+ */
+export function zakresyZ(g: Geometria, poza: number, zasieg: 'srodnik' | 'polka', odstep: number): Odcinek[] {
+  const y = Math.min(Math.max(poza, g.kawalki[0]!.y0), g.kawalki.at(-1)!.y1);
   if (zasieg === 'srodnik') return g.srodniki.map((s) => zakresSrodnika(s, g.h, y, odstep));
   const naWysokosci = g.kawalki.filter((k) => y >= k.y0 && y <= k.y1);
   // Na granicy kawałków liczy się ten węższy.

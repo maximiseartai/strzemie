@@ -223,6 +223,25 @@ describe('rysunek DXF', () => {
     expect(new Set(okregi.filter((e) => e.warstwa === 'PRETY_DOLNE').map((e) => e.dane.get(20)))).toEqual(new Set(['43']));
   });
 
+  it('belka kątowa nie jest odbita: strona dodatniego z leży po lewej, tak jak w panelu przekroju', () => {
+    const przekroj = (strona: 'lewa' | 'prawa') => {
+      const { elementy } = czytajDxf(rysunekDxf(swobodna(6, [liniowe('g', 'G', 10, 0, 6)], (p) => {
+        p.przekroj = { ksztalt: 'katowy', bw: 300, h: 800, bf: 600, hf: 200, polka: 'dol', strona, usztywniony: true };
+      })));
+      // Widok z boku zaczyna się przed podporą, a przekrój leży na prawo od belki.
+      const obrys = elementy.filter((e) => e.typ === 'POLYLINE' && e.warstwa === 'BETON').map((e) => e.wierzcholki).find((w) => Math.min(...w.map(([x]) => x)) > 6000)!;
+      const brzeg = Math.min(...obrys.map(([x]) => x));
+      const zakres = (pasuje: (y: number) => boolean) => { const x = obrys.filter(([, y]) => pasuje(y)).map(([v]) => v - brzeg); return [Math.min(...x), Math.max(...x)]; };
+      const prety = elementy.filter((e) => e.typ === 'CIRCLE').map((e) => Number(e.dane.get(10)) - brzeg);
+      return { spod: zakres((y) => y === 0), gora: zakres((y) => y === 800), prety: [Math.min(...prety), Math.max(...prety)] };
+    };
+    // Półka po prawej belki to dodatnie z. Na rysunku wystaje w lewo, więc środnik z prętami zajmuje prawą połowę.
+    expect(przekroj('prawa')).toMatchObject({ spod: [0, 600], gora: [300, 600] });
+    expect(przekroj('prawa').prety[0]).toBeGreaterThan(300);
+    expect(przekroj('lewa')).toMatchObject({ spod: [0, 600], gora: [0, 300] });
+    expect(przekroj('lewa').prety[1]).toBeLessThan(300);
+  });
+
   it('suma długości prętów wyciągniętych zgadza się z wykazem', () => {
     const w = wykazStali(nowyProjekt());
     const { elementy } = czytajDxf(rysunekDxf(nowyProjekt()));

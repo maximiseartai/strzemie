@@ -36,10 +36,46 @@
     "naprawiony": null
   },
   {
-    "tytul": "Ugięcie belki z kruszywem wapiennym albo z piaskowca wychodzi za małe",
-    "skutek": "Program zawsze bierze sztywność betonu z kruszywem kwarcytowym. Norma każe ją zmniejszyć o 10% dla wapienia i o 30% dla piaskowca.",
+    "tytul": "Ugięcie zaraz po obciążeniu wychodzi za duże",
+    "skutek": "W 12 elementach z jednego laboratorium rachunek zawyżał je średnio o połowę. Po 380 dniach błąd miał od −11 do +5%. Dłuższych pomiarów nie mamy.",
     "znaleziony": "2026-12-30",
     "naprawiony": null
+  },
+  {
+    "tytul": "Program ostrzegał o ściankach, których nikt nie zapowiedział",
+    "skutek": "Zakładał, że staną na belce, i zgłaszał przekroczenie. Teraz o nie pyta.",
+    "znaleziony": "2026-12-30",
+    "naprawiony": "2026-12-30"
+  },
+  {
+    "tytul": "Belka kątowa była na rysunku DXF odbita",
+    "skutek": "Półka leżała po drugiej stronie niż w panelu przekroju.",
+    "znaleziony": "2026-12-30",
+    "naprawiony": "2026-12-30"
+  },
+  {
+    "tytul": "Pręty, które nie mieszczą się w niskiej belce, program liczył poza betonem",
+    "skutek": "Wyniki nie miały wtedy sensu, a program nie mówił dlaczego.",
+    "znaleziony": "2026-12-30",
+    "naprawiony": "2026-12-30"
+  },
+  {
+    "tytul": "Pytanie, ile uniesie belka bez prętów, zawieszało program",
+    "skutek": "Działo się tak, gdy na belce nie było też żadnego obciążenia.",
+    "znaleziony": "2026-12-30",
+    "naprawiony": "2026-12-30"
+  },
+  {
+    "tytul": "Propozycje zbrojenia przerywały się błędem przy bardzo małym przekroju",
+    "skutek": "Na przykład dla belki 120 × 100 mm z otuliną 45 mm.",
+    "znaleziony": "2026-12-30",
+    "naprawiony": "2026-12-30"
+  },
+  {
+    "tytul": "Ugięcie belki z kruszywem wapiennym albo z piaskowca wychodziło za małe",
+    "skutek": "Program zawsze brał sztywność betonu z kruszywem kwarcytowym. Norma każe ją zmniejszyć o 10% dla wapienia i o 30% dla piaskowca.",
+    "znaleziony": "2026-12-30",
+    "naprawiony": "2026-12-30"
   },
   {
     "tytul": "Nośność na skręcanie belki, której nic nie skręca, była za mała",
@@ -48,10 +84,10 @@
     "naprawiony": "2026-12-30"
   },
   {
-    "tytul": "Nośność przy obciążeniu wyjątkowym wychodzi za mała",
-    "skutek": "Program dzieli wytrzymałość betonu przez 1,4, a norma pozwala wtedy przez 1,2.",
+    "tytul": "Nośność przy obciążeniu wyjątkowym była za mała",
+    "skutek": "Program dzielił wytrzymałość betonu przez 1,4 i stali przez 1,15, a załącznik krajowy podaje wtedy 1,2 i 1,0.",
     "znaleziony": "2026-12-30",
-    "naprawiony": null
+    "naprawiony": "2026-12-30"
   },
   {
     "tytul": "Reakcje podpór belki ciągłej były za małe",

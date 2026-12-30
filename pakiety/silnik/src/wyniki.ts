@@ -144,6 +144,9 @@ export type RodzajWytezenia = 'zginanie' | 'scinanie' | 'skrecanie' | 'scinanieI
 /** Stosunek skutku do nośności lub granicy, 1 = wyczerpanie. `miarodajne` to największe z czterech nośności, bez rys i ugięć. */
 export type Wytezenia = Record<RodzajWytezenia, Tablica> & { miarodajne: Tablica };
 
+/** Sytuacja obliczeniowa, 2.4.2.4. Wyjątkowa jest tylko w belce z obciążeniem wyjątkowym i ma mniejsze współczynniki materiałów. */
+export type Sytuacja = 'trwala' | 'wyjatkowa';
+
 export type StatusSprawdzenia = 'spelnione' | 'blisko' | 'przekroczone' | 'nieDotyczy';
 
 export interface Sprawdzenie {
@@ -163,6 +166,13 @@ export interface Sprawdzenie {
   status: StatusSprawdzenia;
   /** Jedno zdanie dla użytkownika. Przy przekroczeniu mówi, co zmienić. */
   opis: string;
+  /**
+   * Pole projektu, którego użytkownik nie podał, a od którego zależy, czy ten warunek w ogóle go dotyczy. Wynik jest wtedy pytaniem:
+   * liczby są prawdziwe, ale `status` nigdy nie jest „przekroczone”, także gdy `wytezenie` przekracza 1.
+   */
+  przyjete?: string;
+  /** Podane, gdy o wyniku decyduje kombinacja z obciążeniem wyjątkowym. */
+  sytuacja?: 'wyjatkowa';
 }
 
 /** Jeden krok śladu obliczeń, gotowy do notki obliczeniowej. */
@@ -257,10 +267,19 @@ export interface Uwaga {
   tresc: string;
 }
 
+export interface Zapas {
+  /** 1,37 = wszystkie obciążenia mogą naraz wzrosnąć o 37%. Nieskończoność = belka nie jest obciążona. */
+  mnoznik: number;
+  /** Id sprawdzenia, które wyczerpie się pierwsze. Puste = belka nie jest obciążona. */
+  przyczyna: string;
+  x: number;
+}
+
 /** Wynik pełnej analizy. */
 export interface Analiza {
   /** Stacje wzdłuż belki, m. */
   x: Tablica;
+  /** Z obciążeniem wyjątkowym w każdej stacji stoją tu siły i nośności z tej sytuacji, która bardziej wykorzystuje przekrój. */
   sgn: Obwiednia;
   /** Rozszerzona obwiednia momentów po przesunięciu o a_l. */
   sgnPrzesunieta: { Mmin: Tablica; Mmax: Tablica };
@@ -276,8 +295,13 @@ export interface Analiza {
   /** Reakcje do wymiarowania słupów i ścian. `rownowaga` to EQU: ile belka dociska podporę, gdy jej własny ciężar okaże się mniejszy. */
   obwiednieReakcji: Record<Exclude<IdStanu, 'teraz'> | 'rownowaga', ZakresReakcji[]>;
   sprawdzenia: Sprawdzenie[];
-  /** Mnożnik wszystkich obecnych obciążeń obliczeniowych, przy którym pierwsza nośność się wyczerpie. */
-  zapas: { mnoznik: number; przyczyna: RodzajWytezenia; x: number };
+  /**
+   * Szybkie oszacowanie: odwrotność największego wytężenia nośności, razem z dociskiem, zakotwieniem i statecznością. Te trzy nie rosną
+   * proporcjonalnie do obciążenia, więc dokładny mnożnik podaje `zapasBelki`.
+   */
+  zapas: Zapas;
+  /** Sytuacja, z której pochodzi stan `sgn` i jego wytrzymałości obliczeniowe. Brak = belka ma tylko zwykłą. */
+  sytuacjaSgn?: Sytuacja;
   uwagi: Uwaga[];
   /** null = pożar jest wyłączony. Jego sprawdzenia i uwagi są już na listach powyżej. */
   pozar: AnalizaPozarowa | null;
@@ -402,7 +426,7 @@ export interface Proba {
 export interface KrzywaMK {
   punkty: { krzywizna: number; M: number; epsilonBetonu: number; epsilonStali: number }[];
   Mcr: number;
-  /** null, gdy beton miażdży się, zanim pręty zaczną płynąć. */
+  /** null, gdy beton miażdży się, zanim pręty zaczną płynąć. Gdy płyną już w chwili pęknięcia, równe Mcr. */
   My: number | null;
   Mu: number;
   krzywiznaY: number | null;

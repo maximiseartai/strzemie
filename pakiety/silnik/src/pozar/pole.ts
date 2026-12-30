@@ -366,6 +366,24 @@ export function przebiegTemperatury(pole: PoleTemperatury, zPunktu: number, yPun
   });
 }
 
+/**
+ * To samo dla pręta, który na pewno leży w betonie. Na brzegu otworu albo w ściance cieńszej niż oczko siatki sąsiaduje z pustym węzłem,
+ * więc bierze temperaturę najbliższego, w którym jest beton.
+ */
+export function przebiegWBetonie(pole: PoleTemperatury, zPunktu: number, yPunktu: number): Tablica {
+  const przebieg = przebiegTemperatury(pole, zPunktu, yPunktu);
+  if (!Number.isNaN(przebieg[0])) return przebieg;
+  const { z, y, T } = pole;
+  const [nz, ny] = [z.length, y.length];
+  let naj = 0;
+  let najblizej = Infinity;
+  for (let k = 0; k < nz * ny; k++) {
+    const odleglosc = Math.hypot(z[k % nz]! - (pole.symetryczne ? Math.abs(zPunktu) : zPunktu), y[Math.floor(k / nz)]! - yPunktu);
+    if (!Number.isNaN(T[k]) && odleglosc < najblizej) [najblizej, naj] = [odleglosc, k];
+  }
+  return Float64Array.from(pole.czasy, (_, klatka) => T[klatka * nz * ny + naj]!);
+}
+
 /** Numer komórki i położenie w niej od 0 do 1. Punkt spoza siatki trafia na jej brzeg. */
 function miejsce(linie: Tablica, v: number): [number, number] {
   let i = 0;

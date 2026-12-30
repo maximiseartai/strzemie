@@ -97,7 +97,8 @@ describe('rozkład obciążenia na belkę', () => {
 
   it('belka obciążona ze stropu daje te same wyniki co z wartościami wpisanymi wprost', () => {
     const p = zeStropem(strop({ ...ZAWARTOSC_STROPU.mieszkanie, rozklad: pasmo(5) }), belka(6));
-    const wprost: Projekt = { ...p, obciazenia: p.obciazenia.map((o) => ({ ...o, zeStropu: undefined }) as Obciazenie) };
+    // Strop z lekkimi ściankami mówi przy okazji, że będą stały na belce, więc wpisany wprost potrzebuje osobnej odpowiedzi.
+    const wprost: Projekt = { ...p, belka: { ...p.belka, przyrostGraniczny: 500 }, obciazenia: p.obciazenia.map((o) => ({ ...o, zeStropu: undefined }) as Obciazenie) };
     expect(policz(p).analiza.sprawdzenia).toEqual(policz(wprost).analiza.sprawdzenia);
     expect(zProjekt.parse(p).obciazenia).toEqual(p.obciazenia);
   });

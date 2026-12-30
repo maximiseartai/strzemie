@@ -113,8 +113,9 @@ export function ruryTrapezu(bDol: number, bGora: number, h: number, cOsi: number
   const bok = h * Math.sqrt(1 + m * m);
   const [b, A, u] = [(bDol + bGora) / 2, ((bDol + bGora) / 2) * h, bDol + bGora + 2 * bok];
   const tef = Math.max(A / u, 2 * cOsi);
-  const wspolne = { czesc: 'calosc', lita: true, b, h, A, u, tef } as const;
-  if (tef >= Math.min(bDol, bGora, h)) return [razem([{ ...wspolne, scianki: [], Ak: 0, uk: 0, J: 0 }])];
+  // Trapez o łagodnych bokach skręca się jak prostokąt o średniej szerokości, z błędem do 1%. Przy stromych prostokąt jest wiotszy.
+  const wspolne = { czesc: 'calosc', lita: true, b, h, A, u, tef, J: sztywnoscProstokata(b, h) } as const;
+  if (tef >= Math.min(bDol, bGora, h)) return [razem([{ ...wspolne, scianki: [], Ak: 0, uk: 0 }])];
   // Obrys odsunięty do środka o t/2. Bok pochyły cofa się w poziomie o więcej niż pionowy.
   const polowa = (y: number) => bDol / 2 + m * y - (tef / 2) * (bok / h);
   const [dol, gora] = [tef / 2, h - tef / 2];
@@ -124,8 +125,6 @@ export function ruryTrapezu(bDol: number, bGora: number, h: number, cOsi: number
     scianki: obwodZNarozy([{ y: dol, z: -a }, { y: dol, z: a }, { y: gora, z: c }, { y: gora, z: -c }], [tef, tef, tef, tef]),
     Ak: (a + c) * (gora - dol),
     uk: 2 * (a + c) + (2 * (gora - dol) * bok) / h,
-    // Trapez o łagodnych bokach skręca się jak prostokąt o średniej szerokości, z błędem do 1%.
-    J: sztywnoscProstokata(b, h),
   }])];
 }
 

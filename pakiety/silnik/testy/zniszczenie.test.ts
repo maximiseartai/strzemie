@@ -412,6 +412,80 @@ describe('przekroje inne niż prostokąt', () => {
   }
 });
 
+describe('gruz i koniec belki na podporze', () => {
+  const PRZEKROJE = {
+    dwuteownik: { ksztalt: 'dwuteowy', h: 600, bw: 160, bg: 400, hg: 120, bd: 400, hd: 140, skosG: 0, skosD: 60 },
+    skrzynka: { ksztalt: 'skrzynkowy', h: 600, b: 500, tw: 120, tg: 110, td: 110, wspornik: 100 },
+    prostokąt: { ksztalt: 'prostokat', b: 300, h: 500 },
+  } as const;
+  const pod = (przekroj: Projekt['przekroj']) => zniszcz(belka((p) => {
+    p.przekroj = przekroj;
+    p.zbrojenie.prety = [{ id: 'd', polozenie: 'dol', warstwa: 1, liczba: 6, srednica: 20, odX: 0, doX: 6 }];
+    p.zbrojenie.strzemiona = strzemiona(8, 120);
+    p.obciazenia = [sila(2.6, 100)];
+  }));
+  type P3 = [number, number, number];
+  /** Naroża leżącego kawałka: obrót wokół osi wzorem Rodriguesa, liczony tu osobno. */
+  const naroza = (o: PrzebiegZniszczenia['odlamki'][number]): P3[] => {
+    const q = polozenieOdlamka(o, 99)!;
+    const n = o.obrys.length;
+    const [sx, sy, sz] = [o.obrys.reduce((w, v) => w + v[0], 0) / n, o.obrys.reduce((w, v) => w + v[1], 0) / n, (o.odZ + o.doZ) / 2];
+    const [c, s, [kx, ky, kz]] = [Math.cos(q.kat), Math.sin(q.kat), q.os];
+    return o.obrys.flatMap(([x, y]) => [o.odZ, o.doZ].map((z): P3 => {
+      const [a, b, d] = [x - sx, y - sy, z - sz];
+      const iloczyn = (kx * a + ky * b + kz * d) * (1 - c);
+      return [q.p[0] + a * c + (ky * d - kz * b) * s + kx * iloczyn, q.p[1] + b * c + (kz * a - kx * d) * s + ky * iloczyn, q.p[2] + d * c + (kx * b - ky * a) * s + kz * iloczyn];
+    }));
+  };
+  /** Czy rzuty dwóch brył na podłogę mają wspólny kawałek: szukamy prostej, która je rozdziela. */
+  const razem = (a: P3[], b: P3[]): boolean => !Array.from({ length: 180 }, (_, k) => (k * Math.PI) / 180).some((kat) => {
+    const rzut = (p: P3[]) => p.map(([x, , z]) => x * Math.cos(kat) + z * Math.sin(kat));
+    const [ra, rb] = [rzut(a), rzut(b)];
+    return Math.max(...ra) <= Math.min(...rb) + 1e-6 || Math.max(...rb) <= Math.min(...ra) + 1e-6;
+  });
+
+  it.each(Object.entries(PRZEKROJE))('%s: leżące kawałki nie wchodzą w siebie ani w belkę', (_, przekroj) => {
+    const { p, model } = pod(przekroj);
+    const duze = p.odlamki.filter((o) => !o.okruch).map(naroza);
+    expect(duze.length).toBeGreaterThan(8);
+    duze.forEach((a, i) => duze.slice(i + 1).forEach((b, k) => { expect(razem(a, b), `kawałki ${i} i ${i + 1 + k}`).toBe(false); }));
+    const polowa = Math.max(...model.geometria.obrys.map((q) => Math.abs(q.z))) / 1000;
+    for (const c of p.czesci) {
+      const [a, b] = [punktCzesci(c, p.dt, 99, c.odX, 0), punktCzesci(c, p.dt, 99, c.doX, 0)];
+      const spod: P3[] = [[a.x, 0, -polowa], [a.x, 0, polowa], [b.x, 0, -polowa], [b.x, 0, polowa]];
+      for (const k of duze) {
+        if (!razem(k, spod)) continue;
+        // Kawałek leży pod uniesioną częścią belki, więc musi się pod nią zmieścić.
+        const najnizej = Math.min(...k.map(([x]) => a.y + ((b.y - a.y) * (Math.min(Math.max(x, a.x), b.x) - a.x)) / (b.x - a.x)));
+        expect(Math.max(...k.map((v) => v[1]))).toBeLessThan(najnizej + 1e-6);
+      }
+    }
+  });
+
+  it('szeroka płyta skrzynki pęka na bryły, a nie na równe deski', () => {
+    const { p } = pod(PRZEKROJE.skrzynka);
+    const boki = p.odlamki.filter((o) => !o.okruch).map((o) => {
+      const [dx, dy] = [0, 1].map((k) => Math.max(...o.obrys.map((q) => q[k]!)) - Math.min(...o.obrys.map((q) => q[k]!))) as [number, number];
+      return [dx, dy, o.doZ - o.odZ].sort((a, b) => b - a) as [number, number, number];
+    });
+    const wydluzone = boki.filter(([a, b]) => a > 2.5 * b).length;
+    expect(wydluzone / boki.length).toBeLessThan(0.25);
+    // Każdy kawałek leży obrócony po swojemu, więc długie krawędzie nie są równoległe.
+    const kierunki = p.odlamki.filter((o) => !o.okruch).map((o) => { const [a, , b] = naroza(o); return Math.round(Math.atan2(b![2] - a![2], b![0] - a![0]) * 57.3 / 5); });
+    expect(new Set(kierunki).size).toBeGreaterThan(kierunki.length / 3);
+  });
+
+  it.each(Object.entries(PRZEKROJE))('%s: po uderzeniu o podłogę koniec belki nie podskakuje nad podporą', (_, przekroj) => {
+    const { p, model } = pod(przekroj);
+    const uderzenie = p.chwile.find((c) => c.rodzaj === 'uderzenie')!.t;
+    const h = model.geometria.h / 1000;
+    for (const [c, x] of [[p.czesci[0]!, 0], [p.czesci.at(-1)!, 6]] as const) {
+      const przed = punktCzesci(c, p.dt, uderzenie, x, 0).y;
+      for (let t = uderzenie; t <= p.czas; t += p.dt) expect(punktCzesci(c, p.dt, t, x, 0).y - przed).toBeLessThan(0.02 * h);
+    }
+  });
+});
+
 describe('skręcenie przed zniszczeniem', () => {
   it('powiększenie jest okrągłe i daje na ekranie od 3 do 8 stopni', () => {
     for (const kat of [0.02, 0.3, 0.9, 4, 17, 60]) {

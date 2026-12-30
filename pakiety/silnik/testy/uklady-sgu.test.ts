@@ -1,6 +1,6 @@
 /** Rysy, naprężenia i ugięcia z najgorszego układu dla każdego miejsca. Wzorcem jest pełny przegląd 2^n układów, każdy policzony osobno. */
 import { describe, expect, it } from 'vitest';
-import { analizuj, przypadkiPodstawowe, sladObliczen, zbudujModel, zlozStan, type Obciazenie, type Projekt } from '../src/index.ts';
+import { analizuj, przypadkiPodstawowe, sladObliczen, zbudujModel, zlozStan, type Obciazenie, type Projekt, type Sprawdzenie } from '../src/index.ts';
 import { TABELA_ODDZIALYWAN } from '../src/dane/oddzialywania.ts';
 import { polaStanu } from '../src/sgu/index.ts';
 import { mnoznikPelzania } from '../src/sgu/reologia.ts';
@@ -109,14 +109,38 @@ describe('najgorszy układ obciążeń w użytkowalności', () => {
 describe('przyrost ugięcia i strzałka odwrotna', () => {
   const strop = (L: number, zmien?: (p: Projekt) => void) => policz(swobodna(L, [liniowe('g', 'G', 10, 0, L), liniowe('q', 'A', 8, 0, L)], zmien));
 
-  it('przyrost po wykonaniu ścianek ma granicę L/500, którą można zmienić albo wyłączyć', () => {
-    expect(strop(5).jedno('sgu-przyrost-1')).toMatchObject({ granica: 10, status: 'spelnione' });
-    const dluga = strop(8.5).jedno('sgu-przyrost-1');
+  it('przyrost po wykonaniu podanych ścianek ma granicę L/500, którą można zmienić albo wyłączyć', () => {
+    const sciankiPodane = (p: Projekt) => { p.belka.przyrostGraniczny = 500; };
+    expect(strop(5, sciankiPodane).jedno('sgu-przyrost-1')).toMatchObject({ granica: 10, status: 'spelnione' });
+    const dluga = strop(8.5, sciankiPodane).jedno('sgu-przyrost-1');
     expect(dluga).toMatchObject({ granica: 17, status: 'przekroczone' });
+    expect(dluga.przyjete).toBeUndefined();
     // Samo ugięcie mieści się w L/250, więc bez tego warunku belka byłaby zielona.
     expect(strop(8.5).jedno('sgu-ugiecie-1').status).not.toBe('przekroczone');
     expect(strop(8.5, (p) => { p.belka.przyrostGraniczny = 350; }).jedno('sgu-przyrost-1').granica).toBeCloseTo(8500 / 350, 9);
     expect(strop(8.5, (p) => { p.belka.przyrostGraniczny = null; }).jedno('sgu-przyrost-1')).toBeUndefined();
+  });
+
+  it('ścianki, o których projekt nie mówi, są pytaniem: liczby te same, ale belka nie jest za słaba', () => {
+    const [pytanie, podane] = [strop(8.5), strop(8.5, (p) => { p.belka.przyrostGraniczny = 500; })].map((b) => b.jedno('sgu-przyrost-1')) as [Sprawdzenie, Sprawdzenie];
+    expect(pytanie).toMatchObject({ przyjete: 'belka.przyrostGraniczny', status: 'nieDotyczy' });
+    expect(pytanie.opis).toMatch(/^Jeśli staną na niej ścianki, mogą popękać/);
+    for (const pole of ['wartosc', 'granica', 'wytezenie', 'x'] as const) expect(pytanie[pole], pole).toBe(podane[pole]);
+    expect(pytanie.wytezenie).toBeGreaterThan(1);
+    // Krótka belka nie zaszkodziłaby im tak czy inaczej.
+    expect(strop(5).jedno('sgu-przyrost-1')).toMatchObject({ przyjete: 'belka.przyrostGraniczny', status: 'spelnione' });
+  });
+
+  it('lekkie ścianki zebrane ze stropu znaczą, że będą stały, chyba że użytkownik temu zaprzeczy', () => {
+    const zeStropu = (scianki: number, zmien: (p: Projekt) => void = () => {}) => strop(8.5, (p) => {
+      const q = p.obciazenia[1]!;
+      if (q.rodzaj !== 'liniowe') throw new Error('obciążenie');
+      q.zeStropu = { czesc: 'zmienne', strop: { id: 's', nazwa: 'Strop', warstwy: [], uzytkowanie: 'A-stropy', q: 2, scianki, rozklad: { rodzaj: 'pasmo', szerokosc: 4 } } };
+      zmien(p);
+    }).jedno('sgu-przyrost-1');
+    expect(zeStropu(0.8)).toMatchObject({ status: 'przekroczone', granica: 17 });
+    expect(zeStropu(0)).toMatchObject({ status: 'nieDotyczy', przyjete: 'belka.przyrostGraniczny' });
+    expect(zeStropu(0.8, (p) => { p.belka.przyrostGraniczny = null; })).toBeUndefined();
   });
 
   it('przyrost to ugięcie końcowe minus doraźne od obciążeń stałych', () => {

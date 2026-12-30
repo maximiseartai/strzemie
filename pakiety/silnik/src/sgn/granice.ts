@@ -17,7 +17,7 @@ import { DLUGOSC_HANDLOWA, daSieNaZaklad, miejscaZakladow } from './zaklady.ts';
 import { brylaNosnosci, poziomySily, wytezeniePunktu } from './bryla.ts';
 import { drugiRzadBoczny, opiszDrugiRzad, sztywnoscBoczna } from './statecznosc.ts';
 import { klasaBetonuWSrodowisku, klasaStali, uwagiMlodegoBetonu } from './trwalosc.ts';
-import { fcd, fywd, nieDotyczy, pl, polozeniePreta, sprawdzenie, stezonaZBoku, stosunek, tex, zeroJedynkowe } from './wspolne.ts';
+import { fcd, fywd, nieDotyczy, pl, polozeniePreta, sprawdzenie, stezonaZBoku, stosunek, tex, wGore, zeroJedynkowe } from './wspolne.ts';
 import { materialyGraniczne, przekrojUkosny } from './ukosnie.ts';
 import { dlugoscZakotwienia, warunkiGrup } from './zakotwienie.ts';
 import { dlugoscZaLicem, koniecBelki, zakotwienieWUtwierdzeniu } from './zakotwienie-podpory.ts';
@@ -428,7 +428,7 @@ const podwieszenie: Warunek = ({ model, przypadki, analiza }, slad) => {
       dobrze: 'Strzemiona podnoszą obciążenie zawieszone od dołu i przenoszą jeszcze ścinanie.',
       zle: s
         ? `Obciążenie wisi na dole belki, a strzemiona w x = ${pl(x[n.i]!, 2)} m nie podniosą go razem ze ścinaniem. Zagęść je do co najwyżej ${pl(rozstaw)} mm.`
-        : `Obciążenie wisi na dole belki, a w x = ${pl(x[n.i]!, 2)} m nie ma strzemion, które je podniosą. Dodaj strzemiona, co najmniej ${pl(potrzeba, 1)} cm² na metr.`,
+        : `Obciążenie wisi na dole belki, a w x = ${pl(x[n.i]!, 2)} m nie ma strzemion, które je podniosą. Dodaj strzemiona, co najmniej ${wGore(potrzeba, 1)} cm² na metr.`,
     },
   });
 };

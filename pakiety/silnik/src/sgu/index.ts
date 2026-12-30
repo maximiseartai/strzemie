@@ -4,7 +4,7 @@
  */
 import { DOMYSLNE } from '../domyslne.ts';
 import type { Model, Sekcja } from '../model.ts';
-import { indeksNajwiekszego, nieDotyczy, pl, sprawdzenie, tex, type Strona } from '../sgn/wspolne.ts';
+import { indeksNajwiekszego, nieDotyczy, pl, sprawdzenie, tex, wGore, type Strona } from '../sgn/wspolne.ts';
 import type { Przypadek } from '../statyka/belka.ts';
 import { najgorszyUkladStanu } from '../statyka/kombinacje.ts';
 import { nazwaCzesci, opisUkladu } from '../statyka/opis-ukladu.ts';
@@ -19,6 +19,7 @@ import { dlugotrwale, mnoznikPelzania } from './reologia.ts';
 import { odksztalcenie } from './rownowaga.ts';
 import { geometriaRys, szerokoscRysy, W_MAX_PL, zbrojenieMinimalne } from './rysy.ts';
 import { geometriaScian, rysyScian } from './rysy-ukosne.ts';
+import { sciankiNaBelce } from './scianki.ts';
 import { NAZWA_SCIANY, naprezeniaUkosne, obciazenieStacji, sciskanieNarozy } from './sprawdzenia-ukosne.ts';
 import { odCieciwy, odcinekWBok, smuklosc, ugieciaPrzesel, type UgieciePrzesla } from './ugiecia.ts';
 import { przygotujUzytkowanie, type StanUzytkowy, type UkladUgiecia, type Uzytkowanie } from './uklady.ts';
@@ -120,7 +121,7 @@ function zapiszUklad(model: Model, przypadki: readonly Przypadek[], mnozniki: Ar
 }
 
 /** Ugięcia każdej części belki, każde w swoim najgorszym układzie. */
-interface Ugiecia {
+export interface Ugiecia {
   przesla: (UgieciePrzesla & { uklad: UkladUgiecia })[];
   /** Pusta, gdy projekt nie ogranicza przyrostu. */
   przyrosty: Przyrost[];
@@ -135,6 +136,8 @@ interface Przyrost {
   koncowe: number;
   poczatkowe: number;
   granica: number;
+  /** Czy projekt mówi, że ścianki będą. */
+  podane: boolean;
   /** O ile belka wygnie się jeszcze w bok, mm. Tylko w belce, która wygina się w bok. */
   wBok?: number;
 }
@@ -143,7 +146,7 @@ interface Przyrost {
 const przyrostUgiecia = ({ koncowe, poczatkowe, wBok }: Pick<Przyrost, 'koncowe' | 'poczatkowe' | 'wBok'>): number =>
   (wBok === undefined ? Math.abs(koncowe - poczatkowe) : Math.hypot(koncowe - poczatkowe, wBok));
 
-function najgorszeUgiecia(u: Uzytkowanie): Ugiecia {
+export function najgorszeUgiecia(u: Uzytkowanie): Ugiecia {
   const { model } = u;
   const { belka } = model.projekt;
   const strzalka = belka.strzalkaOdwrotna ?? DOMYSLNE.strzalkaOdwrotna;
@@ -152,9 +155,9 @@ function najgorszeUgiecia(u: Uzytkowanie): Ugiecia {
   const przesla = policzone[0]!.przesla.map((_, k) =>
     policzone.map(({ uklad, przesla: p }) => ({ ...p[k]!, uklad })).reduce((a, b) => (Math.abs(b.w) > Math.abs(a.w) ? b : a)));
 
-  const n = belka.przyrostGraniczny === undefined ? DOMYSLNE.przyrostGraniczny : belka.przyrostGraniczny;
+  const scianki = sciankiNaBelce(model.projekt);
   const przyrosty: Przyrost[] = [];
-  if (n !== null) {
+  if (scianki) {
     const stale = u.ugiecieStalych();
     const staleBok = u.ugiecieStalychWBok?.() ?? null;
     const boczny = staleBok ? odcinekWBok(model) : null;
@@ -169,7 +172,7 @@ function najgorszeUgiecia(u: Uzytkowanie): Ugiecia {
           const wBok = wBoku ? odCieciwy(model.x, uklad.pola.bok!.ugiecie, wBoku, i) - odCieciwy(model.x, staleBok!, wBoku, i) : undefined;
           const kandydat = { koncowe, poczatkowe, ...(wBok !== undefined && { wBok }) };
           if (!naj || przyrostUgiecia(kandydat) > przyrostUgiecia(naj)) {
-            naj = { przeslo, uklad, stacja: i, ...kandydat, granica: (L * 1000) / n };
+            naj = { przeslo, uklad, stacja: i, ...kandydat, granica: (L * 1000) / scianki.n, podane: scianki.podane };
           }
         }
       }
@@ -372,7 +375,7 @@ function zbrojenieNaRysy({ model, momenty: { charakterystyczna: { min, max } } }
           x: model.x[i]!, wartosc: As, granica: AsMin,
           opis: {
             dobrze: 'Pręty przejmą siłę z pękającego betonu, więc zamiast jednej szerokiej rysy powstanie wiele wąskich.',
-            zle: `Prętów jest za mało, żeby przejąć siłę z pękającego betonu. Dodaj ${gdzie} co najmniej ${pl(AsMin - As)} mm² stali.`,
+            zle: `Prętów jest za mało, żeby przejąć siłę z pękającego betonu. Dodaj ${gdzie} co najmniej ${wGore(AsMin - As)} mm² stali.`,
           },
         });
       },
@@ -474,7 +477,7 @@ function krokiKrzywizny(
 }
 
 /** Ścianka stoi na belce już wygiętej od własnego ciężaru, więc szkodzi jej tylko to, o ile belka wygnie się później. */
-function przyrost({ model, przypadki }: Uzytkowanie, { przeslo, uklad, stacja, koncowe, poczatkowe, granica, wBok }: Przyrost): Zadanie {
+function przyrost({ model, przypadki }: Uzytkowanie, { przeslo, uklad, stacja, koncowe, poczatkowe, granica, podane, wBok }: Przyrost): Zadanie {
   return {
     id: `sgu-przyrost-${przeslo.numer}`,
     wykonaj(slad) {
@@ -495,14 +498,19 @@ function przyrost({ model, przypadki }: Uzytkowanie, { przeslo, uklad, stacja, k
         podstawienie: wBok === undefined ? `${tex(Math.max(koncowe, poczatkowe), 3)} - (${tex(Math.min(koncowe, poczatkowe), 3)})`
           : String.raw`\sqrt{(${tex(koncowe, 3)} - (${tex(poczatkowe, 3)}))^2 + (${tex(wBok, 3)})^2}`,
       });
-      return sprawdzenie({
+      const wynik = sprawdzenie({
         id: this.id, nazwa: `Przyrost ugięcia, ${nazwaPrzesla(przeslo)}`, grupa, punkt: '7.4.1(5)', warunek: 'max', jednostka: 'mm',
         x: model.x[stacja]!, wartosc: w, granica,
-        opis: {
+        opis: podane ? {
           dobrze: `Po wykonaniu ścianek belka wygnie się jeszcze o ${pl(w, 1)} mm, więc nie popękają.`,
           zle: `Po wykonaniu ścianek belka wygnie się jeszcze o ${pl(w, 1)} mm i mogą popękać. Zwiększ wysokość przekroju albo oddziel ścianki od belki. Jeśli nic kruchego na niej nie stoi, wyłącz ten warunek w danych belki.`,
+        } : {
+          dobrze: `Jeśli staną na niej ścianki, nie popękają: belka wygnie się po ich wykonaniu jeszcze o ${pl(w, 1)} mm.`,
+          zle: `Jeśli staną na niej ścianki, mogą popękać: belka wygnie się po ich wykonaniu jeszcze o ${pl(w, 1)} mm, a norma dopuszcza ${pl(granica, 1)} mm. Podaj w danych belki, czy będą.`,
         },
       });
+      // O ściankach, których nikt nie zapowiedział, program może tylko zapytać.
+      return podane ? wynik : { ...wynik, przyjete: 'belka.przyrostGraniczny', status: wynik.status === 'przekroczone' ? 'nieDotyczy' : wynik.status };
     },
   };
 }

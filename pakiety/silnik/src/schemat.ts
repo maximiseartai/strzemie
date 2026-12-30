@@ -38,6 +38,9 @@ export const KLASY_DODATKOWE = ['XF1', 'XF2', 'XF3', 'XF4', 'XA1', 'XA2', 'XA3']
 /** Jak szybko twardnieje cement: S = wolno, N = normalnie, R = szybko. */
 export const KLASY_CEMENTU = ['S', 'N', 'R'] as const;
 
+/** Skała, z której jest kruszywo. Od niej zależy sztywność betonu, 3.1.3(2). */
+export const RODZAJE_KRUSZYWA = ['kwarcyt', 'wapien', 'piaskowiec', 'bazalt'] as const;
+
 /** G = stałe, A do H = użytkowe wg PN-EN 1991-1-1, dalej suwnice, klimat i wyjątkowe. */
 export const ODDZIALYWANIA = [
   'G', 'A', 'B', 'C', 'D', 'E', 'F', 'Gp', 'H', 'suwnica', 'snieg', 'sniegGory', 'wiatr', 'temperatura', 'wyjatkowe',
@@ -62,6 +65,20 @@ export const zPodpora = z.object({
   /** Czy trzyma belkę wzdłuż. Brak = tylko pierwsza od lewej. */
   wzdluz: z.boolean().optional(),
 });
+
+const zTeowy = z.object({
+  ksztalt: z.literal('teowy'),
+  /** Szerokość środnika. */
+  bw: dodatnia,
+  h: dodatnia,
+  /** Szerokość współpracująca półki. */
+  bf: dodatnia,
+  hf: dodatnia,
+  /** Gdzie leży półka. Z półką na dole to teowy odwrócony. */
+  polka: z.enum(['gora', 'dol']),
+})
+  .refine((p) => p.bf >= p.bw, { path: ['bf'], message: 'Półka nie może być węższa od środnika.' })
+  .refine((p) => p.hf < p.h, { path: ['hf'], message: 'Półka musi być niższa od belki.' });
 
 const zDwuteowy = z.object({
   ksztalt: z.literal('dwuteowy'),
@@ -120,17 +137,7 @@ const zKatowy = z.object({
 
 export const zPrzekroj = z.discriminatedUnion('ksztalt', [
   z.object({ ksztalt: z.literal('prostokat'), b: dodatnia, h: dodatnia }),
-  z.object({
-    ksztalt: z.literal('teowy'),
-    /** Szerokość środnika. */
-    bw: dodatnia,
-    h: dodatnia,
-    /** Szerokość współpracująca półki. */
-    bf: dodatnia,
-    hf: dodatnia,
-    /** Gdzie leży półka. Z półką na dole to teowy odwrócony. */
-    polka: z.enum(['gora', 'dol']),
-  }),
+  zTeowy,
   zDwuteowy,
   zSkrzynkowy,
   zKatowy,
@@ -307,7 +314,7 @@ export const zProjekt = z.object({
     stezonaZBoku: z.boolean().optional(),
     /** Strzałka odwrotna: o tyle szalunek jest wygięty w górę w środku przęsła i na końcu wspornika, mm. Brak = 0. */
     strzalkaOdwrotna: nieujemna.optional(),
-    /** Mianownik granicznego przyrostu ugięcia L/n po wykonaniu ścianek. Brak = 500, null = na belce ani pod nią nie stoi nic kruchego. */
+    /** Mianownik granicznego przyrostu ugięcia L/n po wykonaniu ścianek. Brak = nie wiadomo, czy będą, więc program liczy go dla 500 i tylko pyta. null = nie stanie nic kruchego. */
     przyrostGraniczny: dodatnia.nullable().optional(),
     /** Obrót przekroju wokół osi, stopnie, na przykład belka na spadku dachu. Kąt obciążenia nadal liczy się od pionu. Brak = 0. */
     obrot: z.number().min(-90).max(90).optional(),
@@ -321,6 +328,8 @@ export const zProjekt = z.object({
     stalStrzemion: z.enum(GATUNKI_STALI),
     /** Największy wymiar kruszywa, mm. */
     kruszywo: dodatnia,
+    /** Skała, z której jest kruszywo. Brak = kwarcyt, dla którego norma podaje sztywność betonu. */
+    rodzajKruszywa: z.enum(RODZAJE_KRUSZYWA).optional(),
     /** Ciężar objętościowy żelbetu, kN/m³. */
     ciezar: dodatnia,
     /** Brak = N. */
@@ -369,4 +378,5 @@ export type GatunekStali = (typeof GATUNKI_STALI)[number];
 export type KlasaEkspozycji = (typeof KLASY_EKSPOZYCJI)[number];
 export type KlasaDodatkowa = (typeof KLASY_DODATKOWE)[number];
 export type KlasaCementu = (typeof KLASY_CEMENTU)[number];
+export type RodzajKruszywa = (typeof RODZAJE_KRUSZYWA)[number];
 export type IdOddzialywania = (typeof ODDZIALYWANIA)[number];
