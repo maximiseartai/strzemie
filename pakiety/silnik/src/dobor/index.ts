@@ -7,10 +7,11 @@
  */
 import { analizuj } from '../analizuj.ts';
 import { zbudujModel } from '../model.ts';
-import { poleKola } from '../przekroj/prety.ts';
+import { poleKola, zasiegGrupy } from '../przekroj/prety.ts';
 import { KLASY_BETONU, type GrupaPretow, type Projekt, type StrefaStrzemion } from '../schemat.ts';
 import { pl, type Strona } from '../sgn/wspolne.ts';
 import { dlugoscZakotwienia } from '../sgn/zakotwienie.ts';
+import { geometriaRys, lukaWPolce } from '../sgu/rysy.ts';
 import { przypadkiPodstawowe } from '../statyka/belka.ts';
 import type { Sprawdzenie } from '../wyniki.ts';
 import { wykazStali } from '../wykaz/pozycje.ts';
@@ -289,6 +290,19 @@ function kandydaciPretow(s: Stan, cel: Sprawdzenie, strona: Strona, droga: Droga
 
   const glowna = wMiejscu.reduce<GrupaPretow | null>((a, g) => (a && pole(a) >= pole(g) ? a : g), null);
   const wynik: Kandydat[] = [];
+  const sekcja = s.model.sekcje[s.model.sekcjaStacji[stacjaSprawdzenia(s, cel)]!]!;
+  const luka = cel.id === 'sgu-rysa' && glowna ? lukaWPolce(geometriaRys(s.model, sekcja, strona)) : null;
+  if (luka && glowna) {
+    // Pręty w środniku nie sięgną rysy w półce, ile by ich nie było. Trzeba je dołożyć obok, tak gęsto, żeby jeden zaczynał tam, gdzie kończy
+    // się zasięg drugiego, 9.2.1.2(2) i 7.3.4(3).
+    const zakres = zakresRozciagany(s, strona, x) ?? glowna;
+    const szerokosc = s.model.geometria.polki.find((p) => p.strona === strona)?.b ?? luka.szerokosc;
+    const zJednejStrony = Math.max(1, Math.ceil((szerokosc - luka.zasieg) / 2 / luka.coIle));
+    return SREDNICE.slice(0, 3).flatMap((srednica) => Array.from({ length: NAJWIECEJ_PRETOW / 2 }, (_, i): Kandydat => {
+      const nowa = nowaGrupa(projekt, { polozenie: strona, liczba: 2 * (zJednejStrony + i), srednica, odX: zakres.odX, doX: zakres.doX, zasieg: 'polka' });
+      return { koszt: koszt(pole(nowa), nowa.liczba, zakres.doX - zakres.odX), projekt: zPretami(projekt, [...projekt.zbrojenie.prety, nowa]) };
+    }));
+  }
   const zestawy = SREDNICE.flatMap((srednica) => Array.from({ length: NAJWIECEJ_PRETOW - 1 }, (_, i) => ({ srednica, liczba: i + 2 })));
   if (glowna) {
     const reszta = jest - pole(glowna);
@@ -343,6 +357,18 @@ function zakresDokladki({ model, analiza: { sgnPrzesunieta: { Mmin, Mmax }, nosn
   return { odX: odX < 0.5 ? 0 : odX, doX: belka.dlugosc - doX < 0.5 ? belka.dlugosc : doX };
 }
 
+/** Odcinek wokół `x`, na którym ta strona jest rozciągana, razem z zakotwieniem, które daje już przesunięcie wykresu i zaokrąglenie w górę. */
+function zakresRozciagany({ model, analiza: { sgnPrzesunieta: { Mmin, Mmax } } }: Stan, strona: Strona, x: number): { odX: number; doX: number } | null {
+  const { dlugosc } = model.projekt.belka;
+  const rozciagana = (i: number) => (strona === 'dol' ? Mmax[i]! : -Mmin[i]!) > 0;
+  const i0 = model.x.findIndex((v) => v >= x);
+  if (i0 < 0 || !rozciagana(i0)) return null;
+  let [a, b] = [i0, i0];
+  while (a > 0 && rozciagana(a - 1)) a--;
+  while (b < model.x.length - 1 && rozciagana(b + 1)) b++;
+  return { odX: Math.max(0, doPieciuCm(model.x[a]!, Math.floor)), doX: Math.min(dlugosc, doPieciuCm(model.x[b]!, Math.ceil)) };
+}
+
 function kandydaciStrzemion(s: Stan, cel: Sprawdzenie, droga: Droga): Kandydat[] {
   const { projekt } = s.model;
   const e = elementSprawdzenia(s, cel);
@@ -361,6 +387,13 @@ function kandydaciStrzemion(s: Stan, cel: Sprawdzenie, droga: Droga): Kandydat[]
     return zestawy.filter((z) => z.srednica >= 8 && z.ramiona < 6).map((z) => {
       const nowa = { ...z, id: wolneId(projekt.zbrojenie.strzemiona), odX, doX };
       return { koszt: koszt(nowa), projekt: zeStrzemionami(projekt, [...projekt.zbrojenie.strzemiona, nowa]) };
+    });
+  }
+  if (cel.warunek === 'min' && cel.id === 'rozstawStrzemion') {
+    // Stoją za gęsto, żeby przeszedł między nimi beton, więc rozsuwamy je tak mało, jak się da, a grubsze i z większą liczbą ramion oddają nośność.
+    return zestawy.filter((z) => z.srednica >= strefa.srednica && z.ramiona >= strefa.ramiona && z.rozstaw > strefa.rozstaw).map((z) => {
+      const nowa = { ...strefa, ...z };
+      return { koszt: 1e3 * (z.ramiona - strefa.ramiona) + 1e2 * (z.srednica - strefa.srednica) + z.rozstaw, projekt: zeStrzemionami(projekt, projekt.zbrojenie.strzemiona.map((q) => (q === strefa ? nowa : q))) };
     });
   }
   const potrzeba = zNosnosci ? 0.95 * cel.wytezenie * gestosc(strefa) : 0;
@@ -425,7 +458,7 @@ function roznice(a: Projekt, b: Projekt): Roznica[] {
     const dawna = a.zbrojenie.prety.find((q) => q.id === g.id);
     if (!dawna) {
       wynik.push({
-        rodzaj: 'prety', id: g.id, opis: `Dodaj pręty ${NAZWA[g.polozenie]} ${opisGrupy(g)} ${odcinek(g)}${g.warstwa > 1 ? `, warstwa ${g.warstwa}` : ''}`,
+        rodzaj: 'prety', id: g.id, opis: `Dodaj pręty ${NAZWA[g.polozenie]} ${opisGrupy(g)}${zasiegGrupy(g) === 'polka' ? ' w półce' : ''} ${odcinek(g)}${g.warstwa > 1 ? `, warstwa ${g.warstwa}` : ''}`,
         cofnij: (p) => zPretami(p, p.zbrojenie.prety.filter((q) => q.id !== g.id)),
       });
     } else if (dawna !== g) {

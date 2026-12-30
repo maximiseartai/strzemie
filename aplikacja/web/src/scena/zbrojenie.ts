@@ -1,5 +1,5 @@
 /** Zbrojenie do narysowania: gdzie stoją strzemiona i jaki mają kształt. Położenia prętów bierzemy wprost z modelu. */
-import { strzemionaPolek, zakresSrodnika, type Model } from '@strzemie/silnik';
+import { miejscaStrzemion, rozstawione, strzemionaPolek, zakresSrodnika, type Model } from '@strzemie/silnik';
 
 export interface TypStrzemienia {
   srednica: number;
@@ -13,24 +13,12 @@ export interface TypStrzemienia {
 /** Strzemiona pogrupowane według kształtu. Jeden kształt to jedna geometria powielona na karcie graficznej. */
 export function typyStrzemion(model: Model): TypStrzemienia[] {
   const typy = new Map<string, TypStrzemienia>();
-  const { sekcje } = model;
-  for (let i = 0; i < sekcje.length; i++) {
-    const s = sekcje[i]!.strzemiona;
-    if (!s) continue;
-    // Zmiana prętów dzieli strefę na kilka sekcji, a strzemiona mają stać równo przez całą strefę.
-    const odX = sekcje[i]!.odX;
-    while (sekcje[i + 1]?.strzemiona?.indeksStrefy === s.indeksStrefy) i++;
-    const dlugosc = sekcje[i]!.doX - odX;
-    const rozstaw = s.rozstaw / 1000;
-    const ile = Math.max(1, Math.floor(dlugosc / rozstaw + 1e-6));
-    const start = odX + (dlugosc - (ile - 1) * rozstaw) / 2;
-    const klucz = `${s.srednica}/${s.ramiona}`;
-    const typ = typy.get(klucz) ?? { srednica: s.srednica, ramiona: s.ramiona, x: [], strefa: [] };
+  for (const { srednica, ramiona, indeksStrefy, x } of miejscaStrzemion(model)) {
+    const klucz = `${srednica}/${ramiona}`;
+    const typ = typy.get(klucz) ?? { srednica, ramiona, x: [], strefa: [] };
     typy.set(klucz, typ);
-    for (let k = 0; k < ile; k++) {
-      typ.x.push(start + k * rozstaw);
-      typ.strefa.push(s.indeksStrefy);
-    }
+    typ.x.push(...x);
+    typ.strefa.push(...x.map(() => indeksStrefy));
   }
   return [...typy.values()];
 }
@@ -87,10 +75,8 @@ export function zbrojeniePolek(model: Model): (TypStrzemienia & { osie: PunktOsi
     const polowa = (prawy - lewy) / 2;
     return [petla(polowa, y0, y1, Math.min(1.5 * fi, polowa / 2, (y1 - y0) / 4), fi, dx).map((p) => ({ ...p, z: p.z + (lewy + prawy) / 2 }))];
   });
-  const rozstaw = polki.rozstaw / 1000;
-  const ile = Math.max(1, Math.floor(dlugosc / rozstaw + 1e-6));
-  const start = (dlugosc - (ile - 1) * rozstaw) / 2;
-  return { srednica: polki.srednica, ramiona: 0, x: Array.from({ length: ile }, (_, k) => start + k * rozstaw), strefa: Array<number>(ile).fill(POZA_STREFAMI), osie };
+  const x = rozstawione(0, dlugosc, polki.rozstaw);
+  return { srednica: polki.srednica, ramiona: 0, x, strefa: x.map(() => POZA_STREFAMI), osie };
 }
 
 /** Łuk przeciwnie do ruchu wskazówek, kąty w stopniach, 0 = w stronę +z, 90 = w górę. */

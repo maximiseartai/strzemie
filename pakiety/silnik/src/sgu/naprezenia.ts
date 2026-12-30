@@ -4,7 +4,7 @@
  * bo miękki beton skraca ramię sił i dociąża pręty.
  */
 import type { Model, Sekcja } from '../model.ts';
-import { tex } from '../sgn/wspolne.ts';
+import { opiszZwezenie, tex } from '../sgn/wspolne.ts';
 import type { Krok } from '../wyniki.ts';
 import { odpowiedz, plaszczyznaFazyI } from './odpowiedz.ts';
 import { odksztalcenie } from './rownowaga.ts';
@@ -41,6 +41,7 @@ export function naprezeniaUzytkowe(
   const sigmaC = Math.max(0, -odksztalcenie(p, h) * o.Ec);
   const sigmaS = prety.length > 0 ? Math.max(0, odksztalcenie(p, yPreta) * o.Ec * alfaE) : 0;
   if (slad && p.kappa > 0) {
+    opiszZwezenie(sekcja, o.strona, slad);
     const [x, d] = [h - p.eps0 / p.kappa, h - yPreta];
     const I = moment / (o.Ec * p.kappa);
     const faza = zarysowany ? 'II' : 'I';

@@ -2,8 +2,11 @@
  * Siła poprzeczna przy podporach, 6.2.1(8) i 6.2.2(6). Obciążenie blisko podpory schodzi do niej wprost przez beton,
  * więc strzemiona liczymy na mniejszą siłę niż ta z wykresu. Zmiażdżenie betonu sprawdzamy zawsze na pełną siłę w licu.
  */
-import { zaokraglijX, type Model } from '../model.ts';
+import { zaokraglijX, type Model, type StrzemionaSekcji } from '../model.ts';
+import { poleKola } from '../przekroj/prety.ts';
+import { miejscaStrzemion } from '../strzemiona.ts';
 import type { Obwiednia, Tablica } from '../wyniki.ts';
+import { fywd } from './wspolne.ts';
 import type { WolnoBeta } from './zakotwienie-podpory.ts';
 
 export interface SilaPoprzeczna {
@@ -15,6 +18,8 @@ export interface SilaPoprzeczna {
   zBeta: Tablica;
   /** Odcinek 0,75·a_v, na którym strzemiona muszą przenieść siłę `zBeta`, (6.19), mm. Nieskończoność = β nie użyto. */
   odcinekBeta: Tablica;
+  /** Pole strzemion, które naprawdę stoją na tym odcinku, mm². Przy rzadkich strzemionach bywa ich mniej, niż wychodzi z A_sw/s. */
+  strzemionaBeta: Tablica;
 }
 
 /**
@@ -35,6 +40,17 @@ export function silaPrzyPodporach(
   const odDolu = polozeniaSil({
     projekt: { ...model.projekt, obciazenia: model.projekt.obciazenia.filter((o) => 'poziom' in o && o.poziom === 'dolna_polka') },
   });
+
+  // Potrzebne tylko wtedy, gdy jakaś siła stoi blisko podpory.
+  let miejsca: { x: number; Asw: number }[] | undefined;
+  /** Środkowe trzy czwarte odcinka `av` od lica, 6.2.3(8). */
+  const strzemionaNa = (lico: number, znak: number, av: number): number => {
+    miejsca ??= miejscaStrzemion(model).flatMap(({ x, srednica, ramiona }) => x.map((v) => ({ x: v, Asw: model.geometria.srodniki.length * ramiona * poleKola(srednica) })));
+    return miejsca.reduce((suma, m) => {
+      const odLica = (m.x - lico) * znak;
+      return odLica >= 0.125 * av - 1e-9 && odLica <= 0.875 * av + 1e-9 ? suma + m.Asw : suma;
+    }, 0);
+  };
 
   for (const podpora of belka.podpory) {
     const os = zaokraglijX(podpora.x);
@@ -63,7 +79,11 @@ export function silaPrzyPodporach(
         const [blizej, dalej] = znak > 0 ? [i, i + 1] : [i + 1, i];
         const P = Math.max(0, E[blizej]! - E[dalej]!);
         const beta = d > 0 && av < 2 * d && P > 0 && !odDolu.includes(a) && wolnoBeta(podpora, znak, odOsi, Math.max(0, wLicu)) ? Math.min(1, Math.max(av, 0.5 * d) / (2 * d)) : 1;
-        return [{ odOsi, P, ulga: (1 - beta) * P * udzialReakcji(odOsi, zasieg, przegubPoDrugiejStronie(model, sasiad, znak)), odcinek: 750 * Math.max(av, 0.5 * d) }];
+        const avMin = Math.max(av, 0.5 * d);
+        return [{
+          odOsi, P, ulga: (1 - beta) * P * udzialReakcji(odOsi, zasieg, przegubPoDrugiejStronie(model, sasiad, znak)), odcinek: 750 * avMin,
+          strzemiona: beta < 1 ? strzemionaNa(os + znak * polowa, znak, avMin) : Infinity,
+        }];
       });
       const wOdleglosciD = wartoscW(stacje, E, zaokraglijX(os + znak * strefa), znak);
 
@@ -80,6 +100,7 @@ export function silaPrzyPodporach(
         }
         strona.zBeta[i] = Math.max(0, strona.bezRozlozonego[i]! - przedSoba.reduce((suma, s) => suma + s.ulga, 0));
         strona.odcinek[i] = przedSoba.reduce((min, s) => (s.ulga > 0 ? Math.min(min, s.odcinek) : min), Infinity);
+        strona.strzemiona[i] = przedSoba.reduce((min, s) => (s.ulga > 0 ? Math.min(min, s.strzemiona) : min), Infinity);
       }
     }
   }
@@ -90,6 +111,7 @@ export function silaPrzyPodporach(
     wOdleglosciD: wieksza('bezRozlozonego'),
     zBeta: wieksza('zBeta'),
     odcinekBeta: Float64Array.from(stacje, (_, i) => Math.min(doLewej.odcinek[i]!, doPrawej.odcinek[i]!)),
+    strzemionaBeta: Float64Array.from(stacje, (_, i) => Math.min(doLewej.strzemiona[i]!, doPrawej.strzemiona[i]!)),
   };
 }
 
@@ -121,8 +143,12 @@ export function silaBoczna(model: Model, { Vmin, Vmax }: Pick<Obwiednia, 'Vmin' 
 
 function kierunek(V: Tablica, znak: 1 | -1) {
   const E = V.map((v) => znak * v);
-  return { znak, E, pelna: E.slice(), bezRozlozonego: E.slice(), zBeta: E.slice(), odcinek: new Float64Array(E.length).fill(Infinity) };
+  return { znak, E, pelna: E.slice(), bezRozlozonego: E.slice(), zBeta: E.slice(), odcinek: new Float64Array(E.length).fill(Infinity), strzemiona: new Float64Array(E.length).fill(Infinity) };
 }
+
+/** Nośność strzemion między siłą a podporą, (6.19), kN: nie więcej, niż ich tam stoi, i nie więcej niż z A_sw/s. */
+export const strzemionaPrzySile = (model: Model, { odcinekBeta, strzemionaBeta }: SilaPoprzeczna, i: number, s: StrzemionaSekcji): number =>
+  (Math.min((s.Asw / s.rozstaw) * odcinekBeta[i]!, strzemionaBeta[i]!) * fywd(model)) / 1e3;
 
 /** Siły skupione, które stoją w miejscu. Przy przejeździe pojazdu siła może stać wszędzie, więc β nie stosujemy. */
 function polozeniaSil({ projekt }: Pick<Model, 'projekt'>): number[] {

@@ -1,5 +1,5 @@
 /** Liczby dwóch belek obok siebie i jedno zdanie, które z nich wynika. Nośności i naprężenia liczy silnik, tu tylko je zestawiamy. */
-import { poleKola, porownajPrzekroje, strzemionaSrodnikow, type LiczbyPorownania, type Model, type Projekt, type WynikAnalizy } from '@strzemie/silnik';
+import { miejscaStrzemion, poleKola, porownajPrzekroje, rozstawione, strzemionaSrodnikow, type LiczbyPorownania, type Model, type Projekt, type WynikAnalizy } from '@strzemie/silnik';
 import { zapis, type Wielkosc } from '../format.ts';
 
 /** Gęstość stali, kg/m³. */
@@ -33,23 +33,24 @@ export function policz(projekt: Projekt): Policzona {
 }
 
 /** Pręty podłużne i strzemiona środników, kg. Bez zakładów, a z hakami strzemion po 10 średnic. */
-export function masaStali({ projekt: { zbrojenie, belka }, geometria, prety }: Model): number {
+export function masaStali(model: Model): number {
+  const { projekt: { zbrojenie, belka }, geometria, prety } = model;
   const mm3 = (srednica: number, dlugosc: number) => poleKola(srednica) * dlugosc;
   let objetosc = 0;
   zbrojenie.prety.forEach((g, i) => { objetosc += prety[i]!.length * mm3(g.srednica, (g.doX - g.odX) * 1000); });
-  for (const s of zbrojenie.strzemiona) {
+  for (const s of miejscaStrzemion(model)) {
     const naroza = strzemionaSrodnikow(geometria, zbrojenie.otulina + s.srednica / 2);
     const jedno = naroza.reduce((suma, petla) => {
       const obwod = petla.reduce((o, q, i) => o + Math.hypot(q.y - petla[(i + 1) % 4]!.y, q.z - petla[(i + 1) % 4]!.z), 0);
       return suma + obwod + (s.ramiona - 2) * (petla[1]!.y - petla[0]!.y) + 20 * s.srednica;
     }, 0);
-    objetosc += (((s.doX - s.odX) * 1000) / s.rozstaw) * mm3(s.srednica, jedno);
+    objetosc += s.x.length * mm3(s.srednica, jedno);
   }
   const { polki } = zbrojenie;
   if (polki) {
     for (const { b, grubosc } of geometria.polki) {
       const [szer, wys] = [b - 2 * zbrojenie.otulina - polki.srednica, grubosc - 2 * zbrojenie.otulina - polki.srednica];
-      objetosc += ((belka.dlugosc * 1000) / polki.rozstaw) * mm3(polki.srednica, polki.zamkniete ? 2 * (szer + Math.max(wys, 0)) + 20 * polki.srednica : szer);
+      objetosc += rozstawione(0, belka.dlugosc, polki.rozstaw).length * mm3(polki.srednica, polki.zamkniete ? 2 * (szer + Math.max(wys, 0)) + 20 * polki.srednica : szer);
     }
   }
   return (objetosc / 1e9) * GESTOSC;

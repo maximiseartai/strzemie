@@ -1,0 +1,180 @@
+{
+ "wersja": 1,
+ "nazwa": "Belka stropowa",
+ "belka": {
+  "dlugosc": 16.2,
+  "podpory": [
+   {
+    "id": "A",
+    "x": 0.0,
+    "rodzaj": "przegubowa",
+    "blokujeSkrecanie": true,
+    "szerokosc": 200,
+    "osiadanie": 0
+   },
+   {
+    "id": "B",
+    "x": 6.4,
+    "rodzaj": "przegubowa",
+    "blokujeSkrecanie": true,
+    "szerokosc": 300,
+    "osiadanie": 0
+   },
+   {
+    "id": "C",
+    "x": 12.0,
+    "rodzaj": "przegubowa",
+    "blokujeSkrecanie": true,
+    "szerokosc": 300,
+    "osiadanie": 0
+   },
+   {
+    "id": "D",
+    "x": 16.2,
+    "rodzaj": "przegubowa",
+    "blokujeSkrecanie": true,
+    "szerokosc": 300,
+    "osiadanie": 0
+   }
+  ]
+ },
+ "przekroj": {
+  "ksztalt": "teowy",
+  "bw": 300,
+  "h": 450,
+  "bf": 1100,
+  "hf": 80,
+  "polka": "gora"
+ },
+ "materialy": {
+  "beton": "C40/50",
+  "stalPodluzna": "B500A",
+  "stalStrzemion": "B500A",
+  "kruszywo": 16,
+  "ciezar": 25
+ },
+ "srodowisko": {
+  "ekspozycja": "XC1",
+  "wilgotnosc": 50,
+  "wiekObciazenia": 28
+ },
+ "zbrojenie": {
+  "otulina": 35,
+  "prety": [
+   {
+    "id": "d1",
+    "polozenie": "dol",
+    "warstwa": 1,
+    "liczba": 4,
+    "srednica": 20,
+    "odX": 0,
+    "doX": 16.2
+   },
+   {
+    "id": "g1",
+    "polozenie": "gora",
+    "warstwa": 1,
+    "liczba": 3,
+    "srednica": 12,
+    "odX": 0,
+    "doX": 16.2
+   },
+   {
+    "id": "d2",
+    "polozenie": "dol",
+    "warstwa": 2,
+    "liczba": 3,
+    "srednica": 20,
+    "odX": 0,
+    "doX": 16.2
+   }
+  ],
+  "strzemiona": [
+   {
+    "id": "s1",
+    "odX": 0,
+    "doX": 4.05,
+    "srednica": 6,
+    "ramiona": 2,
+    "rozstaw": 200
+   },
+   {
+    "id": "s2",
+    "odX": 4.05,
+    "doX": 12.15,
+    "srednica": 6,
+    "ramiona": 2,
+    "rozstaw": 300
+   },
+   {
+    "id": "s3",
+    "odX": 12.15,
+    "doX": 16.2,
+    "srednica": 6,
+    "ramiona": 2,
+    "rozstaw": 200
+   }
+  ],
+  "polki": null
+ },
+ "ciezarWlasny": true,
+ "obciazenia": [
+  {
+   "id": "g",
+   "nazwa": "g",
+   "dzialanie": "G",
+   "rodzaj": "liniowe",
+   "x1": 0,
+   "x2": 16.2,
+   "q1": 21.1,
+   "q2": 21.1,
+   "mimosrod": 0
+  },
+  {
+   "id": "q",
+   "nazwa": "q",
+   "dzialanie": "snieg",
+   "rodzaj": "liniowe",
+   "x1": 0,
+   "x2": 16.2,
+   "q1": 16.7,
+   "q2": 16.7,
+   "mimosrod": 0
+  },
+  {
+   "id": "P0",
+   "nazwa": "P0",
+   "dzialanie": "G",
+   "rodzaj": "sila",
+   "x": 0.88,
+   "P": 46.0,
+   "mimosrod": 0
+  },
+  {
+   "id": "P1",
+   "nazwa": "P1",
+   "dzialanie": "snieg",
+   "rodzaj": "sila",
+   "x": 9.42,
+   "P": 84.0,
+   "mimosrod": 0
+  }
+ ],
+ "parametry": {
+  "gammaC": 1.4,
+  "gammaS": 1.15,
+  "alfaCC": 1,
+  "alfaCT": 1,
+  "cotThetaMin": 1,
+  "cotThetaMax": 2,
+  "cotTheta": null,
+  "kombinacja": "6.10ab",
+  "gammaGsup": 1.35,
+  "gammaGinf": 1,
+  "gammaQ": 1.5,
+  "ksi": 0.85,
+  "szachownica": true,
+  "wMax": 0.3,
+  "ugiecieGraniczne": 250
+ }
+}

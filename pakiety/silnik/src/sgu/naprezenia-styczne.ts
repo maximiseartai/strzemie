@@ -5,7 +5,7 @@
  * w stosunku szerokości. Po zarysowaniu beton rozciągany nie pracuje: między prętami a osią obojętną przepływ jest stały
  * i równy V/z, a w strefie ściskanej maleje do zera na krawędzi. N, mm, MPa.
  */
-import type { Model, Sekcja } from '../model.ts';
+import { pracujacy, type Model, type Sekcja } from '../model.ts';
 import type { Geometria, Pas } from '../przekroj/geometria.ts';
 import { pasBoczny } from '../sgn/scinanie-bok.ts';
 import { przekrojZastepczy } from '../sgn/skrecanie.ts';
@@ -34,9 +34,9 @@ const PODZIAL = 8;
 
 /** Naprężenia bez znaku. Kierunek przepływu na obwodzie zmienia się ze znakiem `T`. */
 export function naprezeniaStyczne(model: Model, sekcja: Sekcja, sily: SilyPrzekroju, zarysowany: boolean): NaprezeniaStyczne {
-  const { geometria } = model;
   const V = Math.abs(sily.V) * 1e3;
   const strona = sily.M < 0 ? 'gora' : 'dol';
+  const geometria = pracujacy(model, sekcja, strona);
   const d = wysokoscUzyteczna(model, sekcja, strona);
   // Bez prętów po stronie rozciąganej nie ma kratownicy. Ostatni stan takiej belki to chwila tuż przed pęknięciem.
   const rozklad = zarysowany && d > 0
@@ -142,7 +142,7 @@ function poZarysowaniu(g: Geometria, V: number, strona: 'dol' | 'gora', d: numbe
 }
 
 function osFazyII(model: Model, sekcja: Sekcja, strona: 'dol' | 'gora'): number {
-  const prosto = przekrojSekcji(model, sekcja);
+  const prosto = przekrojSekcji(model, sekcja, strona);
   const { yOsi } = fazaII(strona === 'dol' ? prosto : odwroc(prosto), model.stal.Es / model.beton.Ecm);
   return strona === 'dol' ? yOsi : model.geometria.h - yOsi;
 }

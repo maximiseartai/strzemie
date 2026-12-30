@@ -84,6 +84,19 @@ export function fywd({ stalStrzemion, projekt: { parametry: p } }: Model, slad?:
   return wynik;
 }
 
+/** Krok śladu dla ściskanej półki, którą norma pozwala liczyć tylko w części. Bez zwężenia nic nie zapisuje. */
+export function opiszZwezenie({ zwezone }: Pick<Sekcja, 'zwezone'>, rozciagana: Strona, slad: Krok[] | undefined): void {
+  const q = zwezone?.[rozciagana]?.polka;
+  if (!q || !brakuje(slad, 'b_{eff}')) return;
+  const wysieg = String.raw`\min(0{,}2 \cdot b_i + 0{,}1 \cdot l_0; 0{,}2 \cdot l_0; b_i)`;
+  slad.push({
+    symbol: 'b_{eff}', punkt: '5.3.2.1(3) (5.7), (5.7a), (5.7b)', jednostka: 'mm', wynik: q.bw + q.ile * q.bEff,
+    opis: `Szerokość współpracująca półki. Podana półka wystaje ${pl(q.b)} mm poza środnik, więcej niż 0,2·l0 = ${pl(200 * q.l0)} mm, więc jej dalsza część nie pracuje. l0 = ${pl(q.l0, 2)} m to odległość miejsc, w których moment jest zerem (rys. 5.2).`,
+    wzor: String.raw`b_{eff} = b_w + ${q.ile === 2 ? String.raw`2 \cdot ` : ''}${wysieg}`,
+    podstawienie: String.raw`${tex(q.bw, 0)} + ${q.ile === 2 ? String.raw`2 \cdot ` : ''}\min(0{,}2 \cdot ${tex(q.b, 0)} + 0{,}1 \cdot ${tex(q.l0 * 1000, 0)}; 0{,}2 \cdot ${tex(q.l0 * 1000, 0)}; ${tex(q.b, 0)})`,
+  });
+}
+
 /** Współczynnik osłabienia betonu zarysowanego ukośnie. */
 export function ni({ beton }: Model, slad?: Krok[]): number {
   const wynik = 0.6 * (1 - beton.fck / 250);
@@ -121,6 +134,12 @@ export function wysokoscUzyteczna(model: Model, sekcja: Sekcja, strona: Strona):
     S += p.As * (strona === 'dol' ? model.geometria.h - p.y : p.y);
   }
   return As > 0 ? S / As : 0;
+}
+
+/** Mniejsza z wysokości użytecznych po stronach, które mają pręty, mm. 0 = nie ma prętów. */
+export function najmniejszeD(model: Model, sekcja: Sekcja): number {
+  const d = (['dol', 'gora'] as const).map((s) => wysokoscUzyteczna(model, sekcja, s)).filter((v) => v > 0);
+  return d.length > 0 ? Math.min(...d) : 0;
 }
 
 // --- Sprawdzenia ---

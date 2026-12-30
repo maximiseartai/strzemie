@@ -79,10 +79,14 @@ export interface PrzekrojUzytkowy {
    * @param zarysowany gdy podane, zastępuje rozstrzygnięcie, czy przekrój pękł
    */
   stan(o: Obciazenie, dawne: number, start: Odksztalcenia | null, zarysowany?: boolean): StanUkosny;
+  /** Stan pod trochę innym obciążeniem niż `blisko`. null = przekrój go nie przenosi, a szukanie, ile przeniesie, nie jest tu potrzebne. */
+  obok(o: Obciazenie, dawne: number, blisko: StanUkosny): StanUkosny | null;
   /** Ten sam przekrój pod tym samym obciążeniem, ale z inną historią. */
   zHistoria(o: Obciazenie, gotowy: StanUkosny, dawne: number): StanUkosny | null;
   /** Średnia krzywizna, 1/mm: w pionie i w bok. */
   krzywizna(o: Obciazenie, s: StanUkosny, warunki: { beta: number; epsCs: number }): { pion: number; bok: number };
+  /** O ile rosną obie krzywizny, gdy moment w tej samej płaszczyźnie rośnie o 1 Nmm, a rysy zostają, 1/(N·mm²). */
+  podatnosc(s: StanUkosny, beta: number): { pion: number; bok: number };
 }
 
 interface Zapamietany<T> {
@@ -150,6 +154,12 @@ export function przekrojUzytkowy(model: Model, sekcja: Sekcja, prawo: PrawoMater
       // Równowaga w rysie nie zależy od historii. Zależy od niej tylko to, czy rysa jest.
       return k > 1 && gotowy.zarysowany ? { ...gotowy, rysowanie: k } : k <= 1 && !gotowy.zarysowany ? { ...gotowy, rysowanie: k } : null;
     },
+    obok(o, dawne, blisko) {
+      const k = Math.max(rysowanie(o), dawne);
+      if (!(k > 1)) return { ...wFazieI(o), zarysowany: false, rysowanie: k, przeciazony: false, sztywnosc: null };
+      const s = wRysie(o, blisko.sztywnosc ? blisko : null);
+      return s && { ...s, zarysowany: true, rysowanie: k, przeciazony: false };
+    },
     sigmaBetonu: (eps, zarysowany) => (!zarysowany ? Ec * eps : eps < 0 ? -beton.s(-eps) : 0),
     stan(o, dawne, start, wymuszony) {
       const obecne = rysowanie(o);
@@ -174,6 +184,13 @@ export function przekrojUzytkowy(model: Model, sekcja: Sekcja, prawo: PrawoMater
       }
       // Bez prętów po stronie rozciąganej ostatni stan to chwila tuż przed pęknięciem.
       return { ...wFazieI(razy(o, obecne > 1 ? 1 / obecne : 1)), zarysowany: true, rysowanie: k, przeciazony: true, sztywnosc: null };
+    },
+    podatnosc(s, beta) {
+      const f = s.zarysowany && s.sztywnosc ? podatnosc(s.sztywnosc, trzymana) : caly;
+      const z = s.zarysowany ? zeta(s.rysowanie, 1, beta) : 0;
+      // Przekrój, który już nic więcej nie przeniesie, nie ma skończonej podatności. Wtedy zostaje ta sprzed zarysowania.
+      const srednia = (k: 3 | 5) => (f[k]! > 0 && Number.isFinite(f[k]!) ? z * f[k]! + (1 - z) * caly[k]! : caly[k]!);
+      return { pion: srednia(3), bok: srednia(5) };
     },
     krzywizna(o, s, { beta, epsCs }) {
       const I = wFazieI(o);

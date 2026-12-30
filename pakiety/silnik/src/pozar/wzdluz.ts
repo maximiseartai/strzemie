@@ -1,9 +1,9 @@
 /** Nośność całej belki w każdej chwili pożaru: gdzie i kiedy obciążenie wyczerpie zginanie, ścinanie albo skręcanie. */
 import type { Model, Sekcja } from '../model.ts';
-import { czySkreca, najmniejszeD } from '../sgn/konstrukcja.ts';
+import { czySkreca } from '../sgn/konstrukcja.ts';
 import { silaPrzyPodporach, type SilaPoprzeczna } from '../sgn/przypodporze.ts';
 import { zakotwieniaGrup, zakotwioneWMiejscu, type Strona } from '../sgn/index.ts';
-import { polePretow, przeciwna, stosunek, wysokoscUzyteczna } from '../sgn/wspolne.ts';
+import { najmniejszeD, polePretow, przeciwna, stosunek, wysokoscUzyteczna } from '../sgn/wspolne.ts';
 import { poleZaPrzekrojem } from '../sgn/zakotwienie.ts';
 import type { Przypadek } from '../statyka/belka.ts';
 import type { Nosnosci, Obwiednia, Tablica } from '../wyniki.ts';
@@ -198,10 +198,21 @@ function policzScinanie(o: PrzekrojWOgniu, sily: Obwiednia, zimna: BelkaNaZimno,
   type Grupa = { sekcja: Sekcja; strona: Strona; punkt: PunktStrzemienia; zakotwione: number; nosnosci: NosnoscScinaniaWOgniu[] };
   const grupy = new Map<string, Grupa>();
   const punkty = new Map<string, PunktStrzemienia>();
+  const naj = sily.Mmax.reduce((m, v, i) => Math.max(m, Math.abs(v), Math.abs(sily.Mmin[i]!)), 0);
+  /** Strona rozciągana. Gdy moment w różnych układach ma różny znak, bierzemy słabszą, bo największa siła może przyjść z każdym z nich. */
+  const stronaStacji = (i: number, nosnosc: (s: Strona) => number): Strona => {
+    const sekcja = sekcjaW(model, i);
+    const wieksza: Strona = sily.Mmax[i]! >= -sily.Mmin[i]! ? 'dol' : 'gora';
+    if (polePretow(model, sekcja, wieksza) === 0) return przeciwna(wieksza);
+    const obie = sily.Mmax[i]! > 1e-6 * naj && -sily.Mmin[i]! > 1e-6 * naj && polePretow(model, sekcja, przeciwna(wieksza)) > 0;
+    return obie && nosnosc(przeciwna(wieksza)) < nosnosc(wieksza) ? przeciwna(wieksza) : wieksza;
+  };
   const grupaStacji = Array.from(x, (v, i) => {
     const sekcja = sekcjaW(model, i);
-    let strona: Strona = sily.Mmax[i]! >= -sily.Mmin[i]! ? 'dol' : 'gora';
-    if (polePretow(model, sekcja, strona) === 0) strona = przeciwna(strona);
+    const naStarcie = (s: Strona) => { const { nosnosci, sekcja: q } = grupaStrony(sekcja, s, v); return scinaniePrzyKacie(nosnosci[0]!, zimna.nosnosci.cotTheta[i]!, q.strzemiona !== null).VRd; };
+    return grupaStrony(sekcja, stronaStacji(i, naStarcie), v);
+  });
+  function grupaStrony(sekcja: Sekcja, strona: Strona, v: number): Grupa {
     const As = polePretow(model, sekcja, strona);
     const zakotwione = As > 0 ? poleZaPrzekrojem(model, sekcja, strona, lbd, wysokoscUzyteczna(model, sekcja, strona), v) / As : 0;
     const klucz = `${sekcja.indeks}/${strona}/${zakotwione}`;
@@ -214,7 +225,7 @@ function policzScinanie(o: PrzekrojWOgniu, sily: Obwiednia, zimna: BelkaNaZimno,
       grupy.set(klucz, (g = { sekcja, strona, punkt, zakotwione, nosnosci }));
     }
     return g;
-  });
+  }
   const { cotTheta } = zimna.nosnosci;
   const nosnosc = (i: number, klatka: number) => {
     const { nosnosci, sekcja } = grupaStacji[i]!;

@@ -72,6 +72,7 @@ Zerowa różnica przy ścinaniu i rysach znaczy tylko, że oba zespoły tak samo
 - Skręcanie: sam środnik b_w × h jako przekrój pełny.
 - Stan `teraz`: E_cm, bez pełzania i skurczu. Stan `quasiStala`: E_cm/(1 + φ(∞, t₀)), cement N.
 - Beton ma wytrzymałość swojej klasy niezależnie od wieku w chwili obciążenia (`betonPo28Dniach` w silniku). Wiek wchodzi tylko do pełzania.
+- Półka pracuje na całej podanej szerokości (`calaPolka` w silniku). Trzy belki, L010, L110 i L137, mają ją szerszą, niż przy ich rozpiętości pozwala 5.3.2.1. Biblioteki tego nie sprawdzają.
 - Obwiednie reakcji: `porownaj.ts` sam składa wszystkie kombinacje 6.10a i 6.10b, 6.14b, 6.16b oraz EQU (1,1/0,9/1,5) z reakcji z PyNite, z własną tablicą ψ.
 - Ciężar własny, gdy włączony, wchodzi do każdego stanu jako obciążenie stałe.
 

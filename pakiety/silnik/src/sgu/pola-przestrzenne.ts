@@ -1,15 +1,16 @@
 /** Pola wzdłuż belki, która zgina się w dwóch płaszczyznach albo ma siłę podłużną. Odpowiednik `pola.ts` na płaszczyźnie odkształceń. */
-import type { Model } from '../model.ts';
+import type { Model, Sekcja } from '../model.ts';
+import { podporaWBok, type Plaszczyzna } from '../przekroj/kierunek.ts';
 import { prawoSkrecania, type PrawoSkrecania } from '../nieliniowa/skrecanie.ts';
 import { punktGraniczny, type Obciazenie, type Odksztalcenia } from '../przekroj/ukosnie.ts';
 import { materialyGraniczne } from '../sgn/ukosnie.ts';
-import { calkujKrzywizne } from '../statyka/belka.ts';
+import { przygotujUgiecie } from '../statyka/belka.ts';
 import { katSkrecenia } from '../statyka/skrecanie.ts';
 import type { PolaStanu, SilyWewnetrzne, Tablica } from '../wyniki.ts';
 import { modelSredni, stanScinania } from './kratownica.ts';
 import { alfaPrawa } from './odpowiedz.ts';
 import { zapiszScinanie, type OpcjeProby, type Warunki } from './pola.ts';
-import { pelzajacyUkosnie, przekrojUzytkowy, type PrzekrojUzytkowy, type StanUkosny } from './przekroj-ukosny.ts';
+import { najwiekszeSciskanie, pelzajacyUkosnie, przekrojUzytkowy, type PrzekrojUzytkowy, type StanUkosny } from './przekroj-ukosny.ts';
 import { GRANICA_PELZANIA } from './reologia.ts';
 import { geometriaScian, rysyScian, type GeometriaScian } from './rysy-ukosne.ts';
 
@@ -59,6 +60,17 @@ export function polaPrzestrzenne(model: Model, { prawo, beta, kt, epsCs, phi }: 
     return null;
   };
 
+  const ugiecie: Partial<Record<Plaszczyzna, ReturnType<typeof przygotujUgiecie>>> = {};
+  // Podatność przekrojów potrzebna jest tylko wtedy, gdy podpór jest więcej, niż trzeba do równowagi.
+  const { podpory } = projekt.belka;
+  const niewyznaczalna = podpory.length > 2 || podpory.some((p) => p.rodzaj === 'utwierdzenie' || podporaWBok(p) === 'utwierdzenie');
+  /** Krzywizny, 1/m, i podatności, 1/m na kNm, przekroju w stanie `s`. */
+  const zgiety = (sekcja: Sekcja, q: PrzekrojUzytkowy, o: Obciazenie, s: StanUkosny, sciskanie: number) => {
+    const mocne = pelzanie && sciskanie * ZAPAS_PELZANIA > GRANICA_PELZANIA * model.beton.fck ? pelzanie(sekcja, o, s) : null;
+    const [przekroj, stan] = mocne ? [mocne.przekroj, mocne.przekroj.stan(o, s.rysowanie, s, s.zarysowany)] : [q, s];
+    return { krzywizna: przekroj.krzywizna(o, stan, { beta, epsCs }), podatnosc: () => przekroj.podatnosc(stan, beta) };
+  };
+
   return (sily, { rysowanie: dawne, ukosne, wymuszona = 0, wymuszonaBok = 0, zakres } = {}) => {
     const nowa = () => new Float64Array(n);
     const bok: PolaStanu['bok'] = sily.bok ? { ugiecie: nowa(), krzywizna: nowa(), rysaPrzod: nowa(), rysaTyl: nowa() } : null;
@@ -71,6 +83,7 @@ export function polaPrzestrzenne(model: Model, { prawo, beta, kt, epsCs, phi }: 
       katSkrecenia: zakres ? nowa() : katSkrecenia(model, sily.T, skret), bok, plaszczyzna,
     };
     const nosnoscM = nowa();
+    const podatnosci = { pion: nowa(), bok: nowa() };
     let poprzedni: StanUkosny | null = null;
     let poprzednie = 0;
     const stany: StanUkosny[] = [];
@@ -117,12 +130,14 @@ export function polaPrzestrzenne(model: Model, { prawo, beta, kt, epsCs, phi }: 
       if (yOsi >= 0 && yOsi <= h) pola.yOsi[i] = yOsi;
 
       if (zakres !== 'przekroje') {
-        const mocne = pelzanie && Math.max(-gora, -dol) * ZAPAS_PELZANIA > GRANICA_PELZANIA * model.beton.fck ? pelzanie(sekcja, o, s) : null;
-        const k = mocne
-          ? mocne.przekroj.krzywizna(o, mocne.przekroj.stan(o, s.rysowanie, s, s.zarysowany), { beta, epsCs })
-          : q.krzywizna(o, s, { beta, epsCs });
+        const { krzywizna: k, podatnosc: f } = zgiety(sekcja, q, o, s, Math.max(-gora, -dol));
         pola.krzywizna[i] = k.pion * 1000 + wymuszona;
         if (bok) bok.krzywizna[i] = k.bok * 1000 + wymuszonaBok;
+        if (niewyznaczalna) {
+          const { pion, bok: wBok } = f();
+          podatnosci.pion[i] = pion * 1e9;
+          podatnosci.bok[i] = wBok * 1e9;
+        }
       }
       if (s.zarysowany) {
         pola.zarysowany[i] = 1;
@@ -135,8 +150,20 @@ export function polaPrzestrzenne(model: Model, { prawo, beta, kt, epsCs, phi }: 
     }
     if (przebiegi.length < PAMIETANE) przebiegi.push({ N: sily.N ?? null, M: sily.M, B: sily.bok?.M ?? null, stany });
     if (zakres !== 'przekroje') {
-      pola.ugiecie = calkujKrzywizne(model, pola.krzywizna);
-      if (bok) bok.ugiecie = calkujKrzywizne(model, bok.krzywizna, 1, 'bok');
+      // W belce ciągłej momenty nad podporami poprawiamy osobno w każdej płaszczyźnie, przy niezmienionych momentach w drugiej.
+      const wPlaszczyznie = (ktora: Plaszczyzna, M: Tablica, krzywizna: Tablica, wymuszonaTu: number): Tablica =>
+        (ugiecie[ktora] ??= przygotujUgiecie(model, ktora))(M, { krzywizna, podatnosc: podatnosci[ktora] }, (i, Mi) => {
+          const nr = sekcjaStacji[i]!;
+          const q = przekroje[nr]!;
+          const o: Obciazenie = { N: (sily.N?.[i] ?? 0) * 1e3, M: (ktora === 'pion' ? Mi : sily.M[i]!) * 1e6, Mbok: (ktora === 'bok' ? Mi : sily.bok?.M[i] ?? 0) * 1e6 };
+          const s = stany[i]!.przeciazony ? null : q.obok(o, dawne?.[i] ?? 0, stany[i]!);
+          // Przekrój, który już się wyczerpał, zachowuje podatność, z którą go policzono.
+          if (!s) return { krzywizna: krzywizna[i]! + podatnosci[ktora][i]! * (Mi - M[i]!), podatnosc: podatnosci[ktora][i]! };
+          const z = zgiety(sekcje[nr]!, q, o, s, najwiekszeSciskanie(q, s));
+          return { krzywizna: z.krzywizna[ktora] * 1000 + wymuszonaTu, podatnosc: z.podatnosc()[ktora] * 1e9 };
+        });
+      pola.ugiecie = wPlaszczyznie('pion', sily.M, pola.krzywizna, wymuszona);
+      if (bok) bok.ugiecie = wPlaszczyznie('bok', sily.bok!.M, bok.krzywizna, wymuszonaBok);
     }
     if (!zakres) zapiszScinanie(model, pola, stanScinania(doScinania, sily, (i) => nosnoscM[i]!), ukosne);
     return pola;

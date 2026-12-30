@@ -6,7 +6,7 @@
  */
 import type { Model, Sekcja } from '../model.ts';
 import type { Krok } from '../wyniki.ts';
-import { geometriaRys, ROZSTAW_MAX_DO_SREDNIEGO, szerokoscRysy, type GeometriaRys } from './rysy.ts';
+import { geometriaRys, ROZSTAW_MAX_DO_SREDNIEGO, szerokoscRysy, type GeometriaRys, type Rysa } from './rysy.ts';
 import type { PrzekrojUzytkowy, StanUkosny } from './przekroj-ukosny.ts';
 
 export const SCIANY = ['dol', 'gora', 'przod', 'tyl'] as const;
@@ -70,6 +70,8 @@ export interface RysyScian {
   /** Ściana z najszerszą rysą i średni rozstaw rys na niej, mm. */
   najgorsza: Sciana;
   rozstaw: number;
+  /** Jak w `Rysa`, dla najgorszej ściany. */
+  bezPretow?: Rysa['bezPretow'];
 }
 
 export function rysyScian(model: Model, g: GeometriaScian, q: PrzekrojUzytkowy, s: StanUkosny, kt: number, tylko?: Sciana, slad?: Krok[]): RysyScian {
@@ -113,7 +115,11 @@ export function rysyScian(model: Model, g: GeometriaScian, q: PrzekrojUzytkowy, 
         wzor: String.raw`w = w_k \cdot \frac{\kappa_{f}}{\kappa_{max}}`, podstawienie: String(waga.toFixed(3)).replace('.', '{,}'),
       });
     }
-    if (wynik.w[f] > wynik.w[wynik.najgorsza] || wynik.rozstaw === 0) [wynik.najgorsza, wynik.rozstaw] = [f, r.srMax / ROZSTAW_MAX_DO_SREDNIEGO];
+    if (wynik.w[f] > wynik.w[wynik.najgorsza] || wynik.rozstaw === 0) {
+      [wynik.najgorsza, wynik.rozstaw] = [f, r.srMax / ROZSTAW_MAX_DO_SREDNIEGO];
+      if (r.bezPretow) wynik.bezPretow = r.bezPretow;
+      else delete wynik.bezPretow;
+    }
   }
   return wynik;
 }

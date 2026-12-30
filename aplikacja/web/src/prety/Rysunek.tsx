@@ -88,7 +88,9 @@ export function Widok({ model, wykaz, u, przekroje = [], wskazywanie, zmienione 
             const ulozone = wykaz.strzemiona.find((q) => q.indeksStrefy === i);
             if (!ulozone) return null;
             const [a, b] = [x(Math.max(0, s.odX)), x(Math.min(L, s.doX))];
-            const opis = [`${ulozone.x.length}⌀${s.srednica} co ${s.rozstaw}`, `co ${s.rozstaw}`].find((t) => szerokoscTekstu(t, PISMO) < b - a - 8);
+            // Odległość, w której naprawdę staną. Bywa mniejsza od wpisanej, gdy strefa nie dzieli się równo.
+            const co = Math.round(ulozone.rozstaw ?? s.rozstaw);
+            const opis = [`${ulozone.x.length}⌀${s.srednica} co ${co}`, `co ${co}`].find((t) => szerokoscTekstu(t, PISMO) < b - a - 8);
             return <Czesc key={s.id} nr={ulozone.nr} wskazywanie={wskazywanie}><Wymiar a={a} b={b} y={u.yStref} opis={opis} /></Czesc>;
           })}
           {osie.slice(1).map((b, i) => {

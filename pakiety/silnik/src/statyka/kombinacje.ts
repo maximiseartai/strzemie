@@ -18,13 +18,20 @@ export type StanKombinacji = Exclude<IdStanu, 'teraz'>;
 /** Obwiednia nośności: najbardziej niekorzystny skutek osobno w każdej stacji i dla każdej siły. */
 export function obwiedniaSgn(model: Model, przypadki: readonly Przypadek[]): Obwiednia {
   const zestaw = zbudujZestaw(model, przypadki);
-  const reguly = regulyStanu(model, zestaw, 'sgn');
-  const [M, V, T] = (['M', 'V', 'T'] as const).map((sila) => zakres(zestaw, reguly, przypadki.map((p) => p.sily[sila])));
+  const reguly = regulyStanu(model, zestaw, 'sgn').map((r) => wLiczbach(zestaw, r));
+  const M = zKierunku(zestaw, reguly, przypadki, 1, 0);
+  const V = zakresWLiczbach(zestaw, reguly, przypadki.map((p) => p.sily.V));
   const { bok, N } = przypadki[0]!.sily;
-  const wBok = bok && (['M', 'V'] as const).map((sila) => zakres(zestaw, reguly, przypadki.map((p) => p.sily.bok![sila])));
+  /** Siła, która w lustrzanym przypadku ma przeciwny znak. Idzie tą samą drogą co moment w bok, więc parę załatwia jedno przejście. */
+  const obustronna = (sila: (p: Przypadek) => Tablica): Zakres => {
+    const [pion, wBok] = [przypadki.map((p) => p.sily.M), przypadki.map(sila)];
+    return zlozZakresy(zestaw.jednostki.map((j) => zakresyUkosne({ M: pion, B: wBok, lustra: zestaw.lustra }, [[0, 1]], j)[0]!), reguly);
+  };
+  const T = bok ? obustronna((p) => p.sily.T) : zakresWLiczbach(zestaw, reguly, przypadki.map((p) => p.sily.T));
+  const wBok = bok && [zKierunku(zestaw, reguly, przypadki, 0, 1), obustronna((p) => p.sily.bok!.V)];
   return {
-    Mmin: M!.min, Mmax: M!.max, Vmin: V!.min, Vmax: V!.max, Tmin: T!.min, Tmax: T!.max,
-    N: N ? zakres(zestaw, reguly, przypadki.map((p) => p.sily.N!)) : null,
+    Mmin: M.min, Mmax: M.max, Vmin: V.min, Vmax: V.max, Tmin: T.min, Tmax: T.max,
+    N: N ? zakresWLiczbach(zestaw, reguly, przypadki.map((p) => p.sily.N!)) : null,
     bok: wBok ? { Mmin: wBok[0]!.min, Mmax: wBok[0]!.max, Vmin: wBok[1]!.min, Vmax: wBok[1]!.max } : null,
   };
 }
@@ -37,18 +44,42 @@ export interface Zakres {
 /** Najmniejszy i największy moment w każdej stacji po wszystkich układach danego stanu. */
 export function obwiedniaMomentow(model: Model, przypadki: readonly Przypadek[], stan: StanKombinacji): Zakres {
   const zestaw = zbudujZestaw(model, przypadki);
-  return zakres(zestaw, regulyStanu(model, zestaw, stan), przypadki.map((p) => p.sily.M));
+  return zKierunku(zestaw, regulyStanu(model, zestaw, stan).map((r) => wLiczbach(zestaw, r)), przypadki, 1, 0);
 }
 
 /** Szukanie najgorszych układów jednego stanu, gdy skutków jest wiele, np. moment w każdym z kilkunastu kierunków. */
 export interface Wyszukiwarka {
   /** Najmniejszy i największy skutek w każdej stacji. @param skutki po jednej tablicy na przypadek */
   zakres(skutki: readonly Tablica[]): Zakres;
+  /** To samo dla momentu w kierunkach ukośnych: `cos·M + sin·M_bok`. */
+  zakresyKierunkow(kierunki: readonly (readonly [cos: number, sin: number])[]): Zakres[];
   /**
    * Układ, w którym skutek w jednym miejscu jest największy. Mnożniki przypadków zapisuje do `mnozniki`.
    * @param skutki po jednej liczbie na przypadek
    */
   uklad(skutki: Float64Array, mnozniki: Float64Array): void;
+  /** Siły w każdej stacji z jej własnego układu, tego, który wybrałby `uklad`. @param najgorsze z `najgorszeWarianty` dla tych samych przypadków */
+  silyNajgorszych(najgorsze: NajgorszeWarianty): SilyUkladow;
+}
+
+/** Skutek w stacji `i` od przypadku: `N[i]·N + M[i]·M + bok[i]·M_bok`. */
+export interface Wagi {
+  N: Tablica;
+  M: Tablica;
+  bok: Tablica;
+}
+
+/** W każdej stacji wariant każdej jednostki, który daje największy skutek, i ten skutek. Nie zależy od stanu. Układ: jednostka po jednostce, w niej stacje. */
+export interface NajgorszeWarianty {
+  wagi: Wagi;
+  wybrany: Int32Array;
+  skutek: Float64Array;
+}
+
+export interface SilyUkladow {
+  N: Tablica;
+  M: Tablica;
+  bok: Tablica;
 }
 
 export function wyszukiwarka(model: Model, przypadki: readonly Przypadek[], stan: StanKombinacji): Wyszukiwarka {
@@ -58,9 +89,24 @@ export function wyszukiwarka(model: Model, przypadki: readonly Przypadek[], stan
   const { jednostki } = zestaw;
   const wMiejscu = new Float64Array(jednostki.length);
   const mnoznikiJednostek = new Float64Array(jednostki.length);
-  const wybrany = new Int16Array(jednostki.length);
+  const wybrany = new Int32Array(jednostki.length);
+  /** Mnożnik każdej jednostki w najgorszej regule dla skutków w `wMiejscu`. */
+  const dobierzMnozniki = (): void => {
+    let regula = 0;
+    let naj = -Infinity;
+    for (let r = 0; r < policzone.length; r++) {
+      const s = najgorszaWLiczbach(policzone[r]!, wMiejscu);
+      if (s > naj) [naj, regula] = [s, r];
+    }
+    mnoznikiJednostek.fill(0);
+    najgorsza(zestaw, reguly[regula]!, wMiejscu, mnoznikiJednostek);
+  };
   return {
     zakres: (skutki) => zakresWLiczbach(zestaw, policzone, skutki),
+    zakresyKierunkow(kierunki) {
+      policzKierunki(zestaw, przypadki, kierunki);
+      return kierunki.map(([cos, sin]) => zKierunku(zestaw, policzone, przypadki, cos, sin));
+    },
     uklad(skutki, mnozniki) {
       for (let k = 0; k < jednostki.length; k++) {
         const { warianty, czesciami } = jednostki[k]!;
@@ -72,21 +118,99 @@ export function wyszukiwarka(model: Model, przypadki: readonly Przypadek[], stan
         }
         wMiejscu[k] = najwiekszy;
       }
-      let regula = 0;
-      let naj = -Infinity;
-      for (let r = 0; r < policzone.length; r++) {
-        const s = najgorszaWLiczbach(policzone[r]!, wMiejscu);
-        if (s > naj) [naj, regula] = [s, r];
-      }
-      mnoznikiJednostek.fill(0);
-      najgorsza(zestaw, reguly[regula]!, wMiejscu, mnoznikiJednostek);
+      dobierzMnozniki();
       mnozniki.fill(0);
       for (let k = 0; k < jednostki.length; k++) {
         const { warianty, czesciami } = jednostki[k]!;
         for (const p of warianty[wybrany[k]!]!) if (!czesciami || skutki[p]! >= 0) mnozniki[p] = mnoznikiJednostek[k]!;
       }
     },
+    silyNajgorszych({ wagi, wybrany: warianty, skutek }) {
+      const n = wagi.M.length;
+      const wynik = { N: new Float64Array(n), M: new Float64Array(n), bok: new Float64Array(n) };
+      for (let i = 0; i < n; i++) {
+        for (let k = 0; k < jednostki.length; k++) wMiejscu[k] = skutek[k * n + i]!;
+        dobierzMnozniki();
+        let [N, M, B] = [0, 0, 0];
+        for (let k = 0; k < jednostki.length; k++) {
+          const c = mnoznikiJednostek[k]!;
+          if (c === 0) continue;
+          const j = jednostki[k]!;
+          for (const p of j.warianty[warianty[k * n + i]!]!) {
+            const { M: m, N: s, bok } = przypadki[p]!.sily;
+            if (j.czesciami && skutekWStacji(wagi, przypadki[p]!, i) < 0) continue;
+            M += c * m[i]!;
+            if (bok) B += c * bok.M[i]!;
+            if (s) N += c * s[i]!;
+          }
+        }
+        [wynik.N[i], wynik.M[i], wynik.bok[i]] = [N, M, B];
+      }
+      return wynik;
+    },
   };
+}
+
+const skutekWStacji = ({ N, M, bok }: Wagi, { sily }: Przypadek, i: number): number => N[i]! * (sily.N?.[i] ?? 0) + M[i]! * sily.M[i]! + bok[i]! * (sily.bok?.M[i] ?? 0);
+
+/** Przegląd wariantów wspólny dla wszystkich stanów. Przejazd ma ich setki, więc każdy przechodzimy raz, stacja po stacji. */
+export function najgorszeWarianty(model: Model, przypadki: readonly Przypadek[], wagi: Wagi): NajgorszeWarianty {
+  const { jednostki } = zbudujZestaw(model, przypadki);
+  const n = wagi.M.length;
+  const wybrany = new Int32Array(jednostki.length * n);
+  const skutek = new Float64Array(jednostki.length * n).fill(-Infinity);
+  const zera = new Float64Array(n);
+  const suma = new Float64Array(n);
+  jednostki.forEach(({ warianty, czesciami }, k) => {
+    const [naj, ktory] = [skutek.subarray(k * n, (k + 1) * n), wybrany.subarray(k * n, (k + 1) * n)];
+    warianty.forEach((wariant, nr) => {
+      if (wariant.length === 1 && !czesciami) {
+        const p = wariant[0]!;
+        const { N, M, bok } = przypadki[p]!.sily;
+        const lustro = (q: number) => przypadki[q]?.lustro === true;
+        // Drugi z pary porównał już pierwszy, a te same momenty niczego nie zmienią, bo wygrywa pierwszy wariant z równych.
+        if ((nr > 0 && lustro(p)) || powtarza(przypadki, p, nr)) return;
+        porownajSkutek(naj, ktory, nr, wagi, N ?? zera, M, bok?.M ?? zera, nr + 1 < warianty.length && lustro(p + 1));
+        return;
+      }
+      suma.fill(0);
+      for (const p of wariant) dodajSkutek(suma, wagi, przypadki[p]!, zera, czesciami === true);
+      for (let i = 0; i < n; i++) if (suma[i]! > naj[i]!) { naj[i] = suma[i]!; ktory[i] = nr; }
+    });
+  });
+  return { wagi, wybrany, skutek };
+}
+
+/** Czy jeden z dwóch poprzednich wariantów ma dokładnie te same momenty: `zaOsiami` w belka.ts oddaje te same tablice. */
+const powtarza = (przypadki: readonly Przypadek[], p: number, nr: number): boolean => [1, 2].some((k) => {
+  if (k > nr) return false;
+  const [a, b] = [przypadki[p]!.sily, przypadki[p - k]!.sily];
+  return a.M === b.M && a.bok?.M === b.bok?.M && a.N === b.N;
+});
+
+/** Jeden wariant to jeden przypadek, np. ustawienie pojazdu. @param para następny wariant to jego lustro, z tą samą tablicą M i przeciwną w bok */
+function porownajSkutek(naj: Float64Array, ktory: Int32Array, nr: number, { N: wN, M: wM, bok: wB }: Wagi, N: Tablica, M: Tablica, B: Tablica, para: boolean): void {
+  for (let i = 0; i < naj.length; i++) {
+    const wspolny = wN[i]! * N[i]! + wM[i]! * M[i]!;
+    const bok = wB[i]! * B[i]!;
+    if (wspolny + bok > naj[i]!) {
+      naj[i] = wspolny + bok;
+      ktory[i] = nr;
+    }
+    if (para && wspolny - bok > naj[i]!) {
+      naj[i] = wspolny - bok;
+      ktory[i] = nr + 1;
+    }
+  }
+}
+
+function dodajSkutek(suma: Tablica, { N: wN, M: wM, bok: wB }: Wagi, { sily }: Przypadek, zera: Tablica, tylkoSzkodliwe: boolean): void {
+  const { M } = sily;
+  const [N, B] = [sily.N ?? zera, sily.bok?.M ?? zera];
+  for (let i = 0; i < suma.length; i++) {
+    const s = wN[i]! * N[i]! + wM[i]! * M[i]! + wB[i]! * B[i]!;
+    if (!tylkoSzkodliwe || s >= 0) suma[i]! += s;
+  }
 }
 
 /** Obwiednie reakcji z tych samych reguł co obwiednie sił. */
@@ -104,24 +228,31 @@ export function obwiedniaRownowagi(model: Model, przypadki: readonly Przypadek[]
 }
 
 function zakresReakcji(zestaw: Zestaw, reguly: readonly Regula[], przypadki: readonly Przypadek[]): ZakresReakcji[] {
-  const pola = ['R', 'M', 'T'] as const;
-  const { min, max } = zakres(zestaw, reguly, przypadki.map((p) => Float64Array.from(p.reakcje.flatMap((r) => pola.map((q) => r[q])))));
-  return przypadki[0]!.reakcje.map(({ idPodpory, x }, i) => ({
-    idPodpory, x,
-    Rmin: min[3 * i]!, Rmax: max[3 * i]!, Mmin: min[3 * i + 1]!, Mmax: max[3 * i + 1]!, Tmin: min[3 * i + 2]!, Tmax: max[3 * i + 2]!,
-    ...pozaPionem(i),
-  }));
-
-  function pozaPionem(podpora: number): Pick<ZakresReakcji, 'bok' | 'wzdluz'> {
-    const wzor = przypadki[0]!.reakcje[podpora]!;
-    const jednej = (skutek: (p: Przypadek) => number[]) => zakres(zestaw, reguly, przypadki.map((p) => Float64Array.from(skutek(p))));
-    const b = wzor.bok ? jednej((p) => [p.reakcje[podpora]!.bok!.R, p.reakcje[podpora]!.bok!.M]) : null;
-    const w = typeof wzor.wzdluz === 'number' ? jednej((p) => [p.reakcje[podpora]!.wzdluz!]) : null;
+  const wzor = przypadki[0]!.reakcje;
+  const zBokiem = wzor.some((r) => r.bok);
+  const wzdluz = wzor.some((r) => typeof r.wzdluz === 'number');
+  // Po sześć liczb na podporę: R, M, T, a potem R i M w bok i siła wzdłuż belki.
+  const zakresy = (zestaw.reakcje ??= (() => {
+    const skutki = przypadki.map((p) => {
+      const t = new Float64Array(6 * wzor.length);
+      p.reakcje.forEach((r, i) => {
+        [t[6 * i], t[6 * i + 1], t[6 * i + 2]] = [r.R, r.M, r.T];
+        if (r.bok) [t[6 * i + 3], t[6 * i + 4]] = [r.bok.R, r.bok.M];
+        if (typeof r.wzdluz === 'number') t[6 * i + 5] = r.wzdluz;
+      });
+      return t;
+    });
+    return zestaw.jednostki.map((j) => zakresJednostki(skutki, j));
+  })());
+  const { min, max } = zlozZakresy(zakresy, reguly.map((r) => wLiczbach(zestaw, r)));
+  return wzor.map(({ idPodpory, x }, i) => {
+    const [a, b] = [(k: number) => min[6 * i + k]!, (k: number) => max[6 * i + k]!];
     return {
-      bok: b && { Rmin: b.min[0]!, Rmax: b.max[0]!, Mmin: b.min[1]!, Mmax: b.max[1]! },
-      wzdluz: w && { min: w.min[0]!, max: w.max[0]! },
+      idPodpory, x, Rmin: a(0), Rmax: b(0), Mmin: a(1), Mmax: b(1), Tmin: a(2), Tmax: b(2),
+      bok: zBokiem ? { Rmin: a(3), Rmax: b(3), Mmin: a(4), Mmax: b(4) } : null,
+      wzdluz: wzdluz ? { min: a(5), max: b(5) } : null,
     };
-  }
+  });
 }
 
 /** Siła, która odrywa belkę od podpory, i ta, która ją dociska, w najgorszym układzie, kN, obie nieujemne. */
@@ -173,7 +304,7 @@ export function wspolczynnikiStanu(model: Model, przypadki: readonly Przypadek[]
   const zestaw = zbudujZestaw(model, przypadki);
   const reguly = regulyStanu(model, zestaw, stan);
   if (przypadki[0]!.sily.bok) return ukladWypadkowego(zestaw, reguly, przypadki);
-  const { min, max } = zakres(zestaw, reguly, przypadki.map((p) => p.sily.M));
+  const { min, max } = zKierunku(zestaw, reguly.map((r) => wLiczbach(zestaw, r)), przypadki, 1, 0);
   let miarodajna = { M: -Infinity, i: 0, znak: 1 };
   for (let i = 0; i < model.x.length; i++) {
     for (const [znak, M] of [[1, max[i]!], [-1, -min[i]!]] as const) {
@@ -190,10 +321,12 @@ const KIERUNKI_WYPADKOWEGO = [0, 45, 90, 135];
 
 /** Układ z największym momentem wypadkowym, gdy belka zgina się też w bok. */
 function ukladWypadkowego(zestaw: Zestaw, reguly: readonly Regula[], przypadki: readonly Przypadek[]): Float64Array {
+  const policzone = reguly.map((r) => wLiczbach(zestaw, r));
   let naj = { M: -Infinity, i: 0, cos: 1, sin: 0 };
+  policzKierunki(zestaw, przypadki, KIERUNKI_WYPADKOWEGO.map((kat) => { const [sin, cos] = sinCos(kat); return [cos, sin] as const; }));
   for (const kat of KIERUNKI_WYPADKOWEGO) {
     const [sin, cos] = sinCos(kat);
-    const { min, max } = zakres(zestaw, reguly, przypadki.map((p) => p.sily.M.map((M, i) => cos * M + sin * p.sily.bok!.M[i]!)));
+    const { min, max } = zKierunku(zestaw, policzone, przypadki, cos, sin);
     for (let i = 0; i < max.length; i++) {
       for (const [znak, M] of [[1, max[i]!], [-1, -min[i]!]] as const) {
         if (M - naj.M > 1e-9 * Math.abs(M)) naj = { M, i, cos: znak * cos, sin: znak * sin };
@@ -314,9 +447,28 @@ interface Zestaw {
   jednostki: Jednostka[];
   /** Grupy zmienne obecne w projekcie, kandydatki na wiodącą. */
   grupy: GrupaZmienna[];
+  szachownica: boolean;
+  /** Które przypadki są lustrem poprzedniego. */
+  lustra: boolean[];
+  /** Zakresy momentu w policzonych już kierunkach, po jednym na jednostkę. Nie zależą od stanu, więc każdy kierunek liczymy raz. */
+  kierunki: Map<string, Zakres[]>;
+  /** To samo dla reakcji wszystkich podpór. */
+  reakcje?: Zakres[];
 }
 
+/** Zestaw zależy tylko od przypadków i szachownicy, a pyta o niego każdy stan osobno. */
+const zestawy = new WeakMap<readonly Przypadek[], Zestaw>();
+
 function zbudujZestaw(model: Model, przypadki: readonly Przypadek[]): Zestaw {
+  const { szachownica } = model.projekt.parametry;
+  const gotowy = zestawy.get(przypadki);
+  if (gotowy?.szachownica === szachownica) return gotowy;
+  const zestaw = nowyZestaw(przypadki, szachownica);
+  zestawy.set(przypadki, zestaw);
+  return zestaw;
+}
+
+function nowyZestaw(przypadki: readonly Przypadek[], szachownica: boolean): Zestaw {
   const obciazenia = new Map<string, number[]>();
   przypadki.forEach((p, k) => {
     const lista = obciazenia.get(p.idObciazenia);
@@ -341,7 +493,6 @@ function zbudujZestaw(model: Model, przypadki: readonly Przypadek[]): Zestaw {
       case 'temperatura': {
         const { grupa, psi } = oddzialywanie;
         // Przy szachownicy każde przęsło jest osobną jednostką, inaczej obciążenie działa w całości albo wcale.
-        const { szachownica } = model.projekt.parametry;
         if (wDwieStrony) return [{ rola: 'zmienne', grupa, psi, warianty, ...(szachownica && { czesciami: true }) }];
         const osobno = szachownica && !przejazd;
         return (osobno ? numery.map((k) => [[k]]) : [warianty]).map((w) => ({ rola: 'zmienne', grupa, psi, warianty: w }));
@@ -350,7 +501,7 @@ function zbudujZestaw(model: Model, przypadki: readonly Przypadek[]): Zestaw {
         return oddzialywanie satisfies never;
     }
   });
-  return { jednostki, grupy: [...new Set(jednostki.flatMap((j) => (j.rola === 'zmienne' ? [j.grupa] : [])))] };
+  return { jednostki, grupy: [...new Set(jednostki.flatMap((j) => (j.rola === 'zmienne' ? [j.grupa] : [])))], szachownica, lustra: przypadki.map((p) => p.lustro === true), kierunki: new Map() };
 }
 
 /** Reguła rozpisana na jednostki zestawu, żeby w każdej stacji zostało samo dodawanie. Daje te same liczby co `najgorsza`. */
@@ -408,15 +559,30 @@ function najgorszaWLiczbach({ niekorzystny, korzystny, wiodacy, grupa, wyjatkowe
 }
 
 /** Najmniejszy i największy skutek w każdym miejscu, każdy z własnego układu. @param skutki po jednej tablicy na przypadek */
-const zakres = (zestaw: Zestaw, reguly: readonly Regula[], skutki: readonly Tablica[]): Zakres =>
-  zakresWLiczbach(zestaw, reguly.map((r) => wLiczbach(zestaw, r)), skutki);
+const zakresWLiczbach = ({ jednostki }: Zestaw, reguly: readonly RegulaWLiczbach[], skutki: readonly Tablica[]): Zakres =>
+  zlozZakresy(jednostki.map((j) => zakresJednostki(skutki, j)), reguly);
 
-function zakresWLiczbach({ jednostki }: Zestaw, reguly: readonly RegulaWLiczbach[], skutki: readonly Tablica[]): Zakres {
-  const zakresy = jednostki.map((j) => zakresJednostki(skutki, j));
-  const n = skutki[0]!.length;
+/** Zakres momentu w kierunku ukośnym, `cos·M + sin·M_bok`. */
+function zKierunku(zestaw: Zestaw, reguly: readonly RegulaWLiczbach[], przypadki: readonly Przypadek[], cos: number, sin: number): Zakres {
+  policzKierunki(zestaw, przypadki, [[cos, sin]]);
+  return zlozZakresy(zestaw.kierunki.get(`${cos}/${sin}`)!, reguly);
+}
+
+/** Zakresy we wszystkich podanych kierunkach naraz, bo każde ustawienie pojazdu wystarczy wtedy przeczytać raz. */
+function policzKierunki({ jednostki, kierunki, lustra }: Zestaw, przypadki: readonly Przypadek[], lista: readonly (readonly [cos: number, sin: number])[]): void {
+  const nowe = lista.filter(([cos, sin]) => !kierunki.has(`${cos}/${sin}`));
+  if (nowe.length === 0) return;
+  const M = przypadki.map((p) => p.sily.M);
+  const B = przypadki.map((p) => p.sily.bok?.M) as Tablica[];
+  const wJednostkach = jednostki.map((j) => (nowe.length === 1 && nowe[0]![1] === 0 && nowe[0]![0] === 1 ? [zakresJednostki(M, j)] : zakresyUkosne({ M, B, lustra }, nowe, j)));
+  nowe.forEach(([cos, sin], k) => kierunki.set(`${cos}/${sin}`, wJednostkach.map((z) => z[k]!)));
+}
+
+function zlozZakresy(zakresy: readonly Zakres[], reguly: readonly RegulaWLiczbach[]): Zakres {
+  const n = zakresy[0]!.min.length;
   const min = new Float64Array(n);
   const max = new Float64Array(n);
-  const wMiejscu = new Float64Array(jednostki.length);
+  const wMiejscu = new Float64Array(zakresy.length);
   for (let i = 0; i < n; i++) {
     for (let j = 0; j < zakresy.length; j++) wMiejscu[j] = zakresy[j]!.max[i]!;
     let naj = -Infinity;
@@ -455,7 +621,8 @@ function zakresJednostki(skutki: readonly Tablica[], { warianty, czesciami }: Je
     const skrajne = (tablice: Tablica[], f: (a: number, b: number) => number) => tablice.reduce((a, b) => a.map((v, i) => f(v, b[i]!)));
     return { min: skrajne(czesc(-1), Math.min), max: skrajne(czesc(1), Math.max) };
   }
-  const sumy = warianty.map((w) => sumaPrzypadkow(w.map((k) => skutki[k]!)));
+  // Przejazd z siłami w bok w obie strony ma tę samą tablicę zginania w pionie dwa razy z rzędu.
+  const sumy = warianty.map((w) => sumaPrzypadkow(w.map((k) => skutki[k]!))).filter((t, k, wszystkie) => k === 0 || t !== wszystkie[k - 1]);
   if (sumy.length === 1) return { min: sumy[0]!, max: sumy[0]! };
   const min = sumy[0]!.slice();
   const max = sumy[0]!.slice();
@@ -467,6 +634,55 @@ function zakresJednostki(skutki: readonly Tablica[], { warianty, czesciami }: Je
     }
   }
   return { min, max };
+}
+
+/** To samo co `zakresJednostki` dla `cos·M + sin·B` w kilku kierunkach, ale przejazd nie zostawia po sobie osobnej tablicy na każde położenie. */
+function zakresyUkosne(
+  { M, B, lustra }: { M: readonly Tablica[]; B: readonly Tablica[]; lustra: readonly boolean[] }, kierunki: readonly (readonly [number, number])[], j: Jednostka,
+): Zakres[] {
+  const { warianty } = j;
+  if (j.czesciami || warianty.some((w) => w.length !== 1)) {
+    const uzyte = new Set(warianty.flat());
+    return kierunki.map(([cos, sin]) => zakresJednostki(M.map((m, k) => (uzyte.has(k) ? m.map((v, i) => cos * v + sin * B[k]![i]!) : m)), j));
+  }
+  const pierwszy = warianty[0]![0]!;
+  const zakresy = kierunki.map(([cos, sin]): Zakres => {
+    const min = M[pierwszy]!.map((v, i) => cos * v + sin * B[pierwszy]![i]!);
+    return { min, max: warianty.length === 1 ? min : min.slice() };
+  });
+  if (warianty.length === 1) return zakresy;
+  for (let nr = 0; nr < warianty.length; nr++) {
+    const k = warianty[nr]![0]!;
+    const para = nr + 1 < warianty.length && lustra[k + 1] === true;
+    if (para) nr++;
+    // To samo ustawienie pojazdu widziane zza osi ma te same tablice.
+    const [byloM, byloB] = para ? [M[k - 2], B[k - 2]] : [M[k - 1], B[k - 1]];
+    if (nr > (para ? 1 : 0) && byloM === M[k] && byloB === B[k]) continue;
+    for (let q = 0; q < kierunki.length; q++) {
+      const { min, max } = zakresy[q]!;
+      if (para) rozszerzPara(min, max, M[k]!, B[k]!, kierunki[q]![0], kierunki[q]![1]);
+      else rozszerz(min, max, M[k]!, B[k]!, kierunki[q]![0], kierunki[q]![1]);
+    }
+  }
+  return zakresy;
+}
+
+function rozszerz(min: Tablica, max: Tablica, M: Tablica, B: Tablica, cos: number, sin: number): void {
+  for (let i = 0; i < min.length; i++) {
+    const v = cos * M[i]! + sin * B[i]!;
+    if (v < min[i]!) min[i] = v;
+    if (v > max[i]!) max[i] = v;
+  }
+}
+
+/** To samo naraz dla `B` i dla `-B`. */
+function rozszerzPara(min: Tablica, max: Tablica, M: Tablica, B: Tablica, cos: number, sin: number): void {
+  for (let i = 0; i < min.length; i++) {
+    const pion = cos * M[i]!;
+    const bok = Math.abs(sin * B[i]!);
+    if (pion - bok < min[i]!) min[i] = pion - bok;
+    if (pion + bok > max[i]!) max[i] = pion + bok;
+  }
 }
 
 function sumaPrzypadkow(tablice: Tablica[]): Tablica {

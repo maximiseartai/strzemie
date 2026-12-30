@@ -57,7 +57,7 @@ interface Przekroj {
   MRd: Partial<Record<Strona, Partial<Record<WariantMRd, { MRd: number }>>>>;
   Mcr: { sprowadzony: number };
   naprezenia: Partial<Record<'teraz' | 'quasiStala', WariantyNaprezen>>;
-  scinanie?: { VRdc: number; cotTheta?: number; VRds?: number; VRdmax?: number; pelneZakotwienie: boolean };
+  scinanie?: { d: number; VRdc: number; cotTheta?: number; VRds?: number; VRdmax?: number; pelneZakotwienie: boolean };
   skrecanie?: Record<string, Skrecanie>;
   rysa?: Record<'scNetto' | 'scBrutto', { wk: number; gestyRozstaw: boolean; pretWAceff: boolean }>;
 }
@@ -242,7 +242,17 @@ function porownajObwiednieReakcji(z: Zbior, a: Analiza, o: Odniesienie, p: Proje
   }
 }
 
-function porownajNosnosci(z: Zbior, a: Analiza, p: Przekroj, projekt: Projekt, stalWzmocniona: boolean): void {
+/** Od krawędzi ściskanej do środka prętów po każdej stronie, mm. 0 = nie ma ich tam. */
+function wysokosciUzyteczne({ prety, projekt }: Model, x: number): Record<'dol' | 'gora', number> {
+  const srednia = (strona: 'dol' | 'gora') => {
+    const tu = projekt.zbrojenie.prety.flatMap((g, k) => (g.polozenie === strona && g.odX <= x && x <= g.doX ? prety[k]! : []));
+    const As = tu.reduce((t, q) => t + q.As, 0);
+    return As > 0 ? tu.reduce((t, q) => t + q.As * (strona === 'dol' ? projekt.przekroj.h - q.y : q.y), 0) / As : 0;
+  };
+  return { dol: srednia('dol'), gora: srednia('gora') };
+}
+
+function porownajNosnosci(z: Zbior, a: Analiza, p: Przekroj, projekt: Projekt, stalWzmocniona: boolean, d: Record<'dol' | 'gora', number>): void {
   const n = a.nosnosci;
   const w = (t: Tablica) => odczytaj(a.x, t, p.x, null);
   const gdzie = `x=${p.x.toFixed(2)}`;
@@ -263,23 +273,32 @@ function porownajNosnosci(z: Zbior, a: Analiza, p: Przekroj, projekt: Projekt, s
 
   const s = p.scinanie;
   if (!s) return;
-  if (s.pelneZakotwienie) wzgledem('VRdc', w(n.VRdc), [s.VRdc]);
+  // Gdy moment ma w tym miejscu raz jeden znak, raz drugi, silnik bierze stronę z układu, który daje siłę poprzeczną, a odniesienie policzyło tylko
+  // tę z większym momentem. z = 0,9·d, więc wzory dla drugiej strony różnią się tylko o stosunek wysokości użytecznych.
+  const obaZnaki = w(a.sgn.Mmin) < -1e-6 && w(a.sgn.Mmax) > 1e-6;
+  const druga = d[p.strona === 'dol' ? 'gora' : 'dol'];
+  const doDrugiej = obaZnaki && druga > 0 ? druga / s.d : 1;
+  const krzyzulec = (cot: number) => cot / (1 + cot * cot);
+  const miara = s.cotTheta === undefined ? 1 : w(n.VRdmax) / krzyzulec(w(n.cotTheta)) / (s.VRdmax! / krzyzulec(s.cotTheta));
+  const naDrugiej = Math.abs(miara - doDrugiej) < Math.abs(miara - 1) ? doDrugiej : 1;
+
+  if (naDrugiej !== 1) z.pomin('VRdc: silnik bierze drugą stronę rozciąganą');
+  else if (s.pelneZakotwienie) wzgledem('VRdc', w(n.VRdc), [s.VRdc]);
   else z.pomin('VRdc: pręty nie sięgają l_bd + d poza przekrój');
   if (s.cotTheta === undefined) return;
 
   // Wzory sprawdzamy przy kącie silnika, a sam kąt osobno. V_Rd,s rośnie z cot θ, a V_Rd,max z cot θ/(1 + cot²θ).
   const c = w(n.cotTheta);
-  const krzyzulec = (cot: number) => cot / (1 + cot * cot);
   const rs = c / s.cotTheta;
   const rmax = krzyzulec(c) / krzyzulec(s.cotTheta);
-  const [vs, vmax] = [s.VRds! * rs, s.VRdmax! * rmax];
+  const [vs, vmax] = [s.VRds! * rs * naDrugiej, s.VRdmax! * rmax * naDrugiej];
   wzgledem('VRds', w(n.VRds), [vs]);
   wzgledem('VRdmax', w(n.VRdmax), [vmax]);
   // Przy słabych strzemionach miarodajne może być V_Rd,c, a norma nie mówi, którą z tych liczb nazwać V_Rd.
   const kratownica = Math.min(vs, vmax);
   // Bez pełnego zakotwienia V_Rd,c jest mniejsze, ale nie wiemy o ile, więc wtedy dopuszczamy cały przedział.
   const zBetonem = Math.max(kratownica, s.VRdc);
-  najblizsza('VRd', w(n.VRd), s.pelneZakotwienie ? [[kratownica], [zBetonem]] : [[kratownica, zBetonem]]);
+  najblizsza('VRd', w(n.VRd), s.pelneZakotwienie && naDrugiej === 1 ? [[kratownica], [zBetonem]] : [[kratownica, zBetonem]]);
   const skrecana = projekt.obciazenia.some((o) => o.rodzaj.startsWith('skrecaj') || ('mimosrod' in o && o.mimosrod !== 0));
   // Przy skręcaniu kąt może zależeć od T_Ed, więc sprawdzamy tylko granice krajowe.
   const { cotTheta: zadany, cotThetaMin, cotThetaMax } = projekt.parametry;
@@ -343,7 +362,8 @@ export function porownaj(analizuj: Analizuj, belki: Belka[], odniesienie: Odnies
     if (!o) { bledy.push(`${b.id}: brak wartości odniesienia`); continue; }
     try {
       // Biblioteki dostały beton o wytrzymałości swojej klasy, a wiek wchodzi u nich tylko do pełzania.
-      const w = analizuj(silnik.zProjekt.parse(b.projekt), { betonPo28Dniach: true });
+      // Dostały też półkę o całej podanej szerokości, nawet gdy przy tej rozpiętości norma pozwala liczyć węższą.
+      const w = analizuj(silnik.zProjekt.parse(b.projekt), { betonPo28Dniach: true, calaPolka: true });
       if (w.ok) policzone.push({ b, o, model: w.model, analiza: w.analiza });
       else bledy.push(`${b.id} (${b.opis}): silnik odrzucił belkę: ${w.uwagi.map((u) => u.tresc).join('; ')}`);
     } catch (e) {
@@ -358,7 +378,7 @@ export function porownaj(analizuj: Analizuj, belki: Belka[], odniesienie: Odnies
     porownajStatyke(z, analiza, o, znak);
     porownajObwiednieReakcji(z, analiza, o, b.projekt.parametry);
     for (const p of o.przekroje) {
-      porownajNosnosci(z, analiza, p, b.projekt, stalWzmocniona);
+      porownajNosnosci(z, analiza, p, b.projekt, stalWzmocniona, wysokosciUzyteczne(model, p.x));
       porownajNaprezenia(z, analiza, p, model);
     }
     razem.wpisy.push(...z.wpisy);

@@ -21,19 +21,22 @@ type Pelzajacy = (sekcja: Sekcja, o: Pick<Odpowiedz, 'strona'>, M: number, zarys
 /** Oddaje funkcję, która dla mocno ściśniętego przekroju podaje jego odpowiedź z pełzaniem nieliniowym. null = pełzanie jest proporcjonalne. */
 export function przekrojPelzajacy(model: Model, phi: number): Pelzajacy {
   const { stal: { Es }, beton: { fck, Ecm }, beton28 } = model;
-  const doraznie = new Map<string, Odpowiedz>();
+  const policz = (sekcja: Sekcja, strona: Strona, alfaE: number): Odpowiedz => odpowiedz(model, sekcja, strona, { rodzaj: 'liniowe', alfaE });
+  /** Ściskanie od 1 Nmm w przekroju całym i zarysowanym, osobno dla każdej sekcji i strony. */
+  const doraznie: Partial<Record<Strona, readonly [number, number]>>[] = model.sekcje.map(() => ({}));
   const pelzajace = new Map<string, Odpowiedz>();
-  const z = (pamiec: Map<string, Odpowiedz>, klucz: string, sekcja: Sekcja, strona: Strona, alfaE: number): Odpowiedz => {
-    let o = pamiec.get(klucz);
-    if (!o) pamiec.set(klucz, (o = odpowiedz(model, sekcja, strona, { rodzaj: 'liniowe', alfaE })));
-    return o;
-  };
   return (sekcja, { strona }, M, zarysowany) => {
-    const klucz = `${sekcja.indeks}/${strona}`;
-    const kSigma = (M * naJednostke(z(doraznie, klucz, sekcja, strona, Es / Ecm), zarysowany)) / fck;
+    let naNmm = doraznie[sekcja.indeks]![strona];
+    if (!naNmm) {
+      const o = policz(sekcja, strona, Es / Ecm);
+      doraznie[sekcja.indeks]![strona] = naNmm = [naJednostke(o, false), naJednostke(o, true)];
+    }
+    const kSigma = (M * naNmm[zarysowany ? 1 : 0]) / fck;
     if (kSigma <= GRANICA_PELZANIA) return null;
     const k = Math.min(1, Math.ceil(kSigma / KROK) * KROK);
-    const o = z(pelzajace, `${klucz}/${k.toFixed(3)}`, sekcja, strona, (Es * (1 + phi * mnoznikPelzania(k))) / beton28.Ecm);
+    const klucz = `${sekcja.indeks}/${strona}/${k.toFixed(3)}`;
+    let o = pelzajace.get(klucz);
+    if (!o) pelzajace.set(klucz, (o = policz(sekcja, strona, (Es * (1 + phi * mnoznikPelzania(k))) / beton28.Ecm)));
     return { o, punkt: zarysowany ? o.wRysie(M) : { ...plaszczyznaFazyI(o, M), M } };
   };
 }

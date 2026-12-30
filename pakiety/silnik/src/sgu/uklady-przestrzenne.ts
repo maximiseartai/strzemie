@@ -7,14 +7,14 @@ import { TABELA_ODDZIALYWAN } from '../dane/oddzialywania.ts';
 import type { Model } from '../model.ts';
 import { przekrojUkosny } from '../sgn/ukosnie.ts';
 import type { Przypadek } from '../statyka/belka.ts';
-import { obwiedniaMomentow, wyszukiwarka, zlozStan } from '../statyka/kombinacje.ts';
+import { najgorszeWarianty, obwiedniaMomentow, wyszukiwarka, zlozStan } from '../statyka/kombinacje.ts';
 import { podzialZginania, type Odcinek } from '../statyka/uklad.ts';
 import type { PolaStanu, SilyWewnetrzne, Tablica } from '../wyniki.ts';
 import { BETA } from './krzywizna.ts';
 import { krzywiznaTemperatury, krzywiznaTemperaturyWBok, polaWarunkow, warunkiStanu, type Opcje } from './pola.ts';
 import { wplywyNaNaroza } from './przekroj-ukosny.ts';
 import { odCieciwy, odcinekWBok } from './ugiecia.ts';
-import { stacjaPorownania, type StanUzytkowy, type UkladUgiecia, type Uzytkowanie } from './uklady.ts';
+import { stacjaPorownania, zBliska, type StanUzytkowy, type UkladUgiecia, type Uzytkowanie } from './uklady.ts';
 
 /** Kierunki ugięcia, w których szukamy najgorszego układu, co 45°. */
 const KIERUNKI = Array.from({ length: 8 }, (_, k) => [Math.cos((k * Math.PI) / 4), Math.sin((k * Math.PI) / 4)] as const);
@@ -41,7 +41,6 @@ export function przygotujPrzestrzenne(model: Model, przypadki: readonly Przypade
   interface Kryterium { naroze: number; znak: 1 | -1 }
   const kryteria: Kryterium[] = (zSila ? ([1, -1] as const) : ([1] as const)).flatMap((znak) => naroza.map((naroze) => ({ naroze, znak })));
   const skutki = new Float64Array(przypadki.length);
-  const mnozniki = new Float64Array(przypadki.length);
   const szukaj = { charakterystyczna: wyszukiwarka(model, przypadki, 'charakterystyczna'), quasiStala: wyszukiwarka(model, przypadki, 'quasiStala') };
   const ile = przypadki.length;
   const [odM, odB, odN] = [przypadki.map((p) => p.sily.M), przypadki.map((p) => p.sily.bok?.M ?? zera), przypadki.map((p) => p.sily.N ?? zera)];
@@ -52,34 +51,33 @@ export function przygotujPrzestrzenne(model: Model, przypadki: readonly Przypade
     szukaj[stan].uklad(skutki, cel);
   };
 
+  /** Wagi, które z sił robią naprężenie w narożu, i wybór wariantów. Wspólne dla obu stanów. */
+  const przejrzane = kryteria.map(({ naroze, znak }) => {
+    const wagi = { N: new Float64Array(n), M: new Float64Array(n), bok: new Float64Array(n) };
+    for (let i = 0; i < n; i++) {
+      const [cN, cM, cB]: Wplyw = wplywy[model.sekcjaStacji[i]!]![naroze]!;
+      [wagi.N[i], wagi.M[i], wagi.bok[i]] = [znak * cN * 1e3, znak * cM * 1e6, znak * cB * 1e6];
+    }
+    return najgorszeWarianty(model, przypadki, wagi);
+  });
+
   /** Siły w każdej stacji z jej własnego najgorszego układu. Stacje, w których ten układ niczego nie pogarsza, zostają puste. */
   const najgorsze = (stan: StanUzytkowy): { sily: SilyWewnetrzne; kryterium: Kryterium }[] => {
     const gotowe: { sily: SilyWewnetrzne; kryterium: Kryterium }[] = [];
     let skala = 0;
-    for (const kryterium of kryteria) {
-      const [M, B, N] = [new Float64Array(n), new Float64Array(n), new Float64Array(n)];
+    kryteria.forEach((kryterium, nr) => {
+      const { M, bok: B, N } = szukaj[stan].silyNajgorszych(przejrzane[nr]!);
       let nowe = false;
       for (let i = 0; i < n; i++) {
-        uklad(stan, kryterium, i, mnozniki);
-        let m = 0;
-        let b = 0;
-        let s = 0;
-        for (let k = 0; k < ile; k++) {
-          const c = mnozniki[k]!;
-          if (c === 0) continue;
-          m += c * odM[k]![i]!;
-          b += c * odB[k]![i]!;
-          s += c * odN[k]![i]!;
-        }
+        const [m, b, s] = [M[i]!, B[i]!, N[i]!];
         skala = Math.max(skala, Math.abs(m), Math.abs(b));
         // Układ o mniejszych momentach w te same strony i tej samej sile nie jest gorszy od już policzonego.
         const slabszy = gotowe.some(({ sily: g }) => mniejszy(m, g.M[i]!, skala) && mniejszy(b, g.bok?.M[i] ?? 0, skala) && Math.abs(s - (g.N?.[i] ?? 0)) <= 1e-9 * Math.abs(s));
-        if (slabszy) continue;
-        [M[i], B[i], N[i]] = [m, b, s];
-        nowe = true;
+        if (slabszy) [M[i], B[i], N[i]] = [0, 0, 0];
+        else nowe = true;
       }
       if (nowe || gotowe.length === 0) gotowe.push({ kryterium, sily: { M, V: zera, T: zera, N: zSila ? N : null, bok: zBokiem ? { M: B, V: zera } : null } });
-    }
+    });
     return gotowe;
   };
 
@@ -105,7 +103,7 @@ export function przygotujPrzestrzenne(model: Model, przypadki: readonly Przypade
   const udzial = (c: ArrayLike<number>) => (id: string) => c[przypadki.findIndex((p) => p.idObciazenia === id)] ?? 0;
   const policzone = new Map<string, UkladUgiecia>();
   const dolicz = (c: Float64Array, opcje: Opcje): UkladUgiecia => {
-    const klucz = c.join();
+    const klucz = kluczUkladu(c);
     const gotowy = policzone.get(klucz);
     if (gotowy) return gotowy;
     const { sily } = zlozStan(przypadki, c);
@@ -148,6 +146,13 @@ export function przygotujPrzestrzenne(model: Model, przypadki: readonly Przypade
   };
 }
 
+/** Przejazd daje setki przypadków, a w układzie działa kilka, więc zapisujemy tylko te. */
+const kluczUkladu = (c: Float64Array): string => {
+  let klucz = '';
+  for (let k = 0; k < c.length; k++) if (c[k] !== 0) klucz += `${k}:${c[k]},`;
+  return klucz;
+};
+
 /** Czy `a` działa w tę samą stronę co `b` i nie mocniej. */
 const mniejszy = (a: number, b: number, skala: number): boolean => Math.abs(a) <= 1e-9 * skala || (a * b > 0 && Math.abs(a) <= Math.abs(b) * (1 + 1e-9));
 
@@ -165,8 +170,17 @@ function* kandydaci(model: Model, przypadki: readonly Przypadek[]): Generator<Fl
     return przypadki.map((p) => [odCieciwy(x, p.ugiecie, o, i), b && p.ugiecieBok ? odCieciwy(x, p.ugiecieBok, b, i) : 0] as const);
   });
   const kierunki = zBokiem ? KIERUNKI : ([[1, 0], [-1, 0]] as const);
-  for (const w of ugiecie) for (const [c, s] of kierunki) yield Float64Array.from(w, ([pion, bok]) => c * pion + s * bok);
+  for (const w of ugiecie) {
+    for (const [c, s] of kierunki) {
+      const skutki = new Float64Array(w.length);
+      for (let k = 0; k < w.length; k++) skutki[k] = c * w[k]![0] + s * w[k]![1];
+      yield skutki;
+    }
+  }
   if (odcinki.length === 1) return;
+  for (const { nr, dziala } of zBliska(odcinki.length, przypadki)) {
+    for (const [c, s] of kierunki) yield Float64Array.from(ugiecie[nr]!, ([pion, bok], k) => (dziala(k) ? c * pion + s * bok : -1));
+  }
   for (const { lewa, prawa } of wezly) {
     if (lewa < 0 || prawa >= x.length) continue;
     yield Float64Array.from(przypadki, (p) => -p.sily.M[lewa]!);

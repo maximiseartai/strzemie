@@ -4,9 +4,10 @@
  */
 import { DOMYSLNE } from './domyslne.ts';
 import { betonKlasy, betonWWieku, betonZBadan, betonZKruszywem, stalGatunku, type Beton, type Stal } from './materialy.ts';
-import { geometriaPrzekroju, type Geometria } from './przekroj/geometria.ts';
+import { geometriaPrzekroju, type Geometria, type Strona } from './przekroj/geometria.ts';
 import { przestrzenBelki, type Przestrzen } from './przekroj/kierunek.ts';
 import { poleKola, rozmiescPrety, type PretWPrzekroju } from './przekroj/prety.ts';
+import { rozpietosciZastepcze, wysiegi, zwezPolke, type RozpietosciZastepcze, type ZwezonaPolka } from './przekroj/wspolpraca.ts';
 import type { Projekt } from './schemat.ts';
 import type { Sytuacja, Tablica } from './wyniki.ts';
 
@@ -32,7 +33,16 @@ export interface Sekcja {
   doX: number;
   prety: PretWPrzekroju[];
   strzemiona: StrzemionaSekcji | null;
+  /**
+   * Przekrój, w którym ściskana półka ma szerokość współpracującą, 5.3.2.1. Osobno dla każdej strony rozciąganej, bo po przeciwnej leży inna
+   * półka. Brak = pracuje na całej podanej szerokości.
+   */
+  zwezone?: Partial<Record<Strona, { geometria: Geometria; polka: ZwezonaPolka }>>;
 }
+
+/** Beton, który w tym odcinku belki pracuje na zginanie. Kształt do rysowania i ciężar belki są zawsze w `Model.geometria`. */
+export const pracujacy = (model: Pick<Model, 'geometria'>, sekcja: Pick<Sekcja, 'zwezone'>, rozciagana: Strona): Geometria =>
+  sekcja.zwezone?.[rozciagana]?.geometria ?? model.geometria;
 
 export interface Model {
   projekt: Projekt;
@@ -52,6 +62,10 @@ export interface Model {
   x: Tablica;
   /** Numer sekcji dla każdej stacji. */
   sekcjaStacji: Uint16Array;
+  /** Od czego zależy szerokość współpracująca półek w każdym przęśle i na każdym wsporniku. Puste, gdy przekrój nie ma półek. */
+  rozpietosci: RozpietosciZastepcze[];
+  /** Półki pracują na całej podanej szerokości, bo belka zgina się też w bok albo wybrano takie uproszczenie. */
+  calaPolka: boolean;
   /** Co belka przenosi oprócz zginania w pionie. null = nic, więc idzie zwykłą drogą. */
   przestrzen: Przestrzen | null;
   /** Z której sytuacji obliczeniowej brać kombinacje nośności. Brak = ze wszystkich naraz. Ustawia to `wSytuacji` razem ze współczynnikami materiałów. */
@@ -72,15 +86,21 @@ export interface Uproszczenia {
   pelzanieLiniowe?: boolean;
   /** Beton ma swoją klasę niezależnie od wieku w chwili obciążenia. */
   betonPo28Dniach?: boolean;
+  /** Półka pracuje na całej podanej szerokości, także gdy jest szersza, niż pozwala (5.7a). */
+  calaPolka?: boolean;
 }
 
-export function zbudujModel(projekt: Projekt, { pelzanieLiniowe = false, betonPo28Dniach = false }: Uproszczenia = {}): Model {
+export function zbudujModel(projekt: Projekt, { pelzanieLiniowe = false, betonPo28Dniach = false, calaPolka = false }: Uproszczenia = {}): Model {
   const L = projekt.belka.dlugosc;
   const { beton: klasa, betonZBadan: zBadan, cement = DOMYSLNE.cement, rodzajKruszywa = DOMYSLNE.rodzajKruszywa } = projekt.materialy;
   const beton28 = betonZKruszywem(zBadan ? betonZBadan(zBadan) : betonKlasy(klasa), rodzajKruszywa);
   const geometria = geometriaPrzekroju(projekt.przekroj);
   const prety = rozmiescPrety(projekt, geometria);
-  const sekcje = podzielNaSekcje(projekt, geometria, prety, L);
+  const przestrzen = przestrzenBelki(projekt);
+  const rozpietosci = wysiegi(projekt.przekroj).length > 0 ? rozpietosciZastepcze(projekt) : [];
+  // Belka zginana też w bok liczy cały podany przekrój, a o zbyt szerokiej półce mówi uwaga.
+  const zwezone = calaPolka || przestrzen ? [] : rozpietosci.map((r) => ({ odX: r.odX, doX: r.doX, polki: zwezonePolki(projekt, r) }));
+  const sekcje = podzielNaSekcje(projekt, geometria, prety, L, zwezone.some((z) => z.polki) ? zwezone : []);
   const x = siatkaStacji(projekt, sekcje, L);
   return {
     projekt,
@@ -94,19 +114,33 @@ export function zbudujModel(projekt: Projekt, { pelzanieLiniowe = false, betonPo
     sekcje,
     x,
     sekcjaStacji: przypiszSekcje(x, sekcje),
-    przestrzen: przestrzenBelki(projekt),
+    rozpietosci,
+    calaPolka: calaPolka || przestrzen !== null,
+    przestrzen,
   };
 }
 
-function podzielNaSekcje(projekt: Projekt, { srodniki, otwor }: Geometria, prety: PretWPrzekroju[][], L: number): Sekcja[] {
+/** Zwężone półki w jednym przęśle albo na jednym wsporniku. Brak = żadnej nie trzeba zwężać. */
+function zwezonePolki({ przekroj }: Projekt, r: RozpietosciZastepcze): Sekcja['zwezone'] {
+  const wynik: NonNullable<Sekcja['zwezone']> = {};
+  for (const rozciagana of ['dol', 'gora'] as const) {
+    const z = zwezPolke(przekroj, r, rozciagana);
+    if (z) wynik[rozciagana] = { geometria: geometriaPrzekroju(z.przekroj), polka: z.polka };
+  }
+  return wynik.dol || wynik.gora ? wynik : undefined;
+}
+
+function podzielNaSekcje(projekt: Projekt, { srodniki, otwor }: Geometria, prety: PretWPrzekroju[][], L: number, zwezone: { odX: number; doX: number; polki: Sekcja['zwezone'] }[]): Sekcja[] {
   const { prety: grupy, strzemiona } = projekt.zbrojenie;
-  const granice = posortowaneRozne([0, L, ...[...grupy, ...strzemiona].flatMap((g) => [g.odX, g.doX])], L);
+  // Każde przęsło może mieć inną szerokość współpracującą, więc wtedy sekcje kończą się też nad podporami.
+  const granice = posortowaneRozne([0, L, ...[...grupy, ...strzemiona, ...zwezone].flatMap((g) => [g.odX, g.doX])], L);
   return granice.slice(0, -1).map((odX, indeks) => {
     const doX = granice[indeks + 1]!;
     const srodek = (odX + doX) / 2;
     const zawiera = (g: { odX: number; doX: number }) => g.odX <= srodek && srodek <= g.doX;
     const indeksStrefy = strzemiona.findIndex(zawiera);
     const strefa = strzemiona[indeksStrefy];
+    const polki = zwezone.find((z) => z.odX <= srodek && srodek <= z.doX)?.polki;
     return {
       indeks,
       odX,
@@ -122,6 +156,7 @@ function podzielNaSekcje(projekt: Projekt, { srodniki, otwor }: Geometria, prety
             Asw1: (otwor ? strefa.ramiona : 1) * poleKola(strefa.srednica),
           }
         : null,
+      ...(polki && { zwezone: polki }),
     };
   });
 }

@@ -51,9 +51,16 @@ const przyrost = ({ x }: Model, i: number, T: Tablica, prawo: PrawoSkretu, dodat
 
 /** Stały moment, który dodany do `T` w przęśle zeruje obrót jednego końca względem drugiego. */
 function momentZgodny(model: Model, o: Odcinek, T: Tablica, prawo: PrawoSkretu): number {
+  const { x } = model;
   const obrot = (dodatek: number): number => {
     let suma = 0;
-    for (let i = o.od; i < o.do; i++) suma += przyrost(model, i, T, prawo, dodatek);
+    let lewy = prawo(o.od, T[o.od]! + dodatek);
+    for (let i = o.od; i < o.do; i++) {
+      const prawy = prawo(i + 1, T[i + 1]! + dodatek);
+      const dx = x[i + 1]! - x[i]!;
+      if (dx !== 0) suma += (dx * (lewy + prawy)) / 2;
+      lewy = prawy;
+    }
     return suma;
   };
   let najwiekszy = 0;

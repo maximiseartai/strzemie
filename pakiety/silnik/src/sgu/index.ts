@@ -17,7 +17,7 @@ import { historiaRys, warunkiStanu, type Warunki } from './pola.ts';
 import { pelzajacyUkosnie, przekrojUzytkowy } from './przekroj-ukosny.ts';
 import { dlugotrwale, mnoznikPelzania } from './reologia.ts';
 import { odksztalcenie } from './rownowaga.ts';
-import { geometriaRys, szerokoscRysy, W_MAX_PL, zbrojenieMinimalne } from './rysy.ts';
+import { geometriaRys, lukaWPolce, szerokoscRysy, W_MAX_PL, zbrojenieMinimalne, type LukaWPolce } from './rysy.ts';
 import { geometriaScian, rysyScian } from './rysy-ukosne.ts';
 import { sciankiNaBelce } from './scianki.ts';
 import { NAZWA_SCIANY, naprezeniaUkosne, obciazenieStacji, sciskanieNarozy } from './sprawdzenia-ukosne.ts';
@@ -48,7 +48,7 @@ export function sprawdzeniaSgu(u: Uzytkowanie): WynikSgu {
   return {
     sprawdzenia: zadania(u, ugiecia).map((z) => z.wykonaj()),
     wytezenia: { rysa: najwiekszeZ(u.skrajne.quasiStala.map((p) => p.rysa)).map((w) => w / wMax), ugiecie: ugiecia.wykorzystanie },
-    uwagi: [...uwagiPelzania(u), ...uwagiStrzalki(u.model, ugiecia.przesla)],
+    uwagi: [...uwagiPelzania(u), ...uwagiStrzalki(u.model, ugiecia.przesla), ...uwagiPretowWPolce(u)],
   };
 }
 
@@ -302,6 +302,33 @@ function uwagiStrzalki({ projekt: { belka } }: Model, przesla: readonly UgiecieP
   }];
 }
 
+/** Co zrobić z rozciąganą półką, której pręty nie obejmują. */
+const radaPolki = (strona: Strona, { szerokosc, zasieg, coIle }: LukaWPolce): string =>
+  `Pręty pilnują ${pl(zasieg)} mm z ${pl(szerokosc)} mm szerokości, która współpracuje. Dołóż w półce pręty ${strona === 'dol' ? 'dolne' : 'górne'} najwyżej co ${pl(Math.floor(coIle / 10) * 10)} mm albo przenieś tam część tych ze środnika (9.2.1.2(2)).`;
+
+/**
+ * Nad podporą pośrednią norma każe rozłożyć pręty na szerokości współpracującej półki, 9.2.1.2(2), także wtedy, gdy sama rysa jest jeszcze
+ * dość wąska. Gdy jest za szeroka, mówi o tym już warunek na rysę.
+ */
+function uwagiPretowWPolce({ model, momenty: { charakterystyczna: { min } } }: Uzytkowanie): Uwaga[] {
+  const { x, projekt: { belka } } = model;
+  const skala = min.reduce((m, v) => Math.max(m, -v), 0);
+  const osie = belka.podpory.map((p) => p.x);
+  const skrajne = [Math.min(...osie), Math.max(...osie)];
+  for (const p of belka.podpory) {
+    const i = x.findIndex((v) => v >= p.x - 1e-6);
+    const posrednia = p.rodzaj === 'przegubowa' && !skrajne.includes(p.x);
+    if (!posrednia || i < 0 || -min[i]! <= 1e-6 * skala) continue;
+    const luka = lukaWPolce(geometriaRys(model, sekcjaW(model, i), 'gora'));
+    if (!luka) continue;
+    return [{
+      poziom: 'informacja', pole: 'zbrojenie.prety',
+      tresc: `Nad podporą ${p.id} rozciągana jest półka. ${radaPolki('gora', luka)} Pręty płyty też się liczą, ale program ich nie zna.`,
+    }];
+  }
+  return [];
+}
+
 function rysa(u: Uzytkowanie): Zadanie {
   const { model } = u;
   return {
@@ -329,13 +356,14 @@ function rysa(u: Uzytkowanie): Zadanie {
         const { stan, przekroj } = naprezeniaUkosne(model, sekcjaW(model, i), obciazenieStacji(quasi.sily, i), alfaPrawa(model, prawo), true, slad);
         const g = geometriaScian(model, sekcjaW(model, i));
         const { najgorsza } = rysyScian(model, g, przekroj, stan, kt);
+        const wPolce = rysyScian(model, g, przekroj, stan, kt, najgorsza).bezPretow;
         const szerokosc = rysyScian(model, g, przekroj, stan, kt, najgorsza, slad).w[najgorsza];
         const boczna = najgorsza === 'przod' || najgorsza === 'tyl';
         return sprawdzenie({
           ...dane, x: model.x[i]!, wartosc: szerokosc, granica: wMax,
           opis: {
             dobrze: `Rysy są na tyle wąskie, że stal jest chroniona. Najszersza jest ${NAZWA_SCIANY[najgorsza]}.${skad}`,
-            zle: `Rysy ${NAZWA_SCIANY[najgorsza]} są za szerokie. ${boczna ? 'Dodaj pręty na bokach belki, bo same naroża nie ściągają rys w połowie jej wysokości.' : 'Daj więcej cieńszych prętów o tym samym polu albo zwiększ zbrojenie.'}${skad}`,
+            zle: wPolce && !boczna ? `Rysy w półce, dalej od prętów, są za szerokie. ${radaPolki(najgorsza as Strona, wPolce)}${skad}` : `Rysy ${NAZWA_SCIANY[najgorsza]} są za szerokie. ${boczna ? 'Dodaj pręty na bokach belki, bo same naroża nie ściągają rys w połowie jej wysokości.' : 'Daj więcej cieńszych prętów o tym samym polu albo zwiększ zbrojenie.'}${skad}`,
           },
         });
       }
@@ -345,12 +373,13 @@ function rysa(u: Uzytkowanie): Zadanie {
       krokUkladu(u, 'quasiStala', i, quasi, slad);
       if (slad) naprezeniaUzytkowe(model, sekcjaW(model, i), M, o.alfaE, true, slad);
       const punkt = o.wRysie(Math.abs(M) * 1e6);
-      const { w } = szerokoscRysy(geometriaRys(model, sekcjaW(model, i), strona), punkt.eps0 / punkt.kappa, (y) => odksztalcenie(punkt, y), kt, slad);
+      const { w, bezPretow } = szerokoscRysy(geometriaRys(model, sekcjaW(model, i), strona), punkt.eps0 / punkt.kappa, (y) => odksztalcenie(punkt, y), kt, slad);
       return sprawdzenie({
         ...dane, x: model.x[i]!, wartosc: w, granica: wMax,
         opis: {
           dobrze: `Rysy są na tyle wąskie, że stal jest chroniona.${skad}`,
-          zle: `Rysy są za szerokie. Daj więcej cieńszych prętów o tym samym polu albo zwiększ zbrojenie.${skad}`,
+          zle: bezPretow ? `Rysy w półce, dalej od prętów, są za szerokie. ${radaPolki(strona, bezPretow)}${skad}`
+            : `Rysy są za szerokie. Daj więcej cieńszych prętów o tym samym polu albo zwiększ zbrojenie.${skad}`,
         },
       });
     },

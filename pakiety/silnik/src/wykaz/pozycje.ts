@@ -1,7 +1,7 @@
 /**
  * Wykaz stali: każdy pręt i strzemię belki z kształtem, długością i masą.
  *
- * Położenia prętów pochodzą z modelu, a miejsca strzemion z tej samej reguły, którą rysuje je bryła. Model kończy belkę w osi podpory
+ * Położenia prętów pochodzą z modelu, a miejsca strzemion ze `strzemiona.ts`, czyli te same, które sprawdzają warunki. Model kończy belkę w osi podpory
  * albo w licu ściany, a prawdziwy pręt idzie dalej, więc dodajemy to, co wchodzi w podporę, zagięcia i zakłady.
  */
 import { analizuj } from '../analizuj.ts';
@@ -13,6 +13,7 @@ import { pl } from '../sgn/wspolne.ts';
 import { DLUGOSC_HANDLOWA, daSieNaZaklad, miejscaZakladow } from '../sgn/zaklady.ts';
 import { dlugoscZakotwienia, warunkiGrup } from '../sgn/zakotwienie.ts';
 import { dlugoscZaLicem, koniecBelki } from '../sgn/zakotwienie-podpory.ts';
+import { miejscaStrzemion, rozstawione } from '../strzemiona.ts';
 import type { Analiza, Sprawdzenie, WynikAnalizy } from '../wyniki.ts';
 import { dlugoscPreta, hakStrzemienia, potracenie90, prosty, strzemieZamkniete, type Ksztalt } from './ksztalt.ts';
 
@@ -54,6 +55,8 @@ export interface UlozoneStrzemiona {
   indeksStrefy: number | null;
   /** Miejsca wzdłuż belki, m, rosnąco. */
   x: number[];
+  /** Prawdziwa odległość między osiami sąsiednich sztuk, mm. Gdy długość strefy nie dzieli się równo, jest mniejsza od wpisanej. */
+  rozstaw?: number;
   /** Osie w przekroju: naroża zamkniętego strzemienia albo dwa końce spinki lub pręta prostego. */
   naroza: Punkt[];
 }
@@ -228,31 +231,10 @@ interface Poprzeczne extends Omit<UlozoneStrzemiona, 'nr'> {
   ksztalt: Ksztalt;
 }
 
-/** Strzemiona stoją równo na całym odcinku, połowę rozstawu od jego końców, a reszta z dzielenia rozkłada się po obu stronach. */
-function rozstawione(odX: number, doX: number, rozstaw: number): number[] {
-  const s = rozstaw / 1000;
-  const ile = Math.max(1, Math.floor((doX - odX) / s + 1e-6));
-  const start = odX + (doX - odX - (ile - 1) * s) / 2;
-  return Array.from({ length: ile }, (_, k) => start + k * s);
-}
-
-/** Miejsca strzemion każdej strefy. Odcinek, na którym zachodzą dwie strefy, należy do pierwszej, tak jak w obliczeniu. */
-export function miejscaStrzemion({ sekcje }: Model): { indeksStrefy: number; srednica: number; ramiona: number; x: number[] }[] {
-  const wynik: ReturnType<typeof miejscaStrzemion> = [];
-  for (let i = 0; i < sekcje.length; i++) {
-    const { odX, strzemiona: s } = sekcje[i]!;
-    if (!s) continue;
-    // Zmiana prętów dzieli strefę na kilka sekcji, a strzemiona mają stać równo przez całą strefę.
-    while (sekcje[i + 1]?.strzemiona?.indeksStrefy === s.indeksStrefy) i++;
-    wynik.push({ indeksStrefy: s.indeksStrefy, srednica: s.srednica, ramiona: s.ramiona, x: rozstawione(odX, sekcje[i]!.doX, s.rozstaw) });
-  }
-  return wynik;
-}
-
 /** Każdy środnik ma własne strzemiona. Cztery ramiona to dwie pętle jedna w drugiej, a nieparzyste ramię to spinka w środku. */
 function strzemionaStref(model: Model): Poprzeczne[] {
   const { geometria, projekt: { zbrojenie: { otulina } } } = model;
-  return miejscaStrzemion(model).flatMap(({ indeksStrefy, srednica, ramiona, x }) =>
+  return miejscaStrzemion(model).flatMap(({ indeksStrefy, srednica, ramiona, x, rozstaw }) =>
     strzemionaSrodnikow(geometria, otulina + srednica / 2).flatMap(([prawyDolny, prawyGorny, lewyGorny, lewyDolny], nr): Poprzeczne[] => {
       const os = geometria.srodniki[nr]!.z;
       // Haki w lewym górnym narożu, tak jak na bryle.
@@ -260,23 +242,23 @@ function strzemionaStref(model: Model): Poprzeczne[] {
       const petle = Array.from({ length: Math.floor(ramiona / 2) }, (_, k): Poprzeczne => {
         const udzial = 1 - (2 * k) / (ramiona - 1);
         const naroza = obwod.map(({ y, z }) => ({ y, z: os + (z - os) * udzial }));
-        return { rodzaj: 'strzemie', indeksStrefy, srednica, x, naroza, ksztalt: strzemieZamkniete(naroza, srednica) };
+        return { rodzaj: 'strzemie', indeksStrefy, srednica, x, rozstaw, naroza, ksztalt: strzemieZamkniete(naroza, srednica) };
       });
       if (ramiona % 2 === 0) return petle;
       const hak = hakStrzemienia(srednica);
       const [gora, dol] = [{ y: lewyGorny!.y, z: os }, { y: lewyDolny!.y, z: os }];
       const ksztalt = { ...prosty(Math.floor(gora.y - dol.y + srednica), srednica), haki: { poczatek: hak, koniec: hak } };
-      return [...petle, { rodzaj: 'spinka', indeksStrefy, srednica, x, naroza: [gora, dol], ksztalt }];
+      return [...petle, { rodzaj: 'spinka', indeksStrefy, srednica, x, rozstaw, naroza: [gora, dol], ksztalt }];
     }));
 }
 
 /** Pręty w poprzek półek, wspólne dla wszystkich półek, na całej długości belki. */
 function pretyPolek({ geometria, projekt: { belka, zbrojenie: { otulina, polki } } }: Model): Poprzeczne[] {
   if (!polki) return [];
-  const { srednica, rozstaw, zamkniete } = polki;
-  const x = rozstawione(0, belka.dlugosc, rozstaw);
+  const { srednica, zamkniete } = polki;
+  const x = rozstawione(0, belka.dlugosc, polki.rozstaw);
   return strzemionaPolek(geometria, otulina + srednica / 2).map(([prawyDolny, prawyGorny, lewyGorny, lewyDolny]): Poprzeczne => {
-    const wspolne = { rodzaj: 'pretPolki', indeksStrefy: null, srednica, x } as const;
+    const wspolne = { rodzaj: 'pretPolki', indeksStrefy: null, srednica, x, rozstaw: (belka.dlugosc * 1000) / x.length } as const;
     if (zamkniete) {
       const naroza = [lewyGorny!, lewyDolny!, prawyDolny!, prawyGorny!];
       return { ...wspolne, naroza, ksztalt: strzemieZamkniete(naroza, srednica) };

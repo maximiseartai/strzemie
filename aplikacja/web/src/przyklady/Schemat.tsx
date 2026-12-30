@@ -1,5 +1,5 @@
 /** Nieruchomy rysunek belki z podporami i obciążeniami. Galeria pokazuje go bez podpisów, notka z podpisami, wymiarami i zbrojeniem. */
-import { geometriaPrzekroju, rozmiescPrety, type Obciazenie, type Projekt } from '@strzemie/silnik';
+import { geometriaPrzekroju, miejscaStrzemion, rozmiescPrety, zbudujModel, type Obciazenie, type Projekt } from '@strzemie/silnik';
 import { liczba, zJednostka } from '../format.ts';
 import { utworzOsX, type OsX } from '../os-x.ts';
 import { PISMO, szerokoscTekstu } from '../ui/etykiety.ts';
@@ -206,17 +206,14 @@ function Podpora({ x, yGora, yDol, strona }: { x: number; yGora: number; yDol: n
 }
 
 function Zbrojenie({ projekt, os, yGora, h }: { projekt: Projekt; os: OsX; yGora: number; h: number }) {
-  const { prety, strzemiona, otulina } = projekt.zbrojenie;
+  const { prety, otulina } = projekt.zbrojenie;
   const y = (mm: number) => yGora + h * (1 - mm / projekt.przekroj.h);
   const L = projekt.belka.dlugosc;
   let ramiona = '';
-  for (const s of strzemiona) {
-    const krok = s.rozstaw / 1000;
+  for (const { x, rozstaw } of miejscaStrzemion(zbudujModel(projekt))) {
     // Na długiej belce strzemiona zlałyby się w plamę. Rysujemy wtedy co drugie, co trzecie i tak dalej.
-    const co = krok * Math.ceil(2.5 / (os.doPx(krok) - os.doPx(0)));
-    for (let x = s.odX + krok / 2; x < Math.min(s.doX, L); x += co) {
-      ramiona += `M${n(os.doPx(x))} ${n(y(otulina))}V${n(y(projekt.przekroj.h - otulina))}`;
-    }
+    const co = Math.ceil(2.5 / (os.doPx(rozstaw / 1000) - os.doPx(0)));
+    ramiona += x.filter((_, i) => i % co === 0).map((v) => `M${n(os.doPx(v))} ${n(y(otulina))}V${n(y(projekt.przekroj.h - otulina))}`).join('');
   }
   const linie = rozmiescPrety(projekt).flatMap((grupa, i) =>
     [...new Set(grupa.map((p) => p.y))].map((mm) => `M${n(os.doPx(prety[i]!.odX))} ${n(y(mm))}H${n(os.doPx(Math.min(prety[i]!.doX, L)))}`));

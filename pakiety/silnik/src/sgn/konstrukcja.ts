@@ -1,5 +1,6 @@
 /** Warunki konstrukcyjne belek wg 4.4.1, 8.2 i 9.2. Każdy warunek to jedna funkcja, która wybiera najgorsze miejsce na belce. */
-import { zaokraglijX, type Model, type Sekcja } from '../model.ts';
+import { pracujacy, zaokraglijX, type Model, type Sekcja } from '../model.ts';
+import type { Geometria } from '../przekroj/geometria.ts';
 import { DOMYSLNE } from '../domyslne.ts';
 import { stanWKierunku } from '../przekroj/ukosnie.ts';
 import { minOdstepPretow, najwiekszeStrzemie, poleKola } from '../przekroj/prety.ts';
@@ -10,7 +11,8 @@ import { nosnoscScinania } from './scinanie.ts';
 import { odlegloscOsiPretow, przekrojZastepczy } from './skrecanie.ts';
 import { materialyGraniczne, przekrojUkosny } from './ukosnie.ts';
 import { wplywyNaNaroza } from '../sgu/przekroj-ukosny.ts';
-import { nieDotyczy, pl, polePretow, polozeniePreta, sprawdzenie, tex, wGore, wysokoscUzyteczna, type Strona } from './wspolne.ts';
+import { przerwyStrzemion, type Przerwa } from '../strzemiona.ts';
+import { najmniejszeD, nieDotyczy, pl, polePretow, polozeniePreta, sprawdzenie, tex, wGore, wysokoscUzyteczna, type Strona } from './wspolne.ts';
 import { odstepWSwietle, warunkiGrup } from './zakotwienie.ts';
 import { dlugoscZaLicem, koniecPreta } from './zakotwienie-podpory.ts';
 
@@ -58,12 +60,6 @@ function sekcjeRozciagane({ model, obwiednia }: Kontekst, strona: Strona): { sek
   return [...najwiekszy].flatMap(([s, i]) => (M(i) > 1e-6 * skala ? [{ sekcja: model.sekcje[s]!, x: model.x[i]! }] : []));
 }
 
-/** Mniejsza z wysokości użytecznych po stronach, które mają pręty, mm. 0 = nie ma prętów. */
-export function najmniejszeD(model: Model, sekcja: Sekcja): number {
-  const d = STRONY.map((s) => wysokoscUzyteczna(model, sekcja, s)).filter((v) => v > 0);
-  return d.length > 0 ? Math.min(...d) : 0;
-}
-
 /** Ile prętów danej średnicy zastąpi brakujące pole, np. „2 pręty fi 20”. */
 export function ilePretow(poleMm2: number, srednica: number): string {
   const n = Math.max(1, Math.ceil(poleMm2 / poleKola(srednica)));
@@ -80,7 +76,7 @@ export const srednicaStrony = (model: Model, strona: Strona): number =>
  * Średnia szerokość strefy rozciąganej przed zarysowaniem, mm. Gdy półka jest ściskana, a oś ciężkości leży w niej,
  * norma każe jej rozciągany skrawek pominąć i wziąć sam środnik.
  */
-function szerokoscRozciagana({ geometria: g }: Model, strona: Strona): number {
+function szerokoscRozciagana(g: Geometria, strona: Strona): number {
   const [y0, y1] = strona === 'dol' ? [0, g.yc] : [g.yc, g.h];
   const pole = (od: number, dokad: number) => g.nad(od).A - g.nad(dokad).A;
   const nadmiar = g.polki.reduce((s, p) => {
@@ -94,7 +90,7 @@ function szerokoscRozciagana({ geometria: g }: Model, strona: Strona): number {
 export function minimumPodluzne(model: Model, sekcja: Sekcja, strona: Strona): { As: number; min: number; bt: number; d: number } {
   // Zbrojenie minimalne ma unieść pęknięcie betonu, który z wiekiem twardnieje, więc liczy się jego pełna wytrzymałość.
   const { geometria: { h }, beton28: beton, stal, projekt } = model;
-  const bt = szerokoscRozciagana(model, strona);
+  const bt = szerokoscRozciagana(pracujacy(model, sekcja, strona), strona);
   const d = wysokoscUzyteczna(model, sekcja, strona) || h - projekt.zbrojenie.otulina - najwiekszeStrzemie(projekt) - 10;
   return { As: polePretow(model, sekcja, strona), min: Math.max((0.26 * beton.fctm) / stal.fyk, 0.0013) * bt * d, bt, d };
 }
@@ -222,6 +218,34 @@ const stopienStrzemion: Warunek = ({ model }, slad) => {
   });
 };
 
+/**
+ * Między strzemionami też musi przejść beton: 8.2 mówi o każdym pręcie zbrojenia, więc także o nich. Wynik tylko wtedy, gdy stoją za gęsto,
+ * bo rzadsze ustawienie ogranicza (9.6N), a oba warunki dotyczą tej samej liczby.
+ */
+function zaGesto({ projekt: { materialy: { kruszywo } } }: Model, przerwy: readonly Przerwa[], slad?: Krok[]): Sprawdzenie | null {
+  const n = najgorszy(przerwy.map((p) => ({ p, min: minOdstepPretow(p.srednica, kruszywo) })), (c) => Math.round((c.min / Math.max(c.p.wSwietle, 1e-9)) * 1e6));
+  // Równe rozłożenie zmniejsza oczko o ułamek milimetra, a strzemiona ustawia się z dokładnością do milimetra.
+  if (!n || Math.round(n.p.wSwietle) >= n.min) return null;
+  const { p, min } = n;
+  slad?.push({
+    symbol: 'a_{w}', punkt: '8.2(2)', jednostka: 'mm', wynik: p.wSwietle,
+    opis: `Najmniejszy odstęp sąsiednich strzemion w świetle, między x = ${pl(p.od, 3)} a ${pl(p.do, 3)} m.`,
+    wzor: String.raw`a_{w} = s - \phi_w`, podstawienie: String.raw`${tex(p.odleglosc)} - ${tex(p.odleglosc - p.wSwietle)}`,
+  }, {
+    symbol: 'a_{min}', punkt: '8.2(2)', jednostka: 'mm', wynik: min,
+    opis: 'Między strzemionami musi przejść kruszywo i wibrator, a beton musi otoczyć każde z nich.',
+    wzor: String.raw`a_{min} = \max(\phi_w; d_g + 5; 20)`, podstawienie: String.raw`\max(${tex(p.srednica)}; ${tex(kruszywo)} + 5; 20)`,
+  });
+  return sprawdzenie({
+    id: 'rozstawStrzemion', nazwa: 'Odstęp strzemion w świetle', grupa: 'konstrukcja', punkt: '8.2(2)', warunek: 'min', jednostka: 'mm',
+    wartosc: Math.max(0, p.wSwietle), granica: min, x: (p.od + p.do) / 2,
+    opis: {
+      dobrze: '',
+      zle: `Strzemiona stoją za gęsto: w x = ${pl(p.od, 2)} m zostaje między nimi ${pl(Math.max(0, p.wSwietle))} mm, a beton potrzebuje ${pl(min)} mm. Ustaw je co najmniej co ${pl(Math.ceil((min + p.srednica) / 5) * 5)} mm. Jeśli wtedy zabraknie nośności, użyj grubszych albo z większą liczbą ramion.`,
+    },
+  });
+}
+
 const rozstawStrzemion: Warunek = ({ model, skreca }, slad) => {
   const { geometria: { bw, h, otwor, rury } } = model;
   /** Rura, którą obejmują strzemiona środnika, a w skrzynce cały obwód. */
@@ -234,10 +258,19 @@ const rozstawStrzemion: Warunek = ({ model, skreca }, slad) => {
     const { u, b } = rura(s);
     const bok = otwor ? b : bw;
     const max = skreca ? Math.min(0.75 * d, u / 8, bok, h) : 0.75 * d;
-    return [{ s, d, u, bok, max, rozstaw: s.strzemiona.rozstaw }];
+    return [{ s, d, u, bok, max, rozstaw: s.strzemiona.rozstaw, x: srodek(s), przerwa: null as Przerwa | null }];
   });
-  const n = najgorszy(kandydaci, (c) => c.rozstaw / c.max);
-  if (!n) return nieDotyczy({ ...opis, opis: 'Belka nie ma strzemion albo prętów podłużnych.' });
+  // Wpisany rozstaw to nie wszystko: na granicy stref przerwa zależy od obu, więc sprawdzamy też miejsca, w których strzemiona naprawdę staną.
+  const przerwy = przerwyStrzemion(model);
+  const geste = zaGesto(model, przerwy);
+  if (kandydaci.length === 0) return geste ? zaGesto(model, przerwy, slad) : nieDotyczy({ ...opis, opis: 'Belka nie ma strzemion albo prętów podłużnych.' });
+  const miejscami = przerwy.flatMap((p) => {
+    const ostrzejsza = najgorszy(kandydaci.filter((c) => c.s.doX > p.od && c.s.odX < p.do), (c) => -c.max);
+    return ostrzejsza ? [{ ...ostrzejsza, rozstaw: p.odleglosc, x: (p.od + p.do) / 2, przerwa: p }] : [];
+  });
+  // Równe oczko strefy jest najwyżej takie jak wpisane, a o ułamki milimetra nie chodzi.
+  const n = najgorszy([...kandydaci, ...miejscami], (c) => Math.round((c.rozstaw / c.max) * 1e6))!;
+  if (geste && geste.wytezenie > n.rozstaw / n.max) return zaGesto(model, przerwy, slad);
   slad?.push({
     symbol: 's_{l,max}', punkt, jednostka: 'mm', wynik: n.max,
     opis: skreca
@@ -248,11 +281,19 @@ const rozstawStrzemion: Warunek = ({ model, skreca }, slad) => {
       ? String.raw`\min(0{,}75 \cdot ${tex(n.d)}; \frac{${tex(n.u)}}{8}; ${tex(n.bok)}; ${tex(h)})`
       : String.raw`0{,}75 \cdot ${tex(n.d)}`,
   });
+  const najdluzsza = najgorszy(przerwy, (p) => p.odleglosc);
+  if (najdluzsza) {
+    slad?.push({
+      symbol: 's_{l}', punkt: opis.punkt, jednostka: 'mm', wynik: n.rozstaw,
+      opis: `Większa z dwóch liczb: wpisany rozstaw i największa przerwa między strzemionami tam, gdzie stawia je rysunek. Najdłuższa przerwa na belce ma ${pl(najdluzsza.odleglosc)} mm, od x = ${pl(najdluzsza.od, 2)} do ${pl(najdluzsza.do, 2)} m.`,
+      wzor: String.raw`s_{l} = \max(s; \max_k (x_{k+1} - x_k))`, podstawienie: tex(n.rozstaw),
+    });
+  }
   return sprawdzenie({
-    ...opis, wartosc: n.rozstaw, granica: n.max, x: srodek(n.s),
+    ...opis, wartosc: n.rozstaw, granica: n.max, x: n.x,
     opis: {
       dobrze: 'Każda rysa ukośna trafi na strzemię.',
-      zle: `Zmniejsz rozstaw strzemion między ${pl(n.s.odX, 2)} a ${pl(n.s.doX, 2)} m do najwyżej ${pl(wDol10(n.max))} mm.`,
+      zle: n.przerwa ? `Na granicy stref, między x = ${pl(n.przerwa.od, 2)} a ${pl(n.przerwa.do, 2)} m, strzemiona dzieli ${pl(n.rozstaw)} mm, a może najwyżej ${pl(wDol10(n.max))} mm. Zagęść je w rzadszej strefie.` : `Zmniejsz rozstaw strzemion między ${pl(n.s.odX, 2)} a ${pl(n.s.doX, 2)} m do najwyżej ${pl(wDol10(n.max))} mm.`,
     },
   });
 };

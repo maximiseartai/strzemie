@@ -140,21 +140,16 @@ export function przygotujZginanie(model: Model, obwiednia: Obwiednia, przypadki:
   const wKierunkach = (): Tablica[] => {
     const { bok } = obwiednia;
     const wynik: Tablica[] = Array.from({ length: KIERUNKI });
+    const ukosne = Array.from({ length: KIERUNKI / 2 }, (_, k) => k).filter((k) => k !== 0 && k !== CWIARTKA);
+    const zakresy = bok ? wyszukaj().zakresyKierunkow(ukosne.map((k) => [COS[k]!, SIN[k]!])) : [];
     for (let k = 0; k < KIERUNKI / 2; k++) {
-      const [c, s] = [COS[k]!, SIN[k]!];
+      const c = COS[k]!;
       let zakres;
       if (!bok) {
         zakres = c >= 0 ? { max: obwiednia.Mmax.map((v) => c * v), min: obwiednia.Mmin.map((v) => c * v) } : { max: obwiednia.Mmin.map((v) => c * v), min: obwiednia.Mmax.map((v) => c * v) };
       } else if (k === 0) zakres = { min: obwiednia.Mmin, max: obwiednia.Mmax };
       else if (k === CWIARTKA) zakres = { min: bok.Mmin, max: bok.Mmax };
-      else {
-        zakres = wyszukaj().zakres(przypadki.map((p) => {
-          const [M, B] = [p.sily.M, p.sily.bok!.M];
-          const t = new Float64Array(n);
-          for (let i = 0; i < n; i++) t[i] = c * M[i]! + s * B[i]!;
-          return t;
-        }));
-      }
+      else zakres = zakresy[ukosne.indexOf(k)]!;
       wynik[k] = zakres.max;
       wynik[k + KIERUNKI / 2] = zakres.min.map((v) => -v);
     }
@@ -239,11 +234,19 @@ export function przygotujZginanie(model: Model, obwiednia: Obwiednia, przypadki:
         const [c, s] = [COS[k]!, SIN[k]!];
         let j = i;
         for (let q = 0; q < n; q++) if (Math.abs(x[q]! - x[i]!) * 1000 <= al + 1e-6 && surowe[k]![q]! > surowe[k]![j]! * (1 + 1e-12)) j = q;
-        przypadki.forEach((p, nr) => { skutki[nr] = c * p.sily.M[j]! + (p.sily.bok ? s * p.sily.bok.M[j]! : 0); });
+        for (let nr = 0; nr < przypadki.length; nr++) {
+          const { M, bok: wBok } = przypadki[nr]!.sily;
+          skutki[nr] = c * M[j]! + (wBok ? s * wBok.M[j]! : 0);
+        }
         const mnozniki = new Float64Array(przypadki.length);
         wyszukaj().uklad(skutki, mnozniki);
-        const suma = (f: (p: Przypadek) => number) => przypadki.reduce((t, p, nr) => t + mnozniki[nr]! * f(p), 0);
-        const [M, Mbok] = [suma((p) => p.sily.M[j]!), suma((p) => p.sily.bok?.M[j] ?? 0)];
+        let [M, Mbok] = [0, 0];
+        for (let nr = 0; nr < przypadki.length; nr++) {
+          const m = mnozniki[nr]!;
+          if (m === 0) continue;
+          M += m * przypadki[nr]!.sily.M[j]!;
+          Mbok += m * (przypadki[nr]!.sily.bok?.M[j] ?? 0);
+        }
         for (const N0 of min === max ? [min] : [min, max]) {
           const odObciazen = { N: N0, M, Mbok };
           const skutek = zDodatkami(odObciazen, i);

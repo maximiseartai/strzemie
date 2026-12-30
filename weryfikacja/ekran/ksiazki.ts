@@ -113,7 +113,10 @@ function jakoBelka({ opis = '', dane: d, wspolczynniki: w }: Zadanie, As: number
   const parametry: Partial<Parametry> = {
     gammaC: w.gamma_c!, gammaS: w.gamma_s!, alfaCC: w.alpha_cc!, alfaCT: w.alpha_ct!, cotThetaMax: w.cot_theta_max!, kombinacja: '6.10', gammaQ: 1,
   };
-  const L = 6;
+  // Książka podaje gotową szerokość współpracującą, a belkę opisuje samym przekrojem. Bierzemy więc rozpiętość, przy której taka półka
+  // współpracuje cała: wysięg najwyżej 0,2·L, 5.3.2.1(3).
+  const wysieg = d.h_f && d.b_eff ? (d.b_eff - b) / 2 : 0;
+  const L = Math.max(6, 2 * Math.ceil(wysieg / 0.2 / 2000));
   const belka: OpisBelki = {
     L, b, h, ...(d.h_f && d.b_eff ? { polka: { bf: d.b_eff, hf: d.h_f } } : {}), dol: { As, a: h - d.d }, strzemiona: { Asw: 100.5, s: 150 },
     beton, stal, sily: [{ x: L / 2, P: zaokraglij((4 * MEd) / L, 6) }], parametry,

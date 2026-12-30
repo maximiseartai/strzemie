@@ -7,9 +7,8 @@ import type { Model, Sekcja } from '../model.ts';
 import type { Plaszczyzna } from '../przekroj/kierunek.ts';
 import { podzialZginania, podzialZginaniaWBok, type Odcinek, type Podzial } from '../statyka/uklad.ts';
 import type { Krok, Tablica } from '../wyniki.ts';
-import { najmniejszeD } from './konstrukcja.ts';
 import { pasBoczny } from './scinanie-bok.ts';
-import { fcd, fyd, tex } from './wspolne.ts';
+import { najmniejszeD, fcd, fyd, tex } from './wspolne.ts';
 
 /** A i B dla nieznanego pełzania i zbrojenia oraz C dla elementu z obciążeniem poprzecznym, czyli dla belki, 5.8.3.1(1). */
 const [A, B, C] = [0.7, 1.1, 0.7];

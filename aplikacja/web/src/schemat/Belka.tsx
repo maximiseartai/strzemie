@@ -1,6 +1,6 @@
 /** Beton, pręty i strzemiona widziane z boku albo z góry, w skali długości. Nie zależy od obciążeń, więc przeciąganie siły go nie przerysowuje. */
 import { memo, useMemo } from 'react';
-import { geometriaPrzekroju, rozmiescPrety, type Projekt } from '@strzemie/silnik';
+import { geometriaPrzekroju, miejscaStrzemion, rozmiescPrety, zbudujModel, type Projekt } from '@strzemie/silnik';
 import type { OsX } from '../os-x.ts';
 import type { Rzut } from '../stan/kierunki.ts';
 import css from './schemat.module.css';
@@ -37,17 +37,12 @@ export const Belka = memo(function Belka({ przekroj, zbrojenie, projekt, os, yGo
     ? [Math.max(...srodniki.map((q) => q.z + q.b / 2)) - zbrojenie.otulina, Math.min(...srodniki.map((q) => q.z - q.b / 2)) + zbrojenie.otulina]
     : [przekroj.h - zbrojenie.otulina, zbrojenie.otulina];
 
-  const strzemiona = zbrojenie.strzemiona.map((s) => {
-    const dl = Math.min(s.doX, os.L) - s.odX;
-    const krok = s.rozstaw / 1000;
-    const ile = Math.max(Math.floor(dl / krok), 0);
-    const start = s.odX + (dl - ile * krok) / 2;
-    let d = '';
-    for (let i = 0; i <= ile; i++) {
-      d += `M${os.doPx(start + i * krok).toFixed(1)} ${y(strzemieOd).toFixed(1)}V${y(strzemieDo).toFixed(1)}`;
-    }
-    return { id: s.id, d, grubosc: Math.max(s.srednica * skalaY, 0.9) };
-  });
+  // Miejsca zależą też od podziału prętów, ale nie od obciążenia, więc przeciąganie siły ich nie liczy.
+  const miejsca = useMemo(() => miejscaStrzemion(zbudujModel(projekt)), [projekt.belka, przekroj, zbrojenie, projekt.materialy]);
+  const strzemiona = miejsca.map(({ indeksStrefy, srednica, x }) => ({
+    id: zbrojenie.strzemiona[indeksStrefy]!.id, klucz: `${indeksStrefy}/${x[0]}`, grubosc: Math.max(srednica * skalaY, 0.9),
+    d: x.map((v) => `M${os.doPx(v).toFixed(1)} ${y(strzemieOd).toFixed(1)}V${y(strzemieDo).toFixed(1)}`).join(''),
+  }));
 
   const yPolki = !zGory && przekroj.ksztalt === 'teowy' ? (przekroj.polka === 'gora' ? y(przekroj.h - przekroj.hf) : y(przekroj.hf)) : null;
 
@@ -56,7 +51,7 @@ export const Belka = memo(function Belka({ przekroj, zbrojenie, projekt, os, yGo
       <rect className={css.beton} x={lewy} y={yGora} width={prawy - lewy} height={yDol - yGora} />
       {yPolki === null ? null : <line className={css.polka} x1={lewy} x2={prawy} y1={yPolki} y2={yPolki} />}
       {strzemiona.map((s) => (
-        <path key={s.id} d={s.d} className={css.strzemie} strokeWidth={s.grubosc} data-zaznaczone={s.id === zaznaczone || undefined} />
+        <path key={s.klucz} d={s.d} className={css.strzemie} strokeWidth={s.grubosc} data-zaznaczone={s.id === zaznaczone || undefined} />
       ))}
       {prety.map((g) => g.poziomy.map((p) => (
         <line

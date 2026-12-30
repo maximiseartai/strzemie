@@ -29,6 +29,7 @@ export {
 } from './dopuszczalne.ts';
 export { dobierzZbrojenie, type Dobor, type Propozycja, type Zmiana } from './dobor/index.ts';
 export type { Element } from './dobor/elementy.ts';
-export { miejscaStrzemion, wykazStali, type Pozycja, type Wykaz } from './wykaz/pozycje.ts';
+export { miejscaStrzemion, rozstawione, type MiejscaStrzemion } from './strzemiona.ts';
+export { wykazStali, type Pozycja, type Wykaz } from './wykaz/pozycje.ts';
 export { punktyKsztaltu, type Ksztalt } from './wykaz/ksztalt.ts';
 export { odLewejNaPrzekroju, rysunekDxf } from './wykaz/rysunek.ts';

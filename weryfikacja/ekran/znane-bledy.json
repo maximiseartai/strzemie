@@ -42,6 +42,54 @@
     "naprawiony": null
   },
   {
+    "tytul": "Między strefami strzemion zostawała za duża przerwa",
+    "skutek": "Na rysunku i w wykazie brakowało strzemienia: przerwa miała 405 mm, a norma pozwalała na 343. Program sprawdzał tylko wpisany rozstaw.",
+    "znaleziony": "2026-12-30",
+    "naprawiony": "2026-12-30"
+  },
+  {
+    "tytul": "O rozciąganej półce szerszej niż pręty program milczał",
+    "skutek": "Rysę liczył tylko przy prętach. W belce ciągłej z półką 1300 mm wychodziło 0,24 mm zamiast 0,45.",
+    "znaleziony": "2026-12-30",
+    "naprawiony": "2026-12-30"
+  },
+  {
+    "tytul": "Ścinanie w belce ciągłej bywało za małe",
+    "skutek": "Program brał pręty z tej strony, po której moment bywa większy, a nie z tej, którą rozciąga obciążenie dające siłę. Brakowało do 29%.",
+    "znaleziony": "2026-12-30",
+    "naprawiony": "2026-12-30"
+  },
+  {
+    "tytul": "Bardzo mocny beton z badań miał ujemną wytrzymałość",
+    "skutek": "Wzory normy kończą się na C90/105. Mocniejszy beton program liczy teraz jak C90/105 i mówi o tym.",
+    "znaleziony": "2026-12-30",
+    "naprawiony": "2026-12-30"
+  },
+  {
+    "tytul": "Program nie sprawdzał, czy cała szerokość półki współpracuje z belką",
+    "skutek": "Przy płycie 3 m na belce 4 m nośność na zginanie była za duża o 3%.",
+    "znaleziony": "2026-12-30",
+    "naprawiony": "2026-12-30"
+  },
+  {
+    "tytul": "Strzemiona co 10 mm uchodziły za dobre",
+    "skutek": "Beton nie przeszedłby między nimi. Teraz program pilnuje też najmniejszego odstępu.",
+    "znaleziony": "2026-12-30",
+    "naprawiony": "2026-12-30"
+  },
+  {
+    "tytul": "Ugięcie belki ciągłej bywało policzone dla złej sztywności",
+    "skutek": "Program zakładał, że belka jest wszędzie tak samo sztywna, także tam, gdzie pękła. Jedno przęsło miało 2,1 mm zamiast 2,6, inne wychodziły za duże o połowę.",
+    "znaleziony": "2026-12-30",
+    "naprawiony": "2026-12-30"
+  },
+  {
+    "tytul": "Wartości wpisane wbrew normie przechodziły bez słowa",
+    "skutek": "Na przykład współczynnik obciążeń zmiennych równy zero. Program liczy z nimi dalej, ale mówi, co jest poza normą.",
+    "znaleziony": "2026-12-30",
+    "naprawiony": "2026-12-30"
+  },
+  {
     "tytul": "Program ostrzegał o ściankach, których nikt nie zapowiedział",
     "skutek": "Zakładał, że staną na belce, i zgłaszał przekroczenie. Teraz o nie pyta.",
     "znaleziony": "2026-12-30",

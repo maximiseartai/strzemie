@@ -5,18 +5,19 @@
  * W obwiedni największe M, V i T mogą pochodzić z różnych kombinacji. Łączymy je razem, co jest po bezpiecznej stronie.
  */
 import type { Model, Sekcja } from '../model.ts';
-import type { Przypadek } from '../statyka/belka.ts';
+import { przypadkiBelki, type Przypadek } from '../statyka/belka.ts';
 import type { Analiza, Krok, Nosnosci, NosnosciBok, Obwiednia, Sprawdzenie, Tablica, Uwaga, Wytezenia } from '../wyniki.ts';
 import {
-  czyKonstrukcyjny, czySkreca, ilePretow, najmniejszeD, sladKonstrukcyjny, sprawdzeniaKonstrukcyjne, srednicaStrony, type IdWarunkuKonstrukcyjnego,
+  czyKonstrukcyjny, czySkreca, ilePretow, sladKonstrukcyjny, sprawdzeniaKonstrukcyjne, srednicaStrony, type IdWarunkuKonstrukcyjnego,
 } from './konstrukcja.ts';
 import { poleKola } from '../przekroj/prety.ts';
 import { nosnosciPrzestrzenne, sladPrzestrzenny } from './przestrzennie.ts';
-import { silaPrzyPodporach, type SilaPoprzeczna } from './przypodporze.ts';
+import { silaPrzyPodporach, strzemionaPrzySile, type SilaPoprzeczna } from './przypodporze.ts';
 import { katSamegoSkrecania, nosnoscScinania, polaczeniePolki, type NosnoscScinania } from './scinanie.ts';
+import { opiszStrone, przygotujStrony } from './strona-scinania.ts';
 import { nosnoscSkrecania, podzialPretow, silaWSciance, type NosnoscSkrecania, type PodzialPretow } from './skrecanie.ts';
 import {
-  fcd, fywd, indeksNajwiekszego, ni, nieDotyczy, pl, przeciwna, sprawdzenie, stosunek, tex, wGore, wysokoscUzyteczna, type Strona,
+  fcd, fywd, indeksNajwiekszego, najmniejszeD, ni, nieDotyczy, pl, przeciwna, sprawdzenie, stosunek, tex, wGore, wysokoscUzyteczna, type Strona,
 } from './wspolne.ts';
 import {
   brakDoMinimum, najgorszyStyk, NAZWA, naMetr, przesun, sekcjaW, sprawdzPolke, stykiWzdluz, wDol10, wMiejscu, zapas, zMinimum, type NajgorszyStyk,
@@ -70,19 +71,21 @@ interface Belka {
   obwiednia: Obwiednia;
   /** Momenty przesunięte o największe możliwe a_l. Wybierają stronę rozciąganą i ograniczają dobór kąta. */
   wstepne: Analiza['sgnPrzesunieta'];
+  /** Strona rozciągana z tego samego układu co siła poprzeczna. */
+  strony: ReturnType<typeof przygotujStrony>;
   zginanie: (i: number, strona: Strona, slad?: Krok[]) => NosnoscZginania;
 }
 
-/** @param przypadki z `przypadkiPodstawowe`. Potrzebne tylko w belce z drugim kierunkiem, a bez nich policzy je sama. */
+/** @param przypadki z `przypadkiPodstawowe`. Bez nich policzy je sama, gdy będą potrzebne: w belce z drugim kierunkiem i tam, gdzie moment zmienia znak. */
 export function nosnosciWzdluz(model: Model, obwiednia: Obwiednia, przypadki?: readonly Przypadek[]): NosnosciWzdluz {
-  return model.przestrzen ? nosnosciPrzestrzenne(model, obwiednia, przypadki) : policz(przygotuj(model, obwiednia)).wynik;
+  return model.przestrzen ? nosnosciPrzestrzenne(model, obwiednia, przypadki) : policz(przygotuj(model, obwiednia, przypadki)).wynik;
 }
 
 /** Kroki obliczeń jednego sprawdzenia w jego miejscu miarodajnym. Puste, gdy sprawdzenie nie dotyczy tej belki. */
-export function sladSprawdzenia(model: Model, obwiednia: Obwiednia, id: IdSprawdzeniaSgn): Krok[] {
+export function sladSprawdzenia(model: Model, obwiednia: Obwiednia, id: IdSprawdzeniaSgn, przypadki?: readonly Przypadek[]): Krok[] {
   if (czyKonstrukcyjny(id)) return sladKonstrukcyjny(model, obwiednia, id);
-  if (model.przestrzen) return sladPrzestrzenny(model, obwiednia, id);
-  const belka = przygotuj(model, obwiednia);
+  if (model.przestrzen) return sladPrzestrzenny(model, obwiednia, id, przypadki);
+  const belka = przygotuj(model, obwiednia, przypadki);
   const { wynik, scinania, przesuniete } = policz(belka);
   const slad: Krok[] = [];
   if (id === 'polkaISrodnik') {
@@ -113,7 +116,7 @@ export function sladSprawdzenia(model: Model, obwiednia: Obwiednia, id: IdSprawd
   return slad;
 }
 
-function przygotuj(model: Model, obwiednia: Obwiednia): Belka {
+function przygotuj(model: Model, obwiednia: Obwiednia, przypadki?: readonly Przypadek[]): Belka {
   const lbd = zakotwieniaGrup(model);
   const d = model.sekcje.map((s) => najmniejszeD(model, s));
   const p = model.projekt.parametry;
@@ -126,6 +129,7 @@ function przygotuj(model: Model, obwiednia: Obwiednia): Belka {
     sila: silaPrzyPodporach(model, obwiednia, d, warunekBeta(model, obwiednia)),
     TEd: model.x.map((_, i) => Math.max(Math.abs(obwiednia.Tmin[i]!), Math.abs(obwiednia.Tmax[i]!))),
     wstepne: przesun(model.x, obwiednia, (i) => alMax[model.sekcjaStacji[i]!]!),
+    strony: przygotujStrony(model, obwiednia, () => przypadki ?? przypadkiBelki(model)),
     zginanie(i, strona, slad) {
       const sekcja = zakotwioneWMiejscu(model, sekcjaW(model, i), lbd, model.x[i]!);
       if (slad) return nosnoscZginania(model, sekcja, strona, slad);
@@ -147,7 +151,7 @@ function policz(belka: Belka) {
   const wytezenia = { zginanie: tablica(), scinanie: tablica(), skrecanie: tablica(), scinanieISkrecanie: tablica() };
   const VEdMiarodajne = tablica();
 
-  const scinania: NosnoscScinania[] = [];
+  const scinania: ScinanieStacji[] = [];
   for (let i = 0; i < n; i++) scinania.push(scinanieW(belka, i));
   const przesuniete = przesun(model.x, belka.obwiednia, (i) => scinania[i]!.al);
 
@@ -199,10 +203,31 @@ function policz(belka: Belka) {
 
 // --- Jedna stacja ---
 
-/** Nośność na ścinanie. Stroną rozciąganą jest ta, po której przesunięty moment jest większy. */
-function scinanieW({ model, sila, TEd, skreca, lbd, wstepne, zginanie }: Belka, i: number, slad?: Krok[]): NosnoscScinania {
+/** Nośność na ścinanie w stacji i część siły, która działa przy tej stronie rozciąganej. */
+export interface ScinanieStacji extends NosnoscScinania {
+  udzialSily: number;
+}
+
+/**
+ * Tam, gdzie moment ma oba znaki, stronę rozciąganą wyznacza układ dający siłę poprzeczną. Gdzie indziej jest nią ta, po której przesunięty
+ * moment jest większy.
+ */
+function scinanieW(belka: Belka, i: number, slad?: Krok[]): ScinanieStacji {
+  const { wstepne, strony } = belka;
+  const zObwiedni: Strona = wstepne.Mmax[i]! >= -wstepne.Mmin[i]! ? 'dol' : 'gora';
+  const gotowe: Partial<Record<Strona, NosnoscScinania>> = {};
+  const poStronie = (s: Strona) => (gotowe[s] ??= scinaniePoStronie(belka, i, s));
+  const wybor = strony(i, (s) => poStronie(s).VRd);
+  if (!wybor || (wybor.strona === zObwiedni && wybor.udzial === 1)) {
+    return { ...(slad ? scinaniePoStronie(belka, i, zObwiedni, slad) : poStronie(zObwiedni)), udzialSily: 1 };
+  }
+  if (slad) opiszStrone(wybor, wysokoscUzyteczna(belka.model, sekcjaW(belka.model, i), wybor.strona), slad);
+  // Przesunięcie wykresu momentów dotyczy zginania, więc zostaje dla strony, która zgina się mocniej.
+  return { ...(slad ? scinaniePoStronie(belka, i, wybor.strona, slad) : poStronie(wybor.strona)), al: poStronie(zObwiedni).al, udzialSily: wybor.udzial };
+}
+
+function scinaniePoStronie({ model, sila, TEd, skreca, lbd, wstepne, zginanie }: Belka, i: number, strona: Strona, slad?: Krok[]): NosnoscScinania {
   const sekcja = sekcjaW(model, i);
-  const strona: Strona = wstepne.Mmax[i]! >= -wstepne.Mmin[i]! ? 'dol' : 'gora';
   const d = wysokoscUzyteczna(model, sekcja, strona);
   return nosnoscScinania(model, sekcja, {
     VEd: sila.wOdleglosciD[i]!,
@@ -247,16 +272,16 @@ interface WykorzystanieScinania {
   strzemion: number;
 }
 
-function wykorzystanieScinania({ model, sila }: Belka, v: NosnoscScinania, i: number, slad?: Krok[]): WykorzystanieScinania {
+function wykorzystanieScinania({ model, sila }: Belka, v: ScinanieStacji, i: number, slad?: Krok[]): WykorzystanieScinania {
   const { strzemiona: s } = sekcjaW(model, i);
   const pelna = sila.pelna[i]!;
-  let VEd = sila.wOdleglosciD[i]!;
+  let VEd = v.udzialSily * sila.wOdleglosciD[i]!;
   let VRd = v.VRd;
   let strzemion = stosunek(VEd, v.VRds);
   // Redukcję β wolno zastosować, a nie trzeba: ze strzemionami wchodzi za nią dodatkowy warunek (6.19).
-  const VBeta = sila.zBeta[i]!;
+  const VBeta = v.udzialSily * sila.zBeta[i]!;
   if (VBeta < VEd) {
-    const VRds619 = s ? ((s.Asw / s.rozstaw) * sila.odcinekBeta[i]! * fywd(model)) / 1e3 : 0;
+    const VRds619 = s ? strzemionaPrzySile(model, sila, i, s) : 0;
     const VRdBeta = Math.max(v.VRdc, Math.min(v.VRds, v.VRdmax, VRds619));
     strzemion = Math.min(strzemion, stosunek(VBeta, Math.min(v.VRds, VRds619)));
     if (stosunek(VBeta, VRdBeta) < stosunek(VEd, VRd)) {
@@ -267,11 +292,13 @@ function wykorzystanieScinania({ model, sila }: Belka, v: NosnoscScinania, i: nu
         podstawienie: `${tex(VEd, 2)} - ${tex(VEd - VBeta, 2)}`,
       });
       if (s) {
+        const stoi = sila.strzemionaBeta[i]!;
+        const policzone = stoi < (s.Asw / s.rozstaw) * sila.odcinekBeta[i]!;
         slad?.push({
           symbol: 'V_{Rd,s,av}', punkt: '6.2.3(8) (6.19)', jednostka: 'kN', wynik: VRds619,
-          opis: 'Strzemiona między siłą a podporą, na środkowych trzech czwartych tego odcinka, muszą przenieść zmniejszoną siłę.',
-          wzor: String.raw`V_{Rd,s,av} = \frac{A_{sw}}{s} \cdot 0{,}75 \cdot a_v \cdot f_{ywd}`,
-          podstawienie: String.raw`\frac{${tex(s.Asw, 2)}}{${tex(s.rozstaw)}} \cdot ${tex(sila.odcinekBeta[i]!)} \cdot ${tex(fywd(model))} \cdot 10^{-3}`,
+          opis: `Strzemiona między siłą a podporą, na środkowych trzech czwartych tego odcinka, muszą przenieść zmniejszoną siłę.${policzone ? ` Liczymy te, które tam stoją: ${pl(stoi / s.Asw)}.` : ''}`,
+          wzor: policzone ? String.raw`V_{Rd,s,av} = \sum A_{sw} \cdot f_{ywd}` : String.raw`V_{Rd,s,av} = \frac{A_{sw}}{s} \cdot 0{,}75 \cdot a_v \cdot f_{ywd}`,
+          podstawienie: policzone ? String.raw`${tex(stoi, 2)} \cdot ${tex(fywd(model))} \cdot 10^{-3}` : String.raw`\frac{${tex(s.Asw, 2)}}{${tex(s.rozstaw)}} \cdot ${tex(sila.odcinekBeta[i]!)} \cdot ${tex(fywd(model))} \cdot 10^{-3}`,
         });
       }
       VEd = VBeta;
@@ -318,7 +345,7 @@ interface WykorzystanieLaczne {
  * a zbrojenie obliczeniowe jest zbędne, gdy beton nie zarysuje się ukośnie (6.31).
  */
 function wykorzystanieLaczne(
-  belka: Belka, { Mmin, Mmax }: Analiza['sgnPrzesunieta'], v: NosnoscScinania, t: NosnoscSkrecania, i: number, slad?: Krok[],
+  belka: Belka, { Mmin, Mmax }: Analiza['sgnPrzesunieta'], v: ScinanieStacji, t: NosnoscSkrecania, i: number, slad?: Krok[],
 ): WykorzystanieLaczne {
   const { model, sila, obwiednia } = belka;
   const TEd = belka.TEd[i]!;
@@ -503,7 +530,7 @@ function potrzebnyRozstaw(model: Model, d: number, Asw: number, VEd: number): nu
   return nacisk * (cot + 1 / cot) > 2 + 1e-9 ? null : (Asw * z * fywd(model) * cot) / (VEd * 1e3);
 }
 
-function sprawdzScinanie(belka: Belka, wytezenia: Tablica, scinania: NosnoscScinania[], sila: SilaPoprzeczna): Sprawdzenie {
+function sprawdzScinanie(belka: Belka, wytezenia: Tablica, scinania: ScinanieStacji[], sila: SilaPoprzeczna): Sprawdzenie {
   const { model } = belka;
   const i = indeksNajwiekszego(wytezenia);
   const v = scinania[i]!;
@@ -516,7 +543,7 @@ function sprawdzScinanie(belka: Belka, wytezenia: Tablica, scinania: NosnoscScin
   const rada = (): string => {
     if (v.d === 0) return `W ${wx} brakuje prętów podłużnych po stronie rozciąganej, a bez nich strzemiona nie mają się o co oprzeć. Dodaj pręty ${NAZWA[v.strona]}.`;
     const Asw = s?.Asw ?? 2 * model.geometria.srodniki.length * poleKola(8);
-    const rozstaw = potrzebnyRozstaw(model, v.d, Asw, sila.wOdleglosciD[i]!);
+    const rozstaw = potrzebnyRozstaw(model, v.d, Asw, v.udzialSily * sila.wOdleglosciD[i]!);
     if (decyduje === 'zmiazdzenie' || rozstaw === null) {
       return `W ${wx} miażdży się beton, więc gęstsze strzemiona nie pomogą. Zwiększ szerokość lub wysokość środnika albo klasę betonu.`;
     }
@@ -532,7 +559,7 @@ function sprawdzScinanie(belka: Belka, wytezenia: Tablica, scinania: NosnoscScin
 }
 
 function sprawdzSkrecanie(
-  belka: Belka, wytezenia: NosnosciWzdluz['wytezenia'], scinania: NosnoscScinania[], przesuniete: Analiza['sgnPrzesunieta'],
+  belka: Belka, wytezenia: NosnosciWzdluz['wytezenia'], scinania: ScinanieStacji[], przesuniete: Analiza['sgnPrzesunieta'],
 ): Sprawdzenie[] {
   const { model, TEd } = belka;
   const samo = { id: 'skrecanie', nazwa: 'Skręcanie', grupa: 'nosnosc', punkt: '6.3.2', warunek: 'max', jednostka: 'kNm' } as const;
@@ -579,7 +606,6 @@ function zbierzUwagi(
 ): Uwaga[] {
   const { model, sila } = belka;
   const { projekt } = model;
-  const p = projekt.parametry;
   const uwagi: Uwaga[] = [];
 
   const wysoka = scinania.findIndex((v, i) => v.d > 600 && sekcjaW(model, i).strzemiona === null && sila.wOdleglosciD[i]! > 0);
@@ -615,12 +641,6 @@ function zbierzUwagi(
     uwagi.push({
       poziom: 'ostrzezenie', pole: 'przekroj',
       tresc: `Półka potrzebuje prętów poprzecznych: ${naMetr(potrzeba)}. Podaj zbrojenie półek albo dopilnuj go na rysunku.`,
-    });
-  }
-  if (p.cotTheta !== null && (p.cotTheta < p.cotThetaMin || p.cotTheta > p.cotThetaMax)) {
-    uwagi.push({
-      poziom: 'ostrzezenie', pole: 'parametry.cotTheta',
-      tresc: `Narzucony cot θ = ${pl(p.cotTheta, 2)} leży poza granicami ${pl(p.cotThetaMin, 2)} do ${pl(p.cotThetaMax, 2)} z załącznika krajowego.`,
     });
   }
   return uwagi;

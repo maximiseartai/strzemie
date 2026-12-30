@@ -11,4 +11,4 @@ Wszystko uruchamiaj z tego katalogu, Pythonem 3.12 z numpy (`uv venv ../../.tmp/
 | `nowe.py SEED`, `ukosnie_proba.py SEED`, `drugi_rzad.py 0..3`, `statecznosc.py`, `strop.py`, `pozar.py SEED`, `wykaz.py`, `polka.py`, `uciete.py`, `ksztalty.py` | sytuacja wyjątkowa, zapas, „ile uniesie”, zginanie ukośne, drugi rząd, strop, tablice pożarowe, wykaz stali |
 | `krance.py`, `krance2.py` | belki na krańcach zakresu, z oczekiwaniem zapisanym przed uruchomieniem |
 | `kolokwium.py`, `slad.py '../../.tmp/od-zera/z*.wy.json'` | kroki śladu obliczeń |
-| `bledy.py` | znaleziska; projekty są w `bledy/` |
+| `bledy.py` | znaleziska jako test: projekty są w `bledy/`, a kod wyjścia 1 znaczy, że któreś wróciło |

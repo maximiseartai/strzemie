@@ -5,21 +5,22 @@
  */
 import type { Model, Sekcja } from '../model.ts';
 import { podporaWBok } from '../przekroj/kierunek.ts';
-import { przypadkiPodstawowe, type Przypadek } from '../statyka/belka.ts';
+import { przypadkiBelki, type Przypadek } from '../statyka/belka.ts';
 import type { Analiza, Krok, Nosnosci, NosnosciBok, Obwiednia, Sprawdzenie, Tablica, Uwaga } from '../wyniki.ts';
-import type { IdSprawdzeniaSgn, NosnosciWzdluz, RodzajNosnosci } from './index.ts';
-import { czySkreca, ilePretow, najmniejszeD, sprawdzeniaKonstrukcyjne, srednicaStrony } from './konstrukcja.ts';
-import { silaBoczna, silaPrzyPodporach } from './przypodporze.ts';
+import type { IdSprawdzeniaSgn, NosnosciWzdluz, RodzajNosnosci, ScinanieStacji } from './index.ts';
+import { czySkreca, ilePretow, sprawdzeniaKonstrukcyjne, srednicaStrony } from './konstrukcja.ts';
+import { silaBoczna, silaPrzyPodporach, strzemionaPrzySile } from './przypodporze.ts';
 import {
-  alfaCw, granicaZPretow, katSamegoSkrecania, nosnoscScinania, polaczeniePolki, wGranicach, wplywNaRyseSkretna, type NosnoscScinania, type SilyPrzekroju, type ZakresSily,
+  alfaCw, granicaZPretow, katSamegoSkrecania, nosnoscScinania, polaczeniePolki, wGranicach, wplywNaRyseSkretna, type SilyPrzekroju, type ZakresSily,
 } from './scinanie.ts';
 import {
   krzyzulceUkosnie, nosnoscWBok, opiszRegule, pasBoczny, regulaNaroza, type NosnoscBoczna, type PasBoczny, type RegulaNaroza, type StronaBoczna,
 } from './scinanie-bok.ts';
 import { nosnoscSkrecania, podzialPretow, przekrojZastepczy, silaWSciance, wysokoscRury, type NosnoscSkrecania, type PodzialPretow } from './skrecanie.ts';
+import { opiszStrone, przygotujStrony } from './strona-scinania.ts';
 import { opiszZginanie, przygotujZginanie, wypadkowy, type Miarodajny, type ZginanieUkosne } from './ukosnie.ts';
 import {
-  fcd, fywd, indeksNajwiekszego, ni, nieDotyczy, pl, sprawdzenie, stosunek, tex, wGore, wysokoscUzyteczna, type Strona,
+  fcd, fywd, indeksNajwiekszego, najmniejszeD, ni, nieDotyczy, pl, sprawdzenie, stosunek, tex, wGore, wysokoscUzyteczna, type Strona,
 } from './wspolne.ts';
 import {
   brakDoMinimum, najgorszyStyk, NAZWA, naMetr, przesun, sekcjaW, sprawdzPolke, stykiWzdluz, wDol10, wMiejscu, zapas, zMinimum, type SilyBelki,
@@ -47,10 +48,11 @@ interface Belka extends SilyBelki {
   zginanie: ZginanieUkosne;
   bok: Bok | null;
   zSila: boolean;
+  strony: ReturnType<typeof przygotujStrony>;
 }
 
 /** Nośność na ścinanie w stacji, w obu kierunkach i przy wspólnym kącie krzyżulców. */
-interface Scinanie extends NosnoscScinania {
+interface Scinanie extends ScinanieStacji {
   bok: NosnoscBoczna | null;
   /** Boczna strona rozciągana. */
   stronaBoczna: StronaBoczna;
@@ -65,12 +67,7 @@ export function nosnosciPrzestrzenne(model: Model, obwiednia: Obwiednia, przypad
 }
 
 function przygotuj(model: Model, obwiednia: Obwiednia, podane?: readonly Przypadek[]): Belka {
-  let przypadki = podane;
-  if (!przypadki) {
-    const statyka = przypadkiPodstawowe(model);
-    if (!statyka.ok) throw new Error(statyka.blad.opis);
-    przypadki = statyka.wartosc;
-  }
+  const przypadki = podane ?? przypadkiBelki(model);
   const lbd = zakotwieniaGrup(model);
   const d = model.sekcje.map((s) => najmniejszeD(model, s));
   const p = model.projekt.parametry;
@@ -86,6 +83,7 @@ function przygotuj(model: Model, obwiednia: Obwiednia, podane?: readonly Przypad
     sila: silaPrzyPodporach(model, obwiednia, d, warunekBeta(model, obwiednia)),
     TEd: model.x.map((_, i) => Math.max(Math.abs(obwiednia.Tmin[i]!), Math.abs(obwiednia.Tmax[i]!))),
     wstepne: przesun(model.x, obwiednia, najdalej(d)),
+    strony: przygotujStrony(model, obwiednia, () => przypadki),
     zginanie: przygotujZginanie(model, obwiednia, przypadki, lbd),
     bok: obwiednia.bok ? przygotujBok(model, obwiednia.bok, najdalej) : null,
   };
@@ -105,8 +103,8 @@ function przygotujBok(
 const nZakres = (belka: Belka, i: number): ZakresSily | undefined => (belka.zSila ? belka.zginanie.sila(i) : undefined);
 
 /** Siły poprzeczne w stacji: do kratownicy, po redukcji β i pełne, do zmiażdżenia betonu, kN. */
-const silyPoprzeczne = ({ sila, bok }: Belka, i: number) => ({
-  Vz: sila.wOdleglosciD[i]!, VzBeta: sila.zBeta[i]!, VzPelna: sila.pelna[i]!,
+const silyPoprzeczne = ({ sila, bok }: Belka, i: number, udzial = 1) => ({
+  Vz: udzial * sila.wOdleglosciD[i]!, VzBeta: udzial * sila.zBeta[i]!, VzPelna: sila.pelna[i]!,
   Vy: bok?.sila[i] ?? 0,
 });
 
@@ -114,30 +112,42 @@ const silyPoprzeczne = ({ sila, bok }: Belka, i: number) => ({
 const regula = ({ geometria: { otwor, bw, h } }: Model, Vz: number, Vy: number): RegulaNaroza =>
   (otwor ? { r: 0, glowny: Vz >= Vy ? 'pion' : 'bok', pion: Vz, bok: Vy, krzyzulce: 1 } : regulaNaroza(Vz, Vy, bw, h));
 
+/** Strona rozciągana jak w `scinanieW` z `index.ts`: z układu, który daje siłę w pionie. */
 function scinanieW(belka: Belka, i: number, slad?: Krok[]): Scinanie {
+  const { wstepne, strony, model } = belka;
+  const zObwiedni: Strona = wstepne.Mmax[i]! >= -wstepne.Mmin[i]! ? 'dol' : 'gora';
+  const gotowe: Partial<Record<Strona, Scinanie>> = {};
+  const poStronie = (s: Strona) => (gotowe[s] ??= scinaniePoStronie(belka, i, s, 1));
+  const wybor = strony(i, (s) => poStronie(s).VRd);
+  if (!wybor || (wybor.strona === zObwiedni && wybor.udzial === 1)) return slad ? scinaniePoStronie(belka, i, zObwiedni, 1, slad) : poStronie(zObwiedni);
+  if (slad) opiszStrone(wybor, wysokoscUzyteczna(model, sekcjaW(model, i), wybor.strona), slad);
+  const { al, alRazem, z0 } = poStronie(zObwiedni);
+  return { ...scinaniePoStronie(belka, i, wybor.strona, wybor.udzial, slad), al, alRazem, z0 };
+}
+
+function scinaniePoStronie(belka: Belka, i: number, strona: Strona, udzialSily: number, slad?: Krok[]): Scinanie {
   const { model, sila, TEd, skreca, lbd, wstepne, zginanie, bok } = belka;
   const sekcja = sekcjaW(model, i);
-  const strona: Strona = wstepne.Mmax[i]! >= -wstepne.Mmin[i]! ? 'dol' : 'gora';
   const d = wysokoscUzyteczna(model, sekcja, strona);
   const N = nZakres(belka, i);
   const stronaBoczna: StronaBoczna = !bok || bok.wstepne.Mmax[i]! >= -bok.wstepne.Mmin[i]! ? 'przod' : 'tyl';
   const pas = bok?.pasy[model.sekcjaStacji[i]!]![stronaBoczna] ?? null;
   const z = { pion: 0.9 * d * (N ? zginanie.skrocenieRamienia(i, strona) : 1), bok: pas ? 0.9 * pas.d * (N ? zginanie.skrocenieRamienia(i, stronaBoczna) : 1) : 0 };
   const sily: SilyPrzekroju = {
-    VEd: sila.wOdleglosciD[i]!,
+    VEd: udzialSily * sila.wOdleglosciD[i]!,
     MEd: strona === 'dol' ? Math.max(0, wstepne.Mmax[i]!) : wstepne.Mmin[i]!,
     TEd: skreca ? TEd[i]! : 0,
     Asl: poleZaPrzekrojem(model, sekcja, strona, lbd, d, model.x[i]!),
     ...(skreca ? { MRd: zginanie.wPionie(i, strona) } : {}),
     ...(N && { N, z: z.pion }),
   };
-  const cotTheta = d > 0 && pas && sekcja.strzemiona ? katWspolny(belka, i, sekcja, strona, sily, pas, z, slad) : undefined;
+  const cotTheta = d > 0 && pas && sekcja.strzemiona ? katWspolny(belka, i, udzialSily, sekcja, strona, sily, pas, z, slad) : undefined;
   const pion = nosnoscScinania(model, sekcja, { ...sily, ...(cotTheta !== undefined && { cotTheta }) }, slad);
-  if (!pas) return { ...pion, bok: null, stronaBoczna, alRazem: pion.al, z0: z.pion };
+  if (!pas) return { ...pion, udzialSily, bok: null, stronaBoczna, alRazem: pion.al, z0: z.pion };
   const Asl = pas.prety.reduce((s, k) => s + zaPrzekrojem(model, sekcja, k, lbd, pas.d, model.x[i]!), 0);
   const wBok = nosnoscWBok(model, sekcja, pas, { Asl, cotTheta: pion.cotTheta, ...(N && { N, z: z.bok }) }, slad);
   const alBok = sekcja.strzemiona ? (wBok.z * pion.cotTheta) / 2 : pas.d;
-  return { ...pion, bok: wBok, stronaBoczna, alRazem: przesuniecie(belka, i, pion.al, alBok), z0: z.pion };
+  return { ...pion, udzialSily, bok: wBok, stronaBoczna, alRazem: przesuniecie(belka, i, pion.al, alBok), z0: z.pion };
 }
 
 /** Pręt liczy się przy ścinaniu, gdy sięga l_bd + d poza przekrój, rys. 6.3. */
@@ -161,10 +171,10 @@ function przesuniecie({ sila, bok }: Belka, i: number, pion: number, wBok: numbe
  * z wykorzystaniem betonu, tylko że oba liczą się od siły ukośnej.
  */
 function katWspolny(
-  belka: Belka, i: number, sekcja: Sekcja, strona: Strona, sily: SilyPrzekroju, pas: PasBoczny, z: { pion: number; bok: number }, slad?: Krok[],
+  belka: Belka, i: number, udzialSily: number, sekcja: Sekcja, strona: Strona, sily: SilyPrzekroju, pas: PasBoczny, z: { pion: number; bok: number }, slad?: Krok[],
 ): number | undefined {
   const { model } = belka;
-  const { Vz, Vy } = silyPoprzeczne(belka, i);
+  const { Vz, Vy } = silyPoprzeczne(belka, i, udzialSily);
   if (Vy === 0 || model.projekt.parametry.cotTheta !== null) return undefined;
   const { bw } = model.geometria;
   const s = sekcja.strzemiona!;
@@ -223,10 +233,10 @@ function wykorzystanieScinania(belka: Belka, v: Scinanie, i: number, slad?: Krok
   const { model, sila } = belka;
   const s = sekcjaW(model, i).strzemiona;
   const otwor = model.geometria.otwor !== null;
-  const { Vz, VzBeta, VzPelna, Vy } = silyPoprzeczne(belka, i);
+  const { Vz, VzBeta, VzPelna, Vy } = silyPoprzeczne(belka, i, v.udzialSily);
   // Redukcję β wolno zastosować, a nie trzeba, więc liczymy oba warianty i bierzemy łagodniejszy.
   const warianty = [{ Vz, VRds: v.VRds }];
-  if (VzBeta < Vz) warianty.push({ Vz: VzBeta, VRds: Math.min(v.VRds, s ? ((s.Asw / s.rozstaw) * sila.odcinekBeta[i]! * fywd(model)) / 1e3 : 0) });
+  if (VzBeta < Vz) warianty.push({ Vz: VzBeta, VRds: Math.min(v.VRds, s ? strzemionaPrzySile(model, sila, i, s) : 0) });
   const ocenione = warianty.map((w) => {
     const q = regula(model, w.Vz, Vy);
     const [pion, bok] = [stosunek(q.pion, w.VRds), v.bok ? stosunek(q.bok, v.bok.VRds) : 0];
@@ -503,8 +513,8 @@ function dokladneWytezenie({ skutek, stan }: Miarodajny): number {
   return MRd > 0 ? wypadkowy(skutek) / MRd : Infinity;
 }
 
-export function sladPrzestrzenny(model: Model, obwiednia: Obwiednia, id: IdSprawdzeniaSgn): Krok[] {
-  const belka = przygotuj(model, obwiednia);
+export function sladPrzestrzenny(model: Model, obwiednia: Obwiednia, id: IdSprawdzeniaSgn, przypadki?: readonly Przypadek[]): Krok[] {
+  const belka = przygotuj(model, obwiednia, przypadki);
   const { wynik, scinania, przesuniete, bokPrzesuniety, iM, miarodajny } = policz(belka);
   const slad: Krok[] = [];
   if (id === 'polkaISrodnik') {
@@ -711,9 +721,6 @@ function zbierzUwagi(belka: Belka, u: number, i: number, m: Miarodajny, potrzeba
   }
   if (potrzebaPolki > 0 && projekt.zbrojenie.polki === null) {
     dodaj('ostrzezenie', 'przekroj', `Półka potrzebuje prętów poprzecznych: ${naMetr(potrzebaPolki)}. Podaj zbrojenie półek albo dopilnuj go na rysunku.`);
-  }
-  if (p.cotTheta !== null && (p.cotTheta < p.cotThetaMin || p.cotTheta > p.cotThetaMax)) {
-    dodaj('ostrzezenie', 'parametry.cotTheta', `Narzucony cot θ = ${pl(p.cotTheta, 2)} leży poza granicami ${pl(p.cotThetaMin, 2)} do ${pl(p.cotThetaMax, 2)} z załącznika krajowego.`);
   }
   return uwagi;
 }

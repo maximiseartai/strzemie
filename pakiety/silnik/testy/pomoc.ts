@@ -1,5 +1,6 @@
 /** Wspólne budowanie belek do testów. */
-import { analizuj, nowyProjekt, type Analiza, type IdOddzialywania, type Model, type Obciazenie, type Projekt, type Sprawdzenie } from '../src/index.ts';
+import { readFileSync } from 'node:fs';
+import { analizuj, nowyProjekt, zProjekt, type Analiza, type IdOddzialywania, type Model, type Obciazenie, type Projekt, type Sprawdzenie } from '../src/index.ts';
 
 /** Powtarzalny generator liczb losowych (mulberry32). */
 export function losowe(ziarno: number) {
@@ -48,3 +49,7 @@ export function policz(projekt: Projekt): { model: Model; analiza: Analiza; jedn
   if (!w.ok) throw new Error(w.uwagi.map((u) => u.tresc).join(' '));
   return { ...w, jedno: (id) => w.analiza.sprawdzenia.find((s) => s.id === id)! };
 }
+
+/** Projekt, na którym niezależny rachunek znalazł błąd: weryfikacja/od-zera/bledy. */
+export const zBledow = (nazwa: string): Projekt =>
+  zProjekt.parse(JSON.parse(readFileSync(new URL(`../../../weryfikacja/od-zera/bledy/${nazwa}.json`, import.meta.url), 'utf8')));

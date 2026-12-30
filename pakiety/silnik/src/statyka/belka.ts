@@ -8,7 +8,7 @@ import { zaokraglijX, type Model } from '../model.ts';
 import { obrotBelki, podporaWBok, sinCos, skladowe, type Plaszczyzna } from '../przekroj/kierunek.ts';
 import type { IdOddzialywania, Obciazenie } from '../schemat.ts';
 import type { Reakcja, SilyWewnetrzne, Tablica } from '../wyniki.ts';
-import { dodajLiniowe, dodajMoment, dodajMomentRozlozony, dodajSile, domknij, nowePole, type Pole } from './pole.ts';
+import { dodajLiniowe, dodajMoment, dodajMomentRozlozony, dodajSile, domknij, nowePole, pulaTablic, type Pole } from './pole.ts';
 import {
   blad, ostatniaStacja, pierwszaStacja, podzialSkrecania, podzialWzdluz, podzialZginania, podzialZginaniaWBok, podziel, skokWMiejscu,
   type Podzial, type WynikStatyki,
@@ -52,6 +52,8 @@ export interface Przypadek extends StanSprezysty {
    * Brak = działa tylko w jedną stronę.
    */
   zwrot?: 1 | -1;
+  /** Poprzedni przypadek na liście z siłami w bok i skręcaniem o przeciwnych znakach, a zginanie w pionie ma ten sam. Pozwala przejść oba naraz. */
+  lustro?: true;
 }
 
 /**
@@ -64,12 +66,76 @@ export function przypadkiPodstawowe(model: Model): WynikStatyki<Przypadek[]> {
   // MPa·mm⁴ na kNm².
   const EI = model.beton.Ecm * model.geometria.I * 1e-9;
   const rozwiaz = solver(model, uklad.wartosc, new Float64Array(model.x.length).fill(1 / EI));
+  const { definicje } = uklad.wartosc;
+  const stany: StanSprezysty[] = [];
+  const nowa = pulaTablic(model.x.length);
+  definicje.forEach((d, k) => {
+    const tyle = d.zaOsia && wSrodkuPrzesel(model, uklad.wartosc, d) ? d.zaOsia : 0;
+    if (tyle > 0) stany.push(zaOsiami(model, stany[k - tyle]!, d, d.lustro ? stany[k - 1]!.sily.V : null, nowa));
+    else stany.push(d.lustro ? lustrzany(stany[k - 1]!, nowa) : rozwiaz([d], [1]));
+  });
   return {
     ok: true,
-    wartosc: uklad.wartosc.definicje.map((d) => {
-      const { idObciazenia, dzialanie, przeslo, polozenie, zwrot } = d;
-      return { idObciazenia, dzialanie, przeslo, polozenie, ...(zwrot && { zwrot }), ...rozwiaz([d], [1]) };
+    wartosc: definicje.map(({ idObciazenia, dzialanie, przeslo, polozenie, zwrot, lustro }, k) => {
+      const { sily, ugiecie, ugiecieBok, reakcje } = stany[k]!;
+      const p: Przypadek = { idObciazenia, dzialanie, przeslo, polozenie, sily, ugiecie, reakcje };
+      if (ugiecieBok !== undefined) p.ugiecieBok = ugiecieBok;
+      if (zwrot) p.zwrot = zwrot;
+      if (lustro) p.lustro = lustro;
+      return p;
     }),
+  };
+}
+
+/**
+ * Czy siłę poprzeczną za osiami da się odczytać z tej przed nimi. Każda oś musi stać w stacji: oś spomiędzy stacji skacze zawsze w tym samym
+ * miejscu, więc zmieniałaby przekrój pod sąsiednią. I w środku przęsła, bo nad podporą skok przechodzi z jednego przęsła do drugiego.
+ */
+function wSrodkuPrzesel({ x }: Model, { zginanie, skrecanie, bok }: Uklad, { skladniki }: Definicja): boolean {
+  return skladniki.every((s) => s.typ !== 'sila' || (x[s.skok - 1] === s.a && [zginanie, skrecanie, bok].every((podzial) =>
+    !podzial || (podzial.miejsceSkoku[s.skok]! >= 0 && podzial.miejsceSkoku[s.skok - 1]! >= 0))));
+}
+
+/**
+ * Pojazd stoi w tym samym miejscu, tylko przekroje pod osiami patrzą na nie z drugiej strony. Momenty, ugięcia i reakcje zostają te same,
+ * a siła poprzeczna i skręcanie są pod osią takie jak tuż przed nią, bo między osiami się nie zmieniają.
+ * @param V gotowa siła w pionie z lustrzanego przypadku
+ */
+function zaOsiami({ x }: Model, stan: StanSprezysty, { skladniki }: Definicja, V: Tablica | null, nowa: () => Tablica): StanSprezysty {
+  const przesun = (t: Tablica): Tablica => {
+    const wynik = nowa();
+    wynik.set(t);
+    for (const s of skladniki) {
+      if (s.typ !== 'sila') continue;
+      // Skok jest teraz za ostatnią stacją w miejscu osi, a w siatce te miejsca bywają podwojone.
+      let i = s.skok - 1;
+      while (x[i - 1] === x[i]) i--;
+      for (let k = i; k < s.skok; k++) wynik[k] = t[i - 1]!;
+    }
+    return wynik;
+  };
+  const { bok } = stan.sily;
+  return { ...stan, sily: { ...stan.sily, V: V ?? przesun(stan.sily.V), T: przesun(stan.sily.T), ...(bok !== undefined && { bok: bok && { M: bok.M, V: przesun(bok.V) } }) } };
+}
+
+/** Przypadki belki, o której już wiadomo, że da się ją policzyć. */
+export function przypadkiBelki(model: Model): Przypadek[] {
+  const statyka = przypadkiPodstawowe(model);
+  if (!statyka.ok) throw new Error(statyka.blad.opis);
+  return statyka.wartosc;
+}
+
+/** Ten sam stan z siłami w bok i skręcaniem w przeciwną stronę. Zginanie w pionie zostaje, więc korzysta z tych samych tablic. */
+function lustrzany({ sily, ugiecie, ugiecieBok, reakcje }: StanSprezysty, nowa: () => Tablica): StanSprezysty {
+  const minus = (t: Tablica): Tablica => {
+    const wynik = nowa();
+    for (let i = 0; i < t.length; i++) wynik[i] = -t[i]!;
+    return wynik;
+  };
+  return {
+    sily: { ...sily, T: minus(sily.T), bok: sily.bok ? { M: minus(sily.bok.M), V: minus(sily.bok.V) } : null },
+    ugiecie, ugiecieBok: ugiecieBok ? minus(ugiecieBok) : null,
+    reakcje: reakcje.map((r) => ({ ...r, T: -r.T, bok: r.bok ? { R: -r.bok.R, M: -r.bok.M } : null })),
   };
 }
 
@@ -79,9 +145,11 @@ export function przypadkiPodstawowe(model: Model): WynikStatyki<Przypadek[]> {
  * tylko w podporach, więc podział na przęsła jest dokładny.
  * @param przypadki z `przypadkiPodstawowe`. Zmienne są już podzielone, więc przechodzą bez liczenia.
  */
-export function przypadkiRownowagi(model: Model, przypadki: readonly Przypadek[]): Przypadek[] {
+export function przypadkiRownowagi(model: Model, przypadki: readonly Przypadek[]): readonly Przypadek[] {
+  const podzial = podzialZginania(model);
+  if (!podzial.ok || podzial.wartosc.odcinki.length === 1) return przypadki;
   const uklad = zbudujUklad(model);
-  if (!uklad.ok || uklad.wartosc.zginanie.odcinki.length === 1) return [...przypadki];
+  if (!uklad.ok) return przypadki;
   const { zginanie, definicje } = uklad.wartosc;
   const EI = model.beton.Ecm * model.geometria.I * 1e-9;
   const rozwiaz = solver(model, uklad.wartosc, new Float64Array(model.x.length).fill(1 / EI));
@@ -128,6 +196,64 @@ export function calkujKrzywizne(model: Model, krzywizna: Tablica, mnoznikOsiadan
   return naMilimetry(w);
 }
 
+/** Krzywizna przekroju, 1/m, i jej przyrost na 1 kNm przy momencie `M`, kNm. */
+export type PrawoKrzywizny = (stacja: number, M: number) => { krzywizna: number; podatnosc: number };
+
+/** Najwyżej tyle razy poprawiamy momenty nad podporami. Dopóki rysy się nie zmieniają, krzywizna jest liniowa, więc zwykle wystarczają dwa razy. */
+const POPRAWKI = 4;
+/** Kończymy, gdy poprawka jest mniejsza niż ta część największego momentu. */
+const DOKLADNOSC_POPRAWKI = 2e-3;
+
+/**
+ * Ugięcie belki zarysowanej, mm. Momenty `M` policzono dla stałej sztywności, a zarysowane odcinki są bardziej podatne, więc krzywizna od nich
+ * nie pasuje do podpór. W belce ciągłej momenty nad podporami zmieniają się wtedy o tyle, żeby belka znów leżała na wszystkich, a
+ * każdy odcinek wygina się od tej zmiany według własnej podatności. `przekroje` to krzywizny i podatności przy momentach `M`.
+ */
+export function przygotujUgiecie(model: Model, plaszczyzna: Plaszczyzna = 'pion'): (M: Tablica, przekroje: { krzywizna: Tablica; podatnosc: Tablica }, prawo: PrawoKrzywizny) => Tablica {
+  const podzial = podzialDoCalkowania(model, plaszczyzna);
+  const { x } = model;
+  const n = x.length;
+  const zera = new Float64Array(n);
+  const wyznaczalna = przygotujZgodnosc(podzial, x, zera).d.length === 0;
+  return (M, { krzywizna, podatnosc }, prawo) => {
+    if (wyznaczalna) return calkujKrzywizne(model, krzywizna, 1, plaszczyzna);
+    const osiadania = osiadaniaWezlow(model, podzial, 1, plaszczyzna);
+    const w = new Float64Array(n);
+    const moment = M.slice();
+    const prog = DOKLADNOSC_POPRAWKI * M.reduce((m, v) => Math.max(m, Math.abs(v)), 0);
+    let krok = 1;
+    let poprzednia: Tablica | null = null;
+    for (let k = 0; k < POPRAWKI; k++) {
+      const f = k === 0 ? podatnosc : new Float64Array(n);
+      const doZgodnosci = new Float64Array(n);
+      for (let i = 0; i < n; i++) {
+        if (k === 0) doZgodnosci[i] = krzywizna[i]! / f[i]!;
+        else {
+          const q = prawo(i, moment[i]!);
+          f[i] = q.podatnosc;
+          doZgodnosci[i] = q.krzywizna / q.podatnosc;
+        }
+      }
+      const poprawka = doZgodnosci.map((v) => -v);
+      uzgodnij(przygotujZgodnosc(podzial, x, f), {
+        M: doZgodnosci, V: new Float64Array(n), qa: zera, qb: zera, wymuszona: 0, momentyKoncow: new Float64Array(2 * podzial.odcinki.length), osiadania,
+      }, w);
+      let [najwieksza, zPoprzednia] = [0, 0];
+      for (let i = 0; i < n; i++) {
+        poprawka[i]! += doZgodnosci[i]!;
+        najwieksza = Math.max(najwieksza, Math.abs(poprawka[i]!));
+        zPoprzednia += poprawka[i]! * (poprzednia?.[i] ?? 0);
+      }
+      if (najwieksza <= prog) break;
+      // Tam, gdzie moment zmienia znak, skurcz wygina belkę skokiem w drugą stronę i poprawka potrafi wracać. Wtedy idziemy o połowę bliżej.
+      if (zPoprzednia < 0) krok /= 2;
+      for (let i = 0; i < n; i++) moment[i]! += krok * poprawka[i]!;
+      poprzednia = poprawka;
+    }
+    return naMilimetry(w);
+  };
+}
+
 // --- Obciążenia ---
 
 /** Najprostsze działania na belkę, na które rozkłada się każde obciążenie projektu. */
@@ -156,6 +282,10 @@ interface Definicja extends Kierunki {
   przeslo: number | null;
   polozenie: number | null;
   zwrot?: 1 | -1;
+  /** Poprzednia definicja z siłami w bok i skręcaniem w przeciwną stronę, więc jej wynik wystarczy odbić. */
+  lustro?: true;
+  /** O tyle definicji wcześniej jest to samo ustawienie pojazdu z siłą skaczącą przed przekrojami pod osiami. Tu skacze za nimi. */
+  zaOsia?: number;
 }
 
 interface Uklad {
@@ -189,6 +319,8 @@ function zbudujUklad(model: Model): WynikStatyki<Uklad> {
   if (wzdluz && !wzdluz.ok) return wzdluz;
   return { ok: true, wartosc: { zginanie: zginanie.wartosc, skrecanie, bok: bok?.wartosc ?? null, wzdluz: wzdluz?.wartosc ?? null, definicje } };
 }
+
+const skupione = (s: Skladnik): boolean => s.typ === 'sila' || s.typ === 'skret' || s.typ === 'moment';
 
 const skreca = (s: Skladnik): boolean =>
   (s.typ === 'skret' && s.wartosc !== 0) || (s.typ === 'skretLiniowy' && (s.q0 !== 0 || s.nachylenie !== 0));
@@ -226,15 +358,16 @@ function zdefiniujPrzypadki(model: Model, podzial: Podzial): Definicja[] {
     }
     if (o.rodzaj === 'pojazd' && o.przejazd) {
       const rozloz = kierunkiPojazdu(model, o);
-      for (const { polozenie, skladniki: osie } of przejazd(stacje, o.osie)) {
-        for (const wZwrocie of rozloz(osie)) definicje.push({ ...wspolne, przeslo: null, polozenie, ...wZwrocie });
+      for (const { polozenie, skladniki: osie, zaOsia } of przejazd(stacje, o.osie)) {
+        const zwroty = rozloz(osie);
+        for (const wZwrocie of zwroty) definicje.push({ ...wspolne, przeslo: null, polozenie, ...wZwrocie, ...(zaOsia && { zaOsia: zwroty.length }) });
       }
     }
   }
   return definicje;
 }
 
-type WZwrocie = Kierunki & { zwrot?: 1 | -1 };
+type WZwrocie = Kierunki & { zwrot?: 1 | -1; lustro?: true };
 
 /**
  * Obciążenia boczne, które w belce trzymanej przez strop idą prosto w niego: po jednej tablicy na przypadek z `przypadkiPodstawowe`,
@@ -354,12 +487,14 @@ function kierunkiPojazdu(model: Model, o: Extract<Obciazenie, { rodzaj: 'pojazd'
   const poziomo = skladowe({ kat: 90 }, obrotBelki(projekt));
   const H = o.poziome?.H ?? 0;
   const ramie = o.poziome ? (g.h + o.poziome.ramie - g.yScinania) / 1000 : 0;
+  // W belce obróconej siła pozioma działa też w pionie przekroju, a w kątowej zginanie w bok wygina belkę także w pionie.
+  const tylkoWBok = H !== 0 && poziomo.pion === 0 && nacisk.bok === 0 && g.D === 0;
   return (osie) => (H === 0 ? [undefined] : [1, -1] as const).map((zwrot) => {
     const sily = (kierunek: 'pion' | 'bok') => osie.map((s): Skladnik =>
       (s.typ === 'sila' ? { ...s, wartosc: s.wartosc * nacisk[kierunek] + (zwrot ?? 0) * H * poziomo[kierunek] } : s));
     const wBok = sily('bok');
     const skret = ramie === 0 ? [] : wBok.flatMap((s): Skladnik[] => (s.typ === 'sila' ? [{ ...s, typ: 'skret', wartosc: s.wartosc * ramie }] : []));
-    return { skladniki: [...sily('pion'), ...skret], ...(model.przestrzen!.bok && { bok: wBok }), ...(zwrot && { zwrot }) };
+    return { skladniki: [...sily('pion'), ...skret], ...(model.przestrzen!.bok && { bok: wBok }), ...(zwrot && { zwrot }), ...(zwrot === -1 && tylkoWBok && { lustro: true }) };
   });
 }
 
@@ -452,19 +587,24 @@ const MAKS_OSI_PROWADZACYCH = 3;
  * Położenia pojazdu, z których powstaje obwiednia. Moment w przekroju jest największy, gdy stoi nad nim oś,
  * a siła poprzeczna tuż przed osią i tuż za nią, więc każda oś prowadząca staje w każdej stacji po obu jej stronach.
  */
-function* przejazd(stacje: Tablica, osie: readonly { dx: number; P: number }[]): Generator<{ polozenie: number; skladniki: Skladnik[] }> {
+function* przejazd(stacje: Tablica, osie: readonly { dx: number; P: number }[]): Generator<{ polozenie: number; skladniki: Skladnik[]; zaOsia: boolean }> {
   const prowadzace = [...osie].sort((a, b) => b.P - a.P).slice(0, MAKS_OSI_PROWADZACYCH);
+  // Gdy odstęp osi to wielokrotność oczka siatki, druga oś prowadząca powtarza ustawienia pierwszej. Takie samo ustawienie niczego nie zmienia.
+  const byly = new Set<string>();
   for (const { dx } of prowadzace) {
     for (let i = 0; i < stacje.length; i++) {
       if (stacje[i] === stacje[i - 1]) continue;
       const polozenie = stacje[i]! - dx;
+      const ustawienie = osie.map((os) => zaokraglijX(polozenie + os.dx)).join();
+      if (byly.has(ustawienie)) continue;
+      byly.add(ustawienie);
       for (const zaOsia of [false, true]) {
         const skladniki = osie.flatMap((os): Skladnik[] => {
           const a = zaokraglijX(polozenie + os.dx);
           if (a < 0 || a > stacje[stacje.length - 1]!) return [];
           return [{ typ: 'sila', skok: zaOsia ? ostatniaStacja(stacje, a) + 1 : pierwszaStacja(stacje, a), a, wartosc: os.P }];
         });
-        yield { polozenie, skladniki };
+        yield { polozenie, skladniki, zaOsia };
       }
     }
   }
@@ -567,23 +707,32 @@ function solverPrzestrzenny(model: Model, uklad: Uklad, podatnosc: Tablica) {
   const EA = (Ecm * A) / 1000;
   const silaRysujaca = (fctm * A) / 1000;
 
+  const nowa = pulaTablic(n);
+
   type Kierunek = NonNullable<typeof bok>;
   interface Rozwiazana { pole: Pole; M: Tablica; V: Tablica; w: Tablica; qa: Tablica; qb: Tablica }
   /** @param obok momenty drugiej płaszczyzny, które też wyginają belkę w tej */
   const uzgodnijPlaszczyzne = (p: Kierunek, pole: Pole, wymuszona: number, osiadania: Float64Array, obok: Rozwiazana | null): Rozwiazana => {
     const c = obok ? p.wplyw : 0;
-    const zDrugiej = (t: Tablica, d: Tablica | undefined) => (c === 0 || !d ? t.slice() : t.map((v, i) => v + c * d[i]!));
-    const [M, V, qa, qb] = [zDrugiej(pole.M, obok?.M), pole.V.slice(), zDrugiej(pole.qa, obok?.qa), zDrugiej(pole.qb, obok?.qb)];
-    const w = new Float64Array(n);
-    uzgodnij(p.zgodnosc, { M, V, qa, qb, wymuszona, momentyKoncow: momentyZRownowagi(p.podzial, pole.M, pole.momentWezla), osiadania }, w);
+    const zDrugiej = (t: Tablica, d: Tablica) => t.map((v, i) => v + c * d[i]!);
+    const momentyKoncow = momentyZRownowagi(p.podzial, pole.M, pole.momentWezla);
+    // Bez sprzężenia każdą płaszczyznę liczymy raz, więc pole może oddać własne tablice zamiast kopii.
+    const [M, V] = sprzezenie === 0 ? [pole.M, pole.V] : [c === 0 ? pole.M.slice() : zDrugiej(pole.M, obok!.M), pole.V.slice()];
+    const [qa, qb] = c === 0 ? [pole.qa, pole.qb] : [zDrugiej(pole.qa, obok!.qa), zDrugiej(pole.qb, obok!.qb)];
+    const w = nowa();
+    uzgodnij(p.zgodnosc, { M, V, qa, qb, wymuszona, momentyKoncow, osiadania }, w);
     if (c !== 0 && obok) for (let i = 0; i < n; i++) M[i]! -= c * obok.M[i]!;
     return { pole, M, V, w, qa: pole.qa, qb: pole.qb };
   };
 
+  const zera = new Float64Array(n);
+  const MSkretne = new Float64Array(n);
   return (definicje: readonly Definicja[], mnozniki: ArrayLike<number>): StanSprezysty => {
-    const poleSkretne = uklad.skrecanie && definicje.some((d) => d.skladniki.some(skreca)) ? nowePole(uklad.skrecanie, x) : null;
+    // Same siły skupione nie ruszają obciążenia na elementach, a momentu pola skrętnego nikt nie czyta, więc nie dostają własnych tablic.
+    const wspolne = definicje.every((d) => d.skladniki.every(skupione) && (!d.bok || d.bok.every(skupione))) ? { qa: zera, qb: zera } : {};
+    const poleSkretne = uklad.skrecanie && definicje.some((d) => d.skladniki.some(skreca)) ? nowePole(uklad.skrecanie, x, { ...wspolne, M: MSkretne.fill(0) }, nowa) : null;
     const zbierz = (p: Kierunek, lista: (d: Definicja) => readonly Skladnik[] | undefined) => {
-      const pole = nowePole(p.podzial, x);
+      const pole = nowePole(p.podzial, x, wspolne, nowa);
       let wymuszona = 0;
       let osiadania: Float64Array = new Float64Array(p.podzial.wezly.length);
       definicje.forEach((d, i) => {

@@ -8,7 +8,7 @@ import { DOMYSLNE } from '../domyslne.ts';
 import type { Model } from '../model.ts';
 import { pl } from '../sgn/wspolne.ts';
 import { przypadkiPodstawowe } from '../statyka/belka.ts';
-import type { PolaStanu, WynikAnalizy } from '../wyniki.ts';
+import type { PolaStanu, Tablica, WynikAnalizy } from '../wyniki.ts';
 import { najgorszeUgiecia } from './index.ts';
 import { BETA } from './krzywizna.ts';
 import { krzywiznaTemperatury, krzywiznaTemperaturyWBok, polaWarunkow, warunkiStanu } from './pola.ts';
@@ -50,6 +50,13 @@ export interface CzescWCzasie {
   odRazu: number;
   odPelzania: number[];
   odSkurczu: number[];
+  /**
+   * Ugięcie całej belki w kolejnych chwilach, mm, w stacjach `model.x` i ze znakami jak w `PolaStanu.ugiecie`, w układzie obciążeń, który
+   * najbardziej wygina tę część. Strzałka odwrotna nie jest odjęta, bo to kształt wygięcia, a nie położenie szalunku.
+   */
+  ksztalt?: Tablica[];
+  /** To samo w bok. Tylko w belce, która wygina się też w bok. */
+  ksztaltBok?: Tablica[];
 }
 
 export interface UgiecieWCzasie {
@@ -80,15 +87,15 @@ export function ugiecieWCzasie({ model }: Pick<Extract<WynikAnalizy, { ok: true 
 
   const czesci = najgorszeUgiecia(u).przesla.map((przeslo): CzescWCzasie => {
     const { uklad } = przeslo;
-    const licz = (t: number, z: Partial<Record<keyof typeof ROZRZUT, number>> = {}): number => {
-      const pola = policz(model, uklad, udzial(uklad), {
+    const polaW = (t: number, z: Partial<Record<keyof typeof ROZRZUT, number>> = {}): PolaStanu =>
+      policz(model, uklad, udzial(uklad), {
         phi: phi(t) * (z.phi ?? 1), epsCs: epsCs(t) * (z.epsCs ?? 1), beta: BETA.krotkotrwale - (BETA.krotkotrwale - BETA.dlugotrwale) * Math.min(1, t / DNI_POMOCY), rozciaganie: z.fctm ?? 1,
       });
-      return wartosc(model, przeslo, strzalka, pola);
-    };
+    const licz = (...o: Parameters<typeof polaW>): number => wartosc(model, przeslo, strzalka, polaW(...o));
     const wSprawdzeniu = Math.abs(przeslo.w);
     const odRazu = licz(0, { epsCs: 0 });
-    const w = czasy.map((t) => licz(t));
+    const kolejne = czasy.map((t) => polaW(t));
+    const w = kolejne.map((pola) => wartosc(model, przeslo, strzalka, pola));
     const bezSkurczu = czasy.map((t) => licz(t, { epsCs: 0 }));
     // Wielkości są od siebie niezależne, więc ich skutki składamy jak odchylenia, pierwiastkiem z sumy kwadratów.
     const odchylenie = (i: number, strona: 1 | -1): number => Math.hypot(...(['phi', 'epsCs', 'fctm'] as const).flatMap((co) =>
@@ -97,6 +104,7 @@ export function ugiecieWCzasie({ model }: Pick<Extract<WynikAnalizy, { ok: true 
       numer: przeslo.numer, x: model.x[przeslo.stacja]!, granica: przeslo.granica, koncowe: wSprawdzeniu, w,
       od: czasy.map((_, i) => w[i]! - odchylenie(i, -1)), do: czasy.map((_, i) => w[i]! + odchylenie(i, 1)),
       odRazu, odPelzania: bezSkurczu.map((v) => v - odRazu), odSkurczu: w.map((v, i) => v - bezSkurczu[i]!),
+      ksztalt: kolejne.map((q) => q.ugiecie), ...(kolejne[0]?.bok && { ksztaltBok: kolejne.map((q) => q.bok!.ugiecie) }),
     };
   });
   return { czasy, czesci, zdanie: zdanie(czasy, czesci), zalozenia: zalozenia(model) };

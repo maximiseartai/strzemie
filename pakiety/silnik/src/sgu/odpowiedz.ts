@@ -4,7 +4,7 @@
  *
  * Układ jest zawsze zwrócony tak, że rozciągany jest dół: `y` liczymy od krawędzi rozciąganej. N, mm, MPa.
  */
-import type { Model, Sekcja } from '../model.ts';
+import { pracujacy, type Model, type Sekcja } from '../model.ts';
 import { fcd, fyd, type Strona } from '../sgn/wspolne.ts';
 import {
   betonLiniowy, betonNieliniowy, betonParabolaProstokat, odwroc, odwrocPlaszczyzne, rownowaga, stalDwuliniowa, stalLiniowa,
@@ -87,8 +87,11 @@ export function fazaII(przekroj: PrzekrojZelbetowy, alfaE: number): FazaII {
   return { yOsi: eps0 / kappa, I: M / kappa };
 }
 
-export const przekrojSekcji = (model: Model, sekcja: Sekcja): PrzekrojZelbetowy =>
-  ({ pasma: model.geometria.pasma, h: model.geometria.h, prety: sekcja.prety });
+/** @param rozciagana po przeciwnej stronie leży ściskana półka, z której pracuje tylko szerokość współpracująca */
+export function przekrojSekcji(model: Model, sekcja: Sekcja, rozciagana: Strona): PrzekrojZelbetowy {
+  const { pasma, h } = pracujacy(model, sekcja, rozciagana);
+  return { pasma, h, prety: sekcja.prety };
+}
 
 export interface Odpowiedz {
   strona: Strona;
@@ -116,7 +119,7 @@ export interface Odpowiedz {
 }
 
 export function odpowiedz(model: Model, sekcja: Sekcja, strona: Strona, prawo: PrawoMaterialu): Odpowiedz {
-  const prosto = przekrojSekcji(model, sekcja);
+  const prosto = przekrojSekcji(model, sekcja, strona);
   const przekroj = strona === 'dol' ? prosto : odwroc(prosto);
   const alfaE = alfaPrawa(model, prawo);
   const Ec = model.stal.Es / alfaE;

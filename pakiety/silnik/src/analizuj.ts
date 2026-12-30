@@ -3,9 +3,11 @@ import { TABELA_ODDZIALYWAN } from './dane/oddzialywania.ts';
 import { GAMMA_C_Z_BADAN } from './domyslne.ts';
 import { zbudujModel, type Model, type Uproszczenia } from './model.ts';
 import { czyPozar } from './pozar/index.ts';
+import { uwagiPozaNorma } from './poza-norma.ts';
 import { pozarBelki, sladPozaruBelki } from './pozar/w-pionie.ts';
 import { obrotBelki } from './przekroj/kierunek.ts';
 import { uwagiKsztaltu } from './przekroj/uwagi.ts';
+import { uwagiWspolpracy } from './przekroj/wspolpraca.ts';
 import type { Obciazenie, Projekt } from './schemat.ts';
 import { czyGraniczny, sladGraniczny } from './sgn/granice.ts';
 import { pl } from './sgn/wspolne.ts';
@@ -67,7 +69,7 @@ export function analizuj(projekt: Projekt, uproszczenia?: Uproszczenia): WynikAn
       ...(nosnosc.sytuacjaSgn && { sytuacjaSgn: nosnosc.sytuacjaSgn }),
       uwagi: [
         ...uwagiObciazen(projekt), ...uwagiMaterialow(model), ...uwagiKierunkow(model, strop), ...uwagiUnoszenia(projekt.belka.podpory, najmniejsze), ...nosnosc.uwagi,
-        ...uwagiKsztaltu(model, sgn, nosnosc.nosnosci), ...nosnosc.uwagiGraniczne, ...sgu.uwagi, ...(pozar?.uwagi ?? []),
+        ...uwagiWspolpracy(projekt, model.rozpietosci, model.calaPolka), ...uwagiKsztaltu(model, sgn, nosnosc.nosnosci), ...nosnosc.uwagiGraniczne, ...uwagiPozaNorma(projekt), ...sgu.uwagi, ...(pozar?.uwagi ?? []),
       ],
       pozar,
       krzywe: nosnosc.krzywe ?? null,
@@ -101,16 +103,16 @@ export function sladObliczen({ model, analiza }: Policzona, idSprawdzenia: strin
   if (!sprawdzenie) return [];
   const nosnosci = sprawdzenie.grupa !== 'uzytkowalnosc' && !czyGraniczny(idSprawdzenia) && !czyPozar(idSprawdzenia);
   // Bez obciążenia wyjątkowego obwiednia i nośności w wyniku są już tymi, z których powstało sprawdzenie.
-  if (nosnosci && !analiza.sytuacjaSgn) return sladSprawdzenia(model, analiza.sgn, idSprawdzenia as IdSprawdzeniaSgn);
   const statyka = przypadkiPodstawowe(model);
   if (!statyka.ok) return [];
   const przypadki = statyka.wartosc;
+  if (nosnosci && !analiza.sytuacjaSgn) return sladSprawdzenia(model, analiza.sgn, idSprawdzenia as IdSprawdzeniaSgn, przypadki);
   if (sprawdzenie.grupa === 'uzytkowalnosc') return sladSgu(model, przypadki, idSprawdzenia);
   const n = analiza.sytuacjaSgn
     ? nosnoscWSytuacjach(model, przypadki).find((s) => s.sytuacja === (sprawdzenie.sytuacja ?? 'trwala'))! : { ...analiza, model };
   if (czyPozar(idSprawdzenia)) return model.projekt.pozar ? sladPozaruBelki(model, { przypadki, ...n }, model.projekt.pozar, idSprawdzenia) : [];
   const slad = czyGraniczny(idSprawdzenia)
-    ? sladGraniczny({ model: n.model, przypadki, analiza: n }, idSprawdzenia) : sladSprawdzenia(n.model, n.sgn, idSprawdzenia as IdSprawdzeniaSgn);
+    ? sladGraniczny({ model: n.model, przypadki, analiza: n }, idSprawdzenia) : sladSprawdzenia(n.model, n.sgn, idSprawdzenia as IdSprawdzeniaSgn, przypadki);
   return sprawdzenie.sytuacja && slad.length > 0 ? [krokSytuacji(n.model), ...slad] : slad;
 }
 

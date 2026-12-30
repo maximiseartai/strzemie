@@ -52,9 +52,19 @@ export const betonZeSredniej = (fcm: number): Beton => {
   return wlasnosciBetonu(null, fck, fck / 0.8, fcm);
 };
 
-/** Beton o wytrzymałości z odwiertów. Do 8 MPa f_cm = 2·f_ck, a wyżej f_cm = f_ck + 8, więc `betonZeSredniej` odda to samo f_ck. */
-export const betonZBadan = (b: BetonZBadan): Beton =>
-  betonZeSredniej('srednia' in b ? b.srednia : Math.min(b.charakterystyczna + 8, 2 * b.charakterystyczna));
+/** Najmocniejszy beton, dla którego norma ma wzory: C90/105, 3.1.2(2)P. Dalej ν = 0,6·(1 − f_ck/250) schodzi do zera, a potem poniżej. */
+export const NAJMOCNIEJSZY_BETON = 90;
+
+const zmierzonaSrednia = (b: BetonZBadan): number => ('srednia' in b ? b.srednia : Math.min(b.charakterystyczna + 8, 2 * b.charakterystyczna));
+
+/** Wytrzymałość charakterystyczna wprost z badań, MPa, także większa od tej, z którą wolno liczyć. */
+export const zmierzoneFck = (b: BetonZBadan): number => betonZeSredniej(zmierzonaSrednia(b)).fck;
+
+/**
+ * Beton o wytrzymałości z odwiertów. Do 8 MPa f_cm = 2·f_ck, a wyżej f_cm = f_ck + 8, więc `betonZeSredniej` odda to samo f_ck.
+ * Mocniejszy od C90/105 liczymy jak C90/105, a mówi o tym `uwagiPozaNorma`.
+ */
+export const betonZBadan = (b: BetonZBadan): Beton => betonZeSredniej(Math.min(zmierzonaSrednia(b), NAJMOCNIEJSZY_BETON + 8));
 
 /** Do zdań na ekranie: „C30/37” albo „o f_ck = 14 MPa”, gdy klasy nie ma. */
 export const nazwaBetonu = ({ klasa, fck }: Beton): string => klasa ?? `o f_ck = ${String(Math.round(fck * 10) / 10).replace('.', ',')} MPa`;

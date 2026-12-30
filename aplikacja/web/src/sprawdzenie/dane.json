@@ -31,9 +31,9 @@
 {"opis":"Belka 250 × 500, C35, M = 300 kNm, redystrybucja 0,85","wielkosc":"Nośność na zginanie z prętami ze źródła","jednostka":"kNm","zrodlo":300,"program":298.8,"roznica":-0.004138,"skad":{"nr":3,"strona":"s. 23-25"},"poprawka":"Źródło podaje 1738. Błąd rachunkowy źródła: 263 640 694/(434,8 · (444,5-117,3/2)) = 1571 mm², a nie 1527. Poprawna suma to ok. 1782 mm², źródło zaniża zbrojenie o 2,5%."},
 {"opis":"Belka L, przęsło AB, pozornie teowy, C30/37","wielkosc":"Nośność na zginanie z prętami ze źródła","jednostka":"kNm","zrodlo":1148,"program":1157,"roznica":0.007866,"skad":{"nr":0,"strona":"s. 110, PDF 120"},"belka":{"L":6,"b":350,"h":739,"polka":{"bf":1780,"hf":300},"dol":{"As":4037,"a":50},"strzemiona":{"Asw":100.5,"s":150},"beton":"C30/37","stal":"B500SP","sily":[{"x":3,"P":765.333}],"parametry":{"gammaC":1.5,"gammaS":1.15,"alfaCC":0.85,"alfaCT":1,"cotThetaMax":2.5,"kombinacja":"6.10","gammaQ":1}}},
 {"opis":"Belka L, przęsło AB, zbrojenie w dwóch warstwach (4H32 + 2H32), C30/37","wielkosc":"Nośność na zginanie z prętami ze źródła","jednostka":"kNm","zrodlo":1148,"program":1152,"roznica":0.003598,"skad":{"nr":0,"strona":"s. 111, PDF 121"},"belka":{"L":6,"b":350,"h":718,"polka":{"bf":1780,"hf":300},"dol":{"As":4158,"a":50},"strzemiona":{"Asw":100.5,"s":150},"beton":"C30/37","stal":"B500SP","sily":[{"x":3,"P":765.333}],"parametry":{"gammaC":1.5,"gammaS":1.15,"alfaCC":0.85,"alfaCT":1,"cotThetaMax":2.5,"kombinacja":"6.10","gammaQ":1}}},
-{"opis":"Szeroka belka teowa, przęsło AB, pozornie teowy, C35/45","wielkosc":"Nośność na zginanie z prętami ze źródła","jednostka":"kNm","zrodlo":606.4,"program":602.3,"roznica":-0.006735,"skad":{"nr":0,"strona":"s. 122-123, PDF 132-133"},"belka":{"L":6,"b":2000,"h":302,"polka":{"bf":4507,"hf":100},"dol":{"As":5835,"a":50},"strzemiona":{"Asw":100.5,"s":150},"beton":"C35/45","stal":"B500SP","sily":[{"x":3,"P":404.267}],"parametry":{"gammaC":1.5,"gammaS":1.15,"alfaCC":0.85,"alfaCT":1,"cotThetaMax":2.5,"kombinacja":"6.10","gammaQ":1}}},
+{"opis":"Szeroka belka teowa, przęsło AB, pozornie teowy, C35/45","wielkosc":"Nośność na zginanie z prętami ze źródła","jednostka":"kNm","zrodlo":606.4,"program":602.3,"roznica":-0.006735,"skad":{"nr":0,"strona":"s. 122-123, PDF 132-133"},"belka":{"L":8,"b":2000,"h":302,"polka":{"bf":4507,"hf":100},"dol":{"As":5835,"a":50},"strzemiona":{"Asw":100.5,"s":150},"beton":"C35/45","stal":"B500SP","sily":[{"x":4,"P":303.2}],"parametry":{"gammaC":1.5,"gammaS":1.15,"alfaCC":0.85,"alfaCT":1,"cotThetaMax":2.5,"kombinacja":"6.10","gammaQ":1}}},
 {"opis":"Belka w osi 2, przęsło, pozornie teowy, C25/30","wielkosc":"Nośność na zginanie z prętami ze źródła","jednostka":"kNm","zrodlo":89.3,"program":89.24,"roznica":-0.0007057,"skad":{"nr":2,"strona":"s. 58, PDF 70"},"belka":{"L":6,"b":250,"h":422,"polka":{"bf":2611.2,"hf":180},"dol":{"As":556,"a":50},"strzemiona":{"Asw":100.5,"s":150},"beton":"C25/30","stal":"B500SP","sily":[{"x":3,"P":59.5333}],"parametry":{"gammaC":1.5,"gammaS":1.15,"alfaCC":1,"alfaCT":1,"cotThetaMax":2.5,"kombinacja":"6.10","gammaQ":1}}},
-{"opis":"Belka w osi B, przęsło, pozornie teowy, C25/30","wielkosc":"Nośność na zginanie z prętami ze źródła","jednostka":"kNm","zrodlo":177.2,"program":178,"roznica":0.004499,"skad":{"nr":2,"strona":"s. 87-88, PDF 99-100"},"belka":{"L":6,"b":250,"h":425,"polka":{"bf":2695,"hf":180},"dol":{"As":1108,"a":50},"strzemiona":{"Asw":100.5,"s":150},"beton":"C25/30","stal":"B500SP","sily":[{"x":3,"P":118.133}],"parametry":{"gammaC":1.5,"gammaS":1.15,"alfaCC":1,"alfaCT":1,"cotThetaMax":2.5,"kombinacja":"6.10","gammaQ":1}}},
+{"opis":"Belka w osi B, przęsło, pozornie teowy, C25/30","wielkosc":"Nośność na zginanie z prętami ze źródła","jednostka":"kNm","zrodlo":177.2,"program":178,"roznica":0.004499,"skad":{"nr":2,"strona":"s. 87-88, PDF 99-100"},"belka":{"L":8,"b":250,"h":425,"polka":{"bf":2695,"hf":180},"dol":{"As":1108,"a":50},"strzemiona":{"Asw":100.5,"s":150},"beton":"C25/30","stal":"B500SP","sily":[{"x":4,"P":88.6}],"parametry":{"gammaC":1.5,"gammaS":1.15,"alfaCC":1,"alfaCT":1,"cotThetaMax":2.5,"kombinacja":"6.10","gammaQ":1}}},
 {"opis":"Przekrój rzeczywiście teowy 500/300, C30/37, γ_C = 1,4","wielkosc":"Nośność na zginanie z prętami ze źródła","jednostka":"kNm","zrodlo":688,"program":687.7,"roznica":-0.0004218,"skad":{"nr":1,"strona":"s. 105-106 (PDF 52-53)"}},
 {"opis":"Nośność przekroju rzeczywiście teowego 500/250, 4ø32, C30/37, γ_C = 1,4","wielkosc":"Nośność na zginanie","jednostka":"kNm","zrodlo":639,"program":639,"roznica":-0.00002387,"skad":{"nr":1,"strona":"s. 113-114 (PDF 56-57)"}},
 {"opis":"Przekrój teowy 720/250 z obliczeniowym zbrojeniem ściskanym, C35","wielkosc":"Nośność na zginanie z prętami ze źródła","jednostka":"kNm","zrodlo":800,"program":800.4,"roznica":0.0004657,"skad":{"nr":3,"strona":"s. 25-27"}}
@@ -579,7 +579,7 @@
 {
 "nazwa": "Ugięcie bez rys",
 "liczba": 878,
-"srednia": 0.00002585,
+"srednia": 0.00002609,
 "najwieksza": 0.0002811,
 "tolerancja": [0.01,0.01],
 "porownania": [
@@ -716,7 +716,7 @@
 "pominiete": [
 {"powod":"naprężenia: przekrój niezarysowany albo na granicy","liczba":268},
 {"powod":"TRd: przekrój teowy, norma dopuszcza podział na prostokąty","liczba":107},
-{"powod":"VRdc: pręty nie sięgają l_bd + d poza przekrój","liczba":84},
+{"powod":"VRdc: pręty nie sięgają l_bd + d poza przekrój","liczba":83},
 {"powod":"ugięcie: zarysowana belka niewyznaczalna albo uplastyczniona stal","liczba":78},
 {"powod":"σ stali ściskanej: beton powyżej 0,45·f_ck, liczy się kształt wykresu","liczba":53},
 {"powod":"σ betonu: powyżej 0,45·f_ck liczy się kształt wykresu","liczba":45},
@@ -724,7 +724,8 @@
 {"powod":"naprężenia: stal uplastyczniona, model liniowy nie działa","liczba":33},
 {"powod":"MRd: blisko końca uciętego pręta, zależy od zakotwienia","liczba":12},
 {"powod":"wk: inny moment, rzadki rozstaw albo pręt poza A_c,eff","liczba":11},
-{"powod":"MRd: brak zbrojenia po stronie rozciąganej","liczba":2}
+{"powod":"MRd: brak zbrojenia po stronie rozciąganej","liczba":2},
+{"powod":"VRdc: silnik bierze drugą stronę rozciąganą","liczba":1}
 ]
 },
 "glowne": {"naDziesiec":8,"blad":0.2},
@@ -2459,6 +2460,14 @@
 {"tytul":"Zgodność wzorów na ścinanie i skręcanie z innymi programami to słaby dowód","skutek":"Różnica zero znaczy, że wszyscy tak samo przepisali wzór z normy. Czy wzór jest dobry, pokazują laboratoria.","znaleziony":"2026-12-30","naprawiony":null},
 {"tytul":"Ugięcia zarysowanej belki ciągłej nie porównaliśmy z innym programem","skutek":"Porównanie obejmuje belki, w których siły nie zależą od rys.","znaleziony":"2026-12-30","naprawiony":null},
 {"tytul":"Ugięcie zaraz po obciążeniu wychodzi za duże","skutek":"W 12 elementach z jednego laboratorium rachunek zawyżał je średnio o połowę. Po 380 dniach błąd miał od −11 do +5%. Dłuższych pomiarów nie mamy.","znaleziony":"2026-12-30","naprawiony":null},
+{"tytul":"Między strefami strzemion zostawała za duża przerwa","skutek":"Na rysunku i w wykazie brakowało strzemienia: przerwa miała 405 mm, a norma pozwalała na 343. Program sprawdzał tylko wpisany rozstaw.","znaleziony":"2026-12-30","naprawiony":"2026-12-30"},
+{"tytul":"O rozciąganej półce szerszej niż pręty program milczał","skutek":"Rysę liczył tylko przy prętach. W belce ciągłej z półką 1300 mm wychodziło 0,24 mm zamiast 0,45.","znaleziony":"2026-12-30","naprawiony":"2026-12-30"},
+{"tytul":"Ścinanie w belce ciągłej bywało za małe","skutek":"Program brał pręty z tej strony, po której moment bywa większy, a nie z tej, którą rozciąga obciążenie dające siłę. Brakowało do 29%.","znaleziony":"2026-12-30","naprawiony":"2026-12-30"},
+{"tytul":"Bardzo mocny beton z badań miał ujemną wytrzymałość","skutek":"Wzory normy kończą się na C90/105. Mocniejszy beton program liczy teraz jak C90/105 i mówi o tym.","znaleziony":"2026-12-30","naprawiony":"2026-12-30"},
+{"tytul":"Program nie sprawdzał, czy cała szerokość półki współpracuje z belką","skutek":"Przy płycie 3 m na belce 4 m nośność na zginanie była za duża o 3%.","znaleziony":"2026-12-30","naprawiony":"2026-12-30"},
+{"tytul":"Strzemiona co 10 mm uchodziły za dobre","skutek":"Beton nie przeszedłby między nimi. Teraz program pilnuje też najmniejszego odstępu.","znaleziony":"2026-12-30","naprawiony":"2026-12-30"},
+{"tytul":"Ugięcie belki ciągłej bywało policzone dla złej sztywności","skutek":"Program zakładał, że belka jest wszędzie tak samo sztywna, także tam, gdzie pękła. Jedno przęsło miało 2,1 mm zamiast 2,6, inne wychodziły za duże o połowę.","znaleziony":"2026-12-30","naprawiony":"2026-12-30"},
+{"tytul":"Wartości wpisane wbrew normie przechodziły bez słowa","skutek":"Na przykład współczynnik obciążeń zmiennych równy zero. Program liczy z nimi dalej, ale mówi, co jest poza normą.","znaleziony":"2026-12-30","naprawiony":"2026-12-30"},
 {"tytul":"Program ostrzegał o ściankach, których nikt nie zapowiedział","skutek":"Zakładał, że staną na belce, i zgłaszał przekroczenie. Teraz o nie pyta.","znaleziony":"2026-12-30","naprawiony":"2026-12-30"},
 {"tytul":"Belka kątowa była na rysunku DXF odbita","skutek":"Półka leżała po drugiej stronie niż w panelu przekroju.","znaleziony":"2026-12-30","naprawiony":"2026-12-30"},
 {"tytul":"Pręty, które nie mieszczą się w niskiej belce, program liczył poza betonem","skutek":"Wyniki nie miały wtedy sensu, a program nie mówił dlaczego.","znaleziony":"2026-12-30","naprawiony":"2026-12-30"},

@@ -141,6 +141,8 @@ function* kandydaci(model: Model, przypadki: readonly Przypadek[]): Generator<nu
     yield skutki.map((w) => -w);
   }
   if (odcinki.length === 1) return;
+  // Po zarysowaniu wpływ dalekiego przęsła może zmienić znak, więc to samo sprawdzamy bez niego.
+  for (const blisko of zBliska(odcinki.length, przypadki)) for (const znak of [1, -1]) yield wDol[blisko.nr]!.map((w, k) => (blisko.dziala(k) ? znak * w : -1));
   for (const { lewa, prawa } of wezly) if (lewa >= 0 && prawa < x.length) yield przypadki.map((p) => -p.sily.M[lewa]!);
   // Obciążenie bez przydzielonego przęsła, np. przejazd albo temperatura, działa tam, gdzie wygina oglądane przęsło.
   const wSwoim = (p: Przypadek, k: number, domyslne: number) => wDol[p.przeslo ?? domyslne]![k]!;
@@ -148,6 +150,13 @@ function* kandydaci(model: Model, przypadki: readonly Przypadek[]): Generator<nu
   yield przypadki.map((p, k) => wSwoim(p, k, 0));
   yield przypadki.map(() => -1);
 }
+
+/** Tyle części belki po obu stronach oglądanej uważamy za bliskie. */
+const BLISKO = 2;
+
+/** Dla każdej części belki: które przypadki działają na nią albo obok niej. Pusta lista, gdy wszystkie są blisko. */
+export const zBliska = (czesci: number, przypadki: readonly Przypadek[]): { nr: number; dziala: (k: number) => boolean }[] =>
+  (czesci <= BLISKO + 1 ? [] : Array.from({ length: czesci }, (_, nr) => ({ nr, dziala: (k) => Math.abs((przypadki[k]!.przeslo ?? nr) - nr) <= BLISKO })));
 
 /** Środek przęsła, a na wsporniku jego koniec, bo tam ugięcie jest największe. */
 export function stacjaPorownania(x: Tablica, { od, do: do_, dlugosc, rodzaj }: Odcinek): number {

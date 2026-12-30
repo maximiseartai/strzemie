@@ -89,3 +89,15 @@ export function krzywiznaSrednia(o: Odpowiedz, punkt: PunktRownowagi, { beta, Mr
   }
   return wynik;
 }
+
+/**
+ * O ile rośnie krzywizna średnia, gdy moment rośnie o 1 Nmm, a rysy zostają takie, jakie są, 1/(N·mm²). Zarysowany przekrój jest
+ * kilka razy bardziej podatny od całego. Po uplastycznieniu to podatność sieczna.
+ */
+export function podatnoscSrednia({ Ec, fazaI, fazaII, Mcr, plyniecie }: Odpowiedz, { M, kappa }: PunktRownowagi, { beta, Mrys }: Pick<Obciazenie, 'beta' | 'Mrys'>): number {
+  const k1 = 1 / (Ec * fazaI.I);
+  const wRysie = fazaII ? 1 / (Ec * fazaII.I) : M > 0 ? kappa / M : k1;
+  if (plyniecie && kappa >= plyniecie.kappa) return wRysie;
+  const z = zeta(Mrys, Mcr, beta);
+  return z * wRysie + (1 - z) * k1;
+}

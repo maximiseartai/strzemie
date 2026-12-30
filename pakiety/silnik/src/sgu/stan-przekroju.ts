@@ -1,5 +1,5 @@
 /** Pełny obraz jednego przekroju pod zadanym momentem: odkształcenia, naprężenia, siły w prętach i ramię sił. */
-import type { Model, Sekcja } from '../model.ts';
+import { pracujacy, type Model, type Sekcja } from '../model.ts';
 import { wysokoscUzyteczna } from '../sgn/wspolne.ts';
 import type { StanPrzekroju, StanPreta } from '../wyniki.ts';
 import { doUkladuPrzekroju, odpowiedz, plaszczyznaFazyI, prawaMaterialow, type PrawoMaterialu } from './odpowiedz.ts';
@@ -23,7 +23,7 @@ const PODZIAL_WYSOKOSCI = 24;
  * @param zarysowany gdy pominięte, decyduje sam moment. Rysa z wcześniejszego, większego obciążenia zostaje, więc wtedy trzeba ją podać.
  */
 export function stanPrzekroju(model: Model, sekcja: Sekcja, M: number, prawo: PrawoMaterialu, zarysowany?: boolean): StanZginania {
-  const { pasma, h } = model.geometria;
+  const { pasma, h } = pracujacy(model, sekcja, M < 0 ? 'gora' : 'dol');
   const o = odpowiedz(model, sekcja, M < 0 ? 'gora' : 'dol', prawo);
   const modul = Math.abs(M) * 1e6;
   const rysa = zarysowany ?? modul > o.Mcr;

@@ -3,7 +3,7 @@
  * strzemiona są rozciąganymi słupkami, a ukośne pasma betonu ściskanymi krzyżulcami pod kątem θ.
  * Ten sam kąt θ obowiązuje dla ścinania, skręcania i dodatkowego rozciągania prętów podłużnych.
  */
-import type { Model, Sekcja } from '../model.ts';
+import { pracujacy, type Model, type Sekcja } from '../model.ts';
 import type { Krok } from '../wyniki.ts';
 import { polePasa, przekrojZastepczy, silaWSciance, wysokoscRury, type PrzekrojZastepczy } from './skrecanie.ts';
 import { fcd, fctd, fyd, fywd, ni, polePretow, polozeniePreta, tex, wysokoscUzyteczna, type Strona } from './wspolne.ts';
@@ -326,7 +326,7 @@ export interface StykPolki {
  * a w rozciąganej płynie w prętach, więc liczą się te, które leżą poza środnikiem.
  */
 export function stykiPolek(model: Model, sekcja: Sekcja, rozciagana: Strona): StykPolki[] {
-  return model.geometria.polki.flatMap(({ strona, y0, y1, b, wysiegi }): StykPolki[] => {
+  return pracujacy(model, sekcja, rozciagana).polki.flatMap(({ strona, y0, y1, b, wysiegi }): StykPolki[] => {
     const wspolne = { strona, hf: y1 - y0 };
     if (strona !== rozciagana) return [{ ...wspolne, rodzaj: 'sciskana', zaStykiem: Math.max(...wysiegi), calosc: b }];
     const zaStykiem = pretyZaStykiem(model, sekcja, strona);

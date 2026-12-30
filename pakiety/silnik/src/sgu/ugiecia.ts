@@ -1,5 +1,5 @@
 /** Ugięcia wg 7.4: porównanie z L/n w każdym przęśle i na każdym wsporniku oraz metoda smukłości L/d jako informacja. */
-import type { Model } from '../model.ts';
+import { pracujacy, type Model } from '../model.ts';
 import { tex, wysokoscUzyteczna, polePretow, type Strona } from '../sgn/wspolne.ts';
 import { podzialZginania, podzialZginaniaWBok, type Odcinek } from '../statyka/uklad.ts';
 import type { Krok, Tablica } from '../wyniki.ts';
@@ -112,7 +112,7 @@ export function smuklosc(model: Model, { odcinek, numer }: UgieciePrzesla, stacj
   const sekcja = model.sekcje[model.sekcjaStacji[stacja]!]!;
   const d = wysokoscUzyteczna(model, sekcja, strona);
   if (d === 0 || sigmaS <= 0) return null;
-  const { polki, bw, A, h } = model.geometria;
+  const { polki, bw, A, h } = pracujacy(model, sekcja, strona);
   // Szerokość po stronie ściskanej: półka, a gdy jej tam nie ma, środnik. W trapezie średnia.
   const b = polki.find((p) => p.strona !== strona)?.b ?? (polki.length > 0 ? bw : A / h);
   const ro = polePretow(model, sekcja, strona) / (b * d);

@@ -1,0 +1,180 @@
+/**
+ * Szerokość współpracująca półki, 5.3.2.1. Naprężenia dochodzą do półki ze środnika, więc jej dalekie części prawie nie pracują. Im bliżej siebie
+ * moment zmienia znak, tym węższa część pomaga, dlatego nad podporą współpracuje mniej niż w przęśle.
+ *
+ * Podana szerokość półki to z założenia szerokość współpracująca (tak mówi pole w `schemat.ts`). Żadna płyta nie daje jednak więcej niż
+ * 0,2·l_0 z każdej strony, (5.7a). Reguła jest więc taka:
+ * - wysięg do 0,2·l_0 zostaje bez zmian. Ponowne zastosowanie (5.7a) do szerokości, którą ktoś już z niej policzył, karałoby go drugi raz,
+ * - większy wysięg nie może być szerokością współpracującą, więc to cała płyta i dopiero wtedy liczymy ją z (5.7a).
+ * Gdy podana wartość mogłaby być i jednym, i drugim, program mówi o tym w uwadze.
+ */
+import type { Podpora, Projekt, Przekroj } from '../schemat.ts';
+import type { Uwaga } from '../wyniki.ts';
+import type { Strona } from './geometria.ts';
+
+/** Odległości między miejscami zerowania momentów, rys. 5.2, w jednej części belki między podporami, m. */
+export interface RozpietosciZastepcze {
+  odX: number;
+  doX: number;
+  /** W przęśle, gdzie ściskana jest góra. */
+  przeslo: number;
+  /** Nad podporą i na wsporniku, gdzie ściskany jest dół. Mniejsza z obu końców. null = belka nigdzie się tak nie zgina. */
+  podpora: number | null;
+}
+
+/** Część rozpiętości, na której moment nad podporą ma znak przeciwny niż w przęśle, rys. 5.2. */
+const PRZY_PODPORZE = 0.15;
+/** l_0 / l w przęśle: swobodnym, skrajnym i pośrednim. */
+const W_PRZESLE = [1, 0.85, 0.7] as const;
+
+export function rozpietosciZastepcze({ belka }: Pick<Projekt, 'belka'>): RozpietosciZastepcze[] {
+  const L = belka.dlugosc;
+  const podpory = belka.podpory.filter((p) => p.x <= L).sort((a, b) => a.x - b.x);
+  if (podpory.length === 0) return [];
+  const [pierwsza, ostatnia] = [podpory[0]!, podpory.at(-1)!];
+  const lewy = pierwsza.x;
+  const prawy = L - ostatnia.x;
+  const wynik: RozpietosciZastepcze[] = [];
+  /** Ściana działa jak lustro: belka zachowuje się przy niej tak, jakby po drugiej stronie szło takie samo przęsło albo wspornik. */
+  const wspornik = (wysieg: number, p: Podpora, sasiednie: number | undefined): number =>
+    (sasiednie !== undefined && p.rodzaj === 'przegubowa' ? PRZY_PODPORZE * sasiednie + wysieg : 2 * wysieg);
+  const przesla = podpory.slice(1).map((p, i) => p.x - podpory[i]!.x);
+  /** Kawałek belki, który tylko przykrywa podporę, nie jest wspornikiem i niczego nie zgina w górę. */
+  const maWspornik = (wysieg: number, p: Podpora) => wysieg > p.szerokosc / 2000 + 1e-6;
+  if (lewy > 1e-6) {
+    const l0 = wspornik(lewy, pierwsza, przesla[0]);
+    wynik.push({ odX: 0, doX: lewy, przeslo: l0, podpora: l0 });
+  }
+  przesla.forEach((l, i) => {
+    const [a, b] = [podpory[i]!, podpory[i + 1]!];
+    const nadPodpora = (p: Podpora, sasiednie: number | undefined, wysieg: number): number | null =>
+      (p.rodzaj === 'utwierdzenie' ? 2 * PRZY_PODPORZE * l : sasiednie !== undefined ? PRZY_PODPORZE * (l + sasiednie) : maWspornik(wysieg, p) ? PRZY_PODPORZE * l + wysieg : null);
+    const konce = [nadPodpora(a, przesla[i - 1], i === 0 ? lewy : 0), nadPodpora(b, przesla[i + 1], i === przesla.length - 1 ? prawy : 0)];
+    const nad = konce.filter((v) => v !== null);
+    wynik.push({ odX: a.x, doX: b.x, przeslo: W_PRZESLE[nad.length]! * l, podpora: nad.length > 0 ? Math.min(...nad) : null });
+  });
+  if (prawy > 1e-6) {
+    const l0 = wspornik(prawy, ostatnia, przesla.at(-1));
+    wynik.push({ odX: ostatnia.x, doX: L, przeslo: l0, podpora: l0 });
+  }
+  return wynik;
+}
+
+/** (5.7a) i (5.7b) dla całej płyty o wysięgu `b`, mm. */
+export const zCalejPlyty = (b: number, l0: number): number => Math.min(0.2 * b + 100 * l0, 200 * l0, b);
+
+/** Największy wysięg, jaki może mieć szerokość współpracująca, 0,2·l_0, mm. */
+export const najwiekszyWysieg = (l0: number): number => 200 * l0;
+
+/** b_eff,i podanego wysięgu, mm. @param l0 w metrach */
+export const wysiegWspolpracujacy = (b: number, l0: number): number => (b <= najwiekszyWysieg(l0) ? b : zCalejPlyty(b, l0));
+
+/** Półka wystająca poza środnik. */
+export interface WysiegPolki {
+  strona: Strona;
+  /** Pole projektu z jej szerokością. */
+  pole: string;
+  bw: number;
+  /** Wysięg z jednej strony i ile takich jest. */
+  b: number;
+  ile: 1 | 2;
+  /** Ten sam przekrój z innym wysięgiem. */
+  zmien: (p: Przekroj, wysieg: number) => Przekroj;
+}
+
+/** Półki, których szerokość podaje użytkownik. Płyta skrzynki między ściankami ma środniki po obu stronach i jej tu nie ma. */
+export function wysiegi(p: Przekroj): WysiegPolki[] {
+  switch (p.ksztalt) {
+    case 'teowy':
+      return [{ strona: p.polka, pole: 'przekroj.bf', bw: p.bw, b: (p.bf - p.bw) / 2, ile: 2, zmien: (q, b) => ({ ...q, bf: p.bw + 2 * b } as Przekroj) }];
+    case 'katowy':
+      return [{ strona: p.polka, pole: 'przekroj.bf', bw: p.bw, b: p.bf - p.bw, ile: 1, zmien: (q, b) => ({ ...q, bf: p.bw + b } as Przekroj) }];
+    case 'dwuteowy':
+      return [
+        { strona: 'gora', pole: 'przekroj.bg', bw: p.bw, b: (p.bg - p.bw) / 2, ile: 2, zmien: (q, b) => ({ ...q, bg: p.bw + 2 * b } as Przekroj) },
+        { strona: 'dol', pole: 'przekroj.bd', bw: p.bw, b: (p.bd - p.bw) / 2, ile: 2, zmien: (q, b) => ({ ...q, bd: p.bw + 2 * b } as Przekroj) },
+      ];
+    case 'skrzynkowy':
+      return [{ strona: 'gora', pole: 'przekroj.wspornik', bw: p.b, b: p.wspornik, ile: 2, zmien: (q, b) => ({ ...q, wspornik: b } as Przekroj) }];
+    case 'prostokat':
+    case 'trapezowy':
+      return [];
+    default:
+      return p satisfies never;
+  }
+}
+
+/** Rozpiętość, od której zależy ściskana półka: górna pracuje w przęśle, dolna nad podporą. null = nie jest ściskana. */
+export const przySciskaniu = (strona: Strona, r: RozpietosciZastepcze): number | null => (strona === 'gora' ? r.przeslo : r.podpora);
+
+/** Rozpiętość dla półki rozciąganej: górna pęka nad podporą, dolna w przęśle. */
+export const przyRozciaganiu = (strona: Strona, r: RozpietosciZastepcze): number => (strona === 'gora' ? r.podpora ?? r.przeslo : r.przeslo);
+
+/** Zwężona półka w jednej części belki, do śladu i uwag. */
+export interface ZwezonaPolka {
+  strona: Strona;
+  bw: number;
+  /** Podany wysięg i współpracujący, mm. */
+  b: number;
+  bEff: number;
+  ile: 1 | 2;
+  l0: number;
+}
+
+/**
+ * Przekrój, w którym półka ściskana ma szerokość współpracującą. Rozciąganej nie zwężamy: jej beton i tak pęka, a zbrojenie minimalne musi przejąć
+ * siłę z całego. null = podana szerokość mieści się w granicach.
+ */
+export function zwezPolke(przekroj: Przekroj, r: RozpietosciZastepcze, rozciagana: Strona): { przekroj: Przekroj; polka: ZwezonaPolka } | null {
+  const q = wysiegi(przekroj).find((p) => p.strona !== rozciagana);
+  const l0 = q ? przySciskaniu(q.strona, r) : null;
+  if (!q || l0 === null) return null;
+  const bEff = wysiegWspolpracujacy(q.b, l0);
+  if (bEff >= q.b) return null;
+  const { strona, bw, b, ile, zmien } = q;
+  return { przekroj: zmien(przekroj, bEff), polka: { strona, bw, b, bEff, ile, l0 } };
+}
+
+export const calaSzerokosc = ({ bw, ile }: Pick<ZwezonaPolka, 'bw' | 'ile'>, wysieg: number): number => bw + ile * wysieg;
+
+const mm = (v: number): string => v.toFixed(0);
+const zakres = (wartosci: readonly number[]): string => {
+  const [min, max] = [Math.min(...wartosci), Math.max(...wartosci)];
+  return mm(min) === mm(max) ? `${mm(min)} mm` : `od ${mm(min)} do ${mm(max)} mm, zależnie od przęsła`;
+};
+const NAZWA: Record<Strona, string> = { dol: 'Dolna półka', gora: 'Górna półka' };
+
+/**
+ * Co program zrobił z podaną szerokością półki.
+ * @param liczyCala belka zginana też w bok albo liczona z uproszczeniem bierze całą podaną półkę, więc tylko o tym mówi
+ */
+export function uwagiWspolpracy(projekt: Projekt, rozpietosci: readonly RozpietosciZastepcze[], liczyCala: boolean): Uwaga[] {
+  const zPozarem = projekt.pozar ? ' Pożar liczy z całą podaną półką.' : '';
+  return wysiegi(projekt.przekroj).flatMap((q): Uwaga[] => {
+    const czesci = rozpietosci.flatMap((r) => {
+      const l0 = przySciskaniu(q.strona, r);
+      return l0 === null ? [] : [{ l0, bEff: wysiegWspolpracujacy(q.b, l0), plyta: zCalejPlyty(q.b, l0) }];
+    });
+    if (czesci.length === 0 || q.b <= 0) return [];
+    const zwezone = czesci.filter((c) => c.bEff < q.b);
+    if (zwezone.length > 0) {
+      const szerokosc = zakres(zwezone.map((c) => calaSzerokosc(q, c.bEff)));
+      const granica = zakres(zwezone.map((c) => najwiekszyWysieg(c.l0)));
+      const wstep = q.strona === 'gora'
+        ? `${NAZWA.gora} wystaje ${mm(q.b)} mm poza środnik, a współpracować z belką może najwyżej 0,2·l0, czyli ${granica}. To cała płyta, a nie jej współpracująca część.`
+        : `${NAZWA.dol} jest ściskana nad podporą, gdzie moment szybko zmienia znak, więc współpracuje tam węższa jej część: wysięg do ${granica}, a podano ${mm(q.b)} mm.`;
+      return [{
+        poziom: liczyCala ? 'ostrzezenie' : 'informacja', pole: q.pole,
+        tresc: `${wstep} ${liczyCala ? `Ta belka zgina się też w bok i program liczy całą podaną półkę. Wpisz szerokość współpracującą b_eff: ${szerokosc}`
+          : `Program liczy z szerokością współpracującą b_eff: ${szerokosc}`} (5.3.2.1, wzór (5.7a)).${liczyCala ? '' : zPozarem}`,
+      }];
+    }
+    // Podana szerokość może być już współpracująca. Wtedy zwężenie jej jeszcze raz byłoby błędem, więc program tylko pyta.
+    const watpliwe = czesci.filter((c) => c.plyta < q.b);
+    if (watpliwe.length === 0) return [];
+    return [{
+      poziom: 'informacja', pole: q.pole,
+      tresc: `Program przyjął, że podana szerokość półki to już szerokość współpracująca. Jeśli to cała szerokość płyty, wpisz ${zakres(watpliwe.map((c) => calaSzerokosc(q, c.plyta)))} (5.3.2.1, wzór (5.7a)).`,
+    }];
+  });
+}

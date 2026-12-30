@@ -1,19 +1,19 @@
 /** Pola wzdłuż belki dla jednego stanu: naprężenia, krzywizna, ugięcie i rysy. Z nich powstają mapy na bryle. */
 import type { Model } from '../model.ts';
 import { prawoSkrecania, type PrawoSkrecania } from '../nieliniowa/skrecanie.ts';
-import { calkujKrzywizne } from '../statyka/belka.ts';
+import { calkujKrzywizne, przygotujUgiecie } from '../statyka/belka.ts';
 import { katSkrecenia } from '../statyka/skrecanie.ts';
 import { polePretow, wysokoscUzyteczna, type Strona } from '../sgn/wspolne.ts';
 import type { IdStanu, PolaStanu, SilyWewnetrzne, Tablica } from '../wyniki.ts';
 import { modelSredni, stanScinania, type StanScinania } from './kratownica.ts';
-import { BETA, krzywiznaSrednia } from './krzywizna.ts';
+import { BETA, krzywiznaSrednia, podatnoscSrednia } from './krzywizna.ts';
 import {
   alfaPrawa, doUkladuPrzekroju, odpowiedz, plaszczyznaFazyI, prawaMaterialow, type Odpowiedz, type PrawoMaterialu,
 } from './odpowiedz.ts';
 import { polaPrzestrzenne } from './pola-przestrzenne.ts';
 import { dlugotrwale } from './reologia.ts';
 import { przekrojPelzajacy } from './pelzanie-nieliniowe.ts';
-import { odksztalcenie } from './rownowaga.ts';
+import { odksztalcenie, type PunktRownowagi } from './rownowaga.ts';
 import { geometriaRys, KT, ROZSTAW_MAX_DO_SREDNIEGO, szerokoscRysy, type GeometriaRys } from './rysy.ts';
 
 /** Założenia, które odróżniają jeden stan od drugiego. */
@@ -160,6 +160,17 @@ export function polaWarunkow(model: Model, warunki: Warunki): (sily: SilyWewnetr
     return [...poziomy.values()];
   });
 
+  let ugiecie: ReturnType<typeof przygotujUgiecie> | undefined;
+  /** Podatność przekroju z ostatniego wywołania `zgieta`, 1/m na kNm. */
+  let podatnosc = 0;
+  /** Średnia krzywizna przekroju, 1/m, ze znakiem momentu. */
+  const zgieta = (Mi: number, s: number, o: Odpowiedz, Mrys: number, zarysowany: boolean, punkt: PunktRownowagi): number => {
+    const p = doKrzywizny?.(sekcje[s]!, o, Math.abs(Mi) * 1e6, zarysowany) ?? { o, punkt };
+    const srednia = krzywiznaSrednia(p.o, p.punkt, { beta, Mrys, epsCs });
+    podatnosc = podatnoscSrednia(p.o, p.punkt, { beta, Mrys }) * 1e9;
+    return (Mi < 0 ? -srednia : srednia) * 1000;
+  };
+
   return (sily, { Mrys: historia = [], kappaRysy, dodatkowa, scinanie, ukosne, wymuszona = 0, zakres } = {}) => {
     const nowa = () => new Float64Array(n);
     const pola: PolaStanu = {
@@ -170,6 +181,7 @@ export function polaWarunkow(model: Model, warunki: Warunki): (sily: SilyWewnetr
       katSkrecenia: zakres ? nowa() : katSkrecenia(model, sily.T, skret),
     };
     const nosnoscM = nowa();
+    const podatnosci = nowa();
     for (let i = 0; i < n; i++) {
       const Mi = sily.M[i]!;
       const s = sekcjaStacji[i]!;
@@ -191,9 +203,9 @@ export function polaWarunkow(model: Model, warunki: Warunki): (sily: SilyWewnetr
         if (!(Math.abs(sigma) <= Math.abs(t[i]!))) t[i] = sigma;
       }
       if (zakres !== 'przekroje') {
-        const p2 = doKrzywizny?.(sekcje[s]!, o, M, zarysowany);
-        const srednia = p2 ? krzywiznaSrednia(p2.o, p2.punkt, { beta, Mrys, epsCs }) : krzywiznaSrednia(o, punkt, { beta, Mrys, epsCs });
-        pola.krzywizna[i] = (Mi < 0 ? -srednia : srednia) * 1000 + wymuszona + (dodatkowa?.[i] ?? 0);
+        const k = zgieta(Mi, s, o, Mrys, zarysowany, punkt);
+        pola.krzywizna[i] = k + wymuszona + (dodatkowa?.[i] ?? 0);
+        podatnosci[i] = podatnosc;
       }
       if (zarysowany) {
         pola.zarysowany[i] = 1;
@@ -208,7 +220,17 @@ export function polaWarunkow(model: Model, warunki: Warunki): (sily: SilyWewnetr
         return eps < 0 ? -beton.s(-eps) : 0;
       }
     }
-    if (zakres !== 'przekroje') pola.ugiecie = calkujKrzywizne(model, pola.krzywizna);
+    if (zakres !== 'przekroje') {
+      // W próbie momenty są już zgodne z prawem przekrojów, więc krzywizna pasuje do podpór.
+      pola.ugiecie = kappaRysy ? calkujKrzywizne(model, pola.krzywizna) : (ugiecie ??= przygotujUgiecie(model))(sily.M, { krzywizna: pola.krzywizna, podatnosc: podatnosci }, (i, Mi) => {
+        const s = sekcjaStacji[i]!;
+        const { o } = strona(s, Mi < 0 ? 'gora' : 'dol');
+        const M = Math.abs(Mi) * 1e6;
+        const { Mrys, zarysowany } = historiaRys(o, M, historia.map((t) => t[i]!), (st) => strona(s, st).o.Mcr);
+        const krzywizna = zgieta(Mi, s, o, Mrys, zarysowany, zarysowany ? o.wRysie(M) : { ...plaszczyznaFazyI(o, M), M }) + wymuszona;
+        return { krzywizna, podatnosc };
+      });
+    }
     if (zakres) return pola;
     const s = scinanie ?? stanScinania(doScinania, sily, (i) => nosnoscM[i]!);
     zapiszScinanie(model, pola, s, ukosne);

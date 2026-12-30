@@ -5,10 +5,10 @@
  * z odcinkiem poziomym, więc bez granicy odkształcenia. Wyczerpanie wyznacza zawsze ε_cu2 na krawędzi ściskanej.
  * Każda warstwa prętów ma własne odkształcenie. Pręt ściskany zajmuje miejsce betonu, więc naprężenie betonu w tym miejscu odejmujemy.
  */
-import type { Model, Sekcja } from '../model.ts';
+import { pracujacy, type Model, type Sekcja } from '../model.ts';
 import type { PretWPrzekroju } from '../przekroj/prety.ts';
 import type { Krok } from '../wyniki.ts';
-import { fcd, fyd, polePretow, tex, wysokoscUzyteczna, type Strona } from './wspolne.ts';
+import { fcd, fyd, opiszZwezenie, polePretow, tex, wysokoscUzyteczna, type Strona } from './wspolne.ts';
 
 /**
  * `stalPlynie`: skrajny pręt osiąga f_yd, zanim beton się zmiażdży, więc belka ostrzega ugięciem i rysami.
@@ -45,12 +45,14 @@ interface Warstwa {
 }
 
 export function nosnoscZginania(model: Model, sekcja: Sekcja, strona: Strona, slad?: Krok[]): NosnoscZginania {
-  const { beton, stal, geometria } = model;
+  const { beton, stal } = model;
+  const geometria = pracujacy(model, sekcja, strona);
   const warstwy = zbierzWarstwy(sekcja, strona, geometria.h);
   if (warstwy.length === 0) return BRAK;
 
   const fc = fcd(model, slad);
   const fy = fyd(model, slad);
+  opiszZwezenie(sekcja, strona, slad);
   const { epsC2, epsCu2: epsCu, n } = beton;
   const pasy = geometria.pasma.map(({ y0, y1, b }) =>
     (strona === 'dol' ? { t0: geometria.h - y1, t1: geometria.h - y0, b } : { t0: y0, t1: y1, b }));

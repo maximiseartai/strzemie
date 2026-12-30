@@ -21,13 +21,26 @@ export interface Pole {
   momentWezla: Tablica;
 }
 
-export function nowePole(podzial: Podzial, x: Tablica): Pole {
-  const n = x.length;
+/**
+ * Wydaje wyzerowane tablice po `n` liczb, wycięte z większych kawałków pamięci. Przejazd potrzebuje ich tysięcy, a osobna tablica
+ * kosztuje więcej niż jej wypełnienie.
+ */
+export function pulaTablic(n: number): () => Tablica {
+  const NARAZ = 128;
+  let kawalek = new Float64Array(0);
+  let zajete = 0;
+  return () => {
+    if (zajete === kawalek.length) [kawalek, zajete] = [new Float64Array(NARAZ * n), 0];
+    return kawalek.subarray(zajete, (zajete += n));
+  };
+}
+
+/** @param gotowe wyzerowane tablice do użycia zamiast nowych  @param nowa skąd brać pozostałe */
+export function nowePole(podzial: Podzial, x: Tablica, gotowe: Partial<Pick<Pole, 'M' | 'qa' | 'qb'>> = {}, nowa: () => Tablica = () => new Float64Array(x.length)): Pole {
   const w = podzial.wezly.length;
   return {
     podzial, x,
-    V: new Float64Array(n), M: new Float64Array(n),
-    qa: new Float64Array(n), qb: new Float64Array(n),
+    V: nowa(), M: gotowe.M ?? nowa(), qa: gotowe.qa ?? nowa(), qb: gotowe.qb ?? nowa(),
     silaWezla: new Float64Array(w), momentWezla: new Float64Array(w),
   };
 }

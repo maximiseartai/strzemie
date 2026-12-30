@@ -1,7 +1,7 @@
 /** Podaje belki silnikowi i zapisuje jego wyniki do JSON. Nic nie liczy: `npx tsx silnik.ts wejscie.json wyjscie.json`. */
 import { readFileSync, writeFileSync } from 'node:fs';
 import {
-  analizuj, ileUniesie, obciazeniaStropu, przekrojW, sladObliczen, wykazStali, zapasBelki, zProjekt, type Pytanie, type Strop, type WynikAnalizy,
+  analizuj, ileUniesie, obciazeniaStropu, przekrojW, sladObliczen, ugiecieWCzasie, wykazStali, zapasBelki, zProjekt, type Pytanie, type Strop, type WynikAnalizy,
 } from '../../pakiety/silnik/src/index.ts';
 
 interface Zadanie {
@@ -15,6 +15,8 @@ interface Zadanie {
   zapas?: boolean;
   wykaz?: boolean;
   uniesie?: Pytanie[];
+  /** Ugięcie od obciążenia do 50 lat. */
+  wCzasie?: boolean;
   /** Opis stropu do zebrania obciążeń. */
   strop?: Strop;
 }
@@ -52,6 +54,7 @@ const wyniki = zadania.map((z) => {
       slady: Object.fromEntries(ids.map((id) => [id, sladObliczen(w, id)])),
       zapasDokladny: z.zapas ? zapasBelki(w) : null,
       wykaz: z.wykaz ? wykazStali(projekt, w) : null,
+      wCzasie: z.wCzasie ? ugiecieWCzasie(w) : null,
       uniesie: (z.uniesie ?? []).map((p) => ileUniesie(projekt, p)),
     };
   } catch (e) {

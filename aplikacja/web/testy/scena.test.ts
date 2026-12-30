@@ -113,6 +113,12 @@ describe('zbrojenie', () => {
     expect(typ!.x[11]! - typ!.x[10]!).toBeCloseTo(0.3);
     typ!.x.slice(1).forEach((x, i) => expect(x - typ!.x[i]!).toBeGreaterThan(0.149));
   });
+  it('na granicy stref nie rysuje przerwy większej niż rzadszy rozstaw', () => {
+    const [typ] = typyStrzemion(zmieniony((p) => ({
+      ...p, zbrojenie: { ...p.zbrojenie, strzemiona: [{ id: 'a', odX: 0, doX: 1.49, srednica: 8, ramiona: 2, rozstaw: 250 }, { id: 'b', odX: 1.49, doX: 6, srednica: 8, ramiona: 2, rozstaw: 300 }] },
+    })));
+    expect(Math.max(...typ!.x.slice(1).map((x, i) => x - typ!.x[i]!))).toBeLessThanOrEqual(0.3);
+  });
   it('nie przerywa rytmu strzemion tam, gdzie kończy się pręt', () => {
     const [typ] = typyStrzemion(zmieniony((p) => ({
       ...p, zbrojenie: {
