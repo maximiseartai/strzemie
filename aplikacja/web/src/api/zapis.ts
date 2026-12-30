@@ -138,7 +138,10 @@ async function otworzZLinku(dane: unknown): Promise<void> {
 }
 
 /** Co zrobić z rzeczą z linku. Nowy rodzaj linku to nowy wiersz. */
-const Z_LINKU: Record<string, (dane: unknown) => void | Promise<void>> = { belka: otworzZLinku };
+const Z_LINKU: Record<string, (dane: unknown) => void | Promise<void>> = {
+  belka: otworzZLinku,
+  zadanie: async (dane) => (await import('../zadania/otworz.ts')).otworzZadanie(dane),
+};
 
 async function otworzLink(): Promise<void> {
   const link = await odbierzLink();

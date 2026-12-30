@@ -28,6 +28,9 @@ export const ZnakStrzemienia = zlozony('strzemie', [
 export const ZnakObciazenia = kreski('obciazenie', 'M3 3.5h18M5 3.5V12M12 3.5V12M19 3.5V12M3 10l2 2 2-2M10 10l2 2 2-2M17 10l2 2 2-2M3 16.5h18v4H3z');
 export const ZnakPretow = kreski('prety', 'M4 4v4.5a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V4M3 15.5h18M3 20h18');
 
+/** Dwie kartki, a na wierzchniej belka: to samo zadanie, każdy ma swoje dane. */
+export const ZnakZadania = kreski('zadanie', 'M8 3h12v14H8zM4 7v14h12M11 8.5h6M12.5 8.5l-1.5 3h3zM15.5 8.5l-1.5 3h3z');
+
 // ---------------------------------------------------------------- widoki i to, co widać na belce
 
 export const ZnakWykresow = kreski('wykresy', 'M3 5h18M3 5c3 15.5 15 15.5 18 0M9 5v10.6M15 5v10.6');

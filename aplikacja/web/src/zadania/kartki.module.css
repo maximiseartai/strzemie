@@ -1,0 +1,190 @@
+@page zadanie-pion {
+  size: A4 portrait;
+  margin: 0;
+}
+@page zadanie-klucz {
+  size: A4 landscape;
+  margin: 0;
+}
+
+.okno {
+  position: fixed;
+  z-index: 50;
+  inset: 0;
+  display: grid;
+  grid-template: auto minmax(0, 1fr) / minmax(0, 1fr);
+  outline: 0;
+  background: color-mix(in oklab, var(--tekst) 15%, var(--tlo));
+}
+.pasek {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--o-2) var(--o-3);
+  padding: var(--o-2) var(--o-3) var(--o-2) var(--o-4);
+  background: var(--tlo);
+}
+.tytul {
+  flex: 1;
+  white-space: nowrap;
+}
+.wybor {
+  width: 11rem;
+}
+.stol {
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: var(--o-4);
+}
+.stol:focus-visible {
+  outline-offset: -2px;
+}
+.kartki {
+  display: grid;
+  gap: var(--o-4);
+  justify-content: safe center;
+}
+
+.kartka {
+  display: flex;
+  flex-direction: column;
+  gap: var(--o-3);
+  width: 210mm;
+  height: 297mm;
+  padding: 14mm 18mm 10mm;
+  overflow: hidden;
+  background: var(--tlo);
+  color: var(--tekst);
+  font-size: var(--t-1);
+  line-height: 1.4;
+  /* Setki kartek naraz: niewidocznych przeglądarka nie układa. */
+  content-visibility: auto;
+  contain-intrinsic-size: 210mm 297mm;
+}
+.kartka[data-lezaca] {
+  width: 297mm;
+  height: 210mm;
+  gap: var(--o-2);
+  padding: 10mm 14mm 7mm;
+  contain-intrinsic-size: 297mm 210mm;
+}
+.kartka[data-lezaca] table :is(th, td) {
+  padding-block: 0;
+  line-height: 1.5;
+}
+.kartka > header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--o-3);
+  font-size: var(--t-2);
+  white-space: nowrap;
+}
+.kartka h1 {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.kartka > footer {
+  margin-top: auto;
+  color: var(--tekst-2);
+}
+.podpis {
+  display: flex;
+  align-items: end;
+  gap: var(--o-2);
+  color: var(--tekst-2);
+}
+.podpis::after {
+  flex: 1;
+  max-width: 90mm;
+  border-bottom: 1px solid var(--tekst-2);
+  content: '';
+}
+
+.pytania {
+  width: 100%;
+  border-collapse: collapse;
+}
+.pytania :is(th, td) {
+  height: 8mm;
+  padding: 0 var(--o-2) 0 0;
+  border-top: 1px solid color-mix(in oklab, var(--tekst) 15%, var(--tlo));
+  text-align: left;
+  white-space: nowrap;
+}
+.pytania[data-dwie] :is(th, td) {
+  height: 6mm;
+}
+.pytania tr:last-child > * {
+  border-bottom: 1px solid color-mix(in oklab, var(--tekst) 15%, var(--tlo));
+}
+.pytania .miejsce {
+  width: 40mm;
+  border-inline: 1px solid var(--tekst-2);
+}
+.pytania .miejsce + td {
+  padding-left: var(--o-2);
+}
+
+@media (max-width: 47.99em) {
+  .stol {
+    padding: var(--o-2);
+  }
+  .pasek {
+    position: relative;
+    padding-left: var(--o-3);
+  }
+  .tytul {
+    flex-basis: 100%;
+    line-height: var(--cel);
+  }
+  /* Zamknięcie stoi obok tytułu, bo w rzędzie z drukowaniem już się nie mieści. */
+  .pasek > button:last-child {
+    position: absolute;
+    top: var(--o-2);
+    right: var(--o-2);
+  }
+}
+
+@media print {
+  :global(html):has(.okno),
+  :global(body):has(.okno) {
+    height: auto;
+    overflow: visible !important;
+    background: none;
+  }
+  :global(body):has(.okno) > *:not(:has(.okno)) {
+    display: none !important;
+  }
+  .okno {
+    position: static;
+    display: block;
+    background: none;
+  }
+  .pasek {
+    display: none;
+  }
+  .stol,
+  .kartki {
+    display: block;
+    overflow: visible;
+    padding: 0;
+  }
+  .kartki {
+    zoom: 1 !important;
+  }
+  .kartka {
+    page: zadanie-pion;
+    break-after: page;
+    break-inside: avoid;
+    content-visibility: visible;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+  .kartka[data-lezaca] {
+    page: zadanie-klucz;
+  }
+  .kartka:last-child {
+    break-after: auto;
+  }
+}

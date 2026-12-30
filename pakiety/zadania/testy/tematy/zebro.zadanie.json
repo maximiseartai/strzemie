@@ -1,0 +1,323 @@
+{
+  "format": "strzemie-zadanie",
+  "wersja": 1,
+  "tytul": "Żebro dwuprzęsłowe stropu płytowo-żebrowego",
+  "element": "belka",
+  "wzor": {
+    "wersja": 1,
+    "nazwa": "Żebro stropu",
+    "belka": {
+      "dlugosc": 12,
+      "podpory": [
+        {
+          "id": "A",
+          "x": 0,
+          "wiezy": {
+            "pion": "zablokowany",
+            "wzdluz": "zablokowany",
+            "obrot": "wolny"
+          },
+          "blokujeSkrecanie": true,
+          "szerokosc": 250,
+          "osiadanie": 0
+        },
+        {
+          "id": "B",
+          "x": 6,
+          "wiezy": {
+            "pion": "zablokowany",
+            "wzdluz": "wolny",
+            "obrot": "wolny"
+          },
+          "blokujeSkrecanie": true,
+          "szerokosc": 250,
+          "osiadanie": 0
+        },
+        {
+          "id": "C",
+          "x": 12,
+          "wiezy": {
+            "pion": "zablokowany",
+            "wzdluz": "wolny",
+            "obrot": "wolny"
+          },
+          "blokujeSkrecanie": true,
+          "szerokosc": 250,
+          "osiadanie": 0
+        }
+      ]
+    },
+    "przekroj": {
+      "ksztalt": "prostokat",
+      "b": 250,
+      "h": 500
+    },
+    "materialy": {
+      "beton": "C30/37",
+      "stalPodluzna": "B500SP",
+      "stalStrzemion": "B500SP",
+      "kruszywo": 16,
+      "ciezar": 25
+    },
+    "srodowisko": {
+      "ekspozycja": "XC1",
+      "wilgotnosc": 50,
+      "wiekObciazenia": 28
+    },
+    "zbrojenie": {
+      "otulina": 25,
+      "prety": [
+        {
+          "id": "d",
+          "polozenie": "dol",
+          "warstwa": 1,
+          "liczba": 4,
+          "srednica": 20,
+          "odX": 0,
+          "doX": 12
+        },
+        {
+          "id": "g",
+          "polozenie": "gora",
+          "warstwa": 1,
+          "liczba": 4,
+          "srednica": 20,
+          "odX": 0,
+          "doX": 12
+        }
+      ],
+      "strzemiona": [
+        {
+          "id": "s",
+          "odX": 0,
+          "doX": 12,
+          "srednica": 8,
+          "ramiona": 2,
+          "rozstaw": 150
+        }
+      ],
+      "polki": null
+    },
+    "ciezarWlasny": true,
+    "obciazenia": [
+      {
+        "id": "g",
+        "nazwa": "Ciężar stropu",
+        "dzialanie": "G",
+        "rodzaj": "liniowe",
+        "x1": 0,
+        "x2": 12,
+        "q1": 12,
+        "q2": 12,
+        "mimosrod": 0
+      },
+      {
+        "id": "p",
+        "nazwa": "Użytkowe",
+        "dzialanie": "A",
+        "rodzaj": "liniowe",
+        "x1": 0,
+        "x2": 12,
+        "q1": 14,
+        "q2": 14,
+        "mimosrod": 0
+      }
+    ],
+    "parametry": {
+      "gammaC": 1.4,
+      "gammaS": 1.15,
+      "alfaCC": 1,
+      "alfaCT": 1,
+      "cotThetaMin": 1,
+      "cotThetaMax": 2,
+      "cotTheta": null,
+      "kombinacja": "6.10ab",
+      "gammaGsup": 1.35,
+      "gammaGinf": 1,
+      "gammaQ": 1.5,
+      "ksi": 0.85,
+      "szachownica": true,
+      "wMax": 0.3,
+      "ugiecieGraniczne": 250
+    }
+  },
+  "dane": {
+    "belka.dlugosc": "=2*L",
+    "belka.podpory.1.x": "=L",
+    "belka.podpory.2.x": "=2*L",
+    "zbrojenie.prety.0.doX": "=2*L",
+    "zbrojenie.prety.1.doX": "=2*L",
+    "zbrojenie.strzemiona.0.doX": "=2*L",
+    "obciazenia.0.x2": "=2*L",
+    "obciazenia.0.q1": "=g*s",
+    "obciazenia.0.q2": "=g*s",
+    "obciazenia.1.x2": "=2*L",
+    "obciazenia.1.q1": "=p*s",
+    "obciazenia.1.q2": "=p*s",
+    "przekroj.h": "=h",
+    "materialy.beton": "=beton"
+  },
+  "parametry": {
+    "L": {
+      "nazwa": "Rozpiętość żebra",
+      "jednostka": "m",
+      "od": 5,
+      "do": 7,
+      "co": 0.25
+    },
+    "s": {
+      "nazwa": "Rozstaw żeber",
+      "jednostka": "m",
+      "z": [
+        1.8,
+        2,
+        2.2,
+        2.4
+      ]
+    },
+    "g": {
+      "nazwa": "Ciężar stropu",
+      "jednostka": "kN/m²",
+      "od": 4,
+      "do": 6,
+      "co": 0.5
+    },
+    "p": {
+      "nazwa": "Obciążenie użytkowe",
+      "jednostka": "kN/m²",
+      "od": 3,
+      "do": 7.5,
+      "co": 1.5
+    },
+    "h": {
+      "nazwa": "Wysokość",
+      "jednostka": "mm",
+      "z": [
+        450,
+        500,
+        550
+      ]
+    },
+    "beton": {
+      "nazwa": "Beton",
+      "z": [
+        "C25/30",
+        "C30/37"
+      ]
+    }
+  },
+  "dopuszczalne": {
+    "ksi": [
+      0.05,
+      0.4
+    ],
+    "ksi_podpora": [
+      0.08,
+      0.45
+    ]
+  },
+  "pytania": [
+    {
+      "wielkosc": "M_Ed",
+      "tolerancja": 0.02,
+      "punkty": 1
+    },
+    {
+      "wielkosc": "M_Ed_podpora",
+      "tolerancja": 0.02,
+      "punkty": 1
+    },
+    {
+      "wielkosc": "V_Ed",
+      "tolerancja": 0.02,
+      "punkty": 1
+    },
+    {
+      "wielkosc": "ksi",
+      "tolerancja": 0.03,
+      "punkty": 1
+    },
+    {
+      "wielkosc": "A_s1",
+      "tolerancja": 0.03,
+      "punkty": 1
+    },
+    {
+      "wielkosc": "ksi_podpora",
+      "tolerancja": 0.03,
+      "punkty": 1
+    },
+    {
+      "wielkosc": "A_s1_podpora",
+      "tolerancja": 0.03,
+      "punkty": 1
+    }
+  ],
+  "typoweBledy": [
+    {
+      "nazwa": "pominięty ciężar własny",
+      "zmiana": {
+        "ciezarWlasny": false
+      }
+    },
+    {
+      "nazwa": "obciążenia bez współczynników",
+      "zmiana": {
+        "parametry.gammaGsup": 1,
+        "parametry.gammaGinf": 1,
+        "parametry.gammaQ": 1,
+        "parametry.ksi": 1
+      }
+    },
+    {
+      "nazwa": "obciążenie zmienne wszędzie naraz, bez najgorszego układu",
+      "zmiana": {
+        "parametry.szachownica": false
+      }
+    },
+    {
+      "nazwa": "γ_C = 1,5 zamiast 1,4",
+      "zmiana": {
+        "parametry.gammaC": 1.5
+      }
+    },
+    {
+      "nazwa": "kombinacja 6.10 zamiast 6.10a i 6.10b",
+      "zmiana": {
+        "parametry.kombinacja": "6.10"
+      }
+    },
+    {
+      "nazwa": "współczynniki stałego i zmiennego zamienione",
+      "zmiana": {
+        "parametry.gammaGsup": 1.5,
+        "parametry.gammaQ": 1.35
+      }
+    },
+    {
+      "nazwa": "f_ck zamiast f_cd",
+      "zmiana": {
+        "parametry.gammaC": 1,
+        "parametry.alfaCC": 1
+      }
+    },
+    {
+      "nazwa": "f_yk zamiast f_yd",
+      "zmiana": {
+        "parametry.gammaS": 1
+      }
+    },
+    {
+      "nazwa": "szerokość i wysokość zamienione",
+      "zmiana": {
+        "przekroj.b": "=(h)",
+        "przekroj.h": "=250"
+      }
+    }
+  ],
+  "zapis": {
+    "poprzeczna": "T",
+    "cyfry": 4
+  },
+  "ziarno": 1203
+}

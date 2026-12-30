@@ -1,0 +1,292 @@
+{
+  "format": "strzemie-zadanie",
+  "wersja": 1,
+  "tytul": "Belka przegubowa: reakcje i siły",
+  "element": "belka",
+  "wzor": {
+    "wersja": 1,
+    "nazwa": "Belka przegubowa",
+    "belka": {
+      "dlugosc": 10.5,
+      "podpory": [
+        {
+          "id": "A",
+          "x": 0,
+          "wiezy": {
+            "pion": "zablokowany",
+            "wzdluz": "zablokowany",
+            "obrot": "wolny"
+          },
+          "blokujeSkrecanie": true,
+          "szerokosc": 250,
+          "osiadanie": 0
+        },
+        {
+          "id": "B",
+          "x": 6,
+          "wiezy": {
+            "pion": "zablokowany",
+            "wzdluz": "wolny",
+            "obrot": "wolny"
+          },
+          "blokujeSkrecanie": true,
+          "szerokosc": 250,
+          "osiadanie": 0
+        },
+        {
+          "id": "C",
+          "x": 10.5,
+          "wiezy": {
+            "pion": "zablokowany",
+            "wzdluz": "wolny",
+            "obrot": "wolny"
+          },
+          "blokujeSkrecanie": true,
+          "szerokosc": 250,
+          "osiadanie": 0
+        }
+      ],
+      "przeguby": [
+        {
+          "id": "1",
+          "x": 7.5,
+          "zwalnia": {
+            "pion": false,
+            "wzdluz": false,
+            "obrot": true
+          }
+        }
+      ]
+    },
+    "przekroj": {
+      "ksztalt": "prostokat",
+      "b": 300,
+      "h": 600
+    },
+    "materialy": {
+      "beton": "C30/37",
+      "stalPodluzna": "B500SP",
+      "stalStrzemion": "B500SP",
+      "kruszywo": 16,
+      "ciezar": 25
+    },
+    "srodowisko": {
+      "ekspozycja": "XC1",
+      "wilgotnosc": 50,
+      "wiekObciazenia": 28
+    },
+    "zbrojenie": {
+      "otulina": 25,
+      "prety": [
+        {
+          "id": "d",
+          "polozenie": "dol",
+          "warstwa": 1,
+          "liczba": 4,
+          "srednica": 20,
+          "odX": 0,
+          "doX": 10.5
+        },
+        {
+          "id": "g",
+          "polozenie": "gora",
+          "warstwa": 1,
+          "liczba": 4,
+          "srednica": 20,
+          "odX": 0,
+          "doX": 10.5
+        }
+      ],
+      "strzemiona": [
+        {
+          "id": "s",
+          "odX": 0,
+          "doX": 10.5,
+          "srednica": 8,
+          "ramiona": 2,
+          "rozstaw": 150
+        }
+      ],
+      "polki": null
+    },
+    "ciezarWlasny": false,
+    "obciazenia": [
+      {
+        "id": "q",
+        "nazwa": "Obciążenie ciągłe",
+        "dzialanie": "G",
+        "rodzaj": "liniowe",
+        "x1": 0,
+        "x2": 10.5,
+        "q1": 12,
+        "q2": 12,
+        "mimosrod": 0
+      },
+      {
+        "id": "P",
+        "nazwa": "Siła",
+        "dzialanie": "G",
+        "rodzaj": "sila",
+        "x": 2,
+        "P": 40,
+        "mimosrod": 0
+      }
+    ],
+    "parametry": {
+      "gammaC": 1.4,
+      "gammaS": 1.15,
+      "alfaCC": 1,
+      "alfaCT": 1,
+      "cotThetaMin": 1,
+      "cotThetaMax": 2,
+      "cotTheta": null,
+      "kombinacja": "6.10ab",
+      "gammaGsup": 1.35,
+      "gammaGinf": 1,
+      "gammaQ": 1.5,
+      "ksi": 0.85,
+      "szachownica": true,
+      "wMax": 0.3,
+      "ugiecieGraniczne": 250
+    }
+  },
+  "parametry": {
+    "L1": {
+      "nazwa": "Rozpiętość AB",
+      "jednostka": "m",
+      "od": 5,
+      "do": 7,
+      "co": 0.5
+    },
+    "L2": {
+      "nazwa": "Rozpiętość BC",
+      "jednostka": "m",
+      "od": 4,
+      "do": 5.5,
+      "co": 0.5
+    },
+    "a": {
+      "nazwa": "Przegub od podpory B",
+      "jednostka": "m",
+      "od": 1,
+      "do": 1.6,
+      "co": 0.2
+    },
+    "c": {
+      "nazwa": "Siła od podpory A",
+      "jednostka": "m",
+      "od": 1.5,
+      "do": 2,
+      "co": 0.25
+    },
+    "q": {
+      "nazwa": "Obciążenie ciągłe",
+      "jednostka": "kN/m",
+      "od": 8,
+      "do": 16,
+      "co": 2
+    },
+    "P": {
+      "nazwa": "Siła",
+      "jednostka": "kN",
+      "od": 30,
+      "do": 60,
+      "co": 10
+    }
+  },
+  "dane": {
+    "belka.dlugosc": "=L1+L2",
+    "belka.podpory.1.x": "=L1",
+    "belka.podpory.2.x": "=L1+L2",
+    "belka.przeguby.0.x": "=L1+a",
+    "obciazenia.0.x2": "=L1+L2",
+    "obciazenia.1.x": "=c",
+    "zbrojenie.prety.0.doX": "=L1+L2",
+    "zbrojenie.prety.1.doX": "=L1+L2",
+    "zbrojenie.strzemiona.0.doX": "=L1+L2",
+    "obciazenia.0.q1": "=q",
+    "obciazenia.0.q2": "=q",
+    "obciazenia.1.P": "=P"
+  },
+  "dopuszczalne": {},
+  "typoweBledy": [
+    {
+      "nazwa": "obciążenia bez współczynników",
+      "zmiana": {
+        "parametry.gammaGsup": 1,
+        "parametry.gammaGinf": 1,
+        "parametry.gammaQ": 1,
+        "parametry.ksi": 1
+      }
+    },
+    {
+      "nazwa": "γ_C = 1,5 zamiast 1,4",
+      "zmiana": {
+        "parametry.gammaC": 1.5
+      }
+    },
+    {
+      "nazwa": "f_ck zamiast f_cd",
+      "zmiana": {
+        "parametry.gammaC": 1,
+        "parametry.alfaCC": 1
+      }
+    },
+    {
+      "nazwa": "f_yk zamiast f_yd",
+      "zmiana": {
+        "parametry.gammaS": 1
+      }
+    },
+    {
+      "nazwa": "szerokość i wysokość zamienione",
+      "zmiana": {
+        "przekroj.b": "=600",
+        "przekroj.h": "=300"
+      }
+    },
+    {
+      "nazwa": "Siła: odległość od drugiego końca belki",
+      "zmiana": {
+        "obciazenia.1.x": "=(L1+L2)-(c)"
+      }
+    }
+  ],
+  "zapis": {
+    "poprzeczna": "V",
+    "cyfry": 4
+  },
+  "ziarno": 1201,
+  "pytania": [
+    {
+      "wielkosc": "R_A",
+      "tolerancja": 0.02,
+      "punkty": 1
+    },
+    {
+      "wielkosc": "R_B",
+      "tolerancja": 0.02,
+      "punkty": 1
+    },
+    {
+      "wielkosc": "R_C",
+      "tolerancja": 0.02,
+      "punkty": 1
+    },
+    {
+      "wielkosc": "M_max",
+      "tolerancja": 0.02,
+      "punkty": 1
+    },
+    {
+      "wielkosc": "M_min",
+      "tolerancja": 0.02,
+      "punkty": 1
+    },
+    {
+      "wielkosc": "V_max",
+      "tolerancja": 0.02,
+      "punkty": 1
+    }
+  ]
+}

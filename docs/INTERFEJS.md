@@ -194,6 +194,9 @@ Znaki budowlane są w `ui/znaki.tsx`, reszta pochodzi z `lucide-react`. Znaki gr
 | Nowa belka, Projekty, Przykładowe belki, Zmień nazwę, Skopiuj link do belki | menu pod nazwą belki | `plus`, `folder-open`, `layout-grid`, `pencil`, `link` |
 | Zapisz u siebie | obok nazwy, tylko przy belce z linku | `bookmark-plus` |
 | Porównaj ze stanem sprzed zmian | menu pod nazwą, po zmianie | `git-compare` |
+| Zadanie dla studentów | menu pod nazwą belki | własny `zadanie`: dwie kartki, na wierzchniej belka |
+| Drukuj kartki i klucz, Skopiuj link, Pobierz plik, Zapisz zadanie | Zadanie dla studentów, lewy pasek | `printer`, `link`, `file-down`, `save` |
+| Zostaw liczbę stałą, Tak samo jak inna | okienko klikniętej liczby | `lock`, `equal` |
 | Dokładność programu, Eksperyment: AI kontra program | menu pod nazwą, „O programie” | `target`, `flask-conical` |
 | 3D, Wykresy, Próba, Obliczenia | góra, środek | `box`, własne `wykresy` i `proba`, `calculator` |
 | Powrót ze strony z menu | lewy, początek paska | `arrow-left` |
@@ -238,6 +241,11 @@ Obciążenie ma kierunek: w dół, w bok, wzdłuż belki albo pod kątem. Na bry
 `Ile jeszcze uniesie`: jedno pytanie (kto albo co, i gdzie) i jedna liczba z kilogramami, pod nią pręt, który decyduje. Obok bryły pytanie stoi nad odpowiedzią, więc nie skacze, gdy zdań pod liczbą przybywa. „Belka już stoi” odsłania dane, przy których wolno odpowiedzieć „Nie wiem”; wynik ma wtedy wariant prawdopodobny i ostrożny.
 `Pręty na budowę`: rysunek z wyciągniętymi prętami i wykaz stali, wskazywane w obie strony, DXF i druk w skali.
 
+`Zadanie dla studentów` (katalog `zadania/`): jedna strona dla dwóch osób.
+Wykładowca klika liczbę przy belce i od razu ma ją zmienną, w proponowanym zakresie. Okienko pozwala poprawić od, do i co. Największe zdanie mówi, ile różnych belek z tego wyjdzie, a pod belką stoją trzy przykłady. Trzy części, `Dane`, `Pytania` i `Klucz`, to wiersze lewego paska, takie jak dane belki. Pod nimi jest jeden ciemny przycisk: druk.
+Student dostaje link albo plik i wpisuje numer z listy. Widzi belkę, dane i puste pola. Wyniku program sam nie pokazuje: mówi o nim dopiero przycisk „Pokaż w programie, z wynikami”. Największe zdanie wskazuje pierwszą pomyłkę. Zła odpowiedź ma znak i pogrubienie, bez czerwieni, bo czerwony znaczy przekroczenie.
+Na telefonie belka stoi przed polami na wyniki, a to, co się rozdaje, na końcu.
+
 Zakres obliczeń, czyli czego program nie sprawdza, stoi tylko w drukowanej notce, przy założeniach. Na żadnym ekranie.
 
 ### Gdzie wpiąć nowe rzeczy
@@ -257,6 +265,7 @@ Zakres obliczeń, czyli czego program nie sprawdza, stoi tylko w drukowanej notc
 | Kierunek obciążenia | `dane/Kierunek.tsx` i `stan/kierunki.ts`. Siła podłużna to nie rodzaj obciążenia, tylko kierunek „wzdłuż” siły albo obciążenia rozłożonego |
 | Obciążenie ze stropu | `strop/`: warstwy i użytkowanie zamieniają się w zwykłe obciążenia belki, a na liście są jednym wierszem |
 | Obliczenie dłuższe niż klatka | Wątek: pęknięcie w `stan/liczydlo.ts`, reszta w `uniesie/usePraca.ts`. Ekran pokazuje poprzedni wynik, aż przyjdzie nowy |
+| Rama, słup albo stopa w zadaniu | Wpis w `ELEMENTY` w `pakiety/zadania`, opis w [ZADANIA.md](ZADANIA.md), a na ekranie jej rysunek i fakty na kartkę obok `zadania/Rysunek.tsx` i `zadania/karta.ts` |
 | Cięgna | Element w grupie Zbrojenie, widoczny dopiero po dodaniu |
 
 ## Podział plików w `aplikacja/web/src`
@@ -274,6 +283,7 @@ Zakres obliczeń, czyli czego program nie sprawdza, stoi tylko w drukowanej notc
 | `przyklady/`, `porownanie/` | galeria gotowych belek, porównanie kilku przekrojów |
 | `uniesie/`, `prety/` | ile jeszcze uniesie belka, pręty na budowę i propozycje zmian |
 | `pozar/` | przekrój w pożarze: mapa temperatury, suwak minut, spadek nośności |
+| `zadania/` | zadanie dla studentów: układanie, klucz, kartki do druku i sprawdzanie liczb |
 | `proba/`, `algorytm/`, `sprawdzenie/`, `notka/` | pozostałe widoki |
 
 Każdy moduł wystawia jeden komponent z `index.tsx` i ma własny plik `*.module.css`. Moduły nie importują się nawzajem, rozmawiają przez `stan/`. Składa je `powloka/`.

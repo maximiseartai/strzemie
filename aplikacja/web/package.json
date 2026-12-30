@@ -16,6 +16,7 @@
     "@react-three/fiber": "^9.8.2",
     "@strzemie/silnik": "*",
     "@strzemie/uproszczony": "*",
+    "@strzemie/zadania": "*",
     "d3-scale": "^4.0.3",
     "d3-shape": "^3.2.1",
     "katex": "^0.19.5",

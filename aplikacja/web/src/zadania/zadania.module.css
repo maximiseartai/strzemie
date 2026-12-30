@@ -1,0 +1,463 @@
+.kolumna {
+  display: grid;
+  gap: var(--o-3);
+  padding: 0 var(--brzeg);
+}
+.zdanie {
+  font-size: var(--t-3);
+  line-height: 1.15;
+  letter-spacing: -0.015em;
+}
+/* Miejsce na dwa wiersze jest zawsze, więc części zadania nie jeżdżą, gdy zdanie się skraca. */
+.odpowiedz {
+  display: grid;
+  align-content: start;
+  gap: var(--o-2);
+  min-height: 4rem;
+}
+.dopisek {
+  color: var(--tekst-2);
+}
+.arkusz {
+  display: grid;
+  grid-template-columns: minmax(0, 68rem);
+  align-content: start;
+  gap: var(--o-5);
+  height: 100%;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: var(--o-3) var(--brzeg) var(--o-5);
+  scrollbar-width: thin;
+}
+.arkusz section {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--o-3);
+}
+
+/* ---- Trzy części zadania. Wiersz ze znakiem prowadzi do danych, tak jak przy belce. ---- */
+
+.czesci {
+  display: grid;
+  margin: 0 calc(-1 * var(--o-2));
+}
+.czesci > button,
+.wierszZadania {
+  display: flex;
+  align-items: center;
+  gap: var(--o-2);
+  width: 100%;
+  min-height: var(--wiersz);
+  padding: 0 var(--o-2);
+  border: 0;
+  border-radius: var(--r);
+  background: transparent;
+  text-align: left;
+  transition: background-color 120ms ease;
+}
+.czesci > button > svg:first-child,
+.wierszZadania > svg {
+  flex-shrink: 0;
+  width: var(--znak);
+  height: var(--znak);
+  color: var(--tekst-2);
+}
+.czesci > button > svg:last-child {
+  flex-shrink: 0;
+  color: var(--tekst-2);
+}
+.czesci > button[aria-current] {
+  background: color-mix(in oklab, var(--tekst) 15%, var(--tlo));
+}
+.stanCzesci {
+  flex: 1;
+  color: var(--tekst-2);
+  font-family: var(--kroj-waski);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+.czesci > button[aria-current] .stanCzesci {
+  color: inherit;
+}
+
+.uwaga {
+  display: grid;
+  gap: var(--o-2);
+}
+.uwaga > p {
+  display: flex;
+  align-items: start;
+  gap: var(--o-2);
+  line-height: 1.25;
+}
+.uwaga svg {
+  flex-shrink: 0;
+}
+
+/* ---- Belka z klikanymi liczbami ---- */
+
+.liczbaNaBelce {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--o-2);
+  border-radius: var(--r);
+  background: var(--tlo);
+}
+.liczbaNaBelce > span {
+  color: var(--tekst-2);
+  font-size: var(--t-1);
+}
+.liczbowy {
+  font-family: var(--kroj-waski);
+  font-variant-numeric: tabular-nums;
+}
+.obokBelki {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--o-2) var(--o-4);
+  margin: 0;
+}
+.obokBelki > div {
+  display: flex;
+  align-items: center;
+  gap: var(--o-2);
+}
+.obokBelki dt {
+  color: var(--tekst-2);
+}
+.obokBelki dd {
+  margin: 0;
+}
+
+.okienko {
+  display: grid;
+  gap: var(--o-3);
+  width: min(17rem, calc(100vw - 2 * var(--o-2)));
+  padding: var(--o-3);
+}
+.tytulOkienka {
+  line-height: 1.25;
+}
+.zakres {
+  display: grid;
+  gap: var(--o-1);
+}
+.zakres > p {
+  line-height: 1.25;
+}
+.wartosci {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.wartosci label,
+.wielkosc {
+  display: flex;
+  align-items: center;
+  gap: var(--o-2);
+  min-height: var(--cel);
+  line-height: 1.25;
+  cursor: pointer;
+}
+.arkusz input[type='checkbox'],
+.okienko input[type='checkbox'] {
+  flex-shrink: 0;
+  width: 1rem;
+  height: 1rem;
+  margin: 0;
+  accent-color: var(--tekst);
+}
+
+/* ---- Przykłady ---- */
+
+.naglowekCzesci {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.przyklady {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(17rem, 100%), 1fr));
+  gap: var(--o-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.przyklady h3 {
+  color: var(--tekst-2);
+  font-size: var(--t-1);
+  font-weight: 400;
+}
+.obokPrzykladu {
+  font-family: var(--kroj-waski);
+  font-size: var(--t-1);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---- Pytania i typowe błędy ---- */
+
+.grupaPytan {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.grupaPytan > legend {
+  padding: 0 0 var(--o-1);
+  font-weight: 600;
+}
+.pytanie {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0 var(--o-3);
+  min-height: var(--wiersz);
+  border-top: 1px solid color-mix(in oklab, var(--tekst) 15%, var(--tlo));
+}
+.wielkosc > b {
+  flex-shrink: 0;
+  min-width: 3.5rem;
+}
+.pytanie:not([data-wybrane]) .wielkosc {
+  color: var(--tekst-2);
+}
+.ustawieniaPytania {
+  display: grid;
+  grid-template-columns: 6rem 6rem 12rem;
+  align-items: center;
+  gap: var(--o-2);
+}
+.ustawieniaPytania > div {
+  width: auto;
+}
+/* Obok siebie kolumny mają nagłówek, a pod sobą każde pole ma własny podpis. */
+.ustawieniaPytania > span {
+  display: none;
+}
+.naglowekPytan,
+.ustawieniaPytania > span {
+  color: var(--tekst-2);
+  font-size: var(--t-1);
+}
+.naglowekPytan {
+  display: grid;
+  grid-template-columns: 6rem 6rem 12rem;
+  justify-content: end;
+  gap: var(--o-2);
+  margin-top: calc(-1 * var(--o-4));
+  padding-bottom: var(--o-1);
+  text-align: right;
+}
+.ustawieniaPytania > button {
+  justify-self: end;
+}
+.lista {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.lista > li {
+  display: flex;
+  align-items: center;
+  border-top: 1px solid color-mix(in oklab, var(--tekst) 15%, var(--tlo));
+}
+.lista > .blad {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 0 var(--o-3);
+  min-height: var(--wiersz);
+  padding: var(--o-1) 0;
+}
+.wierszZadania > span:nth-of-type(1) {
+  flex: 1;
+}
+.wierszZapisu {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--pole);
+  align-items: center;
+  gap: var(--o-2);
+  line-height: 1.25;
+}
+.zapis > .wierszZapisu,
+.nowyBlad {
+  max-width: 28rem;
+}
+.nowyBlad {
+  display: grid;
+  gap: var(--o-2);
+}
+.liczba {
+  width: 100%;
+}
+.tekstowe {
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  font-family: var(--kroj);
+}
+
+/* ---- Klucz ---- */
+
+.numery {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: var(--o-3);
+}
+.numery > label {
+  display: grid;
+  gap: var(--o-1);
+  width: 7rem;
+}
+.numery > label > span {
+  color: var(--tekst-2);
+}
+.tabelaPrzewijana {
+  overflow-x: auto;
+}
+.klucz {
+  width: 100%;
+  border-collapse: collapse;
+}
+.klucz :is(th, td) {
+  padding: var(--o-1) 0 var(--o-1) var(--o-3);
+  font-weight: 400;
+  text-align: right;
+  white-space: nowrap;
+}
+.klucz :is(th, td):first-child {
+  padding-left: 0;
+  text-align: left;
+}
+.klucz tbody th {
+  font-weight: 600;
+}
+.klucz thead span {
+  color: var(--tekst-2);
+}
+.klucz thead > tr > * {
+  font-size: var(--t-1);
+}
+.klucz tbody tr {
+  border-top: 1px solid color-mix(in oklab, var(--tekst) 15%, var(--tlo));
+}
+/* Dane kończą się, a wyniki zaczynają: jedna wyraźna linia. */
+.klucz td:not([data-wynik]) + [data-wynik],
+.klucz th:not([data-wynik]) + [data-wynik] {
+  border-left: 1px solid color-mix(in oklab, var(--tekst) 50%, var(--tlo));
+}
+.klucz td:has(+ [data-wynik]):not([data-wynik]),
+.klucz th:has(+ [data-wynik]):not([data-wynik]) {
+  padding-right: var(--o-3);
+}
+.klucz .przyciskiWiersza {
+  padding-block: 0;
+}
+
+/* ---- Student ---- */
+
+.odpowiedzi {
+  display: grid;
+  gap: var(--o-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.opisWielkosci {
+  color: var(--tekst-2);
+  font-size: var(--t-1);
+  line-height: 1.25rem;
+}
+/* Miejsce na jedno zdanie jest zawsze, więc pola niżej nie uciekają spod kursora. */
+.ocena {
+  display: flex;
+  align-items: start;
+  gap: var(--o-1);
+  min-height: 1.25rem;
+  font-size: var(--t-1);
+  line-height: 1.25rem;
+}
+.ocena svg {
+  flex-shrink: 0;
+  height: 1.25rem;
+}
+.ocena[data-zla] {
+  font-weight: 600;
+}
+.fakty {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  margin: 0;
+}
+.fakty > div {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  column-gap: var(--o-3);
+  padding: var(--o-1) 0;
+  border-top: 1px solid color-mix(in oklab, var(--tekst) 15%, var(--tlo));
+}
+.fakty dt {
+  color: var(--tekst-2);
+}
+.fakty dd {
+  margin: 0;
+}
+.fakty > [data-wlasne] dd {
+  font-weight: 600;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .czesci > button:hover:not([aria-current]),
+  .wierszZadania:hover {
+    background: color-mix(in oklab, var(--tekst) 5%, var(--tlo));
+  }
+}
+
+@media (max-width: 61.99em) {
+  .pytanie[data-wybrane] {
+    grid-template-columns: minmax(0, 1fr);
+    padding-bottom: var(--o-2);
+  }
+  .naglowekPytan {
+    display: none;
+  }
+  .ustawieniaPytania {
+    grid-template-columns: 6rem 6rem minmax(0, 1fr);
+    grid-template-rows: auto auto;
+    grid-auto-flow: column;
+    gap: 0 var(--o-2);
+  }
+  .ustawieniaPytania > span {
+    display: block;
+  }
+  .ustawieniaPytania > button,
+  .ustawieniaPytania > span:last-of-type {
+    justify-self: end;
+  }
+  .lista > .blad {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 47.99em) {
+  .arkusz {
+    gap: var(--o-4);
+    height: auto;
+    overflow: visible;
+  }
+  .odpowiedz {
+    min-height: 0;
+  }
+}
+@media (max-width: 24em) {
+  .ustawieniaPytania {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: none;
+    grid-auto-flow: row;
+  }
+  .ustawieniaPytania > button,
+  .ustawieniaPytania > span:last-of-type {
+    justify-self: start;
+  }
+}

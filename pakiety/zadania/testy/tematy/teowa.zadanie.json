@@ -1,0 +1,305 @@
+{
+  "format": "strzemie-zadanie",
+  "wersja": 1,
+  "tytul": "Belka teowa: zginanie, ścinanie, rysa i ugięcie",
+  "element": "belka",
+  "wzor": {
+    "wersja": 1,
+    "nazwa": "Belka teowa",
+    "belka": {
+      "dlugosc": 6,
+      "podpory": [
+        {
+          "id": "A",
+          "x": 0,
+          "wiezy": {
+            "pion": "zablokowany",
+            "wzdluz": "zablokowany",
+            "obrot": "wolny"
+          },
+          "blokujeSkrecanie": true,
+          "szerokosc": 250,
+          "osiadanie": 0
+        },
+        {
+          "id": "B",
+          "x": 6,
+          "wiezy": {
+            "pion": "zablokowany",
+            "wzdluz": "wolny",
+            "obrot": "wolny"
+          },
+          "blokujeSkrecanie": true,
+          "szerokosc": 250,
+          "osiadanie": 0
+        }
+      ]
+    },
+    "przekroj": {
+      "ksztalt": "teowy",
+      "bw": 250,
+      "h": 500,
+      "bf": 900,
+      "hf": 100,
+      "polka": "gora"
+    },
+    "materialy": {
+      "beton": "C30/37",
+      "stalPodluzna": "B500SP",
+      "stalStrzemion": "B500SP",
+      "kruszywo": 16,
+      "ciezar": 25
+    },
+    "srodowisko": {
+      "ekspozycja": "XC1",
+      "wilgotnosc": 50,
+      "wiekObciazenia": 28
+    },
+    "zbrojenie": {
+      "otulina": 25,
+      "prety": [
+        {
+          "id": "d",
+          "polozenie": "dol",
+          "warstwa": 1,
+          "liczba": 4,
+          "srednica": 20,
+          "odX": 0,
+          "doX": 6
+        },
+        {
+          "id": "g",
+          "polozenie": "gora",
+          "warstwa": 1,
+          "liczba": 4,
+          "srednica": 20,
+          "odX": 0,
+          "doX": 6
+        }
+      ],
+      "strzemiona": [
+        {
+          "id": "s",
+          "odX": 0,
+          "doX": 6,
+          "srednica": 8,
+          "ramiona": 2,
+          "rozstaw": 150
+        }
+      ],
+      "polki": null
+    },
+    "ciezarWlasny": true,
+    "obciazenia": [
+      {
+        "id": "g",
+        "nazwa": "Stałe",
+        "dzialanie": "G",
+        "rodzaj": "liniowe",
+        "x1": 0,
+        "x2": 6,
+        "q1": 14,
+        "q2": 14,
+        "mimosrod": 0
+      },
+      {
+        "id": "q",
+        "nazwa": "Użytkowe",
+        "dzialanie": "A",
+        "rodzaj": "liniowe",
+        "x1": 0,
+        "x2": 6,
+        "q1": 10,
+        "q2": 10,
+        "mimosrod": 0
+      },
+      {
+        "id": "P",
+        "nazwa": "Ściana",
+        "dzialanie": "G",
+        "rodzaj": "sila",
+        "x": 2,
+        "P": 25,
+        "mimosrod": 0
+      }
+    ],
+    "parametry": {
+      "gammaC": 1.4,
+      "gammaS": 1.15,
+      "alfaCC": 1,
+      "alfaCT": 1,
+      "cotThetaMin": 1,
+      "cotThetaMax": 2,
+      "cotTheta": null,
+      "kombinacja": "6.10ab",
+      "gammaGsup": 1.35,
+      "gammaGinf": 1,
+      "gammaQ": 1.5,
+      "ksi": 0.85,
+      "szachownica": true,
+      "wMax": 0.3,
+      "ugiecieGraniczne": 250
+    }
+  },
+  "parametry": {
+    "L": {
+      "nazwa": "Rozpiętość AB",
+      "jednostka": "m",
+      "od": 5,
+      "do": 7,
+      "co": 0.25
+    },
+    "g": {
+      "nazwa": "Stałe",
+      "jednostka": "kN/m",
+      "od": 10,
+      "do": 18,
+      "co": 2
+    },
+    "q": {
+      "nazwa": "Użytkowe",
+      "jednostka": "kN/m",
+      "od": 6,
+      "do": 14,
+      "co": 2
+    },
+    "h": {
+      "nazwa": "Wysokość",
+      "jednostka": "mm",
+      "od": 450,
+      "do": 600,
+      "co": 50
+    },
+    "beton": {
+      "nazwa": "Beton",
+      "z": [
+        "C25/30",
+        "C30/37",
+        "C35/45"
+      ]
+    }
+  },
+  "dane": {
+    "belka.dlugosc": "=L",
+    "belka.podpory.1.x": "=L",
+    "obciazenia.0.x2": "=L",
+    "obciazenia.1.x2": "=L",
+    "zbrojenie.prety.0.doX": "=L",
+    "zbrojenie.prety.1.doX": "=L",
+    "zbrojenie.strzemiona.0.doX": "=L",
+    "obciazenia.0.q1": "=g",
+    "obciazenia.0.q2": "=g",
+    "obciazenia.1.q1": "=q",
+    "obciazenia.1.q2": "=q",
+    "przekroj.h": "=h",
+    "materialy.beton": "=beton"
+  },
+  "dopuszczalne": {},
+  "typoweBledy": [
+    {
+      "nazwa": "pominięty ciężar własny",
+      "zmiana": {
+        "ciezarWlasny": false
+      }
+    },
+    {
+      "nazwa": "obciążenia bez współczynników",
+      "zmiana": {
+        "parametry.gammaGsup": 1,
+        "parametry.gammaGinf": 1,
+        "parametry.gammaQ": 1,
+        "parametry.ksi": 1
+      }
+    },
+    {
+      "nazwa": "γ_C = 1,5 zamiast 1,4",
+      "zmiana": {
+        "parametry.gammaC": 1.5
+      }
+    },
+    {
+      "nazwa": "kombinacja 6.10 zamiast 6.10a i 6.10b",
+      "zmiana": {
+        "parametry.kombinacja": "6.10"
+      }
+    },
+    {
+      "nazwa": "współczynniki stałego i zmiennego zamienione",
+      "zmiana": {
+        "parametry.gammaGsup": 1.5,
+        "parametry.gammaQ": 1.35
+      }
+    },
+    {
+      "nazwa": "f_ck zamiast f_cd",
+      "zmiana": {
+        "parametry.gammaC": 1,
+        "parametry.alfaCC": 1
+      }
+    },
+    {
+      "nazwa": "f_yk zamiast f_yd",
+      "zmiana": {
+        "parametry.gammaS": 1
+      }
+    },
+    {
+      "nazwa": "Ściana: odległość od drugiego końca belki",
+      "zmiana": {
+        "obciazenia.2.x": "=(L)-2"
+      }
+    }
+  ],
+  "zapis": {
+    "poprzeczna": "V",
+    "cyfry": 4
+  },
+  "ziarno": 1202,
+  "pytania": [
+    {
+      "wielkosc": "M_Ed",
+      "tolerancja": 0.02,
+      "punkty": 1
+    },
+    {
+      "wielkosc": "V_Ed",
+      "tolerancja": 0.02,
+      "punkty": 1
+    },
+    {
+      "wielkosc": "d",
+      "tolerancja": 0.01,
+      "punkty": 1
+    },
+    {
+      "wielkosc": "mi",
+      "tolerancja": 0.03,
+      "punkty": 1
+    },
+    {
+      "wielkosc": "ksi",
+      "tolerancja": 0.03,
+      "punkty": 1
+    },
+    {
+      "wielkosc": "dzeta",
+      "tolerancja": 0.01,
+      "punkty": 1
+    },
+    {
+      "wielkosc": "A_s1",
+      "tolerancja": 0.03,
+      "punkty": 1
+    },
+    {
+      "wielkosc": "w_k",
+      "tolerancja": 0.05,
+      "punkty": 1
+    },
+    {
+      "wielkosc": "u",
+      "tolerancja": 0.05,
+      "punkty": 1
+    }
+  ]
+}

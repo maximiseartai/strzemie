@@ -1,0 +1,25 @@
+.rysunek {
+  position: relative;
+}
+.miejsce {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  white-space: nowrap;
+}
+.podpis {
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--o-1);
+  padding: 0 var(--o-1);
+  background: var(--tlo);
+  font-family: var(--kroj-waski);
+  font-size: var(--t-1);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.25;
+}
+.podpis b {
+  font-weight: 600;
+}
+.nazwa {
+  color: var(--tekst-2);
+}
