@@ -1,0 +1,64 @@
+/* Nic na tym rysunku nie da się chwycić, dlatego nie ma w nim koloru chwytu. */
+.schemat {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  font-family: var(--kroj-waski);
+  font-size: var(--t-xs);
+  font-variant-numeric: tabular-nums;
+}
+.schemat path {
+  fill: none;
+  stroke-linejoin: round;
+}
+.belka {
+  fill: var(--panel);
+  stroke: var(--tekst-2);
+}
+.schemat .pasmo {
+  fill: var(--panel);
+  stroke: var(--tekst-2);
+  stroke-width: 0.75;
+}
+.znaki {
+  stroke: var(--tekst-2);
+  stroke-width: 0.75;
+}
+.sila {
+  stroke: var(--tekst);
+  stroke-width: 1.75;
+  stroke-linecap: round;
+}
+.schemat .podpora {
+  fill: var(--pole);
+  stroke: var(--tekst);
+  stroke-width: 1.25;
+}
+.sciana {
+  stroke: var(--tekst);
+  stroke-width: 2;
+}
+.strzemiona {
+  stroke: var(--tekst-2);
+  stroke-width: 0.5;
+}
+.prety {
+  stroke: var(--tekst);
+  stroke-width: 1.5;
+}
+.wymiar {
+  stroke: var(--tekst-2);
+  stroke-width: 0.75;
+}
+.podpis,
+.litera {
+  fill: var(--tekst);
+  stroke: var(--pole);
+  stroke-width: 5px;
+  stroke-linejoin: round;
+  paint-order: stroke;
+  text-anchor: middle;
+}
+.litera {
+  font-weight: 650;
+}

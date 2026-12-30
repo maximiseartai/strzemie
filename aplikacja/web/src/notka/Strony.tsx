@@ -1,0 +1,86 @@
+/** Kartki A4. Treść jest najpierw ułożona w ukryciu i zmierzona, potem każda kartka pokazuje swój fragment. */
+import { Children, createContext, use, useCallback, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
+import { rozlozNaStrony, type Fragment } from './strony.ts';
+import css from './notka.module.css';
+
+export interface Sekcja {
+  klucz: string;
+  tytul: string | null;
+  odNowejStrony?: boolean;
+  /** Element, który swoją treść oddaje przez `Kawalki`. */
+  tresc: ReactNode;
+}
+
+const Widoczne = createContext<Pick<Fragment, 'od' | 'do'> | null>(null);
+
+/** Każde dziecko to część, której nie wolno przełamać. Na kartce widać tylko te, które na nią przypadły. */
+export function Kawalki({ children }: { children: ReactNode }) {
+  const zakres = use(Widoczne);
+  const wszystkie = Children.toArray(children);
+  return (zakres ? wszystkie.slice(zakres.od, zakres.do) : wszystkie).map((c, i) => (
+    <div key={(zakres?.od ?? 0) + i} className={css.kawalek} data-kawalek="">{c}</div>
+  ));
+}
+
+export function usePodzial(sekcje: readonly Sekcja[]): { miara: RefObject<HTMLDivElement | null>; strony: Fragment[][] } {
+  const miara = useRef<HTMLDivElement>(null);
+  const [strony, ustaw] = useState<Fragment[][]>([]);
+  const zmierz = useCallback(() => {
+    const el = miara.current;
+    // W druku ukrytego układu nie ma. Pomiar w tej chwili dałby same zera i zepsuł gotowy podział.
+    if (!el || el.clientHeight === 0) return;
+    const wysokosc = (e: Element | null) => e?.getBoundingClientRect().height ?? 0;
+    const nowe = rozlozNaStrony(sekcje.map((s, i) => {
+      const sekcja = el.children[i]!;
+      return {
+        klucz: s.klucz,
+        tytul: wysokosc(sekcja.querySelector(':scope > h2')),
+        kawalki: [...sekcja.querySelectorAll(':scope > [data-kawalek]')].map(wysokosc),
+        odNowejStrony: s.odNowejStrony ?? false,
+      };
+    }), wysokosc(el));
+    ustaw((stare) => (JSON.stringify(stare) === JSON.stringify(nowe) ? stare : nowe));
+  }, [sekcje]);
+  useLayoutEffect(() => {
+    zmierz();
+    // Kroje wzorów wczytują się dopiero przy pierwszym użyciu i zmieniają wysokość tekstu.
+    document.fonts.addEventListener('loadingdone', zmierz);
+    return () => document.fonts.removeEventListener('loadingdone', zmierz);
+  }, [zmierz]);
+  return { miara, strony };
+}
+
+export function Miara({ ref, sekcje }: { ref: RefObject<HTMLDivElement | null>; sekcje: readonly Sekcja[] }) {
+  return (
+    <div ref={ref} className={css.miara} aria-hidden inert>
+      {sekcje.map((s) => (
+        <section key={s.klucz}>
+          {s.tytul === null ? null : <h2 className={css.tytulSekcji}>{s.tytul}</h2>}
+          {s.tresc}
+        </section>
+      ))}
+    </div>
+  );
+}
+
+export function Strony({ sekcje, strony, projekt, data }: { sekcje: readonly Sekcja[]; strony: readonly Fragment[][]; projekt: string; data: string }) {
+  const wgKlucza = new Map(sekcje.map((s) => [s.klucz, s]));
+  return strony.map((fragmenty, nr) => (
+    // Kartki nie mają własnej tożsamości poza kolejnością.
+    <article key={nr} className={css.strona} aria-label={`Strona ${nr + 1} z ${strony.length}`}>
+      <header className={css.naglowekStrony}><span>{projekt}</span><time>{data}</time></header>
+      <div className={css.tresc}>
+        {fragmenty.map(({ klucz, od, do: doo }) => {
+          const s = wgKlucza.get(klucz);
+          return s ? (
+            <section key={klucz}>
+              {s.tytul === null ? null : <h2 className={css.tytulSekcji}>{s.tytul}{od > 0 ? <span>, ciąg dalszy</span> : null}</h2>}
+              <Widoczne value={{ od, do: doo }}>{s.tresc}</Widoczne>
+            </section>
+          ) : null;
+        })}
+      </div>
+      <footer className={css.stopkaStrony}><span>Strzemię, obliczenia według PN-EN 1992-1-1:2008 z załącznikiem krajowym PL</span><span>Strona {nr + 1} z {strony.length}</span></footer>
+    </article>
+  ));
+}

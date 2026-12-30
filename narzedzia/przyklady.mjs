@@ -8,6 +8,15 @@ import { zProjekt } from '../pakiety/silnik/src/schemat.ts';
 const zrodlo = JSON.parse(readFileSync('research/dane/belki-przykladowe.json', 'utf8')).przyklady;
 const m = (mm) => Math.round(mm) / 1000;
 
+// Uwagi w danych badawczych są dla autorów. Użytkownik dostaje tylko to, co zmienia jego decyzję.
+const UWAGI = {
+  B2: ['Nad otworem nie może być innych otworów ani sił skupionych.'],
+  B3: ['Gdy płyta balkonu przechodzi w strop, skręcanie belki jest dużo mniejsze.'],
+  B5: ['Szerokość współpracującą płyty przyjęto jak dla przęsła środkowego, czyli mniejszą.'],
+  B6: ['Naciski kół są założone. Wpisz wartości z karty suwnicy.', 'Program nie liczy sił poziomych kół ani zmęczenia.'],
+  B8: ['Wytrzymałość betonu i stali istniejącej belki trzeba potwierdzić badaniem.', 'W starych belkach część prętów bywa odgięta przy podporach. Program tego nie liczy.'],
+};
+
 const przyklady = zrodlo.map((b) => {
   const L = m(b.dlugosc_mm);
   const podstawa = nowyProjekt();
@@ -47,7 +56,7 @@ const przyklady = zrodlo.map((b) => {
     plyta.q1 = plyta.q2 = Math.round((plyta.q1 - nadmiar) * 1000) / 1000;
   }
   if (b.przypadki_obciazen.some((p) => p.gamma_Q)) projekt.parametry.gammaQ = Math.max(...b.przypadki_obciazen.map((p) => p.gamma_Q ?? 0));
-  return { id: b.id, opis: b.opis, pokazuje: b.pokazuje, uwagi: b.uwagi ?? [], projekt: zProjekt.parse(projekt) };
+  return { id: b.id, opis: b.opis, pokazuje: b.pokazuje, uwagi: UWAGI[b.id] ?? [], projekt: zProjekt.parse(projekt) };
 });
 
 function obciazeniaPrzypadku(p) {
