@@ -3,8 +3,8 @@
  *   --chwyt      rzeczy, które można chwycić lub które są zaznaczone. Nic innego nie jest różowe.
  *   --seria-*    M, V, T, ugięcie. Kolor należy do wielkości, nie do kolejności na wykresie.
  *   --stan-*     spełnione, blisko granicy, przekroczone. Zawsze z ikoną i słowem.
- * Zestaw serii z chwytem przechodzi walidator dataviz na wszystkich parach w obu trybach
- * (najgorsza para przy daltonizmie: jasny 12,2, ciemny 8,7).
+ * Zestaw serii z chwytem przechodzi walidator dataviz na wszystkich parach
+ * (najgorsza para przy daltonizmie 12,2).
  */
 :root {
   color-scheme: light;
@@ -39,52 +39,12 @@
   --stan-blisko-tlo: #faecd2;
   --stan-zle-tlo: #fae1df;
 
-  /* Rozciąganie i ściskanie na mapach naprężeń. */
-  --rozciaganie: #c2392f;
-  --sciskanie: #2467b8;
+  /* Rozciąganie i ściskanie na mapach naprężeń. Czerwony jest zajęty przez przekroczenie. */
+  --rozciaganie: #c2570c;
+  --sciskanie: #2166ac;
 
   --cien-1: 0 1px 2px rgb(27 32 34 / 0.08);
   --cien-2: 0 2px 6px rgb(27 32 34 / 0.1), 0 12px 32px rgb(27 32 34 / 0.14);
-}
-
-:root[data-motyw='ciemny'] {
-  color-scheme: dark;
-
-  --tlo: #131718;
-  --panel: #1d2123;
-  --panel-2: #252a2d;
-  --pole: #14181a;
-  --scena-gora: #2b3134;
-  --scena-dol: #1a1f21;
-  --linia: #343b3e;
-  --linia-mocna: #59646a;
-  --siatka: #2b3134;
-
-  --tekst: #e8ecec;
-  --tekst-2: #a3aeb1;
-  --tekst-na-chwycie: #ffffff;
-
-  --chwyt: #e0287f;
-  --chwyt-mocny: #ff74b3;
-  --chwyt-tlo: #46182f;
-
-  --seria-m: #5d92f6;
-  --seria-v: #e38305;
-  --seria-t: #7f55d4;
-  --seria-f: #35b4a7;
-
-  --stan-ok: #54c46a;
-  --stan-blisko: #f0b43c;
-  --stan-zle: #ff7b72;
-  --stan-ok-tlo: #17301d;
-  --stan-blisko-tlo: #38290d;
-  --stan-zle-tlo: #3f1b1a;
-
-  --rozciaganie: #f0766a;
-  --sciskanie: #6aa5ee;
-
-  --cien-1: 0 1px 2px rgb(0 0 0 / 0.3);
-  --cien-2: 0 2px 6px rgb(0 0 0 / 0.3), 0 12px 32px rgb(0 0 0 / 0.45);
 }
 
 :root {

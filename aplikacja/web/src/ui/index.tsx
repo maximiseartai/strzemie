@@ -1,0 +1,160 @@
+/** Małe komponenty wspólne dla wszystkich widoków. Zachowanie i dostępność daje Base UI. */
+import { useId, type ComponentProps, type ReactElement, type ReactNode } from 'react';
+import { Button } from '@base-ui/react/button';
+import { NumberField } from '@base-ui/react/number-field';
+import { Select } from '@base-ui/react/select';
+import { Toggle } from '@base-ui/react/toggle';
+import { ToggleGroup } from '@base-ui/react/toggle-group';
+import { Tooltip } from '@base-ui/react/tooltip';
+import { Check, ChevronsUpDown } from 'lucide-react';
+import css from './ui.module.css';
+
+interface PropsPrzycisku extends Omit<ComponentProps<typeof Button>, 'className'> {
+  wariant?: 'zwykly' | 'glowny' | 'cichy';
+  /** Przycisk z samą ikoną. Wymaga nazwy dla czytnika i pokazuje ją w dymku. */
+  ikona?: string;
+}
+
+export function Przycisk({ wariant = 'zwykly', ikona, ...reszta }: PropsPrzycisku) {
+  const przycisk = (
+    <Button
+      {...reszta}
+      className={css.przycisk}
+      data-wariant={wariant}
+      {...(ikona ? { 'data-ikona': '', 'aria-label': ikona } : {})}
+    />
+  );
+  return ikona ? <Dymek tresc={ikona}>{przycisk}</Dymek> : przycisk;
+}
+
+/** Podpowiedź przy najechaniu i fokusie. Kolejne dymki obok pojawiają się natychmiast. */
+export function Dymek({ tresc, children }: { tresc: ReactNode; children: ReactElement }) {
+  return (
+    <Tooltip.Root>
+      <Tooltip.Trigger render={children} />
+      <Tooltip.Portal>
+        <Tooltip.Positioner sideOffset={6} className={css.warstwa}>
+          <Tooltip.Popup className={css.dymek}>{tresc}</Tooltip.Popup>
+        </Tooltip.Positioner>
+      </Tooltip.Portal>
+    </Tooltip.Root>
+  );
+}
+
+export const DostawcaDymkow = Tooltip.Provider;
+
+interface PropsSegmentow<T extends string> {
+  nazwa: string;
+  wartosc: T;
+  opcje: readonly { wartosc: T; etykieta: ReactNode }[];
+  onZmiana: (wartosc: T) => void;
+}
+
+export function Segmenty<T extends string>({ nazwa, wartosc, opcje, onZmiana }: PropsSegmentow<T>) {
+  return (
+    <ToggleGroup
+      aria-label={nazwa}
+      className={css.segmenty}
+      value={[wartosc]}
+      onValueChange={(wybrane) => {
+        // Ponowne kliknięcie wybranego segmentu nie może zostawić grupy bez wyboru.
+        const [nowa] = wybrane as T[];
+        if (nowa !== undefined) onZmiana(nowa);
+      }}
+    >
+      {opcje.map((o) => (
+        <Toggle key={o.wartosc} value={o.wartosc} className={css.segment}>
+          {o.etykieta}
+        </Toggle>
+      ))}
+    </ToggleGroup>
+  );
+}
+
+interface PropsPola {
+  etykieta: ReactNode;
+  jednostka: string;
+  wartosc: number;
+  onZmiana: (wartosc: number) => void;
+  /** Koniec przeciągania lub edycji. Tu zamykamy krok cofania. */
+  onKoniec?: () => void;
+  krok: number;
+  krokMaly?: number;
+  krokDuzy?: number;
+  min?: number;
+  max?: number;
+  miejsca: number;
+  blad?: string | undefined;
+}
+
+/** Pole liczbowe. Przyjmuje przecinek i kropkę, etykietę można przeciągać w poziomie. */
+export function PoleLiczbowe({
+  etykieta, jednostka, wartosc, onZmiana, onKoniec, krok, krokMaly = krok / 10, krokDuzy = krok * 10, min, max, miejsca, blad,
+}: PropsPola) {
+  const idBledu = useId();
+  return (
+    <NumberField.Root
+      className={css.pole}
+      value={wartosc}
+      onValueChange={(v) => v !== null && onZmiana(v)}
+      onValueCommitted={() => onKoniec?.()}
+      step={krok}
+      smallStep={krokMaly}
+      largeStep={krokDuzy}
+      {...(min === undefined ? {} : { min })}
+      {...(max === undefined ? {} : { max })}
+      locale="pl-PL"
+      format={{ maximumFractionDigits: miejsca }}
+    >
+      <NumberField.ScrubArea className={css.etykieta} pixelSensitivity={4}>
+        <span>{etykieta}</span>
+      </NumberField.ScrubArea>
+      <NumberField.Group className={css.wejscieRama} {...(blad ? { 'data-blad': '' } : {})}>
+        <NumberField.Input
+          className={css.wejscie}
+          aria-label={typeof etykieta === 'string' ? `${etykieta}, ${jednostka}` : undefined}
+          aria-invalid={blad ? true : undefined}
+          aria-describedby={blad ? idBledu : undefined}
+          onFocus={(e) => e.currentTarget.select()}
+        />
+        <span className={css.jednostka}>{jednostka}</span>
+      </NumberField.Group>
+      {blad ? <span id={idBledu} className="tylko-czytnik">{blad}</span> : null}
+    </NumberField.Root>
+  );
+}
+
+interface PropsWyboru<T extends string> {
+  nazwa: string;
+  wartosc: T;
+  opcje: readonly { wartosc: T; etykieta: string; opis?: string }[];
+  onZmiana: (wartosc: T) => void;
+}
+
+export function Wybor<T extends string>({ nazwa, wartosc, opcje, onZmiana }: PropsWyboru<T>) {
+  return (
+    <Select.Root
+      items={opcje.map((o) => ({ value: o.wartosc, label: o.etykieta }))}
+      value={wartosc}
+      onValueChange={(v) => v !== null && onZmiana(v as T)}
+    >
+      <Select.Trigger className={css.wybor} aria-label={nazwa}>
+        <Select.Value />
+        <Select.Icon><ChevronsUpDown size={14} aria-hidden /></Select.Icon>
+      </Select.Trigger>
+      <Select.Portal>
+        <Select.Positioner className={css.warstwa} sideOffset={4} alignItemWithTrigger={false}>
+          <Select.Popup className={css.lista}>
+            {opcje.map((o) => (
+              <Select.Item key={o.wartosc} value={o.wartosc} className={css.pozycja}>
+                <Select.ItemIndicator style={{ gridColumn: 1 }}><Check size={14} strokeWidth={2.5} aria-hidden /></Select.ItemIndicator>
+                <Select.ItemText style={{ gridColumn: 2 }}>{o.etykieta}</Select.ItemText>
+                {o.opis ? <span className={css.pozycjaOpis}>{o.opis}</span> : null}
+              </Select.Item>
+            ))}
+          </Select.Popup>
+        </Select.Positioner>
+      </Select.Portal>
+    </Select.Root>
+  );
+}

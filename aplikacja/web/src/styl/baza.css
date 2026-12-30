@@ -1,0 +1,76 @@
+@import '@fontsource-variable/sofia-sans';
+@import '@fontsource-variable/sofia-sans-semi-condensed';
+@import './tokeny.css';
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+* {
+  margin: 0;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  background: var(--tlo);
+  color: var(--tekst);
+  font-family: var(--kroj);
+  font-size: var(--t-m);
+  line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+h1,
+h2,
+h3 {
+  font-size: inherit;
+  font-weight: 650;
+  line-height: 1.25;
+  text-wrap: balance;
+}
+
+p {
+  text-wrap: pretty;
+}
+
+:focus-visible {
+  outline: 2px solid var(--tekst);
+  outline-offset: 2px;
+}
+
+/* Liczby w tabelach, polach i na osiach stoją w kolumnach. */
+.liczby,
+table,
+input {
+  font-family: var(--kroj-waski);
+  font-variant-numeric: tabular-nums;
+}
+
+.tylko-czytnik {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
