@@ -1,0 +1,215 @@
+.tlo {
+  position: fixed;
+  z-index: 50;
+  inset: 0;
+  background: rgb(27 32 34 / 0.32);
+  transition: opacity var(--czas-okno) var(--ease-out);
+}
+.okno {
+  display: flex;
+  position: fixed;
+  z-index: 51;
+  top: 50%;
+  left: 50%;
+  flex-direction: column;
+  width: min(560px, calc(100vw - 2 * var(--o-3)));
+  max-height: min(640px, calc(100dvh - 2 * var(--o-5)));
+  overflow: hidden;
+  border-radius: var(--r-panel);
+  outline: 0;
+  background: var(--panel);
+  box-shadow: var(--cien-2);
+  transform: translate(-50%, -50%);
+  transition:
+    transform var(--czas-okno) var(--ease-out),
+    opacity var(--czas-okno) var(--ease-out);
+}
+.tlo[data-starting-style],
+.tlo[data-ending-style] {
+  opacity: 0;
+}
+.okno[data-starting-style],
+.okno[data-ending-style] {
+  opacity: 0;
+  transform: translate(-50%, -50%) scale(0.97);
+}
+.naglowek {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--o-3) var(--o-3) var(--o-2) var(--o-4);
+}
+.tytul {
+  font-size: var(--t-l);
+}
+.wstep {
+  padding: 0 var(--o-4) var(--o-3);
+  color: var(--tekst-2);
+  font-size: var(--t-s);
+}
+
+.biezacy {
+  display: flex;
+  align-items: center;
+  gap: var(--o-2);
+  min-height: 56px;
+  padding: var(--o-2) var(--o-4);
+  border-block: 1px solid var(--linia);
+  background: var(--panel-2);
+}
+.teraz {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  font-size: var(--t-s);
+}
+.teraz strong {
+  overflow: hidden;
+  font-weight: 650;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.teraz span {
+  color: var(--tekst-2);
+}
+.pole {
+  flex: 1;
+  min-width: 0;
+  height: 32px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: var(--r-pole);
+  outline: 0;
+  background: var(--pole);
+  box-shadow: inset 0 0 0 1px var(--linia-mocna);
+  font-family: var(--kroj);
+  font-size: var(--t-s);
+}
+.pole:focus {
+  box-shadow: inset 0 0 0 2px var(--tekst);
+}
+
+.lista {
+  flex: 1;
+  min-height: 160px;
+  margin: 0;
+  padding: var(--o-2);
+  overflow-y: auto;
+  list-style: none;
+}
+.wiersz {
+  display: flex;
+  align-items: center;
+  border-radius: 6px;
+}
+.wiersz[data-otwarty] {
+  background: var(--panel-2);
+}
+.projekt {
+  display: flex;
+  flex: 1;
+  align-items: baseline;
+  gap: var(--o-3);
+  min-width: 0;
+  min-height: 36px;
+  padding: 7px var(--o-2);
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  text-align: left;
+}
+.nazwa {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  font-size: var(--t-m);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.data {
+  flex-shrink: 0;
+  color: var(--tekst-2);
+  font-family: var(--kroj-waski);
+  font-size: var(--t-s);
+  font-variant-numeric: tabular-nums;
+}
+.pusto {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--o-3);
+  min-height: 160px;
+  padding: var(--o-5);
+  color: var(--tekst-2);
+  font-size: var(--t-s);
+  text-align: center;
+}
+.pusto p {
+  max-width: 46ch;
+  text-wrap: balance;
+}
+.stopka {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--o-2);
+  padding: var(--o-3) var(--o-4);
+  border-top: 1px solid var(--linia);
+}
+
+.porownanie {
+  margin: 0 var(--o-4) var(--o-3);
+  border-collapse: collapse;
+  font-size: var(--t-s);
+}
+.porownanie th,
+.porownanie td {
+  padding: 6px var(--o-3) 6px 0;
+  border-top: 1px solid var(--linia);
+  overflow-wrap: anywhere;
+  text-align: left;
+  vertical-align: top;
+}
+.porownanie thead th {
+  border-top: 0;
+}
+.porownanie tbody th {
+  color: var(--tekst-2);
+  font-weight: 400;
+  white-space: nowrap;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .projekt:hover {
+    background: var(--panel-2);
+  }
+}
+
+@media (pointer: coarse) {
+  .projekt,
+  .pole {
+    min-height: 44px;
+  }
+  .pole {
+    font-size: 16px;
+  }
+}
+
+@media (max-width: 480px) {
+  .biezacy {
+    flex-wrap: wrap;
+  }
+  .teraz,
+  .pole {
+    flex-basis: 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .okno[data-starting-style],
+  .okno[data-ending-style] {
+    transform: translate(-50%, -50%);
+  }
+}

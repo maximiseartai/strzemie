@@ -1,0 +1,284 @@
+.pasek {
+  display: grid;
+  grid-area: wykorzystanie;
+  grid-template-columns: var(--szer-dane) minmax(0, 1fr);
+  height: 56px;
+  background: var(--panel);
+}
+.werdykt {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  padding: 0 var(--o-3);
+  border: 0;
+  border-right: 1px solid var(--linia);
+  background: transparent;
+  text-align: left;
+}
+.znak {
+  display: grid;
+  flex-shrink: 0;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  place-items: center;
+}
+.teksty {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.teksty strong,
+.opis {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.teksty strong {
+  font-size: var(--t-m);
+  font-weight: 650;
+  line-height: 1.3;
+}
+.opis {
+  color: var(--tekst-2);
+  font-family: var(--kroj-waski);
+  font-size: var(--t-s);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.3;
+}
+
+.kafelki {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  min-width: 0;
+}
+.krotki {
+  display: none;
+}
+.kafelek {
+  display: grid;
+  position: relative;
+  container-type: inline-size;
+  grid-template: 'nazwa nazwa' 16px 'slowo procent' minmax(0, 1fr) / minmax(0, 1fr) auto;
+  align-items: center;
+  min-width: 0;
+  padding: 6px var(--o-3) 9px;
+  border: 0;
+  border-right: 1px solid var(--linia);
+  background: transparent;
+  text-align: left;
+  transition: background-color 120ms ease;
+}
+.kafelek:last-child {
+  border-right: 0;
+}
+.kafelek:focus-visible,
+.werdykt:focus-visible {
+  outline-offset: -2px;
+}
+.nazwa {
+  grid-area: nazwa;
+  overflow: hidden;
+  font-family: var(--kroj-waski);
+  font-size: var(--t-s);
+  line-height: 16px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* Słowo, które nie mieści się obok procentu, spada do niewidocznego wiersza. Zostaje ikona, nigdy ucięte słowo. */
+.slowo {
+  display: flex;
+  flex-wrap: wrap;
+  grid-area: slowo;
+  align-items: center;
+  column-gap: 4px;
+  height: 16px;
+  overflow: hidden;
+  font-family: var(--kroj-waski);
+  font-size: var(--t-xs);
+  font-weight: 550;
+  line-height: 16px;
+  white-space: nowrap;
+}
+.ikona {
+  flex-shrink: 0;
+}
+.slowo .ikona {
+  height: 16px;
+}
+.procent {
+  grid-area: procent;
+  font-family: var(--kroj-waski);
+  font-size: 1.25rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 650;
+  line-height: 1;
+}
+.miara {
+  position: absolute;
+  right: var(--o-3);
+  bottom: 5px;
+  left: var(--o-3);
+  height: 3px;
+  overflow: hidden;
+  border-radius: 1.5px;
+  background: var(--linia);
+}
+.miara span {
+  display: block;
+  height: 100%;
+  background: currentColor;
+  transform-origin: left;
+}
+
+.kafelek[data-stan='ok'] :is(.slowo, .miara) {
+  color: var(--stan-ok);
+}
+.kafelek[data-stan='blisko'] :is(.slowo, .miara, .procent) {
+  color: var(--stan-blisko);
+}
+.kafelek[data-stan='zle'] :is(.slowo, .miara, .procent) {
+  color: var(--stan-zle);
+}
+.kafelek[data-stan='zle'] {
+  background: var(--stan-zle-tlo);
+}
+.kafelek[data-stan='brak'] :is(.slowo, .procent) {
+  color: var(--tekst-2);
+}
+.kafelek[data-stan='brak'] .procent {
+  font-weight: 400;
+}
+.werdykt[data-stan='ok'] .znak {
+  background: var(--stan-ok-tlo);
+  color: var(--stan-ok);
+}
+.werdykt[data-stan='blisko'] .znak {
+  background: var(--stan-blisko-tlo);
+  color: var(--stan-blisko);
+}
+.werdykt[data-stan='zle'] .znak {
+  background: var(--stan-zle);
+  color: var(--panel);
+}
+.werdykt[data-stan='zle'] strong {
+  color: var(--stan-zle);
+}
+
+.bledy {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  margin: 0;
+  padding: 0 var(--o-4);
+  overflow-y: auto;
+  font-size: var(--t-s);
+  list-style: none;
+}
+.bledy button {
+  margin-left: 6px;
+  white-space: nowrap;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .kafelek:hover {
+    background: var(--panel-2);
+  }
+  .kafelek[data-stan='zle']:hover {
+    background: color-mix(in srgb, var(--stan-zle-tlo), var(--stan-zle) 8%);
+  }
+  button.werdykt:hover {
+    background: var(--panel-2);
+  }
+}
+
+@media (max-height: 859px) {
+  .pasek {
+    height: 48px;
+  }
+  .kafelek {
+    padding: 3px var(--o-3) 7px;
+  }
+  .miara {
+    bottom: 3px;
+  }
+}
+
+/* Osiem kafelków na laptopie. */
+@container (max-width: 126px) {
+  .procent {
+    font-size: 1.0625rem;
+  }
+}
+@media (max-width: 1439px) {
+  .teksty strong {
+    font-family: var(--kroj-waski);
+    font-size: 0.875rem;
+  }
+}
+
+/* Na tablecie i telefonie kafelki przewijają się w bok i zachowują czytelną szerokość. */
+@media (max-width: 1279px) {
+  .pasek {
+    display: flex;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+  }
+  .werdykt {
+    flex-shrink: 0;
+    max-width: 280px;
+  }
+  .kafelki {
+    flex: 1 0 auto;
+    grid-auto-columns: auto;
+  }
+  .kafelek {
+    min-width: 128px;
+  }
+  .kafelek[data-dluga] {
+    min-width: 140px;
+  }
+  .bledy {
+    flex: 1;
+    min-width: 260px;
+  }
+}
+@media (max-width: 767px) {
+  .pasek:has(.bledy) {
+    height: auto;
+    min-height: 48px;
+  }
+  .bledy {
+    min-width: 0;
+    padding-block: 6px;
+  }
+  .pelny {
+    display: none;
+  }
+  .krotki {
+    display: inline;
+  }
+  .kafelki {
+    grid-auto-columns: max-content;
+  }
+  .kafelek {
+    min-width: 104px;
+    padding-inline: 10px;
+  }
+  .kafelek[data-dluga] {
+    min-width: 136px;
+  }
+  .miara {
+    right: 10px;
+    left: 10px;
+  }
+}

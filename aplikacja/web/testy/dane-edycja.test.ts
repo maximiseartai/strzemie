@@ -1,0 +1,93 @@
+import { beforeEach, describe, expect, it } from 'vitest';
+import { nowyProjekt, zProjekt, type Obciazenie, type Projekt, type RodzajObciazenia } from '@strzemie/silnik';
+import {
+  dodajObciazenie, dodajPodpore, dodajPrety, dodajStrzemiona, edytuj, usun, zmienDlugosc, zmienKsztalt,
+} from '../src/dane/edycja.ts';
+import { miejsceUwagi, zaznaczeniePola } from '../src/dane/uwagi.ts';
+import { cofnij, otworzProjekt, useProjekt, zakonczGest } from '../src/stan/projekt.ts';
+
+const sila = (id: string, x: number): Obciazenie => ({ id, nazwa: id, dzialanie: 'A', rodzaj: 'sila', x, P: 10, mimosrod: 0 });
+const zObciazeniami = (...obciazenia: Obciazenie[]): Projekt => ({ ...nowyProjekt(), obciazenia });
+const polozenia = (p: Projekt) => p.obciazenia.map((o) => ('x' in o ? o.x : 'x1' in o ? [o.x1, o.x2] : null));
+
+describe('zmiana długości belki', () => {
+  it('zostawia podporę i obciążenia na końcu, a resztę w miejscu', () => {
+    const p = zmienDlugosc(zObciazeniami(sila('srodek', 2), sila('koniec', 6), nowyProjekt().obciazenia[0]!), 8);
+    expect(p.belka.podpory.map((s) => s.x)).toEqual([0, 8]);
+    expect(polozenia(p)).toEqual([2, 8, [0, 8]]);
+    expect(p.zbrojenie.prety.map((g) => g.doX)).toEqual([8, 8]);
+    // Strefy 1/4, 1/2, 1/4 długości: 8 m daje granice 2 m i 6 m.
+    expect(p.zbrojenie.strzemiona.map((s) => [s.odX, s.doX])).toEqual([[0, 2], [2, 6], [6, 8]]);
+  });
+
+  it('zatrzymuje na końcu to, co wypadłoby poza skróconą belkę, i nie zostawia dwóch podpór w jednym miejscu', () => {
+    const start = zObciazeniami(sila('daleko', 5), { ...nowyProjekt().obciazenia[0]!, x1: 4, x2: 5 } as Obciazenie);
+    const trzy = dodajPodpore(start).projekt;
+    expect(trzy.belka.podpory.map((s) => [s.id, s.x])).toEqual([['A', 0], ['C', 3], ['B', 6]]);
+    const p = zmienDlugosc(trzy, 2.5);
+    expect(p.belka.podpory.map((s) => [s.id, s.x])).toEqual([['A', 0], ['B', 2.5]]);
+    expect(polozenia(p)).toEqual([2.5, [1.5, 2.5]]);
+    expect(zProjekt.safeParse(p).success).toBe(true);
+  });
+
+  it('przy wpisywaniu cyfra po cyfrze liczy od belki sprzed wpisywania i cofa się jednym krokiem', () => {
+    otworzProjekt(zObciazeniami(sila('P', 5)), null);
+    for (const L of [1, 12]) edytuj('dlugosc', (p) => zmienDlugosc(p, L));
+    zakonczGest();
+    expect(polozenia(useProjekt.getState().projekt)).toEqual([5]);
+    expect(useProjekt.getState().projekt.belka.podpory.at(-1)!.x).toBe(12);
+    cofnij();
+    expect(useProjekt.getState().projekt.belka.dlugosc).toBe(6);
+  });
+});
+
+describe('dodawanie i usuwanie', () => {
+  beforeEach(() => otworzProjekt(nowyProjekt(), null));
+
+  it('każdy nowy element jest zgodny ze schematem i ma własny identyfikator', () => {
+    const rodzaje: RodzajObciazenia[] = ['sila', 'liniowe', 'moment', 'skrecajacy', 'skrecajace_liniowe', 'pojazd', 'temperatura'];
+    let p = nowyProjekt();
+    for (const r of [...rodzaje, ...rodzaje]) p = dodajObciazenie(p, r, 99).projekt;
+    p = dodajPrety(dodajPrety(p).projekt).projekt;
+    p = dodajStrzemiona(dodajPodpore(p).projekt).projekt;
+    expect(zProjekt.safeParse(p).success).toBe(true);
+    for (const lista of [p.obciazenia, p.zbrojenie.prety, p.zbrojenie.strzemiona, p.belka.podpory]) {
+      expect(new Set(lista.map((e) => e.id)).size).toBe(lista.length);
+    }
+  });
+
+  it('nowa strefa strzemion wypełnia lukę, a bez luki dzieli najdłuższą strefę', () => {
+    const zLuka = usun(nowyProjekt(), { rodzaj: 'strzemiona', id: 's-2' });
+    expect(dodajStrzemiona(zLuka).projekt.zbrojenie.strzemiona.at(-1)).toMatchObject({ odX: 1.5, doX: 4.5 });
+    expect(dodajStrzemiona(nowyProjekt()).projekt.zbrojenie.strzemiona.map((s) => [s.odX, s.doX]))
+      .toEqual([[0, 1.5], [1.5, 3], [3, 4.5], [4.5, 6]]);
+  });
+
+  it('druga podpora wspornika staje na jego wolnym końcu', () => {
+    const wspornik = usun(nowyProjekt(), { rodzaj: 'podpora', id: 'B' });
+    expect(dodajPodpore(wspornik).projekt.belka.podpory.map((s) => s.x)).toEqual([0, 6]);
+  });
+
+  it('nie usuwa ostatniej podpory ani elementu, którego nie ma', () => {
+    const jedna = usun(nowyProjekt(), { rodzaj: 'podpora', id: 'B' });
+    expect(usun(jedna, { rodzaj: 'podpora', id: 'A' })).toBe(jedna);
+    expect(usun(jedna, { rodzaj: 'obciazenie', id: 'nieznane' })).toBe(jedna);
+  });
+
+  it('przekrój teowy i z powrotem zachowuje szerokość i wysokość', () => {
+    const prostokat = nowyProjekt().przekroj;
+    expect(zmienKsztalt(zmienKsztalt(prostokat, 'teowy'), 'prostokat')).toEqual(prostokat);
+  });
+});
+
+describe('miejsce uwagi', () => {
+  it('trafia do elementu, pola, grupy albo na górę panelu', () => {
+    expect(['zbrojenie.prety.0.srednica', 'przekroj.h', 'przekroj.polka', 'parametry.gammaC', '', 'nieznane'].map(miejsceUwagi))
+      .toEqual(['zbrojenie.prety.0', 'przekroj.h', 'grupa:przekroj', 'parametry.gammaC', '', '']);
+  });
+  it('wskazuje element do zaznaczenia tylko wtedy, gdy istnieje', () => {
+    expect(zaznaczeniePola(nowyProjekt(), 'belka.podpory.1.x')).toEqual({ rodzaj: 'podpora', id: 'B' });
+    expect(zaznaczeniePola(nowyProjekt(), 'obciazenia.9')).toBeNull();
+    expect(zaznaczeniePola(nowyProjekt(), 'przekroj.h')).toBeNull();
+  });
+});

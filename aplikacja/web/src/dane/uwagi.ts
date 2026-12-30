@@ -1,0 +1,49 @@
+/** Przypisuje uwagi z analizy do miejsc w panelu danych. Uwaga nigdy nie ginie: bez dokładnego pola trafia do grupy albo na górę panelu. */
+import type { Projekt, Uwaga } from '@strzemie/silnik';
+import type { Zaznaczenie } from '../stan/widok.ts';
+
+export type IdGrupy = 'belka' | 'przekroj' | 'materialy' | 'zbrojenie' | 'obciazenia' | 'zalozenia';
+
+const ELEMENT = /^(belka\.podpory|zbrojenie\.prety|zbrojenie\.strzemiona|obciazenia)\.(\d+)/;
+
+const POLA = new Set([
+  'belka.dlugosc',
+  'przekroj.b', 'przekroj.bw', 'przekroj.h', 'przekroj.bf', 'przekroj.hf',
+  'materialy.beton', 'materialy.stalPodluzna', 'materialy.stalStrzemion', 'materialy.kruszywo', 'materialy.ciezar',
+  'srodowisko.ekspozycja', 'srodowisko.wilgotnosc', 'srodowisko.wiekObciazenia',
+  'zbrojenie.otulina', 'ciezarWlasny',
+]);
+
+const GRUPA_POLA: Record<string, IdGrupy> = {
+  belka: 'belka', przekroj: 'przekroj', materialy: 'materialy', srodowisko: 'materialy', zbrojenie: 'zbrojenie',
+  obciazenia: 'obciazenia', ciezarWlasny: 'obciazenia', parametry: 'zalozenia',
+};
+
+export const grupaPola = (pole: string): IdGrupy | null => GRUPA_POLA[pole.split('.')[0]!] ?? null;
+
+/** Najbliższe miejsce, w którym panel pokazuje uwagę: element listy, pole, `grupa:…` albo pusty napis dla całej belki. */
+export function miejsceUwagi(pole: string): string {
+  const element = ELEMENT.exec(pole);
+  if (element) return element[0];
+  if (POLA.has(pole) || /^parametry\.\w+$/.test(pole)) return pole;
+  const grupa = grupaPola(pole);
+  return grupa ? `grupa:${grupa}` : '';
+}
+
+export function rozdzielUwagi(uwagi: readonly Uwaga[]): Map<string, Uwaga[]> {
+  return Map.groupBy(uwagi, (u) => miejsceUwagi(u.pole));
+}
+
+/** Element belki, którego dotyczy uwaga, żeby można go było zaznaczyć jednym kliknięciem. */
+export function zaznaczeniePola(p: Projekt, pole: string): Zaznaczenie | null {
+  const [, lista, indeks] = ELEMENT.exec(pole) ?? [];
+  const i = Number(indeks);
+  const element = (rodzaj: Zaznaczenie['rodzaj'], id: string | undefined) => (id === undefined ? null : { rodzaj, id });
+  switch (lista) {
+    case 'belka.podpory': return element('podpora', p.belka.podpory[i]?.id);
+    case 'zbrojenie.prety': return element('prety', p.zbrojenie.prety[i]?.id);
+    case 'zbrojenie.strzemiona': return element('strzemiona', p.zbrojenie.strzemiona[i]?.id);
+    case 'obciazenia': return element('obciazenie', p.obciazenia[i]?.id);
+    default: return null;
+  }
+}

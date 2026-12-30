@@ -20,6 +20,8 @@ interface StanWidoku {
   widok: WidokBelki;
   /** Wykres pokazany w pasku pod bryłą. */
   pasek: WielkoscWykresu;
+  /** Wykres wyróżniony najechaniem na kafelek wykorzystania. */
+  wyrozniony: WielkoscWykresu | null;
   /** Sprawdzenie otwarte w widoku Obliczenia. null = pierwsze miarodajne. */
   sprawdzenie: string | null;
   /** Wskazane miejsce na belce, m. Wspólne dla schematu, wykresów, przekroju i 3D. null = nic nie wskazano. */
@@ -37,6 +39,7 @@ export const useWidok = create<StanWidoku>(() => ({
   strona: 'belka',
   widok: '3d',
   pasek: 'M',
+  wyrozniony: null,
   sprawdzenie: null,
   x: null,
   xPrzypiety: null,

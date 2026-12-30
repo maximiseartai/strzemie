@@ -1,0 +1,195 @@
+import { memo, type ReactNode } from 'react';
+import { Menu } from '@base-ui/react/menu';
+import { Plus, X } from 'lucide-react';
+import { geometriaPrzekroju, type Obciazenie, type RodzajObciazenia } from '@strzemie/silnik';
+import { zJednostka } from '../format.ts';
+import { useProjekt, zakonczGest } from '../stan/projekt.ts';
+import { useWidok } from '../stan/widok.ts';
+import { Przycisk } from '../ui/index.tsx';
+import { LIMITY, MIN_ODCINEK, NAZWA_RODZAJU, dodaj, dodajObciazenie, edytuj, zmienObciazenie, zmienRaz } from './edycja.ts';
+import { IkonaCiezaru, IkonaObciazenia } from './ikony.tsx';
+import { OPCJE_POCHODZENIA, wartoscObciazenia } from './opisy.ts';
+import { Element, Liczba, Pole, PoleWyboru, Zaznacznik, useZaznaczony } from './pola.tsx';
+import css from './dane.module.css';
+
+const RODZAJE: readonly RodzajObciazenia[] = ['sila', 'liniowe', 'moment', 'skrecajacy', 'skrecajace_liniowe', 'pojazd', 'temperatura'];
+
+export default function Obciazenia() {
+  const obciazenia = useProjekt((s) => s.projekt.obciazenia);
+  const L = useProjekt((s) => s.projekt.belka.dlugosc);
+  const zaznaczony = useZaznaczony('obciazenie');
+  return (
+    <>
+      <CiezarWlasny />
+      <ul className={css.lista} aria-label="Obciążenia">
+        {obciazenia.map((o, i) => <WierszObciazenia key={o.id} o={o} nr={i} L={L} zaznaczony={o.id === zaznaczony} />)}
+      </ul>
+      {obciazenia.length < LIMITY.obciazenia ? <Dodaj /> : (
+        <p className={css.dopisek}>To już {LIMITY.obciazenia} obciążeń, więcej nie można dodać.</p>
+      )}
+    </>
+  );
+}
+
+function CiezarWlasny() {
+  const wlaczony = useProjekt((s) => s.projekt.ciezarWlasny);
+  const q = useProjekt((s) => (geometriaPrzekroju(s.projekt.przekroj).A / 1e6) * s.projekt.materialy.ciezar);
+  return (
+    <div className={css.ciezar} data-wylaczony={wlaczony ? undefined : ''}>
+      <Zaznacznik
+        nazwa={<><IkonaCiezaru />Ciężar własny</>}
+        wartosc={wlaczony}
+        onZmiana={(ciezarWlasny) => zmienRaz((p) => ({ ...p, ciezarWlasny }))}
+      />
+      <span className={css.wynik}>{zJednostka(wlaczony ? q : 0, 'liniowe')}</span>
+    </div>
+  );
+}
+
+function Dodaj() {
+  const dodajRodzaj = (rodzaj: RodzajObciazenia) =>
+    dodaj('obciazenie', (p) => dodajObciazenie(p, rodzaj, useWidok.getState().xPrzypiety ?? p.belka.dlugosc / 2));
+  return (
+    <Menu.Root>
+      <Menu.Trigger render={<Przycisk wariant="cichy"><Plus size={14} aria-hidden />Dodaj obciążenie</Przycisk>} />
+      <Menu.Portal>
+        <Menu.Positioner className={css.warstwa} sideOffset={4} align="start">
+          <Menu.Popup className={css.menu}>
+            {RODZAJE.map((r) => (
+              <Menu.Item key={r} className={css.pozycjaMenu} onClick={() => dodajRodzaj(r)}>
+                <IkonaObciazenia rodzaj={r} />{NAZWA_RODZAJU[r]}
+              </Menu.Item>
+            ))}
+          </Menu.Popup>
+        </Menu.Positioner>
+      </Menu.Portal>
+    </Menu.Root>
+  );
+}
+
+const WierszObciazenia = memo(function WierszObciazenia({ o, nr, L, zaznaczony }: { o: Obciazenie; nr: number; L: number; zaznaczony: boolean }) {
+  const nazwa = o.nazwa.trim() || NAZWA_RODZAJU[o.rodzaj];
+  return (
+    <Element
+      zaznaczenie={{ rodzaj: 'obciazenie', id: o.id }}
+      zaznaczony={zaznaczony}
+      miejsce={`obciazenia.${nr}`}
+      ikona={<IkonaObciazenia rodzaj={o.rodzaj} />}
+      nazwa={nazwa}
+      opis={`${nazwa}: ${wartoscObciazenia(o)}`}
+      pola={<WartoscWiersza o={o} nazwa={nazwa} />}
+      usunNazwa="Usuń obciążenie"
+    >
+      <div className={css.poleWyboru}>
+        <label className={css.etykieta} htmlFor={`nazwa-${o.id}`}>Nazwa</label>
+        <input
+          id={`nazwa-${o.id}`} className={css.tekst} value={o.nazwa} maxLength={80} autoComplete="off"
+          onChange={(e) => edytuj(`nazwa:${o.id}`, zmienObciazenie(o, { nazwa: e.target.value }))} onBlur={zakonczGest}
+        />
+      </div>
+      <PoleWyboru nazwa="Pochodzenie" wartosc={o.dzialanie} opcje={OPCJE_POCHODZENIA} onZmiana={(dzialanie) => zmienRaz(zmienObciazenie(o, { dzialanie }))} />
+      <Szczegoly o={o} L={L} />
+    </Element>
+  );
+});
+
+/** Wartość, którą zmienia się najczęściej. Obciążenie zapisane kilkoma liczbami pokazujemy tekstem, pola są po rozwinięciu. */
+function WartoscWiersza({ o, nazwa }: { o: Obciazenie; nazwa: string }) {
+  const pole = (wartosc: number, jednostka: string, zmiana: (v: number) => Parameters<typeof edytuj>[1], krok = 1) => (
+    <Liczba nazwa={`${nazwa}, wartość`} jednostka={jednostka} wartosc={wartosc} miejsca={1} krok={krok} min={-10_000} max={10_000} onZmiana={(v) => edytuj(`wartosc:${o.id}`, zmiana(v))} />
+  );
+  switch (o.rodzaj) {
+    case 'sila': return pole(o.P, 'kN', (P) => zmienObciazenie(o, { P }));
+    case 'moment': return pole(o.M, 'kNm', (M) => zmienObciazenie(o, { M }));
+    case 'skrecajacy': return pole(o.T, 'kNm', (T) => zmienObciazenie(o, { T }));
+    case 'temperatura': return pole(o.roznica, '°C', (roznica) => zmienObciazenie(o, { roznica }));
+    case 'liniowe': if (o.q1 === o.q2) return pole(o.q1, 'kN/m', (q) => zmienObciazenie(o, { q1: q, q2: q })); break;
+    case 'skrecajace_liniowe': if (o.t1 === o.t2) return pole(o.t1, 'kNm/m', (t) => zmienObciazenie(o, { t1: t, t2: t }), 0.5); break;
+    case 'pojazd': break;
+    default: o satisfies never;
+  }
+  return <span className={css.wynik}>{wartoscObciazenia(o)}</span>;
+}
+
+function Szczegoly({ o, L }: { o: Obciazenie; L: number }): ReactNode {
+  const gest = (pole: string) => `obciazenie:${o.id}:${pole}`;
+  const polozenie = (nazwa: string, pole: string, wartosc: number, min: number, max: number, zmiana: (v: number) => Parameters<typeof edytuj>[1]) => (
+    <Pole nazwa={nazwa} jednostka="m" wartosc={wartosc} miejsca={2} krok={0.05} krokDuzy={0.5} min={min} max={max} onZmiana={(v) => edytuj(gest(pole), zmiana(v))} />
+  );
+  const wartosc = (nazwa: string, pole: string, jednostka: string, v0: number, zmiana: (v: number) => Parameters<typeof edytuj>[1]) => (
+    <Pole nazwa={nazwa} jednostka={jednostka} wartosc={v0} miejsca={1} krok={1} min={-10_000} max={10_000} onZmiana={(v) => edytuj(gest(pole), zmiana(v))} />
+  );
+  const mimosrod = (e: number, zmiana: (v: number) => Parameters<typeof edytuj>[1]) => (
+    <Pole nazwa="Mimośród od osi" jednostka="mm" wartosc={e} miejsca={0} krok={10} min={-5000} max={5000} onZmiana={(v) => edytuj(gest('mimosrod'), zmiana(v))} />
+  );
+  switch (o.rodzaj) {
+    case 'sila':
+      return <>{polozenie('Położenie x', 'x', o.x, 0, L, (x) => zmienObciazenie(o, { x }))}{mimosrod(o.mimosrod, (e) => zmienObciazenie(o, { mimosrod: e }))}</>;
+    case 'liniowe':
+      return (
+        <>
+          {polozenie('Początek', 'x1', o.x1, 0, o.x2 - MIN_ODCINEK, (x1) => zmienObciazenie(o, { x1 }))}
+          {polozenie('Koniec', 'x2', o.x2, o.x1 + MIN_ODCINEK, L, (x2) => zmienObciazenie(o, { x2 }))}
+          {wartosc('Wartość na początku', 'q1', 'kN/m', o.q1, (q1) => zmienObciazenie(o, { q1 }))}
+          {wartosc('Wartość na końcu', 'q2', 'kN/m', o.q2, (q2) => zmienObciazenie(o, { q2 }))}
+          {mimosrod(o.mimosrod, (e) => zmienObciazenie(o, { mimosrod: e }))}
+        </>
+      );
+    case 'moment':
+      return (
+        <>
+          {polozenie('Położenie x', 'x', o.x, 0, L, (x) => zmienObciazenie(o, { x }))}
+          <p className={css.dopisek}>Dodatni kręci zgodnie z ruchem wskazówek zegara.</p>
+        </>
+      );
+    case 'skrecajacy':
+      return polozenie('Położenie x', 'x', o.x, 0, L, (x) => zmienObciazenie(o, { x }));
+    case 'skrecajace_liniowe':
+      return (
+        <>
+          {polozenie('Początek', 'x1', o.x1, 0, o.x2 - MIN_ODCINEK, (x1) => zmienObciazenie(o, { x1 }))}
+          {polozenie('Koniec', 'x2', o.x2, o.x1 + MIN_ODCINEK, L, (x2) => zmienObciazenie(o, { x2 }))}
+          {wartosc('Wartość na początku', 't1', 'kNm/m', o.t1, (t1) => zmienObciazenie(o, { t1 }))}
+          {wartosc('Wartość na końcu', 't2', 'kNm/m', o.t2, (t2) => zmienObciazenie(o, { t2 }))}
+        </>
+      );
+    case 'pojazd': {
+      const zOsiami = (osie: typeof o.osie) => zmienObciazenie(o, { osie });
+      const zOsia = (i: number, z: Partial<(typeof o.osie)[number]>) => zOsiami(o.osie.map((os, j) => (j === i ? { ...os, ...z } : os)));
+      return (
+        <>
+          {polozenie('Pierwsza oś x', 'x', o.x, -L, L, (x) => zmienObciazenie(o, { x }))}
+          <Zaznacznik nazwa="Sprawdź przejazd po całej belce" wartosc={o.przejazd} onZmiana={(przejazd) => zmienRaz(zmienObciazenie(o, { przejazd }))} />
+          <ul className={css.osie} aria-label="Osie pojazdu">
+            {o.osie.map((os, i) => (
+              // Osie nie mają własnych identyfikatorów, a ich kolejność się nie zmienia.
+              <li key={i}>
+                <span className={css.etykieta}>Oś {i + 1}</span>
+                <Liczba nazwa={`Oś ${i + 1}, odległość od pierwszej osi`} jednostka="m" wartosc={os.dx} miejsca={2} krok={0.1} min={0} max={60} onZmiana={(dx) => edytuj(gest(`dx${i}`), zOsia(i, { dx }))} />
+                <Liczba nazwa={`Oś ${i + 1}, nacisk`} jednostka="kN" wartosc={os.P} miejsca={1} krok={1} min={0.1} max={10_000} onZmiana={(P) => edytuj(gest(`P${i}`), zOsia(i, { P }))} />
+                {o.osie.length > 1 ? (
+                  <Przycisk wariant="cichy" ikona={`Usuń oś ${i + 1}`} onClick={() => zmienRaz(zOsiami(o.osie.filter((_, j) => j !== i)))}><X size={14} aria-hidden /></Przycisk>
+                ) : null}
+              </li>
+            ))}
+          </ul>
+          {o.osie.length < 8 ? (
+            <Przycisk
+              wariant="cichy"
+              onClick={() => {
+                const ostatnia = o.osie.at(-1)!;
+                zmienRaz(zOsiami([...o.osie, { dx: Math.min(ostatnia.dx + 1.3, 60), P: ostatnia.P }]));
+              }}
+            >
+              <Plus size={14} aria-hidden />Dodaj oś
+            </Przycisk>
+          ) : null}
+        </>
+      );
+    }
+    case 'temperatura':
+      return <p className={css.dopisek}>Góra cieplejsza od dołu to wartość dodatnia. W belce swobodnie podpartej zmienia tylko ugięcie.</p>;
+    default:
+      return o satisfies never;
+  }
+}

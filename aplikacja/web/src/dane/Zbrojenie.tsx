@@ -1,0 +1,124 @@
+import { memo } from 'react';
+import { Plus } from 'lucide-react';
+import type { GrupaPretow, StrefaStrzemion } from '@strzemie/silnik';
+import { liczba, zJednostka } from '../format.ts';
+import { useProjekt } from '../stan/projekt.ts';
+import { Przycisk, Wybor } from '../ui/index.tsx';
+import { LIMITY, MIN_ODCINEK, dodaj, dodajPrety, dodajStrzemiona, edytuj, zmienPrety, zmienRaz, zmienStrzemiona } from './edycja.ts';
+import { IkonaPretow, IkonaStrzemion } from './ikony.tsx';
+import { NAZWA_POLOZENIA, SREDNICE, poleGrupy } from './opisy.ts';
+import { Element, Liczba, Pole, PoleWyboru, useZaznaczony } from './pola.tsx';
+import css from './dane.module.css';
+
+const POLOZENIA = (['dol', 'gora', 'bok'] as const).map((wartosc) => ({ wartosc, etykieta: NAZWA_POLOZENIA[wartosc] }));
+
+export default function Zbrojenie() {
+  const { otulina, prety, strzemiona } = useProjekt((s) => s.projekt.zbrojenie);
+  const L = useProjekt((s) => s.projekt.belka.dlugosc);
+  const zaznaczonePrety = useZaznaczony('prety');
+  const zaznaczonaStrefa = useZaznaczony('strzemiona');
+  return (
+    <>
+      <div className={css.podtytul}>
+        <h3>Pręty podłużne</h3>
+        {prety.length < LIMITY.prety ? (
+          <Przycisk wariant="cichy" onClick={() => dodaj('prety', dodajPrety)}><Plus size={14} aria-hidden />Dodaj pręty</Przycisk>
+        ) : null}
+      </div>
+      {prety.length === 0 ? <p className={css.dopisek}>Brak prętów. Belka bez zbrojenia nie przeniesie zginania po zarysowaniu.</p> : null}
+      <ul className={css.lista} aria-label="Pręty podłużne">
+        {prety.map((g, i) => <WierszPretow key={g.id} g={g} nr={i} L={L} zaznaczony={g.id === zaznaczonePrety} />)}
+      </ul>
+      {prety.length >= LIMITY.prety ? <p className={css.dopisek}>To już {LIMITY.prety} grupy prętów, więcej nie można dodać.</p> : null}
+
+      <div className={css.podtytul}>
+        <h3>Strzemiona</h3>
+        {strzemiona.length < LIMITY.strzemiona ? (
+          <Przycisk wariant="cichy" onClick={() => dodaj('strzemiona', dodajStrzemiona)}><Plus size={14} aria-hidden />Dodaj strefę</Przycisk>
+        ) : null}
+      </div>
+      {strzemiona.length === 0 ? <p className={css.dopisek}>Brak strzemion. Ścinanie przenosi sam beton.</p> : null}
+      <ul className={css.lista} aria-label="Strefy strzemion">
+        {strzemiona.map((s, i) => <WierszStrefy key={s.id} s={s} nr={i} L={L} zaznaczony={s.id === zaznaczonaStrefa} />)}
+      </ul>
+      <Pole
+        nazwa="Otulina" jednostka="mm" wartosc={otulina} miejsca={0} krok={5} min={5} max={150} uwagi="zbrojenie.otulina"
+        onZmiana={(v) => edytuj('otulina', (p) => ({ ...p, zbrojenie: { ...p.zbrojenie, otulina: v } }))}
+      />
+    </>
+  );
+}
+
+/** Średnica z handlu. Belka z pliku może mieć inną, więc dopisujemy ją do listy. */
+function Srednica({ nazwa, wartosc, onZmiana }: { nazwa: string; wartosc: number; onZmiana: (v: number) => void }) {
+  const lista = SREDNICE.some((d) => d === wartosc) ? SREDNICE : [...SREDNICE, wartosc].sort((a, b) => a - b);
+  return (
+    <div className={css.srednica}>
+      <Wybor nazwa={nazwa} wartosc={String(wartosc)} opcje={lista.map((d) => ({ wartosc: String(d), etykieta: `⌀${liczba(d, 'wymiar')}` }))} onZmiana={(v) => onZmiana(Number(v))} />
+    </div>
+  );
+}
+
+const WierszPretow = memo(function WierszPretow({ g, nr, L, zaznaczony }: { g: GrupaPretow; nr: number; L: number; zaznaczony: boolean }) {
+  const zmien = (pole: string, z: Partial<GrupaPretow>) => edytuj(`prety:${g.id}:${pole}`, zmienPrety(g.id, z));
+  const warstwa = g.polozenie === 'bok' || g.warstwa === 1 ? '' : `, warstwa ${g.warstwa}`;
+  const gdzie = `${NAZWA_POLOZENIA[g.polozenie]}${warstwa}`;
+  return (
+    <Element
+      zaznaczenie={{ rodzaj: 'prety', id: g.id }}
+      zaznaczony={zaznaczony}
+      miejsce={`zbrojenie.prety.${nr}`}
+      ikona={<IkonaPretow polozenie={g.polozenie} />}
+      nazwa={g.warstwa > 1 && g.polozenie !== 'bok' ? `${NAZWA_POLOZENIA[g.polozenie]} ${g.warstwa}` : NAZWA_POLOZENIA[g.polozenie]}
+      opis={`${gdzie}: ${g.liczba}⌀${g.srednica}, od ${zJednostka(g.odX, 'polozenie')} do ${zJednostka(g.doX, 'polozenie')}`}
+      pola={(
+        <>
+          <div className={css.sztuki}>
+            <Liczba nazwa={`${gdzie}, liczba prętów`} jednostka="" wartosc={g.liczba} miejsca={0} krok={g.polozenie === 'bok' ? 2 : 1} krokDuzy={g.polozenie === 'bok' ? 2 : 1} min={g.polozenie === 'bok' ? 2 : 1} max={20} onZmiana={(liczbaPretow) => zmien('liczba', { liczba: g.polozenie === 'bok' ? Math.ceil(liczbaPretow / 2) * 2 : liczbaPretow })} />
+          </div>
+          <Srednica nazwa={`${gdzie}, średnica w mm`} wartosc={g.srednica} onZmiana={(srednica) => zmienRaz(zmienPrety(g.id, { srednica }))} />
+          <span className={css.wynik}>{zJednostka(poleGrupy(g), 'pole')}</span>
+        </>
+      )}
+      usunNazwa="Usuń pręty"
+    >
+      <PoleWyboru
+        nazwa="Położenie" wartosc={g.polozenie} opcje={POLOZENIA}
+        onZmiana={(polozenie) => zmienRaz(zmienPrety(g.id, { polozenie, liczba: polozenie === 'bok' ? Math.min(Math.ceil(g.liczba / 2) * 2, 20) : g.liczba }))}
+      />
+      {g.polozenie === 'bok' ? null : (
+        <Pole nazwa="Warstwa od krawędzi" jednostka="" wartosc={g.warstwa} miejsca={0} krok={1} krokDuzy={1} min={1} max={4} onZmiana={(warstwaNowa) => zmien('warstwa', { warstwa: warstwaNowa })} />
+      )}
+      <Pole nazwa="Początek" jednostka="m" wartosc={g.odX} miejsca={2} krok={0.05} krokDuzy={0.5} min={0} max={g.doX - MIN_ODCINEK} onZmiana={(odX) => zmien('odX', { odX })} />
+      <Pole nazwa="Koniec" jednostka="m" wartosc={g.doX} miejsca={2} krok={0.05} krokDuzy={0.5} min={g.odX + MIN_ODCINEK} max={L} onZmiana={(doX) => zmien('doX', { doX })} />
+    </Element>
+  );
+});
+
+const WierszStrefy = memo(function WierszStrefy({ s, nr, L, zaznaczony }: { s: StrefaStrzemion; nr: number; L: number; zaznaczony: boolean }) {
+  const zmien = (pole: string, z: Partial<StrefaStrzemion>) => edytuj(`strzemiona:${s.id}:${pole}`, zmienStrzemiona(s.id, z));
+  const zasieg = `${liczba(s.odX, 'polozenie')}–${zJednostka(s.doX, 'polozenie')}`;
+  return (
+    <Element
+      zaznaczenie={{ rodzaj: 'strzemiona', id: s.id }}
+      zaznaczony={zaznaczony}
+      miejsce={`zbrojenie.strzemiona.${nr}`}
+      ikona={<IkonaStrzemion />}
+      nazwa={<span className="liczby">{zasieg}</span>}
+      opis={`Strzemiona ${zasieg}: ⌀${s.srednica} co ${s.rozstaw} mm`}
+      pola={(
+        <>
+          <Srednica nazwa={`Strzemiona ${zasieg}, średnica w mm`} wartosc={s.srednica} onZmiana={(srednica) => zmienRaz(zmienStrzemiona(s.id, { srednica }))} />
+          <div className={css.rozstaw}>
+            <Liczba nazwa={`Strzemiona ${zasieg}, rozstaw`} jednostka="mm" wartosc={s.rozstaw} miejsca={0} krok={10} krokDuzy={50} min={30} max={1000} onZmiana={(rozstaw) => zmien('rozstaw', { rozstaw })} />
+          </div>
+        </>
+      )}
+      usunNazwa="Usuń strefę"
+    >
+      <Pole nazwa="Liczba ramion" jednostka="" wartosc={s.ramiona} miejsca={0} krok={1} krokDuzy={1} min={2} max={6} onZmiana={(ramiona) => zmien('ramiona', { ramiona })} />
+      <Pole nazwa="Początek" jednostka="m" wartosc={s.odX} miejsca={2} krok={0.05} krokDuzy={0.5} min={0} max={s.doX - MIN_ODCINEK} onZmiana={(odX) => zmien('odX', { odX })} />
+      <Pole nazwa="Koniec" jednostka="m" wartosc={s.doX} miejsca={2} krok={0.05} krokDuzy={0.5} min={s.odX + MIN_ODCINEK} max={L} onZmiana={(doX) => zmien('doX', { doX })} />
+    </Element>
+  );
+});

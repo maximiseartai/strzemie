@@ -1,0 +1,128 @@
+.obszar {
+  position: fixed;
+  z-index: 60;
+  right: var(--o-4);
+  bottom: calc(var(--o-4) + env(safe-area-inset-bottom));
+  width: min(380px, calc(100vw - 2 * var(--o-4)));
+}
+.powiadomienie {
+  --odstep: 8px;
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 100%;
+  border-radius: 8px;
+  background: var(--tekst);
+  color: var(--panel);
+  box-shadow: var(--cien-2);
+  transform: translate(
+    var(--toast-swipe-movement-x),
+    calc(var(--toast-swipe-movement-y) - var(--toast-offset-y) - var(--toast-index) * var(--odstep))
+  );
+  transition:
+    transform var(--czas-okno) ease,
+    opacity var(--czas-okno) ease;
+}
+.powiadomienie[data-starting-style],
+.powiadomienie[data-ending-style] {
+  opacity: 0;
+  transform: translateY(100%);
+}
+.powiadomienie[data-ending-style][data-swipe-direction='right'] {
+  transform: translateX(calc(var(--toast-swipe-movement-x) + 100%));
+}
+.powiadomienie[data-limited] {
+  opacity: 0;
+  pointer-events: none;
+}
+.tresc {
+  display: flex;
+  align-items: center;
+  gap: var(--o-2);
+  padding: 10px 8px 10px 14px;
+}
+.teksty {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-size: var(--t-s);
+  line-height: 1.4;
+}
+.tytul {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  font-size: inherit;
+  font-weight: 600;
+}
+.opis {
+  color: var(--linia);
+}
+.akcja,
+.zamknij {
+  flex-shrink: 0;
+  height: 32px;
+  border: 0;
+  border-radius: var(--r-pole);
+  background: transparent;
+  color: inherit;
+  font-size: var(--t-s);
+  font-weight: 600;
+  white-space: nowrap;
+  transition:
+    transform var(--czas-nacisk) var(--ease-out),
+    background-color 120ms ease;
+}
+.akcja {
+  padding: 0 10px;
+  background: rgb(255 255 255 / 0.14);
+}
+.zamknij {
+  display: grid;
+  width: 32px;
+  place-items: center;
+}
+.akcja:active,
+.zamknij:active {
+  transform: scale(0.97);
+}
+.powiadomienie :focus-visible {
+  outline-color: var(--panel);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .akcja:hover {
+    background: rgb(255 255 255 / 0.24);
+  }
+  .zamknij:hover {
+    background: rgb(255 255 255 / 0.14);
+  }
+}
+
+@media (max-width: 767px) {
+  .obszar {
+    bottom: calc(56px + var(--o-3) + env(safe-area-inset-bottom));
+  }
+}
+
+@media (pointer: coarse) {
+  .akcja,
+  .zamknij {
+    height: 44px;
+  }
+  .zamknij {
+    width: 44px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .powiadomienie[data-starting-style],
+  .powiadomienie[data-ending-style] {
+    transform: none;
+  }
+  .akcja:active,
+  .zamknij:active {
+    transform: none;
+  }
+}

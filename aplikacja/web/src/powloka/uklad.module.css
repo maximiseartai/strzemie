@@ -1,13 +1,38 @@
 .aplikacja {
   display: grid;
-  grid-template-rows: auto minmax(0, 1fr);
+  grid-template: auto minmax(0, 1fr) / minmax(0, 1fr);
   height: 100dvh;
 }
+.strona {
+  overflow: auto;
+}
+
+/* Panele stykają się krawędziami. Dzieli je linia, bo wszystkie pokazują jedną belkę. */
 .belka {
+  --szer-dane: 280px;
+  --szer-przekroj: 340px;
   display: grid;
-  grid-template: 'wykorzystanie wykorzystanie wykorzystanie' auto 'dane srodek przekroj' minmax(0, 1fr) / 280px minmax(0, 1200px) 340px;
+  grid-template:
+    'wykorzystanie wykorzystanie wykorzystanie' auto
+    'dane srodek przekroj' minmax(0, 1fr)
+    / var(--szer-dane) minmax(0, 1200px) var(--szer-przekroj);
   justify-content: center;
+  gap: 1px;
   min-height: 0;
+  background: var(--linia);
+}
+.dane,
+.przekroj {
+  overflow: auto;
+  overscroll-behavior: contain;
+  background: var(--panel);
+  scrollbar-width: thin;
+}
+.dane {
+  grid-area: dane;
+}
+.przekroj {
+  grid-area: przekroj;
 }
 .srodek {
   display: flex;
@@ -15,9 +40,130 @@
   grid-area: srodek;
   min-width: 0;
   min-height: 0;
+  /* Podpisy tłoczących się obciążeń nie mogą wejść na sąsiednie panele. */
+  overflow: clip;
+  background: var(--panel);
+}
+.schemat {
+  flex-shrink: 0;
+}
+.zakladki {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: var(--o-2);
+  min-height: 40px;
+  padding: 2px var(--o-3);
+  border-block: 1px solid var(--linia);
 }
 .widok {
   flex: 1;
   min-height: 0;
   overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+/* Pokazuje się dopiero wtedy, gdy wczytywanie naprawdę trwa. */
+.wczytywanie {
+  display: grid;
+  height: 100%;
+  min-height: 120px;
+  color: var(--tekst-2);
+  font-size: var(--t-s);
+  place-items: center;
+  animation: pojawienie 160ms ease 400ms backwards;
+}
+@keyframes pojawienie {
+  from {
+    opacity: 0;
+  }
+}
+.trojwymiar {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+.scena {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  background: linear-gradient(var(--scena-gora), var(--scena-dol));
+}
+
+@media (min-width: 1821px) {
+  .belka {
+    background: linear-gradient(var(--linia), var(--linia)) center / 1822px 100% no-repeat;
+  }
+}
+
+@media (max-width: 1439px) {
+  .belka {
+    --szer-dane: 240px;
+    --szer-przekroj: 300px;
+  }
+}
+
+@media (max-width: 1279px) {
+  .belka {
+    --szer-dane: 280px;
+    grid-template: 'wykorzystanie' auto 'srodek' minmax(0, 1fr) / minmax(0, 1fr);
+  }
+  .belka[data-dane] {
+    grid-template: 'wykorzystanie wykorzystanie' auto 'dane srodek' minmax(0, 1fr) / var(--szer-dane) minmax(0, 1fr);
+  }
+  .widokNadPrzekrojem {
+    height: calc(100% - 44px);
+    min-height: 360px;
+  }
+  .widokNadPrzekrojem:not(:has(.trojwymiar)) {
+    height: auto;
+  }
+  .przekrojPodWidokiem {
+    border-top: 1px solid var(--linia);
+  }
+}
+
+@media (max-width: 1279px) and (pointer: coarse) {
+  .belka {
+    --szer-dane: 320px;
+  }
+}
+
+.karty {
+  display: grid;
+  grid-area: karty;
+  grid-template-columns: repeat(4, 1fr);
+  padding-bottom: env(safe-area-inset-bottom);
+  background: var(--panel);
+}
+.karty button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  height: 56px;
+  border: 0;
+  background: transparent;
+  color: var(--tekst-2);
+  font-size: var(--t-xs);
+  font-weight: 550;
+  user-select: none;
+  touch-action: manipulation;
+}
+.karty button[aria-current] {
+  color: var(--tekst);
+  box-shadow: inset 0 2px 0 var(--tekst);
+}
+.karty button:focus-visible {
+  outline-offset: -3px;
+}
+
+@media (max-width: 767px) {
+  .belka {
+    grid-template: 'wykorzystanie' auto 'srodek' minmax(0, 1fr) 'karty' auto / minmax(0, 1fr);
+  }
+  .schemat {
+    border-bottom: 1px solid var(--linia);
+  }
 }
