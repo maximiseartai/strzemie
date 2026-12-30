@@ -4,6 +4,7 @@
  * Norma daje dwie równoprawne drogi, 4.1(1): tablice i obliczenie. Program liczy obie i nigdy ich nie uśrednia.
  * Wymaganie jest spełnione, gdy spełnia je którakolwiek.
  */
+import { nazwaBetonu } from '../materialy.ts';
 import type { Model } from '../model.ts';
 import { ilePretow, srednicaStrony } from '../sgn/konstrukcja.ts';
 import type { Strona } from '../sgn/index.ts';
@@ -193,7 +194,7 @@ function belkaDoTablicy({ model, ustawienia: { strony, oslona, kruszywo } }: Prz
   const wysieg = Math.max(podpory[0]!.x, belka.dlugosc - podpory.at(-1)!.x);
   if (podpory.length < 2 || wysieg > h / 1000) return { powod: 'Tablice normy nie obejmują wsporników. Zostaje obliczenie.' };
   if (geometria.otwor) return { powod: 'Tablice normy nie obejmują skrzynek. Zostaje obliczenie.' };
-  if (!wTablicach(beton.fck)) return { powod: `Tablice normy nie obejmują betonu ${model.projekt.materialy.beton}. Zostaje obliczenie.` };
+  if (!wTablicach(beton.fck)) return { powod: `Tablice normy nie obejmują betonu ${nazwaBetonu(beton)}. Zostaje obliczenie.` };
 
   // Wykorzystanie prętów w przęśle: moment z pożaru względem nośności na zimno. Skręcanie zajmuje te same pręty.
   let najgorsza = 0;

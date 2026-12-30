@@ -10,6 +10,7 @@ import { strzemionaPolek, strzemionaSrodnikow, type Punkt, type Strona } from '.
 import { poleKola } from '../przekroj/prety.ts';
 import type { GatunekStali, GrupaPretow, Podpora, Projekt } from '../schemat.ts';
 import { pl } from '../sgn/wspolne.ts';
+import { DLUGOSC_HANDLOWA, daSieNaZaklad, miejscaZakladow } from '../sgn/zaklady.ts';
 import { dlugoscZakotwienia, warunkiGrup } from '../sgn/zakotwienie.ts';
 import { dlugoscZaLicem, koniecBelki } from '../sgn/zakotwienie-podpory.ts';
 import type { Analiza, Sprawdzenie, WynikAnalizy } from '../wyniki.ts';
@@ -71,8 +72,6 @@ export interface Wykaz {
 
 /** kg/m³. */
 const GESTOSC = 7850;
-/** Najdłuższy pręt z hurtowni, m. */
-const DLUGOSC_HANDLOWA = 12;
 
 export const masaPreta = (srednica: number, dlugosc: number): number => poleKola(srednica) * dlugosc * GESTOSC * 1e-9;
 
@@ -205,31 +204,18 @@ const zagieciePoLicu = (s: Sprawdzenie, zaLicem: number): number | null => (s.gr
 const przyPodporze = ({ x }: Model, podpora: Podpora, t: Float64Array): number[] =>
   [...t].filter((_, i) => x[i] === zaokraglijX(podpora.x));
 
-/**
- * Pręt dłuższy niż z hurtowni dzielimy na kawałki z zakładem tam, gdzie jest najmniej potrzebny: w drugiej połowie zasięgu kawałka.
- * To ta sama reguła, którą opisuje uwaga o zakładach w `sgn/granice.ts`.
- */
+/** Pręt dłuższy niż z hurtowni dzielimy na kawałki z zakładem, w miejscach, które podaje też uwaga o zakładach. */
 function podzielNaHandlowe(
-  model: Model, { sgnPrzesunieta: { Mmin, Mmax } }: Analiza, g: GrupaPretow, indeksGrupy: number, poczatek: KoniecGrupy, koniec: KoniecGrupy, uwagi: string[],
+  model: Model, { sgnPrzesunieta }: Analiza, g: GrupaPretow, indeksGrupy: number, poczatek: KoniecGrupy, koniec: KoniecGrupy, uwagi: string[],
 ): [number, number][] {
-  const doKonca = koniec.x + koniec.ramie / 1000;
-  if (doKonca - poczatek.x + poczatek.ramie / 1000 <= DLUGOSC_HANDLOWA) return [[poczatek.x, koniec.x]];
+  const pret = { od: poczatek.x - poczatek.ramie / 1000, do: koniec.x + koniec.ramie / 1000 };
+  if (pret.do - pret.od <= DLUGOSC_HANDLOWA) return [[poczatek.x, koniec.x]];
   const l0 = wGore10(dlugoscZakotwienia(model, g.srednica, warunkiGrup(model)[indeksGrupy]!).l0) / 1000;
-  const naZaklad = l0 <= DLUGOSC_HANDLOWA / 2;
+  const naZaklad = daSieNaZaklad(l0);
   if (!naZaklad) uwagi.push(`Pręty fi ${pl(g.srednica)} są dłuższe niż ${DLUGOSC_HANDLOWA} m, a zakład musiałby mieć ${pl(l0, 1)} m. Połącz je łącznikami albo spawaniem.`);
   const zaklad = naZaklad ? l0 : 0;
-  const rozciaganie = (i: number) => Math.max(0, g.polozenie === 'gora' ? -Mmin[i]! : g.polozenie === 'dol' ? Mmax[i]! : Math.max(Mmax[i]!, -Mmin[i]!));
-  const kawalki: [number, number][] = [];
-  let od = poczatek.x;
-  for (let start = poczatek.x - poczatek.ramie / 1000; start + DLUGOSC_HANDLOWA < doKonca - 1e-9; start = od) {
-    const [a, b] = [start + DLUGOSC_HANDLOWA / 2, start + DLUGOSC_HANDLOWA - zaklad / 2];
-    let naj = -1;
-    model.x.forEach((x, i) => { if (x >= a && x <= b && (naj < 0 || rozciaganie(i) <= rozciaganie(naj))) naj = i; });
-    const srodek = naj < 0 ? b : model.x[naj]!;
-    kawalki.push([od, srodek + zaklad / 2]);
-    od = srodek - zaklad / 2;
-  }
-  return [...kawalki, [od, koniec.x]];
+  const srodki = miejscaZakladow(model, sgnPrzesunieta, g.polozenie, pret, zaklad);
+  return [...srodki, null].map((srodek, i) => [i === 0 ? poczatek.x : srodki[i - 1]! - zaklad / 2, srodek === null ? koniec.x : srodek + zaklad / 2]);
 }
 
 // --- Strzemiona ---

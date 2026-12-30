@@ -3,7 +3,7 @@
  * Siatka stacji, przekroje o stałym zbrojeniu i własności materiałów mają tu jednego właściciela.
  */
 import { DOMYSLNE } from './domyslne.ts';
-import { betonKlasy, betonWWieku, stalGatunku, type Beton, type Stal } from './materialy.ts';
+import { betonKlasy, betonWWieku, betonZBadan, stalGatunku, type Beton, type Stal } from './materialy.ts';
 import { geometriaPrzekroju, type Geometria } from './przekroj/geometria.ts';
 import { poleKola, rozmiescPrety, type PretWPrzekroju } from './przekroj/prety.ts';
 import type { Projekt } from './schemat.ts';
@@ -38,7 +38,7 @@ export interface Model {
   geometria: Geometria;
   /** Beton w chwili obciążenia, t₀. Przed 28. dniem jest słabszy od swojej klasy. Bierze go każde sprawdzenie nośności, rys i ugięcia. */
   beton: Beton;
-  /** Beton po 28 dniach, czyli klasa z projektu. Do pełzania, trwałości i zbrojenia minimalnego, które musi unieść pęknięcie mocniejszego betonu. */
+  /** Beton po 28 dniach, czyli klasa z projektu, albo beton z badań. Do pełzania, trwałości i zbrojenia minimalnego, które musi unieść pęknięcie mocniejszego betonu. */
   beton28: Beton;
   /** Czy mocno ściśnięty beton pełza szybciej niż proporcjonalnie, 3.1.4(4). */
   pelzanieNieliniowe: boolean;
@@ -71,7 +71,8 @@ export interface Uproszczenia {
 
 export function zbudujModel(projekt: Projekt, { pelzanieLiniowe = false, betonPo28Dniach = false }: Uproszczenia = {}): Model {
   const L = projekt.belka.dlugosc;
-  const beton28 = betonKlasy(projekt.materialy.beton);
+  const { beton: klasa, betonZBadan: zBadan, cement = DOMYSLNE.cement } = projekt.materialy;
+  const beton28 = zBadan ? betonZBadan(zBadan) : betonKlasy(klasa);
   const geometria = geometriaPrzekroju(projekt.przekroj);
   const prety = rozmiescPrety(projekt, geometria);
   const sekcje = podzielNaSekcje(projekt, geometria, prety, L);
@@ -79,7 +80,7 @@ export function zbudujModel(projekt: Projekt, { pelzanieLiniowe = false, betonPo
   return {
     projekt,
     geometria,
-    beton: betonPo28Dniach ? beton28 : betonWWieku(beton28, projekt.srodowisko.wiekObciazenia, projekt.materialy.cement ?? DOMYSLNE.cement),
+    beton: betonPo28Dniach || zBadan ? beton28 : betonWWieku(beton28, projekt.srodowisko.wiekObciazenia, cement),
     beton28,
     pelzanieNieliniowe: !pelzanieLiniowe,
     stal: stalGatunku(projekt.materialy.stalPodluzna),

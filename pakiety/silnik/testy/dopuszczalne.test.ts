@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
   ileUniesie, ileUniesieIstniejaca, type OdpowiedzObciazenia, type Pochodzenie, type Pytanie, type Uniesie,
 } from '../src/dopuszczalne.ts';
-import { nowyProjekt, POZAR_PO_WLACZENIU, projektStartowy, PRZEKROJE_DOMYSLNE, type Projekt } from '../src/index.ts';
+import { nowyProjekt, POZAR_PO_WLACZENIU, projektStartowy, PRZEKROJE_DOMYSLNE, type BetonZBadan, type Projekt } from '../src/index.ts';
 import { wytezenie, zObciazeniem } from './dopuszczalne-pomoc.ts';
 import { belkaNaPodporach, liniowe, policz, swobodna } from './pomoc.ts';
 
@@ -170,14 +170,15 @@ describe('istniejąca belka', () => {
   });
 
   it('beton z badań o wytrzymałości klasy daje to samo co klasa', () => {
+    const zBadan = (betonZBadan: BetonZBadan) => ({ ...stara(), materialy: { ...stara().materialy, betonZBadan } });
     const zKlasy = uniesie(ileUniesie(stara(), naBelce())).wartosc;
-    expect(uniesie(ileUniesie(stara(), naBelce(), { charakterystyczna: 16 })).wartosc).toBeCloseTo(zKlasy, 6);
-    expect(uniesie(ileUniesie(stara(), naBelce(), { srednia: 24 })).wartosc).toBeCloseTo(zKlasy, 6);
-    expect(uniesie(ileUniesie(stara(), naBelce(), { charakterystyczna: 6 })).wartosc).toBeLessThan(zKlasy);
+    expect(uniesie(ileUniesie(zBadan({ charakterystyczna: 16 }), naBelce())).wartosc).toBeCloseTo(zKlasy, 6);
+    expect(uniesie(ileUniesie(zBadan({ srednia: 24 }), naBelce())).wartosc).toBeCloseTo(zKlasy, 6);
+    expect(uniesie(ileUniesie(zBadan({ charakterystyczna: 6 }), naBelce())).wartosc).toBeLessThan(zKlasy);
   });
 
   it('wariant ostrożny jest gorszy i mówi, co przyjął', () => {
-    const o = ileUniesieIstniejaca(stara(), naBelce(), { niewiadome: ['beton', 'strzemiona'] });
+    const o = ileUniesieIstniejaca(stara(), naBelce(), ['beton', 'strzemiona']);
     const [p, q] = [uniesie(o.prawdopodobnie), uniesie(o.ostroznie)];
     expect(q.wartosc).toBeLessThan(p.wartosc);
     expect(q.decyduje.element).toMatchObject({ rodzaj: 'strzemiona', id: [], opis: 'brak strzemion' });
@@ -192,14 +193,14 @@ describe('istniejąca belka', () => {
   });
 
   it('nieznane pręty górne odbierają nośność belce ciągłej, a swobodnie podpartej nie', () => {
-    const niewiadome = { niewiadome: ['pretyGorne'] as const };
+    const niewiadome = ['pretyGorne'] as const;
     const ciagla = belkaNaPodporach([0, 5, 10], 10, [liniowe('g', 'G', 15, 0, 10)]);
     expect(ileUniesieIstniejaca(ciagla, naBelce(), niewiadome)).toMatchObject({ prawdopodobnie: { rodzaj: 'uniesie' }, ostroznie: { rodzaj: 'nieUniesieObecnego' } });
     expect(ileUniesieIstniejaca(swobodna(5, []), naBelce(), niewiadome).ostroznie.rodzaj).toBe('uniesie');
   });
 
   it('bez niewiadomych obie odpowiedzi są te same', () => {
-    const o = ileUniesieIstniejaca(stara(), naBelce(), { niewiadome: [] });
+    const o = ileUniesieIstniejaca(stara(), naBelce(), []);
     expect(o.ostroznie).toEqual(o.prawdopodobnie);
   });
 });

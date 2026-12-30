@@ -18,8 +18,8 @@ export { nosnoscProby, proba, probaModelu, type WynikNosnosci, type WynikProby }
 export { krzywaMK } from './nieliniowa/krzywa-mk.ts';
 export * from './zniszczenie/index.ts';
 export {
-  ileUniesie, ileUniesieIstniejaca, type BetonZBadan, type Niewiadoma, type OdpowiedzIstniejacej, type OdpowiedzObciazenia,
-  type Pochodzenie, type Pytanie, type StanIstniejacej, type Uniesie,
+  ileUniesie, ileUniesieIstniejaca, type Niewiadoma, type OdpowiedzIstniejacej, type OdpowiedzObciazenia,
+  type Pochodzenie, type Pytanie, type Uniesie,
 } from './dopuszczalne.ts';
 export { dobierzZbrojenie, type Dobor, type Propozycja, type Zmiana } from './dobor/index.ts';
 export type { Element } from './dobor/elementy.ts';

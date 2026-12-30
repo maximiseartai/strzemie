@@ -242,6 +242,8 @@ function kandydaci(s: Stan, cel: Sprawdzenie, d: Dzwignia, droga: Droga): Kandyd
       return Array.from({ length: cel.id === 'otulina' ? 1 : 6 }, (_, koszt) => ({ koszt, projekt: zOtulina(projekt, pierwsza + 5 * koszt) }));
     }
     case 'beton':
+      // Betonu, który już stoi, nie da się wymienić.
+      if (projekt.materialy.betonZBadan) return [];
       return KLASY_BETONU.slice(KLASY_BETONU.indexOf(projekt.materialy.beton) + 1).map((beton, koszt) => ({ koszt, projekt: { ...projekt, materialy: { ...projekt.materialy, beton } } }));
     default:
       return d satisfies never;

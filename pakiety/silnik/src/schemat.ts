@@ -280,6 +280,8 @@ export const zProjekt = z.object({
   przekroj: zPrzekroj,
   materialy: z.object({
     beton: z.enum(KLASY_BETONU),
+    /** Wytrzymałość walcowa z odwiertów w istniejącej belce, MPa. Zastępuje klasę i nie zależy już od wieku. Brak = klasa. */
+    betonZBadan: z.union([z.object({ srednia: dodatnia }), z.object({ charakterystyczna: dodatnia })]).optional(),
     stalPodluzna: z.enum(GATUNKI_STALI),
     stalStrzemion: z.enum(GATUNKI_STALI),
     /** Największy wymiar kruszywa, mm. */
@@ -326,6 +328,7 @@ export type Obciazenie = z.infer<typeof zObciazenie>;
 export type RodzajObciazenia = Obciazenie['rodzaj'];
 export type Parametry = z.infer<typeof zParametry>;
 export type Projekt = z.infer<typeof zProjekt>;
+export type BetonZBadan = NonNullable<Projekt['materialy']['betonZBadan']>;
 export type KlasaBetonu = (typeof KLASY_BETONU)[number];
 export type GatunekStali = (typeof GATUNKI_STALI)[number];
 export type KlasaEkspozycji = (typeof KLASY_EKSPOZYCJI)[number];

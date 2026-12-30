@@ -11,9 +11,8 @@
 import { elementSprawdzenia, type Element } from './dobor/elementy.ts';
 import { ocenBelke, przekroczone, type Ocena as OcenaBelki } from './dobor/ocena.ts';
 import { TABELA_ODDZIALYWAN } from './dane/oddzialywania.ts';
-import { betonZeSredniej, type Beton } from './materialy.ts';
-import { zbudujModel, type Model } from './model.ts';
-import type { GatunekStali, IdOddzialywania, Obciazenie, Projekt } from './schemat.ts';
+import { zbudujModel } from './model.ts';
+import type { BetonZBadan, GatunekStali, IdOddzialywania, Obciazenie, Projekt } from './schemat.ts';
 import { pl } from './sgn/wspolne.ts';
 import { dlugoscZaLicem } from './sgn/zakotwienie-podpory.ts';
 import { przypadkiPodstawowe, type Przypadek } from './statyka/belka.ts';
@@ -58,9 +57,6 @@ export interface Pytanie {
   /** Czy belka ma się tylko nie zniszczyć, czy także nie wygiąć i nie popękać za bardzo. */
   warunki: 'nosnosc' | 'nosnoscIUzytkowalnosc';
 }
-
-/** Wytrzymałość walcowa betonu z odwiertów, MPa. Zastępuje klasę z projektu. */
-export type BetonZBadan = { srednia: number } | { charakterystyczna: number };
 
 // --- Odpowiedź ---
 
@@ -113,8 +109,8 @@ export type OdpowiedzObciazenia =
   /** Program nie umie policzyć tej belki: jest mechanizmem, tarczą albo może się przewrócić na bok. */
   | { rodzaj: 'nieDaSiePoliczyc'; sprawdzenie: Sprawdzenie | null; zdanie: string };
 
-export function ileUniesie(projekt: Projekt, pytanie: Pytanie, beton?: BetonZBadan): OdpowiedzObciazenia {
-  const ocen = stanowisko(projekt, pytanie, beton && zBadan(beton));
+export function ileUniesie(projekt: Projekt, pytanie: Pytanie): OdpowiedzObciazenia {
+  const ocen = stanowisko(projekt, pytanie);
   if (typeof ocen === 'string') return { rodzaj: 'nieDaSiePoliczyc', sprawdzenie: null, zdanie: ocen };
 
   const dzis = ocen(0);
@@ -146,11 +142,6 @@ export function ileUniesie(projekt: Projekt, pytanie: Pytanie, beton?: BetonZBad
 /** Czego o belce nie wiadomo na pewno. Projekt opisuje wtedy to, co najbardziej prawdopodobne. */
 export type Niewiadoma = 'beton' | 'stal' | 'strzemiona' | 'pretyGorne' | 'zakotwienie';
 
-export interface StanIstniejacej {
-  beton?: BetonZBadan;
-  niewiadome: readonly Niewiadoma[];
-}
-
 export interface OdpowiedzIstniejacej {
   /** Belka taka, jak opisano ją w projekcie. */
   prawdopodobnie: OdpowiedzObciazenia;
@@ -161,44 +152,38 @@ export interface OdpowiedzIstniejacej {
   zdanie: string;
 }
 
-interface Wariant {
-  projekt: Projekt;
-  beton: BetonZBadan | undefined;
-}
-
 const NAJSLABSZA_STAL: GatunekStali = 'St0S-b';
 /** Beton B10, najsłabszy spotykany w dawnych belkach. */
 const NAJSLABSZY_BETON: BetonZBadan = { charakterystyczna: 8 };
 
 /** Najgorsza możliwość dla każdej niewiadomej. */
-const OSTROZNIE: Record<Niewiadoma, { zalozenie: string; przyjmij: (w: Wariant) => Wariant }> = {
-  beton: { zalozenie: 'Beton B10, f_ck = 8 MPa.', przyjmij: (w) => ({ ...w, beton: NAJSLABSZY_BETON }) },
+const OSTROZNIE: Record<Niewiadoma, { zalozenie: string; przyjmij: (p: Projekt) => Projekt }> = {
+  beton: { zalozenie: 'Beton B10, f_ck = 8 MPa.', przyjmij: (p) => ({ ...p, materialy: { ...p.materialy, betonZBadan: NAJSLABSZY_BETON } }) },
   stal: {
     zalozenie: 'Pręty i strzemiona gładkie ze stali St0S, f_yk = 220 MPa.',
-    przyjmij: (w) => ({ ...w, projekt: { ...w.projekt, materialy: { ...w.projekt.materialy, stalPodluzna: NAJSLABSZA_STAL, stalStrzemion: NAJSLABSZA_STAL } } }),
+    przyjmij: (p) => ({ ...p, materialy: { ...p.materialy, stalPodluzna: NAJSLABSZA_STAL, stalStrzemion: NAJSLABSZA_STAL } }),
   },
-  strzemiona: { zalozenie: 'Strzemion nie ma.', przyjmij: (w) => ({ ...w, projekt: { ...w.projekt, zbrojenie: { ...w.projekt.zbrojenie, strzemiona: [] } } }) },
+  strzemiona: { zalozenie: 'Strzemion nie ma.', przyjmij: (p) => ({ ...p, zbrojenie: { ...p.zbrojenie, strzemiona: [] } }) },
   pretyGorne: {
     zalozenie: 'Prętów górnych nie ma.',
-    przyjmij: (w) => ({ ...w, projekt: { ...w.projekt, zbrojenie: { ...w.projekt.zbrojenie, prety: w.projekt.zbrojenie.prety.filter((g) => g.polozenie !== 'gora') } } }),
+    przyjmij: (p) => ({ ...p, zbrojenie: { ...p.zbrojenie, prety: p.zbrojenie.prety.filter((g) => g.polozenie !== 'gora') } }),
   },
   zakotwienie: {
     zalozenie: 'Pręty wchodzą za lico podpory tylko na 10 średnic, bez haków.',
-    przyjmij: (w) => {
-      const { belka, zbrojenie } = w.projekt;
+    przyjmij: (projekt) => {
+      const { belka, zbrojenie } = projekt;
       const krotko = 10 * Math.min(...zbrojenie.prety.map((g) => g.srednica));
       const podpory = belka.podpory.map((p) => ({ ...p, zakotwienie: Math.max(0, Math.min(krotko, dlugoscZaLicem(p, zbrojenie.otulina))) }));
-      return { ...w, projekt: { ...w.projekt, belka: { ...belka, podpory } } };
+      return { ...projekt, belka: { ...belka, podpory } };
     },
   },
 };
 
-export function ileUniesieIstniejaca(projekt: Projekt, pytanie: Pytanie, { beton, niewiadome }: StanIstniejacej): OdpowiedzIstniejacej {
-  const prawdopodobnie = ileUniesie(projekt, pytanie, beton);
+export function ileUniesieIstniejaca(projekt: Projekt, pytanie: Pytanie, niewiadome: readonly Niewiadoma[]): OdpowiedzIstniejacej {
+  const prawdopodobnie = ileUniesie(projekt, pytanie);
   if (niewiadome.length === 0) return { prawdopodobnie, ostroznie: prawdopodobnie, zalozenia: [], zdanie: prawdopodobnie.zdanie };
   const rozne = [...new Set(niewiadome)];
-  const wariant = rozne.reduce<Wariant>((w, n) => OSTROZNIE[n].przyjmij(w), { projekt, beton });
-  const ostroznie = ileUniesie(wariant.projekt, pytanie, wariant.beton);
+  const ostroznie = ileUniesie(rozne.reduce((p, n) => OSTROZNIE[n].przyjmij(p), projekt), pytanie);
   const wGorszymRazie = ostroznie.rodzaj === 'uniesie' ? `na pewno tylko ${ilosc(ostroznie)}` : 'w najgorszym razie nie uniesie nawet tego, co już na niej jest';
   return {
     prawdopodobnie, ostroznie, zalozenia: rozne.map((n) => OSTROZNIE[n].zalozenie),
@@ -207,9 +192,6 @@ export function ileUniesieIstniejaca(projekt: Projekt, pytanie: Pytanie, { beton
       : prawdopodobnie.zdanie,
   };
 }
-
-/** `betonZeSredniej` odwraca się dla każdego f_ck: powyżej 8 MPa f_cm = f_ck + 8, a niżej f_cm = 2·f_ck. */
-const zBadan = (b: BetonZBadan): Beton => betonZeSredniej('srednia' in b ? b.srednia : Math.min(b.charakterystyczna + 8, 2 * b.charakterystyczna));
 
 // --- Obciążenie ---
 
@@ -250,16 +232,12 @@ type Ocen = (q: number) => Ocena;
 
 /**
  * Liczy te same sprawdzenia co `analizuj`, ale model i statykę buduje raz, bo siły rosną proporcjonalnie do obciążenia.
- * Pozwala też wstawić zmierzony beton. Zwraca powód, gdy belki nie da się policzyć.
+ * Zwraca powód, gdy belki nie da się policzyć.
  */
-function stanowisko(projekt: Projekt, pytanie: Pytanie, beton: Beton | undefined): Ocen | string {
-  const model = (p: Projekt): Model => {
-    const m = zbudujModel(p);
-    return beton ? { ...m, beton, beton28: beton } : m;
-  };
+function stanowisko(projekt: Projekt, pytanie: Pytanie): Ocen | string {
   const jednostkowe = utworzObciazenie(projekt, pytanie, 1);
   const zObciazeniem = (q: number): Projekt => ({ ...projekt, obciazenia: [...projekt.obciazenia, utworzObciazenie(projekt, pytanie, q)] });
-  const [bez, z] = [model(projekt), model(zObciazeniem(1))];
+  const [bez, z] = [zbudujModel(projekt), zbudujModel(zObciazeniem(1))];
   const statykaBez = przypadkiPodstawowe(bez);
   const statykaZ = przypadkiPodstawowe(z);
   if (!statykaBez.ok) return statykaBez.blad.opis;

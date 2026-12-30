@@ -1,4 +1,5 @@
 /** Co program przyjął i czego w pożarze nie sprawdza. Notka drukuje te zdania, więc każde stoi tylko tutaj. */
+import { nazwaBetonu } from '../materialy.ts';
 import type { Model } from '../model.ts';
 import { pl } from '../sgn/wspolne.ts';
 import type { Uwaga } from '../wyniki.ts';
@@ -43,7 +44,7 @@ export function odpryskiwanie({ projekt, beton, geometria }: Model, pretowRozcia
 const ogolna = (tresc: string): Uwaga => ({ poziom: 'informacja', pole: 'pozar', tresc });
 
 export function uwagiZakresu(model: Model, { strony, oslona }: UstawieniaPozaru, { redystrybucja, a }: { redystrybucja: boolean; a: number | null }): Uwaga[] {
-  const { geometria: { srodniki, otwor }, beton, stal, projekt } = model;
+  const { geometria: { srodniki, otwor }, beton, stal } = model;
   const uwagi: Uwaga[] = [
     ogolna('Czas dotyczy nośności w pożarze standardowym ISO 834, a nie wyniku próby w piecu. W siedmiu porównanych próbach obliczenie dwa razy wyszło dłuższe, najwyżej o jedną trzecią.'),
     ogolna('Program nie liczy ugięcia w pożarze, sił od wydłużenia belki między sztywnymi ścianami ani pożarów innych niż standardowy.'),
@@ -65,7 +66,7 @@ export function uwagiZakresu(model: Model, { strony, oslona }: UstawieniaPozaru,
     uwagi.push({ poziom: 'ostrzezenie', pole: 'zbrojenie.otulina', tresc: `Osie prętów leżą ${pl(a)} mm od powierzchni. Od 70 mm otulina może odpaść w pożarze, więc norma wymaga przy powierzchni siatki fi 4 co 100 mm (4.5.2).` });
   }
   if (beton.fck >= 70) {
-    uwagi.push({ poziom: 'ostrzezenie', pole: 'materialy.beton', tresc: `Beton ${projekt.materialy.beton} jest tak szczelny, że w pożarze może gwałtownie odpryskiwać. Dodaj do mieszanki co najmniej 2 kg/m³ włókien polipropylenowych.` });
+    uwagi.push({ poziom: 'ostrzezenie', pole: 'materialy.beton', tresc: `Beton ${nazwaBetonu(beton)} jest tak szczelny, że w pożarze może gwałtownie odpryskiwać. Dodaj do mieszanki co najmniej 2 kg/m³ włókien polipropylenowych.` });
   }
   return uwagi;
 }

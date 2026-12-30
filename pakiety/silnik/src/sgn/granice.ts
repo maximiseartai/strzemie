@@ -13,6 +13,7 @@ import { sprawdzOdrywanie } from '../statyka/unoszenie.ts';
 import { podzialZginania } from '../statyka/uklad.ts';
 import type { Analiza, Krok, Sprawdzenie, Uwaga } from '../wyniki.ts';
 import { ilePretow, srednicaStrony } from './konstrukcja.ts';
+import { DLUGOSC_HANDLOWA, daSieNaZaklad, miejscaZakladow } from './zaklady.ts';
 import { klasaBetonuWSrodowisku, klasaStali, uwagiMlodegoBetonu } from './trwalosc.ts';
 import { fcd, fywd, nieDotyczy, pl, polozeniePreta, sprawdzenie, stezonaZBoku, stosunek, tex, zeroJedynkowe } from './wspolne.ts';
 import { dlugoscZakotwienia, warunkiGrup } from './zakotwienie.ts';
@@ -359,9 +360,6 @@ export function sladGraniczny(k: Kontekst, id: keyof typeof WARUNKI): Krok[] {
 
 export const uwagiGraniczne = (k: Kontekst): Uwaga[] => [...uwagiMlodegoBetonu(k.model), ...uwagiZakladow(k)];
 
-/** Pręty z hurtowni mają najwyżej tyle, m. */
-const DLUGOSC_HANDLOWA = 12;
-
 /** Część pręta za końcem belki, w podporze, m. */
 function wPodporze({ projekt: { belka, zbrojenie } }: Model, koniec: number): number {
   const p = belka.podpory.find((q) => zaokraglijX(q.x) === zaokraglijX(koniec));
@@ -374,28 +372,18 @@ function wPodporze({ projekt: { belka, zbrojenie } }: Model, koniec: number): nu
 function uwagiZakladow({ model, analiza: { sgnPrzesunieta } }: Kontekst): Uwaga[] {
   const warunki = warunkiGrup(model);
   return model.projekt.zbrojenie.prety.flatMap((g, nr): Uwaga[] => {
-    const dlugosc = g.doX - g.odX + (g.odX <= 0 ? wPodporze(model, 0) : 0) + (g.doX >= model.projekt.belka.dlugosc ? wPodporze(model, model.projekt.belka.dlugosc) : 0);
+    const L = model.projekt.belka.dlugosc;
+    const pret = { od: g.odX - (g.odX <= 0 ? wPodporze(model, 0) : 0), do: g.doX + (g.doX >= L ? wPodporze(model, L) : 0) };
+    const dlugosc = pret.do - pret.od;
     if (dlugosc <= DLUGOSC_HANDLOWA || g.doX - g.odX <= DLUGOSC_HANDLOWA / 2) return [];
-    const { l0 } = dlugoscZakotwienia(model, g.srednica, warunki[nr]!);
+    const l0 = Math.ceil(dlugoscZakotwienia(model, g.srednica, warunki[nr]!).l0 / 10) * 10;
     const wstep = { poziom: 'ostrzezenie', pole: `zbrojenie.prety.${nr}` } as const;
     const zaDlugie = `Pręty mają ${pl(dlugosc, 1)} m, a kupisz najwyżej ${DLUGOSC_HANDLOWA} m.`;
-    // Grube albo gładkie pręty w słabym betonie: zakład zająłby więcej niż połowę pręta.
-    if (l0 > (DLUGOSC_HANDLOWA * 1000) / 2) return [{ ...wstep, tresc: `${zaDlugie} Zakład musiałby mieć ${pl(l0 / 1000, 1)} m, więc połącz je łącznikami albo spawaniem.` }];
-    const rozciaganie = (i: number) => Math.max(0, g.polozenie === 'gora' ? -sgnPrzesunieta.Mmin[i]! : g.polozenie === 'dol' ? sgnPrzesunieta.Mmax[i]!
-      : Math.max(sgnPrzesunieta.Mmax[i]!, -sgnPrzesunieta.Mmin[i]!));
-    const miejsca: number[] = [];
-    // Od lewej: następny zakład jak najdalej, ale w drugiej połowie zasięgu pręta wybieramy miejsce o najmniejszym momencie.
-    for (let od = g.odX - (g.odX <= 0 ? wPodporze(model, 0) : 0); od + DLUGOSC_HANDLOWA < g.odX + dlugosc;) {
-      const [a, b] = [od + DLUGOSC_HANDLOWA / 2, od + DLUGOSC_HANDLOWA - l0 / 2000];
-      let naj = -1;
-      model.x.forEach((x, i) => { if (x >= a && x <= b && (naj < 0 || rozciaganie(i) <= rozciaganie(naj))) naj = i; });
-      const x = naj < 0 ? b : model.x[naj]!;
-      miejsca.push(x);
-      od = x - l0 / 2000;
-    }
+    if (!daSieNaZaklad(l0 / 1000)) return [{ ...wstep, tresc: `${zaDlugie} Zakład musiałby mieć ${pl(l0 / 1000, 1)} m, więc połącz je łącznikami albo spawaniem.` }];
+    const miejsca = miejscaZakladow(model, sgnPrzesunieta, g.polozenie, pret, l0 / 1000);
     return [{
       ...wstep,
-      tresc: `${zaDlugie} Połącz je na zakład ${pl(Math.ceil(l0 / 10) * 10)} mm, najlepiej w x = ${miejsca.map((x) => pl(x, 2)).join(' i ')} m, gdzie są najmniej potrzebne.`,
+      tresc: `${zaDlugie} Połącz je na zakład ${pl(l0)} mm, najlepiej w x = ${miejsca.map((x) => pl(x, 2)).join(' i ')} m, gdzie są najmniej potrzebne.`,
     }];
   });
 }

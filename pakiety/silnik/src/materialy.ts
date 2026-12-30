@@ -1,5 +1,5 @@
 /** Własności betonu wg tablicy 3.1 PN-EN 1992-1-1 i stali zbrojeniowej. MPa, odkształcenia bezwymiarowe. */
-import type { GatunekStali, KlasaBetonu, KlasaCementu } from './schemat.ts';
+import type { BetonZBadan, GatunekStali, KlasaBetonu, KlasaCementu } from './schemat.ts';
 
 export interface Beton {
   /** null = beton o zmierzonej wytrzymałości, bez klasy. */
@@ -51,6 +51,13 @@ export const betonZeSredniej = (fcm: number): Beton => {
   const fck = Math.max(fcm - 8, fcm / 2);
   return wlasnosciBetonu(null, fck, fck / 0.8, fcm);
 };
+
+/** Beton o wytrzymałości z odwiertów. Do 8 MPa f_cm = 2·f_ck, a wyżej f_cm = f_ck + 8, więc `betonZeSredniej` odda to samo f_ck. */
+export const betonZBadan = (b: BetonZBadan): Beton =>
+  betonZeSredniej('srednia' in b ? b.srednia : Math.min(b.charakterystyczna + 8, 2 * b.charakterystyczna));
+
+/** Do zdań na ekranie: „C30/37” albo „o f_ck = 14 MPa”, gdy klasy nie ma. */
+export const nazwaBetonu = ({ klasa, fck }: Beton): string => klasa ?? `o f_ck = ${String(Math.round(fck * 10) / 10).replace('.', ',')} MPa`;
 
 /** Współczynnik `s` ze wzoru (3.2). */
 const TWARDNIENIE: Record<KlasaCementu, number> = { S: 0.38, N: 0.25, R: 0.2 };
