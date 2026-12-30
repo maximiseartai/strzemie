@@ -15,6 +15,24 @@ Obowiązują w całości, poza zmianami poniżej. Przy sprzeczności wygrywa ten
 | Dobór zbrojenia | Jest, jako podpowiedź przy niespełnionym warunku, z uzasadnieniem. Nigdy nie zmienia belki sam | Projektant go potrzebuje, a student widzi skutek po zastosowaniu i może cofnąć |
 | Motyw ciemny | Poza pierwszą wersją | Mniej, ale dopracowane |
 
+## Stopniowe odsłanianie
+
+Najważniejsza zasada, nadrzędna wobec reszty tego pliku i research/04. Zleceniodawca ocenił pierwszą wersję jako zbyt tłoczną.
+Osoba, która otwiera program pierwszy raz, ma zobaczyć belkę, obciążenie i jedną odpowiedź. Reszta pojawia się, gdy o nią poprosi.
+
+| Poziom | Co widać | Jak się tam dochodzi |
+| --- | --- | --- |
+| 0, po otwarciu | Belka z obciążeniami, bryła, jedno zdanie: czy wytrzyma i ile ma zapasu | nic nie trzeba robić |
+| 1, jedno pytanie | Lista warunków z procentem, przekrój w danym miejscu, wykresy, jedna grupa danych do edycji | jedno kliknięcie w rzecz, której dotyczy pytanie |
+| 2, dlaczego | Wzory, podstawienia, punkt normy, tabela prętów, wartości wzdłuż belki | drugie kliknięcie |
+| 3, dla specjalisty | Współczynniki, stany obciążeń, kombinacje, warunki konstrukcyjne | świadomie, w jednym stałym miejscu |
+
+- Na jednym ekranie jest jedna główna rzecz. Reszta jej ustępuje rozmiarem i miejscem.
+- Element, bez którego początkujący nadal rozumie ekran, nie należy do poziomu 0.
+- Nic nie ginie: każda funkcja zostaje, ale schowana ma widoczne, przewidywalne wejście.
+- Przekroczony warunek zawsze przebija się na poziom 0.
+- Podpis pomocniczy to znak, że układ nie działa. Najpierw popraw układ.
+
 ## Strony i widoki
 
 Nagłówek: `Belka`, `Szybki algorytm`, `Sprawdzenie`. Z prawej cofnij, ponów, projekty, notka.
