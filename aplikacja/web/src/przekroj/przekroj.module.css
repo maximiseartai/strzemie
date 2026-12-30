@@ -1,0 +1,447 @@
+.ramka {
+  /* Napisy dla czytnika są pozycjonowane bezwzględnie. Bez tego wychodzą poza przewijany obszar i wydłużają całą stronę. */
+  position: relative;
+  container-type: inline-size;
+  min-height: 100%;
+  display: grid;
+  background: var(--panel);
+}
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+  padding: 12px 16px 16px;
+}
+
+.sterowanie {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 8px;
+}
+.skad {
+  grid-column: 1 / -1;
+  color: var(--tekst-2);
+  font-size: var(--t-xs);
+}
+
+.czescRysunku {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+/* ---- Rysunek ---- */
+
+.rysunek {
+  display: block;
+  overflow: visible;
+  font-family: var(--kroj-waski);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  user-select: none;
+}
+.beton {
+  fill: var(--linia);
+}
+.betonPekniety {
+  fill: var(--pole);
+}
+.kreska {
+  stroke: var(--linia);
+  stroke-width: 1.5;
+}
+.obrys {
+  fill: none;
+  stroke: var(--tekst-2);
+  stroke-width: 1.25;
+  stroke-linejoin: round;
+}
+.stopSciskanie {
+  stop-color: var(--sciskanie);
+}
+.stopRozciaganie {
+  stop-color: var(--rozciaganie);
+}
+.strzemie {
+  fill: none;
+  stroke: var(--tekst-2);
+  stroke-linecap: round;
+}
+
+.prety {
+  cursor: pointer;
+}
+.pole {
+  fill: transparent;
+}
+.pretTlo {
+  fill: var(--panel);
+  stroke: var(--tekst);
+  stroke-width: 1;
+}
+.sciskany {
+  fill: var(--sciskanie);
+}
+.rozciagany {
+  fill: var(--rozciaganie);
+}
+.uplastyczniony {
+  fill: none;
+  stroke: var(--stan-zle);
+  stroke-width: 1.5;
+}
+.zerwany {
+  stroke: var(--stan-zle);
+  stroke-width: 1.5;
+}
+.wskazany {
+  fill: none;
+  stroke: var(--tekst);
+  stroke-width: 1.5;
+}
+.zaznaczony {
+  fill: none;
+  stroke: var(--chwyt);
+  stroke-width: 2;
+}
+
+.wymiar {
+  fill: none;
+  stroke: var(--linia-mocna);
+  stroke-width: 1;
+}
+.podpis,
+.objasniony,
+.wartosc {
+  stroke: var(--panel);
+  stroke-width: 4px;
+  stroke-linejoin: round;
+  paint-order: stroke;
+}
+.podpis {
+  fill: var(--tekst-2);
+}
+.objasniony {
+  fill: var(--tekst-2);
+  text-decoration: underline dotted 1px;
+  text-underline-offset: 3px;
+}
+.wartosc {
+  fill: var(--tekst);
+  font-weight: 600;
+}
+.pojecieWTekscie {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font-family: inherit;
+  text-decoration: underline dotted 1px;
+  text-underline-offset: 3px;
+  cursor: help;
+}
+.pojecieWTekscie[data-popup-open] {
+  color: var(--tekst);
+}
+.pojecie {
+  cursor: help;
+  outline: 0;
+}
+.pojecie:focus-visible .objasniony,
+.pojecie[data-popup-open] .objasniony {
+  fill: var(--tekst);
+  text-decoration-style: solid;
+}
+.pojecie:focus-visible .objasniony {
+  text-decoration-thickness: 2px;
+}
+
+.zero {
+  stroke: var(--linia-mocna);
+}
+.poleSciskania {
+  fill: var(--sciskanie);
+  fill-opacity: 0.16;
+  stroke: var(--sciskanie);
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+}
+.poleRozciagania {
+  fill: var(--rozciaganie);
+  fill-opacity: 0.16;
+  stroke: var(--rozciaganie);
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+}
+.stalSciskana,
+.stalRozciagana {
+  stroke-width: 3;
+}
+.stalSciskana {
+  stroke: var(--sciskanie);
+}
+.stalRozciagana {
+  stroke: var(--rozciaganie);
+}
+.silaBetonu,
+.silaStali {
+  fill: none;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.silaBetonu {
+  stroke: var(--sciskanie);
+}
+.silaStali {
+  stroke: var(--rozciaganie);
+}
+.os {
+  stroke: var(--tekst);
+  stroke-width: 1.25;
+  stroke-dasharray: 6 4;
+}
+.probkaSciskania {
+  fill: var(--sciskanie);
+}
+.probkaRozciagania {
+  fill: var(--rozciaganie);
+}
+
+.stanBetonu {
+  min-height: 36px;
+  color: var(--tekst-2);
+  font-size: var(--t-s);
+  line-height: 18px;
+}
+.stanBetonu strong {
+  color: var(--tekst);
+  font-weight: 650;
+}
+
+/* ---- Tabele ---- */
+
+.tabele {
+  display: grid;
+  gap: 14px;
+}
+.tabela {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--t-s);
+}
+.naglowekTabeli {
+  padding-bottom: 2px;
+  font-family: var(--kroj);
+  font-weight: 650;
+  text-align: left;
+}
+.tabela th,
+.tabela td {
+  height: 26px;
+  padding: 0 0 0 6px;
+  font-weight: 450;
+  text-align: right;
+  white-space: nowrap;
+}
+.tabela thead th {
+  height: 20px;
+  color: var(--tekst-2);
+  font-size: var(--t-xs);
+}
+.tabela sub {
+  font-size: 0.8em;
+  line-height: 0;
+}
+.tabela tbody th {
+  padding-left: 0;
+  text-align: left;
+}
+.tabela tbody tr {
+  border-top: 1px solid var(--linia);
+}
+.tabela .doLewej {
+  padding-left: 10px;
+  text-align: left;
+}
+.cichy {
+  color: var(--tekst-2);
+}
+.probka {
+  display: inline-block;
+  width: 3px;
+  height: 12px;
+  margin-right: 6px;
+  border-radius: 1px;
+  vertical-align: -1px;
+}
+.tabela .wykorzystanie {
+  font-weight: 650;
+}
+.wykorzystanie svg {
+  margin-right: 3px;
+  vertical-align: -2px;
+}
+.wykorzystanie[data-stan='blisko'] {
+  color: var(--stan-blisko);
+}
+.wykorzystanie[data-stan='zle'] {
+  color: var(--stan-zle);
+}
+.udzial {
+  position: relative;
+}
+.pasek {
+  position: absolute;
+  top: calc(50% + 9px);
+  right: 0;
+  width: 28px;
+  height: 2px;
+  border-radius: 1px;
+  background: var(--linia);
+  overflow: hidden;
+}
+.pasek span {
+  position: absolute;
+  inset: 0;
+  transform-origin: left;
+}
+.wiersz {
+  cursor: pointer;
+}
+.wiersz[data-wskazany] {
+  background: var(--panel-2);
+}
+.wiersz[data-zaznaczony] {
+  background: var(--chwyt-tlo);
+  box-shadow: -5px 0 0 var(--chwyt-tlo), -8px 0 0 var(--chwyt), 6px 0 0 var(--chwyt-tlo);
+}
+.wybierz {
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font-family: var(--kroj-waski);
+  text-align: left;
+}
+.tabela .brak {
+  color: var(--tekst-2);
+  text-align: left;
+  padding-left: 0;
+}
+
+.brakWyniku {
+  padding: 12px;
+  border-radius: var(--r-pole);
+  background: var(--stan-zle-tlo);
+  font-size: var(--t-s);
+}
+.brakWyniku ul {
+  margin-top: 4px;
+  padding-left: 16px;
+}
+
+.zapis {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: auto;
+  color: var(--tekst-2);
+  font-size: var(--t-s);
+}
+.zapis span {
+  margin-right: auto;
+}
+
+/* ---- Dymek ---- */
+
+.warstwa {
+  z-index: 40;
+}
+.dymek {
+  max-width: 260px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  outline: 0;
+  background: var(--tekst);
+  color: var(--panel);
+  font-size: var(--t-s);
+  line-height: 1.4;
+  box-shadow: var(--cien-2);
+  transform-origin: var(--transform-origin);
+  transition:
+    transform var(--czas-dymek) var(--ease-out),
+    opacity var(--czas-dymek) var(--ease-out);
+}
+.dymek[data-starting-style],
+.dymek[data-ending-style] {
+  opacity: 0;
+  transform: scale(0.97);
+}
+.dymek[data-instant] {
+  transition-duration: 0ms;
+}
+.dymekTytul {
+  margin-bottom: 2px;
+  font-size: inherit;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .wiersz:hover:not([data-zaznaczony]) {
+    background: var(--panel-2);
+  }
+}
+@media (pointer: coarse) {
+  .wiersz > * {
+    height: 44px !important;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dymek[data-starting-style],
+  .dymek[data-ending-style] {
+    transform: none;
+  }
+}
+
+@container (max-width: 319px) {
+  .panel {
+    padding-inline: 12px;
+  }
+  .tabela {
+    font-size: var(--t-xs);
+  }
+  .tabela th,
+  .tabela td {
+    padding-left: 3px;
+  }
+  .tabela .doLewej {
+    padding-left: 6px;
+  }
+}
+
+/* Na szerokim ekranie bez bocznego panelu rysunek i tabele stoją obok siebie. */
+@container (min-width: 640px) {
+  .panel {
+    display: grid;
+    grid-template: 'sterowanie wyniki' auto 'rysunek wyniki' auto 'zapis wyniki' auto / minmax(0, 380px) minmax(0, 520px);
+    align-content: start;
+    gap: 14px 32px;
+  }
+  .sterowanie {
+    grid-area: sterowanie;
+  }
+  .czescRysunku {
+    grid-area: rysunek;
+  }
+  .zapis {
+    grid-area: zapis;
+    margin-top: 0;
+  }
+  .tabele,
+  .brakWyniku {
+    grid-area: wyniki;
+    align-self: start;
+  }
+}

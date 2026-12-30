@@ -24,7 +24,9 @@ const REGULY: Record<Wielkosc, { miejsca: number; jednostka: string }> = {
 const BRAK = '–';
 const formaty = new Map<number, Intl.NumberFormat>();
 
-function zapis(wartosc: number, miejsca: number): string {
+/** Liczba z podaną liczbą miejsc po przecinku. Używaj, gdy jednostka przychodzi z silnika jako tekst, poza tym `liczba`. */
+export function zapis(wartosc: number, miejsca: number): string {
+  if (!Number.isFinite(wartosc)) return BRAK;
   let f = formaty.get(miejsca);
   if (!f) {
     f = new Intl.NumberFormat('pl-PL', { minimumFractionDigits: miejsca, maximumFractionDigits: miejsca, useGrouping: 'always' });
@@ -39,7 +41,7 @@ export const jednostka = (w: Wielkosc): string => REGULY[w].jednostka;
 
 /** Sama liczba, bez jednostki. */
 export const liczba = (wartosc: number, w: Wielkosc): string =>
-  Number.isFinite(wartosc) ? zapis(wartosc, REGULY[w].miejsca) : BRAK;
+  zapis(wartosc, REGULY[w].miejsca);
 
 /** Liczba z jednostką. Procent stoi bez odstępu, promil i jednostki z wąskim odstępem. */
 export function zJednostka(wartosc: number, w: Wielkosc): string {

@@ -84,12 +84,14 @@ interface PropsPola {
   min?: number;
   max?: number;
   miejsca: number;
+  /** Zawsze pokazuj wszystkie miejsca, np. 3,00 m. Dla położeń, które zmieniają się na żywo. */
+  stale?: boolean;
   blad?: string | undefined;
 }
 
 /** Pole liczbowe. Przyjmuje przecinek i kropkę, etykietę można przeciągać w poziomie. */
 export function PoleLiczbowe({
-  etykieta, jednostka, wartosc, onZmiana, onKoniec, krok, krokMaly = krok / 10, krokDuzy = krok * 10, min, max, miejsca, blad,
+  etykieta, jednostka, wartosc, onZmiana, onKoniec, krok, krokMaly = krok / 10, krokDuzy = krok * 10, min, max, miejsca, stale = false, blad,
 }: PropsPola) {
   const idBledu = useId();
   return (
@@ -104,7 +106,7 @@ export function PoleLiczbowe({
       {...(min === undefined ? {} : { min })}
       {...(max === undefined ? {} : { max })}
       locale="pl-PL"
-      format={{ maximumFractionDigits: miejsca }}
+      format={{ minimumFractionDigits: stale ? miejsca : 0, maximumFractionDigits: miejsca }}
     >
       <NumberField.ScrubArea className={css.etykieta} pixelSensitivity={4}>
         <span>{etykieta}</span>

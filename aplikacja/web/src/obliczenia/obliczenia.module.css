@@ -1,0 +1,380 @@
+.arkusz {
+  /* Napisy dla czytnika są pozycjonowane bezwzględnie. Bez tego wychodzą poza przewijany obszar i wydłużają całą stronę. */
+  position: relative;
+  container-type: inline-size;
+  min-height: 100%;
+  background: var(--panel);
+}
+
+.pasek {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--linia);
+  background: var(--panel);
+}
+.przelacznik {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: var(--t-s);
+  font-weight: 550;
+  cursor: pointer;
+}
+.tor {
+  width: 32px;
+  height: 18px;
+  padding: 2px;
+  border: 0;
+  border-radius: 9px;
+  background: var(--linia-mocna);
+  transition: background-color 120ms ease;
+}
+.tor[data-checked] {
+  background: var(--tekst);
+}
+.galka {
+  display: block;
+  width: 14px;
+  height: 14px;
+  border-radius: 7px;
+  background: var(--pole);
+  transition: transform var(--czas-nacisk) var(--ease-out);
+}
+.galka[data-checked] {
+  transform: translateX(14px);
+}
+
+/* ---- Lista ---- */
+
+.grupa {
+  padding-top: 18px;
+}
+.tytulGrupy {
+  padding: 0 16px 6px;
+}
+.tytulGrupy span {
+  margin-left: 6px;
+  color: var(--tekst-2);
+  font-size: var(--t-s);
+  font-weight: 400;
+}
+.pozycja {
+  border-top: 1px solid var(--linia);
+  scroll-margin-top: 53px;
+}
+.pozycja:last-child {
+  border-bottom: 1px solid var(--linia);
+}
+.naglowek {
+  display: grid;
+  grid-template: 'ikona nazwa porownanie wykorzystanie strzalka' auto 'ikona opis porownanie wykorzystanie strzalka' auto / 18px minmax(0, 1fr) auto 76px 16px;
+  align-items: center;
+  column-gap: 14px;
+  width: 100%;
+  min-height: 56px;
+  padding: 8px 16px;
+  border: 0;
+  background: transparent;
+  text-align: left;
+}
+.naglowek:focus-visible {
+  outline-offset: -2px;
+}
+.ikona {
+  grid-area: ikona;
+}
+.nazwa {
+  grid-area: nazwa;
+  font-weight: 600;
+}
+.punkt {
+  color: var(--tekst-2);
+  font-family: var(--kroj-waski);
+  font-size: var(--t-s);
+  font-weight: 400;
+}
+.nazwa .punkt {
+  margin-left: 4px;
+}
+.opis {
+  grid-area: opis;
+  overflow: hidden;
+  color: var(--tekst-2);
+  font-size: var(--t-s);
+  font-weight: 400;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pozycja[data-status='przekroczone'] .opis,
+.naglowek[data-panel-open] .opis {
+  white-space: normal;
+}
+.porownanie {
+  grid-area: porownanie;
+  font-family: var(--kroj-waski);
+  font-variant-numeric: tabular-nums;
+  font-weight: 450;
+  white-space: nowrap;
+}
+.porownanie i {
+  color: var(--tekst-2);
+  font-style: normal;
+}
+.wykorzystanie {
+  grid-area: wykorzystanie;
+  font-family: var(--kroj-waski);
+  font-variant-numeric: tabular-nums;
+  font-weight: 650;
+  text-align: right;
+}
+.miernik {
+  display: block;
+  height: 4px;
+  margin-top: 3px;
+  border-radius: 2px;
+  background: var(--linia);
+  overflow: hidden;
+}
+.miernik span {
+  display: block;
+  height: 100%;
+  background: currentColor;
+  transform-origin: left;
+}
+.pozycja[data-status='spelnione'] :is(.ikona, .miernik) {
+  color: var(--stan-ok);
+}
+.pozycja[data-status='blisko'] :is(.ikona, .wykorzystanie) {
+  color: var(--stan-blisko);
+}
+.pozycja[data-status='przekroczone'] :is(.ikona, .wykorzystanie) {
+  color: var(--stan-zle);
+}
+.pozycja[data-status='nieDotyczy'] :is(.ikona, .nazwa, .wykorzystanie) {
+  color: var(--tekst-2);
+  font-weight: 450;
+}
+.strzalka {
+  grid-area: strzalka;
+  color: var(--tekst-2);
+  transition: transform 200ms var(--ease-out);
+}
+.naglowek[data-panel-open] .strzalka {
+  transform: rotate(180deg);
+}
+
+/* Wysokość podaje Base UI. Przejście, nie animacja klatkowa, więc kolejne kliknięcie zawraca z bieżącego miejsca. */
+.rozwiniecie {
+  display: flow-root;
+  height: var(--accordion-panel-height);
+  overflow: clip;
+  transition:
+    height 200ms var(--ease-out),
+    opacity 200ms var(--ease-out);
+}
+.rozwiniecie[data-starting-style],
+.rozwiniecie[data-ending-style] {
+  height: 0;
+  opacity: 0;
+}
+.tresc {
+  padding: 0 16px 16px 48px;
+}
+.miejsce {
+  margin: -4px 0 4px -12px;
+}
+
+/* ---- Ślad ---- */
+
+.kroki {
+  display: grid;
+  grid-template-columns: minmax(130px, 3fr) minmax(0, 6fr) minmax(150px, max-content);
+  column-gap: 16px;
+  padding: 0;
+  list-style: none;
+}
+.krok {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  align-items: center;
+  row-gap: 4px;
+  padding: 10px 0;
+  border-top: 1px solid var(--linia);
+}
+.objasnienie {
+  font-size: var(--t-s);
+}
+.objasnienie .punkt {
+  display: block;
+}
+.wzory {
+  display: grid;
+  gap: 4px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: thin;
+}
+/* Liczby zmieniają się przy przeciąganiu. Bez zawijania wiersz ma zawsze tę samą wysokość. */
+.wzor,
+.podstawienie,
+.wynik {
+  white-space: nowrap;
+}
+.wzory,
+.wynik {
+  font-size: 14px;
+}
+.wzor {
+  color: var(--tekst-2);
+}
+.wynik {
+  text-align: right;
+}
+.wynik strong {
+  position: relative;
+  margin-left: 4px;
+  font-family: var(--kroj-waski);
+  font-variant-numeric: tabular-nums;
+  font-weight: 650;
+}
+/* Zakryty wynik zajmuje swoje miejsce, więc odsłonięcie niczego nie przesuwa. */
+.krok[data-zakryty] .podstawienie,
+.wynik strong[data-zakryty] > span {
+  visibility: hidden;
+}
+.wynik strong[data-zakryty]::before {
+  content: '?';
+  position: absolute;
+  left: 0;
+}
+
+.nauka {
+  position: sticky;
+  top: 53px;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 8px;
+  padding: 8px 8px 8px 12px;
+  border-radius: var(--r-pole);
+  background: var(--panel-2);
+  font-size: var(--t-s);
+}
+
+.pusto,
+.pustyFiltr {
+  color: var(--tekst-2);
+  font-size: var(--t-s);
+}
+.pustyFiltr {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 24px 16px 8px;
+}
+.pustyFiltr svg {
+  color: var(--stan-ok);
+}
+
+/* ---- Czego program nie sprawdza ---- */
+
+.nieSprawdzane {
+  padding: 28px 16px 32px;
+}
+.nieSprawdzane dl {
+  columns: 2;
+  column-gap: 32px;
+  margin-top: 8px;
+}
+.nieSprawdzane dl > div {
+  padding: 6px 0;
+  break-inside: avoid;
+}
+.nieSprawdzane dt {
+  font-size: var(--t-s);
+  font-weight: 600;
+}
+.nieSprawdzane dd {
+  margin: 0;
+  color: var(--tekst-2);
+  font-size: var(--t-s);
+}
+
+.komunikat {
+  padding: 24px 16px;
+}
+.komunikat ul {
+  margin-top: 8px;
+  padding-left: 18px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .naglowek:hover {
+    background: var(--panel-2);
+  }
+}
+@media (pointer: coarse) {
+  .przelacznik {
+    min-height: 44px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rozwiniecie {
+    transition: opacity 200ms var(--ease-out);
+  }
+  .strzalka,
+  .galka {
+    transition: none;
+  }
+}
+
+@container (max-width: 599px) {
+  /* Pasek ma tu dwa rzędy, więc przyklejony zabierałby za dużo ekranu. */
+  .pasek {
+    position: static;
+  }
+  .nauka {
+    top: 0;
+  }
+  .pozycja {
+    scroll-margin-top: 0;
+  }
+  .ikona {
+    align-self: start;
+    margin-top: 2px;
+  }
+  .naglowek {
+    grid-template: 'ikona nazwa wykorzystanie strzalka' auto 'ikona opis opis opis' auto 'ikona porownanie porownanie porownanie' auto / 18px minmax(0, 1fr) 64px 16px;
+    row-gap: 2px;
+    column-gap: 10px;
+  }
+  .opis {
+    white-space: normal;
+  }
+  .tresc {
+    padding-left: 16px;
+  }
+  .kroki {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .objasnienie .punkt {
+    display: inline;
+    margin-left: 6px;
+  }
+  .wynik {
+    text-align: left;
+  }
+  .nieSprawdzane dl {
+    columns: 1;
+  }
+}
