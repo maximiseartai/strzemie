@@ -10,9 +10,11 @@ export interface Zrodlo {
 
 interface StanProjektu {
   projekt: Projekt;
-  /** Projekt w postaci ostatnio zapisanej na serwerze. Ta sama referencja co `projekt` = nic do zapisania. */
+  /** Ostatnia wersja, której nie trzeba zapisywać: z serwera albo gotowa belka, zanim ktoś ją zmieni. Ta sama referencja co `projekt` = nic do zapisania. */
   zapisany: Projekt | null;
   zrodlo: Zrodlo | null;
+  /** Rośnie przy każdym otwarciu innego projektu. Zapis, który skończył się po zmianie projektu, poznaje po niej, że już go nie dotyczy. */
+  sesja: number;
   przeszlosc: Projekt[];
   przyszlosc: Projekt[];
   /** Klucz trwającego gestu. Zmiany z tym samym kluczem tworzą jeden krok cofania. */
@@ -21,10 +23,13 @@ interface StanProjektu {
 
 const LIMIT_HISTORII = 200;
 
+const startowy = projektStartowy();
+
 export const useProjekt = create<StanProjektu>(() => ({
-  projekt: projektStartowy(),
-  zapisany: null,
+  projekt: startowy,
+  zapisany: startowy,
   zrodlo: null,
+  sesja: 0,
   przeszlosc: [],
   przyszlosc: [],
   gest: null,
@@ -66,10 +71,14 @@ export function ponow(): void {
   });
 }
 
-/** Otwiera inny projekt i czyści historię. */
-export function otworzProjekt(projekt: Projekt, zrodlo: Zrodlo | null): void {
+// Osobny licznik, bo powrót do poprzedniego projektu przywraca też jego numer.
+let ostatniaSesja = 0;
+
+/** Otwiera inny projekt i czyści historię. `doZapisania`, gdy tej wersji nie ma jeszcze na serwerze, a jest czyjąś pracą. */
+export function otworzProjekt(projekt: Projekt, zrodlo: Zrodlo | null, doZapisania = false): void {
+  ostatniaSesja++;
   useProjekt.setState({
-    projekt, zrodlo, zapisany: zrodlo ? projekt : null, przeszlosc: [], przyszlosc: [], gest: null,
+    projekt, zrodlo, zapisany: doZapisania ? null : projekt, sesja: ostatniaSesja, przeszlosc: [], przyszlosc: [], gest: null,
   });
 }
 

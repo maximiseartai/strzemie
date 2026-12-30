@@ -2,8 +2,6 @@
   /* Linia kursora zaczyna się pod rzędem podpisów, żeby nie przecinać liczb. */
   --kursor-od: 22px;
   position: relative;
-  flex: none;
-  background: var(--panel);
   user-select: none;
   -webkit-user-select: none;
   -webkit-touch-callout: none;
@@ -15,8 +13,7 @@
   font-variant-numeric: tabular-nums;
   touch-action: pan-y;
 }
-.schemat [role='slider'],
-.okno:focus-visible {
+.schemat [role='slider'] {
   outline: none;
 }
 .schemat svg [role='slider'] {
@@ -37,7 +34,7 @@
 
 /* Beton i zbrojenie */
 .beton {
-  fill: var(--scena-gora);
+  fill: var(--tlo);
   stroke: var(--linia-mocna);
 }
 .polka {
@@ -327,36 +324,6 @@
   text-align: right;
 }
 
-/* Okno podpory */
-.warstwaOkna {
-  z-index: 40;
-}
-.okno {
-  padding: 10px 12px 12px;
-  border-radius: 8px;
-  background: var(--pole);
-  box-shadow: var(--cien-2);
-  outline: 0;
-  transform-origin: var(--transform-origin);
-  transition:
-    transform var(--czas-lista) var(--ease-out),
-    opacity var(--czas-lista) var(--ease-out);
-}
-.okno[data-starting-style],
-.okno[data-ending-style] {
-  opacity: 0;
-  transform: scale(0.96);
-}
-.tytulOkna {
-  margin-bottom: 8px;
-  font-size: var(--t-s);
-}
-.trescOkna {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-
 @media (hover: hover) and (pointer: fine) {
   .punkt:hover .trzon {
     stroke-width: 3.5;
@@ -384,11 +351,5 @@
   /* Poniżej 16 px Safari na telefonie powiększa stronę po dotknięciu pola. */
   .edytorPole {
     font-size: 16px;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .okno[data-starting-style],
-  .okno[data-ending-style] {
-    transform: none;
   }
 }

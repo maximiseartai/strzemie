@@ -82,10 +82,6 @@ export function skalaPrzekroju(mapa: IdMapy, { projekt }: Model): Skala | null {
 export const naPasku = ({ dol, gora }: Skala, wartosc: number): number =>
   dol < 0 ? 0.5 + (0.5 * wartosc) / (wartosc >= 0 ? gora : -dol) : (wartosc - dol) / (gora - dol);
 
-/** Wartość dla miejsca na pasku. Odwrotność `naPasku`. */
-export const zPaska = ({ dol, gora }: Skala, u: number): number =>
-  dol < 0 ? (u >= 0.5 ? (2 * u - 1) * gora : (1 - 2 * u) * dol) : dol + u * (gora - dol);
-
 const MNOZNIKI = [0.001, 0.002, 0.005, 0.01, 0.02, 0.05, 0.1, 0.2, 0.5, 1, 2, 5, 10, 20, 50, 100, 200, 500, 1000, 2000, 5000];
 
 /** Największe ugięcie na ekranie, m. Od niego zależy też wysokość podpór. */
@@ -104,8 +100,6 @@ export function dobierzSkaleUgiecia(model: Model, ugiecieMax: number, poprzednia
   return MNOZNIKI.findLast((m) => m * ugiecieMax <= limit) ?? MNOZNIKI[0]!;
 }
 
-/** Czym obraz różni się od prawdziwej belki. */
-export const opisSkali = (skala: number): string => `${
-  skala > 1 ? `Ugięcie powiększone ${skala} razy.`
-    : skala < 1 ? `Ugięcie pomniejszone ${Math.round(1 / skala)} razy, żeby belka zmieściła się na ekranie.` : 'Ugięcie w prawdziwej skali.'
-} Położenie rys jest schematyczne.`;
+/** Czym kształt na obrazie różni się od prawdziwej belki. */
+export const opisSkali = (skala: number): string => (skala > 1 ? `Ugięcie powiększone ${skala} razy`
+  : skala < 1 ? `Ugięcie pomniejszone ${Math.round(1 / skala)} razy, żeby belka zmieściła się na ekranie` : 'Ugięcie w prawdziwej skali');

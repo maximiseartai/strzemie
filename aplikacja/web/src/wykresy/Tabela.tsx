@@ -1,5 +1,4 @@
 import { useMemo, useRef, useState, type ReactNode } from 'react';
-import { Check, Copy } from 'lucide-react';
 import { liczba } from '../format.ts';
 import { przypnijX, wskazX } from '../stan/widok.ts';
 import type { Miejsce } from './miejsca.ts';
@@ -30,7 +29,6 @@ export function Tabela({ L, dane, miejsca, powrot }: { L: number; dane: readonly
     <div className={css.tabela}>
       <header className={css.nadTabela}>
         <button type="button" className={css.przelacznik} onClick={() => void kopiuj()}>
-          {stan === 'skopiowane' ? <Check size={13} aria-hidden /> : <Copy size={13} aria-hidden />}
           <span aria-live="polite">{stan === 'gotowe' ? 'Kopiuj' : stan === 'skopiowane' ? 'Skopiowano' : 'Zaznaczono, skopiuj'}</span>
         </button>
         {powrot}

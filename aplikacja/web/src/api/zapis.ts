@@ -1,6 +1,6 @@
-/** Otwieranie, zapis i kopia robocza projektu. Stan połączenia z serwerem ma tu jednego właściciela. */
+/** Otwieranie i zapis projektu. Zapis dzieje się sam, na serwerze i w przeglądarce. Stan połączenia z serwerem ma tu jednego właściciela. */
 import { create } from 'zustand';
-import { projektStartowy, PRZYKLADY, zProjekt, type Projekt } from '@strzemie/silnik';
+import { projektStartowy, zProjekt, type Projekt } from '@strzemie/silnik';
 import { otworzProjekt, potwierdzZapis, useProjekt, type Zrodlo } from '../stan/projekt.ts';
 import { useWidok } from '../stan/widok.ts';
 import {
@@ -15,13 +15,14 @@ interface StanZapisu {
   /** null = lista jeszcze nie przyszła. */
   lista: WpisListy[] | null;
   brakSerwera: boolean;
-  zapisuje: boolean;
+  /** Serwer odpowiada, ale nie przyjął ostatniej wersji. */
+  odrzucony: boolean;
   /** Nowsza wersja z serwera, która czeka na decyzję użytkownika. */
   konflikt: ZapisanyProjekt | null;
 }
 
 export const useZapis = create<StanZapisu>(() => ({
-  okno: null, lista: null, brakSerwera: false, zapisuje: false, konflikt: null,
+  okno: null, lista: null, brakSerwera: false, odrzucony: false, konflikt: null,
 }));
 
 export function otworzOkno(): void {
@@ -50,12 +51,12 @@ export const jestZapisany = (s: { projekt: Projekt; zapisany: Projekt | null }):
 /**
  * Otwiera projekt. Niezapisane zmiany poprzedniego nie giną: można do niego wrócić razem z historią cofania.
  */
-function zamien(projekt: Projekt, zrodlo: Zrodlo | null): void {
+function zamien(projekt: Projekt, zrodlo: Zrodlo | null, doZapisania = false): void {
   const poprzedni = useProjekt.getState();
-  otworzProjekt(projekt, zrodlo);
+  otworzProjekt(projekt, zrodlo, doZapisania);
   useWidok.setState({ zaznaczenie: null, x: null, xPrzypiety: null });
   zamknijOkno();
-  if (jestZapisany(poprzedni) || jestGotowy(poprzedni.projekt)) return;
+  if (jestZapisany(poprzedni)) return;
   powiadom({
     tytul: `Otwarto „${projekt.nazwa}”`,
     opis: `W „${poprzedni.projekt.nazwa}” zostały niezapisane zmiany.`,
@@ -65,32 +66,44 @@ function zamien(projekt: Projekt, zrodlo: Zrodlo | null): void {
   });
 }
 
-/** Belka startowa albo przykład, w których użytkownik niczego nie zmienił. */
-function jestGotowy(p: Projekt): boolean {
-  const tresc = JSON.stringify(p);
-  return [projektStartowy(), ...PRZYKLADY.map((e) => e.projekt)].some((g) => JSON.stringify(g) === tresc);
+/** Zanim otworzymy coś innego, bieżąca belka trafia na serwer. Fałsz, gdy najpierw trzeba rozstrzygnąć konflikt wersji. */
+async function zapiszPrzedZmiana(): Promise<boolean> {
+  await zapisz();
+  return useZapis.getState().konflikt === null;
+}
+
+/** Zapis dzieje się sam, więc bez tego na liście stanęłoby kilka belek o tej samej nazwie. */
+async function zWolnaNazwa(projekt: Projekt): Promise<Projekt> {
+  const odp = await pytaj(pobierzListe());
+  const zajete = new Set(odp.stan === 'ok' ? odp.dane.map((w) => w.nazwa) : []);
+  let nazwa = projekt.nazwa;
+  for (let nr = 2; zajete.has(nazwa); nr++) nazwa = `${projekt.nazwa} ${nr}`;
+  return nazwa === projekt.nazwa ? projekt : { ...projekt, nazwa };
 }
 
 /** Otwiera kopię przykładu jako nowy projekt. Powrót jest zawsze, bo przykłady ogląda się jeden po drugim. */
-export function otworzPrzyklad(projekt: Projekt): void {
-  const poprzedni = useProjekt.getState();
+export async function otworzPrzyklad(projekt: Projekt): Promise<void> {
   zamknijOkno();
-  if (projekt === poprzedni.projekt) return;
-  otworzProjekt(projekt, null);
+  if (projekt === useProjekt.getState().projekt || !(await zapiszPrzedZmiana())) return;
+  const kopia = await zWolnaNazwa(projekt);
+  const poprzedni = useProjekt.getState();
+  otworzProjekt(kopia, null);
   useWidok.setState({ zaznaczenie: null, x: null, xPrzypiety: null });
-  const niezapisane = !jestZapisany(poprzedni) && !jestGotowy(poprzedni.projekt);
   powiadom({
-    tytul: `Otwarto kopię: ${projekt.nazwa}`,
-    ...(niezapisane ? { opis: `W „${poprzedni.projekt.nazwa}” zostały niezapisane zmiany.` } : {}),
+    tytul: `Otwarto kopię: ${kopia.nazwa}`,
+    ...(jestZapisany(poprzedni) ? {} : { opis: `W „${poprzedni.projekt.nazwa}” zostały niezapisane zmiany.` }),
     czas: 20_000,
     przycisk: 'Wróć do tamtej',
     onPrzycisk: () => useProjekt.setState(poprzedni),
   });
 }
 
-export const nowaBelka = (): void => zamien(projektStartowy(), null);
+export async function nowaBelka(): Promise<void> {
+  if (await zapiszPrzedZmiana()) zamien(await zWolnaNazwa(projektStartowy()), null);
+}
 
 export async function otworzZapisany(id: string): Promise<void> {
+  if (!(await zapiszPrzedZmiana())) return;
   const odp = await pytaj(pobierzProjekt(id));
   if (odp.stan === 'ok') zamien(odp.dane.projekt, { id: odp.dane.id, rewizja: odp.dane.rewizja });
   else if (odp.stan === 'brakProjektu') {
@@ -101,8 +114,9 @@ export async function otworzZapisany(id: string): Promise<void> {
 
 export async function otworzPlik(plik: File): Promise<void> {
   const wynik = projektZTekstu(await plik.text());
-  if (wynik.ok) zamien(wynik.projekt, null);
-  else powiadom({ tytul: `Nie można otworzyć pliku „${plik.name}”`, opis: wynik.powod, czas: 10_000 });
+  if (wynik.ok) {
+    if (await zapiszPrzedZmiana()) zamien(wynik.projekt, null, true);
+  } else powiadom({ tytul: `Nie można otworzyć pliku „${plik.name}”`, opis: wynik.powod, czas: 10_000 });
 }
 
 export function zapiszDoPliku(): void {
@@ -122,37 +136,44 @@ export function pobierzPlik(tresc: string, typ: string, nazwa: string): void {
 
 // ---------------------------------------------------------------- zapis
 
-/** Zapisuje bieżący projekt na serwerze. Przy pierwszym zapisie tworzy nowy wpis. */
-export async function zapisz(): Promise<void> {
-  const s = useProjekt.getState();
-  if (useZapis.getState().zapisuje || jestZapisany(s)) return;
-  await wyslij(s.projekt, s.zrodlo);
+/** Zapisy idą po kolei, bo każdy potrzebuje numeru rewizji z poprzedniego. */
+let kolejka: Promise<unknown> = Promise.resolve();
+
+function wKolejce<T>(zadanie: () => Promise<T>): Promise<T> {
+  const wynik = kolejka.then(zadanie);
+  kolejka = wynik.catch(() => undefined);
+  return wynik;
 }
+
+/** Zapisuje bieżący projekt na serwerze, jeśli jest co zapisać. */
+export const zapisz = (): Promise<void> => wKolejce(async () => {
+  const s = useProjekt.getState();
+  if (jestZapisany(s) || useZapis.getState().konflikt) return;
+  await wyslij(s.projekt, s.zrodlo);
+});
 
 /** Zapisuje kopię pod nową nazwą i na niej pracujemy dalej. */
-export async function zapiszJako(nazwa: string): Promise<void> {
-  if (useZapis.getState().zapisuje) return;
+export const zapiszJako = (nazwa: string): Promise<void> => wKolejce(async () => {
   const s = useProjekt.getState();
   const projekt = nazwa === s.projekt.nazwa ? s.projekt : { ...s.projekt, nazwa };
-  if (await wyslij(projekt, null)) useProjekt.setState({ projekt });
-}
+  if (await wyslij(projekt, null) && useProjekt.getState().sesja === s.sesja) useProjekt.setState({ projekt });
+});
 
 async function wyslij(projekt: Projekt, zrodlo: Zrodlo | null): Promise<boolean> {
-  useZapis.setState({ zapisuje: true });
+  const { sesja } = useProjekt.getState();
   let odp = await pytaj(zrodlo ? zapiszProjekt(zrodlo.id, zrodlo.rewizja, projekt) : dodajProjekt(projekt));
   // Projekt usunięto w innym oknie, a tu nadal się na nim pracuje. Zapis tworzy go od nowa.
   if (odp.stan === 'brakProjektu') odp = await pytaj(dodajProjekt(projekt));
-  useZapis.setState({ zapisuje: false });
+  useZapis.setState({ odrzucony: odp.stan === 'odmowa' });
   switch (odp.stan) {
     case 'ok':
-      potwierdzZapis(projekt, { id: odp.dane.id, rewizja: odp.dane.rewizja });
-      void odswiezListe();
+      if (useProjekt.getState().sesja === sesja) potwierdzZapis(projekt, { id: odp.dane.id, rewizja: odp.dane.rewizja });
       return true;
     case 'konflikt':
       useZapis.setState({ konflikt: odp.aktualny, okno: null });
       return false;
     case 'brakSerwera':
-      powiadom({ tytul: 'Nie zapisano na serwerze', opis: 'Zmiany są bezpieczne w tej przeglądarce.', przycisk: 'Zapisz do pliku', onPrzycisk: zapiszDoPliku });
+      // Mówi o tym nagłówek. Powiadomienie wracałoby po każdej zmianie.
       return false;
     case 'brakProjektu':
     case 'odmowa':
@@ -169,26 +190,27 @@ export async function rozwiazKonflikt(wybor: 'moja' | 'nowsza' | 'obie'): Promis
   if (!konflikt) return;
   const { projekt } = useProjekt.getState();
   useZapis.setState({ konflikt: null });
-  if (wybor === 'moja') await wyslij(projekt, { id: konflikt.id, rewizja: konflikt.rewizja });
+  if (wybor === 'moja') await wKolejce(() => wyslij(projekt, { id: konflikt.id, rewizja: konflikt.rewizja }));
   else if (wybor === 'nowsza') zamien(konflikt.projekt, { id: konflikt.id, rewizja: konflikt.rewizja });
   else await zapiszJako(`${projekt.nazwa.slice(0, 110)} (kopia)`);
 }
 
+/** Usunięta otwarta belka znika też z ekranu, inaczej następny zapis utworzyłby ją od nowa. */
 export async function usunZListy(wpis: WpisListy): Promise<void> {
-  const odp = await pytaj(usunProjekt(wpis.id));
+  const odp = await wKolejce(() => pytaj(usunProjekt(wpis.id)));
   if (odp.stan === 'odmowa') powiadom({ tytul: 'Nie usunięto projektu', opis: odp.tresc });
   if (odp.stan !== 'ok' && odp.stan !== 'brakProjektu') return;
   useZapis.setState((s) => ({ lista: s.lista?.filter((w) => w.id !== wpis.id) ?? null }));
-  const { zrodlo, zapisany } = useProjekt.getState();
-  const otwarty = zrodlo?.id === wpis.id;
-  if (otwarty) useProjekt.setState({ zapisany: null });
+  const otwarty = useProjekt.getState();
+  const byl = otwarty.zrodlo?.id === wpis.id;
+  if (byl) otworzProjekt(projektStartowy(), null);
   powiadom({
     tytul: `Usunięto „${wpis.nazwa}”`,
     czas: 8000,
     przycisk: 'Cofnij',
     onPrzycisk: async () => {
       const przywrocony = await pytaj(przywrocProjekt(wpis.id));
-      if (przywrocony.stan === 'ok' && otwarty && useProjekt.getState().zrodlo?.id === wpis.id) useProjekt.setState({ zapisany });
+      if (przywrocony.stan === 'ok' && byl) useProjekt.setState(otwarty);
       void odswiezListe();
     },
   });
@@ -218,28 +240,37 @@ function zapiszKopie(): void {
   }
 }
 
-/** Odtwarza pracę sprzed odświeżenia i pilnuje kopii roboczej. Wywoływane raz, przy starcie. */
-export function uruchomKopieRobocza(): void {
+/** Przerwa w pracy, po której zmiany idą na serwer, ms. */
+const CISZA = 1200;
+
+/** Odtwarza pracę sprzed odświeżenia i od tej chwili zapisuje każdą zmianę. Wywoływane raz, przy starcie. */
+export function uruchomZapis(): void {
   try {
     const kopia = JSON.parse(odczytajKopie() ?? 'null') as { projekt?: unknown; zrodlo?: Zrodlo | null; zapisany?: boolean } | null;
     const wynik = zProjekt.safeParse(kopia?.projekt);
     if (kopia && wynik.success) {
-      otworzProjekt(wynik.data, kopia.zrodlo ?? null);
-      if (!kopia.zapisany) useProjekt.setState({ zapisany: null });
+      otworzProjekt(wynik.data, kopia.zrodlo ?? null, !kopia.zapisany);
     }
   } catch {
     // Uszkodzona kopia robocza to brak kopii. Startujemy od belki domyślnej.
   }
 
-  let zegar: ReturnType<typeof setTimeout> | undefined;
+  let zegarKopii: ReturnType<typeof setTimeout> | undefined;
+  let zegarSerwera: ReturnType<typeof setTimeout> | undefined;
+  const zaplanujSerwer = () => {
+    clearTimeout(zegarSerwera);
+    zegarSerwera = setTimeout(() => void zapisz(), CISZA);
+  };
+  zaplanujSerwer();
   useProjekt.subscribe((s, przed) => {
     if (s.projekt === przed.projekt && s.zapisany === przed.zapisany && s.zrodlo === przed.zrodlo) return;
-    clearTimeout(zegar);
-    zegar = setTimeout(zapiszKopie, 400);
+    clearTimeout(zegarKopii);
+    zegarKopii = setTimeout(zapiszKopie, 400);
+    zaplanujSerwer();
   });
   window.addEventListener('pagehide', zapiszKopie);
   // Serwer uruchomiony w międzyczasie zauważamy, gdy użytkownik wraca do okna.
   window.addEventListener('focus', () => {
-    if (useZapis.getState().brakSerwera) void odswiezListe();
+    if (useZapis.getState().brakSerwera) void odswiezListe().then(zapisz);
   });
 }

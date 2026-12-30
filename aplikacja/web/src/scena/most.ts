@@ -13,8 +13,19 @@ export interface Most {
   odswiez: () => void;
   /** Funkcje, które po ruchu kamery przesuwają etykiety i uchwyt. */
   nakladki: Set<() => void>;
+  /** Etykiety widoczne w tej chwili, px. Chwyta się je tak samo jak strzałki, do których należą. */
+  etykiety: readonly PoleEtykiety[];
+}
+
+export interface PoleEtykiety {
+  /** Numer w `elementy`. */
+  element: number;
+  lewa: number;
+  gora: number;
+  szerokosc: number;
+  wysokosc: number;
 }
 
 export const nowyMost = (): Most => ({
-  kamera: null, kontrolki: null, widok: 'start', ustawWidok: () => {}, odswiez: () => {}, nakladki: new Set(),
+  kamera: null, kontrolki: null, widok: 'start', ustawWidok: () => {}, odswiez: () => {}, nakladki: new Set(), etykiety: [],
 });

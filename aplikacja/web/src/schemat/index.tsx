@@ -1,20 +1,17 @@
-/** Belka z boku: obciążenia, podpory i zbrojenie na wspólnej osi x. Tu się chwyta, przesuwa i dodaje. */
+/** Belka z boku: obciążenia, podpory i zbrojenie na wspólnej osi x. Tu się chwyta, przesuwa i dodaje, a kliknięcie otwiera edycję. */
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
-import { Popover } from '@base-ui/react/popover';
-import { Trash2 } from 'lucide-react';
-import type { Podpora, Projekt } from '@strzemie/silnik';
+import type { Projekt } from '@strzemie/silnik';
 import { zJednostka } from '../format.ts';
 import { useOsX } from '../os-x.ts';
 import { analizaProjektu } from '../stan/analiza.ts';
 import { useProjekt, zakonczGest, zmienProjekt } from '../stan/projekt.ts';
-import { useWidok, wskazX, zaznacz } from '../stan/widok.ts';
-import { Przycisk, Segmenty } from '../ui/index.tsx';
+import { otworzElement, otworzPrzekroj, useWidok, wskazX, zaznacz } from '../stan/widok.ts';
 import { Kursor, miejsceKursora, useWskazywanie, useWysokieOkno, useZapytanie } from '../ui/kursor.tsx';
 import { Belka } from './Belka.tsx';
 import { Dodawanie } from './Dodawanie.tsx';
 import {
-  dodajSile, literaPodpory, magnesy, podporyOdLewej, polozenie, punktyWymiarowania, ustawPolozenie, ustawWartosc,
-  usunObciazenie, usunPodpore, wartosc, zakresPolozenia, zmienPodpore, type Cel,
+  dodajSile, magnesy, polozenie, punktyWymiarowania, ustawPolozenie, ustawWartosc,
+  usunObciazenie, usunPodpore, wartosc, zakresPolozenia, type Cel,
 } from './gest.ts';
 import { LiniePodpisow, Obciazenia, opisPolozenia, Podpisy, type Akcje } from './Obciazenia.tsx';
 import { Podpory, Reakcje, Strefy, Wymiary } from './Podpory.tsx';
@@ -48,8 +45,6 @@ export default function Schemat() {
   const znacznik = useRef<HTMLDivElement>(null);
   const pudelko = useRef<HTMLDivElement>(null);
   const [edycja, ustawEdycje] = useState<AdresWartosci | null>(null);
-  // Id zostaje po zamknięciu, żeby okno znikało razem z treścią.
-  const [okno, ustawOkno] = useState({ id: '', otwarte: false });
   const [doFokusu, ustawDoFokusu] = useState<string | null>(null);
   const { ruch, chwyc, trwa, naSvg } = useGesty(os, svg);
 
@@ -65,7 +60,7 @@ export default function Schemat() {
   }, [ruch, projekt]);
   const uklad = useMemo(() => policzUklad(projekt, os, wysokie, aktywne), [projekt, os, wysokie, aktywne]);
   const miejscaKursora = useMemo(() => magnesy(projekt, null).map((m) => m.x), [projekt]);
-  const wskazywanie = useWskazywanie(os, svg, miejscaKursora, znacznik);
+  const wskazywanie = useWskazywanie(os, svg, miejscaKursora, znacznik, otworzPrzekroj);
 
   const element = (klucz: string) => svg.current?.querySelector<SVGElement>(`[data-klucz="${CSS.escape(klucz)}"]`) ?? null;
   useEffect(() => {
@@ -90,6 +85,7 @@ export default function Schemat() {
   const akcje: Akcje = {
     chwyc,
     zaznacz: (id) => zaznacz({ rodzaj: 'obciazenie', id }),
+    otworz: (id) => otworzElement({ rodzaj: 'obciazenie', id }),
     edytuj: ustawEdycje,
     klawiszPolozenia(e, cel) {
       const krok = e.shiftKey ? 0.5 : e.altKey ? 0.01 : 0.05;
@@ -199,7 +195,7 @@ export default function Schemat() {
         <Podpory
           projekt={projekt} os={os} yGora={yGora} yDol={yDol} pole={dotykowy ? 44 : 28} akcje={akcje}
           zaznaczone={zaznaczenie?.rodzaj === 'podpora' ? zaznaczenie.id : null}
-          onZaznacz={(id) => zaznacz({ rodzaj: 'podpora', id })} onOtworz={(id) => ustawOkno({ id, otwarte: true })}
+          onZaznacz={(id) => zaznacz({ rodzaj: 'podpora', id })} onOtworz={(id) => otworzElement({ rodzaj: 'podpora', id })}
         />
         {wymiary ? <g pointerEvents="none"><Wymiary punkty={wymiary} os={os} y={yDol + 9} /></g> : null}
       </svg>
@@ -213,21 +209,6 @@ export default function Schemat() {
           }}
         />
       ) : null}
-      <OknoPodpory
-        otwarte={okno.otwarte}
-        podpora={projekt.belka.podpory.find((p) => p.id === okno.id) ?? null}
-        litera={literaPodpory(podporyOdLewej(projekt).findIndex((p) => p.id === okno.id))}
-        mozeUsunac={projekt.belka.podpory.length > 1}
-        kotwica={() => element(`podpora:${okno.id}`)}
-        onZamknij={() => {
-          ustawOkno({ ...okno, otwarte: false });
-          ustawDoFokusu(`podpora:${okno.id}`);
-        }}
-        onUsun={(id) => {
-          ustawOkno({ id, otwarte: false });
-          usun((p) => usunPodpore(p, id));
-        }}
-      />
     </div>
   );
 }
@@ -236,39 +217,4 @@ function ktoraDlaCelu(p: Projekt, cel: Cel & { co: 'obciazenie' }): AdresWartosc
   const o = p.obciazenia.find((v) => v.id === cel.id);
   if (!o || !('x1' in o) || wartosc(o, 'poczatek') === wartosc(o, 'koniec')) return 'cala';
   return cel.czesc === 'koniec' ? 'koniec' : 'poczatek';
-}
-
-interface PropsOkna {
-  otwarte: boolean;
-  podpora: Podpora | null;
-  litera: string;
-  mozeUsunac: boolean;
-  kotwica: () => Element | null;
-  onZamknij: () => void;
-  onUsun: (id: string) => void;
-}
-
-function OknoPodpory({ otwarte, podpora, litera, mozeUsunac, kotwica, onZamknij, onUsun }: PropsOkna) {
-  const okno = useRef<HTMLDivElement>(null);
-  return (
-    <Popover.Root open={otwarte && podpora !== null} onOpenChange={(nowe) => !nowe && onZamknij()}>
-      <Popover.Portal>
-        <Popover.Positioner className={css.warstwaOkna} anchor={kotwica} sideOffset={8} collisionPadding={8}>
-          <Popover.Popup ref={okno} className={css.okno} initialFocus={okno} finalFocus={false}>
-            <Popover.Title className={css.tytulOkna}>Podpora {litera}</Popover.Title>
-            {podpora ? (
-              <div className={css.trescOkna}>
-                <Segmenty
-                  nazwa="Rodzaj podpory" wartosc={podpora.rodzaj}
-                  opcje={[{ wartosc: 'przegubowa', etykieta: 'Przegub' }, { wartosc: 'utwierdzenie', etykieta: 'Utwierdzenie' }]}
-                  onZmiana={(rodzaj) => zmienProjekt((p) => zmienPodpore(p, podpora.id, rodzaj))}
-                />
-                {mozeUsunac ? <Przycisk ikona="Usuń podporę" wariant="cichy" onClick={() => onUsun(podpora.id)}><Trash2 size={15} aria-hidden /></Przycisk> : null}
-              </div>
-            ) : null}
-          </Popover.Popup>
-        </Popover.Positioner>
-      </Popover.Portal>
-    </Popover.Root>
-  );
 }

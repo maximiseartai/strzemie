@@ -15,14 +15,24 @@ export type Strona = 'belka' | 'algorytm' | 'sprawdzenie';
 export type WidokBelki = '3d' | 'wykresy' | 'proba' | 'obliczenia';
 export type WielkoscWykresu = 'M' | 'V' | 'T' | 'ugiecie';
 
+/** Dane belki. Założenia normowe mają własne miejsce, w panelu dla specjalisty. */
+export type IdGrupy = 'belka' | 'przekroj' | 'materialy' | 'zbrojenie' | 'obciazenia' | 'zalozenia';
+export type GrupaDanych = Exclude<IdGrupy, 'zalozenia'>;
+
+/** Belka pęka pod obecnym obciążeniem. Ustawia to próba do zniszczenia, a pokazuje odpowiedź. */
+export interface Pekniecie {
+  /** Całe zdanie, na przykład „Belka pęka: beton miażdży się w środku przęsła”. */
+  zdanie: string;
+  odtworz: () => void;
+}
+
 interface StanWidoku {
   strona: Strona;
   widok: WidokBelki;
-  /** Wykres pokazany w pasku pod bryłą. */
-  pasek: WielkoscWykresu;
-  /** Wykres wyróżniony najechaniem na kafelek wykorzystania. */
-  wyrozniony: WielkoscWykresu | null;
-  /** Sprawdzenie otwarte w widoku Obliczenia. null = pierwsze miarodajne. */
+  /** Co jest rozwinięte obok bryły: lista warunków albo jedna grupa danych. Nigdy dwie rzeczy naraz. */
+  otwarte: 'warunki' | GrupaDanych | null;
+  panel: 'przekroj' | 'specjalista' | null;
+  /** Sprawdzenie otwarte w widoku Obliczenia. */
   sprawdzenie: string | null;
   /** Wskazane miejsce na belce, m. Wspólne dla schematu, wykresów, przekroju i 3D. null = nic nie wskazano. */
   x: number | null;
@@ -33,13 +43,14 @@ interface StanWidoku {
   zaznaczenie: Zaznaczenie | null;
   /** Czy belka 3D jest przecięta w miejscu przekroju. */
   ciecie: boolean;
+  pekniecie: Pekniecie | null;
 }
 
 export const useWidok = create<StanWidoku>(() => ({
   strona: 'belka',
   widok: '3d',
-  pasek: 'M',
-  wyrozniony: null,
+  otwarte: null,
+  panel: null,
   sprawdzenie: null,
   x: null,
   xPrzypiety: null,
@@ -47,8 +58,46 @@ export const useWidok = create<StanWidoku>(() => ({
   mapa: 'wytezenie',
   zaznaczenie: null,
   ciecie: false,
+  pekniecie: null,
 }));
+
+/** Na telefonie pod bryłą jest jedno miejsce, więc otwarcie jednej rzeczy zamyka drugą. */
+export const TELEFON = '(max-width: 767px)';
+const telefon = (): boolean => window.matchMedia(TELEFON).matches;
 
 export const wskazX = (x: number | null): void => useWidok.setState((s) => (s.x === x ? s : { x }));
 export const przypnijX = (x: number | null): void => useWidok.setState({ xPrzypiety: x });
+/** Samo wyróżnienie, bez otwierania edycji. */
 export const zaznacz = (zaznaczenie: Zaznaczenie | null): void => useWidok.setState({ zaznaczenie });
+
+const GRUPA_ELEMENTU: Record<Zaznaczenie['rodzaj'], GrupaDanych> = {
+  podpora: 'belka', prety: 'zbrojenie', strzemiona: 'zbrojenie', obciazenie: 'obciazenia',
+};
+
+export function otworz(otwarte: StanWidoku['otwarte'], zaznaczenie: Zaznaczenie | null = null): void {
+  useWidok.setState((s) => ({ otwarte, zaznaczenie, panel: otwarte !== null && telefon() ? null : s.panel }));
+}
+
+/** Edycja rzeczy klikniętej na bryle albo na schemacie. */
+export const otworzElement = (z: Zaznaczenie): void => otworz(GRUPA_ELEMENTU[z.rodzaj], z);
+
+export const otworzGrupe = (id: IdGrupy): void => (id === 'zalozenia' ? otworzSpecjaliste() : otworz(id));
+
+export function otworzPrzekroj(x: number): void {
+  // Kliknięcie trafia w ułamek milimetra, a pole nad rysunkiem pokazuje centymetry.
+  const xPrzypiety = Math.round(x * 100) / 100;
+  useWidok.setState((s) => ({ panel: 'przekroj', x: null, xPrzypiety, otwarte: telefon() ? null : s.otwarte }));
+}
+
+export function otworzSpecjaliste(): void {
+  useWidok.setState((s) => ({ panel: 'specjalista', ciecie: false, otwarte: telefon() ? null : s.otwarte }));
+}
+
+/** Zamknięty przekrój wraca do najbardziej wytężonego miejsca, a belka znowu jest cała. */
+export function zamknijPanel(): void {
+  useWidok.setState((s) => (s.panel === 'przekroj' ? { panel: null, ciecie: false, xPrzypiety: null } : { panel: null }));
+}
+
+export function pokazObliczenia(sprawdzenie: string): void {
+  useWidok.setState({ strona: 'belka', widok: 'obliczenia', sprawdzenie, otwarte: null, x: null });
+}

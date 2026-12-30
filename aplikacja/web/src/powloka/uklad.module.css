@@ -1,68 +1,45 @@
+/* Jedno tło na wszystko: bryła, odpowiedź i dane leżą na tej samej kartce, więc nie dzielą ich ramki ani linie. */
 .aplikacja {
+  --szer-kolumny: 300px;
   display: grid;
   grid-template: auto minmax(0, 1fr) / minmax(0, 1fr);
   height: 100dvh;
+  background: var(--panel);
 }
 .strona {
   overflow: auto;
 }
-
-/* Panele stykają się krawędziami. Dzieli je linia, bo wszystkie pokazują jedną belkę. */
 .belka {
-  --szer-dane: 280px;
-  --szer-przekroj: 340px;
   display: grid;
-  grid-template:
-    'wykorzystanie wykorzystanie wykorzystanie' auto
-    'dane srodek przekroj' minmax(0, 1fr)
-    / var(--szer-dane) minmax(0, 1200px) var(--szer-przekroj);
-  justify-content: center;
-  gap: 1px;
+  grid-template: minmax(0, 1fr) / var(--szer-kolumny) minmax(0, 1fr);
   min-height: 0;
-  background: var(--linia);
 }
-.dane,
-.przekroj {
-  overflow: auto;
+.kolumna {
+  overflow-y: auto;
   overscroll-behavior: contain;
-  background: var(--panel);
+  padding: var(--o-4) 0 var(--o-5);
   scrollbar-width: thin;
 }
-.dane {
-  grid-area: dane;
-}
-.przekroj {
-  grid-area: przekroj;
-}
-.srodek {
-  display: flex;
-  flex-direction: column;
-  grid-area: srodek;
+.scena {
+  position: relative;
   min-width: 0;
   min-height: 0;
-  /* Podpisy tłoczących się obciążeń nie mogą wejść na sąsiednie panele. */
+  /* Panel wysuwa się spoza krawędzi. */
   overflow: clip;
-  background: var(--panel);
-}
-.schemat {
-  flex-shrink: 0;
-}
-.zakladki {
-  display: flex;
-  flex-shrink: 0;
-  align-items: center;
-  gap: var(--o-2);
-  min-height: 40px;
-  padding: 2px var(--o-3);
-  border-block: 1px solid var(--linia);
 }
 .widok {
-  flex: 1;
-  min-height: 0;
+  position: absolute;
+  inset: 0;
   overflow: auto;
   overscroll-behavior: contain;
   scrollbar-width: thin;
 }
+.naOsi {
+  max-width: 1200px;
+  /* Podpora na końcu belki wystaje poza oś. */
+  margin-right: 12px;
+}
+
 /* Pokazuje się dopiero wtedy, gdy wczytywanie naprawdę trwa. */
 .wczytywanie {
   display: grid;
@@ -78,92 +55,118 @@
     opacity: 0;
   }
 }
-.trojwymiar {
-  display: flex;
-  flex-direction: column;
-  height: 100%;
-}
-.scena {
-  position: relative;
-  flex: 1;
-  min-height: 0;
-  background: linear-gradient(var(--scena-gora), var(--scena-dol));
-}
 
-@media (min-width: 1821px) {
-  .belka {
-    background: linear-gradient(var(--linia), var(--linia)) center / 1822px 100% no-repeat;
-  }
-}
-
-@media (max-width: 1439px) {
-  .belka {
-    --szer-dane: 240px;
-    --szer-przekroj: 300px;
-  }
-}
-
-@media (max-width: 1279px) {
-  .belka {
-    --szer-dane: 280px;
-    grid-template: 'wykorzystanie' auto 'srodek' minmax(0, 1fr) / minmax(0, 1fr);
-  }
-  .belka[data-dane] {
-    grid-template: 'wykorzystanie wykorzystanie' auto 'dane srodek' minmax(0, 1fr) / var(--szer-dane) minmax(0, 1fr);
-  }
-  .widokNadPrzekrojem {
-    height: calc(100% - 44px);
-    min-height: 360px;
-  }
-  .widokNadPrzekrojem:not(:has(.trojwymiar)) {
-    height: auto;
-  }
-  .przekrojPodWidokiem {
-    border-top: 1px solid var(--linia);
-  }
-}
-
-@media (max-width: 1279px) and (pointer: coarse) {
-  .belka {
-    --szer-dane: 320px;
-  }
-}
-
-.karty {
-  display: grid;
-  grid-area: karty;
-  grid-template-columns: repeat(4, 1fr);
-  padding-bottom: env(safe-area-inset-bottom);
+.panel {
+  position: absolute;
+  z-index: 10;
+  inset: 0 0 0 auto;
+  width: var(--szer-panelu);
+  border-left: 1px solid var(--linia);
   background: var(--panel);
+  visibility: hidden;
+  transform: translateX(100%);
+  transition:
+    transform 200ms var(--ease-drawer),
+    visibility 200ms;
 }
-.karty button {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 2px;
-  height: 56px;
-  border: 0;
-  background: transparent;
-  color: var(--tekst-2);
-  font-size: var(--t-xs);
-  font-weight: 550;
-  user-select: none;
-  touch-action: manipulation;
+.panel[data-otwarty] {
+  visibility: visible;
+  transform: none;
+  transition-duration: var(--czas-okno);
 }
-.karty button[aria-current] {
-  color: var(--tekst);
-  box-shadow: inset 0 2px 0 var(--tekst);
+.trescPanelu {
+  height: 100%;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
 }
-.karty button:focus-visible {
-  outline-offset: -3px;
+.panel > button {
+  position: absolute;
+  top: var(--o-3);
+  right: var(--o-3);
 }
 
+/* Widok bez bryły ustępuje panelowi miejsca. Bryła zostaje na całej szerokości, a belkę odsuwa kamera. */
+.widok:has(+ .panel[data-otwarty]) {
+  right: var(--szer-panelu);
+}
+
+@media (max-width: 1099px) {
+  .aplikacja {
+    --szer-kolumny: 260px;
+  }
+  .panel {
+    inset: auto 0 0;
+    width: auto;
+    height: var(--wys-panelu);
+    border-top: 1px solid var(--linia);
+    border-left: 0;
+    transform: translateY(100%);
+  }
+  .widok:has(+ .panel[data-otwarty]) {
+    right: 0;
+    bottom: var(--wys-panelu);
+  }
+}
+
+/* Na telefonie: odpowiedź, bryła, a pod nią jedno miejsce na dane albo na panel. */
 @media (max-width: 767px) {
   .belka {
-    grid-template: 'wykorzystanie' auto 'srodek' minmax(0, 1fr) 'karty' auto / minmax(0, 1fr);
+    display: flex;
+    flex-direction: column;
   }
-  .schemat {
-    border-bottom: 1px solid var(--linia);
+  .kolumna {
+    display: contents;
+  }
+  .kolumna > :first-child {
+    order: 0;
+    padding-top: var(--o-1);
+  }
+  .scena {
+    flex: 1;
+    order: 1;
+    min-height: 180px;
+  }
+  .kolumna > :nth-child(2),
+  .panel {
+    order: 2;
+    flex-shrink: 0;
+    max-height: 48dvh;
+  }
+  .belka > nav {
+    order: 3;
+  }
+  .panel {
+    position: relative;
+    inset: auto;
+    display: grid;
+    height: auto;
+    transition:
+      transform var(--czas-okno) var(--ease-drawer),
+      opacity var(--czas-okno) var(--ease-out);
+  }
+  @starting-style {
+    .panel[data-otwarty] {
+      opacity: 0;
+      transform: translateY(32px);
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .panel,
+  .panel[data-otwarty] {
+    transform: none;
+    transition:
+      opacity 200ms ease,
+      visibility 200ms;
+  }
+  .panel:not([data-otwarty]) {
+    opacity: 0;
+  }
+  @starting-style {
+    .panel[data-otwarty] {
+      transform: none;
+    }
   }
 }

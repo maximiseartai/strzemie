@@ -1,10 +1,8 @@
 import { memo } from 'react';
-import { Plus } from 'lucide-react';
 import type { Podpora } from '@strzemie/silnik';
 import { useProjekt } from '../stan/projekt.ts';
 import { Przycisk } from '../ui/index.tsx';
 import { LIMITY, dodaj, dodajPodpore, edytuj, zmienDlugosc, zmienPodpore, zmienRaz } from './edycja.ts';
-import { IkonaPodpory } from './ikony.tsx';
 import { Element, Liczba, Pole, PoleWyboru, Zaznacznik, useZaznaczony } from './pola.tsx';
 import css from './dane.module.css';
 
@@ -28,7 +26,7 @@ export default function Belka() {
         ))}
       </ul>
       {podpory.length < LIMITY.podpory ? (
-        <Przycisk wariant="cichy" onClick={() => dodaj('podpora', dodajPodpore)}><Plus size={14} aria-hidden />Dodaj podporę</Przycisk>
+        <Przycisk wariant="cichy" onClick={() => dodaj('podpora', dodajPodpore)}>Dodaj podporę</Przycisk>
       ) : null}
     </>
   );
@@ -43,7 +41,6 @@ const WierszPodpory = memo(function WierszPodpory({ s, nr, L, zaznaczony, jedyna
       zaznaczenie={{ rodzaj: 'podpora', id: s.id }}
       zaznaczony={zaznaczony}
       miejsce={`belka.podpory.${nr}`}
-      ikona={<IkonaPodpory rodzaj={s.rodzaj} />}
       nazwa={`Podpora ${s.id}`}
       opis={`Podpora ${s.id}, ${s.rodzaj}`}
       pola={<Liczba nazwa={`Położenie podpory ${s.id}`} jednostka="m" bezJednostki wartosc={s.x} miejsca={2} krok={0.05} krokDuzy={0.5} min={0} max={L} onZmiana={(x) => zmien('x', { x })} />}

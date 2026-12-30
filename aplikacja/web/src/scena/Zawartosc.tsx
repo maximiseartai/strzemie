@@ -8,6 +8,7 @@ import {
   geometriaBetonu, geometriaKola, geometriaKrawedzi, geometriaLuku, geometriaObwodki, geometriaPasow, geometriaPreta,
   geometriaPrzekroju, geometriaPudla, geometriaRamki, geometriaStozka, geometriaStrzemienia, geometriaWalca,
 } from './geometrie.ts';
+import type { Zaslonieta } from './kadr.ts';
 import { Kamera } from './Kamera.tsx';
 import { skalaPrzekroju, type Wytrzymalosci } from './mapy.ts';
 import type { Most } from './most.ts';
@@ -28,6 +29,9 @@ export interface PropsZawartosci {
   przeciety: boolean;
   przekroj: StanPrzekroju | null;
   wytrzymalosci: Wytrzymalosci;
+  zaslonieta: Zaslonieta;
+  /** Obrys miejsca, w którym można obejrzeć przekrój. */
+  zRamka: boolean;
 }
 
 interface Zwalniane {
@@ -91,11 +95,11 @@ export const Zawartosc = memo(function Zawartosc(p: PropsZawartosci) {
   useLayoutEffect(() => invalidate());
   return (
     <>
-      <Kamera most={most} model={model} x={x} przeciety={p.przeciety} />
+      <Kamera most={most} model={model} x={x} przeciety={p.przeciety} zaslonieta={p.zaslonieta} />
       <Beton model={model} zasoby={zasoby} />
       <Prety model={model} zasoby={zasoby} przeciety={p.przeciety} />
       {p.strzemiona.map((s) => <StrzemionaTypu key={`${s.srednica}/${s.ramiona}`} s={s} zasoby={zasoby} />)}
-      <Przekroj model={model} zasoby={zasoby} przeciety={p.przeciety} />
+      <Przekroj model={model} zasoby={zasoby} przeciety={p.przeciety} zRamka={p.zRamka} />
       <WyposazenieBelki w={p.wyposazenie} zasoby={zasoby} />
       <Cien model={model} zasoby={zasoby} />
     </>
@@ -225,7 +229,7 @@ const StrzemionaTypu = memo(function StrzemionaTypu({ s, zasoby }: { s: Strzemio
   );
 });
 
-const Przekroj = memo(function Przekroj({ model, zasoby, przeciety }: { model: Model; zasoby: Zasoby; przeciety: boolean }) {
+const Przekroj = memo(function Przekroj({ model, zasoby, przeciety, zRamka }: { model: Model; zasoby: Zasoby; przeciety: boolean; zRamka: boolean }) {
   const { pasma } = model.geometria;
   const zaleznosci = [model.projekt.przekroj];
   const wypelnienie = useZwalniane(() => geometriaPrzekroju(pasma), zaleznosci);
@@ -236,7 +240,7 @@ const Przekroj = memo(function Przekroj({ model, zasoby, przeciety }: { model: M
     <>
       <mesh geometry={wypelnienie} material={m.przekroj} visible={przeciety} frustumCulled={false} dispose={null} />
       <lineSegments geometry={obwodka} material={m.obwodka} visible={przeciety} frustumCulled={false} renderOrder={3} dispose={null} />
-      <mesh geometry={ramka} material={m.ramka} frustumCulled={false} dispose={null} />
+      <mesh geometry={ramka} material={m.ramka} visible={zRamka} frustumCulled={false} dispose={null} />
     </>
   );
 });

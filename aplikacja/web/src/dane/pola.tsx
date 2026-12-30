@@ -1,16 +1,16 @@
 /** Cegiełki panelu danych: grupa, wiersz elementu, pola i uwagi. */
-import { createContext, useContext, useEffect, useMemo, useRef, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Collapsible } from '@base-ui/react/collapsible';
 import { Field } from '@base-ui/react/field';
 import { NumberField } from '@base-ui/react/number-field';
-import { ChevronRight, CircleAlert, Info, Trash2, TriangleAlert } from 'lucide-react';
+import { ChevronDown, CircleAlert, Info, TriangleAlert } from 'lucide-react';
 import type { Uwaga } from '@strzemie/silnik';
 import { useAnaliza } from '../stan/analiza.ts';
 import { zakonczGest } from '../stan/projekt.ts';
-import { useWidok, zaznacz, type Zaznaczenie } from '../stan/widok.ts';
+import { useWidok, zaznacz, type IdGrupy, type Zaznaczenie } from '../stan/widok.ts';
 import { PoleLiczbowe, Przycisk, Wybor } from '../ui/index.tsx';
 import { usun, zmienRaz } from './edycja.ts';
-import { grupaPola, rozdzielUwagi, type IdGrupy } from './uwagi.ts';
+import { grupaPola, rozdzielUwagi } from './uwagi.ts';
 import css from './dane.module.css';
 
 const UwagiKontekst = createContext<ReadonlyMap<string, Uwaga[]>>(new Map());
@@ -57,13 +57,13 @@ export function Grupa({ id, nazwa, streszczenie, otwarta, onZmiana, children }: 
   const ukryte = otwarta ? 0 : [...uwagi.values()].flat()
     .filter((u) => u.poziom !== 'informacja' && grupaPola(u.pole) === id).length;
   return (
-    <Collapsible.Root render={<section />} open={otwarta} onOpenChange={onZmiana} className={css.grupa}>
+    <Collapsible.Root render={<section />} open={otwarta} onOpenChange={onZmiana}>
       <h2 className={css.naglowekGrupy}>
         <Collapsible.Trigger className={css.przelacznikGrupy}>
-          <ChevronRight size={14} aria-hidden className={css.strzalka} />
           <span className={css.nazwaGrupy}>{nazwa}</span>
           {ukryte > 0 ? <TriangleAlert size={14} aria-label={`uwagi: ${ukryte}`} className={css.znakUwagi} /> : null}
-          {otwarta ? null : <span className={css.streszczenie}>{streszczenie}</span>}
+          <span className={css.streszczenie}>{streszczenie}</span>
+          <ChevronDown size={16} aria-hidden className={css.strzalka} />
         </Collapsible.Trigger>
       </h2>
       <Collapsible.Panel className={css.panelGrupy}>
@@ -76,12 +76,24 @@ export function Grupa({ id, nazwa, streszczenie, otwarta, onZmiana, children }: 
   );
 }
 
+/** Rzadziej zmieniane pola grupy. Otwiera się samo, gdy któreś z nich ma uwagę, bo ta nie może zniknąć pod przyciskiem. */
+export function Wiecej({ pola, children }: { pola: readonly string[]; children: ReactNode }) {
+  const uwagi = useContext(UwagiKontekst);
+  const [chce, ustaw] = useState(false);
+  const otwarte = chce || pola.some((p) => uwagi.has(p));
+  return (
+    <Collapsible.Root open={otwarte} onOpenChange={ustaw}>
+      <Collapsible.Trigger className={css.wiecej}>{otwarte ? 'Mniej' : 'Więcej'}</Collapsible.Trigger>
+      <Collapsible.Panel className={css.panelGrupy}>{children}</Collapsible.Panel>
+    </Collapsible.Root>
+  );
+}
+
 interface PropsElementu {
   zaznaczenie: Zaznaczenie;
   zaznaczony: boolean;
   /** Miejsce uwag, na przykład `obciazenia.0`. */
   miejsce: string;
-  ikona: ReactNode;
   nazwa: ReactNode;
   /** Pełna nazwa dla czytnika ekranu i dymku przeglądarki. */
   opis: string;
@@ -93,7 +105,7 @@ interface PropsElementu {
 }
 
 /** Jedna linia na element. Zaznaczenie i rozwinięcie to ten sam stan, wspólny ze schematem. */
-export function Element({ zaznaczenie, zaznaczony, miejsce, ikona, nazwa, opis, pola, usunNazwa, children }: PropsElementu) {
+export function Element({ zaznaczenie, zaznaczony, miejsce, nazwa, opis, pola, usunNazwa, children }: PropsElementu) {
   const ref = useRef<HTMLLIElement>(null);
   useEffect(() => {
     if (zaznaczony) ref.current!.scrollIntoView({ block: 'nearest' });
@@ -109,7 +121,6 @@ export function Element({ zaznaczenie, zaznaczony, miejsce, ikona, nazwa, opis, 
           title={opis}
           onClick={() => zaznacz(zaznaczony ? null : zaznaczenie)}
         >
-          {ikona}
           <span className={css.napis}>{nazwa}</span>
         </button>
         {pola}
@@ -128,7 +139,6 @@ export function Element({ zaznaczenie, zaznaczony, miejsce, ikona, nazwa, opis, 
                   zaznacz(null);
                 }}
               >
-                <Trash2 size={14} aria-hidden />
                 Usuń
               </Przycisk>
             </div>

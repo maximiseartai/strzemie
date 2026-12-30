@@ -2,7 +2,7 @@ import { PerspectiveCamera, Ray, Vector2, Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
 import { nowyProjekt, zbudujModel, type PolaStanu, type Projekt } from '@strzemie/silnik';
 import { dopasujKadr, KAT_WIDZENIA, kadrWidoku, krzywa } from '../src/scena/kadr.ts';
-import { dobierzSkaleUgiecia, naPasku, skalaBetonu, zPaska } from '../src/scena/mapy.ts';
+import { dobierzSkaleUgiecia, naPasku, skalaBetonu } from '../src/scena/mapy.ts';
 import { rozstawWyposazenie } from '../src/scena/obciazenia.ts';
 import { stanPreta } from '../src/scena/opis.ts';
 import { KOLUMNY, probka, utworzPola, wPunkcie } from '../src/scena/pola.ts';
@@ -37,7 +37,6 @@ describe('kolory', () => {
   it('stawia zero naprężeń w połowie paska, choć beton ściskany niesie więcej niż rozciągany', () => {
     const s = skalaBetonu({ fc: 20, fct: 3, fy: 435, fyw: 435 });
     expect([-20, -10, 0, 1.5, 3].map((v) => naPasku(s, v))).toEqual([0, 0.25, 0.5, 0.75, 1]);
-    expect([0, 0.25, 0.5, 0.75, 1].map((u) => zPaska(s, u))).toEqual([-20, -10, 0, 1.5, 3]);
   });
 });
 
@@ -181,6 +180,9 @@ describe('przeciąganie', () => {
   it('zachowuje długość obciążenia rozłożonego i zatrzymuje je na końcu belki', () => {
     const krotkie = { ...p, obciazenia: [{ ...p.obciazenia[0]!, x1: 1, x2: 3 } as Projekt['obciazenia'][number]] };
     expect(przesunElement(krotkie, { rodzaj: 'obciazenie', id: 'q-g' }, 5).obciazenia[0]).toMatchObject({ x1: 4, x2: 6 });
+  });
+  it('bez zmiany miejsca zwraca ten sam projekt', () => {
+    expect(przesunElement(p, { rodzaj: 'podpora', id: 'A' }, p.belka.podpory[0]!.x)).toBe(p);
   });
   it('nie pozwala podporze przeskoczyć sąsiedniej', () => {
     expect(przesunElement(p, { rodzaj: 'podpora', id: 'A' }, 9).belka.podpory[0]!.x).toBe(5.9);

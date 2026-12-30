@@ -6,7 +6,7 @@ import {
   Box3, MathUtils, Matrix4, type PerspectiveCamera, Quaternion, Raycaster, Sphere, Spherical, Vector2, Vector3, Vector4,
 } from 'three';
 import type { Model } from '@strzemie/silnik';
-import { kadrWidoku, krzywa, type IdWidoku } from './kadr.ts';
+import { kadrWidoku, krzywa, type IdWidoku, type Zaslonieta } from './kadr.ts';
 import type { Most } from './most.ts';
 
 CameraControlsImpl.install({
@@ -22,13 +22,14 @@ interface Ujecie {
 
 const mniejRuchu = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-export function Kamera({ most, model, x, przeciety }: { most: Most; model: Model; x: number; przeciety: boolean }) {
+export function Kamera({ most, model, x, przeciety, zaslonieta }: { most: Most; model: Model; x: number; przeciety: boolean; zaslonieta: Zaslonieta }) {
   const kamera = useThree((s) => s.camera) as PerspectiveCamera;
   const plotno = useThree((s) => s.gl.domElement);
   const { width, height } = useThree((s) => s.size);
+  const { prawo, dol } = zaslonieta;
   const invalidate = useThree((s) => s.invalidate);
   const kontrolki = useMemo(() => new CameraControlsImpl(kamera), [kamera]);
-  const przejscie = useMemo(() => ({ trwa: null as { od: Ujecie; do_: Ujecie; start: number } | null, przeciety }), []);
+  const przejscie = useMemo(() => ({ trwa: null as { od: Ujecie; do_: Ujecie; start: number } | null, wybor: '' }), []);
 
   useEffect(() => {
     const { ACTION } = CameraControlsImpl;
@@ -63,7 +64,7 @@ export function Kamera({ most, model, x, przeciety }: { most: Most; model: Model
   ].join();
   useLayoutEffect(() => {
     const ustaw = (widok: IdWidoku, natychmiast: boolean) => {
-      const { pozycja, cel } = kadrWidoku(widok, model, x, przeciety, width, height);
+      const { pozycja, cel } = kadrWidoku(widok, model, x, przeciety, width, height, zaslonieta);
       const h = model.geometria.h / 1000;
       const r = pozycja.distanceTo(cel);
       kontrolki.minDistance = 0.2 * h;
@@ -87,11 +88,12 @@ export function Kamera({ most, model, x, przeciety }: { most: Most; model: Model
     most.kamera = kamera;
     most.kontrolki = kontrolki;
     most.ustawWidok = (widok) => ustaw(widok, false);
-    // Przecięcie to decyzja użytkownika, więc kamera do niego podjeżdża. Zmiana okna lub wymiarów przestawia ją od razu.
-    if (most.widok) ustaw(most.widok, przejscie.przeciety === przeciety);
-    przejscie.przeciety = przeciety;
+    // Przecięcie i otwarcie panelu to decyzje użytkownika, więc kamera podjeżdża. Zmiana okna lub wymiarów przestawia ją od razu.
+    const wybor = `${przeciety} ${prawo} ${dol}`;
+    if (most.widok) ustaw(most.widok, przejscie.wybor === '' || przejscie.wybor === wybor);
+    przejscie.wybor = wybor;
     // `x` zmienia się przy każdym ruchu kursora i nie może ruszać kamery. Bierzemy je dopiero przy zmianie widoku.
-  }, [kamera, kontrolki, most, przejscie, invalidate, width, height, wymiary, przeciety]);
+  }, [kamera, kontrolki, most, przejscie, invalidate, width, height, wymiary, przeciety, prawo, dol]);
 
   const latwo = useMemo(() => krzywa(getComputedStyle(plotno).getPropertyValue('--ease-in-out')), [plotno]);
   useFrame((_, dt) => {

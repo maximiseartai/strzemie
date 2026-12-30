@@ -1,0 +1,33 @@
+.specjalista {
+  display: grid;
+  gap: var(--o-1);
+  padding: var(--o-3) var(--o-4) var(--o-5);
+}
+/* Tytuł stoi w jednej linii z przyciskiem zamykania. */
+.specjalista h2 {
+  line-height: 32px;
+}
+.specjalista h3 {
+  margin: var(--o-3) 0 var(--o-1);
+}
+.wiersz {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 40px;
+  color: var(--tekst-2);
+  font-size: var(--t-s);
+}
+.wiersz button {
+  color: var(--tekst);
+}
+.przyciski {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--o-2);
+}
+@media (pointer: coarse) {
+  .specjalista h2 {
+    line-height: 44px;
+  }
+}

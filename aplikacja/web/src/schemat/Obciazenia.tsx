@@ -12,6 +12,7 @@ import css from './schemat.module.css';
 export interface Akcje {
   chwyc: (e: PointerEvent, chwyt: Chwyt) => void;
   zaznacz: (id: string) => void;
+  otworz: (id: string) => void;
   edytuj: (adres: AdresWartosci) => void;
   klawiszPolozenia: (e: KeyboardEvent, cel: Cel) => void;
   klawiszWartosci: (e: KeyboardEvent, adres: AdresWartosci) => void;
@@ -70,7 +71,7 @@ function suwak({ projekt, akcje }: Props, o: Obciazenie, cel: Cel & { co: 'obcia
     onKeyDown: (e: KeyboardEvent) => akcje.klawiszPolozenia(e, cel),
     onPointerDown: (e: PointerEvent<SVGElement>) => {
       e.currentTarget.focus({ preventScroll: true });
-      akcje.chwyc(e, { cel, wartosc: null });
+      akcje.chwyc(e, { cel, wartosc: null, klik: () => akcje.otworz(o.id) });
     },
   } as const;
 }

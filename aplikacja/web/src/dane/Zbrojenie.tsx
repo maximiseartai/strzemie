@@ -1,11 +1,9 @@
 import { memo } from 'react';
-import { Plus } from 'lucide-react';
 import type { GrupaPretow, StrefaStrzemion } from '@strzemie/silnik';
 import { liczba, zJednostka } from '../format.ts';
 import { useProjekt } from '../stan/projekt.ts';
 import { Dymek, Przycisk, Wybor } from '../ui/index.tsx';
 import { LIMITY, MIN_ODCINEK, dodaj, dodajPrety, dodajStrzemiona, edytuj, zmienPrety, zmienRaz, zmienStrzemiona } from './edycja.ts';
-import { IkonaPretow, IkonaStrzemion } from './ikony.tsx';
 import { NAZWA_POLOZENIA, SREDNICE, poleGrupy } from './opisy.ts';
 import { Element, Liczba, Pole, PoleWyboru, useZaznaczony } from './pola.tsx';
 import css from './dane.module.css';
@@ -23,7 +21,7 @@ export default function Zbrojenie() {
         {prety.map((g, i) => <WierszPretow key={g.id} g={g} nr={i} L={L} zaznaczony={g.id === zaznaczonePrety} />)}
       </ul>
       {prety.length < LIMITY.prety ? (
-        <Przycisk wariant="cichy" onClick={() => dodaj('prety', dodajPrety)}><Plus size={14} aria-hidden />Dodaj pręty</Przycisk>
+        <Przycisk wariant="cichy" onClick={() => dodaj('prety', dodajPrety)}>Dodaj pręty</Przycisk>
       ) : <p className={css.dopisek}>To już {LIMITY.prety} grupy prętów, więcej nie można dodać.</p>}
 
       <div className={css.podtytul}>
@@ -34,7 +32,7 @@ export default function Zbrojenie() {
         {strzemiona.map((s, i) => <WierszStrefy key={s.id} s={s} nr={i} L={L} zaznaczony={s.id === zaznaczonaStrefa} />)}
       </ul>
       {strzemiona.length < LIMITY.strzemiona ? (
-        <Przycisk wariant="cichy" onClick={() => dodaj('strzemiona', dodajStrzemiona)}><Plus size={14} aria-hidden />Dodaj strefę</Przycisk>
+        <Przycisk wariant="cichy" onClick={() => dodaj('strzemiona', dodajStrzemiona)}>Dodaj strefę</Przycisk>
       ) : null}
       <Pole
         nazwa={<Dymek tresc="Warstwa betonu od krawędzi do strzemienia. Chroni stal przed korozją i ogniem."><span>Otulina</span></Dymek>} jednostka="mm" wartosc={otulina} miejsca={0} krok={5} min={5} max={150} uwagi="zbrojenie.otulina"
@@ -63,7 +61,6 @@ const WierszPretow = memo(function WierszPretow({ g, nr, L, zaznaczony }: { g: G
       zaznaczenie={{ rodzaj: 'prety', id: g.id }}
       zaznaczony={zaznaczony}
       miejsce={`zbrojenie.prety.${nr}`}
-      ikona={<IkonaPretow polozenie={g.polozenie} />}
       nazwa={g.warstwa > 1 && g.polozenie !== 'bok' ? `${NAZWA_POLOZENIA[g.polozenie]} ${g.warstwa}` : NAZWA_POLOZENIA[g.polozenie]}
       opis={`${gdzie}: ${g.liczba}⌀${g.srednica}, od ${zJednostka(g.odX, 'polozenie')} do ${zJednostka(g.doX, 'polozenie')}`}
       pola={(
@@ -98,7 +95,6 @@ const WierszStrefy = memo(function WierszStrefy({ s, nr, L, zaznaczony }: { s: S
       zaznaczenie={{ rodzaj: 'strzemiona', id: s.id }}
       zaznaczony={zaznaczony}
       miejsce={`zbrojenie.strzemiona.${nr}`}
-      ikona={<IkonaStrzemion />}
       nazwa={<span className="liczby">{liczba(s.odX, 'polozenie')}–{liczba(s.doX, 'polozenie')}</span>}
       opis={`Strzemiona ${zasieg}: ⌀${s.srednica} co ${s.rozstaw} mm`}
       pola={(

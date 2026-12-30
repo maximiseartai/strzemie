@@ -55,11 +55,11 @@ export default function Zalozenia() {
   return (
     <>
       {zmienione.size > 0 ? (
-        <Przycisk onClick={() => zmien(PARAMETRY_PL)}><RotateCcw size={14} aria-hidden />Przywróć domyślne</Przycisk>
+        <Przycisk onClick={() => zmien(PARAMETRY_PL)}>Przywróć domyślne</Przycisk>
       ) : null}
-      <div className={css.podtytul}><h3>Materiały</h3></div>
+      <h3>Materiały</h3>
       {liczbowe(MATERIALY)}
-      <div className={css.podtytul}><h3>Ścinanie</h3></div>
+      <h3>Ścinanie</h3>
       {powrot('cotTheta', 'wybor', (
         <PoleWyboru
           nazwa="Kąt krzyżulców" wartosc={p.cotTheta === null ? 'auto' : 'staly'}
@@ -78,7 +78,7 @@ export default function Zalozenia() {
           onZmiana={(v) => edytuj('parametry:cotTheta', (pr) => ({ ...pr, parametry: { ...pr.parametry, cotTheta: v } }))}
         />
       )}
-      <div className={css.podtytul}><h3>Kombinacje obciążeń</h3></div>
+      <h3>Kombinacje obciążeń</h3>
       {powrot('kombinacja', 'wybor', (
         <PoleWyboru
           nazwa="Wzór PN-EN 1990" wartosc={p.kombinacja}
@@ -90,7 +90,7 @@ export default function Zalozenia() {
       {powrot('szachownica', 'zaznacznik', (
         <Zaznacznik nazwa="Zmienne na wybranych przęsłach" wartosc={p.szachownica} onZmiana={(szachownica) => zmien({ szachownica })} />
       ))}
-      <div className={css.podtytul}><h3>Użytkowanie</h3></div>
+      <h3>Użytkowanie</h3>
       {liczbowe(UZYTKOWALNOSC)}
     </>
   );

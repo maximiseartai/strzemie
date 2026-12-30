@@ -36,7 +36,8 @@
 .warstwa[data-stan='spoczynek'] .znacznik {
   background: var(--tekst-2);
 }
-.warstwa[data-stan='spoczynek'] .znacznik:not([data-zawsze], :focus-visible) {
+/* Miejsce podaje podpis na osi wykresów. Drugi, na schemacie, pojawia się tylko z fokusem. */
+.znacznik:not([data-zawsze], :focus-visible) {
   opacity: 0;
 }
 .znacznik:focus-visible {

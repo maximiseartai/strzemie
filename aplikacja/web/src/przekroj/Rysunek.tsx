@@ -25,17 +25,19 @@ interface Props {
   zaznaczonaGrupa: string | null;
   onWskaz: (klucz: string | null) => void;
   onZaznacz: (idGrupy: string) => void;
+  /** Domyślnie sam przekrój z naprężeniami. `szczegoly` dodaje odkształcenia, siły i wysokość użyteczną. */
+  szczegoly?: boolean;
   /** Sam przekrój z wymiarami, bez kolumn z odkształceniami i naprężeniami. Wartość to strona rozciągana, od niej zależy d. */
   samPrzekroj?: 'dol' | 'gora';
 }
 
 export default function Rysunek({
   ref, szerokosc, opis, projekt, przekroj, wiersze, strefa, wytrzymalosci, krzywiznaMax, uchwyt, wskazany, zaznaczonaGrupa, onWskaz, onZaznacz,
-  samPrzekroj,
+  szczegoly = false, samPrzekroj,
 }: Props) {
   const id = useId();
   const { przekroj: ksztalt, zbrojenie: { otulina } } = projekt;
-  const u = utworzUklad(ksztalt, szerokosc);
+  const u = utworzUklad(ksztalt, szerokosc, szczegoly || samPrzekroj ? 'pelny' : 'naprezenia');
   const obrys = obrysBetonu(ksztalt, u);
   const rozciaganaGora = samPrzekroj ? samPrzekroj === 'gora' : (przekroj?.M ?? 0) < 0;
   // Sam przekrój nie ma nagłówków kolumn, a rysunek na ekranie nie ma otuliny, więc obcinamy miejsce, które na nie czeka.
@@ -95,7 +97,7 @@ export default function Rysunek({
         </g>
       ) : null}
 
-      <Wymiary u={u} projekt={projekt} d={d} rozciaganaGora={rozciaganaGora} uchwyt={uchwyt} zOtulina={samPrzekroj !== undefined} />
+      <Wymiary u={u} projekt={projekt} d={szczegoly || samPrzekroj ? d : null} rozciaganaGora={rozciaganaGora} uchwyt={uchwyt} zOtulina={samPrzekroj !== undefined} />
 
       {wiersze.map((w) => (
         <g
@@ -122,9 +124,9 @@ export default function Rysunek({
 
       {przekroj ? (
         <>
-          <Odksztalcenia u={u} beton={przekroj.beton} h={ksztalt.h} krzywiznaMax={krzywiznaMax} uchwyt={uchwyt} />
+          {szczegoly ? <Odksztalcenia u={u} beton={przekroj.beton} h={ksztalt.h} krzywiznaMax={krzywiznaMax} uchwyt={uchwyt} /> : null}
           <Naprezenia u={u} beton={przekroj.beton} wiersze={wiersze} wytrzymalosci={wytrzymalosci} rozciaganaGora={rozciaganaGora} uchwyt={uchwyt} />
-          <Sily u={u} przekroj={przekroj} wiersze={wiersze} uchwyt={uchwyt} />
+          {szczegoly ? <Sily u={u} przekroj={przekroj} wiersze={wiersze} uchwyt={uchwyt} /> : null}
           {os !== null && yOsi !== null ? (
             <OsObojetna
               u={u}

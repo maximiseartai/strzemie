@@ -3,6 +3,7 @@ import { type RefObject, useEffect, useLayoutEffect, useRef } from 'react';
 import { Ray, Vector2, Vector3 } from 'three';
 import type { Zaznaczenie } from '../stan/widok.ts';
 import type { Most } from './most.ts';
+import { polozenieElementu } from './przesuwanie.ts';
 import { naBelce, trafBelke, trafElement, wzdluzBelki, type Cel, type Wskazanie } from './wskazanie.ts';
 
 export interface Kursor {
@@ -13,7 +14,7 @@ export interface Kursor {
 export interface Obsluga {
   most: Most;
   cel: Cel;
-  onWskaz: (w: Wskazanie | null, kursor: Kursor) => void;
+  onWskaz: (w: Wskazanie | null, kursor: Kursor, ciagniety: boolean) => void;
   onKlik: (w: Wskazanie | null) => void;
   /** Przeciąganie obciążenia lub podpory. `koniec` zamyka krok cofania. */
   onPrzesun: ((z: Zaznaczenie, x: number, koniec: boolean) => void) | null;
@@ -63,13 +64,16 @@ export function useMysz(ref: RefObject<HTMLDivElement | null>, obsluga: Obsluga)
       const { most, cel } = biezaca.current;
       const p = promienPrzez(most, el, e.clientX, e.clientY);
       if (!p || !most.kamera) return null;
-      const element = (pelne: boolean, tolerancja: number): Wskazanie | null => {
-        const i = trafElement(cel, p.punkt, most.kamera!, el.clientWidth, el.clientHeight, pelne, tolerancja);
+      const wskaz = (i: number): Wskazanie | null => {
         const q = cel.elementy[i];
         return q ? { rodzaj: 'element', zaznaczenie: q.zaznaczenie, x: q.kx } : null;
       };
+      const element = (pelne: boolean, tolerancja: number) =>
+        wskaz(trafElement(cel, p.punkt, most.kamera!, el.clientWidth, el.clientHeight, pelne, tolerancja));
+      const { x, y } = p.punkt;
+      const etykieta = most.etykiety.find((q) => x >= q.lewa && x <= q.lewa + q.szerokosc && y >= q.gora && y <= q.gora + q.wysokosc);
       // Cienka strzałka stoi przed belką, a szerokie pole obciążenia ustępuje temu, co widać w środku belki.
-      return element(false, e.pointerType === 'touch' ? 22 : 10) ?? trafBelke(cel, p.promien, p.naPiksel) ?? element(true, 0);
+      return wskaz(etykieta?.element ?? -1) ?? element(false, e.pointerType === 'touch' ? 22 : 10) ?? trafBelke(cel, p.promien, p.naPiksel) ?? element(true, 0);
     };
     const kursor = (e: PointerEvent): Kursor => {
       const r = el.getBoundingClientRect();
@@ -78,7 +82,7 @@ export function useMysz(ref: RefObject<HTMLDivElement | null>, obsluga: Obsluga)
     const pokaz = (w: Wskazanie | null, e: PointerEvent) => {
       const { onPrzesun, onWskaz } = biezaca.current;
       el.dataset.kursor = !w || w.rodzaj === 'beton' ? '' : w.rodzaj === 'element' && onPrzesun ? 'chwyt' : 'wybor';
-      onWskaz(w, kursor(e));
+      onWskaz(w, kursor(e), false);
     };
 
     const naWcisniecie = (e: PointerEvent) => {
@@ -90,7 +94,8 @@ export function useMysz(ref: RefObject<HTMLDivElement | null>, obsluga: Obsluga)
       const q = cel.elementy.find((k) => k.zaznaczenie === w.zaznaczenie);
       const punkt = q?.punkty[0];
       if (!q || !punkt) return;
-      const x = q.kx ?? punkt.x;
+      const { projekt } = cel.model;
+      const x = polozenieElementu(projekt, w.zaznaczenie) ?? punkt.x;
       const { y, z } = naBelce(cel, q, punkt);
       // Kamera nasłuchuje na tym samym obrazie, więc trzeba ją uprzedzić, zanim dostanie to zdarzenie.
       most.kontrolki.enabled = false;
@@ -98,7 +103,7 @@ export function useMysz(ref: RefObject<HTMLDivElement | null>, obsluga: Obsluga)
       el.dataset.kursor = 'ciagniecie';
       ciagniety = {
         z: w.zaznaczenie, ostatnie: x,
-        polozenie: sledzOs(most, el, y, z, { x, clientX: e.clientX, clientY: e.clientY }, cel.model.projekt.belka.dlugosc),
+        polozenie: sledzOs(most, el, y, z, { x, clientX: e.clientX, clientY: e.clientY }, projekt.belka.dlugosc),
       };
     };
     const naRuch = (e: PointerEvent) => {
@@ -108,12 +113,12 @@ export function useMysz(ref: RefObject<HTMLDivElement | null>, obsluga: Obsluga)
         const surowe = ciagniety.polozenie(e.clientX, e.clientY);
         ciagniety.ostatnie = e.altKey ? surowe : Math.round(surowe / SIATKA) * SIATKA;
         biezaca.current.onPrzesun?.(ciagniety.z, ciagniety.ostatnie, false);
-        biezaca.current.onWskaz({ rodzaj: 'element', zaznaczenie: ciagniety.z, x: ciagniety.ostatnie }, kursor(e));
+        biezaca.current.onWskaz({ rodzaj: 'element', zaznaczenie: ciagniety.z, x: ciagniety.ostatnie }, kursor(e), true);
         return;
       }
       if (e.pointerType === 'touch') return;
       if (e.buttons === 0) pokaz(traf(e), e);
-      else if (wcisniety?.ruszony) biezaca.current.onWskaz(null, kursor(e));
+      else if (wcisniety?.ruszony) biezaca.current.onWskaz(null, kursor(e), false);
     };
     const naPuszczenie = (e: PointerEvent) => {
       const { most, onKlik, onPrzesun } = biezaca.current;
@@ -130,7 +135,7 @@ export function useMysz(ref: RefObject<HTMLDivElement | null>, obsluga: Obsluga)
       if (klik || e.pointerType !== 'touch') pokaz(w, e);
     };
     const naWyjscie = (e: PointerEvent) => {
-      if (!ciagniety && e.pointerType !== 'touch') biezaca.current.onWskaz(null, kursor(e));
+      if (!ciagniety && e.pointerType !== 'touch') biezaca.current.onWskaz(null, kursor(e), false);
     };
     // Rozsunięcie palców na gładziku przychodzi jako kółko z klawiszem Ctrl. Ma zbliżać kamerę tak samo jak kółko.
     const naKolko = (e: WheelEvent) => {

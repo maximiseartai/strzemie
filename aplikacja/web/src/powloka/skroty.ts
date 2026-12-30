@@ -3,12 +3,12 @@ import { useEffect } from 'react';
 import { zapisz } from '../api/zapis.ts';
 import { usun, zmienRaz } from '../dane/edycja.ts';
 import { cofnij, ponow, useProjekt } from '../stan/projekt.ts';
-import { useWidok, zaznacz } from '../stan/widok.ts';
+import { otworz, useWidok, zamknijPanel, zaznacz } from '../stan/widok.ts';
 
 const MAC = /Mac|iP(hone|ad)/.test(navigator.platform);
 export const SKROT = MAC
-  ? { cofnij: '⌘Z', ponow: '⇧⌘Z', zapisz: '⌘S' }
-  : { cofnij: 'Ctrl+Z', ponow: 'Ctrl+Shift+Z', zapisz: 'Ctrl+S' };
+  ? { cofnij: '⌘Z', ponow: '⇧⌘Z' }
+  : { cofnij: 'Ctrl+Z', ponow: 'Ctrl+Shift+Z' };
 
 const BEZ_TEKSTU = new Set(['checkbox', 'radio', 'button', 'range', 'file']);
 
@@ -32,6 +32,10 @@ function klawisz(e: KeyboardEvent): void {
   }
   const wOknie = e.target instanceof Element && e.target.closest('[role="dialog"], [role="menu"], [role="listbox"]') !== null;
   if (wOknie || piszeTekst(e.target)) return;
+  if (e.key === 'Escape') {
+    if (!e.defaultPrevented) zamknijNajblizsze();
+    return;
+  }
   if (polecenie && (litera === 'z' || litera === 'y')) {
     e.preventDefault();
     if (e.shiftKey || litera === 'y') ponow();
@@ -44,6 +48,14 @@ function klawisz(e: KeyboardEvent): void {
     zmienRaz((p) => usun(p, zaznaczenie));
     if (useProjekt.getState().projekt !== przed) zaznacz(null);
   }
+}
+
+/** Esc cofa po jednym poziomie: najpierw panel, potem zaznaczenie, na końcu otwarta grupa. */
+function zamknijNajblizsze(): void {
+  const { panel, zaznaczenie, otwarte } = useWidok.getState();
+  if (panel !== null) zamknijPanel();
+  else if (zaznaczenie !== null) zaznacz(null);
+  else if (otwarte !== null) otworz(null);
 }
 
 export function useSkroty(): void {
