@@ -2483,7 +2483,9 @@
 {"tytul":"Siła tuż przy podporze była zmniejszana także bez zakotwienia prętów","skutek":"Wtedy nie wolno jej zmniejszać, więc ścinanie wychodziło za małe.","znaleziony":"2026-12-30","naprawiony":"2026-12-30"},
 {"tytul":"Młody beton miał pełną wytrzymałość","skutek":"Belka obciążona po 3 dniach liczyła się jak po 28, a beton ma wtedy 60% wytrzymałości.","znaleziony":"2026-12-30","naprawiony":"2026-12-30"},
 {"tytul":"Krótki i wysoki element liczył się jak zwykła belka","skutek":"Wzory dla belek go nie dotyczą, a program nie ostrzegał.","znaleziony":"2026-12-30","naprawiony":"2026-12-30"},
-{"tytul":"Próba do zniszczenia zaniżała nośność belek ze strzemionami","skutek":"Korzystała ze wzoru normy, który daje średnio o 22% mniej niż badania.","znaleziony":"2026-12-30","naprawiony":"2026-12-30"}
+{"tytul":"Próba do zniszczenia zaniżała nośność belek ze strzemionami","skutek":"Korzystała ze wzoru normy, który daje średnio o 22% mniej niż badania.","znaleziony":"2026-12-30","naprawiony":"2026-12-30"},
+{"tytul":"Przy sile z boku i w pożarze szeroka półka bywa liczona w całości","skutek":"Norma pozwala wziąć tylko część bardzo szerokiej półki. Przy samym obciążeniu w dół program ją zwęża, a w tych dwóch przypadkach tylko ostrzega, więc nośność może wyjść za duża.","znaleziony":"2026-12-30","naprawiony":null},
+{"tytul":"Pożar i próba do zniszczenia liczą tylko siły w pionie","skutek":"Przy sile z boku lub wzdłuż belki czas w pożarze jest w rzeczywistości krótszy, a próby program nie robi. W obu miejscach o tym mówi.","znaleziony":"2026-12-30","naprawiony":null}
 ],
 "data": "2026-12-30"
 }
