@@ -65,12 +65,31 @@ export function werdykt({ sprawdzenia, zapas }: Pick<Analiza, 'sprawdzenia' | 'z
   };
 }
 
+/** Pasek pokazuje siedem pytań o belkę. Gdy na jedno odpowiada kilka sprawdzeń, na kafelku stoi najgorsze z nich. */
+const KAFELKI: readonly { nazwa: string; pasuje: RegExp }[] = [
+  { nazwa: 'Zginanie', pasuje: /^zginanie$/ },
+  { nazwa: 'Ścinanie', pasuje: /^scinanie$/ },
+  { nazwa: 'Skręcanie', pasuje: /^skrecanie$/ },
+  { nazwa: 'Ścinanie i skręcanie', pasuje: /^scinanieISkrecanie$/ },
+  { nazwa: 'Naprężenia', pasuje: /^sgu-(beton|stal)/ },
+  { nazwa: 'Rysy', pasuje: /^sgu-rysa/ },
+  { nazwa: 'Ugięcie', pasuje: /^sgu-ugiecie/ },
+];
+
+export function sprawdzeniaKafelkow(sprawdzenia: readonly Sprawdzenie[]): Sprawdzenie[] {
+  const waga = (s: Sprawdzenie) => (s.status === 'nieDotyczy' || Number.isNaN(s.wytezenie) ? -1 : s.wytezenie);
+  return KAFELKI.flatMap(({ nazwa, pasuje }) => {
+    const pasujace = sprawdzenia.filter((s) => pasuje.test(s.id));
+    return pasujace.length === 0 ? [] : [{ ...pasujace.reduce((a, b) => (waga(b) > waga(a) ? b : a)), nazwa }];
+  });
+}
+
 export const dotyczySkrecania = (id: string): boolean => /skr[eę]c/i.test(id);
 
 export function wykresSprawdzenia(id: string): WielkoscWykresu {
   if (dotyczySkrecania(id)) return 'T';
   if (/^[sś]cin/i.test(id)) return 'V';
-  return /^ugi/i.test(id) ? 'ugiecie' : 'M';
+  return /ugiecie|smuklosc/.test(id) ? 'ugiecie' : 'M';
 }
 
 export type StanKafelka = StanWykorzystania | 'brak';

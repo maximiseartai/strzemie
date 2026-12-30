@@ -8,7 +8,7 @@ import { useAnaliza } from '../stan/analiza.ts';
 import { useProjekt } from '../stan/projekt.ts';
 import { przypnijX, useWidok, wskazX, zaznacz, type WielkoscWykresu } from '../stan/widok.ts';
 import { Dymek } from '../ui/index.tsx';
-import { stanKafelka, werdykt, wykresSprawdzenia, type StanKafelka } from './werdykt.ts';
+import { sprawdzeniaKafelkow, stanKafelka, werdykt, wykresSprawdzenia, type StanKafelka } from './werdykt.ts';
 import css from './wykorzystanie.module.css';
 
 const IKONA = { ok: Check, blisko: TriangleAlert, zle: X, brak: Minus } as const;
@@ -64,7 +64,7 @@ function Kafelki({ analiza }: { analiza: Analiza }) {
   const podglad = usePodglad();
   const w = werdykt(analiza);
   const jestSkrecanie = analiza.sgn.Tmin.some((t) => Math.abs(t) > 1e-6) || analiza.sgn.Tmax.some((t) => Math.abs(t) > 1e-6);
-  const sprawdzenia = analiza.sprawdzenia.filter((s) => s.grupa !== 'konstrukcja');
+  const sprawdzenia = sprawdzeniaKafelkow(analiza.sprawdzenia);
   return (
     <>
       <Dymek tresc={w.zdanie}>

@@ -1,6 +1,6 @@
 /** Otwieranie, zapis i kopia robocza projektu. Stan połączenia z serwerem ma tu jednego właściciela. */
 import { create } from 'zustand';
-import { nowyProjekt, zProjekt, type Projekt } from '@strzemie/silnik';
+import { projektStartowy, zProjekt, type Projekt } from '@strzemie/silnik';
 import { otworzProjekt, potwierdzZapis, useProjekt, type Zrodlo } from '../stan/projekt.ts';
 import { useWidok } from '../stan/widok.ts';
 import {
@@ -64,9 +64,9 @@ function zamien(projekt: Projekt, zrodlo: Zrodlo | null): void {
   });
 }
 
-const jestDomyslny = (p: Projekt): boolean => JSON.stringify(p) === JSON.stringify(nowyProjekt());
+const jestDomyslny = (p: Projekt): boolean => JSON.stringify(p) === JSON.stringify(projektStartowy());
 
-export const nowaBelka = (): void => zamien(nowyProjekt(), null);
+export const nowaBelka = (): void => zamien(projektStartowy(), null);
 
 export async function otworzZapisany(id: string): Promise<void> {
   const odp = await pytaj(pobierzProjekt(id));

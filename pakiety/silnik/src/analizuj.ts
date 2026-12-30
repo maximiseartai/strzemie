@@ -1,0 +1,147 @@
+/** Całość obliczeń belki: projekt na wejściu, wszystko, co pokazują ekrany, na wyjściu. */
+import { TABELA_ODDZIALYWAN } from './dane/oddzialywania.ts';
+import { zbudujModel, type Model } from './model.ts';
+import type { Obciazenie, Projekt } from './schemat.ts';
+import { nosnosciWzdluz, sladSprawdzenia, type IdSprawdzeniaSgn, type RodzajNosnosci } from './sgn/index.ts';
+import { sladSgu, sprawdzeniaSgu } from './sgu/index.ts';
+import { krzywiznaTemperatury, polaStanu, prawoStanu } from './sgu/pola.ts';
+import { stanPrzekroju } from './sgu/stan-przekroju.ts';
+import { przypadkiPodstawowe, type Przypadek } from './statyka/belka.ts';
+import { obwiedniaSgn, wspolczynnikiStanu, zlozStan } from './statyka/kombinacje.ts';
+import type { Analiza, IdStanu, Krok, PolaStanu, Reakcja, Sprawdzenie, StanPrzekroju, Tablica, Uwaga, WynikAnalizy } from './wyniki.ts';
+
+type Policzona = Extract<WynikAnalizy, { ok: true }>;
+
+const NOSNOSCI: readonly RodzajNosnosci[] = ['zginanie', 'scinanie', 'skrecanie', 'scinanieISkrecanie'];
+
+export function analizuj(projekt: Projekt): WynikAnalizy {
+  const model = zbudujModel(projekt);
+  const statyka = przypadkiPodstawowe(model);
+  if (!statyka.ok) {
+    return { ok: false, uwagi: [{ poziom: 'blad', pole: 'belka.podpory', tresc: statyka.blad.opis }] };
+  }
+  const przypadki = statyka.wartosc;
+  const { stany, reakcje } = policzStany(model, przypadki);
+  const sgn = obwiedniaSgn(model, przypadki);
+  const nosnosc = nosnosciWzdluz(model, sgn);
+  const sgu = sprawdzeniaSgu(model, stany.charakterystyczna, stany.quasiStala);
+  const miarodajne = najwieksze(NOSNOSCI.map((r) => nosnosc.wytezenia[r]));
+  const wytezenia = { ...nosnosc.wytezenia, ...sgu.wytezenia, miarodajne };
+  return {
+    ok: true,
+    model,
+    analiza: {
+      x: model.x,
+      sgn,
+      sgnPrzesunieta: nosnosc.sgnPrzesunieta,
+      VEdMiarodajne: nosnosc.VEdMiarodajne,
+      stany,
+      nosnosci: nosnosc.nosnosci,
+      wytezenia,
+      reakcje,
+      sprawdzenia: [...nosnosc.sprawdzenia, ...sgu.sprawdzenia],
+      zapas: policzZapas(nosnosc.sprawdzenia.filter((s) => (NOSNOSCI as readonly string[]).includes(s.id))),
+      uwagi: [...uwagiObciazen(projekt), ...uwagiMaterialow(model), ...nosnosc.uwagi],
+    },
+  };
+}
+
+/** Pełny obraz przekroju w miejscu `x`, m, w wybranym stanie obciążenia. */
+export function przekrojW({ model, analiza }: Policzona, stan: IdStanu, x: number): StanPrzekroju {
+  const pola = analiza.stany[stan];
+  const i = stacjaPrzy(model.x, x);
+  const przekroj = stanPrzekroju(
+    model, model.sekcje[model.sekcjaStacji[i]!]!, pola.sily.M[i]!, prawoStanu(model, stan), pola.zarysowany[i] === 1);
+  return { ...przekroj, x: model.x[i]! };
+}
+
+/** Kroki obliczeń jednego sprawdzenia, w miejscu miarodajnym. */
+export function sladObliczen({ model, analiza }: Policzona, idSprawdzenia: string): Krok[] {
+  const sprawdzenie = analiza.sprawdzenia.find((s) => s.id === idSprawdzenia);
+  if (!sprawdzenie) return [];
+  return sprawdzenie.grupa === 'uzytkowalnosc'
+    ? sladSgu(model, analiza.stany.charakterystyczna, analiza.stany.quasiStala, idSprawdzenia)
+    : sladSprawdzenia(model, analiza.sgn, idSprawdzenia as IdSprawdzeniaSgn);
+}
+
+function policzStany(model: Model, przypadki: Przypadek[]): Pick<Analiza, 'stany' | 'reakcje'> {
+  const licz = (stan: IdStanu, Mrys?: Tablica): { pola: PolaStanu; reakcje: Reakcja[] } => {
+    const wspolczynniki = wspolczynnikiStanu(model, przypadki, stan);
+    const { sily, reakcje } = zlozStan(przypadki, wspolczynniki);
+    const udzial = (id: string) => wspolczynniki[przypadki.findIndex((p) => p.idObciazenia === id)] ?? 0;
+    const wymuszona = krzywiznaTemperatury(model, udzial);
+    return { pola: polaStanu(model, sily, stan, { wymuszona, ...(Mrys ? { Mrys } : {}) }), reakcje };
+  };
+  const teraz = licz('teraz');
+  const sgn = licz('sgn');
+  const charakterystyczna = licz('charakterystyczna');
+  // Rysa otwarta przez pełne obciążenie zostaje także wtedy, gdy działa już tylko jego stała część.
+  const quasiStala = licz('quasiStala', charakterystyczna.pola.sily.M);
+  return {
+    stany: { teraz: teraz.pola, sgn: sgn.pola, charakterystyczna: charakterystyczna.pola, quasiStala: quasiStala.pola },
+    reakcje: {
+      teraz: teraz.reakcje, sgn: sgn.reakcje, charakterystyczna: charakterystyczna.reakcje, quasiStala: quasiStala.reakcje,
+    },
+  };
+}
+
+function najwieksze(tablice: Tablica[]): Tablica {
+  const wynik = tablice[0]!.slice();
+  for (const t of tablice.slice(1)) for (let i = 0; i < wynik.length; i++) wynik[i] = Math.max(wynik[i]!, t[i]!);
+  return wynik;
+}
+
+/** Przy proporcjonalnym wzroście obciążeń wytężenie rośnie liniowo, więc mnożnik to jego odwrotność. */
+function policzZapas(sprawdzenia: Sprawdzenie[]): Analiza['zapas'] {
+  const naj = sprawdzenia.reduce((a, b) => (b.wytezenie > a.wytezenie ? b : a));
+  return { mnoznik: 1 / naj.wytezenie, przyczyna: naj.id as RodzajNosnosci, x: naj.x ?? 0 };
+}
+
+/** Najbliższa stacja. W miejscu skoku wygrywa bardziej obciążona strona, a więc ta, o którą pyta użytkownik. */
+function stacjaPrzy(stacje: Tablica, x: number): number {
+  let i = 0;
+  for (let k = 1; k < stacje.length; k++) if (Math.abs(stacje[k]! - x) < Math.abs(stacje[i]! - x)) i = k;
+  return i;
+}
+
+function zakresObciazenia(o: Obciazenie): [number, number] | null {
+  switch (o.rodzaj) {
+    case 'sila':
+    case 'moment':
+    case 'skrecajacy':
+      return [o.x, o.x];
+    case 'liniowe':
+    case 'skrecajace_liniowe':
+      return [o.x1, o.x2];
+    case 'pojazd':
+      return o.przejazd ? null : [o.x, o.x + Math.max(...o.osie.map((os) => os.dx))];
+    case 'temperatura':
+      return null;
+    default:
+      return o satisfies never;
+  }
+}
+
+function uwagiObciazen({ obciazenia, belka: { dlugosc } }: Projekt): Uwaga[] {
+  return obciazenia.flatMap((o, i): Uwaga[] => {
+    const zakres = zakresObciazenia(o);
+    if (!zakres) return [];
+    const [od, do_] = zakres;
+    const nazwa = o.nazwa || TABELA_ODDZIALYWAN[o.dzialanie].nazwa;
+    if (do_ < od) return [{ poziom: 'ostrzezenie', pole: `obciazenia.${i}`, tresc: `${nazwa}: koniec leży przed początkiem, więc obciążenie nie działa.` }];
+    if (od < 0 || do_ > dlugosc) {
+      return [{ poziom: 'ostrzezenie', pole: `obciazenia.${i}`, tresc: `${nazwa}: część obciążenia leży poza belką i nie jest liczona.` }];
+    }
+    return [];
+  });
+}
+
+/** Zakres normy, PN-EN 1992-1-1 3.2.2(3): f_yk od 400 do 600 MPa i stal żebrowana. */
+function uwagiMaterialow({ stal, stalStrzemion }: Model): Uwaga[] {
+  return ([[stal, 'materialy.stalPodluzna', 'Pręty podłużne'], [stalStrzemion, 'materialy.stalStrzemion', 'Strzemiona']] as const)
+    .filter(([s]) => s.fyk < 400 || !s.zebrowana)
+    .map(([s, pole, co]) => ({
+      poziom: 'informacja', pole,
+      tresc: `${co}: stal ${s.gatunek} jest poza zakresem Eurokodu 2 (żebrowana, od 400 do 600 MPa). Wynik traktuj jako oszacowanie istniejącej belki.`,
+    }));
+}

@@ -15,6 +15,8 @@ export interface DaneWykresu {
   /** Nośność lub granica po dodatniej i po ujemnej stronie, obie zapisane jako liczby dodatnie. */
   granicaPlus: Tablica | null;
   granicaMinus: Tablica | null;
+  /** Skutek porównywany z nośnością, bez znaku, gdy norma zmniejsza go względem wykresu. Dotyczy ścinania przy podporze. */
+  zredukowany: Tablica | null;
 }
 
 export interface OpisWielkosci {
@@ -48,7 +50,7 @@ export function daneWykresu(wielkosc: WielkoscWykresu, analiza: Analiza, stan: I
   const { x, sgn, nosnosci, sgnPrzesunieta } = analiza;
   const { sily, ugiecie } = analiza.stany[stan];
   const obwiednia = stan === 'sgn' && wielkosc !== 'ugiecie';
-  const wspolne = { wielkosc, x, obwiednia, przesunieta: null };
+  const wspolne = { wielkosc, x, obwiednia, przesunieta: null, zredukowany: null };
   switch (wielkosc) {
     case 'M':
       return {
@@ -62,7 +64,7 @@ export function daneWykresu(wielkosc: WielkoscWykresu, analiza: Analiza, stan: I
     case 'V':
       return {
         ...wspolne, min: obwiednia ? sgn.Vmin : sily.V, max: obwiednia ? sgn.Vmax : sily.V,
-        granicaPlus: nosnosci.VRd, granicaMinus: nosnosci.VRd,
+        granicaPlus: nosnosci.VRd, granicaMinus: nosnosci.VRd, zredukowany: obwiednia ? analiza.VEdMiarodajne : null,
       };
     case 'T':
       return {
@@ -71,13 +73,28 @@ export function daneWykresu(wielkosc: WielkoscWykresu, analiza: Analiza, stan: I
       };
     case 'ugiecie': {
       // Granica ugięcia dotyczy użytkowalności, więc przy obciążeniach obliczeniowych nie ma jej z czym porównać.
-      const granica = stan === 'sgn' ? undefined : analiza.sprawdzenia.find((s) => s.id === 'ugiecie')?.granica;
-      const linia = granica && Number.isFinite(granica) && granica > 0 ? new Float64Array(x.length).fill(granica) : null;
+      const linia = stan === 'sgn' ? null : granicaUgiecia(analiza);
       return { ...wspolne, min: ugiecie, max: ugiecie, granicaPlus: linia, granicaMinus: linia };
     }
     default:
       return wielkosc satisfies never;
   }
+}
+
+/** Granica ugięcia zależy od rozpiętości, więc każda część belki między podporami ma swoją. */
+function granicaUgiecia({ x, reakcje, sprawdzenia }: Analiza): Tablica | null {
+  const L = x[x.length - 1]!;
+  const granice = [...new Set([0, ...reakcje.teraz.map((r) => r.x), L])].sort((a, b) => a - b);
+  const czesci = granice.slice(0, -1).map((od, i) => ({
+    od, do: granice[i + 1]!, granica: sprawdzenia.find((s) => s.id === `sgu-ugiecie-${i + 1}`)?.granica ?? Number.NaN,
+  }));
+  if (czesci.every((c) => Number.isNaN(c.granica))) return null;
+  let k = 0;
+  return Float64Array.from(x, (v, i) => {
+    // W podwojonej stacji nad podporą pierwszy element należy do części po lewej, drugi do części po prawej.
+    while (k < czesci.length - 1 && (v > czesci[k]!.do || (v === czesci[k]!.do && x[i - 1] === v))) k++;
+    return czesci[k]!.granica;
+  });
 }
 
 /** Poniżej 0,05 kNm wykres pokazywałby same zera. */

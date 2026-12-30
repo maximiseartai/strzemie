@@ -46,6 +46,9 @@ function strony(d: DaneWykresu): Strona[] {
   return wynik;
 }
 
+const porownywany = ({ skutek, znak }: Strona, zredukowany: Tablica | null): Tablica =>
+  zredukowany ? skutek.map((v, i) => znak * Math.min(v * znak, zredukowany[i]!)) : skutek;
+
 /** Zakres danych do pokazania: skutek i ta część granicy, która leży blisko niego. */
 function zakresDanych(d: DaneWykresu, uzyte: readonly Strona[]): [number, number] {
   let [min, max] = [0, 0];
@@ -82,7 +85,7 @@ export const Wykres = memo(function Wykres({ dane, stan, os, wysokosc, podpory, 
 
   // Obwiednia, która z jednej strony leży na zerze, nie potrzebuje drugiej linii.
   const zMin = dane.obwiednia && uzyte.length > 0 && !pusta(dane.min, zakres);
-  const przekroczone = uzyte.flatMap((s) => (s.granica ? przekroczenia(dane.x, s.skutek, s.granica, s.znak) : []));
+  const przekroczone = uzyte.flatMap((s) => (s.granica ? przekroczenia(dane.x, porownywany(s, dane.zredukowany), s.granica, s.znak) : []));
   const [lewy, prawy] = [os.doPx(0), os.doPx(os.L)];
   const naglowek = tytul ?? (
     <h3 className={css.tytul} style={{ borderColor: opis.kolor }}>{opis.nazwa} <span>{opis.symbol}, {opis.jednostka}</span></h3>

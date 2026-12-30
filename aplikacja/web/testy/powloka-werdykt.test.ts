@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Sprawdzenie } from '@strzemie/silnik';
-import { stanKafelka, werdykt, wykresSprawdzenia } from '../src/powloka/werdykt.ts';
+import { sprawdzeniaKafelkow, stanKafelka, werdykt, wykresSprawdzenia } from '../src/powloka/werdykt.ts';
 
 const s = (id: string, nazwa: string, wytezenie: number, x: number | null = 3): Sprawdzenie => ({
   id, nazwa, grupa: 'nosnosc', punkt: '6.1', wartosc: wytezenie, granica: 1, warunek: 'max', jednostka: 'kNm', wytezenie, x, opis: '',
@@ -31,7 +31,11 @@ describe('kafelek', () => {
     expect(stanKafelka(s('scinanieISkrecanie', 'Ścinanie i skręcanie', 1.2), true)).toEqual({ stan: 'zle', slowo: 'Przekroczone' });
   });
   it('otwiera wykres wielkości, której dotyczy', () => {
-    expect(['zginanie', 'scinanie', 'skrecanie', 'scinanieISkrecanie', 'rysa', 'ugiecie'].map(wykresSprawdzenia))
+    expect(['zginanie', 'scinanie', 'skrecanie', 'scinanieISkrecanie', 'sgu-rysa', 'sgu-ugiecie-2'].map(wykresSprawdzenia))
       .toEqual(['M', 'V', 'T', 'T', 'M', 'ugiecie']);
+  });
+  it('z kilku przęseł pokazuje najgorsze, a sprawdzenia spoza paska pomija', () => {
+    const lista = [s('sgu-ugiecie-1', 'Ugięcie, przęsło 1', 0.4), s('sgu-ugiecie-2', 'Ugięcie, przęsło 2', 0.7, 9), s('sgu-as-min-dol', 'Zbrojenie na rysy', 0.99)];
+    expect(sprawdzeniaKafelkow(lista)).toEqual([{ ...lista[1], nazwa: 'Ugięcie' }]);
   });
 });

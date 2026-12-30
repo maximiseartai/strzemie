@@ -54,3 +54,15 @@ export function nowyProjekt(): Projekt {
     parametry: { ...PARAMETRY_PL },
   };
 }
+
+/** Belka pokazywana po pierwszym otwarciu. Ma siłę skupioną, żeby od razu było co przesuwać, i widoczny zapas w każdym warunku. */
+export function projektStartowy(): Projekt {
+  return {
+    ...nowyProjekt(),
+    obciazenia: [
+      { id: 'q-g', nazwa: 'Warstwy stropu', dzialanie: 'G', rodzaj: 'liniowe', x1: 0, x2: 6, q1: 8, q2: 8, mimosrod: 0 },
+      { id: 'q-q', nazwa: 'Użytkowe', dzialanie: 'A', rodzaj: 'liniowe', x1: 0, x2: 6, q1: 10, q2: 10, mimosrod: 0 },
+      { id: 'P-1', nazwa: 'Słup na belce', dzialanie: 'G', rodzaj: 'sila', x: 2, P: 30, mimosrod: 0 },
+    ],
+  };
+}

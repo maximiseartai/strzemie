@@ -8,3 +8,6 @@ export * from './statyka/belka.ts';
 export * from './statyka/kombinacje.ts';
 export * from './dane/oddzialywania.ts';
 export * from './dane/przyklady.ts';
+export * from './analizuj.ts';
+export { proba, type WynikProby } from './nieliniowa/proba.ts';
+export { krzywaMK } from './nieliniowa/krzywa-mk.ts';

@@ -1,0 +1,105 @@
+/**
+ * Ścinanie i skręcanie w jednym układzie sił: gdzie powstaje rysa ukośna, ile pracują strzemiona i kiedy kratownica się wyczerpuje.
+ * Nośności liczy `sgn`. Ten moduł tylko podaje mu wytrzymałości i składa skutki siły poprzecznej z momentem skręcającym.
+ */
+import type { Model, Sekcja } from '../model.ts';
+import { nosnoscScinania, type NosnoscScinania } from '../sgn/scinanie.ts';
+import { nosnoscSkrecania, polePasa } from '../sgn/skrecanie.ts';
+import { silaPrzyPodporach } from '../sgn/przypodporze.ts';
+import { fyd, fywd, przeciwna, stosunek, wysokoscUzyteczna, type Strona } from '../sgn/wspolne.ts';
+import type { SilyWewnetrzne, Tablica } from '../wyniki.ts';
+
+/** Model, w którym wzory nośności liczą na średnich wytrzymałościach i bez współczynników bezpieczeństwa. */
+export function modelSredni(model: Model): Model {
+  const { beton, projekt } = model;
+  return {
+    ...model,
+    beton: { ...beton, fck: beton.fcm, fctk005: beton.fctm },
+    projekt: { ...projekt, parametry: { ...projekt.parametry, gammaC: 1, gammaS: 1, alfaCC: 1, alfaCT: 1 } },
+  };
+}
+
+export interface StanScinania {
+  /** Lewa strona (6.31). Powyżej 1 beton jest zarysowany ukośnie. */
+  zarysowanie: Tablica;
+  /** Wykorzystanie samych strzemion. Ma sens dopiero po zarysowaniu ukośnym, a bez strzemion jest nieskończone. */
+  strzemiona: Tablica;
+  /** Największe wykorzystanie z trzech: strzemion, krzyżulców i prętów podłużnych. */
+  kratownica: Tablica;
+  /** Część `zarysowanie`, która pochodzi od skręcania. */
+  odSkrecania: Tablica;
+  /** Naprężenie w strzemionach, MPa. NaN poza strefami. */
+  sigma: Tablica;
+}
+
+/**
+ * @param model z wytrzymałościami, na których mamy liczyć: obliczeniowymi albo z `modelSredni`
+ * @param nosnoscM nośność na zginanie w stacji, kNm. Mówi, ile prętów zostaje na skręcanie.
+ */
+export function stanScinania(model: Model, { M, V, T }: SilyWewnetrzne, nosnoscM: (stacja: number) => number): StanScinania {
+  const n = model.x.length;
+  const wynik: StanScinania = {
+    zarysowanie: new Float64Array(n), strzemiona: new Float64Array(n), kratownica: new Float64Array(n),
+    odSkrecania: new Float64Array(n), sigma: new Float64Array(n),
+  };
+  const sekcje = model.sekcje.map((s) => przygotujSekcje(model, s));
+  const przyPodporach = silaPrzyPodporach(model, { Vmin: V, Vmax: V, Mmin: M, Mmax: M, Tmin: T, Tmax: T }, sekcje.map((s) => s.d));
+  const fyw = fywd(model);
+  const fy = fyd(model);
+
+  for (let i = 0; i < n; i++) {
+    const s = sekcje[model.sekcjaStacji[i]!]!;
+    const strzemiona = s.sekcja.strzemiona;
+    if (!strzemiona) wynik.sigma[i] = NaN;
+    const strona = s.zPretami(M[i]! < 0 ? 'gora' : 'dol');
+    // Bez prętów podłużnych belkę niszczy zginanie w chwili zarysowania, zanim ścinanie zacznie coś znaczyć.
+    if (!strona) continue;
+    const Vi = przyPodporach.zBeta[i]!;
+    const Vpelna = przyPodporach.pelna[i]!;
+    const Ti = Math.abs(T[i]!);
+    if (Vi === 0 && Vpelna === 0 && Ti === 0) continue;
+
+    const MR = nosnoscM(i);
+    const o = s.nosnosc(strona, Ti === 0 ? null : { VEd: Vi, TEd: Ti, MEd: M[i]!, MRd: MR });
+    const skrecanie = Ti === 0 ? null : nosnoscSkrecania(model, s.sekcja, o.cotTheta);
+    const T_c = skrecanie ? stosunek(Ti, skrecanie.TRdc) : 0;
+    const zarysowanie = stosunek(Vi, o.VRdc) + T_c;
+    wynik.zarysowanie[i] = zarysowanie;
+    wynik.odSkrecania[i] = T_c;
+    const wStrzemionach = stosunek(Vi, o.VRds) + (skrecanie ? stosunek(Ti, skrecanie.TRdsStrzemiona) : 0);
+    const wBetonie = stosunek(Vpelna, o.VRdmax) + (skrecanie ? stosunek(Ti, skrecanie.TRdmax) : 0);
+    let wPretach = 0;
+    if (skrecanie && skrecanie.Ak > 0) {
+      const naPas = (Ti * 1e6 * skrecanie.uk * o.cotTheta) / (4 * skrecanie.Ak * fy);
+      const Mi = Math.abs(M[i]!);
+      const docisk = (Mi * 1e6) / (0.9 * o.d * fy);
+      wPretach = Math.max(
+        Mi / MR + stosunek(naPas, polePasa(model, s.sekcja, strona)),
+        stosunek(naPas - docisk, polePasa(model, s.sekcja, przeciwna(strona))),
+      );
+    }
+    wynik.strzemiona[i] = wStrzemionach;
+    wynik.kratownica[i] = Math.max(wStrzemionach, wBetonie, wPretach);
+    if (strzemiona && zarysowanie > 1) wynik.sigma[i] = fyw * Math.min(1, wStrzemionach);
+  }
+  return wynik;
+}
+
+/** Bez skręcania nośność na ścinanie zależy tylko od sekcji i strony rozciąganej, więc wystarczy policzyć ją raz. */
+function przygotujSekcje(model: Model, sekcja: Sekcja) {
+  const wysokosci = { dol: wysokoscUzyteczna(model, sekcja, 'dol'), gora: wysokoscUzyteczna(model, sekcja, 'gora') };
+  const niezerowe = Object.values(wysokosci).filter((d) => d > 0);
+  const gotowe: Partial<Record<Strona, NosnoscScinania>> = {};
+  const znak = { dol: 1, gora: -1 };
+  return {
+    sekcja,
+    d: niezerowe.length > 0 ? Math.min(...niezerowe) : 0,
+    /** Strona rozciągana, a gdy nie ma na niej prętów, przeciwna. null = przekrój bez głównych prętów. */
+    zPretami: (strona: Strona): Strona | null =>
+      wysokosci[strona] > 0 ? strona : wysokosci[przeciwna(strona)] > 0 ? przeciwna(strona) : null,
+    nosnosc: (strona: Strona, zeSkrecaniem: { VEd: number; TEd: number; MEd: number; MRd: number } | null): NosnoscScinania =>
+      zeSkrecaniem
+        ? nosnoscScinania(model, sekcja, { ...zeSkrecaniem, MEd: znak[strona] * Math.max(Math.abs(zeSkrecaniem.MEd), 1e-9) })
+        : (gotowe[strona] ??= nosnoscScinania(model, sekcja, { VEd: 0, MEd: znak[strona], TEd: 0 })),
+  };
+}

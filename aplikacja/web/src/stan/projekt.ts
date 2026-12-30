@@ -1,6 +1,6 @@
 /** Projekt i historia zmian. Jedyny właściciel tego, co użytkownik zbudował. */
 import { create } from 'zustand';
-import { nowyProjekt, type Projekt } from '@strzemie/silnik';
+import { projektStartowy, type Projekt } from '@strzemie/silnik';
 
 /** Zapis na serwerze, z którego pochodzi projekt. `rewizja` chroni przed nadpisaniem zmian z innego okna. */
 export interface Zrodlo {
@@ -22,7 +22,7 @@ interface StanProjektu {
 const LIMIT_HISTORII = 200;
 
 export const useProjekt = create<StanProjektu>(() => ({
-  projekt: nowyProjekt(),
+  projekt: projektStartowy(),
   zapisany: null,
   zrodlo: null,
   przeszlosc: [],

@@ -86,7 +86,7 @@ export interface Nosnosci {
 
 export type RodzajWytezenia = 'zginanie' | 'scinanie' | 'skrecanie' | 'scinanieISkrecanie' | 'rysa' | 'ugiecie';
 
-/** Stosunek skutku do nośności lub granicy, 1 = wyczerpanie. */
+/** Stosunek skutku do nośności lub granicy, 1 = wyczerpanie. `miarodajne` to największe z czterech nośności, bez rys i ugięć. */
 export type Wytezenia = Record<RodzajWytezenia, Tablica> & { miarodajne: Tablica };
 
 export type StatusSprawdzenia = 'spelnione' | 'blisko' | 'przekroczone' | 'nieDotyczy';
@@ -155,6 +155,8 @@ export interface StanPrzekroju {
   yBetonu: number;
   /** Ramię sił wewnętrznych, mm. */
   ramie: number;
+  /** Wysokość użyteczna, mm: od krawędzi ściskanej do środka głównych prętów rozciąganych. 0 = nie ma ich po tej stronie. */
+  d: number;
 }
 
 export interface Uwaga {
@@ -171,6 +173,8 @@ export interface Analiza {
   sgn: Obwiednia;
   /** Rozszerzona obwiednia momentów po przesunięciu o a_l. */
   sgnPrzesunieta: { Mmin: Tablica; Mmax: Tablica };
+  /** Siła poprzeczna porównywana z V_Rd, kN. Blisko podpór mniejsza niż w obwiedni, bo część obciążenia idzie prosto w podporę. */
+  VEdMiarodajne: Tablica;
   stany: Record<IdStanu, PolaStanu>;
   nosnosci: Nosnosci;
   wytezenia: Wytezenia;
