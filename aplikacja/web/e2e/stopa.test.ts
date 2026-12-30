@@ -7,7 +7,7 @@
 import { AxeBuilder } from '@axe-core/playwright';
 import type { Locator, Page } from '@playwright/test';
 import type { ElementStopa, Uklad } from '@strzemie/uklady';
-import { expect, KLATKA, menuBelki, odpowiedz, otworzWidok, przeciagnij, test, wpisz, zMenu, type Serwer } from './zaplecze.ts';
+import { expect, KLATKA, menuBelki, odpowiedz, otworzWidok, poRuchu, przeciagnij, test, wpisz, zMenu, type Serwer } from './zaplecze.ts';
 
 test.use({ pierwszyRaz: true });
 
@@ -151,8 +151,7 @@ test.describe('mysz i klawiatura', () => {
   test('siła idzie za kursorem jeden do jednego', async ({ page }) => {
     await otworz(page);
     await page.keyboard.press('3');
-    await page.waitForTimeout(400);
-    const srodek = async () => { const r = (await uchwyt(page, 'sila').locator('circle').last().boundingBox())!; return [r.x + r.width / 2, r.y + r.height / 2] as const; };
+    const srodek = async () => { const r = await poRuchu(page, uchwyt(page, 'sila').locator('circle').last()); return [r.x + r.width / 2, r.y + r.height / 2] as const; };
     const [x, y] = await srodek();
     await page.mouse.move(x, y);
     await page.mouse.down();

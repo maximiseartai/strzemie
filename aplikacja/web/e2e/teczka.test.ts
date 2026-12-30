@@ -2,7 +2,7 @@
 import type { Page } from '@playwright/test';
 import { zTeczka, type Teczka } from '@strzemie/strop';
 import { wroclaw } from '../../../pakiety/strop/testy/pomoc.ts';
-import { expect, KLATKA, odpowiedz, otworzWidok, przeciagnij, test, wpisz, zMenu, type Serwer } from './zaplecze.ts';
+import { expect, KLATKA, odpowiedz, otworzWidok, przeciagnij, test, ustoi, wpisz, zMenu, type Serwer } from './zaplecze.ts';
 
 test.use({ pierwszyRaz: true });
 
@@ -98,7 +98,7 @@ test('strop z zajęć we Wrocławiu z pliku: klik w podłogę pokazuje na stykac
   await expect(page.locator('[role="dialog"], [role="menu"]')).toHaveCount(0);
   await page.keyboard.press('Escape');
   await expect(rysunek(page).locator('[data-styk]')).toHaveCount(0);
-  await page.waitForTimeout(400);
+  await ustoi(page, () => rysunek(page).innerHTML());
   const gdzie = await naEkranie(page, { x: 2.3, y: 4.325, z: 6.4 });
   await page.mouse.click(...gdzie);
   // 8,26 i 15,89 kN/m oraz 80,82 i 129,25 kN stoją w obliczeniach prowadzącego (research/22c, 6.1).

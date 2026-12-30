@@ -209,21 +209,29 @@ export async function zapisana(page: Page, serwer: Serwer): Promise<Projekt> {
 /** Czas jednej klatki, ms. Maszyna w CI nie ma karty graficznej i dzieli procesor z innymi, więc tam pilnujemy tylko, żeby ruch nie urósł kilka razy. */
 export const KLATKA = process.env.CI ? 100 : 16;
 
-/** Przeciągnięcie myszą, a na ekranie dotykowym palcem. */
-export async function przeciagnij(page: Page, od: Locator, dx: number, dy: number): Promise<void> {
-  // Uchwyt na bryle ustawia się dopiero w narysowanej klatce, a na wolnej maszynie klatka trwa prawie sekundę. Dlatego czekamy na klatki, nie na czas.
-  let r = (await od.boundingBox())!;
+/** Czeka, aż odczyt przestanie się zmieniać. Na klatki, a nie na czas, bo na wolnej maszynie jedna klatka trwa prawie sekundę. */
+export async function ustoi<T>(page: Page, odczyt: () => Promise<T>, takiSam: (a: T, b: T) => boolean = (a, b) => a === b): Promise<T> {
+  let poprzedni = await odczyt();
   await expect.poll(async () => {
     await page.evaluate(() => new Promise<void>((gotowe) => {
       let klatek = 0;
       const nastepna = () => { if (++klatek === 5) gotowe(); else requestAnimationFrame(nastepna); };
       requestAnimationFrame(nastepna);
     }));
-    const teraz = (await od.boundingBox())!;
-    const stoi = Math.abs(teraz.x - r.x) < 0.5 && Math.abs(teraz.y - r.y) < 0.5;
-    r = teraz;
+    const teraz = await odczyt();
+    const stoi = takiSam(teraz, poprzedni);
+    poprzedni = teraz;
     return stoi;
   }).toBe(true);
+  return poprzedni;
+}
+
+/** Miejsce rzeczy, gdy już stoi. Uchwyt na bryle ustawia się dopiero w narysowanej klatce. */
+export const poRuchu = (page: Page, co: Locator) => ustoi(page, async () => (await co.boundingBox())!, (a, b) => Math.abs(a.x - b.x) < 0.5 && Math.abs(a.y - b.y) < 0.5);
+
+/** Przeciągnięcie myszą, a na ekranie dotykowym palcem. */
+export async function przeciagnij(page: Page, od: Locator, dx: number, dy: number): Promise<void> {
+  const r = await poRuchu(page, od);
   const [x, y] = [r.x + r.width / 2, r.y + r.height / 2];
   const kroki = Array.from({ length: 8 }, (_, i) => ({ x: x + (dx * (i + 1)) / 8, y: y + (dy * (i + 1)) / 8 }));
   if (await page.evaluate(() => matchMedia('(pointer: coarse)').matches)) {
