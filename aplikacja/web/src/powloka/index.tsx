@@ -3,7 +3,7 @@ import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
 import { Konflikt } from '../api/Konflikt.tsx';
 import { Powiadomienia } from '../api/powiadomienia.tsx';
 import { Projekty } from '../api/Projekty.tsx';
-import { uruchomZapis } from '../api/zapis.ts';
+import { sluchajLinkow, uruchomZapis } from '../api/zapis.ts';
 import Dane from '../dane/index.tsx';
 import { CZESCI_BELKI } from '../dane/opisy.ts';
 import Porownanie from '../porownanie/index.tsx';
@@ -36,6 +36,7 @@ export default function Powloka() {
   const Dodatkowa = STRONY.find((s) => s.id === strona)?.Widok;
   const krawedz = usePaski((s) => s.wReku);
   useSkroty();
+  useEffect(sluchajLinkow, []);
   useEffect(() => { document.title = `${nazwa}, Strzemię`; }, [nazwa]);
   return (
     <DostawcaDymkow delay={500}>

@@ -14,7 +14,12 @@ npm install
 npm start
 ```
 
-Program otworzy się pod adresem http://localhost:4310. Praca nad kodem: `npm run dev`, adres http://localhost:5310.
+Program otworzy się pod adresem http://localhost:4310, a belki zapisze w bazie na dysku. Praca nad kodem: `npm run dev`, adres http://localhost:5310.
+
+### Na zajęcia
+
+`npm run build:strona` buduje program jako zwykłe pliki w `aplikacja/web/dist-strona`. Wystarczy wystawić je pod jednym adresem: grupa niczego nie instaluje i nie zakłada kont, belki każdego zostają w jego przeglądarce, a po pierwszym otwarciu działa to bez internetu.
+Belkę podaje się dalej linkiem z menu pod jej nazwą albo plikiem. Publicznego adresu na razie nie ma. Jak go zrobić i co powiedzieć studentom: [docs/PUBLIKACJA.md](docs/PUBLIKACJA.md).
 
 ## Co liczy
 
@@ -39,7 +44,7 @@ Zmęczenie, sprężenie, otwory i podcięcia belki nie są liczone. Program nie 
 | ponad 1000 belek policzonych osobnym programem, napisanym od zera bez czytania silnika | [weryfikacja/od-zera](weryfikacja/od-zera/README.md) |
 | 1238 belek zniszczonych w laboratoriach | `npx tsx weryfikacja/laboratorium/licz.ts` |
 | czas obliczeń | `npm run szybkosc` |
-| droga użytkownika w przeglądarce, na komputerze i telefonie | `npm run test:e2e`, za pierwszym razem po `npx playwright install chromium webkit` |
+| droga użytkownika w przeglądarce, na komputerze i telefonie, w obu wersjach | `npm run test:e2e`, za pierwszym razem po `npx playwright install chromium webkit` |
 
 ## Szybki algorytm
 

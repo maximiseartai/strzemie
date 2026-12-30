@@ -6,6 +6,7 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { expect, test as podstawa, type BrowserContext, type Locator, type Page } from '@playwright/test';
 import type { Projekt } from '@strzemie/silnik';
+import { wytrzyma, zSila } from './silnik.ts';
 
 const KATALOG = resolve(import.meta.dirname, '../../..');
 
@@ -68,7 +69,7 @@ interface Zaplecze {
   serwer: Serwer;
   /** Komunikaty konsoli, które w tym teście są skutkiem tego, co robi test, na przykład wyłączonego serwera. */
   spodziewane: RegExp | null;
-  /** Ta sama strona w innej przeglądarce, na przykład na drugim komputerze: bez wspólnej pamięci, z tym samym serwerem. */
+  /** Ta sama strona w innej przeglądarce, na przykład na drugim komputerze: bez wspólnej pamięci, pod tym samym adresem. */
   drugieOkno: Page;
 }
 
@@ -98,8 +99,8 @@ export const test = podstawa.extend<Zaplecze>({
     await use(context);
     bezBledow();
   },
-  drugieOkno: async ({ browser, serwer, spodziewane }, use) => {
-    const okno = await browser.newContext({ baseURL: serwer.adres });
+  drugieOkno: async ({ browser, baseURL, spodziewane }, use) => {
+    const okno = await browser.newContext({ baseURL: baseURL! });
     const bezBledow = await pilnuj(okno, spodziewane);
     await use(await okno.newPage());
     await okno.close();
@@ -178,6 +179,13 @@ export async function zamknijGrupe(page: Page): Promise<void> {
 export async function wpisz(pole: Locator, wartosc: string): Promise<void> {
   await pole.fill(wartosc);
   await pole.press('Enter');
+}
+
+/** Zmienia siłę „Słup na belce” w belce startowej i sprawdza nową odpowiedź. */
+export async function ustawSile(page: Page, P: number): Promise<void> {
+  await otworzGrupe(page, 'Obciążenia');
+  await wpisz(page.getByRole('textbox', { name: 'Słup na belce, wartość, kN' }), String(P));
+  await expect(odpowiedz(page)).toHaveText(wytrzyma(zSila({ P })));
 }
 
 /** Czeka, aż program sam zapisze belkę, i zwraca ją z bazy. */

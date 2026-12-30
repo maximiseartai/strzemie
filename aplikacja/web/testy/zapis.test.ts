@@ -46,7 +46,7 @@ beforeEach(() => {
   wyslane = 0;
   vi.stubGlobal('fetch', serwer);
   otworzProjekt(nowyProjekt(), null);
-  useZapis.setState({ konflikt: null, brakSerwera: false });
+  useZapis.setState({ konflikt: null, brak: null });
 });
 afterEach(() => vi.unstubAllGlobals());
 

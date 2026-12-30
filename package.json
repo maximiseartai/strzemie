@@ -15,6 +15,7 @@
     "dev": "node narzedzia/uruchom.mjs --dev",
     "start": "node narzedzia/uruchom.mjs",
     "build": "npm run build -w @strzemie/web",
+    "build:strona": "npm run build -w @strzemie/web -- --mode strona",
     "typy": "npm run typy --workspaces --if-present",
     "lint": "oxlint --deny-warnings",
     "test": "vitest run",

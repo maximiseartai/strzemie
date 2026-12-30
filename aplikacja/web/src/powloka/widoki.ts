@@ -39,7 +39,11 @@ function widok(wczytaj: Wczytaj): ComponentType {
 export const WidokBryly = widok(() => import('../scena/Widok.tsx'));
 
 // Program działa dalej, gdy serwer się zatrzyma, a widok, którego kodu wtedy brakuje, zamieniłby całą stronę w pustą. Dlatego po starcie pobieramy wszystkie.
-globalThis.window?.addEventListener('load', () => { for (const wczytaj of wczytania) wczytaj().catch(() => undefined); }, { once: true });
+// Najpierw bryła, na którą ktoś właśnie patrzy: na wolnym łączu reszta zabierałaby jej kilka sekund.
+globalThis.window?.addEventListener('load', async () => {
+  await import('../scena/index.tsx').catch(() => undefined);
+  for (const wczytaj of wczytania) wczytaj().catch(() => undefined);
+}, { once: true });
 
 /** Zakładki belki. Bryłę wstawia układ, bo musi wiedzieć, co ją zasłania. */
 export const WIDOKI: readonly Wpis<Exclude<WidokBelki, '3d'>>[] = [

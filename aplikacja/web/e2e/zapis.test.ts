@@ -1,13 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import type { Locator, Page } from '@playwright/test';
 import { STARTOWA, wytrzyma, zSila } from './silnik.ts';
-import { doDruku, expect, ileUniesie, menuBelki, odpowiedz, otworzGrupe, otworzWidok, test, wpisz, zMenu, zapisana, zmienNazwe, type Serwer } from './zaplecze.ts';
-
-async function ustawSile(page: Page, P: number): Promise<void> {
-  await otworzGrupe(page, 'Obciążenia');
-  await wpisz(page.getByRole('textbox', { name: 'Słup na belce, wartość, kN' }), String(P));
-  await expect(odpowiedz(page)).toHaveText(wytrzyma(zSila({ P })));
-}
+import { doDruku, expect, ileUniesie, menuBelki, odpowiedz, otworzWidok, test, ustawSile, zMenu, zapisana, zmienNazwe, type Serwer } from './zaplecze.ts';
 
 test('zmieniona belka zapisuje się sama, przetrwa odświeżenie i otwiera się z listy projektów', async ({ page, serwer }) => {
   await page.goto('/');

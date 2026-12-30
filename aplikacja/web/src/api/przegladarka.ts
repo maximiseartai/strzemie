@@ -1,0 +1,166 @@
+/** Zapis w pamięci tej przeglądarki (IndexedDB). Nic stąd nie wychodzi z komputera. */
+import { sprawdzProjekt, type Magazyn, type Odpowiedz, type ZapisanyProjekt } from './klient.ts';
+
+const BELKI = 'belki';
+const SZUFLADY = 'szuflady';
+
+let polaczenie: Promise<IDBDatabase> | null = null;
+const zapomnijPolaczenie = () => { polaczenie = null; };
+
+function polacz(): Promise<IDBDatabase> {
+  polaczenie ??= new Promise((ok, zle) => {
+    const p = indexedDB.open('strzemie', 1);
+    p.onupgradeneeded = () => {
+      p.result.createObjectStore(BELKI, { keyPath: 'id' });
+      p.result.createObjectStore(SZUFLADY);
+    };
+    p.onerror = () => zle(p.error);
+    p.onsuccess = () => {
+      p.result.onclose = zapomnijPolaczenie;
+      // Nowsza wersja programu w innej karcie nie zmieni bazy, dopóki ta karta trzyma ją otwartą.
+      p.result.onversionchange = () => {
+        p.result.close();
+        zapomnijPolaczenie();
+      };
+      ok(p.result);
+    };
+  });
+  return polaczenie;
+}
+
+const wynik = <T>(z: IDBRequest<T>): Promise<T> => new Promise((ok, zle) => {
+  z.onsuccess = () => ok(z.result);
+  z.onerror = () => zle(z.error);
+});
+
+type Praca<T> = (sklad: IDBObjectStore) => Promise<T>;
+
+/** Kończy się dopiero po zatwierdzeniu, bo brak miejsca przeglądarka zgłasza na samym końcu. */
+async function transakcja<T>(sklad: string, tryb: IDBTransactionMode, praca: Praca<T>): Promise<T> {
+  const t = (await polacz()).transaction(sklad, tryb);
+  const zatwierdzona = new Promise<void>((ok, zle) => {
+    t.oncomplete = () => ok();
+    t.onabort = () => zle(t.error);
+  });
+  const [dane] = await Promise.all([praca(t.objectStore(sklad)), zatwierdzona]);
+  return dane;
+}
+
+async function wykonaj<T>(sklad: string, tryb: IDBTransactionMode, praca: Praca<Odpowiedz<T>>): Promise<Odpowiedz<T>> {
+  for (let proba = 1; ; proba++) {
+    try {
+      return await transakcja(sklad, tryb, praca);
+    } catch (e) {
+      if (e instanceof Error && e.name === 'QuotaExceededError') return { stan: 'brakZapisu', powod: 'miejsce' };
+      // Telefon zrywa połączenie z bazą, gdy karta długo leży w tle. Nowe zwykle działa.
+      zapomnijPolaczenie();
+      if (proba === 2) return { stan: 'brakZapisu', powod: 'pamiec' };
+    }
+  }
+}
+
+// ---------------------------------------------------------------- belki
+
+type Rekord = Omit<ZapisanyProjekt, 'projekt'> & { projekt: unknown };
+
+const wpis = ({ id, nazwa, rewizja, zmieniono }: Rekord) => ({ id, nazwa, rewizja, zmieniono });
+
+/** Zapis mógł zostawić nowszy program w innej karcie albo ktoś zmienił go ręcznie. Nieczytelnego nie kasujemy ani nie nadpisujemy. */
+function odczytany(r: Rekord): { stan: 'ok'; dane: ZapisanyProjekt } | { stan: 'odmowa'; tresc: string } {
+  const projekt = sprawdzProjekt(r.projekt);
+  return projekt.ok
+    ? { stan: 'ok', dane: { ...wpis(r), projekt: projekt.projekt } }
+    : { stan: 'odmowa', tresc: `Zapisana belka jest uszkodzona albo pochodzi z nowszej wersji programu. ${projekt.powod}` };
+}
+
+/** `crypto.randomUUID` działa tylko na stronach z HTTPS, a uczelnia może wystawić program bez niego. */
+const noweId = () => Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, '0')).join('');
+
+/** Usunięte w tej karcie, do cofnięcia. */
+const usuniete = new Map<string, Rekord>();
+
+export const przegladarka: Magazyn = {
+  lista: () => wykonaj(BELKI, 'readonly', async (s) => {
+    const rekordy = await wynik<Rekord[]>(s.getAll());
+    return { stan: 'ok', dane: rekordy.map(wpis).sort((a, b) => b.zmieniono.localeCompare(a.zmieniono)) };
+  }),
+  odczytaj: (id) => wykonaj(BELKI, 'readonly', async (s) => {
+    const r = await wynik<Rekord | undefined>(s.get(id));
+    return r ? odczytany(r) : { stan: 'brakProjektu' };
+  }),
+  dodaj: (projekt) => wykonaj(BELKI, 'readwrite', async (s) => {
+    const r: Rekord = { id: noweId(), nazwa: projekt.nazwa, rewizja: 1, zmieniono: new Date().toISOString(), projekt };
+    await wynik(s.add(r));
+    return { stan: 'ok', dane: wpis(r) };
+  }),
+  zapisz: (id, rewizja, projekt) => wykonaj(BELKI, 'readwrite', async (s) => {
+    const stary = await wynik<Rekord | undefined>(s.get(id));
+    if (!stary) return { stan: 'brakProjektu' };
+    if (stary.rewizja !== rewizja) {
+      const nowszy = odczytany(stary);
+      return nowszy.stan === 'ok' ? { stan: 'konflikt', aktualny: nowszy.dane } : nowszy;
+    }
+    const r: Rekord = { id, nazwa: projekt.nazwa, rewizja: rewizja + 1, zmieniono: new Date().toISOString(), projekt };
+    await wynik(s.put(r));
+    return { stan: 'ok', dane: wpis(r) };
+  }),
+  usun: (id) => wykonaj(BELKI, 'readwrite', async (s) => {
+    const r = await wynik<Rekord | undefined>(s.get(id));
+    if (!r) return { stan: 'brakProjektu' };
+    await wynik(s.delete(id));
+    usuniete.set(id, r);
+    return { stan: 'ok', dane: undefined };
+  }),
+  przywroc: (id) => wykonaj(BELKI, 'readwrite', async (s) => {
+    const r = usuniete.get(id);
+    if (!r) return { stan: 'brakProjektu' };
+    await wynik(s.put(r));
+    usuniete.delete(id);
+    return { stan: 'ok', dane: undefined };
+  }),
+};
+
+// ---------------------------------------------------------------- szuflady
+
+/** `pamiec` = przeglądarka nie daje zapisywać, `miejsce` = nie ma już miejsca. */
+export type Zapisano = 'ok' | 'pamiec' | 'miejsce';
+
+export interface Szuflada<T> {
+  /** null także wtedy, gdy zapis jest uszkodzony albo przeglądarka nie daje do niego dostępu. */
+  odczytaj(klucz: string): Promise<T | null>;
+  zapisz(klucz: string, wartosc: T): Promise<Zapisano>;
+  usun(klucz: string): Promise<Zapisano>;
+  /** Uszkodzone są pominięte, ale zostają w pamięci. */
+  wszystkie(): Promise<{ klucz: string; wartosc: T }[]>;
+}
+
+/**
+ * Miejsce na dane inne niż belki, na przykład odpowiedzi do zadania. Działa tak samo po `npm start` i w wersji ze strony.
+ * `sprawdz` zwraca null dla danych, których nie rozumie. Dwóch kart nie pilnuje: zostaje ostatni zapis.
+ */
+export function szuflada<T>(nazwa: string, sprawdz: (surowe: unknown) => T | null): Szuflada<T> {
+  const wSzufladzie = <W>(tryb: IDBTransactionMode, praca: (s: IDBObjectStore) => Promise<W>) =>
+    wykonaj<W>(SZUFLADY, tryb, async (s) => ({ stan: 'ok', dane: await praca(s) }));
+  const zmien = async (praca: (s: IDBObjectStore) => IDBRequest): Promise<Zapisano> => {
+    const o = await wSzufladzie('readwrite', (s) => wynik(praca(s)));
+    return o.stan === 'brakZapisu' && o.powod === 'miejsce' ? 'miejsce' : o.stan === 'ok' ? 'ok' : 'pamiec';
+  };
+  return {
+    odczytaj: async (klucz) => {
+      const o = await wSzufladzie('readonly', (s) => wynik<unknown>(s.get([nazwa, klucz])));
+      return o.stan === 'ok' ? sprawdz(o.dane) : null;
+    },
+    zapisz: (klucz, wartosc) => zmien((s) => s.put(wartosc, [nazwa, klucz])),
+    usun: (klucz) => zmien((s) => s.delete([nazwa, klucz])),
+    wszystkie: async () => {
+      const zakres = IDBKeyRange.bound([nazwa], [nazwa, []]);
+      const o = await wSzufladzie('readonly', (s) => Promise.all([wynik(s.getAllKeys(zakres)), wynik<unknown[]>(s.getAll(zakres))]));
+      if (o.stan !== 'ok') return [];
+      const [klucze, wartosci] = o.dane;
+      return klucze.flatMap((k, i) => {
+        const wartosc = sprawdz(wartosci[i]);
+        return wartosc === null ? [] : [{ klucz: (k as [string, string])[1], wartosc }];
+      });
+    },
+  };
+}

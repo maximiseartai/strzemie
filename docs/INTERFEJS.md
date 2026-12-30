@@ -118,7 +118,7 @@ Sterowanie stoi w trzech miejscach i każde odpowiada na jedno pytanie.
 
 | Miejsce | Pytanie | Co tam jest | Zasady |
 | --- | --- | --- | --- |
-| Góra | Na co patrzę i co mogę z tym zrobić? | Nazwa belki z menu, cztery widoki, cofanie, `Drukuj`, `Widok` | Widoki stoją na środku okna i nie ruszają się, gdy ktoś ciągnie pasek ani gdy otworzy stronę z menu. Menu pod nazwą ma dwie grupy: belki i „O programie”. Stan zapisu pojawia się po pierwszej zmianie |
+| Góra | Na co patrzę i co mogę z tym zrobić? | Nazwa belki z menu, cztery widoki, cofanie, `Drukuj`, `Widok` | Widoki stoją na środku okna i nie ruszają się, gdy ktoś ciągnie pasek ani gdy otworzy stronę z menu. Menu pod nazwą ma dwie grupy: belki i „O programie”. Stan zapisu pojawia się po pierwszej zmianie. Przy belce z linku stoi w jego miejscu „Zapisz u siebie”, a w wąskim oknie „Zapisz” |
 | Lewy pasek | Co mam i czy wytrzyma? | Odpowiedź, jeden następny krok, pięć wierszy danych | Następny krok jest zawsze jeden: przy zapasie `Ile jeszcze uniesie`, przy przekroczeniu ciemny przycisk z rzeczą do zmiany, a obok `Zaproponuj zmiany`. Na stronie z menu zaczyna się od strzałki powrotu i nazwy strony, a dalej trzyma jej pytanie i odpowiedź |
 | Prawy pasek, na życzenie | Jak na to patrzę i co jest w środku? | Zakładki `Widok`, `Przekrój`, `Norma` | Przycisk na górze otwiera `Widok`, klik w belkę `Przekrój`. Przycisk mówi, co zrobi: `Widok` albo `Schowaj`. Krzyżyka nie ma |
 
@@ -191,7 +191,8 @@ Znaki budowlane są w `ui/znaki.tsx`, reszta pochodzi z `lucide-react`. Znaki gr
 
 | Funkcja | Miejsce | Znak |
 | --- | --- | --- |
-| Nowa belka, Projekty, Przykładowe belki, Zmień nazwę | menu pod nazwą belki | `plus`, `folder-open`, `layout-grid`, `pencil` |
+| Nowa belka, Projekty, Przykładowe belki, Zmień nazwę, Skopiuj link do belki | menu pod nazwą belki | `plus`, `folder-open`, `layout-grid`, `pencil`, `link` |
+| Zapisz u siebie | obok nazwy, tylko przy belce z linku | `bookmark-plus` |
 | Porównaj ze stanem sprzed zmian | menu pod nazwą, po zmianie | `git-compare` |
 | Dokładność programu, Eksperyment: AI kontra program | menu pod nazwą, „O programie” | `target`, `flask-conical` |
 | 3D, Wykresy, Próba, Obliczenia | góra, środek | `box`, własne `wykresy` i `proba`, `calculator` |
@@ -264,7 +265,7 @@ Zakres obliczeń, czyli czego program nie sprawdza, stoi tylko w drukowanej notc
 | --- | --- |
 | `styl/`, `ui/`, `format.ts`, `os-x.ts`, `stan/` | fundament wspólny. Wygląd przycisków, menu, list, dymków, pól i znaków biorą wszyscy z `ui/` |
 | `powloka/` | góra, dwa paski z krawędziami, odpowiedź z listą warunków, zakładka Norma, skróty, spis widoków |
-| `api/` | zapis, projekty, konflikt wersji, powiadomienia |
+| `api/` | zapis na dysku i w przeglądarce, projekty, konflikt wersji, belka w linku, powiadomienia |
 | `dane/` | lista danych belki i założenia normowe |
 | `strop/` | obciążenie zebrane z warstw stropu, w grupie Obciążenia i w notce |
 | `schemat/`, `wykresy/` | schemat z przeciąganiem i wykresy na wspólnej osi |

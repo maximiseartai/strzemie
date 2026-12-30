@@ -1,4 +1,4 @@
-/** Okno projektów: lista z serwera, zapis i pliki. */
+/** Okno projektów: lista, zapis i pliki. */
 import { useRef, useState, type FormEvent } from 'react';
 import { Dialog } from '@base-ui/react/dialog';
 import { Copy, Download, FolderInput, RotateCw, Trash2, X } from 'lucide-react';
@@ -7,7 +7,7 @@ import { useProjekt } from '../stan/projekt.ts';
 import { Przycisk, Pusto } from '../ui/index.tsx';
 import type { WpisListy } from './klient.ts';
 import {
-  odswiezListe, otworzPlik, otworzPrzyklad, otworzZapisany, useZapis, usunZListy, zamknijOkno, zapiszDoPliku, zapiszJako,
+  BRAK, odswiezListe, otworzPlik, otworzPrzyklad, otworzZapisany, useZapis, usunZListy, W_PRZEGLADARCE, zamknijOkno, zapiszDoPliku, zapiszJako,
 } from './zapis.ts';
 import css from './okno.module.css';
 
@@ -66,18 +66,21 @@ function Kopia({ onKoniec }: { onKoniec: () => void }) {
 
 function Lista() {
   const lista = useZapis((s) => s.lista);
-  const brakSerwera = useZapis((s) => s.brakSerwera);
+  const brak = useZapis((s) => s.brak);
   const otwarty = useProjekt((s) => s.zrodlo?.id);
-  if (brakSerwera) {
+  // Pełna pamięć nadal oddaje listę, a usunięcie z niej belki robi miejsce.
+  if (brak && brak !== 'miejsce') {
     return (
       <div className={css.pusto}>
-        <Pusto przyciski={<Przycisk znak={RotateCw} onClick={() => void odswiezListe()}>Sprawdź ponownie</Przycisk>}>Serwer nie odpowiada. Ta belka zostaje w przeglądarce, możesz też zapisać ją do pliku.</Pusto>
+        <Pusto przyciski={<Przycisk znak={RotateCw} onClick={() => void odswiezListe()}>Sprawdź ponownie</Przycisk>}>
+          {BRAK[brak]} {brak === 'serwer' ? 'Ta belka zostaje w przeglądarce, możesz też zapisać ją do pliku.' : 'Tę belkę możesz zapisać do pliku.'}
+        </Pusto>
       </div>
     );
   }
   if (lista === null) return <div className={css.pusto} aria-busy="true" />;
   if (lista.length === 0) {
-    return <div className={css.pusto}><Pusto>Belka zapisze się tu sama po pierwszej zmianie.</Pusto></div>;
+    return <div className={css.pusto}><Pusto>{brak ? 'Nie ma tu żadnej belki.' : 'Belka zapisze się tu sama po pierwszej zmianie.'}</Pusto></div>;
   }
   return (
     <ul className={css.lista}>
@@ -101,9 +104,17 @@ function Wiersz({ w, otwarty }: { w: WpisListy; otwarty: boolean }) {
 function Pliki() {
   const wejscie = useRef<HTMLInputElement>(null);
   const [kopia, ustawKopie] = useState(false);
+  const pelna = useZapis((s) => s.brak === 'miejsce');
   if (kopia) return <Kopia onKoniec={() => ustawKopie(false)} />;
   return (
     <div className={css.stopka}>
+      {W_PRZEGLADARCE ? (
+        <p className={css.gdzie}>
+          {pelna
+            ? `${BRAK.miejsce} Zapisz tę belkę do pliku albo usuń niepotrzebne.`
+            : 'Belki są tylko w tej przeglądarce. Po dłuższej przerwie może je usunąć, więc ważne zapisz do pliku.'}
+        </p>
+      ) : null}
       <Przycisk znak={Copy} onClick={() => ustawKopie(true)}>Zapisz kopię</Przycisk>
       <Przycisk znak={Download} onClick={zapiszDoPliku}>Zapisz do pliku</Przycisk>
       <Przycisk znak={FolderInput} onClick={() => wejscie.current!.click()}>Otwórz z pliku</Przycisk>

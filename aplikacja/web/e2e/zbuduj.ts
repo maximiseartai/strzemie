@@ -1,7 +1,9 @@
-/** Raz przed całym zestawem. Testy chodzą po zbudowanej wersji, tej samej, którą podaje `npm start`. */
-import { execSync } from 'node:child_process';
+/** Raz przed całym zestawem. Testy chodzą po zbudowanych wersjach: tej z `npm start` i tej na zwykły hosting plików. */
+import { exec } from 'node:child_process';
 import { resolve } from 'node:path';
+import { promisify } from 'node:util';
 
-export default function zbuduj(): void {
-  execSync('npm run build', { cwd: resolve(import.meta.dirname, '../../..'), stdio: ['ignore', 'ignore', 'inherit'] });
+export default async function zbuduj(): Promise<void> {
+  const cwd = resolve(import.meta.dirname, '../../..');
+  await Promise.all(['build', 'build:strona'].map((polecenie) => promisify(exec)(`npm run ${polecenie}`, { cwd })));
 }

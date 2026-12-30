@@ -20,8 +20,8 @@ Program nie zawiera AI, losowości bez jawnego ziarna ani zapytań do zewnętrzn
 | `pakiety/silnik` | norma, statyka, nośności, użytkowalność, próba do zniszczenia, ślad obliczeń | zod |
 | `pakiety/uproszczony` | `szybki.ts`: szybki algorytm, wersja 2. `szukaj.ts`: przegląd setek tysięcy belek tym algorytmem. `algorytmy.ts`: zamrożone kody A, B i C z pierwszego eksperymentu | nic, także nie silnik |
 | `pakiety/zestaw` | zestaw przykładów i ich format, ocena algorytmów, `potwierdz.ts`: silnik potwierdza belkę znalezioną przez przegląd | silnik, uproszczony |
-| `aplikacja/serwer` | zapis projektów (SQLite), API, generator zestawu przykładów, eksport | silnik, uproszczony |
-| `aplikacja/web` | interfejs | silnik, uproszczony |
+| `aplikacja/serwer` | zapis projektów (SQLite) po `npm start`, API, generator zestawu przykładów, eksport. Wersja ze strony go nie ma | silnik, uproszczony |
+| `aplikacja/web` | interfejs, zapis w przeglądarce, belka w linku | silnik, uproszczony |
 | `weryfikacja` | porównanie z bibliotekami Pythona i badaniami laboratoryjnymi | nic z powyższych w obliczeniach |
 
 ## Konwencje
@@ -30,7 +30,7 @@ Program nie zawiera AI, losowości bez jawnego ziarna ani zapytań do zewnętrzn
 - Nazwy domenowe po polsku bez znaków diakrytycznych, komentarze i teksty dla użytkownika z pełną polszczyzną.
 - Bez klas, bez stanu globalnego, bez `any`. Funkcje publiczne modułu są eksportowane z jego pliku, reszta zostaje prywatna.
 - Pole dodane do schematu później jest opcjonalne, a jego wartość domyślna stoi w `DOMYSLNE` w `domyslne.ts`. Stary projekt wczytuje się bez zmian.
-- Walidacja tylko na granicy (`zProjekt.parse` w API i przy wczytaniu pliku). Silnik ufa typom.
+- Walidacja tylko na granicy: `zProjekt.parse` w API, a w przeglądarce `sprawdzProjekt` dla pliku, linku i zapisu w jej pamięci. Silnik ufa typom.
 - Krok z polem `nazwa` pokazuje na ekranie samą nazwę, a `opis` ma w dymku. Bez niej `opis` stoi obok wzoru.
 - Każda funkcja, która liczy wartość do notki, przyjmuje opcjonalny `slad?: Krok[]` i dopisuje do niego kroki w tej samej ścieżce kodu. Nie ma osobnej funkcji, która opisuje obliczenia.
 - Testy porównują z wartością z normy, książki albo wzoru zamkniętego, nigdy z wynikiem samego silnika.
@@ -140,9 +140,38 @@ function zlozStan(przypadki, wspolczynniki): { sily; ugiecie; reakcje }
 
 | Stan | Właściciel | Trwałość |
 | --- | --- | --- |
-| Projekt + historia cofania | `stan/projekt.ts` | serwer (SQLite), kopia robocza w przeglądarce |
+| Projekt + historia cofania | `stan/projekt.ts` | lista belek (niżej), kopia robocza w przeglądarce |
 | Wskazane x, zaznaczony element, płaszczyzna cięcia, wybrana mapa, stan obciążenia | `stan/widok.ts` | sesja |
 | Analiza | wyliczana z projektu, zapamiętana dla ostatniej wersji | nie zapisywana |
+
+### Gdzie leżą belki
+
+Program buduje się w dwóch wersjach z tego samego kodu. Różnią się tylko miejscem zapisu i pracą bez sieci.
+
+| | `npm start` | `npm run build:strona` |
+| --- | --- | --- |
+| Dla kogo | jedna osoba na swoim komputerze | grupa pod jednym adresem, bez instalacji i konta |
+| Lista belek | baza na dysku, `serwer` w `api/klient.ts` | pamięć przeglądarki (IndexedDB), `przegladarka` w `api/przegladarka.ts` |
+| Bez sieci | cała praca, zapis czeka na serwer | wszystko, pliki trzyma `sw.js` |
+
+Rozważone: przenieść też `npm start` do przeglądarki i usunąć serwer. Odrzucone, bo Safari kasuje zapis strony po 7 dniach bez wejścia na nią, a każda przeglądarka ma własną listę. Baza na dysku nie znika i nie trzeba z niej niczego przenosić.
+
+- Oba miejsca spełniają jeden interfejs `Magazyn`, a resztę (zapis sam z siebie, konflikt wersji, cofnięcie usunięcia) robi wspólny `api/zapis.ts`. Miejsce wybiera budowanie, a nie próba połączenia: wyłączony serwer nie może udawać pustej listy.
+- Zapis podaje numer wersji, od której zaczął. Gdy druga karta zapisała nowszą, użytkownik wybiera. W przeglądarce porównanie i zapis to jedna transakcja.
+- Belki, której nie da się odczytać, program nie kasuje i nie nadpisuje. Mogła ją zapisać nowsza wersja.
+- Dane inne niż belki, na przykład odpowiedzi do zadań, mają `szuflada` w `api/przegladarka.ts`.
+
+### Belka w linku
+
+- `#belka=` i cały projekt: JSON, `deflate`, base64url (`api/kod.ts`). Części po `#` przeglądarka nie wysyła na serwer. Suma kontrolna odrzuca link ucięty albo zmieniony, a rozpakowanie kończy się na 1 MB.
+- Belki z galerii mają od 890 do 1130 znaków, belka z 8 grupami prętów i 10 obciążeniami 1740, a największa, na jaką pozwala schemat, 4010. Wartości domyślnych nie pomijamy, bo po ich zmianie stary link znaczyłby co innego.
+- Otwarty link niczego nie zastępuje. Poprzednia belka trafia na listę, a ta z linku dopiero po zmianie albo po „Zapisz u siebie”.
+- Nowy rodzaj linku to wiersz w `Z_LINKU` w `api/zapis.ts`.
+
+### Co wolno stronie
+
+Polityka treści stoi w `vite.config.ts` i obowiązuje w obu wersjach, więc pilnują jej wszystkie testy e2e. Strona korzysta tylko z własnych plików i nie tworzy kodu z tekstu. Adresy plików są względne, bo strona może stać w podkatalogu.
+Publikację opisuje [PUBLIKACJA.md](PUBLIKACJA.md).
 
 Długie obliczenia mają własne wątki. `stan/liczydlo.ts` pyta o próbę i ruch po pęknięciu, razem z gotową geometrią kawałków, i przerywa ruch po 5 s.
 `uniesie/usePraca.ts` liczy, ile belka uniesie, propozycje zmian i ugięcie w czasie. Oba robią jedną rzecz naraz, a z czekających zostaje najnowsza.

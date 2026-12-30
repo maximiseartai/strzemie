@@ -32,7 +32,7 @@ function klawisz(e: KeyboardEvent): void {
   const litera = e.key.toLowerCase();
   if (polecenie && litera === 's') {
     e.preventDefault();
-    void zapisz();
+    void zapisz(true);
     return;
   }
   const wOknie = e.target instanceof Element && e.target.closest('[role="dialog"], [role="menu"], [role="listbox"]') !== null;

@@ -1,5 +1,9 @@
-/** Zapytania do serwera Strzemienia. Każda odpowiedź to zwykła wartość, brak serwera też, więc nic tu nie rzuca wyjątku. */
+/** Belki w bazie na dysku, przez serwer z `npm start`, i belki w plikach. Każda odpowiedź to zwykła wartość, brak serwera też, więc nic tu nie rzuca wyjątku. */
 import { zProjekt, type Projekt } from '@strzemie/silnik';
+import { config } from 'zod';
+
+// Polityka treści strony zabrania tworzenia kodu z tekstu, a zod bez tego sprawdza, czy wolno, i zostawia błąd w konsoli.
+config({ jitless: true });
 
 export interface WpisListy {
   id: string;
@@ -13,12 +17,27 @@ export interface ZapisanyProjekt extends WpisListy {
   projekt: Projekt;
 }
 
+/** Dlaczego nie ma dokąd zapisać: serwer nie odpowiada, przeglądarka nie daje pamięci albo skończyło się w niej miejsce. */
+export type PowodBraku = 'serwer' | 'pamiec' | 'miejsce';
+
 export type Odpowiedz<T> =
   | { stan: 'ok'; dane: T }
-  | { stan: 'brakSerwera' }
+  | { stan: 'brakZapisu'; powod: PowodBraku }
   | { stan: 'brakProjektu' }
   | { stan: 'konflikt'; aktualny: ZapisanyProjekt }
   | { stan: 'odmowa'; tresc: string };
+
+/** Miejsce na belki. Są dwa: baza na dysku tutaj i pamięć przeglądarki w `przegladarka.ts`. */
+export interface Magazyn {
+  /** Od ostatnio zmienionej. */
+  lista(): Promise<Odpowiedz<WpisListy[]>>;
+  odczytaj(id: string): Promise<Odpowiedz<ZapisanyProjekt>>;
+  dodaj(projekt: Projekt): Promise<Odpowiedz<WpisListy>>;
+  /** Zapisuje tylko wtedy, gdy nikt nie zmienił belki od `rewizja`. Inaczej oddaje nowszą wersję. */
+  zapisz(id: string, rewizja: number, projekt: Projekt): Promise<Odpowiedz<WpisListy>>;
+  usun(id: string): Promise<Odpowiedz<undefined>>;
+  przywroc(id: string): Promise<Odpowiedz<undefined>>;
+}
 
 async function zapytaj<T>(sciezka: string, metoda = 'GET', cialo?: unknown): Promise<Odpowiedz<T>> {
   let odp: Response;
@@ -29,12 +48,12 @@ async function zapytaj<T>(sciezka: string, metoda = 'GET', cialo?: unknown): Pro
       ...(cialo === undefined ? {} : { headers: { 'content-type': 'application/json' }, body: JSON.stringify(cialo) }),
     });
   } catch {
-    return { stan: 'brakSerwera' };
+    return { stan: 'brakZapisu', powod: 'serwer' };
   }
   if (odp.status === 204) return { stan: 'ok', dane: undefined as T };
   const tresc: unknown = await odp.json().catch(() => null);
   // Pośrednik, który nie doczekał się serwera, odpowiada sam, bez treści JSON.
-  if (tresc === null) return { stan: 'brakSerwera' };
+  if (tresc === null) return { stan: 'brakZapisu', powod: 'serwer' };
   if (odp.ok) return { stan: 'ok', dane: tresc as T };
   if (odp.status === 404) return { stan: 'brakProjektu' };
   if (odp.status === 409) return { stan: 'konflikt', aktualny: (tresc as { aktualny: ZapisanyProjekt }).aktualny };
@@ -43,22 +62,27 @@ async function zapytaj<T>(sciezka: string, metoda = 'GET', cialo?: unknown): Pro
 
 const adres = (id: string) => `/projekty/${encodeURIComponent(id)}`;
 
-export const pobierzListe = () => zapytaj<WpisListy[]>('/projekty');
-export const pobierzProjekt = (id: string) => zapytaj<ZapisanyProjekt>(adres(id));
-export const dodajProjekt = (projekt: Projekt) => zapytaj<WpisListy>('/projekty', 'POST', { projekt });
-export const zapiszProjekt = (id: string, rewizja: number, projekt: Projekt) =>
-  zapytaj<WpisListy>(adres(id), 'PUT', { rewizja, projekt });
-export const usunProjekt = (id: string) => zapytaj<undefined>(adres(id), 'DELETE');
-export const przywrocProjekt = (id: string) => zapytaj<undefined>(`${adres(id)}/przywroc`, 'POST');
+export const serwer: Magazyn = {
+  lista: () => zapytaj('/projekty'),
+  odczytaj: (id) => zapytaj(adres(id)),
+  dodaj: (projekt) => zapytaj('/projekty', 'POST', { projekt }),
+  zapisz: (id, rewizja, projekt) => zapytaj(adres(id), 'PUT', { rewizja, projekt }),
+  usun: (id) => zapytaj(adres(id), 'DELETE'),
+  przywroc: (id) => zapytaj(`${adres(id)}/przywroc`, 'POST'),
+};
 
-/** Odczyt projektu z tekstu pliku. Błąd mówi, które pole jest złe. */
-export function projektZTekstu(tekst: string): { ok: true; projekt: Projekt } | { ok: false; powod: string } {
-  let surowe: unknown;
+type Sprawdzony = { ok: true; projekt: Projekt } | { ok: false; powod: string };
+
+export function projektZTekstu(tekst: string): Sprawdzony {
   try {
-    surowe = JSON.parse(tekst);
+    return sprawdzProjekt(JSON.parse(tekst));
   } catch {
     return { ok: false, powod: 'To nie jest plik JSON.' };
   }
+}
+
+/** Belka z pliku, z linku albo z pamięci przeglądarki. Błąd mówi, które pole jest złe. */
+export function sprawdzProjekt(surowe: unknown): Sprawdzony {
   const wynik = zProjekt.safeParse(surowe);
   if (wynik.success) return { ok: true, projekt: wynik.data };
   const pola = [...new Set(wynik.error.issues.map((i) => i.path.join('.')).filter(Boolean))];

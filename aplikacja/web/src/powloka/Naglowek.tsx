@@ -2,9 +2,12 @@
 import { useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode, type RefObject } from 'react';
 import { Menu } from '@base-ui/react/menu';
 import {
-  CircleAlert, CircleCheck, CloudOff, Eye, FileText, FolderOpen, GitCompare, LayoutGrid, Pencil, Plus, Printer, Redo2, Undo2, X,
+  BookmarkPlus, CircleAlert, CircleCheck, CloudOff, Eye, FileText, FolderOpen, GitCompare, LayoutGrid, Link, Pencil, Plus, Printer, Redo2, Undo2, X,
 } from 'lucide-react';
-import { jestZapisany, nowaBelka, otworzOkno, otworzPrzyklady, useZapis } from '../api/zapis.ts';
+import {
+  BRAK, czekaZLinku, jestZapisany, nowaBelka, otworzOkno, otworzPrzyklady, skopiujLinkDoBelki, useZapis, zapisz,
+} from '../api/zapis.ts';
+import type { PowodBraku } from '../api/klient.ts';
 import { otworzPorownanie } from '../porownanie/index.tsx';
 import { cofnij, ponow, useProjekt, zakonczGest, zmienProjekt } from '../stan/projekt.ts';
 import { pokazPanel, useWidok, zamknijPanel } from '../stan/widok.ts';
@@ -82,6 +85,7 @@ function Belka({ onNotka }: { onNotka?: () => void }) {
           <Pozycja znak={LayoutGrid} onClick={otworzPrzyklady}>Przykładowe belki</Pozycja>
           {zmieniona ? <Pozycja znak={GitCompare} onClick={() => otworzPorownanie('zmiana')}>Porównaj ze stanem sprzed zmian</Pozycja> : null}
           <Pozycja znak={Pencil} onClick={() => ustawZmiane(true)}>Zmień nazwę</Pozycja>
+          <Pozycja znak={Link} onClick={() => void skopiujLinkDoBelki()}>Skopiuj link do belki</Pozycja>
           {onNotka ? <><Menu.Separator className={NAKLADKA.przerwa} /><DoDruku onNotka={onNotka} /></> : null}
           <Menu.Separator className={NAKLADKA.przerwa} />
           <Menu.Group>
@@ -132,18 +136,27 @@ function ObokNazwy() {
   );
 }
 
-/** Zapis dzieje się sam, więc widać tylko jego stan, i to dopiero wtedy, gdy jest co zapisywać. */
+const CO_DALEJ: Record<PowodBraku, string> = {
+  serwer: 'Pracuj dalej: zmiany zostają w tej przeglądarce, a kopię możesz zapisać do pliku w oknie Projekty.',
+  pamiec: 'Zanim zamkniesz kartę, zapisz belkę do pliku w oknie Projekty.',
+  miejsce: 'W oknie Projekty zapisz tę belkę do pliku albo usuń niepotrzebne.',
+};
+
+/** Zapis dzieje się sam, więc widać tylko jego stan, i to dopiero wtedy, gdy jest co zapisywać. Tylko belka z linku czeka, aż ktoś ją weźmie. */
 function StanZapisu() {
   const nietkniety = useProjekt((s) => s.zrodlo === null && s.przeszlosc.length === 0);
   const zapisany = useProjekt(jestZapisany);
-  const { brakSerwera, odrzucony } = useZapis();
-  if (brakSerwera) {
+  const { brak, odrzucony } = useZapis();
+  const obca = useProjekt(czekaZLinku);
+  if (brak) {
+    const nazwa = brak === 'serwer' ? 'Zapis tylko lokalny' : 'Bez zapisu';
     return (
-      <Dymek tresc="Serwer nie odpowiada. Pracuj dalej: zmiany zostają w tej przeglądarce, a kopię możesz zapisać do pliku w oknie Projekty.">
-        <Przycisk wariant="cichy" znak={CloudOff} aria-label="Zapis tylko lokalny" onClick={otworzOkno}><span className={css.slowo}>Zapis tylko lokalny</span></Przycisk>
+      <Dymek tresc={`${BRAK[brak]} ${CO_DALEJ[brak]}`}>
+        <Przycisk wariant="cichy" znak={CloudOff} aria-label={nazwa} onClick={otworzOkno}><span className={css.slowo}>{nazwa}</span></Przycisk>
       </Dymek>
     );
   }
+  if (obca) return <Przycisk znak={BookmarkPlus} aria-label="Zapisz u siebie" onClick={() => void zapisz(true)}><span>Zapisz<span className={css.slowo}> u siebie</span></span></Przycisk>;
   return nietkniety ? null : <span className={css.zapis} data-stan={!zapisany && odrzucony ? 'odrzucony' : undefined}>{zapisany ? 'Zapisano' : odrzucony ? 'Nie zapisano' : 'Zapisuję'}</span>;
 }
 

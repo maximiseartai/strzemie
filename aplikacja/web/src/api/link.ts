@@ -1,0 +1,38 @@
+/** Rzecz w linku: część adresu po znaku #, której przeglądarka nie wysyła na serwer. */
+import { koduj, odkoduj } from './kod.ts';
+import { powiadom } from './powiadomienia.tsx';
+
+/** `rodzaj` mówi, co jest w środku, na przykład `belka`: same małe litery. */
+export async function adresLinku(rodzaj: string, dane: unknown): Promise<string> {
+  const adres = new URL(location.href);
+  adres.search = '';
+  adres.hash = `${rodzaj}=${await koduj(dane)}`;
+  return adres.href;
+}
+
+/** Kopiuje link. Safari pozwala na to tylko wprost po kliknięciu, dlatego do schowka idzie obietnica, a nie gotowy tekst. */
+export async function skopiujLink(rodzaj: string, dane: unknown): Promise<void> {
+  const adres = adresLinku(rodzaj, dane);
+  try {
+    await navigator.clipboard.write([new ClipboardItem({ 'text/plain': adres.then((a) => new Blob([a], { type: 'text/plain' })) })]);
+  } catch {
+    history.replaceState(null, '', await adres);
+    powiadom({ tytul: 'Link jest w pasku adresu', opis: 'Przeglądarka nie pozwoliła go skopiować. Skopiuj go stamtąd.', czas: 15_000 });
+    return;
+  }
+  const lokalny = ['localhost', '127.0.0.1'].includes(location.hostname);
+  powiadom({ tytul: 'Skopiowano link', ...(lokalny ? { opis: 'Otworzy się tylko na tym komputerze, bo program działa tu lokalnie.' } : {}) });
+}
+
+/** Co niesie adres strony. null = nic. Czyści adres od razu, więc odświeżenie nie otworzy tej samej rzeczy drugi raz. */
+export async function odbierzLink(): Promise<{ rodzaj: string; dane: unknown } | 'uszkodzony' | null> {
+  // Część komunikatorów zamienia znak równości na %3D i dokleja kropkę albo nawias z końca zdania.
+  const [, rodzaj, kod] = /^#([a-z]+)(?:=|%3D)([\w-]*)/i.exec(location.hash) ?? [];
+  if (rodzaj === undefined || kod === undefined) return null;
+  history.replaceState(null, '', location.pathname + location.search);
+  try {
+    return { rodzaj, dane: await odkoduj(kod) };
+  } catch {
+    return 'uszkodzony';
+  }
+}
