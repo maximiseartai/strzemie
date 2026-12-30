@@ -2,7 +2,8 @@
 import type { Model } from './model.ts';
 import type { Obciazenie, Projekt } from './schemat.ts';
 import { najblizszyWyczerpania, nosnoscWSytuacjach, zapasZ } from './sgn/sytuacje.ts';
-import { przypadkiPodstawowe } from './statyka/belka.ts';
+import { silyBelki, type Przypadek } from './statyka/belka.ts';
+import { zlozStan } from './statyka/kombinacje.ts';
 import type { Sprawdzenie, WynikAnalizy, Zapas } from './wyniki.ts';
 
 /** O tyle zwrócony mnożnik może być mniejszy od prawdziwego, względnie. */
@@ -16,7 +17,7 @@ const PROB = 14;
  *
  * Zwykle kosztuje to jedno dodatkowe sprawdzenie nośności, a przy stateczności kilka, więc `analizuj` tego nie robi.
  */
-export function zapasBelki({ model, analiza }: Extract<WynikAnalizy, { ok: true }>): Zapas {
+export function zapasBelki({ model, analiza, zUkladu }: Extract<WynikAnalizy, { ok: true }>): Zapas {
   const teraz = analiza.zapas;
   let m = teraz.mnoznik;
   if (m <= 1 || m === Infinity) return teraz;
@@ -25,7 +26,7 @@ export function zapasBelki({ model, analiza }: Extract<WynikAnalizy, { ok: true 
   let zly: { m: number; w: number } | null = null;
   let przyczyna: Pick<Zapas, 'przyczyna' | 'x'> = teraz;
   for (let i = 0; i < PROB; i++) {
-    const s = najgorszyPrzy(model, m);
+    const s = najgorszyPrzy(model, m, zUkladu);
     if (!s) break;
     if (s.wytezenie <= 1 + 1e-9) {
       dobry = { m, w: s.wytezenie };
@@ -44,9 +45,10 @@ export function zapasBelki({ model, analiza }: Extract<WynikAnalizy, { ok: true 
   return { mnoznik: dobry.m, przyczyna: przyczyna.przyczyna, x: przyczyna.x };
 }
 
-function najgorszyPrzy(model: Model, m: number): Sprawdzenie | null {
+function najgorszyPrzy(model: Model, m: number, zUkladu?: readonly Przypadek[]): Sprawdzenie | null {
   const mocniej: Model = { ...model, projekt: przeciazony(model.projekt, m) };
-  const statyka = przypadkiPodstawowe(mocniej);
+  // Rama jest liczona sprężyście, więc siły pręta rosną razem z obciążeniem.
+  const statyka = silyBelki(mocniej, zUkladu?.map((p) => ({ ...p, ...zlozStan([p], [m]) })));
   return statyka.ok ? najblizszyWyczerpania(nosnoscWSytuacjach(mocniej, statyka.wartosc)) : null;
 }
 

@@ -53,8 +53,15 @@ export const WIDOKI: readonly Wpis<Exclude<WidokBelki, '3d'>>[] = [
 /** Zakładki na górze, w tej kolejności działają ⌥1 do ⌥4. */
 export const ZAKLADKI: readonly { id: WidokBelki; nazwa: string; znak: Znak }[] = [{ id: '3d', nazwa: '3D', znak: Box }, ...WIDOKI.filter((w) => !w.pusty)];
 
+/** Konstrukcja z prętów ma tylko te z nich. Pozostałe wracają, gdy jej pręt jest otwarty jak belka. */
+export const ZAKLADKI_KONSTRUKCJI: readonly WidokBelki[] = ['3d', 'wykresy'];
+
+/** Rysunek konstrukcji i pytanie, od którego zaczyna się nową. Mają wspólny kod, którego sama belka nie potrzebuje. */
+export const EkranKonstrukcji = widok(() => import('../uklad/index.tsx'));
+export const EkranStartowy = widok(() => import('../uklad/Start.tsx'));
+
 /** Strony, które otwiera przycisk albo menu. Nazwa i powrót do belki stoją na początku lewego paska. */
-export const STRONY: readonly Wpis<Exclude<Strona, 'belka'>>[] = [
+export const STRONY: readonly Wpis<Exclude<Strona, 'belka' | 'nowa'>>[] = [
   { id: 'uniesie', nazwa: 'Ile jeszcze uniesie', znak: Weight, Widok: widok(() => import('../uniesie/index.tsx')) },
   { id: 'znajdz', nazwa: 'Znajdź belkę', znak: Search, Widok: widok(() => import('../znajdz/index.tsx')) },
   { id: 'prety', nazwa: 'Rozrysowanie prętów', znak: ZnakPretow, Widok: widok(() => import('../prety/index.tsx')) },

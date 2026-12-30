@@ -1,7 +1,8 @@
 /** Zapis projektów i zestawów przykładów w SQLite. Jedyny właściciel bazy, reszta serwera widzi tylko funkcje `Magazyn`. */
 import { DatabaseSync } from 'node:sqlite';
 import { randomUUID } from 'node:crypto';
-import { zProjekt, type Projekt } from '@strzemie/silnik';
+import type { Projekt } from '@strzemie/silnik';
+import { wczytajDokument, type Uklad } from '@strzemie/uklady';
 import { jsonNaZestaw, FORMATY, type IdZakresu, type Zestaw } from '@strzemie/zestaw';
 
 export interface WpisListy {
@@ -11,8 +12,15 @@ export interface WpisListy {
   zmieniono: string;
 }
 
+/** Belka albo konstrukcja z prętów. Leżą w jednej tabeli, a rozpoznaje je `wczytajDokument`. */
+export type Tresc = Projekt | Uklad;
+export const wczytajTresc = (json: unknown): Tresc => {
+  const d = wczytajDokument(json);
+  return d.rodzaj === 'uklad' ? d.uklad : d.projekt;
+};
+
 export interface ZapisanyProjekt extends WpisListy {
-  projekt: Projekt;
+  projekt: Tresc;
 }
 
 /** `konflikt` = ktoś zapisał nowszą wersję, odsyłamy ją, żeby interfejs mógł pokazać wybór. */
@@ -34,8 +42,8 @@ export interface WpisZestawu {
 export interface Magazyn {
   lista(): WpisListy[];
   odczytaj(id: string): ZapisanyProjekt | null;
-  dodaj(projekt: Projekt): WpisListy;
-  zapisz(id: string, rewizja: number, projekt: Projekt): WynikZapisu;
+  dodaj(projekt: Tresc): WpisListy;
+  zapisz(id: string, rewizja: number, projekt: Tresc): WynikZapisu;
   /** Usunięcie jest odwracalne, wpis tylko znika z listy. */
   usun(id: string): boolean;
   przywroc(id: string): boolean;
@@ -95,7 +103,7 @@ export function otworzMagazyn(sciezka: string): Magazyn {
     const w = qJeden.get(id) as (WpisListy & { tresc: string }) | undefined;
     if (!w) return null;
     const { tresc, ...wpis } = w;
-    return { ...wpis, projekt: zProjekt.parse(JSON.parse(tresc)) };
+    return { ...wpis, projekt: wczytajTresc(JSON.parse(tresc)) };
   };
 
   return {

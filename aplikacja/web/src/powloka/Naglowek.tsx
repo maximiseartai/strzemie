@@ -4,12 +4,13 @@ import { Menu } from '@base-ui/react/menu';
 import {
   BookmarkPlus, CircleAlert, CircleCheck, CloudOff, Eye, FileText, FolderOpen, GitCompare, LayoutGrid, Link, Pencil, Plus, Printer, Redo2, Undo2, X,
 } from 'lucide-react';
+import { ZnakKonstrukcji } from '../ui/znaki.tsx';
+import { cofnijNaEkranie, jestUkladem, useDokument, useNaEkranieUklad, zakoncz, zmienNazwe } from '../stan/dokument.ts';
 import {
   BRAK, czekaZLinku, jestZapisany, nowaBelka, otworzOkno, otworzPrzyklady, skopiujLinkDoBelki, useZapis, zapisz,
 } from '../api/zapis.ts';
 import type { PowodBraku } from '../api/klient.ts';
 import { otworzPorownanie } from '../porownanie/index.tsx';
-import { cofnij, useProjekt, zakonczGest, zmienProjekt } from '../stan/projekt.ts';
 import { pokazPanel, useWidok, zamknijPanel } from '../stan/widok.ts';
 import { Dymek, KRESKA, NAKLADKA, Przycisk } from '../ui/index.tsx';
 import { LewyPasekOtwarty, LewyPasekSchowany, PrawyPasekOtwarty, PrawyPasekSchowany, type Znak } from '../ui/znaki.tsx';
@@ -18,16 +19,19 @@ import { KrotkaOdpowiedz } from './Odpowiedz.tsx';
 import { LEWY, PRAWY, PRZYCISK_LEWEGO, PRZYCISK_PRAWEGO } from './Paski.tsx';
 import { przelaczLewy, SKROT } from './skroty.ts';
 import { useUklad } from './uklad.ts';
-import { STRONY, ZAKLADKI } from './widoki.ts';
+import { STRONY, ZAKLADKI, ZAKLADKI_KONSTRUKCJI } from './widoki.ts';
 import css from './naglowek.module.css';
 
 export default function Naglowek({ onNotka }: { onNotka: () => void }) {
   const telefon = useUklad() === 'telefon';
   const { ponow: moznaPonowic, cofnij: moznaCofnac } = useHistoria();
+  const konstrukcja = useNaEkranieUklad();
+  // Zanim ktoś wybierze, co policzy, nie ma czego oglądać, cofać ani drukować.
+  if (useWidok((s) => s.strona === 'nowa')) return <header className={css.naglowek}><div className={css.grupa}><Belka nowa /></div><span /></header>;
   if (telefon) {
     return (
       <header className={css.naglowek}>
-        <div className={css.grupa}><Belka onNotka={onNotka} /><StanZapisu /></div>
+        <div className={css.grupa}><Belka {...(konstrukcja ? {} : { onNotka })} /><StanZapisu /></div>
         {/* Ponów dochodzi z lewej, więc cofanie zostaje pod palcem. */}
         <div className={css.grupa}>{moznaPonowic ? <Ponow /> : null}{moznaCofnac || moznaPonowic ? <Cofnij /> : null}<PrzelacznikPrawego telefon /></div>
       </header>
@@ -39,10 +43,10 @@ export default function Naglowek({ onNotka }: { onNotka: () => void }) {
       <Zakladki />
       <div className={css.grupa}>
         <Cofnij /><Ponow />
-        <Menu.Root>
+        {konstrukcja ? null : <Menu.Root>
           <Menu.Trigger render={<Przycisk wariant="cichy" znak={Printer} rozwija aria-label="Drukuj"><span className={css.slowo}>Drukuj</span></Przycisk>} />
           <Rozwiniete align="end"><DoDruku onNotka={onNotka} /></Rozwiniete>
-        </Menu.Root>
+        </Menu.Root>}
         <PrzelacznikPrawego />
       </div>
     </header>
@@ -54,9 +58,10 @@ export default function Naglowek({ onNotka }: { onNotka: () => void }) {
 /** Cztery widoki belki, zawsze w tym samym miejscu. Strona z menu nie jest żadnym z nich, a jej nazwa i powrót stoją w lewym pasku. */
 export function Zakladki() {
   const widok = useWidok((s) => (s.strona === 'belka' ? s.widok : null));
+  const konstrukcja = useNaEkranieUklad();
   return (
     <nav className={css.zakladki} aria-label="Widok">
-      {ZAKLADKI.map(({ id, nazwa, znak: Znak }, i) => (
+      {ZAKLADKI.filter((z) => !konstrukcja || ZAKLADKI_KONSTRUKCJI.includes(z.id)).map(({ id, nazwa, znak: Znak }, i) => (
         <Dymek key={id} tresc={`Klawisze ${SKROT.widok}${i + 1}`}>
           <button type="button" aria-current={id === widok ? 'page' : undefined} onClick={() => useWidok.setState({ strona: 'belka', widok: id })}>
             <Znak strokeWidth={KRESKA} />{nazwa}
@@ -70,9 +75,12 @@ export function Zakladki() {
 // ---------------------------------------------------------------- która to belka
 
 /** Nazwa otwiera menu, a zmienia się w miejscu po wyborze „Zmień nazwę”. Z `onNotka` menu ma też wydruki, bo na telefonie nie mają osobnego miejsca. */
-function Belka({ onNotka }: { onNotka?: () => void }) {
-  const nazwa = useProjekt((s) => s.projekt.nazwa);
-  const zmieniona = useProjekt((s) => s.przeszlosc.length > 0);
+function Belka({ onNotka, nowa = false }: { onNotka?: () => void; nowa?: boolean }) {
+  const nazwaDokumentu = useDokument((d) => d.tresc.nazwa);
+  const nazwa = nowa ? 'Nowa konstrukcja' : nazwaDokumentu;
+  const konstrukcja = useDokument((d) => jestUkladem(d.tresc));
+  // „Znajdź belkę” i porównanie z innym wynikiem liczą belkę, która stoi sama, a porównanie wersji stawia obok siebie dwie takie belki. Konstrukcja z prętów jeszcze go nie ma.
+  const zmieniona = useDokument((d) => d.zmieniony) && !konstrukcja;
   const [zmiana, ustawZmiane] = useState(false);
   const pole = useRef<HTMLInputElement>(null);
   return (
@@ -81,15 +89,15 @@ function Belka({ onNotka }: { onNotka?: () => void }) {
         <Menu.Trigger render={<Przycisk wariant="cichy" znak={null} rozwija title={nazwa}><span className={css.nazwa}>{nazwa}</span></Przycisk>} />
         <Rozwiniete align="start" pole={pole}>
           <Pozycja znak={Plus} onClick={() => void nowaBelka()}>Nowa belka</Pozycja>
-          <PozycjaStrony id="znajdz" />
+          {nowa ? null : <Pozycja znak={ZnakKonstrukcji} onClick={() => useWidok.setState({ strona: 'nowa' })}>Nowa konstrukcja</Pozycja>}
+          {konstrukcja ? null : <PozycjaStrony id="znajdz" />}
           <PozycjaStrony id="klocki" />
           <Pozycja znak={FolderOpen} onClick={otworzOkno}>Projekty</Pozycja>
           <Pozycja znak={LayoutGrid} onClick={otworzPrzyklady}>Przykładowe belki</Pozycja>
           <PozycjaStrony id="robot" />
-          <PozycjaStrony id="roznica" />
-          {zmieniona ? <Pozycja znak={GitCompare} onClick={() => otworzPorownanie('zmiana')}>Porównaj ze stanem sprzed zmian</Pozycja> : null}
-          <Pozycja znak={Pencil} onClick={() => ustawZmiane(true)}>Zmień nazwę</Pozycja>
-          <Pozycja znak={Link} onClick={() => void skopiujLinkDoBelki()}>Skopiuj link do belki</Pozycja>
+          {konstrukcja || nowa ? null : <PozycjaStrony id="roznica" />}
+          {zmieniona && !nowa ? <Pozycja znak={GitCompare} onClick={() => otworzPorownanie('zmiana')}>Porównaj ze stanem sprzed zmian</Pozycja> : null}
+          {nowa ? null : <><Pozycja znak={Pencil} onClick={() => ustawZmiane(true)}>Zmień nazwę</Pozycja><Pozycja znak={Link} onClick={() => void skopiujLinkDoBelki()}>Skopiuj link do {konstrukcja ? 'konstrukcji' : 'belki'}</Pozycja></>}
           {onNotka ? <><Menu.Separator className={NAKLADKA.przerwa} /><DoDruku onNotka={onNotka} /></> : null}
           <Menu.Separator className={NAKLADKA.przerwa} />
           <Menu.Group>
@@ -110,10 +118,12 @@ function Belka({ onNotka }: { onNotka?: () => void }) {
 
 /** Pusta nazwa nie trafia do projektu, po wyjściu z pola wraca ostatnia poprawna. */
 function PoleNazwy({ ref, onKoniec }: { ref: RefObject<HTMLInputElement | null>; onKoniec: () => void }) {
-  const [tekst, ustaw] = useState(() => useProjekt.getState().projekt.nazwa);
+  const poczatkowa = useDokument((d) => d.tresc.nazwa);
+  const [tekst, ustaw] = useState(poczatkowa);
+  const [zmieniana, ustawZmieniana] = useState(false);
   useLayoutEffect(() => { ref.current!.select(); }, [ref]);
   const klawisz = (e: KeyboardEvent<HTMLInputElement>) => {
-    if (e.key === 'Escape' && useProjekt.getState().gest === 'nazwa') cofnij();
+    if (e.key === 'Escape' && zmieniana) cofnijNaEkranie();
     if (e.key === 'Enter' || e.key === 'Escape') e.currentTarget.blur();
   };
   return (
@@ -122,10 +132,12 @@ function PoleNazwy({ ref, onKoniec }: { ref: RefObject<HTMLInputElement | null>;
       onChange={(e) => {
         const nowa = e.target.value;
         ustaw(nowa);
-        if (nowa.trim() !== '') zmienProjekt((p) => ({ ...p, nazwa: nowa }), 'nazwa');
+        if (nowa.trim() === '') return;
+        ustawZmieniana(true);
+        zmienNazwe(nowa);
       }}
       onBlur={() => {
-        zakonczGest();
+        zakoncz();
         onKoniec();
       }}
     />
@@ -135,7 +147,8 @@ function PoleNazwy({ ref, onKoniec }: { ref: RefObject<HTMLInputElement | null>;
 /** Przy schowanym lewym pasku stoi tu krótka odpowiedź, a poza tym stan zapisu. */
 function ObokNazwy() {
   const schowany = useWidok((s) => s.lewySchowany);
-  if (!schowany) return <StanZapisu />;
+  const konstrukcja = useNaEkranieUklad();
+  if (!schowany || konstrukcja) return <StanZapisu />;
   return (
     <KrotkaOdpowiedz>
       {(tekst, zle) => (
@@ -153,10 +166,10 @@ const CO_DALEJ: Record<PowodBraku, string> = {
 
 /** Zapis dzieje się sam, więc widać tylko jego stan, i to dopiero wtedy, gdy jest co zapisywać. Tylko belka z linku czeka, aż ktoś ją weźmie. */
 function StanZapisu() {
-  const nietkniety = useProjekt((s) => s.zrodlo === null && s.przeszlosc.length === 0);
-  const zapisany = useProjekt(jestZapisany);
+  const nietkniety = useDokument((d) => d.zrodlo === null && !d.zmieniony);
+  const zapisany = useDokument(jestZapisany);
   const { brak, odrzucony } = useZapis();
-  const obca = useProjekt(czekaZLinku);
+  const obca = useDokument(czekaZLinku);
   if (brak) {
     const nazwa = brak === 'serwer' ? 'Zapis tylko lokalny' : 'Bez zapisu';
     return (
@@ -188,9 +201,10 @@ function PrzelacznikLewego() {
 function PrzelacznikPrawego({ telefon = false }: { telefon?: boolean }) {
   // Na telefonie strona z menu zajmuje cały ekran, więc paska wtedy nie widać.
   const otwarty = useWidok((s) => s.panel !== null && !(telefon && s.strona !== 'belka'));
+  const konstrukcja = useNaEkranieUklad();
   const znak = telefon ? (otwarty ? X : Eye) : otwarty ? PrawyPasekOtwarty : PrawyPasekSchowany;
   return (
-    <Dymek tresc={otwarty ? 'Schowaj (])' : 'Kolory, kamera, przekrój i norma (])'}>
+    <Dymek tresc={otwarty ? 'Schowaj (])' : konstrukcja ? 'Kolory, wykresy i kamera (])' : 'Kolory, kamera, przekrój i norma (])'}>
       <Przycisk id={PRZYCISK_PRAWEGO} wariant="cichy" znak={znak} aria-expanded={otwarty} aria-controls={PRAWY} onClick={otwarty ? zamknijPanel : () => pokazPanel('widok')}>
         <span className={css.przelacznik}>{otwarty ? 'Schowaj' : 'Widok'}</span>
       </Przycisk>

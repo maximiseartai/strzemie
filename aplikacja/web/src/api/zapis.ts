@@ -1,10 +1,13 @@
 /** Otwieranie i zapis projektu. Zapis dzieje się sam: po `npm start` w bazie na dysku, a w wersji ze strony w tej przeglądarce. */
 import { create } from 'zustand';
-import { projektStartowy, zProjekt, type Projekt } from '@strzemie/silnik';
-import { otworzProjekt, potwierdzZapis, useProjekt, type Zrodlo } from '../stan/projekt.ts';
+import { projektStartowy, type Projekt } from '@strzemie/silnik';
+import type { Uklad } from '@strzemie/uklady';
+import { dokument, jestUkladem, migawka, naZmianeDokumentu, otworzTresc, potwierdz, type Dokument, type Tresc } from '../stan/dokument.ts';
+import { useProjekt, type Zrodlo } from '../stan/projekt.ts';
+import { useUklad } from '../stan/uklad.ts';
 import { useWidok } from '../stan/widok.ts';
 import {
-  nazwaPliku, projektZTekstu, serwer, sprawdzProjekt, type Magazyn, type Odpowiedz, type PowodBraku, type WpisListy, type ZapisanyProjekt,
+  nazwaPliku, serwer, sprawdzTresc, trescZTekstu, type Magazyn, type Odpowiedz, type PowodBraku, type WpisListy, type ZapisanyProjekt,
 } from './klient.ts';
 import { odbierzLink, skopiujLink } from './link.ts';
 import { powiadom } from './powiadomienia.tsx';
@@ -56,28 +59,30 @@ export async function odswiezListe(): Promise<void> {
   if (odp.stan === 'ok') useZapis.setState({ lista: odp.dane });
 }
 
-export const jestZapisany = (s: { projekt: Projekt; zapisany: Projekt | null }): boolean => s.projekt === s.zapisany;
+/** Kartki, na której nikt jeszcze nie narysował pręta, nie ma po co zapisywać. */
+const pusta = (t: Tresc): boolean => jestUkladem(t) && t.prety.length === 0;
+export const jestZapisany = ({ tresc, zapisana }: Pick<Dokument, 'tresc' | 'zapisana'>): boolean => tresc === zapisana || pusta(tresc);
 
 // ---------------------------------------------------------------- otwieranie
 
-/** Otwarta belka od razu jest na ekranie, także gdy ktoś otworzył ją ze strony z menu. */
-const NOWA_BELKA_NA_EKRANIE = { strona: 'belka', zaznaczenie: null, x: null, xPrzypiety: null } as const;
+/** Otwarta belka od razu jest na ekranie, także gdy ktoś otworzył ją ze strony z menu. Konstrukcja zaczyna od rysunku, bo pozostałe widoki belki jej nie dotyczą. */
+const naEkranie = (t: Tresc) => ({ strona: 'belka', zaznaczenie: null, x: null, xPrzypiety: null, ...(jestUkladem(t) ? { widok: '3d', panel: null, otwarte: null } as const : {}) }) as const;
 
 /**
  * Otwiera projekt. Niezapisane zmiany poprzedniego nie giną: można do niego wrócić razem z historią cofania.
  */
-function zamien(projekt: Projekt, zrodlo: Zrodlo | null, doZapisania = false): void {
-  const poprzedni = useProjekt.getState();
-  otworzProjekt(projekt, zrodlo, doZapisania);
-  useWidok.setState(NOWA_BELKA_NA_EKRANIE);
+function zamien(tresc: Tresc, zrodlo: Zrodlo | null, doZapisania = false): void {
+  const [poprzedni, wroc] = [dokument(), migawka()];
+  otworzTresc(tresc, zrodlo, doZapisania);
+  useWidok.setState(naEkranie(tresc));
   zamknijOkno();
   if (jestZapisany(poprzedni)) return;
   powiadom({
-    tytul: `Otwarto „${projekt.nazwa}”`,
-    opis: `W „${poprzedni.projekt.nazwa}” zostały niezapisane zmiany.`,
+    tytul: `Otwarto „${tresc.nazwa}”`,
+    opis: `W „${poprzedni.tresc.nazwa}” zostały niezapisane zmiany.`,
     czas: 20_000,
     przycisk: 'Wróć do tamtej',
-    onPrzycisk: () => useProjekt.setState(poprzedni),
+    onPrzycisk: wroc,
   });
 }
 
@@ -88,7 +93,7 @@ async function zapiszPrzedZmiana(): Promise<boolean> {
 }
 
 /** Zapis dzieje się sam, więc bez tego na liście stanęłoby kilka belek o tej samej nazwie. */
-async function zWolnaNazwa(projekt: Projekt): Promise<Projekt> {
+async function zWolnaNazwa<T extends Tresc>(projekt: T): Promise<T> {
   const odp = await pytaj(magazyn.lista());
   const zajete = new Set(odp.stan === 'ok' ? odp.dane.map((w) => w.nazwa) : []);
   let nazwa = projekt.nazwa;
@@ -99,47 +104,48 @@ async function zWolnaNazwa(projekt: Projekt): Promise<Projekt> {
 /** Otwiera kopię przykładu jako nowy projekt. Powrót jest zawsze, bo przykłady ogląda się jeden po drugim. */
 export async function otworzPrzyklad(projekt: Projekt): Promise<void> {
   zamknijOkno();
-  if (projekt === useProjekt.getState().projekt || !(await zapiszPrzedZmiana())) return;
+  if (projekt === dokument().tresc || !(await zapiszPrzedZmiana())) return;
   otworzKopie(await zWolnaNazwa(projekt), 'Otwarto kopię', true);
 }
 
-function otworzKopie(kopia: Projekt, slowa: string, zPowrotem: boolean): void {
-  const poprzedni = useProjekt.getState();
-  otworzProjekt(kopia, null);
-  useWidok.setState(NOWA_BELKA_NA_EKRANIE);
+function otworzKopie(kopia: Tresc, slowa: string, zPowrotem: boolean): void {
+  const [poprzedni, wroc] = [dokument(), migawka()];
+  otworzTresc(kopia, null);
+  useWidok.setState(naEkranie(kopia));
   if (zPowrotem) powiadom({
     tytul: `${slowa}: ${kopia.nazwa}`,
     // Zapisana belka czeka w Projektach, więc powiadomienie nie musi długo zasłaniać tego, co jest pod nim.
-    ...(jestZapisany(poprzedni) ? {} : { opis: `W „${poprzedni.projekt.nazwa}” zostały niezapisane zmiany.`, czas: 20_000 }),
+    ...(jestZapisany(poprzedni) ? {} : { opis: `W „${poprzedni.tresc.nazwa}” zostały niezapisane zmiany.`, czas: 20_000 }),
     przycisk: 'Wróć do tamtej',
-    onPrzycisk: () => useProjekt.setState(poprzedni),
+    onPrzycisk: wroc,
   });
 }
 
 /** Belki z linków, dokładnie takie, jakie przyszły. Zmieniona to już inny obiekt. */
-const zLinkow = new WeakSet<Projekt>();
+const zLinkow = new WeakSet<Tresc>();
 
 /** Na ekranie jest belka z linku, a na liście jej jeszcze nie ma. */
-export const czekaZLinku = (s: { projekt: Projekt; zrodlo: Zrodlo | null }): boolean => s.zrodlo === null && zLinkow.has(s.projekt);
+export const czekaZLinku = ({ tresc, zrodlo }: Pick<Dokument, 'tresc' | 'zrodlo'>): boolean => zrodlo === null && zLinkow.has(tresc);
 
 /** Belka od kogoś innego niczego nie zastępuje: poprzednia zostaje na liście, a ta trafia na nią dopiero po zmianie albo na życzenie. */
 async function otworzZLinku(dane: unknown): Promise<void> {
-  const wynik = sprawdzProjekt(dane);
+  const wynik = sprawdzTresc(dane);
   if (!wynik.ok) return powiadom({ tytul: 'Nie można otworzyć belki z linku', opis: wynik.powod, czas: 10_000 });
   zamknijOkno();
   // Link nie czeka na wybór wersji. Gdy tamtą belkę zmieniono też w innym oknie, zostają obie.
   if (!(await zapiszPrzedZmiana())) await rozwiazKonflikt('obie');
   // Kto wszedł prosto z linku, nie ma do czego wracać: belki, od której zaczyna program, nawet nie widział.
-  const s = useProjekt.getState();
+  const s = dokument();
   const cosBylo = s.sesja > 0 || s.zrodlo !== null || !jestZapisany(s);
-  const kopia = await zWolnaNazwa(wynik.projekt);
+  const kopia = await zWolnaNazwa(wynik.tresc);
   zLinkow.add(kopia);
-  otworzKopie(kopia, 'Otwarto belkę z linku', cosBylo);
+  otworzKopie(kopia, jestUkladem(kopia) ? 'Otwarto konstrukcję z linku' : 'Otwarto belkę z linku', cosBylo);
 }
 
 /** Co zrobić z rzeczą z linku. Nowy rodzaj linku to nowy wiersz. */
 const Z_LINKU: Record<string, (dane: unknown) => void | Promise<void>> = {
   belka: otworzZLinku,
+  konstrukcja: otworzZLinku,
   zadanie: async (dane) => (await import('../zadania/otworz.ts')).otworzZadanie(dane),
 };
 
@@ -158,10 +164,18 @@ export function sluchajLinkow(): () => void {
   return () => window.removeEventListener('hashchange', naZmiane);
 }
 
-export const skopiujLinkDoBelki = (): Promise<void> => skopiujLink('belka', useProjekt.getState().projekt);
+export function skopiujLinkDoBelki(): Promise<void> {
+  const { tresc } = dokument();
+  return skopiujLink(jestUkladem(tresc) ? 'konstrukcja' : 'belka', tresc);
+}
 
 export async function nowaBelka(): Promise<void> {
   if (await zapiszPrzedZmiana()) zamien(await zWolnaNazwa(projektStartowy()), null);
+}
+
+/** Nowa konstrukcja z prętów, także pusta kartka. */
+export async function nowaKonstrukcja(uklad: Uklad): Promise<void> {
+  if (await zapiszPrzedZmiana()) zamien(await zWolnaNazwa(uklad), null);
 }
 
 export async function otworzZapisany(id: string): Promise<void> {
@@ -175,15 +189,15 @@ export async function otworzZapisany(id: string): Promise<void> {
 }
 
 export async function otworzPlik(plik: File): Promise<void> {
-  const wynik = projektZTekstu(await plik.text());
+  const wynik = trescZTekstu(await plik.text());
   if (wynik.ok) {
-    if (await zapiszPrzedZmiana()) zamien(wynik.projekt, null, true);
+    if (await zapiszPrzedZmiana()) zamien(wynik.tresc, null, true);
   } else powiadom({ tytul: `Nie można otworzyć pliku „${plik.name}”`, opis: wynik.powod, czas: 10_000 });
 }
 
 export function zapiszDoPliku(): void {
-  const { projekt } = useProjekt.getState();
-  pobierzPlik(JSON.stringify(projekt, null, 2), 'application/json', nazwaPliku(projekt.nazwa, 'json'));
+  const { tresc } = dokument();
+  pobierzPlik(JSON.stringify(tresc, null, 2), 'application/json', nazwaPliku(tresc.nazwa, 'json'));
 }
 
 export function pobierzPlik(tresc: string, typ: string, nazwa: string): void {
@@ -209,17 +223,15 @@ function wKolejce<T>(zadanie: () => Promise<T>): Promise<T> {
 
 /** Zapisuje bieżący projekt, jeśli jest co zapisać. Belkę z linku, której nikt nie zmienił, tylko `naZyczenie`. */
 export const zapisz = (naZyczenie = false): Promise<void> => wKolejce(async () => {
-  const s = useProjekt.getState();
+  const s = dokument();
   if (useZapis.getState().konflikt || (jestZapisany(s) && !(naZyczenie && czekaZLinku(s)))) return;
-  await wyslij(s.projekt, s.zrodlo);
+  await wyslij(s.tresc, s.zrodlo);
 });
 
 /** Zapisuje kopię pod nową nazwą i na niej pracujemy dalej. */
 export const zapiszJako = (nazwa: string): Promise<boolean> => wKolejce(async () => {
-  const s = useProjekt.getState();
-  const projekt = nazwa === s.projekt.nazwa ? s.projekt : { ...s.projekt, nazwa };
-  const zapisany = await wyslij(projekt, null);
-  if (zapisany && useProjekt.getState().sesja === s.sesja) useProjekt.setState({ projekt });
+  const s = dokument();
+  const zapisany = await wyslij(nazwa === s.tresc.nazwa ? s.tresc : { ...s.tresc, nazwa }, null, true);
   // O kopię użytkownik prosi sam, więc brak zapisu nie może przejść bez słowa tak jak przy zapisie w tle.
   const { brak } = useZapis.getState();
   if (brak) powiadom({ tytul: 'Nie zapisano kopii', opis: `${BRAK[brak]} Możesz zapisać belkę do pliku.` });
@@ -233,16 +245,18 @@ export const BRAK: Record<PowodBraku, string> = {
   miejsce: 'W przeglądarce skończyło się miejsce.',
 };
 
-async function wyslij(projekt: Projekt, zrodlo: Zrodlo | null): Promise<boolean> {
-  const { sesja } = useProjekt.getState();
+/** @param kopia zapisana wersja ma inną nazwę i to na niej pracujemy dalej */
+async function wyslij(projekt: Tresc, zrodlo: Zrodlo | null, kopia = false): Promise<boolean> {
+  const { sesja } = dokument();
   let odp = await pytaj(zrodlo ? magazyn.zapisz(zrodlo.id, zrodlo.rewizja, projekt) : magazyn.dodaj(projekt));
   // Projekt usunięto w innym oknie, a tu nadal się na nim pracuje. Zapis tworzy go od nowa.
   if (odp.stan === 'brakProjektu') odp = await pytaj(magazyn.dodaj(projekt));
   useZapis.setState({ odrzucony: odp.stan === 'odmowa', ...(odp.stan === 'ok' ? { brak: null } : {}) });
   switch (odp.stan) {
     case 'ok':
-      if (useProjekt.getState().sesja === sesja) {
-        potwierdzZapis(projekt, { id: odp.dane.id, rewizja: odp.dane.rewizja });
+      if (dokument().sesja === sesja) {
+        if (kopia) podmien(projekt);
+        potwierdz(projekt, { id: odp.dane.id, rewizja: odp.dane.rewizja });
         // Od razu, bo karta otwarta za chwilę wzięłaby kopię, która nie wie o tym zapisie, i zapisałaby belkę drugi raz.
         zapiszKopie();
       }
@@ -262,15 +276,21 @@ async function wyslij(projekt: Projekt, zrodlo: Zrodlo | null): Promise<boolean>
   }
 }
 
+/** Ta sama praca pod inną nazwą. Historia cofania zostaje. */
+function podmien(tresc: Tresc): void {
+  if (jestUkladem(tresc)) useUklad.setState({ uklad: tresc });
+  else useProjekt.setState({ projekt: tresc });
+}
+
 /** Rozstrzygnięcie konfliktu: moja wersja zastępuje nowszą, nowsza zastępuje moją albo zostają obie. */
 export async function rozwiazKonflikt(wybor: 'moja' | 'nowsza' | 'obie'): Promise<void> {
   const { konflikt } = useZapis.getState();
   if (!konflikt) return;
-  const { projekt } = useProjekt.getState();
+  const { tresc } = dokument();
   useZapis.setState({ konflikt: null });
-  if (wybor === 'moja') await wKolejce(() => wyslij(projekt, { id: konflikt.id, rewizja: konflikt.rewizja }));
+  if (wybor === 'moja') await wKolejce(() => wyslij(tresc, { id: konflikt.id, rewizja: konflikt.rewizja }));
   else if (wybor === 'nowsza') zamien(konflikt.projekt, { id: konflikt.id, rewizja: konflikt.rewizja });
-  else await zapiszJako(`${projekt.nazwa.slice(0, 110)} (kopia)`);
+  else await zapiszJako(`${tresc.nazwa.slice(0, 110)} (kopia)`);
 }
 
 /** Usunięta otwarta belka znika też z ekranu, inaczej następny zapis utworzyłby ją od nowa. */
@@ -279,9 +299,9 @@ export async function usunZListy(wpis: WpisListy): Promise<void> {
   if (odp.stan === 'odmowa') powiadom({ tytul: 'Nie usunięto projektu', opis: odp.tresc });
   if (odp.stan !== 'ok' && odp.stan !== 'brakProjektu') return;
   useZapis.setState((s) => ({ lista: s.lista?.filter((w) => w.id !== wpis.id) ?? null }));
-  const otwarty = useProjekt.getState();
-  const byl = otwarty.zrodlo?.id === wpis.id;
-  if (byl) otworzProjekt(projektStartowy(), null);
+  const wroc = migawka();
+  const byl = dokument().zrodlo?.id === wpis.id;
+  if (byl) otworzTresc(projektStartowy(), null);
   // Usunięta belka zrobiła miejsce tej, która na nie czekała.
   else if (useZapis.getState().brak === 'miejsce') void zapisz();
   powiadom({
@@ -290,7 +310,7 @@ export async function usunZListy(wpis: WpisListy): Promise<void> {
     przycisk: 'Cofnij',
     onPrzycisk: async () => {
       const przywrocony = await pytaj(magazyn.przywroc(wpis.id));
-      if (przywrocony.stan === 'ok' && byl) useProjekt.setState(otwarty);
+      if (przywrocony.stan === 'ok' && byl) wroc();
       void odswiezListe();
     },
   });
@@ -300,18 +320,21 @@ export async function usunZListy(wpis: WpisListy): Promise<void> {
 
 const KLUCZ = 'strzemie.roboczy';
 
-/** Karta pamięta własną kopię, żeby odświeżenie nie pokazało pracy z drugiego okna. Po zamknięciu karty zostaje kopia wspólna. */
+/** Karta pamięta własną kopię, żeby odświeżenie nie pokazało pracy z drugiego okna. Po zamknięciu karty zostaje kopia wspólna. null = nikt tu jeszcze nie był. */
 function odczytajKopie(): string | null {
   try {
     return sessionStorage.getItem(KLUCZ) ?? localStorage.getItem(KLUCZ);
   } catch {
-    return null;
+    // Przeglądarka bez pamięci nie wie, czy ktoś już tu był. Zaczyna od belki, zamiast pytać przy każdym odświeżeniu.
+    return 'null';
   }
 }
 
 function zapiszKopie(): void {
-  const s = useProjekt.getState();
-  const tresc = JSON.stringify({ projekt: s.projekt, zrodlo: s.zrodlo, zapisany: jestZapisany(s), zLinku: czekaZLinku(s) });
+  const s = dokument();
+  // Kto zamknął kartę bez wyboru, następnym razem znowu zobaczy pytanie.
+  if (pusta(s.tresc) || (useWidok.getState().strona === 'nowa' && s.sesja === 0 && !s.zmieniony)) return;
+  const tresc = JSON.stringify({ projekt: s.tresc, zrodlo: s.zrodlo, zapisany: jestZapisany(s), zLinku: czekaZLinku(s) });
   try {
     sessionStorage.setItem(KLUCZ, tresc);
     localStorage.setItem(KLUCZ, tresc);
@@ -326,11 +349,14 @@ const CISZA = 1200;
 /** Odtwarza pracę sprzed odświeżenia i od tej chwili zapisuje każdą zmianę. Wywoływane raz, przy starcie. */
 export function uruchomZapis(): void {
   try {
-    const kopia = JSON.parse(odczytajKopie() ?? 'null') as { projekt?: unknown; zrodlo?: Zrodlo | null; zapisany?: boolean; zLinku?: boolean } | null;
-    const wynik = zProjekt.safeParse(kopia?.projekt);
-    if (kopia && wynik.success) {
-      if (kopia.zLinku) zLinkow.add(wynik.data);
-      otworzProjekt(wynik.data, kopia.zrodlo ?? null, !kopia.zapisany);
+    const zapis = odczytajKopie();
+    // Kto przyszedł z linkiem, wie, co chce zobaczyć.
+    if (zapis === null && location.hash.length < 2) useWidok.setState({ strona: 'nowa' });
+    const kopia = JSON.parse(zapis ?? 'null') as { projekt?: unknown; zrodlo?: Zrodlo | null; zapisany?: boolean; zLinku?: boolean } | null;
+    const wynik = sprawdzTresc(kopia?.projekt);
+    if (kopia && wynik.ok) {
+      if (kopia.zLinku) zLinkow.add(wynik.tresc);
+      otworzTresc(wynik.tresc, kopia.zrodlo ?? null, !kopia.zapisany);
     }
   } catch {
     // Uszkodzona kopia robocza to brak kopii. Startujemy od belki domyślnej.
@@ -343,8 +369,12 @@ export function uruchomZapis(): void {
     zegarZapisu = setTimeout(() => void zapisz(), CISZA);
   };
   zaplanujZapis();
-  useProjekt.subscribe((s, przed) => {
-    if (s.projekt === przed.projekt && s.zapisany === przed.zapisany && s.zrodlo === przed.zrodlo) return;
+  let przed = dokument();
+  naZmianeDokumentu(() => {
+    const s = dokument();
+    const bezZmian = s.tresc === przed.tresc && s.zapisana === przed.zapisana && s.zrodlo === przed.zrodlo;
+    przed = s;
+    if (bezZmian) return;
     clearTimeout(zegarKopii);
     zegarKopii = setTimeout(zapiszKopie, 400);
     zaplanujZapis();

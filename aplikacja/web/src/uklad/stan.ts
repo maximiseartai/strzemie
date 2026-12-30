@@ -1,0 +1,97 @@
+/** Co ktoś teraz rysuje i na co patrzy. Nie należy do dokumentu i nie jest zapisywane. */
+import { create } from 'zustand';
+import type { Uklad } from '@strzemie/uklady';
+import type { IdWidoku } from '../scena/kadr.ts';
+import type { IdKierunku, Os, Punkt, Skrzyzowanie } from './model.ts';
+import type { NowaPodpora } from './podpory.ts';
+import type { IdZaczatku } from './zaczatki.ts';
+import type { Wielkosc } from './wynik.ts';
+
+export type Narzedzie = 'pret' | 'podpora' | 'przegub' | 'sila' | 'rozlozone' | 'moment';
+
+export type Zaznaczenie =
+  | { co: 'wezly' | 'prety'; ids: readonly string[] }
+  | { co: 'obciazenie' | 'lacznik'; ids: readonly [string] }
+  | { co: 'skrzyzowanie'; ids: readonly []; gdzie: Skrzyzowanie };
+
+/** Miejsce, w którym wyląduje koniec pręta, i to, do czego się przyciągnął. */
+export interface Cel extends Punkt {
+  wezel?: string;
+  /** Pręt pod kursorem i część jego długości. */
+  pret?: string;
+  srodek?: boolean;
+  /** Prowadnica, której się trzyma. */
+  os?: Os;
+  /** Współrzędne wspólne z innym węzłem. */
+  rowno?: Partial<Punkt>;
+}
+
+/** Pole z liczbą, które stoi na rysunku. */
+export interface Wpis {
+  rodzaj: 'dlugosc' | 'wymiar' | 'wartosc';
+  /** Do którego pola prowadzi Tab. */
+  klucz: string;
+  x: number;
+  y: number;
+  /** Tekst na początek: dotychczasowa liczba albo cyfra, która otworzyła pole. */
+  tekst: string;
+  /** Czy to dotychczasowa liczba, więc pozostawiona bez zmian niczego nie zmienia. */
+  bezZmian: boolean;
+  jednostka: string;
+  nazwa: string;
+  zatwierdz: (liczby: number[]) => void;
+}
+
+interface Rysowanie {
+  narzedzie: Narzedzie | null;
+  zaznaczone: Zaznaczenie | null;
+  /** Początek pręta, który idzie za kursorem. */
+  od: Cel | null;
+  cel: Cel | null;
+  /** Kursor na rysunku, px. null = poza nim albo palec w górze. */
+  kursor: readonly [number, number] | null;
+  /** Kierunek ciągniętej siły. */
+  strzalka: IdKierunku | null;
+  ramka: readonly [number, number, number, number] | null;
+  blokada: Os | null;
+  /** Na czym ląduje punkt, gdy patrzy się z ukosa. */
+  plaszczyzna: Os | null;
+  poziom: Punkt;
+  /** Pusta kartka nie ma prętów, po których dałoby się poznać kratownicę. */
+  kratownica: boolean;
+  podpora: NowaPodpora;
+  sila: { P: number; kierunek: IdKierunku };
+  rozlozone: { q: number; kierunek: IdKierunku };
+  moment: number;
+  kolory: Wielkosc | null;
+  wykres: Wielkosc | null;
+  widok: IdWidoku | null;
+  otwarte: 'ksztalt' | 'prety' | 'obciazenia' | null;
+  wpis: Wpis | null;
+  /** Ostatni pręt. Dopóki jest świeży, cyfra poprawia jego długość. */
+  ostatni: { pret: string; koniec: string; swiezy: boolean; /** Ciąg zamknął się sam, na czymś, co już stało. Kto z przyzwyczajenia naciśnie Esc, nie odkłada wtedy pióra. */ samZamkniety?: boolean } | null;
+  /** Powiększenie ugięcia. W trakcie ciągnięcia stoi, więc większe obciążenie zawsze wygląda na większe ugięcie. */
+  skala: number;
+  /** Coś jest w ręku: węzeł albo koniec pręta. */
+  ciagnie: 'wezel' | 'pret' | null;
+  /** Gotowa konstrukcja z polami. Pola znikają przy pierwszej zmianie na rysunku. */
+  zaczatek: { id: IdZaczatku; wartosci: Record<string, number | string>; uklad: Uklad } | null;
+  /** Pręt, do którego obraz właśnie podjeżdża, zanim otworzy się jak belka. */
+  otwierany: string | null;
+}
+
+const NA_START: Rysowanie = {
+  narzedzie: null, zaznaczone: null, od: null, cel: null, kursor: null, strzalka: null, ramka: null, blokada: null, plaszczyzna: null, poziom: { x: 0, y: 0, z: 0 }, kratownica: false,
+  podpora: { rodzaj: 'przegubowaNieprzesuwna', kat: 0, wBok: false }, sila: { P: 10, kierunek: 'dol' }, rozlozone: { q: 10, kierunek: 'dol' }, moment: 10, kolory: 'M', wykres: null, widok: 'bok',
+  otwarte: null, wpis: null, ostatni: null, skala: 1, ciagnie: null, zaczatek: null, otwierany: null,
+};
+export const useRysowanie = create<Rysowanie>(() => NA_START);
+export const rysowanie = (): Rysowanie => useRysowanie.getState();
+export const ustaw = (z: Partial<Rysowanie>): void => useRysowanie.setState(z);
+/** Skala ugięcia wynika z konstrukcji, a nie z tego, co ktoś robił przed chwilą. */
+export const odNowa = (z: Partial<Rysowanie> = {}): void => useRysowanie.setState(({ skala }) => ({ ...NA_START, skala, ...z }));
+
+export const zaznacz = (zaznaczone: Zaznaczenie | null): void => ustaw({ zaznaczone });
+export const jestZaznaczone = (z: Zaznaczenie | null, co: Zaznaczenie['co'], id: string): boolean => z?.co === co && (z.ids as readonly string[]).includes(id);
+/** Kończy ciąg prętów. */
+export const odlozPioro = (): void => ustaw({ od: null, cel: null, blokada: null });

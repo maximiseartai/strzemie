@@ -1,7 +1,7 @@
 /** Jedno zdanie: czy belka wytrzyma, a pod nim jeden następny krok. Po kliknięciu w zdanie lista warunków. */
 import { useRef, useState, type ReactNode } from 'react';
 import { Collapsible } from '@base-ui/react/collapsible';
-import { BookOpen, ChevronDown, Pencil, Play, SkipForward, Weight } from 'lucide-react';
+import { ArrowLeft, BookOpen, ChevronDown, Pencil, Play, SkipForward, Weight } from 'lucide-react';
 import type { Analiza, Projekt, Sprawdzenie, UkladZmienny, Uwaga, WynikAnalizy, Zapas } from '@strzemie/silnik';
 import { pokazPole, poprawBlad } from '../dane/cel.ts';
 import { ZNAK_GRUPY } from '../dane/ikony.tsx';
@@ -13,6 +13,7 @@ import { stanWykorzystania, wykorzystanie } from '../format.ts';
 import { Tekst } from '../obliczenia/Tekst.tsx';
 import { useAnaliza, useZapas } from '../stan/analiza.ts';
 import { useProjekt } from '../stan/projekt.ts';
+import { useUklad, zamknijPret } from '../stan/uklad.ts';
 import { PrzyciskPropozycji } from '../prety/Propozycje.tsx';
 import { otworz, pokazObliczenia, pokazPanel, useWidok, wskazX } from '../stan/widok.ts';
 import { odpowiedzNaPytanie, useZniszczenie } from '../stan/zniszczenie.ts';
@@ -20,17 +21,29 @@ import { Przycisk, Przyciski } from '../ui/index.tsx';
 import { NAZWA_SKUTKU } from '../wykresy/serie.ts';
 import { coZmienic, przyczyna } from './dzialania.ts';
 import { przyjeteZdecydowalo } from './przyjete.ts';
-import { jestPytaniem, krotko, nazwaOceny, odpowiedz, opisZapasu, warunkiBelki, wymagaZdania } from './werdykt.ts';
+import { jestPytaniem, krotko, nazwaOceny, odpowiedz, opisZapasu, warunkiBelki, wymagaZdania, oPrecie } from './werdykt.ts';
 import css from './odpowiedz.module.css';
 
 export default function Odpowiedz() {
   const wynik = useAnaliza();
   return (
     <section className={css.odpowiedz} aria-label="Odpowiedź">
+      <PowrotDoKonstrukcji />
       {wynik.ok ? <Wynik wynik={wynik} /> : <Blad uwagi={wynik.uwagi} mechanizm={wynik.mechanizm} />}
     </section>
   );
 }
+
+/** Pręt otwarty jak belka: skąd jest i jak tam wrócić. Esc robi to samo. */
+function PowrotDoKonstrukcji() {
+  const nazwa = useUklad((s) => (s.pret ? s.uklad!.nazwa : null));
+  return nazwa === null ? null : <div className={css.powrot}><Przycisk znak={ArrowLeft} wariant="cichy" onClick={zamknijPret}>{nazwa}</Przycisk></div>;
+}
+/** O pręcie konstrukcji mówimy jego nazwą z rysunku. */
+const useNazwanyPret = (): ((zdanie: string) => string) => {
+  const nazwa = useUklad((s) => s.pret?.nazwa);
+  return (zdanie) => (nazwa ? oPrecie(zdanie, nazwa) : zdanie);
+};
 
 type Policzone = Extract<WynikAnalizy, { ok: true }>;
 
@@ -40,7 +53,8 @@ function useWerdykt(wynik: Policzone) {
   const niePeka = useZniszczenie((s) => (s.mnoznik ?? 0) > 1);
   const bezZapasu = useWidok((s) => s.widok === 'proba');
   const { zdanie, przekroczony } = odpowiedz({ sprawdzenia: wynik.analiza.sprawdzenia, zapas, niePeka, bezZapasu });
-  return { zapas, pekniecie, przekroczony, tresc: pekniecie?.zdanie ?? zdanie, zle: pekniecie !== null || przekroczony !== null };
+  const nazwany = useNazwanyPret();
+  return { zapas, pekniecie, przekroczony, tresc: nazwany(pekniecie?.zdanie ?? zdanie), zle: pekniecie !== null || przekroczony !== null };
 }
 
 /** Odpowiedź na górze ekranu, gdy lewy pasek jest schowany. */
@@ -63,11 +77,13 @@ function Wynik({ wynik }: { wynik: Policzone }) {
   const projekt = useProjekt((s) => s.projekt);
   const pytanie = useWidok((s) => s.pytanie !== null);
   const naBryle = useWidok((s) => s.widok === '3d');
+  const pret = useUklad((s) => s.pret);
+  const nazwany = useNazwanyPret();
   if (pytanie) {
     return (
       <>
-        <h1 className={css.zdanie} data-zle>Belka pęknie. Gdzie?</h1>
-        <Ogloszenie tekst="Belka pęknie. Wskaż miejsce na belce." />
+        <h1 className={css.zdanie} data-zle>{nazwany('Belka pęknie. Gdzie?')}</h1>
+        <Ogloszenie tekst={nazwany('Belka pęknie. Wskaż miejsce na belce.')} />
         <div className={css.krok} data-pytanie=""><Przycisk znak={SkipForward} onClick={() => odpowiedzNaPytanie(null)}>Pokaż od razu</Przycisk></div>
       </>
     );
@@ -82,16 +98,25 @@ function Wynik({ wynik }: { wynik: Policzone }) {
         {przekroczony ? <Powod s={przekroczony} projekt={projekt} /> : null}
         <Przyciski>
           {przekroczony ? <><Popraw s={przekroczony} projekt={projekt} analiza={analiza} wariant="glowny" /><PrzyciskPropozycji /></>
-            : pekniecie ? null : <Przycisk znak={Weight} onClick={() => useWidok.setState({ strona: 'uniesie' })}>Ile jeszcze uniesie</Przycisk>}
+            : pekniecie || pret ? null : <Przycisk znak={Weight} onClick={() => useWidok.setState({ strona: 'uniesie' })}>Ile jeszcze uniesie</Przycisk>}
+          {/* Wynik dotyczy zbrojenia, którego nikt jeszcze nie wybrał, więc to jest następny krok. */}
+          {pret?.przyklad(projekt) ? <Przycisk znak={ZNAK_GRUPY.zbrojenie} onClick={() => otworz('zbrojenie')}>Zmień przykładowe zbrojenie</Przycisk> : null}
           {pekniecie?.odtworz && !naBryle ? <Przycisk znak={Play} onClick={pekniecie.odtworz}>Obejrzyj od początku</Przycisk> : null}
         </Przyciski>
       </div>
+      <UwagaZRamy />
       <Zastrzezenie uwagi={analiza.uwagi} />
       <Collapsible.Panel className={css.warunki}>
         <Warunki analiza={analiza} projekt={projekt} zapas={zapas} />
       </Collapsible.Panel>
     </Collapsible.Root>
   );
+}
+
+/** Czego program przy tym pręcie jeszcze nie sprawdza. */
+function UwagaZRamy() {
+  const uwaga = useUklad((s) => s.pret?.uwaga);
+  return uwaga ? <p className={css.zRamy} data-krok="">{uwaga}</p> : null;
 }
 
 /** Przyczyna i miejsce, a gdy zdecydowała wartość przyjęta przez program, także ona. */

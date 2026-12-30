@@ -83,6 +83,10 @@ export function odpowiedz(
   return { zdanie, przekroczony };
 }
 
+/** To samo zdanie o pręcie konstrukcji. „Rygiel BC” i „pręt” są rodzaju męskiego, a „belka” żeńskiego. */
+export const oPrecie = (zdanie: string, nazwa: string): string => zdanie.replace(/^Belka(?= )/, nazwa)
+  .replace(/pękła$/, 'pękł').replace(/obciążona$/, 'obciążony').replace('za cienka', 'za cienki').replace('się jej ', 'się go ');
+
 /** To samo zdanie obok nazwy belki, więc bez jej powtarzania. */
 export function krotko(zdanie: string): string {
   const bez = zdanie.replace(/^Belka /, '').replace(/, choć .*$/, '');

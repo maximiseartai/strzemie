@@ -3,6 +3,7 @@ import { useRef, useState, type FormEvent } from 'react';
 import { Dialog } from '@base-ui/react/dialog';
 import { Copy, Download, FolderInput, RotateCw, Trash2, X } from 'lucide-react';
 import { Galeria } from '../przyklady/index.tsx';
+import { dokument, useDokument } from '../stan/dokument.ts';
 import { useProjekt } from '../stan/projekt.ts';
 import { Przycisk, Pusto } from '../ui/index.tsx';
 import type { WpisListy } from './klient.ts';
@@ -45,7 +46,7 @@ function Okno({ okno }: { okno: 'projekty' | 'przyklady' | null }) {
 
 /** Kopia pod nową nazwą. Zwykły zapis dzieje się sam. */
 function Kopia({ onKoniec }: { onKoniec: () => void }) {
-  const [nazwa, ustaw] = useState(() => `${useProjekt.getState().projekt.nazwa.slice(0, 110)} (kopia)`);
+  const [nazwa, ustaw] = useState(() => `${dokument().tresc.nazwa.slice(0, 110)} (kopia)`);
   const zapisz = async (e: FormEvent) => {
     e.preventDefault();
     if (nazwa.trim() === '') return;
@@ -68,7 +69,7 @@ function Kopia({ onKoniec }: { onKoniec: () => void }) {
 function Lista() {
   const lista = useZapis((s) => s.lista);
   const brak = useZapis((s) => s.brak);
-  const otwarty = useProjekt((s) => s.zrodlo?.id);
+  const otwarty = useDokument((d) => d.zrodlo?.id);
   // Pełna pamięć nadal oddaje listę, a usunięcie z niej belki robi miejsce.
   if (brak && brak !== 'miejsce') {
     return (

@@ -22,6 +22,8 @@ const strona = await przegladarka.newPage({
 const bledy = [];
 strona.on('console', (m) => m.type() === 'error' && bledy.push(m.text()));
 strona.on('pageerror', (e) => bledy.push(String(e)));
+// Świeża przeglądarka zaczyna od pytania „Co chcesz policzyć?”. Zrzuty zaczynają od belki.
+await strona.addInitScript(() => localStorage.getItem('strzemie.roboczy') ?? localStorage.setItem('strzemie.roboczy', 'null'));
 await strona.goto(`http://localhost:${o.port}/`);
 await strona.waitForFunction(() => 'strzemie' in window);
 if (o.widok) await strona.evaluate((widok) => window.strzemie.useWidok.setState({ widok }), o.widok);

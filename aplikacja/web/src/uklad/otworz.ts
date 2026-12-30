@@ -1,0 +1,20 @@
+/** Droga z konstrukcji do pręta otwartego jak belka i z powrotem. */
+import { otworzPret, useUklad } from '../stan/uklad.ts';
+import { useWidok } from '../stan/widok.ts';
+import { daSieOtworzyc, otwartyPret } from './belka.ts';
+import { rysowanie, ustaw } from './stan.ts';
+import { podjedzDoPreta } from './widok.ts';
+import { jestObliczona, wynikRamy } from './wynik.ts';
+
+export function otworzPretJakBelke(id: string): void {
+  const { uklad } = useUklad.getState();
+  const p = uklad?.prety.find((q) => q.id === id);
+  if (!uklad || !p || rysowanie().otwierany || !daSieOtworzyc(uklad, p) || !jestObliczona(wynikRamy(uklad))) return;
+  // Reszta ramy blednie, obraz podjeżdża do pręta i dopiero wtedy zmienia się widok, więc widać, skąd jest ta belka.
+  ustaw({ otwierany: id, od: null, cel: null, kursor: null });
+  podjedzDoPreta(id, () => {
+    ustaw({ otwierany: null, narzedzie: null, zaznaczone: { co: 'prety', ids: [id] } });
+    otworzPret(otwartyPret(uklad, id));
+    useWidok.setState({ widok: '3d', panel: null, otwarte: null, zaznaczenie: null, x: null, xPrzypiety: null });
+  });
+}

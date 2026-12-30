@@ -1,5 +1,5 @@
 /** Zapis w pamięci tej przeglądarki (IndexedDB). Nic stąd nie wychodzi z komputera. */
-import { sprawdzProjekt, type Magazyn, type Odpowiedz, type ZapisanyProjekt } from './klient.ts';
+import { sprawdzTresc, type Magazyn, type Odpowiedz, type ZapisanyProjekt } from './klient.ts';
 
 const BELKI = 'belki';
 const SZUFLADY = 'szuflady';
@@ -67,10 +67,10 @@ const wpis = ({ id, nazwa, rewizja, zmieniono }: Rekord) => ({ id, nazwa, rewizj
 
 /** Zapis mógł zostawić nowszy program w innej karcie albo ktoś zmienił go ręcznie. Nieczytelnego nie kasujemy ani nie nadpisujemy. */
 function odczytany(r: Rekord): { stan: 'ok'; dane: ZapisanyProjekt } | { stan: 'odmowa'; tresc: string } {
-  const projekt = sprawdzProjekt(r.projekt);
-  return projekt.ok
-    ? { stan: 'ok', dane: { ...wpis(r), projekt: projekt.projekt } }
-    : { stan: 'odmowa', tresc: `Zapisana belka jest uszkodzona albo pochodzi z nowszej wersji programu. ${projekt.powod}` };
+  const wynik = sprawdzTresc(r.projekt);
+  return wynik.ok
+    ? { stan: 'ok', dane: { ...wpis(r), projekt: wynik.tresc } }
+    : { stan: 'odmowa', tresc: `Zapisana ${typeof r.projekt === 'object' && r.projekt !== null && 'rodzaj' in r.projekt ? 'konstrukcja' : 'belka'} jest uszkodzona albo pochodzi z nowszej wersji programu. ${wynik.powod}` };
 }
 
 /** `crypto.randomUUID` działa tylko na stronach z HTTPS, a uczelnia może wystawić program bez niego. */

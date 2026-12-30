@@ -27,9 +27,18 @@ interface Props {
   srodek: 'bryla' | 'dokument';
   /** Na telefonie strona przewija się cała, a przy belce każda część ma swoje miejsce. */
   strona?: boolean;
+  /** Zakładki prawego paska, gdy na środku nie stoi belka. */
+  szczegoly?: readonly ZakladkaPaska[];
 }
 
-export function ZPaskami({ kolumna, children, srodek, strona = false }: Props) {
+export interface ZakladkaPaska {
+  id: Panel;
+  nazwa: string;
+  Znak: Znak;
+  Tresc: () => ReactNode;
+}
+
+export function ZPaskami({ kolumna, children, srodek, strona = false, szczegoly = ZAKLADKI }: Props) {
   const uklad = useUklad();
   const telefon = uklad === 'telefon';
   const schowany = useWidok((s) => s.lewySchowany) && !telefon;
@@ -39,7 +48,7 @@ export function ZPaskami({ kolumna, children, srodek, strona = false }: Props) {
         <Lewy schowany={schowany} telefon={telefon} strona={strona}>{kolumna}</Lewy>
         <Srodek dokument={srodek === 'dokument'}>{children}</Srodek>
       </div>
-      {telefon && strona ? null : <Prawy uklad={uklad} />}
+      {telefon && strona ? null : <Prawy uklad={uklad} zakladki={szczegoly} />}
     </main>
   );
 }
@@ -71,14 +80,14 @@ function Srodek({ dokument, children }: { dokument: boolean; children: ReactNode
   return <div className={css.srodek} style={dokument ? { left, right, bottom } : undefined}>{children}</div>;
 }
 
-const ZAKLADKI: readonly { id: Panel; nazwa: string; Znak: Znak; Tresc: () => ReactNode }[] = [
+const ZAKLADKI: readonly ZakladkaPaska[] = [
   { id: 'widok', nazwa: 'Widok', Znak: Eye, Tresc: () => <Suspense fallback={null}><WidokBryly /></Suspense> },
   { id: 'przekroj', nazwa: 'Przekrój', Znak: ZnakPrzekroju, Tresc: Przekroj },
   { id: 'norma', nazwa: 'Norma', Znak: BookOpen, Tresc: Norma },
 ];
 
 /** Zostaje na stronie także schowany, dzięki czemu wraca tą samą drogą i daje się zawrócić w połowie. */
-function Prawy({ uklad }: { uklad: Uklad }) {
+function Prawy({ uklad, zakladki }: { uklad: Uklad; zakladki: readonly ZakladkaPaska[] }) {
   const panel = useWidok((s) => s.panel);
   const { lewy, prawy, dol } = useWymiaryPaskow();
   const { zaslonieteLewo } = useZasloniete();
@@ -95,9 +104,9 @@ function Prawy({ uklad }: { uklad: Uklad }) {
       {uklad === 'telefon' ? null : <Krawedz id={dolny ? 'dol' : 'prawy'} sterowany={PRAWY} przycisk={PRZYCISK_PRAWEGO} />}
       <Tabs.Root className={css.szczegoly} value={tresc} onValueChange={(v: Panel) => pokazPanel(v)}>
         <Tabs.List className={css.zakladki} aria-label="Szczegóły" activateOnFocus>
-          {ZAKLADKI.map(({ id, nazwa, Znak }) => <Tabs.Tab key={id} value={id} className={css.zakladka}><Znak strokeWidth={KRESKA} />{nazwa}</Tabs.Tab>)}
+          {zakladki.map(({ id, nazwa, Znak }) => <Tabs.Tab key={id} value={id} className={css.zakladka}><Znak strokeWidth={KRESKA} />{nazwa}</Tabs.Tab>)}
         </Tabs.List>
-        {ZAKLADKI.map(({ id, Tresc }) => (
+        {zakladki.map(({ id, Tresc }) => (
           <Tabs.Panel key={id} value={id} className={css.trescZakladki} tabIndex={-1}><Granica><Tresc /></Granica></Tabs.Panel>
         ))}
       </Tabs.Root>

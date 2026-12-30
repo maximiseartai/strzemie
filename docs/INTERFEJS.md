@@ -168,6 +168,23 @@ Na telefonie widoki są na dole, drukowanie w menu pod nazwą belki, a pod brył
 - `0`, dwuklik w tło i przycisk `Cała belka` wracają do całości. Przycisk pojawia się w rogu bryły dopiero po przybliżeniu.
 - Za ciągniętą krawędzią obraz idzie wprost, każda inna zmiana jest płynna, w czasie i krzywej paska.
 
+### Konstrukcja z prętów
+
+Podstawa: [research/24](../research/24-rysowanie-konstrukcji.md). Katalog `uklad/`.
+
+- **Start.** Pierwsze uruchomienie i „Nowa konstrukcja” w menu pytają „Co chcesz policzyć?”. Karta otwiera gotową konstrukcję, którą od razu można zmieniać, a „Narysuj sam” pustą kartkę z piórem w ręku. Kto ma już zapisaną belkę, zaczyna od niej jak dotąd. Płyta i tarcza dostaną karty w tym samym miejscu: `KARTY` w `uklad/Start.tsx`.
+- **Pióro.** Klik zaczyna pręt, klik go kończy i zaczyna następny. Ciąg zamyka się sam na istniejącym węźle albo pręcie. W trakcie rysowania wystarczy wpisać długość. Kto zacznie na pręcie, dzieli go węzłem.
+- **Liczby na rysunku.** Wymiar, wartość siły i obciążenia poprawia się tam, gdzie stoją. Zmiana wymiaru rozsuwa całą konstrukcję, a nie wydłuża jeden pręt na ukos.
+- **Przegub ma stronę.** Klik bliżej końca pręta wstawia przegub tylko w tym pręcie, klik w węzeł we wszystkich.
+- **Z ukosa** pręt idzie wzdłuż jednej z trzech osi, a gdy trzeba, w wybranej płaszczyźnie. Węzeł, do którego przyciąga się kursor, zawsze wygrywa z osią. „Powiel w głąb” robi z płaskiej ramy przestrzenną.
+- **Pręty, które się mijają**, nie łączą się same. Skrzyżowanie jest zaznaczone i pyta, czy je połączyć, czy położyć jeden na drugim.
+- **Kolor pokazuje moment**, a w kratownicy siłę podłużną, rozciąganie i ściskanie tymi samymi dwoma kolorami co w belce. Nie pokazuje wytężenia, bo rama prosto z kartki nie ma jeszcze zbrojenia. Czerwony ma tylko pręt, który ktoś otworzył, uzbroił i który nie wytrzymał.
+- **Wykres** jest po stronie rozciąganej, jeden naraz, a przy przeciąganiu węzła zmienia się w tej samej klatce.
+- **Konstrukcja, która nie stoi**, rusza się tak, jak pozwalają jej podpory, a pod zdaniem stoją zmiany, z których każda sama wystarcza.
+- **Rygiel jak belka.** „Otwórz rygiel BC” albo dwuklik: kamera podjeżdża, reszta ramy blednie i zostają wszystkie widoki belki. Belka bierze siły z ramy, a nowy przekrój od razu wraca do ramy i zmienia jej siły. Zbrojenie na początku jest przykładowe i ekran to mówi, dopóki ktoś go nie zmieni. Cała praca w belce to po powrocie jeden krok cofania.
+- **Czego nie sprawdzamy**, mówi jedno zdanie obok odpowiedzi: przy ramie, że liczy się jak sprężysta, przy ryglu, że bez ugięcia z rysami i smukłości, przy słupie, że program nie wie, czy wytrzyma. O słupie nigdy nie mówimy „wytrzyma”.
+- **Na telefonie** pod rysunkiem jest jedno miejsce: narzędzie, a potem zaznaczona rzecz. Palec trafia w węzeł z większej odległości niż mysz, a dwa palce przesuwają i przybliżają rysunek.
+
 ### Klawiatura
 
 | Klawisz | Działanie |
@@ -182,6 +199,21 @@ Na telefonie widoki są na dole, drukowanie w menu pod nazwą belki, a pod brył
 | L | na Wykresach: linia wpływu, a drugi raz wykresy |
 | Esc | cofa po jednym poziomie: prawy pasek, strona z menu, zaznaczenie, grupa |
 | ⌘Z, ⇧⌘Z | cofnij, ponów |
+
+Na rysunku konstrukcji litery grup należą do niej, a reszta działa tak samo.
+
+| Klawisz | Działanie |
+| --- | --- |
+| R, U, G, S, Q | pręt, podpora, przegub, siła, obciążenie |
+| cyfra | długość rysowanego pręta albo wartość właśnie postawionej siły |
+| strzałki w trakcie rysowania | pręt tylko w prawo, w górę albo w głąb |
+| N | z ukosa: następna płaszczyzna |
+| T | pręt pod kursorem bierze następny przekrój |
+| K, P, O | kształt, pręty, obciążenia |
+| ⌘A | wszystkie węzły |
+| Enter | otwiera zaznaczony rygiel jak belkę |
+| Delete | usuwa zaznaczone |
+| Esc | cofa po jednym poziomie: ciąg prętów, zaznaczenie, narzędzie, grupa, a w otwartym ryglu powrót do konstrukcji |
 
 Nawiasy i cyfry czyta się z miejsca klawisza, bo na części polskich układów wymagają Alt.
 Tab przechodzi przez etykiety obciążeń, podpór i przegubów na bryle: strzałki przesuwają (Shift 0,5 m, Alt 1 cm), Enter otwiera edycję, Delete usuwa. Enter na uchwycie otwiera przekrój.
@@ -243,7 +275,23 @@ Znaki budowlane są w `ui/znaki.tsx`, reszta pochodzi z `lucide-react`. Znaki gr
 | Krok po kroku, czyli wyniki do odgadnięcia | Obliczenia, w każdym warunku, w Układzie i w Wymiarowaniu | `graduation-cap` |
 | Przekrój i rdzeń, krok po kroku | Obliczenia, na końcu | własny `rdzen` |
 
+Konstrukcja z prętów:
+
+| Funkcja | Miejsce | Znak |
+| --- | --- | --- |
+| Nowa konstrukcja | menu pod nazwą, pod „Nowa belka” | własny `konstrukcja` |
+| Pręt, Podpora, Przegub, Siła, Obciążenie, Moment | lewy, nad danymi | własne `pret`, `podpora`, `przegub` i znaki obciążeń z belki |
+| Rozmiary gotowej konstrukcji | lewy, dopóki nikt jej nie przerobił | |
+| Kształt, Pręty, Obciążenia | lewy, wiersze | jak w belce |
+| Otwórz rygiel | lewy, następny krok i zaznaczony pręt, Enter, dwuklik | `strzemie` |
+| Konstrukcja, czyli powrót z rygla | lewy, początek paska | `arrow-left` |
+| Powiel w głąb | lewy, przy płaskiej ramie | własny `w-glab` |
+| Połącz, Połóż na | lewy, po kliknięciu skrzyżowania | `combine`, `layers-2` |
+| Kolory, wykres na konstrukcji, Patrz | prawy, `Widok` | jak w belce |
+
 ## Strony i widoki
+
+Konstrukcja z prętów ma dwa widoki: 3D i Wykresy. Próba, Obliczenia i `Drukuj` należą do belki, także do otwartego rygla. „Znajdź belkę” i „Porównaj z innym wynikiem” liczą belkę, która stoi sama, więc przy konstrukcji i jej ryglu ich nie ma.
 
 1. **3D**: bryła. Nic poza nią.
 2. **Wykresy**: schemat z przeciąganiem, a pod nim M, V, T i ugięcie, z nośnością lub granicą. T tylko przy skręcaniu, N tylko przy sile wzdłuż belki. Gdy belka zgina się też w bok, nad schematem jest wybór „Z boku” albo „Z góry”. Wykresy dzielą między siebie całą wysokość okna.
@@ -318,6 +366,9 @@ Zakres obliczeń, czyli czego program nie sprawdza, stoi tylko w drukowanej notc
 | Obciążenie ze stropu | `strop/`: warstwy i użytkowanie zamieniają się w zwykłe obciążenia belki, a na liście są jednym wierszem |
 | Rama, słup albo stopa w zadaniu | Wpis w `ELEMENTY` w `pakiety/zadania`, opis w [ZADANIA.md](ZADANIA.md), a na ekranie jej rysunek i fakty na kartkę obok `zadania/Rysunek.tsx` i `zadania/karta.ts` |
 | Obliczenie dłuższe niż klatka | Wątek: pęknięcie w `stan/liczydlo.ts`, przegląd belek na kilku wątkach w `znajdz/praca.ts`, reszta w `uniesie/usePraca.ts`. Ekran pokazuje poprzedni wynik, aż przyjdzie nowy. Wątek, którego nie potrzebuje pierwszy ekran, rusza przy pierwszym użyciu, a jego kod wchodzi do pliku widoku (`?worker&inline`), żeby działał bez serwera |
+| Nowy rodzaj konstrukcji, na przykład płyta | Karta w `KARTY` w `uklad/Start.tsx`, pole `rodzaj` w dokumencie, `Tresc` i `otworzTresc` w `stan/dokument.ts`, ekran obok `EkranKonstrukcji` w `powloka/index.tsx` |
+| Gotowa konstrukcja do wyboru | `ZACZATKI` w `uklad/zaczatki.ts`. Obrazek karty powstaje z niej sam |
+| Narzędzie rysunku | `NARZEDZIA` w `uklad/Narzedzia.tsx`, klik w `uklad/gesty.ts`, skrót w `uklad/klawisze.ts` |
 | Cięgna | Element w grupie Zbrojenie, widoczny dopiero po dodaniu |
 
 ## Podział plików w `aplikacja/web/src`
@@ -331,6 +382,7 @@ Zakres obliczeń, czyli czego program nie sprawdza, stoi tylko w drukowanej notc
 | `strop/` | obciążenie zebrane z warstw stropu, w grupie Obciążenia i w notce |
 | `schemat/`, `wykresy/` | schemat z przeciąganiem i wykresy na wspólnej osi |
 | `scena/` | bryła 3D |
+| `uklad/` | konstrukcja z prętów: ekran startowy, rysowanie, bryła, wykresy i otwieranie rygla jak belki. `model.ts` zmienia dokument czystymi funkcjami, `gesty.ts` zamienia ruch myszy i palca na te zmiany, `belka.ts` wycina rygiel |
 | `przekroj/`, `obliczenia/` | przekrój z naprężeniami i rdzeniem, ślad obliczeń i ugięcie w czasie |
 | `klocki/` | dowolny przekrój z klocków: układanie, rdzeń, naprężenia, dobór wymiaru |
 | `przyklady/`, `porownanie/` | galeria gotowych belek, porównanie kilku przekrojów |

@@ -119,6 +119,9 @@ function zaOsiami({ x }: Model, stan: StanSprezysty, { skladniki }: Definicja, V
   return { ...stan, sily: { ...stan.sily, V: V ?? przesun(stan.sily.V), T: przesun(stan.sily.T), ...(bok !== undefined && { bok: bok && { ...bok, V: przesun(bok.V) } }) } };
 }
 
+/** Siły policzone przez ramę, do której belka należy, a bez nich własne. */
+export const silyBelki = (model: Model, zUkladu?: readonly Przypadek[]): WynikStatyki<Przypadek[]> => (zUkladu ? { ok: true, wartosc: [...zUkladu] } : przypadkiPodstawowe(model));
+
 /** Przypadki belki, o której już wiadomo, że da się ją policzyć. */
 export function przypadkiBelki(model: Model): Przypadek[] {
   const statyka = przypadkiPodstawowe(model);

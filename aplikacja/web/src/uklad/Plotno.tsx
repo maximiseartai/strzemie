@@ -1,0 +1,249 @@
+/** Rysunek konstrukcji: pręty jako bryły, a na nich kreski, podpisy i to, co ktoś właśnie rysuje. */
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { Maximize } from 'lucide-react';
+import { osOdksztalcona, type Pret, type Uklad } from '@strzemie/uklady';
+import { Legenda } from '../scena/Legenda.tsx';
+import { NAPREZENIA, RAMPA, type Skala } from '../scena/mapy.ts';
+import { KOLYSANIE_MS, useKolysanie, wychylenie } from '../stan/kolysanie.ts';
+import { useUklad } from '../stan/uklad.ts';
+import { pokazPanel } from '../stan/widok.ts';
+import { Przycisk } from '../ui/index.tsx';
+import { CZESCI, mieszanka, utworzBryle, type Bryla, type WygladPreta } from './bryla.ts';
+import { GESTY, podlaczEkran } from './gesty.ts';
+import { przybliz, useKamera, zUkosa } from './kamera.ts';
+import { Nakladka } from './Nakladka.tsx';
+import { wymiar } from './podpory.ts';
+import { pretPod, promien, wezelPod } from './przyciaganie.ts';
+import { rozmiesc } from './rozmieszczenie.ts';
+import { rysowanie, useRysowanie, ustaw } from './stan.ts';
+import { jestCalosc, odjedzOdPreta, podjedzGdyTrzeba, pokazCalosc, ustawMiejsce } from './widok.ts';
+import { dalej, podlaczPole, poKazdymWpisie, zamknijWpis, zatwierdzWpis } from './wpisy.ts';
+import { naDlugosci } from './wykres.ts';
+import { jestObliczona, powiekszenie, WYCHYLENIE, wynikRamy, type Obliczona, type Wielkosc, type WynikRamy } from './wynik.ts';
+import { otworzPretJakBelke } from './otworz.ts';
+import css from './rysunek.module.css';
+import cssSceny from '../scena/scena.module.css';
+
+export interface Zaslonieta {
+  zaslonieteLewo: number;
+  zaslonietePrawo: number;
+  zaslonietyDol: number;
+  krawedzWReku: boolean;
+}
+
+export function Plotno({ telefon, ...zaslonieta }: Zaslonieta & { telefon: boolean }) {
+  const u = useUklad((s) => s.uklad)!;
+  const wynik = wynikRamy(u);
+  const k = useKamera();
+  const ref = useRef<HTMLDivElement>(null);
+  const [{ szer, wys }, ustawRozmiar] = useState({ szer: 0, wys: 0 });
+  const narzedzie = useRysowanie((s) => s.narzedzie);
+  const ciagnie = useRysowanie((s) => s.ciagnie !== null);
+  const wReku = useRysowanie((s) => s.ciagnie !== null || s.od !== null);
+  const { zaslonieteLewo, zaslonietePrawo, zaslonietyDol, krawedzWReku } = zaslonieta;
+
+  useLayoutEffect(() => {
+    const el = ref.current!;
+    const zmierz = () => ustawRozmiar((r) => (r.szer === el.clientWidth && r.wys === el.clientHeight ? r : { szer: el.clientWidth, wys: el.clientHeight }));
+    zmierz();
+    const obserwator = new ResizeObserver(zmierz);
+    obserwator.observe(el);
+    // Reakcja na kółko w React nie może zatrzymać przewijania strony.
+    const kolko = (e: WheelEvent) => {
+      e.preventDefault();
+      const r = el.getBoundingClientRect();
+      przybliz([e.clientX - r.left, e.clientY - r.top], Math.exp(-e.deltaY * (e.ctrlKey ? 0.01 : 0.002)));
+    };
+    el.addEventListener('wheel', kolko, { passive: false });
+    podlaczEkran({ element: el, poGescie: podjedzGdyTrzeba, telefon });
+    poKazdymWpisie(podjedzGdyTrzeba);
+    return () => {
+      obserwator.disconnect();
+      el.removeEventListener('wheel', kolko);
+      podlaczEkran(null);
+    };
+  }, [telefon]);
+
+  // Pierwszy kadr stoi od razu, a następne podjeżdżają razem z paskiem.
+  const gotowy = useRef(false);
+  useLayoutEffect(() => {
+    if (szer === 0 || wys === 0) return;
+    ustawMiejsce({ lewo: zaslonieteLewo, prawo: szer - zaslonietePrawo, gora: 0, dol: wys - zaslonietyDol - (telefon ? LEGENDA : 0) }, telefon);
+    // Zmiana wysokości paska w trakcie rysowania nie może ruszyć obrazu, w który ktoś właśnie celuje.
+    if (gotowy.current && rysowanie().narzedzie === 'pret') podjedzGdyTrzeba();
+    else pokazCalosc((!gotowy.current && !odjedzOdPreta()) || krawedzWReku);
+    gotowy.current = true;
+  }, [szer, wys, zaslonieteLewo, zaslonietePrawo, zaslonietyDol, krawedzWReku, telefon]);
+
+  // Skala ugięcia stoi, dopóki coś jest w ręku.
+  useLayoutEffect(() => { if (!wReku) ustaw({ skala: powiekszenie(u, wynik) }); }, [u, wynik, wReku]);
+
+  const r = useMemo(() => rozmiesc(u, k, telefon), [u, k, telefon]);
+  const calosc = useMemo(() => wReku || szer === 0 || jestCalosc(), [u, k, szer, wReku]);
+  // `data-kamera` czytają testy, żeby wiedzieć, gdzie na ekranie jest który punkt konstrukcji.
+  return (
+    <div
+      ref={ref} className={css.rysunek} tabIndex={0} role="group" aria-label={opis(u)} data-rysunek="" data-kamera={JSON.stringify(k)} data-narzedzie={narzedzie ?? undefined} data-ciagnie={ciagnie || undefined} data-kursor={useKursor(u, telefon)}
+      {...GESTY}
+      onDoubleClick={(e) => {
+        if (rysowanie().narzedzie === 'pret') return ustaw({ od: null, cel: null });
+        const el = ref.current!.getBoundingClientRect();
+        const gdzie = [e.clientX - el.left, e.clientY - el.top] as const;
+        const p = wezelPod(u, k, gdzie, promien(telefon)) === null ? pretPod(u, k, gdzie, promien(telefon)) : null;
+        if (p) otworzPretJakBelke(p.id);
+        else if (wezelPod(u, k, gdzie, promien(telefon)) === null) pokazCalosc();
+      }}
+    >
+      {szer > 0 ? <Bryly u={u} wynik={wynik} szer={szer} wys={wys} /> : null}
+      <Nakladka u={u} k={k} r={r} wynik={wynik} telefon={telefon} szer={szer} wys={wys} />
+      <PoleWpisu />
+      {calosc ? null : <div className={cssSceny.calosc} style={{ right: zaslonietePrawo }}><Przycisk znak={Maximize} onClick={() => { ustaw({ widok: rysowanie().widok }); pokazCalosc(); }}>Cała konstrukcja</Przycisk></div>}
+      {jestObliczona(wynik) ? <div className={cssSceny.dol} style={{ left: zaslonieteLewo, right: zaslonietePrawo, bottom: zaslonietyDol }}><LegendaKolorow wynik={wynik} telefon={telefon} /></div> : null}
+    </div>
+  );
+}
+
+const opis = (u: Uklad): string => `Rysunek konstrukcji, prętów: ${u.prety.length}, podpór: ${u.wezly.filter((w) => w.podpora).length}, obciążeń: ${u.obciazenia.length}`;
+
+/** Co zrobi naciśnięcie w tym miejscu. */
+function useKursor(u: Uklad, telefon: boolean): 'chwyt' | 'wybor' | undefined {
+  const kursor = useRysowanie((s) => (s.narzedzie || s.ciagnie ? null : s.kursor));
+  const k = useKamera();
+  if (!kursor) return undefined;
+  return wezelPod(u, k, kursor, promien(telefon)) !== null ? 'chwyt' : pretPod(u, k, kursor, promien(telefon)) ? 'wybor' : undefined;
+}
+
+// ---------------------------------------------------------------- bryły
+
+const BEZ_KOLORU = mieszanka('var(--dane-1)', 'var(--tlo)', 0.25);
+const SPOKOJNY = mieszanka('var(--tekst)', 'var(--tlo)', 0.85);
+
+/** Kolor pręta: moment jedną rampą, a siła podłużna dwoma kolorami, bo ściskanie i rozciąganie to co innego. */
+function kolorPreta(w: Obliczona, nr: number, co: Wielkosc | null): WygladPreta['kolor'] {
+  if (co === null || Math.abs(w.naj[co].wartosc) < 1e-6) return () => BEZ_KOLORU;
+  const wartosci = [naDlugosci(w.policzony, w.teraz, nr, co, CZESCI), ...(co === 'N' ? [] : [naDlugosci(w.policzony, w.teraz, nr, co === 'M' ? 'Mbok' : 'Vbok', CZESCI)])];
+  const naj = Math.abs(w.naj[co].wartosc);
+  return (t) => {
+    const i = Math.round(t * CZESCI);
+    const v = co === 'N' ? wartosci[0]![i]! / naj : Math.max(...wartosci.map((q) => Math.abs(q[i]!))) / naj;
+    if (co === 'N') return Math.abs(v) < 1e-3 ? SPOKOJNY : mieszanka(SPOKOJNY_TON, v < 0 ? 'var(--sciskanie)' : 'var(--rozciaganie)', 0.3 + 0.7 * Math.abs(v));
+    return v < 0.5 ? mieszanka('var(--dane-1)', 'var(--dane-2)', 2 * v) : mieszanka('var(--dane-2)', 'var(--dane-3)', 2 * v - 1);
+  };
+}
+const SPOKOJNY_TON = 'var(--tlo)';
+
+function Bryly({ u, wynik, szer, wys }: { u: Uklad; wynik: WynikRamy; szer: number; wys: number }) {
+  const plotno = useRef<HTMLCanvasElement>(null);
+  const bryla = useRef<Bryla | null>(null);
+  const k = useKamera();
+  const kolory = useRysowanie((s) => s.kolory);
+  const skala = useRysowanie((s) => s.skala);
+  const otwierany = useRysowanie((s) => s.otwierany);
+  // W trakcie rysowania pręta konstrukcja jest prosta, bo nie wiadomo jeszcze, czym będzie. Ciągnięty węzeł wygina ją na żywo.
+  const prosta = useRysowanie((s) => s.od !== null || s.ciagnie === 'pret');
+  const gra = useKolysanie((s) => s.gra);
+
+  useLayoutEffect(() => {
+    bryla.current = utworzBryle(plotno.current!);
+    return () => {
+      bryla.current?.zwolnij();
+      bryla.current = null;
+    };
+  }, []);
+
+  useLayoutEffect(() => {
+    const b = bryla.current;
+    if (!b) return;
+    b.rozmiar(szer, wys);
+    const zCokolami = zUkosa(k);
+    if (jestObliczona(wynik) && !prosta) {
+      b.zbuduj(u, (_, nr) => ({ przesuniecie: osOdksztalcona(wynik.policzony, wynik.teraz, nr, CZESCI).map((v) => (v * skala) / 1000), kolor: kolorPreta(wynik, nr, kolory) }), otwierany, zCokolami);
+    } else if (wynik.stan === 'nieStoi' && !prosta) {
+      const wychyl = (ile: number) => b.zbuduj(u, wychylony(u, wynik, ile * WYCHYLENIE * wymiar(u)), null, zCokolami);
+      if (!gra) wychyl(1);
+      else {
+        let klatka = 0;
+        const krok = (t: number) => {
+          wychyl(wychylenie(t % KOLYSANIE_MS));
+          b.rysuj(useKamera.getState());
+          klatka = requestAnimationFrame(krok);
+        };
+        klatka = requestAnimationFrame(krok);
+        wychyl(0);
+        b.rysuj(useKamera.getState());
+        return () => cancelAnimationFrame(klatka);
+      }
+    } else b.zbuduj(u, () => ({ przesuniecie: null, kolor: () => BEZ_KOLORU }), otwierany, zCokolami);
+    b.rysuj(useKamera.getState());
+    return undefined;
+    // Sama kamera nie zmienia brył, więc rysuje je efekt poniżej.
+  }, [u, wynik, kolory, skala, otwierany, prosta, gra, szer, wys, zUkosa(k)]);
+
+  useLayoutEffect(() => { bryla.current?.rysuj(k); }, [k]);
+  return <canvas ref={plotno} className={css.plotno} />;
+}
+
+/** Ruch, którego nic nie blokuje: końce prętów jadą tam, dokąd pojechałyby naprawdę, a pręty zostają proste. */
+function wychylony(u: Uklad, { mechanizm }: Extract<WynikRamy, { stan: 'nieStoi' }>, ile: number): (p: Pret) => WygladPreta {
+  const ruchy = new Map(mechanizm.ruch.prety.map((r) => [r.id, r]));
+  return (p) => {
+    const r = ruchy.get(p.id)!;
+    return {
+      przesuniecie: Float32Array.from({ length: 3 * (CZESCI + 1) }, (_, i) => { const [t, os] = [Math.floor(i / 3) / CZESCI, i % 3 as 0 | 1 | 2]; return ile * (r.od[os] + (r.do[os] - r.od[os]) * t); }),
+      kolor: () => BEZ_KOLORU,
+    };
+  };
+}
+
+// ---------------------------------------------------------------- legenda i pole z liczbą
+
+const SKALA: Record<Wielkosc, Pick<Skala, 'tytul' | 'wielkosc' | 'kolory' | 'slowoDol' | 'slowoGora'>> = {
+  M: { tytul: 'Moment', wielkosc: 'moment', kolory: RAMPA, slowoDol: null, slowoGora: null },
+  V: { tytul: 'Siła poprzeczna', wielkosc: 'sila', kolory: RAMPA, slowoDol: null, slowoGora: null },
+  N: { tytul: 'Siła podłużna', wielkosc: 'sila', kolory: NAPREZENIA, slowoDol: 'ściskanie', slowoGora: 'rozciąganie' },
+};
+/** Na telefonie legenda zajmuje całą szerokość, więc rysunek kończy się nad nią, px. */
+const LEGENDA = 52;
+function LegendaKolorow({ wynik, telefon }: { wynik: Obliczona; telefon: boolean }) {
+  const kolory = useRysowanie((s) => s.kolory);
+  if (kolory === null) return null;
+  const naj = Math.abs(wynik.naj[kolory].wartosc);
+  if (naj < 1e-6) return null;
+  const { tytul, ...reszta } = SKALA[kolory];
+  // Ściskanie i rozciąganie same mówią, o jaką siłę chodzi, a na telefonie nazwa już się nie mieści.
+  return <Legenda nazwa={telefon && kolory === 'N' ? '' : tytul} skala={{ tytul, ...reszta, dol: kolory === 'N' ? -naj : 0, gora: naj, ponad: '' }} znacznik={null} przekracza={false} onKlik={() => pokazPanel('widok')} />;
+}
+
+function PoleWpisu() {
+  const wpis = useRysowanie((s) => s.wpis);
+  const pole = useRef<HTMLInputElement>(null);
+  const [podglad, ustawPodglad] = useState('');
+  useEffect(() => {
+    podlaczPole(pole.current);
+    if (!wpis) return;
+    ustawPodglad('');
+    pole.current!.value = wpis.tekst;
+    pole.current!.focus({ preventScroll: true });
+    // Pole otwarte cyfrą już ma pierwszą cyfrę, a otwarte kliknięciem ma całą starą liczbę do zastąpienia.
+    if (wpis.bezZmian) pole.current!.select();
+  }, [wpis]);
+  if (!wpis) return null;
+  return (
+    <div className={css.wpis} data-wpis="" style={{ left: wpis.x, top: wpis.y }}>
+      <input
+        ref={pole} aria-label={`${wpis.nazwa}, ${wpis.jednostka}`} inputMode={wpis.rodzaj === 'dlugosc' ? 'text' : 'decimal'} autoComplete="off"
+        onInput={(e) => { const [x, y] = e.currentTarget.value.trim().split(/[\s;]+/); ustawPodglad(wpis.rodzaj === 'dlugosc' && y ? `${x} w prawo, ${y} w górę` : ''); }}
+        onKeyDown={(e) => {
+          e.stopPropagation();
+          if (e.key === 'Enter') zatwierdzWpis();
+          else if (e.key === 'Escape') zamknijWpis();
+          else if (e.key === 'Tab') { e.preventDefault(); dalej(e.shiftKey); return; }
+          else return;
+          document.querySelector<HTMLElement>('[data-rysunek]')?.focus({ preventScroll: true });
+        }}
+        onBlur={() => { if (rysowanie().wpis === wpis) zatwierdzWpis(); }}
+      />
+      <span>{podglad || wpis.jednostka}</span>
+    </div>
+  );
+}

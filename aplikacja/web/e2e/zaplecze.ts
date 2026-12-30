@@ -65,8 +65,17 @@ function pilnujSzerokosci(): void {
   }, 100);
 }
 
+/** Działa w przeglądarce. Kto otwiera program pierwszy raz, najpierw wybiera, co policzyć, a testy belki zaczynają od belki. */
+function bylTuJuz(): void {
+  try {
+    if (localStorage.getItem('strzemie.roboczy') === null) localStorage.setItem('strzemie.roboczy', 'null');
+  } catch { /* przeglądarka bez pamięci od razu pokazuje belkę */ }
+}
+
 interface Zaplecze {
   serwer: Serwer;
+  /** Pierwsze uruchomienie: program jeszcze nic nie pamięta. */
+  pierwszyRaz: boolean;
   /** Komunikaty konsoli, które w tym teście są skutkiem tego, co robi test, na przykład wyłączonego serwera. */
   spodziewane: RegExp | null;
   /** Ta sama strona w innej przeglądarce, na przykład na drugim komputerze: bez wspólnej pamięci, pod tym samym adresem. */
@@ -74,16 +83,18 @@ interface Zaplecze {
 }
 
 /** Pilnuje konsoli i szerokości od otwarcia do końca testu. Zwraca sprawdzenie na koniec. */
-async function pilnuj(okno: BrowserContext, spodziewane: RegExp | null): Promise<() => void> {
+async function pilnuj(okno: BrowserContext, spodziewane: RegExp | null, pierwszyRaz = false): Promise<() => void> {
   const bledy: string[] = [];
   okno.on('console', (m) => { if (m.type() === 'error') bledy.push(m.text()); });
   okno.on('weberror', (e) => bledy.push(e.error().stack ?? e.error().message));
   await okno.addInitScript(pilnujSzerokosci);
+  if (!pierwszyRaz) await okno.addInitScript(bylTuJuz);
   return () => expect(bledy.filter((b) => !spodziewane?.test(b)), 'błędy w konsoli i przewijanie strony w bok').toEqual([]);
 }
 
 export const test = podstawa.extend<Zaplecze>({
   spodziewane: [null, { option: true }],
+  pierwszyRaz: [false, { option: true }],
   // eslint-disable-next-line no-empty-pattern -- Playwright wymaga tu rozpakowania, nawet pustego.
   serwer: async ({}, use) => {
     const katalog = await mkdtemp(join(tmpdir(), 'strzemie-e2e-'));
@@ -94,8 +105,8 @@ export const test = podstawa.extend<Zaplecze>({
     await rm(katalog, { recursive: true, force: true });
   },
   baseURL: async ({ serwer }, use) => use(serwer.adres),
-  context: async ({ context, spodziewane }, use) => {
-    const bezBledow = await pilnuj(context, spodziewane);
+  context: async ({ context, spodziewane, pierwszyRaz }, use) => {
+    const bezBledow = await pilnuj(context, spodziewane, pierwszyRaz);
     await use(context);
     bezBledow();
   },

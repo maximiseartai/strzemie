@@ -3,12 +3,14 @@ import { useEffect } from 'react';
 import { zapisz } from '../api/zapis.ts';
 import { usun, zmienRaz } from '../dane/edycja.ts';
 import { usun as usunKlocek, useKlocki, zaznacz as zaznaczKlocek } from '../klocki/stan.ts';
+import { naEkranieUklad } from '../stan/dokument.ts';
 import { useProjekt } from '../stan/projekt.ts';
+import { useUklad, zamknijPret } from '../stan/uklad.ts';
 import type { IdWidoku } from '../scena/kadr.ts';
 import { naBryle, otworz, pokazPanel, useWidok, zamknijPanel, zaznacz } from '../stan/widok.ts';
 import { historia } from './historia.ts';
 import { przelaczOba } from './Krawedz.tsx';
-import { ZAKLADKI } from './widoki.ts';
+import { ZAKLADKI, ZAKLADKI_KONSTRUKCJI } from './widoki.ts';
 
 const MAC = /Mac|iP(hone|ad)/.test(navigator.platform);
 export const SKROT = MAC
@@ -26,7 +28,7 @@ const BEZ_TEKSTU = new Set(['checkbox', 'radio', 'button', 'range', 'file']);
 function piszeTekst(cel: EventTarget | null): boolean {
   if (cel instanceof HTMLTextAreaElement || (cel instanceof HTMLElement && cel.isContentEditable)) return true;
   if (!(cel instanceof HTMLInputElement) || BEZ_TEKSTU.has(cel.type)) return false;
-  return cel.ariaRoleDescription !== 'Number field' || useProjekt.getState().gest !== null || useKlocki.getState().gest !== null;
+  return cel.ariaRoleDescription !== 'Number field' || [useProjekt, useKlocki, useUklad].some((s) => s.getState().gest !== null);
 }
 
 function klawisz(e: KeyboardEvent): void {
@@ -58,7 +60,7 @@ function klawisz(e: KeyboardEvent): void {
       if (zaznaczony && !(e.target instanceof HTMLInputElement)) usunKlocek(zaznaczony);
       return;
     }
-    if (!zaznaczenie || e.target instanceof HTMLInputElement) return;
+    if (naEkranieUklad() || !zaznaczenie || e.target instanceof HTMLInputElement) return;
     e.preventDefault();
     const przed = useProjekt.getState().projekt;
     zmienRaz((p) => usun(p, zaznaczenie));
@@ -82,18 +84,18 @@ function klawiszPaskow(e: KeyboardEvent): boolean {
   else if (e.code === 'BracketRight') przelaczPrawy();
   else if (e.altKey) {
     const zakladka = /^Digit[1-9]$/.test(e.code) ? ZAKLADKI[Number(e.code.slice(5)) - 1] : undefined;
-    if (!zakladka) return false;
+    if (!zakladka || (naEkranieUklad() && !ZAKLADKI_KONSTRUKCJI.includes(zakladka.id))) return false;
     useWidok.setState({ strona: 'belka', widok: zakladka.id });
   } else {
     const kierunek = KIERUNEK[e.code];
     const { strona, widok } = useWidok.getState();
-    if (!kierunek || e.shiftKey || strona !== 'belka' || widok !== '3d') return false;
+    if (!kierunek || e.shiftKey || strona !== 'belka' || widok !== '3d' || naEkranieUklad()) return false;
     naBryle({ patrz: kierunek });
   }
   return true;
 }
 
-/** Esc cofa po jednym poziomie: najpierw prawy pasek, potem strona z menu, zaznaczenie i na końcu otwarta grupa. */
+/** Esc cofa po jednym poziomie: najpierw prawy pasek, potem strona z menu, zaznaczenie, otwarta grupa i na końcu pręt otwarty jak belka. */
 function zamknijNajblizsze(): void {
   const { panel, strona, zaznaczenie, otwarte } = useWidok.getState();
   if (panel !== null) zamknijPanel();
@@ -101,6 +103,7 @@ function zamknijNajblizsze(): void {
   else if (strona !== 'belka') useWidok.setState({ strona: 'belka' });
   else if (zaznaczenie !== null) zaznacz(null);
   else if (otwarte !== null) otworz(null);
+  else if (useUklad.getState().pret) zamknijPret();
 }
 
 export function useSkroty(): void {

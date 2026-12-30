@@ -30,6 +30,19 @@ export const ZnakPretow = kreski('prety', 'M4 4v4.5a2 2 0 0 0 2 2h12a2 2 0 0 0 2
 
 /** Dwie kartki, a na wierzchniej belka: to samo zadanie, każdy ma swoje dane. */
 export const ZnakZadania = kreski('zadanie', 'M8 3h12v14H8zM4 7v14h12M11 8.5h6M12.5 8.5l-1.5 3h3zM15.5 8.5l-1.5 3h3z');
+// ---------------------------------------------------------------- rysowanie konstrukcji
+
+export const ZnakPreta = zlozony('pret', [['path', { d: 'M6.2 17.8 17.8 6.2', key: 'a' }], ['circle', { cx: 4.8, cy: 19.2, r: 2, key: 'b' }], ['circle', { cx: 19.2, cy: 4.8, r: 2, key: 'c' }]]);
+export const ZnakPodpory = kreski('podpora', 'M12 5l-5.5 9h11zM4 18h16M7 18l-2.5 3M12 18l-2.5 3M17 18l-2.5 3');
+export const ZnakPrzegubu = zlozony('przegub', [['path', { d: 'M2.5 12h6M15.5 12h6', key: 'a' }], ['circle', { cx: 12, cy: 12, r: 3.5, key: 'b' }]]);
+/** Siła, obciążenie i moment mają na belce znaki z `dane/ikony.tsx`. */
+export const ZnakWezla = zlozony('wezel', [['circle', { cx: 12, cy: 12, r: 3, key: 'a' }], ['path', { d: 'M12 2.5V9M12 15v6.5M2.5 12H9M15 12h6.5', key: 'b' }]]);
+export const ZnakKraty = kreski('krata', 'M2.5 18h19L16 7H8zM8 7l4 11 4-11');
+/** Dwie ramy, jedna za drugą. */
+export const ZnakWGlab = kreski('wglab', 'M4 20V9h9v11M13 9l6-5v11l-6 5M4 9l6-5h9');
+/** Pręt ściskany albo rozciągany wzdłuż osi. */
+export const ZnakSil = kreski('sily', 'M3 12h18M7 8l-4 4 4 4M17 8l4 4-4 4');
+export const ZnakKonstrukcji = kreski('konstrukcja', 'M4 20V6h16v14M2 20h4M18 20h4');
 
 // ---------------------------------------------------------------- widoki i to, co widać na belce
 

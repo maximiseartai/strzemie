@@ -3,6 +3,7 @@ import { useMemo } from 'react';
 import { analizuj, przekrojW, sladObliczen, zapasBelki, type Krok, type Projekt, type StanPrzekroju, type WynikAnalizy, type Zapas } from '@strzemie/silnik';
 import { maBok, type Rzut } from './kierunki.ts';
 import { useProjekt } from './projekt.ts';
+import { useUklad } from './uklad.ts';
 import { useWidok } from './widok.ts';
 
 type Policzona = Extract<WynikAnalizy, { ok: true }>;
@@ -10,10 +11,12 @@ type Policzona = Extract<WynikAnalizy, { ok: true }>;
 const pamiec = new WeakMap<Projekt, WynikAnalizy>();
 const zapasy = new WeakMap<Policzona, Zapas>();
 
+/** Belka, która jest prętem ramy, bierze siły z ramy. */
 export function analizaProjektu(projekt: Projekt): WynikAnalizy {
   let wynik = pamiec.get(projekt);
   if (!wynik) {
-    wynik = analizuj(projekt);
+    const { pret } = useUklad.getState();
+    wynik = pret ? pret.popraw(analizuj(projekt, undefined, pret.sily(projekt) ?? undefined)) : analizuj(projekt);
     pamiec.set(projekt, wynik);
   }
   return wynik;

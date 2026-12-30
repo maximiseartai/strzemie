@@ -1,8 +1,9 @@
 /** Wybór wersji, gdy projekt zapisano w międzyczasie w innym oknie. Bez wyboru zapis stoi, więc okna nie da się po prostu zamknąć. */
 import { Dialog } from '@base-ui/react/dialog';
 import type { Projekt } from '@strzemie/silnik';
+import type { Uklad } from '@strzemie/uklady';
 import { Check, Copy, RefreshCw } from 'lucide-react';
-import { useProjekt } from '../stan/projekt.ts';
+import { jestUkladem, useDokument, type Tresc as Dokument } from '../stan/dokument.ts';
 import { Przycisk } from '../ui/index.tsx';
 import type { ZapisanyProjekt } from './klient.ts';
 import { kiedy } from './Projekty.tsx';
@@ -10,13 +11,26 @@ import { rozwiazKonflikt, useZapis } from './zapis.ts';
 import css from './okno.module.css';
 
 /** Część belki pokazywana w porównaniu wersji. */
-export interface Cecha {
+export interface Cecha<T = Projekt> {
   nazwa: string;
-  wartosc: (p: Projekt) => unknown;
-  opis: (p: Projekt) => string;
+  wartosc: (p: T) => unknown;
+  opis: (p: T) => string;
 }
 
-export function Konflikt({ cechy }: { cechy: readonly Cecha[] }) {
+interface Cechy {
+  belki: readonly Cecha[];
+  konstrukcji: readonly Cecha<Uklad>[];
+}
+
+/** Belka i konstrukcja z prętów nie mają wspólnych części. Porównuje się je tylko wtedy, gdy obie wersje są tego samego rodzaju. */
+function roznice(a: Dokument, b: Dokument, { belki, konstrukcji }: Cechy): { nazwa: string; a: string; b: string }[] {
+  const porownaj = <T,>(cechy: readonly Cecha<T>[], x: T, y: T) =>
+    cechy.filter((c) => JSON.stringify(c.wartosc(x)) !== JSON.stringify(c.wartosc(y))).map((c) => ({ nazwa: c.nazwa, a: c.opis(x), b: c.opis(y) }));
+  if (jestUkladem(a)) return jestUkladem(b) ? porownaj(konstrukcji, a, b) : [{ nazwa: 'Rodzaj', a: 'konstrukcja', b: 'belka' }];
+  return jestUkladem(b) ? [{ nazwa: 'Rodzaj', a: 'belka', b: 'konstrukcja' }] : porownaj(belki, a, b);
+}
+
+export function Konflikt({ cechy }: { cechy: Cechy }) {
   const konflikt = useZapis((s) => s.konflikt);
   return (
     <Dialog.Root open={konflikt !== null}>
@@ -30,9 +44,9 @@ export function Konflikt({ cechy }: { cechy: readonly Cecha[] }) {
   );
 }
 
-function Tresc({ konflikt, cechy }: { konflikt: ZapisanyProjekt; cechy: readonly Cecha[] }) {
-  const moja = useProjekt((s) => s.projekt);
-  const rozne = cechy.filter((c) => JSON.stringify(c.wartosc(moja)) !== JSON.stringify(c.wartosc(konflikt.projekt)));
+function Tresc({ konflikt, cechy }: { konflikt: ZapisanyProjekt; cechy: Cechy }) {
+  const moja = useDokument((d) => d.tresc);
+  const rozne = roznice(moja, konflikt.projekt, cechy);
   return (
     <>
       <div className={css.naglowek}>
@@ -43,18 +57,15 @@ function Tresc({ konflikt, cechy }: { konflikt: ZapisanyProjekt; cechy: readonly
       </Dialog.Description>
       <table className={css.porownanie}>
         <thead>
-          <tr><th scope="col"><span className="tylko-czytnik">Część belki</span></th><th scope="col">Twoja</th><th scope="col">Nowsza</th></tr>
+          <tr><th scope="col"><span className="tylko-czytnik">Część projektu</span></th><th scope="col">Twoja</th><th scope="col">Nowsza</th></tr>
         </thead>
         <tbody>
-          {rozne.map((c) => {
-            const [a, b] = [c.opis(moja), c.opis(konflikt.projekt)];
-            return (
-              <tr key={c.nazwa}>
-                <th scope="row">{c.nazwa}</th>
-                {a === b ? <td colSpan={2}>{a}, różnice w szczegółach</td> : <><td>{a}</td><td>{b}</td></>}
-              </tr>
-            );
-          })}
+          {rozne.map(({ nazwa, a, b }) => (
+            <tr key={nazwa}>
+              <th scope="row">{nazwa}</th>
+              {a === b ? <td colSpan={2}>{a}, różnice w szczegółach</td> : <><td>{a}</td><td>{b}</td></>}
+            </tr>
+          ))}
           {rozne.length === 0 ? <tr><td colSpan={3}>Obie wersje mają te same dane.</td></tr> : null}
         </tbody>
       </table>

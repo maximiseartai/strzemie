@@ -2,7 +2,8 @@
 import { Component, type ReactNode } from 'react';
 import { Download, Plus, Undo2 } from 'lucide-react';
 import { nowaBelka, zapiszDoPliku } from '../api/zapis.ts';
-import { cofnij, useProjekt } from '../stan/projekt.ts';
+import { cofnijNaEkranie, useDokument, useMoznaCofnac } from '../stan/dokument.ts';
+import { useProjekt } from '../stan/projekt.ts';
 import { useWidok } from '../stan/widok.ts';
 import { Przycisk, Pusto } from '../ui/index.tsx';
 
@@ -34,17 +35,18 @@ class Zapora extends Component<Wlasciwosci, Stan> {
 
 export function Granica({ children }: { children: ReactNode }) {
   const projekt = useProjekt((s) => s.projekt);
+  const tresc = useDokument((d) => d.tresc);
   const { widok, strona, panel } = useWidok();
-  return <Zapora zalezyOd={[projekt, widok, strona, panel]}>{children}</Zapora>;
+  return <Zapora zalezyOd={[projekt, tresc, widok, strona, panel]}>{children}</Zapora>;
 }
 
 function Zepsute() {
-  const moznaCofnac = useProjekt((s) => s.przeszlosc.length > 0);
+  const moznaCofnac = useMoznaCofnac();
   return (
     <Pusto
       przyciski={(
         <>
-          {moznaCofnac ? <Przycisk znak={Undo2} wariant="glowny" onClick={cofnij}>Cofnij ostatnią zmianę</Przycisk> : null}
+          {moznaCofnac ? <Przycisk znak={Undo2} wariant="glowny" onClick={cofnijNaEkranie}>Cofnij ostatnią zmianę</Przycisk> : null}
           <Przycisk znak={Download} onClick={zapiszDoPliku}>Zapisz do pliku</Przycisk>
           <Przycisk znak={Plus} onClick={() => void nowaBelka()}>Nowa belka</Przycisk>
         </>

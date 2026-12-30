@@ -5,6 +5,7 @@
  */
 import { type Matrix4, Vector3 } from 'three';
 import { szczelina, trzyma, trzymaWBok, type Model, type Podpora, type PrzegubBelki } from '@strzemie/silnik';
+import { useUklad } from '../stan/uklad.ts';
 import { doKrawedzi, miedzy, wzdluz, type Egzemplarz, type Element } from './bryly.ts';
 import { KOLUMNY } from './pola.ts';
 
@@ -48,6 +49,19 @@ export function dodajPodpore(w: CzesciPodpor, model: Model, p: Podpora, H: numbe
   const uchwyt = (punkty: Vector3[]) => w.elementy.push({ zaznaczenie: { rodzaj: 'podpora', id: p.id }, pelny: true, kx: p.x, punkty });
   /** Podstawa, która nie rusza się także wtedy, gdy belka ucieka w dół. */
   const STOI = { sciska: [1e6, 1e6 + 64] } as const;
+
+  // Rygiel ramy stoi na swoich słupach, a nie na podporach.
+  const slup = useUklad.getState().pret?.slupy.get(p.id);
+  if (slup?.dol || slup?.gora) {
+    const pol = Math.max(p.szerokosc / 2000, 0.1 * h);
+    const bryla = (x0: number, x1: number, y0: number, y1: number) => dodaj('pudla', miedzy(Math.min(x0, x1), Math.max(x0, x1), y0, y1, 0, bMax * 0.99), { neutralny: true });
+    if (slup.dol) bryla(p.x - pol, p.x + pol, -H, -STYK);
+    if (slup.gora) bryla(p.x - pol, p.x + pol, h + STYK, h + 0.6 * H);
+    // Węzeł ramy: druga połowa słupa za końcem rygla.
+    if (strona !== 0) bryla(p.x + strona * STYK, p.x + strona * pol, 0, h);
+    uchwyt(naroza(p.x - pol, p.x + pol, -H, 0, bMax / 2));
+    return;
+  }
 
   if (strona !== 0 && obrot === 'zablokowany') {
     // x' rośnie od belki w głąb ściany.

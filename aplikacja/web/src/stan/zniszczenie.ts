@@ -12,6 +12,7 @@ import { analizaProjektu } from './analiza.ts';
 import { zapytajONosnosc, zbadaj, type Badanie } from './liczydlo.ts';
 import { KROTKIE_DOJSCIE, trzyChwile, utworzPokaz, type Pokaz } from './pokaz.ts';
 import { useProjekt } from './projekt.ts';
+import { doProby } from './uklad.ts';
 import { TELEFON, useWidok } from './widok.ts';
 
 interface StanZniszczenia {
@@ -95,7 +96,7 @@ let czekaNaRuch: { od: number | null } | null = null;
 function pokazPekniecie(od: number | null): void {
   czekaNaRuch = { od };
   const { projekt } = useProjekt.getState();
-  zbadaj('belka', projekt, 'srednie', 'gdyPeka', (b) => przyjmijRuch(projekt, b));
+  zbadaj('belka', doProby(projekt), 'srednie', 'gdyPeka', (b) => przyjmijRuch(projekt, b));
 }
 
 function przyjmijRuch(projekt: Projekt, { proba, powod, ruch }: Badanie): void {
@@ -142,13 +143,13 @@ let sesja: number | null = null;
 
 /** Próba zakłada to samo co norma: długą belkę, która zgina się w jednej płaszczyźnie. Tarczy ani belki, która wygina się w bok, nie zbada. */
 export const daSieZbadac = (projekt: Projekt): boolean => {
-  const w = analizaProjektu(projekt);
+  const w = analizaProjektu(doProby(projekt));
   return w.ok && !w.analiza.sprawdzenia.some(podwazaReszte);
 };
 
 /** Próba zgina belkę tylko w pionie. Dla belki, która zgina się też w bok, jej wynik byłby zawyżony, więc na bryle nic z niego nie pokazujemy. */
 const tylkoWPionie = (projekt: Projekt): boolean => {
-  const w = analizaProjektu(projekt);
+  const w = analizaProjektu(doProby(projekt));
   return w.ok && w.model.przestrzen === null;
 };
 
@@ -165,7 +166,7 @@ function ustal(projekt: Projekt): void {
   // Pierwsze liczenie zawsze z ruchem, bo przeglądarka tłumaczy wtedy kod i przy pierwszym pęknięciu nie każe na siebie czekać.
   const ruch = nowaBelka ? 'zawsze' : 'gdyPeka';
   let pierwszaOdpowiedz = true;
-  zbadaj('belka', projekt, 'srednie', ruch, (b) => {
+  zbadaj('belka', doProby(projekt), 'srednie', ruch, (b) => {
     const { projekt: biezacy, gest } = useProjekt.getState();
     if (biezacy !== projekt || gest !== null) return;
     if (pierwszaOdpowiedz) {
@@ -197,7 +198,7 @@ useProjekt.subscribe((s, przed) => {
   }
   przywrocCala();
   const { gest, projekt } = s;
-  zapytajONosnosc(projekt, (mnoznik) => {
+  zapytajONosnosc(doProby(projekt), (mnoznik) => {
     // Podczas przeciągania odpowiedź dotyczy położenia sprzed kilku milisekund. To nadal lepsze niż wynik sprzed gestu.
     if (useProjekt.getState().gest === gest) useZniszczenie.setState({ mnoznik: daSieZbadac(projekt) && tylkoWPionie(projekt) ? mnoznik : null });
   });

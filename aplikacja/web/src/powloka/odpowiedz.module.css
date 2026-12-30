@@ -1,6 +1,15 @@
 .odpowiedz {
   padding: 0 var(--brzeg) var(--o-3);
 }
+/* Znak strzałki stoi równo z treścią pod nim. */
+.powrot {
+  display: flex;
+  margin: 0 0 var(--o-1) calc(-1 * var(--o-2));
+}
+.zRamy {
+  margin-top: var(--o-3);
+  color: var(--tekst-2);
+}
 /* Jedyny tekst w tym rozmiarze na ekranie. */
 .zdanie {
   font-size: var(--t-3);

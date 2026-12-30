@@ -1,0 +1,224 @@
+/* Rysunek leży pod paskami na całym oknie, tak jak bryła belki. */
+.rysunek {
+  position: relative;
+  height: 100%;
+  container-type: size;
+  overflow: hidden;
+  outline: 0;
+  isolation: isolate;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+/* Kto rysuje myszą i skrótami, nie potrzebuje obwódki. Pokazuje się, gdy ktoś przyszedł tu tabulatorem. */
+.rysunek:focus-visible:not([data-mysz]) {
+  outline: 2px solid var(--tekst);
+  outline-offset: -2px;
+}
+.rysunek[data-narzedzie='pret'] {
+  cursor: crosshair;
+}
+.rysunek[data-kursor='chwyt'] {
+  cursor: grab;
+}
+.rysunek[data-kursor='wybor'] {
+  cursor: pointer;
+}
+.rysunek[data-ciagnie] {
+  cursor: grabbing;
+}
+.plotno,
+.nakladka {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.nakladka {
+  font-family: var(--kroj-waski);
+  font-size: var(--t-1);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---- To, co stoi ---- */
+
+.os {
+  stroke: color-mix(in oklab, var(--tekst) 50%, transparent);
+  stroke-dasharray: 5 4;
+}
+.os[data-wybrany] {
+  stroke: var(--chwyt);
+  stroke-width: 3;
+  stroke-dasharray: none;
+}
+.wezel {
+  fill: var(--chwyt);
+  stroke: var(--tlo);
+  stroke-width: 1.5;
+}
+.przegub {
+  fill: var(--tlo);
+  stroke: var(--chwyt);
+  stroke-width: 2;
+}
+.obwodka {
+  fill: none;
+  stroke: var(--chwyt);
+  stroke-width: 1.5;
+}
+.mijaSie {
+  fill: var(--tlo);
+  stroke: var(--chwyt);
+  stroke-width: 1.5;
+  stroke-dasharray: 3 3;
+}
+.lezy {
+  fill: var(--tlo);
+  stroke: var(--chwyt);
+  stroke-width: 1.5;
+}
+.litera {
+  fill: var(--chwyt);
+  font-size: var(--t-2);
+  font-weight: 600;
+}
+.litera,
+.wartosc,
+.wymiar,
+.rzedna,
+.podpowiedz {
+  paint-order: stroke;
+  stroke: var(--tlo);
+  stroke-width: 4;
+  stroke-linejoin: round;
+}
+
+.podpora {
+  fill: none;
+  stroke: var(--chwyt);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.podpora .podloze {
+  stroke: var(--tekst-2);
+  stroke-width: 0.75;
+}
+.podpora .bryly {
+  fill: var(--tlo);
+}
+
+.obciazenie {
+  fill: none;
+  stroke: var(--chwyt);
+}
+.pasmo {
+  fill: color-mix(in oklab, var(--chwyt) 5%, transparent);
+  stroke: none;
+}
+.obciazenie[data-wybrane] .pasmo {
+  fill: color-mix(in oklab, var(--chwyt) 15%, transparent);
+}
+.gruba {
+  stroke-width: 2.5;
+}
+.grot {
+  fill: var(--chwyt);
+  stroke: none;
+}
+.wartosc {
+  fill: var(--chwyt);
+  font-weight: 600;
+}
+.wartosc[data-wybrane] {
+  text-decoration: underline;
+}
+
+.wymiary line {
+  stroke: color-mix(in oklab, var(--tekst) 50%, transparent);
+}
+.wymiary line[data-kreska] {
+  stroke: var(--tekst);
+  stroke-width: 1.5;
+}
+.wymiar {
+  fill: var(--tekst);
+}
+
+/* ---- Wykres ---- */
+
+.wykres {
+  fill: color-mix(in oklab, var(--dane-3) 15%, transparent);
+  stroke: var(--dane-3);
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+}
+.rzedna {
+  fill: var(--dane-3);
+  font-weight: 600;
+}
+
+/* ---- W ręku ---- */
+
+.siatka {
+  fill: none;
+  stroke: color-mix(in oklab, var(--tekst) 5%, transparent);
+}
+.plaszczyzna {
+  fill: color-mix(in oklab, var(--tekst) 5%, transparent);
+}
+.duch {
+  stroke: color-mix(in oklab, var(--chwyt) 50%, transparent);
+  stroke-width: 5;
+  stroke-linecap: round;
+}
+.prowadnica {
+  stroke: color-mix(in oklab, var(--tekst) 15%, transparent);
+}
+.prowadnica[data-czynna] {
+  stroke: var(--chwyt);
+  stroke-dasharray: 2 4;
+}
+.ramka {
+  fill: color-mix(in oklab, var(--chwyt) 5%, transparent);
+  stroke: var(--chwyt);
+}
+.dymek {
+  fill: var(--tekst);
+}
+.dymekTekst {
+  fill: var(--tlo);
+}
+.podpowiedz {
+  fill: var(--tekst);
+}
+
+.wpis {
+  position: absolute;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: var(--o-1);
+  height: var(--cel);
+  padding: 0 var(--o-2);
+  border-radius: var(--r);
+  background: var(--tlo);
+  box-shadow:
+    inset 0 0 0 2px var(--tekst),
+    var(--cien);
+  transform: translate(-50%, -50%);
+}
+.wpis input {
+  width: 4.5rem;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  text-align: right;
+}
+.wpis span {
+  color: var(--tekst-2);
+  font-size: var(--t-1);
+  white-space: nowrap;
+}

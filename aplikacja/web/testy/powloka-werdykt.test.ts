@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { nowyProjekt, type Projekt, type Sprawdzenie } from '@strzemie/silnik';
 import { coZmienic, przyczyna } from '../src/powloka/dzialania.ts';
-import { odpowiedz, warunkiBelki } from '../src/powloka/werdykt.ts';
+import { odpowiedz, oPrecie, warunkiBelki } from '../src/powloka/werdykt.ts';
 
 const s = (id: string, wytezenie: number, zmiany: Partial<Sprawdzenie> = {}): Sprawdzenie => ({
   id, nazwa: id, grupa: 'nosnosc', punkt: '6.1', wartosc: wytezenie, granica: 1, warunek: 'max', jednostka: 'kNm', wytezenie, x: 3, opis: '',
@@ -17,6 +17,12 @@ describe('odpowiedź', () => {
     // Próba nie bada zakotwienia, więc nie wolno jej uspokajać.
     expect(zdanie([s('zginanie', 1.25), s('zakotwienieWUtwierdzeniu', 1.1)], true)).toBe('Belka nie wytrzyma');
     expect(zdanie([s('sgu-ugiecie', 1.2, { grupa: 'uzytkowalnosc' })], true)).toBe('Belka wytrzyma, ale za bardzo się ugnie');
+  });
+  it('o ryglu ramy mówi jego nazwą i w rodzaju męskim', () => {
+    const zdanie = (sprawdzenia: Sprawdzenie[], mnoznik: number) => oPrecie(odpowiedz({ sprawdzenia, zapas: zapas(mnoznik), niePeka: true }).zdanie, 'Rygiel BC');
+    expect(zdanie([s('zginanie', 1.25)], 0.8)).toBe('Rygiel BC nie spełnia normy, choć by nie pękł');
+    expect(zdanie([s('zginanie', 0)], Number.POSITIVE_INFINITY)).toBe('Rygiel BC nie jest obciążony');
+    expect(zdanie([s('zginanie', 0.8)], 1.25)).toBe('Rygiel BC wytrzyma, zapas 25%');
   });
   it('przy spełnionych warunkach mówi, że belka wytrzyma, i podaje zapas', () => {
     expect(odpowiedz({ sprawdzenia: [s('zginanie', 0.8)], zapas: zapas(1.25) })).toEqual({ zdanie: 'Belka wytrzyma, zapas 25%', przekroczony: null });

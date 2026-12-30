@@ -25,8 +25,8 @@ Program nie zawiera AI, losowości bez jawnego ziarna ani zapytań do zewnętrzn
 | `pakiety/uproszczony` | `szybki.ts`: szybki algorytm, wersja 2. `szukaj.ts`: przegląd setek tysięcy belek tym algorytmem. `algorytmy.ts`: zamrożone kody A, B i C z pierwszego eksperymentu | nic, także nie silnik |
 | `pakiety/zestaw` | zestaw przykładów i ich format, ocena algorytmów, `potwierdz.ts`: silnik potwierdza belkę znalezioną przez przegląd | silnik, uproszczony |
 | `pakiety/zadania` | plik zadania, warianty z numeru na liście, klucz i sprawdzanie liczb studenta, opis w [ZADANIA.md](ZADANIA.md). Bez ekranu | silnik, zod |
-| `aplikacja/serwer` | zapis projektów (SQLite) po `npm start`, API, generator zestawu przykładów, eksport. Wersja ze strony go nie ma | silnik, uproszczony |
-| `aplikacja/web` | interfejs, zapis w przeglądarce, belka w linku | silnik, uproszczony, zadania, zestaw |
+| `aplikacja/serwer` | zapis projektów (SQLite) po `npm start`, API, generator zestawu przykładów, eksport. Wersja ze strony go nie ma | silnik, uklady, uproszczony |
+| `aplikacja/web` | interfejs, zapis w przeglądarce, belka w linku | silnik, uklady, uproszczony, zadania, zestaw |
 | `weryfikacja` | porównanie z bibliotekami Pythona i badaniami laboratoryjnymi | nic z powyższych w obliczeniach |
 
 ## Konwencje
@@ -35,7 +35,7 @@ Program nie zawiera AI, losowości bez jawnego ziarna ani zapytań do zewnętrzn
 - Nazwy domenowe po polsku bez znaków diakrytycznych, komentarze i teksty dla użytkownika z pełną polszczyzną.
 - Bez klas, bez stanu globalnego, bez `any`. Funkcje publiczne modułu są eksportowane z jego pliku, reszta zostaje prywatna.
 - Pole dodane do schematu później jest opcjonalne, a jego wartość domyślna stoi w `DOMYSLNE` w `domyslne.ts`. Stary projekt wczytuje się bez zmian.
-- Walidacja tylko na granicy: `zProjekt.parse` w API, a w przeglądarce `sprawdzProjekt` dla pliku, linku i zapisu w jej pamięci. Silnik ufa typom.
+- Walidacja tylko na granicy: `wczytajDokument` w API, a w przeglądarce `sprawdzTresc` dla pliku, linku i zapisu w jej pamięci. Silnik ufa typom.
 - Krok z polem `nazwa` pokazuje na ekranie samą nazwę, a `opis` ma w dymku. Bez niej `opis` stoi obok wzoru.
 - Każda funkcja, która liczy wartość do notki, przyjmuje opcjonalny `slad?: Krok[]` i dopisuje do niego kroki w tej samej ścieżce kodu. Nie ma osobnej funkcji, która opisuje obliczenia.
 - Testy porównują z wartością z normy, książki albo wzoru zamkniętego, nigdy z wynikiem samego silnika.
@@ -142,7 +142,7 @@ function zlozStan(przypadki, wspolczynniki): { sily; ugiecie; reakcje }
 // pozar/w-pionie.ts   pozarBelki(model, zimna, ustawienia): wejście dla całego silnika. Siły z boku i wzdłuż pożar pomija i mówi o tym w wyniku
 // pozar/wzdluz.ts     nośność całej belki w każdej chwili: zginanie, ścinanie, skręcanie
 
-// analizuj.ts  analizuj(projekt, uproszczenia?): Analiza;  przekrojW(projekt, stan, x): StanPrzekroju;  sladObliczen(projekt, idSprawdzenia): Krok[]
+// analizuj.ts  analizuj(projekt, uproszczenia?, zUkladu?): Analiza, `zUkladu` to siły z ramy, której prętem jest belka;  przekrojW(projekt, stan, x): StanPrzekroju;  sladObliczen(projekt, idSprawdzenia): Krok[]
 // porownanie.ts  porownajPrzekroje(projekt, przekroje): PorownanyPrzekroj[];  tenSamBeton(przekroj, ksztalt): TenSamBeton
 // dobor/index.ts     dobierzZbrojenie(projekt): propozycja prętów i strzemion
 // dopuszczalne.ts    ileUniesie(projekt, pytanie): największe obciążenie, przy którym warunki są jeszcze spełnione
@@ -176,9 +176,19 @@ function zlozStan(przypadki, wspolczynniki): { sily; ugiecie; reakcje }
 | Stan | Właściciel | Trwałość |
 | --- | --- | --- |
 | Projekt + historia cofania | `stan/projekt.ts` | lista belek (niżej), kopia robocza w przeglądarce |
+| Konstrukcja z prętów + historia cofania, pręt otwarty jak belka | `stan/uklad.ts` | tak samo |
+| Który z tych dwóch dokumentów jest otwarty | `stan/dokument.ts`, wyliczane | nie zapisywane |
 | Wskazane x, zaznaczony element, płaszczyzna cięcia, wybrana mapa, stan obciążenia | `stan/widok.ts` | sesja |
 | Dowolny przekrój i jego historia cofania | `klocki/stan.ts` | przeglądarka, bo nie należy do żadnej belki |
 | Analiza | wyliczana z projektu, zapamiętana dla ostatniej wersji | nie zapisywana |
+
+### Belka i konstrukcja z prętów
+
+Otwarty jest jeden dokument: `Projekt` albo `Uklad`. Zapis, nazwa, cofanie i link pytają o niego `stan/dokument.ts` i nie wiedzą, który to. Belka nie zna konstrukcji i działa tak jak przed jej dodaniem.
+
+Rygiel otwarty jak belka to zwykły `Projekt` w `stan/projekt.ts`, więc wszystkie widoki belki działają na nim bez zmian. `OtwartyPret` w `stan/uklad.ts` mówi, skąd ta belka bierze siły i jak jej zmiana wraca do pręta. Dokumentem zostaje konstrukcja: to ona się zapisuje i idzie w linku.
+
+Rozważone: trzymać rygiel jako osobną belkę połączoną z ramą. Odrzucone, bo po zmianie ramy leżałyby na liście dwie różne prawdy o tym samym pręcie.
 
 ### Gdzie leżą belki
 
@@ -195,6 +205,7 @@ Rozważone: przenieść też `npm start` do przeglądarki i usunąć serwer. Odr
 - Oba miejsca spełniają jeden interfejs `Magazyn`, a resztę (zapis sam z siebie, konflikt wersji, cofnięcie usunięcia) robi wspólny `api/zapis.ts`. Miejsce wybiera budowanie, a nie próba połączenia: wyłączony serwer nie może udawać pustej listy.
 - Zapis podaje numer wersji, od której zaczął. Gdy druga karta zapisała nowszą, użytkownik wybiera. W przeglądarce porównanie i zapis to jedna transakcja.
 - Belki, której nie da się odczytać, program nie kasuje i nie nadpisuje. Mogła ją zapisać nowsza wersja.
+- Na tej samej liście leżą konstrukcje z prętów. Granica czyta oba dokumenty: `wczytajDokument` na serwerze, `sprawdzTresc` w przeglądarce.
 - Dane inne niż belki, na przykład odpowiedzi do zadań, mają `szuflada` w `api/przegladarka.ts`.
 
 ### Belka w linku
@@ -202,6 +213,7 @@ Rozważone: przenieść też `npm start` do przeglądarki i usunąć serwer. Odr
 - `#belka=` i cały projekt: JSON, `deflate`, base64url (`api/kod.ts`). Części po `#` przeglądarka nie wysyła na serwer. Suma kontrolna odrzuca link ucięty albo zmieniony, a rozpakowanie kończy się na 1 MB.
 - Belki z galerii mają od 890 do 1130 znaków, belka z 8 grupami prętów i 10 obciążeniami 1740, a największa, na jaką pozwala schemat, 4010. Wartości domyślnych nie pomijamy, bo po ich zmianie stary link znaczyłby co innego.
 - Otwarty link niczego nie zastępuje. Poprzednia belka trafia na listę, a ta z linku dopiero po zmianie albo po „Zapisz u siebie”.
+- Konstrukcja z prętów ma własny rodzaj, `#konstrukcja=`, więc starsza wersja programu powie, że nie zna linku, zamiast czytać go jak belkę.
 - Nowy rodzaj linku to wiersz w `Z_LINKU` w `api/zapis.ts`.
 
 ### Co wolno stronie

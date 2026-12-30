@@ -5,6 +5,7 @@ import { geometriaPrzekroju, type Obciazenie, type Projekt, type RodzajObciazeni
 import { zJednostka } from '../format.ts';
 import { kierunekObciazenia, maKierunek } from '../stan/kierunki.ts';
 import { useProjekt, zakonczGest } from '../stan/projekt.ts';
+import { jestZRamy } from '../stan/z-ramy.ts';
 import { useWidok } from '../stan/widok.ts';
 import { DodajStrop, WierszStropu } from '../strop/index.tsx';
 import { Dodaj, Dymek, KRESKA, NAKLADKA, Przycisk, Przyciski } from '../ui/index.tsx';
@@ -28,6 +29,8 @@ export default function Obciazenia() {
       <CiezarWlasny />
       <ul className={css.lista} aria-label="Obciążenia">
         {obciazenia.map((o, i) => {
+          // Siły z ramy zmienia tylko rama, więc nie ma tu czego edytować.
+          if (jestZRamy(o)) return null;
           const strop = stropObciazenia(o);
           if (!strop) return <WierszObciazenia key={o.id} o={o} nr={i} L={L} zaznaczony={o.id === zaznaczony} />;
           // Strop ma jeden wiersz, w miejscu pierwszego ze swoich obciążeń.

@@ -11,6 +11,7 @@ import { zbadaj, type Materialy } from '../stan/liczydlo.ts';
 import { CALE_DOJSCIE, utworzPokaz, type Pokaz } from '../stan/pokaz.ts';
 import { useAnaliza } from '../stan/analiza.ts';
 import { useProjekt } from '../stan/projekt.ts';
+import { doProby } from '../stan/uklad.ts';
 import { otworzGrupe, type GrupaDanych } from '../stan/widok.ts';
 import { daSieZbadac } from '../stan/zniszczenie.ts';
 import { Przycisk, Pusto, Segmenty } from '../ui/index.tsx';
@@ -33,7 +34,7 @@ interface Zbadana {
 }
 
 export default function WidokProby() {
-  const projekt = useProjekt((s) => s.projekt);
+  const projekt = doProby(useProjekt((s) => s.projekt));
   const [materialy, ustawMaterialy] = useState<Materialy>('srednie');
   const [zbadana, ustawZbadana] = useState<Zbadana | null>(null);
   const [brak, ustawBrak] = useState<PropsBraku | null>(null);

@@ -142,9 +142,7 @@ Obciążenie pręta to **to samo obciążenie co w belce** (te same pola: `x`, `
 
 ## Pręt układu w sprawdzeniach żelbetu
 
-Sprawdzenia silnika biorą siły z listy `Przypadek[]` na stacjach `model.x`. `przypadkiElementu(...)` oddaje dokładnie taką listę, tylko policzoną przez ramę. Jedyne, czego brakuje w silniku, to wejście na nią.
-
-**Potrzebna zmiana w silniku:** `analizuj(projekt, uproszczenia?, przypadki?)`. Dziś `analizuj`, `sladObliczen`, `zapasBelki` i `przygotujUzytkowanie` same wołają `przypadkiPodstawowe(model)`. Lista podana z zewnątrz musi zostać w `WynikAnalizy`, żeby ślad liczył z tych samych sił.
+Sprawdzenia silnika biorą siły z listy `Przypadek[]` na stacjach `model.x`. `przypadkiElementu(...)` oddaje dokładnie taką listę, tylko policzoną przez ramę, a `analizuj(projekt, uproszczenia, zUkladu)` ją przyjmuje. Lista zostaje w wyniku jako `zUkladu`, więc `sladObliczen`, `zapasBelki` i `ugiecieWCzasie` liczą z tych samych sił. Bez trzeciego argumentu belka liczy siły sama, tak jak dotąd.
 
 | Sprawdzenie | Rygiel ramy | Co trzeba |
 | --- | --- | --- |
@@ -258,7 +256,7 @@ rozdzialSilyKrytycznej(wynik, wyboczenie), rozdzialDrugiegoRzedu(wynik, drugiRza
 - `Uklad` ma `rodzaj: 'uklad'` i własny numer wersji. `Projekt` belki nie ma pola `rodzaj` i zostaje przy swojej wersji 1, więc stare pliki i baza są ważne bez zmian.
 - `wczytajDokument(json)` rozpoznaje jeden z dwóch dokumentów i podnosi stary układ do bieżącej wersji listą funkcji `MIGRACJE`, tak jak baza podnosi swój schemat.
 - Pole dodane później jest opcjonalne i nie zmienia wersji. Wersja rośnie tylko wtedy, gdy stare pole zmienia znaczenie.
-- **Potrzebna zmiana w serwerze:** `baza.ts` i `api.ts` parsują `zProjekt`. Mają wołać `wczytajDokument` i zapisywać oba rodzaje w tej samej tabeli. Migracja bazy nie jest potrzebna.
+- Serwer i przeglądarka zapisują oba rodzaje na jednej liście. Baza nie potrzebowała migracji.
 
 ## Obliczenia
 

@@ -1,0 +1,93 @@
+/** Co chcesz policzyć? Każda karta otwiera gotową konstrukcję, którą od razu można zmieniać, a ostatnia pustą kartkę. */
+import type { Uklad } from '@strzemie/uklady';
+import { projektStartowy } from '@strzemie/silnik';
+import { nowaBelka, nowaKonstrukcja } from '../api/zapis.ts';
+import { dokument } from '../stan/dokument.ts';
+import { useUklad } from '../stan/uklad.ts';
+import { useWidok } from '../stan/widok.ts';
+import { KIERUNKI_KAMERY, PIERWSZA, rzut } from './kamera.ts';
+import { jestKratownica, pustyUklad } from './model.ts';
+import { rozmiesc } from './rozmieszczenie.ts';
+import { odNowa } from './stan.ts';
+import { pokazCalosc } from './widok.ts';
+import { ZACZATKI, zbudujZaczatek, type IdZaczatku } from './zaczatki.ts';
+import css from './start.module.css';
+
+type Karta = 'belka' | IdZaczatku | 'nic';
+const KARTY: readonly { id: Karta; nazwa: string }[] = [
+  { id: 'belka', nazwa: 'Belka' }, ...(['rama', 'pietra', 'kratownica', 'luk', 'rama3d', 'ruszt'] as const).map((id) => ({ id, nazwa: ZACZATKI[id].nazwa })), { id: 'nic', nazwa: 'Narysuj sam' },
+];
+
+async function wybierz(id: Karta): Promise<void> {
+  if (id === 'belka') {
+    // Program zaczyna od belki, więc przy pierwszym uruchomieniu już ona na niego czeka.
+    const { tresc, zmieniony, sesja } = dokument();
+    if (sesja === 0 && !zmieniony && tresc.nazwa === projektStartowy().nazwa) useWidok.setState({ strona: 'belka' });
+    else await nowaBelka();
+    return;
+  }
+  if (id === 'nic') {
+    await nowaKonstrukcja(pustyUklad());
+    odNowa({ narzedzie: 'pret' });
+    pokazCalosc(true);
+    return;
+  }
+  await nowaKonstrukcja(zbudujZaczatek(id));
+  const { uklad } = useUklad.getState();
+  if (uklad) odNowa({ zaczatek: { id, wartosci: ZACZATKI[id].start, uklad }, widok: ZACZATKI[id].zUkosa ? 'start' : 'bok', kolory: jestKratownica(uklad) ? 'N' : 'M', kratownica: jestKratownica(uklad) });
+  pokazCalosc(true);
+}
+
+export default function Start() {
+  return (
+    <main className={css.start}>
+      <h1>Co chcesz policzyć?</h1>
+      <div className={css.karty}>
+        {KARTY.map(({ id, nazwa }) => <button key={id} type="button" className={css.karta} onClick={() => void wybierz(id)}><Obrazek id={id} /><span>{nazwa}</span></button>)}
+      </div>
+    </main>
+  );
+}
+
+const [SZER, WYS] = [160, 100];
+const obrazki = new Map<Karta, ReturnType<typeof policzObrazek>>();
+
+/** Obrazek karty powstaje z tej samej konstrukcji, którą karta otworzy. */
+function policzObrazek(u: Uklad, zUkosa: boolean) {
+  const strona = zUkosa ? KIERUNKI_KAMERY.start : KIERUNKI_KAMERY.bok;
+  const E = rzut({ ...PIERWSZA, ...strona, s: 1, srodek: { x: 0, y: 0, z: 0 }, cx: 0, cy: 0 });
+  const p = u.wezly.map(E);
+  const [x0, x1, y0, y1] = [Math.min(...p.map((q) => q[0])), Math.max(...p.map((q) => q[0])), Math.min(...p.map((q) => q[1])), Math.max(...p.map((q) => q[1]))];
+  const s = Math.min(124 / Math.max(x1 - x0, 1e-6), 58 / Math.max(y1 - y0, 1e-6), 14);
+  const k = { ...PIERWSZA, ...strona, s, srodek: { x: 0, y: 0, z: 0 }, cx: SZER / 2 - (s * (x0 + x1)) / 2, cy: 46 - (s * (y0 + y1)) / 2 };
+  const r = rozmiesc({ ...u, obciazenia: [] }, k, false);
+  return { kreski: u.prety.map((q) => { const [a, b] = [r.wezly.get(q.od)!, r.wezly.get(q.do)!]; return `M${n(a[0])} ${n(a[1])}L${n(b[0])} ${n(b[1])}`; }).join(''), podpory: zUkosa ? [] : r.podpory };
+}
+const n = (v: number): number => Math.round(v * 10) / 10;
+
+/** Belka na dwóch podporach, tak jak na pierwszym wykładzie. */
+const BELKA: Uklad = {
+  ...pustyUklad(), wezly: [
+    { id: 'A', x: 0, y: 0, z: 0, podpora: { wiezy: { x: 'zablokowany', y: 'zablokowany', z: 'zablokowany', wokolX: 'wolny', wokolY: 'wolny', wokolZ: 'wolny' } } },
+    { id: 'B', x: 6, y: 0, z: 0, podpora: { wiezy: { x: 'wolny', y: 'zablokowany', z: 'zablokowany', wokolX: 'wolny', wokolY: 'wolny', wokolZ: 'wolny' } } },
+  ], prety: [{ id: 'AB', od: 'A', do: 'B', przekroj: 'p' }], przekroje: [{ id: 'p', rodzaj: 'sztywnosc', EI: 1 }],
+};
+
+function Obrazek({ id }: { id: Karta }) {
+  if (id === 'nic') {
+    return (
+      <svg viewBox={`0 0 ${SZER} ${WYS}`} aria-hidden>
+        <path className={css.kreska} d="M30 78 66 30" /><path className={css.duch} d="M66 30 124 46" />
+        {[[30, 78], [66, 30], [124, 46]].map(([x, y]) => <circle key={x} className={css.wezel} cx={x} cy={y} r={4} />)}
+      </svg>
+    );
+  }
+  let o = obrazki.get(id);
+  if (!o) obrazki.set(id, (o = id === 'belka' ? policzObrazek(BELKA, false) : policzObrazek(zbudujZaczatek(id), ZACZATKI[id].zUkosa ?? false)));
+  return (
+    <svg viewBox={`0 0 ${SZER} ${WYS}`} aria-hidden>
+      <path className={css.kreska} d={o.kreski} />
+      {o.podpory.map((p) => <g key={p.wezel} className={css.podpora} transform={p.transform.replace('scale(1.35)', 'scale(0.8)')}><path d={p.znak.podloze + p.znak.kreski} /><path className={css.bryly} d={p.znak.bryly} /></g>)}
+    </svg>
+  );
+}

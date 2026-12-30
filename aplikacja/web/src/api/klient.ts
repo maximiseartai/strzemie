@@ -1,6 +1,8 @@
 /** Belki w bazie na dysku, przez serwer z `npm start`, i belki w plikach. Każda odpowiedź to zwykła wartość, brak serwera też, więc nic tu nie rzuca wyjątku. */
 import { zProjekt, type Projekt } from '@strzemie/silnik';
-import { config } from 'zod';
+import { wczytajDokument } from '@strzemie/uklady';
+import { config, ZodError } from 'zod';
+import type { Tresc } from '../stan/dokument.ts';
 
 // Polityka treści strony zabrania tworzenia kodu z tekstu, a zod bez tego sprawdza, czy wolno, i zostawia błąd w konsoli.
 config({ jitless: true });
@@ -14,7 +16,8 @@ export interface WpisListy {
 }
 
 export interface ZapisanyProjekt extends WpisListy {
-  projekt: Projekt;
+  /** Belka albo konstrukcja z prętów. */
+  projekt: Tresc;
 }
 
 /** Dlaczego nie ma dokąd zapisać: serwer nie odpowiada, przeglądarka nie daje pamięci albo skończyło się w niej miejsce. */
@@ -32,9 +35,9 @@ export interface Magazyn {
   /** Od ostatnio zmienionej. */
   lista(): Promise<Odpowiedz<WpisListy[]>>;
   odczytaj(id: string): Promise<Odpowiedz<ZapisanyProjekt>>;
-  dodaj(projekt: Projekt): Promise<Odpowiedz<WpisListy>>;
+  dodaj(projekt: Tresc): Promise<Odpowiedz<WpisListy>>;
   /** Zapisuje tylko wtedy, gdy nikt nie zmienił belki od `rewizja`. Inaczej oddaje nowszą wersję. */
-  zapisz(id: string, rewizja: number, projekt: Projekt): Promise<Odpowiedz<WpisListy>>;
+  zapisz(id: string, rewizja: number, projekt: Tresc): Promise<Odpowiedz<WpisListy>>;
   usun(id: string): Promise<Odpowiedz<undefined>>;
   przywroc(id: string): Promise<Odpowiedz<undefined>>;
 }
@@ -88,6 +91,31 @@ export function sprawdzProjekt(surowe: unknown): Sprawdzony {
   const pola = [...new Set(wynik.error.issues.map((i) => i.path.join('.')).filter(Boolean))];
   if (pola.length === 0) return { ok: false, powod: 'To nie jest projekt Strzemienia.' };
   return { ok: false, powod: `Brakujące lub błędne pola: ${pola.slice(0, 3).join(', ')}${pola.length > 3 ? ` i ${pola.length - 3} więcej` : ''}.` };
+}
+
+type SprawdzonaTresc = { ok: true; tresc: Tresc } | { ok: false; powod: string };
+
+/** Belka albo konstrukcja. Rozpoznaje je pole `rodzaj`, którego belka nigdy nie miała. */
+export function sprawdzTresc(surowe: unknown): SprawdzonaTresc {
+  if (typeof surowe !== 'object' || surowe === null || !('rodzaj' in surowe)) {
+    const belka = sprawdzProjekt(surowe);
+    return belka.ok ? { ok: true, tresc: belka.projekt } : belka;
+  }
+  try {
+    const d = wczytajDokument(surowe);
+    return { ok: true, tresc: d.rodzaj === 'uklad' ? d.uklad : d.projekt };
+  } catch (e) {
+    if (e instanceof ZodError) return { ok: false, powod: e.issues.find((i) => i.code === 'custom')?.message ?? 'To nie jest konstrukcja ze Strzemienia.' };
+    return { ok: false, powod: e instanceof Error ? e.message : 'To nie jest konstrukcja ze Strzemienia.' };
+  }
+}
+
+export function trescZTekstu(tekst: string): SprawdzonaTresc {
+  try {
+    return sprawdzTresc(JSON.parse(tekst));
+  } catch {
+    return { ok: false, powod: 'To nie jest plik JSON.' };
+  }
 }
 
 /** Nazwa pliku bez znaków, których nie przyjmie Windows. */

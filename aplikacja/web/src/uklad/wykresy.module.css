@@ -1,0 +1,68 @@
+.wykresy {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  grid-template-rows: minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--o-3);
+  height: 100%;
+  padding: var(--o-3) var(--brzeg);
+}
+/* Moment dostaje większą część okna, a siły stoją obok niego jedna pod drugą. */
+.wykresy > :first-child {
+  grid-row: 1 / -1;
+}
+.wykresy[data-ile='1'] > :first-child {
+  grid-column: 1 / -1;
+}
+.wykres {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  min-height: 0;
+  margin: 0;
+}
+.wykres figcaption {
+  font-weight: 600;
+}
+.pole {
+  position: relative;
+  min-height: 0;
+}
+.pret {
+  stroke: var(--tekst);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+}
+.podpora {
+  fill: none;
+  stroke: var(--tekst-2);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.podloze {
+  stroke-width: 0.75;
+}
+.bryly {
+  fill: var(--tlo);
+}
+
+/* Obok paska zostaje wąska kolumna, więc wykresy stoją jeden pod drugim i każdy ma całą jej szerokość. */
+@media (max-width: 68.74em) {
+  .wykresy {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 3fr) minmax(0, 2fr) minmax(0, 2fr);
+  }
+  .wykresy > :first-child {
+    grid-row: auto;
+  }
+  .wykresy[data-ile='1'] {
+    grid-template-rows: minmax(0, 1fr);
+  }
+}
+@media (max-width: 47.99em) {
+  .wykresy,
+  .wykresy[data-ile='1'] {
+    grid-auto-rows: 18rem;
+    grid-template-rows: none;
+    height: auto;
+  }
+}

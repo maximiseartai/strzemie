@@ -10,7 +10,7 @@ import { CZESCI_BELKI } from '../dane/opisy.ts';
 import Porownanie from '../porownanie/index.tsx';
 import { CECHA_POZARU } from '../pozar/slowa.ts';
 import { useUpuszczonyPlik } from '../roznica/upusc.ts';
-import { useProjekt } from '../stan/projekt.ts';
+import { jestUkladem, useDokument, useNaEkranieUklad } from '../stan/dokument.ts';
 import { useWidok } from '../stan/widok.ts';
 import { DostawcaDymkow, KRESKA } from '../ui/index.tsx';
 import { Granica } from './Granica.tsx';
@@ -20,7 +20,8 @@ import { ZPaskami } from './Paski.tsx';
 import { useSkroty } from './skroty.ts';
 import { Szkic } from './Szkic.tsx';
 import { usePaski, useUklad, useZasloniete } from './uklad.ts';
-import { STRONY, WIDOKI } from './widoki.ts';
+import { CZESCI_KONSTRUKCJI } from '../uklad/opisy.ts';
+import { EkranKonstrukcji, EkranStartowy, STRONY, WIDOKI } from './widoki.ts';
 import css from './uklad.module.css';
 
 const Scena = lazy(() => import('../scena/index.tsx'));
@@ -28,14 +29,15 @@ const Notka = lazy(() => import('../notka/index.tsx'));
 
 uruchomZapis();
 
-const CECHY = [...CZESCI_BELKI, CECHA_POZARU];
+const CECHY = { belki: [...CZESCI_BELKI, CECHA_POZARU], konstrukcji: CZESCI_KONSTRUKCJI };
 
 export default function Powloka() {
   const strona = useWidok((s) => s.strona);
-  const nazwa = useProjekt((s) => s.projekt.nazwa);
+  const nazwa = useDokument((d) => d.tresc.nazwa);
+  const konstrukcja = useNaEkranieUklad();
   const [notka, ustawNotke] = useState(false);
   const telefon = useUklad() === 'telefon';
-  const Dodatkowa = STRONY.find((s) => s.id === strona)?.Widok;
+  const Dodatkowa = strona === 'nowa' ? EkranStartowy : (STRONY.find((s) => s.id === strona)?.Widok ?? (konstrukcja ? EkranKonstrukcji : undefined));
   const krawedz = usePaski((s) => s.wReku);
   useSkroty();
   useUpuszczonyPlik();
@@ -46,7 +48,7 @@ export default function Powloka() {
       <div className={css.aplikacja} data-krawedz={krawedz ?? undefined}>
         <Naglowek onNotka={() => ustawNotke(true)} />
         {Dodatkowa ? <Granica><Suspense fallback={<Wczytywanie />}><Dodatkowa /></Suspense></Granica> : <Belka />}
-        {telefon ? <Zakladki /> : null}
+        {telefon && strona !== 'nowa' ? <Zakladki /> : null}
       </div>
       {notka ? <Granica><Suspense fallback={null}><Notka onZamknij={() => ustawNotke(false)} /></Suspense></Granica> : null}
       <Projekty />
@@ -66,9 +68,10 @@ function Belka() {
     return s.widok === '3d' || s.otwarte !== null;
   });
   const grupaNaTelefonie = useWidok((s) => telefon && s.otwarte !== null);
+  const zRamy = useDokument((d) => jestUkladem(d.tresc));
   const Widok = WIDOKI.find((w) => w.id === widok)?.Widok;
   return (
-    <ZPaskami srodek={Widok ? 'dokument' : 'bryla'} kolumna={<Granica><Odpowiedz />{daneWidoczne && !grupaNaTelefonie ? <ZnajdzBelke /> : null}{daneWidoczne ? <Dane /> : null}</Granica>}>
+    <ZPaskami srodek={Widok ? 'dokument' : 'bryla'} kolumna={<Granica><Odpowiedz />{daneWidoczne && !grupaNaTelefonie && !zRamy ? <ZnajdzBelke /> : null}{daneWidoczne ? <Dane /> : null}</Granica>}>
       <Granica><Suspense fallback={<Wczytywanie />}>{Widok ? <div className={css.widok}><Widok /></div> : <Bryla />}</Suspense></Granica>
     </ZPaskami>
   );

@@ -19,7 +19,7 @@ import { naprezeniaStyczne } from './sgu/naprezenia-styczne.ts';
 import { krzywiznaTemperatury, krzywiznaTemperaturyWBok, polaStanu, popekaneUkosnie, prawoStanu } from './sgu/pola.ts';
 import { stanPrzekroju } from './sgu/stan-przekroju.ts';
 import { stanPrzekrojuUkosnie } from './sgu/stan-ukosny.ts';
-import { silyBoczneNaStrop, przypadkiPodstawowe, przypadkiRownowagi, type Przypadek } from './statyka/belka.ts';
+import { silyBelki, silyBoczneNaStrop, przypadkiRownowagi, type Przypadek } from './statyka/belka.ts';
 import { obwiedniaReakcji, obwiedniaRownowagi, wspolczynnikiStanu, wyszukiwarka, zlozStan } from './statyka/kombinacje.ts';
 import type { BladStatyki } from './statyka/uklad.ts';
 import { uwagiUnoszenia } from './statyka/unoszenie.ts';
@@ -30,9 +30,13 @@ type Policzona = Extract<WynikAnalizy, { ok: true }>;
 
 const NOSNOSCI: readonly RodzajNosnosci[] = ['zginanie', 'scinanie', 'skrecanie', 'scinanieISkrecanie'];
 
-export function analizuj(projekt: Projekt, uproszczenia?: Uproszczenia): WynikAnalizy {
+/**
+ * @param zUkladu siły belki, która jest prętem większej konstrukcji, na stacjach `zbudujModel(projekt, uproszczenia).x`. Policzyła je rama, więc
+ * podpory z projektu mówią tylko, gdzie belka się opiera. Brak = belka liczy je sama.
+ */
+export function analizuj(projekt: Projekt, uproszczenia?: Uproszczenia, zUkladu?: readonly Przypadek[]): WynikAnalizy {
   const model = zbudujModel(projekt, uproszczenia);
-  const statyka = przypadkiPodstawowe(model);
+  const statyka = silyBelki(model, zUkladu);
   if (!statyka.ok) {
     const { blad } = statyka;
     return { ok: false, uwagi: [{ poziom: 'blad', pole: polePodpory(projekt, blad), tresc: blad.opis }], mechanizm: blad.rodzaj === 'mechanizm' ? blad : null };
@@ -46,7 +50,7 @@ export function analizuj(projekt: Projekt, uproszczenia?: Uproszczenia): WynikAn
   const sgu = sprawdzeniaSgu(uzytkowanie);
   const obwiednieReakcji = {
     sgn: obwiedniaReakcji(model, przypadki, 'sgn'),
-    rownowaga: obwiedniaRownowagi(model, przypadkiRownowagi(model, przypadki)),
+    rownowaga: obwiedniaRownowagi(model, zUkladu ? przypadki : przypadkiRownowagi(model, przypadki)),
     charakterystyczna: obwiedniaReakcji(model, przypadki, 'charakterystyczna'),
     quasiStala: obwiedniaReakcji(model, przypadki, 'quasiStala'),
   };
@@ -57,6 +61,7 @@ export function analizuj(projekt: Projekt, uproszczenia?: Uproszczenia): WynikAn
   return {
     ok: true,
     model,
+    ...(zUkladu && { zUkladu }),
     analiza: {
       x: model.x,
       sgn,
@@ -109,12 +114,12 @@ export function przekrojW({ model: belka, analiza }: Policzona, stan: IdStanu, x
 }
 
 /** Kroki obliczeń jednego sprawdzenia, w miejscu miarodajnym. */
-export function sladObliczen({ model, analiza }: Policzona, idSprawdzenia: string): Krok[] {
+export function sladObliczen({ model, analiza, zUkladu }: Policzona, idSprawdzenia: string): Krok[] {
   const sprawdzenie = analiza.sprawdzenia.find((s) => s.id === idSprawdzenia);
   if (!sprawdzenie) return [];
   const nosnosci = sprawdzenie.grupa !== 'uzytkowalnosc' && !czyGraniczny(idSprawdzenia) && !czyPozar(idSprawdzenia);
   // Bez obciążenia wyjątkowego obwiednia i nośności w wyniku są już tymi, z których powstało sprawdzenie.
-  const statyka = przypadkiPodstawowe(model);
+  const statyka = silyBelki(model, zUkladu);
   if (!statyka.ok) return [];
   const przypadki = statyka.wartosc;
   if (nosnosci && !analiza.sytuacjaSgn) return sladSprawdzenia(model, analiza.sgn, idSprawdzenia as IdSprawdzeniaSgn, przypadki);

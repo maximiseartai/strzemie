@@ -2,13 +2,21 @@
 import { Hono, type Context } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
 import { z } from 'zod';
-import { zProjekt } from '@strzemie/silnik';
-import type { Magazyn } from './baza.ts';
+import { wczytajTresc, type Magazyn } from './baza.ts';
 import { blad, BladDanych, cialo } from './granica.ts';
 import { trasyZestawow } from './zestawy.ts';
 
-const zZapis = z.object({ rewizja: z.number().int().positive(), projekt: zProjekt });
-const zNowy = z.object({ projekt: zProjekt });
+const zTresc = z.unknown().transform((v, ctx) => {
+  try {
+    return wczytajTresc(v);
+  } catch (e) {
+    const bledy = e instanceof z.ZodError ? e.issues.map((i) => ({ path: i.path, message: i.message })) : [{ path: [], message: e instanceof Error ? e.message : 'Nieznany błąd.' }];
+    for (const b of bledy) ctx.addIssue({ code: 'custom', ...b });
+    return z.NEVER;
+  }
+});
+const zZapis = z.object({ rewizja: z.number().int().positive(), projekt: zTresc });
+const zNowy = z.object({ projekt: zTresc });
 
 const LOKALNE_HOSTY = new Set(['localhost', '127.0.0.1', '[::1]']);
 

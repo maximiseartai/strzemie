@@ -1,0 +1,115 @@
+/** Skróty rysunku. Litery grup danych zostają jak w belce, a cofanie i paski obsługuje powłoka. */
+import { useEffect } from 'react';
+import { useUklad, zmienUklad } from '../stan/uklad.ts';
+import type { IdWidoku } from '../scena/kadr.ts';
+import { useKamera, zUkosa } from './kamera.ts';
+import { nastepnyTyp, usun, zespol, type Os } from './model.ts';
+import { ustawPodpore } from './podpory.ts';
+import { pretPod, traf } from './przyciaganie.ts';
+import { otworzPretJakBelke } from './otworz.ts';
+import { odlozPioro, rysowanie, ustaw, zaznacz, type Narzedzie } from './stan.ts';
+import { patrz } from './widok.ts';
+import { otworzDlugosc, otworzWartosc } from './wpisy.ts';
+
+export const KLAWISZ: Partial<Record<Narzedzie, string>> = { pret: 'R', podpora: 'U', przegub: 'G', sila: 'S', rozlozone: 'Q' };
+const NARZEDZIE = Object.fromEntries(Object.entries(KLAWISZ).map(([n, k]) => [k.toLowerCase(), n as Narzedzie]));
+const KIERUNEK: Partial<Record<string, IdWidoku>> = { Digit0: 'start', Digit1: 'bok', Digit2: 'przod', Digit3: 'gora' };
+const BLOKADA: Partial<Record<string, Os>> = { ArrowRight: 'x', ArrowLeft: 'x', ArrowUp: 'y', ArrowDown: 'z' };
+const GRUPA = { k: 'ksztalt', p: 'prety', o: 'obciazenia' } as const;
+
+export function wybierzNarzedzie(narzedzie: Narzedzie | null): void {
+  odlozPioro();
+  ustaw({ narzedzie, zaznaczone: null, wpis: null });
+}
+
+export function usunZaznaczone(): void {
+  const { zaznaczone } = rysowanie();
+  if (!zaznaczone) return;
+  if (zaznaczone.co === 'lacznik') zmienUklad((u) => zespol(u, zaznaczone.ids[0]));
+  else if (zaznaczone.co !== 'skrzyzowanie') zmienUklad((u) => usun(u, new Set<string>(zaznaczone.ids)));
+  zaznacz(null);
+}
+export const usunPodpory = (ids: readonly string[]): void => zmienUklad((u) => ustawPodpore(u, new Set(ids), null));
+
+/** Esc cofa po jednym poziomie: ciąg prętów, zaznaczenie, narzędzie. */
+function zamknij(): boolean {
+  const { od, zaznaczone, narzedzie, otwarte, ostatni } = rysowanie();
+  if (od) odlozPioro();
+  else if (narzedzie === 'pret' && ostatni?.samZamkniety) ustaw({ ostatni: { ...ostatni, samZamkniety: false } });
+  else if (zaznaczone) zaznacz(null);
+  else if (narzedzie) ustaw({ narzedzie: null, blokada: null });
+  else if (otwarte) ustaw({ otwarte: null });
+  else return false;
+  return true;
+}
+
+/** W polu z liczbą klawisze należą do niej. Zaznacznik żadnych liter nie przyjmuje. */
+const wPolu = (cel: EventTarget | null): boolean => cel instanceof Element && cel.closest('input:not([type="checkbox"], [type="radio"]), textarea, select, [role="combobox"], [role="listbox"], [role="menu"], [role="dialog"]') !== null;
+
+function klawisz(e: KeyboardEvent): void {
+  const { uklad, pret } = useUklad.getState();
+  if (!uklad || pret || wPolu(e.target) || e.defaultPrevented) return;
+  const zrobione = () => { e.preventDefault(); e.stopPropagation(); };
+  const litera = e.key.toLowerCase();
+  if (e.key === 'Escape') return zamknij() ? zrobione() : undefined;
+  if ((e.metaKey || e.ctrlKey) && litera === 'a') {
+    zaznacz({ co: 'wezly', ids: uklad.wezly.map((w) => w.id) });
+    return zrobione();
+  }
+  if (e.metaKey || e.ctrlKey || e.altKey) return;
+  const s = rysowanie();
+  if (e.key === 'Delete' || e.key === 'Backspace') {
+    usunZaznaczone();
+    return zrobione();
+  }
+  // Na przycisku Enter i spacja należą do niego.
+  if (e.key === 'Enter' && s.zaznaczone?.co === 'prety' && s.zaznaczone.ids.length === 1 && !(e.target instanceof HTMLButtonElement)) {
+    otworzPretJakBelke(s.zaznaczone.ids[0]!);
+    return zrobione();
+  }
+  // Zaraz po postawieniu siły albo pręta wystarczy wpisać liczbę. Dopiero gdy nie ma czego poprawiać, cyfra obraca widok.
+  if (/^[0-9,-]$/.test(e.key)) {
+    if (s.zaznaczone?.co === 'obciazenie') {
+      otworzWartosc(s.zaznaczone.ids[0], e.key);
+      return zrobione();
+    }
+    if (otworzDlugosc(e.key)) return zrobione();
+  }
+  const kierunek = e.shiftKey ? undefined : KIERUNEK[e.code];
+  if (kierunek) {
+    patrz(kierunek);
+    return zrobione();
+  }
+  const os = BLOKADA[e.key];
+  if (os && s.od) {
+    const blokada = s.blokada === os ? null : os;
+    ustaw({ blokada, cel: s.kursor ? traf(uklad, useKamera.getState(), s.kursor, { dotyk: false, od: s.od, blokada, plaszczyzna: s.plaszczyzna, poziom: s.poziom }) : s.cel });
+    return zrobione();
+  }
+  if (litera === 't') {
+    const id = s.zaznaczone?.co === 'prety' ? s.zaznaczone.ids[0] : s.kursor ? pretPod(uklad, useKamera.getState(), s.kursor, 14)?.id : undefined;
+    if (id !== undefined) zmienUklad((u) => nastepnyTyp(u, id));
+    return zrobione();
+  }
+  if (litera === 'n' && zUkosa(useKamera.getState())) {
+    ustaw({ plaszczyzna: s.plaszczyzna === null ? 'y' : s.plaszczyzna === 'y' ? 'z' : s.plaszczyzna === 'z' ? 'x' : null });
+    return zrobione();
+  }
+  const narzedzie = NARZEDZIE[litera];
+  if (narzedzie) {
+    wybierzNarzedzie(narzedzie);
+    return zrobione();
+  }
+  if (litera in GRUPA) {
+    const grupa = GRUPA[litera as keyof typeof GRUPA];
+    ustaw({ otwarte: s.otwarte === grupa ? null : grupa });
+    zrobione();
+  }
+}
+
+export function useKlawisze(): void {
+  useEffect(() => {
+    window.addEventListener('keydown', klawisz, { capture: true });
+    return () => window.removeEventListener('keydown', klawisz, { capture: true });
+  }, []);
+}

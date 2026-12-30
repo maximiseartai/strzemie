@@ -1,7 +1,11 @@
 /** Dane belki: pięć wierszy z bieżącą wartością. Otwarta jest najwyżej jedna grupa. */
 import type { ComponentType, KeyboardEvent } from 'react';
+import type { Projekt } from '@strzemie/silnik';
+import { zJednostka } from '../format.ts';
 import { cofnij, useProjekt } from '../stan/projekt.ts';
+import { useUklad, zamknijPret } from '../stan/uklad.ts';
 import { otworz, useWidok, type GrupaDanych } from '../stan/widok.ts';
+import { jestZRamy } from '../stan/z-ramy.ts';
 import { pilnujStropow } from '../strop/edycja.ts';
 import Belka from './Belka.tsx';
 import Materialy from './Materialy.tsx';
@@ -12,6 +16,8 @@ import Zbrojenie from './Zbrojenie.tsx';
 import { dalej, KOLEJNOSC, useKlawiszeGrup } from './klawiatura.ts';
 import { NAZWA_GRUPY, STRESZCZENIE } from './opisy.ts';
 import { DostawcaUwag, Grupa, Uwagi } from './pola.tsx';
+import { Przycisk, Przyciski } from '../ui/index.tsx';
+import { ZnakKonstrukcji } from '../ui/znaki.tsx';
 import css from './dane.module.css';
 
 const TRESC: Record<GrupaDanych, ComponentType> = { belka: Belka, przekroj: Przekroj, materialy: Materialy, zbrojenie: Zbrojenie, obciazenia: Obciazenia };
@@ -33,11 +39,27 @@ export default function Dane() {
 }
 
 function GrupaZeStreszczeniem({ id, Tresc, otwarta }: { id: GrupaDanych; Tresc: ComponentType; otwarta: boolean }) {
-  const streszczenie = useProjekt((s) => STRESZCZENIE[id](s.projekt));
+  const zRamy = useUklad((s) => s.pret !== null);
+  const streszczenie = useProjekt((s) => (zRamy ? Z_RAMY[id] : undefined)?.(s.projekt) ?? STRESZCZENIE[id](s.projekt));
   return (
     <Grupa id={id} nazwa={NAZWA_GRUPY[id]} streszczenie={streszczenie} otwarta={otwarta} onZmiana={(o) => otworz(o ? id : null)}>
-      <Tresc />
+      {zRamy && id === 'belka' ? <Rozmiar /> : <Tresc />}
     </Grupa>
+  );
+}
+
+/** Długość i podpory pręta należą do rysunku konstrukcji, a jego obciążenia tylko częściowo. */
+const Z_RAMY: Partial<Record<GrupaDanych, (p: Projekt) => string>> = {
+  belka: (p) => `${zJednostka(p.belka.dlugosc, 'polozenie')}, z ramy`,
+  obciazenia: ({ obciazenia }) => { const swoje = obciazenia.filter((o) => !jestZRamy(o)).length; return swoje > 0 ? `${swoje} i siły z ramy` : 'siły z ramy'; },
+};
+
+function Rozmiar() {
+  return (
+    <>
+      <p>Długość i podpory tego pręta wynikają z rysunku konstrukcji.</p>
+      <Przyciski><Przycisk znak={ZnakKonstrukcji} onClick={zamknijPret}>Zmień na rysunku</Przycisk></Przyciski>
+    </>
   );
 }
 

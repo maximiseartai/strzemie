@@ -3,6 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { nowyProjekt } from '@strzemie/silnik';
+import { zbudujGotowy } from '@strzemie/uklady';
 import { utworzApi } from '../src/api.ts';
 import { otworzMagazyn, type Magazyn } from '../src/baza.ts';
 
@@ -43,6 +44,16 @@ describe('zapis projektów', () => {
     const druga = await wyslij('PUT', `/projekty/${id}`, { rewizja: 1, projekt: { ...nowyProjekt(), nazwa: 'Okno 2' } });
     expect(druga.status).toBe(409);
     expect(await druga.json()).toMatchObject({ aktualny: { rewizja: 2, nazwa: 'Okno 1' } });
+  });
+
+  it('przyjmuje konstrukcję z prętów obok belek i oddaje ją taką samą', async () => {
+    await dodaj();
+    const rama = zbudujGotowy('ramaPortalowa');
+    const { id } = (await (await wyslij('POST', '/projekty', { projekt: rama })).json()) as { id: string };
+    expect(await (await wyslij('GET', `/projekty/${id}`)).json()).toMatchObject({ rewizja: 1, nazwa: rama.nazwa, projekt: rama });
+    expect(await (await wyslij('GET', '/projekty')).json()).toHaveLength(2);
+    const urwana = { ...rama, prety: rama.prety.map((p, i) => (i === 0 ? { ...p, do: 'nie ma takiego' } : p)) };
+    expect((await wyslij('PUT', `/projekty/${id}`, { rewizja: 1, projekt: urwana })).status).toBe(400);
   });
 
   it('usuwa z listy i pozwala cofnąć usunięcie', async () => {

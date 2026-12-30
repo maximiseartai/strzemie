@@ -7,7 +7,7 @@
 import { DOMYSLNE } from '../domyslne.ts';
 import type { Model } from '../model.ts';
 import { pl } from '../sgn/wspolne.ts';
-import { przypadkiPodstawowe } from '../statyka/belka.ts';
+import { silyBelki } from '../statyka/belka.ts';
 import type { PolaStanu, Tablica, WynikAnalizy } from '../wyniki.ts';
 import { najgorszeUgiecia } from './index.ts';
 import { BETA } from './krzywizna.ts';
@@ -75,8 +75,8 @@ export interface OpcjeCzasu {
 }
 
 /** Liczone na żądanie, bo to kilkadziesiąt razy ugięcie. null = belki nie da się policzyć. */
-export function ugiecieWCzasie({ model }: Pick<Extract<WynikAnalizy, { ok: true }>, 'model'>, opcje: OpcjeCzasu = {}): UgiecieWCzasie | null {
-  const statyka = przypadkiPodstawowe(model);
+export function ugiecieWCzasie({ model, zUkladu }: Pick<Extract<WynikAnalizy, { ok: true }>, 'model' | 'zUkladu'>, opcje: OpcjeCzasu = {}): UgiecieWCzasie | null {
+  const statyka = silyBelki(model, zUkladu);
   if (!statyka.ok) return null;
   const przypadki = statyka.wartosc;
   const czasy = [...(opcje.czasy ?? CZASY)];
