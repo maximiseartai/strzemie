@@ -1,8 +1,8 @@
 /**
  * Test końcowy na belkach, których nikt nie użył do pracy nad modelem. Plan: research/21-dokladnosc-przewidywania.md, rozdział 8.
  *
- *   npx tsx weryfikacja/laboratorium/koncowy.ts <zbiór odłożony> --zapisz przed.json     modelem sprzed zmian
- *   npx tsx weryfikacja/laboratorium/koncowy.ts <zbiór odłożony> --przed przed.json      modelem dzisiejszym, z porównaniem
+ *   npx tsx weryfikacja/laboratorium/koncowy.ts research/dane/zbior-odlozony.json --zapisz przed.json     modelem sprzed zmian
+ *   npx tsx weryfikacja/laboratorium/koncowy.ts research/dane/zbior-odlozony.json --przed przed.json      modelem dzisiejszym, z porównaniem
  */
 import { createHash } from 'node:crypto';
 import { readFileSync, writeFileSync } from 'node:fs';

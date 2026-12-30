@@ -7,6 +7,8 @@ Dane: [poprawki](dane/poprawki-badan.json), [powtórzone badania](dane/powtorzon
 
 ## 1. Wynik w skrócie
 
+> **Po pierwszej rundzie pracy nad modelem (30.12.2026).** Tabela niżej to stan sprzed zmian. Dziś: zginanie 8,6%, ścinanie bez strzemion 10,8%, ze strzemionami 9,9%, skręcanie pełne 12,1%, skrzynki 10,6%, M+V+T 15,4%. Zginanie spadło przez poprawki danych, a nie modelu. Test na nowych belkach: [rozdział 8](#8-test-końcowy). Cel 5% przy zginaniu nie jest realny na tych danych: [21a](21a-dane-zginania.md).
+
 | Rodzaj zniszczenia | Belek | Błąd dziś | Granica: doskonały model | Cel | W 5% dziś | W 5% doskonały model |
 |---|---:|---:|---:|---:|---:|---:|
 | Zginanie | 130 | 9,4% | 2,6% (1,3 do 4,0) | 5,0% | 36% | 85% |
@@ -165,3 +167,17 @@ Skrót: `92759799a882bc03200cc0516127956677581c98ab56be167487920308f8cf36` (od 3
 4. Belki skręcane to jedna seria, więc podajemy wynik bez werdyktu.
 5. Wszystkie te belki są krótkie, a/d od 1 do 2,5. O długich belkach test nic nie mówi. Nowych belek zginanych nie ma.
 6. Wynik zapisujemy, jaki by nie był. Po teście nie zmieniamy modelu pod te belki.
+
+**Wynik, 30.12.2026, policzony raz:**
+
+| Belki, których nikt nie użył | Belek | Laboratoriów | Przed | Po | Zmiana, przedział 95% | Werdykt |
+|---|---:|---:|---:|---:|---|---|
+| Krótkie bez strzemion | 98 | 14 | 50,9% | **19,0%** | −31,9 (−38,0 do −25,0) | lepiej |
+| Krótkie ze strzemionami | 82 | 11 | 13,6% | 12,4% | −1,3 (−4,2 do +0,8) | bez różnicy |
+| Skręcane, przekrój pełny | 9 | 1 | 12,2% | 10,6% | −1,7, jedna seria | bez werdyktu |
+
+- **Warunek sukcesu spełniony w połowie.** Bez strzemion poprawa jest duża i pewna. Ze strzemionami jej nie udowodniliśmy.
+- **Na belkach, które widzieliśmy przy pracy, wyniki były lepsze:** 14,9 i 9,8% zamiast 19,0 i 12,4%. Tyle kosztuje wybieranie wzorów na tych samych belkach i dlatego podajemy liczby z tego testu.
+- **Krótkie belki ze strzemionami model teraz raczej przecenia:** przesunięcie wynosi +7,4%, a przed zmianą −2,7%. Obliczeń według normy to nie dotyczy.
+- **O długich belkach test nic nie mówi.** Tam poprawa z 11,5 do 10,8% i z 10,4 do 9,9% pochodzi z belek, na których model wybierano.
+- Zbiór jest już odsłonięty i leży w [zbior-odlozony.json](dane/zbior-odlozony.json), więc test da się powtórzyć. Do następnej rundy potrzebne są nowe belki.
