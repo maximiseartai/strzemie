@@ -78,3 +78,4 @@ export { odLewejNaPrzekroju, rysunekDxf } from './wykaz/rysunek.ts';
 export * from './roznica/index.ts';
 export * from './import/index.ts';
 export * from './slup/index.ts';
+export * from './plyta/index.ts';

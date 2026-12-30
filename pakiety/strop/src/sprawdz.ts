@@ -1,0 +1,180 @@
+/**
+ * Sprawdzenia elementów i ich stan. Siły całego stropu liczą się przy każdym ruchu, a sprawdzenia trwają kilkadziesiąt razy dłużej, więc
+ * powtarza się je tylko tam, gdzie zmienił się dokument elementu albo siła, którą dostaje.
+ */
+import { analizuj, analizujPlyte, type Obciazenie, type Projekt, type Sprawdzenie, type WynikAnalizy, type WynikPlyty } from '@strzemie/silnik';
+import { policzSily, skrajneStyku, type Sily, type SilySztuki } from './sily.ts';
+import { zawyzenie, zestawySil, type Zawyzenie, type ZestawSil } from './slup.ts';
+import { ileSztuk, nazwaElementu, type Element, type Teczka } from './schemat.ts';
+
+const ZE_STYKU = 'styk-';
+/** Czy to obciążenie przyszło z innego elementu. Na ekranie jest do oglądania, a nie do zmiany. */
+export const czyZeStyku = ({ id }: Pick<Obciazenie, 'id'>): boolean => id.startsWith(ZE_STYKU);
+
+/**
+ * Projekt belki razem z siłami, które dostaje jedna jej sztuka. Tak belka otwiera się na ekranie i taka idzie do sprawdzeń.
+ * Stałe i każda kategoria zmiennych są osobnymi obciążeniami, a przęsła i współczynniki dobiera silnik.
+ *
+ * Przy składaniu `uklad` belka dostaje też najmniejszą wartość, gdy ta ją unosi. Obie są skrajne z osobna, więc wynik jest po bezpiecznej stronie.
+ */
+export function projektZSilami(teczka: Teczka, sily: SilySztuki): Projekt | null {
+  if (sily.sztuka.element.rodzaj !== 'belka') return null;
+  const { skladanie } = teczka.ustawienia;
+  const podstawa = sily.dokument as Projekt;
+  const L = podstawa.belka.dlugosc;
+  const zeStykow = sily.dostaje.flatMap(({ polaczenie, sila }): Obciazenie[] => {
+    const skad = nazwaElementu(teczka.elementy.find((e) => e.id === polaczenie.z.element)!).slice(0, 50);
+    const obciazenie = (co: string, opis: string, dzialanie: Obciazenie['dzialanie'], v: number): Obciazenie => {
+      const wspolne = { id: `${ZE_STYKU}${polaczenie.id}-${co}`, nazwa: `${skad}, ${opis}`, dzialanie, mimosrod: 0 };
+      return polaczenie.do.x === undefined ? { ...wspolne, rodzaj: 'liniowe', x1: 0, x2: L, q1: v, q2: v } : { ...wspolne, rodzaj: 'sila', x: polaczenie.do.x, P: v };
+    };
+    const { stale, zmienne } = skrajneStyku(sila[skladanie]);
+    return [
+      obciazenie('G', 'stałe', 'G', stale),
+      ...zmienne.flatMap(({ dzialanie, max, min }) => [
+        ...(max > 0 ? [obciazenie(dzialanie, 'zmienne', dzialanie, max)] : []),
+        ...(skladanie === 'uklad' && min < -1e-9 ? [obciazenie(`${dzialanie}-min`, 'zmienne, unosi', dzialanie, min)] : []),
+      ]),
+    ];
+  });
+  return { ...podstawa, obciazenia: [...podstawa.obciazenia, ...zeStykow] };
+}
+
+/** Jedna wersja sił elementu. Sztuki, które dostają to samo, liczą się raz. */
+export interface WynikSztuk {
+  nry: number[];
+  wytezenie: number;
+  /** Najgorsze sprawdzenie. null = nie ma żadnego, które dotyczy tego elementu. */
+  decyduje: Sprawdzenie | null;
+}
+
+export type WynikElementu = {
+  /** Z czego powstał wynik. Po tym poznajemy, czy jest jeszcze ważny. */
+  wejscie: Wejscie;
+  /** Która z wersji jest najgorsza. */
+  miarodajny: number;
+} & (
+  | { rodzaj: 'plyta'; wersje: (WynikSztuk & { wynik: WynikPlyty })[] }
+  | { rodzaj: 'belka'; wersje: (WynikSztuk & { projekt: Projekt; wynik: WynikAnalizy })[] }
+  /** Siły są gotowe, a nośność liczą osobne moduły słupa i stopy. */
+  | { rodzaj: 'slup' | 'stopa'; wersje: (WynikSztuk & { zestawy: ZestawSil[]; zawyzenie: Zawyzenie })[] }
+);
+
+/** Dokument elementu i siły każdej różnej sztuki. */
+interface Wejscie {
+  dokument: SilySztuki['dokument'];
+  skladanie: Teczka['ustawienia']['skladanie'];
+  sily: { nry: number[]; liczby: string }[];
+}
+
+const sztukiElementu = (sily: Extract<Sily, { ok: true }>, element: Element): SilySztuki[] =>
+  Array.from({ length: ileSztuk(element) }, (_, nr) => sily.sztuki.get(`${element.id}#${nr}`)!);
+
+/** Siły zapisane tak, żeby te same dały ten sam tekst. Dziewięć cyfr wystarcza, a nie rozróżnia zaokrągleń. */
+const zapis = (v: number): string => (Math.abs(v) < 1e-9 ? '0' : v.toPrecision(9));
+
+function wejscie(teczka: Teczka, sily: Extract<Sily, { ok: true }>, element: Element): Wejscie {
+  const { skladanie } = teczka.ustawienia;
+  const wersje = new Map<string, number[]>();
+  for (const s of sztukiElementu(sily, element)) {
+    // Słup i stopa potrzebują układów, a nie skrajnych wartości, więc porównujemy wszystkie pola.
+    const liczby = s.dostaje.map(({ polaczenie, sila }) => {
+      const wszystkie = (q: (typeof sila)['uklad']) => [q.stale, ...q.pola.values()].map(({ R, M, H }) => `${zapis(R)},${zapis(M)},${zapis(H)}`).join(';');
+      const { stale, zmienne } = skrajneStyku(sila[skladanie]);
+      return `${polaczenie.do.x ?? ''}@${element.rodzaj === 'belka' ? `${zapis(stale)};${zmienne.map((q) => `${q.dzialanie}${zapis(q.max)}/${zapis(q.min)}`).join(';')}` : `${wszystkie(sila.zajecia)}|${wszystkie(sila.uklad)}`}`;
+    }).join('&');
+    wersje.set(liczby, [...(wersje.get(liczby) ?? []), s.sztuka.nr]);
+  }
+  return { dokument: sily.sztuki.get(`${element.id}#0`)!.dokument, skladanie, sily: [...wersje].map(([liczby, nry]) => ({ nry, liczby })) };
+}
+
+const teSame = (a: Wejscie, b: Wejscie): boolean => a.dokument === b.dokument && a.skladanie === b.skladanie && a.sily.length === b.sily.length
+  && a.sily.every((s, i) => s.liczby === b.sily[i]!.liczby && s.nry.length === b.sily[i]!.nry.length && s.nry.every((n, k) => n === b.sily[i]!.nry[k]));
+
+const NIC = { wytezenie: 0, decyduje: null } as const;
+function najgorsze(wynik: WynikAnalizy | WynikPlyty): Omit<WynikSztuk, 'nry'> {
+  if (!wynik.ok) return { wytezenie: Infinity, decyduje: null };
+  // Pytanie do użytkownika to nie przekroczenie, choć liczba bywa większa od jedności.
+  const liczace = wynik.analiza.sprawdzenia.filter((s) => s.status !== 'nieDotyczy' && !s.przyjete);
+  return liczace.reduce<Omit<WynikSztuk, 'nry'>>((naj, s) => (naj.decyduje === null || s.wytezenie > naj.wytezenie ? { wytezenie: s.wytezenie, decyduje: s } : naj), NIC);
+}
+
+/** Pełne sprawdzenie jednego elementu, w każdej z sił, które dostają jego sztuki. null = elementu nie da się policzyć, bo nie ma sił. */
+export function sprawdzElement(teczka: Teczka, sily: Sily, id: string): WynikElementu | null {
+  const element = teczka.elementy.find((e) => e.id === id);
+  if (!element || !sily.ok || sily.nieliczone.has(id)) return null;
+  const w = wejscie(teczka, sily, element);
+  const pierwsza = (nry: number[]) => sily.sztuki.get(`${id}#${nry[0]}`)!;
+  const naj = (wersje: WynikSztuk[]) => wersje.reduce((n, v, i) => (v.wytezenie > wersje[n]!.wytezenie ? i : n), 0);
+  switch (element.rodzaj) {
+    case 'plyta': {
+      const wynik = analizujPlyte(element.plyta);
+      return { rodzaj: 'plyta', wejscie: w, miarodajny: 0, wersje: [{ nry: Array.from({ length: ileSztuk(element) }, (_, i) => i), wynik, ...najgorsze(wynik) }] };
+    }
+    case 'belka': {
+      const wersje = w.sily.map(({ nry }) => {
+        const projekt = projektZSilami(teczka, pierwsza(nry))!;
+        const wynik = analizuj(projekt);
+        return { nry, projekt, wynik, ...najgorsze(wynik) };
+      });
+      return { rodzaj: 'belka', wejscie: w, miarodajny: naj(wersje), wersje };
+    }
+    case 'slup':
+    case 'stopa': {
+      const { parametry } = element.rodzaj === 'slup' ? element.slup : element.stopa;
+      const wersje = w.sily.map(({ nry }) => {
+        const { przekroje } = pierwsza(nry);
+        return { nry, ...NIC, zestawy: zestawySil(przekroje!, teczka.ustawienia.skladanie, parametry), zawyzenie: zawyzenie(przekroje!, parametry) };
+      });
+      const N = (i: number) => wersje[i]!.zestawy[0]!.Ndol;
+      return { rodzaj: element.rodzaj, wejscie: w, miarodajny: wersje.reduce((n, _, i) => (N(i) > N(n) ? i : n), 0), wersje };
+    }
+    default: return element satisfies never;
+  }
+}
+
+export type StanElementu = 'policzony' | 'przekroczony' | 'nieaktualny';
+export type Sprawdzone = ReadonlyMap<string, WynikElementu>;
+
+/** Stan elementu na liście i jedno zdanie, skąd się wziął. */
+export function stanElementu(teczka: Teczka, sily: Sily, sprawdzone: Sprawdzone, id: string): { stan: StanElementu; powod: string } {
+  if (!sily.ok) return { stan: sily.petla.includes(id) ? 'przekroczony' : 'nieaktualny', powod: sily.uwagi.find((u) => u.poziom === 'blad')!.tresc };
+  const brak = sily.nieliczone.get(id);
+  if (brak) return { stan: brak.zrodlo ? 'przekroczony' : 'nieaktualny', powod: brak.powod };
+  const element = teczka.elementy.find((e) => e.id === id)!;
+  const w = sprawdzone.get(id);
+  if (!w) return { stan: 'nieaktualny', powod: 'Jeszcze niesprawdzony.' };
+  const teraz = wejscie(teczka, sily, element);
+  if (!teSame(w.wejscie, teraz)) return { stan: 'nieaktualny', powod: w.wejscie.dokument === teraz.dokument ? 'Zmieniły się siły, które dostaje.' : 'Zmienił się sam element.' };
+  if (w.rodzaj === 'slup' || w.rodzaj === 'stopa') return { stan: 'policzony', powod: 'Siły są policzone. Nośności ten element jeszcze nie sprawdza.' };
+  const { decyduje, wytezenie } = w.wersje[w.miarodajny]!;
+  return wytezenie > 1 ? { stan: 'przekroczony', powod: decyduje?.opis ?? 'Tego elementu nie da się policzyć.' } : { stan: 'policzony', powod: decyduje?.opis ?? 'Nic nie obciąża tego elementu.' };
+}
+
+/** Elementy do sprawdzenia od nowa, od góry stropu w dół. */
+export function doSprawdzenia(teczka: Teczka, sily: Sily, sprawdzone: Sprawdzone): string[] {
+  if (!sily.ok) return [];
+  const kolejnosc = [...new Set([...sily.sztuki.values()].map((s) => s.sztuka.element.id))];
+  return kolejnosc.filter((id) => {
+    const w = sprawdzone.get(id);
+    return !sily.nieliczone.has(id) && (!w || !teSame(w.wejscie, wejscie(teczka, sily, teczka.elementy.find((e) => e.id === id)!)));
+  });
+}
+
+export interface PoliczonyStrop {
+  teczka: Teczka;
+  sily: Sily;
+  sprawdzone: Sprawdzone;
+  /** Co naprawdę liczyło się od nowa. */
+  przeliczone: string[];
+}
+
+/** Cały strop naraz. Ekran woli `policzSily` od razu, a `sprawdzElement` po jednym, w wolnej chwili. */
+export function przelicz(teczka: Teczka, poprzedni?: PoliczonyStrop): PoliczonyStrop {
+  const sily = policzSily(teczka);
+  const sprawdzone = new Map(poprzedni?.sprawdzone);
+  for (const id of sprawdzone.keys()) if (!teczka.elementy.some((e) => e.id === id)) sprawdzone.delete(id);
+  const przeliczone = doSprawdzenia(teczka, sily, sprawdzone);
+  for (const id of przeliczone) sprawdzone.set(id, sprawdzElement(teczka, sily, id)!);
+  return { teczka, sily, sprawdzone, przeliczone };
+}
