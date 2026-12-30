@@ -1,6 +1,6 @@
 import { porownajPrzekroje, tenSamBeton, zPrzekrojem } from '@strzemie/silnik';
 import { pl, STARTOWA, wytrzyma } from './silnik.ts';
-import { dane, expect, odpowiedz, otworzGrupe, test, zapisana } from './zaplecze.ts';
+import { dane, expect, odpowiedz, otworzGrupe, przeciagnij, test, zapisana } from './zaplecze.ts';
 
 test('inny kształt od razu się liczy, a powrót oddaje pierwszy przekrój co do milimetra', async ({ page, serwer }) => {
   const dwuteowa = zPrzekrojem(STARTOWA, tenSamBeton(STARTOWA.przekroj, 'dwuteowy').przekroj);
@@ -29,4 +29,14 @@ test('porównanie kształtów pokazuje liczby silnika, a przyjęty kształt traf
   await okno.getByRole('button', { name: 'Przyjmij trapezowy' }).click();
   await expect(okno).toBeHidden();
   await expect(odpowiedz(page)).toHaveText(wytrzyma(zPrzekrojem(STARTOWA, trapez)));
+});
+
+test('chwycony wymiar idzie za myszą i za palcem do końca ruchu', async ({ page }) => {
+  await page.goto('/');
+  await otworzGrupe(page, 'Przekrój');
+  const wysokosc = dane(page).getByRole('textbox', { name: /^Wysokość h/ });
+  await expect(wysokosc).toHaveValue('500');
+  // Uchwyt wysokości jest na górze linii wymiarowej. Rysunek ma ok. 0,24 px na mm, więc 48 px w dół to ok. 200 mm mniej.
+  await przeciagnij(page, dane(page).locator('[data-wymiar="h"] circle').last(), 0, 48);
+  expect(Number(await wysokosc.inputValue())).toBeLessThan(380);
 });

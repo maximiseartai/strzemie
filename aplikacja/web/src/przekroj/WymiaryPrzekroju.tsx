@@ -2,6 +2,7 @@
 import { useLayoutEffect, useMemo, useRef, useState, type PointerEvent } from 'react';
 import { geometriaPrzekroju, idKsztaltu, type Geometria, type Przekroj } from '@strzemie/silnik';
 import { liczba } from '../format.ts';
+import { bezPrzewijania } from './dotyk.ts';
 import { wymiar, type KluczWymiaru } from './ksztalt.ts';
 import { linieWymiarowe, type Bok, type LiniaWymiarowa } from './linie.ts';
 import { useSzerokosc } from './szerokosc.ts';
@@ -89,7 +90,7 @@ export default function WymiaryPrzekroju({ przekroj, onZmiana, onKoniec }: {
         <path d={obrysWSkali(geometria, rzut)} className={css.beton} />
         {linieWymiarowe(przekroj).map((l) => (
           <g
-            key={l.klucz} className={css.wymiar} data-pion={pion(l) || undefined} data-chwycony={gest?.linia.klucz === l.klucz || undefined}
+            key={l.klucz} ref={bezPrzewijania} className={css.wymiar} data-wymiar={l.klucz} data-pion={pion(l) || undefined} data-chwycony={gest?.linia.klucz === l.klucz || undefined}
             onPointerDown={(e) => chwyc(e, l)} onPointerMove={ciagnij} onPointerUp={pusc} onPointerCancel={pusc}
           >
             <Linia l={l} rzut={rzut} wartosc={gest?.linia.klucz === l.klucz ? wymiar(przekroj, l.klucz) : null} />

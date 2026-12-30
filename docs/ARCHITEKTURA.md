@@ -46,6 +46,9 @@ Program nie zawiera AI, losowości bez jawnego ziarna ani zapytań do zewnętrzn
 // przekroj/uwagi.ts      czego przy danym kształcie program nie liczy
 // przekroj/kierunek.ts   skąd wiadomo, że belka zgina się też w bok albo ma siłę podłużną: przestrzenBelki(projekt), wynik w `model.przestrzen`
 // przekroj/ukosnie.ts    przekrój przy dowolnym kierunku zginania i sile podłużnej: równowaga przez rysę i stany graniczne
+// przekroj/rdzen.ts         rdzeń przekroju, oś obojętna i naprężenia w narożach przy sile w wybranym punkcie
+// przekroj/charakterystyki.ts  pole, momenty i osie główne, wskaźniki, dla samego betonu i dla betonu z prętami
+// przekroj/strefa-sciskana.ts  ξ_eff, ξ_eff,lim, ζ_eff i stopień zbrojenia
 // przekroj/srodek-scinania.ts  na jakiej wysokości siła boczna nie skręca belki. Liczone dopiero na żądanie
 
 // statyka/belka.ts

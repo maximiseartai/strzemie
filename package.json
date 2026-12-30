@@ -20,7 +20,7 @@
     "test": "vitest run",
     "test:e2e": "playwright test",
     "sprawdz": "npm run typy && npm run lint && npm run test && npm run weryfikacja",
-    "weryfikacja": "tsx weryfikacja/porownaj.ts && tsx weryfikacja/porownaj-przestrzenne.ts"
+    "weryfikacja": "tsx weryfikacja/porownaj.ts && tsx weryfikacja/porownaj-przestrzenne.ts && tsx weryfikacja/porownaj-rdzen.ts"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",

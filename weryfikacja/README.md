@@ -11,9 +11,11 @@ npx tsx weryfikacja/porownaj.ts           # z katalogu głównego: porównanie z
 npx tsx weryfikacja/porownaj.ts --belka L047
 cd weryfikacja && uv run przestrzenne.py  # belki zginane w dwóch płaszczyznach, ok. 10 s
 npx tsx weryfikacja/porownaj-przestrzenne.ts
+cd weryfikacja && uv run rdzen.py         # rdzeń i charakterystyki 280 przekrojów
+npx tsx weryfikacja/porownaj-rdzen.ts
 ```
 
-`npm run weryfikacja` uruchamia oba porównania.
+`npm run weryfikacja` uruchamia wszystkie porównania.
 
 Kod wyjścia porównania: 0 = zgodne, 1 = przekroczona tolerancja albo wielkość bez żadnego porównania, 2 = nie da się porównać.
 

@@ -9,6 +9,7 @@ import { liczba, zJednostka } from '../format.ts';
 import { useAnaliza, usePrzekroj } from '../stan/analiza.ts';
 import { useProjekt } from '../stan/projekt.ts';
 import { PoleLiczbowe, Przycisk, Segmenty } from '../ui/index.tsx';
+import { bezPrzewijania } from './dotyk.ts';
 import { Pojecie, type UchwytDymkow } from './Dymki.tsx';
 import {
   miejscePodpisu, miejsceSily, mimosrodNaStart, mimosrodPunktu, mimosrodZEkranu, opisMimosrodu, opisNaprezen, osWPolu, prostaWPolu, punktSilyNaPrzekroju,
@@ -282,14 +283,6 @@ function Naroza({ liczby, uchwyt }: { liczby: readonly LiczbaWNarozu[]; uchwyt: 
 function Uchwyt({ sila: { x, y, poza }, rozciaga, onPrzesun }: { sila: { x: number; y: number; poza: boolean }; rozciaga: boolean; onPrzesun: (x: number, y: number, dokladnie: boolean) => void }) {
   /** O ile palec chwycił obok środka. Bez tego punkt skoczyłby pod palec. */
   const [chwyt, ustawChwyt] = useState<{ dx: number; dy: number } | null>(null);
-  const grupa = useRef<SVGGElement>(null);
-  // `touch-action` nie działa na częściach SVG i po kilkunastu pikselach przeglądarka przewijałaby panel zamiast przesuwać siłę. React słucha dotyku biernie.
-  useLayoutEffect(() => {
-    const el = grupa.current!;
-    const zatrzymaj = (e: TouchEvent) => e.preventDefault();
-    el.addEventListener('touchstart', zatrzymaj, { passive: false });
-    return () => el.removeEventListener('touchstart', zatrzymaj);
-  }, []);
   const chwyc = (e: PointerEvent<SVGGElement>) => {
     if (e.button !== 0) return;
     e.preventDefault();
@@ -310,7 +303,7 @@ function Uchwyt({ sila: { x, y, poza }, rozciaga, onPrzesun }: { sila: { x: numb
   const k = 7 * Math.SQRT1_2;
   return (
     <g
-      ref={grupa} className={wlasne.sila} data-chwycony={chwyt ? '' : undefined} data-poza={poza || undefined} data-sila="" aria-hidden transform={`translate(${x} ${y})`}
+      ref={bezPrzewijania} className={wlasne.sila} data-chwycony={chwyt ? '' : undefined} data-poza={poza || undefined} data-sila="" aria-hidden transform={`translate(${x} ${y})`}
       onPointerDown={chwyc} onPointerMove={ciagnij} onPointerUp={pusc} onPointerCancel={() => ustawChwyt(null)}
     >
       <circle r="16" className={wlasne.poleUchwytu} data-pomocnicze="" />
