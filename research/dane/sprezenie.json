@@ -1,0 +1,1506 @@
+{
+ "meta": {
+  "opis": "Stal sprężająca, parametry normowe, kanały, układy strun i typowe dźwigary do modułu sprężenia",
+  "jednostki": "mm, mm², MPa, kN, kNm, m tylko w polach z _m",
+  "uwagi": [
+   "Karty producentów powołują projekt normy prEN 10138-3. Do projektu bierz wartości z aprobaty lub świadectwa.",
+   "f_p01k policzone jako F_p0,1k/A_p.",
+   "y liczone od spodu przekroju."
+  ],
+  "data": "2026-12-30"
+ },
+ "stal_sprezajaca": [
+  {
+   "oznaczenie": "Y1860S7 φ9,3",
+   "gatunek": "Y1860S7",
+   "srednica": 9.3,
+   "A_p": 52,
+   "masa_g_m": 406.1,
+   "F_pk": 96.7,
+   "F_p01k": 85.1,
+   "f_pk": 1860,
+   "f_p01k": 1637,
+   "E_p": 195000,
+   "eps_uk": 0.035,
+   "klasa_relaksacji": 2,
+   "rho_1000": 2.5,
+   "zrodlo": {
+    "tytul": "Fapricela, PC Strand 7 Wires, prEN 10138-3:2011",
+    "url": "https://www.fapricela.uk.com/portfolio-view/pc-strand-7-wires/"
+   }
+  },
+  {
+   "oznaczenie": "Y1860S7 φ11",
+   "gatunek": "Y1860S7",
+   "srednica": 11.0,
+   "A_p": 70,
+   "masa_g_m": 546.7,
+   "F_pk": 130,
+   "F_p01k": 114,
+   "f_pk": 1860,
+   "f_p01k": 1629,
+   "E_p": 195000,
+   "eps_uk": 0.035,
+   "klasa_relaksacji": 2,
+   "rho_1000": 2.5,
+   "zrodlo": {
+    "tytul": "Fapricela, PC Strand 7 Wires, prEN 10138-3:2011",
+    "url": "https://www.fapricela.uk.com/portfolio-view/pc-strand-7-wires/"
+   }
+  },
+  {
+   "oznaczenie": "Y1860S7 φ12,5",
+   "gatunek": "Y1860S7",
+   "srednica": 12.5,
+   "A_p": 93,
+   "masa_g_m": 726.3,
+   "F_pk": 173,
+   "F_p01k": 152,
+   "f_pk": 1860,
+   "f_p01k": 1634,
+   "E_p": 195000,
+   "eps_uk": 0.035,
+   "klasa_relaksacji": 2,
+   "rho_1000": 2.5,
+   "zrodlo": {
+    "tytul": "Fapricela, PC Strand 7 Wires, prEN 10138-3:2011",
+    "url": "https://www.fapricela.uk.com/portfolio-view/pc-strand-7-wires/"
+   }
+  },
+  {
+   "oznaczenie": "Y1860S7 φ12,9",
+   "gatunek": "Y1860S7",
+   "srednica": 12.9,
+   "A_p": 100,
+   "masa_g_m": 781,
+   "F_pk": 186,
+   "F_p01k": 164,
+   "f_pk": 1860,
+   "f_p01k": 1640,
+   "E_p": 195000,
+   "eps_uk": 0.035,
+   "klasa_relaksacji": 2,
+   "rho_1000": 2.5,
+   "zrodlo": {
+    "tytul": "Fapricela, PC Strand 7 Wires, prEN 10138-3:2011",
+    "url": "https://www.fapricela.uk.com/portfolio-view/pc-strand-7-wires/"
+   }
+  },
+  {
+   "oznaczenie": "Y1860S7 φ13",
+   "gatunek": "Y1860S7",
+   "srednica": 13.0,
+   "A_p": 102,
+   "masa_g_m": 796.6,
+   "F_pk": 190,
+   "F_p01k": 167,
+   "f_pk": 1860,
+   "f_p01k": 1637,
+   "E_p": 195000,
+   "eps_uk": 0.035,
+   "klasa_relaksacji": 2,
+   "rho_1000": 2.5,
+   "zrodlo": {
+    "tytul": "Fapricela, PC Strand 7 Wires, prEN 10138-3:2011",
+    "url": "https://www.fapricela.uk.com/portfolio-view/pc-strand-7-wires/"
+   }
+  },
+  {
+   "oznaczenie": "Y1860S7 φ15,2",
+   "gatunek": "Y1860S7",
+   "srednica": 15.2,
+   "A_p": 139,
+   "masa_g_m": 1086,
+   "F_pk": 259,
+   "F_p01k": 228,
+   "f_pk": 1860,
+   "f_p01k": 1640,
+   "E_p": 195000,
+   "eps_uk": 0.035,
+   "klasa_relaksacji": 2,
+   "rho_1000": 2.5,
+   "zrodlo": {
+    "tytul": "Fapricela, PC Strand 7 Wires, prEN 10138-3:2011",
+    "url": "https://www.fapricela.uk.com/portfolio-view/pc-strand-7-wires/"
+   }
+  },
+  {
+   "oznaczenie": "Y1860S7 φ15,3",
+   "gatunek": "Y1860S7",
+   "srednica": 15.3,
+   "A_p": 140,
+   "masa_g_m": 1093,
+   "F_pk": 260,
+   "F_p01k": 229,
+   "f_pk": 1860,
+   "f_p01k": 1636,
+   "E_p": 195000,
+   "eps_uk": 0.035,
+   "klasa_relaksacji": 2,
+   "rho_1000": 2.5,
+   "zrodlo": {
+    "tytul": "Fapricela, PC Strand 7 Wires, prEN 10138-3:2011",
+    "url": "https://www.fapricela.uk.com/portfolio-view/pc-strand-7-wires/"
+   }
+  },
+  {
+   "oznaczenie": "Y1860S7 φ15,7",
+   "gatunek": "Y1860S7",
+   "srednica": 15.7,
+   "A_p": 150,
+   "masa_g_m": 1172,
+   "F_pk": 279,
+   "F_p01k": 246,
+   "f_pk": 1860,
+   "f_p01k": 1640,
+   "E_p": 195000,
+   "eps_uk": 0.035,
+   "klasa_relaksacji": 2,
+   "rho_1000": 2.5,
+   "zrodlo": {
+    "tytul": "Fapricela, PC Strand 7 Wires, prEN 10138-3:2011",
+    "url": "https://www.fapricela.uk.com/portfolio-view/pc-strand-7-wires/"
+   }
+  },
+  {
+   "oznaczenie": "Y1770S7 φ12,5",
+   "gatunek": "Y1770S7",
+   "srednica": 12.5,
+   "A_p": 93,
+   "masa_g_m": 726.3,
+   "F_pk": 165,
+   "F_p01k": 145,
+   "f_pk": 1770,
+   "f_p01k": 1559,
+   "E_p": 195000,
+   "eps_uk": 0.035,
+   "klasa_relaksacji": 2,
+   "rho_1000": 2.5,
+   "zrodlo": {
+    "tytul": "Fapricela, PC Strand 7 Wires, prEN 10138-3:2011",
+    "url": "https://www.fapricela.uk.com/portfolio-view/pc-strand-7-wires/"
+   }
+  },
+  {
+   "oznaczenie": "Y1770S7 φ15,2",
+   "gatunek": "Y1770S7",
+   "srednica": 15.2,
+   "A_p": 139,
+   "masa_g_m": 1086,
+   "F_pk": 246,
+   "F_p01k": 216,
+   "f_pk": 1770,
+   "f_p01k": 1554,
+   "E_p": 195000,
+   "eps_uk": 0.035,
+   "klasa_relaksacji": 2,
+   "rho_1000": 2.5,
+   "zrodlo": {
+    "tytul": "Fapricela, PC Strand 7 Wires, prEN 10138-3:2011",
+    "url": "https://www.fapricela.uk.com/portfolio-view/pc-strand-7-wires/"
+   }
+  },
+  {
+   "oznaczenie": "Y1770S7 φ15,7",
+   "gatunek": "Y1770S7",
+   "srednica": 15.7,
+   "A_p": 150,
+   "masa_g_m": 1172,
+   "F_pk": 266,
+   "F_p01k": 234,
+   "f_pk": 1770,
+   "f_p01k": 1560,
+   "E_p": 195000,
+   "eps_uk": 0.035,
+   "klasa_relaksacji": 2,
+   "rho_1000": 2.5,
+   "zrodlo": {
+    "tytul": "CCL, Post-Tensioning Systems, Civil Engineering Construction",
+    "url": "https://atm-tech.pl/wp-content/uploads/2014/12/CCL_PostTensioning_Civil.pdf"
+   }
+  }
+ ],
+ "parametry_normowe": [
+  {
+   "symbol": "k_1",
+   "znaczenie": "σ_p,max = min(k1·f_pk; k2·f_p0,1k)",
+   "wartosc": 0.8,
+   "punkt": "5.10.2.1(1)P (5.41)",
+   "polska": "jak obok, NA.2.10",
+   "zrodlo": {
+    "tytul": "BS EN 1992-1-1:2004 z AC:2008 i AC:2010",
+    "url": "https://www.phd.eng.br/wp-content/uploads/2015/12/en.1992.1.1.2004.pdf"
+   }
+  },
+  {
+   "symbol": "k_2",
+   "znaczenie": "j.w.",
+   "wartosc": 0.9,
+   "punkt": "5.10.2.1(1)P",
+   "polska": "jak obok, NA.2.10",
+   "zrodlo": {
+    "tytul": "BS EN 1992-1-1:2004 z AC:2008 i AC:2010",
+    "url": "https://www.phd.eng.br/wp-content/uploads/2015/12/en.1992.1.1.2004.pdf"
+   }
+  },
+  {
+   "symbol": "k_3",
+   "znaczenie": "przeciągnięcie do k3·f_p0,1k przy pomiarze ±5%",
+   "wartosc": 0.95,
+   "punkt": "5.10.2.1(2)",
+   "polska": "jak obok, NA.2.10",
+   "zrodlo": {
+    "tytul": "BS EN 1992-1-1:2004 z AC:2008 i AC:2010",
+    "url": "https://www.phd.eng.br/wp-content/uploads/2015/12/en.1992.1.1.2004.pdf"
+   }
+  },
+  {
+   "symbol": "k_7",
+   "znaczenie": "σ_pm0 = min(k7·f_pk; k8·f_p0,1k)",
+   "wartosc": 0.75,
+   "punkt": "5.10.3(2) (5.43)",
+   "polska": "jak obok, NA.2.10",
+   "zrodlo": {
+    "tytul": "BS EN 1992-1-1:2004 z AC:2008 i AC:2010",
+    "url": "https://www.phd.eng.br/wp-content/uploads/2015/12/en.1992.1.1.2004.pdf"
+   }
+  },
+  {
+   "symbol": "k_8",
+   "znaczenie": "j.w.",
+   "wartosc": 0.85,
+   "punkt": "5.10.3(2)",
+   "polska": "jak obok, NA.2.10",
+   "zrodlo": {
+    "tytul": "BS EN 1992-1-1:2004 z AC:2008 i AC:2010",
+    "url": "https://www.phd.eng.br/wp-content/uploads/2015/12/en.1992.1.1.2004.pdf"
+   }
+  },
+  {
+   "symbol": "k_c_transfer",
+   "znaczenie": "σ_c ≤ 0,6·f_ck(t) przy naciągu",
+   "wartosc": 0.6,
+   "punkt": "5.10.2.2(5) (5.42)",
+   "polska": "jak obok, NA.2.10",
+   "zrodlo": {
+    "tytul": "BS EN 1992-1-1:2004 z AC:2008 i AC:2010",
+    "url": "https://www.phd.eng.br/wp-content/uploads/2015/12/en.1992.1.1.2004.pdf"
+   }
+  },
+  {
+   "symbol": "k_6",
+   "znaczenie": "to samo dla strunobetonu, gdy potwierdzą to badania lub doświadczenie",
+   "wartosc": 0.7,
+   "punkt": "5.10.2.2(5)",
+   "polska": "jak obok, NA.2.10",
+   "zrodlo": {
+    "tytul": "BS EN 1992-1-1:2004 z AC:2008 i AC:2010",
+    "url": "https://www.phd.eng.br/wp-content/uploads/2015/12/en.1992.1.1.2004.pdf"
+   }
+  },
+  {
+   "symbol": "k_5_naprezenie_ciegna",
+   "znaczenie": "średnie naprężenie cięgna w użytkowaniu ≤ 0,75·f_pk",
+   "wartosc": 0.75,
+   "punkt": "7.2(5)",
+   "polska": "jak obok, NA.2.10",
+   "zrodlo": {
+    "tytul": "BS EN 1992-1-1:2004 z AC:2008 i AC:2010",
+    "url": "https://www.phd.eng.br/wp-content/uploads/2015/12/en.1992.1.1.2004.pdf"
+   }
+  },
+  {
+   "symbol": "gamma_P_fav",
+   "znaczenie": "sprężenie korzystne w SGN",
+   "wartosc": 1.0,
+   "punkt": "2.4.2.2(1)",
+   "polska": "jak obok, NA.2.10",
+   "zrodlo": {
+    "tytul": "BS EN 1992-1-1:2004 z AC:2008 i AC:2010",
+    "url": "https://www.phd.eng.br/wp-content/uploads/2015/12/en.1992.1.1.2004.pdf"
+   }
+  },
+  {
+   "symbol": "gamma_P_unfav_statecznosc",
+   "znaczenie": "sprężenie zewnętrzne, stateczność",
+   "wartosc": 1.3,
+   "punkt": "2.4.2.2(2)",
+   "polska": "jak obok, NA.2.10",
+   "zrodlo": {
+    "tytul": "BS EN 1992-1-1:2004 z AC:2008 i AC:2010",
+    "url": "https://www.phd.eng.br/wp-content/uploads/2015/12/en.1992.1.1.2004.pdf"
+   }
+  },
+  {
+   "symbol": "gamma_P_unfav_lokalne",
+   "znaczenie": "efekty lokalne, zakotwienie",
+   "wartosc": 1.2,
+   "punkt": "2.4.2.2(3)",
+   "polska": "jak obok, NA.2.10",
+   "zrodlo": {
+    "tytul": "BS EN 1992-1-1:2004 z AC:2008 i AC:2010",
+    "url": "https://www.phd.eng.br/wp-content/uploads/2015/12/en.1992.1.1.2004.pdf"
+   }
+  },
+  {
+   "symbol": "r_sup_struny",
+   "znaczenie": "górna wartość charakterystyczna, strunobeton i bez przyczepności",
+   "wartosc": 1.05,
+   "punkt": "5.10.9(1)P (5.47)",
+   "polska": "jak obok, NA.2.10",
+   "zrodlo": {
+    "tytul": "BS EN 1992-1-1:2004 z AC:2008 i AC:2010",
+    "url": "https://www.phd.eng.br/wp-content/uploads/2015/12/en.1992.1.1.2004.pdf"
+   }
+  },
+  {
+   "symbol": "r_inf_struny",
+   "znaczenie": "dolna, j.w.",
+   "wartosc": 0.95,
+   "punkt": "5.10.9(1)P (5.48)",
+   "polska": "jak obok, NA.2.10",
+   "zrodlo": {
+    "tytul": "BS EN 1992-1-1:2004 z AC:2008 i AC:2010",
+    "url": "https://www.phd.eng.br/wp-content/uploads/2015/12/en.1992.1.1.2004.pdf"
+   }
+  },
+  {
+   "symbol": "r_sup_kable",
+   "znaczenie": "kablobeton z przyczepnością",
+   "wartosc": 1.1,
+   "punkt": "5.10.9(1)P",
+   "polska": "jak obok, NA.2.10",
+   "zrodlo": {
+    "tytul": "BS EN 1992-1-1:2004 z AC:2008 i AC:2010",
+    "url": "https://www.phd.eng.br/wp-content/uploads/2015/12/en.1992.1.1.2004.pdf"
+   }
+  },
+  {
+   "symbol": "r_inf_kable",
+   "znaczenie": "j.w.",
+   "wartosc": 0.9,
+   "punkt": "5.10.9(1)P",
+   "polska": "jak obok, NA.2.10",
+   "zrodlo": {
+    "tytul": "BS EN 1992-1-1:2004 z AC:2008 i AC:2010",
+    "url": "https://www.phd.eng.br/wp-content/uploads/2015/12/en.1992.1.1.2004.pdf"
+   }
+  },
+  {
+   "symbol": "delta_sigma_p_ULS",
+   "znaczenie": "przyrost naprężenia w cięgnie bez przyczepności, MPa",
+   "wartosc": 100,
+   "punkt": "5.10.8(2)",
+   "polska": "jak obok, NA.2.10",
+   "zrodlo": {
+    "tytul": "BS EN 1992-1-1:2004 z AC:2008 i AC:2010",
+    "url": "https://www.phd.eng.br/wp-content/uploads/2015/12/en.1992.1.1.2004.pdf"
+   }
+  },
+  {
+   "symbol": "eta_p1_splot",
+   "znaczenie": "przyczepność przy przekazaniu siły, sploty 3 i 7-drutowe",
+   "wartosc": 3.2,
+   "punkt": "8.10.2.2(1) (8.15)",
+   "polska": "jak obok, NA.2.10",
+   "zrodlo": {
+    "tytul": "BS EN 1992-1-1:2004 z AC:2008 i AC:2010",
+    "url": "https://www.phd.eng.br/wp-content/uploads/2015/12/en.1992.1.1.2004.pdf"
+   }
+  },
+  {
+   "symbol": "eta_p1_drut",
+   "znaczenie": "druty nagniatane",
+   "wartosc": 2.7,
+   "punkt": "8.10.2.2(1)",
+   "polska": "jak obok, NA.2.10",
+   "zrodlo": {
+    "tytul": "BS EN 1992-1-1:2004 z AC:2008 i AC:2010",
+    "url": "https://www.phd.eng.br/wp-content/uploads/2015/12/en.1992.1.1.2004.pdf"
+   }
+  },
+  {
+   "symbol": "eta_p2_splot",
+   "znaczenie": "przyczepność w SGN, sploty 7-drutowe",
+   "wartosc": 1.2,
+   "punkt": "8.10.2.3(2) (8.20)",
+   "polska": "jak obok, NA.2.10",
+   "zrodlo": {
+    "tytul": "BS EN 1992-1-1:2004 z AC:2008 i AC:2010",
+    "url": "https://www.phd.eng.br/wp-content/uploads/2015/12/en.1992.1.1.2004.pdf"
+   }
+  },
+  {
+   "symbol": "eta_p2_drut",
+   "znaczenie": "druty nagniatane",
+   "wartosc": 1.4,
+   "punkt": "8.10.2.3(2)",
+   "polska": "jak obok, NA.2.10",
+   "zrodlo": {
+    "tytul": "BS EN 1992-1-1:2004 z AC:2008 i AC:2010",
+    "url": "https://www.phd.eng.br/wp-content/uploads/2015/12/en.1992.1.1.2004.pdf"
+   }
+  },
+  {
+   "symbol": "alfa_2_splot",
+   "znaczenie": "długość transmisji",
+   "wartosc": 0.19,
+   "punkt": "8.10.2.2(2) (8.16)",
+   "polska": "jak obok, NA.2.10",
+   "zrodlo": {
+    "tytul": "BS EN 1992-1-1:2004 z AC:2008 i AC:2010",
+    "url": "https://www.phd.eng.br/wp-content/uploads/2015/12/en.1992.1.1.2004.pdf"
+   }
+  },
+  {
+   "symbol": "alfa_1_stopniowo",
+   "znaczenie": "zwolnienie stopniowe",
+   "wartosc": 1.0,
+   "punkt": "8.10.2.2(2)",
+   "polska": "jak obok, NA.2.10",
+   "zrodlo": {
+    "tytul": "BS EN 1992-1-1:2004 z AC:2008 i AC:2010",
+    "url": "https://www.phd.eng.br/wp-content/uploads/2015/12/en.1992.1.1.2004.pdf"
+   }
+  },
+  {
+   "symbol": "alfa_1_nagle",
+   "znaczenie": "zwolnienie nagłe",
+   "wartosc": 1.25,
+   "punkt": "8.10.2.2(2)",
+   "polska": "jak obok, NA.2.10",
+   "zrodlo": {
+    "tytul": "BS EN 1992-1-1:2004 z AC:2008 i AC:2010",
+    "url": "https://www.phd.eng.br/wp-content/uploads/2015/12/en.1992.1.1.2004.pdf"
+   }
+  },
+  {
+   "symbol": "eps_ud",
+   "znaczenie": "gdy brak dokładniejszych danych",
+   "wartosc": 0.02,
+   "punkt": "3.3.6(7)",
+   "polska": "jak obok, NA.2.10",
+   "zrodlo": {
+    "tytul": "BS EN 1992-1-1:2004 z AC:2008 i AC:2010",
+    "url": "https://www.phd.eng.br/wp-content/uploads/2015/12/en.1992.1.1.2004.pdf"
+   }
+  },
+  {
+   "symbol": "gamma_S_stal_sprezajaca",
+   "znaczenie": "sytuacja trwała i przejściowa",
+   "wartosc": 1.15,
+   "punkt": "2.4.2.4(1)",
+   "polska": "1,15, tabl. NA.2",
+   "zrodlo": {
+    "tytul": "PN-EN 1992-1-1:2008/Ap3:2018-08, Załącznik krajowy",
+    "url": "https://sklep.pkn.pl/fileuploader/download/download/?d=0&fileId=7859"
+   }
+  }
+ ],
+ "tarcie": [
+  {
+   "uklad": "wewnętrzne, kanał stalowy karbowany, splot",
+   "mu": 0.19,
+   "k_min_rad_m": 0.005,
+   "k_max_rad_m": 0.01,
+   "zrodlo": {
+    "tytul": "BS EN 1992-1-1:2004 z AC:2008 i AC:2010",
+    "url": "https://www.phd.eng.br/wp-content/uploads/2015/12/en.1992.1.1.2004.pdf",
+    "miejsce": "5.10.5.2, tabl. 5.1"
+   }
+  },
+  {
+   "uklad": "wewnętrzne, kanał stalowy karbowany, drut ciągniony na zimno",
+   "mu": 0.17,
+   "k_min_rad_m": 0.005,
+   "k_max_rad_m": 0.01,
+   "zrodlo": {
+    "tytul": "BS EN 1992-1-1:2004 z AC:2008 i AC:2010",
+    "url": "https://www.phd.eng.br/wp-content/uploads/2015/12/en.1992.1.1.2004.pdf",
+    "miejsce": "5.10.5.2, tabl. 5.1"
+   }
+  },
+  {
+   "uklad": "zewnętrzne bez przyczepności, rura stalowa bez smaru, splot",
+   "mu": 0.24,
+   "k_min_rad_m": 0,
+   "k_max_rad_m": 0,
+   "zrodlo": {
+    "tytul": "BS EN 1992-1-1:2004 z AC:2008 i AC:2010",
+    "url": "https://www.phd.eng.br/wp-content/uploads/2015/12/en.1992.1.1.2004.pdf",
+    "miejsce": "5.10.5.2, tabl. 5.1"
+   }
+  },
+  {
+   "uklad": "zewnętrzne bez przyczepności, rura HDPE bez smaru, splot",
+   "mu": 0.12,
+   "k_min_rad_m": 0,
+   "k_max_rad_m": 0,
+   "zrodlo": {
+    "tytul": "BS EN 1992-1-1:2004 z AC:2008 i AC:2010",
+    "url": "https://www.phd.eng.br/wp-content/uploads/2015/12/en.1992.1.1.2004.pdf",
+    "miejsce": "5.10.5.2, tabl. 5.1"
+   }
+  },
+  {
+   "uklad": "zewnętrzne bez przyczepności, rura HDPE ze smarem, splot",
+   "mu": 0.1,
+   "k_min_rad_m": 0,
+   "k_max_rad_m": 0,
+   "zrodlo": {
+    "tytul": "BS EN 1992-1-1:2004 z AC:2008 i AC:2010",
+    "url": "https://www.phd.eng.br/wp-content/uploads/2015/12/en.1992.1.1.2004.pdf",
+    "miejsce": "5.10.5.2, tabl. 5.1"
+   }
+  }
+ ],
+ "poslizg_w_zakotwieniu": [
+  {
+   "wartosc": 6,
+   "tolerancja": 2,
+   "opis": "szczęki z dociskiem hydraulicznym",
+   "zrodlo": {
+    "tytul": "CCL, Post-Tensioning Systems, Civil Engineering Construction",
+    "url": "https://atm-tech.pl/wp-content/uploads/2014/12/CCL_PostTensioning_Civil.pdf",
+    "miejsce": "s. 33"
+   }
+  }
+ ],
+ "kanaly": [
+  {
+   "liczba_splotow_max": 4,
+   "srednica_splotu": "15,2 do 15,7",
+   "d_wewn": 50,
+   "d_zewn": 55,
+   "zrodlo": {
+    "tytul": "CCL, Post-Tensioning Systems, Civil Engineering Construction",
+    "url": "https://atm-tech.pl/wp-content/uploads/2014/12/CCL_PostTensioning_Civil.pdf",
+    "miejsce": "s. 5 i tabela Metal Duct"
+   }
+  },
+  {
+   "liczba_splotow_max": 7,
+   "srednica_splotu": "15,2 do 15,7",
+   "d_wewn": 65,
+   "d_zewn": 70,
+   "zrodlo": {
+    "tytul": "CCL, Post-Tensioning Systems, Civil Engineering Construction",
+    "url": "https://atm-tech.pl/wp-content/uploads/2014/12/CCL_PostTensioning_Civil.pdf",
+    "miejsce": "s. 5 i tabela Metal Duct"
+   }
+  },
+  {
+   "liczba_splotow_max": 9,
+   "srednica_splotu": "15,2 do 15,7",
+   "d_wewn": 75,
+   "d_zewn": 80,
+   "zrodlo": {
+    "tytul": "CCL, Post-Tensioning Systems, Civil Engineering Construction",
+    "url": "https://atm-tech.pl/wp-content/uploads/2014/12/CCL_PostTensioning_Civil.pdf",
+    "miejsce": "s. 5 i tabela Metal Duct"
+   }
+  },
+  {
+   "liczba_splotow_max": 12,
+   "srednica_splotu": "15,2 do 15,7",
+   "d_wewn": 80,
+   "d_zewn": 85,
+   "zrodlo": {
+    "tytul": "CCL, Post-Tensioning Systems, Civil Engineering Construction",
+    "url": "https://atm-tech.pl/wp-content/uploads/2014/12/CCL_PostTensioning_Civil.pdf",
+    "miejsce": "s. 5 i tabela Metal Duct"
+   }
+  },
+  {
+   "liczba_splotow_max": 13,
+   "srednica_splotu": "15,2 do 15,7",
+   "d_wewn": 80,
+   "d_zewn": 85,
+   "zrodlo": {
+    "tytul": "CCL, Post-Tensioning Systems, Civil Engineering Construction",
+    "url": "https://atm-tech.pl/wp-content/uploads/2014/12/CCL_PostTensioning_Civil.pdf",
+    "miejsce": "s. 5 i tabela Metal Duct"
+   }
+  },
+  {
+   "liczba_splotow_max": 15,
+   "srednica_splotu": "15,2 do 15,7",
+   "d_wewn": 90,
+   "d_zewn": 95,
+   "zrodlo": {
+    "tytul": "CCL, Post-Tensioning Systems, Civil Engineering Construction",
+    "url": "https://atm-tech.pl/wp-content/uploads/2014/12/CCL_PostTensioning_Civil.pdf",
+    "miejsce": "s. 5 i tabela Metal Duct"
+   }
+  },
+  {
+   "liczba_splotow_max": 19,
+   "srednica_splotu": "15,2 do 15,7",
+   "d_wewn": 100,
+   "d_zewn": 105,
+   "zrodlo": {
+    "tytul": "CCL, Post-Tensioning Systems, Civil Engineering Construction",
+    "url": "https://atm-tech.pl/wp-content/uploads/2014/12/CCL_PostTensioning_Civil.pdf",
+    "miejsce": "s. 5 i tabela Metal Duct"
+   }
+  },
+  {
+   "liczba_splotow_max": 22,
+   "srednica_splotu": "15,2 do 15,7",
+   "d_wewn": 100,
+   "d_zewn": 105,
+   "zrodlo": {
+    "tytul": "CCL, Post-Tensioning Systems, Civil Engineering Construction",
+    "url": "https://atm-tech.pl/wp-content/uploads/2014/12/CCL_PostTensioning_Civil.pdf",
+    "miejsce": "s. 5 i tabela Metal Duct"
+   }
+  },
+  {
+   "liczba_splotow_max": 27,
+   "srednica_splotu": "15,2 do 15,7",
+   "d_wewn": 115,
+   "d_zewn": 120,
+   "zrodlo": {
+    "tytul": "CCL, Post-Tensioning Systems, Civil Engineering Construction",
+    "url": "https://atm-tech.pl/wp-content/uploads/2014/12/CCL_PostTensioning_Civil.pdf",
+    "miejsce": "s. 5 i tabela Metal Duct"
+   }
+  },
+  {
+   "liczba_splotow_max": 31,
+   "srednica_splotu": "15,2 do 15,7",
+   "d_wewn": 125,
+   "d_zewn": 130,
+   "zrodlo": {
+    "tytul": "CCL, Post-Tensioning Systems, Civil Engineering Construction",
+    "url": "https://atm-tech.pl/wp-content/uploads/2014/12/CCL_PostTensioning_Civil.pdf",
+    "miejsce": "s. 5 i tabela Metal Duct"
+   }
+  }
+ ],
+ "otulina_min_dur": {
+  "opis": "c_min,dur dla cięgien, klasa konstrukcji S4, mm",
+  "X0": 10,
+  "XC1": 25,
+  "XC2_XC3": 35,
+  "XC4": 40,
+  "XD1_XS1": 45,
+  "XD2_XS2": 50,
+  "XD3_XS3": 55,
+  "zrodlo": {
+   "tytul": "BS EN 1992-1-1:2004 z AC:2008 i AC:2010",
+   "url": "https://www.phd.eng.br/wp-content/uploads/2015/12/en.1992.1.1.2004.pdf",
+   "miejsce": "4.4.1.2, tabl. 4.5N"
+  }
+ },
+ "rysy": {
+  "opis": "tabl. 7.1N, cięgna z przyczepnością, kombinacja częsta",
+  "X0_XC1": "w_k ≤ 0,2 mm",
+  "XC2_XC3_XC4": "w_k ≤ 0,2 mm i dekompresja od kombinacji prawie stałej",
+  "XD_XS": "dekompresja, 25 mm betonu ściskanego wokół cięgna",
+  "zrodlo": {
+   "tytul": "BS EN 1992-1-1:2004 z AC:2008 i AC:2010",
+   "url": "https://www.phd.eng.br/wp-content/uploads/2015/12/en.1992.1.1.2004.pdf",
+   "miejsce": "7.3.1(5), tabl. 7.1N"
+  }
+ },
+ "uklady_strun": [
+  {
+   "nazwa": "Belka mostowa odwrócone T, h = 650",
+   "kształt": "odwrocone_T",
+   "h": 650,
+   "b_dol": 890,
+   "A_c": 269100,
+   "rozpietosc_m": 14.5,
+   "beton": "C50/60",
+   "splot": "Y1860S7 φ15,7",
+   "liczba": 22,
+   "rzedy": [
+    {
+     "y": 60,
+     "liczba": 12
+    },
+    {
+     "y": 100,
+     "liczba": 8
+    },
+    {
+     "y": 604,
+     "liczba": 2
+    }
+   ],
+   "a_p": 124,
+   "naciag_na_splot_kN": 140.5,
+   "strzemiona_podpora": "2 x φ10 dwucięte co 87 mm",
+   "odtworzone": "rzędy z rysunku i z podanych d_p2, a_p",
+   "zrodlo": {
+    "tytul": "WR-M-22, rozdz. 5, Ministerstwo Infrastruktury",
+    "url": "https://www.gov.pl/attachment/c84ec981-2865-4c8e-81ad-cb31be8e3b68",
+    "miejsce": "s. 12-13, 29"
+   }
+  },
+  {
+   "nazwa": "Belka mostowa T27, h = 1100",
+   "kształt": "T",
+   "h": 1100,
+   "b_dol": 465,
+   "b_w": 200,
+   "b_gora": 900,
+   "A_c": 424700,
+   "rozpietosc_m": 27.0,
+   "beton": "C50/60",
+   "splot": "Y1860S7 φ15,7",
+   "liczba": 22,
+   "rzedy": [
+    {
+     "y": 65,
+     "liczba": 4
+    },
+    {
+     "y": 105,
+     "liczba": 6
+    },
+    {
+     "y": 145,
+     "liczba": 6
+    },
+    {
+     "y": 185,
+     "liczba": 4
+    },
+    {
+     "y": 1049,
+     "liczba": 2
+    }
+   ],
+   "a_p": 209,
+   "naciag_na_splot_kN": 196,
+   "strzemiona_podpora": "2 x φ10 dwucięte co 125 mm",
+   "odtworzone": "rzędy z rysunku i z podanych d_p, d_p4, a_p",
+   "zrodlo": {
+    "tytul": "WR-M-22, rozdz. 8, Ministerstwo Infrastruktury",
+    "url": "https://www.gov.pl/attachment/c1313398-7aa0-4e57-ae96-43da92844e9c",
+    "miejsce": "s. 12-13, 30-31"
+   }
+  }
+ ],
+ "dzwigary_z_liczba_splotow": [
+  {
+   "nazwa": "SR-300/900/9/08",
+   "kształt": "prostokat",
+   "b": 300,
+   "h_kalenica": 900,
+   "spadek": "1:16",
+   "L_m": 9,
+   "liczba_splotow": 8,
+   "splot": "Y1860S7 φ12,5",
+   "beton": "C40/50",
+   "max_M_Sd_kNm": 671,
+   "max_V_Sd_kN": 298,
+   "norma": "PN-B-03264",
+   "zrodlo": {
+    "tytul": "Płatwie, dźwigary i belki, CONSOLIS Polska, Gorzkowice 2008",
+    "url": "https://agluszko.v.prz.edu.pl/download/lzE1MDMwZwaxRxeRIiIUQQKlIIBCotEh4rGykAThcAHiIqSDM_F0MySG1WBig,vuBl0VLRQVPEY5WRI4HxMdUgJDXzsjQQgIBiNNA1JbTWFRGw/platwie_dzwigary_i_belki.pdf",
+    "miejsce": "s. 11, tab. 4"
+   }
+  },
+  {
+   "nazwa": "SR-300/900/12/08",
+   "kształt": "prostokat",
+   "b": 300,
+   "h_kalenica": 900,
+   "spadek": "1:16",
+   "L_m": 12,
+   "liczba_splotow": 8,
+   "splot": "Y1860S7 φ12,5",
+   "beton": "C40/50",
+   "max_M_Sd_kNm": 664,
+   "max_V_Sd_kN": 221,
+   "norma": "PN-B-03264",
+   "zrodlo": {
+    "tytul": "Płatwie, dźwigary i belki, CONSOLIS Polska, Gorzkowice 2008",
+    "url": "https://agluszko.v.prz.edu.pl/download/lzE1MDMwZwaxRxeRIiIUQQKlIIBCotEh4rGykAThcAHiIqSDM_F0MySG1WBig,vuBl0VLRQVPEY5WRI4HxMdUgJDXzsjQQgIBiNNA1JbTWFRGw/platwie_dzwigary_i_belki.pdf",
+    "miejsce": "s. 11, tab. 4"
+   }
+  },
+  {
+   "nazwa": "SR-300/1050/12/08",
+   "kształt": "prostokat",
+   "b": 300,
+   "h_kalenica": 1050,
+   "spadek": "1:16",
+   "L_m": 12,
+   "liczba_splotow": 8,
+   "splot": "Y1860S7 φ12,5",
+   "beton": "C40/50",
+   "max_M_Sd_kNm": 822,
+   "max_V_Sd_kN": 274,
+   "norma": "PN-B-03264",
+   "zrodlo": {
+    "tytul": "Płatwie, dźwigary i belki, CONSOLIS Polska, Gorzkowice 2008",
+    "url": "https://agluszko.v.prz.edu.pl/download/lzE1MDMwZwaxRxeRIiIUQQKlIIBCotEh4rGykAThcAHiIqSDM_F0MySG1WBig,vuBl0VLRQVPEY5WRI4HxMdUgJDXzsjQQgIBiNNA1JbTWFRGw/platwie_dzwigary_i_belki.pdf",
+    "miejsce": "s. 11, tab. 4"
+   }
+  },
+  {
+   "nazwa": "SR-300/1200/12/08",
+   "kształt": "prostokat",
+   "b": 300,
+   "h_kalenica": 1200,
+   "spadek": "1:16",
+   "L_m": 12,
+   "liczba_splotow": 8,
+   "splot": "Y1860S7 φ12,5",
+   "beton": "C40/50",
+   "max_M_Sd_kNm": 958,
+   "max_V_Sd_kN": 319,
+   "norma": "PN-B-03264",
+   "zrodlo": {
+    "tytul": "Płatwie, dźwigary i belki, CONSOLIS Polska, Gorzkowice 2008",
+    "url": "https://agluszko.v.prz.edu.pl/download/lzE1MDMwZwaxRxeRIiIUQQKlIIBCotEh4rGykAThcAHiIqSDM_F0MySG1WBig,vuBl0VLRQVPEY5WRI4HxMdUgJDXzsjQQgIBiNNA1JbTWFRGw/platwie_dzwigary_i_belki.pdf",
+    "miejsce": "s. 11, tab. 4"
+   }
+  },
+  {
+   "nazwa": "SR-300/900/15/08",
+   "kształt": "prostokat",
+   "b": 300,
+   "h_kalenica": 900,
+   "spadek": "1:16",
+   "L_m": 15,
+   "liczba_splotow": 8,
+   "splot": "Y1860S7 φ12,5",
+   "beton": "C40/50",
+   "max_M_Sd_kNm": 635,
+   "max_V_Sd_kN": 169,
+   "norma": "PN-B-03264",
+   "zrodlo": {
+    "tytul": "Płatwie, dźwigary i belki, CONSOLIS Polska, Gorzkowice 2008",
+    "url": "https://agluszko.v.prz.edu.pl/download/lzE1MDMwZwaxRxeRIiIUQQKlIIBCotEh4rGykAThcAHiIqSDM_F0MySG1WBig,vuBl0VLRQVPEY5WRI4HxMdUgJDXzsjQQgIBiNNA1JbTWFRGw/platwie_dzwigary_i_belki.pdf",
+    "miejsce": "s. 11, tab. 4"
+   }
+  },
+  {
+   "nazwa": "SR-300/1050/15/08",
+   "kształt": "prostokat",
+   "b": 300,
+   "h_kalenica": 1050,
+   "spadek": "1:16",
+   "L_m": 15,
+   "liczba_splotow": 8,
+   "splot": "Y1860S7 φ12,5",
+   "beton": "C40/50",
+   "max_M_Sd_kNm": 812,
+   "max_V_Sd_kN": 217,
+   "norma": "PN-B-03264",
+   "zrodlo": {
+    "tytul": "Płatwie, dźwigary i belki, CONSOLIS Polska, Gorzkowice 2008",
+    "url": "https://agluszko.v.prz.edu.pl/download/lzE1MDMwZwaxRxeRIiIUQQKlIIBCotEh4rGykAThcAHiIqSDM_F0MySG1WBig,vuBl0VLRQVPEY5WRI4HxMdUgJDXzsjQQgIBiNNA1JbTWFRGw/platwie_dzwigary_i_belki.pdf",
+    "miejsce": "s. 11, tab. 4"
+   }
+  },
+  {
+   "nazwa": "SR-300/1200/15/08",
+   "kształt": "prostokat",
+   "b": 300,
+   "h_kalenica": 1200,
+   "spadek": "1:16",
+   "L_m": 15,
+   "liczba_splotow": 8,
+   "splot": "Y1860S7 φ12,5",
+   "beton": "C40/50",
+   "max_M_Sd_kNm": 953,
+   "max_V_Sd_kN": 254,
+   "norma": "PN-B-03264",
+   "zrodlo": {
+    "tytul": "Płatwie, dźwigary i belki, CONSOLIS Polska, Gorzkowice 2008",
+    "url": "https://agluszko.v.prz.edu.pl/download/lzE1MDMwZwaxRxeRIiIUQQKlIIBCotEh4rGykAThcAHiIqSDM_F0MySG1WBig,vuBl0VLRQVPEY5WRI4HxMdUgJDXzsjQQgIBiNNA1JbTWFRGw/platwie_dzwigary_i_belki.pdf",
+    "miejsce": "s. 11, tab. 4"
+   }
+  },
+  {
+   "nazwa": "SR-300/1350/15/10",
+   "kształt": "prostokat",
+   "b": 300,
+   "h_kalenica": 1350,
+   "spadek": "1:16",
+   "L_m": 15,
+   "liczba_splotow": 10,
+   "splot": "Y1860S7 φ12,5",
+   "beton": "C40/50",
+   "max_M_Sd_kNm": 1343,
+   "max_V_Sd_kN": 358,
+   "norma": "PN-B-03264",
+   "zrodlo": {
+    "tytul": "Płatwie, dźwigary i belki, CONSOLIS Polska, Gorzkowice 2008",
+    "url": "https://agluszko.v.prz.edu.pl/download/lzE1MDMwZwaxRxeRIiIUQQKlIIBCotEh4rGykAThcAHiIqSDM_F0MySG1WBig,vuBl0VLRQVPEY5WRI4HxMdUgJDXzsjQQgIBiNNA1JbTWFRGw/platwie_dzwigary_i_belki.pdf",
+    "miejsce": "s. 11, tab. 4"
+   }
+  },
+  {
+   "nazwa": "SR-300/1050/18/10",
+   "kształt": "prostokat",
+   "b": 300,
+   "h_kalenica": 1050,
+   "spadek": "1:16",
+   "L_m": 18,
+   "liczba_splotow": 10,
+   "splot": "Y1860S7 φ12,5",
+   "beton": "C40/50",
+   "max_M_Sd_kNm": 898,
+   "max_V_Sd_kN": 200,
+   "norma": "PN-B-03264",
+   "zrodlo": {
+    "tytul": "Płatwie, dźwigary i belki, CONSOLIS Polska, Gorzkowice 2008",
+    "url": "https://agluszko.v.prz.edu.pl/download/lzE1MDMwZwaxRxeRIiIUQQKlIIBCotEh4rGykAThcAHiIqSDM_F0MySG1WBig,vuBl0VLRQVPEY5WRI4HxMdUgJDXzsjQQgIBiNNA1JbTWFRGw/platwie_dzwigary_i_belki.pdf",
+    "miejsce": "s. 11, tab. 4"
+   }
+  },
+  {
+   "nazwa": "SR-300/1200/18/10",
+   "kształt": "prostokat",
+   "b": 300,
+   "h_kalenica": 1200,
+   "spadek": "1:16",
+   "L_m": 18,
+   "liczba_splotow": 10,
+   "splot": "Y1860S7 φ12,5",
+   "beton": "C40/50",
+   "max_M_Sd_kNm": 1102,
+   "max_V_Sd_kN": 245,
+   "norma": "PN-B-03264",
+   "zrodlo": {
+    "tytul": "Płatwie, dźwigary i belki, CONSOLIS Polska, Gorzkowice 2008",
+    "url": "https://agluszko.v.prz.edu.pl/download/lzE1MDMwZwaxRxeRIiIUQQKlIIBCotEh4rGykAThcAHiIqSDM_F0MySG1WBig,vuBl0VLRQVPEY5WRI4HxMdUgJDXzsjQQgIBiNNA1JbTWFRGw/platwie_dzwigary_i_belki.pdf",
+    "miejsce": "s. 11, tab. 4"
+   }
+  },
+  {
+   "nazwa": "SR-300/1350/18/10",
+   "kształt": "prostokat",
+   "b": 300,
+   "h_kalenica": 1350,
+   "spadek": "1:16",
+   "L_m": 18,
+   "liczba_splotow": 10,
+   "splot": "Y1860S7 φ12,5",
+   "beton": "C40/50",
+   "max_M_Sd_kNm": 1305,
+   "max_V_Sd_kN": 290,
+   "norma": "PN-B-03264",
+   "zrodlo": {
+    "tytul": "Płatwie, dźwigary i belki, CONSOLIS Polska, Gorzkowice 2008",
+    "url": "https://agluszko.v.prz.edu.pl/download/lzE1MDMwZwaxRxeRIiIUQQKlIIBCotEh4rGykAThcAHiIqSDM_F0MySG1WBig,vuBl0VLRQVPEY5WRI4HxMdUgJDXzsjQQgIBiNNA1JbTWFRGw/platwie_dzwigary_i_belki.pdf",
+    "miejsce": "s. 11, tab. 4"
+   }
+  }
+ ],
+ "typowe_dzwigary": [
+  {
+   "nazwa": "SI-500, dźwigar dwuspadowy",
+   "kształt": "dwuteowy",
+   "bg": 500,
+   "bd": 500,
+   "bw": 120,
+   "hg": 150,
+   "skosG": 95,
+   "skosD": 190,
+   "hd": 150,
+   "spadek": "1:16",
+   "L_max_m": 34,
+   "splot": "Y1860S7 φ12,5",
+   "beton": "C40/50",
+   "opis": "dopuszczalne obciążenie charakterystyczne ponad ciężar własny, kN/m",
+   "tabela": [
+    {
+     "L_m": 12,
+     "h_kalenica": 2700,
+     "q_kN_m": 412.2
+    },
+    {
+     "L_m": 12,
+     "h_kalenica": 2550,
+     "q_kN_m": 367.4
+    },
+    {
+     "L_m": 12,
+     "h_kalenica": 2400,
+     "q_kN_m": 327.3
+    },
+    {
+     "L_m": 12,
+     "h_kalenica": 2250,
+     "q_kN_m": 289.5
+    },
+    {
+     "L_m": 12,
+     "h_kalenica": 2100,
+     "q_kN_m": 255.3
+    },
+    {
+     "L_m": 12,
+     "h_kalenica": 1950,
+     "q_kN_m": 223
+    },
+    {
+     "L_m": 12,
+     "h_kalenica": 1800,
+     "q_kN_m": 192.9
+    },
+    {
+     "L_m": 12,
+     "h_kalenica": 1650,
+     "q_kN_m": 165.6
+    },
+    {
+     "L_m": 12,
+     "h_kalenica": 1500,
+     "q_kN_m": 139.5
+    },
+    {
+     "L_m": 12,
+     "h_kalenica": 1350,
+     "q_kN_m": 115.8
+    },
+    {
+     "L_m": 12,
+     "h_kalenica": 1200,
+     "q_kN_m": 92.9
+    },
+    {
+     "L_m": 12,
+     "h_kalenica": 1050,
+     "q_kN_m": 69.2
+    },
+    {
+     "L_m": 15,
+     "h_kalenica": 2700,
+     "q_kN_m": 261.6
+    },
+    {
+     "L_m": 15,
+     "h_kalenica": 2550,
+     "q_kN_m": 242.1
+    },
+    {
+     "L_m": 15,
+     "h_kalenica": 2400,
+     "q_kN_m": 217.2
+    },
+    {
+     "L_m": 15,
+     "h_kalenica": 2250,
+     "q_kN_m": 193.6
+    },
+    {
+     "L_m": 15,
+     "h_kalenica": 2100,
+     "q_kN_m": 166.4
+    },
+    {
+     "L_m": 15,
+     "h_kalenica": 1950,
+     "q_kN_m": 150.4
+    },
+    {
+     "L_m": 15,
+     "h_kalenica": 1800,
+     "q_kN_m": 130.2
+    },
+    {
+     "L_m": 15,
+     "h_kalenica": 1650,
+     "q_kN_m": 108.2
+    },
+    {
+     "L_m": 15,
+     "h_kalenica": 1500,
+     "q_kN_m": 93.4
+    },
+    {
+     "L_m": 15,
+     "h_kalenica": 1350,
+     "q_kN_m": 71.3
+    },
+    {
+     "L_m": 15,
+     "h_kalenica": 1200,
+     "q_kN_m": 60.3
+    },
+    {
+     "L_m": 15,
+     "h_kalenica": 1050,
+     "q_kN_m": 41.6
+    },
+    {
+     "L_m": 18,
+     "h_kalenica": 2700,
+     "q_kN_m": 178.2
+    },
+    {
+     "L_m": 18,
+     "h_kalenica": 2550,
+     "q_kN_m": 166.4
+    },
+    {
+     "L_m": 18,
+     "h_kalenica": 2400,
+     "q_kN_m": 147.5
+    },
+    {
+     "L_m": 18,
+     "h_kalenica": 2250,
+     "q_kN_m": 135.9
+    },
+    {
+     "L_m": 18,
+     "h_kalenica": 2100,
+     "q_kN_m": 111.9
+    },
+    {
+     "L_m": 18,
+     "h_kalenica": 1950,
+     "q_kN_m": 102
+    },
+    {
+     "L_m": 18,
+     "h_kalenica": 1800,
+     "q_kN_m": 92.2
+    },
+    {
+     "L_m": 18,
+     "h_kalenica": 1650,
+     "q_kN_m": 72.3
+    },
+    {
+     "L_m": 18,
+     "h_kalenica": 1500,
+     "q_kN_m": 64
+    },
+    {
+     "L_m": 18,
+     "h_kalenica": 1350,
+     "q_kN_m": 47
+    },
+    {
+     "L_m": 18,
+     "h_kalenica": 1200,
+     "q_kN_m": 39.8
+    },
+    {
+     "L_m": 24,
+     "h_kalenica": 2700,
+     "q_kN_m": 94.8
+    },
+    {
+     "L_m": 24,
+     "h_kalenica": 2550,
+     "q_kN_m": 88.3
+    },
+    {
+     "L_m": 24,
+     "h_kalenica": 2400,
+     "q_kN_m": 78
+    },
+    {
+     "L_m": 24,
+     "h_kalenica": 2250,
+     "q_kN_m": 71.6
+    },
+    {
+     "L_m": 24,
+     "h_kalenica": 2100,
+     "q_kN_m": 58.4
+    },
+    {
+     "L_m": 24,
+     "h_kalenica": 1950,
+     "q_kN_m": 52.9
+    },
+    {
+     "L_m": 24,
+     "h_kalenica": 1800,
+     "q_kN_m": 47.8
+    },
+    {
+     "L_m": 24,
+     "h_kalenica": 1650,
+     "q_kN_m": 36.8
+    },
+    {
+     "L_m": 24,
+     "h_kalenica": 1500,
+     "q_kN_m": 31.6
+    },
+    {
+     "L_m": 24,
+     "h_kalenica": 1350,
+     "q_kN_m": 22.3
+    },
+    {
+     "L_m": 30,
+     "h_kalenica": 2700,
+     "q_kN_m": 56.8
+    },
+    {
+     "L_m": 30,
+     "h_kalenica": 2550,
+     "q_kN_m": 52.4
+    },
+    {
+     "L_m": 30,
+     "h_kalenica": 2400,
+     "q_kN_m": 45.9
+    },
+    {
+     "L_m": 30,
+     "h_kalenica": 2250,
+     "q_kN_m": 42.2
+    },
+    {
+     "L_m": 30,
+     "h_kalenica": 2100,
+     "q_kN_m": 33.8
+    },
+    {
+     "L_m": 30,
+     "h_kalenica": 1950,
+     "q_kN_m": 30.3
+    },
+    {
+     "L_m": 30,
+     "h_kalenica": 1800,
+     "q_kN_m": 26.6
+    },
+    {
+     "L_m": 30,
+     "h_kalenica": 1650,
+     "q_kN_m": 19.8
+    }
+   ],
+   "zrodlo": {
+    "tytul": "Płatwie, dźwigary i belki, CONSOLIS Polska, Gorzkowice 2008",
+    "url": "https://agluszko.v.prz.edu.pl/download/lzE1MDMwZwaxRxeRIiIUQQKlIIBCotEh4rGykAThcAHiIqSDM_F0MySG1WBig,vuBl0VLRQVPEY5WRI4HxMdUgJDXzsjQQgIBiNNA1JbTWFRGw/platwie_dzwigary_i_belki.pdf",
+    "miejsce": "s. 7-8, tab. 2"
+   }
+  },
+  {
+   "nazwa": "I-500, dźwigar o pasach równoległych",
+   "kształt": "dwuteowy",
+   "opis": "wymiary półek jak SI, stała wysokość, rozpiętość do 31 m",
+   "L_max_m": 31,
+   "zrodlo": {
+    "tytul": "Płatwie, dźwigary i belki, CONSOLIS Polska, Gorzkowice 2008",
+    "url": "https://agluszko.v.prz.edu.pl/download/lzE1MDMwZwaxRxeRIiIUQQKlIIBCotEh4rGykAThcAHiIqSDM_F0MySG1WBig,vuBl0VLRQVPEY5WRI4HxMdUgJDXzsjQQgIBiNNA1JbTWFRGw/platwie_dzwigary_i_belki.pdf",
+    "miejsce": "s. 3, 9"
+   }
+  },
+  {
+   "nazwa": "R i RT, belki stropowe",
+   "kształt": "prostokat, odwrocone_T",
+   "opis": "do ok. 15 m, sprężone lub żelbetowe",
+   "L_max_m": 15,
+   "zrodlo": {
+    "tytul": "Płatwie, dźwigary i belki, CONSOLIS Polska, Gorzkowice 2008",
+    "url": "https://agluszko.v.prz.edu.pl/download/lzE1MDMwZwaxRxeRIiIUQQKlIIBCotEh4rGykAThcAHiIqSDM_F0MySG1WBig,vuBl0VLRQVPEY5WRI4HxMdUgJDXzsjQQgIBiNNA1JbTWFRGw/platwie_dzwigary_i_belki.pdf",
+    "miejsce": "s. 3"
+   }
+  },
+  {
+   "nazwa": "Betard, dźwigar dachowy sprężony I i IV",
+   "kształt": "dwuteowy",
+   "opis": "beton co najmniej C50/60, sploty Y1860S7, typowo φ15,7",
+   "zrodlo": {
+    "tytul": "Betard, Prefabrykowany dźwigar sprężony dachowy",
+    "url": "https://betard.pl/produkty/dzwigar-dachowy-sprezony"
+   }
+  },
+  {
+   "nazwa": "Pekabex, dźwigary dwuspadowe IV",
+   "kształt": "dwuteowy",
+   "opis": "C50/60, spadek 5%, rozpiętość powyżej 50 m, R30 do R120",
+   "zrodlo": {
+    "tytul": "Pekabex, Dźwigary dwuspadowe",
+    "url": "https://pekabex.com/produkty/elementy-dachowe/dzwigary-dwuspadowe/"
+   }
+  },
+  {
+   "nazwa": "Pekabex, dźwigary o pasach równoległych",
+   "kształt": "dwuteowy",
+   "opis": "półki 240 do 500 mm, C50/60, R30 do R120",
+   "zrodlo": {
+    "tytul": "Pekabex, Dźwigary o pasach równoległych",
+    "url": "https://pekabex.com/produkty/elementy-dachowe/dzwigary-o-pasach-rownoleglych/"
+   }
+  },
+  {
+   "nazwa": "Pozbruk, elementy sprężone",
+   "kształt": "różne",
+   "opis": "sploty Y1860S7 φ6,9; 12,5; 15,2",
+   "zrodlo": {
+    "tytul": "Pozbruk, System prefabrykowanych hal przemysłowych",
+    "url": "https://pozbruk.pl/wp-content/uploads/2025/07/13.-KATALOG-SYSTEM-PREFABRYKOWANYCH-HAL-PRZEMYSLOWYCH.pdf"
+   }
+  }
+ ],
+ "belki_do_programu": [
+  {
+   "nazwa": "Belka 300x900, 12 m, 8+2 sploty 12,5",
+   "wejscie": {
+    "b": 300,
+    "h": 900,
+    "L": 12000,
+    "beton": "C40/50",
+    "f_ck_transfer": 28,
+    "g_dodatkowe_kN_m": 14.0,
+    "q_kN_m": 5.4,
+    "rzedy": [
+     {
+      "y": 50,
+      "liczba": 6
+     },
+     {
+      "y": 100,
+      "liczba": 2
+     },
+     {
+      "y": 850,
+      "liczba": 2
+     }
+    ],
+    "splot": "Y1860S7 φ12,5",
+    "sigma_naciagu_MPa": 1350,
+    "RH": 60,
+    "cement": "R",
+    "psi_1": 0.2,
+    "psi_2": 0,
+    "gamma_C": 1.4
+   },
+   "wynik": {
+    "A": 270000,
+    "yc": 450.0,
+    "I": 18225000000.0,
+    "g1": 6.75,
+    "A_p": 930,
+    "e": 230.0,
+    "sigma_0": 1350,
+    "relaksacja_24h": 7.6412,
+    "delta_el": 39.0738,
+    "P_m0": 1212.0551,
+    "h0": 225.0,
+    "fi": 2.1669,
+    "eps_cs": 0.4423,
+    "sigma_c_QP": 3.2936,
+    "delta_r": 57.6644,
+    "delta_csr": 157.2666,
+    "P_mt": 1065.7971,
+    "strata_proc": 15.1097,
+    "transfer_gora_koniec": -2.5139,
+    "transfer_dol_koniec": 11.941,
+    "transfer_dol_srodek": 8.941,
+    "transfer_gora_srodek": 0.4861,
+    "uzyt_dol_czesta": -0.2022,
+    "uzyt_dol_char": -2.1222,
+    "uzyt_gora_char": 9.6222,
+    "M_dekompresji": 384.7528,
+    "M_cr": 526.86,
+    "M_czesty": 392.94,
+    "M_char": 470.7,
+    "M_Ed": 606.285,
+    "M_Rd": 807.4834,
+    "V_Ed": 202.095,
+    "V_Rdc_niezarys": 569.3042,
+    "l_pt": 735.1239,
+    "strzalka_po_transferze": -5.4268,
+    "ugiecie_koncowe": 4.8495,
+    "q_zastepcze": 13.6185
+   },
+   "zrodlo": {
+    "tytul": "obliczenie własne, skrypt .tmp/11-nm-sprezenie/skrypty/studium.py",
+    "url": "brak, [policzone]"
+   }
+  },
+  {
+   "nazwa": "Dwuteownik I-500/1200, 18 m, 14+2 sploty 12,5",
+   "wejscie": {
+    "bg": 500,
+    "bd": 500,
+    "bw": 120,
+    "hg": 150,
+    "skosG": 95,
+    "skosD": 190,
+    "hd": 150,
+    "h": 1200,
+    "L": 18000,
+    "beton": "C50/60",
+    "f_ck_transfer": 32,
+    "g_dodatkowe_kN_m": 7.0,
+    "q_kN_m": 7.2,
+    "rzedy": [
+     {
+      "y": 50,
+      "liczba": 8
+     },
+     {
+      "y": 100,
+      "liczba": 6
+     },
+     {
+      "y": 1150,
+      "liczba": 2
+     }
+    ],
+    "splot": "Y1860S7 φ12,5",
+    "sigma_naciagu_MPa": 1350,
+    "RH": 60,
+    "cement": "R",
+    "psi_1": 0.2,
+    "psi_2": 0,
+    "gamma_C": 1.4
+   },
+   "wynik": {
+    "A": 312150.0,
+    "yc": 579.4722,
+    "I": 57394004022.9745,
+    "g1": 7.8037,
+    "A_p": 1488,
+    "e": 373.2222,
+    "sigma_0": 1350,
+    "relaksacja_24h": 7.6412,
+    "delta_el": 51.2396,
+    "P_m0": 1921.1855,
+    "h0": 148.6429,
+    "fi": 1.9018,
+    "eps_cs": 0.4452,
+    "sigma_c_QP": 6.9186,
+    "delta_r": 57.6644,
+    "delta_csr": 181.697,
+    "P_mt": 1650.8203,
+    "strata_proc": 17.8206,
+    "transfer_gora_koniec": -1.6775,
+    "transfer_dol_koniec": 14.0638,
+    "transfer_dol_srodek": 10.8728,
+    "transfer_gora_srodek": 1.7396,
+    "uzyt_dol_czesta": 4.2916,
+    "uzyt_dol_char": 1.9363,
+    "uzyt_gora_char": 8.3307,
+    "M_dekompresji": 1082.9322,
+    "M_cr": 1486.2077,
+    "M_czesty": 657.8719,
+    "M_char": 891.1519,
+    "M_Ed": 1126.8847,
+    "M_Rd": 1981.3695,
+    "V_Ed": 250.4188,
+    "V_Rdc_niezarys": 428.249,
+    "l_pt": 682.5116,
+    "strzalka_po_transferze": -9.6,
+    "ugiecie_koncowe": -8.2153,
+    "q_zastepcze": 15.2129
+   },
+   "zrodlo": {
+    "tytul": "obliczenie własne, skrypt .tmp/11-nm-sprezenie/skrypty/studium.py",
+    "url": "brak, [policzone]"
+   }
+  }
+ ]
+}
