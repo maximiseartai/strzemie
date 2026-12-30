@@ -1,6 +1,9 @@
 /** Droga od wyniku do pola, które trzeba zmienić: otwiera grupę, rozwija „Więcej” i ustawia fokus w polu. */
 import { create } from 'zustand';
-import { otworzElement, otworzGrupe, type IdGrupy, type Zaznaczenie } from '../stan/widok.ts';
+import type { Uwaga } from '@strzemie/silnik';
+import { useProjekt } from '../stan/projekt.ts';
+import { otworzElement, otworzGrupe, useWidok, type IdGrupy, type Zaznaczenie } from '../stan/widok.ts';
+import { grupaPola, zaznaczeniePola } from './uwagi.ts';
 
 export interface CelPola {
   grupa: IdGrupy;
@@ -22,4 +25,13 @@ export function pokazPole({ grupa, element, pole }: CelPola): void {
   clearTimeout(zegar);
   useCel.setState({ pole });
   zegar = setTimeout(() => useCel.setState({ pole: null }), CZEKAJ_MS);
+}
+
+/** Prowadzi z dowolnego ekranu do rzeczy, przez którą belki nie da się policzyć. */
+export function poprawBlad({ pole }: Pick<Uwaga, 'pole'>): void {
+  useWidok.setState((s) => (s.strona === 'belka' ? s : { strona: 'belka', widok: '3d' }));
+  const element = zaznaczeniePola(useProjekt.getState().projekt, pole);
+  const grupa = grupaPola(pole);
+  if (element) otworzElement(element);
+  else if (grupa) otworzGrupe(grupa);
 }

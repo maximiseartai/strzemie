@@ -227,6 +227,27 @@
   transition-duration: 0ms;
 }
 
+.pusto {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: var(--o-3);
+  height: 100%;
+  min-height: 10rem;
+  padding: var(--o-3) var(--brzeg);
+  text-align: center;
+}
+.pusto p {
+  max-width: 46ch;
+  text-wrap: balance;
+}
+.pusto div {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--o-1) var(--o-3);
+}
+
 @media (hover: hover) and (pointer: fine) {
   .przycisk:hover:not([data-disabled]) {
     text-decoration-color: currentColor;

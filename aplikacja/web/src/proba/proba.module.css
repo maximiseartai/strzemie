@@ -104,23 +104,6 @@
 .wytrzymalosci {
   width: 18rem;
 }
-.wiecej > p {
-  flex: 1 1 20rem;
-  color: var(--tekst-2);
-}
-.brak {
-  display: grid;
-  gap: var(--o-3);
-  align-content: center;
-  justify-items: center;
-  height: 100%;
-  padding: var(--o-4);
-  text-align: center;
-}
-.brak p {
-  max-width: 44ch;
-}
-
 @media (hover: hover) and (pointer: fine) {
   .znak[role='button']:hover text {
     text-decoration: underline;

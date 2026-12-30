@@ -37,7 +37,7 @@ export const Ustawienia = memo(function Ustawienia({ mapa, wykres, skala, skrece
       <Menu.Trigger render={<Przycisk wariant="rozwija" />}>
         <span className={css.ustawienia}>
           {MAPY[mapa]}
-          {ugiecie ? <span> ugięcie {ugiecie}</span> : null}
+          {ugiecie ? <span>{mapa === 'ugiecie' ? '' : ' ugięcie'} {ugiecie}</span> : null}
           {skrecenie ? <span> skręcenie {stopnie(skrecenie.kat)} {mnoznikSlownie(skrecenie.skala)}</span> : null}
         </span>
         <ChevronDown size={16} aria-hidden />

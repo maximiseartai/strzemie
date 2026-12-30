@@ -315,7 +315,7 @@
 }
 .miernik {
   display: inline-block;
-  width: 56px;
+  width: 44px;
   height: 2px;
   margin-right: var(--o-2);
   background: color-mix(in oklab, var(--tekst) 15%, var(--tlo));

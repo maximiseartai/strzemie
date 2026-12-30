@@ -46,10 +46,6 @@
 .czesci [aria-current] span:last-child {
   text-decoration: none;
 }
-/* Na szerszym ekranie do belki wracają zakładki w nagłówku. */
-.powrot {
-  display: none;
-}
 .dowod {
   container-type: inline-size;
   position: relative;
@@ -377,12 +373,6 @@
   gap: var(--o-3);
   margin-top: var(--o-4);
 }
-.bledy li {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: baseline;
-  column-gap: var(--o-3);
-}
 .bledy p {
   max-width: 60ch;
 }
@@ -471,12 +461,6 @@
     font-weight: 400;
     content: attr(data-nazwa) ' ';
   }
-  .bledy li {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .bledy li > .drobne {
-    order: 1;
-  }
 }
 
 /* Na telefonie cała strona przewija się razem: zdanie, wejścia, a pod nimi to, co wybrano. */
@@ -486,11 +470,7 @@
     height: auto;
   }
   .kolumna {
-    padding-bottom: var(--o-3);
-  }
-  .powrot {
-    display: block;
-    padding: 0 var(--brzeg);
+    padding: 0 0 var(--o-3);
   }
   .dowod {
     padding: 0 var(--brzeg) var(--o-5);

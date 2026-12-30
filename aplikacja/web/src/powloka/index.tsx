@@ -33,6 +33,7 @@ export default function Powloka() {
   const strona = useWidok((s) => s.strona);
   const nazwa = useProjekt((s) => s.projekt.nazwa);
   const [notka, ustawNotke] = useState(false);
+  const telefon = useUklad() === 'telefon';
   const Dodatkowa = STRONY.find((s) => s.id === strona)?.Widok;
   useSkroty();
   useEffect(() => { document.title = `${nazwa}, Strzemię`; }, [nazwa]);
@@ -41,6 +42,7 @@ export default function Powloka() {
       <div className={css.aplikacja}>
         <Naglowek onNotka={() => ustawNotke(true)} />
         {Dodatkowa ? <main className={css.strona}><Granica><Suspense fallback={<Wczytywanie />}><Dodatkowa /></Suspense></Granica></main> : <Belka />}
+        {telefon ? <Zakladki /> : null}
       </div>
       {notka ? <Granica><Suspense fallback={null}><Notka onZamknij={() => ustawNotke(false)} /></Suspense></Granica> : null}
       <Projekty />
@@ -74,7 +76,7 @@ function Belka() {
         <Granica><Suspense fallback={<Wczytywanie />}>{Widok ? <div className={css.widok}><Widok /></div> : <Bryla uklad={uklad} />}</Suspense></Granica>
         {uklad === 'telefon' ? null : <Panel telefon={false} />}
       </div>
-      {uklad === 'telefon' ? <><Panel telefon /><Zakladki /></> : null}
+      {uklad === 'telefon' ? <Panel telefon /> : null}
     </main>
   );
 }

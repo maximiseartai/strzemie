@@ -41,9 +41,6 @@
   margin: 0;
   font-variant-numeric: tabular-nums;
 }
-.powrot {
-  display: none;
-}
 .arkusz {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -261,10 +258,7 @@
     height: auto;
   }
   .kolumna {
-    padding-bottom: var(--o-3);
-  }
-  .powrot {
-    display: block;
+    padding: 0 var(--brzeg) var(--o-3);
   }
   .arkusz {
     padding: 0 var(--brzeg) var(--o-5);

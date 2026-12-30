@@ -55,6 +55,14 @@ export function Dymek({ tresc, children }: { tresc: ReactNode; children: ReactEl
 
 export const DostawcaDymkow = Tooltip.Provider;
 
+/** Miejsce, w którym nie ma czego pokazać: jedno zdanie, a pod nim to, co można zrobić. Wszędzie wygląda tak samo. */
+export const Pusto = ({ children, przyciski }: { children: ReactNode; przyciski?: ReactNode }) => (
+  <div className={css.pusto} role="status">
+    <p>{children}</p>
+    {przyciski ? <div>{przyciski}</div> : null}
+  </div>
+);
+
 interface PropsSegmentow<T extends string> {
   nazwa: string;
   wartosc: T;

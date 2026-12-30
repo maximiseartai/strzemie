@@ -10,7 +10,7 @@
   align-items: center;
   gap: var(--o-1);
   min-width: 0;
-  padding: 0 var(--o-2) 0 calc(var(--brzeg) - var(--o-2));
+  padding: 0 var(--o-4) 0 calc(var(--brzeg) - var(--o-2));
 }
 /* Niewidoczna kopia tekstu nadaje polu szerokość. */
 .nazwa {
@@ -68,7 +68,7 @@
   gap: var(--o-4);
   align-self: stretch;
 }
-.zakladki button {
+.zakladki > * {
   position: relative;
   padding: 0;
   border: 0;
@@ -79,10 +79,15 @@
   touch-action: manipulation;
   transition: color 120ms ease;
 }
-.zakladki button[aria-current] {
+.zakladki [aria-current] {
   color: var(--tekst);
 }
-.zakladki button[aria-current]::after {
+/* Strona z menu nie ma swojej zakładki, dopóki jej nikt nie otworzy. */
+.strona {
+  display: flex;
+  align-items: center;
+}
+.zakladki [aria-current]::after {
   position: absolute;
   right: 0;
   bottom: var(--o-1);
@@ -125,6 +130,9 @@
   .naglowek {
     grid-template-columns: minmax(0, 1fr) auto;
   }
+  .projekt {
+    padding-right: var(--o-2);
+  }
   .zakladki {
     display: grid;
     flex-shrink: 0;
@@ -136,9 +144,12 @@
     border-top: 1px solid color-mix(in oklab, var(--tekst) 15%, var(--tlo));
   }
   /* Na dole ekranu znak stoi przy treści, którą zakładka otwiera, a nie na krawędzi telefonu. */
-  .zakladki button[aria-current]::after {
+  .zakladki [aria-current]::after {
     top: -1px;
     bottom: auto;
+  }
+  .zakladki .strona {
+    display: none;
   }
 }
 /* Pismo powiększone do 200%: zostaje to, co się klika. */

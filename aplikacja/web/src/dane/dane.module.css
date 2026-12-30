@@ -105,6 +105,8 @@
 /* Element listy: jedna linia, a po zaznaczeniu szczegóły */
 .lista {
   display: grid;
+  /* Bez tego najdłuższa nazwa rozpychałaby wszystkie wiersze i pola wychodziłyby poza kolumnę. */
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--o-1);
   margin: 0;
   padding: 0;

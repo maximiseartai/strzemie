@@ -13,7 +13,7 @@ Obowiązują w całości, poza zmianami poniżej. Przy sprzeczności wygrywa ten
 | Rzeczy do chwycenia | Tylko one są w kolorze `--chwyt` | Użytkownik od razu widzi, co może ruszyć |
 | Spełnione | Nie ma koloru, także blisko granicy. Kolor pojawia się dopiero po przekroczeniu | Ekran bez problemów jest spokojny, a czerwony od razu widać. Bliskość granicy pokazuje miara i procent |
 | Nie spełnia normy, a pęka | Dwie różne rzeczy i dwa różne zdania. Norma bierze wytrzymałości obliczeniowe, a pęknięcie liczy próba na średnich. Belka, która nie spełnia normy, ale uniosłaby obciążenie, zostaje na obrazie cała | Belka przeciążona o 10% względem normy zwykle nie pęka, a ktoś, kto zobaczy ją połamaną, przestanie wierzyć programowi |
-| Pękanie | Rusza po puszczeniu obciążenia, nigdy w trakcie. Najpierw pytanie „gdzie?”, potem jedno zwolnione ujęcie w prawdziwej skali. Kamera i podpis stoją. Chwycenie zatrzymuje, zmiana danych kończy od razu | Zgadywanie przed pokazem uczy, samo oglądanie prawie nie (research/15) |
+| Pękanie | Rusza po puszczeniu obciążenia, nigdy w trakcie. Najpierw pytanie „gdzie?”, potem jedno zwolnione ujęcie w prawdziwej skali. Kamera i podpis stoją. Chwycenie zatrzymuje, zmiana danych kończy od razu. Na telefonie pytanie czeka, aż ktoś zamknie grupę, w której wpisuje liczby | Zgadywanie przed pokazem uczy, samo oglądanie prawie nie (research/15) |
 | Powiększenie ugięcia | Stałe dla wymiarów belki, zwykle 10 razy. Dopiero tuż nad podłogą rośnie wolniej. Skręcenie ma własne powiększenie i podany prawdziwy kąt | Większe obciążenie zawsze wygląda na większe ugięcie, a sztywny balkon na sztywny |
 | Zapis | Dzieje się sam, 1,2 s po ostatniej zmianie. Nagłówek pokazuje stan, nie przycisk | Nikt nie traci pracy i nie musi o niej pamiętać |
 | Za długie liczenie | Ruch pękającej belki liczymy najwyżej 5 s, potem jedno zdanie zamiast filmu | Tak długo liczy się tylko belka nierealnie cienka, a czekający ekran wygląda na zepsuty |
@@ -41,6 +41,7 @@ Osoba, która otwiera program pierwszy raz, ma zobaczyć belkę, obciążenie i 
 - Przekroczony warunek zawsze przebija się na poziom 0: z nazwą, miejscem i przyciskiem, który otwiera rzecz do zmiany.
 - To, co belki nie dotyczy, nie istnieje na ekranie. Skręcanie pojawia się dopiero wtedy, gdy coś ją skręca, drugi kierunek dopiero wtedy, gdy coś działa w bok, a nowe grupy warunków (pożar, zmęczenie) dopiero po włączeniu.
 - Ta sama liczba stoi na ekranie w jednym miejscu.
+- Miejsce, w którym nie ma czego pokazać, to `Pusto` z `ui/`: jedno zdanie i to, co można zrobić.
 - Podpis pomocniczy to znak, że układ nie działa. Najpierw popraw układ.
 
 ### Trzy polecenia zleceniodawcy
@@ -106,8 +107,8 @@ Jedno tło na wszystko. Kolumnę od bryły dzieli odstęp, nie linia. Linię ma 
 
 | Miejsce | Co tam jest | Zasady |
 | --- | --- | --- |
-| Nagłówek | Nazwa, stan zapisu, zakładki, cofnij, `Menu` | Stan zapisu i cofanie pojawiają się po pierwszej zmianie. Projekty, przykłady, notka i strony dodatkowe są w menu |
-| Odpowiedź | Jedno zdanie, po kliknięciu lista warunków | „Nie wytrzyma” mówimy tylko o nośności. Za duże ugięcie to „wytrzyma, ale za bardzo się ugnie”. Klik w warunek prowadzi do jego obliczeń |
+| Nagłówek | Nazwa, stan zapisu, zakładki, cofnij, `Menu` | Stan zapisu i cofanie pojawiają się po pierwszej zmianie. Projekty, przykłady, notka i strony dodatkowe są w menu, w trzech grupach: belki, co zrobić z tą belką, o programie. Zakładki stoją też na stronach z menu i tylko one wracają do belki |
+| Odpowiedź | Jedno zdanie, po kliknięciu lista warunków | „Nie wytrzyma” mówimy tylko o nośności. Za duże ugięcie to „wytrzyma, ale za bardzo się ugnie”. Klik w warunek prowadzi do jego obliczeń, a powód i rzecz do zmiany stoją dopiero tam. Zdanie pod wierszem ma tylko warunek, który pyta albo wymaga zmiany na rysunku |
 | Dane | Pięć wierszy, otwarta najwyżej jedna rzecz: grupa albo lista warunków | Podkreślona wartość znaczy, że da się ją zmienić. Klik w rzecz na bryle lub schemacie otwiera jej grupę |
 | Bryła | Etykiety obciążeń, uchwyt przekroju, jedna kontrolka z legendą | Wartość obciążenia rozłożonego stoi za końcem belki, nie na strzałkach. Gdy dwie się stykają, rozsuwają się, żadna nie znika. Obciążenia i podpory przeciąga się wprost, także za etykietę. Mapy, skala ugięcia i kamera są w tej jednej kontrolce |
 | Panel | Przekrój albo rzeczy dla specjalisty | Wysuwa się z brzegu, kamera odsuwa belkę. Przecięcie belki jest w panelu przekroju |
@@ -124,13 +125,13 @@ Tab przechodzi przez etykiety obciążeń i podpór na bryle: strzałki przesuwa
 
 1. **3D**: bryła. Nic poza nią.
 2. **Wykresy**: schemat z przeciąganiem, a pod nim M, V, T i ugięcie, z nośnością lub granicą. T tylko przy skręcaniu, N tylko przy sile wzdłuż belki. Gdy belka zgina się też w bok, nad schematem jest wybór „Z boku” albo „Z góry”. Wykresy dzielą między siebie całą wysokość okna.
-3. **Obliczenia**: warunki, które dotyczą belki, jeden pod drugim. Po otwarciu z lewej objaśnienie z punktem normy, z prawej wzór, podstawienie i wynik. Warunki konstrukcyjne są zwinięte. Przy ugięciu „Ugięcie w czasie” odsłania wykres od obciążenia do 50 lat na osi logarytmicznej. Suwak staje tylko w chwilach, które policzył silnik.
+3. **Obliczenia**: warunki, które dotyczą belki, jeden pod drugim. Po otwarciu z lewej objaśnienie z punktem normy, z prawej wzór, podstawienie i wynik. Warunki konstrukcyjne są zwinięte, a norma stoi na końcu. Długi wzór łamie się po znaku działania i nigdy nie jest ucięty. Przy ugięciu „Ugięcie w czasie” odsłania wykres od obciążenia do 50 lat na osi logarytmicznej. Suwak staje tylko w chwilach, które policzył silnik.
 4. **Próba**: bryła z pełnego betonu, pod nią suwak od zera obciążenia przez pęknięcie do bezruchu i krzywa obciążenia i ugięcia. Kliknięcie zdarzenia na krzywej przenosi suwak. Moment i krzywizna przekroju oraz wybór wytrzymałości średnich albo obliczeniowych są pod „Przekrój i wytrzymałości”.
 
 Obciążenie ma kierunek: w dół, w bok, wzdłuż belki albo pod kątem. Na bryle obraca się je uchwytem na łuku, moment z obu płaszczyzn leży na ścianach belki, a podpora, która trzyma ją w bok, ma dwie blachy. Zwykła belka wygląda jak dotąd.
 
 Z menu: `Szybki algorytm`: wynik uproszczony obok dokładnego dla bieżącej belki, zestaw przykładów, błąd na przykładach, których algorytm nie widział, czas obliczeń, treść algorytmu.
-`Sprawdzenie`: przykłady z literatury i prawdziwe badania laboratoryjne, wartość źródłowa, wartość programu, różnica. Dane z testów, nie wpisane ręcznie.
+`Dokładność programu` (katalog `sprawdzenie/`): przykłady z literatury i prawdziwe badania laboratoryjne, wartość źródłowa, wartość programu, różnica. Dane z testów, nie wpisane ręcznie.
 
 `Ile jeszcze uniesie`: jedno pytanie (kto albo co, i gdzie) i jedna liczba z kilogramami, pod nią pręt, który decyduje. „Belka już stoi” odsłania dane, przy których wolno odpowiedzieć „Nie wiem”; wynik ma wtedy wariant prawdopodobny i ostrożny.
 `Pręty na budowę`: rysunek z wyciągniętymi prętami i wykaz stali, wskazywane w obie strony, DXF i druk w skali.

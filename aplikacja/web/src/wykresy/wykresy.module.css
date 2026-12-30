@@ -63,6 +63,12 @@
 .os text {
   fill: var(--tekst-2);
 }
+.podzialka {
+  stroke: var(--tlo);
+  stroke-width: 4px;
+  stroke-linejoin: round;
+  paint-order: stroke;
+}
 .os line {
   stroke: color-mix(in oklab, var(--tekst) 50%, var(--tlo));
 }
@@ -130,15 +136,16 @@
 .brakLinii {
   color: var(--tekst-2);
 }
-.brak {
-  padding: var(--o-4) 0;
-  color: var(--tekst-2);
-}
 
+/* Powrót do wykresów stoi dokładnie tam, gdzie stało wejście do tabeli. */
 .nadTabela {
   display: flex;
+  align-items: center;
+  justify-content: flex-end;
   gap: var(--o-4);
-  padding: var(--o-2) 0;
+  height: 1.5rem;
+  margin: var(--o-4) 0 var(--o-2);
+  padding-right: var(--o-4);
 }
 .przewijana {
   overflow-x: auto;
@@ -193,11 +200,14 @@
   .naglowek,
   .nadTabela,
   .przewijana,
-  .brak,
   .brakLinii {
     padding-inline: var(--brzeg);
   }
   .naglowek > button {
     right: var(--brzeg);
+  }
+  /* Tabela i tak przewija się w bok, a opis łamany co słowo robił z wiersza akapit. */
+  .tabela td:nth-child(2) {
+    min-width: 8rem;
   }
 }

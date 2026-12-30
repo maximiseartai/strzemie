@@ -49,6 +49,12 @@ export const zapiszTekst = (tekst: string): string => tekst
   .replace(/(?<=\p{L}) = (?=[\d\u2212-])/gu, '\u00a0=\u00a0')
   .replace(new RegExp(String.raw`(?<=\d) (?=${JEDNOSTKA})`, 'gu'), '\u202f');
 
+/**
+ * Silnik dopisuje do spełnionego warunku „Zapas 27%”. Obok stoi już wykorzystanie 73%, a zapas znaczy w odpowiedzi co innego:
+ * o ile może wzrosnąć całe obciążenie. Dwie różne liczby pod jedną nazwą wyglądałyby na błąd.
+ */
+export const bezZapasu = (opis: string): string => opis.replace(/ ?Zapas \d+%\.(?= |$)/, '');
+
 /** Symbole z indeksem, które silnik zapisuje podkreśleniem: a_l, f_ck, h_c,ef. */
 export function rozbijTekst(tekst: string): { tekst: string; indeks?: string }[] {
   const wynik: { tekst: string; indeks?: string }[] = [];

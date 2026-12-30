@@ -3,15 +3,15 @@ import { useRef, useState } from 'react';
 import { Collapsible } from '@base-ui/react/collapsible';
 import { ChevronDown } from 'lucide-react';
 import type { Analiza, Projekt, Sprawdzenie, Uwaga, WynikAnalizy, Zapas } from '@strzemie/silnik';
-import { pokazPole } from '../dane/cel.ts';
+import { pokazPole, poprawBlad } from '../dane/cel.ts';
 import { odmiana, zmienioneParametry } from '../dane/opisy.ts';
-import { grupaPola, zaznaczeniePola } from '../dane/uwagi.ts';
+import { grupaPola } from '../dane/uwagi.ts';
 import { stanWykorzystania, wykorzystanie } from '../format.ts';
 import { Tekst } from '../obliczenia/Tekst.tsx';
 import { useAnaliza, useZapas } from '../stan/analiza.ts';
 import { useProjekt } from '../stan/projekt.ts';
 import { PrzyciskPropozycji } from '../prety/Propozycje.tsx';
-import { otworz, otworzElement, otworzGrupe, otworzSpecjaliste, pokazObliczenia, useWidok, wskazX } from '../stan/widok.ts';
+import { otworz, otworzSpecjaliste, pokazObliczenia, useWidok, wskazX } from '../stan/widok.ts';
 import { odpowiedzNaPytanie, useZniszczenie } from '../stan/zniszczenie.ts';
 import { Przycisk } from '../ui/index.tsx';
 import { NAZWA_SKUTKU } from '../wykresy/serie.ts';
@@ -67,18 +67,18 @@ function Wynik({ wynik }: { wynik: Extract<WynikAnalizy, { ok: true }> }) {
       ) : null}
       <Zastrzezenie uwagi={analiza.uwagi} />
       <Collapsible.Panel className={css.warunki}>
-        <Warunki analiza={analiza} projekt={projekt} zapas={zapas} pominPowod={przekroczony?.id ?? null} />
+        <Warunki analiza={analiza} projekt={projekt} zapas={zapas} />
       </Collapsible.Panel>
     </Collapsible.Root>
   );
 }
 
 /** Przyczyna i miejsce, a gdy zdecydowała wartość przyjęta przez program, także ona. */
-function Powod({ s, projekt, naLiscie = false }: { s: Sprawdzenie; projekt: Projekt; naLiscie?: boolean }) {
+function Powod({ s, projekt }: { s: Sprawdzenie; projekt: Projekt }) {
   const zalozenie = przyjeteZdecydowalo(s, projekt);
   return (
     <div>
-      <p><Tekst>{przyczyna(s, projekt, naLiscie)}</Tekst></p>
+      <p><Tekst>{przyczyna(s, projekt)}</Tekst></p>
       {zalozenie ? <p className={css.zalozenie}>{zalozenie.tekst}</p> : null}
     </div>
   );
@@ -105,8 +105,11 @@ function Zastrzezenie({ uwagi }: { uwagi: readonly Uwaga[] }) {
 /** Pierwsze zatrzymanie wskaźnika, a nie samo przejechanie nad listą. */
 const NAMYSL_MS = 90;
 
-/** `pominPowod` to warunek, którego powód stoi już pod zdaniem. */
-function Warunki({ analiza, projekt, zapas, pominPowod }: { analiza: Analiza; projekt: Projekt; zapas: Zapas; pominPowod: string | null }) {
+/**
+ * Nazwy i procenty, nic więcej. Powód i rzecz do zmiany stoją w obliczeniach, do których prowadzi każdy wiersz. Zdanie ma tylko warunek,
+ * który bez niego wprowadzałby w błąd: czeka na odpowiedź albo jest spełniony dopiero po zmianie na rysunku.
+ */
+function Warunki({ analiza, projekt, zapas }: { analiza: Analiza; projekt: Projekt; zapas: Zapas }) {
   const zegar = useRef<ReturnType<typeof setTimeout>>(undefined);
   const pokaz = (x: number | null) => {
     clearTimeout(zegar.current);
@@ -123,7 +126,6 @@ function Warunki({ analiza, projekt, zapas, pominPowod }: { analiza: Analiza; pr
     <ul className={css.lista}>
       {warunkiBelki(analiza.sprawdzenia).map((s) => {
         const stan = s.status === 'przekroczone' ? 'zle' : s.status === 'blisko' || jestPytaniem(s) ? 'blisko' : stanWykorzystania(s.wytezenie);
-        const doZrobienia = s.id !== pominPowod && wymagaZdania(s);
         return (
           <li key={s.id}>
             <button
@@ -135,9 +137,9 @@ function Warunki({ analiza, projekt, zapas, pominPowod }: { analiza: Analiza; pr
               <span className={css.procent}>{wykorzystanie(s.wytezenie)}<span className="tylko-czytnik">, {nazwaOceny(s)}</span></span>
               <span className={css.miara}><span style={{ transform: `scaleX(${Math.min(Math.max(s.wytezenie, 0), 1)})` }} /></span>
             </button>
-            {doZrobienia ? (
+            {wymagaZdania(s) && s.status !== 'przekroczone' ? (
               <div className={css.szczegoly}>
-                {s.status === 'przekroczone' ? <Powod s={s} projekt={projekt} naLiscie /> : <p><Tekst>{s.opis}</Tekst></p>}
+                <p><Tekst>{s.opis}</Tekst></p>
                 <Popraw s={s} projekt={projekt} analiza={analiza} wariant="zwykly" />
               </div>
             ) : null}
@@ -158,25 +160,22 @@ function Ogloszenie({ tekst }: { tekst: string }) {
 }
 
 function Blad({ uwagi }: { uwagi: readonly Uwaga[] }) {
-  const bledy = uwagi.filter((u) => u.poziom === 'blad');
+  const otwarte = useWidok((s) => s.otwarte);
+  // Otwarta grupa pokazuje to samo zdanie przy polu, które trzeba zmienić.
+  const bledy = uwagi.filter((u) => u.poziom === 'blad' && (otwarte === null || grupaPola(u.pole) !== otwarte));
+  const nieznany = !uwagi.some((u) => u.poziom === 'blad');
   return (
     <>
       <h1 className={css.zdanie} data-zle>Nie da się policzyć</h1>
       <div role="alert">
         <ul className={css.bledy}>
-          {bledy.length === 0 ? <li>Sprawdź podpory i wymiary belki.</li> : bledy.map((u) => <TrescBledu key={u.pole + u.tresc} u={u} />)}
+          {nieznany ? <li>Sprawdź podpory i wymiary belki.</li> : bledy.map((u) => <TrescBledu key={u.pole + u.tresc} u={u} />)}
         </ul>
       </div>
     </>
   );
 }
 
-function TrescBledu({ u }: { u: Uwaga }) {
-  const grupa = grupaPola(u.pole);
-  const popraw = () => {
-    const element = zaznaczeniePola(useProjekt.getState().projekt, u.pole);
-    if (element) otworzElement(element);
-    else if (grupa) otworzGrupe(grupa);
-  };
-  return <li><p><Tekst>{u.tresc}</Tekst></p>{grupa ? <Przycisk wariant="glowny" onClick={popraw}>Popraw</Przycisk> : null}</li>;
-}
+const TrescBledu = ({ u }: { u: Uwaga }) => (
+  <li><p><Tekst>{u.tresc}</Tekst></p>{grupaPola(u.pole) ? <Przycisk wariant="glowny" onClick={() => poprawBlad(u)}>Popraw</Przycisk> : null}</li>
+);

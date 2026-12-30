@@ -38,6 +38,3 @@ export function podpis({ autor, rok, nazwa, seria, zbior }: BelkaZbadana, zbiory
 }
 
 export const jednostka = ({ wielkosc }: BelkaZbadana): string => (wielkosc === 'V' ? 'kN' : 'kNm');
-
-/** 30.12.2026. */
-export const data = (iso: string): string => iso.split('-').reverse().join('.');

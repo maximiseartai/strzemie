@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { relacja, rozbijTekst, zapiszPare, zapiszTekst, zapiszWynik } from '../src/obliczenia/zapis.ts';
+import { bezZapasu, relacja, rozbijTekst, zapiszPare, zapiszTekst, zapiszWynik } from '../src/obliczenia/zapis.ts';
 
 describe('zapis liczb w obliczeniach', () => {
   it('daje wartości i granicy tę samą dokładność, zależną od wielkości', () => {
@@ -22,6 +22,10 @@ describe('zapis liczb w obliczeniach', () => {
 });
 
 describe('zdania silnika', () => {
+  it('nie powtarza obok wykorzystania słowa „zapas”, które w odpowiedzi znaczy co innego', () => {
+    expect(bezZapasu('Pręty dolne przenoszą moment w x = 2,59 m. Zapas 27%.')).toBe('Pręty dolne przenoszą moment w x = 2,59 m.');
+    expect(bezZapasu('Zwiększ przekrój.')).toBe('Zwiększ przekrój.');
+  });
   it('symbole dostają indeksy, a znaki przestankowe zostają w zdaniu', () => {
     expect(rozbijTekst('Rysa przenosi rozciąganie o a_l.')).toEqual([{ tekst: 'Rysa przenosi rozciąganie o a', indeks: 'l' }, { tekst: '.' }]);
     expect(rozbijTekst('beton (I_cc) i strefa h_c,ef, dalej')).toEqual([{ tekst: 'beton (I', indeks: 'cc' }, { tekst: ') i strefa h', indeks: 'c,ef' }, { tekst: ', dalej' }]);

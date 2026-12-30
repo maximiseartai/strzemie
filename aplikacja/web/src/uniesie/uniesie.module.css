@@ -128,10 +128,6 @@
   text-decoration-color: color-mix(in oklab, var(--tekst) 50%, var(--tlo));
   text-underline-offset: 0.25em;
 }
-/* Na szerszym ekranie do belki wracają zakładki w nagłówku. */
-.powrot {
-  display: none;
-}
 .plaska {
   display: grid;
   height: 100%;
@@ -161,7 +157,7 @@
   }
   .odpowiedz {
     order: 0;
-    min-height: 15rem;
+    min-height: 12rem;
     padding-bottom: var(--o-2);
   }
   /* Bryła zostawia pod belką stałe miejsce na legendę, więc w niższym oknie belka byłaby malutka. */
@@ -171,11 +167,6 @@
   }
   .pytanie {
     order: 2;
-  }
-  .powrot {
-    display: block;
-    order: 3;
-    padding: var(--o-3) var(--brzeg) 0;
   }
 }
 @media (max-width: 20em) {

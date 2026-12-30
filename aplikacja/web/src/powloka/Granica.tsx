@@ -3,8 +3,7 @@ import { Component, type ReactNode } from 'react';
 import { nowaBelka, zapiszDoPliku } from '../api/zapis.ts';
 import { cofnij, useProjekt } from '../stan/projekt.ts';
 import { useWidok } from '../stan/widok.ts';
-import { Przycisk } from '../ui/index.tsx';
-import css from './granica.module.css';
+import { Przycisk, Pusto } from '../ui/index.tsx';
 
 interface Wlasciwosci {
   /** Po zmianie którejkolwiek z tych rzeczy próbujemy narysować od nowa. */
@@ -41,13 +40,16 @@ export function Granica({ children }: { children: ReactNode }) {
 function Zepsute() {
   const moznaCofnac = useProjekt((s) => s.przeszlosc.length > 0);
   return (
-    <div className={css.zepsute} role="alert">
-      <p>Tego nie udało się narysować.</p>
-      <div className={css.przyciski}>
-        {moznaCofnac ? <Przycisk wariant="glowny" onClick={cofnij}>Cofnij ostatnią zmianę</Przycisk> : null}
-        <Przycisk onClick={zapiszDoPliku}>Zapisz do pliku</Przycisk>
-        <Przycisk onClick={() => void nowaBelka()}>Nowa belka</Przycisk>
-      </div>
-    </div>
+    <Pusto
+      przyciski={(
+        <>
+          {moznaCofnac ? <Przycisk wariant="glowny" onClick={cofnij}>Cofnij ostatnią zmianę</Przycisk> : null}
+          <Przycisk onClick={zapiszDoPliku}>Zapisz do pliku</Przycisk>
+          <Przycisk onClick={() => void nowaBelka()}>Nowa belka</Przycisk>
+        </>
+      )}
+    >
+      Tego nie udało się narysować.
+    </Pusto>
   );
 }

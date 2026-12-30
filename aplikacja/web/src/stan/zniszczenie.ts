@@ -55,9 +55,15 @@ function mozePytac(): boolean {
   return strona === 'belka' && widok === '3d' && panel === null;
 }
 
+/** Na telefonie otwarta grupa zajmuje pół ekranu. Ktoś właśnie w niej pracuje, więc pytanie czeka, aż ją zamknie. */
+const grupaZaslania = (): boolean => !['warunki', null].includes(useWidok.getState().otwarte) && window.matchMedia(TELEFON).matches;
+let pytanieCzeka = false;
+
 function zapytaj(): void {
-  // Lista warunków zdradza odpowiedź, a na telefonie otwarta grupa zasłania samo pytanie. Na większym ekranie grupa zostaje, bo ktoś w niej właśnie pracuje.
-  const zamknij = useWidok.getState().otwarte === 'warunki' || window.matchMedia(TELEFON).matches;
+  pytanieCzeka = grupaZaslania();
+  if (pytanieCzeka) return;
+  // Lista warunków zdradza odpowiedź.
+  const zamknij = useWidok.getState().otwarte === 'warunki';
   useWidok.setState({ pytanie: { x: null }, pekniecie: null, x: null, ciecie: false, ...(zamknij ? { otwarte: null } : {}) });
 }
 
@@ -74,7 +80,7 @@ export function zgadnij(): void {
   zapamietajBezPytan(false);
   if (!useZniszczenie.getState().pokaz) return;
   useZniszczenie.setState({ pokaz: null, wybor: null });
-  useWidok.setState({ widok: '3d', panel: null });
+  useWidok.setState((s) => ({ widok: '3d', panel: null, otwarte: grupaZaslania() ? null : s.otwarte }));
   zapytaj();
 }
 
@@ -149,8 +155,12 @@ const tylkoWPionie = (projekt: Projekt): boolean => {
 /** Użytkownik puścił obciążenie albo zatwierdził liczbę. */
 function ustal(projekt: Projekt): void {
   const nowaBelka = useProjekt.getState().sesja !== sesja;
-  const nioslaPrzedtem = !nowaBelka && niosla !== false;
-  if (nowaBelka) niosla = null;
+  // Kto poprawia belkę, zanim zobaczył pytanie, nadal ma je przed sobą.
+  const nioslaPrzedtem = !nowaBelka && (niosla !== false || pytanieCzeka);
+  if (nowaBelka) {
+    niosla = null;
+    pytanieCzeka = false;
+  }
   sesja = useProjekt.getState().sesja;
   // Pierwsze liczenie zawsze z ruchem, bo przeglądarka tłumaczy wtedy kod i przy pierwszym pęknięciu nie każe na siebie czekać.
   const ruch = nowaBelka ? 'zawsze' : 'gdyPeka';
@@ -164,6 +174,7 @@ function ustal(projekt: Projekt): void {
       niosla = mnoznik === null || mnoznik > 1;
       useZniszczenie.setState({ mnoznik, zbadana: b.proba && { projekt, proba: b.proba } });
       if (niosla) {
+        pytanieCzeka = false;
         przywrocCala();
         return;
       }
@@ -194,10 +205,11 @@ useProjekt.subscribe((s, przed) => {
 
 // Kto odszedł od belki w trakcie pytania, nie odpowiada na nie. Po powrocie widzi ją pękniętą.
 useWidok.subscribe((s, przed) => {
-  if (s.pytanie && (s.widok !== przed.widok || s.strona !== przed.strona || s.panel !== przed.panel) && !mozePytac()) {
+  if ((s.pytanie || pytanieCzeka) && (s.widok !== przed.widok || s.strona !== przed.strona || s.panel !== przed.panel) && !mozePytac()) {
+    pytanieCzeka = false;
     useWidok.setState({ pytanie: null });
     pokazPekniecie(null);
-  }
+  } else if (pytanieCzeka && !grupaZaslania()) zapytaj();
 });
 
 if (typeof Worker !== 'undefined') ustal(useProjekt.getState().projekt);

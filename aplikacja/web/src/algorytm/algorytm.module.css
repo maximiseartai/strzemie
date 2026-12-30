@@ -1,13 +1,22 @@
+/* Układ jak na innych stronach: z lewej zdanie, z prawej to, z czego wynika. */
 .strona {
   display: grid;
+  grid-template: minmax(0, 1fr) / var(--szer-kolumny) minmax(0, 1fr);
+  height: 100%;
+}
+.arkusz {
+  display: grid;
   /* Bez tego najdłuższy wiersz kodu rozpychałby całą stronę. */
-  grid-template-columns: minmax(0, 1fr);
+  grid-template-columns: minmax(0, 60rem);
+  align-content: start;
   gap: var(--o-4);
-  max-width: 60rem;
-  padding: var(--o-2) var(--brzeg) var(--o-5);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: var(--o-2) var(--brzeg) var(--o-5) 0;
+  scrollbar-width: thin;
 }
 .zdanie {
-  max-width: 24em;
+  padding: var(--o-2) var(--brzeg);
   font-size: var(--t-3);
   line-height: 1.15;
   letter-spacing: -0.015em;
@@ -137,10 +146,6 @@
   text-decoration-color: color-mix(in oklab, var(--tekst) 50%, var(--tlo));
   text-underline-offset: 0.25em;
 }
-/* Na szerszym ekranie do belki wracają zakładki w nagłówku. */
-.powrot {
-  display: none;
-}
 
 @media (hover: hover) and (pointer: fine) {
   .plik a:hover {
@@ -153,8 +158,16 @@
   }
 }
 @media (max-width: 47.99em) {
-  .powrot {
+  .strona {
     display: block;
+    height: auto;
+  }
+  .zdanie {
+    padding: 0 var(--brzeg) var(--o-3);
+  }
+  .arkusz {
+    padding: 0 var(--brzeg) var(--o-5);
+    overflow: visible;
   }
   .tabela :is(th, td) {
     padding-left: var(--o-2);

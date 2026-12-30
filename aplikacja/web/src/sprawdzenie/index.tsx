@@ -3,13 +3,10 @@ import { useMemo, useState } from 'react';
 import { odmiana } from '../dane/opisy.ts';
 import { zapis } from '../format.ts';
 import { useAnaliza } from '../stan/analiza.ts';
-import { useWidok } from '../stan/widok.ts';
-import { Przycisk } from '../ui/index.tsx';
 import { DANE } from './dane.ts';
 import { Laboratoria } from './Laboratoria.tsx';
 import { Podobne } from './Podobne.tsx';
 import { podobneBelki } from './podobne.ts';
-import { data } from './zapis.ts';
 import { ZnaneBledy } from './ZnaneBledy.tsx';
 import { ZrodloDowodu } from './Zrodlo.tsx';
 import css from './sprawdzenie.module.css';
@@ -43,7 +40,6 @@ export default function Sprawdzenie() {
             <button key={id} type="button" aria-current={id === czesc || undefined} onClick={() => wybierz(id)}><span>{nazwa}</span><span>{wartosc}</span></button>
           ))}
         </nav>
-        <div className={css.powrot}><Przycisk onClick={() => useWidok.setState({ strona: 'belka' })}>Wróć do belki</Przycisk></div>
       </div>
       <section key={czesc} className={css.dowod} aria-label={czesci.find(([id]) => id === czesc)![1]}>
         {czesc === 'laboratoria' ? <Laboratoria dane={laboratoria} blad={glowne.blad} /> : null}
@@ -51,7 +47,6 @@ export default function Sprawdzenie() {
         {czesc === 'ksiazki' ? <ZrodloDowodu dane={ksiazki} projekty={projekty} pominiete="Pominięte wielkości" /> : null}
         {czesc === 'podobne' ? <Podobne wynik={podobne} dane={laboratoria} /> : null}
         {czesc === 'bledy' ? <ZnaneBledy pomylki={pomylki} bledy={znaneBledy} /> : null}
-        {czesc === 'programy' || czesc === 'ksiazki' ? <p className={css.drobne}>Policzono {data(DANE.data)} silnikiem {DANE.silnik}.</p> : null}
       </section>
     </div>
   );

@@ -13,7 +13,7 @@
   align-items: baseline;
   justify-content: space-between;
   gap: 0 var(--o-4);
-  margin-bottom: var(--o-3);
+  margin-top: var(--o-5);
   color: var(--tekst-2);
   font-size: var(--t-1);
 }
@@ -164,7 +164,8 @@
 }
 .krok {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  /* Najszerszy ułamek, którego nie da się złamać, ma 360 px. */
+  grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
   gap: var(--o-1) var(--o-4);
   padding: var(--o-2) 0;
   border-top: 1px solid color-mix(in oklab, var(--tekst) 15%, var(--tlo));
@@ -179,13 +180,18 @@
   display: grid;
   align-content: start;
   justify-items: start;
-  overflow-x: auto;
-  overflow-y: hidden;
-  scrollbar-width: thin;
 }
-/* Liczby zmieniają się przy przeciąganiu. Bez zawijania wiersz ma zawsze tę samą wysokość. */
+/* Długi wzór łamie się po znaku działania i wcina, więc widać go całego. Zostawiamy mu tyle światła, żeby ułamki z dwóch wierszy się nie stykały. */
 .wzor,
-.podstawienie,
+.podstawienie {
+  padding-left: var(--o-3);
+  text-indent: calc(-1 * var(--o-3));
+}
+.wzor :global(.katex),
+.podstawienie :global(.katex) {
+  line-height: 1.5;
+  text-indent: 0;
+}
 .wynik {
   white-space: nowrap;
 }
@@ -253,6 +259,17 @@
   }
   .krok {
     grid-template-columns: minmax(0, 1fr);
+  }
+  /* Najszerszy ułamek sięga w margines strony. Szerszy da się przewinąć. */
+  .rachunek {
+    margin-right: calc(-1 * var(--brzeg));
+    overflow-x: auto;
+    overflow-y: hidden;
+  }
+  .wzor,
+  .podstawienie {
+    padding-left: 0;
+    text-indent: 0;
   }
 }
 /* Pismo powiększone do 200%. */

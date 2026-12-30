@@ -4,7 +4,7 @@ import { Dialog } from '@base-ui/react/dialog';
 import { Trash2, X } from 'lucide-react';
 import { Galeria } from '../przyklady/index.tsx';
 import { useProjekt } from '../stan/projekt.ts';
-import { Przycisk } from '../ui/index.tsx';
+import { Przycisk, Pusto } from '../ui/index.tsx';
 import type { WpisListy } from './klient.ts';
 import {
   odswiezListe, otworzPlik, otworzPrzyklad, otworzZapisany, useZapis, usunZListy, zamknijOkno, zapiszDoPliku, zapiszJako,
@@ -29,8 +29,10 @@ function Okno({ okno }: { okno: 'projekty' | 'przyklady' | null }) {
   if (okno !== null && okno !== widoczne) zapamietaj(okno);
   const przyklady = widoczne === 'przyklady';
   const projekt = useProjekt((s) => s.projekt);
+  // Fokus na oknie, a nie na pierwszej rzeczy w nim, bo tam od razu wyskakiwałby jej dymek.
+  const ramka = useRef<HTMLDivElement>(null);
   return (
-    <Dialog.Popup className={css.okno} data-szerokie={przyklady || undefined}>
+    <Dialog.Popup ref={ramka} initialFocus={ramka} className={css.okno} data-szerokie={przyklady || undefined}>
       <div className={css.naglowek}>
         <Dialog.Title>{przyklady ? 'Przykładowe belki' : 'Projekty'}</Dialog.Title>
         <Dialog.Close render={<Przycisk data-ikona="" aria-label="Zamknij"><X size={16} aria-hidden /></Przycisk>} />
@@ -69,14 +71,13 @@ function Lista() {
   if (brakSerwera) {
     return (
       <div className={css.pusto}>
-        <p>Serwer nie odpowiada, więc lista jest niedostępna. Bieżąca belka zostaje w tej przeglądarce, możesz też zapisać ją do pliku.</p>
-        <Przycisk onClick={() => void odswiezListe()}>Sprawdź ponownie</Przycisk>
+        <Pusto przyciski={<Przycisk onClick={() => void odswiezListe()}>Sprawdź ponownie</Przycisk>}>Serwer nie odpowiada. Ta belka zostaje w przeglądarce, możesz też zapisać ją do pliku.</Pusto>
       </div>
     );
   }
   if (lista === null) return <div className={css.pusto} aria-busy="true" />;
   if (lista.length === 0) {
-    return <div className={css.pusto}><p>Nie masz jeszcze zapisanych projektów. Zmień coś w belce, a pojawi się tutaj.</p></div>;
+    return <div className={css.pusto}><Pusto>Belka zapisze się tu sama po pierwszej zmianie.</Pusto></div>;
   }
   return (
     <ul className={css.lista}>

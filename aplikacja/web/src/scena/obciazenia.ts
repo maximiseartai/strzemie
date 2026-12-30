@@ -218,9 +218,16 @@ function dodajObciazenia(w: Wyposazenie, model: Model): void {
   const qMax = naj(obciazenia.flatMap((o) => (o.rodzaj === 'liniowe' ? [o.q1, o.q2] : [])));
 
   // Obciążenia rozłożone stoją jedno na drugim, tak jak rysuje się je na schemacie.
-  const zajete: { x1: number; x2: number; y: number }[] = [];
-  const poziom = (x1: number, x2: number) =>
-    zajete.reduce((y, z) => (z.x1 < x2 && x1 < z.x2 ? Math.max(y, z.y) : y), h);
+  const zajete: { x1: number; x2: number; od: number; y: number }[] = [];
+  const nad = (x1: number, x2: number) => zajete.filter((z) => z.x1 < x2 && x1 < z.x2);
+  const poziom = (x1: number, x2: number) => nad(x1, x2).reduce((y, z) => Math.max(y, z.y), h);
+  /** Najniższe wolne miejsce, a nie wierzch stosu. Inaczej długi rząd obciążeń, z których każde zachodzi na następne, rósłby jak schody. */
+  const postaw = (x1: number, x2: number, wysokosc: number): number => {
+    const sasiedzi = nad(x1, x2).sort((a, b) => a.od - b.od);
+    const y = sasiedzi.reduce((dol, z) => (z.od < dol + wysokosc && dol < z.y ? z.y : dol), h);
+    zajete.push({ x1, x2, od: y, y: y + wysokosc });
+    return y;
+  };
 
   const dodaj = (o: Obciazenie, element: Omit<Element, 'zaznaczenie'>): number =>
     w.elementy.push({ ...element, zaznaczenie: { rodzaj: 'obciazenie', id: o.id } }) - 1;
@@ -252,9 +259,8 @@ function dodajObciazenia(w: Wyposazenie, model: Model): void {
     // Wzdłuż belki pasmo stoi na niej, a strzałki leżą w nim.
     const od = l.wzdluz ? 0 : doKrawedzi(model.geometria, l.y, l.z, l.ku.y, l.ku.z) + przesuniecie;
     const ku = l.wzdluz ? GORA.clone() : l.ku;
-    const [y, z] = l.wzdluz ? [poziom(o.x1, o.x2), l.z] : [l.y + ku.y * od, l.z + ku.z * od];
-    if (l.wzdluz) zajete.push({ x1: o.x1, x2: o.x2, y: y + szczyt + 0.03 * U });
-    else zajeteZBoku.push({ x1: o.x1, x2: o.x2, strona, d: przesuniecie + szczyt + 0.03 * U });
+    const [y, z] = l.wzdluz ? [postaw(o.x1, o.x2, szczyt + 0.03 * U), l.z] : [l.y + ku.y * od, l.z + ku.z * od];
+    if (!l.wzdluz) zajeteZBoku.push({ x1: o.x1, x2: o.x2, strona, d: przesuniecie + szczyt + 0.03 * U });
     const naPasmie = (x: number, d: number) => new Vector3(x, y, z).addScaledVector(ku, d);
     const element = dodaj(o, {
       pelny: true, kx: null,
@@ -293,12 +299,10 @@ function dodajObciazenia(w: Wyposazenie, model: Model): void {
       pasmoPodKatem(o, wysokoscPasma);
       continue;
     }
-    const y = poziom(o.x1, o.x2);
-    const wys = (q: number) => (q === 0 ? 0 : Math.sign(q) * U * (0.12 + (0.28 * Math.abs(q)) / qMax));
-    const [h1, h2] = [wys(o.q1), wys(o.q2)];
+    const [h1, h2] = [wysokoscPasma(o.q1), wysokoscPasma(o.q2)];
     const z = o.mimosrod / 1000;
     const szczyt = Math.max(Math.abs(h1), Math.abs(h2));
-    zajete.push({ x1: o.x1, x2: o.x2, y: y + szczyt + 0.03 * U });
+    const y = postaw(o.x1, o.x2, szczyt + 0.03 * U);
     const naKrancach = [o.x1, (o.x1 + o.x2) / 2, o.x2];
     const element = dodaj(o, {
       pelny: true, kx: null,

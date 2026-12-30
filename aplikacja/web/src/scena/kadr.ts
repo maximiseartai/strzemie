@@ -17,10 +17,11 @@ export interface Kadr {
   cel: Vector3;
 }
 
-/** Ile obrazu zasłania panel, px. */
+/** Ile obrazu zasłania panel, px, i czy pod belką stoi pasek pękania. */
 export interface Zaslonieta {
   prawo: number;
   dol: number;
+  pasek?: boolean;
 }
 const NIC: Zaslonieta = { prawo: 0, dol: 0 };
 
@@ -34,8 +35,13 @@ export interface Marginesy {
 
 export const KAT_WIDZENIA = 30;
 
-/** Miejsce pod belką na kontrolkę i legendę albo na pasek pękającej belki, px. Zawsze takie samo, żeby kamera stała, gdy jedno zastępuje drugie. */
-const POD_BELKA = { waskie: 148, szerokie: 104 } as const;
+/**
+ * Miejsce pod belką, px. W szerokim oknie zawsze takie samo, żeby kamera stała, gdy pasek pękania zastępuje legendę. Na telefonie pasek jest
+ * dwa razy wyższy od legendy, a jego miejsce, trzymane na zapas, zmniejszałoby belkę na każdym innym ekranie.
+ */
+const POD_BELKA = { zPaskiem: 148, zLegenda: 64, bezNiczego: 24, szerokie: 104 } as const;
+/** W niższym obrazie pasek zakryłby samą belkę, więc go nie ma (`scena.module.css`), px. */
+export const PASEK_OD = 224;
 
 /** Wysokość, z której patrzymy z ukosa, stopnie. Gdy belka zgina się też w bok, z niższej drugi wykres zasłaniałby całą przednią ścianę. */
 const WZNIESIENIE = { zwykle: 17, dwaKierunki: 32, dwaKierunkiWaskie: 24 } as const;
@@ -90,9 +96,10 @@ export function kadrWidoku(
   // U góry stoi podpis siły, na dole legenda, a za prawym końcem belki wartości obciążeń rozłożonych. Uchwyt pod powierzchnią cięcia też potrzebuje miejsca.
   const brzeg = waskie ? 16 : 24;
   const podpisy = model.projekt.obciazenia.some((o) => o.rodzaj === 'liniowe') && !przeciety && widok !== 'gora' && widok !== 'przod' ? (waskie ? 48 : 72) : 0;
+  const podBelka = !waskie ? POD_BELKA.szerokie : !zaslonieta.pasek ? POD_BELKA.zLegenda : wys >= PASEK_OD ? POD_BELKA.zPaskiem : POD_BELKA.bezNiczego;
   const m: Marginesy = {
     lewy: px(brzeg, szer), prawy: px(brzeg + podpisy + zaslonieta.prawo, szer),
-    gora: px(36, wys), dol: px((waskie ? POD_BELKA.waskie : POD_BELKA.szerokie) + zaslonieta.dol, wys),
+    gora: px(36, wys), dol: px(podBelka + zaslonieta.dol, wys),
   };
   const pudlo = (x0: number, x1: number, y0: number, y1: number, zz: number) =>
     [x0, x1].flatMap((x) => [y0, y1].flatMap((y) => [-zz, zz].map((z) => new Vector3(x, y, z))));

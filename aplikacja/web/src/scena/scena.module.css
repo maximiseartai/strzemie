@@ -3,7 +3,7 @@
   height: 100%;
   overflow: hidden;
   isolation: isolate;
-  container-type: inline-size;
+  container-type: size;
 }
 
 .plotno {
@@ -173,6 +173,11 @@
   background: var(--tlo);
   box-shadow: 0 0 0 4px var(--tlo);
 }
+/* Kartka sąsiada nie przykrywa ramki fokusu. */
+.dol > :focus-visible {
+  position: relative;
+  z-index: 1;
+}
 .ustawienia span {
   color: var(--tekst-2);
 }
@@ -242,5 +247,11 @@
   }
   .pasek {
     width: 5rem;
+  }
+}
+/* `PASEK_OD` w `kadr.ts`. Tak nisko jest tylko obok otwartej listy warunków na telefonie, a tam czyta się listę. */
+@container (max-width: 559px) and (max-height: 223px) {
+  .dol[data-pasek] {
+    display: none;
   }
 }

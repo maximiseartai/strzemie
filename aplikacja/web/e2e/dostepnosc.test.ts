@@ -81,6 +81,7 @@ test('belka zginana w dwóch kierunkach', async ({ page }) => {
 test('belka, która pęka, i belka, której nie da się policzyć', async ({ page }) => {
   await otworzGrupe(page, 'Obciążenia');
   await wpisz(page.getByRole('textbox', { name: 'Słup na belce, wartość, kN' }), '200');
+  if (page.viewportSize()!.width < 768) await zamknijGrupe(page);
   await expect(odpowiedz(page)).toHaveText('Belka pęknie. Gdzie?');
   await zbadaj(page, 'pytanie');
   await page.getByRole('button', { name: 'Pokaż od razu' }).click();
@@ -133,7 +134,7 @@ test('strony z menu', async ({ page }) => {
   await page.getByRole('button', { name: 'Drukuj' }).click();
   await zbadaj(page, 'wydruk prętów');
   await page.keyboard.press('Escape');
-  await zMenu(page, 'Sprawdzenie');
+  await zMenu(page, 'Dokładność programu');
   const dowody = page.getByRole('navigation', { name: 'Dowody' }).getByRole('button');
   await expect(dowody).toHaveCount(5);
   for (const d of await dowody.all()) {

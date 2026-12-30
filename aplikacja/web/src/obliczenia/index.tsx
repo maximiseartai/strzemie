@@ -11,12 +11,12 @@ import { nazwaOceny, podwazaReszte, widoczny, wymagaZdania } from '../powloka/we
 import { useAnaliza } from '../stan/analiza.ts';
 import { useProjekt } from '../stan/projekt.ts';
 import { otworzPrzekroj, otworzSpecjaliste, useWidok } from '../stan/widok.ts';
-import { Przycisk } from '../ui/index.tsx';
+import { Przycisk, Pusto } from '../ui/index.tsx';
 import { NORMA, NORMA_POZARU, STATUS_NORMY } from './norma.ts';
 import { Slad } from './Slad.tsx';
 import { Tekst } from './Tekst.tsx';
 import { WCzasie } from './WCzasie.tsx';
-import { relacja, zapiszPare } from './zapis.ts';
+import { bezZapasu, relacja, zapiszPare } from './zapis.ts';
 import css from './obliczenia.module.css';
 
 /** Silnik liczy pożar do nośności, a na liście to osobne pytanie z własną normą. */
@@ -34,21 +34,13 @@ export default function Obliczenia() {
   const { otwarte, zmienOtwarte, lista } = useOtwarte();
 
   if (!wynik.ok) {
-    return (
-      <div className={css.arkusz}>
-        <p className={css.pusto} role="status">Obliczenia pojawią się, gdy belka da się policzyć.</p>
-      </div>
-    );
+    return <Pusto>Najpierw popraw belkę.</Pusto>;
   }
   const { analiza } = wynik;
   const dotycza = analiza.sprawdzenia.filter(widoczny).sort((a, b) => Number(podwazaReszte(b)) - Number(podwazaReszte(a)));
   return (
     <div className={css.arkusz} ref={lista}>
       <h2 className="tylko-czytnik">Obliczenia</h2>
-      <div className={css.norma}>
-        <p>{NORMA}, {STATUS_NORMY}{analiza.pozar ? <>. <span className={css.nielamane}>Pożar: {NORMA_POZARU}</span></> : null}</p>
-        <Przycisk onClick={otworzSpecjaliste}><span><span className="tylko-czytnik">Założenia, </span>γ<sub>C</sub> = {zapis(projekt.parametry.gammaC, Number.isInteger(projekt.parametry.gammaC * 10) ? 1 : 2)}</span></Przycisk>
-      </div>
       <Accordion.Root multiple value={otwarte} onValueChange={zmienOtwarte}>
         {GRUPY.map((g) => {
           const wGrupie = dotycza.filter((s) => grupaSprawdzenia(s) === g);
@@ -61,6 +53,10 @@ export default function Obliczenia() {
           return <section key={g} className={css.grupa}><h3 className={css.tytulGrupy}>{NAZWA_GRUPY[g]}</h3>{pozycje}</section>;
         })}
       </Accordion.Root>
+      <div className={css.norma}>
+        <p>{NORMA}, {STATUS_NORMY}{analiza.pozar ? <>. <span className={css.nielamane}>Pożar: {NORMA_POZARU}</span></> : null}</p>
+        <Przycisk onClick={otworzSpecjaliste}><span><span className="tylko-czytnik">Założenia, </span>γ<sub>C</sub> = {zapis(projekt.parametry.gammaC, Number.isInteger(projekt.parametry.gammaC * 10) ? 1 : 2)}</span></Przycisk>
+      </div>
     </div>
   );
 }
@@ -118,7 +114,7 @@ function Pozycja({ s, projekt, analiza, nauka, onNauka }: PropsPozycji) {
       ) : null}
       <Accordion.Panel className={css.rozwiniecie}>
         <div className={css.tresc}>
-          {naWierzchu ? null : <p className={css.podstawa}><Tekst>{s.opis}</Tekst> <span className={css.punkt}>{s.punkt}</span></p>}
+          {naWierzchu ? null : <p className={css.podstawa}><Tekst>{bezZapasu(s.opis)}</Tekst> <span className={css.punkt}>{s.punkt}</span></p>}
           {przyjete(s, projekt).filter((q) => q.pole !== zdecydowalo?.pole).map((q) => <p key={q.pole} className={css.zalozenie}>{q.tekst} <Przycisk onClick={() => pokazPole(q)}>{q.etykieta}</Przycisk></p>)}
           <div className={css.przyciski}>
             {s.x === null ? null : <Przycisk onClick={() => pokazNaBelce(s.x!)}>Pokaż na belce, x = {zJednostka(s.x, 'polozenie')}</Przycisk>}

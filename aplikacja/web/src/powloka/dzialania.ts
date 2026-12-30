@@ -145,8 +145,8 @@ const NOSNOSC_W_OGNIU: Record<string, string> = {
 
 const pierwszeZdanie = (t: string): string => (/^.*?(?=\.(?:\s+\p{Lu}|$))/su.exec(t)?.[0] ?? t);
 
-/** Jedno zdanie bez kropki: co jest przekroczone, o ile i gdzie. `naLiscie` = nazwa i procent stoją już obok, więc zamiast nich jest rada. */
-export function przyczyna(s: Sprawdzenie, p: Projekt, naLiscie = false): string {
+/** Jedno zdanie bez kropki: co jest przekroczone, o ile i gdzie. */
+export function przyczyna(s: Sprawdzenie, p: Projekt): string {
   const miejsce = gdzie(s.x, p);
   const zMiejscem = (t: string) => (miejsce ? `${t} ${miejsce}` : t);
   if (s.id === 'odrywanie') {
@@ -163,10 +163,10 @@ export function przyczyna(s: Sprawdzenie, p: Projekt, naLiscie = false): string 
     return zMiejscem(`${co} ${wartosc} przy dopuszczalnych ${granica}`);
   }
   const wOgniu = NOSNOSC_W_OGNIU[s.id];
-  if (wOgniu && !naLiscie) return zMiejscem(`${wOgniu} wystarczy na ${okolo(s.wartosc)}`);
+  if (wOgniu) return zMiejscem(`${wOgniu} wystarczy na ${okolo(s.wartosc)}`);
   const zdanie = zapiszTekst(pierwszeZdanie(s.opis));
   // Zwykle rada każe coś dodać albo zagęścić, więc powodem jest sam procent. Czasem silnik zna powód dokładniej.
-  const znaPowod = naLiscie || /kończą się za wcześnie|brakuje prętów|miażdży się beton|za wąski|oderwie się/.test(zdanie);
+  const znaPowod = /kończą się za wcześnie|brakuje prętów|miażdży się beton|za wąski|oderwie się/.test(zdanie);
   if (/^(zginanie|scinanie|skrecanie|scinanieISkrecanie|polkaISrodnik|sgu-stal)$/.test(s.id) && Number.isFinite(s.wytezenie) && !znaPowod) {
     return zMiejscem(`${s.nazwa} ${wykorzystanie(s.wytezenie)}`);
   }

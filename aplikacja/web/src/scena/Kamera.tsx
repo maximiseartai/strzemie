@@ -41,7 +41,7 @@ export function Kamera({ most, model, x, przeciety, zaslonieta, podloga, dwaKier
   const kamera = useThree((s) => s.camera) as PerspectiveCamera;
   const plotno = useThree((s) => s.gl.domElement);
   const { width, height } = useThree((s) => s.size);
-  const { prawo, dol } = zaslonieta;
+  const { prawo, dol, pasek = false } = zaslonieta;
   const invalidate = useThree((s) => s.invalidate);
   const kontrolki = useMemo(() => new CameraControlsImpl(kamera), [kamera]);
   const przejscie = useMemo(() => ({ trwa: null as { od: Ujecie; do_: Ujecie; start: number } | null, wybor: '', dlugosc: model.projekt.belka.dlugosc }), []);
@@ -104,7 +104,7 @@ export function Kamera({ most, model, x, przeciety, zaslonieta, podloga, dwaKier
     most.kontrolki = kontrolki;
     most.ustawWidok = (widok) => ustaw(widok, false);
     // Przecięcie i otwarcie panelu to decyzje użytkownika, więc kamera podjeżdża. Zmiana okna lub wymiarów przestawia ją od razu.
-    const wybor = `${przeciety} ${prawo} ${dol} ${dwaKierunki}`;
+    const wybor = `${przeciety} ${prawo} ${dol} ${pasek} ${dwaKierunki}`;
     // Kamera ustawiona ręcznie zostaje, ale nie po otwarciu innej belki, bo tamtej mogłoby w ogóle nie być w kadrze.
     const { dlugosc } = model.projekt.belka;
     if (Math.max(dlugosc / przejscie.dlugosc, przejscie.dlugosc / dlugosc) > INNA_BELKA) most.widok ??= 'start';
@@ -112,7 +112,7 @@ export function Kamera({ most, model, x, przeciety, zaslonieta, podloga, dwaKier
     if (most.widok) ustaw(most.widok, przejscie.wybor === '' || przejscie.wybor === wybor);
     przejscie.wybor = wybor;
     // `x` zmienia się przy każdym ruchu kursora i nie może ruszać kamery. Bierzemy je dopiero przy zmianie widoku.
-  }, [kamera, kontrolki, most, przejscie, invalidate, width, height, wymiary, przeciety, prawo, dol, podloga, dwaKierunki]);
+  }, [kamera, kontrolki, most, przejscie, invalidate, width, height, wymiary, przeciety, prawo, dol, pasek, podloga, dwaKierunki]);
 
   const latwo = useMemo(() => krzywa(getComputedStyle(plotno).getPropertyValue('--ease-in-out')), [plotno]);
   useFrame((_, dt) => {

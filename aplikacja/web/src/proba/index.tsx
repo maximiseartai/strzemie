@@ -4,17 +4,18 @@ import { ChevronDown } from 'lucide-react';
 import { domyslnaPodloga, krzywaMK, zbudujModel, type Model, type Proba, type Projekt } from '@strzemie/silnik';
 import { jednostka, liczba, zapis, zJednostka } from '../format.ts';
 import { useSzerokosc } from '../przekroj/szerokosc.ts';
-import { Bryla } from '../scena/Bryla.tsx';
+import { Bryla, Z_PASKIEM } from '../scena/Bryla.tsx';
 import { wPunkcie } from '../scena/pola.ts';
 import { wysokoscPodpor } from '../scena/obciazenia.ts';
 import { Odtwarzacz, tempo } from '../scena/Odtwarzacz.tsx';
 import { rysyBelki } from '../scena/rysy.ts';
 import { zbadaj, type Materialy } from '../stan/liczydlo.ts';
 import { CALE_DOJSCIE, chwilePekania, utworzPokaz, type Pokaz } from '../stan/pokaz.ts';
+import { useAnaliza } from '../stan/analiza.ts';
 import { useProjekt } from '../stan/projekt.ts';
 import { otworzGrupe, type GrupaDanych } from '../stan/widok.ts';
 import { daSieZbadac, zdanieKoncowe } from '../stan/zniszczenie.ts';
-import { Przycisk, Segmenty } from '../ui/index.tsx';
+import { Przycisk, Pusto, Segmenty } from '../ui/index.tsx';
 import { Krzywa, type Znak } from './Krzywa.tsx';
 import { przyMnozniku, zdarzeniaProby, type Zdarzenie } from './zdarzenia.ts';
 import css from './proba.module.css';
@@ -49,6 +50,9 @@ export default function WidokProby() {
     return () => { aktualne = false; };
   }, [projekt, materialy]);
 
+  const wynik = useAnaliza();
+
+  if (!wynik.ok) return <Pusto>Najpierw popraw belkę.</Pusto>;
   if (!daSieZbadac(projekt)) return <Brak powod="Próbę robi się na długiej belce, która wygina się tylko w dół. Tej nie da się tak zbadać." grupa="belka" przycisk="Zmień belkę" />;
   if (brak) return <Brak {...brak} />;
   return zbadana ? <Stanowisko {...zbadana} materialy={materialy} onMaterialy={ustawMaterialy} /> : null;
@@ -60,14 +64,7 @@ interface PropsBraku {
   przycisk: string;
 }
 
-function Brak({ powod, grupa, przycisk }: PropsBraku) {
-  return (
-    <div className={css.brak}>
-      <p>{powod}</p>
-      <Przycisk wariant="glowny" onClick={() => otworzGrupe(grupa)}>{przycisk}</Przycisk>
-    </div>
-  );
-}
+const Brak = ({ powod, grupa, przycisk }: PropsBraku) => <Pusto przyciski={<Przycisk wariant="glowny" onClick={() => otworzGrupe(grupa)}>{przycisk}</Przycisk>}>{powod}</Pusto>;
 
 const WYSOKOSC_WYKRESU = 180;
 
@@ -95,7 +92,7 @@ function Stanowisko({ model, pokaz, materialy, onMaterialy }: Zbadana & { materi
     <div className={css.proba} data-wiecej={wiecej || undefined}>
       <div className={css.bryla}>
         <Bryla
-          model={model} pola={proba.kroki[0]!.pola} mapa="brak" skalaUgiecia={1} rysy={rysy} pelny pokaz={pokaz} podloga={podloga} bezEtykiet
+          model={model} pola={proba.kroki[0]!.pola} mapa="brak" skalaUgiecia={1} rysy={rysy} pelny pokaz={pokaz} podloga={podloga} bezEtykiet zaslonieta={Z_PASKIEM}
           x={model.projekt.belka.dlugosc / 2} przeciety={false} przekroj={null}
           pasek={(
             <Odtwarzacz
@@ -130,12 +127,9 @@ function Stanowisko({ model, pokaz, materialy, onMaterialy }: Zbadana & { materi
             {wiecej ? 'Mniej' : 'Przekrój i wytrzymałości'}<ChevronDown size={16} aria-hidden style={wiecej ? { transform: 'rotate(180deg)' } : undefined} />
           </Przycisk>
           {wiecej ? (
-            <>
-              <div className={css.wytrzymalosci}>
-                <Segmenty nazwa="Wytrzymałości" wartosc={materialy} opcje={WYTRZYMALOSCI} onZmiana={onMaterialy} />
-              </div>
-              <p>Prawdziwa belka ma wytrzymałości średnie, a projektant liczy na niższe, obliczeniowe, żeby został zapas.</p>
-            </>
+            <div className={css.wytrzymalosci}>
+              <Segmenty nazwa="Wytrzymałości" wartosc={materialy} opcje={WYTRZYMALOSCI} onZmiana={onMaterialy} />
+            </div>
           ) : null}
         </div>
       </section>
@@ -143,7 +137,7 @@ function Stanowisko({ model, pokaz, materialy, onMaterialy }: Zbadana & { materi
   );
 }
 
-const WYTRZYMALOSCI = [{ wartosc: 'srednie', etykieta: 'Średnie' }, { wartosc: 'obliczeniowe', etykieta: 'Obliczeniowe' }] as const satisfies readonly { wartosc: Materialy; etykieta: string }[];
+const WYTRZYMALOSCI = [{ wartosc: 'srednie', etykieta: 'Prawdziwe' }, { wartosc: 'obliczeniowe', etykieta: 'Z zapasem normy' }] as const satisfies readonly { wartosc: Materialy; etykieta: string }[];
 
 /** Dwa wykresy obok siebie dzieli 24 px, a na telefonie stoją jeden pod drugim. */
 const szerokoscWykresu = (calosc: number, dwa: boolean): number => {

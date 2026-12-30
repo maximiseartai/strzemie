@@ -12,9 +12,13 @@ function miejscePekniecia(): string {
   return pl(ruchZniszczenia(zbudujModel(ZA_DUZO), wynik.proba).x, 2);
 }
 
+/** Na telefonie otwarta grupa zajmuje miejsce bryły, więc pytanie przychodzi dopiero po jej zamknięciu. */
+const naTelefonie = (page: Page): boolean => page.viewportSize()!.width < 768;
+
 async function przeciaz(page: Page): Promise<void> {
   await otworzGrupe(page, 'Obciążenia');
   await wpisz(page.getByRole('textbox', { name: 'Słup na belce, wartość, kN' }), '200');
+  if (naTelefonie(page)) await zamknijGrupe(page);
 }
 
 test('przeciążona belka pyta, gdzie pęknie, pokazuje to i mówi, gdzie pękła, a cofnięcie oddaje całą belkę', async ({ page }) => {
@@ -42,6 +46,20 @@ test('kto przeciążył belkę, zanim program zdążył ją zbadać, też dostaj
   await przeciaz(page);
   await expect(odpowiedz(page)).toHaveText('Belka nie wytrzyma');
   pusc();
+  await expect(odpowiedz(page)).toHaveText('Belka pęknie. Gdzie?');
+});
+
+test('na telefonie pytanie nie przerywa wpisywania i przychodzi po zamknięciu grupy', async ({ page }) => {
+  test.skip(!naTelefonie(page), 'Na komputerze grupa i bryła stoją obok siebie.');
+  await page.goto('/');
+  await otworzGrupe(page, 'Obciążenia');
+  const slup = page.getByRole('textbox', { name: 'Słup na belce, wartość, kN' });
+  for (const sila of ['200', '210']) {
+    await wpisz(slup, sila);
+    await expect(odpowiedz(page)).toHaveText('Belka nie wytrzyma');
+    await expect(slup).toBeVisible();
+  }
+  await zamknijGrupe(page);
   await expect(odpowiedz(page)).toHaveText('Belka pęknie. Gdzie?');
 });
 
@@ -74,6 +92,7 @@ test('belka utwierdzona w obu ścianach też pęka na oczach, zamiast zostawić 
   await zamknijGrupe(page);
   await otworzGrupe(page, 'Obciążenia');
   await wpisz(page.getByRole('textbox', { name: 'Słup na belce, wartość, kN' }), '400');
+  if (naTelefonie(page)) await zamknijGrupe(page);
   await page.getByRole('button', { name: 'Pokaż od razu' }).click();
   await expect(odpowiedz(page)).toHaveText(/^Belka pęka: /);
   await page.keyboard.press('Escape');

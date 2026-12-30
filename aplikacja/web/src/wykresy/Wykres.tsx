@@ -118,7 +118,7 @@ export const Wykres = memo(function Wykres({ dane, os, wysokosc, podpory, dodate
         {podzialki(zakres).map((v) => (
           <g key={v}>
             <line className={css.siatka} x1={lewy} x2={prawy} y1={py(v)} y2={py(v)} />
-            <text className={css.podzialka} x={lewy - 8} y={py(v) + 4} textAnchor="end">{podpisPodzialki(v, zakres.krok)}</text>
+            <Podzialka tekst={podpisPodzialki(v, zakres.krok)} miejsce={lewy - 8} y={py(v) + 4} />
           </g>
         ))}
         {podpory.map((x) => <line key={x} className={css.siatka} x1={os.doPx(x)} x2={os.doPx(x)} y1={0} y2={wysokosc} />)}
@@ -327,3 +327,12 @@ function WartosciKursora({ dane, zMin, uzyte, os, py, wysokosc }: {
 const gdziePrzekroczone = (odcinki: readonly Przekroczenie[]): string => (odcinki.length > 2
   ? `w ${odcinki.length} miejscach`
   : odcinki.map((o) => `${liczba(o.od, 'polozenie')}–${zJednostka(o.do, 'polozenie')}`).join(' i '));
+
+/** Najszersza cyfra podziałki, px. */
+const SZER_CYFRY = 7;
+
+/** Liczba kończy się przy osi. Gdy jest dłuższa niż miejsce obok, zaczyna się od brzegu i wchodzi na wykres, zamiast tracić początek. */
+function Podzialka({ tekst, miejsce, y }: { tekst: string; miejsce: number; y: number }) {
+  const zaDluga = tekst.length * SZER_CYFRY > miejsce;
+  return <text className={css.podzialka} x={zaDluga ? 2 : miejsce} y={y} textAnchor={zaDluga ? 'start' : 'end'}>{tekst}</text>;
+}

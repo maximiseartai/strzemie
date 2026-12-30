@@ -41,10 +41,10 @@ export function Tabela({ L, dane, miejsca, reakcje, odCzego, powrot }: Props) {
   return (
     <div className={css.tabela}>
       <header className={css.nadTabela}>
-        {powrot}
         <Przycisk onClick={() => void kopiuj()}>
           <span aria-live="polite">{stan === 'gotowe' ? 'Kopiuj' : stan === 'skopiowane' ? 'Skopiowano' : 'Zaznaczono, skopiuj'}</span>
         </Przycisk>
+        {powrot}
       </header>
       <div ref={tabela} className={css.przewijana} tabIndex={0} role="region" aria-label="Siły i reakcje">
         <table>

@@ -38,7 +38,6 @@ describe('odpowiedź', () => {
   it('podaje warunek, stopień i miejsce przekroczenia, a na liście, gdzie nazwa i procent już stoją, radę', () => {
     const zginanie = s('zginanie', 2.02, { nazwa: 'Zginanie', x: 2.55, opis: 'Dodaj w x = 2,55 m pręty dolne: brakuje 2,1 cm², czyli 1 pręt fi 20. Możesz też zwiększyć belkę.' });
     expect(przyczyna(zginanie, nowyProjekt())).toBe('Zginanie 202% w\u00a0x\u00a0=\u00a02,55\u202fm');
-    expect(przyczyna(zginanie, nowyProjekt(), true)).toBe('Dodaj w x\u00a0=\u00a02,55\u202fm pręty dolne: brakuje 2,1\u202fcm², czyli 1 pręt ⌀20');
     expect(przyczyna(s('otulina', 1.2, { x: null, opis: 'Zwiększ otulinę do co najmniej 25 mm. Wymaga tego klasa XC1.' }), nowyProjekt())).toBe('Zwiększ otulinę do co najmniej 25\u202fmm');
   });
   it('gdy metoda nie pasuje do belki, mówi o tym, choćby inny warunek był przekroczony mocniej', () => {

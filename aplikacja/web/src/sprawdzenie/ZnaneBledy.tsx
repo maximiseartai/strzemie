@@ -2,7 +2,7 @@
 import { zapis } from '../format.ts';
 import { Zwiniete } from './Czesci.tsx';
 import type { DaneSprawdzenia, ZnanyBlad } from './typy.ts';
-import { data, roznicaBadania, zakres } from './zapis.ts';
+import { roznicaBadania, zakres } from './zapis.ts';
 import css from './sprawdzenie.module.css';
 
 export function ZnaneBledy({ pomylki, bledy }: { pomylki: DaneSprawdzenia['pomylki']; bledy: readonly ZnanyBlad[] }) {
@@ -33,7 +33,6 @@ const Bledy = ({ lista }: { lista: readonly ZnanyBlad[] }) => (
     {lista.map((b) => (
       <li key={b.tytul}>
         <h3>{b.tytul}</h3>
-        <span className={css.drobne}>{b.naprawiony ? 'naprawiony' : 'znany od'} {data(b.naprawiony ?? b.znaleziony)}</span>
         <p>{b.skutek}</p>
       </li>
     ))}

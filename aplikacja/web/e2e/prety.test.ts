@@ -2,7 +2,7 @@ import { readFile } from 'node:fs/promises';
 import { rysunekDxf, wykazStali } from '@strzemie/silnik';
 import { kartki } from './papier.ts';
 import { pl, policz, STARTOWA } from './silnik.ts';
-import { expect, test, zMenu } from './zaplecze.ts';
+import { dane, expect, otworzGrupe, test, zMenu } from './zaplecze.ts';
 
 test('wykaz stali ma masę z silnika, a pobrany DXF to jego rysunek', async ({ page }) => {
   const wykaz = wykazStali(STARTOWA, policz(STARTOWA));
@@ -30,4 +30,24 @@ test('wydruk prętów ma tyle kartek, ile podgląd, w wybranym formacie', async 
     await expect(okno.getByRole('article').first()).toContainText('wymiary w mm');
     expect(await kartki(page)).toEqual(Array.from({ length: await okno.getByRole('article').count() }, () => kartka));
   }
+});
+
+test('belka bez prętów mówi, czego brakuje, i prowadzi do zbrojenia, a panel dla specjalisty otwiera się także stąd', async ({ page }) => {
+  await page.goto('/');
+  await otworzGrupe(page, 'Zbrojenie');
+  for (const nazwa of [/^Dół/, /^Góra/]) {
+    await dane(page).getByRole('button', { name: nazwa }).first().click();
+    await dane(page).getByRole('button', { name: /^Usuń/ }).click();
+  }
+  while (await dane(page).getByRole('list').last().getByRole('button', { name: /–/ }).count()) {
+    await dane(page).getByRole('list').last().getByRole('button', { name: /–/ }).first().click();
+    await dane(page).getByRole('button', { name: /^Usuń/ }).click();
+  }
+  await zMenu(page, 'Pręty na budowę');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Ta belka nie ma prętów');
+  await zMenu(page, 'Dla specjalisty');
+  await expect(page.getByRole('complementary', { name: 'Dla specjalisty' })).toBeVisible();
+  await zMenu(page, 'Pręty na budowę');
+  await page.getByRole('button', { name: 'Dodaj pręty' }).click();
+  await expect(dane(page).getByRole('button', { name: 'Dodaj pręty' })).toBeVisible();
 });

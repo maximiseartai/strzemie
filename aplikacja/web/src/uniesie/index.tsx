@@ -1,8 +1,6 @@
 /** Ile jeszcze uniesie belka: jedno pytanie, jedna liczba i miejsce, które ją ogranicza. */
 import { lazy, Suspense, useMemo } from 'react';
 import { useProjekt } from '../stan/projekt.ts';
-import { useWidok } from '../stan/widok.ts';
-import { Przycisk } from '../ui/index.tsx';
 import Odpowiedz from './Odpowiedz.tsx';
 import Pytanie from './Pytanie.tsx';
 import { zlozPytanie } from './pytanie.ts';
@@ -25,7 +23,6 @@ export default function Uniesie() {
       <div className={css.kolumna}>
         <Odpowiedz projekt={projekt} zadanie={zadanie} gotowe={gotowe} />
         <Pytanie projekt={projekt} />
-        <div className={css.powrot}><Przycisk onClick={() => useWidok.setState({ strona: 'belka' })}>Wróć do belki</Przycisk></div>
       </div>
       <div className={css.scena}>
         <Suspense fallback={null}><Belka projekt={projekt} pytanie={zadanie?.pytanie ?? null} odpowiedz={zadanie && (gotowe?.wynik?.glowna ?? null)} /></Suspense>

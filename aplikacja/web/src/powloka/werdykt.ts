@@ -147,5 +147,7 @@ export function warunkiBelki(sprawdzenia: readonly Sprawdzenie[]): (Sprawdzenie 
   const pozostale = dotycza
     .filter((s) => !PYTANIA.some((q) => q.pasuje.test(s.id)) && (!milczyGdySpelnione(s) || s.status === 'przekroczone' || zWarunkiem(s)))
     .map((s) => ({ ...s, ile: 1 }));
-  return [...pytania, ...pozostale].sort((a, b) => Number(podwazaReszte(b)) - Number(podwazaReszte(a)));
+  // Zdanie pod wierszem rozdzielałoby liczby, które porównuje się wzrokiem, więc takie wiersze stoją na końcu.
+  const miejsce = (s: Sprawdzenie) => (podwazaReszte(s) ? 0 : wymagaZdania(s) && s.status !== 'przekroczone' ? 2 : 1);
+  return [...pytania, ...pozostale].sort((a, b) => miejsce(a) - miejsce(b));
 }

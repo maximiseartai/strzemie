@@ -97,6 +97,8 @@ export interface PropsBryly {
 }
 
 const NIC_NIE_ZASLANIA: Zaslonieta = { prawo: 0, dol: 0 };
+/** Próba ma pasek zawsze. */
+export const Z_PASKIEM: Zaslonieta = { prawo: 0, dol: 0, pasek: true };
 const nic = () => {};
 
 const OBROT_KLAWISZEM = Math.PI / 24;

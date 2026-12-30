@@ -101,7 +101,7 @@ function tytul({ glowna: o, prawdopodobnie }: WynikUniesie, { niewiadome }: Zada
       if (prawdopodobnie && prawdopodobnie.rodzaj !== 'nieUniesieObecnego') return `Najpierw sprawdź ${doSprawdzenia(niewiadome)}`;
       return o.decyduje.sprawdzenie.grupa === 'uzytkowalnosc' ? `Już dziś ${przeszkadzaDzis(o.decyduje.sprawdzenie)}` : 'Nie uniesie nawet tego, co już na niej jest';
     case 'bezGranicy': return 'Belka tego nie poczuje';
-    case 'nieDaSiePoliczyc': return 'Tego nie da się policzyć';
+    case 'nieDaSiePoliczyc': return 'Nie da się policzyć';
     default: return o satisfies never;
   }
 }

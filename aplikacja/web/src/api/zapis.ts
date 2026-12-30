@@ -54,13 +54,16 @@ export const jestZapisany = (s: { projekt: Projekt; zapisany: Projekt | null }):
 
 // ---------------------------------------------------------------- otwieranie
 
+/** Otwarta belka od razu jest na ekranie, także gdy ktoś otworzył ją ze strony z menu. */
+const NOWA_BELKA_NA_EKRANIE = { strona: 'belka', zaznaczenie: null, x: null, xPrzypiety: null } as const;
+
 /**
  * Otwiera projekt. Niezapisane zmiany poprzedniego nie giną: można do niego wrócić razem z historią cofania.
  */
 function zamien(projekt: Projekt, zrodlo: Zrodlo | null, doZapisania = false): void {
   const poprzedni = useProjekt.getState();
   otworzProjekt(projekt, zrodlo, doZapisania);
-  useWidok.setState({ zaznaczenie: null, x: null, xPrzypiety: null });
+  useWidok.setState(NOWA_BELKA_NA_EKRANIE);
   zamknijOkno();
   if (jestZapisany(poprzedni)) return;
   powiadom({
@@ -94,11 +97,11 @@ export async function otworzPrzyklad(projekt: Projekt): Promise<void> {
   const kopia = await zWolnaNazwa(projekt);
   const poprzedni = useProjekt.getState();
   otworzProjekt(kopia, null);
-  useWidok.setState({ zaznaczenie: null, x: null, xPrzypiety: null });
+  useWidok.setState(NOWA_BELKA_NA_EKRANIE);
   powiadom({
     tytul: `Otwarto kopię: ${kopia.nazwa}`,
-    ...(jestZapisany(poprzedni) ? {} : { opis: `W „${poprzedni.projekt.nazwa}” zostały niezapisane zmiany.` }),
-    czas: 20_000,
+    // Zapisana belka czeka w Projektach, więc powiadomienie nie musi długo zasłaniać tego, co jest pod nim.
+    ...(jestZapisany(poprzedni) ? {} : { opis: `W „${poprzedni.projekt.nazwa}” zostały niezapisane zmiany.`, czas: 20_000 }),
     przycisk: 'Wróć do tamtej',
     onPrzycisk: () => useProjekt.setState(poprzedni),
   });

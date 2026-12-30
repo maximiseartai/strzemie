@@ -6,7 +6,7 @@ import { useOsX } from '../os-x.ts';
 import { useAnaliza, useRzut } from '../stan/analiza.ts';
 import { useProjekt } from '../stan/projekt.ts';
 import { useWidok } from '../stan/widok.ts';
-import { Przycisk } from '../ui/index.tsx';
+import { Przycisk, Pusto } from '../ui/index.tsx';
 import { Kursor, useWskazywanie } from '../ui/kursor.tsx';
 import { miejscaCharakterystyczne } from './miejsca.ts';
 import { Os } from './Os.tsx';
@@ -21,7 +21,7 @@ import css from './wykresy.module.css';
 export default function Wykresy({ miejsce }: { miejsce: number }) {
   const wynik = useAnaliza();
   const projekt = useProjekt((s) => s.projekt);
-  if (!wynik.ok) return <p className={css.brak} role="status">Wykresy pojawią się, gdy belka da się policzyć.</p>;
+  if (!wynik.ok) return <Pusto>Najpierw popraw belkę.</Pusto>;
   return <Zestaw projekt={projekt} analiza={wynik.analiza} miejsce={miejsce} />;
 }
 

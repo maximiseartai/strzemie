@@ -34,12 +34,14 @@ export default function Scena({ zaslonietePrawo, zaslonietyDol }: { zaslonietePr
   const { zbadana, wybor, pokaz: pekajaca } = useZniszczenie();
   const telefon = useZapytanie(TELEFON);
   const [powiekszone, ustawPowiekszone] = useState(true);
-  const zaslonieta = useMemo(() => ({ prawo: zaslonietePrawo, dol: zaslonietyDol }), [zaslonietePrawo, zaslonietyDol]);
 
   // Belki bez rozwiązania też nie chowamy: użytkownik ma widzieć, co poprawić.
   const model = useMemo(() => (wynik.ok ? wynik.model : zbudujModel(projekt)), [wynik, projekt]);
   // Przecięcie pokazuje naprężenia w całej belce, więc na jego czas kawałki znikają.
   const pokaz = ciecie ? null : pekajaca;
+  /** Od pytania do ostatniej klatki pod belką jest pasek. Pęknięcie widać zawsze w prawdziwej skali, więc powiększenie znika, zanim się zacznie. */
+  const zPaskiem = pytanie !== null || pokaz !== null;
+  const zaslonieta = useMemo(() => ({ prawo: zaslonietePrawo, dol: zaslonietyDol, pasek: zPaskiem }), [zaslonietePrawo, zaslonietyDol, zPaskiem]);
   const proba = zbadana?.projekt === projekt ? zbadana.proba : null;
   const pola = useMemo(() => {
     // W pytaniu belka stoi w ostatniej chwili, w której jeszcze niesie.
@@ -59,11 +61,9 @@ export default function Scena({ zaslonietePrawo, zaslonietyDol }: { zaslonietePr
   );
   const reakcje = useMemo(() => (wynik.ok ? reakcjePodpor(projekt, wynik.analiza, stanReakcji(stan)) : []), [wynik, projekt, stan]);
 
-  // Pęknięcie widać zawsze w prawdziwej skali, więc powiększenie znika, zanim się zacznie.
-  const zniszczenie = pytanie !== null || pokaz !== null;
   // Ugięcia w pożarze program nie liczy, a powiększone zwykłe wyglądałoby na skutek ognia.
   const wielkie = powiekszone && !ogien;
-  const skala = zniszczenie ? 1 : skalaUgiecia(model, najwieksza(ugiecieWypadkowe(pola)), wielkie);
+  const skala = zPaskiem ? 1 : skalaUgiecia(model, najwieksza(ugiecieWypadkowe(pola)), wielkie);
   // Kamera stoi, dopóki ktoś trzyma uchwyt. Dopiero po puszczeniu podnosi się, żeby było widać drugi kierunek.
   const wRuchu = useProjekt((s) => s.gest !== null);
   const dwaKierunki = useDwaKierunki();
@@ -72,8 +72,8 @@ export default function Scena({ zaslonietePrawo, zaslonietyDol }: { zaslonietePr
   const wybranyWykres = useWidok((s) => s.wykresNaBelce);
   const wykres = !wynik.ok || ogien ? null : wybranyWykres === 'auto' ? (dwaKierunki ? 'M' : null) : wybranyWykres;
   const powiekszenieSkretu = useSkalaSkretu(pola);
-  const skalaSkretu = wielkie && !zniszczenie ? (powiekszenieSkretu ?? 1) : 1;
-  const podloga = proba && zniszczenie ? Math.max(wysokoscPodpor(model), domyslnaPodloga(model, proba)) : undefined;
+  const skalaSkretu = wielkie && !zPaskiem ? (powiekszenieSkretu ?? 1) : 1;
+  const podloga = proba && zPaskiem ? Math.max(wysokoscPodpor(model), domyslnaPodloga(model, proba)) : undefined;
   useEscape(pytanie !== null || pokaz !== null, () => {
     if (pytanie) odpowiedzNaPytanie(null);
     else if (pokaz?.gra) pokaz.ustaw(pokaz.przebieg.czas);
@@ -94,7 +94,7 @@ export default function Scena({ zaslonietePrawo, zaslonietyDol }: { zaslonietePr
   return (
     <Bryla
       model={model} pola={pola} mapa={wynik.ok ? mapa : 'brak'} ogien={ogien} wytezenie={wynik.ok ? wynik.analiza.wytezenia.miarodajne : null}
-      skalaUgiecia={skala} skalaSkretu={skalaSkretu} rysy={rysy} pelny={zniszczenie} pokaz={pokaz} podloga={podloga}
+      skalaUgiecia={skala} skalaSkretu={skalaSkretu} rysy={rysy} pelny={zPaskiem} pokaz={pokaz} podloga={podloga}
       x={pytanie ? (pytanie.x ?? projekt.belka.dlugosc / 2) : pokaz ? (wybor ?? xPrzekroju) : xPrzekroju} zRamka={wynik.ok && (pokaz === null || wybor !== null)}
       przeciety={ciecie} przekroj={przekroj} wytrzymalosci={wytrzymalosci}
       {...(wynik.ok ? { reakcje, onX: otworzPrzekroj } : {})} onWybor={pytanie ? wybierz : undefined}

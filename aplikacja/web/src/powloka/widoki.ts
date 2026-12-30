@@ -6,6 +6,8 @@ interface Wpis<T extends string> {
   id: T;
   nazwa: string;
   Widok: ComponentType;
+  /** Mówi o programie, a nie o tej belce, więc w menu stoi w osobnej grupie. */
+  oProgramie?: true;
   /** Moduł jeszcze nic nie rysuje, więc nie ma do niego wejścia. Po zbudowaniu widoku usuń to pole. */
   pusty?: true;
 }
@@ -32,6 +34,6 @@ export const WIDOKI: readonly Wpis<Exclude<WidokBelki, '3d'>>[] = [
 export const STRONY: readonly Wpis<Exclude<Strona, 'belka'>>[] = [
   { id: 'uniesie', nazwa: 'Ile jeszcze uniesie', Widok: widok(() => import('../uniesie/index.tsx')) },
   { id: 'prety', nazwa: 'Pręty na budowę', Widok: widok(() => import('../prety/index.tsx')) },
-  { id: 'algorytm', nazwa: 'Szybki algorytm', Widok: widok(() => import('../algorytm/index.tsx')) },
-  { id: 'sprawdzenie', nazwa: 'Sprawdzenie', Widok: widok(() => import('../sprawdzenie/index.tsx')) },
+  { id: 'sprawdzenie', nazwa: 'Dokładność programu', oProgramie: true, Widok: widok(() => import('../sprawdzenie/index.tsx')) },
+  { id: 'algorytm', nazwa: 'Szybki algorytm', oProgramie: true, Widok: widok(() => import('../algorytm/index.tsx')) },
 ];

@@ -2,7 +2,7 @@ import { expect, odpowiedz, test, zMenu } from './zaplecze.ts';
 
 test('dowody mają liczby ze źródła i z programu, a belka z książki otwiera się z tą samą nośnością', async ({ page }) => {
   await page.goto('/');
-  await zMenu(page, 'Sprawdzenie');
+  await zMenu(page, 'Dokładność programu');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(/^Zniszczono 1\s238 belek\. W\s\d\sna\s10 program przewidział siłę z błędem do 20%\.$/);
   await page.getByRole('button', { name: /^Książki/ }).click();
   await page.getByRole('button', { name: /^Zginanie/ }).click();

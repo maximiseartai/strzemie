@@ -102,7 +102,8 @@ export function otworzPrzekroj(x: number): void {
 }
 
 export function otworzSpecjaliste(): void {
-  useWidok.setState((s) => ({ panel: 'specjalista', ciecie: false, otwarte: telefon() ? null : s.otwarte }));
+  // Panel leży obok belki, więc ze strony z menu najpierw się do niej wraca.
+  useWidok.setState((s) => ({ strona: 'belka', panel: 'specjalista', ciecie: false, otwarte: telefon() ? null : s.otwarte }));
 }
 
 /** Zamknięty przekrój wraca do najbardziej wytężonego miejsca, a belka znowu jest cała i bez temperatury, bo suwak minut był w panelu. */

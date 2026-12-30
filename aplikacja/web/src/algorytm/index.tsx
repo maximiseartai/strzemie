@@ -5,7 +5,6 @@ import { ChevronDown } from 'lucide-react';
 import type { Wielkosc } from '@strzemie/uproszczony';
 import { liczba, zapis, zJednostka } from '../format.ts';
 import { useProjekt } from '../stan/projekt.ts';
-import { useWidok } from '../stan/widok.ts';
 import { Przycisk } from '../ui/index.tsx';
 import dane from './dane.json';
 import { porownaj, roznica, zdanie, type Porownana } from './porownaj.ts';
@@ -21,14 +20,15 @@ export default function Algorytm() {
   return (
     <div className={css.strona}>
       <h1 className={css.zdanie}>{p.zna ? zdanie(p, dane.belek) : p.dlaczego}</h1>
-      {p.zna ? <Belka wielkosci={p.wielkosci} pominiete={p.pominiete} /> : null}
-      <Accordion.Root multiple>
-        <Czesc id="test" nazwa={`Test na ${zapis(dane.belek, 0)} belek`} wartosc={`zdane ${zdane} z ${dane.wielkosci.length}`}><Test /></Czesc>
-        <Czesc id="czas" nazwa="Czas obliczeń" wartosc={mikrosekundy(dane.czas.algorytm)}><Czas /></Czesc>
-        <Czesc id="kod" nazwa="Kod" wartosc="JavaScript"><Kod /></Czesc>
-        <Czesc id="przyklady" nazwa="Przykłady do pobrania" wartosc={`${zapis(Object.values(dane.zestawy).reduce((s, n) => s + n, 0), 0)} belek`}><Przyklady /></Czesc>
-      </Accordion.Root>
-      <div className={css.powrot}><Przycisk onClick={() => useWidok.setState({ strona: 'belka' })}>Wróć do belki</Przycisk></div>
+      <div className={css.arkusz}>
+        {p.zna ? <Belka wielkosci={p.wielkosci} pominiete={p.pominiete} /> : null}
+        <Accordion.Root multiple>
+          <Czesc id="test" nazwa={`Test na ${zapis(dane.belek, 0)} belek`} wartosc={`zdane ${zdane} z ${dane.wielkosci.length}`}><Test /></Czesc>
+          <Czesc id="czas" nazwa="Czas obliczeń" wartosc={mikrosekundy(dane.czas.algorytm)}><Czas /></Czesc>
+          <Czesc id="kod" nazwa="Kod" wartosc="JavaScript"><Kod /></Czesc>
+          <Czesc id="przyklady" nazwa="Przykłady do pobrania" wartosc={`${zapis(Object.values(dane.zestawy).reduce((s, n) => s + n, 0), 0)} belek`}><Przyklady /></Czesc>
+        </Accordion.Root>
+      </div>
     </div>
   );
 }

@@ -149,10 +149,6 @@
     flex-shrink: 0;
     max-height: 48dvh;
   }
-  .belka > nav {
-    order: 3;
-    flex-shrink: 0;
-  }
   /* Kto otworzył przekrój, ogląda go razem z bryłą. Powód oddaje im miejsce, a zdanie zostaje. */
   .belka:has(> .panel) [data-powod] {
     display: none;

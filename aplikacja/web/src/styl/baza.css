@@ -53,6 +53,12 @@ p {
   text-wrap: pretty;
 }
 
+/* Przeglądarka pogrubia je sama do 700, a grubości są dwie. */
+b,
+strong {
+  font-weight: 600;
+}
+
 /* Indeks jest częścią symbolu, więc jego rozmiar zależy od symbolu, a nie od skali. */
 sub,
 .indeks {

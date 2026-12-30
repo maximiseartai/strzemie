@@ -25,9 +25,10 @@ export default function Naglowek({ onNotka }: { onNotka: () => void }) {
 
 const ZAKLADKI: readonly { id: WidokBelki; nazwa: string }[] = [{ id: '3d', nazwa: '3D' }, ...WIDOKI.filter((w) => !w.pusty)];
 
-/** Na telefonie te same zakładki stoją na dole ekranu, pod kciukiem. */
+/** Zawsze te same i w tym samym miejscu, także na stronach z menu, więc do belki wraca się wszędzie tak samo. Na telefonie stoją na dole ekranu, pod kciukiem. */
 export function Zakladki() {
   const widok = useWidok((s) => (s.strona === 'belka' ? s.widok : null));
+  const strona = useWidok((s) => STRONY.find((q) => q.id === s.strona)?.nazwa);
   return (
     <nav className={css.zakladki} aria-label="Widok">
       {ZAKLADKI.map((w) => (
@@ -35,6 +36,7 @@ export function Zakladki() {
           {w.nazwa}
         </button>
       ))}
+      {strona ? <span className={css.strona} aria-current="page">{strona}</span> : null}
     </nav>
   );
 }
@@ -104,9 +106,13 @@ function Cofanie() {
   );
 }
 
+/** Najpierw belki, potem to, co można zrobić z tą jedną, na końcu rzeczy o programie. */
 function MenuGlowne({ onNotka }: { onNotka: () => void }) {
   const zmieniona = useProjekt((s) => s.przeszlosc.length > 0);
   const pozycja = (tekst: ReactNode, onClick: () => void) => <Menu.Item className={NAKLADKA.pozycja} onClick={onClick}>{tekst}</Menu.Item>;
+  const strony = (oProgramie: boolean) => STRONY.filter((s) => !s.pusty && Boolean(s.oProgramie) === oProgramie).map((s) => (
+    <Menu.Item key={s.id} className={NAKLADKA.pozycja} onClick={() => useWidok.setState({ strona: s.id })}>{s.nazwa}</Menu.Item>
+  ));
   return (
     <Menu.Root>
       <Menu.Trigger render={<Przycisk wariant="rozwija">Menu<ChevronDown size={16} aria-hidden /></Przycisk>} />
@@ -116,12 +122,13 @@ function MenuGlowne({ onNotka }: { onNotka: () => void }) {
             {pozycja('Nowa belka', () => void nowaBelka())}
             {pozycja('Projekty', otworzOkno)}
             {pozycja('Przykładowe belki', otworzPrzyklady)}
+            <Menu.Separator className={NAKLADKA.przerwa} />
+            {strony(false)}
             {pozycja('Notka do druku', onNotka)}
-            {zmieniona ? pozycja('Porównaj z belką sprzed zmian', () => otworzPorownanie('zmiana')) : null}
-            {STRONY.filter((s) => !s.pusty).map((s) => (
-              <Menu.Item key={s.id} className={NAKLADKA.pozycja} onClick={() => useWidok.setState({ strona: s.id })}>{s.nazwa}</Menu.Item>
-            ))}
             {pozycja('Dla specjalisty', otworzSpecjaliste)}
+            {zmieniona ? pozycja('Porównaj z belką sprzed zmian', () => otworzPorownanie('zmiana')) : null}
+            <Menu.Separator className={NAKLADKA.przerwa} />
+            {strony(true)}
           </Menu.Popup>
         </Menu.Positioner>
       </Menu.Portal>
