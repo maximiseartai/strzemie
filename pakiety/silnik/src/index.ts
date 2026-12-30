@@ -17,3 +17,12 @@ export { naprezeniaStyczne, type SilyPrzekroju } from './sgu/naprezenia-styczne.
 export { nosnoscProby, proba, probaModelu, type WynikNosnosci, type WynikProby } from './nieliniowa/proba.ts';
 export { krzywaMK } from './nieliniowa/krzywa-mk.ts';
 export * from './zniszczenie/index.ts';
+export {
+  ileUniesie, ileUniesieIstniejaca, type BetonZBadan, type Niewiadoma, type OdpowiedzIstniejacej, type OdpowiedzObciazenia,
+  type Pochodzenie, type Pytanie, type StanIstniejacej, type Uniesie,
+} from './dopuszczalne.ts';
+export { dobierzZbrojenie, type Dobor, type Propozycja, type Zmiana } from './dobor/index.ts';
+export type { Element } from './dobor/elementy.ts';
+export { miejscaStrzemion, wykazStali, type Pozycja, type Wykaz } from './wykaz/pozycje.ts';
+export { punktyKsztaltu, type Ksztalt } from './wykaz/ksztalt.ts';
+export { rysunekDxf } from './wykaz/rysunek.ts';

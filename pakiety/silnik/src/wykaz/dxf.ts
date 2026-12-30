@@ -1,0 +1,158 @@
+/**
+ * Zapis DXF w wersji R12, którą otwiera każdy program do rysowania. Same proste elementy: linie, łamane, okręgi i napisy.
+ * Plik zawiera tylko znaki ASCII. Polskie litery zapisujemy jako \U+XXXX, a znak średnicy jako %%c, bo R12 nie ma innego sposobu.
+ */
+
+export type Punkt2 = readonly [x: number, y: number];
+
+export type ElementRysunku =
+  | { typ: 'linia'; warstwa: string; a: Punkt2; b: Punkt2 }
+  | { typ: 'lamana'; warstwa: string; punkty: readonly Punkt2[]; zamknieta?: boolean }
+  | { typ: 'okrag'; warstwa: string; srodek: Punkt2; r: number }
+  | { typ: 'tekst'; warstwa: string; p: Punkt2; wysokosc: number; tresc: string; wyrownanie?: 'lewo' | 'srodek' | 'prawo' };
+
+export interface Warstwa {
+  nazwa: string;
+  /** Numer koloru AutoCAD-a. 7 = czarny na białym tle, biały na czarnym. */
+  kolor: number;
+  linia?: 'CONTINUOUS' | 'DASHED';
+}
+
+const STYL = 'OPIS';
+
+const naAscii = (s: string): string => s.replace(/[øØ⌀]/g, '%%c')
+  .replace(/[^\x20-\x7e]/g, (c) => `\\U+${c.charCodeAt(0).toString(16).toUpperCase().padStart(4, '0')}`);
+
+const liczba = (v: number): string => String(Math.round(v * 1e4) / 1e4 || 0);
+
+export function zapiszDxf(elementy: readonly ElementRysunku[], warstwy: readonly Warstwa[]): string {
+  const w: string[] = [];
+  const grupa = (kod: number, wartosc: string | number) => { w.push(String(kod), typeof wartosc === 'number' && kod < 60 ? liczba(wartosc) : String(wartosc)); };
+  const punkt = ([x, y]: Punkt2, przesuniecie = 0) => {
+    grupa(10 + przesuniecie, x);
+    grupa(20 + przesuniecie, y);
+    grupa(30 + przesuniecie, 0);
+  };
+  const sekcja = (nazwa: string, tresc: () => void) => {
+    grupa(0, 'SECTION');
+    grupa(2, nazwa);
+    tresc();
+    grupa(0, 'ENDSEC');
+  };
+  const tabela = (nazwa: string, ile: number, wpisy: () => void) => {
+    grupa(0, 'TABLE');
+    grupa(2, nazwa);
+    grupa(70, ile);
+    wpisy();
+    grupa(0, 'ENDTAB');
+  };
+
+  sekcja('HEADER', () => {
+    const { min, max } = zasieg(elementy);
+    grupa(9, '$ACADVER');
+    grupa(1, 'AC1009');
+    grupa(9, '$EXTMIN');
+    punkt(min);
+    grupa(9, '$EXTMAX');
+    punkt(max);
+    grupa(9, '$LTSCALE');
+    grupa(40, 20);
+  });
+  sekcja('TABLES', () => {
+    tabela('LTYPE', 2, () => {
+      for (const [nazwa, opis, kreski] of [['CONTINUOUS', 'ciagla', []], ['DASHED', 'przerywana', [12, -6]]] as const) {
+        grupa(0, 'LTYPE');
+        grupa(2, nazwa);
+        grupa(70, 0);
+        grupa(3, opis);
+        grupa(72, 65);
+        grupa(73, kreski.length);
+        grupa(40, kreski.reduce<number>((s, k) => s + Math.abs(k), 0));
+        for (const k of kreski) grupa(49, k);
+      }
+    });
+    tabela('LAYER', warstwy.length, () => {
+      for (const { nazwa, kolor, linia = 'CONTINUOUS' } of warstwy) {
+        grupa(0, 'LAYER');
+        grupa(2, nazwa);
+        grupa(70, 0);
+        grupa(62, kolor);
+        grupa(6, linia);
+      }
+    });
+    tabela('STYLE', 1, () => {
+      grupa(0, 'STYLE');
+      grupa(2, STYL);
+      grupa(70, 0);
+      grupa(40, 0);
+      grupa(41, 1);
+      grupa(50, 0);
+      grupa(71, 0);
+      grupa(42, 50);
+      grupa(3, 'arial.ttf');
+      grupa(4, '');
+    });
+  });
+  sekcja('ENTITIES', () => {
+    for (const e of elementy) {
+      switch (e.typ) {
+        case 'linia':
+          grupa(0, 'LINE');
+          grupa(8, e.warstwa);
+          punkt(e.a);
+          punkt(e.b, 1);
+          break;
+        case 'okrag':
+          grupa(0, 'CIRCLE');
+          grupa(8, e.warstwa);
+          punkt(e.srodek);
+          grupa(40, e.r);
+          break;
+        case 'lamana':
+          grupa(0, 'POLYLINE');
+          grupa(8, e.warstwa);
+          grupa(66, 1);
+          punkt([0, 0]);
+          grupa(70, e.zamknieta ? 1 : 0);
+          for (const p of e.punkty) {
+            grupa(0, 'VERTEX');
+            grupa(8, e.warstwa);
+            punkt(p);
+          }
+          grupa(0, 'SEQEND');
+          grupa(8, e.warstwa);
+          break;
+        case 'tekst':
+          grupa(0, 'TEXT');
+          grupa(8, e.warstwa);
+          punkt(e.p);
+          grupa(40, e.wysokosc);
+          grupa(1, naAscii(e.tresc));
+          grupa(7, STYL);
+          if (e.wyrownanie && e.wyrownanie !== 'lewo') {
+            grupa(72, e.wyrownanie === 'srodek' ? 1 : 2);
+            punkt(e.p, 1);
+          }
+          break;
+        default:
+          e satisfies never;
+      }
+    }
+  });
+  grupa(0, 'EOF');
+  return `${w.join('\r\n')}\r\n`;
+}
+
+function zasieg(elementy: readonly ElementRysunku[]): { min: Punkt2; max: Punkt2 } {
+  let [x0, y0, x1, y1] = [Infinity, Infinity, -Infinity, -Infinity];
+  const dodaj = ([x, y]: Punkt2, r = 0) => {
+    [x0, y0, x1, y1] = [Math.min(x0, x - r), Math.min(y0, y - r), Math.max(x1, x + r), Math.max(y1, y + r)];
+  };
+  for (const e of elementy) {
+    if (e.typ === 'linia') [e.a, e.b].forEach((p) => dodaj(p));
+    else if (e.typ === 'lamana') e.punkty.forEach((p) => dodaj(p));
+    else if (e.typ === 'okrag') dodaj(e.srodek, e.r);
+    else dodaj(e.p);
+  }
+  return Number.isFinite(x0) ? { min: [x0, y0], max: [x1, y1] } : { min: [0, 0], max: [0, 0] };
+}
