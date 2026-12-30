@@ -5,6 +5,7 @@ import type { PerspectiveCamera } from 'three';
 import type { Model } from '@strzemie/silnik';
 import { katyWidoku, krzywa, obiektZBelki, przyciagnij, RuchKamery, ustawKamere, type IdWidoku, type Obiekt, type Okno, type Zaslonieta } from './kadr.ts';
 import type { Most } from './most.ts';
+import css from './scena.module.css';
 
 /** O tyle razy dłuższa albo krótsza belka to dla oka inna belka. */
 const INNA_BELKA = 1.25;
@@ -120,6 +121,8 @@ interface Miejsce {
 
 /** Lewy przycisk i jeden palec obracają, prawy, środkowy i dwa palce przesuwają, kółko i szczypanie przybliżają. */
 function podlaczGesty(plotno: HTMLCanvasElement, ruch: RuchKamery, most: Most, zmiana: (wlasny: boolean) => void): () => void {
+  // Kółko działa też nad uchwytem i legendą. Uchwyt jeździ za kursorem, więc inaczej oddalanie stawałoby w połowie.
+  const bryla = plotno.closest<HTMLElement>(`.${css.bryla}`) ?? plotno;
   const wskazniki = new Map<number, Miejsce>();
   let przyciskObrotu = true;
   let ruszony = false;
@@ -207,14 +210,14 @@ function podlaczGesty(plotno: HTMLCanvasElement, ruch: RuchKamery, most: Most, z
   window.addEventListener('pointermove', naRuch);
   window.addEventListener('pointerup', naPuszczenie);
   window.addEventListener('pointercancel', naPuszczenie);
-  plotno.addEventListener('wheel', naKolko, { passive: false });
+  bryla.addEventListener('wheel', naKolko, { passive: false });
   plotno.addEventListener('contextmenu', bezMenu);
   return () => {
     plotno.removeEventListener('pointerdown', naWcisniecie);
     window.removeEventListener('pointermove', naRuch);
     window.removeEventListener('pointerup', naPuszczenie);
     window.removeEventListener('pointercancel', naPuszczenie);
-    plotno.removeEventListener('wheel', naKolko);
+    bryla.removeEventListener('wheel', naKolko);
     plotno.removeEventListener('contextmenu', bezMenu);
   };
 }

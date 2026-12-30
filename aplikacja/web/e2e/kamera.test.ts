@@ -174,6 +174,21 @@ test('z bliska da się oglądać i przesuwać tylko belkę, a jeden krok pokazuj
   cala(await poRuchu(page), 'po klawiszu 0');
 });
 
+test('kółko przybliża i oddala także wtedy, gdy pod kursorem jest uchwyt przekroju', async ({ page }) => {
+  test.skip(page.viewportSize()!.width < 768, 'Telefon nie ma kółka.');
+  await page.goto('/');
+  await poRuchu(page);
+  const przycisk = page.getByRole('button', { name: 'Pokaż całą belkę' });
+  await page.getByRole('slider', { name: 'Miejsce przekroju' }).hover();
+  for (let i = 0; i < 4; i++) await page.mouse.wheel(0, -120);
+  await expect(przycisk).toBeVisible();
+  await poRuchu(page);
+  await page.getByRole('slider', { name: 'Miejsce przekroju' }).hover();
+  for (let i = 0; i < 8; i++) await page.mouse.wheel(0, 120);
+  await expect(przycisk).toBeHidden();
+  cala(await poRuchu(page), 'po oddaleniu nad uchwytem');
+});
+
 test('w wysokim oknie belka stoi w połowie wolnego miejsca, a panel zostawia ją całą', async ({ page }) => {
   test.skip(page.viewportSize()!.width < 768, 'Na telefonie bryła nie ma wysokiego okna.');
   await page.setViewportSize({ width: 980, height: 1000 });
