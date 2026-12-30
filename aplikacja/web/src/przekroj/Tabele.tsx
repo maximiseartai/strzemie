@@ -4,7 +4,8 @@ import { CircleAlert, CircleX } from 'lucide-react';
 import { poleKola, type IdStanu, type StanPreta, type StrefaStrzemion } from '@strzemie/silnik';
 import { liczba, zJednostka, NAZWA_STANU, stanWykorzystania, wykorzystanie, type Wielkosc } from '../format.ts';
 import { Pojecie, type UchwytDymkow } from './Dymki.tsx';
-import type { KluczSily, SilaZNosnoscia, Wiersz, Wytrzymalosci } from './odczyt.ts';
+import type { Wytrzymalosci } from '../stan/wytrzymalosci.ts';
+import type { KluczSily, SilaZNosnoscia, Wiersz } from './odczyt.ts';
 import css from './przekroj.module.css';
 
 /** Nagłówek kolumny z wartościami oglądanego stanu. W stanie obliczeniowym kolumny nie ma, bo powtarzałaby E_d. */
@@ -106,7 +107,7 @@ export function TabelaPretow({
               wTekscie
               uchwyt={uchwyt}
               tytul="Granica plastyczności"
-              tresc={`Naprężenie, przy którym stal zaczyna się trwale wydłużać: ${zJednostka(wytrzymalosci.stal, 'sigmaStali')}${stan === 'sgn' ? ', już ze współczynnikiem bezpieczeństwa' : ''}. Kolumna mówi, jaką jej część wykorzystuje pręt. Od 100% pręt wydłuża się, ale nie przejmuje już więcej siły.`}
+              tresc={`Naprężenie, przy którym stal zaczyna się trwale wydłużać: ${zJednostka(wytrzymalosci.fy, 'sigmaStali')}${stan === 'sgn' ? ', już ze współczynnikiem bezpieczeństwa' : ''}. Kolumna mówi, jaką jej część wykorzystuje pręt. Od 100% pręt wydłuża się, ale nie przejmuje już więcej siły.`}
             >
               % f<sub>{stan === 'sgn' ? 'yd' : 'yk'}</sub>
             </Pojecie>
@@ -121,7 +122,7 @@ export function TabelaPretow({
             nazwa={w.nazwa}
             oznaczenie={`${w.prety.length}⌀${liczba(w.srednica, 'wymiar')}`}
             sigma={w.sigma}
-            fy={wytrzymalosci.stal}
+            fy={wytrzymalosci.fy}
             sila={w.sila}
             stan={w.stan !== null && Math.abs(w.sigma) < BEZ_SILY ? 'bezSily' : w.stan}
             wskazany={w.klucz === wskazany}
@@ -135,9 +136,9 @@ export function TabelaPretow({
             nazwa="Strzemię"
             oznaczenie={`⌀${liczba(strefa.srednica, 'wymiar')}/${liczba(strefa.rozstaw, 'wymiar')}`}
             sigma={sigmaStrzemion}
-            fy={wytrzymalosci.strzemiona}
+            fy={wytrzymalosci.fyw}
             sila={(sigmaStrzemion * strefa.ramiona * poleKola(strefa.srednica)) / 1000}
-            stan={!Number.isFinite(sigmaStrzemion) ? null : Math.abs(sigmaStrzemion) < BEZ_SILY ? 'bezSily' : sigmaStrzemion >= wytrzymalosci.strzemiona ? 'uplastyczniony' : 'rozciagany'}
+            stan={!Number.isFinite(sigmaStrzemion) ? null : Math.abs(sigmaStrzemion) < BEZ_SILY ? 'bezSily' : sigmaStrzemion >= wytrzymalosci.fyw ? 'uplastyczniony' : 'rozciagany'}
             wskazany={false}
             zaznaczony={strefa.id === zaznaczonaStrefa}
             onZaznacz={() => onZaznaczStrefe(strefa.id)}

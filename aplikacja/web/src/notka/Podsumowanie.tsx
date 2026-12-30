@@ -1,13 +1,13 @@
 /** Pierwsza strona: wszystko, czego potrzebuje osoba sprawdzająca, żeby zdecydować, czy czytać dalej. */
 import { useState, type ReactNode } from 'react';
 import { geometriaPrzekroju, PARAMETRY_PL, type GrupaPretow, type Obciazenie, type Projekt, type WynikAnalizy } from '@strzemie/silnik';
-import { NAZWA_POLOZENIA, poleGrupy, wartoscObciazenia, zmienioneParametry } from '../dane/opisy.ts';
+import { NAZWA_POLOZENIA, opisKruszywa, poleGrupy, wartoscObciazenia, zmienioneParametry } from '../dane/opisy.ts';
 import { liczba, zJednostka } from '../format.ts';
 import { Tekst } from '../obliczenia/Tekst.tsx';
-import { zapasBelki } from '../obliczenia/zapas.ts';
+import { dokladnyZapas } from '../stan/analiza.ts';
 import { maBok, NAZWA_RZUTU, rzutBelki, type Rzut } from '../stan/kierunki.ts';
 import { utworzUchwyt } from '../przekroj/Dymki.tsx';
-import { strefaStrzemion, wierszePretow, wytrzymalosci } from '../przekroj/odczyt.ts';
+import { strefaStrzemion, wierszePretow } from '../przekroj/odczyt.ts';
 import Rysunek from '../przekroj/Rysunek.tsx';
 import { Schemat } from '../przyklady/Schemat.tsx';
 import { PARAMETRY, zapiszParametr } from './parametry.tsx';
@@ -53,7 +53,7 @@ export function Podsumowanie({ projekt, wynik, szerokosc, zwiezlosc }: Props) {
       <div className={css.tytulowa}>
         <h1>{projekt.nazwa}</h1>
         <p className={css.wniosek} data-zle={zle || undefined}>
-          {wynik.ok ? wniosek(wynik.analiza.sprawdzenia, zapasBelki(projekt, wynik.analiza), projekt) : `Tej belki nie da się policzyć. ${wynik.uwagi.map((u) => u.tresc).join(' ')}`}
+          {wynik.ok ? wniosek(wynik.analiza.sprawdzenia, dokladnyZapas(wynik), projekt) : `Tej belki nie da się policzyć. ${wynik.uwagi.map((u) => u.tresc).join(' ')}`}
         </p>
       </div>
       {analiza && maBok(analiza) ? (['boku', 'gory'] as const satisfies readonly Rzut[]).map((r) => (
@@ -83,7 +83,7 @@ function Przekroj({ projekt, miejsce: { x, rozciagana }, szerokosc }: { projekt:
     <figure className={css.przekroj} inert>
       <Rysunek
         ref={null} szerokosc={szerokosc} opis={`Przekrój w x = ${zJednostka(x, 'polozenie')}`} projekt={projekt} przekroj={null} samPrzekroj={rozciagana}
-        wiersze={wierszePretow(projekt, null, x)} strefa={strefaStrzemion(projekt, x)} wytrzymalosci={wytrzymalosci(projekt, 'sgn')} krzywiznaMax={0}
+        wiersze={wierszePretow(projekt, null, x)} strefa={strefaStrzemion(projekt, x)} wytrzymalosci={null} krzywiznaMax={0}
         uchwyt={uchwyt} wskazany={null} zaznaczonaGrupa={null} onWskaz={nic} onZaznacz={nic}
       />
       <figcaption>x = {zJednostka(x, 'polozenie')}</figcaption>
@@ -100,7 +100,7 @@ function Dane({ projekt }: { projekt: Projekt }) {
   return (
     <dl className={css.dane}>
       <Pozycja nazwa="Przekrój">{s.ksztalt === 'prostokat' ? wymiaryZewnetrzne(s) : `${nazwaKsztaltu(s)} ${s.ksztalt === 'teowy' ? `${liczba(s.bw, 'wymiar')} × ${zJednostka(s.h, 'wymiar')}` : wymiaryZewnetrzne(s)}`}, otulina {zJednostka(zbrojenie.otulina, 'wymiar')}, {srodowisko.ekspozycja}</Pozycja>
-      <Pozycja nazwa="Materiały">{m.betonZBadan ? <Tekst>{betonZOdwiertow(m.betonZBadan)}</Tekst> : m.beton}, {m.stalPodluzna}{m.stalStrzemion === m.stalPodluzna ? '' : `, strzemiona ${m.stalStrzemion}`}</Pozycja>
+      <Pozycja nazwa="Materiały">{m.betonZBadan ? <Tekst>{betonZOdwiertow(m.betonZBadan)}</Tekst> : m.beton}, {m.stalPodluzna}{m.stalStrzemion === m.stalPodluzna ? '' : `, strzemiona ${m.stalStrzemion}`}{opisKruszywa(m) ? `, ${opisKruszywa(m)}` : ''}</Pozycja>
       {(['dol', 'gora', 'bok'] as const).map((polozenie) => (prety(polozenie).length === 0 ? null : (
         <Pozycja key={polozenie} nazwa={`Pręty: ${NAZWA_POLOZENIA[polozenie].toLowerCase()}`}>
           {prety(polozenie).map((g) => <div key={g.id}>{g.liczba}⌀{liczba(g.srednica, 'wymiar')}, {zJednostka(poleGrupy(g), 'pole')}, {zakresX(g.odX, g.doX, L)}</div>)}

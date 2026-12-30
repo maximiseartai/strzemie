@@ -11,7 +11,8 @@ import { odpowiedzNaPytanie, useZniszczenie, zdanieChwili, zgadnij } from '../st
 import { useZapytanie } from '../ui/kursor.tsx';
 import { reakcjePodpor, stanReakcji } from '../wykresy/reakcje.ts';
 import { Bryla } from './Bryla.tsx';
-import { skalaUgiecia, wytrzymalosciStanu } from './mapy.ts';
+import { skalaUgiecia } from './mapy.ts';
+import { wytrzymalosciStanu } from '../stan/wytrzymalosci.ts';
 import { wysokoscPodpor } from './obciazenia.ts';
 import { Odtwarzacz, tempo } from './Odtwarzacz.tsx';
 import { przesunElement } from './przesuwanie.ts';
@@ -47,7 +48,8 @@ export default function Scena({ zaslonietePrawo, zaslonietyDol }: { zaslonietePr
   }, [pytanie !== null, proba, wynik, stan, projekt, model]);
   // Próba bada belkę zginaną w pionie. Gdy silnik jej tu nie robi, rysy stoją co tyle, co wychodzi z normy, a ich miejsca i tak są schematyczne.
   const przestrzenna = wynik.ok && model.przestrzen !== null;
-  const wytrzymalosci = useMemo(() => wytrzymalosciStanu(model, stan), [model, stan]);
+  const sytuacja = wynik.ok ? wynik.analiza.sytuacjaSgn : undefined;
+  const wytrzymalosci = useMemo(() => wytrzymalosciStanu(model, stan, sytuacja), [model, stan, sytuacja]);
   // Miejsca rys zależą od belki, a nie od obciążenia. Przy przeciąganiu liczymy je na nowo tylko wtedy, gdy pojawia się nowy ich rodzaj.
   const { belka, przekroj: ksztalt, zbrojenie, materialy } = projekt;
   const rodzaje = przestrzenna ? rodzajeRys(pola) : '';

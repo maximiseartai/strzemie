@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { nowyProjekt, type Projekt, type Sprawdzenie } from '@strzemie/silnik';
+import { analizuj, nowyProjekt, PRZYKLADY, type Projekt, type Sprawdzenie } from '@strzemie/silnik';
+import { opisKruszywa } from '../src/dane/opisy.ts';
 import { betonZOdwiertow, danePrzyjete, kombinacje, miarodajne, skrotWarunkow, wniosek } from '../src/notka/tresc.ts';
 import { pozaZakresem } from '../src/notka/zakres.ts';
+import { nazwaOceny } from '../src/powloka/werdykt.ts';
 
 const s = (id: string, nazwa: string, wytezenie: number, reszta: Partial<Sprawdzenie> = {}): Sprawdzenie => ({
   id, nazwa, grupa: 'nosnosc', punkt: '6.1', wartosc: wytezenie, granica: 1, warunek: 'max', jednostka: '', wytezenie, x: 3, opis: '',
@@ -31,6 +33,24 @@ describe('wniosek na pierwszej stronie', () => {
   });
 });
 
+describe('pytanie o ścianki', () => {
+  const { projekt } = PRZYKLADY.find((q) => q.id === 'B1')!;
+  const sprawdzenia = (p: Projekt) => { const w = analizuj(p); if (!w.ok) throw new Error(p.nazwa); return w.analiza.sprawdzenia; };
+  it('stoi w notce, w skrócie i w załącznikach, ale nie jest przekroczeniem', () => {
+    const lista = sprawdzenia(projekt);
+    const pytanie = skrotWarunkow(lista).wiersze.find((w) => w.id.startsWith('sgu-przyrost'))!;
+    expect(nazwaOceny(pytanie)).toBe('Pytanie');
+    expect(pytanie.opis).toMatch(/^Jeśli staną na niej ścianki, mogą popękać/);
+    expect(miarodajne(lista)).toContain(pytanie.id);
+    expect(wniosek(lista, zapas(1.2), projekt)).toMatch(/^Belka spełnia wszystkie sprawdzane warunki.* Do ustalenia zostaje ugięcie po wykonaniu ścianek\.$/s);
+  });
+  it('znika, gdy ktoś na nie odpowie', () => {
+    const lista = sprawdzenia({ ...projekt, belka: { ...projekt.belka, przyrostGraniczny: null } });
+    expect(miarodajne(lista).filter((id) => id.startsWith('sgu-przyrost'))).toEqual([]);
+    expect(wniosek(lista, zapas(1.2), projekt)).not.toContain('Do ustalenia');
+  });
+});
+
 describe('skrót warunków', () => {
   const konstrukcja = { grupa: 'konstrukcja' } as const;
   const uzytkowalnosc = { grupa: 'uzytkowalnosc' } as const;
@@ -56,10 +76,15 @@ describe('dane przyjęte i zakres obliczeń', () => {
     expect(betonZOdwiertow({ srednia: 22 })).toBe('beton z odwiertów, średnio f_cm = 22,0\u202fMPa, do obliczeń f_ck = 14,0\u202fMPa');
     expect(betonZOdwiertow({ charakterystyczna: 14 })).toBe('beton z odwiertów, f_ck = 14,0\u202fMPa');
   });
+  it('rodzaj kruszywa podaje tylko wtedy, gdy zmienia sztywność betonu', () => {
+    const { materialy } = nowyProjekt();
+    expect((['kwarcyt', 'wapien', 'piaskowiec', 'bazalt'] as const).map((rodzajKruszywa) => opisKruszywa({ ...materialy, rodzajKruszywa }))).toEqual(['', 'kruszywo z wapienia', 'kruszywo z piaskowca', 'kruszywo z bazaltu']);
+    expect(opisKruszywa(materialy)).toBe('');
+  });
   it('odróżnia to, co podał projekt, od tego, co przyjął program', () => {
     const p = nowyProjekt();
     const skad = (q: Projekt, nazwa: string) => danePrzyjete(q).find((d) => d.nazwa === nazwa);
-    expect(skad(p, 'Ugięcie po wykonaniu ścianek')).toMatchObject({ wartosc: 'do L/500', podana: false });
+    expect(skad(p, 'Ugięcie po wykonaniu ścianek')).toMatchObject({ wartosc: 'do L/500, jeśli będą ścianki', podana: false });
     expect(skad({ ...p, belka: { ...p.belka, przyrostGraniczny: null } }, 'Ugięcie po wykonaniu ścianek')).toMatchObject({ podana: true });
     // Podpora 250 mm, otulina 25 mm.
     expect(skad(p, 'Pręty za licem podpory A')).toMatchObject({ wartosc: '225\u202fmm', podana: false });

@@ -1,9 +1,15 @@
-/** Web Worker z obliczeniami, które trwają dłużej niż klatka: ile belka uniesie i jak ją poprawić. */
-import { dobierzZbrojenie } from '@strzemie/silnik';
+/** Web Worker z obliczeniami, które trwają dłużej niż klatka: ile belka uniesie, jak ją poprawić i jak ugnie się z czasem. */
+import { dobierzZbrojenie, ugiecieWCzasie, zbudujModel } from '@strzemie/silnik';
 import { policzUniesie } from './licz.ts';
 import type { Odpowiedz, Zlecenie } from './usePraca.ts';
 
-onmessage = ({ data }: MessageEvent<Zlecenie>) => {
-  const odpowiedz: Odpowiedz = data.rodzaj === 'uniesie' ? { rodzaj: 'uniesie', wynik: policzUniesie(data.zadanie) } : { rodzaj: 'dobor', wynik: dobierzZbrojenie(data.zadanie) };
-  postMessage(odpowiedz);
-};
+function policz(z: Zlecenie): Odpowiedz {
+  switch (z.rodzaj) {
+    case 'uniesie': return { rodzaj: z.rodzaj, wynik: policzUniesie(z.zadanie) };
+    case 'dobor': return { rodzaj: z.rodzaj, wynik: dobierzZbrojenie(z.zadanie) };
+    case 'wCzasie': return { rodzaj: z.rodzaj, wynik: ugiecieWCzasie({ model: zbudujModel(z.zadanie) }) };
+    default: return z satisfies never;
+  }
+}
+
+onmessage = ({ data }: MessageEvent<Zlecenie>) => postMessage(policz(data));

@@ -92,11 +92,16 @@ function pokazPekniecie(od: number | null): void {
   zbadaj('belka', projekt, 'srednie', 'gdyPeka', (b) => przyjmijRuch(projekt, b));
 }
 
-function przyjmijRuch(projekt: Projekt, { proba, powod, przebieg }: Badanie): void {
-  if (!czekaNaRuch || !proba || !przebieg || useProjekt.getState().projekt !== projekt) return;
+function przyjmijRuch(projekt: Projekt, { proba, powod, ruch }: Badanie): void {
+  if (!czekaNaRuch || !proba || !ruch || useProjekt.getState().projekt !== projekt) return;
   const { od } = czekaNaRuch;
   czekaNaRuch = null;
-  const pokaz = utworzPokaz(proba, przebieg, KROTKIE_DOJSCIE, powod !== null);
+  if (ruch === 'przerwany') {
+    useWidok.setState({ pekniecie: { zdanie: ZA_CIENKA, odtworz: null } });
+    return;
+  }
+  const { przebieg } = ruch;
+  const pokaz = utworzPokaz({ proba, ...ruch }, KROTKIE_DOJSCIE, powod !== null);
   if (od === null || mniejRuchu()) pokaz.ustaw(przebieg.czas);
   else {
     pokaz.ustaw(od);
@@ -208,6 +213,8 @@ const ZDANIE: Record<Mechanizm, string> = {
   skrecanie: 'Belka pęka: ukręca się',
   pekniecieBezPretow: 'Belka pęka: nie ma w niej prętów',
 };
+
+const ZA_CIENKA = 'Belka pęka, ale jest za cienka, żeby pokazać jak';
 
 const POWOD: Record<Mechanizm, string> = {
   zginanie: 'tam zgina się najmocniej, a pręty już się wydłużyły',

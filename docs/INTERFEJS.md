@@ -16,6 +16,9 @@ Obowiązują w całości, poza zmianami poniżej. Przy sprzeczności wygrywa ten
 | Pękanie | Rusza po puszczeniu obciążenia, nigdy w trakcie. Najpierw pytanie „gdzie?”, potem jedno zwolnione ujęcie w prawdziwej skali. Kamera i podpis stoją. Chwycenie zatrzymuje, zmiana danych kończy od razu | Zgadywanie przed pokazem uczy, samo oglądanie prawie nie (research/15) |
 | Powiększenie ugięcia | Stałe dla wymiarów belki, zwykle 10 razy. Dopiero tuż nad podłogą rośnie wolniej. Skręcenie ma własne powiększenie i podany prawdziwy kąt | Większe obciążenie zawsze wygląda na większe ugięcie, a sztywny balkon na sztywny |
 | Zapis | Dzieje się sam, 1,2 s po ostatniej zmianie. Nagłówek pokazuje stan, nie przycisk | Nikt nie traci pracy i nie musi o niej pamiętać |
+| Za długie liczenie | Ruch pękającej belki liczymy najwyżej 5 s, potem jedno zdanie zamiast filmu | Tak długo liczy się tylko belka nierealnie cienka, a czekający ekran wygląda na zepsuty |
+| Pytanie zamiast alarmu | Warunek, który zależy od czegoś, czego nikt nie podał, jest pytaniem: nie jest czerwony, ale zostaje na liście. To samo zdanie silnika stoi na liście, w Obliczeniach i w notce | O ściankach, których nikt nie zapowiedział, program może tylko zapytać |
+| Przewidywanie | Zakres z linią w środku, a obok zdanie, jak rachunek wypadł przy pomiarach | Sama linia udaje dokładność, której nie ma |
 | Próba do zniszczenia | Osobny widok, nie dodatek | Pokazuje kolejność: rysa, uplastycznienie, zniszczenie. Pozwala porównać program z badaniem laboratoryjnym |
 | Dobór zbrojenia | Jest, jako podpowiedź przy niespełnionym warunku, z uzasadnieniem. Nigdy nie zmienia belki sam | Projektant go potrzebuje, a student widzi skutek po zastosowaniu i może cofnąć |
 | Motyw ciemny | Poza pierwszą wersją | Mniej, ale dopracowane |
@@ -36,7 +39,7 @@ Osoba, która otwiera program pierwszy raz, ma zobaczyć belkę, obciążenie i 
 - Element, bez którego początkujący nadal rozumie ekran, nie należy do poziomu 0.
 - Nic nie ginie: każda funkcja zostaje, ale schowana ma widoczne, przewidywalne wejście.
 - Przekroczony warunek zawsze przebija się na poziom 0: z nazwą, miejscem i przyciskiem, który otwiera rzecz do zmiany.
-- To, co belki nie dotyczy, nie istnieje na ekranie. Skręcanie pojawia się dopiero wtedy, gdy coś ją skręca, a nowe grupy warunków (pożar, zmęczenie) dopiero po włączeniu.
+- To, co belki nie dotyczy, nie istnieje na ekranie. Skręcanie pojawia się dopiero wtedy, gdy coś ją skręca, drugi kierunek dopiero wtedy, gdy coś działa w bok, a nowe grupy warunków (pożar, zmęczenie) dopiero po włączeniu.
 - Ta sama liczba stoi na ekranie w jednym miejscu.
 - Podpis pomocniczy to znak, że układ nie działa. Najpierw popraw układ.
 
@@ -120,9 +123,11 @@ Tab przechodzi przez etykiety obciążeń i podpór na bryle: strzałki przesuwa
 ## Strony i widoki
 
 1. **3D**: bryła. Nic poza nią.
-2. **Wykresy**: schemat z przeciąganiem, a pod nim M, V, T i ugięcie, z nośnością lub granicą. T tylko przy skręcaniu. Wykresy dzielą między siebie całą wysokość okna.
-3. **Obliczenia**: warunki, które dotyczą belki, jeden pod drugim. Po otwarciu z lewej objaśnienie z punktem normy, z prawej wzór, podstawienie i wynik. Warunki konstrukcyjne są zwinięte.
+2. **Wykresy**: schemat z przeciąganiem, a pod nim M, V, T i ugięcie, z nośnością lub granicą. T tylko przy skręcaniu, N tylko przy sile wzdłuż belki. Gdy belka zgina się też w bok, nad schematem jest wybór „Z boku” albo „Z góry”. Wykresy dzielą między siebie całą wysokość okna.
+3. **Obliczenia**: warunki, które dotyczą belki, jeden pod drugim. Po otwarciu z lewej objaśnienie z punktem normy, z prawej wzór, podstawienie i wynik. Warunki konstrukcyjne są zwinięte. Przy ugięciu „Ugięcie w czasie” odsłania wykres od obciążenia do 50 lat na osi logarytmicznej. Suwak staje tylko w chwilach, które policzył silnik.
 4. **Próba**: bryła z pełnego betonu, pod nią suwak od zera obciążenia przez pęknięcie do bezruchu i krzywa obciążenia i ugięcia. Kliknięcie zdarzenia na krzywej przenosi suwak. Moment i krzywizna przekroju oraz wybór wytrzymałości średnich albo obliczeniowych są pod „Przekrój i wytrzymałości”.
+
+Obciążenie ma kierunek: w dół, w bok, wzdłuż belki albo pod kątem. Na bryle obraca się je uchwytem na łuku, moment z obu płaszczyzn leży na ścianach belki, a podpora, która trzyma ją w bok, ma dwie blachy. Zwykła belka wygląda jak dotąd.
 
 Z menu: `Szybki algorytm`: wynik uproszczony obok dokładnego dla bieżącej belki, zestaw przykładów, błąd na przykładach, których algorytm nie widział, czas obliczeń, treść algorytmu.
 `Sprawdzenie`: przykłady z literatury i prawdziwe badania laboratoryjne, wartość źródłowa, wartość programu, różnica. Dane z testów, nie wpisane ręcznie.
@@ -142,7 +147,10 @@ Zakres obliczeń, czyli czego program nie sprawdza, stoi tylko w drukowanej notc
 | Rzecz do zmiany przy przekroczeniu | `coZmienic` w `powloka/dzialania.ts`, wartości przyjęte przez program w `powloka/przyjete.ts` |
 | Kilka przekrojów, naprężenia styczne, porównanie | Panel przekroju: `przekroj/index.tsx`. Kolumna naprężeń stycznych obok σ na poziomie 1 tylko wtedy, gdy ścinanie jest istotne, reszta pod „Szczegóły” |
 | Pożar | Wejście jest w grupie Obciążenia, a po włączeniu pożar ma własny wiersz danych: `dane/Pozar.tsx`. Obraz włącza mapa `temperatura`, a chwilę trzyma `pozar/stan.ts` |
-| Siła podłużna, cięgna | Siła: rodzaj w „Dodaj obciążenie”. Cięgna: element w grupie Zbrojenie, widoczny dopiero po dodaniu |
+| Kierunek obciążenia | `dane/Kierunek.tsx` i `stan/kierunki.ts`. Siła podłużna to nie rodzaj obciążenia, tylko kierunek „wzdłuż” siły albo obciążenia rozłożonego |
+| Obciążenie ze stropu | `strop/`: warstwy i użytkowanie zamieniają się w zwykłe obciążenia belki, a na liście są jednym wierszem |
+| Obliczenie dłuższe niż klatka | Wątek: pęknięcie w `stan/liczydlo.ts`, reszta w `uniesie/usePraca.ts`. Ekran pokazuje poprzedni wynik, aż przyjdzie nowy |
+| Cięgna | Element w grupie Zbrojenie, widoczny dopiero po dodaniu |
 
 ## Podział plików w `aplikacja/web/src`
 
@@ -155,7 +163,9 @@ Zakres obliczeń, czyli czego program nie sprawdza, stoi tylko w drukowanej notc
 | `strop/` | obciążenie zebrane z warstw stropu, w grupie Obciążenia i w notce |
 | `schemat/`, `wykresy/` | schemat z przeciąganiem i wykresy na wspólnej osi |
 | `scena/` | bryła 3D |
-| `przekroj/`, `obliczenia/` | przekrój z naprężeniami, ślad obliczeń |
+| `przekroj/`, `obliczenia/` | przekrój z naprężeniami, ślad obliczeń i ugięcie w czasie |
+| `przyklady/`, `porownanie/` | galeria gotowych belek, porównanie kilku przekrojów |
+| `uniesie/`, `prety/` | ile jeszcze uniesie belka, pręty na budowę i propozycje zmian |
 | `pozar/` | przekrój w pożarze: mapa temperatury, suwak minut, spadek nośności |
 | `proba/`, `algorytm/`, `sprawdzenie/`, `notka/` | pozostałe widoki |
 

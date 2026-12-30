@@ -168,6 +168,15 @@ describe('bryła', () => {
     expect(ogon.z).toBeLessThan(-0.3);
     expect(doKrawedzi(w.model.geometria, 0.25, 0, Math.SQRT1_2, -Math.SQRT1_2)).toBeCloseTo(0.15 * Math.SQRT2, 6);
   });
+  it('blachy po bokach ma tylko podpora, która trzyma belkę w bok, i tylko w belce, która się w bok wygina', () => {
+    // Belka ma 300 mm szerokości, więc blacha stoi dalej niż 0,15 m od jej osi. W macierzy `z` środka ma numer 14.
+    const blachy = (p: Projekt) => rozstawWyposazenie(policz(p).model).pudla.filter((q) => !q.neutralny && Math.abs(q.macierz.elements[14]!) > 0.15).map((q) => q.kx);
+    const wBok = belka([sila({ kat: 90 })]);
+    expect(blachy(belka([sila({})]))).toEqual([]);
+    expect(blachy(wBok)).toEqual([0, 0, 6, 6]);
+    wBok.belka = { ...wBok.belka, podpory: wBok.belka.podpory.map((s, i) => ({ ...s, wBok: i === 0 ? ('utwierdzenie' as const) : ('wolna' as const) })) };
+    expect(blachy(wBok)).toEqual([0, 0]);
+  });
   it('belka na spadku ma podniesioną stronę bliższą patrzącemu, a droga w tamtą i z powrotem wraca do punktu', () => {
     const { model } = policz(belka([liniowe({})], { belka: { ...nowyProjekt().belka, obrot: 20 } }));
     const p = przechyl(model, new Vector3(1, 0, 1));

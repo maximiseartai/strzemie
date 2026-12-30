@@ -5,14 +5,14 @@ import { NAZWA_STANU, wykorzystanie, zJednostka } from '../format.ts';
 import { Tekst } from '../obliczenia/Tekst.tsx';
 import { relacja, zapiszPare } from '../obliczenia/zapis.ts';
 import { przyjeteZdecydowalo } from '../powloka/przyjete.ts';
-import { zWarunkiem } from '../powloka/werdykt.ts';
+import { jestPytaniem, nazwaOceny, widoczny, wymagaZdania } from '../powloka/werdykt.ts';
 import { porcjeNaKartke } from './strony.ts';
 import { Kawalki } from './Strony.tsx';
 import { skrotWarunkow } from './tresc.ts';
 import css from './notka.module.css';
 
 /** Słowo stoi tylko tam, gdzie trzeba spojrzeć. Spełniony warunek mówi za siebie procentem. */
-const OCENA: Record<Sprawdzenie['status'], string> = { spelnione: '', blisko: NAZWA_STANU.blisko, przekroczone: NAZWA_STANU.zle, nieDotyczy: '' };
+const ocena = (s: Sprawdzenie): string => (s.status === 'spelnione' ? '' : nazwaOceny(s));
 
 /**
  * `rady` mówi, przy ilu pierwszych warunkach stoi rada. Reszta przekroczonych ma ją w pełnej tabeli, na dalszych stronach.
@@ -20,7 +20,7 @@ const OCENA: Record<Sprawdzenie['status'], string> = { spelnione: '', blisko: NA
  */
 export function SkrotWarunkow({ projekt, sprawdzenia, rady, gesto }: { projekt: Projekt; sprawdzenia: readonly Sprawdzenie[]; rady: number; gesto: boolean }) {
   const { wiersze, konstrukcja: { spelnione, wszystkie } } = skrotWarunkow(sprawdzenia);
-  const zRada = new Set(wiersze.filter(wymagaRady).slice(0, rady).map((s) => s.id));
+  const zRada = new Set(wiersze.filter(wymagaZdania).slice(0, rady).map((s) => s.id));
   return (
     <Tabela gesto={gesto}>
       {wiersze.map((s) => (
@@ -33,14 +33,12 @@ export function SkrotWarunkow({ projekt, sprawdzenia, rady, gesto }: { projekt: 
         <tr data-status={spelnione === wszystkie ? 'spelnione' : 'przekroczone'}>
           <th scope="row">Zasady konstrukcyjne <i>8.2, 9.2</i></th>
           <td colSpan={3}>spełnione {spelnione} z {wszystkie}</td>
-          <td className={css.ocena}>{spelnione === wszystkie ? OCENA.spelnione : OCENA.przekroczone}</td>
+          <td className={css.ocena}>{spelnione === wszystkie ? '' : NAZWA_STANU.zle}</td>
         </tr>
       ) : null}
     </Tabela>
   );
 }
-
-const wymagaRady = (s: Sprawdzenie): boolean => s.status === 'przekroczone' || zWarunkiem(s);
 
 /** Wysokości z `notka.module.css`, px: wiersz tekstu, światło wiersza tabeli i miejsce na tabelę pod tytułem kartki i nagłówkiem. */
 const LINIA = 18.2;
@@ -52,15 +50,15 @@ const ZNAKOW = { nazwa: 42, wiersz: 100 };
 function wysokoscWiersza(s: Sprawdzenie): number {
   const linii = (znakow: number, wLinii: number) => Math.ceil(znakow / wLinii);
   const nazwa = s.nazwa.length + s.punkt.length + 1;
-  if (s.status === 'nieDotyczy') return linii(nazwa + s.opis.length, ZNAKOW.wiersz) * LINIA + SWIATLO;
-  return linii(nazwa, ZNAKOW.nazwa) * LINIA + SWIATLO + (wymagaRady(s) ? linii(s.opis.length, ZNAKOW.wiersz) * LINIA + SWIATLO / 2 : 0);
+  if (!widoczny(s)) return linii(nazwa + s.opis.length, ZNAKOW.wiersz) * LINIA + SWIATLO;
+  return linii(nazwa, ZNAKOW.nazwa) * LINIA + SWIATLO + (wymagaZdania(s) ? linii(s.opis.length, ZNAKOW.wiersz) * LINIA + SWIATLO / 2 : 0);
 }
 
 export function WszystkieWarunki({ sprawdzenia }: { sprawdzenia: readonly Sprawdzenie[] }) {
   return (
     <Kawalki>
       {porcjeNaKartke(sprawdzenia, wysokoscWiersza, NA_TABELE).map((p) => (
-        <Tabela key={p[0]!.id}>{p.map((s) => <Wiersz key={s.id} s={s} dopisek="" rada={wymagaRady(s) ? s.opis : null} />)}</Tabela>
+        <Tabela key={p[0]!.id}>{p.map((s) => <Wiersz key={s.id} s={s} dopisek="" rada={wymagaZdania(s) ? s.opis : null} />)}</Tabela>
       ))}
     </Kawalki>
   );
@@ -79,9 +77,8 @@ function Tabela({ gesto = false, children }: { gesto?: boolean; children: ReactN
 
 function Wiersz({ s, dopisek, rada }: { s: Sprawdzenie; dopisek: string; rada: string | null }) {
   const para = zapiszPare(s.wartosc, s.granica, s.jednostka);
-  const dotyczy = s.status !== 'nieDotyczy';
   const czesc = Number.isFinite(s.wytezenie) ? Math.min(Math.max(s.wytezenie, 0), 1) : 0;
-  if (!dotyczy) {
+  if (!widoczny(s)) {
     return (
       <tr data-status={s.status}>
         <th scope="row" colSpan={5}>{s.nazwa} <i>{s.punkt}</i> <Tekst>{s.opis}</Tekst></th>
@@ -90,12 +87,12 @@ function Wiersz({ s, dopisek, rada }: { s: Sprawdzenie; dopisek: string; rada: s
   }
   return (
     <>
-      <tr data-status={s.status}>
+      <tr data-status={jestPytaniem(s) ? 'pytanie' : s.status}>
         <th scope="row">{s.nazwa}{dopisek} <i>{s.punkt}</i></th>
         <td>{para.wartosc} {relacja(s.wartosc, s.granica, s.warunek)} {para.granica}</td>
         <td>{s.x === null ? 'cała belka' : zJednostka(s.x, 'polozenie')}</td>
         <td><span className={css.miernik}><span style={{ width: `${czesc * 100}%` }} /></span><b>{wykorzystanie(s.wytezenie)}</b></td>
-        <td className={css.ocena}>{OCENA[s.status]}</td>
+        <td className={css.ocena}>{ocena(s)}</td>
       </tr>
       {rada ? <tr className={css.podWierszem}><td colSpan={5}><Tekst>{rada}</Tekst></td></tr> : null}
     </>

@@ -13,7 +13,8 @@ import {
 import type { Zaslonieta } from './kadr.ts';
 import { Kamera } from './Kamera.tsx';
 import { skrajneOdksztalcenia } from './pola.ts';
-import { NAPREZENIA, skalaPrzekroju, type Wytrzymalosci } from './mapy.ts';
+import { NAPREZENIA, skalaPrzekroju } from './mapy.ts';
+import type { Wytrzymalosci } from '../stan/wytrzymalosci.ts';
 import type { Most } from './most.ts';
 import type { Egzemplarz, Element, Wyposazenie } from './obciazenia.ts';
 import { materialyRozpadu, type MaterialyRozpadu } from './rozpad.ts';

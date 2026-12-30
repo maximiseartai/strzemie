@@ -1,11 +1,14 @@
 /** Dostęp widoków do wyników. Wynik zależy tylko od projektu, więc pamiętamy go po referencji projektu. */
 import { useMemo } from 'react';
-import { analizuj, przekrojW, sladObliczen, type Krok, type Projekt, type StanPrzekroju, type WynikAnalizy } from '@strzemie/silnik';
+import { analizuj, przekrojW, sladObliczen, zapasBelki, type Krok, type Projekt, type StanPrzekroju, type WynikAnalizy, type Zapas } from '@strzemie/silnik';
 import { maBok, type Rzut } from './kierunki.ts';
 import { useProjekt } from './projekt.ts';
 import { useWidok } from './widok.ts';
 
+type Policzona = Extract<WynikAnalizy, { ok: true }>;
+
 const pamiec = new WeakMap<Projekt, WynikAnalizy>();
+const zapasy = new WeakMap<Policzona, Zapas>();
 
 export function analizaProjektu(projekt: Projekt): WynikAnalizy {
   let wynik = pamiec.get(projekt);
@@ -15,6 +18,16 @@ export function analizaProjektu(projekt: Projekt): WynikAnalizy {
   }
   return wynik;
 }
+
+/** Zapas policzony na mocniej obciążonej belce. Kosztuje drugie sprawdzenie nośności, więc pamiętamy go razem z analizą. */
+export function dokladnyZapas(wynik: Policzona): Zapas {
+  let zapas = zapasy.get(wynik);
+  if (!zapas) zapasy.set(wynik, (zapas = zapasBelki(wynik)));
+  return zapas;
+}
+
+/** W trakcie przeciągania wystarcza zapas z analizy. Dokładny liczy się po puszczeniu. */
+export const useZapas = (wynik: Policzona): Zapas => (useProjekt((s) => s.gest !== null) ? wynik.analiza.zapas : dokladnyZapas(wynik));
 
 export const useAnaliza = (): WynikAnalizy => analizaProjektu(useProjekt((s) => s.projekt));
 

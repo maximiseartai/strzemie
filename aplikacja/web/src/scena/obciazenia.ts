@@ -1,6 +1,6 @@
 /** Obciążenia i podpory jako bryły: co i gdzie stoi na belce. Wszystko w metrach, przed ugięciem. */
 import { Matrix4, Vector3 } from 'three';
-import { obrotBelki, skladowe, type Geometria, type Model, type Obciazenie, type Podpora } from '@strzemie/silnik';
+import { obrotBelki, podporaWBok, skladowe, type Geometria, type Model, type Obciazenie, type Podpora } from '@strzemie/silnik';
 import { bezPodpisu } from '../dane/edycja.ts';
 import { zJednostka } from '../format.ts';
 import { katObciazenia, kierunekObciazenia, opisKierunku } from '../stan/kierunki.ts';
@@ -151,6 +151,14 @@ function dodajPodpore(w: Wyposazenie, model: Model, p: Podpora, H: number): void
   const plytaOd = Math.max(p.x - szer / 2, -0.12 * h);
   const plytaDo = Math.min(p.x + szer / 2, L + 0.12 * h);
   dodajPudlo(false, pudlo((plytaOd + plytaDo) / 2, -plyta / 2, 0, plytaDo - plytaOd, plyta, b * 0.98));
+  if (model.przestrzen?.bok && podporaWBok(p) !== 'wolna') {
+    // Dwie blachy, między którymi belka nie ma dokąd uciec. Pytanie, czy podpora trzyma w bok, ma tylko belka, która się w bok wygina.
+    const wysokosc = 0.16 * h;
+    for (const strona of [-1, 1]) {
+      const z = doKrawedzi(model.geometria, wysokosc / 2, 0, 0, strona);
+      dodajPudlo(false, pudlo((plytaOd + plytaDo) / 2, wysokosc / 2 - plyta / 2, strona * (z + plyta / 2), plytaDo - plytaOd, wysokosc + plyta, plyta));
+    }
+  }
   if (p.rodzaj === 'utwierdzenie') {
     // Utwierdzenie w środku belki: słup sztywno połączony ze spodem i kołnierz na górze.
     dodajPudlo(false, pudlo(p.x, h + plyta / 2, 0, szer, plyta, b * 0.98));

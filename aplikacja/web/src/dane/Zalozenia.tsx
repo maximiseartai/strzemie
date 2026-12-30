@@ -1,8 +1,7 @@
 import { useMemo, useState, type ReactNode } from 'react';
 import { PARAMETRY_PL, type Parametry } from '@strzemie/silnik';
-import { zapasBelki } from '../obliczenia/zapas.ts';
 import { zapasSlowami } from '../powloka/werdykt.ts';
-import { analizaProjektu } from '../stan/analiza.ts';
+import { analizaProjektu, dokladnyZapas } from '../stan/analiza.ts';
 import { useProjekt } from '../stan/projekt.ts';
 import { Przycisk, Segmenty } from '../ui/index.tsx';
 import { edytuj, zmienRaz } from './edycja.ts';
@@ -103,7 +102,7 @@ function GammaC({ inna }: { inna: ReactNode }) {
   const wyniki = useMemo(() => SPORNE.map((v) => {
     const p = v === gammaC ? projekt : { ...projekt, parametry: { ...projekt.parametry, gammaC: v } };
     const wynik = analizaProjektu(p);
-    const mnoznik = wynik.ok ? zapasBelki(p, wynik.analiza).mnoznik : Number.POSITIVE_INFINITY;
+    const mnoznik = wynik.ok ? dokladnyZapas(wynik).mnoznik : Number.POSITIVE_INFINITY;
     return Number.isFinite(mnoznik) ? zapasSlowami(mnoznik) : '';
   }), [projekt, gammaC]);
   const opcje = [

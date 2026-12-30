@@ -45,7 +45,7 @@ export function Ruch({ most, zasoby, materialyRozpadu, model, dane, skala, skala
   const latwo = useMemo(() => krzywa(getComputedStyle(plotno).getPropertyValue('--ease-in-out')), [plotno]);
   const { uniformy: u, pola: tekstura, materialy } = zasoby;
 
-  const rozpad = useMemo(() => pokaz && utworzRozpad(zasoby, materialyRozpadu, model, pokaz.przebieg, pokaz.proba.kroki.at(-1)!.pola, rysy), [zasoby, materialyRozpadu, model, pokaz, rysy]);
+  const rozpad = useMemo(() => pokaz && utworzRozpad(zasoby, materialyRozpadu, model, pokaz.przebieg, pokaz.siatki, pokaz.proba.kroki.at(-1)!.pola, rysy), [zasoby, materialyRozpadu, model, pokaz, rysy]);
   useEffect(() => () => rozpad?.zwolnij(), [rozpad]);
   useEffect(() => pokaz?.sluchaj(invalidate), [pokaz, invalidate]);
   const kroki = useMemo(() => pokaz && krokiProby(model, pokaz), [model, pokaz]);

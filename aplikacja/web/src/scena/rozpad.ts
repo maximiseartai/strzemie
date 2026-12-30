@@ -1,6 +1,6 @@
 /** Belka, która pękła: obiekty sceny z gotowym ruchem. Ustawienie chwili zmienia kilkanaście liczb na karcie graficznej i nic poza tym. */
 import {
-  BufferGeometry, DoubleSide, Float32BufferAttribute, Group, LineSegments, type Material, Matrix4, Mesh, PlaneGeometry, Quaternion, type Ray, ShaderMaterial, Vector3,
+  BufferAttribute, BufferGeometry, DoubleSide, Float32BufferAttribute, Group, LineSegments, type Material, Matrix4, Mesh, PlaneGeometry, Quaternion, type Ray, ShaderMaterial, Vector3,
   type Vector4,
 } from 'three';
 import {
@@ -8,9 +8,7 @@ import {
 } from '@strzemie/silnik';
 import { wPunkcie } from './pola.ts';
 import { CIEN_KAWALKA_F, CIEN_KAWALKA_V, LINIE_ROZPADU_V, NAJWIECEJ_CZESCI, PEKNIECIE_F, PEKNIECIE_V, PROBKI_CZESCI } from './rozpad-shadery.ts';
-import {
-  ciecia, siatkaBetonu, siatkaKrawedzi, siatkaOdlamka, siatkaPekniecia, siatkaPretow, siatkaStrzemion, type Ciecia, type Siatka,
-} from './rozpad-siatki.ts';
+import { ciecia, type Ciecia, type GotowaSiatka, type SiatkiRozpadu } from './rozpad-siatki.ts';
 import { wstegiRys, type Rysa } from './rysy.ts';
 import { BEZ_CIECIA, NAJWIECEJ_BRYL_CIENIA, type Zasoby } from './shadery.ts';
 
@@ -27,10 +25,10 @@ export interface Rozpad {
   zwolnij(): void;
 }
 
-function geometria({ atrybuty, indeksy }: Siatka): BufferGeometry {
+function geometria({ atrybuty, indeksy }: GotowaSiatka): BufferGeometry {
   const g = new BufferGeometry();
-  for (const [nazwa, { skladowe, dane }] of Object.entries(atrybuty)) g.setAttribute(nazwa, new Float32BufferAttribute(dane, skladowe));
-  if (indeksy.length > 0) g.setIndex(indeksy);
+  for (const [nazwa, { skladowe, dane }] of Object.entries(atrybuty)) g.setAttribute(nazwa, new BufferAttribute(dane, skladowe));
+  if (indeksy.length > 0) g.setIndex(new BufferAttribute(indeksy, 1));
   return g;
 }
 
@@ -73,11 +71,10 @@ export function materialyRozpadu({ uniformy, rozpad: { krawedzie } }: Zasoby): M
   };
 }
 
-export function utworzRozpad({ uniformy: u, ksztalt, rozpad: m }: Zasoby, wlasne: MaterialyRozpadu, model: Model, p: PrzebiegZniszczenia, pola: PolaStanu, rysy: readonly Rysa[]): Rozpad {
+export function utworzRozpad({ uniformy: u, ksztalt, rozpad: m }: Zasoby, wlasne: MaterialyRozpadu, model: Model, p: PrzebiegZniszczenia, siatki: SiatkiRozpadu, pola: PolaStanu, rysy: readonly Rysa[]): Rozpad {
   const h = model.geometria.h / 1000;
   const L = model.projekt.belka.dlugosc;
   const yc = model.geometria.yc / 1000;
-  const c = ciecia(model, p);
   const grupa = new Group();
   const zwalniane: BufferGeometry[] = [];
   const dodaj = <T extends Mesh | LineSegments>(o: T, porzadek: number): T => {
@@ -87,16 +84,16 @@ export function utworzRozpad({ uniformy: u, ksztalt, rozpad: m }: Zasoby, wlasne
     grupa.add(o);
     return o;
   };
-  const bryla = (s: Siatka, material: Material, porzadek = 1) => { if (s.indeksy.length > 0) dodaj(new Mesh(geometria(s), material), porzadek); };
+  const bryla = (s: GotowaSiatka, material: Material, porzadek = 1) => { if (s.indeksy.length > 0) dodaj(new Mesh(geometria(s), material), porzadek); };
   wlasne.cien.uniforms.uPodloga!.value = 1e-3 - p.podloga;
-  bryla(siatkaBetonu(model, p, c), m.beton);
-  bryla(siatkaPretow(model, p, c), m.prety);
-  bryla(siatkaStrzemion(model, p, c), m.strzemiona);
-  dodaj(new LineSegments(geometria(siatkaKrawedzi(model, p, c)), m.krawedzie), 3);
-  dodaj(new Mesh(geometriaRys(model, bezPekniec(rysy, p, h), pola, c), m.rysy), 4);
-  bryla(siatkaPekniecia(model, p, c), wlasne.pekniecie, 5);
+  bryla(siatki.beton, m.beton);
+  bryla(siatki.prety, m.prety);
+  bryla(siatki.strzemiona, m.strzemiona);
+  dodaj(new LineSegments(geometria(siatki.krawedzie), m.krawedzie), 3);
+  dodaj(new Mesh(geometriaRys(model, bezPekniec(rysy, p, h), pola, ciecia(model, p)), m.rysy), 4);
+  bryla(siatki.pekniecie, wlasne.pekniecie, 5);
   const kawalki = p.odlamki.map((o, nr) => {
-    const siatka = dodaj(new Mesh(geometria(siatkaOdlamka(model, p, o, nr)), m.beton), 1);
+    const siatka = dodaj(new Mesh(geometria(siatki.odlamki[nr]!), m.beton), 1);
     siatka.matrixAutoUpdate = false;
     const xs = o.obrys.map((q) => q[0]);
     const srodek = new Vector3(xs.reduce((s, x) => s + x, 0) / xs.length, o.obrys.reduce((s, q) => s + q[1], 0) / xs.length, (o.odZ + o.doZ) / 2);

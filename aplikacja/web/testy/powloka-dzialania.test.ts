@@ -1,17 +1,17 @@
 import { describe, expect, it } from 'vitest';
-import { analizuj, nowyProjekt, PRZYKLADY, projektStartowy, type Obciazenie, type Podpora, type Projekt, type Sprawdzenie } from '@strzemie/silnik';
+import { analizuj, nowyProjekt, PRZYKLADY, projektStartowy, zapasBelki, type Obciazenie, type Podpora, type Projekt, type Sprawdzenie } from '@strzemie/silnik';
 import { dlugoscZaLicem as wedlugSilnika } from '../../../pakiety/silnik/src/sgn/zakotwienie-podpory.ts';
 import { dlugoscZaLicem } from '../src/dane/opisy.ts';
-import { zapasBelki } from '../src/obliczenia/zapas.ts';
 import { coZmienic, maDzialanie, przyczyna } from '../src/powloka/dzialania.ts';
 import { przyjete, przyjeteZdecydowalo } from '../src/powloka/przyjete.ts';
 import { odpowiedz, opisZapasu, warunkiBelki } from '../src/powloka/werdykt.ts';
 
-const policz = (p: Projekt) => {
-  const wynik = analizuj(p);
-  if (!wynik.ok) throw new Error('Belka z testu ma się dać policzyć.');
-  return wynik.analiza;
+const wynik = (p: Projekt) => {
+  const w = analizuj(p);
+  if (!w.ok) throw new Error('Belka z testu ma się dać policzyć.');
+  return w;
 };
+const policz = (p: Projekt) => wynik(p).analiza;
 const podpora = (id: string, x: number, z: Partial<Podpora> = {}): Podpora => ({ id, x, rodzaj: 'przegubowa', blokujeSkrecanie: true, szerokosc: 250, osiadanie: 0, ...z });
 const liniowe = (dzialanie: Obciazenie['dzialanie'], q: number, L: number): Obciazenie => ({ id: `q-${dzialanie}`, nazwa: `q ${dzialanie}`, dzialanie, rodzaj: 'liniowe', x1: 0, x2: L, q1: q, q2: q, mimosrod: 0 });
 function belka(L: number, podpory: Podpora[], obciazenia: Obciazenie[], z: Partial<Projekt> = {}): Projekt {
@@ -83,8 +83,8 @@ describe('działanie przy każdym sprawdzeniu', () => {
 
 describe('zdanie z odpowiedzią na prawdziwych belkach', () => {
   const zdanie = (p: Projekt) => {
-    const analiza = policz(p);
-    return odpowiedz({ sprawdzenia: analiza.sprawdzenia, zapas: zapasBelki(p, analiza) }).zdanie;
+    const w = wynik(p);
+    return odpowiedz({ sprawdzenia: w.analiza.sprawdzenia, zapas: zapasBelki(w) }).zdanie;
   };
   it('odróżnia belkę, która pęknie, od takiej, której nie da się policzyć, i takiej, która komuś przeszkadza', () => {
     expect([tarcza, unoszona, przyklad('B8'), przyklad('B1'), projektStartowy()].map(zdanie)).toEqual([
@@ -124,31 +124,6 @@ describe('wartości przyjęte przez program', () => {
 });
 
 describe('zapas', () => {
-  /** Mnożnik obciążeń znaleziony wprost: wszystkie współczynniki obciążeń razy m, aż przekroczy się pierwszy warunek nośności, który od nich zależy. */
-  const wprost = (p: Projekt): number => {
-    const wytrzymuje = (m: number) => {
-      const { gammaGsup, gammaGinf, gammaQ } = p.parametry;
-      return policz({ ...p, parametry: { ...p.parametry, gammaGsup: gammaGsup * m, gammaGinf: gammaGinf * m, gammaQ: gammaQ * m } }).sprawdzenia
-        .every((s) => s.grupa !== 'nosnosc' || s.status !== 'przekroczone' || ['granicaBelki', 'smukloscBoczna', 'odrywanie'].includes(s.id));
-    };
-    let [dobry, zly] = [1, 6];
-    for (let i = 0; i < 12; i++) {
-      const m = (dobry + zly) / 2;
-      if (wytrzymuje(m)) dobry = m;
-      else zly = m;
-    }
-    return dobry;
-  };
-  it.each(['B1', 'B2', 'B4', 'B5', 'B7'])('w przykładzie %s zgadza się z przeciążeniem belki', (id) => {
-    const p = przyklad(id);
-    expect(zapasBelki(p, policz(p)).mnoznik / wprost(p)).toBeCloseTo(1, 2);
-  });
-  it('nie pomija zakotwienia: w B4 pręty wyrwą się ze ściany, zanim wyczerpie się zginanie', () => {
-    const p = przyklad('B4');
-    const analiza = policz(p);
-    expect(zapasBelki(p, analiza)).toMatchObject({ przyczyna: 'zakotwienieWUtwierdzeniu' });
-    expect(zapasBelki(p, analiza).mnoznik).toBeLessThan(1 / analiza.sprawdzenia.find((q) => q.id === 'zginanie')!.wytezenie);
-  });
   it('mówi, które obciążenia rosną i gdzie belka się podda', () => {
     const p = projektStartowy();
     const { sprawdzenia } = policz(p);

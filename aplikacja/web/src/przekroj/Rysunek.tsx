@@ -3,11 +3,12 @@ import { useId, useMemo, type ReactNode, type Ref } from 'react';
 import { geometriaPrzekroju, type Projekt, type StanPrzekroju, type StrefaStrzemion } from '@strzemie/silnik';
 import { liczba, zapis, zJednostka } from '../format.ts';
 import { Pojecie, type UchwytDymkow } from './Dymki.tsx';
-import { gladkiRozklad, maMoment, silaRozciagania, skokTau, wysokoscUzyteczna, zginanyUkosnie, type SkokTau, type Wiersz, type Wytrzymalosci } from './odczyt.ts';
+import { gladkiRozklad, maMoment, silaRozciagania, skokTau, wysokoscUzyteczna, zginanyUkosnie, type SkokTau, type Wiersz } from './odczyt.ts';
 import {
   obrysBetonu, poleWykresu, ramionaWewnetrzne, sciezkaStrzemienia, skalaWykresu, utworzUklad, zbrojeniePolek, type Kolumna, type Uklad,
 } from './uklad.ts';
 import { szerokoscCalkowita } from './nazwa.ts';
+import type { Wytrzymalosci } from '../stan/wytrzymalosci.ts';
 import { Naroza, osNaRysunku, OsUkosna } from './Ukosnie.tsx';
 import css from './przekroj.module.css';
 
@@ -19,7 +20,8 @@ interface Props {
   przekroj: StanPrzekroju | null;
   wiersze: readonly Wiersz[];
   strefa: StrefaStrzemion | null;
-  wytrzymalosci: Wytrzymalosci;
+  /** null = nie ma naprężeń, do których trzeba by ją odnieść. */
+  wytrzymalosci: Wytrzymalosci | null;
   /** Największa krzywizna w belce, 1/m. Dzięki niej wykres odkształceń rośnie i maleje przy ruchu wzdłuż belki. */
   krzywiznaMax: number;
   uchwyt: UchwytDymkow;
@@ -112,7 +114,7 @@ export default function Rysunek({
               y={u.y(p.y)}
               r={(w.srednica * u.skala) / 2}
               wiersz={w}
-              fy={wytrzymalosci.stal}
+              fy={wytrzymalosci?.fy ?? Number.NaN}
               wskazany={w.klucz === wskazany}
               zaznaczony={w.idGrupy === zaznaczonaGrupa}
             />
@@ -120,7 +122,7 @@ export default function Rysunek({
         </g>
       ))}
 
-      {przekroj ? (
+      {przekroj && wytrzymalosci ? (
         <>
           {szczegoly && !ukosnie ? <Odksztalcenia u={u} beton={przekroj.beton} h={ksztalt.h} krzywiznaMax={krzywiznaMax} uchwyt={uchwyt} /> : null}
           {ukosnie ? null : <Naprezenia u={u} beton={przekroj.beton} wiersze={wiersze} wytrzymalosci={wytrzymalosci} rozciaganaGora={rozciaganaGora} uchwyt={uchwyt} />}
@@ -278,8 +280,8 @@ function Naprezenia({ u, beton, wiersze, wytrzymalosci, rozciaganaGora, uchwyt }
   const punkty = beton.map((p) => ({ y: p.y, v: p.sigma }));
   const k = u.sigma;
   const najwieksze = (v: readonly number[], granica: number) => v.reduce((m, s) => (Number.isFinite(s) ? Math.max(m, Math.abs(s)) : m), granica);
-  const bMax = najwieksze(punkty.map((p) => p.v), wytrzymalosci.beton);
-  const sMax = najwieksze(wiersze.map((w) => w.sigma), wytrzymalosci.stal);
+  const bMax = najwieksze(punkty.map((p) => p.v), wytrzymalosci.fc);
+  const sMax = najwieksze(wiersze.map((w) => w.sigma), wytrzymalosci.fy);
   const { zero, px } = skalaWykresu(k, 0.5, bMax, bMax);
   const pxStali = skalaWykresu(k, 0.5, sMax, sMax).px;
   const skrajny = wiersze.reduce<Wiersz | null>((m, w) => (w.sigma > (m?.sigma ?? 0) ? w : m), null);
@@ -294,7 +296,7 @@ function Naprezenia({ u, beton, wiersze, wytrzymalosci, rozciaganaGora, uchwyt }
         k={k}
         uchwyt={uchwyt}
         tytul="Naprężenie σ"
-        tresc={`Siła na jednostkę pola. Pole pokazuje beton, a poziome linie pręty. Każdy materiał ma własną skalę: do krawędzi wykresu sięga jego wytrzymałość, ${zJednostka(wytrzymalosci.beton, 'sigmaBetonu')} dla betonu i ${zJednostka(wytrzymalosci.stal, 'sigmaStali')} dla stali.`}
+        tresc={`Siła na jednostkę pola. Pole pokazuje beton, a poziome linie pręty. Każdy materiał ma własną skalę: do krawędzi wykresu sięga jego wytrzymałość, ${zJednostka(wytrzymalosci.fc, 'sigmaBetonu')} dla betonu i ${zJednostka(wytrzymalosci.fy, 'sigmaStali')} dla stali.`}
       >
         σ, MPa
       </Naglowek>

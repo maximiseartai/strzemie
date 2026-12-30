@@ -107,6 +107,7 @@ const DZIALANIA: readonly (readonly [RegExp, (k: Kontekst) => Zmiana])[] = [
   [/^pretyNaObwodzie$/, (k) => (/boczn/.test(k.s.opis) ? prety(k, 'bok') : pole('Dodaj pręty', 'zbrojenie', null)())],
   [/^sgu-boki$/, (k) => prety(k, 'bok')],
   [/^(zbrojenieMinimalne|sgu-stal|sgu-rysa)$/, rozciagane],
+  [/^zbrojenieMinimalneUkosnie$/, (k) => prety(k, 'bok')],
   [/^otulina$/, pole('Zmień otulinę', 'zbrojenie', 'zbrojenie.otulina')],
   [/^klasaBetonu$/, pole('Zmień beton', 'materialy', 'materialy.beton')],
   [/^klasaStali$/, pole('Zmień stal prętów', 'materialy', 'materialy.stalPodluzna')],

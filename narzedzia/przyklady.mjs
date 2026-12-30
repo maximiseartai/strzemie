@@ -13,7 +13,7 @@ const UWAGI = {
   B2: ['Nad otworem nie może być innych otworów ani sił skupionych.'],
   B3: ['Gdy płyta balkonu przechodzi w strop, skręcanie belki jest dużo mniejsze.'],
   B5: ['Szerokość współpracującą płyty przyjęto jak dla przęsła środkowego, czyli mniejszą.'],
-  B6: ['Naciski kół są założone. Wpisz wartości z karty suwnicy.', 'Program nie liczy sił poziomych kół ani zmęczenia.'],
+  B6: ['Naciski kół i siły w bok są założone. Wpisz wartości z karty suwnicy.', 'Program nie liczy zmęczenia.'],
   B8: ['Wytrzymałość betonu i stali istniejącej belki trzeba potwierdzić badaniem.', 'W starych belkach część prętów bywa odgięta przy podporach. Program tego nie liczy.'],
 };
 
@@ -64,8 +64,8 @@ function obciazeniaPrzypadku(p) {
   const dzialanie = p.charakter === 'stałe' ? 'G' : p.kategoria;
   const wspolne = (i) => ({ id: `${p.id}-${i + 1}`, nazwa: p.nazwa[0].toUpperCase() + p.nazwa.slice(1), dzialanie });
   if (p.ruchome) {
-    const { P_kN: P, rozstaw_mm: rozstaw } = p.ruchome;
-    return [{ ...wspolne(0), rodzaj: 'pojazd', x: 0.5, przejazd: true, osie: [{ dx: 0, P }, { dx: m(rozstaw), P }] }];
+    const { P_kN: P, rozstaw_mm: rozstaw, H_kN: H, ramie_H_mm: ramie } = p.ruchome;
+    return [{ ...wspolne(0), rodzaj: 'pojazd', x: 0.5, przejazd: true, osie: [{ dx: 0, P }, { dx: m(rozstaw), P }], ...(H && { poziome: { H, ramie } }) }];
   }
   const skrecanie = p.obciazenia.filter((o) => o.typ === 'moment_skrecajacy_rozlozony');
   const uzyte = new Set();

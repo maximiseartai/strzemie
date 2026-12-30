@@ -2,7 +2,7 @@ import { betonKlasy, betonZBadan, DOMYSLNE, stalGatunku, type BetonZBadan, type 
 import { useProjekt } from '../stan/projekt.ts';
 import { Segmenty } from '../ui/index.tsx';
 import { bez, edytuj, zmienRaz } from './edycja.ts';
-import { OPCJE_BETONU, OPCJE_CEMENTU, OPCJE_EKSPOZYCJI, OPCJE_STALI, opcjeDodatkowe, RODZAJE_DODATKOWE, wartoscZBadan } from './opisy.ts';
+import { OPCJE_BETONU, OPCJE_CEMENTU, OPCJE_EKSPOZYCJI, OPCJE_KRUSZYWA, OPCJE_STALI, opcjeDodatkowe, RODZAJE_DODATKOWE, wartoscZBadan } from './opisy.ts';
 import { Pole, PoleWyboru, Wiecej } from './pola.tsx';
 import css from './dane.module.css';
 
@@ -32,7 +32,7 @@ export default function Materialy() {
       <PoleWyboru nazwa="Stal strzemion" wartosc={m.stalStrzemion} opcje={OPCJE_STALI} uwagi="materialy.stalStrzemion" onZmiana={(stalStrzemion) => zmienRaz(zMaterialami({ stalStrzemion }))} />
       {stalGatunku(m.stalPodluzna).dawna || stalGatunku(m.stalStrzemion).dawna
         ? <p className={css.dopisek}>Dawny gatunek, tylko do oceny istniejących belek.</p> : null}
-      <Wiecej pola={['materialy.betonZBadan', 'srodowisko.ekspozycja', 'srodowisko.okresUzytkowania', 'srodowisko.wilgotnosc', 'srodowisko.wiekObciazenia', 'materialy.cement', 'materialy.kruszywo', 'materialy.ciezar']}>
+      <Wiecej pola={['materialy.betonZBadan', 'srodowisko.ekspozycja', 'srodowisko.okresUzytkowania', 'srodowisko.wilgotnosc', 'srodowisko.wiekObciazenia', 'materialy.cement', 'materialy.rodzajKruszywa', 'materialy.kruszywo', 'materialy.ciezar']}>
         <BetonZOdwiertow m={m} />
         <PoleWyboru nazwa="Ekspozycja" wartosc={sr.ekspozycja} opcje={OPCJE_EKSPOZYCJI} uwagi="srodowisko.ekspozycja" onZmiana={(ekspozycja) => zmienRaz(zeSrodowiskiem({ ekspozycja }))} />
         {RODZAJE_DODATKOWE.map(({ przedrostek, nazwa }) => {
@@ -52,6 +52,7 @@ export default function Materialy() {
         <Pole nazwa="Wilgotność" jednostka="%" wartosc={sr.wilgotnosc} miejsca={0} krok={5} min={20} max={100} uwagi="srodowisko.wilgotnosc" onZmiana={(wilgotnosc) => edytuj('wilgotnosc', zeSrodowiskiem({ wilgotnosc }))} />
         <Pole nazwa="Wiek przy obciążeniu" jednostka="dni" wartosc={sr.wiekObciazenia} miejsca={0} krok={1} krokDuzy={7} min={1} max={36500} uwagi="srodowisko.wiekObciazenia" onZmiana={(wiekObciazenia) => edytuj('wiekObciazenia', zeSrodowiskiem({ wiekObciazenia }))} />
         <PoleWyboru nazwa="Cement" wartosc={m.cement ?? DOMYSLNE.cement} opcje={OPCJE_CEMENTU} uwagi="materialy.cement" onZmiana={(cement) => zmienRaz(zMaterialami({ cement }))} />
+        <PoleWyboru nazwa="Rodzaj kruszywa" wartosc={m.rodzajKruszywa ?? DOMYSLNE.rodzajKruszywa} opcje={OPCJE_KRUSZYWA} uwagi="materialy.rodzajKruszywa" onZmiana={(rodzajKruszywa) => zmienRaz(zMaterialami({ rodzajKruszywa }))} />
         <Pole nazwa="Kruszywo do" jednostka="mm" wartosc={m.kruszywo} miejsca={0} krok={1} min={4} max={63} uwagi="materialy.kruszywo" onZmiana={(kruszywo) => edytuj('kruszywo', zMaterialami({ kruszywo }))} />
         <Pole nazwa="Ciężar żelbetu" jednostka="kN/m³" wartosc={m.ciezar} miejsca={1} krok={0.5} min={1} max={40} uwagi="materialy.ciezar" onZmiana={(ciezar) => edytuj('ciezar', zMaterialami({ ciezar }))} />
       </Wiecej>

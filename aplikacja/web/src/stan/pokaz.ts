@@ -3,6 +3,7 @@
  * Bez Reacta i bez własnego zegara, więc każdą chwilę da się ustawić, zatrzymać i powtórzyć.
  */
 import type { Chwila, Proba, PrzebiegZniszczenia } from '@strzemie/silnik';
+import type { SiatkiRozpadu } from '../scena/rozpad-siatki.ts';
 
 /** Ile razy najwyżej zwalniamy. Samo pęknięcie trwa kilka milisekund, więc bez tego nikt by go nie zobaczył. */
 export const NAJWOLNIEJ = 10;
@@ -91,9 +92,14 @@ export const KROTKIE_DOJSCIE: Dojscie = { od: 0.55, czas: 0.9, naSuwaku: 0.12, z
 /** W próbie: od zera, równo, na większej części suwaka. */
 export const CALE_DOJSCIE: Dojscie = { od: 0, czas: 5, naSuwaku: 0.7, zwalnia: false };
 
-export interface Pokaz {
+/** Pęknięcie policzone do końca: ruch i gotowe kształty kawałków. */
+export interface Zniszczona {
   readonly proba: Proba;
   readonly przebieg: PrzebiegZniszczenia;
+  readonly siatki: SiatkiRozpadu;
+}
+
+export interface Pokaz extends Zniszczona {
   /** Belka nie unosi nawet samej siebie, więc rośnie także jej ciężar. */
   readonly podWlasnymCiezarem: boolean;
   readonly dojscie: Dojscie;
@@ -124,7 +130,7 @@ export interface Pokaz {
 
 const lagodnie = (u: number) => 1 - (1 - u) ** 2;
 
-export function utworzPokaz(proba: Proba, przebieg: PrzebiegZniszczenia, dojscie: Dojscie = KROTKIE_DOJSCIE, podWlasnymCiezarem = false): Pokaz {
+export function utworzPokaz({ proba, przebieg, siatki }: Zniszczona, dojscie: Dojscie = KROTKIE_DOJSCIE, podWlasnymCiezarem = false): Pokaz {
   const os = osCzasu(przebieg);
   const { czas } = przebieg;
   const sluchacze = new Set<() => void>();
@@ -140,7 +146,7 @@ export function utworzPokaz(proba: Proba, przebieg: PrzebiegZniszczenia, dojscie
   const naSuwaku = (v: number) => (v < 0 ? dojscie.naSuwaku * (1 + v / dojscie.czas) : dojscie.naSuwaku + (1 - dojscie.naSuwaku) * (v >= czas ? 1 : os.wyswietlany(v) / os.dlugosc));
 
   return {
-    proba, przebieg, podWlasnymCiezarem, dojscie, naSuwaku, zwolnienie: os.zwolnienie,
+    proba, przebieg, siatki, podWlasnymCiezarem, dojscie, naSuwaku, zwolnienie: os.zwolnienie,
     get t() { return t; },
     get gra() { return gra; },
     get udzial() {

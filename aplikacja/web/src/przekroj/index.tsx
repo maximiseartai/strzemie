@@ -7,9 +7,10 @@ import { useOgien } from '../pozar/stan.ts';
 import { useAnaliza, usePrzekroj, useXPrzekroju } from '../stan/analiza.ts';
 import { useProjekt } from '../stan/projekt.ts';
 import { otworzElement, useWidok } from '../stan/widok.ts';
+import { wytrzymalosciStanu } from '../stan/wytrzymalosci.ts';
 import { PoleLiczbowe, Przycisk, Segmenty } from '../ui/index.tsx';
 import { Dymki, utworzUchwyt } from './Dymki.tsx';
-import { coIstotne, czytnik, maMoment, silyWMiejscu, strefaStrzemion, udzialV, zginanyUkosnie, wierszePretow, wytrzymalosci as policzWytrzymalosci } from './odczyt.ts';
+import { coIstotne, czytnik, maMoment, silyWMiejscu, strefaStrzemion, udzialV, zginanyUkosnie, wierszePretow } from './odczyt.ts';
 import Rysunek from './Rysunek.tsx';
 import Skrecanie from './Skrecanie.tsx';
 import { TabelaPretow, TabelaSil } from './Tabele.tsx';
@@ -54,7 +55,7 @@ function Naprezenia() {
   const [ramka, szerokosc] = useSzerokosc(312);
   const rysunek = useRef<SVGSVGElement>(null);
 
-  const wytrzymalosci = useMemo(() => policzWytrzymalosci(projekt, stan), [projekt, stan]);
+  const wytrzymalosci = useMemo(() => (wynik.ok ? wytrzymalosciStanu(wynik.model, stan, wynik.analiza.sytuacjaSgn) : null), [wynik, stan]);
   const krzywizna = wynik.ok ? wynik.analiza.stany[stan].krzywizna : null;
   const krzywiznaMax = useMemo(() => najwiekszaBezwzgledna(krzywizna), [krzywizna]);
   const wiersze = wierszePretow(projekt, przekroj, x);
@@ -97,7 +98,7 @@ function Naprezenia() {
         <Ciecie />
         {wynik.ok ? <Przycisk aria-expanded={szczegoly} onClick={() => pokazSzczegoly(!szczegoly)}>{szczegoly ? 'Mniej' : 'Szczegóły'}</Przycisk> : null}
       </div>
-      {wynik.ok && szczegoly ? (
+      {wynik.ok && wytrzymalosci && szczegoly ? (
         <div className={css.tabele}>
           <TabelaSil sily={silyWMiejscu(wynik.analiza, stan, x)} stan={stan} uchwyt={uchwyt} />
           <TabelaPretow

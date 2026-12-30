@@ -1,10 +1,9 @@
 /** Zdania i zestawienia notki. Zależą tylko od projektu i jego analizy. */
-import { betonZBadan, DOMYSLNE, TABELA_ODDZIALYWAN, type Analiza, type BetonZBadan, type Projekt, type Sprawdzenie } from '@strzemie/silnik';
+import { betonZBadan, DOMYSLNE, sciankiNaBelce, TABELA_ODDZIALYWAN, type Analiza, type BetonZBadan, type Projekt, type Sprawdzenie, type Zapas } from '@strzemie/silnik';
 import { dlugoscZaLicem } from '../dane/opisy.ts';
 import { liczba, wykorzystanie, zapis, zJednostka } from '../format.ts';
-import type { Zapas } from '../obliczenia/zapas.ts';
 import { gdzie, przyczyna } from '../powloka/dzialania.ts';
-import { nazwaPytania, odpowiedz, opisZapasu, podwazaReszte, przekroczone, warunkiBelki } from '../powloka/werdykt.ts';
+import { jestPytaniem, nazwaPytania, odpowiedz, opisZapasu, podwazaReszte, przekroczone, warunkiBelki } from '../powloka/werdykt.ts';
 import { ekstremum } from '../wykresy/serie.ts';
 
 const dotyczy = (s: Sprawdzenie): boolean => s.status !== 'nieDotyczy';
@@ -33,7 +32,10 @@ export function wniosek(sprawdzenia: readonly Sprawdzenie[], zapas: Zapas, proje
   const blisko = liczone.filter((s) => s.status === 'blisko').sort((a, b) => b.wytezenie - a.wytezenie);
   const naGranicy = blisko.length > 0 ? `, na granicy: ${wymien([...new Set(blisko.map((s) => zMalej(nazwaPytania(s))))], 3)}` : '';
   const oZapasie = opisZapasu(zapas, projekt, sprawdzenia);
-  return `Belka spełnia wszystkie sprawdzane warunki${naGranicy}. ${oZapasie ?? 'Obecne obciążenia nie wyczerpią jej nośności.'}`;
+  // Całe pytanie stoi w tabeli pod wnioskiem. Tutaj wystarczy, że „wszystkie” nie znaczy więcej, niż program wie.
+  const pytania = [...new Set(sprawdzenia.filter(jestPytaniem).map((s) => zMalej(nazwaPytania(s))))];
+  const doUstalenia = pytania.length > 0 ? ` Do ustalenia zostaje ${wymien(pytania, 3)}.` : '';
+  return `Belka spełnia wszystkie sprawdzane warunki${naGranicy}. ${oZapasie ?? 'Obecne obciążenia nie wyczerpią jej nośności.'}${doUstalenia}`;
 }
 
 export interface Skrot {
@@ -70,19 +72,20 @@ export interface DanaPrzyjeta {
 }
 
 /** Dane, których projekt może nie mieć. Notka mówi, które z nich są czyjąś decyzją, a które założeniem programu. */
-export function danePrzyjete({ belka, srodowisko, materialy, zbrojenie, przekroj }: Projekt): DanaPrzyjeta[] {
+export function danePrzyjete(projekt: Projekt): DanaPrzyjeta[] {
+  const { belka, srodowisko, materialy, zbrojenie, przekroj } = projekt;
   const mm = (v: number) => zJednostka(v, 'wymiar');
   const L = belka.dlugosc;
   const podpory = [...belka.podpory].sort((a, b) => a.x - b.x);
   const katowaZeStropem = przekroj.ksztalt === 'katowy' && przekroj.usztywniony;
-  const przyrost = belka.przyrostGraniczny === undefined ? DOMYSLNE.przyrostGraniczny : belka.przyrostGraniczny;
+  const scianki = sciankiNaBelce(projekt);
   return [
     { nazwa: 'Klasa cementu', wartosc: materialy.cement ?? DOMYSLNE.cement, podana: materialy.cement !== undefined },
     { nazwa: 'Mróz i agresja chemiczna', wartosc: srodowisko.ekspozycjaDodatkowa?.join(', ') || 'nie ma', podana: srodowisko.ekspozycjaDodatkowa !== undefined },
     { nazwa: 'Okres użytkowania', wartosc: `${srodowisko.okresUzytkowania ?? DOMYSLNE.okresUzytkowania} lat`, podana: srodowisko.okresUzytkowania !== undefined },
     { nazwa: 'Odchyłka otuliny na budowie', wartosc: mm(zbrojenie.odchylkaOtuliny ?? DOMYSLNE.odchylkaOtuliny), podana: zbrojenie.odchylkaOtuliny !== undefined },
     { nazwa: 'Podparcie belki z boku', wartosc: katowaZeStropem || belka.stezonaZBoku ? 'na całej długości' : 'tylko w podporach', podana: katowaZeStropem || belka.stezonaZBoku !== undefined },
-    { nazwa: 'Ugięcie po wykonaniu ścianek', wartosc: przyrost === null ? 'bez ograniczenia, ścianek nie będzie' : `do L/${przyrost}`, podana: belka.przyrostGraniczny !== undefined },
+    { nazwa: 'Ugięcie po wykonaniu ścianek', wartosc: scianki === null ? 'bez ograniczenia, ścianek nie będzie' : `do L/${scianki.n}${scianki.podane ? '' : ', jeśli będą ścianki'}`, podana: scianki === null || scianki.podane },
     { nazwa: 'Strzałka odwrotna szalunku', wartosc: mm(belka.strzalkaOdwrotna ?? DOMYSLNE.strzalkaOdwrotna), podana: belka.strzalkaOdwrotna !== undefined },
     ...(belka.obrot ? [{ nazwa: 'Obrót przekroju, belka na spadku', wartosc: `${zapis(belka.obrot, Number.isInteger(belka.obrot) ? 0 : 1)}°`, podana: true }] : []),
     ...podpory.flatMap((p): DanaPrzyjeta[] => [
@@ -95,14 +98,14 @@ export function danePrzyjete({ belka, srodowisko, materialy, zbrojenie, przekroj
   ];
 }
 
-/** Warunki, które decydują o belce: najbardziej wykorzystany w nośności i w użytkowalności oraz każdy przekroczony. */
+/** Warunki, które decydują o belce: najbardziej wykorzystany w nośności i w użytkowalności, każdy przekroczony i każde pytanie. */
 export function miarodajne(sprawdzenia: readonly Sprawdzenie[]): string[] {
   const liczone = sprawdzenia.filter(dotyczy);
   const wybrane = new Set((['nosnosc', 'uzytkowalnosc'] as const).flatMap((g) => {
     const wGrupie = liczone.filter((s) => s.grupa === g);
     return wGrupie.length > 0 ? [wGrupie.reduce(naj).id] : [];
   }));
-  return liczone.filter((s) => wybrane.has(s.id) || s.status === 'przekroczone').map((s) => s.id);
+  return sprawdzenia.filter((s) => wybrane.has(s.id) || s.status === 'przekroczone' || jestPytaniem(s)).map((s) => s.id);
 }
 
 export interface MiejscePrzekroju {

@@ -3,7 +3,8 @@ import type { AnalizaPozarowa, GrupaPretow, Model, Obciazenie, PolaStanu, StanPr
 import { wykorzystanie, zJednostka, type Wielkosc } from '../format.ts';
 import type { IdMapy } from '../stan/widok.ts';
 import type { ReakcjaPodpory } from '../wykresy/reakcje.ts';
-import { skalaPrzekroju, type Wytrzymalosci } from './mapy.ts';
+import { skalaPrzekroju } from './mapy.ts';
+import type { Wytrzymalosci } from '../stan/wytrzymalosci.ts';
 import { nazwaKsztaltu, wymiaryZewnetrzne } from '../przekroj/nazwa.ts';
 import { opiszWPozarze } from './opis-pozaru.ts';
 import { opisKierunku, ugiecieWypadkowe } from '../stan/kierunki.ts';

@@ -1,11 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import {
-  analizuj, PRZYKLADY, POZAR_PO_WLACZENIU, projektStartowy, przebiegTemperatury, sladObliczen, zProjekt,
+  analizuj, PRZYKLADY, POZAR_PO_WLACZENIU, projektStartowy, przebiegTemperatury, sladObliczen, zapasBelki, zProjekt,
   type AnalizaPozarowa, type KlasaR, type Model, type Projekt, type UstawieniaPozaru,
 } from '@strzemie/silnik';
 import { miejsceUwagi } from '../src/dane/uwagi.ts';
 import { zapiszPare } from '../src/obliczenia/zapis.ts';
-import { zapasBelki } from '../src/obliczenia/zapas.ts';
 import { izoterma, obrazTemperatury, pokoloruj, PUNKTY, tablicaKolorow, ZAKRES } from '../src/pozar/obraz.ts';
 import { najgoretszy, rzedyPretow } from '../src/pozar/prety.ts';
 import { CECHA_POZARU, okolo, poMinucie } from '../src/pozar/slowa.ts';
@@ -115,8 +114,8 @@ describe('obraz temperatury', () => {
 
 describe('odpowiedź', () => {
   const zdanie = (p: Projekt) => {
-    const { analiza } = policz(p);
-    return odpowiedz({ sprawdzenia: analiza.sprawdzenia, zapas: zapasBelki(p, analiza) });
+    const { analiza, wynik } = policz(p);
+    return odpowiedz({ sprawdzenia: analiza.sprawdzenia, zapas: zapasBelki(wynik) });
   };
   it('bez pożaru i ze spełnionym pożarem jest taka sama', () => {
     expect(zdanie(zPozarem(projektStartowy())).zdanie).toBe('Belka wytrzyma, zapas 37%');
@@ -164,8 +163,9 @@ describe('odpowiedź', () => {
   });
   it('zapas liczy się bez ognia, więc włączenie pożaru go nie zmienia', () => {
     for (const { projekt } of PRZYKLADY) {
-      const p = zPozarem(projekt, { wymagana: 240 });
-      expect(zapasBelki(p, policz(p).analiza).mnoznik).toBe(zapasBelki(projekt, policz(p).analiza).mnoznik);
+      const bezOgnia = analizuj(projekt);
+      if (!bezOgnia.ok) throw new Error(projekt.nazwa);
+      expect(zapasBelki(policz(zPozarem(projekt, { wymagana: 240 })).wynik)).toEqual(zapasBelki(bezOgnia));
     }
   });
 });

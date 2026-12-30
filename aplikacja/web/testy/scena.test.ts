@@ -1,9 +1,9 @@
 import { PerspectiveCamera, Ray, Vector2, Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
-import { KSZTALTY, nowyProjekt, PRZEKROJE_DOMYSLNE, PRZYKLADY, zbudujModel, type PolaStanu, type Projekt } from '@strzemie/silnik';
+import { analizuj, KSZTALTY, nowyProjekt, PRZEKROJE_DOMYSLNE, PRZYKLADY, przekrojW, zbudujModel, type PolaStanu, type Projekt } from '@strzemie/silnik';
 import { geometriaBetonu } from '../src/scena/geometrie.ts';
 import { dopasujKadr, KAT_WIDZENIA, kadrWidoku, krzywa } from '../src/scena/kadr.ts';
-import { naPasku, skalaBetonu, skalaUgiecia, wytrzymalosciStanu } from '../src/scena/mapy.ts';
+import { naPasku, skalaBetonu, skalaUgiecia } from '../src/scena/mapy.ts';
 import { rozstawWyposazenie } from '../src/scena/obciazenia.ts';
 import { napisPodpory, stanPreta } from '../src/scena/opis.ts';
 import { KOLUMNY, probka, utworzPola, WIERSZE, wPunkcie } from '../src/scena/pola.ts';
@@ -11,6 +11,7 @@ import { przesunElement } from '../src/scena/przesuwanie.ts';
 import { BEZ_CIECIA, naOklab } from '../src/scena/shadery.ts';
 import { odksztalc, otoczka, trafBelke, type Cel } from '../src/scena/wskazanie.ts';
 import { osieStrzemienia, typyStrzemion, zbrojeniePolek } from '../src/scena/zbrojenie.ts';
+import { wytrzymalosciStanu } from '../src/stan/wytrzymalosci.ts';
 
 const zmieniony = (f: (p: Projekt) => Projekt) => zbudujModel(f(nowyProjekt()));
 
@@ -69,6 +70,25 @@ describe('wytrzymałości', () => {
     const model = zbudujModel(nowyProjekt());
     expect(['teraz', 'charakterystyczna', 'quasiStala'].map((s) => wytrzymalosciStanu(model, s as 'teraz').fy)).toEqual([500, 500, 500]);
     expect(wytrzymalosciStanu(model, 'sgn').fy).toBeCloseTo(500 / 1.15);
+  });
+  it('przy uderzeniu w belkę są takie, z jakimi silnik policzył naprężenia: γC = 1,2 i γS = 1,0', () => {
+    const p = nowyProjekt();
+    p.zbrojenie.prety = [p.zbrojenie.prety[0]!];
+    p.obciazenia = [{ id: 'u', nazwa: 'Uderzenie', dzialanie: 'wyjatkowe', rodzaj: 'liniowe', x1: 0, x2: 6, q1: 200, q2: 200, mimosrod: 0 }];
+    const wynik = analizuj(p);
+    if (!wynik.ok) throw new Error('statyka');
+    const f = wytrzymalosciStanu(wynik.model, 'sgn', wynik.analiza.sytuacjaSgn);
+    expect([f.fc, f.fy, f.fyw]).toEqual([30 / 1.2, 500, 500]);
+    // Belka jest przeciążona, więc silnik oddaje naprężenia równe samym wytrzymałościom.
+    const { prety, beton } = przekrojW(wynik, 'sgn', 3);
+    expect(prety[0]!.sigma).toBeCloseTo(f.fy, 6);
+    expect(Math.min(...beton.map((b) => b.sigma))).toBeCloseTo(-f.fc, 6);
+  });
+  it('młody beton jest słabszy od swojej klasy, a ten z odwiertów ma wytrzymałość z badań', () => {
+    const fck = (z: (p: Projekt) => Projekt) => wytrzymalosciStanu(zmieniony(z), 'teraz').fc;
+    // 3.1.2(5): f_ck(3) = β(3)·(30 + 8) − 8, β = exp(0,25·(1 − √(28/3))) dla cementu N.
+    expect(fck((p) => ({ ...p, srodowisko: { ...p.srodowisko, wiekObciazenia: 3 } }))).toBeCloseTo(Math.exp(0.25 * (1 - Math.sqrt(28 / 3))) * 38 - 8, 6);
+    expect(fck((p) => ({ ...p, materialy: { ...p.materialy, betonZBadan: { charakterystyczna: 17 } } }))).toBe(17);
   });
 });
 

@@ -4,10 +4,10 @@ import { Accordion } from '@base-ui/react/accordion';
 import { ChevronDown } from 'lucide-react';
 import { czyPozar, type Analiza, type Projekt, type Sprawdzenie } from '@strzemie/silnik';
 import { pokazPole } from '../dane/cel.ts';
-import { NAZWA_STANU, wykorzystanie, zapis, zJednostka } from '../format.ts';
+import { wykorzystanie, zapis, zJednostka } from '../format.ts';
 import { coZmienic } from '../powloka/dzialania.ts';
 import { przyjete, przyjeteZdecydowalo } from '../powloka/przyjete.ts';
-import { jestPytaniem, podwazaReszte, zWarunkiem } from '../powloka/werdykt.ts';
+import { nazwaOceny, podwazaReszte, widoczny, wymagaZdania } from '../powloka/werdykt.ts';
 import { useAnaliza } from '../stan/analiza.ts';
 import { useProjekt } from '../stan/projekt.ts';
 import { otworzPrzekroj, otworzSpecjaliste, useWidok } from '../stan/widok.ts';
@@ -15,6 +15,7 @@ import { Przycisk } from '../ui/index.tsx';
 import { NORMA, NORMA_POZARU, STATUS_NORMY } from './norma.ts';
 import { Slad } from './Slad.tsx';
 import { Tekst } from './Tekst.tsx';
+import { WCzasie } from './WCzasie.tsx';
 import { relacja, zapiszPare } from './zapis.ts';
 import css from './obliczenia.module.css';
 
@@ -40,7 +41,7 @@ export default function Obliczenia() {
     );
   }
   const { analiza } = wynik;
-  const dotycza = analiza.sprawdzenia.filter((s) => s.status !== 'nieDotyczy' || jestPytaniem(s)).sort((a, b) => Number(podwazaReszte(b)) - Number(podwazaReszte(a)));
+  const dotycza = analiza.sprawdzenia.filter(widoczny).sort((a, b) => Number(podwazaReszte(b)) - Number(podwazaReszte(a)));
   return (
     <div className={css.arkusz} ref={lista}>
       <h2 className="tylko-czytnik">Obliczenia</h2>
@@ -54,7 +55,7 @@ export default function Obliczenia() {
           if (wGrupie.length === 0) return null;
           const pozycje = wGrupie.map((s) => <Pozycja key={s.id} s={s} projekt={projekt} analiza={analiza} nauka={nauka} onNauka={ustawNauke} />);
           if (g === 'konstrukcja') {
-            const pokaz = wGrupie.some((s) => s.status === 'przekroczone' || zWarunkiem(s) || otwarte.includes(s.id));
+            const pokaz = wGrupie.some((s) => wymagaZdania(s) || otwarte.includes(s.id));
             return <Zwiniete key={g} nazwa={NAZWA_GRUPY[g]} pokaz={pokaz}>{pozycje}</Zwiniete>;
           }
           return <section key={g} className={css.grupa}><h3 className={css.tytulGrupy}>{NAZWA_GRUPY[g]}</h3>{pozycje}</section>;
@@ -78,8 +79,6 @@ function Zwiniete({ nazwa, pokaz, children }: { nazwa: string; pokaz: boolean; c
   );
 }
 
-const SLOWO = { spelnione: NAZWA_STANU.ok, blisko: NAZWA_STANU.blisko, przekroczone: NAZWA_STANU.zle, nieDotyczy: '' } as const;
-
 interface PropsPozycji {
   s: Sprawdzenie;
   projekt: Projekt;
@@ -91,9 +90,11 @@ interface PropsPozycji {
 function Pozycja({ s, projekt, analiza, nauka, onNauka }: PropsPozycji) {
   const para = zapiszPare(s.wartosc, s.granica, s.jednostka);
   // Gdy trzeba coś zmienić, opis mówi co, więc widać go bez otwierania.
-  const naWierzchu = s.status === 'przekroczone' || zWarunkiem(s) || jestPytaniem(s);
+  const naWierzchu = wymagaZdania(s);
   const zmiana = naWierzchu ? coZmienic(s, projekt, analiza) : null;
   const zdecydowalo = przyjeteZdecydowalo(s, projekt);
+  const [wCzasie, pokazWCzasie] = useState(false);
+  const ugiecie = /^sgu-ugiecie-(\d+)$/.exec(s.id);
   return (
     <Accordion.Item value={s.id} className={css.pozycja} data-status={s.status} data-sprawdzenie={s.id}>
       <Accordion.Header render={<h4 />}>
@@ -102,7 +103,7 @@ function Pozycja({ s, projekt, analiza, nauka, onNauka }: PropsPozycji) {
           {naWierzchu ? <span className={css.opis}><Tekst>{s.opis}</Tekst> <span className={css.punkt}>{s.punkt}</span></span> : null}
           <span className={css.porownanie}>{para.wartosc} <i>{relacja(s.wartosc, s.granica, s.warunek)}</i> {para.granica}</span>
           <span className={css.wykorzystanie}>
-            <span className="tylko-czytnik">{SLOWO[s.status]}, </span>
+            <span className="tylko-czytnik">{nazwaOceny(s)}, </span>
             {wykorzystanie(s.wytezenie)}
             <span className={css.miernik}><span style={{ transform: `scaleX(${Number.isFinite(s.wytezenie) ? Math.min(Math.max(s.wytezenie, 0), 1) : 0})` }} /></span>
           </span>
@@ -121,8 +122,10 @@ function Pozycja({ s, projekt, analiza, nauka, onNauka }: PropsPozycji) {
           {przyjete(s, projekt).filter((q) => q.pole !== zdecydowalo?.pole).map((q) => <p key={q.pole} className={css.zalozenie}>{q.tekst} <Przycisk onClick={() => pokazPole(q)}>{q.etykieta}</Przycisk></p>)}
           <div className={css.przyciski}>
             {s.x === null ? null : <Przycisk onClick={() => pokazNaBelce(s.x!)}>Pokaż na belce, x = {zJednostka(s.x, 'polozenie')}</Przycisk>}
+            {ugiecie ? <Przycisk aria-expanded={wCzasie} onClick={() => pokazWCzasie(!wCzasie)}>Ugięcie w czasie</Przycisk> : null}
             <Przycisk aria-pressed={nauka} onClick={() => onNauka(!nauka)}>{nauka ? 'Wszystkie kroki' : 'Krok po kroku'}</Przycisk>
           </div>
+          {ugiecie && wCzasie ? <WCzasie numer={Number(ugiecie[1])} /> : null}
           <Slad id={s.id} nauka={nauka} />
         </div>
       </Accordion.Panel>

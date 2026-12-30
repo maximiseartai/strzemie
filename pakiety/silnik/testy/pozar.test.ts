@@ -38,6 +38,10 @@ function pozar(projekt: Projekt, zmiany: Partial<UstawieniaPozaru> = {}): Analiz
   const { model, zimna } = naZimno(projekt);
   return analizaPozarowa(model, zimna, { ...POZAR_PO_WLACZENIU, ...zmiany });
 }
+/** Metody pożarowe dotyczą zginania w pionie, a siły z boku odcina przed nimi `pozarBelki`. Tutaj wołamy je wprost, więc suwnica nie pcha szyny w bok. */
+const PIONOWE = PRZYKLADY.map((q) => ({
+  ...q, projekt: { ...q.projekt, obciazenia: q.projekt.obciazenia.map((o): Obciazenie => (o.rodzaj === 'pojazd' ? { ...o, poziome: { H: 0, ramie: 0 } } : o)) },
+}));
 const projekt = (zmien: (p: Projekt) => void): Projekt => {
   const p = nowyProjekt();
   zmien(p);
@@ -104,7 +108,7 @@ describe('w chwili 0 nośność jest taka jak bez pożaru, przy γ = 1', () => {
   });
 
   it('ścinanie i skręcanie: dokładnie', () => {
-    for (const { id, projekt: p } of PRZYKLADY) {
+    for (const { id, projekt: p } of PIONOWE) {
       const model = zbudujModel(p);
       const o = przekrojWOgniu(model, POZAR_PO_WLACZENIU);
       const zwykly = { ...model, projekt: { ...model.projekt, parametry: { ...model.projekt.parametry, gammaC: 1, gammaS: 1, cotTheta: 1.5 } } };
@@ -130,7 +134,7 @@ describe('w miarę pożaru', () => {
   const belki = Array.from({ length: 200 }, () => losowaBelka(l));
 
   it('nośność nigdy nie rośnie', () => {
-    for (const p of [...belki.slice(0, 60), ...PRZYKLADY.map((q) => q.projekt)]) {
+    for (const p of [...belki.slice(0, 60), ...PIONOWE.map((q) => q.projekt)]) {
       for (const w of Object.values(pozar(p).przebieg)) {
         w?.mnoznik.forEach((m, k) => { if (k > 0) expect(m).toBeLessThanOrEqual(w.mnoznik[k - 1]! * (1 + 1e-9)); });
       }
@@ -152,7 +156,7 @@ describe('w miarę pożaru', () => {
   }, 60_000);
 
   it('ogień z czterech stron nie daje dłuższego czasu, a osłona go wydłuża', () => {
-    for (const { id, projekt: p } of PRZYKLADY) {
+    for (const { id, projekt: p } of PIONOWE) {
       const trzy = pozar(p);
       expect.soft(pozar(p, { strony: 'cztery' }).czas, id).toBeLessThanOrEqual(trzy.czas + 1e-9);
       if (trzy.czas < 200) expect.soft(pozar(p, { oslona: 20 }).czas, id).toBeGreaterThan(trzy.czas + 10);
@@ -250,7 +254,7 @@ describe('wynik', () => {
   });
 
   it('wykres przecina skutek obciążenia dokładnie w podanym czasie', () => {
-    for (const { projekt: p } of PRZYKLADY) {
+    for (const { projekt: p } of PIONOWE) {
       for (const w of Object.values(pozar(p).przebieg)) {
         if (!w || w.czas >= 240) continue;
         const k = Math.floor(w.czas / 5);
@@ -261,7 +265,7 @@ describe('wynik', () => {
   });
 
   it('temperatura i reszta wytrzymałości każdego pręta i ramienia strzemienia w 49 klatkach', () => {
-    const p = PRZYKLADY.find((q) => q.id === 'B5')!.projekt;
+    const p = PIONOWE.find((q) => q.id === 'B5')!.projekt;
     const a = pozar(p);
     expect(a.prety.map((g) => g.length)).toEqual(p.zbrojenie.prety.map((g) => g.liczba));
     expect(a.strzemiona.map((s) => s!.ramiona.length)).toEqual(p.zbrojenie.strzemiona.map((s) => s.ramiona));
@@ -278,7 +282,7 @@ describe('wynik', () => {
     expect(obliczenie.spelnia).toBe(true);
     expect(sprawdzenie(obliczenie, 'tablica').status).toBe('nieDotyczy');
     // Stara belka: tablica daje R 60, a strzemiona fi 6 ze stali St0S liczą się tylko do ok. 35 minut.
-    const tablica = pozar(PRZYKLADY.find((q) => q.id === 'B8')!.projekt, { wymagana: 60 });
+    const tablica = pozar(PIONOWE.find((q) => q.id === 'B8')!.projekt, { wymagana: 60 });
     expect(tablica.spelnia).toBe(true);
     expect(tablica.czas).toBeLessThan(60);
     expect(sprawdzenie(tablica, 'tablica').status).toBe('spelnione');
@@ -288,7 +292,7 @@ describe('wynik', () => {
   });
 
   it('każde sprawdzenie ma grupę nosnosc, czas w minutach i sens przy każdej klasie R', () => {
-    for (const { id, projekt: p } of PRZYKLADY) {
+    for (const { id, projekt: p } of PIONOWE) {
       for (const wymagana of [15, 30, 60, 90, 120, 180, 240] as const) {
         const a = pozar(p, { wymagana });
         for (const s of a.sprawdzenia) {
@@ -303,7 +307,7 @@ describe('wynik', () => {
   });
 
   it('wspornika tablice nie obejmują i program mówi dlaczego', () => {
-    const { tablica } = pozar(PRZYKLADY.find((q) => q.id === 'B4')!.projekt);
+    const { tablica } = pozar(PIONOWE.find((q) => q.id === 'B4')!.projekt);
     expect(tablica).toMatchObject({ stosuje: false, powod: expect.stringContaining('wspornik') });
   });
 });
@@ -401,7 +405,7 @@ describe('odpryskiwanie i założenia', () => {
 
 describe('ślad obliczeń', () => {
   it('ostatnie kroki dają to samo wykorzystanie i ten sam czas co wykres', () => {
-    for (const { id, projekt: p } of PRZYKLADY) {
+    for (const { id, projekt: p } of PIONOWE) {
       const { model, zimna } = naZimno(p);
       const ustawienia = { ...POZAR_PO_WLACZENIU, wymagana: 90 } as const;
       const { przebieg } = analizaPozarowa(model, zimna, ustawienia);

@@ -1,0 +1,71 @@
+.wCzasie {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: start;
+  align-content: start;
+  margin-bottom: var(--o-3);
+}
+.wCzasie > div,
+.wykres {
+  justify-self: stretch;
+}
+.wCzasie p[data-zle] {
+  color: var(--zle);
+}
+.wykres {
+  display: block;
+  overflow: visible;
+  font-family: var(--kroj-waski);
+  font-size: var(--t-1);
+  font-variant-numeric: tabular-nums;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.wykres text {
+  fill: var(--tekst-2);
+  stroke: var(--tlo);
+  stroke-width: 4px;
+  stroke-linejoin: round;
+  paint-order: stroke;
+}
+.zakres {
+  fill: var(--dane-1);
+}
+.siatka {
+  stroke: color-mix(in oklab, var(--tekst) 15%, var(--tlo));
+}
+.zero {
+  stroke: color-mix(in oklab, var(--tekst) 50%, var(--tlo));
+}
+.linia {
+  fill: none;
+  stroke: var(--dane-3);
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+.granica {
+  stroke: var(--tekst-2);
+  stroke-dasharray: 6 4;
+}
+.teraz {
+  stroke: var(--chwyt);
+}
+.punkt {
+  fill: var(--dane-3);
+  stroke: var(--tlo);
+  stroke-width: 2;
+}
+.dopisek {
+  max-width: 60ch;
+  margin-top: var(--o-2);
+  color: var(--tekst-2);
+}
+.zalozenia {
+  display: grid;
+  gap: var(--o-2);
+  max-width: 60ch;
+  margin: 0;
+  padding: 0;
+  color: var(--tekst-2);
+  list-style: none;
+}

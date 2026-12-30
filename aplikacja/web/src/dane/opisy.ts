@@ -1,8 +1,8 @@
 /** Słowne opisy danych: nazwy z normy przełożone na zwykły język i jednozdaniowe streszczenia grup. */
 import {
-  DOMYSLNE, GATUNKI_STALI, KLASY_BETONU, KLASY_EKSPOZYCJI, ODDZIALYWANIA, PARAMETRY_PL, poleKola, stalGatunku,
+  DOMYSLNE, GATUNKI_STALI, KLASY_BETONU, KLASY_EKSPOZYCJI, ODDZIALYWANIA, PARAMETRY_PL, poleKola, RODZAJE_KRUSZYWA, stalGatunku, SZTYWNOSC_KRUSZYWA,
   type BetonZBadan, type GrupaPretow, type IdOddzialywania, type KlasaCementu, type KlasaDodatkowa, type KlasaEkspozycji, type Obciazenie, type Parametry,
-  type Podpora, type Projekt,
+  type Podpora, type Projekt, type RodzajKruszywa,
 } from '@strzemie/silnik';
 import { liczba, zJednostka } from '../format.ts';
 import { nazwaKsztaltu, wymiaryZewnetrzne } from '../przekroj/nazwa.ts';
@@ -56,6 +56,18 @@ export const opcjeDodatkowe = (przedrostek: 'XF' | 'XA') => [
   { wartosc: 'brak', etykieta: 'Nie ma' },
   ...(Object.keys(DODATKOWE) as KlasaDodatkowa[]).filter((k) => k.startsWith(przedrostek)).map((k) => ({ wartosc: k, etykieta: k, opis: DODATKOWE[k] })),
 ];
+
+const KRUSZYWA: Record<RodzajKruszywa, { nazwa: string; zSkaly: string }> = {
+  kwarcyt: { nazwa: 'Kwarcyt', zSkaly: 'z kwarcytu' }, wapien: { nazwa: 'Wapień', zSkaly: 'z wapienia' },
+  piaskowiec: { nazwa: 'Piaskowiec', zSkaly: 'z piaskowca' }, bazalt: { nazwa: 'Bazalt', zSkaly: 'z bazaltu' },
+};
+const ileSztywniejszy = (r: RodzajKruszywa): string => {
+  const ile = Math.round((SZTYWNOSC_KRUSZYWA[r] - 1) * 100);
+  return ile === 0 ? '' : `beton o ${Math.abs(ile)}% ${ile < 0 ? 'mniej' : 'bardziej'} sztywny`;
+};
+export const OPCJE_KRUSZYWA = RODZAJE_KRUSZYWA.map((k) => ({ wartosc: k, etykieta: KRUSZYWA[k].nazwa, ...(ileSztywniejszy(k) ? { opis: ileSztywniejszy(k) } : {}) }));
+/** Do notki. Zwykłego kruszywa nie wymieniamy, bo dla niego są wartości w normie. */
+export const opisKruszywa = ({ rodzajKruszywa: r = DOMYSLNE.rodzajKruszywa }: Projekt['materialy']): string => (r === DOMYSLNE.rodzajKruszywa ? '' : `kruszywo ${KRUSZYWA[r].zSkaly}`);
 
 const CEMENTY: Record<KlasaCementu, string> = { R: 'Szybki (R)', N: 'Zwykły (N)', S: 'Wolny (S)' };
 export const OPCJE_CEMENTU = (['R', 'N', 'S'] as const).map((k) => ({ wartosc: k, etykieta: CEMENTY[k] }));

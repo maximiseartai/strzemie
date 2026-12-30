@@ -4,6 +4,7 @@ import { Dialog } from '@base-ui/react/dialog';
 import { Popover } from '@base-ui/react/popover';
 import { ChevronDown, X } from 'lucide-react';
 import type { Projekt, Sprawdzenie, WynikAnalizy } from '@strzemie/silnik';
+import { widoczny } from '../powloka/werdykt.ts';
 import { useAnaliza } from '../stan/analiza.ts';
 import { maBok, maSilePodluzna } from '../stan/kierunki.ts';
 import { useProjekt } from '../stan/projekt.ts';
@@ -150,7 +151,7 @@ function WyborZakresu({ zakres, onZmiana }: { zakres: Zakres; onZmiana: (z: Zakr
 type Zestaw = 'miarodajne' | 'wszystkie' | 'wlasny';
 
 function WyborObliczen({ sprawdzenia, wybrane, onZmiana }: { sprawdzenia: readonly Sprawdzenie[]; wybrane: readonly string[]; onZmiana: (id: readonly string[]) => void }) {
-  const dostepne = sprawdzenia.filter((s) => s.status !== 'nieDotyczy');
+  const dostepne = sprawdzenia.filter(widoczny);
   const zestawy = { miarodajne: miarodajne(sprawdzenia), wszystkie: dostepne.map((s) => s.id) };
   const taki = (z: readonly string[]) => z.length === wybrane.length && z.every((id) => wybrane.includes(id));
   const zestaw: Zestaw = taki(zestawy.miarodajne) ? 'miarodajne' : taki(zestawy.wszystkie) ? 'wszystkie' : 'wlasny';

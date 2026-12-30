@@ -51,7 +51,7 @@ export function przyjete(s: Sprawdzenie, p: Projekt): Przyjete[] {
   if (s.przyjete === 'belka.przyrostGraniczny') {
     wynik.push({
       ...belka('belka.przyrostGraniczny'), etykieta: 'Podaj, czy będą ścianki', zdecydowalo: zawsze,
-      tekst: `Program przyjął, że na belce staną ścianki, dla których norma podaje granicę L/${DOMYSLNE.przyrostGraniczny}.`,
+      tekst: `Nie wiadomo, czy na belce staną ścianki. Dla nich norma podaje granicę L/${DOMYSLNE.przyrostGraniczny}.`,
     });
   }
   if (s.id === 'otulina') {

@@ -1,23 +1,9 @@
 /** Skale kolorów. Każda jest przywiązana do materiału lub granicy, więc kolor znaczy to samo po zmianie obciążenia. */
-import type { IdStanu, Model } from '@strzemie/silnik';
+import type { Model } from '@strzemie/silnik';
 import type { Wielkosc } from '../format.ts';
 import { ZAKRES } from '../pozar/obraz.ts';
 import type { IdMapy } from '../stan/widok.ts';
-
-/** Wytrzymałości, do których odnosimy naprężenia, MPa. Wszystkie dodatnie. */
-export interface Wytrzymalosci {
-  fc: number;
-  fct: number;
-  fy: number;
-  fyw: number;
-}
-
-/** Obciążenia obliczeniowe porównujemy z obliczeniową wytrzymałością, a prawdziwe z charakterystyczną. Tak samo liczy panel przekroju. */
-export function wytrzymalosciStanu({ projekt: { parametry }, beton, stal, stalStrzemion }: Model, stan: IdStanu): Wytrzymalosci {
-  const obliczeniowe = stan === 'sgn';
-  const gammaS = obliczeniowe ? parametry.gammaS : 1;
-  return { fc: beton.fck * (obliczeniowe ? parametry.alfaCC / parametry.gammaC : 1), fct: beton.fctm, fy: stal.fyk / gammaS, fyw: stalStrzemion.fyk / gammaS };
-}
+import type { Wytrzymalosci } from '../stan/wytrzymalosci.ts';
 
 export interface Skala {
   tytul: string;

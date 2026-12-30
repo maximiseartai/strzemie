@@ -1,11 +1,13 @@
 /** Długie obliczenia poza wątkiem ekranu. Podczas przeciągania liczy się zawsze najnowsze zadanie, a pośrednie przepadają. */
 import { useEffect, useState } from 'react';
-import type { Dobor, Projekt } from '@strzemie/silnik';
+import type { Dobor, Projekt, UgiecieWCzasie } from '@strzemie/silnik';
 import type { WynikUniesie, ZadanieUniesie } from './licz.ts';
 
 interface Prace {
   uniesie: { zadanie: ZadanieUniesie; wynik: WynikUniesie };
   dobor: { zadanie: Projekt; wynik: Dobor };
+  /** null = belki nie da się policzyć. */
+  wCzasie: { zadanie: Projekt; wynik: UgiecieWCzasie | null };
 }
 type Rodzaj = keyof Prace;
 

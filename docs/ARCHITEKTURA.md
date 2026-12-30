@@ -67,6 +67,9 @@ function zlozStan(przypadki, wspolczynniki): { sily; ugiecie; reakcje }
 // sgn/skrecanie.ts    nosnoscSkrecania(model, sekcja, cotTheta, slad?): { TRdc; TRdmax; TRdsStrzemiona; TRdsPodluzne; TRd; tef; Ak; uk; rury; udzialy }
 // sgn/konstrukcja.ts  sprawdzeniaKonstrukcyjne(model, obwiednia): Sprawdzenie[]
 // sgn/granice.ts      warunki poza nośnością przekroju: tarcza, smukłość boczna, docisk, podwieszenie, pręty górne. Nowy warunek dopisuje się do WARUNKI
+// sgn/sytuacje.ts     nośność osobno w sytuacji zwykłej i wyjątkowej (2.4.2.4), w każdym miejscu zostaje gorsza. Współczynniki materiałów daje
+//                     wspolczynnikiMaterialow(parametry, sytuacja), także ekranowi. `analiza.sytuacjaSgn` mówi, z której jest stan `sgn`
+// zapas.ts            zapasBelki(wynik): Zapas, dokładny, z drugiego sprawdzenia. W trakcie przeciągania wystarcza `analiza.zapas`
 // sgn/przestrzennie.ts  to samo co wyżej dla belki z `model.przestrzen`. sgn/index.ts wybiera jedną z dwóch dróg
 // sgn/bryla.ts        brylaNosnosci(przekroj, materialy, siły, trzymana): nośność (N, M, M_bok). Wytężenie to odwrotność mnożnika wszystkich obciążeń
 // sgn/ukosnie.ts      najgorszy układ obciążeń przy zginaniu ukośnym;  sgn/scinanie-bok.ts  ścinanie w dwóch kierunkach, reguła P. Marka
@@ -81,6 +84,9 @@ function zlozStan(przypadki, wspolczynniki): { sily; ugiecie; reakcje }
 // sgu/rysy.ts, sgu/ugiecia.ts, sgu/reologia.ts (pełzanie, skurcz)
 // sgu/przekroj-ukosny.ts, sgu/pola-przestrzenne.ts, sgu/rysy-ukosne.ts, sgu/stan-ukosny.ts   te same stany, gdy belka zgina się w dwóch kierunkach
 
+// sgu/scianki.ts         sciankiNaBelce(projekt): czy na belce staną ścianki. Gdy nikt tego nie podał, sprawdzenie ma `przyjete` i jest pytaniem
+// sgu/w-czasie.ts        ugiecieWCzasie(wynik): ugięcie z zakresem od obciążenia do 50 lat. Kilkadziesiąt ugięć, więc tylko na żądanie
+
 // nieliniowa/krzywa-mk.ts  krzywaMK(model, sekcja, strona, materialy): KrzywaMK
 // nieliniowa/proba.ts      proba(projekt, opcje): Proba
 
@@ -92,7 +98,11 @@ function zlozStan(przypadki, wspolczynniki): { sily; ugiecie; reakcje }
 
 // analizuj.ts  analizuj(projekt, uproszczenia?): Analiza;  przekrojW(projekt, stan, x): StanPrzekroju;  sladObliczen(projekt, idSprawdzenia): Krok[]
 // porownanie.ts  porownajPrzekroje(projekt, przekroje): PorownanyPrzekroj[];  tenSamBeton(przekroj, ksztalt): TenSamBeton
-// dobor.ts     dobierzZbrojenie(projekt): propozycja prętów i strzemion
+// dobor/index.ts     dobierzZbrojenie(projekt): propozycja prętów i strzemion
+// dopuszczalne.ts    ileUniesie(projekt, pytanie): największe obciążenie, przy którym warunki są jeszcze spełnione
+// strop/             warstwy stropu zamienione na obciążenia belki
+// wykaz/             pręty na budowę: kształty, wykaz stali, rysunek i DXF
+// zniszczenie/       ruchZniszczenia(model, proba): jak części belki spadają po pęknięciu, trafienie(): czy użytkownik wskazał dobre miejsce
 ```
 
 ### Belka zginana w dwóch płaszczyznach
@@ -109,6 +119,9 @@ function zlozStan(przypadki, wspolczynniki): { sily; ugiecie; reakcje }
 | Projekt + historia cofania | `stan/projekt.ts` | serwer (SQLite), kopia robocza w przeglądarce |
 | Wskazane x, zaznaczony element, płaszczyzna cięcia, wybrana mapa, stan obciążenia | `stan/widok.ts` | sesja |
 | Analiza | wyliczana z projektu, zapamiętana dla ostatniej wersji | nie zapisywana |
+
+Długie obliczenia mają własne wątki. `stan/liczydlo.ts` pyta o próbę i ruch po pęknięciu, razem z gotową geometrią kawałków, i przerywa ruch po 5 s.
+`uniesie/usePraca.ts` liczy, ile belka uniesie, propozycje zmian i ugięcie w czasie. Oba robią jedną rzecz naraz, a z czekających zostaje najnowsza.
 
 Wskazane `x` jest jedno dla całej aplikacji. Najechanie na wykres, belkę 3D albo schemat przesuwa ten sam kursor wszędzie.
 

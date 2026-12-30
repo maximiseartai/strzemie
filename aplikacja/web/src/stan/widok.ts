@@ -26,7 +26,8 @@ export type GrupaDanych = Exclude<IdGrupy, 'zalozenia'>;
 export interface Pekniecie {
   /** Całe zdanie, na przykład „Belka pęka: beton miażdży się w środku przęsła”. */
   zdanie: string;
-  odtworz: () => void;
+  /** null = nie ma czego odtworzyć. */
+  odtworz: (() => void) | null;
 }
 
 interface StanWidoku {

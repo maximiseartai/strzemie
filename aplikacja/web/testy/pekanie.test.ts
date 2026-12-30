@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { nowyProjekt, probaModelu, PRZEKROJE_DOMYSLNE, PRZYKLADY, ruchZniszczenia, zbudujModel, type Projekt, type RysaProby } from '@strzemie/silnik';
 import { przyMnozniku, zdarzeniaProby } from '../src/proba/zdarzenia.ts';
+import { siatkiRozpadu } from '../src/scena/rozpad-siatki.ts';
 import { ksztaltUkosnej, lamaneRysy, rysyBelki } from '../src/scena/rysy.ts';
 import { CALE_DOJSCIE, NAJWOLNIEJ, osCzasu, trzyChwile, utworzPokaz } from '../src/stan/pokaz.ts';
 import { probaPodCiezarem } from '../src/stan/wlasny-ciezar.ts';
@@ -13,7 +14,8 @@ function zniszcz(zmien: (p: Projekt) => void, projekt = nowyProjekt()) {
   const model = zbudujModel(projekt);
   const w = probaModelu(model, { materialy: 'srednie' });
   if (!w.ok) throw new Error(w.powod);
-  return { model, proba: w.proba, przebieg: ruchZniszczenia(model, w.proba) };
+  const przebieg = ruchZniszczenia(model, w.proba);
+  return { model, proba: w.proba, przebieg, siatki: siatkiRozpadu(model, przebieg) };
 }
 const bezStrzemion = zniszcz((p) => { p.zbrojenie.strzemiona = []; p.zbrojenie.prety[0]!.srednica = 25; p.obciazenia = [sila(1.6, 100)]; });
 const zgieta = zniszcz(() => {});
@@ -32,7 +34,7 @@ describe('pokaz pękania', () => {
     expect(krucha.dlugosc).toBeLessThan(4);
   });
   it('gra od rosnącego obciążenia do bezruchu i zawsze zatrzymuje się na końcu', () => {
-    const p = utworzPokaz(bezStrzemion.proba, bezStrzemion.przebieg);
+    const p = utworzPokaz(bezStrzemion);
     let [poprzedni, klatki] = [-Infinity, 0];
     p.graj();
     let bylaChwilaZero = false;
@@ -49,7 +51,7 @@ describe('pokaz pękania', () => {
     expect(klatki / 60).toBeLessThan(5);
   });
   it('zatrzymany stoi, a wznowiony rusza z tego samego miejsca', () => {
-    const p = utworzPokaz(bezStrzemion.proba, bezStrzemion.przebieg);
+    const p = utworzPokaz(bezStrzemion);
     p.graj();
     for (let i = 0; i < 80; i++) p.krok(1 / 60);
     p.stoj();
@@ -62,7 +64,7 @@ describe('pokaz pękania', () => {
     expect(p.t - t).toBeLessThan(1 / 60 + 1e-9);
   });
   it('miejsce na suwaku i chwila to ta sama rzecz zapisana na dwa sposoby', () => {
-    const p = utworzPokaz(zgieta.proba, zgieta.przebieg, CALE_DOJSCIE);
+    const p = utworzPokaz(zgieta, CALE_DOJSCIE);
     for (const s of [0, 0.2, 0.69, 0.75, 0.9, 1]) {
       p.ustawMiejsce(s);
       expect(p.miejsce).toBeCloseTo(s, 6);
@@ -71,7 +73,7 @@ describe('pokaz pękania', () => {
     p.ustaw(p.chwilaObciazenia(0.4));
     expect(p.udzial).toBeCloseTo(0.4, 9);
     // Na belce obciążenie zwalnia przed pęknięciem, więc zamiana w drugą stronę jest inna.
-    const krotki = utworzPokaz(zgieta.proba, zgieta.przebieg);
+    const krotki = utworzPokaz(zgieta);
     krotki.ustaw(krotki.chwilaObciazenia(0.8));
     expect(krotki.udzial).toBeCloseTo(0.8, 9);
   });

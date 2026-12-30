@@ -3,7 +3,7 @@
  * Kształt pęknięcia bierze z tej samej funkcji co obliczenia ruchu, więc obraz i fizyka nie mogą się rozejść.
  */
 import {
-  brzegPekniecia, odcinkiBetonu, srodekPekniecia, szerokoscSrodnikow, type Model, type Odlamek, type PrzebiegZniszczenia,
+  brzegPekniecia, nierownoscPrzelomu, odcinkiBetonu, srodekPekniecia, szerokoscSrodnikow, type Model, type Odlamek, type PrzebiegZniszczenia,
 } from '@strzemie/silnik';
 import { losowa, szum } from './rysy.ts';
 import { osieStrzemienia, typyStrzemion, zbrojeniePolek } from './zbrojenie.ts';
@@ -12,7 +12,7 @@ const MM = 1e-3;
 /** Chwila, która nigdy nie nadejdzie. */
 const NIGDY = 1e9;
 
-export interface Siatka {
+interface Siatka {
   /** Nazwa atrybutu i liczba składowych. */
   atrybuty: Record<string, { skladowe: number; dane: number[] }>;
   indeksy: number[];
@@ -91,7 +91,7 @@ const konturyBetonu = ({ geometria: { obrys, otwor } }: Model) =>
   [obrys, ...(otwor ? [otwor.toReversed()] : [])].map((k) => k.map(({ y, z }) => ({ y: y * MM, z: z * MM })));
 
 /** Ściany i czoła wszystkich części. */
-export function siatkaBetonu(model: Model, p: PrzebiegZniszczenia, { lewy, prawy, odprysk }: Ciecia): Siatka {
+function siatkaBetonu(model: Model, p: PrzebiegZniszczenia, { lewy, prawy, odprysk }: Ciecia): Siatka {
   const s = nowaBetonu();
   const h = model.geometria.h * MM;
   const kontury = konturyBetonu(model);
@@ -166,7 +166,7 @@ export function siatkaBetonu(model: Model, p: PrzebiegZniszczenia, { lewy, prawy
 }
 
 /** Krawędzie belki i zarys każdego pęknięcia. Pary punktów, bez indeksów. */
-export function siatkaKrawedzi(model: Model, p: PrzebiegZniszczenia, { lewy, prawy, odprysk }: Ciecia): Siatka {
+function siatkaKrawedzi(model: Model, p: PrzebiegZniszczenia, { lewy, prawy, odprysk }: Ciecia): Siatka {
   const s: Siatka = { atrybuty: { position: { skladowe: 3, dane: [] }, aCzesc: { skladowe: 1, dane: [] } }, indeksy: [] };
   const odcinek = (a: readonly [number, number, number], b: readonly [number, number, number], czesc: number) => {
     s.atrybuty.position!.dane.push(...a, ...b);
@@ -202,7 +202,7 @@ export function siatkaKrawedzi(model: Model, p: PrzebiegZniszczenia, { lewy, pra
  * Wstęga wzdłuż rysy, która niszczy belkę. Biegnie tylko tam, gdzie obie części się stykają: zgniot ma własne kawałki,
  * a w belce z nadmiarem prętów rysa pod nim jest wąska (W9), więc nie wolno jej pogrubić.
  */
-export function siatkaPekniecia(model: Model, p: PrzebiegZniszczenia, { lewy, prawy }: Ciecia): Siatka {
+function siatkaPekniecia(model: Model, p: PrzebiegZniszczenia, { lewy, prawy }: Ciecia): Siatka {
   const s: Siatka = {
     atrybuty: { position: { skladowe: 3, dane: [] }, aCzesc: { skladowe: 1, dane: [] }, aObok: { skladowe: 1, dane: [] }, aWstega: { skladowe: 4, dane: [] } }, indeksy: [],
   };
@@ -265,7 +265,7 @@ function rura(s: Siatka, a: Zaczep, b: Zaczep, styczna: readonly number[], sredn
   });
 }
 
-export function siatkaPretow(model: Model, p: PrzebiegZniszczenia, { prawy }: Ciecia): Siatka {
+function siatkaPretow(model: Model, p: PrzebiegZniszczenia, { prawy }: Ciecia): Siatka {
   const s = nowaStali();
   const h = model.geometria.h * MM;
   const poPrzegubowych = model.projekt.belka.podpory.filter((q) => q.rodzaj === 'przegubowa');
@@ -307,7 +307,7 @@ export function siatkaPretow(model: Model, p: PrzebiegZniszczenia, { prawy }: Ci
 }
 
 /** Strzemiona to pętle z krótkich odcinków. Odcinek, którego końce leżą w różnych częściach, rozciąga się i w końcu pęka. */
-export function siatkaStrzemion(model: Model, p: PrzebiegZniszczenia, { czescW }: Ciecia): Siatka {
+function siatkaStrzemion(model: Model, p: PrzebiegZniszczenia, { czescW }: Ciecia): Siatka {
   const s = nowaStali();
   const h = model.geometria.h * MM;
   const polek = zbrojeniePolek(model);
@@ -338,7 +338,7 @@ const toNaroze = (o: Odlamek, p: PrzebiegZniszczenia): boolean => !o.okruch && p
   && Math.abs((q.bok > 0 ? o.doZ : -o.odZ) - q.doZ) < 1e-6 && Math.abs(o.doZ - o.odZ - q.bokZ) < 1e-6 && o.obrys.some((v) => Math.abs(v[1] - q.y) < 1e-6));
 
 /** Wypukła bryła kawałka. Ściany, które były licem belki, są gładkie, a pozostałe to przełom. */
-export function siatkaOdlamka(model: Model, p: PrzebiegZniszczenia, o: Odlamek, nr: number): Siatka {
+function siatkaOdlamka(model: Model, p: PrzebiegZniszczenia, o: Odlamek, nr: number): Siatka {
   const s = nowaBetonu();
   const h = model.geometria.h * MM;
   const ziarno = model.projekt.materialy.kruszywo * MM;
@@ -346,7 +346,7 @@ export function siatkaOdlamka(model: Model, p: PrzebiegZniszczenia, o: Odlamek, 
   const [sx, sy] = [o.obrys.reduce((q, v) => q + v[0], 0) / n, o.obrys.reduce((q, v) => q + v[1], 0) / n];
   const przyKrawedzi = (y: number) => y < 1e-6 || y > h - 1e-6;
   // Przełom belki jest nierówny, a obrys kawałka prosty, więc kawałek sięga trochę w głąb belki. Inaczej przed odpadnięciem widać by było szew.
-  const zapas = 0.03 * h + 0.6 * ziarno;
+  const zapas = nierownoscPrzelomu(h, ziarno);
   const szersze = o.okruch ? o.obrys : o.obrys.map(([x, y]): [number, number] => {
     const dl = Math.max(Math.hypot(x - sx, y - sy), 1e-6);
     return [x + ((x - sx) / dl) * zapas, przyKrawedzi(y) ? y : y + ((y - sy) / dl) * zapas];
@@ -388,4 +388,35 @@ export function siatkaOdlamka(model: Model, p: PrzebiegZniszczenia, o: Odlamek, 
     trojkat(naroze(k, o.odZ), naroze(m, o.doZ), naroze(k, o.doZ), przelom);
   }
   return s;
+}
+
+/** Siatka w tablicach, które przechodzą między wątkami i na kartę graficzną bez kopiowania. */
+export interface GotowaSiatka {
+  atrybuty: Record<string, { skladowe: number; dane: Float32Array<ArrayBuffer> }>;
+  /** Puste, gdy siatka składa się z par punktów. */
+  indeksy: Uint32Array<ArrayBuffer>;
+}
+
+export interface SiatkiRozpadu {
+  beton: GotowaSiatka;
+  prety: GotowaSiatka;
+  strzemiona: GotowaSiatka;
+  krawedzie: GotowaSiatka;
+  pekniecie: GotowaSiatka;
+  /** W kolejności `przebieg.odlamki`. */
+  odlamki: GotowaSiatka[];
+}
+
+const spakuj = ({ atrybuty, indeksy }: Siatka): GotowaSiatka => ({
+  atrybuty: Object.fromEntries(Object.entries(atrybuty).map(([nazwa, { skladowe, dane }]) => [nazwa, { skladowe, dane: Float32Array.from(dane) }])),
+  indeksy: Uint32Array.from(indeksy),
+});
+
+/** Cała pęknięta belka. Na wolnym procesorze trwa to ponad 0,1 s, więc liczy ją ten sam wątek co ruch, zanim film się zacznie. */
+export function siatkiRozpadu(model: Model, p: PrzebiegZniszczenia): SiatkiRozpadu {
+  const c = ciecia(model, p);
+  return {
+    beton: spakuj(siatkaBetonu(model, p, c)), prety: spakuj(siatkaPretow(model, p, c)), strzemiona: spakuj(siatkaStrzemion(model, p, c)),
+    krawedzie: spakuj(siatkaKrawedzi(model, p, c)), pekniecie: spakuj(siatkaPekniecia(model, p, c)), odlamki: p.odlamki.map((o, nr) => spakuj(siatkaOdlamka(model, p, o, nr))),
+  };
 }

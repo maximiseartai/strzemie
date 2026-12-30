@@ -1,6 +1,6 @@
 /** Wartości, które panel przekroju czyta z analizy w jednym miejscu belki. */
 import {
-  rozmiescPrety, stalGatunku, betonKlasy,
+  rozmiescPrety,
   type Analiza, type Geometria, type GrupaPretow, type IdStanu, type NaprezeniaStyczne, type Projekt, type StanPreta, type StanPrzekroju, type StrefaStrzemion, type Tablica,
 } from '@strzemie/silnik';
 import { maBok, maSilePodluzna } from '../stan/kierunki.ts';
@@ -159,24 +159,6 @@ export function silaRozciagania(wiersze: readonly Wiersz[]): { sila: number; y: 
 
 export const strefaStrzemion = (projekt: Projekt, x: number): StrefaStrzemion | null =>
   projekt.zbrojenie.strzemiona.find((s) => s.odX <= x && x <= s.doX) ?? null;
-
-export interface Wytrzymalosci {
-  beton: number;
-  stal: number;
-  strzemiona: number;
-}
-
-/** W stanie granicznym nośności odnosimy się do wartości obliczeniowych, w pozostałych do charakterystycznych. */
-export function wytrzymalosci(projekt: Projekt, stan: IdStanu): Wytrzymalosci {
-  const { materialy: m, parametry: p } = projekt;
-  const obliczeniowe = stan === 'sgn';
-  const gammaS = obliczeniowe ? p.gammaS : 1;
-  return {
-    beton: betonKlasy(m.beton).fck * (obliczeniowe ? p.alfaCC / p.gammaC : 1),
-    stal: stalGatunku(m.stalPodluzna).fyk / gammaS,
-    strzemiona: stalGatunku(m.stalStrzemion).fyk / gammaS,
-  };
-}
 
 /** Od takiej części nośności ścinanie samo jest ważną wiadomością. */
 const DUZO = 0.5;

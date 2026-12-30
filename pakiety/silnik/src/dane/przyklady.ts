@@ -826,10 +826,10 @@ export const PRZYKLADY: readonly Przyklad[] = [
   {
     "id": "B6",
     "opis": "Wolnopodparta belka podsuwnicowa 6,0 m, suwnica pomostowa o udźwigu 100 kN, dwa koła na belce w rozstawie 3,0 m.",
-    "pokazuje": "Obciążenie ruchome, obwiednia od przesuwu dwóch sił, współczynniki dynamiczne i gamma_Q=1,35 dla suwnicy.",
+    "pokazuje": "Suwnica jeździ po belce, więc w każdym miejscu liczy się jej najgorsze ustawienie. Hamujący wózek pcha szynę w bok, a szyna leży nad belką, więc siła belkę zgina i skręca.",
     "uwagi": [
-      "Naciski kół są założone. Wpisz wartości z karty suwnicy.",
-      "Program nie liczy sił poziomych kół ani zmęczenia."
+      "Naciski kół i siły w bok są założone. Wpisz wartości z karty suwnicy.",
+      "Program nie liczy zmęczenia."
     ],
     "projekt": {
       "wersja": 1,
@@ -895,6 +895,15 @@ export const PRZYKLADY: readonly Przyklad[] = [
             "srednica": 12,
             "odX": 0,
             "doX": 6
+          },
+          {
+            "id": "bok-1",
+            "polozenie": "bok",
+            "warstwa": 1,
+            "liczba": 2,
+            "srednica": 12,
+            "odX": 0,
+            "doX": 6
           }
         ],
         "strzemiona": [
@@ -924,7 +933,7 @@ export const PRZYKLADY: readonly Przyklad[] = [
         },
         {
           "id": "Q1-1",
-          "nazwa": "Suwnica, naciski pionowe z dynamiką",
+          "nazwa": "Suwnica, naciski kół z dynamiką",
           "dzialanie": "suwnica",
           "rodzaj": "pojazd",
           "x": 0.5,
@@ -938,7 +947,11 @@ export const PRZYKLADY: readonly Przyklad[] = [
               "P": 74.3
             }
           ],
-          "przejazd": true
+          "przejazd": true,
+          "poziome": {
+            "H": 3,
+            "ramie": 85
+          }
         }
       ],
       "parametry": {

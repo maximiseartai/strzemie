@@ -1,7 +1,6 @@
 /** Jedna odpowiedź na pytanie, czy belka wytrzyma, i lista warunków, z których wynika. */
-import { czyPozar, type Projekt, type Sprawdzenie } from '@strzemie/silnik';
-import { liczba, wykorzystanie } from '../format.ts';
-import type { Zapas } from '../obliczenia/zapas.ts';
+import { czyPozar, type Projekt, type Sprawdzenie, type Zapas } from '@strzemie/silnik';
+import { liczba, NAZWA_STANU, wykorzystanie } from '../format.ts';
 import { gdzie } from './dzialania.ts';
 
 export interface Odpowiedz {
@@ -122,6 +121,15 @@ export const zWarunkiem = (s: Sprawdzenie): boolean => s.status === 'blisko' && 
  */
 export const jestPytaniem = (s: Sprawdzenie): boolean => s.przyjete !== undefined && s.wytezenie > 1;
 
+/** Warunek, który trzeba pokazać: dotyczy belki albo czeka na odpowiedź. To samo na liście, w obliczeniach i w notce. */
+export const widoczny = (s: Sprawdzenie): boolean => s.status !== 'nieDotyczy' || jestPytaniem(s);
+
+/** Przy takim warunku samo opisanie liczb nie wystarcza, więc obok stoi całe zdanie silnika. */
+export const wymagaZdania = (s: Sprawdzenie): boolean => s.status === 'przekroczone' || zWarunkiem(s) || jestPytaniem(s);
+
+const NAZWA_OCENY: Record<Sprawdzenie['status'], string> = { spelnione: NAZWA_STANU.ok, blisko: NAZWA_STANU.blisko, przekroczone: NAZWA_STANU.zle, nieDotyczy: '' };
+export const nazwaOceny = (s: Sprawdzenie): string => (jestPytaniem(s) ? 'Pytanie' : NAZWA_OCENY[s.status]);
+
 /** Pytania „czy tak wolno liczyć” i przepisy konstrukcyjne nie mają zapasu, więc widać je dopiero, gdy trzeba coś zrobić. */
 const milczyGdySpelnione = (s: Sprawdzenie): boolean => s.grupa === 'konstrukcja' || /^(granicaBelki|smukloscBoczna)$/.test(s.id);
 
@@ -130,7 +138,7 @@ const milczyGdySpelnione = (s: Sprawdzenie): boolean => s.grupa === 'konstrukcja
  * samo, pod własną nazwą. `ile` to liczba sprawdzeń, z których pokazane jest najgorsze.
  */
 export function warunkiBelki(sprawdzenia: readonly Sprawdzenie[]): (Sprawdzenie & { ile: number })[] {
-  const dotycza = sprawdzenia.filter((s) => (s.status !== 'nieDotyczy' || jestPytaniem(s)) && !Number.isNaN(s.wytezenie) && !powtarza(s));
+  const dotycza = sprawdzenia.filter((s) => widoczny(s) && !Number.isNaN(s.wytezenie) && !powtarza(s));
   const najgorszy = (lista: readonly Sprawdzenie[]) => lista.reduce((a, b) => (b.wytezenie > a.wytezenie ? b : a));
   const pytania = PYTANIA.flatMap(({ nazwa, pasuje }) => {
     const pasujace = dotycza.filter((s) => pasuje.test(s.id));

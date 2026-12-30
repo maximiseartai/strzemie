@@ -29,16 +29,17 @@ export default function WidokProby() {
   const projekt = useProjekt((s) => s.projekt);
   const [materialy, ustawMaterialy] = useState<Materialy>('srednie');
   const [zbadana, ustawZbadana] = useState<Zbadana | null>(null);
-  const [powod, ustawPowod] = useState<string | null>(null);
+  const [brak, ustawBrak] = useState<PropsBraku | null>(null);
   useEffect(() => {
     let aktualne = true;
-    zbadaj('widokProby', projekt, materialy, 'zawsze', ({ proba, przebieg, powod: dlaczego }) => {
+    zbadaj('widokProby', projekt, materialy, 'zawsze', ({ proba, ruch, powod }) => {
       if (!aktualne) return;
-      if (!proba || dlaczego) ustawPowod(dlaczego ?? 'Tej belki nie da się zbadać.');
-      if (!proba || dlaczego || !przebieg) return;
-      ustawPowod(null);
+      if (!proba || powod) ustawBrak({ powod: powod ?? 'Tej belki nie da się zbadać.', grupa: 'obciazenia', przycisk: 'Zmień obciążenia' });
+      else if (ruch === 'przerwany') ustawBrak({ powod: 'Belka jest za cienka, żeby policzyć, jak pęka.', grupa: 'przekroj', przycisk: 'Zmień przekrój' });
+      if (!proba || powod || !ruch || ruch === 'przerwany') return;
+      ustawBrak(null);
       ustawZbadana((poprzednia) => {
-        const pokaz = utworzPokaz(proba, przebieg, CALE_DOJSCIE);
+        const pokaz = utworzPokaz({ proba, ...ruch }, CALE_DOJSCIE);
         // Po zmianie belki obciążenie zostaje takie, jakie było. Na początku jest takie jak w projekcie.
         const bylo = poprzednia ? poprzednia.pokaz.udzial * poprzednia.pokaz.proba.mnoznikGraniczny : 1;
         pokaz.ustaw(pokaz.chwilaObciazenia(Math.min(bylo / proba.mnoznikGraniczny, 0.98)));
@@ -49,11 +50,17 @@ export default function WidokProby() {
   }, [projekt, materialy]);
 
   if (!daSieZbadac(projekt)) return <Brak powod="Próbę robi się na długiej belce, która wygina się tylko w dół. Tej nie da się tak zbadać." grupa="belka" przycisk="Zmień belkę" />;
-  if (powod) return <Brak powod={powod} grupa="obciazenia" przycisk="Zmień obciążenia" />;
+  if (brak) return <Brak {...brak} />;
   return zbadana ? <Stanowisko {...zbadana} materialy={materialy} onMaterialy={ustawMaterialy} /> : null;
 }
 
-function Brak({ powod, grupa, przycisk }: { powod: string; grupa: GrupaDanych; przycisk: string }) {
+interface PropsBraku {
+  powod: string;
+  grupa: GrupaDanych;
+  przycisk: string;
+}
+
+function Brak({ powod, grupa, przycisk }: PropsBraku) {
   return (
     <div className={css.brak}>
       <p>{powod}</p>

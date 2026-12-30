@@ -2,14 +2,13 @@
 import { useRef, useState } from 'react';
 import { Collapsible } from '@base-ui/react/collapsible';
 import { ChevronDown } from 'lucide-react';
-import type { Analiza, Projekt, Sprawdzenie, Uwaga } from '@strzemie/silnik';
+import type { Analiza, Projekt, Sprawdzenie, Uwaga, WynikAnalizy, Zapas } from '@strzemie/silnik';
 import { pokazPole } from '../dane/cel.ts';
 import { odmiana, zmienioneParametry } from '../dane/opisy.ts';
 import { grupaPola, zaznaczeniePola } from '../dane/uwagi.ts';
-import { NAZWA_STANU, stanWykorzystania, wykorzystanie } from '../format.ts';
+import { stanWykorzystania, wykorzystanie } from '../format.ts';
 import { Tekst } from '../obliczenia/Tekst.tsx';
-import { zapasBelki, zapasWRuchu } from '../obliczenia/zapas.ts';
-import { useAnaliza } from '../stan/analiza.ts';
+import { useAnaliza, useZapas } from '../stan/analiza.ts';
 import { useProjekt } from '../stan/projekt.ts';
 import { PrzyciskPropozycji } from '../prety/Propozycje.tsx';
 import { otworz, otworzElement, otworzGrupe, otworzSpecjaliste, pokazObliczenia, useWidok, wskazX } from '../stan/widok.ts';
@@ -18,25 +17,26 @@ import { Przycisk } from '../ui/index.tsx';
 import { NAZWA_SKUTKU } from '../wykresy/serie.ts';
 import { coZmienic, przyczyna } from './dzialania.ts';
 import { przyjeteZdecydowalo } from './przyjete.ts';
-import { jestPytaniem, odpowiedz, opisZapasu, warunkiBelki, zWarunkiem } from './werdykt.ts';
+import { jestPytaniem, nazwaOceny, odpowiedz, opisZapasu, warunkiBelki, wymagaZdania } from './werdykt.ts';
 import css from './odpowiedz.module.css';
 
 export default function Odpowiedz() {
   const wynik = useAnaliza();
   return (
     <section className={css.odpowiedz} aria-label="Odpowiedź">
-      {wynik.ok ? <Wynik analiza={wynik.analiza} przestrzenna={wynik.model.przestrzen !== null} /> : <Blad uwagi={wynik.uwagi} />}
+      {wynik.ok ? <Wynik wynik={wynik} /> : <Blad uwagi={wynik.uwagi} />}
     </section>
   );
 }
 
-function Wynik({ analiza, przestrzenna }: { analiza: Analiza; przestrzenna: boolean }) {
-  const zgrubnie = useProjekt((s) => s.gest !== null) && przestrzenna;
+function Wynik({ wynik }: { wynik: Extract<WynikAnalizy, { ok: true }> }) {
+  const { analiza } = wynik;
+  const zapas = useZapas(wynik);
   const otwarte = useWidok((s) => s.otwarte === 'warunki');
   const pekniecie = useWidok((s) => s.pekniecie);
   const projekt = useProjekt((s) => s.projekt);
   const niePeka = useZniszczenie((s) => (s.mnoznik ?? 0) > 1);
-  const { zdanie, przekroczony } = odpowiedz({ sprawdzenia: analiza.sprawdzenia, zapas: zgrubnie ? zapasWRuchu(analiza) : zapasBelki(projekt, analiza), niePeka });
+  const { zdanie, przekroczony } = odpowiedz({ sprawdzenia: analiza.sprawdzenia, zapas, niePeka });
   const pytanie = useWidok((s) => s.pytanie !== null);
   const naBryle = useWidok((s) => s.widok === '3d');
   const tresc = pekniecie?.zdanie ?? zdanie;
@@ -61,13 +61,13 @@ function Wynik({ analiza, przestrzenna }: { analiza: Analiza; przestrzenna: bool
           <div className={css.przyciski}>
             {przekroczony ? <Popraw s={przekroczony} projekt={projekt} analiza={analiza} wariant="glowny" /> : null}
             {przekroczony ? <PrzyciskPropozycji /> : null}
-            {pekniecie && !naBryle ? <Przycisk onClick={pekniecie.odtworz}>Obejrzyj od początku</Przycisk> : null}
+            {pekniecie?.odtworz && !naBryle ? <Przycisk onClick={pekniecie.odtworz}>Obejrzyj od początku</Przycisk> : null}
           </div>
         </div>
       ) : null}
       <Zastrzezenie uwagi={analiza.uwagi} />
       <Collapsible.Panel className={css.warunki}>
-        <Warunki analiza={analiza} projekt={projekt} zgrubnie={zgrubnie} pominPowod={przekroczony?.id ?? null} />
+        <Warunki analiza={analiza} projekt={projekt} zapas={zapas} pominPowod={przekroczony?.id ?? null} />
       </Collapsible.Panel>
     </Collapsible.Root>
   );
@@ -106,7 +106,7 @@ function Zastrzezenie({ uwagi }: { uwagi: readonly Uwaga[] }) {
 const NAMYSL_MS = 90;
 
 /** `pominPowod` to warunek, którego powód stoi już pod zdaniem. */
-function Warunki({ analiza, projekt, zgrubnie, pominPowod }: { analiza: Analiza; projekt: Projekt; zgrubnie: boolean; pominPowod: string | null }) {
+function Warunki({ analiza, projekt, zapas, pominPowod }: { analiza: Analiza; projekt: Projekt; zapas: Zapas; pominPowod: string | null }) {
   const zegar = useRef<ReturnType<typeof setTimeout>>(undefined);
   const pokaz = (x: number | null) => {
     clearTimeout(zegar.current);
@@ -116,14 +116,14 @@ function Warunki({ analiza, projekt, zgrubnie, pominPowod }: { analiza: Analiza;
     clearTimeout(zegar.current);
     wskazX(null);
   };
-  const zapas = opisZapasu(zgrubnie ? zapasWRuchu(analiza) : zapasBelki(projekt, analiza), projekt, analiza.sprawdzenia);
+  const oZapasie = opisZapasu(zapas, projekt, analiza.sprawdzenia);
   return (
     <>
-    {zapas ? <p className={css.zapas}>{zapas}</p> : null}
+    {oZapasie ? <p className={css.zapas}>{oZapasie}</p> : null}
     <ul className={css.lista}>
       {warunkiBelki(analiza.sprawdzenia).map((s) => {
         const stan = s.status === 'przekroczone' ? 'zle' : s.status === 'blisko' || jestPytaniem(s) ? 'blisko' : stanWykorzystania(s.wytezenie);
-        const doZrobienia = s.id !== pominPowod && (s.status === 'przekroczone' || zWarunkiem(s) || jestPytaniem(s));
+        const doZrobienia = s.id !== pominPowod && wymagaZdania(s);
         return (
           <li key={s.id}>
             <button
@@ -132,7 +132,7 @@ function Warunki({ analiza, projekt, zgrubnie, pominPowod }: { analiza: Analiza;
               onClick={() => { clearTimeout(zegar.current); pokazObliczenia(s.id); }}
             >
               <span>{s.nazwa}</span>
-              <span className={css.procent}>{wykorzystanie(s.wytezenie)}<span className="tylko-czytnik">, {NAZWA_STANU[stan]}</span></span>
+              <span className={css.procent}>{wykorzystanie(s.wytezenie)}<span className="tylko-czytnik">, {nazwaOceny(s)}</span></span>
               <span className={css.miara}><span style={{ transform: `scaleX(${Math.min(Math.max(s.wytezenie, 0), 1)})` }} /></span>
             </button>
             {doZrobienia ? (
