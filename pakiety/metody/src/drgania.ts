@@ -81,8 +81,11 @@ export function drgania(zadany: Uklad, zadane: readonly Masa[]): WynikDrgan {
   if (!podstawowy.ok) return { ok: false, powod: podstawowy.uwagi[0]!.tresc };
   if (jestKratownica(podstawowy)) return { ok: false, powod: 'Kratownicę z masami w węzłach liczy się tak samo, ale z podatnością prętów na rozciąganie. Tego tu jeszcze nie ma.' };
 
-  // Pełna podatność: przesunięcie w każdym kierunku od siły 1 w każdym innym.
-  const F = jedynki.map((a) => jedynki.map((_, k) => podstawowy.stany[k]!.ruch[6 * a.q.nr + (a.kierunek === 'x' ? 0 : 1)]! * (a.kierunek === 'x' ? 1 : -1)));
+  // Pełna podatność: przesunięcie w każdym kierunku od siły 1 w każdym innym. Z pracy momentów, a nie z ruchu węzłów, bo tam zostaje ślad po prętach
+  // policzonych jako bardzo sztywne, a on jest większy niż ruch masy stojącej tuż przy podporze.
+  const wszystkie = jedynki.map((j) => odPrzypadku(podstawowy, j.id));
+  const prace = wszystkie.map((i) => wszystkie.map((k) => rozpiszPrace(i, k)));
+  const F = prace.map((w, a) => w.map((v, k) => (v.razem + prace[k]![a]!.razem) / 2));
   const naj = Math.max(...F.map((w, i) => w[i]!));
   if (!(naj > 0)) return { ok: false, powod: 'Masa stoi na podporze i nie ma jak się ruszyć. Przesuń ją.' };
   // Współrzędne niezależne: te, których przesunięcie nie wynika z poprzednich. Dwie masy na jednym nierozciągliwym ryglu idą w bok razem.
@@ -99,11 +102,10 @@ export function drgania(zadany: Uklad, zadane: readonly Masa[]): WynikDrgan {
   for (let k = 0; k < jedynki.length; k++) zalezne.push(wybrane.includes(k) ? wybrane.map((a) => Number(a === k)) : F[k]![k]! > 1e-6 * naj ? niezalezny(k).w.map((v) => (Math.abs(v) < 1e-5 ? 0 : v)) : wybrane.map(() => 0));
   const M = wybrane.map((_, a) => wybrane.map((_q, b) => jedynki.reduce((s, j, k) => s + j.q.m * zalezne[k]![a]! * zalezne[k]![b]!, 0)));
   const stopnie = wybrane.map((k): StopienSwobody => { const j = jedynki[k]!; return { masa: j.i, wezel: j.q.wezel, nr: j.q.nr, kierunek: j.kierunek }; });
-  const jednostkowe = stopnie.map((s) => odPrzypadku(podstawowy, stan(s.masa, s.kierunek)));
-  const delta = jednostkowe.map((i) => jednostkowe.map((k) => rozpiszPrace(i, k)));
+  const delta = wybrane.map((a) => wybrane.map((k) => prace[a]![k]!));
   const EI = sztywnoscPorownawcza(zadany);
   const m0 = zadane[0]!.m / 1000;
-  return { ok: true, drgania: { uklad, podstawowy, masy, stopnie, delta, M, m0, EI, postacie: problemWlasny(delta.map((q, a) => q.map((v, b) => (v.razem + delta[b]![a]!.razem) / 2)), M).map(({ omega2, A }) => ({ omega: Math.sqrt(omega2), lambda: (m0 * omega2) / EI, A })) } };
+  return { ok: true, drgania: { uklad, podstawowy, masy, stopnie, delta, M, m0, EI, postacie: problemWlasny(wybrane.map((a) => wybrane.map((k) => F[a]![k]!)), M).map(({ omega2, A }) => ({ omega: Math.sqrt(omega2), lambda: (m0 * omega2) / EI, A })) } };
 }
 
 /** Punkt z zadania na układzie, w którym poprzednie masy podzieliły już pręty. */

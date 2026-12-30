@@ -67,11 +67,37 @@ function rusza(ruchy: readonly boolean[], pret: Osie, wezel: Osie | null, k: num
  */
 const NIEROZCIAGLIWY = 1e7;
 
+type Surowy = Pick<PretModelu, 'dane' | 'od' | 'do' | 'L' | 'osie' | 'cechy'>;
+
+/**
+ * Długość całej belki, z której wycięto pręt. Węzeł wstawiony w środek belki, także tuż przy jej końcu, nie robi z niej krótszego i sztywniejszego
+ * pręta. Bez tego centymetrowy kawałek podnosił sztywność na rozciąganie całej ramy tak bardzo, że na zginanie nie zostawało w liczbach miejsca.
+ */
+function dlugosciBelek(prety: readonly Surowy[]): number[] {
+  const wWezle = new Map<number, number[]>();
+  prety.forEach((p, nr) => { for (const w of [p.od, p.do]) wWezle.set(w, [...(wWezle.get(w) ?? []), nr]); });
+  const belka = prety.map((_, nr) => nr);
+  const znajdz = (nr: number): number => (belka[nr] === nr ? nr : (belka[nr] = znajdz(belka[nr]!)));
+  const sztywno = (p: Surowy, w: number) => polaczenia(p.dane).subarray(p.od === w ? 0 : 6, p.od === w ? 6 : 12).every((s) => s === Infinity);
+  for (const [w, numery] of wWezle) {
+    if (numery.length !== 2) continue;
+    const [a, b] = [prety[numery[0]!]!, prety[numery[1]!]!];
+    const iloczyn = a.osie[0]! * b.osie[0]! + a.osie[1]! * b.osie[1]! + a.osie[2]! * b.osie[2]!;
+    // Za węzłem belka biegnie dalej, a nie wraca.
+    const dalej = (a.do === w) === (b.od === w);
+    if (a.cechy === b.cechy && (dalej ? iloczyn : -iloczyn) > 1 - ZERO && sztywno(a, w) && sztywno(b, w)) belka[znajdz(numery[0]!)] = znajdz(numery[1]!);
+  }
+  const razem = new Float64Array(prety.length);
+  prety.forEach(({ L }, nr) => { razem[znajdz(nr)]! += L; });
+  return prety.map((_, nr) => razem[znajdz(nr)]!);
+}
+
 /** Uzupełnia sztywności, których dokument nie podał, bo w zadaniu nie mają znaczenia. */
-function uzupelnij(prety: { L: number; cechy: CechyPreta }[]): void {
+function uzupelnij(prety: Surowy[]): void {
   const pelne = prety.every(({ cechy: c }) => c.EA !== Infinity && !Number.isNaN(c.I));
   if (pelne) return;
-  const EA = NIEROZCIAGLIWY * prety.reduce((m, { L, cechy: c }) => Math.max(m, Number.isNaN(c.I) ? 0 : (12 * c.E * c.I) / L ** 2), 0)
+  const belki = dlugosciBelek(prety);
+  const EA = NIEROZCIAGLIWY * prety.reduce((m, { cechy: c }, nr) => Math.max(m, Number.isNaN(c.I) ? 0 : (12 * c.E * c.I) / belki[nr]! ** 2), 0)
     || Math.max(1, ...prety.map(({ cechy: c }) => (c.EA === Infinity ? 0 : c.EA)));
   for (const p of prety) {
     const c = p.cechy;

@@ -197,7 +197,7 @@ export function rozwiazUklad({ model, siatka, prety, rozklad, jalowe }: Przygoto
     const W = new Float64Array(przedzialy[prety.length]! * NA_PRZEDZIAL);
     const reszta = wezly.map((v) => -v);
     let najwieksza = wezly.reduce((m, v) => Math.max(m, Math.abs(v)), 0);
-    /** Największa suma, z której powstała siła. Gdy same siły są zerem, to ona mówi, jak duże może być zaokrąglenie. */
+    /** Największa suma, z której powstała siła. Gdy nic nie obciąża układu i same siły są zerem, to ona mówi, jak duże może być zaokrąglenie. */
     let skladniki = 0;
     prety.forEach(({ A, B, pelna, kondensacja: { usuniete } }, nr) => {
       const p = model.prety[nr]!;
@@ -231,7 +231,8 @@ export function rozwiazUklad({ model, siatka, prety, rozklad, jalowe }: Przygoto
         najwieksza = Math.max(najwieksza, Math.abs(f[k]!), Math.abs(f[6 + k]!));
       }
     });
-    najwieksza = Math.max(najwieksza, ZAOKRAGLENIE * skladniki);
+    // Przy prawdziwym obciążeniu miarą są siły. Składniki rosną razem ze sztywnością, więc zasłoniłyby właśnie tę utratę dokładności, o którą pytamy.
+    if (!wezly.some((v) => v !== 0) && !obciazenia.some((o) => o?.skoki || o?.ciagle)) najwieksza = Math.max(najwieksza, ZAOKRAGLENIE * skladniki);
     for (const { wezel, os, sztywnosc } of jalowe) {
       const moment = sztywnosc * (os[0] * ruch[6 * wezel + 3]! + os[1] * ruch[6 * wezel + 4]! + os[2] * ruch[6 * wezel + 5]!);
       if (Math.abs(moment) > 1e-7 * najwieksza) zglos({ co: 'momentWezla', wezel });

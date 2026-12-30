@@ -9,6 +9,9 @@ import { przygotuj, rozwiazUklad, type Nieprzejete } from './statyka/rozwiaz.ts'
 import { zbudujSiatke } from './statyka/siatka.ts';
 import type { WynikUkladu } from './wyniki.ts';
 
+/** Od takiej części największej siły brak równowagi w węźle może już zmienić cyfry, które ktoś czyta. Mniejszy to zwykłe zaokrąglenie. */
+const NIEDOKLADNE = 1e-5;
+
 export function policzUklad(uklad: Uklad): WynikUkladu {
   const model = zbudujModel(uklad);
   const wychodzi = pozaPlaszczyzna(model);
@@ -25,7 +28,7 @@ export function policzUklad(uklad: Uklad): WynikUkladu {
     ok: true, model, stany, obciazenia, przedzialy, niedokladnosc, wyznaczalnosc: wyznaczalnosc(gotowy, 0),
     uwagi: [
       ...obciazenia.pominiete.map((p) => uwagaPominietego(uklad, p)),
-      ...(niedokladnosc > 1e-6 ? [{ poziom: 'ostrzezenie', pole: 'prety', tresc: 'Sztywności w układzie różnią się tak bardzo, że wynik traci dokładność. Sprawdź najsztywniejsze i najsłabsze pręty.' } satisfies Uwaga] : []),
+      ...(niedokladnosc > NIEDOKLADNE ? [{ poziom: 'ostrzezenie', pole: 'prety', tresc: 'Sztywności w układzie różnią się tak bardzo, że wynik traci dokładność. Sprawdź najsztywniejsze i najsłabsze pręty.' } satisfies Uwaga] : []),
     ],
   };
 }
