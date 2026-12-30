@@ -33,6 +33,18 @@ test('przeciążona belka pyta, gdzie pęknie, pokazuje to i mówi, gdzie pękł
   await expect(page.getByRole('slider', { name: 'Miejsce przekroju' })).toBeVisible();
 });
 
+test('kto przeciążył belkę, zanim program zdążył ją zbadać, też dostaje pytanie', async ({ page }) => {
+  // Na wolnym urządzeniu pierwsze badanie trwa dłużej niż wpisanie liczby.
+  let pusc = () => {};
+  const gotowe = new Promise<void>((r) => { pusc = r; });
+  await page.route(/zniszczenie\.worker/, async (r) => { await gotowe; await r.continue(); });
+  await page.goto('/');
+  await przeciaz(page);
+  await expect(odpowiedz(page)).toHaveText('Belka nie wytrzyma');
+  pusc();
+  await expect(odpowiedz(page)).toHaveText('Belka pęknie. Gdzie?');
+});
+
 test('kto pominął pytanie, następnym razem od razu widzi pęknięcie i może wrócić do zgadywania', async ({ page }) => {
   await page.goto('/');
   await expect(odpowiedz(page)).toHaveText(wytrzyma(STARTOWA));

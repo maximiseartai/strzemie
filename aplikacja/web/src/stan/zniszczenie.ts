@@ -122,8 +122,11 @@ function przywrocCala(): void {
 
 // ---------------------------------------------------------------- kiedy
 
-/** Czy belka niosła, zanim ktoś ją ostatnio zmienił. Film jest tylko przy przejściu z „niesie” na „pęka”. */
-let niosla = false;
+/**
+ * Czy belka niosła, zanim ktoś ją ostatnio zmienił. Film jest tylko przy przejściu z „niesie” na „pęka”.
+ * null = nowa belka, której nikt jeszcze nie zbadał. Kto zmienił ją szybciej, niż program zdążył policzyć, też ma zobaczyć pytanie i film.
+ */
+let niosla: boolean | null = null;
 let sesja: number | null = null;
 
 /** Próba zakłada to samo co norma: długą belkę, która zgina się w jednej płaszczyźnie. Tarczy ani belki, która wygina się w bok, nie zbada. */
@@ -135,7 +138,8 @@ export const daSieZbadac = (projekt: Projekt): boolean => {
 /** Użytkownik puścił obciążenie albo zatwierdził liczbę. */
 function ustal(projekt: Projekt): void {
   const nowaBelka = useProjekt.getState().sesja !== sesja;
-  const nioslaPrzedtem = niosla && !nowaBelka;
+  const nioslaPrzedtem = !nowaBelka && niosla !== false;
+  if (nowaBelka) niosla = null;
   sesja = useProjekt.getState().sesja;
   // Pierwsze liczenie zawsze z ruchem, bo przeglądarka tłumaczy wtedy kod i przy pierwszym pęknięciu nie każe na siebie czekać.
   const ruch = nowaBelka ? 'zawsze' : 'gdyPeka';

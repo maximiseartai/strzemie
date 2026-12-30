@@ -34,8 +34,10 @@ interface Props {
 
 /** Tyle samo co otwieranie paneli, `--czas-okno`, s. */
 const PRZEJSCIE = 0.24;
-/** Po bezczynności pierwsza klatka miałaby przyrost liczony w sekundach. */
-const NAJDLUZSZA_KLATKA = 1 / 30;
+/** Pierwsza klatka po bezczynności miałaby przyrost liczony w sekundach, więc dostaje zwykły, s. */
+const PIERWSZA_KLATKA = 1 / 60;
+/** Na wolnym komputerze film gubi klatki, ale trwa tyle samo. Dłuższa przerwa to już schowana karta, s. */
+const NAJDLUZSZA_KLATKA = 0.25;
 
 export function Ruch({ most, zasoby, materialyRozpadu, model, dane, skala, skalaSkretu, pelny, pokaz, rysy, podloga, cala, zbrojenie }: Props) {
   const invalidate = useThree((s) => s.invalidate);
@@ -90,12 +92,14 @@ export function Ruch({ most, zasoby, materialyRozpadu, model, dane, skala, skala
   // Etykiety i trafianie myszą czytają obraz jeszcze przed następną klatką.
   useLayoutEffect(ustaw);
 
+  const plynie = useRef(false);
   useFrame((_, dt) => {
-    const krok = Math.min(dt, NAJDLUZSZA_KLATKA);
+    const krok = Math.min(dt, plynie.current ? NAJDLUZSZA_KLATKA : PIERWSZA_KLATKA);
     if (p.postep < 1) p.postep = Math.min(p.postep + krok / PRZEJSCIE, 1);
     pokaz?.krok(krok);
     ustaw();
-    if (p.postep < 1 || pokaz?.gra) invalidate();
+    plynie.current = p.postep < 1 || pokaz?.gra === true;
+    if (plynie.current) invalidate();
   }, -2);
   return rozpad ? <primitive object={rozpad.grupa} /> : null;
 }
