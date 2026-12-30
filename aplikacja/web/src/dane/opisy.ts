@@ -1,7 +1,7 @@
 /** Słowne opisy danych: nazwy z normy przełożone na zwykły język i jednozdaniowe streszczenia grup. */
 import {
   DOMYSLNE, GATUNKI_STALI, KLASY_BETONU, KLASY_EKSPOZYCJI, ODDZIALYWANIA, PARAMETRY_PL, poleKola, stalGatunku,
-  type GrupaPretow, type IdOddzialywania, type KlasaCementu, type KlasaDodatkowa, type KlasaEkspozycji, type Obciazenie, type Parametry,
+  type BetonZBadan, type GrupaPretow, type IdOddzialywania, type KlasaCementu, type KlasaDodatkowa, type KlasaEkspozycji, type Obciazenie, type Parametry,
   type Podpora, type Projekt,
 } from '@strzemie/silnik';
 import { liczba, zJednostka } from '../format.ts';
@@ -12,6 +12,12 @@ import type { IdGrupy } from '../stan/widok.ts';
 export const SREDNICE = [6, 8, 10, 12, 14, 16, 20, 25, 28, 32, 40] as const;
 
 export const OPCJE_BETONU = KLASY_BETONU.map((k) => ({ wartosc: k, etykieta: k }));
+
+const megapaskale = new Intl.NumberFormat('pl-PL', { maximumFractionDigits: 1 });
+export const wartoscZBadan = (b: BetonZBadan): number => ('srednia' in b ? b.srednia : b.charakterystyczna);
+/** Klasa albo wytrzymałość z odwiertów, która ją zastępuje. */
+export const opisBetonu = ({ beton, betonZBadan }: Projekt['materialy']): string =>
+  (betonZBadan ? `${megapaskale.format(wartoscZBadan(betonZBadan))}\u202fMPa` : beton);
 
 /** Wytrzymałość dawnych gatunków nie wynika z nazwy, więc podajemy ją obok. */
 export const OPCJE_STALI = GATUNKI_STALI.map((g) => {
@@ -116,7 +122,7 @@ export const STRESZCZENIE: Record<IdGrupy, (p: Projekt) => string> = {
   przekroj: ({ przekroj: s }) => (s.ksztalt === 'prostokat'
     ? `${liczba(s.b, 'wymiar')}\u00a0×\u00a0${zJednostka(s.h, 'wymiar')}`
     : s.ksztalt === 'teowy' ? `T\u00a0${liczba(s.bw, 'wymiar')}\u00a0×\u00a0${zJednostka(s.h, 'wymiar')}` : `${nazwaKsztaltu(s)} ${wymiaryZewnetrzne(s)}`),
-  materialy: (p) => `${p.materialy.beton}, ${p.materialy.stalPodluzna}`,
+  materialy: (p) => `${opisBetonu(p.materialy)}, ${p.materialy.stalPodluzna}`,
   zbrojenie: ({ zbrojenie: { prety, strzemiona } }) => {
     const gdzie = prety.some((g) => g.polozenie === 'dol') ? 'dol' : 'gora';
     const glowne = prety.filter((g) => g.polozenie === gdzie);
@@ -127,7 +133,8 @@ export const STRESZCZENIE: Record<IdGrupy, (p: Projekt) => string> = {
     return `${ile} ${gdzie === 'dol' ? 'dołem' : 'górą'}${strzemiona.length === 0 ? ', bez strzemion' : ''}`;
   },
   obciazenia: (p) => {
-    const n = p.obciazenia.length;
+    // Strop to jeden wiersz, choć belka dostaje z niego kilka obciążeń.
+    const n = new Set(p.obciazenia.map((o) => (o.rodzaj === 'liniowe' ? o.zeStropu?.strop.id : undefined) ?? o.id)).size;
     if (n === 0) return p.ciezarWlasny ? 'tylko ciężar własny' : 'brak';
     return String(n);
   },

@@ -1,4 +1,4 @@
-import { memo } from 'react';
+import { memo, type ReactNode } from 'react';
 import { DOMYSLNE, type GrupaPretow, type StrefaStrzemion } from '@strzemie/silnik';
 import { liczba, zJednostka } from '../format.ts';
 import { useProjekt } from '../stan/projekt.ts';
@@ -6,6 +6,8 @@ import { Dymek, Przycisk, Wybor } from '../ui/index.tsx';
 import { LIMITY, MIN_ODCINEK, bez, dodaj, dodajPrety, dodajStrzemiona, edytuj, zmienPrety, zmienRaz, zmienStrzemiona, zmienZbrojenie } from './edycja.ts';
 import { NAZWA_POLOZENIA, SREDNICE, poleGrupy } from './opisy.ts';
 import { Element, Liczba, Pole, PoleWyboru, Wiecej, ZPowrotem, useZaznaczony } from './pola.tsx';
+import { czytajPrety, czytajStrzemiona, ZNAKI } from './zapis-razem.ts';
+import { ZapisRazem } from './ZapisRazem.tsx';
 import css from './dane.module.css';
 
 const POLOZENIA = (['dol', 'gora', 'bok'] as const).map((wartosc) => ({ wartosc, etykieta: NAZWA_POLOZENIA[wartosc] }));
@@ -51,11 +53,17 @@ export default function Zbrojenie() {
   );
 }
 
+/** Połowa wiersza z polem. Dymek ma tylko pierwszy wiersz, bo następne wpisuje się tak samo. */
+function Podpowiedz({ tresc, children }: { tresc: string | null; children: ReactNode }) {
+  const pole = <div className={css.polowa}>{children}</div>;
+  return tresc === null ? pole : <Dymek tresc={tresc}>{pole}</Dymek>;
+}
+
 /** Średnica z handlu. Belka z pliku może mieć inną, więc dopisujemy ją do listy. */
 function Srednica({ nazwa, wartosc, onZmiana }: { nazwa: string; wartosc: number; onZmiana: (v: number) => void }) {
   const lista = SREDNICE.some((d) => d === wartosc) ? SREDNICE : [...SREDNICE, wartosc].sort((a, b) => a - b);
   return (
-    <div className={css.polowa}>
+    <div className={css.polowa} data-tylko-tab="">
       <Wybor nazwa={nazwa} wartosc={String(wartosc)} opcje={lista.map((d) => ({ wartosc: String(d), etykieta: `⌀${liczba(d, 'wymiar')}` }))} onZmiana={(v) => onZmiana(Number(v))} />
     </div>
   );
@@ -73,12 +81,15 @@ const WierszPretow = memo(function WierszPretow({ g, nr, L, zaznaczony }: { g: G
       nazwa={g.warstwa > 1 && g.polozenie !== 'bok' ? `${NAZWA_POLOZENIA[g.polozenie]} ${g.warstwa}` : NAZWA_POLOZENIA[g.polozenie]}
       opis={`${gdzie}: ${g.liczba}⌀${g.srednica}, od ${zJednostka(g.odX, 'polozenie')} do ${zJednostka(g.doX, 'polozenie')}`}
       pola={(
-        <>
-          <div className={css.polowa}>
+        <ZapisRazem
+          nazwa={`${gdzie}, liczba i średnica`} znaki={ZNAKI.prety} czytaj={czytajPrety}
+          zmiana={({ liczba: ile, srednica }) => zmienPrety(g.id, { liczba: g.polozenie === 'bok' ? Math.ceil(ile / 2) * 2 : ile, srednica })}
+        >
+          <Podpowiedz tresc={nr === 0 ? 'Liczba i średnica naraz: 3fi16' : null}>
             <Liczba nazwa={`${gdzie}, liczba prętów`} jednostka="" wartosc={g.liczba} miejsca={0} krok={g.polozenie === 'bok' ? 2 : 1} krokDuzy={g.polozenie === 'bok' ? 2 : 1} min={g.polozenie === 'bok' ? 2 : 1} max={20} onZmiana={(liczbaPretow) => zmien('liczba', { liczba: g.polozenie === 'bok' ? Math.ceil(liczbaPretow / 2) * 2 : liczbaPretow })} />
-          </div>
+          </Podpowiedz>
           <Srednica nazwa={`${gdzie}, średnica w mm`} wartosc={g.srednica} onZmiana={(srednica) => zmienRaz(zmienPrety(g.id, { srednica }))} />
-        </>
+        </ZapisRazem>
       )}
       usunNazwa="Usuń pręty"
     >
@@ -107,12 +118,12 @@ const WierszStrefy = memo(function WierszStrefy({ s, nr, L, zaznaczony }: { s: S
       nazwa={<span className="liczby">{liczba(s.odX, 'polozenie')}–{liczba(s.doX, 'polozenie')}</span>}
       opis={`Strzemiona ${zasieg}: ⌀${s.srednica} co ${s.rozstaw} mm`}
       pola={(
-        <>
+        <ZapisRazem nazwa={`Strzemiona ${zasieg}, średnica i rozstaw`} znaki={ZNAKI.strzemiona} czytaj={czytajStrzemiona} zmiana={(z) => zmienStrzemiona(s.id, z)}>
           <Srednica nazwa={`Strzemiona ${zasieg}, średnica w mm`} wartosc={s.srednica} onZmiana={(srednica) => zmienRaz(zmienStrzemiona(s.id, { srednica }))} />
-          <div className={css.polowa}>
+          <Podpowiedz tresc={nr === 0 ? 'Średnica i rozstaw naraz: 6co200' : null}>
             <Liczba nazwa={`Strzemiona ${zasieg}, rozstaw`} jednostka="mm" bezJednostki wartosc={s.rozstaw} miejsca={0} krok={10} krokDuzy={50} min={30} max={1000} onZmiana={(rozstaw) => zmien('rozstaw', { rozstaw })} />
-          </div>
-        </>
+          </Podpowiedz>
+        </ZapisRazem>
       )}
       usunNazwa="Usuń strefę"
     >

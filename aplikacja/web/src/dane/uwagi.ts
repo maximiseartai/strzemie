@@ -7,7 +7,7 @@ const ELEMENT = /^(belka\.podpory|zbrojenie\.prety|zbrojenie\.strzemiona|obciaze
 const POLA = new Set([
   'belka.dlugosc', 'belka.stezonaZBoku', 'belka.strzalkaOdwrotna', 'belka.przyrostGraniczny',
   ...['b', 'bw', 'h', 'bf', 'hf', 'bg', 'hg', 'bd', 'hd', 'skosG', 'skosD', 'tw', 'tg', 'td', 'wspornik', 'usztywniony'].map((w) => `przekroj.${w}`),
-  'materialy.beton', 'materialy.stalPodluzna', 'materialy.stalStrzemion', 'materialy.kruszywo', 'materialy.ciezar', 'materialy.cement',
+  'materialy.beton', 'materialy.betonZBadan', 'materialy.stalPodluzna', 'materialy.stalStrzemion', 'materialy.kruszywo', 'materialy.ciezar', 'materialy.cement',
   'srodowisko.ekspozycja', 'srodowisko.wilgotnosc', 'srodowisko.wiekObciazenia', 'srodowisko.okresUzytkowania',
   'zbrojenie.otulina', 'zbrojenie.odchylkaOtuliny', 'zbrojenie.polki', 'ciezarWlasny',
 ]);

@@ -1,10 +1,12 @@
 /** Skąd wzięły się liczby: obciążenia, kombinacje, współczynniki, znaki, norma i zakres programu. */
 import { geometriaPrzekroju, PARAMETRY_PL, TABELA_ODDZIALYWAN, type Obciazenie, type Parametry, type Projekt, type Sprawdzenie, type Uwaga } from '@strzemie/silnik';
+import { stropObciazenia } from '../dane/edycja.ts';
 import { wartoscObciazenia, zmienioneParametry } from '../dane/opisy.ts';
 import { liczba, zapis, zJednostka } from '../format.ts';
 import { Tekst } from '../obliczenia/Tekst.tsx';
 import { Wzor } from '../obliczenia/Wzor.tsx';
 import { PARAMETRY, zapiszParametr } from './parametry.tsx';
+import { RachunekStropu } from './Strop.tsx';
 import { Kawalki } from './Strony.tsx';
 import { porcje } from './strony.ts';
 import { danePrzyjete, kombinacje, zakresX } from './tresc.ts';
@@ -32,6 +34,7 @@ function polozenie(o: Obciazenie, L: number): string {
 export function Obciazenia({ projekt }: { projekt: Projekt }) {
   const { obciazenia, ciezarWlasny, parametry: p, belka } = projekt;
   const L = belka.dlugosc;
+  const stropy = [...new Map(obciazenia.flatMap((o) => { const s = stropObciazenia(o); return s ? [[s.id, s] as const] : []; })).values()];
   const wieleCzesci = new Set([0, ...belka.podpory.map((s) => s.x), L]).size > 2;
   const wiersze = [
     ...(ciezarWlasny ? [{
@@ -63,6 +66,7 @@ export function Obciazenia({ projekt }: { projekt: Projekt }) {
           </tbody>
         </table>
       ))}
+      {stropy.map((s) => <RachunekStropu key={s.id} strop={s} projekt={projekt} />)}
       <div>
         <h3>Kombinacje według PN-EN 1990</h3>
         <table className={css.tabela}>

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { nowyProjekt, type Projekt, type Sprawdzenie } from '@strzemie/silnik';
-import { danePrzyjete, kombinacje, miarodajne, skrotWarunkow, wniosek } from '../src/notka/tresc.ts';
+import { betonZOdwiertow, danePrzyjete, kombinacje, miarodajne, skrotWarunkow, wniosek } from '../src/notka/tresc.ts';
 import { pozaZakresem } from '../src/notka/zakres.ts';
 
 const s = (id: string, nazwa: string, wytezenie: number, reszta: Partial<Sprawdzenie> = {}): Sprawdzenie => ({
@@ -51,6 +51,11 @@ describe('skrót warunków', () => {
 });
 
 describe('dane przyjęte i zakres obliczeń', () => {
+  it('beton z odwiertów podaje to, co zmierzono, i to, co z tego wchodzi do obliczeń', () => {
+    // f_ck = f_cm − 8, tablica 3.1.
+    expect(betonZOdwiertow({ srednia: 22 })).toBe('beton z odwiertów, średnio f_cm = 22,0\u202fMPa, do obliczeń f_ck = 14,0\u202fMPa');
+    expect(betonZOdwiertow({ charakterystyczna: 14 })).toBe('beton z odwiertów, f_ck = 14,0\u202fMPa');
+  });
   it('odróżnia to, co podał projekt, od tego, co przyjął program', () => {
     const p = nowyProjekt();
     const skad = (q: Projekt, nazwa: string) => danePrzyjete(q).find((d) => d.nazwa === nazwa);

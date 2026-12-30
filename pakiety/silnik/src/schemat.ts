@@ -10,6 +10,7 @@
  */
 import { z } from 'zod';
 import { zPozar } from './pozar/ustawienia.ts';
+import { zZeStropu } from './strop/schemat.ts';
 
 const id = z.string().min(1).max(40);
 const dodatnia = z.number().positive();
@@ -197,6 +198,8 @@ export const zObciazenie = z.discriminatedUnion('rodzaj', [
     q2: z.number(),
     mimosrod: z.number(),
     poziom,
+    /** Skąd wzięła się wartość zebrana ze stropu. Silnik jej nie czyta, liczy z q1 i q2. Brak = wpisana wprost. */
+    zeStropu: zZeStropu.optional(),
   }),
   z.object({
     ...obcBaza,

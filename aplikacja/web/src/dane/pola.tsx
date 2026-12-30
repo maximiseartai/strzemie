@@ -8,10 +8,11 @@ import type { Uwaga } from '@strzemie/silnik';
 import { Tekst } from '../obliczenia/Tekst.tsx';
 import { useAnaliza } from '../stan/analiza.ts';
 import { zakonczGest } from '../stan/projekt.ts';
-import { useWidok, zaznacz, type IdGrupy, type Zaznaczenie } from '../stan/widok.ts';
-import { POLE, PoleLiczbowe, Przycisk, Wybor } from '../ui/index.tsx';
+import { useWidok, zaznacz, type GrupaDanych, type Zaznaczenie } from '../stan/widok.ts';
+import { Dymek, POLE, PoleLiczbowe, Przycisk, Wybor } from '../ui/index.tsx';
 import { useCel } from './cel.ts';
 import { usun, zmienRaz } from './edycja.ts';
+import { KLAWISZ_GRUPY } from './klawiatura.ts';
 import { grupaPola, rozdzielUwagi } from './uwagi.ts';
 import css from './dane.module.css';
 
@@ -33,13 +34,13 @@ export function Uwagi({ miejsce, tylko }: { miejsce: string; tylko?: 'pilne' | '
   return uwagi?.length ? <ul className={css.uwagi}>{uwagi.map((u) => <TrescUwagi key={u.pole + u.tresc} u={u} />)}</ul> : null;
 }
 
-function TrescUwagi({ u: { poziom, tresc } }: { u: Pick<Uwaga, 'poziom' | 'tresc'> }) {
+export function TrescUwagi({ u: { poziom, tresc } }: { u: Pick<Uwaga, 'poziom' | 'tresc'> }) {
   const Ikona = IKONA_UWAGI[poziom];
   return <li data-poziom={poziom}><Ikona size={14} aria-hidden /><span><Tekst>{tresc}</Tekst></span></li>;
 }
 
 interface PropsGrupy {
-  id: IdGrupy;
+  id: GrupaDanych;
   nazwa: string;
   streszczenie: string;
   otwarta: boolean;
@@ -52,17 +53,19 @@ export function Grupa({ id, nazwa, streszczenie, otwarta, onZmiana, children }: 
   const ukryte = otwarta ? 0 : [...uwagi.values()].flat()
     .filter((u) => u.poziom !== 'informacja' && grupaPola(u.pole) === id).length;
   return (
-    <Collapsible.Root render={<section />} open={otwarta} onOpenChange={onZmiana}>
+    <Collapsible.Root render={<section data-grupa={id} />} open={otwarta} onOpenChange={onZmiana}>
       <h2 className={css.naglowekGrupy}>
-        <Collapsible.Trigger className={css.przelacznikGrupy}>
-          <span className={css.nazwaGrupy}>{nazwa}</span>
-          {ukryte > 0 ? <TriangleAlert size={14} aria-label={`uwagi: ${ukryte}`} className={css.znakUwagi} /> : null}
-          <span className={css.streszczenie}>{streszczenie}</span>
-          <ChevronDown size={16} aria-hidden className={css.strzalka} />
-        </Collapsible.Trigger>
+        <Dymek tresc={`Klawisz ${KLAWISZ_GRUPY[id]}`}>
+          <Collapsible.Trigger className={css.przelacznikGrupy} aria-keyshortcuts={KLAWISZ_GRUPY[id]}>
+            <span className={css.nazwaGrupy}>{nazwa}</span>
+            {ukryte > 0 ? <TriangleAlert size={14} aria-label={`uwagi: ${ukryte}`} className={css.znakUwagi} /> : null}
+            <span className={css.streszczenie}>{streszczenie}</span>
+            <ChevronDown size={16} aria-hidden className={css.strzalka} />
+          </Collapsible.Trigger>
+        </Dymek>
       </h2>
       <Collapsible.Panel className={css.panelGrupy}>
-        <div className={css.trescGrupy}>
+        <div className={css.trescGrupy} data-tresc="">
           <Uwagi miejsce={`grupa:${id}`} {...(id === 'przekroj' ? { tylko: 'pilne' } : {})} />
           {children}
         </div>
@@ -98,15 +101,21 @@ interface PropsElementu {
   pola: ReactNode;
   /** null = elementu nie można usunąć. */
   usunNazwa: string | null;
+  /** Uwagi, które nie pochodzą z silnika. Widać je także przy zwiniętym elemencie. */
+  dopiski?: ReactNode;
   children: ReactNode;
 }
 
 /** Jedna linia na element. Zaznaczenie i rozwinięcie to ten sam stan, wspólny ze schematem. */
-export function Element({ zaznaczenie, zaznaczony, miejsce, nazwa, opis, pola, usunNazwa, children }: PropsElementu) {
+export function Element({ zaznaczenie, zaznaczony, miejsce, nazwa, opis, pola, usunNazwa, dopiski, children }: PropsElementu) {
   const ref = useRef<HTMLLIElement>(null);
   useEffect(() => {
     if (zaznaczony) ref.current!.scrollIntoView({ block: 'nearest' });
   }, [zaznaczony]);
+  const usunElement = () => {
+    zmienRaz((p) => usun(p, zaznaczenie));
+    zaznacz(null);
+  };
   return (
     <li ref={ref} className={css.element} data-zaznaczony={zaznaczony || undefined}>
       <div className={css.wiersz}>
@@ -117,25 +126,25 @@ export function Element({ zaznaczenie, zaznaczony, miejsce, nazwa, opis, pola, u
           aria-label={opis}
           title={opis}
           onClick={() => zaznacz(zaznaczony ? null : zaznaczenie)}
+          onKeyDown={(e) => {
+            if (usunNazwa === null || (e.key !== 'Delete' && e.key !== 'Backspace')) return;
+            e.stopPropagation();
+            const sasiad = ref.current!.nextElementSibling ?? ref.current!.previousElementSibling;
+            usunElement();
+            sasiad?.querySelector('button')?.focus();
+          }}
         >
           <span className={css.napis}>{nazwa}</span>
         </button>
         {pola}
       </div>
       <Uwagi miejsce={miejsce} />
+      {dopiski}
       {zaznaczony ? (
         <div className={css.szczegoly}>
           {children}
           {usunNazwa === null ? null : (
-            <Przycisk
-              aria-label={usunNazwa}
-              onClick={() => {
-                zmienRaz((p) => usun(p, zaznaczenie));
-                zaznacz(null);
-              }}
-            >
-              Usuń
-            </Przycisk>
+            <Przycisk aria-label={usunNazwa} onClick={usunElement}>Usuń</Przycisk>
           )}
         </div>
       ) : null}
@@ -234,7 +243,7 @@ interface PropsPolaWyboru<T extends string> {
 export function PoleWyboru<T extends string>({ nazwa, uwagi, ...reszta }: PropsPolaWyboru<T>) {
   const ref = usePoleCelu<HTMLDivElement>(uwagi);
   return (
-    <div ref={ref}>
+    <div ref={ref} data-litery={reszta.opcje.map((o) => o.etykieta).join('').toUpperCase()}>
       <div className={css.poleWyboru}>
         <span className={css.etykieta}>{nazwa}</span>
         <Wybor nazwa={nazwa} {...reszta} />

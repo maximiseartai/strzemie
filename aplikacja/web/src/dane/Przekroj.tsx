@@ -7,10 +7,12 @@ import {
 import WyborKsztaltu from '../przekroj/WyborKsztaltu.tsx';
 import WymiaryPrzekroju from '../przekroj/WymiaryPrzekroju.tsx';
 import { useProjekt, zakonczGest } from '../stan/projekt.ts';
-import { Przycisk, Segmenty } from '../ui/index.tsx';
+import { Dymek, Przycisk, Segmenty } from '../ui/index.tsx';
 import { edytuj, zmienRaz } from './edycja.ts';
 import { SREDNICE } from './opisy.ts';
 import { Pole, PoleWyboru, Uwagi, Wiecej, Zaznacznik } from './pola.tsx';
+import { czytajWymiary, ZNAKI } from './zapis-razem.ts';
+import { ZapisRazem } from './ZapisRazem.tsx';
 import css from './dane.module.css';
 
 const WYMIARY = [{ wartosc: 'beton', etykieta: 'Tyle samo betonu' }, { wartosc: 'typowe', etykieta: 'Typowe wymiary' }] as const;
@@ -52,6 +54,7 @@ export default function Przekroj() {
   const bledy = biezacy === s ? null : bledyWymiarow(biezacy);
   const skad = pochodzenie(s);
   const bezPolek = s.ksztalt === 'prostokat' || s.ksztalt === 'trapezowy';
+  const [glowna, drugi, ...reszta] = POLA[idKsztaltu(s)];
   const informacje = <Uwagi miejsce="grupa:przekroj" tylko="informacja" />;
 
   const wpisz = (klucz: KluczWymiaru, wartosc: number) => edytuj(`przekroj:${klucz}`, (p) => {
@@ -85,7 +88,16 @@ export default function Przekroj() {
         przekroj={s} onKoniec={zakonczGest}
         onZmiana={(klucz, v, krok) => edytuj(`przekroj:${klucz}`, zPrzekroju((p) => zWymiarem(p, klucz, przeciagnietyWymiar(p, klucz, v, krok))))}
       />
-      {POLA[idKsztaltu(s)].map(([klucz, nazwa]) => pole(klucz, nazwa))}
+      {glowna && drugi?.[0] === 'h' ? (
+        <ZapisRazem
+          nazwa="Szerokość i wysokość" znaki={ZNAKI.wymiary} czytaj={(tekst) => czytajWymiary(tekst, { b: granice(s, glowna[0]), h: granice(s, 'h') })}
+          zmiana={({ b, h }) => zPrzekroju((p) => zWymiarem(zWymiarem(p, glowna[0], b), 'h', h))}
+        >
+          {pole(glowna[0], <Dymek tresc="Oba wymiary naraz: 25x45"><span>{glowna[1]}</span></Dymek>)}
+          {pole(...drugi)}
+        </ZapisRazem>
+      ) : null}
+      {(drugi?.[0] === 'h' ? reszta : POLA[idKsztaltu(s)]).map(([klucz, nazwa]) => pole(klucz, nazwa))}
       {s.ksztalt === 'katowy' ? (
         <>
           <Segmenty nazwa="Położenie półki" wartosc={s.polka} opcje={POLKI} onZmiana={(polka) => zmienRaz((p) => zPrzekrojem(p, { ...s, polka }))} />

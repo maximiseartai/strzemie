@@ -5,8 +5,9 @@ import { geometriaPrzekroju, type Obciazenie, type RodzajObciazenia } from '@str
 import { zJednostka } from '../format.ts';
 import { useProjekt, zakonczGest } from '../stan/projekt.ts';
 import { useWidok } from '../stan/widok.ts';
+import { DodajStrop, WierszStropu } from '../strop/index.tsx';
 import { NAKLADKA, Przycisk } from '../ui/index.tsx';
-import { LIMITY, MIN_ODCINEK, NAZWA_RODZAJU, dodaj, dodajObciazenie, edytuj, zmienObciazenie, zmienRaz } from './edycja.ts';
+import { LIMITY, MIN_ODCINEK, NAZWA_RODZAJU, dodaj, dodajObciazenie, edytuj, stropObciazenia, zmienObciazenie, zmienRaz } from './edycja.ts';
 import { IkonaObciazenia } from './ikony.tsx';
 import { OPCJE_POCHODZENIA, wartoscObciazenia } from './opisy.ts';
 import { Element, Liczba, Pole, PoleWyboru, Zaznacznik, useZaznaczony } from './pola.tsx';
@@ -22,8 +23,14 @@ export default function Obciazenia() {
     <>
       <CiezarWlasny />
       <ul className={css.lista} aria-label="Obciążenia">
-        {obciazenia.map((o, i) => <WierszObciazenia key={o.id} o={o} nr={i} L={L} zaznaczony={o.id === zaznaczony} />)}
+        {obciazenia.map((o, i) => {
+          const strop = stropObciazenia(o);
+          if (!strop) return <WierszObciazenia key={o.id} o={o} nr={i} L={L} zaznaczony={o.id === zaznaczony} />;
+          // Strop ma jeden wiersz, w miejscu pierwszego ze swoich obciążeń.
+          return obciazenia.findIndex((v) => stropObciazenia(v)?.id === strop.id) === i ? <WierszStropu key={strop.id} strop={strop} zaznaczone={zaznaczony} /> : null;
+        })}
       </ul>
+      {obciazenia.length < LIMITY.obciazenia - 1 ? <DodajStrop /> : null}
       {obciazenia.length < LIMITY.obciazenia ? <Dodaj /> : (
         <p className={css.dopisek}>To już {LIMITY.obciazenia} obciążeń, więcej nie można dodać.</p>
       )}

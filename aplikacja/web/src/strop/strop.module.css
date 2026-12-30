@@ -1,0 +1,116 @@
+/* Zwinięte warstwy pokazują grubość stropu, a rozwinięte jednostkę kolumny z ciężarem. */
+.warstwy {
+  display: flex;
+  align-items: center;
+  gap: var(--o-1);
+  width: 100%;
+  min-height: var(--cel);
+  padding: 0;
+  border: 0;
+  border-radius: var(--r);
+  background: transparent;
+  text-align: left;
+}
+.nazwa,
+.warstwy svg,
+.rozwiniete {
+  color: var(--tekst-2);
+}
+.warstwy svg {
+  transform: rotate(180deg);
+}
+.zwiniete,
+.rozwiniete {
+  margin-left: auto;
+  padding-right: var(--o-2);
+}
+.zwiniete {
+  font-family: var(--kroj-waski);
+  font-variant-numeric: tabular-nums;
+  text-decoration: underline;
+  text-decoration-color: color-mix(in oklab, var(--tekst) 50%, var(--tlo));
+  text-underline-offset: 0.25em;
+}
+.rozwiniete {
+  font-size: var(--t-1);
+}
+.warstwy:not([data-panel-open]) :is(svg, .rozwiniete),
+.warstwy[data-panel-open] .zwiniete {
+  display: none;
+}
+/* Podkreślona nazwa warstwy znaczy, że da się ją zmienić. */
+.material {
+  flex: 1;
+  min-width: 0;
+  min-height: var(--cel);
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: var(--r);
+  background: transparent;
+  text-align: left;
+  text-decoration: underline;
+  text-decoration-color: color-mix(in oklab, var(--tekst) 50%, var(--tlo));
+  text-overflow: ellipsis;
+  text-underline-offset: 0.25em;
+  white-space: nowrap;
+}
+/* Rozwijana lista ucina to, co wystaje, więc zostawia miejsce na ramkę fokusu. */
+.panelWarstw {
+  margin: 0 calc(-1 * var(--o-1));
+  padding: 0 var(--o-1);
+}
+/* Ciężary warstw stoją w kolumnie, także ten, który się wpisuje. */
+.ciezar,
+.ciezarWpisany {
+  width: calc((var(--pole) - var(--o-2)) / 2);
+}
+.ciezarWpisany {
+  flex-shrink: 0;
+}
+.ciezarWpisany > * {
+  width: 100%;
+}
+.menu {
+  max-height: min(24rem, var(--available-height));
+}
+
+/* Rachunek czyta się od lewej: co, z czego, ile. */
+.rachunek {
+  margin: var(--o-2) 0 0;
+  border-top: 1px solid color-mix(in oklab, var(--tekst) 15%, var(--tlo));
+  padding-top: var(--o-2);
+}
+.rachunek > div {
+  display: grid;
+  grid-template-columns: 4.5rem minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--o-1);
+  min-height: var(--cel);
+}
+.rachunek dt,
+.rachunek dd {
+  margin: 0;
+}
+.rachunek dt,
+.rachunek dd:nth-of-type(1) {
+  color: var(--tekst-2);
+}
+.rachunek dd {
+  font-family: var(--kroj-waski);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.rachunek dd:nth-of-type(1) {
+  font-size: var(--t-1);
+}
+.rachunek dd:last-child {
+  font-weight: 600;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .material:hover,
+  .warstwy:hover .zwiniete {
+    text-decoration-color: currentColor;
+  }
+}

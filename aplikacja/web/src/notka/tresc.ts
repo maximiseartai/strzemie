@@ -1,5 +1,5 @@
 /** Zdania i zestawienia notki. Zależą tylko od projektu i jego analizy. */
-import { DOMYSLNE, TABELA_ODDZIALYWAN, type Analiza, type Projekt, type Sprawdzenie } from '@strzemie/silnik';
+import { betonZBadan, DOMYSLNE, TABELA_ODDZIALYWAN, type Analiza, type BetonZBadan, type Projekt, type Sprawdzenie } from '@strzemie/silnik';
 import { dlugoscZaLicem } from '../dane/opisy.ts';
 import { liczba, wykorzystanie, zapis, zJednostka } from '../format.ts';
 import type { Zapas } from '../obliczenia/zapas.ts';
@@ -53,6 +53,13 @@ export function skrotWarunkow(sprawdzenia: readonly Sprawdzenie[]): Skrot {
     konstrukcja: { spelnione: konstrukcyjne.filter((s) => s.status !== 'przekroczone').length, wszystkie: konstrukcyjne.length },
     niepelny: wiersze.length < sprawdzenia.length,
   };
+}
+
+/** Notka mówi, co zmierzono i co z tego wynika do obliczeń, bo klasy taki beton nie ma. */
+export function betonZOdwiertow(b: BetonZBadan): string {
+  const MPa = (v: number) => zJednostka(v, 'sigmaBetonu');
+  const fck = `f_ck = ${MPa(betonZBadan(b).fck)}`;
+  return `beton z odwiertów, ${'srednia' in b ? `średnio f_cm = ${MPa(b.srednia)}, do obliczeń ${fck}` : fck}`;
 }
 
 export interface DanaPrzyjeta {

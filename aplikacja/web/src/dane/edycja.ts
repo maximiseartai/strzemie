@@ -1,8 +1,8 @@
 /** Zmiany belki wykonywane z panelu danych. Każda zwraca projekt zgodny ze schematem, więc zapis nigdy go nie odrzuci. */
 import {
-  zaokraglijX, type GrupaPretow, type Obciazenie, type Podpora, type Projekt, type RodzajObciazenia, type StrefaStrzemion,
+  zaokraglijX, type GrupaPretow, type Obciazenie, type Podpora, type Projekt, type RodzajObciazenia, type StrefaStrzemion, type Strop,
 } from '@strzemie/silnik';
-import { useProjekt, zakonczGest, zmienProjekt } from '../stan/projekt.ts';
+import { cofnij, useProjekt, zakonczGest, zmienProjekt } from '../stan/projekt.ts';
 import { zaznacz, type Zaznaczenie } from '../stan/widok.ts';
 
 export const LIMITY = { dlugosc: 60, podpory: 8, prety: 24, strzemiona: 12, obciazenia: 40 } as const;
@@ -21,6 +21,13 @@ export function edytuj(klucz: string, zmiana: (p: Projekt) => Projekt): void {
   if (!trwa) baza = { klucz, projekt: useProjekt.getState().projekt };
   const { projekt } = baza!;
   zmienProjekt(() => zmiana(projekt), klucz);
+}
+
+/** Wycofuje rozpoczęte wpisywanie, jakby go nie było. Nie da się go ponowić. */
+export function odwolajGest(): void {
+  zakonczGest();
+  cofnij();
+  useProjekt.setState({ przyszlosc: [] });
 }
 
 /** Zmiana jednym kliknięciem, od razu osobny krok cofania. */
@@ -108,8 +115,11 @@ export const zmienObciazenie = <T extends Obciazenie>(o: T, z: Partial<Omit<T, '
   ...p, obciazenia: podmien(p.obciazenia, o.id, (e) => ({ ...e, ...z })),
 });
 
+/** Strop, z którego zebrano to obciążenie. */
+export const stropObciazenia = (o: Obciazenie | undefined): Strop | null => (o?.rodzaj === 'liniowe' ? o.zeStropu?.strop ?? null : null);
+
 /** Najmniejszy wolny numer, na przykład `sila-3`. */
-function wolnyId(zajete: readonly { id: string }[], przedrostek: string): { id: string; nr: number } {
+export function wolnyId(zajete: readonly { id: string }[], przedrostek: string): { id: string; nr: number } {
   const uzyte = new Set(zajete.map((e) => e.id));
   let nr = 1;
   while (uzyte.has(`${przedrostek}-${nr}`)) nr++;
@@ -214,7 +224,11 @@ export function usun(p: Projekt, z: Zaznaczenie): Projekt {
   const pozostale = <T extends { id: string }>(lista: T[]): T[] => lista.filter((e) => e.id !== z.id);
   const zmieniony = ((): Projekt => {
     switch (z.rodzaj) {
-      case 'obciazenie': return { ...p, obciazenia: pozostale(p.obciazenia) };
+      case 'obciazenie': {
+        // Strop to jedna rzecz, choć belka dostaje z niego kilka obciążeń. Bez części z nich rachunek byłby fałszywy.
+        const strop = stropObciazenia(p.obciazenia.find((o) => o.id === z.id));
+        return { ...p, obciazenia: strop ? p.obciazenia.filter((o) => stropObciazenia(o)?.id !== strop.id) : pozostale(p.obciazenia) };
+      }
       case 'prety': return { ...p, zbrojenie: { ...p.zbrojenie, prety: pozostale(p.zbrojenie.prety) } };
       case 'strzemiona': return { ...p, zbrojenie: { ...p.zbrojenie, strzemiona: pozostale(p.zbrojenie.strzemiona) } };
       case 'podpora': return p.belka.podpory.length > 1 ? { ...p, belka: { ...p.belka, podpory: zLiterami(pozostale(p.belka.podpory)) } } : p;

@@ -1,9 +1,14 @@
-import { DOMYSLNE, stalGatunku, type KlasaDodatkowa, type Projekt } from '@strzemie/silnik';
+import { betonKlasy, betonZBadan, DOMYSLNE, stalGatunku, type BetonZBadan, type KlasaBetonu, type KlasaDodatkowa, type Projekt } from '@strzemie/silnik';
 import { useProjekt } from '../stan/projekt.ts';
-import { edytuj, zmienRaz } from './edycja.ts';
-import { OPCJE_BETONU, OPCJE_CEMENTU, OPCJE_EKSPOZYCJI, OPCJE_STALI, opcjeDodatkowe, RODZAJE_DODATKOWE } from './opisy.ts';
+import { Segmenty } from '../ui/index.tsx';
+import { bez, edytuj, zmienRaz } from './edycja.ts';
+import { OPCJE_BETONU, OPCJE_CEMENTU, OPCJE_EKSPOZYCJI, OPCJE_STALI, opcjeDodatkowe, RODZAJE_DODATKOWE, wartoscZBadan } from './opisy.ts';
 import { Pole, PoleWyboru, Wiecej } from './pola.tsx';
 import css from './dane.module.css';
+
+const Z_BADAN = 'zBadan';
+const SKAD = [{ wartosc: 'klasa', etykieta: 'Z klasy' }, { wartosc: Z_BADAN, etykieta: 'Z odwiertów' }] as const;
+const KTORA = [{ wartosc: 'srednia', etykieta: 'Średnia' }, { wartosc: 'charakterystyczna', etykieta: 'Charakterystyczna' }] as const;
 
 const OKRESY = [{ wartosc: '50', etykieta: '50 lat' }, { wartosc: '100', etykieta: '100 lat' }] as const;
 
@@ -18,12 +23,17 @@ export default function Materialy() {
   const sr = useProjekt((s) => s.projekt.srodowisko);
   return (
     <>
-      <PoleWyboru nazwa="Beton" wartosc={m.beton} opcje={OPCJE_BETONU} uwagi="materialy.beton" onZmiana={(beton) => zmienRaz(zMaterialami({ beton }))} />
+      <PoleWyboru<KlasaBetonu | typeof Z_BADAN>
+        nazwa="Beton" wartosc={m.betonZBadan ? Z_BADAN : m.beton} uwagi="materialy.beton"
+        opcje={m.betonZBadan ? [{ wartosc: Z_BADAN, etykieta: 'Z odwiertów' }, ...OPCJE_BETONU] : OPCJE_BETONU}
+        onZmiana={(v) => { if (v !== Z_BADAN) zmienRaz((p) => ({ ...p, materialy: { ...bez(p.materialy, 'betonZBadan'), beton: v } })); }}
+      />
       <PoleWyboru nazwa="Stal prętów" wartosc={m.stalPodluzna} opcje={OPCJE_STALI} uwagi="materialy.stalPodluzna" onZmiana={(stalPodluzna) => zmienRaz(zMaterialami({ stalPodluzna }))} />
       <PoleWyboru nazwa="Stal strzemion" wartosc={m.stalStrzemion} opcje={OPCJE_STALI} uwagi="materialy.stalStrzemion" onZmiana={(stalStrzemion) => zmienRaz(zMaterialami({ stalStrzemion }))} />
       {stalGatunku(m.stalPodluzna).dawna || stalGatunku(m.stalStrzemion).dawna
         ? <p className={css.dopisek}>Dawny gatunek, tylko do oceny istniejących belek.</p> : null}
-      <Wiecej pola={['srodowisko.ekspozycja', 'srodowisko.okresUzytkowania', 'srodowisko.wilgotnosc', 'srodowisko.wiekObciazenia', 'materialy.cement', 'materialy.kruszywo', 'materialy.ciezar']}>
+      <Wiecej pola={['materialy.betonZBadan', 'srodowisko.ekspozycja', 'srodowisko.okresUzytkowania', 'srodowisko.wilgotnosc', 'srodowisko.wiekObciazenia', 'materialy.cement', 'materialy.kruszywo', 'materialy.ciezar']}>
+        <BetonZOdwiertow m={m} />
         <PoleWyboru nazwa="Ekspozycja" wartosc={sr.ekspozycja} opcje={OPCJE_EKSPOZYCJI} uwagi="srodowisko.ekspozycja" onZmiana={(ekspozycja) => zmienRaz(zeSrodowiskiem({ ekspozycja }))} />
         {RODZAJE_DODATKOWE.map(({ przedrostek, nazwa }) => {
           const klasy = sr.ekspozycjaDodatkowa ?? [];
@@ -45,6 +55,32 @@ export default function Materialy() {
         <Pole nazwa="Kruszywo do" jednostka="mm" wartosc={m.kruszywo} miejsca={0} krok={1} min={4} max={63} uwagi="materialy.kruszywo" onZmiana={(kruszywo) => edytuj('kruszywo', zMaterialami({ kruszywo }))} />
         <Pole nazwa="Ciężar żelbetu" jednostka="kN/m³" wartosc={m.ciezar} miejsca={1} krok={0.5} min={1} max={40} uwagi="materialy.ciezar" onZmiana={(ciezar) => edytuj('ciezar', zMaterialami({ ciezar }))} />
       </Wiecej>
+    </>
+  );
+}
+
+/** Wytrzymałość z próbek wyciętych z istniejącej belki. Zastępuje klasę. */
+function BetonZOdwiertow({ m }: { m: Materialy }) {
+  const b = m.betonZBadan;
+  const zapisz = (nowy: BetonZBadan) => zMaterialami({ betonZBadan: nowy });
+  // Obie liczby opisują ten sam beton, więc zmiana rodzaju przelicza wartość i nośność belki zostaje ta sama.
+  const jako = (rodzaj: (typeof KTORA)[number]['wartosc'], { fcm, fck }: { fcm: number; fck: number }): BetonZBadan =>
+    (rodzaj === 'srednia' ? { srednia: fcm } : { charakterystyczna: fck });
+  return (
+    <>
+      <PoleWyboru
+        nazwa="Wytrzymałość betonu" wartosc={b ? Z_BADAN : 'klasa'} opcje={SKAD} uwagi="materialy.betonZBadan"
+        onZmiana={(v) => zmienRaz(v === Z_BADAN ? zapisz(jako('srednia', betonKlasy(m.beton))) : (p) => ({ ...p, materialy: bez(p.materialy, 'betonZBadan') }))}
+      />
+      {b ? (
+        <>
+          <Pole
+            nazwa="Wynik badań" jednostka="MPa" wartosc={wartoscZBadan(b)} miejsca={1} krok={1} min={2} max={120}
+            onZmiana={(v) => edytuj('betonZBadan', zapisz('srednia' in b ? { srednia: v } : { charakterystyczna: v }))}
+          />
+          <Segmenty nazwa="Która to wytrzymałość" wartosc={'srednia' in b ? 'srednia' : 'charakterystyczna'} opcje={KTORA} onZmiana={(rodzaj) => zmienRaz(zapisz(jako(rodzaj, betonZBadan(b))))} />
+        </>
+      ) : null}
     </>
   );
 }

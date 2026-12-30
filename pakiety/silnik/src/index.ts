@@ -26,3 +26,4 @@ export type { Element } from './dobor/elementy.ts';
 export { miejscaStrzemion, wykazStali, type Pozycja, type Wykaz } from './wykaz/pozycje.ts';
 export { punktyKsztaltu, type Ksztalt } from './wykaz/ksztalt.ts';
 export { rysunekDxf } from './wykaz/rysunek.ts';
+export * from './strop/index.ts';

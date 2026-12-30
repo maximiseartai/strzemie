@@ -179,6 +179,35 @@
   text-align: right;
 }
 
+/* Kilka wartości wpisanych jednym ciągiem. Tekst staje na polu, od którego się zaczął, a jego pola nie zmieniają miejsca. */
+.zapisRazem {
+  display: contents;
+}
+.trescGrupy,
+.wiersz {
+  position: relative;
+}
+.wiersz:has(.uwagi) {
+  flex-wrap: wrap;
+}
+.wiersz .uwagi {
+  flex-basis: 100%;
+}
+.tekst.zapis {
+  position: absolute;
+  z-index: 1;
+  right: 0;
+  width: var(--pole);
+  font-variant-ligatures: none;
+  text-align: right;
+}
+.tekst.zapis[aria-invalid] {
+  box-shadow: inset 0 0 0 2px var(--zle);
+}
+.trescGrupy > .zapisRazem > .zapis {
+  right: var(--brzeg);
+}
+
 /* Pola z podpisem */
 .poleWyboru {
   display: grid;
@@ -204,6 +233,10 @@
   background: var(--tlo);
   box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--tekst) 50%, var(--tlo));
   font-family: var(--kroj);
+}
+/* Fokus pokazuje ramka pola. */
+.tekst:focus-visible {
+  outline: 0;
 }
 .tekst:focus {
   box-shadow: inset 0 0 0 2px var(--tekst);

@@ -151,6 +151,7 @@ Zakres obliczeń, czyli czego program nie sprawdza, stoi tylko w drukowanej notc
 | `powloka/` | nagłówek, układ, odpowiedź z listą warunków, panel dla specjalisty, spis widoków |
 | `api/` | zapis, projekty, konflikt wersji, powiadomienia |
 | `dane/` | lista danych belki i założenia normowe |
+| `strop/` | obciążenie zebrane z warstw stropu, w grupie Obciążenia i w notce |
 | `schemat/`, `wykresy/` | schemat z przeciąganiem i wykresy na wspólnej osi |
 | `scena/` | bryła 3D |
 | `przekroj/`, `obliczenia/` | przekrój z naprężeniami, ślad obliczeń |
@@ -165,3 +166,4 @@ Każdy moduł wystawia jeden komponent z `index.tsx` i ma własny plik `*.module
 - Teksty krótkie, zwykłym językiem, zdaniami. Bez wersalików jako stylu, bez ozdobników. Przycisk mówi, co zrobi.
 - Dane się nie animują. Listy rosną spod klikniętego wiersza, menu z przycisku, panel wysuwa się z brzegu, 180 do 240 ms, i każdy ruch da się zawrócić w połowie, według tokenów i skilla emil-design-eng, zawsze z wariantem `prefers-reduced-motion` i `:hover` tylko dla myszy.
 - Każda rzecz dostępna myszą jest dostępna z klawiatury. Fokus jest widoczny.
+- Litera B, P, M, Z albo O otwiera grupę danych, Enter prowadzi do następnego pola, Delete na nazwie usuwa wiersz. W jednym polu wolno wpisać „25x45”, „3fi16” i „6co200”. O skrótach mówią dymki, nie tekst na ekranie.
