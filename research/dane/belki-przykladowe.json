@@ -1184,7 +1184,7 @@
    "id": "B6",
    "nazwa": "Belka pod suwnicę 10 t",
    "opis": "Wolnopodparta belka podsuwnicowa 6,0 m, suwnica pomostowa o udźwigu 100 kN, dwa koła na belce w rozstawie 3,0 m.",
-   "pokazuje": "Obciążenie ruchome, obwiednia od przesuwu dwóch sił, współczynniki dynamiczne i gamma_Q=1,35 dla suwnicy.",
+   "pokazuje": "Suwnica jeździ po belce, więc w każdym miejscu liczy się jej najgorsze ustawienie. Hamujący wózek pcha szynę w bok, a szyna leży nad belką, więc siła belkę zgina i skręca.",
    "dlugosc_mm": 6000,
    "przekroj": {
     "typ": "teowy",
@@ -1245,6 +1245,14 @@
       "x1_mm": 0,
       "x2_mm": 6000,
       "warstwa": 1
+     }
+    ],
+    "boczne": [
+     {
+      "n": 2,
+      "fi_mm": 12,
+      "x1_mm": 0,
+      "x2_mm": 6000
      }
     ],
     "strzemiona": [
@@ -1321,7 +1329,7 @@
     },
     {
      "id": "Q1",
-     "nazwa": "suwnica, naciski pionowe z dynamiką",
+     "nazwa": "suwnica, naciski kół z dynamiką",
      "charakter": "zmienne",
      "obciazenia": [],
      "kategoria": "suwnica",
@@ -1335,13 +1343,16 @@
       "P_kN": 74.3,
       "rozstaw_mm": 3000,
       "P_statyczne_kN": 66.3,
-      "mimosrod_kola_mm": 15
+      "mimosrod_kola_mm": 15,
+      "H_kN": 3,
+      "ramie_H_mm": 85
      }
     }
    ],
    "uwagi": [
     "Dane suwnicy są założeniem, nie kartą producenta. W projekcie wpisać naciski kół z karty.",
-    "Pominięto siły poziome kół i zmęczenie. Aplikacja powinna to napisać na ekranie.",
+    "Siła pozioma koła to hamowanie wózka: 10% ciężaru wózka z ładunkiem, (100 + 10) kN, na dwa dźwigary i dwa koła, w górę do 3 kN. Działa na główce szyny 85 mm nad belką. Skręca belkę, więc są pręty boczne.",
+    "Pominięto zmęczenie. Aplikacja powinna to napisać na ekranie.",
     "Załącznik krajowy do EC2 (NA.2.4) wymaga stali klasy C przy obciążeniach dynamicznych."
    ],
    "zrodlo": "Propozycja autora badania. Wartości obciążeń z research/dane/obciazenia.json, wymiary według zasad h=L/10-L/18 (Politechnika Gdańska). Naciski kół z równowagi mostu; współczynniki: EN 1991-3 tabl. 2.4, 2.5, A.1, A.2.",
