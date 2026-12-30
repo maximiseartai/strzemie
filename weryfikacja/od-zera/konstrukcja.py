@@ -34,6 +34,29 @@ def skrecanie_najmniejsze(c, s, st, fyd, fywd, V, T, M, MRd, dd, As, Asl):
     return naj, r
 
 
+def wspolpracujaca(podpory, L, x0, gora, bw, bf):
+    """b_eff rozciąganej półki w miejscu x0, 5.3.2.1 i rysunek 5.2. Dokładnie 0,2·l0 to już szerokość współpracująca, więc zostaje."""
+    osie = [0.0, *(q['x'] for q in podpory), L]
+    utw = {q['x'] for q in podpory if q['rodzaj'] == 'utwierdzenie'}
+    prz = [b - a for a, b in zip(osie, osie[1:])]
+    naj = bw
+    for k, (a, b) in enumerate(zip(osie, osie[1:])):
+        if b - a < 1e-9 or not a - 1e-9 <= x0 <= b + 1e-9:
+            continue
+        lewo, prawo = (prz[k - 1] if k > 0 else 0), (prz[k + 1] if k + 1 < len(prz) else 0)
+        if k == 0 or k == len(prz) - 1:                                      # wspornik: 0,15 sąsiedniego przęsła i wysięg, a przy ścianie jak w lustrze
+            wysieg, obok, os = b - a, prawo if k == 0 else lewo, b if k == 0 else a
+            l0 = 2 * wysieg if os in utw or obok == 0 else 0.15 * obok + wysieg
+        else:
+            nad = [2 * 0.15 * (b - a) if e in utw else (0.15 * (b - a) + (s if skr else 0.15 * s) if s > 0 else None)
+                   for e, s, skr in ((a, lewo, k == 1), (b, prawo, k == len(prz) - 2))]
+            nad = [v for v in nad if v is not None]
+            l0 = (min(nad) if nad else b - a) if gora else (b - a) * (1, 0.85, 0.7)[len(nad)]
+        bi = (bf - bw) / 2 / 1000
+        naj = max(naj, bw + 2000 * (bi if bi <= 0.2 * l0 + 1e-9 else min(0.2 * bi + 0.1 * l0, 0.2 * l0)))
+    return naj
+
+
 for plik in sorted(glob.glob('../../.tmp/od-zera/z?.json')):
     we = {b['id']: b for b in json.load(open(plik))}
     for w in json.load(open(plik.replace('.json', '.wy.json'))):
@@ -75,11 +98,13 @@ for plik in sorted(glob.glob('../../.tmp/od-zera/z?.json')):
             if max(M) <= 1e-6:
                 continue
             As, d = d_uzyteczne(q)
-            bt = s.bw if q.pasy[0][2] == s.bw else None
-            if bt is None:                                                   # półka rozciągana: średnia szerokość strefy rozciąganej
-                f = faza1(q, 1)
-                yt = q.h - f.x
-                bt = sum(bb * max(0, min(y1, yt) - y0) for y0, y1, bb in q.pasy) / yt
+            bt = s.bw
+            if q.pasy[0][2] != s.bw:                                         # półka rozciągana: średnia szerokość strefy rozciąganej, z półką b_eff
+                # Pręty są te same na całej belce, więc o minimum decyduje najszersza półka z miejsc, w których ta strona jest rozciągana.
+                b_eff = max(wspolpracujaca(K.podpory, L, v, q is o, s.bw, q.pasy[0][2]) for v, m in zip(x, M) if m > 1e-6)
+                pasy = [(y0, y1, b_eff if bb != s.bw else bb) for y0, y1, bb in q.pasy]
+                yt = sum(bb * (y1 ** 2 - y0 ** 2) / 2 for y0, y1, bb in pasy) / sum(bb * (y1 - y0) for y0, y1, bb in pasy)
+                bt = sum(bb * max(0, min(y1, yt) - y0) for y0, y1, bb in pasy) / yt
             amin = max(0.26 * c.fctm / fyk, 0.0013) * bt * d
             moje.append((As / amin, As, amin))
         mm = min(moje)

@@ -56,6 +56,62 @@ export const NAZWA: Record<Strona, string> = { dol: 'dolne', gora: 'górne' };
 export const wMiejscu = (model: Model, i: number): string => `x = ${pl(model.x[i]!, 2)} m`;
 export const zapas = (wytezenie: number): string => `Zapas ${pl((1 - wytezenie) * 100)}%.`;
 
+// --- Strzemiona, które trzymają pręty ściskane, 9.2.1.2(3) ---
+
+/** Rzadziej niż co tyle średnic strzemię nie trzyma pręta ściskanego. */
+const SREDNIC = 15;
+
+/** Rozstawy, przy których strzemiona zaczynają trzymać kolejne pręty sekcji, mm, od największego. Puste, gdy trzymają już wszystkie. */
+export function rozstawyTrzymajace({ strzemiona: s, prety }: Sekcja): number[] {
+  return s ? [...new Set(prety.filter((p) => s.rozstaw > SREDNIC * p.srednica).map((p) => wDol10(SREDNIC * p.srednica)))].sort((a, b) => b - a) : [];
+}
+
+/** Zagęszczenie strzemion, po którym zginanie mieści się na całej belce. */
+export interface Zageszczenie<T> {
+  /** Największy rozstaw, który wystarcza, mm. */
+  rozstaw: number;
+  /** Czy trzeba zagęścić więcej niż jedną strefę. */
+  kilkaStref: boolean;
+  wynik: T;
+}
+
+/**
+ * Pręty ściskane, których strzemiona nie trzymają, nie liczą się wcale, więc nośność spada skokiem. Zanim program każe powiększyć przekrój, liczy
+ * więc zginanie jeszcze raz ze strzemionami zagęszczonymi tam, gdzie brakuje nośności. null = strzemiona trzymają wszystkie pręty albo to nie wystarcza.
+ */
+export function zageszczenie<T extends { zginanie: Tablica }>(model: Model, wytezenia: Tablica, policz: (gestsza: Model) => T): Zageszczenie<T> | null {
+  const strefy = new Set<number>();
+  const rozstawy = new Set<number>();
+  for (const nr of new Set([...model.sekcjaStacji].filter((_, i) => !(wytezenia[i]! <= 1)))) {
+    const sekcja = model.sekcje[nr]!;
+    for (const rozstaw of rozstawyTrzymajace(sekcja)) {
+      strefy.add(sekcja.strzemiona!.indeksStrefy);
+      rozstawy.add(rozstaw);
+    }
+  }
+  for (const rozstaw of [...rozstawy].sort((a, b) => b - a)) {
+    const wynik = policz(zRozstawem(model, strefy, rozstaw));
+    if (wynik.zginanie.every((u) => u <= 1)) return { rozstaw, kilkaStref: strefy.size > 1, wynik };
+  }
+  return null;
+}
+
+/** Ta sama belka, w której podane strefy mają strzemiona co najwyżej co `rozstaw`. */
+function zRozstawem(model: Model, strefy: ReadonlySet<number>, rozstaw: number): Model {
+  const { projekt } = model;
+  const gesciej = <S extends { rozstaw: number }>(s: S): S => ({ ...s, rozstaw: Math.min(s.rozstaw, rozstaw) });
+  return {
+    ...model,
+    projekt: { ...projekt, zbrojenie: { ...projekt.zbrojenie, strzemiona: projekt.zbrojenie.strzemiona.map((s, nr) => (strefy.has(nr) ? gesciej(s) : s)) } },
+    sekcje: model.sekcje.map((s) => (s.strzemiona && strefy.has(s.strzemiona.indeksStrefy) ? { ...s, strzemiona: gesciej(s.strzemiona) } : s)),
+  };
+}
+
+/** @param coDaje koniec zdania: o ile rośnie nośność albo maleje wykorzystanie */
+export const radaZageszczenia = (wx: string, strona: Strona, jest: number, { rozstaw, kilkaStref }: Zageszczenie<unknown>, coDaje: string): string =>
+  `W ${wx} pręty ${NAZWA[strona]} nie pomagają ściskanemu betonowi, bo strzemiona są rzadsze niż co ${SREDNIC} ich średnic (9.2.1.2(3)). Zagęść strzemiona ${kilkaStref
+    ? `do najwyżej ${pl(rozstaw)} mm wszędzie, gdzie brakuje nośności` : `z ${pl(jest)} do najwyżej ${pl(rozstaw)} mm`}, a ${coDaje}.`;
+
 /**
  * Wzór (6.31) i nośność samego betonu wolno zastosować tylko tam, gdzie jest zbrojenie minimalne. Zwraca, czego do niego brakuje.
  * null = niczego.

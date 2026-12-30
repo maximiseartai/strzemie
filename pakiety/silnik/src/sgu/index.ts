@@ -8,6 +8,7 @@ import { oparta } from '../podpory.ts';
 import { indeksNajwiekszego, nieDotyczy, pl, sprawdzenie, tex, wGore, type Strona } from '../sgn/wspolne.ts';
 import type { Przypadek } from '../statyka/belka.ts';
 import { najgorszyUkladStanu } from '../statyka/kombinacje.ts';
+import { opiszMomentPodporowy } from '../statyka/moment-podporowy.ts';
 import { nazwaCzesci, opisUkladu } from '../statyka/opis-ukladu.ts';
 import type { Krok, PolaStanu, Sprawdzenie, Tablica, Uwaga } from '../wyniki.ts';
 import { sprawdzBoki } from './boki.ts';
@@ -80,23 +81,48 @@ const najwiekszeZ = (tablice: readonly Tablica[]): Tablica => {
 };
 
 /** Stacja, w której wielkość jest największa po obu stronach obwiedni, i pola tej strony. */
-function najgorszaStacja(pola: readonly PolaStanu[], wielkosc: (p: PolaStanu) => Tablica): { i: number; pole: PolaStanu } {
+function najgorszaStacja(u: Uzytkowanie, stan: StanUzytkowy, wielkosc: (p: PolaStanu) => Tablica): { i: number; pole: PolaStanu } {
+  const pola = u.skrajne[stan];
   const tablice = pola.map(wielkosc);
-  const i = indeksNajwiekszego(najwiekszeZ(tablice));
-  return { i, pole: pola[tablice.reduce((a, t, k) => (t[i]! > tablice[a]![i]! ? k : a), 0)]! };
+  const naj = indeksNajwiekszego(najwiekszeZ(tablice));
+  const pole = pola[tablice.reduce((a, t, k) => (t[naj]! > tablice[a]![naj]! ? k : a), 0)]!;
+  const lico = pole.sily.M[naj]! < 0 ? stacjaLica(u, stan, naj) : naj;
+  // Przy innych prętach w licu niż nad osią zostaje miejsce, z którego są pręty.
+  return { i: u.model.sekcjaStacji[lico] === u.model.sekcjaStacji[naj] ? lico : naj, pole };
+}
+
+/** Nad podporą zespoloną cały jej odcinek ma moment z lica, więc miejscem jest lico po tej stronie. Gdzie indziej ta sama stacja. */
+function stacjaLica({ model: { x }, momenty }: Uzytkowanie, stan: StanUzytkowy, i: number): number {
+  const { min, nadPodporami } = momenty[stan];
+  const p = nadPodporami?.podpory.find((q) => x[i]! >= q.od - 1e-9 && x[i]! <= q.do + 1e-9);
+  if (!p || min[i] === nadPodporami!.MminWOsi[i]) return i;
+  const zLewej = i <= x.findIndex((v) => Math.abs(v - p.x) < 1e-9);
+  const lico = x.findIndex((v) => Math.abs(v - (zLewej ? p.od : p.do)) < 1e-9);
+  return min[lico] === min[i] ? lico : i;
 }
 
 /** Moment w miejscu miarodajnym i układ obciążeń, z którego pochodzi. */
-function krokUkladu({ model, przypadki, ukladStacji }: Uzytkowanie, stan: StanUzytkowy, i: number, pole: PolaStanu, slad: Krok[] | undefined): void {
+function krokUkladu(u: Uzytkowanie, stan: StanUzytkowy, i: number, pole: PolaStanu, slad: Krok[] | undefined): void {
   if (!slad) return;
+  const { model, przypadki, momenty, ukladStacji } = u;
+  const { x } = model;
   if (ukladStacji) {
     zapiszUklad(model, przypadki, ukladStacji(stan, pole, i), i, stan, slad);
     return;
   }
   const M = pole.sily.M[i]!;
   const znak = M < 0 ? -1 : 1;
-  const { mnozniki } = najgorszyUkladStanu(model, przypadki, stan, przypadki.map((p) => znak * p.sily.M[i]!));
-  zapiszUklad(model, przypadki, mnozniki, i, stan, slad);
+  const j = znak < 0 ? stacjaLica(u, stan, i) : i;
+  const podporowy = znak < 0 && momenty[stan].nadPodporami?.podpory.find((p) => x[j]! >= p.od - 1e-9 && x[j]! <= p.do + 1e-9 && Math.abs(p.przyjety + M) <= 1e-9 * p.przyjety);
+  if (podporowy) opiszMomentPodporowy(podporowy, slad);
+  const { mnozniki } = najgorszyUkladStanu(model, przypadki, stan, przypadki.map((p) => znak * p.sily.M[j]!));
+  zapiszUklad(model, przypadki, mnozniki, j, stan, slad);
+  if (slad.at(-1)!.wynik >= M + 1e-9 * Math.abs(M)) {
+    slad.push({
+      symbol: 'M', punkt: '5.3.2.2(3)', jednostka: 'kNm', wynik: M, opis: 'Do rys i naprężeń bierze się ten sam moment co do nośności, tylko z tą kombinacją. Tu decyduje 65% pełnego utwierdzenia.',
+      wzor: String.raw`M = -M_{\text{podp}}`, podstawienie: tex(M, 2),
+    });
+  }
 }
 
 function zapiszUklad(model: Model, przypadki: readonly Przypadek[], mnozniki: ArrayLike<number>, i: number, stan: StanUzytkowy, slad: Krok[]): void {
@@ -196,7 +222,7 @@ const sciskanieW = (model: Model, stan: StanUzytkowy): ((p: PolaStanu) => Tablic
 };
 
 function naprezenia(u: Uzytkowanie): Zadanie[] {
-  const { model, skrajne: { charakterystyczna: char, quasiStala: quasi } } = u;
+  const { model } = u;
   const { beton: { fck, Ecm }, stal: { fyk, Es } } = model;
   const { ekspozycja, ekspozycjaDodatkowa = [] } = model.projekt.srodowisko;
   const { k1, k2, k3 } = K_NAPREZEN;
@@ -214,7 +240,7 @@ function naprezenia(u: Uzytkowanie): Zadanie[] {
       if (!/^X[DS]/.test(ekspozycja) && !ekspozycjaDodatkowa.some((k) => k.startsWith('XF'))) {
         return nieDotyczy({ ...dane, opis: `Warunek chroni przed rysami wzdłuż prętów w klasach XD, XF i XS. Klasa ${ekspozycja} go nie wymaga.` });
       }
-      const { i, pole } = najgorszaStacja(char, sciskanieW(model, 'charakterystyczna'));
+      const { i, pole } = najgorszaStacja(u, 'charakterystyczna', sciskanieW(model, 'charakterystyczna'));
       return sprawdzenie({
         ...dane, x: model.x[i]!, wartosc: wStacji(pole, 'charakterystyczna', i, Es / Ecm, slad).sigmaC, granica: k1 * fck,
         opis: {
@@ -227,7 +253,7 @@ function naprezenia(u: Uzytkowanie): Zadanie[] {
   const betonQuasi: Zadanie = {
     id: 'sgu-beton-quasi-stala',
     wykonaj(slad) {
-      const { i, pole } = najgorszaStacja(quasi, sciskanieW(model, 'quasiStala'));
+      const { i, pole } = najgorszaStacja(u, 'quasiStala', sciskanieW(model, 'quasiStala'));
       const { sigmaC } = wStacji(pole, 'quasiStala', i, Es / Ecm, slad);
       const wynik = sprawdzenie({
         id: this.id, nazwa: 'Ściskanie betonu a pełzanie', grupa, punkt: '7.2(3), 3.1.4(4)', warunek: 'max', jednostka: 'MPa',
@@ -251,7 +277,7 @@ function naprezenia(u: Uzytkowanie): Zadanie[] {
   const stal: Zadanie = {
     id: 'sgu-stal',
     wykonaj(slad) {
-      const { i, pole } = najgorszaStacja(char, (p) =>
+      const { i, pole } = najgorszaStacja(u, 'charakterystyczna', (p) =>
         Float64Array.from(p.sily.M, (_, j) => p.sigmaPretow.reduce((m, t) => (t[j]! > m ? t[j]! : m), 0)));
       return sprawdzenie({
         id: this.id, nazwa: 'Naprężenie w prętach', grupa, punkt: '7.2(5)', warunek: 'max', jednostka: 'MPa',
@@ -279,9 +305,10 @@ const krokPelzania = (phi: number, kSigma: number): Krok => ({
 /** Powyżej tej części f_ck beton może się z czasem zmiażdżyć pod samym stałym obciążeniem, research/12, 4.1. */
 const GRANICA_TRWALA = 0.75;
 
-function uwagiPelzania({ model, skrajne: { quasiStala: quasi } }: Uzytkowanie): Uwaga[] {
+function uwagiPelzania(u: Uzytkowanie): Uwaga[] {
+  const { model } = u;
   if (!model.pelzanieNieliniowe) return [];
-  const { i, pole } = najgorszaStacja(quasi, sciskanieW(model, 'quasiStala'));
+  const { i, pole } = najgorszaStacja(u, 'quasiStala', sciskanieW(model, 'quasiStala'));
   const alfaE = model.stal.Es / model.beton.Ecm;
   const kSigma = (model.przestrzen
     ? naprezeniaUkosne(model, sekcjaW(model, i), obciazenieStacji(pole.sily, i), alfaE, pole.zarysowany[i] === 1)
@@ -338,7 +365,7 @@ function rysa(u: Uzytkowanie): Zadanie {
       const { wMax } = model.projekt.parametry;
       const { ekspozycja } = model.projekt.srodowisko;
       const dane = { id: this.id, nazwa: 'Szerokość rysy', grupa, punkt: '7.3.4 (7.8), tabl. 7.1N', warunek: 'max' as const, jednostka: 'mm' };
-      const { i, pole: quasi } = najgorszaStacja(u.skrajne.quasiStala, (p) => p.rysa);
+      const { i, pole: quasi } = najgorszaStacja(u, 'quasiStala', (p) => p.rysa);
       if (quasi.rysa[i] === 0) {
         return sprawdzenie({
           ...dane, x: null, wartosc: 0, granica: wMax,
@@ -387,15 +414,18 @@ function rysa(u: Uzytkowanie): Zadanie {
   };
 }
 
-function zbrojenieNaRysy({ model, momenty: { charakterystyczna: { min, max } } }: Uzytkowanie): Zadanie[] {
+function zbrojenieNaRysy(u: Uzytkowanie): Zadanie[] {
+  const { model, momenty: { charakterystyczna: { min, max } } } = u;
   const strony: { strona: Strona; M: Tablica; gdzie: string }[] = [
     { strona: 'dol', M: max, gdzie: 'dołem' }, { strona: 'gora', M: min.map((v) => -v), gdzie: 'górą' },
   ];
   const Mmax = Math.max(...max.map(Math.abs), ...min.map(Math.abs));
   return strony.flatMap(({ strona, M, gdzie }): Zadanie[] => {
-    const i = indeksNajwiekszego(M);
+    const naj = indeksNajwiekszego(M);
     // Moment na poziomie zaokrągleń nie robi z tej strony strefy rozciąganej.
-    if (M[i]! <= 1e-6 * Mmax) return [];
+    if (M[naj]! <= 1e-6 * Mmax) return [];
+    const lico = strona === 'gora' ? stacjaLica(u, 'charakterystyczna', naj) : naj;
+    const i = model.sekcjaStacji[lico] === model.sekcjaStacji[naj] ? lico : naj;
     return [{
       id: `sgu-as-min-${strona}`,
       wykonaj(slad) {

@@ -1,7 +1,9 @@
+import { analizuj, nowyProjekt, RODZAJE_PODPOR } from '@strzemie/silnik';
 import { describe, expect, it } from 'vitest';
 import { utworzOsX } from '../src/os-x.ts';
 import { miejsceKursora } from '../src/ui/kursor.tsx';
-import { ekstremum, wartosciW, WIELKOSCI, type DaneWykresu } from '../src/wykresy/serie.ts';
+import { podpisyNadPodporami } from '../src/wykresy/podporowe.ts';
+import { daneWykresu, ekstremum, wartosciW, WIELKOSCI, type DaneWykresu } from '../src/wykresy/serie.ts';
 import { linia, pole, prostyOdcinek, przekroczenia } from '../src/wykresy/sciezki.ts';
 import { ladnyZakres, podzialki, utrzymajZakres } from '../src/wykresy/skala.ts';
 import { kolumnyTabeli, tekstDoSchowka, wierszeTabeli } from '../src/wykresy/wiersze.ts';
@@ -112,4 +114,24 @@ describe('tabela', () => {
     const wiersz = tekstDoSchowka(kolumny, wiersze).split('\n')[7];
     expect(wiersz).toBe('2,00\tP1, z prawej\t-4,0\t1200,0');
   });
+});
+
+it('szczyt nad podporą zespoloną ma w użytkowalności te same dwa podpisy co w nośności, a statyka ma sam wykres z osi', () => {
+  const p = nowyProjekt();
+  const L = 12;
+  p.belka = {
+    dlugosc: L, podpory: [0, 6, L].map((x, i) => ({
+      id: 'ABC'[i]!, x, wiezy: { ...RODZAJE_PODPOR[i === 0 ? 'przegubowaNieprzesuwna' : 'przegubowaPrzesuwna'].wiezy }, blokujeSkrecanie: true, szerokosc: 400, osiadanie: 0, zespolona: true,
+    })),
+  };
+  p.zbrojenie.prety = p.zbrojenie.prety.map((g) => ({ ...g, odX: 0, doX: L }));
+  p.obciazenia = [{ id: 'g', nazwa: 'g', dzialanie: 'G', rodzaj: 'liniowe', x1: 0, x2: L, q1: 30, q2: 30, mimosrod: 0 }];
+  const w = analizuj(p);
+  if (!w.ok) throw new Error('statyka');
+  const podpisy = (stan: Parameters<typeof daneWykresu>[2]) => {
+    const d = daneWykresu('M', w.analiza, stan);
+    return podpisyNadPodporami(d, utworzOsX(L, 1000), (v) => 100 - v / 5, 200).map((q) => q.nazwa);
+  };
+  for (const stan of ['sgn', 'charakterystyczna', 'quasiStala'] as const) expect(podpisy(stan), stan).toEqual(['w osi', 'w licu']);
+  expect(podpisy('teraz')).toEqual([]);
 });

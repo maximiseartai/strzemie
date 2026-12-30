@@ -1,9 +1,10 @@
 /** Miejsca, w których silnik odbiegał od tekstu PN-EN 1992-1-1 na niebezpieczną stronę. Oczekiwane liczby są policzone tutaj, z normy. */
 import { describe, expect, it } from 'vitest';
-import { analizuj, krokiSlupa, ocenSlup, policzSlup, sladObliczen, stalGatunku, zProjekt, type Projekt, type ZbrojeniePolek } from '../src/index.ts';
+import { analizuj, krokiSlupa, ocenSlup, policzSlup, przypadkiPodstawowe, sladObliczen, stalGatunku, zbudujModel, zlozStan, zProjekt, type Projekt, type ZbrojeniePolek } from '../src/index.ts';
+import { stanScinania } from '../src/sgu/kratownica.ts';
 import { rozkladKrzywizny } from '../src/slup/momenty.ts';
 import { krokiStopy, policzStope } from '../src/stopa/index.ts';
-import { belkaNaPodporach, liniowe, sila } from './pomoc.ts';
+import { belkaNaPodporach, liniowe, sila, swobodna } from './pomoc.ts';
 import { boki, slup, zbrojenie, zestaw } from './slup-pomoc.ts';
 import { obliczeniowe, sily, stopa } from './stopa-pomoc.ts';
 
@@ -170,6 +171,48 @@ describe('siła blisko podpory w belce bez strzemion, 6.2.2(6)', () => {
     expect(a.model.przestrzen).not.toBeNull();
     expect(s.status).toBe('przekroczone');
     expect(s.wytezenie).toBeCloseTo(belka().s.wytezenie, 2);
+  });
+});
+
+describe('rysa ukośna od siły blisko podpory w stanach do oglądania, 6.2.2(6)', () => {
+  // Siła stoi 0,5 m od lica podpory, a dołem są tylko 2 pręty fi 12, więc (6.2.b) daje więcej niż (6.2.a).
+  const [b, h, P, a] = [300, 550, 120, 0.5];
+  const rysa = (P0: number, x: number, zmien: (p: Projekt) => void = () => {}) => {
+    const model = zbudujModel(swobodna(6, [sila('P', 'G', 0.125 + a, P0)], (p) => {
+      p.przekroj = { ksztalt: 'prostokat', b, h };
+      p.materialy.beton = 'C25/30';
+      p.zbrojenie.prety.forEach((g) => { Object.assign(g, { liczba: 2, srednica: 12 }); });
+      zmien(p);
+    }));
+    const statyka = przypadkiPodstawowe(model);
+    if (!statyka.ok) throw new Error('statyka');
+    const { sily: wBelce } = zlozStan(statyka.wartosc, statyka.wartosc.map(() => 1));
+    return stanScinania(model, wBelce, () => Infinity).zarysowanie[model.x.findIndex((v) => v >= x)]!;
+  };
+  const d = h - 25 - 8 - 6;
+  const k = 1 + Math.sqrt(200 / d);
+  const zA = ((0.18 / 1.4) * k * Math.cbrt(100 * ((2 * Math.PI * 36) / (b * d)) * 25) * b * d) / 1e3;
+  const zB = (0.035 * k ** 1.5 * Math.sqrt(25) * b * d) / 1e3;
+  const V = (P * (6 - 0.125 - a)) / 6;
+  const poBeta = V * ((a * 1000) / (2 * d));
+
+  it('siła po β porównuje się z (6.2.a), więc belka, którą minimum uznawało za całą, jest zarysowana', () => {
+    expect(poBeta).toBeLessThan(zB);
+    expect(poBeta).toBeGreaterThan(zA);
+    expect(rysa(P, 0.4)).toBeCloseTo(poBeta / zA, 6);
+  });
+
+  it('bez β zostaje większa z obu nośności, a zmniejszenia nie trzeba stosować, gdy nic nie daje', () => {
+    // Za siłą, w stronę dalekiej podpory, β nie działa.
+    expect(rysa(P, 3)).toBeCloseTo((P - V) / zB, 6);
+    // Siła prawie 2d od lica: β = 0,98 z (6.2.a) byłoby surowsze niż pełna siła z (6.2.b).
+    const dalej = (p: Projekt) => { const q = p.obciazenia[0]!; if (q.rodzaj === 'sila') q.x = 0.125 + (1.96 * d) / 1000; };
+    const V2 = (P * (6 - 0.125 - (1.96 * d) / 1000)) / 6;
+    expect(rysa(P, 0.4, dalej)).toBeCloseTo(V2 / zB, 4);
+  });
+
+  it('w belce zginanej też w bok zasada jest ta sama', () => {
+    expect(rysa(P, 0.4, (p) => { p.obciazenia.push({ id: 'W', nazwa: '', dzialanie: 'G', rodzaj: 'sila', x: 3, P: 0.01, mimosrod: 0, kat: 90 }); })).toBeCloseTo(poBeta / zA, 3);
   });
 });
 

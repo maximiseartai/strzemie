@@ -223,6 +223,13 @@ function zaLicem({ belka, zbrojenie }: Plyta, { podpora, znak, skrajna }: Oparci
   return (znak > 0 ? lico - g.odX : g.doX - lico) * 1000;
 }
 
+/**
+ * Czy pręt wchodzi za lico co najmniej na `zapas`, mm. Podpora skrajna o szerokości 0 nie ma podanej szerokości, więc tak jak w belce wystarczy,
+ * że pręt dochodzi do osi.
+ */
+const dochodzi = (plyta: Plyta, o: Oparcie, g: { odX: number; doX: number }, zapas: number): boolean =>
+  zaLicem(plyta, o, g) >= (o.skrajna && o.podpora.szerokosc === 0 ? -plyta.zbrojenie.otulina : zapas);
+
 const doprowadzeniePretow: Warunek = ({ plyta, model }, slad) => {
   const opis = { id: 'plyta-doprowadzeniePretow', nazwa: 'Pręty dolne doprowadzone do podpór', grupa: 'konstrukcja', punkt: '9.3.1.2(1), 9.2.1.5', warunek: 'min', jednostka: 'cm²/m' } as const;
   const n = najgorszy(oparcia(plyta).flatMap((o) => {
@@ -230,7 +237,7 @@ const doprowadzeniePretow: Warunek = ({ plyta, model }, slad) => {
     if (wPolowie === 0) return [];
     const czesc = o.skrajna ? 0.5 : 0.25;
     const jest = plyta.zbrojenie.prety.reduce((As, g) => (g.polozenie === 'dol' && g.odX < Math.max(o.podpora.x, o.sasiad) && g.doX > Math.min(o.podpora.x, o.sasiad)
-      && zaLicem(plyta, o, g) >= (o.skrajna ? 0 : 10 * g.srednica) - 1e-6 ? As + poleNaMetr(g) : As), 0);
+      && dochodzi(plyta, o, g, (o.skrajna ? 0 : 10 * g.srednica) - 1e-6) ? As + poleNaMetr(g) : As), 0);
     return [{ o, wPolowie, czesc, jest }];
   }), (c) => (c.czesc * c.wPolowie) / c.jest);
   if (!n) return nieDotyczy({ ...opis, opis: 'Płyta nie ma prętów dolnych między podporami.' });
@@ -303,7 +310,7 @@ const pretyPrzyKrawedzi: Warunek = ({ plyta, model, obwiednia }, slad) => {
     model.x.forEach((x, i) => { if ((x - o.podpora.x) * (x - o.sasiad) <= 1e-9) M = Math.max(M, obwiednia.Mmax[i]!); });
     if (M <= 0) return [];
     const zasieg = o.podpora.x + o.znak * (o.podpora.szerokosc / 2000 + 0.2 * Math.abs(o.sasiad - o.podpora.x));
-    const dosc = new Set(plyta.zbrojenie.prety.flatMap((g, nr) => (g.polozenie === 'gora' && zaLicem(plyta, o, g) > 0
+    const dosc = new Set(plyta.zbrojenie.prety.flatMap((g, nr) => (g.polozenie === 'gora' && dochodzi(plyta, o, g, 1e-6)
       && (o.znak > 0 ? g.doX >= zasieg - 1e-6 : g.odX <= zasieg + 1e-6) ? [nr] : [])));
     const os = zaokraglijX(o.podpora.x);
     const sekcja = model.sekcje[model.sekcjaStacji[o.znak > 0 ? model.x.lastIndexOf(os) : model.x.indexOf(os)]!]!;
@@ -355,6 +362,27 @@ const WARUNKI = {
 } satisfies Record<string, Warunek>;
 
 export const warunkiPlyty = (k: KontekstPlyty): Sprawdzenie[] => Object.values<Warunek>(WARUNKI).map((w) => w(k));
+
+/** Najgrubsza płyta budynku, której nie trzeba sprawdzać na rysy, 7.3.3(1), mm. */
+const BEZ_SPRAWDZANIA_RYS = 200;
+
+/**
+ * Czy rys nie trzeba sprawdzać, 7.3.3(1): płyta do 200 mm, bez rozciągania siłą podłużną, spełnia wszystkie wymagania 9.3. Otulina jest z 4.4.1,
+ * więc o tym nie decyduje, a największe zbrojenie, 9.3.1.1(1), sprawdza warunek wspólny z belką.
+ */
+export function bezSprawdzaniaRys({ model, obwiednia }: KontekstPlyty, sprawdzenia: readonly Sprawdzenie[]): boolean {
+  const z93 = sprawdzenia.filter((s) => (s.id in WARUNKI && s.id !== 'plyta-otulina') || s.id === 'zbrojenieMaksymalne');
+  return model.geometria.h <= BEZ_SPRAWDZANIA_RYS && z93.every((s) => s.status !== 'przekroczone') && !obwiednia.N?.max.some((N) => N > 1e-6);
+}
+
+/** Warunek na rysy w płycie, której nie trzeba na nie sprawdzać. Policzone liczby zostają. */
+export function rysyNieWymagane(s: Sprawdzenie): Sprawdzenie {
+  if (s.id !== 'sgu-rysa' && !s.id.startsWith('sgu-as-min')) return s;
+  const wstep = `Płyta do ${BEZ_SPRAWDZANIA_RYS} mm, która spełnia wymagania 9.3, nie wymaga sprawdzania rys (7.3.3(1))`;
+  const opis = s.id !== 'sgu-rysa' ? `${wstep}, a więc i zbrojenia na rysy z 7.3.2. Tylko informacja: z wzoru (7.1) wychodzi ${wGore(s.granica / 100, 2)} cm²/m.`
+    : `${wstep}. Tylko informacja: ${s.wartosc > 0 ? `policzona rysa ma ${pl(s.wartosc, 2)} mm przy dopuszczalnych ${pl(s.granica, 1)} mm.` : 'pod stałym obciążeniem nie ma otwartych rys.'}`;
+  return { ...s, status: 'nieDotyczy', opis };
+}
 
 /** null = to nie jest warunek płyty, tylko sprawdzenie wspólne z belką. */
 export function sladWarunkuPlyty(k: KontekstPlyty, id: string): Krok[] | null {

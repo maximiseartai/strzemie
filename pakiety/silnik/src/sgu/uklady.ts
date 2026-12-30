@@ -15,9 +15,10 @@
 import type { Model } from '../model.ts';
 import type { Przypadek } from '../statyka/belka.ts';
 import { najgorszyUkladStanu, obwiedniaMomentow, zlozStan, type Zakres } from '../statyka/kombinacje.ts';
+import { jedenUklad, zmniejszNadPodporami } from '../statyka/moment-podporowy.ts';
 import { podzialZginania, type Odcinek } from '../statyka/uklad.ts';
 import { TABELA_ODDZIALYWAN } from '../dane/oddzialywania.ts';
-import type { PolaStanu, SilyWewnetrzne, Tablica } from '../wyniki.ts';
+import type { Obwiednia, PolaStanu, SilyWewnetrzne, Tablica } from '../wyniki.ts';
 import { krzywiznaTemperatury, polaWarunkow, warunkiStanu, type Opcje } from './pola.ts';
 import { BETA } from './krzywizna.ts';
 import { odCieciwy } from './ugiecia.ts';
@@ -38,7 +39,8 @@ export interface UkladUgiecia {
 export interface Uzytkowanie {
   model: Model;
   przypadki: readonly Przypadek[];
-  momenty: Record<StanUzytkowy, Zakres>;
+  /** Momenty do naprężeń i rys: nad podporą zespoloną w jej licu, tak jak w nośności. */
+  momenty: Record<StanUzytkowy, Zakres & Pick<Obwiednia, 'nadPodporami'>>;
   /** Pola od największego i najmniejszego momentu w każdej stacji. Drugich nie ma, gdy góra nigdzie nie jest rozciągana. Bez ugięcia. */
   skrajne: Record<StanUzytkowy, PolaStanu[]>;
   /** Pełne pola układu do oglądania na belce. Potem ten układ jest też jednym z kandydatów na najgorszy. @param ukosne jak w `Opcje` */
@@ -54,6 +56,11 @@ export interface Uzytkowanie {
    * swój najgorszy układ, a z samego momentu nie da się go odtworzyć.
    */
   ukladStacji?(stan: StanUzytkowy, pole: PolaStanu, i: number): Float64Array;
+  /**
+   * Stan do oglądania na belce, w którym nad podporą zespoloną przekrój ma moment z jej lica, tak samo jak w sprawdzeniach. Ugięcie, krzywizna
+   * i ścinanie zostają z pełnego wykresu. Tylko w belce zginanej w samym pionie.
+   */
+  zMomentemWLicu?(stan: StanUzytkowy, mnozniki: ArrayLike<number>, pola: PolaStanu): PolaStanu;
   /** Pola dla podanych sił w stanie charakterystycznym, z pamięcią tego, co policzono dla `skrajne`. */
   polaCharakterystyczne?(sily: SilyWewnetrzne, opcje: Opcje): PolaStanu;
 }
@@ -61,23 +68,27 @@ export interface Uzytkowanie {
 export function przygotujUzytkowanie(model: Model, przypadki: readonly Przypadek[]): Uzytkowanie {
   if (model.przestrzen) return przygotujPrzestrzenne(model, przypadki);
   const n = model.x.length;
-  const momenty = {
-    charakterystyczna: obwiedniaMomentow(model, przypadki, 'charakterystyczna'),
-    quasiStala: obwiedniaMomentow(model, przypadki, 'quasiStala'),
+  const wOsi = { charakterystyczna: obwiedniaMomentow(model, przypadki, 'charakterystyczna'), quasiStala: obwiedniaMomentow(model, przypadki, 'quasiStala') };
+  const doPrzekrojow = (stan: StanUzytkowy) => {
+    const { Mmin: min, Mmax: max, nadPodporami } = zmniejszNadPodporami(model, przypadki, { Mmin: wOsi[stan].min, Mmax: wOsi[stan].max }, stan);
+    return { min, max, ...(nadPodporami && { nadPodporami }) };
   };
-  const Mrys = [momenty.charakterystyczna.max, momenty.charakterystyczna.min];
-  const warunki = warunkiStanu(model, 'quasiStala');
-  const quasi = polaWarunkow(model, warunki);
+  const momenty = { charakterystyczna: doPrzekrojow('charakterystyczna'), quasiStala: doPrzekrojow('quasiStala') };
+  // Ugięcie to całka z pełnego wykresu, bo tylko on jest w równowadze z obciążeniem. Rysy, które je powiększają, też są więc z niego.
+  const Mrys = [wOsi.charakterystyczna.max, wOsi.charakterystyczna.min];
+  const wPrzekrojach = [momenty.charakterystyczna.max, momenty.charakterystyczna.min];
+  const policzPola = { charakterystyczna: polaWarunkow(model, warunkiStanu(model, 'charakterystyczna')), quasiStala: polaWarunkow(model, warunkiStanu(model, 'quasiStala')) };
+  const quasi = policzPola.quasiStala;
 
   const zera = new Float64Array(n);
   const skrajne = (stan: StanUzytkowy): PolaStanu[] => {
     const { min, max } = momenty[stan];
-    const policz = stan === 'quasiStala' ? quasi : polaWarunkow(model, warunkiStanu(model, stan));
+    const policz = policzPola[stan];
     const strony = [max.map((M) => Math.max(M, 0)), min.map((M) => Math.min(M, 0))];
     const skala = Math.max(...max.map(Math.abs), ...min.map(Math.abs));
     // Moment na poziomie zaokrągleń nie robi z drugiej strony strefy rozciąganej.
     return strony.filter((M, k) => k === 0 || M.some((v) => v < -1e-6 * skala))
-      .map((M) => policz({ M, V: zera, T: zera }, { zakres: 'przekroje', ...(stan === 'quasiStala' && { Mrys }) }));
+      .map((M) => policz({ M, V: zera, T: zera }, { zakres: 'przekroje', ...(stan === 'quasiStala' && { Mrys: wPrzekrojach }) }));
   };
 
   const wymuszona = (mnozniki: ArrayLike<number>) =>
@@ -94,15 +105,27 @@ export function przygotujUzytkowanie(model: Model, przypadki: readonly Przypadek
     policzone.set(klucz, poWszystkich);
     // Te same obciążenia z pełną wartością: tyle belka musiała unieść, zanim zostało działanie prawie stałe.
     const wlasny = zlozStan(przypadki, mnozniki.map((c, k) => (c > 0 && czyZmienne(przypadki[k]!) ? 1 : c))).sily.M;
-    if (!taSamaHistoria(wlasny, momenty.charakterystyczna)) policzone.set(`${klucz}/sam`, policz([wlasny], { zakres: 'ugiecie' }));
+    if (!taSamaHistoria(wlasny, wOsi.charakterystyczna)) policzone.set(`${klucz}/sam`, policz([wlasny], { zakres: 'ugiecie' }));
     return poWszystkich;
   };
 
+  const zMomentemWLicu = (stan: StanUzytkowy, mnozniki: ArrayLike<number>, pola: PolaStanu): PolaStanu => {
+    const { M } = pola.sily;
+    const { Mmin, nadPodporami } = zmniejszNadPodporami<Pick<Obwiednia, 'Mmin' | 'Mmax' | 'nadPodporami'>>(model, przypadki, { Mmin: M, Mmax: M }, stan, jedenUklad(mnozniki));
+    if (!nadPodporami) return pola;
+    const sily = { ...pola.sily, M: Mmin };
+    const w = policzPola[stan](sily, { zakres: 'przekroje', ...(stan === 'quasiStala' && { Mrys: wPrzekrojach }) });
+    return {
+      ...pola, sily, nadPodporami, sigmaBetonuGora: w.sigmaBetonuGora, sigmaBetonuDol: w.sigmaBetonuDol, sigmaPretow: w.sigmaPretow, yOsi: w.yOsi, rysa: w.rysa, rozstawRys: w.rozstawRys,
+      zarysowany: w.zarysowany.map((z, i) => z || (pola.rozstawRysSkosnych[i]! > 0 ? 2 : 0)),
+    };
+  };
+
   return {
-    model, przypadki, momenty,
+    model, przypadki, momenty, zMomentemWLicu,
     skrajne: { charakterystyczna: skrajne('charakterystyczna'), quasiStala: skrajne('quasiStala') },
     pokazUklad(mnozniki, ukosne) {
-      return dolicz(mnozniki, { ukosne }).pola;
+      return zMomentemWLicu('quasiStala', mnozniki, dolicz(mnozniki, { ukosne }).pola);
     },
     ukladyUgiecia() {
       for (const skutki of kandydaci(model, przypadki)) {

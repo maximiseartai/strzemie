@@ -1,7 +1,7 @@
 /** Płyta jednokierunkowa: zadania z zajęć, pręty w rozstawie i każdy warunek z 9.3 z obu stron granicy. */
 import { describe, expect, it } from 'vitest';
 import {
-  analizuj, analizujPlyte, KLASY_EKSPOZYCJI, modelPlyty, nowaPlyta, nowyProjekt, poleNaMetr, potrzebnePole, projektPlyty, sladPlyty, wymiarujPlyte, zapasBelki, zPlyta,
+  analizuj, analizujPlyte, KLASY_EKSPOZYCJI, modelPlyty, nowaPlyta, nowyProjekt, PARAMETRY_PL, poleNaMetr, potrzebnePole, projektPlyty, sladPlyty, wymiarujPlyte, zapasBelki, zPlyta,
   type Plyta, type Sprawdzenie, type WynikPlyty,
 } from '../src/index.ts';
 import { liniowe, przegubowe, sila } from './pomoc.ts';
@@ -173,6 +173,63 @@ describe('warunki z 9.3', () => {
     expect(w.analiza.sprawdzenia.map((s) => s.id).filter((id) => /strzemion|ramion|naroz/i.test(id))).toEqual([]);
     expect([...w.analiza.sprawdzenia.map((s) => s.opis), ...w.analiza.uwagi.map((u) => u.tresc)].filter((t) => /bel(ka|ki|ce|kę|ką)(?!\p{L})/iu.test(t))).toEqual([]);
   });
+});
+
+describe('rysy płyty do 200 mm, 7.3.3(1)', () => {
+  const L = 9;
+  /** Magazyn: trzy przęsła po 3 m, ⌀8 co 150 mm, otulina 35 mm. Policzona rysa to 0,37 mm przy granicy 0,3 mm, a wszystkie wymagania 9.3 są spełnione. */
+  const magazyn = (zmien: (p: Plyta) => void = () => {}): Plyta => {
+    const n = nowaPlyta();
+    const p: Plyta = {
+      ...n, grubosc: 150, srodowisko: { ...n.srodowisko, ekspozycja: 'XC2' }, parametry: PARAMETRY_PL, belka: { dlugosc: L, podpory: przegubowe([0, 3, 6, L], { szerokosc: 200, zespolona: true }) },
+      zbrojenie: { otulina: 35, prety: [prety('dol', 8, 150, 0, L), prety('gora', 8, 150, 0, L)], rozdzielcze: { srednica: 8, rozstaw: 250 } },
+      obciazenia: [liniowe('g', 'G', 1.5, 0, L), liniowe('q', 'E', 10, 0, L)] as Plyta['obciazenia'],
+    };
+    zmien(p);
+    return p;
+  };
+
+  it('która spełnia 9.3, nie wymaga sprawdzania: warunek mówi dlaczego, a policzona rysa zostaje', () => {
+    const w = policz(magazyn());
+    const s = w.jedno('sgu-rysa');
+    expect(s.status).toBe('nieDotyczy');
+    expect(s.opis).toMatch(/200 mm.*9\.3.*nie wymaga.*7\.3\.3\(1\).*Tylko informacja: policzona rysa ma 0,37 mm/);
+    expect(s.wartosc).toBeCloseTo(0.369, 2);
+    expect(s.granica).toBe(0.3);
+    // Zbrojenie na rysy z 7.3.2 jest potrzebne tylko wtedy, gdy trzeba sprawdzać rysy. Najmniejsze zbrojenie z 9.3.1.1 i naprężenia zostają.
+    for (const id of ['sgu-as-min-dol', 'sgu-as-min-gora']) expect(w.jedno(id).status, id).toBe('nieDotyczy');
+    for (const id of ['plyta-zbrojenieMinimalne', 'sgu-stal']) expect(w.jedno(id).status, id).not.toBe('nieDotyczy');
+    expect(w.analiza.sprawdzenia.filter((q) => q.status === 'przekroczone')).toEqual([]);
+  });
+
+  it('grubsza, z brakiem w 9.3 albo rozciągana siłą podłużną jest sprawdzana jak dotąd', () => {
+    const [cienka, gruba] = [magazyn((p) => { p.grubosc = 200; }), magazyn((p) => { p.grubosc = 210; })].map(policz);
+    expect(cienka!.jedno('sgu-rysa').status).toBe('nieDotyczy');
+    expect(gruba!.jedno('sgu-rysa').status).not.toBe('nieDotyczy');
+    const bezRozdzielczych = policz(magazyn((p) => { p.zbrojenie.rozdzielcze.rozstaw = 500; }));
+    expect(bezRozdzielczych.jedno('plyta-rozstawRozdzielczych').status).toBe('przekroczone');
+    expect(bezRozdzielczych.jedno('sgu-rysa').status).toBe('przekroczone');
+    const rozciagana = policz(magazyn((p) => { p.obciazenia.push({ ...sila('N', 'G', L, 60), pochylenie: 90 } as Plyta['obciazenia'][number]); }));
+    expect(Math.max(...rozciagana.analiza.sgn.N!.max)).toBeGreaterThan(50);
+    expect(rozciagana.jedno('sgu-rysa').status).not.toBe('nieDotyczy');
+  });
+});
+
+it('podpora skrajna o szerokości 0 znaczy w płycie to samo co w belce: szerokości nie podano, więc pręty do osi wystarczą', () => {
+  const zWezszymi = (dol: number, szerokosc: number) => {
+    const p = plyta([3, 3], { belka: { dlugosc: 6, podpory: przegubowe([0, 3, 6]).map((s, i) => (i === 1 ? s : { ...s, szerokosc })) } });
+    p.zbrojenie.prety = [prety('dol', 8, 200, dol, 6), prety('gora', 8, 200, 0, 6)];
+    return p;
+  };
+  const [w, b] = [policz(zWezszymi(0, 0)), analizuj(projektPlyty(zWezszymi(0, 0)))];
+  if (!b.ok) throw new Error();
+  const belki = (id: string) => b.analiza.sprawdzenia.find((s) => s.id === id)!.status;
+  expect([w.jedno('plyta-doprowadzeniePretow').status, w.jedno('plyta-pretyPrzyKrawedzi').status]).toEqual(['spelnione', 'spelnione']);
+  expect([belki('doprowadzeniePretow'), belki('pretyNadPodpora')]).toEqual(['spelnione', 'spelnione']);
+  // Zakotwienia bez szerokości nie da się sprawdzić, więc oba programy o nią proszą.
+  expect(w.jedno('plyta-zakotwienieNaPodporze')).toMatchObject({ status: 'nieDotyczy' });
+  // Pręty, które do osi nie dochodzą, dalej są błędem.
+  expect(policz(zWezszymi(0.5, 0)).jedno('plyta-doprowadzeniePretow')).toMatchObject({ status: 'przekroczone', x: 0 });
 });
 
 describe('dokument płyty', () => {

@@ -87,7 +87,7 @@ for z in Z:
     f0 = faza1(q, ae)
     o[('sgu-ugiecie-1', 'M_{cr}')] = c.fctm * f0.I / (q.h - f0.x) / 1e6
     # 7.4.2 (7.16)
-    rho, rho2, r0 = As / (s.pasy[-1][2] * d), 0.0, 1e-3 * sqrt(c.fck)
+    rho, rho2, r0 = As / (s.bw * d), 0.0, 1e-3 * sqrt(c.fck)
     K = 0.4 if wsp else 1.0
     zz = [('1 prostokąt',)]
     ld = 11 + 1.5 * sqrt(c.fck) * r0 / rho + 3.2 * sqrt(c.fck) * (r0 / rho - 1) ** 1.5 if rho <= r0 else 11 + 1.5 * sqrt(c.fck) * r0 / rho

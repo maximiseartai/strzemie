@@ -375,7 +375,8 @@ function kandydaciStrzemion(s: Stan, cel: Sprawdzenie, droga: Droga): Kandydat[]
   const strefa = projekt.zbrojenie.strzemiona.find((z) => e.id.some((id) => id === z.id));
   const gestosc = (z: Pick<StrefaStrzemion, 'srednica' | 'ramiona' | 'rozstaw'>) => (z.ramiona * poleKola(z.srednica)) / z.rozstaw;
   const koszt = (z: StrefaStrzemion) => (droga === 'sztuki' ? (1e3 * z.ramiona) / z.rozstaw : 0) + gestosc(z);
-  const zNosnosci = cel.grupa === 'nosnosc' && Number.isFinite(cel.wytezenie) && !cel.id.startsWith('pozar-');
+  // Przy zginaniu strzemiona nie niosą siły, tylko trzymają pręty ściskane, więc liczy się sam rozstaw.
+  const zNosnosci = cel.grupa === 'nosnosc' && cel.id !== 'zginanie' && Number.isFinite(cel.wytezenie) && !cel.id.startsWith('pozar-');
   const zestawy = SREDNICE_STRZEMION.flatMap((srednica) => [2, 4, 6].flatMap((ramiona) => ROZSTAWY.map((rozstaw) => ({ srednica, ramiona, rozstaw }))));
   if (!strefa) {
     const sekcja = s.model.sekcje[s.model.sekcjaStacji[stacjaSprawdzenia(s, cel)]!]!;

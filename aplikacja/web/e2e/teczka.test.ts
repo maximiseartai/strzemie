@@ -121,8 +121,10 @@ test('grubsza płyta: liczby rosną na każdym styku aż do gruntu, a potem wida
   const po = await naStykach(page);
   expect(po).toHaveLength(5);
   for (const t of po) expect(t).toMatch(/\+(9|1\d)%/);
-  await expect(odpowiedz(page)).toHaveText(/^Żebro wytrzyma, ale rysy będą za szerokie$/);
-  await expect(wiersz(page, 'Żebro').getByLabel('przekroczony')).toBeVisible();
+  // Żebro jest zespolone z podciągiem, więc jego rysy liczą się w licu i się mieszczą. Pierwszy zawodzi podciąg, na zginanie.
+  await expect(odpowiedz(page)).toHaveText('Podciąg nie wytrzyma');
+  await expect(wiersz(page, 'Podciąg').getByLabel('przekroczony')).toBeVisible();
+  await expect(wiersz(page, 'Żebro').getByLabel('przekroczony')).toHaveCount(0);
   await expect(wiersz(page, 'Słup').getByLabel('same siły')).toBeVisible();
   // Dobór w tle naprawia wszystko naraz, a całość cofa się dwoma krokami.
   await page.getByRole('button', { name: 'Dobierz zbrojenie' }).click();

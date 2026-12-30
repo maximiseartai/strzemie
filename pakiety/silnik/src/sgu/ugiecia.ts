@@ -114,12 +114,14 @@ export function smuklosc(model: Model, { odcinek, numer }: UgieciePrzesla, stacj
   const d = wysokoscUzyteczna(model, sekcja, strona);
   if (d === 0 || sigmaS <= 0) return null;
   const { polki, bw, A, h } = pracujacy(model, sekcja, strona);
-  // Szerokość po stronie ściskanej: półka, a gdy jej tam nie ma, środnik. W trapezie średnia.
-  const b = polki.find((p) => p.strona !== strona)?.b ?? (polki.length > 0 ? bw : A / h);
+  // Sztywność między rysami zależy od rozciąganego betonu, a ten jest w środniku. Z ρ na szerokości ściskanej półki wzór uznawałby belkę za prawie
+  // niezarysowaną i dopuszczał smukłość kilka razy większą, niż wychodzi z dokładnego ugięcia. W trapezie szerokość jest średnia.
+  const b = polki.length > 0 ? bw : A / h;
+  const sciskana = polki.find((p) => p.strona !== strona)?.b ?? b;
   const ro = polePretow(model, sekcja, strona) / (b * d);
   const roPrim = Math.min(polePretow(model, sekcja, strona === 'dol' ? 'gora' : 'dol') / (b * d), 0.5 * ro);
   const K = wspolczynnikK(model, odcinek, numer);
-  const mnoznikPolki = b / bw > 3 ? 0.8 : 1;
+  const mnoznikPolki = sciskana / bw > 3 ? 0.8 : 1;
   const podstawowa = smukloscPodstawowa({ K, fck: model.beton.fck, ro, roPrim });
   const graniczna = podstawowa * mnoznikPolki * (310 / sigmaS);
   // Belka przy łyżwie jest połową przęsła, więc rozpiętością jest tu całe.
@@ -133,7 +135,7 @@ export function smuklosc(model: Model, { odcinek, numer }: UgieciePrzesla, stacj
     },
     {
       symbol: String.raw`(l/d)_{lim}`, punkt: '7.4.2(2) (7.16), (7.17)', jednostka: '', wynik: graniczna,
-      opis: `Smukłość, przy której ugięcie na pewno mieści się w normie. K = ${tex(K).replace('{,}', ',')} zależy od podparcia, a ostatni czynnik uwzględnia naprężenie w stali.`,
+      opis: `Smukłość, przy której ugięcie na pewno mieści się w normie. K = ${tex(K).replace('{,}', ',')} zależy od podparcia, a ostatni czynnik uwzględnia naprężenie w stali.${polki.length > 0 ? ' Stopień zbrojenia ρ liczy się na szerokości środnika, także gdy ściskana jest półka.' : ''}`,
       wzor: ro <= Math.sqrt(model.beton.fck) / 1000
         ? String.raw`K \left[11 + 1{,}5\sqrt{f_{ck}}\frac{\rho_0}{\rho} + 3{,}2\sqrt{f_{ck}}\left(\frac{\rho_0}{\rho}-1\right)^{1{,}5}\right] \cdot \frac{310}{\sigma_s}`
         : String.raw`K \left[11 + 1{,}5\sqrt{f_{ck}}\frac{\rho_0}{\rho-\rho'} + \frac{1}{12}\sqrt{f_{ck}}\sqrt{\frac{\rho'}{\rho_0}}\right] \cdot \frac{310}{\sigma_s}`,

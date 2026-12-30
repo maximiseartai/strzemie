@@ -73,6 +73,23 @@ describe('działanie przy każdym sprawdzeniu', () => {
     expect(zmiana(przyklad('B3'), 'zakotwienieWUtwierdzeniu').pole).toBe('podpora.zakotwienie');
   });
 
+  it('gdy zginanie psują za rzadkie strzemiona, przycisk i powód mówią o strzemionach', () => {
+    const p = projektStartowy();
+    p.przekroj = { ksztalt: 'prostokat', b: 200, h: 500 };
+    p.materialy.beton = 'C20/25';
+    p.belka.dlugosc = 6;
+    p.belka.podpory = p.belka.podpory.slice(0, 2).map((s, i) => ({ ...s, x: 6 * i }));
+    p.zbrojenie.prety = ([['dol', 1, 20], ['dol', 2, 20], ['gora', 1, 16]] as const).map(([polozenie, warstwa, srednica], i) => ({ id: `p${i}`, polozenie, warstwa, liczba: 3, srednica, odX: 0, doX: 6 }));
+    p.zbrojenie.strzemiona = [{ id: 's', odX: 0, doX: 6, srednica: 10, ramiona: 2, rozstaw: 250 }];
+    p.ciezarWlasny = false;
+    p.obciazenia = [{ id: 'g', nazwa: 'g', dzialanie: 'G', rodzaj: 'liniowe', x1: 0, x2: 6, q1: 40, q2: 40, mimosrod: 0 }];
+    const analiza = policz(p);
+    const s = analiza.sprawdzenia.find((q) => q.id === 'zginanie')!;
+    expect(s.status).toBe('przekroczone');
+    expect(coZmienic(s, p, analiza)).toMatchObject({ etykieta: 'Zmień strzemiona', element: { rodzaj: 'strzemiona', id: 's' } });
+    expect(przyczyna(s, p)).toMatch(/strzemiona/);
+  });
+
   it('gdy miażdży się beton, nie każe dokładać strzemion ani prętów', () => {
     const analiza = policz(miazdzona);
     const zle = analiza.sprawdzenia.filter((s) => ['zginanie', 'scinanie'].includes(s.id));

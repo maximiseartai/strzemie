@@ -95,6 +95,8 @@ export function daneWykresu(wielkosc: WielkoscWykresu, analiza: Analiza, stan: I
   const { x, sgn, nosnosci, sgnPrzesunieta } = analiza;
   const { sily, ugiecie } = analiza.stany[stan];
   const obwiednia = stan === 'sgn' && wielkosc !== 'ugiecie';
+  // Nośność i użytkowalność ścinają szczyt nad podporą zespoloną tak samo, więc w każdym z tych stanów wykres podpisuje obie liczby.
+  const { nadPodporami } = obwiednia ? sgn : analiza.stany[stan];
   const opis = maBok(analiza) ? { ...WIELKOSCI[wielkosc], ...W_DWOCH_PLASZCZYZNACH[rzut][wielkosc] } : WIELKOSCI[wielkosc];
   if (rzut === 'gory' && (wielkosc === 'M' || wielkosc === 'V' || wielkosc === 'ugiecie')) return daneWBok(wielkosc, analiza, stan, opis);
   const wspolne = { wielkosc, x, obwiednia, przesunieta: null, zredukowany: null, opis };
@@ -105,7 +107,7 @@ export function daneWykresu(wielkosc: WielkoscWykresu, analiza: Analiza, stan: I
         min: obwiednia ? sgn.Mmin : sily.M,
         max: obwiednia ? sgn.Mmax : sily.M,
         przesunieta: obwiednia ? { min: sgnPrzesunieta.Mmin, max: sgnPrzesunieta.Mmax } : null,
-        ...(obwiednia && sgn.nadPodporami && { nadPodporami: sgn.nadPodporami }),
+        ...(nadPodporami && { nadPodporami }),
         granicaPlus: nosnosci.MRdDol,
         granicaMinus: nosnosci.MRdGora,
       };

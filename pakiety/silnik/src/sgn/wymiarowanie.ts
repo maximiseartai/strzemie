@@ -12,7 +12,7 @@ import { niosace, zamocowana } from '../podpory.ts';
 import type { Analiza, Krok } from '../wyniki.ts';
 import { minimumPodluzne, srednicaStrony } from './konstrukcja.ts';
 import { wSytuacji } from './sytuacje.ts';
-import { fcd, fyd, opiszZwezenie, pl, polePretow, przeciwna, skladPretow, tex, texKrotko as t, type Sklad, type Strona } from './wspolne.ts';
+import { fcd, fyd, opiszPolke, opiszZwezenie, pl, polePretow, przeciwna, skladPretow, tex, texKrotko as t, type Sklad, type Strona } from './wspolne.ts';
 
 export interface Wymiarowanie {
   /** Strona rozciągana, na którą idą pręty, i miejsce największego momentu, m. */
@@ -220,6 +220,9 @@ export function wymiarujZginanie(
       String.raw`\frac{${tex(kNm(Mw))} \cdot 10^6}{${tex(zeta, 4)} \cdot ${t(d, 1)} \cdot ${tex(fy)}} \cdot 10^{-2}${rzeczywisty ? ` + ${tex(cm2(As1p), 2)}` : ''}`);
   }
   const min = minimumPodluzne(model, sekcja, strona);
+  const zPolka: Krok[] = [];
+  opiszPolke(min.polka, zPolka);
+  kroki.push(...zPolka.map((k) => ({ ...k, nazwa: 'Szerokość współpracująca rozciąganej półki' })));
   dodaj('A_{s,min}', 'Zbrojenie minimalne', AsMin > r.As1 ? 'Większe od potrzebnego na moment, więc to ono decyduje. Bez niego belka pękłaby nagle przy pierwszej rysie.' : 'Mniejsze od potrzebnego na moment, więc nie decyduje.', cm2(AsMin), 'cm²',
     String.raw`A_{s,min} = \max(0{,}26 \cdot \frac{f_{ctm}}{f_{yk}}; 0{,}0013) \cdot b_t \cdot d`,
     String.raw`\max(0{,}26 \cdot \frac{${tex(model.beton28.fctm, 2)}}{${t(stal.fyk)}}; 0{,}0013) \cdot ${t(min.bt, 1)} \cdot ${t(d, 1)} \cdot 10^{-2}`, '9.2.1.1(1) (9.1N)');

@@ -7,6 +7,9 @@
  * - Belka, która na podporze tylko leży, dostaje reakcję rozłożoną na całej szerokości. Szczyt maleje o F·t/8, a wykres jest tam parabolą.
  *
  * Każde zmniejszenie jest liniowe względem obciążeń, więc szukamy go w kombinacjach tak samo jak momentu, a nie odejmujemy od gotowej obwiedni.
+ *
+ * Z tego samego momentu w licu biorą się nośność, rysy i naprężenia, każde ze swoją kombinacją. Wzór (5.9) odejmuje obliczeniową reakcję od
+ * obliczeniowego momentu, więc zmniejsza tylko nośność. Belka, która na podporze leży, ma w użytkowalności moment z osi, po bezpiecznej stronie.
  */
 import type { Model } from '../model.ts';
 import { niosace, oparta, trzyma } from '../podpory.ts';
@@ -14,7 +17,7 @@ import type { Podpora, Projekt } from '../schemat.ts';
 import { pl, tex } from '../sgn/wspolne.ts';
 import type { Krok, MomentPodpory, Obwiednia, Tablica } from '../wyniki.ts';
 import type { Przypadek } from './belka.ts';
-import { wyszukiwarka } from './kombinacje.ts';
+import { wyszukiwarka, type StanKombinacji, type Wyszukiwarka } from './kombinacje.ts';
 
 /** Najmniejsza część momentu pełnego utwierdzenia, na którą zbroi się belkę zespoloną z podporą, 5.3.2.2(3). */
 export const W_LICU = 0.65;
@@ -81,9 +84,27 @@ export function strefyPodpor({ belka }: Projekt): StrefaPodpory[] {
 export const stacjeStref = (strefy: readonly StrefaPodpory[]): number[] =>
   strefy.flatMap(({ x, od, do: dokad }) => [od, (od + x) / 2, (x + dokad) / 2, dokad]);
 
-/** Obwiednia z momentami, na które wymiaruje się belkę. Bez podpory pośredniej oddaje tę samą. */
-export function zmniejszNadPodporami(model: Model, przypadki: readonly Przypadek[], obwiednia: Obwiednia): Obwiednia {
-  const { x, strefyPodpor: strefy } = model;
+type Momenty = Pick<Obwiednia, 'Mmin' | 'Mmax'>;
+
+/** Jeden układ zamiast wszystkich: najmniejszy i największy skutek to ta sama liczba. */
+export const jedenUklad = (mnozniki: ArrayLike<number>): Pick<Wyszukiwarka, 'zakres' | 'uklad'> => ({
+  zakres(skutki) {
+    const suma = new Float64Array(skutki[0]?.length ?? 0);
+    skutki.forEach((t, k) => { for (let i = 0; i < suma.length; i++) suma[i]! += mnozniki[k]! * t[i]!; });
+    return { min: suma, max: suma };
+  },
+  uklad: (_, cel) => cel.set(mnozniki),
+});
+
+/**
+ * Obwiednia z momentami, które przekroje naprawdę przenoszą. Bez podpory pośredniej oddaje tę samą.
+ * @param uklady z czego wybrać najgorszy układ. Brak = ze wszystkich kombinacji stanu
+ */
+export function zmniejszNadPodporami<T extends Momenty>(
+  model: Model, przypadki: readonly Przypadek[], obwiednia: T, stan: StanKombinacji = 'sgn', uklady?: Pick<Wyszukiwarka, 'zakres' | 'uklad'>,
+): T & Pick<Obwiednia, 'nadPodporami'> {
+  const { x } = model;
+  const strefy = stan === 'sgn' ? model.strefyPodpor : model.strefyPodpor.filter((s) => s.zasada === 'lico');
   if (strefy.length === 0) return obwiednia;
   const stacje = strefy.map((s) => [...x.keys()].filter((i) => x[i]! >= s.od - 1e-9 && x[i]! <= s.do + 1e-9));
 
@@ -94,7 +115,7 @@ export function zmniejszNadPodporami(model: Model, przypadki: readonly Przypadek
     const R = p.reakcje.find((r) => r.idPodpory === s.id)!.R;
     return stacje[k]!.map((i) => p.sily.M[i]! + (R * (t / 2 - Math.abs(x[i]! - s.x)) ** 2) / (2 * t));
   })));
-  const szukaj = wyszukiwarka(model, przypadki, 'sgn');
+  const szukaj = uklady ?? wyszukiwarka(model, przypadki, stan);
   const { min, max } = szukaj.zakres(skutki);
 
   const MminWOsi = obwiednia.Mmin;

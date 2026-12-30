@@ -123,8 +123,8 @@ export const zCalejPlyty = (b: number, l0: number): number => Math.min(0.2 * b +
 /** Największy wysięg, jaki może mieć szerokość współpracująca, 0,2·l_0, mm. */
 export const najwiekszyWysieg = (l0: number): number => 200 * l0;
 
-/** b_eff,i podanego wysięgu, mm. @param l0 w metrach */
-export const wysiegWspolpracujacy = (b: number, l0: number): number => (b <= najwiekszyWysieg(l0) ? b : zCalejPlyty(b, l0));
+/** b_eff,i podanego wysięgu, mm. Kto wpisał dokładnie 0,2·l_0, nie traci szerokości przez zaokrąglenie. @param l0 w metrach */
+export const wysiegWspolpracujacy = (b: number, l0: number): number => (b <= najwiekszyWysieg(l0) * (1 + 1e-9) ? b : zCalejPlyty(b, l0));
 
 /** Półka wystająca poza środnik. */
 export interface WysiegPolki {
@@ -178,10 +178,7 @@ export interface ZwezonaPolka {
   l0: number;
 }
 
-/**
- * Przekrój, w którym półka ściskana ma szerokość współpracującą. Rozciąganej nie zwężamy: jej beton i tak pęka, a zbrojenie minimalne musi przejąć
- * siłę z całego. null = podana szerokość mieści się w granicach.
- */
+/** Przekrój, w którym półka ściskana ma szerokość współpracującą. O rozciąganej mówi `rozciaganaPolka`. null = podana szerokość mieści się w granicach. */
 export function zwezPolke(przekroj: Przekroj, r: RozpietosciZastepcze, rozciagana: Strona): { przekroj: Przekroj; polka: ZwezonaPolka } | null {
   const q = wysiegi(przekroj).find((p) => p.strona !== rozciagana);
   const l0 = q ? przySciskaniu(q.strona, r) : null;
@@ -190,6 +187,20 @@ export function zwezPolke(przekroj: Przekroj, r: RozpietosciZastepcze, rozciagan
   if (bEff >= q.b) return null;
   const { strona, bw, b, ile, zmien } = q;
   return { przekroj: zmien(przekroj, bEff), polka: { strona, bw, b, bEff, ile, l0 } };
+}
+
+/**
+ * Rozciągana półka na odcinku belki. Jej współpracująca część wyznacza, ile betonu pęka razem ze środnikiem, bo 5.3.2.1 dotyczy wszystkich stanów
+ * granicznych, i na jakiej szerokości mają leżeć pręty, 9.2.1.2(2). Odcinek może sięgać kilku podpór, więc liczy się najszersza.
+ * null = po tej stronie nie ma półki.
+ */
+export function rozciaganaPolka(przekroj: Przekroj, rozpietosci: readonly RozpietosciZastepcze[], odcinek: { odX: number; doX: number }, strona: Strona): ZwezonaPolka | null {
+  const q = wysiegi(przekroj).find((p) => p.strona === strona && p.b > 0);
+  if (!q) return null;
+  const { bw, b, ile } = q;
+  return rozpietosci.filter((r) => r.odX < odcinek.doX && r.doX > odcinek.odX)
+    .map((r) => przyRozciaganiu(strona, r)).map((l0): ZwezonaPolka => ({ strona, bw, b, ile, l0, bEff: wysiegWspolpracujacy(b, l0) }))
+    .reduce((a, p) => (p.bEff > a.bEff ? p : a), { strona, bw, b, ile, l0: 0, bEff: 0 });
 }
 
 export const calaSzerokosc = ({ bw, ile }: Pick<ZwezonaPolka, 'bw' | 'ile'>, wysieg: number): number => bw + ile * wysieg;

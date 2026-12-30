@@ -37,7 +37,7 @@ Po niebezpiecznej stronie, wszystkie naprawione i z testem:
 | tarcza i płyta, kombinacje | liczyły się obciążenia zmienne, które pomagają. Ekran tego jeszcze nie używa | EN 1990, tabl. A1.2(B) |
 | rama z samym EI | węzeł tuż przy końcu pręta psuł siły w całej ramie | rachunek |
 
-Po bezpiecznej stronie, ale odrzucały dobre konstrukcje. Naprawa w toku:
+Po bezpiecznej stronie, ale odrzucały dobre konstrukcje. Wszystkie poza śniegiem i wiatrem w ramie są naprawione:
 
 | Gdzie | Co było źle | Punkt |
 | --- | --- | --- |

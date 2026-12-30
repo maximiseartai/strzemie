@@ -1,11 +1,12 @@
 /** Warunki konstrukcyjne belek wg 4.4.1, 8.2 i 9.2. Każdy warunek to jedna funkcja, która wybiera najgorsze miejsce na belce. */
-import { pracujacy, zaokraglijX, type Model, type Sekcja } from '../model.ts';
+import { pekajacy, zaokraglijX, type Model, type Sekcja } from '../model.ts';
 import { oparta, zamocowana } from '../podpory.ts';
 import type { Geometria } from '../przekroj/geometria.ts';
 import { DOMYSLNE } from '../domyslne.ts';
 import { stanWKierunku } from '../przekroj/ukosnie.ts';
 import { minOdstepPretow, najwiekszeStrzemie, poleKola } from '../przekroj/prety.ts';
 import type { Rura } from '../przekroj/rury.ts';
+import type { ZwezonaPolka } from '../przekroj/wspolpraca.ts';
 import type { GrupaPretow, KlasaEkspozycji, Podpora } from '../schemat.ts';
 import type { Krok, Obwiednia, Sprawdzenie } from '../wyniki.ts';
 import { nosnoscScinania } from './scinanie.ts';
@@ -13,7 +14,7 @@ import { odlegloscOsiPretow, przekrojZastepczy } from './skrecanie.ts';
 import { materialyGraniczne, przekrojUkosny } from './ukosnie.ts';
 import { wplywyNaNaroza } from '../sgu/przekroj-ukosny.ts';
 import { przerwyStrzemion, type Przerwa } from '../strzemiona.ts';
-import { najmniejszeD, nieDotyczy, pl, polePretow, polozeniePreta, sprawdzenie, tex, wGore, wysokoscUzyteczna, type Strona } from './wspolne.ts';
+import { najmniejszeD, nieDotyczy, opiszPolke, pl, polePretow, polozeniePreta, sprawdzenie, tex, wGore, wysokoscUzyteczna, type Strona } from './wspolne.ts';
 import { odstepWSwietle, warunkiGrup } from './zakotwienie.ts';
 import { dlugoscZaLicem, koniecPreta } from './zakotwienie-podpory.ts';
 import { sprawdzKoncePrzyPrzegubach } from './zakotwienie-przegubu.ts';
@@ -89,13 +90,14 @@ function szerokoscRozciagana(g: Geometria, strona: Strona): number {
   return (pole(y0, y1) - nadmiar) / (y1 - y0);
 }
 
-/** Zbrojenie podłużne po stronie rozciąganej i jego minimum (9.1N), mm². */
-export function minimumPodluzne(model: Model, sekcja: Sekcja, strona: Strona): { As: number; min: number; bt: number; d: number } {
+/** Zbrojenie podłużne po stronie rozciąganej i jego minimum (9.1N), mm². `polka` to rozciągana półka, z której współpracuje tylko część. */
+export function minimumPodluzne(model: Model, sekcja: Sekcja, strona: Strona): { As: number; min: number; bt: number; d: number; polka: ZwezonaPolka | null } {
   // Zbrojenie minimalne ma unieść pęknięcie betonu, który z wiekiem twardnieje, więc liczy się jego pełna wytrzymałość.
   const { geometria: { h }, beton28: beton, stal, projekt } = model;
-  const bt = szerokoscRozciagana(pracujacy(model, sekcja, strona), strona);
+  const { geometria, polka } = pekajacy(model, sekcja, strona);
+  const bt = szerokoscRozciagana(geometria, strona);
   const d = wysokoscUzyteczna(model, sekcja, strona) || h - projekt.zbrojenie.otulina - najwiekszeStrzemie(projekt) - 10;
-  return { As: polePretow(model, sekcja, strona), min: Math.max((0.26 * beton.fctm) / stal.fyk, 0.0013) * bt * d, bt, d };
+  return { As: polePretow(model, sekcja, strona), min: Math.max((0.26 * beton.fctm) / stal.fyk, 0.0013) * bt * d, bt, d, polka };
 }
 
 /** Stopień zbrojenia strzemionami (9.4) i jego minimum (9.5N), bezwymiarowo. */
@@ -111,6 +113,7 @@ const zbrojenieMinimalne: Warunek = (k, slad) => {
     sekcjeRozciagane(k, strona).map(({ sekcja, x }) => ({ strona, x, ...minimumPodluzne(model, sekcja, strona) })));
   const n = najgorszy(kandydaci, (c) => c.min / c.As);
   if (!n) return nieDotyczy({ ...opis, opis: 'Belka nie jest zginana.' });
+  opiszPolke(n.polka, slad);
   slad?.push({
     symbol: 'A_{s,min}', punkt: opis.punkt, jednostka: 'mm²', wynik: n.min,
     opis: 'Tyle prętów musi być w strefie rozciąganej, żeby belka nie pękła nagle zaraz po zarysowaniu.',

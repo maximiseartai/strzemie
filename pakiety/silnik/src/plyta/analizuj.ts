@@ -15,7 +15,7 @@ import { uwagiUnoszenia } from '../statyka/unoszenie.ts';
 import type { Analiza, IdStanu, Krok, PolaStanu, Sprawdzenie, Uwaga, WynikAnalizy } from '../wyniki.ts';
 import { modelPlyty } from './model.ts';
 import type { Plyta } from './schemat.ts';
-import { dWMiejscu, rozstawNaPole, sladWarunkuPlyty, warunkiPlyty } from './warunki.ts';
+import { bezSprawdzaniaRys, dWMiejscu, rozstawNaPole, rysyNieWymagane, sladWarunkuPlyty, warunkiPlyty } from './warunki.ts';
 
 /** Ten sam kształt co wynik belki, więc przyjmują go `przekrojW`, `zapasBelki`, `ugiecieWCzasie` i wykresy. Kroki daje `sladPlyty`. */
 export type WynikPlyty = (Extract<WynikAnalizy, { ok: true }> & { plyta: Plyta }) | Extract<WynikAnalizy, { ok: false }>;
@@ -48,7 +48,8 @@ export function analizujPlyte(plyta: Plyta): WynikPlyty {
   const pola = (stan: Exclude<IdStanu, 'quasiStala'>): PolaStanu => {
     const { mnozniki, sily } = stany[stan];
     const udzial = (id: string) => mnozniki[przypadki.findIndex((p) => p.idObciazenia === id)] ?? 0;
-    return polaStanu(model, sily, stan, { wymuszona: krzywiznaTemperatury(model, udzial) });
+    const p = polaStanu(model, sily, stan, { wymuszona: krzywiznaTemperatury(model, udzial) });
+    return stan === 'charakterystyczna' && uzytkowanie.zMomentemWLicu ? uzytkowanie.zMomentemWLicu(stan, mnozniki, p) : p;
   };
   const charakterystyczna = pola('charakterystyczna');
 
@@ -56,6 +57,11 @@ export function analizujPlyte(plyta: Plyta): WynikPlyty {
     sgn: obwiedniaReakcji(model, przypadki, 'sgn'), rownowaga: obwiedniaRownowagi(model, przypadkiRownowagi(model, przypadki)),
     charakterystyczna: obwiedniaReakcji(model, przypadki, 'charakterystyczna'), quasiStala: obwiedniaReakcji(model, przypadki, 'quasiStala'),
   };
+  const kontekst = { plyta, model, obwiednia: sgn };
+  const sprawdzenia = [
+    ...[...nosnosc.sprawdzenia, ...nosnosc.graniczne].filter((s) => !TYLKO_BELKA.has(s.id)),
+    ...warunkiPlyty(kontekst), ...sgu.sprawdzenia.filter((s) => !TYLKO_BELKA.has(s.id)),
+  ];
   const najmniejsze = [obwiednieReakcji.sgn, obwiednieReakcji.rownowaga].map((z) => z.map((r) => ({ idPodpory: r.idPodpory, R: r.Rmin })));
   const analiza: Analiza = {
     x: model.x, sgn, sgnPrzesunieta: nosnosc.sgnPrzesunieta, VEdMiarodajne: nosnosc.VEdMiarodajne,
@@ -64,10 +70,7 @@ export function analizujPlyte(plyta: Plyta): WynikPlyty {
     wytezenia: { ...w, ...sgu.wytezenia, miarodajne: w.zginanie.map((v, i) => Math.max(v, w.scinanie[i]!)) },
     reakcje: { teraz: stany.teraz.reakcje, sgn: stany.sgn.reakcje, charakterystyczna: stany.charakterystyczna.reakcje, quasiStala: stany.quasiStala.reakcje },
     obwiednieReakcji,
-    sprawdzenia: [
-      ...[...nosnosc.sprawdzenia, ...nosnosc.graniczne].filter((s) => !TYLKO_BELKA.has(s.id)),
-      ...warunkiPlyty({ plyta, model, obwiednia: sgn }), ...sgu.sprawdzenia.filter((s) => !TYLKO_BELKA.has(s.id)),
-    ],
+    sprawdzenia: bezSprawdzaniaRys(kontekst, sprawdzenia) ? sprawdzenia.map(rysyNieWymagane) : sprawdzenia,
     zapas: nosnosc.zapas,
     ...(nosnosc.sytuacjaSgn && { sytuacjaSgn: nosnosc.sytuacjaSgn }),
     uwagi: [...uwagiZasiegu(plyta), ...[...uwagiUnoszenia(plyta.belka.podpory, najmniejsze), ...uwagiPozaNorma(model.projekt), ...sgu.uwagi].map((u) => ({ ...u, tresc: oPlycie(u.tresc) }))],

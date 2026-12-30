@@ -100,7 +100,9 @@ function najgorszyUkladStanu(model, przypadki, stan, skutki): { skutek; mnozniki
 function zlozStan(przypadki, wspolczynniki): { sily; ugiecie; reakcje }
 // statyka/moment-podporowy.ts  moment nad podporą pośrednią, 5.3.2.2(3) i (4): w licu, gdy belka i podpora to jeden beton (`podpora.zespolona`), albo ze szczytem
 //                     mniejszym o F·t/8. `sgn/sytuacje.ts` zmniejsza nim obwiednię, zanim cokolwiek z niej skorzysta, więc `analiza.sgn` jest już do wymiarowania,
-//                     a wykres z osi zostaje w `sgn.nadPodporami`. Użytkowalność, pożar i belka zginana też w bok biorą moment z osi, po bezpiecznej stronie
+//                     a wykres z osi zostaje w `sgn.nadPodporami`. Rysy i naprężenia biorą przez `sgu/uklady.ts` ten sam moment w licu ze swoją kombinacją, a stany
+//                     do oglądania mają wtedy własne `nadPodporami`. Ugięcie to całka z pełnego wykresu, więc zostaje przy osi. Pożar, belka zginana też w bok
+//                     i użytkowalność belki, która na podporze tylko leży, biorą moment z osi, po bezpiecznej stronie
 // statyka/uklad-przesel.ts     ukladPrzesel(model, siła, stacja, znak): które przęsła są obciążone, gdy w tym miejscu jest najwięcej
 
 // sgn/zginanie.ts     nosnoscZginania(model, sekcja, strona: 'dol' | 'gora', slad?): { MRd; x; epsS; d; z; ... }

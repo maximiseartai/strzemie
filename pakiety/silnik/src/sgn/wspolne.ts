@@ -5,6 +5,7 @@
 import type { Model, Sekcja } from '../model.ts';
 import type { Strona } from '../przekroj/geometria.ts';
 import type { PretWPrzekroju } from '../przekroj/prety.ts';
+import type { ZwezonaPolka } from '../przekroj/wspolpraca.ts';
 import type { GrupaPretow, Parametry } from '../schemat.ts';
 import type { Krok, Sprawdzenie, Tablica } from '../wyniki.ts';
 
@@ -88,8 +89,10 @@ export function fywd({ stalStrzemion, projekt: { parametry: p } }: Model, slad?:
 }
 
 /** Krok śladu dla ściskanej półki, którą norma pozwala liczyć tylko w części. Bez zwężenia nic nie zapisuje. */
-export function opiszZwezenie({ zwezone }: Pick<Sekcja, 'zwezone'>, rozciagana: Strona, slad: Krok[] | undefined): void {
-  const q = zwezone?.[rozciagana]?.polka;
+export const opiszZwezenie = ({ zwezone }: Pick<Sekcja, 'zwezone'>, rozciagana: Strona, slad: Krok[] | undefined): void => opiszPolke(zwezone?.[rozciagana]?.polka, slad);
+
+/** To samo dla dowolnej zwężonej półki, na przykład rozciąganej w zbrojeniu minimalnym. */
+export function opiszPolke(q: ZwezonaPolka | null | undefined, slad: Krok[] | undefined): void {
   if (!q || !brakuje(slad, 'b_{eff}')) return;
   const wysieg = String.raw`\min(0{,}2 \cdot b_i + 0{,}1 \cdot l_0; 0{,}2 \cdot l_0; b_i)`;
   slad.push({

@@ -87,7 +87,7 @@ function wPozarze(k: Kontekst): Zmiana {
 
 /** Pierwszy pasujący wpis wygrywa. */
 const DZIALANIA: readonly (readonly [RegExp, (k: Kontekst) => Zmiana])[] = [
-  [/^zginanie$/, gdyBetonMiazdzy(rozciagane)],
+  [/^zginanie$/, (k) => (/Zagęść strzemiona/.test(k.s.opis) ? strzemiona(k) : gdyBetonMiazdzy(rozciagane)(k))],
   // Bez prętów podłużnych strzemiona nie mają się o co oprzeć, więc nośność jest zerowa i to one są do dodania.
   [/^scinanie$/, gdyBetonMiazdzy((k) => (k.s.granica === 0 ? rozciagane(k) : strzemiona(k)))],
   [/^(skrecanie|scinanieISkrecanie)$/, gdyBetonMiazdzy((k) => (/Środnik jest za wąski/.test(k.s.opis) ? przekroj() : /brakuje prętów podłużnych|nie wystarczą/.test(k.s.opis) ? wymienione(k) : strzemiona(k)))],
@@ -167,7 +167,7 @@ export function przyczyna(s: Sprawdzenie, p: Projekt): string {
   if (wOgniu) return zMiejscem(`${wOgniu} wystarczy na ${okolo(s.wartosc)}`);
   const zdanie = zapiszTekst(pierwszeZdanie(s.opis));
   // Zwykle rada każe coś dodać albo zagęścić, więc powodem jest sam procent. Czasem silnik zna powód dokładniej.
-  const znaPowod = /kończą się za wcześnie|brakuje prętów|miażdży się beton|za wąski|oderwie się/.test(zdanie);
+  const znaPowod = /kończą się za wcześnie|brakuje prętów|miażdży się beton|strzemiona są rzadsze|za wąski|oderwie się/.test(zdanie);
   if (/^(zginanie|scinanie|skrecanie|scinanieISkrecanie|polkaISrodnik|sgu-stal)$/.test(s.id) && Number.isFinite(s.wytezenie) && !znaPowod) {
     return zMiejscem(`${s.nazwa} ${wykorzystanie(s.wytezenie)}`);
   }

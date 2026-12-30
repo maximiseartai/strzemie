@@ -6,10 +6,12 @@ import { belkaNaPodporach, liniowe, losowe, policz, swobodna, wspornik, zBledow 
 
 type Wymiary = { bw?: number; h?: number; bf: number; hf?: number; polka?: 'gora' | 'dol' };
 const teowy = ({ bw = 250, h = 500, bf, hf = 120, polka = 'gora' }: Wymiary) => ({ ksztalt: 'teowy', bw, h, bf, hf, polka }) as const;
+const MINIMUM = ['zbrojenieMinimalne', 'sgu-as-min-dol', 'sgu-as-min-gora'];
 const nosnosc = (p: Projekt, x: number, strona: 'MRdDol' | 'MRdGora') => {
   const { analiza } = policz(p);
   return analiza.nosnosci[strona][analiza.x.findIndex((v) => v >= x - 1e-9)]!;
 };
+const otulina = ({ projekt }: { projekt: Projekt }) => projekt.zbrojenie.otulina;
 const slad = (p: Projekt, id: string) => {
   const w = analizuj(p);
   if (!w.ok) throw new Error('statyka');
@@ -71,7 +73,7 @@ describe('szerokość współpracująca', () => {
     expect(policz(dolna).analiza.uwagi.find((u) => u.pole === 'przekroj.bf')!.tresc).toContain('b_eff: 810 mm');
   });
 
-  it('100 losowych belek teowych: nośność nigdy nie rośnie, a bez przekroczenia 0,2·l_0 wynik jest ten sam co do bitu', () => {
+  it('100 losowych belek teowych: nośność i zbrojenie minimalne nigdy nie rosną, a bez przekroczenia 0,2·l_0 reszta jest ta sama co do bitu', () => {
     const r = losowe(41);
     let zwezonych = 0;
     for (let k = 0; k < 100; k++) {
@@ -86,17 +88,17 @@ describe('szerokość współpracująca', () => {
       const zwezona = a.model.sekcje.some((s) => s.zwezone);
       zwezonych += Number(zwezona);
       if (!zwezona) {
-        expect(a.analiza.sprawdzenia, `belka ${k}`).toEqual(b.analiza.sprawdzenia);
-        continue;
+        const bezMinimum = (w: typeof a) => (w.ok ? w.analiza.sprawdzenia.filter((q) => !MINIMUM.includes(q.id)) : []);
+        expect(bezMinimum(a), `belka ${k}`).toEqual(bezMinimum(b));
       }
-      for (const strona of ['MRdDol', 'MRdGora'] as const) {
+      if (zwezona) for (const strona of ['MRdDol', 'MRdGora'] as const) {
         const cala = (x: number) => b.analiza.nosnosci[strona][b.analiza.x.findIndex((v) => v >= x - 1e-9)]!;
         a.analiza.nosnosci[strona].forEach((M, i) => expect(M, `belka ${k}, ${strona}`).toBeLessThanOrEqual(cala(a.analiza.x[i]!) * (1 + 1e-9)));
       }
-      // Zbrojenie minimalne ma przejąć siłę z całego pękającego betonu, więc zwężenie ściskanej półki go nie zmniejsza.
-      for (const id of ['zbrojenieMinimalne', 'sgu-as-min-dol', 'sgu-as-min-gora']) {
+      // Rozciągana półka też pracuje tylko na szerokości współpracującej, więc zbrojenie minimalne nigdy nie rośnie.
+      for (const id of MINIMUM) {
         const [x, y] = [a, b].map((w) => w.analiza.sprawdzenia.find((s) => s.id === id));
-        if (x && y && id === 'zbrojenieMinimalne') expect(x.granica, `belka ${k}, ${id}`).toBeCloseTo(y.granica, 9);
+        if (x && y) expect(x.granica / x.wartosc, `belka ${k}, ${id}`).toBeLessThanOrEqual((y.granica / y.wartosc) * (1 + 1e-9));
       }
       // Kształt do rysowania i ciężar zostają takie, jak podano.
       expect(a.model.geometria.A).toBe(b.model.geometria.A);
@@ -111,6 +113,47 @@ describe('szerokość współpracująca', () => {
     const uwaga = policz(p).analiza.uwagi.find((u) => u.pole === 'przekroj.bf')!;
     expect(uwaga.poziom).toBe('ostrzezenie');
     expect(uwaga.tresc).toContain('Wpisz szerokość współpracującą b_eff: 1600 mm');
+  });
+});
+
+describe('zbrojenie minimalne z półką w strefie rozciąganej, 9.2.1.1(1) i 7.3.2(2)', () => {
+  const [bw, h, hf, plyta, bEff] = [250, 500, 120, 2250, 970];
+  /** Trzy przęsła po 6 m, pręty i strzemiona na całej długości. Nad podporą l_0 = 0,15·12 = 1,8 m, b_eff = 250 + 2·min(0,2·1000 + 180; 360) = 970 mm. */
+  const zebro = (bf: number, zmien: (p: Projekt) => void = () => {}) => belkaNaPodporach([0, 6, 12, 18], 18, [liniowe('g', 'G', 30, 0, 18)], (p) => { p.przekroj = teowy({ bw, h, bf, hf }); zmien(p); });
+
+  it('średnia szerokość strefy rozciąganej z półką b_eff, a nie z całą płytą', () => {
+    // Oś ciężkości betonu od góry i pole nad nią, z definicji b_t w (9.1N).
+    const A = bEff * hf + bw * (h - hf);
+    const yc = ((bEff * hf ** 2) / 2 + (bw * (h ** 2 - hf ** 2)) / 2) / A;
+    const bt = (bEff * hf + bw * (yc - hf)) / yc;
+    const { jedno, model } = policz(zebro(plyta));
+    const s = jedno('zbrojenieMinimalne');
+    const d = h - otulina(model) - 8 - 10;
+    expect(s.granica * 100).toBeCloseTo(Math.max((0.26 * 0.3 * 30 ** (2 / 3)) / 500, 0.0013) * bt * d, 6);
+    expect(s.x).toBeCloseTo(6, 9);
+    expect(s.status).toBe('spelnione');
+    const kroki = slad(zebro(plyta), 'zbrojenieMinimalne');
+    expect(kroki.map((k) => k.symbol)).toEqual(['b_{eff}', 'A_{s,min}']);
+    expect(kroki[0]!.punkt).toBe('5.3.2.1(3) (5.7), (5.7a)');
+    expect(kroki[0]!.wynik).toBeCloseTo(bEff, 6);
+  });
+
+  it('cała płyta wpisana do programu daje to samo co półka o szerokości współpracującej', () => {
+    const [cala, waska] = [policz(zebro(plyta)), policz(zebro(bEff))];
+    for (const id of ['zbrojenieMinimalne', 'sgu-as-min-gora']) expect(cala.jedno(id).granica, id).toBeCloseTo(waska.jedno(id).granica, 6);
+    // Podana szerokość, która już jest współpracująca, nie ma czego zwężać.
+    expect(slad(zebro(bEff), 'zbrojenieMinimalne').map((k) => k.symbol)).toEqual(['A_{s,min}']);
+  });
+
+  it('dolna półka w przęśle współpracuje według 0,85·l i 0,7·l', () => {
+    const odwrocony = (bf: number) => zebro(bf, (p) => { p.przekroj = teowy({ bw, h, bf, hf, polka: 'dol' }); });
+    // Przęsło skrajne: l_0 = 5,1 m, więc wysięg 2000 mm współpracuje na min(400 + 510; 1020) = 910 mm. Środkowe ma mniej, ale pręty są te same, więc liczy się szersza.
+    expect(policz(odwrocony(4250)).jedno('sgu-as-min-dol').granica).toBeCloseTo(policz(odwrocony(250 + 2 * 910)).jedno('sgu-as-min-dol').granica, 6);
+  });
+
+  it('belka zginana też w bok liczy całą podaną półkę, tak jak jej nośność', () => {
+    const wBok = (bf: number) => zebro(bf, (p) => { p.obciazenia.push({ ...liniowe('w', 'wiatr', 2, 0, 18), kat: 90 } as Projekt['obciazenia'][number]); });
+    expect(policz(wBok(plyta)).jedno('zbrojenieMinimalne').granica).toBeGreaterThan(1.5 * policz(wBok(bEff)).jedno('zbrojenieMinimalne').granica);
   });
 });
 

@@ -2,11 +2,11 @@
  * Rysy prostopadłe wg 7.3: szerokość wk, największy rozstaw i zbrojenie minimalne.
  * Wewnątrz modułu przekrój jest zwrócony stroną rozciąganą w dół, `y` liczymy od krawędzi rozciąganej. N, mm, MPa.
  */
-import { pracujacy, type Model, type Sekcja } from '../model.ts';
+import { pekajacy, type Model, type Sekcja } from '../model.ts';
 import type { Geometria } from '../przekroj/geometria.ts';
 import type { KlasaEkspozycji } from '../schemat.ts';
-import { calaSzerokosc, przyRozciaganiu, wysiegi, wysiegWspolpracujacy } from '../przekroj/wspolpraca.ts';
-import { pl, polePretow, tex, wysokoscUzyteczna, type Strona } from '../sgn/wspolne.ts';
+import { calaSzerokosc, rozciaganaPolka } from '../przekroj/wspolpraca.ts';
+import { opiszPolke, pl, polePretow, tex, wysokoscUzyteczna, type Strona } from '../sgn/wspolne.ts';
 import type { Krok } from '../wyniki.ts';
 import { fazaI, przekrojSekcji } from './odpowiedz.ts';
 import { odwroc, type PrzekrojZelbetowy } from './rownowaga.ts';
@@ -117,12 +117,10 @@ export interface GeometriaRys {
   szerokoscPolki?: number;
 }
 
-/** Szerokość współpracująca rozciąganej półki w tej sekcji, mm. Sekcja może sięgać kilku podpór, więc liczy się najszersza. */
+/** Szerokość współpracująca rozciąganej półki w tej sekcji, mm. null = nie ma półki po tej stronie. */
 export function szerokoscRozciaganejPolki({ projekt: { przekroj }, rozpietosci }: Model, sekcja: Pick<Sekcja, 'odX' | 'doX'>, strona: Strona): number | null {
-  const q = wysiegi(przekroj).find((p) => p.strona === strona && p.b > 0);
-  if (!q) return null;
-  const tutaj = rozpietosci.filter((r) => r.odX < sekcja.doX && r.doX > sekcja.odX);
-  return calaSzerokosc(q, Math.max(...tutaj.map((r) => wysiegWspolpracujacy(q.b, przyRozciaganiu(strona, r))), 0));
+  const q = rozciaganaPolka(przekroj, rozpietosci, sekcja, strona);
+  return q && calaSzerokosc(q, q.bEff);
 }
 
 /** Pręt zagęszcza rysy najwyżej tak daleko od siebie, 7.3.4(3), rys. 7.2. Tyle samo może mieć odstęp dwóch prętów. */
@@ -281,14 +279,16 @@ function podzialNaCzesci({ h, polki }: Geometria, strona: Strona): CzescRozciaga
  * Przyjmujemy σs = fyk, jak pozwala 7.3.2(2). Ograniczenie szerokości rysy sprawdza osobno wzór (7.8).
  */
 export function zbrojenieMinimalne(model: Model, sekcja: Sekcja, strona: Strona, slad?: Krok[]): ZbrojenieMinimalne {
-  const prosto = przekrojSekcji(model, sekcja, strona);
+  const { geometria, polka: zwezona } = pekajacy(model, sekcja, strona);
+  const prosto = { h: geometria.h, pasma: geometria.pasma, prety: sekcja.prety };
   const { h, pasma, prety } = strona === 'dol' ? prosto : odwroc(prosto);
+  opiszPolke(zwezona, slad);
   // Rysa może się pojawić i po latach, gdy beton jest już mocny, więc młody wiek nie zmniejsza zbrojenia.
   const { fctm, Ecm } = model.beton28;
   const { fyk, Es } = model.stal;
   const { yc } = fazaI({ h, pasma, prety }, Es / Ecm);
   let AsMin = 0;
-  const czesci = podzialNaCzesci(pracujacy(model, sekcja, strona), strona);
+  const czesci = podzialNaCzesci(geometria, strona);
   const { otwor } = model.geometria;
   for (const { y0, y1, polka } of czesci) {
     if (y0 >= yc) continue;

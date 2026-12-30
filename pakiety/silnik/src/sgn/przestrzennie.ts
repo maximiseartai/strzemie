@@ -25,7 +25,8 @@ import {
   fcd, fywd, indeksNajwiekszego, najmniejszeD, ni, nieDotyczy, pl, sprawdzenie, stosunek, tex, wGore, wysokoscUzyteczna, type Strona,
 } from './wspolne.ts';
 import {
-  brakDoMinimum, najgorszyStyk, NAZWA, naMetr, przesun, sekcjaW, sprawdzPolke, stykiWzdluz, wDol10, wMiejscu, zapas, zMinimum, type SilyBelki,
+  brakDoMinimum, najgorszyStyk, NAZWA, naMetr, przesun, radaZageszczenia, sekcjaW, sprawdzPolke, stykiWzdluz, wDol10, wMiejscu, zageszczenie, zapas, zMinimum, type SilyBelki,
+  type Zageszczenie,
 } from './wzdluz.ts';
 import { poleZaPrzekrojem, zakotwieniaGrup } from './zakotwienie.ts';
 import { warunekBeta } from './zakotwienie-podpory.ts';
@@ -51,6 +52,8 @@ interface Belka extends SilyBelki {
   bok: Bok | null;
   zSila: boolean;
   strony: ReturnType<typeof przygotujStrony>;
+  /** Te same siły na belce z innymi strzemionami. */
+  zModelem: (model: Model) => Belka;
 }
 
 /** Nośność na ścinanie w stacji, w obu kierunkach i przy wspólnym kącie krzyżulców. */
@@ -88,6 +91,7 @@ function przygotuj(model: Model, obwiednia: Obwiednia, podane?: readonly Przypad
     strony: przygotujStrony(model, obwiednia, () => przypadki),
     zginanie: przygotujZginanie(model, obwiednia, przypadki, lbd),
     bok: obwiednia.bok ? przygotujBok(model, obwiednia.bok, najdalej) : null,
+    zModelem: (inny) => przygotuj(inny, obwiednia, przypadki),
   };
 }
 
@@ -426,6 +430,22 @@ function wykorzystanieLaczne(
 
 // --- Cała belka ---
 
+/** Samo zginanie, razem ze ścinaniem, od którego zależy przesunięcie wykresów momentów. */
+function policzZginanie(belka: Belka) {
+  const { model, zginanie: ukosne, bok, obwiednia } = belka;
+  const scinania = Array.from(model.x, (_, i) => scinanieW(belka, i));
+  const al = (i: number) => scinania[i]!.alRazem;
+  const zginanie = ukosne.policz(al);
+  // Bryła jest wypukła, a prawdziwa powierzchnia przy dużej sile miejscami nie. W miejscu miarodajnym sprawdzamy więc przekrój wprost.
+  const iM = miejsceZginania(belka, zginanie);
+  const miarodajny = ukosne.miarodajny(iM, al(iM));
+  if (miarodajny.stan && belka.zSila) {
+    const dokladne = dokladneWytezenie(miarodajny);
+    if (Number.isFinite(dokladne)) zginanie[iM] = Math.max(zginanie[iM]!, dokladne);
+  }
+  return { scinania, przesuniete: przesun(model.x, obwiednia, al), bokPrzesuniety: bok && przesun(model.x, bok.obwiednia, al), zginanie, iM, miarodajny };
+}
+
 function policz(belka: Belka) {
   const { model, TEd, zginanie, bok, obwiednia } = belka;
   const n = model.x.length;
@@ -436,22 +456,13 @@ function policz(belka: Belka) {
   };
   const nosnosciBok: NosnosciBok | null = bok && { MRd: tablica(), VRds: tablica(), VRdmax: tablica(), VRdc: tablica() };
   const VEdMiarodajne = tablica();
-  const scinania = Array.from({ length: n }, (_, i) => scinanieW(belka, i));
-  const al = (i: number) => scinania[i]!.alRazem;
-  const przesuniete = przesun(model.x, obwiednia, al);
-  const bokPrzesuniety = bok && przesun(model.x, bok.obwiednia, al);
-  const wytezenia = { zginanie: zginanie.policz(al), scinanie: tablica(), skrecanie: tablica(), scinanieISkrecanie: tablica() };
+  const { scinania, przesuniete, bokPrzesuniety, iM, miarodajny, zginanie: wytezenieZginania } = policzZginanie(belka);
+  const wytezenia = { zginanie: wytezenieZginania, scinanie: tablica(), skrecanie: tablica(), scinanieISkrecanie: tablica() };
   // Mniejszy moment to reszta z zaokrągleń, na przykład 1e-14 kNm nad podporą sprężystą. Nie wyznacza kierunku zginania.
   const najwiekszyM = [przesuniete, bokPrzesuniety].flatMap((o) => (o ? [o.Mmax, o.Mmin] : [])).reduce((m, t) => t.reduce((w, v) => Math.max(w, Math.abs(v)), m), 0);
   const zgina = (M: number): boolean => M > 1e-9 * najwiekszyM;
 
-  // Bryła jest wypukła, a prawdziwa powierzchnia przy dużej sile miejscami nie. W miejscu miarodajnym sprawdzamy więc przekrój wprost.
-  const iM = miejsceZginania(belka, wytezenia.zginanie);
-  const miarodajny = zginanie.miarodajny(iM, al(iM));
-  if (miarodajny.stan && belka.zSila) {
-    const dokladne = dokladneWytezenie(miarodajny);
-    if (Number.isFinite(dokladne)) wytezenia.zginanie[iM] = Math.max(wytezenia.zginanie[iM]!, dokladne);
-  }
+  const gestsze = zageszczenie(model, wytezenia.zginanie, (gestsza) => policzZginanie(belka.zModelem(gestsza)));
 
   const katy = belka.skreca ? null : model.sekcje.map((s) => katSamegoSkrecania(model, s));
   const skrecania = new Map<string, NosnoscSkrecania>();
@@ -494,7 +505,7 @@ function policz(belka: Belka) {
   const styki = stykiWzdluz(belka, scinania);
   const styk = najgorszyStyk(styki);
   const sprawdzenia = [
-    sprawdzZginanie(belka, wytezenia.zginanie, iM, miarodajny),
+    sprawdzZginanie(belka, wytezenia.zginanie, iM, miarodajny, gestsze),
     sprawdzScinanie(belka, wytezenia.scinanie, scinania),
     ...sprawdzSkrecanie(belka, wytezenia, scinania, przesuniete, bokPrzesuniety),
     ...(styk ? [sprawdzPolke(belka, styk)] : []),
@@ -502,7 +513,7 @@ function policz(belka: Belka) {
   ];
   const wynik: NosnosciWzdluz = {
     nosnosci, nosnosciBok, wytezenia, sgnPrzesunieta: przesuniete, VEdMiarodajne, sprawdzenia, krzywe: zginanie.krzywe,
-    uwagi: zbierzUwagi(belka, wytezenia.zginanie[iM]!, iM, miarodajny, Math.max(0, ...styki.map((q) => q.wynik.AsfNaS))),
+    uwagi: zbierzUwagi(belka, wytezenia.zginanie[iM]!, iM, miarodajny, gestsze?.rozstaw ?? null, Math.max(0, ...styki.map((q) => q.wynik.AsfNaS))),
   };
   return { wynik, scinania, przesuniete, bokPrzesuniety, iM, miarodajny };
 }
@@ -570,7 +581,7 @@ function kierunekZginania({ model, zSila }: Belka, { skutek: { N, M, Mbok } }: M
 /** Mimośród względem wysokości, poniżej którego przekrój pracuje prawie osiowo. Zmienia tylko to, w czym podajemy wynik. */
 const OSIOWO = 0.05;
 
-function sprawdzZginanie(belka: Belka, wytezenia: Tablica, i: number, m: Miarodajny): Sprawdzenie {
+function sprawdzZginanie(belka: Belka, wytezenia: Tablica, i: number, m: Miarodajny, gestsze: Zageszczenie<ReturnType<typeof policzZginanie>> | null): Sprawdzenie {
   const { model } = belka;
   const opis = { id: 'zginanie', nazwa: 'Zginanie', grupa: 'nosnosc', punkt: belka.zSila || model.przestrzen!.bok ? '6.1, 5.8.9' : '6.1', warunek: 'max', jednostka: 'kNm' } as const;
   const u = wytezenia[i]!;
@@ -584,7 +595,9 @@ function sprawdzZginanie(belka: Belka, wytezenia: Tablica, i: number, m: Miaroda
     ...opis, ...(osiowo && { jednostka: 'kN' }), wartosc, granica: Number.isFinite(u) ? wartosc / u : 0, wytezenie: u, x: model.x[i]!,
     opis: {
       dobrze: `${ukosnie ? 'Belka zgina się też w bok, więc najbardziej pracuje jeden narożnik przekroju' : 'Pręty przenoszą moment'} w ${wx}. ${zapas(u)}${kierunekZginania(belka, m)}`,
-      zle: radaNaZginanie(belka, m, u, i),
+      zle: gestsze
+        ? radaZageszczenia(wx, m.skutek.M >= 0 ? 'gora' : 'dol', sekcjaW(model, i).strzemiona?.rozstaw ?? 0, gestsze, `wykorzystanie spadnie z ${pl(100 * u)}% do ${pl(100 * gestsze.wynik.zginanie[i]!)}%`)
+        : radaNaZginanie(belka, m, u, i),
     },
   });
 }
@@ -690,7 +703,7 @@ function sprawdzSkrecanie(
 /** Od takiej względnej siły ściskającej element pracuje już jak słup, EN 1998-1, 5.1.2. */
 const JAK_SLUP = 0.1;
 
-function zbierzUwagi(belka: Belka, u: number, i: number, m: Miarodajny, potrzebaPolki: number): Uwaga[] {
+function zbierzUwagi(belka: Belka, u: number, i: number, m: Miarodajny, gestsze: number | null, potrzebaPolki: number): Uwaga[] {
   const { model, zSila, zginanie, bok, skreca } = belka;
   const { projekt, geometria } = model;
   const p = projekt.parametry;
@@ -699,7 +712,7 @@ function zbierzUwagi(belka: Belka, u: number, i: number, m: Miarodajny, potrzeba
   const zUkosnymScinaniem = bok !== null && bok.sila.some((v) => v > 1e-6);
 
   if (u > 0 && m.opis && m.opis.epsStali < model.stal.fyk / p.gammaS / model.stal.Es) {
-    dodaj('ostrzezenie', 'przekroj', `W ${wMiejscu(model, i)} przekrój jest przezbrojony: beton zmiażdży się, zanim pręty zaczną płynąć, czyli bez ostrzeżenia. Zwiększ przekrój albo klasę betonu.`);
+    dodaj('ostrzezenie', 'przekroj', `W ${wMiejscu(model, i)} przekrój jest przezbrojony: beton zmiażdży się, zanim pręty zaczną płynąć, czyli bez ostrzeżenia. ${gestsze === null ? 'Zwiększ przekrój albo klasę betonu' : `Zagęść strzemiona do najwyżej ${pl(gestsze)} mm, żeby pręty ściskane pomogły betonowi`}.`);
   }
   if (zUkosnymScinaniem) {
     dodaj('informacja', 'obciazenia', geometria.polki.length > 0 && !geometria.otwor

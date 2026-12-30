@@ -83,6 +83,8 @@ export function elementSprawdzenia(p: Podstawa, s: Sprawdzenie): Element {
   }
   switch (s.id) {
     case 'zginanie':
+      // Silnik policzył już, że wystarczy zagęścić strzemiona, które trzymają pręty ściskane.
+      if (/Zagęść strzemiona/.test(s.opis)) return strzemiona();
       return nosnoscZginania(model, model.sekcje[model.sekcjaStacji[i]!]!, strona).postac === 'przezbrojony' ? beton('beton ściskany') : prety(strona);
     case 'scinanie':
       return analiza.nosnosci.VRdmax[i] === 0 ? prety(strona) : miazdzy ? beton('ukośne pasma betonu') : strzemiona();

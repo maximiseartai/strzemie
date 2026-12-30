@@ -8,7 +8,7 @@ import { geometriaPrzekroju, type Geometria, type Strona } from './przekroj/geom
 import { przestrzenBelki, type Przestrzen } from './przekroj/kierunek.ts';
 import { kawalkiPreta, type KawalekPreta } from './przekroj/kawalki.ts';
 import { poleKola, rozmiescPrety, type PretWPrzekroju } from './przekroj/prety.ts';
-import { rozpietosciZastepcze, wysiegi, zwezPolke, type RozpietosciZastepcze, type ZwezonaPolka } from './przekroj/wspolpraca.ts';
+import { rozciaganaPolka, rozpietosciZastepcze, wysiegi, zwezPolke, type RozpietosciZastepcze, type ZwezonaPolka } from './przekroj/wspolpraca.ts';
 import type { Projekt } from './schemat.ts';
 import { stacjeStref, strefyPodpor, type StrefaPodpory } from './statyka/moment-podporowy.ts';
 import type { Sytuacja, Tablica } from './wyniki.ts';
@@ -45,6 +45,18 @@ export interface Sekcja {
 /** Beton, który w tym odcinku belki pracuje na zginanie. Kształt do rysowania i ciężar belki są zawsze w `Model.geometria`. */
 export const pracujacy = (model: Pick<Model, 'geometria'>, sekcja: Pick<Sekcja, 'zwezone'>, rozciagana: Strona): Geometria =>
   sekcja.zwezone?.[rozciagana]?.geometria ?? model.geometria;
+
+/**
+ * Przekrój, który pęka, do zbrojenia minimalnego: obie półki mają szerokość współpracującą, także rozciągana. `polka` to ta rozciągana, gdy podano
+ * szerszą. Belka, która liczy całą podaną półkę, liczy ją i tutaj.
+ */
+export function pekajacy(model: Model, sekcja: Sekcja, rozciagana: Strona): { geometria: Geometria; polka: ZwezonaPolka | null } {
+  const { projekt: { przekroj } } = model;
+  const polka = model.calaPolka ? null : rozciaganaPolka(przekroj, model.rozpietosci, sekcja, rozciagana);
+  if (!polka || polka.bEff >= polka.b) return { geometria: pracujacy(model, sekcja, rozciagana), polka: null };
+  const zwezone = [polka, sekcja.zwezone?.[rozciagana]?.polka].filter((q) => q !== undefined);
+  return { geometria: geometriaPrzekroju(zwezone.reduce((p, z) => wysiegi(przekroj).find((q) => q.strona === z.strona)!.zmien(p, z.bEff), przekroj)), polka };
+}
 
 export interface Model {
   projekt: Projekt;

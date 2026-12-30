@@ -144,7 +144,10 @@ function policzStany(belka: Model, przypadki: Przypadek[], uzytkowanie: Uzytkowa
   const zwykly = (stan: IdStanu) => licz(stan, (wspolczynniki, sily, model) => {
     const udzial = (id: string) => wspolczynniki[przypadki.findIndex((p) => p.idObciazenia === id)] ?? 0;
     const wymuszona = krzywiznaTemperatury(model, udzial);
-    if (!model.przestrzen) return polaStanu(model, sily, stan, { wymuszona });
+    if (!model.przestrzen) {
+      const pola = polaStanu(model, sily, stan, { wymuszona });
+      return stan === 'charakterystyczna' ? uzytkowanie.zMomentemWLicu!(stan, wspolczynniki, pola) : pola;
+    }
     const opcje = { wymuszona, wymuszonaBok: krzywiznaTemperaturyWBok(model, udzial) };
     return stan === 'charakterystyczna' ? uzytkowanie.polaCharakterystyczne!(sily, opcje) : polaStanu(model, sily, stan, opcje);
   });

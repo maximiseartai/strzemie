@@ -76,7 +76,9 @@ export function stanScinania(model: Model, { M, V, T, bok }: SilyWewnetrzne, nos
     const T_c = skrecanie ? stosunek(Ti, skrecanie.TRdc) : 0;
     // Siła boczna dokłada się tak samo jak w nośności: do rysy z elipsy, a do strzemion i betonu z reguły naroża.
     const zBoku = Vb > 0 ? wBok(model, s, bok!.M[i]! < 0 ? 'tyl' : 'przod', o, Vi, Vpelna, Vb) : null;
-    const zarysowanie = (zBoku ? zBoku.rysa : stosunek(Vi, o.VRdc)) + T_c;
+    // Siłę zmniejszoną przez β wolno porównać tylko z (6.2.a), 6.2.2(6). Zmniejszać nie trzeba, więc zostaje łagodniejsza z dwóch par, jak w nośności.
+    const wPionie = Math.min(stosunek(Vi, o.VRdcA), stosunek(przyPodporach.wOdleglosciD[i]!, o.VRdc));
+    const zarysowanie = (zBoku ? Math.hypot(wPionie, zBoku.rysa) : wPionie) + T_c;
     wynik.zarysowanie[i] = zarysowanie;
     wynik.odSkrecania[i] = T_c;
     const wStrzemionach = (zBoku ? zBoku.strzemiona : stosunek(Vi, o.VRds)) + (skrecanie ? stosunek(Ti, skrecanie.TRdsStrzemiona) : 0);
@@ -100,7 +102,7 @@ export function stanScinania(model: Model, { M, V, T, bok }: SilyWewnetrzne, nos
   return wynik;
 }
 
-/** Wykorzystanie betonu na rysę, ramion strzemion i krzyżulców przez siłę ukośną, 1 = wyczerpanie. */
+/** Wykorzystanie betonu na rysę przez samą siłę w bok oraz ramion strzemion i krzyżulców przez siłę ukośną, 1 = wyczerpanie. */
 function wBok(
   model: Model, { sekcja, pasy }: ReturnType<typeof przygotujSekcje>, strona: StronaBoczna, o: NosnoscScinania, Vz: number, VzPelna: number, Vy: number,
 ): { rysa: number; strzemiona: number; pasma: number } {
@@ -110,7 +112,7 @@ function wBok(
   const ukosnie = (sila: number) => (otwor ? { r: 0, glowny: 'pion' as const, pion: sila, bok: Vy, krzyzulce: 1 } : regulaNaroza(sila, Vy, bw, h));
   const [q, pelna] = [ukosnie(Vz), ukosnie(VzPelna)];
   return {
-    rysa: Math.hypot(stosunek(Vz, o.VRdc), stosunek(Vy, b.VRdc)),
+    rysa: stosunek(Vy, b.VRdc),
     strzemiona: Math.max(stosunek(q.pion, o.VRds), stosunek(q.bok, b.VRds)),
     pasma: otwor ? Math.max(stosunek(VzPelna, o.VRdmax), stosunek(Vy, b.VRdmax))
       : stosunek(Math.hypot(VzPelna, Vy) * pelna.krzyzulce, krzyzulceUkosnie(pelna, o.VRdmax, b.VRdmax)),
