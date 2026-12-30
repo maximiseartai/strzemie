@@ -3,7 +3,7 @@
 Program do projektowania i badania belek żelbetowych według PN-EN 1992-1-1 z polskim załącznikiem krajowym.
 Przeciągasz obciążenie, a belka w 3D, wykresy, naprężenia i nośność zmieniają się w tej samej chwili.
 
-**W budowie.** Wyników nie używaj jeszcze do prawdziwych projektów. Znane braki i kolejność prac są w [research/14-kompletnosc.md](research/14-kompletnosc.md).
+**Wyników nie używaj bez sprawdzenia do prawdziwych projektów.** Program nie był oceniany przez osobę z uprawnieniami. Co wiemy o jego błędach, pokazuje strona „Dokładność programu” w menu.
 
 ## Uruchomienie
 
@@ -18,19 +18,24 @@ Program otworzy się pod adresem http://localhost:4310. Praca nad kodem: `npm ru
 
 ## Co liczy
 
-- siły, ugięcia i reakcje belek wolnopodpartych, wsporników, utwierdzonych i ciągłych, kombinacje PN-EN 1990
-- nośność na zginanie, ścinanie, skręcanie i ich połączenie, z krokami obliczeń i punktami normy
-- naprężenia w betonie i w każdym pręcie, rysy, ugięcie z pełzaniem i skurczem
-- wirtualną próbę do zniszczenia na modelach opartych na badaniach
+- belki wolnopodparte, wsporniki, utwierdzone i ciągłe, z obciążeniem w dół, w bok, wzdłuż i pod kątem, kombinacje PN-EN 1990
+- siedem przekrojów: prostokątny, teowy, odwrócony teowy, dwuteowy, skrzynkowy, kątowy, trapezowy
+- nośność na zginanie, ścinanie, skręcanie, ściskanie i ich połączenia, przechylanie na bok, z krokami obliczeń i punktami normy
+- naprężenia w betonie i w każdym pręcie, rysy, ugięcie z pełzaniem i skurczem, także w czasie do 50 lat
+- odporność ogniową
+- obciążenie zebrane z warstw stropu, propozycje zbrojenia, wykaz stali z rysunkiem DXF, notkę do druku
+- ile jeszcze uniesie istniejąca belka, w kN i kilogramach
+- próbę do zniszczenia na modelach opartych na badaniach: gdzie i jak belka pęknie
 
-Program nie używa AI. Te same dane dają zawsze ten sam wynik.
+Zmęczenie, sprężenie, otwory i podcięcia belki nie są liczone. Program nie używa AI. Te same dane dają zawsze ten sam wynik.
 
 ## Jak jest sprawdzany
 
 | Porównanie | Polecenie |
 | --- | --- |
 | przykłady z książek, wzory zamknięte, losowe belki | `npm test` |
-| 165 belek policzonych bibliotekami Pythona innych autorów | `npm run weryfikacja` |
+| 165 belek w pionie i 40 w przestrzeni policzonych bibliotekami Pythona innych autorów | `npm run weryfikacja` |
+| ponad 1000 belek policzonych osobnym programem, napisanym od zera bez czytania silnika | [weryfikacja/od-zera](weryfikacja/od-zera/README.md) |
 | 1238 belek zniszczonych w laboratoriach | `npx tsx weryfikacja/laboratorium/licz.ts` |
 | droga użytkownika w przeglądarce, na komputerze i telefonie | `npm run test:e2e`, za pierwszym razem po `npx playwright install chromium webkit` |
 
