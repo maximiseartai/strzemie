@@ -86,13 +86,16 @@ export function belkaZginana(w: Badanie): Model {
   return zeZmierzonymi(p, w, [h - d, h - (w.d2 ?? 0)]);
 }
 
-/** Pręty w narożach i strzemiona, których oś wyznacza zmierzony rdzeń. `At` to pole jednego ramienia na milimetr belki. */
+/** Pręty w narożach i strzemiona, których oś wyznacza zmierzony rdzeń. `At` to pole stali jednej ścianki na milimetr belki. */
 function projektSkrecany(w: Badanie, L: number, otulinaDoOsi: number, At: number, rozstaw: number, dol: number, gora: number): Projekt {
   const p = nowyProjekt();
-  const srednica = Math.sqrt((4 * At * rozstaw) / Math.PI);
+  const t = w.sciana_t;
+  // W skrzynce każda ścianka ma dwa ramiona, więc na jedno przypada połowa pola. Jego położenia w ściance źródło nie podaje.
+  const srednica = Math.sqrt((4 * At * rozstaw) / Math.PI / (t === null ? 1 : 2));
   p.belka.dlugosc = L;
   p.belka.podpory = [0, L].map((x, i) => ({ ...p.belka.podpory[i]!, x, szerokosc: 0 }));
-  p.przekroj = { ksztalt: 'prostokat', b: w.b, h: w.h! };
+  p.przekroj = t === null ? { ksztalt: 'prostokat', b: w.b, h: w.h! }
+    : { ksztalt: 'skrzynkowy', b: w.b, h: w.h!, tw: t, tg: t, td: t, wspornik: 0 };
   p.ciezarWlasny = false;
   p.zbrojenie = {
     otulina: Math.max(1, otulinaDoOsi - srednica / 2),

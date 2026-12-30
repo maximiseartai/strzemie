@@ -71,9 +71,9 @@ export function smuklosc(model: Model, { odcinek, numer }: UgieciePrzesla, stacj
   const sekcja = model.sekcje[model.sekcjaStacji[stacja]!]!;
   const d = wysokoscUzyteczna(model, sekcja, strona);
   if (d === 0 || sigmaS <= 0) return null;
-  const { pasma, bw } = model.geometria;
-  // Szerokość po stronie ściskanej.
-  const b = (strona === 'dol' ? pasma[pasma.length - 1]! : pasma[0]!).b;
+  const { polki, bw, A, h } = model.geometria;
+  // Szerokość po stronie ściskanej: półka, a gdy jej tam nie ma, środnik. W trapezie średnia.
+  const b = polki.find((p) => p.strona !== strona)?.b ?? (polki.length > 0 ? bw : A / h);
   const ro = polePretow(model, sekcja, strona) / (b * d);
   const roPrim = Math.min(polePretow(model, sekcja, strona === 'dol' ? 'gora' : 'dol') / (b * d), 0.5 * ro);
   const K = wspolczynnikK(model, odcinek, numer);

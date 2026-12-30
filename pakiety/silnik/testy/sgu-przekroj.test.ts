@@ -1,10 +1,10 @@
 /** Równowaga przekroju sprawdzana niezależnie: test sam całkuje naprężenia po włóknach, z wzorów normy zapisanych od nowa. */
 import { describe, expect, it } from 'vitest';
 import {
-  GATUNKI_STALI, KLASY_BETONU, nowyProjekt, zbudujModel, type Model, type Projekt, type StanPrzekroju,
+  GATUNKI_STALI, KLASY_BETONU, nowyProjekt, zbudujModel, type Model, type Projekt,
 } from '../src/index.ts';
 import { krzywaMK } from '../src/nieliniowa/krzywa-mk.ts';
-import { stanPrzekroju, type PrawoMaterialu } from '../src/sgu/stan-przekroju.ts';
+import { stanPrzekroju, type PrawoMaterialu, type StanZginania } from '../src/sgu/stan-przekroju.ts';
 
 /** Mulberry32, żeby przekroje były losowe, ale zawsze te same. */
 function losowe(ziarno: number) {
@@ -47,7 +47,7 @@ function stal({ stal: s, projekt: { parametry: p } }: Model, prawo: PrawoMateria
 }
 
 /** Siła (kN) i moment (kNm) z rozkładu odkształceń, który podał silnik. */
-function calkaWlokien(model: Model, stan: StanPrzekroju, prawo: PrawoMaterialu): { N: number; M: number; sciskanie: number } {
+function calkaWlokien(model: Model, stan: StanZginania, prawo: PrawoMaterialu): { N: number; M: number; sciskanie: number } {
   const { h, pasma } = model.geometria;
   const dol = stan.beton[0]!.epsilon / 1000;
   const gora = stan.beton[stan.beton.length - 1]!.epsilon / 1000;

@@ -50,8 +50,9 @@ export function rysaUkosna(
 
 /** Rysa obiega trzy ściany, a na czwartej beton się kruszy, więc wzdłuż belki zajmuje trzy boki razy cotθ. */
 export function rysaSpiralna(model: Model, cotTheta: number, x: number, T: number, zmiazdzonePasma: boolean): Zniszczenie {
-  const { bw, h } = model.geometria;
-  const polowa = ((Math.min(bw, h) + 2 * Math.max(bw, h)) * cotTheta) / 2000;
+  // Rysa biegnie po obwodzie tej części, którą obejmują strzemiona: środnika albo całej skrzynki.
+  const { b, h } = model.geometria.rury(0)[0]!.rury[0]!;
+  const polowa = ((Math.min(b, h) + 2 * Math.max(b, h)) * cotTheta) / 2000;
   return {
     rodzaj: 'rysaSpiralna', x, odX: wBelce(model, x - polowa), doX: wBelce(model, x + polowa), cotTheta, skret: T < 0 ? -1 : 1, zmiazdzonePasma,
   };

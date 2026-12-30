@@ -43,7 +43,7 @@ const GRUPY = {
   scinanieBezStrzemion: { nazwa: 'Ścinanie bez strzemion', rola: 'wyborModelu' },
   scinanieZeStrzemionami: { nazwa: 'Ścinanie ze strzemionami', rola: 'wyborModelu' },
   skrecanie: { nazwa: 'Skręcanie, przekroje pełne', rola: 'wyborModelu' },
-  skrecanieSkrzynki: { nazwa: 'Skręcanie, przekroje skrzynkowe liczone jak pełne', rola: 'sprawdzenie' },
+  skrecanieSkrzynki: { nazwa: 'Skręcanie, przekroje skrzynkowe', rola: 'sprawdzenie' },
   skrecanieZlozone: { nazwa: 'Skręcanie ze ścinaniem i zginaniem', rola: 'sprawdzenie' },
 } as const satisfies Record<string, { nazwa: string; rola: 'sprawdzenie' | 'wyborModelu' }>;
 type IdGrupy = keyof typeof GRUPY;

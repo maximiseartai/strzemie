@@ -1,9 +1,11 @@
 /** Całość obliczeń belki: projekt na wejściu, wszystko, co pokazują ekrany, na wyjściu. */
 import { TABELA_ODDZIALYWAN } from './dane/oddzialywania.ts';
 import { zbudujModel, type Model } from './model.ts';
+import { uwagiKsztaltu } from './przekroj/uwagi.ts';
 import type { Obciazenie, Projekt } from './schemat.ts';
 import { nosnosciWzdluz, sladSprawdzenia, type IdSprawdzeniaSgn, type RodzajNosnosci } from './sgn/index.ts';
 import { sladSgu, sprawdzeniaSgu } from './sgu/index.ts';
+import { naprezeniaStyczne } from './sgu/naprezenia-styczne.ts';
 import { krzywiznaTemperatury, polaStanu, popekaneUkosnie, prawoStanu } from './sgu/pola.ts';
 import { stanPrzekroju } from './sgu/stan-przekroju.ts';
 import { przypadkiPodstawowe, type Przypadek } from './statyka/belka.ts';
@@ -44,6 +46,7 @@ export function analizuj(projekt: Projekt): WynikAnalizy {
       zapas: policzZapas(nosnosc.sprawdzenia.filter((s) => (NOSNOSCI as readonly string[]).includes(s.id))),
       uwagi: [
         ...uwagiObciazen(projekt), ...uwagiMaterialow(model), ...uwagiUnoszenia(projekt.belka.podpory, Object.values(reakcje)), ...nosnosc.uwagi,
+        ...uwagiKsztaltu(model, sgn, nosnosc.nosnosci),
       ],
     },
   };
@@ -53,9 +56,12 @@ export function analizuj(projekt: Projekt): WynikAnalizy {
 export function przekrojW({ model, analiza }: Policzona, stan: IdStanu, x: number): StanPrzekroju {
   const pola = analiza.stany[stan];
   const i = stacjaPrzy(model.x, x);
-  const przekroj = stanPrzekroju(
-    model, model.sekcje[model.sekcjaStacji[i]!]!, pola.sily.M[i]!, prawoStanu(model, stan), pola.zarysowany[i] === 1);
-  return { ...przekroj, x: model.x[i]! };
+  const sekcja = model.sekcje[model.sekcjaStacji[i]!]!;
+  const [M, V, T] = [pola.sily.M[i]!, pola.sily.V[i]!, pola.sily.T[i]!];
+  const przekroj = stanPrzekroju(model, sekcja, M, prawoStanu(model, stan), pola.zarysowany[i] === 1);
+  // Po samej rysie ukośnej siłę poprzeczną też przenosi już kratownica.
+  const tau = naprezeniaStyczne(model, sekcja, { M, V, T, yOsi: przekroj.yOsi }, pola.zarysowany[i] !== 0);
+  return { ...przekroj, tau, x: model.x[i]! };
 }
 
 /** Kroki obliczeń jednego sprawdzenia, w miejscu miarodajnym. */

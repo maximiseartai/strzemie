@@ -5,7 +5,8 @@
  * Materials and Structures 41 (2008) 1143-1167. Numery wzorów w komentarzach pochodzą z tej pracy.
  * https://cmadeubi.wordpress.com/wp-content/uploads/2013/06/behaviour-of-concrete-beams-under-torsion-nsc-plain-and-hollow-beams.pdf
  *
- * W przekroju teowym kratownicę tworzy sam środnik, tak jak w `sgn/skrecanie.ts`. Półki dokładają tylko sztywność przed rysą.
+ * W przekroju z półkami kratownicę tworzy sam środnik, tak jak domyślnie w `sgn/skrecanie.ts`. Półki dokładają tylko sztywność
+ * przed rysą. Skrzynka ma prawdziwą ściankę: przed rysą pracuje jak cienka rura, a po rysie pasma betonu nie mogą być od niej grubsze.
  */
 import type { Model, Sekcja } from '../model.ts';
 import { polePasa } from '../sgn/skrecanie.ts';
@@ -32,13 +33,19 @@ const PUNKTY = 20;
 
 /** @param Ec moduł betonu w chwili, którą liczymy. Pełzanie zmniejsza sztywność przed zarysowaniem. */
 export function prawoSkrecania(model: Model, sekcja: Sekcja, Ec: number): PrawoSkrecania {
-  const { geometria: { bw, h, pasma }, beton: { fcm }, stal: { Es }, projekt: { zbrojenie: { otulina } } } = model;
-  const x = Math.min(bw, h);
-  const y = Math.max(bw, h);
+  const { geometria, beton: { fcm }, stal: { Es }, projekt: { zbrojenie: { otulina } } } = model;
+  // Obrys, który obejmują strzemiona: prostokąt, sam środnik albo cała skrzynka. Trapez liczymy jak prostokąt o średniej szerokości.
+  const { b, h, J } = geometria.rury(0)[0]!.rury[0]!;
+  const x = Math.min(b, h);
+  const y = Math.max(b, h);
   const Ac = x * y;
-  const polki = pasma.filter((p) => p.b > bw).reduce((s, p) => s + saintVenant(p.b - bw, p.y1 - p.y0), 0);
+  /** Najcieńsza prawdziwa ścianka. null = przekrój pełny. */
+  const scianka = geometria.otwor ? Math.min(geometria.srodniki[0]!.b, ...geometria.polki.map((p) => p.grubosc)) : null;
+  const { bw } = geometria;
+  // (3) dla przekroju pełnego, a (4) dla skrzynki. Obie części półki po bokach środnika tworzą razem jeden prostokąt.
+  const sztywnosc = scianka !== null ? J : saintVenant(x, y) + geometria.polki.reduce((s, p) => s + saintVenant(p.b - bw, p.grubosc), 0);
   // (2): 0,3·Ec to moduł ścinania zmniejszony do 70%, tak jak w pomiarach.
-  const GK1 = 0.3 * Ec * (saintVenant(x, y) + polki);
+  const GK1 = 0.3 * Ec * sztywnosc;
 
   const s = sekcja.strzemiona;
   const At = s ? s.Asw1 / s.rozstaw : 0;
@@ -47,21 +54,25 @@ export function prawoSkrecania(model: Model, sekcja: Sekcja, Ec: number): PrawoS
   const Al = polePretow(model, sekcja, 'dol') + polePretow(model, sekcja, 'gora') + polePretow(model, sekcja, 'bok');
   const roL = Al / Ac;
   const roT = (At * 2 * (x1 + y1)) / Ac;
-  // (8) i (11), przeliczone z cali i psi.
-  const Tcr = 0.217 * y * (x * x + 6452) * Math.cbrt(fcm) * (1 + 4 * (roL + roT));
+  // (8) dla przekroju pełnego, (10) dla skrzynki i (11), przeliczone z cali i psi. Gruba ścianka działa najwyżej jak pełny beton.
+  const beton = scianka === null
+    ? 0.217 * y * (x * x + 6452) * Math.cbrt(fcm)
+    : 2 * Ac * Math.min(scianka, (0.6 * Ac) / (x + y)) * 0.2076 * Math.sqrt(fcm);
+  const Tcr = beton * (1 + 4 * (roL + roT));
 
   const wezly: [T: number, skret: number][] = [[0, 0], [Tcr, Tcr / GK1]];
   let szczyt: PunktKratownicy | null = null;
   // Siła podłużna rozciąga dół i górę jednakowo, więc liczy się podwojone pole słabszego pasa.
   const AlSkuteczne = 2 * Math.min(polePasa(model, sekcja, 'dol'), polePasa(model, sekcja, 'gora'));
   if (At > 0 && AlSkuteczne > 0 && x1 > 0) {
-    const galaz = krzywaKratownicy(model, x, y, AlSkuteczne, At);
+    const galaz = krzywaKratownicy(model, x, y, AlSkuteczne, At, scianka ?? Infinity);
     szczyt = galaz.reduce<PunktKratownicy | null>((m, p) => (m && m.T >= p.T ? m : p), null);
     if (szczyt && szczyt.T > Tcr) {
       // (16) do (19): prosta po zarysowaniu. Przecina oś momentów w ηTc, bo rdzeń betonu jeszcze pomaga.
       const he = 1.4 * (roL + roT) * x;
       const GK2 = (Es * (x1 * y1) ** 2 * Ac) / ((x1 + y1) ** 2 * ((2 * (Es / Ec) * Ac) / ((x1 + y1) * he) + 1 / roL + 1 / roT));
-      const etaTc = 2 * ((x * x * y) / 3) * 0.1993 * Math.sqrt(fcm);
+      const eta = scianka === null ? 2 : 0.57 + 2.86 * Math.min(0.5, scianka / x);
+      const etaTc = eta * ((x * x * y) / 3) * 0.1993 * Math.sqrt(fcm);
       const naProstej = (T: number) => Math.max(T / GK1, (T - etaTc) / GK2);
       wezly.push([Tcr * (1 + 1e-9), naProstej(Tcr)]);
       // Rozdz. 4.5: prosta obowiązuje do płynięcia albo do miejsca, w którym kratownica staje się od niej bardziej podatna.
@@ -111,8 +122,11 @@ interface PunktKratownicy {
   cotTheta: number;
 }
 
-/** Krzywa moment-obrót kratownicy przestrzennej ze zmiennym kątem i osłabieniem betonu, (24) do (33). */
-function krzywaKratownicy({ beton: { fcm }, stal, stalStrzemion }: Model, x: number, y: number, Al: number, At: number): PunktKratownicy[] {
+/**
+ * Krzywa moment-obrót kratownicy przestrzennej ze zmiennym kątem i osłabieniem betonu, (24) do (33).
+ * @param scianka prawdziwa grubość ścianki, nieskończoność dla przekroju pełnego
+ */
+function krzywaKratownicy({ beton: { fcm }, stal, stalStrzemion }: Model, x: number, y: number, Al: number, At: number, scianka: number): PunktKratownicy[] {
   const { Es } = stal;
   const stan = { cL: 0, cT: 0, sigma: 0, Ao: 0, A: 0 };
 
@@ -144,8 +158,16 @@ function krzywaKratownicy({ beton: { fcm }, stal, stalStrzemion }: Model, x: num
   const krzywa: PunktKratownicy[] = [];
   for (let k = 1; k <= PUNKTY; k++) {
     const eps = (EPS_CU * k) / PUNKTY;
-    const najgrubsza = 0.499 * x;
-    if (przyGrubosci(eps, najgrubsza) < 0) break;
+    const najgrubsza = Math.min(0.499 * x, scianka);
+    if (przyGrubosci(eps, najgrubsza) < 0) {
+      if (scianka === Infinity) break;
+      // Cała ścianka jest już ściśnięta, więc decyduje beton, a pręty i strzemiona dzielą się tym, co pasma zdołają zrównoważyć.
+      const { cL, cT, sigma, Ao } = stan;
+      const suma = cL + cT;
+      const sc = Math.sqrt(cL * cT) / suma;
+      krzywa.push({ T: 2 * Ao * najgrubsza * sigma * sc, skret: eps / (2 * najgrubsza * sc), cotTheta: Math.sqrt(cL / cT), plynie: false });
+      continue;
+    }
     const td = zero((t) => przyGrubosci(eps, t), 1e-3 * x, najgrubsza);
     const { cL, cT, sigma, Ao, A } = stan;
     const epsL = (A / cL - 0.5) * eps;

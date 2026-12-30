@@ -12,7 +12,8 @@ import { geometriaRys, szerokoscRysy, W_MAX_PL, zbrojenieMinimalne } from './rys
 import { smuklosc, ugieciaPrzesel, type UgieciePrzesla } from './ugiecia.ts';
 
 export { krzywiznaTemperatury, polaStanu, prawoStanu, type Opcje as OpcjePol } from './pola.ts';
-export { stanPrzekroju, type PrawoMaterialu } from './stan-przekroju.ts';
+export { naprezeniaStyczne, type SilyPrzekroju } from './naprezenia-styczne.ts';
+export { stanPrzekroju, type PrawoMaterialu, type StanZginania } from './stan-przekroju.ts';
 
 export interface WynikSgu {
   sprawdzenia: Sprawdzenie[];

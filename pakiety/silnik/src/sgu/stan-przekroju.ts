@@ -7,6 +7,9 @@ import { betonLiniowy, odksztalcenie, sciskanyBeton, type PrawoStali } from './r
 
 export type { PrawoMaterialu } from './odpowiedz.ts';
 
+/** Sam skutek zginania. Naprężenia styczne zależą też od V i T, więc dokłada je `przekrojW`. */
+export type StanZginania = Omit<StanPrzekroju, 'tau'>;
+
 /** Punkty wykresu po wysokości oprócz krawędzi pasów i osi obojętnej. */
 const PODZIAL_WYSOKOSCI = 24;
 
@@ -19,7 +22,7 @@ const PODZIAL_WYSOKOSCI = 24;
  * @param M kNm
  * @param zarysowany gdy pominięte, decyduje sam moment. Rysa z wcześniejszego, większego obciążenia zostaje, więc wtedy trzeba ją podać.
  */
-export function stanPrzekroju(model: Model, sekcja: Sekcja, M: number, prawo: PrawoMaterialu, zarysowany?: boolean): StanPrzekroju {
+export function stanPrzekroju(model: Model, sekcja: Sekcja, M: number, prawo: PrawoMaterialu, zarysowany?: boolean): StanZginania {
   const { pasma, h } = model.geometria;
   const o = odpowiedz(model, sekcja, M < 0 ? 'gora' : 'dol', prawo);
   const modul = Math.abs(M) * 1e6;

@@ -148,6 +148,27 @@ export interface StanPreta {
   stan: 'rozciagany' | 'sciskany' | 'uplastyczniony' | 'zerwany';
 }
 
+/** Naprężenia styczne w przekroju, MPa, bez znaku. */
+export interface NaprezeniaStyczne {
+  /** Od siły poprzecznej, od spodu do góry. Tam, gdzie wykres skacze, są dwa punkty o tym samym `y`. W półce to średnia po szerokości. */
+  rozklad: { y: number; tau: number }[];
+  najwieksze: { y: number; tau: number };
+  /**
+   * Od skręcania: ścianki rur, po których krąży przepływ, w kierunku od `od` do `do`. Skrzynka i prostokąt mają jedną rurę,
+   * a przekrój z półkami może mieć ich kilka. Puste, gdy nic nie skręca przekroju.
+   */
+  skrecanie: {
+    rura: number;
+    od: { y: number; z: number };
+    do: { y: number; z: number };
+    /** Grubość ścianki, mm. */
+    t: number;
+    /** Przepływ, N/mm, taki sam na całym obwodzie rury. */
+    q: number;
+    tau: number;
+  }[];
+}
+
 /** Pełny obraz jednego przekroju. Liczony na żądanie dla miejsca wskazanego przez użytkownika. */
 export interface StanPrzekroju {
   x: number;
@@ -167,6 +188,7 @@ export interface StanPrzekroju {
   ramie: number;
   /** Wysokość użyteczna, mm: od krawędzi ściskanej do środka głównych prętów rozciąganych. 0 = nie ma ich po tej stronie. */
   d: number;
+  tau: NaprezeniaStyczne;
 }
 
 export interface Uwaga {

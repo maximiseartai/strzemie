@@ -108,7 +108,7 @@ export interface Dlugotrwale {
 
 /** Końcowe pełzanie i skurcz belki z projektu. */
 export function dlugotrwale({ projekt: { srodowisko }, beton, stal, geometria }: Model, slad?: Krok[]): Dlugotrwale {
-  const h0 = (2 * geometria.A) / geometria.u;
+  const h0 = (2 * geometria.A) / geometria.uWysychania;
   const RH = srodowisko.wilgotnosc;
   const { phi } = pelzanie({ fcm: beton.fcm, t0: srodowisko.wiekObciazenia, RH, h0 }, slad);
   const EcEff = beton.Ecm / (1 + phi);

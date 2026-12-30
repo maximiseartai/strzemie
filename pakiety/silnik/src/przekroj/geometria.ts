@@ -63,8 +63,19 @@ export interface Polka {
   wysiegi: number[];
 }
 
+/** Poziomy pas o szerokości zmiennej liniowo, dokładny. W skrzynce suma ścianek. */
+export interface Pas {
+  y0: number;
+  y1: number;
+  /** Szerokość na wysokości `y0` i `y1`. */
+  b0: number;
+  b1: number;
+}
+
 export interface Geometria {
   pasma: readonly Pasmo[];
+  /** Od spodu do góry. Sąsiednie pasy mogą mieć na styku różną szerokość. */
+  pasy: readonly Pas[];
   kawalki: readonly Kawalek[];
   h: number;
   /** Najmniejsza szerokość środnika, w skrzynce suma ścianek. */
@@ -224,14 +235,6 @@ function skrzynkowy({ b, h, tw, tg, td, wspornik }: Extract<Przekroj, { ksztalt:
 
 // --- Wielkości wspólne dla wszystkich kształtów ---
 
-/** Pas o szerokości zmiennej liniowo. Kawałki leżące na tej samej wysokości są tu zsumowane. */
-interface Pas {
-  y0: number;
-  y1: number;
-  b0: number;
-  b1: number;
-}
-
 const dlugosc = (o: Odcinek): number => o.do - o.od;
 
 function pasyZKawalkow(kawalki: readonly Kawalek[]): Pas[] {
@@ -335,8 +338,7 @@ export function geometriaPrzekroju(p: Przekroj): Geometria {
   const policzoneRury = new Map<number, ReturnType<Geometria['rury']>>();
   return {
     pasma: pasy.flatMap((q) => schodki(q, p.ksztalt === 'trapezowy' ? SCHODKI.trapez : SCHODKI.skos)),
-    kawalki,
-    h,
+    pasy, kawalki, h,
     bw: srodniki.reduce((s, q) => s + q.b, 0),
     szerokoscCalkowita: { od: Math.min(...obrys.map((q) => q.z)), do: Math.max(...obrys.map((q) => q.z)) },
     A, yc, I, u,

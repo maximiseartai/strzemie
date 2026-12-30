@@ -11,5 +11,7 @@ export * from './statyka/kombinacje.ts';
 export * from './dane/oddzialywania.ts';
 export * from './dane/przyklady.ts';
 export * from './analizuj.ts';
+export * from './porownanie.ts';
+export { naprezeniaStyczne, type SilyPrzekroju } from './sgu/naprezenia-styczne.ts';
 export { nosnoscProby, proba, probaModelu, type WynikNosnosci, type WynikProby } from './nieliniowa/proba.ts';
 export { krzywaMK } from './nieliniowa/krzywa-mk.ts';

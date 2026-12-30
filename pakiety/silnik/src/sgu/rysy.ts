@@ -211,6 +211,22 @@ export interface ZbrojenieMinimalne {
   As: number;
 }
 
+/** Część przekroju, dla której (7.1) liczy się osobno. `y` od krawędzi rozciąganej, `polka` to jej szerokość. */
+interface CzescRozciagana {
+  y0: number;
+  y1: number;
+  polka: number | null;
+}
+
+/** Półki i środnik między nimi, od krawędzi rozciąganej. Prostokąt i trapez to jedna część. */
+function podzialNaCzesci({ geometria: { h, polki } }: Model, strona: Strona): CzescRozciagana[] {
+  const polozone = polki.map((p) => ({ polka: p.b, ...(strona === 'dol' ? { y0: p.y0, y1: p.y1 } : { y0: h - p.y1, y1: h - p.y0 }) }))
+    .sort((a, b) => a.y0 - b.y0);
+  const od = polozone.find((p) => p.y0 === 0)?.y1 ?? 0;
+  const dokad = polozone.find((p) => p.y0 > 0)?.y0 ?? h;
+  return [...polozone, { y0: od, y1: dokad, polka: null }].sort((a, b) => a.y0 - b.y0);
+}
+
 /**
  * Najmniejsze zbrojenie, które przejmie siłę z pękającego betonu, 7.3.2 (7.1).
  * Przyjmujemy σs = fyk, jak pozwala 7.3.2(2). Ograniczenie szerokości rysy sprawdza osobno wzór (7.8).
@@ -222,21 +238,29 @@ export function zbrojenieMinimalne(model: Model, sekcja: Sekcja, strona: Strona,
   const { fyk, Es } = model.stal;
   const { yc } = fazaI({ h, pasma, prety }, Es / Ecm);
   let AsMin = 0;
-  for (const { y0, y1, b } of pasma) {
+  const czesci = podzialNaCzesci(model, strona);
+  const { otwor } = model.geometria;
+  for (const { y0, y1, polka } of czesci) {
     if (y0 >= yc) continue;
-    const Act = b * (Math.min(y1, yc) - y0);
-    const srednie = (gora: number) => fctm * (1 - (y0 + gora) / 2 / yc);
-    const polka = pasma.length > 1 && b > model.geometria.bw;
-    // W prostokącie średnie naprężenie to siła podłużna przez pole, czyli zero.
-    const kc = polka
-      ? kcPolki(srednie(Math.min(y1, yc)) * Act, Act, fctm)
-      : kcSrodnika(pasma.length === 1 ? 0 : -srednie(y1), h, fctm);
-    const k = kWymiaru(polka ? b : h);
+    const srednie = (od: number, dokad: number) => fctm * (1 - (od + dokad) / 2 / yc);
+    let Act = 0;
+    let Fcr = 0;
+    for (const q of pasma) {
+      const [od, dokad] = [Math.max(q.y0, y0), Math.min(q.y1, y1, yc)];
+      if (dokad <= od) continue;
+      const pole = q.b * (dokad - od);
+      Act += pole;
+      Fcr += srednie(od, dokad) * pole;
+    }
+    // Bez półek średnie naprężenie to siła podłużna przez pole, czyli zero.
+    const kc = polka !== null ? kcPolki(Fcr, Act, fctm) : kcSrodnika(czesci.length === 1 ? 0 : -srednie(y0, y1), h, fctm);
+    const k = kWymiaru(polka ?? h);
+    const nazwa = polka !== null ? (otwor ? 'rozciąganą płytę' : 'rozciąganą półkę') : czesci.length === 1 ? 'przekrój' : otwor ? 'obie ścianki' : 'środnik';
     const czesc = asMinCzesci(kc, k, fctm, Act, fyk);
     AsMin += czesc;
     slad?.push({
       symbol: 'A_{s,min}', punkt: '7.3.2(2) (7.1)', jednostka: 'mm²', wynik: czesc,
-      opis: `Gdy beton pęka, siłę, którą niósł, muszą od razu przejąć pręty. Tyle stali potrzeba na ${polka ? 'rozciąganą półkę' : pasma.length > 1 ? 'środnik' : 'przekrój'}.`,
+      opis: `Gdy beton pęka, siłę, którą niósł, muszą od razu przejąć pręty. Tyle stali potrzeba na ${nazwa}.`,
       wzor: String.raw`A_{s,min} = \frac{k_c \cdot k \cdot f_{ct,eff} \cdot A_{ct}}{\sigma_s}`,
       podstawienie: String.raw`\frac{${tex(kc, 3)} \cdot ${tex(k, 2)} \cdot ${tex(fctm, 2)} \cdot ${tex(Act, 0)}}{${tex(fyk, 0)}}`,
     });

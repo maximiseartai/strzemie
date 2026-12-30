@@ -1,5 +1,22 @@
 /** Wartości startowe nowego projektu: belka stropowa 6 m, beton C30/37, stal B500SP. */
-import type { Parametry, Projekt } from './schemat.ts';
+import type { Parametry, Projekt, Przekroj } from './schemat.ts';
+
+/** Kształty, między którymi wybiera użytkownik. Teowy odwrócony to teowy z półką na dole, ale układa się go i liczy inaczej. */
+export const KSZTALTY = ['prostokat', 'teowy', 'teowyOdwrocony', 'dwuteowy', 'skrzynkowy', 'katowy', 'trapezowy'] as const;
+export type IdKsztaltu = (typeof KSZTALTY)[number];
+
+/** Wymiary startowe z research/dane/przekroje.json, pole `domyslny_przekroj`. */
+export const PRZEKROJE_DOMYSLNE = {
+  prostokat: { ksztalt: 'prostokat', b: 300, h: 500 },
+  teowy: { ksztalt: 'teowy', bw: 250, h: 600, bf: 1000, hf: 120, polka: 'gora' },
+  teowyOdwrocony: { ksztalt: 'teowy', bw: 400, h: 700, bf: 800, hf: 200, polka: 'dol' },
+  dwuteowy: { ksztalt: 'dwuteowy', h: 900, bw: 180, bg: 500, hg: 150, bd: 500, hd: 180, skosG: 0, skosD: 0 },
+  skrzynkowy: { ksztalt: 'skrzynkowy', b: 600, h: 800, tw: 150, tg: 120, td: 120, wspornik: 0 },
+  katowy: { ksztalt: 'katowy', bw: 300, h: 800, bf: 600, hf: 200, polka: 'dol', strona: 'prawa', usztywniony: true },
+  trapezowy: { ksztalt: 'trapezowy', bg: 360, bd: 240, h: 500 },
+} as const satisfies Record<IdKsztaltu, Przekroj>;
+
+export const idKsztaltu = (p: Przekroj): IdKsztaltu => (p.ksztalt === 'teowy' && p.polka === 'dol' ? 'teowyOdwrocony' : p.ksztalt);
 
 /** Załącznik krajowy PL do PN-EN 1992-1-1 i PN-EN 1990. Uzasadnienie w research/01 i research/03. */
 export const PARAMETRY_PL: Parametry = {
