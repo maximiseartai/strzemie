@@ -1,0 +1,8341 @@
+{
+ "opis": "Przypadki testowe solvera belki Eulera-Bernoulliego. Wzory zamknięte policzone dla konkretnych liczb i sprawdzone dwiema niezależnymi metodami numerycznymi.",
+ "konwencja": {
+  "os_x": "od lewego końca, w prawo",
+  "obciazenie": "dodatnie w dół",
+  "reakcja": "dodatnia w górę",
+  "moment_M": "dodatni, gdy rozciągane są włókna dolne",
+  "sila_poprzeczna_V": "V = dM/dx, dodatnia przy lewej podporze belki wolnopodpartej",
+  "ugiecie_w": "dodatnie w dół",
+  "moment_skupiony_M0": "dodatni zgodnie z ruchem wskazówek zegara; wykres M ma w tym punkcie skok +M0",
+  "moment_skrecajacy_T": "T = GIt*dfi/dx, skok wykresu -T0 w miejscu dodatniego momentu T0, analogicznie do V",
+  "sila_podluzna_N": "dodatnia rozciągająca",
+  "osiadanie": "dodatnie w dół",
+  "gradient_temperatury": "temperatura włókien dolnych minus górnych, przyrost liniowy po wysokości"
+ },
+ "jednostki": {
+  "dlugosc": "mm",
+  "sila": "kN",
+  "moment": "kNm",
+  "obciazenie_rozlozone": "kN/m",
+  "moment_skrecajacy_rozlozony": "kNm/m",
+  "sztywnosc": "kNm2",
+  "ugiecie": "mm",
+  "kat_skrecenia": "mrad"
+ },
+ "jednostki_we_wzorach": "Wzory symboliczne podstawiać w m, kN, kNm, kNm2; wynik ugięcia w m (w polu wartosc przeliczony na mm). Pole symbole podaje dane w tych jednostkach.",
+ "weryfikacja": {
+  "metody": [
+   "MES: 200 elementów Hermite'a, zgodne wektory obciążeń",
+   "całkowanie RK4 układu w,theta,M,V, 3000 kroków, metoda parametrów początkowych"
+  ],
+  "maks_blad_wzgledny": {
+   "MES": 2.4757321172559403e-07,
+   "RK4": 1.1636807064013497e-10,
+   "polozenie_x": 4.895787826993588e-08,
+   "skrecanie": 4.102800646518437e-09
+  },
+  "tolerancja_zalecana": {
+   "wzgledna": 1e-06,
+   "polozenie_ekstremum_wzgledem_L": 0.0001
+  }
+ },
+ "zginanie": [
+  {
+   "id": "SP-01",
+   "nazwa": "Belka wolnopodparta, obciążenie równomierne na całej długości",
+   "grupa": "wolnopodparta",
+   "dane_wejsciowe": {
+    "belka": {
+     "L_mm": 6000.0,
+     "EI_kNm2": 100000.0,
+     "GIt_kNm2": 40000.0
+    },
+    "podpory": [
+     {
+      "x_mm": 0.0,
+      "typ": "przegub"
+     },
+     {
+      "x_mm": 6000.0,
+      "typ": "przegub"
+     }
+    ],
+    "obciazenia": [
+     {
+      "typ": "rozlozone",
+      "x1_mm": 0.0,
+      "x2_mm": 6000.0,
+      "q1_kN_m": 20.0,
+      "q2_kN_m": 20.0
+     }
+    ]
+   },
+   "symbole": {
+    "q": 20.0
+   },
+   "oczekiwane": [
+    {
+     "wielkosc": "R1",
+     "wzor": "q*L/2",
+     "wartosc": 60.0,
+     "jednostka": "kN"
+    },
+    {
+     "wielkosc": "R2",
+     "wzor": "q*L/2",
+     "wartosc": 60.0,
+     "jednostka": "kN"
+    },
+    {
+     "wielkosc": "V_max",
+     "wzor": "q*L/2",
+     "wartosc": 60.0,
+     "jednostka": "kN",
+     "wzor_x": "0",
+     "x_mm": 0.0
+    },
+    {
+     "wielkosc": "V_min",
+     "wzor": "-q*L/2",
+     "wartosc": -60.0,
+     "jednostka": "kN",
+     "wzor_x": "L",
+     "x_mm": 6000.0
+    },
+    {
+     "wielkosc": "M_max",
+     "wzor": "q*L^2/8",
+     "wartosc": 90.0,
+     "jednostka": "kNm",
+     "wzor_x": "L/2",
+     "x_mm": 3000.0
+    },
+    {
+     "wielkosc": "w_max",
+     "wzor": "5*q*L^4/(384*EI)",
+     "wartosc": 3.375,
+     "jednostka": "mm",
+     "wzor_x": "L/2",
+     "x_mm": 3000.0
+    }
+   ],
+   "reakcje_kN": [
+    60.0,
+    60.0
+   ],
+   "ekstrema_numeryczne": {
+    "M_max": {
+     "wartosc": 90.0,
+     "x_mm": 3000.0
+    },
+    "M_min": {
+     "wartosc": 0.0,
+     "x_mm": 0.0
+    },
+    "V_max": {
+     "wartosc": 60.0,
+     "x_mm": 0.0
+    },
+    "V_min": {
+     "wartosc": -60.0,
+     "x_mm": 6000.0
+    },
+    "w_max": {
+     "wartosc": 3.375,
+     "x_mm": 3000.0
+    },
+    "w_min": {
+     "wartosc": 0.0,
+     "x_mm": 0.0
+    }
+   },
+   "wartosci_w_punktach": [
+    {
+     "x_mm": 0.0,
+     "M_lewa_kNm": 0.0,
+     "M_prawa_kNm": 0.0,
+     "V_lewa_kN": 0.0,
+     "V_prawa_kN": 60.0,
+     "w_mm": 0.0
+    },
+    {
+     "x_mm": 750.0,
+     "M_lewa_kNm": 39.375,
+     "M_prawa_kNm": 39.375,
+     "V_lewa_kN": 45.0,
+     "V_prawa_kN": 45.0,
+     "w_mm": 1.310449
+    },
+    {
+     "x_mm": 1500.0,
+     "M_lewa_kNm": 67.5,
+     "M_prawa_kNm": 67.5,
+     "V_lewa_kN": 30.0,
+     "V_prawa_kN": 30.0,
+     "w_mm": 2.404687
+    },
+    {
+     "x_mm": 2250.0,
+     "M_lewa_kNm": 84.375,
+     "M_prawa_kNm": 84.375,
+     "V_lewa_kN": 15.0,
+     "V_prawa_kN": 15.0,
+     "w_mm": 3.124512
+    },
+    {
+     "x_mm": 3000.0,
+     "M_lewa_kNm": 90.0,
+     "M_prawa_kNm": 90.0,
+     "V_lewa_kN": 0.0,
+     "V_prawa_kN": 0.0,
+     "w_mm": 3.375
+    },
+    {
+     "x_mm": 3750.0,
+     "M_lewa_kNm": 84.375,
+     "M_prawa_kNm": 84.375,
+     "V_lewa_kN": -15.0,
+     "V_prawa_kN": -15.0,
+     "w_mm": 3.124512
+    },
+    {
+     "x_mm": 4500.0,
+     "M_lewa_kNm": 67.5,
+     "M_prawa_kNm": 67.5,
+     "V_lewa_kN": -30.0,
+     "V_prawa_kN": -30.0,
+     "w_mm": 2.404687
+    },
+    {
+     "x_mm": 5250.0,
+     "M_lewa_kNm": 39.375,
+     "M_prawa_kNm": 39.375,
+     "V_lewa_kN": -45.0,
+     "V_prawa_kN": -45.0,
+     "w_mm": 1.310449
+    },
+    {
+     "x_mm": 6000.0,
+     "M_lewa_kNm": 0.0,
+     "M_prawa_kNm": 0.0,
+     "V_lewa_kN": -60.0,
+     "V_prawa_kN": 0.0,
+     "w_mm": 0.0
+    }
+   ],
+   "zrodlo": "Wzory: AWC Design Aid No. 6, rys. 1 (https://awc.org/wp-content/uploads/2021/12/AWC-DA6-BeamFormulas-0710.pdf) [sprawdzone]; ugięcia i położenia nieobecne na rysunku wyprowadzone własnie. Wartości sprawdzone własnym MES i całkowaniem RK4."
+  },
+  {
+   "id": "SP-02",
+   "nazwa": "Belka wolnopodparta, siła skupiona w środku",
+   "grupa": "wolnopodparta",
+   "dane_wejsciowe": {
+    "belka": {
+     "L_mm": 6000.0,
+     "EI_kNm2": 100000.0,
+     "GIt_kNm2": 40000.0
+    },
+    "podpory": [
+     {
+      "x_mm": 0.0,
+      "typ": "przegub"
+     },
+     {
+      "x_mm": 6000.0,
+      "typ": "przegub"
+     }
+    ],
+    "obciazenia": [
+     {
+      "typ": "sila_skupiona",
+      "x_mm": 3000.0,
+      "P_kN": 60.0
+     }
+    ]
+   },
+   "symbole": {
+    "P": 60.0
+   },
+   "oczekiwane": [
+    {
+     "wielkosc": "R1",
+     "wzor": "P/2",
+     "wartosc": 30.0,
+     "jednostka": "kN"
+    },
+    {
+     "wielkosc": "R2",
+     "wzor": "P/2",
+     "wartosc": 30.0,
+     "jednostka": "kN"
+    },
+    {
+     "wielkosc": "V_max",
+     "wzor": "P/2",
+     "wartosc": 30.0,
+     "jednostka": "kN"
+    },
+    {
+     "wielkosc": "V_min",
+     "wzor": "-P/2",
+     "wartosc": -30.0,
+     "jednostka": "kN"
+    },
+    {
+     "wielkosc": "M_max",
+     "wzor": "P*L/4",
+     "wartosc": 90.0,
+     "jednostka": "kNm",
+     "wzor_x": "L/2",
+     "x_mm": 3000.0
+    },
+    {
+     "wielkosc": "w_max",
+     "wzor": "P*L^3/(48*EI)",
+     "wartosc": 2.7,
+     "jednostka": "mm",
+     "wzor_x": "L/2",
+     "x_mm": 3000.0
+    }
+   ],
+   "reakcje_kN": [
+    30.0,
+    30.0
+   ],
+   "ekstrema_numeryczne": {
+    "M_max": {
+     "wartosc": 90.0,
+     "x_mm": 3000.0
+    },
+    "M_min": {
+     "wartosc": 0.0,
+     "x_mm": 0.0
+    },
+    "V_max": {
+     "wartosc": 30.0,
+     "x_mm": 0.0
+    },
+    "V_min": {
+     "wartosc": -30.0,
+     "x_mm": 3000.0
+    },
+    "w_max": {
+     "wartosc": 2.7,
+     "x_mm": 3000.0
+    },
+    "w_min": {
+     "wartosc": 0.0,
+     "x_mm": 0.0
+    }
+   },
+   "wartosci_w_punktach": [
+    {
+     "x_mm": 0.0,
+     "M_lewa_kNm": 0.0,
+     "M_prawa_kNm": 0.0,
+     "V_lewa_kN": 0.0,
+     "V_prawa_kN": 30.0,
+     "w_mm": 0.0
+    },
+    {
+     "x_mm": 750.0,
+     "M_lewa_kNm": 22.5,
+     "M_prawa_kNm": 22.5,
+     "V_lewa_kN": 30.0,
+     "V_prawa_kN": 30.0,
+     "w_mm": 0.9914062
+    },
+    {
+     "x_mm": 1500.0,
+     "M_lewa_kNm": 45.0,
+     "M_prawa_kNm": 45.0,
+     "V_lewa_kN": 30.0,
+     "V_prawa_kN": 30.0,
+     "w_mm": 1.85625
+    },
+    {
+     "x_mm": 2250.0,
+     "M_lewa_kNm": 67.5,
+     "M_prawa_kNm": 67.5,
+     "V_lewa_kN": 30.0,
+     "V_prawa_kN": 30.0,
+     "w_mm": 2.467969
+    },
+    {
+     "x_mm": 3000.0,
+     "M_lewa_kNm": 90.0,
+     "M_prawa_kNm": 90.0,
+     "V_lewa_kN": 30.0,
+     "V_prawa_kN": -30.0,
+     "w_mm": 2.7
+    },
+    {
+     "x_mm": 3750.0,
+     "M_lewa_kNm": 67.5,
+     "M_prawa_kNm": 67.5,
+     "V_lewa_kN": -30.0,
+     "V_prawa_kN": -30.0,
+     "w_mm": 2.467969
+    },
+    {
+     "x_mm": 4500.0,
+     "M_lewa_kNm": 45.0,
+     "M_prawa_kNm": 45.0,
+     "V_lewa_kN": -30.0,
+     "V_prawa_kN": -30.0,
+     "w_mm": 1.85625
+    },
+    {
+     "x_mm": 5250.0,
+     "M_lewa_kNm": 22.5,
+     "M_prawa_kNm": 22.5,
+     "V_lewa_kN": -30.0,
+     "V_prawa_kN": -30.0,
+     "w_mm": 0.9914062
+    },
+    {
+     "x_mm": 6000.0,
+     "M_lewa_kNm": 0.0,
+     "M_prawa_kNm": 0.0,
+     "V_lewa_kN": -30.0,
+     "V_prawa_kN": 0.0,
+     "w_mm": 0.0
+    }
+   ],
+   "zrodlo": "Wzory: AWC Design Aid No. 6, rys. 7 (https://awc.org/wp-content/uploads/2021/12/AWC-DA6-BeamFormulas-0710.pdf) [sprawdzone]; ugięcia i położenia nieobecne na rysunku wyprowadzone własnie. Wartości sprawdzone własnym MES i całkowaniem RK4."
+  },
+  {
+   "id": "SP-03",
+   "nazwa": "Belka wolnopodparta, siła skupiona w odległości a (tu a >= b)",
+   "grupa": "wolnopodparta",
+   "dane_wejsciowe": {
+    "belka": {
+     "L_mm": 6000.0,
+     "EI_kNm2": 100000.0,
+     "GIt_kNm2": 40000.0
+    },
+    "podpory": [
+     {
+      "x_mm": 0.0,
+      "typ": "przegub"
+     },
+     {
+      "x_mm": 6000.0,
+      "typ": "przegub"
+     }
+    ],
+    "obciazenia": [
+     {
+      "typ": "sila_skupiona",
+      "x_mm": 4000.0,
+      "P_kN": 60.0
+     }
+    ]
+   },
+   "symbole": {
+    "P": 60.0,
+    "a": 4.0,
+    "b": 2.0
+   },
+   "oczekiwane": [
+    {
+     "wielkosc": "R1",
+     "wzor": "P*b/L",
+     "wartosc": 20.0,
+     "jednostka": "kN"
+    },
+    {
+     "wielkosc": "R2",
+     "wzor": "P*a/L",
+     "wartosc": 40.0,
+     "jednostka": "kN"
+    },
+    {
+     "wielkosc": "M_max",
+     "wzor": "P*a*b/L",
+     "wartosc": 80.0,
+     "jednostka": "kNm",
+     "wzor_x": "a",
+     "x_mm": 4000.0
+    },
+    {
+     "wielkosc": "w_max",
+     "wzor": "P*b*(L^2-b^2)^(3/2)/(9*sqrt(3)*L*EI)",
+     "wartosc": 2.322479,
+     "jednostka": "mm",
+     "wzor_x": "sqrt((L^2-b^2)/3)",
+     "x_mm": 3265.986
+    },
+    {
+     "wielkosc": "w@a",
+     "wzor": "P*a^2*b^2/(3*L*EI)",
+     "wartosc": 2.133333,
+     "jednostka": "mm",
+     "wzor_x": "a",
+     "x_mm": 4000.0
+    }
+   ],
+   "reakcje_kN": [
+    20.0,
+    40.0
+   ],
+   "ekstrema_numeryczne": {
+    "M_max": {
+     "wartosc": 80.0,
+     "x_mm": 4000.0
+    },
+    "M_min": {
+     "wartosc": 0.0,
+     "x_mm": 0.0
+    },
+    "V_max": {
+     "wartosc": 20.0,
+     "x_mm": 0.0
+    },
+    "V_min": {
+     "wartosc": -40.0,
+     "x_mm": 4000.0
+    },
+    "w_max": {
+     "wartosc": 2.322479,
+     "x_mm": 3265.986
+    },
+    "w_min": {
+     "wartosc": 0.0,
+     "x_mm": 0.0
+    }
+   },
+   "wartosci_w_punktach": [
+    {
+     "x_mm": 0.0,
+     "M_lewa_kNm": 0.0,
+     "M_prawa_kNm": 0.0,
+     "V_lewa_kN": 0.0,
+     "V_prawa_kN": 20.0,
+     "w_mm": 0.0
+    },
+    {
+     "x_mm": 750.0,
+     "M_lewa_kNm": 15.0,
+     "M_prawa_kNm": 15.0,
+     "V_lewa_kN": 20.0,
+     "V_prawa_kN": 20.0,
+     "w_mm": 0.7859375
+    },
+    {
+     "x_mm": 1500.0,
+     "M_lewa_kNm": 30.0,
+     "M_prawa_kNm": 30.0,
+     "V_lewa_kN": 20.0,
+     "V_prawa_kN": 20.0,
+     "w_mm": 1.4875
+    },
+    {
+     "x_mm": 2250.0,
+     "M_lewa_kNm": 45.0,
+     "M_prawa_kNm": 45.0,
+     "V_lewa_kN": 20.0,
+     "V_prawa_kN": 20.0,
+     "w_mm": 2.020313
+    },
+    {
+     "x_mm": 3000.0,
+     "M_lewa_kNm": 60.0,
+     "M_prawa_kNm": 60.0,
+     "V_lewa_kN": 20.0,
+     "V_prawa_kN": 20.0,
+     "w_mm": 2.3
+    },
+    {
+     "x_mm": 3750.0,
+     "M_lewa_kNm": 75.0,
+     "M_prawa_kNm": 75.0,
+     "V_lewa_kN": 20.0,
+     "V_prawa_kN": 20.0,
+     "w_mm": 2.242188
+    },
+    {
+     "x_mm": 4500.0,
+     "M_lewa_kNm": 60.0,
+     "M_prawa_kNm": 60.0,
+     "V_lewa_kN": -40.0,
+     "V_prawa_kN": -40.0,
+     "w_mm": 1.775
+    },
+    {
+     "x_mm": 5250.0,
+     "M_lewa_kNm": 30.0,
+     "M_prawa_kNm": 30.0,
+     "V_lewa_kN": -40.0,
+     "V_prawa_kN": -40.0,
+     "w_mm": 0.971875
+    },
+    {
+     "x_mm": 6000.0,
+     "M_lewa_kNm": 0.0,
+     "M_prawa_kNm": 0.0,
+     "V_lewa_kN": -40.0,
+     "V_prawa_kN": 0.0,
+     "w_mm": 0.0
+    }
+   ],
+   "zrodlo": "Wzory: AWC Design Aid No. 6, rys. 8 (https://awc.org/wp-content/uploads/2021/12/AWC-DA6-BeamFormulas-0710.pdf) [sprawdzone]; ugięcia i położenia nieobecne na rysunku wyprowadzone własnie. Wartości sprawdzone własnym MES i całkowaniem RK4.",
+   "uwaga": "Dla a < b użyć odbicia: zamienić a z b i liczyć x od prawej podpory. Maksimum ugięcia nie leży pod siłą."
+  },
+  {
+   "id": "SP-04",
+   "nazwa": "Belka wolnopodparta, dwie równe siły w odległości a od podpór",
+   "grupa": "wolnopodparta",
+   "dane_wejsciowe": {
+    "belka": {
+     "L_mm": 6000.0,
+     "EI_kNm2": 100000.0,
+     "GIt_kNm2": 40000.0
+    },
+    "podpory": [
+     {
+      "x_mm": 0.0,
+      "typ": "przegub"
+     },
+     {
+      "x_mm": 6000.0,
+      "typ": "przegub"
+     }
+    ],
+    "obciazenia": [
+     {
+      "typ": "sila_skupiona",
+      "x_mm": 2000.0,
+      "P_kN": 60.0
+     },
+     {
+      "typ": "sila_skupiona",
+      "x_mm": 4000.0,
+      "P_kN": 60.0
+     }
+    ]
+   },
+   "symbole": {
+    "P": 60.0,
+    "a": 2.0
+   },
+   "oczekiwane": [
+    {
+     "wielkosc": "R1",
+     "wzor": "P",
+     "wartosc": 60.0,
+     "jednostka": "kN"
+    },
+    {
+     "wielkosc": "R2",
+     "wzor": "P",
+     "wartosc": 60.0,
+     "jednostka": "kN"
+    },
+    {
+     "wielkosc": "M_max",
+     "wzor": "P*a",
+     "wartosc": 120.0,
+     "jednostka": "kNm",
+     "wzor_x": "od a do L-a"
+    },
+    {
+     "wielkosc": "w_max",
+     "wzor": "P*a*(3*L^2-4*a^2)/(24*EI)",
+     "wartosc": 4.6,
+     "jednostka": "mm",
+     "wzor_x": "L/2",
+     "x_mm": 3000.0
+    },
+    {
+     "wielkosc": "V@srodek",
+     "wzor": "0",
+     "wartosc": 0.0,
+     "jednostka": "kN",
+     "wzor_x": "L/2",
+     "x_mm": 3000.0
+    }
+   ],
+   "reakcje_kN": [
+    60.0,
+    60.0
+   ],
+   "ekstrema_numeryczne": {
+    "M_max": {
+     "wartosc": 120.0,
+     "x_mm": 2000.0
+    },
+    "M_min": {
+     "wartosc": 0.0,
+     "x_mm": 0.0
+    },
+    "V_max": {
+     "wartosc": 60.0,
+     "x_mm": 0.0
+    },
+    "V_min": {
+     "wartosc": -60.0,
+     "x_mm": 4000.0
+    },
+    "w_max": {
+     "wartosc": 4.6,
+     "x_mm": 3000.0
+    },
+    "w_min": {
+     "wartosc": 0.0,
+     "x_mm": 0.0
+    }
+   },
+   "wartosci_w_punktach": [
+    {
+     "x_mm": 0.0,
+     "M_lewa_kNm": 0.0,
+     "M_prawa_kNm": 0.0,
+     "V_lewa_kN": 0.0,
+     "V_prawa_kN": 60.0,
+     "w_mm": 0.0
+    },
+    {
+     "x_mm": 750.0,
+     "M_lewa_kNm": 45.0,
+     "M_prawa_kNm": 45.0,
+     "V_lewa_kN": 60.0,
+     "V_prawa_kN": 60.0,
+     "w_mm": 1.757812
+    },
+    {
+     "x_mm": 1500.0,
+     "M_lewa_kNm": 90.0,
+     "M_prawa_kNm": 90.0,
+     "V_lewa_kN": 60.0,
+     "V_prawa_kN": 60.0,
+     "w_mm": 3.2625
+    },
+    {
+     "x_mm": 2250.0,
+     "M_lewa_kNm": 120.0,
+     "M_prawa_kNm": 120.0,
+     "V_lewa_kN": 0.0,
+     "V_prawa_kN": 0.0,
+     "w_mm": 4.2625
+    },
+    {
+     "x_mm": 3000.0,
+     "M_lewa_kNm": 120.0,
+     "M_prawa_kNm": 120.0,
+     "V_lewa_kN": 0.0,
+     "V_prawa_kN": 0.0,
+     "w_mm": 4.6
+    },
+    {
+     "x_mm": 3750.0,
+     "M_lewa_kNm": 120.0,
+     "M_prawa_kNm": 120.0,
+     "V_lewa_kN": 0.0,
+     "V_prawa_kN": 0.0,
+     "w_mm": 4.2625
+    },
+    {
+     "x_mm": 4500.0,
+     "M_lewa_kNm": 90.0,
+     "M_prawa_kNm": 90.0,
+     "V_lewa_kN": -60.0,
+     "V_prawa_kN": -60.0,
+     "w_mm": 3.2625
+    },
+    {
+     "x_mm": 5250.0,
+     "M_lewa_kNm": 45.0,
+     "M_prawa_kNm": 45.0,
+     "V_lewa_kN": -60.0,
+     "V_prawa_kN": -60.0,
+     "w_mm": 1.757812
+    },
+    {
+     "x_mm": 6000.0,
+     "M_lewa_kNm": 0.0,
+     "M_prawa_kNm": 0.0,
+     "V_lewa_kN": -60.0,
+     "V_prawa_kN": 0.0,
+     "w_mm": 0.0
+    }
+   ],
+   "zrodlo": "Wzory: AWC Design Aid No. 6, rys. 9 (https://awc.org/wp-content/uploads/2021/12/AWC-DA6-BeamFormulas-0710.pdf) [sprawdzone]; ugięcia i położenia nieobecne na rysunku wyprowadzone własnie. Wartości sprawdzone własnym MES i całkowaniem RK4.",
+   "uwaga": "M jest stały między siłami, więc położenie maksimum nie jest jednoznaczne."
+  },
+  {
+   "id": "SP-05",
+   "nazwa": "Belka wolnopodparta, moment skupiony na lewej podporze",
+   "grupa": "wolnopodparta",
+   "dane_wejsciowe": {
+    "belka": {
+     "L_mm": 6000.0,
+     "EI_kNm2": 100000.0,
+     "GIt_kNm2": 40000.0
+    },
+    "podpory": [
+     {
+      "x_mm": 0.0,
+      "typ": "przegub"
+     },
+     {
+      "x_mm": 6000.0,
+      "typ": "przegub"
+     }
+    ],
+    "obciazenia": [
+     {
+      "typ": "moment_skupiony",
+      "x_mm": 0.0,
+      "M_kNm": 30.0
+     }
+    ]
+   },
+   "symbole": {
+    "M0": 30.0
+   },
+   "oczekiwane": [
+    {
+     "wielkosc": "R1",
+     "wzor": "-M0/L",
+     "wartosc": -5.0,
+     "jednostka": "kN"
+    },
+    {
+     "wielkosc": "R2",
+     "wzor": "M0/L",
+     "wartosc": 5.0,
+     "jednostka": "kN"
+    },
+    {
+     "wielkosc": "M_max",
+     "wzor": "M0",
+     "wartosc": 30.0,
+     "jednostka": "kNm",
+     "wzor_x": "0",
+     "x_mm": 0.0
+    },
+    {
+     "wielkosc": "w_max",
+     "wzor": "M0*L^2/(9*sqrt(3)*EI)",
+     "wartosc": 0.6928203,
+     "jednostka": "mm",
+     "wzor_x": "L*(1-1/sqrt(3))",
+     "x_mm": 2535.898
+    }
+   ],
+   "reakcje_kN": [
+    -5.0,
+    5.0
+   ],
+   "ekstrema_numeryczne": {
+    "M_max": {
+     "wartosc": 30.0,
+     "x_mm": 0.0
+    },
+    "M_min": {
+     "wartosc": 0.0,
+     "x_mm": 6000.0
+    },
+    "V_max": {
+     "wartosc": -5.0,
+     "x_mm": 0.0
+    },
+    "V_min": {
+     "wartosc": -5.0,
+     "x_mm": 0.0
+    },
+    "w_max": {
+     "wartosc": 0.6928203,
+     "x_mm": 2535.899
+    },
+    "w_min": {
+     "wartosc": 0.0,
+     "x_mm": 0.0
+    }
+   },
+   "wartosci_w_punktach": [
+    {
+     "x_mm": 0.0,
+     "M_lewa_kNm": 0.0,
+     "M_prawa_kNm": 30.0,
+     "V_lewa_kN": 0.0,
+     "V_prawa_kN": -5.0,
+     "w_mm": 0.0
+    },
+    {
+     "x_mm": 750.0,
+     "M_lewa_kNm": 26.25,
+     "M_prawa_kNm": 26.25,
+     "V_lewa_kN": -5.0,
+     "V_prawa_kN": -5.0,
+     "w_mm": 0.3691406
+    },
+    {
+     "x_mm": 1500.0,
+     "M_lewa_kNm": 22.5,
+     "M_prawa_kNm": 22.5,
+     "V_lewa_kN": -5.0,
+     "V_prawa_kN": -5.0,
+     "w_mm": 0.590625
+    },
+    {
+     "x_mm": 2250.0,
+     "M_lewa_kNm": 18.75,
+     "M_prawa_kNm": 18.75,
+     "V_lewa_kN": -5.0,
+     "V_prawa_kN": -5.0,
+     "w_mm": 0.6855469
+    },
+    {
+     "x_mm": 3000.0,
+     "M_lewa_kNm": 15.0,
+     "M_prawa_kNm": 15.0,
+     "V_lewa_kN": -5.0,
+     "V_prawa_kN": -5.0,
+     "w_mm": 0.675
+    },
+    {
+     "x_mm": 3750.0,
+     "M_lewa_kNm": 11.25,
+     "M_prawa_kNm": 11.25,
+     "V_lewa_kN": -5.0,
+     "V_prawa_kN": -5.0,
+     "w_mm": 0.5800781
+    },
+    {
+     "x_mm": 4500.0,
+     "M_lewa_kNm": 7.5,
+     "M_prawa_kNm": 7.5,
+     "V_lewa_kN": -5.0,
+     "V_prawa_kN": -5.0,
+     "w_mm": 0.421875
+    },
+    {
+     "x_mm": 5250.0,
+     "M_lewa_kNm": 3.75,
+     "M_prawa_kNm": 3.75,
+     "V_lewa_kN": -5.0,
+     "V_prawa_kN": -5.0,
+     "w_mm": 0.2214844
+    },
+    {
+     "x_mm": 6000.0,
+     "M_lewa_kNm": 0.0,
+     "M_prawa_kNm": 0.0,
+     "V_lewa_kN": -5.0,
+     "V_prawa_kN": 0.0,
+     "w_mm": 0.0
+    }
+   ],
+   "zrodlo": "Wyprowadzenie własne z równania osi ugiętej lub metody trzech momentów. Wartości sprawdzone własnym MES i całkowaniem RK4."
+  },
+  {
+   "id": "SP-06",
+   "nazwa": "Belka wolnopodparta, moment skupiony w przęśle w odległości a",
+   "grupa": "wolnopodparta",
+   "dane_wejsciowe": {
+    "belka": {
+     "L_mm": 6000.0,
+     "EI_kNm2": 100000.0,
+     "GIt_kNm2": 40000.0
+    },
+    "podpory": [
+     {
+      "x_mm": 0.0,
+      "typ": "przegub"
+     },
+     {
+      "x_mm": 6000.0,
+      "typ": "przegub"
+     }
+    ],
+    "obciazenia": [
+     {
+      "typ": "moment_skupiony",
+      "x_mm": 2000.0,
+      "M_kNm": 30.0
+     }
+    ]
+   },
+   "symbole": {
+    "M0": 30.0,
+    "a": 2.0,
+    "b": 4.0
+   },
+   "oczekiwane": [
+    {
+     "wielkosc": "R1",
+     "wzor": "-M0/L",
+     "wartosc": -5.0,
+     "jednostka": "kN"
+    },
+    {
+     "wielkosc": "R2",
+     "wzor": "M0/L",
+     "wartosc": 5.0,
+     "jednostka": "kN"
+    },
+    {
+     "wielkosc": "M_min",
+     "wzor": "-M0*a/L",
+     "wartosc": -10.0,
+     "jednostka": "kNm",
+     "wzor_x": "a (lewa strona)",
+     "x_mm": 2000.0
+    },
+    {
+     "wielkosc": "M_max",
+     "wzor": "M0*b/L",
+     "wartosc": 20.0,
+     "jednostka": "kNm",
+     "wzor_x": "a (prawa strona)",
+     "x_mm": 2000.0
+    },
+    {
+     "wielkosc": "w@a",
+     "wzor": "M0*a*b*(b-a)/(3*L*EI)",
+     "wartosc": 0.2666667,
+     "jednostka": "mm",
+     "wzor_x": "a",
+     "x_mm": 2000.0
+    }
+   ],
+   "reakcje_kN": [
+    -5.0,
+    5.0
+   ],
+   "ekstrema_numeryczne": {
+    "M_max": {
+     "wartosc": 20.0,
+     "x_mm": 2000.0
+    },
+    "M_min": {
+     "wartosc": -10.0,
+     "x_mm": 2000.0
+    },
+    "V_max": {
+     "wartosc": -5.0,
+     "x_mm": 0.0
+    },
+    "V_min": {
+     "wartosc": -5.0,
+     "x_mm": 0.0
+    },
+    "w_max": {
+     "wartosc": 0.3771236,
+     "x_mm": 3171.573
+    },
+    "w_min": {
+     "wartosc": 0.0,
+     "x_mm": 0.0
+    }
+   },
+   "wartosci_w_punktach": [
+    {
+     "x_mm": 0.0,
+     "M_lewa_kNm": 0.0,
+     "M_prawa_kNm": 0.0,
+     "V_lewa_kN": 0.0,
+     "V_prawa_kN": -5.0,
+     "w_mm": 0.0
+    },
+    {
+     "x_mm": 750.0,
+     "M_lewa_kNm": -3.75,
+     "M_prawa_kNm": -3.75,
+     "V_lewa_kN": -5.0,
+     "V_prawa_kN": -5.0,
+     "w_mm": 0.07851562
+    },
+    {
+     "x_mm": 1500.0,
+     "M_lewa_kNm": -7.5,
+     "M_prawa_kNm": -7.5,
+     "V_lewa_kN": -5.0,
+     "V_prawa_kN": -5.0,
+     "w_mm": 0.178125
+    },
+    {
+     "x_mm": 2250.0,
+     "M_lewa_kNm": 18.75,
+     "M_prawa_kNm": 18.75,
+     "V_lewa_kN": -5.0,
+     "V_prawa_kN": -5.0,
+     "w_mm": 0.3105469
+    },
+    {
+     "x_mm": 3000.0,
+     "M_lewa_kNm": 15.0,
+     "M_prawa_kNm": 15.0,
+     "V_lewa_kN": -5.0,
+     "V_prawa_kN": -5.0,
+     "w_mm": 0.375
+    },
+    {
+     "x_mm": 3750.0,
+     "M_lewa_kNm": 11.25,
+     "M_prawa_kNm": 11.25,
+     "V_lewa_kN": -5.0,
+     "V_prawa_kN": -5.0,
+     "w_mm": 0.3550781
+    },
+    {
+     "x_mm": 4500.0,
+     "M_lewa_kNm": 7.5,
+     "M_prawa_kNm": 7.5,
+     "V_lewa_kN": -5.0,
+     "V_prawa_kN": -5.0,
+     "w_mm": 0.271875
+    },
+    {
+     "x_mm": 5250.0,
+     "M_lewa_kNm": 3.75,
+     "M_prawa_kNm": 3.75,
+     "V_lewa_kN": -5.0,
+     "V_prawa_kN": -5.0,
+     "w_mm": 0.1464844
+    },
+    {
+     "x_mm": 6000.0,
+     "M_lewa_kNm": 0.0,
+     "M_prawa_kNm": 0.0,
+     "V_lewa_kN": -5.0,
+     "V_prawa_kN": 0.0,
+     "w_mm": 0.0
+    }
+   ],
+   "zrodlo": "Wyprowadzenie własne z równania osi ugiętej lub metody trzech momentów. Wartości sprawdzone własnym MES i całkowaniem RK4.",
+   "uwaga": "Wykres M ma skok o +M0. Solver musi podać obie wartości, z lewej i z prawej."
+  },
+  {
+   "id": "SP-07",
+   "nazwa": "Belka wolnopodparta, obciążenie równomierne na odcinku od a do a+c",
+   "grupa": "wolnopodparta",
+   "dane_wejsciowe": {
+    "belka": {
+     "L_mm": 6000.0,
+     "EI_kNm2": 100000.0,
+     "GIt_kNm2": 40000.0
+    },
+    "podpory": [
+     {
+      "x_mm": 0.0,
+      "typ": "przegub"
+     },
+     {
+      "x_mm": 6000.0,
+      "typ": "przegub"
+     }
+    ],
+    "obciazenia": [
+     {
+      "typ": "rozlozone",
+      "x1_mm": 1000.0,
+      "x2_mm": 3500.0,
+      "q1_kN_m": 20.0,
+      "q2_kN_m": 20.0
+     }
+    ]
+   },
+   "symbole": {
+    "q": 20.0,
+    "a": 1.0,
+    "c": 2.5
+   },
+   "oczekiwane": [
+    {
+     "wielkosc": "R1",
+     "wzor": "q*c*(L-a-c/2)/L",
+     "wartosc": 31.25,
+     "jednostka": "kN"
+    },
+    {
+     "wielkosc": "R2",
+     "wzor": "q*c*(a+c/2)/L",
+     "wartosc": 18.75,
+     "jednostka": "kN"
+    },
+    {
+     "wielkosc": "M_max",
+     "wzor": "R1*(a+R1/(2*q))",
+     "wartosc": 55.66406,
+     "jednostka": "kNm",
+     "wzor_x": "a+R1/q",
+     "x_mm": 2562.5
+    }
+   ],
+   "reakcje_kN": [
+    31.25,
+    18.75
+   ],
+   "ekstrema_numeryczne": {
+    "M_max": {
+     "wartosc": 55.66406,
+     "x_mm": 2562.5
+    },
+    "M_min": {
+     "wartosc": 0.0,
+     "x_mm": 0.0
+    },
+    "V_max": {
+     "wartosc": 31.25,
+     "x_mm": 0.0
+    },
+    "V_min": {
+     "wartosc": -18.75,
+     "x_mm": 3500.0
+    },
+    "w_max": {
+     "wartosc": 1.916352,
+     "x_mm": 2855.676
+    },
+    "w_min": {
+     "wartosc": 0.0,
+     "x_mm": 0.0
+    }
+   },
+   "wartosci_w_punktach": [
+    {
+     "x_mm": 0.0,
+     "M_lewa_kNm": 0.0,
+     "M_prawa_kNm": 0.0,
+     "V_lewa_kN": 0.0,
+     "V_prawa_kN": 31.25,
+     "w_mm": 0.0
+    },
+    {
+     "x_mm": 750.0,
+     "M_lewa_kNm": 23.4375,
+     "M_prawa_kNm": 23.4375,
+     "V_lewa_kN": 31.25,
+     "V_prawa_kN": 31.25,
+     "w_mm": 0.7739258
+    },
+    {
+     "x_mm": 1500.0,
+     "M_lewa_kNm": 44.375,
+     "M_prawa_kNm": 44.375,
+     "V_lewa_kN": 21.25,
+     "V_prawa_kN": 21.25,
+     "w_mm": 1.416536
+    },
+    {
+     "x_mm": 2250.0,
+     "M_lewa_kNm": 54.6875,
+     "M_prawa_kNm": 54.6875,
+     "V_lewa_kN": 6.25,
+     "V_prawa_kN": 6.25,
+     "w_mm": 1.814779
+    },
+    {
+     "x_mm": 3000.0,
+     "M_lewa_kNm": 53.75,
+     "M_prawa_kNm": 53.75,
+     "V_lewa_kN": -8.75,
+     "V_prawa_kN": -8.75,
+     "w_mm": 1.910677
+    },
+    {
+     "x_mm": 3750.0,
+     "M_lewa_kNm": 42.1875,
+     "M_prawa_kNm": 42.1875,
+     "V_lewa_kN": -18.75,
+     "V_prawa_kN": -18.75,
+     "w_mm": 1.709473
+    },
+    {
+     "x_mm": 4500.0,
+     "M_lewa_kNm": 28.125,
+     "M_prawa_kNm": 28.125,
+     "V_lewa_kN": -18.75,
+     "V_prawa_kN": -18.75,
+     "w_mm": 1.271484
+    },
+    {
+     "x_mm": 5250.0,
+     "M_lewa_kNm": 14.0625,
+     "M_prawa_kNm": 14.0625,
+     "V_lewa_kN": -18.75,
+     "V_prawa_kN": -18.75,
+     "w_mm": 0.675293
+    },
+    {
+     "x_mm": 6000.0,
+     "M_lewa_kNm": 0.0,
+     "M_prawa_kNm": 0.0,
+     "V_lewa_kN": -18.75,
+     "V_prawa_kN": 0.0,
+     "w_mm": 0.0
+    }
+   ],
+   "zrodlo": "Wzory: AWC Design Aid No. 6, rys. 2 (https://awc.org/wp-content/uploads/2021/12/AWC-DA6-BeamFormulas-0710.pdf) [sprawdzone]; ugięcia i położenia nieobecne na rysunku wyprowadzone własnie. Wartości sprawdzone własnym MES i całkowaniem RK4.",
+   "uwaga": "Ugięcie maksymalne podano z obliczeń numerycznych, bo wzór zamknięty jest długi."
+  },
+  {
+   "id": "SP-08",
+   "nazwa": "Belka wolnopodparta, obciążenie trójkątne od 0 (lewa) do q (prawa)",
+   "grupa": "wolnopodparta",
+   "dane_wejsciowe": {
+    "belka": {
+     "L_mm": 6000.0,
+     "EI_kNm2": 100000.0,
+     "GIt_kNm2": 40000.0
+    },
+    "podpory": [
+     {
+      "x_mm": 0.0,
+      "typ": "przegub"
+     },
+     {
+      "x_mm": 6000.0,
+      "typ": "przegub"
+     }
+    ],
+    "obciazenia": [
+     {
+      "typ": "rozlozone",
+      "x1_mm": 0.0,
+      "x2_mm": 6000.0,
+      "q1_kN_m": 0,
+      "q2_kN_m": 20.0
+     }
+    ]
+   },
+   "symbole": {
+    "q": 20.0
+   },
+   "oczekiwane": [
+    {
+     "wielkosc": "R1",
+     "wzor": "q*L/6",
+     "wartosc": 20.0,
+     "jednostka": "kN"
+    },
+    {
+     "wielkosc": "R2",
+     "wzor": "q*L/3",
+     "wartosc": 40.0,
+     "jednostka": "kN"
+    },
+    {
+     "wielkosc": "M_max",
+     "wzor": "q*L^2/(9*sqrt(3))",
+     "wartosc": 46.18802,
+     "jednostka": "kNm",
+     "wzor_x": "L/sqrt(3)",
+     "x_mm": 3464.102
+    },
+    {
+     "wielkosc": "w_max",
+     "wzor": "q*x*(3*x^4-10*L^2*x^2+7*L^4)/(360*L*EI) dla x=xw",
+     "wartosc": 1.69055,
+     "jednostka": "mm",
+     "wzor_x": "xw=L*sqrt(1-sqrt(8/15))",
+     "x_mm": 3115.978
+    }
+   ],
+   "reakcje_kN": [
+    20.0,
+    40.0
+   ],
+   "ekstrema_numeryczne": {
+    "M_max": {
+     "wartosc": 46.18802,
+     "x_mm": 3464.101
+    },
+    "M_min": {
+     "wartosc": 0.0,
+     "x_mm": 0.0
+    },
+    "V_max": {
+     "wartosc": 20.0,
+     "x_mm": 0.0
+    },
+    "V_min": {
+     "wartosc": -40.0,
+     "x_mm": 6000.0
+    },
+    "w_max": {
+     "wartosc": 1.69055,
+     "x_mm": 3115.978
+    },
+    "w_min": {
+     "wartosc": 0.0,
+     "x_mm": 0.0
+    }
+   },
+   "wartosci_w_punktach": [
+    {
+     "x_mm": 0.0,
+     "M_lewa_kNm": 0.0,
+     "M_prawa_kNm": 0.0,
+     "V_lewa_kN": 0.0,
+     "V_prawa_kN": 20.0,
+     "w_mm": 0.0
+    },
+    {
+     "x_mm": 750.0,
+     "M_lewa_kNm": 14.76563,
+     "M_prawa_kNm": 14.76563,
+     "V_lewa_kN": 19.0625,
+     "V_prawa_kN": 19.0625,
+     "w_mm": 0.6160034
+    },
+    {
+     "x_mm": 1500.0,
+     "M_lewa_kNm": 28.125,
+     "M_prawa_kNm": 28.125,
+     "V_lewa_kN": 16.25,
+     "V_prawa_kN": 16.25,
+     "w_mm": 1.149609
+    },
+    {
+     "x_mm": 2250.0,
+     "M_lewa_kNm": 38.67188,
+     "M_prawa_kNm": 38.67188,
+     "V_lewa_kN": 11.5625,
+     "V_prawa_kN": 11.5625,
+     "w_mm": 1.526331
+    },
+    {
+     "x_mm": 3000.0,
+     "M_lewa_kNm": 45.0,
+     "M_prawa_kNm": 45.0,
+     "V_lewa_kN": 5.0,
+     "V_prawa_kN": 5.0,
+     "w_mm": 1.6875
+    },
+    {
+     "x_mm": 3750.0,
+     "M_lewa_kNm": 45.70313,
+     "M_prawa_kNm": 45.70313,
+     "V_lewa_kN": -3.4375,
+     "V_prawa_kN": -3.4375,
+     "w_mm": 1.598181
+    },
+    {
+     "x_mm": 4500.0,
+     "M_lewa_kNm": 39.375,
+     "M_prawa_kNm": 39.375,
+     "V_lewa_kN": -13.75,
+     "V_prawa_kN": -13.75,
+     "w_mm": 1.255078
+    },
+    {
+     "x_mm": 5250.0,
+     "M_lewa_kNm": 24.60937,
+     "M_prawa_kNm": 24.60937,
+     "V_lewa_kN": -25.9375,
+     "V_prawa_kN": -25.9375,
+     "w_mm": 0.6944458
+    },
+    {
+     "x_mm": 6000.0,
+     "M_lewa_kNm": 0.0,
+     "M_prawa_kNm": 0.0,
+     "V_lewa_kN": -40.0,
+     "V_prawa_kN": 0.0,
+     "w_mm": 0.0
+    }
+   ],
+   "zrodlo": "Wzory: AWC Design Aid No. 6, rys. 5 (https://awc.org/wp-content/uploads/2021/12/AWC-DA6-BeamFormulas-0710.pdf) [sprawdzone]; ugięcia i położenia nieobecne na rysunku wyprowadzone własnie. Wartości sprawdzone własnym MES i całkowaniem RK4."
+  },
+  {
+   "id": "SP-09",
+   "nazwa": "Belka wolnopodparta, obciążenie trójkątne symetryczne z maksimum q w środku",
+   "grupa": "wolnopodparta",
+   "dane_wejsciowe": {
+    "belka": {
+     "L_mm": 6000.0,
+     "EI_kNm2": 100000.0,
+     "GIt_kNm2": 40000.0
+    },
+    "podpory": [
+     {
+      "x_mm": 0.0,
+      "typ": "przegub"
+     },
+     {
+      "x_mm": 6000.0,
+      "typ": "przegub"
+     }
+    ],
+    "obciazenia": [
+     {
+      "typ": "rozlozone",
+      "x1_mm": 0.0,
+      "x2_mm": 3000.0,
+      "q1_kN_m": 0,
+      "q2_kN_m": 20.0
+     },
+     {
+      "typ": "rozlozone",
+      "x1_mm": 3000.0,
+      "x2_mm": 6000.0,
+      "q1_kN_m": 20.0,
+      "q2_kN_m": 0
+     }
+    ]
+   },
+   "symbole": {
+    "q": 20.0
+   },
+   "oczekiwane": [
+    {
+     "wielkosc": "R1",
+     "wzor": "q*L/4",
+     "wartosc": 30.0,
+     "jednostka": "kN"
+    },
+    {
+     "wielkosc": "R2",
+     "wzor": "q*L/4",
+     "wartosc": 30.0,
+     "jednostka": "kN"
+    },
+    {
+     "wielkosc": "M_max",
+     "wzor": "q*L^2/12",
+     "wartosc": 60.0,
+     "jednostka": "kNm",
+     "wzor_x": "L/2",
+     "x_mm": 3000.0
+    },
+    {
+     "wielkosc": "w_max",
+     "wzor": "q*L^4/(120*EI)",
+     "wartosc": 2.16,
+     "jednostka": "mm",
+     "wzor_x": "L/2",
+     "x_mm": 3000.0
+    }
+   ],
+   "reakcje_kN": [
+    30.0,
+    30.0
+   ],
+   "ekstrema_numeryczne": {
+    "M_max": {
+     "wartosc": 60.0,
+     "x_mm": 3000.0
+    },
+    "M_min": {
+     "wartosc": 0.0,
+     "x_mm": 0.0
+    },
+    "V_max": {
+     "wartosc": 30.0,
+     "x_mm": 0.0
+    },
+    "V_min": {
+     "wartosc": -30.0,
+     "x_mm": 6000.0
+    },
+    "w_max": {
+     "wartosc": 2.16,
+     "x_mm": 3000.0
+    },
+    "w_min": {
+     "wartosc": 0.0,
+     "x_mm": 0.0
+    }
+   },
+   "wartosci_w_punktach": [
+    {
+     "x_mm": 0.0,
+     "M_lewa_kNm": 0.0,
+     "M_prawa_kNm": 0.0,
+     "V_lewa_kN": 0.0,
+     "V_prawa_kN": 30.0,
+     "w_mm": 0.0
+    },
+    {
+     "x_mm": 750.0,
+     "M_lewa_kNm": 22.03125,
+     "M_prawa_kNm": 22.03125,
+     "V_lewa_kN": 28.125,
+     "V_prawa_kN": 28.125,
+     "w_mm": 0.8227881
+    },
+    {
+     "x_mm": 1500.0,
+     "M_lewa_kNm": 41.25,
+     "M_prawa_kNm": 41.25,
+     "V_lewa_kN": 22.5,
+     "V_prawa_kN": 22.5,
+     "w_mm": 1.522969
+    },
+    {
+     "x_mm": 2250.0,
+     "M_lewa_kNm": 54.84375,
+     "M_prawa_kNm": 54.84375,
+     "V_lewa_kN": 13.125,
+     "V_prawa_kN": 13.125,
+     "w_mm": 1.993755
+    },
+    {
+     "x_mm": 3000.0,
+     "M_lewa_kNm": 60.0,
+     "M_prawa_kNm": 60.0,
+     "V_lewa_kN": 0.0,
+     "V_prawa_kN": 0.0,
+     "w_mm": 2.16
+    },
+    {
+     "x_mm": 3750.0,
+     "M_lewa_kNm": 54.84375,
+     "M_prawa_kNm": 54.84375,
+     "V_lewa_kN": -13.125,
+     "V_prawa_kN": -13.125,
+     "w_mm": 1.993755
+    },
+    {
+     "x_mm": 4500.0,
+     "M_lewa_kNm": 41.25,
+     "M_prawa_kNm": 41.25,
+     "V_lewa_kN": -22.5,
+     "V_prawa_kN": -22.5,
+     "w_mm": 1.522969
+    },
+    {
+     "x_mm": 5250.0,
+     "M_lewa_kNm": 22.03125,
+     "M_prawa_kNm": 22.03125,
+     "V_lewa_kN": -28.125,
+     "V_prawa_kN": -28.125,
+     "w_mm": 0.8227881
+    },
+    {
+     "x_mm": 6000.0,
+     "M_lewa_kNm": 0.0,
+     "M_prawa_kNm": 0.0,
+     "V_lewa_kN": -30.0,
+     "V_prawa_kN": 0.0,
+     "w_mm": 0.0
+    }
+   ],
+   "zrodlo": "Wzory: AWC Design Aid No. 6, rys. 6 (https://awc.org/wp-content/uploads/2021/12/AWC-DA6-BeamFormulas-0710.pdf) [sprawdzone]; ugięcia i położenia nieobecne na rysunku wyprowadzone własnie. Wartości sprawdzone własnym MES i całkowaniem RK4.",
+   "uwaga": "Typowe dla nadproża pod murem i belki pod płytą krzyżową na krótszym boku."
+  },
+  {
+   "id": "SP-10",
+   "nazwa": "Belka wolnopodparta, obciążenie trapezowe symetryczne (skosy długości a)",
+   "grupa": "wolnopodparta",
+   "dane_wejsciowe": {
+    "belka": {
+     "L_mm": 6000.0,
+     "EI_kNm2": 100000.0,
+     "GIt_kNm2": 40000.0
+    },
+    "podpory": [
+     {
+      "x_mm": 0.0,
+      "typ": "przegub"
+     },
+     {
+      "x_mm": 6000.0,
+      "typ": "przegub"
+     }
+    ],
+    "obciazenia": [
+     {
+      "typ": "rozlozone",
+      "x1_mm": 0.0,
+      "x2_mm": 1500.0,
+      "q1_kN_m": 0,
+      "q2_kN_m": 20.0
+     },
+     {
+      "typ": "rozlozone",
+      "x1_mm": 1500.0,
+      "x2_mm": 4500.0,
+      "q1_kN_m": 20.0,
+      "q2_kN_m": 20.0
+     },
+     {
+      "typ": "rozlozone",
+      "x1_mm": 4500.0,
+      "x2_mm": 6000.0,
+      "q1_kN_m": 20.0,
+      "q2_kN_m": 0
+     }
+    ]
+   },
+   "symbole": {
+    "q": 20.0,
+    "a": 1.5
+   },
+   "oczekiwane": [
+    {
+     "wielkosc": "R1",
+     "wzor": "q*(L-a)/2",
+     "wartosc": 45.0,
+     "jednostka": "kN"
+    },
+    {
+     "wielkosc": "R2",
+     "wzor": "q*(L-a)/2",
+     "wartosc": 45.0,
+     "jednostka": "kN"
+    },
+    {
+     "wielkosc": "M_max",
+     "wzor": "q*(3*L^2-4*a^2)/24",
+     "wartosc": 82.5,
+     "jednostka": "kNm",
+     "wzor_x": "L/2",
+     "x_mm": 3000.0
+    },
+    {
+     "wielkosc": "w_max",
+     "wzor": "q*(5*L^2-4*a^2)^2/(1920*EI)",
+     "wartosc": 3.045937,
+     "jednostka": "mm",
+     "wzor_x": "L/2",
+     "x_mm": 3000.0
+    }
+   ],
+   "reakcje_kN": [
+    45.0,
+    45.0
+   ],
+   "ekstrema_numeryczne": {
+    "M_max": {
+     "wartosc": 82.5,
+     "x_mm": 3000.0
+    },
+    "M_min": {
+     "wartosc": 0.0,
+     "x_mm": 0.0
+    },
+    "V_max": {
+     "wartosc": 45.0,
+     "x_mm": 0.0
+    },
+    "V_min": {
+     "wartosc": -45.0,
+     "x_mm": 6000.0
+    },
+    "w_max": {
+     "wartosc": 3.045937,
+     "x_mm": 3000.0
+    },
+    "w_min": {
+     "wartosc": 0.0,
+     "x_mm": 0.0
+    }
+   },
+   "wartosci_w_punktach": [
+    {
+     "x_mm": 0.0,
+     "M_lewa_kNm": 0.0,
+     "M_prawa_kNm": 0.0,
+     "V_lewa_kN": 0.0,
+     "V_prawa_kN": 45.0,
+     "w_mm": 0.0
+    },
+    {
+     "x_mm": 750.0,
+     "M_lewa_kNm": 32.8125,
+     "M_prawa_kNm": 32.8125,
+     "V_lewa_kN": 41.25,
+     "V_prawa_kN": 41.25,
+     "w_mm": 1.170967
+    },
+    {
+     "x_mm": 1500.0,
+     "M_lewa_kNm": 60.0,
+     "M_prawa_kNm": 60.0,
+     "V_lewa_kN": 30.0,
+     "V_prawa_kN": 30.0,
+     "w_mm": 2.16
+    },
+    {
+     "x_mm": 2250.0,
+     "M_lewa_kNm": 76.875,
+     "M_prawa_kNm": 76.875,
+     "V_lewa_kN": 15.0,
+     "V_prawa_kN": 15.0,
+     "w_mm": 2.816543
+    },
+    {
+     "x_mm": 3000.0,
+     "M_lewa_kNm": 82.5,
+     "M_prawa_kNm": 82.5,
+     "V_lewa_kN": 0.0,
+     "V_prawa_kN": 0.0,
+     "w_mm": 3.045937
+    },
+    {
+     "x_mm": 3750.0,
+     "M_lewa_kNm": 76.875,
+     "M_prawa_kNm": 76.875,
+     "V_lewa_kN": -15.0,
+     "V_prawa_kN": -15.0,
+     "w_mm": 2.816543
+    },
+    {
+     "x_mm": 4500.0,
+     "M_lewa_kNm": 60.0,
+     "M_prawa_kNm": 60.0,
+     "V_lewa_kN": -30.0,
+     "V_prawa_kN": -30.0,
+     "w_mm": 2.16
+    },
+    {
+     "x_mm": 5250.0,
+     "M_lewa_kNm": 32.8125,
+     "M_prawa_kNm": 32.8125,
+     "V_lewa_kN": -41.25,
+     "V_prawa_kN": -41.25,
+     "w_mm": 1.170967
+    },
+    {
+     "x_mm": 6000.0,
+     "M_lewa_kNm": 0.0,
+     "M_prawa_kNm": 0.0,
+     "V_lewa_kN": -45.0,
+     "V_prawa_kN": 0.0,
+     "w_mm": 0.0
+    }
+   ],
+   "zrodlo": "Wyprowadzenie własne z równania osi ugiętej lub metody trzech momentów. Wartości sprawdzone własnym MES i całkowaniem RK4.",
+   "uwaga": "Belka pod płytą krzyżową na dłuższym boku. Dla a=0 wzór daje 5qL^4/384EI, dla a=L/2 daje qL^4/120EI."
+  },
+  {
+   "id": "SP-11",
+   "nazwa": "Belka wolnopodparta, obciążenie liniowo zmienne od q1 do q2",
+   "grupa": "wolnopodparta",
+   "dane_wejsciowe": {
+    "belka": {
+     "L_mm": 6000.0,
+     "EI_kNm2": 100000.0,
+     "GIt_kNm2": 40000.0
+    },
+    "podpory": [
+     {
+      "x_mm": 0.0,
+      "typ": "przegub"
+     },
+     {
+      "x_mm": 6000.0,
+      "typ": "przegub"
+     }
+    ],
+    "obciazenia": [
+     {
+      "typ": "rozlozone",
+      "x1_mm": 0.0,
+      "x2_mm": 6000.0,
+      "q1_kN_m": 10.0,
+      "q2_kN_m": 25.0
+     }
+    ]
+   },
+   "symbole": {
+    "q1": 10.0,
+    "q2": 25.0
+   },
+   "oczekiwane": [
+    {
+     "wielkosc": "R1",
+     "wzor": "L*(2*q1+q2)/6",
+     "wartosc": 45.0,
+     "jednostka": "kN"
+    },
+    {
+     "wielkosc": "R2",
+     "wzor": "L*(q1+2*q2)/6",
+     "wartosc": 60.0,
+     "jednostka": "kN"
+    },
+    {
+     "wielkosc": "M_max",
+     "wzor": "R1*x-q1*x^2/2-(q2-q1)*x^3/(6*L) dla x=xm",
+     "wartosc": 79.14778,
+     "jednostka": "kNm",
+     "wzor_x": "xm=L*(sqrt((q1^2+q1*q2+q2^2)/3)-q1)/(q2-q1)",
+     "x_mm": 3211.103
+    }
+   ],
+   "reakcje_kN": [
+    45.0,
+    60.0
+   ],
+   "ekstrema_numeryczne": {
+    "M_max": {
+     "wartosc": 79.14778,
+     "x_mm": 3211.103
+    },
+    "M_min": {
+     "wartosc": 0.0,
+     "x_mm": 0.0
+    },
+    "V_max": {
+     "wartosc": 45.0,
+     "x_mm": 0.0
+    },
+    "V_min": {
+     "wartosc": -60.0,
+     "x_mm": 6000.0
+    },
+    "w_max": {
+     "wartosc": 2.954109,
+     "x_mm": 3049.945
+    },
+    "w_min": {
+     "wartosc": 0.0,
+     "x_mm": 0.0
+    }
+   },
+   "wartosci_w_punktach": [
+    {
+     "x_mm": 0.0,
+     "M_lewa_kNm": 0.0,
+     "M_prawa_kNm": 0.0,
+     "V_lewa_kN": 0.0,
+     "V_prawa_kN": 45.0,
+     "w_mm": 0.0
+    },
+    {
+     "x_mm": 750.0,
+     "M_lewa_kNm": 30.76172,
+     "M_prawa_kNm": 30.76172,
+     "V_lewa_kN": 36.79687,
+     "V_prawa_kN": 36.79687,
+     "w_mm": 1.117227
+    },
+    {
+     "x_mm": 1500.0,
+     "M_lewa_kNm": 54.84375,
+     "M_prawa_kNm": 54.84375,
+     "V_lewa_kN": 27.1875,
+     "V_prawa_kN": 27.1875,
+     "w_mm": 2.064551
+    },
+    {
+     "x_mm": 2250.0,
+     "M_lewa_kNm": 71.19141,
+     "M_prawa_kNm": 71.19141,
+     "V_lewa_kN": 16.17187,
+     "V_prawa_kN": 16.17187,
+     "w_mm": 2.707004
+    },
+    {
+     "x_mm": 3000.0,
+     "M_lewa_kNm": 78.75,
+     "M_prawa_kNm": 78.75,
+     "V_lewa_kN": 3.75,
+     "V_prawa_kN": 3.75,
+     "w_mm": 2.953125
+    },
+    {
+     "x_mm": 3750.0,
+     "M_lewa_kNm": 76.46484,
+     "M_prawa_kNm": 76.46484,
+     "V_lewa_kN": -10.07813,
+     "V_prawa_kN": -10.07813,
+     "w_mm": 2.760892
+    },
+    {
+     "x_mm": 4500.0,
+     "M_lewa_kNm": 63.28125,
+     "M_prawa_kNm": 63.28125,
+     "V_lewa_kN": -25.3125,
+     "V_prawa_kN": -25.3125,
+     "w_mm": 2.143652
+    },
+    {
+     "x_mm": 5250.0,
+     "M_lewa_kNm": 38.14453,
+     "M_prawa_kNm": 38.14453,
+     "V_lewa_kN": -41.95313,
+     "V_prawa_kN": -41.95313,
+     "w_mm": 1.176059
+    },
+    {
+     "x_mm": 6000.0,
+     "M_lewa_kNm": 0.0,
+     "M_prawa_kNm": 0.0,
+     "V_lewa_kN": -60.0,
+     "V_prawa_kN": 0.0,
+     "w_mm": 0.0
+    }
+   ],
+   "zrodlo": "Wyprowadzenie własne z równania osi ugiętej lub metody trzech momentów. Wartości sprawdzone własnym MES i całkowaniem RK4."
+  },
+  {
+   "id": "WS-01",
+   "nazwa": "Wspornik utwierdzony z lewej, siła na końcu",
+   "grupa": "wspornik",
+   "dane_wejsciowe": {
+    "belka": {
+     "L_mm": 2500.0,
+     "EI_kNm2": 100000.0,
+     "GIt_kNm2": 40000.0
+    },
+    "podpory": [
+     {
+      "x_mm": 0.0,
+      "typ": "utwierdzenie"
+     }
+    ],
+    "obciazenia": [
+     {
+      "typ": "sila_skupiona",
+      "x_mm": 2500.0,
+      "P_kN": 40.0
+     }
+    ]
+   },
+   "symbole": {
+    "P": 40.0
+   },
+   "oczekiwane": [
+    {
+     "wielkosc": "R1",
+     "wzor": "P",
+     "wartosc": 40.0,
+     "jednostka": "kN"
+    },
+    {
+     "wielkosc": "M_min",
+     "wzor": "-P*L",
+     "wartosc": -100.0,
+     "jednostka": "kNm",
+     "wzor_x": "0",
+     "x_mm": 0.0
+    },
+    {
+     "wielkosc": "V_max",
+     "wzor": "P",
+     "wartosc": 40.0,
+     "jednostka": "kN"
+    },
+    {
+     "wielkosc": "w_max",
+     "wzor": "P*L^3/(3*EI)",
+     "wartosc": 2.083333,
+     "jednostka": "mm",
+     "wzor_x": "L",
+     "x_mm": 2500.0
+    }
+   ],
+   "reakcje_kN": [
+    40.0
+   ],
+   "ekstrema_numeryczne": {
+    "M_max": {
+     "wartosc": 0.0,
+     "x_mm": 2500.0
+    },
+    "M_min": {
+     "wartosc": -100.0,
+     "x_mm": 0.0
+    },
+    "V_max": {
+     "wartosc": 40.0,
+     "x_mm": 0.0
+    },
+    "V_min": {
+     "wartosc": 40.0,
+     "x_mm": 0.0
+    },
+    "w_max": {
+     "wartosc": 2.083333,
+     "x_mm": 2500.0
+    },
+    "w_min": {
+     "wartosc": 0.0,
+     "x_mm": 0.0
+    }
+   },
+   "wartosci_w_punktach": [
+    {
+     "x_mm": 0.0,
+     "M_lewa_kNm": 0.0,
+     "M_prawa_kNm": -100.0,
+     "V_lewa_kN": 0.0,
+     "V_prawa_kN": 40.0,
+     "w_mm": 0.0
+    },
+    {
+     "x_mm": 312.5,
+     "M_lewa_kNm": -87.5,
+     "M_prawa_kNm": -87.5,
+     "V_lewa_kN": 40.0,
+     "V_prawa_kN": 40.0,
+     "w_mm": 0.04679362
+    },
+    {
+     "x_mm": 625.0,
+     "M_lewa_kNm": -75.0,
+     "M_prawa_kNm": -75.0,
+     "V_lewa_kN": 40.0,
+     "V_prawa_kN": 40.0,
+     "w_mm": 0.1790365
+    },
+    {
+     "x_mm": 937.5,
+     "M_lewa_kNm": -62.5,
+     "M_prawa_kNm": -62.5,
+     "V_lewa_kN": 40.0,
+     "V_prawa_kN": 40.0,
+     "w_mm": 0.3845215
+    },
+    {
+     "x_mm": 1250.0,
+     "M_lewa_kNm": -50.0,
+     "M_prawa_kNm": -50.0,
+     "V_lewa_kN": 40.0,
+     "V_prawa_kN": 40.0,
+     "w_mm": 0.6510417
+    },
+    {
+     "x_mm": 1562.5,
+     "M_lewa_kNm": -37.5,
+     "M_prawa_kNm": -37.5,
+     "V_lewa_kN": 40.0,
+     "V_prawa_kN": 40.0,
+     "w_mm": 0.96639
+    },
+    {
+     "x_mm": 1875.0,
+     "M_lewa_kNm": -25.0,
+     "M_prawa_kNm": -25.0,
+     "V_lewa_kN": 40.0,
+     "V_prawa_kN": 40.0,
+     "w_mm": 1.318359
+    },
+    {
+     "x_mm": 2187.5,
+     "M_lewa_kNm": -12.5,
+     "M_prawa_kNm": -12.5,
+     "V_lewa_kN": 40.0,
+     "V_prawa_kN": 40.0,
+     "w_mm": 1.694743
+    },
+    {
+     "x_mm": 2500.0,
+     "M_lewa_kNm": 0.0,
+     "M_prawa_kNm": 0.0,
+     "V_lewa_kN": 40.0,
+     "V_prawa_kN": 0.0,
+     "w_mm": 2.083333
+    }
+   ],
+   "zrodlo": "Wzory: AWC Design Aid No. 6, rys. 13 (https://awc.org/wp-content/uploads/2021/12/AWC-DA6-BeamFormulas-0710.pdf) [sprawdzone]; ugięcia i położenia nieobecne na rysunku wyprowadzone własnie. Wartości sprawdzone własnym MES i całkowaniem RK4."
+  },
+  {
+   "id": "WS-02",
+   "nazwa": "Wspornik, siła w odległości a od utwierdzenia",
+   "grupa": "wspornik",
+   "dane_wejsciowe": {
+    "belka": {
+     "L_mm": 2500.0,
+     "EI_kNm2": 100000.0,
+     "GIt_kNm2": 40000.0
+    },
+    "podpory": [
+     {
+      "x_mm": 0.0,
+      "typ": "utwierdzenie"
+     }
+    ],
+    "obciazenia": [
+     {
+      "typ": "sila_skupiona",
+      "x_mm": 1500.0,
+      "P_kN": 40.0
+     }
+    ]
+   },
+   "symbole": {
+    "P": 40.0,
+    "a": 1.5
+   },
+   "oczekiwane": [
+    {
+     "wielkosc": "R1",
+     "wzor": "P",
+     "wartosc": 40.0,
+     "jednostka": "kN"
+    },
+    {
+     "wielkosc": "M_min",
+     "wzor": "-P*a",
+     "wartosc": -60.0,
+     "jednostka": "kNm",
+     "wzor_x": "0",
+     "x_mm": 0.0
+    },
+    {
+     "wielkosc": "w_max",
+     "wzor": "P*a^2*(3*L-a)/(6*EI)",
+     "wartosc": 0.9,
+     "jednostka": "mm",
+     "wzor_x": "L",
+     "x_mm": 2500.0
+    },
+    {
+     "wielkosc": "w@a",
+     "wzor": "P*a^3/(3*EI)",
+     "wartosc": 0.45,
+     "jednostka": "mm",
+     "wzor_x": "a",
+     "x_mm": 1500.0
+    }
+   ],
+   "reakcje_kN": [
+    40.0
+   ],
+   "ekstrema_numeryczne": {
+    "M_max": {
+     "wartosc": 0.0,
+     "x_mm": 1608.22
+    },
+    "M_min": {
+     "wartosc": -60.0,
+     "x_mm": 0.0
+    },
+    "V_max": {
+     "wartosc": 40.0,
+     "x_mm": 0.0
+    },
+    "V_min": {
+     "wartosc": 0.0,
+     "x_mm": 1500.0
+    },
+    "w_max": {
+     "wartosc": 0.9,
+     "x_mm": 2500.0
+    },
+    "w_min": {
+     "wartosc": 0.0,
+     "x_mm": 0.0
+    }
+   },
+   "wartosci_w_punktach": [
+    {
+     "x_mm": 0.0,
+     "M_lewa_kNm": 0.0,
+     "M_prawa_kNm": -60.0,
+     "V_lewa_kN": 0.0,
+     "V_prawa_kN": 40.0,
+     "w_mm": 0.0
+    },
+    {
+     "x_mm": 312.5,
+     "M_lewa_kNm": -47.5,
+     "M_prawa_kNm": -47.5,
+     "V_lewa_kN": 40.0,
+     "V_prawa_kN": 40.0,
+     "w_mm": 0.02726237
+    },
+    {
+     "x_mm": 625.0,
+     "M_lewa_kNm": -35.0,
+     "M_prawa_kNm": -35.0,
+     "V_lewa_kN": 40.0,
+     "V_prawa_kN": 40.0,
+     "w_mm": 0.1009115
+    },
+    {
+     "x_mm": 937.5,
+     "M_lewa_kNm": -22.5,
+     "M_prawa_kNm": -22.5,
+     "V_lewa_kN": 40.0,
+     "V_prawa_kN": 40.0,
+     "w_mm": 0.2087402
+    },
+    {
+     "x_mm": 1250.0,
+     "M_lewa_kNm": -10.0,
+     "M_prawa_kNm": -10.0,
+     "V_lewa_kN": 40.0,
+     "V_prawa_kN": 40.0,
+     "w_mm": 0.3385417
+    },
+    {
+     "x_mm": 1562.5,
+     "M_lewa_kNm": 0.0,
+     "M_prawa_kNm": 0.0,
+     "V_lewa_kN": 0.0,
+     "V_prawa_kN": 0.0,
+     "w_mm": 0.478125
+    },
+    {
+     "x_mm": 1875.0,
+     "M_lewa_kNm": 0.0,
+     "M_prawa_kNm": 0.0,
+     "V_lewa_kN": 0.0,
+     "V_prawa_kN": 0.0,
+     "w_mm": 0.61875
+    },
+    {
+     "x_mm": 2187.5,
+     "M_lewa_kNm": 0.0,
+     "M_prawa_kNm": 0.0,
+     "V_lewa_kN": 0.0,
+     "V_prawa_kN": 0.0,
+     "w_mm": 0.759375
+    },
+    {
+     "x_mm": 2500.0,
+     "M_lewa_kNm": 0.0,
+     "M_prawa_kNm": 0.0,
+     "V_lewa_kN": 0.0,
+     "V_prawa_kN": 0.0,
+     "w_mm": 0.9
+    }
+   ],
+   "zrodlo": "Wzory: AWC Design Aid No. 6, rys. 14 (https://awc.org/wp-content/uploads/2021/12/AWC-DA6-BeamFormulas-0710.pdf) [sprawdzone]; ugięcia i położenia nieobecne na rysunku wyprowadzone własnie. Wartości sprawdzone własnym MES i całkowaniem RK4."
+  },
+  {
+   "id": "WS-03",
+   "nazwa": "Wspornik, obciążenie równomierne",
+   "grupa": "wspornik",
+   "dane_wejsciowe": {
+    "belka": {
+     "L_mm": 2500.0,
+     "EI_kNm2": 100000.0,
+     "GIt_kNm2": 40000.0
+    },
+    "podpory": [
+     {
+      "x_mm": 0.0,
+      "typ": "utwierdzenie"
+     }
+    ],
+    "obciazenia": [
+     {
+      "typ": "rozlozone",
+      "x1_mm": 0.0,
+      "x2_mm": 2500.0,
+      "q1_kN_m": 20.0,
+      "q2_kN_m": 20.0
+     }
+    ]
+   },
+   "symbole": {
+    "q": 20.0
+   },
+   "oczekiwane": [
+    {
+     "wielkosc": "R1",
+     "wzor": "q*L",
+     "wartosc": 50.0,
+     "jednostka": "kN"
+    },
+    {
+     "wielkosc": "M_min",
+     "wzor": "-q*L^2/2",
+     "wartosc": -62.5,
+     "jednostka": "kNm",
+     "wzor_x": "0",
+     "x_mm": 0.0
+    },
+    {
+     "wielkosc": "w_max",
+     "wzor": "q*L^4/(8*EI)",
+     "wartosc": 0.9765625,
+     "jednostka": "mm",
+     "wzor_x": "L",
+     "x_mm": 2500.0
+    }
+   ],
+   "reakcje_kN": [
+    50.0
+   ],
+   "ekstrema_numeryczne": {
+    "M_max": {
+     "wartosc": 0.0,
+     "x_mm": 2500.0
+    },
+    "M_min": {
+     "wartosc": -62.5,
+     "x_mm": 0.0
+    },
+    "V_max": {
+     "wartosc": 50.0,
+     "x_mm": 0.0
+    },
+    "V_min": {
+     "wartosc": 0.0,
+     "x_mm": 2500.0
+    },
+    "w_max": {
+     "wartosc": 0.9765625,
+     "x_mm": 2500.0
+    },
+    "w_min": {
+     "wartosc": 0.0,
+     "x_mm": 0.0
+    }
+   },
+   "wartosci_w_punktach": [
+    {
+     "x_mm": 0.0,
+     "M_lewa_kNm": 0.0,
+     "M_prawa_kNm": -62.5,
+     "V_lewa_kN": 0.0,
+     "V_prawa_kN": 50.0,
+     "w_mm": 0.0
+    },
+    {
+     "x_mm": 312.5,
+     "M_lewa_kNm": -47.85156,
+     "M_prawa_kNm": -47.85156,
+     "V_lewa_kN": 43.75,
+     "V_prawa_kN": 43.75,
+     "w_mm": 0.02805392
+    },
+    {
+     "x_mm": 625.0,
+     "M_lewa_kNm": -35.15625,
+     "M_prawa_kNm": -35.15625,
+     "V_lewa_kN": 37.5,
+     "V_prawa_kN": 37.5,
+     "w_mm": 0.1029968
+    },
+    {
+     "x_mm": 937.5,
+     "M_lewa_kNm": -24.41406,
+     "M_prawa_kNm": -24.41406,
+     "V_lewa_kN": 31.25,
+     "V_prawa_kN": 31.25,
+     "w_mm": 0.212431
+    },
+    {
+     "x_mm": 1250.0,
+     "M_lewa_kNm": -15.625,
+     "M_prawa_kNm": -15.625,
+     "V_lewa_kN": 25.0,
+     "V_prawa_kN": 25.0,
+     "w_mm": 0.3458659
+    },
+    {
+     "x_mm": 1562.5,
+     "M_lewa_kNm": -8.789062,
+     "M_prawa_kNm": -8.789062,
+     "V_lewa_kN": 18.75,
+     "V_prawa_kN": 18.75,
+     "w_mm": 0.4947186
+    },
+    {
+     "x_mm": 1875.0,
+     "M_lewa_kNm": -3.90625,
+     "M_prawa_kNm": -3.90625,
+     "V_lewa_kN": 12.5,
+     "V_prawa_kN": 12.5,
+     "w_mm": 0.6523132
+    },
+    {
+     "x_mm": 2187.5,
+     "M_lewa_kNm": -0.9765625,
+     "M_prawa_kNm": -0.9765625,
+     "V_lewa_kN": 6.25,
+     "V_prawa_kN": 6.25,
+     "w_mm": 0.8138816
+    },
+    {
+     "x_mm": 2500.0,
+     "M_lewa_kNm": 0.0,
+     "M_prawa_kNm": 0.0,
+     "V_lewa_kN": 0.0,
+     "V_prawa_kN": 0.0,
+     "w_mm": 0.9765625
+    }
+   ],
+   "zrodlo": "Wzory: AWC Design Aid No. 6, rys. 12 (https://awc.org/wp-content/uploads/2021/12/AWC-DA6-BeamFormulas-0710.pdf) [sprawdzone]; ugięcia i położenia nieobecne na rysunku wyprowadzone własnie. Wartości sprawdzone własnym MES i całkowaniem RK4."
+  },
+  {
+   "id": "WS-04",
+   "nazwa": "Wspornik, obciążenie trójkątne z maksimum q przy utwierdzeniu",
+   "grupa": "wspornik",
+   "dane_wejsciowe": {
+    "belka": {
+     "L_mm": 2500.0,
+     "EI_kNm2": 100000.0,
+     "GIt_kNm2": 40000.0
+    },
+    "podpory": [
+     {
+      "x_mm": 0.0,
+      "typ": "utwierdzenie"
+     }
+    ],
+    "obciazenia": [
+     {
+      "typ": "rozlozone",
+      "x1_mm": 0.0,
+      "x2_mm": 2500.0,
+      "q1_kN_m": 20.0,
+      "q2_kN_m": 0
+     }
+    ]
+   },
+   "symbole": {
+    "q": 20.0
+   },
+   "oczekiwane": [
+    {
+     "wielkosc": "R1",
+     "wzor": "q*L/2",
+     "wartosc": 25.0,
+     "jednostka": "kN"
+    },
+    {
+     "wielkosc": "M_min",
+     "wzor": "-q*L^2/6",
+     "wartosc": -20.83333,
+     "jednostka": "kNm",
+     "wzor_x": "0",
+     "x_mm": 0.0
+    },
+    {
+     "wielkosc": "w_max",
+     "wzor": "q*L^4/(30*EI)",
+     "wartosc": 0.2604167,
+     "jednostka": "mm",
+     "wzor_x": "L",
+     "x_mm": 2500.0
+    }
+   ],
+   "reakcje_kN": [
+    25.0
+   ],
+   "ekstrema_numeryczne": {
+    "M_max": {
+     "wartosc": 0.0,
+     "x_mm": 2500.0
+    },
+    "M_min": {
+     "wartosc": -20.83333,
+     "x_mm": 0.0
+    },
+    "V_max": {
+     "wartosc": 25.0,
+     "x_mm": 0.0
+    },
+    "V_min": {
+     "wartosc": 0.0,
+     "x_mm": 2500.0
+    },
+    "w_max": {
+     "wartosc": 0.2604167,
+     "x_mm": 2500.0
+    },
+    "w_min": {
+     "wartosc": 0.0,
+     "x_mm": 0.0
+    }
+   },
+   "wartosci_w_punktach": [
+    {
+     "x_mm": 0.0,
+     "M_lewa_kNm": 0.0,
+     "M_prawa_kNm": -20.83333,
+     "V_lewa_kN": 0.0,
+     "V_prawa_kN": 25.0,
+     "w_mm": 0.0
+    },
+    {
+     "x_mm": 312.5,
+     "M_lewa_kNm": -13.95671,
+     "M_prawa_kNm": -13.95671,
+     "V_lewa_kN": 19.14062,
+     "V_prawa_kN": 19.14062,
+     "w_mm": 0.008978446
+    },
+    {
+     "x_mm": 625.0,
+     "M_lewa_kNm": -8.789063,
+     "M_prawa_kNm": -8.789063,
+     "V_lewa_kN": 14.0625,
+     "V_prawa_kN": 14.0625,
+     "w_mm": 0.03172557
+    },
+    {
+     "x_mm": 937.5,
+     "M_lewa_kNm": -5.086263,
+     "M_prawa_kNm": -5.086263,
+     "V_lewa_kN": 9.765625,
+     "V_prawa_kN": 9.765625,
+     "w_mm": 0.06317496
+    },
+    {
+     "x_mm": 1250.0,
+     "M_lewa_kNm": -2.604167,
+     "M_prawa_kNm": -2.604167,
+     "V_lewa_kN": 6.25,
+     "V_prawa_kN": 6.25,
+     "w_mm": 0.09969076
+    },
+    {
+     "x_mm": 1562.5,
+     "M_lewa_kNm": -1.098633,
+     "M_prawa_kNm": -1.098633,
+     "V_lewa_kN": 3.515625,
+     "V_prawa_kN": 3.515625,
+     "w_mm": 0.1388292
+    },
+    {
+     "x_mm": 1875.0,
+     "M_lewa_kNm": -0.3255208,
+     "M_prawa_kNm": -0.3255208,
+     "V_lewa_kN": 1.5625,
+     "V_prawa_kN": 1.5625,
+     "w_mm": 0.1791
+    },
+    {
+     "x_mm": 2187.5,
+     "M_lewa_kNm": -0.0406901,
+     "M_prawa_kNm": -0.0406901,
+     "V_lewa_kN": 0.390625,
+     "V_prawa_kN": 0.390625,
+     "w_mm": 0.2197285
+    },
+    {
+     "x_mm": 2500.0,
+     "M_lewa_kNm": 0.0,
+     "M_prawa_kNm": 0.0,
+     "V_lewa_kN": 0.0,
+     "V_prawa_kN": 0.0,
+     "w_mm": 0.2604167
+    }
+   ],
+   "zrodlo": "Wyprowadzenie własne z równania osi ugiętej lub metody trzech momentów. Wartości sprawdzone własnym MES i całkowaniem RK4."
+  },
+  {
+   "id": "WS-05",
+   "nazwa": "Wspornik, obciążenie trójkątne z maksimum q na wolnym końcu",
+   "grupa": "wspornik",
+   "dane_wejsciowe": {
+    "belka": {
+     "L_mm": 2500.0,
+     "EI_kNm2": 100000.0,
+     "GIt_kNm2": 40000.0
+    },
+    "podpory": [
+     {
+      "x_mm": 0.0,
+      "typ": "utwierdzenie"
+     }
+    ],
+    "obciazenia": [
+     {
+      "typ": "rozlozone",
+      "x1_mm": 0.0,
+      "x2_mm": 2500.0,
+      "q1_kN_m": 0,
+      "q2_kN_m": 20.0
+     }
+    ]
+   },
+   "symbole": {
+    "q": 20.0
+   },
+   "oczekiwane": [
+    {
+     "wielkosc": "R1",
+     "wzor": "q*L/2",
+     "wartosc": 25.0,
+     "jednostka": "kN"
+    },
+    {
+     "wielkosc": "M_min",
+     "wzor": "-q*L^2/3",
+     "wartosc": -41.66667,
+     "jednostka": "kNm",
+     "wzor_x": "0",
+     "x_mm": 0.0
+    },
+    {
+     "wielkosc": "w_max",
+     "wzor": "11*q*L^4/(120*EI)",
+     "wartosc": 0.7161458,
+     "jednostka": "mm",
+     "wzor_x": "L",
+     "x_mm": 2500.0
+    }
+   ],
+   "reakcje_kN": [
+    25.0
+   ],
+   "ekstrema_numeryczne": {
+    "M_max": {
+     "wartosc": 0.0,
+     "x_mm": 2500.0
+    },
+    "M_min": {
+     "wartosc": -41.66667,
+     "x_mm": 0.0
+    },
+    "V_max": {
+     "wartosc": 25.0,
+     "x_mm": 0.0
+    },
+    "V_min": {
+     "wartosc": 0.0,
+     "x_mm": 2500.0
+    },
+    "w_max": {
+     "wartosc": 0.7161458,
+     "x_mm": 2500.0
+    },
+    "w_min": {
+     "wartosc": 0.0,
+     "x_mm": 0.0
+    }
+   },
+   "wartosci_w_punktach": [
+    {
+     "x_mm": 0.0,
+     "M_lewa_kNm": 0.0,
+     "M_prawa_kNm": -41.66667,
+     "V_lewa_kN": 0.0,
+     "V_prawa_kN": 25.0,
+     "w_mm": 0.0
+    },
+    {
+     "x_mm": 312.5,
+     "M_lewa_kNm": -33.89486,
+     "M_prawa_kNm": -33.89486,
+     "V_lewa_kN": 24.60937,
+     "V_prawa_kN": 24.60937,
+     "w_mm": 0.01907547
+    },
+    {
+     "x_mm": 625.0,
+     "M_lewa_kNm": -26.36719,
+     "M_prawa_kNm": -26.36719,
+     "V_lewa_kN": 23.4375,
+     "V_prawa_kN": 23.4375,
+     "w_mm": 0.07127126
+    },
+    {
+     "x_mm": 937.5,
+     "M_lewa_kNm": -19.3278,
+     "M_prawa_kNm": -19.3278,
+     "V_lewa_kN": 21.48437,
+     "V_prawa_kN": 21.48437,
+     "w_mm": 0.149256
+    },
+    {
+     "x_mm": 1250.0,
+     "M_lewa_kNm": -13.02083,
+     "M_prawa_kNm": -13.02083,
+     "V_lewa_kN": 18.75,
+     "V_prawa_kN": 18.75,
+     "w_mm": 0.2461751
+    },
+    {
+     "x_mm": 1562.5,
+     "M_lewa_kNm": -7.69043,
+     "M_prawa_kNm": -7.69043,
+     "V_lewa_kN": 15.23437,
+     "V_prawa_kN": 15.23437,
+     "w_mm": 0.3558894
+    },
+    {
+     "x_mm": 1875.0,
+     "M_lewa_kNm": -3.580729,
+     "M_prawa_kNm": -3.580729,
+     "V_lewa_kN": 10.9375,
+     "V_prawa_kN": 10.9375,
+     "w_mm": 0.4732132
+    },
+    {
+     "x_mm": 2187.5,
+     "M_lewa_kNm": -0.9358724,
+     "M_prawa_kNm": -0.9358724,
+     "V_lewa_kN": 5.859375,
+     "V_prawa_kN": 5.859375,
+     "w_mm": 0.594153
+    },
+    {
+     "x_mm": 2500.0,
+     "M_lewa_kNm": 0.0,
+     "M_prawa_kNm": 0.0,
+     "V_lewa_kN": 0.0,
+     "V_prawa_kN": 0.0,
+     "w_mm": 0.7161458
+    }
+   ],
+   "zrodlo": "Wyprowadzenie własne z równania osi ugiętej lub metody trzech momentów. Wartości sprawdzone własnym MES i całkowaniem RK4."
+  },
+  {
+   "id": "WS-06",
+   "nazwa": "Wspornik, moment skupiony na wolnym końcu",
+   "grupa": "wspornik",
+   "dane_wejsciowe": {
+    "belka": {
+     "L_mm": 2500.0,
+     "EI_kNm2": 100000.0,
+     "GIt_kNm2": 40000.0
+    },
+    "podpory": [
+     {
+      "x_mm": 0.0,
+      "typ": "utwierdzenie"
+     }
+    ],
+    "obciazenia": [
+     {
+      "typ": "moment_skupiony",
+      "x_mm": 2500.0,
+      "M_kNm": 30.0
+     }
+    ]
+   },
+   "symbole": {
+    "M0": 30.0
+   },
+   "oczekiwane": [
+    {
+     "wielkosc": "R1",
+     "wzor": "0",
+     "wartosc": 0.0,
+     "jednostka": "kN"
+    },
+    {
+     "wielkosc": "M_min",
+     "wzor": "-M0",
+     "wartosc": -30.0,
+     "jednostka": "kNm",
+     "wzor_x": "od 0 do L"
+    },
+    {
+     "wielkosc": "w_max",
+     "wzor": "M0*L^2/(2*EI)",
+     "wartosc": 0.9375,
+     "jednostka": "mm",
+     "wzor_x": "L",
+     "x_mm": 2500.0
+    }
+   ],
+   "reakcje_kN": [
+    0.0
+   ],
+   "ekstrema_numeryczne": {
+    "M_max": {
+     "wartosc": -30.0,
+     "x_mm": 0.0
+    },
+    "M_min": {
+     "wartosc": -30.0,
+     "x_mm": 0.0
+    },
+    "V_max": {
+     "wartosc": 0.0,
+     "x_mm": 0.0
+    },
+    "V_min": {
+     "wartosc": 0.0,
+     "x_mm": 0.0
+    },
+    "w_max": {
+     "wartosc": 0.9375,
+     "x_mm": 2500.0
+    },
+    "w_min": {
+     "wartosc": 0.0,
+     "x_mm": 0.0
+    }
+   },
+   "wartosci_w_punktach": [
+    {
+     "x_mm": 0.0,
+     "M_lewa_kNm": 0.0,
+     "M_prawa_kNm": -30.0,
+     "V_lewa_kN": 0.0,
+     "V_prawa_kN": 0.0,
+     "w_mm": 0.0
+    },
+    {
+     "x_mm": 312.5,
+     "M_lewa_kNm": -30.0,
+     "M_prawa_kNm": -30.0,
+     "V_lewa_kN": 0.0,
+     "V_prawa_kN": 0.0,
+     "w_mm": 0.01464844
+    },
+    {
+     "x_mm": 625.0,
+     "M_lewa_kNm": -30.0,
+     "M_prawa_kNm": -30.0,
+     "V_lewa_kN": 0.0,
+     "V_prawa_kN": 0.0,
+     "w_mm": 0.05859375
+    },
+    {
+     "x_mm": 937.5,
+     "M_lewa_kNm": -30.0,
+     "M_prawa_kNm": -30.0,
+     "V_lewa_kN": 0.0,
+     "V_prawa_kN": 0.0,
+     "w_mm": 0.1318359
+    },
+    {
+     "x_mm": 1250.0,
+     "M_lewa_kNm": -30.0,
+     "M_prawa_kNm": -30.0,
+     "V_lewa_kN": 0.0,
+     "V_prawa_kN": 0.0,
+     "w_mm": 0.234375
+    },
+    {
+     "x_mm": 1562.5,
+     "M_lewa_kNm": -30.0,
+     "M_prawa_kNm": -30.0,
+     "V_lewa_kN": 0.0,
+     "V_prawa_kN": 0.0,
+     "w_mm": 0.3662109
+    },
+    {
+     "x_mm": 1875.0,
+     "M_lewa_kNm": -30.0,
+     "M_prawa_kNm": -30.0,
+     "V_lewa_kN": 0.0,
+     "V_prawa_kN": 0.0,
+     "w_mm": 0.5273438
+    },
+    {
+     "x_mm": 2187.5,
+     "M_lewa_kNm": -30.0,
+     "M_prawa_kNm": -30.0,
+     "V_lewa_kN": 0.0,
+     "V_prawa_kN": 0.0,
+     "w_mm": 0.7177734
+    },
+    {
+     "x_mm": 2500.0,
+     "M_lewa_kNm": -30.0,
+     "M_prawa_kNm": 0.0,
+     "V_lewa_kN": 0.0,
+     "V_prawa_kN": 0.0,
+     "w_mm": 0.9375
+    }
+   ],
+   "zrodlo": "Wyprowadzenie własne z równania osi ugiętej lub metody trzech momentów. Wartości sprawdzone własnym MES i całkowaniem RK4.",
+   "uwaga": "M jest stały na całej długości."
+  },
+  {
+   "id": "UU-01",
+   "nazwa": "Belka obustronnie utwierdzona, obciążenie równomierne",
+   "grupa": "utwierdzona",
+   "dane_wejsciowe": {
+    "belka": {
+     "L_mm": 6000.0,
+     "EI_kNm2": 100000.0,
+     "GIt_kNm2": 40000.0
+    },
+    "podpory": [
+     {
+      "x_mm": 0.0,
+      "typ": "utwierdzenie"
+     },
+     {
+      "x_mm": 6000.0,
+      "typ": "utwierdzenie"
+     }
+    ],
+    "obciazenia": [
+     {
+      "typ": "rozlozone",
+      "x1_mm": 0.0,
+      "x2_mm": 6000.0,
+      "q1_kN_m": 20.0,
+      "q2_kN_m": 20.0
+     }
+    ]
+   },
+   "symbole": {
+    "q": 20.0
+   },
+   "oczekiwane": [
+    {
+     "wielkosc": "R1",
+     "wzor": "q*L/2",
+     "wartosc": 60.0,
+     "jednostka": "kN"
+    },
+    {
+     "wielkosc": "R2",
+     "wzor": "q*L/2",
+     "wartosc": 60.0,
+     "jednostka": "kN"
+    },
+    {
+     "wielkosc": "M_min",
+     "wzor": "-q*L^2/12",
+     "wartosc": -60.0,
+     "jednostka": "kNm",
+     "wzor_x": "0 i L"
+    },
+    {
+     "wielkosc": "M_max",
+     "wzor": "q*L^2/24",
+     "wartosc": 30.0,
+     "jednostka": "kNm",
+     "wzor_x": "L/2",
+     "x_mm": 3000.0
+    },
+    {
+     "wielkosc": "w_max",
+     "wzor": "q*L^4/(384*EI)",
+     "wartosc": 0.675,
+     "jednostka": "mm",
+     "wzor_x": "L/2",
+     "x_mm": 3000.0
+    }
+   ],
+   "reakcje_kN": [
+    60.0,
+    60.0
+   ],
+   "ekstrema_numeryczne": {
+    "M_max": {
+     "wartosc": 30.0,
+     "x_mm": 3000.0
+    },
+    "M_min": {
+     "wartosc": -60.0,
+     "x_mm": 6000.0
+    },
+    "V_max": {
+     "wartosc": 60.0,
+     "x_mm": 0.0
+    },
+    "V_min": {
+     "wartosc": -60.0,
+     "x_mm": 6000.0
+    },
+    "w_max": {
+     "wartosc": 0.675,
+     "x_mm": 3000.0
+    },
+    "w_min": {
+     "wartosc": 0.0,
+     "x_mm": 0.0
+    }
+   },
+   "wartosci_w_punktach": [
+    {
+     "x_mm": 0.0,
+     "M_lewa_kNm": 0.0,
+     "M_prawa_kNm": -60.0,
+     "V_lewa_kN": 0.0,
+     "V_prawa_kN": 60.0,
+     "w_mm": 0.0
+    },
+    {
+     "x_mm": 750.0,
+     "M_lewa_kNm": -20.625,
+     "M_prawa_kNm": -20.625,
+     "V_lewa_kN": 45.0,
+     "V_prawa_kN": 45.0,
+     "w_mm": 0.1291992
+    },
+    {
+     "x_mm": 1500.0,
+     "M_lewa_kNm": 7.5,
+     "M_prawa_kNm": 7.5,
+     "V_lewa_kN": 30.0,
+     "V_prawa_kN": 30.0,
+     "w_mm": 0.3796875
+    },
+    {
+     "x_mm": 2250.0,
+     "M_lewa_kNm": 24.375,
+     "M_prawa_kNm": 24.375,
+     "V_lewa_kN": 15.0,
+     "V_prawa_kN": 15.0,
+     "w_mm": 0.5932617
+    },
+    {
+     "x_mm": 3000.0,
+     "M_lewa_kNm": 30.0,
+     "M_prawa_kNm": 30.0,
+     "V_lewa_kN": 0.0,
+     "V_prawa_kN": 0.0,
+     "w_mm": 0.675
+    },
+    {
+     "x_mm": 3750.0,
+     "M_lewa_kNm": 24.375,
+     "M_prawa_kNm": 24.375,
+     "V_lewa_kN": -15.0,
+     "V_prawa_kN": -15.0,
+     "w_mm": 0.5932617
+    },
+    {
+     "x_mm": 4500.0,
+     "M_lewa_kNm": 7.5,
+     "M_prawa_kNm": 7.5,
+     "V_lewa_kN": -30.0,
+     "V_prawa_kN": -30.0,
+     "w_mm": 0.3796875
+    },
+    {
+     "x_mm": 5250.0,
+     "M_lewa_kNm": -20.625,
+     "M_prawa_kNm": -20.625,
+     "V_lewa_kN": -45.0,
+     "V_prawa_kN": -45.0,
+     "w_mm": 0.1291992
+    },
+    {
+     "x_mm": 6000.0,
+     "M_lewa_kNm": -60.0,
+     "M_prawa_kNm": 0.0,
+     "V_lewa_kN": -60.0,
+     "V_prawa_kN": 0.0,
+     "w_mm": 0.0
+    }
+   ],
+   "zrodlo": "Wzory: AWC Design Aid No. 6, rys. 23 (https://awc.org/wp-content/uploads/2021/12/AWC-DA6-BeamFormulas-0710.pdf) [sprawdzone]; ugięcia i położenia nieobecne na rysunku wyprowadzone własnie. Wartości sprawdzone własnym MES i całkowaniem RK4."
+  },
+  {
+   "id": "UU-02",
+   "nazwa": "Belka obustronnie utwierdzona, siła w środku",
+   "grupa": "utwierdzona",
+   "dane_wejsciowe": {
+    "belka": {
+     "L_mm": 6000.0,
+     "EI_kNm2": 100000.0,
+     "GIt_kNm2": 40000.0
+    },
+    "podpory": [
+     {
+      "x_mm": 0.0,
+      "typ": "utwierdzenie"
+     },
+     {
+      "x_mm": 6000.0,
+      "typ": "utwierdzenie"
+     }
+    ],
+    "obciazenia": [
+     {
+      "typ": "sila_skupiona",
+      "x_mm": 3000.0,
+      "P_kN": 60.0
+     }
+    ]
+   },
+   "symbole": {
+    "P": 60.0
+   },
+   "oczekiwane": [
+    {
+     "wielkosc": "R1",
+     "wzor": "P/2",
+     "wartosc": 30.0,
+     "jednostka": "kN"
+    },
+    {
+     "wielkosc": "M_min",
+     "wzor": "-P*L/8",
+     "wartosc": -45.0,
+     "jednostka": "kNm",
+     "wzor_x": "0 i L"
+    },
+    {
+     "wielkosc": "M_max",
+     "wzor": "P*L/8",
+     "wartosc": 45.0,
+     "jednostka": "kNm",
+     "wzor_x": "L/2",
+     "x_mm": 3000.0
+    },
+    {
+     "wielkosc": "w_max",
+     "wzor": "P*L^3/(192*EI)",
+     "wartosc": 0.675,
+     "jednostka": "mm",
+     "wzor_x": "L/2",
+     "x_mm": 3000.0
+    }
+   ],
+   "reakcje_kN": [
+    30.0,
+    30.0
+   ],
+   "ekstrema_numeryczne": {
+    "M_max": {
+     "wartosc": 45.0,
+     "x_mm": 3000.0
+    },
+    "M_min": {
+     "wartosc": -45.0,
+     "x_mm": 0.0
+    },
+    "V_max": {
+     "wartosc": 30.0,
+     "x_mm": 0.0
+    },
+    "V_min": {
+     "wartosc": -30.0,
+     "x_mm": 3000.0
+    },
+    "w_max": {
+     "wartosc": 0.675,
+     "x_mm": 3000.0
+    },
+    "w_min": {
+     "wartosc": 0.0,
+     "x_mm": 0.0
+    }
+   },
+   "wartosci_w_punktach": [
+    {
+     "x_mm": 0.0,
+     "M_lewa_kNm": 0.0,
+     "M_prawa_kNm": -45.0,
+     "V_lewa_kN": 0.0,
+     "V_prawa_kN": 30.0,
+     "w_mm": 0.0
+    },
+    {
+     "x_mm": 750.0,
+     "M_lewa_kNm": -22.5,
+     "M_prawa_kNm": -22.5,
+     "V_lewa_kN": 30.0,
+     "V_prawa_kN": 30.0,
+     "w_mm": 0.1054688
+    },
+    {
+     "x_mm": 1500.0,
+     "M_lewa_kNm": 0.0,
+     "M_prawa_kNm": 0.0,
+     "V_lewa_kN": 30.0,
+     "V_prawa_kN": 30.0,
+     "w_mm": 0.3375
+    },
+    {
+     "x_mm": 2250.0,
+     "M_lewa_kNm": 22.5,
+     "M_prawa_kNm": 22.5,
+     "V_lewa_kN": 30.0,
+     "V_prawa_kN": 30.0,
+     "w_mm": 0.5695313
+    },
+    {
+     "x_mm": 3000.0,
+     "M_lewa_kNm": 45.0,
+     "M_prawa_kNm": 45.0,
+     "V_lewa_kN": 30.0,
+     "V_prawa_kN": -30.0,
+     "w_mm": 0.675
+    },
+    {
+     "x_mm": 3750.0,
+     "M_lewa_kNm": 22.5,
+     "M_prawa_kNm": 22.5,
+     "V_lewa_kN": -30.0,
+     "V_prawa_kN": -30.0,
+     "w_mm": 0.5695313
+    },
+    {
+     "x_mm": 4500.0,
+     "M_lewa_kNm": 0.0,
+     "M_prawa_kNm": 0.0,
+     "V_lewa_kN": -30.0,
+     "V_prawa_kN": -30.0,
+     "w_mm": 0.3375
+    },
+    {
+     "x_mm": 5250.0,
+     "M_lewa_kNm": -22.5,
+     "M_prawa_kNm": -22.5,
+     "V_lewa_kN": -30.0,
+     "V_prawa_kN": -30.0,
+     "w_mm": 0.1054688
+    },
+    {
+     "x_mm": 6000.0,
+     "M_lewa_kNm": -45.0,
+     "M_prawa_kNm": 0.0,
+     "V_lewa_kN": -30.0,
+     "V_prawa_kN": 0.0,
+     "w_mm": 0.0
+    }
+   ],
+   "zrodlo": "Wzory: AWC Design Aid No. 6, rys. 24 (https://awc.org/wp-content/uploads/2021/12/AWC-DA6-BeamFormulas-0710.pdf) [sprawdzone]; ugięcia i położenia nieobecne na rysunku wyprowadzone własnie. Wartości sprawdzone własnym MES i całkowaniem RK4."
+  },
+  {
+   "id": "UU-03",
+   "nazwa": "Belka obustronnie utwierdzona, siła w odległości a (tu a > b)",
+   "grupa": "utwierdzona",
+   "dane_wejsciowe": {
+    "belka": {
+     "L_mm": 6000.0,
+     "EI_kNm2": 100000.0,
+     "GIt_kNm2": 40000.0
+    },
+    "podpory": [
+     {
+      "x_mm": 0.0,
+      "typ": "utwierdzenie"
+     },
+     {
+      "x_mm": 6000.0,
+      "typ": "utwierdzenie"
+     }
+    ],
+    "obciazenia": [
+     {
+      "typ": "sila_skupiona",
+      "x_mm": 4000.0,
+      "P_kN": 60.0
+     }
+    ]
+   },
+   "symbole": {
+    "P": 60.0,
+    "a": 4.0,
+    "b": 2.0
+   },
+   "oczekiwane": [
+    {
+     "wielkosc": "R1",
+     "wzor": "P*b^2*(3*a+b)/L^3",
+     "wartosc": 15.55556,
+     "jednostka": "kN"
+    },
+    {
+     "wielkosc": "R2",
+     "wzor": "P*a^2*(a+3*b)/L^3",
+     "wartosc": 44.44444,
+     "jednostka": "kN"
+    },
+    {
+     "wielkosc": "M@0",
+     "wzor": "-P*a*b^2/L^2",
+     "wartosc": -26.66667,
+     "jednostka": "kNm",
+     "wzor_x": "0",
+     "x_mm": 0.0
+    },
+    {
+     "wielkosc": "M@L",
+     "wzor": "-P*a^2*b/L^2",
+     "wartosc": -53.33333,
+     "jednostka": "kNm",
+     "wzor_x": "L",
+     "x_mm": 6000.0
+    },
+    {
+     "wielkosc": "M_max",
+     "wzor": "2*P*a^2*b^2/L^3",
+     "wartosc": 35.55556,
+     "jednostka": "kNm",
+     "wzor_x": "a",
+     "x_mm": 4000.0
+    },
+    {
+     "wielkosc": "w_max",
+     "wzor": "2*P*a^3*b^2/(3*EI*(3*a+b)^2)",
+     "wartosc": 0.522449,
+     "jednostka": "mm",
+     "wzor_x": "2*a*L/(3*a+b)",
+     "x_mm": 3428.571
+    }
+   ],
+   "reakcje_kN": [
+    15.55556,
+    44.44444
+   ],
+   "ekstrema_numeryczne": {
+    "M_max": {
+     "wartosc": 35.55556,
+     "x_mm": 4000.0
+    },
+    "M_min": {
+     "wartosc": -53.33333,
+     "x_mm": 6000.0
+    },
+    "V_max": {
+     "wartosc": 15.55556,
+     "x_mm": 0.0
+    },
+    "V_min": {
+     "wartosc": -44.44444,
+     "x_mm": 4000.0
+    },
+    "w_max": {
+     "wartosc": 0.522449,
+     "x_mm": 3428.571
+    },
+    "w_min": {
+     "wartosc": 0.0,
+     "x_mm": 0.0
+    }
+   },
+   "wartosci_w_punktach": [
+    {
+     "x_mm": 0.0,
+     "M_lewa_kNm": 0.0,
+     "M_prawa_kNm": -26.66667,
+     "V_lewa_kN": 0.0,
+     "V_prawa_kN": 15.55556,
+     "w_mm": 0.0
+    },
+    {
+     "x_mm": 750.0,
+     "M_lewa_kNm": -15.0,
+     "M_prawa_kNm": -15.0,
+     "V_lewa_kN": 15.55556,
+     "V_prawa_kN": 15.55556,
+     "w_mm": 0.0640625
+    },
+    {
+     "x_mm": 1500.0,
+     "M_lewa_kNm": -3.333333,
+     "M_prawa_kNm": -3.333333,
+     "V_lewa_kN": 15.55556,
+     "V_prawa_kN": 15.55556,
+     "w_mm": 0.2125
+    },
+    {
+     "x_mm": 2250.0,
+     "M_lewa_kNm": 8.333333,
+     "M_prawa_kNm": 8.333333,
+     "V_lewa_kN": 15.55556,
+     "V_prawa_kN": 15.55556,
+     "w_mm": 0.3796875
+    },
+    {
+     "x_mm": 3000.0,
+     "M_lewa_kNm": 20.0,
+     "M_prawa_kNm": 20.0,
+     "V_lewa_kN": 15.55556,
+     "V_prawa_kN": 15.55556,
+     "w_mm": 0.5
+    },
+    {
+     "x_mm": 3750.0,
+     "M_lewa_kNm": 31.66667,
+     "M_prawa_kNm": 31.66667,
+     "V_lewa_kN": 15.55556,
+     "V_prawa_kN": 15.55556,
+     "w_mm": 0.5078125
+    },
+    {
+     "x_mm": 4500.0,
+     "M_lewa_kNm": 13.33333,
+     "M_prawa_kNm": 13.33333,
+     "V_lewa_kN": -44.44444,
+     "V_prawa_kN": -44.44444,
+     "w_mm": 0.35
+    },
+    {
+     "x_mm": 5250.0,
+     "M_lewa_kNm": -20.0,
+     "M_prawa_kNm": -20.0,
+     "V_lewa_kN": -44.44444,
+     "V_prawa_kN": -44.44444,
+     "w_mm": 0.11875
+    },
+    {
+     "x_mm": 6000.0,
+     "M_lewa_kNm": -53.33333,
+     "M_prawa_kNm": 0.0,
+     "V_lewa_kN": -44.44444,
+     "V_prawa_kN": 0.0,
+     "w_mm": 0.0
+    }
+   ],
+   "zrodlo": "Wzory: AWC Design Aid No. 6, rys. 25 (https://awc.org/wp-content/uploads/2021/12/AWC-DA6-BeamFormulas-0710.pdf) [sprawdzone]; ugięcia i położenia nieobecne na rysunku wyprowadzone własnie. Wartości sprawdzone własnym MES i całkowaniem RK4."
+  },
+  {
+   "id": "UU-04",
+   "nazwa": "Belka obustronnie utwierdzona, obciążenie trójkątne od 0 (lewa) do q (prawa)",
+   "grupa": "utwierdzona",
+   "dane_wejsciowe": {
+    "belka": {
+     "L_mm": 6000.0,
+     "EI_kNm2": 100000.0,
+     "GIt_kNm2": 40000.0
+    },
+    "podpory": [
+     {
+      "x_mm": 0.0,
+      "typ": "utwierdzenie"
+     },
+     {
+      "x_mm": 6000.0,
+      "typ": "utwierdzenie"
+     }
+    ],
+    "obciazenia": [
+     {
+      "typ": "rozlozone",
+      "x1_mm": 0.0,
+      "x2_mm": 6000.0,
+      "q1_kN_m": 0,
+      "q2_kN_m": 20.0
+     }
+    ]
+   },
+   "symbole": {
+    "q": 20.0
+   },
+   "oczekiwane": [
+    {
+     "wielkosc": "R1",
+     "wzor": "3*q*L/20",
+     "wartosc": 18.0,
+     "jednostka": "kN"
+    },
+    {
+     "wielkosc": "R2",
+     "wzor": "7*q*L/20",
+     "wartosc": 42.0,
+     "jednostka": "kN"
+    },
+    {
+     "wielkosc": "M@0",
+     "wzor": "-q*L^2/30",
+     "wartosc": -24.0,
+     "jednostka": "kNm",
+     "wzor_x": "0",
+     "x_mm": 0.0
+    },
+    {
+     "wielkosc": "M@L",
+     "wzor": "-q*L^2/20",
+     "wartosc": -36.0,
+     "jednostka": "kNm",
+     "wzor_x": "L",
+     "x_mm": 6000.0
+    },
+    {
+     "wielkosc": "M_max",
+     "wzor": "q*L^2*(sqrt(0.3)/10-1/30)",
+     "wartosc": 15.43602,
+     "jednostka": "kNm",
+     "wzor_x": "L*sqrt(0.3)",
+     "x_mm": 3286.335
+    },
+    {
+     "wielkosc": "w_max",
+     "wzor": "q*x^2*(L-x)^2*(2*L+x)/(120*L*EI) dla x=xw",
+     "wartosc": 0.339173,
+     "jednostka": "mm",
+     "wzor_x": "xw=L*(sqrt(105)-5)/10",
+     "x_mm": 3148.17
+    }
+   ],
+   "reakcje_kN": [
+    18.0,
+    42.0
+   ],
+   "ekstrema_numeryczne": {
+    "M_max": {
+     "wartosc": 15.43602,
+     "x_mm": 3286.335
+    },
+    "M_min": {
+     "wartosc": -36.0,
+     "x_mm": 6000.0
+    },
+    "V_max": {
+     "wartosc": 18.0,
+     "x_mm": 0.0
+    },
+    "V_min": {
+     "wartosc": -42.0,
+     "x_mm": 6000.0
+    },
+    "w_max": {
+     "wartosc": 0.339173,
+     "x_mm": 3148.17
+    },
+    "w_min": {
+     "wartosc": 0.0,
+     "x_mm": 0.0
+    }
+   },
+   "wartosci_w_punktach": [
+    {
+     "x_mm": 0.0,
+     "M_lewa_kNm": 0.0,
+     "M_prawa_kNm": -24.0,
+     "V_lewa_kN": 0.0,
+     "V_prawa_kN": 18.0,
+     "w_mm": 0.0
+    },
+    {
+     "x_mm": 750.0,
+     "M_lewa_kNm": -10.73438,
+     "M_prawa_kNm": -10.73438,
+     "V_lewa_kN": 17.0625,
+     "V_prawa_kN": 17.0625,
+     "w_mm": 0.05490967
+    },
+    {
+     "x_mm": 1500.0,
+     "M_lewa_kNm": 1.125,
+     "M_prawa_kNm": 1.125,
+     "V_lewa_kN": 14.25,
+     "V_prawa_kN": 14.25,
+     "w_mm": 0.1708594
+    },
+    {
+     "x_mm": 2250.0,
+     "M_lewa_kNm": 10.17187,
+     "M_prawa_kNm": 10.17187,
+     "V_lewa_kN": 9.5625,
+     "V_prawa_kN": 9.5625,
+     "w_mm": 0.2817993
+    },
+    {
+     "x_mm": 3000.0,
+     "M_lewa_kNm": 15.0,
+     "M_prawa_kNm": 15.0,
+     "V_lewa_kN": 3.0,
+     "V_prawa_kN": 3.0,
+     "w_mm": 0.3375
+    },
+    {
+     "x_mm": 3750.0,
+     "M_lewa_kNm": 14.20312,
+     "M_prawa_kNm": 14.20312,
+     "V_lewa_kN": -5.4375,
+     "V_prawa_kN": -5.4375,
+     "w_mm": 0.3114624
+    },
+    {
+     "x_mm": 4500.0,
+     "M_lewa_kNm": 6.375,
+     "M_prawa_kNm": 6.375,
+     "V_lewa_kN": -15.75,
+     "V_prawa_kN": -15.75,
+     "w_mm": 0.2088281
+    },
+    {
+     "x_mm": 5250.0,
+     "M_lewa_kNm": -9.890625,
+     "M_prawa_kNm": -9.890625,
+     "V_lewa_kN": -27.9375,
+     "V_prawa_kN": -27.9375,
+     "w_mm": 0.07428955
+    },
+    {
+     "x_mm": 6000.0,
+     "M_lewa_kNm": -36.0,
+     "M_prawa_kNm": 0.0,
+     "V_lewa_kN": -42.0,
+     "V_prawa_kN": 0.0,
+     "w_mm": 0.0
+    }
+   ],
+   "zrodlo": "Wyprowadzenie własne z równania osi ugiętej lub metody trzech momentów. Wartości sprawdzone własnym MES i całkowaniem RK4."
+  },
+  {
+   "id": "UU-05",
+   "nazwa": "Belka obustronnie utwierdzona, osiadanie prawej podpory o delta",
+   "grupa": "utwierdzona",
+   "dane_wejsciowe": {
+    "belka": {
+     "L_mm": 6000.0,
+     "EI_kNm2": 100000.0,
+     "GIt_kNm2": 40000.0
+    },
+    "podpory": [
+     {
+      "x_mm": 0.0,
+      "typ": "utwierdzenie"
+     },
+     {
+      "x_mm": 6000.0,
+      "typ": "utwierdzenie",
+      "osiadanie_mm": 10.0
+     }
+    ],
+    "obciazenia": []
+   },
+   "symbole": {
+    "delta": 0.01
+   },
+   "oczekiwane": [
+    {
+     "wielkosc": "R1",
+     "wzor": "12*EI*delta/L^3",
+     "wartosc": 55.55556,
+     "jednostka": "kN"
+    },
+    {
+     "wielkosc": "R2",
+     "wzor": "-12*EI*delta/L^3",
+     "wartosc": -55.55556,
+     "jednostka": "kN"
+    },
+    {
+     "wielkosc": "M@0",
+     "wzor": "-6*EI*delta/L^2",
+     "wartosc": -166.6667,
+     "jednostka": "kNm",
+     "wzor_x": "0",
+     "x_mm": 0.0
+    },
+    {
+     "wielkosc": "M@L",
+     "wzor": "6*EI*delta/L^2",
+     "wartosc": 166.6667,
+     "jednostka": "kNm",
+     "wzor_x": "L",
+     "x_mm": 6000.0
+    },
+    {
+     "wielkosc": "w@srodek",
+     "wzor": "delta/2",
+     "wartosc": 5.0,
+     "jednostka": "mm",
+     "wzor_x": "L/2",
+     "x_mm": 3000.0
+    }
+   ],
+   "reakcje_kN": [
+    55.55556,
+    -55.55556
+   ],
+   "ekstrema_numeryczne": {
+    "M_max": {
+     "wartosc": 166.6667,
+     "x_mm": 6000.0
+    },
+    "M_min": {
+     "wartosc": -166.6667,
+     "x_mm": 0.0
+    },
+    "V_max": {
+     "wartosc": 55.55556,
+     "x_mm": 0.0
+    },
+    "V_min": {
+     "wartosc": 55.55556,
+     "x_mm": 0.0
+    },
+    "w_max": {
+     "wartosc": 10.0,
+     "x_mm": 6000.0
+    },
+    "w_min": {
+     "wartosc": 0.0,
+     "x_mm": 0.0
+    }
+   },
+   "wartosci_w_punktach": [
+    {
+     "x_mm": 0.0,
+     "M_lewa_kNm": 0.0,
+     "M_prawa_kNm": -166.6667,
+     "V_lewa_kN": 0.0,
+     "V_prawa_kN": 55.55556,
+     "w_mm": 0.0
+    },
+    {
+     "x_mm": 750.0,
+     "M_lewa_kNm": -125.0,
+     "M_prawa_kNm": -125.0,
+     "V_lewa_kN": 55.55556,
+     "V_prawa_kN": 55.55556,
+     "w_mm": 0.4296875
+    },
+    {
+     "x_mm": 1500.0,
+     "M_lewa_kNm": -83.33333,
+     "M_prawa_kNm": -83.33333,
+     "V_lewa_kN": 55.55556,
+     "V_prawa_kN": 55.55556,
+     "w_mm": 1.5625
+    },
+    {
+     "x_mm": 2250.0,
+     "M_lewa_kNm": -41.66667,
+     "M_prawa_kNm": -41.66667,
+     "V_lewa_kN": 55.55556,
+     "V_prawa_kN": 55.55556,
+     "w_mm": 3.164063
+    },
+    {
+     "x_mm": 3000.0,
+     "M_lewa_kNm": 0.0,
+     "M_prawa_kNm": 0.0,
+     "V_lewa_kN": 55.55556,
+     "V_prawa_kN": 55.55556,
+     "w_mm": 5.0
+    },
+    {
+     "x_mm": 3750.0,
+     "M_lewa_kNm": 41.66667,
+     "M_prawa_kNm": 41.66667,
+     "V_lewa_kN": 55.55556,
+     "V_prawa_kN": 55.55556,
+     "w_mm": 6.835938
+    },
+    {
+     "x_mm": 4500.0,
+     "M_lewa_kNm": 83.33333,
+     "M_prawa_kNm": 83.33333,
+     "V_lewa_kN": 55.55556,
+     "V_prawa_kN": 55.55556,
+     "w_mm": 8.4375
+    },
+    {
+     "x_mm": 5250.0,
+     "M_lewa_kNm": 125.0,
+     "M_prawa_kNm": 125.0,
+     "V_lewa_kN": 55.55556,
+     "V_prawa_kN": 55.55556,
+     "w_mm": 9.570313
+    },
+    {
+     "x_mm": 6000.0,
+     "M_lewa_kNm": 166.6667,
+     "M_prawa_kNm": 0.0,
+     "V_lewa_kN": 55.55556,
+     "V_prawa_kN": 0.0,
+     "w_mm": 10.0
+    }
+   ],
+   "zrodlo": "Wyprowadzenie własne z równania osi ugiętej lub metody trzech momentów. Wartości sprawdzone własnym MES i całkowaniem RK4."
+  },
+  {
+   "id": "TE-01",
+   "nazwa": "Belka wolnopodparta, różnica temperatury dół minus góra",
+   "grupa": "temperatura",
+   "dane_wejsciowe": {
+    "belka": {
+     "L_mm": 6000.0,
+     "EI_kNm2": 100000.0,
+     "GIt_kNm2": 40000.0
+    },
+    "podpory": [
+     {
+      "x_mm": 0.0,
+      "typ": "przegub"
+     },
+     {
+      "x_mm": 6000.0,
+      "typ": "przegub"
+     }
+    ],
+    "obciazenia": [
+     {
+      "typ": "gradient_temperatury",
+      "alfa_1_K": 1e-05,
+      "dT_dol_minus_gora_K": 15.0,
+      "h_mm": 500.0
+     }
+    ]
+   },
+   "symbole": {
+    "alfa": 1e-05,
+    "dT": 15.0,
+    "h": 0.5
+   },
+   "oczekiwane": [
+    {
+     "wielkosc": "R1",
+     "wzor": "0",
+     "wartosc": 0.0,
+     "jednostka": "kN"
+    },
+    {
+     "wielkosc": "M_max",
+     "wzor": "0",
+     "wartosc": 0.0,
+     "jednostka": "kNm"
+    },
+    {
+     "wielkosc": "w_max",
+     "wzor": "alfa*dT*L^2/(8*h)",
+     "wartosc": 1.35,
+     "jednostka": "mm",
+     "wzor_x": "L/2",
+     "x_mm": 3000.0
+    }
+   ],
+   "reakcje_kN": [
+    0.0,
+    0.0
+   ],
+   "ekstrema_numeryczne": {
+    "M_max": {
+     "wartosc": 0.0,
+     "x_mm": 0.0
+    },
+    "M_min": {
+     "wartosc": 0.0,
+     "x_mm": 0.0
+    },
+    "V_max": {
+     "wartosc": 0.0,
+     "x_mm": 0.0
+    },
+    "V_min": {
+     "wartosc": 0.0,
+     "x_mm": 0.0
+    },
+    "w_max": {
+     "wartosc": 1.35,
+     "x_mm": 3000.0
+    },
+    "w_min": {
+     "wartosc": 0.0,
+     "x_mm": 6000.0
+    }
+   },
+   "wartosci_w_punktach": [
+    {
+     "x_mm": 0.0,
+     "M_lewa_kNm": 0.0,
+     "M_prawa_kNm": 0.0,
+     "V_lewa_kN": 0.0,
+     "V_prawa_kN": 0.0,
+     "w_mm": 0.0
+    },
+    {
+     "x_mm": 750.0,
+     "M_lewa_kNm": 0.0,
+     "M_prawa_kNm": 0.0,
+     "V_lewa_kN": 0.0,
+     "V_prawa_kN": 0.0,
+     "w_mm": 0.590625
+    },
+    {
+     "x_mm": 1500.0,
+     "M_lewa_kNm": 0.0,
+     "M_prawa_kNm": 0.0,
+     "V_lewa_kN": 0.0,
+     "V_prawa_kN": 0.0,
+     "w_mm": 1.0125
+    },
+    {
+     "x_mm": 2250.0,
+     "M_lewa_kNm": 0.0,
+     "M_prawa_kNm": 0.0,
+     "V_lewa_kN": 0.0,
+     "V_prawa_kN": 0.0,
+     "w_mm": 1.265625
+    },
+    {
+     "x_mm": 3000.0,
+     "M_lewa_kNm": 0.0,
+     "M_prawa_kNm": 0.0,
+     "V_lewa_kN": 0.0,
+     "V_prawa_kN": 0.0,
+     "w_mm": 1.35
+    },
+    {
+     "x_mm": 3750.0,
+     "M_lewa_kNm": 0.0,
+     "M_prawa_kNm": 0.0,
+     "V_lewa_kN": 0.0,
+     "V_prawa_kN": 0.0,
+     "w_mm": 1.265625
+    },
+    {
+     "x_mm": 4500.0,
+     "M_lewa_kNm": 0.0,
+     "M_prawa_kNm": 0.0,
+     "V_lewa_kN": 0.0,
+     "V_prawa_kN": 0.0,
+     "w_mm": 1.0125
+    },
+    {
+     "x_mm": 5250.0,
+     "M_lewa_kNm": 0.0,
+     "M_prawa_kNm": 0.0,
+     "V_lewa_kN": 0.0,
+     "V_prawa_kN": 0.0,
+     "w_mm": 0.590625
+    },
+    {
+     "x_mm": 6000.0,
+     "M_lewa_kNm": 0.0,
+     "M_prawa_kNm": 0.0,
+     "V_lewa_kN": 0.0,
+     "V_prawa_kN": 0.0,
+     "w_mm": 0.0
+    }
+   ],
+   "zrodlo": "Wyprowadzenie własne z równania osi ugiętej lub metody trzech momentów. Wartości sprawdzone własnym MES i całkowaniem RK4.",
+   "uwaga": "Schemat statycznie wyznaczalny: ugięcie bez sił wewnętrznych."
+  },
+  {
+   "id": "TE-02",
+   "nazwa": "Belka obustronnie utwierdzona, różnica temperatury dół minus góra",
+   "grupa": "temperatura",
+   "dane_wejsciowe": {
+    "belka": {
+     "L_mm": 6000.0,
+     "EI_kNm2": 100000.0,
+     "GIt_kNm2": 40000.0
+    },
+    "podpory": [
+     {
+      "x_mm": 0.0,
+      "typ": "utwierdzenie"
+     },
+     {
+      "x_mm": 6000.0,
+      "typ": "utwierdzenie"
+     }
+    ],
+    "obciazenia": [
+     {
+      "typ": "gradient_temperatury",
+      "alfa_1_K": 1e-05,
+      "dT_dol_minus_gora_K": 15.0,
+      "h_mm": 500.0
+     }
+    ]
+   },
+   "symbole": {
+    "alfa": 1e-05,
+    "dT": 15.0,
+    "h": 0.5
+   },
+   "oczekiwane": [
+    {
+     "wielkosc": "R1",
+     "wzor": "0",
+     "wartosc": 0.0,
+     "jednostka": "kN"
+    },
+    {
+     "wielkosc": "M_min",
+     "wzor": "-EI*alfa*dT/h",
+     "wartosc": -30.0,
+     "jednostka": "kNm",
+     "wzor_x": "od 0 do L"
+    },
+    {
+     "wielkosc": "w_max",
+     "wzor": "0",
+     "wartosc": 0.0,
+     "jednostka": "mm"
+    }
+   ],
+   "reakcje_kN": [
+    0.0,
+    0.0
+   ],
+   "ekstrema_numeryczne": {
+    "M_max": {
+     "wartosc": -30.0,
+     "x_mm": 5993.888
+    },
+    "M_min": {
+     "wartosc": -30.0,
+     "x_mm": 0.0
+    },
+    "V_max": {
+     "wartosc": 0.0,
+     "x_mm": 0.0
+    },
+    "V_min": {
+     "wartosc": 0.0,
+     "x_mm": 0.0
+    },
+    "w_max": {
+     "wartosc": 0.0,
+     "x_mm": 3707.0
+    },
+    "w_min": {
+     "wartosc": 0.0,
+     "x_mm": 5896.0
+    }
+   },
+   "wartosci_w_punktach": [
+    {
+     "x_mm": 0.0,
+     "M_lewa_kNm": 0.0,
+     "M_prawa_kNm": -30.0,
+     "V_lewa_kN": 0.0,
+     "V_prawa_kN": 0.0,
+     "w_mm": 0.0
+    },
+    {
+     "x_mm": 750.0,
+     "M_lewa_kNm": -30.0,
+     "M_prawa_kNm": -30.0,
+     "V_lewa_kN": 0.0,
+     "V_prawa_kN": 0.0,
+     "w_mm": 0.0
+    },
+    {
+     "x_mm": 1500.0,
+     "M_lewa_kNm": -30.0,
+     "M_prawa_kNm": -30.0,
+     "V_lewa_kN": 0.0,
+     "V_prawa_kN": 0.0,
+     "w_mm": 0.0
+    },
+    {
+     "x_mm": 2250.0,
+     "M_lewa_kNm": -30.0,
+     "M_prawa_kNm": -30.0,
+     "V_lewa_kN": 0.0,
+     "V_prawa_kN": 0.0,
+     "w_mm": 0.0
+    },
+    {
+     "x_mm": 3000.0,
+     "M_lewa_kNm": -30.0,
+     "M_prawa_kNm": -30.0,
+     "V_lewa_kN": 0.0,
+     "V_prawa_kN": 0.0,
+     "w_mm": 0.0
+    },
+    {
+     "x_mm": 3750.0,
+     "M_lewa_kNm": -30.0,
+     "M_prawa_kNm": -30.0,
+     "V_lewa_kN": 0.0,
+     "V_prawa_kN": 0.0,
+     "w_mm": 0.0
+    },
+    {
+     "x_mm": 4500.0,
+     "M_lewa_kNm": -30.0,
+     "M_prawa_kNm": -30.0,
+     "V_lewa_kN": 0.0,
+     "V_prawa_kN": 0.0,
+     "w_mm": 0.0
+    },
+    {
+     "x_mm": 5250.0,
+     "M_lewa_kNm": -30.0,
+     "M_prawa_kNm": -30.0,
+     "V_lewa_kN": 0.0,
+     "V_prawa_kN": 0.0,
+     "w_mm": 0.0
+    },
+    {
+     "x_mm": 6000.0,
+     "M_lewa_kNm": -30.0,
+     "M_prawa_kNm": 0.0,
+     "V_lewa_kN": 0.0,
+     "V_prawa_kN": 0.0,
+     "w_mm": 0.0
+    }
+   ],
+   "zrodlo": "Wyprowadzenie własne z równania osi ugiętej lub metody trzech momentów. Wartości sprawdzone własnym MES i całkowaniem RK4.",
+   "uwaga": "Siły bez ugięcia. Moment zależy od EI, więc zarysowanie go zmniejsza."
+  },
+  {
+   "id": "UP-01",
+   "nazwa": "Utwierdzenie z lewej i przegub z prawej, obciążenie równomierne",
+   "grupa": "utwierdzona-przegub",
+   "dane_wejsciowe": {
+    "belka": {
+     "L_mm": 6000.0,
+     "EI_kNm2": 100000.0,
+     "GIt_kNm2": 40000.0
+    },
+    "podpory": [
+     {
+      "x_mm": 0.0,
+      "typ": "utwierdzenie"
+     },
+     {
+      "x_mm": 6000.0,
+      "typ": "przegub"
+     }
+    ],
+    "obciazenia": [
+     {
+      "typ": "rozlozone",
+      "x1_mm": 0.0,
+      "x2_mm": 6000.0,
+      "q1_kN_m": 20.0,
+      "q2_kN_m": 20.0
+     }
+    ]
+   },
+   "symbole": {
+    "q": 20.0
+   },
+   "oczekiwane": [
+    {
+     "wielkosc": "R1",
+     "wzor": "5*q*L/8",
+     "wartosc": 75.0,
+     "jednostka": "kN"
+    },
+    {
+     "wielkosc": "R2",
+     "wzor": "3*q*L/8",
+     "wartosc": 45.0,
+     "jednostka": "kN"
+    },
+    {
+     "wielkosc": "M_min",
+     "wzor": "-q*L^2/8",
+     "wartosc": -90.0,
+     "jednostka": "kNm",
+     "wzor_x": "0",
+     "x_mm": 0.0
+    },
+    {
+     "wielkosc": "M_max",
+     "wzor": "9*q*L^2/128",
+     "wartosc": 50.625,
+     "jednostka": "kNm",
+     "wzor_x": "5*L/8",
+     "x_mm": 3750.0
+    },
+    {
+     "wielkosc": "w_max",
+     "wzor": "q*(L^3*z-3*L*z^3+2*z^4)/(48*EI) dla z=L-xw",
+     "wartosc": 1.403859,
+     "jednostka": "mm",
+     "wzor_x": "xw=L*(15-sqrt(33))/16",
+     "x_mm": 3470.789
+    }
+   ],
+   "reakcje_kN": [
+    75.0,
+    45.0
+   ],
+   "ekstrema_numeryczne": {
+    "M_max": {
+     "wartosc": 50.625,
+     "x_mm": 3750.0
+    },
+    "M_min": {
+     "wartosc": -90.0,
+     "x_mm": 0.0
+    },
+    "V_max": {
+     "wartosc": 75.0,
+     "x_mm": 0.0
+    },
+    "V_min": {
+     "wartosc": -45.0,
+     "x_mm": 6000.0
+    },
+    "w_max": {
+     "wartosc": 1.403859,
+     "x_mm": 3470.789
+    },
+    "w_min": {
+     "wartosc": 0.0,
+     "x_mm": 0.0
+    }
+   },
+   "wartosci_w_punktach": [
+    {
+     "x_mm": 0.0,
+     "M_lewa_kNm": 0.0,
+     "M_prawa_kNm": -90.0,
+     "V_lewa_kN": 0.0,
+     "V_prawa_kN": 75.0,
+     "w_mm": 0.0
+    },
+    {
+     "x_mm": 750.0,
+     "M_lewa_kNm": -39.375,
+     "M_prawa_kNm": -39.375,
+     "V_lewa_kN": 60.0,
+     "V_prawa_kN": 60.0,
+     "w_mm": 0.2030273
+    },
+    {
+     "x_mm": 1500.0,
+     "M_lewa_kNm": 0.0,
+     "M_prawa_kNm": 0.0,
+     "V_lewa_kN": 45.0,
+     "V_prawa_kN": 45.0,
+     "w_mm": 0.6328125
+    },
+    {
+     "x_mm": 2250.0,
+     "M_lewa_kNm": 28.125,
+     "M_prawa_kNm": 28.125,
+     "V_lewa_kN": 30.0,
+     "V_prawa_kN": 30.0,
+     "w_mm": 1.067871
+    },
+    {
+     "x_mm": 3000.0,
+     "M_lewa_kNm": 45.0,
+     "M_prawa_kNm": 45.0,
+     "V_lewa_kN": 15.0,
+     "V_prawa_kN": 15.0,
+     "w_mm": 1.35
+    },
+    {
+     "x_mm": 3750.0,
+     "M_lewa_kNm": 50.625,
+     "M_prawa_kNm": 50.625,
+     "V_lewa_kN": 0.0,
+     "V_prawa_kN": 0.0,
+     "w_mm": 1.384277
+    },
+    {
+     "x_mm": 4500.0,
+     "M_lewa_kNm": 45.0,
+     "M_prawa_kNm": 45.0,
+     "V_lewa_kN": -15.0,
+     "V_prawa_kN": -15.0,
+     "w_mm": 1.139063
+    },
+    {
+     "x_mm": 5250.0,
+     "M_lewa_kNm": 28.125,
+     "M_prawa_kNm": 28.125,
+     "V_lewa_kN": -30.0,
+     "V_prawa_kN": -30.0,
+     "w_mm": 0.6459961
+    },
+    {
+     "x_mm": 6000.0,
+     "M_lewa_kNm": 0.0,
+     "M_prawa_kNm": 0.0,
+     "V_lewa_kN": -45.0,
+     "V_prawa_kN": 0.0,
+     "w_mm": 0.0
+    }
+   ],
+   "zrodlo": "Wzory: AWC Design Aid No. 6, rys. 15 (https://awc.org/wp-content/uploads/2021/12/AWC-DA6-BeamFormulas-0710.pdf) [sprawdzone]; ugięcia i położenia nieobecne na rysunku wyprowadzone własnie. Wartości sprawdzone własnym MES i całkowaniem RK4.",
+   "uwaga": "Przybliżenie z tablic: qL^4/(185EI)."
+  },
+  {
+   "id": "UP-02",
+   "nazwa": "Utwierdzenie z lewej i przegub z prawej, siła w środku",
+   "grupa": "utwierdzona-przegub",
+   "dane_wejsciowe": {
+    "belka": {
+     "L_mm": 6000.0,
+     "EI_kNm2": 100000.0,
+     "GIt_kNm2": 40000.0
+    },
+    "podpory": [
+     {
+      "x_mm": 0.0,
+      "typ": "utwierdzenie"
+     },
+     {
+      "x_mm": 6000.0,
+      "typ": "przegub"
+     }
+    ],
+    "obciazenia": [
+     {
+      "typ": "sila_skupiona",
+      "x_mm": 3000.0,
+      "P_kN": 60.0
+     }
+    ]
+   },
+   "symbole": {
+    "P": 60.0
+   },
+   "oczekiwane": [
+    {
+     "wielkosc": "R1",
+     "wzor": "11*P/16",
+     "wartosc": 41.25,
+     "jednostka": "kN"
+    },
+    {
+     "wielkosc": "R2",
+     "wzor": "5*P/16",
+     "wartosc": 18.75,
+     "jednostka": "kN"
+    },
+    {
+     "wielkosc": "M_min",
+     "wzor": "-3*P*L/16",
+     "wartosc": -67.5,
+     "jednostka": "kNm",
+     "wzor_x": "0",
+     "x_mm": 0.0
+    },
+    {
+     "wielkosc": "M_max",
+     "wzor": "5*P*L/32",
+     "wartosc": 56.25,
+     "jednostka": "kNm",
+     "wzor_x": "L/2",
+     "x_mm": 3000.0
+    },
+    {
+     "wielkosc": "w_max",
+     "wzor": "P*L^3/(48*sqrt(5)*EI)",
+     "wartosc": 1.207477,
+     "jednostka": "mm",
+     "wzor_x": "L*(1-1/sqrt(5))",
+     "x_mm": 3316.718
+    }
+   ],
+   "reakcje_kN": [
+    41.25,
+    18.75
+   ],
+   "ekstrema_numeryczne": {
+    "M_max": {
+     "wartosc": 56.25,
+     "x_mm": 3000.0
+    },
+    "M_min": {
+     "wartosc": -67.5,
+     "x_mm": 0.0
+    },
+    "V_max": {
+     "wartosc": 41.25,
+     "x_mm": 0.0
+    },
+    "V_min": {
+     "wartosc": -18.75,
+     "x_mm": 3000.0
+    },
+    "w_max": {
+     "wartosc": 1.207477,
+     "x_mm": 3316.719
+    },
+    "w_min": {
+     "wartosc": 0.0,
+     "x_mm": 0.0
+    }
+   },
+   "wartosci_w_punktach": [
+    {
+     "x_mm": 0.0,
+     "M_lewa_kNm": 0.0,
+     "M_prawa_kNm": -67.5,
+     "V_lewa_kN": 0.0,
+     "V_prawa_kN": 41.25,
+     "w_mm": 0.0
+    },
+    {
+     "x_mm": 750.0,
+     "M_lewa_kNm": -36.5625,
+     "M_prawa_kNm": -36.5625,
+     "V_lewa_kN": 41.25,
+     "V_prawa_kN": 41.25,
+     "w_mm": 0.1608398
+    },
+    {
+     "x_mm": 1500.0,
+     "M_lewa_kNm": -5.625,
+     "M_prawa_kNm": -5.625,
+     "V_lewa_kN": 41.25,
+     "V_prawa_kN": 41.25,
+     "w_mm": 0.5273437
+    },
+    {
+     "x_mm": 2250.0,
+     "M_lewa_kNm": 25.3125,
+     "M_prawa_kNm": 25.3125,
+     "V_lewa_kN": 41.25,
+     "V_prawa_kN": 41.25,
+     "w_mm": 0.9254883
+    },
+    {
+     "x_mm": 3000.0,
+     "M_lewa_kNm": 56.25,
+     "M_prawa_kNm": 56.25,
+     "V_lewa_kN": 41.25,
+     "V_prawa_kN": -18.75,
+     "w_mm": 1.18125
+    },
+    {
+     "x_mm": 3750.0,
+     "M_lewa_kNm": 42.1875,
+     "M_prawa_kNm": 42.1875,
+     "V_lewa_kN": -18.75,
+     "V_prawa_kN": -18.75,
+     "w_mm": 1.162793
+    },
+    {
+     "x_mm": 4500.0,
+     "M_lewa_kNm": 28.125,
+     "M_prawa_kNm": 28.125,
+     "V_lewa_kN": -18.75,
+     "V_prawa_kN": -18.75,
+     "w_mm": 0.9070312
+    },
+    {
+     "x_mm": 5250.0,
+     "M_lewa_kNm": 14.0625,
+     "M_prawa_kNm": 14.0625,
+     "V_lewa_kN": -18.75,
+     "V_prawa_kN": -18.75,
+     "w_mm": 0.4930664
+    },
+    {
+     "x_mm": 6000.0,
+     "M_lewa_kNm": 0.0,
+     "M_prawa_kNm": 0.0,
+     "V_lewa_kN": -18.75,
+     "V_prawa_kN": 0.0,
+     "w_mm": 0.0
+    }
+   ],
+   "zrodlo": "Wzory: AWC Design Aid No. 6, rys. 16 (https://awc.org/wp-content/uploads/2021/12/AWC-DA6-BeamFormulas-0710.pdf) [sprawdzone]; ugięcia i położenia nieobecne na rysunku wyprowadzone własnie. Wartości sprawdzone własnym MES i całkowaniem RK4."
+  },
+  {
+   "id": "UP-03",
+   "nazwa": "Utwierdzenie z lewej i przegub z prawej, osiadanie przegubu o delta",
+   "grupa": "utwierdzona-przegub",
+   "dane_wejsciowe": {
+    "belka": {
+     "L_mm": 6000.0,
+     "EI_kNm2": 100000.0,
+     "GIt_kNm2": 40000.0
+    },
+    "podpory": [
+     {
+      "x_mm": 0.0,
+      "typ": "utwierdzenie"
+     },
+     {
+      "x_mm": 6000.0,
+      "typ": "przegub",
+      "osiadanie_mm": 10.0
+     }
+    ],
+    "obciazenia": []
+   },
+   "symbole": {
+    "delta": 0.01
+   },
+   "oczekiwane": [
+    {
+     "wielkosc": "R1",
+     "wzor": "3*EI*delta/L^3",
+     "wartosc": 13.88889,
+     "jednostka": "kN"
+    },
+    {
+     "wielkosc": "M_min",
+     "wzor": "-3*EI*delta/L^2",
+     "wartosc": -83.33333,
+     "jednostka": "kNm",
+     "wzor_x": "0",
+     "x_mm": 0.0
+    },
+    {
+     "wielkosc": "w_max",
+     "wzor": "delta",
+     "wartosc": 10.0,
+     "jednostka": "mm",
+     "wzor_x": "L",
+     "x_mm": 6000.0
+    }
+   ],
+   "reakcje_kN": [
+    13.88889,
+    -13.88889
+   ],
+   "ekstrema_numeryczne": {
+    "M_max": {
+     "wartosc": 0.0,
+     "x_mm": 6000.0
+    },
+    "M_min": {
+     "wartosc": -83.33333,
+     "x_mm": 0.0
+    },
+    "V_max": {
+     "wartosc": 13.88889,
+     "x_mm": 0.0
+    },
+    "V_min": {
+     "wartosc": 13.88889,
+     "x_mm": 0.0
+    },
+    "w_max": {
+     "wartosc": 10.0,
+     "x_mm": 6000.0
+    },
+    "w_min": {
+     "wartosc": 0.0,
+     "x_mm": 0.0
+    }
+   },
+   "wartosci_w_punktach": [
+    {
+     "x_mm": 0.0,
+     "M_lewa_kNm": 0.0,
+     "M_prawa_kNm": -83.33333,
+     "V_lewa_kN": 0.0,
+     "V_prawa_kN": 13.88889,
+     "w_mm": 0.0
+    },
+    {
+     "x_mm": 750.0,
+     "M_lewa_kNm": -72.91667,
+     "M_prawa_kNm": -72.91667,
+     "V_lewa_kN": 13.88889,
+     "V_prawa_kN": 13.88889,
+     "w_mm": 0.2246094
+    },
+    {
+     "x_mm": 1500.0,
+     "M_lewa_kNm": -62.5,
+     "M_prawa_kNm": -62.5,
+     "V_lewa_kN": 13.88889,
+     "V_prawa_kN": 13.88889,
+     "w_mm": 0.859375
+    },
+    {
+     "x_mm": 2250.0,
+     "M_lewa_kNm": -52.08333,
+     "M_prawa_kNm": -52.08333,
+     "V_lewa_kN": 13.88889,
+     "V_prawa_kN": 13.88889,
+     "w_mm": 1.845703
+    },
+    {
+     "x_mm": 3000.0,
+     "M_lewa_kNm": -41.66667,
+     "M_prawa_kNm": -41.66667,
+     "V_lewa_kN": 13.88889,
+     "V_prawa_kN": 13.88889,
+     "w_mm": 3.125
+    },
+    {
+     "x_mm": 3750.0,
+     "M_lewa_kNm": -31.25,
+     "M_prawa_kNm": -31.25,
+     "V_lewa_kN": 13.88889,
+     "V_prawa_kN": 13.88889,
+     "w_mm": 4.638672
+    },
+    {
+     "x_mm": 4500.0,
+     "M_lewa_kNm": -20.83333,
+     "M_prawa_kNm": -20.83333,
+     "V_lewa_kN": 13.88889,
+     "V_prawa_kN": 13.88889,
+     "w_mm": 6.328125
+    },
+    {
+     "x_mm": 5250.0,
+     "M_lewa_kNm": -10.41667,
+     "M_prawa_kNm": -10.41667,
+     "V_lewa_kN": 13.88889,
+     "V_prawa_kN": 13.88889,
+     "w_mm": 8.134766
+    },
+    {
+     "x_mm": 6000.0,
+     "M_lewa_kNm": 0.0,
+     "M_prawa_kNm": 0.0,
+     "V_lewa_kN": 13.88889,
+     "V_prawa_kN": 0.0,
+     "w_mm": 10.0
+    }
+   ],
+   "zrodlo": "Wyprowadzenie własne z równania osi ugiętej lub metody trzech momentów. Wartości sprawdzone własnym MES i całkowaniem RK4."
+  },
+  {
+   "id": "PR-01",
+   "nazwa": "Belka z jednym wspornikiem (przęsło L, wspornik a), obciążenie równomierne na całości",
+   "grupa": "przewieszona",
+   "dane_wejsciowe": {
+    "belka": {
+     "L_mm": 8000.0,
+     "EI_kNm2": 100000.0,
+     "GIt_kNm2": 40000.0
+    },
+    "podpory": [
+     {
+      "x_mm": 0.0,
+      "typ": "przegub"
+     },
+     {
+      "x_mm": 6000.0,
+      "typ": "przegub"
+     }
+    ],
+    "obciazenia": [
+     {
+      "typ": "rozlozone",
+      "x1_mm": 0.0,
+      "x2_mm": 8000.0,
+      "q1_kN_m": 20.0,
+      "q2_kN_m": 20.0
+     }
+    ]
+   },
+   "symbole": {
+    "q": 20.0,
+    "L": 6.0,
+    "a": 2.0
+   },
+   "oczekiwane": [
+    {
+     "wielkosc": "R1",
+     "wzor": "q*(L^2-a^2)/(2*L)",
+     "wartosc": 53.33333,
+     "jednostka": "kN"
+    },
+    {
+     "wielkosc": "R2",
+     "wzor": "q*(L+a)^2/(2*L)",
+     "wartosc": 106.6667,
+     "jednostka": "kN"
+    },
+    {
+     "wielkosc": "M_min",
+     "wzor": "-q*a^2/2",
+     "wartosc": -40.0,
+     "jednostka": "kNm",
+     "wzor_x": "L",
+     "x_mm": 6000.0
+    },
+    {
+     "wielkosc": "M_max",
+     "wzor": "q*(L+a)^2*(L-a)^2/(8*L^2)",
+     "wartosc": 71.11111,
+     "jednostka": "kNm",
+     "wzor_x": "(L^2-a^2)/(2*L)",
+     "x_mm": 2666.667
+    },
+    {
+     "wielkosc": "w@koniec",
+     "wzor": "q*a*(3*a^3+4*a^2*L-L^3)/(24*EI)",
+     "wartosc": -1.6,
+     "jednostka": "mm",
+     "wzor_x": "L+a",
+     "x_mm": 8000.0
+    }
+   ],
+   "reakcje_kN": [
+    53.33333,
+    106.6667
+   ],
+   "ekstrema_numeryczne": {
+    "M_max": {
+     "wartosc": 71.11111,
+     "x_mm": 2666.667
+    },
+    "M_min": {
+     "wartosc": -40.0,
+     "x_mm": 6000.0
+    },
+    "V_max": {
+     "wartosc": 53.33333,
+     "x_mm": 0.0
+    },
+    "V_min": {
+     "wartosc": -66.66667,
+     "x_mm": 6000.0
+    },
+    "w_max": {
+     "wartosc": 2.482114,
+     "x_mm": 2857.967
+    },
+    "w_min": {
+     "wartosc": -1.6,
+     "x_mm": 8000.0
+    }
+   },
+   "wartosci_w_punktach": [
+    {
+     "x_mm": 0.0,
+     "M_lewa_kNm": 0.0,
+     "M_prawa_kNm": 0.0,
+     "V_lewa_kN": 0.0,
+     "V_prawa_kN": 53.33333,
+     "w_mm": 0.0
+    },
+    {
+     "x_mm": 1000.0,
+     "M_lewa_kNm": 43.33333,
+     "M_prawa_kNm": 43.33333,
+     "V_lewa_kN": 33.33333,
+     "V_prawa_kN": 33.33333,
+     "w_mm": 1.319444
+    },
+    {
+     "x_mm": 2000.0,
+     "M_lewa_kNm": 66.66667,
+     "M_prawa_kNm": 66.66667,
+     "V_lewa_kN": 13.33333,
+     "V_prawa_kN": 13.33333,
+     "w_mm": 2.222222
+    },
+    {
+     "x_mm": 3000.0,
+     "M_lewa_kNm": 70.0,
+     "M_prawa_kNm": 70.0,
+     "V_lewa_kN": -6.666667,
+     "V_prawa_kN": -6.666667,
+     "w_mm": 2.475
+    },
+    {
+     "x_mm": 4000.0,
+     "M_lewa_kNm": 53.33333,
+     "M_prawa_kNm": 53.33333,
+     "V_lewa_kN": -26.66667,
+     "V_prawa_kN": -26.66667,
+     "w_mm": 2.044444
+    },
+    {
+     "x_mm": 5000.0,
+     "M_lewa_kNm": 16.66667,
+     "M_prawa_kNm": 16.66667,
+     "V_lewa_kN": -46.66667,
+     "V_prawa_kN": -46.66667,
+     "w_mm": 1.097222
+    },
+    {
+     "x_mm": 6000.0,
+     "M_lewa_kNm": -40.0,
+     "M_prawa_kNm": -40.0,
+     "V_lewa_kN": -66.66667,
+     "V_prawa_kN": 40.0,
+     "w_mm": 0.0
+    },
+    {
+     "x_mm": 7000.0,
+     "M_lewa_kNm": -10.0,
+     "M_prawa_kNm": -10.0,
+     "V_lewa_kN": 20.0,
+     "V_prawa_kN": 20.0,
+     "w_mm": -0.8583333
+    },
+    {
+     "x_mm": 8000.0,
+     "M_lewa_kNm": 0.0,
+     "M_prawa_kNm": 0.0,
+     "V_lewa_kN": 0.0,
+     "V_prawa_kN": 0.0,
+     "w_mm": -1.6
+    }
+   ],
+   "zrodlo": "Wzory: AWC Design Aid No. 6, rys. 18 (https://awc.org/wp-content/uploads/2021/12/AWC-DA6-BeamFormulas-0710.pdf) [sprawdzone]; ugięcia i położenia nieobecne na rysunku wyprowadzone własnie. Wartości sprawdzone własnym MES i całkowaniem RK4.",
+   "uwaga": "Koniec wspornika może unosić się do góry (wartość ujemna)."
+  },
+  {
+   "id": "PR-02",
+   "nazwa": "Belka z jednym wspornikiem, siła na końcu wspornika",
+   "grupa": "przewieszona",
+   "dane_wejsciowe": {
+    "belka": {
+     "L_mm": 8000.0,
+     "EI_kNm2": 100000.0,
+     "GIt_kNm2": 40000.0
+    },
+    "podpory": [
+     {
+      "x_mm": 0.0,
+      "typ": "przegub"
+     },
+     {
+      "x_mm": 6000.0,
+      "typ": "przegub"
+     }
+    ],
+    "obciazenia": [
+     {
+      "typ": "sila_skupiona",
+      "x_mm": 8000.0,
+      "P_kN": 60.0
+     }
+    ]
+   },
+   "symbole": {
+    "P": 60.0,
+    "L": 6.0,
+    "a": 2.0
+   },
+   "oczekiwane": [
+    {
+     "wielkosc": "R1",
+     "wzor": "-P*a/L",
+     "wartosc": -20.0,
+     "jednostka": "kN"
+    },
+    {
+     "wielkosc": "R2",
+     "wzor": "P*(L+a)/L",
+     "wartosc": 80.0,
+     "jednostka": "kN"
+    },
+    {
+     "wielkosc": "M_min",
+     "wzor": "-P*a",
+     "wartosc": -120.0,
+     "jednostka": "kNm",
+     "wzor_x": "L",
+     "x_mm": 6000.0
+    },
+    {
+     "wielkosc": "w_max",
+     "wzor": "P*a^2*(L+a)/(3*EI)",
+     "wartosc": 6.4,
+     "jednostka": "mm",
+     "wzor_x": "L+a",
+     "x_mm": 8000.0
+    },
+    {
+     "wielkosc": "w_min",
+     "wzor": "-P*a*L^2/(9*sqrt(3)*EI)",
+     "wartosc": -2.771281,
+     "jednostka": "mm",
+     "wzor_x": "L/sqrt(3)",
+     "x_mm": 3464.102
+    }
+   ],
+   "reakcje_kN": [
+    -20.0,
+    80.0
+   ],
+   "ekstrema_numeryczne": {
+    "M_max": {
+     "wartosc": 0.0,
+     "x_mm": 0.0
+    },
+    "M_min": {
+     "wartosc": -120.0,
+     "x_mm": 6000.0
+    },
+    "V_max": {
+     "wartosc": 60.0,
+     "x_mm": 6000.0
+    },
+    "V_min": {
+     "wartosc": -20.0,
+     "x_mm": 0.0
+    },
+    "w_max": {
+     "wartosc": 6.4,
+     "x_mm": 8000.0
+    },
+    "w_min": {
+     "wartosc": -2.771281,
+     "x_mm": 3464.101
+    }
+   },
+   "wartosci_w_punktach": [
+    {
+     "x_mm": 0.0,
+     "M_lewa_kNm": 0.0,
+     "M_prawa_kNm": 0.0,
+     "V_lewa_kN": 0.0,
+     "V_prawa_kN": -20.0,
+     "w_mm": 0.0
+    },
+    {
+     "x_mm": 1000.0,
+     "M_lewa_kNm": -20.0,
+     "M_prawa_kNm": -20.0,
+     "V_lewa_kN": -20.0,
+     "V_prawa_kN": -20.0,
+     "w_mm": -1.166667
+    },
+    {
+     "x_mm": 2000.0,
+     "M_lewa_kNm": -40.0,
+     "M_prawa_kNm": -40.0,
+     "V_lewa_kN": -20.0,
+     "V_prawa_kN": -20.0,
+     "w_mm": -2.133333
+    },
+    {
+     "x_mm": 3000.0,
+     "M_lewa_kNm": -60.0,
+     "M_prawa_kNm": -60.0,
+     "V_lewa_kN": -20.0,
+     "V_prawa_kN": -20.0,
+     "w_mm": -2.7
+    },
+    {
+     "x_mm": 4000.0,
+     "M_lewa_kNm": -80.0,
+     "M_prawa_kNm": -80.0,
+     "V_lewa_kN": -20.0,
+     "V_prawa_kN": -20.0,
+     "w_mm": -2.666667
+    },
+    {
+     "x_mm": 5000.0,
+     "M_lewa_kNm": -100.0,
+     "M_prawa_kNm": -100.0,
+     "V_lewa_kN": -20.0,
+     "V_prawa_kN": -20.0,
+     "w_mm": -1.833333
+    },
+    {
+     "x_mm": 6000.0,
+     "M_lewa_kNm": -120.0,
+     "M_prawa_kNm": -120.0,
+     "V_lewa_kN": -20.0,
+     "V_prawa_kN": 60.0,
+     "w_mm": 0.0
+    },
+    {
+     "x_mm": 7000.0,
+     "M_lewa_kNm": -60.0,
+     "M_prawa_kNm": -60.0,
+     "V_lewa_kN": 60.0,
+     "V_prawa_kN": 60.0,
+     "w_mm": 2.9
+    },
+    {
+     "x_mm": 8000.0,
+     "M_lewa_kNm": 0.0,
+     "M_prawa_kNm": 0.0,
+     "V_lewa_kN": 60.0,
+     "V_prawa_kN": 0.0,
+     "w_mm": 6.4
+    }
+   ],
+   "zrodlo": "Wzory: AWC Design Aid No. 6, rys. 20 (https://awc.org/wp-content/uploads/2021/12/AWC-DA6-BeamFormulas-0710.pdf) [sprawdzone]; ugięcia i położenia nieobecne na rysunku wyprowadzone własnie. Wartości sprawdzone własnym MES i całkowaniem RK4.",
+   "uwaga": "Lewa reakcja jest ujemna (odrywanie). Program powinien o tym ostrzec."
+  },
+  {
+   "id": "PR-03",
+   "nazwa": "Belka z dwoma wspornikami a (przęsło L), obciążenie równomierne",
+   "grupa": "przewieszona",
+   "dane_wejsciowe": {
+    "belka": {
+     "L_mm": 10000.0,
+     "EI_kNm2": 100000.0,
+     "GIt_kNm2": 40000.0
+    },
+    "podpory": [
+     {
+      "x_mm": 2000.0,
+      "typ": "przegub"
+     },
+     {
+      "x_mm": 8000.0,
+      "typ": "przegub"
+     }
+    ],
+    "obciazenia": [
+     {
+      "typ": "rozlozone",
+      "x1_mm": 0.0,
+      "x2_mm": 10000.0,
+      "q1_kN_m": 20.0,
+      "q2_kN_m": 20.0
+     }
+    ]
+   },
+   "symbole": {
+    "q": 20.0,
+    "L": 6.0,
+    "a": 2.0
+   },
+   "oczekiwane": [
+    {
+     "wielkosc": "R1",
+     "wzor": "q*(L+2*a)/2",
+     "wartosc": 100.0,
+     "jednostka": "kN"
+    },
+    {
+     "wielkosc": "R2",
+     "wzor": "q*(L+2*a)/2",
+     "wartosc": 100.0,
+     "jednostka": "kN"
+    },
+    {
+     "wielkosc": "M_min",
+     "wzor": "-q*a^2/2",
+     "wartosc": -40.0,
+     "jednostka": "kNm",
+     "wzor_x": "a oraz a+L"
+    },
+    {
+     "wielkosc": "M_max",
+     "wzor": "q*(L^2-4*a^2)/8",
+     "wartosc": 50.0,
+     "jednostka": "kNm",
+     "wzor_x": "a+L/2",
+     "x_mm": 5000.0
+    },
+    {
+     "wielkosc": "w@srodek",
+     "wzor": "q*L^2*(5*L^2-24*a^2)/(384*EI)",
+     "wartosc": 1.575,
+     "jednostka": "mm",
+     "wzor_x": "a+L/2",
+     "x_mm": 5000.0
+    }
+   ],
+   "reakcje_kN": [
+    100.0,
+    100.0
+   ],
+   "ekstrema_numeryczne": {
+    "M_max": {
+     "wartosc": 50.0,
+     "x_mm": 5000.0
+    },
+    "M_min": {
+     "wartosc": -40.0,
+     "x_mm": 2000.0
+    },
+    "V_max": {
+     "wartosc": 60.0,
+     "x_mm": 2000.0
+    },
+    "V_min": {
+     "wartosc": -60.0,
+     "x_mm": 8000.0
+    },
+    "w_max": {
+     "wartosc": 1.575,
+     "x_mm": 5000.0
+    },
+    "w_min": {
+     "wartosc": -0.8,
+     "x_mm": 0.0
+    }
+   },
+   "wartosci_w_punktach": [
+    {
+     "x_mm": 0.0,
+     "M_lewa_kNm": 0.0,
+     "M_prawa_kNm": 0.0,
+     "V_lewa_kN": 0.0,
+     "V_prawa_kN": 0.0,
+     "w_mm": -0.8
+    },
+    {
+     "x_mm": 1250.0,
+     "M_lewa_kNm": -15.625,
+     "M_prawa_kNm": -15.625,
+     "V_lewa_kN": -25.0,
+     "V_prawa_kN": -25.0,
+     "w_mm": -0.3629883
+    },
+    {
+     "x_mm": 2000.0,
+     "M_lewa_kNm": -40.0,
+     "M_prawa_kNm": -40.0,
+     "V_lewa_kN": -40.0,
+     "V_prawa_kN": 60.0,
+     "w_mm": 0.0
+    },
+    {
+     "x_mm": 2500.0,
+     "M_lewa_kNm": -12.5,
+     "M_prawa_kNm": -12.5,
+     "V_lewa_kN": 50.0,
+     "V_prawa_kN": 50.0,
+     "w_mm": 0.3380208
+    },
+    {
+     "x_mm": 3750.0,
+     "M_lewa_kNm": 34.375,
+     "M_prawa_kNm": 34.375,
+     "V_lewa_kN": 25.0,
+     "V_prawa_kN": 25.0,
+     "w_mm": 1.20472
+    },
+    {
+     "x_mm": 5000.0,
+     "M_lewa_kNm": 50.0,
+     "M_prawa_kNm": 50.0,
+     "V_lewa_kN": 0.0,
+     "V_prawa_kN": 0.0,
+     "w_mm": 1.575
+    },
+    {
+     "x_mm": 6250.0,
+     "M_lewa_kNm": 34.375,
+     "M_prawa_kNm": 34.375,
+     "V_lewa_kN": -25.0,
+     "V_prawa_kN": -25.0,
+     "w_mm": 1.20472
+    },
+    {
+     "x_mm": 7500.0,
+     "M_lewa_kNm": -12.5,
+     "M_prawa_kNm": -12.5,
+     "V_lewa_kN": -50.0,
+     "V_prawa_kN": -50.0,
+     "w_mm": 0.3380208
+    },
+    {
+     "x_mm": 8000.0,
+     "M_lewa_kNm": -40.0,
+     "M_prawa_kNm": -40.0,
+     "V_lewa_kN": -60.0,
+     "V_prawa_kN": 40.0,
+     "w_mm": 0.0
+    },
+    {
+     "x_mm": 8750.0,
+     "M_lewa_kNm": -15.625,
+     "M_prawa_kNm": -15.625,
+     "V_lewa_kN": 25.0,
+     "V_prawa_kN": 25.0,
+     "w_mm": -0.3629883
+    },
+    {
+     "x_mm": 10000.0,
+     "M_lewa_kNm": 0.0,
+     "M_prawa_kNm": 0.0,
+     "V_lewa_kN": 0.0,
+     "V_prawa_kN": 0.0,
+     "w_mm": -0.8
+    }
+   ],
+   "zrodlo": "Wyprowadzenie własne z równania osi ugiętej lub metody trzech momentów. Wartości sprawdzone własnym MES i całkowaniem RK4."
+  },
+  {
+   "id": "CI-01",
+   "nazwa": "Belka dwuprzęsłowa o równych przęsłach, obciążenie równomierne na obu",
+   "grupa": "ciągła",
+   "dane_wejsciowe": {
+    "belka": {
+     "L_mm": 12000.0,
+     "EI_kNm2": 100000.0,
+     "GIt_kNm2": 40000.0
+    },
+    "podpory": [
+     {
+      "x_mm": 0.0,
+      "typ": "przegub"
+     },
+     {
+      "x_mm": 6000.0,
+      "typ": "przegub"
+     },
+     {
+      "x_mm": 12000.0,
+      "typ": "przegub"
+     }
+    ],
+    "obciazenia": [
+     {
+      "typ": "rozlozone",
+      "x1_mm": 0.0,
+      "x2_mm": 12000.0,
+      "q1_kN_m": 20.0,
+      "q2_kN_m": 20.0
+     }
+    ]
+   },
+   "symbole": {
+    "q": 20.0,
+    "L": 6.0
+   },
+   "oczekiwane": [
+    {
+     "wielkosc": "R1",
+     "wzor": "3*q*L/8",
+     "wartosc": 45.0,
+     "jednostka": "kN"
+    },
+    {
+     "wielkosc": "R2",
+     "wzor": "5*q*L/4",
+     "wartosc": 150.0,
+     "jednostka": "kN"
+    },
+    {
+     "wielkosc": "R3",
+     "wzor": "3*q*L/8",
+     "wartosc": 45.0,
+     "jednostka": "kN"
+    },
+    {
+     "wielkosc": "M_min",
+     "wzor": "-q*L^2/8",
+     "wartosc": -90.0,
+     "jednostka": "kNm",
+     "wzor_x": "L",
+     "x_mm": 6000.0
+    },
+    {
+     "wielkosc": "M_max",
+     "wzor": "9*q*L^2/128",
+     "wartosc": 50.625,
+     "jednostka": "kNm",
+     "wzor_x": "3*L/8 oraz 13*L/8"
+    },
+    {
+     "wielkosc": "w_max",
+     "wzor": "q*(L^3*x-3*L*x^3+2*x^4)/(48*EI) dla x=xw",
+     "wartosc": 1.403859,
+     "jednostka": "mm",
+     "wzor_x": "xw=L*(1+sqrt(33))/16 oraz 2*L-xw"
+    }
+   ],
+   "reakcje_kN": [
+    45.0,
+    150.0,
+    45.0
+   ],
+   "ekstrema_numeryczne": {
+    "M_max": {
+     "wartosc": 50.625,
+     "x_mm": 9750.0
+    },
+    "M_min": {
+     "wartosc": -90.0,
+     "x_mm": 6000.0
+    },
+    "V_max": {
+     "wartosc": 75.0,
+     "x_mm": 6000.0
+    },
+    "V_min": {
+     "wartosc": -75.0,
+     "x_mm": 6000.0
+    },
+    "w_max": {
+     "wartosc": 1.403859,
+     "x_mm": 9470.789
+    },
+    "w_min": {
+     "wartosc": 0.0,
+     "x_mm": 0.0
+    }
+   },
+   "wartosci_w_punktach": [
+    {
+     "x_mm": 0.0,
+     "M_lewa_kNm": 0.0,
+     "M_prawa_kNm": 0.0,
+     "V_lewa_kN": 0.0,
+     "V_prawa_kN": 45.0,
+     "w_mm": 0.0
+    },
+    {
+     "x_mm": 1500.0,
+     "M_lewa_kNm": 45.0,
+     "M_prawa_kNm": 45.0,
+     "V_lewa_kN": 15.0,
+     "V_prawa_kN": 15.0,
+     "w_mm": 1.139062
+    },
+    {
+     "x_mm": 3000.0,
+     "M_lewa_kNm": 45.0,
+     "M_prawa_kNm": 45.0,
+     "V_lewa_kN": -15.0,
+     "V_prawa_kN": -15.0,
+     "w_mm": 1.35
+    },
+    {
+     "x_mm": 4500.0,
+     "M_lewa_kNm": 0.0,
+     "M_prawa_kNm": 0.0,
+     "V_lewa_kN": -45.0,
+     "V_prawa_kN": -45.0,
+     "w_mm": 0.6328125
+    },
+    {
+     "x_mm": 6000.0,
+     "M_lewa_kNm": -90.0,
+     "M_prawa_kNm": -90.0,
+     "V_lewa_kN": -75.0,
+     "V_prawa_kN": 75.0,
+     "w_mm": 0.0
+    },
+    {
+     "x_mm": 7500.0,
+     "M_lewa_kNm": 0.0,
+     "M_prawa_kNm": 0.0,
+     "V_lewa_kN": 45.0,
+     "V_prawa_kN": 45.0,
+     "w_mm": 0.6328125
+    },
+    {
+     "x_mm": 9000.0,
+     "M_lewa_kNm": 45.0,
+     "M_prawa_kNm": 45.0,
+     "V_lewa_kN": 15.0,
+     "V_prawa_kN": 15.0,
+     "w_mm": 1.35
+    },
+    {
+     "x_mm": 10500.0,
+     "M_lewa_kNm": 45.0,
+     "M_prawa_kNm": 45.0,
+     "V_lewa_kN": -15.0,
+     "V_prawa_kN": -15.0,
+     "w_mm": 1.139062
+    },
+    {
+     "x_mm": 12000.0,
+     "M_lewa_kNm": 0.0,
+     "M_prawa_kNm": 0.0,
+     "V_lewa_kN": -45.0,
+     "V_prawa_kN": 0.0,
+     "w_mm": 0.0
+    }
+   ],
+   "zrodlo": "Wzory: AWC Design Aid No. 6, rys. 29 (https://awc.org/wp-content/uploads/2021/12/AWC-DA6-BeamFormulas-0710.pdf) [sprawdzone]; ugięcia i położenia nieobecne na rysunku wyprowadzone własnie. Wartości sprawdzone własnym MES i całkowaniem RK4."
+  },
+  {
+   "id": "CI-02",
+   "nazwa": "Belka dwuprzęsłowa, obciążone tylko lewe przęsło",
+   "grupa": "ciągła",
+   "dane_wejsciowe": {
+    "belka": {
+     "L_mm": 12000.0,
+     "EI_kNm2": 100000.0,
+     "GIt_kNm2": 40000.0
+    },
+    "podpory": [
+     {
+      "x_mm": 0.0,
+      "typ": "przegub"
+     },
+     {
+      "x_mm": 6000.0,
+      "typ": "przegub"
+     },
+     {
+      "x_mm": 12000.0,
+      "typ": "przegub"
+     }
+    ],
+    "obciazenia": [
+     {
+      "typ": "rozlozone",
+      "x1_mm": 0.0,
+      "x2_mm": 6000.0,
+      "q1_kN_m": 20.0,
+      "q2_kN_m": 20.0
+     }
+    ]
+   },
+   "symbole": {
+    "q": 20.0,
+    "L": 6.0
+   },
+   "oczekiwane": [
+    {
+     "wielkosc": "R1",
+     "wzor": "7*q*L/16",
+     "wartosc": 52.5,
+     "jednostka": "kN"
+    },
+    {
+     "wielkosc": "R2",
+     "wzor": "5*q*L/8",
+     "wartosc": 75.0,
+     "jednostka": "kN"
+    },
+    {
+     "wielkosc": "R3",
+     "wzor": "-q*L/16",
+     "wartosc": -7.5,
+     "jednostka": "kN"
+    },
+    {
+     "wielkosc": "M_min",
+     "wzor": "-q*L^2/16",
+     "wartosc": -45.0,
+     "jednostka": "kNm",
+     "wzor_x": "L",
+     "x_mm": 6000.0
+    },
+    {
+     "wielkosc": "M_max",
+     "wzor": "49*q*L^2/512",
+     "wartosc": 68.90625,
+     "jednostka": "kNm",
+     "wzor_x": "7*L/16",
+     "x_mm": 2625.0
+    },
+    {
+     "wielkosc": "w_max",
+     "wzor": "q*L^4*(4*k^4-7*k^3+3*k)/(96*EI), k=pierwiastek 16k^3-21k^2+3=0",
+     "wartosc": 2.371824,
+     "jednostka": "mm",
+     "wzor_x": "k*L, k=0.472438",
+     "x_mm": 2834.629
+    }
+   ],
+   "reakcje_kN": [
+    52.5,
+    75.0,
+    -7.5
+   ],
+   "ekstrema_numeryczne": {
+    "M_max": {
+     "wartosc": 68.90625,
+     "x_mm": 2625.0
+    },
+    "M_min": {
+     "wartosc": -45.0,
+     "x_mm": 6000.0
+    },
+    "V_max": {
+     "wartosc": 52.5,
+     "x_mm": 0.0
+    },
+    "V_min": {
+     "wartosc": -67.5,
+     "x_mm": 6000.0
+    },
+    "w_max": {
+     "wartosc": 2.371824,
+     "x_mm": 2834.629
+    },
+    "w_min": {
+     "wartosc": -1.03923,
+     "x_mm": 8535.899
+    }
+   },
+   "wartosci_w_punktach": [
+    {
+     "x_mm": 0.0,
+     "M_lewa_kNm": 0.0,
+     "M_prawa_kNm": 0.0,
+     "V_lewa_kN": 0.0,
+     "V_prawa_kN": 52.5,
+     "w_mm": 0.0
+    },
+    {
+     "x_mm": 1500.0,
+     "M_lewa_kNm": 56.25,
+     "M_prawa_kNm": 56.25,
+     "V_lewa_kN": 22.5,
+     "V_prawa_kN": 22.5,
+     "w_mm": 1.771875
+    },
+    {
+     "x_mm": 3000.0,
+     "M_lewa_kNm": 67.5,
+     "M_prawa_kNm": 67.5,
+     "V_lewa_kN": -7.5,
+     "V_prawa_kN": -7.5,
+     "w_mm": 2.3625
+    },
+    {
+     "x_mm": 4500.0,
+     "M_lewa_kNm": 33.75,
+     "M_prawa_kNm": 33.75,
+     "V_lewa_kN": -37.5,
+     "V_prawa_kN": -37.5,
+     "w_mm": 1.51875
+    },
+    {
+     "x_mm": 6000.0,
+     "M_lewa_kNm": -45.0,
+     "M_prawa_kNm": -45.0,
+     "V_lewa_kN": -67.5,
+     "V_prawa_kN": 7.5,
+     "w_mm": 0.0
+    },
+    {
+     "x_mm": 7500.0,
+     "M_lewa_kNm": -33.75,
+     "M_prawa_kNm": -33.75,
+     "V_lewa_kN": 7.5,
+     "V_prawa_kN": 7.5,
+     "w_mm": -0.8859375
+    },
+    {
+     "x_mm": 9000.0,
+     "M_lewa_kNm": -22.5,
+     "M_prawa_kNm": -22.5,
+     "V_lewa_kN": 7.5,
+     "V_prawa_kN": 7.5,
+     "w_mm": -1.0125
+    },
+    {
+     "x_mm": 10500.0,
+     "M_lewa_kNm": -11.25,
+     "M_prawa_kNm": -11.25,
+     "V_lewa_kN": 7.5,
+     "V_prawa_kN": 7.5,
+     "w_mm": -0.6328125
+    },
+    {
+     "x_mm": 12000.0,
+     "M_lewa_kNm": 0.0,
+     "M_prawa_kNm": 0.0,
+     "V_lewa_kN": 7.5,
+     "V_prawa_kN": 0.0,
+     "w_mm": 0.0
+    }
+   ],
+   "zrodlo": "Wzory: AWC Design Aid No. 6, rys. 26 (https://awc.org/wp-content/uploads/2021/12/AWC-DA6-BeamFormulas-0710.pdf) [sprawdzone]; ugięcia i położenia nieobecne na rysunku wyprowadzone własnie. Wartości sprawdzone własnym MES i całkowaniem RK4.",
+   "uwaga": "Pokazuje, że układ szachownicowy daje większy moment przęsłowy niż pełne obciążenie (0,0957 zamiast 0,0703 qL^2)."
+  },
+  {
+   "id": "CI-03",
+   "nazwa": "Belka dwuprzęsłowa, siły P w środkach obu przęseł",
+   "grupa": "ciągła",
+   "dane_wejsciowe": {
+    "belka": {
+     "L_mm": 12000.0,
+     "EI_kNm2": 100000.0,
+     "GIt_kNm2": 40000.0
+    },
+    "podpory": [
+     {
+      "x_mm": 0.0,
+      "typ": "przegub"
+     },
+     {
+      "x_mm": 6000.0,
+      "typ": "przegub"
+     },
+     {
+      "x_mm": 12000.0,
+      "typ": "przegub"
+     }
+    ],
+    "obciazenia": [
+     {
+      "typ": "sila_skupiona",
+      "x_mm": 3000.0,
+      "P_kN": 60.0
+     },
+     {
+      "typ": "sila_skupiona",
+      "x_mm": 9000.0,
+      "P_kN": 60.0
+     }
+    ]
+   },
+   "symbole": {
+    "P": 60.0,
+    "L": 6.0
+   },
+   "oczekiwane": [
+    {
+     "wielkosc": "R1",
+     "wzor": "5*P/16",
+     "wartosc": 18.75,
+     "jednostka": "kN"
+    },
+    {
+     "wielkosc": "R2",
+     "wzor": "11*P/8",
+     "wartosc": 82.5,
+     "jednostka": "kN"
+    },
+    {
+     "wielkosc": "M_min",
+     "wzor": "-3*P*L/16",
+     "wartosc": -67.5,
+     "jednostka": "kNm",
+     "wzor_x": "L",
+     "x_mm": 6000.0
+    },
+    {
+     "wielkosc": "M_max",
+     "wzor": "5*P*L/32",
+     "wartosc": 56.25,
+     "jednostka": "kNm",
+     "wzor_x": "L/2 oraz 3*L/2"
+    }
+   ],
+   "reakcje_kN": [
+    18.75,
+    82.5,
+    18.75
+   ],
+   "ekstrema_numeryczne": {
+    "M_max": {
+     "wartosc": 56.25,
+     "x_mm": 3000.0
+    },
+    "M_min": {
+     "wartosc": -67.5,
+     "x_mm": 6000.0
+    },
+    "V_max": {
+     "wartosc": 41.25,
+     "x_mm": 6000.0
+    },
+    "V_min": {
+     "wartosc": -41.25,
+     "x_mm": 3000.0
+    },
+    "w_max": {
+     "wartosc": 1.207477,
+     "x_mm": 2683.281
+    },
+    "w_min": {
+     "wartosc": 0.0,
+     "x_mm": 0.0
+    }
+   },
+   "wartosci_w_punktach": [
+    {
+     "x_mm": 0.0,
+     "M_lewa_kNm": 0.0,
+     "M_prawa_kNm": 0.0,
+     "V_lewa_kN": 0.0,
+     "V_prawa_kN": 18.75,
+     "w_mm": 0.0
+    },
+    {
+     "x_mm": 1500.0,
+     "M_lewa_kNm": 28.125,
+     "M_prawa_kNm": 28.125,
+     "V_lewa_kN": 18.75,
+     "V_prawa_kN": 18.75,
+     "w_mm": 0.9070313
+    },
+    {
+     "x_mm": 3000.0,
+     "M_lewa_kNm": 56.25,
+     "M_prawa_kNm": 56.25,
+     "V_lewa_kN": 18.75,
+     "V_prawa_kN": -41.25,
+     "w_mm": 1.18125
+    },
+    {
+     "x_mm": 4500.0,
+     "M_lewa_kNm": -5.625,
+     "M_prawa_kNm": -5.625,
+     "V_lewa_kN": -41.25,
+     "V_prawa_kN": -41.25,
+     "w_mm": 0.5273438
+    },
+    {
+     "x_mm": 6000.0,
+     "M_lewa_kNm": -67.5,
+     "M_prawa_kNm": -67.5,
+     "V_lewa_kN": -41.25,
+     "V_prawa_kN": 41.25,
+     "w_mm": 0.0
+    },
+    {
+     "x_mm": 7500.0,
+     "M_lewa_kNm": -5.625,
+     "M_prawa_kNm": -5.625,
+     "V_lewa_kN": 41.25,
+     "V_prawa_kN": 41.25,
+     "w_mm": 0.5273437
+    },
+    {
+     "x_mm": 9000.0,
+     "M_lewa_kNm": 56.25,
+     "M_prawa_kNm": 56.25,
+     "V_lewa_kN": 41.25,
+     "V_prawa_kN": -18.75,
+     "w_mm": 1.18125
+    },
+    {
+     "x_mm": 10500.0,
+     "M_lewa_kNm": 28.125,
+     "M_prawa_kNm": 28.125,
+     "V_lewa_kN": -18.75,
+     "V_prawa_kN": -18.75,
+     "w_mm": 0.9070312
+    },
+    {
+     "x_mm": 12000.0,
+     "M_lewa_kNm": 0.0,
+     "M_prawa_kNm": 0.0,
+     "V_lewa_kN": -18.75,
+     "V_prawa_kN": 0.0,
+     "w_mm": 0.0
+    }
+   ],
+   "zrodlo": "Wzory: AWC Design Aid No. 6, rys. 30 (https://awc.org/wp-content/uploads/2021/12/AWC-DA6-BeamFormulas-0710.pdf) [sprawdzone]; ugięcia i położenia nieobecne na rysunku wyprowadzone własnie. Wartości sprawdzone własnym MES i całkowaniem RK4."
+  },
+  {
+   "id": "CI-04",
+   "nazwa": "Belka dwuprzęsłowa o różnych przęsłach L1 i L2, obciążenie równomierne",
+   "grupa": "ciągła",
+   "dane_wejsciowe": {
+    "belka": {
+     "L_mm": 12000.0,
+     "EI_kNm2": 100000.0,
+     "GIt_kNm2": 40000.0
+    },
+    "podpory": [
+     {
+      "x_mm": 0.0,
+      "typ": "przegub"
+     },
+     {
+      "x_mm": 5000.0,
+      "typ": "przegub"
+     },
+     {
+      "x_mm": 12000.0,
+      "typ": "przegub"
+     }
+    ],
+    "obciazenia": [
+     {
+      "typ": "rozlozone",
+      "x1_mm": 0.0,
+      "x2_mm": 12000.0,
+      "q1_kN_m": 20.0,
+      "q2_kN_m": 20.0
+     }
+    ]
+   },
+   "symbole": {
+    "q": 20.0,
+    "L1": 5.0,
+    "L2": 7.0
+   },
+   "oczekiwane": [
+    {
+     "wielkosc": "M_min",
+     "wzor": "-q*(L1^3+L2^3)/(8*(L1+L2))",
+     "wartosc": -97.5,
+     "jednostka": "kNm",
+     "wzor_x": "L1",
+     "x_mm": 5000.0
+    },
+    {
+     "wielkosc": "R1",
+     "wzor": "q*L1/2+MB/L1",
+     "wartosc": 30.5,
+     "jednostka": "kN"
+    },
+    {
+     "wielkosc": "R3",
+     "wzor": "q*L2/2+MB/L2",
+     "wartosc": 56.07143,
+     "jednostka": "kN"
+    },
+    {
+     "wielkosc": "R2",
+     "wzor": "q*(L1+L2)-R1-R3",
+     "wartosc": 153.4286,
+     "jednostka": "kN"
+    },
+    {
+     "wielkosc": "M_max",
+     "wzor": "R3^2/(2*q)",
+     "wartosc": 78.60013,
+     "jednostka": "kNm",
+     "wzor_x": "L1+L2-R3/q",
+     "x_mm": 9196.429
+    }
+   ],
+   "reakcje_kN": [
+    30.5,
+    153.4286,
+    56.07143
+   ],
+   "ekstrema_numeryczne": {
+    "M_max": {
+     "wartosc": 78.60013,
+     "x_mm": 9196.429
+    },
+    "M_min": {
+     "wartosc": -97.5,
+     "x_mm": 5000.0
+    },
+    "V_max": {
+     "wartosc": 83.92857,
+     "x_mm": 5000.0
+    },
+    "V_min": {
+     "wartosc": -69.5,
+     "x_mm": 5000.0
+    },
+    "w_max": {
+     "wartosc": 3.320392,
+     "x_mm": 8874.712
+    },
+    "w_min": {
+     "wartosc": -0.2106383,
+     "x_mm": 4181.874
+    }
+   },
+   "wartosci_w_punktach": [
+    {
+     "x_mm": 0.0,
+     "M_lewa_kNm": 0.0,
+     "M_prawa_kNm": 0.0,
+     "V_lewa_kN": 0.0,
+     "V_prawa_kN": 30.5,
+     "w_mm": 0.0
+    },
+    {
+     "x_mm": 1500.0,
+     "M_lewa_kNm": 23.25,
+     "M_prawa_kNm": 23.25,
+     "V_lewa_kN": 0.5,
+     "V_prawa_kN": 0.5,
+     "w_mm": 0.214375
+    },
+    {
+     "x_mm": 3000.0,
+     "M_lewa_kNm": 1.5,
+     "M_prawa_kNm": 1.5,
+     "V_lewa_kN": -29.5,
+     "V_prawa_kN": -29.5,
+     "w_mm": -0.01
+    },
+    {
+     "x_mm": 4500.0,
+     "M_lewa_kNm": -65.25,
+     "M_prawa_kNm": -65.25,
+     "V_lewa_kN": -59.5,
+     "V_prawa_kN": -59.5,
+     "w_mm": -0.18375
+    },
+    {
+     "x_mm": 5000.0,
+     "M_lewa_kNm": -97.5,
+     "M_prawa_kNm": -97.5,
+     "V_lewa_kN": -69.5,
+     "V_prawa_kN": 83.92857,
+     "w_mm": 0.0
+    },
+    {
+     "x_mm": 6000.0,
+     "M_lewa_kNm": -23.57143,
+     "M_prawa_kNm": -23.57143,
+     "V_lewa_kN": 63.92857,
+     "V_prawa_kN": 63.92857,
+     "w_mm": 0.9392857
+    },
+    {
+     "x_mm": 7500.0,
+     "M_lewa_kNm": 49.82143,
+     "M_prawa_kNm": 49.82143,
+     "V_lewa_kN": 33.92857,
+     "V_prawa_kN": 33.92857,
+     "w_mm": 2.645089
+    },
+    {
+     "x_mm": 9000.0,
+     "M_lewa_kNm": 78.21429,
+     "M_prawa_kNm": 78.21429,
+     "V_lewa_kN": 3.928571,
+     "V_prawa_kN": 3.928571,
+     "w_mm": 3.314286
+    },
+    {
+     "x_mm": 10500.0,
+     "M_lewa_kNm": 61.60714,
+     "M_prawa_kNm": 61.60714,
+     "V_lewa_kN": -26.07143,
+     "V_prawa_kN": -26.07143,
+     "w_mm": 2.308036
+    },
+    {
+     "x_mm": 12000.0,
+     "M_lewa_kNm": 0.0,
+     "M_prawa_kNm": 0.0,
+     "V_lewa_kN": -56.07143,
+     "V_prawa_kN": 0.0,
+     "w_mm": 0.0
+    }
+   ],
+   "zrodlo": "Wzory: AWC Design Aid No. 6, rys. 31 (https://awc.org/wp-content/uploads/2021/12/AWC-DA6-BeamFormulas-0710.pdf) [sprawdzone]; ugięcia i położenia nieobecne na rysunku wyprowadzone własnie. Wartości sprawdzone własnym MES i całkowaniem RK4.",
+   "uwaga": "Maksimum w dłuższym przęśle (tu prawym)."
+  },
+  {
+   "id": "CI-05",
+   "nazwa": "Belka dwuprzęsłowa, osiadanie podpory środkowej o delta",
+   "grupa": "ciągła",
+   "dane_wejsciowe": {
+    "belka": {
+     "L_mm": 12000.0,
+     "EI_kNm2": 100000.0,
+     "GIt_kNm2": 40000.0
+    },
+    "podpory": [
+     {
+      "x_mm": 0.0,
+      "typ": "przegub"
+     },
+     {
+      "x_mm": 6000.0,
+      "typ": "przegub",
+      "osiadanie_mm": 10.0
+     },
+     {
+      "x_mm": 12000.0,
+      "typ": "przegub"
+     }
+    ],
+    "obciazenia": []
+   },
+   "symbole": {
+    "delta": 0.01,
+    "L": 6.0
+   },
+   "oczekiwane": [
+    {
+     "wielkosc": "R1",
+     "wzor": "3*EI*delta/L^3",
+     "wartosc": 13.88889,
+     "jednostka": "kN"
+    },
+    {
+     "wielkosc": "R2",
+     "wzor": "-6*EI*delta/L^3",
+     "wartosc": -27.77778,
+     "jednostka": "kN"
+    },
+    {
+     "wielkosc": "M_max",
+     "wzor": "3*EI*delta/L^2",
+     "wartosc": 83.33333,
+     "jednostka": "kNm",
+     "wzor_x": "L",
+     "x_mm": 6000.0
+    },
+    {
+     "wielkosc": "w_max",
+     "wzor": "delta",
+     "wartosc": 10.0,
+     "jednostka": "mm",
+     "wzor_x": "L",
+     "x_mm": 6000.0
+    }
+   ],
+   "reakcje_kN": [
+    13.88889,
+    -27.77778,
+    13.88889
+   ],
+   "ekstrema_numeryczne": {
+    "M_max": {
+     "wartosc": 83.33333,
+     "x_mm": 6000.0
+    },
+    "M_min": {
+     "wartosc": 0.0,
+     "x_mm": 0.0
+    },
+    "V_max": {
+     "wartosc": 13.88889,
+     "x_mm": 0.0
+    },
+    "V_min": {
+     "wartosc": -13.88889,
+     "x_mm": 6000.0
+    },
+    "w_max": {
+     "wartosc": 10.0,
+     "x_mm": 6000.0
+    },
+    "w_min": {
+     "wartosc": 0.0,
+     "x_mm": 12000.0
+    }
+   },
+   "wartosci_w_punktach": [
+    {
+     "x_mm": 0.0,
+     "M_lewa_kNm": 0.0,
+     "M_prawa_kNm": 0.0,
+     "V_lewa_kN": 0.0,
+     "V_prawa_kN": 13.88889,
+     "w_mm": 0.0
+    },
+    {
+     "x_mm": 1500.0,
+     "M_lewa_kNm": 20.83333,
+     "M_prawa_kNm": 20.83333,
+     "V_lewa_kN": 13.88889,
+     "V_prawa_kN": 13.88889,
+     "w_mm": 3.671875
+    },
+    {
+     "x_mm": 3000.0,
+     "M_lewa_kNm": 41.66667,
+     "M_prawa_kNm": 41.66667,
+     "V_lewa_kN": 13.88889,
+     "V_prawa_kN": 13.88889,
+     "w_mm": 6.875
+    },
+    {
+     "x_mm": 4500.0,
+     "M_lewa_kNm": 62.5,
+     "M_prawa_kNm": 62.5,
+     "V_lewa_kN": 13.88889,
+     "V_prawa_kN": 13.88889,
+     "w_mm": 9.140625
+    },
+    {
+     "x_mm": 6000.0,
+     "M_lewa_kNm": 83.33333,
+     "M_prawa_kNm": 83.33333,
+     "V_lewa_kN": 13.88889,
+     "V_prawa_kN": -13.88889,
+     "w_mm": 10.0
+    },
+    {
+     "x_mm": 7500.0,
+     "M_lewa_kNm": 62.5,
+     "M_prawa_kNm": 62.5,
+     "V_lewa_kN": -13.88889,
+     "V_prawa_kN": -13.88889,
+     "w_mm": 9.140625
+    },
+    {
+     "x_mm": 9000.0,
+     "M_lewa_kNm": 41.66667,
+     "M_prawa_kNm": 41.66667,
+     "V_lewa_kN": -13.88889,
+     "V_prawa_kN": -13.88889,
+     "w_mm": 6.875
+    },
+    {
+     "x_mm": 10500.0,
+     "M_lewa_kNm": 20.83333,
+     "M_prawa_kNm": 20.83333,
+     "V_lewa_kN": -13.88889,
+     "V_prawa_kN": -13.88889,
+     "w_mm": 3.671875
+    },
+    {
+     "x_mm": 12000.0,
+     "M_lewa_kNm": 0.0,
+     "M_prawa_kNm": 0.0,
+     "V_lewa_kN": -13.88889,
+     "V_prawa_kN": 0.0,
+     "w_mm": 0.0
+    }
+   ],
+   "zrodlo": "Wyprowadzenie własne z równania osi ugiętej lub metody trzech momentów. Wartości sprawdzone własnym MES i całkowaniem RK4."
+  },
+  {
+   "id": "CI-06",
+   "nazwa": "Belka trójprzęsłowa o równych przęsłach, obciążone wszystkie",
+   "grupa": "ciągła",
+   "dane_wejsciowe": {
+    "belka": {
+     "L_mm": 18000.0,
+     "EI_kNm2": 100000.0,
+     "GIt_kNm2": 40000.0
+    },
+    "podpory": [
+     {
+      "x_mm": 0.0,
+      "typ": "przegub"
+     },
+     {
+      "x_mm": 6000.0,
+      "typ": "przegub"
+     },
+     {
+      "x_mm": 12000.0,
+      "typ": "przegub"
+     },
+     {
+      "x_mm": 18000.0,
+      "typ": "przegub"
+     }
+    ],
+    "obciazenia": [
+     {
+      "typ": "rozlozone",
+      "x1_mm": 0.0,
+      "x2_mm": 18000.0,
+      "q1_kN_m": 20.0,
+      "q2_kN_m": 20.0
+     }
+    ]
+   },
+   "symbole": {
+    "q": 20.0,
+    "L": 6.0
+   },
+   "oczekiwane": [
+    {
+     "wielkosc": "R1",
+     "wzor": "0.4*q*L",
+     "wartosc": 48.0,
+     "jednostka": "kN"
+    },
+    {
+     "wielkosc": "R2",
+     "wzor": "1.1*q*L",
+     "wartosc": 132.0,
+     "jednostka": "kN"
+    },
+    {
+     "wielkosc": "M_min",
+     "wzor": "-0.1*q*L^2",
+     "wartosc": -72.0,
+     "jednostka": "kNm",
+     "wzor_x": "L oraz 2*L"
+    },
+    {
+     "wielkosc": "M_max",
+     "wzor": "0.08*q*L^2",
+     "wartosc": 57.6,
+     "jednostka": "kNm",
+     "wzor_x": "0.4*L oraz 2.6*L"
+    },
+    {
+     "wielkosc": "M@srodek",
+     "wzor": "0.025*q*L^2",
+     "wartosc": 18.0,
+     "jednostka": "kNm",
+     "wzor_x": "1.5*L",
+     "x_mm": 9000.0
+    }
+   ],
+   "reakcje_kN": [
+    48.0,
+    132.0,
+    132.0,
+    48.0
+   ],
+   "ekstrema_numeryczne": {
+    "M_max": {
+     "wartosc": 57.6,
+     "x_mm": 2400.0
+    },
+    "M_min": {
+     "wartosc": -72.0,
+     "x_mm": 12000.0
+    },
+    "V_max": {
+     "wartosc": 72.0,
+     "x_mm": 12000.0
+    },
+    "V_min": {
+     "wartosc": -72.0,
+     "x_mm": 6000.0
+    },
+    "w_max": {
+     "wartosc": 1.784388,
+     "x_mm": 15323.78
+    },
+    "w_min": {
+     "wartosc": -0.108,
+     "x_mm": 6676.216
+    }
+   },
+   "wartosci_w_punktach": [
+    {
+     "x_mm": 0.0,
+     "M_lewa_kNm": 0.0,
+     "M_prawa_kNm": 0.0,
+     "V_lewa_kN": 0.0,
+     "V_prawa_kN": 48.0,
+     "w_mm": 0.0
+    },
+    {
+     "x_mm": 2250.0,
+     "M_lewa_kNm": 57.375,
+     "M_prawa_kNm": 57.375,
+     "V_lewa_kN": 3.0,
+     "V_prawa_kN": 3.0,
+     "w_mm": 1.732324
+    },
+    {
+     "x_mm": 4500.0,
+     "M_lewa_kNm": 13.5,
+     "M_prawa_kNm": 13.5,
+     "V_lewa_kN": -42.0,
+     "V_prawa_kN": -42.0,
+     "w_mm": 0.9871875
+    },
+    {
+     "x_mm": 6000.0,
+     "M_lewa_kNm": -72.0,
+     "M_prawa_kNm": -72.0,
+     "V_lewa_kN": -72.0,
+     "V_prawa_kN": 60.0,
+     "w_mm": 0.0
+    },
+    {
+     "x_mm": 6750.0,
+     "M_lewa_kNm": -32.625,
+     "M_prawa_kNm": -32.625,
+     "V_lewa_kN": 45.0,
+     "V_prawa_kN": 45.0,
+     "w_mm": -0.1070508
+    },
+    {
+     "x_mm": 9000.0,
+     "M_lewa_kNm": 18.0,
+     "M_prawa_kNm": 18.0,
+     "V_lewa_kN": 0.0,
+     "V_prawa_kN": 0.0,
+     "w_mm": 0.135
+    },
+    {
+     "x_mm": 11250.0,
+     "M_lewa_kNm": -32.625,
+     "M_prawa_kNm": -32.625,
+     "V_lewa_kN": -45.0,
+     "V_prawa_kN": -45.0,
+     "w_mm": -0.1070508
+    },
+    {
+     "x_mm": 12000.0,
+     "M_lewa_kNm": -72.0,
+     "M_prawa_kNm": -72.0,
+     "V_lewa_kN": -60.0,
+     "V_prawa_kN": 72.0,
+     "w_mm": 0.0
+    },
+    {
+     "x_mm": 13500.0,
+     "M_lewa_kNm": 13.5,
+     "M_prawa_kNm": 13.5,
+     "V_lewa_kN": 42.0,
+     "V_prawa_kN": 42.0,
+     "w_mm": 0.9871875
+    },
+    {
+     "x_mm": 15750.0,
+     "M_lewa_kNm": 57.375,
+     "M_prawa_kNm": 57.375,
+     "V_lewa_kN": -3.0,
+     "V_prawa_kN": -3.0,
+     "w_mm": 1.732324
+    },
+    {
+     "x_mm": 18000.0,
+     "M_lewa_kNm": 0.0,
+     "M_prawa_kNm": 0.0,
+     "V_lewa_kN": -48.0,
+     "V_prawa_kN": 0.0,
+     "w_mm": 0.0
+    }
+   ],
+   "zrodlo": "Wyprowadzenie własne z równania osi ugiętej lub metody trzech momentów. Wartości sprawdzone własnym MES i całkowaniem RK4."
+  },
+  {
+   "id": "CI-07",
+   "nazwa": "Belka trójprzęsłowa, obciążone przęsła skrajne 1 i 3",
+   "grupa": "ciągła",
+   "dane_wejsciowe": {
+    "belka": {
+     "L_mm": 18000.0,
+     "EI_kNm2": 100000.0,
+     "GIt_kNm2": 40000.0
+    },
+    "podpory": [
+     {
+      "x_mm": 0.0,
+      "typ": "przegub"
+     },
+     {
+      "x_mm": 6000.0,
+      "typ": "przegub"
+     },
+     {
+      "x_mm": 12000.0,
+      "typ": "przegub"
+     },
+     {
+      "x_mm": 18000.0,
+      "typ": "przegub"
+     }
+    ],
+    "obciazenia": [
+     {
+      "typ": "rozlozone",
+      "x1_mm": 0.0,
+      "x2_mm": 6000.0,
+      "q1_kN_m": 20.0,
+      "q2_kN_m": 20.0
+     },
+     {
+      "typ": "rozlozone",
+      "x1_mm": 12000.0,
+      "x2_mm": 18000.0,
+      "q1_kN_m": 20.0,
+      "q2_kN_m": 20.0
+     }
+    ]
+   },
+   "symbole": {
+    "q": 20.0,
+    "L": 6.0
+   },
+   "oczekiwane": [
+    {
+     "wielkosc": "R1",
+     "wzor": "0.45*q*L",
+     "wartosc": 54.0,
+     "jednostka": "kN"
+    },
+    {
+     "wielkosc": "R2",
+     "wzor": "0.55*q*L",
+     "wartosc": 66.0,
+     "jednostka": "kN"
+    },
+    {
+     "wielkosc": "M_min",
+     "wzor": "-0.05*q*L^2",
+     "wartosc": -36.0,
+     "jednostka": "kNm",
+     "wzor_x": "od L do 2*L"
+    },
+    {
+     "wielkosc": "M_max",
+     "wzor": "0.10125*q*L^2",
+     "wartosc": 72.9,
+     "jednostka": "kNm",
+     "wzor_x": "0.45*L oraz 2.55*L"
+    }
+   ],
+   "reakcje_kN": [
+    54.0,
+    66.0,
+    66.0,
+    54.0
+   ],
+   "ekstrema_numeryczne": {
+    "M_max": {
+     "wartosc": 72.9,
+     "x_mm": 15300.0
+    },
+    "M_min": {
+     "wartosc": -36.0,
+     "x_mm": 6000.0
+    },
+    "V_max": {
+     "wartosc": 66.0,
+     "x_mm": 12000.0
+    },
+    "V_min": {
+     "wartosc": -66.0,
+     "x_mm": 6000.0
+    },
+    "w_max": {
+     "wartosc": 2.570608,
+     "x_mm": 15124.44
+    },
+    "w_min": {
+     "wartosc": -1.62,
+     "x_mm": 9000.0
+    }
+   },
+   "wartosci_w_punktach": [
+    {
+     "x_mm": 0.0,
+     "M_lewa_kNm": 0.0,
+     "M_prawa_kNm": 0.0,
+     "V_lewa_kN": 0.0,
+     "V_prawa_kN": 54.0,
+     "w_mm": 0.0
+    },
+    {
+     "x_mm": 2250.0,
+     "M_lewa_kNm": 70.875,
+     "M_prawa_kNm": 70.875,
+     "V_lewa_kN": 9.0,
+     "V_prawa_kN": 9.0,
+     "w_mm": 2.428418
+    },
+    {
+     "x_mm": 4500.0,
+     "M_lewa_kNm": 40.5,
+     "M_prawa_kNm": 40.5,
+     "V_lewa_kN": -36.0,
+     "V_prawa_kN": -36.0,
+     "w_mm": 1.695937
+    },
+    {
+     "x_mm": 6000.0,
+     "M_lewa_kNm": -36.0,
+     "M_prawa_kNm": -36.0,
+     "V_lewa_kN": -66.0,
+     "V_prawa_kN": 0.0,
+     "w_mm": 0.0
+    },
+    {
+     "x_mm": 6750.0,
+     "M_lewa_kNm": -36.0,
+     "M_prawa_kNm": -36.0,
+     "V_lewa_kN": 0.0,
+     "V_prawa_kN": 0.0,
+     "w_mm": -0.70875
+    },
+    {
+     "x_mm": 9000.0,
+     "M_lewa_kNm": -36.0,
+     "M_prawa_kNm": -36.0,
+     "V_lewa_kN": 0.0,
+     "V_prawa_kN": 0.0,
+     "w_mm": -1.62
+    },
+    {
+     "x_mm": 11250.0,
+     "M_lewa_kNm": -36.0,
+     "M_prawa_kNm": -36.0,
+     "V_lewa_kN": 0.0,
+     "V_prawa_kN": 0.0,
+     "w_mm": -0.70875
+    },
+    {
+     "x_mm": 12000.0,
+     "M_lewa_kNm": -36.0,
+     "M_prawa_kNm": -36.0,
+     "V_lewa_kN": 0.0,
+     "V_prawa_kN": 66.0,
+     "w_mm": 0.0
+    },
+    {
+     "x_mm": 13500.0,
+     "M_lewa_kNm": 40.5,
+     "M_prawa_kNm": 40.5,
+     "V_lewa_kN": 36.0,
+     "V_prawa_kN": 36.0,
+     "w_mm": 1.695938
+    },
+    {
+     "x_mm": 15750.0,
+     "M_lewa_kNm": 70.875,
+     "M_prawa_kNm": 70.875,
+     "V_lewa_kN": -9.0,
+     "V_prawa_kN": -9.0,
+     "w_mm": 2.428418
+    },
+    {
+     "x_mm": 18000.0,
+     "M_lewa_kNm": 0.0,
+     "M_prawa_kNm": 0.0,
+     "V_lewa_kN": -54.0,
+     "V_prawa_kN": 0.0,
+     "w_mm": 0.0
+    }
+   ],
+   "zrodlo": "Wyprowadzenie własne z równania osi ugiętej lub metody trzech momentów. Wartości sprawdzone własnym MES i całkowaniem RK4.",
+   "uwaga": "Ułożenie dające maksymalny moment w przęsłach skrajnych."
+  },
+  {
+   "id": "CI-08",
+   "nazwa": "Belka trójprzęsłowa, obciążone tylko przęsło środkowe",
+   "grupa": "ciągła",
+   "dane_wejsciowe": {
+    "belka": {
+     "L_mm": 18000.0,
+     "EI_kNm2": 100000.0,
+     "GIt_kNm2": 40000.0
+    },
+    "podpory": [
+     {
+      "x_mm": 0.0,
+      "typ": "przegub"
+     },
+     {
+      "x_mm": 6000.0,
+      "typ": "przegub"
+     },
+     {
+      "x_mm": 12000.0,
+      "typ": "przegub"
+     },
+     {
+      "x_mm": 18000.0,
+      "typ": "przegub"
+     }
+    ],
+    "obciazenia": [
+     {
+      "typ": "rozlozone",
+      "x1_mm": 6000.0,
+      "x2_mm": 12000.0,
+      "q1_kN_m": 20.0,
+      "q2_kN_m": 20.0
+     }
+    ]
+   },
+   "symbole": {
+    "q": 20.0,
+    "L": 6.0
+   },
+   "oczekiwane": [
+    {
+     "wielkosc": "R1",
+     "wzor": "-0.05*q*L",
+     "wartosc": -6.0,
+     "jednostka": "kN"
+    },
+    {
+     "wielkosc": "R2",
+     "wzor": "0.55*q*L",
+     "wartosc": 66.0,
+     "jednostka": "kN"
+    },
+    {
+     "wielkosc": "M_min",
+     "wzor": "-0.05*q*L^2",
+     "wartosc": -36.0,
+     "jednostka": "kNm",
+     "wzor_x": "L oraz 2*L"
+    },
+    {
+     "wielkosc": "M_max",
+     "wzor": "0.075*q*L^2",
+     "wartosc": 54.0,
+     "jednostka": "kNm",
+     "wzor_x": "1.5*L",
+     "x_mm": 9000.0
+    }
+   ],
+   "reakcje_kN": [
+    -6.0,
+    66.0,
+    66.0,
+    -6.0
+   ],
+   "ekstrema_numeryczne": {
+    "M_max": {
+     "wartosc": 54.0,
+     "x_mm": 9000.0
+    },
+    "M_min": {
+     "wartosc": -36.0,
+     "x_mm": 12000.0
+    },
+    "V_max": {
+     "wartosc": 60.0,
+     "x_mm": 6000.0
+    },
+    "V_min": {
+     "wartosc": -60.0,
+     "x_mm": 12000.0
+    },
+    "w_max": {
+     "wartosc": 1.755,
+     "x_mm": 9000.0
+    },
+    "w_min": {
+     "wartosc": -0.8313844,
+     "x_mm": 14535.9
+    }
+   },
+   "wartosci_w_punktach": [
+    {
+     "x_mm": 0.0,
+     "M_lewa_kNm": 0.0,
+     "M_prawa_kNm": 0.0,
+     "V_lewa_kN": 0.0,
+     "V_prawa_kN": -6.0,
+     "w_mm": 0.0
+    },
+    {
+     "x_mm": 2250.0,
+     "M_lewa_kNm": -13.5,
+     "M_prawa_kNm": -13.5,
+     "V_lewa_kN": -6.0,
+     "V_prawa_kN": -6.0,
+     "w_mm": -0.6960937
+    },
+    {
+     "x_mm": 4500.0,
+     "M_lewa_kNm": -27.0,
+     "M_prawa_kNm": -27.0,
+     "V_lewa_kN": -6.0,
+     "V_prawa_kN": -6.0,
+     "w_mm": -0.70875
+    },
+    {
+     "x_mm": 6000.0,
+     "M_lewa_kNm": -36.0,
+     "M_prawa_kNm": -36.0,
+     "V_lewa_kN": -6.0,
+     "V_prawa_kN": 60.0,
+     "w_mm": 0.0
+    },
+    {
+     "x_mm": 6750.0,
+     "M_lewa_kNm": 3.375,
+     "M_prawa_kNm": 3.375,
+     "V_lewa_kN": 45.0,
+     "V_prawa_kN": 45.0,
+     "w_mm": 0.6016992
+    },
+    {
+     "x_mm": 9000.0,
+     "M_lewa_kNm": 54.0,
+     "M_prawa_kNm": 54.0,
+     "V_lewa_kN": 0.0,
+     "V_prawa_kN": 0.0,
+     "w_mm": 1.755
+    },
+    {
+     "x_mm": 11250.0,
+     "M_lewa_kNm": 3.375,
+     "M_prawa_kNm": 3.375,
+     "V_lewa_kN": -45.0,
+     "V_prawa_kN": -45.0,
+     "w_mm": 0.6016992
+    },
+    {
+     "x_mm": 12000.0,
+     "M_lewa_kNm": -36.0,
+     "M_prawa_kNm": -36.0,
+     "V_lewa_kN": -60.0,
+     "V_prawa_kN": 6.0,
+     "w_mm": 0.0
+    },
+    {
+     "x_mm": 13500.0,
+     "M_lewa_kNm": -27.0,
+     "M_prawa_kNm": -27.0,
+     "V_lewa_kN": 6.0,
+     "V_prawa_kN": 6.0,
+     "w_mm": -0.70875
+    },
+    {
+     "x_mm": 15750.0,
+     "M_lewa_kNm": -13.5,
+     "M_prawa_kNm": -13.5,
+     "V_lewa_kN": 6.0,
+     "V_prawa_kN": 6.0,
+     "w_mm": -0.6960938
+    },
+    {
+     "x_mm": 18000.0,
+     "M_lewa_kNm": 0.0,
+     "M_prawa_kNm": 0.0,
+     "V_lewa_kN": 6.0,
+     "V_prawa_kN": 0.0,
+     "w_mm": 0.0
+    }
+   ],
+   "zrodlo": "Wyprowadzenie własne z równania osi ugiętej lub metody trzech momentów. Wartości sprawdzone własnym MES i całkowaniem RK4.",
+   "uwaga": "Ułożenie dające maksymalny moment w przęśle środkowym."
+  },
+  {
+   "id": "CI-09",
+   "nazwa": "Belka trójprzęsłowa, obciążone dwa sąsiednie przęsła 1 i 2",
+   "grupa": "ciągła",
+   "dane_wejsciowe": {
+    "belka": {
+     "L_mm": 18000.0,
+     "EI_kNm2": 100000.0,
+     "GIt_kNm2": 40000.0
+    },
+    "podpory": [
+     {
+      "x_mm": 0.0,
+      "typ": "przegub"
+     },
+     {
+      "x_mm": 6000.0,
+      "typ": "przegub"
+     },
+     {
+      "x_mm": 12000.0,
+      "typ": "przegub"
+     },
+     {
+      "x_mm": 18000.0,
+      "typ": "przegub"
+     }
+    ],
+    "obciazenia": [
+     {
+      "typ": "rozlozone",
+      "x1_mm": 0.0,
+      "x2_mm": 12000.0,
+      "q1_kN_m": 20.0,
+      "q2_kN_m": 20.0
+     }
+    ]
+   },
+   "symbole": {
+    "q": 20.0,
+    "L": 6.0
+   },
+   "oczekiwane": [
+    {
+     "wielkosc": "R1",
+     "wzor": "23*q*L/60",
+     "wartosc": 46.0,
+     "jednostka": "kN"
+    },
+    {
+     "wielkosc": "R2",
+     "wzor": "6*q*L/5",
+     "wartosc": 144.0,
+     "jednostka": "kN"
+    },
+    {
+     "wielkosc": "R3",
+     "wzor": "9*q*L/20",
+     "wartosc": 54.0,
+     "jednostka": "kN"
+    },
+    {
+     "wielkosc": "R4",
+     "wzor": "-q*L/30",
+     "wartosc": -4.0,
+     "jednostka": "kN"
+    },
+    {
+     "wielkosc": "M_min",
+     "wzor": "-7*q*L^2/60",
+     "wartosc": -84.0,
+     "jednostka": "kNm",
+     "wzor_x": "L",
+     "x_mm": 6000.0
+    },
+    {
+     "wielkosc": "M@2L",
+     "wzor": "-q*L^2/30",
+     "wartosc": -24.0,
+     "jednostka": "kNm",
+     "wzor_x": "2*L",
+     "x_mm": 12000.0
+    },
+    {
+     "wielkosc": "M_max",
+     "wzor": "529*q*L^2/7200",
+     "wartosc": 52.9,
+     "jednostka": "kNm",
+     "wzor_x": "23*L/60",
+     "x_mm": 2300.0
+    }
+   ],
+   "reakcje_kN": [
+    46.0,
+    144.0,
+    54.0,
+    -4.0
+   ],
+   "ekstrema_numeryczne": {
+    "M_max": {
+     "wartosc": 52.9,
+     "x_mm": 2300.0
+    },
+    "M_min": {
+     "wartosc": -84.0,
+     "x_mm": 6000.0
+    },
+    "V_max": {
+     "wartosc": 70.0,
+     "x_mm": 6000.0
+    },
+    "V_min": {
+     "wartosc": -74.0,
+     "x_mm": 6000.0
+    },
+    "w_max": {
+     "wartosc": 1.529397,
+     "x_mm": 2582.837
+    },
+    "w_min": {
+     "wartosc": -0.5542563,
+     "x_mm": 14535.9
+    }
+   },
+   "wartosci_w_punktach": [
+    {
+     "x_mm": 0.0,
+     "M_lewa_kNm": 0.0,
+     "M_prawa_kNm": 0.0,
+     "V_lewa_kN": 0.0,
+     "V_prawa_kN": 46.0,
+     "w_mm": 0.0
+    },
+    {
+     "x_mm": 2250.0,
+     "M_lewa_kNm": 52.875,
+     "M_prawa_kNm": 52.875,
+     "V_lewa_kN": 1.0,
+     "V_prawa_kN": 1.0,
+     "w_mm": 1.500293
+    },
+    {
+     "x_mm": 4500.0,
+     "M_lewa_kNm": 4.5,
+     "M_prawa_kNm": 4.5,
+     "V_lewa_kN": -44.0,
+     "V_prawa_kN": -44.0,
+     "w_mm": 0.7509375
+    },
+    {
+     "x_mm": 6000.0,
+     "M_lewa_kNm": -84.0,
+     "M_prawa_kNm": -84.0,
+     "V_lewa_kN": -74.0,
+     "V_prawa_kN": 70.0,
+     "w_mm": 0.0
+    },
+    {
+     "x_mm": 6750.0,
+     "M_lewa_kNm": -37.125,
+     "M_prawa_kNm": -37.125,
+     "V_lewa_kN": 55.0,
+     "V_prawa_kN": 55.0,
+     "w_mm": 0.09966797
+    },
+    {
+     "x_mm": 9000.0,
+     "M_lewa_kNm": 36.0,
+     "M_prawa_kNm": 36.0,
+     "V_lewa_kN": 10.0,
+     "V_prawa_kN": 10.0,
+     "w_mm": 0.945
+    },
+    {
+     "x_mm": 11250.0,
+     "M_lewa_kNm": 7.875,
+     "M_prawa_kNm": 7.875,
+     "V_lewa_kN": -35.0,
+     "V_prawa_kN": -35.0,
+     "w_mm": 0.3949805
+    },
+    {
+     "x_mm": 12000.0,
+     "M_lewa_kNm": -24.0,
+     "M_prawa_kNm": -24.0,
+     "V_lewa_kN": -50.0,
+     "V_prawa_kN": 4.0,
+     "w_mm": 0.0
+    },
+    {
+     "x_mm": 13500.0,
+     "M_lewa_kNm": -18.0,
+     "M_prawa_kNm": -18.0,
+     "V_lewa_kN": 4.0,
+     "V_prawa_kN": 4.0,
+     "w_mm": -0.4725
+    },
+    {
+     "x_mm": 15750.0,
+     "M_lewa_kNm": -9.0,
+     "M_prawa_kNm": -9.0,
+     "V_lewa_kN": 4.0,
+     "V_prawa_kN": 4.0,
+     "w_mm": -0.4640625
+    },
+    {
+     "x_mm": 18000.0,
+     "M_lewa_kNm": 0.0,
+     "M_prawa_kNm": 0.0,
+     "V_lewa_kN": 4.0,
+     "V_prawa_kN": 0.0,
+     "w_mm": 0.0
+    }
+   ],
+   "zrodlo": "Wyprowadzenie własne z równania osi ugiętej lub metody trzech momentów. Wartości sprawdzone własnym MES i całkowaniem RK4.",
+   "uwaga": "Ułożenie dające największy co do modułu moment nad podporą."
+  },
+  {
+   "id": "CI-10",
+   "nazwa": "Belka czteroprzęsłowa o równych przęsłach, obciążone wszystkie",
+   "grupa": "ciągła",
+   "dane_wejsciowe": {
+    "belka": {
+     "L_mm": 24000.0,
+     "EI_kNm2": 100000.0,
+     "GIt_kNm2": 40000.0
+    },
+    "podpory": [
+     {
+      "x_mm": 0.0,
+      "typ": "przegub"
+     },
+     {
+      "x_mm": 6000.0,
+      "typ": "przegub"
+     },
+     {
+      "x_mm": 12000.0,
+      "typ": "przegub"
+     },
+     {
+      "x_mm": 18000.0,
+      "typ": "przegub"
+     },
+     {
+      "x_mm": 24000.0,
+      "typ": "przegub"
+     }
+    ],
+    "obciazenia": [
+     {
+      "typ": "rozlozone",
+      "x1_mm": 0.0,
+      "x2_mm": 24000.0,
+      "q1_kN_m": 20.0,
+      "q2_kN_m": 20.0
+     }
+    ]
+   },
+   "symbole": {
+    "q": 20.0,
+    "L": 6.0
+   },
+   "oczekiwane": [
+    {
+     "wielkosc": "R1",
+     "wzor": "11*q*L/28",
+     "wartosc": 47.14286,
+     "jednostka": "kN"
+    },
+    {
+     "wielkosc": "R2",
+     "wzor": "8*q*L/7",
+     "wartosc": 137.1429,
+     "jednostka": "kN"
+    },
+    {
+     "wielkosc": "R3",
+     "wzor": "13*q*L/14",
+     "wartosc": 111.4286,
+     "jednostka": "kN"
+    },
+    {
+     "wielkosc": "M_min",
+     "wzor": "-3*q*L^2/28",
+     "wartosc": -77.14286,
+     "jednostka": "kNm",
+     "wzor_x": "L oraz 3*L"
+    },
+    {
+     "wielkosc": "M@2L",
+     "wzor": "-q*L^2/14",
+     "wartosc": -51.42857,
+     "jednostka": "kNm",
+     "wzor_x": "2*L",
+     "x_mm": 12000.0
+    },
+    {
+     "wielkosc": "M_max",
+     "wzor": "121*q*L^2/1568",
+     "wartosc": 55.56122,
+     "jednostka": "kNm",
+     "wzor_x": "11*L/28 oraz 101*L/28"
+    }
+   ],
+   "reakcje_kN": [
+    47.14286,
+    137.1429,
+    111.4286,
+    137.1429,
+    47.14286
+   ],
+   "ekstrema_numeryczne": {
+    "M_max": {
+     "wartosc": 55.56122,
+     "x_mm": 2357.143
+    },
+    "M_min": {
+     "wartosc": -77.14286,
+     "x_mm": 18000.0
+    },
+    "V_max": {
+     "wartosc": 72.85714,
+     "x_mm": 18000.0
+    },
+    "V_min": {
+     "wartosc": -72.85714,
+     "x_mm": 6000.0
+    },
+    "w_max": {
+     "wartosc": 1.67453,
+     "x_mm": 2638.288
+    },
+    "w_min": {
+     "wartosc": -0.04779097,
+     "x_mm": 6395.988
+    }
+   },
+   "wartosci_w_punktach": [
+    {
+     "x_mm": 0.0,
+     "M_lewa_kNm": 0.0,
+     "M_prawa_kNm": 0.0,
+     "V_lewa_kN": 0.0,
+     "V_prawa_kN": 47.14286,
+     "w_mm": 0.0
+    },
+    {
+     "x_mm": 3000.0,
+     "M_lewa_kNm": 51.42857,
+     "M_prawa_kNm": 51.42857,
+     "V_lewa_kN": -12.85714,
+     "V_prawa_kN": -12.85714,
+     "w_mm": 1.639286
+    },
+    {
+     "x_mm": 6000.0,
+     "M_lewa_kNm": -77.14286,
+     "M_prawa_kNm": -77.14286,
+     "V_lewa_kN": -72.85714,
+     "V_prawa_kN": 64.28571,
+     "w_mm": 0.0
+    },
+    {
+     "x_mm": 9000.0,
+     "M_lewa_kNm": 25.71429,
+     "M_prawa_kNm": 25.71429,
+     "V_lewa_kN": 4.285714,
+     "V_prawa_kN": 4.285714,
+     "w_mm": 0.4821429
+    },
+    {
+     "x_mm": 12000.0,
+     "M_lewa_kNm": -51.42857,
+     "M_prawa_kNm": -51.42857,
+     "V_lewa_kN": -55.71429,
+     "V_prawa_kN": 55.71429,
+     "w_mm": 0.0
+    },
+    {
+     "x_mm": 15000.0,
+     "M_lewa_kNm": 25.71429,
+     "M_prawa_kNm": 25.71429,
+     "V_lewa_kN": -4.285714,
+     "V_prawa_kN": -4.285714,
+     "w_mm": 0.4821429
+    },
+    {
+     "x_mm": 18000.0,
+     "M_lewa_kNm": -77.14286,
+     "M_prawa_kNm": -77.14286,
+     "V_lewa_kN": -64.28571,
+     "V_prawa_kN": 72.85714,
+     "w_mm": 0.0
+    },
+    {
+     "x_mm": 21000.0,
+     "M_lewa_kNm": 51.42857,
+     "M_prawa_kNm": 51.42857,
+     "V_lewa_kN": 12.85714,
+     "V_prawa_kN": 12.85714,
+     "w_mm": 1.639286
+    },
+    {
+     "x_mm": 24000.0,
+     "M_lewa_kNm": 0.0,
+     "M_prawa_kNm": 0.0,
+     "V_lewa_kN": -47.14286,
+     "V_prawa_kN": 0.0,
+     "w_mm": 0.0
+    }
+   ],
+   "zrodlo": "Wyprowadzenie własne z równania osi ugiętej lub metody trzech momentów. Wartości sprawdzone własnym MES i całkowaniem RK4."
+  },
+  {
+   "id": "NE-01",
+   "nazwa": "Belka wolnopodparta, siła podłużna ściskająca na mimośrodzie e poniżej osi",
+   "grupa": "siła podłużna",
+   "dane_wejsciowe": {
+    "belka": {
+     "L_mm": 6000.0,
+     "EI_kNm2": 100000.0,
+     "GIt_kNm2": 40000.0
+    },
+    "podpory": [
+     {
+      "x_mm": 0.0,
+      "typ": "przegub"
+     },
+     {
+      "x_mm": 6000.0,
+      "typ": "przegub"
+     }
+    ],
+    "obciazenia": [
+     {
+      "typ": "sila_podluzna",
+      "N_kN": -500.0,
+      "e_mm": 100.0
+     }
+    ]
+   },
+   "symbole": {
+    "N": -500.0,
+    "e": 0.1
+   },
+   "oczekiwane": [
+    {
+     "wielkosc": "R1",
+     "wzor": "0",
+     "wartosc": 0.0,
+     "jednostka": "kN"
+    },
+    {
+     "wielkosc": "M_min",
+     "wzor": "N*e",
+     "wartosc": -50.0,
+     "jednostka": "kNm",
+     "wzor_x": "od 0 do L"
+    },
+    {
+     "wielkosc": "w_min",
+     "wzor": "N*e*L^2/(8*EI)",
+     "wartosc": -2.25,
+     "jednostka": "mm",
+     "wzor_x": "L/2",
+     "x_mm": 3000.0
+    }
+   ],
+   "reakcje_kN": [
+    0.0,
+    0.0
+   ],
+   "ekstrema_numeryczne": {
+    "M_max": {
+     "wartosc": -50.0,
+     "x_mm": 0.0
+    },
+    "M_min": {
+     "wartosc": -50.0,
+     "x_mm": 0.0
+    },
+    "V_max": {
+     "wartosc": 0.0,
+     "x_mm": 0.0
+    },
+    "V_min": {
+     "wartosc": 0.0,
+     "x_mm": 0.0
+    },
+    "w_max": {
+     "wartosc": 0.0,
+     "x_mm": 0.0
+    },
+    "w_min": {
+     "wartosc": -2.25,
+     "x_mm": 3000.0
+    }
+   },
+   "wartosci_w_punktach": [
+    {
+     "x_mm": 0.0,
+     "M_lewa_kNm": 0.0,
+     "M_prawa_kNm": -50.0,
+     "V_lewa_kN": 0.0,
+     "V_prawa_kN": 0.0,
+     "w_mm": 0.0
+    },
+    {
+     "x_mm": 750.0,
+     "M_lewa_kNm": -50.0,
+     "M_prawa_kNm": -50.0,
+     "V_lewa_kN": 0.0,
+     "V_prawa_kN": 0.0,
+     "w_mm": -0.984375
+    },
+    {
+     "x_mm": 1500.0,
+     "M_lewa_kNm": -50.0,
+     "M_prawa_kNm": -50.0,
+     "V_lewa_kN": 0.0,
+     "V_prawa_kN": 0.0,
+     "w_mm": -1.6875
+    },
+    {
+     "x_mm": 2250.0,
+     "M_lewa_kNm": -50.0,
+     "M_prawa_kNm": -50.0,
+     "V_lewa_kN": 0.0,
+     "V_prawa_kN": 0.0,
+     "w_mm": -2.109375
+    },
+    {
+     "x_mm": 3000.0,
+     "M_lewa_kNm": -50.0,
+     "M_prawa_kNm": -50.0,
+     "V_lewa_kN": 0.0,
+     "V_prawa_kN": 0.0,
+     "w_mm": -2.25
+    },
+    {
+     "x_mm": 3750.0,
+     "M_lewa_kNm": -50.0,
+     "M_prawa_kNm": -50.0,
+     "V_lewa_kN": 0.0,
+     "V_prawa_kN": 0.0,
+     "w_mm": -2.109375
+    },
+    {
+     "x_mm": 4500.0,
+     "M_lewa_kNm": -50.0,
+     "M_prawa_kNm": -50.0,
+     "V_lewa_kN": 0.0,
+     "V_prawa_kN": 0.0,
+     "w_mm": -1.6875
+    },
+    {
+     "x_mm": 5250.0,
+     "M_lewa_kNm": -50.0,
+     "M_prawa_kNm": -50.0,
+     "V_lewa_kN": 0.0,
+     "V_prawa_kN": 0.0,
+     "w_mm": -0.984375
+    },
+    {
+     "x_mm": 6000.0,
+     "M_lewa_kNm": -50.0,
+     "M_prawa_kNm": 0.0,
+     "V_lewa_kN": 0.0,
+     "V_prawa_kN": 0.0,
+     "w_mm": 0.0
+    }
+   ],
+   "zrodlo": "Wyprowadzenie własne z równania osi ugiętej lub metody trzech momentów. Wartości sprawdzone własnym MES i całkowaniem RK4.",
+   "uwaga": "Teoria I rzędu. N dodatnie to rozciąganie, e dodatnie w dół. Siła N(x) jest stała i równa N."
+  },
+  {
+   "id": "MX-01",
+   "nazwa": "Belka wolnopodparta, superpozycja: równomierne 12 kN/m + siła 45 kN w 2,2 m + moment 18 kNm w 4 m + trapez 0-10 kN/m na odcinku 3-6 m",
+   "grupa": "superpozycja",
+   "dane_wejsciowe": {
+    "belka": {
+     "L_mm": 6000.0,
+     "EI_kNm2": 100000.0,
+     "GIt_kNm2": 40000.0
+    },
+    "podpory": [
+     {
+      "x_mm": 0.0,
+      "typ": "przegub"
+     },
+     {
+      "x_mm": 6000.0,
+      "typ": "przegub"
+     }
+    ],
+    "obciazenia": [
+     {
+      "typ": "rozlozone",
+      "x1_mm": 0.0,
+      "x2_mm": 6000.0,
+      "q1_kN_m": 12,
+      "q2_kN_m": 12
+     },
+     {
+      "typ": "sila_skupiona",
+      "x_mm": 2200.0,
+      "P_kN": 45
+     },
+     {
+      "typ": "moment_skupiony",
+      "x_mm": 4000.0,
+      "M_kNm": 18
+     },
+     {
+      "typ": "rozlozone",
+      "x1_mm": 3000.0,
+      "x2_mm": 6000.0,
+      "q1_kN_m": 0,
+      "q2_kN_m": 10
+     }
+    ]
+   },
+   "symbole": {},
+   "oczekiwane": [
+    {
+     "wielkosc": "R1",
+     "wzor": "12*L/2+45*(L-2.2)/L-18/L+15*1/L",
+     "wartosc": 64.0,
+     "jednostka": "kN"
+    },
+    {
+     "wielkosc": "R2",
+     "wzor": "suma obciążeń - R1",
+     "wartosc": 68.0,
+     "jednostka": "kN"
+    },
+    {
+     "wielkosc": "M_max",
+     "wzor": "R1*2.2-12*2.2^2/2",
+     "wartosc": 111.76,
+     "jednostka": "kNm",
+     "wzor_x": "2.2",
+     "x_mm": 2200.0
+    }
+   ],
+   "reakcje_kN": [
+    64.0,
+    68.0
+   ],
+   "ekstrema_numeryczne": {
+    "M_max": {
+     "wartosc": 111.76,
+     "x_mm": 2200.0
+    },
+    "M_min": {
+     "wartosc": 0.0,
+     "x_mm": 0.0
+    },
+    "V_max": {
+     "wartosc": 64.0,
+     "x_mm": 0.0
+    },
+    "V_min": {
+     "wartosc": -68.0,
+     "x_mm": 6000.0
+    },
+    "w_max": {
+     "wartosc": 3.934563,
+     "x_mm": 2928.701
+    },
+    "w_min": {
+     "wartosc": 0.0,
+     "x_mm": 0.0
+    }
+   },
+   "wartosci_w_punktach": [
+    {
+     "x_mm": 0.0,
+     "M_lewa_kNm": 0.0,
+     "M_prawa_kNm": 0.0,
+     "V_lewa_kN": 0.0,
+     "V_prawa_kN": 64.0,
+     "w_mm": 0.0
+    },
+    {
+     "x_mm": 750.0,
+     "M_lewa_kNm": 44.625,
+     "M_prawa_kNm": 44.625,
+     "V_lewa_kN": 55.0,
+     "V_prawa_kN": 55.0,
+     "w_mm": 1.54872
+    },
+    {
+     "x_mm": 1500.0,
+     "M_lewa_kNm": 82.5,
+     "M_prawa_kNm": 82.5,
+     "V_lewa_kN": 46.0,
+     "V_prawa_kN": 46.0,
+     "w_mm": 2.849588
+    },
+    {
+     "x_mm": 2250.0,
+     "M_lewa_kNm": 111.375,
+     "M_prawa_kNm": 111.375,
+     "V_lewa_kN": -8.0,
+     "V_prawa_kN": -8.0,
+     "w_mm": 3.689566
+    },
+    {
+     "x_mm": 3000.0,
+     "M_lewa_kNm": 102.0,
+     "M_prawa_kNm": 102.0,
+     "V_lewa_kN": -17.0,
+     "V_prawa_kN": -17.0,
+     "w_mm": 3.93195
+    },
+    {
+     "x_mm": 3750.0,
+     "M_lewa_kNm": 85.64063,
+     "M_prawa_kNm": 85.64063,
+     "V_lewa_kN": -26.9375,
+     "V_prawa_kN": -26.9375,
+     "w_mm": 3.603814
+    },
+    {
+     "x_mm": 4500.0,
+     "M_lewa_kNm": 79.125,
+     "M_prawa_kNm": 79.125,
+     "V_lewa_kN": -38.75,
+     "V_prawa_kN": -38.75,
+     "w_mm": 2.775272
+    },
+    {
+     "x_mm": 5250.0,
+     "M_lewa_kNm": 45.04688,
+     "M_prawa_kNm": 45.04688,
+     "V_lewa_kN": -52.4375,
+     "V_prawa_kN": -52.4375,
+     "w_mm": 1.511759
+    },
+    {
+     "x_mm": 6000.0,
+     "M_lewa_kNm": 0.0,
+     "M_prawa_kNm": 0.0,
+     "V_lewa_kN": -68.0,
+     "V_prawa_kN": 0.0,
+     "w_mm": 0.0
+    }
+   ],
+   "zrodlo": "Wyprowadzenie własne z równania osi ugiętej lub metody trzech momentów. Wartości sprawdzone własnym MES i całkowaniem RK4.",
+   "uwaga": "Test mieszany. Pozostałe wartości z obliczeń numerycznych."
+  }
+ ],
+ "skrecanie": [
+  {
+   "id": "SK-01",
+   "nazwa": "Belka z zablokowanym skrętem na obu końcach, moment skręcający skupiony w odległości a",
+   "grupa": "skręcanie",
+   "dane_wejsciowe": {
+    "belka": {
+     "L_mm": 6000.0,
+     "EI_kNm2": 100000.0,
+     "GIt_kNm2": 40000.0
+    },
+    "podpory": [
+     {
+      "x_mm": 0.0,
+      "typ": "utwierdzenie",
+      "skret_zablokowany": true
+     },
+     {
+      "x_mm": 6000.0,
+      "typ": "utwierdzenie",
+      "skret_zablokowany": true
+     }
+    ],
+    "obciazenia": [
+     {
+      "typ": "moment_skrecajacy",
+      "x_mm": 2000.0,
+      "T_kNm": 24.0
+     }
+    ]
+   },
+   "oczekiwane": [
+    {
+     "wielkosc": "RT1",
+     "wzor": "T0*b/L",
+     "wartosc": 16.0,
+     "jednostka": "kNm"
+    },
+    {
+     "wielkosc": "RT2",
+     "wzor": "T0*a/L",
+     "wartosc": 8.0,
+     "jednostka": "kNm"
+    },
+    {
+     "wielkosc": "T_max",
+     "wzor": "T0*b/L",
+     "wartosc": 16.0,
+     "jednostka": "kNm",
+     "wzor_x": "od 0 do a"
+    },
+    {
+     "wielkosc": "T_min",
+     "wzor": "-T0*a/L",
+     "wartosc": -8.0,
+     "jednostka": "kNm",
+     "wzor_x": "od a do L"
+    },
+    {
+     "wielkosc": "fi_max",
+     "wzor": "T0*a*b/(L*GIt)",
+     "wartosc": 0.8,
+     "jednostka": "mrad",
+     "wzor_x": "a",
+     "x_mm": 2000.0
+    }
+   ],
+   "zrodlo": "wyprowadzenie własne (równanie różniczkowe osi ugiętej lub metoda trzech momentów); wartości sprawdzone własnym MES i całkowaniem RK4",
+   "uwaga": "Rozkład jak siła poprzeczna w belce wolnopodpartej z siłą skupioną."
+  },
+  {
+   "id": "SK-02",
+   "nazwa": "Belka z zablokowanym skrętem na obu końcach, moment skręcający rozłożony równomiernie t",
+   "grupa": "skręcanie",
+   "dane_wejsciowe": {
+    "belka": {
+     "L_mm": 6000.0,
+     "EI_kNm2": 100000.0,
+     "GIt_kNm2": 40000.0
+    },
+    "podpory": [
+     {
+      "x_mm": 0.0,
+      "typ": "utwierdzenie",
+      "skret_zablokowany": true
+     },
+     {
+      "x_mm": 6000.0,
+      "typ": "utwierdzenie",
+      "skret_zablokowany": true
+     }
+    ],
+    "obciazenia": [
+     {
+      "typ": "moment_skrecajacy_rozlozony",
+      "x1_mm": 0.0,
+      "x2_mm": 6000.0,
+      "t1_kNm_m": 8.0,
+      "t2_kNm_m": 8.0
+     }
+    ]
+   },
+   "oczekiwane": [
+    {
+     "wielkosc": "RT1",
+     "wzor": "t*L/2",
+     "wartosc": 24.0,
+     "jednostka": "kNm"
+    },
+    {
+     "wielkosc": "RT2",
+     "wzor": "t*L/2",
+     "wartosc": 24.0,
+     "jednostka": "kNm"
+    },
+    {
+     "wielkosc": "T_max",
+     "wzor": "t*L/2",
+     "wartosc": 24.0,
+     "jednostka": "kNm",
+     "wzor_x": "0",
+     "x_mm": 0.0
+    },
+    {
+     "wielkosc": "T_min",
+     "wzor": "-t*L/2",
+     "wartosc": -24.0,
+     "jednostka": "kNm",
+     "wzor_x": "L",
+     "x_mm": 6000.0
+    },
+    {
+     "wielkosc": "fi_max",
+     "wzor": "t*L^2/(8*GIt)",
+     "wartosc": 0.9,
+     "jednostka": "mrad",
+     "wzor_x": "L/2",
+     "x_mm": 3000.0
+    }
+   ],
+   "zrodlo": "wyprowadzenie własne (równanie różniczkowe osi ugiętej lub metoda trzech momentów); wartości sprawdzone własnym MES i całkowaniem RK4",
+   "uwaga": "Podstawowy schemat belki krawędziowej z jednostronnym wspornikiem płyty. T = 0 w środku rozpiętości."
+  },
+  {
+   "id": "SK-03",
+   "nazwa": "Belka z zablokowanym skrętem na obu końcach, dwa równe momenty skupione w odległości a od końców",
+   "grupa": "skręcanie",
+   "dane_wejsciowe": {
+    "belka": {
+     "L_mm": 6000.0,
+     "EI_kNm2": 100000.0,
+     "GIt_kNm2": 40000.0
+    },
+    "podpory": [
+     {
+      "x_mm": 0.0,
+      "typ": "utwierdzenie",
+      "skret_zablokowany": true
+     },
+     {
+      "x_mm": 6000.0,
+      "typ": "utwierdzenie",
+      "skret_zablokowany": true
+     }
+    ],
+    "obciazenia": [
+     {
+      "typ": "moment_skrecajacy",
+      "x_mm": 2000.0,
+      "T_kNm": 24.0
+     },
+     {
+      "typ": "moment_skrecajacy",
+      "x_mm": 4000.0,
+      "T_kNm": 24.0
+     }
+    ]
+   },
+   "oczekiwane": [
+    {
+     "wielkosc": "RT1",
+     "wzor": "T0",
+     "wartosc": 24.0,
+     "jednostka": "kNm"
+    },
+    {
+     "wielkosc": "RT2",
+     "wzor": "T0",
+     "wartosc": 24.0,
+     "jednostka": "kNm"
+    },
+    {
+     "wielkosc": "T_max",
+     "wzor": "T0",
+     "wartosc": 24.0,
+     "jednostka": "kNm",
+     "wzor_x": "od 0 do a"
+    },
+    {
+     "wielkosc": "fi_max",
+     "wzor": "T0*a/GIt",
+     "wartosc": 1.2,
+     "jednostka": "mrad",
+     "wzor_x": "od a do L-a"
+    }
+   ],
+   "zrodlo": "wyprowadzenie własne (równanie różniczkowe osi ugiętej lub metoda trzech momentów); wartości sprawdzone własnym MES i całkowaniem RK4"
+  },
+  {
+   "id": "SK-04",
+   "nazwa": "Wspornik utwierdzony skrętnie z lewej, moment skręcający rozłożony równomiernie t",
+   "grupa": "skręcanie",
+   "dane_wejsciowe": {
+    "belka": {
+     "L_mm": 2500.0,
+     "EI_kNm2": 100000.0,
+     "GIt_kNm2": 40000.0
+    },
+    "podpory": [
+     {
+      "x_mm": 0.0,
+      "typ": "utwierdzenie",
+      "skret_zablokowany": true
+     }
+    ],
+    "obciazenia": [
+     {
+      "typ": "moment_skrecajacy_rozlozony",
+      "x1_mm": 0.0,
+      "x2_mm": 2500.0,
+      "t1_kNm_m": 8.0,
+      "t2_kNm_m": 8.0
+     }
+    ]
+   },
+   "oczekiwane": [
+    {
+     "wielkosc": "RT1",
+     "wzor": "t*L",
+     "wartosc": 20.0,
+     "jednostka": "kNm"
+    },
+    {
+     "wielkosc": "T_max",
+     "wzor": "t*L",
+     "wartosc": 20.0,
+     "jednostka": "kNm",
+     "wzor_x": "0",
+     "x_mm": 0.0
+    },
+    {
+     "wielkosc": "fi_max",
+     "wzor": "t*L^2/(2*GIt)",
+     "wartosc": 0.625,
+     "jednostka": "mrad",
+     "wzor_x": "L",
+     "x_mm": 2500.0
+    }
+   ],
+   "zrodlo": "wyprowadzenie własne (równanie różniczkowe osi ugiętej lub metoda trzech momentów); wartości sprawdzone własnym MES i całkowaniem RK4"
+  },
+  {
+   "id": "SK-05",
+   "nazwa": "Wspornik utwierdzony skrętnie z lewej, moment skręcający skupiony na końcu",
+   "grupa": "skręcanie",
+   "dane_wejsciowe": {
+    "belka": {
+     "L_mm": 2500.0,
+     "EI_kNm2": 100000.0,
+     "GIt_kNm2": 40000.0
+    },
+    "podpory": [
+     {
+      "x_mm": 0.0,
+      "typ": "utwierdzenie",
+      "skret_zablokowany": true
+     }
+    ],
+    "obciazenia": [
+     {
+      "typ": "moment_skrecajacy",
+      "x_mm": 2500.0,
+      "T_kNm": 24.0
+     }
+    ]
+   },
+   "oczekiwane": [
+    {
+     "wielkosc": "RT1",
+     "wzor": "T0",
+     "wartosc": 24.0,
+     "jednostka": "kNm"
+    },
+    {
+     "wielkosc": "T_max",
+     "wzor": "T0",
+     "wartosc": 24.0,
+     "jednostka": "kNm",
+     "wzor_x": "od 0 do L"
+    },
+    {
+     "wielkosc": "fi_max",
+     "wzor": "T0*L/GIt",
+     "wartosc": 1.5,
+     "jednostka": "mrad",
+     "wzor_x": "L",
+     "x_mm": 2500.0
+    }
+   ],
+   "zrodlo": "wyprowadzenie własne (równanie różniczkowe osi ugiętej lub metoda trzech momentów); wartości sprawdzone własnym MES i całkowaniem RK4"
+  },
+  {
+   "id": "SK-06",
+   "nazwa": "Belka z zablokowanym skrętem na obu końcach, moment skręcający rozłożony na odcinku od x1 do x2",
+   "grupa": "skręcanie",
+   "dane_wejsciowe": {
+    "belka": {
+     "L_mm": 6000.0,
+     "EI_kNm2": 100000.0,
+     "GIt_kNm2": 40000.0
+    },
+    "podpory": [
+     {
+      "x_mm": 0.0,
+      "typ": "utwierdzenie",
+      "skret_zablokowany": true
+     },
+     {
+      "x_mm": 6000.0,
+      "typ": "utwierdzenie",
+      "skret_zablokowany": true
+     }
+    ],
+    "obciazenia": [
+     {
+      "typ": "moment_skrecajacy_rozlozony",
+      "x1_mm": 1000.0,
+      "x2_mm": 4000.0,
+      "t1_kNm_m": 8.0,
+      "t2_kNm_m": 8.0
+     }
+    ]
+   },
+   "oczekiwane": [
+    {
+     "wielkosc": "RT1",
+     "wzor": "t*c*(L-(x1+x2)/2)/L, c=x2-x1",
+     "wartosc": 14.0,
+     "jednostka": "kNm"
+    },
+    {
+     "wielkosc": "RT2",
+     "wzor": "t*c*(x1+x2)/(2*L)",
+     "wartosc": 10.0,
+     "jednostka": "kNm"
+    },
+    {
+     "wielkosc": "T_max",
+     "wzor": "RT1",
+     "wartosc": 14.0,
+     "jednostka": "kNm",
+     "wzor_x": "od 0 do x1"
+    },
+    {
+     "wielkosc": "T_min",
+     "wzor": "-RT2",
+     "wartosc": -10.0,
+     "jednostka": "kNm",
+     "wzor_x": "od x2 do L"
+    }
+   ],
+   "zrodlo": "wyprowadzenie własne (równanie różniczkowe osi ugiętej lub metoda trzech momentów); wartości sprawdzone własnym MES i całkowaniem RK4",
+   "uwaga": "Balkon krótszy niż belka."
+  },
+  {
+   "id": "SK-07",
+   "nazwa": "Belka z zablokowanym skrętem na obu końcach, moment skręcający trójkątny od 0 do t",
+   "grupa": "skręcanie",
+   "dane_wejsciowe": {
+    "belka": {
+     "L_mm": 6000.0,
+     "EI_kNm2": 100000.0,
+     "GIt_kNm2": 40000.0
+    },
+    "podpory": [
+     {
+      "x_mm": 0.0,
+      "typ": "utwierdzenie",
+      "skret_zablokowany": true
+     },
+     {
+      "x_mm": 6000.0,
+      "typ": "utwierdzenie",
+      "skret_zablokowany": true
+     }
+    ],
+    "obciazenia": [
+     {
+      "typ": "moment_skrecajacy_rozlozony",
+      "x1_mm": 0.0,
+      "x2_mm": 6000.0,
+      "t1_kNm_m": 0,
+      "t2_kNm_m": 8.0
+     }
+    ]
+   },
+   "oczekiwane": [
+    {
+     "wielkosc": "RT1",
+     "wzor": "t*L/6",
+     "wartosc": 8.0,
+     "jednostka": "kNm"
+    },
+    {
+     "wielkosc": "RT2",
+     "wzor": "t*L/3",
+     "wartosc": 16.0,
+     "jednostka": "kNm"
+    },
+    {
+     "wielkosc": "T_max",
+     "wzor": "t*L/6",
+     "wartosc": 8.0,
+     "jednostka": "kNm",
+     "wzor_x": "0",
+     "x_mm": 0.0
+    },
+    {
+     "wielkosc": "T_min",
+     "wzor": "-t*L/3",
+     "wartosc": -16.0,
+     "jednostka": "kNm",
+     "wzor_x": "L",
+     "x_mm": 6000.0
+    },
+    {
+     "wielkosc": "fi_max",
+     "wzor": "t*L^2/(9*sqrt(3)*GIt)",
+     "wartosc": 0.4618802,
+     "jednostka": "mrad",
+     "wzor_x": "L/sqrt(3)",
+     "x_mm": 3464.102
+    }
+   ],
+   "zrodlo": "wyprowadzenie własne (równanie różniczkowe osi ugiętej lub metoda trzech momentów); wartości sprawdzone własnym MES i całkowaniem RK4"
+  }
+ ],
+ "obwiednie": [
+  {
+   "id": "OB-01",
+   "nazwa": "Obwiednia belki 2-przęsłowej o równych przęsłach",
+   "dane": {
+    "liczba_przesel": 2,
+    "L_przesla_mm": 6000.0,
+    "g_k_kN_m": 20.0,
+    "q_k_kN_m": 15.0,
+    "gamma_G_sup": 1.35,
+    "gamma_G_inf": 1.0,
+    "gamma_Q": 1.5,
+    "wzor": "6.10"
+   },
+   "momenty_przeslowe": [
+    {
+     "przeslo": 1,
+     "M_max_kNm": 145.0003,
+     "x_mm": 2421.0,
+     "M_max_uklady_EC2_kNm": 145.0003,
+     "M_max_pelne_obciazenie_kNm": 125.2969
+    },
+    {
+     "przeslo": 2,
+     "M_max_kNm": 145.0003,
+     "x_mm": 9579.0,
+     "M_max_uklady_EC2_kNm": 145.0003,
+     "M_max_pelne_obciazenie_kNm": 125.2969
+    }
+   ],
+   "momenty_podporowe": [
+    {
+     "podpora": 2,
+     "M_min_kNm": -222.75,
+     "M_min_uklady_EC2_kNm": -222.75,
+     "M_min_pelne_obciazenie_kNm": -222.75,
+     "V_min_lewa_kN": -185.625,
+     "V_max_prawa_kN": 185.625
+    }
+   ],
+   "uwaga": "M_max i M_min z pełnego przeglądu 2^n układów, równego sumowaniu dodatnich i ujemnych wkładów przęseł. 'uklady_EC2' to układy uproszczone z EC2 5.1.3 (a) i (b), z gamma_G,sup na całej belce.",
+   "zrodlo": "EN 1992-1-1 p. 5.1.3 oraz 2.4.3(2); obliczenia własne RK4"
+  },
+  {
+   "id": "OB-02",
+   "nazwa": "Obwiednia belki 3-przęsłowej o równych przęsłach",
+   "dane": {
+    "liczba_przesel": 3,
+    "L_przesla_mm": 7500.0,
+    "g_k_kN_m": 32.0,
+    "q_k_kN_m": 12.5,
+    "gamma_G_sup": 1.35,
+    "gamma_G_inf": 1.0,
+    "gamma_Q": 1.5,
+    "wzor": "6.10"
+   },
+   "momenty_przeslowe": [
+    {
+     "przeslo": 1,
+     "M_max_kNm": 300.2677,
+     "x_mm": 3114.0,
+     "M_max_uklady_EC2_kNm": 300.2677,
+     "M_max_pelne_obciazenie_kNm": 278.775
+    },
+    {
+     "przeslo": 2,
+     "M_max_kNm": 139.8516,
+     "x_mm": 11250.0,
+     "M_max_uklady_EC2_kNm": 139.8516,
+     "M_max_pelne_obciazenie_kNm": 87.11719
+    },
+    {
+     "przeslo": 3,
+     "M_max_kNm": 300.2677,
+     "x_mm": 19386.0,
+     "M_max_uklady_EC2_kNm": 300.2677,
+     "M_max_pelne_obciazenie_kNm": 278.775
+    }
+   ],
+   "momenty_podporowe": [
+    {
+     "podpora": 2,
+     "M_min_kNm": -366.0469,
+     "M_min_uklady_EC2_kNm": -366.0469,
+     "M_min_pelne_obciazenie_kNm": -348.4687,
+     "V_min_lewa_kN": -281.1187,
+     "V_max_prawa_kN": 244.0312
+    },
+    {
+     "podpora": 3,
+     "M_min_kNm": -366.0469,
+     "M_min_uklady_EC2_kNm": -366.0469,
+     "M_min_pelne_obciazenie_kNm": -348.4688,
+     "V_min_lewa_kN": -244.0313,
+     "V_max_prawa_kN": 281.1187
+    }
+   ],
+   "uwaga": "M_max i M_min z pełnego przeglądu 2^n układów, równego sumowaniu dodatnich i ujemnych wkładów przęseł. 'uklady_EC2' to układy uproszczone z EC2 5.1.3 (a) i (b), z gamma_G,sup na całej belce.",
+   "zrodlo": "EN 1992-1-1 p. 5.1.3 oraz 2.4.3(2); obliczenia własne RK4"
+  },
+  {
+   "id": "OB-03",
+   "nazwa": "Obwiednia belki 4-przęsłowej o równych przęsłach",
+   "dane": {
+    "liczba_przesel": 4,
+    "L_przesla_mm": 6000.0,
+    "g_k_kN_m": 20.0,
+    "q_k_kN_m": 15.0,
+    "gamma_G_sup": 1.35,
+    "gamma_G_inf": 1.0,
+    "gamma_Q": 1.5,
+    "wzor": "6.10"
+   },
+   "momenty_przeslowe": [
+    {
+     "przeslo": 1,
+     "M_max_kNm": 155.0895,
+     "x_mm": 2504.0,
+     "M_max_uklady_EC2_kNm": 155.0895,
+     "M_max_pelne_obciazenie_kNm": 137.514
+    },
+    {
+     "przeslo": 2,
+     "M_max_kNm": 100.4822,
+     "x_mm": 9165.0,
+     "M_max_uklady_EC2_kNm": 100.4822,
+     "M_max_pelne_obciazenie_kNm": 64.77934
+    },
+    {
+     "przeslo": 3,
+     "M_max_kNm": 100.4822,
+     "x_mm": 14835.0,
+     "M_max_uklady_EC2_kNm": 100.4822,
+     "M_max_pelne_obciazenie_kNm": 64.77934
+    },
+    {
+     "przeslo": 4,
+     "M_max_kNm": 155.0895,
+     "x_mm": 21496.0,
+     "M_max_uklady_EC2_kNm": 155.0895,
+     "M_max_pelne_obciazenie_kNm": 137.514
+    }
+   ],
+   "momenty_podporowe": [
+    {
+     "podpora": 2,
+     "M_min_kNm": -201.7768,
+     "M_min_uklady_EC2_kNm": -198.1607,
+     "M_min_pelne_obciazenie_kNm": -190.9286,
+     "V_min_lewa_kN": -182.1295,
+     "V_max_prawa_kN": 168.1473
+    },
+    {
+     "podpora": 3,
+     "M_min_kNm": -156.2143,
+     "M_min_uklady_EC2_kNm": -156.2143,
+     "M_min_pelne_obciazenie_kNm": -127.2857,
+     "V_min_lewa_kN": -152.3571,
+     "V_max_prawa_kN": 152.3571
+    },
+    {
+     "podpora": 4,
+     "M_min_kNm": -201.7768,
+     "M_min_uklady_EC2_kNm": -198.1607,
+     "M_min_pelne_obciazenie_kNm": -190.9286,
+     "V_min_lewa_kN": -168.1473,
+     "V_max_prawa_kN": 182.1295
+    }
+   ],
+   "uwaga": "M_max i M_min z pełnego przeglądu 2^n układów, równego sumowaniu dodatnich i ujemnych wkładów przęseł. 'uklady_EC2' to układy uproszczone z EC2 5.1.3 (a) i (b), z gamma_G,sup na całej belce.",
+   "zrodlo": "EN 1992-1-1 p. 5.1.3 oraz 2.4.3(2); obliczenia własne RK4"
+  }
+ ],
+ "obciazenia_ruchome": [
+  {
+   "id": "RU-01",
+   "nazwa": "Jedna siła P ruchoma",
+   "dane": {
+    "L_mm": 6000.0,
+    "P_kN": 60.0,
+    "c_mm": 0.0
+   },
+   "oczekiwane": [
+    {
+     "wielkosc": "M_max_max",
+     "wzor": "P*L/4",
+     "wartosc": 90.0,
+     "jednostka": "kNm",
+     "x_mm": 3000.0
+    },
+    {
+     "wielkosc": "V_max_max",
+     "wzor": "P",
+     "wartosc": 60.0,
+     "jednostka": "kN",
+     "x_mm": 0.0
+    }
+   ],
+   "zrodlo": "Wyprowadzenie własne z linii wpływu, sprawdzone przesuwem sił co L/6000"
+  },
+  {
+   "id": "RU-02",
+   "nazwa": "Dwie równe siły P w stałym rozstawie c (wózek suwnicy, oś pojazdu)",
+   "dane": {
+    "L_mm": 6000.0,
+    "P_kN": 74.3,
+    "c_mm": 3000.0
+   },
+   "oczekiwane": [
+    {
+     "wielkosc": "M_max_max",
+     "wzor": "P*(2*L-c)^2/(8*L), pod kołem w x=L/2-c/4",
+     "wartosc": 125.3813,
+     "jednostka": "kNm",
+     "x_mm": 2250.0
+    },
+    {
+     "wielkosc": "V_max_max",
+     "wzor": "P*(2-c/L)",
+     "wartosc": 111.45,
+     "jednostka": "kN",
+     "x_mm": 0.0
+    }
+   ],
+   "zrodlo": "Wyprowadzenie własne z linii wpływu, sprawdzone przesuwem sił co L/6000"
+  },
+  {
+   "id": "RU-03",
+   "nazwa": "Dwie równe siły P w stałym rozstawie c, duży rozstaw (c > 0,586 L)",
+   "dane": {
+    "L_mm": 6000.0,
+    "P_kN": 60.0,
+    "c_mm": 4000.0
+   },
+   "oczekiwane": [
+    {
+     "wielkosc": "M_max_max",
+     "wzor": "P*L/4 (na belce działa skutecznie jedna siła)",
+     "wartosc": 90.0,
+     "jednostka": "kNm",
+     "x_mm": 3000.0
+    },
+    {
+     "wielkosc": "V_max_max",
+     "wzor": "P*(2-c/L)",
+     "wartosc": 80.0,
+     "jednostka": "kN",
+     "x_mm": 0.0
+    }
+   ],
+   "zrodlo": "Wyprowadzenie własne z linii wpływu, sprawdzone przesuwem sił co L/6000"
+  }
+ ],
+ "kombinacje": [
+  {
+   "id": "KO-01",
+   "nazwa": "Strop: G=5, Q=3 (psi0=0,7), T=1 (psi0=0,5)",
+   "dane": {
+    "G_k": 5.0,
+    "Q": [
+     {
+      "nazwa": "uzytkowe",
+      "Q_k": 3.0,
+      "psi0": 0.7,
+      "psi1": 0.5,
+      "psi2": 0.3
+     },
+     {
+      "nazwa": "technologiczne",
+      "Q_k": 1.0,
+      "psi0": 0.5,
+      "psi1": 0.5,
+      "psi2": 0.3
+     }
+    ],
+    "gamma_G_sup": 1.35,
+    "gamma_Q": 1.5,
+    "ksi": 0.85
+   },
+   "oczekiwane": {
+    "w_6_10": 12.0,
+    "wiodace_6_10": "uzytkowe",
+    "w_6_10a": 10.65,
+    "w_6_10b": 10.9875,
+    "wiodace_6_10b": "uzytkowe",
+    "miarodajne_6_10a_6_10b": 10.9875,
+    "miarodajny_wzor": "6.10b",
+    "charakterystyczna_6_14b": 8.5,
+    "czesta_6_15b": 6.8,
+    "quasi_stala_6_16b": 6.2
+   },
+   "zrodlo": "Przykład z wykładu 11, Politechnika Wrocławska (Ł. Sadowski), slajdy 22-26 [sprawdzone]: 12,00; 10,65; 10,99. Kombinacje SGU dopisane przeze mnie, psi1 i psi2 drugiego obciążenia założone."
+  },
+  {
+   "id": "KO-02",
+   "nazwa": "Podciąg mieszkalny: ciężar dominuje",
+   "dane": {
+    "G_k": 33.075,
+    "Q": [
+     {
+      "nazwa": "uzytkowe A",
+      "Q_k": 14.0,
+      "psi0": 0.7,
+      "psi1": 0.5,
+      "psi2": 0.3
+     }
+    ],
+    "gamma_G_sup": 1.35,
+    "gamma_Q": 1.5,
+    "ksi": 0.85
+   },
+   "oczekiwane": {
+    "w_6_10": 65.65125,
+    "wiodace_6_10": "uzytkowe A",
+    "w_6_10a": 59.35125,
+    "w_6_10b": 58.95356,
+    "wiodace_6_10b": "uzytkowe A",
+    "miarodajne_6_10a_6_10b": 59.35125,
+    "miarodajny_wzor": "6.10a",
+    "charakterystyczna_6_14b": 47.075,
+    "czesta_6_15b": 40.075,
+    "quasi_stala_6_16b": 37.275
+   },
+   "zrodlo": "EN 1990 wzory 6.10, 6.10a, 6.10b, 6.14b, 6.15b, 6.16b; obliczenia własne"
+  },
+  {
+   "id": "KO-03",
+   "nazwa": "Magazyn kategorii E: psi0=1,0",
+   "dane": {
+    "G_k": 20.0,
+    "Q": [
+     {
+      "nazwa": "skladowanie E",
+      "Q_k": 37.5,
+      "psi0": 1.0,
+      "psi1": 0.9,
+      "psi2": 0.8
+     }
+    ],
+    "gamma_G_sup": 1.35,
+    "gamma_Q": 1.5,
+    "ksi": 0.85
+   },
+   "oczekiwane": {
+    "w_6_10": 83.25,
+    "wiodace_6_10": "skladowanie E",
+    "w_6_10a": 83.25,
+    "w_6_10b": 79.2,
+    "wiodace_6_10b": "skladowanie E",
+    "miarodajne_6_10a_6_10b": 83.25,
+    "miarodajny_wzor": "6.10a",
+    "charakterystyczna_6_14b": 57.5,
+    "czesta_6_15b": 53.75,
+    "quasi_stala_6_16b": 50.0
+   },
+   "zrodlo": "EN 1990 wzory 6.10, 6.10a, 6.10b, 6.14b, 6.15b, 6.16b; obliczenia własne",
+   "uwaga": "Dla psi0=1,0 wzór 6.10a jest zawsze miarodajny i równy 6.10, więc para 6.10a/b nic nie daje."
+  },
+  {
+   "id": "KO-04",
+   "nazwa": "Dach: G, śnieg i wiatr",
+   "dane": {
+    "G_k": 8.0,
+    "Q": [
+     {
+      "nazwa": "snieg H<=1000",
+      "Q_k": 6.0,
+      "psi0": 0.5,
+      "psi1": 0.2,
+      "psi2": 0
+     },
+     {
+      "nazwa": "wiatr",
+      "Q_k": 2.0,
+      "psi0": 0.6,
+      "psi1": 0.2,
+      "psi2": 0
+     }
+    ],
+    "gamma_G_sup": 1.35,
+    "gamma_Q": 1.5,
+    "ksi": 0.85
+   },
+   "oczekiwane": {
+    "w_6_10": 21.6,
+    "wiodace_6_10": "snieg H<=1000",
+    "w_6_10a": 17.1,
+    "w_6_10b": 19.98,
+    "wiodace_6_10b": "snieg H<=1000",
+    "miarodajne_6_10a_6_10b": 19.98,
+    "miarodajny_wzor": "6.10b",
+    "charakterystyczna_6_14b": 15.2,
+    "czesta_6_15b": 9.2,
+    "quasi_stala_6_16b": 8.0
+   },
+   "zrodlo": "EN 1990 wzory 6.10, 6.10a, 6.10b, 6.14b, 6.15b, 6.16b; obliczenia własne"
+  },
+  {
+   "id": "KO-05",
+   "nazwa": "Obciążenie stałe bez zmiennych",
+   "dane": {
+    "G_k": 10.0,
+    "Q": [
+     {
+      "nazwa": "brak",
+      "Q_k": 0.0,
+      "psi0": 0.7,
+      "psi1": 0.5,
+      "psi2": 0.3
+     }
+    ],
+    "gamma_G_sup": 1.35,
+    "gamma_Q": 1.5,
+    "ksi": 0.85
+   },
+   "oczekiwane": {
+    "w_6_10": 13.5,
+    "wiodace_6_10": "brak",
+    "w_6_10a": 13.5,
+    "w_6_10b": 11.475,
+    "wiodace_6_10b": "brak",
+    "miarodajne_6_10a_6_10b": 13.5,
+    "miarodajny_wzor": "6.10a",
+    "charakterystyczna_6_14b": 10.0,
+    "czesta_6_15b": 10.0,
+    "quasi_stala_6_16b": 10.0
+   },
+   "zrodlo": "EN 1990 wzory 6.10, 6.10a, 6.10b, 6.14b, 6.15b, 6.16b; obliczenia własne",
+   "uwaga": "Graniczny przypadek: decyduje 6.10a = 1,35 G."
+  }
+ ]
+}

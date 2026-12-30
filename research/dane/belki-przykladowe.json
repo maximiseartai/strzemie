@@ -1,0 +1,1830 @@
+{
+ "opis": "8 gotowych przykładów belek do aplikacji.",
+ "jednostki": {
+  "dlugosc": "mm",
+  "sila": "kN",
+  "obciazenie_rozlozone": "kN/m",
+  "moment": "kNm",
+  "moment_skrecajacy_rozlozony": "kNm/m",
+  "naprezenie": "MPa"
+ },
+ "konwencja": "Znaki i typy obciążeń jak w schematy-wzory.json. psi = [psi0, psi1, psi2]. Współrzędne x od osi lewej podpory. ruchome: dwie siły P w stałym rozstawie przesuwane po belce. alternatywny: liczyć osobno, nie razem z Q1.",
+ "przyklady": [
+  {
+   "id": "B1",
+   "nazwa": "Podciąg stropu mieszkalnego",
+   "opis": "Belka wolnopodparta w budynku mieszkalnym, podpiera płytę jednokierunkową z pasma 5,0 m.",
+   "pokazuje": "Podstawowe zginanie i ścinanie, różnica między 6.10 a parą 6.10a/6.10b (decyduje 6.10a).",
+   "dlugosc_mm": 6000,
+   "przekroj": {
+    "typ": "prostokątny",
+    "b_mm": 300,
+    "h_mm": 550
+   },
+   "podpory": [
+    {
+     "x_mm": 0,
+     "typ": "przegub",
+     "szerokosc_mm": 300,
+     "skret_zablokowany": true
+    },
+    {
+     "x_mm": 6000,
+     "typ": "przegub",
+     "szerokosc_mm": 300,
+     "skret_zablokowany": true
+    }
+   ],
+   "beton": {
+    "klasa": "C25/30",
+    "fck_MPa": 25,
+    "fcm_MPa": 33,
+    "fctm_MPa": 2.56,
+    "Ecm_GPa": 31
+   },
+   "stal_glowna": {
+    "gatunek": "B500SP",
+    "fyk_MPa": 500,
+    "Es_GPa": 200,
+    "klasa_ciagliwosci": "C"
+   },
+   "stal_strzemion": {
+    "gatunek": "B500SP",
+    "fyk_MPa": 500,
+    "Es_GPa": 200,
+    "klasa_ciagliwosci": "C"
+   },
+   "klasa_ekspozycji": "XC1",
+   "otulina_mm": 30,
+   "zbrojenie": {
+    "dolne": [
+     {
+      "n": 5,
+      "fi_mm": 20,
+      "x1_mm": 0,
+      "x2_mm": 6000,
+      "warstwa": 1
+     }
+    ],
+    "gorne": [
+     {
+      "n": 2,
+      "fi_mm": 12,
+      "x1_mm": 0,
+      "x2_mm": 6000,
+      "warstwa": 1
+     }
+    ],
+    "strzemiona": [
+     {
+      "fi_mm": 8,
+      "ramiona": 2,
+      "rozstaw_mm": 150,
+      "x1_mm": 0,
+      "x2_mm": 1500,
+      "zamkniete": true
+     },
+     {
+      "fi_mm": 8,
+      "ramiona": 2,
+      "rozstaw_mm": 300,
+      "x1_mm": 1500,
+      "x2_mm": 4500,
+      "zamkniete": true
+     },
+     {
+      "fi_mm": 8,
+      "ramiona": 2,
+      "rozstaw_mm": 150,
+      "x1_mm": 4500,
+      "x2_mm": 6000,
+      "zamkniete": true
+     }
+    ]
+   },
+   "kontrola_ugiecia_L_mm": 6000,
+   "zestawienie": [
+    {
+     "opis": "płyta 180 mm",
+     "g_kN_m2": 4.5
+    },
+    {
+     "opis": "podłoga z tynkiem",
+     "g_kN_m2": 1.558
+    },
+    {
+     "opis": "pasmo",
+     "szerokosc_m": 5.0
+    },
+    {
+     "opis": "żebro poniżej płyty 0,30x0,37x25",
+     "g_kN_m": 2.775
+    },
+    {
+     "opis": "użytkowe A 2,0 + ścianki przestawne 0,8",
+     "q_kN_m2": 2.8
+    }
+   ],
+   "przypadki_obciazen": [
+    {
+     "id": "G0",
+     "nazwa": "ciężar własny belki poniżej płyty",
+     "charakter": "stałe",
+     "obciazenia": [
+      {
+       "typ": "rozlozone",
+       "x1_mm": 0,
+       "x2_mm": 6000,
+       "q1_kN_m": 2.775,
+       "q2_kN_m": 2.775
+      }
+     ]
+    },
+    {
+     "id": "G1",
+     "nazwa": "strop i warstwy",
+     "charakter": "stałe",
+     "obciazenia": [
+      {
+       "typ": "rozlozone",
+       "x1_mm": 0,
+       "x2_mm": 6000,
+       "q1_kN_m": 30.29,
+       "q2_kN_m": 30.29
+      }
+     ]
+    },
+    {
+     "id": "Q1",
+     "nazwa": "użytkowe kategoria A i ścianki przestawne",
+     "charakter": "zmienne",
+     "obciazenia": [
+      {
+       "typ": "rozlozone",
+       "x1_mm": 0,
+       "x2_mm": 6000,
+       "q1_kN_m": 14.0,
+       "q2_kN_m": 14.0
+      }
+     ],
+     "kategoria": "A",
+     "psi": [
+      0.7,
+      0.5,
+      0.3
+     ]
+    }
+   ],
+   "zrodlo": "Propozycja autora badania. Wartości obciążeń z research/dane/obciazenia.json, wymiary według zasad h=L/10-L/18 (Politechnika Gdańska). ",
+   "kontrola": {
+    "opis": "Kontrola uproszczona autora, tylko do doboru realistycznych danych. Nie jest wynikiem wzorcowym silnika.",
+    "przyjeto": "gammaC=1,4, gammaS=1,15, alfa_cc=1,0, 1<=cot(theta)<=2,0 (PN-EN 1992-1-1 NA); zbrojenie ściskane pominięte; strzemiona sprawdzone w odległości d od lica podpory przy obciążeniu rozłożonym; ugięcie szacowane dla fi=2,0 bez skurczu",
+    "sily_6_10": {
+     "M_max_kNm": {
+      "wartosc": 295.4,
+      "x_mm": 3000
+     },
+     "M_min_kNm": {
+      "wartosc": -0.0,
+      "x_mm": 6000
+     },
+     "V_max_kN": {
+      "wartosc": 196.9,
+      "x_mm": 0
+     }
+    },
+    "sily_6_10a_6_10b": {
+     "M_max_kNm": {
+      "wartosc": 267.0,
+      "x_mm": 3000
+     },
+     "M_min_kNm": {
+      "wartosc": -0.0,
+      "x_mm": 6000
+     },
+     "V_max_kN": {
+      "wartosc": 178.0,
+      "x_mm": 0
+     }
+    },
+    "wytezenie_zginanie": 0.89,
+    "x_wytezenia_mm": 3000,
+    "ksi": 0.317,
+    "ksi_lim": 0.617,
+    "wytezenie_scinanie_i_skrecanie": 0.53,
+    "cot_theta": 2.0,
+    "ugiecie_quasi_stale_szacunek_mm": 17.5,
+    "ugiecie_L_przez": 343
+   }
+  },
+  {
+   "id": "B2",
+   "nazwa": "Nadproże okienne",
+   "opis": "Nadproże nad otworem 1,50 m w ścianie 250 mm, mur nad otworem jako obciążenie trójkątne.",
+   "pokazuje": "Obciążenie trójkątne i mała belka, w której decyduje zbrojenie minimalne i konstrukcyjne.",
+   "dlugosc_mm": 1700,
+   "przekroj": {
+    "typ": "prostokątny",
+    "b_mm": 250,
+    "h_mm": 250
+   },
+   "podpory": [
+    {
+     "x_mm": 0,
+     "typ": "przegub",
+     "szerokosc_mm": 200,
+     "skret_zablokowany": true
+    },
+    {
+     "x_mm": 1700,
+     "typ": "przegub",
+     "szerokosc_mm": 200,
+     "skret_zablokowany": true
+    }
+   ],
+   "beton": {
+    "klasa": "C20/25",
+    "fck_MPa": 20,
+    "fcm_MPa": 28,
+    "fctm_MPa": 2.21,
+    "Ecm_GPa": 30
+   },
+   "stal_glowna": {
+    "gatunek": "B500SP",
+    "fyk_MPa": 500,
+    "Es_GPa": 200,
+    "klasa_ciagliwosci": "C"
+   },
+   "stal_strzemion": {
+    "gatunek": "B500SP",
+    "fyk_MPa": 500,
+    "Es_GPa": 200,
+    "klasa_ciagliwosci": "C"
+   },
+   "klasa_ekspozycji": "XC1",
+   "otulina_mm": 25,
+   "zbrojenie": {
+    "dolne": [
+     {
+      "n": 3,
+      "fi_mm": 12,
+      "x1_mm": 0,
+      "x2_mm": 1700,
+      "warstwa": 1
+     }
+    ],
+    "gorne": [
+     {
+      "n": 2,
+      "fi_mm": 10,
+      "x1_mm": 0,
+      "x2_mm": 1700,
+      "warstwa": 1
+     }
+    ],
+    "strzemiona": [
+     {
+      "fi_mm": 6,
+      "ramiona": 2,
+      "rozstaw_mm": 150,
+      "x1_mm": 0,
+      "x2_mm": 1700,
+      "zamkniete": true
+     }
+    ]
+   },
+   "kontrola_ugiecia_L_mm": 1700,
+   "zestawienie": [
+    {
+     "opis": "płyta 160 mm z podłogą, pasmo 2,25 m",
+     "g_kN_m": 12.505
+    },
+    {
+     "opis": "mur 250 mm z tynkiem 3,945 kN/m2, trójkąt o wysokości L*tan(60)/2=1,472 m",
+     "q_max_kN_m": 5.807
+    },
+    {
+     "opis": "użytkowe A 2,0 na 2,25 m",
+     "q_kN_m": 4.5
+    }
+   ],
+   "przypadki_obciazen": [
+    {
+     "id": "G0",
+     "nazwa": "ciężar własny",
+     "charakter": "stałe",
+     "obciazenia": [
+      {
+       "typ": "rozlozone",
+       "x1_mm": 0,
+       "x2_mm": 1700,
+       "q1_kN_m": 1.562,
+       "q2_kN_m": 1.562
+      }
+     ]
+    },
+    {
+     "id": "G1",
+     "nazwa": "strop",
+     "charakter": "stałe",
+     "obciazenia": [
+      {
+       "typ": "rozlozone",
+       "x1_mm": 0,
+       "x2_mm": 1700,
+       "q1_kN_m": 12.505,
+       "q2_kN_m": 12.505
+      }
+     ]
+    },
+    {
+     "id": "G2",
+     "nazwa": "mur nad otworem (trójkąt)",
+     "charakter": "stałe",
+     "obciazenia": [
+      {
+       "typ": "rozlozone",
+       "x1_mm": 0,
+       "x2_mm": 850.0,
+       "q1_kN_m": 0,
+       "q2_kN_m": 5.807
+      },
+      {
+       "typ": "rozlozone",
+       "x1_mm": 850.0,
+       "x2_mm": 1700,
+       "q1_kN_m": 5.807,
+       "q2_kN_m": 0
+      }
+     ]
+    },
+    {
+     "id": "Q1",
+     "nazwa": "użytkowe kategoria A",
+     "charakter": "zmienne",
+     "obciazenia": [
+      {
+       "typ": "rozlozone",
+       "x1_mm": 0,
+       "x2_mm": 1700,
+       "q1_kN_m": 4.5,
+       "q2_kN_m": 4.5
+      }
+     ],
+     "kategoria": "A",
+     "psi": [
+      0.7,
+      0.5,
+      0.3
+     ]
+    }
+   ],
+   "uwagi": [
+    "Trójkąt 60 stopni to praktyka projektowania nadproży [z pamięci]. Nad otworem nie może być innych otworów ani obciążeń skupionych."
+   ],
+   "zrodlo": "Propozycja autora badania. Wartości obciążeń z research/dane/obciazenia.json, wymiary według zasad h=L/10-L/18 (Politechnika Gdańska). ",
+   "kontrola": {
+    "opis": "Kontrola uproszczona autora, tylko do doboru realistycznych danych. Nie jest wynikiem wzorcowym silnika.",
+    "przyjeto": "gammaC=1,4, gammaS=1,15, alfa_cc=1,0, 1<=cot(theta)<=2,0 (PN-EN 1992-1-1 NA); zbrojenie ściskane pominięte; strzemiona sprawdzone w odległości d od lica podpory przy obciążeniu rozłożonym; ugięcie szacowane dla fi=2,0 bez skurczu",
+    "sily_6_10": {
+     "M_max_kNm": {
+      "wartosc": 11.2,
+      "x_mm": 850
+     },
+     "M_min_kNm": {
+      "wartosc": 0.0,
+      "x_mm": 0
+     },
+     "V_max_kN": {
+      "wartosc": 25.2,
+      "x_mm": 1700
+     }
+    },
+    "sily_6_10a_6_10b": {
+     "M_max_kNm": {
+      "wartosc": 10.5,
+      "x_mm": 850
+     },
+     "M_min_kNm": {
+      "wartosc": 0.0,
+      "x_mm": 0
+     },
+     "V_max_kN": {
+      "wartosc": 23.5,
+      "x_mm": 1700
+     }
+    },
+    "wytezenie_zginanie": 0.37,
+    "x_wytezenia_mm": 850,
+    "ksi": 0.242,
+    "ksi_lim": 0.617,
+    "wytezenie_scinanie_i_skrecanie": 0.25,
+    "cot_theta": 2.0,
+    "ugiecie_quasi_stale_szacunek_mm": 1.1,
+    "ugiecie_L_przez": 1600
+   }
+  },
+  {
+   "id": "B3",
+   "nazwa": "Belka balkonowa skręcana",
+   "opis": "Belka krawędziowa z jednostronnym wspornikiem płyty balkonu 1,5 m. Płyta nie jest zakotwiona w stropie, więc całe skręcanie przejmuje belka.",
+   "pokazuje": "Skręcanie równowagi (EC2 6.3.1(1)P): T największe przy podporach, zero w środku. Strzemiona zamknięte i pręty przy bokach.",
+   "dlugosc_mm": 4200,
+   "przekroj": {
+    "typ": "prostokątny",
+    "b_mm": 300,
+    "h_mm": 500
+   },
+   "podpory": [
+    {
+     "x_mm": 0,
+     "typ": "utwierdzenie",
+     "szerokosc_mm": 300,
+     "skret_zablokowany": true
+    },
+    {
+     "x_mm": 4200,
+     "typ": "utwierdzenie",
+     "szerokosc_mm": 300,
+     "skret_zablokowany": true
+    }
+   ],
+   "beton": {
+    "klasa": "C30/37",
+    "fck_MPa": 30,
+    "fcm_MPa": 38,
+    "fctm_MPa": 2.9,
+    "Ecm_GPa": 33
+   },
+   "stal_glowna": {
+    "gatunek": "B500SP",
+    "fyk_MPa": 500,
+    "Es_GPa": 200,
+    "klasa_ciagliwosci": "C"
+   },
+   "stal_strzemion": {
+    "gatunek": "B500SP",
+    "fyk_MPa": 500,
+    "Es_GPa": 200,
+    "klasa_ciagliwosci": "C"
+   },
+   "klasa_ekspozycji": "XC4",
+   "otulina_mm": 40,
+   "zbrojenie": {
+    "dolne": [
+     {
+      "n": 3,
+      "fi_mm": 16,
+      "x1_mm": 0,
+      "x2_mm": 4200,
+      "warstwa": 1
+     }
+    ],
+    "gorne": [
+     {
+      "n": 3,
+      "fi_mm": 16,
+      "x1_mm": 0,
+      "x2_mm": 4200,
+      "warstwa": 1
+     }
+    ],
+    "boczne": [
+     {
+      "n": 2,
+      "fi_mm": 12,
+      "x1_mm": 0,
+      "x2_mm": 4200,
+      "warstwa": 1
+     }
+    ],
+    "strzemiona": [
+     {
+      "fi_mm": 10,
+      "ramiona": 2,
+      "rozstaw_mm": 120,
+      "x1_mm": 0,
+      "x2_mm": 1200,
+      "zamkniete": true
+     },
+     {
+      "fi_mm": 10,
+      "ramiona": 2,
+      "rozstaw_mm": 150,
+      "x1_mm": 1200,
+      "x2_mm": 3000,
+      "zamkniete": true
+     },
+     {
+      "fi_mm": 10,
+      "ramiona": 2,
+      "rozstaw_mm": 120,
+      "x1_mm": 3000,
+      "x2_mm": 4200,
+      "zamkniete": true
+     }
+    ]
+   },
+   "kontrola_ugiecia_L_mm": 4200,
+   "zestawienie": [
+    {
+     "opis": "płyta balkonu 160 mm i warstwy",
+     "g_kN_m2": 5.335
+    },
+    {
+     "opis": "balustrada na końcu wspornika (założenie)",
+     "g_kN_m": 0.6
+    },
+    {
+     "opis": "ściana na belce 2,70 m x 3,945 kN/m2",
+     "g_kN_m": 10.652
+    },
+    {
+     "opis": "użytkowe balkon A",
+     "q_kN_m2": 2.5
+    },
+    {
+     "opis": "ramię od osi belki do środka płyty",
+     "e_m": 0.9
+    }
+   ],
+   "przypadki_obciazen": [
+    {
+     "id": "G0",
+     "nazwa": "ciężar własny",
+     "charakter": "stałe",
+     "obciazenia": [
+      {
+       "typ": "rozlozone",
+       "x1_mm": 0,
+       "x2_mm": 4200,
+       "q1_kN_m": 3.75,
+       "q2_kN_m": 3.75
+      }
+     ]
+    },
+    {
+     "id": "G1",
+     "nazwa": "ściana na belce",
+     "charakter": "stałe",
+     "obciazenia": [
+      {
+       "typ": "rozlozone",
+       "x1_mm": 0,
+       "x2_mm": 4200,
+       "q1_kN_m": 10.652,
+       "q2_kN_m": 10.652
+      }
+     ]
+    },
+    {
+     "id": "G2",
+     "nazwa": "płyta balkonu, warstwy, balustrada",
+     "charakter": "stałe",
+     "obciazenia": [
+      {
+       "typ": "rozlozone",
+       "x1_mm": 0,
+       "x2_mm": 4200,
+       "q1_kN_m": 8.602,
+       "q2_kN_m": 8.602
+      },
+      {
+       "typ": "moment_skrecajacy_rozlozony",
+       "x1_mm": 0,
+       "x2_mm": 4200,
+       "t1_kNm_m": 8.192,
+       "t2_kNm_m": 8.192
+      }
+     ]
+    },
+    {
+     "id": "Q1",
+     "nazwa": "użytkowe balkonu",
+     "charakter": "zmienne",
+     "obciazenia": [
+      {
+       "typ": "rozlozone",
+       "x1_mm": 0,
+       "x2_mm": 4200,
+       "q1_kN_m": 3.75,
+       "q2_kN_m": 3.75
+      },
+      {
+       "typ": "moment_skrecajacy_rozlozony",
+       "x1_mm": 0,
+       "x2_mm": 4200,
+       "t1_kNm_m": 3.375,
+       "t2_kNm_m": 3.375
+      }
+     ],
+     "kategoria": "A",
+     "psi": [
+      0.7,
+      0.5,
+      0.3
+     ]
+    }
+   ],
+   "uwagi": [
+    "Gdy płyta balkonu przechodzi w strop, moment wspornika przejmuje strop, a skręcanie belki jest drugorzędne (EC2 6.3.1(2)).",
+    "Balkon może mieć obciążenie zmienne także tylko na części długości."
+   ],
+   "zrodlo": "Propozycja autora badania. Wartości obciążeń z research/dane/obciazenia.json, wymiary według zasad h=L/10-L/18 (Politechnika Gdańska). ",
+   "kontrola": {
+    "opis": "Kontrola uproszczona autora, tylko do doboru realistycznych danych. Nie jest wynikiem wzorcowym silnika.",
+    "przyjeto": "gammaC=1,4, gammaS=1,15, alfa_cc=1,0, 1<=cot(theta)<=2,0 (PN-EN 1992-1-1 NA); zbrojenie ściskane pominięte; strzemiona sprawdzone w odległości d od lica podpory przy obciążeniu rozłożonym; ugięcie szacowane dla fi=2,0 bez skurczu",
+    "sily_6_10": {
+     "M_max_kNm": {
+      "wartosc": 27.0,
+      "x_mm": 2100
+     },
+     "M_min_kNm": {
+      "wartosc": -53.9,
+      "x_mm": 4200
+     },
+     "V_max_kN": {
+      "wartosc": 77.0,
+      "x_mm": 0
+     }
+    },
+    "sily_6_10a_6_10b": {
+     "M_max_kNm": {
+      "wartosc": 25.7,
+      "x_mm": 2100
+     },
+     "M_min_kNm": {
+      "wartosc": -51.4,
+      "x_mm": 4200
+     },
+     "V_max_kN": {
+      "wartosc": 73.5,
+      "x_mm": 0
+     }
+    },
+    "wytezenie_zginanie": 0.47,
+    "x_wytezenia_mm": 0,
+    "ksi": 0.115,
+    "ksi_lim": 0.617,
+    "wytezenie_scinanie_i_skrecanie": 0.53,
+    "cot_theta": 1.91,
+    "ugiecie_quasi_stale_szacunek_mm": 0.6,
+    "ugiecie_L_przez": 7384,
+    "T_Ed_max_kNm": 30.7
+   }
+  },
+  {
+   "id": "B4",
+   "nazwa": "Wspornik galerii",
+   "opis": "Wspornik utwierdzony w słupie, podpiera płytę galerii w budynku publicznym (pasmo 4,0 m), balustrada murowana na końcu.",
+   "pokazuje": "Zbrojenie główne u góry, maksimum M i V w jednym przekroju, siła skupiona na końcu.",
+   "dlugosc_mm": 2200,
+   "przekroj": {
+    "typ": "prostokątny",
+    "b_mm": 300,
+    "h_mm": 500
+   },
+   "podpory": [
+    {
+     "x_mm": 0,
+     "typ": "utwierdzenie",
+     "szerokosc_mm": 400,
+     "skret_zablokowany": true
+    }
+   ],
+   "beton": {
+    "klasa": "C30/37",
+    "fck_MPa": 30,
+    "fcm_MPa": 38,
+    "fctm_MPa": 2.9,
+    "Ecm_GPa": 33
+   },
+   "stal_glowna": {
+    "gatunek": "B500SP",
+    "fyk_MPa": 500,
+    "Es_GPa": 200,
+    "klasa_ciagliwosci": "C"
+   },
+   "stal_strzemion": {
+    "gatunek": "B500SP",
+    "fyk_MPa": 500,
+    "Es_GPa": 200,
+    "klasa_ciagliwosci": "C"
+   },
+   "klasa_ekspozycji": "XC1",
+   "otulina_mm": 30,
+   "zbrojenie": {
+    "dolne": [
+     {
+      "n": 2,
+      "fi_mm": 16,
+      "x1_mm": 0,
+      "x2_mm": 2200,
+      "warstwa": 1
+     }
+    ],
+    "gorne": [
+     {
+      "n": 4,
+      "fi_mm": 20,
+      "x1_mm": 0,
+      "x2_mm": 2200,
+      "warstwa": 1
+     }
+    ],
+    "strzemiona": [
+     {
+      "fi_mm": 8,
+      "ramiona": 2,
+      "rozstaw_mm": 120,
+      "x1_mm": 0,
+      "x2_mm": 1200,
+      "zamkniete": true
+     },
+     {
+      "fi_mm": 8,
+      "ramiona": 2,
+      "rozstaw_mm": 200,
+      "x1_mm": 1200,
+      "x2_mm": 2200,
+      "zamkniete": true
+     }
+    ]
+   },
+   "kontrola_ugiecia_L_mm": 4400,
+   "zestawienie": [
+    {
+     "opis": "płyta 160 mm i podłoga",
+     "g_kN_m2": 5.558
+    },
+    {
+     "opis": "pasmo",
+     "szerokosc_m": 4.0
+    },
+    {
+     "opis": "żebro 0,30x0,34x25",
+     "g_kN_m": 2.55
+    },
+    {
+     "opis": "balustrada 0,8 kN/m x 4,0 m (założenie)",
+     "P_kN": 3.2
+    },
+    {
+     "opis": "użytkowe C3",
+     "q_kN_m2": 5.0
+    }
+   ],
+   "przypadki_obciazen": [
+    {
+     "id": "G0",
+     "nazwa": "ciężar własny poniżej płyty",
+     "charakter": "stałe",
+     "obciazenia": [
+      {
+       "typ": "rozlozone",
+       "x1_mm": 0,
+       "x2_mm": 2200,
+       "q1_kN_m": 2.55,
+       "q2_kN_m": 2.55
+      }
+     ]
+    },
+    {
+     "id": "G1",
+     "nazwa": "płyta i podłoga",
+     "charakter": "stałe",
+     "obciazenia": [
+      {
+       "typ": "rozlozone",
+       "x1_mm": 0,
+       "x2_mm": 2200,
+       "q1_kN_m": 22.232,
+       "q2_kN_m": 22.232
+      }
+     ]
+    },
+    {
+     "id": "G2",
+     "nazwa": "balustrada",
+     "charakter": "stałe",
+     "obciazenia": [
+      {
+       "typ": "sila_skupiona",
+       "x_mm": 2200,
+       "P_kN": 3.2
+      }
+     ]
+    },
+    {
+     "id": "Q1",
+     "nazwa": "użytkowe kategoria C3",
+     "charakter": "zmienne",
+     "obciazenia": [
+      {
+       "typ": "rozlozone",
+       "x1_mm": 0,
+       "x2_mm": 2200,
+       "q1_kN_m": 20,
+       "q2_kN_m": 20
+      }
+     ],
+     "kategoria": "C",
+     "psi": [
+      0.7,
+      0.7,
+      0.6
+     ]
+    }
+   ],
+   "zrodlo": "Propozycja autora badania. Wartości obciążeń z research/dane/obciazenia.json, wymiary według zasad h=L/10-L/18 (Politechnika Gdańska). ",
+   "kontrola": {
+    "opis": "Kontrola uproszczona autora, tylko do doboru realistycznych danych. Nie jest wynikiem wzorcowym silnika.",
+    "przyjeto": "gammaC=1,4, gammaS=1,15, alfa_cc=1,0, 1<=cot(theta)<=2,0 (PN-EN 1992-1-1 NA); zbrojenie ściskane pominięte; strzemiona sprawdzone w odległości d od lica podpory przy obciążeniu rozłożonym; ugięcie szacowane dla fi=2,0 bez skurczu",
+    "sily_6_10": {
+     "M_max_kNm": {
+      "wartosc": -0.0,
+      "x_mm": 2200
+     },
+     "M_min_kNm": {
+      "wartosc": -163.1,
+      "x_mm": 0
+     },
+     "V_max_kN": {
+      "wartosc": 143.9,
+      "x_mm": 0
+     }
+    },
+    "sily_6_10a_6_10b": {
+     "M_max_kNm": {
+      "wartosc": -0.0,
+      "x_mm": 2200
+     },
+     "M_min_kNm": {
+      "wartosc": -149.5,
+      "x_mm": 0
+     },
+     "V_max_kN": {
+      "wartosc": 132.2,
+      "x_mm": 0
+     }
+    },
+    "wytezenie_zginanie": 0.67,
+    "x_wytezenia_mm": 0,
+    "ksi": 0.235,
+    "ksi_lim": 0.617,
+    "wytezenie_scinanie_i_skrecanie": 0.36,
+    "cot_theta": 2.0,
+    "ugiecie_quasi_stale_szacunek_mm": 4.7,
+    "ugiecie_L_przez": 933
+   }
+  },
+  {
+   "id": "B5",
+   "nazwa": "Belka ciągła garażu",
+   "opis": "Trójprzęsłowa belka garażu podziemnego 3 x 7,5 m, pasmo 5,0 m, samochody do 30 kN.",
+   "pokazuje": "Obwiednia i szachownica: maksimum w przęśle i nad podporą pochodzą z różnych ułożeń obciążenia zmiennego.",
+   "dlugosc_mm": 22500,
+   "przekroj": {
+    "typ": "teowy",
+    "b_mm": 400,
+    "h_mm": 650,
+    "beff_mm": 2370,
+    "hf_mm": 200
+   },
+   "podpory": [
+    {
+     "x_mm": 0,
+     "typ": "przegub",
+     "szerokosc_mm": 400,
+     "skret_zablokowany": true
+    },
+    {
+     "x_mm": 7500,
+     "typ": "przegub",
+     "szerokosc_mm": 400,
+     "skret_zablokowany": true
+    },
+    {
+     "x_mm": 15000,
+     "typ": "przegub",
+     "szerokosc_mm": 400,
+     "skret_zablokowany": true
+    },
+    {
+     "x_mm": 22500,
+     "typ": "przegub",
+     "szerokosc_mm": 400,
+     "skret_zablokowany": true
+    }
+   ],
+   "beton": {
+    "klasa": "C30/37",
+    "fck_MPa": 30,
+    "fcm_MPa": 38,
+    "fctm_MPa": 2.9,
+    "Ecm_GPa": 33
+   },
+   "stal_glowna": {
+    "gatunek": "B500SP",
+    "fyk_MPa": 500,
+    "Es_GPa": 200,
+    "klasa_ciagliwosci": "C"
+   },
+   "stal_strzemion": {
+    "gatunek": "B500SP",
+    "fyk_MPa": 500,
+    "Es_GPa": 200,
+    "klasa_ciagliwosci": "C"
+   },
+   "klasa_ekspozycji": "XC3, XD1",
+   "otulina_mm": 45,
+   "zbrojenie": {
+    "dolne": [
+     {
+      "n": 3,
+      "fi_mm": 20,
+      "x1_mm": 0,
+      "x2_mm": 22500,
+      "warstwa": 1
+     },
+     {
+      "n": 2,
+      "fi_mm": 20,
+      "x1_mm": 0,
+      "x2_mm": 6800,
+      "warstwa": 1
+     },
+     {
+      "n": 2,
+      "fi_mm": 20,
+      "x1_mm": 15700,
+      "x2_mm": 22500,
+      "warstwa": 1
+     }
+    ],
+    "gorne": [
+     {
+      "n": 2,
+      "fi_mm": 20,
+      "x1_mm": 0,
+      "x2_mm": 22500,
+      "warstwa": 1
+     },
+     {
+      "n": 5,
+      "fi_mm": 20,
+      "x1_mm": 5300,
+      "x2_mm": 9700,
+      "warstwa": 1
+     },
+     {
+      "n": 5,
+      "fi_mm": 20,
+      "x1_mm": 12800,
+      "x2_mm": 17200,
+      "warstwa": 1
+     }
+    ],
+    "strzemiona": [
+     {
+      "fi_mm": 10,
+      "ramiona": 2,
+      "rozstaw_mm": 175,
+      "x1_mm": 0,
+      "x2_mm": 2000,
+      "zamkniete": true
+     },
+     {
+      "fi_mm": 10,
+      "ramiona": 2,
+      "rozstaw_mm": 300,
+      "x1_mm": 2000,
+      "x2_mm": 5000,
+      "zamkniete": true
+     },
+     {
+      "fi_mm": 10,
+      "ramiona": 2,
+      "rozstaw_mm": 150,
+      "x1_mm": 5000,
+      "x2_mm": 10000,
+      "zamkniete": true
+     },
+     {
+      "fi_mm": 10,
+      "ramiona": 2,
+      "rozstaw_mm": 300,
+      "x1_mm": 10000,
+      "x2_mm": 12500,
+      "zamkniete": true
+     },
+     {
+      "fi_mm": 10,
+      "ramiona": 2,
+      "rozstaw_mm": 150,
+      "x1_mm": 12500,
+      "x2_mm": 17500,
+      "zamkniete": true
+     },
+     {
+      "fi_mm": 10,
+      "ramiona": 2,
+      "rozstaw_mm": 300,
+      "x1_mm": 17500,
+      "x2_mm": 20500,
+      "zamkniete": true
+     },
+     {
+      "fi_mm": 10,
+      "ramiona": 2,
+      "rozstaw_mm": 175,
+      "x1_mm": 20500,
+      "x2_mm": 22500,
+      "zamkniete": true
+     }
+    ]
+   },
+   "kontrola_ugiecia_L_mm": 7500,
+   "zestawienie": [
+    {
+     "opis": "płyta 200 mm",
+     "g_kN_m2": 5.0
+    },
+    {
+     "opis": "warstwa spadkowa",
+     "g_kN_m2": 0.525
+    },
+    {
+     "opis": "pasmo",
+     "szerokosc_m": 5.0
+    },
+    {
+     "opis": "żebro 0,40x0,45x25",
+     "g_kN_m": 4.5
+    },
+    {
+     "opis": "użytkowe F",
+     "q_kN_m2": 2.5
+    }
+   ],
+   "przypadki_obciazen": [
+    {
+     "id": "G0",
+     "nazwa": "ciężar własny poniżej płyty",
+     "charakter": "stałe",
+     "obciazenia": [
+      {
+       "typ": "rozlozone",
+       "x1_mm": 0,
+       "x2_mm": 22500,
+       "q1_kN_m": 4.5,
+       "q2_kN_m": 4.5
+      }
+     ]
+    },
+    {
+     "id": "G1",
+     "nazwa": "płyta i warstwy",
+     "charakter": "stałe",
+     "obciazenia": [
+      {
+       "typ": "rozlozone",
+       "x1_mm": 0,
+       "x2_mm": 22500,
+       "q1_kN_m": 27.625,
+       "q2_kN_m": 27.625
+      }
+     ]
+    },
+    {
+     "id": "Q1",
+     "nazwa": "użytkowe kategoria F",
+     "charakter": "zmienne",
+     "obciazenia": [
+      {
+       "typ": "rozlozone",
+       "x1_mm": 0,
+       "x2_mm": 22500,
+       "q1_kN_m": 12.5,
+       "q2_kN_m": 12.5
+      }
+     ],
+     "kategoria": "F",
+     "psi": [
+      0.7,
+      0.7,
+      0.6
+     ],
+     "szachownica": true
+    },
+    {
+     "id": "Q2",
+     "nazwa": "oś pojazdu kategorii F (sprawdzenie lokalne)",
+     "charakter": "zmienne",
+     "obciazenia": [],
+     "kategoria": "F",
+     "psi": [
+      0.7,
+      0.7,
+      0.6
+     ],
+     "alternatywny": true,
+     "ruchome": {
+      "P_kN": 10.0,
+      "rozstaw_mm": 1800
+     }
+    }
+   ],
+   "uwagi": [
+    "beff z EC2 5.3.2.1, b1=2300 mm. Przęsło skrajne: l0=0,85*7500=6375, beff,i=1097, beff=2595 mm. Przęsło środkowe: l0=0,7*7500=5250, beff,i=985, beff=2370 mm. Przyjęto jedną, mniejszą wartość."
+   ],
+   "zrodlo": "Propozycja autora badania. Wartości obciążeń z research/dane/obciazenia.json, wymiary według zasad h=L/10-L/18 (Politechnika Gdańska). ",
+   "kontrola": {
+    "opis": "Kontrola uproszczona autora, tylko do doboru realistycznych danych. Nie jest wynikiem wzorcowym silnika.",
+    "przyjeto": "gammaC=1,4, gammaS=1,15, alfa_cc=1,0, 1<=cot(theta)<=2,0 (PN-EN 1992-1-1 NA); zbrojenie ściskane pominięte; strzemiona sprawdzone w odległości d od lica podpory przy obciążeniu rozłożonym; ugięcie szacowane dla fi=2,0 bez skurczu",
+    "sily_6_10": {
+     "M_max_kNm": {
+      "wartosc": 301.0,
+      "x_mm": 19388
+     },
+     "M_min_kNm": {
+      "wartosc": -367.0,
+      "x_mm": 7500
+     },
+     "V_max_kN": {
+      "wartosc": 281.9,
+      "x_mm": 15000
+     }
+    },
+    "sily_6_10a_6_10b": {
+     "M_max_kNm": {
+      "wartosc": 271.8,
+      "x_mm": 19369
+     },
+     "M_min_kNm": {
+      "wartosc": -330.4,
+      "x_mm": 7500
+     },
+     "V_max_kN": {
+      "wartosc": 255.9,
+      "x_mm": 15000
+     }
+    },
+    "wytezenie_zginanie": 0.69,
+    "x_wytezenia_mm": 3131,
+    "ksi": 0.029,
+    "ksi_lim": 0.617,
+    "wytezenie_scinanie_i_skrecanie": 0.44,
+    "cot_theta": 2.0,
+    "ugiecie_quasi_stale_szacunek_mm": 10.9,
+    "ugiecie_L_przez": 689
+   }
+  },
+  {
+   "id": "B6",
+   "nazwa": "Belka pod suwnicę 10 t",
+   "opis": "Wolnopodparta belka podsuwnicowa 6,0 m, suwnica pomostowa o udźwigu 100 kN, dwa koła na belce w rozstawie 3,0 m.",
+   "pokazuje": "Obciążenie ruchome, obwiednia od przesuwu dwóch sił, współczynniki dynamiczne i gamma_Q=1,35 dla suwnicy.",
+   "dlugosc_mm": 6000,
+   "przekroj": {
+    "typ": "teowy",
+    "b_mm": 300,
+    "h_mm": 700,
+    "beff_mm": 600,
+    "hf_mm": 150
+   },
+   "podpory": [
+    {
+     "x_mm": 0,
+     "typ": "przegub",
+     "szerokosc_mm": 400,
+     "skret_zablokowany": true
+    },
+    {
+     "x_mm": 6000,
+     "typ": "przegub",
+     "szerokosc_mm": 400,
+     "skret_zablokowany": true
+    }
+   ],
+   "beton": {
+    "klasa": "C35/45",
+    "fck_MPa": 35,
+    "fcm_MPa": 43,
+    "fctm_MPa": 3.21,
+    "Ecm_GPa": 34
+   },
+   "stal_glowna": {
+    "gatunek": "B500SP",
+    "fyk_MPa": 500,
+    "Es_GPa": 200,
+    "klasa_ciagliwosci": "C"
+   },
+   "stal_strzemion": {
+    "gatunek": "B500SP",
+    "fyk_MPa": 500,
+    "Es_GPa": 200,
+    "klasa_ciagliwosci": "C"
+   },
+   "klasa_ekspozycji": "XC1",
+   "otulina_mm": 30,
+   "zbrojenie": {
+    "dolne": [
+     {
+      "n": 4,
+      "fi_mm": 20,
+      "x1_mm": 0,
+      "x2_mm": 6000,
+      "warstwa": 1
+     }
+    ],
+    "gorne": [
+     {
+      "n": 4,
+      "fi_mm": 12,
+      "x1_mm": 0,
+      "x2_mm": 6000,
+      "warstwa": 1
+     }
+    ],
+    "strzemiona": [
+     {
+      "fi_mm": 10,
+      "ramiona": 2,
+      "rozstaw_mm": 150,
+      "x1_mm": 0,
+      "x2_mm": 6000,
+      "zamkniete": true
+     }
+    ]
+   },
+   "kontrola_ugiecia_L_mm": 6000,
+   "zestawienie": [
+    {
+     "opis": "udźwig",
+     "Qh_kN": 100.0
+    },
+    {
+     "opis": "wózek (założenie)",
+     "G_kN": 10.0
+    },
+    {
+     "opis": "most (założenie)",
+     "G_kN": 60.0
+    },
+    {
+     "opis": "rozpiętość mostu i najmniejsze dojście haka (założenie)",
+     "L_m": 15.0,
+     "e_min_m": 1.0
+    },
+    {
+     "opis": "nacisk koła statyczny",
+     "P_kN": 66.3
+    },
+    {
+     "opis": "phi1=1,1; phi2=1,10+0,34*0,083 (HC2, 5 m/min)",
+     "phi2": 1.128
+    },
+    {
+     "opis": "nacisk koła z dynamiką",
+     "P_kN": 74.3
+    }
+   ],
+   "przypadki_obciazen": [
+    {
+     "id": "G0",
+     "nazwa": "ciężar własny",
+     "charakter": "stałe",
+     "obciazenia": [
+      {
+       "typ": "rozlozone",
+       "x1_mm": 0,
+       "x2_mm": 6000,
+       "q1_kN_m": 6.375,
+       "q2_kN_m": 6.375
+      }
+     ]
+    },
+    {
+     "id": "G1",
+     "nazwa": "szyna i mocowania (założenie)",
+     "charakter": "stałe",
+     "obciazenia": [
+      {
+       "typ": "rozlozone",
+       "x1_mm": 0,
+       "x2_mm": 6000,
+       "q1_kN_m": 0.6,
+       "q2_kN_m": 0.6
+      }
+     ]
+    },
+    {
+     "id": "Q1",
+     "nazwa": "suwnica, naciski pionowe z dynamiką",
+     "charakter": "zmienne",
+     "obciazenia": [],
+     "kategoria": "suwnica",
+     "psi": [
+      1.0,
+      0.9,
+      0.3
+     ],
+     "gamma_Q": 1.35,
+     "ruchome": {
+      "P_kN": 74.3,
+      "rozstaw_mm": 3000,
+      "P_statyczne_kN": 66.3,
+      "mimosrod_kola_mm": 15
+     }
+    }
+   ],
+   "uwagi": [
+    "Dane suwnicy są założeniem, nie kartą producenta. W projekcie wpisać naciski kół z karty.",
+    "Pominięto siły poziome kół i zmęczenie. Aplikacja powinna to napisać na ekranie.",
+    "Załącznik krajowy do EC2 (NA.2.4) wymaga stali klasy C przy obciążeniach dynamicznych."
+   ],
+   "zrodlo": "Propozycja autora badania. Wartości obciążeń z research/dane/obciazenia.json, wymiary według zasad h=L/10-L/18 (Politechnika Gdańska). Naciski kół z równowagi mostu; współczynniki: EN 1991-3 tabl. 2.4, 2.5, A.1, A.2.",
+   "kontrola": {
+    "opis": "Kontrola uproszczona autora, tylko do doboru realistycznych danych. Nie jest wynikiem wzorcowym silnika.",
+    "przyjeto": "gammaC=1,4, gammaS=1,15, alfa_cc=1,0, 1<=cot(theta)<=2,0 (PN-EN 1992-1-1 NA); zbrojenie ściskane pominięte; strzemiona sprawdzone w odległości d od lica podpory przy obciążeniu rozłożonym; ugięcie szacowane dla fi=2,0 bez skurczu",
+    "sily_6_10": {
+     "M_max_kNm": {
+      "wartosc": 209.3,
+      "x_mm": 2350
+     },
+     "M_min_kNm": {
+      "wartosc": -0.0,
+      "x_mm": 6000
+     },
+     "V_max_kN": {
+      "wartosc": 178.7,
+      "x_mm": 0
+     }
+    },
+    "sily_6_10a_6_10b": {
+     "M_max_kNm": {
+      "wartosc": 209.3,
+      "x_mm": 2350
+     },
+     "M_min_kNm": {
+      "wartosc": -0.0,
+      "x_mm": 6000
+     },
+     "V_max_kN": {
+      "wartosc": 178.7,
+      "x_mm": 0
+     }
+    },
+    "wytezenie_zginanie": 0.61,
+    "x_wytezenia_mm": 2350,
+    "ksi": 0.07,
+    "ksi_lim": 0.617,
+    "wytezenie_scinanie_i_skrecanie": 0.34,
+    "cot_theta": 2.0,
+    "ugiecie_quasi_stale_szacunek_mm": 2.0,
+    "ugiecie_L_przez": 3049
+   }
+  },
+  {
+   "id": "B7",
+   "nazwa": "Belka teowa stropu biurowego",
+   "opis": "Żebro monolityczne co 2,5 m współpracujące z płytą 150 mm, biuro z lekkimi ściankami.",
+   "pokazuje": "Przekrój teowy: oś obojętna w półce, małe x, duży wpływ zarysowania na ugięcie.",
+   "dlugosc_mm": 7200,
+   "przekroj": {
+    "typ": "teowy",
+    "b_mm": 250,
+    "h_mm": 500,
+    "beff_mm": 2140,
+    "hf_mm": 150
+   },
+   "podpory": [
+    {
+     "x_mm": 0,
+     "typ": "przegub",
+     "szerokosc_mm": 250,
+     "skret_zablokowany": true
+    },
+    {
+     "x_mm": 7200,
+     "typ": "przegub",
+     "szerokosc_mm": 250,
+     "skret_zablokowany": true
+    }
+   ],
+   "beton": {
+    "klasa": "C30/37",
+    "fck_MPa": 30,
+    "fcm_MPa": 38,
+    "fctm_MPa": 2.9,
+    "Ecm_GPa": 33
+   },
+   "stal_glowna": {
+    "gatunek": "B500SP",
+    "fyk_MPa": 500,
+    "Es_GPa": 200,
+    "klasa_ciagliwosci": "C"
+   },
+   "stal_strzemion": {
+    "gatunek": "B500SP",
+    "fyk_MPa": 500,
+    "Es_GPa": 200,
+    "klasa_ciagliwosci": "C"
+   },
+   "klasa_ekspozycji": "XC1",
+   "otulina_mm": 30,
+   "zbrojenie": {
+    "dolne": [
+     {
+      "n": 4,
+      "fi_mm": 20,
+      "x1_mm": 0,
+      "x2_mm": 7200,
+      "warstwa": 1
+     }
+    ],
+    "gorne": [
+     {
+      "n": 2,
+      "fi_mm": 12,
+      "x1_mm": 0,
+      "x2_mm": 7200,
+      "warstwa": 1
+     }
+    ],
+    "strzemiona": [
+     {
+      "fi_mm": 8,
+      "ramiona": 2,
+      "rozstaw_mm": 200,
+      "x1_mm": 0,
+      "x2_mm": 1800,
+      "zamkniete": true
+     },
+     {
+      "fi_mm": 8,
+      "ramiona": 2,
+      "rozstaw_mm": 300,
+      "x1_mm": 1800,
+      "x2_mm": 5400,
+      "zamkniete": true
+     },
+     {
+      "fi_mm": 8,
+      "ramiona": 2,
+      "rozstaw_mm": 200,
+      "x1_mm": 5400,
+      "x2_mm": 7200,
+      "zamkniete": true
+     }
+    ]
+   },
+   "kontrola_ugiecia_L_mm": 7200,
+   "zestawienie": [
+    {
+     "opis": "płyta 150 mm",
+     "g_kN_m2": 3.75
+    },
+    {
+     "opis": "podłoga z tynkiem",
+     "g_kN_m2": 1.558
+    },
+    {
+     "opis": "sufit i instalacje (założenie)",
+     "g_kN_m2": 0.3
+    },
+    {
+     "opis": "pasmo",
+     "szerokosc_m": 2.5
+    },
+    {
+     "opis": "żebro 0,25x0,35x25",
+     "g_kN_m": 2.188
+    },
+    {
+     "opis": "użytkowe B 3,0 + ścianki 0,8",
+     "q_kN_m2": 3.8
+    }
+   ],
+   "przypadki_obciazen": [
+    {
+     "id": "G0",
+     "nazwa": "ciężar własny poniżej płyty",
+     "charakter": "stałe",
+     "obciazenia": [
+      {
+       "typ": "rozlozone",
+       "x1_mm": 0,
+       "x2_mm": 7200,
+       "q1_kN_m": 2.188,
+       "q2_kN_m": 2.188
+      }
+     ]
+    },
+    {
+     "id": "G1",
+     "nazwa": "płyta, podłoga, sufit",
+     "charakter": "stałe",
+     "obciazenia": [
+      {
+       "typ": "rozlozone",
+       "x1_mm": 0,
+       "x2_mm": 7200,
+       "q1_kN_m": 14.02,
+       "q2_kN_m": 14.02
+      }
+     ]
+    },
+    {
+     "id": "Q1",
+     "nazwa": "użytkowe kategoria B i ścianki",
+     "charakter": "zmienne",
+     "obciazenia": [
+      {
+       "typ": "rozlozone",
+       "x1_mm": 0,
+       "x2_mm": 7200,
+       "q1_kN_m": 9.5,
+       "q2_kN_m": 9.5
+      }
+     ],
+     "kategoria": "B",
+     "psi": [
+      0.7,
+      0.5,
+      0.3
+     ]
+    }
+   ],
+   "uwagi": [
+    "beff z EC2 5.3.2.1: b1=1125, beff,i=0,2*1125+0,1*7200=945 mm, beff=2*945+250=2140 mm."
+   ],
+   "zrodlo": "Propozycja autora badania. Wartości obciążeń z research/dane/obciazenia.json, wymiary według zasad h=L/10-L/18 (Politechnika Gdańska). ",
+   "kontrola": {
+    "opis": "Kontrola uproszczona autora, tylko do doboru realistycznych danych. Nie jest wynikiem wzorcowym silnika.",
+    "przyjeto": "gammaC=1,4, gammaS=1,15, alfa_cc=1,0, 1<=cot(theta)<=2,0 (PN-EN 1992-1-1 NA); zbrojenie ściskane pominięte; strzemiona sprawdzone w odległości d od lica podpory przy obciążeniu rozłożonym; ugięcie szacowane dla fi=2,0 bez skurczu",
+    "sily_6_10": {
+     "M_max_kNm": {
+      "wartosc": 234.1,
+      "x_mm": 3600
+     },
+     "M_min_kNm": {
+      "wartosc": 0.0,
+      "x_mm": 0
+     },
+     "V_max_kN": {
+      "wartosc": 130.1,
+      "x_mm": 7200
+     }
+    },
+    "sily_6_10a_6_10b": {
+     "M_max_kNm": {
+      "wartosc": 212.9,
+      "x_mm": 3600
+     },
+     "M_min_kNm": {
+      "wartosc": 0.0,
+      "x_mm": 0
+     },
+     "V_max_kN": {
+      "wartosc": 118.3,
+      "x_mm": 7200
+     }
+    },
+    "wytezenie_zginanie": 0.87,
+    "x_wytezenia_mm": 3600,
+    "ksi": 0.033,
+    "ksi_lim": 0.617,
+    "wytezenie_scinanie_i_skrecanie": 0.56,
+    "cot_theta": 2.0,
+    "ugiecie_quasi_stale_szacunek_mm": 16.7,
+    "ugiecie_L_przez": 431
+   }
+  },
+  {
+   "id": "B8",
+   "nazwa": "Belka istniejąca, stal 34GS",
+   "opis": "Podciąg z lat 70. pod stropem DZ-3, beton odpowiadający C12/15, stal 34GS, strzemiona St0S. Sprawdzenie według Eurokodu przy obecnym użytkowaniu mieszkalnym.",
+   "pokazuje": "Przykład celowo przekroczony na zginanie. Ta sama belka mieści się w dawnych normach, a przy qk=1,5 kN/m2 także w Eurokodzie. Wybór qk zmienia wynik.",
+   "dlugosc_mm": 5400,
+   "przekroj": {
+    "typ": "prostokątny",
+    "b_mm": 250,
+    "h_mm": 500
+   },
+   "podpory": [
+    {
+     "x_mm": 0,
+     "typ": "przegub",
+     "szerokosc_mm": 250,
+     "skret_zablokowany": true
+    },
+    {
+     "x_mm": 5400,
+     "typ": "przegub",
+     "szerokosc_mm": 250,
+     "skret_zablokowany": true
+    }
+   ],
+   "beton": {
+    "klasa": "C12/15",
+    "fck_MPa": 12,
+    "fcm_MPa": 20,
+    "fctm_MPa": 1.57,
+    "Ecm_GPa": 27
+   },
+   "stal_glowna": {
+    "gatunek": "34GS",
+    "fyk_MPa": 410,
+    "Es_GPa": 200,
+    "klasa_ciagliwosci": null
+   },
+   "stal_strzemion": {
+    "gatunek": "St0S",
+    "fyk_MPa": 220,
+    "Es_GPa": 200,
+    "klasa_ciagliwosci": null
+   },
+   "klasa_ekspozycji": "XC1",
+   "otulina_mm": 20,
+   "zbrojenie": {
+    "dolne": [
+     {
+      "n": 5,
+      "fi_mm": 16,
+      "x1_mm": 0,
+      "x2_mm": 5400,
+      "warstwa": 1
+     }
+    ],
+    "gorne": [
+     {
+      "n": 2,
+      "fi_mm": 10,
+      "x1_mm": 0,
+      "x2_mm": 5400,
+      "warstwa": 1
+     }
+    ],
+    "strzemiona": [
+     {
+      "fi_mm": 6,
+      "ramiona": 2,
+      "rozstaw_mm": 100,
+      "x1_mm": 0,
+      "x2_mm": 1400,
+      "zamkniete": true
+     },
+     {
+      "fi_mm": 6,
+      "ramiona": 2,
+      "rozstaw_mm": 250,
+      "x1_mm": 1400,
+      "x2_mm": 4000,
+      "zamkniete": true
+     },
+     {
+      "fi_mm": 6,
+      "ramiona": 2,
+      "rozstaw_mm": 100,
+      "x1_mm": 4000,
+      "x2_mm": 5400,
+      "zamkniete": true
+     }
+    ]
+   },
+   "kontrola_ugiecia_L_mm": 5400,
+   "zestawienie": [
+    {
+     "opis": "strop DZ-3 (265 kg/m2)",
+     "g_kN_m2": 2.6
+    },
+    {
+     "opis": "podłoga z tynkiem",
+     "g_kN_m2": 1.558
+    },
+    {
+     "opis": "pasmo",
+     "szerokosc_m": 4.6
+    },
+    {
+     "opis": "belka 0,25x0,50x25",
+     "g_kN_m": 3.125
+    },
+    {
+     "opis": "użytkowe A",
+     "q_kN_m2": 2.0
+    }
+   ],
+   "przypadki_obciazen": [
+    {
+     "id": "G0",
+     "nazwa": "ciężar własny",
+     "charakter": "stałe",
+     "obciazenia": [
+      {
+       "typ": "rozlozone",
+       "x1_mm": 0,
+       "x2_mm": 5400,
+       "q1_kN_m": 3.125,
+       "q2_kN_m": 3.125
+      }
+     ]
+    },
+    {
+     "id": "G1",
+     "nazwa": "strop DZ-3 i podłoga",
+     "charakter": "stałe",
+     "obciazenia": [
+      {
+       "typ": "rozlozone",
+       "x1_mm": 0,
+       "x2_mm": 5400,
+       "q1_kN_m": 19.127,
+       "q2_kN_m": 19.127
+      }
+     ]
+    },
+    {
+     "id": "Q1",
+     "nazwa": "użytkowe kategoria A",
+     "charakter": "zmienne",
+     "obciazenia": [
+      {
+       "typ": "rozlozone",
+       "x1_mm": 0,
+       "x2_mm": 5400,
+       "q1_kN_m": 9.2,
+       "q2_kN_m": 9.2
+      }
+     ],
+     "kategoria": "A",
+     "psi": [
+      0.7,
+      0.5,
+      0.3
+     ]
+    }
+   ],
+   "uwagi": [
+    "fyk 34GS = 410 MPa i St0S = 220 MPa według PN-B-03264:2002; wartości potwierdzić w pliku materiałów.",
+    "W starych belkach część prętów bywa odgięta przy podporach. Ten model tego nie pokazuje.",
+    "Wytrzymałość betonu i stali istniejącej belki trzeba potwierdzić badaniem."
+   ],
+   "zrodlo": "Propozycja autora badania. Wartości obciążeń z research/dane/obciazenia.json, wymiary według zasad h=L/10-L/18 (Politechnika Gdańska). Ciężar DZ-3: https://inzynierbudownictwa.pl/stropy-w-budownictwie-mieszkaniowym/",
+   "kontrola": {
+    "opis": "Kontrola uproszczona autora, tylko do doboru realistycznych danych. Nie jest wynikiem wzorcowym silnika.",
+    "przyjeto": "gammaC=1,4, gammaS=1,15, alfa_cc=1,0, 1<=cot(theta)<=2,0 (PN-EN 1992-1-1 NA); zbrojenie ściskane pominięte; strzemiona sprawdzone w odległości d od lica podpory przy obciążeniu rozłożonym; ugięcie szacowane dla fi=2,0 bez skurczu",
+    "sily_6_10": {
+     "M_max_kNm": {
+      "wartosc": 159.8,
+      "x_mm": 2700
+     },
+     "M_min_kNm": {
+      "wartosc": 0.0,
+      "x_mm": 0
+     },
+     "V_max_kN": {
+      "wartosc": 118.4,
+      "x_mm": 0
+     }
+    },
+    "sily_6_10a_6_10b": {
+     "M_max_kNm": {
+      "wartosc": 144.7,
+      "x_mm": 2700
+     },
+     "M_min_kNm": {
+      "wartosc": 0.0,
+      "x_mm": 0
+     },
+     "V_max_kN": {
+      "wartosc": 107.2,
+      "x_mm": 0
+     }
+    },
+    "wytezenie_zginanie": 1.06,
+    "x_wytezenia_mm": 2700,
+    "ksi": 0.449,
+    "ksi_lim": 0.663,
+    "wytezenie_scinanie_i_skrecanie": 0.92,
+    "cot_theta": 2.0,
+    "ugiecie_quasi_stale_szacunek_mm": 13.7,
+    "ugiecie_L_przez": 393
+   },
+   "porownanie": {
+    "dawna_norma": {
+     "M_kNm": 129.7,
+     "M_Rd_kNm": 133.0,
+     "wytezenie": 0.97,
+     "zalozenia": "PN-82/B-02001: gamma_f 1,1 konstrukcja, 1,3 warstwy; PN-82/B-02003: 1,5 kN/m2 i 1,4 (ITB 2010 p. 5.4); PN-B-03264:2002: fyd=350, fcd=8,0 MPa [z pamięci]"
+    },
+    "eurokod_qk_1_5": {
+     "M_Ed_kNm": 135.9,
+     "wytezenie_zginanie": 0.99
+    }
+   }
+  }
+ ]
+}

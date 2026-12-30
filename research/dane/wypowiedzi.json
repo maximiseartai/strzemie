@@ -1,0 +1,2514 @@
+{
+ "opis": "Wypowiedzi praktykow o programach do obliczen konstrukcji. Bez nazwisk i nickow. weryfikacja: sprawdzone = tresc pobrana i cytat zgodny co do slowa; wyszukiwarka = znane tylko ze streszczenia wyszukiwarki.",
+ "stan_na": "2026-12-30",
+ "tematy": {
+  "czarna": {
+   "nazwa": "czarna skrzynka i brak śladu obliczeń",
+   "wypowiedzi": 17,
+   "autorzy": 17,
+   "serwisy": 7,
+   "otwarte": 4,
+   "skargi_i_potrzeby": 12,
+   "sila": "średnia",
+   "numery": [
+    "W001",
+    "W031",
+    "W042",
+    "W060",
+    "W065",
+    "W066",
+    "W069",
+    "W080",
+    "W081",
+    "W082",
+    "W083",
+    "W084",
+    "W093",
+    "W094",
+    "W095",
+    "W108",
+    "W121"
+   ]
+  },
+  "wprowadzanie": {
+   "nazwa": "wprowadzanie danych",
+   "wypowiedzi": 24,
+   "autorzy": 22,
+   "serwisy": 8,
+   "otwarte": 17,
+   "skargi_i_potrzeby": 20,
+   "sila": "mocna",
+   "numery": [
+    "W006",
+    "W015",
+    "W025",
+    "W026",
+    "W027",
+    "W029",
+    "W030",
+    "W031",
+    "W032",
+    "W033",
+    "W034",
+    "W036",
+    "W038",
+    "W042",
+    "W043",
+    "W045",
+    "W047",
+    "W052",
+    "W058",
+    "W073",
+    "W074",
+    "W088",
+    "W098",
+    "W120"
+   ]
+  },
+  "zaufanie": {
+   "nazwa": "zaufanie i weryfikacja",
+   "wypowiedzi": 22,
+   "autorzy": 21,
+   "serwisy": 7,
+   "otwarte": 10,
+   "skargi_i_potrzeby": 19,
+   "sila": "mocna",
+   "numery": [
+    "W002",
+    "W005",
+    "W006",
+    "W016",
+    "W025",
+    "W043",
+    "W044",
+    "W051",
+    "W058",
+    "W059",
+    "W060",
+    "W064",
+    "W067",
+    "W068",
+    "W069",
+    "W079",
+    "W084",
+    "W086",
+    "W087",
+    "W088",
+    "W089",
+    "W091"
+   ]
+  },
+  "wydruk": {
+   "nazwa": "wydruk i notka obliczeniowa",
+   "wypowiedzi": 23,
+   "autorzy": 23,
+   "serwisy": 8,
+   "otwarte": 12,
+   "skargi_i_potrzeby": 17,
+   "sila": "mocna",
+   "numery": [
+    "W001",
+    "W005",
+    "W015",
+    "W026",
+    "W029",
+    "W037",
+    "W047",
+    "W050",
+    "W054",
+    "W055",
+    "W057",
+    "W063",
+    "W066",
+    "W071",
+    "W072",
+    "W073",
+    "W081",
+    "W085",
+    "W103",
+    "W104",
+    "W105",
+    "W118",
+    "W121"
+   ]
+  },
+  "szybkosc": {
+   "nazwa": "szybkość",
+   "wypowiedzi": 14,
+   "autorzy": 14,
+   "serwisy": 9,
+   "otwarte": 5,
+   "skargi_i_potrzeby": 7,
+   "sila": "mocna",
+   "numery": [
+    "W002",
+    "W025",
+    "W048",
+    "W053",
+    "W062",
+    "W074",
+    "W087",
+    "W092",
+    "W098",
+    "W099",
+    "W118",
+    "W119",
+    "W122",
+    "W126"
+   ]
+  },
+  "licencje": {
+   "nazwa": "licencje i cena",
+   "wypowiedzi": 12,
+   "autorzy": 12,
+   "serwisy": 8,
+   "otwarte": 6,
+   "skargi_i_potrzeby": 8,
+   "sila": "mocna",
+   "numery": [
+    "W002",
+    "W009",
+    "W034",
+    "W035",
+    "W062",
+    "W063",
+    "W075",
+    "W100",
+    "W101",
+    "W102",
+    "W118",
+    "W123"
+   ]
+  },
+  "bledy": {
+   "nazwa": "błędy",
+   "wypowiedzi": 15,
+   "autorzy": 15,
+   "serwisy": 7,
+   "otwarte": 11,
+   "skargi_i_potrzeby": 14,
+   "sila": "mocna",
+   "numery": [
+    "W004",
+    "W026",
+    "W032",
+    "W033",
+    "W039",
+    "W040",
+    "W049",
+    "W050",
+    "W051",
+    "W056",
+    "W059",
+    "W067",
+    "W080",
+    "W086",
+    "W119"
+   ]
+  },
+  "skrecanie": {
+   "nazwa": "skręcanie i ścinanie",
+   "wypowiedzi": 10,
+   "autorzy": 10,
+   "serwisy": 3,
+   "otwarte": 1,
+   "skargi_i_potrzeby": 10,
+   "sila": "średnia",
+   "numery": [
+    "W039",
+    "W064",
+    "W093",
+    "W094",
+    "W095",
+    "W096",
+    "W097",
+    "W106",
+    "W107",
+    "W109"
+   ]
+  },
+  "3d": {
+   "nazwa": "3D",
+   "wypowiedzi": 6,
+   "autorzy": 6,
+   "serwisy": 4,
+   "otwarte": 1,
+   "skargi_i_potrzeby": 3,
+   "sila": "słaba",
+   "numery": [
+    "W052",
+    "W124",
+    "W125",
+    "W126",
+    "W127",
+    "W128"
+   ]
+  },
+  "nauka": {
+   "nazwa": "nauka studentów",
+   "wypowiedzi": 15,
+   "autorzy": 15,
+   "serwisy": 6,
+   "otwarte": 8,
+   "skargi_i_potrzeby": 10,
+   "sila": "mocna",
+   "numery": [
+    "W006",
+    "W010",
+    "W016",
+    "W020",
+    "W021",
+    "W028",
+    "W030",
+    "W058",
+    "W066",
+    "W071",
+    "W088",
+    "W089",
+    "W090",
+    "W091",
+    "W092"
+   ]
+  },
+  "excel": {
+   "nazwa": "praca z arkuszami Excel",
+   "wypowiedzi": 17,
+   "autorzy": 17,
+   "serwisy": 4,
+   "otwarte": 7,
+   "skargi_i_potrzeby": 7,
+   "sila": "mocna",
+   "numery": [
+    "W001",
+    "W003",
+    "W004",
+    "W005",
+    "W007",
+    "W008",
+    "W009",
+    "W072",
+    "W073",
+    "W080",
+    "W081",
+    "W083",
+    "W084",
+    "W085",
+    "W114",
+    "W116",
+    "W119"
+   ]
+  },
+  "ai": {
+   "nazwa": "AI i LLM w obliczeniach",
+   "wypowiedzi": 24,
+   "autorzy": 24,
+   "serwisy": 7,
+   "otwarte": 16,
+   "skargi_i_potrzeby": 11,
+   "sila": "mocna",
+   "numery": [
+    "W010",
+    "W011",
+    "W012",
+    "W013",
+    "W014",
+    "W016",
+    "W017",
+    "W018",
+    "W019",
+    "W020",
+    "W021",
+    "W022",
+    "W023",
+    "W024",
+    "W060",
+    "W061",
+    "W070",
+    "W111",
+    "W112",
+    "W113",
+    "W114",
+    "W115",
+    "W116",
+    "W117"
+   ]
+  },
+  "istniejaca": {
+   "nazwa": "ocena istniejącej belki",
+   "wypowiedzi": 11,
+   "autorzy": 11,
+   "serwisy": 4,
+   "otwarte": 2,
+   "skargi_i_potrzeby": 9,
+   "sila": "średnia",
+   "numery": [
+    "W046",
+    "W062",
+    "W076",
+    "W077",
+    "W078",
+    "W097",
+    "W106",
+    "W107",
+    "W108",
+    "W109",
+    "W110"
+   ]
+  },
+  "norma": {
+   "nazwa": "norma i załącznik krajowy",
+   "wypowiedzi": 6,
+   "autorzy": 6,
+   "serwisy": 5,
+   "otwarte": 3,
+   "skargi_i_potrzeby": 6,
+   "sila": "słaba",
+   "numery": [
+    "W031",
+    "W041",
+    "W059",
+    "W065",
+    "W066",
+    "W111"
+   ]
+  }
+ },
+ "wypowiedzi": [
+  {
+   "nr": "W001",
+   "zrodlo": "https://news.ycombinator.com/item?id=23736389",
+   "serwis": "Hacker News",
+   "data": "2020-07-05",
+   "data_dokladna": true,
+   "grupa": "projektant",
+   "wydzwiek": "skarga",
+   "tematy": [
+    "czarna",
+    "wydruk",
+    "excel"
+   ],
+   "cytat": "none of these software packages show the numerical substitution, critical for quickly checking correctness of calculations",
+   "streszczenie": "Autor biblioteki handcalcs, projektant: Excel ukrywa wzór, a Mathcad i SMath nie pokazują podstawienia liczb, które jest potrzebne do szybkiego sprawdzenia.",
+   "weryfikacja": "sprawdzone",
+   "ten_sam_autor_co": null
+  },
+  {
+   "nr": "W002",
+   "zrodlo": "https://news.ycombinator.com/item?id=13147793",
+   "serwis": "Hacker News",
+   "data": "2016-12-10",
+   "data_dokladna": true,
+   "grupa": "projektant",
+   "wydzwiek": "skarga",
+   "tematy": [
+    "zaufanie",
+    "szybkosc",
+    "licencje"
+   ],
+   "cytat": "It is foolhardy to trust the automated RC design in these software.",
+   "streszczenie": "Biuro liczy siły w ETABS, ale żelbet wymiaruje osobno. Program do jednego elementu zwraca się, gdy oszczędza choć kilka minut na element.",
+   "weryfikacja": "sprawdzone",
+   "ten_sam_autor_co": null
+  },
+  {
+   "nr": "W003",
+   "zrodlo": "https://news.ycombinator.com/item?id=7804107",
+   "serwis": "Hacker News",
+   "data": "2014-05-27",
+   "data_dokladna": true,
+   "grupa": "projektant",
+   "wydzwiek": "neutralna",
+   "tematy": [
+    "excel"
+   ],
+   "cytat": "most civil engineering organisations use spreadsheets for the majority of design calculations",
+   "streszczenie": "Belki i słupy liczy się zwykle w Excelu, a programy kupuje do zadań trudniejszych.",
+   "weryfikacja": "sprawdzone",
+   "ten_sam_autor_co": null
+  },
+  {
+   "nr": "W004",
+   "zrodlo": "https://news.ycombinator.com/item?id=13907187",
+   "serwis": "Hacker News",
+   "data": "2017-03-19",
+   "data_dokladna": true,
+   "grupa": "projektant",
+   "wydzwiek": "skarga",
+   "tematy": [
+    "excel",
+    "bledy"
+   ],
+   "cytat": "spreadsheets are very hard to test, audit and version-track, and errors will inevitably sneak in",
+   "streszczenie": "Analiza wytrzymałościowa w około 200 prawie takich samych arkuszach, z których część ktoś po cichu zmienił.",
+   "weryfikacja": "sprawdzone",
+   "ten_sam_autor_co": null
+  },
+  {
+   "nr": "W005",
+   "zrodlo": "https://news.ycombinator.com/item?id=22396921",
+   "serwis": "Hacker News",
+   "data": "2020-02-23",
+   "data_dokladna": true,
+   "grupa": "projektant",
+   "wydzwiek": "skarga",
+   "tematy": [
+    "excel",
+    "zaufanie",
+    "wydruk"
+   ],
+   "cytat": "inherited spreadsheets that went through several hands, with magical things added, that the past two people using it never checked",
+   "streszczenie": "Osoba sprawdzająca obliczenia woli narzędzia, które znają jednostki i pokazują równania, i przelicza każdą liczbę na wydruku.",
+   "weryfikacja": "sprawdzone",
+   "ten_sam_autor_co": null
+  },
+  {
+   "nr": "W006",
+   "zrodlo": "https://news.ycombinator.com/item?id=46269420",
+   "serwis": "Hacker News",
+   "data": "2025-12-15",
+   "data_dokladna": true,
+   "grupa": "projektant",
+   "wydzwiek": "skarga",
+   "tematy": [
+    "zaufanie",
+    "wprowadzanie",
+    "nauka"
+   ],
+   "cytat": "the calculator/software will blindly give you an answer and only an experienced engineer will spot it a first glance",
+   "streszczenie": "Zła jednostka, literówka albo zły wzór dają wynik bez ostrzeżenia. Świeży absolwent nie zauważy, że nośność jest cztery razy za duża.",
+   "weryfikacja": "sprawdzone",
+   "ten_sam_autor_co": null
+  },
+  {
+   "nr": "W007",
+   "zrodlo": "https://news.ycombinator.com/item?id=18049616",
+   "serwis": "Hacker News",
+   "data": "2018-09-23",
+   "data_dokladna": true,
+   "grupa": "projektant",
+   "wydzwiek": "pochwala",
+   "tematy": [
+    "excel"
+   ],
+   "cytat": "Excel is the engineer's scratchpad.",
+   "streszczenie": "Excel jest dobry do ręcznych obliczeń i ich pokazania, nie każde zadanie wymaga programowania.",
+   "weryfikacja": "sprawdzone",
+   "ten_sam_autor_co": null
+  },
+  {
+   "nr": "W008",
+   "zrodlo": "https://news.ycombinator.com/item?id=13965279",
+   "serwis": "Hacker News",
+   "data": "2017-03-27",
+   "data_dokladna": true,
+   "grupa": "projektant",
+   "wydzwiek": "neutralna",
+   "tematy": [
+    "excel"
+   ],
+   "cytat": "When we found the existing spreadsheets (purchased) weren't good enough, I wrote an entire library of analysis and design spreadsheets",
+   "streszczenie": "Kupione arkusze nie wystarczały, więc powstała własna biblioteka, w tym słupy żelbetowe w setkach linii VBA.",
+   "weryfikacja": "sprawdzone",
+   "ten_sam_autor_co": null
+  },
+  {
+   "nr": "W009",
+   "zrodlo": "https://news.ycombinator.com/item?id=13145050",
+   "serwis": "Hacker News",
+   "data": "2016-12-10",
+   "data_dokladna": true,
+   "grupa": "projektant",
+   "wydzwiek": "neutralna",
+   "tematy": [
+    "excel",
+    "licencje"
+   ],
+   "cytat": "An absolute majority of those that work for the larger firms don't require anything more than Excel spreadsheets.",
+   "streszczenie": "Rynek na program do samych przekrojów żelbetowych jest mały, bo większości wystarcza arkusz.",
+   "weryfikacja": "sprawdzone",
+   "ten_sam_autor_co": null
+  },
+  {
+   "nr": "W010",
+   "zrodlo": "https://news.ycombinator.com/item?id=46043850",
+   "serwis": "Hacker News",
+   "data": "2025-11-25",
+   "data_dokladna": true,
+   "grupa": "nieznana",
+   "wydzwiek": "skarga",
+   "tematy": [
+    "ai",
+    "nauka"
+   ],
+   "cytat": "if you don't understand the material there's no way you can evaluate the LLMs answer",
+   "streszczenie": "LLM przyspiesza to, co już umiesz. Znajomi konstruktorzy poznają zły wynik po tym, że wypada z oczekiwanego zakresu.",
+   "weryfikacja": "sprawdzone",
+   "ten_sam_autor_co": null
+  },
+  {
+   "nr": "W011",
+   "zrodlo": "https://news.ycombinator.com/item?id=35461959",
+   "serwis": "Hacker News",
+   "data": "2023-04-05",
+   "data_dokladna": true,
+   "grupa": "nieznana",
+   "wydzwiek": "skarga",
+   "tematy": [
+    "ai"
+   ],
+   "cytat": "it really cocked up when I asked a question about normal beam strength",
+   "streszczenie": "Osoba po studiach budowlanych: ChatGPT pomylił się w prostym pytaniu o wytrzymałość belki.",
+   "weryfikacja": "sprawdzone",
+   "ten_sam_autor_co": null
+  },
+  {
+   "nr": "W012",
+   "zrodlo": "https://news.ycombinator.com/item?id=45119854",
+   "serwis": "Hacker News",
+   "data": "2025-09-03",
+   "data_dokladna": true,
+   "grupa": "nieznana",
+   "wydzwiek": "pochwala",
+   "tematy": [
+    "ai"
+   ],
+   "cytat": "LLM's are great at taking the uncertain language you input and finding all the sources, and the calculations",
+   "streszczenie": "Laik chwali LLM za znalezienie źródeł i wzorów, ale mostu wiszącego by mu nie powierzył.",
+   "weryfikacja": "sprawdzone",
+   "ten_sam_autor_co": null
+  },
+  {
+   "nr": "W013",
+   "zrodlo": "https://news.ycombinator.com/item?id=50310443",
+   "serwis": "Hacker News",
+   "data": "2026-10-30",
+   "data_dokladna": true,
+   "grupa": "nieznana",
+   "wydzwiek": "pochwala",
+   "tematy": [
+    "ai"
+   ],
+   "cytat": "it's a part of the process where we're rapidly going to get there",
+   "streszczenie": "Osoba spoza branży: konstrukcje to matematyka i procedury, więc maszyna to przejmie, choć inżynier zostaje w procesie.",
+   "weryfikacja": "sprawdzone",
+   "ten_sam_autor_co": null
+  },
+  {
+   "nr": "W014",
+   "zrodlo": "https://news.ycombinator.com/item?id=45525933",
+   "serwis": "Hacker News",
+   "data": "2025-10-09",
+   "data_dokladna": true,
+   "grupa": "nieznana",
+   "wydzwiek": "skarga",
+   "tematy": [
+    "ai"
+   ],
+   "cytat": "an ai model cannot hold a civil engineering license and be held liable for structural collapse",
+   "streszczenie": "Model nie ma uprawnień i nie poniesie odpowiedzialności.",
+   "weryfikacja": "sprawdzone",
+   "ten_sam_autor_co": null
+  },
+  {
+   "nr": "W015",
+   "zrodlo": "https://news.ycombinator.com/item?id=27128044",
+   "serwis": "Hacker News",
+   "data": "2021-05-12",
+   "data_dokladna": true,
+   "grupa": "nieznana",
+   "wydzwiek": "pochwala",
+   "tematy": [
+    "wydruk",
+    "wprowadzanie"
+   ],
+   "cytat": "full units of measurements support, very good for engineering calculations and documentation",
+   "streszczenie": "SMath Studio chwalony za jednostki i czytelną dokumentację.",
+   "weryfikacja": "sprawdzone",
+   "ten_sam_autor_co": null
+  },
+  {
+   "nr": "W016",
+   "zrodlo": "https://www.reddit.com/r/StructuralEngineering/comments/1n4aqpc/hand_calcs_new_grads/nbjrxvm/",
+   "serwis": "Reddit (przez pullpush)",
+   "data": "2025-08-30",
+   "data_dokladna": true,
+   "grupa": "projektant",
+   "wydzwiek": "skarga",
+   "tematy": [
+    "ai",
+    "nauka",
+    "zaufanie"
+   ],
+   "cytat": "AI also makes errors in engineering code calculations and judgements pretty frequently",
+   "streszczenie": "ChatGPT 5 rozwiązał źle większość zadań egzaminacyjnych. Nadaje się do szukania ze źródłami, które można sprawdzić.",
+   "weryfikacja": "sprawdzone",
+   "ten_sam_autor_co": null
+  },
+  {
+   "nr": "W017",
+   "zrodlo": "https://www.reddit.com/r/StructuralEngineering/comments/1jz0ba4/is_there_any_actual_use_case_for_ai_for/mn2n6ad/",
+   "serwis": "Reddit (przez pullpush)",
+   "data": "2025-04-14",
+   "data_dokladna": true,
+   "grupa": "projektant",
+   "wydzwiek": "mieszana",
+   "tematy": [
+    "ai"
+   ],
+   "cytat": "I find it hard to imagine any competent engineer will be using AI for actual calculations anytime soon.",
+   "streszczenie": "Obliczenia są już określone normą. AI pomaga pisać i poprawiać kod w Pythonie, może też optymalizować przez gotowe wzory.",
+   "weryfikacja": "sprawdzone",
+   "ten_sam_autor_co": null
+  },
+  {
+   "nr": "W018",
+   "zrodlo": "https://www.reddit.com/r/StructuralEngineering/comments/1jz0ba4/is_there_any_actual_use_case_for_ai_for/oa6iadr/",
+   "serwis": "Reddit (przez pullpush)",
+   "data": "2026-03-13",
+   "data_dokladna": true,
+   "grupa": "projektant",
+   "wydzwiek": "mieszana",
+   "tematy": [
+    "ai"
+   ],
+   "cytat": "the calculations and formulas used can sometimes be incorrect",
+   "streszczenie": "Dobry do tekstów i pytań, zawodny przy wymiarowaniu elementów.",
+   "weryfikacja": "sprawdzone",
+   "ten_sam_autor_co": null
+  },
+  {
+   "nr": "W019",
+   "zrodlo": "https://www.reddit.com/r/StructuralEngineering/comments/1hbthqz/the_next_time_you_think_about_posting_to_ask_how/m1jmllb/",
+   "serwis": "Reddit (przez pullpush)",
+   "data": "2024-12-11",
+   "data_dokladna": true,
+   "grupa": "projektant",
+   "wydzwiek": "skarga",
+   "tematy": [
+    "ai"
+   ],
+   "cytat": "it failed basic calculations and conversions pretty regularly but was right occasionally",
+   "streszczenie": "Przydatny do znajdowania źródeł i niczego więcej.",
+   "weryfikacja": "sprawdzone",
+   "ten_sam_autor_co": null
+  },
+  {
+   "nr": "W020",
+   "zrodlo": "https://www.reddit.com/r/StructuralEngineering/comments/1boarbe/structural_design_engineer_with_ai/kwo75zy/",
+   "serwis": "Reddit (przez pullpush)",
+   "data": "2024-03-26",
+   "data_dokladna": true,
+   "grupa": "projektant",
+   "wydzwiek": "mieszana",
+   "tematy": [
+    "ai",
+    "nauka"
+   ],
+   "cytat": "AI is much more useful for learning than designing right now.",
+   "streszczenie": "Pomaga w nauce programowania, nikt nie powinien mu ufać w obliczeniach projektowych.",
+   "weryfikacja": "sprawdzone",
+   "ten_sam_autor_co": null
+  },
+  {
+   "nr": "W021",
+   "zrodlo": "https://www.reddit.com/r/StructuralEngineering/comments/1vuqawe/new_engineer_feeling_lost_and_depressed/p5736nz/",
+   "serwis": "Reddit (przez pullpush)",
+   "data": "2026-08-22",
+   "data_dokladna": true,
+   "grupa": "projektant",
+   "wydzwiek": "pochwala",
+   "tematy": [
+    "ai",
+    "nauka"
+   ],
+   "cytat": "Not for calculations obviously but there's A LOT of things you can make easier",
+   "streszczenie": "Szybko znajduje wyjaśnienia norm i pomaga w skryptach, ale nie w obliczeniach.",
+   "weryfikacja": "sprawdzone",
+   "ten_sam_autor_co": null
+  },
+  {
+   "nr": "W022",
+   "zrodlo": "https://www.reddit.com/r/StructuralEngineering/comments/1stsfe5/ai_what_does_the_future_look_like/ohvzco3/",
+   "serwis": "Reddit (przez pullpush)",
+   "data": "2026-04-23",
+   "data_dokladna": true,
+   "grupa": "projektant",
+   "wydzwiek": "skarga",
+   "tematy": [
+    "ai"
+   ],
+   "cytat": "most LLMs will straight up make stuff up to get something passing for a result out",
+   "streszczenie": "Model zmyśla zamiast przyznać, że nie umie.",
+   "weryfikacja": "sprawdzone",
+   "ten_sam_autor_co": null
+  },
+  {
+   "nr": "W023",
+   "zrodlo": "https://www.reddit.com/r/StructuralEngineering/comments/13dcenj/chatgpt_vs_simple_beam_round_002/jjk6ja9/",
+   "serwis": "Reddit (przez pullpush)",
+   "data": "2023-05-10",
+   "data_dokladna": true,
+   "grupa": "nieznana",
+   "wydzwiek": "skarga",
+   "tematy": [
+    "ai"
+   ],
+   "cytat": "ChatGPT is notoriously bad at math",
+   "streszczenie": "Komentarz pod próbą policzenia prostej belki: mylą się kolejność działań i jednostki.",
+   "weryfikacja": "sprawdzone",
+   "ten_sam_autor_co": null
+  },
+  {
+   "nr": "W024",
+   "zrodlo": "https://www.reddit.com/r/StructuralEngineering/comments/1k2v1z4/how_do_you_use_ai_as_a_structural_designer/mnxj23x/",
+   "serwis": "Reddit (przez pullpush)",
+   "data": "2025-04-19",
+   "data_dokladna": true,
+   "grupa": "projektant",
+   "wydzwiek": "mieszana",
+   "tematy": [
+    "ai"
+   ],
+   "cytat": "It’s not going to do analysis and design calculations (not yet anyways).",
+   "streszczenie": "Dobry do e-maili i kodu. Jako dobry przykład podaje model uczony na znanych danych i testowany na reszcie.",
+   "weryfikacja": "sprawdzone",
+   "ten_sam_autor_co": null
+  },
+  {
+   "nr": "W025",
+   "zrodlo": "https://apps.apple.com/us/app/ibeams/id398882202",
+   "serwis": "App Store",
+   "data": "2011-10-29",
+   "data_dokladna": true,
+   "grupa": "projektant",
+   "wydzwiek": "potrzeba",
+   "tematy": [
+    "wprowadzanie",
+    "zaufanie",
+    "szybkosc"
+   ],
+   "cytat": "Please make it so units show next to the numbers on the main screen.",
+   "streszczenie": "Narzędzie do sprawdzania wyników większych modeli i zabawy danymi. Jednostka przy liczbie daje pewność, że dane są dobre.",
+   "weryfikacja": "sprawdzone",
+   "ten_sam_autor_co": null
+  },
+  {
+   "nr": "W026",
+   "zrodlo": "https://apps.apple.com/us/app/ibeams/id398882202",
+   "serwis": "App Store",
+   "data": "2011-07-05",
+   "data_dokladna": true,
+   "grupa": "nieznana",
+   "wydzwiek": "skarga",
+   "tematy": [
+    "bledy",
+    "wydruk",
+    "wprowadzanie"
+   ],
+   "cytat": "you lose all your work when returning to iBeams as it defaults back to a blank entry calc",
+   "streszczenie": "Przełączenie aplikacji kasuje dane, brakuje też eksportu wyników.",
+   "weryfikacja": "sprawdzone",
+   "ten_sam_autor_co": null
+  },
+  {
+   "nr": "W027",
+   "zrodlo": "https://apps.apple.com/us/app/ibeams/id398882202",
+   "serwis": "App Store",
+   "data": "2015-01-24",
+   "data_dokladna": true,
+   "grupa": "nieznana",
+   "wydzwiek": "potrzeba",
+   "tematy": [
+    "wprowadzanie"
+   ],
+   "cytat": "You can't do combined loading with this app so it is not very helpful.",
+   "streszczenie": "Zapłaci za łączenie siły skupionej z obciążeniem rozłożonym na części i na całości belki.",
+   "weryfikacja": "sprawdzone",
+   "ten_sam_autor_co": null
+  },
+  {
+   "nr": "W028",
+   "zrodlo": "https://apps.apple.com/us/app/ibeams/id398882202",
+   "serwis": "App Store",
+   "data": "2014-10-08",
+   "data_dokladna": true,
+   "grupa": "student",
+   "wydzwiek": "pochwala",
+   "tematy": [
+    "nauka"
+   ],
+   "cytat": "this app was a lifesaver to find for my homework!",
+   "streszczenie": "Student architektury chwali wykresy sił tnących, momentów i ugięcia.",
+   "weryfikacja": "sprawdzone",
+   "ten_sam_autor_co": null
+  },
+  {
+   "nr": "W029",
+   "zrodlo": "https://apps.apple.com/us/app/ibeams/id398882202",
+   "serwis": "App Store",
+   "data": "2011-09-15",
+   "data_dokladna": true,
+   "grupa": "nieznana",
+   "wydzwiek": "potrzeba",
+   "tematy": [
+    "wydruk",
+    "wprowadzanie"
+   ],
+   "cytat": "How about saving to PDF?",
+   "streszczenie": "Chce też belki ze wspornikiem i własnego ustawiania podpór.",
+   "weryfikacja": "sprawdzone",
+   "ten_sam_autor_co": null
+  },
+  {
+   "nr": "W030",
+   "zrodlo": "https://apps.apple.com/us/app/beam-hpc/id1447917199",
+   "serwis": "App Store",
+   "data": "2019-11-24",
+   "data_dokladna": true,
+   "grupa": "student",
+   "wydzwiek": "pochwala",
+   "tematy": [
+    "nauka",
+    "wprowadzanie"
+   ],
+   "cytat": "follows the same methodology taught in mechanics books without being distracting like most other programs of similar type",
+   "streszczenie": "Prosty program z ładnymi wykresami, zgodny z podręcznikiem i bez zbędnych dodatków.",
+   "weryfikacja": "sprawdzone",
+   "ten_sam_autor_co": null
+  },
+  {
+   "nr": "W031",
+   "zrodlo": "https://apps.apple.com/us/app/structural-engineering-calc/id590507987",
+   "serwis": "App Store",
+   "data": "2019-03-13",
+   "data_dokladna": true,
+   "grupa": "nieznana",
+   "wydzwiek": "skarga",
+   "tematy": [
+    "czarna",
+    "wprowadzanie",
+    "norma"
+   ],
+   "cytat": "No code references, this is quite useless when you are asked to enter all parts of any equation.",
+   "streszczenie": "Brak odwołań do normy i konieczność wpisania wszystkich składników wzoru.",
+   "weryfikacja": "sprawdzone",
+   "ten_sam_autor_co": null
+  },
+  {
+   "nr": "W032",
+   "zrodlo": "https://apps.apple.com/us/app/concrete-calculator-all-in-one/id1587170686",
+   "serwis": "App Store",
+   "data": "2024-12-07",
+   "data_dokladna": true,
+   "grupa": "nieznana",
+   "wydzwiek": "skarga",
+   "tematy": [
+    "wprowadzanie",
+    "bledy"
+   ],
+   "cytat": "has no decimal point so the least you can enter for depth is 1m",
+   "streszczenie": "Pole nie przyjmuje ułamków, więc płyty 100 mm nie da się wpisać.",
+   "weryfikacja": "sprawdzone",
+   "ten_sam_autor_co": null
+  },
+  {
+   "nr": "W033",
+   "zrodlo": "https://apps.apple.com/us/app/a-beam/id477748904",
+   "serwis": "App Store",
+   "data": "2015-04-15",
+   "data_dokladna": true,
+   "grupa": "nieznana",
+   "wydzwiek": "skarga",
+   "tematy": [
+    "bledy",
+    "wprowadzanie"
+   ],
+   "cytat": "there is no double beam reinforcement calculation, there is only single beam reinforcement calculation",
+   "streszczenie": "Program się zawiesza i nie liczy zbrojenia ściskanego.",
+   "weryfikacja": "sprawdzone",
+   "ten_sam_autor_co": null
+  },
+  {
+   "nr": "W034",
+   "zrodlo": "https://apps.apple.com/us/app/crsi-rebar-reference/id1423271565",
+   "serwis": "App Store",
+   "data": "2021-10-07",
+   "data_dokladna": true,
+   "grupa": "nieznana",
+   "wydzwiek": "skarga",
+   "tematy": [
+    "licencje",
+    "wprowadzanie"
+   ],
+   "cytat": "Why would this app start with a sign-in screen?",
+   "streszczenie": "Wynik nie zależy od tego, kto pyta, więc logowanie tylko przeszkadza.",
+   "weryfikacja": "sprawdzone",
+   "ten_sam_autor_co": null
+  },
+  {
+   "nr": "W035",
+   "zrodlo": "https://apps.apple.com/us/app/beam-engineering-lite/id1048358824",
+   "serwis": "App Store",
+   "data": "2016-04-13",
+   "data_dokladna": true,
+   "grupa": "nieznana",
+   "wydzwiek": "skarga",
+   "tematy": [
+    "licencje"
+   ],
+   "cytat": "Could not do any calculations as it offers in app purchase before I was able to see if it worked.",
+   "streszczenie": "Płatność pojawia się, zanim można sprawdzić działanie.",
+   "weryfikacja": "sprawdzone",
+   "ten_sam_autor_co": null
+  },
+  {
+   "nr": "W036",
+   "zrodlo": "https://play.google.com/store/apps/details?id=com.eigenplus.www.beamdesign",
+   "serwis": "Google Play",
+   "data": "2020-11-10",
+   "data_dokladna": true,
+   "grupa": "nieznana",
+   "wydzwiek": "potrzeba",
+   "tematy": [
+    "wprowadzanie"
+   ],
+   "cytat": "user have to calculate load manually",
+   "streszczenie": "Chce, by program sam wyznaczał moment i siłę poprzeczną z obciążeń. Opinię uznało za pomocną 27 osób.",
+   "weryfikacja": "sprawdzone",
+   "ten_sam_autor_co": null
+  },
+  {
+   "nr": "W037",
+   "zrodlo": "https://play.google.com/store/apps/details?id=com.eigenplus.www.beamdesign",
+   "serwis": "Google Play",
+   "data": "2020-11-11",
+   "data_dokladna": true,
+   "grupa": "nieznana",
+   "wydzwiek": "potrzeba",
+   "tematy": [
+    "wydruk"
+   ],
+   "cytat": "plz provide the design should be converted into pdf format",
+   "streszczenie": "Prośba o eksport do PDF.",
+   "weryfikacja": "sprawdzone",
+   "ten_sam_autor_co": null
+  },
+  {
+   "nr": "W038",
+   "zrodlo": "https://play.google.com/store/apps/details?id=com.eigenplus.www.beamdesign",
+   "serwis": "Google Play",
+   "data": "2023-01-27",
+   "data_dokladna": true,
+   "grupa": "nieznana",
+   "wydzwiek": "potrzeba",
+   "tematy": [
+    "wprowadzanie"
+   ],
+   "cytat": "i can't find a T section for section capacity sector",
+   "streszczenie": "Brakuje przekroju teowego przy sprawdzaniu nośności.",
+   "weryfikacja": "sprawdzone",
+   "ten_sam_autor_co": null
+  },
+  {
+   "nr": "W039",
+   "zrodlo": "https://github.com/fib-international/structuralcodes/issues/322",
+   "serwis": "GitHub",
+   "data": "2026-03-05",
+   "data_dokladna": true,
+   "grupa": "tworca",
+   "wydzwiek": "skarga",
+   "tematy": [
+    "bledy",
+    "skrecanie"
+   ],
+   "cytat": "The docstring states the return value is in MPa",
+   "streszczenie": "Opis nośności na ścinanie VRdc podawał MPa, a wzór 6.2 z EC2 daje siłę w N.",
+   "weryfikacja": "sprawdzone",
+   "ten_sam_autor_co": null
+  },
+  {
+   "nr": "W040",
+   "zrodlo": "https://github.com/fib-international/structuralcodes/issues/305",
+   "serwis": "GitHub",
+   "data": "2025-12-15",
+   "data_dokladna": true,
+   "grupa": "tworca",
+   "wydzwiek": "skarga",
+   "tematy": [
+    "bledy"
+   ],
+   "cytat": "expects fck as an input, NOT fcm",
+   "streszczenie": "Odkształcenie graniczne liczone ze średniej zamiast z charakterystycznej wytrzymałości betonu.",
+   "weryfikacja": "sprawdzone",
+   "ten_sam_autor_co": null
+  },
+  {
+   "nr": "W041",
+   "zrodlo": "https://github.com/fib-international/structuralcodes/issues/190",
+   "serwis": "GitHub",
+   "data": "2024-10-10",
+   "data_dokladna": true,
+   "grupa": "tworca",
+   "wydzwiek": "potrzeba",
+   "tematy": [
+    "norma"
+   ],
+   "cytat": "if there are plans to implement national annexes in the future",
+   "streszczenie": "Pytanie o załączniki krajowe do EC2. Opiekunowie: jest plan, ale jeszcze nic nie wdrożono.",
+   "weryfikacja": "sprawdzone",
+   "ten_sam_autor_co": null
+  },
+  {
+   "nr": "W042",
+   "zrodlo": "https://github.com/fib-international/structuralcodes/issues/139",
+   "serwis": "GitHub",
+   "data": "2024-08-19",
+   "data_dokladna": true,
+   "grupa": "tworca",
+   "wydzwiek": "potrzeba",
+   "tematy": [
+    "wprowadzanie",
+    "czarna"
+   ],
+   "cytat": "Some descriptions and results lack information about units.",
+   "streszczenie": "Wyniki nie mówią, w jakich są jednostkach. Głosy w dyskusji wolą stały zestaw jednostek niż dowolność.",
+   "weryfikacja": "sprawdzone",
+   "ten_sam_autor_co": null
+  },
+  {
+   "nr": "W043",
+   "zrodlo": "https://github.com/fib-international/structuralcodes/issues/137",
+   "serwis": "GitHub",
+   "data": "2024-08-19",
+   "data_dokladna": true,
+   "grupa": "tworca",
+   "wydzwiek": "potrzeba",
+   "tematy": [
+    "wprowadzanie",
+    "zaufanie"
+   ],
+   "cytat": "Improved documentation would clarify this behavior.",
+   "streszczenie": "Umowa znaków jest inna niż w programach komercyjnych i trzeba ją opisać.",
+   "weryfikacja": "sprawdzone",
+   "ten_sam_autor_co": "W042"
+  },
+  {
+   "nr": "W044",
+   "zrodlo": "https://github.com/fib-international/structuralcodes/issues/144",
+   "serwis": "GitHub",
+   "data": "2024-08-19",
+   "data_dokladna": true,
+   "grupa": "tworca",
+   "wydzwiek": "skarga",
+   "tematy": [
+    "zaufanie"
+   ],
+   "cytat": "discrepancies were found compared to established software",
+   "streszczenie": "Użytkownik porównuje wykres moment-krzywizna ze znanym programem i zgłasza różnice.",
+   "weryfikacja": "sprawdzone",
+   "ten_sam_autor_co": "W042"
+  },
+  {
+   "nr": "W045",
+   "zrodlo": "https://github.com/fib-international/structuralcodes/issues/136",
+   "serwis": "GitHub",
+   "data": "2024-08-19",
+   "data_dokladna": true,
+   "grupa": "tworca",
+   "wydzwiek": "potrzeba",
+   "tematy": [
+    "wprowadzanie"
+   ],
+   "cytat": "Creating rectangular reinforced concrete sections is a common task.",
+   "streszczenie": "Prostokąt ze zbrojeniem powinien powstawać jednym krótkim poleceniem.",
+   "weryfikacja": "sprawdzone",
+   "ten_sam_autor_co": "W042"
+  },
+  {
+   "nr": "W046",
+   "zrodlo": "https://github.com/robbievanleeuwen/concrete-properties/issues/159",
+   "serwis": "GitHub",
+   "data": "2026-02-09",
+   "data_dokladna": true,
+   "grupa": "tworca",
+   "wydzwiek": "potrzeba",
+   "tematy": [
+    "istniejaca"
+   ],
+   "cytat": "How to find concrete and steel stresses given external serviceability actions N, Mx and My",
+   "streszczenie": "Potrzeba naprężeń w betonie i stali dla zadanych sił użytkowych.",
+   "weryfikacja": "sprawdzone",
+   "ten_sam_autor_co": null
+  },
+  {
+   "nr": "W047",
+   "zrodlo": "https://github.com/robbievanleeuwen/concrete-properties/issues/48",
+   "serwis": "GitHub",
+   "data": "2022-09-30",
+   "data_dokladna": true,
+   "grupa": "tworca",
+   "wydzwiek": "potrzeba",
+   "tematy": [
+    "wydruk",
+    "wprowadzanie"
+   ],
+   "cytat": "As typically you're interested in the answer in these units?",
+   "streszczenie": "Wyniki w N i mm są niewygodne, inżynier chce kN i kNm.",
+   "weryfikacja": "sprawdzone",
+   "ten_sam_autor_co": null
+  },
+  {
+   "nr": "W048",
+   "zrodlo": "https://github.com/robbievanleeuwen/concrete-properties/issues/154",
+   "serwis": "GitHub",
+   "data": "2025-09-02",
+   "data_dokladna": true,
+   "grupa": "tworca",
+   "wydzwiek": "skarga",
+   "tematy": [
+    "szybkosc"
+   ],
+   "cytat": "So far I’ve found a method that works, but it’s too slow.",
+   "streszczenie": "Szukanie osi obojętnej dla wielu trójek N, Mx, My jest zbyt wolne.",
+   "weryfikacja": "sprawdzone",
+   "ten_sam_autor_co": null
+  },
+  {
+   "nr": "W049",
+   "zrodlo": "https://github.com/robbievanleeuwen/concrete-properties/issues/155",
+   "serwis": "GitHub",
+   "data": "2025-09-26",
+   "data_dokladna": true,
+   "grupa": "tworca",
+   "wydzwiek": "skarga",
+   "tematy": [
+    "bledy"
+   ],
+   "cytat": "crashes Python without generating any error",
+   "streszczenie": "Wykres interakcji M-N wyłącza program bez komunikatu.",
+   "weryfikacja": "sprawdzone",
+   "ten_sam_autor_co": null
+  },
+  {
+   "nr": "W050",
+   "zrodlo": "https://github.com/JWock82/Pynite/issues/247",
+   "serwis": "GitHub",
+   "data": "2025-03-10",
+   "data_dokladna": true,
+   "grupa": "tworca",
+   "wydzwiek": "skarga",
+   "tematy": [
+    "wydruk",
+    "bledy"
+   ],
+   "cytat": "are displaying the headings but no content",
+   "streszczenie": "Raport PDF ma nagłówki reakcji i sił, ale puste tabele.",
+   "weryfikacja": "sprawdzone",
+   "ten_sam_autor_co": null
+  },
+  {
+   "nr": "W051",
+   "zrodlo": "https://github.com/JWock82/Pynite/issues/275",
+   "serwis": "GitHub",
+   "data": "2025-07-09",
+   "data_dokladna": true,
+   "grupa": "tworca",
+   "wydzwiek": "skarga",
+   "tematy": [
+    "bledy",
+    "zaufanie"
+   ],
+   "cytat": "give erroneous reactions, moments, shears, and displacements",
+   "streszczenie": "Układ geometrycznie zmienny (przegub w środku belki) daje liczby zamiast błędu.",
+   "weryfikacja": "sprawdzone",
+   "ten_sam_autor_co": null
+  },
+  {
+   "nr": "W052",
+   "zrodlo": "https://github.com/JWock82/Pynite/issues/277",
+   "serwis": "GitHub",
+   "data": "2025-08-14",
+   "data_dokladna": true,
+   "grupa": "tworca",
+   "wydzwiek": "skarga",
+   "tematy": [
+    "wprowadzanie",
+    "3d"
+   ],
+   "cytat": "Why is the direction of the load on one beam opposite to the other three?",
+   "streszczenie": "Niejasny układ osi lokalnych odwraca kierunek obciążenia.",
+   "weryfikacja": "sprawdzone",
+   "ten_sam_autor_co": null
+  },
+  {
+   "nr": "W053",
+   "zrodlo": "https://github.com/JWock82/Pynite/issues/251",
+   "serwis": "GitHub",
+   "data": "2025-04-03",
+   "data_dokladna": true,
+   "grupa": "tworca",
+   "wydzwiek": "skarga",
+   "tematy": [
+    "szybkosc"
+   ],
+   "cytat": "It usually takes about 5 seconds on my machine compared to a couple hundred ms with OpenSees",
+   "streszczenie": "Zbyt wolny silnik do aplikacji interaktywnej.",
+   "weryfikacja": "sprawdzone",
+   "ten_sam_autor_co": null
+  },
+  {
+   "nr": "W054",
+   "zrodlo": "https://github.com/JWock82/Pynite/issues/279",
+   "serwis": "GitHub",
+   "data": "2025-08-19",
+   "data_dokladna": true,
+   "grupa": "tworca",
+   "wydzwiek": "potrzeba",
+   "tematy": [
+    "wydruk"
+   ],
+   "cytat": "I am finding it difficult to install PDFKit",
+   "streszczenie": "Raport zależny od zewnętrznego programu do PDF nie działa na części komputerów. Prośba o czysty HTML.",
+   "weryfikacja": "sprawdzone",
+   "ten_sam_autor_co": null
+  },
+  {
+   "nr": "W055",
+   "zrodlo": "https://github.com/imartincei/CalcpadCE/issues/334",
+   "serwis": "GitHub",
+   "data": "2026-10-28",
+   "data_dokladna": true,
+   "grupa": "projektant",
+   "wydzwiek": "potrzeba",
+   "tematy": [
+    "wydruk"
+   ],
+   "cytat": "I frequently need to export the PDF just to check page breaks, tables, headings and overall layout.",
+   "streszczenie": "Długie raporty konstrukcyjne wymagają podglądu stron A4 takiego jak w PDF.",
+   "weryfikacja": "sprawdzone",
+   "ten_sam_autor_co": null
+  },
+  {
+   "nr": "W056",
+   "zrodlo": "https://github.com/imartincei/CalcpadCE/issues/345",
+   "serwis": "GitHub",
+   "data": "2026-10-30",
+   "data_dokladna": true,
+   "grupa": "projektant",
+   "wydzwiek": "potrzeba",
+   "tematy": [
+    "bledy"
+   ],
+   "cytat": "reusing a name by accident silently changes all results that follow, and the error is hard to find",
+   "streszczenie": "Prośba o ostrzeżenie, gdy zmienna zostaje nadpisana.",
+   "weryfikacja": "sprawdzone",
+   "ten_sam_autor_co": null
+  },
+  {
+   "nr": "W057",
+   "zrodlo": "https://github.com/imartincei/CalcpadCE/issues/187",
+   "serwis": "GitHub",
+   "data": "2026-08-14",
+   "data_dokladna": true,
+   "grupa": "projektant",
+   "wydzwiek": "potrzeba",
+   "tematy": [
+    "wydruk"
+   ],
+   "cytat": "It be useful to have control over whether units are displayed in numerical expressions.",
+   "streszczenie": "Zapis M = F·L = 10·1 = 1 kNm jest czytelniejszy niż jednostka przy każdej liczbie.",
+   "weryfikacja": "sprawdzone",
+   "ten_sam_autor_co": null
+  },
+  {
+   "nr": "W058",
+   "zrodlo": "https://inzynierbudownictwa.pl/refleksje-po-chorzowsko-katowickiej-katastrofie-budowlanej-2/",
+   "serwis": "Inżynier Budownictwa",
+   "data": "2007-04-10",
+   "data_dokladna": true,
+   "grupa": "projektant",
+   "wydzwiek": "skarga",
+   "tematy": [
+    "zaufanie",
+    "nauka",
+    "wprowadzanie"
+   ],
+   "cytat": "Młodzi projektanci konstrukcji często bezkrytycznie ufają wydrukom komputerowym",
+   "streszczenie": "Zasada ograniczonego zaufania: łatwo o błąd we wprowadzaniu, a model nie zawsze wiernie oddaje rzeczywistość.",
+   "weryfikacja": "sprawdzone",
+   "ten_sam_autor_co": null
+  },
+  {
+   "nr": "W059",
+   "zrodlo": "https://inzynierbudownictwa.pl/zakres-odpowiedzialnosci-autorow-programow-komputerowych/",
+   "serwis": "Inżynier Budownictwa",
+   "data": "2016-10-14",
+   "data_dokladna": true,
+   "grupa": "projektant",
+   "wydzwiek": "skarga",
+   "tematy": [
+    "norma",
+    "bledy",
+    "zaufanie"
+   ],
+   "cytat": "program nie ostrzegł jednoznacznie o możliwych błędach i niepełnym zaimplementowaniu normy PN-EN-1999",
+   "streszczenie": "Program bez pełnej normy dał wyniki, przez które urządzenie było przeciążone ponad trzykrotnie. Odpowiada projektant.",
+   "weryfikacja": "sprawdzone",
+   "ten_sam_autor_co": null
+  },
+  {
+   "nr": "W060",
+   "zrodlo": "https://inzynierbudownictwa.pl/nowoczesne-technologie-a-odpowiedzialnosc-inzyniera/",
+   "serwis": "Inżynier Budownictwa",
+   "data": "2026-12-01",
+   "data_dokladna": true,
+   "grupa": "projektant",
+   "wydzwiek": "neutralna",
+   "tematy": [
+    "zaufanie",
+    "czarna",
+    "ai"
+   ],
+   "cytat": "samo uzyskanie wyniku obliczeń jest dopiero początkiem pracy inżyniera",
+   "streszczenie": "Redakcyjny opis podcastu z profesorem: czarna skrzynka programów, walidacja i weryfikacja, sterowanie promptami.",
+   "weryfikacja": "sprawdzone",
+   "ten_sam_autor_co": null
+  },
+  {
+   "nr": "W061",
+   "zrodlo": "https://www.piib.org.pl/aktualnosci/informacje-biezace/5875-fundament-i-algorytm-polskie-budownictwo-w-epoce-sztucznej-inteligencji-strukturalna-transformacja-sektora-suwerennosc-danych-oraz-redefinicja-rol-uczestnikow-procesu-budowlanego",
+   "serwis": "PIIB",
+   "data": "2026-06-22",
+   "data_dokladna": true,
+   "grupa": "projektant",
+   "wydzwiek": "mieszana",
+   "tematy": [
+    "ai"
+   ],
+   "cytat": "To człowiek pozostaje punktem, w którym dane przekształcają się w decyzję, a decyzja w odpowiedzialność.",
+   "streszczenie": "Omówienie raportu na stronie izby: AI wzmacnia rolę inżyniera jako osoby krytycznie oceniającej wyniki.",
+   "weryfikacja": "sprawdzone",
+   "ten_sam_autor_co": null
+  },
+  {
+   "nr": "W062",
+   "zrodlo": "https://kalkulatoryinzynierskie.pl/opinie/",
+   "serwis": "Opinie na stronie producenta",
+   "data": "2022-11-22",
+   "data_dokladna": true,
+   "grupa": "ocena",
+   "wydzwiek": "pochwala",
+   "tematy": [
+    "istniejaca",
+    "szybkosc",
+    "licencje"
+   ],
+   "cytat": "Ocena istniejących konstrukcji wymaga narzędzi prostych i szybkich w użyciu",
+   "streszczenie": "Biuro robiące ekspertyzy. Opinia wybrana przez producenta, więc słaby dowód. Data dotyczy strony, nie opinii.",
+   "weryfikacja": "sprawdzone",
+   "ten_sam_autor_co": null
+  },
+  {
+   "nr": "W063",
+   "zrodlo": "https://3dcad.pl/forum/ogolne-forum-cae/298/specbud/",
+   "serwis": "3dcad.pl",
+   "data": "2008-04-28",
+   "data_dokladna": true,
+   "grupa": "projektant",
+   "wydzwiek": "mieszana",
+   "tematy": [
+    "wydruk",
+    "licencje"
+   ],
+   "cytat": "Program Specbudu generuje szkic zbrojenia, ale to jest w zasadzie do niczego nie przydatne",
+   "streszczenie": "Porównanie cen belki żelbetowej: 793 i 752 zł brutto. Szkic bez eksportu do CAD nic nie daje.",
+   "weryfikacja": "sprawdzone",
+   "ten_sam_autor_co": null
+  },
+  {
+   "nr": "W064",
+   "zrodlo": "http://www.konstruktorbudowlany.fora.pl/robot,8/kalkulator-zelbetu-robot-office-robot-expert-v-19-0,35.html",
+   "serwis": "konstruktorbudowlany.fora.pl",
+   "data": "2006",
+   "data_dokladna": false,
+   "grupa": "projektant",
+   "wydzwiek": "skarga",
+   "tematy": [
+    "skrecanie",
+    "zaufanie"
+   ],
+   "cytat": "",
+   "streszczenie": "Kalkulator żelbetu w Robocie porównany z przykładami z podręcznika: przy skręcaniu dwukrotna różnica w rozstawie strzemion i zbrojeniu podłużnym, samo ścinanie zgodne.",
+   "weryfikacja": "wyszukiwarka",
+   "ten_sam_autor_co": null
+  },
+  {
+   "nr": "W065",
+   "zrodlo": "https://konstruktorbudowlany.fora.pl/robot,8/minimalne-zbrojenie-dla-1992-1-1,2106.html",
+   "serwis": "konstruktorbudowlany.fora.pl",
+   "data": "ok. 2010",
+   "data_dokladna": false,
+   "grupa": "projektant",
+   "wydzwiek": "skarga",
+   "tematy": [
+    "czarna",
+    "norma"
+   ],
+   "cytat": "",
+   "streszczenie": "Zbrojenie z Robota to 0,98 minimum liczonego ręcznie. Winna domyślna odchyłka otulenia 10 mm, której użytkownik nie zauważył.",
+   "weryfikacja": "wyszukiwarka",
+   "ten_sam_autor_co": null
+  },
+  {
+   "nr": "W066",
+   "zrodlo": "http://www.konstruktorbudowlany.fora.pl/robot,8/notka-obliczeniowa-belki-ukosne,8039.html",
+   "serwis": "konstruktorbudowlany.fora.pl",
+   "data": "ok. 2012",
+   "data_dokladna": false,
+   "grupa": "student",
+   "wydzwiek": "skarga",
+   "tematy": [
+    "wydruk",
+    "czarna",
+    "nauka",
+    "norma"
+   ],
+   "cytat": "",
+   "streszczenie": "Student martwi się, że w notce belki według Eurokodu brakuje sprawdzeń. Odpowiedź: szczegółowa jest tylko wersja PN-B.",
+   "weryfikacja": "wyszukiwarka",
+   "ten_sam_autor_co": null
+  },
+  {
+   "nr": "W067",
+   "zrodlo": "http://www.konstruktorbudowlany.fora.pl/graitec-advance,56/wymiarowanie-slupow-zelbetowych_roznice-wynikow,21401.html",
+   "serwis": "konstruktorbudowlany.fora.pl",
+   "data": "2024-11",
+   "data_dokladna": false,
+   "grupa": "projektant",
+   "wydzwiek": "skarga",
+   "tematy": [
+    "zaufanie",
+    "bledy"
+   ],
+   "cytat": "",
+   "streszczenie": "Dwie funkcje jednego modułu dają sprzeczne wyniki dla tych samych prętów. Producent uznał to za normalne, zaufanie spadło.",
+   "weryfikacja": "wyszukiwarka",
+   "ten_sam_autor_co": null
+  },
+  {
+   "nr": "W068",
+   "zrodlo": "http://www.konstruktorbudowlany.fora.pl/robot,8/ugiecie-w-robocie,1767.html",
+   "serwis": "konstruktorbudowlany.fora.pl",
+   "data": "2009-12",
+   "data_dokladna": false,
+   "grupa": "projektant",
+   "wydzwiek": "skarga",
+   "tematy": [
+    "zaufanie"
+   ],
+   "cytat": "",
+   "streszczenie": "Porównanie z PL-Win, RM-Win i Specbudem: Robot miał zawyżać zbrojenie z warunku ugięcia kilka razy.",
+   "weryfikacja": "wyszukiwarka",
+   "ten_sam_autor_co": null
+  },
+  {
+   "nr": "W069",
+   "zrodlo": "http://www.konstruktorbudowlany.fora.pl/nowe-programy,3/nowy-pl-win,980-15.html",
+   "serwis": "konstruktorbudowlany.fora.pl",
+   "data": "ok. 2009",
+   "data_dokladna": false,
+   "grupa": "projektant",
+   "wydzwiek": "neutralna",
+   "tematy": [
+    "zaufanie",
+    "czarna"
+   ],
+   "cytat": "To czemu ufamy zależy od projektanta i jego doświadczenia.",
+   "streszczenie": "Zaufanie do programu bierze się z lat używania. Opisanej metody ugięć użytkownik nie umie sprawdzić.",
+   "weryfikacja": "wyszukiwarka",
+   "ten_sam_autor_co": null
+  },
+  {
+   "nr": "W070",
+   "zrodlo": "http://www.konstruktorbudowlany.fora.pl/hyde-park,18/chat-gpt-czy-nam-zagraza,19993.html",
+   "serwis": "konstruktorbudowlany.fora.pl",
+   "data": "2023-04",
+   "data_dokladna": false,
+   "grupa": "projektant",
+   "wydzwiek": "skarga",
+   "tematy": [
+    "ai"
+   ],
+   "cytat": "",
+   "streszczenie": "Wątpliwości, czy ChatGPT zastąpi ocenę inżynierską. Obawa przed utratą umiejętności.",
+   "weryfikacja": "wyszukiwarka",
+   "ten_sam_autor_co": null
+  },
+  {
+   "nr": "W071",
+   "zrodlo": "http://www.konstruktorbudowlany.fora.pl/inne-programy,10/programy-do-obliczen-mathcad-matlab-mathematica-maple,6451.html",
+   "serwis": "konstruktorbudowlany.fora.pl",
+   "data": "2013",
+   "data_dokladna": false,
+   "grupa": "student",
+   "wydzwiek": "potrzeba",
+   "tematy": [
+    "nauka",
+    "wydruk"
+   ],
+   "cytat": "",
+   "streszczenie": "Studenci wybierają Mathcada, bo w projekcie trzeba pokazać liczby podstawione do każdego wzoru.",
+   "weryfikacja": "wyszukiwarka",
+   "ten_sam_autor_co": null
+  },
+  {
+   "nr": "W072",
+   "zrodlo": "http://www.konstruktorbudowlany.fora.pl/programowanie,14/program-do-recznych-przeliczen-excel-czy-mathc,7546.html",
+   "serwis": "konstruktorbudowlany.fora.pl",
+   "data": "2014",
+   "data_dokladna": false,
+   "grupa": "projektant",
+   "wydzwiek": "mieszana",
+   "tematy": [
+    "excel",
+    "wydruk"
+   ],
+   "cytat": "",
+   "streszczenie": "Excel mimo niewygodnych wzorów albo darmowy SMath, który łatwo sprawdzić.",
+   "weryfikacja": "wyszukiwarka",
+   "ten_sam_autor_co": null
+  },
+  {
+   "nr": "W073",
+   "zrodlo": "http://www.konstruktorbudowlany.fora.pl/konstrukcje-zelbetowe,31/konstrukcje-zelbetowe,50.html",
+   "serwis": "konstruktorbudowlany.fora.pl",
+   "data": "2006",
+   "data_dokladna": false,
+   "grupa": "student",
+   "wydzwiek": "potrzeba",
+   "tematy": [
+    "excel",
+    "wprowadzanie",
+    "wydruk"
+   ],
+   "cytat": "",
+   "streszczenie": "Uwagi do udostępnionego arkusza: wyraźnie oznaczyć pola danych i dodać stronę gotową do druku.",
+   "weryfikacja": "wyszukiwarka",
+   "ten_sam_autor_co": null
+  },
+  {
+   "nr": "W074",
+   "zrodlo": "http://www.konstruktorbudowlany.fora.pl/nowe-programy,3/pakiet-programow-prosba-o-rade,4516-15.html",
+   "serwis": "konstruktorbudowlany.fora.pl",
+   "data": "2009-2017",
+   "data_dokladna": false,
+   "grupa": "projektant",
+   "wydzwiek": "pochwala",
+   "tematy": [
+    "szybkosc",
+    "wprowadzanie"
+   ],
+   "cytat": "",
+   "streszczenie": "Zwykłe elementy liczy w Specbudzie po około 2 minuty każdy, a RM-Win zostawia na nietypowe schematy.",
+   "weryfikacja": "wyszukiwarka",
+   "ten_sam_autor_co": null
+  },
+  {
+   "nr": "W075",
+   "zrodlo": "http://www.konstruktorbudowlany.fora.pl/nowe-programy,3/subskrypcja,17629.html",
+   "serwis": "konstruktorbudowlany.fora.pl",
+   "data": "ok. 2021",
+   "data_dokladna": false,
+   "grupa": "projektant",
+   "wydzwiek": "mieszana",
+   "tematy": [
+    "licencje"
+   ],
+   "cytat": "",
+   "streszczenie": "Abonament boli w miesiącach bez zleceń, ale obniża próg wejścia dla małych biur.",
+   "weryfikacja": "wyszukiwarka",
+   "ten_sam_autor_co": null
+  },
+  {
+   "nr": "W076",
+   "zrodlo": "http://www.konstruktorbudowlany.fora.pl/konstrukcje-zelbetowe,31/nosnosc-istniejacego-stropu-zelbetowego,7409.html",
+   "serwis": "konstruktorbudowlany.fora.pl",
+   "data": "ok. 2014",
+   "data_dokladna": false,
+   "grupa": "ocena",
+   "wydzwiek": "potrzeba",
+   "tematy": [
+    "istniejaca"
+   ],
+   "cytat": "",
+   "streszczenie": "Zbrojenie nieznane: zamiast zgadywać trzeba je odkuć. Przy założonym C12/15 nośność wyszła, a ugięcie nie, choć strop nie był ugięty.",
+   "weryfikacja": "wyszukiwarka",
+   "ten_sam_autor_co": null
+  },
+  {
+   "nr": "W077",
+   "zrodlo": "http://www.konstruktorbudowlany.fora.pl/konstrukcje-zelbetowe,31/nosnosc-plyty-fundamentowe-bez-zbrojenia,21299.html",
+   "serwis": "konstruktorbudowlany.fora.pl",
+   "data": "2024-10",
+   "data_dokladna": false,
+   "grupa": "ocena",
+   "wydzwiek": "potrzeba",
+   "tematy": [
+    "istniejaca"
+   ],
+   "cytat": "",
+   "streszczenie": "Odwierty dały grubość i wytrzymałość, a zbrojenia nie znaleziono. Trzeba wtedy liczyć jak beton niezbrojony.",
+   "weryfikacja": "wyszukiwarka",
+   "ten_sam_autor_co": null
+  },
+  {
+   "nr": "W078",
+   "zrodlo": "http://www.konstruktorbudowlany.fora.pl/konstrukcje-zelbetowe,31/strop-zelbetowy-w-istniejacym-budynku,17001-15.html",
+   "serwis": "konstruktorbudowlany.fora.pl",
+   "data": "ok. 2020",
+   "data_dokladna": false,
+   "grupa": "ocena",
+   "wydzwiek": "potrzeba",
+   "tematy": [
+    "istniejaca"
+   ],
+   "cytat": "",
+   "streszczenie": "Dane z archiwalnych obliczeń (gładkie pręty 12 mm co 24 cm), grubość potwierdzona jednym otworem.",
+   "weryfikacja": "wyszukiwarka",
+   "ten_sam_autor_co": null
+  },
+  {
+   "nr": "W079",
+   "zrodlo": "https://konstruktorbudowlany.fora.pl/robot,8/autodesk-robot-structural-analysis-2013-standard,17597.html",
+   "serwis": "konstruktorbudowlany.fora.pl",
+   "data": "ok. 2021",
+   "data_dokladna": false,
+   "grupa": "projektant",
+   "wydzwiek": "skarga",
+   "tematy": [
+    "zaufanie"
+   ],
+   "cytat": "",
+   "streszczenie": "Robot dobry do stali, bardzo słaby do żelbetu. Polecany AxisVM.",
+   "weryfikacja": "wyszukiwarka",
+   "ten_sam_autor_co": null
+  },
+  {
+   "nr": "W080",
+   "zrodlo": "https://www.eng-tips.com/threads/concrete-software.297088/",
+   "serwis": "Eng-Tips",
+   "data": "ok. 2011",
+   "data_dokladna": false,
+   "grupa": "projektant",
+   "wydzwiek": "skarga",
+   "tematy": [
+    "czarna",
+    "bledy",
+    "excel"
+   ],
+   "cytat": "",
+   "streszczenie": "Niechęć do narzędzi, których nie widać od środka. Wskazane błędy w Enercalc i TEDDS, preferencja dla własnych arkuszy.",
+   "weryfikacja": "wyszukiwarka",
+   "ten_sam_autor_co": null
+  },
+  {
+   "nr": "W081",
+   "zrodlo": "https://www.eng-tips.com/threads/what-type-of-software-do-you-use-for-connection-design.521273/",
+   "serwis": "Eng-Tips",
+   "data": "ok. 2024",
+   "data_dokladna": false,
+   "grupa": "projektant",
+   "wydzwiek": "pochwala",
+   "tematy": [
+    "czarna",
+    "excel",
+    "wydruk"
+   ],
+   "cytat": "",
+   "streszczenie": "Arkusz potrafi ukryć więcej niż program, który drukuje pełne kroki z numerami punktów normy.",
+   "weryfikacja": "wyszukiwarka",
+   "ten_sam_autor_co": null
+  },
+  {
+   "nr": "W082",
+   "zrodlo": "https://www.eng-tips.com/threads/minor-calculations-as-a-structural-engineer.521248/",
+   "serwis": "Eng-Tips",
+   "data": "ok. 2024",
+   "data_dokladna": false,
+   "grupa": "projektant",
+   "wydzwiek": "pochwala",
+   "tematy": [
+    "czarna"
+   ],
+   "cytat": "",
+   "streszczenie": "ClearCalcs i SkyCiv podane jako przykłady programów, w których widać obliczenia.",
+   "weryfikacja": "wyszukiwarka",
+   "ten_sam_autor_co": null
+  },
+  {
+   "nr": "W083",
+   "zrodlo": "https://www.eng-tips.com/threads/excel-is-evil.476984/page-2",
+   "serwis": "Eng-Tips",
+   "data": "2020-12",
+   "data_dokladna": false,
+   "grupa": "projektant",
+   "wydzwiek": "skarga",
+   "tematy": [
+    "excel",
+    "czarna"
+   ],
+   "cytat": "Its impossible to really review an excel sheet unless the raw sheet is provided",
+   "streszczenie": "Recenzent rzadko dostaje sam plik arkusza, więc nie widzi wzorów.",
+   "weryfikacja": "wyszukiwarka",
+   "ten_sam_autor_co": null
+  },
+  {
+   "nr": "W084",
+   "zrodlo": "https://www.eng-tips.com/threads/calculation-presentation-formatting.508107/",
+   "serwis": "Eng-Tips",
+   "data": "ok. 2023",
+   "data_dokladna": false,
+   "grupa": "projektant",
+   "wydzwiek": "skarga",
+   "tematy": [
+    "excel",
+    "czarna",
+    "zaufanie"
+   ],
+   "cytat": "It's these hidden equations in Excel that make me cautious about trusting spreadsheets produced by others",
+   "streszczenie": "Ukryte wzory obniżają zaufanie do cudzych arkuszy.",
+   "weryfikacja": "wyszukiwarka",
+   "ten_sam_autor_co": null
+  },
+  {
+   "nr": "W085",
+   "zrodlo": "https://www.eng-tips.com/threads/excel-is-evil.476984/",
+   "serwis": "Eng-Tips",
+   "data": "2020-12",
+   "data_dokladna": false,
+   "grupa": "projektant",
+   "wydzwiek": "pochwala",
+   "tematy": [
+    "excel",
+    "wydruk"
+   ],
+   "cytat": "",
+   "streszczenie": "Ufa prostym arkuszom z odwołaniami, które drukują równania w zwykłym zapisie.",
+   "weryfikacja": "wyszukiwarka",
+   "ten_sam_autor_co": null
+  },
+  {
+   "nr": "W086",
+   "zrodlo": "https://www.eng-tips.com/threads/extent-of-software-validation.447733/",
+   "serwis": "Eng-Tips",
+   "data": "ok. 2018",
+   "data_dokladna": false,
+   "grupa": "projektant",
+   "wydzwiek": "skarga",
+   "tematy": [
+    "zaufanie",
+    "bledy"
+   ],
+   "cytat": "",
+   "streszczenie": "Przykłady zaskakujących ustawień domyślnych i braków w STAAD, RISA, ETABS i SAP2000.",
+   "weryfikacja": "wyszukiwarka",
+   "ten_sam_autor_co": null
+  },
+  {
+   "nr": "W087",
+   "zrodlo": "https://www.eng-tips.com/threads/other-than-checking-qa-qc-how-much-hand-calcs-are-you-doing.501549/",
+   "serwis": "Eng-Tips",
+   "data": "ok. 2023",
+   "data_dokladna": false,
+   "grupa": "projektant",
+   "wydzwiek": "mieszana",
+   "tematy": [
+    "zaufanie",
+    "szybkosc"
+   ],
+   "cytat": "",
+   "streszczenie": "Pełne liczenie ręczne większych układów jest nieopłacalne i też rodzi błędy. Program wystarcza, jeśli użytkownik go rozumie.",
+   "weryfikacja": "wyszukiwarka",
+   "ten_sam_autor_co": null
+  },
+  {
+   "nr": "W088",
+   "zrodlo": "https://www.eng-tips.com/threads/pencil-paper-vs-software-for-calcs.137936/",
+   "serwis": "Eng-Tips",
+   "data": "2005",
+   "data_dokladna": false,
+   "grupa": "student",
+   "wydzwiek": "skarga",
+   "tematy": [
+    "nauka",
+    "zaufanie",
+    "wprowadzanie"
+   ],
+   "cytat": "",
+   "streszczenie": "Praktykant ufał komputerowi, dopóki własne obliczenia ręczne nie pokazały złych danych wejściowych.",
+   "weryfikacja": "wyszukiwarka",
+   "ten_sam_autor_co": null
+  },
+  {
+   "nr": "W089",
+   "zrodlo": "https://www.eng-tips.com/threads/doing-engineering-calculations-from-first-principles.492797/",
+   "serwis": "Eng-Tips",
+   "data": "2022",
+   "data_dokladna": false,
+   "grupa": "student",
+   "wydzwiek": "skarga",
+   "tematy": [
+    "nauka",
+    "zaufanie"
+   ],
+   "cytat": "",
+   "streszczenie": "Bez umiejętności ręcznych nie da się ocenić, czy wynik ma sens.",
+   "weryfikacja": "wyszukiwarka",
+   "ten_sam_autor_co": null
+  },
+  {
+   "nr": "W090",
+   "zrodlo": "https://www.eng-tips.com/threads/resources-to-study-structural-software-applications.490597/",
+   "serwis": "Eng-Tips",
+   "data": "2022-01",
+   "data_dokladna": false,
+   "grupa": "student",
+   "wydzwiek": "skarga",
+   "tematy": [
+    "nauka"
+   ],
+   "cytat": "I think your path is backwards.",
+   "streszczenie": "Odpowiedź dla osoby, która chce zacząć od programów. Inny głos: samouczki razem ze sprawdzaniem ręcznym.",
+   "weryfikacja": "wyszukiwarka",
+   "ten_sam_autor_co": null
+  },
+  {
+   "nr": "W091",
+   "zrodlo": "https://www.eng-tips.com/threads/new-engineers.497744/",
+   "serwis": "Eng-Tips",
+   "data": "2022-08",
+   "data_dokladna": false,
+   "grupa": "student",
+   "wydzwiek": "skarga",
+   "tematy": [
+    "nauka",
+    "zaufanie"
+   ],
+   "cytat": "",
+   "streszczenie": "Młodzi zmieniają dane na ślepo, aż program pokaże, że warunek jest spełniony.",
+   "weryfikacja": "wyszukiwarka",
+   "ten_sam_autor_co": null
+  },
+  {
+   "nr": "W092",
+   "zrodlo": "https://www.eng-tips.com/viewthread.cfm?qid=426463",
+   "serwis": "Eng-Tips",
+   "data": "2017-06",
+   "data_dokladna": false,
+   "grupa": "student",
+   "wydzwiek": "pochwala",
+   "tematy": [
+    "nauka",
+    "szybkosc"
+   ],
+   "cytat": "",
+   "streszczenie": "Zmienianie rozpiętości, przekrojów i obciążeń uczy szybciej niż żmudne liczenie, jeśli sprawdza się reakcje i kształt ugięcia.",
+   "weryfikacja": "wyszukiwarka",
+   "ten_sam_autor_co": null
+  },
+  {
+   "nr": "W093",
+   "zrodlo": "https://www.eng-tips.com/threads/total-longitudinal-reinf-reported-by-etabs-is-not-equal-to-flexure-shear-torsion.516988/",
+   "serwis": "Eng-Tips",
+   "data": "ok. 2024",
+   "data_dokladna": false,
+   "grupa": "projektant",
+   "wydzwiek": "skarga",
+   "tematy": [
+    "skrecanie",
+    "czarna"
+   ],
+   "cytat": "",
+   "streszczenie": "ETABS według EC2: suma składników zbrojenia podłużnego mniejsza o 705 mm² od podanego całkowitego, bo pochodzą z różnych kombinacji.",
+   "weryfikacja": "wyszukiwarka",
+   "ten_sam_autor_co": null
+  },
+  {
+   "nr": "W094",
+   "zrodlo": "https://www.eng-tips.com/threads/etabs-ultimate-c-21-0-0-beam-design-using-aci-318-14.518907/",
+   "serwis": "Eng-Tips",
+   "data": "ok. 2024",
+   "data_dokladna": false,
+   "grupa": "projektant",
+   "wydzwiek": "skarga",
+   "tematy": [
+    "skrecanie",
+    "czarna"
+   ],
+   "cytat": "",
+   "streszczenie": "642 mm² na zginanie i 766 mm² na skręcanie nie zgadza się z podanymi 934 mm². Program nie tłumaczy skąd.",
+   "weryfikacja": "wyszukiwarka",
+   "ten_sam_autor_co": null
+  },
+  {
+   "nr": "W095",
+   "zrodlo": "https://www.eng-tips.com/threads/analysis-and-design-the-compatibility-torsion-on-the-concrete-beams.424329/",
+   "serwis": "Eng-Tips",
+   "data": "ok. 2017",
+   "data_dokladna": false,
+   "grupa": "projektant",
+   "wydzwiek": "skarga",
+   "tematy": [
+    "skrecanie",
+    "czarna"
+   ],
+   "cytat": "",
+   "streszczenie": "Prawie zerowa sztywność skrętna w modelu ukrywa też skręcanie potrzebne do równowagi. Drugi rozmówca się nie zgadza.",
+   "weryfikacja": "wyszukiwarka",
+   "ten_sam_autor_co": null
+  },
+  {
+   "nr": "W096",
+   "zrodlo": "https://eng-tips.com/viewthread.cfm?qid=464512",
+   "serwis": "Eng-Tips",
+   "data": "ok. 2020",
+   "data_dokladna": false,
+   "grupa": "projektant",
+   "wydzwiek": "skarga",
+   "tematy": [
+    "skrecanie"
+   ],
+   "cytat": "",
+   "streszczenie": "Sprawdzane programy do słupów w ogóle nie liczą skręcania.",
+   "weryfikacja": "wyszukiwarka",
+   "ten_sam_autor_co": null
+  },
+  {
+   "nr": "W097",
+   "zrodlo": "https://www.eng-tips.com/threads/existing-spandrel-does-not-meet-torsional-code-requirements.583369/",
+   "serwis": "Eng-Tips",
+   "data": "ok. 2025-12",
+   "data_dokladna": false,
+   "grupa": "ocena",
+   "wydzwiek": "potrzeba",
+   "tematy": [
+    "skrecanie",
+    "istniejaca"
+   ],
+   "cytat": "",
+   "streszczenie": "Istniejąca belka krawędziowa ma za duży rozstaw strzemion na skręcanie i trzeba zdecydować, co dalej.",
+   "weryfikacja": "wyszukiwarka",
+   "ten_sam_autor_co": null
+  },
+  {
+   "nr": "W098",
+   "zrodlo": "https://www.eng-tips.com/threads/enercalc.322513/",
+   "serwis": "Eng-Tips",
+   "data": "2012",
+   "data_dokladna": false,
+   "grupa": "projektant",
+   "wydzwiek": "pochwala",
+   "tematy": [
+    "szybkosc",
+    "wprowadzanie"
+   ],
+   "cytat": "",
+   "streszczenie": "Enercalc wygrywa z TEDDS dzięki wprowadzaniu jak w formularzu i szybkości.",
+   "weryfikacja": "wyszukiwarka",
+   "ten_sam_autor_co": null
+  },
+  {
+   "nr": "W099",
+   "zrodlo": "https://www.eng-tips.com/threads/clear-calcs.583371/",
+   "serwis": "Eng-Tips",
+   "data": "ok. 2025",
+   "data_dokladna": false,
+   "grupa": "projektant",
+   "wydzwiek": "pochwala",
+   "tematy": [
+    "szybkosc"
+   ],
+   "cytat": "",
+   "streszczenie": "ClearCalcs ładuje się szybciej i działa stabilniej niż Enercalc, ale ma mniej modułów.",
+   "weryfikacja": "wyszukiwarka",
+   "ten_sam_autor_co": null
+  },
+  {
+   "nr": "W100",
+   "zrodlo": "https://www.eng-tips.com/threads/structural-steel-design-software-opinions.445143/",
+   "serwis": "Eng-Tips",
+   "data": "2018",
+   "data_dokladna": false,
+   "grupa": "projektant",
+   "wydzwiek": "skarga",
+   "tematy": [
+    "licencje"
+   ],
+   "cytat": "for most small firms the cost of analysis software has gotten out of hand.",
+   "streszczenie": "Mała firma z małymi zleceniami nie udźwignie ceny programu.",
+   "weryfikacja": "wyszukiwarka",
+   "ten_sam_autor_co": null
+  },
+  {
+   "nr": "W101",
+   "zrodlo": "https://www.eng-tips.com/threads/structural-analysis-design-software-licensing-of-older-versions.470745/",
+   "serwis": "Eng-Tips",
+   "data": "2020",
+   "data_dokladna": false,
+   "grupa": "projektant",
+   "wydzwiek": "skarga",
+   "tematy": [
+    "licencje"
+   ],
+   "cytat": "",
+   "streszczenie": "Uzależnienie od dostawcy: w połowie projektu nie ma obrony przed podwyżką. Autor pracował u producentów, więc nie jest neutralny.",
+   "weryfikacja": "wyszukiwarka",
+   "ten_sam_autor_co": null
+  },
+  {
+   "nr": "W102",
+   "zrodlo": "https://www.eng-tips.com/viewthread.cfm?qid=460333",
+   "serwis": "Eng-Tips",
+   "data": "2019",
+   "data_dokladna": false,
+   "grupa": "projektant",
+   "wydzwiek": "skarga",
+   "tematy": [
+    "licencje"
+   ],
+   "cytat": "",
+   "streszczenie": "Niespodziewana dopłata około 25 tys. dolarów sprawiła, że firma zrezygnowała z dostawcy.",
+   "weryfikacja": "wyszukiwarka",
+   "ten_sam_autor_co": null
+  },
+  {
+   "nr": "W103",
+   "zrodlo": "https://www.eng-tips.com/threads/shop-drawing-review-question.497436/",
+   "serwis": "Eng-Tips",
+   "data": "ok. 2022",
+   "data_dokladna": false,
+   "grupa": "projektant",
+   "wydzwiek": "skarga",
+   "tematy": [
+    "wydruk"
+   ],
+   "cytat": "",
+   "streszczenie": "400 stron obliczeń zniechęciło do sprawdzania. Rada: strona wstępna z danymi i kryteriami.",
+   "weryfikacja": "wyszukiwarka",
+   "ten_sam_autor_co": null
+  },
+  {
+   "nr": "W104",
+   "zrodlo": "https://www.eng-tips.com/threads/is-a-calculation-package-required-per-ibc.573838/",
+   "serwis": "Eng-Tips",
+   "data": "ok. 2025",
+   "data_dokladna": false,
+   "grupa": "projektant",
+   "wydzwiek": "skarga",
+   "tematy": [
+    "wydruk"
+   ],
+   "cytat": "",
+   "streszczenie": "Zestawy po 3600 i 10 000 stron, bo program drukuje wszystko. Tego nikt nie sprawdzi.",
+   "weryfikacja": "wyszukiwarka",
+   "ten_sam_autor_co": null
+  },
+  {
+   "nr": "W105",
+   "zrodlo": "https://www.eng-tips.com/threads/calculation-packs.483293/",
+   "serwis": "Eng-Tips",
+   "data": "ok. 2021",
+   "data_dokladna": false,
+   "grupa": "projektant",
+   "wydzwiek": "potrzeba",
+   "tematy": [
+    "wydruk"
+   ],
+   "cytat": "",
+   "streszczenie": "Sprawdzający czyta głównie krótkie podsumowanie.",
+   "weryfikacja": "wyszukiwarka",
+   "ten_sam_autor_co": null
+  },
+  {
+   "nr": "W106",
+   "zrodlo": "https://www.eng-tips.com/threads/analyzing-structural-capacity-of-old-concrete-beams.128775/",
+   "serwis": "Eng-Tips",
+   "data": "2005",
+   "data_dokladna": false,
+   "grupa": "ocena",
+   "wydzwiek": "potrzeba",
+   "tematy": [
+    "istniejaca",
+    "skrecanie"
+   ],
+   "cytat": "",
+   "streszczenie": "Stara belka bez rysunków: odwierty, prześwietlenie, odkucie strzemion, a awaryjnie ścinanie przenoszone przez sam beton.",
+   "weryfikacja": "wyszukiwarka",
+   "ten_sam_autor_co": null
+  },
+  {
+   "nr": "W107",
+   "zrodlo": "https://www.eng-tips.com/threads/point-load-added-to-unknown-existing-beam-with-new-column-under-point-load.493670/",
+   "serwis": "Eng-Tips",
+   "data": "2022",
+   "data_dokladna": false,
+   "grupa": "ocena",
+   "wydzwiek": "potrzeba",
+   "tematy": [
+    "istniejaca",
+    "skrecanie"
+   ],
+   "cytat": "",
+   "streszczenie": "Pierwsze przybliżenie: słaby beton, minimalne zbrojenie, zero strzemion. Potem porównanie z momentem rysującym.",
+   "weryfikacja": "wyszukiwarka",
+   "ten_sam_autor_co": null
+  },
+  {
+   "nr": "W108",
+   "zrodlo": "https://www.eng-tips.com/threads/designing-a-beam-as-doubly-reinforced-though-it-could-be-done-single-reinforced.468337/page-2",
+   "serwis": "Eng-Tips",
+   "data": "2020",
+   "data_dokladna": false,
+   "grupa": "ocena",
+   "wydzwiek": "skarga",
+   "tematy": [
+    "istniejaca",
+    "czarna"
+   ],
+   "cytat": "",
+   "streszczenie": "Program podaje zbrojenie potrzebne i pomija istniejące pręty górne, więc belka niesłusznie trafia na listę do wzmocnienia.",
+   "weryfikacja": "wyszukiwarka",
+   "ten_sam_autor_co": null
+  },
+  {
+   "nr": "W109",
+   "zrodlo": "https://www.eng-tips.com/threads/existing-beam-added-shear-capacity.221830/",
+   "serwis": "Eng-Tips",
+   "data": "2008",
+   "data_dokladna": false,
+   "grupa": "ocena",
+   "wydzwiek": "potrzeba",
+   "tematy": [
+    "istniejaca",
+    "skrecanie"
+   ],
+   "cytat": "",
+   "streszczenie": "Strzemiona w istniejącej belce mają rozstaw większy niż d/2 i nie wiadomo, ile można im przypisać.",
+   "weryfikacja": "wyszukiwarka",
+   "ten_sam_autor_co": null
+  },
+  {
+   "nr": "W110",
+   "zrodlo": "https://www.eng-tips.com/threads/concrete-beam-end-moments.320413/",
+   "serwis": "Eng-Tips",
+   "data": "2012",
+   "data_dokladna": false,
+   "grupa": "ocena",
+   "wydzwiek": "neutralna",
+   "tematy": [
+    "istniejaca"
+   ],
+   "cytat": "",
+   "streszczenie": "Obliczenie wstecz z wykazu prętów dało dopuszczalne obciążenie użytkowe niższe o około 60%.",
+   "weryfikacja": "wyszukiwarka",
+   "ten_sam_autor_co": null
+  },
+  {
+   "nr": "W111",
+   "zrodlo": "https://www.eng-tips.com/threads/why-i-so-distrust-ai-ae-in-buried-concrete.574252/",
+   "serwis": "Eng-Tips",
+   "data": "2025-09",
+   "data_dokladna": false,
+   "grupa": "projektant",
+   "wydzwiek": "skarga",
+   "tematy": [
+    "ai",
+    "norma"
+   ],
+   "cytat": "",
+   "streszczenie": "Codziennie pyta ChatGPT o ACI 318-25, trafność ocenia na około 85% i uważa to za niepokojące.",
+   "weryfikacja": "wyszukiwarka",
+   "ten_sam_autor_co": null
+  },
+  {
+   "nr": "W112",
+   "zrodlo": "https://www.eng-tips.com/threads/testing-frontier-ai-models-on-real-engineering-tasks-%E2%80%94-what-should-i-throw-at-them.586294/",
+   "serwis": "Eng-Tips",
+   "data": "2026-04",
+   "data_dokladna": false,
+   "grupa": "projektant",
+   "wydzwiek": "skarga",
+   "tematy": [
+    "ai"
+   ],
+   "cytat": "",
+   "streszczenie": "Zbiornik: sprawdzenie na ciecz dobre, a przypadek wiatru na pusty zbiornik dał bezsensowne 9 mm ściany.",
+   "weryfikacja": "wyszukiwarka",
+   "ten_sam_autor_co": null
+  },
+  {
+   "nr": "W113",
+   "zrodlo": "https://www.eng-tips.com/threads/time-for-another-ai-discussion.589097/",
+   "serwis": "Eng-Tips",
+   "data": "2026-09",
+   "data_dokladna": false,
+   "grupa": "projektant",
+   "wydzwiek": "pochwala",
+   "tematy": [
+    "ai"
+   ],
+   "cytat": "",
+   "streszczenie": "Przepisanie programu funkcja po funkcji z AI: 2 godziny zamiast 2 dni, razem ze sprawdzeniem.",
+   "weryfikacja": "wyszukiwarka",
+   "ten_sam_autor_co": null
+  },
+  {
+   "nr": "W114",
+   "zrodlo": "https://www.eng-tips.com/threads/any-reliable-ai-can-comply-question-and-perform-detail-calculation.580293/page-2",
+   "serwis": "Eng-Tips",
+   "data": "2025-11",
+   "data_dokladna": false,
+   "grupa": "projektant",
+   "wydzwiek": "pochwala",
+   "tematy": [
+    "ai",
+    "excel"
+   ],
+   "cytat": "",
+   "streszczenie": "AI wypisuje kroki z wgranej normy, a inżynier sam buduje i testuje arkusz.",
+   "weryfikacja": "wyszukiwarka",
+   "ten_sam_autor_co": null
+  },
+  {
+   "nr": "W115",
+   "zrodlo": "https://www.eng-tips.com/threads/how-are-you-using-ai-in-your-engineering-practice.589737/",
+   "serwis": "Eng-Tips",
+   "data": "2026-11",
+   "data_dokladna": false,
+   "grupa": "projektant",
+   "wydzwiek": "skarga",
+   "tematy": [
+    "ai"
+   ],
+   "cytat": "",
+   "streszczenie": "AI podało, że 101°C to 350°F. Inni w wątku chwalą AI jako drugie sprawdzenie.",
+   "weryfikacja": "wyszukiwarka",
+   "ten_sam_autor_co": null
+  },
+  {
+   "nr": "W116",
+   "zrodlo": "https://www.eng-tips.com/threads/artificial-intelligence-in-structural-engineering.525754/page-2",
+   "serwis": "Eng-Tips",
+   "data": "2025-01",
+   "data_dokladna": false,
+   "grupa": "projektant",
+   "wydzwiek": "pochwala",
+   "tematy": [
+    "ai",
+    "excel"
+   ],
+   "cytat": "",
+   "streszczenie": "Kod VBA od ChatGPT oceniony wysoko, bo kod ma twardsze reguły niż projektowanie.",
+   "weryfikacja": "wyszukiwarka",
+   "ten_sam_autor_co": null
+  },
+  {
+   "nr": "W117",
+   "zrodlo": "https://science.materialybudowlane.info.pl/wp-content/uploads/2026/09/s113-119.pdf",
+   "serwis": "Materiały Budowlane",
+   "data": "2026-09",
+   "data_dokladna": false,
+   "grupa": "projektant",
+   "wydzwiek": "mieszana",
+   "tematy": [
+    "ai"
+   ],
+   "cytat": "",
+   "streszczenie": "Artykuł przeglądowy: ChatGPT użyty do pisania kodu Pythona dla geometrii prętów. Wśród ograniczeń odpowiedzialność projektanta.",
+   "weryfikacja": "wyszukiwarka",
+   "ten_sam_autor_co": null
+  },
+  {
+   "nr": "W118",
+   "zrodlo": "https://www.g2.com/categories/civil-engineering-design/f/structural-engineering",
+   "serwis": "G2",
+   "data": "2026",
+   "data_dokladna": false,
+   "grupa": "projektant",
+   "wydzwiek": "skarga",
+   "tematy": [
+    "szybkosc",
+    "wydruk",
+    "licencje"
+   ],
+   "cytat": "",
+   "streszczenie": "SkyCiv: powtarzane minusy to funkcje za dopłatą i wolne tworzenie raportu. To zbiorcze etykiety, liczone jako jeden głos.",
+   "weryfikacja": "wyszukiwarka",
+   "ten_sam_autor_co": null
+  },
+  {
+   "nr": "W119",
+   "zrodlo": "https://www.capterra.com/p/173974/ClearCalcs/reviews/",
+   "serwis": "Capterra",
+   "data": "bez daty",
+   "data_dokladna": false,
+   "grupa": "projektant",
+   "wydzwiek": "mieszana",
+   "tematy": [
+    "bledy",
+    "szybkosc",
+    "excel"
+   ],
+   "cytat": "",
+   "streszczenie": "ClearCalcs: duża oszczędność czasu wobec arkuszy, ale błędy widoku wymagają odświeżenia strony.",
+   "weryfikacja": "wyszukiwarka",
+   "ten_sam_autor_co": null
+  },
+  {
+   "nr": "W120",
+   "zrodlo": "https://www.g2.com/products/tekla-tedds/reviews",
+   "serwis": "G2",
+   "data": "bez daty",
+   "data_dokladna": false,
+   "grupa": "projektant",
+   "wydzwiek": "skarga",
+   "tematy": [
+    "wprowadzanie"
+   ],
+   "cytat": "",
+   "streszczenie": "Tedds: przy betonie za dużo ustawień, prośba o prowadzenie krok po kroku.",
+   "weryfikacja": "wyszukiwarka",
+   "ten_sam_autor_co": null
+  },
+  {
+   "nr": "W121",
+   "zrodlo": "https://g2.com/products/structural-engineering-library/reviews",
+   "serwis": "G2",
+   "data": "bez daty",
+   "data_dokladna": false,
+   "grupa": "projektant",
+   "wydzwiek": "pochwala",
+   "tematy": [
+    "wydruk",
+    "czarna"
+   ],
+   "cytat": "",
+   "streszczenie": "Enercalc: ceniony wydruk, który człowiek może prześledzić, i sprawdzanie jednego elementu naraz.",
+   "weryfikacja": "wyszukiwarka",
+   "ten_sam_autor_co": null
+  },
+  {
+   "nr": "W122",
+   "zrodlo": "https://www.capterra.com/p/231463/RISA-3D/",
+   "serwis": "Capterra",
+   "data": "bez daty",
+   "data_dokladna": false,
+   "grupa": "projektant",
+   "wydzwiek": "skarga",
+   "tematy": [
+    "szybkosc"
+   ],
+   "cytat": "",
+   "streszczenie": "RISA-3D: główny minus to wolne działanie dużych modeli.",
+   "weryfikacja": "wyszukiwarka",
+   "ten_sam_autor_co": null
+  },
+  {
+   "nr": "W123",
+   "zrodlo": "https://www.capterra.com/p/147474/SkyCiv-Structural-3D/reviews/",
+   "serwis": "Capterra",
+   "data": "bez daty",
+   "data_dokladna": false,
+   "grupa": "projektant",
+   "wydzwiek": "skarga",
+   "tematy": [
+    "licencje"
+   ],
+   "cytat": "",
+   "streszczenie": "Chciał tylko narzędzia do belek, a musiał płacić za większy pakiet.",
+   "weryfikacja": "wyszukiwarka",
+   "ten_sam_autor_co": null
+  },
+  {
+   "nr": "W124",
+   "zrodlo": "https://discourse.mcneel.com/t/3d-reinforcement-components/143526",
+   "serwis": "McNeel Forum",
+   "data": "bez daty",
+   "data_dokladna": false,
+   "grupa": "projektant",
+   "wydzwiek": "skarga",
+   "tematy": [
+    "3d"
+   ],
+   "cytat": "",
+   "streszczenie": "Kosze zbrojenia w 3D bywają niezgodne z normą albo niewykonalne, bo modelujący nie zna zasad konstruowania.",
+   "weryfikacja": "wyszukiwarka",
+   "ten_sam_autor_co": null
+  },
+  {
+   "nr": "W125",
+   "zrodlo": "https://revitforum.org/showthread.php/38681-rebar-to-model-or-to-detail",
+   "serwis": "Revit Forum",
+   "data": "ok. 2018",
+   "data_dokladna": false,
+   "grupa": "projektant",
+   "wydzwiek": "mieszana",
+   "tematy": [
+    "3d"
+   ],
+   "cytat": "",
+   "streszczenie": "Widok 3D się przydaje, ale zmiany projektu są uciążliwe bez dodatków.",
+   "weryfikacja": "wyszukiwarka",
+   "ten_sam_autor_co": null
+  },
+  {
+   "nr": "W126",
+   "zrodlo": "https://www.revitforum.org/forum/revit-structure-forum-rst/structure-general-questions/1591-rebar-modeling",
+   "serwis": "Revit Forum",
+   "data": "ok. 2015",
+   "data_dokladna": false,
+   "grupa": "projektant",
+   "wydzwiek": "skarga",
+   "tematy": [
+    "3d",
+    "szybkosc"
+   ],
+   "cytat": "",
+   "streszczenie": "Pliki puchną, a pręty nie podążają za przesuniętą belką.",
+   "weryfikacja": "wyszukiwarka",
+   "ten_sam_autor_co": null
+  },
+  {
+   "nr": "W127",
+   "zrodlo": "https://forums.autodesk.com/t5/revit-structure-forum/rebar-modelling-in-revit-better-and-faster-than-2d-or-not/td-p/10422141",
+   "serwis": "Autodesk Community",
+   "data": "bez daty",
+   "data_dokladna": false,
+   "grupa": "projektant",
+   "wydzwiek": "pochwala",
+   "tematy": [
+    "3d"
+   ],
+   "cytat": "",
+   "streszczenie": "Pręty w 3D miały zmniejszyć o połowę poprawki po pytaniach z budowy. Zwolennicy przyznają, że 2D bywa szybsze.",
+   "weryfikacja": "wyszukiwarka",
+   "ten_sam_autor_co": null
+  },
+  {
+   "nr": "W128",
+   "zrodlo": "https://forums.autodesk.com/t5/revit-structure-forum/us-engineering-requirements-for-reinforcement-opinions/td-p/5886224",
+   "serwis": "Autodesk Community",
+   "data": "bez daty",
+   "data_dokladna": false,
+   "grupa": "projektant",
+   "wydzwiek": "mieszana",
+   "tematy": [
+    "3d"
+   ],
+   "cytat": "",
+   "streszczenie": "Uproszczone pręty wystarczą do szacunku i częściowego sprawdzenia kolizji, szczegóły robi osobna osoba.",
+   "weryfikacja": "wyszukiwarka",
+   "ten_sam_autor_co": null
+  }
+ ]
+}

@@ -1,0 +1,1439 @@
+{
+ "opis": "Opublikowane przykłady SGU do testów silnika. Każdy przeliczony niezależnym skryptem wg EN 1992-1-1:2004+AC.",
+ "wygenerowano": "2026-12-30",
+ "znaczenie_status": {
+  "zgodny": "wynik własny zgodny ze źródłem",
+  "inna_konwencja": "źródło używa innej normy lub innego załącznika",
+  "blad_w_zrodle": "w źródle jest wykazany błąd; test ma używać wyniku własnego",
+  "dane_niepelne": "brakujące dane uzupełniono założeniem"
+ },
+ "przyklady": [
+  {
+   "id": "ECP-7.1a",
+   "kategoria": "naprezenia",
+   "tytul": "Naprężenia użytkowe, przekrój prostokątny, zginanie z siłą ściskającą: oś obojętna na dolnej krawędzi, σc = 0,45fck",
+   "zrodlo": {
+    "tytul": "Eurocode 2 Worked Examples, rev. A 31-03-2017, European Concrete Platform",
+    "url": "https://www.theconcreteinitiative.eu/images/ECP_Documents/Eurocode2_WorkedExamples.pdf",
+    "strona": "99-100"
+   },
+   "jednostki": "mm, MPa, kN, kNm, promil",
+   "dane": {
+    "b": 400,
+    "h": 600,
+    "d": 550,
+    "d2": 50,
+    "As": 1884,
+    "As2": 1884,
+    "fck": 30,
+    "fyk": 450,
+    "alfa_e": 15,
+    "N": 2001.16,
+    "M": 241.49
+   },
+   "wynik_zrodla": {
+    "x": 600,
+    "sigma_c": 13.5
+   },
+   "wynik_wlasny": {
+    "x": 599.9,
+    "sigma_c": 13.5
+   },
+   "odchylka_proc": {
+    "x": -0.0106,
+    "sigma_c": -0.00693
+   },
+   "status": "zgodny",
+   "uwagi": "Źródło liczy αe·As także dla prętów w strefie ściskanej (bez odejmowania betonu). N ściskające dodatnie, w środku wysokości."
+  },
+  {
+   "id": "ECP-7.1b",
+   "kategoria": "naprezenia",
+   "tytul": "Naprężenia użytkowe, przekrój prostokątny, zginanie z siłą ściskającą: σc = 0,6fck i σs = 0,8fyk",
+   "zrodlo": {
+    "tytul": "Eurocode 2 Worked Examples, rev. A 31-03-2017, European Concrete Platform",
+    "url": "https://www.theconcreteinitiative.eu/images/ECP_Documents/Eurocode2_WorkedExamples.pdf",
+    "strona": "100"
+   },
+   "jednostki": "mm, MPa, kN, kNm, promil",
+   "dane": {
+    "b": 400,
+    "h": 600,
+    "d": 550,
+    "d2": 50,
+    "As": 1884,
+    "As2": 1884,
+    "fck": 30,
+    "fyk": 450,
+    "alfa_e": 15,
+    "N": 570.48,
+    "M": 457.5
+   },
+   "wynik_zrodla": {
+    "x": 235.71,
+    "sigma_c": 18.0,
+    "sigma_s": 360.0
+   },
+   "wynik_wlasny": {
+    "x": 235.7,
+    "sigma_c": 17.99,
+    "sigma_s": 360.0
+   },
+   "odchylka_proc": {
+    "x": -0.0171,
+    "sigma_c": -0.0394,
+    "sigma_s": -0.00643
+   },
+   "status": "zgodny",
+   "uwagi": "Źródło liczy αe·As także dla prętów w strefie ściskanej (bez odejmowania betonu). N ściskające dodatnie, w środku wysokości."
+  },
+  {
+   "id": "ECP-7.1c",
+   "kategoria": "naprezenia",
+   "tytul": "Naprężenia użytkowe, przekrój prostokątny, zginanie z siłą ściskającą: dane N i M",
+   "zrodlo": {
+    "tytul": "Eurocode 2 Worked Examples, rev. A 31-03-2017, European Concrete Platform",
+    "url": "https://www.theconcreteinitiative.eu/images/ECP_Documents/Eurocode2_WorkedExamples.pdf",
+    "strona": "100"
+   },
+   "jednostki": "mm, MPa, kN, kNm, promil",
+   "dane": {
+    "b": 400,
+    "h": 600,
+    "d": 550,
+    "d2": 50,
+    "As": 1884,
+    "As2": 1884,
+    "fck": 30,
+    "fyk": 450,
+    "alfa_e": 15,
+    "N": 800,
+    "M": 400
+   },
+   "wynik_zrodla": {
+    "x": 272.3,
+    "sigma_c": 16.42,
+    "sigma_s": 251.18,
+    "sigma_s2": -201.07
+   },
+   "wynik_wlasny": {
+    "x": 272.4,
+    "sigma_c": 16.42,
+    "sigma_s": 251.0,
+    "sigma_s2": -201.0
+   },
+   "odchylka_proc": {
+    "x": 0.0192,
+    "sigma_c": -0.0241,
+    "sigma_s": -0.0604,
+    "sigma_s2": -0.0178
+   },
+   "status": "zgodny",
+   "uwagi": "Źródło liczy αe·As także dla prętów w strefie ściskanej (bez odejmowania betonu). N ściskające dodatnie, w środku wysokości."
+  },
+  {
+   "id": "ECP-7.1e",
+   "kategoria": "naprezenia",
+   "tytul": "Naprężenia użytkowe, przekrój prostokątny, zginanie z siłą ściskającą: stałe N, σc = 0,6fck",
+   "zrodlo": {
+    "tytul": "Eurocode 2 Worked Examples, rev. A 31-03-2017, European Concrete Platform",
+    "url": "https://www.theconcreteinitiative.eu/images/ECP_Documents/Eurocode2_WorkedExamples.pdf",
+    "strona": "101"
+   },
+   "jednostki": "mm, MPa, kN, kNm, promil",
+   "dane": {
+    "b": 400,
+    "h": 600,
+    "d": 550,
+    "d2": 50,
+    "As": 1884,
+    "As2": 1884,
+    "fck": 30,
+    "fyk": 450,
+    "alfa_e": 15,
+    "N": 800,
+    "M": 442.56
+   },
+   "wynik_zrodla": {
+    "x": 262.51,
+    "sigma_c": 18.0,
+    "sigma_s": 295.69,
+    "sigma_s2": -218.57
+   },
+   "wynik_wlasny": {
+    "x": 262.6,
+    "sigma_c": 17.98,
+    "sigma_s": 295.1,
+    "sigma_s2": -218.4
+   },
+   "odchylka_proc": {
+    "x": 0.048,
+    "sigma_c": -0.0941,
+    "sigma_s": -0.185,
+    "sigma_s2": -0.0813
+   },
+   "status": "zgodny",
+   "uwagi": "Źródło liczy αe·As także dla prętów w strefie ściskanej (bez odejmowania betonu). N ściskające dodatnie, w środku wysokości."
+  },
+  {
+   "id": "ECP-7.1f",
+   "kategoria": "naprezenia",
+   "tytul": "Naprężenia użytkowe, przekrój prostokątny, zginanie z siłą ściskającą: stałe M, σc = 0,6fck",
+   "zrodlo": {
+    "tytul": "Eurocode 2 Worked Examples, rev. A 31-03-2017, European Concrete Platform",
+    "url": "https://www.theconcreteinitiative.eu/images/ECP_Documents/Eurocode2_WorkedExamples.pdf",
+    "strona": "101-102"
+   },
+   "jednostki": "mm, MPa, kN, kNm, promil",
+   "dane": {
+    "b": 400,
+    "h": 600,
+    "d": 550,
+    "d2": 50,
+    "As": 1884,
+    "As2": 1884,
+    "fck": 30,
+    "fyk": 450,
+    "alfa_e": 15,
+    "N": 1666.67,
+    "M": 400.34
+   },
+   "wynik_zrodla": {
+    "x": 395,
+    "sigma_c": 18.0,
+    "sigma_s": 105.95,
+    "sigma_s2": -235.82
+   },
+   "wynik_wlasny": {
+    "x": 395.0,
+    "sigma_c": 18.0,
+    "sigma_s": 105.9,
+    "sigma_s2": -235.8
+   },
+   "odchylka_proc": {
+    "x": 0.000301,
+    "sigma_c": -0.00109,
+    "sigma_s": -0.00275,
+    "sigma_s2": 0.000137
+   },
+   "status": "zgodny",
+   "uwagi": "Źródło liczy αe·As także dla prętów w strefie ściskanej (bez odejmowania betonu). N ściskające dodatnie, w środku wysokości."
+  },
+  {
+   "id": "ECP-7.2a",
+   "kategoria": "zbrojenie_minimalne",
+   "tytul": "As,min dla środnika i dolnej półki przekroju skrzynkowego",
+   "zrodlo": {
+    "tytul": "Eurocode 2 Worked Examples, rev. A 31-03-2017, European Concrete Platform",
+    "url": "https://www.theconcreteinitiative.eu/images/ECP_Documents/Eurocode2_WorkedExamples.pdf",
+    "strona": "103-104"
+   },
+   "jednostki": "mm, MPa, kN, kNm, promil",
+   "dane": {
+    "h": 1800,
+    "b_gora": 2500,
+    "hf_gora": 250,
+    "b_dol": 1500,
+    "hf_dol": 300,
+    "b_srodnik": 300,
+    "fck": 45,
+    "fct_eff": 3.8,
+    "sigma_s": 200,
+    "k": 0.65,
+    "N": 0,
+    "x_przed_zarysowaniem": 809.0
+   },
+   "wynik_zrodla": {
+    "As_min_srodnik": 1123,
+    "As_min_polka": 4243
+   },
+   "wynik_wlasny": {
+    "As_min_srodnik": 1126.0,
+    "As_min_polka": 4245.0,
+    "kc_srodnik": 0.44,
+    "kc_polka": 0.7638
+   },
+   "odchylka_proc": {
+    "As_min_srodnik": 0.3,
+    "As_min_polka": 0.0394
+   },
+   "status": "zgodny",
+   "uwagi": "As dla jednego środnika 300 mm. h* = min(h; 1000 mm)."
+  },
+  {
+   "id": "ECP-7.2b",
+   "kategoria": "zbrojenie_minimalne",
+   "tytul": "As,min dla środnika i dolnej półki przekroju skrzynkowego",
+   "zrodlo": {
+    "tytul": "Eurocode 2 Worked Examples, rev. A 31-03-2017, European Concrete Platform",
+    "url": "https://www.theconcreteinitiative.eu/images/ECP_Documents/Eurocode2_WorkedExamples.pdf",
+    "strona": "104-105"
+   },
+   "jednostki": "mm, MPa, kN, kNm, promil",
+   "dane": {
+    "h": 1800,
+    "b_gora": 2500,
+    "hf_gora": 250,
+    "b_dol": 1500,
+    "hf_dol": 300,
+    "b_srodnik": 300,
+    "fck": 45,
+    "fct_eff": 3.8,
+    "sigma_s": 200,
+    "k": 0.65,
+    "N": 6000,
+    "x_przed_zarysowaniem": 1269.0
+   },
+   "wynik_zrodla": {
+    "As_min_srodnik": 248,
+    "As_min_polka": 3586
+   },
+   "wynik_wlasny": {
+    "As_min_srodnik": 248.3,
+    "As_min_polka": 3589.0,
+    "kc_srodnik": 0.2901,
+    "kc_polka": 0.6458
+   },
+   "odchylka_proc": {
+    "As_min_srodnik": 0.106,
+    "As_min_polka": 0.0788
+   },
+   "status": "zgodny",
+   "uwagi": "As dla jednego środnika 300 mm. h* = min(h; 1000 mm)."
+  },
+  {
+   "id": "ECP-7.3",
+   "kategoria": "rysy",
+   "tytul": "Szerokość rysy, przekrój prostokątny 400×600",
+   "zrodlo": {
+    "tytul": "Eurocode 2 Worked Examples, rev. A 31-03-2017, European Concrete Platform",
+    "url": "https://www.theconcreteinitiative.eu/images/ECP_Documents/Eurocode2_WorkedExamples.pdf",
+    "strona": "106-107"
+   },
+   "jednostki": "mm, MPa, kN, kNm, promil",
+   "dane": {
+    "b": 400,
+    "h": 600,
+    "d": 548,
+    "d2": 46,
+    "c": 40,
+    "As": 2712,
+    "fi": 24,
+    "As2": 452,
+    "M": 300,
+    "fck": 30,
+    "fct_eff": 2.9,
+    "alfa_e": 15,
+    "kt": 0.6,
+    "Es": 200000
+   },
+   "wynik_zrodla": {
+    "x": 237.8,
+    "sigma_s": 234,
+    "wk": 0.184
+   },
+   "wynik_wlasny": {
+    "x": 237.9,
+    "sigma_s": 234.3,
+    "sr_max": 208.6,
+    "wk": 0.1849
+   },
+   "odchylka_proc": {
+    "x": 0.0258,
+    "sigma_s": 0.125,
+    "wk": 0.472
+   },
+   "status": "zgodny",
+   "uwagi": "αe = 15 użyte też we wzorze (7.9); ściśle powinno tam być Es/Ecm."
+  },
+  {
+   "id": "ECP-7.5-w03",
+   "kategoria": "rysy",
+   "tytul": "Szerokość rysy, przekrój 1000×500, 1 lub 2 warstwy prętów φ26",
+   "zrodlo": {
+    "tytul": "Eurocode 2 Worked Examples, rev. A 31-03-2017, European Concrete Platform",
+    "url": "https://www.theconcreteinitiative.eu/images/ECP_Documents/Eurocode2_WorkedExamples.pdf",
+    "strona": "112-113"
+   },
+   "jednostki": "mm, MPa, kN, kNm, promil",
+   "dane": {
+    "b": 1000,
+    "h": 500,
+    "c": 50,
+    "fi": 26,
+    "warstwy": [
+     {
+      "As": 5310,
+      "d": 437
+     }
+    ],
+    "M": 600,
+    "fck": 33,
+    "fct_eff": 3.086,
+    "alfa_e": 15,
+    "kt": 0.6,
+    "Es": 200000
+   },
+   "wynik_zrodla": {
+    "x": 195.9,
+    "sigma_s": 304,
+    "wk": 0.306
+   },
+   "wynik_wlasny": {
+    "x": 196.0,
+    "sigma_s": 304.0,
+    "sr_max": 254.4,
+    "wk": 0.3064
+   },
+   "odchylka_proc": {
+    "x": 0.0282,
+    "sigma_s": 0.00278,
+    "wk": 0.117
+   },
+   "status": "zgodny",
+   "uwagi": ""
+  },
+  {
+   "id": "ECP-7.5-w02",
+   "kategoria": "rysy",
+   "tytul": "Szerokość rysy, przekrój 1000×500, 1 lub 2 warstwy prętów φ26",
+   "zrodlo": {
+    "tytul": "Eurocode 2 Worked Examples, rev. A 31-03-2017, European Concrete Platform",
+    "url": "https://www.theconcreteinitiative.eu/images/ECP_Documents/Eurocode2_WorkedExamples.pdf",
+    "strona": "113"
+   },
+   "jednostki": "mm, MPa, kN, kNm, promil",
+   "dane": {
+    "b": 1000,
+    "h": 500,
+    "c": 50,
+    "fi": 26,
+    "warstwy": [
+     {
+      "As": 6903,
+      "d": 437
+     }
+    ],
+    "M": 600,
+    "fck": 33,
+    "fct_eff": 3.086,
+    "alfa_e": 15,
+    "kt": 0.6,
+    "Es": 200000
+   },
+   "wynik_zrodla": {
+    "x": 214.6,
+    "sigma_s": 238,
+    "wk": 0.213
+   },
+   "wynik_wlasny": {
+    "x": 214.6,
+    "sigma_s": 237.8,
+    "sr_max": 230.9,
+    "wk": 0.2131
+   },
+   "odchylka_proc": {
+    "x": 0.00268,
+    "sigma_s": -0.0711,
+    "wk": 0.0249
+   },
+   "status": "zgodny",
+   "uwagi": ""
+  },
+  {
+   "id": "ECP-7.5-w01",
+   "kategoria": "rysy",
+   "tytul": "Szerokość rysy, przekrój 1000×500, 1 lub 2 warstwy prętów φ26",
+   "zrodlo": {
+    "tytul": "Eurocode 2 Worked Examples, rev. A 31-03-2017, European Concrete Platform",
+    "url": "https://www.theconcreteinitiative.eu/images/ECP_Documents/Eurocode2_WorkedExamples.pdf",
+    "strona": "113-114"
+   },
+   "jednostki": "mm, MPa, kN, kNm, promil",
+   "dane": {
+    "b": 1000,
+    "h": 500,
+    "c": 50,
+    "fi": 26,
+    "warstwy": [
+     {
+      "As": 9558,
+      "d": 437
+     },
+     {
+      "As": 1593,
+      "d": 385
+     }
+    ],
+    "M": 600,
+    "fck": 33,
+    "fct_eff": 3.086,
+    "alfa_e": 15,
+    "kt": 0.6,
+    "Es": 200000
+   },
+   "wynik_zrodla": {
+    "x": 247.1,
+    "sigma_s": 160,
+    "wk": 0.12
+   },
+   "wynik_wlasny": {
+    "x": 247.1,
+    "sigma_s": 160.4,
+    "sr_max": 203.4,
+    "wk": 0.1207
+   },
+   "odchylka_proc": {
+    "x": -0.00793,
+    "sigma_s": 0.274,
+    "wk": 0.572
+   },
+   "status": "zgodny",
+   "uwagi": "hc,eff liczone od warstwy dolnej (decyduje (h-x)/3). Błąd drukarski w źródle dla 21φ26: I = 1,06·10^9, poprawnie 1,06·10^10 mm⁴."
+  },
+  {
+   "id": "ECP-7.6-q",
+   "kategoria": "ugiecie",
+   "tytul": "Ugięcie belki swobodnie podpartej, obciążenie równomierne, całkowanie krzywizny",
+   "zrodlo": {
+    "tytul": "Eurocode 2 Worked Examples, rev. A 31-03-2017, European Concrete Platform",
+    "url": "https://www.theconcreteinitiative.eu/images/ECP_Documents/Eurocode2_WorkedExamples.pdf",
+    "strona": "116-119"
+   },
+   "jednostki": "mm, MPa, kN, kNm, promil",
+   "dane": {
+    "b": 500,
+    "h": 700,
+    "d": 650,
+    "As": 3164,
+    "L": 10000.0,
+    "fck": 30,
+    "fctm": 2.9,
+    "alfa_e": 15,
+    "beta": 1.0,
+    "Es": 200000,
+    "q": 40
+   },
+   "wynik_zrodla": {
+    "x_I": 385.8,
+    "I_I": 18050000000.0,
+    "Mcr": 166.6,
+    "x_II": 269,
+    "I_II": 10100000000.0,
+    "v_I": 21.64,
+    "v": 35.71
+   },
+   "wynik_wlasny": {
+    "x_I": 385.8,
+    "I_I": 18050000000.0,
+    "Mcr": 166.6,
+    "x_II": 269.0,
+    "I_II": 10130000000.0,
+    "v_I": 21.64,
+    "v": 35.7
+   },
+   "odchylka_proc": {
+    "x_I": 0.00582,
+    "I_I": 0.0168,
+    "Mcr": 0.0225,
+    "x_II": -0.0163,
+    "I_II": 0.332,
+    "v_I": -0.0109,
+    "v": -0.0242
+   },
+   "status": "zgodny",
+   "uwagi": "Ź: v/v_I odczytane z wykresu 7.15 jako 1,65."
+  },
+  {
+   "id": "ECP-7.6-P",
+   "kategoria": "ugiecie",
+   "tytul": "Ugięcie belki swobodnie podpartej, siła skupiona w środku, całkowanie krzywizny",
+   "zrodlo": {
+    "tytul": "Eurocode 2 Worked Examples, rev. A 31-03-2017, European Concrete Platform",
+    "url": "https://www.theconcreteinitiative.eu/images/ECP_Documents/Eurocode2_WorkedExamples.pdf",
+    "strona": "118-119"
+   },
+   "jednostki": "mm, MPa, kN, kNm, promil",
+   "dane": {
+    "b": 500,
+    "h": 700,
+    "d": 650,
+    "As": 3164,
+    "L": 10000.0,
+    "fck": 30,
+    "fctm": 2.9,
+    "alfa_e": 15,
+    "beta": 1.0,
+    "Es": 200000,
+    "P": 200
+   },
+   "wynik_zrodla": {
+    "v_I": 17.31,
+    "v": 27.0
+   },
+   "wynik_wlasny": {
+    "v_I": 17.31,
+    "v": 27.33
+   },
+   "odchylka_proc": {
+    "v_I": 0.000677,
+    "v": 1.23
+   },
+   "status": "zgodny",
+   "uwagi": "Ź: v/v_I odczytane z wykresu 7.15 jako 1,56."
+  },
+  {
+   "id": "ECP-6.15-pelzanie",
+   "kategoria": "pelzanie",
+   "tytul": "Współczynnik pełzania dźwigara mostowego po 70 latach",
+   "zrodlo": {
+    "tytul": "Eurocode 2 Worked Examples, rev. A 31-03-2017, European Concrete Platform",
+    "url": "https://www.theconcreteinitiative.eu/images/ECP_Documents/Eurocode2_WorkedExamples.pdf",
+    "strona": "79-80"
+   },
+   "jednostki": "mm, MPa, kN, kNm, promil",
+   "dane": {
+    "Ac": 17430000.0,
+    "u": 28640,
+    "h0": 1217,
+    "RH": 70,
+    "fcm": 43.0,
+    "t0": 28,
+    "t": 25550,
+    "cement": "N"
+   },
+   "wynik_zrodla": {
+    "phi0": 1.598,
+    "beta_c": 0.983,
+    "phi": 1.5708
+   },
+   "wynik_wlasny": {
+    "phi0": 1.493,
+    "beta_c": 0.9846,
+    "phi": 1.47
+   },
+   "odchylka_proc": {
+    "phi0": -6.56,
+    "beta_c": 0.165,
+    "phi": -6.4
+   },
+   "status": "inna_konwencja",
+   "uwagi": "Źródło liczy wg MC90 (β = 5,3/√(fcm/10), bez α1, α2, α3). fcm = 43 MPa wynika z β(fcm) = 2,556. Wg zał. B normy EN 1992-1-1 dla fcm > 35 dochodzą α1..α3 i wychodzi φ = 1,470. Źródło podaje dla \"modelu z rozdziału 3\" 1,5754 bez rachunku; tej liczby nie udało się odtworzyć.",
+   "odtworzenie_zalozen_zrodla": {
+    "wynik": {
+     "phi0": 1.599,
+     "beta_c": 0.983,
+     "phi": 1.572
+    },
+    "odchylka_proc": {
+     "phi0": 0.0805,
+     "beta_c": 0.0013,
+     "phi": 0.084
+    }
+   }
+  },
+  {
+   "id": "GRAITEC-pelzanie",
+   "kategoria": "pelzanie",
+   "tytul": "Końcowy współczynnik pełzania belki 350×950, C25/30",
+   "zrodlo": {
+    "tytul": "Graitec Advance Design RC Beam, Creep coefficient calculation",
+    "url": "https://www.graitec.com/Help/Advance_Design_RC_Beam/En/assets/docs/Creep%20coefficient%20calculation.pdf",
+    "strona": "1-4"
+   },
+   "jednostki": "mm, MPa, kN, kNm, promil",
+   "dane": {
+    "b": 350,
+    "h": 950,
+    "fck": 25,
+    "RH": 50,
+    "t0": 28,
+    "t": "inf",
+    "cement": "N"
+   },
+   "wynik_zrodla": {
+    "h0": 255.77,
+    "phi_RH": 1.79,
+    "beta_fcm": 2.92,
+    "beta_t0": 0.49,
+    "phi": 2.56
+   },
+   "wynik_wlasny": {
+    "h0": 255.8,
+    "phi_RH": 1.788,
+    "beta_fcm": 2.925,
+    "beta_t0": 0.4884,
+    "phi": 2.554
+   },
+   "odchylka_proc": {
+    "h0": -0.000301,
+    "phi_RH": -0.129,
+    "beta_fcm": 0.154,
+    "beta_t0": -0.316,
+    "phi": -0.248
+   },
+   "status": "zgodny",
+   "uwagi": "Przy βH źródło podstawia h0 = 150 zamiast 255,8; nie wpływa to na wynik, bo βc = 1."
+  },
+  {
+   "id": "DLUBAL-2.2-pelzanie",
+   "kategoria": "pelzanie",
+   "tytul": "Współczynnik pełzania po roku z korektą temperatury dojrzewania",
+   "zrodlo": {
+    "tytul": "Dlubal, RF-CONCRETE Members, User Manual, June 2020",
+    "url": "https://www.dlubal.com/fr/webfile/003209/3866752/rf-concrete-members-manual-en.pdf",
+    "strona": "25-26"
+   },
+   "jednostki": "mm, MPa, kN, kNm, promil",
+   "dane": {
+    "b": 300,
+    "h": 500,
+    "h0": 187.5,
+    "fck": 25,
+    "RH": 50,
+    "okresy_T_dni": [
+     [
+      15,
+      6
+     ],
+     [
+      7,
+      8
+     ]
+    ],
+    "t": 365,
+    "cement": "N"
+   },
+   "wynik_zrodla": {
+    "t0": 8.96,
+    "beta_fcm": 2.923,
+    "beta_t0": 0.606,
+    "phi": 2.595
+   },
+   "wynik_wlasny": {
+    "t0": 8.961,
+    "beta_fcm": 2.925,
+    "beta_t0": 0.6059,
+    "phi": 2.524
+   },
+   "odchylka_proc": {
+    "t0": 0.0164,
+    "beta_fcm": 0.0515,
+    "beta_t0": -0.0212,
+    "phi": -2.73
+   },
+   "status": "blad_w_zrodle",
+   "uwagi": "Źródło stosuje α1..α3 (> 1) mimo fcm = 33 ≤ 35 MPa. Wzory (B.3a) i (B.8a) nie mają wtedy współczynników α.",
+   "odtworzenie_zalozen_zrodla": {
+    "wynik": {
+     "t0": 8.961,
+     "beta_fcm": 2.925,
+     "beta_t0": 0.6059,
+     "phi": 2.598
+    },
+    "odchylka_proc": {
+     "t0": 0.0164,
+     "beta_fcm": 0.0515,
+     "beta_t0": -0.0212,
+     "phi": 0.103
+    }
+   }
+  },
+  {
+   "id": "DLUBAL-2.2-skurcz",
+   "kategoria": "skurcz",
+   "tytul": "Odkształcenie skurczowe po roku, C25/30, h0 = 187,5 mm",
+   "zrodlo": {
+    "tytul": "Dlubal, RF-CONCRETE Members, User Manual, June 2020",
+    "url": "https://www.dlubal.com/fr/webfile/003209/3866752/rf-concrete-members-manual-en.pdf",
+    "strona": "27-28"
+   },
+   "jednostki": "mm, MPa, kN, kNm, promil",
+   "dane": {
+    "b": 300,
+    "h": 500,
+    "h0": 187.5,
+    "fck": 25,
+    "RH": 50,
+    "ts": 28,
+    "t": 365,
+    "cement": "N"
+   },
+   "wynik_zrodla": {
+    "eps_ca": 0.0367,
+    "eps_cd0": 0.512,
+    "kh": 0.87,
+    "eps_cd": 0.341,
+    "eps_cs": 0.378
+   },
+   "wynik_wlasny": {
+    "eps_cd0": 0.5121,
+    "kh": 0.8688,
+    "eps_cd": 0.341,
+    "eps_ca": 0.03668,
+    "eps_cs": 0.3776
+   },
+   "odchylka_proc": {
+    "eps_ca": -0.0585,
+    "eps_cd0": 0.012,
+    "kh": -0.144,
+    "eps_cd": -0.0143,
+    "eps_cs": -0.098
+   },
+   "status": "zgodny",
+   "uwagi": ""
+  },
+  {
+   "id": "DLUBAL-9.1",
+   "kategoria": "ugiecie",
+   "tytul": "Ugięcie płyty jednokierunkowej z pełzaniem i skurczem (ζ, faza I i II)",
+   "zrodlo": {
+    "tytul": "Dlubal, RF-CONCRETE Members, User Manual, June 2020",
+    "url": "https://www.dlubal.com/fr/webfile/003209/3866752/rf-concrete-members-manual-en.pdf",
+    "strona": "170-175"
+   },
+   "jednostki": "mm, MPa, kN, kNm, promil",
+   "dane": {
+    "b": 1000,
+    "h": 200,
+    "d": 170,
+    "As": 445,
+    "L": 4210,
+    "q_quasi_stale": 8.35,
+    "M": 18.5,
+    "fck": 20,
+    "fctm": 2.2,
+    "Ecm": 30000,
+    "phi_w_rachunku": 2.0,
+    "eps_cs": 0.5,
+    "beta": 0.5,
+    "Es": 200000
+   },
+   "wynik_zrodla": {
+    "x_I": 102.8,
+    "x_II": 46.8,
+    "Mcr": 16.0,
+    "sigma_s": 269.6,
+    "kappa_I": 3.04,
+    "kappa_II": 14.17,
+    "zeta": 0.63,
+    "f": 18.6
+   },
+   "wynik_wlasny": {
+    "x_I": 102.8,
+    "x_II": 46.82,
+    "Mcr": 16.0,
+    "sigma_s": 269.3,
+    "kappa_I": 3.042,
+    "kappa_II": 14.17,
+    "zeta": 0.6262,
+    "f": 18.48
+   },
+   "odchylka_proc": {
+    "x_I": 0.0382,
+    "x_II": 0.0522,
+    "Mcr": -0.0294,
+    "sigma_s": -0.125,
+    "kappa_I": 0.0612,
+    "kappa_II": -0.0102,
+    "zeta": -0.602,
+    "f": -0.645
+   },
+   "status": "zgodny",
+   "uwagi": "Krzywizny w 1/km. Tabela danych źródła podaje φ = 1,8, ale rachunek używa 2,0; dla 1,8 wychodzi f = 18.3 mm."
+  },
+  {
+   "id": "WILEY-A1-pelzanie",
+   "kategoria": "pelzanie",
+   "tytul": "Pełzanie płyty C20/25, h0 = 160 mm, wartość końcowa i po 90 dniach",
+   "zrodlo": {
+    "tytul": "Androić, Dujmović, Lukačević, Composite Structures according to Eurocode 4. Worked Examples (Ernst & Sohn), rozdział A1, bezpłatny fragment wydawcy",
+    "url": "https://application.wiley-vch.de/books/sample/343303107X_c01.pdf",
+    "strona": "4-8"
+   },
+   "jednostki": "mm, MPa, kN, kNm, promil",
+   "dane": {
+    "b": 2500,
+    "h": 160,
+    "h0": 160,
+    "fck": 20,
+    "RH": 50,
+    "t0": 28,
+    "t": 90,
+    "cement": "N"
+   },
+   "wynik_zrodla": {
+    "phi0": 2.99,
+    "beta_H": 490,
+    "beta_c": 0.52,
+    "phi_90": 1.55
+   },
+   "wynik_wlasny": {
+    "phi0": 2.979,
+    "beta_H": 490.0,
+    "beta_c": 0.519,
+    "phi_90": 1.546
+   },
+   "odchylka_proc": {
+    "phi0": -0.366,
+    "beta_H": 0.00497,
+    "beta_c": -0.201,
+    "phi_90": -0.258
+   },
+   "status": "zgodny",
+   "uwagi": "Nomogram z rys. 3.1 daje w źródle φ(∞,t0) = 3,00."
+  },
+  {
+   "id": "WILEY-A1-skurcz",
+   "kategoria": "skurcz",
+   "tytul": "Skurcz płyty C20/25, h0 = 160 mm, wartość końcowa i po 90 dniach",
+   "zrodlo": {
+    "tytul": "Androić, Dujmović, Lukačević, Composite Structures according to Eurocode 4. Worked Examples (Ernst & Sohn), rozdział A1, bezpłatny fragment wydawcy",
+    "url": "https://application.wiley-vch.de/books/sample/343303107X_c01.pdf",
+    "strona": "8-12"
+   },
+   "jednostki": "mm, MPa, kN, kNm, promil",
+   "dane": {
+    "b": 2500,
+    "h": 160,
+    "h0": 160,
+    "fck": 20,
+    "RH": 50,
+    "ts": 3,
+    "t": 90,
+    "cement": "N"
+   },
+   "wynik_zrodla": {
+    "eps_cd_inf": 0.491,
+    "eps_cs_inf": 0.529,
+    "eps_cd_90": 0.258,
+    "eps_cs_90": 0.289
+   },
+   "wynik_wlasny": {
+    "eps_cd_inf": 0.4948,
+    "eps_cs_inf": 0.5198,
+    "eps_cd_90": 0.2563,
+    "eps_cs_90": 0.2776
+   },
+   "odchylka_proc": {
+    "eps_cd_inf": 0.772,
+    "eps_cs_inf": -1.74,
+    "eps_cd_90": -0.659,
+    "eps_cs_90": -3.96
+   },
+   "status": "blad_w_zrodle",
+   "uwagi": "Beton ma klasę C20/25, ale źródło wstawia do εca wartość fck = 25. Poprawnie εca(∞) = 2,5·(20-10)·10⁻⁶ = 0,025‰.",
+   "odtworzenie_zalozen_zrodla": {
+    "wynik": {
+     "eps_cd_inf": 0.4914,
+     "eps_cs_inf": 0.5289,
+     "eps_cd_90": 0.2563,
+     "eps_cs_90": 0.2882
+    },
+    "odchylka_proc": {
+     "eps_cd_inf": 0.0815,
+     "eps_cs_inf": -0.0189,
+     "eps_cd_90": -0.659,
+     "eps_cs_90": -0.285
+    }
+   }
+  },
+  {
+   "id": "PEDZIWIATR-3",
+   "kategoria": "rysy",
+   "tytul": "Belka 400×700 z wspornikiem: rysa i ugięcie pod obciążeniem prawie stałym",
+   "zrodlo": {
+    "tytul": "J. Pędziwiatr, Wstęp do projektowania konstrukcji żelbetowych wg PN-EN 1992-1-1:2008 (Dolnośląskie Wydawnictwo Edukacyjne, Wrocław 2010)",
+    "url": "https://mjurkiewicz.weebly.com/uploads/2/5/1/8/25183076/wst%C4%99p_do_projektowania_konstrukcji_%C5%BCelbetowych_wg_pn-en_1992-1-1_2008_-_janusz_p%C4%99dziwiatr.pdf",
+    "strona": "109-111"
+   },
+   "jednostki": "mm, MPa, kN, kNm, promil",
+   "dane": {
+    "b": 400,
+    "h": 700,
+    "d": 650,
+    "c": 30,
+    "As": 2946,
+    "n": 6,
+    "fi": 25,
+    "Leff": 7330,
+    "M_przeslo": 395.4,
+    "M_podpora": 126,
+    "fck": 30,
+    "fctm": 2.9,
+    "Ecm": 32000,
+    "phi": 2.38,
+    "beta": 0.5,
+    "kt": 0.4
+   },
+   "wynik_zrodla": {
+    "x_I": 404.5,
+    "I_I": 16014000000.0,
+    "Mcr": 157.1,
+    "x_II": 320,
+    "I_II": 11140000000.0,
+    "zeta": 0.92,
+    "sigma_s": 247,
+    "sr_max": 148,
+    "wk": 0.153,
+    "a": 19
+   },
+   "wynik_wlasny": {
+    "x_I": 404.6,
+    "I_I": 16020000000.0,
+    "Mcr": 157.2,
+    "x_II": 320.3,
+    "I_II": 11150000000.0,
+    "zeta": 0.921,
+    "sigma_s": 247.1,
+    "sr_max": 174.1,
+    "wk": 0.1917,
+    "a": 19.81
+   },
+   "odchylka_proc": {
+    "x_I": 0.0134,
+    "I_I": 0.0117,
+    "Mcr": 0.0678,
+    "x_II": 0.0941,
+    "I_II": 0.0571,
+    "zeta": 0.105,
+    "sigma_s": 0.0278,
+    "sr_max": 17.7,
+    "wk": 25.3,
+    "a": 4.28
+   },
+   "status": "blad_w_zrodle",
+   "uwagi": "W tekście źródła φ = 2,88, w rachunku 2,38. Do sr,max źródło wstawia φ = 20 zamiast 25 mm i Ac,eff = 400 zamiast 500 cm². Ecm = 32 GPa jak w źródle (tablica 3.1: 33). Dla φ = 2,88 ugięcie wynosi 21.0 mm, a wk = 0.192 mm.",
+   "odtworzenie_zalozen_zrodla": {
+    "wynik": {
+     "x_I": 404.6,
+     "I_I": 16020000000.0,
+     "Mcr": 157.2,
+     "x_II": 320.3,
+     "I_II": 11150000000.0,
+     "zeta": 0.921,
+     "sigma_s": 247.1,
+     "sr_max": 148.2,
+     "wk": 0.1532,
+     "a": 19.81
+    },
+    "odchylka_proc": {
+     "x_I": 0.0134,
+     "I_I": 0.0117,
+     "Mcr": 0.0678,
+     "x_II": 0.0941,
+     "I_II": 0.0571,
+     "zeta": 0.105,
+     "sigma_s": 0.0278,
+     "sr_max": 0.111,
+     "wk": 0.139,
+     "a": 4.28
+    }
+   }
+  },
+  {
+   "id": "PEDZIWIATR-4",
+   "kategoria": "charakterystyki",
+   "tytul": "Przekrój teowy: charakterystyki fazy I i II",
+   "zrodlo": {
+    "tytul": "J. Pędziwiatr, Wstęp do projektowania konstrukcji żelbetowych wg PN-EN 1992-1-1:2008 (Dolnośląskie Wydawnictwo Edukacyjne, Wrocław 2010)",
+    "url": "https://mjurkiewicz.weebly.com/uploads/2/5/1/8/25183076/wst%C4%99p_do_projektowania_konstrukcji_%C5%BCelbetowych_wg_pn-en_1992-1-1_2008_-_janusz_p%C4%99dziwiatr.pdf",
+    "strona": "111-113"
+   },
+   "jednostki": "mm, MPa, kN, kNm, promil",
+   "dane": {
+    "bw": 300,
+    "h": 700,
+    "bf": 500,
+    "hf": 100,
+    "d": 637,
+    "As": 2828,
+    "Ecm": 32000,
+    "phi": 2.45,
+    "fctm": 2.9
+   },
+   "wynik_zrodla": {
+    "x_I": 390,
+    "I_I": 14970000000.0,
+    "Mcr": 140,
+    "x_II": 310,
+    "I_II": 10900000000.0
+   },
+   "wynik_wlasny": {
+    "x_I": 389.5,
+    "I_I": 14960000000.0,
+    "Mcr": 139.7,
+    "x_II": 311.9,
+    "I_II": 10870000000.0
+   },
+   "odchylka_proc": {
+    "x_I": -0.122,
+    "I_I": -0.0678,
+    "Mcr": -0.191,
+    "x_II": 0.602,
+    "I_II": -0.298
+   },
+   "status": "zgodny",
+   "uwagi": "Druk w źródle: pole 2300 cm² to 30·60 + 50·10. Wynik II fazy podany jako 10,9·10⁻⁵ m⁴, poprawnie 10⁻³."
+  },
+  {
+   "id": "JRC-3.3.2-podpora",
+   "kategoria": "rysy",
+   "tytul": "Płyta z wkładkami, przekrój podporowy, rozciąganie osiowe płyty górnej 50 mm",
+   "zrodlo": {
+    "tytul": "JRC, Eurocode 2: Background & Applications. Design of Concrete Buildings. Worked examples (JRC89037, 2014), rozdz. 3 Walraven, Gmainer",
+    "url": "https://law.resource.org/pub/eu/eurocode/guidance/1110_WS_EC2.pdf",
+    "strona": "98-99"
+   },
+   "jednostki": "mm, MPa, kN, kNm, promil",
+   "dane": {
+    "b": 1000,
+    "hc_eff": 50,
+    "As": 1256,
+    "fi": 20,
+    "c": 19,
+    "sigma_s": 190.2,
+    "fct_eff": 2.6,
+    "alfa_e": 7,
+    "kt": 0.4,
+    "k2": 1.0
+   },
+   "wynik_zrodla": {
+    "sr_max": 335.3,
+    "d_eps": 0.71,
+    "wk": 0.24
+   },
+   "wynik_wlasny": {
+    "sr_max": 335.3,
+    "d_eps": 0.7076,
+    "wk": 0.2373
+   },
+   "odchylka_proc": {
+    "sr_max": 0.00019,
+    "d_eps": -0.339,
+    "wk": -1.14
+   },
+   "status": "zgodny",
+   "uwagi": ""
+  },
+  {
+   "id": "JRC-3.3.2-przeslo",
+   "kategoria": "rysy",
+   "tytul": "Płyta z wkładkami, żebro w przęśle",
+   "zrodlo": {
+    "tytul": "JRC, Eurocode 2: Background & Applications. Design of Concrete Buildings. Worked examples (JRC89037, 2014), rozdz. 3 Walraven, Gmainer",
+    "url": "https://law.resource.org/pub/eu/eurocode/guidance/1110_WS_EC2.pdf",
+    "strona": "99-100"
+   },
+   "jednostki": "mm, MPa, kN, kNm, promil",
+   "dane": {
+    "b": 120,
+    "hc_eff": 82.5,
+    "h_minus_d": 33,
+    "As": 226,
+    "fi": 12,
+    "c": 29,
+    "sigma_s": 270,
+    "fct_eff": 2.6,
+    "alfa_e": 7,
+    "kt": 0.4,
+    "k2": 0.5
+   },
+   "wynik_zrodla": {
+    "sr_max": 188.1,
+    "d_eps": 1.09,
+    "wk": 0.2
+   },
+   "wynik_wlasny": {
+    "sr_max": 188.0,
+    "d_eps": 1.086,
+    "wk": 0.2041
+   },
+   "odchylka_proc": {
+    "sr_max": -0.0729,
+    "d_eps": -0.384,
+    "wk": 2.05
+   },
+   "status": "zgodny",
+   "uwagi": "Źródło zaokrągla 188,1·1,09‰ = 0,205 do 0,20 mm. c = 29 przy h-d = 33 mm i φ12 jest w źródle niespójne (33-6 = 27)."
+  },
+  {
+   "id": "GRAITEC-rysa",
+   "kategoria": "rysy",
+   "tytul": "Belka 350×950, mały moment, decyduje dolna granica 0,6σs/Es",
+   "zrodlo": {
+    "tytul": "Graitec Advance Design RC Beam, Crack width verification",
+    "url": "https://www.graitec.com/Help/Advance_Design_RC_Beam/De/assets/docs/Crack%20width%20verification.pdf",
+    "strona": "1-7"
+   },
+   "jednostki": "mm, MPa, kN, kNm, promil",
+   "dane": {
+    "b": 350,
+    "h": 950,
+    "d": 906,
+    "d2": 41,
+    "As": 1107,
+    "As2": 518,
+    "fi": 20,
+    "c": 31,
+    "M_quasi": 38.56,
+    "M_char": 51.88,
+    "fck": 25,
+    "fctm": 2.56,
+    "phi": 2.56,
+    "kt": 0.4
+   },
+   "wynik_zrodla": {
+    "alfa_e_dl": 18.4,
+    "x": 252.8,
+    "sigma_s": 42.12,
+    "d_eps": 0.126,
+    "sr_max": 209.57,
+    "wk": 0.026
+   },
+   "wynik_wlasny": {
+    "alfa_e_dl": 18.44,
+    "x": 253.9,
+    "sigma_s": 42.07,
+    "d_eps": 0.1262,
+    "sr_max": 223.6,
+    "wk": 0.02822
+   },
+   "odchylka_proc": {
+    "alfa_e_dl": 0.24,
+    "x": 0.432,
+    "sigma_s": -0.126,
+    "d_eps": 0.159,
+    "sr_max": 6.72,
+    "wk": 8.56
+   },
+   "status": "inna_konwencja",
+   "uwagi": "Źródło używa francuskiego k3 = 3,4(25/c)^(2/3) = 2,95. W Polsce k3 = 3,4.",
+   "odtworzenie_zalozen_zrodla": {
+    "wynik": {
+     "alfa_e_dl": 18.44,
+     "x": 253.9,
+     "sigma_s": 42.07,
+     "d_eps": 0.1262,
+     "sr_max": 209.6,
+     "wk": 0.02645
+    },
+    "odchylka_proc": {
+     "alfa_e_dl": 0.24,
+     "x": 0.432,
+     "sigma_s": -0.126,
+     "d_eps": 0.159,
+     "sr_max": -0.00183,
+     "wk": 1.72
+    }
+   }
+  },
+  {
+   "id": "STRUCT4U-SGU",
+   "kategoria": "moment_krzywizna",
+   "tytul": "M-κ pod obciążeniem doraźnym przy M = 60 kNm",
+   "zrodlo": {
+    "tytul": "Struct4U, What is an M-N-κ diagram, 28.09.2026",
+    "url": "https://struct4u.com/learn/m-n-kappa-diagram/",
+    "strona": "rozdz. 5 (strona www)"
+   },
+   "jednostki": "mm, MPa, kN, kNm, promil",
+   "dane": {
+    "b": 300,
+    "h": 500,
+    "d": 450,
+    "As": 942.5,
+    "fck": 30,
+    "fctm": 2.9,
+    "Ecm": 33000,
+    "M": 60,
+    "beta": 1.0,
+    "N": 0
+   },
+   "wynik_zrodla": {
+    "Mcr": 36.25,
+    "x_II": 113.2,
+    "I_II": 793000000.0,
+    "zeta": 0.635,
+    "kappa": 1.668,
+    "EI_sieczna": 36.0
+   },
+   "wynik_wlasny": {
+    "Mcr": 36.25,
+    "x_II": 113.2,
+    "I_II": 793000000.0,
+    "zeta": 0.635,
+    "kappa": 1.668,
+    "EI_sieczna": 35.97
+   },
+   "odchylka_proc": {
+    "Mcr": 0.0,
+    "x_II": 0.038,
+    "I_II": 0.000914,
+    "zeta": -0.00273,
+    "kappa": 0.0145,
+    "EI_sieczna": -0.0944
+   },
+   "status": "zgodny",
+   "uwagi": "Faza I bez zbrojenia, jak w źródle. κ w 1/km, EI w MNm²."
+  },
+  {
+   "id": "STRUCT4U-SGN",
+   "kategoria": "moment_krzywizna",
+   "tytul": "Koniec krzywej M-κ, wykres (3.17), pozioma gałąź stali",
+   "zrodlo": {
+    "tytul": "Struct4U, What is an M-N-κ diagram, 28.09.2026",
+    "url": "https://struct4u.com/learn/m-n-kappa-diagram/",
+    "strona": "rozdz. 5 (strona www)"
+   },
+   "jednostki": "mm, MPa, kN, kNm, promil",
+   "dane": {
+    "b": 300,
+    "h": 500,
+    "d": 450,
+    "As": 942.5,
+    "fcd": 20,
+    "fyd": 434.8,
+    "eps_c2": 2.0,
+    "eps_cu2": 3.5,
+    "n": 2,
+    "N": 0
+   },
+   "wynik_zrodla": {
+    "x_u": 84.4,
+    "M_Rd": 170.0,
+    "kappa_u": 41.5,
+    "eps_s": 15.2
+   },
+   "wynik_wlasny": {
+    "x_u": 84.37,
+    "M_Rd": 170.0,
+    "kappa_u": 41.49,
+    "eps_s": 15.17
+   },
+   "odchylka_proc": {
+    "x_u": -0.0391,
+    "M_Rd": 0.0125,
+    "kappa_u": -0.0352,
+    "eps_s": -0.208
+   },
+   "status": "zgodny",
+   "uwagi": "γc = 1,5 (nie polskie 1,4). Własny wynik z modelu włóknowego, 4000 warstw."
+  },
+  {
+   "id": "TCC-C10",
+   "kategoria": "l_d",
+   "tytul": "Podstawowe l/d wg (7.16), K = 1, siedem punktów tablicy",
+   "zrodlo": {
+    "tytul": "The Concrete Centre, Worked Examples to Eurocode 2, Table C10",
+    "url": "https://www.concretecentre.com/TCC/media/TCCMediaLibrary/Events/Online%20course/CCIP_Worked_Examples_EC2.pdf",
+    "strona": "202"
+   },
+   "jednostki": "mm, MPa, kN, kNm, promil",
+   "dane": {
+    "K": 1.0,
+    "rho2": 0,
+    "punkty": [
+     {
+      "rho_proc": 0.3,
+      "fck": 30
+     },
+     {
+      "rho_proc": 0.5,
+      "fck": 20
+     },
+     {
+      "rho_proc": 0.5,
+      "fck": 30
+     },
+     {
+      "rho_proc": 0.5,
+      "fck": 50
+     },
+     {
+      "rho_proc": 1.0,
+      "fck": 30
+     },
+     {
+      "rho_proc": 1.4,
+      "fck": 40
+     },
+     {
+      "rho_proc": 2.0,
+      "fck": 25
+     }
+    ]
+   },
+   "wynik_zrodla": {
+    "rho0.3_C30": 39.2,
+    "rho0.5_C20": 17.0,
+    "rho0.5_C30": 20.5,
+    "rho0.5_C50": 32.0,
+    "rho1.0_C30": 15.5,
+    "rho1.4_C40": 15.3,
+    "rho2.0_C25": 12.9
+   },
+   "wynik_wlasny": {
+    "rho0.3_C30": 39.15,
+    "rho0.5_C20": 17.0,
+    "rho0.5_C30": 20.52,
+    "rho0.5_C50": 32.03,
+    "rho1.0_C30": 15.5,
+    "rho1.4_C40": 15.29,
+    "rho2.0_C25": 12.88
+   },
+   "odchylka_proc": {
+    "rho0.3_C30": -0.124,
+    "rho0.5_C20": 0.0,
+    "rho0.5_C30": 0.0821,
+    "rho0.5_C50": 0.1,
+    "rho1.0_C30": 0.0,
+    "rho1.4_C40": -0.0934,
+    "rho2.0_C25": -0.194
+   },
+   "status": "zgodny",
+   "uwagi": ""
+  },
+  {
+   "id": "JAROMSKA",
+   "kategoria": "rysy",
+   "tytul": "Płyta w strefie podporowej, C35/45",
+   "zrodlo": {
+    "tytul": "E. Jaromska, Obliczenie szerokości rys w zginanych elementach żelbetowych według EC2:2008 i DIN 1045-1:2008, repozytorium Politechniki Krakowskiej",
+    "url": "https://repozytorium.biblos.pk.edu.pl/redo/resources/32138/file/suwFiles/JaromskaE_ObliczenieSzerokosci.pdf",
+    "strona": "68-72"
+   },
+   "jednostki": "mm, MPa, kN, kNm, promil",
+   "dane": {
+    "b": 1000,
+    "h": 230,
+    "d": 162,
+    "As": 1340,
+    "fi": 9.3,
+    "sigma_s": 234,
+    "fck": 35,
+    "fctm": 3.2,
+    "alfa_e": 18,
+    "kt": 0.4,
+    "c_wyprowadzone": 63.35
+   },
+   "wynik_zrodla": {
+    "sr_max": 281,
+    "d_eps": 0.79,
+    "wk": 0.222
+   },
+   "wynik_wlasny": {
+    "sr_max": 279.3,
+    "d_eps": 0.7961,
+    "wk": 0.2223
+   },
+   "odchylka_proc": {
+    "sr_max": -0.607,
+    "d_eps": 0.774,
+    "wk": 0.157
+   },
+   "status": "dane_niepelne",
+   "uwagi": "Źródło nie podaje otuliny. Przyjęto c = h-d-φ/2. Źródło używa αe = 18 (z pełzaniem) również we wzorze (7.9)."
+  }
+ ]
+}

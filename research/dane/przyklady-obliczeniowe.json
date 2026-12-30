@@ -1,0 +1,5397 @@
+{
+ "meta": {
+  "opis": "Rozwiązane przykłady liczbowe z opublikowanych źródeł do testów silnika nośności wg PN-EN 1992-1-1.",
+  "jednostki": "wymiary mm, pola mm2, naprężenia MPa, siły kN, momenty kNm, A_sw/s oraz A_sf/s w mm2/mm",
+  "pola": {
+   "wspolczynniki": "współczynniki krajowe użyte przez źródło, NIE zawsze polskie. alpha_cc_V: osobny alpha_cc dla ścinania (praktyka brytyjska). nu: nadpisanie wzoru (6.6N)",
+   "wynik_zrodla": "liczby przepisane ze źródła",
+   "posrednie_zrodla": "wartości pośrednie podane w źródle",
+   "obliczenie_wlasne": "przeliczenie z pól dane i wspolczynniki, bez zaglądania do wyniku",
+   "odchylka_proc": "100*(obliczenie_wlasne/wynik_zrodla - 1)",
+   "bledy_zrodla": "klucze, dla których źródło ma udowodniony błąd: test ma porównywać z obliczeniem własnym, nie ze źródłem",
+   "korekta_do_normy": "nadpisania dające obliczenie zgodne z tekstem normy",
+   "wynik_wg_normy": "wynik po tej korekcie",
+   "tolerancja_proc": "zalecana tolerancja testu, wynika z zaokrągleń w źródle"
+  },
+  "slownik": {
+   "A_s1": "zbrojenie rozciągane",
+   "A_s2": "zbrojenie ściskane",
+   "y": "odległość warstwy od krawędzi ściskanej",
+   "x": "wysokość strefy ściskanej",
+   "x_eff": "lambda*x",
+   "Asw_s": "wszystkie ramiona, ścinanie",
+   "Asw_s_T": "JEDNO ramię strzemiona, skręcanie",
+   "A_sl_T": "całe zbrojenie podłużne na skręcanie",
+   "c_osiowe": "odległość krawędzi od osi prętów podłużnych",
+   "rho_1": "procent prętów łączonych, 100 oznacza >50%",
+   "x_d_max": "narzucony limit x/d"
+  }
+ },
+ "przyklady": [
+  {
+   "id": "TCC-4.1-przeslo",
+   "typ": "zginanie_pojedynczo_zbrojone",
+   "zadanie": "zginanie_wymiarowanie",
+   "opis": "Belka ciągła 300x450, przęsło, C30/37",
+   "wspolczynniki": {
+    "gamma_c": 1.5,
+    "gamma_s": 1.15,
+    "alpha_cc": 0.85,
+    "alpha_ct": 1.0,
+    "cot_theta_max": 2.5,
+    "alpha_cc_V": 1.0,
+    "z_max_d": 0.95,
+    "x_d_max": 0.45
+   },
+   "dane": {
+    "b": 300,
+    "d": 392,
+    "f_ck": 30,
+    "f_yk": 500,
+    "M_Ed": 184.4
+   },
+   "wynik_zrodla": {
+    "A_s1": 1255
+   },
+   "posrednie_zrodla": {
+    "z": 338
+   },
+   "tolerancja_proc": 2.0,
+   "bledy_zrodla": {},
+   "korekta_do_normy": {},
+   "zrodlo": {
+    "tytul": "Worked Examples to Eurocode 2, Volume 1, The Concrete Centre (CCIP)",
+    "url": "https://www.concretecentre.com/TCC/media/TCCMediaLibrary/Events/Online%20course/CCIP_Worked_Examples_EC2.pdf",
+    "strona": "druk 100, PDF 110"
+   },
+   "uwagi": "",
+   "obliczenie_wlasne": {
+    "A_s1": 1252.5,
+    "z": 338.61
+   },
+   "odchylka_proc": {
+    "A_s1": -0.2,
+    "z": 0.18
+   },
+   "status": "zgodny"
+  },
+  {
+   "id": "TCC-4.1-podpora",
+   "typ": "zginanie_pojedynczo_zbrojone",
+   "zadanie": "zginanie_wymiarowanie",
+   "opis": "Belka ciągła 300x450, podpora, C30/37",
+   "wspolczynniki": {
+    "gamma_c": 1.5,
+    "gamma_s": 1.15,
+    "alpha_cc": 0.85,
+    "alpha_ct": 1.0,
+    "cot_theta_max": 2.5,
+    "alpha_cc_V": 1.0,
+    "z_max_d": 0.95,
+    "x_d_max": 0.45
+   },
+   "dane": {
+    "b": 300,
+    "d": 392,
+    "f_ck": 30,
+    "f_yk": 500,
+    "M_Ed": 193.8
+   },
+   "wynik_zrodla": {
+    "A_s1": 1338
+   },
+   "posrednie_zrodla": {
+    "z": 333
+   },
+   "tolerancja_proc": 2.0,
+   "bledy_zrodla": {},
+   "korekta_do_normy": {},
+   "zrodlo": {
+    "tytul": "Worked Examples to Eurocode 2, Volume 1, The Concrete Centre (CCIP)",
+    "url": "https://www.concretecentre.com/TCC/media/TCCMediaLibrary/Events/Online%20course/CCIP_Worked_Examples_EC2.pdf",
+    "strona": "druk 100, PDF 110"
+   },
+   "uwagi": "Źródło drukuje K = 0,142, z podanych danych wychodzi 0,140, stąd z zaokrąglone do 0,85d.",
+   "obliczenie_wlasne": {
+    "A_s1": 1329.2,
+    "z": 335.34
+   },
+   "odchylka_proc": {
+    "A_s1": -0.66,
+    "z": 0.7
+   },
+   "status": "zgodny"
+  },
+  {
+   "id": "TCC-3.1-plyta",
+   "typ": "zginanie_pojedynczo_zbrojone",
+   "zadanie": "zginanie_wymiarowanie",
+   "opis": "Płyta jednokierunkowa, pasmo 1 m, C30/37",
+   "wspolczynniki": {
+    "gamma_c": 1.5,
+    "gamma_s": 1.15,
+    "alpha_cc": 0.85,
+    "alpha_ct": 1.0,
+    "cot_theta_max": 2.5,
+    "alpha_cc_V": 1.0,
+    "z_max_d": 0.95,
+    "x_d_max": 0.45
+   },
+   "dane": {
+    "b": 1000,
+    "d": 144,
+    "f_ck": 30,
+    "f_yk": 500,
+    "M_Ed": 35.4
+   },
+   "wynik_zrodla": {
+    "A_s1": 594
+   },
+   "posrednie_zrodla": {
+    "z": 137
+   },
+   "tolerancja_proc": 2.0,
+   "bledy_zrodla": {},
+   "korekta_do_normy": {},
+   "zrodlo": {
+    "tytul": "Worked Examples to Eurocode 2, Volume 1, The Concrete Centre (CCIP)",
+    "url": "https://www.concretecentre.com/TCC/media/TCCMediaLibrary/Events/Online%20course/CCIP_Worked_Examples_EC2.pdf",
+    "strona": "druk 37, PDF 47"
+   },
+   "uwagi": "Źródło stosuje brytyjskie ograniczenie z <= 0,95d, którego nie ma w EC2 ani w polskim NA.",
+   "obliczenie_wlasne": {
+    "A_s1": 597.08,
+    "z": 136.36
+   },
+   "odchylka_proc": {
+    "A_s1": 0.52,
+    "z": -0.46
+   },
+   "status": "zgodny"
+  },
+  {
+   "id": "TCC-4.3-podpora",
+   "typ": "zginanie_pojedynczo_zbrojone",
+   "zadanie": "zginanie_wymiarowanie",
+   "opis": "Szeroka belka teowa, podpora (przekrój prostokątny 2000), C35/45",
+   "wspolczynniki": {
+    "gamma_c": 1.5,
+    "gamma_s": 1.15,
+    "alpha_cc": 0.85,
+    "alpha_ct": 1.0,
+    "cot_theta_max": 2.5,
+    "alpha_cc_V": 1.0,
+    "z_max_d": 0.95,
+    "x_d_max": 0.45
+   },
+   "dane": {
+    "b": 2000,
+    "d": 226,
+    "f_ck": 35,
+    "f_yk": 500,
+    "M_Ed": 556.4
+   },
+   "wynik_zrodla": {
+    "A_s1": 6770
+   },
+   "posrednie_zrodla": {
+    "z": 189
+   },
+   "tolerancja_proc": 2.0,
+   "bledy_zrodla": {},
+   "korekta_do_normy": {},
+   "zrodlo": {
+    "tytul": "Worked Examples to Eurocode 2, Volume 1, The Concrete Centre (CCIP)",
+    "url": "https://www.concretecentre.com/TCC/media/TCCMediaLibrary/Events/Online%20course/CCIP_Worked_Examples_EC2.pdf",
+    "strona": "druk 124-125, PDF 134-135"
+   },
+   "uwagi": "",
+   "obliczenie_wlasne": {
+    "A_s1": 6775.8,
+    "z": 188.87
+   },
+   "odchylka_proc": {
+    "A_s1": 0.09,
+    "z": -0.07
+   },
+   "status": "zgodny"
+  },
+  {
+   "id": "PED-1-przeslo",
+   "typ": "zginanie_pojedynczo_zbrojone",
+   "zadanie": "zginanie_wymiarowanie",
+   "opis": "Belka 400x700, przęsło, C30/37, gamma_C = 1,4",
+   "wspolczynniki": {
+    "gamma_c": 1.4,
+    "gamma_s": 1.15,
+    "alpha_cc": 1.0,
+    "alpha_ct": 1.0,
+    "cot_theta_max": 2.0
+   },
+   "dane": {
+    "b": 400,
+    "d": 650,
+    "f_ck": 30,
+    "f_yd": 420,
+    "M_Ed": 696
+   },
+   "wynik_zrodla": {
+    "A_s1": 2861
+   },
+   "posrednie_zrodla": {
+    "xi_eff": 0.216
+   },
+   "tolerancja_proc": 2.0,
+   "bledy_zrodla": {},
+   "korekta_do_normy": {},
+   "zrodlo": {
+    "tytul": "J. Pędziwiatr, Wstęp do projektowania konstrukcji żelbetowych wg PN-EN 1992-1-1:2008, DWE, Wrocław 2010",
+    "url": "https://mjurkiewicz.weebly.com/uploads/2/5/1/8/25183076/wst%C4%99p_do_projektowania_konstrukcji_%C5%BCelbetowych_wg_pn-en_1992-1-1_2008_-_janusz_p%C4%99dziwiatr.pdf",
+    "strona": "101 (PDF 50)"
+   },
+   "uwagi": "Źródło podaje wprost f_yd = 420 MPa.",
+   "obliczenie_wlasne": {
+    "A_s1": 2857.1,
+    "xi_eff": 0.21538
+   },
+   "odchylka_proc": {
+    "A_s1": -0.13,
+    "xi_eff": -0.28
+   },
+   "status": "zgodny"
+  },
+  {
+   "id": "PED-2-podpora",
+   "typ": "zginanie_pojedynczo_zbrojone",
+   "zadanie": "zginanie_wymiarowanie",
+   "opis": "Belka teowa nad podporą, ściskany środnik 300, C30/37, gamma_C = 1,4",
+   "wspolczynniki": {
+    "gamma_c": 1.4,
+    "gamma_s": 1.15,
+    "alpha_cc": 1.0,
+    "alpha_ct": 1.0,
+    "cot_theta_max": 2.0
+   },
+   "dane": {
+    "b": 300,
+    "d": 637,
+    "f_ck": 30,
+    "f_yd": 420,
+    "M_Ed": 387
+   },
+   "wynik_zrodla": {
+    "A_s1": 1570
+   },
+   "posrednie_zrodla": {
+    "xi_eff": 0.1616,
+    "x_eff": 103
+   },
+   "tolerancja_proc": 2.0,
+   "bledy_zrodla": {},
+   "korekta_do_normy": {},
+   "zrodlo": {
+    "tytul": "J. Pędziwiatr, Wstęp do projektowania konstrukcji żelbetowych wg PN-EN 1992-1-1:2008, DWE, Wrocław 2010",
+    "url": "https://mjurkiewicz.weebly.com/uploads/2/5/1/8/25183076/wst%C4%99p_do_projektowania_konstrukcji_%C5%BCelbetowych_wg_pn-en_1992-1-1_2008_-_janusz_p%C4%99dziwiatr.pdf",
+    "strona": "106 (PDF 53)"
+   },
+   "uwagi": "",
+   "obliczenie_wlasne": {
+    "A_s1": 1573.5,
+    "xi_eff": 0.16138,
+    "x_eff": 102.8
+   },
+   "odchylka_proc": {
+    "A_s1": 0.22,
+    "xi_eff": -0.13,
+    "x_eff": -0.19
+   },
+   "status": "zgodny"
+  },
+  {
+   "id": "JRC-os2-podpora",
+   "typ": "zginanie_pojedynczo_zbrojone",
+   "zadanie": "zginanie_wymiarowanie",
+   "opis": "Belka w osi 2, podpora pośrednia, środnik 250, C25/30",
+   "wspolczynniki": {
+    "gamma_c": 1.5,
+    "gamma_s": 1.15,
+    "alpha_cc": 1.0,
+    "alpha_ct": 1.0,
+    "cot_theta_max": 2.5,
+    "x_d_max": 0.45
+   },
+   "dane": {
+    "b": 250,
+    "d": 372,
+    "f_ck": 25,
+    "f_yk": 500,
+    "M_Ed": 132.9
+   },
+   "wynik_zrodla": {
+    "A_s1": 947
+   },
+   "posrednie_zrodla": {
+    "mu": 0.23
+   },
+   "tolerancja_proc": 2.0,
+   "bledy_zrodla": {},
+   "korekta_do_normy": {},
+   "zrodlo": {
+    "tytul": "Eurocode 2: Design of Concrete Buildings, Worked Examples, JRC, EUR 26566 EN, 2014",
+    "url": "https://law.resource.org/pub/eu/eurocode/guidance/1110_WS_EC2.pdf",
+    "strona": "druk 58, PDF 70"
+   },
+   "uwagi": "",
+   "obliczenie_wlasne": {
+    "A_s1": 947.64,
+    "mu": 0.23049
+   },
+   "odchylka_proc": {
+    "A_s1": 0.07,
+    "mu": 0.21
+   },
+   "status": "zgodny"
+  },
+  {
+   "id": "PRO-1-zginanie",
+   "typ": "zginanie_pojedynczo_zbrojone",
+   "zadanie": "zginanie_wymiarowanie",
+   "opis": "Belka 250x500, C35, M+V+T, część zginanie",
+   "wspolczynniki": {
+    "gamma_c": 1.5,
+    "gamma_s": 1.15,
+    "alpha_cc": 1.0,
+    "alpha_ct": 1.0,
+    "cot_theta_max": 2.5,
+    "x_d_max": 0.328
+   },
+   "dane": {
+    "b": 250,
+    "d": 444.5,
+    "f_ck": 35,
+    "f_yk": 500,
+    "M_Ed": 180
+   },
+   "wynik_zrodla": {
+    "A_s1": 1018
+   },
+   "posrednie_zrodla": {
+    "x_eff": 76
+   },
+   "tolerancja_proc": 2.0,
+   "bledy_zrodla": {},
+   "korekta_do_normy": {},
+   "zrodlo": {
+    "tytul": "ProtaStructure Design Guide: RC Beam Design to Eurocode 2, v3.0",
+    "url": "https://cdn.protasoftware.com/documents/whitepaper/protastructure-design-guide-rc-beam-design-to-ec2.pdf",
+    "strona": "18-19"
+   },
+   "uwagi": "",
+   "obliczenie_wlasne": {
+    "A_s1": 1018.3,
+    "x_eff": 75.9
+   },
+   "odchylka_proc": {
+    "A_s1": 0.03,
+    "x_eff": -0.13
+   },
+   "status": "zgodny"
+  },
+  {
+   "id": "PED-1-nosnosc-6fi25",
+   "typ": "zginanie_pojedynczo_zbrojone",
+   "zadanie": "zginanie_nosnosc",
+   "opis": "Nośność M_Rd przekroju 400x700 zbrojonego 6 fi 25, C30/37, gamma_C = 1,4",
+   "wspolczynniki": {
+    "gamma_c": 1.4,
+    "gamma_s": 1.15,
+    "alpha_cc": 1.0,
+    "alpha_ct": 1.0,
+    "cot_theta_max": 2.0
+   },
+   "dane": {
+    "b": 400,
+    "h": 700,
+    "d": 650,
+    "f_ck": 30,
+    "f_yd": 420,
+    "prety": [
+     {
+      "A_s": 2945,
+      "y": 650
+     }
+    ]
+   },
+   "wynik_zrodla": {
+    "M_Rd": 714.9
+   },
+   "posrednie_zrodla": {
+    "x_eff": 144
+   },
+   "tolerancja_proc": 2.0,
+   "bledy_zrodla": {},
+   "korekta_do_normy": {},
+   "zrodlo": {
+    "tytul": "J. Pędziwiatr, Wstęp do projektowania konstrukcji żelbetowych wg PN-EN 1992-1-1:2008, DWE, Wrocław 2010",
+    "url": "https://mjurkiewicz.weebly.com/uploads/2/5/1/8/25183076/wst%C4%99p_do_projektowania_konstrukcji_%C5%BCelbetowych_wg_pn-en_1992-1-1_2008_-_janusz_p%C4%99dziwiatr.pdf",
+    "strona": "102 (PDF 51), tabela"
+   },
+   "uwagi": "",
+   "obliczenie_wlasne": {
+    "M_Rd": 714.74,
+    "x_eff": 144.3
+   },
+   "odchylka_proc": {
+    "M_Rd": -0.02,
+    "x_eff": 0.21
+   },
+   "status": "zgodny"
+  },
+  {
+   "id": "PED-1-nosnosc-5fi25",
+   "typ": "zginanie_pojedynczo_zbrojone",
+   "zadanie": "zginanie_nosnosc",
+   "opis": "Nośność M_Rd przekroju 400x700 zbrojonego 5 fi 25, C30/37, gamma_C = 1,4",
+   "wspolczynniki": {
+    "gamma_c": 1.4,
+    "gamma_s": 1.15,
+    "alpha_cc": 1.0,
+    "alpha_ct": 1.0,
+    "cot_theta_max": 2.0
+   },
+   "dane": {
+    "b": 400,
+    "h": 700,
+    "d": 650,
+    "f_ck": 30,
+    "f_yd": 420,
+    "prety": [
+     {
+      "A_s": 2454,
+      "y": 650
+     }
+    ]
+   },
+   "wynik_zrodla": {
+    "M_Rd": 608.1
+   },
+   "posrednie_zrodla": {
+    "x_eff": 120
+   },
+   "tolerancja_proc": 2.0,
+   "bledy_zrodla": {},
+   "korekta_do_normy": {},
+   "zrodlo": {
+    "tytul": "J. Pędziwiatr, Wstęp do projektowania konstrukcji żelbetowych wg PN-EN 1992-1-1:2008, DWE, Wrocław 2010",
+    "url": "https://mjurkiewicz.weebly.com/uploads/2/5/1/8/25183076/wst%C4%99p_do_projektowania_konstrukcji_%C5%BCelbetowych_wg_pn-en_1992-1-1_2008_-_janusz_p%C4%99dziwiatr.pdf",
+    "strona": "102 (PDF 51), tabela"
+   },
+   "uwagi": "",
+   "obliczenie_wlasne": {
+    "M_Rd": 607.97,
+    "x_eff": 120.25
+   },
+   "odchylka_proc": {
+    "M_Rd": -0.02,
+    "x_eff": 0.2
+   },
+   "status": "zgodny"
+  },
+  {
+   "id": "PED-1-nosnosc-4fi25",
+   "typ": "zginanie_pojedynczo_zbrojone",
+   "zadanie": "zginanie_nosnosc",
+   "opis": "Nośność M_Rd przekroju 400x700 zbrojonego 4 fi 25, C30/37, gamma_C = 1,4",
+   "wspolczynniki": {
+    "gamma_c": 1.4,
+    "gamma_s": 1.15,
+    "alpha_cc": 1.0,
+    "alpha_ct": 1.0,
+    "cot_theta_max": 2.0
+   },
+   "dane": {
+    "b": 400,
+    "h": 700,
+    "d": 650,
+    "f_ck": 30,
+    "f_yd": 420,
+    "prety": [
+     {
+      "A_s": 1963,
+      "y": 650
+     }
+    ]
+   },
+   "wynik_zrodla": {
+    "M_Rd": 496.3
+   },
+   "posrednie_zrodla": {
+    "x_eff": 96
+   },
+   "tolerancja_proc": 2.0,
+   "bledy_zrodla": {},
+   "korekta_do_normy": {},
+   "zrodlo": {
+    "tytul": "J. Pędziwiatr, Wstęp do projektowania konstrukcji żelbetowych wg PN-EN 1992-1-1:2008, DWE, Wrocław 2010",
+    "url": "https://mjurkiewicz.weebly.com/uploads/2/5/1/8/25183076/wst%C4%99p_do_projektowania_konstrukcji_%C5%BCelbetowych_wg_pn-en_1992-1-1_2008_-_janusz_p%C4%99dziwiatr.pdf",
+    "strona": "102 (PDF 51), tabela"
+   },
+   "uwagi": "",
+   "obliczenie_wlasne": {
+    "M_Rd": 496.25,
+    "x_eff": 96.187
+   },
+   "odchylka_proc": {
+    "M_Rd": -0.01,
+    "x_eff": 0.19
+   },
+   "status": "zgodny"
+  },
+  {
+   "id": "PED-1-nosnosc-3fi25",
+   "typ": "zginanie_pojedynczo_zbrojone",
+   "zadanie": "zginanie_nosnosc",
+   "opis": "Nośność M_Rd przekroju 400x700 zbrojonego 3 fi 25, C30/37, gamma_C = 1,4",
+   "wspolczynniki": {
+    "gamma_c": 1.4,
+    "gamma_s": 1.15,
+    "alpha_cc": 1.0,
+    "alpha_ct": 1.0,
+    "cot_theta_max": 2.0
+   },
+   "dane": {
+    "b": 400,
+    "h": 700,
+    "d": 650,
+    "f_ck": 30,
+    "f_yd": 420,
+    "prety": [
+     {
+      "A_s": 1473,
+      "y": 650
+     }
+    ]
+   },
+   "wynik_zrodla": {
+    "M_Rd": 379.9
+   },
+   "posrednie_zrodla": {
+    "x_eff": 72
+   },
+   "tolerancja_proc": 2.0,
+   "bledy_zrodla": {},
+   "korekta_do_normy": {},
+   "zrodlo": {
+    "tytul": "J. Pędziwiatr, Wstęp do projektowania konstrukcji żelbetowych wg PN-EN 1992-1-1:2008, DWE, Wrocław 2010",
+    "url": "https://mjurkiewicz.weebly.com/uploads/2/5/1/8/25183076/wst%C4%99p_do_projektowania_konstrukcji_%C5%BCelbetowych_wg_pn-en_1992-1-1_2008_-_janusz_p%C4%99dziwiatr.pdf",
+    "strona": "102 (PDF 51), tabela"
+   },
+   "uwagi": "",
+   "obliczenie_wlasne": {
+    "M_Rd": 379.8,
+    "x_eff": 72.177
+   },
+   "odchylka_proc": {
+    "M_Rd": -0.03,
+    "x_eff": 0.25
+   },
+   "status": "zgodny"
+  },
+  {
+   "id": "PED-1-nosnosc-2fi25",
+   "typ": "zginanie_pojedynczo_zbrojone",
+   "zadanie": "zginanie_nosnosc",
+   "opis": "Nośność M_Rd przekroju 400x700 zbrojonego 2 fi 25, C30/37, gamma_C = 1,4",
+   "wspolczynniki": {
+    "gamma_c": 1.4,
+    "gamma_s": 1.15,
+    "alpha_cc": 1.0,
+    "alpha_ct": 1.0,
+    "cot_theta_max": 2.0
+   },
+   "dane": {
+    "b": 400,
+    "h": 700,
+    "d": 650,
+    "f_ck": 30,
+    "f_yd": 420,
+    "prety": [
+     {
+      "A_s": 982,
+      "y": 650
+     }
+    ]
+   },
+   "wynik_zrodla": {
+    "M_Rd": 258.2
+   },
+   "posrednie_zrodla": {
+    "x_eff": 48
+   },
+   "tolerancja_proc": 2.0,
+   "bledy_zrodla": {},
+   "korekta_do_normy": {},
+   "zrodlo": {
+    "tytul": "J. Pędziwiatr, Wstęp do projektowania konstrukcji żelbetowych wg PN-EN 1992-1-1:2008, DWE, Wrocław 2010",
+    "url": "https://mjurkiewicz.weebly.com/uploads/2/5/1/8/25183076/wst%C4%99p_do_projektowania_konstrukcji_%C5%BCelbetowych_wg_pn-en_1992-1-1_2008_-_janusz_p%C4%99dziwiatr.pdf",
+    "strona": "102 (PDF 51), tabela"
+   },
+   "uwagi": "",
+   "obliczenie_wlasne": {
+    "M_Rd": 258.16,
+    "x_eff": 48.118
+   },
+   "odchylka_proc": {
+    "M_Rd": -0.01,
+    "x_eff": 0.25
+   },
+   "status": "zgodny"
+  },
+  {
+   "id": "PED-6-bez-As2",
+   "typ": "zginanie_pojedynczo_zbrojone",
+   "zadanie": "zginanie_nosnosc",
+   "opis": "Przekrój 300x600 z pominięciem zbrojenia ściskanego, C30/37, gamma_C = 1,4",
+   "wspolczynniki": {
+    "gamma_c": 1.4,
+    "gamma_s": 1.15,
+    "alpha_cc": 1.0,
+    "alpha_ct": 1.0,
+    "cot_theta_max": 2.0
+   },
+   "dane": {
+    "b": 300,
+    "h": 600,
+    "d": 550,
+    "f_ck": 30,
+    "f_yd": 420,
+    "prety": [
+     {
+      "A_s": 3217,
+      "y": 550
+     }
+    ]
+   },
+   "wynik_zrodla": {
+    "M_Rd": 600
+   },
+   "posrednie_zrodla": {
+    "x_eff": 210.4
+   },
+   "tolerancja_proc": 2.0,
+   "bledy_zrodla": {},
+   "korekta_do_normy": {},
+   "zrodlo": {
+    "tytul": "J. Pędziwiatr, Wstęp do projektowania konstrukcji żelbetowych wg PN-EN 1992-1-1:2008, DWE, Wrocław 2010",
+    "url": "https://mjurkiewicz.weebly.com/uploads/2/5/1/8/25183076/wst%C4%99p_do_projektowania_konstrukcji_%C5%BCelbetowych_wg_pn-en_1992-1-1_2008_-_janusz_p%C4%99dziwiatr.pdf",
+    "strona": "114 (PDF 57)"
+   },
+   "uwagi": "",
+   "obliczenie_wlasne": {
+    "M_Rd": 601.14,
+    "x_eff": 210.18
+   },
+   "odchylka_proc": {
+    "M_Rd": 0.19,
+    "x_eff": -0.11
+   },
+   "status": "zgodny"
+  },
+  {
+   "id": "TCC-4.2-podporaB",
+   "typ": "zginanie_podwojnie_zbrojone",
+   "zadanie": "zginanie_wymiarowanie",
+   "opis": "Mocno obciążona belka, podpora B, 350x750, C30/37",
+   "wspolczynniki": {
+    "gamma_c": 1.5,
+    "gamma_s": 1.15,
+    "alpha_cc": 0.85,
+    "alpha_ct": 1.0,
+    "cot_theta_max": 2.5,
+    "alpha_cc_V": 1.0,
+    "x_d_max": 0.45
+   },
+   "dane": {
+    "b": 350,
+    "d": 687,
+    "d_2": 61,
+    "f_ck": 30,
+    "f_yk": 500,
+    "M_Ed": 1315
+   },
+   "wynik_zrodla": {
+    "A_s2": 1784,
+    "A_s1": 5164
+   },
+   "posrednie_zrodla": {
+    "z": 563,
+    "x": 310
+   },
+   "tolerancja_proc": 2.0,
+   "bledy_zrodla": {},
+   "korekta_do_normy": {},
+   "zrodlo": {
+    "tytul": "Worked Examples to Eurocode 2, Volume 1, The Concrete Centre (CCIP)",
+    "url": "https://www.concretecentre.com/TCC/media/TCCMediaLibrary/Events/Online%20course/CCIP_Worked_Examples_EC2.pdf",
+    "strona": "druk 112-113, PDF 122-123"
+   },
+   "uwagi": "W zapisie sumy źródło ma literówkę 1570 zamiast 1784, wynik 5164 jest liczony z 1784.",
+   "obliczenie_wlasne": {
+    "A_s2": 1785.7,
+    "A_s1": 5170.3,
+    "z": 563.34,
+    "x": 309.15
+   },
+   "odchylka_proc": {
+    "A_s2": 0.09,
+    "A_s1": 0.12,
+    "z": 0.06,
+    "x": -0.27
+   },
+   "status": "zgodny"
+  },
+  {
+   "id": "JRC-osB-podpora",
+   "typ": "zginanie_podwojnie_zbrojone",
+   "zadanie": "zginanie_wymiarowanie",
+   "opis": "Belka w osi B, podpora pośrednia, środnik 250, C25/30",
+   "wspolczynniki": {
+    "gamma_c": 1.5,
+    "gamma_s": 1.15,
+    "alpha_cc": 1.0,
+    "alpha_ct": 1.0,
+    "cot_theta_max": 2.5,
+    "x_d_max": 0.45
+   },
+   "dane": {
+    "b": 250,
+    "d": 375,
+    "d_2": 30,
+    "f_ck": 25,
+    "f_yk": 500,
+    "M_Ed": 266
+   },
+   "wynik_zrodla": {
+    "A_s2": 605,
+    "A_s1": 1899
+   },
+   "posrednie_zrodla": {
+    "mu": 0.45
+   },
+   "tolerancja_proc": 3.0,
+   "bledy_zrodla": {},
+   "korekta_do_normy": {},
+   "zrodlo": {
+    "tytul": "Eurocode 2: Design of Concrete Buildings, Worked Examples, JRC, EUR 26566 EN, 2014",
+    "url": "https://law.resource.org/pub/eu/eurocode/guidance/1110_WS_EC2.pdf",
+    "strona": "druk 88, PDF 100"
+   },
+   "uwagi": "Źródło zaokrągla K = 0,4539 do 0,45 przed odjęciem 0,295, stąd różnica 2,4% w A_s2.",
+   "obliczenie_wlasne": {
+    "A_s2": 620.21,
+    "A_s1": 1914.0,
+    "mu": 0.45397
+   },
+   "odchylka_proc": {
+    "A_s2": 2.51,
+    "A_s1": 0.79,
+    "mu": 0.88
+   },
+   "status": "zgodny"
+  },
+  {
+   "id": "JRC-zebro-podpora",
+   "typ": "zginanie_podwojnie_zbrojone",
+   "zadanie": "zginanie_wymiarowanie",
+   "opis": "Płyta z elementami wbudowanymi, podpora, szerokość żeber 240 na metr, C25/30",
+   "wspolczynniki": {
+    "gamma_c": 1.5,
+    "gamma_s": 1.15,
+    "alpha_cc": 1.0,
+    "alpha_ct": 1.0,
+    "cot_theta_max": 2.5,
+    "x_d_max": 0.45
+   },
+   "dane": {
+    "b": 240,
+    "d": 190,
+    "d_2": 30,
+    "f_ck": 25,
+    "f_yk": 500,
+    "M_Ed": 60.2
+   },
+   "wynik_zrodla": {
+    "A_s2": 253,
+    "A_s1": 882
+   },
+   "posrednie_zrodla": {
+    "mu": 0.417
+   },
+   "tolerancja_proc": 2.0,
+   "bledy_zrodla": {},
+   "korekta_do_normy": {},
+   "zrodlo": {
+    "tytul": "Eurocode 2: Design of Concrete Buildings, Worked Examples, JRC, EUR 26566 EN, 2014",
+    "url": "https://law.resource.org/pub/eu/eurocode/guidance/1110_WS_EC2.pdf",
+    "strona": "druk 90, PDF 102"
+   },
+   "uwagi": "",
+   "obliczenie_wlasne": {
+    "A_s2": 252.61,
+    "A_s1": 881.89,
+    "mu": 0.4169
+   },
+   "odchylka_proc": {
+    "A_s2": -0.15,
+    "A_s1": -0.01,
+    "mu": -0.02
+   },
+   "status": "zgodny"
+  },
+  {
+   "id": "PED-6-nosnosc",
+   "typ": "zginanie_podwojnie_zbrojone",
+   "zadanie": "zginanie_nosnosc",
+   "opis": "Nośność przekroju 300x600, 4 fi 32 dołem i 2 fi 20 górą, C30/37, gamma_C = 1,4",
+   "wspolczynniki": {
+    "gamma_c": 1.4,
+    "gamma_s": 1.15,
+    "alpha_cc": 1.0,
+    "alpha_ct": 1.0,
+    "cot_theta_max": 2.0
+   },
+   "dane": {
+    "b": 300,
+    "h": 600,
+    "d": 550,
+    "f_ck": 30,
+    "f_yd": 420,
+    "prety": [
+     {
+      "A_s": 3217,
+      "y": 550
+     },
+     {
+      "A_s": 628,
+      "y": 50
+     }
+    ]
+   },
+   "wynik_zrodla": {
+    "M_Rd": 638
+   },
+   "posrednie_zrodla": {
+    "x_eff": 169.4
+   },
+   "tolerancja_proc": 2.0,
+   "bledy_zrodla": {},
+   "korekta_do_normy": {},
+   "zrodlo": {
+    "tytul": "J. Pędziwiatr, Wstęp do projektowania konstrukcji żelbetowych wg PN-EN 1992-1-1:2008, DWE, Wrocław 2010",
+    "url": "https://mjurkiewicz.weebly.com/uploads/2/5/1/8/25183076/wst%C4%99p_do_projektowania_konstrukcji_%C5%BCelbetowych_wg_pn-en_1992-1-1_2008_-_janusz_p%C4%99dziwiatr.pdf",
+    "strona": "114 (PDF 57)"
+   },
+   "uwagi": "Zbrojenie ściskane uplastycznione, z obszaru bloku nie odejmuje się betonu wypartego przez pręty.",
+   "obliczenie_wlasne": {
+    "M_Rd": 637.97,
+    "x_eff": 169.15
+   },
+   "odchylka_proc": {
+    "M_Rd": -0.0,
+    "x_eff": -0.15
+   },
+   "status": "zgodny"
+  },
+  {
+   "id": "PRO-2-zginanie",
+   "typ": "zginanie_podwojnie_zbrojone",
+   "zadanie": "zginanie_wymiarowanie",
+   "opis": "Belka 250x500, C35, M = 300 kNm, redystrybucja 0,85",
+   "wspolczynniki": {
+    "gamma_c": 1.5,
+    "gamma_s": 1.15,
+    "alpha_cc": 1.0,
+    "alpha_ct": 1.0,
+    "cot_theta_max": 2.5,
+    "x_d_max": 0.328,
+    "potraca_beton": true
+   },
+   "dane": {
+    "b": 250,
+    "d": 444.5,
+    "d_2": 49,
+    "f_ck": 35,
+    "f_yk": 500,
+    "M_Ed": 300
+   },
+   "wynik_zrodla": {
+    "A_s2": 224,
+    "A_s1": 1738
+   },
+   "posrednie_zrodla": {
+    "M_lim": 263.6
+   },
+   "tolerancja_proc": 3.0,
+   "bledy_zrodla": {
+    "A_s1": "Błąd rachunkowy źródła: 263 640 694/(434,8*(444,5-117,3/2)) = 1571 mm2, a nie 1527. Poprawna suma to ok. 1782 mm2, źródło zaniża zbrojenie o 2,5%."
+   },
+   "korekta_do_normy": {},
+   "zrodlo": {
+    "tytul": "ProtaStructure Design Guide: RC Beam Design to Eurocode 2, v3.0",
+    "url": "https://cdn.protasoftware.com/documents/whitepaper/protastructure-design-guide-rc-beam-design-to-ec2.pdf",
+    "strona": "23-25"
+   },
+   "uwagi": "x_max/d = (0,85-0,44)/1,25 = 0,328, źródło zaokrągla do 0,33. Beton wyparty przez pręty ściskane jest odejmowany (f_s' - f_cd).",
+   "obliczenie_wlasne": {
+    "A_s2": 228.9,
+    "A_s1": 1781.5,
+    "M_lim": 262.75
+   },
+   "odchylka_proc": {
+    "A_s2": 2.19,
+    "A_s1": 2.5,
+    "M_lim": -0.32
+   },
+   "status": "blad_w_zrodle"
+  },
+  {
+   "id": "TCC-4.2-AB-1warstwa",
+   "typ": "przekroj_teowy",
+   "zadanie": "zginanie_wymiarowanie",
+   "opis": "Belka L, przęsło AB, pozornie teowy, C30/37",
+   "wspolczynniki": {
+    "gamma_c": 1.5,
+    "gamma_s": 1.15,
+    "alpha_cc": 0.85,
+    "alpha_ct": 1.0,
+    "cot_theta_max": 2.5,
+    "alpha_cc_V": 1.0,
+    "z_max_d": 0.95,
+    "x_d_max": 0.45
+   },
+   "dane": {
+    "b_eff": 1780,
+    "b_w": 350,
+    "h_f": 300,
+    "d": 689,
+    "f_ck": 30,
+    "f_yk": 500,
+    "M_Ed": 1148
+   },
+   "wynik_zrodla": {
+    "A_s1": 4037
+   },
+   "posrednie_zrodla": {
+    "z": 654
+   },
+   "tolerancja_proc": 2.0,
+   "bledy_zrodla": {},
+   "korekta_do_normy": {},
+   "zrodlo": {
+    "tytul": "Worked Examples to Eurocode 2, Volume 1, The Concrete Centre (CCIP)",
+    "url": "https://www.concretecentre.com/TCC/media/TCCMediaLibrary/Events/Online%20course/CCIP_Worked_Examples_EC2.pdf",
+    "strona": "druk 110, PDF 120"
+   },
+   "uwagi": "Źródło stosuje brytyjskie ograniczenie z <= 0,95d, którego nie ma w EC2 ani w polskim NA.",
+   "obliczenie_wlasne": {
+    "A_s1": 4033.9,
+    "z": 654.55
+   },
+   "odchylka_proc": {
+    "A_s1": -0.08,
+    "z": 0.08
+   },
+   "status": "zgodny"
+  },
+  {
+   "id": "TCC-4.2-AB-2warstwy",
+   "typ": "przekroj_teowy",
+   "zadanie": "zginanie_wymiarowanie",
+   "opis": "Belka L, przęsło AB, zbrojenie w dwóch warstwach (4H32 + 2H32), C30/37",
+   "wspolczynniki": {
+    "gamma_c": 1.5,
+    "gamma_s": 1.15,
+    "alpha_cc": 0.85,
+    "alpha_ct": 1.0,
+    "cot_theta_max": 2.5,
+    "alpha_cc_V": 1.0,
+    "z_max_d": 0.95,
+    "x_d_max": 0.45
+   },
+   "dane": {
+    "b_eff": 1780,
+    "b_w": 350,
+    "h_f": 300,
+    "d": 668,
+    "f_ck": 30,
+    "f_yk": 500,
+    "M_Ed": 1148
+   },
+   "wynik_zrodla": {
+    "A_s1": 4158
+   },
+   "posrednie_zrodla": {
+    "z": 635
+   },
+   "tolerancja_proc": 2.0,
+   "bledy_zrodla": {},
+   "korekta_do_normy": {},
+   "zrodlo": {
+    "tytul": "Worked Examples to Eurocode 2, Volume 1, The Concrete Centre (CCIP)",
+    "url": "https://www.concretecentre.com/TCC/media/TCCMediaLibrary/Events/Online%20course/CCIP_Worked_Examples_EC2.pdf",
+    "strona": "druk 111, PDF 121"
+   },
+   "uwagi": "Źródło stosuje brytyjskie ograniczenie z <= 0,95d, którego nie ma w EC2 ani w polskim NA. d liczone do środka ciężkości obu warstw: 750-35-10-32/2-0,333*2*32 = 668.",
+   "obliczenie_wlasne": {
+    "A_s1": 4160.7,
+    "z": 634.6
+   },
+   "odchylka_proc": {
+    "A_s1": 0.07,
+    "z": -0.06
+   },
+   "status": "zgodny"
+  },
+  {
+   "id": "TCC-4.3-AB",
+   "typ": "przekroj_teowy",
+   "zadanie": "zginanie_wymiarowanie",
+   "opis": "Szeroka belka teowa, przęsło AB, pozornie teowy, C35/45",
+   "wspolczynniki": {
+    "gamma_c": 1.5,
+    "gamma_s": 1.15,
+    "alpha_cc": 0.85,
+    "alpha_ct": 1.0,
+    "cot_theta_max": 2.5,
+    "alpha_cc_V": 1.0,
+    "z_max_d": 0.95,
+    "x_d_max": 0.45
+   },
+   "dane": {
+    "b_eff": 4507,
+    "b_w": 2000,
+    "h_f": 100,
+    "d": 252,
+    "f_ck": 35,
+    "f_yk": 500,
+    "M_Ed": 606.4
+   },
+   "wynik_zrodla": {
+    "A_s1": 5835
+   },
+   "posrednie_zrodla": {
+    "z": 238
+   },
+   "tolerancja_proc": 2.0,
+   "bledy_zrodla": {},
+   "korekta_do_normy": {},
+   "zrodlo": {
+    "tytul": "Worked Examples to Eurocode 2, Volume 1, The Concrete Centre (CCIP)",
+    "url": "https://www.concretecentre.com/TCC/media/TCCMediaLibrary/Events/Online%20course/CCIP_Worked_Examples_EC2.pdf",
+    "strona": "druk 122-123, PDF 132-133"
+   },
+   "uwagi": "Źródło liczy z = 238, ale do A_s podstawia 239.",
+   "obliczenie_wlasne": {
+    "A_s1": 5866.8,
+    "z": 237.73
+   },
+   "odchylka_proc": {
+    "A_s1": 0.54,
+    "z": -0.11
+   },
+   "status": "zgodny"
+  },
+  {
+   "id": "JRC-os2-przeslo",
+   "typ": "przekroj_teowy",
+   "zadanie": "zginanie_wymiarowanie",
+   "opis": "Belka w osi 2, przęsło, pozornie teowy, C25/30",
+   "wspolczynniki": {
+    "gamma_c": 1.5,
+    "gamma_s": 1.15,
+    "alpha_cc": 1.0,
+    "alpha_ct": 1.0,
+    "cot_theta_max": 2.5,
+    "x_d_max": 0.45
+   },
+   "dane": {
+    "b_eff": 2611.2,
+    "b_w": 250,
+    "h_f": 180,
+    "d": 372,
+    "f_ck": 25,
+    "f_yk": 500,
+    "M_Ed": 89.3
+   },
+   "wynik_zrodla": {
+    "A_s1": 556
+   },
+   "posrednie_zrodla": {
+    "mu": 0.0148
+   },
+   "tolerancja_proc": 2.0,
+   "bledy_zrodla": {},
+   "korekta_do_normy": {},
+   "zrodlo": {
+    "tytul": "Eurocode 2: Design of Concrete Buildings, Worked Examples, JRC, EUR 26566 EN, 2014",
+    "url": "https://law.resource.org/pub/eu/eurocode/guidance/1110_WS_EC2.pdf",
+    "strona": "druk 58, PDF 70"
+   },
+   "uwagi": "",
+   "obliczenie_wlasne": {
+    "A_s1": 556.28,
+    "mu": 0.014828
+   },
+   "odchylka_proc": {
+    "A_s1": 0.05,
+    "mu": 0.19
+   },
+   "status": "zgodny"
+  },
+  {
+   "id": "JRC-osB-przeslo",
+   "typ": "przekroj_teowy",
+   "zadanie": "zginanie_wymiarowanie",
+   "opis": "Belka w osi B, przęsło, pozornie teowy, C25/30",
+   "wspolczynniki": {
+    "gamma_c": 1.5,
+    "gamma_s": 1.15,
+    "alpha_cc": 1.0,
+    "alpha_ct": 1.0,
+    "cot_theta_max": 2.5,
+    "x_d_max": 0.45
+   },
+   "dane": {
+    "b_eff": 2695,
+    "b_w": 250,
+    "h_f": 180,
+    "d": 375,
+    "f_ck": 25,
+    "f_yk": 500,
+    "M_Ed": 177.2
+   },
+   "wynik_zrodla": {
+    "A_s1": 1108
+   },
+   "posrednie_zrodla": {
+    "z": 367,
+    "mu": 0.0287
+   },
+   "tolerancja_proc": 2.5,
+   "bledy_zrodla": {},
+   "korekta_do_normy": {},
+   "zrodlo": {
+    "tytul": "Eurocode 2: Design of Concrete Buildings, Worked Examples, JRC, EUR 26566 EN, 2014",
+    "url": "https://law.resource.org/pub/eu/eurocode/guidance/1110_WS_EC2.pdf",
+    "strona": "druk 87-88, PDF 99-100"
+   },
+   "uwagi": "z odczytane z wykresu jako 0,98d. Źródło ma mu = 0,0287, z danych wychodzi 0,0281. h_f = 180 przyjęte jak dla osi 2, nie wpływa na wynik (x_eff < 15 mm). Sama szerokość b_eff = 2695 łamie limit 0,2*l0, zob. JRC-beff-osB-przeslo.",
+   "obliczenie_wlasne": {
+    "A_s1": 1102.5,
+    "z": 369.66,
+    "mu": 0.028054
+   },
+   "odchylka_proc": {
+    "A_s1": -0.5,
+    "z": 0.73,
+    "mu": -2.25
+   },
+   "status": "zgodny"
+  },
+  {
+   "id": "PED-2-przeslo",
+   "typ": "przekroj_teowy",
+   "zadanie": "zginanie_wymiarowanie",
+   "opis": "Przekrój rzeczywiście teowy 500/300, C30/37, gamma_C = 1,4",
+   "wspolczynniki": {
+    "gamma_c": 1.4,
+    "gamma_s": 1.15,
+    "alpha_cc": 1.0,
+    "alpha_ct": 1.0,
+    "cot_theta_max": 2.0
+   },
+   "dane": {
+    "b_eff": 500,
+    "b_w": 300,
+    "h_f": 100,
+    "d": 637,
+    "f_ck": 30,
+    "f_yd": 420,
+    "M_Ed": 688
+   },
+   "wynik_zrodla": {
+    "A_s1": 2823
+   },
+   "posrednie_zrodla": {
+    "x_eff": 118,
+    "xi_eff": 0.1848
+   },
+   "tolerancja_proc": 2.0,
+   "bledy_zrodla": {},
+   "korekta_do_normy": {},
+   "zrodlo": {
+    "tytul": "J. Pędziwiatr, Wstęp do projektowania konstrukcji żelbetowych wg PN-EN 1992-1-1:2008, DWE, Wrocław 2010",
+    "url": "https://mjurkiewicz.weebly.com/uploads/2/5/1/8/25183076/wst%C4%99p_do_projektowania_konstrukcji_%C5%BCelbetowych_wg_pn-en_1992-1-1_2008_-_janusz_p%C4%99dziwiatr.pdf",
+    "strona": "105-106 (PDF 52-53)"
+   },
+   "uwagi": "",
+   "obliczenie_wlasne": {
+    "A_s1": 2817.2,
+    "x_eff": 117.39,
+    "xi_eff": 0.18429
+   },
+   "odchylka_proc": {
+    "A_s1": -0.2,
+    "x_eff": -0.51,
+    "xi_eff": -0.28
+   },
+   "status": "zgodny"
+  },
+  {
+   "id": "PED-5-nosnosc",
+   "typ": "przekroj_teowy",
+   "zadanie": "zginanie_nosnosc",
+   "opis": "Nośność przekroju rzeczywiście teowego 500/250, 4 fi 32, C30/37, gamma_C = 1,4",
+   "wspolczynniki": {
+    "gamma_c": 1.4,
+    "gamma_s": 1.15,
+    "alpha_cc": 1.0,
+    "alpha_ct": 1.0,
+    "cot_theta_max": 2.0
+   },
+   "dane": {
+    "b_eff": 500,
+    "b_w": 250,
+    "h_f": 100,
+    "h": 600,
+    "d": 540,
+    "f_ck": 30,
+    "f_yd": 420,
+    "prety": [
+     {
+      "A_s": 3217,
+      "y": 540
+     }
+    ]
+   },
+   "wynik_zrodla": {
+    "M_Rd": 639
+   },
+   "posrednie_zrodla": {
+    "x_eff": 152
+   },
+   "tolerancja_proc": 2.0,
+   "bledy_zrodla": {},
+   "korekta_do_normy": {},
+   "zrodlo": {
+    "tytul": "J. Pędziwiatr, Wstęp do projektowania konstrukcji żelbetowych wg PN-EN 1992-1-1:2008, DWE, Wrocław 2010",
+    "url": "https://mjurkiewicz.weebly.com/uploads/2/5/1/8/25183076/wst%C4%99p_do_projektowania_konstrukcji_%C5%BCelbetowych_wg_pn-en_1992-1-1_2008_-_janusz_p%C4%99dziwiatr.pdf",
+    "strona": "113-114 (PDF 56-57)"
+   },
+   "uwagi": "",
+   "obliczenie_wlasne": {
+    "M_Rd": 640.77,
+    "x_eff": 152.21
+   },
+   "odchylka_proc": {
+    "M_Rd": 0.28,
+    "x_eff": 0.14
+   },
+   "status": "zgodny"
+  },
+  {
+   "id": "PRO-3-zginanie",
+   "typ": "przekroj_teowy",
+   "zadanie": "zginanie_wymiarowanie",
+   "opis": "Przekrój teowy 720/250 z obliczeniowym zbrojeniem ściskanym, C35",
+   "wspolczynniki": {
+    "gamma_c": 1.5,
+    "gamma_s": 1.15,
+    "alpha_cc": 1.0,
+    "alpha_ct": 1.0,
+    "cot_theta_max": 2.5,
+    "x_d_max": 0.328,
+    "potraca_beton": true
+   },
+   "dane": {
+    "b_eff": 720,
+    "b_w": 250,
+    "h_f": 120,
+    "d": 441,
+    "d_2": 51,
+    "f_ck": 35,
+    "f_yk": 500,
+    "M_Ed": 800
+   },
+   "wynik_zrodla": {
+    "A_s2": 253,
+    "A_s1": 4815
+   },
+   "posrednie_zrodla": {},
+   "tolerancja_proc": 2.0,
+   "bledy_zrodla": {
+    "A_s2": "Błąd modelu źródła: skrzydełka liczone na pełne h_f = 120 mm, choć blok ograniczono do 116 mm. Poprawnie M_lim = 744,9 kNm i A_s2 = 344 mm2, źródło zaniża zbrojenie ściskane o 26%."
+   },
+   "korekta_do_normy": {},
+   "zrodlo": {
+    "tytul": "ProtaStructure Design Guide: RC Beam Design to Eurocode 2, v3.0",
+    "url": "https://cdn.protasoftware.com/documents/whitepaper/protastructure-design-guide-rc-beam-design-to-ec2.pdf",
+    "strona": "25-27"
+   },
+   "uwagi": "Przy narzuconym x/d = 0,328 blok ma 115,7 mm i mieści się w półce (h_f = 120), więc na granicy przekrój jest pozornie teowy.",
+   "obliczenie_wlasne": {
+    "A_s2": 343.67,
+    "A_s1": 4796.6
+   },
+   "odchylka_proc": {
+    "A_s2": 35.84,
+    "A_s1": -0.38
+   },
+   "status": "blad_w_zrodle"
+  },
+  {
+   "id": "TCC-beff-4.2-AB",
+   "typ": "szerokosc_efektywna",
+   "zadanie": "szerokosc_efektywna",
+   "opis": "b_eff belki L w przęśle skrajnym",
+   "wspolczynniki": {
+    "gamma_c": 1.5,
+    "gamma_s": 1.15,
+    "alpha_cc": 1.0,
+    "alpha_ct": 1.0,
+    "cot_theta_max": 2.5
+   },
+   "dane": {
+    "b_w": 350,
+    "b_i": [
+     3325
+    ],
+    "l_0": 7650
+   },
+   "wynik_zrodla": {
+    "b_eff": 1780
+   },
+   "posrednie_zrodla": {
+    "b_eff_1": 1430
+   },
+   "tolerancja_proc": 2.0,
+   "bledy_zrodla": {},
+   "korekta_do_normy": {},
+   "zrodlo": {
+    "tytul": "Worked Examples to Eurocode 2, Volume 1, The Concrete Centre (CCIP)",
+    "url": "https://www.concretecentre.com/TCC/media/TCCMediaLibrary/Events/Online%20course/CCIP_Worked_Examples_EC2.pdf",
+    "strona": "druk 109-110, PDF 119-120"
+   },
+   "uwagi": "",
+   "obliczenie_wlasne": {
+    "b_eff": 1780.0,
+    "b_eff_1": 1430.0
+   },
+   "odchylka_proc": {
+    "b_eff": 0.0,
+    "b_eff_1": 0.0
+   },
+   "status": "zgodny"
+  },
+  {
+   "id": "TCC-beff-4.3-AB",
+   "typ": "szerokosc_efektywna",
+   "zadanie": "szerokosc_efektywna",
+   "opis": "b_eff szerokiej belki teowej, działa limit 0,2*l0",
+   "wspolczynniki": {
+    "gamma_c": 1.5,
+    "gamma_s": 1.15,
+    "alpha_cc": 1.0,
+    "alpha_ct": 1.0,
+    "cot_theta_max": 2.5
+   },
+   "dane": {
+    "b_w": 2000,
+    "b_i": [
+     2975,
+     3725
+    ],
+    "l_0": 6375
+   },
+   "wynik_zrodla": {
+    "b_eff": 4507
+   },
+   "posrednie_zrodla": {
+    "b_eff_1": 1232,
+    "b_eff_2": 1275
+   },
+   "tolerancja_proc": 2.0,
+   "bledy_zrodla": {},
+   "korekta_do_normy": {},
+   "zrodlo": {
+    "tytul": "Worked Examples to Eurocode 2, Volume 1, The Concrete Centre (CCIP)",
+    "url": "https://www.concretecentre.com/TCC/media/TCCMediaLibrary/Events/Online%20course/CCIP_Worked_Examples_EC2.pdf",
+    "strona": "druk 122, PDF 132"
+   },
+   "uwagi": "",
+   "obliczenie_wlasne": {
+    "b_eff": 4507.5,
+    "b_eff_1": 1232.5,
+    "b_eff_2": 1275.0
+   },
+   "odchylka_proc": {
+    "b_eff": 0.01,
+    "b_eff_1": 0.04,
+    "b_eff_2": 0.0
+   },
+   "status": "zgodny"
+  },
+  {
+   "id": "TCC-beff-4.3-BC",
+   "typ": "szerokosc_efektywna",
+   "zadanie": "szerokosc_efektywna",
+   "opis": "b_eff szerokiej belki teowej, przęsło wewnętrzne",
+   "wspolczynniki": {
+    "gamma_c": 1.5,
+    "gamma_s": 1.15,
+    "alpha_cc": 1.0,
+    "alpha_ct": 1.0,
+    "cot_theta_max": 2.5
+   },
+   "dane": {
+    "b_w": 2000,
+    "b_i": [
+     2975,
+     3725
+    ],
+    "l_0": 5250
+   },
+   "wynik_zrodla": {
+    "b_eff": 4320
+   },
+   "posrednie_zrodla": {
+    "b_eff_1": 1050,
+    "b_eff_2": 1270
+   },
+   "tolerancja_proc": 2.0,
+   "bledy_zrodla": {
+    "b_eff": "Błąd źródła: poprawnie 1050+2000+1050 = 4100 mm.",
+    "b_eff_2": "Źródło pisze 1270 <= 1050 i mimo to przyjmuje 1270."
+   },
+   "korekta_do_normy": {},
+   "zrodlo": {
+    "tytul": "Worked Examples to Eurocode 2, Volume 1, The Concrete Centre (CCIP)",
+    "url": "https://www.concretecentre.com/TCC/media/TCCMediaLibrary/Events/Online%20course/CCIP_Worked_Examples_EC2.pdf",
+    "strona": "druk 125-126, PDF 135-136"
+   },
+   "uwagi": "Limit 0,2*l0 = 1050 zastosowany tylko z jednej strony.",
+   "obliczenie_wlasne": {
+    "b_eff": 4100.0,
+    "b_eff_1": 1050.0,
+    "b_eff_2": 1050.0
+   },
+   "odchylka_proc": {
+    "b_eff": -5.09,
+    "b_eff_1": 0.0,
+    "b_eff_2": -17.32
+   },
+   "status": "blad_w_zrodle"
+  },
+  {
+   "id": "JRC-beff-os2-przeslo",
+   "typ": "szerokosc_efektywna",
+   "zadanie": "szerokosc_efektywna",
+   "opis": "b_eff belki w osi 2, przęsło skrajne",
+   "wspolczynniki": {
+    "gamma_c": 1.5,
+    "gamma_s": 1.15,
+    "alpha_cc": 1.0,
+    "alpha_ct": 1.0,
+    "cot_theta_max": 2.5
+   },
+   "dane": {
+    "b_w": 250,
+    "b_i": [
+     2875,
+     2875
+    ],
+    "l_0": 6056.25
+   },
+   "wynik_zrodla": {
+    "b_eff": 2611
+   },
+   "posrednie_zrodla": {
+    "b_eff_1": 1181
+   },
+   "tolerancja_proc": 2.0,
+   "bledy_zrodla": {},
+   "korekta_do_normy": {},
+   "zrodlo": {
+    "tytul": "Eurocode 2: Design of Concrete Buildings, Worked Examples, JRC, EUR 26566 EN, 2014",
+    "url": "https://law.resource.org/pub/eu/eurocode/guidance/1110_WS_EC2.pdf",
+    "strona": "druk 54, PDF 66"
+   },
+   "uwagi": "",
+   "obliczenie_wlasne": {
+    "b_eff": 2611.2,
+    "b_eff_1": 1180.6
+   },
+   "odchylka_proc": {
+    "b_eff": 0.01,
+    "b_eff_1": -0.03
+   },
+   "status": "zgodny"
+  },
+  {
+   "id": "JRC-beff-os2-podpora",
+   "typ": "szerokosc_efektywna",
+   "zadanie": "szerokosc_efektywna",
+   "opis": "b_eff belki w osi 2, podpora pośrednia",
+   "wspolczynniki": {
+    "gamma_c": 1.5,
+    "gamma_s": 1.15,
+    "alpha_cc": 1.0,
+    "alpha_ct": 1.0,
+    "cot_theta_max": 2.5
+   },
+   "dane": {
+    "b_w": 250,
+    "b_i": [
+     2875,
+     2875
+    ],
+    "l_0": 2137.5
+   },
+   "wynik_zrodla": {
+    "b_eff": 1828
+   },
+   "posrednie_zrodla": {
+    "b_eff_1": 789
+   },
+   "tolerancja_proc": 2.0,
+   "bledy_zrodla": {
+    "b_eff": "Poprawnie 2*427,5+250 = 1105 mm.",
+    "b_eff_1": "Poprawnie min(789; 0,2*2137,5 = 427,5)."
+   },
+   "korekta_do_normy": {},
+   "zrodlo": {
+    "tytul": "Eurocode 2: Design of Concrete Buildings, Worked Examples, JRC, EUR 26566 EN, 2014",
+    "url": "https://law.resource.org/pub/eu/eurocode/guidance/1110_WS_EC2.pdf",
+    "strona": "druk 54, PDF 66"
+   },
+   "uwagi": "Źródło pominęło ograniczenie b_eff,i <= 0,2*l0 ze wzoru (5.7a), choć samo je cytuje. ",
+   "obliczenie_wlasne": {
+    "b_eff": 1105.0,
+    "b_eff_1": 427.5
+   },
+   "odchylka_proc": {
+    "b_eff": -39.55,
+    "b_eff_1": -45.82
+   },
+   "status": "blad_w_zrodle"
+  },
+  {
+   "id": "JRC-beff-osB-przeslo",
+   "typ": "szerokosc_efektywna",
+   "zadanie": "szerokosc_efektywna",
+   "opis": "b_eff belki w osi B, przęsło",
+   "wspolczynniki": {
+    "gamma_c": 1.5,
+    "gamma_s": 1.15,
+    "alpha_cc": 1.0,
+    "alpha_ct": 1.0,
+    "cot_theta_max": 2.5
+   },
+   "dane": {
+    "b_w": 250,
+    "b_i": [
+     3562,
+     3562
+    ],
+    "l_0": 5100
+   },
+   "wynik_zrodla": {
+    "b_eff": 2695
+   },
+   "posrednie_zrodla": {},
+   "tolerancja_proc": 2.0,
+   "bledy_zrodla": {
+    "b_eff": "Poprawnie 2*1020+250 = 2290 mm."
+   },
+   "korekta_do_normy": {},
+   "zrodlo": {
+    "tytul": "Eurocode 2: Design of Concrete Buildings, Worked Examples, JRC, EUR 26566 EN, 2014",
+    "url": "https://law.resource.org/pub/eu/eurocode/guidance/1110_WS_EC2.pdf",
+    "strona": "druk 87, PDF 99"
+   },
+   "uwagi": "Źródło pominęło ograniczenie b_eff,i <= 0,2*l0 ze wzoru (5.7a), choć samo je cytuje. ",
+   "obliczenie_wlasne": {
+    "b_eff": 2290.0
+   },
+   "odchylka_proc": {
+    "b_eff": -15.03
+   },
+   "status": "blad_w_zrodle"
+  },
+  {
+   "id": "ECP-6.1-N600",
+   "typ": "zginanie_z_sila_osiowa",
+   "zadanie": "zginanie_nosnosc",
+   "opis": "Przekrój 500x1000 zbrojony symetrycznie, C30, N_Ed = 600 kN",
+   "wspolczynniki": {
+    "gamma_c": 1.5,
+    "gamma_s": 1.15,
+    "alpha_cc": 0.85,
+    "alpha_ct": 1.0,
+    "cot_theta_max": 2.5
+   },
+   "dane": {
+    "b": 500,
+    "h": 1000,
+    "d": 950,
+    "f_ck": 30,
+    "f_yk": 450,
+    "N_Ed": 600,
+    "prety": [
+     {
+      "A_s": 5000,
+      "y": 950
+     },
+     {
+      "A_s": 5000,
+      "y": 50
+     }
+    ]
+   },
+   "wynik_zrodla": {
+    "M_Rd": 2031
+   },
+   "posrednie_zrodla": {
+    "x": 105
+   },
+   "tolerancja_proc": 2.5,
+   "bledy_zrodla": {},
+   "korekta_do_normy": {},
+   "zrodlo": {
+    "tytul": "Eurocode 2 Worked Examples, European Concrete Platform, rev. A 31-03-2017",
+    "url": "https://www.theconcreteinitiative.eu/images/ECP_Documents/Eurocode2_WorkedExamples.pdf",
+    "strona": "33-35"
+   },
+   "uwagi": "Źródło nazywa współczynniki 0,80/0,40 (C30) i 0,56/0,35 (C90) wypełnieniem wykresu paraboliczno-prostokątnego, ale są to wartości bloku prostokątnego (lambda*eta i lambda/2). A_s odtworzone z równania 5000*391.",
+   "obliczenie_wlasne": {
+    "M_Rd": 2036.5,
+    "x": 105.41
+   },
+   "odchylka_proc": {
+    "M_Rd": 0.27,
+    "x": 0.39
+   },
+   "status": "zgodny"
+  },
+  {
+   "id": "ECP-6.1-N2000",
+   "typ": "zginanie_z_sila_osiowa",
+   "zadanie": "zginanie_nosnosc",
+   "opis": "Przekrój 500x1000 zbrojony symetrycznie, C30, N_Ed = 2000 kN",
+   "wspolczynniki": {
+    "gamma_c": 1.5,
+    "gamma_s": 1.15,
+    "alpha_cc": 0.85,
+    "alpha_ct": 1.0,
+    "cot_theta_max": 2.5
+   },
+   "dane": {
+    "b": 500,
+    "h": 1000,
+    "d": 950,
+    "f_ck": 30,
+    "f_yk": 450,
+    "N_Ed": 2000,
+    "prety": [
+     {
+      "A_s": 5000,
+      "y": 950
+     },
+     {
+      "A_s": 5000,
+      "y": 50
+     }
+    ]
+   },
+   "wynik_zrodla": {
+    "M_Rd": 2524
+   },
+   "posrednie_zrodla": {
+    "x": 294
+   },
+   "tolerancja_proc": 2.5,
+   "bledy_zrodla": {},
+   "korekta_do_normy": {},
+   "zrodlo": {
+    "tytul": "Eurocode 2 Worked Examples, European Concrete Platform, rev. A 31-03-2017",
+    "url": "https://www.theconcreteinitiative.eu/images/ECP_Documents/Eurocode2_WorkedExamples.pdf",
+    "strona": "33-35"
+   },
+   "uwagi": "Źródło nazywa współczynniki 0,80/0,40 (C30) i 0,56/0,35 (C90) wypełnieniem wykresu paraboliczno-prostokątnego, ale są to wartości bloku prostokątnego (lambda*eta i lambda/2). A_s odtworzone z równania 5000*391.",
+   "obliczenie_wlasne": {
+    "M_Rd": 2525.6,
+    "x": 294.12
+   },
+   "odchylka_proc": {
+    "M_Rd": 0.06,
+    "x": 0.04
+   },
+   "status": "zgodny"
+  },
+  {
+   "id": "ECP-6.1-N5000",
+   "typ": "zginanie_z_sila_osiowa",
+   "zadanie": "zginanie_nosnosc",
+   "opis": "Przekrój 500x1000 zbrojony symetrycznie, C30, N_Ed = 5000 kN",
+   "wspolczynniki": {
+    "gamma_c": 1.5,
+    "gamma_s": 1.15,
+    "alpha_cc": 0.85,
+    "alpha_ct": 1.0,
+    "cot_theta_max": 2.5
+   },
+   "dane": {
+    "b": 500,
+    "h": 1000,
+    "d": 950,
+    "f_ck": 30,
+    "f_yk": 450,
+    "N_Ed": 5000,
+    "prety": [
+     {
+      "A_s": 5000,
+      "y": 950
+     },
+     {
+      "A_s": 5000,
+      "y": 50
+     }
+    ]
+   },
+   "wynik_zrodla": {
+    "M_Rd": 2606
+   },
+   "posrednie_zrodla": {
+    "x": 666
+   },
+   "tolerancja_proc": 2.5,
+   "bledy_zrodla": {},
+   "korekta_do_normy": {},
+   "zrodlo": {
+    "tytul": "Eurocode 2 Worked Examples, European Concrete Platform, rev. A 31-03-2017",
+    "url": "https://www.theconcreteinitiative.eu/images/ECP_Documents/Eurocode2_WorkedExamples.pdf",
+    "strona": "33-35"
+   },
+   "uwagi": "Źródło nazywa współczynniki 0,80/0,40 (C30) i 0,56/0,35 (C90) wypełnieniem wykresu paraboliczno-prostokątnego, ale są to wartości bloku prostokątnego (lambda*eta i lambda/2). A_s odtworzone z równania 5000*391.",
+   "obliczenie_wlasne": {
+    "M_Rd": 2608.2,
+    "x": 666.5
+   },
+   "odchylka_proc": {
+    "M_Rd": 0.08,
+    "x": 0.08
+   },
+   "status": "zgodny"
+  },
+  {
+   "id": "ECP-6.2-N1500",
+   "typ": "zginanie_z_sila_osiowa",
+   "zadanie": "zginanie_nosnosc",
+   "opis": "Przekrój 500x1000 zbrojony symetrycznie, C90, N_Ed = 1500 kN",
+   "wspolczynniki": {
+    "gamma_c": 1.5,
+    "gamma_s": 1.15,
+    "alpha_cc": 0.85,
+    "alpha_ct": 1.0,
+    "cot_theta_max": 2.5
+   },
+   "dane": {
+    "b": 500,
+    "h": 1000,
+    "d": 950,
+    "f_ck": 90,
+    "f_yk": 450,
+    "N_Ed": 1500,
+    "prety": [
+     {
+      "A_s": 10000,
+      "y": 950
+     },
+     {
+      "A_s": 10000,
+      "y": 50
+     }
+    ]
+   },
+   "wynik_zrodla": {
+    "M_Rd": 4194
+   },
+   "posrednie_zrodla": {
+    "x": 142
+   },
+   "tolerancja_proc": 2.5,
+   "bledy_zrodla": {},
+   "korekta_do_normy": {},
+   "zrodlo": {
+    "tytul": "Eurocode 2 Worked Examples, European Concrete Platform, rev. A 31-03-2017",
+    "url": "https://www.theconcreteinitiative.eu/images/ECP_Documents/Eurocode2_WorkedExamples.pdf",
+    "strona": "33-35"
+   },
+   "uwagi": "Źródło nazywa współczynniki 0,80/0,40 (C30) i 0,56/0,35 (C90) wypełnieniem wykresu paraboliczno-prostokątnego, ale są to wartości bloku prostokątnego (lambda*eta i lambda/2). A_s odtworzone z siły 3910 kN = A_s*391.",
+   "obliczenie_wlasne": {
+    "M_Rd": 4196.9,
+    "x": 142.6
+   },
+   "odchylka_proc": {
+    "M_Rd": 0.07,
+    "x": 0.42
+   },
+   "status": "zgodny"
+  },
+  {
+   "id": "ECP-6.2-N5000",
+   "typ": "zginanie_z_sila_osiowa",
+   "zadanie": "zginanie_nosnosc",
+   "opis": "Przekrój 500x1000 zbrojony symetrycznie, C90, N_Ed = 5000 kN",
+   "wspolczynniki": {
+    "gamma_c": 1.5,
+    "gamma_s": 1.15,
+    "alpha_cc": 0.85,
+    "alpha_ct": 1.0,
+    "cot_theta_max": 2.5
+   },
+   "dane": {
+    "b": 500,
+    "h": 1000,
+    "d": 950,
+    "f_ck": 90,
+    "f_yk": 450,
+    "N_Ed": 5000,
+    "prety": [
+     {
+      "A_s": 10000,
+      "y": 950
+     },
+     {
+      "A_s": 10000,
+      "y": 50
+     }
+    ]
+   },
+   "wynik_zrodla": {
+    "M_Rd": 5403
+   },
+   "posrednie_zrodla": {
+    "x": 350
+   },
+   "tolerancja_proc": 2.5,
+   "bledy_zrodla": {},
+   "korekta_do_normy": {},
+   "zrodlo": {
+    "tytul": "Eurocode 2 Worked Examples, European Concrete Platform, rev. A 31-03-2017",
+    "url": "https://www.theconcreteinitiative.eu/images/ECP_Documents/Eurocode2_WorkedExamples.pdf",
+    "strona": "33-35"
+   },
+   "uwagi": "Źródło nazywa współczynniki 0,80/0,40 (C30) i 0,56/0,35 (C90) wypełnieniem wykresu paraboliczno-prostokątnego, ale są to wartości bloku prostokątnego (lambda*eta i lambda/2). A_s odtworzone z siły 3910 kN = A_s*391.",
+   "obliczenie_wlasne": {
+    "M_Rd": 5409.0,
+    "x": 350.14
+   },
+   "odchylka_proc": {
+    "M_Rd": 0.11,
+    "x": 0.04
+   },
+   "status": "zgodny"
+  },
+  {
+   "id": "ECP-6.2-N10000",
+   "typ": "zginanie_z_sila_osiowa",
+   "zadanie": "zginanie_nosnosc",
+   "opis": "Przekrój 500x1000 zbrojony symetrycznie, C90, N_Ed = 10000 kN",
+   "wspolczynniki": {
+    "gamma_c": 1.5,
+    "gamma_s": 1.15,
+    "alpha_cc": 0.85,
+    "alpha_ct": 1.0,
+    "cot_theta_max": 2.5
+   },
+   "dane": {
+    "b": 500,
+    "h": 1000,
+    "d": 950,
+    "f_ck": 90,
+    "f_yk": 450,
+    "N_Ed": 10000,
+    "prety": [
+     {
+      "A_s": 10000,
+      "y": 950
+     },
+     {
+      "A_s": 10000,
+      "y": 50
+     }
+    ]
+   },
+   "wynik_zrodla": {
+    "M_Rd": 5514
+   },
+   "posrednie_zrodla": {
+    "x": 619
+   },
+   "tolerancja_proc": 2.5,
+   "bledy_zrodla": {},
+   "korekta_do_normy": {},
+   "zrodlo": {
+    "tytul": "Eurocode 2 Worked Examples, European Concrete Platform, rev. A 31-03-2017",
+    "url": "https://www.theconcreteinitiative.eu/images/ECP_Documents/Eurocode2_WorkedExamples.pdf",
+    "strona": "33-35"
+   },
+   "uwagi": "Źródło nazywa współczynniki 0,80/0,40 (C30) i 0,56/0,35 (C90) wypełnieniem wykresu paraboliczno-prostokątnego, ale są to wartości bloku prostokątnego (lambda*eta i lambda/2). A_s odtworzone z siły 3910 kN = A_s*391.",
+   "obliczenie_wlasne": {
+    "M_Rd": 5511.7,
+    "x": 620.04
+   },
+   "odchylka_proc": {
+    "M_Rd": -0.04,
+    "x": 0.17
+   },
+   "status": "zgodny"
+  },
+  {
+   "id": "TCC-3.3-VRdc-A",
+   "typ": "scinanie_bez_strzemion",
+   "zadanie": "v_rdc",
+   "opis": "Żebro płyty gęstożebrowej, podpora A, C35/45",
+   "wspolczynniki": {
+    "gamma_c": 1.5,
+    "gamma_s": 1.15,
+    "alpha_cc": 1.0,
+    "alpha_ct": 1.0,
+    "cot_theta_max": 2.5
+   },
+   "dane": {
+    "b_w": 159,
+    "d": 257,
+    "A_sl": 314,
+    "f_ck": 35
+   },
+   "wynik_zrodla": {
+    "V_Rdc": 27.8
+   },
+   "posrednie_zrodla": {
+    "k": 1.88,
+    "rho_l": 0.0077
+   },
+   "tolerancja_proc": 2.0,
+   "bledy_zrodla": {},
+   "korekta_do_normy": {},
+   "zrodlo": {
+    "tytul": "Worked Examples to Eurocode 2, Volume 1, The Concrete Centre (CCIP)",
+    "url": "https://www.concretecentre.com/TCC/media/TCCMediaLibrary/Events/Online%20course/CCIP_Worked_Examples_EC2.pdf",
+    "strona": "druk 62, PDF 72"
+   },
+   "uwagi": "",
+   "obliczenie_wlasne": {
+    "V_Rdc": 27.652,
+    "k": 1.8822,
+    "rho_l": 0.0076842
+   },
+   "odchylka_proc": {
+    "V_Rdc": -0.53,
+    "k": 0.12,
+    "rho_l": -0.21
+   },
+   "status": "zgodny"
+  },
+  {
+   "id": "TCC-3.3-VRdc-B",
+   "typ": "scinanie_bez_strzemion",
+   "zadanie": "v_rdc",
+   "opis": "Żebro płyty gęstożebrowej, podpora B, C35/45",
+   "wspolczynniki": {
+    "gamma_c": 1.5,
+    "gamma_s": 1.15,
+    "alpha_cc": 1.0,
+    "alpha_ct": 1.0,
+    "cot_theta_max": 2.5
+   },
+   "dane": {
+    "b_w": 159,
+    "d": 245,
+    "A_sl": 402,
+    "f_ck": 35
+   },
+   "wynik_zrodla": {
+    "V_Rdc": 29.2
+   },
+   "posrednie_zrodla": {
+    "k": 1.9,
+    "rho_l": 0.0103
+   },
+   "tolerancja_proc": 2.0,
+   "bledy_zrodla": {},
+   "korekta_do_normy": {},
+   "zrodlo": {
+    "tytul": "Worked Examples to Eurocode 2, Volume 1, The Concrete Centre (CCIP)",
+    "url": "https://www.concretecentre.com/TCC/media/TCCMediaLibrary/Events/Online%20course/CCIP_Worked_Examples_EC2.pdf",
+    "strona": "druk 63, PDF 73"
+   },
+   "uwagi": "",
+   "obliczenie_wlasne": {
+    "V_Rdc": 29.413,
+    "k": 1.9035,
+    "rho_l": 0.01032
+   },
+   "odchylka_proc": {
+    "V_Rdc": 0.73,
+    "k": 0.18,
+    "rho_l": 0.19
+   },
+   "status": "zgodny"
+  },
+  {
+   "id": "JRC-VRdc-os2",
+   "typ": "scinanie_bez_strzemion",
+   "zadanie": "v_rdc",
+   "opis": "Belka w osi 2, podpora A, C25/30",
+   "wspolczynniki": {
+    "gamma_c": 1.5,
+    "gamma_s": 1.15,
+    "alpha_cc": 1.0,
+    "alpha_ct": 1.0,
+    "cot_theta_max": 2.5
+   },
+   "dane": {
+    "b_w": 250,
+    "d": 372,
+    "A_sl": 565,
+    "f_ck": 25
+   },
+   "wynik_zrodla": {
+    "V_Rdc": 47.9
+   },
+   "posrednie_zrodla": {
+    "k": 1.73,
+    "rho_l": 0.0061
+   },
+   "tolerancja_proc": 2.0,
+   "bledy_zrodla": {},
+   "korekta_do_normy": {},
+   "zrodlo": {
+    "tytul": "Eurocode 2: Design of Concrete Buildings, Worked Examples, JRC, EUR 26566 EN, 2014",
+    "url": "https://law.resource.org/pub/eu/eurocode/guidance/1110_WS_EC2.pdf",
+    "strona": "druk 59, PDF 71"
+   },
+   "uwagi": "",
+   "obliczenie_wlasne": {
+    "V_Rdc": 47.902,
+    "k": 1.7332,
+    "rho_l": 0.0060753
+   },
+   "odchylka_proc": {
+    "V_Rdc": 0.0,
+    "k": 0.19,
+    "rho_l": -0.41
+   },
+   "status": "zgodny"
+  },
+  {
+   "id": "JRC-VRdc-osB",
+   "typ": "scinanie_bez_strzemion",
+   "zadanie": "v_rdc",
+   "opis": "Belka w osi B, rho_l ograniczone do 0,02, C25/30",
+   "wspolczynniki": {
+    "gamma_c": 1.5,
+    "gamma_s": 1.15,
+    "alpha_cc": 1.0,
+    "alpha_ct": 1.0,
+    "cot_theta_max": 2.5
+   },
+   "dane": {
+    "b_w": 250,
+    "d": 360,
+    "A_sl": 2010,
+    "f_ck": 25
+   },
+   "wynik_zrodla": {
+    "V_Rdc": 69
+   },
+   "posrednie_zrodla": {
+    "k": 1.74,
+    "rho_l": 0.02
+   },
+   "tolerancja_proc": 2.0,
+   "bledy_zrodla": {},
+   "korekta_do_normy": {},
+   "zrodlo": {
+    "tytul": "Eurocode 2: Design of Concrete Buildings, Worked Examples, JRC, EUR 26566 EN, 2014",
+    "url": "https://law.resource.org/pub/eu/eurocode/guidance/1110_WS_EC2.pdf",
+    "strona": "druk 91, PDF 103"
+   },
+   "uwagi": "W druku podstawiono pod pierwiastek 16,7 (f_cd) zamiast f_ck = 25. Wynik 69 kN odpowiada jednak f_ck = 25, z 16,7 wyszłoby 61 kN. Błędny jest zapis, nie wynik.",
+   "obliczenie_wlasne": {
+    "V_Rdc": 69.443,
+    "k": 1.7454,
+    "rho_l": 0.02
+   },
+   "odchylka_proc": {
+    "V_Rdc": 0.64,
+    "k": 0.31,
+    "rho_l": 0.0
+   },
+   "status": "zgodny"
+  },
+  {
+   "id": "PED-1-VRdc-A",
+   "typ": "scinanie_bez_strzemion",
+   "zadanie": "v_rdc",
+   "opis": "Belka 400x700, podpora A, 6 fi 25, gamma_C = 1,4",
+   "wspolczynniki": {
+    "gamma_c": 1.4,
+    "gamma_s": 1.15,
+    "alpha_cc": 1.0,
+    "alpha_ct": 1.0,
+    "cot_theta_max": 2.0
+   },
+   "dane": {
+    "b_w": 400,
+    "d": 650,
+    "A_sl": 2946,
+    "f_ck": 30
+   },
+   "wynik_zrodla": {
+    "V_Rdc": 168
+   },
+   "posrednie_zrodla": {
+    "k": 1.55,
+    "rho_l": 0.011
+   },
+   "tolerancja_proc": 3.0,
+   "bledy_zrodla": {},
+   "korekta_do_normy": {},
+   "zrodlo": {
+    "tytul": "J. Pędziwiatr, Wstęp do projektowania konstrukcji żelbetowych wg PN-EN 1992-1-1:2008, DWE, Wrocław 2010",
+    "url": "https://mjurkiewicz.weebly.com/uploads/2/5/1/8/25183076/wst%C4%99p_do_projektowania_konstrukcji_%C5%BCelbetowych_wg_pn-en_1992-1-1_2008_-_janusz_p%C4%99dziwiatr.pdf",
+    "strona": "102 (PDF 51)"
+   },
+   "uwagi": "Źródło zaokrągla C_Rd,c = 0,18/1,4 = 0,1286 do 0,13 i stopień zbrojenia do dwóch cyfr.",
+   "obliczenie_wlasne": {
+    "V_Rdc": 168.35,
+    "k": 1.5547,
+    "rho_l": 0.011331
+   },
+   "odchylka_proc": {
+    "V_Rdc": 0.21,
+    "k": 0.3,
+    "rho_l": 3.01
+   },
+   "status": "zgodny"
+  },
+  {
+   "id": "PED-1-VRdc-B",
+   "typ": "scinanie_bez_strzemion",
+   "zadanie": "v_rdc",
+   "opis": "Belka 400x700, podpora B, 2 fi 25, gamma_C = 1,4",
+   "wspolczynniki": {
+    "gamma_c": 1.4,
+    "gamma_s": 1.15,
+    "alpha_cc": 1.0,
+    "alpha_ct": 1.0,
+    "cot_theta_max": 2.0
+   },
+   "dane": {
+    "b_w": 400,
+    "d": 650,
+    "A_sl": 982,
+    "f_ck": 30
+   },
+   "wynik_zrodla": {
+    "V_Rdc": 118
+   },
+   "posrednie_zrodla": {
+    "rho_l": 0.0038
+   },
+   "tolerancja_proc": 2.0,
+   "bledy_zrodla": {},
+   "korekta_do_normy": {},
+   "zrodlo": {
+    "tytul": "J. Pędziwiatr, Wstęp do projektowania konstrukcji żelbetowych wg PN-EN 1992-1-1:2008, DWE, Wrocław 2010",
+    "url": "https://mjurkiewicz.weebly.com/uploads/2/5/1/8/25183076/wst%C4%99p_do_projektowania_konstrukcji_%C5%BCelbetowych_wg_pn-en_1992-1-1_2008_-_janusz_p%C4%99dziwiatr.pdf",
+    "strona": "103 (PDF 51)"
+   },
+   "uwagi": "Źródło zaokrągla C_Rd,c = 0,18/1,4 = 0,1286 do 0,13 i stopień zbrojenia do dwóch cyfr.",
+   "obliczenie_wlasne": {
+    "V_Rdc": 116.73,
+    "rho_l": 0.0037769
+   },
+   "odchylka_proc": {
+    "V_Rdc": -1.08,
+    "rho_l": -0.61
+   },
+   "status": "zgodny"
+  },
+  {
+   "id": "PED-2-VRdc-A",
+   "typ": "scinanie_bez_strzemion",
+   "zadanie": "v_rdc",
+   "opis": "Belka teowa, podpora A, 4 fi 30, gamma_C = 1,4",
+   "wspolczynniki": {
+    "gamma_c": 1.4,
+    "gamma_s": 1.15,
+    "alpha_cc": 1.0,
+    "alpha_ct": 1.0,
+    "cot_theta_max": 2.0
+   },
+   "dane": {
+    "b_w": 300,
+    "d": 647,
+    "A_sl": 2828,
+    "f_ck": 30
+   },
+   "wynik_zrodla": {
+    "V_Rdc": 139
+   },
+   "posrednie_zrodla": {
+    "k": 1.56,
+    "rho_l": 0.0146
+   },
+   "tolerancja_proc": 2.0,
+   "bledy_zrodla": {},
+   "korekta_do_normy": {},
+   "zrodlo": {
+    "tytul": "J. Pędziwiatr, Wstęp do projektowania konstrukcji żelbetowych wg PN-EN 1992-1-1:2008, DWE, Wrocław 2010",
+    "url": "https://mjurkiewicz.weebly.com/uploads/2/5/1/8/25183076/wst%C4%99p_do_projektowania_konstrukcji_%C5%BCelbetowych_wg_pn-en_1992-1-1_2008_-_janusz_p%C4%99dziwiatr.pdf",
+    "strona": "106 (PDF 53)"
+   },
+   "uwagi": "Źródło zaokrągla C_Rd,c = 0,18/1,4 = 0,1286 do 0,13 i stopień zbrojenia do dwóch cyfr.",
+   "obliczenie_wlasne": {
+    "V_Rdc": 136.78,
+    "k": 1.556,
+    "rho_l": 0.01457
+   },
+   "odchylka_proc": {
+    "V_Rdc": -1.59,
+    "k": -0.26,
+    "rho_l": -0.21
+   },
+   "status": "zgodny"
+  },
+  {
+   "id": "PED-2-VRdc-B",
+   "typ": "scinanie_bez_strzemion",
+   "zadanie": "v_rdc",
+   "opis": "Belka teowa, podpora B, 4 fi 20, gamma_C = 1,4",
+   "wspolczynniki": {
+    "gamma_c": 1.4,
+    "gamma_s": 1.15,
+    "alpha_cc": 1.0,
+    "alpha_ct": 1.0,
+    "cot_theta_max": 2.0
+   },
+   "dane": {
+    "b_w": 300,
+    "d": 647,
+    "A_sl": 1257,
+    "f_ck": 30
+   },
+   "wynik_zrodla": {
+    "V_Rdc": 103
+   },
+   "posrednie_zrodla": {},
+   "tolerancja_proc": 2.0,
+   "bledy_zrodla": {},
+   "korekta_do_normy": {},
+   "zrodlo": {
+    "tytul": "J. Pędziwiatr, Wstęp do projektowania konstrukcji żelbetowych wg PN-EN 1992-1-1:2008, DWE, Wrocław 2010",
+    "url": "https://mjurkiewicz.weebly.com/uploads/2/5/1/8/25183076/wst%C4%99p_do_projektowania_konstrukcji_%C5%BCelbetowych_wg_pn-en_1992-1-1_2008_-_janusz_p%C4%99dziwiatr.pdf",
+    "strona": "107 (PDF 53)"
+   },
+   "uwagi": "Źródło zaokrągla C_Rd,c = 0,18/1,4 = 0,1286 do 0,13 i stopień zbrojenia do dwóch cyfr.",
+   "obliczenie_wlasne": {
+    "V_Rdc": 104.39
+   },
+   "odchylka_proc": {
+    "V_Rdc": 1.35
+   },
+   "status": "zgodny"
+  },
+  {
+   "id": "PRO-1-VRdc",
+   "typ": "scinanie_bez_strzemion",
+   "zadanie": "v_rdc",
+   "opis": "Belka 250x500, C35",
+   "wspolczynniki": {
+    "gamma_c": 1.5,
+    "gamma_s": 1.15,
+    "alpha_cc": 1.0,
+    "alpha_ct": 1.0,
+    "cot_theta_max": 2.5
+   },
+   "dane": {
+    "b_w": 250,
+    "d": 444.5,
+    "A_sl": 1472.6,
+    "f_ck": 35
+   },
+   "wynik_zrodla": {
+    "V_Rdc": 80.05
+   },
+   "posrednie_zrodla": {
+    "k": 1.67,
+    "rho_l": 0.013,
+    "v_min": 0.45
+   },
+   "tolerancja_proc": 2.5,
+   "bledy_zrodla": {},
+   "korekta_do_normy": {},
+   "zrodlo": {
+    "tytul": "ProtaStructure Design Guide: RC Beam Design to Eurocode 2, v3.0",
+    "url": "https://cdn.protasoftware.com/documents/whitepaper/protastructure-design-guide-rc-beam-design-to-ec2.pdf",
+    "strona": "20"
+   },
+   "uwagi": "",
+   "obliczenie_wlasne": {
+    "V_Rdc": 80.05,
+    "k": 1.6708,
+    "rho_l": 0.013252,
+    "v_min": 0.44718
+   },
+   "odchylka_proc": {
+    "V_Rdc": -0.0,
+    "k": 0.05,
+    "rho_l": 1.94,
+    "v_min": -0.63
+   },
+   "status": "zgodny"
+  },
+  {
+   "id": "PRO-3-VRdc",
+   "typ": "scinanie_bez_strzemion",
+   "zadanie": "v_rdc",
+   "opis": "Belka teowa 720/250, rho_l = 0,02 (limit), C35",
+   "wspolczynniki": {
+    "gamma_c": 1.5,
+    "gamma_s": 1.15,
+    "alpha_cc": 1.0,
+    "alpha_ct": 1.0,
+    "cot_theta_max": 2.5
+   },
+   "dane": {
+    "b_w": 250,
+    "d": 441,
+    "A_sl": 4815,
+    "f_ck": 35
+   },
+   "wynik_zrodla": {
+    "V_Rdc": 91.056
+   },
+   "posrednie_zrodla": {
+    "k": 1.67,
+    "rho_l": 0.02,
+    "v_min": 0.45
+   },
+   "tolerancja_proc": 2.0,
+   "bledy_zrodla": {},
+   "korekta_do_normy": {},
+   "zrodlo": {
+    "tytul": "ProtaStructure Design Guide: RC Beam Design to Eurocode 2, v3.0",
+    "url": "https://cdn.protasoftware.com/documents/whitepaper/protastructure-design-guide-rc-beam-design-to-ec2.pdf",
+    "strona": "28"
+   },
+   "uwagi": "",
+   "obliczenie_wlasne": {
+    "V_Rdc": 91.243,
+    "k": 1.6734,
+    "rho_l": 0.02,
+    "v_min": 0.44824
+   },
+   "odchylka_proc": {
+    "V_Rdc": 0.21,
+    "k": 0.21,
+    "rho_l": 0.0,
+    "v_min": -0.39
+   },
+   "status": "zgodny"
+  },
+  {
+   "id": "ECP-6.7-VRdc",
+   "typ": "scinanie_bez_strzemion",
+   "zadanie": "v_rdc",
+   "opis": "Przekrój 300x500, C30",
+   "wspolczynniki": {
+    "gamma_c": 1.5,
+    "gamma_s": 1.15,
+    "alpha_cc": 0.85,
+    "alpha_ct": 1.0,
+    "cot_theta_max": 2.5
+   },
+   "dane": {
+    "b_w": 300,
+    "d": 450,
+    "d_do_k": 500,
+    "rho_l": 0.01,
+    "f_ck": 30
+   },
+   "wynik_zrodla": {
+    "V_Rdc": 82.0
+   },
+   "posrednie_zrodla": {
+    "k": 1.63
+   },
+   "tolerancja_proc": 2.0,
+   "bledy_zrodla": {},
+   "korekta_do_normy": {
+    "dane": {
+     "d_do_k": 450
+    }
+   },
+   "zrodlo": {
+    "tytul": "Eurocode 2 Worked Examples, European Concrete Platform, rev. A 31-03-2017",
+    "url": "https://www.theconcreteinitiative.eu/images/ECP_Documents/Eurocode2_WorkedExamples.pdf",
+    "strona": "45-46"
+   },
+   "uwagi": "Źródło liczy k z h = 500 zamiast z d = 450, co obniża wynik. Pole d_do_k odtwarza ten zabieg.",
+   "obliczenie_wlasne": {
+    "V_Rdc": 82.173,
+    "k": 1.6325
+   },
+   "odchylka_proc": {
+    "V_Rdc": 0.21,
+    "k": 0.15
+   },
+   "wynik_wg_normy": {
+    "V_Rdc": 83.895,
+    "k": 1.6667
+   },
+   "status": "inna_konwencja"
+  },
+  {
+   "id": "ECP-6.4-nosnosc-C30",
+   "typ": "scinanie_ze_strzemionami",
+   "zadanie": "scinanie_nosnosc",
+   "opis": "Belka b_w = 150, strzemiona fi 12/150, stal 450, C30",
+   "wspolczynniki": {
+    "gamma_c": 1.5,
+    "gamma_s": 1.15,
+    "alpha_cc": 0.85,
+    "alpha_ct": 1.0,
+    "cot_theta_max": 2.5,
+    "nu": 0.616
+   },
+   "dane": {
+    "b_w": 150,
+    "h": 600,
+    "d": 550,
+    "z": 500,
+    "A_sw": 226,
+    "s": 150,
+    "f_ck": 30,
+    "f_yk": 450
+   },
+   "wynik_zrodla": {
+    "V_Rds": 380
+   },
+   "posrednie_zrodla": {
+    "cot_theta": 1.29
+   },
+   "tolerancja_proc": 2.0,
+   "bledy_zrodla": {},
+   "korekta_do_normy": {
+    "wspolczynniki": {
+     "nu": 0.528
+    }
+   },
+   "zrodlo": {
+    "tytul": "Eurocode 2 Worked Examples, European Concrete Platform, rev. A 31-03-2017",
+    "url": "https://www.theconcreteinitiative.eu/images/ECP_Documents/Eurocode2_WorkedExamples.pdf",
+    "strona": "37"
+   },
+   "uwagi": "Źródło używa nu = 0,7(1-f_ck/250) (brak podstawy w EN 1992-1-1), a nie 0,6(1-f_ck/250) z wzoru (6.6N) i polskiego NA. Do testu z wynikiem źródła podstaw nu z pola wspolczynniki.nu, silnik wg PL ma dać wynik_wg_normy. ",
+   "obliczenie_wlasne": {
+    "V_Rds": 380.3,
+    "cot_theta": 1.2901
+   },
+   "odchylka_proc": {
+    "V_Rds": 0.08,
+    "cot_theta": 0.01
+   },
+   "wynik_wg_normy": {
+    "V_Rds": 333.99,
+    "cot_theta": 1.133
+   },
+   "status": "inna_konwencja"
+  },
+  {
+   "id": "ECP-6.4-nosnosc-C60",
+   "typ": "scinanie_ze_strzemionami",
+   "zadanie": "scinanie_nosnosc",
+   "opis": "Belka b_w = 150, strzemiona fi 12/150, stal 450, C60",
+   "wspolczynniki": {
+    "gamma_c": 1.5,
+    "gamma_s": 1.15,
+    "alpha_cc": 0.85,
+    "alpha_ct": 1.0,
+    "cot_theta_max": 2.5,
+    "nu": 0.532
+   },
+   "dane": {
+    "b_w": 150,
+    "h": 600,
+    "d": 550,
+    "z": 500,
+    "A_sw": 226,
+    "s": 150,
+    "f_ck": 60,
+    "f_yk": 450
+   },
+   "wynik_zrodla": {
+    "V_Rds": 560
+   },
+   "posrednie_zrodla": {
+    "cot_theta": 1.9
+   },
+   "tolerancja_proc": 2.0,
+   "bledy_zrodla": {},
+   "korekta_do_normy": {
+    "wspolczynniki": {
+     "nu": 0.456
+    }
+   },
+   "zrodlo": {
+    "tytul": "Eurocode 2 Worked Examples, European Concrete Platform, rev. A 31-03-2017",
+    "url": "https://www.theconcreteinitiative.eu/images/ECP_Documents/Eurocode2_WorkedExamples.pdf",
+    "strona": "37"
+   },
+   "uwagi": "Źródło używa nu = 0,7(1-f_ck/250) (brak podstawy w EN 1992-1-1), a nie 0,6(1-f_ck/250) z wzoru (6.6N) i polskiego NA. Do testu z wynikiem źródła podstaw nu z pola wspolczynniki.nu, silnik wg PL ma dać wynik_wg_normy. ",
+   "obliczenie_wlasne": {
+    "V_Rds": 559.47,
+    "cot_theta": 1.8979
+   },
+   "odchylka_proc": {
+    "V_Rds": -0.09,
+    "cot_theta": -0.11
+   },
+   "wynik_wg_normy": {
+    "V_Rds": 505.84,
+    "cot_theta": 1.716
+   },
+   "status": "inna_konwencja"
+  },
+  {
+   "id": "ECP-6.4-nosnosc-C90",
+   "typ": "scinanie_ze_strzemionami",
+   "zadanie": "scinanie_nosnosc",
+   "opis": "Belka b_w = 150, strzemiona fi 12/150, stal 450, C90",
+   "wspolczynniki": {
+    "gamma_c": 1.5,
+    "gamma_s": 1.15,
+    "alpha_cc": 0.85,
+    "alpha_ct": 1.0,
+    "cot_theta_max": 2.5,
+    "nu": 0.512
+   },
+   "dane": {
+    "b_w": 150,
+    "h": 600,
+    "d": 550,
+    "z": 500,
+    "A_sw": 226,
+    "s": 150,
+    "f_ck": 90,
+    "f_yk": 450
+   },
+   "wynik_zrodla": {
+    "V_Rds": 701
+   },
+   "posrednie_zrodla": {
+    "cot_theta": 2.38
+   },
+   "tolerancja_proc": 2.0,
+   "bledy_zrodla": {},
+   "korekta_do_normy": {
+    "wspolczynniki": {
+     "nu": 0.384
+    }
+   },
+   "zrodlo": {
+    "tytul": "Eurocode 2 Worked Examples, European Concrete Platform, rev. A 31-03-2017",
+    "url": "https://www.theconcreteinitiative.eu/images/ECP_Documents/Eurocode2_WorkedExamples.pdf",
+    "strona": "37"
+   },
+   "uwagi": "Źródło używa nu = 0,7(1-f_ck/250) (brak podstawy w EN 1992-1-1), a nie 0,6(1-f_ck/250) z wzoru (6.6N) i polskiego NA. Do testu z wynikiem źródła podstaw nu z pola wspolczynniki.nu, silnik wg PL ma dać wynik_wg_normy. Dla f_ck = 90 źródło podaje nu = 0,512, co nie wynika nawet z jego własnego wzoru (0,448). ",
+   "obliczenie_wlasne": {
+    "V_Rds": 700.29,
+    "cot_theta": 2.3756
+   },
+   "odchylka_proc": {
+    "V_Rds": -0.1,
+    "cot_theta": -0.18
+   },
+   "wynik_wg_normy": {
+    "V_Rds": 588.29,
+    "cot_theta": 1.9957
+   },
+   "status": "inna_konwencja"
+  },
+  {
+   "id": "ECP-6.4-wymiarowanie-C30",
+   "typ": "scinanie_ze_strzemionami",
+   "zadanie": "scinanie_wymiarowanie",
+   "opis": "Belka 200x800, V_Ed = 600 kN, stal 450, C30",
+   "wspolczynniki": {
+    "gamma_c": 1.5,
+    "gamma_s": 1.15,
+    "alpha_cc": 0.85,
+    "alpha_ct": 1.0,
+    "cot_theta_max": 2.5,
+    "nu": 0.616
+   },
+   "dane": {
+    "b_w": 200,
+    "h": 800,
+    "d": 750,
+    "z": 675,
+    "V_Ed": 600,
+    "f_ck": 30,
+    "f_yk": 450
+   },
+   "wynik_zrodla": {
+    "Asw_s": 1.263
+   },
+   "posrednie_zrodla": {
+    "cot_theta": 1.8,
+    "dF_td": 540
+   },
+   "tolerancja_proc": 2.0,
+   "bledy_zrodla": {},
+   "korekta_do_normy": {
+    "wspolczynniki": {
+     "nu": 0.528
+    }
+   },
+   "zrodlo": {
+    "tytul": "Eurocode 2 Worked Examples, European Concrete Platform, rev. A 31-03-2017",
+    "url": "https://www.theconcreteinitiative.eu/images/ECP_Documents/Eurocode2_WorkedExamples.pdf",
+    "strona": "38"
+   },
+   "uwagi": "Źródło używa nu = 0,7(1-f_ck/250) (brak podstawy w EN 1992-1-1), a nie 0,6(1-f_ck/250) z wzoru (6.6N) i polskiego NA. Do testu z wynikiem źródła podstaw nu z pola wspolczynniki.nu, silnik wg PL ma dać wynik_wg_normy. ",
+   "obliczenie_wlasne": {
+    "Asw_s": 1.2613,
+    "cot_theta": 1.8009,
+    "dF_td": 540.28
+   },
+   "odchylka_proc": {
+    "Asw_s": -0.13,
+    "cot_theta": 0.05,
+    "dF_td": 0.05
+   },
+   "wynik_wg_normy": {
+    "Asw_s": 1.9751,
+    "cot_theta": 1.1501,
+    "dF_td": 345.04
+   },
+   "status": "inna_konwencja"
+  },
+  {
+   "id": "ECP-6.4-wymiarowanie-C60",
+   "typ": "scinanie_ze_strzemionami",
+   "zadanie": "scinanie_wymiarowanie",
+   "opis": "Belka 200x800, V_Ed = 900 kN, stal 450, C60",
+   "wspolczynniki": {
+    "gamma_c": 1.5,
+    "gamma_s": 1.15,
+    "alpha_cc": 0.85,
+    "alpha_ct": 1.0,
+    "cot_theta_max": 2.5,
+    "nu": 0.532
+   },
+   "dane": {
+    "b_w": 200,
+    "h": 800,
+    "d": 750,
+    "z": 675,
+    "V_Ed": 900,
+    "f_ck": 60,
+    "f_yk": 450
+   },
+   "wynik_zrodla": {
+    "Asw_s": 1.5
+   },
+   "posrednie_zrodla": {
+    "cot_theta": 2.27,
+    "dF_td": 1021
+   },
+   "tolerancja_proc": 2.0,
+   "bledy_zrodla": {},
+   "korekta_do_normy": {
+    "wspolczynniki": {
+     "nu": 0.456
+    }
+   },
+   "zrodlo": {
+    "tytul": "Eurocode 2 Worked Examples, European Concrete Platform, rev. A 31-03-2017",
+    "url": "https://www.theconcreteinitiative.eu/images/ECP_Documents/Eurocode2_WorkedExamples.pdf",
+    "strona": "38"
+   },
+   "uwagi": "Źródło używa nu = 0,7(1-f_ck/250) (brak podstawy w EN 1992-1-1), a nie 0,6(1-f_ck/250) z wzoru (6.6N) i polskiego NA. Do testu z wynikiem źródła podstaw nu z pola wspolczynniki.nu, silnik wg PL ma dać wynik_wg_normy. ",
+   "obliczenie_wlasne": {
+    "Asw_s": 1.4989,
+    "cot_theta": 2.2733,
+    "dF_td": 1023.0
+   },
+   "odchylka_proc": {
+    "Asw_s": -0.08,
+    "cot_theta": 0.15,
+    "dF_td": 0.2
+   },
+   "wynik_wg_normy": {
+    "Asw_s": 1.9402,
+    "cot_theta": 1.7562,
+    "dF_td": 790.28
+   },
+   "status": "inna_konwencja"
+  },
+  {
+   "id": "ECP-6.4-wymiarowanie-C90",
+   "typ": "scinanie_ze_strzemionami",
+   "zadanie": "scinanie_wymiarowanie",
+   "opis": "Belka 200x800, V_Ed = 1200 kN, stal 450, C90",
+   "wspolczynniki": {
+    "gamma_c": 1.5,
+    "gamma_s": 1.15,
+    "alpha_cc": 0.85,
+    "alpha_ct": 1.0,
+    "cot_theta_max": 2.5,
+    "nu": 0.512
+   },
+   "dane": {
+    "b_w": 200,
+    "h": 800,
+    "d": 750,
+    "z": 675,
+    "V_Ed": 1200,
+    "f_ck": 90,
+    "f_yk": 450
+   },
+   "wynik_zrodla": {
+    "Asw_s": 1.82
+   },
+   "posrednie_zrodla": {
+    "cot_theta": 2.5,
+    "dF_td": 1500
+   },
+   "tolerancja_proc": 2.0,
+   "bledy_zrodla": {},
+   "korekta_do_normy": {
+    "wspolczynniki": {
+     "nu": 0.384
+    }
+   },
+   "zrodlo": {
+    "tytul": "Eurocode 2 Worked Examples, European Concrete Platform, rev. A 31-03-2017",
+    "url": "https://www.theconcreteinitiative.eu/images/ECP_Documents/Eurocode2_WorkedExamples.pdf",
+    "strona": "38"
+   },
+   "uwagi": "Źródło używa nu = 0,7(1-f_ck/250) (brak podstawy w EN 1992-1-1), a nie 0,6(1-f_ck/250) z wzoru (6.6N) i polskiego NA. Do testu z wynikiem źródła podstaw nu z pola wspolczynniki.nu, silnik wg PL ma dać wynik_wg_normy. Dla f_ck = 90 źródło podaje nu = 0,512, co nie wynika nawet z jego własnego wzoru (0,448). ",
+   "obliczenie_wlasne": {
+    "Asw_s": 1.8173,
+    "cot_theta": 2.5,
+    "dF_td": 1500.0
+   },
+   "odchylka_proc": {
+    "Asw_s": -0.15,
+    "cot_theta": 0.0,
+    "dF_td": 0.0
+   },
+   "wynik_wg_normy": {
+    "Asw_s": 2.9055,
+    "cot_theta": 1.5637,
+    "dF_td": 938.21
+   },
+   "status": "inna_konwencja"
+  },
+  {
+   "id": "ECP-6.4b-nosnosc-C30",
+   "typ": "scinanie_ze_strzemionami",
+   "zadanie": "scinanie_nosnosc",
+   "opis": "Belka b_w = 150, strzemiona fi 12/150, stal 500, C30",
+   "wspolczynniki": {
+    "gamma_c": 1.5,
+    "gamma_s": 1.15,
+    "alpha_cc": 0.85,
+    "alpha_ct": 1.0,
+    "cot_theta_max": 2.5,
+    "nu": 0.616
+   },
+   "dane": {
+    "b_w": 150,
+    "h": 600,
+    "d": 550,
+    "z": 500,
+    "A_sw": 226,
+    "s": 150,
+    "f_ck": 30,
+    "f_yk": 500
+   },
+   "wynik_zrodla": {
+    "V_Rds": 387
+   },
+   "posrednie_zrodla": {
+    "cot_theta": 1.18
+   },
+   "tolerancja_proc": 2.0,
+   "bledy_zrodla": {},
+   "korekta_do_normy": {
+    "wspolczynniki": {
+     "nu": 0.528
+    }
+   },
+   "zrodlo": {
+    "tytul": "Eurocode 2 Worked Examples, European Concrete Platform, rev. A 31-03-2017",
+    "url": "https://www.theconcreteinitiative.eu/images/ECP_Documents/Eurocode2_WorkedExamples.pdf",
+    "strona": "39"
+   },
+   "uwagi": "Źródło używa nu = 0,7(1-f_ck/250) (brak podstawy w EN 1992-1-1), a nie 0,6(1-f_ck/250) z wzoru (6.6N) i polskiego NA. Do testu z wynikiem źródła podstaw nu z pola wspolczynniki.nu, silnik wg PL ma dać wynik_wg_normy. ",
+   "obliczenie_wlasne": {
+    "V_Rds": 387.26,
+    "cot_theta": 1.1823
+   },
+   "odchylka_proc": {
+    "V_Rds": 0.07,
+    "cot_theta": 0.2
+   },
+   "wynik_wg_normy": {
+    "V_Rds": 336.48,
+    "cot_theta": 1.0273
+   },
+   "status": "inna_konwencja"
+  },
+  {
+   "id": "ECP-6.4b-nosnosc-C60",
+   "typ": "scinanie_ze_strzemionami",
+   "zadanie": "scinanie_nosnosc",
+   "opis": "Belka b_w = 150, strzemiona fi 12/150, stal 500, C60",
+   "wspolczynniki": {
+    "gamma_c": 1.5,
+    "gamma_s": 1.15,
+    "alpha_cc": 0.85,
+    "alpha_ct": 1.0,
+    "cot_theta_max": 2.5,
+    "nu": 0.532
+   },
+   "dane": {
+    "b_w": 150,
+    "h": 600,
+    "d": 550,
+    "z": 500,
+    "A_sw": 226,
+    "s": 150,
+    "f_ck": 60,
+    "f_yk": 500
+   },
+   "wynik_zrodla": {
+    "V_Rds": 580
+   },
+   "posrednie_zrodla": {
+    "cot_theta": 1.77
+   },
+   "tolerancja_proc": 2.0,
+   "bledy_zrodla": {},
+   "korekta_do_normy": {
+    "wspolczynniki": {
+     "nu": 0.456
+    }
+   },
+   "zrodlo": {
+    "tytul": "Eurocode 2 Worked Examples, European Concrete Platform, rev. A 31-03-2017",
+    "url": "https://www.theconcreteinitiative.eu/images/ECP_Documents/Eurocode2_WorkedExamples.pdf",
+    "strona": "39"
+   },
+   "uwagi": "Źródło używa nu = 0,7(1-f_ck/250) (brak podstawy w EN 1992-1-1), a nie 0,6(1-f_ck/250) z wzoru (6.6N) i polskiego NA. Do testu z wynikiem źródła podstaw nu z pola wspolczynniki.nu, silnik wg PL ma dać wynik_wg_normy. ",
+   "obliczenie_wlasne": {
+    "V_Rds": 580.56,
+    "cot_theta": 1.7725
+   },
+   "odchylka_proc": {
+    "V_Rds": 0.1,
+    "cot_theta": 0.14
+   },
+   "wynik_wg_normy": {
+    "V_Rds": 523.05,
+    "cot_theta": 1.5969
+   },
+   "status": "inna_konwencja"
+  },
+  {
+   "id": "ECP-6.4b-nosnosc-C90",
+   "typ": "scinanie_ze_strzemionami",
+   "zadanie": "scinanie_nosnosc",
+   "opis": "Belka b_w = 150, strzemiona fi 12/150, stal 500, C90",
+   "wspolczynniki": {
+    "gamma_c": 1.5,
+    "gamma_s": 1.15,
+    "alpha_cc": 0.85,
+    "alpha_ct": 1.0,
+    "cot_theta_max": 2.5,
+    "nu": 0.512
+   },
+   "dane": {
+    "b_w": 150,
+    "h": 600,
+    "d": 550,
+    "z": 500,
+    "A_sw": 226,
+    "s": 150,
+    "f_ck": 90,
+    "f_yk": 500
+   },
+   "wynik_zrodla": {
+    "V_Rds": 731
+   },
+   "posrednie_zrodla": {
+    "cot_theta": 2.23
+   },
+   "tolerancja_proc": 2.0,
+   "bledy_zrodla": {},
+   "korekta_do_normy": {
+    "wspolczynniki": {
+     "nu": 0.384
+    }
+   },
+   "zrodlo": {
+    "tytul": "Eurocode 2 Worked Examples, European Concrete Platform, rev. A 31-03-2017",
+    "url": "https://www.theconcreteinitiative.eu/images/ECP_Documents/Eurocode2_WorkedExamples.pdf",
+    "strona": "39"
+   },
+   "uwagi": "Źródło używa nu = 0,7(1-f_ck/250) (brak podstawy w EN 1992-1-1), a nie 0,6(1-f_ck/250) z wzoru (6.6N) i polskiego NA. Do testu z wynikiem źródła podstaw nu z pola wspolczynniki.nu, silnik wg PL ma dać wynik_wg_normy. Dla f_ck = 90 źródło podaje nu = 0,512, co nie wynika nawet z jego własnego wzoru (0,448). ",
+   "obliczenie_wlasne": {
+    "V_Rds": 730.87,
+    "cot_theta": 2.2314
+   },
+   "odchylka_proc": {
+    "V_Rds": -0.02,
+    "cot_theta": 0.06
+   },
+   "wynik_wg_normy": {
+    "V_Rds": 611.4,
+    "cot_theta": 1.8667
+   },
+   "status": "inna_konwencja"
+  },
+  {
+   "id": "ECP-6.4b-wymiarowanie-C30",
+   "typ": "scinanie_ze_strzemionami",
+   "zadanie": "scinanie_wymiarowanie",
+   "opis": "Belka 200x800, V_Ed = 600 kN, stal 500, C30",
+   "wspolczynniki": {
+    "gamma_c": 1.5,
+    "gamma_s": 1.15,
+    "alpha_cc": 0.85,
+    "alpha_ct": 1.0,
+    "cot_theta_max": 2.5,
+    "nu": 0.616
+   },
+   "dane": {
+    "b_w": 200,
+    "h": 800,
+    "d": 750,
+    "z": 675,
+    "V_Ed": 600,
+    "f_ck": 30,
+    "f_yk": 500
+   },
+   "wynik_zrodla": {
+    "Asw_s": 1.135
+   },
+   "posrednie_zrodla": {
+    "cot_theta": 1.8,
+    "dF_td": 540
+   },
+   "tolerancja_proc": 2.0,
+   "bledy_zrodla": {},
+   "korekta_do_normy": {
+    "wspolczynniki": {
+     "nu": 0.528
+    }
+   },
+   "zrodlo": {
+    "tytul": "Eurocode 2 Worked Examples, European Concrete Platform, rev. A 31-03-2017",
+    "url": "https://www.theconcreteinitiative.eu/images/ECP_Documents/Eurocode2_WorkedExamples.pdf",
+    "strona": "39-40"
+   },
+   "uwagi": "Źródło używa nu = 0,7(1-f_ck/250) (brak podstawy w EN 1992-1-1), a nie 0,6(1-f_ck/250) z wzoru (6.6N) i polskiego NA. Do testu z wynikiem źródła podstaw nu z pola wspolczynniki.nu, silnik wg PL ma dać wynik_wg_normy. ",
+   "obliczenie_wlasne": {
+    "Asw_s": 1.1352,
+    "cot_theta": 1.8009,
+    "dF_td": 540.28
+   },
+   "odchylka_proc": {
+    "Asw_s": 0.02,
+    "cot_theta": 0.05,
+    "dF_td": 0.05
+   },
+   "wynik_wg_normy": {
+    "Asw_s": 1.7776,
+    "cot_theta": 1.1501,
+    "dF_td": 345.04
+   },
+   "status": "inna_konwencja"
+  },
+  {
+   "id": "ECP-6.4b-wymiarowanie-C60",
+   "typ": "scinanie_ze_strzemionami",
+   "zadanie": "scinanie_wymiarowanie",
+   "opis": "Belka 200x800, V_Ed = 900 kN, stal 500, C60",
+   "wspolczynniki": {
+    "gamma_c": 1.5,
+    "gamma_s": 1.15,
+    "alpha_cc": 0.85,
+    "alpha_ct": 1.0,
+    "cot_theta_max": 2.5,
+    "nu": 0.532
+   },
+   "dane": {
+    "b_w": 200,
+    "h": 800,
+    "d": 750,
+    "z": 675,
+    "V_Ed": 900,
+    "f_ck": 60,
+    "f_yk": 500
+   },
+   "wynik_zrodla": {
+    "Asw_s": 1.35
+   },
+   "posrednie_zrodla": {
+    "cot_theta": 2.27,
+    "dF_td": 1021
+   },
+   "tolerancja_proc": 2.0,
+   "bledy_zrodla": {},
+   "korekta_do_normy": {
+    "wspolczynniki": {
+     "nu": 0.456
+    }
+   },
+   "zrodlo": {
+    "tytul": "Eurocode 2 Worked Examples, European Concrete Platform, rev. A 31-03-2017",
+    "url": "https://www.theconcreteinitiative.eu/images/ECP_Documents/Eurocode2_WorkedExamples.pdf",
+    "strona": "39-40"
+   },
+   "uwagi": "Źródło używa nu = 0,7(1-f_ck/250) (brak podstawy w EN 1992-1-1), a nie 0,6(1-f_ck/250) z wzoru (6.6N) i polskiego NA. Do testu z wynikiem źródła podstaw nu z pola wspolczynniki.nu, silnik wg PL ma dać wynik_wg_normy. ",
+   "obliczenie_wlasne": {
+    "Asw_s": 1.349,
+    "cot_theta": 2.2733,
+    "dF_td": 1023.0
+   },
+   "odchylka_proc": {
+    "Asw_s": -0.08,
+    "cot_theta": 0.15,
+    "dF_td": 0.2
+   },
+   "wynik_wg_normy": {
+    "Asw_s": 1.7462,
+    "cot_theta": 1.7562,
+    "dF_td": 790.28
+   },
+   "status": "inna_konwencja"
+  },
+  {
+   "id": "ECP-6.4b-wymiarowanie-C90",
+   "typ": "scinanie_ze_strzemionami",
+   "zadanie": "scinanie_wymiarowanie",
+   "opis": "Belka 200x800, V_Ed = 1200 kN, stal 500, C90",
+   "wspolczynniki": {
+    "gamma_c": 1.5,
+    "gamma_s": 1.15,
+    "alpha_cc": 0.85,
+    "alpha_ct": 1.0,
+    "cot_theta_max": 2.5,
+    "nu": 0.512
+   },
+   "dane": {
+    "b_w": 200,
+    "h": 800,
+    "d": 750,
+    "z": 675,
+    "V_Ed": 1200,
+    "f_ck": 90,
+    "f_yk": 500
+   },
+   "wynik_zrodla": {
+    "Asw_s": 1.63
+   },
+   "posrednie_zrodla": {
+    "cot_theta": 2.5,
+    "dF_td": 1500
+   },
+   "tolerancja_proc": 2.0,
+   "bledy_zrodla": {},
+   "korekta_do_normy": {
+    "wspolczynniki": {
+     "nu": 0.384
+    }
+   },
+   "zrodlo": {
+    "tytul": "Eurocode 2 Worked Examples, European Concrete Platform, rev. A 31-03-2017",
+    "url": "https://www.theconcreteinitiative.eu/images/ECP_Documents/Eurocode2_WorkedExamples.pdf",
+    "strona": "39-40"
+   },
+   "uwagi": "Źródło używa nu = 0,7(1-f_ck/250) (brak podstawy w EN 1992-1-1), a nie 0,6(1-f_ck/250) z wzoru (6.6N) i polskiego NA. Do testu z wynikiem źródła podstaw nu z pola wspolczynniki.nu, silnik wg PL ma dać wynik_wg_normy. Dla f_ck = 90 źródło podaje nu = 0,512, co nie wynika nawet z jego własnego wzoru (0,448). ",
+   "obliczenie_wlasne": {
+    "Asw_s": 1.6356,
+    "cot_theta": 2.5,
+    "dF_td": 1500.0
+   },
+   "odchylka_proc": {
+    "Asw_s": 0.34,
+    "cot_theta": 0.0,
+    "dF_td": 0.0
+   },
+   "wynik_wg_normy": {
+    "Asw_s": 2.6149,
+    "cot_theta": 1.5637,
+    "dF_td": 938.21
+   },
+   "status": "inna_konwencja"
+  },
+  {
+   "id": "ECP-6.5-ukosne",
+   "typ": "scinanie_strzemiona_ukosne",
+   "zadanie": "scinanie_nosnosc",
+   "opis": "Strzemiona ukośne 45 stopni, fi 10/150, C30",
+   "wspolczynniki": {
+    "gamma_c": 1.5,
+    "gamma_s": 1.15,
+    "alpha_cc": 0.85,
+    "alpha_ct": 1.0,
+    "cot_theta_max": 2.5,
+    "nu": 0.616
+   },
+   "dane": {
+    "b_w": 150,
+    "h": 800,
+    "d": 750,
+    "z": 675,
+    "A_sw": 157,
+    "s": 150,
+    "alpha": 45,
+    "f_ck": 30,
+    "f_yk": 450
+   },
+   "wynik_zrodla": {
+    "V_Rds": 605.4
+   },
+   "posrednie_zrodla": {
+    "cot_theta": 2.1,
+    "dF_td": 333,
+    "wsk_ciagl": 2.72,
+    "wsk_ciagl_max": 7.4
+   },
+   "tolerancja_proc": 2.0,
+   "bledy_zrodla": {},
+   "korekta_do_normy": {
+    "wspolczynniki": {
+     "nu": 0.528
+    }
+   },
+   "zrodlo": {
+    "tytul": "Eurocode 2 Worked Examples, European Concrete Platform, rev. A 31-03-2017",
+    "url": "https://www.theconcreteinitiative.eu/images/ECP_Documents/Eurocode2_WorkedExamples.pdf",
+    "strona": "41"
+   },
+   "uwagi": "Źródło używa nu = 0,7(1-f_ck/250) (brak podstawy w EN 1992-1-1), a nie 0,6(1-f_ck/250) z wzoru (6.6N) i polskiego NA. Do testu z wynikiem źródła podstaw nu z pola wspolczynniki.nu, silnik wg PL ma dać wynik_wg_normy. ",
+   "obliczenie_wlasne": {
+    "V_Rds": 606.65,
+    "cot_theta": 2.1033,
+    "dF_td": 334.66,
+    "wsk_ciagl": 2.7304,
+    "wsk_ciagl_max": 7.4048
+   },
+   "odchylka_proc": {
+    "V_Rds": 0.21,
+    "cot_theta": 0.16,
+    "dF_td": 0.5,
+    "wsk_ciagl": 0.38,
+    "wsk_ciagl_max": 0.07
+   },
+   "wynik_wg_normy": {
+    "V_Rds": 568.91,
+    "cot_theta": 1.9103,
+    "dF_td": 258.93,
+    "wsk_ciagl": 2.7304,
+    "wsk_ciagl_max": 6.347
+   },
+   "status": "inna_konwencja"
+  },
+  {
+   "id": "TCC-4.1-scinanie-B",
+   "typ": "scinanie_ze_strzemionami",
+   "zadanie": "scinanie_wymiarowanie",
+   "opis": "Belka 300x450, podpora B, C30/37",
+   "wspolczynniki": {
+    "gamma_c": 1.5,
+    "gamma_s": 1.15,
+    "alpha_cc": 0.85,
+    "alpha_ct": 1.0,
+    "cot_theta_max": 2.5,
+    "alpha_cc_V": 1.0
+   },
+   "dane": {
+    "b_w": 300,
+    "d": 392,
+    "z": 333,
+    "V_Ed": 164.5,
+    "f_ck": 30,
+    "f_ywk": 500
+   },
+   "wynik_zrodla": {
+    "Asw_s": 0.454
+   },
+   "posrednie_zrodla": {},
+   "tolerancja_proc": 2.0,
+   "bledy_zrodla": {},
+   "korekta_do_normy": {},
+   "zrodlo": {
+    "tytul": "Worked Examples to Eurocode 2, Volume 1, The Concrete Centre (CCIP)",
+    "url": "https://www.concretecentre.com/TCC/media/TCCMediaLibrary/Events/Online%20course/CCIP_Worked_Examples_EC2.pdf",
+    "strona": "druk 101, PDF 111"
+   },
+   "uwagi": "",
+   "obliczenie_wlasne": {
+    "Asw_s": 0.45447
+   },
+   "odchylka_proc": {
+    "Asw_s": 0.1
+   },
+   "status": "zgodny"
+  },
+  {
+   "id": "TCC-4.2-scinanie-A",
+   "typ": "scinanie_ze_strzemionami",
+   "zadanie": "scinanie_wymiarowanie",
+   "opis": "Belka 350x750, podpora A, cot = 2,5, C30/37",
+   "wspolczynniki": {
+    "gamma_c": 1.5,
+    "gamma_s": 1.15,
+    "alpha_cc": 0.85,
+    "alpha_ct": 1.0,
+    "cot_theta_max": 2.5,
+    "alpha_cc_V": 1.0
+   },
+   "dane": {
+    "b_w": 350,
+    "d": 689,
+    "V_Ed": 510.3,
+    "f_ck": 30,
+    "f_ywk": 500
+   },
+   "wynik_zrodla": {
+    "Asw_s": 0.76,
+    "V_Rdmax": 790
+   },
+   "posrednie_zrodla": {
+    "v_Ed": 2.35,
+    "cot_theta": 2.5
+   },
+   "tolerancja_proc": 2.0,
+   "bledy_zrodla": {},
+   "korekta_do_normy": {},
+   "zrodlo": {
+    "tytul": "Worked Examples to Eurocode 2, Volume 1, The Concrete Centre (CCIP)",
+    "url": "https://www.concretecentre.com/TCC/media/TCCMediaLibrary/Events/Online%20course/CCIP_Worked_Examples_EC2.pdf",
+    "strona": "druk 115-116, PDF 125-126"
+   },
+   "uwagi": "W UK do ścinania alpha_cc = 1,0, więc f_cd = 20 MPa.",
+   "obliczenie_wlasne": {
+    "Asw_s": 0.7571,
+    "V_Rdmax": 790.31,
+    "v_Ed": 2.3512,
+    "cot_theta": 2.5
+   },
+   "odchylka_proc": {
+    "Asw_s": -0.38,
+    "V_Rdmax": 0.04,
+    "v_Ed": 0.05,
+    "cot_theta": 0.0
+   },
+   "status": "zgodny"
+  },
+  {
+   "id": "TCC-4.2-scinanie-B",
+   "typ": "scinanie_ze_strzemionami",
+   "zadanie": "scinanie_wymiarowanie",
+   "opis": "Belka 350x750, podpora B, cot dobrany z V_Rd,max, C30/37",
+   "wspolczynniki": {
+    "gamma_c": 1.5,
+    "gamma_s": 1.15,
+    "alpha_cc": 0.85,
+    "alpha_ct": 1.0,
+    "cot_theta_max": 2.5,
+    "alpha_cc_V": 1.0
+   },
+   "dane": {
+    "b_w": 350,
+    "d": 687,
+    "V_Ed": 962.3,
+    "f_ck": 30,
+    "f_ywk": 500
+   },
+   "wynik_zrodla": {
+    "Asw_s": 1.96,
+    "V_Rdmax": 963.4
+   },
+   "posrednie_zrodla": {
+    "v_Ed": 4.45,
+    "cot_theta": 1.824
+   },
+   "tolerancja_proc": 2.0,
+   "bledy_zrodla": {},
+   "korekta_do_normy": {},
+   "zrodlo": {
+    "tytul": "Worked Examples to Eurocode 2, Volume 1, The Concrete Centre (CCIP)",
+    "url": "https://www.concretecentre.com/TCC/media/TCCMediaLibrary/Events/Online%20course/CCIP_Worked_Examples_EC2.pdf",
+    "strona": "druk 117, PDF 127"
+   },
+   "uwagi": "",
+   "obliczenie_wlasne": {
+    "Asw_s": 1.9587,
+    "V_Rdmax": 962.3,
+    "v_Ed": 4.4468,
+    "cot_theta": 1.8276
+   },
+   "odchylka_proc": {
+    "Asw_s": -0.07,
+    "V_Rdmax": -0.11,
+    "v_Ed": -0.07,
+    "cot_theta": 0.2
+   },
+   "status": "zgodny"
+  },
+  {
+   "id": "TCC-4.3-scinanie-A",
+   "typ": "scinanie_ze_strzemionami",
+   "zadanie": "scinanie_wymiarowanie",
+   "opis": "Szeroka belka 2000x300, podpora A, C35/45",
+   "wspolczynniki": {
+    "gamma_c": 1.5,
+    "gamma_s": 1.15,
+    "alpha_cc": 0.85,
+    "alpha_ct": 1.0,
+    "cot_theta_max": 2.5,
+    "alpha_cc_V": 1.0
+   },
+   "dane": {
+    "b_w": 2000,
+    "d": 252,
+    "V_Ed": 336.5,
+    "f_ck": 35,
+    "f_ywk": 500
+   },
+   "wynik_zrodla": {
+    "Asw_s": 1.36,
+    "V_Rdmax": 2089.5
+   },
+   "posrednie_zrodla": {
+    "cot_theta": 2.5
+   },
+   "tolerancja_proc": 2.0,
+   "bledy_zrodla": {
+    "V_Rdmax": "Błąd rachunkowy źródła: z wypisanego podstawienia 2000*0,9*252*0,516*23,3/2,9 wychodzi 1881 kN. 2089,5 to wynik bez mnożnika 0,9."
+   },
+   "korekta_do_normy": {},
+   "zrodlo": {
+    "tytul": "Worked Examples to Eurocode 2, Volume 1, The Concrete Centre (CCIP)",
+    "url": "https://www.concretecentre.com/TCC/media/TCCMediaLibrary/Events/Online%20course/CCIP_Worked_Examples_EC2.pdf",
+    "strona": "druk 128-129, PDF 138-139"
+   },
+   "uwagi": "",
+   "obliczenie_wlasne": {
+    "Asw_s": 1.365,
+    "V_Rdmax": 1883.2,
+    "cot_theta": 2.5
+   },
+   "odchylka_proc": {
+    "Asw_s": 0.37,
+    "V_Rdmax": -9.87,
+    "cot_theta": 0.0
+   },
+   "status": "blad_w_zrodle"
+  },
+  {
+   "id": "TCC-3.3-scinanie-B",
+   "typ": "scinanie_ze_strzemionami",
+   "zadanie": "scinanie_wymiarowanie",
+   "opis": "Żebro b_w = 159, podpora B, C35/45",
+   "wspolczynniki": {
+    "gamma_c": 1.5,
+    "gamma_s": 1.15,
+    "alpha_cc": 0.85,
+    "alpha_ct": 1.0,
+    "cot_theta_max": 2.5,
+    "alpha_cc_V": 1.0
+   },
+   "dane": {
+    "b_w": 159,
+    "d": 245,
+    "V_Ed": 37.9,
+    "f_ck": 35,
+    "f_ywk": 500
+   },
+   "wynik_zrodla": {
+    "Asw_s": 0.158,
+    "V_Rdmax": 127.6
+   },
+   "posrednie_zrodla": {
+    "cot_theta": 2.5
+   },
+   "tolerancja_proc": 2.0,
+   "bledy_zrodla": {
+    "V_Rdmax": "Źródło podstawia nu = 0,528 i f_cd = 20 (wartości dla C30) przy f_ck = 35. Poprawnie nu = 0,516, f_cd = 23,3 i 145,6 kN."
+   },
+   "korekta_do_normy": {},
+   "zrodlo": {
+    "tytul": "Worked Examples to Eurocode 2, Volume 1, The Concrete Centre (CCIP)",
+    "url": "https://www.concretecentre.com/TCC/media/TCCMediaLibrary/Events/Online%20course/CCIP_Worked_Examples_EC2.pdf",
+    "strona": "druk 63-64, PDF 73-74"
+   },
+   "uwagi": "",
+   "obliczenie_wlasne": {
+    "Asw_s": 0.15813,
+    "V_Rdmax": 145.56,
+    "cot_theta": 2.5
+   },
+   "odchylka_proc": {
+    "Asw_s": 0.08,
+    "V_Rdmax": 14.07,
+    "cot_theta": 0.0
+   },
+   "status": "blad_w_zrodle"
+  },
+  {
+   "id": "JRC-scinanie-os2",
+   "typ": "scinanie_ze_strzemionami",
+   "zadanie": "scinanie_wymiarowanie",
+   "opis": "Belka w osi 2, podpora A, C25/30",
+   "wspolczynniki": {
+    "gamma_c": 1.5,
+    "gamma_s": 1.15,
+    "alpha_cc": 1.0,
+    "alpha_ct": 1.0,
+    "cot_theta_max": 2.5
+   },
+   "dane": {
+    "b_w": 250,
+    "d": 372,
+    "V_Ed": 115.52,
+    "f_ck": 25,
+    "f_ywk": 500
+   },
+   "wynik_zrodla": {
+    "Asw_s": 0.317,
+    "V_Rdmax": 259.8
+   },
+   "posrednie_zrodla": {
+    "cot_theta": 2.5
+   },
+   "tolerancja_proc": 2.0,
+   "bledy_zrodla": {},
+   "korekta_do_normy": {},
+   "zrodlo": {
+    "tytul": "Eurocode 2: Design of Concrete Buildings, Worked Examples, JRC, EUR 26566 EN, 2014",
+    "url": "https://law.resource.org/pub/eu/eurocode/guidance/1110_WS_EC2.pdf",
+    "strona": "druk 60, PDF 72"
+   },
+   "uwagi": "",
+   "obliczenie_wlasne": {
+    "Asw_s": 0.31744,
+    "V_Rdmax": 259.76,
+    "cot_theta": 2.5
+   },
+   "odchylka_proc": {
+    "Asw_s": 0.14,
+    "V_Rdmax": -0.02,
+    "cot_theta": 0.0
+   },
+   "status": "zgodny"
+  },
+  {
+   "id": "JRC-scinanie-osB",
+   "typ": "scinanie_ze_strzemionami",
+   "zadanie": "scinanie_wymiarowanie",
+   "opis": "Belka w osi B, podpora 2, z = 0,82d, C25/30",
+   "wspolczynniki": {
+    "gamma_c": 1.5,
+    "gamma_s": 1.15,
+    "alpha_cc": 1.0,
+    "alpha_ct": 1.0,
+    "cot_theta_max": 2.5
+   },
+   "dane": {
+    "b_w": 250,
+    "d": 375,
+    "z": 307.5,
+    "V_Ed": 240,
+    "cot_theta": 2.5,
+    "f_ck": 25,
+    "f_ywk": 500
+   },
+   "wynik_zrodla": {
+    "Asw_s": 0.72
+   },
+   "posrednie_zrodla": {},
+   "tolerancja_proc": 2.0,
+   "bledy_zrodla": {},
+   "korekta_do_normy": {},
+   "zrodlo": {
+    "tytul": "Eurocode 2: Design of Concrete Buildings, Worked Examples, JRC, EUR 26566 EN, 2014",
+    "url": "https://law.resource.org/pub/eu/eurocode/guidance/1110_WS_EC2.pdf",
+    "strona": "druk 91, PDF 103"
+   },
+   "uwagi": "cot = 2,5 przyjęte bez sprawdzenia V_Rd,max. Dla tych danych V_Rd,max(2,5) = 238,6 kN < 240 kN, więc cot powinien być nieco mniejszy (2,48).",
+   "obliczenie_wlasne": {
+    "Asw_s": 0.71805
+   },
+   "odchylka_proc": {
+    "Asw_s": -0.27
+   },
+   "status": "zgodny"
+  },
+  {
+   "id": "PED-1-strzemiona-1",
+   "typ": "scinanie_ze_strzemionami",
+   "zadanie": "scinanie_wymiarowanie",
+   "opis": "Rozstaw strzemion fi 8 dwuciętych na odcinku l_s = 680 mm, gamma_C = 1,4",
+   "wspolczynniki": {
+    "gamma_c": 1.4,
+    "gamma_s": 1.15,
+    "alpha_cc": 1.0,
+    "alpha_ct": 1.0,
+    "cot_theta_max": 2.0
+   },
+   "dane": {
+    "b_w": 400,
+    "d": 650,
+    "z": 585,
+    "V_Ed": 298.3,
+    "cot_theta": 1.162393,
+    "A_sw": 100,
+    "f_ck": 30,
+    "f_yd": 420
+   },
+   "wynik_zrodla": {
+    "s": 96
+   },
+   "posrednie_zrodla": {},
+   "tolerancja_proc": 2.0,
+   "bledy_zrodla": {},
+   "korekta_do_normy": {},
+   "zrodlo": {
+    "tytul": "J. Pędziwiatr, Wstęp do projektowania konstrukcji żelbetowych wg PN-EN 1992-1-1:2008, DWE, Wrocław 2010",
+    "url": "https://mjurkiewicz.weebly.com/uploads/2/5/1/8/25183076/wst%C4%99p_do_projektowania_konstrukcji_%C5%BCelbetowych_wg_pn-en_1992-1-1_2008_-_janusz_p%C4%99dziwiatr.pdf",
+    "strona": "103 (PDF 51)"
+   },
+   "uwagi": "Polska metoda podziału odcinka drugiego rodzaju: cot(theta) = l_s/z, siła brana na końcu odcinka (6.2.3(5)). Źródło zaokrągla A_sw do 1,0 cm2.",
+   "obliczenie_wlasne": {
+    "s": 95.743
+   },
+   "odchylka_proc": {
+    "s": -0.27
+   },
+   "status": "zgodny"
+  },
+  {
+   "id": "PED-1-strzemiona-2",
+   "typ": "scinanie_ze_strzemionami",
+   "zadanie": "scinanie_wymiarowanie",
+   "opis": "Rozstaw strzemion fi 8 dwuciętych na odcinku l_s = 585 mm, gamma_C = 1,4",
+   "wspolczynniki": {
+    "gamma_c": 1.4,
+    "gamma_s": 1.15,
+    "alpha_cc": 1.0,
+    "alpha_ct": 1.0,
+    "cot_theta_max": 2.0
+   },
+   "dane": {
+    "b_w": 400,
+    "d": 650,
+    "z": 585,
+    "V_Ed": 232.8,
+    "cot_theta": 1.0,
+    "A_sw": 100,
+    "f_ck": 30,
+    "f_yd": 420
+   },
+   "wynik_zrodla": {
+    "s": 106
+   },
+   "posrednie_zrodla": {},
+   "tolerancja_proc": 2.0,
+   "bledy_zrodla": {},
+   "korekta_do_normy": {},
+   "zrodlo": {
+    "tytul": "J. Pędziwiatr, Wstęp do projektowania konstrukcji żelbetowych wg PN-EN 1992-1-1:2008, DWE, Wrocław 2010",
+    "url": "https://mjurkiewicz.weebly.com/uploads/2/5/1/8/25183076/wst%C4%99p_do_projektowania_konstrukcji_%C5%BCelbetowych_wg_pn-en_1992-1-1_2008_-_janusz_p%C4%99dziwiatr.pdf",
+    "strona": "103 (PDF 51)"
+   },
+   "uwagi": "Polska metoda podziału odcinka drugiego rodzaju: cot(theta) = l_s/z, siła brana na końcu odcinka (6.2.3(5)). Źródło zaokrągla A_sw do 1,0 cm2.",
+   "obliczenie_wlasne": {
+    "s": 105.54
+   },
+   "odchylka_proc": {
+    "s": -0.43
+   },
+   "status": "zgodny"
+  },
+  {
+   "id": "PED-1-strzemiona-3",
+   "typ": "scinanie_ze_strzemionami",
+   "zadanie": "scinanie_wymiarowanie",
+   "opis": "Rozstaw strzemion fi 8 dwuciętych na odcinku l_s = 1170 mm, gamma_C = 1,4",
+   "wspolczynniki": {
+    "gamma_c": 1.4,
+    "gamma_s": 1.15,
+    "alpha_cc": 1.0,
+    "alpha_ct": 1.0,
+    "cot_theta_max": 2.0
+   },
+   "dane": {
+    "b_w": 400,
+    "d": 650,
+    "z": 585,
+    "V_Ed": 316.4,
+    "cot_theta": 2.0,
+    "A_sw": 100,
+    "f_ck": 30,
+    "f_yd": 420
+   },
+   "wynik_zrodla": {
+    "s": 155
+   },
+   "posrednie_zrodla": {},
+   "tolerancja_proc": 2.0,
+   "bledy_zrodla": {},
+   "korekta_do_normy": {},
+   "zrodlo": {
+    "tytul": "J. Pędziwiatr, Wstęp do projektowania konstrukcji żelbetowych wg PN-EN 1992-1-1:2008, DWE, Wrocław 2010",
+    "url": "https://mjurkiewicz.weebly.com/uploads/2/5/1/8/25183076/wst%C4%99p_do_projektowania_konstrukcji_%C5%BCelbetowych_wg_pn-en_1992-1-1_2008_-_janusz_p%C4%99dziwiatr.pdf",
+    "strona": "104 (PDF 52)"
+   },
+   "uwagi": "Polska metoda podziału odcinka drugiego rodzaju: cot(theta) = l_s/z, siła brana na końcu odcinka (6.2.3(5)). Źródło zaokrągla A_sw do 1,0 cm2.",
+   "obliczenie_wlasne": {
+    "s": 155.31
+   },
+   "odchylka_proc": {
+    "s": 0.2
+   },
+   "status": "zgodny"
+  },
+  {
+   "id": "PED-1-strzemiona-4",
+   "typ": "scinanie_ze_strzemionami",
+   "zadanie": "scinanie_wymiarowanie",
+   "opis": "Rozstaw strzemion fi 8 dwuciętych na odcinku l_s = 1000 mm, gamma_C = 1,4",
+   "wspolczynniki": {
+    "gamma_c": 1.4,
+    "gamma_s": 1.15,
+    "alpha_cc": 1.0,
+    "alpha_ct": 1.0,
+    "cot_theta_max": 2.0
+   },
+   "dane": {
+    "b_w": 400,
+    "d": 650,
+    "z": 585,
+    "V_Ed": 204.6,
+    "cot_theta": 1.709402,
+    "A_sw": 100,
+    "f_ck": 30,
+    "f_yd": 420
+   },
+   "wynik_zrodla": {
+    "s": 205
+   },
+   "posrednie_zrodla": {},
+   "tolerancja_proc": 2.0,
+   "bledy_zrodla": {},
+   "korekta_do_normy": {},
+   "zrodlo": {
+    "tytul": "J. Pędziwiatr, Wstęp do projektowania konstrukcji żelbetowych wg PN-EN 1992-1-1:2008, DWE, Wrocław 2010",
+    "url": "https://mjurkiewicz.weebly.com/uploads/2/5/1/8/25183076/wst%C4%99p_do_projektowania_konstrukcji_%C5%BCelbetowych_wg_pn-en_1992-1-1_2008_-_janusz_p%C4%99dziwiatr.pdf",
+    "strona": "104 (PDF 52)"
+   },
+   "uwagi": "Polska metoda podziału odcinka drugiego rodzaju: cot(theta) = l_s/z, siła brana na końcu odcinka (6.2.3(5)). Źródło zaokrągla A_sw do 1,0 cm2.",
+   "obliczenie_wlasne": {
+    "s": 205.28
+   },
+   "odchylka_proc": {
+    "s": 0.14
+   },
+   "status": "zgodny"
+  },
+  {
+   "id": "PED-2-strzemiona-1",
+   "typ": "scinanie_ze_strzemionami",
+   "zadanie": "scinanie_wymiarowanie",
+   "opis": "Belka teowa, strzemiona fi 8, l_s = 1160 mm, gamma_C = 1,4",
+   "wspolczynniki": {
+    "gamma_c": 1.4,
+    "gamma_s": 1.15,
+    "alpha_cc": 1.0,
+    "alpha_ct": 1.0,
+    "cot_theta_max": 2.0
+   },
+   "dane": {
+    "b_w": 300,
+    "d": 647,
+    "z": 582.3,
+    "V_Ed": 241.1,
+    "cot_theta": 1.9921,
+    "A_sw": 100,
+    "f_ck": 30,
+    "f_yd": 420
+   },
+   "wynik_zrodla": {
+    "s": 202
+   },
+   "posrednie_zrodla": {},
+   "tolerancja_proc": 2.0,
+   "bledy_zrodla": {},
+   "korekta_do_normy": {},
+   "zrodlo": {
+    "tytul": "J. Pędziwiatr, Wstęp do projektowania konstrukcji żelbetowych wg PN-EN 1992-1-1:2008, DWE, Wrocław 2010",
+    "url": "https://mjurkiewicz.weebly.com/uploads/2/5/1/8/25183076/wst%C4%99p_do_projektowania_konstrukcji_%C5%BCelbetowych_wg_pn-en_1992-1-1_2008_-_janusz_p%C4%99dziwiatr.pdf",
+    "strona": "107 (PDF 53)"
+   },
+   "uwagi": "",
+   "obliczenie_wlasne": {
+    "s": 202.07
+   },
+   "odchylka_proc": {
+    "s": 0.04
+   },
+   "status": "zgodny"
+  },
+  {
+   "id": "PED-2-strzemiona-2",
+   "typ": "scinanie_ze_strzemionami",
+   "zadanie": "scinanie_wymiarowanie",
+   "opis": "Belka teowa, strzemiona fi 8, l_s = 930 mm, gamma_C = 1,4",
+   "wspolczynniki": {
+    "gamma_c": 1.4,
+    "gamma_s": 1.15,
+    "alpha_cc": 1.0,
+    "alpha_ct": 1.0,
+    "cot_theta_max": 2.0
+   },
+   "dane": {
+    "b_w": 300,
+    "d": 647,
+    "z": 582.3,
+    "V_Ed": 139,
+    "cot_theta": 1.597115,
+    "A_sw": 100,
+    "f_ck": 30,
+    "f_yd": 420
+   },
+   "wynik_zrodla": {
+    "s": 281
+   },
+   "posrednie_zrodla": {},
+   "tolerancja_proc": 2.0,
+   "bledy_zrodla": {},
+   "korekta_do_normy": {},
+   "zrodlo": {
+    "tytul": "J. Pędziwiatr, Wstęp do projektowania konstrukcji żelbetowych wg PN-EN 1992-1-1:2008, DWE, Wrocław 2010",
+    "url": "https://mjurkiewicz.weebly.com/uploads/2/5/1/8/25183076/wst%C4%99p_do_projektowania_konstrukcji_%C5%BCelbetowych_wg_pn-en_1992-1-1_2008_-_janusz_p%C4%99dziwiatr.pdf",
+    "strona": "107 (PDF 53)"
+   },
+   "uwagi": "",
+   "obliczenie_wlasne": {
+    "s": 281.01
+   },
+   "odchylka_proc": {
+    "s": 0.0
+   },
+   "status": "zgodny"
+  },
+  {
+   "id": "CHO-S1",
+   "typ": "scinanie_ze_strzemionami",
+   "zadanie": "scinanie_wymiarowanie",
+   "opis": "Belka 450x1000, V_Ed = 705 kN, C30/37, gamma_C = 1,4, cot <= 2",
+   "wspolczynniki": {
+    "gamma_c": 1.4,
+    "gamma_s": 1.15,
+    "alpha_cc": 1.0,
+    "alpha_ct": 1.0,
+    "cot_theta_max": 2.0
+   },
+   "dane": {
+    "b_w": 450,
+    "h": 1000,
+    "d": 934,
+    "V_Ed": 705,
+    "f_ck": 30,
+    "f_ywk": 500
+   },
+   "wynik_zrodla": {
+    "Asw_s": 0.869
+   },
+   "posrednie_zrodla": {
+    "v_Ed": 1.68,
+    "cot_theta": 2.0
+   },
+   "tolerancja_proc": 2.0,
+   "bledy_zrodla": {
+    "v_Ed": "705/(450*0,9*934) = 1,86 MPa, a nie 1,68. Wartość 1,68 wychodzi po pominięciu mnożnika 0,9.",
+    "Asw_s": "Skutek błędnego v_Ed: zbrojenie zaniżone o 10%, poprawnie 0,964 mm2/mm."
+   },
+   "korekta_do_normy": {},
+   "zrodlo": {
+    "tytul": "L. Chodor, Ścinanie i skręcanie belek żelbetowych, chodor-projekt.net",
+    "url": "https://chodor-projekt.net/encyclopedia/scinanie-i-skrecanie-belek-zelbetowych/",
+    "strona": "Przykład S-1"
+   },
+   "uwagi": "",
+   "obliczenie_wlasne": {
+    "Asw_s": 0.96449,
+    "v_Ed": 1.8637,
+    "cot_theta": 2.0
+   },
+   "odchylka_proc": {
+    "Asw_s": 10.99,
+    "v_Ed": 10.94,
+    "cot_theta": 0.0
+   },
+   "status": "blad_w_zrodle"
+  },
+  {
+   "id": "CHO-S2",
+   "typ": "scinanie_ze_strzemionami",
+   "zadanie": "scinanie_wymiarowanie",
+   "opis": "Belka 140x550, V_Ed = 312,5 kN, C30/37, gamma_C = 1,4, cot dobrany",
+   "wspolczynniki": {
+    "gamma_c": 1.4,
+    "gamma_s": 1.15,
+    "alpha_cc": 1.0,
+    "alpha_ct": 1.0,
+    "cot_theta_max": 2.0
+   },
+   "dane": {
+    "b_w": 140,
+    "h": 550,
+    "d": 500,
+    "V_Ed": 312.5,
+    "f_ck": 30,
+    "f_ywk": 500
+   },
+   "wynik_zrodla": {
+    "Asw_s": 0.825
+   },
+   "posrednie_zrodla": {
+    "v_Ed": 4.96,
+    "cot_theta": 1.684
+   },
+   "tolerancja_proc": 2.0,
+   "bledy_zrodla": {
+    "Asw_s": "Źródło dzieli przez f_yk = 500 zamiast f_ywd = 435. Zbrojenie zaniżone o 13%, poprawnie 0,946 mm2/mm."
+   },
+   "korekta_do_normy": {},
+   "zrodlo": {
+    "tytul": "L. Chodor, Ścinanie i skręcanie belek żelbetowych, chodor-projekt.net",
+    "url": "https://chodor-projekt.net/encyclopedia/scinanie-i-skrecanie-belek-zelbetowych/",
+    "strona": "Przykład S-2"
+   },
+   "uwagi": "",
+   "obliczenie_wlasne": {
+    "Asw_s": 0.94575,
+    "v_Ed": 4.9603,
+    "cot_theta": 1.6888
+   },
+   "odchylka_proc": {
+    "Asw_s": 14.64,
+    "v_Ed": 0.01,
+    "cot_theta": 0.29
+   },
+   "status": "blad_w_zrodle"
+  },
+  {
+   "id": "CHO-S3a",
+   "typ": "scinanie_ze_strzemionami",
+   "zadanie": "scinanie_wymiarowanie",
+   "opis": "Belka teowa b_w = 300, d = 450, V_Ed = 550 kN, C25/30, gamma_C = 1,4",
+   "wspolczynniki": {
+    "gamma_c": 1.4,
+    "gamma_s": 1.15,
+    "alpha_cc": 1.0,
+    "alpha_ct": 1.0,
+    "cot_theta_max": 2.0
+   },
+   "dane": {
+    "b_w": 300,
+    "d": 450,
+    "V_Ed": 550,
+    "A_sw": 201,
+    "f_ck": 25,
+    "f_ywk": 500
+   },
+   "wynik_zrodla": {
+    "s": 93
+   },
+   "posrednie_zrodla": {
+    "v_Ed": 4.53,
+    "cot_theta": 1.438
+   },
+   "tolerancja_proc": 2.0,
+   "bledy_zrodla": {},
+   "korekta_do_normy": {},
+   "zrodlo": {
+    "tytul": "L. Chodor, Ścinanie i skręcanie belek żelbetowych, chodor-projekt.net",
+    "url": "https://chodor-projekt.net/encyclopedia/scinanie-i-skrecanie-belek-zelbetowych/",
+    "strona": "Przykład S-3, wariant a"
+   },
+   "uwagi": "Źródło cytuje też podręcznikowe cot = 1,432 dla tego samego przykładu, zgodne z naszym przeliczeniem.",
+   "obliczenie_wlasne": {
+    "s": 92.136,
+    "v_Ed": 4.5267,
+    "cot_theta": 1.4317
+   },
+   "odchylka_proc": {
+    "s": -0.93,
+    "v_Ed": -0.07,
+    "cot_theta": -0.43
+   },
+   "status": "zgodny"
+  },
+  {
+   "id": "CHO-S3b-odgiete",
+   "typ": "scinanie_prety_odgiete",
+   "zadanie": "prety_odgiete",
+   "opis": "Dwa pręty odgięte fi 16 pod kątem 45 stopni, jedna płaszczyzna",
+   "wspolczynniki": {
+    "gamma_c": 1.4,
+    "gamma_s": 1.15,
+    "alpha_cc": 1.0,
+    "alpha_ct": 1.0,
+    "cot_theta_max": 2.0
+   },
+   "dane": {
+    "A_sw": 402,
+    "alpha": 45,
+    "cot_theta": 1.438,
+    "z_przez_s": 1.0,
+    "f_ck": 25,
+    "f_ywk": 500
+   },
+   "wynik_zrodla": {
+    "V_Rds": 300.5
+   },
+   "posrednie_zrodla": {},
+   "tolerancja_proc": 2.0,
+   "bledy_zrodla": {},
+   "korekta_do_normy": {},
+   "zrodlo": {
+    "tytul": "L. Chodor, Ścinanie i skręcanie belek żelbetowych, chodor-projekt.net",
+    "url": "https://chodor-projekt.net/encyclopedia/scinanie-i-skrecanie-belek-zelbetowych/",
+    "strona": "Przykład S-3, wariant b"
+   },
+   "uwagi": "Źródło milcząco przyjmuje s = z. Zgodnie z 9.2.2(4) strzemiona i tak przejmują co najmniej 50% siły.",
+   "obliczenie_wlasne": {
+    "V_Rds": 301.31
+   },
+   "odchylka_proc": {
+    "V_Rds": 0.27
+   },
+   "status": "zgodny"
+  },
+  {
+   "id": "CHO-S3b-strzemiona",
+   "typ": "scinanie_ze_strzemionami",
+   "zadanie": "scinanie_wymiarowanie",
+   "opis": "Strzemiona uzupełniające pręty odgięte, 50% siły",
+   "wspolczynniki": {
+    "gamma_c": 1.4,
+    "gamma_s": 1.15,
+    "alpha_cc": 1.0,
+    "alpha_ct": 1.0,
+    "cot_theta_max": 2.0
+   },
+   "dane": {
+    "b_w": 300,
+    "d": 450,
+    "V_Ed": 275,
+    "A_sw": 201,
+    "f_ck": 25,
+    "f_ywk": 500
+   },
+   "wynik_zrodla": {
+    "s": 258
+   },
+   "posrednie_zrodla": {
+    "v_Ed": 2.26,
+    "cot_theta": 2.0
+   },
+   "tolerancja_proc": 2.0,
+   "bledy_zrodla": {},
+   "korekta_do_normy": {},
+   "zrodlo": {
+    "tytul": "L. Chodor, Ścinanie i skręcanie belek żelbetowych, chodor-projekt.net",
+    "url": "https://chodor-projekt.net/encyclopedia/scinanie-i-skrecanie-belek-zelbetowych/",
+    "strona": "Przykład S-3, wariant b"
+   },
+   "uwagi": "Źródło używa dwóch kątów w jednym przekroju: cot = 1,438 dla prętów odgiętych i 2,0 dla strzemion. Kratownica przekroju ma jeden kąt theta, więc traktuj to jako test samego wzoru, nie procedury.",
+   "obliczenie_wlasne": {
+    "s": 257.41,
+    "v_Ed": 2.2634,
+    "cot_theta": 2.0
+   },
+   "odchylka_proc": {
+    "s": -0.23,
+    "v_Ed": 0.15,
+    "cot_theta": 0.0
+   },
+   "status": "zgodny"
+  },
+  {
+   "id": "JRC-polka-A",
+   "typ": "polka_srodnik",
+   "zadanie": "polka_srodnik",
+   "opis": "Ścinanie na styku półki ze środnikiem, podpora A, C25/30",
+   "wspolczynniki": {
+    "gamma_c": 1.5,
+    "gamma_s": 1.15,
+    "alpha_cc": 1.0,
+    "alpha_ct": 1.0,
+    "cot_theta_max": 2.5
+   },
+   "dane": {
+    "b_eff": 2611.2,
+    "b_w": 250,
+    "h_f": 180,
+    "d": 372,
+    "V_Ed": 115.52,
+    "f_ck": 25,
+    "f_yk": 500,
+    "f_ctk005": 1.8,
+    "cot_theta_f": 2.0
+   },
+   "wynik_zrodla": {
+    "v_Ed": 0.87,
+    "Asf_s": 0.18
+   },
+   "posrednie_zrodla": {
+    "prog_0_4_fctd": 0.48
+   },
+   "tolerancja_proc": 2.0,
+   "bledy_zrodla": {},
+   "korekta_do_normy": {},
+   "zrodlo": {
+    "tytul": "Eurocode 2: Design of Concrete Buildings, Worked Examples, JRC, EUR 26566 EN, 2014",
+    "url": "https://law.resource.org/pub/eu/eurocode/guidance/1110_WS_EC2.pdf",
+    "strona": "druk 62-64, PDF 74-76"
+   },
+   "uwagi": "",
+   "obliczenie_wlasne": {
+    "v_Ed": 0.86669,
+    "Asf_s": 0.1794,
+    "prog_0_4_fctd": 0.48
+   },
+   "odchylka_proc": {
+    "v_Ed": -0.38,
+    "Asf_s": -0.33,
+    "prog_0_4_fctd": 0.0
+   },
+   "status": "zgodny"
+  },
+  {
+   "id": "JRC-polka-C",
+   "typ": "polka_srodnik",
+   "zadanie": "polka_srodnik",
+   "opis": "Ścinanie na styku półki ze środnikiem, podpora C, C25/30",
+   "wspolczynniki": {
+    "gamma_c": 1.5,
+    "gamma_s": 1.15,
+    "alpha_cc": 1.0,
+    "alpha_ct": 1.0,
+    "cot_theta_max": 2.5
+   },
+   "dane": {
+    "b_eff": 2611.2,
+    "b_w": 250,
+    "h_f": 180,
+    "d": 372,
+    "V_Ed": 89.83,
+    "f_ck": 25,
+    "f_yk": 500,
+    "f_ctk005": 1.8
+   },
+   "wynik_zrodla": {
+    "v_Ed": 0.67
+   },
+   "posrednie_zrodla": {
+    "prog_0_4_fctd": 0.48
+   },
+   "tolerancja_proc": 2.0,
+   "bledy_zrodla": {},
+   "korekta_do_normy": {},
+   "zrodlo": {
+    "tytul": "Eurocode 2: Design of Concrete Buildings, Worked Examples, JRC, EUR 26566 EN, 2014",
+    "url": "https://law.resource.org/pub/eu/eurocode/guidance/1110_WS_EC2.pdf",
+    "strona": "druk 62-64, PDF 74-76"
+   },
+   "uwagi": "",
+   "obliczenie_wlasne": {
+    "v_Ed": 0.67395,
+    "prog_0_4_fctd": 0.48
+   },
+   "odchylka_proc": {
+    "v_Ed": 0.59,
+    "prog_0_4_fctd": 0.0
+   },
+   "status": "zgodny"
+  },
+  {
+   "id": "JRC-polka-B-lewa",
+   "typ": "polka_srodnik",
+   "zadanie": "polka_srodnik",
+   "opis": "Ścinanie na styku półki ze środnikiem, podpora B-lewa, C25/30",
+   "wspolczynniki": {
+    "gamma_c": 1.5,
+    "gamma_s": 1.15,
+    "alpha_cc": 1.0,
+    "alpha_ct": 1.0,
+    "cot_theta_max": 2.5
+   },
+   "dane": {
+    "b_eff": 1827.6,
+    "b_w": 250,
+    "h_f": 180,
+    "d": 372,
+    "V_Ed": 101.83,
+    "f_ck": 25,
+    "f_yk": 500,
+    "f_ctk005": 1.8
+   },
+   "wynik_zrodla": {
+    "v_Ed": 0.73
+   },
+   "posrednie_zrodla": {
+    "prog_0_4_fctd": 0.48
+   },
+   "tolerancja_proc": 2.0,
+   "bledy_zrodla": {},
+   "korekta_do_normy": {},
+   "zrodlo": {
+    "tytul": "Eurocode 2: Design of Concrete Buildings, Worked Examples, JRC, EUR 26566 EN, 2014",
+    "url": "https://law.resource.org/pub/eu/eurocode/guidance/1110_WS_EC2.pdf",
+    "strona": "druk 62-64, PDF 74-76"
+   },
+   "uwagi": "Dla podpory B źródło używa b_eff = 1828, które łamie limit 0,2*l0.",
+   "obliczenie_wlasne": {
+    "v_Ed": 0.7293,
+    "prog_0_4_fctd": 0.48
+   },
+   "odchylka_proc": {
+    "v_Ed": -0.1,
+    "prog_0_4_fctd": 0.0
+   },
+   "status": "zgodny"
+  },
+  {
+   "id": "JRC-polka-B-prawa",
+   "typ": "polka_srodnik",
+   "zadanie": "polka_srodnik",
+   "opis": "Ścinanie na styku półki ze środnikiem, podpora B-prawa, C25/30",
+   "wspolczynniki": {
+    "gamma_c": 1.5,
+    "gamma_s": 1.15,
+    "alpha_cc": 1.0,
+    "alpha_ct": 1.0,
+    "cot_theta_max": 2.5
+   },
+   "dane": {
+    "b_eff": 1827.6,
+    "b_w": 250,
+    "h_f": 180,
+    "d": 372,
+    "V_Ed": 131.41,
+    "f_ck": 25,
+    "f_yk": 500,
+    "f_ctk005": 1.8
+   },
+   "wynik_zrodla": {
+    "v_Ed": 0.94
+   },
+   "posrednie_zrodla": {
+    "prog_0_4_fctd": 0.48
+   },
+   "tolerancja_proc": 2.0,
+   "bledy_zrodla": {},
+   "korekta_do_normy": {},
+   "zrodlo": {
+    "tytul": "Eurocode 2: Design of Concrete Buildings, Worked Examples, JRC, EUR 26566 EN, 2014",
+    "url": "https://law.resource.org/pub/eu/eurocode/guidance/1110_WS_EC2.pdf",
+    "strona": "druk 62-64, PDF 74-76"
+   },
+   "uwagi": "Dla podpory B źródło używa b_eff = 1828, które łamie limit 0,2*l0.",
+   "obliczenie_wlasne": {
+    "v_Ed": 0.94114,
+    "prog_0_4_fctd": 0.48
+   },
+   "odchylka_proc": {
+    "v_Ed": 0.12,
+    "prog_0_4_fctd": 0.0
+   },
+   "status": "zgodny"
+  },
+  {
+   "id": "PED-2-polka",
+   "typ": "polka_srodnik",
+   "zadanie": "polka_srodnik",
+   "opis": "Styk półki ze środnikiem w belce 500/300, gamma_C = 1,4",
+   "wspolczynniki": {
+    "gamma_c": 1.4,
+    "gamma_s": 1.15,
+    "alpha_cc": 1.0,
+    "alpha_ct": 1.0,
+    "cot_theta_max": 2.0
+   },
+   "dane": {
+    "b_eff": 500,
+    "b_w": 300,
+    "h_f": 100,
+    "d": 647,
+    "M_x": 588.5,
+    "dx": 1760,
+    "A_sf": 50.3,
+    "s_f": 200,
+    "cot_theta_f": 1.0,
+    "f_ck": 30,
+    "f_yd": 420
+   },
+   "wynik_zrodla": {
+    "v_Ed": 1.09,
+    "v_Rdmax": 5.65
+   },
+   "posrednie_zrodla": {
+    "v_Rds": 1.056
+   },
+   "tolerancja_proc": 2.5,
+   "bledy_zrodla": {},
+   "korekta_do_normy": {},
+   "zrodlo": {
+    "tytul": "J. Pędziwiatr, Wstęp do projektowania konstrukcji żelbetowych wg PN-EN 1992-1-1:2008, DWE, Wrocław 2010",
+    "url": "https://mjurkiewicz.weebly.com/uploads/2/5/1/8/25183076/wst%C4%99p_do_projektowania_konstrukcji_%C5%BCelbetowych_wg_pn-en_1992-1-1_2008_-_janusz_p%C4%99dziwiatr.pdf",
+    "strona": "108 (PDF 54)"
+   },
+   "uwagi": "Źródło zaokrągla x_eff = 91,3 mm do 90 mm.",
+   "obliczenie_wlasne": {
+    "v_Ed": 1.1121,
+    "v_Rdmax": 5.6571,
+    "v_Rds": 1.0563
+   },
+   "odchylka_proc": {
+    "v_Ed": 2.03,
+    "v_Rdmax": 0.13,
+    "v_Rds": 0.03
+   },
+   "status": "zgodny"
+  },
+  {
+   "id": "ACI-9.4.3",
+   "typ": "skrecanie",
+   "zadanie": "skrecanie",
+   "opis": "Czyste skręcanie, 300x500, C20, theta = 35 stopni, t_ef z warunku 2c",
+   "wspolczynniki": {
+    "gamma_c": 1.5,
+    "gamma_s": 1.15,
+    "alpha_cc": 1.0,
+    "alpha_ct": 1.0,
+    "cot_theta_max": 2.5
+   },
+   "dane": {
+    "b": 300,
+    "h": 500,
+    "c_osiowe": 50,
+    "T_Ed": 30,
+    "cot_theta": 1.428148,
+    "f_ck": 20,
+    "f_yk": 420
+   },
+   "wynik_zrodla": {
+    "T_Rdmax": 55.2,
+    "Asw_s_T": 0.359,
+    "A_sl_T": 880
+   },
+   "posrednie_zrodla": {
+    "t_ef": 100,
+    "A_k": 80000,
+    "u_k": 1200,
+    "s_max_u8": 200
+   },
+   "tolerancja_proc": 2.0,
+   "bledy_zrodla": {},
+   "korekta_do_normy": {},
+   "zrodlo": {
+    "tytul": "ACI 445.1R-12, Report on Torsion in Structural Concrete, rozdz. 9.4.3 (rozwiązanie wg EC2)",
+    "url": "https://www.concrete.org/Portals/0/Files/PDF/4451R12ed.pdf",
+    "strona": "druk 19-20, PDF 20-21"
+   },
+   "uwagi": "Dobry test warunku t_ef >= 2c: A/u = 94 mm < 100 mm.",
+   "obliczenie_wlasne": {
+    "T_Rdmax": 55.329,
+    "Asw_s_T": 0.35948,
+    "A_sl_T": 879.84,
+    "t_ef": 100.0,
+    "A_k": 80000.0,
+    "u_k": 1200.0,
+    "s_max_u8": 200.0
+   },
+   "odchylka_proc": {
+    "T_Rdmax": 0.23,
+    "Asw_s_T": 0.13,
+    "A_sl_T": -0.02,
+    "t_ef": 0.0,
+    "A_k": 0.0,
+    "u_k": 0.0,
+    "s_max_u8": 0.0
+   },
+   "status": "zgodny"
+  },
+  {
+   "id": "ECP-6.7-TRdmax",
+   "typ": "skrecanie",
+   "zadanie": "skrecanie",
+   "opis": "Przekrój 300x500, C30, cot = 2, interakcja T-V",
+   "wspolczynniki": {
+    "gamma_c": 1.5,
+    "gamma_s": 1.15,
+    "alpha_cc": 0.85,
+    "alpha_ct": 1.0,
+    "cot_theta_max": 2.5,
+    "nu": 0.616
+   },
+   "dane": {
+    "b": 300,
+    "h": 500,
+    "b_w": 300,
+    "d": 450,
+    "z": 400,
+    "cot_theta": 2.0,
+    "V_do_interakcji": 350,
+    "f_ck": 30,
+    "f_yk": 450,
+    "f_ctk005": 2.0
+   },
+   "wynik_zrodla": {
+    "T_Rdmax": 66,
+    "V_Rdmax": 504,
+    "T_Rdc": 20.4,
+    "T_dop_przy_V": 20
+   },
+   "posrednie_zrodla": {
+    "t_ef": 94,
+    "A_k": 83636
+   },
+   "tolerancja_proc": 3.0,
+   "bledy_zrodla": {},
+   "korekta_do_normy": {
+    "wspolczynniki": {
+     "nu": 0.528
+    }
+   },
+   "zrodlo": {
+    "tytul": "Eurocode 2 Worked Examples, European Concrete Platform, rev. A 31-03-2017",
+    "url": "https://www.theconcreteinitiative.eu/images/ECP_Documents/Eurocode2_WorkedExamples.pdf",
+    "strona": "44-46"
+   },
+   "uwagi": "Źródło używa nu = 0,7(1-f_ck/250) (brak podstawy w EN 1992-1-1), a nie 0,6(1-f_ck/250) z wzoru (6.6N) i polskiego NA. Do testu z wynikiem źródła podstaw nu z pola wspolczynniki.nu, silnik wg PL ma dać wynik_wg_normy. f_ctd zaokrąglone przez źródło z 1,333 do 1,3.",
+   "obliczenie_wlasne": {
+    "T_Rdmax": 65.808,
+    "V_Rdmax": 502.66,
+    "T_Rdc": 20.947,
+    "T_dop_przy_V": 19.986,
+    "t_ef": 93.75,
+    "A_k": 83789.0
+   },
+   "odchylka_proc": {
+    "T_Rdmax": -0.29,
+    "V_Rdmax": -0.27,
+    "T_Rdc": 2.68,
+    "T_dop_przy_V": -0.07,
+    "t_ef": -0.27,
+    "A_k": 0.18
+   },
+   "wynik_wg_normy": {
+    "T_Rdmax": 56.407,
+    "V_Rdmax": 430.85,
+    "T_Rdc": 20.947,
+    "T_dop_przy_V": 10.585,
+    "t_ef": 93.75,
+    "A_k": 83789.0
+   },
+   "status": "inna_konwencja"
+  },
+  {
+   "id": "STA-skrecanie",
+   "typ": "skrecanie",
+   "zadanie": "skrecanie",
+   "opis": "Belka 300x600, C25/30, gamma_C = 1,4, cot = 1",
+   "wspolczynniki": {
+    "gamma_c": 1.4,
+    "gamma_s": 1.15,
+    "alpha_cc": 1.0,
+    "alpha_ct": 1.0,
+    "cot_theta_max": 2.0
+   },
+   "dane": {
+    "b": 300,
+    "h": 600,
+    "T_Ed": 30,
+    "cot_theta": 1.0,
+    "f_ck": 25,
+    "f_yk": 500,
+    "f_ctk005": 1.8
+   },
+   "wynik_zrodla": {
+    "T_Rdc": 25.8,
+    "A_sl_T": 483,
+    "Asw_s_T": 0.345,
+    "T_Rdmax": 94.44
+   },
+   "posrednie_zrodla": {
+    "t_ef": 100,
+    "A_k": 100000,
+    "u_k": 1400
+   },
+   "tolerancja_proc": 2.0,
+   "bledy_zrodla": {
+    "T_Rdmax": "Z wypisanego podstawienia wychodzi 96,43 kNm, źródło podaje 94,44."
+   },
+   "korekta_do_normy": {},
+   "zrodlo": {
+    "tytul": "R. Okoński, Wymiarowanie zbrojenia na skręcanie, statyka.info, 2023",
+    "url": "https://www.statyka.info/skrecanie-w-konstrukcjach-zelbetowych-przyklad/",
+    "strona": "sekcja Nośność na skręcanie"
+   },
+   "uwagi": "Część strony ma znacznik treści płatnej, użyto wyłącznie wartości spoza tego fragmentu.",
+   "obliczenie_wlasne": {
+    "T_Rdc": 25.714,
+    "A_sl_T": 483.0,
+    "Asw_s_T": 0.345,
+    "T_Rdmax": 96.429,
+    "t_ef": 100.0,
+    "A_k": 100000.0,
+    "u_k": 1400.0
+   },
+   "odchylka_proc": {
+    "T_Rdc": -0.33,
+    "A_sl_T": 0.0,
+    "Asw_s_T": 0.0,
+    "T_Rdmax": 2.11,
+    "t_ef": 0.0,
+    "A_k": 0.0,
+    "u_k": 0.0
+   },
+   "status": "blad_w_zrodle"
+  },
+  {
+   "id": "STR-TV",
+   "typ": "skrecanie_i_scinanie",
+   "zadanie": "skrecanie",
+   "opis": "Belka 400x600, T = 55 kNm, V = 225 kN, C28/35",
+   "wspolczynniki": {
+    "gamma_c": 1.5,
+    "gamma_s": 1.15,
+    "alpha_cc": 0.85,
+    "alpha_ct": 1.0,
+    "cot_theta_max": 2.5,
+    "alpha_cc_V": 1.0
+   },
+   "dane": {
+    "b": 400,
+    "h": 600,
+    "d": 450,
+    "T_Ed": 55,
+    "V_Ed": 225,
+    "A_sl": 1964,
+    "f_ck": 28,
+    "f_yk": 500
+   },
+   "wynik_zrodla": {
+    "T_Rdmax": 94.0,
+    "V_Rdmax": 555.6,
+    "wyt_629": 0.99,
+    "T_Rdc": 41.6,
+    "V_Rdc": 112.5,
+    "wyt_631": 3.32,
+    "A_sl_T": 1788,
+    "Asw_s_T": 0.188
+   },
+   "posrednie_zrodla": {
+    "t_ef": 120,
+    "A_k": 134400,
+    "u_k": 1520,
+    "cot_theta": 2.5,
+    "s_max_uk8": 190
+   },
+   "tolerancja_proc": 2.0,
+   "bledy_zrodla": {},
+   "korekta_do_normy": {},
+   "zrodlo": {
+    "tytul": "Structville, Worked Example: Design of RC beams for Torsion (EN 1992-1:2004), 2021",
+    "url": "https://structville.com/2021/01/worked-example-design-of-rc-beams-for-torsion-en-1992-12004.html",
+    "strona": "sekcja Worked Example"
+   },
+   "uwagi": "Źródło bierze inne f_cd do T_Rd,max (0,85) niż do V_Rd,max (1,0), w Polsce oba są równe f_ck/1,4. Rozstaw 190 mm liczy z u_k/8, norma 9.2.3(3) podaje u/8 = 250 mm (źródło po stronie bezpiecznej).",
+   "obliczenie_wlasne": {
+    "T_Rdmax": 94.029,
+    "V_Rdmax": 555.58,
+    "wyt_629": 0.98991,
+    "T_Rdc": 41.64,
+    "V_Rdc": 112.54,
+    "wyt_631": 3.3201,
+    "A_sl_T": 1788.3,
+    "Asw_s_T": 0.18824,
+    "t_ef": 120.0,
+    "A_k": 134400.0,
+    "u_k": 1520.0,
+    "cot_theta": 2.5,
+    "s_max_uk8": 190.0
+   },
+   "odchylka_proc": {
+    "T_Rdmax": 0.03,
+    "V_Rdmax": -0.0,
+    "wyt_629": -0.01,
+    "T_Rdc": 0.1,
+    "V_Rdc": 0.04,
+    "wyt_631": 0.0,
+    "A_sl_T": 0.02,
+    "Asw_s_T": 0.13,
+    "t_ef": 0.0,
+    "A_k": 0.0,
+    "u_k": 0.0,
+    "cot_theta": 0.0,
+    "s_max_uk8": 0.0
+   },
+   "status": "zgodny"
+  },
+  {
+   "id": "CHO-S5",
+   "typ": "skrecanie_i_scinanie",
+   "zadanie": "skrecanie",
+   "opis": "Belka 400x600, T = 55 kNm, V = 225 kN, C30/37, gamma_C = 1,4, cot = 2",
+   "wspolczynniki": {
+    "gamma_c": 1.4,
+    "gamma_s": 1.15,
+    "alpha_cc": 1.0,
+    "alpha_ct": 1.0,
+    "cot_theta_max": 2.0
+   },
+   "dane": {
+    "b": 400,
+    "h": 600,
+    "d": 537,
+    "T_Ed": 55,
+    "V_Ed": 225,
+    "A_sl": 1963,
+    "f_ck": 30,
+    "f_yk": 500
+   },
+   "wynik_zrodla": {
+    "T_Rdmax": 146.3,
+    "V_Rdmax": 873.2,
+    "wyt_629": 0.634,
+    "T_Rdc": 46.8,
+    "V_Rdc": 133.9,
+    "wyt_631": 2.86,
+    "Asw_s_T": 2.35,
+    "Asw_s_V": 0.534
+   },
+   "posrednie_zrodla": {
+    "t_ef": 120,
+    "A_k": 134400,
+    "u_k": 1520,
+    "cot_theta": 2.0,
+    "s_max_uk8": 190
+   },
+   "tolerancja_proc": 2.0,
+   "bledy_zrodla": {
+    "Asw_s_T": "Błąd jednostek: 55/(2*1344*435*2)*10^5 daje 2,35 cm2/m, czyli 0,235 mm2/mm, a nie 2,35 mm2/mm."
+   },
+   "korekta_do_normy": {},
+   "zrodlo": {
+    "tytul": "L. Chodor, Ścinanie i skręcanie belek żelbetowych, chodor-projekt.net",
+    "url": "https://chodor-projekt.net/encyclopedia/scinanie-i-skrecanie-belek-zelbetowych/",
+    "strona": "Przykład S-5"
+   },
+   "uwagi": "Źródło przyjmuje f_ctd = 0,7*2,9/1,4 = 1,45, z tablicy 3.1 (f_ctk = 2,0) byłoby 1,43. Rozstaw z u_k/8 zamiast u/8 = 250 mm.",
+   "obliczenie_wlasne": {
+    "T_Rdmax": 145.98,
+    "V_Rdmax": 874.91,
+    "wyt_629": 0.63393,
+    "T_Rdc": 46.714,
+    "V_Rdc": 134.1,
+    "wyt_631": 2.8553,
+    "Asw_s_T": 0.23531,
+    "Asw_s_V": 0.53538,
+    "t_ef": 120.0,
+    "A_k": 134400.0,
+    "u_k": 1520.0,
+    "cot_theta": 2.0,
+    "s_max_uk8": 190.0
+   },
+   "odchylka_proc": {
+    "T_Rdmax": -0.22,
+    "V_Rdmax": 0.2,
+    "wyt_629": -0.01,
+    "T_Rdc": -0.18,
+    "V_Rdc": 0.15,
+    "wyt_631": -0.17,
+    "Asw_s_T": -89.99,
+    "Asw_s_V": 0.26,
+    "t_ef": 0.0,
+    "A_k": 0.0,
+    "u_k": 0.0,
+    "cot_theta": 0.0,
+    "s_max_uk8": 0.0
+   },
+   "status": "blad_w_zrodle"
+  },
+  {
+   "id": "PRO-1-TV",
+   "typ": "skrecanie_i_scinanie",
+   "zadanie": "skrecanie",
+   "opis": "Belka 250x500, T = 30 kNm, V = 100 kN, C35, t_ef z warunku 2c",
+   "wspolczynniki": {
+    "gamma_c": 1.5,
+    "gamma_s": 1.15,
+    "alpha_cc": 1.0,
+    "alpha_ct": 1.0,
+    "cot_theta_max": 2.5
+   },
+   "dane": {
+    "b": 250,
+    "h": 500,
+    "d": 444.5,
+    "c_osiowe": 55.5,
+    "T_Ed": 30,
+    "V_Ed": 100,
+    "cot_theta": 2.5,
+    "cot_theta_V": 1.0,
+    "A_sl": 1472.6,
+    "f_ck": 35,
+    "f_yk": 500,
+    "f_ctk005": 2.24
+   },
+   "wynik_zrodla": {
+    "T_Rdmax": 49.712,
+    "V_Rdmax": 601.14,
+    "wyt_629": 0.77,
+    "T_Rdc": 17.981,
+    "wyt_631": 2.92,
+    "A_sl_T": 1687,
+    "Asw_s_T": 0.25,
+    "Asw_s_suma": 0.73
+   },
+   "posrednie_zrodla": {
+    "t_ef": 111,
+    "A_k": 54071,
+    "u_k": 1056,
+    "s_max_uk8": 132
+   },
+   "tolerancja_proc": 3.0,
+   "bledy_zrodla": {},
+   "korekta_do_normy": {
+    "dane": {
+     "cot_theta_V": 2.5
+    }
+   },
+   "zrodlo": {
+    "tytul": "ProtaStructure Design Guide: RC Beam Design to Eurocode 2, v3.0",
+    "url": "https://cdn.protasoftware.com/documents/whitepaper/protastructure-design-guide-rc-beam-design-to-ec2.pdf",
+    "strona": "20-23"
+   },
+   "uwagi": "Źródło liczy V_Rd,max dla theta = 45 stopni, a T_Rd,max dla theta = 21,8 stopni. 6.3.2(2) wymaga tego samego theta. Przy wspólnym cot = 2,5 V_Rd,max = 415 kN i wytężenie 0,843. Asw_s_T: źródło dzieli siłę ze ścianki 389 mm przez 0,9d = 400 mm, stąd 2%.",
+   "obliczenie_wlasne": {
+    "T_Rdmax": 49.836,
+    "V_Rdmax": 602.08,
+    "wyt_629": 0.76806,
+    "T_Rdc": 17.926,
+    "wyt_631": 2.9228,
+    "A_sl_T": 1684.5,
+    "Asw_s_T": 0.25522,
+    "Asw_s_suma": 0.74041,
+    "t_ef": 111.0,
+    "A_k": 54071.0,
+    "u_k": 1056.0,
+    "s_max_uk8": 132.0
+   },
+   "odchylka_proc": {
+    "T_Rdmax": 0.25,
+    "V_Rdmax": 0.16,
+    "wyt_629": -0.25,
+    "T_Rdc": -0.31,
+    "wyt_631": 0.1,
+    "A_sl_T": -0.15,
+    "Asw_s_T": 2.09,
+    "Asw_s_suma": 1.43,
+    "t_ef": 0.0,
+    "A_k": 0.0,
+    "u_k": 0.0,
+    "s_max_uk8": 0.0
+   },
+   "wynik_wg_normy": {
+    "T_Rdmax": 49.836,
+    "V_Rdmax": 415.22,
+    "wyt_629": 0.8428,
+    "T_Rdc": 17.926,
+    "wyt_631": 2.9228,
+    "A_sl_T": 1684.5,
+    "Asw_s_T": 0.25522,
+    "Asw_s_suma": 0.74041,
+    "t_ef": 111.0,
+    "A_k": 54071.0,
+    "u_k": 1056.0,
+    "s_max_uk8": 132.0
+   },
+   "status": "inna_konwencja"
+  },
+  {
+   "id": "PRO-3-TV",
+   "typ": "skrecanie_i_scinanie",
+   "zadanie": "skrecanie",
+   "opis": "Przekrój teowy 720/250, skręcanie przypisane samemu środnikowi, C35",
+   "wspolczynniki": {
+    "gamma_c": 1.5,
+    "gamma_s": 1.15,
+    "alpha_cc": 1.0,
+    "alpha_ct": 1.0,
+    "cot_theta_max": 2.5
+   },
+   "dane": {
+    "b": 250,
+    "h": 500,
+    "A": 181400,
+    "u": 2440,
+    "d": 441,
+    "c_osiowe": 59,
+    "T_Ed": 30,
+    "V_Ed": 100,
+    "cot_theta": 2.5,
+    "cot_theta_V": 1.0,
+    "A_sl": 4815,
+    "f_ck": 35,
+    "f_yk": 500,
+    "f_ctk005": 2.24
+   },
+   "wynik_zrodla": {
+    "T_Rdmax": 49.283,
+    "V_Rdmax": 596.631,
+    "wyt_629": 0.78,
+    "T_Rdc": 17.85,
+    "wyt_631": 2.95,
+    "A_sl_T": 1761,
+    "Asw_s_T": 0.26,
+    "Asw_s_suma": 0.75
+   },
+   "posrednie_zrodla": {
+    "t_ef": 118,
+    "A_k": 50424,
+    "u_k": 1028
+   },
+   "tolerancja_proc": 3.0,
+   "bledy_zrodla": {
+    "Asw_s_T": "Źródło liczy siłę w ściance z z_i = 382 mm, a dzieli przez 0,9d = 397 mm. Ramię z_i musi się skrócić: T/(2*A_k*f_ywd*cot) = 0,274.",
+    "Asw_s_suma": "Skutek błędu w Asw_s_T i zaokrągleń, poprawnie 0,779.",
+    "wyt_631": "Źródło podstawia V_Rd,c = 78 876 N, choć stronę wcześniej policzyło 91 056 N. Poprawnie 2,78."
+   },
+   "korekta_do_normy": {
+    "dane": {
+     "cot_theta_V": 2.5
+    }
+   },
+   "zrodlo": {
+    "tytul": "ProtaStructure Design Guide: RC Beam Design to Eurocode 2, v3.0",
+    "url": "https://cdn.protasoftware.com/documents/whitepaper/protastructure-design-guide-rc-beam-design-to-ec2.pdf",
+    "strona": "28-30"
+   },
+   "uwagi": "Źródło liczy V_Rd,max dla theta = 45 stopni, a T_Rd,max dla theta = 21,8 stopni. 6.3.2(2) wymaga tego samego theta. Półki pominięto przy T, to uproszczenie bezpieczne względem 6.3.1(3).",
+   "obliczenie_wlasne": {
+    "T_Rdmax": 49.406,
+    "V_Rdmax": 597.33,
+    "wyt_629": 0.77463,
+    "T_Rdc": 17.771,
+    "wyt_631": 2.7841,
+    "A_sl_T": 1758.4,
+    "Asw_s_T": 0.27368,
+    "Asw_s_suma": 0.77915,
+    "t_ef": 118.0,
+    "A_k": 50424.0,
+    "u_k": 1028.0
+   },
+   "odchylka_proc": {
+    "T_Rdmax": 0.25,
+    "V_Rdmax": 0.12,
+    "wyt_629": -0.69,
+    "T_Rdc": -0.44,
+    "wyt_631": -5.62,
+    "A_sl_T": -0.15,
+    "Asw_s_T": 5.26,
+    "Asw_s_suma": 3.89,
+    "t_ef": 0.0,
+    "A_k": 0.0,
+    "u_k": 0.0
+   },
+   "wynik_wg_normy": {
+    "T_Rdmax": 49.406,
+    "V_Rdmax": 411.95,
+    "wyt_629": 0.84996,
+    "T_Rdc": 17.771,
+    "wyt_631": 2.7841,
+    "A_sl_T": 1758.4,
+    "Asw_s_T": 0.27368,
+    "Asw_s_suma": 0.77915,
+    "t_ef": 118.0,
+    "A_k": 50424.0,
+    "u_k": 1028.0
+   },
+   "status": "blad_w_zrodle"
+  },
+  {
+   "id": "ECP-6.6-skrzynka",
+   "typ": "skrecanie_i_scinanie",
+   "zadanie": "skrecanie_skrzynka",
+   "opis": "Przekrój skrzynkowy 1000x1500, ścianki 200/150, T = 700 kNm, V = 1300 kN, C30",
+   "wspolczynniki": {
+    "gamma_c": 1.5,
+    "gamma_s": 1.15,
+    "alpha_cc": 0.85,
+    "alpha_ct": 1.0,
+    "cot_theta_max": 2.5,
+    "nu": 0.616
+   },
+   "dane": {
+    "A_k": 1080000,
+    "u_k": 4300,
+    "z_sciany": 1350,
+    "t_sciany": 200,
+    "T_Ed": 700,
+    "V_Ed": 1300,
+    "f_ck": 30,
+    "f_yk": 500
+   },
+   "wynik_zrodla": {
+    "Asw_s_sciana": 0.865,
+    "Asw_s_T": 0.348,
+    "A_sl_T": 6855,
+    "A_sl_V": 3198
+   },
+   "posrednie_zrodla": {
+    "V_sciany": 1087,
+    "V_Rdmax_45": 1417,
+    "cot_theta": 2.14
+   },
+   "tolerancja_proc": 2.0,
+   "bledy_zrodla": {},
+   "korekta_do_normy": {
+    "wspolczynniki": {
+     "nu": 0.528
+    }
+   },
+   "zrodlo": {
+    "tytul": "Eurocode 2 Worked Examples, European Concrete Platform, rev. A 31-03-2017",
+    "url": "https://www.theconcreteinitiative.eu/images/ECP_Documents/Eurocode2_WorkedExamples.pdf",
+    "strona": "42-43"
+   },
+   "uwagi": "Źródło używa nu = 0,7(1-f_ck/250) (brak podstawy w EN 1992-1-1), a nie 0,6(1-f_ck/250) z wzoru (6.6N) i polskiego NA. Do testu z wynikiem źródła podstaw nu z pola wspolczynniki.nu, silnik wg PL ma dać wynik_wg_normy. ",
+   "obliczenie_wlasne": {
+    "Asw_s_sciana": 0.86961,
+    "Asw_s_T": 0.34984,
+    "A_sl_T": 6828.7,
+    "A_sl_V": 3185.2,
+    "V_sciany": 1087.5,
+    "V_Rdmax_45": 1413.7,
+    "cot_theta": 2.1306
+   },
+   "odchylka_proc": {
+    "Asw_s_sciana": 0.53,
+    "Asw_s_T": 0.53,
+    "A_sl_T": -0.38,
+    "A_sl_V": -0.4,
+    "V_sciany": 0.05,
+    "V_Rdmax_45": -0.23,
+    "cot_theta": -0.44
+   },
+   "wynik_wg_normy": {
+    "Asw_s_sciana": 1.1538,
+    "Asw_s_T": 0.46418,
+    "A_sl_T": 5146.6,
+    "A_sl_V": 2400.6,
+    "V_sciany": 1087.5,
+    "V_Rdmax_45": 1211.8,
+    "cot_theta": 1.6058
+   },
+   "status": "inna_konwencja"
+  },
+  {
+   "id": "TCC-4.2-lbd",
+   "typ": "zakotwienie",
+   "zadanie": "zakotwienie",
+   "opis": "Pręt H32, warunki dobre, naprężenie 274 MPa, C30/37",
+   "wspolczynniki": {
+    "gamma_c": 1.5,
+    "gamma_s": 1.15,
+    "alpha_cc": 1.0,
+    "alpha_ct": 1.0,
+    "cot_theta_max": 2.5
+   },
+   "dane": {
+    "phi": 32,
+    "sigma_sd": 274,
+    "f_ck": 30,
+    "f_yk": 500,
+    "f_ctk005": 2.0
+   },
+   "wynik_zrodla": {
+    "l_bd": 731
+   },
+   "posrednie_zrodla": {
+    "f_bd": 3.0
+   },
+   "tolerancja_proc": 2.0,
+   "bledy_zrodla": {},
+   "korekta_do_normy": {},
+   "zrodlo": {
+    "tytul": "Worked Examples to Eurocode 2, Volume 1, The Concrete Centre (CCIP)",
+    "url": "https://www.concretecentre.com/TCC/media/TCCMediaLibrary/Events/Online%20course/CCIP_Worked_Examples_EC2.pdf",
+    "strona": "druk 108-109, PDF 118-119"
+   },
+   "uwagi": "Źródło podaje l_b,min = max(10 fi; 100) = 250 mm, poprawnie 320 mm. Nie zmienia to wyniku.",
+   "obliczenie_wlasne": {
+    "l_bd": 730.67,
+    "f_bd": 3.0
+   },
+   "odchylka_proc": {
+    "l_bd": -0.05,
+    "f_bd": 0.0
+   },
+   "status": "zgodny"
+  },
+  {
+   "id": "TCC-3.3-lbd",
+   "typ": "zakotwienie",
+   "zadanie": "zakotwienie",
+   "opis": "Pręt H20, warunki dobre, naprężenie 385 MPa, C35/45",
+   "wspolczynniki": {
+    "gamma_c": 1.5,
+    "gamma_s": 1.15,
+    "alpha_cc": 1.0,
+    "alpha_ct": 1.0,
+    "cot_theta_max": 2.5
+   },
+   "dane": {
+    "phi": 20,
+    "sigma_sd": 385,
+    "f_ck": 35,
+    "f_yk": 500,
+    "f_ctk005": 2.2
+   },
+   "wynik_zrodla": {
+    "l_bd": 581
+   },
+   "posrednie_zrodla": {
+    "f_bd": 3.31
+   },
+   "tolerancja_proc": 2.0,
+   "bledy_zrodla": {},
+   "korekta_do_normy": {},
+   "zrodlo": {
+    "tytul": "Worked Examples to Eurocode 2, Volume 1, The Concrete Centre (CCIP)",
+    "url": "https://www.concretecentre.com/TCC/media/TCCMediaLibrary/Events/Online%20course/CCIP_Worked_Examples_EC2.pdf",
+    "strona": "druk 67, PDF 77"
+   },
+   "uwagi": "",
+   "obliczenie_wlasne": {
+    "l_bd": 583.33,
+    "f_bd": 3.3
+   },
+   "odchylka_proc": {
+    "l_bd": 0.4,
+    "f_bd": -0.3
+   },
+   "status": "zgodny"
+  },
+  {
+   "id": "TCC-3.2-lbd",
+   "typ": "zakotwienie",
+   "zadanie": "zakotwienie",
+   "opis": "Pręt H12, naprężenie 81,5 MPa, C30/37",
+   "wspolczynniki": {
+    "gamma_c": 1.5,
+    "gamma_s": 1.15,
+    "alpha_cc": 1.0,
+    "alpha_ct": 1.0,
+    "cot_theta_max": 2.5
+   },
+   "dane": {
+    "phi": 12,
+    "sigma_sd": 81.5,
+    "f_ck": 30,
+    "f_yk": 500,
+    "f_ctk005": 2.0
+   },
+   "wynik_zrodla": {
+    "l_bd": 183
+   },
+   "posrednie_zrodla": {
+    "f_bd": 3.0
+   },
+   "tolerancja_proc": 2.0,
+   "bledy_zrodla": {
+    "l_bd": "Źródło dzieli przez f_ctd = 1,33 zamiast przez f_bd = 3,0. Poprawnie l_b,rqd = 81,5 mm, decyduje l_b,min = 120 mm."
+   },
+   "korekta_do_normy": {},
+   "zrodlo": {
+    "tytul": "Worked Examples to Eurocode 2, Volume 1, The Concrete Centre (CCIP)",
+    "url": "https://www.concretecentre.com/TCC/media/TCCMediaLibrary/Events/Online%20course/CCIP_Worked_Examples_EC2.pdf",
+    "strona": "druk 49-50, PDF 59-60"
+   },
+   "uwagi": "",
+   "obliczenie_wlasne": {
+    "l_bd": 120.0,
+    "f_bd": 3.0
+   },
+   "odchylka_proc": {
+    "l_bd": -34.43,
+    "f_bd": 0.0
+   },
+   "status": "blad_w_zrodle"
+  },
+  {
+   "id": "TCC-3.3-l0",
+   "typ": "zaklad",
+   "zadanie": "zakotwienie",
+   "opis": "Zakład H20, 100% prętów, warunki dobre, C30 (f_bd = 3,0)",
+   "wspolczynniki": {
+    "gamma_c": 1.5,
+    "gamma_s": 1.15,
+    "alpha_cc": 1.0,
+    "alpha_ct": 1.0,
+    "cot_theta_max": 2.5
+   },
+   "dane": {
+    "phi": 20,
+    "f_ck": 30,
+    "f_yk": 500,
+    "f_ctk005": 2.0,
+    "rho_1": 100
+   },
+   "wynik_zrodla": {
+    "l_0": 1087
+   },
+   "posrednie_zrodla": {},
+   "tolerancja_proc": 2.0,
+   "bledy_zrodla": {},
+   "korekta_do_normy": {},
+   "zrodlo": {
+    "tytul": "Worked Examples to Eurocode 2, Volume 1, The Concrete Centre (CCIP)",
+    "url": "https://www.concretecentre.com/TCC/media/TCCMediaLibrary/Events/Online%20course/CCIP_Worked_Examples_EC2.pdf",
+    "strona": "druk 69-70, PDF 79-80"
+   },
+   "uwagi": "Źródło używa f_bd = 3,0 (C30), choć płyta jest z C35.",
+   "obliczenie_wlasne": {
+    "l_0": 1087.0
+   },
+   "odchylka_proc": {
+    "l_0": -0.0
+   },
+   "status": "zgodny"
+  },
+  {
+   "id": "JRC-lbd-fi16-dobre",
+   "typ": "zakotwienie",
+   "zadanie": "zakotwienie",
+   "opis": "Pręt prosty fi 16, warunki dobre, C25/30, B500",
+   "wspolczynniki": {
+    "gamma_c": 1.5,
+    "gamma_s": 1.15,
+    "alpha_cc": 1.0,
+    "alpha_ct": 1.0,
+    "cot_theta_max": 2.5
+   },
+   "dane": {
+    "phi": 16,
+    "c_d": 30,
+    "warunki": "dobre",
+    "f_ck": 25,
+    "f_yk": 500
+   },
+   "wynik_zrodla": {
+    "l_bd": 561
+   },
+   "posrednie_zrodla": {},
+   "tolerancja_proc": 2.0,
+   "bledy_zrodla": {},
+   "korekta_do_normy": {},
+   "zrodlo": {
+    "tytul": "Eurocode 2: Design of Concrete Buildings, Worked Examples, JRC, EUR 26566 EN, 2014",
+    "url": "https://law.resource.org/pub/eu/eurocode/guidance/1110_WS_EC2.pdf",
+    "strona": "druk 104, PDF 116, tabl. 4.1.3"
+   },
+   "uwagi": "Tablica dla c_nom = 30 mm, przyjęto c_d = c_nom = 30 mm, a f_ctk liczone jako 0,7*0,30*f_ck^(2/3) = 1,795 MPa (bez zaokrąglenia do 1,8).",
+   "obliczenie_wlasne": {
+    "l_bd": 560.99
+   },
+   "odchylka_proc": {
+    "l_bd": -0.0
+   },
+   "status": "zgodny"
+  },
+  {
+   "id": "JRC-lbd-fi16-zle",
+   "typ": "zakotwienie",
+   "zadanie": "zakotwienie",
+   "opis": "Pręt prosty fi 16, warunki zle, C25/30, B500",
+   "wspolczynniki": {
+    "gamma_c": 1.5,
+    "gamma_s": 1.15,
+    "alpha_cc": 1.0,
+    "alpha_ct": 1.0,
+    "cot_theta_max": 2.5
+   },
+   "dane": {
+    "phi": 16,
+    "c_d": 30,
+    "warunki": "zle",
+    "f_ck": 25,
+    "f_yk": 500
+   },
+   "wynik_zrodla": {
+    "l_bd": 801
+   },
+   "posrednie_zrodla": {},
+   "tolerancja_proc": 2.0,
+   "bledy_zrodla": {},
+   "korekta_do_normy": {},
+   "zrodlo": {
+    "tytul": "Eurocode 2: Design of Concrete Buildings, Worked Examples, JRC, EUR 26566 EN, 2014",
+    "url": "https://law.resource.org/pub/eu/eurocode/guidance/1110_WS_EC2.pdf",
+    "strona": "druk 104, PDF 116, tabl. 4.1.3"
+   },
+   "uwagi": "Tablica dla c_nom = 30 mm, przyjęto c_d = c_nom = 30 mm, a f_ctk liczone jako 0,7*0,30*f_ck^(2/3) = 1,795 MPa (bez zaokrąglenia do 1,8).",
+   "obliczenie_wlasne": {
+    "l_bd": 801.42
+   },
+   "odchylka_proc": {
+    "l_bd": 0.05
+   },
+   "status": "zgodny"
+  },
+  {
+   "id": "JRC-lbd-fi12-dobre",
+   "typ": "zakotwienie",
+   "zadanie": "zakotwienie",
+   "opis": "Pręt prosty fi 12, warunki dobre, C25/30, B500",
+   "wspolczynniki": {
+    "gamma_c": 1.5,
+    "gamma_s": 1.15,
+    "alpha_cc": 1.0,
+    "alpha_ct": 1.0,
+    "cot_theta_max": 2.5
+   },
+   "dane": {
+    "phi": 12,
+    "c_d": 30,
+    "warunki": "dobre",
+    "f_ck": 25,
+    "f_yk": 500
+   },
+   "wynik_zrodla": {
+    "l_bd": 375
+   },
+   "posrednie_zrodla": {},
+   "tolerancja_proc": 2.0,
+   "bledy_zrodla": {},
+   "korekta_do_normy": {},
+   "zrodlo": {
+    "tytul": "Eurocode 2: Design of Concrete Buildings, Worked Examples, JRC, EUR 26566 EN, 2014",
+    "url": "https://law.resource.org/pub/eu/eurocode/guidance/1110_WS_EC2.pdf",
+    "strona": "druk 104, PDF 116, tabl. 4.1.3"
+   },
+   "uwagi": "Tablica dla c_nom = 30 mm, przyjęto c_d = c_nom = 30 mm, a f_ctk liczone jako 0,7*0,30*f_ck^(2/3) = 1,795 MPa (bez zaokrąglenia do 1,8).",
+   "obliczenie_wlasne": {
+    "l_bd": 375.34
+   },
+   "odchylka_proc": {
+    "l_bd": 0.09
+   },
+   "status": "zgodny"
+  },
+  {
+   "id": "JRC-lbd-fi25-dobre",
+   "typ": "zakotwienie",
+   "zadanie": "zakotwienie",
+   "opis": "Pręt prosty fi 25, warunki dobre, C25/30, B500",
+   "wspolczynniki": {
+    "gamma_c": 1.5,
+    "gamma_s": 1.15,
+    "alpha_cc": 1.0,
+    "alpha_ct": 1.0,
+    "cot_theta_max": 2.5
+   },
+   "dane": {
+    "phi": 25,
+    "c_d": 30,
+    "warunki": "dobre",
+    "f_ck": 25,
+    "f_yk": 500
+   },
+   "wynik_zrodla": {
+    "l_bd": 979
+   },
+   "posrednie_zrodla": {},
+   "tolerancja_proc": 2.0,
+   "bledy_zrodla": {},
+   "korekta_do_normy": {},
+   "zrodlo": {
+    "tytul": "Eurocode 2: Design of Concrete Buildings, Worked Examples, JRC, EUR 26566 EN, 2014",
+    "url": "https://law.resource.org/pub/eu/eurocode/guidance/1110_WS_EC2.pdf",
+    "strona": "druk 104, PDF 116, tabl. 4.1.3"
+   },
+   "uwagi": "Tablica dla c_nom = 30 mm, przyjęto c_d = c_nom = 30 mm, a f_ctk liczone jako 0,7*0,30*f_ck^(2/3) = 1,795 MPa (bez zaokrąglenia do 1,8).",
+   "obliczenie_wlasne": {
+    "l_bd": 978.71
+   },
+   "odchylka_proc": {
+    "l_bd": -0.03
+   },
+   "status": "zgodny"
+  },
+  {
+   "id": "JRC-l0-fi20-dobre-50",
+   "typ": "zaklad",
+   "zadanie": "zakotwienie",
+   "opis": "Zakład fi 20, warunki dobre, udział 50%, C25/30",
+   "wspolczynniki": {
+    "gamma_c": 1.5,
+    "gamma_s": 1.15,
+    "alpha_cc": 1.0,
+    "alpha_ct": 1.0,
+    "cot_theta_max": 2.5
+   },
+   "dane": {
+    "phi": 20,
+    "c_d": 30,
+    "warunki": "dobre",
+    "rho_1": 50,
+    "f_ck": 25,
+    "f_yk": 500
+   },
+   "wynik_zrodla": {
+    "l_0": 1045
+   },
+   "posrednie_zrodla": {},
+   "tolerancja_proc": 2.0,
+   "bledy_zrodla": {},
+   "korekta_do_normy": {},
+   "zrodlo": {
+    "tytul": "Eurocode 2: Design of Concrete Buildings, Worked Examples, JRC, EUR 26566 EN, 2014",
+    "url": "https://law.resource.org/pub/eu/eurocode/guidance/1110_WS_EC2.pdf",
+    "strona": "druk 105, PDF 117, tabl. 4.1.6"
+   },
+   "uwagi": "Tablica dla c_nom = 30 mm, przyjęto c_d = c_nom = 30 mm, a f_ctk liczone jako 0,7*0,30*f_ck^(2/3) = 1,795 MPa (bez zaokrąglenia do 1,8).",
+   "obliczenie_wlasne": {
+    "l_0": 1045.3
+   },
+   "odchylka_proc": {
+    "l_0": 0.03
+   },
+   "status": "zgodny"
+  },
+  {
+   "id": "JRC-l0-fi16-zle-100",
+   "typ": "zaklad",
+   "zadanie": "zakotwienie",
+   "opis": "Zakład fi 16, warunki zle, udział >50%, C25/30",
+   "wspolczynniki": {
+    "gamma_c": 1.5,
+    "gamma_s": 1.15,
+    "alpha_cc": 1.0,
+    "alpha_ct": 1.0,
+    "cot_theta_max": 2.5
+   },
+   "dane": {
+    "phi": 16,
+    "c_d": 30,
+    "warunki": "zle",
+    "rho_1": 100,
+    "f_ck": 25,
+    "f_yk": 500
+   },
+   "wynik_zrodla": {
+    "l_0": 1202
+   },
+   "posrednie_zrodla": {},
+   "tolerancja_proc": 2.0,
+   "bledy_zrodla": {},
+   "korekta_do_normy": {},
+   "zrodlo": {
+    "tytul": "Eurocode 2: Design of Concrete Buildings, Worked Examples, JRC, EUR 26566 EN, 2014",
+    "url": "https://law.resource.org/pub/eu/eurocode/guidance/1110_WS_EC2.pdf",
+    "strona": "druk 105, PDF 117, tabl. 4.1.6"
+   },
+   "uwagi": "Tablica dla c_nom = 30 mm, przyjęto c_d = c_nom = 30 mm, a f_ctk liczone jako 0,7*0,30*f_ck^(2/3) = 1,795 MPa (bez zaokrąglenia do 1,8).",
+   "obliczenie_wlasne": {
+    "l_0": 1202.1
+   },
+   "odchylka_proc": {
+    "l_0": 0.01
+   },
+   "status": "zgodny"
+  },
+  {
+   "id": "JRC-l0-fi14-dobre-33",
+   "typ": "zaklad",
+   "zadanie": "zakotwienie",
+   "opis": "Zakład fi 14, warunki dobre, udział 33%, C25/30",
+   "wspolczynniki": {
+    "gamma_c": 1.5,
+    "gamma_s": 1.15,
+    "alpha_cc": 1.0,
+    "alpha_ct": 1.0,
+    "cot_theta_max": 2.5
+   },
+   "dane": {
+    "phi": 14,
+    "c_d": 30,
+    "warunki": "dobre",
+    "rho_1": 33,
+    "f_ck": 25,
+    "f_yk": 500
+   },
+   "wynik_zrodla": {
+    "l_0": 538
+   },
+   "posrednie_zrodla": {},
+   "tolerancja_proc": 2.0,
+   "bledy_zrodla": {},
+   "korekta_do_normy": {},
+   "zrodlo": {
+    "tytul": "Eurocode 2: Design of Concrete Buildings, Worked Examples, JRC, EUR 26566 EN, 2014",
+    "url": "https://law.resource.org/pub/eu/eurocode/guidance/1110_WS_EC2.pdf",
+    "strona": "druk 105, PDF 117, tabl. 4.1.6"
+   },
+   "uwagi": "Tablica dla c_nom = 30 mm, przyjęto c_d = c_nom = 30 mm, a f_ctk liczone jako 0,7*0,30*f_ck^(2/3) = 1,795 MPa (bez zaokrąglenia do 1,8).",
+   "obliczenie_wlasne": {
+    "l_0": 538.39
+   },
+   "odchylka_proc": {
+    "l_0": 0.07
+   },
+   "status": "zgodny"
+  }
+ ]
+}

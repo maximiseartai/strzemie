@@ -1,0 +1,1655 @@
+{
+ "opis": "Beton zwykły wg EN 1992-1-1:2004, wartości tablicowe i ze wzorów",
+ "jednostki": "mm, MPa, promil dla eps, doby dla wieku",
+ "zalecenie": "Obliczenia prowadzić na wartościach z pola 'wzory'; 'tablica_3_1' służy do wyświetlania i do testów (różnica do 3,2 % z zaokrągleń).",
+ "uwaga_C90_105": "Wzór na eps_c2 daje dla C90/105 2,6005, czyli więcej niż eps_cu2 = 2,6. W polu 'wzory' zastosowano eps_c2 = min(eps_c2, eps_cu2).",
+ "klasy": [
+  {
+   "klasa": "C12/15",
+   "fck": 12,
+   "fck_cube": 15,
+   "fcm": 20,
+   "tablica_3_1": {
+    "fctm": 1.6,
+    "fctk_005": 1.1,
+    "fctk_095": 2.0,
+    "Ecm": 27000,
+    "eps_c1": 1.8,
+    "eps_cu1": 3.5,
+    "eps_c2": 2.0,
+    "eps_cu2": 3.5,
+    "n": 2.0,
+    "eps_c3": 1.75,
+    "eps_cu3": 3.5
+   },
+   "wzory": {
+    "fctm": 1.5724,
+    "fctk_005": 1.1007,
+    "fctk_095": 2.0442,
+    "Ecm": 27085.1771,
+    "eps_c1": 1.7718,
+    "eps_cu1": 3.5,
+    "eps_c2": 2.0,
+    "eps_cu2": 3.5,
+    "n": 2.0,
+    "eps_c3": 1.75,
+    "eps_cu3": 3.5,
+    "lambda_": 0.8,
+    "eta": 1.0
+   },
+   "fcd_PL": 8.571,
+   "fctd_PL": 0.7862,
+   "zrodlo": "EN 1992-1-1:2004 (PN-EN 1992-1-1:2008), tablica 3.1; (3.19)-(3.22); fcd, fctd: γC = 1,4 i αcc = αct = 1,0 wg PN-EN 1992-1-1:2008/Ap3:2018-08, https://sklep.pkn.pl/fileuploader/download/download/?d=0&fileId=7859"
+  },
+  {
+   "klasa": "C16/20",
+   "fck": 16,
+   "fck_cube": 20,
+   "fcm": 24,
+   "tablica_3_1": {
+    "fctm": 1.9,
+    "fctk_005": 1.3,
+    "fctk_095": 2.5,
+    "Ecm": 29000,
+    "eps_c1": 1.9,
+    "eps_cu1": 3.5,
+    "eps_c2": 2.0,
+    "eps_cu2": 3.5,
+    "n": 2.0,
+    "eps_c3": 1.75,
+    "eps_cu3": 3.5
+   },
+   "wzory": {
+    "fctm": 1.9049,
+    "fctk_005": 1.3334,
+    "fctk_095": 2.4763,
+    "Ecm": 28607.9049,
+    "eps_c1": 1.8748,
+    "eps_cu1": 3.5,
+    "eps_c2": 2.0,
+    "eps_cu2": 3.5,
+    "n": 2.0,
+    "eps_c3": 1.75,
+    "eps_cu3": 3.5,
+    "lambda_": 0.8,
+    "eta": 1.0
+   },
+   "fcd_PL": 11.429,
+   "fctd_PL": 0.9524,
+   "zrodlo": "EN 1992-1-1:2004 (PN-EN 1992-1-1:2008), tablica 3.1; (3.19)-(3.22); fcd, fctd: γC = 1,4 i αcc = αct = 1,0 wg PN-EN 1992-1-1:2008/Ap3:2018-08, https://sklep.pkn.pl/fileuploader/download/download/?d=0&fileId=7859"
+  },
+  {
+   "klasa": "C20/25",
+   "fck": 20,
+   "fck_cube": 25,
+   "fcm": 28,
+   "tablica_3_1": {
+    "fctm": 2.2,
+    "fctk_005": 1.5,
+    "fctk_095": 2.9,
+    "Ecm": 30000,
+    "eps_c1": 2.0,
+    "eps_cu1": 3.5,
+    "eps_c2": 2.0,
+    "eps_cu2": 3.5,
+    "n": 2.0,
+    "eps_c3": 1.75,
+    "eps_cu3": 3.5
+   },
+   "wzory": {
+    "fctm": 2.2104,
+    "fctk_005": 1.5473,
+    "fctk_095": 2.8735,
+    "Ecm": 29961.9511,
+    "eps_c1": 1.9666,
+    "eps_cu1": 3.5,
+    "eps_c2": 2.0,
+    "eps_cu2": 3.5,
+    "n": 2.0,
+    "eps_c3": 1.75,
+    "eps_cu3": 3.5,
+    "lambda_": 0.8,
+    "eta": 1.0
+   },
+   "fcd_PL": 14.286,
+   "fctd_PL": 1.1052,
+   "zrodlo": "EN 1992-1-1:2004 (PN-EN 1992-1-1:2008), tablica 3.1; (3.19)-(3.22); fcd, fctd: γC = 1,4 i αcc = αct = 1,0 wg PN-EN 1992-1-1:2008/Ap3:2018-08, https://sklep.pkn.pl/fileuploader/download/download/?d=0&fileId=7859"
+  },
+  {
+   "klasa": "C25/30",
+   "fck": 25,
+   "fck_cube": 30,
+   "fcm": 33,
+   "tablica_3_1": {
+    "fctm": 2.6,
+    "fctk_005": 1.8,
+    "fctk_095": 3.3,
+    "Ecm": 31000,
+    "eps_c1": 2.1,
+    "eps_cu1": 3.5,
+    "eps_c2": 2.0,
+    "eps_cu2": 3.5,
+    "n": 2.0,
+    "eps_c3": 1.75,
+    "eps_cu3": 3.5
+   },
+   "wzory": {
+    "fctm": 2.565,
+    "fctk_005": 1.7955,
+    "fctk_095": 3.3345,
+    "Ecm": 31475.8062,
+    "eps_c1": 2.0694,
+    "eps_cu1": 3.5,
+    "eps_c2": 2.0,
+    "eps_cu2": 3.5,
+    "n": 2.0,
+    "eps_c3": 1.75,
+    "eps_cu3": 3.5,
+    "lambda_": 0.8,
+    "eta": 1.0
+   },
+   "fcd_PL": 17.857,
+   "fctd_PL": 1.2825,
+   "zrodlo": "EN 1992-1-1:2004 (PN-EN 1992-1-1:2008), tablica 3.1; (3.19)-(3.22); fcd, fctd: γC = 1,4 i αcc = αct = 1,0 wg PN-EN 1992-1-1:2008/Ap3:2018-08, https://sklep.pkn.pl/fileuploader/download/download/?d=0&fileId=7859"
+  },
+  {
+   "klasa": "C30/37",
+   "fck": 30,
+   "fck_cube": 37,
+   "fcm": 38,
+   "tablica_3_1": {
+    "fctm": 2.9,
+    "fctk_005": 2.0,
+    "fctk_095": 3.8,
+    "Ecm": 33000,
+    "eps_c1": 2.2,
+    "eps_cu1": 3.5,
+    "eps_c2": 2.0,
+    "eps_cu2": 3.5,
+    "n": 2.0,
+    "eps_c3": 1.75,
+    "eps_cu3": 3.5
+   },
+   "wzory": {
+    "fctm": 2.8965,
+    "fctk_005": 2.0275,
+    "fctk_095": 3.7654,
+    "Ecm": 32836.568,
+    "eps_c1": 2.1619,
+    "eps_cu1": 3.5,
+    "eps_c2": 2.0,
+    "eps_cu2": 3.5,
+    "n": 2.0,
+    "eps_c3": 1.75,
+    "eps_cu3": 3.5,
+    "lambda_": 0.8,
+    "eta": 1.0
+   },
+   "fcd_PL": 21.429,
+   "fctd_PL": 1.4482,
+   "zrodlo": "EN 1992-1-1:2004 (PN-EN 1992-1-1:2008), tablica 3.1; (3.19)-(3.22); fcd, fctd: γC = 1,4 i αcc = αct = 1,0 wg PN-EN 1992-1-1:2008/Ap3:2018-08, https://sklep.pkn.pl/fileuploader/download/download/?d=0&fileId=7859"
+  },
+  {
+   "klasa": "C35/45",
+   "fck": 35,
+   "fck_cube": 45,
+   "fcm": 43,
+   "tablica_3_1": {
+    "fctm": 3.2,
+    "fctk_005": 2.2,
+    "fctk_095": 4.2,
+    "Ecm": 34000,
+    "eps_c1": 2.25,
+    "eps_cu1": 3.5,
+    "eps_c2": 2.0,
+    "eps_cu2": 3.5,
+    "n": 2.0,
+    "eps_c3": 1.75,
+    "eps_cu3": 3.5
+   },
+   "wzory": {
+    "fctm": 3.21,
+    "fctk_005": 2.247,
+    "fctk_095": 4.173,
+    "Ecm": 34077.1462,
+    "eps_c1": 2.2463,
+    "eps_cu1": 3.5,
+    "eps_c2": 2.0,
+    "eps_cu2": 3.5,
+    "n": 2.0,
+    "eps_c3": 1.75,
+    "eps_cu3": 3.5,
+    "lambda_": 0.8,
+    "eta": 1.0
+   },
+   "fcd_PL": 25.0,
+   "fctd_PL": 1.605,
+   "zrodlo": "EN 1992-1-1:2004 (PN-EN 1992-1-1:2008), tablica 3.1; (3.19)-(3.22); fcd, fctd: γC = 1,4 i αcc = αct = 1,0 wg PN-EN 1992-1-1:2008/Ap3:2018-08, https://sklep.pkn.pl/fileuploader/download/download/?d=0&fileId=7859"
+  },
+  {
+   "klasa": "C40/50",
+   "fck": 40,
+   "fck_cube": 50,
+   "fcm": 48,
+   "tablica_3_1": {
+    "fctm": 3.5,
+    "fctk_005": 2.5,
+    "fctk_095": 4.6,
+    "Ecm": 35000,
+    "eps_c1": 2.3,
+    "eps_cu1": 3.5,
+    "eps_c2": 2.0,
+    "eps_cu2": 3.5,
+    "n": 2.0,
+    "eps_c3": 1.75,
+    "eps_cu3": 3.5
+   },
+   "wzory": {
+    "fctm": 3.5088,
+    "fctk_005": 2.4562,
+    "fctk_095": 4.5615,
+    "Ecm": 35220.4623,
+    "eps_c1": 2.3242,
+    "eps_cu1": 3.5,
+    "eps_c2": 2.0,
+    "eps_cu2": 3.5,
+    "n": 2.0,
+    "eps_c3": 1.75,
+    "eps_cu3": 3.5,
+    "lambda_": 0.8,
+    "eta": 1.0
+   },
+   "fcd_PL": 28.571,
+   "fctd_PL": 1.7544,
+   "zrodlo": "EN 1992-1-1:2004 (PN-EN 1992-1-1:2008), tablica 3.1; (3.19)-(3.22); fcd, fctd: γC = 1,4 i αcc = αct = 1,0 wg PN-EN 1992-1-1:2008/Ap3:2018-08, https://sklep.pkn.pl/fileuploader/download/download/?d=0&fileId=7859"
+  },
+  {
+   "klasa": "C45/55",
+   "fck": 45,
+   "fck_cube": 55,
+   "fcm": 53,
+   "tablica_3_1": {
+    "fctm": 3.8,
+    "fctk_005": 2.7,
+    "fctk_095": 4.9,
+    "Ecm": 36000,
+    "eps_c1": 2.4,
+    "eps_cu1": 3.5,
+    "eps_c2": 2.0,
+    "eps_cu2": 3.5,
+    "n": 2.0,
+    "eps_c3": 1.75,
+    "eps_cu3": 3.5
+   },
+   "wzory": {
+    "fctm": 3.7954,
+    "fctk_005": 2.6568,
+    "fctk_095": 4.9341,
+    "Ecm": 36283.1882,
+    "eps_c1": 2.3968,
+    "eps_cu1": 3.5,
+    "eps_c2": 2.0,
+    "eps_cu2": 3.5,
+    "n": 2.0,
+    "eps_c3": 1.75,
+    "eps_cu3": 3.5,
+    "lambda_": 0.8,
+    "eta": 1.0
+   },
+   "fcd_PL": 32.143,
+   "fctd_PL": 1.8977,
+   "zrodlo": "EN 1992-1-1:2004 (PN-EN 1992-1-1:2008), tablica 3.1; (3.19)-(3.22); fcd, fctd: γC = 1,4 i αcc = αct = 1,0 wg PN-EN 1992-1-1:2008/Ap3:2018-08, https://sklep.pkn.pl/fileuploader/download/download/?d=0&fileId=7859"
+  },
+  {
+   "klasa": "C50/60",
+   "fck": 50,
+   "fck_cube": 60,
+   "fcm": 58,
+   "tablica_3_1": {
+    "fctm": 4.1,
+    "fctk_005": 2.9,
+    "fctk_095": 5.3,
+    "Ecm": 37000,
+    "eps_c1": 2.45,
+    "eps_cu1": 3.5,
+    "eps_c2": 2.0,
+    "eps_cu2": 3.5,
+    "n": 2.0,
+    "eps_c3": 1.75,
+    "eps_cu3": 3.5
+   },
+   "wzory": {
+    "fctm": 4.0716,
+    "fctk_005": 2.8501,
+    "fctk_095": 5.2931,
+    "Ecm": 37277.8691,
+    "eps_c1": 2.4647,
+    "eps_cu1": 3.5,
+    "eps_c2": 2.0,
+    "eps_cu2": 3.5,
+    "n": 2.0,
+    "eps_c3": 1.75,
+    "eps_cu3": 3.5,
+    "lambda_": 0.8,
+    "eta": 1.0
+   },
+   "fcd_PL": 35.714,
+   "fctd_PL": 2.0358,
+   "zrodlo": "EN 1992-1-1:2004 (PN-EN 1992-1-1:2008), tablica 3.1; (3.19)-(3.22); fcd, fctd: γC = 1,4 i αcc = αct = 1,0 wg PN-EN 1992-1-1:2008/Ap3:2018-08, https://sklep.pkn.pl/fileuploader/download/download/?d=0&fileId=7859"
+  },
+  {
+   "klasa": "C55/67",
+   "fck": 55,
+   "fck_cube": 67,
+   "fcm": 63,
+   "tablica_3_1": {
+    "fctm": 4.2,
+    "fctk_005": 3.0,
+    "fctk_095": 5.5,
+    "Ecm": 38000,
+    "eps_c1": 2.5,
+    "eps_cu1": 3.2,
+    "eps_c2": 2.2,
+    "eps_cu2": 3.1,
+    "n": 1.75,
+    "eps_c3": 1.8,
+    "eps_cu3": 3.1
+   },
+   "wzory": {
+    "fctm": 4.2143,
+    "fctk_005": 2.95,
+    "fctk_095": 5.4786,
+    "Ecm": 38214.2065,
+    "eps_c1": 2.5287,
+    "eps_cu1": 3.2052,
+    "eps_c2": 2.1995,
+    "eps_cu2": 3.1252,
+    "n": 1.7511,
+    "eps_c3": 1.8188,
+    "eps_cu3": 3.1252,
+    "lambda_": 0.7875,
+    "eta": 0.975
+   },
+   "fcd_PL": 39.286,
+   "fctd_PL": 2.1071,
+   "zrodlo": "EN 1992-1-1:2004 (PN-EN 1992-1-1:2008), tablica 3.1; (3.19)-(3.22); fcd, fctd: γC = 1,4 i αcc = αct = 1,0 wg PN-EN 1992-1-1:2008/Ap3:2018-08, https://sklep.pkn.pl/fileuploader/download/download/?d=0&fileId=7859"
+  },
+  {
+   "klasa": "C60/75",
+   "fck": 60,
+   "fck_cube": 75,
+   "fcm": 68,
+   "tablica_3_1": {
+    "fctm": 4.4,
+    "fctk_005": 3.1,
+    "fctk_095": 5.7,
+    "Ecm": 39000,
+    "eps_c1": 2.6,
+    "eps_cu1": 3.0,
+    "eps_c2": 2.3,
+    "eps_cu2": 2.9,
+    "n": 1.6,
+    "eps_c3": 1.9,
+    "eps_cu3": 2.9
+   },
+   "wzory": {
+    "fctm": 4.3547,
+    "fctk_005": 3.0483,
+    "fctk_095": 5.6612,
+    "Ecm": 39099.8737,
+    "eps_c1": 2.5893,
+    "eps_cu1": 3.0187,
+    "eps_c2": 2.288,
+    "eps_cu2": 2.8835,
+    "n": 1.5895,
+    "eps_c3": 1.8875,
+    "eps_cu3": 2.8835,
+    "lambda_": 0.775,
+    "eta": 0.95
+   },
+   "fcd_PL": 42.857,
+   "fctd_PL": 2.1774,
+   "zrodlo": "EN 1992-1-1:2004 (PN-EN 1992-1-1:2008), tablica 3.1; (3.19)-(3.22); fcd, fctd: γC = 1,4 i αcc = αct = 1,0 wg PN-EN 1992-1-1:2008/Ap3:2018-08, https://sklep.pkn.pl/fileuploader/download/download/?d=0&fileId=7859"
+  },
+  {
+   "klasa": "C70/85",
+   "fck": 70,
+   "fck_cube": 85,
+   "fcm": 78,
+   "tablica_3_1": {
+    "fctm": 4.6,
+    "fctk_005": 3.2,
+    "fctk_095": 6.0,
+    "Ecm": 41000,
+    "eps_c1": 2.7,
+    "eps_cu1": 2.8,
+    "eps_c2": 2.4,
+    "eps_cu2": 2.7,
+    "n": 1.45,
+    "eps_c3": 2.0,
+    "eps_cu3": 2.7
+   },
+   "wzory": {
+    "fctm": 4.6105,
+    "fctk_005": 3.2273,
+    "fctk_095": 5.9936,
+    "Ecm": 40742.8178,
+    "eps_c1": 2.7018,
+    "eps_cu1": 2.8432,
+    "eps_c2": 2.4159,
+    "eps_cu2": 2.656,
+    "n": 1.4374,
+    "eps_c3": 2.025,
+    "eps_cu3": 2.656,
+    "lambda_": 0.75,
+    "eta": 0.9
+   },
+   "fcd_PL": 50.0,
+   "fctd_PL": 2.3052,
+   "zrodlo": "EN 1992-1-1:2004 (PN-EN 1992-1-1:2008), tablica 3.1; (3.19)-(3.22); fcd, fctd: γC = 1,4 i αcc = αct = 1,0 wg PN-EN 1992-1-1:2008/Ap3:2018-08, https://sklep.pkn.pl/fileuploader/download/download/?d=0&fileId=7859"
+  },
+  {
+   "klasa": "C80/95",
+   "fck": 80,
+   "fck_cube": 95,
+   "fcm": 88,
+   "tablica_3_1": {
+    "fctm": 4.8,
+    "fctk_005": 3.4,
+    "fctk_095": 6.3,
+    "Ecm": 42000,
+    "eps_c1": 2.8,
+    "eps_cu1": 2.8,
+    "eps_c2": 2.5,
+    "eps_cu2": 2.6,
+    "n": 1.4,
+    "eps_c3": 2.2,
+    "eps_cu3": 2.6
+   },
+   "wzory": {
+    "fctm": 4.8387,
+    "fctk_005": 3.3871,
+    "fctk_095": 6.2902,
+    "Ecm": 42244.2382,
+    "eps_c1": 2.8,
+    "eps_cu1": 2.8027,
+    "eps_c2": 2.5156,
+    "eps_cu2": 2.6035,
+    "n": 1.4023,
+    "eps_c3": 2.1625,
+    "eps_cu3": 2.6035,
+    "lambda_": 0.725,
+    "eta": 0.85
+   },
+   "fcd_PL": 57.143,
+   "fctd_PL": 2.4193,
+   "zrodlo": "EN 1992-1-1:2004 (PN-EN 1992-1-1:2008), tablica 3.1; (3.19)-(3.22); fcd, fctd: γC = 1,4 i αcc = αct = 1,0 wg PN-EN 1992-1-1:2008/Ap3:2018-08, https://sklep.pkn.pl/fileuploader/download/download/?d=0&fileId=7859"
+  },
+  {
+   "klasa": "C90/105",
+   "fck": 90,
+   "fck_cube": 105,
+   "fcm": 98,
+   "tablica_3_1": {
+    "fctm": 5.0,
+    "fctk_005": 3.5,
+    "fctk_095": 6.6,
+    "Ecm": 44000,
+    "eps_c1": 2.8,
+    "eps_cu1": 2.8,
+    "eps_c2": 2.6,
+    "eps_cu2": 2.6,
+    "n": 1.4,
+    "eps_c3": 2.3,
+    "eps_cu3": 2.6
+   },
+   "wzory": {
+    "fctm": 5.0446,
+    "fctk_005": 3.5312,
+    "fctk_095": 6.558,
+    "Ecm": 43630.5315,
+    "eps_c1": 2.8,
+    "eps_cu1": 2.8,
+    "eps_c2": 2.6,
+    "eps_cu2": 2.6,
+    "n": 1.4,
+    "eps_c3": 2.3,
+    "eps_cu3": 2.6,
+    "lambda_": 0.7,
+    "eta": 0.8
+   },
+   "fcd_PL": 64.286,
+   "fctd_PL": 2.5223,
+   "zrodlo": "EN 1992-1-1:2004 (PN-EN 1992-1-1:2008), tablica 3.1; (3.19)-(3.22); fcd, fctd: γC = 1,4 i αcc = αct = 1,0 wg PN-EN 1992-1-1:2008/Ap3:2018-08, https://sklep.pkn.pl/fileuploader/download/download/?d=0&fileId=7859"
+  }
+ ],
+ "parametry_PL": {
+  "gamma_C_trwala": 1.4,
+  "gamma_C_wyjatkowa": 1.2,
+  "alfa_cc": 1.0,
+  "alfa_ct": 1.0,
+  "kt_3_1_2_4": 1.0,
+  "k1_7_2": 1.0,
+  "k2_7_2": 0.45,
+  "k3_7_2": 0.8,
+  "k4_7_2": 1.0,
+  "k3_7_3_4": 3.4,
+  "k4_7_3_4": 0.425,
+  "wmax": {
+   "X0": 0.4,
+   "XC1": 0.4,
+   "XC2": 0.3,
+   "XC3": 0.3,
+   "XC4": 0.3,
+   "XD1": 0.3,
+   "XD2": 0.3,
+   "XD3": 0.3,
+   "XS1": 0.3,
+   "XS2": 0.3,
+   "XS3": 0.3
+  },
+  "zrodlo": "PN-EN 1992-1-1:2008/Ap3:2018-08, https://sklep.pkn.pl/fileuploader/download/download/?d=0&fileId=7859 (NA.2.2, NA.2.3, NA.2.6, NA.2.10); wartości zalecane: EN 1992-1-1:2004 (PN-EN 1992-1-1:2008), 7.2, tablica 7.1N, 7.3.4(3)"
+ },
+ "kruszywo_mnoznik_Ecm": {
+  "kwarcytowe": 1.0,
+  "wapienne": 0.9,
+  "piaskowcowe": 0.7,
+  "bazaltowe": 1.2,
+  "zrodlo": "EN 1992-1-1:2004 (PN-EN 1992-1-1:2008), 3.1.3(2)"
+ },
+ "inne": {
+  "poisson_niezarysowany": 0.2,
+  "poisson_zarysowany": 0.0,
+  "alfa_T": 1e-05,
+  "zrodlo": "EN 1992-1-1:2004 (PN-EN 1992-1-1:2008), 3.1.3(4), (5)"
+ },
+ "cement": {
+  "S": {
+   "s": 0.38,
+   "alfa": -1,
+   "alfa_ds1": 3,
+   "alfa_ds2": 0.13,
+   "klasy": "CEM 32,5 N",
+   "zrodlo": "EN 1992-1-1:2004 (PN-EN 1992-1-1:2008), 3.1.2(6), (B.9), (B.12)"
+  },
+  "N": {
+   "s": 0.25,
+   "alfa": 0,
+   "alfa_ds1": 4,
+   "alfa_ds2": 0.12,
+   "klasy": "CEM 32,5 R, CEM 42,5 N",
+   "zrodlo": "EN 1992-1-1:2004 (PN-EN 1992-1-1:2008), 3.1.2(6), (B.9), (B.12)"
+  },
+  "R": {
+   "s": 0.2,
+   "alfa": 1,
+   "alfa_ds1": 6,
+   "alfa_ds2": 0.11,
+   "klasy": "CEM 42,5 R, CEM 52,5 N, CEM 52,5 R",
+   "zrodlo": "EN 1992-1-1:2004 (PN-EN 1992-1-1:2008), 3.1.2(6), (B.9), (B.12)"
+  }
+ },
+ "kh": {
+  "h0": [
+   100,
+   200,
+   300,
+   500
+  ],
+  "kh": [
+   1.0,
+   0.85,
+   0.75,
+   0.7
+  ],
+  "interpolacja": "liniowa, stała poza zakresem",
+  "zrodlo": "EN 1992-1-1:2004 (PN-EN 1992-1-1:2008), tablica 3.3"
+ },
+ "eps_cd0_tablica_3_2": {
+  "RH": [
+   20,
+   40,
+   60,
+   80,
+   90,
+   100
+  ],
+  "wiersze": [
+   {
+    "fck": 20,
+    "promil": [
+     0.62,
+     0.58,
+     0.49,
+     0.3,
+     0.17,
+     0
+    ]
+   },
+   {
+    "fck": 40,
+    "promil": [
+     0.48,
+     0.46,
+     0.38,
+     0.24,
+     0.13,
+     0
+    ]
+   },
+   {
+    "fck": 60,
+    "promil": [
+     0.38,
+     0.36,
+     0.3,
+     0.19,
+     0.1,
+     0
+    ]
+   },
+   {
+    "fck": 80,
+    "promil": [
+     0.3,
+     0.28,
+     0.24,
+     0.15,
+     0.08,
+     0
+    ]
+   },
+   {
+    "fck": 90,
+    "promil": [
+     0.27,
+     0.25,
+     0.21,
+     0.13,
+     0.07,
+     0
+    ]
+   }
+  ],
+  "cement": "N",
+  "zrodlo": "EN 1992-1-1:2004 (PN-EN 1992-1-1:2008), tablica 3.2"
+ },
+ "siatka_testowa": {
+  "opis": "Wartości własne z załącznika B (t = ∞, ts = 3 doby), do testów regresji silnika",
+  "zrodlo": "obliczenie własne, .tmp/02-materialy/skrypty/ec2.py, wzory (B.1)-(B.12), (3.8)-(3.13)",
+  "punkty": [
+   {
+    "klasa": "C20/25",
+    "RH": 50,
+    "h0": 100,
+    "t0": 7,
+    "cement": "S",
+    "phi_inf": 4.636,
+    "eps_cs_inf_promil": 0.4656
+   },
+   {
+    "klasa": "C20/25",
+    "RH": 50,
+    "h0": 100,
+    "t0": 7,
+    "cement": "N",
+    "phi_inf": 4.185,
+    "eps_cs_inf_promil": 0.5687
+   },
+   {
+    "klasa": "C20/25",
+    "RH": 50,
+    "h0": 100,
+    "t0": 7,
+    "cement": "R",
+    "phi_inf": 3.776,
+    "eps_cs_inf_promil": 0.7706
+   },
+   {
+    "klasa": "C20/25",
+    "RH": 50,
+    "h0": 100,
+    "t0": 28,
+    "cement": "S",
+    "phi_inf": 3.313,
+    "eps_cs_inf_promil": 0.4656
+   },
+   {
+    "klasa": "C20/25",
+    "RH": 50,
+    "h0": 100,
+    "t0": 28,
+    "cement": "N",
+    "phi_inf": 3.221,
+    "eps_cs_inf_promil": 0.5687
+   },
+   {
+    "klasa": "C20/25",
+    "RH": 50,
+    "h0": 100,
+    "t0": 28,
+    "cement": "R",
+    "phi_inf": 3.132,
+    "eps_cs_inf_promil": 0.7706
+   },
+   {
+    "klasa": "C20/25",
+    "RH": 50,
+    "h0": 300,
+    "t0": 7,
+    "cement": "S",
+    "phi_inf": 3.899,
+    "eps_cs_inf_promil": 0.3554
+   },
+   {
+    "klasa": "C20/25",
+    "RH": 50,
+    "h0": 300,
+    "t0": 7,
+    "cement": "N",
+    "phi_inf": 3.52,
+    "eps_cs_inf_promil": 0.4328
+   },
+   {
+    "klasa": "C20/25",
+    "RH": 50,
+    "h0": 300,
+    "t0": 7,
+    "cement": "R",
+    "phi_inf": 3.175,
+    "eps_cs_inf_promil": 0.5842
+   },
+   {
+    "klasa": "C20/25",
+    "RH": 50,
+    "h0": 300,
+    "t0": 28,
+    "cement": "S",
+    "phi_inf": 2.786,
+    "eps_cs_inf_promil": 0.3554
+   },
+   {
+    "klasa": "C20/25",
+    "RH": 50,
+    "h0": 300,
+    "t0": 28,
+    "cement": "N",
+    "phi_inf": 2.709,
+    "eps_cs_inf_promil": 0.4328
+   },
+   {
+    "klasa": "C20/25",
+    "RH": 50,
+    "h0": 300,
+    "t0": 28,
+    "cement": "R",
+    "phi_inf": 2.634,
+    "eps_cs_inf_promil": 0.5842
+   },
+   {
+    "klasa": "C20/25",
+    "RH": 50,
+    "h0": 500,
+    "t0": 7,
+    "cement": "S",
+    "phi_inf": 3.638,
+    "eps_cs_inf_promil": 0.3334
+   },
+   {
+    "klasa": "C20/25",
+    "RH": 50,
+    "h0": 500,
+    "t0": 7,
+    "cement": "N",
+    "phi_inf": 3.284,
+    "eps_cs_inf_promil": 0.4056
+   },
+   {
+    "klasa": "C20/25",
+    "RH": 50,
+    "h0": 500,
+    "t0": 7,
+    "cement": "R",
+    "phi_inf": 2.963,
+    "eps_cs_inf_promil": 0.5469
+   },
+   {
+    "klasa": "C20/25",
+    "RH": 50,
+    "h0": 500,
+    "t0": 28,
+    "cement": "S",
+    "phi_inf": 2.6,
+    "eps_cs_inf_promil": 0.3334
+   },
+   {
+    "klasa": "C20/25",
+    "RH": 50,
+    "h0": 500,
+    "t0": 28,
+    "cement": "N",
+    "phi_inf": 2.528,
+    "eps_cs_inf_promil": 0.4056
+   },
+   {
+    "klasa": "C20/25",
+    "RH": 50,
+    "h0": 500,
+    "t0": 28,
+    "cement": "R",
+    "phi_inf": 2.458,
+    "eps_cs_inf_promil": 0.5469
+   },
+   {
+    "klasa": "C20/25",
+    "RH": 80,
+    "h0": 100,
+    "t0": 7,
+    "cement": "S",
+    "phi_inf": 3.193,
+    "eps_cs_inf_promil": 0.2707
+   },
+   {
+    "klasa": "C20/25",
+    "RH": 80,
+    "h0": 100,
+    "t0": 7,
+    "cement": "N",
+    "phi_inf": 2.883,
+    "eps_cs_inf_promil": 0.3282
+   },
+   {
+    "klasa": "C20/25",
+    "RH": 80,
+    "h0": 100,
+    "t0": 7,
+    "cement": "R",
+    "phi_inf": 2.601,
+    "eps_cs_inf_promil": 0.4408
+   },
+   {
+    "klasa": "C20/25",
+    "RH": 80,
+    "h0": 100,
+    "t0": 28,
+    "cement": "S",
+    "phi_inf": 2.282,
+    "eps_cs_inf_promil": 0.2707
+   },
+   {
+    "klasa": "C20/25",
+    "RH": 80,
+    "h0": 100,
+    "t0": 28,
+    "cement": "N",
+    "phi_inf": 2.219,
+    "eps_cs_inf_promil": 0.3282
+   },
+   {
+    "klasa": "C20/25",
+    "RH": 80,
+    "h0": 100,
+    "t0": 28,
+    "cement": "R",
+    "phi_inf": 2.157,
+    "eps_cs_inf_promil": 0.4408
+   },
+   {
+    "klasa": "C20/25",
+    "RH": 80,
+    "h0": 300,
+    "t0": 7,
+    "cement": "S",
+    "phi_inf": 2.899,
+    "eps_cs_inf_promil": 0.2093
+   },
+   {
+    "klasa": "C20/25",
+    "RH": 80,
+    "h0": 300,
+    "t0": 7,
+    "cement": "N",
+    "phi_inf": 2.617,
+    "eps_cs_inf_promil": 0.2524
+   },
+   {
+    "klasa": "C20/25",
+    "RH": 80,
+    "h0": 300,
+    "t0": 7,
+    "cement": "R",
+    "phi_inf": 2.361,
+    "eps_cs_inf_promil": 0.3369
+   },
+   {
+    "klasa": "C20/25",
+    "RH": 80,
+    "h0": 300,
+    "t0": 28,
+    "cement": "S",
+    "phi_inf": 2.071,
+    "eps_cs_inf_promil": 0.2093
+   },
+   {
+    "klasa": "C20/25",
+    "RH": 80,
+    "h0": 300,
+    "t0": 28,
+    "cement": "N",
+    "phi_inf": 2.014,
+    "eps_cs_inf_promil": 0.2524
+   },
+   {
+    "klasa": "C20/25",
+    "RH": 80,
+    "h0": 300,
+    "t0": 28,
+    "cement": "R",
+    "phi_inf": 1.958,
+    "eps_cs_inf_promil": 0.3369
+   },
+   {
+    "klasa": "C20/25",
+    "RH": 80,
+    "h0": 500,
+    "t0": 7,
+    "cement": "S",
+    "phi_inf": 2.794,
+    "eps_cs_inf_promil": 0.197
+   },
+   {
+    "klasa": "C20/25",
+    "RH": 80,
+    "h0": 500,
+    "t0": 7,
+    "cement": "N",
+    "phi_inf": 2.523,
+    "eps_cs_inf_promil": 0.2373
+   },
+   {
+    "klasa": "C20/25",
+    "RH": 80,
+    "h0": 500,
+    "t0": 7,
+    "cement": "R",
+    "phi_inf": 2.276,
+    "eps_cs_inf_promil": 0.3161
+   },
+   {
+    "klasa": "C20/25",
+    "RH": 80,
+    "h0": 500,
+    "t0": 28,
+    "cement": "S",
+    "phi_inf": 1.997,
+    "eps_cs_inf_promil": 0.197
+   },
+   {
+    "klasa": "C20/25",
+    "RH": 80,
+    "h0": 500,
+    "t0": 28,
+    "cement": "N",
+    "phi_inf": 1.942,
+    "eps_cs_inf_promil": 0.2373
+   },
+   {
+    "klasa": "C20/25",
+    "RH": 80,
+    "h0": 500,
+    "t0": 28,
+    "cement": "R",
+    "phi_inf": 1.888,
+    "eps_cs_inf_promil": 0.3161
+   },
+   {
+    "klasa": "C30/37",
+    "RH": 50,
+    "h0": 100,
+    "t0": 7,
+    "cement": "S",
+    "phi_inf": 3.801,
+    "eps_cs_inf_promil": 0.4369
+   },
+   {
+    "klasa": "C30/37",
+    "RH": 50,
+    "h0": 100,
+    "t0": 7,
+    "cement": "N",
+    "phi_inf": 3.431,
+    "eps_cs_inf_promil": 0.5322
+   },
+   {
+    "klasa": "C30/37",
+    "RH": 50,
+    "h0": 100,
+    "t0": 7,
+    "cement": "R",
+    "phi_inf": 3.096,
+    "eps_cs_inf_promil": 0.7179
+   },
+   {
+    "klasa": "C30/37",
+    "RH": 50,
+    "h0": 100,
+    "t0": 28,
+    "cement": "S",
+    "phi_inf": 2.716,
+    "eps_cs_inf_promil": 0.4369
+   },
+   {
+    "klasa": "C30/37",
+    "RH": 50,
+    "h0": 100,
+    "t0": 28,
+    "cement": "N",
+    "phi_inf": 2.641,
+    "eps_cs_inf_promil": 0.5322
+   },
+   {
+    "klasa": "C30/37",
+    "RH": 50,
+    "h0": 100,
+    "t0": 28,
+    "cement": "R",
+    "phi_inf": 2.568,
+    "eps_cs_inf_promil": 0.7179
+   },
+   {
+    "klasa": "C30/37",
+    "RH": 50,
+    "h0": 300,
+    "t0": 7,
+    "cement": "S",
+    "phi_inf": 3.213,
+    "eps_cs_inf_promil": 0.3402
+   },
+   {
+    "klasa": "C30/37",
+    "RH": 50,
+    "h0": 300,
+    "t0": 7,
+    "cement": "N",
+    "phi_inf": 2.901,
+    "eps_cs_inf_promil": 0.4117
+   },
+   {
+    "klasa": "C30/37",
+    "RH": 50,
+    "h0": 300,
+    "t0": 7,
+    "cement": "R",
+    "phi_inf": 2.617,
+    "eps_cs_inf_promil": 0.5509
+   },
+   {
+    "klasa": "C30/37",
+    "RH": 50,
+    "h0": 300,
+    "t0": 28,
+    "cement": "S",
+    "phi_inf": 2.296,
+    "eps_cs_inf_promil": 0.3402
+   },
+   {
+    "klasa": "C30/37",
+    "RH": 50,
+    "h0": 300,
+    "t0": 28,
+    "cement": "N",
+    "phi_inf": 2.233,
+    "eps_cs_inf_promil": 0.4117
+   },
+   {
+    "klasa": "C30/37",
+    "RH": 50,
+    "h0": 300,
+    "t0": 28,
+    "cement": "R",
+    "phi_inf": 2.171,
+    "eps_cs_inf_promil": 0.5509
+   },
+   {
+    "klasa": "C30/37",
+    "RH": 50,
+    "h0": 500,
+    "t0": 7,
+    "cement": "S",
+    "phi_inf": 3.005,
+    "eps_cs_inf_promil": 0.3208
+   },
+   {
+    "klasa": "C30/37",
+    "RH": 50,
+    "h0": 500,
+    "t0": 7,
+    "cement": "N",
+    "phi_inf": 2.713,
+    "eps_cs_inf_promil": 0.3876
+   },
+   {
+    "klasa": "C30/37",
+    "RH": 50,
+    "h0": 500,
+    "t0": 7,
+    "cement": "R",
+    "phi_inf": 2.448,
+    "eps_cs_inf_promil": 0.5175
+   },
+   {
+    "klasa": "C30/37",
+    "RH": 50,
+    "h0": 500,
+    "t0": 28,
+    "cement": "S",
+    "phi_inf": 2.148,
+    "eps_cs_inf_promil": 0.3208
+   },
+   {
+    "klasa": "C30/37",
+    "RH": 50,
+    "h0": 500,
+    "t0": 28,
+    "cement": "N",
+    "phi_inf": 2.088,
+    "eps_cs_inf_promil": 0.3876
+   },
+   {
+    "klasa": "C30/37",
+    "RH": 50,
+    "h0": 500,
+    "t0": 28,
+    "cement": "R",
+    "phi_inf": 2.03,
+    "eps_cs_inf_promil": 0.5175
+   },
+   {
+    "klasa": "C30/37",
+    "RH": 80,
+    "h0": 100,
+    "t0": 7,
+    "cement": "S",
+    "phi_inf": 2.651,
+    "eps_cs_inf_promil": 0.2658
+   },
+   {
+    "klasa": "C30/37",
+    "RH": 80,
+    "h0": 100,
+    "t0": 7,
+    "cement": "N",
+    "phi_inf": 2.393,
+    "eps_cs_inf_promil": 0.319
+   },
+   {
+    "klasa": "C30/37",
+    "RH": 80,
+    "h0": 100,
+    "t0": 7,
+    "cement": "R",
+    "phi_inf": 2.159,
+    "eps_cs_inf_promil": 0.4225
+   },
+   {
+    "klasa": "C30/37",
+    "RH": 80,
+    "h0": 100,
+    "t0": 28,
+    "cement": "S",
+    "phi_inf": 1.895,
+    "eps_cs_inf_promil": 0.2658
+   },
+   {
+    "klasa": "C30/37",
+    "RH": 80,
+    "h0": 100,
+    "t0": 28,
+    "cement": "N",
+    "phi_inf": 1.842,
+    "eps_cs_inf_promil": 0.319
+   },
+   {
+    "klasa": "C30/37",
+    "RH": 80,
+    "h0": 100,
+    "t0": 28,
+    "cement": "R",
+    "phi_inf": 1.791,
+    "eps_cs_inf_promil": 0.4225
+   },
+   {
+    "klasa": "C30/37",
+    "RH": 80,
+    "h0": 300,
+    "t0": 7,
+    "cement": "S",
+    "phi_inf": 2.416,
+    "eps_cs_inf_promil": 0.2118
+   },
+   {
+    "klasa": "C30/37",
+    "RH": 80,
+    "h0": 300,
+    "t0": 7,
+    "cement": "N",
+    "phi_inf": 2.181,
+    "eps_cs_inf_promil": 0.2517
+   },
+   {
+    "klasa": "C30/37",
+    "RH": 80,
+    "h0": 300,
+    "t0": 7,
+    "cement": "R",
+    "phi_inf": 1.968,
+    "eps_cs_inf_promil": 0.3294
+   },
+   {
+    "klasa": "C30/37",
+    "RH": 80,
+    "h0": 300,
+    "t0": 28,
+    "cement": "S",
+    "phi_inf": 1.727,
+    "eps_cs_inf_promil": 0.2118
+   },
+   {
+    "klasa": "C30/37",
+    "RH": 80,
+    "h0": 300,
+    "t0": 28,
+    "cement": "N",
+    "phi_inf": 1.679,
+    "eps_cs_inf_promil": 0.2517
+   },
+   {
+    "klasa": "C30/37",
+    "RH": 80,
+    "h0": 300,
+    "t0": 28,
+    "cement": "R",
+    "phi_inf": 1.632,
+    "eps_cs_inf_promil": 0.3294
+   },
+   {
+    "klasa": "C30/37",
+    "RH": 80,
+    "h0": 500,
+    "t0": 7,
+    "cement": "S",
+    "phi_inf": 2.333,
+    "eps_cs_inf_promil": 0.201
+   },
+   {
+    "klasa": "C30/37",
+    "RH": 80,
+    "h0": 500,
+    "t0": 7,
+    "cement": "N",
+    "phi_inf": 2.106,
+    "eps_cs_inf_promil": 0.2383
+   },
+   {
+    "klasa": "C30/37",
+    "RH": 80,
+    "h0": 500,
+    "t0": 7,
+    "cement": "R",
+    "phi_inf": 1.9,
+    "eps_cs_inf_promil": 0.3107
+   },
+   {
+    "klasa": "C30/37",
+    "RH": 80,
+    "h0": 500,
+    "t0": 28,
+    "cement": "S",
+    "phi_inf": 1.667,
+    "eps_cs_inf_promil": 0.201
+   },
+   {
+    "klasa": "C30/37",
+    "RH": 80,
+    "h0": 500,
+    "t0": 28,
+    "cement": "N",
+    "phi_inf": 1.621,
+    "eps_cs_inf_promil": 0.2383
+   },
+   {
+    "klasa": "C30/37",
+    "RH": 80,
+    "h0": 500,
+    "t0": 28,
+    "cement": "R",
+    "phi_inf": 1.576,
+    "eps_cs_inf_promil": 0.3107
+   },
+   {
+    "klasa": "C50/60",
+    "RH": 50,
+    "h0": 100,
+    "t0": 7,
+    "cement": "S",
+    "phi_inf": 2.462,
+    "eps_cs_inf_promil": 0.3983
+   },
+   {
+    "klasa": "C50/60",
+    "RH": 50,
+    "h0": 100,
+    "t0": 7,
+    "cement": "N",
+    "phi_inf": 2.223,
+    "eps_cs_inf_promil": 0.4793
+   },
+   {
+    "klasa": "C50/60",
+    "RH": 50,
+    "h0": 100,
+    "t0": 7,
+    "cement": "R",
+    "phi_inf": 2.005,
+    "eps_cs_inf_promil": 0.636
+   },
+   {
+    "klasa": "C50/60",
+    "RH": 50,
+    "h0": 100,
+    "t0": 28,
+    "cement": "S",
+    "phi_inf": 1.759,
+    "eps_cs_inf_promil": 0.3983
+   },
+   {
+    "klasa": "C50/60",
+    "RH": 50,
+    "h0": 100,
+    "t0": 28,
+    "cement": "N",
+    "phi_inf": 1.711,
+    "eps_cs_inf_promil": 0.4793
+   },
+   {
+    "klasa": "C50/60",
+    "RH": 50,
+    "h0": 100,
+    "t0": 28,
+    "cement": "R",
+    "phi_inf": 1.663,
+    "eps_cs_inf_promil": 0.636
+   },
+   {
+    "klasa": "C50/60",
+    "RH": 50,
+    "h0": 300,
+    "t0": 7,
+    "cement": "S",
+    "phi_inf": 2.137,
+    "eps_cs_inf_promil": 0.3237
+   },
+   {
+    "klasa": "C50/60",
+    "RH": 50,
+    "h0": 300,
+    "t0": 7,
+    "cement": "N",
+    "phi_inf": 1.929,
+    "eps_cs_inf_promil": 0.3845
+   },
+   {
+    "klasa": "C50/60",
+    "RH": 50,
+    "h0": 300,
+    "t0": 7,
+    "cement": "R",
+    "phi_inf": 1.74,
+    "eps_cs_inf_promil": 0.502
+   },
+   {
+    "klasa": "C50/60",
+    "RH": 50,
+    "h0": 300,
+    "t0": 28,
+    "cement": "S",
+    "phi_inf": 1.527,
+    "eps_cs_inf_promil": 0.3237
+   },
+   {
+    "klasa": "C50/60",
+    "RH": 50,
+    "h0": 300,
+    "t0": 28,
+    "cement": "N",
+    "phi_inf": 1.485,
+    "eps_cs_inf_promil": 0.3845
+   },
+   {
+    "klasa": "C50/60",
+    "RH": 50,
+    "h0": 300,
+    "t0": 28,
+    "cement": "R",
+    "phi_inf": 1.444,
+    "eps_cs_inf_promil": 0.502
+   },
+   {
+    "klasa": "C50/60",
+    "RH": 50,
+    "h0": 500,
+    "t0": 7,
+    "cement": "S",
+    "phi_inf": 2.022,
+    "eps_cs_inf_promil": 0.3088
+   },
+   {
+    "klasa": "C50/60",
+    "RH": 50,
+    "h0": 500,
+    "t0": 7,
+    "cement": "N",
+    "phi_inf": 1.825,
+    "eps_cs_inf_promil": 0.3655
+   },
+   {
+    "klasa": "C50/60",
+    "RH": 50,
+    "h0": 500,
+    "t0": 7,
+    "cement": "R",
+    "phi_inf": 1.647,
+    "eps_cs_inf_promil": 0.4752
+   },
+   {
+    "klasa": "C50/60",
+    "RH": 50,
+    "h0": 500,
+    "t0": 28,
+    "cement": "S",
+    "phi_inf": 1.445,
+    "eps_cs_inf_promil": 0.3088
+   },
+   {
+    "klasa": "C50/60",
+    "RH": 50,
+    "h0": 500,
+    "t0": 28,
+    "cement": "N",
+    "phi_inf": 1.405,
+    "eps_cs_inf_promil": 0.3655
+   },
+   {
+    "klasa": "C50/60",
+    "RH": 50,
+    "h0": 500,
+    "t0": 28,
+    "cement": "R",
+    "phi_inf": 1.366,
+    "eps_cs_inf_promil": 0.4752
+   },
+   {
+    "klasa": "C50/60",
+    "RH": 80,
+    "h0": 100,
+    "t0": 7,
+    "cement": "S",
+    "phi_inf": 1.826,
+    "eps_cs_inf_promil": 0.2664
+   },
+   {
+    "klasa": "C50/60",
+    "RH": 80,
+    "h0": 100,
+    "t0": 7,
+    "cement": "N",
+    "phi_inf": 1.648,
+    "eps_cs_inf_promil": 0.3116
+   },
+   {
+    "klasa": "C50/60",
+    "RH": 80,
+    "h0": 100,
+    "t0": 7,
+    "cement": "R",
+    "phi_inf": 1.487,
+    "eps_cs_inf_promil": 0.3989
+   },
+   {
+    "klasa": "C50/60",
+    "RH": 80,
+    "h0": 100,
+    "t0": 28,
+    "cement": "S",
+    "phi_inf": 1.305,
+    "eps_cs_inf_promil": 0.2664
+   },
+   {
+    "klasa": "C50/60",
+    "RH": 80,
+    "h0": 100,
+    "t0": 28,
+    "cement": "N",
+    "phi_inf": 1.269,
+    "eps_cs_inf_promil": 0.3116
+   },
+   {
+    "klasa": "C50/60",
+    "RH": 80,
+    "h0": 100,
+    "t0": 28,
+    "cement": "R",
+    "phi_inf": 1.233,
+    "eps_cs_inf_promil": 0.3989
+   },
+   {
+    "klasa": "C50/60",
+    "RH": 80,
+    "h0": 300,
+    "t0": 7,
+    "cement": "S",
+    "phi_inf": 1.696,
+    "eps_cs_inf_promil": 0.2248
+   },
+   {
+    "klasa": "C50/60",
+    "RH": 80,
+    "h0": 300,
+    "t0": 7,
+    "cement": "N",
+    "phi_inf": 1.531,
+    "eps_cs_inf_promil": 0.2587
+   },
+   {
+    "klasa": "C50/60",
+    "RH": 80,
+    "h0": 300,
+    "t0": 7,
+    "cement": "R",
+    "phi_inf": 1.381,
+    "eps_cs_inf_promil": 0.3242
+   },
+   {
+    "klasa": "C50/60",
+    "RH": 80,
+    "h0": 300,
+    "t0": 28,
+    "cement": "S",
+    "phi_inf": 1.212,
+    "eps_cs_inf_promil": 0.2248
+   },
+   {
+    "klasa": "C50/60",
+    "RH": 80,
+    "h0": 300,
+    "t0": 28,
+    "cement": "N",
+    "phi_inf": 1.178,
+    "eps_cs_inf_promil": 0.2587
+   },
+   {
+    "klasa": "C50/60",
+    "RH": 80,
+    "h0": 300,
+    "t0": 28,
+    "cement": "R",
+    "phi_inf": 1.146,
+    "eps_cs_inf_promil": 0.3242
+   },
+   {
+    "klasa": "C50/60",
+    "RH": 80,
+    "h0": 500,
+    "t0": 7,
+    "cement": "S",
+    "phi_inf": 1.65,
+    "eps_cs_inf_promil": 0.2165
+   },
+   {
+    "klasa": "C50/60",
+    "RH": 80,
+    "h0": 500,
+    "t0": 7,
+    "cement": "N",
+    "phi_inf": 1.489,
+    "eps_cs_inf_promil": 0.2481
+   },
+   {
+    "klasa": "C50/60",
+    "RH": 80,
+    "h0": 500,
+    "t0": 7,
+    "cement": "R",
+    "phi_inf": 1.344,
+    "eps_cs_inf_promil": 0.3093
+   },
+   {
+    "klasa": "C50/60",
+    "RH": 80,
+    "h0": 500,
+    "t0": 28,
+    "cement": "S",
+    "phi_inf": 1.179,
+    "eps_cs_inf_promil": 0.2165
+   },
+   {
+    "klasa": "C50/60",
+    "RH": 80,
+    "h0": 500,
+    "t0": 28,
+    "cement": "N",
+    "phi_inf": 1.146,
+    "eps_cs_inf_promil": 0.2481
+   },
+   {
+    "klasa": "C50/60",
+    "RH": 80,
+    "h0": 500,
+    "t0": 28,
+    "cement": "R",
+    "phi_inf": 1.115,
+    "eps_cs_inf_promil": 0.3093
+   }
+  ]
+ }
+}

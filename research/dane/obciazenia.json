@@ -1,0 +1,1241 @@
+{
+ "opis": "Obciążenia i współczynniki do belek żelbetowych według pierwszej generacji Eurokodów z polskimi załącznikami.",
+ "jednostki": {
+  "qk": "kN/m2",
+  "Qk": "kN",
+  "ciezar_objetosciowy": "kN/m3",
+  "grubosc": "mm"
+ },
+ "stan_norm": {
+  "data_sprawdzenia": "2026-12-30",
+  "pierwsza_generacja": [
+   {
+    "norma": "PN-EN 1990:2004",
+    "wycofana": "2025-10-23",
+    "zastapiona_przez": "PN-EN 1990:2025-10 (wersja polska z 2026-06-22)",
+    "zrodlo": "https://sklep.pkn.pl/pn-en-1990-2004p.html [sprawdzone]"
+   },
+   {
+    "norma": "PN-EN 1991-1-1:2004",
+    "wycofana": "2026-09-10",
+    "zastapiona_przez": "PN-EN 1991-1-1:2026-09 (wersja angielska)",
+    "zrodlo": "https://sklep.pkn.pl/pn-en-1991-1-1-2004p.html [sprawdzone]"
+   },
+   {
+    "norma": "PN-EN 1992-1-1:2008",
+    "wycofana": "2024-05-17",
+    "zastapiona_przez": "PN-EN 1992-1-1:2024-05 (wersja angielska)",
+    "aktualna_w_ocenie_zgodnosci_do": "2028-03-31",
+    "zrodlo": "Komunikat PKN 9/2026 [sprawdzone]"
+   }
+  ],
+  "warunki_techniczne": {
+   "akt": "Dz.U. 2026 poz. 1579, zał. 1 poz. 62 i przypisy",
+   "tresc": "Dla norm niedatowanych stosuje się najnowszą wersję opublikowaną po polsku; Eurokody stosuje się, gdy tworzą kompletny zestaw.",
+   "zrodlo": "https://dziennikustaw.gov.pl/D2026000157901.pdf [sprawdzone]"
+  }
+ },
+ "kategorie_uzytkowe": [
+  {
+   "kategoria": "A-stropy",
+   "nazwa": "Powierzchnie mieszkalne, stropy",
+   "qk_zakres_kN_m2": [
+    1.5,
+    2.0
+   ],
+   "qk_zalecane_EN_kN_m2": 2.0,
+   "qk_zalacznik_PL_kN_m2": 1.5,
+   "Qk_zakres_kN": [
+    2.0,
+    3.0
+   ],
+   "Qk_zalecane_EN_kN": 2.0,
+   "Qk_zalacznik_PL_kN": 2.0,
+   "psi": "A",
+   "zrodlo": "EN 1991-1-1:2002 tabl. 6.1, 6.2 [sprawdzone]; kolumna zalacznik_PL: J. Pawlikowski, Oddziaływania stałe i zmienne na konstrukcje budynków, ITB 2010, tabl. 13 i 17 (https://bibliotekanauki.pl/books/2192913.pdf) [sprawdzone] jako źródło wtórne"
+  },
+  {
+   "kategoria": "A-schody",
+   "nazwa": "Powierzchnie mieszkalne, schody",
+   "qk_zakres_kN_m2": [
+    2.0,
+    4.0
+   ],
+   "qk_zalecane_EN_kN_m2": 2.0,
+   "qk_zalacznik_PL_kN_m2": 2.0,
+   "Qk_zakres_kN": [
+    2.0,
+    4.0
+   ],
+   "Qk_zalecane_EN_kN": 2.0,
+   "Qk_zalacznik_PL_kN": 2.0,
+   "psi": "A",
+   "zrodlo": "EN 1991-1-1:2002 tabl. 6.2 [sprawdzone]; kolumna zalacznik_PL: J. Pawlikowski, Oddziaływania stałe i zmienne na konstrukcje budynków, ITB 2010, tabl. 13 i 17 (https://bibliotekanauki.pl/books/2192913.pdf) [sprawdzone] jako źródło wtórne"
+  },
+  {
+   "kategoria": "A-balkony",
+   "nazwa": "Powierzchnie mieszkalne, balkony",
+   "qk_zakres_kN_m2": [
+    2.5,
+    4.0
+   ],
+   "qk_zalecane_EN_kN_m2": 2.5,
+   "qk_zalacznik_PL_kN_m2": 2.5,
+   "Qk_zakres_kN": [
+    2.0,
+    3.0
+   ],
+   "Qk_zalecane_EN_kN": 2.0,
+   "Qk_zalacznik_PL_kN": 2.0,
+   "psi": "A",
+   "zrodlo": "EN 1991-1-1:2002 tabl. 6.2 [sprawdzone]; kolumna zalacznik_PL: J. Pawlikowski, Oddziaływania stałe i zmienne na konstrukcje budynków, ITB 2010, tabl. 13 i 17 (https://bibliotekanauki.pl/books/2192913.pdf) [sprawdzone] jako źródło wtórne"
+  },
+  {
+   "kategoria": "B",
+   "nazwa": "Powierzchnie biurowe",
+   "qk_zakres_kN_m2": [
+    2.0,
+    3.0
+   ],
+   "qk_zalecane_EN_kN_m2": 3.0,
+   "qk_zalacznik_PL_kN_m2": 2.0,
+   "Qk_zakres_kN": [
+    1.5,
+    4.5
+   ],
+   "Qk_zalecane_EN_kN": 4.5,
+   "Qk_zalacznik_PL_kN": 1.5,
+   "psi": "B",
+   "zrodlo": "EN 1991-1-1:2002 tabl. 6.2 [sprawdzone]; kolumna zalacznik_PL: J. Pawlikowski, Oddziaływania stałe i zmienne na konstrukcje budynków, ITB 2010, tabl. 13 i 17 (https://bibliotekanauki.pl/books/2192913.pdf) [sprawdzone] jako źródło wtórne"
+  },
+  {
+   "kategoria": "C1",
+   "nazwa": "Powierzchnie ze stołami (szkoły, kawiarnie, restauracje, czytelnie)",
+   "qk_zakres_kN_m2": [
+    2.0,
+    3.0
+   ],
+   "qk_zalecane_EN_kN_m2": 3.0,
+   "qk_zalacznik_PL_kN_m2": 2.0,
+   "Qk_zakres_kN": [
+    3.0,
+    4.0
+   ],
+   "Qk_zalecane_EN_kN": 4.0,
+   "Qk_zalacznik_PL_kN": 3.0,
+   "psi": "C",
+   "zrodlo": "EN 1991-1-1:2002 tabl. 6.2 [sprawdzone]; kolumna zalacznik_PL: J. Pawlikowski, Oddziaływania stałe i zmienne na konstrukcje budynków, ITB 2010, tabl. 13 i 17 (https://bibliotekanauki.pl/books/2192913.pdf) [sprawdzone] jako źródło wtórne"
+  },
+  {
+   "kategoria": "C2",
+   "nazwa": "Powierzchnie z zamocowanymi siedzeniami (kościoły, kina, sale wykładowe)",
+   "qk_zakres_kN_m2": [
+    3.0,
+    4.0
+   ],
+   "qk_zalecane_EN_kN_m2": 4.0,
+   "qk_zalacznik_PL_kN_m2": 3.0,
+   "Qk_zakres_kN": [
+    2.5,
+    7.0
+   ],
+   "Qk_zalecane_EN_kN": 4.0,
+   "Qk_zalacznik_PL_kN": 2.5,
+   "psi": "C",
+   "zrodlo": "EN 1991-1-1:2002 tabl. 6.2 [sprawdzone]; kolumna zalacznik_PL: J. Pawlikowski, Oddziaływania stałe i zmienne na konstrukcje budynków, ITB 2010, tabl. 13 i 17 (https://bibliotekanauki.pl/books/2192913.pdf) [sprawdzone] jako źródło wtórne"
+  },
+  {
+   "kategoria": "C3",
+   "nazwa": "Powierzchnie bez przeszkód w ruchu (muzea, hotele, szpitale, budynki publiczne)",
+   "qk_zakres_kN_m2": [
+    3.0,
+    5.0
+   ],
+   "qk_zalecane_EN_kN_m2": 5.0,
+   "qk_zalacznik_PL_kN_m2": 3.0,
+   "Qk_zakres_kN": [
+    4.0,
+    7.0
+   ],
+   "Qk_zalecane_EN_kN": 4.0,
+   "Qk_zalacznik_PL_kN": 4.0,
+   "psi": "C",
+   "zrodlo": "EN 1991-1-1:2002 tabl. 6.2 [sprawdzone]; kolumna zalacznik_PL: J. Pawlikowski, Oddziaływania stałe i zmienne na konstrukcje budynków, ITB 2010, tabl. 13 i 17 (https://bibliotekanauki.pl/books/2192913.pdf) [sprawdzone] jako źródło wtórne"
+  },
+  {
+   "kategoria": "C4",
+   "nazwa": "Powierzchnie aktywności fizycznej (sale tańca, gimnastyczne, sceny)",
+   "qk_zakres_kN_m2": [
+    4.5,
+    5.0
+   ],
+   "qk_zalecane_EN_kN_m2": 5.0,
+   "qk_zalacznik_PL_kN_m2": 4.5,
+   "Qk_zakres_kN": [
+    3.5,
+    7.0
+   ],
+   "Qk_zalecane_EN_kN": 7.0,
+   "Qk_zalacznik_PL_kN": 3.5,
+   "psi": "C",
+   "zrodlo": "EN 1991-1-1:2002 tabl. 6.2 [sprawdzone]; kolumna zalacznik_PL: J. Pawlikowski, Oddziaływania stałe i zmienne na konstrukcje budynków, ITB 2010, tabl. 13 i 17 (https://bibliotekanauki.pl/books/2192913.pdf) [sprawdzone] jako źródło wtórne"
+  },
+  {
+   "kategoria": "C5",
+   "nazwa": "Powierzchnie dostępne dla tłumu (sale koncertowe, trybuny, tarasy, perony)",
+   "qk_zakres_kN_m2": [
+    5.0,
+    7.5
+   ],
+   "qk_zalecane_EN_kN_m2": 5.0,
+   "qk_zalacznik_PL_kN_m2": 5.0,
+   "Qk_zakres_kN": [
+    3.5,
+    4.5
+   ],
+   "Qk_zalecane_EN_kN": 4.5,
+   "Qk_zalacznik_PL_kN": 3.5,
+   "psi": "C",
+   "zrodlo": "EN 1991-1-1:2002 tabl. 6.2 [sprawdzone]; kolumna zalacznik_PL: J. Pawlikowski, Oddziaływania stałe i zmienne na konstrukcje budynków, ITB 2010, tabl. 13 i 17 (https://bibliotekanauki.pl/books/2192913.pdf) [sprawdzone] jako źródło wtórne"
+  },
+  {
+   "kategoria": "D1",
+   "nazwa": "Sklepy sprzedaży detalicznej",
+   "qk_zakres_kN_m2": [
+    4.0,
+    5.0
+   ],
+   "qk_zalecane_EN_kN_m2": 4.0,
+   "qk_zalacznik_PL_kN_m2": 4.0,
+   "Qk_zakres_kN": [
+    3.5,
+    7.0
+   ],
+   "Qk_zalecane_EN_kN": 4.0,
+   "Qk_zalacznik_PL_kN": 3.5,
+   "psi": "D",
+   "zrodlo": "EN 1991-1-1:2002 tabl. 6.2 [sprawdzone]; kolumna zalacznik_PL: J. Pawlikowski, Oddziaływania stałe i zmienne na konstrukcje budynków, ITB 2010, tabl. 13 i 17 (https://bibliotekanauki.pl/books/2192913.pdf) [sprawdzone] jako źródło wtórne"
+  },
+  {
+   "kategoria": "D2",
+   "nazwa": "Domy towarowe",
+   "qk_zakres_kN_m2": [
+    4.0,
+    5.0
+   ],
+   "qk_zalecane_EN_kN_m2": 5.0,
+   "qk_zalacznik_PL_kN_m2": 4.0,
+   "Qk_zakres_kN": [
+    3.5,
+    7.0
+   ],
+   "Qk_zalecane_EN_kN": 7.0,
+   "Qk_zalacznik_PL_kN": 3.5,
+   "psi": "D",
+   "zrodlo": "EN 1991-1-1:2002 tabl. 6.2 [sprawdzone]; kolumna zalacznik_PL: J. Pawlikowski, Oddziaływania stałe i zmienne na konstrukcje budynków, ITB 2010, tabl. 13 i 17 (https://bibliotekanauki.pl/books/2192913.pdf) [sprawdzone] jako źródło wtórne"
+  },
+  {
+   "kategoria": "E1",
+   "nazwa": "Składowanie towarów, książek, dokumentów",
+   "qk_zakres_kN_m2": [
+    7.5,
+    7.5
+   ],
+   "qk_zalecane_EN_kN_m2": 7.5,
+   "qk_zalacznik_PL_kN_m2": 7.5,
+   "Qk_zakres_kN": [
+    7.0,
+    7.0
+   ],
+   "Qk_zalecane_EN_kN": 7.0,
+   "Qk_zalacznik_PL_kN": 7.0,
+   "psi": "E",
+   "zrodlo": "EN 1991-1-1:2002 tabl. 6.3, 6.4 [sprawdzone]; kolumna zalacznik_PL: J. Pawlikowski, Oddziaływania stałe i zmienne na konstrukcje budynków, ITB 2010, tabl. 13 i 17 (https://bibliotekanauki.pl/books/2192913.pdf) [sprawdzone] jako źródło wtórne",
+   "uwaga": "Wartość minimalna. Składowanie liczyć z ciężaru objętościowego i wysokości (6.3.2.2(3))."
+  },
+  {
+   "kategoria": "E2",
+   "nazwa": "Użytkowanie przemysłowe",
+   "qk_zakres_kN_m2": null,
+   "qk_zalecane_EN_kN_m2": null,
+   "qk_zalacznik_PL_kN_m2": null,
+   "Qk_zakres_kN": null,
+   "Qk_zalecane_EN_kN": null,
+   "Qk_zalacznik_PL_kN": null,
+   "psi": "E",
+   "zrodlo": "EN 1991-1-1:2002 tabl. 6.3 [sprawdzone]; kolumna zalacznik_PL: J. Pawlikowski, Oddziaływania stałe i zmienne na konstrukcje budynków, ITB 2010, tabl. 13 i 17 (https://bibliotekanauki.pl/books/2192913.pdf) [sprawdzone] jako źródło wtórne",
+   "uwaga": "Norma nie podaje wartości. Użytkownik wpisuje obciążenie z technologii."
+  },
+  {
+   "kategoria": "F",
+   "nazwa": "Ruch i parkowanie pojazdów lekkich, ciężar <= 30 kN",
+   "qk_zakres_kN_m2": [
+    1.5,
+    2.5
+   ],
+   "qk_zalecane_EN_kN_m2": 2.5,
+   "qk_zalacznik_PL_kN_m2": 1.5,
+   "Qk_zakres_kN": [
+    10.0,
+    20.0
+   ],
+   "Qk_zalecane_EN_kN": 20.0,
+   "Qk_zalacznik_PL_kN": 10.0,
+   "psi": "F",
+   "zrodlo": "EN 1991-1-1:2002 tabl. 6.7, 6.8 [sprawdzone]; kolumna zalacznik_PL: J. Pawlikowski, Oddziaływania stałe i zmienne na konstrukcje budynków, ITB 2010, tabl. 13 i 17 (https://bibliotekanauki.pl/books/2192913.pdf) [sprawdzone] jako źródło wtórne",
+   "uwaga": "Qk to obciążenie osi: dwie siły Qk/2 w rozstawie 1,80 m na kwadratach 100 mm (rys. 6.2)."
+  },
+  {
+   "kategoria": "G",
+   "nazwa": "Ruch i parkowanie pojazdów średnich, 30 kN < ciężar <= 160 kN",
+   "qk_zakres_kN_m2": [
+    5.0,
+    5.0
+   ],
+   "qk_zalecane_EN_kN_m2": 5.0,
+   "qk_zalacznik_PL_kN_m2": 5.0,
+   "Qk_zakres_kN": [
+    40.0,
+    90.0
+   ],
+   "Qk_zalecane_EN_kN": 90.0,
+   "Qk_zalacznik_PL_kN": 40.0,
+   "psi": "G",
+   "zrodlo": "EN 1991-1-1:2002 tabl. 6.7, 6.8 [sprawdzone]; kolumna zalacznik_PL: J. Pawlikowski, Oddziaływania stałe i zmienne na konstrukcje budynków, ITB 2010, tabl. 13 i 17 (https://bibliotekanauki.pl/books/2192913.pdf) [sprawdzone] jako źródło wtórne",
+   "uwaga": "Qk to obciążenie osi: dwie siły Qk/2 w rozstawie 1,80 m na kwadratach 200 mm."
+  },
+  {
+   "kategoria": "H",
+   "nazwa": "Dachy bez dostępu, tylko utrzymanie i naprawy",
+   "qk_zakres_kN_m2": [
+    0.0,
+    1.0
+   ],
+   "qk_zalecane_EN_kN_m2": 0.4,
+   "qk_zalacznik_PL_kN_m2": null,
+   "Qk_zakres_kN": [
+    0.9,
+    1.5
+   ],
+   "Qk_zalecane_EN_kN": 1.0,
+   "Qk_zalacznik_PL_kN": null,
+   "psi": "H",
+   "zrodlo": "EN 1991-1-1:2002 tabl. 6.9, 6.10 [sprawdzone]; kolumna zalacznik_PL: J. Pawlikowski, Oddziaływania stałe i zmienne na konstrukcje budynków, ITB 2010, tabl. 13 i 17 (https://bibliotekanauki.pl/books/2192913.pdf) [sprawdzone] jako źródło wtórne",
+   "uwaga": "qk na powierzchni 10 m2 (zalecenie). Nie łączyć ze śniegiem i wiatrem (3.3.2(1) po AC:2009). Wartości z polskiego załącznika nie znaleziono; ITB podaje tylko zalecane."
+  }
+ ],
+ "uwaga_do_zalacznika_PL": "ITB 2010 podaje, że polski załącznik do PN-EN 1991-1-1 przyjął DOLNE wartości przedziałów. Poprawki PKN Ap1:2010 i Ap2:2011 tych wartości nie zmieniają [sprawdzone]. Samego tekstu załącznika nie otwarto (płatny). Praktyka projektowa często używa wartości zalecanych EN. Domyślnie w aplikacji przyjąć zalecane EN, bo są po bezpiecznej stronie.",
+ "sciany_dzialowe_przestawne": [
+  {
+   "ciezar_sciany_od_kN_m": 0,
+   "ciezar_sciany_do_kN_m": 1.0,
+   "qk_kN_m2": 0.5,
+   "zrodlo": "EN 1991-1-1:2002 p. 6.3.1.2(8) po AC:2009 [sprawdzone]"
+  },
+  {
+   "ciezar_sciany_od_kN_m": 1.0,
+   "ciezar_sciany_do_kN_m": 2.0,
+   "qk_kN_m2": 0.8,
+   "zrodlo": "EN 1991-1-1:2002 p. 6.3.1.2(8) po AC:2009 [sprawdzone]"
+  },
+  {
+   "ciezar_sciany_od_kN_m": 2.0,
+   "ciezar_sciany_do_kN_m": 3.0,
+   "qk_kN_m2": 1.2,
+   "zrodlo": "EN 1991-1-1:2002 p. 6.3.1.2(8) po AC:2009 [sprawdzone]"
+  }
+ ],
+ "sciany_ciezsze": "Ściany cięższe niż 3,0 kN/m wprowadzać jako obciążenie liniowe w ich rzeczywistym położeniu (6.3.1.2(9)).",
+ "redukcja_powierzchni": {
+  "wzor": "alfa_A = 5/7*psi0 + A0/A <= 1,0",
+  "A0_m2": 10.0,
+  "minimum_dla_C_i_D": 0.6,
+  "kategorie": [
+   "A",
+   "B",
+   "C",
+   "D"
+  ],
+  "zrodlo": "EN 1991-1-1:2002 p. 6.3.1.2(10) wzór 6.1 [sprawdzone]; wzór przyjęty w załączniku PL wg ITB 2010 p. 5.3"
+ },
+ "obciazenia_poziome_barier_kN_m": [
+  {
+   "kategorie": [
+    "A",
+    "B",
+    "C1"
+   ],
+   "zakres": [
+    0.2,
+    1.0
+   ],
+   "zalecane": 0.5,
+   "zrodlo": "EN 1991-1-1:2002 tabl. 6.12 [sprawdzone]"
+  },
+  {
+   "kategorie": [
+    "C2",
+    "C3",
+    "C4",
+    "D"
+   ],
+   "zakres": [
+    0.8,
+    1.0
+   ],
+   "zalecane": 1.0,
+   "zrodlo": "EN 1991-1-1:2002 tabl. 6.12 [sprawdzone]"
+  },
+  {
+   "kategorie": [
+    "C5"
+   ],
+   "zakres": [
+    3.0,
+    5.0
+   ],
+   "zalecane": 3.0,
+   "zrodlo": "EN 1991-1-1:2002 tabl. 6.12 [sprawdzone]"
+  },
+  {
+   "kategorie": [
+    "E"
+   ],
+   "zakres": [
+    0.8,
+    2.0
+   ],
+   "zalecane": 2.0,
+   "zrodlo": "EN 1991-1-1:2002 tabl. 6.12 [sprawdzone]"
+  }
+ ],
+ "wozki_widlowe": [
+  {
+   "klasa": "FL1",
+   "ciezar_netto_kN": 21,
+   "udzwig_kN": 10,
+   "rozstaw_kol_mm": 850,
+   "os_Qk_kN": 26,
+   "zrodlo": "EN 1991-1-1:2002 tabl. 6.5 i 6.6 [sprawdzone]"
+  },
+  {
+   "klasa": "FL2",
+   "ciezar_netto_kN": 31,
+   "udzwig_kN": 15,
+   "rozstaw_kol_mm": 950,
+   "os_Qk_kN": 40,
+   "zrodlo": "EN 1991-1-1:2002 tabl. 6.5 i 6.6 [sprawdzone]"
+  },
+  {
+   "klasa": "FL3",
+   "ciezar_netto_kN": 44,
+   "udzwig_kN": 25,
+   "rozstaw_kol_mm": 1000,
+   "os_Qk_kN": 63,
+   "zrodlo": "EN 1991-1-1:2002 tabl. 6.5 i 6.6 [sprawdzone]"
+  },
+  {
+   "klasa": "FL4",
+   "ciezar_netto_kN": 60,
+   "udzwig_kN": 40,
+   "rozstaw_kol_mm": 1200,
+   "os_Qk_kN": 90,
+   "zrodlo": "EN 1991-1-1:2002 tabl. 6.5 i 6.6 [sprawdzone]"
+  },
+  {
+   "klasa": "FL5",
+   "ciezar_netto_kN": 90,
+   "udzwig_kN": 60,
+   "rozstaw_kol_mm": 1500,
+   "os_Qk_kN": 140,
+   "zrodlo": "EN 1991-1-1:2002 tabl. 6.5 i 6.6 [sprawdzone]"
+  },
+  {
+   "klasa": "FL6",
+   "ciezar_netto_kN": 110,
+   "udzwig_kN": 80,
+   "rozstaw_kol_mm": 1800,
+   "os_Qk_kN": 170,
+   "zrodlo": "EN 1991-1-1:2002 tabl. 6.5 i 6.6 [sprawdzone]"
+  }
+ ],
+ "wozki_wspolczynnik_dynamiczny": {
+  "opony_pneumatyczne": 1.4,
+  "opony_pelne": 2.0,
+  "zrodlo": "EN 1991-1-1:2002 p. 6.3.2.3(4) [sprawdzone]"
+ },
+ "psi": [
+  {
+   "oddzialywanie": "A",
+   "nazwa": "Powierzchnie mieszkalne",
+   "psi0": 0.7,
+   "psi1": 0.5,
+   "psi2": 0.3,
+   "zrodlo": "EN 1990:2002+A1:2005 tabl. A1.1 [sprawdzone]; te same wartości ITB 2010 tabl. 12"
+  },
+  {
+   "oddzialywanie": "B",
+   "nazwa": "Powierzchnie biurowe",
+   "psi0": 0.7,
+   "psi1": 0.5,
+   "psi2": 0.3,
+   "zrodlo": "EN 1990:2002+A1:2005 tabl. A1.1 [sprawdzone]; te same wartości ITB 2010 tabl. 12"
+  },
+  {
+   "oddzialywanie": "C",
+   "nazwa": "Powierzchnie zgromadzeń",
+   "psi0": 0.7,
+   "psi1": 0.7,
+   "psi2": 0.6,
+   "zrodlo": "EN 1990:2002+A1:2005 tabl. A1.1 [sprawdzone]; te same wartości ITB 2010 tabl. 12"
+  },
+  {
+   "oddzialywanie": "D",
+   "nazwa": "Powierzchnie handlowe",
+   "psi0": 0.7,
+   "psi1": 0.7,
+   "psi2": 0.6,
+   "zrodlo": "EN 1990:2002+A1:2005 tabl. A1.1 [sprawdzone]; te same wartości ITB 2010 tabl. 12"
+  },
+  {
+   "oddzialywanie": "E",
+   "nazwa": "Powierzchnie magazynowe",
+   "psi0": 1.0,
+   "psi1": 0.9,
+   "psi2": 0.8,
+   "zrodlo": "EN 1990:2002+A1:2005 tabl. A1.1 [sprawdzone]; te same wartości ITB 2010 tabl. 12"
+  },
+  {
+   "oddzialywanie": "F",
+   "nazwa": "Pojazdy <= 30 kN",
+   "psi0": 0.7,
+   "psi1": 0.7,
+   "psi2": 0.6,
+   "zrodlo": "EN 1990:2002+A1:2005 tabl. A1.1 [sprawdzone]; te same wartości ITB 2010 tabl. 12"
+  },
+  {
+   "oddzialywanie": "G",
+   "nazwa": "Pojazdy 30-160 kN",
+   "psi0": 0.7,
+   "psi1": 0.5,
+   "psi2": 0.3,
+   "zrodlo": "EN 1990:2002+A1:2005 tabl. A1.1 [sprawdzone]; te same wartości ITB 2010 tabl. 12"
+  },
+  {
+   "oddzialywanie": "H",
+   "nazwa": "Dachy",
+   "psi0": 0,
+   "psi1": 0,
+   "psi2": 0,
+   "zrodlo": "EN 1990:2002+A1:2005 tabl. A1.1 [sprawdzone]; te same wartości ITB 2010 tabl. 12"
+  },
+  {
+   "oddzialywanie": "snieg_do_1000",
+   "nazwa": "Śnieg, H <= 1000 m n.p.m.",
+   "psi0": 0.5,
+   "psi1": 0.2,
+   "psi2": 0,
+   "zrodlo": "EN 1990:2002+A1:2005 tabl. A1.1 [sprawdzone]; te same wartości ITB 2010 tabl. 12"
+  },
+  {
+   "oddzialywanie": "snieg_pow_1000",
+   "nazwa": "Śnieg, H > 1000 m n.p.m.",
+   "psi0": 0.7,
+   "psi1": 0.5,
+   "psi2": 0.2,
+   "zrodlo": "EN 1990:2002+A1:2005 tabl. A1.1 [sprawdzone]; te same wartości ITB 2010 tabl. 12"
+  },
+  {
+   "oddzialywanie": "wiatr",
+   "nazwa": "Wiatr",
+   "psi0": 0.6,
+   "psi1": 0.2,
+   "psi2": 0,
+   "zrodlo": "EN 1990:2002+A1:2005 tabl. A1.1 [sprawdzone]; te same wartości ITB 2010 tabl. 12"
+  },
+  {
+   "oddzialywanie": "temperatura",
+   "nazwa": "Temperatura (nie pożar)",
+   "psi0": 0.6,
+   "psi1": 0.5,
+   "psi2": 0,
+   "zrodlo": "EN 1990:2002+A1:2005 tabl. A1.1 [sprawdzone]; te same wartości ITB 2010 tabl. 12"
+  },
+  {
+   "oddzialywanie": "suwnica",
+   "nazwa": "Suwnica (grupa obciążeń)",
+   "psi0": 1.0,
+   "psi1": 0.9,
+   "psi2": null,
+   "psi2_wzor": "stały udział suwnicy / całkowite oddziaływanie suwnicy",
+   "zrodlo": "EN 1991-3:2006 tabl. A.2 [sprawdzone]"
+  }
+ ],
+ "gamma": [
+  {
+   "zestaw": "STR/GEO (B)",
+   "gamma_G_sup": 1.35,
+   "gamma_G_inf": 1.0,
+   "gamma_Q": 1.5,
+   "gamma_Q_korzystne": 0.0,
+   "ksi": 0.85,
+   "zrodlo": "EN 1990:2002+A1:2005 tabl. A1.2(B) uwaga 2 [sprawdzone]"
+  },
+  {
+   "zestaw": "EQU (A)",
+   "gamma_G_sup": 1.1,
+   "gamma_G_inf": 0.9,
+   "gamma_Q": 1.5,
+   "gamma_Q_korzystne": 0.0,
+   "ksi": null,
+   "zrodlo": "EN 1990:2002+A1:2005 tabl. A1.2(A) [sprawdzone]",
+   "uwaga": "Potrzebny do odrywania podpory w belce przewieszonej."
+  },
+  {
+   "zestaw": "suwnica STR",
+   "gamma_G_sup": 1.35,
+   "gamma_G_inf": 1.0,
+   "gamma_Q": 1.35,
+   "gamma_Q_korzystne": 1.0,
+   "ksi": 0.85,
+   "zrodlo": "EN 1991-3:2006 tabl. A.1 [sprawdzone]",
+   "uwaga": "gamma_Q=1,35 dotyczy suwnicy. gamma_Q korzystne 1,0, gdy suwnica stoi; 0, gdy jej nie ma. Wartości nie potwierdzono w polskim załączniku."
+  },
+  {
+   "zestaw": "wyjątkowa",
+   "gamma_G_sup": 1.0,
+   "gamma_G_inf": 1.0,
+   "gamma_Q": 1.0,
+   "gamma_Q_korzystne": 0.0,
+   "ksi": null,
+   "zrodlo": "EN 1990:2002+A1:2005 wzór 6.11b i tabl. A1.3 [sprawdzone]",
+   "uwaga": "Zmienne wchodzą z psi1 lub psi2."
+  }
+ ],
+ "kombinacje_polska": {
+  "wybor": "6.10a i 6.10b, miarodajne mniej korzystne z dwóch",
+  "zrodlo": "PN-EN 1990 załącznik krajowy, za: Politechnika Lubelska, wykład 'Projektowanie konstrukcji budowlanych według PN-EN 1990' p. 2.7.1; Politechnika Wrocławska, wykład 11, slajd 16; Budownictwo i Architektura (https://ph.pollub.pl/index.php/bia/article/download/2256/1913) [sprawdzone, źródła wtórne]",
+  "wzory": {
+   "w_6_10": "gG*G + gQ*Q1 + suma(gQ*psi0_i*Q_i)",
+   "w_6_10a": "gG*G + gQ*psi0_1*Q1 + suma(gQ*psi0_i*Q_i)",
+   "w_6_10b": "ksi*gG*G + gQ*Q1 + suma(gQ*psi0_i*Q_i)",
+   "w_6_11b": "G + Ad + (psi1_1 albo psi2_1)*Q1 + suma(psi2_i*Q_i)",
+   "charakterystyczna_6_14b": "G + Q1 + suma(psi0_i*Q_i)",
+   "czesta_6_15b": "G + psi1_1*Q1 + suma(psi2_i*Q_i)",
+   "quasi_stala_6_16b": "G + suma(psi2_i*Q_i)"
+  },
+  "prog_przelaczenia": "6.10a decyduje, gdy (1-ksi)*gG*G > (1-psi0)*gQ*Q, czyli dla psi0=0,7 gdy Q/G < 0,45; dla psi0=1,0 zawsze"
+ },
+ "snieg_grunt_polska": {
+  "strefy": [
+   {
+    "strefa": 1,
+    "sk": "0,007*A-1,4",
+    "minimum_kN_m2": 0.7,
+    "zrodlo": "J. Żurański, Obciążenia środowiskowe według Eurokodów (materiał na serwerze Politechniki Rzeszowskiej), tabl. 1 i 2, za załącznikami krajowymi PN-EN 1991-1-3 i PN-EN 1991-1-4 [sprawdzone, źródło wtórne]"
+   },
+   {
+    "strefa": 2,
+    "sk": "0,9",
+    "minimum_kN_m2": 0.9,
+    "zrodlo": "J. Żurański, Obciążenia środowiskowe według Eurokodów (materiał na serwerze Politechniki Rzeszowskiej), tabl. 1 i 2, za załącznikami krajowymi PN-EN 1991-1-3 i PN-EN 1991-1-4 [sprawdzone, źródło wtórne]"
+   },
+   {
+    "strefa": 3,
+    "sk": "0,006*A-0,6",
+    "minimum_kN_m2": 1.2,
+    "zrodlo": "J. Żurański, Obciążenia środowiskowe według Eurokodów (materiał na serwerze Politechniki Rzeszowskiej), tabl. 1 i 2, za załącznikami krajowymi PN-EN 1991-1-3 i PN-EN 1991-1-4 [sprawdzone, źródło wtórne]"
+   },
+   {
+    "strefa": 4,
+    "sk": "1,6",
+    "minimum_kN_m2": 1.6,
+    "zrodlo": "J. Żurański, Obciążenia środowiskowe według Eurokodów (materiał na serwerze Politechniki Rzeszowskiej), tabl. 1 i 2, za załącznikami krajowymi PN-EN 1991-1-3 i PN-EN 1991-1-4 [sprawdzone, źródło wtórne]"
+   },
+   {
+    "strefa": 5,
+    "sk": "0,93*exp(0,00134*A)",
+    "minimum_kN_m2": 2.0,
+    "zrodlo": "J. Żurański, Obciążenia środowiskowe według Eurokodów (materiał na serwerze Politechniki Rzeszowskiej), tabl. 1 i 2, za załącznikami krajowymi PN-EN 1991-1-3 i PN-EN 1991-1-4 [sprawdzone, źródło wtórne]"
+   }
+  ],
+  "A": "wysokość n.p.m. w m",
+  "dach": "s = mu*Ce*Ct*sk; mu=0,8 dla dachu płaskiego; Ce=1,0 zwykle, 1,2 dla dachu osłoniętego",
+  "zrodlo": "J. Żurański, Obciążenia środowiskowe według Eurokodów (materiał na serwerze Politechniki Rzeszowskiej), tabl. 1 i 2, za załącznikami krajowymi PN-EN 1991-1-3 i PN-EN 1991-1-4 [sprawdzone, źródło wtórne]"
+ },
+ "wiatr_polska": {
+  "strefy": [
+   {
+    "strefa": 1,
+    "vb0_m_s": 22,
+    "qb0_kN_m2": 0.3,
+    "zrodlo": "J. Żurański, Obciążenia środowiskowe według Eurokodów (materiał na serwerze Politechniki Rzeszowskiej), tabl. 1 i 2, za załącznikami krajowymi PN-EN 1991-1-3 i PN-EN 1991-1-4 [sprawdzone, źródło wtórne]"
+   },
+   {
+    "strefa": 2,
+    "vb0_m_s": 26,
+    "qb0_kN_m2": 0.42,
+    "zrodlo": "J. Żurański, Obciążenia środowiskowe według Eurokodów (materiał na serwerze Politechniki Rzeszowskiej), tabl. 1 i 2, za załącznikami krajowymi PN-EN 1991-1-3 i PN-EN 1991-1-4 [sprawdzone, źródło wtórne]"
+   },
+   {
+    "strefa": 3,
+    "vb0_m_s": 22,
+    "qb0_kN_m2": 0.3,
+    "zrodlo": "J. Żurański, Obciążenia środowiskowe według Eurokodów (materiał na serwerze Politechniki Rzeszowskiej), tabl. 1 i 2, za załącznikami krajowymi PN-EN 1991-1-3 i PN-EN 1991-1-4 [sprawdzone, źródło wtórne]"
+   }
+  ],
+  "uwaga": "Wartości dla A <= 300 m. Powyżej 300 m w strefach 1 i 3 prędkość rośnie: 22*[1+0,0006(A-300)].",
+  "zrodlo": "J. Żurański, Obciążenia środowiskowe według Eurokodów (materiał na serwerze Politechniki Rzeszowskiej), tabl. 1 i 2, za załącznikami krajowymi PN-EN 1991-1-3 i PN-EN 1991-1-4 [sprawdzone, źródło wtórne]"
+ },
+ "suwnice": {
+  "phi1": [
+   0.9,
+   1.1
+  ],
+  "phi2": "phi2_min + beta2*vh",
+  "klasy_HC": [
+   {
+    "klasa": "HC1",
+    "beta2": 0.17,
+    "phi2_min": 1.05,
+    "zrodlo": "EN 1991-3:2006 tabl. 2.5 [sprawdzone]"
+   },
+   {
+    "klasa": "HC2",
+    "beta2": 0.34,
+    "phi2_min": 1.1,
+    "zrodlo": "EN 1991-3:2006 tabl. 2.5 [sprawdzone]"
+   },
+   {
+    "klasa": "HC3",
+    "beta2": 0.51,
+    "phi2_min": 1.15,
+    "zrodlo": "EN 1991-3:2006 tabl. 2.5 [sprawdzone]"
+   },
+   {
+    "klasa": "HC4",
+    "beta2": 0.68,
+    "phi2_min": 1.2,
+    "zrodlo": "EN 1991-3:2006 tabl. 2.5 [sprawdzone]"
+   }
+  ],
+  "mimosrod_kola": "e = 0,25*br (br: szerokość główki szyny)",
+  "zrodlo": "EN 1991-3:2006 tabl. 2.4, 2.5 i p. 2.5.2.1(2) [sprawdzone]"
+ },
+ "ciezary_objetosciowe": [
+  {
+   "grupa": "beton",
+   "material": "Beton zwykły niezbrojony",
+   "gamma_kN_m3": 24.0,
+   "zrodlo": "EN 1991-1-1:2002 tabl. A.1 [sprawdzone]"
+  },
+  {
+   "grupa": "beton",
+   "material": "Żelbet (beton zwykły + 1 kN/m3 na zbrojenie)",
+   "gamma_kN_m3": 25.0,
+   "zrodlo": "EN 1991-1-1:2002 tabl. A.1 uwaga 1 [sprawdzone]"
+  },
+  {
+   "grupa": "beton",
+   "material": "Mieszanka żelbetowa świeża",
+   "gamma_kN_m3": 26.0,
+   "zrodlo": "EN 1991-1-1:2002 tabl. A.1 uwagi 1 i 2 [sprawdzone]",
+   "uwaga": "Faza betonowania."
+  },
+  {
+   "grupa": "beton",
+   "material": "Beton lekki klasy gęstości LC 1,0",
+   "gamma_kN_m3": 10.0,
+   "zrodlo": "EN 1991-1-1:2002 tabl. A.1 [sprawdzone]",
+   "zakres_kN_m3": [
+    9,
+    10
+   ],
+   "uwaga": "Przyjęto górną granicę; +1 dla zbrojonego."
+  },
+  {
+   "grupa": "beton",
+   "material": "Beton lekki klasy gęstości LC 1,2",
+   "gamma_kN_m3": 12.0,
+   "zrodlo": "EN 1991-1-1:2002 tabl. A.1 [sprawdzone]",
+   "zakres_kN_m3": [
+    10,
+    12
+   ],
+   "uwaga": "Przyjęto górną granicę; +1 dla zbrojonego."
+  },
+  {
+   "grupa": "beton",
+   "material": "Beton lekki klasy gęstości LC 1,4",
+   "gamma_kN_m3": 14.0,
+   "zrodlo": "EN 1991-1-1:2002 tabl. A.1 [sprawdzone]",
+   "zakres_kN_m3": [
+    12,
+    14
+   ],
+   "uwaga": "Przyjęto górną granicę; +1 dla zbrojonego."
+  },
+  {
+   "grupa": "beton",
+   "material": "Beton lekki klasy gęstości LC 1,6",
+   "gamma_kN_m3": 16.0,
+   "zrodlo": "EN 1991-1-1:2002 tabl. A.1 [sprawdzone]",
+   "zakres_kN_m3": [
+    14,
+    16
+   ],
+   "uwaga": "Przyjęto górną granicę; +1 dla zbrojonego."
+  },
+  {
+   "grupa": "beton",
+   "material": "Beton lekki klasy gęstości LC 1,8",
+   "gamma_kN_m3": 18.0,
+   "zrodlo": "EN 1991-1-1:2002 tabl. A.1 [sprawdzone]",
+   "zakres_kN_m3": [
+    16,
+    18
+   ],
+   "uwaga": "Przyjęto górną granicę; +1 dla zbrojonego."
+  },
+  {
+   "grupa": "beton",
+   "material": "Beton lekki klasy gęstości LC 2,0",
+   "gamma_kN_m3": 20.0,
+   "zrodlo": "EN 1991-1-1:2002 tabl. A.1 [sprawdzone]",
+   "zakres_kN_m3": [
+    18,
+    20
+   ],
+   "uwaga": "Przyjęto górną granicę; +1 dla zbrojonego."
+  },
+  {
+   "grupa": "zaprawa",
+   "material": "Zaprawa cementowa",
+   "gamma_kN_m3": 21.0,
+   "zrodlo": "PN-82/B-02001 (norma wycofana, wartości pomocnicze), https://arch.pg.edu.pl/documents/175777/69365302/Norma%20PN-82-B-02001%20Obciazenia%20budowli%20-%20Obciazenia%20stale.pdf [sprawdzone]",
+   "zakres_kN_m3": [
+    19.0,
+    23.0
+   ],
+   "uwaga": "Zakres z EN 1991-1-1 tabl. A.1."
+  },
+  {
+   "grupa": "zaprawa",
+   "material": "Zaprawa/tynk cementowo-wapienny",
+   "gamma_kN_m3": 19.0,
+   "zrodlo": "PN-82/B-02001 (norma wycofana, wartości pomocnicze), https://arch.pg.edu.pl/documents/175777/69365302/Norma%20PN-82-B-02001%20Obciazenia%20budowli%20-%20Obciazenia%20stale.pdf [sprawdzone]",
+   "zakres_kN_m3": [
+    18.0,
+    20.0
+   ],
+   "uwaga": "Zakres z EN 1991-1-1 tabl. A.1."
+  },
+  {
+   "grupa": "zaprawa",
+   "material": "Tynk gipsowy bez piasku",
+   "gamma_kN_m3": 12.0,
+   "zrodlo": "PN-82/B-02001 (norma wycofana, wartości pomocnicze), https://arch.pg.edu.pl/documents/175777/69365302/Norma%20PN-82-B-02001%20Obciazenia%20budowli%20-%20Obciazenia%20stale.pdf [sprawdzone]",
+   "zakres_kN_m3": [
+    12.0,
+    18.0
+   ],
+   "uwaga": "Zakres z EN 1991-1-1 tabl. A.1."
+  },
+  {
+   "grupa": "mur",
+   "material": "Mur z cegły pełnej ceramicznej",
+   "gamma_kN_m3": 18.0,
+   "zrodlo": "PN-82/B-02001 (norma wycofana, wartości pomocnicze), https://arch.pg.edu.pl/documents/175777/69365302/Norma%20PN-82-B-02001%20Obciazenia%20budowli%20-%20Obciazenia%20stale.pdf [sprawdzone]"
+  },
+  {
+   "grupa": "mur",
+   "material": "Mur z cegły kratówki",
+   "gamma_kN_m3": 13.5,
+   "zrodlo": "PN-82/B-02001 (norma wycofana, wartości pomocnicze), https://arch.pg.edu.pl/documents/175777/69365302/Norma%20PN-82-B-02001%20Obciazenia%20budowli%20-%20Obciazenia%20stale.pdf [sprawdzone]",
+   "uwaga": "Cegła 13,0 + 0,5 na zaprawę (zał. 2 p. 3b)."
+  },
+  {
+   "grupa": "mur",
+   "material": "Mur z silikatów pełnych",
+   "gamma_kN_m3": 19.0,
+   "zrodlo": "PN-82/B-02001 (norma wycofana, wartości pomocnicze), https://arch.pg.edu.pl/documents/175777/69365302/Norma%20PN-82-B-02001%20Obciazenia%20budowli%20-%20Obciazenia%20stale.pdf [sprawdzone]"
+  },
+  {
+   "grupa": "mur",
+   "material": "Mur z silikatów drążonych",
+   "gamma_kN_m3": 18.0,
+   "zrodlo": "PN-82/B-02001 (norma wycofana, wartości pomocnicze), https://arch.pg.edu.pl/documents/175777/69365302/Norma%20PN-82-B-02001%20Obciazenia%20budowli%20-%20Obciazenia%20stale.pdf [sprawdzone]"
+  },
+  {
+   "grupa": "mur",
+   "material": "Mur z betonu komórkowego odmiany 05",
+   "gamma_kN_m3": 7.5,
+   "zrodlo": "PN-82/B-02001 (norma wycofana, wartości pomocnicze), https://arch.pg.edu.pl/documents/175777/69365302/Norma%20PN-82-B-02001%20Obciazenia%20budowli%20-%20Obciazenia%20stale.pdf [sprawdzone]"
+  },
+  {
+   "grupa": "mur",
+   "material": "Mur z betonu komórkowego odmiany 06",
+   "gamma_kN_m3": 9.0,
+   "zrodlo": "PN-82/B-02001 (norma wycofana, wartości pomocnicze), https://arch.pg.edu.pl/documents/175777/69365302/Norma%20PN-82-B-02001%20Obciazenia%20budowli%20-%20Obciazenia%20stale.pdf [sprawdzone]"
+  },
+  {
+   "grupa": "wykończenie",
+   "material": "Płytki podłogowe ceramiczne",
+   "gamma_kN_m3": 21.0,
+   "zrodlo": "PN-82/B-02001 (norma wycofana, wartości pomocnicze), https://arch.pg.edu.pl/documents/175777/69365302/Norma%20PN-82-B-02001%20Obciazenia%20budowli%20-%20Obciazenia%20stale.pdf [sprawdzone]"
+  },
+  {
+   "grupa": "wykończenie",
+   "material": "Lastryko",
+   "gamma_kN_m3": 22.0,
+   "zrodlo": "PN-82/B-02001 (norma wycofana, wartości pomocnicze), https://arch.pg.edu.pl/documents/175777/69365302/Norma%20PN-82-B-02001%20Obciazenia%20budowli%20-%20Obciazenia%20stale.pdf [sprawdzone]"
+  },
+  {
+   "grupa": "wykończenie",
+   "material": "Granit",
+   "gamma_kN_m3": 28.0,
+   "zrodlo": "PN-82/B-02001 (norma wycofana, wartości pomocnicze), https://arch.pg.edu.pl/documents/175777/69365302/Norma%20PN-82-B-02001%20Obciazenia%20budowli%20-%20Obciazenia%20stale.pdf [sprawdzone]",
+   "zakres_kN_m3": [
+    27.0,
+    30.0
+   ],
+   "uwaga": "Zakres z EN 1991-1-1 tabl. A.2."
+  },
+  {
+   "grupa": "wykończenie",
+   "material": "Asfalt lany",
+   "gamma_kN_m3": 22.5,
+   "zrodlo": "PN-82/B-02001 (norma wycofana, wartości pomocnicze), https://arch.pg.edu.pl/documents/175777/69365302/Norma%20PN-82-B-02001%20Obciazenia%20budowli%20-%20Obciazenia%20stale.pdf [sprawdzone]"
+  },
+  {
+   "grupa": "wykończenie",
+   "material": "Dąb (parkiet), drewno powietrznosuche",
+   "gamma_kN_m3": 7.0,
+   "zrodlo": "PN-82/B-02001 (norma wycofana, wartości pomocnicze), https://arch.pg.edu.pl/documents/175777/69365302/Norma%20PN-82-B-02001%20Obciazenia%20budowli%20-%20Obciazenia%20stale.pdf [sprawdzone]"
+  },
+  {
+   "grupa": "wykończenie",
+   "material": "Papa, lepik",
+   "gamma_kN_m3": 11.0,
+   "zrodlo": "PN-82/B-02001 (norma wycofana, wartości pomocnicze), https://arch.pg.edu.pl/documents/175777/69365302/Norma%20PN-82-B-02001%20Obciazenia%20budowli%20-%20Obciazenia%20stale.pdf [sprawdzone]"
+  },
+  {
+   "grupa": "izolacja",
+   "material": "Styropian",
+   "gamma_kN_m3": 0.45,
+   "zrodlo": "PN-82/B-02001 (norma wycofana, wartości pomocnicze), https://arch.pg.edu.pl/documents/175777/69365302/Norma%20PN-82-B-02001%20Obciazenia%20budowli%20-%20Obciazenia%20stale.pdf [sprawdzone]",
+   "zakres_kN_m3": [
+    0.3,
+    0.45
+   ],
+   "uwaga": "EN 1991-1-1 tabl. A.5 podaje 0,3."
+  },
+  {
+   "grupa": "izolacja",
+   "material": "Wełna mineralna, płyta twarda",
+   "gamma_kN_m3": 2.0,
+   "zrodlo": "PN-82/B-02001 (norma wycofana, wartości pomocnicze), https://arch.pg.edu.pl/documents/175777/69365302/Norma%20PN-82-B-02001%20Obciazenia%20budowli%20-%20Obciazenia%20stale.pdf [sprawdzone]"
+  },
+  {
+   "grupa": "izolacja",
+   "material": "Wełna mineralna, płyta półtwarda",
+   "gamma_kN_m3": 1.0,
+   "zrodlo": "PN-82/B-02001 (norma wycofana, wartości pomocnicze), https://arch.pg.edu.pl/documents/175777/69365302/Norma%20PN-82-B-02001%20Obciazenia%20budowli%20-%20Obciazenia%20stale.pdf [sprawdzone]"
+  },
+  {
+   "grupa": "metal",
+   "material": "Stal",
+   "gamma_kN_m3": 78.5,
+   "zrodlo": "PN-82/B-02001 (norma wycofana, wartości pomocnicze), https://arch.pg.edu.pl/documents/175777/69365302/Norma%20PN-82-B-02001%20Obciazenia%20budowli%20-%20Obciazenia%20stale.pdf [sprawdzone]",
+   "zakres_kN_m3": [
+    77.0,
+    78.5
+   ],
+   "uwaga": "Zakres z EN 1991-1-1 tabl. A.4."
+  },
+  {
+   "grupa": "inne",
+   "material": "Szkło w taflach",
+   "gamma_kN_m3": 25.0,
+   "zrodlo": "EN 1991-1-1:2002 tabl. A.5 [sprawdzone]"
+  },
+  {
+   "grupa": "drewno",
+   "material": "Drewno C24",
+   "gamma_kN_m3": 4.2,
+   "zrodlo": "EN 1991-1-1:2002 tabl. A.3 [sprawdzone]"
+  },
+  {
+   "grupa": "ciecz",
+   "material": "Woda",
+   "gamma_kN_m3": 10.0,
+   "zrodlo": "PN-EN 1991-1-1:2004 tabl. A.10 (https://pdfcoffee.com/pn-en-1991-1-1-2004-budynki-pdf-free.html) [sprawdzone]"
+  }
+ ],
+ "warstwy_typowe": [
+  {
+   "nazwa": "Podłoga mieszkalna z tynkiem sufitu",
+   "warstwy": [
+    {
+     "material": "Płytki podłogowe ceramiczne",
+     "grubosc_mm": 10,
+     "gamma_kN_m3": 21.0,
+     "g_kN_m2": 0.21
+    },
+    {
+     "material": "Zaprawa cementowa",
+     "grubosc_mm": 50,
+     "gamma_kN_m3": 21.0,
+     "g_kN_m2": 1.05
+    },
+    {
+     "material": "Styropian",
+     "grubosc_mm": 30,
+     "gamma_kN_m3": 0.45,
+     "g_kN_m2": 0.0135
+    },
+    {
+     "material": "Zaprawa/tynk cementowo-wapienny",
+     "grubosc_mm": 15,
+     "gamma_kN_m3": 19.0,
+     "g_kN_m2": 0.285
+    }
+   ],
+   "suma_kN_m2": 1.558,
+   "zrodlo": "obliczenie własne: grubość x ciężar objętościowy z listy ciezary_objetosciowe; dobór warstw to założenie autora"
+  },
+  {
+   "nazwa": "Podłoga drewniana na jastrychu z tynkiem sufitu",
+   "warstwy": [
+    {
+     "material": "Dąb (parkiet), drewno powietrznosuche",
+     "grubosc_mm": 15,
+     "gamma_kN_m3": 7.0,
+     "g_kN_m2": 0.105
+    },
+    {
+     "material": "Zaprawa cementowa",
+     "grubosc_mm": 50,
+     "gamma_kN_m3": 21.0,
+     "g_kN_m2": 1.05
+    },
+    {
+     "material": "Styropian",
+     "grubosc_mm": 30,
+     "gamma_kN_m3": 0.45,
+     "g_kN_m2": 0.0135
+    },
+    {
+     "material": "Zaprawa/tynk cementowo-wapienny",
+     "grubosc_mm": 15,
+     "gamma_kN_m3": 19.0,
+     "g_kN_m2": 0.285
+    }
+   ],
+   "suma_kN_m2": 1.454,
+   "zrodlo": "obliczenie własne: grubość x ciężar objętościowy z listy ciezary_objetosciowe; dobór warstw to założenie autora"
+  },
+  {
+   "nazwa": "Balkon: płytki, warstwa spadkowa, tynk od spodu",
+   "warstwy": [
+    {
+     "material": "Płytki podłogowe ceramiczne",
+     "grubosc_mm": 10,
+     "gamma_kN_m3": 21.0,
+     "g_kN_m2": 0.21
+    },
+    {
+     "material": "Zaprawa cementowa",
+     "grubosc_mm": 40,
+     "gamma_kN_m3": 21.0,
+     "g_kN_m2": 0.84
+    },
+    {
+     "material": "Zaprawa/tynk cementowo-wapienny",
+     "grubosc_mm": 15,
+     "gamma_kN_m3": 19.0,
+     "g_kN_m2": 0.285
+    }
+   ],
+   "suma_kN_m2": 1.335,
+   "zrodlo": "obliczenie własne: grubość x ciężar objętościowy z listy ciezary_objetosciowe; dobór warstw to założenie autora"
+  },
+  {
+   "nazwa": "Garaż: warstwa spadkowa i nawierzchnia",
+   "warstwy": [
+    {
+     "material": "Zaprawa cementowa",
+     "grubosc_mm": 25,
+     "gamma_kN_m3": 21.0,
+     "g_kN_m2": 0.525
+    }
+   ],
+   "suma_kN_m2": 0.525,
+   "zrodlo": "obliczenie własne: grubość x ciężar objętościowy z listy ciezary_objetosciowe; dobór warstw to założenie autora"
+  },
+  {
+   "nazwa": "Dach płaski ocieplony, bez balastu",
+   "warstwy": [
+    {
+     "material": "Papa, lepik",
+     "grubosc_mm": 10,
+     "gamma_kN_m3": 11.0,
+     "g_kN_m2": 0.11
+    },
+    {
+     "material": "Styropian",
+     "grubosc_mm": 250,
+     "gamma_kN_m3": 0.45,
+     "g_kN_m2": 0.1125
+    },
+    {
+     "material": "Zaprawa cementowa",
+     "grubosc_mm": 40,
+     "gamma_kN_m3": 21.0,
+     "g_kN_m2": 0.84
+    },
+    {
+     "material": "Zaprawa/tynk cementowo-wapienny",
+     "grubosc_mm": 15,
+     "gamma_kN_m3": 19.0,
+     "g_kN_m2": 0.285
+    }
+   ],
+   "suma_kN_m2": 1.347,
+   "zrodlo": "obliczenie własne: grubość x ciężar objętościowy z listy ciezary_objetosciowe; dobór warstw to założenie autora"
+  },
+  {
+   "nazwa": "Płyta żelbetowa 160 mm",
+   "warstwy": [
+    {
+     "material": "Żelbet (beton zwykły + 1 kN/m3 na zbrojenie)",
+     "grubosc_mm": 160,
+     "gamma_kN_m3": 25.0,
+     "g_kN_m2": 4.0
+    }
+   ],
+   "suma_kN_m2": 4.0,
+   "zrodlo": "obliczenie własne: grubość x ciężar objętościowy z listy ciezary_objetosciowe; dobór warstw to założenie autora"
+  },
+  {
+   "nazwa": "Płyta żelbetowa 180 mm",
+   "warstwy": [
+    {
+     "material": "Żelbet (beton zwykły + 1 kN/m3 na zbrojenie)",
+     "grubosc_mm": 180,
+     "gamma_kN_m3": 25.0,
+     "g_kN_m2": 4.5
+    }
+   ],
+   "suma_kN_m2": 4.5,
+   "zrodlo": "obliczenie własne: grubość x ciężar objętościowy z listy ciezary_objetosciowe; dobór warstw to założenie autora"
+  },
+  {
+   "nazwa": "Płyta żelbetowa 200 mm",
+   "warstwy": [
+    {
+     "material": "Żelbet (beton zwykły + 1 kN/m3 na zbrojenie)",
+     "grubosc_mm": 200,
+     "gamma_kN_m3": 25.0,
+     "g_kN_m2": 5.0
+    }
+   ],
+   "suma_kN_m2": 5.0,
+   "zrodlo": "obliczenie własne: grubość x ciężar objętościowy z listy ciezary_objetosciowe; dobór warstw to założenie autora"
+  },
+  {
+   "nazwa": "Ściana 250 mm z cegły kratówki, dwustronnie tynkowana",
+   "warstwy": [
+    {
+     "material": "Mur z cegły kratówki",
+     "grubosc_mm": 250,
+     "gamma_kN_m3": 13.5,
+     "g_kN_m2": 3.375
+    },
+    {
+     "material": "Zaprawa/tynk cementowo-wapienny",
+     "grubosc_mm": 30,
+     "gamma_kN_m3": 19.0,
+     "g_kN_m2": 0.57
+    }
+   ],
+   "suma_kN_m2": 3.945,
+   "zrodlo": "obliczenie własne: grubość x ciężar objętościowy z listy ciezary_objetosciowe; dobór warstw to założenie autora"
+  },
+  {
+   "nazwa": "Ściana działowa 120 mm z cegły kratówki, dwustronnie tynkowana",
+   "warstwy": [
+    {
+     "material": "Mur z cegły kratówki",
+     "grubosc_mm": 120,
+     "gamma_kN_m3": 13.5,
+     "g_kN_m2": 1.62
+    },
+    {
+     "material": "Zaprawa/tynk cementowo-wapienny",
+     "grubosc_mm": 30,
+     "gamma_kN_m3": 19.0,
+     "g_kN_m2": 0.57
+    }
+   ],
+   "suma_kN_m2": 2.19,
+   "zrodlo": "obliczenie własne: grubość x ciężar objętościowy z listy ciezary_objetosciowe; dobór warstw to założenie autora"
+  },
+  {
+   "nazwa": "Ściana działowa 120 mm z betonu komórkowego 06, dwustronnie tynkowana",
+   "warstwy": [
+    {
+     "material": "Mur z betonu komórkowego odmiany 06",
+     "grubosc_mm": 120,
+     "gamma_kN_m3": 9.0,
+     "g_kN_m2": 1.08
+    },
+    {
+     "material": "Zaprawa/tynk cementowo-wapienny",
+     "grubosc_mm": 30,
+     "gamma_kN_m3": 19.0,
+     "g_kN_m2": 0.57
+    }
+   ],
+   "suma_kN_m2": 1.65,
+   "zrodlo": "obliczenie własne: grubość x ciężar objętościowy z listy ciezary_objetosciowe; dobór warstw to założenie autora"
+  }
+ ],
+ "stropy_gestozebrowe": [
+  {
+   "strop": "Akermana, pustak 150 mm, nadbeton 30 mm",
+   "masa_kg_m2": 235,
+   "ciezar_kN_m2": 2.31,
+   "zrodlo": "https://inzynierbudownictwa.pl/stropy-w-budownictwie-mieszkaniowym/ tab. 2 i 3 [sprawdzone]",
+   "uwaga": "przeliczenie kg na kN własne (g=9,81)"
+  },
+  {
+   "strop": "Akermana, pustak 180 mm, nadbeton 30 mm",
+   "masa_kg_m2": 264,
+   "ciezar_kN_m2": 2.59,
+   "zrodlo": "https://inzynierbudownictwa.pl/stropy-w-budownictwie-mieszkaniowym/ tab. 2 i 3 [sprawdzone]",
+   "uwaga": "przeliczenie kg na kN własne (g=9,81)"
+  },
+  {
+   "strop": "Akermana, pustak 200 mm, nadbeton 30 mm",
+   "masa_kg_m2": 288,
+   "ciezar_kN_m2": 2.83,
+   "zrodlo": "https://inzynierbudownictwa.pl/stropy-w-budownictwie-mieszkaniowym/ tab. 2 i 3 [sprawdzone]",
+   "uwaga": "przeliczenie kg na kN własne (g=9,81)"
+  },
+  {
+   "strop": "Akermana, pustak 220 mm, nadbeton 30 mm",
+   "masa_kg_m2": 312,
+   "ciezar_kN_m2": 3.06,
+   "zrodlo": "https://inzynierbudownictwa.pl/stropy-w-budownictwie-mieszkaniowym/ tab. 2 i 3 [sprawdzone]",
+   "uwaga": "przeliczenie kg na kN własne (g=9,81)"
+  },
+  {
+   "strop": "DZ-3, wysokość 230 mm, żebra co 600 mm",
+   "masa_kg_m2": 265,
+   "ciezar_kN_m2": 2.6,
+   "zrodlo": "https://inzynierbudownictwa.pl/stropy-w-budownictwie-mieszkaniowym/ tab. 2 i 3 [sprawdzone]",
+   "uwaga": "przeliczenie kg na kN własne (g=9,81)"
+  }
+ ]
+}
