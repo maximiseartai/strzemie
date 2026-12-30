@@ -4,10 +4,11 @@ import { zbudujModel, type Model } from './model.ts';
 import type { Obciazenie, Projekt } from './schemat.ts';
 import { nosnosciWzdluz, sladSprawdzenia, type IdSprawdzeniaSgn, type RodzajNosnosci } from './sgn/index.ts';
 import { sladSgu, sprawdzeniaSgu } from './sgu/index.ts';
-import { krzywiznaTemperatury, polaStanu, prawoStanu } from './sgu/pola.ts';
+import { krzywiznaTemperatury, polaStanu, popekaneUkosnie, prawoStanu } from './sgu/pola.ts';
 import { stanPrzekroju } from './sgu/stan-przekroju.ts';
 import { przypadkiPodstawowe, type Przypadek } from './statyka/belka.ts';
 import { obwiedniaSgn, wspolczynnikiStanu, zlozStan } from './statyka/kombinacje.ts';
+import { uwagiUnoszenia } from './statyka/unoszenie.ts';
 import type { Analiza, IdStanu, Krok, PolaStanu, Reakcja, Sprawdzenie, StanPrzekroju, Tablica, Uwaga, WynikAnalizy } from './wyniki.ts';
 
 type Policzona = Extract<WynikAnalizy, { ok: true }>;
@@ -41,7 +42,9 @@ export function analizuj(projekt: Projekt): WynikAnalizy {
       reakcje,
       sprawdzenia: [...nosnosc.sprawdzenia, ...sgu.sprawdzenia],
       zapas: policzZapas(nosnosc.sprawdzenia.filter((s) => (NOSNOSCI as readonly string[]).includes(s.id))),
-      uwagi: [...uwagiObciazen(projekt), ...uwagiMaterialow(model), ...nosnosc.uwagi],
+      uwagi: [
+        ...uwagiObciazen(projekt), ...uwagiMaterialow(model), ...uwagiUnoszenia(projekt.belka.podpory, Object.values(reakcje)), ...nosnosc.uwagi,
+      ],
     },
   };
 }
@@ -65,18 +68,18 @@ export function sladObliczen({ model, analiza }: Policzona, idSprawdzenia: strin
 }
 
 function policzStany(model: Model, przypadki: Przypadek[]): Pick<Analiza, 'stany' | 'reakcje'> {
-  const licz = (stan: IdStanu, Mrys?: Tablica): { pola: PolaStanu; reakcje: Reakcja[] } => {
+  const licz = (stan: IdStanu, wczesniej?: PolaStanu): { pola: PolaStanu; reakcje: Reakcja[] } => {
     const wspolczynniki = wspolczynnikiStanu(model, przypadki, stan);
     const { sily, reakcje } = zlozStan(przypadki, wspolczynniki);
     const udzial = (id: string) => wspolczynniki[przypadki.findIndex((p) => p.idObciazenia === id)] ?? 0;
     const wymuszona = krzywiznaTemperatury(model, udzial);
-    return { pola: polaStanu(model, sily, stan, { wymuszona, ...(Mrys ? { Mrys } : {}) }), reakcje };
+    return { pola: polaStanu(model, sily, stan, { wymuszona, ...(wczesniej && { Mrys: wczesniej.sily.M, ukosne: popekaneUkosnie(wczesniej) }) }), reakcje };
   };
   const teraz = licz('teraz');
   const sgn = licz('sgn');
   const charakterystyczna = licz('charakterystyczna');
   // Rysa otwarta przez pełne obciążenie zostaje także wtedy, gdy działa już tylko jego stała część.
-  const quasiStala = licz('quasiStala', charakterystyczna.pola.sily.M);
+  const quasiStala = licz('quasiStala', charakterystyczna.pola);
   return {
     stany: { teraz: teraz.pola, sgn: sgn.pola, charakterystyczna: charakterystyczna.pola, quasiStala: quasiStala.pola },
     reakcje: {

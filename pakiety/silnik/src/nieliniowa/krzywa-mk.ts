@@ -11,11 +11,6 @@ import type { KrzywaMK, Proba } from '../wyniki.ts';
 
 export type Materialy = Proba['materialy'];
 
-export interface KrzywaPrzekroju extends KrzywaMK {
-  /** Po zarysowaniu przekrój niesie mniej niż tuż przed nim (Mu < Mcr), więc pęka i od razu traci nośność. */
-  krucha: boolean;
-}
-
 /** Punkt po zarysowaniu: stan w rysie i krzywizna średnia, 1/mm. */
 export interface PunktKrzywej extends PunktRownowagi {
   srednia: number;
@@ -55,9 +50,8 @@ export function galazZarysowana(o: Odpowiedz): PunktKrzywej[] {
 /**
  * Krzywizna w 1/m, moment w kNm, odkształcenia w promilach (ściskanie betonu ujemne). Wszystkie momenty są dodatnie,
  * także dla rozciąganej góry. `krzywiznaU` to koniec odkształcalności, więc przy gałęzi opadającej leży za szczytem.
- * Gdy beton miażdży się przed płynięciem stali, `My` i `krzywiznaY` są NaN.
  */
-export function krzywaMK(model: Model, sekcja: Sekcja, strona: Strona, materialy: Materialy): KrzywaPrzekroju {
+export function krzywaMK(model: Model, sekcja: Sekcja, strona: Strona, materialy: Materialy): KrzywaMK {
   const o = odpowiedz(model, sekcja, strona, { rodzaj: materialy });
   const { h, prety } = o.przekroj;
   const yPreta = prety.reduce((m, p) => Math.min(m, p.y), Infinity);
@@ -77,9 +71,9 @@ export function krzywaMK(model: Model, sekcja: Sekcja, strona: Strona, materialy
   return {
     punkty: [...fazaPierwsza, ...galaz.map((p) => punkt(p, p.srednia))],
     Mcr: o.Mcr / 1e6,
-    My: o.plyniecie ? o.plyniecie.M / 1e6 : NaN,
+    My: o.plyniecie && o.plyniecie.M / 1e6,
     Mu: o.Mu / 1e6,
-    krzywiznaY: o.plyniecie ? srednia(o.plyniecie.kappa) : NaN,
+    krzywiznaY: o.plyniecie && srednia(o.plyniecie.kappa),
     krzywiznaU: o.granica ? srednia(o.granica.koniec.kappa) : fazaPierwsza[2]!.krzywizna,
     postac: o.granica?.przyczyna === 'beton' ? 'zmiazdzenie' : 'zerwaniePreta',
     krucha: o.Mu < o.Mcr,

@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { betonKlasy, GATUNKI_STALI, KLASY_BETONU, STALE, type KlasaBetonu } from '../src/index.ts';
+import { betonKlasy, betonZeSredniej, GATUNKI_STALI, KLASY_BETONU, STALE, type KlasaBetonu } from '../src/index.ts';
 
 const dane = (plik: string) => JSON.parse(readFileSync(new URL(`../../../research/dane/${plik}`, import.meta.url), 'utf8'));
 
@@ -24,6 +24,25 @@ describe('beton wg tablicy 3.1', () => {
     }
     expect(Math.abs(b.n - t['n']!)).toBeLessThanOrEqual(0.051);
     expect(b.epsC2).toBeLessThanOrEqual(b.epsCu2);
+  });
+});
+
+describe('beton o zmierzonej wytrzymałości', () => {
+  it('przy fcm klasy daje własności tej klasy', () => {
+    for (const klasa of KLASY_BETONU) {
+      const { klasa: _, fckCube: __, ...oczekiwane } = betonKlasy(klasa);
+      const beton = betonZeSredniej(oczekiwane.fcm);
+      expect(beton.klasa).toBeNull();
+      for (const [nazwa, wartosc] of Object.entries(oczekiwane)) expect(beton[nazwa as keyof typeof oczekiwane], `${klasa} ${nazwa}`).toBeCloseTo(wartosc, 9);
+    }
+  });
+
+  it('działa dla każdego betonu z laboratorium, od 6 do 130 MPa, a mocniejszy jest mocniejszy pod każdym względem', () => {
+    const betony = Array.from({ length: 125 }, (_, i) => betonZeSredniej(6 + i));
+    betony.slice(1).forEach((b, i) => {
+      for (const pole of ['fck', 'fctm', 'Ecm'] as const) expect(b[pole], `fcm = ${b.fcm}, ${pole}`).toBeGreaterThan(betony[i]![pole]);
+    });
+    expect(betony[0]!.fck).toBeGreaterThan(0);
   });
 });
 

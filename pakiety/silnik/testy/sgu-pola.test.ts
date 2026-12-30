@@ -5,7 +5,7 @@ import {
 } from '../src/index.ts';
 import { polaStanu, sladSgu, sprawdzeniaSgu } from '../src/sgu/index.ts';
 import { zbrojenieMinimalne } from '../src/sgu/rysy.ts';
-import { krzywiznaTemperatury } from '../src/sgu/pola.ts';
+import { krzywiznaTemperatury, popekaneUkosnie } from '../src/sgu/pola.ts';
 
 const STANY: IdStanu[] = ['teraz', 'sgn', 'charakterystyczna', 'quasiStala'];
 
@@ -14,9 +14,10 @@ function policz(projekt: Projekt): { model: Model; stany: Record<IdStanu, PolaSt
   const przypadki = przypadkiPodstawowe(model);
   if (!przypadki.ok) throw new Error(przypadki.blad.opis);
   const sily = (stan: IdStanu) => zlozStan(przypadki.wartosc, wspolczynnikiStanu(model, przypadki.wartosc, stan)).sily;
-  const Mrys = sily('charakterystyczna').M;
+  const charakterystyczna = polaStanu(model, sily('charakterystyczna'), 'charakterystyczna');
+  const historia = { Mrys: charakterystyczna.sily.M, ukosne: popekaneUkosnie(charakterystyczna) };
   const stany = Object.fromEntries(STANY.map((stan) =>
-    [stan, polaStanu(model, sily(stan), stan, stan === 'quasiStala' ? { Mrys } : {})])) as Record<IdStanu, PolaStanu>;
+    [stan, polaStanu(model, sily(stan), stan, stan === 'quasiStala' ? historia : {})])) as Record<IdStanu, PolaStanu>;
   return { model, stany };
 }
 
@@ -55,7 +56,7 @@ describe('zarysowanie w kolejnych stanach', () => {
   const sprawdz = (projekt: Projekt, opis: string) => {
     const { model, stany: { charakterystyczna, quasiStala } } = policz(projekt);
     charakterystyczna.zarysowany.forEach((rysa, i) => {
-      if (rysa) expect(quasiStala.zarysowany[i], `${opis}, x = ${model.x[i]}`).toBe(1);
+      if (rysa) expect(quasiStala.zarysowany[i], `${opis}, x = ${model.x[i]}`).toBe(rysa);
     });
     return charakterystyczna.zarysowany.some((v) => v === 1) && charakterystyczna.zarysowany.some((v) => v === 0);
   };
@@ -119,6 +120,38 @@ describe('pola stanu', () => {
     // V = 200 kN bez współczynników: σ = V·s/(Asw·z·cot θ) = 200000·200/(100,53·411,3·2) = 483,7 MPa.
     expect(model.x[40]).toBeCloseTo(1.5, 6);
     expect(stany.teraz.sigmaStrzemion[40]).toBeCloseTo((200_000 * 200) / (2 * Math.PI * 16 * 0.9 * 457 * 2), 3);
+  });
+
+  it('oś obojętna: w całym przekroju w środku ciężkości, w rysie tam, gdzie b·x²/2 = αe·As·(d - x), a bez momentu jej nie ma', () => {
+    const p = nowyProjekt();
+    p.zbrojenie.prety = [p.zbrojenie.prety[0]!];
+    p.ciezarWlasny = false;
+    p.obciazenia = [{ id: 'P', nazwa: 'P', dzialanie: 'G', rodzaj: 'sila', x: 3, P: 60, mimosrod: 0 }];
+    const { model, stany } = policz(p);
+    const { yOsi, zarysowany } = stany.charakterystyczna;
+    expect(yOsi[0]).toBeNaN();
+    const bezRysy = model.x.findIndex((x) => x > 0.2);
+    const alfa = 200_000 / (22_000 * 3.8 ** 0.3);
+    const [As, d] = [400 * Math.PI, 457];
+    expect(zarysowany[bezRysy]).toBe(0);
+    expect(yOsi[bezRysy]).toBeCloseTo((150_000 * 250 + (alfa - 1) * As * 43) / (150_000 + (alfa - 1) * As), 6);
+    const srodek = model.x.indexOf(3);
+    const x = (alfa * As * (Math.sqrt(1 + (2 * 300 * d) / (alfa * As)) - 1)) / 300;
+    expect(zarysowany[srodek]).toBe(1);
+    expect(yOsi[srodek]).toBeCloseTo(500 - x, 6);
+  });
+
+  it('rysa spiralna nie zmienia naprężeń od zginania: przekrój bez rysy prostopadłej liczymy dalej jak cały', () => {
+    const p = nowyProjekt();
+    p.obciazenia = [{ id: 'T', nazwa: 'T', dzialanie: 'G', rodzaj: 'skrecajacy', x: 3, T: 120 }];
+    const { model, stany: { teraz } } = policz(p);
+    const i = model.x.findIndex((x) => x > 0.5);
+    expect(teraz.zarysowany[i]).toBe(2);
+    // Rysy spiralne co 0,6h, a domieszka ścinania od ciężaru własnego lekko je zagęszcza.
+    expect(teraz.rozstawRysSkosnych[i]! / (0.6 * 500)).toBeCloseTo(1, 1);
+    expect(teraz.rysaSkosna[i]).toBeGreaterThan(0);
+    expect(teraz.rozstawRys[i]).toBe(0);
+    expect(teraz.sigmaBetonuDol[i]).toBeCloseTo(-teraz.sigmaBetonuGora[i]!, 0);
   });
 
   it('po latach belka wygina się bardziej niż od razu, bo beton pełza i się kurczy', () => {
