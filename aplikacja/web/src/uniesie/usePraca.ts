@@ -25,8 +25,7 @@ interface Czekajace {
   oddaj: (wynik: Odpowiedz['wynik'] | null) => void;
 }
 
-// Rusza razem z programem, bo gdy serwer się zatrzyma, przeglądarka nie pobierze już kodu obliczeń.
-let pracownik: Worker | null = typeof Worker === 'undefined' ? null : uruchom();
+let pracownik: Worker | null = null;
 let trwa: Czekajace | null = null;
 const nastepne = new Map<Rodzaj, Czekajace>();
 
@@ -50,6 +49,13 @@ function uruchom(): Worker {
   w.onmessage = ({ data }: MessageEvent<Odpowiedz>) => oddaj(data.wynik);
   w.onerror = () => oddaj(null);
   return w;
+}
+
+// Kod obliczeń pobiera się dopiero po bryle, żeby jej nie opóźniał, ale zanim ktoś o niego poprosi: gdy serwer się zatrzyma, będzie za późno.
+if (typeof Worker !== 'undefined') {
+  const poBryle = () => void import('../scena/index.tsx').catch(() => undefined).then(() => { pracownik ??= uruchom(); });
+  if (document.readyState === 'complete') poBryle();
+  else window.addEventListener('load', poBryle, { once: true });
 }
 
 /** Ostatni gotowy wynik. null = jeszcze żadnego nie ma. `zadanie` musi mieć stałą referencję, dopóki pytanie jest to samo. */
