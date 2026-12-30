@@ -7,8 +7,9 @@ import type { CzescSlupa, DaneSlupa, RozdzialSlupa, ZestawSil } from './dane.ts'
 import { warunkiKonstrukcyjne } from './konstrukcja.ts';
 import { opiszMimosrody, opiszMoment, opiszSmuklosc } from './momenty.ts';
 import { nosnoscPrzySile, opiszNosnosc } from './nosnosc.ts';
-import { KIERUNKI, przygotuj, wektor, type UkosneSlupa, type WynikKierunku, type WynikSlupa } from './ocena.ts';
+import { KIERUNKI, kierunekSily, przygotuj, wektor, type UkosneSlupa, type WynikKierunku, type WynikSlupa } from './ocena.ts';
 import type { GeometriaSlupa } from './przekroj.ts';
+import { scinanieSlupa } from './scinanie.ts';
 import { opiszWymiarowanie, wymiarujSlup } from './wymiarowanie.ts';
 
 /**
@@ -50,6 +51,11 @@ export function krokiSlupa(dane: DaneSlupa, wynik: WynikSlupa, nr = wynik.miarod
     rozdzial('nosnosc', 'Nośność przy tej sile', wObu((r, slad) => opiszNosnosc(g, m, r.kierunek, zestaw.N, nosnoscPrzySile(g, m, zestaw.N, ...wektor(r.kierunek, r.strona)), slad))),
     rozdzial('ukosne', 'Zginanie w obu kierunkach', [{ nazwa: 'Czy trzeba je sprawdzać', kroki: krokiUkosneKryteria(g, zestaw, kierunki, u) }, { nazwa: 'Nośność', kroki: krokiUkosne(g, m, N, u) }],
       u.wolnoPominac ? 'Oba warunki (5.38) są spełnione, więc norma pozwala na tym skończyć. Program i tak liczy dalej.' : null),
+    rozdzial('scinanie', 'Ścinanie', KIERUNKI.map((q) => {
+      const kroki: Krok[] = [];
+      scinanieSlupa(dane, g, zestaw, q, kierunki[q].strona, kroki);
+      return { nazwa: `Ścinanie ${kierunekSily(dane.kierunki[q].nazwa)}`, kroki };
+    })),
     rozdzial('konstrukcja', 'Pręty i strzemiona', [{ nazwa: 'Warunki', kroki: warunki }]),
   ];
 }

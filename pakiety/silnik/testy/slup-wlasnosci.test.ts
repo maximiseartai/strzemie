@@ -2,7 +2,8 @@
 import { describe, expect, it } from 'vitest';
 import { losowe } from './pomoc.ts';
 import {
-  dobierzSlup, geometriaSlupa, KLASY_BETONU, krokiSlupa, materialySlupa, najwiekszaSila, nosnoscPrzySile, ocenSlup, policzSlup, PUNKTY_KRZYWEJ, wymiarujSlup, zZbrojenieSlupa, type DaneSlupa, type PrzekrojSlupa,
+  dobierzSlup, geometriaSlupa, KLASY_BETONU, krokiSlupa, materialySlupa, najwiekszaSila, nosnoscPrzySile, ocenaZestawow, ocenSlup, policzSlup, PUNKTY_KRZYWEJ, skalujZestaw, wykorzystanieZestawu, wymiarujSlup, zapasSlupa,
+  zZbrojenieSlupa, type DaneSlupa, type PrzekrojSlupa, type ZbrojenieSlupa, type ZestawSil,
 } from '../src/index.ts';
 import { boki, slup, zbrojenie, zestaw } from './slup-pomoc.ts';
 
@@ -193,7 +194,7 @@ describe('ślad obliczeń', () => {
       const w = policzSlup(d);
       for (let nr = 0; nr < d.zestawy.length; nr++) {
         const rozdzialy = krokiSlupa(d, w, nr);
-        expect(rozdzialy.map((r) => r.id)).toEqual(['dane', 'sily', 'smuklosc', 'imperfekcje', 'momenty', 'zbrojenie', 'nosnosc', 'ukosne', 'konstrukcja']);
+        expect(rozdzialy.map((r) => r.id)).toEqual(['dane', 'sily', 'smuklosc', 'imperfekcje', 'momenty', 'zbrojenie', 'nosnosc', 'ukosne', 'scinanie', 'konstrukcja']);
         for (const k of rozdzialy.flatMap((r) => r.czesci).flatMap((c) => c.kroki)) {
           expect(Number.isNaN(k.wynik), `${k.symbol}: ${k.podstawienie}`).toBe(false);
           expect(`${k.podstawienie} ${k.opis}`).not.toMatch(/NaN|undefined/);
@@ -209,4 +210,54 @@ describe('ślad obliczeń', () => {
     expect(kroki.find((k) => k.symbol === 'M_{Ed,y}')!.wynik).toBeCloseTo(Math.abs(z.kierunki.pion.MEd), 9);
     expect(kroki.find((k) => k.symbol === String.raw`\lambda_z`)!.wynik).toBeCloseTo(z.kierunki.bok.smuklosc.lambda, 9);
   });
+});
+
+describe('ścinanie', () => {
+  const wymiary = { ksztalt: 'prostokat', b: 300, h: 400 } as const;
+  const strzemiona = (z: ZbrojenieSlupa): ZbrojenieSlupa => ({ ...z, strzemiona: { ...z.strzemiona, rozstaw: 300 } });
+  const jeden = (z: ZestawSil, przekroj: DaneSlupa['przekroj'] = wymiary, prety = boki(2, 20)) => policzSlup(slup({ przekroj, prety: strzemiona(zbrojenie(prety, 30)), zestawy: [z] })).zestawy[0]!.scinanie;
+
+  it('zgadza się z rachunkiem policzonym osobno', () => {
+    // Liczby z osobnego skryptu, który szuka najlepszego kąta przeglądem.
+    const { pion, bok } = jeden(zestaw(300, [80, -80], [20, -20]));
+    expect(pion.VEd).toBeCloseTo(40, 9);
+    expect(bok.VEd).toBeCloseTo(10, 9);
+    expect([pion.d, bok.d]).toEqual([352, 252]);
+    expect(pion.VRdc).toBeCloseTo(101.829, 3);
+    expect(Math.min(pion.VRds, pion.VRdmax)).toBeCloseTo(92.314, 2);
+    expect(bok.VRdc).toBeCloseTo(102.845, 3);
+    const kolo = jeden(zestaw(300, [80, -80]), { ksztalt: 'kolo', srednica: 400 }, { uklad: 'okrag', liczba: 6, srednica: 20 }).pion;
+    expect(kolo.VRdc).toBeCloseTo(110.136, 3);
+    expect(Math.min(kolo.VRds, kolo.VRdmax)).toBeCloseTo(62.067, 2);
+  });
+  it('ściskanie pomaga, rozciąganie szkodzi, a siła podana wprost wygrywa z momentami', () => {
+    const V = (N: number) => jeden(zestaw(N)).pion.VRdc;
+    expect(V(600)).toBeGreaterThan(V(300));
+    expect(V(-100)).toBeLessThan(V(0));
+    expect(jeden(zestaw(300, [80, -80], [0, 0], { V: { pion: 55, bok: 3 } })).pion.VEd).toBe(55);
+  });
+  it('za duża siła poprzeczna to przekroczony warunek nośności', () => {
+    const w = policzSlup(slup({ przekroj: wymiary, prety: strzemiona(zbrojenie(boki(2, 20), 30)), zestawy: [zestaw(300, [0, 0], [0, 0], { V: { pion: 900, bok: 0 } })] }));
+    expect(w.sprawdzenia.find((s) => s.id === 'scinanieSlupa-pion')).toMatchObject({ status: 'przekroczone', grupa: 'nosnosc', jednostka: 'kN' });
+    expect(krokiSlupa(slup({ przekroj: wymiary, prety: zbrojenie(boki(2, 20), 30), zestawy: [zestaw(300, [40, 0])] }), w).find((r) => r.id === 'scinanie')!.czesci).toHaveLength(2);
+  });
+});
+
+describe('zapas', () => {
+  const dane = slup({ przekroj: { ksztalt: 'prostokat', b: 300, h: 400 }, prety: zbrojenie(boki(3, 20), 30), l: 5, l0: 5, zestawy: [zestaw(900, [60, -20]), zestaw(400, [95, 0])] });
+  it('przy mnożniku z zapasu nośność jest dokładnie wyczerpana', () => {
+    const { mnoznik, zestaw: nr } = zapasSlupa(dane);
+    const przy = (k: number) => Math.max(...dane.zestawy.map((z) => wykorzystanieZestawu(ocenaZestawow(dane)(skalujZestaw(z, k)))));
+    expect(przy(mnoznik)).toBeLessThanOrEqual(1);
+    expect(przy(mnoznik * 1.001)).toBeGreaterThan(1);
+    expect(wykorzystanieZestawu(ocenaZestawow(dane)(skalujZestaw(dane.zestawy[nr]!, mnoznik * 1.001)))).toBeGreaterThan(1);
+  });
+  it('zapas większy od 1 jest wtedy i tylko wtedy, gdy słup wytrzymuje', () => {
+    for (const k of [0.3, 0.8, 1.4, 2, 3]) {
+      const d = { ...dane, zestawy: dane.zestawy.map((z) => skalujZestaw(z, k)) };
+      expect(zapasSlupa(d).mnoznik >= 1).toBe(policzSlup(d).sprawdzenia.filter((s) => s.grupa === 'nosnosc').every((s) => s.status !== 'przekroczone'));
+      expect(zapasSlupa(d).mnoznik).toBeCloseTo(zapasSlupa(dane).mnoznik / k, 2);
+    }
+  });
+  it('bez sił zapasu nie ma granicy', () => expect(zapasSlupa({ ...dane, zestawy: [zestaw(0)] }).mnoznik).toBe(Infinity));
 });

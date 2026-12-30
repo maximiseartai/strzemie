@@ -20,7 +20,7 @@ import { jestCalosc, odjedzOdPreta, podjedzGdyTrzeba, pokazCalosc, ustawMiejsce 
 import { dalej, podlaczPole, poKazdymWpisie, zamknijWpis, zatwierdzWpis } from './wpisy.ts';
 import { naDlugosci } from './wykres.ts';
 import { jestObliczona, powiekszenie, WYCHYLENIE, wynikRamy, type Obliczona, type Wielkosc, type WynikRamy } from './wynik.ts';
-import { otworzPretJakBelke } from './otworz.ts';
+import { otworzPretRamy } from './otworz.ts';
 import css from './rysunek.module.css';
 import cssSceny from '../scena/scena.module.css';
 
@@ -90,7 +90,7 @@ export function Plotno({ telefon, ...zaslonieta }: Zaslonieta & { telefon: boole
         const el = ref.current!.getBoundingClientRect();
         const gdzie = [e.clientX - el.left, e.clientY - el.top] as const;
         const p = wezelPod(u, k, gdzie, promien(telefon)) === null ? pretPod(u, k, gdzie, promien(telefon)) : null;
-        if (p) otworzPretJakBelke(p.id);
+        if (p) otworzPretRamy(p.id);
         else if (wezelPod(u, k, gdzie, promien(telefon)) === null) pokazCalosc();
       }}
     >

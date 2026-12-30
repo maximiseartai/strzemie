@@ -72,7 +72,13 @@ function silyZWykresow({ h, W }: Wykresy): SilySlupa {
     const czysty = (v: number) => (Math.abs(v) < 1e-9 * Math.max(Math.abs(N), 1) ? 0 : v);
     return { poczatek: czysty(poczatek), koniec: czysty(koniec), miedzy: krzywy ? { min, max } : null };
   };
-  return { N, pion: momenty('M'), bok: momenty('Mbok') };
+  // Siła poprzeczna jest pochodną momentu, więc największa jest na granicy przedziału albo tam, gdzie zeruje się obciążenie.
+  const poprzeczna = (co: 'V' | 'Vbok'): number => {
+    let naj = 0;
+    h.forEach((v, j) => { const a = wielomian(W, j, co); for (const t of [0, v, ...miejscaZerowe(pochodna(a), v)]) naj = Math.max(naj, Math.abs(wartosc(a, t))); });
+    return naj < 1e-9 * Math.max(Math.abs(N), 1) ? 0 : naj;
+  };
+  return { N, pion: momenty('M'), bok: momenty('Mbok'), V: { pion: poprzeczna('V'), bok: poprzeczna('Vbok') } };
 }
 
 interface Zestaw extends ZestawSil {

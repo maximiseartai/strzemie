@@ -13,7 +13,6 @@ import { KRESKA, Przycisk, Przyciski } from '../ui/index.tsx';
 import {
   ZnakKraty, ZnakPodpory, ZnakPodpor, ZnakPreta, ZnakPrzegubu, ZnakPrzekroju, ZnakWezla, ZnakWGlab, ZnakZBoku, ZnakZGory, ZnakZPrzodu, ZnakZUkosa, type Znak,
 } from '../ui/znaki.tsx';
-import { daSieOtworzyc } from './belka.ts';
 import { useKamera, zUkosa } from './kamera.ts';
 import { KLAWISZ, usunPodpory, usunZaznaczone, wybierzNarzedzie } from './klawisze.ts';
 import {
@@ -21,7 +20,7 @@ import {
   przesunWezel, rola, RYGIEL, SLUP, typyPretow, ustawDlugosc, ustawKratownice, ustawKsztalt, ustawPochodzenie, wezel, wKierunku, zCiezarem, zespol, zmienObciazenie, zmienTyp, type IdKierunku, type Os,
 } from './model.ts';
 import { NastepnyKrok, Odpowiedz, pierwszaZla, useOceny } from './Odpowiedz.tsx';
-import { otworzPretJakBelke } from './otworz.ts';
+import { maWlasnyWidok, otworzPretRamy } from './otworz.ts';
 import { PoleNarzedzia, PoleUkladu, PoleWyboruUkladu, Wiersz, ZaznacznikUkladu } from './Pola.tsx';
 import { jestSciana, katPodpory, rodzajWezla, sprezyna, ustawPodpore, wiezyZnaku, zeSprezyna, type NowaPodpora } from './podpory.ts';
 import { znakWokolZera } from './rozmieszczenie.ts';
@@ -275,8 +274,8 @@ const nazwaKsztaltuPreta = (s: PrzekrojUkladu): string => (s.rodzaj === 'kolo' ?
 
 /** Dlaczego przy tym pręcie nie ma odpowiedzi, czy wytrzyma. */
 function bezOdpowiedzi(u: Uklad, p: Pret): string | null {
-  if (p.praca === 'osiowa' || daSieOtworzyc(u, p)) return null;
-  return rola(u, p) === 'slup' ? 'Czy słup wytrzyma, program jeszcze nie sprawdza.' : 'Czy taki pręt wytrzyma, program jeszcze nie sprawdza.';
+  if (p.praca === 'osiowa' || maWlasnyWidok(u, p)) return null;
+  return rola(u, p) === 'slup' ? 'Program sprawdza słupy z betonu, prostokątne i okrągłe. Czy ten wytrzyma, nie wie.' : 'Czy taki pręt wytrzyma, program jeszcze nie sprawdza.';
 }
 
 function Prety({ u, prety }: { u: Uklad; prety: readonly Pret[] }) {
@@ -304,7 +303,7 @@ function Prety({ u, prety }: { u: Uklad; prety: readonly Pret[] }) {
       ) : null}
       {dlaczego && sily ? <p className={css.dopisek}>{dlaczego}</p> : null}
       <Przyciski>
-        {jeden && sily && daSieOtworzyc(u, p) ? <Przycisk znak={ZnakPrzekroju} wariant="glowny" onClick={() => otworzPretJakBelke(p.id)}>Otwórz jak belkę</Przycisk> : null}
+        {jeden && sily && maWlasnyWidok(u, p) ? <Przycisk znak={ZnakPrzekroju} wariant="glowny" onClick={() => otworzPretRamy(p.id)}>{rola(u, p) === 'slup' ? 'Otwórz jak słup' : 'Otwórz jak belkę'}</Przycisk> : null}
         {p.praca ? null : <Przycisk znak={ZNAK_OBCIAZENIA.liniowe} onClick={() => poLoad(prety.reduce((r, q) => dodajRozlozone(r.u, q.id, rysowanie().rozlozone.q, 'dol'), { u, id: '' }))}>Obciążenie</Przycisk>}
         {jeden && !p.praca ? <Przycisk znak={ZNAK_OBCIAZENIA.sila} onClick={() => poLoad(dodajSile(u, { pret: p.id, t: 0.5 }, rysowanie().sila.P, 'dol'))}>Siła</Przycisk> : null}
         {jeden && !p.praca ? (['od', 'do'] as const).map((q) => <Przycisk key={q} znak={ZnakPrzegubu} aria-pressed={maPrzegub(p, q)} onClick={() => zmienUklad((v) => przelaczPrzegub(v, p.id, q))}>Przegub przy {p[q]}</Przycisk>) : null}

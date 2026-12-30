@@ -1,0 +1,150 @@
+.wykres {
+  display: block;
+  overflow: visible;
+  font-family: var(--kroj-waski);
+  font-size: var(--t-1);
+  font-variant-numeric: tabular-nums;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.siatka line {
+  stroke: color-mix(in oklab, var(--tekst) 5%, var(--tlo));
+}
+.siatka [data-zero] {
+  stroke: color-mix(in oklab, var(--tekst) 50%, var(--tlo));
+}
+.osie {
+  fill: var(--tekst-2);
+}
+/* Granica ma kolor nośności, tak jak na wykresach belki. */
+.pole {
+  fill: color-mix(in oklab, var(--dane-1) 50%, transparent);
+}
+.krzywa {
+  fill: none;
+  stroke: var(--tekst-2);
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+.byla {
+  fill: none;
+  stroke: color-mix(in oklab, var(--tekst) 50%, transparent);
+  stroke-width: 1.5;
+  stroke-dasharray: 3 4;
+}
+.inny {
+  fill: var(--dane-2);
+  stroke: var(--tlo);
+  cursor: pointer;
+}
+.inny[data-zle] {
+  fill: var(--zle);
+}
+.zapas line {
+  stroke: color-mix(in oklab, var(--tekst) 50%, transparent);
+}
+.zapas [data-do-granicy] {
+  stroke: var(--tekst-2);
+  stroke-dasharray: 5 4;
+}
+.zapas circle {
+  fill: var(--tekst-2);
+}
+.strzalka {
+  fill: none;
+  stroke: var(--dane-3);
+  stroke-width: 2.5;
+}
+.grot,
+.punkt {
+  fill: var(--dane-3);
+}
+.punkt {
+  stroke: var(--tlo);
+  stroke-width: 2;
+}
+.zObciazen {
+  fill: var(--tlo);
+  stroke: var(--dane-3);
+  stroke-width: 2;
+}
+.strzalka[data-zle] {
+  stroke: var(--zle);
+}
+.grot[data-zle],
+.punkt[data-zle] {
+  fill: var(--zle);
+}
+.uchwyt {
+  outline: 0;
+  cursor: grab;
+}
+.uchwyt[data-chwycony] {
+  cursor: grabbing;
+}
+.trafienie {
+  fill: transparent;
+}
+.galka {
+  fill: var(--chwyt);
+  stroke: var(--tlo);
+  stroke-width: 2;
+  transition: r var(--czas-nacisk) var(--ease-out);
+}
+.uchwyt[data-chwycony] .galka {
+  r: 10px;
+}
+.uchwyt:focus-visible .galka {
+  stroke: var(--tekst);
+}
+.podpis {
+  fill: var(--tekst);
+  stroke: var(--tlo);
+  stroke-width: 4px;
+  stroke-linejoin: round;
+  paint-order: stroke;
+}
+.podpis[data-co='MEd'] {
+  font-weight: 600;
+}
+.podpis[data-co='MRd'] {
+  fill: var(--tekst-2);
+}
+.podpis[data-zle] {
+  fill: var(--zle);
+}
+.najechany {
+  pointer-events: none;
+}
+.najechany circle {
+  fill: var(--tlo);
+  stroke: var(--tekst);
+  stroke-width: 2;
+}
+.dymek {
+  fill: var(--tekst);
+}
+.dymekTekst {
+  fill: var(--tlo);
+}
+.drogaBez {
+  fill: none;
+  stroke: color-mix(in oklab, var(--tekst) 50%, transparent);
+  stroke-width: 1.5;
+  stroke-dasharray: 5 4;
+}
+.drogaZ {
+  fill: none;
+  stroke: var(--dane-3);
+  stroke-width: 2;
+}
+@media (hover: hover) and (pointer: fine) {
+  .uchwyt:hover .galka {
+    r: 10px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .galka {
+    transition: none;
+  }
+}

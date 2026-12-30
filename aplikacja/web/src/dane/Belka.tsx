@@ -7,7 +7,7 @@ import { useProjekt } from '../stan/projekt.ts';
 import { Dodaj, Dymek, Przycisk } from '../ui/index.tsx';
 import { LIMITY, bez, dodaj, dodajPodpore, dodajPrzegub, edytuj, ustawPodpore, zakresPodpory, zmienBelke, zmienDlugosc, zmienPodpore, zmienRaz } from './edycja.ts';
 import { dlugoscZaLicem } from './opisy.ts';
-import { ReakcjePodpory, RuchyPodpory, WyborPodpory } from './Podpora.tsx';
+import { ReakcjePodpory, RuchyPodpory, SlupPodPodpora, WyborPodpory } from './Podpora.tsx';
 import { PoprawkiWGrupie } from './Poprawki.tsx';
 import { Przeguby } from './Przegub.tsx';
 import { Sztywnosc } from './Sztywnosc.tsx';
@@ -124,6 +124,7 @@ function SzczegolyPodpory({ s }: { s: Podpora }) {
       <WyborPodpory s={s} />
       <RuchyPodpory s={s} />
       <ReakcjePodpory s={s} />
+      <SlupPodPodpora s={s} />
       <Sztywnosc s={s} />
       <Wiecej nazwa="Więcej o podporze" pola={['podpora.szerokosc', 'podpora.zakotwienie', 'podpora.kotwa']}>
         <Pole nazwa="Szerokość oparcia" jednostka="mm" wartosc={s.szerokosc} miejsca={0} krok={10} min={0} max={2000} uwagi="podpora.szerokosc" onZmiana={(szerokosc) => zmien('szerokosc', { szerokosc })} />

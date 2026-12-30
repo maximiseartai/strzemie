@@ -182,8 +182,23 @@ Podstawa: [research/24](../research/24-rysowanie-konstrukcji.md). Katalog `uklad
 - **Wykres** jest po stronie rozciąganej, jeden naraz, a przy przeciąganiu węzła zmienia się w tej samej klatce.
 - **Konstrukcja, która nie stoi**, rusza się tak, jak pozwalają jej podpory, a pod zdaniem stoją zmiany, z których każda sama wystarcza.
 - **Rygiel jak belka.** „Otwórz rygiel BC” albo dwuklik: kamera podjeżdża, reszta ramy blednie i zostają wszystkie widoki belki. Belka bierze siły z ramy, a nowy przekrój od razu wraca do ramy i zmienia jej siły. Zbrojenie na początku jest przykładowe i ekran to mówi, dopóki ktoś go nie zmieni. Cała praca w belce to po powrocie jeden krok cofania.
-- **Czego nie sprawdzamy**, mówi jedno zdanie obok odpowiedzi: przy ramie, że liczy się jak sprężysta, przy ryglu, że bez ugięcia z rysami i smukłości, przy słupie, że program nie wie, czy wytrzyma. O słupie nigdy nie mówimy „wytrzyma”.
+- **Czego nie sprawdzamy**, mówi jedno zdanie obok odpowiedzi: przy ramie, że liczy się jak sprężysta, przy ryglu, że bez ugięcia z rysami i smukłości, przy słupie, że bez rys, pożaru i zakotwienia w stopie. O pręcie, którego nośności program nie liczy, nigdy nie mówimy „wytrzyma”.
 - **Na telefonie** pod rysunkiem jest jedno miejsce: narzędzie, a potem zaznaczona rzecz. Palec trafia w węzeł z większej odległości niż mysz, a dwa palce przesuwają i przybliżają rysunek.
+
+### Słup
+
+Katalog `slup/`. Dokument to układ z elementem `slup`, więc zapis, link i cofanie są te same co w konstrukcji z prętów.
+
+- **Wejścia.** Karta na starcie, słup kliknięty w ramie („Otwórz jak słup”, dwuklik, Enter), podpora belki („Policz słup pod belką”) i rygiel z ramy („Otwórz słup”). Każde ma powrót tam, skąd ktoś przyszedł. Samo obejrzenie słupa niczego w ramie nie zmienia.
+- **Dwa obrazy naraz.** Słup jest wąski, więc obok niego stoi krzywa nośności. To odstępstwo od „sama bryła i nic poza nią”: dopiero oba razem mówią, czy słup wytrzyma i ile brakuje do granicy. Na telefonie też stoją obok siebie, a przekrój przechodzi do grupy Zbrojenie.
+- **Krzywa.** Różowy punkt to siła i moment z obciążeń, ciemny to ten sam słup z imperfekcją i drugim rzędem. Strzałka między nimi jest tym, co słup dokłada sobie sam, a przerywana kreska za nią zapasem. Kursor na krzywej pokazuje jej punkt w przekroju, a w pięciu miejscach także nazwę z zajęć.
+- **Kierunek.** Wykres sam wybiera kierunek, który daje odpowiedź. W smukłym słupie bywają to oba naraz, nawet gdy obciążenie zgina go w jednym, bo w drugim działa drugi rząd.
+- **Znak momentu.** Dodatni, gdy siła leży na prawo od osi albo bliżej patrzącego. Prawa strona wykresu, przekroju i słupa to ta sama strona.
+- **Siła w ręku.** Odsunięcie strzałki od osi to mimośród. Przerywana linia przez słup to droga siły: im dalej od osi, tym większy w tym miejscu moment. W osi siła się zatrzaskuje, Alt wyłącza zatrzask i daje dokładność 1 mm.
+- **Pręt w ręku.** Wzdłuż boku zmienia się liczba prętów, w poprzek średnica. Różowa obwódka mówi, że pręt się chwyta, a jego środek, czy jest rozciągany. Poprzednia krzywa zostaje kropkowana do puszczenia, więc widać, o ile urosła.
+- **Zestawy.** `N max`, `M max`, `M min`, jak na zajęciach. Pośrednie z ramy są pod przyciskiem, chyba że któryś decyduje.
+- **Próba.** Wszystkie siły rosną od zera. Punkt odchodzi od prostej, bo drugi rząd rośnie szybciej niż siła. Oś kończy się wyboczeniem, które leży zwykle kilka razy dalej niż koniec nośności, więc kropkowana część osi ma własną podziałkę.
+- **Przekrój stoi na środku**, dlatego w prawym pasku słupa nie ma zakładki `Przekrój`.
 
 ### Klawiatura
 
@@ -275,6 +290,18 @@ Znaki budowlane są w `ui/znaki.tsx`, reszta pochodzi z `lucide-react`. Znaki gr
 | Krok po kroku, czyli wyniki do odgadnięcia | Obliczenia, w każdym warunku, w Układzie i w Wymiarowaniu | `graduation-cap` |
 | Przekrój i rdzeń, krok po kroku | Obliczenia, na końcu | własny `rdzen` |
 
+Słup:
+
+| Funkcja | Miejsce | Znak |
+| --- | --- | --- |
+| Otwórz jak słup | zaznaczony pręt ramy, Enter, dwuklik | `strzemie` |
+| Policz słup pod belką, Otwórz słup | lewy, przy podporze belki i rygla | własny `slup` |
+| Dobierz pręty | lewy, pod odpowiedzią | `lightbulb` |
+| Oś y, Oś z, Obie naraz | przy tytule krzywej | bez znaku, to przełącznik |
+| Porównaj trzy drogi | lewy, Wysokość i podpory | `ruler-dimension-line` |
+| Policz stopę | lewy, pod danymi, gdy słup stoi na podporze | `arrow-down-to-line` |
+| Metoda drugiego rzędu, imperfekcja, współczynniki | prawy, `Norma` | |
+
 Konstrukcja z prętów:
 
 | Funkcja | Miejsce | Znak |
@@ -291,7 +318,7 @@ Konstrukcja z prętów:
 
 ## Strony i widoki
 
-Konstrukcja z prętów ma dwa widoki: 3D i Wykresy. Próba, Obliczenia i `Drukuj` należą do belki, także do otwartego rygla. „Znajdź belkę” i „Porównaj z innym wynikiem” liczą belkę, która stoi sama, więc przy konstrukcji i jej ryglu ich nie ma.
+Konstrukcja z prętów ma dwa widoki: 3D i Wykresy. Próba i Obliczenia należą do otwartego pręta, a `Drukuj` tylko do belki. Które widoki ma otwarta rzecz, mówi `zakladkiKonstrukcji` w `powloka/widoki.ts`. „Znajdź belkę” i „Porównaj z innym wynikiem” liczą belkę, która stoi sama, więc przy konstrukcji i jej ryglu ich nie ma.
 
 1. **3D**: bryła. Nic poza nią.
 2. **Wykresy**: schemat z przeciąganiem, a pod nim M, V, T i ugięcie, z nośnością lub granicą. T tylko przy skręcaniu, N tylko przy sile wzdłuż belki. Gdy belka zgina się też w bok, nad schematem jest wybór „Z boku” albo „Z góry”. Wykresy dzielą między siebie całą wysokość okna.
@@ -388,6 +415,7 @@ Zakres obliczeń, czyli czego program nie sprawdza, stoi tylko w drukowanej notc
 | `schemat/`, `wykresy/` | schemat z przeciąganiem i wykresy na wspólnej osi |
 | `scena/` | bryła 3D |
 | `uklad/` | konstrukcja z prętów: ekran startowy, rysowanie, bryła, wykresy i otwieranie rygla jak belki. `model.ts` zmienia dokument czystymi funkcjami, `gesty.ts` zamienia ruch myszy i palca na te zmiany, `belka.ts` wycina rygiel |
+| `slup/` | słup: bryła z siłą, krzywa M-N, przekrój z prętami do ciągnięcia, trzy długości wyboczeniowe, próba i obliczenia. `model.ts` zmienia dokument, `wynik.ts` pamięta rachunek, `prety.ts` zamienia ruch pręta na zbrojenie |
 | `przekroj/`, `obliczenia/` | przekrój z naprężeniami i rdzeniem, ślad obliczeń i ugięcie w czasie |
 | `klocki/` | dowolny przekrój z klocków: układanie, rdzeń, naprężenia, dobór wymiaru |
 | `przyklady/`, `porownanie/` | galeria gotowych belek, porównanie kilku przekrojów |

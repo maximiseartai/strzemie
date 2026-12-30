@@ -26,6 +26,8 @@ export const ZnakStrzemienia = zlozony('strzemie', [
   ['path', { d: 'M8.5 17.5h.01M12 17.5h.01M15.5 17.5h.01', strokeWidth: 3, key: 'b' }],
 ]);
 export const ZnakObciazenia = kreski('obciazenie', 'M3 3.5h18M5 3.5V12M12 3.5V12M19 3.5V12M3 10l2 2 2-2M10 10l2 2 2-2M17 10l2 2 2-2M3 16.5h18v4H3z');
+/** Słup z prętami, a pod nim cokół. */
+export const ZnakSlupa = kreski('slup', 'M8.5 3h7v13.5h-7zM12 3v13.5M5 16.5h14V21H5z');
 export const ZnakPretow = kreski('prety', 'M4 4v4.5a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V4M3 15.5h18M3 20h18');
 
 /** Dwie kartki, a na wierzchniej belka: to samo zadanie, każdy ma swoje dane. */

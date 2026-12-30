@@ -1,0 +1,83 @@
+.przekroj {
+  display: block;
+  overflow: visible;
+  font-family: var(--kroj-waski);
+  font-size: var(--t-1);
+  font-variant-numeric: tabular-nums;
+  user-select: none;
+  -webkit-user-select: none;
+}
+/* Beton, obrys i strefy wyglądają tak samo jak w przekroju belki. */
+.beton {
+  fill: color-mix(in oklab, var(--tekst) 5%, var(--tlo));
+}
+.sciskana {
+  fill: color-mix(in oklab, var(--sciskanie) 50%, var(--tlo));
+}
+.obrys {
+  fill: none;
+  stroke: var(--tekst-2);
+  stroke-width: 1.25;
+  stroke-linejoin: round;
+}
+.strzemie {
+  fill: none;
+  stroke: var(--tekst-2);
+}
+.os line {
+  stroke: var(--tekst);
+  stroke-width: 1.5;
+  stroke-dasharray: 6 4;
+}
+.os text,
+.wymiary text {
+  fill: var(--tekst-2);
+  stroke: var(--tlo);
+  stroke-width: 4px;
+  stroke-linejoin: round;
+  paint-order: stroke;
+}
+.wymiary path {
+  fill: none;
+  stroke: color-mix(in oklab, var(--tekst) 50%, var(--tlo));
+}
+
+/* Różowa obwódka mówi, że pręt się chwyta, a środek, czy jest ściskany, czy rozciągany. */
+.pret {
+  outline: 0;
+  cursor: grab;
+}
+.przekroj[data-chwycony],
+.przekroj[data-chwycony] .pret {
+  cursor: grabbing;
+}
+.trafienie {
+  fill: transparent;
+}
+.pretTlo {
+  fill: var(--tlo);
+  stroke: var(--chwyt);
+  stroke-width: 2;
+}
+.sciskany {
+  fill: var(--sciskanie);
+}
+.rozciagany {
+  fill: var(--rozciaganie);
+}
+.sciskany,
+.rozciagany {
+  pointer-events: none;
+}
+.pret[data-w-reku] .trafienie {
+  fill: color-mix(in oklab, var(--chwyt) 15%, transparent);
+}
+.pret:focus-visible .pretTlo {
+  stroke: var(--tekst);
+  stroke-width: 3;
+}
+@media (hover: hover) and (pointer: fine) {
+  .pret:hover .trafienie {
+    fill: color-mix(in oklab, var(--chwyt) 15%, transparent);
+  }
+}

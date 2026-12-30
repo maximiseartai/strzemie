@@ -10,7 +10,7 @@ import type { IdWidoku } from '../scena/kadr.ts';
 import { naBryle, otworz, pokazPanel, useWidok, zamknijPanel, zaznacz } from '../stan/widok.ts';
 import { historia } from './historia.ts';
 import { przelaczOba } from './Krawedz.tsx';
-import { ZAKLADKI, ZAKLADKI_KONSTRUKCJI } from './widoki.ts';
+import { ZAKLADKI, zakladkiKonstrukcji } from './widoki.ts';
 
 const MAC = /Mac|iP(hone|ad)/.test(navigator.platform);
 export const SKROT = MAC
@@ -84,7 +84,7 @@ function klawiszPaskow(e: KeyboardEvent): boolean {
   else if (e.code === 'BracketRight') przelaczPrawy();
   else if (e.altKey) {
     const zakladka = /^Digit[1-9]$/.test(e.code) ? ZAKLADKI[Number(e.code.slice(5)) - 1] : undefined;
-    if (!zakladka || (naEkranieUklad() && !ZAKLADKI_KONSTRUKCJI.includes(zakladka.id))) return false;
+    if (!zakladka || (naEkranieUklad() && !zakladkiKonstrukcji().includes(zakladka.id))) return false;
     useWidok.setState({ strona: 'belka', widok: zakladka.id });
   } else {
     const kierunek = KIERUNEK[e.code];

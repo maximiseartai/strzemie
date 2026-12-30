@@ -42,10 +42,12 @@ interface StanUkladu {
   przyszlosc: Uklad[];
   gest: string | null;
   pret: OtwartyPret | null;
+  /** Słup konstrukcji otwarty we własnym widoku, po nazwie pręta. Zmienia od razu ten dokument, więc cofa się tak jak rysunek. */
+  slup: string | null;
 }
 
 const LIMIT_HISTORII = 200;
-const PUSTY: StanUkladu = { uklad: null, zapisany: null, zrodlo: null, sesja: 0, przeszlosc: [], przyszlosc: [], gest: null, pret: null };
+const PUSTY: StanUkladu = { uklad: null, zapisany: null, zrodlo: null, sesja: 0, przeszlosc: [], przyszlosc: [], gest: null, pret: null, slup: null };
 
 export const useUklad = create<StanUkladu>(() => PUSTY);
 
@@ -97,6 +99,18 @@ export const potwierdzZapisUkladu = (zapisany: Uklad, zrodlo: Zrodlo): void => u
 
 /** Zmienia się tylko przy otwieraniu pręta, żeby otwarcie jego belki nie wyglądało na otwarcie innego dokumentu. */
 let otwieram = false;
+
+/** Pręt samodzielnego słupa. Pręty narysowane noszą litery swoich węzłów, więc nikt ich z nim nie pomyli. */
+const SAM = 'slup';
+/** Pręt słupa, który jest na ekranie. null = na ekranie jest rysunek konstrukcji albo belka. */
+export function slupNaEkranie({ uklad, pret, slup }: Pick<StanUkladu, 'uklad' | 'pret' | 'slup'>): string | null {
+  if (!uklad || pret) return null;
+  if (jestSamymSlupem(uklad)) return SAM;
+  return slup !== null && uklad.prety.some((p) => p.id === slup) ? slup : null;
+}
+export const jestSamymSlupem = ({ prety, elementy }: Pick<Uklad, 'prety' | 'elementy'>): boolean => prety.length === 1 && prety[0]!.id === SAM && elementy?.[0]?.rodzaj === 'slup';
+export const useSlupNaEkranie = (): string | null => useUklad(slupNaEkranie);
+export const pokazSlup = (slup: string | null): void => useUklad.setState({ slup, gest: null });
 
 export function otworzPret(pret: OtwartyPret): void {
   const { uklad } = useUklad.getState();

@@ -2,6 +2,7 @@
 import type { Uklad } from '@strzemie/uklady';
 import { projektStartowy } from '@strzemie/silnik';
 import { nowaBelka, nowaKonstrukcja } from '../api/zapis.ts';
+import { slupStartowy } from '../slup/model.ts';
 import { dokument } from '../stan/dokument.ts';
 import { useUklad } from '../stan/uklad.ts';
 import { useWidok } from '../stan/widok.ts';
@@ -13,9 +14,9 @@ import { pokazCalosc } from './widok.ts';
 import { ZACZATKI, zbudujZaczatek, type IdZaczatku } from './zaczatki.ts';
 import css from './start.module.css';
 
-type Karta = 'belka' | IdZaczatku | 'nic';
+type Karta = 'belka' | 'slup' | IdZaczatku | 'nic';
 const KARTY: readonly { id: Karta; nazwa: string }[] = [
-  { id: 'belka', nazwa: 'Belka' }, ...(['rama', 'pietra', 'kratownica', 'luk', 'rama3d', 'ruszt'] as const).map((id) => ({ id, nazwa: ZACZATKI[id].nazwa })), { id: 'nic', nazwa: 'Narysuj sam' },
+  { id: 'belka', nazwa: 'Belka' }, { id: 'slup', nazwa: 'Słup' }, ...(['rama', 'pietra', 'kratownica', 'luk', 'rama3d', 'ruszt'] as const).map((id) => ({ id, nazwa: ZACZATKI[id].nazwa })), { id: 'nic', nazwa: 'Narysuj sam' },
 ];
 
 async function wybierz(id: Karta): Promise<void> {
@@ -26,6 +27,7 @@ async function wybierz(id: Karta): Promise<void> {
     else await nowaBelka();
     return;
   }
+  if (id === 'slup') return nowaKonstrukcja(slupStartowy());
   if (id === 'nic') {
     await nowaKonstrukcja(pustyUklad());
     odNowa({ narzedzie: 'pret' });
@@ -73,6 +75,8 @@ const BELKA: Uklad = {
   ], prety: [{ id: 'AB', od: 'A', do: 'B', przekroj: 'p' }], przekroje: [{ id: 'p', rodzaj: 'sztywnosc', EI: 1 }],
 };
 
+const SLUP = slupStartowy();
+
 function Obrazek({ id }: { id: Karta }) {
   if (id === 'nic') {
     return (
@@ -83,7 +87,7 @@ function Obrazek({ id }: { id: Karta }) {
     );
   }
   let o = obrazki.get(id);
-  if (!o) obrazki.set(id, (o = id === 'belka' ? policzObrazek(BELKA, false) : policzObrazek(zbudujZaczatek(id), ZACZATKI[id].zUkosa ?? false)));
+  if (!o) obrazki.set(id, (o = id === 'belka' || id === 'slup' ? policzObrazek(id === 'slup' ? SLUP : BELKA, false) : policzObrazek(zbudujZaczatek(id), ZACZATKI[id].zUkosa ?? false)));
   return (
     <svg viewBox={`0 0 ${SZER} ${WYS}`} aria-hidden>
       <path className={css.kreska} d={o.kreski} />

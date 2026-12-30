@@ -6,7 +6,7 @@ import { useKamera, zUkosa } from './kamera.ts';
 import { nastepnyTyp, usun, zespol, type Os } from './model.ts';
 import { ustawPodpore } from './podpory.ts';
 import { pretPod, traf } from './przyciaganie.ts';
-import { otworzPretJakBelke } from './otworz.ts';
+import { otworzPretRamy } from './otworz.ts';
 import { odlozPioro, rysowanie, ustaw, zaznacz, type Narzedzie } from './stan.ts';
 import { patrz } from './widok.ts';
 import { otworzDlugosc, otworzWartosc } from './wpisy.ts';
@@ -64,7 +64,7 @@ function klawisz(e: KeyboardEvent): void {
   }
   // Na przycisku Enter i spacja należą do niego.
   if (e.key === 'Enter' && s.zaznaczone?.co === 'prety' && s.zaznaczone.ids.length === 1 && !(e.target instanceof HTMLButtonElement)) {
-    otworzPretJakBelke(s.zaznaczone.ids[0]!);
+    otworzPretRamy(s.zaznaczone.ids[0]!);
     return zrobione();
   }
   // Zaraz po postawieniu siły albo pręta wystarczy wpisać liczbę. Dopiero gdy nie ma czego poprawiać, cyfra obraca widok.

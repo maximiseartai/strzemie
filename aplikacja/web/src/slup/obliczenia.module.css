@@ -1,0 +1,24 @@
+.przewin {
+  height: 100%;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+.tytul {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--pole);
+  align-items: center;
+  gap: var(--o-3);
+  padding-bottom: var(--o-2);
+}
+.czesc {
+  padding: var(--o-3) 0 0;
+  font-size: var(--t-2);
+  font-weight: 600;
+}
+@media (max-width: 47.99em) {
+  .przewin {
+    height: auto;
+    overflow: visible;
+  }
+}

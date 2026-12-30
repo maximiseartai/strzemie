@@ -9,9 +9,10 @@ import { useKolysanie } from '../stan/kolysanie.ts';
 import { useUklad, zmienUklad } from '../stan/uklad.ts';
 import { Przycisk, Przyciski } from '../ui/index.tsx';
 import { ZnakPrzekroju, type Znak } from '../ui/znaki.tsx';
+import { wynikSlupa } from '../slup/wynik.ts';
 import { daSieOtworzyc, otwartyPret } from './belka.ts';
-import { jestKratownica, jestZelbetowy, konce, nazwaPreta, odleglosc, pret, uporzadkuj, wPrecie } from './model.ts';
-import { otworzPretJakBelke } from './otworz.ts';
+import { jestKratownica, jestZelbetowy, konce, nazwaPreta, odleglosc, pret, rola, uporzadkuj, wPrecie } from './model.ts';
+import { otworzPretRamy } from './otworz.ts';
 import { ustawPodpore } from './podpory.ts';
 import { useRysowanie } from './stan.ts';
 import { silyPreta } from './wykres.ts';
@@ -21,7 +22,7 @@ import cssPaska from './pasek.module.css';
 
 const zMalej = (t: string): string => t.charAt(0).toLowerCase() + t.slice(1);
 
-/** Rygiel, któremu ktoś dobrał zbrojenie, ma prawdziwą odpowiedź z normy. */
+/** Rygiel i słup, którym ktoś dobrał zbrojenie, mają prawdziwą odpowiedź z normy. */
 export interface OcenaRygla {
   pret: string;
   wytrzyma: boolean;
@@ -34,6 +35,12 @@ function ocen(u: Uklad): OcenaRygla[] {
     o = (u.elementy ?? []).flatMap((e): OcenaRygla[] => {
       const [id] = e.prety as [string];
       const p = pret(u, id);
+      if (e.rodzaj === 'slup') {
+        const w = wynikSlupa(u, id);
+        if (!w.ok) return [];
+        const { zdanie, przekroczony } = odpowiedz({ sprawdzenia: w.s.wynik.sprawdzenia, zapas: w.zapas });
+        return [{ pret: id, wytrzyma: przekroczony === null, zdanie: oPrecie(zdanie, nazwaPreta(u, p)) }];
+      }
       if (!daSieOtworzyc(u, p)) return [];
       const otwarty = otwartyPret(u, id);
       const belka = otwarty.zUkladu(u);
@@ -122,7 +129,7 @@ export function NastepnyKrok() {
   if (w.stan === 'nieStoi') return <div className={cssPaska.krok} data-krok=""><Poprawki u={u} mechanizm={w.mechanizm} /></div>;
   const rygiel = w.stan === 'gotowe' && wolne ? (zla?.pret ?? najbardziejZginany(u, w)) : null;
   return rygiel === null ? null : (
-    <div className={cssPaska.krok} data-krok=""><Przycisk znak={ZnakPrzekroju} wariant="glowny" onClick={() => otworzPretJakBelke(rygiel)}>Otwórz {zMalej(nazwaPreta(u, pret(u, rygiel)))} jak belkę</Przycisk></div>
+    <div className={cssPaska.krok} data-krok=""><Przycisk znak={ZnakPrzekroju} wariant="glowny" onClick={() => otworzPretRamy(rygiel)}>Otwórz {zMalej(nazwaPreta(u, pret(u, rygiel)))}{rola(u, pret(u, rygiel)) === 'slup' ? '' : ' jak belkę'}</Przycisk></div>
   );
 }
 

@@ -61,6 +61,8 @@ export interface MomentySlupa {
 
 export interface SilySlupa extends Record<Plaszczyzna, MomentySlupa> {
   N: number;
+  /** Największa siła poprzeczna na wysokości słupa, kN. Brak = z różnicy momentów na końcach. */
+  V?: Record<Plaszczyzna, number>;
 }
 
 export interface ZestawSil extends SilySlupa {
@@ -122,7 +124,7 @@ export interface CzescSlupa {
 }
 
 export interface RozdzialSlupa {
-  id: 'dane' | 'sily' | 'smuklosc' | 'imperfekcje' | 'momenty' | 'zbrojenie' | 'nosnosc' | 'ukosne' | 'konstrukcja';
+  id: 'dane' | 'sily' | 'smuklosc' | 'imperfekcje' | 'momenty' | 'zbrojenie' | 'nosnosc' | 'ukosne' | 'scinanie' | 'konstrukcja';
   tytul: string;
   /** Dlaczego rozdział jest pusty albo niepełny. null = nic nie brakuje. */
   uwaga: string | null;

@@ -8,6 +8,7 @@ import { warunkiKonstrukcyjne } from './konstrukcja.ts';
 import { momentyKierunku, type KontekstMomentow, type MomentyKierunku } from './momenty.ts';
 import { krzywaMN, najwiekszaSila, nosnoscPrzySile, type KrzywaMN, type NosnoscPrzySile } from './nosnosc.ts';
 import { geometriaSlupa, materialySlupa, type GeometriaSlupa } from './przekroj.ts';
+import { scinanieSlupa, type ScinanieSlupa } from './scinanie.ts';
 
 /** Zginanie w jednym kierunku, gdy w drugim nic się nie dzieje. */
 export interface WynikKierunku extends MomentyKierunku {
@@ -44,8 +45,10 @@ export interface WynikZestawu {
   sila: number;
   kierunki: Record<Plaszczyzna, WynikKierunku>;
   ukosne: UkosneSlupa;
-  /** Największe z powyższych. */
+  /** Największe z powyższych: jak blisko krzywej nośności stoi punkt z siłą i momentem. */
   wytezenie: number;
+  /** Osobne pytanie, więc nie wchodzi do `wytezenie`. */
+  scinanie: Record<Plaszczyzna, ScinanieSlupa>;
 }
 
 export interface WynikSlupa {
@@ -62,6 +65,8 @@ export interface WynikSlupa {
 }
 
 export const KIERUNKI = ['pion', 'bok'] as const;
+/** Siła poprzeczna działa w poprzek osi, wokół której zgina jej moment. */
+export const kierunekSily = (zginania: string): string => ({ 'wokół osi y': 'wzdłuż osi z', 'wokół osi z': 'wzdłuż osi y' })[zginania] ?? zginania;
 
 interface Kontekst extends KontekstMomentow {
   dane: DaneSlupa;
@@ -134,8 +139,18 @@ function policzZestaw(k: Kontekst, zestaw: ZestawSil): WynikZestawu {
   const kierunki = { pion: kierunekZestawu(k, zestaw, 'pion'), bok: kierunekZestawu(k, zestaw, 'bok') };
   const u = ukosne(k, zestaw, kierunki);
   const sila = Math.abs(zestaw.N) / najwiekszaSila(k.g, k.m, zestaw.N >= 0 ? 'sciskanie' : 'rozciaganie');
-  return { zestaw, sila, kierunki, ukosne: u, wytezenie: Math.max(sila, kierunki.pion.wytezenie, kierunki.bok.wytezenie, u.wytezenie) };
+  const scinanie = { pion: scinanieSlupa(k.dane, k.g, zestaw, 'pion', kierunki.pion.strona), bok: scinanieSlupa(k.dane, k.g, zestaw, 'bok', kierunki.bok.strona) };
+  return { zestaw, sila, kierunki, ukosne: u, wytezenie: Math.max(sila, kierunki.pion.wytezenie, kierunki.bok.wytezenie, u.wytezenie), scinanie };
 }
+
+/** Liczy dowolny zestaw sił w tym samym słupie. To, co od sił nie zależy, liczy się raz. */
+export function ocenaZestawow(dane: DaneSlupa, g = geometriaSlupa(dane)): (zestaw: ZestawSil) => WynikZestawu {
+  const konteksty = { trwala: przygotuj(dane, 'trwala', g), wyjatkowa: przygotuj(dane, 'wyjatkowa', g) };
+  return (zestaw) => policzZestaw(konteksty[zestaw.sytuacja], zestaw);
+}
+
+/** Najgorsze wykorzystanie nośności w zestawie, razem ze ścinaniem. */
+export const wykorzystanieZestawu = ({ wytezenie, scinanie }: WynikZestawu): number => Math.max(wytezenie, ...KIERUNKI.map((q) => stosunek(scinanie[q].VEd, scinanie[q].VRd)));
 
 /** Same zestawy, bez krzywych, dla doboru. */
 export function ocenSlup(dane: DaneSlupa): { geometria: GeometriaSlupa; pelzanie: number; zestawy: WynikZestawu[]; miarodajny: number; sprawdzenia: Sprawdzenie[] } {
@@ -163,6 +178,11 @@ export function ocenSlup(dane: DaneSlupa): { geometria: GeometriaSlupa; pelzanie
       nosnosc('zginanieUkosneSlupa', 'Zginanie w obu kierunkach naraz', '5.8.9, 6.1', (z) => ({ wartosc: Math.hypot(z.ukosne.MEd.pion, z.ukosne.MEd.bok), granica: z.ukosne.MRdUkosny, wytezenie: z.ukosne.wytezenie }), {
         dobrze: 'Naroże słupa też wytrzymuje.', zle: `Oba momenty naraz są za duże dla naroża słupa. ${RADA}`,
       }),
+      ...KIERUNKI.map((q) => ({
+        ...nosnosc(`scinanieSlupa-${q}`, `Ścinanie ${kierunekSily(dane.kierunki[q].nazwa)}`, '6.2', (z) => { const s = z.scinanie[q]; return { wartosc: s.VEd, granica: s.VRd, wytezenie: stosunek(s.VEd, s.VRd) }; }, {
+          dobrze: 'Beton ze strzemionami przenosi siłę poprzeczną.', zle: 'Siła poprzeczna jest za duża. Zagęść strzemiona, weź grubsze albo powiększ przekrój.',
+        }), jednostka: 'kN',
+      })),
       ...warunkiKonstrukcyjne(dane, g, Math.max(...dane.zestawy.map((z) => z.N))),
     ],
   };

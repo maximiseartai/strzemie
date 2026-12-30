@@ -6,8 +6,9 @@ import { liczba, zJednostka } from '../format.ts';
 import { stronaPodpory, znakPodpory } from '../schemat/symbole.ts';
 import { useAnaliza } from '../stan/analiza.ts';
 import { useProjekt } from '../stan/projekt.ts';
-import { Dymek } from '../ui/index.tsx';
-import { ZnakPodpor } from '../ui/znaki.tsx';
+import { useUklad } from '../stan/uklad.ts';
+import { Dymek, Przycisk, Przyciski } from '../ui/index.tsx';
+import { ZnakPodpor, ZnakSlupa } from '../ui/znaki.tsx';
 import { reakcjePodpor, skrajne, SKLADOWE_PODPORY } from '../wykresy/reakcje.ts';
 import { zmienPodpore, zmienRaz } from './edycja.ts';
 import { BELKA, Figura, PLOTNO, Sily, Wolne, type Ruch } from './ruchy.tsx';
@@ -79,6 +80,15 @@ export function RuchyPodpory({ s }: { s: Podpora }) {
       <Wolne x={x} k={k} ruchy={wolne} />
     </Figura>
   );
+}
+
+/** Belka leży na słupie, więc jej reakcja jest jego siłą. W ryglu ramy otwiera się słup, który tam stoi. */
+export function SlupPodPodpora({ s }: { s: Podpora }) {
+  const wynik = useAnaliza();
+  const zRamy = useUklad((st) => (st.pret ? (st.pret.slupy.get(s.id) ?? { dol: false, gora: false }) : null));
+  const reakcje = wynik.ok ? wynik.analiza.obwiednieReakcji.sgn.find((r) => r.idPodpory === s.id) : undefined;
+  if (!reakcje || !trzyma(s.wiezy.pion) || (zRamy && !zRamy.dol && !zRamy.gora) || (!zRamy && reakcje.Rmax < 1)) return null;
+  return <Przyciski><Przycisk znak={ZnakSlupa} onClick={() => void import('../slup/z-belki.ts').then((m) => m.otworzSlupPodpory(s, reakcje))}>{zRamy ? 'Otwórz słup' : 'Policz słup pod belką'}</Przycisk></Przyciski>;
 }
 
 /** Siły do zaprojektowania podpory, w obu skrajnych układach obciążeń. Litery są te same co na rysunku. */

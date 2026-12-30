@@ -11,6 +11,7 @@ import Porownanie from '../porownanie/index.tsx';
 import { CECHA_POZARU } from '../pozar/slowa.ts';
 import { useUpuszczonyPlik } from '../roznica/upusc.ts';
 import { jestUkladem, useDokument, useNaEkranieUklad } from '../stan/dokument.ts';
+import { useSlupNaEkranie } from '../stan/uklad.ts';
 import { useWidok } from '../stan/widok.ts';
 import { DostawcaDymkow, KRESKA } from '../ui/index.tsx';
 import { Granica } from './Granica.tsx';
@@ -21,7 +22,7 @@ import { useSkroty } from './skroty.ts';
 import { Szkic } from './Szkic.tsx';
 import { usePaski, useUklad, useZasloniete } from './uklad.ts';
 import { CZESCI_KONSTRUKCJI } from '../uklad/opisy.ts';
-import { EkranKonstrukcji, EkranStartowy, STRONY, WIDOKI } from './widoki.ts';
+import { EkranKonstrukcji, EkranSlupa, EkranStartowy, STRONY, WIDOKI } from './widoki.ts';
 import css from './uklad.module.css';
 
 const Scena = lazy(() => import('../scena/index.tsx'));
@@ -35,9 +36,10 @@ export default function Powloka() {
   const strona = useWidok((s) => s.strona);
   const nazwa = useDokument((d) => d.tresc.nazwa);
   const konstrukcja = useNaEkranieUklad();
+  const slup = useSlupNaEkranie() !== null;
   const [notka, ustawNotke] = useState(false);
   const telefon = useUklad() === 'telefon';
-  const Dodatkowa = strona === 'nowa' ? EkranStartowy : (STRONY.find((s) => s.id === strona)?.Widok ?? (konstrukcja ? EkranKonstrukcji : undefined));
+  const Dodatkowa = strona === 'nowa' ? EkranStartowy : (STRONY.find((s) => s.id === strona)?.Widok ?? (slup ? EkranSlupa : konstrukcja ? EkranKonstrukcji : undefined));
   const krawedz = usePaski((s) => s.wReku);
   useSkroty();
   useUpuszczonyPlik();

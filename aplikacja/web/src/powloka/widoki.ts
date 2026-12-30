@@ -1,6 +1,7 @@
 /** Spis widoków. Zakładki powstają z tej listy, więc nowy widok dopisuje się tylko tutaj, a stronę także w menu nagłówka. */
 import { createElement, lazy, useState, type ComponentType } from 'react';
 import { Box, Calculator, FileInput, Search, Target, Weight, Zap } from 'lucide-react';
+import { slupNaEkranie, useUklad } from '../stan/uklad.ts';
 import type { Strona, WidokBelki } from '../stan/widok.ts';
 import { ZnakKlockow, ZnakPodpor, ZnakPretow, ZnakProby, ZnakPrzemieszczenia, ZnakRoznicy, ZnakWykresow, ZnakZadania, type Znak } from '../ui/znaki.tsx';
 
@@ -53,12 +54,18 @@ export const WIDOKI: readonly Wpis<Exclude<WidokBelki, '3d'>>[] = [
 /** Zakładki na górze, w tej kolejności działają ⌥1 do ⌥4. */
 export const ZAKLADKI: readonly { id: WidokBelki; nazwa: string; znak: Znak }[] = [{ id: '3d', nazwa: '3D', znak: Box }, ...WIDOKI.filter((w) => !w.pusty)];
 
-/** Konstrukcja z prętów ma tylko te z nich. Pozostałe wracają, gdy jej pręt jest otwarty jak belka. */
-export const ZAKLADKI_KONSTRUKCJI: readonly WidokBelki[] = ['3d', 'wykresy'];
+/** Rysunek konstrukcji ma tylko te z nich. Pozostałe wracają, gdy jej pręt jest otwarty jak belka. */
+const ZAKLADKI_KONSTRUKCJI: readonly WidokBelki[] = ['3d', 'wykresy'];
+/** Zakładki tego, co jest otwarte z dokumentu układu. Słup ma wszystkie cztery, tak jak belka. */
+export const zakladkiKonstrukcji = (): readonly WidokBelki[] => (slupNaEkranie(useUklad.getState()) === null ? ZAKLADKI_KONSTRUKCJI : ZAKLADKI.map((z) => z.id));
 
 /** Rysunek konstrukcji i pytanie, od którego zaczyna się nową. Mają wspólny kod, którego sama belka nie potrzebuje. */
 export const EkranKonstrukcji = widok(() => import('../uklad/index.tsx'));
 export const EkranStartowy = widok(() => import('../uklad/Start.tsx'));
+export const EkranSlupa = widok(() => import('../slup/index.tsx'));
+export const WIDOKI_SLUPA: Readonly<Record<Exclude<WidokBelki, '3d'>, ComponentType>> = {
+  wykresy: widok(() => import('../slup/Wykresy.tsx')), proba: widok(() => import('../slup/Proba.tsx')), obliczenia: widok(() => import('../slup/Obliczenia.tsx')),
+};
 
 /** Strony, które otwiera przycisk albo menu. Nazwa i powrót do belki stoją na początku lewego paska. */
 export const STRONY: readonly Wpis<Exclude<Strona, 'belka' | 'nowa'>>[] = [

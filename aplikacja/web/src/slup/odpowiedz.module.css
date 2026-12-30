@@ -1,0 +1,26 @@
+.dobor {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--o-2);
+  width: 100%;
+}
+.dobor button {
+  display: grid;
+  gap: 0;
+  min-height: var(--cel);
+  padding: var(--o-1) var(--o-2);
+  border: 0;
+  border-radius: var(--r);
+  background: color-mix(in oklab, var(--tekst) 5%, var(--tlo));
+  text-align: left;
+}
+.dobor [aria-pressed='true'] {
+  background: color-mix(in oklab, var(--tekst) 15%, var(--tlo));
+}
+.dobor b {
+  font-family: var(--kroj-waski);
+}
+.dobor small {
+  color: var(--tekst-2);
+  font-size: var(--t-1);
+}

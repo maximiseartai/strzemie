@@ -12,5 +12,7 @@ export type { Krzywizna, Mimosrody, MomentStrony, MomentyKierunku, Smuklosc as S
 export { geometriaSlupa, materialySlupa, type GeometriaSlupa, type PretSlupa } from './przekroj.ts';
 export { wymiarujSlup, type WymiarowanieSlupa } from './wymiarowanie.ts';
 export { krokiSlupa } from './kroki.ts';
-export { ocenSlup, policzSlup, type UkosneSlupa, type WynikKierunku, type WynikSlupa, type WynikZestawu } from './ocena.ts';
+export { ocenaZestawow, ocenSlup, policzSlup, wykorzystanieZestawu, type UkosneSlupa, type WynikKierunku, type WynikSlupa, type WynikZestawu } from './ocena.ts';
+export { scinanieSlupa, type ScinanieSlupa } from './scinanie.ts';
+export { skalujZestaw, zapasSlupa, type ZapasSlupa } from './zapas.ts';
 export type { Plaszczyzna } from '../przekroj/kierunek.ts';

@@ -1,0 +1,133 @@
+.wykresy {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: var(--o-3);
+  height: 100%;
+  padding: var(--o-3) var(--brzeg);
+}
+.naglowek {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--o-2) var(--o-4);
+}
+.naglowek p {
+  max-width: 60ch;
+}
+.pole {
+  display: flex;
+  gap: var(--o-4);
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+.pole figure {
+  margin: 0;
+}
+.pole figcaption {
+  position: absolute;
+  overflow: hidden;
+  width: 1px;
+  height: 1px;
+  clip-path: inset(50%);
+}
+.rysunek {
+  display: block;
+  overflow: visible;
+  fill: var(--tekst-2);
+  font-family: var(--kroj-waski);
+  font-size: var(--t-1);
+  font-variant-numeric: tabular-nums;
+}
+.rysunek text {
+  stroke: var(--tlo);
+  stroke-width: 4px;
+  stroke-linejoin: round;
+  paint-order: stroke;
+}
+.rysunek .wartosc {
+  fill: var(--tekst);
+  font-weight: 600;
+}
+.poziom {
+  stroke: color-mix(in oklab, var(--tekst) 15%, var(--tlo));
+}
+.os {
+  fill: none;
+  stroke: color-mix(in oklab, var(--tekst) 50%, transparent);
+  stroke-dasharray: 5 4;
+}
+.wygiety {
+  fill: none;
+  stroke: var(--tekst);
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+
+.slupek path {
+  fill: none;
+  stroke: var(--dane-3);
+  stroke-width: 2.5;
+}
+.slupek[data-mozna] .wybor {
+  outline: 0;
+  cursor: pointer;
+}
+.napisy {
+  pointer-events: none;
+}
+/* Droga, którą poszły obliczenia. */
+.slupek[data-wybrany] path {
+  stroke: var(--chwyt);
+  stroke-width: 5;
+}
+.slupek[data-wybrany] text {
+  fill: var(--chwyt);
+}
+.trafienie {
+  fill: transparent;
+}
+.slupek[data-wybrany] .trafienie {
+  fill: color-mix(in oklab, var(--chwyt) 5%, transparent);
+}
+.wybor:focus-visible .trafienie {
+  stroke: var(--tekst);
+  stroke-width: 2;
+}
+
+.pole_ {
+  fill: color-mix(in oklab, var(--dane-1) 50%, transparent);
+}
+.linia {
+  fill: none;
+  stroke: var(--dane-3);
+  stroke-width: 2;
+}
+.drugi {
+  fill: none;
+  stroke: var(--dane-2);
+  stroke-width: 2;
+}
+.granica {
+  stroke: var(--tekst-2);
+  stroke-dasharray: 5 4;
+}
+.zero {
+  stroke: color-mix(in oklab, var(--tekst) 50%, var(--tlo));
+}
+@media (hover: hover) and (pointer: fine) {
+  .slupek[data-mozna]:hover .trafienie {
+    fill: color-mix(in oklab, var(--tekst) 5%, transparent);
+  }
+}
+@media (max-width: 47.99em) {
+  .wykresy {
+    grid-template-rows: auto auto;
+    height: auto;
+  }
+  .pole {
+    display: grid;
+    overflow: visible;
+  }
+}

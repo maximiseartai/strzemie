@@ -229,6 +229,8 @@ interface ElementSlup {
 | zginanie ukośne | decyduje dokładny rachunek z ukośną osią obojętną. (5.38) i (5.39) stoją obok |
 | beton w miejscu prętów | odejmujemy, tak jak w belce. Nomogramy go zwykle nie odejmują i dają kilka procent więcej |
 | stal przy samym ściskaniu | 400 MPa, bo skrócenie nie przekracza 2‰ |
+| ścinanie | siła poprzeczna z pierwszego rzędu. W kole szerokość jest najmniejsza między pasami, czyli na poziomie rozciąganych prętów, a okrągłe strzemię liczy się z π/4 |
+| zapas | siły rosną razem z imperfekcją i drugim rzędem, więc to nie jest odwrotność wytężenia |
 | zestawy sił | N_max, N_min, M_max i M_min na obu końcach, a do tego siła i moment rosnące razem w kilku proporcjach, bo najgorszy punkt nie musi mieć żadnej z sił największej |
 
 ### Kontrakt dla ekranu
@@ -240,6 +242,9 @@ wynik.krzywe.pion.punkty                           // zamknięta krzywa M-N, kN 
 wynik.krzywe.pion.charakterystyczne                // punkty z nazwami z PUNKTY_KRZYWEJ
 wynik.zestawy[i].kierunki.pion: { M0; MEd; MRd; smuklosc; krzywizna; sztywnosc; mimosrody; wytezenie }
 wynik.zestawy[i].ukosne, wynik.sprawdzenia, wynik.miarodajny
+wynik.zestawy[i].scinanie.pion                     // V_Ed, V_Rd,c, V_Rd,s, V_Rd,max z 6.2
+zapasSlupa(dane): { mnoznik; zestaw }              // ile razy mogą wzrosnąć wszystkie siły naraz
+ocenaZestawow(dane)(skalujZestaw(zestaw, k))       // ten sam słup przy k-krotnych siłach, do próby
 nosnoscPrzySile(geometria, materialy, N, M, Mbok)  // oś obojętna i siły w dowolnym punkcie krzywej
 wymiarujSlup(dane, sytuacja, kierunek, N, M, 'symetryczne' | 'niesymetryczne')
 dobierzZbrojenieSlupa(slup, 'obie' | 'brak'), krokiSlupaUkladu(slup, nrZestawu?)
@@ -375,7 +380,7 @@ Różnica względem belki: silnik belek ogranicza rozciąganie od ochłodzenia, 
 ## Czego tu nie ma
 
 - Dużych przemieszczeń, zarysowania w ramie, wyboczenia skrętnego i zwichrzenia, cięgien i podpór tylko dociskających.
-- W słupie: ścinania, zakładów i zakotwienia w stopie, rys, pożaru, krótkiego wspornika, metody ogólnej 5.8.6 i przekrojów innych niż prostokąt i koło.
+- W słupie: zakładów i zakotwienia w stopie, rys, pożaru, krótkiego wspornika, metody ogólnej 5.8.6 i przekrojów innych niż prostokąt i koło.
 - Skrępowanego skręcania przekrojów otwartych. Skręcanie jest swobodne, jak w belce.
 - Mimośrodu między środkiem ciężkości a środkiem ścinania pręta w węźle. Siła bez podanej wysokości nie skręca, tak jak w belce.
 - Przejazdu pojazdu i obwiedni kombinacji normy dla całego układu. Element żelbetowy bierze je z silnika belek przez `przypadkiElementu`.
