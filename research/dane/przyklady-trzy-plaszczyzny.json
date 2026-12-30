@@ -1,0 +1,2086 @@
+{
+ "meta": {
+  "opis": "Opublikowane przykłady i badania belek w dwóch płaszczyznach, przeliczone niezależnym skryptem .tmp/17-plaszczyzny/skrypty",
+  "jednostki": "mm, MPa, kN, kNm, stopnie. Wyjątki mają jednostkę w nazwie pola.",
+  "znaki": "N dodatnie = rozciąganie. M_pion dodatni rozciąga dół. M_bok dodatni rozciąga stronę, w którą działa dodatnie obciążenie poziome.",
+  "data": "2026-12-30"
+ },
+ "przyklady": [
+  {
+   "id": "DP-KH-14.9",
+   "temat": "dwie płaszczyzny",
+   "opis": "Wał na dwóch łożyskach: pas pionowy w C, pas poziomy w D",
+   "dane": {
+    "L_m": 1.0,
+    "sily_pion_x_kN": [
+     [
+      0.3,
+      3.308
+     ]
+    ],
+    "sily_bok_x_kN": [
+     [
+      0.8,
+      4.964
+     ]
+    ]
+   },
+   "wynik_zrodla": {
+    "RA_pion": 2.3156,
+    "RB_pion": 0.9924,
+    "RA_bok": 0.993,
+    "RB_bok": 3.971,
+    "M_pion_C": 0.6947,
+    "M_bok_C": 0.2979,
+    "M_wyp_C": 0.756,
+    "M_pion_D": 0.1985,
+    "M_bok_D": 0.7942,
+    "M_wyp_D": 0.8192,
+    "T": 0.3576
+   },
+   "obliczenie_wlasne": {
+    "RA_pion": 2.3156,
+    "RB_pion": 0.9924,
+    "RA_bok": 0.9928,
+    "RB_bok": 3.9712,
+    "M_pion_C": 0.69468,
+    "M_bok_C": 0.29784,
+    "M_wyp_C": 0.755837,
+    "M_pion_D": 0.19848,
+    "M_bok_D": 0.79424,
+    "M_wyp_D": 0.818664,
+    "T": 0.3576
+   },
+   "odchylka_proc": {
+    "RA_pion": 0.0,
+    "RB_pion": 0.0,
+    "RA_bok": -0.02,
+    "RB_bok": 0.01,
+    "M_pion_C": -0.0,
+    "M_bok_C": -0.02,
+    "M_wyp_C": -0.02,
+    "M_pion_D": -0.01,
+    "M_bok_D": 0.01,
+    "M_wyp_D": -0.07,
+    "T": 0.0
+   },
+   "tolerancja_proc": 1.0,
+   "bledy_zrodla": {},
+   "inna_konwencja": "",
+   "status": "zgodny",
+   "uwagi": "",
+   "zrodlo": {
+    "tytul": "R. S. Khurmi, J. K. Gupta, A Textbook of Machine Design, rozdz. 14 Shafts",
+    "url": "https://uomus.edu.iq/img/lectures21/MUCLecture_2023_1121930.pdf",
+    "strona": "s. 522-524"
+   }
+  },
+  {
+   "id": "DP-KH-14.10",
+   "temat": "dwie płaszczyzny",
+   "opis": "Wał z kołem zębatym i kołem pasowym: obie siły mają składową pionową i poziomą",
+   "dane": {
+    "L_m": 0.8,
+    "sily_pion_x_kN": [
+     [
+      0.2,
+      2.333
+     ],
+     [
+      0.55,
+      2.0
+     ]
+    ],
+    "sily_bok_x_kN": [
+     [
+      0.2,
+      0.849
+     ],
+     [
+      0.55,
+      4.0
+     ]
+    ]
+   },
+   "wynik_zrodla": {
+    "RA_pion": 2.375,
+    "RB_pion": 1.958,
+    "RA_bok": 1.886,
+    "RB_bok": 2.963,
+    "M_pion_C": 0.475,
+    "M_bok_C": 0.3772,
+    "M_wyp_C": 0.606552,
+    "M_pion_D": 0.4895,
+    "M_bok_D": 0.74075,
+    "M_wyp_D": 0.887874
+   },
+   "obliczenie_wlasne": {
+    "RA_pion": 2.37475,
+    "RB_pion": 1.95825,
+    "RA_bok": 1.88675,
+    "RB_bok": 2.96225,
+    "M_pion_C": 0.47495,
+    "M_bok_C": 0.37735,
+    "M_wyp_C": 0.606606,
+    "M_pion_D": 0.489562,
+    "M_bok_D": 0.740563,
+    "M_wyp_D": 0.887752
+   },
+   "odchylka_proc": {
+    "RA_pion": -0.01,
+    "RB_pion": 0.01,
+    "RA_bok": 0.04,
+    "RB_bok": -0.03,
+    "M_pion_C": -0.01,
+    "M_bok_C": 0.04,
+    "M_wyp_C": 0.01,
+    "M_pion_D": 0.01,
+    "M_bok_D": -0.03,
+    "M_wyp_D": -0.01
+   },
+   "tolerancja_proc": 1.0,
+   "bledy_zrodla": {},
+   "inna_konwencja": "",
+   "status": "zgodny",
+   "uwagi": "",
+   "zrodlo": {
+    "tytul": "R. S. Khurmi, J. K. Gupta, A Textbook of Machine Design, rozdz. 14 Shafts",
+    "url": "https://uomus.edu.iq/img/lectures21/MUCLecture_2023_1121930.pdf",
+    "strona": "s. 525-527"
+   }
+  },
+  {
+   "id": "DP-KH-14.11",
+   "temat": "dwie płaszczyzny",
+   "opis": "Wał z dwoma kołami zębatymi: siła pionowa w C, pozioma w D",
+   "dane": {
+    "L_m": 0.75,
+    "sily_pion_x_kN": [
+     [
+      0.15,
+      2.87
+     ]
+    ],
+    "sily_bok_x_kN": [
+     [
+      0.65,
+      9.55
+     ]
+    ]
+   },
+   "wynik_zrodla": {
+    "RA_pion": 2.296,
+    "RB_pion": 0.574,
+    "RA_bok": 1.273,
+    "RB_bok": 8.277,
+    "M_pion_C": 0.3444,
+    "M_bok_C": 0.19095,
+    "M_wyp_C": 0.39379,
+    "M_pion_D": 0.0574,
+    "M_bok_D": 0.8277,
+    "M_wyp_D": 0.82969
+   },
+   "obliczenie_wlasne": {
+    "RA_pion": 2.296,
+    "RB_pion": 0.574,
+    "RA_bok": 1.27333,
+    "RB_bok": 8.27667,
+    "M_pion_C": 0.3444,
+    "M_bok_C": 0.191,
+    "M_wyp_C": 0.393818,
+    "M_pion_D": 0.0574,
+    "M_bok_D": 0.827667,
+    "M_wyp_D": 0.829655
+   },
+   "odchylka_proc": {
+    "RA_pion": 0.0,
+    "RB_pion": 0.0,
+    "RA_bok": 0.03,
+    "RB_bok": -0.0,
+    "M_pion_C": 0.0,
+    "M_bok_C": 0.03,
+    "M_wyp_C": 0.01,
+    "M_pion_D": 0.0,
+    "M_bok_D": -0.0,
+    "M_wyp_D": -0.0
+   },
+   "tolerancja_proc": 1.0,
+   "bledy_zrodla": {},
+   "inna_konwencja": "",
+   "status": "zgodny",
+   "uwagi": "",
+   "zrodlo": {
+    "tytul": "R. S. Khurmi, J. K. Gupta, A Textbook of Machine Design, rozdz. 14 Shafts",
+    "url": "https://uomus.edu.iq/img/lectures21/MUCLecture_2023_1121930.pdf",
+    "strona": "s. 528-530"
+   }
+  },
+  {
+   "id": "DP-KH-14.17",
+   "temat": "dwie płaszczyzny",
+   "opis": "Wał z trzema kołami, jedna siła pod kątem 60° do poziomu",
+   "dane": {
+    "L_m": 1.8,
+    "sily_pion_x_kN": [
+     [
+      0.6,
+      3.441
+     ],
+     [
+      1.35,
+      6.2
+     ],
+     [
+      1.65,
+      7.64
+     ]
+    ],
+    "sily_bok_x_kN": [
+     [
+      1.35,
+      3.58
+     ],
+     [
+      1.65,
+      2.78
+     ]
+    ]
+   },
+   "wynik_zrodla": {
+    "RA_pion": 4.481,
+    "RB_pion": 12.8,
+    "RA_bok": 1.127,
+    "RB_bok": 5.233,
+    "M_pion_B": 2.69,
+    "M_pion_C": 3.47,
+    "M_pion_D": 1.92,
+    "M_bok_B": 0.676,
+    "M_bok_C": 1.521,
+    "M_bok_D": 0.785,
+    "M_wyp_B": 2.774,
+    "M_wyp_C": 3.79,
+    "M_wyp_D": 2.074
+   },
+   "obliczenie_wlasne": {
+    "RA_pion": 4.48067,
+    "RB_pion": 12.8003,
+    "RA_bok": 1.12667,
+    "RB_bok": 5.23333,
+    "M_pion_B": 2.6884,
+    "M_pion_C": 3.46815,
+    "M_pion_D": 1.92005,
+    "M_bok_B": 0.676,
+    "M_bok_C": 1.521,
+    "M_bok_D": 0.785,
+    "M_wyp_B": 2.77209,
+    "M_wyp_C": 3.78702,
+    "M_wyp_D": 2.07432
+   },
+   "odchylka_proc": {
+    "RA_pion": -0.01,
+    "RB_pion": 0.0,
+    "RA_bok": -0.03,
+    "RB_bok": 0.01,
+    "M_pion_B": -0.06,
+    "M_pion_C": -0.05,
+    "M_pion_D": 0.0,
+    "M_bok_B": -0.0,
+    "M_bok_C": -0.0,
+    "M_bok_D": -0.0,
+    "M_wyp_B": -0.07,
+    "M_wyp_C": -0.08,
+    "M_wyp_D": 0.02
+   },
+   "tolerancja_proc": 1.0,
+   "bledy_zrodla": {},
+   "inna_konwencja": "",
+   "status": "zgodny",
+   "uwagi": "",
+   "zrodlo": {
+    "tytul": "R. S. Khurmi, J. K. Gupta, A Textbook of Machine Design, rozdz. 14 Shafts",
+    "url": "https://uomus.edu.iq/img/lectures21/MUCLecture_2023_1121930.pdf",
+    "strona": "s. 539-543"
+   }
+  },
+  {
+   "id": "DP-IIT",
+   "temat": "dwie płaszczyzny",
+   "opis": "Wał: siły pionowe w przeciwnych kierunkach, więc moment pionowy jest ujemny, poziomy dodatni",
+   "dane": {
+    "L_m": 0.8,
+    "sily_pion_x_kN": [
+     [
+      0.2,
+      1.0
+     ],
+     [
+      0.6,
+      -6.0
+     ]
+    ],
+    "sily_bok_x_kN": [
+     [
+      0.2,
+      5.0
+     ],
+     [
+      0.6,
+      2.2
+     ]
+    ]
+   },
+   "wynik_zrodla": {
+    "M_pion_C": -0.15,
+    "M_bok_C": 0.86,
+    "M_wyp_C": 0.873,
+    "M_pion_D": -0.85,
+    "M_bok_D": 0.58,
+    "M_wyp_D": 1.029,
+    "T": 0.6
+   },
+   "obliczenie_wlasne": {
+    "M_pion_C": -0.15,
+    "M_bok_C": 0.86,
+    "M_wyp_C": 0.872983,
+    "M_pion_D": -0.85,
+    "M_bok_D": 0.58,
+    "M_wyp_D": 1.02903,
+    "T": 0.6
+   },
+   "odchylka_proc": {
+    "M_pion_C": -0.0,
+    "M_bok_C": 0.0,
+    "M_wyp_C": -0.0,
+    "M_pion_D": -0.0,
+    "M_bok_D": -0.0,
+    "M_wyp_D": 0.0,
+    "T": 0.0
+   },
+   "tolerancja_proc": 1.0,
+   "bledy_zrodla": {},
+   "inna_konwencja": "",
+   "status": "zgodny",
+   "uwagi": "",
+   "zrodlo": {
+    "tytul": "IIT Kharagpur, Version 2 ME, Module 8 Lesson 1, Design of Shaft",
+    "url": "https://www.pcepurnia.org/wp-content/uploads/2020/03/mod8les1.pdf",
+    "strona": "s. 8-9"
+   }
+  },
+  {
+   "id": "DP-CAL",
+   "temat": "dwie płaszczyzny",
+   "opis": "Wał przekładni: siła obwodowa pozioma, promieniowa pionowa",
+   "dane": {
+    "L_m": 0.24,
+    "sily_pion_x_kN": [
+     [
+      0.12,
+      0.8689149288267188
+     ]
+    ],
+    "sily_bok_x_kN": [
+     [
+      0.12,
+      2.3873241463784303
+     ]
+    ]
+   },
+   "wynik_zrodla": {
+    "RA_pion": 0.434457,
+    "RA_bok": 1.193662,
+    "M_pion_C": 0.052134896,
+    "M_bok_C": 0.143239449,
+    "M_wyp_C": 0.1524322,
+    "T": 0.2864789
+   },
+   "obliczenie_wlasne": {
+    "RA_pion": 0.434457,
+    "RA_bok": 1.19366,
+    "M_pion_C": 0.0521349,
+    "M_bok_C": 0.143239,
+    "M_wyp_C": 0.152432,
+    "T": 0.286479
+   },
+   "odchylka_proc": {
+    "RA_pion": 0.0,
+    "RA_bok": 0.0,
+    "M_pion_C": -0.0,
+    "M_bok_C": -0.0,
+    "M_wyp_C": 0.0,
+    "T": -0.0
+   },
+   "tolerancja_proc": 0.1,
+   "bledy_zrodla": {},
+   "inna_konwencja": "",
+   "status": "zgodny",
+   "uwagi": "",
+   "zrodlo": {
+    "tytul": "J. Leśniewski, Shaft Design: Combined Bending and Torsion, Solved Example",
+    "url": "https://caltuto.com/en/blog/shaft-design-combined-bending-and-torsion",
+    "strona": "przykład 1"
+   }
+  },
+  {
+   "id": "DP-SPECBUD",
+   "temat": "dwie płaszczyzny",
+   "opis": "Pozioma siła wyjątkowa 20 kN na belce stalowej z notki programu",
+   "dane": {
+    "L_m": 5.7,
+    "sily_pion_x_kN": [],
+    "sily_bok_x_kN": [
+     [
+      2.0,
+      20.0
+     ]
+    ]
+   },
+   "wynik_zrodla": {
+    "RA_bok": 12.98,
+    "RB_bok": 7.02,
+    "M_bok_1": 25.96
+   },
+   "obliczenie_wlasne": {
+    "RA_bok": 12.9825,
+    "RB_bok": 7.01754,
+    "M_bok_1": 25.9649
+   },
+   "odchylka_proc": {
+    "RA_bok": 0.02,
+    "RB_bok": -0.03,
+    "M_bok_1": 0.02
+   },
+   "tolerancja_proc": 0.1,
+   "bledy_zrodla": {},
+   "inna_konwencja": "z wzdłuż belki, y w pionie, x w poziomie. M_x od obciążeń pionowych, M_y od poziomych.",
+   "status": "zgodny",
+   "uwagi": "",
+   "zrodlo": {
+    "tytul": "SPECBUD, Belka Stalowa v.3.0, przykładowa notka obliczeniowa",
+    "url": "https://www.specbud.pl/uploads/reports/SPECBUD_BS_Notka.pdf",
+    "strona": "s. 2-3"
+   }
+  },
+  {
+   "id": "DP-SB-slup",
+   "temat": "dwie płaszczyzny",
+   "opis": "Wspornik UC 203x203x46 z siłą w każdym kierunku, także po obrocie przekroju o 45°",
+   "dane": {
+    "L_m": 4,
+    "Px_kN": 10,
+    "Py_kN": 5,
+    "E": 210000,
+    "I_mocna": 45700000.0,
+    "I_slaba": 15500000.0,
+    "h": 203.2,
+    "b": 203.6
+   },
+   "wynik_zrodla": {
+    "M_mocna": 40,
+    "M_slaba": 20,
+    "u_mocna": 22.229,
+    "u_slaba": 32.77,
+    "sigma_naroze": 220.3,
+    "M_mocna_45": 42.4,
+    "M_slaba_45": 14.1,
+    "u_x_45": 33.06,
+    "u_y_45": 0.29
+   },
+   "obliczenie_wlasne": {
+    "M_mocna": 40.0,
+    "M_slaba": 20.0,
+    "u_mocna": 22.2292,
+    "u_slaba": 32.7701,
+    "sigma_naroze": 220.283,
+    "M_mocna_45": 42.4264,
+    "M_slaba_45": 14.1421,
+    "u_x_45": 33.0569,
+    "u_y_45": 0.286828
+   },
+   "odchylka_proc": {
+    "M_mocna": 0.0,
+    "M_slaba": 0.0,
+    "u_mocna": 0.0,
+    "u_slaba": 0.0,
+    "sigma_naroze": -0.01,
+    "M_mocna_45": 0.06,
+    "M_slaba_45": 0.3,
+    "u_x_45": -0.01,
+    "u_y_45": -1.09
+   },
+   "tolerancja_proc": 1.5,
+   "bledy_zrodla": {},
+   "inna_konwencja": "M_z zgina względem osi mocnej, czyli odwrotnie niż w Eurokodzie.",
+   "status": "zgodny",
+   "uwagi": "Po obrocie o 45° słup prawie nie ugina się w kierunku mniejszej siły, choć ona działa.",
+   "zrodlo": {
+    "tytul": "Structure Bench, 3D Beams and frames, step 4: Bending about both axes",
+    "url": "https://structurebench.com/learn/beams-and-frames-3d/bending-about-both-axes",
+    "strona": "tabela Two planes, one column"
+   }
+  },
+  {
+   "id": "PR-PWr-stanF",
+   "temat": "rama przestrzenna",
+   "opis": "Przestrzenny wspornik z trzech prętów, siły 10 kN w dół i 5 kN w poziomie: reakcje i momenty w ryglu",
+   "dane": {
+    "prety_m": [
+     5,
+     4,
+     3
+    ],
+    "P1_kN": 10,
+    "P2_kN": 5
+   },
+   "wynik_zrodla": {
+    "V_A": 10,
+    "H_Ay": 5,
+    "M_AX": 55,
+    "M_AY": 40,
+    "M_AZ": 10,
+    "rygiel_Mx": 30,
+    "rygiel_My": 40,
+    "wysieg_My": 30,
+    "slup_N": -10
+   },
+   "obliczenie_wlasne": {
+    "V_A": 10.0,
+    "H_Ay": 5.0,
+    "M_AX": 55.0,
+    "M_AY": 40.0,
+    "M_AZ": 10.0,
+    "rygiel_Mx": 30.0,
+    "rygiel_My": 40.0,
+    "wysieg_My": 30.0,
+    "slup_N": -10.0
+   },
+   "odchylka_proc": {
+    "V_A": -0.0,
+    "H_Ay": 0.0,
+    "M_AX": 0.0,
+    "M_AY": -0.0,
+    "M_AZ": 0.0,
+    "rygiel_Mx": -0.0,
+    "rygiel_My": 0.0,
+    "wysieg_My": -0.0,
+    "slup_N": 0.0
+   },
+   "tolerancja_proc": 0.1,
+   "bledy_zrodla": {},
+   "inna_konwencja": "",
+   "status": "zgodny",
+   "uwagi": "",
+   "zrodlo": {
+    "tytul": "O. Szyłko-Bigus, Mechanika budowli, wykład 3: Przestrzenne układy prętowe SN, Politechnika Wrocławska",
+    "url": "https://wbliw.pwr.edu.pl/d/0GBUXFA1dbQ1tCUNoREFCEUJQSWoqHwIMHWdNExIOCihBDUlnRkk9aDxUVmJbVh1BWFBJajwBT05LNT5YAlVAfFcCBw/w03-mechanika_budowli_osb_4.pdf",
+    "strona": "slajdy 13-14"
+   }
+  },
+  {
+   "id": "PR-PWr-SN",
+   "temat": "rama przestrzenna",
+   "opis": "Ta sama rama z dodatkową podporą pionową w narożu: siła nadliczbowa i ugięcie końca",
+   "dane": {
+    "EIy_kNm2": 10733.1,
+    "EIz_kNm2": 4825.8,
+    "GIx_kNm2": 3985.48
+   },
+   "wynik_zrodla": {
+    "X1": 10,
+    "u_m": 0.199733
+   },
+   "obliczenie_wlasne": {
+    "X1": 10.0,
+    "u_m": 0.230816
+   },
+   "odchylka_proc": {
+    "X1": 0.0,
+    "u_m": 15.56
+   },
+   "tolerancja_proc": 0.5,
+   "bledy_zrodla": {
+    "u_m": "Wykres M_z w słupie zmienia się od 30 do 55 kNm (slajd 14), a w całce na slajdzie 24 stoi 10 + 55. Po poprawce ta sama całka daje 0,2308 m, tyle co moje rozwiązanie. Pierwszy składnik ma też literówkę: 0,90328 zamiast 0,090328."
+   },
+   "inna_konwencja": "",
+   "status": "zgodny, błąd w źródle",
+   "uwagi": "",
+   "zrodlo": {
+    "tytul": "O. Szyłko-Bigus, Mechanika budowli, wykład 3: Przestrzenne układy prętowe SN, Politechnika Wrocławska",
+    "url": "https://wbliw.pwr.edu.pl/d/0GBUXFA1dbQ1tCUNoREFCEUJQSWoqHwIMHWdNExIOCihBDUlnRkk9aDxUVmJbVh1BWFBJajwBT05LNT5YAlVAfFcCBw/w03-mechanika_budowli_osb_4.pdf",
+    "strona": "slajdy 16-24"
+   }
+  },
+  {
+   "id": "PR-PWr-plan",
+   "temat": "rama przestrzenna",
+   "opis": "Dźwigar załamany w planie 5 m + 5 m, siła 10 kN na końcu: zginanie, skręcanie i ugięcie naroża",
+   "dane": {
+    "a_m": 5,
+    "b_m": 5,
+    "P_kN": 10
+   },
+   "wynik_zrodla": {
+    "M_12": -50,
+    "M_23": -50,
+    "T_12": 50,
+    "V": 10,
+    "EI_u_naroza": 416.67
+   },
+   "obliczenie_wlasne": {
+    "M_12": -50.0,
+    "M_23": -50.0,
+    "T_12": 50.0,
+    "V": 10.0,
+    "EI_u_naroza": 416.667
+   },
+   "odchylka_proc": {
+    "M_12": -0.0,
+    "M_23": 0.0,
+    "T_12": -0.0,
+    "V": 0.0,
+    "EI_u_naroza": -0.0
+   },
+   "tolerancja_proc": 0.1,
+   "bledy_zrodla": {},
+   "inna_konwencja": "",
+   "status": "zgodny",
+   "uwagi": "Wspornik zginany w pręcie 2-3 skręca pręt 1-2. To najprostszy przykład, skąd bierze się T.",
+   "zrodlo": {
+    "tytul": "O. Szyłko-Bigus, Mechanika budowli, wykład 3: Przestrzenne układy prętowe SN, Politechnika Wrocławska",
+    "url": "https://wbliw.pwr.edu.pl/d/0GBUXFA1dbQ1tCUNoREFCEUJQSWoqHwIMHWdNExIOCihBDUlnRkk9aDxUVmJbVh1BWFBJajwBT05LNT5YAlVAfFcCBw/w03-mechanika_budowli_osb_4.pdf",
+    "strona": "slajdy 31 i 35-36"
+   }
+  },
+  {
+   "id": "PR-PUT",
+   "temat": "rama przestrzenna",
+   "opis": "Rama dwukrotnie niewyznaczalna z obciążeniem pionowym i poziomym, przekrój kołowy",
+   "dane": {
+    "GJ_do_EI": 0.77,
+    "P_kN": 10,
+    "q_kN_m": 3
+   },
+   "wynik_zrodla": {
+    "M_slup_Y": 20.102,
+    "M_slup_dol": 5.847,
+    "M_slup_gora": 11.091,
+    "T_slup": 5.244,
+    "T_rygiel_1": 11.091,
+    "T_rygiel_2": 18.756,
+    "M_wiszacy_gora": 18.756,
+    "M_wiszacy_max": 19.042,
+    "N_slup": -10.051,
+    "V_rygiel": 1.311,
+    "R_dol": 10.689,
+    "R_bok": 0.051
+   },
+   "obliczenie_wlasne": {
+    "M_slup_Y": 20.1012,
+    "M_slup_dol": 5.84817,
+    "M_slup_gora": 11.0916,
+    "T_slup": 5.24346,
+    "T_rygiel_1": 11.0916,
+    "T_rygiel_2": 18.7565,
+    "M_wiszacy_gora": 18.7565,
+    "M_wiszacy_max": 19.0429,
+    "N_slup": -10.0506,
+    "V_rygiel": 1.31086,
+    "R_dol": 10.6891,
+    "R_bok": 0.0506113
+   },
+   "odchylka_proc": {
+    "M_slup_Y": -0.0,
+    "M_slup_dol": 0.02,
+    "M_slup_gora": 0.01,
+    "T_slup": -0.01,
+    "T_rygiel_1": 0.01,
+    "T_rygiel_2": 0.0,
+    "M_wiszacy_gora": 0.0,
+    "M_wiszacy_max": 0.0,
+    "N_slup": 0.0,
+    "V_rygiel": -0.01,
+    "R_dol": 0.0,
+    "R_bok": -0.76
+   },
+   "tolerancja_proc": 1.0,
+   "bledy_zrodla": {},
+   "inna_konwencja": "",
+   "status": "zgodny",
+   "uwagi": "Na ostatnim wykresie jest 5,224 zamiast 5,244, przestawione cyfry.",
+   "zrodlo": {
+    "tytul": "Obliczanie ramy przestrzennej metodą sił, ćwiczenie projektowe, Politechnika Poznańska 2004",
+    "url": "https://przemyslaw.litewka.pracownik.put.poznan.pl/projekty/projekt31.pdf",
+    "strona": "s. 10-11"
+   }
+  },
+  {
+   "id": "NU-EDU-1",
+   "temat": "naprężenia w narożach",
+   "opis": "Wspornik 6 m: q = 5 kN/m w pionie i siła 10 kN pod kątem 30° na końcu, przekrój 150x225",
+   "dane": {
+    "L_m": 6,
+    "q": 5,
+    "P": 10,
+    "kat": 30,
+    "b": 150,
+    "h": 225
+   },
+   "wynik_zrodla": {
+    "M_pion": -141.96,
+    "M_bok": 30,
+    "a_min": 74.6,
+    "sigma_A": 147.72,
+    "sigma_B": -76.61,
+    "sigma_C": -147.72,
+    "sigma_D": 76.61,
+    "nachylenie_osi": -0.475
+   },
+   "obliczenie_wlasne": {
+    "M_pion": -141.962,
+    "M_bok": 30.0,
+    "a_min": 74.6185,
+    "sigma_A": 147.723,
+    "sigma_B": -76.6116,
+    "sigma_C": -147.723,
+    "sigma_D": 76.6116,
+    "nachylenie_osi": -0.475481
+   },
+   "odchylka_proc": {
+    "M_pion": -0.0,
+    "M_bok": -0.0,
+    "a_min": 0.02,
+    "sigma_A": 0.0,
+    "sigma_B": -0.0,
+    "sigma_C": -0.0,
+    "sigma_D": 0.0,
+    "nachylenie_osi": -0.1
+   },
+   "tolerancja_proc": 0.2,
+   "bledy_zrodla": {},
+   "inna_konwencja": "",
+   "status": "zgodny",
+   "uwagi": "",
+   "zrodlo": {
+    "tytul": "Ł. Cichowicz, G. Mazur, EduPanda, Zginanie ukośne, przykład 1",
+    "url": "https://edupanda.org/pl/wytrzymalosc-materialow/zginanie/zginanie-ukosne/przyklad-1",
+    "strona": "całe zadanie"
+   }
+  },
+  {
+   "id": "NU-EDU-2",
+   "temat": "naprężenia w narożach",
+   "opis": "Wspornik 6 m z siłą 20 kN pod kątem 30° do pionu, przekrój 150x200",
+   "dane": {
+    "L_m": 6,
+    "P": 20,
+    "kat": 30,
+    "b": 150,
+    "h": 200
+   },
+   "wynik_zrodla": {
+    "M_pion": -103.92,
+    "M_bok": -60,
+    "sigma_A": -23.92,
+    "sigma_B": -183.92,
+    "sigma_C": 23.92,
+    "sigma_D": 183.92,
+    "nachylenie_osi": 1.026
+   },
+   "obliczenie_wlasne": {
+    "M_pion": -103.923,
+    "M_bok": -60.0,
+    "sigma_A": -23.923,
+    "sigma_B": -183.923,
+    "sigma_C": 23.923,
+    "sigma_D": 183.923,
+    "nachylenie_osi": 1.0264
+   },
+   "odchylka_proc": {
+    "M_pion": -0.0,
+    "M_bok": 0.0,
+    "sigma_A": -0.01,
+    "sigma_B": -0.0,
+    "sigma_C": 0.01,
+    "sigma_D": 0.0,
+    "nachylenie_osi": 0.04
+   },
+   "tolerancja_proc": 0.2,
+   "bledy_zrodla": {},
+   "inna_konwencja": "",
+   "status": "zgodny",
+   "uwagi": "",
+   "zrodlo": {
+    "tytul": "Ł. Cichowicz, G. Mazur, EduPanda, Zginanie ukośne, przykład 2",
+    "url": "https://edupanda.org/pl/wytrzymalosc-materialow/zginanie/zginanie-ukosne/przyklad-2",
+    "strona": "całe zadanie"
+   }
+  },
+  {
+   "id": "NU-EDU-2q",
+   "temat": "naprężenia w narożach",
+   "opis": "Wariant: wspornik 4 m, q = 8 kN/m pod kątem 45°, przekrój 120x180",
+   "dane": {
+    "L_m": 4,
+    "q": 8,
+    "kat": 45,
+    "b": 120,
+    "h": 180
+   },
+   "wynik_zrodla": {
+    "M_pion": -45.28,
+    "M_bok": 45.28,
+    "sigma_A": -174.69,
+    "sigma_B": 34.94,
+    "sigma_C": 174.69,
+    "sigma_D": -34.94,
+    "nachylenie_osi": -2.25
+   },
+   "obliczenie_wlasne": {
+    "M_pion": -45.2548,
+    "M_bok": 45.2548,
+    "sigma_A": -174.594,
+    "sigma_B": 34.9189,
+    "sigma_C": 174.594,
+    "sigma_D": -34.9189,
+    "nachylenie_osi": -2.25
+   },
+   "odchylka_proc": {
+    "M_pion": 0.06,
+    "M_bok": -0.06,
+    "sigma_A": 0.05,
+    "sigma_B": -0.06,
+    "sigma_C": -0.05,
+    "sigma_D": 0.06,
+    "nachylenie_osi": -0.0
+   },
+   "tolerancja_proc": 0.2,
+   "bledy_zrodla": {},
+   "inna_konwencja": "",
+   "status": "zgodny",
+   "uwagi": "Wymiary odczytane ze sztywności w rozwiązaniu: I_y = 5832 i I_z = 2592 cm⁴. Źródło zaokrągla składową do 5,66 kN/m.",
+   "zrodlo": {
+    "tytul": "Ł. Cichowicz, G. Mazur, EduPanda, Zginanie ukośne, przykład 2",
+    "url": "https://edupanda.org/pl/wytrzymalosc-materialow/zginanie/zginanie-ukosne/przyklad-2",
+    "strona": "wariant na końcu"
+   }
+  },
+  {
+   "id": "NU-HIB-6.15",
+   "temat": "naprężenia w narożach",
+   "opis": "Moment 12 kNm pod kątem, przekrój 200x400",
+   "dane": {
+    "M": 12,
+    "M_mocna": 7.2,
+    "M_slaba": 9.6,
+    "b": 200,
+    "h": 400
+   },
+   "wynik_zrodla": {
+    "sigma_1": 2.25,
+    "sigma_2": -4.95,
+    "sigma_3": -2.25,
+    "sigma_4": 4.95,
+    "kat_osi": 79.4
+   },
+   "obliczenie_wlasne": {
+    "sigma_1": 2.25,
+    "sigma_2": -4.95,
+    "sigma_3": -2.25,
+    "sigma_4": 4.95,
+    "kat_osi": 79.3803
+   },
+   "odchylka_proc": {
+    "sigma_1": 0.0,
+    "sigma_2": -0.0,
+    "sigma_3": -0.0,
+    "sigma_4": 0.0,
+    "kat_osi": -0.02
+   },
+   "tolerancja_proc": 0.2,
+   "bledy_zrodla": {},
+   "inna_konwencja": "",
+   "status": "zgodny",
+   "uwagi": "",
+   "zrodlo": {
+    "tytul": "R. C. Hibbeler, Mechanics of Materials, przykład 6.15, zapis FOSSEE",
+    "url": "https://tbc-python.fossee.in/convert-notebook/Mechanics_of_Materials/Chapter6.ipynb",
+    "strona": "przykład 6.15"
+   }
+  },
+  {
+   "id": "NU-PG-30",
+   "temat": "naprężenia w narożach",
+   "opis": "Belka obrócona o 30°, dwie siły 10 kN, przekrój 180x240",
+   "dane": {
+    "M": 10,
+    "kat": 30,
+    "b": 180,
+    "h": 240
+   },
+   "wynik_zrodla": {
+    "M_1": 8.7,
+    "M_2": 5.0,
+    "sigma_A": 8.9,
+    "sigma_B": -8.9,
+    "nachylenie_osi": 1.02
+   },
+   "obliczenie_wlasne": {
+    "M_1": 8.66025,
+    "M_2": 5.0,
+    "sigma_A": 8.86975,
+    "sigma_B": -8.86975,
+    "nachylenie_osi": 1.0264
+   },
+   "odchylka_proc": {
+    "M_1": -0.46,
+    "M_2": -0.0,
+    "sigma_A": -0.34,
+    "sigma_B": 0.34,
+    "nachylenie_osi": 0.63
+   },
+   "tolerancja_proc": 1.0,
+   "bledy_zrodla": {},
+   "inna_konwencja": "z wzdłuż belki, y w dół, x w bok. M_x od obciążeń pionowych.",
+   "status": "zgodny",
+   "uwagi": "",
+   "zrodlo": {
+    "tytul": "J. Przewłócki, Mechanika budowli, semestr III, Politechnika Gdańska 2020",
+    "url": "https://arch.pg.edu.pl/documents/175777/35850974/MB%20sem%20III_2020_21.pdf",
+    "strona": "slajd na s. 47"
+   }
+  },
+  {
+   "id": "NU-FAO",
+   "temat": "naprężenia w narożach",
+   "opis": "Płatew na dachu 30°: ciężar pionowy i wiatr prostopadły do połaci",
+   "dane": {
+    "L_m": 2.4,
+    "g_N_m": 287,
+    "w_N_m": 200,
+    "kat": 30
+   },
+   "wynik_zrodla": {
+    "q_mocna_N_m": 448.5,
+    "q_slaba_N_m": 143.5,
+    "M_mocna": 0.323,
+    "M_slaba": 0.103,
+    "sigma_50x125": 4.5,
+    "sigma_50x100": 6.4
+   },
+   "obliczenie_wlasne": {
+    "q_mocna_N_m": 448.549,
+    "q_slaba_N_m": 143.5,
+    "M_mocna": 0.322955,
+    "M_slaba": 0.10332,
+    "sigma_50x125": 4.46404,
+    "sigma_50x100": 6.35515
+   },
+   "odchylka_proc": {
+    "q_mocna_N_m": 0.01,
+    "q_slaba_N_m": -0.0,
+    "M_mocna": -0.01,
+    "M_slaba": 0.31,
+    "sigma_50x125": -0.8,
+    "sigma_50x100": -0.7
+   },
+   "tolerancja_proc": 1.0,
+   "bledy_zrodla": {},
+   "inna_konwencja": "",
+   "status": "zgodny",
+   "uwagi": "",
+   "zrodlo": {
+    "tytul": "FAO, Farm structures in tropical climates, rozdz. 4, projekt płatwi",
+    "url": "https://www.fao.org/4/s1250e/S1250E0d.htm",
+    "strona": "Design a timber purlin"
+   }
+  },
+  {
+   "id": "NU-AGH-2.3",
+   "temat": "naprężenia w narożach",
+   "opis": "Wspornik teowy: q w pionie, siła w poziomie. Naroże skrajne w obu kierunkach nie należy do przekroju, więc sprawdza się dwa punkty",
+   "dane": {
+    "L_m": 1,
+    "q": 3,
+    "P_H": 2,
+    "kg": 120
+   },
+   "wynik_zrodla": {
+    "y_c_a": 4,
+    "J_x_a4": 33.3333,
+    "J_y_a4": 10.8333,
+    "a_B": 16.626,
+    "a_D": 14.141
+   },
+   "obliczenie_wlasne": {
+    "y_c_a": 4.0,
+    "J_x_a4": 33.3333,
+    "J_y_a4": 10.8333,
+    "a_B": 16.6264,
+    "a_D": 13.1409
+   },
+   "odchylka_proc": {
+    "y_c_a": 0.0,
+    "J_x_a4": 0.0,
+    "J_y_a4": 0.0,
+    "a_B": 0.0,
+    "a_D": -7.07
+   },
+   "tolerancja_proc": 0.1,
+   "bledy_zrodla": {
+    "a_D": "Literówka: z podanych liczb wychodzi 13,141 mm. Na wynik nie wpływa, bo decyduje punkt B."
+   },
+   "inna_konwencja": "",
+   "status": "zgodny, błąd w źródle",
+   "uwagi": "",
+   "zrodlo": {
+    "tytul": "T. Machniewicz, Wytrzymałość elementów maszyn, wykład 2, AGH",
+    "url": "https://kpem.agh.edu.pl/home/wimir/kkiem/Wytrzymalosc/IMiR_WEM_Wyklad_02_-_Rozciaganie-sciskanie_mimosrodowe_-_zginanie_ukosne.pdf",
+    "strona": "slajdy 12-14"
+   }
+  },
+  {
+   "id": "NU-HE-1.1",
+   "temat": "naprężenia i ugięcie",
+   "opis": "Wspornik 1,3 m z siłą 5 kN pod kątem 30°, przekrój 50x80",
+   "dane": {
+    "L_m": 1.3,
+    "P": 5,
+    "kat": 30,
+    "b": 50,
+    "h": 80,
+    "E": 210000
+   },
+   "wynik_zrodla": {
+    "M_pion": 5.629,
+    "M_bok": 3.25,
+    "sigma_max": 203,
+    "u_pion": 7.1
+   },
+   "obliczenie_wlasne": {
+    "M_pion": 5.62917,
+    "M_bok": 3.25,
+    "sigma_max": 203.047,
+    "u_pion": 7.07834
+   },
+   "odchylka_proc": {
+    "M_pion": 0.0,
+    "M_bok": -0.0,
+    "sigma_max": 0.02,
+    "u_pion": -0.31
+   },
+   "tolerancja_proc": 1.0,
+   "bledy_zrodla": {},
+   "inna_konwencja": "",
+   "status": "zgodny",
+   "uwagi": "",
+   "zrodlo": {
+    "tytul": "E. J. Hearn, Mechanics of Materials 2, rozdz. 1 Unsymmetrical Bending",
+    "url": "http://nguyen.hong.hai.free.fr/EBOOKS/SCIENCE%20AND%20ENGINEERING/MECANIQUE/MATERIAUX/Mechanics%20of%20Materials.rar_FILES/Mechanics%20of%20Materials/Volume%202/32666_01.pdf",
+    "strona": "s. 16-17"
+   }
+  },
+  {
+   "id": "NU-HE-1.2",
+   "temat": "przekrój niesymetryczny",
+   "opis": "Kątownik 127x76x13, wspornik 1,2 m, pionowa siła 10 kN przez środek ścinania",
+   "dane": {
+    "L_m": 1.2,
+    "P": 10,
+    "h": 127,
+    "b": 76,
+    "t": 13
+   },
+   "wynik_zrodla": {
+    "I_x": 4000000.0,
+    "I_y": 1080000.0,
+    "I_xy": 1186000.0,
+    "sigma_A": -141,
+    "sigma_B": 289,
+    "sigma_C": -341,
+    "kat_osi": 47.68
+   },
+   "obliczenie_wlasne": {
+    "I_x": 4009240.0,
+    "I_y": 1084630.0,
+    "I_xy": 1185750.0,
+    "sigma_A": -135.37,
+    "sigma_B": 289.636,
+    "sigma_C": -334.977,
+    "kat_osi": 47.55
+   },
+   "odchylka_proc": {
+    "I_x": 0.23,
+    "I_y": 0.43,
+    "I_xy": -0.02,
+    "sigma_A": 3.99,
+    "sigma_B": 0.22,
+    "sigma_C": 1.77,
+    "kat_osi": -0.27
+   },
+   "tolerancja_proc": 4.0,
+   "bledy_zrodla": {},
+   "inna_konwencja": "",
+   "status": "zgodny",
+   "uwagi": "Źródło zaokrągla położenie środka ciężkości do milimetra, stąd do 4%.",
+   "zrodlo": {
+    "tytul": "E. J. Hearn, Mechanics of Materials 2, rozdz. 1 Unsymmetrical Bending",
+    "url": "http://nguyen.hong.hai.free.fr/EBOOKS/SCIENCE%20AND%20ENGINEERING/MECANIQUE/MATERIAUX/Mechanics%20of%20Materials.rar_FILES/Mechanics%20of%20Materials/Volume%202/32666_01.pdf",
+    "strona": "s. 17-18"
+   }
+  },
+  {
+   "id": "NU-HE-1.3",
+   "temat": "przekrój niesymetryczny",
+   "opis": "Zetownik 240x80x18, wspornik 2 m, siła 10 kN pod kątem 60° do poziomu",
+   "dane": {
+    "L_m": 2,
+    "P": 10,
+    "kat": 60,
+    "E": 200000
+   },
+   "wynik_zrodla": {
+    "I_x": 48300000.0,
+    "I_y": 4400000.0,
+    "I_1": 50430000.0,
+    "I_2": 2270000.0,
+    "sigma_A": 235,
+    "kat_osi": 75.02,
+    "u_wyp": 39.45
+   },
+   "obliczenie_wlasne": {
+    "I_x": 48296700.0,
+    "I_y": 4402820.0,
+    "I_1": 50430400.0,
+    "I_2": 2269110.0,
+    "sigma_A": 235.377,
+    "kat_osi": 75.0036,
+    "u_wyp": 39.4816
+   },
+   "odchylka_proc": {
+    "I_x": -0.01,
+    "I_y": 0.06,
+    "I_1": 0.0,
+    "I_2": -0.04,
+    "sigma_A": 0.16,
+    "kat_osi": -0.02,
+    "u_wyp": 0.08
+   },
+   "tolerancja_proc": 1.0,
+   "bledy_zrodla": {},
+   "inna_konwencja": "",
+   "status": "zgodny",
+   "uwagi": "",
+   "zrodlo": {
+    "tytul": "E. J. Hearn, Mechanics of Materials 2, rozdz. 1 Unsymmetrical Bending",
+    "url": "http://nguyen.hong.hai.free.fr/EBOOKS/SCIENCE%20AND%20ENGINEERING/MECANIQUE/MATERIAUX/Mechanics%20of%20Materials.rar_FILES/Mechanics%20of%20Materials/Volume%202/32666_01.pdf",
+    "strona": "s. 18-22"
+   }
+  },
+  {
+   "id": "NU-HE-P1.1",
+   "temat": "naprężenia i ugięcie",
+   "opis": "Belka 3 m obrócona o 20°, q = 0,5 kN/m, przekrój 50x75",
+   "dane": {
+    "L_m": 3,
+    "q": 0.5,
+    "kat": 20,
+    "b": 50,
+    "h": 75,
+    "E": 208000
+   },
+   "wynik_zrodla": {
+    "sigma_max": 17.4,
+    "u_pion": 1.76
+   },
+   "obliczenie_wlasne": {
+    "sigma_max": 17.4327,
+    "u_pion": 1.65321,
+    "u_wyp": 1.75181
+   },
+   "odchylka_proc": {
+    "sigma_max": 0.19,
+    "u_pion": -6.07
+   },
+   "tolerancja_proc": 1.0,
+   "bledy_zrodla": {
+    "u_pion": "Podane 1,76 mm to ugięcie wypadkowe (moje 1,752). Sama składowa pionowa ma 1,65 mm."
+   },
+   "inna_konwencja": "",
+   "status": "zgodny, błąd w źródle",
+   "uwagi": "",
+   "zrodlo": {
+    "tytul": "E. J. Hearn, Mechanics of Materials 2, rozdz. 1 Unsymmetrical Bending",
+    "url": "http://nguyen.hong.hai.free.fr/EBOOKS/SCIENCE%20AND%20ENGINEERING/MECANIQUE/MATERIAUX/Mechanics%20of%20Materials.rar_FILES/Mechanics%20of%20Materials/Volume%202/32666_01.pdf",
+    "strona": "s. 24, zadanie 1.1"
+   }
+  },
+  {
+   "id": "NU-HE-P1.2",
+   "temat": "naprężenia w narożach",
+   "opis": "Dwuteownik 240x100, wspornik 1,3 m, siła 1,5 kN pod kątem 30° i ta sama siła w pionie",
+   "dane": {
+    "L_m": 1.3,
+    "P": 1.5,
+    "kat": 30
+   },
+   "wynik_zrodla": {
+    "sigma_30": 18.1,
+    "sigma_0": 4.14
+   },
+   "obliczenie_wlasne": {
+    "sigma_30": 18.0843,
+    "sigma_0": 4.13915
+   },
+   "odchylka_proc": {
+    "sigma_30": -0.09,
+    "sigma_0": -0.02
+   },
+   "tolerancja_proc": 1.0,
+   "bledy_zrodla": {},
+   "inna_konwencja": "",
+   "status": "zgodny",
+   "uwagi": "Odchylenie siły o 30° zwiększa naprężenie 4,4 raza. Dwuteownik jest słaby w poziomie.",
+   "zrodlo": {
+    "tytul": "E. J. Hearn, Mechanics of Materials 2, rozdz. 1 Unsymmetrical Bending",
+    "url": "http://nguyen.hong.hai.free.fr/EBOOKS/SCIENCE%20AND%20ENGINEERING/MECANIQUE/MATERIAUX/Mechanics%20of%20Materials.rar_FILES/Mechanics%20of%20Materials/Volume%202/32666_01.pdf",
+    "strona": "s. 24, zadanie 1.2"
+   }
+  },
+  {
+   "id": "NU-HE-P1.3",
+   "temat": "przekrój niesymetryczny",
+   "opis": "Kątownik 75x75x12, wspornik 1 m, siła 3 kN",
+   "dane": {
+    "L_m": 1,
+    "P": 3
+   },
+   "wynik_zrodla": {
+    "sigma_A": 196,
+    "sigma_B": 37,
+    "sigma_C": -207
+   },
+   "obliczenie_wlasne": {
+    "sigma_A": 196.321,
+    "sigma_B": -37.1405,
+    "sigma_C": -207.084
+   },
+   "odchylka_proc": {
+    "sigma_A": 0.16,
+    "sigma_B": -200.38,
+    "sigma_C": -0.04
+   },
+   "tolerancja_proc": 2.0,
+   "bledy_zrodla": {
+    "sigma_B": "W druku jest „196.37, -207”: zlały się dwie liczby i zginął minus. Naprężenie w B wynosi -37 MPa, moduł zgadza się do 0,4%."
+   },
+   "inna_konwencja": "",
+   "status": "zgodny, błąd w źródle",
+   "uwagi": "",
+   "zrodlo": {
+    "tytul": "E. J. Hearn, Mechanics of Materials 2, rozdz. 1 Unsymmetrical Bending",
+    "url": "http://nguyen.hong.hai.free.fr/EBOOKS/SCIENCE%20AND%20ENGINEERING/MECANIQUE/MATERIAUX/Mechanics%20of%20Materials.rar_FILES/Mechanics%20of%20Materials/Volume%202/32666_01.pdf",
+    "strona": "s. 24-25, zadanie 1.3"
+   }
+  },
+  {
+   "id": "NU-HE-P1.4",
+   "temat": "przekrój niesymetryczny",
+   "opis": "Kątownik 150x100x12, wspornik 2 m, siła 5 kN",
+   "dane": {
+    "L_m": 2,
+    "P": 5
+   },
+   "wynik_zrodla": {
+    "sigma_max": 169,
+    "sigma_min": -204
+   },
+   "obliczenie_wlasne": {
+    "sigma_max": 169.194,
+    "sigma_min": -204.207
+   },
+   "odchylka_proc": {
+    "sigma_max": 0.11,
+    "sigma_min": -0.1
+   },
+   "tolerancja_proc": 2.0,
+   "bledy_zrodla": {},
+   "inna_konwencja": "",
+   "status": "zgodny",
+   "uwagi": "",
+   "zrodlo": {
+    "tytul": "E. J. Hearn, Mechanics of Materials 2, rozdz. 1 Unsymmetrical Bending",
+    "url": "http://nguyen.hong.hai.free.fr/EBOOKS/SCIENCE%20AND%20ENGINEERING/MECANIQUE/MATERIAUX/Mechanics%20of%20Materials.rar_FILES/Mechanics%20of%20Materials/Volume%202/32666_01.pdf",
+    "strona": "s. 25, zadanie 1.4"
+   }
+  },
+  {
+   "id": "NU-HE-P1.5",
+   "temat": "przekrój niesymetryczny",
+   "opis": "Kątownik 180x130x13, belka 4 m, dopuszczalna siła w środku",
+   "dane": {
+    "L_m": 4,
+    "sigma_dop": 90,
+    "E": 210000
+   },
+   "wynik_zrodla": {
+    "I_x": 12800000.0,
+    "I_y": 5700000.0,
+    "P_dop": 8.73,
+    "kat_osi": 41.6,
+    "u_pion": 7.74
+   },
+   "obliczenie_wlasne": {
+    "I_x": 12766600.0,
+    "I_y": 5662720.0,
+    "P_dop": 8.78821,
+    "kat_osi": 41.4615,
+    "u_pion": 6.64123,
+    "P_dop_wszystkie_naroza": 7.08545
+   },
+   "odchylka_proc": {
+    "I_x": -0.26,
+    "I_y": -0.65,
+    "P_dop": 0.67,
+    "kat_osi": -0.33,
+    "u_pion": -14.2
+   },
+   "tolerancja_proc": 1.0,
+   "bledy_zrodla": {
+    "u_pion": "Nie odtworzyłem 7,74 mm. Składowa pionowa wychodzi 6,64 mm, wypadkowa 8,86 mm."
+   },
+   "inna_konwencja": "",
+   "status": "zgodny, błąd w źródle",
+   "uwagi": "Źródło sprawdza tylko zewnętrzne naroże. Większe naprężenie jest w wewnętrznym narożu końca ramienia (111 MPa przy 8,73 kN), więc dopuszczalna siła to 7,09 kN.",
+   "zrodlo": {
+    "tytul": "E. J. Hearn, Mechanics of Materials 2, rozdz. 1 Unsymmetrical Bending",
+    "url": "http://nguyen.hong.hai.free.fr/EBOOKS/SCIENCE%20AND%20ENGINEERING/MECANIQUE/MATERIAUX/Mechanics%20of%20Materials.rar_FILES/Mechanics%20of%20Materials/Volume%202/32666_01.pdf",
+    "strona": "s. 25, zadanie 1.5"
+   }
+  },
+  {
+   "id": "NU-HE-P1.6",
+   "temat": "przekrój niesymetryczny",
+   "opis": "Kątownik 130x76x13, wspornik 1,3 m, siła 4,5 kN: osie główne, oś obojętna, ugięcie wypadkowe",
+   "dane": {
+    "L_m": 1.3,
+    "P": 4.5,
+    "E": 207000,
+    "I_x": 4000000.0,
+    "I_y": 1100000.0,
+    "I_xy": 1200000.0
+   },
+   "wynik_zrodla": {
+    "I_1": 4440000.0,
+    "I_2": 660000.0,
+    "kat_glowny": 19.85,
+    "kat_osi": 47.7,
+    "I_NN": 1210000.0,
+    "u_wyp": 8.85
+   },
+   "obliczenie_wlasne": {
+    "I_1": 4432150.0,
+    "I_2": 667847.0,
+    "kat_glowny": 19.8053,
+    "kat_osi": 47.4896,
+    "I_NN": 1228680.0,
+    "u_wyp": 8.75553
+   },
+   "odchylka_proc": {
+    "I_1": -0.18,
+    "I_2": 1.19,
+    "kat_glowny": -0.22,
+    "kat_osi": -0.44,
+    "I_NN": 1.54,
+    "u_wyp": -1.07
+   },
+   "tolerancja_proc": 2.0,
+   "bledy_zrodla": {},
+   "inna_konwencja": "",
+   "status": "zgodny",
+   "uwagi": "",
+   "zrodlo": {
+    "tytul": "E. J. Hearn, Mechanics of Materials 2, rozdz. 1 Unsymmetrical Bending",
+    "url": "http://nguyen.hong.hai.free.fr/EBOOKS/SCIENCE%20AND%20ENGINEERING/MECANIQUE/MATERIAUX/Mechanics%20of%20Materials.rar_FILES/Mechanics%20of%20Materials/Volume%202/32666_01.pdf",
+    "strona": "s. 25-26, zadanie 1.6"
+   }
+  },
+  {
+   "id": "NU-SM-6x6",
+   "temat": "przekrój niesymetryczny",
+   "opis": "Kątownik L6x6x3/4 przy momencie równoległym do półki",
+   "dane": {
+    "h_cal": 6,
+    "b_cal": 6,
+    "t_cal": 0.75,
+    "M_funt_cal": 20000
+   },
+   "wynik_zrodla": {
+    "sigma_koniec": 23.786922,
+    "sigma_naroze": -21.235860799999998
+   },
+   "obliczenie_wlasne": {
+    "sigma_koniec": 23.7967,
+    "sigma_naroze": -21.0688,
+    "sigma_max_wszystkie_naroza": 27.0909
+   },
+   "odchylka_proc": {
+    "sigma_koniec": 0.04,
+    "sigma_naroze": 0.79
+   },
+   "tolerancja_proc": 1.0,
+   "bledy_zrodla": {},
+   "inna_konwencja": "",
+   "status": "zgodny",
+   "uwagi": "Przeliczone z psi. Źródło sprawdza zewnętrzne naroże końca ramienia. W ostrym przekroju wewnętrzne naroże tego końca ma od 14 do 21% więcej.",
+   "zrodlo": {
+    "tytul": "Bending of Beams with Unsymmetrical Sections oraz Bending stresses and direct stresses combined, Unit 5",
+    "url": "https://stmarysguntur.com/wp-content/uploads/2018/04/Unit-5_SM-2.pdf",
+    "strona": "s. 6-7, zadania 1-3"
+   }
+  },
+  {
+   "id": "NU-SM-8x6",
+   "temat": "przekrój niesymetryczny",
+   "opis": "Kątownik L8x6x1 przy momencie równoległym do półki",
+   "dane": {
+    "h_cal": 8,
+    "b_cal": 6,
+    "t_cal": 1,
+    "M_funt_cal": 25000
+   },
+   "wynik_zrodla": {
+    "sigma_koniec": 12.6863584,
+    "sigma_naroze": -12.824253599999999
+   },
+   "obliczenie_wlasne": {
+    "sigma_koniec": 12.7001,
+    "sigma_naroze": -12.9038,
+    "sigma_max_wszystkie_naroza": 15.3668
+   },
+   "odchylka_proc": {
+    "sigma_koniec": 0.11,
+    "sigma_naroze": -0.62
+   },
+   "tolerancja_proc": 1.0,
+   "bledy_zrodla": {},
+   "inna_konwencja": "",
+   "status": "zgodny",
+   "uwagi": "Przeliczone z psi. Źródło sprawdza zewnętrzne naroże końca ramienia. W ostrym przekroju wewnętrzne naroże tego końca ma od 14 do 21% więcej.",
+   "zrodlo": {
+    "tytul": "Bending of Beams with Unsymmetrical Sections oraz Bending stresses and direct stresses combined, Unit 5",
+    "url": "https://stmarysguntur.com/wp-content/uploads/2018/04/Unit-5_SM-2.pdf",
+    "strona": "s. 6-7, zadania 1-3"
+   }
+  },
+  {
+   "id": "NU-SM-7x4",
+   "temat": "przekrój niesymetryczny",
+   "opis": "Kątownik L7x4x1/2 przy momencie równoległym do półki",
+   "dane": {
+    "h_cal": 7,
+    "b_cal": 4,
+    "t_cal": 0.5,
+    "M_funt_cal": 15000
+   },
+   "wynik_zrodla": {
+    "sigma_koniec": 20.339541999999998,
+    "sigma_naroze": -20.2016468
+   },
+   "obliczenie_wlasne": {
+    "sigma_koniec": 20.3964,
+    "sigma_naroze": -20.1858,
+    "sigma_max_wszystkie_naroza": 23.7647
+   },
+   "odchylka_proc": {
+    "sigma_koniec": 0.28,
+    "sigma_naroze": 0.08
+   },
+   "tolerancja_proc": 1.0,
+   "bledy_zrodla": {},
+   "inna_konwencja": "",
+   "status": "zgodny",
+   "uwagi": "Przeliczone z psi. Źródło sprawdza zewnętrzne naroże końca ramienia. W ostrym przekroju wewnętrzne naroże tego końca ma od 14 do 21% więcej.",
+   "zrodlo": {
+    "tytul": "Bending of Beams with Unsymmetrical Sections oraz Bending stresses and direct stresses combined, Unit 5",
+    "url": "https://stmarysguntur.com/wp-content/uploads/2018/04/Unit-5_SM-2.pdf",
+    "strona": "s. 6-7, zadania 1-3"
+   }
+  },
+  {
+   "id": "NU-MC-katownik",
+   "temat": "przekrój niesymetryczny",
+   "opis": "Kątownik 100x100x10, wspornik 1 m, siła 2 kN: ugięcie w dół i w bok",
+   "dane": {
+    "L_m": 1,
+    "P": 2,
+    "E": 210000
+   },
+   "wynik_zrodla": {
+    "I_1": 2865800.0,
+    "I_2": 734300.0,
+    "u_pion": 2.72,
+    "u_bok": 1.61,
+    "u_wyp": 3.16,
+    "kat_ugiecia": 30.6
+   },
+   "obliczenie_wlasne": {
+    "I_1": 2865830.0,
+    "I_2": 734254.0,
+    "u_pion": 2.71566,
+    "u_bok": 1.60792,
+    "u_wyp": 3.15598,
+    "kat_ugiecia": 30.6294
+   },
+   "odchylka_proc": {
+    "I_1": 0.0,
+    "I_2": -0.01,
+    "u_pion": -0.16,
+    "u_bok": -0.13,
+    "u_wyp": -0.13,
+    "kat_ugiecia": 0.1
+   },
+   "tolerancja_proc": 0.5,
+   "bledy_zrodla": {},
+   "inna_konwencja": "",
+   "status": "zgodny",
+   "uwagi": "",
+   "zrodlo": {
+    "tytul": "MechClassroom, Unsymmetrical Bending",
+    "url": "https://mechclassroom.com/en/topics/strength-of-materials/combined-loading/unsymmetrical-bending",
+    "strona": "Example of unsymmetrical bending in a steel angle"
+   }
+  },
+  {
+   "id": "MI-CC-12.2",
+   "temat": "mimośród w dwóch kierunkach",
+   "opis": "Filar 3x2 m, siła 1000 kN na mimośrodach 0,30 i 0,15 m",
+   "dane": {
+    "b": 3000,
+    "h": 2000,
+    "N": -1000,
+    "e_b": 300,
+    "e_h": 150
+   },
+   "wynik_zrodla": {
+    "sigma_min": -0.342,
+    "sigma_max": 0.008
+   },
+   "obliczenie_wlasne": {
+    "sigma_min": -0.341667,
+    "sigma_max": 0.00833333
+   },
+   "odchylka_proc": {
+    "sigma_min": 0.1,
+    "sigma_max": 4.17
+   },
+   "tolerancja_proc": 5.0,
+   "bledy_zrodla": {},
+   "inna_konwencja": "",
+   "status": "zgodny",
+   "uwagi": "Wynik 0,008 jest różnicą dwóch dużych liczb, dlatego 4% to zaokrąglenie.",
+   "zrodlo": {
+    "tytul": "Bending of Beams with Unsymmetrical Sections oraz Bending stresses and direct stresses combined, Unit 5",
+    "url": "https://stmarysguntur.com/wp-content/uploads/2018/04/Unit-5_SM-2.pdf",
+    "strona": "s. 288-289, Problem 12.2"
+   }
+  },
+  {
+   "id": "ZB-MARK-T",
+   "temat": "żelbet: płaszczyzna odkształceń",
+   "opis": "Belka teowa 600/160/200x600, C40/50, 6φ25 + 8φ10: N = -100 kN, M_y = 600, M_z = -150 kNm",
+   "dane": {
+    "N": -100,
+    "M_pion": 600,
+    "M_bok": -150,
+    "f_cd": 22.667,
+    "f_yd": 434.8,
+    "prety_y_z_As": [
+     [
+      60,
+      -40,
+      1470
+     ],
+     [
+      60,
+      40,
+      1470
+     ],
+     [
+      520,
+      -40,
+      160
+     ],
+     [
+      520,
+      40,
+      160
+     ],
+     [
+      520,
+      -240,
+      160
+     ],
+     [
+      520,
+      240,
+      160
+     ]
+    ]
+   },
+   "wynik_zrodla": {
+    "e0_promile": 0.141,
+    "kappa_bok": 4.389,
+    "kappa_pion": 6.728,
+    "eps_As1": 2.446,
+    "eps_As2": 2.095,
+    "eps_As3": -0.649,
+    "eps_As4": -1.0,
+    "eps_As6": -1.877,
+    "eps_naroze_min": -2.679
+   },
+   "obliczenie_wlasne": {
+    "e0_promile": 0.150329,
+    "kappa_bok": 4.31604,
+    "kappa_pion": 6.70877,
+    "eps_As1": 2.44644,
+    "eps_As2": 2.10116,
+    "eps_As3": -0.639592,
+    "eps_As4": -0.984876,
+    "eps_As6": -1.84808,
+    "eps_naroze_min": -2.64375
+   },
+   "odchylka_proc": {
+    "e0_promile": 6.62,
+    "kappa_bok": -1.66,
+    "kappa_pion": -0.29,
+    "eps_As1": 0.02,
+    "eps_As2": 0.29,
+    "eps_As3": 1.45,
+    "eps_As4": 1.51,
+    "eps_As6": 1.54,
+    "eps_naroze_min": 1.32
+   },
+   "tolerancja_proc": 7.0,
+   "bledy_zrodla": {},
+   "inna_konwencja": "y w lewo, z w dół, M_z ujemny rozciąga lewą stronę.",
+   "status": "zgodny",
+   "uwagi": "Beton parabola-prostokąt do 2 promili, 0,85·f_ck/1,5. Dwa programy, ta sama płaszczyzna. Tylko odkształcenie w środku ciężkości, bliskie zera, różni się o kilka procent.",
+   "zrodlo": {
+    "tytul": "P. Mark, Zweiachsig durch Biegung und Querkräfte beanspruchte Stahlbetonträger, Ruhr-Universität Bochum",
+    "url": "https://hss-opus.ub.ruhr-uni-bochum.de/opus4/frontdoor/deliver/index/docId/3490/file/diss.pdf",
+    "strona": "s. 33-36, Bild 2.9 (DIN 1045-1)"
+   }
+  },
+  {
+   "id": "SC-MARK-A",
+   "temat": "żelbet: ścinanie w dwóch kierunkach",
+   "opis": "Przekrój 300x400, C30/37, V_Ed = 180 kN przy pochyleniu siły α_V = 0",
+   "dane": {
+    "b": 300,
+    "h": 400,
+    "V": 180,
+    "alfa_V": 0,
+    "z": 308.0,
+    "f_ck": 30
+   },
+   "wynik_zrodla": {
+    "cot": 1.95,
+    "Asw_cm2_m": 6.9,
+    "V_Rdmax": 478,
+    "V_Rds_fi10_20": 195,
+    "V_Rdmax_fi10_20": 492
+   },
+   "obliczenie_wlasne": {
+    "cot": 1.9443,
+    "Asw_cm2_m": 6.91332,
+    "V_Rdmax": 479.171,
+    "V_Rds_fi10_20": 195.052,
+    "V_Rdmax_fi10_20": 492.017
+   },
+   "odchylka_proc": {
+    "cot": -0.29,
+    "Asw_cm2_m": 0.19,
+    "V_Rdmax": 0.24,
+    "V_Rds_fi10_20": 0.03,
+    "V_Rdmax_fi10_20": 0.0
+   },
+   "tolerancja_proc": 1.2,
+   "bledy_zrodla": {},
+   "inna_konwencja": "Nośność na ściskanie krzyżulców i cot θ według DIN 1045-1 z tarciem w rysie.",
+   "status": "zgodny",
+   "uwagi": "",
+   "zrodlo": {
+    "tytul": "P. Mark, Zweiachsig durch Biegung und Querkräfte beanspruchte Stahlbetonträger, Ruhr-Universität Bochum",
+    "url": "https://hss-opus.ub.ruhr-uni-bochum.de/opus4/frontdoor/deliver/index/docId/3490/file/diss.pdf",
+    "strona": "s. 66-68, tab. 3.4 i 3.5"
+   }
+  },
+  {
+   "id": "SC-MARK-B",
+   "temat": "żelbet: ścinanie w dwóch kierunkach",
+   "opis": "Przekrój 300x400, C30/37, V_Ed = 180 kN przy pochyleniu siły α_V = 0.5",
+   "dane": {
+    "b": 300,
+    "h": 400,
+    "V": 180,
+    "alfa_V": 0.5,
+    "z": 320.0,
+    "f_ck": 30
+   },
+   "wynik_zrodla": {
+    "cot": 2.0,
+    "Asw_cm2_m": 9.2,
+    "V_Rdmax": 333,
+    "V_Rds_fi10_20": 164,
+    "V_Rdmax_fi10_20": 320
+   },
+   "obliczenie_wlasne": {
+    "cot": 1.99245,
+    "Asw_cm2_m": 9.24813,
+    "V_Rdmax": 333.498,
+    "V_Rds_fi10_20": 163.611,
+    "V_Rdmax_fi10_20": 319.665
+   },
+   "odchylka_proc": {
+    "cot": -0.38,
+    "Asw_cm2_m": 0.52,
+    "V_Rdmax": 0.15,
+    "V_Rds_fi10_20": -0.24,
+    "V_Rdmax_fi10_20": -0.1
+   },
+   "tolerancja_proc": 1.2,
+   "bledy_zrodla": {},
+   "inna_konwencja": "Nośność na ściskanie krzyżulców i cot θ według DIN 1045-1 z tarciem w rysie.",
+   "status": "zgodny",
+   "uwagi": "",
+   "zrodlo": {
+    "tytul": "P. Mark, Zweiachsig durch Biegung und Querkräfte beanspruchte Stahlbetonträger, Ruhr-Universität Bochum",
+    "url": "https://hss-opus.ub.ruhr-uni-bochum.de/opus4/frontdoor/deliver/index/docId/3490/file/diss.pdf",
+    "strona": "s. 66-68, tab. 3.4 i 3.5"
+   }
+  },
+  {
+   "id": "SC-MARK-C",
+   "temat": "żelbet: ścinanie w dwóch kierunkach",
+   "opis": "Przekrój 300x400, C30/37, V_Ed = 180 kN przy pochyleniu siły α_V = 1",
+   "dane": {
+    "b": 300,
+    "h": 400,
+    "V": 180,
+    "alfa_V": 1,
+    "z": 315.0,
+    "f_ck": 30
+   },
+   "wynik_zrodla": {
+    "cot": 1.96,
+    "Asw_cm2_m": 10.7,
+    "V_Rdmax": 293,
+    "V_Rds_fi10_20": 151,
+    "V_Rdmax_fi10_20": 268
+   },
+   "obliczenie_wlasne": {
+    "cot": 1.9721,
+    "Asw_cm2_m": 10.663,
+    "V_Rdmax": 291.599,
+    "V_Rds_fi10_20": 151.105,
+    "V_Rdmax_fi10_20": 268.4
+   },
+   "odchylka_proc": {
+    "cot": 0.62,
+    "Asw_cm2_m": -0.35,
+    "V_Rdmax": -0.48,
+    "V_Rds_fi10_20": 0.07,
+    "V_Rdmax_fi10_20": 0.15
+   },
+   "tolerancja_proc": 1.2,
+   "bledy_zrodla": {},
+   "inna_konwencja": "Nośność na ściskanie krzyżulców i cot θ według DIN 1045-1 z tarciem w rysie.",
+   "status": "zgodny",
+   "uwagi": "Sama zmiana kierunku siły zwiększa potrzebne strzemiona o 55%.",
+   "zrodlo": {
+    "tytul": "P. Mark, Zweiachsig durch Biegung und Querkräfte beanspruchte Stahlbetonträger, Ruhr-Universität Bochum",
+    "url": "https://hss-opus.ub.ruhr-uni-bochum.de/opus4/frontdoor/deliver/index/docId/3490/file/diss.pdf",
+    "strona": "s. 66-68, tab. 3.4 i 3.5"
+   }
+  }
+ ],
+ "badania": {
+  "zginanie_ukosne": {
+   "zrodlo": {
+    "tytul": "A. Pavlikov, M. Kosior-Kazberuk, O. Harkava, Experimental Testing Results of Reinforced Concrete Beams Under Biaxial Bending, IJET 7 (3.2) 2018",
+    "url": "https://www.sciencepubco.com/index.php/IJET/article/view/14423",
+    "strona": "tab. 1 i 2, rys. 1"
+   },
+   "opis": "Belki 160x240, L = 2,7 m, dwie siły, wzór (3.14) ze średnią wytrzymałością graniastosłupa, stal bez wzmocnienia. M w płaszczyźnie siły.",
+   "srednia": 1.059,
+   "wspolczynnik_zmiennosci": 0.06,
+   "belki": [
+    {
+     "id": "BR-1-1",
+     "beta": 0,
+     "f_cm": 25,
+     "E_cm": 24734,
+     "M_badanie": 34.65,
+     "M_wlasne": 35.3,
+     "stosunek": 0.981,
+     "kat_osi_badanie": -25.7,
+     "kat_osi_wlasny": -21.8
+    },
+    {
+     "id": "BR-1-2",
+     "beta": 6.4,
+     "f_cm": 25,
+     "E_cm": 24734,
+     "M_badanie": 39.6,
+     "M_wlasne": 36.49,
+     "stosunek": 1.085,
+     "kat_osi_badanie": 0,
+     "kat_osi_wlasny": 3.2
+    },
+    {
+     "id": "BR-1-3",
+     "beta": 10,
+     "f_cm": 25,
+     "E_cm": 24734,
+     "M_badanie": 39.15,
+     "M_wlasne": 36.2,
+     "stosunek": 1.082,
+     "kat_osi_badanie": 13.83,
+     "kat_osi_wlasny": 17.2
+    },
+    {
+     "id": "BR-1-4",
+     "beta": 13.36,
+     "f_cm": 25,
+     "E_cm": 24734,
+     "M_badanie": 38.25,
+     "M_wlasne": 35.65,
+     "stosunek": 1.073,
+     "kat_osi_badanie": 27.09,
+     "kat_osi_wlasny": 28.4
+    },
+    {
+     "id": "BR-1-5",
+     "beta": 20,
+     "f_cm": 22,
+     "E_cm": 23576,
+     "M_badanie": 30.15,
+     "M_wlasne": 32.83,
+     "stosunek": 0.918,
+     "kat_osi_badanie": 46.21,
+     "kat_osi_wlasny": 47.9
+    },
+    {
+     "id": "BR-2-1",
+     "beta": 13.36,
+     "f_cm": 14,
+     "E_cm": 17992,
+     "M_badanie": 33.3,
+     "M_wlasne": 32.25,
+     "stosunek": 1.033,
+     "kat_osi_badanie": 19.86,
+     "kat_osi_wlasny": 24.3
+    },
+    {
+     "id": "BR-2-2",
+     "beta": 20,
+     "f_cm": 14,
+     "E_cm": 17992,
+     "M_badanie": 32.4,
+     "M_wlasne": 29.75,
+     "stosunek": 1.089,
+     "kat_osi_badanie": 41.84,
+     "kat_osi_wlasny": 46.0
+    },
+    {
+     "id": "BR-3-1",
+     "beta": 0,
+     "f_cm": 22,
+     "E_cm": 23576,
+     "M_badanie": 27.9,
+     "M_wlasne": 27.79,
+     "stosunek": 1.004,
+     "kat_osi_badanie": -16.6,
+     "kat_osi_wlasny": -17.9
+    },
+    {
+     "id": "BR-3-2",
+     "beta": 13.36,
+     "f_cm": 22,
+     "E_cm": 23576,
+     "M_badanie": 30.15,
+     "M_wlasne": 27.99,
+     "stosunek": 1.077,
+     "kat_osi_badanie": 25.34,
+     "kat_osi_wlasny": 26.1
+    },
+    {
+     "id": "BR-3-3",
+     "beta": 20,
+     "f_cm": 22,
+     "E_cm": 23576,
+     "M_badanie": 27.45,
+     "M_wlasne": 26.85,
+     "stosunek": 1.022,
+     "kat_osi_badanie": 48.14,
+     "kat_osi_wlasny": 45.2
+    },
+    {
+     "id": "BR-4-1",
+     "beta": 0,
+     "f_cm": 21,
+     "E_cm": 20921,
+     "M_badanie": 41.4,
+     "M_wlasne": 38.05,
+     "stosunek": 1.088,
+     "kat_osi_badanie": -26.58,
+     "kat_osi_wlasny": -19.9
+    },
+    {
+     "id": "BR-4-2",
+     "beta": 6.4,
+     "f_cm": 21,
+     "E_cm": 20921,
+     "M_badanie": 42.3,
+     "M_wlasne": 41.39,
+     "stosunek": 1.022,
+     "kat_osi_badanie": 1.41,
+     "kat_osi_wlasny": 6.7
+    },
+    {
+     "id": "BR-4-3",
+     "beta": 10,
+     "f_cm": 21,
+     "E_cm": 20921,
+     "M_badanie": 44.1,
+     "M_wlasne": 40.06,
+     "stosunek": 1.101,
+     "kat_osi_badanie": 23.02,
+     "kat_osi_wlasny": 22.0
+    },
+    {
+     "id": "BR-4-4",
+     "beta": 13.36,
+     "f_cm": 21,
+     "E_cm": 20921,
+     "M_badanie": 43.65,
+     "M_wlasne": 38.5,
+     "stosunek": 1.134,
+     "kat_osi_badanie": 33.69,
+     "kat_osi_wlasny": 28.8
+    },
+    {
+     "id": "BR-4-5",
+     "beta": 20,
+     "f_cm": 14,
+     "E_cm": 17992,
+     "M_badanie": 34.65,
+     "M_wlasne": 29.43,
+     "stosunek": 1.178,
+     "kat_osi_badanie": 43.46,
+     "kat_osi_wlasny": 39.8
+    }
+   ]
+  },
+  "scinanie_ukosne": {
+   "zrodlo": {
+    "tytul": "C. Hansapinyo, K. Maekawa, T. Chaisomphob, Behavior of reinforced concrete beams subjected to bi-axial shear, JSCE 725/V-58, 2003",
+    "url": "https://www.jstage.jst.go.jp/article/jscej1984/2003/725/2003_725_321/_pdf",
+    "strona": "tab. 1 i 2"
+   },
+   "opis": "Udział strzemion V_s i betonu V_c. Obliczenia z nośności zmierzonych w belkach nieobróconych tej samej serii.",
+   "belki": [
+    {
+     "id": "B45_1",
+     "b": 300,
+     "h": 300,
+     "kat": 45,
+     "V_s_badanie": 96.1,
+     "V_c_badanie": 137.3,
+     "V_s_elipsa": 97.5,
+     "V_s_Mark": 68.9,
+     "V_s_osobno": 137.9,
+     "V_c_elipsa": 118.4,
+     "elipsa_do_badania": 1.01,
+     "Mark_do_badania": 0.72,
+     "osobno_do_badania": 1.43,
+     "elipsa_c_do_badania": 0.86,
+     "V_s_regula": 68.9,
+     "regula_do_badania": 0.72
+    },
+    {
+     "id": "B20_2",
+     "b": 150,
+     "h": 350,
+     "kat": 20,
+     "V_s_badanie": 48.4,
+     "V_c_badanie": 108.2,
+     "V_s_elipsa": 52.0,
+     "V_s_Mark": 47.7,
+     "V_s_osobno": 63.7,
+     "V_c_elipsa": 75.6,
+     "elipsa_do_badania": 1.07,
+     "Mark_do_badania": 0.98,
+     "osobno_do_badania": 1.32,
+     "elipsa_c_do_badania": 0.7,
+     "V_s_regula": 31.9,
+     "regula_do_badania": 0.66
+    },
+    {
+     "id": "B45_2",
+     "b": 150,
+     "h": 350,
+     "kat": 45,
+     "V_s_badanie": 27.4,
+     "V_c_badanie": 90.7,
+     "V_s_elipsa": 29.9,
+     "V_s_Mark": 25.3,
+     "V_s_osobno": 30.8,
+     "V_c_elipsa": 64.8,
+     "elipsa_do_badania": 1.09,
+     "Mark_do_badania": 0.92,
+     "osobno_do_badania": 1.13,
+     "elipsa_c_do_badania": 0.71,
+     "V_s_regula": 25.3,
+     "regula_do_badania": 0.92
+    },
+    {
+     "id": "B25_3",
+     "b": 200,
+     "h": 450,
+     "kat": 25,
+     "V_s_badanie": 73.5,
+     "V_c_badanie": 142.2,
+     "V_s_elipsa": 85.5,
+     "V_s_Mark": 57.1,
+     "V_s_osobno": 110.3,
+     "V_c_elipsa": 123.8,
+     "elipsa_do_badania": 1.16,
+     "Mark_do_badania": 0.78,
+     "osobno_do_badania": 1.5,
+     "elipsa_c_do_badania": 0.87,
+     "V_s_regula": 57.1,
+     "regula_do_badania": 0.78
+    },
+    {
+     "id": "B45_3",
+     "b": 200,
+     "h": 450,
+     "kat": 45,
+     "V_s_badanie": 62.4,
+     "V_c_badanie": 137.3,
+     "V_s_elipsa": 61.6,
+     "V_s_Mark": 53.3,
+     "V_s_osobno": 65.9,
+     "V_c_elipsa": 117.9,
+     "elipsa_do_badania": 0.99,
+     "Mark_do_badania": 0.85,
+     "osobno_do_badania": 1.06,
+     "elipsa_c_do_badania": 0.86,
+     "V_s_regula": 53.3,
+     "regula_do_badania": 0.85
+    }
+   ]
+  }
+ }
+}
