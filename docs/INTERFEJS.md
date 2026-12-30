@@ -124,7 +124,7 @@ Tab przechodzi przez etykiety obciążeń i podpór na bryle: strzałki przesuwa
 3. **Obliczenia**: warunki, które dotyczą belki, jeden pod drugim. Po otwarciu z lewej objaśnienie z punktem normy, z prawej wzór, podstawienie i wynik. Warunki konstrukcyjne są zwinięte.
 4. **Próba**: bryła z pełnego betonu, pod nią suwak od zera obciążenia przez pęknięcie do bezruchu i krzywa obciążenia i ugięcia. Kliknięcie zdarzenia na krzywej przenosi suwak. Moment i krzywizna przekroju oraz wybór wytrzymałości średnich albo obliczeniowych są pod „Przekrój i wytrzymałości”.
 
-Z menu: `Szybki algorytm` (jeszcze pusty): wynik uproszczony obok dokładnego dla bieżącej belki, zestaw przykładów, błąd na przykładach, których algorytm nie widział, czas obliczeń, treść algorytmu.
+Z menu: `Szybki algorytm`: wynik uproszczony obok dokładnego dla bieżącej belki, zestaw przykładów, błąd na przykładach, których algorytm nie widział, czas obliczeń, treść algorytmu.
 `Sprawdzenie`: przykłady z literatury i prawdziwe badania laboratoryjne, wartość źródłowa, wartość programu, różnica. Dane z testów, nie wpisane ręcznie.
 
 `Ile jeszcze uniesie`: jedno pytanie (kto albo co, i gdzie) i jedna liczba z kilogramami, pod nią pręt, który decyduje. „Belka już stoi” odsłania dane, przy których wolno odpowiedzieć „Nie wiem”; wynik ma wtedy wariant prawdopodobny i ostrożny.

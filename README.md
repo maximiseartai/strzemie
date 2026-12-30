@@ -38,6 +38,7 @@ Program nie używa AI. Te same dane dają zawsze ten sam wynik.
 
 Katalog `eksperyment/` sprawdza, czy model językowy potrafi z tabeli policzonych belek napisać prosty wzór na nośność.
 Plan, polecenia i progi zapisano przed pierwszą próbą: [eksperyment/PLAN.md](eksperyment/PLAN.md).
+Wynik: średni błąd najlepszego kodu jest mniejszy niż wzorów z książek, ale w pojedynczych belkach kod myli się niebezpiecznie i nie spełnił wymagań. Całość w [eksperyment/RAPORT.md](eksperyment/RAPORT.md).
 
 ## Układ
 
@@ -45,6 +46,7 @@ Plan, polecenia i progi zapisano przed pierwszą próbą: [eksperyment/PLAN.md](
 | --- | --- |
 | `pakiety/silnik` | obliczenia, bez zależności od ekranu |
 | `pakiety/zestaw` | zestaw przykładów, format danych, ocena algorytmów |
+| `pakiety/uproszczony` | zamrożone algorytmy z eksperymentu jako zwykłe funkcje |
 | `aplikacja/web`, `aplikacja/serwer` | interfejs i zapis projektów |
 | `weryfikacja` | niezależne porównania |
 | `research` | badania ze źródłami, na których opiera się program |

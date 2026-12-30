@@ -32,6 +32,6 @@ export const WIDOKI: readonly Wpis<Exclude<WidokBelki, '3d'>>[] = [
 export const STRONY: readonly Wpis<Exclude<Strona, 'belka'>>[] = [
   { id: 'uniesie', nazwa: 'Ile jeszcze uniesie', Widok: widok(() => import('../uniesie/index.tsx')) },
   { id: 'prety', nazwa: 'Pręty na budowę', Widok: widok(() => import('../prety/index.tsx')) },
-  { id: 'algorytm', nazwa: 'Szybki algorytm', Widok: widok(() => import('../algorytm/index.tsx')), pusty: true },
+  { id: 'algorytm', nazwa: 'Szybki algorytm', Widok: widok(() => import('../algorytm/index.tsx')) },
   { id: 'sprawdzenie', nazwa: 'Sprawdzenie', Widok: widok(() => import('../sprawdzenie/index.tsx')) },
 ];
