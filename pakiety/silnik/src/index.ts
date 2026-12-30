@@ -10,8 +10,23 @@ export * from './przekroj/geometria.ts';
 export * from './przekroj/prety.ts';
 export { kawalkiPreta, type KawalekPreta, type Zakonczenie } from './przekroj/kawalki.ts';
 export * from './przekroj/rury.ts';
+export { silyWMiejscu, stacjaPrzy, type Miejsce } from './przekroj/w-miejscu.ts';
 export * from './przekroj/rdzen.ts';
 export { charakterystyki, sladPrzekroju, type Charakterystyki } from './przekroj/charakterystyki.ts';
+export {
+  konturyKlocka, ramkaCalosci, ramkaKlocka, srodekWielokata, wymiaryKlocka, zKlocek, zKsztaltKlocka, zlozKlocki, zPrzekrojZKlockow,
+  type Klocek, type KsztaltKlocka, type PrzekrojZKlockow, type RodzajKlocka, type Wklad, type Zlozony,
+} from './przekroj/klocki.ts';
+export { ulozPunkt, type Kontur, type Krawedz, type Ramka, type XY } from './przekroj/kontur.ts';
+export { obrysObszaru, obszarKlockow, type Obszar } from './przekroj/pasma-klockow.ts';
+export { jestDwuteownikiem, PROFILE, profileSerii, SERIE, type IdSerii, type Profil } from './przekroj/profile.ts';
+export {
+  najwiekszaSigma, poleKlockow, przekrojKlockow, punktyDoSprawdzenia, sigmaKlockow, skrajneSigma, tauPoWysokosci, wMaterial, wypadkoweTau, znajdzWymiar,
+  type PrzekrojKlockow, type PunktWykresu, type SilyKlockow, type StanKlocka,
+} from './przekroj/naprezenia-klockow.ts';
+export { krokiRdzenia, osieGlowne, sladKlockow, type KrokRdzenia, type OsieGlowne } from './przekroj/klocki-kroki.ts';
+export { skrecanieKlockow, type SkrecanieKlockow } from './przekroj/scinanie-klockow.ts';
+export { naprezenieHubera, naprezenieTreski, odksztalcenia, type Odksztalcenia } from './przekroj/wytezenie.ts';
 export { strefaSciskana, strefaWStacji, type StrefaSciskana } from './przekroj/strefa-sciskana.ts';
 export { obrotBelki, podporaWBok, podporyWzdluz, przestrzenBelki, skladowe, trzymanaZBoku, trzymaWBok, type Przestrzen, type Skladowe } from './przekroj/kierunek.ts';
 export * from './domyslne.ts';

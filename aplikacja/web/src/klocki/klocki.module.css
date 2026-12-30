@@ -1,0 +1,364 @@
+/* ---- Lewy pasek ---- */
+
+.spojrzenia {
+  padding: 0 var(--brzeg);
+}
+.panel {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--o-3);
+  padding: var(--o-3) var(--brzeg) 0;
+}
+.panel > * {
+  min-width: 0;
+}
+.odpowiedz {
+  font-size: var(--t-3);
+  line-height: 1.15;
+  letter-spacing: -0.015em;
+}
+.odpowiedz[data-zle] {
+  color: var(--zle);
+}
+.grupa {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--o-1);
+  min-width: 0;
+  padding: 0;
+  border: 0;
+}
+.grupa legend {
+  padding: 0 0 var(--o-1);
+  font-weight: 600;
+}
+.grupa > p:empty {
+  display: none;
+}
+
+.kafelek svg {
+  overflow: visible;
+}
+.kafelek path[data-odjety] {
+  fill: var(--tlo);
+  stroke-dasharray: 3 2;
+}
+@media (hover: hover) and (pointer: fine) {
+  .kafelek:hover path {
+    stroke: var(--tekst);
+  }
+}
+.zBelki {
+  grid-column: span 2;
+}
+.zBelki span {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--o-1);
+}
+/* Reguły kafelków kształtu malują każdą ścieżkę, a ten znak jest tylko kreską. */
+.kafelek span svg path,
+.kafelek span svg rect {
+  fill: none;
+}
+
+.lista,
+.punkty {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--o-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.wiersz {
+  display: flex;
+  align-items: center;
+  gap: var(--o-2);
+  width: 100%;
+  min-height: var(--cel);
+  padding: 0;
+  border: 0;
+  border-radius: var(--r);
+  background: transparent;
+  text-align: left;
+}
+.nr {
+  flex-shrink: 0;
+  width: var(--znak);
+  color: var(--tekst-2);
+  font-family: var(--kroj-waski);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+.nazwa {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.strzalka {
+  flex-shrink: 0;
+  color: var(--tekst-2);
+  transition: transform var(--czas-lista) var(--ease-out);
+}
+[aria-expanded='true'] > .strzalka {
+  transform: rotate(90deg);
+}
+.element {
+  scroll-margin: 1rem 0;
+}
+.element[data-zaznaczony] {
+  margin: 0 calc(-1 * var(--o-2));
+  padding: var(--o-1) var(--o-2) var(--o-2);
+  border-radius: var(--r);
+  background: color-mix(in oklab, var(--chwyt) 5%, var(--tlo));
+}
+.element[data-zaznaczony] :is(.nr, .nazwa) {
+  color: var(--chwyt);
+}
+.pola {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--o-1);
+}
+.element .pola > :last-child {
+  margin-top: var(--o-1);
+}
+.punkty li {
+  display: grid;
+  grid-template-columns: var(--znak) minmax(0, 1fr) minmax(0, 1fr) var(--cel);
+  align-items: center;
+  gap: var(--o-1);
+}
+
+/* ---- Środek ---- */
+
+.dokument {
+  container-type: inline-size;
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: var(--o-4);
+  height: 100%;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: var(--o-3) var(--brzeg) var(--o-5);
+  scrollbar-width: thin;
+}
+.gora {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 19rem;
+  gap: var(--o-4);
+}
+.gora:not(:has(> .kolumna)) {
+  grid-template-columns: minmax(0, 1fr);
+}
+@container (max-width: 47rem) {
+  .gora {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.pole {
+  min-width: 0;
+}
+.kolumna,
+.liczby {
+  position: relative;
+  min-width: 0;
+}
+.liczby {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--o-4);
+  padding: var(--o-4) var(--brzeg) var(--o-5);
+}
+.obok {
+  display: grid;
+  gap: var(--o-3);
+}
+.uwagi {
+  display: grid;
+  gap: var(--o-1);
+}
+.wklad {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--o-2);
+  max-width: 72rem;
+}
+/* Szeroka tabela przewija się w swoim miejscu, a nie razem ze stroną. */
+.przewijana {
+  position: relative;
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+.przewijana table th:first-child {
+  position: sticky;
+  left: 0;
+  background: var(--tlo);
+}
+.przewijana tr[data-wskazany] th:first-child {
+  background: color-mix(in oklab, var(--tekst) 5%, var(--tlo));
+}
+.przewijana tr[data-zaznaczony] th:first-child {
+  background: color-mix(in oklab, var(--chwyt) 5%, var(--tlo));
+}
+.lewa.lewa {
+  padding-left: 0;
+  text-align: left;
+}
+.razem :is(th, td) {
+  font-weight: 600;
+}
+.wynik {
+  font-family: var(--kroj-waski);
+  font-variant-numeric: tabular-nums;
+}
+.sposob {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--o-2);
+}
+.sposob > :first-child {
+  flex: 0 1 22rem;
+}
+.zBliska {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--o-4);
+}
+.waska {
+  width: 12rem;
+  height: max-content;
+}
+.obok td[data-zwykle] {
+  font-weight: 400;
+}
+
+/* ---- Plansza ---- */
+
+.plansza {
+  overflow: hidden;
+}
+.klocek {
+  cursor: grab;
+  outline: 0;
+}
+/* Niewidoczne pogrubienie, żeby cienka blacha też dawała się chwycić. */
+.obwodka {
+  fill: none;
+  stroke: transparent;
+  stroke-width: 8;
+}
+.material {
+  fill: color-mix(in oklab, var(--tekst) 15%, var(--tlo));
+  stroke: var(--tekst-2);
+  stroke-width: 1.25;
+  stroke-linejoin: round;
+}
+.klocek[data-odjety] .material {
+  fill: var(--tlo);
+  stroke-dasharray: 5 3;
+}
+.klocek[data-zaznaczony] .material {
+  stroke: var(--chwyt);
+  stroke-width: 2;
+}
+.klocek:focus-visible .material {
+  stroke: var(--tekst);
+  stroke-width: 2.5;
+}
+.klocek[data-chwycony] {
+  cursor: grabbing;
+}
+@media (hover: hover) and (pointer: fine) {
+  .klocek:not([data-zaznaczony]):hover .material {
+    stroke: var(--tekst);
+    stroke-width: 1.75;
+  }
+}
+.numer {
+  fill: var(--tekst-2);
+  pointer-events: none;
+}
+.osPoczatkowa {
+  fill: none;
+  stroke: color-mix(in oklab, var(--tekst) 15%, var(--tlo));
+}
+.osGlowna {
+  fill: none;
+  stroke: var(--tekst);
+  stroke-dasharray: 12 3 2 3;
+}
+.srodek {
+  fill: var(--tekst);
+  stroke: var(--tlo);
+  stroke-width: 2;
+}
+[data-osie] {
+  pointer-events: none;
+}
+.prowadnica {
+  stroke: var(--chwyt);
+}
+.nowyWierzcholek {
+  cursor: copy;
+}
+.nowyWierzcholek circle:first-child {
+  fill: transparent;
+}
+.nowyWierzcholek circle:last-child {
+  fill: var(--tlo);
+  stroke: var(--chwyt);
+  stroke-width: 1.5;
+}
+
+/* ---- Rdzeń krok po kroku i naprężenia ---- */
+
+.krokBylo line {
+  stroke: color-mix(in oklab, var(--tekst) 50%, var(--tlo));
+}
+.krokTeraz line {
+  stroke: var(--tekst);
+  stroke-width: 2;
+  stroke-dasharray: 6 4;
+}
+.bokTeraz {
+  fill: none;
+  stroke: var(--dane-3);
+  stroke-width: 4;
+  stroke-linecap: round;
+}
+.scinania {
+  fill: none;
+  stroke: var(--tekst);
+  stroke-width: 1.5;
+}
+.litera {
+  fill: var(--tlo);
+  font-weight: 400;
+}
+.litera[data-wybrany] {
+  font-weight: 600;
+}
+.najgorszy {
+  fill: none;
+  stroke: var(--tekst);
+  stroke-width: 2;
+}
+
+@media (max-width: 47.99em) {
+  .dokument {
+    height: auto;
+    overflow: visible;
+    padding: var(--o-3) var(--brzeg) 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .strzalka {
+    transition: none;
+  }
+}

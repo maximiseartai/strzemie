@@ -1,0 +1,311 @@
+/** Naprężenia w przekroju z klocków: strefy, wykresy σ i τ, a w kilku punktach naraz naprężenie zredukowane z najgorszym zaznaczonym. */
+import { useId, useMemo, useState, type Ref } from 'react';
+import { Plus, RotateCcw, Search, X } from 'lucide-react';
+import { obrysObszaru, odksztalcenia, ramkaCalosci, sigmaKlockow, skrajneSigma, tauPoWysokosci, wMaterial, type OsZerowa, type PrzekrojKlockow, type SilyKlockow, type XY } from '@strzemie/silnik';
+import { wykorzystanie, zapis } from '../format.ts';
+import { Pojecie, type UchwytDymkow } from '../przekroj/Dymki.tsx';
+import { Kolo, Liczby } from '../przekroj/Punkt.tsx';
+import { stanKostki } from '../przekroj/punkt.ts';
+import { Strefy } from '../przekroj/Rdzen.tsx';
+import { Uchwyt } from '../przekroj/Uchwyt.tsx';
+import { PoleLiczbowe, Przycisk, Przyciski, Segmenty, Wybor } from '../ui/index.tsx';
+import { mpa } from './liczby.ts';
+import { dobierz, doWyboru, kluczSzukanej, najgorszy, ocena, punkty, type PunktZNaprezeniem } from './naprezenia.ts';
+import { rzut, sciezka, type Rzut } from './rzut.ts';
+import { MATERIALY, useKlocki, zakonczGest, zmien, type Hipoteza, type Material } from './stan.ts';
+import type { useSkrecanie } from './Wyniki.tsx';
+import tabele from '../przekroj/przekroj.module.css';
+import rdzen from '../przekroj/rdzen.module.css';
+import css from './klocki.module.css';
+
+export function usePunkty(p: PrzekrojKlockow | null): PunktZNaprezeniem[] {
+  const sily = useKlocki((s) => s.przekroj.sily);
+  const wybrane = useKlocki((s) => s.przekroj.punkty);
+  return useMemo(() => (p ? punkty(p, sily, wybrane) : []), [p, sily, wybrane]);
+}
+
+// ---------------------------------------------------------------- lewy pasek
+
+const NAZWY_MATERIALOW = [{ wartosc: 'stal', etykieta: 'Stal' }, { wartosc: 'drewno', etykieta: 'Drewno' }, { wartosc: 'wlasny', etykieta: 'Własny' }] as const;
+const HIPOTEZY = [{ wartosc: 'huber', etykieta: 'Huber' }, { wartosc: 'treska', etykieta: 'Treska' }] as const;
+
+export function SilyIMaterial({ p, lista }: { p: PrzekrojKlockow; lista: readonly PunktZNaprezeniem[] }) {
+  const { sily, material } = useKlocki((s) => s.przekroj);
+  const hipoteza = useKlocki((s) => s.hipoteza);
+  const [wBok, pokazWBok] = useState(sily.N !== 0 || sily.Mbok !== 0 || sily.Vbok !== 0);
+  const { wykorzystanie: w, litera, naprezenie } = ocena(p, sily, lista, hipoteza, material);
+  const sila = (klucz: keyof SilyKlockow, nazwa: string, jednostka: string, krok: number) => (
+    <PoleLiczbowe etykieta={nazwa} jednostka={jednostka} wartosc={sily[klucz]} krok={krok} miejsca={3} onKoniec={zakonczGest} onZmiana={(v) => zmien((q) => ({ ...q, sily: { ...q.sily, [klucz]: v } }), `sila:${klucz}`)} />
+  );
+  const zMaterialem = (zmiana: Partial<Material>, gest: string | null) => zmien((q) => ({ ...q, material: { ...q.material, rodzaj: 'wlasny', ...zmiana } }), gest);
+  const liczba = (klucz: 'f' | 'E' | 'nu', nazwa: string, jednostka: string, krok: number, max: number) => (
+    <PoleLiczbowe etykieta={nazwa} jednostka={jednostka} wartosc={material[klucz]} krok={krok} min={klucz === 'nu' ? 0 : 0.1} max={max} miejsca={2} onKoniec={zakonczGest} onZmiana={(v) => zMaterialem({ [klucz]: v }, `material:${klucz}`)} />
+  );
+  return (
+    <div className={css.panel}>
+      <div role="status">
+        <h1 className={css.odpowiedz} data-zle={w > 1 || undefined}>{w === 0 ? 'Bez sił nie ma naprężeń' : w > 1 ? 'Nie wytrzyma' : 'Wytrzyma'}</h1>
+        {w > 0 ? <p>{litera ? `W punkcie ${litera}` : 'Na brzegu'} jest {mpa(naprezenie)} MPa, czyli {wykorzystanie(w)} wytrzymałości.</p> : null}
+      </div>
+      <fieldset className={css.grupa}>
+        <legend>Siły</legend>
+        {sila('M', 'Moment w pionie', 'kNm', 1)}
+        {sila('V', 'Siła poprzeczna', 'kN', 1)}
+        {wBok ? <>{sila('N', 'Siła rozciągająca', 'kN', 10)}{sila('Mbok', 'Moment w bok', 'kNm', 1)}{sila('Vbok', 'Poprzeczna w bok', 'kN', 1)}</> : <Przyciski><Przycisk znak={Plus} onClick={() => pokazWBok(true)}>Siła wzdłuż i w bok</Przycisk></Przyciski>}
+      </fieldset>
+      <fieldset className={css.grupa}>
+        <legend>Materiał</legend>
+        <Segmenty<Material['rodzaj']> nazwa="Materiał" wartosc={material.rodzaj} opcje={NAZWY_MATERIALOW} onZmiana={(r) => zmien((q) => ({ ...q, material: r === 'wlasny' ? { ...q.material, rodzaj: r } : MATERIALY[r] }))} />
+        {liczba('f', 'Wytrzymałość f', 'MPa', 5, 100_000)}
+        {liczba('E', 'Sprężystość E', 'GPa', 5, 10_000)}
+        {liczba('nu', 'Poissona ν', '', 0.05, 0.5)}
+      </fieldset>
+      <fieldset className={css.grupa}>
+        <legend>Hipoteza</legend>
+        <Segmenty<Hipoteza> nazwa="Hipoteza wytężenia" wartosc={hipoteza} opcje={HIPOTEZY} onZmiana={(h) => useKlocki.setState({ hipoteza: h })} />
+      </fieldset>
+      <DoborWymiaru />
+    </div>
+  );
+}
+
+/** Jedna liczba do znalezienia z warunku σ ≤ f. Reszta przekroju zostaje, a przyklejone klocki jadą za krawędzią. */
+function DoborWymiaru() {
+  const { klocki, sily, material } = useKlocki((s) => s.przekroj);
+  const opcje = doWyboru(klocki);
+  const [wybrana, wybierz] = useState<string | null>(null);
+  const [wynik, ustawWynik] = useState<{ dla: typeof klocki; zdanie: string } | null>(null);
+  const szukana = opcje.find((o) => kluczSzukanej(o.szukana) === wybrana) ?? opcje[0];
+  if (!szukana) return null;
+  const znajdz = () => {
+    const d = dobierz(klocki, szukana.szukana, sily, material.f);
+    if (d) zmien((q) => ({ ...q, klocki: d.klocki, punkty: null }));
+    ustawWynik({ dla: d?.klocki ?? klocki, zdanie: d?.zdanie ?? 'Tą jedną liczbą nie da się spełnić σ ≤ f. Wybierz inną.' });
+  };
+  return (
+    <fieldset className={css.grupa}>
+      <legend>Najmniejszy wymiar, przy którym σ ≤ f</legend>
+      <Wybor nazwa="Szukany wymiar" wartosc={kluczSzukanej(szukana.szukana)} opcje={opcje.map((o) => ({ wartosc: kluczSzukanej(o.szukana), etykieta: o.nazwa }))} onZmiana={wybierz} />
+      <Przyciski><Przycisk znak={Search} disabled={sily.M === 0 && sily.Mbok === 0 && sily.N === 0} onClick={znajdz}>Znajdź</Przycisk></Przyciski>
+      <p role="status">{wynik?.dla === klocki ? wynik.zdanie : null}</p>
+    </fieldset>
+  );
+}
+
+// ---------------------------------------------------------------- rysunek
+
+interface PropsPlanszy {
+  ref: Ref<SVGSVGElement>;
+  p: PrzekrojKlockow;
+  szerokosc: number;
+  wysokosc: number;
+  uchwyt: UchwytDymkow;
+  lista: readonly PunktZNaprezeniem[];
+  wybrany: number;
+  onWybierz: (i: number) => void;
+  skrecanie: ReturnType<typeof useSkrecanie>;
+}
+
+const [NAD, POD, OBOK] = [40, 28, 40];
+/** Tyle pikseli od osi punkt przeskakuje na nią. */
+const PRZYCIAGANIE = 5;
+
+/** Oś obojętna i strefy z płaszczyzny σ. */
+function strefyZeSil(p: PrzekrojKlockow, sily: SilyKlockow) {
+  const s = sigmaKlockow(p, sily);
+  const c = s({ x: p.x, y: p.y });
+  const [kx, ky] = [s({ x: p.x + 1, y: p.y }) - c, s({ x: p.x, y: p.y + 1 }) - c];
+  const k2 = kx * kx + ky * ky;
+  const naroza = p.sprezysty.otoczka.map((q) => ({ ...q, sigma: s({ x: -q.z, y: q.y }) }));
+  // Dodatnie z leży po lewej, więc oś, która wznosi się w lewo, ma kąt dodatni.
+  const os: OsZerowa | null = k2 > 1e-24 ? { punkt: { y: p.y - (c * ky) / k2, z: -(p.x - (c * kx) / k2) }, kat: ky === 0 ? 90 : (Math.atan(kx / ky) * 180) / Math.PI } : null;
+  return { os, naroza, min: Math.min(...naroza.map((q) => q.sigma)), max: Math.max(...naroza.map((q) => q.sigma)), ukosna: Math.abs(kx) > 1e-9 * Math.max(Math.abs(ky), 1e-12) && Math.abs(kx) > 1e-12 };
+}
+
+export function PlanszaNaprezen({ ref, p, szerokosc, wysokosc, uchwyt, lista, wybrany, onWybierz, skrecanie }: PropsPlanszy) {
+  const id = useId();
+  const sily = useKlocki((s) => s.przekroj.sily);
+  const hipoteza = useKlocki((s) => s.hipoteza);
+  const strefy = useMemo(() => strefyZeSil(p, sily), [p, sily]);
+  const obrys = useMemo(() => obrysObszaru(p.obszar), [p]);
+  const ramka = ramkaCalosci(p.klocki);
+  const zTau = sily.V !== 0 && sily.Vbok === 0;
+  const kolumny = (strefy.ukosna ? 0 : 1) + (zTau ? 1 : 0);
+  const waski = szerokosc < 480;
+  const naPrzekroj = szerokosc * (kolumny === 0 ? 1 : kolumny === 1 ? 0.62 : waski ? 0.4 : 0.52);
+  const skala = Math.min((naPrzekroj - (waski ? 1 : 2) * OBOK) / (ramka.x1 - ramka.x0), (wysokosc - NAD - POD) / (ramka.y1 - ramka.y0));
+  const dol = (wysokosc - NAD - POD + (ramka.y1 - ramka.y0) * skala) / 2 + NAD;
+  const r = rzut({ skala, x0: naPrzekroj / 2 - ((ramka.x0 + ramka.x1) / 2) * skala, y0: dol + ramka.y0 * skala, szer: szerokosc, wys: wysokosc });
+  const d = sciezka(obrys, r);
+  const naKolumne = kolumny > 0 ? (szerokosc - naPrzekroj) / kolumny : 0;
+  const zly = najgorszy(lista, hipoteza);
+  const przesun = (i: number, x: number, y: number, dokladnie: boolean) => {
+    const mm = (v: number, os: number) => (!dokladnie && Math.abs(v - os) * skala <= PRZYCIAGANIE ? os : Math.round(v));
+    const nowy = wMaterial(p, { x: mm((x - r.x(0)) / skala, p.x), y: mm((r.y(0) - y) / skala, p.y) });
+    zmien((q) => ({ ...q, punkty: lista.map((s, j): XY => (j === i ? nowy : { x: s.x, y: s.y })) }), `punkt:${i}`);
+  };
+  return (
+    <div onPointerUp={zakonczGest}>
+      <svg ref={ref} className={tabele.rysunek} width={szerokosc} height={wysokosc} role="group" aria-label={`Naprężenia w przekroju, od ${mpa(strefy.min)} do ${mpa(strefy.max)} MPa`}>
+        <defs><clipPath id={id}><path d={d} /></clipPath></defs>
+        <Strefy stan={strefy} pole={{ skala, y: r.y, z: (mm) => r.x(-mm), szerokosc, wysokosc }} obrys={d} wycinek={id} />
+        <path d={d} className={tabele.obrys} />
+        <SrodekCiezkosci p={p} r={r} />
+        {skrecanie && (sily.V !== 0 || sily.Vbok !== 0) ? <SrodekScinania r={r} s={skrecanie.srodek} szerokosc={naPrzekroj} uchwyt={uchwyt} /> : null}
+        {strefy.ukosna ? <SkrajneLiczby p={p} sily={sily} r={r} /> : <WykresSigma p={p} sily={sily} r={r} od={naPrzekroj} do={naPrzekroj + naKolumne} ramka={ramka} uchwyt={uchwyt} />}
+        {zTau ? <WykresTau p={p} sily={sily} r={r} od={szerokosc - naKolumne} do={szerokosc} uchwyt={uchwyt} /> : null}
+        {lista.map((q, i) => (
+          <g key={q.litera} onPointerDown={() => onWybierz(i)} data-najgorszy={q === zly || undefined}>
+            {q === zly ? <circle cx={r.x(q.x)} cy={r.y(q.y)} r="13" className={css.najgorszy} /> : null}
+            <Uchwyt x={r.x(q.x)} y={r.y(q.y)} co="punkt" onPrzesun={(x, y, dokladnie) => przesun(i, x, y, dokladnie)}><text y="4.5" textAnchor="middle" className={css.litera} data-wybrany={i === wybrany || undefined}>{q.litera}</text></Uchwyt>
+          </g>
+        ))}
+      </svg>
+    </div>
+  );
+}
+
+const SrodekCiezkosci = ({ p, r }: { p: PrzekrojKlockow; r: Rzut }) => <path d={`M${r.x(p.x) - 5} ${r.y(p.y)}h10M${r.x(p.x)} ${r.y(p.y) - 5}v10`} className={tabele.wymiar} />;
+
+function SrodekScinania({ r, s, szerokosc, uchwyt }: { r: Rzut; s: XY; szerokosc: number; uchwyt: UchwytDymkow }) {
+  const [x, y] = [r.x(s.x), r.y(s.y)];
+  if (x < 6 || x > szerokosc - 6) return null;
+  return (
+    <Pojecie uchwyt={uchwyt} nazwa="środek ścinania" tytul="Środek ścinania" tresc="Siła, która przechodzi przez ten punkt, zgina pręt, ale go nie skręca. Liczby na rysunku zakładają, że tak właśnie jest.">
+      <circle cx={x} cy={y} r="12" className={tabele.pole} data-pomocnicze="" />
+      <path d={`M${x - 4} ${y - 4}l8 8m0 -8l-8 8`} className={css.scinania} />
+      <text x={x + 14} y={y + 5} className={tabele.objasniony}>S</text>
+    </Pojecie>
+  );
+}
+
+const zPlusem = (v: number): string => (v >= 0.005 ? `+${mpa(v)}` : mpa(v));
+
+/** Gdy oś obojętna jest pochylona, jeden wykres po wysokości by kłamał, więc stoją dwie liczby w najdalszych narożach. */
+function SkrajneLiczby({ p, sily, r }: { p: PrzekrojKlockow; sily: SilyKlockow; r: Rzut }) {
+  const { max, min } = skrajneSigma(p, sily);
+  return [max, min].map((q, i) => {
+    const lewa = q.x < p.x;
+    return <text key={i} x={r.x(q.x) + (lewa ? -16 : 16)} y={r.y(q.y) + (q.y > p.y ? -6 : 16)} className={tabele.wartosc} textAnchor={lewa ? 'end' : 'start'}>{zPlusem(q.sigma)}</text>;
+  });
+}
+
+interface PropsWykresu {
+  p: PrzekrojKlockow;
+  sily: SilyKlockow;
+  r: Rzut;
+  od: number;
+  do: number;
+  uchwyt: UchwytDymkow;
+}
+
+function WykresSigma({ p, sily, r, od, do: dokad, ramka, uchwyt }: PropsWykresu & { ramka: { y0: number; y1: number } }) {
+  const s = sigmaKlockow(p, sily);
+  const [dol, gora] = [s({ x: p.x, y: ramka.y0 }), s({ x: p.x, y: ramka.y1 })];
+  const [min, max] = [Math.min(dol, gora, 0), Math.max(dol, gora, 0)];
+  const margines = dokad - od < 140 ? 20 : 36;
+  const px = max - min > 0 ? (dokad - od - 2 * margines) / (max - min) : 0;
+  const zero = od + margines - min * px;
+  const yZera = dol * gora < 0 ? ramka.y0 + ((ramka.y1 - ramka.y0) * dol) / (dol - gora) : null;
+  const pole = (a: number, sa: number, b: number, sb: number) => `M${zero} ${r.y(a)}L${zero + sa * px} ${r.y(a)}L${zero + sb * px} ${r.y(b)}L${zero} ${r.y(b)}Z`;
+  const klasa = (v: number) => (v < 0 ? tabele.poleSciskania : tabele.poleRozciagania);
+  const liczba = (y: number, v: number, pod: boolean) => <text x={zero + v * px} y={r.y(y) + (pod ? 16 : -6)} className={tabele.wartosc} textAnchor="middle">{zPlusem(v)}</text>;
+  return (
+    <g>
+      {yZera === null ? <path d={pole(ramka.y0, dol, ramka.y1, gora)} className={klasa(dol + gora)} />
+        : <><path d={pole(ramka.y0, dol, yZera, 0)} className={klasa(dol)} /><path d={pole(yZera, 0, ramka.y1, gora)} className={klasa(gora)} /></>}
+      <line x1={zero} x2={zero} y1={r.y(ramka.y0)} y2={r.y(ramka.y1)} className={tabele.zero} />
+      {liczba(ramka.y1, gora, false)}{liczba(ramka.y0, dol, true)}
+      <Pojecie uchwyt={uchwyt} tytul="Naprężenie normalne σ" tresc="Rozciąga albo ściska wzdłuż pręta. Plus to rozciąganie, minus to ściskanie.">
+        <text x={(od + dokad) / 2} y="12" className={tabele.objasniony} textAnchor="middle">σ, MPa</text>
+      </Pojecie>
+    </g>
+  );
+}
+
+function WykresTau({ p, sily, r, od, do: dokad, uchwyt }: PropsWykresu) {
+  const rozklad = useMemo(() => tauPoWysokosci(p, sily), [p, sily]);
+  const najwieksze = rozklad.reduce((a, b) => (Math.abs(b.tau) > Math.abs(a.tau) ? b : a));
+  const zero = od + 12;
+  const px = najwieksze.tau === 0 ? 0 : (dokad - zero - 48) / Math.abs(najwieksze.tau);
+  const linia = rozklad.map((q) => `${(zero + Math.abs(q.tau) * px).toFixed(1)} ${r.y(q.y).toFixed(1)}`).join('L');
+  return (
+    <g>
+      <path d={`M${zero} ${r.y(rozklad[0]!.y)}L${linia}L${zero} ${r.y(rozklad.at(-1)!.y)}Z`} className={tabele.poleStycznych} />
+      <text x={zero + Math.abs(najwieksze.tau) * px + 6} y={r.y(najwieksze.y) + 4} className={tabele.wartosc}>{mpa(Math.abs(najwieksze.tau))}</text>
+      <Pojecie uchwyt={uchwyt} tytul="Naprężenie styczne τ" tresc="Od siły poprzecznej, ze wzoru V·S/(I·b), gdzie b to cała szerokość materiału na tej wysokości.">
+        <text x={(od + dokad) / 2} y="12" className={tabele.objasniony} textAnchor="middle">τ, MPa</text>
+      </Pojecie>
+    </g>
+  );
+}
+
+// ---------------------------------------------------------------- punkty
+
+export function TabelaPunktow({ p, lista, wybrany, onWybierz, uchwyt }: { p: PrzekrojKlockow; lista: readonly PunktZNaprezeniem[]; wybrany: number; onWybierz: (i: number) => void; uchwyt: UchwytDymkow }) {
+  const hipoteza = useKlocki((s) => s.hipoteza);
+  const { material: { f }, punkty: reczne } = useKlocki((s) => s.przekroj);
+  const zly = najgorszy(lista, hipoteza);
+  const miejsca = (): XY[] => lista.map(({ x, y }) => ({ x, y }));
+  const ustaw = (nowe: XY[] | null) => zmien((q) => ({ ...q, punkty: nowe }));
+  const naglowek = (h: Hipoteza, indeks: string, nazwa: string, wzor: string) => (
+    <th scope="col"><Pojecie wTekscie uchwyt={uchwyt} tytul={`Naprężenie zredukowane, ${nazwa}`} tresc={`Jedno rozciąganie, tak samo groźne jak σ i τ razem: ${wzor}. Porównuje się je z wytrzymałością f.`}>{h === hipoteza ? <b>σ<sub>{indeks}</sub></b> : <>σ<sub>{indeks}</sub></>}</Pojecie></th>
+  );
+  return (
+    <div className={css.obok}>
+      <table className={tabele.tabela}>
+        <caption className="tylko-czytnik">Naprężenia w punktach, MPa</caption>
+        <thead><tr><th scope="col" className={css.lewa}>Punkt</th><th scope="col">σ</th><th scope="col">τ</th>{naglowek('huber', 'H', 'hipoteza Hubera', '√(σ² + 3τ²)')}{naglowek('treska', 'T', 'hipoteza Treski', '√(σ² + 4τ²)')}</tr></thead>
+        <tbody>
+          {lista.map((q, i) => (
+            <tr key={q.litera} className={tabele.wiersz} data-wskazany={i === wybrany || undefined} onClick={() => onWybierz(i)}>
+              <th scope="row"><button type="button" className={tabele.wybierz} aria-pressed={i === wybrany}>{q === zly ? <b>{q.litera}, najgorszy</b> : q.litera}</button></th>
+              <td>{mpa(q.sigma)}</td><td>{mpa(q.tau)}</td>
+              {(['huber', 'treska'] as const).map((h) => <td key={h} className={tabele.wykorzystanie} data-stan={q[h] > f ? 'zle' : undefined} data-zwykle={h !== hipoteza || undefined}>{mpa(q[h])}</td>)}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <Przyciski>
+        {lista.length < 8 ? <Przycisk znak={Plus} onClick={() => { ustaw([...miejsca(), wMaterial(p, { x: p.x, y: p.y })]); onWybierz(lista.length); }}>Punkt</Przycisk> : null}
+        {lista.length > 1 ? <Przycisk znak={X} onClick={() => { ustaw(miejsca().filter((_, i) => i !== wybrany)); onWybierz(0); }}>Usuń {lista[wybrany]?.litera}</Przycisk> : null}
+        {reczne ? <Przycisk znak={RotateCcw} onClick={() => ustaw(null)}>Punkty z programu</Przycisk> : null}
+      </Przyciski>
+    </div>
+  );
+}
+
+const mikro = (v: number): string => zapis(v * 1e6, 1);
+
+/** Jeden punkt z bliska: naprężenia główne, koło Mohra i odkształcenia z E i ν. */
+export function PunktZBliska({ q, uchwyt, szerokosc }: { q: PunktZNaprezeniem; uchwyt: UchwytDymkow; szerokosc: number }) {
+  const { E, nu } = useKlocki((s) => s.przekroj.material);
+  const kostka = stanKostki({ sigma: q.sigma, tau: { y: q.tauY ?? 0, z: -(q.tauX ?? 0) } });
+  const { epsX, epsY, gamma } = odksztalcenia(q.sigma, q.tau, E * 1e3, nu);
+  const w = Math.min(szerokosc, 340);
+  const wiersze = [
+    { litera: 'ε', indeks: 'x', opis: 'Wydłużenie wzdłuż pręta: σ / E.', v: epsX }, { litera: 'ε', indeks: 'y', opis: 'Zwężenie w poprzek: -ν·σ / E.', v: epsY },
+    { litera: 'γ', indeks: '', opis: 'Zmiana kąta prostego: 2(1 + ν)·τ / E.', v: gamma },
+  ];
+  return (
+    <section className={css.wklad}>
+      <h2>Punkt {q.litera} z bliska</h2>
+      {q.tauX === null || q.tauY === null ? <p>Przekrój jest zamknięty i nie ma osi symetrii, więc poziomej części τ nie da się tu policzyć z samej równowagi. Liczby jej nie zawierają.</p> : null}
+      <div className={css.zBliska}>
+        <svg className={tabele.rysunek} width={w} height={150} role="group" aria-label={`Naprężenia główne w punkcie ${q.litera}: ${mpa(kostka.s1)} i ${mpa(kostka.s2)} MPa`}>
+          <Liczby kostka={kostka} skrecany={false} x={4} y={34} uchwyt={uchwyt} />
+          <Kolo kostka={kostka} fct={Infinity} kolumna={{ od: 130, do: w - 4 }} cy={74} uchwyt={uchwyt} />
+        </svg>
+        <table className={`${tabele.tabela} ${rdzen.tabela} ${css.waska}`}>
+          <caption className="tylko-czytnik">Odkształcenia</caption>
+          <tbody>
+            {wiersze.map(({ litera, indeks, opis, v }) => (
+              <tr key={litera + indeks}><th scope="row"><Pojecie wTekscie uchwyt={uchwyt} tytul="Odkształcenie" tresc={opis}>{litera}{indeks ? <sub>{indeks}</sub> : null}</Pojecie>, <span className={tabele.cichy}>10⁻⁶</span></th><td>{mikro(v)}</td></tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  );
+}
+

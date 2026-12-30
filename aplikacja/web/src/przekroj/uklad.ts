@@ -114,7 +114,7 @@ const punkt = (x: number, y: number): string => `${n(x)} ${n(y)}`;
 export const wielokat = (punkty: readonly Punkt[], u: Rzut): string => `M${punkty.map((q) => punkt(u.z(q.z), u.y(q.y))).join('L')}Z`;
 
 /** Cały beton w skali. Otwór biegnie w przeciwną stronę niż obrys, więc zostaje pusty. */
-export const obrysWSkali = ({ obrys, otwor }: Geometria, r: Rzut): string => wielokat(obrys, r) + (otwor ? wielokat(otwor.toReversed(), r) : '');
+export const obrysWSkali = ({ obrys, otwor }: Pick<Geometria, 'obrys' | 'otwor'>, r: Rzut): string => wielokat(obrys, r) + (otwor ? wielokat(otwor.toReversed(), r) : '');
 
 /** Strzemiona środników bez haków, do małych rysunków. */
 export const strzemionaWSkali = (g: Geometria, r: Rzut, otulina: number, srednica: number): string =>

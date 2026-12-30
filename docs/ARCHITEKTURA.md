@@ -57,6 +57,18 @@ Program nie zawiera AI, losowości bez jawnego ziarna ani zapytań do zewnętrzn
 // przekroj/strefa-sciskana.ts  ξ_eff, ξ_eff,lim, ζ_eff i stopień zbrojenia
 // przekroj/skrecanie-sprezyste.ts  τ od skręcania w betonie bez rys (de Saint-Venant). Rura z `rury.ts` opisuje przekrój po zarysowaniu
 // przekroj/srodek-scinania.ts  na jakiej wysokości siła boczna nie skręca belki. Liczone dopiero na żądanie
+// przekroj/w-miejscu.ts     silyWMiejscu(model, pola, x): siły w podanym x, a nie w najbliższej stacji. Pyta o nie `przekrojW` i `poleWMiejscu`
+
+// Przekrój z klocków, bez belki i bez normy. Osie jak na rysunku: x w prawo, y w górę. Na ekranie i w krokach to y i z.
+// przekroj/kontur.ts        brzeg z odcinków i łuków, całki po polu z twierdzenia Greena. Łuk nigdy nie jest wielokątem
+// przekroj/profile.ts       501 kształtowników z tablic i ich brzeg z zaokrągleniami. Wymiary i pochodzenie w `profile-dane.ts`
+// przekroj/klocki.ts        klocek, dokument strony (`zPrzekrojZKlockow`) i `zlozKlocki`: wkład każdego klocka i suma, tak jak na kartce
+// przekroj/pasma-klockow.ts prawdziwy kształt: suma dodanych minus odjęte, podzielona na pasma dokładnie w miejscach przecięć. Z niego są część
+//                           odcięta, szerokość, obrys, otoczka i to, które klocki na siebie zachodzą
+// przekroj/naprezenia-klockow.ts  σ i τ w dowolnych osiach, punkty do sprawdzenia, znajdzWymiar z warunku σ ≤ f
+// przekroj/wytezenie.ts     naprężenie zredukowane Hubera i Treski, odkształcenia
+// przekroj/scinanie-klockow.ts  środek ścinania i skręcanie metodą elementów brzegowych, około 30 ms, więc po puszczeniu klocka
+// przekroj/klocki-kroki.ts  kroki od pola do niezmienników i rdzeń na dwa sposoby
 
 // statyka/belka.ts
 interface Przypadek { idObciazenia: string; dzialanie: IdOddzialywania; przeslo: number | null; sily: SilyWewnetrzne; ugiecie: Tablica; reakcje: Reakcja[] }
@@ -138,6 +150,14 @@ function zlozStan(przypadki, wspolczynniki): { sily; ugiecie; reakcje }
 //                    polaczenia.ts: przegub, łyżwa i teleskop jako więzy między częściami, a `szczelina` mówi, gdzie kończy się przy nich beton, także scenie
 ```
 
+### Przekrój z klocków
+
+- Charakterystyki to suma klocków, a nie pole tego, co widać. Klocki, które na siebie zachodzą, liczą wspólne pole dwa razy, tak samo jak na kartce, a program mówi o tym zdaniem.
+- σ i τ biorą kształt z `pasma-klockow.ts`. τ jest z równowagi części odciętej. W przekroju zamkniętym pozioma składowa wymaga osi symetrii, a bez niej jest `null`, nigdy zgadywana.
+- Styk węższy niż 0,02 mm nie łączy klocków w jeden pręt.
+- **Belka żelbetowa nie przyjmuje takiego przekroju.** Zginanie dałoby się policzyć od razu, bo potrzebuje tylko szerokości na każdej wysokości. Brakuje pięciu rzeczy, które `geometria.ts` zna tylko dla siedmiu kształtów: które części są środnikami i przenoszą ścinanie, gdzie idą strzemiona, w których miejscach leżą pręty z otuliną od pochyłego i krzywego brzegu, na jakie rury dzieli się przekrój przy skręcaniu i ile półki współpracuje. Do tego bryła 3D, rysy i pożar biorą kształt z kawałków o prostych bokach.
+- W drugą stronę droga jest otwarta: `zBelki` rozkłada kształt belki na klocki.
+
 ### Belka zginana w dwóch płaszczyznach
 
 - Nowe pola projektu są opcjonalne. Bez nich `model.przestrzen` jest `null`, a silnik idzie dotychczasową drogą i daje te same liczby co do bitu.
@@ -151,6 +171,7 @@ function zlozStan(przypadki, wspolczynniki): { sily; ugiecie; reakcje }
 | --- | --- | --- |
 | Projekt + historia cofania | `stan/projekt.ts` | lista belek (niżej), kopia robocza w przeglądarce |
 | Wskazane x, zaznaczony element, płaszczyzna cięcia, wybrana mapa, stan obciążenia | `stan/widok.ts` | sesja |
+| Dowolny przekrój i jego historia cofania | `klocki/stan.ts` | przeglądarka, bo nie należy do żadnej belki |
 | Analiza | wyliczana z projektu, zapamiętana dla ostatniej wersji | nie zapisywana |
 
 ### Gdzie leżą belki

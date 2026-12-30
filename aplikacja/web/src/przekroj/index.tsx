@@ -1,7 +1,7 @@
 /** Przekrój belki w miejscu wspólnego kursora. Lista nad rysunkiem wybiera, na co patrzymy: naprężenia, jeden punkt, obie fazy, rdzeń albo pożar. */
 import { useMemo, useRef, useState } from 'react';
 import { Crosshair, Flame, Scissors, Table2 } from 'lucide-react';
-import type { Projekt, StanPrzekroju, Tablica } from '@strzemie/silnik';
+import { przekrojW, type MaterialPrzekroju, type Projekt, type StanPrzekroju, type Tablica } from '@strzemie/silnik';
 import { liczba, zJednostka } from '../format.ts';
 import PrzekrojWPozarze from '../pozar/index.tsx';
 import { useOgien } from '../pozar/stan.ts';
@@ -14,6 +14,7 @@ import { ZnakPrzekroju, ZnakRdzenia, ZnakRys } from '../ui/znaki.tsx';
 import { Dymki, utworzUchwyt, type UchwytDymkow } from './Dymki.tsx';
 import { coIstotne, czytnik, maMoment, silyWMiejscu, strefaStrzemion, strefaWMiejscu, udzialV, zginanyUkosnie, wierszePretow } from './odczyt.ts';
 import Fazy from './Fazy.tsx';
+import { WyborMaterialu, type ZCzego } from './Material.tsx';
 import Punkt from './Punkt.tsx';
 import Rdzen from './Rdzen.tsx';
 import Rysunek from './Rysunek.tsx';
@@ -34,6 +35,8 @@ export default function Przekroj() {
   const L = projekt.belka.dlugosc;
   const [wybrany, wybierz] = useState<Exclude<Widok, 'pozar'>>('naprezenia');
   const [uchwyt] = useState(utworzUchwyt);
+  const [material, wybierzMaterial] = useState<MaterialPrzekroju>('zelbet');
+  const zCzego = { material, onMaterial: wybierzMaterial };
   const pozar = wynik.ok ? wynik.analiza.pozar : null;
   const zmien = (co: Widok) => {
     if (co !== 'pozar') wybierz(co);
@@ -51,9 +54,9 @@ export default function Przekroj() {
         />
       </div>
       {wynik.ok && ogien ? <PrzekrojWPozarze model={wynik.model} pozar={ogien} x={x} ciecie={<Ciecie />} />
-        : wybrany === 'naprezenia' ? <Naprezenia uchwyt={uchwyt} />
+        : wybrany === 'naprezenia' ? <Naprezenia uchwyt={uchwyt} {...zCzego} />
           : wybrany === 'rdzen' ? <Rdzen uchwyt={uchwyt} onZapisz={zapisz('rdzeń', 'rdzen-przekroju')} />
-            : wybrany === 'punkt' ? <Punkt uchwyt={uchwyt} onZapisz={zapisz(`naprężenia główne, x = ${zJednostka(x, 'polozenie')}`, 'naprezenia-glowne')} />
+            : wybrany === 'punkt' ? <Punkt uchwyt={uchwyt} {...zCzego} onZapisz={zapisz(`naprężenia główne, x = ${zJednostka(x, 'polozenie')}`, 'naprezenia-glowne')} />
               : <Fazy uchwyt={uchwyt} onZapisz={zapisz(`faza I i II, x = ${zJednostka(x, 'polozenie')}`, 'faza-1-i-2')} />}
       <Dymki uchwyt={uchwyt} />
     </div></div>
@@ -70,12 +73,14 @@ const WIDOKI: readonly OpcjaWyboru<Widok>[] = [
 ];
 const POZAR: OpcjaWyboru<Widok> = { wartosc: 'pozar', etykieta: 'Pożar', opis: 'Temperatura i nośność w ogniu', znak: Flame };
 
-function Naprezenia({ uchwyt }: { uchwyt: UchwytDymkow }) {
+function Naprezenia({ uchwyt, material, onMaterial }: { uchwyt: UchwytDymkow } & ZCzego) {
   const wynik = useAnaliza();
-  const przekroj = usePrzekroj();
+  const zPretami = usePrzekroj();
   const x = useXPrzekroju();
   const projekt = useProjekt((s) => s.projekt);
   const stan = useWidok((s) => s.stan);
+  const samBeton = material === 'beton';
+  const przekroj = useMemo(() => (samBeton && wynik.ok ? przekrojW(wynik, stan, x, 'beton') : zPretami), [samBeton, wynik, stan, x, zPretami]);
   const zaznaczenie = useWidok((s) => s.zaznaczenie);
   const [szczegoly, pokazSzczegoly] = useState(false);
   const [wskazany, ustawWskazany] = useState<string | null>(null);
@@ -86,11 +91,11 @@ function Naprezenia({ uchwyt }: { uchwyt: UchwytDymkow }) {
   const krzywizna = wynik.ok ? wynik.analiza.stany[stan].krzywizna : null;
   const krzywiznaMax = useMemo(() => najwiekszaBezwzgledna(krzywizna), [krzywizna]);
   const wiersze = wierszePretow(projekt, przekroj, x);
-  const strefa = strefaStrzemion(projekt, x);
+  const strefa = samBeton ? null : strefaStrzemion(projekt, x);
   const istotne = wynik.ok ? coIstotne(wynik.analiza, x) : null;
   const skrecany = wynik.ok && przekroj !== null && przekroj.tau.skrecanie.length > 0 && (szczegoly || istotne!.skrecanie);
   const krzywa = wynik.ok && szczegoly && zginanyUkosnie(przekroj) ? nosnoscUkosna(wynik.analiza, wynik.model.sekcjaStacji, x, wynik.analiza.wytezenia.zginanie) : null;
-  const sciskana = useMemo(() => (wynik.ok && szczegoly ? strefaWMiejscu(wynik.model, wynik.analiza, przekroj, x) : null), [wynik, szczegoly, przekroj, x]);
+  const sciskana = useMemo(() => (wynik.ok && szczegoly && !samBeton ? strefaWMiejscu(wynik.model, wynik.analiza, przekroj, x) : null), [wynik, szczegoly, samBeton, przekroj, x]);
   const zaznaczonaGrupa = zaznaczenie?.rodzaj === 'prety' ? zaznaczenie.id : null;
 
   const zapisz = (format: Format) => {
@@ -129,8 +134,9 @@ function Naprezenia({ uchwyt }: { uchwyt: UchwytDymkow }) {
       </Przyciski>
       {wynik.ok && wytrzymalosci && szczegoly ? (
         <div className={css.tabele}>
+          <WyborMaterialu material={material} onMaterial={onMaterial} />
           <TabelaSil sily={silyWMiejscu(wynik.analiza, stan, x)} stan={stan} uchwyt={uchwyt} />
-          <TabelaPretow
+          {samBeton ? null : <TabelaPretow
             wiersze={wiersze}
             strefa={strefa}
             sigmaStrzemion={czytnik(wynik.analiza.x, x, wynik.analiza.wytezenia.scinanie)(wynik.analiza.stany[stan].sigmaStrzemion)}
@@ -143,7 +149,7 @@ function Naprezenia({ uchwyt }: { uchwyt: UchwytDymkow }) {
             onWskaz={ustawWskazany}
             onZaznacz={zaznaczPrety}
             onZaznaczStrefe={zaznaczStrzemiona}
-          />
+          />}
           {sciskana ? <TabelaStrefy strefa={sciskana} uchwyt={uchwyt} /> : null}
         </div>
       ) : null}

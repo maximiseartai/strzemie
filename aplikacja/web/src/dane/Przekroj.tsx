@@ -8,6 +8,7 @@ import {
 import WyborKsztaltu from '../przekroj/WyborKsztaltu.tsx';
 import WymiaryPrzekroju from '../przekroj/WymiaryPrzekroju.tsx';
 import { useProjekt, zakonczGest } from '../stan/projekt.ts';
+import { useWidok } from '../stan/widok.ts';
 import { Dymek, Przycisk, Przyciski, Segmenty } from '../ui/index.tsx';
 import { edytuj, zmienRaz } from './edycja.ts';
 import { SREDNICE } from './opisy.ts';
@@ -77,7 +78,7 @@ export default function Przekroj() {
 
   return (
     <>
-      <div className={css.calaSzerokosc}><WyborKsztaltu wartosc={idKsztaltu(s)} onZmiana={(id) => zmienRaz((p) => zPrzekrojem(p, nowyKsztalt(p.przekroj, id)))} /></div>
+      <div className={css.calaSzerokosc}><WyborKsztaltu wartosc={idKsztaltu(s)} onZmiana={(id) => zmienRaz((p) => zPrzekrojem(p, nowyKsztalt(p.przekroj, id)))} onDowolny={() => useWidok.setState({ strona: 'klocki' })} /></div>
       {skad ? (
         <>
           <Segmenty nazwa="Wymiary nowego kształtu" wartosc={skad.wymiary ?? ''} opcje={WYMIARY} onZmiana={(v) => zmienRaz((p) => zPrzekrojem(p, przelaczWymiary(p.przekroj, v === 'typowe' ? v : 'beton')))} />

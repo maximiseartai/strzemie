@@ -6,6 +6,7 @@ import { czyPozar } from './pozar/index.ts';
 import { uwagiPozaNorma } from './poza-norma.ts';
 import { pozarBelki, sladPozaruBelki } from './pozar/w-pionie.ts';
 import { obrotBelki } from './przekroj/kierunek.ts';
+import { silyWMiejscu } from './przekroj/w-miejscu.ts';
 import { uwagiKsztaltu } from './przekroj/uwagi.ts';
 import { uwagiWspolpracy } from './przekroj/wspolpraca.ts';
 import type { Obciazenie, Projekt } from './schemat.ts';
@@ -85,23 +86,26 @@ export function analizuj(projekt: Projekt, uproszczenia?: Uproszczenia): WynikAn
 const polePodpory = ({ belka }: Projekt, blad: BladStatyki): string =>
   (blad.rodzaj === 'przegub' ? `belka.przeguby.${belka.przeguby!.findIndex((g) => g.id === blad.idPrzegubu)}` : 'belka.podpory');
 
+/** Z czego liczyć przekrój: żelbet, jaki jest, albo sam beton, który cały pracuje, tak jak w zadaniach z wytrzymałości materiałów. */
+export type MaterialPrzekroju = 'zelbet' | 'beton';
+
 /** Pełny obraz przekroju w miejscu `x`, m, w wybranym stanie obciążenia. */
-export function przekrojW({ model: belka, analiza }: Policzona, stan: IdStanu, x: number): StanPrzekroju {
+export function przekrojW({ model: belka, analiza }: Policzona, stan: IdStanu, x: number, material: MaterialPrzekroju = 'zelbet'): StanPrzekroju {
   const model = stan === 'sgn' && analiza.sytuacjaSgn ? wSytuacji(belka, analiza.sytuacjaSgn) : belka;
   const pola = analiza.stany[stan];
-  const i = stacjaPrzy(model.x, x);
-  const sekcja = model.sekcje[model.sekcjaStacji[i]!]!;
-  const [M, V, T] = [pola.sily.M[i]!, pola.sily.V[i]!, pola.sily.T[i]!];
+  const { stacja, sekcja: zPretami, M, V, T, N, bok, x: miejsce } = silyWMiejscu(model, pola, x);
+  const samBeton = material === 'beton';
+  const sekcja = samBeton ? { ...zPretami, prety: [] } : zPretami;
+  const rysa = samBeton ? 0 : pola.zarysowany[stacja]!;
   if (model.przestrzen) {
-    const bok = pola.sily.bok ? { M: pola.sily.bok.M[i]!, V: pola.sily.bok.V[i]! } : null;
-    const przekroj = stanPrzekrojuUkosnie(model, sekcja, { N: pola.sily.N?.[i] ?? 0, M, Mbok: bok?.M ?? 0 }, prawoStanu(model, stan), pola.zarysowany[i] === 1);
-    const tau = naprezeniaStyczne(model, sekcja, { M, V, T, yOsi: przekroj.yOsi, bok }, pola.zarysowany[i] !== 0);
-    return { ...przekroj, tau, x: model.x[i]! };
+    const przekroj = stanPrzekrojuUkosnie(model, sekcja, { N, M, Mbok: bok?.M ?? 0 }, prawoStanu(model, stan), rysa === 1);
+    const tau = naprezeniaStyczne(model, sekcja, { M, V, T, yOsi: przekroj.yOsi, bok }, rysa !== 0);
+    return { ...przekroj, tau, x: miejsce };
   }
-  const przekroj = stanPrzekroju(model, sekcja, M, prawoStanu(model, stan), pola.zarysowany[i] === 1);
+  const przekroj = stanPrzekroju(model, sekcja, M, prawoStanu(model, stan), rysa === 1);
   // Po samej rysie ukośnej siłę poprzeczną też przenosi już kratownica.
-  const tau = naprezeniaStyczne(model, sekcja, { M, V, T, yOsi: przekroj.yOsi }, pola.zarysowany[i] !== 0);
-  return { ...przekroj, tau, x: model.x[i]! };
+  const tau = naprezeniaStyczne(model, sekcja, { M, V, T, yOsi: przekroj.yOsi }, rysa !== 0);
+  return { ...przekroj, tau, x: miejsce };
 }
 
 /** Kroki obliczeń jednego sprawdzenia, w miejscu miarodajnym. */
@@ -154,13 +158,6 @@ function najwieksze(tablice: Tablica[]): Tablica {
   const wynik = tablice[0]!.slice();
   for (const t of tablice.slice(1)) for (let i = 0; i < wynik.length; i++) wynik[i] = Math.max(wynik[i]!, t[i]!);
   return wynik;
-}
-
-/** Najbliższa stacja. W miejscu skoku wygrywa bardziej obciążona strona, a więc ta, o którą pyta użytkownik. */
-function stacjaPrzy(stacje: Tablica, x: number): number {
-  let i = 0;
-  for (let k = 1; k < stacje.length; k++) if (Math.abs(stacje[k]! - x) < Math.abs(stacje[i]! - x)) i = k;
-  return i;
 }
 
 function zakresObciazenia(o: Obciazenie): [number, number] | null {

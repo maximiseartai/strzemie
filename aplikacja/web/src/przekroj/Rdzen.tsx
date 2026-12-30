@@ -17,7 +17,7 @@ import {
 import { useSzerokosc } from './szerokosc.ts';
 import { Uchwyt } from './Uchwyt.tsx';
 import { narozaDoPodpisu, osNaRysunku } from './Ukosnie.tsx';
-import { obrysWSkali, wielokat } from './uklad.ts';
+import { obrysWSkali, wielokat, type Rzut } from './uklad.ts';
 import type { Format } from './zapisz.ts';
 import { ZapisRysunku } from './ZapisRysunku.tsx';
 import css from './przekroj.module.css';
@@ -112,9 +112,12 @@ export default function Rdzen({ uchwyt, onZapisz }: { uchwyt: UchwytDymkow; onZa
 
 const OPIS_RDZENIA = 'Dopóki siła działa w tym obszarze, cały przekrój ma naprężenia jednego znaku. Beton słabo znosi rozciąganie, więc ściskaną część konstrukcji najlepiej obciążać właśnie tu.';
 
+/** Kształt do narysowania: beton belki albo przekrój z klocków, który ma łuki, więc sam podaje swoją ścieżkę. */
+export type KsztaltRysunku = Pick<Geometria, 'h' | 'szerokoscCalkowita'> & (Pick<Geometria, 'obrys' | 'otwor'> | { sciezka: (r: Rzut) => string });
+
 interface PropsRysunku {
   ref?: Ref<SVGSVGElement>;
-  geometria: Geometria;
+  geometria: KsztaltRysunku;
   p: PrzekrojSprezysty;
   rdzen: readonly Punkt[];
   /** Siła i to, co robi z przekrojem. null = sam kształt z rdzeniem, na papier. */
@@ -128,12 +131,14 @@ interface PropsRysunku {
   prety: readonly { y: number; z: number; srednica: number }[] | null;
   /** Osie główne i elipsa bezwładności. */
   osie: boolean;
+  /** To, co dochodzi nad przekrojem, na przykład osie obojętne z kolejnych kroków. */
+  children?: ((pole: PoleRysunku) => ReactNode) | undefined;
 }
 
-export function RysunekRdzenia({ ref, geometria, p, rdzen, proba, szerokosc, najwyzej, uchwyt, opis, prety, osie }: PropsRysunku) {
+export function RysunekRdzenia({ ref, geometria, p, rdzen, proba, szerokosc, najwyzej, uchwyt, opis, prety, osie, children }: PropsRysunku) {
   const id = useId();
   const pole = utworzPole(geometria, szerokosc, najwyzej);
-  const obrys = obrysWSkali(geometria, pole);
+  const obrys = 'sciezka' in geometria ? geometria.sciezka(pole) : obrysWSkali(geometria, pole);
   const [x0, y0] = [pole.z(p.zc), pole.y(p.yc)];
   const sila = proba ? miejsceSily(p, pole, proba.e) : null;
   const naRysunku = rdzen.map((q) => ({ x: pole.z(q.z), y: pole.y(q.y) }));
@@ -151,6 +156,7 @@ export function RysunekRdzenia({ ref, geometria, p, rdzen, proba, szerokosc, naj
       </Pojecie>
       {osie ? <OsieGlowne p={p} pole={pole} uchwyt={uchwyt} /> : <path d={`M${x0 - 4} ${y0}h8M${x0} ${y0 - 4}v8`} className={css.wymiar} />}
       {proba && sila ? <Sila proba={proba} sila={sila} geometria={geometria} p={p} pole={pole} rdzen={naRysunku} yNazwy={yNazwy} uchwyt={uchwyt} /> : null}
+      {children?.(pole)}
     </svg>
   );
 }
@@ -171,7 +177,7 @@ export function Strefy({ stan, pole, obrys, wycinek }: { stan: Pick<StanOdSily, 
 
 /** Siła, jej mimośród, oś obojętna i liczby w narożach. */
 function Sila({ proba: { stan, rozciaga, onPrzesun }, sila, geometria, p, pole, rdzen, yNazwy, uchwyt }: {
-  proba: NonNullable<PropsRysunku['proba']>; sila: ReturnType<typeof miejsceSily>; geometria: Geometria; p: PrzekrojSprezysty; pole: PoleRysunku;
+  proba: NonNullable<PropsRysunku['proba']>; sila: ReturnType<typeof miejsceSily>; geometria: KsztaltRysunku; p: PrzekrojSprezysty; pole: PoleRysunku;
   rdzen: readonly { x: number; y: number }[]; yNazwy: number; uchwyt: UchwytDymkow;
 }) {
   const [x0, y0] = [pole.z(p.zc), pole.y(p.yc)];

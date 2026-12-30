@@ -1,7 +1,7 @@
 /** Jeden punkt przekroju z bliska: chwyta się go na betonie, a naprężenia główne, kostka, linia rysy i koło Mohra idą za nim w tej samej klatce. */
 import { useId, useMemo, useRef, useState, type ReactNode, type Ref } from 'react';
 import {
-  geometriaPrzekroju, poleWMiejscu,
+  geometriaPrzekroju, poleWMiejscu, stacjaPrzy,
   type Geometria, type OsZerowa, type Przekroj, type Punkt as PunktBetonu, type StanPrzekroju, type StrefaStrzemion, type WynikAnalizy,
 } from '@strzemie/silnik';
 import { zapis, zJednostka } from '../format.ts';
@@ -10,6 +10,7 @@ import { useProjekt } from '../stan/projekt.ts';
 import { useWidok } from '../stan/widok.ts';
 import { PoleLiczbowe, Przyciski, Pusto } from '../ui/index.tsx';
 import { Pojecie, type UchwytDymkow } from './Dymki.tsx';
+import { WyborMaterialu, type ZCzego } from './Material.tsx';
 import { strefaStrzemion, wierszePretow, type Wiersz } from './odczyt.ts';
 import {
   koloMohra, liniaRysy, opisPunktu, osObojetna, punktNaStart, punktZEkranu, stanKostki, wBeton, zakresBetonu,
@@ -25,7 +26,7 @@ import css from './przekroj.module.css';
 import rdzen from './rdzen.module.css';
 import wlasne from './punkt.module.css';
 
-interface Props {
+interface Props extends ZCzego {
   uchwyt: UchwytDymkow;
   onZapisz: (svg: SVGSVGElement, format: Format) => void;
 }
@@ -36,19 +37,20 @@ export default function Punkt(props: Props) {
   return wynik.ok && przekroj ? <WBelce {...props} wynik={wynik} przekroj={przekroj} /> : <Pusto>Tej belki nie da się policzyć, więc nie ma w niej naprężeń.</Pusto>;
 }
 
-function WBelce({ uchwyt, onZapisz, wynik, przekroj }: Props & { wynik: Extract<WynikAnalizy, { ok: true }>; przekroj: StanPrzekroju }) {
+function WBelce({ uchwyt, onZapisz, material, onMaterial, wynik, przekroj }: Props & { wynik: Extract<WynikAnalizy, { ok: true }>; przekroj: StanPrzekroju }) {
   const projekt = useProjekt((s) => s.projekt);
   const stan = useWidok((s) => s.stan);
   const geometria = useMemo(() => geometriaPrzekroju(projekt.przekroj), [projekt.przekroj]);
   const [wybrany, wybierz] = useState<PunktBetonu | null>(null);
   const [ramka, szerokosc] = useSzerokosc(312);
   const rysunek = useRef<SVGSVGElement>(null);
-  const pole = useMemo(() => poleWMiejscu(wynik.model, wynik.analiza, stan, przekroj.x), [wynik, stan, przekroj.x]);
+  const samBeton = material === 'beton';
+  const pole = useMemo(() => poleWMiejscu(wynik.model, wynik.analiza, stan, przekroj.x, samBeton), [wynik, stan, przekroj.x, samBeton]);
 
   const punkt = wBeton(geometria, wybrany ?? punktNaStart(geometria, przekroj.M < 0));
   const kostka = stanKostki(pole(punkt));
   const fct = wynik.model.beton.fctm;
-  const zarysowany = wynik.analiza.stany[stan].zarysowany[wynik.model.x.indexOf(przekroj.x)] !== 0;
+  const zarysowany = !samBeton && wynik.analiza.stany[stan].zarysowany[stacjaPrzy(wynik.model.x, przekroj.x)] !== 0;
   const zdanie = opisPunktu(kostka, fct, zarysowany);
   // W bok coś się zmienia dopiero wtedy, gdy belkę skręca albo coś na nią działa w bok.
   const wBok = przekroj.tau.skrecanie.length > 0 || Boolean(przekroj.Mbok) || Boolean(przekroj.tau.bok?.najwieksze.tau);
@@ -57,10 +59,11 @@ function WBelce({ uchwyt, onZapisz, wynik, przekroj }: Props & { wynik: Extract<
       <div ref={ramka} className={`${css.czescRysunku} ${rdzen.czesc}`}>
         <RysunekPunktu
           ref={rysunek} ksztalt={projekt.przekroj} geometria={geometria} pole={pole} punkt={punkt} kostka={kostka} fct={fct} szerokosc={szerokosc} uchwyt={uchwyt} onPrzesun={wybierz}
-          prety={wierszePretow(projekt, przekroj, przekroj.x)} strefa={strefaStrzemion(projekt, przekroj.x)} skrecany={przekroj.tau.skrecanie.length > 0}
+          prety={samBeton ? [] : wierszePretow(projekt, przekroj, przekroj.x)} strefa={samBeton ? null : strefaStrzemion(projekt, przekroj.x)} skrecany={przekroj.tau.skrecanie.length > 0}
         />
         <p className={rdzen.zdanie} role="status">{zdanie}</p>
         <div className={rdzen.pola}>
+          <WyborMaterialu material={material} onMaterial={onMaterial} />
           <PoleLiczbowe etykieta="Punkt nad spodem" jednostka="mm" wartosc={punkt.y} onZmiana={(y) => wybierz({ ...punkt, y })} krok={10} krokMaly={1} krokDuzy={50} min={0} max={geometria.h} miejsca={0} />
           {wBok ? <PoleLiczbowe etykieta="Punkt w prawo od osi" jednostka="mm" wartosc={-punkt.z || 0} onZmiana={(w) => wybierz({ ...punkt, z: -w })} krok={10} krokMaly={1} krokDuzy={50} miejsca={0} /> : null}
         </div>
@@ -282,7 +285,7 @@ function Litera({ uchwyt, ktora, x, y, kotwica = 'middle' }: { uchwyt: UchwytDym
   return <Pojecie powtorzone uchwyt={uchwyt} tytul={tytul} tresc={tresc}><text x={x} y={y} className={css.podpis} textAnchor={kotwica}>{znak}</text></Pojecie>;
 }
 
-function Liczby({ kostka: { sigma, tau, s1, s2, kat }, skrecany, x, y, uchwyt }: { kostka: StanKostki; skrecany: boolean; x: number; y: number; uchwyt: UchwytDymkow }) {
+export function Liczby({ kostka: { sigma, tau, s1, s2, kat }, skrecany, x, y, uchwyt }: { kostka: StanKostki; skrecany: boolean; x: number; y: number; uchwyt: UchwytDymkow }) {
   const wiersze = [
     { ...LITERY.sigma, wartosc: zapis(sigma, 2), jednostka: 'MPa' },
     { ...(skrecany ? LITERY.tauZeSkrecaniem : LITERY.tau), wartosc: zapis(tau, 2), jednostka: 'MPa' },
@@ -306,7 +309,7 @@ function Liczby({ kostka: { sigma, tau, s1, s2, kat }, skrecany, x, y, uchwyt }:
   );
 }
 
-function Kolo({ kostka, fct, kolumna, cy, uchwyt }: { kostka: StanKostki; fct: number; kolumna: Kolumna; cy: number; uchwyt: UchwytDymkow }) {
+export function Kolo({ kostka, fct, kolumna, cy, uchwyt }: { kostka: StanKostki; fct: number; kolumna: Kolumna; cy: number; uchwyt: UchwytDymkow }) {
   const id = useId();
   const k = koloMohra(kostka, fct, kolumna.od, kolumna.do, cy, Math.min(PROMIEN, (kolumna.do - kolumna.od) / 2 - 22));
   const srodek = (kolumna.od + kolumna.do) / 2;

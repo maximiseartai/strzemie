@@ -1,0 +1,211 @@
+/** Dowolny przekrój bez belki: układa się go z klocków, a środek ciężkości, rdzeń i naprężenia idą za ręką. */
+import AxeBuilder from '@axe-core/playwright';
+import type { Page } from '@playwright/test';
+import { expect, otworzGrupe, przeciagnij, test, zMenu } from './zaplecze.ts';
+
+async function otworz(page: Page): Promise<void> {
+  await page.goto('/');
+  await zMenu(page, 'Dowolny przekrój');
+  await expect(plansza(page)).toBeVisible();
+  // Menu, które się zamyka, jest jeszcze chwilę na stronie i zasłania to, co pod nim.
+  await expect(page.getByRole('menu')).toHaveCount(0);
+}
+const plansza = (page: Page) => page.getByRole('group', { name: /^Przekrój z klocków/ });
+const klocek = (page: Page, nr: number) => page.locator(`g[data-klocek="${nr}"]`);
+const kafelek = (page: Page, nazwa: string) => page.getByRole('group', { name: /^(Dołóż|Wytnij)$/ }).getByRole('button', { name: nazwa, exact: true });
+const liczba = (page: Page, nazwa: string) => page.getByRole('table', { name: 'Charakterystyki przekroju' }).getByRole('row', { name: new RegExp(`^${nazwa}`) }).getByRole('cell');
+const patrz = (page: Page, na: 'Klocki' | 'Rdzeń' | 'Naprężenia') => page.getByRole('group', { name: 'Na co patrzę' }).getByRole('button', { name: na }).click();
+const gotowy = async (page: Page, nazwa: string) => {
+  await page.getByRole('button', { name: 'Gotowe układy' }).click();
+  await page.getByRole('group', { name: 'Gotowe układy' }).getByRole('button', { name: nazwa }).click();
+};
+/** Kursor stoi w pierwszym polu nowego klocka, a Enter prowadzi do następnego. */
+async function wpisz(page: Page, ...wartosci: (string | null)[]): Promise<void> {
+  for (const w of wartosci) {
+    if (w !== null) await page.keyboard.type(w);
+    await page.keyboard.press('Enter');
+  }
+}
+const telefon = (page: Page) => page.evaluate(() => matchMedia('(pointer: coarse)').matches);
+
+test('kto ma sam przekrój, trafia do niego w dwóch kliknięciach: z menu i z kształtu belki', async ({ page }) => {
+  await otworz(page);
+  await page.getByRole('button', { name: 'Wróć do belki (Esc)' }).click();
+  await otworzGrupe(page, 'Kształt');
+  await page.getByRole('button', { name: 'Dowolny przekrój, bez belki' }).click();
+  await expect(plansza(page)).toBeVisible();
+});
+
+test('teownik z półkolem: trzy kafelki i liczby z klawiatury', async ({ page }) => {
+  test.skip(test.info().project.name === 'telefon', 'Na telefonie kursor nie wchodzi sam do pola, bo zasłoniłby planszę klawiaturą.');
+  await otworz(page);
+  await page.getByRole('button', { name: 'Wyczyść' }).click();
+  await expect(page.getByText('Dołóż pierwszy klocek albo weź gotowy układ.')).toBeVisible();
+  await kafelek(page, 'Prostokąt').click();
+  await wpisz(page, '60', '80');
+  await kafelek(page, 'Prostokąt').click();
+  await wpisz(page, '120', '20');
+  await page.getByRole('button', { name: 'Odejmij', exact: true }).click();
+  await kafelek(page, 'Półkole').click();
+  await wpisz(page, '20');
+  // A = 48 + 24 - π·2²/2, a środek leży na osi symetrii.
+  await expect(liczba(page, 'Pole')).toHaveText('65,72');
+  await expect(liczba(page, 'Środek od lewej')).toHaveText('6,000');
+  await expect(liczba(page, 'Moment dewiacji')).toHaveText('0');
+  await expect(klocek(page, 3)).toHaveAttribute('aria-label', 'Wycięcie 3, Półkole r 20, od lewej 40, od dołu 0 mm');
+  await page.getByRole('button', { name: 'Wzory i podstawienia' }).click();
+  await expect(page.getByRole('button', { name: 'Krok po kroku' })).toBeVisible();
+  // Szerszy środnik zostaje na osi, a wycięcie razem z nim.
+  await page.getByRole('list', { name: 'Klocki' }).getByRole('button', { name: /^1 Prostokąt/ }).click();
+  await page.getByRole('textbox', { name: 'Szerokość, mm' }).fill('80');
+  await expect(liczba(page, 'Moment dewiacji')).toHaveText('0');
+});
+
+test('chwycona półka przykleja się z powrotem do środnika, a cofnięcie to jeden krok', async ({ page }) => {
+  await otworz(page);
+  await przeciagnij(page, klocek(page, 2), 30, -60);
+  await expect(page.getByText('Klocki się nie stykają')).toBeVisible();
+  await expect(klocek(page, 2)).not.toHaveAttribute('aria-label', /od lewej 0, od dołu 60 mm/);
+  // Celujemy 4 piksele obok, a ostatni kawałek robi przyklejanie.
+  const material = async (nr: number) => (await klocek(page, nr).locator('path').last().boundingBox())!;
+  const [srodnik, polka] = [await material(1), await material(2)];
+  await przeciagnij(page, klocek(page, 2), srodnik.x + srodnik.width / 2 - polka.x - polka.width / 2 + 4, srodnik.y - polka.y - polka.height - 4);
+  await expect(page.getByText('Klocki się nie stykają')).toHaveCount(0);
+  await expect(klocek(page, 2)).toHaveAttribute('aria-label', 'Klocek 2, Prostokąt 60 × 20, od lewej 0, od dołu 60 mm');
+  await page.getByRole('button', { name: /^Cofnij/ }).click();
+  await expect(page.getByText('Klocki się nie stykają')).toBeVisible();
+  await page.getByRole('button', { name: /^Cofnij/ }).click();
+  await expect(liczba(page, 'Moment w pionie')).toHaveText('136,0');
+});
+
+test('środek ciężkości, osie i liczby zmieniają się w tej samej klatce co klocek', async ({ page }) => {
+  test.skip(test.info().project.name === 'telefon');
+  await otworz(page);
+  await gotowy(page, 'C, L i I');
+  const r = (await klocek(page, 3).boundingBox())!;
+  await page.mouse.move(r.x + r.width / 2, r.y + r.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(r.x + r.width / 2 + 20, r.y + r.height / 2 + 20);
+  // Zdarzenie i odczyt w jednym zadaniu przeglądarki, bez czekania na cokolwiek.
+  const { przed, po, czas } = await klocek(page, 3).evaluate((el, [x, y]) => {
+    const stan = () => ({
+      klocek: el.querySelector('path')!.getAttribute('d'), osie: document.querySelector('[data-osie]')!.innerHTML,
+      liczby: [...document.querySelectorAll('table[class*=tabela] td')].map((t) => t.textContent).join('|'),
+    });
+    const a = stan();
+    const czasy = Array.from({ length: 30 }, (_, i) => {
+      const t = performance.now();
+      el.dispatchEvent(new PointerEvent('pointermove', { bubbles: true, pointerId: 1, clientX: x! + 40 + i, clientY: y! + 40 + i }));
+      return performance.now() - t;
+    });
+    return { przed: a, po: stan(), czas: czasy.sort((p, q) => p - q)[15]! };
+  }, [r.x + r.width / 2, r.y + r.height / 2]);
+  expect(po.klocek).not.toBe(przed.klocek);
+  expect(po.osie).not.toBe(przed.osie);
+  expect(po.liczby).not.toBe(przed.liczby);
+  // Klatka przy 60 Hz ma 16,7 ms. Zapas zostawia miejsce na malowanie i na wolniejszy komputer.
+  expect(czas).toBeLessThan(16);
+  await page.mouse.up();
+});
+
+test('klawiatura: strzałka przesuwa, R obraca, Delete usuwa, Esc odznacza, a dopiero potem wychodzi', async ({ page }) => {
+  test.skip(test.info().project.name === 'telefon');
+  await otworz(page);
+  await klocek(page, 2).focus();
+  await page.keyboard.press('Shift+ArrowUp');
+  await expect(klocek(page, 2)).toHaveAttribute('aria-label', /od dołu 70 mm/);
+  await page.keyboard.press('r');
+  await expect(klocek(page, 2)).toHaveAttribute('aria-label', /od lewej 0, od dołu 50 mm/);
+  await page.keyboard.press('Enter');
+  await expect(klocek(page, 2)).toHaveAttribute('aria-pressed', 'true');
+  await page.keyboard.press('Escape');
+  await expect(klocek(page, 2)).toHaveAttribute('aria-pressed', 'false');
+  await klocek(page, 2).focus();
+  await page.keyboard.press('Delete');
+  await expect(klocek(page, 2)).toHaveCount(0);
+  await page.keyboard.press('Escape');
+  await expect(plansza(page)).toHaveCount(0);
+});
+
+test('zachodzące klocki i wycięcie w powietrzu są nazwane po numerach', async ({ page }) => {
+  await otworz(page);
+  await przeciagnij(page, klocek(page, 2), 0, 30);
+  await expect(page.getByText(/^Klocki 1 i 2 zachodzą na siebie\. Wspólne [\d,]+ cm² liczy się dwa razy\.$/)).toBeVisible();
+});
+
+test('rdzeń: siłę się chwyta, a oba sposoby dają te same boki i wierzchołki', async ({ page }) => {
+  await otworz(page);
+  await patrz(page, 'Rdzeń');
+  await expect(page.getByText('Cały przekrój jest ściskany.')).toBeVisible();
+  await przeciagnij(page, page.locator('[data-uchwyt="sila"]'), 0, -70);
+  await expect(page.getByText('Część przekroju jest rozciągana.')).toBeVisible();
+  const kroki = page.getByRole('region', { name: 'Kroki wyznaczania rdzenia' });
+  // Teownik ma sześć naroży otoczki. Siła w narożu (1; -5) cm: a_y = -1,667/1, a_z = -5,667/(-5).
+  await expect(kroki.getByRole('row')).toHaveCount(7);
+  await expect(kroki.getByRole('row', { name: /\(1,000; −5,000\)/ }).getByRole('cell')).toHaveText(['−1,667', '1,133']);
+  await page.getByRole('button', { name: 'Pokaż pierwszy krok' }).click();
+  await expect(kroki.getByRole('button', { pressed: true })).toHaveCount(1);
+  await page.getByRole('button', { name: 'Oś wzdłuż boków' }).click();
+  await expect(kroki.getByRole('row')).toHaveCount(7);
+  await expect(kroki.getByRole('row', { name: /\(1,000; −5,000\) do \(−1,000; −5,000\)/ }).getByRole('cell')).toHaveText(['∞', '−5,000', '(0; 1,133)']);
+});
+
+test('naprężenia z zadania z Wrocławia, najgorszy punkt i dobór wymiaru', async ({ page }) => {
+  await otworz(page);
+  await patrz(page, 'Naprężenia');
+  await page.getByRole('textbox', { name: 'Moment w pionie, kNm' }).fill('1,375');
+  await page.getByRole('textbox', { name: 'Siła poprzeczna, kN' }).fill('-2,5');
+  const tabela = page.getByRole('table', { name: 'Naprężenia w punktach, MPa' });
+  await expect(tabela.getByRole('row')).toHaveCount(6);
+  // Dolne włókno: 1,375·5/136 = 50,55 MPa. Styk półki i środnika: 10,11 i 2,21, z Hubera 10,81.
+  await expect(tabela.getByRole('row', { name: /^E, najgorszy/ }).getByRole('cell')).toHaveText(['50,55', '0,00', '50,55', '50,55']);
+  await expect(tabela.getByRole('row', { name: /^B/ }).getByRole('cell')).toHaveText(['−10,11', '2,21', '10,81', '11,03']);
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Wytrzyma');
+  await page.getByRole('textbox', { name: 'Wytrzymałość f, MPa' }).fill('20');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Nie wytrzyma');
+  await page.getByRole('combobox', { name: 'Szukany wymiar' }).click();
+  await page.getByRole('option', { name: '1. Prostokąt 20 × 60, wysokość' }).click();
+  await page.getByRole('button', { name: 'Znajdź' }).click();
+  await expect(page.getByText(/^Potrzeba [\d,]+ mm, więc wpisane jest \d+ mm\.$/)).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Wytrzyma');
+  // Punkt przesunięty ręką zostaje, a program potrafi wrócić do swoich.
+  const punkt = page.locator('[data-uchwyt="punkt"]').nth(2);
+  await punkt.scrollIntoViewIfNeeded();
+  await przeciagnij(page, punkt, 0, 25);
+  await page.getByRole('button', { name: 'Punkty z programu' }).click();
+  await expect(page.getByRole('button', { name: 'Punkty z programu' })).toHaveCount(0);
+});
+
+test('przekrój zostaje po odświeżeniu, a cofanie nie rusza belki', async ({ page }) => {
+  await otworz(page);
+  await gotowy(page, 'Dwa ceowniki');
+  await expect(liczba(page, 'Pole')).toHaveText('88,37');
+  await page.waitForTimeout(400);
+  await page.reload();
+  await zMenu(page, 'Dowolny przekrój');
+  await expect(liczba(page, 'Pole')).toHaveText('88,37');
+  await page.getByRole('button', { name: 'Wróć do belki (Esc)' }).click();
+  if (!(await telefon(page))) await expect(page.getByRole('button', { name: /^Cofnij/ })).toBeDisabled();
+});
+
+test('palec przesuwa klocek, a nie stronę', async ({ page }) => {
+  test.skip(test.info().project.name !== 'telefon');
+  await otworz(page);
+  const przed = (await plansza(page).boundingBox())!.y;
+  await przeciagnij(page, klocek(page, 2), 20, 60);
+  expect((await plansza(page).boundingBox())!.y).toBe(przed);
+  await expect(klocek(page, 2)).toHaveAttribute('aria-pressed', 'true');
+});
+
+for (const na of ['Klocki', 'Rdzeń', 'Naprężenia'] as const) {
+  test(`axe nie zgłasza nic w widoku ${na}`, async ({ page }) => {
+    test.skip(test.info().project.name === 'webkit');
+    await otworz(page);
+    await gotowy(page, 'Strzałka');
+    if (na === 'Klocki') await klocek(page, 2).click();
+    await patrz(page, na);
+    if (na === 'Rdzeń') await page.getByRole('button', { name: 'Pokaż pierwszy krok' }).click();
+    const { violations } = await new AxeBuilder({ page }).analyze();
+    expect(violations.map((v) => `${v.id}: ${v.nodes.map((w) => w.html.slice(0, 160)).join(' | ')}`)).toEqual([]);
+  });
+}

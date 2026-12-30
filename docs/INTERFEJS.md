@@ -177,6 +177,7 @@ Na telefonie widoki są na dole, drukowanie w menu pod nazwą belki, a pod brył
 | ⌥1 do ⌥4 | widoki |
 | 0, 1, 2, 3 | z ukosa, z boku, z przodu, z góry |
 | G | nowy przegub w miejscu przekroju, na bryle i na schemacie |
+| R, strzałki, Delete | na klocku w dowolnym przekroju: obrót o 90°, ruch o 1 mm (Shift 10, Alt 0,1), usunięcie |
 | D, K, M, Z, O | grupa danych. B i P, od dawnych nazw, dalej działają |
 | L | na Wykresach: linia wpływu, a drugi raz wykresy |
 | Esc | cofa po jednym poziomie: prawy pasek, strona z menu, zaznaczenie, grupa |
@@ -193,6 +194,13 @@ Znaki budowlane są w `ui/znaki.tsx`, reszta pochodzi z `lucide-react`. Znaki gr
 | --- | --- | --- |
 | Nowa belka, Projekty, Przykładowe belki, Zmień nazwę, Skopiuj link do belki | menu pod nazwą belki | `plus`, `folder-open`, `layout-grid`, `pencil`, `link` |
 | Zapisz u siebie | obok nazwy, tylko przy belce z linku | `bookmark-plus` |
+| Dowolny przekrój, bez belki | menu pod nazwą belki i ósmy kafelek w grupie Kształt | własny `klocki` |
+| Gotowe układy, Wyczyść | Dowolny przekrój, pod kafelkami | `layout-grid`, `eraser` |
+| Obróć, Odbij, Powiel, Usuń klocek | Dowolny przekrój, w zaznaczonym klocku | `rotate-cw`, `flip-horizontal-2`, `copy`, `trash-2` |
+| Wzory i podstawienia | Dowolny przekrój, pod tabelami | `calculator`, a wyniki do odgadnięcia `graduation-cap` |
+| Kolejny krok rdzenia | Dowolny przekrój, Rdzeń | `step-forward`, powrót `rotate-ccw` |
+| Najmniejszy wymiar przy σ ≤ f | Dowolny przekrój, Naprężenia | `search` |
+| Sam beton albo beton i pręty | prawy, `Przekrój`: Naprężenia i Rdzeń po rozwinięciu liczb, w punkcie od razu | bez znaku, to przełącznik |
 | Porównaj ze stanem sprzed zmian | menu pod nazwą, po zmianie | `git-compare` |
 | Zadanie dla studentów | menu pod nazwą belki | własny `zadanie`: dwie kartki, na wierzchniej belka |
 | Drukuj kartki i klucz, Skopiuj link, Pobierz plik, Zapisz zadanie | Zadanie dla studentów, lewy pasek | `printer`, `link`, `file-down`, `save` |
@@ -242,6 +250,17 @@ Znaki budowlane są w `ui/znaki.tsx`, reszta pochodzi z `lucide-react`. Znaki gr
 
 Obciążenie ma kierunek: w dół, w bok, wzdłuż belki albo pod kątem. Na bryle obraca się je uchwytem na łuku, moment z obu płaszczyzn leży na ścianach belki, a podpora, która trzyma ją w bok, ma dwie blachy. Zwykła belka wygląda jak dotąd.
 
+`Dowolny przekrój` (katalog `klocki/`): dla kogoś, kto ma sam przekrój, bez belki i bez normy. Klocki to figury i profile z tablic, dodane albo odjęte. Trzy spojrzenia w lewym pasku, każde ze swoim pytaniem: Klocki, Rdzeń, Naprężenia. Rysunek stoi na środku, liczby obok niego, a pod nim to, co oddaje się w projekcie.
+Kształt belki i ten przekrój to nie są dwa podobne edytory. Kształt w grupie danych ma stałe litery wymiarów i zmienia belkę. Dowolny przekrój niczego w belce nie zmienia i prowadzi do niego ósmy kafelek. Dymek kafelka mówi jednym zdaniem, dlaczego belka żelbetowa takiego przekroju nie przyjmie.
+
+- Nowy klocek staje na górze i na środku, a kursor czeka w pierwszym polu, więc teownik powstaje bez przesuwania. Na telefonie kursor nie wchodzi sam, bo klawiatura zasłoniłaby rysunek.
+- Klocek przykleja się krawędzią do krawędzi i środkiem do osi z 8 pikseli, niezależnie od skali. Alt wyłącza przyklejanie. Siatki nie ma, bo narzędzia z siatką każą trafiać liczbami w to, co widać gołym okiem.
+- Zmieniony wymiar nie rozkleja przekroju: stoi ten brzeg, którym klocek do czegoś przylega, a sąsiedzi jadą za tym, który się rusza.
+- Odległości mierzy się zawsze od lewego dolnego rogu przekroju, jak na zajęciach. Rysunek pod palcem się przy tym nie przesuwa.
+- Liczby mają cztery cyfry znaczące, tyle ile na kartce. Klocek odjęty ma w tabeli minus.
+- Uwaga o klockach mówi, co z tego wynika dla liczb, i nazywa je po numerach.
+- Na telefonie rysunek zostaje na górze, gdy przewija się to, co pod nim, a ustępuje, gdy ktoś pisze.
+
 `Znajdź belkę` (katalog `znajdz/`): rozpiętość i obciążenie na wejściu, najlepsza belka na wyjściu. Szybki algorytm przegląda w wątkach wszystkie przekroje ze wszystkimi prętami i strzemionami, a silnik potwierdza te, które widać na liście i na brzegu chmury.
 
 - **Chmura.** Punkt to jeden przekrój z jednego betonu, z najlepszym zbrojeniem, jakie w nim wystarcza. W poziomie wysokość, w pionie koszt albo stal. Osobny punkt dla każdej z milionów dobrych belek zlewał się w słupki, po których nie dało się jeździć, a nad brzegiem stały te same przekroje z droższymi prętami.
@@ -274,6 +293,7 @@ Zakres obliczeń, czyli czego program nie sprawdza, stoi tylko w drukowanej notc
 | Nowa zakładka albo strona | `powloka/widoki.ts`, a stronę także w menu w `powloka/Naglowek.tsx`. Strona zwraca `ZPaskami` z `powloka/Paski.tsx`: jej pytanie i odpowiedź idą do lewego paska, reszta na środek. Moduł z polem `pusty` nie ma wejścia, po zbudowaniu widoku pole się usuwa |
 | Nowy przycisk | `Przycisk` z `ui/`, zawsze ze znakiem. Kilka obok siebie w `Przyciski` |
 | Nowa zakładka prawego paska | `ZAKLADKI` w `powloka/Paski.tsx` i typ `Panel` w `stan/widok.ts` |
+| Nowy kształt klocka | `zKsztaltKlocka` i `surowyKontur` w silniku, wymiary w `klocki/uklad.ts` i linie w `klocki/wymiary.ts`. Rysunek, przyklejanie i obliczenia biorą brzeg z silnika |
 | Nowy rodzaj podpory albo przegubu | Nazwę, zdanie i więzi podaje silnik. Znak rysuje `schemat/symbole.ts` z samych więzi, jeden dla wyboru, schematu, galerii i notki. Konstrukcję na bryle dodaje `scena/podpory.ts` |
 | Coś, co widać tylko na bryle | `naBryle` w `stan/widok.ts`: zmienia to i wraca do bryły z każdego widoku |
 | Pękająca belka | `stan/zniszczenie.ts` rozstrzyga, czy belka pęka, i pyta „gdzie?”. `stan/pokaz.ts` to oś czasu, `scena/Ruch.tsx` rysuje klatki. Ten sam pokaz dostaje bryła na stronie głównej i w Próbie |
@@ -299,6 +319,7 @@ Zakres obliczeń, czyli czego program nie sprawdza, stoi tylko w drukowanej notc
 | `schemat/`, `wykresy/` | schemat z przeciąganiem i wykresy na wspólnej osi |
 | `scena/` | bryła 3D |
 | `przekroj/`, `obliczenia/` | przekrój z naprężeniami i rdzeniem, ślad obliczeń i ugięcie w czasie |
+| `klocki/` | dowolny przekrój z klocków: układanie, rdzeń, naprężenia, dobór wymiaru |
 | `przyklady/`, `porownanie/` | galeria gotowych belek, porównanie kilku przekrojów |
 | `uniesie/`, `prety/` | ile jeszcze uniesie belka, rozrysowanie prętów z obwiednią i propozycje zmian |
 | `znajdz/` | belka z rozpiętości i obciążenia: pytanie z bieżącej belki, wątki przeglądu, wybór i chmura |

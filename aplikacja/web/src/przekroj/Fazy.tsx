@@ -1,6 +1,6 @@
 /** Ten sam moment w przekroju bez rysy i z rysą: naprężenia na wspólnej skali, a pod nimi liczby. */
 import { useId, useMemo, useRef, type Ref } from 'react';
-import { fazyPrzekroju, geometriaPrzekroju, prawoStanu, type Faza, type Fazy as ObieFazy, type Projekt, type StanPrzekroju } from '@strzemie/silnik';
+import { fazyPrzekroju, geometriaPrzekroju, prawoStanu, silyWMiejscu, type Faza, type Fazy as ObieFazy, type Projekt, type StanPrzekroju } from '@strzemie/silnik';
 import { zJednostka } from '../format.ts';
 import { useAnaliza, usePrzekroj } from '../stan/analiza.ts';
 import { useProjekt } from '../stan/projekt.ts';
@@ -30,7 +30,7 @@ export default function Fazy(props: Props) {
   const fazy = useMemo(() => {
     if (!wynik.ok || !przekroj) return null;
     const { model } = wynik;
-    return fazyPrzekroju(model, model.sekcje[model.sekcjaStacji[model.x.indexOf(przekroj.x)]!]!, przekroj.M, prawoStanu(model, stan));
+    return fazyPrzekroju(model, silyWMiejscu(model, wynik.analiza.stany[stan], przekroj.x).sekcja, przekroj.M, prawoStanu(model, stan));
   }, [wynik, przekroj, stan]);
   if (!wynik.ok || !przekroj || !fazy) return <Pusto>Tej belki nie da się policzyć, więc nie ma w niej naprężeń.</Pusto>;
   if (zginanyUkosnie(przekroj) || Math.abs(przekroj.N ?? 0) >= 0.05) return <Pusto>Fazy porównujemy przy zginaniu w pionie, a na tę belkę działa w tym miejscu coś jeszcze.</Pusto>;

@@ -9,10 +9,11 @@ import {
 } from '../api/zapis.ts';
 import type { PowodBraku } from '../api/klient.ts';
 import { otworzPorownanie } from '../porownanie/index.tsx';
-import { cofnij, ponow, useProjekt, zakonczGest, zmienProjekt } from '../stan/projekt.ts';
+import { cofnij, useProjekt, zakonczGest, zmienProjekt } from '../stan/projekt.ts';
 import { pokazPanel, useWidok, zamknijPanel } from '../stan/widok.ts';
 import { Dymek, KRESKA, NAKLADKA, Przycisk } from '../ui/index.tsx';
 import { LewyPasekOtwarty, LewyPasekSchowany, PrawyPasekOtwarty, PrawyPasekSchowany, type Znak } from '../ui/znaki.tsx';
+import { historia, useHistoria } from './historia.ts';
 import { KrotkaOdpowiedz } from './Odpowiedz.tsx';
 import { LEWY, PRAWY, PRZYCISK_LEWEGO, PRZYCISK_PRAWEGO } from './Paski.tsx';
 import { przelaczLewy, SKROT } from './skroty.ts';
@@ -22,8 +23,7 @@ import css from './naglowek.module.css';
 
 export default function Naglowek({ onNotka }: { onNotka: () => void }) {
   const telefon = useUklad() === 'telefon';
-  const moznaPonowic = useProjekt((s) => s.przyszlosc.length > 0);
-  const moznaCofnac = useProjekt((s) => s.przeszlosc.length > 0);
+  const { ponow: moznaPonowic, cofnij: moznaCofnac } = useHistoria();
   if (telefon) {
     return (
       <header className={css.naglowek}>
@@ -82,6 +82,7 @@ function Belka({ onNotka }: { onNotka?: () => void }) {
         <Rozwiniete align="start" pole={pole}>
           <Pozycja znak={Plus} onClick={() => void nowaBelka()}>Nowa belka</Pozycja>
           <PozycjaStrony id="znajdz" />
+          <PozycjaStrony id="klocki" />
           <Pozycja znak={FolderOpen} onClick={otworzOkno}>Projekty</Pozycja>
           <Pozycja znak={LayoutGrid} onClick={otworzPrzyklady}>Przykładowe belki</Pozycja>
           {zmieniona ? <Pozycja znak={GitCompare} onClick={() => otworzPorownanie('zmiana')}>Porównaj ze stanem sprzed zmian</Pozycja> : null}
@@ -164,8 +165,8 @@ function StanZapisu() {
 
 // ---------------------------------------------------------------- co mogę zrobić
 
-const Cofnij = () => <Przycisk znak={Undo2} ikona={`Cofnij (${SKROT.cofnij})`} disabled={!useProjekt((s) => s.przeszlosc.length > 0)} onClick={cofnij} />;
-const Ponow = () => <Przycisk znak={Redo2} ikona={`Ponów (${SKROT.ponow})`} disabled={!useProjekt((s) => s.przyszlosc.length > 0)} onClick={ponow} />;
+const Cofnij = () => <Przycisk znak={Undo2} ikona={`Cofnij (${SKROT.cofnij})`} disabled={!useHistoria().cofnij} onClick={() => historia().cofnij()} />;
+const Ponow = () => <Przycisk znak={Redo2} ikona={`Ponów (${SKROT.ponow})`} disabled={!useHistoria().ponow} onClick={() => historia().ponow()} />;
 
 function PrzelacznikLewego() {
   const schowany = useWidok((s) => s.lewySchowany);

@@ -38,6 +38,10 @@ export const ZnakProby = kreski('proba', 'M12 2v5.5M9.5 5 12 7.5 14.5 5M2.5 9.5l
 export const ZnakPrzekroju = zlozony('przekroj', [
   ['rect', { x: 3, y: 3, width: 10, height: 18, rx: 1, key: 'a' }], ['path', { d: 'M3 10h10M17 21V3h4.5L17 10', key: 'b' }],
 ]);
+/** Półka na środniku i koło obok: przekrój składany z części. */
+export const ZnakKlockow = zlozony('klocki', [
+  ['path', { d: 'M3 4h12v5H3zM6.5 9v11h5V9', key: 'a' }], ['circle', { cx: 18, cy: 16.5, r: 3.5, key: 'b' }],
+]);
 /** Prostokąt z rombem w środku: tak wygląda rdzeń zwykłej belki. */
 export const ZnakRdzenia = kreski('rdzen', 'M5 3h14v18H5zM12 8l3 4-3 4-3-4z');
 export const ZnakRys = kreski('rysy', 'M3 5h18v14H3zM8 19l1-4-1.5-2.5L9 9M15 19l-1-3.5 1.5-2.5-1-3');

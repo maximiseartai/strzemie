@@ -2,9 +2,11 @@
 import { useEffect } from 'react';
 import { zapisz } from '../api/zapis.ts';
 import { usun, zmienRaz } from '../dane/edycja.ts';
-import { cofnij, ponow, useProjekt } from '../stan/projekt.ts';
+import { usun as usunKlocek, useKlocki, zaznacz as zaznaczKlocek } from '../klocki/stan.ts';
+import { useProjekt } from '../stan/projekt.ts';
 import type { IdWidoku } from '../scena/kadr.ts';
 import { naBryle, otworz, pokazPanel, useWidok, zamknijPanel, zaznacz } from '../stan/widok.ts';
+import { historia } from './historia.ts';
 import { przelaczOba } from './Krawedz.tsx';
 import { ZAKLADKI } from './widoki.ts';
 
@@ -24,7 +26,7 @@ const BEZ_TEKSTU = new Set(['checkbox', 'radio', 'button', 'range', 'file']);
 function piszeTekst(cel: EventTarget | null): boolean {
   if (cel instanceof HTMLTextAreaElement || (cel instanceof HTMLElement && cel.isContentEditable)) return true;
   if (!(cel instanceof HTMLInputElement) || BEZ_TEKSTU.has(cel.type)) return false;
-  return cel.ariaRoleDescription !== 'Number field' || useProjekt.getState().gest !== null;
+  return cel.ariaRoleDescription !== 'Number field' || useProjekt.getState().gest !== null || useKlocki.getState().gest !== null;
 }
 
 function klawisz(e: KeyboardEvent): void {
@@ -47,10 +49,15 @@ function klawisz(e: KeyboardEvent): void {
   }
   if (polecenie && (litera === 'z' || litera === 'y')) {
     e.preventDefault();
-    if (e.shiftKey || litera === 'y') ponow();
-    else cofnij();
+    if (e.shiftKey || litera === 'y') historia().ponow();
+    else historia().cofnij();
   } else if (!e.metaKey && !e.ctrlKey && (e.key === 'Delete' || e.key === 'Backspace')) {
-    const { zaznaczenie } = useWidok.getState();
+    const { zaznaczenie, strona } = useWidok.getState();
+    if (strona === 'klocki') {
+      const { zaznaczony } = useKlocki.getState();
+      if (zaznaczony && !(e.target instanceof HTMLInputElement)) usunKlocek(zaznaczony);
+      return;
+    }
     if (!zaznaczenie || e.target instanceof HTMLInputElement) return;
     e.preventDefault();
     const przed = useProjekt.getState().projekt;
@@ -90,6 +97,7 @@ function klawiszPaskow(e: KeyboardEvent): boolean {
 function zamknijNajblizsze(): void {
   const { panel, strona, zaznaczenie, otwarte } = useWidok.getState();
   if (panel !== null) zamknijPanel();
+  else if (strona === 'klocki' && useKlocki.getState().zaznaczony !== null) zaznaczKlocek(null);
   else if (strona !== 'belka') useWidok.setState({ strona: 'belka' });
   else if (zaznaczenie !== null) zaznacz(null);
   else if (otwarte !== null) otworz(null);

@@ -227,6 +227,13 @@
     flex: none;
     min-height: 0;
   }
+  /* Rysunek, na którym widać skutek każdego pola pod nim, zostaje na górze. Gdy ktoś pisze, klawiatura zajmuje pół ekranu, więc wtedy odjeżdża. */
+  .uklad[data-strona]:not(:has(input:focus)) .srodek:has([data-przyklejony]) {
+    position: sticky;
+    z-index: 1;
+    top: 0;
+    background: var(--tlo);
+  }
   .przewin > :nth-child(n + 2),
   .prawy {
     flex-shrink: 0;

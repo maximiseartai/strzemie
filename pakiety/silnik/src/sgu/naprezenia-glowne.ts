@@ -8,6 +8,7 @@
 import { pracujacy, type Model, type Sekcja } from '../model.ts';
 import type { Geometria, Punkt } from '../przekroj/geometria.ts';
 import { skrecanieSprezyste } from '../przekroj/skrecanie-sprezyste.ts';
+import { silyWMiejscu } from '../przekroj/w-miejscu.ts';
 import { pasBoczny } from '../sgn/scinanie-bok.ts';
 import type { Analiza, IdStanu } from '../wyniki.ts';
 import { alfaPrawa, doUkladuPrzekroju, odpowiedz, plaszczyznaFazyI, type PrawoMaterialu } from './odpowiedz.ts';
@@ -127,11 +128,8 @@ function odSilyBocznej(model: Model, sekcja: Sekcja, { M, V }: { M: number; V: n
   };
 }
 
-/** Pole naprężeń w stacji, którą pokazuje `przekrojW`, pod siłami tego samego stanu. */
-export function poleWMiejscu(model: Model, analiza: Analiza, stan: IdStanu, x: number): (p: Punkt) => StanPunktu {
-  // Przy skoku siły są dwie stacje o tym samym x, a `przekrojW` bierze pierwszą.
-  const i = model.x.reduce((naj, v, k) => (Math.abs(v - x) < Math.abs(model.x[naj]! - x) ? k : naj), 0);
-  const { M, V, T, N, bok } = analiza.stany[stan].sily;
-  const sily = { M: M[i]!, V: V[i]!, T: T[i]!, N: N?.[i] ?? 0, bok: bok ? { M: bok.M[i]!, V: bok.V[i]! } : null };
-  return poleNiezarysowane(model, model.sekcje[model.sekcjaStacji[i]!]!, sily, prawoStanu(model, stan));
+/** Pole naprężeń w miejscu, które pokazuje `przekrojW`, pod siłami tego samego stanu. @param samBeton bez prętów, jak w zadaniach */
+export function poleWMiejscu(model: Model, analiza: Analiza, stan: IdStanu, x: number, samBeton = false): (p: Punkt) => StanPunktu {
+  const { sekcja, ...sily } = silyWMiejscu(model, analiza.stany[stan], x);
+  return poleNiezarysowane(model, samBeton ? { ...sekcja, prety: [] } : sekcja, sily, prawoStanu(model, stan));
 }
