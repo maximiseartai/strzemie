@@ -4,3 +4,7 @@ export * from './materialy.ts';
 export * from './model.ts';
 export * from './przekroj/geometria.ts';
 export * from './domyslne.ts';
+export * from './statyka/belka.ts';
+export * from './statyka/kombinacje.ts';
+export * from './dane/oddzialywania.ts';
+export * from './dane/przyklady.ts';

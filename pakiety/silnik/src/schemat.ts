@@ -28,9 +28,9 @@ export const KLASY_EKSPOZYCJI = [
   'X0', 'XC1', 'XC2', 'XC3', 'XC4', 'XD1', 'XD2', 'XD3', 'XS1', 'XS2', 'XS3',
 ] as const;
 
-/** G = stałe, A do H = użytkowe wg PN-EN 1991-1-1, dalej śnieg, wiatr i wyjątkowe. */
+/** G = stałe, A do H = użytkowe wg PN-EN 1991-1-1, dalej suwnice, klimat i wyjątkowe. */
 export const ODDZIALYWANIA = [
-  'G', 'A', 'B', 'C', 'D', 'E', 'F', 'Gp', 'H', 'snieg', 'wiatr', 'wyjatkowe',
+  'G', 'A', 'B', 'C', 'D', 'E', 'F', 'Gp', 'H', 'suwnica', 'snieg', 'sniegGory', 'wiatr', 'temperatura', 'wyjatkowe',
 ] as const;
 
 export const zPodpora = z.object({
