@@ -104,8 +104,12 @@ test('przegub przeciąga się na bryle i na schemacie, a jedno przeciągnięcie 
   const przegub = page.getByRole('slider', { name: /^Przegub 1/ });
   for (const widok of ['3D', 'Wykresy'] as const) {
     await otworzWidok(page, widok);
-    // Etykieta na bryle pokazuje się dopiero po wskazaniu albo z fokusem.
-    if (widok === '3D') await przegub.focus();
+    if (widok === '3D') {
+      // Etykieta jest na stronie, zanim bryła się wczyta. Chwycić da się ją dopiero wtedy, gdy stoi na niej też uchwyt przekroju.
+      await expect(page.getByRole('slider', { name: 'Miejsce przekroju' })).toBeVisible();
+      // Etykieta na bryle pokazuje się dopiero po wskazaniu albo z fokusem.
+      await przegub.focus();
+    }
     const przed = Number(await przegub.getAttribute('aria-valuenow'));
     await przeciagnij(page, przegub, telefon(page) ? 30 : 60, 0);
     await expect(przegub).not.toHaveAttribute('aria-valuenow', String(przed));

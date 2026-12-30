@@ -1,0 +1,76 @@
+.srodek {
+  fill: var(--tlo);
+}
+
+/* ---- Belka z boku ---- */
+
+.zbrojenie {
+  stroke: color-mix(in oklab, var(--tekst) 50%, var(--tlo));
+}
+/* Cienka linia mówi, którędy rysa pójdzie, a gruba, gdzie beton już nie wytrzymuje. */
+.rysa {
+  fill: none;
+  stroke: var(--tekst);
+  stroke-width: 1.25;
+  stroke-linejoin: round;
+}
+.pekniecie {
+  fill: none;
+  stroke: var(--tekst);
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.przedObrotem {
+  fill: none;
+  stroke: color-mix(in oklab, var(--tekst) 50%, var(--tlo));
+  stroke-dasharray: 2 2;
+}
+.kostka {
+  fill: var(--tlo);
+  stroke: var(--tekst);
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+}
+.kierunekTau {
+  fill: none;
+  stroke: var(--dane-3);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* ---- Koło Mohra ---- */
+
+.kolo {
+  fill: color-mix(in oklab, var(--dane-3) 15%, var(--tlo));
+  stroke: var(--dane-3);
+  stroke-width: 1.5;
+}
+.zaDuzo {
+  fill: color-mix(in oklab, var(--zle) 15%, var(--tlo));
+  stroke: var(--zle);
+  stroke-width: 1.5;
+}
+.srednica,
+.luk {
+  fill: none;
+  stroke: var(--tekst);
+}
+.pelny {
+  fill: var(--tekst);
+}
+.pusty {
+  fill: var(--tlo);
+  stroke: var(--tekst);
+}
+.rozciaganie {
+  fill: var(--rozciaganie);
+}
+.sciskanie {
+  fill: var(--sciskanie);
+}
+.granica {
+  stroke: var(--zle);
+  stroke-dasharray: 4 3;
+}

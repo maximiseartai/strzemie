@@ -1,0 +1,28 @@
+.uchwyt {
+  cursor: grab;
+}
+.uchwyt[data-chwycony] {
+  cursor: grabbing;
+}
+.pole {
+  fill: transparent;
+}
+.kolo {
+  fill: var(--chwyt);
+  stroke: var(--tlo);
+  stroke-width: 2;
+}
+.uchwyt[data-chwycony] .kolo {
+  r: 9.5px;
+}
+
+@media (pointer: coarse) {
+  .pole {
+    r: 22px;
+  }
+}
+@media (hover: hover) and (pointer: fine) {
+  .uchwyt:hover .kolo {
+    r: 9.5px;
+  }
+}

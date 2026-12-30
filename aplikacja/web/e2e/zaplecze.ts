@@ -155,6 +155,12 @@ export async function otworzSzczegoly(page: Page, nazwa: 'Widok' | 'Przekrój' |
   await pasek.getByRole('tab', { name: nazwa }).click();
 }
 
+/** Na co patrzy otwarty przekrój. Wybiera się to z listy nad rysunkiem. */
+export async function pokazWPrzekroju(page: Page, co: 'Naprężenia' | 'Naprężenia w punkcie' | 'Faza I i II' | 'Rdzeń' | 'Pożar'): Promise<void> {
+  await page.getByRole('combobox', { name: 'Co pokazuje przekrój' }).click();
+  await page.getByRole('option').filter({ has: page.getByText(co, { exact: true }) }).click();
+}
+
 export async function otworzGrupe(page: Page, nazwa: 'Długość i podpory' | 'Kształt' | 'Materiały' | 'Zbrojenie' | 'Obciążenia'): Promise<void> {
   const naglowek = dane(page).getByRole('button', { name: new RegExp(`^${nazwa}( |$)`) }).and(page.locator('[aria-keyshortcuts]'));
   if ((await naglowek.getAttribute('aria-expanded')) !== 'true') await naglowek.click();

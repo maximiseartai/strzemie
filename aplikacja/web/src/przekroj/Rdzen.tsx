@@ -1,6 +1,5 @@
 /** Rdzeń przekroju: próbną siłę przesuwa się po rysunku, a oś obojętna i naprężenia idą za nią. Póki siła jest w rdzeniu, nic nie jest rozciągane. */
-import { useId, useMemo, useRef, useState, type PointerEvent, type ReactNode, type Ref } from 'react';
-import { flushSync } from 'react-dom';
+import { useId, useMemo, useRef, useState, type ReactNode, type Ref } from 'react';
 import { RotateCcw, Table2 } from 'lucide-react';
 import {
   charakterystyki, geometriaPrzekroju, poleKola, przekrojSprezysty, punktSily, rdzenPrzekroju, silaBezRozciagania, stanOdSily,
@@ -10,13 +9,13 @@ import { liczba, zJednostka } from '../format.ts';
 import { useAnaliza, usePrzekroj } from '../stan/analiza.ts';
 import { useProjekt } from '../stan/projekt.ts';
 import { PoleLiczbowe, Przycisk, Przyciski, Segmenty } from '../ui/index.tsx';
-import { bezPrzewijania } from './dotyk.ts';
 import { Pojecie, type UchwytDymkow } from './Dymki.tsx';
 import {
   miejscePodpisu, miejsceSily, mimosrodNaStart, mimosrodPunktu, mimosrodZEkranu, opisMimosrodu, opisNaprezen, osWPolu, prostaWPolu, punktSilyNaPrzekroju,
   ramkaTekstu, silaNaStart, utworzPole, wierszeCharakterystyk, type Mimosrod, type PoleRysunku, type Prostokat,
 } from './rdzen.ts';
 import { useSzerokosc } from './szerokosc.ts';
+import { Uchwyt } from './Uchwyt.tsx';
 import { narozaDoPodpisu, osNaRysunku } from './Ukosnie.tsx';
 import { obrysWSkali, wielokat } from './uklad.ts';
 import type { Format } from './zapisz.ts';
@@ -156,9 +155,10 @@ export function RysunekRdzenia({ ref, geometria, p, rdzen, proba, szerokosc, naj
   );
 }
 
-const zEpsilon = ({ naroza }: StanOdSily) => naroza.map((n) => ({ ...n, epsilon: n.sigma }));
+const zEpsilon = ({ naroza }: Pick<StanOdSily, 'naroza'>) => naroza.map((n) => ({ ...n, epsilon: n.sigma }));
 
-function Strefy({ stan, pole, obrys, wycinek }: { stan: StanOdSily; pole: PoleRysunku; obrys: string; wycinek: string }) {
+/** Ściskana i rozciągana część betonu, gdy cały pracuje. */
+export function Strefy({ stan, pole, obrys, wycinek }: { stan: Pick<StanOdSily, 'os' | 'naroza' | 'min' | 'max'>; pole: PoleRysunku; obrys: string; wycinek: string }) {
   const strefy = stan.os && stan.min !== stan.max
     ? osNaRysunku({ os: stan.os, naroza: zEpsilon(stan) }, { ...pole, gora: 0, dol: pole.wysokosc, przekroj: { od: 0, do: pole.szerokosc } }) : null;
   return (
@@ -187,7 +187,7 @@ function Sila({ proba: { stan, rozciaga, onPrzesun }, sila, geometria, p, pole, 
       <OsObojetna stan={stan} pole={pole} beton={{ x0: pole.z(dokad), y0: pole.y(geometria.h), x1: pole.z(od), y1: pole.y(0) }} zajete={zajete} uchwyt={uchwyt} />
       <Mimosrodowo x0={x0} y0={y0} sila={sila} uchwyt={uchwyt} />
       <Naroza liczby={liczby} uchwyt={uchwyt} />
-      <Uchwyt sila={sila} rozciaga={rozciaga} onPrzesun={(x, y, dokladnie) => onPrzesun(mimosrodZEkranu(p, pole, x, y, dokladnie))} />
+      <Uchwyt {...sila} co="sila" onPrzesun={(x, y, dokladnie) => onPrzesun(mimosrodZEkranu(p, pole, x, y, dokladnie))}><ZnakSily rozciaga={rozciaga} /></Uchwyt>
     </>
   );
 }
@@ -270,41 +270,10 @@ function Naroza({ liczby, uchwyt }: { liczby: readonly LiczbaWNarozu[]; uchwyt: 
   );
 }
 
-/**
- * Siła widziana wzdłuż belki: krzyżyk to strzałka, która wchodzi w przekrój, kropka to grot, który z niego wychodzi.
- * Klawiatura ma te same wartości w polach pod rysunkiem.
- */
-function Uchwyt({ sila: { x, y, poza }, rozciaga, onPrzesun }: { sila: { x: number; y: number; poza: boolean }; rozciaga: boolean; onPrzesun: (x: number, y: number, dokladnie: boolean) => void }) {
-  /** O ile palec chwycił obok środka. Bez tego punkt skoczyłby pod palec. */
-  const [chwyt, ustawChwyt] = useState<{ dx: number; dy: number } | null>(null);
-  const chwyc = (e: PointerEvent<SVGGElement>) => {
-    if (e.button !== 0) return;
-    e.preventDefault();
-    e.currentTarget.setPointerCapture(e.pointerId);
-    // Pole, w którym ktoś przed chwilą pisał, trzyma swój tekst, dopóki ma fokus, i nie szłoby za siłą.
-    if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
-    ustawChwyt({ dx: x - e.clientX, dy: y - e.clientY });
-  };
-  const ciagnij = (e: PointerEvent<SVGGElement>) => {
-    // Przeglądarka podaje ruch tuż przed narysowaniem klatki, a React domyślnie rysuje dopiero po niej.
-    if (chwyt) flushSync(() => onPrzesun(e.clientX + chwyt.dx, e.clientY + chwyt.dy, e.altKey));
-  };
-  const pusc = (e: PointerEvent<SVGGElement>) => {
-    // Przeglądarka łączy szybkie ruchy palca, więc ostatnie położenie bywa dopiero tutaj.
-    ciagnij(e);
-    ustawChwyt(null);
-  };
+/** Siła widziana wzdłuż belki: krzyżyk to strzałka, która wchodzi w przekrój, kropka to grot, który z niego wychodzi. */
+function ZnakSily({ rozciaga }: { rozciaga: boolean }) {
   const k = 7 * Math.SQRT1_2;
-  return (
-    <g
-      ref={bezPrzewijania} className={wlasne.sila} data-chwycony={chwyt ? '' : undefined} data-poza={poza || undefined} data-sila="" aria-hidden transform={`translate(${x} ${y})`}
-      onPointerDown={chwyc} onPointerMove={ciagnij} onPointerUp={pusc} onPointerCancel={() => ustawChwyt(null)}
-    >
-      <circle r="16" className={wlasne.poleUchwytu} data-pomocnicze="" />
-      <circle r="8" className={wlasne.uchwyt} />
-      {rozciaga ? <circle r="2.5" className={wlasne.grot} /> : <path d={`M${-k} ${-k}L${k} ${k}M${k} ${-k}L${-k} ${k}`} className={wlasne.znak} />}
-    </g>
-  );
+  return rozciaga ? <circle r="2.5" className={wlasne.grot} /> : <path d={`M${-k} ${-k}L${k} ${k}M${k} ${-k}L${-k} ${k}`} className={wlasne.znak} />;
 }
 
 /** Wielkości, które mają jedną wartość, stoją osobno od tych, które mają inną w pionie i inną w bok. */

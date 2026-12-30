@@ -37,6 +37,11 @@ export { CZASY, ugiecieWCzasie, type CzescWCzasie, type OpcjeCzasu, type Ugiecie
 export * from './pozar/index.ts';
 export * from './strop/index.ts';
 export { naprezeniaStyczne, type SilyPrzekroju } from './sgu/naprezenia-styczne.ts';
+export { naprezeniaGlowne, poleNiezarysowane, poleWMiejscu, type NaprezeniaGlowne, type SilyPunktu, type StanPunktu } from './sgu/naprezenia-glowne.ts';
+export { fazyPrzekroju, type Faza, type Fazy } from './sgu/fazy.ts';
+export { prawoStanu } from './sgu/pola.ts';
+export type { PrawoMaterialu } from './sgu/odpowiedz.ts';
+export { skrecanieSprezyste, type SkrecanieSprezyste } from './przekroj/skrecanie-sprezyste.ts';
 export { nosnoscProby, proba, probaModelu, type WynikNosnosci, type WynikProby } from './nieliniowa/proba.ts';
 export { krzywaMK } from './nieliniowa/krzywa-mk.ts';
 export * from './zniszczenie/index.ts';

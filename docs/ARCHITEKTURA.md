@@ -50,6 +50,7 @@ Program nie zawiera AI, losowości bez jawnego ziarna ani zapytań do zewnętrzn
 // przekroj/rdzen.ts         rdzeń przekroju, oś obojętna i naprężenia w narożach przy sile w wybranym punkcie
 // przekroj/charakterystyki.ts  pole, momenty i osie główne, wskaźniki, dla samego betonu i dla betonu z prętami
 // przekroj/strefa-sciskana.ts  ξ_eff, ξ_eff,lim, ζ_eff i stopień zbrojenia
+// przekroj/skrecanie-sprezyste.ts  τ od skręcania w betonie bez rys (de Saint-Venant). Rura z `rury.ts` opisuje przekrój po zarysowaniu
 // przekroj/srodek-scinania.ts  na jakiej wysokości siła boczna nie skręca belki. Liczone dopiero na żądanie
 
 // statyka/belka.ts
@@ -96,6 +97,8 @@ function zlozStan(przypadki, wspolczynniki): { sily; ugiecie; reakcje }
 
 // sgu/stan-przekroju.ts  stanPrzekroju(model, sekcja, M, prawo: PrawoMaterialu): StanPrzekroju
 // sgu/naprezenia-styczne.ts  naprezeniaStyczne(model, sekcja, { M, V, T }, zarysowany): NaprezeniaStyczne
+// sgu/naprezenia-glowne.ts  poleWMiejscu(model, analiza, stan, x)(punkt): σ i τ w betonie bez rys;  naprezeniaGlowne(σ, τ): σ₁, σ₂ i kąt
+// sgu/fazy.ts            fazyPrzekroju(model, sekcja, M, prawo): faza I i II pod tym samym momentem, liniowo, i moment rysujący
 // sgu/pola.ts            polaStanu(model, sily, stan): PolaStanu
 // sgu/uklady.ts          najgorsze układy obciążeń dla rys, naprężeń i ugięć. Sprawdzenia biorą się stąd, a nie z `stany`
 // sgu/rysy.ts, sgu/ugiecia.ts, sgu/reologia.ts (pełzanie, skurcz)

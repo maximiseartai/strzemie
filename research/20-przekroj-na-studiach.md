@@ -11,7 +11,7 @@ Stan na 30.12.2026. Punkt wyjścia: uwaga zleceniodawcy, że na Politechnice Poz
 3. **Program miał prawie wszystko o belce, a prawie nic o samym kształcie przekroju.** Znał A, środek ciężkości i momenty bezwładności, ale ich nie pokazywał. Nie znał rdzenia, osi głównych, promieni, wskaźników ani ξ_eff.
 4. Dodane: rdzeń dla wszystkich kształtów, siła do przesuwania, charakterystyki z krokami, ξ_eff, ξ_eff,lim, ζ_eff i stopień zbrojenia.
 5. Dodane później: linie wpływu, wzory na siły w przedziałach, reakcje krok po kroku i wymiarowanie od momentu do prętów (rozdział 6).
-6. **Największa pozostała luka to naprężenia główne.**
+6. Naprężenia główne z kołem Mohra oraz faza I i II też są już w przekroju.
 
 ## 1. Co student oddaje
 
@@ -144,9 +144,9 @@ Kolejność według wartości dla studenta. Praca: mała = jeden moduł, średni
 
 | Nr | Co | Dlaczego | Praca |
 |---|---|---|---|
-| 1 | Naprężenia główne w wybranym punkcie przekroju: kostka naprężeń, kierunki, koło Mohra | Projekt 3 w Poznaniu. Tłumaczy, dlaczego rysy przy podporze są ukośne. Silnik ma σ i τ w każdym punkcie | średnia |
+| 1 | **Zrobione.** Naprężenia główne w wybranym punkcie przekroju: kostka naprężeń, kierunki, koło Mohra | Projekt 3 w Poznaniu. Tłumaczy, dlaczego rysy przy podporze są ukośne. Silnik ma σ i τ w każdym punkcie | średnia |
 | 2 | Ściskanie siłą poza rdzeniem bez udziału rozciągania, jak pod fundamentem | Gdańsk ma to przy rdzeniu, Poznań uczy naprężeń pod fundamentem. Na tym samym rysunku wystarczy drugi tryb | mała |
-| 3 | Fazy Ia i IIa obok siebie: x_I, x_II, I_I, I_II | Zadanie z Gdańska. Liczby są już w krokach ugięcia, brakuje rysunku | mała |
+| 3 | **Zrobione.** Fazy Ia i IIa obok siebie: x_I, x_II, I_I, I_II | Zadanie z Gdańska. Liczby są już w krokach ugięcia, brakuje rysunku | mała |
 | 4 | Metoda sił krok po kroku dla belki ciągłej: układ podstawowy, δ₁₁, δ₁P, nadliczbowa | Projekt z mechaniki budowli. Program mówi, że liczy tą metodą, ale nie pokazuje drogi | duża |
 | 5 | Naprężenia zredukowane Hubera i Treski | Projekty 3 i 7, ale dla stali. W betonie mówią niewiele | mała, niska wartość |
 

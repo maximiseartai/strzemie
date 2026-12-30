@@ -1,14 +1,14 @@
 /** Rdzeń przekroju: siłę się chwyta i przesuwa, a oś obojętna, strefa rozciągana i liczby idą za nią. */
 import type { Page } from '@playwright/test';
-import { dane, expect, otworzGrupe, przeciagnij, test, wpisz, zamknijGrupe } from './zaplecze.ts';
+import { dane, expect, otworzGrupe, pokazWPrzekroju, przeciagnij, test, wpisz, zamknijGrupe } from './zaplecze.ts';
 
 async function otworzRdzen(page: Page): Promise<void> {
   await page.goto('/');
   await page.getByRole('slider', { name: 'Miejsce przekroju' }).press('Enter');
-  await page.getByRole('button', { name: 'Rdzeń', exact: true }).click();
+  await pokazWPrzekroju(page, 'Rdzeń');
 }
 const rysunek = (page: Page) => page.getByRole('group', { name: /^Rdzeń przekroju\. Siła/ });
-const sila = (page: Page) => rysunek(page).locator('[data-sila]');
+const sila = (page: Page) => rysunek(page).locator('[data-uchwyt="sila"]');
 const mimosrod = (page: Page) => page.getByRole('textbox', { name: 'Mimośród w górę, mm' });
 const zdanie = (page: Page) => page.getByRole('status').filter({ hasText: /przekrój|Przekrój|beton|przekroju/ });
 
@@ -61,7 +61,7 @@ test('charakterystyki, przekrój z prętami i powrót do naprężeń', async ({ 
   await tabela.getByRole('row', { name: /^Wskaźnik/ }).getByRole('button').click();
   await expect(page.getByRole('dialog')).toContainText('naprężenie na krawędzi');
   await page.keyboard.press('Escape');
-  await page.getByRole('button', { name: 'Naprężenia', exact: true }).click();
+  await pokazWPrzekroju(page, 'Naprężenia');
   await page.getByRole('button', { name: 'Siły i pręty' }).click();
   // Cztery pręty 20 w środku belki: ξ = 1257·434,8 / (300·457·21,43) = 0,186 i ζ = 1 - 0,186 / 2.
   await expect(page.getByRole('table', { name: 'Strefa ściskana przy pełnym wykorzystaniu' }).getByRole('cell')).toHaveText(['0,186', '0,493', '0,907', '0,92%']);
@@ -105,7 +105,7 @@ test('siła podłużna z belki: rysunek zaczyna od niej, a po próbach można do
   await zamknijGrupe(page);
   await page.getByRole('slider', { name: 'Miejsce przekroju' }).press('Enter');
   await wpisz(page.getByRole('textbox', { name: 'Miejsce od lewej, m' }), '2');
-  await page.getByRole('button', { name: 'Rdzeń', exact: true }).click();
+  await pokazWPrzekroju(page, 'Rdzeń');
   // Belkę wzdłuż trzyma lewa podpora, więc odcinek przed siłą jest rozciągany całą jej wartością.
   await expect(page.getByRole('textbox', { name: 'Siła rozciągająca, kN' })).toHaveValue('400');
   const zBelki = await mimosrod(page).inputValue();

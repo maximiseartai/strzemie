@@ -13,6 +13,8 @@ cd weryfikacja && uv run przestrzenne.py  # belki zginane w dwóch płaszczyznac
 npx tsx weryfikacja/porownaj-przestrzenne.ts
 cd weryfikacja && uv run rdzen.py         # rdzeń i charakterystyki 280 przekrojów
 npx tsx weryfikacja/porownaj-rdzen.ts
+cd weryfikacja && uv run glowne.py        # naprężenia główne w 840 punktach oraz faza I i II, ok. 20 s
+npx tsx weryfikacja/porownaj-glowne.ts
 cd weryfikacja && uv run podpory.py       # wszystkie rodzaje podpór i przeguby, ok. 1 s
 npx tsx weryfikacja/porownaj-podpory.ts
 cd weryfikacja && uv run studia.py        # linie wpływu, wzory w przedziałach, reakcje i wymiarowanie, ok. 3 s

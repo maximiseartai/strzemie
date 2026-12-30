@@ -1,0 +1,9 @@
+/* Faza, w której przekrój jest naprawdę. */
+.teraz.teraz {
+  fill: var(--tekst);
+  color: var(--tekst);
+  font-weight: 600;
+}
+.razem {
+  white-space: nowrap;
+}

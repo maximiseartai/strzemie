@@ -14,6 +14,8 @@ interface PropsPojecia extends Objasnienie {
   wTekscie?: boolean;
   /** Nazwa dla czytnika, gdy pojęcie jest samą linią. Gdzie indziej nazwą jest to, co widać. */
   nazwa?: string;
+  /** Ta sama litera stoi już gdzie indziej, więc tu objaśnia ją tylko dotknięcie i najechanie. */
+  powtorzone?: boolean;
   children: ReactNode;
 }
 
@@ -21,7 +23,7 @@ export type UchwytDymkow = Popover.Handle<Objasnienie>;
 export const utworzUchwyt = (): UchwytDymkow => Popover.createHandle<Objasnienie>();
 
 /** Pojęcie z objaśnieniem. Domyślnie część rysunku SVG, z `wTekscie` zwykły przycisk w tabeli. */
-export function Pojecie({ uchwyt, tytul, tresc, wTekscie = false, nazwa, children }: PropsPojecia) {
+export function Pojecie({ uchwyt, tytul, tresc, wTekscie = false, nazwa, powtorzone = false, children }: PropsPojecia) {
   return (
     <Popover.Trigger
       handle={uchwyt}
@@ -31,6 +33,7 @@ export function Pojecie({ uchwyt, tytul, tresc, wTekscie = false, nazwa, childre
       nativeButton={wTekscie}
       aria-label={nazwa}
       aria-description={`${tytul}, objaśnienie`}
+      {...(powtorzone ? { tabIndex: -1 } : {})}
       render={wTekscie ? <button type="button" className={css.pojecieWTekscie} /> : <g className={css.pojecie} />}
     >
       {children}

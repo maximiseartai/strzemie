@@ -199,11 +199,11 @@ Znaki budowlane są w `ui/znaki.tsx`, reszta pochodzi z `lucide-react`. Znaki gr
 | Pożar, po włączeniu | lewy, szósty wiersz | `flame` |
 | Dodaj podporę, przegub, pręty, strefę strzemion, obciążenie | w grupie | `plus` i sam rzeczownik |
 | Kolory na belce, Na belce rysuj, Patrz | prawy, `Widok` | znak każdej mapy, `zoom-in`, sześciany z zaznaczoną ścianą |
-| Naprężenia, Rdzeń, a w pożarze Pożar | prawy, `Przekrój`, jeden przełącznik nad rysunkiem | |
+| Naprężenia, Naprężenia w punkcie, Faza I i II, Rdzeń, a w pożarze Pożar | prawy, `Przekrój`, jedna lista nad rysunkiem | własny `przekroj`, `crosshair`, własne `rysy` i `rdzen`, `flame` |
 | Przetnij belkę | prawy, `Przekrój`, Naprężenia | `scissors` |
 | Siły i pręty | prawy, `Przekrój`, Naprężenia | `table-2` |
 | Charakterystyki, Siła z tej belki | prawy, `Przekrój`, Rdzeń | `table-2`, `rotate-ccw` |
-| Zapisz rysunek, PNG albo SVG | prawy, `Przekrój`, po rozwinięciu liczb | `download` |
+| Zapisz rysunek, PNG albo SVG | prawy, `Przekrój`, po rozwinięciu liczb, a w punkcie i w fazach od razu, bo liczby już stoją | `download` |
 | Założenia normy, stany obciążeń, tabela wyników | prawy, `Norma` | `download` przy tabeli |
 | Linie wpływu, skrót L | Wykresy, przy tytule pierwszego wykresu obok `Tabela`, a na telefonie w wierszu nad nim | własny `wplyw`, powrót `wykresy` |
 | Najgorsze ustawienie siły i obciążenia rozłożonego | Linie wpływu, pod rysunkiem | `arrow-down-to-line`, własny `obciazenie` |
@@ -243,7 +243,7 @@ Zakres obliczeń, czyli czego program nie sprawdza, stoi tylko w drukowanej notc
 | Pękająca belka | `stan/zniszczenie.ts` rozstrzyga, czy belka pęka, i pyta „gdzie?”. `stan/pokaz.ts` to oś czasu, `scena/Ruch.tsx` rysuje klatki. Ten sam pokaz dostaje bryła na stronie głównej i w Próbie |
 | Nowe sprawdzenie w silniku | Pojawia się samo na liście warunków i w Obliczeniach, gdy jego status jest inny niż `nieDotyczy`. Nowa grupa wymaga nazwy w `obliczenia/index.tsx` i wagi w `powloka/werdykt.ts`, kompilator o tym przypomni |
 | Rzecz do zmiany przy przekroczeniu | `coZmienic` w `powloka/dzialania.ts`, wartości przyjęte przez program w `powloka/przyjete.ts` |
-| Coś nowego w przekroju | `przekroj/index.tsx`: osobne spojrzenie na przekrój to pozycja przełącznika nad rysunkiem, a liczby do niego przycisk pod rysunkiem, nazwany po tym, co się pokaże. Kolumna naprężeń stycznych stoi obok σ na poziomie 1 tylko wtedy, gdy ścinanie jest istotne |
+| Coś nowego w przekroju | `przekroj/index.tsx`: osobne spojrzenie na przekrój to pozycja listy nad rysunkiem, ze znakiem i jednym zdaniem, a liczby do niego przycisk pod rysunkiem, nazwany po tym, co się pokaże. To lista, a nie przełącznik, bo cztery nazwy nie mieszczą się w pasku 320 px, a z pożarem jest ich pięć. Rzecz do chwycenia na rysunku to `Uchwyt`. Kolumna naprężeń stycznych stoi obok σ na poziomie 1 tylko wtedy, gdy ścinanie jest istotne |
 | Pożar | Wejście jest w grupie Obciążenia, a po włączeniu pożar ma własny wiersz danych: `dane/Pozar.tsx`. Obraz włącza mapa `temperatura`, a chwilę trzyma `pozar/stan.ts` |
 | Kierunek obciążenia | `dane/Kierunek.tsx` i `stan/kierunki.ts`. Siła podłużna to nie rodzaj obciążenia, tylko kierunek „wzdłuż” siły albo obciążenia rozłożonego |
 | Obciążenie ze stropu | `strop/`: warstwy i użytkowanie zamieniają się w zwykłe obciążenia belki, a na liście są jednym wierszem |

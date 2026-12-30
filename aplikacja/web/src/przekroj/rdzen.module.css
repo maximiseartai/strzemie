@@ -24,23 +24,6 @@
   stroke-width: 1.25;
 }
 
-.sila {
-  cursor: grab;
-}
-.sila[data-chwycony] {
-  cursor: grabbing;
-}
-.poleUchwytu {
-  fill: transparent;
-}
-.uchwyt {
-  fill: var(--chwyt);
-  stroke: var(--tlo);
-  stroke-width: 2;
-}
-.sila[data-chwycony] .uchwyt {
-  r: 9.5px;
-}
 .znak {
   fill: none;
   stroke: var(--tlo);
@@ -68,17 +51,6 @@
   padding-block: var(--o-1);
   line-height: 1.25;
   white-space: normal;
-}
-
-@media (pointer: coarse) {
-  .poleUchwytu {
-    r: 22px;
-  }
-}
-@media (hover: hover) and (pointer: fine) {
-  .sila:hover .uchwyt {
-    r: 9.5px;
-  }
 }
 
 /* W najwęższym panelu zdanie ma czasem dwa wiersze. Stałe miejsce trzyma pola w spokoju, gdy siła przekracza brzeg rdzenia. */

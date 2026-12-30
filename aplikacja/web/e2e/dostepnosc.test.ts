@@ -1,7 +1,7 @@
 /** Każdy ekran przechodzi axe-core bez poważnych naruszeń, na komputerze i na telefonie. */
 import { AxeBuilder } from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
-import { dane, doDruku, expect, ileUniesie, menuBelki, odpowiedz, otworzGrupe, otworzSzczegoly, otworzWidok, test, wpisz, zMenu, zamknijGrupe, zapisana, zmienNazwe } from './zaplecze.ts';
+import { dane, doDruku, expect, ileUniesie, menuBelki, odpowiedz, otworzGrupe, otworzSzczegoly, otworzWidok, pokazWPrzekroju, test, wpisz, zMenu, zamknijGrupe, zapisana, zmienNazwe } from './zaplecze.ts';
 
 /** Wszystkie naruszenia na wszystkich ekranach naraz, każde z miejscem, żeby jedno nie zasłaniało następnych. */
 async function zbadaj(page: Page, ekran: string): Promise<void> {
@@ -64,7 +64,11 @@ test('widoki belki i panele', async ({ page }) => {
   await page.getByRole('slider', { name: 'Miejsce przekroju' }).press('Enter');
   await page.getByRole('button', { name: 'Siły i pręty' }).click();
   await zbadaj(page, 'przekrój: naprężenia');
-  await page.getByRole('button', { name: 'Rdzeń', exact: true }).click();
+  await pokazWPrzekroju(page, 'Naprężenia w punkcie');
+  await zbadaj(page, 'naprężenia w punkcie');
+  await pokazWPrzekroju(page, 'Faza I i II');
+  await zbadaj(page, 'faza I i II');
+  await pokazWPrzekroju(page, 'Rdzeń');
   await page.getByRole('button', { name: 'Charakterystyki' }).click();
   await zbadaj(page, 'rdzeń przekroju');
   await otworzSzczegoly(page, 'Norma');
