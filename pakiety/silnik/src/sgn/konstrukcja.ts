@@ -49,15 +49,16 @@ function najgorszy<T>(lista: readonly T[], wykorzystanie: (t: T) => number): T |
 }
 
 /** Największy moment rozciągający daną stronę w każdej sekcji i jego miejsce. Sekcje, w których ta strona nie jest rozciągana, pomija. */
-function sekcjeRozciagane({ model, obwiednia }: Kontekst, strona: Strona): { sekcja: Sekcja; x: number }[] {
+function sekcjeRozciagane({ model, obwiednia }: Kontekst, strona: Strona, od = -Infinity, doX = Infinity): { sekcja: Sekcja; x: number }[] {
   const M = (i: number) => (strona === 'dol' ? obwiednia.Mmax[i]! : -obwiednia.Mmin[i]!);
   const najwiekszy = new Map<number, number>();
   let skala = 0;
   for (let i = 0; i < model.x.length; i++) {
+    skala = Math.max(skala, Math.abs(obwiednia.Mmax[i]!), Math.abs(obwiednia.Mmin[i]!));
+    if (model.x[i]! <= od || model.x[i]! >= doX) continue;
     const s = model.sekcjaStacji[i]!;
     const dotad = najwiekszy.get(s);
     if (dotad === undefined || M(i) > M(dotad)) najwiekszy.set(s, i);
-    skala = Math.max(skala, Math.abs(obwiednia.Mmax[i]!), Math.abs(obwiednia.Mmin[i]!));
   }
   return [...najwiekszy].flatMap(([s, i]) => (M(i) > 1e-6 * skala ? [{ sekcja: model.sekcje[s]!, x: model.x[i]! }] : []));
 }
@@ -470,11 +471,11 @@ const doprowadzeniePretow: Warunek = (k, slad) => {
   const { model } = k;
   const { zbrojenie, belka } = model.projekt;
   const opis = { id: 'doprowadzeniePretow', nazwa: 'Pręty dolne doprowadzone do podpór', grupa: 'konstrukcja', punkt: '9.2.1.4(1), 9.2.1.5', warunek: 'min', jednostka: 'cm²' } as const;
-  const rozciagane = sekcjeRozciagane(k, 'dol');
   /** Dolne pręty w przęśle od `x` do `sasiad` i te z nich, które dochodzą do `x`. Pręt przecięty w przegubie to osobne kawałki. */
   const wOdcinku = (x: number, sasiad: number, gdzie: string, dochodzi: (g: GrupaPretow, k: { odX: number; doX: number }) => boolean) => {
     const [a, b] = [Math.min(x, sasiad), Math.max(x, sasiad)];
-    const wPrzesle = Math.max(0, ...rozciagane.map(({ sekcja }) => (srodek(sekcja) > a && srodek(sekcja) < b ? polePretow(model, sekcja, 'dol') : 0)));
+    // Sekcja o jednakowych prętach może przechodzić nad podporą, więc liczy się każda, która wchodzi w to przęsło, a nie ta, której środek w nim leży.
+    const wPrzesle = Math.max(0, ...sekcjeRozciagane(k, 'dol', a, b).map(({ sekcja }) => polePretow(model, sekcja, 'dol')));
     if (wPrzesle === 0) return [];
     const doprowadzone = zbrojenie.prety.reduce((As, g, nr) => (g.polozenie === 'dol'
       && model.kawalki[nr]!.some((k) => k.od < b && k.do > a && dochodzi(g, { odX: k.od, doX: k.do })) ? As + g.liczba * poleKola(g.srednica) : As), 0);

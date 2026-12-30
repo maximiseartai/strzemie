@@ -303,6 +303,18 @@ it('moment, który jest tylko resztą z zaokrągleń, nie odbiera belce nośnoś
   expect(analiza.sprawdzenia.find((s) => s.id === 'pretyNadPodpora')!.wytezenie).toBeLessThan(10);
 });
 
+it.each([1, 2, 3, 6])('pręty niedociągnięte do podpory są przekroczone przy każdym podziale strzemion, tu na %i strefy', (stref) => {
+  // Przy jednej strefie sekcja szła przez obie podpory, jej środek leżał w sąsiednim przęśle i warunek wychodził spełniony.
+  const p = nowyProjekt();
+  const [dol, gora] = (['dol', 'gora'] as const).map((s) => p.zbrojenie.prety.find((g) => g.polozenie === s)!);
+  const [a, b] = p.belka.podpory;
+  p.belka = { ...p.belka, dlugosc: 12, podpory: [{ ...a!, x: 0 }, { ...b!, id: 'B', x: 4 }, { ...b!, id: 'C', x: 12 }] };
+  p.obciazenia = [liniowe('q', 'A', 20, 0, 12)];
+  p.zbrojenie.prety = [{ ...dol!, odX: 0.8, doX: 12 }, { ...gora!, odX: 0, doX: 12 }];
+  p.zbrojenie.strzemiona = Array.from({ length: stref }, (_, i) => ({ ...p.zbrojenie.strzemiona[0]!, id: `s${i}`, odX: (12 * i) / stref, doX: (12 * (i + 1)) / stref }));
+  expect(policz(p).jedno('doprowadzeniePretow')).toMatchObject({ status: 'przekroczone', x: 0 });
+});
+
 describe('uwagi', () => {
   it('miękkie utwierdzenie nie zwalnia z 65% momentu pełnego utwierdzenia, 5.3.2.2(3)', () => {
     const z = (sztywnosc: number) => {
