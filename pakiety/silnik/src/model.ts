@@ -2,7 +2,8 @@
  * Model obliczeniowy: projekt przeliczony raz na to, czego potrzebują wszystkie moduły.
  * Siatka stacji, przekroje o stałym zbrojeniu i własności materiałów mają tu jednego właściciela.
  */
-import { betonKlasy, stalGatunku, type Beton, type Stal } from './materialy.ts';
+import { DOMYSLNE } from './domyslne.ts';
+import { betonKlasy, betonWWieku, stalGatunku, type Beton, type Stal } from './materialy.ts';
 import { geometriaPrzekroju, type Geometria } from './przekroj/geometria.ts';
 import { poleKola, rozmiescPrety, type PretWPrzekroju } from './przekroj/prety.ts';
 import type { Projekt } from './schemat.ts';
@@ -35,7 +36,12 @@ export interface Sekcja {
 export interface Model {
   projekt: Projekt;
   geometria: Geometria;
+  /** Beton w chwili obciążenia, t₀. Przed 28. dniem jest słabszy od swojej klasy. Bierze go każde sprawdzenie nośności, rys i ugięcia. */
   beton: Beton;
+  /** Beton po 28 dniach, czyli klasa z projektu. Do pełzania, trwałości i zbrojenia minimalnego, które musi unieść pęknięcie mocniejszego betonu. */
+  beton28: Beton;
+  /** Czy mocno ściśnięty beton pełza szybciej niż proporcjonalnie, 3.1.4(4). */
+  pelzanieNieliniowe: boolean;
   stal: Stal;
   stalStrzemion: Stal;
   /** Pręty każdej grupy, indeks zgodny z `projekt.zbrojenie.prety`. */
@@ -52,8 +58,20 @@ const LICZBA_ODCINKOW = 160;
 /** Położenia porównujemy przez równość, więc każde przechodzi przez to samo zaokrąglenie do 1 µm. */
 export const zaokraglijX = (x: number): number => Math.round(x * 1e6) / 1e6;
 
-export function zbudujModel(projekt: Projekt): Model {
+/**
+ * Uproszczenia, które wybiera kod, a nie użytkownik. Zestaw przykładów z eksperymentu i wartości odniesienia z bibliotek Pythona
+ * policzono, zanim silnik poznał oba zjawiska, więc muszą dalej dawać te same liczby.
+ */
+export interface Uproszczenia {
+  /** Pełzanie proporcjonalne do naprężenia także powyżej 0,45·f_ck. */
+  pelzanieLiniowe?: boolean;
+  /** Beton ma swoją klasę niezależnie od wieku w chwili obciążenia. */
+  betonPo28Dniach?: boolean;
+}
+
+export function zbudujModel(projekt: Projekt, { pelzanieLiniowe = false, betonPo28Dniach = false }: Uproszczenia = {}): Model {
   const L = projekt.belka.dlugosc;
+  const beton28 = betonKlasy(projekt.materialy.beton);
   const geometria = geometriaPrzekroju(projekt.przekroj);
   const prety = rozmiescPrety(projekt, geometria);
   const sekcje = podzielNaSekcje(projekt, geometria, prety, L);
@@ -61,7 +79,9 @@ export function zbudujModel(projekt: Projekt): Model {
   return {
     projekt,
     geometria,
-    beton: betonKlasy(projekt.materialy.beton),
+    beton: betonPo28Dniach ? beton28 : betonWWieku(beton28, projekt.srodowisko.wiekObciazenia, projekt.materialy.cement ?? DOMYSLNE.cement),
+    beton28,
+    pelzanieNieliniowe: !pelzanieLiniowe,
     stal: stalGatunku(projekt.materialy.stalPodluzna),
     stalStrzemion: stalGatunku(projekt.materialy.stalStrzemion),
     prety,

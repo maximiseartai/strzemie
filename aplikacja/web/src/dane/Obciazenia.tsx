@@ -5,7 +5,7 @@ import { geometriaPrzekroju, type Obciazenie, type RodzajObciazenia } from '@str
 import { zJednostka } from '../format.ts';
 import { useProjekt, zakonczGest } from '../stan/projekt.ts';
 import { useWidok } from '../stan/widok.ts';
-import { Przycisk } from '../ui/index.tsx';
+import { NAKLADKA, Przycisk } from '../ui/index.tsx';
 import { LIMITY, MIN_ODCINEK, NAZWA_RODZAJU, dodaj, dodajObciazenie, edytuj, zmienObciazenie, zmienRaz } from './edycja.ts';
 import { IkonaObciazenia } from './ikony.tsx';
 import { OPCJE_POCHODZENIA, wartoscObciazenia } from './opisy.ts';
@@ -51,12 +51,12 @@ function Dodaj() {
     dodaj('obciazenie', (p) => dodajObciazenie(p, rodzaj, useWidok.getState().xPrzypiety ?? p.belka.dlugosc / 2));
   return (
     <Menu.Root>
-      <Menu.Trigger render={<Przycisk wariant="cichy">Dodaj obciążenie</Przycisk>} />
+      <Menu.Trigger render={<Przycisk>Dodaj obciążenie</Przycisk>} />
       <Menu.Portal>
-        <Menu.Positioner className={css.warstwa} sideOffset={4} align="start">
-          <Menu.Popup className={css.menu}>
+        <Menu.Positioner className={NAKLADKA.warstwa} sideOffset={4} align="start">
+          <Menu.Popup className={NAKLADKA.menu}>
             {RODZAJE.map((r) => (
-              <Menu.Item key={r} className={css.pozycjaMenu} onClick={() => dodajRodzaj(r)}>
+              <Menu.Item key={r} className={NAKLADKA.pozycja} onClick={() => dodajRodzaj(r)}>
                 <IkonaObciazenia rodzaj={r} />{NAZWA_RODZAJU[r]}
               </Menu.Item>
             ))}
@@ -161,14 +161,13 @@ function Szczegoly({ o, L }: { o: Obciazenie; L: number }): ReactNode {
                 <Liczba nazwa={`Oś ${i + 1}, odległość od pierwszej osi`} jednostka="m" wartosc={os.dx} miejsca={2} krok={0.1} min={0} max={60} onZmiana={(dx) => edytuj(gest(`dx${i}`), zOsia(i, { dx }))} />
                 <Liczba nazwa={`Oś ${i + 1}, nacisk`} jednostka="kN" wartosc={os.P} miejsca={1} krok={1} min={0.1} max={10_000} onZmiana={(P) => edytuj(gest(`P${i}`), zOsia(i, { P }))} />
                 {o.osie.length > 1 ? (
-                  <Przycisk wariant="cichy" ikona={`Usuń oś ${i + 1}`} onClick={() => zmienRaz(zOsiami(o.osie.filter((_, j) => j !== i)))}><X size={14} aria-hidden /></Przycisk>
+                  <Przycisk ikona={`Usuń oś ${i + 1}`} onClick={() => zmienRaz(zOsiami(o.osie.filter((_, j) => j !== i)))}><X size={16} aria-hidden /></Przycisk>
                 ) : null}
               </li>
             ))}
           </ul>
           {o.osie.length < 8 ? (
             <Przycisk
-              wariant="cichy"
               onClick={() => {
                 const ostatnia = o.osie.at(-1)!;
                 zmienRaz(zOsiami([...o.osie, { dx: Math.min(ostatnia.dx + 1.3, 60), P: ostatnia.P }]));

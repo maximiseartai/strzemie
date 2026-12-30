@@ -14,59 +14,39 @@
   display: grid;
   grid-template: auto minmax(0, 1fr) / minmax(0, 1fr);
   outline: 0;
-  background: var(--tlo);
+  background: color-mix(in oklab, var(--tekst) 15%, var(--tlo));
 }
 .pasek {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: var(--o-2);
-  height: 48px;
-  padding: 0 var(--o-3) 0 var(--o-4);
-  border-bottom: 1px solid var(--linia);
-  background: var(--panel);
+  gap: var(--o-3);
+  padding: var(--o-2) var(--o-3) var(--o-2) var(--o-4);
+  background: var(--tlo);
 }
 .tytul {
   flex: 1;
-  font-size: var(--t-m);
 }
 .stol {
   overflow: auto;
   overscroll-behavior: contain;
-  padding: var(--o-5) var(--o-4);
+  padding: var(--o-4);
 }
 .stol:focus-visible {
   outline-offset: -2px;
 }
 .kartki {
   display: grid;
-  gap: var(--o-5);
+  gap: var(--o-4);
   justify-content: center;
 }
 
-/* ---- Więcej stron i dane ---- */
+/* ---- Więcej stron ---- */
 
-.warstwa {
-  z-index: 55;
-}
 .wiecej {
-  width: min(300px, calc(100vw - var(--o-4)));
+  width: min(20rem, calc(100vw - 2 * var(--o-2)));
   max-height: var(--available-height);
-  overflow-y: auto;
-  padding: var(--o-2);
-  border-radius: var(--r-panel);
-  outline: 0;
-  background: var(--pole);
-  box-shadow: var(--cien-2);
-  font-size: var(--t-s);
-  transform-origin: var(--transform-origin);
-  transition:
-    transform var(--czas-lista) var(--ease-out),
-    opacity var(--czas-lista) var(--ease-out);
-}
-.wiecej[data-starting-style],
-.wiecej[data-ending-style] {
-  opacity: 0;
-  transform: scale(0.97);
+  padding: var(--o-2) 0;
 }
 .zakres {
   margin: 0;
@@ -76,24 +56,23 @@
 .wiecej label {
   display: flex;
   align-items: center;
-  gap: var(--o-3);
-  min-height: 32px;
-  padding: 0 var(--o-2);
-  border-radius: var(--r-pole);
+  gap: var(--o-2);
+  min-height: var(--cel);
+  padding: 0 var(--o-3);
+  line-height: 1.25;
   cursor: pointer;
 }
 .wiecej input {
   flex-shrink: 0;
-  width: 16px;
-  height: 16px;
-  margin: 0;
+  width: 1rem;
+  height: 1rem;
   accent-color: var(--tekst);
 }
-.obliczenia {
-  padding: var(--o-1) var(--o-2);
+.obliczenia > :first-child {
+  margin: var(--o-2) var(--o-3);
 }
 .obliczenia ul {
-  margin: var(--o-1) calc(-1 * var(--o-2)) 0;
+  margin: 0;
   padding: 0;
   list-style: none;
 }
@@ -103,7 +82,7 @@
 .strona,
 .miara {
   color: var(--tekst);
-  font-size: var(--t-s);
+  font-size: var(--t-1);
   line-height: 1.4;
 }
 .strona {
@@ -114,16 +93,15 @@
   height: 297mm;
   padding: 11mm 18mm 9mm;
   overflow: hidden;
-  background: var(--pole);
-  box-shadow: var(--cien-2);
+  background: var(--tlo);
 }
 .naglowekStrony,
 .stopkaStrony {
   display: flex;
   justify-content: space-between;
-  gap: var(--o-4);
+  gap: var(--o-3);
   color: var(--tekst-2);
-  font-size: var(--t-xs);
+  font-size: var(--t-1);
   white-space: nowrap;
 }
 .naglowekStrony span {
@@ -146,26 +124,21 @@
 }
 .kawalek {
   display: flow-root;
-  padding-bottom: var(--o-4);
+  padding-bottom: var(--o-3);
 }
 .tytulSekcji {
   height: 40px;
   padding-top: var(--o-2);
-  font-size: var(--t-l);
+  font-size: var(--t-2);
 }
 .tytulSekcji span {
   color: var(--tekst-2);
-  font-size: var(--t-s);
+  font-size: var(--t-1);
   font-weight: 400;
 }
 .strona h3,
 .miara h3 {
   margin-bottom: var(--o-1);
-}
-.strona sub,
-.miara sub {
-  font-size: 0.8em;
-  line-height: 0;
 }
 .dopisek {
   color: var(--tekst-2);
@@ -184,20 +157,20 @@
 /* ---- Pierwsza strona ---- */
 
 .tytulowa h1 {
-  font-size: var(--t-xl);
+  font-size: var(--t-3);
   overflow-wrap: anywhere;
 }
 .wniosek {
   margin-top: var(--o-1);
-  font-size: var(--t-m);
+  font-size: var(--t-2);
 }
 .wniosek[data-zle] {
-  color: var(--stan-zle);
-  font-weight: 650;
+  color: var(--zle);
+  font-weight: 600;
 }
 .przekrojIDane {
   display: flex;
-  gap: var(--o-4);
+  gap: var(--o-3);
 }
 .przekroj {
   flex-shrink: 0;
@@ -206,7 +179,7 @@
 .przekroj figcaption {
   color: var(--tekst-2);
   font-family: var(--kroj-waski);
-  font-size: var(--t-xs);
+  font-size: var(--t-1);
 }
 /* Kropkowane podkreślenie znaczy na ekranie „tu jest objaśnienie”. Na papierze go nie ma. */
 .przekroj text {
@@ -217,15 +190,15 @@
   flex: 1;
   align-content: start;
   grid-template-columns: max-content minmax(0, 1fr);
-  font-size: var(--t-xs);
+  font-size: var(--t-1);
 }
 .dane > div {
   display: grid;
   grid-column: 1 / -1;
   grid-template-columns: subgrid;
-  column-gap: var(--o-4);
+  column-gap: var(--o-3);
   padding: var(--o-1) 0;
-  border-top: 1px solid var(--linia);
+  border-top: 1px solid color-mix(in oklab, var(--tekst) 15%, var(--tlo));
 }
 .dane > div:first-child {
   border-top: 0;
@@ -239,12 +212,12 @@
   font-variant-numeric: tabular-nums;
 }
 .zmieniono {
-  font-weight: 650;
+  font-weight: 600;
 }
 .uwagi {
   display: grid;
   gap: var(--o-1);
-  font-size: var(--t-xs);
+  font-size: var(--t-1);
 }
 
 /* ---- Tabele ---- */
@@ -252,12 +225,12 @@
 .tabela {
   width: 100%;
   border-collapse: collapse;
-  font-size: var(--t-xs);
+  font-size: var(--t-1);
 }
 .tabela th,
 .tabela td {
-  padding: 3px 0 3px var(--o-3);
-  font-weight: 450;
+  padding: var(--o-1) 0 var(--o-1) var(--o-2);
+  font-weight: 400;
   text-align: right;
   vertical-align: baseline;
 }
@@ -273,7 +246,7 @@
   font-style: normal;
 }
 .tabela tbody tr {
-  border-top: 1px solid var(--linia);
+  border-top: 1px solid color-mix(in oklab, var(--tekst) 15%, var(--tlo));
 }
 .tabela td {
   white-space: nowrap;
@@ -313,47 +286,39 @@
 .tabela b {
   display: inline-block;
   min-width: 36px;
-  font-weight: 650;
+  font-weight: 600;
 }
 .tabela tr[data-status='nieDotyczy'] {
   color: var(--tekst-2);
 }
-.tabela tr[data-status='blisko'] :is(.ocena, b) {
-  color: var(--stan-blisko);
-}
 .tabela tr[data-status='przekroczone'] :is(.ocena, b) {
-  color: var(--stan-zle);
-  font-weight: 650;
+  color: var(--zle);
+  font-weight: 600;
 }
 .miernik {
   display: inline-block;
   width: 56px;
-  height: 4px;
-  margin-right: var(--o-1);
-  border-radius: 2px;
-  overflow: hidden;
-  background: var(--linia);
-  vertical-align: 2px;
+  height: 2px;
+  margin-right: var(--o-2);
+  background: color-mix(in oklab, var(--tekst) 15%, var(--tlo));
+  vertical-align: 3px;
 }
 .miernik span {
   display: block;
   height: 100%;
   background: var(--tekst-2);
 }
-tr[data-status='blisko'] .miernik span {
-  background: var(--stan-blisko);
-}
 tr[data-status='przekroczone'] .miernik span {
-  background: var(--stan-zle);
+  background: var(--zle);
 }
 .tabela tr[data-zmieniony] > * {
-  font-weight: 650;
+  font-weight: 600;
 }
 .tabela em {
   margin-left: var(--o-2);
   color: var(--tekst-2);
   font-style: normal;
-  font-weight: 450;
+  font-weight: 400;
 }
 
 /* ---- Wykresy ---- */
@@ -365,35 +330,32 @@ tr[data-status='przekroczone'] .miernik span {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
-  gap: 0 var(--o-4);
+  gap: 0 var(--o-3);
   color: var(--tekst-2);
-  font-size: var(--t-xs);
+  font-size: var(--t-1);
 }
 .wykres strong {
-  padding-left: var(--o-2);
-  border-left: 3px solid;
   color: var(--tekst);
-  font-size: var(--t-s);
-  font-weight: 650;
-  line-height: 1.1;
+  font-size: var(--t-2);
+  font-weight: 600;
 }
 .wykres .zle {
-  color: var(--stan-zle);
-  font-weight: 650;
+  color: var(--zle);
+  font-weight: 600;
 }
 .wykres svg,
 .os {
   display: block;
   overflow: visible;
   font-family: var(--kroj-waski);
-  font-size: var(--t-xs);
+  font-size: var(--t-1);
   font-variant-numeric: tabular-nums;
 }
 .wykres figcaption svg {
   display: inline-block;
 }
 .siatka {
-  stroke: var(--linia);
+  stroke: color-mix(in oklab, var(--tekst) 15%, var(--tlo));
   stroke-width: 0.75;
 }
 .zero {
@@ -405,12 +367,11 @@ tr[data-status='przekroczone'] .miernik span {
   fill: var(--tekst-2);
 }
 .wypelnienie {
-  fill: currentColor;
-  fill-opacity: 0.1;
+  fill: color-mix(in oklab, var(--dane-1) 50%, var(--tlo));
 }
 .skutek {
   fill: none;
-  stroke: currentColor;
+  stroke: var(--dane-3);
   stroke-width: 1.75;
   stroke-linejoin: round;
 }
@@ -421,16 +382,16 @@ tr[data-status='przekroczone'] .miernik span {
   stroke-dasharray: 6 4;
 }
 .przekroczenie {
-  fill: var(--stan-zle);
-  fill-opacity: 0.3;
+  fill: color-mix(in oklab, var(--zle) 50%, var(--tlo));
 }
 .szczyt {
-  stroke: var(--pole);
+  fill: var(--dane-3);
+  stroke: var(--tlo);
   stroke-width: 1.5;
 }
 .podpisSzczytu,
 .podpisGranicy {
-  stroke: var(--pole);
+  stroke: var(--tlo);
   stroke-width: 3.5px;
   stroke-linejoin: round;
   paint-order: stroke;
@@ -438,7 +399,7 @@ tr[data-status='przekroczone'] .miernik span {
 }
 .podpisSzczytu {
   fill: var(--tekst);
-  font-weight: 650;
+  font-weight: 600;
 }
 
 /* ---- Założenia ---- */
@@ -446,11 +407,11 @@ tr[data-status='przekroczone'] .miernik span {
 .pozaZakresem {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: var(--o-2) var(--o-5);
+  gap: var(--o-2) var(--o-4);
 }
 .pozaZakresem dt,
 .znaki strong {
-  font-weight: 650;
+  font-weight: 600;
 }
 .pozaZakresem dd {
   margin: 0;
@@ -459,7 +420,7 @@ tr[data-status='przekroczone'] .miernik span {
 .znaki {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
-  gap: var(--o-4);
+  gap: var(--o-3);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -471,7 +432,7 @@ tr[data-status='przekroczone'] .miernik span {
 .znaki svg {
   margin-bottom: var(--o-1);
   font-family: var(--kroj-waski);
-  font-size: var(--t-xs);
+  font-size: var(--t-1);
 }
 .znaki path {
   fill: none;
@@ -481,12 +442,12 @@ tr[data-status='przekroczone'] .miernik span {
   stroke-linecap: round;
 }
 .znaki .znakTlo {
-  fill: var(--panel);
+  fill: color-mix(in oklab, var(--tekst) 5%, var(--tlo));
   stroke: var(--tekst-2);
   stroke-width: 0.75;
 }
 .znaki .znakUgiecie {
-  stroke: var(--seria-f);
+  stroke: var(--dane-3);
   stroke-dasharray: 5 3;
 }
 .znaki .znakRozciaganie {
@@ -507,14 +468,14 @@ tr[data-status='przekroczone'] .miernik span {
   display: grid;
   grid-template-columns: minmax(0, 1fr) max-content;
   align-items: baseline;
-  gap: var(--o-1) var(--o-5);
+  gap: var(--o-1) var(--o-4);
   padding-top: var(--o-2);
-  border-top: 1px solid var(--linia);
-  font-size: var(--t-xs);
+  border-top: 1px solid color-mix(in oklab, var(--tekst) 15%, var(--tlo));
+  font-size: var(--t-1);
 }
 .poczatekSladu {
   display: grid;
-  gap: var(--o-3);
+  gap: var(--o-2);
 }
 .kawalek:has(> .krok, > .poczatekSladu) {
   padding-bottom: var(--o-2);
@@ -525,7 +486,7 @@ tr[data-status='przekroczone'] .miernik span {
   flex-wrap: wrap;
   grid-column: 1 / -1;
   align-items: center;
-  gap: var(--o-1) var(--o-5);
+  gap: var(--o-1) var(--o-4);
 }
 .wzor {
   color: var(--tekst-2);
@@ -536,33 +497,22 @@ tr[data-status='przekroczone'] .miernik span {
 }
 .krokWynik b {
   font-family: var(--kroj-waski);
-  font-size: var(--t-s);
+  font-size: var(--t-1);
   font-variant-numeric: tabular-nums;
 }
 
 @media (hover: hover) and (pointer: fine) {
   .wiecej label:hover {
-    background: var(--panel);
+    background: color-mix(in oklab, var(--tekst) 5%, var(--tlo));
   }
 }
-@media (pointer: coarse) {
-  .wiecej label {
-    min-height: 44px;
-  }
-}
-@media (max-width: 767px) {
+@media (max-width: 47.99em) {
   .pasek {
-    gap: 0;
-    padding-right: var(--o-1);
+    gap: var(--o-2);
+    padding: var(--o-1) var(--o-1) var(--o-1) var(--o-3);
   }
   .stol {
-    padding: var(--o-3) var(--o-2);
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .wiecej[data-starting-style],
-  .wiecej[data-ending-style] {
-    transform: none;
+    padding: var(--o-2);
   }
 }
 
@@ -585,7 +535,7 @@ tr[data-status='przekroczone'] .miernik span {
     background: none;
   }
   /* Otwarta lista wystaje poza szerokość kartki. Widoczna w druku zmniejszyłaby całą notkę. */
-  .warstwa,
+  .nakladka,
   .pasek,
   .miara {
     display: none;
@@ -600,7 +550,6 @@ tr[data-status='przekroczone'] .miernik span {
     zoom: 1 !important;
   }
   .strona {
-    box-shadow: none;
     break-after: page;
     break-inside: avoid;
     print-color-adjust: exact;

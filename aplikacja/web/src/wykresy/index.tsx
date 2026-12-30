@@ -1,36 +1,32 @@
 /** Wykresy M, V, T i ugięcia jeden pod drugim, na tej samej osi x co schemat. */
 import { useMemo, useRef, useState } from 'react';
-import type { Analiza, Projekt, Uwaga } from '@strzemie/silnik';
+import type { Analiza, Projekt } from '@strzemie/silnik';
 import { zJednostka } from '../format.ts';
 import { useOsX } from '../os-x.ts';
 import { useAnaliza } from '../stan/analiza.ts';
 import { useProjekt } from '../stan/projekt.ts';
 import { useWidok, type WielkoscWykresu } from '../stan/widok.ts';
-import { Kursor, useWskazywanie, useWysokieOkno } from '../ui/kursor.tsx';
+import { Przycisk } from '../ui/index.tsx';
+import { Kursor, useWskazywanie } from '../ui/kursor.tsx';
 import { miejscaCharakterystyczne } from './miejsca.ts';
 import { Os } from './Os.tsx';
 import { daneWykresu, najwiekszyBezwzglednie, skrecanieWystepuje, wartosciW, WIELKOSCI, type DaneWykresu } from './serie.ts';
 import { Tabela } from './Tabela.tsx';
 import { Wykres } from './Wykres.tsx';
+import { rozdzielWysokosc, WYS_OSI } from './wysokosci.ts';
 import css from './wykresy.module.css';
 
-/** Wysokości z research/04 7.7: zależą od wysokości okna i od tego, czy belka jest skręcana. */
-const WYSOKOSCI = {
-  wysokie: { bezT: { M: 176, V: 128, T: 0, ugiecie: 112 }, zT: { M: 152, V: 112, T: 88, ugiecie: 88 }, os: 24 },
-  niskie: { bezT: { M: 136, V: 96, T: 0, ugiecie: 88 }, zT: { M: 112, V: 84, T: 72, ugiecie: 72 }, os: 22 },
-};
-
-export default function Wykresy() {
+/** `miejsce` to wysokość okna pod schematem, px. */
+export default function Wykresy({ miejsce }: { miejsce: number }) {
   const wynik = useAnaliza();
   const projekt = useProjekt((s) => s.projekt);
-  if (!wynik.ok) return <BrakWynikow uwagi={wynik.uwagi} />;
-  return <Zestaw projekt={projekt} analiza={wynik.analiza} />;
+  if (!wynik.ok) return <p className={css.brak} role="status">Wykresy pojawią się, gdy belka da się policzyć.</p>;
+  return <Zestaw projekt={projekt} analiza={wynik.analiza} miejsce={miejsce} />;
 }
 
-function Zestaw({ projekt, analiza }: { projekt: Projekt; analiza: Analiza }) {
+function Zestaw({ projekt, analiza, miejsce }: { projekt: Projekt; analiza: Analiza; miejsce: number }) {
   const os = useOsX();
   const stan = useWidok((s) => s.stan);
-  const wysokie = useWysokieOkno();
   const [tabela, ustawTabele] = useState(false);
   const zT = skrecanieWystepuje(analiza, stan);
   const dane = useMemo(
@@ -39,18 +35,18 @@ function Zestaw({ projekt, analiza }: { projekt: Projekt; analiza: Analiza }) {
   );
   const miejsca = useMemo(() => miejscaCharakterystyczne(projekt, dane), [projekt, dane]);
   const podpory = useMemo(() => projekt.belka.podpory.map((p) => p.x), [projekt.belka.podpory]);
-  const { [zT ? 'zT' : 'bezT']: wysokosci, os: wysOsi } = WYSOKOSCI[wysokie ? 'wysokie' : 'niskie'];
+  const wysokosci = useMemo(() => rozdzielWysokosc(miejsce, dane.map((d) => d.wielkosc)), [miejsce, zT]);
 
-  const przelacznik = <button type="button" className={css.przelacznik} aria-pressed={tabela} onClick={() => ustawTabele(!tabela)}>Tabela</button>;
+  const przelacznik = <Przycisk onClick={() => ustawTabele(!tabela)}>{tabela ? 'Wykresy' : 'Tabela'}</Przycisk>;
   if (tabela) {
     return (
-      <div className={css.zestaw} data-wysokie={wysokie || undefined}>
+      <div className={css.zestaw}>
         <Tabela L={os.L} dane={dane} miejsca={miejsca} powrot={przelacznik} />
       </div>
     );
   }
   return (
-    <div className={css.zestaw} data-wysokie={wysokie || undefined}>
+    <div className={css.zestaw}>
       <PoleKursora dane={dane} miejsca={miejsca.map((m) => m.x)} maksimum={() => najwiekszyBezwzglednie(dane[0]!)}>
         {dane.map((d, i) => (
           <Wykres
@@ -58,7 +54,7 @@ function Zestaw({ projekt, analiza }: { projekt: Projekt; analiza: Analiza }) {
             dodatek={i === 0 ? przelacznik : null}
           />
         ))}
-        <Os os={os} wysokosc={wysOsi} />
+        <Os os={os} wysokosc={WYS_OSI} />
       </PoleKursora>
     </div>
   );
@@ -85,14 +81,6 @@ function PoleKursora({ dane, miejsca, maksimum, children }: PropsPola) {
     <div ref={obszar} className={css.pole} {...wskazywanie}>
       {children}
       <Kursor os={os} znacznik={znacznik} opis={opis} maksimum={maksimum} zawszePodpis />
-    </div>
-  );
-}
-
-function BrakWynikow({ uwagi }: { uwagi: readonly Uwaga[] }) {
-  return (
-    <div className={css.brak} role="status">
-      {uwagi.map((u) => <p key={u.pole + u.tresc}>{u.tresc}</p>)}
     </div>
   );
 }

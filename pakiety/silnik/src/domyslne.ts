@@ -37,6 +37,14 @@ export const PARAMETRY_PL: Parametry = {
   ugiecieGraniczne: 250,
 };
 
+/**
+ * Wartości pól, których projekt może nie mieć, bo powstał przed ich dodaniem. Zakotwienie zależy od podpory, liczy je `dlugoscZaLicem`.
+ * Silnik i ekran biorą je stąd, więc puste pole znaczy wszędzie to samo.
+ */
+export const DOMYSLNE = {
+  cement: 'N', okresUzytkowania: 50, odchylkaOtuliny: 10, przyrostGraniczny: 500, strzalkaOdwrotna: 0, stezonaZBoku: false, kotwa: 0, poziom: 'gora',
+} as const;
+
 export function nowyProjekt(): Projekt {
   return {
     wersja: 1,

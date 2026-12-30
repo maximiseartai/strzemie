@@ -2,7 +2,7 @@
 import { useEffect, useId, useRef, useState, type PointerEvent } from 'react';
 import { Popover } from '@base-ui/react/popover';
 import { PRZYKLADY, type Projekt, type Przyklad } from '@strzemie/silnik';
-import { Przycisk } from '../ui/index.tsx';
+import { NAKLADKA, Przycisk } from '../ui/index.tsx';
 import { Schemat } from './Schemat.tsx';
 import css from './przyklady.module.css';
 
@@ -62,13 +62,13 @@ export function Galeria({ otwarty, onWybierz }: { otwarty: Projekt; onWybierz: (
       </ul>
       <Popover.Root open={wskazany !== null} onOpenChange={(o) => { if (!o) schowaj(); }}>
         <Popover.Portal>
-          <Popover.Positioner className={css.warstwa} anchor={wskazany?.element ?? null} side="bottom" sideOffset={-6} collisionPadding={8} data-dotyk={wskazany?.dotyk || undefined}>
-            <Popover.Popup id={idOpisu} className={css.opis} initialFocus={false} finalFocus={false}>
+          <Popover.Positioner className={`${NAKLADKA.warstwa} ${css.warstwa}`} anchor={wskazany?.element ?? null} side="bottom" sideOffset={-6} collisionPadding={8} data-dotyk={wskazany?.dotyk || undefined}>
+            <Popover.Popup id={idOpisu} className={`${NAKLADKA.dymek} ${css.opis}`} initialFocus={false} finalFocus={false}>
               {wskazany ? (
                 <>
                   <p>{wskazany.p.pokazuje}</p>
-                  {wskazany.p.uwagi.map((u) => <p key={u} className={css.uwaga}>{u}</p>)}
-                  {wskazany.dotyk ? <Przycisk onClick={() => onWybierz(wskazany.p.projekt)}>Otwórz belkę</Przycisk> : null}
+                  {wskazany.p.uwagi.map((u) => <p key={u}>{u}</p>)}
+                  {wskazany.dotyk ? <Przycisk wariant="glowny" onClick={() => onWybierz(wskazany.p.projekt)}>Otwórz belkę</Przycisk> : null}
                 </>
               ) : null}
             </Popover.Popup>

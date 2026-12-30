@@ -1,12 +1,9 @@
-/**
- * Pełzanie i skurcz wg 3.1.4 i załącznika B PN-EN 1992-1-1. Czas w dniach, `Infinity` = wartość końcowa.
- * Projekt nie podaje klasy cementu, więc program przyjmuje N (CEM 42,5 N albo CEM 32,5 R).
- */
+/** Pełzanie i skurcz wg 3.1.4 i załącznika B PN-EN 1992-1-1. Czas w dniach, `Infinity` = wartość końcowa. */
+import { DOMYSLNE } from '../domyslne.ts';
 import type { Model } from '../model.ts';
+import type { KlasaCementu } from '../schemat.ts';
 import { pl, tex } from '../sgn/wspolne.ts';
 import type { Krok } from '../wyniki.ts';
-
-export type KlasaCementu = 'S' | 'N' | 'R';
 
 /** Wykładnik (B.9) i współczynniki skurczu (B.12). */
 const CEMENT: Record<KlasaCementu, { alfa: number; ds1: number; ds2: number }> = {
@@ -106,11 +103,22 @@ export interface Dlugotrwale {
   alfaE: number;
 }
 
-/** Końcowe pełzanie i skurcz belki z projektu. */
-export function dlugotrwale({ projekt: { srodowisko }, beton, stal, geometria }: Model, slad?: Krok[]): Dlugotrwale {
+/** Do tej części f_ck(t₀) beton pełza proporcjonalnie do naprężenia, 3.1.4(4) i 7.2(3). */
+export const GRANICA_PELZANIA = 0.45;
+
+/**
+ * Ile razy szybciej pełza beton ściśnięty do `kSigma` = σ_c / f_ck(t₀), (3.7). Większego naprężenia niż f_ck beton nie przeniesie,
+ * więc w belce przeciążonej mnożnik dalej nie rośnie. Taka belka nie przechodzi już zginania.
+ */
+export const mnoznikPelzania = (kSigma: number): number =>
+  (kSigma <= GRANICA_PELZANIA ? 1 : Math.exp(1.5 * (Math.min(kSigma, 1) - GRANICA_PELZANIA)));
+
+/** Końcowe pełzanie i skurcz belki z projektu. Wzory biorą własności betonu po 28 dniach, a jego wiek wchodzi przez t₀. */
+export function dlugotrwale({ projekt: { srodowisko, materialy }, beton28: beton, stal, geometria }: Model, slad?: Krok[]): Dlugotrwale {
   const h0 = (2 * geometria.A) / geometria.uWysychania;
   const RH = srodowisko.wilgotnosc;
-  const { phi } = pelzanie({ fcm: beton.fcm, t0: srodowisko.wiekObciazenia, RH, h0 }, slad);
+  const cement = materialy.cement ?? DOMYSLNE.cement;
+  const { phi } = pelzanie({ fcm: beton.fcm, t0: srodowisko.wiekObciazenia, RH, h0, cement }, slad);
   const EcEff = beton.Ecm / (1 + phi);
   slad?.push({
     symbol: 'E_{c,eff}', punkt: '7.4.3(5) (7.20)', jednostka: 'MPa', wynik: EcEff,
@@ -118,6 +126,6 @@ export function dlugotrwale({ projekt: { srodowisko }, beton, stal, geometria }:
     wzor: String.raw`E_{c,eff} = \frac{E_{cm}}{1 + \varphi(\infty,t_0)}`,
     podstawienie: String.raw`\frac{${tex(beton.Ecm, 0)}}{1 + ${tex(phi, 2)}}`,
   });
-  const { epsCs } = skurcz({ fck: beton.fck, RH, h0 }, slad);
+  const { epsCs } = skurcz({ fck: beton.fck, RH, h0, cement }, slad);
   return { phi, epsCs, alfaE: stal.Es / EcEff };
 }

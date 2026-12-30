@@ -126,7 +126,7 @@ function podzialNaProstokaty(g: Geometria, T: number): Liczby {
 function minimumSkrzynki(P: Przekroj, d: Liczby): Liczby {
   const { model, sekcja } = przekrojTestowy(P);
   const slad: Krok[] = [];
-  zbrojenieMinimalne({ ...model, beton: { ...model.beton, fctm: d.fct_eff! }, stal: { ...model.stal, fyk: d.sigma_s! } }, sekcja, 'dol', slad);
+  zbrojenieMinimalne({ ...model, beton28: { ...model.beton28, fctm: d.fct_eff! }, stal: { ...model.stal, fyk: d.sigma_s! } }, sekcja, 'dol', slad);
   const [plyta, scianki] = slad.map((k) => k.wynik);
   return { As_plyta_dolna: plyta!, As_scianka: scianki! / 2 };
 }

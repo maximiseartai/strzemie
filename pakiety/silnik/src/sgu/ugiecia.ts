@@ -4,6 +4,19 @@ import { tex, wysokoscUzyteczna, polePretow, type Strona } from '../sgn/wspolne.
 import { podzialZginania, type Odcinek } from '../statyka/uklad.ts';
 import type { Krok, Tablica } from '../wyniki.ts';
 
+/** Ugięcie stacji `i` względem cięciwy przęsła, mm, a na wsporniku względem podpory. Osiadanie podpór go nie zmienia. */
+export function odCieciwy(x: Tablica, ugiecie: Tablica, { od, do: do_, dlugosc, rodzaj }: Odcinek, i: number): number {
+  const wLewo = rodzaj === 'wspornikLewy' ? ugiecie[do_]! : ugiecie[od]!;
+  const wPrawo = rodzaj === 'wspornikPrawy' ? ugiecie[od]! : ugiecie[do_]!;
+  return ugiecie[i]! - wLewo - ((wPrawo - wLewo) * (x[i]! - x[od]!)) / dlugosc;
+}
+
+/** Kształt wygiętego w górę szalunku: parabola w przęśle, a na wsporniku parabola rosnąca od podpory. Od 0 do 1. */
+function ksztaltStrzalki(x: Tablica, { od, dlugosc, rodzaj }: Odcinek, i: number): number {
+  const t = (x[i]! - x[od]!) / dlugosc;
+  return rodzaj === 'przeslo' ? 4 * t * (1 - t) : rodzaj === 'wspornikPrawy' ? t * t : (1 - t) ** 2;
+}
+
 export interface UgieciePrzesla {
   /** Numer części belki od lewej, licząc wsporniki. */
   numer: number;
@@ -12,27 +25,25 @@ export interface UgieciePrzesla {
   L: number;
   /** Stacja największego ugięcia. */
   stacja: number;
-  /** Największe ugięcie względem cięciwy łączącej podpory, mm. Ujemne = w górę. */
+  /** Największe ugięcie względem cięciwy łączącej podpory, mm. Ujemne = w górę. Strzałka odwrotna jest już odjęta. */
   w: number;
   granica: number;
 }
 
-/** Ugięcie mierzymy od cięciwy przęsła, więc osiadanie podpór w nim nie uczestniczy, a na wsporniku od podpory. */
-export function ugieciaPrzesel(model: Model, ugiecie: Tablica): { przesla: UgieciePrzesla[]; wykorzystanie: Tablica } {
+/** @param strzalka o ile szalunek jest wygięty w górę, mm */
+export function ugieciaPrzesel(model: Model, ugiecie: Tablica, strzalka = 0): { przesla: UgieciePrzesla[]; wykorzystanie: Tablica } {
   const { x, projekt: { parametry } } = model;
   const wykorzystanie = new Float64Array(x.length);
   const podzial = podzialZginania(model);
   if (!podzial.ok) return { przesla: [], wykorzystanie };
   const przesla = podzial.wartosc.odcinki.map((odcinek, k): UgieciePrzesla => {
     const { od, do: do_, dlugosc, rodzaj } = odcinek;
-    const wLewo = rodzaj === 'wspornikLewy' ? ugiecie[do_]! : ugiecie[od]!;
-    const wPrawo = rodzaj === 'wspornikPrawy' ? ugiecie[od]! : ugiecie[do_]!;
     const L = rodzaj === 'przeslo' ? dlugosc : 2 * dlugosc;
     const granica = (L * 1000) / parametry.ugiecieGraniczne;
     let stacja = od;
     let w = 0;
     for (let i = od; i <= do_; i++) {
-      const wzgledne = ugiecie[i]! - wLewo - ((wPrawo - wLewo) * (x[i]! - x[od]!)) / dlugosc;
+      const wzgledne = odCieciwy(x, ugiecie, odcinek, i) - strzalka * ksztaltStrzalki(x, odcinek, i);
       wykorzystanie[i] = Math.abs(wzgledne) / granica;
       if (Math.abs(wzgledne) > Math.abs(w)) {
         w = wzgledne;

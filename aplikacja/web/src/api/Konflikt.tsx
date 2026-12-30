@@ -35,7 +35,7 @@ function Tresc({ konflikt, cechy }: { konflikt: ZapisanyProjekt; cechy: readonly
   return (
     <>
       <div className={css.naglowek}>
-        <Dialog.Title className={css.tytul}>Która wersja ma zostać?</Dialog.Title>
+        <Dialog.Title>Która wersja ma zostać?</Dialog.Title>
       </div>
       <Dialog.Description className={css.wstep}>
         Ten projekt zapisano w innym oknie ({kiedy(konflikt.zmieniono)}). Twoje zmiany nie są jeszcze zapisane.

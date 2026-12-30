@@ -4,7 +4,7 @@ import type { Model } from '../model.ts';
 import { zakresyZ } from '../przekroj/geometria.ts';
 import { zasiegGrupy } from '../przekroj/prety.ts';
 import type { Krok } from '../wyniki.ts';
-import { fyd, polozeniePreta, tex } from './wspolne.ts';
+import { fyd, pl, polozeniePreta, tex } from './wspolne.ts';
 
 export interface WarunkiZakotwienia {
   /** Rys. 8.2. */
@@ -13,6 +13,10 @@ export interface WarunkiZakotwienia {
   sigmaSd?: number;
   /** Najmniejsza z: otuliny z dołu, otuliny z boku i połowy odstępu prętów (rys. 8.3), mm. Bez niej α_2 = 1. */
   cd?: number;
+  /** To samo dla pręta zagiętego: otulina z boku i połowa odstępu, bez otuliny z dołu i z góry (rys. 8.3b), mm. */
+  cdZagietego?: number;
+  /** Pręt z zagięciem 90° albo hakiem na końcu. */
+  zagiety?: boolean;
   /** Udział prętów łączonych w jednym miejscu, od 0 do 1. Domyślnie 1, czyli wszystkie. */
   udzialZakladu?: number;
 }
@@ -68,8 +72,11 @@ export function dlugoscZakotwienia(model: Model, srednica: number, warunki: Waru
   }
 
   const lbrqd = (srednica / 4) * (sigmaSd / fbd);
-  const alfa2 = warunki.cd === undefined ? 1 : Math.min(1, Math.max(0.7, 1 - (0.15 * (warunki.cd - srednica)) / srednica));
-  const lbd = Math.max(alfa2 * lbrqd, 0.3 * lbrqd, 10 * srednica, 100);
+  // Zagięty pręt opiera się o beton w łuku, ale tylko przy grubej otulinie z boku. Inaczej beton się tam rozłupie.
+  const prog = warunki.zagiety ? 3 * srednica : srednica;
+  const alfa1 = warunki.zagiety && warunki.cd !== undefined && warunki.cd > prog ? 0.7 : 1;
+  const alfa2 = warunki.cd === undefined ? 1 : Math.min(1, Math.max(0.7, 1 - (0.15 * (warunki.cd - prog)) / srednica));
+  const lbd = Math.max(alfa1 * alfa2 * lbrqd, 0.3 * lbrqd, 10 * srednica, 100);
   const a6 = alfa6(warunki.udzialZakladu ?? 1);
   const l0 = Math.max(alfa2 * a6 * lbrqd, 0.3 * a6 * lbrqd, 15 * srednica, 200);
   slad?.push(
@@ -84,13 +91,18 @@ export function dlugoscZakotwienia(model: Model, srednica: number, warunki: Waru
       opis: 'Grubsza otulina i większy odstęp prętów skracają zakotwienie, najwyżej o 30%.',
       wzor: String.raw`\alpha_2 = \min(1; \max(0{,}7; 1 - \frac{0{,}15 \cdot (c_d - \phi)}{\phi}))`,
       podstawienie: warunki.cd === undefined ? '1'
-        : String.raw`\min(1; \max(0{,}7; 1 - \frac{0{,}15 \cdot (${tex(warunki.cd, 2)} - ${tex(srednica)})}{${tex(srednica)}}))`,
+        : String.raw`\min(1; \max(0{,}7; 1 - \frac{0{,}15 \cdot (${tex(warunki.cd, 2)} - ${tex(prog)})}{${tex(srednica)}}))`,
     },
+    ...(warunki.zagiety ? [{
+      symbol: String.raw`\alpha_1`, punkt: '8.4.4(1), tabl. 8.2', jednostka: '', wynik: alfa1,
+      opis: `Zagięcie skraca zakotwienie o 30% tylko wtedy, gdy z boku pręta jest ponad 3 średnice betonu, tu ${pl(prog)} mm. Jest ${pl(warunki.cd ?? 0)} mm.`,
+      wzor: String.raw`\alpha_1 = 0{,}7 \text{ gdy } c_d > 3 \cdot \phi, \text{ inaczej } 1`, podstawienie: tex(alfa1),
+    }] : []),
     {
       symbol: 'l_{bd}', punkt: '8.4.4(1) (8.4), (8.6)', jednostka: 'mm', wynik: lbd,
       opis: 'Obliczeniowa długość zakotwienia: tyle pręta musi wystawać poza miejsce, w którym jest potrzebny.',
-      wzor: String.raw`l_{bd} = \max(\alpha_2 \cdot l_{b,rqd}; 0{,}3 \cdot l_{b,rqd}; 10 \cdot \phi; 100)`,
-      podstawienie: String.raw`\max(${tex(alfa2, 3)} \cdot ${tex(lbrqd)}; 0{,}3 \cdot ${tex(lbrqd)}; 10 \cdot ${tex(srednica)}; 100)`,
+      wzor: String.raw`l_{bd} = \max(${warunki.zagiety ? String.raw`\alpha_1 \cdot ` : ''}\alpha_2 \cdot l_{b,rqd}; 0{,}3 \cdot l_{b,rqd}; 10 \cdot \phi; 100)`,
+      podstawienie: String.raw`\max(${warunki.zagiety ? String.raw`${tex(alfa1)} \cdot ` : ''}${tex(alfa2, 3)} \cdot ${tex(lbrqd)}; 0{,}3 \cdot ${tex(lbrqd)}; 10 \cdot ${tex(srednica)}; 100)`,
     },
     {
       symbol: 'l_0', punkt: '8.7.3(1) (8.10), (8.11)', jednostka: 'mm', wynik: l0,
@@ -117,13 +129,19 @@ export function warunkiGrup(model: Model): WarunkiZakotwienia[] {
     const doBoku = (p: Pret) => Math.max(...zakresyZ(geometria, p.y, g.polozenie === 'bok' ? 'srodnik' : zasiegGrupy(g), 0)
       .map((o) => Math.min(p.z - o.od, o.do - p.z)));
     let cd = Math.min(...model.prety[i]!.map((p) => Math.min(doBoku(p), p.y, h - p.y) - p.srednica / 2));
+    let cdZagietego = Math.min(...model.prety[i]!.map((p) => doBoku(p) - p.srednica / 2));
     grupy.forEach((inna, j) => {
       if (inna.odX >= g.doX || g.odX >= inna.doX) return;
       for (const a of model.prety[i]!) {
-        for (const b of model.prety[j]!) if (a !== b) cd = Math.min(cd, odstepWSwietle(a, b) / 2);
+        for (const b of model.prety[j]!) {
+          if (a === b) continue;
+          const polowa = odstepWSwietle(a, b) / 2;
+          cd = Math.min(cd, polowa);
+          cdZagietego = Math.min(cdZagietego, polowa);
+        }
       }
     });
-    return { przyczepnosc: przyczepnoscPreta(h, pret.y), cd };
+    return { przyczepnosc: przyczepnoscPreta(h, pret.y), cd, cdZagietego };
   });
 }
 

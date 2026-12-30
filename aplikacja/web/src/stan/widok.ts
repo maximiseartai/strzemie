@@ -62,7 +62,7 @@ export const useWidok = create<StanWidoku>(() => ({
 }));
 
 /** Na telefonie pod bryłą jest jedno miejsce, więc otwarcie jednej rzeczy zamyka drugą. */
-export const TELEFON = '(max-width: 767px)';
+export const TELEFON = '(max-width: 47.99em)';
 const telefon = (): boolean => window.matchMedia(TELEFON).matches;
 
 export const wskazX = (x: number | null): void => useWidok.setState((s) => (s.x === x ? s : { x }));

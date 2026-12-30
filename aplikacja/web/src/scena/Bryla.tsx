@@ -15,7 +15,7 @@ import { Legenda } from './Legenda.tsx';
 import { opisSkali, skalaBetonu, skalaPrzekroju, skalaStali, wytrzymalosciObliczeniowe, type Wytrzymalosci } from './mapy.ts';
 import { nowyMost, type Most } from './most.ts';
 import { DymekSceny, UchwytPrzekroju } from './Nakladki.tsx';
-import { rozstawWyposazenie, type Wyposazenie } from './obciazenia.ts';
+import { rozstawWyposazenie, type MiejsceEtykiety, type Wyposazenie } from './obciazenia.ts';
 import { miejsceObciazenia, napisPodpory, opisz, podsumowanie, type Kontekst } from './opis.ts';
 import { utworzPola } from './pola.ts';
 import { polozenieElementu } from './przesuwanie.ts';
@@ -220,17 +220,17 @@ function zlozEtykiety(
 ): Etykieta[] {
   const { projekt } = cel.model;
   const ten = (z: Zaznaczenie, q: Zaznaczenie | null) => q?.rodzaj === z.rodzaj && q.id === z.id;
-  const zlozona = (i: number, tekst: (wskazana: boolean) => string, punkt: Vector3, opis: string, cicha: boolean): Etykieta => {
+  const zlozona = (i: number, tekst: (wskazana: boolean) => string, miejsca: readonly MiejsceEtykiety[], opis: string, cicha: boolean): Etykieta => {
     const e = elementy[i]!;
     const z = e.zaznaczenie;
     const wskazana = ten(z, wskazany);
-    return { element: i, z, tekst: tekst(wskazana), punkt: naBelce(cel, e, punkt), x: polozenieElementu(projekt, z) ?? 0, opis, aktywna: wskazana || ten(z, zaznaczony), cicha };
+    return { element: i, z, tekst: tekst(wskazana), miejsca: miejsca.map((m) => ({ ...m, punkt: naBelce(cel, e, m.punkt) })), x: polozenieElementu(projekt, z) ?? 0, opis, aktywna: wskazana || ten(z, zaznaczony), cicha };
   };
   const obciazenia = etykiety.flatMap((q) => {
     const o = projekt.obciazenia.find((v) => v.id === elementy[q.element]!.zaznaczenie.id);
     if (!o) return [];
     const nazwa = o.nazwa || 'Obciążenie';
-    return zlozona(q.element, (wskazana) => (!wskazana ? q.tekst : ciagniety ? `${q.tekst}, ${miejsceObciazenia(o)}` : `${nazwa}, ${q.tekst}`), q.punkt, `${nazwa}, położenie`, false);
+    return zlozona(q.element, (wskazana) => (!wskazana ? q.tekst : ciagniety ? `${q.tekst}, ${miejsceObciazenia(o)}` : `${nazwa}, ${q.tekst}`), q.miejsca, `${nazwa}, położenie`, false);
   });
   const podpory = elementy.flatMap((e, i) => {
     if (e.zaznaczenie.rodzaj !== 'podpora') return [];
@@ -238,7 +238,7 @@ function zlozEtykiety(
     const najnizej = e.punkty.reduce((a, p) => (p.y < a.y || (p.y === a.y && p.z > a.z) ? p : a));
     const srodek = new Vector3(e.kx ?? najnizej.x, najnizej.y, najnizej.z);
     const napis = (wskazana: boolean) => (wskazana && ciagniety ? `Podpora ${id}, x ${zJednostka(e.kx ?? 0, 'polozenie')}` : napisPodpory(id, reakcje));
-    return zlozona(i, napis, srodek, `Podpora ${id}, położenie`, true);
+    return zlozona(i, napis, [{ punkt: srodek, strona: 'na' }], `Podpora ${id}, położenie`, true);
   });
   return [...obciazenia, ...podpory];
 }

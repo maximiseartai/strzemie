@@ -1,150 +1,158 @@
+/*
+ * Cztery rzeczy, które się klika, i każda wygląda inaczej:
+ * podkreślony tekst coś robi, ciemny przycisk to jeden główny krok, ramka czeka na wartość, strzałka coś rozwija.
+ */
 .przycisk {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
-  height: 32px;
-  padding: 0 12px;
-  border: 1px solid var(--linia);
-  border-radius: var(--r-pole);
-  background: var(--pole);
-  font-size: var(--t-s);
-  font-weight: 550;
-  white-space: nowrap;
+  gap: var(--o-2);
+  min-height: var(--cel);
+  padding: 0;
+  border: 0;
+  border-radius: var(--r);
+  background: transparent;
+  text-align: left;
+  text-decoration: underline;
+  text-decoration-color: color-mix(in oklab, var(--tekst) 50%, var(--tlo));
+  text-underline-offset: 0.25em;
   user-select: none;
   transition:
     transform var(--czas-nacisk) var(--ease-out),
-    background-color 120ms ease,
-    border-color 120ms ease;
-}
-.przycisk:active:not([data-disabled]) {
-  transform: scale(0.97);
+    background-color 120ms ease;
 }
 .przycisk[data-disabled] {
   color: var(--tekst-2);
-  opacity: 0.5;
   cursor: default;
 }
 .przycisk[data-wariant='glowny'] {
+  padding: 0 var(--o-3);
   background: var(--tekst);
-  border-color: var(--tekst);
-  color: var(--panel);
+  color: var(--tlo);
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
 }
-.przycisk[data-wariant='cichy'] {
-  background: transparent;
-  border-color: transparent;
+.przycisk[data-wariant='glowny'][data-disabled] {
+  background: color-mix(in oklab, var(--tekst) 15%, var(--tlo));
+  color: var(--tekst-2);
+}
+.przycisk[data-wariant='rozwija'] {
+  text-decoration: none;
+  white-space: nowrap;
 }
 .przycisk[data-ikona] {
-  width: 32px;
-  padding: 0;
+  flex-shrink: 0;
+  width: var(--cel);
+  text-decoration: none;
+}
+.przycisk:is([data-wariant='glowny'], [data-ikona]):active:not([data-disabled]) {
+  transform: scale(0.97);
 }
 
 .segmenty {
-  display: inline-flex;
-  gap: 2px;
-  padding: 2px;
-  border-radius: 7px;
-  background: var(--panel-2);
-  box-shadow: inset 0 0 0 1px var(--linia);
+  display: grid;
+  grid-auto-columns: 1fr;
+  grid-auto-flow: column;
+  overflow: hidden;
+  border-radius: var(--r);
+  /* Obrys leży na segmentach, więc tło wybranego go nie zakrywa. */
+  outline: 1px solid color-mix(in oklab, var(--tekst) 50%, var(--tlo));
+  outline-offset: -1px;
 }
 .segment {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  height: 28px;
-  padding: 0 12px;
+  min-height: var(--cel);
+  padding: 0 var(--o-2);
   border: 0;
-  border-radius: 5px;
   background: transparent;
   color: var(--tekst-2);
-  font-size: var(--t-s);
-  font-weight: 550;
   white-space: nowrap;
-  transition:
-    background-color 120ms ease,
-    color 120ms ease;
+  transition: color 120ms ease;
+}
+.segment:focus-visible {
+  outline-offset: -3px;
 }
 .segment[data-pressed] {
-  background: var(--pole);
+  background: color-mix(in oklab, var(--tekst) 15%, var(--tlo));
   color: var(--tekst);
-  box-shadow: var(--cien-1);
 }
 
+/* Nazwa z lewej, pole z prawej. Wszystkie pola mają jedną szerokość, więc stoją w kolumnie. */
 .pole {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 112px;
+  grid-template-columns: minmax(0, 1fr) var(--pole);
   align-items: center;
-  gap: 8px;
-  min-height: 32px;
+  gap: var(--o-2);
 }
 .etykieta {
   color: var(--tekst-2);
-  font-size: var(--t-s);
+  line-height: 1.25;
   cursor: ew-resize;
   user-select: none;
 }
-.wejscieRama {
-  display: flex;
-  align-items: center;
-  height: 28px;
-  padding: 0 8px;
-  border-radius: var(--r-pole);
-  background: var(--pole);
-  box-shadow: inset 0 0 0 1px var(--linia);
-  transition: box-shadow 120ms ease;
-}
-.wejscieRama:focus-within {
-  box-shadow: inset 0 0 0 2px var(--tekst);
-}
-.wejscieRama[data-blad] {
-  box-shadow: inset 0 0 0 2px var(--stan-zle);
-}
-.wejscie {
-  flex: 1;
-  min-width: 0;
-  border: 0;
-  outline: 0;
-  background: transparent;
-  font-size: var(--t-m);
-  text-align: right;
-}
-.jednostka {
-  padding-left: 5px;
-  color: var(--tekst-2);
-  font-family: var(--kroj-waski);
-  font-size: var(--t-s);
-}
-
+.wejscieRama,
 .wybor {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 6px;
+  gap: var(--o-1);
   width: 100%;
-  height: 28px;
-  padding: 0 6px 0 8px;
+  height: var(--cel);
+  padding: 0 var(--o-2);
   border: 0;
-  border-radius: var(--r-pole);
-  background: var(--pole);
-  box-shadow: inset 0 0 0 1px var(--linia);
-  font-size: var(--t-s);
-  font-weight: 550;
-  text-align: left;
+  border-radius: var(--r);
+  background: var(--tlo);
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--tekst) 50%, var(--tlo));
 }
+.wejscieRama:focus-within,
 .wybor[data-popup-open] {
   box-shadow: inset 0 0 0 2px var(--tekst);
 }
+.wejscieRama[data-blad] {
+  box-shadow: inset 0 0 0 2px var(--zle);
+}
+.wejscie {
+  flex: 1;
+  width: 100%;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  text-align: right;
+}
+.jednostka {
+  flex-shrink: 0;
+  color: var(--tekst-2);
+  font-family: var(--kroj-waski);
+  font-size: var(--t-1);
+}
+.wybor {
+  justify-content: space-between;
+  text-align: left;
+}
+.wybor > span:first-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.wybor svg {
+  display: block;
+  flex-shrink: 0;
+  color: var(--tekst-2);
+}
+
+/* Wszystko, co się rozwija nad stroną: listy, menu i dymki. Podświetlenie sięga od brzegu do brzegu. */
 .warstwa {
-  z-index: 40;
+  z-index: 60;
 }
 .lista {
-  max-height: min(320px, var(--available-height));
-  min-width: var(--anchor-width);
+  max-height: var(--available-height);
   overflow-y: auto;
-  padding: 4px;
-  border-radius: 8px;
-  background: var(--pole);
-  box-shadow: var(--cien-2);
+  padding: var(--o-1) 0;
+  border-radius: var(--r);
+  outline: 0;
+  background: var(--tlo);
+  box-shadow: var(--cien);
   transform-origin: var(--transform-origin);
   transition:
     transform var(--czas-lista) var(--ease-out),
@@ -155,35 +163,53 @@
   opacity: 0;
   transform: scale(0.96);
 }
+.listaWyboru {
+  max-height: min(24rem, var(--available-height));
+  min-width: var(--anchor-width);
+}
 .pozycja {
-  display: grid;
-  grid-template-columns: 16px 1fr auto;
+  display: flex;
   align-items: center;
-  gap: 6px;
-  min-height: 28px;
-  padding: 3px 10px 3px 6px;
-  border-radius: 5px;
-  font-size: var(--t-s);
-  cursor: pointer;
+  gap: var(--o-2);
+  min-height: var(--wiersz);
+  padding: 0 var(--o-3);
   outline: 0;
+  cursor: pointer;
 }
 .pozycja[data-highlighted] {
-  background: var(--panel-2);
+  background: color-mix(in oklab, var(--tekst) 5%, var(--tlo));
+}
+.pozycja svg {
+  flex-shrink: 0;
+  color: var(--tekst-2);
+}
+/* Znak wyboru ma stałe miejsce, więc nazwy stoją w kolumnie także bez niego. */
+.ptaszek,
+.ptaszek > * {
+  display: grid;
+  flex-shrink: 0;
+  width: 1rem;
 }
 .pozycjaOpis {
+  margin-left: auto;
+  padding-left: var(--o-3);
   color: var(--tekst-2);
-  font-size: var(--t-xs);
+  font-size: var(--t-1);
+}
+.przerwa {
+  height: 1px;
+  margin: var(--o-1) 0;
+  background: color-mix(in oklab, var(--tekst) 15%, var(--tlo));
 }
 
 .dymek {
-  max-width: 280px;
-  padding: 6px 10px;
-  border-radius: 6px;
+  max-width: 20rem;
+  padding: var(--o-2) var(--o-3);
+  border-radius: var(--r);
+  outline: 0;
   background: var(--tekst);
-  color: var(--panel);
-  font-size: var(--t-s);
-  line-height: 1.4;
-  box-shadow: var(--cien-2);
+  color: var(--tlo);
+  font-size: var(--t-1);
   transform-origin: var(--transform-origin);
   transition:
     transform var(--czas-dymek) var(--ease-out),
@@ -200,44 +226,29 @@
 
 @media (hover: hover) and (pointer: fine) {
   .przycisk:hover:not([data-disabled]) {
-    border-color: var(--linia-mocna);
+    text-decoration-color: currentColor;
   }
-  .przycisk[data-wariant='cichy']:hover:not([data-disabled]) {
-    background: var(--panel-2);
-    border-color: transparent;
+  .przycisk[data-ikona]:hover:not([data-disabled]) {
+    background: color-mix(in oklab, var(--tekst) 5%, var(--tlo));
   }
   .segment:hover:not([data-pressed]) {
     color: var(--tekst);
   }
   .wejscieRama:hover:not(:focus-within, [data-blad]),
   .wybor:hover:not([data-popup-open]) {
-    box-shadow: inset 0 0 0 1px var(--linia-mocna);
+    box-shadow: inset 0 0 0 1px var(--tekst);
   }
 }
 
-@media (pointer: coarse) {
-  .przycisk,
-  .segment,
-  .pozycja {
-    min-height: 44px;
-  }
-  .przycisk[data-ikona] {
-    width: 44px;
-  }
-  .wejscieRama,
-  .wybor {
-    height: 44px;
-  }
-  /* Poniżej 16 px Safari na telefonie powiększa stronę po dotknięciu pola. */
-  .wejscie {
-    font-size: 16px;
+/* Pismo powiększone do 200%. */
+@media (max-width: 20em) {
+  .pole {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
   }
 }
-
 @media (prefers-reduced-motion: reduce) {
-  .przycisk:active:not([data-disabled]) {
-    transform: none;
-  }
+  .przycisk:active:not([data-disabled]),
   .lista[data-starting-style],
   .lista[data-ending-style],
   .dymek[data-starting-style],

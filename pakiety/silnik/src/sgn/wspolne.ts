@@ -5,7 +5,8 @@
 import type { Model, Sekcja } from '../model.ts';
 import type { Strona } from '../przekroj/geometria.ts';
 import type { PretWPrzekroju } from '../przekroj/prety.ts';
-import type { GrupaPretow } from '../schemat.ts';
+import { DOMYSLNE } from '../domyslne.ts';
+import type { GrupaPretow, Projekt } from '../schemat.ts';
 import type { Krok, Sprawdzenie, Tablica } from '../wyniki.ts';
 
 export type { Strona } from '../przekroj/geometria.ts';
@@ -92,6 +93,10 @@ export function ni({ beton }: Model, slad?: Krok[]): number {
   return wynik;
 }
 
+/** Czy coś trzyma belkę z boku na całej długości. Przy kątowym mówi o tym też sam przekrój, bo bez podparcia zgina się on ukośnie. */
+export const stezonaZBoku = ({ belka, przekroj }: Projekt): boolean =>
+  (belka.stezonaZBoku ?? DOMYSLNE.stezonaZBoku) || (przekroj.ksztalt === 'katowy' && przekroj.usztywniony);
+
 // --- Pręty przekroju ---
 
 export const polozeniePreta = (model: Model, pret: PretWPrzekroju): GrupaPretow['polozenie'] =>
@@ -120,9 +125,9 @@ export function wysokoscUzyteczna(model: Model, sekcja: Sekcja, strona: Strona):
 /** Skutek przez nośność. Zerowy skutek nie wymaga żadnej nośności, a niezerowy przy jej braku daje nieskończoność. */
 export const stosunek = (skutek: number, nosnosc: number): number => (skutek <= 0 ? 0 : skutek / nosnosc);
 
-/** Progi z research/04: do 90% spełnione, do 100% blisko granicy. */
+/** Progi z research/04: do 90% spełnione, do 100% blisko granicy. Wynik, którego nie da się policzyć (NaN), nigdy nie jest spełniony. */
 export const statusWytezenia = (wytezenie: number): Sprawdzenie['status'] =>
-  wytezenie > 1 ? 'przekroczone' : wytezenie > 0.9 ? 'blisko' : 'spelnione';
+  wytezenie <= 0.9 ? 'spelnione' : wytezenie <= 1 ? 'blisko' : 'przekroczone';
 
 type Dane = Omit<Sprawdzenie, 'wytezenie' | 'status' | 'opis'> & {
   opis: { dobrze: string; zle: string };
@@ -135,6 +140,12 @@ export function sprawdzenie({ opis, ...dane }: Dane): Sprawdzenie {
   const wytezenie = dane.wytezenie ?? (warunek === 'max' ? stosunek(wartosc, granica) : stosunek(granica, wartosc));
   const status = statusWytezenia(wytezenie);
   return { ...dane, wytezenie, status, opis: status === 'przekroczone' ? opis.zle : opis.dobrze };
+}
+
+/** Warunek spełniony albo nie, np. klasa betonu lub liczba prętów w narożu. Trafienie dokładnie w granicę nie jest „blisko”. */
+export function zeroJedynkowe(dane: Dane): Sprawdzenie {
+  const wynik = sprawdzenie(dane);
+  return wynik.status === 'blisko' ? { ...wynik, status: 'spelnione' } : wynik;
 }
 
 export const nieDotyczy = (

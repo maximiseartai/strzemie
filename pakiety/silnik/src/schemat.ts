@@ -9,6 +9,7 @@
  * Obciążenia i ugięcia są dodatnie w dół. Moment zginający dodatni rozciąga dół.
  */
 import { z } from 'zod';
+import { zPozar } from './pozar/ustawienia.ts';
 
 const id = z.string().min(1).max(40);
 const dodatnia = z.number().positive();
@@ -29,6 +30,12 @@ export const KLASY_EKSPOZYCJI = [
   'X0', 'XC1', 'XC2', 'XC3', 'XC4', 'XD1', 'XD2', 'XD3', 'XS1', 'XS2', 'XS3',
 ] as const;
 
+/** Mróz (XF) i agresja chemiczna (XA). Nie zmieniają otuliny, tylko najniższą klasę betonu, więc podaje się je obok głównej klasy. */
+export const KLASY_DODATKOWE = ['XF1', 'XF2', 'XF3', 'XF4', 'XA1', 'XA2', 'XA3'] as const;
+
+/** Jak szybko twardnieje cement: S = wolno, N = normalnie, R = szybko. */
+export const KLASY_CEMENTU = ['S', 'N', 'R'] as const;
+
 /** G = stałe, A do H = użytkowe wg PN-EN 1991-1-1, dalej suwnice, klimat i wyjątkowe. */
 export const ODDZIALYWANIA = [
   'G', 'A', 'B', 'C', 'D', 'E', 'F', 'Gp', 'H', 'suwnica', 'snieg', 'sniegGory', 'wiatr', 'temperatura', 'wyjatkowe',
@@ -44,6 +51,10 @@ export const zPodpora = z.object({
   szerokosc: nieujemna,
   /** Wymuszone osiadanie w dół, mm. */
   osiadanie: z.number(),
+  /** Jak daleko pręty wchodzą za lico podpory na końcu belki, mierzone po osi pręta razem z zagięciem, mm. Brak = szerokość podpory bez otuliny. */
+  zakotwienie: nieujemna.optional(),
+  /** Obliczeniowa siła, którą kotwa trzyma belkę przy podporze, gdy ta chce się unieść, kN. Brak = podpora tylko podpiera. */
+  kotwa: nieujemna.optional(),
 });
 
 const zDwuteowy = z.object({
@@ -162,6 +173,8 @@ export const zZbrojeniePolek = z.object({
 });
 
 const obcBaza = { id, nazwa: z.string().max(80), dzialanie: z.enum(ODDZIALYWANIA) };
+/** Skąd działa obciążenie. `dolna_polka` = wisi pod belką albo leży na jej dolnej półce, więc strzemiona muszą je podnieść. Brak = od góry. */
+const poziom = z.enum(['gora', 'dolna_polka']).optional();
 
 export const zObciazenie = z.discriminatedUnion('rodzaj', [
   z.object({
@@ -172,6 +185,7 @@ export const zObciazenie = z.discriminatedUnion('rodzaj', [
     P: z.number(),
     /** Przesunięcie linii działania od osi belki, mm. Daje moment skręcający P·e. */
     mimosrod: z.number(),
+    poziom,
   }),
   z.object({
     ...obcBaza,
@@ -182,6 +196,7 @@ export const zObciazenie = z.discriminatedUnion('rodzaj', [
     q1: z.number(),
     q2: z.number(),
     mimosrod: z.number(),
+    poziom,
   }),
   z.object({
     ...obcBaza,
@@ -215,6 +230,7 @@ export const zObciazenie = z.discriminatedUnion('rodzaj', [
     osie: z.array(z.object({ dx: nieujemna, P: dodatnia })).min(1).max(8),
     /** Czy obwiednia ma uwzględnić przejazd po całej belce. */
     przejazd: z.boolean(),
+    poziom,
   }),
   z.object({
     ...obcBaza,
@@ -254,6 +270,12 @@ export const zProjekt = z.object({
   belka: z.object({
     dlugosc: dodatnia.max(60),
     podpory: z.array(zPodpora).min(1).max(8),
+    /** Czy strop albo inny element trzyma ściskany pas belki z boku na całej długości. Brak = trzymają ją tylko podpory. */
+    stezonaZBoku: z.boolean().optional(),
+    /** Strzałka odwrotna: o tyle szalunek jest wygięty w górę w środku przęsła i na końcu wspornika, mm. Brak = 0. */
+    strzalkaOdwrotna: nieujemna.optional(),
+    /** Mianownik granicznego przyrostu ugięcia L/n po wykonaniu ścianek. Brak = 500, null = na belce ani pod nią nie stoi nic kruchego. */
+    przyrostGraniczny: dodatnia.nullable().optional(),
   }),
   przekroj: zPrzekroj,
   materialy: z.object({
@@ -264,9 +286,15 @@ export const zProjekt = z.object({
     kruszywo: dodatnia,
     /** Ciężar objętościowy żelbetu, kN/m³. */
     ciezar: dodatnia,
+    /** Brak = N. */
+    cement: z.enum(KLASY_CEMENTU).optional(),
   }),
   srodowisko: z.object({
     ekspozycja: z.enum(KLASY_EKSPOZYCJI),
+    /** Mróz i chemia działające razem z główną klasą. Brak = nie ma ich. */
+    ekspozycjaDodatkowa: z.array(z.enum(KLASY_DODATKOWE)).max(KLASY_DODATKOWE.length).optional(),
+    /** Projektowy okres użytkowania, lata. Brak = 50. */
+    okresUzytkowania: z.union([z.literal(50), z.literal(100)]).optional(),
     /** Wilgotność względna otoczenia, %. */
     wilgotnosc: z.number().min(20).max(100),
     /** Wiek betonu w chwili obciążenia, dni. */
@@ -275,12 +303,16 @@ export const zProjekt = z.object({
   zbrojenie: z.object({
     /** Otulina nominalna do strzemienia, mm. */
     otulina: dodatnia,
+    /** Odchyłka otulenia Δc_dev: o tyle otulina na budowie może wyjść mniejsza od podanej, mm. Brak = 10. */
+    odchylkaOtuliny: nieujemna.optional(),
     prety: z.array(zGrupaPretow).max(24),
     strzemiona: z.array(zStrefaStrzemion).max(12),
     /** Wspólne dla wszystkich półek, na całej długości belki. null = nie podano. */
     polki: zZbrojeniePolek.nullable().default(null),
   }),
   ciezarWlasny: z.boolean(),
+  /** Brak = pożar wyłączony. */
+  pozar: zPozar,
   obciazenia: z.array(zObciazenie).max(40),
   parametry: zParametry,
 });
@@ -297,4 +329,6 @@ export type Projekt = z.infer<typeof zProjekt>;
 export type KlasaBetonu = (typeof KLASY_BETONU)[number];
 export type GatunekStali = (typeof GATUNKI_STALI)[number];
 export type KlasaEkspozycji = (typeof KLASY_EKSPOZYCJI)[number];
+export type KlasaDodatkowa = (typeof KLASY_DODATKOWE)[number];
+export type KlasaCementu = (typeof KLASY_CEMENTU)[number];
 export type IdOddzialywania = (typeof ODDZIALYWANIA)[number];

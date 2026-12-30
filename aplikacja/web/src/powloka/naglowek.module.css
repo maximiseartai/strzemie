@@ -2,39 +2,42 @@
   display: grid;
   grid-template-columns: var(--szer-kolumny) minmax(0, 1fr) auto;
   align-items: center;
-  height: 48px;
-  padding-right: var(--o-3);
+  min-height: 3rem;
+  padding-right: var(--brzeg);
 }
 .projekt {
   display: flex;
   align-items: center;
+  gap: var(--o-1);
   min-width: 0;
-  padding: 0 var(--o-2) 0 var(--o-3);
+  padding: 0 var(--o-2) 0 calc(var(--brzeg) - var(--o-2));
 }
 /* Niewidoczna kopia tekstu nadaje polu szerokość. */
 .nazwa {
   display: inline-grid;
   grid-template-columns: minmax(0, 1fr);
-  min-width: 60px;
+  min-width: 4rem;
   max-width: 100%;
   overflow: hidden;
-  font-weight: 600;
 }
 .nazwa::after {
   grid-area: 1 / 1;
-  padding: 0 9px;
+  padding: 0 var(--o-2);
   visibility: hidden;
   content: attr(data-tekst);
   white-space: pre;
 }
 .nazwa input {
+  /* Pole układa tekst 1 px niżej niż przycisk, a nazwa ma stać w jednej linii z zakładkami. */
+  position: relative;
+  top: -1px;
   grid-area: 1 / 1;
   width: 100%;
   min-width: 0;
-  height: 32px;
+  height: var(--cel);
   padding: 0 var(--o-2);
   border: 0;
-  border-radius: var(--r-pole);
+  border-radius: var(--r);
   outline: 0;
   background: transparent;
   font-family: var(--kroj);
@@ -42,35 +45,35 @@
   text-overflow: ellipsis;
 }
 .nazwa input:focus {
-  background: var(--pole);
   box-shadow: inset 0 0 0 2px var(--tekst);
 }
 .zapis {
   flex-shrink: 0;
-  padding: var(--o-1) var(--o-1);
+  padding: 0;
   border: 0;
   background: transparent;
   color: var(--tekst-2);
-  font-size: var(--t-s);
+  font-size: var(--t-1);
   white-space: nowrap;
 }
 .zapis[data-stan='brak'] {
-  color: var(--stan-blisko);
+  min-height: var(--cel);
+  color: var(--tekst);
   text-decoration: underline;
-  text-underline-offset: 3px;
+  text-underline-offset: 0.25em;
 }
 
 .zakladki {
   display: flex;
+  gap: var(--o-4);
   align-self: stretch;
 }
 .zakladki button {
   position: relative;
-  padding: 0 var(--o-3);
+  padding: 0;
   border: 0;
   background: transparent;
   color: var(--tekst-2);
-  font-weight: 550;
   white-space: nowrap;
   user-select: none;
   touch-action: manipulation;
@@ -81,23 +84,21 @@
 }
 .zakladki button[aria-current]::after {
   position: absolute;
-  right: var(--o-3);
-  bottom: 6px;
-  left: var(--o-3);
+  right: 0;
+  bottom: var(--o-1);
+  left: 0;
   height: 2px;
   background: currentColor;
   content: '';
 }
 .zakladki button:focus-visible {
-  outline-offset: -4px;
+  outline-offset: -2px;
 }
 
 .akcje {
   display: flex;
   align-items: center;
-}
-.akcje > button {
-  font-size: var(--t-m);
+  gap: var(--o-1);
 }
 /* Ponów stoi po lewej, więc jego pojawienie się nie przesuwa cofania. */
 .zmiana {
@@ -112,76 +113,40 @@
   visibility: visible;
 }
 
-.warstwa {
-  z-index: 40;
-}
-.menu {
-  min-width: 200px;
-  padding: var(--o-1);
-  border-radius: 8px;
-  outline: 0;
-  background: var(--pole);
-  box-shadow: var(--cien-2);
-  transform-origin: var(--transform-origin);
-  transition:
-    transform var(--czas-lista) var(--ease-out),
-    opacity var(--czas-lista) var(--ease-out);
-}
-.menu[data-starting-style],
-.menu[data-ending-style] {
-  opacity: 0;
-  transform: scale(0.96);
-}
-.pozycja {
-  display: flex;
-  align-items: center;
-  min-height: 36px;
-  padding: 0 var(--o-3);
-  border-radius: var(--r-pole);
-  outline: 0;
-  cursor: pointer;
-}
-.pozycja[data-highlighted] {
-  background: var(--panel-2);
-}
-
 @media (hover: hover) and (pointer: fine) {
   .zakladki button:hover {
     color: var(--tekst);
   }
   .nazwa input:hover:not(:focus) {
-    box-shadow: inset 0 0 0 1px var(--linia-mocna);
+    box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--tekst) 50%, var(--tlo));
   }
 }
-@media (max-width: 767px) {
+@media (max-width: 47.99em) {
   .naglowek {
     grid-template-columns: minmax(0, 1fr) auto;
-    padding-right: var(--o-1);
-  }
-  .projekt {
-    padding-left: var(--o-2);
   }
   .zakladki {
     display: grid;
     flex-shrink: 0;
     grid-auto-columns: 1fr;
     grid-auto-flow: column;
-    height: calc(48px + env(safe-area-inset-bottom));
+    gap: 0;
+    height: calc(3.5rem + env(safe-area-inset-bottom));
     padding-bottom: env(safe-area-inset-bottom);
+    border-top: 1px solid color-mix(in oklab, var(--tekst) 15%, var(--tlo));
+  }
+  /* Na dole ekranu znak stoi przy treści, którą zakładka otwiera, a nie na krawędzi telefonu. */
+  .zakladki button[aria-current]::after {
+    top: -1px;
+    bottom: auto;
   }
 }
-@media (pointer: coarse) {
-  .nazwa {
-    font-size: 16px;
+/* Pismo powiększone do 200%: zostaje to, co się klika. */
+@media (max-width: 20em) {
+  .zapis:not([data-stan='brak']) {
+    display: none;
   }
-  .nazwa input,
-  .pozycja {
-    min-height: 44px;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .menu[data-starting-style],
-  .menu[data-ending-style] {
-    transform: none;
+  .zakladki button {
+    font-size: var(--t-1);
   }
 }

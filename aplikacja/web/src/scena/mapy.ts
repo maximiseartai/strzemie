@@ -26,7 +26,7 @@ export interface Skala {
   /** Wartość na dole paska. Ujemna = skala dwubiegunowa z zerem w połowie. */
   dol: number;
   gora: number;
-  /** Zmienne CSS od dołu do góry paska. */
+  /** Kolory CSS od dołu do góry paska. */
   kolory: readonly [string, string, string];
   /** Znaczenie końców paska. null, gdy mówią je same liczby. */
   slowoGora: string | null;
@@ -35,7 +35,10 @@ export interface Skala {
   ponad: string;
 }
 
-const NAPREZENIA = ['--sciskanie', '--mapa-zero', '--rozciaganie'] as const;
+/** Beton bez naprężeń ma kolor samego betonu, więc zostaje na wierzchu to, co pracuje. */
+export const NAPREZENIA = ['var(--sciskanie)', 'color-mix(in oklab, var(--tekst) 15%, var(--tlo))', 'var(--rozciaganie)'] as const;
+/** Jedna rampa na wszystkie wielkości. Naraz widać jedną mapę, a jej nazwa stoi przy legendzie. */
+const RAMPA = ['var(--dane-1)', 'var(--dane-2)', 'var(--dane-3)'] as const;
 
 export const skalaBetonu = (w: Wytrzymalosci): Skala => ({
   tytul: 'Beton', wielkosc: 'sigmaBetonu', dol: -w.fc, gora: w.fct, kolory: NAPREZENIA,
@@ -53,20 +56,20 @@ export function skalaPrzekroju(mapa: IdMapy, { projekt }: Model): Skala | null {
     case 'wytezenie':
       return {
         tytul: 'Wytężenie', wielkosc: 'procent', dol: 0, gora: 100,
-        kolory: ['--mapa-wytezenie-1', '--mapa-wytezenie-2', '--mapa-wytezenie-3'],
+        kolory: RAMPA,
         slowoGora: null, slowoDol: null, ponad: 'przekroczone',
       };
     case 'ugiecie':
       return {
         tytul: 'Ugięcie', wielkosc: 'ugiecie', dol: 0,
         gora: (projekt.belka.dlugosc * 1000) / projekt.parametry.ugiecieGraniczne,
-        kolory: ['--mapa-ugiecie-1', '--mapa-ugiecie-2', '--mapa-ugiecie-3'],
+        kolory: RAMPA,
         slowoGora: null, slowoDol: null, ponad: 'przekroczone',
       };
     case 'rysy':
       return {
         tytul: 'Rysy', wielkosc: 'rysa', dol: 0, gora: projekt.parametry.wMax,
-        kolory: ['--mapa-rysy-1', '--mapa-rysy-2', '--mapa-rysy-3'],
+        kolory: RAMPA,
         slowoGora: null, slowoDol: null, ponad: 'przekroczone',
       };
     case 'brak':

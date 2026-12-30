@@ -193,12 +193,11 @@ describe('konstrukcja i uwagi', () => {
     ['dwuteowy: zwykle sprężony', dwuteowy, /zwykle się spręża/, true],
     ['skrzynkowy: zwykle sprężony', skrzynkowy, /zwykle się spręża/, true],
     ['trapezowy: bez tej uwagi', trapezowy, /zwykle się spręża/, false],
-    ['dolna półka: podwieszenie 10/434,8 = 0,23 cm² na metr', teowyOdwrocony, /podwiesić.*0,23 cm²/s, true],
-    ['górna półka: bez podwieszenia', { ...teowyOdwrocony, polka: 'gora' }, /podwiesić/, false],
+    ['dolna półka: strop na niej wisi na strzemionach', teowyOdwrocony, /dolnej półce wisi na strzemionach/, true],
+    ['górna półka: bez podwieszenia', { ...teowyOdwrocony, polka: 'gora' }, /wisi na strzemionach/, false],
     ['cienki środnik', { ...dwuteowy, bw: 110 }, /Środnik ma 110 mm/, true],
     ['cienka ścianka', { ...skrzynkowy, tw: 130 }, /Ścianka ma 130 mm/, true],
     ['ścianka 150 mm wystarcza', skrzynkowy, /Ścianka ma/, false],
-    ['wysoka i wąska', { ksztalt: 'trapezowy', bg: 200, bd: 200, h: 700 }, /wysoka i wąska/, true],
   ])('%s', (_, przekroj, tresc, jest) => {
     expect(tresc.test(policz(projekt(przekroj)).tresci)).toBe(jest);
   });

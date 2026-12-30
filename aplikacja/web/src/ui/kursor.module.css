@@ -13,22 +13,21 @@
   background: var(--tekst);
 }
 .warstwa[data-stan='spoczynek'] .linia {
-  opacity: 0.4;
+  background: color-mix(in oklab, var(--tekst) 50%, transparent);
 }
 .znacznik {
   position: absolute;
-  bottom: 2px;
+  bottom: 0;
   left: 0;
   display: flex;
   align-items: center;
-  gap: 3px;
-  height: 18px;
-  padding: 0 6px;
-  border-radius: 4px;
+  gap: var(--o-1);
+  padding: 0 var(--o-2);
+  border-radius: var(--r);
   background: var(--tekst);
-  color: var(--panel);
+  color: var(--tlo);
   font-family: var(--kroj-waski);
-  font-size: var(--t-xs);
+  font-size: var(--t-1);
   font-variant-numeric: tabular-nums;
   font-weight: 600;
   white-space: nowrap;
@@ -41,7 +40,5 @@
   opacity: 0;
 }
 .znacznik:focus-visible {
-  outline: 2px solid var(--tekst);
   outline-offset: 1px;
-  box-shadow: 0 0 0 1px var(--panel);
 }

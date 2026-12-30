@@ -1,15 +1,16 @@
 /** Wartości obciążeń i nazwy podpór przypięte do bryły. Zarazem dostęp do nich z klawiatury. */
 import { type KeyboardEvent, useLayoutEffect, useRef } from 'react';
-import type { Vector3 } from 'three';
 import type { Zaznaczenie } from '../stan/widok.ts';
-import { szerokoscTekstu } from '../ui/etykiety.ts';
-import type { Most, PoleEtykiety } from './most.ts';
+import { PISMO, szerokoscTekstu } from '../ui/etykiety.ts';
+import { rozstawPodpisy } from './etykiety.ts';
+import type { Most } from './most.ts';
+import type { MiejsceEtykiety } from './obciazenia.ts';
 import css from './scena.module.css';
 import { naEkran } from './wskazanie.ts';
 
-const PISMO = 14;
-const WYSOKOSC = 22;
-const ODSTEP = 2;
+/** `--t-2` z tokenów. W wąskim obrazie podpisy są mniejsze, bo zabierają belce szerokość. */
+const PISMO_TRESCI = 16;
+const WASKI = 560;
 const PRZESUWAJACE = new Set(['ArrowLeft', 'ArrowRight', 'Home', 'End']);
 
 export interface Etykieta {
@@ -17,7 +18,8 @@ export interface Etykieta {
   element: number;
   z: Zaznaczenie;
   tekst: string;
-  punkt: Vector3;
+  /** Od najlepszego. */
+  miejsca: readonly MiejsceEtykiety[];
   /** Położenie na belce i jego opis dla czytnika ekranu. */
   x: number;
   opis: string;
@@ -43,35 +45,28 @@ export function Etykiety({ most, etykiety, L, onFokus, onOtworz, onPrzesun }: Pr
     biezace.current = etykiety;
   });
   useLayoutEffect(() => {
-    /** Gdy dwie etykiety się nakładają, zostaje aktywna, a potem ta, która jest wcześniej na liście. */
     const rozstaw = () => {
       const el = warstwa.current;
       const obraz = el?.offsetParent;
       if (!el || !obraz || !most.kamera) return;
+      const { kamera } = most;
       const [szer, wys] = [obraz.clientWidth, obraz.clientHeight];
+      const pismo = szer < WASKI ? PISMO : PISMO_TRESCI;
+      el.toggleAttribute('data-waski', szer < WASKI);
       // Patrząc z góry albo wzdłuż belki, wartości zasłaniałyby przekrój.
-      const zBoku = Math.abs(most.kamera.matrixWorld.elements[10]!) >= 0.3;
-      const lista = biezace.current;
-      const zajete: PoleEtykiety[] = [];
+      const zBoku = Math.abs(kamera.matrixWorld.elements[10]!) >= 0.3;
+      const pola = rozstawPodpisy(biezace.current.map((e) => ({
+        element: e.element, szerokosc: Math.ceil(szerokoscTekstu(e.tekst, pismo)) + 8, aktywny: e.aktywna, ukryty: e.cicha || !zBoku,
+        miejsca: e.miejsca.map(({ punkt, strona }) => ({ ...naEkran(punkt, kamera, szer, wys), strona })),
+      })), szer, wys);
       const wezly = el.children as HTMLCollectionOf<HTMLElement>;
-      const kolejno = lista.map((_, i) => i).sort((a, b) => Number(lista[b]!.aktywna) - Number(lista[a]!.aktywna) || a - b);
-      for (const i of kolejno) {
-        const e = lista[i]!;
+      pola.forEach((p, i) => {
         const wezel = wezly[i];
-        if (!wezel) continue;
-        const p = naEkran(e.punkt, most.kamera, szer, wys);
-        const szerokosc = szerokoscTekstu(e.tekst, PISMO) + 12;
-        const lewa = Math.min(Math.max(p.x - szerokosc / 2, 4), szer - szerokosc - 4);
-        const gora = Math.min(Math.max(p.y - WYSOKOSC / 2, 4), wys - WYSOKOSC - 4);
-        const wKadrze = p.x > 0 && p.x < szer && p.y > -WYSOKOSC && p.y < wys;
-        const wolne = zajete.every((q) => lewa > q.lewa + q.szerokosc + ODSTEP || q.lewa > lewa + szerokosc + ODSTEP
-          || gora > q.gora + q.wysokosc + ODSTEP || q.gora > gora + WYSOKOSC + ODSTEP);
-        const widoczna = wKadrze && (e.aktywna || (!e.cicha && zBoku && wolne));
-        wezel.style.transform = `translate(${lewa.toFixed(1)}px, ${gora.toFixed(1)}px)`;
-        wezel.toggleAttribute('data-widoczna', widoczna);
-        if (widoczna) zajete.push({ element: e.element, lewa, gora, szerokosc, wysokosc: WYSOKOSC });
-      }
-      most.etykiety = zajete;
+        if (!wezel) return;
+        wezel.toggleAttribute('data-widoczna', p !== null);
+        if (p) wezel.style.transform = `translate(${p.lewa.toFixed(1)}px, ${p.gora.toFixed(1)}px)`;
+      });
+      most.etykiety = pola.filter((p) => p !== null);
     };
     most.nakladki.add(rozstaw);
     return () => void most.nakladki.delete(rozstaw);
@@ -89,7 +84,7 @@ export function Etykiety({ most, etykiety, L, onFokus, onOtworz, onPrzesun }: Pr
     e.stopPropagation();
   };
   return (
-    <div ref={warstwa} className={css.etykiety}>
+    <div ref={warstwa} className={css.etykiety} data-rysunek="">
       {etykiety.map((q, i) => (
         <div
           key={`${q.z.id}:${q.element}`} className={css.etykieta} data-aktywna={q.aktywna || undefined}

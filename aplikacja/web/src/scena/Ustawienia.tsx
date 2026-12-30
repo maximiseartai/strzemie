@@ -2,6 +2,7 @@
 import { Menu } from '@base-ui/react/menu';
 import { Check, ChevronDown } from 'lucide-react';
 import { useWidok, type IdMapy } from '../stan/widok.ts';
+import { NAKLADKA, Przycisk } from '../ui/index.tsx';
 import { WIDOKI_KAMERY, type IdWidoku } from './kadr.ts';
 import { opisSkali } from './mapy.ts';
 import css from './scena.module.css';
@@ -23,30 +24,29 @@ export function Ustawienia({ mapa, skala, powiekszone, onPowiekszone, ustawKamer
   const biezaca = powiekszone ? skala : Math.min(skala, 1);
   return (
     <Menu.Root>
-      <Menu.Trigger className={css.ustawienia}>
-        {MAPY[mapa]}
-        {biezaca === 1 ? null : <span>ugięcie ×{biezaca.toLocaleString('pl-PL')}</span>}
-        <ChevronDown size={14} aria-hidden />
+      <Menu.Trigger render={<Przycisk wariant="rozwija" />}>
+        <span className={css.ustawienia}>{MAPY[mapa]}{biezaca === 1 ? null : <span> ugięcie ×{biezaca.toLocaleString('pl-PL')}</span>}</span>
+        <ChevronDown size={16} aria-hidden />
       </Menu.Trigger>
       <Menu.Portal>
-        <Menu.Positioner className={css.warstwa} side="top" align="start" sideOffset={6}>
-          <Menu.Popup className={css.menu}>
+        <Menu.Positioner className={NAKLADKA.warstwa} side="top" align="start" sideOffset={6}>
+          <Menu.Popup className={NAKLADKA.menu}>
             <Menu.RadioGroup value={mapa} onValueChange={(m: IdMapy) => useWidok.setState({ mapa: m })} aria-label="Kolory na belce">
               {(Object.keys(MAPY) as IdMapy[]).map((m) => (
-                <Menu.RadioItem key={m} value={m} className={css.pozycja}>
-                  <Menu.RadioItemIndicator className={css.ptaszek}><Check size={14} strokeWidth={2.5} aria-hidden /></Menu.RadioItemIndicator>
+                <Menu.RadioItem key={m} value={m} className={NAKLADKA.pozycja}>
+                  <span className={NAKLADKA.ptaszek}><Menu.RadioItemIndicator><Check size={16} aria-hidden /></Menu.RadioItemIndicator></span>
                   {MAPY[m]}
                 </Menu.RadioItem>
               ))}
             </Menu.RadioGroup>
-            <Menu.Separator className={css.przerwa} />
-            <Menu.CheckboxItem checked={powiekszone} onCheckedChange={onPowiekszone} className={css.pozycja}>
-              <Menu.CheckboxItemIndicator className={css.ptaszek}><Check size={14} strokeWidth={2.5} aria-hidden /></Menu.CheckboxItemIndicator>
+            <Menu.Separator className={NAKLADKA.przerwa} />
+            <Menu.CheckboxItem checked={powiekszone} onCheckedChange={onPowiekszone} className={NAKLADKA.pozycja}>
+              <span className={NAKLADKA.ptaszek}><Menu.CheckboxItemIndicator><Check size={16} aria-hidden /></Menu.CheckboxItemIndicator></span>
               {skala > 1 ? opisSkali(skala) : 'Powiększaj ugięcie'}
             </Menu.CheckboxItem>
-            <Menu.Separator className={css.przerwa} />
+            <Menu.Separator className={NAKLADKA.przerwa} />
             {WIDOKI_KAMERY.map((w) => (
-              <Menu.Item key={w.id} className={css.pozycja} aria-keyshortcuts={w.klawisz} onClick={() => ustawKamere(w.id)}>{w.nazwa}</Menu.Item>
+              <Menu.Item key={w.id} className={NAKLADKA.pozycja} aria-keyshortcuts={w.klawisz} onClick={() => ustawKamere(w.id)}><span className={NAKLADKA.ptaszek} />{w.nazwa}</Menu.Item>
             ))}
           </Menu.Popup>
         </Menu.Positioner>

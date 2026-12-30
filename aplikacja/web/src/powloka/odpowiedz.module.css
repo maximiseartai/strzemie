@@ -1,17 +1,19 @@
 .odpowiedz {
-  padding: 0 var(--o-5) 20px 20px;
+  padding: 0 var(--brzeg) var(--o-3);
 }
+/* Jedyny tekst w tym rozmiarze na ekranie. */
 .zdanie {
-  font-size: var(--t-xl);
-  line-height: 1.2;
-  letter-spacing: -0.01em;
+  font-size: var(--t-3);
+  line-height: 1.15;
+  letter-spacing: -0.015em;
 }
 .zdanie[data-zle] {
-  color: var(--stan-zle);
+  color: var(--zle);
 }
 .zdanie button {
   padding: 0;
   border: 0;
+  border-radius: var(--r);
   background: transparent;
   color: inherit;
   font: inherit;
@@ -19,10 +21,21 @@
   text-align: left;
   text-wrap: balance;
 }
+/* Zdanie jest niższe niż 44 px, więc pole dotyku wychodzi poza nie. */
+@media (pointer: coarse) {
+  .zdanie button {
+    position: relative;
+  }
+  .zdanie button::before {
+    position: absolute;
+    inset: -6px 0;
+    content: '';
+  }
+}
 .zdanie svg {
   margin-left: var(--o-1);
   color: var(--tekst-2);
-  vertical-align: -1px;
+  vertical-align: -0.05em;
   transition: transform var(--czas-lista) var(--ease-out);
 }
 .zdanie button[data-panel-open] svg {
@@ -32,25 +45,12 @@
   display: grid;
   justify-items: start;
   gap: var(--o-3);
-  margin-top: var(--o-2);
+  margin: var(--o-2) 0;
 }
 .przyciski {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--o-2);
-}
-.zastrzezenie {
-  display: block;
-  margin-top: var(--o-1);
-  padding: 0;
-  border: 0;
-  background: transparent;
-  color: var(--tekst-2);
-  font-size: var(--t-s);
-  text-align: left;
-  text-decoration: underline;
-  text-decoration-color: var(--linia-mocna);
-  text-underline-offset: 3px;
+  gap: var(--o-1) var(--o-3);
 }
 
 /* Wysokość podaje Base UI. Lista rośnie spod klikniętego zdania i daje się zawrócić w połowie. */
@@ -68,29 +68,31 @@
 }
 .lista {
   margin: 0;
-  padding: var(--o-3) 0 0;
+  padding: var(--o-2) 0 0;
   list-style: none;
 }
 .lista button {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
+  gap: 0 var(--o-2);
   width: 100%;
-  min-height: 40px;
+  min-height: var(--wiersz);
   padding: 0;
   border: 0;
   background: transparent;
+  line-height: 1.25;
   text-align: left;
 }
 .procent {
   font-family: var(--kroj-waski);
   font-variant-numeric: tabular-nums;
-  font-weight: 650;
+  font-weight: 600;
 }
 .miara {
   grid-column: 1 / -1;
   height: 2px;
-  background: var(--linia);
+  background: color-mix(in oklab, var(--tekst) 15%, var(--tlo));
 }
 .miara span {
   display: block;
@@ -98,51 +100,47 @@
   background: currentColor;
   transform-origin: left;
 }
-.lista [data-stan='blisko'] .procent {
-  color: var(--stan-blisko);
-}
 .lista [data-stan='zle'] :is(.procent, .miara) {
-  color: var(--stan-zle);
+  color: var(--zle);
 }
 
 .bledy {
   display: grid;
   gap: var(--o-3);
   margin: 0;
-  padding: var(--o-2) 0 0;
+  padding: var(--o-2) 0;
   list-style: none;
 }
 .bledy li {
   display: grid;
   justify-items: start;
-  gap: var(--o-2);
+  gap: var(--o-3);
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .lista button:hover > span:first-child,
-  .zastrzezenie:hover {
+  .lista button:hover > span:first-child {
     text-decoration: underline;
-    text-decoration-color: currentColor;
-    text-underline-offset: 3px;
+    text-underline-offset: 0.25em;
   }
   .zdanie button:hover svg {
     color: var(--tekst);
   }
 }
-@media (max-width: 767px) {
+@media (max-width: 47.99em) {
   .odpowiedz {
     flex-shrink: 0;
-    padding: 0 var(--o-4) var(--o-2);
+    padding-bottom: var(--o-2);
   }
   .powod {
     grid-template-columns: minmax(0, 1fr) auto;
     align-items: center;
-    margin-top: var(--o-1);
+    margin-bottom: 0;
   }
 }
-@media (pointer: coarse) {
-  .lista button {
-    min-height: 44px;
+/* Pismo powiększone do 200%. */
+@media (max-width: 20em) {
+  .powod {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 @media (prefers-reduced-motion: reduce) {

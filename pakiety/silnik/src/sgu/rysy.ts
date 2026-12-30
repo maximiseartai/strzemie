@@ -234,7 +234,8 @@ function podzialNaCzesci({ geometria: { h, polki } }: Model, strona: Strona): Cz
 export function zbrojenieMinimalne(model: Model, sekcja: Sekcja, strona: Strona, slad?: Krok[]): ZbrojenieMinimalne {
   const prosto = przekrojSekcji(model, sekcja);
   const { h, pasma, prety } = strona === 'dol' ? prosto : odwroc(prosto);
-  const { fctm, Ecm } = model.beton;
+  // Rysa może się pojawić i po latach, gdy beton jest już mocny, więc młody wiek nie zmniejsza zbrojenia.
+  const { fctm, Ecm } = model.beton28;
   const { fyk, Es } = model.stal;
   const { yc } = fazaI({ h, pasma, prety }, Es / Ecm);
   let AsMin = 0;

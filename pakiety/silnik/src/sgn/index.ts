@@ -17,9 +17,10 @@ import {
 } from './scinanie.ts';
 import { nosnoscSkrecania, podzialPretow, silaWSciance, type NosnoscSkrecania, type PodzialPretow } from './skrecanie.ts';
 import {
-  fcd, fyd, fywd, indeksNajwiekszego, ni, nieDotyczy, pl, przeciwna, sprawdzenie, stosunek, tex, wysokoscUzyteczna, type Strona,
+  fcd, fyd, fywd, indeksNajwiekszego, ni, nieDotyczy, pl, przeciwna, sprawdzenie, stezonaZBoku, stosunek, tex, wysokoscUzyteczna, type Strona,
 } from './wspolne.ts';
 import { poleZaPrzekrojem, zakotwieniaGrup } from './zakotwienie.ts';
+import { warunekBeta } from './zakotwienie-podpory.ts';
 import { nosnoscZginania, udzialZakotwienia, zakotwioneWMiejscu, type NosnoscZginania } from './zginanie.ts';
 
 export { sprawdzeniaKonstrukcyjne } from './konstrukcja.ts';
@@ -117,12 +118,11 @@ function przygotuj(model: Model, obwiednia: Obwiednia): Belka {
   const cotMax = p.cotTheta ?? p.cotThetaMax;
   const alMax = model.sekcje.map((s, i) => (s.strzemiona ? (0.9 * d[i]! * cotMax) / 2 : d[i]!));
   const policzone = new Map<Sekcja, Partial<Record<Strona, NosnoscZginania>>>();
-  const { przekroj } = model.projekt;
-  const ukosne = przekroj.ksztalt === 'katowy' && !przekroj.usztywniony;
+  const ukosne = model.projekt.przekroj.ksztalt === 'katowy' && !stezonaZBoku(model.projekt);
   return {
     model, lbd, obwiednia, ukosne,
     skreca: czySkreca(obwiednia),
-    sila: silaPrzyPodporach(model, obwiednia, d),
+    sila: silaPrzyPodporach(model, obwiednia, d, warunekBeta(model, obwiednia)),
     TEd: model.x.map((_, i) => Math.max(Math.abs(obwiednia.Tmin[i]!), Math.abs(obwiednia.Tmax[i]!))),
     wstepne: przesun(model.x, obwiednia, (i) => alMax[model.sekcjaStacji[i]!]!),
     zginanie(i, strona, slad) {

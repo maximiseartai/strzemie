@@ -2,25 +2,30 @@
   /* Napisy dla czytnika są pozycjonowane bezwzględnie. Bez tego wychodzą poza przewijany obszar i wydłużają całą stronę. */
   position: relative;
   container-type: inline-size;
-  min-height: 100%;
-  display: grid;
-  background: var(--panel);
 }
 .panel {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--o-2);
   min-width: 0;
-  padding: 12px 16px 16px;
+  padding: 0 var(--brzeg) var(--o-4);
 }
 
-/* Podpis i pole czyta się jak jedno zdanie, więc stoją obok siebie. Po prawej jest przycisk zamykania. */
+/* Podpis i pole czyta się jak jedno zdanie, więc stoją obok siebie. Po prawej jest przycisk zamykania, więc wiersz zostaje na górze. */
 .sterowanie {
-  display: flex;
-  padding-right: 48px;
+  position: sticky;
+  z-index: 1;
+  top: 0;
+  padding: var(--o-2) 0;
+  background: var(--tlo);
 }
 .sterowanie > :first-child {
-  grid-template-columns: auto 88px;
+  display: inline-grid;
+  grid-template-columns: auto 6rem;
+}
+.sterowanie label,
+.sterowanie span {
+  color: var(--tekst);
 }
 
 /* ---- Rysunek ---- */
@@ -29,18 +34,18 @@
   display: block;
   overflow: visible;
   font-family: var(--kroj-waski);
-  font-size: 12px;
+  font-size: var(--t-1);
   font-variant-numeric: tabular-nums;
   user-select: none;
 }
 .beton {
-  fill: var(--linia);
+  fill: color-mix(in oklab, var(--tekst) 15%, var(--tlo));
 }
 .betonPekniety {
-  fill: var(--pole);
+  fill: var(--tlo);
 }
 .kreska {
-  stroke: var(--linia);
+  stroke: color-mix(in oklab, var(--tekst) 15%, var(--tlo));
   stroke-width: 1.5;
 }
 .obrys {
@@ -49,11 +54,12 @@
   stroke-width: 1.25;
   stroke-linejoin: round;
 }
-.stopSciskanie {
-  stop-color: var(--sciskanie);
+/* Płaska plama mówi, która część betonu pracuje. Jak bardzo, mówi wykres obok. */
+.strefaSciskana {
+  fill: color-mix(in oklab, var(--sciskanie) 50%, var(--tlo));
 }
-.stopRozciaganie {
-  stop-color: var(--rozciaganie);
+.strefaRozciagana {
+  fill: color-mix(in oklab, var(--rozciaganie) 50%, var(--tlo));
 }
 .strzemie {
   fill: none;
@@ -68,7 +74,7 @@
   fill: transparent;
 }
 .pretTlo {
-  fill: var(--panel);
+  fill: var(--tlo);
   stroke: var(--tekst);
   stroke-width: 1;
 }
@@ -80,11 +86,11 @@
 }
 .uplastyczniony {
   fill: none;
-  stroke: var(--stan-zle);
+  stroke: var(--zle);
   stroke-width: 1.5;
 }
 .zerwany {
-  stroke: var(--stan-zle);
+  stroke: var(--zle);
   stroke-width: 1.5;
 }
 .wskazany {
@@ -100,13 +106,13 @@
 
 .wymiar {
   fill: none;
-  stroke: var(--linia-mocna);
+  stroke: color-mix(in oklab, var(--tekst) 50%, var(--tlo));
   stroke-width: 1;
 }
 .podpis,
 .objasniony,
 .wartosc {
-  stroke: var(--panel);
+  stroke: var(--tlo);
   stroke-width: 4px;
   stroke-linejoin: round;
   paint-order: stroke;
@@ -133,6 +139,16 @@
   text-underline-offset: 3px;
   cursor: help;
 }
+@media (pointer: coarse) {
+  .pojecieWTekscie {
+    position: relative;
+  }
+  .pojecieWTekscie::before {
+    position: absolute;
+    inset: -12px -16px;
+    content: '';
+  }
+}
 .pojecieWTekscie[data-popup-open] {
   color: var(--tekst);
 }
@@ -150,18 +166,16 @@
 }
 
 .zero {
-  stroke: var(--linia-mocna);
+  stroke: color-mix(in oklab, var(--tekst) 50%, var(--tlo));
 }
 .poleSciskania {
-  fill: var(--sciskanie);
-  fill-opacity: 0.16;
+  fill: color-mix(in oklab, var(--sciskanie) 15%, var(--tlo));
   stroke: var(--sciskanie);
   stroke-width: 1.5;
   stroke-linejoin: round;
 }
 .poleRozciagania {
-  fill: var(--rozciaganie);
-  fill-opacity: 0.16;
+  fill: color-mix(in oklab, var(--rozciaganie) 15%, var(--tlo));
   stroke: var(--rozciaganie);
   stroke-width: 1.5;
   stroke-linejoin: round;
@@ -199,93 +213,65 @@
 
 .tabele {
   display: grid;
-  gap: 14px;
+  grid-template-columns: minmax(0, 1fr);
+  /* Przy piśmie powiększonym do 200% tabela przewija się w swoim miejscu. */
+  overflow-x: auto;
+  gap: var(--o-4);
+  margin-top: var(--o-2);
 }
 .tabela {
   width: 100%;
   border-collapse: collapse;
-  font-size: var(--t-s);
+  font-size: var(--t-1);
 }
 .tabela th,
 .tabela td {
-  height: 26px;
-  padding: 0 0 0 6px;
-  font-weight: 450;
+  height: var(--cel);
+  padding: 0 0 0 var(--o-2);
+  font-weight: 400;
   text-align: right;
   white-space: nowrap;
 }
 .tabela thead th {
-  height: 20px;
+  height: auto;
   color: var(--tekst-2);
-  font-size: var(--t-xs);
-}
-.tabela sub {
-  font-size: 0.8em;
-  line-height: 0;
 }
 .tabela tbody th {
   padding-left: 0;
   text-align: left;
 }
 .tabela tbody tr {
-  border-top: 1px solid var(--linia);
+  border-top: 1px solid color-mix(in oklab, var(--tekst) 15%, var(--tlo));
 }
 .cichy {
   color: var(--tekst-2);
 }
-.probka {
-  display: inline-block;
-  width: 3px;
-  height: 12px;
-  margin-right: 6px;
-  border-radius: 1px;
-  vertical-align: -1px;
-}
 .tabela .wykorzystanie {
-  font-weight: 650;
-}
-.wykorzystanie svg {
-  margin-right: 3px;
-  vertical-align: -2px;
-}
-.wykorzystanie[data-stan='blisko'] {
-  color: var(--stan-blisko);
+  font-weight: 600;
 }
 .wykorzystanie[data-stan='zle'] {
-  color: var(--stan-zle);
+  color: var(--zle);
 }
 .udzial {
   position: relative;
 }
 .udzial svg {
-  margin-right: 3px;
-  color: var(--stan-zle);
-  vertical-align: -2px;
-}
-.pasek {
-  position: absolute;
-  top: calc(50% + 9px);
-  right: 0;
-  width: 28px;
-  height: 2px;
-  border-radius: 1px;
-  background: var(--linia);
-  overflow: hidden;
-}
-.pasek span {
-  position: absolute;
-  inset: 0;
-  transform-origin: left;
+  margin-right: var(--o-1);
+  color: var(--zle);
+  vertical-align: -0.2em;
 }
 .wiersz {
   cursor: pointer;
 }
 .wiersz[data-wskazany] {
-  background: var(--panel-2);
+  background: color-mix(in oklab, var(--tekst) 5%, var(--tlo));
 }
 .wiersz[data-zaznaczony] {
-  background: var(--chwyt-tlo);
-  box-shadow: -5px 0 0 var(--chwyt-tlo), -8px 0 0 var(--chwyt), 6px 0 0 var(--chwyt-tlo);
+  background: color-mix(in oklab, var(--chwyt) 5%, var(--tlo));
+}
+.wiersz[data-zaznaczony] .wybierz {
+  color: var(--chwyt);
+  font-weight: 600;
 }
 .wybierz {
   height: 100%;
@@ -296,88 +282,31 @@
   text-align: left;
 }
 .tabela .brak {
+  padding-left: 0;
   color: var(--tekst-2);
   text-align: left;
-  padding-left: 0;
 }
 
 .przyciski {
   display: flex;
   flex-wrap: wrap;
   align-self: start;
-  gap: var(--o-2);
-}
-
-/* ---- Dymek ---- */
-
-.warstwa {
-  z-index: 40;
-}
-.dymek {
-  max-width: 260px;
-  padding: 10px 12px;
-  border-radius: 8px;
-  outline: 0;
-  background: var(--tekst);
-  color: var(--panel);
-  font-size: var(--t-s);
-  line-height: 1.4;
-  box-shadow: var(--cien-2);
-  transform-origin: var(--transform-origin);
-  transition:
-    transform var(--czas-dymek) var(--ease-out),
-    opacity var(--czas-dymek) var(--ease-out);
-}
-.dymek[data-starting-style],
-.dymek[data-ending-style] {
-  opacity: 0;
-  transform: scale(0.97);
-}
-.dymek[data-instant] {
-  transition-duration: 0ms;
-}
-.dymekTytul {
-  margin-bottom: 2px;
-  font-size: inherit;
+  gap: 0 var(--o-4);
+  margin-top: var(--o-2);
 }
 
 @media (hover: hover) and (pointer: fine) {
   .wiersz:hover:not([data-zaznaczony]) {
-    background: var(--panel-2);
-  }
-}
-@media (pointer: coarse) {
-  .wiersz > * {
-    height: 44px !important;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .dymek[data-starting-style],
-  .dymek[data-ending-style] {
-    transform: none;
-  }
-}
-
-@container (max-width: 319px) {
-  .panel {
-    padding-inline: 12px;
-  }
-  .tabela {
-    font-size: var(--t-xs);
-  }
-  .tabela th,
-  .tabela td {
-    padding-left: 3px;
+    background: color-mix(in oklab, var(--tekst) 5%, var(--tlo));
   }
 }
 
 /* Pod bryłą w średnim oknie rysunek i tabele stoją obok siebie. */
-@container (min-width: 460px) {
+@container (min-width: 30em) {
   .panel {
-    display: grid;
-    grid-template: 'sterowanie sterowanie' auto 'rysunek przyciski' auto / minmax(0, 280px) minmax(0, 1fr);
+    grid-template: 'sterowanie sterowanie' auto 'rysunek przyciski' auto / minmax(0, 20rem) minmax(0, 1fr);
     align-content: start;
-    gap: var(--o-2) var(--o-5);
+    gap: var(--o-2) var(--o-4);
   }
   .sterowanie {
     grid-area: sterowanie;
@@ -389,7 +318,7 @@
     grid-column: 1 / -1;
   }
 }
-@container (min-width: 640px) {
+@container (min-width: 44em) {
   .tabele {
     grid-column: 2;
   }

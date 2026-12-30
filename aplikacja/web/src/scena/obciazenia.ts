@@ -28,10 +28,17 @@ export interface Element {
   kx: number | null;
 }
 
+/** Miejsce na podpis: na punkcie, nad nim albo obok, po tej stronie, na którą na ekranie wychodzi koniec pasma. */
+export interface MiejsceEtykiety {
+  punkt: Vector3;
+  strona: 'na' | 'nad' | 'obok';
+}
+
 export interface Etykieta {
   element: number;
   tekst: string;
-  punkt: Vector3;
+  /** Od najlepszego. Podpis staje na pierwszym, które mieści się w kadrze i na nic nie nachodzi. */
+  miejsca: MiejsceEtykiety[];
 }
 
 export interface Wyposazenie {
@@ -82,7 +89,16 @@ export function rozstawWyposazenie(model: Model): Wyposazenie {
   const w: Wyposazenie = { walce: [], stozki: [], pudla: [], luki: [], pasy: [], elementy: [], etykiety: [] };
   for (const p of model.projekt.belka.podpory) dodajPodpore(w, model, p);
   dodajObciazenia(w, model);
+  for (const e of w.etykiety) e.miejsca = bezCudzychPasm(e, w.pasy);
   return w;
+}
+
+/** Podpis obok końca pasma nie może stanąć na sąsiednim paśmie, bo opisywałby wtedy nie to obciążenie. */
+function bezCudzychPasm({ element, miejsca }: Etykieta, pasy: readonly PasObciazenia[]): MiejsceEtykiety[] {
+  const wlasny = pasy.find((p) => p.element === element);
+  if (!wlasny) return miejsca;
+  return miejsca.filter(({ punkt: { x, y }, strona }) => strona !== 'obok' || !pasy.some((p) => p !== wlasny
+    && y > p.y && y < p.y + Math.max(Math.abs(p.h1), Math.abs(p.h2)) && (x === wlasny.x2 ? p.x2 > x : p.x1 < x)));
 }
 
 function dodajPodpore(w: Wyposazenie, model: Model, p: Podpora): void {
@@ -190,7 +206,11 @@ function dodajObciazenia(w: Wyposazenie, model: Model): void {
     w.etykiety.push({
       element,
       tekst: o.q1 === o.q2 ? zJednostka(o.q1, 'liniowe') : `${zJednostka(o.q1, 'liniowe')} do ${zJednostka(o.q2, 'liniowe')}`,
-      punkt: new Vector3(o.x1 + (o.x2 - o.x1) * 0.5, y + szczyt * 0.5, z),
+      miejsca: [
+        { punkt: new Vector3(o.x2, y + Math.abs(h2) / 2, z), strona: 'obok' },
+        { punkt: new Vector3(o.x1, y + Math.abs(h1) / 2, z), strona: 'obok' },
+        ...[0.5, 0.25, 0.75].map((u) => ({ punkt: new Vector3(o.x1 + (o.x2 - o.x1) * u, y + szczyt, z), strona: 'nad' as const })),
+      ],
     });
   }
 
@@ -210,7 +230,7 @@ function dodajObciazenia(w: Wyposazenie, model: Model): void {
         macierz: pudlo(x, h - 0.03 * U, (od + z) / 2, 0.12 * U, 0.05 * U, Math.abs(z - od) + 0.06 * U),
       });
     }
-    w.etykiety.push({ element, tekst: zJednostka(P, 'sila'), punkt: gora.clone().add(new Vector3(0, 0.1 * U, 0)) });
+    w.etykiety.push({ element, tekst: zJednostka(P, 'sila'), miejsca: [{ punkt: gora, strona: 'nad' }] });
   };
 
   const luk = (o: Obciazenie, x: number, wartosc: number, element: number, r: number, wBelce: boolean) => {
@@ -252,7 +272,7 @@ function dodajObciazenia(w: Wyposazenie, model: Model): void {
         const r = wBelce ? rMomentu : rSkrecania;
         const punkty = luk(o, o.x, wartosc, element, r, wBelce);
         dodaj(o, { punkty, pelny: false, kx: o.x });
-        w.etykiety.push({ element, tekst: zJednostka(wartosc, 'moment'), punkt: new Vector3(o.x, h / 2 + r + 0.12 * U, 0) });
+        w.etykiety.push({ element, tekst: zJednostka(wartosc, 'moment'), miejsca: [{ punkt: new Vector3(o.x, h / 2 + r, 0), strona: 'nad' }] });
         break;
       }
       case 'skrecajace_liniowe': {
@@ -267,7 +287,7 @@ function dodajObciazenia(w: Wyposazenie, model: Model): void {
         dodaj(o, { punkty: [szczyt(o.x1), szczyt(o.x2)], pelny: false, kx: null });
         w.etykiety.push({
           element, tekst: `${zJednostka(Math.abs(o.t1) > Math.abs(o.t2) ? o.t1 : o.t2, 'moment')}/m`,
-          punkt: szczyt((o.x1 + o.x2) / 2).add(new Vector3(0, 0.12 * U, 0)),
+          miejsca: [{ punkt: szczyt((o.x1 + o.x2) / 2), strona: 'nad' }],
         });
         break;
       }

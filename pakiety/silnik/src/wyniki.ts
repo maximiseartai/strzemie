@@ -9,6 +9,7 @@
  */
 
 import type { Model } from './model.ts';
+import type { AnalizaPozarowa } from './pozar/index.ts';
 
 export type Tablica = Float64Array;
 
@@ -37,6 +38,18 @@ export interface Reakcja {
   M: number;
   /** kNm, reakcja skrętna. */
   T: number;
+}
+
+/** Najmniejsza i największa reakcja jednej podpory. Każda liczba może pochodzić z innego układu obciążeń. Znaki jak w `Reakcja`. */
+export interface ZakresReakcji {
+  idPodpory: string;
+  x: number;
+  Rmin: number;
+  Rmax: number;
+  Mmin: number;
+  Mmax: number;
+  Tmin: number;
+  Tmax: number;
 }
 
 /**
@@ -210,11 +223,16 @@ export interface Analiza {
   stany: Record<IdStanu, PolaStanu>;
   nosnosci: Nosnosci;
   wytezenia: Wytezenia;
+  /** Reakcje w konkretnych układach, tych samych co `stany`. Do pokazania na belce, nie do wymiarowania podpór. */
   reakcje: Record<IdStanu, Reakcja[]>;
+  /** Reakcje do wymiarowania słupów i ścian. `rownowaga` to EQU: ile belka dociska podporę, gdy jej własny ciężar okaże się mniejszy. */
+  obwiednieReakcji: Record<Exclude<IdStanu, 'teraz'> | 'rownowaga', ZakresReakcji[]>;
   sprawdzenia: Sprawdzenie[];
   /** Mnożnik wszystkich obecnych obciążeń obliczeniowych, przy którym pierwsza nośność się wyczerpie. */
   zapas: { mnoznik: number; przyczyna: RodzajWytezenia; x: number };
   uwagi: Uwaga[];
+  /** null = pożar jest wyłączony. Jego sprawdzenia i uwagi są już na listach powyżej. */
+  pozar: AnalizaPozarowa | null;
 }
 
 /** Belka, której nie da się policzyć (na przykład mechanizm), to zwykły wynik z powodem, nie wyjątek. */

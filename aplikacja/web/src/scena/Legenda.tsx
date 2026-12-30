@@ -4,7 +4,7 @@ import css from './scena.module.css';
 
 /** Pasek kolorów. Nazwę mapy podaje kontrolka obok, a kreska pokazuje wartość pod kursorem. */
 export function Legenda({ skala, znacznik, przekracza }: { skala: Skala; znacznik: number | null; przekracza: boolean }) {
-  const [dol, srodek, gora] = skala.kolory.map((k) => `var(${k})`);
+  const [dol, srodek, gora] = skala.kolory;
   const u = znacznik === null || Number.isNaN(znacznik) ? null : Math.min(Math.max(naPasku(skala, znacznik), 0), 1);
   const ponad = przekracza ? <i className={css.ponad} title={skala.ponad} /> : null;
   return (

@@ -1,7 +1,7 @@
 /** Czego przy danym kształcie program nie liczy albo o czym trzeba wiedzieć, żeby dobrze odczytać wynik. */
 import type { Model } from '../model.ts';
 import { odlegloscOsiPretow } from '../sgn/skrecanie.ts';
-import { fywd, pl } from '../sgn/wspolne.ts';
+import { pl, stezonaZBoku } from '../sgn/wspolne.ts';
 import type { Nosnosci, Obwiednia, Uwaga } from '../wyniki.ts';
 
 /** Poniżej tych grubości trudno ułożyć zbrojenie i beton, mm. Ścianka skrzynki ma dwie siatki. research/09, 3.6 i przekroje.json. */
@@ -19,7 +19,7 @@ export function uwagiKsztaltu(model: Model, { Tmin, Tmax }: Obwiednia, { TRdc }:
   const skreca = T > 1e-6;
 
   if (p.ksztalt === 'katowy') {
-    if (!p.usztywniony) {
+    if (!stezonaZBoku(projekt)) {
       dodaj('ostrzezenie', 'przekroj.usztywniony', 'Belka kątowa bez podparcia z boku zgina się ukośnie i ucieka w bok. Program tego nie liczy, więc nie podaje nośności na zginanie, a ugięcie i naprężenia są zaniżone. Zaznacz usztywnienie tylko wtedy, gdy belkę trzyma strop.');
     }
     if (projekt.ciezarWlasny) {
@@ -52,23 +52,9 @@ export function uwagiKsztaltu(model: Model, { Tmin, Tmax }: Obwiednia, { TRdc }:
   if (p.ksztalt === 'dwuteowy' && T > DUZE_SKRECANIE * Math.max(...TRdc)) {
     dodaj('ostrzezenie', 'przekroj', 'Dwuteownik słabo znosi skręcanie, a przy tak dużym momencie jego półki wyginają się w przeciwne strony. Tego zginania półek program nie liczy (6.3.3). Lepszy będzie przekrój skrzynkowy albo prostokątny.');
   }
-  if ((p.ksztalt === 'teowy' || p.ksztalt === 'katowy') && p.polka === 'dol' && geometria.polki.length > 0) {
-    // Każde 10 kN/m położone na półce wymaga A_sw/s = q/f_ywd, w cm² na metr.
-    dodaj('informacja', 'zbrojenie.strzemiona', `Obciążenie oparte na dolnej półce strzemiona muszą dodatkowo podwiesić, a program tego nie dolicza (6.2.1(9)). Na każde 10 kN/m potrzeba ${pl((10 / fywd(model)) * 10, 2)} cm² strzemion na metr belki, ponad te na ścinanie.`);
+  const odDolu = projekt.obciazenia.some((o) => 'poziom' in o && o.poziom === 'dolna_polka');
+  if ((p.ksztalt === 'teowy' || p.ksztalt === 'katowy') && p.polka === 'dol' && geometria.polki.length > 0 && !odDolu) {
+    dodaj('informacja', 'obciazenia', 'Strop oparty na dolnej półce wisi na strzemionach, więc potrzebuje ich dodatkowo (6.2.1(9)). Program dolicza je tylko do obciążeń oznaczonych jako działające od dołu, a teraz wszystkie działają od góry.');
   }
-  uwagi.push(...statecznoscBoczna(model));
   return uwagi;
-}
-
-/** Zwichrzenie wolno pominąć, gdy l_0t/b ≤ 50/(h/b)^(1/3) i h/b ≤ 2,5, 5.9(3) (5.40a). b to szerokość półki ściskanej u góry. */
-function statecznoscBoczna({ projekt: { przekroj: p, belka } }: Model): Uwaga[] {
-  const b = p.ksztalt === 'dwuteowy' || p.ksztalt === 'trapezowy' ? p.bg : p.ksztalt === 'skrzynkowy' ? p.b : null;
-  if (b === null) return [];
-  const trzymane = [0, ...belka.podpory.filter((q) => q.blokujeSkrecanie).map((q) => q.x), belka.dlugosc].sort((x, y) => x - y);
-  const l0 = Math.max(...trzymane.slice(1).map((x, i) => x - trzymane[i]!)) * 1000;
-  if (l0 / b <= 50 / Math.cbrt(p.h / b) && p.h / b <= 2.5) return [];
-  return [{
-    poziom: 'ostrzezenie', pole: 'przekroj.h',
-    tresc: `Belka jest wysoka i wąska (góra ${pl(b)} mm przy wysokości ${pl(p.h)} mm), więc może wyboczyć się w bok. Program tego nie liczy (5.9). Poszerz górę belki albo podeprzyj ją z boku.`,
-  }];
 }

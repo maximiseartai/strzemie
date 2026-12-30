@@ -31,7 +31,7 @@ function Wynik({ analiza }: { analiza: Analiza }) {
   return (
     <Collapsible.Root open={otwarte} onOpenChange={(o) => otworz(o ? 'warunki' : null)}>
       <h1 className={css.zdanie} data-zle={pekniecie !== null || przekroczony !== null || undefined}>
-        <Collapsible.Trigger>{tresc}<ChevronDown size={18} aria-label="Pokaż warunki" /></Collapsible.Trigger>
+        <Collapsible.Trigger>{tresc}<ChevronDown size={20} aria-label="Pokaż warunki" /></Collapsible.Trigger>
       </h1>
       <Ogloszenie tekst={przekroczony ? `${tresc}. ${opisPrzekroczenia(przekroczony)}.` : `${tresc}.`} />
       {przekroczony || pekniecie ? (
@@ -54,7 +54,7 @@ function Wynik({ analiza }: { analiza: Analiza }) {
 /** Prowadzi do rzeczy, którą trzeba zmienić. */
 function Popraw({ s, analiza }: { s: Sprawdzenie; analiza: Analiza }) {
   const { etykieta, grupa, element } = coZmienic(s, useProjekt((p) => p.projekt), analiza);
-  return <Przycisk onClick={() => (element ? otworzElement(element) : otworzGrupe(grupa))}>{etykieta}</Przycisk>;
+  return <Przycisk wariant="glowny" onClick={() => (element ? otworzElement(element) : otworzGrupe(grupa))}>{etykieta}</Przycisk>;
 }
 
 /** Zmiany zrobione w panelu dla specjalisty widać przy odpowiedzi, bo zmieniają jej sens albo to, co pokazują rysunki. */
@@ -66,7 +66,7 @@ function Zastrzezenie({ uwagi }: { uwagi: readonly Uwaga[] }) {
     doSprawdzenia ? 'Sprawdź założenia' : zmienione > 0 ? `Przy ${zmienione} ${odmiana(zmienione, 'zmienionym założeniu', 'zmienionych założeniach', 'zmienionych założeniach')}` : '',
     stan === 'teraz' ? '' : `Rysunki pokazują obciążenia ${NAZWA_SKUTKU[stan]}`,
   ].filter(Boolean);
-  return teksty.map((t) => <button key={t} type="button" className={css.zastrzezenie} onClick={otworzSpecjaliste}>{t}</button>);
+  return teksty.map((t) => <Przycisk key={t} onClick={otworzSpecjaliste}>{t}</Przycisk>);
 }
 
 /** Pierwsze zatrzymanie wskaźnika, a nie samo przejechanie nad listą. */
@@ -131,5 +131,5 @@ function TrescBledu({ u }: { u: Uwaga }) {
     if (element) otworzElement(element);
     else if (grupa) otworzGrupe(grupa);
   };
-  return <li><p>{u.tresc}</p>{grupa ? <Przycisk onClick={popraw}>Popraw</Przycisk> : null}</li>;
+  return <li><p>{u.tresc}</p>{grupa ? <Przycisk wariant="glowny" onClick={popraw}>Popraw</Przycisk> : null}</li>;
 }

@@ -90,8 +90,8 @@ export const STRESZCZENIE: Record<IdGrupy, (p: Projekt) => string> = {
     zJednostka(dlugosc, 'polozenie'), ...(podpory.length === 2 ? [] : [`${podpory.length} ${odmiana(podpory.length, 'podpora', 'podpory', 'podpór')}`]),
   ].join(', '),
   przekroj: ({ przekroj: s }) => (s.ksztalt === 'prostokat'
-    ? `${liczba(s.b, 'wymiar')} × ${zJednostka(s.h, 'wymiar')}`
-    : s.ksztalt === 'teowy' ? `T ${liczba(s.bw, 'wymiar')} × ${zJednostka(s.h, 'wymiar')}` : `${nazwaKsztaltu(s)} ${wymiaryZewnetrzne(s)}`),
+    ? `${liczba(s.b, 'wymiar')}\u00a0×\u00a0${zJednostka(s.h, 'wymiar')}`
+    : s.ksztalt === 'teowy' ? `T\u00a0${liczba(s.bw, 'wymiar')}\u00a0×\u00a0${zJednostka(s.h, 'wymiar')}` : `${nazwaKsztaltu(s)} ${wymiaryZewnetrzne(s)}`),
   materialy: (p) => `${p.materialy.beton}, ${p.materialy.stalPodluzna}`,
   zbrojenie: ({ zbrojenie: { prety, strzemiona } }) => {
     const gdzie = prety.some((g) => g.polozenie === 'dol') ? 'dol' : 'gora';

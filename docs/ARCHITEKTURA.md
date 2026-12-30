@@ -28,6 +28,7 @@ Program nie zawiera AI, losowości bez jawnego ziarna ani zapytań do zewnętrzn
 - Jednostki i znaki: nagłówki `schemat.ts` i `wyniki.ts`. Wewnątrz funkcji nośności liczymy w N i mm, a zamiana na kN i kNm następuje na wyjściu funkcji publicznej.
 - Nazwy domenowe po polsku bez znaków diakrytycznych, komentarze i teksty dla użytkownika z pełną polszczyzną.
 - Bez klas, bez stanu globalnego, bez `any`. Funkcje publiczne modułu są eksportowane z jego pliku, reszta zostaje prywatna.
+- Pole dodane do schematu później jest opcjonalne, a jego wartość domyślna stoi w `DOMYSLNE` w `domyslne.ts`. Stary projekt wczytuje się bez zmian.
 - Walidacja tylko na granicy (`zProjekt.parse` w API i przy wczytaniu pliku). Silnik ufa typom.
 - Każda funkcja, która liczy wartość do notki, przyjmuje opcjonalny `slad?: Krok[]` i dopisuje do niego kroki w tej samej ścieżce kodu. Nie ma osobnej funkcji, która opisuje obliczenia.
 - Testy porównują z wartością z normy, książki albo wzoru zamkniętego, nigdy z wynikiem samego silnika.
@@ -52,7 +53,9 @@ function calkujKrzywizne(model, krzywizna: Tablica): Tablica       // ugięcie z
 
 // statyka/kombinacje.ts
 function obwiedniaSgn(model, przypadki): Obwiednia
-function wspolczynnikiStanu(model, przypadki, stan: IdStanu): Float64Array   // mnożnik każdego przypadku
+function wspolczynnikiStanu(model, przypadki, stan: IdStanu): Float64Array   // mnożnik każdego przypadku, układ do oglądania na belce
+function obwiedniaReakcji(model, przypadki, stan): ZakresReakcji[]           // najmniejsza i największa, także EQU w obwiedniaRownowagi
+function najgorszyUkladStanu(model, przypadki, stan, skutki): { skutek; mnozniki }   // układ, który decyduje o dowolnym skutku
 function zlozStan(przypadki, wspolczynniki): { sily; ugiecie; reakcje }
 
 // sgn/zginanie.ts     nosnoscZginania(model, sekcja, strona: 'dol' | 'gora', slad?): { MRd; x; epsS; d; z; ... }
@@ -60,17 +63,25 @@ function zlozStan(przypadki, wspolczynniki): { sily; ugiecie; reakcje }
 // sgn/scinanie.ts     nosnoscScinania(model, sekcja, sily: { VEd; MEd; TEd }, slad?): { VRdc; VRds; VRdmax; VRd; cotTheta; al }
 // sgn/skrecanie.ts    nosnoscSkrecania(model, sekcja, cotTheta, slad?): { TRdc; TRdmax; TRdsStrzemiona; TRdsPodluzne; TRd; tef; Ak; uk; rury; udzialy }
 // sgn/konstrukcja.ts  sprawdzeniaKonstrukcyjne(model, obwiednia): Sprawdzenie[]
+// sgn/granice.ts      warunki poza nośnością przekroju: tarcza, smukłość boczna, docisk, podwieszenie, pręty górne. Nowy warunek dopisuje się do WARUNKI
+// sgn/trwalosc.ts     klasa betonu i stali do warunków, wiek betonu
 // sgn/zakotwienie.ts  dlugoscZakotwienia(model, srednica, warunki, slad?): { lbd; lbrqd; l0 }
 
 // sgu/stan-przekroju.ts  stanPrzekroju(model, sekcja, M, prawo: PrawoMaterialu): StanPrzekroju
 // sgu/naprezenia-styczne.ts  naprezeniaStyczne(model, sekcja, { M, V, T }, zarysowany): NaprezeniaStyczne
 // sgu/pola.ts            polaStanu(model, sily, stan): PolaStanu
+// sgu/uklady.ts          najgorsze układy obciążeń dla rys, naprężeń i ugięć. Sprawdzenia biorą się stąd, a nie z `stany`
 // sgu/rysy.ts, sgu/ugiecia.ts, sgu/reologia.ts (pełzanie, skurcz)
 
 // nieliniowa/krzywa-mk.ts  krzywaMK(model, sekcja, strona, materialy): KrzywaMK
 // nieliniowa/proba.ts      proba(projekt, opcje): Proba
 
-// analizuj.ts  analizuj(projekt): Analiza;  przekrojW(projekt, stan, x): StanPrzekroju;  sladObliczen(projekt, idSprawdzenia): Krok[]
+// pozar/index.ts      analizaPozarowa(model, zimna, ustawienia): AnalizaPozarowa;  sladPozaru(model, zimna, ustawienia, id). Bez ustawień pożar jest wyłączony
+// pozar/pole.ts       temperatura w przekroju w czasie. Kształt bierze z `kawalki`, więc skrzynka ma prawdziwy otwór
+// pozar/przekroj.ts   temperatury prętów i strzemion, beton wewnątrz izotermy 500°C
+// pozar/wzdluz.ts     nośność całej belki w każdej chwili: zginanie, ścinanie, skręcanie
+
+// analizuj.ts  analizuj(projekt, uproszczenia?): Analiza;  przekrojW(projekt, stan, x): StanPrzekroju;  sladObliczen(projekt, idSprawdzenia): Krok[]
 // porownanie.ts  porownajPrzekroje(projekt, przekroje): PorownanyPrzekroj[];  tenSamBeton(przekroj, ksztalt): TenSamBeton
 // dobor.ts     dobierzZbrojenie(projekt): propozycja prętów i strzemion
 ```

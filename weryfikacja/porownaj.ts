@@ -25,6 +25,8 @@ const TOLERANCJE = {
   'reakcje R': [0.001, 'jak M'],
   'reakcje M': [0.001, 'jak M'],
   'reakcje T': [0.001, 'jak M'],
+  'obwiednia reakcji R': [0.001, 'jak M; wszystkie kombinacje złożone tutaj z reakcji od pojedynczych obciążeń z PyNite'],
+  'obwiednia reakcji M': [0.001, 'jak obwiednia R'],
   'ugięcie bez rys': [0.01, 'sztywność stykowa prętów i siatka stacji'],
   'ugięcie z rysami': [0.05, 'dyskretyzacja 0,1%, reszta to f_ctm albo f_ctm,fl i siatka krzywizn'],
   MRd: [0.005, 'biblioteki różnią się do 0,09%; blok prostokątny zamiast paraboli dałby do 0,7% i ma być widoczny'],
@@ -73,9 +75,12 @@ interface Odniesienie {
     ugiecieZarysowane?: Record<string, number[]>;
   };
   przekroje: Przekroj[];
+  /** Reakcje [R, M] każdej podpory od pojedynczych obciążeń, bez współczynników. */
+  skladoweReakcji: { stale: Para[]; stalePrzeslami: Para[]; osiadanie: Para | null; zmienne: { dzialanie: string; reakcje: Para }[] };
 }
+type Para = [R: number, M: number][];
 export interface Belka { id: string; opis: string; projekt: Projekt }
-type Analizuj = (projekt: Projekt) => WynikAnalizy;
+type Analizuj = (projekt: Projekt, uproszczenia?: silnik.Uproszczenia) => WynikAnalizy;
 
 interface Wpis { wielkosc: Wielkosc; belka: string; miejsce: string; silnik: number; od: number; do: number; odchylka: number }
 
@@ -193,6 +198,50 @@ function porownajStatyke(z: Zbior, a: Analiza, o: Odniesienie, znak: { T: number
   ));
 }
 
+/** EN 1990, tablica A1.1, przepisana osobno od silnika: grupa, ψ0, ψ2. */
+const PSI: Record<string, [grupa: string, psi0: number, psi2: number]> = {
+  A: ['uzytkowe', 0.7, 0.3], B: ['uzytkowe', 0.7, 0.3], C: ['uzytkowe', 0.7, 0.6], D: ['uzytkowe', 0.7, 0.6], E: ['uzytkowe', 1, 0.8],
+  snieg: ['snieg', 0.5, 0], wiatr: ['wiatr', 0.6, 0],
+};
+
+/**
+ * Obwiednie reakcji: własny przegląd kombinacji. Każde obciążenie działa niezależnie od innych, więc skrajna suma to suma skrajnych
+ * składników, osobno dla każdego wzoru kombinacji i każdej wiodącej grupy.
+ */
+function porownajObwiednieReakcji(z: Zbior, a: Analiza, o: Odniesienie, p: Projekt['parametry']): void {
+  const s = o.skladoweReakcji;
+  type Wzor = { sup: number; inf: number; osiadanie: number; q: (wiodaca: boolean, psi0: number, psi2: number) => number; stale: Para[] };
+  const nosnosc = (ksi: number, zPsi0: boolean): Wzor => ({
+    sup: ksi * p.gammaGsup, inf: p.gammaGinf, osiadanie: 0, stale: s.stale, q: (w, psi0) => p.gammaQ * (w && !zPsi0 ? 1 : psi0),
+  });
+  const stany: Record<keyof Analiza['obwiednieReakcji'], Wzor[]> = {
+    sgn: p.kombinacja === '6.10' ? [nosnosc(1, false)] : [nosnosc(1, true), nosnosc(p.ksi, false)],
+    rownowaga: [{ ...nosnosc(1, false), sup: 1.1, inf: 0.9, stale: s.stalePrzeslami }],
+    charakterystyczna: [{ sup: 1, inf: 1, osiadanie: 1, stale: s.stale, q: (w, psi0) => (w ? 1 : psi0) }],
+    quasiStala: [{ sup: 1, inf: 1, osiadanie: 1, stale: s.stale, q: (_, __, psi2) => psi2 }],
+  };
+  const grupy = [...new Set(s.zmienne.map((v) => PSI[v.dzialanie]![0]))];
+  for (const [stan, wzory] of Object.entries(stany) as [keyof typeof stany, Wzor[]][]) {
+    for (const [nr, pole] of (['R', 'M'] as const).entries()) {
+      const skrajna = (podpora: number, znak: number) => Math.max(...wzory.flatMap((w) => [null, ...grupy].map((wiodaca) => {
+        const stala = (r: Para, inf: number) => { const v = znak * r[podpora]![nr]!; return v * (v > 0 ? w.sup : inf); };
+        return w.stale.reduce((t, r) => t + stala(r, w.inf), 0) + (s.osiadanie ? stala(s.osiadanie, w.osiadanie) : 0)
+          + s.zmienne.reduce((t, v) => t + Math.max(0, znak * v.reakcje[podpora]![nr]! * w.q(PSI[v.dzialanie]![0] === wiodaca, PSI[v.dzialanie]![1], PSI[v.dzialanie]![2])), 0);
+      })));
+      const zakresy = a.obwiednieReakcji[stan];
+      const odniesienie = zakresy.map((_, i) => [-skrajna(i, -1), skrajna(i, 1)] as const);
+      const skala = Math.max(...odniesienie.flat().map(Math.abs));
+      if (skala < 1e-3) continue;
+      zakresy.forEach((q, i) => {
+        // Znak momentu utwierdzenia jest w PyNite przeciwny do skoku wykresu M.
+        const [min, max] = pole === 'R' ? odniesienie[i]! : [-odniesienie[i]![1], -odniesienie[i]![0]];
+        z.dodaj(`obwiednia reakcji ${pole}`, `${stan} ${q.idPodpory} min`, pole === 'R' ? q.Rmin : q.Mmin, [min], skala);
+        z.dodaj(`obwiednia reakcji ${pole}`, `${stan} ${q.idPodpory} max`, pole === 'R' ? q.Rmax : q.Mmax, [max], skala);
+      });
+    }
+  }
+}
+
 function porownajNosnosci(z: Zbior, a: Analiza, p: Przekroj, projekt: Projekt, stalWzmocniona: boolean): void {
   const n = a.nosnosci;
   const w = (t: Tablica) => odczytaj(a.x, t, p.x, null);
@@ -293,7 +342,8 @@ export function porownaj(analizuj: Analizuj, belki: Belka[], odniesienie: Odnies
     const o = odniesienie.find((q) => q.id === b.id);
     if (!o) { bledy.push(`${b.id}: brak wartości odniesienia`); continue; }
     try {
-      const w = analizuj(silnik.zProjekt.parse(b.projekt));
+      // Biblioteki dostały beton o wytrzymałości swojej klasy, a wiek wchodzi u nich tylko do pełzania.
+      const w = analizuj(silnik.zProjekt.parse(b.projekt), { betonPo28Dniach: true });
       if (w.ok) policzone.push({ b, o, model: w.model, analiza: w.analiza });
       else bledy.push(`${b.id} (${b.opis}): silnik odrzucił belkę: ${w.uwagi.map((u) => u.tresc).join('; ')}`);
     } catch (e) {
@@ -306,6 +356,7 @@ export function porownaj(analizuj: Analizuj, belki: Belka[], odniesienie: Odnies
     const z = new Zbior(b.id);
     o.yPretow.forEach((y, g) => z.dodaj('położenie prętów', `grupa ${g}`, model.prety[g]?.[0]?.y ?? NaN, [y], 1));
     porownajStatyke(z, analiza, o, znak);
+    porownajObwiednieReakcji(z, analiza, o, b.projekt.parametry);
     for (const p of o.przekroje) {
       porownajNosnosci(z, analiza, p, b.projekt, stalWzmocniona);
       porownajNaprezenia(z, analiza, p, model);
@@ -355,7 +406,9 @@ export function wypisz(r: Raport, jednaBelka: boolean): number {
 
 export function wczytaj(): { belki: Belka[]; odniesienie: Odniesienie[] } {
   const plik = (nazwa: string) => JSON.parse(readFileSync(new URL(`./odniesienie/${nazwa}`, import.meta.url), 'utf8'));
-  return { belki: plik('belki.json').belki, odniesienie: plik('wartosci.json').belki };
+  const reakcje = plik('reakcje.json').belki as (Odniesienie['skladoweReakcji'] & { id: string })[];
+  const wartosci = plik('wartosci.json').belki as Omit<Odniesienie, 'skladoweReakcji'>[];
+  return { belki: plik('belki.json').belki, odniesienie: wartosci.map((w) => ({ ...w, skladoweReakcji: reakcje.find((r) => r.id === w.id)! })) };
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {

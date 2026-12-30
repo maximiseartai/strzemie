@@ -1,65 +1,64 @@
 /*
- * Tokeny wizualne. Kolor niesie tylko znaczenie:
- *   --chwyt      rzeczy, które można chwycić lub które są zaznaczone. Nic innego nie jest różowe.
- *   --seria-*    M, V, T, ugięcie. Kolor należy do wielkości, nie do kolejności na wykresie.
- *   --stan-*     blisko granicy i przekroczone. Zawsze ze słowem lub liczbą. Spełnione nie ma koloru, bo nie wymaga działania.
- * Zestaw serii z chwytem przechodzi walidator dataviz na wszystkich parach
- * (najgorsza para przy daltonizmie 12,2).
+ * Jedyne miejsce z wartościami. Pilnuje tego test `testy/styl.test.ts`.
+ *
+ * Kolory interfejsu są cztery i jeden na ostrzeżenie:
+ *   --tlo      jedna kartka: ekran, pola, menu, papier.
+ *   --tekst    treść, linie i przyciski. Tło dymków i głównego przycisku.
+ *   --tekst-2  nazwy, jednostki, osie: to, co opisuje treść.
+ *   --chwyt    rzecz, którą można chwycić, albo zaznaczona. Nic innego nie jest różowe.
+ *   --zle      przekroczone. Zawsze ze słowem lub liczbą. Nic innego nie jest czerwone.
+ * Odcienie powstają na miejscu z tych pięciu, przez color-mix, w trzech krokach:
+ *   5% tło wskazanej rzeczy, 15% linia i tor, 50% obwódka pola i linia, która ma być wyraźna (3,6:1).
+ *
+ * Kolory danych nie należą do interfejsu. Jedna rampa na wszystko, co mierzy wielkość: mapa na bryle i wykresy.
+ * Róż, czerwień, dwa naprężenia i ciemny koniec rampy różnią się na wszystkich parach (walidator dataviz:
+ * daltonizm 8,5 przy progu 8, wzrok normalny 15,5 przy progu 15). Jasny koniec ma na bryle krawędź, a w legendzie liczbę.
  */
 :root {
   color-scheme: light;
 
-  --tlo: #e4e8e7;
-  --panel: #f7f8f7;
-  --panel-2: #eef1f0;
-  --pole: #ffffff;
-  --linia: #d3d9d8;
-  --linia-mocna: #a9b3b3;
-  --siatka: #e1e6e5;
-
+  --tlo: #ffffff;
   --tekst: #1b2022;
   --tekst-2: #566064;
-  --tekst-na-chwycie: #ffffff;
+  --chwyt: #c91190;
+  --zle: #be241f;
 
-  --chwyt: #d9338c;
-  --chwyt-mocny: #b51f70;
-  --chwyt-tlo: #fbe6f1;
+  --dane-1: #cfe3e2;
+  --dane-2: #4e9ea6;
+  --dane-3: #0c4453;
+  --sciskanie: #1b6ab6;
+  --rozciaganie: #c77533;
 
-  --seria-m: #2389e2;
-  --seria-v: #b37903;
-  --seria-t: #5e2dad;
-  --seria-f: #15632f;
-
-  --stan-blisko: #9a5b00;
-  --stan-zle: #c22a2a;
-
-  /* Rozciąganie i ściskanie na mapach naprężeń. Czerwony jest zajęty przez przekroczenie. */
-  --rozciaganie: #c2570c;
-  --sciskanie: #2166ac;
-
-  --cien-1: 0 1px 2px rgb(27 32 34 / 0.08);
-  --cien-2: 0 2px 6px rgb(27 32 34 / 0.1), 0 12px 32px rgb(27 32 34 / 0.14);
-}
-
-:root {
+  /*
+   * Pismo: opis, treść, odpowiedź. Sąsiednie rozmiary różnią się o tyle, że nie da się ich pomylić.
+   * 16 px to także najmniejsze pole, przy którym telefon nie powiększa strony. Grubości są dwie: 400 i 600.
+   */
   --kroj: 'Sofia Sans Variable', system-ui, sans-serif;
   --kroj-waski: 'Sofia Sans Semi Condensed Variable', 'Sofia Sans Variable', system-ui, sans-serif;
+  --t-1: 0.8125rem;
+  --t-2: 1rem;
+  --t-3: 1.75rem;
 
-  --t-xs: 0.75rem;
-  --t-s: 0.8125rem;
-  --t-m: 0.9375rem;
-  --t-l: 1.125rem;
-  --t-xl: 1.5rem;
+  /*
+   * Odstępy: 4 i 8 wewnątrz rzeczy, 16 między rzeczami, 24 między grupami i od krawędzi, 40 między częściami strony.
+   * Każdy jest co najmniej półtora raza większy od poprzedniego, więc odstęp mówi, co należy do czego.
+   */
+  --o-1: 0.25rem;
+  --o-2: 0.5rem;
+  --o-3: 1rem;
+  --o-4: 1.5rem;
+  --o-5: 2.5rem;
 
-  --o-1: 4px;
-  --o-2: 8px;
-  --o-3: 12px;
-  --o-4: 16px;
-  --o-5: 24px;
-  --o-6: 32px;
+  /* Wysokość wszystkiego, w co się klika, i wiersza na liście. */
+  --cel: 2rem;
+  --wiersz: 2.5rem;
+  /* Szerokość każdego pola do wpisywania. Dwa pola w wierszu dzielą ją na pół. */
+  --pole: 9rem;
 
-  --r-pole: 5px;
-  --r-panel: 10px;
+  --r: 6px;
+  /* Okrągłe jest tylko to, co chwyta się na bryle. */
+  --r-chwyt: 999px;
+  --cien: 0 8px 24px color-mix(in oklab, var(--tekst) 15%, transparent), 0 0 0 1px color-mix(in oklab, var(--tekst) 15%, transparent);
 
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
@@ -68,4 +67,31 @@
   --czas-dymek: 140ms;
   --czas-lista: 180ms;
   --czas-okno: 240ms;
+}
+
+@media (pointer: coarse) {
+  :root {
+    --cel: 2.75rem;
+    --wiersz: 2.75rem;
+  }
+}
+
+/* Telefon z pismem powiększonym do 200%: nazwa i pole nie zmieszczą się obok siebie, więc stają jedno pod drugim. */
+@media (max-width: 20em) {
+  :root {
+    --pole: 100%;
+  }
+}
+
+/* Rysunek liczy miejsce na podpisy w pikselach, a kartka w milimetrach, więc ich pismo nie idzie za ustawieniem przeglądarki. */
+svg,
+[data-rysunek] {
+  --t-1: 13px;
+  --t-2: 16px;
+  --t-3: 28px;
+  --o-1: 4px;
+  --o-2: 8px;
+  --o-3: 16px;
+  --o-4: 24px;
+  --o-5: 40px;
 }

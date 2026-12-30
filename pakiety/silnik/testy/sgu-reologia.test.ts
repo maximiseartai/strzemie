@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { betonKlasy, type KlasaBetonu } from '../src/index.ts';
-import { pelzanie, skurcz, type KlasaCementu } from '../src/sgu/reologia.ts';
+import { betonKlasy, type KlasaBetonu, type KlasaCementu } from '../src/index.ts';
+import { pelzanie, skurcz } from '../src/sgu/reologia.ts';
 
 const beton = JSON.parse(readFileSync(new URL('../../../research/dane/beton.json', import.meta.url), 'utf8')) as {
   siatka_testowa: { punkty: { klasa: KlasaBetonu; RH: number; h0: number; t0: number; cement: KlasaCementu; phi_inf: number; eps_cs_inf_promil: number }[] };

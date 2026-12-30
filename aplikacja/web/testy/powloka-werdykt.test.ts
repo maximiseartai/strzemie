@@ -27,7 +27,7 @@ describe('odpowiedź', () => {
     expect(odpowiedz({ sprawdzenia: [s('zginanie', 0)], zapas: zapas(Number.POSITIVE_INFINITY) }).zdanie).toBe('Belka nie jest obciążona');
   });
   it('podaje warunek, stopień i miejsce przekroczenia', () => {
-    expect(opisPrzekroczenia(s('zginanie', 2.02, { nazwa: 'Zginanie', x: 2.55 }))).toBe('Zginanie 202% w x = 2,55\u202fm');
+    expect(opisPrzekroczenia(s('zginanie', 2.02, { nazwa: 'Zginanie', x: 2.55 }))).toBe('Zginanie 202% w\u00a0x\u00a0=\u00a02,55\u202fm');
     expect(opisPrzekroczenia(s('otulina', 1.2, { nazwa: 'Otulina', x: null }))).toBe('Otulina 120%');
   });
 });

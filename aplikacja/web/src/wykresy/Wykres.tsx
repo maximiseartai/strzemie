@@ -6,7 +6,7 @@ import { liczba, zJednostka } from '../format.ts';
 import type { OsX } from '../os-x.ts';
 import { useXPrzekroju } from '../stan/analiza.ts';
 import { useWidok } from '../stan/widok.ts';
-import { rozsun, szerokoscTekstu } from '../ui/etykiety.ts';
+import { PISMO, PLYTKA, rozsun, szerokoscTekstu } from '../ui/etykiety.ts';
 import { Dymek } from '../ui/index.tsx';
 import { ekstremum, wartosciW, WIELKOSCI, type DaneWykresu, type Ekstremum } from './serie.ts';
 import { linia, pole, prostyOdcinek, przekroczenia, sciezkaPrzekroczenia, sciezkaSkutku, staleOdcinki, type Przekroczenie, type Skala } from './sciezki.ts';
@@ -14,7 +14,6 @@ import { podzialki, utrzymajZakres, type Zakres } from './skala.ts';
 import css from './wykresy.module.css';
 
 const MARGINES = 7;
-const PISMO = 12;
 /** Granica dużo dalsza od skutku spłaszczyłaby wykres, więc wtedy zostaje poza nim i mówi o niej podpis. */
 const NAJDALSZA_GRANICA = 2.5;
 
@@ -90,8 +89,8 @@ export const Wykres = memo(function Wykres({ dane, os, wysokosc, podpory, dodate
   const przekroczone = uzyte.flatMap((s) => (s.granica ? przekroczenia(dane.x, porownywany(s, dane.zredukowany), s.granica, s.znak) : []));
   const [lewy, prawy] = [os.doPx(0), os.doPx(os.L)];
   const naglowek = (
-    <h3 className={css.tytul} style={{ borderColor: opis.kolor }}>
-      <Dymek tresc={opis.umowa}><span tabIndex={0}>{opis.nazwa}, {opis.jednostka}</span></Dymek>
+    <h3 className={css.tytul}>
+      <Dymek tresc={opis.umowa}><b tabIndex={0}>{opis.nazwa} <span>{opis.jednostka}</span></b></Dymek>
     </h3>
   );
   if (!dane.max.some(Number.isFinite)) {
@@ -108,7 +107,7 @@ export const Wykres = memo(function Wykres({ dane, os, wysokosc, podpory, dodate
       <header className={css.naglowek}>
         {naglowek}
         {przekroczone.length ? (
-          <span className={css.ostrzezenie}><TriangleAlert size={13} strokeWidth={2.25} aria-hidden /><span className="tylko-czytnik">Przekroczone: </span>{gdziePrzekroczone(przekroczone)}</span>
+          <span className={css.ostrzezenie}><TriangleAlert size={16} aria-hidden /><span className="tylko-czytnik">Przekroczone: </span>{gdziePrzekroczone(przekroczone)}</span>
         ) : null}
         {dodatek}
       </header>
@@ -123,7 +122,7 @@ export const Wykres = memo(function Wykres({ dane, os, wysokosc, podpory, dodate
           </g>
         ))}
         {podpory.map((x) => <line key={x} className={css.siatka} x1={os.doPx(x)} x2={os.doPx(x)} y1={0} y2={wysokosc} />)}
-        <g style={{ color: opis.kolor }}>
+        <g>
           <path className={css.wypelnienie} d={pole(dane.x, dane.max, dane.obwiednia ? dane.min : null, os.doPx, py)} />
           {przekroczone.map((p) => <path key={`${p.od}`} className={css.przekroczenie} d={sciezkaPrzekroczenia(p, os.doPx, py)} />)}
           <line className={css.zero} x1={lewy} x2={prawy} y1={py(0)} y2={py(0)} />
@@ -161,7 +160,7 @@ function Szczyt({ strona: { znak, szczyt, granica }, dane, os, py, wysokosc }: {
   const szer = szerokoscTekstu(tekst, PISMO);
   const kierunek = Math.sign(py(znak) - py(0));
   const yGranicy = granica ? py(granica[szczyt.i]! * znak) : Number.NaN;
-  const naZewnatrz = y + kierunek * 12;
+  const naZewnatrz = y + kierunek * 14;
   const zajete = Math.abs(yGranicy - naZewnatrz) < 11;
   const mieszcziSie = naZewnatrz > 7 && naZewnatrz < wysokosc - 5;
   const yTekstu = (mieszcziSie && !zajete ? naZewnatrz : y - kierunek * 13) + 4;
@@ -172,7 +171,7 @@ function Szczyt({ strona: { znak, szczyt, granica }, dane, os, py, wysokosc }: {
   const xTekstu = wBelce(!nachodza ? x : x - kursor > zaKursorem - 16 ? kursor + zaKursorem + 4 + szer / 2 : kursor - 8 - szer / 2);
   return (
     <g>
-      <circle className={css.kropka} cx={x} cy={y} r={4} style={{ fill: opis.kolor }} />
+      <circle className={css.kropka} cx={x} cy={y} r={4} />
       {!spoczynek && Math.abs(x - kursor) < 1 ? null : <text className={css.szczyt} x={xTekstu} y={yTekstu} textAnchor="middle">{tekst}</text>}
     </g>
   );
@@ -249,7 +248,7 @@ function PodpisPrzesunietej({ dane: { x, przesunieta }, uzyte, os, py }: { dane:
       className={css.podpisGranicy} textAnchor="middle" dy={py(strona.znak) > py(0) ? 15 : -7}
       transform={`translate(${(x1 + x2) / 2} ${(y1 + y2) / 2}) rotate(${kat})`}
     >
-      przesunięta o a<tspan dy={2.5} fontSize={9}>l</tspan>
+      przesunięta o a<tspan dy={2.5} className="indeks">l</tspan>
     </text>
   );
 }
@@ -288,7 +287,7 @@ function WartosciKursora({ dane, zMin, uzyte, os, py, wysokosc }: {
   }
   const wOknie = odczyty.filter((o) => o.punkty.some((y) => y > -2 && y < wysokosc + 2));
   const srednia = (l: number[]) => l.reduce((a, b) => a + b, 0) / l.length;
-  const y = rozsun(wOknie.map((o) => ({ srodek: srednia(o.punkty), rozmiar: 15, waga: o.glowny ? 4 : 1 })), 1, wysokosc - 1, 1);
+  const y = rozsun(wOknie.map((o) => ({ srodek: srednia(o.punkty), rozmiar: PLYTKA.wysokosc, waga: o.glowny ? 4 : 1 })), 1, wysokosc - 1, 1);
   const szerokosci = wOknie.map((o) => szerokoscTekstu(o.tekst, PISMO) + 10);
   const poPrawej = px + 8 + Math.max(...szerokosci, 0) < os.szerokosc;
   return (
@@ -299,10 +298,10 @@ function WartosciKursora({ dane, zMin, uzyte, os, py, wysokosc }: {
         return (
           <g key={o.klucz}>
             {o.punkty.map((yp) => (
-              <circle key={yp} className={css.kropka} cx={px} cy={yp} r={o.glowny ? 4 : 3} style={{ fill: o.glowny ? opis.kolor : 'var(--tekst-2)' }} />
+              <circle key={yp} className={o.glowny ? css.kropka : `${css.kropka} ${css.kropkaGranicy}`} cx={px} cy={yp} r={o.glowny ? 4 : 3} />
             ))}
-            <rect className={css.plytka} x={lewa} y={y[i]! - 7.5} width={szer} height={15} rx={4} />
-            <text className={o.glowny ? css.odczyt : css.odczytGranicy} x={lewa + szer / 2} y={y[i]! + 4} textAnchor="middle">{o.tekst}</text>
+            <rect className={css.plytka} x={lewa} y={y[i]! - PLYTKA.wysokosc / 2} width={szer} height={PLYTKA.wysokosc} rx={PLYTKA.promien} />
+            <text className={o.glowny ? css.odczyt : css.odczytGranicy} x={lewa + szer / 2} y={y[i]! + 4.5} textAnchor="middle">{o.tekst}</text>
           </g>
         );
       })}

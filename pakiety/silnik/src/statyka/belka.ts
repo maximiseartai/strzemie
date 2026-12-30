@@ -67,6 +67,29 @@ export function przypadkiPodstawowe(model: Model): WynikStatyki<Przypadek[]> {
 }
 
 /**
+ * Przypadki do sprawdzenia równowagi (EQU): także obciążenia stałe podzielone na przęsła, bo norma każe tu traktować część,
+ * która unosi, i część, która dociska, jak dwa osobne obciążenia (EN 1990, 6.4.3.1(4)). Linia wpływu reakcji zmienia znak
+ * tylko w podporach, więc podział na przęsła jest dokładny.
+ * @param przypadki z `przypadkiPodstawowe`. Zmienne są już podzielone, więc przechodzą bez liczenia.
+ */
+export function przypadkiRownowagi(model: Model, przypadki: readonly Przypadek[]): Przypadek[] {
+  const uklad = zbudujUklad(model);
+  if (!uklad.ok || uklad.wartosc.zginanie.odcinki.length === 1) return [...przypadki];
+  const { zginanie, definicje } = uklad.wartosc;
+  const EI = model.beton.Ecm * model.geometria.I * 1e-9;
+  const rozwiaz = solver(model, uklad.wartosc, new Float64Array(model.x.length).fill(1 / EI));
+  return definicje.flatMap((d, k): Przypadek[] => {
+    if (d.dzialanie !== 'G' || d.idObciazenia === ID_OSIADANIA) return [przypadki[k]!];
+    return zginanie.odcinki.flatMap((_, przeslo): Przypadek[] => {
+      const skladniki = d.skladniki.flatMap((s) => czescWPrzesle(zginanie, przeslo, s));
+      if (skladniki.length === 0) return [];
+      // Każda część ma własny identyfikator, więc kombinacja decyduje o niej osobno.
+      return [{ ...przypadki[k]!, idObciazenia: `${d.idObciazenia}/${przeslo}`, przeslo, ...rozwiaz([{ ...d, skladniki }], [1]) }];
+    });
+  });
+}
+
+/**
  * Jeden układ obciążeń przy dowolnym rozkładzie sztywności.
  * @param wspolczynniki mnożnik każdego przypadku, kolejność z `przypadkiPodstawowe`
  * @param EI sztywność w stacjach, kNm², dodatnia

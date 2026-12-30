@@ -1,23 +1,35 @@
-/** Sprawdzenia stanów granicznych użytkowalności wg rozdziału 7 PN-EN 1992-1-1 z polskim załącznikiem krajowym. */
+/**
+ * Sprawdzenia stanów granicznych użytkowalności wg rozdziału 7 PN-EN 1992-1-1 z polskim załącznikiem krajowym.
+ * Każde bierze najgorszy układ obciążeń dla swojego miejsca (`uklady.ts`), a ślad mówi, który to układ.
+ */
+import { DOMYSLNE } from '../domyslne.ts';
 import type { Model } from '../model.ts';
 import { indeksNajwiekszego, nieDotyczy, pl, sprawdzenie, tex, type Strona } from '../sgn/wspolne.ts';
-import type { Krok, PolaStanu, Sprawdzenie, Tablica } from '../wyniki.ts';
+import type { Przypadek } from '../statyka/belka.ts';
+import { najgorszyUkladStanu } from '../statyka/kombinacje.ts';
+import { nazwaCzesci, opisUkladu } from '../statyka/opis-ukladu.ts';
+import type { Krok, PolaStanu, Sprawdzenie, Tablica, Uwaga } from '../wyniki.ts';
+import { sprawdzBoki } from './boki.ts';
 import { krzywiznaSrednia } from './krzywizna.ts';
 import { K_NAPREZEN, naprezeniaUzytkowe } from './naprezenia.ts';
 import { odpowiedz } from './odpowiedz.ts';
-import { warunkiStanu } from './pola.ts';
-import { dlugotrwale } from './reologia.ts';
+import { historiaRys, warunkiStanu } from './pola.ts';
+import { dlugotrwale, mnoznikPelzania } from './reologia.ts';
 import { odksztalcenie } from './rownowaga.ts';
 import { geometriaRys, szerokoscRysy, W_MAX_PL, zbrojenieMinimalne } from './rysy.ts';
-import { smuklosc, ugieciaPrzesel, type UgieciePrzesla } from './ugiecia.ts';
+import { odCieciwy, smuklosc, ugieciaPrzesel, type UgieciePrzesla } from './ugiecia.ts';
+import { przygotujUzytkowanie, type StanUzytkowy, type UkladUgiecia, type Uzytkowanie } from './uklady.ts';
 
 export { krzywiznaTemperatury, polaStanu, prawoStanu, type Opcje as OpcjePol } from './pola.ts';
 export { naprezeniaStyczne, type SilyPrzekroju } from './naprezenia-styczne.ts';
 export { stanPrzekroju, type PrawoMaterialu, type StanZginania } from './stan-przekroju.ts';
+export { przygotujUzytkowanie, type Uzytkowanie } from './uklady.ts';
 
 export interface WynikSgu {
   sprawdzenia: Sprawdzenie[];
+  /** Największe wykorzystanie w każdej stacji, każde z własnego układu obciążeń. */
   wytezenia: { rysa: Tablica; ugiecie: Tablica };
+  uwagi: Uwaga[];
 }
 
 /** Sprawdzenie, które potrafi się policzyć także z zapisem kroków. Notka i tabela wyników korzystają z tej samej funkcji. */
@@ -26,58 +38,144 @@ interface Zadanie {
   wykonaj(slad?: Krok[]): Sprawdzenie;
 }
 
-/**
- * @param charakterystyczne pola z `polaStanu(..., 'charakterystyczna')`
- * @param quasiStale pola z `polaStanu(..., 'quasiStala', { Mrys: charakterystyczne.sily.M })`
- */
-export function sprawdzeniaSgu(model: Model, charakterystyczne: PolaStanu, quasiStale: PolaStanu): WynikSgu {
-  const { wMax } = model.projekt.parametry;
-  const ugiecia = ugieciaPrzesel(model, quasiStale.ugiecie);
+export function sprawdzeniaSgu(u: Uzytkowanie): WynikSgu {
+  const { wMax } = u.model.projekt.parametry;
+  const ugiecia = najgorszeUgiecia(u);
   return {
-    sprawdzenia: zadania(model, charakterystyczne, quasiStale, ugiecia.przesla).map((z) => z.wykonaj()),
-    wytezenia: { rysa: quasiStale.rysa.map((w) => w / wMax), ugiecie: ugiecia.wykorzystanie },
+    sprawdzenia: zadania(u, ugiecia).map((z) => z.wykonaj()),
+    wytezenia: { rysa: najwiekszeZ(u.skrajne.quasiStala.map((p) => p.rysa)).map((w) => w / wMax), ugiecie: ugiecia.wykorzystanie },
+    uwagi: [...uwagiPelzania(u), ...uwagiStrzalki(u.model, ugiecia.przesla)],
   };
 }
 
 /** Kroki obliczeń jednego sprawdzenia. Pusta lista, gdy takiego nie ma. */
-export function sladSgu(model: Model, charakterystyczne: PolaStanu, quasiStale: PolaStanu, id: string): Krok[] {
+export function sladSgu(model: Model, przypadki: readonly Przypadek[], id: string): Krok[] {
   const slad: Krok[] = [];
-  const { przesla } = ugieciaPrzesel(model, quasiStale.ugiecie);
-  zadania(model, charakterystyczne, quasiStale, przesla).find((z) => z.id === id)?.wykonaj(slad);
+  const u = przygotujUzytkowanie(model, przypadki);
+  zadania(u, najgorszeUgiecia(u)).find((z) => z.id === id)?.wykonaj(slad);
   return slad;
 }
 
-function zadania(model: Model, char: PolaStanu, quasi: PolaStanu, przesla: UgieciePrzesla[]): Zadanie[] {
+function zadania(u: Uzytkowanie, { przesla, przyrosty }: Ugiecia): Zadanie[] {
   return [
-    ...naprezenia(model, char, quasi),
-    rysa(model, quasi),
-    ...zbrojenieNaRysy(model, char),
-    ...przesla.flatMap((p) => [ugiecie(model, char, quasi, p), smukloscPrzesla(model, char, p)]),
+    ...naprezenia(u),
+    rysa(u),
+    ...zbrojenieNaRysy(u),
+    { id: 'sgu-boki', wykonaj: (slad) => sprawdzBoki(u, slad) },
+    ...przesla.flatMap((p, k) => [ugiecie(u, p), ...(przyrosty[k] ? [przyrost(u, przyrosty[k])] : []), smukloscPrzesla(u, p)]),
   ];
 }
+
+// --- Najgorsze miejsce i układ ---
+
+const najwiekszeZ = (tablice: readonly Tablica[]): Tablica => {
+  const wynik = tablice[0]!.slice();
+  for (const t of tablice.slice(1)) for (let i = 0; i < wynik.length; i++) wynik[i] = Math.max(wynik[i]!, t[i]!);
+  return wynik;
+};
+
+/** Stacja, w której wielkość jest największa po obu stronach obwiedni, i pola tej strony. */
+function najgorszaStacja(pola: readonly PolaStanu[], wielkosc: (p: PolaStanu) => Tablica): { i: number; pole: PolaStanu } {
+  const tablice = pola.map(wielkosc);
+  const i = indeksNajwiekszego(najwiekszeZ(tablice));
+  return { i, pole: pola[tablice.reduce((a, t, k) => (t[i]! > tablice[a]![i]! ? k : a), 0)]! };
+}
+
+/** Moment w miejscu miarodajnym i układ obciążeń, z którego pochodzi. */
+function krokUkladu({ model, przypadki }: Uzytkowanie, stan: StanUzytkowy, i: number, M: number, slad: Krok[] | undefined): void {
+  if (!slad) return;
+  const znak = M < 0 ? -1 : 1;
+  const { mnozniki } = najgorszyUkladStanu(model, przypadki, stan, przypadki.map((p) => znak * p.sily.M[i]!));
+  zapiszUklad(model, przypadki, mnozniki, i, stan, slad);
+}
+
+function zapiszUklad(model: Model, przypadki: readonly Przypadek[], mnozniki: ArrayLike<number>, i: number, stan: StanUzytkowy, slad: Krok[]): void {
+  const skladniki = przypadki.map((p, k) => ({ c: mnozniki[k]!, M: p.sily.M[i]! })).filter(({ c, M }) => Math.abs(c * M) > 1e-9);
+  const char = stan === 'charakterystyczna';
+  slad.push({
+    symbol: 'M', punkt: char ? 'EN 1990, 6.5.3 (6.14b)' : 'EN 1990, 6.5.3 (6.16b)', jednostka: 'kNm', wynik: skladniki.reduce((s, { c, M }) => s + c * M, 0),
+    opis: `Moment w x = ${pl(model.x[i]!, 2)} m w układzie, który decyduje. ${opisUkladu(model, przypadki, mnozniki)}`,
+    wzor: char ? String.raw`M = \sum M_G + M_{Q,1} + \sum \psi_0 \cdot M_{Q,i}` : String.raw`M = \sum M_G + \sum \psi_2 \cdot M_{Q,i}`,
+    podstawienie: skladniki.map(({ c, M }) => String.raw`${tex(c, 2)} \cdot (${tex(M, 2)})`).join(' + ') || '0',
+  });
+}
+
+/** Ugięcia każdej części belki, każde w swoim najgorszym układzie. */
+interface Ugiecia {
+  przesla: (UgieciePrzesla & { uklad: UkladUgiecia })[];
+  /** Pusta, gdy projekt nie ogranicza przyrostu. */
+  przyrosty: Przyrost[];
+  wykorzystanie: Tablica;
+}
+
+interface Przyrost {
+  przeslo: UgieciePrzesla;
+  uklad: UkladUgiecia;
+  stacja: number;
+  /** Ugięcie po latach i ugięcie od obciążeń stałych zaraz po obciążeniu, mm. */
+  koncowe: number;
+  poczatkowe: number;
+  granica: number;
+}
+
+function najgorszeUgiecia(u: Uzytkowanie): Ugiecia {
+  const { model } = u;
+  const { belka } = model.projekt;
+  const strzalka = belka.strzalkaOdwrotna ?? DOMYSLNE.strzalkaOdwrotna;
+  const uklady = u.ukladyUgiecia();
+  const policzone = uklady.map((uklad) => ({ uklad, ...ugieciaPrzesel(model, uklad.pola.ugiecie, strzalka) }));
+  const przesla = policzone[0]!.przesla.map((_, k) =>
+    policzone.map(({ uklad, przesla: p }) => ({ ...p[k]!, uklad })).reduce((a, b) => (Math.abs(b.w) > Math.abs(a.w) ? b : a)));
+
+  const n = belka.przyrostGraniczny === undefined ? DOMYSLNE.przyrostGraniczny : belka.przyrostGraniczny;
+  const przyrosty: Przyrost[] = [];
+  if (n !== null) {
+    const stale = u.ugiecieStalych();
+    for (const przeslo of przesla) {
+      const { odcinek, L } = przeslo;
+      let naj: Przyrost | undefined;
+      for (const uklad of uklady) {
+        for (let i = odcinek.od; i <= odcinek.do; i++) {
+          const koncowe = odCieciwy(model.x, uklad.pola.ugiecie, odcinek, i);
+          const poczatkowe = odCieciwy(model.x, stale, odcinek, i);
+          if (!naj || Math.abs(koncowe - poczatkowe) > Math.abs(naj.koncowe - naj.poczatkowe)) {
+            naj = { przeslo, uklad, stacja: i, koncowe, poczatkowe, granica: (L * 1000) / n };
+          }
+        }
+      }
+      przyrosty.push(naj!);
+    }
+  }
+  return { przesla, przyrosty, wykorzystanie: najwiekszeZ(policzone.map((p) => p.wykorzystanie)) };
+}
+
+// --- Sprawdzenia ---
 
 const grupa = 'uzytkowalnosc' as const;
 const sekcjaW = (model: Model, stacja: number) => model.sekcje[model.sekcjaStacji[stacja]!]!;
 const sciskanie = (p: PolaStanu): Tablica => p.sigmaBetonuGora.map((g, i) => Math.max(0, -g, -p.sigmaBetonuDol[i]!));
 
-function naprezenia(model: Model, char: PolaStanu, quasi: PolaStanu): Zadanie[] {
-  const { beton: { fck }, stal: { fyk, Es }, beton: { Ecm } } = model;
-  const { ekspozycja } = model.projekt.srodowisko;
+function naprezenia(u: Uzytkowanie): Zadanie[] {
+  const { model, skrajne: { charakterystyczna: char, quasiStala: quasi } } = u;
+  const { beton: { fck, Ecm }, stal: { fyk, Es } } = model;
+  const { ekspozycja, ekspozycjaDodatkowa = [] } = model.projekt.srodowisko;
   const { k1, k2, k3 } = K_NAPREZEN;
   const { alfaE } = dlugotrwale(model);
-  const wStacji = (pola: PolaStanu, i: number, alfa: number, slad?: Krok[]) =>
-    naprezeniaUzytkowe(model, sekcjaW(model, i), pola.sily.M[i]!, alfa, pola.zarysowany[i] === 1, slad);
+  const wStacji = (pole: PolaStanu, stan: StanUzytkowy, i: number, alfa: number, slad?: Krok[]) => {
+    krokUkladu(u, stan, i, pole.sily.M[i]!, slad);
+    return naprezeniaUzytkowe(model, sekcjaW(model, i), pole.sily.M[i]!, alfa, pole.zarysowany[i] === 1, slad);
+  };
 
   const betonChar: Zadanie = {
     id: 'sgu-beton-charakterystyczna',
     wykonaj(slad) {
       const dane = { id: this.id, nazwa: 'Ściskanie betonu', grupa, punkt: '7.2(2), NA.2.6', warunek: 'max' as const, jednostka: 'MPa' };
-      if (!/^X[DS]/.test(ekspozycja)) {
+      if (!/^X[DS]/.test(ekspozycja) && !ekspozycjaDodatkowa.some((k) => k.startsWith('XF'))) {
         return nieDotyczy({ ...dane, opis: `Warunek chroni przed rysami wzdłuż prętów w klasach XD, XF i XS. Klasa ${ekspozycja} go nie wymaga.` });
       }
-      const i = indeksNajwiekszego(sciskanie(char));
+      const { i, pole } = najgorszaStacja(char, sciskanie);
       return sprawdzenie({
-        ...dane, x: model.x[i]!, wartosc: wStacji(char, i, Es / Ecm, slad).sigmaC, granica: k1 * fck,
+        ...dane, x: model.x[i]!, wartosc: wStacji(pole, 'charakterystyczna', i, Es / Ecm, slad).sigmaC, granica: k1 * fck,
         opis: {
           dobrze: 'Beton nie popęka wzdłuż prętów od zbyt dużego ściskania.',
           zle: 'Beton może popękać wzdłuż prętów i wpuścić chlorki do stali. Zwiększ wysokość przekroju albo klasę betonu.',
@@ -88,25 +186,35 @@ function naprezenia(model: Model, char: PolaStanu, quasi: PolaStanu): Zadanie[] 
   const betonQuasi: Zadanie = {
     id: 'sgu-beton-quasi-stala',
     wykonaj(slad) {
-      const i = indeksNajwiekszego(sciskanie(quasi));
-      return sprawdzenie({
-        id: this.id, nazwa: 'Ściskanie betonu a pełzanie', grupa, punkt: '7.2(3)', warunek: 'max', jednostka: 'MPa',
-        x: model.x[i]!, wartosc: wStacji(quasi, i, Es / Ecm, slad).sigmaC, granica: k2 * fck,
+      const { i, pole } = najgorszaStacja(quasi, sciskanie);
+      const { sigmaC } = wStacji(pole, 'quasiStala', i, Es / Ecm, slad);
+      const wynik = sprawdzenie({
+        id: this.id, nazwa: 'Ściskanie betonu a pełzanie', grupa, punkt: '7.2(3), 3.1.4(4)', warunek: 'max', jednostka: 'MPa',
+        x: model.x[i]!, wartosc: sigmaC, granica: k2 * fck,
         opis: {
           dobrze: 'Beton pełza proporcjonalnie do obciążenia, więc ugięcie jest policzone poprawnie.',
           zle: 'Beton jest tak ściśnięty, że pełza szybciej, niż zakłada obliczenie, więc ugięcie będzie większe od podanego. Zwiększ wysokość przekroju albo klasę betonu.',
         },
       });
+      if (wynik.status !== 'przekroczone' || !model.pelzanieNieliniowe) return wynik;
+      // Norma niczego tu nie zabrania. Każe tylko policzyć pełzanie inaczej, a ugięcie już to robi.
+      const { phi } = dlugotrwale(model);
+      const kSigma = sigmaC / fck;
+      slad?.push(krokPelzania(phi, kSigma));
+      return {
+        ...wynik, status: 'nieDotyczy',
+        opis: `Tylko informacja: beton jest ściśnięty do ${procentWytrzymalosci(kSigma)} wytrzymałości, więc pełza ${pl(mnoznikPelzania(kSigma), 2)} raza mocniej niż zwykle. Ugięcie już to uwzględnia.`,
+      };
     },
   };
   const stal: Zadanie = {
     id: 'sgu-stal',
     wykonaj(slad) {
-      const najwieksze = Float64Array.from(char.sily.M, (_, i) => char.sigmaPretow.reduce((m, t) => (t[i]! > m ? t[i]! : m), 0));
-      const i = indeksNajwiekszego(najwieksze);
+      const { i, pole } = najgorszaStacja(char, (p) =>
+        Float64Array.from(p.sily.M, (_, j) => p.sigmaPretow.reduce((m, t) => (t[j]! > m ? t[j]! : m), 0)));
       return sprawdzenie({
         id: this.id, nazwa: 'Naprężenie w prętach', grupa, punkt: '7.2(5)', warunek: 'max', jednostka: 'MPa',
-        x: model.x[i]!, wartosc: wStacji(char, i, alfaE, slad).sigmaS, granica: k3 * fyk,
+        x: model.x[i]!, wartosc: wStacji(pole, 'charakterystyczna', i, alfaE, slad).sigmaS, granica: k3 * fyk,
         opis: {
           dobrze: 'Pręty pracują sprężyście, więc rysy zamkną się po odciążeniu. Wartość uwzględnia pełzanie betonu.',
           zle: 'Pręty mogą się trwale wydłużyć i zostawić szerokie rysy. Dodaj pręty rozciągane albo zwiększ wysokość przekroju.',
@@ -117,24 +225,65 @@ function naprezenia(model: Model, char: PolaStanu, quasi: PolaStanu): Zadanie[] 
   return [betonChar, betonQuasi, stal];
 }
 
-function rysa(model: Model, quasi: PolaStanu): Zadanie {
+/** „63%”, a w przeciążonej belce „ponad 100%”. */
+const procentWytrzymalosci = (kSigma: number): string => (kSigma > 1 ? 'ponad 100%' : `${pl(kSigma * 100)}%`);
+
+const krokPelzania = (phi: number, kSigma: number): Krok => ({
+  symbol: String.raw`\varphi_{nl}`, punkt: '3.1.4(4) (3.7)', jednostka: '', wynik: phi * mnoznikPelzania(kSigma),
+  opis: `Współczynnik pełzania mocno ściśniętego betonu. Powyżej 0,45 wytrzymałości z dnia obciążenia, tu ${pl(kSigma, 2)}, odkształcenie rośnie szybciej niż naprężenie.`,
+  wzor: String.raw`\varphi_{nl} = \varphi(\infty,t_0) \cdot e^{1{,}5 \cdot (k_\sigma - 0{,}45)},\quad k_\sigma = \frac{\sigma_c}{f_{ck}(t_0)}`,
+  podstawienie: String.raw`${tex(phi, 3)} \cdot ${tex(Math.E, 4)}^{1{,}5 \cdot (${tex(Math.min(kSigma, 1), 4)} - 0{,}45)}`,
+});
+
+/** Powyżej tej części f_ck beton może się z czasem zmiażdżyć pod samym stałym obciążeniem, research/12, 4.1. */
+const GRANICA_TRWALA = 0.75;
+
+function uwagiPelzania({ model, skrajne: { quasiStala: quasi } }: Uzytkowanie): Uwaga[] {
+  if (!model.pelzanieNieliniowe) return [];
+  const { i, pole } = najgorszaStacja(quasi, sciskanie);
+  const alfaE = model.stal.Es / model.beton.Ecm;
+  const kSigma = naprezeniaUzytkowe(model, sekcjaW(model, i), pole.sily.M[i]!, alfaE, pole.zarysowany[i] === 1).sigmaC / model.beton.fck;
+  if (kSigma <= K_NAPREZEN.k2) return [];
+  const { phi } = dlugotrwale(model);
+  const wstep = `W x = ${pl(model.x[i]!, 2)} m stałe obciążenie ściska beton do ${procentWytrzymalosci(kSigma)} jego wytrzymałości.`;
+  return [kSigma > GRANICA_TRWALA
+    ? { poziom: 'ostrzezenie', pole: 'przekroj', tresc: `${wstep} Powyżej 75% beton może się z czasem zmiażdżyć. Zwiększ przekrój albo klasę betonu.` }
+    : { poziom: 'informacja', pole: 'przekroj', tresc: `${wstep} Beton pełza wtedy mocniej: współczynnik pełzania rośnie z ${pl(phi, 1)} do ${pl(phi * mnoznikPelzania(kSigma), 1)}. Ugięcie już to uwzględnia.` }];
+}
+
+function uwagiStrzalki({ projekt: { belka } }: Model, przesla: readonly UgieciePrzesla[]): Uwaga[] {
+  const strzalka = belka.strzalkaOdwrotna ?? DOMYSLNE.strzalkaOdwrotna;
+  const max = Math.min(...przesla.map((p) => (p.L * 1000) / 250));
+  return strzalka <= max ? [] : [{
+    poziom: 'ostrzezenie', pole: 'belka.strzalkaOdwrotna',
+    tresc: `Strzałka odwrotna ${pl(strzalka)} mm jest za duża: norma pozwala wygiąć szalunek najwyżej o L/250, czyli ${pl(Math.floor(max))} mm.`,
+  }];
+}
+
+function rysa(u: Uzytkowanie): Zadanie {
+  const { model } = u;
   return {
     id: 'sgu-rysa',
     wykonaj(slad) {
       const { wMax } = model.projekt.parametry;
       const { ekspozycja } = model.projekt.srodowisko;
       const dane = { id: this.id, nazwa: 'Szerokość rysy', grupa, punkt: '7.3.4 (7.8), tabl. 7.1N', warunek: 'max' as const, jednostka: 'mm' };
-      const i = indeksNajwiekszego(quasi.rysa);
-      if (quasi.zarysowany[i] !== 1) {
+      const { i, pole: quasi } = najgorszaStacja(u.skrajne.quasiStala, (p) => p.rysa);
+      if (quasi.rysa[i] === 0) {
         return sprawdzenie({
           ...dane, x: null, wartosc: 0, granica: wMax,
-          opis: { dobrze: 'Belka nie pęka, bo moment jest mniejszy od rysującego.', zle: '' },
+          opis: {
+            dobrze: u.skrajne.quasiStala.some((p) => p.zarysowany.includes(1))
+              ? 'Belka pęka tylko na krótko, pod największym obciążeniem. Pod stałym rysy się zamykają.' : 'Belka nie pęka, bo moment jest mniejszy od rysującego.',
+            zle: '',
+          },
         });
       }
       const { prawo, kt } = warunkiStanu(model, 'quasiStala');
       const M = quasi.sily.M[i]!;
       const strona: Strona = M < 0 ? 'gora' : 'dol';
       const o = odpowiedz(model, sekcjaW(model, i), strona, prawo);
+      krokUkladu(u, 'quasiStala', i, M, slad);
       if (slad) naprezeniaUzytkowe(model, sekcjaW(model, i), M, o.alfaE, true, slad);
       const punkt = o.wRysie(Math.abs(M) * 1e6);
       const { w } = szerokoscRysy(geometriaRys(model, sekcjaW(model, i), strona), punkt.eps0 / punkt.kappa, (y) => odksztalcenie(punkt, y), kt, slad);
@@ -151,15 +300,15 @@ function rysa(model: Model, quasi: PolaStanu): Zadanie {
   };
 }
 
-function zbrojenieNaRysy(model: Model, char: PolaStanu): Zadanie[] {
-  const strony: { strona: Strona; znak: number; gdzie: string }[] = [
-    { strona: 'dol', znak: 1, gdzie: 'dołem' }, { strona: 'gora', znak: -1, gdzie: 'górą' },
+function zbrojenieNaRysy({ model, momenty: { charakterystyczna: { min, max } } }: Uzytkowanie): Zadanie[] {
+  const strony: { strona: Strona; M: Tablica; gdzie: string }[] = [
+    { strona: 'dol', M: max, gdzie: 'dołem' }, { strona: 'gora', M: min.map((v) => -v), gdzie: 'górą' },
   ];
-  const Mmax = char.sily.M.reduce((m, v) => Math.max(m, Math.abs(v)), 0);
-  return strony.flatMap(({ strona, znak, gdzie }): Zadanie[] => {
-    const i = indeksNajwiekszego(char.sily.M.map((v) => znak * v));
+  const Mmax = Math.max(...max.map(Math.abs), ...min.map(Math.abs));
+  return strony.flatMap(({ strona, M, gdzie }): Zadanie[] => {
+    const i = indeksNajwiekszego(M);
     // Moment na poziomie zaokrągleń nie robi z tej strony strefy rozciąganej.
-    if (znak * char.sily.M[i]! <= 1e-6 * Mmax) return [];
+    if (M[i]! <= 1e-6 * Mmax) return [];
     return [{
       id: `sgu-as-min-${strona}`,
       wykonaj(slad) {
@@ -177,27 +326,36 @@ function zbrojenieNaRysy(model: Model, char: PolaStanu): Zadanie[] {
   });
 }
 
-const nazwaPrzesla = ({ odcinek: { rodzaj }, numer }: UgieciePrzesla): string =>
-  (rodzaj === 'przeslo' ? `przęsło ${numer}` : rodzaj === 'wspornikLewy' ? 'lewy wspornik' : 'prawy wspornik');
+const nazwaPrzesla = ({ odcinek: { rodzaj }, numer }: UgieciePrzesla): string => nazwaCzesci(rodzaj, numer);
 
-function ugiecie(model: Model, char: PolaStanu, quasi: PolaStanu, p: UgieciePrzesla): Zadanie {
+function ugiecie({ model, przypadki }: Uzytkowanie, p: UgieciePrzesla & { uklad: UkladUgiecia }): Zadanie {
+  const { pola: quasi, mnozniki, Mrys: historia } = p.uklad;
   return {
     id: `sgu-ugiecie-${p.numer}`,
     wykonaj(slad) {
       const w = Math.abs(p.w);
       if (slad) {
-        const { alfaE, epsCs } = dlugotrwale(model, slad);
-        const { prawo, beta } = warunkiStanu(model, 'quasiStala');
         const i = stacjaNajwiekszegoMomentu(quasi.sily.M, p);
+        zapiszUklad(model, przypadki, mnozniki, i, 'quasiStala', slad);
+        const { alfaE, epsCs, phi } = dlugotrwale(model, slad);
+        const { prawo, beta } = warunkiStanu(model, 'quasiStala');
         const M = quasi.sily.M[i]!;
-        const o = odpowiedz(model, sekcjaW(model, i), M < 0 ? 'gora' : 'dol', prawo);
+        const sekcja = sekcjaW(model, i);
+        const przekroj = (strona: Strona) => odpowiedz(model, sekcja, strona, prawo);
+        const o = przekroj(M < 0 ? 'gora' : 'dol');
         const moment = Math.abs(M) * 1e6;
-        const Mrys = Math.max(moment, Math.abs(char.sily.M[i]!) * 1e6);
-        if (moment > 0) krzywiznaSrednia(o, o.wRysie(moment), { beta, Mrys, epsCs }, slad);
+        const { Mrys, zarysowany } = historiaRys(o, moment, historia.map((t) => t[i]!), (s) => przekroj(s).Mcr);
+        const kSigma = naprezeniaUzytkowe(model, sekcja, M, model.stal.Es / model.beton.Ecm, zarysowany).sigmaC / model.beton.fck;
+        const nieliniowe = model.pelzanieNieliniowe && kSigma > K_NAPREZEN.k2;
+        if (nieliniowe) slad.push(krokPelzania(phi, kSigma));
+        const alfaNl = (model.stal.Es * (1 + phi * mnoznikPelzania(kSigma))) / model.beton28.Ecm;
+        const doKrzywizny = nieliniowe ? odpowiedz(model, sekcja, o.strona, { rodzaj: 'liniowe', alfaE: alfaNl }) : o;
+        if (moment > 0) krzywiznaSrednia(doKrzywizny, doKrzywizny.wRysie(moment), { beta, Mrys, epsCs }, slad);
         const n = model.projekt.parametry.ugiecieGraniczne;
+        const strzalka = model.projekt.belka.strzalkaOdwrotna ?? DOMYSLNE.strzalkaOdwrotna;
         slad.push({
           symbol: 'f', punkt: '7.4.3(7)', jednostka: 'mm', wynik: w,
-          opis: `Ugięcie to podwójna całka z krzywizny po długości belki. Program liczy ją w ${model.x.length} miejscach i mierzy od linii łączącej podpory.`,
+          opis: `Ugięcie to podwójna całka z krzywizny po długości belki. Program liczy ją w ${model.x.length} miejscach i mierzy od linii łączącej podpory.${strzalka > 0 ? ` Strzałka odwrotna szalunku ${pl(strzalka)} mm jest już odjęta.` : ''}`,
           wzor: String.raw`f = \iint \kappa(x)\,dx^2`, podstawienie: String.raw`\alpha_e = ${tex(alfaE, 2)},\ \varepsilon_{cs} = ${tex(epsCs * 1000, 3)}\ ‰`,
         }, {
           symbol: 'f_{lim}', punkt: '7.4.1(4)', jednostka: 'mm', wynik: p.granica,
@@ -217,12 +375,45 @@ function ugiecie(model: Model, char: PolaStanu, quasi: PolaStanu, p: UgieciePrze
   };
 }
 
-function smukloscPrzesla(model: Model, char: PolaStanu, p: UgieciePrzesla): Zadanie {
+/** Ścianka stoi na belce już wygiętej od własnego ciężaru, więc szkodzi jej tylko to, o ile belka wygnie się później. */
+function przyrost({ model, przypadki }: Uzytkowanie, { przeslo, uklad, stacja, koncowe, poczatkowe, granica }: Przyrost): Zadanie {
+  return {
+    id: `sgu-przyrost-${przeslo.numer}`,
+    wykonaj(slad) {
+      const w = Math.abs(koncowe - poczatkowe);
+      if (slad) zapiszUklad(model, przypadki, uklad.mnozniki, stacja, 'quasiStala', slad);
+      slad?.push({
+        symbol: String.raw`f_\infty`, punkt: '7.4.3', jednostka: 'mm', wynik: koncowe,
+        opis: 'Ugięcie po latach od obciążenia prawie stałego, z pełzaniem i skurczem, w tym układzie i miejscu, w którym belka najbardziej się jeszcze wygnie.',
+        wzor: String.raw`f_\infty = \iint \kappa_{\infty}(x)\,dx^2`, podstawienie: tex(koncowe, 3),
+      }, {
+        symbol: 'f_0', punkt: '7.4.3', jednostka: 'mm', wynik: poczatkowe,
+        opis: 'Ugięcie od samych obciążeń stałych zaraz po obciążeniu. Ma je belka, na której dopiero stawia się ścianki. Pełzanie sprzed ich wykonania pomijamy, co jest po bezpiecznej stronie.',
+        wzor: String.raw`f_0 = \iint \kappa_{0}(x)\,dx^2`, podstawienie: tex(poczatkowe, 3),
+      }, {
+        symbol: String.raw`\Delta f`, punkt: '7.4.1(5)', jednostka: 'mm', wynik: w,
+        opis: 'O tyle belka wygnie się już po wykonaniu ścianek. Strzałka odwrotna tego nie zmniejsza.',
+        wzor: String.raw`\Delta f = |f_\infty - f_0|`, podstawienie: `${tex(Math.max(koncowe, poczatkowe), 3)} - (${tex(Math.min(koncowe, poczatkowe), 3)})`,
+      });
+      return sprawdzenie({
+        id: this.id, nazwa: `Przyrost ugięcia, ${nazwaPrzesla(przeslo)}`, grupa, punkt: '7.4.1(5)', warunek: 'max', jednostka: 'mm',
+        x: model.x[stacja]!, wartosc: w, granica,
+        opis: {
+          dobrze: `Po wykonaniu ścianek belka wygnie się jeszcze o ${pl(w, 1)} mm, więc nie popękają.`,
+          zle: `Po wykonaniu ścianek belka wygnie się jeszcze o ${pl(w, 1)} mm i mogą popękać. Zwiększ wysokość przekroju albo oddziel ścianki od belki. Jeśli nic kruchego na niej nie stoi, wyłącz ten warunek w danych belki.`,
+        },
+      });
+    },
+  };
+}
+
+function smukloscPrzesla({ model, momenty: { charakterystyczna: { max, min } } }: Uzytkowanie, p: UgieciePrzesla): Zadanie {
+  const obwiednia = max.map((v, i) => (p.odcinek.rodzaj !== 'przeslo' && -min[i]! > v ? min[i]! : v));
   return {
     id: `sgu-smuklosc-${p.numer}`,
     wykonaj(slad) {
-      const i = stacjaNajwiekszegoMomentu(char.sily.M, p);
-      const M = char.sily.M[i]!;
+      const i = stacjaNajwiekszegoMomentu(obwiednia, p);
+      const M = obwiednia[i]!;
       const { sigmaS } = naprezeniaUzytkowe(model, sekcjaW(model, i), M, dlugotrwale(model).alfaE, true);
       const s = smuklosc(model, p, i, M, sigmaS, slad);
       const dane = { id: this.id, nazwa: `Smukłość L/d, ${nazwaPrzesla(p)}`, grupa, punkt: '7.4.2 (7.16)', warunek: 'max' as const, jednostka: '' };

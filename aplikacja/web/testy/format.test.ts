@@ -22,7 +22,7 @@ describe('zapis liczb', () => {
 describe('wspólna oś x', () => {
   it('zamienia położenie na piksele i z powrotem, a poza belką przycina', () => {
     const os = utworzOsX(6, 820);
-    expect([os.doPx(0), os.doPx(6)]).toEqual([56, 804]);
+    expect([os.doPx(0), os.doPx(6)]).toEqual([40, 796]);
     expect(os.doX(os.doPx(2.2))).toBeCloseTo(2.2, 12);
     expect([os.doX(0), os.doX(9999)]).toEqual([0, 6]);
   });

@@ -1,4 +1,9 @@
-/** Szerokość tekstu i rozsuwanie podpisów. Używają tego schemat i wykresy. */
+/** Podpisy na rysunkach: rozmiar, szerokość tekstu i rozsuwanie. */
+
+/** Pismo rysunków, px. To `--t-1` z tokenów, a kod musi je znać, żeby policzyć miejsce. */
+export const PISMO = 13;
+/** Tło pod liczbą na rysunku. Promień to `--r`. */
+export const PLYTKA = { wysokosc: 18, promien: 6 } as const;
 
 export interface Podpis {
   /** Miejsce, w którym podpis chciałby stać, px. */

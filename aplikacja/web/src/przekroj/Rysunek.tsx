@@ -49,6 +49,7 @@ export default function Rysunek({
   const os = zginany ? przekroj.yOsi : null;
   const yOsi = os === null ? null : u.y(os);
   const zarysowany = przekroj?.zarysowany ?? false;
+  const [powyzej, ponizej] = [{ y: u.gora, height: Math.max((yOsi ?? u.gora) - u.gora, 0) }, { y: yOsi ?? u.dol, height: Math.max(u.dol - (yOsi ?? u.dol), 0) }];
   return (
     <svg ref={ref} className={css.rysunek} width={widok[2]} height={widok[3]} viewBox={widok.join(' ')} role="group" aria-label={opis}>
       <defs>
@@ -56,37 +57,16 @@ export default function Rysunek({
         <pattern id={`${id}-kreski`} width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
           <line y2="5" className={css.kreska} />
         </pattern>
-        {przekroj ? (
-          <linearGradient id={`${id}-naprezenia`} gradientUnits="userSpaceOnUse" x1="0" x2="0" y1={u.dol} y2={u.gora}>
-            {przekroj.beton.map((p) => (
-              <stop
-                key={p.y}
-                offset={p.y / ksztalt.h}
-                className={p.sigma > 0 ? css.stopRozciaganie : css.stopSciskanie}
-                stopOpacity={moc(p.sigma, wytrzymalosci.beton)}
-              />
-            ))}
-          </linearGradient>
-        ) : null}
       </defs>
 
       <path d={obrys} className={css.beton} />
-      {zarysowany && yOsi !== null ? (
+      {yOsi === null ? null : (
         <g clipPath={`url(#${id}-obrys)`}>
-          {[css.betonPekniety, undefined].map((klasa, i) => (
-            <rect
-              key={i}
-              x="0"
-              width={u.przekroj.do}
-              y={rozciaganaGora ? u.gora : yOsi}
-              height={Math.max(rozciaganaGora ? yOsi - u.gora : u.dol - yOsi, 0)}
-              className={klasa}
-              fill={klasa ? undefined : `url(#${id}-kreski)`}
-            />
-          ))}
+          <rect className={css.strefaSciskana} x="0" width={u.przekroj.do} {...(rozciaganaGora ? ponizej : powyzej)} />
+          <rect className={zarysowany ? css.betonPekniety : css.strefaRozciagana} x="0" width={u.przekroj.do} {...(rozciaganaGora ? powyzej : ponizej)} />
+          {zarysowany ? <rect fill={`url(#${id}-kreski)`} x="0" width={u.przekroj.do} {...(rozciaganaGora ? powyzej : ponizej)} /> : null}
         </g>
-      ) : null}
-      {przekroj ? <path d={obrys} fill={`url(#${id}-naprezenia)`} /> : null}
+      )}
       <path d={obrys} className={css.obrys} />
 
       {strefa ? (
@@ -200,7 +180,7 @@ function Wymiary({ u, projekt, d, rozciaganaGora, uchwyt, zOtulina }: {
       ) : null}
       <path d={linia(lewa, ySzerokosci, lewa + 2 * u.polSrodnika, ySzerokosci)} className={css.wymiar} />
       <text x={srodek} y={ySzerokosci + 4} className={css.podpis} textAnchor="middle">
-        {p.ksztalt === 'teowy' ? <>b<tspan dy="2.5" fontSize="9">w</tspan><tspan dy="-2.5"> </tspan></> : 'b'} {liczba(p.ksztalt === 'teowy' ? p.bw : szerokoscCalkowita(p), 'wymiar')}
+        {p.ksztalt === 'teowy' ? <>b<tspan dy="2.5" className="indeks">w</tspan><tspan dy="-2.5"> </tspan></> : 'b'} {liczba(p.ksztalt === 'teowy' ? p.bw : szerokoscCalkowita(p), 'wymiar')}
       </text>
       {p.ksztalt === 'teowy' ? (
         <text x={u.z(0)} y={odwrocony ? u.dol + 14 : u.gora - 7} className={css.podpis} textAnchor="middle">

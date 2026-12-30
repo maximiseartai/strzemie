@@ -3,6 +3,7 @@ import { type KeyboardEvent, type PointerEvent as ZdarzenieWskaznika, type React
 import { MoveHorizontal } from 'lucide-react';
 import { Vector3 } from 'three';
 import { zJednostka } from '../format.ts';
+import { NAKLADKA } from '../ui/index.tsx';
 import type { Most } from './most.ts';
 import type { Opis } from './opis.ts';
 import css from './scena.module.css';
@@ -23,6 +24,7 @@ function usePrzypiecie(most: Most, punkt: () => Vector3): RefObject<HTMLDivEleme
       if (!el || !obraz || !most.kamera) return;
       const p = naEkran(biezacy.current(), most.kamera, obraz.clientWidth, obraz.clientHeight);
       el.style.transform = `translate(${p.x.toFixed(1)}px, ${p.y.toFixed(1)}px)`;
+      el.style.visibility = 'visible';
     };
     most.nakladki.add(przesun);
     return () => void most.nakladki.delete(przesun);
@@ -84,7 +86,7 @@ export function UchwytPrzekroju({ most, cel, x, onX }: PropsUchwytu) {
         onPointerCancel={() => { ruch.current = null; }}
         onKeyDown={naKlawisz}
       >
-        <MoveHorizontal size={14} strokeWidth={2.25} aria-hidden />
+        <MoveHorizontal size={16} aria-hidden />
         <span className="liczby">{zJednostka(x, 'polozenie')}</span>
       </div>
     </div>
@@ -105,7 +107,7 @@ export function DymekSceny({ opis, kursor }: { opis: Opis; kursor: Kursor }): Re
     el.style.transform = `translate(${Math.max(x, 4)}px, ${Math.min(y, obraz.clientHeight - el.offsetHeight - 4)}px)`;
   });
   return (
-    <div ref={ref} className={css.dymek} role="status">
+    <div ref={ref} className={`${NAKLADKA.dymek} ${css.dymekSceny}`} role="status">
       <strong>{opis.tytul}</strong>
       <p>{opis.zdanie}</p>
     </div>

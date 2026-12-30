@@ -6,6 +6,7 @@ Niezależny punkt odniesienia: 150 losowanych belek (ziarno 20261230) i 15 przyp
 
 ```
 cd weryfikacja && uv run oblicz.py        # wartości odniesienia, ok. 50 s na 4 procesach, wynik powtarzalny co do bajtu
+uv run reakcje.py                         # reakcje od pojedynczych obciążeń z PyNite, ok. 1 s
 npx tsx weryfikacja/porownaj.ts           # z katalogu głównego: porównanie z silnikiem, ok. 1 s
 npx tsx weryfikacja/porownaj.ts --belka L047
 ```
@@ -16,6 +17,7 @@ Kod wyjścia porównania: 0 = zgodne, 1 = przekroczona tolerancja albo wielkoś�
 |---|---|
 | `odniesienie/belki.json` | dokumenty Projekt |
 | `odniesienie/wartosci.json` | wartości w jednostkach i znakach z `wyniki.ts` |
+| `odniesienie/reakcje.json` | reakcje od każdego obciążenia osobno, także stałych pociętych na przęsła |
 | `odniesienie/zgodnosc.json` | wersje bibliotek, wzory zamknięte, różnice między bibliotekami |
 | `belki.py`, `geometria.py` | generator zestawu, położenia prętów |
 | `przekroje.py`, `norma.py`, `statyka.py` | nakładki na biblioteki |
@@ -47,6 +49,8 @@ Zerowa różnica przy ścinaniu i rysach znaczy tylko, że oba zespoły tak samo
 - z = 0,9·d. d i A_sl z prętów dolnych albo górnych, bez bocznych.
 - Skręcanie: sam środnik b_w × h jako przekrój pełny.
 - Stan `teraz`: E_cm, bez pełzania i skurczu. Stan `quasiStala`: E_cm/(1 + φ(∞, t₀)), cement N.
+- Beton ma wytrzymałość swojej klasy niezależnie od wieku w chwili obciążenia (`betonPo28Dniach` w silniku). Wiek wchodzi tylko do pełzania.
+- Obwiednie reakcji: `porownaj.ts` sam składa wszystkie kombinacje 6.10a i 6.10b, 6.14b, 6.16b oraz EQU (1,1/0,9/1,5) z reakcji z PyNite, z własną tablicą ψ.
 - Ciężar własny, gdy włączony, wchodzi do każdego stanu jako obciążenie stałe.
 
 ## Tolerancje
@@ -79,7 +83,7 @@ Zgodność w punktach 2-4 jest więc słabszym dowodem niż w pozostałych. Por�
 
 ## Czego te wartości nie sprawdzają
 
-- Kombinacji obliczeniowych, obwiedni, stanu charakterystycznego, przesunięcia a_l, zapasu, wytężeń i listy sprawdzeń.
+- Kombinacji obliczeniowych poza reakcjami, obwiedni M, V i T, stanu charakterystycznego, przesunięcia a_l, zapasu, wytężeń i listy sprawdzeń.
 - Czy układ obciążeń w stanie quasi-stałym jest najniekorzystniejszy. Sprawdzone jest tylko, że to poprawna suma.
 - Ugięć długotrwałych, skurczu i ugięć zarysowanych belek niewyznaczalnych.
 - Współczynnika pełzania wprost, bo `Analiza` go nie podaje. Pośrednio sprawdzają go naprężenia w stanie quasi-stałym. Wartość φ jest w `wartosci.json` do testu jednostkowego.

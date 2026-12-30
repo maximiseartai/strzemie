@@ -1,108 +1,87 @@
+/* Szerokość wynika z tego, że nazwę i liczbę po drugiej stronie wiersza ma się dać przeczytać jednym spojrzeniem. */
 .arkusz {
   /* Napisy dla czytnika są pozycjonowane bezwzględnie. Bez tego wychodzą poza przewijany obszar i wydłużają całą stronę. */
   position: relative;
   container-type: inline-size;
-  max-width: 960px;
-  padding-bottom: var(--o-5);
+  max-width: calc(45rem + var(--brzeg));
+  padding: var(--o-2) var(--brzeg) var(--o-5) 0;
 }
 
 /* ---- Lista ---- */
 
-.grupa {
-  padding-top: 18px;
+.grupa + .grupa {
+  margin-top: var(--o-5);
 }
 .tytulGrupy {
-  padding: 0 16px 6px;
-}
-.tytulGrupy button {
   display: flex;
   align-items: center;
-  gap: var(--o-1);
-  min-height: 32px;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  font: inherit;
-}
-.tytulGrupy [aria-expanded='true'] svg {
-  transform: rotate(180deg);
-}
-.przyciski {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--o-2);
-  margin-bottom: var(--o-3);
+  min-height: var(--cel);
 }
 .pozycja {
-  border-top: 1px solid var(--linia);
+  border-top: 1px solid color-mix(in oklab, var(--tekst) 15%, var(--tlo));
 }
 .pozycja:last-child {
-  border-bottom: 1px solid var(--linia);
+  border-bottom: 1px solid color-mix(in oklab, var(--tekst) 15%, var(--tlo));
 }
 .naglowek {
   display: grid;
-  grid-template: 'nazwa porownanie wykorzystanie strzalka' auto 'opis porownanie wykorzystanie strzalka' auto / minmax(0, 1fr) auto 76px 16px;
+  grid-template: 'nazwa porownanie wykorzystanie strzalka' auto 'opis opis opis .' auto / minmax(0, 1fr) auto 4rem 1rem;
   align-items: center;
-  column-gap: 14px;
+  column-gap: var(--o-3);
   width: 100%;
-  min-height: 48px;
-  padding: 8px 16px;
+  min-height: 3rem;
+  padding: var(--o-2) 0;
   border: 0;
   background: transparent;
+  font-weight: 400;
   text-align: left;
-}
-.naglowek:focus-visible {
-  outline-offset: -2px;
 }
 .nazwa {
   grid-area: nazwa;
+}
+.naglowek[data-panel-open] .nazwa {
   font-weight: 600;
 }
 .punkt {
   color: var(--tekst-2);
   font-family: var(--kroj-waski);
-  font-size: var(--t-s);
-  font-weight: 400;
+  font-size: var(--t-1);
+  white-space: nowrap;
 }
 .opis {
   grid-area: opis;
-  color: var(--tekst-2);
-  font-size: var(--t-s);
-  font-weight: 400;
+  max-width: 60ch;
 }
 .naglowek:not([data-panel-open]) .punkt {
   display: none;
 }
 .podstawa {
-  padding-bottom: 8px;
-  font-size: var(--t-s);
+  max-width: 60ch;
 }
 .porownanie {
   grid-area: porownanie;
+  color: var(--tekst-2);
   font-family: var(--kroj-waski);
   font-variant-numeric: tabular-nums;
-  font-weight: 450;
   white-space: nowrap;
 }
 .porownanie i {
-  color: var(--tekst-2);
   font-style: normal;
 }
 .wykorzystanie {
   grid-area: wykorzystanie;
   font-family: var(--kroj-waski);
   font-variant-numeric: tabular-nums;
-  font-weight: 650;
+  font-weight: 600;
+  line-height: 1.25;
   text-align: right;
   white-space: nowrap;
 }
 .miernik {
   display: block;
-  height: 4px;
-  margin-top: 3px;
-  border-radius: 2px;
-  background: var(--linia);
-  overflow: hidden;
+  height: 2px;
+  margin-top: var(--o-1);
+  background: color-mix(in oklab, var(--tekst) 15%, var(--tlo));
 }
 .miernik span {
   display: block;
@@ -110,18 +89,15 @@
   background: currentColor;
   transform-origin: left;
 }
-.pozycja[data-status='blisko'] .wykorzystanie {
-  color: var(--stan-blisko);
-}
 .pozycja[data-status='przekroczone'] .wykorzystanie {
-  color: var(--stan-zle);
+  color: var(--zle);
 }
 .strzalka {
   grid-area: strzalka;
   color: var(--tekst-2);
   transition: transform 200ms var(--ease-out);
 }
-.naglowek[data-panel-open] .strzalka {
+:is(.naglowek[data-panel-open], [aria-expanded='true']) .strzalka {
   transform: rotate(180deg);
 }
 
@@ -140,36 +116,39 @@
   opacity: 0;
 }
 .tresc {
-  padding: 0 16px 16px;
+  padding-bottom: var(--o-4);
+}
+.przyciski {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--o-4);
+  margin-bottom: var(--o-2);
 }
 
-/* ---- Ślad ---- */
+/* ---- Ślad: z lewej, co liczymy i dlaczego, z prawej wzór, podstawienie i wynik jeden pod drugim. ---- */
 
 .kroki {
-  display: grid;
-  grid-template-columns: minmax(130px, 3fr) minmax(0, 6fr) minmax(150px, max-content);
-  column-gap: 16px;
+  margin: 0;
   padding: 0;
   list-style: none;
 }
 .krok {
   display: grid;
-  grid-column: 1 / -1;
-  grid-template-columns: subgrid;
-  align-items: center;
-  row-gap: 4px;
-  padding: 10px 0;
-  border-top: 1px solid var(--linia);
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--o-1) var(--o-4);
+  padding: var(--o-2) 0;
+  border-top: 1px solid color-mix(in oklab, var(--tekst) 15%, var(--tlo));
 }
 .objasnienie {
-  font-size: var(--t-s);
+  text-wrap: pretty;
 }
 .objasnienie .punkt {
-  display: block;
+  margin-left: var(--o-2);
 }
-.wzory {
+.rachunek {
   display: grid;
-  gap: 4px;
+  align-content: start;
+  justify-items: start;
   overflow-x: auto;
   overflow-y: hidden;
   scrollbar-width: thin;
@@ -180,22 +159,15 @@
 .wynik {
   white-space: nowrap;
 }
-.wzory,
-.wynik {
-  font-size: 14px;
-}
 .wzor {
   color: var(--tekst-2);
 }
-.wynik {
-  text-align: right;
-}
 .wynik strong {
   position: relative;
-  margin-left: 4px;
+  margin-left: var(--o-1);
   font-family: var(--kroj-waski);
   font-variant-numeric: tabular-nums;
-  font-weight: 650;
+  font-weight: 600;
 }
 /* Zakryty wynik zajmuje swoje miejsce, więc odsłonięcie niczego nie przesuwa. */
 .krok[data-zakryty] .podstawienie,
@@ -215,26 +187,25 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  margin-bottom: 8px;
-  padding: 8px 8px 8px 12px;
-  border-radius: var(--r-pole);
-  background: var(--panel-2);
-  font-size: var(--t-s);
+  gap: var(--o-3);
+  padding: var(--o-2) 0;
+  background: var(--tlo);
 }
 
 .pusto {
   color: var(--tekst-2);
-  font-size: var(--t-s);
-}
-
-.komunikat {
-  padding: 24px 16px;
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .naglowek:hover {
-    background: var(--panel-2);
+  .naglowek:hover .nazwa {
+    text-decoration: underline;
+    text-decoration-color: color-mix(in oklab, var(--tekst) 50%, var(--tlo));
+    text-underline-offset: 0.25em;
+  }
+}
+@media (max-width: 47.99em) {
+  .arkusz {
+    padding-left: var(--brzeg);
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -246,26 +217,20 @@
   }
 }
 
-@container (min-width: 600px) {
-  .nazwa:not(:has(+ .opis)) {
-    grid-row: 1 / -1;
-  }
-}
-
-@container (max-width: 599px) {
+@container (max-width: 37.49em) {
   .naglowek {
-    grid-template: 'nazwa wykorzystanie strzalka' auto 'opis opis opis' auto 'porownanie porownanie porownanie' auto / minmax(0, 1fr) minmax(64px, auto) 16px;
-    row-gap: 2px;
-    column-gap: 10px;
+    grid-template: 'nazwa wykorzystanie strzalka' auto 'porownanie wykorzystanie strzalka' auto 'opis opis opis' auto / minmax(0, 1fr) 4rem 1rem;
   }
-  .kroki {
+  .krok {
     grid-template-columns: minmax(0, 1fr);
   }
-  .objasnienie .punkt {
-    display: inline;
-    margin-left: 6px;
+}
+/* Pismo powiększone do 200%. */
+@container (max-width: 15em) {
+  .naglowek {
+    grid-template: 'nazwa strzalka' auto 'porownanie porownanie' auto 'wykorzystanie wykorzystanie' auto 'opis opis' auto / minmax(0, 1fr) 1rem;
   }
-  .wynik {
+  .wykorzystanie {
     text-align: left;
   }
 }
