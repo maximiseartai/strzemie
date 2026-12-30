@@ -289,7 +289,8 @@ describe('skręcanie razem ze ścinaniem', () => {
       if (najlepszyReczny > 0.8 && najlepszyReczny <= 1) graniczne++;
     }
     expect(graniczne).toBeGreaterThan(10);
-  });
+    // Ponad 6000 przeliczeń, na obciążonym komputerze dłużej niż domyślne 5 s.
+  }, 30_000);
 
   it('dzieli pręty pasa na części, które sumują się do całości', () => {
     const m = zbudujModel(skrecany());
