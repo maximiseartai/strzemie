@@ -1,12 +1,12 @@
 /** Belki nie da się zgubić: losowe gesty na różnych belkach i oknach, sprawdzane rzutem prawdziwej kamery three.js. */
 import { Matrix4, PerspectiveCamera, Vector2, Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
-import { domyslnaPodloga, nowyProjekt, proba, PRZYKLADY, ruchZniszczenia, zbudujModel, type Model, type Projekt } from '@strzemie/silnik';
+import { domyslnaPodloga, nowyProjekt, proba, PRZYKLADY, RODZAJE_PODPOR, ruchZniszczenia, zbudujModel, type Model, type Projekt } from '@strzemie/silnik';
 import { katyWidoku, obiektZBelki, RuchKamery, ustawKamere, wolneMiejsce, type Okno } from '../src/scena/kadr.ts';
 import { rozstawWyposazenie, wysokoscPodpor } from '../src/scena/obciazenia.ts';
 
 const zmieniony = (f: (p: Projekt) => Projekt): Model => zbudujModel(f(nowyProjekt()));
-const podpora = (id: string, x: number, rodzaj: 'przegubowa' | 'utwierdzenie' = 'przegubowa') => ({ ...nowyProjekt().belka.podpory[0]!, id, x, rodzaj });
+const podpora = (id: string, x: number, rodzaj: keyof typeof RODZAJE_PODPOR = 'przegubowaNieprzesuwna') => ({ ...nowyProjekt().belka.podpory[0]!, id, x, wiezy: RODZAJE_PODPOR[rodzaj].wiezy });
 
 const BELKI: Record<string, Model> = {
   krótka: zmieniony((p) => ({ ...p, belka: { ...p.belka, dlugosc: 1.2, podpory: [podpora('A', 0), podpora('B', 1.2)] }, obciazenia: p.obciazenia.map((o) => ('x2' in o ? { ...o, x1: 0, x2: 1.2 } : 'x' in o ? { ...o, x: 0.6 } : o)) })),

@@ -57,6 +57,12 @@ function przypadkiPodstawowe(model: Model): Przypadek[]            // każde obc
 function rozwiazZeSztywnoscia(model, wspolczynniki, EI: Tablica): { sily: SilyWewnetrzne; ugiecie: Tablica; reakcje: Reakcja[] } // dla próby
 function calkujKrzywizne(model, krzywizna: Tablica): Tablica       // ugięcie z krzywizny przy danych podporach
 
+// podpory.ts             podpora to zestaw więzi, przegub oddaje ruch. Nazwy to gotowe zestawy. Silnik pyta tylko `oparta`, `zamocowana`, `trzyma`
+// statyka/niezmiennosc.ts  czy belka w ogóle stoi, a gdy nie, czego brakuje i co wystarczy dodać
+// statyka/ogolny.ts      belka z przegubem, łyżwą albo sprężyną. Zwykła idzie równaniem trzech momentów w belka.ts
+// statyka/wzdluz.ts      siła podłużna przy podporach sprężystych i przegubach
+// statyka/wyboczenie.ts  siła krytyczna, gdy nie pasuje żaden schemat z normy
+// statyka/uwagi-podpor.ts  czego program przy podporach i przegubach nie sprawdza
 // statyka/kombinacje.ts
 function obwiedniaSgn(model, przypadki): Obwiednia
 function wspolczynnikiStanu(model, przypadki, stan: IdStanu): Float64Array   // mnożnik każdego przypadku, układ do oglądania na belce
