@@ -167,7 +167,7 @@ export function PrzekrojPretow({ model, wykaz, przekroj: { nazwa, sekcja, x }, s
     const prety = sekcja.prety.filter((p) => p.indeksGrupy === i);
     return prety.length > 0 ? [{ id: g.id, i, srednica: g.srednica, prety, nr: nrGrupy(i) }] : [];
   });
-  const prawa = u.x(dokad) + 12;
+  const prawa = u.prawa + 12;
   const wysokosci = rozsun(grupy.map((g) => ({ srodek: u.y(g.prety.reduce((s, p) => s + p.y, 0) / g.prety.length), rozmiar: 18 })), 8, u.wysokosc - 8, 4);
   return (
     <svg className={css.rysunek} width={u.szerokosc} height={u.wysokosc} viewBox={`0 0 ${u.szerokosc} ${u.wysokosc}`} role="img" aria-label={`Przekrój ${nazwa}`}>
@@ -179,7 +179,7 @@ export function PrzekrojPretow({ model, wykaz, przekroj: { nazwa, sekcja, x }, s
       ))}
       {grupy.map((g, k) => {
         // Kreska idzie od pręta najbliższego opisowi.
-        const bliski = g.prety.reduce((a, p) => (p.z > a.z ? p : a));
+        const bliski = g.prety.reduce((a, p) => (u.x(p.z) > u.x(a.z) ? p : a));
         return (
           <Czesc key={g.id} nr={g.nr} wskazywanie={wskazywanie} wyrozniona={zmienione?.has(g.id) ?? false}>
             {g.prety.map((p) => <circle key={`${p.y}/${p.z}`} className={css.kropka} cx={u.x(p.z)} cy={u.y(p.y)} r={Math.max((p.srednica / 2) * skala, 2)} />)}
@@ -195,8 +195,8 @@ export function PrzekrojPretow({ model, wykaz, przekroj: { nazwa, sekcja, x }, s
       })}
       {zOpisami ? (
         <>
-          <text className={css.tytulPrzekroju} x={u.x(od)} y={14}>{nazwa}-{nazwa}</text>
-          <text className={css.wymiarHaka} x={u.x(od)} y={u.y(0) + 16}>{zapis(dokad - od, 0)} × {zJednostka(h, 'wymiar')}</text>
+          <text className={css.tytulPrzekroju} x={u.lewa} y={14}>{nazwa}-{nazwa}</text>
+          <text className={css.wymiarHaka} x={u.lewa} y={u.y(0) + 16}>{zapis(dokad - od, 0)} × {zJednostka(h, 'wymiar')}</text>
         </>
       ) : null}
     </svg>

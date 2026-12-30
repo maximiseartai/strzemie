@@ -139,6 +139,9 @@ export interface UkladPrzekroju {
   wysokosc: number;
   x: (z: number) => number;
   y: (mm: number) => number;
+  /** Krawędzie betonu na rysunku, px. Opisy stoją na prawo od prawej. */
+  lewa: number;
+  prawa: number;
 }
 
 /** @param skala px na mm, w obu kierunkach ta sama */
@@ -148,7 +151,7 @@ export function ulozPrzekroj({ geometria }: Model, skala: number, zOpisami = tru
   return {
     szerokosc: Math.ceil((dokad - od) * skala + 2 * BRZEG + (zOpisami ? OPISY_PRZEKROJU : 0)), wysokosc: Math.ceil(dol + (zOpisami ? POD_PRZEKROJEM : BRZEG)),
     // Ta sama strona co w pliku DXF i w panelu przekroju, bo rysunki trafiają na budowę razem.
-    x: (z) => BRZEG + odLewejNaPrzekroju(geometria, z) * skala, y: (mm) => dol - mm * skala,
+    lewa: BRZEG, prawa: BRZEG + (dokad - od) * skala, x: (z) => BRZEG + odLewejNaPrzekroju(geometria, z) * skala, y: (mm) => dol - mm * skala,
   };
 }
 

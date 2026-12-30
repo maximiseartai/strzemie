@@ -1,8 +1,8 @@
 /** Rysunek prętów na ekranie i kartce: prawdziwa skala, pełny wykaz i nic poza kartką. */
 import { describe, expect, it } from 'vitest';
-import { analizuj, nowyProjekt, PRZYKLADY, rysunekDxf, wykazStali, type Projekt } from '@strzemie/silnik';
+import { analizuj, nowyProjekt, PRZEKROJE_DOMYSLNE, PRZYKLADY, rysunekDxf, wykazStali, type Projekt } from '@strzemie/silnik';
 import { MM, ODSTEP, wnetrze, WYS_POZYCJI, WYS_WIERSZA, zlozArkusze, type Czesc, type Format } from '../src/prety/arkusz.ts';
-import { roznePrzekroje, ulozPrzekroj, ulozWidok } from '../src/prety/uklad.ts';
+import { OPISY_PRZEKROJU, roznePrzekroje, ulozPrzekroj, ulozWidok } from '../src/prety/uklad.ts';
 
 function policz(projekt: Projekt) {
   const wynik = analizuj(projekt);
@@ -69,6 +69,16 @@ describe('rysunek', () => {
     for (const p of zakladane) {
       const poprzedni = wykaz.prety.find((q) => q.indeksGrupy === p.indeksGrupy && q.odX < p.odX && q.doX > p.odX)!;
       expect(p.zaklad).toBeCloseTo(poprzedni.doX - p.odX, 9);
+    }
+  });
+  it('opisy przekroju stoją obok betonu, a półka kątownika po tej samej stronie co w panelu', () => {
+    for (const ksztalt of ['prostokat', 'katowy'] as const) {
+      const { model } = policz({ ...nowyProjekt(), przekroj: PRZEKROJE_DOMYSLNE[ksztalt] });
+      const { od, do: dokad } = model.geometria.szerokoscCalkowita;
+      const u = ulozPrzekroj(model, 0.2);
+      expect([u.x(dokad), u.x(od)]).toEqual([u.lewa, u.prawa]);
+      expect(u.prawa).toBeGreaterThan(u.lewa);
+      expect(u.prawa + OPISY_PRZEKROJU).toBeLessThanOrEqual(u.szerokosc);
     }
   });
 });
