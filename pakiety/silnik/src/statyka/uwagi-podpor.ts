@@ -5,10 +5,38 @@ import { pl } from '../sgn/wspolne.ts';
 import type { Model } from '../model.ts';
 import type { Obwiednia, Uwaga } from '../wyniki.ts';
 import { zaokraglijX } from '../model.ts';
+import { przypadkiPodstawowe } from './belka.ts';
+import { obwiedniaSgn } from './kombinacje.ts';
 import { czesciWzdluz } from './niezmiennosc.ts';
 
 const sprezysta = (w: Wiez): boolean => typeof w === 'object';
 const wieksze = (a: Float64Array, b: Float64Array, i: number): number => Math.max(Math.abs(a[i]!), Math.abs(b[i]!));
+
+/** Najmniejsza część momentu pełnego utwierdzenia, na którą trzeba zazbroić belkę zespoloną z podporą, 5.3.2.2(3). */
+const W_LICU = 0.65;
+
+/** Sprężyna na obrót, przy której moment w podporze wychodzi mniejszy, niż norma pozwala przyjąć. */
+function zaMiekkie(model: Model, sgn: Obwiednia): Uwaga[] {
+  const { projekt, x } = model;
+  const { podpory } = projekt.belka;
+  if (!podpory.some((p) => sprezysta(p.wiezy.obrot))) return [];
+  const sztywny: Model = {
+    ...model, projekt: { ...projekt, belka: { ...projekt.belka, podpory: podpory.map((p) => (sprezysta(p.wiezy.obrot) ? { ...p, wiezy: { ...p.wiezy, obrot: 'zablokowany' } } : p)) } },
+  };
+  const przypadki = przypadkiPodstawowe(sztywny);
+  if (!przypadki.ok) return [];
+  const pelne = obwiedniaSgn(sztywny, przypadki.wartosc);
+  return podpory.flatMap((p, nr): Uwaga[] => {
+    if (!sprezysta(p.wiezy.obrot)) return [];
+    const stacje = [x.indexOf(zaokraglijX(p.x)), x.lastIndexOf(zaokraglijX(p.x))];
+    const [jest, trzeba] = [sgn.Mmin, pelne.Mmin].map((M) => Math.max(0, ...stacje.map((i) => -M[i]!))) as [number, number];
+    if (jest >= W_LICU * trzeba - 1e-6) return [];
+    return [{
+      poziom: 'ostrzezenie', pole: `belka.podpory.${nr}`,
+      tresc: `Moment na podporze ${p.id} wyszedł ${pl(jest, 1)} kNm. Norma nie pozwala przyjąć w belce zespolonej z podporą mniej niż 65% pełnego utwierdzenia (5.3.2.2(3)), więc górne pręty dobierz tam na ${pl(W_LICU * trzeba, 1)} kNm.`,
+    }];
+  });
+}
 
 export function uwagiPodpor(model: Model, sgn: Obwiednia): Uwaga[] {
   const { projekt, przestrzen, x } = model;
@@ -31,11 +59,13 @@ export function uwagiPodpor(model: Model, sgn: Obwiednia): Uwaga[] {
     });
   }
 
+  uwagi.push(...zaMiekkie(model, sgn));
+
   podpory.forEach((p, i) => {
     const pole = `belka.podpory.${i}`;
     if (!trzyma(p.wiezy.pion) && p.osiadanie !== 0) uwagi.push({ poziom: 'informacja', pole, tresc: `Podpora ${p.id} nie trzyma belki w pionie, więc jej osiadanie niczego nie zmienia.` });
     if (zamocowana(p) && !trzyma(p.wiezy.pion)) {
-      uwagi.push({ poziom: 'informacja', pole, tresc: `Podpora ${p.id} to łyżwa: trzyma sam moment, a w pionie puszcza. Tak liczy się połowę symetrycznej belki. W budynku takiej podpory zwykle nie ma.` });
+      uwagi.push({ poziom: 'informacja', pole, tresc: `Podpora ${p.id} to łyżwa: trzyma sam moment, a w pionie puszcza. Tak liczy się połowę symetrycznej belki, więc pręty biegną za nią dalej i ich zakotwienia program tu nie sprawdza. W budynku takiej podpory zwykle nie ma.` });
     }
     if (!oparta(p) && !zamocowana(p)) uwagi.push({ poziom: 'informacja', pole, tresc: `Podpora ${p.id} nie podpiera belki ani w pionie, ani na obrót, więc nie zmienia zginania.` });
     if (sprezysta(p.wiezy.obrot)) uwagi.push({ poziom: 'informacja', pole, tresc: `Moment na podporze ${p.id} zależy od podanej sztywności na obrót. Popękany słup jest nawet dwa razy bardziej podatny niż cały, więc sprawdź też mniejszą wartość.` });

@@ -208,4 +208,40 @@ describe('zadania akademickie', () => {
     for (const [x, M, strona] of [[2, 2.1], [5, -2.4], [10.5, -2.1], [12, -1.2, 'lewa'], [12, 6.8, 'prawa']] as const) rowne(s.M(x, strona), M);
     for (const [x, V, strona] of [[2, 0], [5, -3, 'lewa'], [5, 2.6, 'prawa'], [9, -1.4], [12, 0.6, 'lewa'], [12, -3.4, 'prawa']] as const) rowne(s.V(x, strona), V, 1);
   });
+
+  describe('Politechnika Poznańska, A. Gawęcki, przykłady 4 i 6 w rozdziale 15: dwa przeguby, siła w przegubie i siła podłużna', () => {
+    // https://mieczyslaw.kuczma.pracownik.put.poznan.pl/15.pdf, s. 9-10 i 18
+    const podpory = [podpora('1', 0, 'przegubowaPrzesuwna'), podpora('4', 6, 'przegubowaPrzesuwna'), podpora('8', 14.5, 'utwierdzenie')];
+    const przeguby = [przegub('5', 7.5), przegub('7', 11.5)];
+
+    it('reakcje i siły wewnętrzne', () => {
+      const s = policz(belka(14.5, podpory, [
+        G(20, 0, 3), moment('M', 4.5, -12), sila('P6', 'G', 9.5, 32), sila('P7', 'G', 11.5, -45), { ...sila('N', 'G', 0, -30), pochylenie: 90 } as Obciazenie,
+      ], przeguby));
+      [43, 33, -29].forEach((R, i) => rowne(s.R[i]!.R, R));
+      // Tekst na s. 10 podaje M₈ = 30 kNm. To pomyłka w druku: na rysunku i w równaniu (h) jest 87.
+      rowne(-s.R[2]!.M, 87);
+      rowne(s.R[2]!.wzdluz!, -30);
+      for (const [x, M, strona] of [[3, 39], [4.5, 13.5, 'lewa'], [4.5, 1.5, 'prawa'], [6, -24], [9.5, 32], [14.5, 87]] as const) rowne(s.M(x, strona), M);
+      for (const [x, V, strona] of [[0, 43], [3, -17], [6, -17, 'lewa'], [6, 16, 'prawa'], [9.5, 16, 'lewa'], [9.5, -16, 'prawa'], [11.5, -16, 'lewa'], [11.5, 29, 'prawa'], [14.5, 29]] as const) rowne(s.V(x, strona), V);
+      for (const x of [0, 6, 11.5, 14.5]) rowne(s.N!(x), 30);
+    });
+
+    it('linie wpływu: jednostkowa siła jedzie po belce', () => {
+      const przy = (x: number) => policz(belka(14.5, podpory, [sila('P', 'G', x, 1), sila('z3', 'G', 3, 0), sila('z4', 'G', 4.5, 0)], przeguby));
+      const lamana = (punkty: readonly (readonly [number, number])[], x: number) => {
+        const i = Math.max(1, punkty.findIndex(([a]) => a >= x));
+        const [[a, u], [b, v]] = [punkty[i - 1]!, punkty[i]!];
+        return u + ((v - u) * (x - a)) / (b - a);
+      };
+      for (const x of [0.75, 2, 3.6, 5.2, 6.8, 7.5, 9, 11.5, 13]) {
+        const s = przy(x);
+        rowne(s.R[1]!.R, lamana([[0, 0], [7.5, 1.25], [11.5, 0], [14.5, 0]], x), 1);
+        rowne(s.R[2]!.R, lamana([[0, 0], [7.5, 0], [11.5, 1], [14.5, 1]], x), 1);
+        rowne(s.M(14.5), lamana([[0, 0], [7.5, 0], [11.5, -3], [14.5, 0]], x), 1);
+        rowne(s.M(3), lamana([[0, 0], [3, 1.5], [7.5, -0.75], [11.5, 0], [14.5, 0]], x), 1);
+        rowne(s.V(4.5), x < 4.5 ? -x / 6 : lamana([[4.5, 0.25], [7.5, -0.25], [11.5, 0], [14.5, 0]], x), 1);
+      }
+    });
+  });
 });

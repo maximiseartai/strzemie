@@ -213,3 +213,22 @@ describe('próba do zniszczenia', () => {
     expect(prawiePelna / pelna).toBeCloseTo(1, 3);
   });
 });
+
+describe('uwagi', () => {
+  it('miękkie utwierdzenie nie zwalnia z 65% momentu pełnego utwierdzenia, 5.3.2.2(3)', () => {
+    const z = (sztywnosc: number) => {
+      const p = belka(6, [podpora('A', 0, 'utwierdzenieSprezyste', { wiezy: { pion: 'zablokowany', wzdluz: 'zablokowany', obrot: { sztywnosc } } }), B(6)]);
+      p.ciezarWlasny = false;
+      p.obciazenia = [liniowe('g', 'G', 20, 0, 6)];
+      return policz(p).analiza.uwagi.map((u) => u.tresc).filter((t) => t.includes('5.3.2.2(3)'));
+    };
+    // Belka utwierdzona i podparta: 0,65·1,35·qL²/8 = 0,65·121,5 = 79,0 kNm. Kombinacja (6.10a), bo obciążenie jest tylko stałe.
+    expect(z(3000)[0]).toContain('na 79,0 kNm');
+    expect(z(1e6)).toEqual([]);
+  });
+
+  it('przy łyżwie pręty biegną dalej, więc nie wymagają zakotwienia', () => {
+    expect(policz(belka(4, [A(0), B(4, 'utwierdzeniePrzesuwneWPoprzek')])).jedno('zakotwienieWUtwierdzeniu').status).toBe('nieDotyczy');
+    expect(policz(belka(4, [A(0, 'utwierdzenie')])).jedno('zakotwienieWUtwierdzeniu').status).not.toBe('nieDotyczy');
+  });
+});

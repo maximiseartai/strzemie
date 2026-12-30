@@ -2,7 +2,7 @@
  * Co się dzieje z prętami za licem podpory. Belka w programie kończy się na podporze, więc to, jak daleko pręty wchodzą
  * w ścianę albo słup, wynika z szerokości podpory albo z pola `zakotwienie`.
  */
-import { oparta, zamocowana } from '../podpory.ts';
+import { oparta, trzyma, zamocowana } from '../podpory.ts';
 import { zaokraglijX, type Model, type Sekcja } from '../model.ts';
 import { najwiekszeStrzemie, poleKola } from '../przekroj/prety.ts';
 import type { Podpora } from '../schemat.ts';
@@ -114,7 +114,8 @@ export function zakotwienieWUtwierdzeniu(model: Model, { sgn, sgnPrzesunieta, no
   let n: Kandydat | undefined;
   for (const podpora of belka.podpory) {
     const znak = koniecBelki(model, podpora);
-    if (!zamocowana(podpora) || znak === null) continue;
+    // Łyżwa to oś symetrii: pręty biegną za nią dalej, więc nie ma czego kotwić.
+    if (!zamocowana(podpora) || !trzyma(podpora.wiezy.pion) || znak === null) continue;
     const i = stacjaPodpory(model, podpora.x, znak);
     const zaLicem = Math.max(0, dlugoscZaLicem(podpora, zbrojenie.otulina));
     const TEd = Math.max(Math.abs(sgn.Tmin[i]!), Math.abs(sgn.Tmax[i]!));

@@ -4,7 +4,7 @@
  * Położenia prętów pochodzą z modelu, a miejsca strzemion ze `strzemiona.ts`, czyli te same, które sprawdzają warunki. Model kończy belkę w osi podpory
  * albo w licu ściany, a prawdziwy pręt idzie dalej, więc dodajemy to, co wchodzi w podporę, zagięcia i zakłady.
  */
-import { zamocowana } from '../podpory.ts';
+import { trzyma, zamocowana } from '../podpory.ts';
 import { analizuj } from '../analizuj.ts';
 import { zaokraglijX, type Model } from '../model.ts';
 import { strzemionaPolek, strzemionaSrodnikow, type Punkt, type Strona } from '../przekroj/geometria.ts';
@@ -176,6 +176,10 @@ function koniecGrupy(model: Model, analiza: Analiza, g: GrupaPretow, znak: 1 | -
   const kraniec = znak > 0 ? 0 : belka.dlugosc;
   const podpora = belka.podpory.find((p) => koniecBelki(model, p) === znak);
   if (!podpora) return { x: kraniec + (znak * otulina) / 1000, ramie: 0 };
+  if (!trzyma(podpora.wiezy.pion)) {
+    uwagi.push(`Podpora ${podpora.id} to łyżwa, czyli środek dłuższej belki. Wykaz obejmuje tylko tę połowę, a pręty kończą się w osi symetrii.`);
+    return { x: kraniec, ramie: 0 };
+  }
   if (podpora.szerokosc === 0 && podpora.zakotwienie === undefined) {
     uwagi.push(`Podpora ${podpora.id} nie ma szerokości, więc pręty kończą się w jej osi. Wpisz szerokość podparcia, a wykaz doliczy ich dalszy ciąg.`);
     return { x: kraniec, ramie: 0 };
