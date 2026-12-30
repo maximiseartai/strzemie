@@ -1,6 +1,6 @@
 /** Obiekty trójwymiarowe. Geometria zależy od belki i zbrojenia, a obciążenie zmienia tylko uniformy i tablicę pól. */
 import { memo, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
-import { useThree } from '@react-three/fiber';
+import { useFrame, useThree } from '@react-three/fiber';
 import { BufferAttribute, BufferGeometry, type Group, InstancedBufferAttribute, InstancedMesh, LineSegments, type Material, Matrix4, Mesh, PlaneGeometry, Scene, ShaderMaterial, type Vector3 } from 'three';
 import type { AnalizaPozarowa, Model, StanPrzekroju } from '@strzemie/silnik';
 import type { Pokaz } from '../stan/pokaz.ts';
@@ -16,7 +16,7 @@ import { skrajneOdksztalcenia } from './pola.ts';
 import { NAPREZENIA, skalaPrzekroju } from './mapy.ts';
 import type { Wytrzymalosci } from '../stan/wytrzymalosci.ts';
 import type { Most } from './most.ts';
-import type { Egzemplarz, Element, Wyposazenie } from './obciazenia.ts';
+import type { Egzemplarz, Element, RosnaceObciazenie, Wyposazenie } from './obciazenia.ts';
 import { materialyRozpadu, type MaterialyRozpadu } from './rozpad.ts';
 import { Ruch } from './Ruch.tsx';
 import { wstegiRys, type Rysa } from './rysy.ts';
@@ -33,6 +33,8 @@ export interface PropsZawartosci {
   dane: Float32Array<ArrayBuffer>;
   strzemiona: readonly Strzemiona[];
   wyposazenie: Wyposazenie;
+  /** Obciążenia rosnące w próbie, w bieżącej chwili. null = stoją takie jak w projekcie. */
+  rosnaceObciazenie: RosnaceObciazenie | null;
   mapa: IdMapy;
   /** Pożar do mapy temperatury. */
   ogien: AnalizaPozarowa | null;
@@ -143,7 +145,7 @@ export const Zawartosc = memo(function Zawartosc(p: PropsZawartosci) {
       <Przygotowane zasoby={zasoby} wlasne={wlasne} />
       {p.ogien ? <Temperatura model={model} pozar={p.ogien} zasoby={zasoby} /> : null}
       <Przekroj model={model} zasoby={zasoby} przeciety={p.przeciety} zRamka={p.zRamka} />
-      <WyposazenieBelki w={p.wyposazenie} zasoby={zasoby} />
+      <WyposazenieBelki w={p.wyposazenie} rosnace={p.rosnaceObciazenie} zasoby={zasoby} />
       {p.wykres ? <WykresNaBelce model={model} zasoby={zasoby} most={most} wBok={p.wykres === 'obie'} /> : null}
       {/* Z bliska rozmyty cień zajmowałby pół obrazu i urywał się na jego brzegu. */}
       {p.przeciety ? null : <Cien model={model} zasoby={zasoby} podloga={p.podloga} />}
@@ -402,7 +404,7 @@ const daneWyposazenia = (e: readonly Egzemplarz[], elementy: readonly Element[])
   })]],
 });
 
-const WyposazenieBelki = memo(function WyposazenieBelki({ w, zasoby }: { w: Wyposazenie; zasoby: Zasoby }) {
+const WyposazenieBelki = memo(function WyposazenieBelki({ w, rosnace, zasoby }: { w: Wyposazenie; rosnace: RosnaceObciazenie | null; zasoby: Zasoby }) {
   const { wyposazenie, pasy } = zasoby.materialy;
   const dane = useMemo(() => ({
     walce: daneWyposazenia(w.walce, w.elementy), stozki: daneWyposazenia(w.stozki, w.elementy),
@@ -413,6 +415,22 @@ const WyposazenieBelki = memo(function WyposazenieBelki({ w, zasoby }: { w: Wypo
   const pudla = usePowielone(geometriaPudla, [], wyposazenie, dane.pudla);
   const luki = usePowielone(geometriaLuku, [], wyposazenie, dane.luki);
   const sciany = useZwalniane(() => geometriaPasow(w.pasy), [w.pasy]);
+  const narysowane = useRef<Wyposazenie | null>(null);
+  useLayoutEffect(() => { narysowane.current = null; }, [w, rosnace]);
+  // Po kroku pokazu, a przed narysowaniem klatki, więc strzałki mają dokładnie tę długość, którą pokazuje suwak.
+  useFrame(() => {
+    const nowe = rosnace?.teraz();
+    if (!nowe || nowe === narysowane.current) return;
+    narysowane.current = nowe;
+    for (const [siatka, egzemplarze] of [[walce, nowe.walce], [stozki, nowe.stozki], [pudla, nowe.pudla], [luki, nowe.luki]] as const) {
+      siatka.count = egzemplarze.length;
+      egzemplarze.forEach((q, i) => siatka.setMatrixAt(i, q.macierz));
+      siatka.instanceMatrix.needsUpdate = true;
+    }
+    const polozenia = sciany.getAttribute('position');
+    polozenia.array.set(geometriaPasow(nowe.pasy).getAttribute('position').array);
+    polozenia.needsUpdate = true;
+  }, -1);
   return (
     <>
       <primitive object={walce} />

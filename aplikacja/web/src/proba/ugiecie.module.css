@@ -1,0 +1,50 @@
+.ugiecie {
+  display: block;
+  overflow: visible;
+  font-family: var(--kroj-waski);
+  font-size: var(--t-1);
+  font-variant-numeric: tabular-nums;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.ugiecie:active {
+  cursor: grabbing;
+}
+.ugiecie text {
+  fill: var(--tekst-2);
+}
+.siatka {
+  stroke: color-mix(in oklab, var(--tekst) 15%, var(--tlo));
+}
+.zero {
+  stroke: color-mix(in oklab, var(--tekst) 50%, var(--tlo));
+}
+.wpisane {
+  stroke: var(--tekst-2);
+  stroke-dasharray: 6 4;
+}
+.linia {
+  fill: none;
+  stroke: var(--dane-3);
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+.przystanek {
+  fill: var(--dane-3);
+  stroke: var(--tlo);
+  stroke-width: 2;
+}
+.kropka circle {
+  fill: var(--chwyt);
+  stroke: var(--tlo);
+  stroke-width: 2;
+}
+.ugiecie .kropka text {
+  fill: var(--tekst);
+  stroke: var(--tlo);
+  stroke-width: 4px;
+  stroke-linejoin: round;
+  paint-order: stroke;
+}

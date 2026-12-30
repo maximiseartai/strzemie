@@ -1,0 +1,141 @@
+.droga {
+  display: grid;
+  font-family: var(--kroj-waski);
+  font-size: var(--t-1);
+  font-variant-numeric: tabular-nums;
+}
+.przystanki {
+  position: relative;
+  height: calc(var(--cel) + var(--o-2));
+}
+.przystanki > svg {
+  position: absolute;
+  top: var(--cel);
+  left: 0;
+  /* Kreska sięga od nazwy do środka osi, na której stoi kropka. */
+  height: calc(var(--o-2) + var(--cel) / 2);
+}
+.przystanki > svg line {
+  stroke: color-mix(in oklab, var(--tekst) 50%, var(--tlo));
+}
+.przystanki span {
+  position: absolute;
+  top: 0;
+  color: var(--tekst-2);
+  white-space: nowrap;
+}
+.przystanki [data-za] {
+  color: var(--tekst);
+}
+.przystanki button {
+  color: inherit;
+  transition: color 120ms ease;
+}
+.tor {
+  position: relative;
+  height: var(--cel);
+}
+.tor i {
+  position: absolute;
+  top: calc(50% - 2px);
+  left: var(--srodek);
+  height: 4px;
+  pointer-events: none;
+}
+/* Dalej niż do pęknięcia obciążenie nie dojdzie, choć użytkownik tyle wpisał. */
+.calosc {
+  right: var(--srodek);
+  border-top: 2px dotted color-mix(in oklab, var(--tekst) 50%, var(--tlo));
+  transform: translateY(1px);
+}
+.doPekniecia {
+  background: color-mix(in oklab, var(--tekst) 15%, var(--tlo));
+  box-shadow: 0 0 0 2px var(--tlo);
+}
+/* Ten sam kolor co strzałki na belce, bo to jest to samo obciążenie. */
+.przebyta {
+  right: var(--srodek);
+  background: var(--chwyt);
+  transform-origin: 0 50%;
+}
+.tor .wpisane {
+  top: 50%;
+  bottom: 0;
+  width: 1px;
+  height: auto;
+  background: var(--tekst-2);
+  transform: translateX(-50%);
+}
+.tor .punkt {
+  top: calc(50% - 5px);
+  width: 10px;
+  height: 10px;
+  border: 2px solid var(--tekst-2);
+  border-radius: var(--r-chwyt);
+  background: var(--tlo);
+  transform: translateX(-50%);
+}
+.tor .punkt[data-za] {
+  border-color: var(--tekst);
+  background: var(--tekst);
+}
+.tor input {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  background: transparent;
+  cursor: grab;
+  appearance: none;
+  touch-action: none;
+}
+.tor input:active {
+  cursor: grabbing;
+}
+.tor input:focus-visible {
+  border-radius: var(--r);
+  outline-offset: -4px;
+}
+.tor input::-webkit-slider-thumb {
+  width: calc(2 * var(--srodek));
+  height: calc(2 * var(--srodek));
+  border-radius: var(--r-chwyt);
+  background: var(--chwyt);
+  box-shadow: 0 0 0 2px var(--tlo);
+  appearance: none;
+}
+.tor input::-moz-range-thumb {
+  width: calc(2 * var(--srodek));
+  height: calc(2 * var(--srodek));
+  border: 0;
+  border-radius: var(--r-chwyt);
+  background: var(--chwyt);
+  box-shadow: 0 0 0 2px var(--tlo);
+}
+.procenty {
+  position: relative;
+  height: var(--o-4);
+  color: var(--tekst-2);
+  line-height: var(--o-4);
+}
+.procenty span {
+  position: absolute;
+  top: 0;
+  white-space: nowrap;
+}
+.procenty button {
+  position: relative;
+  min-height: var(--o-4);
+}
+/* Napis zostaje mały, a palec ma większe pole. Tylko w górę, bo tuż pod napisem prowadzi się kropkę po ugięciu. */
+.procenty button::before {
+  position: absolute;
+  inset: calc(-1 * var(--o-2)) calc(-1 * var(--o-2)) 0;
+  content: '';
+}
+@media (prefers-reduced-motion: reduce) {
+  .przystanki button {
+    transition: none;
+  }
+}

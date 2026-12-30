@@ -1,4 +1,4 @@
-/** Pasek pod belką: jedno zdanie, odtwarzanie i suwak z kreską przy każdym zdarzeniu. */
+/** Pasek pod pękającą belką: jedno zdanie, odtwarzanie i suwak filmu z kreską przy każdym zdarzeniu. */
 import { type CSSProperties, type KeyboardEvent, useLayoutEffect, useRef, useSyncExternalStore } from 'react';
 import { Pause, Play, RotateCcw } from 'lucide-react';
 import { trzyChwile, type Pokaz } from '../stan/pokaz.ts';
@@ -13,42 +13,20 @@ interface Props {
   zdanie: () => string;
   /** Kiedy coś się dzieje. Kreski na suwaku i przystanki strzałek. */
   chwile: readonly number[];
-  /** Liczba na końcu suwaka. Czytana w każdej klatce. */
-  podpis: () => string;
-  /** Suwak zaczyna się od zera obciążenia, więc kto puści go za chwilą pęknięcia, ogląda resztę sam. */
-  odZera?: boolean;
   /** Powrót do pytania „gdzie pęknie?” dla kogoś, kto je pominął. */
   onZgadnij?: (() => void) | undefined;
 }
 
-const DOKLADNOSC = 1000;
-
-export const tempo = (pokaz: Pokaz): string => `do ${pokaz.zwolnienie} razy wolniej`;
-
-export function Odtwarzacz({ pokaz, nazwa, zdanie, chwile, podpis, odZera = false, onZgadnij }: Props) {
-  const suwak = useRef<HTMLInputElement>(null);
-  const koniecSuwaka = useRef<HTMLSpanElement>(null);
-  /** Chwycenie suwaka, zanim belka pękła. */
-  const odCalej = useRef(false);
-  // Suwak idzie za czasem w każdej klatce, a React rysuje pasek na nowo tylko wtedy, gdy zmienia się zdanie albo przycisk.
+export function Odtwarzacz({ pokaz, nazwa, zdanie, chwile, onZgadnij }: Props) {
   const tekst = useSyncExternalStore(pokaz.sluchaj, zdanie);
   useSyncExternalStore(pokaz.sluchaj, () => `${pokaz.gra} ${pokaz.miejsce >= 1}`);
-  useLayoutEffect(() => {
-    const ustaw = () => {
-      if (suwak.current) suwak.current.value = String(Math.round(pokaz.miejsce * DOKLADNOSC));
-      if (koniecSuwaka.current) koniecSuwaka.current.textContent = podpis();
-    };
-    ustaw();
-    return pokaz.sluchaj(ustaw);
-  });
-  const bezFilmu = mniejRuchu();
-  if (bezFilmu && !odZera) return <TrzyStany pokaz={pokaz} nazwa={nazwa} tekst={tekst} onZgadnij={onZgadnij} />;
+  if (mniejRuchu()) return <TrzyStany pokaz={pokaz} nazwa={nazwa} tekst={tekst} onZgadnij={onZgadnij} />;
 
   const koniec = pokaz.miejsce >= 1;
   const przelacz = () => (pokaz.gra ? pokaz.stoj() : pokaz.graj());
   const naKlawisz = (e: KeyboardEvent) => {
     const kier = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
-    if (e.key === ' ' && !bezFilmu) przelacz();
+    if (e.key === ' ') przelacz();
     else if (kier === 0) return;
     else {
       const miejsca = [-pokaz.dojscie.czas, ...chwile, pokaz.przebieg.czas];
@@ -61,36 +39,52 @@ export function Odtwarzacz({ pokaz, nazwa, zdanie, chwile, podpis, odZera = fals
     <div className={css.odtwarzacz}>
       <Zdanie tekst={tekst} onZgadnij={koniec ? onZgadnij : undefined} />
       <div className={css.tor}>
-        {bezFilmu ? null : (
-          <Przycisk ikona={pokaz.gra ? 'Zatrzymaj' : koniec ? 'Jeszcze raz' : 'Odtwórz'} onClick={przelacz}>
-            {pokaz.gra ? <Pause size={16} aria-hidden /> : koniec ? <RotateCcw size={16} aria-hidden /> : <Play size={16} aria-hidden />}
-          </Przycisk>
-        )}
-        <div className={css.suwak}>
-          <input
-            ref={suwak} type="range" min={0} max={DOKLADNOSC} defaultValue={0} aria-label={nazwa} aria-valuetext={tekst}
-            onPointerDown={() => {
-              odCalej.current = pokaz.t < 0;
-              pokaz.stoj();
-            }}
-            onInput={(e) => pokaz.ustawMiejsce(Number(e.currentTarget.value) / DOKLADNOSC)}
-            onPointerUp={() => {
-              if (!odZera || !odCalej.current || pokaz.t < 0) return;
-              if (bezFilmu) pokaz.ustaw(pokaz.przebieg.czas);
-              else if (!koniec) pokaz.graj();
-            }}
-            onKeyDown={naKlawisz}
-          />
-          {chwile.map((t) => <i key={t} style={{ '--miejsce': pokaz.naSuwaku(t) } as CSSProperties} />)}
-        </div>
-        <Dymek tresc="Ruch jest policzony, a kształt odłamków przykładowy.">
-          <span ref={koniecSuwaka} className={css.podpis} />
-        </Dymek>
+        <Przycisk ikona={pokaz.gra ? 'Zatrzymaj' : koniec ? 'Jeszcze raz' : 'Odtwórz'} onClick={przelacz}>
+          {pokaz.gra ? <Pause size={16} aria-hidden /> : koniec ? <RotateCcw size={16} aria-hidden /> : <Play size={16} aria-hidden />}
+        </Przycisk>
+        <SuwakFilmu pokaz={pokaz} nazwa={nazwa} opis={tekst} chwile={chwile} onKeyDown={naKlawisz} />
+        <Tempo pokaz={pokaz} />
       </div>
     </div>
   );
 }
 
+const DOKLADNOSC = 1000;
+
+interface PropsSuwaka {
+  pokaz: Pokaz;
+  nazwa: string;
+  opis: string;
+  chwile: readonly number[];
+  onKeyDown: (e: KeyboardEvent) => void;
+}
+
+/** Czas pękania. Suwak idzie za nim w każdej klatce, bez pytania Reacta. Chwycenie zatrzymuje film. */
+export function SuwakFilmu({ pokaz, nazwa, opis, chwile, onKeyDown }: PropsSuwaka) {
+  const suwak = useRef<HTMLInputElement>(null);
+  useLayoutEffect(() => {
+    const ustaw = () => {
+      if (suwak.current) suwak.current.value = String(Math.round(pokaz.miejsce * DOKLADNOSC));
+    };
+    ustaw();
+    return pokaz.sluchaj(ustaw);
+  }, [pokaz]);
+  return (
+    <div className={css.suwak}>
+      <input
+        ref={suwak} type="range" min={0} max={DOKLADNOSC} defaultValue={0} aria-label={nazwa} aria-valuetext={opis}
+        onPointerDown={pokaz.stoj} onInput={(e) => pokaz.ustawMiejsce(Number(e.currentTarget.value) / DOKLADNOSC)} onKeyDown={onKeyDown}
+      />
+      {chwile.map((t) => <i key={t} style={{ '--miejsce': pokaz.naSuwaku(t) } as CSSProperties} />)}
+    </div>
+  );
+}
+
+export const Tempo = ({ pokaz }: { pokaz: Pokaz }) => (
+  <Dymek tresc="Ruch jest policzony, a kształt odłamków przykładowy.">
+    <span className={css.podpis}>{`do ${pokaz.zwolnienie} razy wolniej`}</span>
+  </Dymek>
+);
 function Zdanie({ tekst, onZgadnij }: { tekst: string; onZgadnij: (() => void) | undefined }) {
   return (
     <div className={css.zdanie}>

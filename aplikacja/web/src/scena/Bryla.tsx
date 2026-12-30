@@ -8,7 +8,7 @@ import { Vector3 } from 'three';
 import { obrotBelki, type AnalizaPozarowa, type Model, type PolaStanu, type StanPrzekroju, type Tablica } from '@strzemie/silnik';
 import { zJednostka } from '../format.ts';
 import type { Pokaz } from '../stan/pokaz.ts';
-import { useZniszczenie } from '../stan/zniszczenie.ts';
+import { mniejRuchu, useZniszczenie } from '../stan/zniszczenie.ts';
 import { useWidok, type IdMapy, type Zaznaczenie } from '../stan/widok.ts';
 import { wytrzymalosciStanu, type Wytrzymalosci } from '../stan/wytrzymalosci.ts';
 import { Przycisk } from '../ui/index.tsx';
@@ -20,7 +20,7 @@ import { Legenda } from './Legenda.tsx';
 import { opisSkali, skalaBetonu, skalaPrzekroju, skalaStali } from './mapy.ts';
 import { nowyMost, type Most } from './most.ts';
 import { DymekSceny, miejsceUchwytu, UchwytPrzekroju } from './Nakladki.tsx';
-import { rozstawWyposazenie, wysokoscPodpor, type MiejsceEtykiety, type Wyposazenie } from './obciazenia.ts';
+import { rosnaceObciazenie, rozstawWyposazenie, wysokoscPodpor, type MiejsceEtykiety, type Wyposazenie } from './obciazenia.ts';
 import { miejsceObciazenia, napisPodpory, opisz, podsumowanie, type Kontekst } from './opis.ts';
 import { utworzPola } from './pola.ts';
 import { polozenieElementu } from './przesuwanie.ts';
@@ -32,6 +32,7 @@ import { useMysz, type Kursor } from './useMysz.ts';
 import { naBelce, type Cel, type Strzemiona, type Wskazanie } from './wskazanie.ts';
 import { osieStrzemienia, POZA_STREFAMI, typyStrzemion, zbrojeniePolek } from './zbrojenie.ts';
 import { najwiekszaNaBelce, pelnaSkala, podpisyWykresu, wykresPol, type WielkoscNaBelce } from './wykres.ts';
+import { WartosciObciazen } from './WartosciObciazen.tsx';
 import { Zawartosc } from './Zawartosc.tsx';
 
 export interface PropsBryly {
@@ -84,8 +85,8 @@ export interface PropsBryly {
   wRuchu?: boolean;
   /** Czy belka zgina się też w bok. */
   dwaKierunki?: boolean;
-  /** Bez wartości przy obciążeniach. W próbie rosną, więc liczby z projektu wprowadzałyby w błąd. */
-  bezEtykiet?: boolean;
+  /** Obciążenia rosną razem z pokazem: długość strzałek i liczby przy nich są takie jak w tej chwili próby, a nie jak w projekcie. */
+  rosnace?: boolean;
   /** Pasek pod belką zamiast kontrolki i legendy. */
   pasek?: ReactNode;
   /** Kontrolka obok legendy. Dostaje funkcję, która ustawia kamerę. */
@@ -133,7 +134,7 @@ export function Bryla(props: PropsBryly) {
 function Obraz({
   model, pola, mapa, ogien = null, wytezenie = null, skalaUgiecia, skalaSkretu = 1, rysy: podaneRysy, pelny = false, pokaz = null, podloga: podanaPodloga, x, przeciety, przekroj,
   reakcje = BEZ_REAKCJI, wytrzymalosci, zaznaczenie = null,
-  onWskazX, onX, onWybor, onZaznacz, onFokus = nic, onPrzesun, onKat, wykres = null, wRuchu = false, dwaKierunki = false, bezEtykiet = false, pasek, sterowanie, zRamka = onX !== undefined || onWybor !== undefined, zaslonieta = NIC_NIE_ZASLANIA, onUtrata,
+  onWskazX, onX, onWybor, onZaznacz, onFokus = nic, onPrzesun, onKat, wykres = null, wRuchu = false, dwaKierunki = false, rosnace = false, pasek, sterowanie, zRamka = onX !== undefined || onWybor !== undefined, zaslonieta = NIC_NIE_ZASLANIA, onUtrata,
 }: PropsBryly & { onUtrata: () => void }) {
   const plotno = useRef<HTMLDivElement>(null);
   const idOpisu = useId();
@@ -171,13 +172,15 @@ function Obraz({
   }, [zbrojenie, ksztalt, model.projekt.belka.dlugosc]);
   const rysy = useMemo(() => podaneRysy ?? rysyBelki(model, null), [podaneRysy, model]);
   const wyposazenie = useMemo(() => rozstawWyposazenie(model, podloga), [model, podloga]);
+  const wProbie = useMemo(() => (rosnace && pokaz ? rosnaceObciazenie(model, podloga, pokaz) : null), [rosnace, model, podloga, pokaz]);
 
   useWyroznienie(most, zasoby, model, wyposazenie, wskazanie?.w ?? null, zaznaczenie);
 
   const ciecie = przeciety ? x : BEZ_CIECIA;
   const cel = useMemo<Cel>(
-    () => ({ model, obraz: most.obraz, ciecie, strzemiona, elementy: wyposazenie.elementy }),
-    [model, most, ciecie, strzemiona, wyposazenie],
+    // W próbie nic nie robi się z samą strzałką, a jej pełna długość nie jest tą, którą widać.
+    () => ({ model, obraz: most.obraz, ciecie, strzemiona, elementy: rosnace ? [] : wyposazenie.elementy }),
+    [model, most, ciecie, strzemiona, wyposazenie, rosnace],
   );
   /** Naciśnięcie, które zatrzymało pokaz, nie jest już kliknięciem w belkę. */
   const zatrzymanie = useRef(false);
@@ -226,7 +229,7 @@ function Obraz({
     if (e.key === ' ' && pokaz) {
       e.preventDefault();
       if (pokaz.gra) pokaz.stoj();
-      else pokaz.graj();
+      else if (!mniejRuchu()) pokaz.graj();
       return;
     }
     const widok = WIDOKI_KAMERY.find((q) => q.klawisz === e.key);
@@ -269,7 +272,7 @@ function Obraz({
           }}
         >
           <Zawartosc
-            most={most} zasoby={zasoby} model={model} dane={dane} strzemiona={narysowane} wyposazenie={wyposazenie} mapa={mapa} ogien={ogien}
+            most={most} zasoby={zasoby} model={model} dane={dane} strzemiona={narysowane} wyposazenie={wyposazenie} rosnaceObciazenie={wProbie} mapa={mapa} ogien={ogien}
             skala={skalaUgiecia} skalaSkretu={skalaSkretu} rysy={rysy} pelny={pelny} pokaz={pokaz} podloga={podloga} x={x} przeciety={przeciety} przekroj={przeciety ? przekroj : null} wytrzymalosci={f} zRamka={zRamka} zaslonieta={zaslonieta}
             wykres={daneWykresu ? (dwaKierunki ? 'obie' : 'pion') : null} dwaKierunki={dwaKierunki}
           />
@@ -278,7 +281,7 @@ function Obraz({
       <p id={idOpisu} className="tylko-czytnik">
         {podsumowanie(kontekst)} {opisSkali(skalaUgiecia, skalaSkretu)}. Położenie rys jest schematyczne. Strzałki obracają belkę, plus i minus przybliżają, cyfry od 0 do 3 zmieniają widok.
       </p>
-      {bezEtykiet ? null : <Etykiety most={most} etykiety={etykiety} L={model.projekt.belka.dlugosc} onFokus={onFokus} onOtworz={(z) => onZaznacz?.(z)} onPrzesun={onPrzesun ?? null} onObroc={onKat ? obroc : null} wyniki={wyniki} uchwyt={() => (onX ? miejsceUchwytu(most, cel, x) : null)} />}
+      {wProbie ? <WartosciObciazen most={most} cel={cel} obciazenie={wProbie} /> : <Etykiety most={most} etykiety={etykiety} L={model.projekt.belka.dlugosc} onFokus={onFokus} onOtworz={(z) => onZaznacz?.(z)} onPrzesun={onPrzesun ?? null} onObroc={onKat ? obroc : null} wyniki={wyniki} uchwyt={() => (onX ? miejsceUchwytu(most, cel, x) : null)} />}
       {obracane && obciazenie ? (
         <UchwytKata
           key={obracane.id} most={most} cel={cel} obracane={obracane} kat={katObciazenia(obciazenie)} obrot={obrotBelki(model.projekt)} nazwa={obciazenie.nazwa || 'Obciążenie'}

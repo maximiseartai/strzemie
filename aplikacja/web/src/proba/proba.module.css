@@ -31,15 +31,6 @@
   font-family: var(--kroj-waski);
   font-size: var(--t-1);
   font-variant-numeric: tabular-nums;
-  user-select: none;
-  -webkit-user-select: none;
-}
-.krzywa svg[data-prowadzi] {
-  cursor: grab;
-  touch-action: none;
-}
-.krzywa svg[data-prowadzi]:active {
-  cursor: grabbing;
 }
 .krzywa text {
   fill: var(--tekst-2);
@@ -49,10 +40,6 @@
 }
 .zero {
   stroke: color-mix(in oklab, var(--tekst) 50%, var(--tlo));
-}
-.odniesienie {
-  stroke: var(--tekst-2);
-  stroke-dasharray: 6 4;
 }
 .linia {
   fill: none;
@@ -70,24 +57,12 @@
   stroke: var(--tlo);
   stroke-width: 2;
 }
-.znak rect {
-  fill: transparent;
-}
 .znak text {
   fill: var(--tekst);
   stroke: var(--tlo);
   stroke-width: 4px;
   stroke-linejoin: round;
   paint-order: stroke;
-}
-.znak[role='button'] {
-  cursor: pointer;
-}
-.znak[role='button']:focus-visible {
-  outline: 0;
-}
-.znak[role='button']:focus-visible text {
-  text-decoration: underline;
 }
 .kropka {
   fill: var(--chwyt);
@@ -103,11 +78,6 @@
 }
 .wytrzymalosci {
   width: 18rem;
-}
-@media (hover: hover) and (pointer: fine) {
-  .znak[role='button']:hover text {
-    text-decoration: underline;
-  }
 }
 /* Na telefonie wykresy stoją jeden pod drugim, a widok się przewija. */
 @media (max-width: 47.99em) {

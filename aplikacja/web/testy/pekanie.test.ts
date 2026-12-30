@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { nowyProjekt, probaModelu, PRZEKROJE_DOMYSLNE, PRZYKLADY, ruchZniszczenia, zbudujModel, type Projekt, type RysaProby } from '@strzemie/silnik';
-import { przyMnozniku, zdarzeniaProby } from '../src/proba/zdarzenia.ts';
+import { nowyProjekt, probaModelu, projektStartowy, PRZEKROJE_DOMYSLNE, PRZYKLADY, ruchZniszczenia, zbudujModel, type Obciazenie, type Projekt, type RysaProby } from '@strzemie/silnik';
+import { obciazenieTeraz, razem, wytrzymala } from '../src/proba/slowa.ts';
+import { przyMnozniku, przystankiProby } from '../src/proba/zdarzenia.ts';
+import { rosnaceObciazenie, rozstawWyposazenie } from '../src/scena/obciazenia.ts';
 import { siatkiRozpadu } from '../src/scena/rozpad-siatki.ts';
 import { ksztaltUkosnej, lamaneRysy, rysyBelki } from '../src/scena/rysy.ts';
 import { CALE_DOJSCIE, NAJWOLNIEJ, osCzasu, trzyChwile, utworzPokaz } from '../src/stan/pokaz.ts';
@@ -76,6 +78,24 @@ describe('pokaz pękania', () => {
     const krotki = utworzPokaz(zgieta);
     krotki.ustaw(krotki.chwilaObciazenia(0.8));
     expect(krotki.udzial).toBeCloseTo(0.8, 9);
+  });
+  it('w próbie zwalnia przy przystankach, a poza nimi obciążenie rośnie równo', () => {
+    const p = utworzPokaz(zgieta, { ...CALE_DOJSCIE, przystanki: [0.5, 1] });
+    const tempo = (udzial: number) => {
+      p.ustaw(p.chwilaObciazenia(udzial));
+      const { t } = p;
+      p.graj();
+      p.krok(1 / 60);
+      return (p.t - t) * 60;
+    };
+    expect(tempo(0.2)).toBeCloseTo(1, 9);
+    expect(tempo(0.4)).toBeCloseTo(1, 9);
+    expect(tempo(0.5)).toBeLessThan(0.25);
+    p.odPoczatku();
+    let klatki = 0;
+    while (p.t < 0) { p.krok(1 / 60); klatki++; }
+    expect(klatki / 60).toBeGreaterThan(CALE_DOJSCIE.czas);
+    expect(klatki / 60).toBeLessThan(1.5 * CALE_DOJSCIE.czas);
   });
   it('bez ruchu pokazuje trzy różne chwile: przed, w trakcie, zanim belka uderzy, i po', () => {
     const [przed, wTrakcie, po] = trzyChwile(bezStrzemion.przebieg);
@@ -209,12 +229,17 @@ describe('rysy', () => {
   });
 });
 
-describe('zdarzenia próby', () => {
-  it('każdy rodzaj jest raz, na końcu zniszczenie, a ugięcie rośnie razem z obciążeniem', () => {
-    const z = zdarzeniaProby(zgieta.proba);
-    expect(z.at(-1)).toMatchObject({ nazwa: 'Pęka', mnoznik: zgieta.proba.mnoznikGraniczny });
-    expect(new Set(z.map((q) => q.nazwa)).size).toBe(z.length);
-    z.slice(1).forEach((q, i) => expect(q.ugiecie).toBeGreaterThanOrEqual(z[i]!.ugiecie));
+describe('przystanki próby', () => {
+  it('są najwyżej trzy: pierwsza rysa, płynięcie i pęknięcie, a ugięcie rośnie razem z obciążeniem', () => {
+    const p = przystankiProby(zgieta.proba);
+    expect(p.map((q) => q.nazwa)).toEqual(['Pierwsza rysa', 'Pręty płyną', 'Pęka']);
+    expect(p.at(-1)!.mnoznik).toBe(zgieta.proba.mnoznikGraniczny);
+    p.slice(1).forEach((q, i) => {
+      expect(q.mnoznik).toBeGreaterThan(p[i]!.mnoznik);
+      expect(q.ugiecie).toBeGreaterThanOrEqual(p[i]!.ugiecie);
+    });
+    // Bez strzemion pręty nie zdążą popłynąć, a rysa ukośna nie jest już pierwszą.
+    expect(przystankiProby(bezStrzemion.proba).map((q) => q.nazwa)).toEqual(['Pierwsza rysa', 'Pęka']);
   });
   it('między krokami liczy liniowo, a poza próbą trzyma się jej końców', () => {
     const { kroki } = zgieta.proba;
@@ -222,6 +247,49 @@ describe('zdarzenia próby', () => {
     expect(w((kroki[3]!.mnoznik + kroki[4]!.mnoznik) / 2)).toBeCloseTo((kroki[3]!.mnoznik + kroki[4]!.mnoznik) / 2, 9);
     expect(w(-1)).toBe(kroki[0]!.mnoznik);
     expect(w(1e9)).toBeCloseTo(kroki.at(-1)!.mnoznik, 9);
+  });
+});
+
+describe('obciążenie w próbie', () => {
+  const startowa = projektStartowy();
+  const zwykle = (tekst: string) => tekst.replaceAll('\u202f', ' ');
+  it('sumuje to, co wpisał użytkownik, a gdy jednej liczby nie ma, mówi procentem', () => {
+    // 8 i 10 kN/m na 6 m i 30 kN: 48 + 60 + 30.
+    expect(razem(startowa)).toBe(138);
+    const moment: Obciazenie = { id: 'm', nazwa: 'M', dzialanie: 'G', rodzaj: 'moment', x: 3, M: 20 };
+    expect(razem({ ...startowa, obciazenia: [...startowa.obciazenia, moment] })).toBeNull();
+    expect(razem({ ...startowa, obciazenia: [sila(2, 30), sila(4, -10)] })).toBeNull();
+    expect(obciazenieTeraz(0, 138)).toEqual(['Belka bez obciążenia', '']);
+    expect(obciazenieTeraz(0.5, 138).map(zwykle)).toEqual(['Obciążenie 69 kN', '50% tego, co wpisałeś']);
+    expect(obciazenieTeraz(1, 138).map(zwykle)).toEqual(['Obciążenie 138 kN', 'tyle, ile wpisałeś']);
+    expect(obciazenieTeraz(1.6, null)[0]).toBe('Obciążenie: 160% tego, co wpisałeś');
+  });
+  it.each([[2.29, 'Wytrzymała 316 kN, 2,3 razy więcej, niż wpisałeś.'], [1.2, 'Wytrzymała 166 kN, o 20% więcej, niż wpisałeś.'], [1, 'Wytrzymała 138 kN, tyle, ile wpisałeś.'], [0.77, 'Wytrzymała tylko 106 kN, 77% tego, co wpisałeś.']])('na końcu porównuje z wpisanym: %s', (mnoznik, zdanie) => {
+    expect(zwykle(wytrzymala(mnoznik, 138))).toBe(zdanie);
+  });
+  it('strzałki i liczby rosną równo od zera, a na końcu są takie jak zawsze', () => {
+    const model = zbudujModel(startowa);
+    const pokaz = { mnoznik: 0, proba: { ...zgieta.proba, mnoznikGraniczny: 2 } };
+    const o = rosnaceObciazenie(model, 0.6, pokaz);
+    const h = model.geometria.h / 1000;
+    const szczyt = () => Math.max(...o.teraz().elementy.filter((e) => e.zaznaczenie.rodzaj === 'obciazenie').flatMap((e) => e.punkty.map((p) => p.y - h)));
+    expect(o.teraz().stozki).toHaveLength(0);
+    expect(szczyt()).toBe(0);
+    pokaz.mnoznik = 2;
+    const [pelny, zwykly] = [szczyt(), rozstawWyposazenie(model, 0.6)];
+    expect(o.teraz().stozki.map((s) => s.macierz.elements)).toEqual(zwykly.stozki.map((s) => s.macierz.elements));
+    for (const mnoznik of [0.1, 0.5, 1.3]) {
+      pokaz.mnoznik = mnoznik;
+      expect(szczyt()).toBeCloseTo((pelny * mnoznik) / 2, 9);
+      expect(o.teraz().stozki).toHaveLength(zwykly.stozki.length);
+    }
+    expect(o.teraz().etykiety.map((e) => zwykle(e.tekst))).toEqual(['10,4 kN/m', '13,0 kN/m', '39,0 kN']);
+  });
+  it('gdy belka pęka przed obciążeniem z projektu, pełna strzałka to nadal to obciążenie', () => {
+    const pokaz = { mnoznik: 0.8, proba: { ...zgieta.proba, mnoznikGraniczny: 0.8 } };
+    const o = rosnaceObciazenie(zbudujModel(startowa), 0.6, pokaz);
+    const gora = (w: ReturnType<typeof rozstawWyposazenie>) => w.elementy.at(-1)!.punkty[1]!.y - 0.5;
+    expect(gora(o.teraz())).toBeCloseTo(0.8 * gora(o.pelne), 9);
   });
 });
 

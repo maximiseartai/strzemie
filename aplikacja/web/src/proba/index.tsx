@@ -1,29 +1,34 @@
 /** Próba do zniszczenia: obciążenie rośnie od zera, aż belka pęknie. Suwak prowadzi bryłę i krzywą jednocześnie. */
 import { useEffect, useMemo, useState } from 'react';
-import { ChevronDown } from 'lucide-react';
+import { ChevronDown, Pencil } from 'lucide-react';
 import { domyslnaPodloga, krzywaMK, zbudujModel, type Model, type Proba, type Projekt } from '@strzemie/silnik';
 import { jednostka, liczba, zapis, zJednostka } from '../format.ts';
 import { useSzerokosc } from '../przekroj/szerokosc.ts';
 import { Bryla, Z_PASKIEM } from '../scena/Bryla.tsx';
 import { wPunkcie } from '../scena/pola.ts';
 import { wysokoscPodpor } from '../scena/obciazenia.ts';
-import { Odtwarzacz, tempo } from '../scena/Odtwarzacz.tsx';
 import { rysyBelki } from '../scena/rysy.ts';
 import { zbadaj, type Materialy } from '../stan/liczydlo.ts';
-import { CALE_DOJSCIE, chwilePekania, utworzPokaz, type Pokaz } from '../stan/pokaz.ts';
+import { CALE_DOJSCIE, utworzPokaz, type Pokaz } from '../stan/pokaz.ts';
 import { useAnaliza } from '../stan/analiza.ts';
 import { useProjekt } from '../stan/projekt.ts';
 import { otworzGrupe, type GrupaDanych } from '../stan/widok.ts';
-import { daSieZbadac, zdanieKoncowe } from '../stan/zniszczenie.ts';
+import { daSieZbadac } from '../stan/zniszczenie.ts';
 import { Przycisk, Pusto, Segmenty } from '../ui/index.tsx';
+import { Droga } from './Droga.tsx';
 import { Krzywa, type Znak } from './Krzywa.tsx';
-import { przyMnozniku, zdarzeniaProby, type Zdarzenie } from './zdarzenia.ts';
+import { prowadzenie } from './prowadzenie.ts';
+import { obciazenieTeraz, razem, wytrzymala } from './slowa.ts';
+import { Stan } from './Stan.tsx';
+import { Ugiecie } from './Ugiecie.tsx';
+import { opisPrzed, przyMnozniku, przystankiProby, type Przystanek } from './zdarzenia.ts';
 import css from './proba.module.css';
 
 interface Zbadana {
   projekt: Projekt;
   model: Model;
   pokaz: Pokaz;
+  przystanki: readonly Przystanek[];
 }
 
 export default function WidokProby() {
@@ -40,11 +45,11 @@ export default function WidokProby() {
       if (!proba || powod || !ruch || ruch === 'przerwany') return;
       ustawBrak(null);
       ustawZbadana((poprzednia) => {
-        const pokaz = utworzPokaz({ proba, ...ruch }, CALE_DOJSCIE);
-        // Po zmianie belki obciążenie zostaje takie, jakie było. Na początku jest takie jak w projekcie.
-        const bylo = poprzednia ? poprzednia.pokaz.udzial * poprzednia.pokaz.proba.mnoznikGraniczny : 1;
-        pokaz.ustaw(pokaz.chwilaObciazenia(Math.min(bylo / proba.mnoznikGraniczny, 0.98)));
-        return { projekt, model: zbudujModel(projekt), pokaz };
+        const przystanki = przystankiProby(proba);
+        const pokaz = utworzPokaz({ proba, ...ruch }, { ...CALE_DOJSCIE, przystanki: [1, ...przystanki.map((p) => p.mnoznik)].map((m) => m / proba.mnoznikGraniczny) });
+        // Po zmianie belki obciążenie zostaje takie, jakie było. Belka, która już pękła, zaczyna od nowa.
+        if (poprzednia && poprzednia.pokaz.t < 0) pokaz.ustaw(pokaz.chwilaObciazenia(Math.min(poprzednia.pokaz.mnoznik / proba.mnoznikGraniczny, 0.98)));
+        return { projekt, model: zbudujModel(projekt), pokaz, przystanki };
       });
     });
     return () => { aktualne = false; };
@@ -64,62 +69,40 @@ interface PropsBraku {
   przycisk: string;
 }
 
-const Brak = ({ powod, grupa, przycisk }: PropsBraku) => <Pusto przyciski={<Przycisk wariant="glowny" onClick={() => otworzGrupe(grupa)}>{przycisk}</Przycisk>}>{powod}</Pusto>;
+const Brak = ({ powod, grupa, przycisk }: PropsBraku) => <Pusto przyciski={<Przycisk wariant="glowny" onClick={() => otworzGrupe(grupa)}><Pencil size={16} aria-hidden />{przycisk}</Przycisk>}>{powod}</Pusto>;
 
-const WYSOKOSC_WYKRESU = 180;
+const WYSOKOSC_UGIECIA = 128;
+/** Obok drogi obciążenia z ugięciem wykres przekroju kończy się na tej samej wysokości. */
+const WYSOKOSC_PRZEKROJU = 204;
 
-function Stanowisko({ model, pokaz, materialy, onMaterialy }: Zbadana & { materialy: Materialy; onMaterialy: (m: Materialy) => void }) {
-  const { proba, przebieg } = pokaz;
-  const mGr = proba.mnoznikGraniczny;
+function Stanowisko({ projekt, model, pokaz, przystanki, materialy, onMaterialy }: Zbadana & { materialy: Materialy; onMaterialy: (m: Materialy) => void }) {
+  const { proba } = pokaz;
   const [wiecej, ustawWiecej] = useState(false);
   const [ref, szerokosc] = useSzerokosc(800);
-  const zdarzenia = useMemo(() => zdarzeniaProby(proba), [proba]);
+  const steruj = useMemo(() => prowadzenie(pokaz, przystanki), [pokaz, przystanki]);
+  const suma = useMemo(() => razem(projekt), [projekt]);
   const rysy = useMemo(() => rysyBelki(model, proba.rysy, proba.kroki.at(-1)!.pola.sily), [model, proba]);
   const podloga = Math.max(wysokoscPodpor(model), domyslnaPodloga(model, proba));
   // Belkę, która ucieka też w bok, próba bada tak, jakby trzymał ją strop. Silnik mówi, co z tego wynika.
   const zastrzezenie = model.przestrzen === null ? undefined : proba.uwagi.find((u) => u.poziom === 'ostrzezenie' && u.pole.startsWith('przekroj'));
-  const idz = (mnoznik: number) => pokaz.ustaw(pokaz.chwilaObciazenia(mnoznik / mGr));
-  // Zniszczenie oglądamy od chwili pęknięcia, a wcześniejsze zdarzenia tuż po tym, jak zaszły.
-  const przejdz = (z: Zdarzenie) => (z.mnoznik >= mGr ? pokaz.ustaw(0) : idz(z.mnoznik * 1.002));
-
-  const zdanie = (): string => {
-    const { chwila } = pokaz;
-    if (chwila) return chwila.rodzaj === 'spoczynek' ? zdanieKoncowe(model, pokaz, null) : chwila.opis;
-    return zdarzenia.findLast((z) => z.mnoznik <= pokaz.udzial * mGr)?.opis ?? 'Belka jest jeszcze cała, bez rys.';
-  };
-  const mnoznik = () => (pokaz.t < 0 ? pokaz.udzial * mGr : 0);
+  const mnoznik = () => (pokaz.t < 0 ? pokaz.mnoznik : 0);
+  const szer = szerokoscWykresu(szerokosc, wiecej);
+  const opis = () => (pokaz.t < 0 ? [...obciazenieTeraz(pokaz.mnoznik, suma), opisPrzed(proba, pokaz.mnoznik)].filter(Boolean).join(', ') : wytrzymala(proba.mnoznikGraniczny, suma));
   return (
     <div className={css.proba} data-wiecej={wiecej || undefined}>
       <div className={css.bryla}>
         <Bryla
-          model={model} pola={proba.kroki[0]!.pola} mapa="brak" skalaUgiecia={1} rysy={rysy} pelny pokaz={pokaz} podloga={podloga} bezEtykiet zaslonieta={Z_PASKIEM}
-          x={model.projekt.belka.dlugosc / 2} przeciety={false} przekroj={null}
-          pasek={(
-            <Odtwarzacz
-              pokaz={pokaz} nazwa="Obciążenie" odZera zdanie={zdanie}
-              chwile={[...zdarzenia.slice(0, -1).map((z) => pokaz.chwilaObciazenia(z.mnoznik / mGr)), ...chwilePekania(przebieg)]}
-              podpis={() => (pokaz.t < 0 ? `obciążenie ${zJednostka(100 * pokaz.udzial * mGr, 'procent')}` : tempo(pokaz))}
-            />
-          )}
+          model={model} pola={proba.kroki[0]!.pola} mapa="brak" skalaUgiecia={1} rysy={rysy} pelny pokaz={pokaz} podloga={podloga} rosnace zaslonieta={Z_PASKIEM}
+          x={model.projekt.belka.dlugosc / 2} przeciety={false} przekroj={null} pasek={<Stan model={model} pokaz={pokaz} prowadzenie={steruj} suma={suma} />}
         />
       </div>
       <section ref={ref} className={css.wykresy} aria-label="Krzywe z próby">
         {zastrzezenie ? <p>{zastrzezenie.tresc}</p> : null}
         <div className={css.rzad}>
-          <Krzywa
-            tytul="Obciążenie i ugięcie" szerokosc={szerokoscWykresu(szerokosc, wiecej)} wysokosc={WYSOKOSC_WYKRESU}
-            punkty={proba.kroki.map((k) => ({ x: k.ugiecieMax, y: k.mnoznik }))}
-            znaki={zdarzenia.map((z): Znak => ({ x: z.ugiecie, y: z.mnoznik, nazwa: z.nazwa, onWybor: () => przejdz(z) }))}
-            linia={mGr > 0.5 ? { y: 1, nazwa: 'Twoje obciążenie' } : undefined}
-            naOsiX={(v, ostatnia) => (ostatnia ? `${zapis(v, v % 1 ? 1 : 0)}\u202fmm` : zapis(v, v % 1 ? 1 : 0))} naOsiY={(v) => zJednostka(100 * v, 'procent')}
-            biezacy={() => ({ x: pokaz.t < 0 ? przyMnozniku(proba, mnoznik(), (k) => k.ugiecieMax) : proba.kroki.at(-1)!.ugiecieMax, y: mnoznik() })}
-            sluchaj={pokaz.sluchaj}
-            onPrzesun={(nr) => {
-              const a = proba.kroki[Math.floor(nr)]!.mnoznik;
-              const b = proba.kroki[Math.min(Math.floor(nr) + 1, proba.kroki.length - 1)]!.mnoznik;
-              idz(Math.min(a + (b - a) * (nr % 1), 0.9999 * mGr));
-            }}
-          />
+          <div>
+            <Droga pokaz={pokaz} przystanki={przystanki} prowadzenie={steruj} szerokosc={szer} opis={opis} />
+            <Ugiecie pokaz={pokaz} przystanki={przystanki} prowadzenie={steruj} szerokosc={szer} wysokosc={WYSOKOSC_UGIECIA} />
+          </div>
           {wiecej ? <PrzekrojWProbie model={model} pokaz={pokaz} materialy={materialy} mnoznik={mnoznik} szerokosc={szerokoscWykresu(szerokosc, true)} /> : null}
         </div>
         <div className={css.wiecej}>
@@ -176,7 +159,7 @@ function PrzekrojWProbie({ model, pokaz, materialy, mnoznik, szerokosc }: { mode
   };
   return (
     <Krzywa
-      tytul={`Moment i krzywizna w x = ${zJednostka(x, 'polozenie')}`} szerokosc={szerokosc} wysokosc={WYSOKOSC_WYKRESU} punkty={punkty} znaki={znaki}
+      tytul={`Moment i krzywizna w x = ${zJednostka(x, 'polozenie')}`} szerokosc={szerokosc} wysokosc={WYSOKOSC_PRZEKROJU} punkty={punkty} znaki={znaki}
       naOsiX={(v, ostatnia) => `${zapis(v, v % 1 ? 1 : 0)}${ostatnia ? '\u202fmrad/m' : ''}`} naOsiY={(v) => (v === 0 ? `0\u202f${jednostka('moment')}` : liczba(v, 'wymiar'))}
       biezacy={biezacy} sluchaj={pokaz.sluchaj}
     />

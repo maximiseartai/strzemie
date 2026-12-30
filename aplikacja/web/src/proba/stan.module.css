@@ -1,0 +1,63 @@
+.stan {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: var(--o-1) var(--o-3);
+  width: 100%;
+  /* Suwak filmu jest wyższy od słów, a jego pojawienie się nie ma ich ruszyć. */
+  min-height: 3.5rem;
+  font-size: var(--t-2);
+}
+.stan[data-film] {
+  grid-template-columns: auto minmax(0, 1fr) 18rem;
+}
+/* Najdłuższa nazwa przycisku wyznacza miejsce, więc słowa obok stoją. */
+.przycisk {
+  display: grid;
+  min-width: 13rem;
+}
+.slowa {
+  min-height: 3em;
+  font-variant-numeric: tabular-nums;
+}
+/* Czas pękania to nie obciążenie, więc ma własny suwak i własną jednostkę. */
+.film p {
+  display: flex;
+  align-items: center;
+  gap: var(--o-2);
+  color: var(--tekst-2);
+  font-size: var(--t-1);
+  font-variant-numeric: tabular-nums;
+}
+.film p > :last-child {
+  margin-left: auto;
+}
+
+/* Tu słowa, przycisk i suwak filmu nie mieszczą się w jednym wierszu, więc słowa stają nad nimi. */
+@container (max-width: 55em) {
+  .stan,
+  .stan[data-film] {
+    grid-template-rows: auto 3.5rem;
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+  .slowa {
+    grid-row: 1;
+    grid-column: 1 / -1;
+    min-height: 0;
+  }
+  .slowa p + p {
+    font-size: var(--t-1);
+  }
+  .przycisk {
+    min-width: 0;
+  }
+}
+@container (max-width: 35em) {
+  .stan,
+  .stan[data-film] {
+    grid-template-rows: auto 4rem;
+  }
+  .slowa {
+    min-height: 4em;
+  }
+}

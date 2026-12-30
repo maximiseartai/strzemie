@@ -1,5 +1,5 @@
 /**
- * Odtwarzanie pęknięcia. Jedna oś: najpierw obciążenie rośnie, potem płynie prawdziwy czas od pęknięcia, tylko zwolniony.
+ * Odtwarzanie pęknięcia. Najpierw obciążenie rośnie, potem płynie prawdziwy czas od pęknięcia, tylko zwolniony.
  * Bez Reacta i bez własnego zegara, więc każdą chwilę da się ustawić, zatrzymać i powtórzyć.
  */
 import type { Chwila, Proba, PrzebiegZniszczenia } from '@strzemie/silnik';
@@ -80,17 +80,32 @@ export interface Dojscie {
   od: number;
   /** Ile trwa, s. */
   czas: number;
-  /** Jaką część suwaka zajmuje. */
+  /** Jaką część suwaka zajmuje. Zero, gdy obciążenie ma własny. */
   naSuwaku: number;
   /** Zwalnia przed pęknięciem. Suwak obciążenia musi być równomierny. */
   zwalnia: boolean;
+  /** Części niszczącego obciążenia, przy których odtwarzanie zwalnia, bo jest na co popatrzeć. */
+  przystanki: readonly number[];
 }
 
 /** Na belce pod obciążeniem użytkownika: krótko, bo pytanie brzmi, jak pęka, a nie przy jakiej sile. */
-export const KROTKIE_DOJSCIE: Dojscie = { od: 0.55, czas: 0.9, naSuwaku: 0.12, zwalnia: true };
+export const KROTKIE_DOJSCIE: Dojscie = { od: 0.55, czas: 0.9, naSuwaku: 0.12, zwalnia: true, przystanki: [] };
 
-/** W próbie: od zera, równo, na większej części suwaka. */
-export const CALE_DOJSCIE: Dojscie = { od: 0, czas: 5, naSuwaku: 0.7, zwalnia: false };
+/** W próbie: od zera i równo, bo obciążenie ma tam własną oś. */
+export const CALE_DOJSCIE: Dojscie = { od: 0, czas: 5, naSuwaku: 0, zwalnia: false, przystanki: [] };
+
+/** Jak blisko przystanku, w częściach niszczącego obciążenia, i do jakiej części zwykłego tempa zwalnia odtwarzanie. */
+const PRZY_PRZYSTANKU = { zasieg: 0.05, tempo: 0.2 };
+
+/** Zależy tylko od miejsca, więc nie ma znaczenia, skąd odtwarzanie tam doszło ani czy ktoś je przerwał. */
+function tempoDojscia(udzial: number, przystanki: readonly number[]): number {
+  const najblizej = przystanki.reduce((d, p) => Math.min(d, Math.abs(udzial - p)), Infinity);
+  const u = Math.min(najblizej / PRZY_PRZYSTANKU.zasieg, 1);
+  return PRZY_PRZYSTANKU.tempo + (1 - PRZY_PRZYSTANKU.tempo) * u * u * (3 - 2 * u);
+}
+
+/** Oś obciążenia sięga do pęknięcia, a gdy belka pęka wcześniej, do obciążenia z projektu. W wielokrotnościach tego obciążenia. */
+export const koniecOsi = ({ mnoznikGraniczny }: Pick<Proba, 'mnoznikGraniczny'>): number => Math.max(mnoznikGraniczny, 1);
 
 /** Pęknięcie policzone do końca: ruch i gotowe kształty kawałków. */
 export interface Zniszczona {
@@ -108,6 +123,8 @@ export interface Pokaz extends Zniszczona {
   readonly gra: boolean;
   /** Obciążenie jako część niszczącego. */
   readonly udzial: number;
+  /** Obciążenie jako wielokrotność tego z projektu. */
+  readonly mnoznik: number;
   /** Chwila, w której obciążenie jest podaną częścią niszczącego. */
   chwilaObciazenia(udzial: number): number;
   /** Miejsce na suwaku, 0 do 1. */
@@ -143,16 +160,18 @@ export function utworzPokaz({ proba, przebieg, siatki }: Zniszczona, dojscie: Do
     t = Math.min(Math.max(nowe, -dojscie.czas), czas);
     pokazane = os.wyswietlany(Math.max(t, 0));
   };
+  const udzial = () => {
+    const u = Math.min(Math.max(1 + t / dojscie.czas, 0), 1);
+    return dojscie.od + (1 - dojscie.od) * (dojscie.zwalnia ? lagodnie(u) : u);
+  };
   const naSuwaku = (v: number) => (v < 0 ? dojscie.naSuwaku * (1 + v / dojscie.czas) : dojscie.naSuwaku + (1 - dojscie.naSuwaku) * (v >= czas ? 1 : os.wyswietlany(v) / os.dlugosc));
 
   return {
     proba, przebieg, siatki, podWlasnymCiezarem, dojscie, naSuwaku, zwolnienie: os.zwolnienie,
     get t() { return t; },
     get gra() { return gra; },
-    get udzial() {
-      const u = Math.min(Math.max(1 + t / dojscie.czas, 0), 1);
-      return dojscie.od + (1 - dojscie.od) * (dojscie.zwalnia ? lagodnie(u) : u);
-    },
+    get udzial() { return udzial(); },
+    get mnoznik() { return udzial() * proba.mnoznikGraniczny; },
     chwilaObciazenia(udzial) {
       const v = Math.min(Math.max((udzial - dojscie.od) / (1 - dojscie.od), 0), 1);
       return dojscie.czas * ((dojscie.zwalnia ? 1 - Math.sqrt(1 - v) : v) - 1);
@@ -188,7 +207,7 @@ export function utworzPokaz({ proba, przebieg, siatki }: Zniszczona, dojscie: Do
       if (!gra) return;
       if (t < 0) {
         // Pęknięcie zaczyna się zawsze od chwili zero, także gdy klatka przyszła za późno.
-        t = Math.min(t + dt, 0);
+        t = Math.min(t + dt * tempoDojscia(udzial(), dojscie.przystanki), 0);
         pokazane = 0;
       } else {
         pokazane += dt;

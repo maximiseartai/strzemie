@@ -14,7 +14,7 @@ import { Bryla } from './Bryla.tsx';
 import { skalaUgiecia } from './mapy.ts';
 import { wytrzymalosciStanu } from '../stan/wytrzymalosci.ts';
 import { wysokoscPodpor } from './obciazenia.ts';
-import { Odtwarzacz, tempo } from './Odtwarzacz.tsx';
+import { Odtwarzacz } from './Odtwarzacz.tsx';
 import { przesunElement } from './przesuwanie.ts';
 import { rodzajeRys, rysyBelki, rysySchematyczne } from './rysy.ts';
 import { Ustawienia } from './Ustawienia.tsx';
@@ -101,7 +101,7 @@ export default function Scena({ zaslonietePrawo, zaslonietyDol }: { zaslonietePr
       zaznaczenie={zaznaczenie} onWskazX={pytanie ? (x) => wybierz(x, false) : wskazX} onZaznacz={klik} onFokus={zaznacz} onPrzesun={przesun} onKat={obroc} wykres={wykres} wRuchu={wRuchu} dwaKierunki={dwaWKadrze}
       zaslonieta={zaslonieta}
       pasek={pytanie ? <></> : pokaz ? (
-        <Odtwarzacz pokaz={pokaz} nazwa="Chwila pęknięcia" zdanie={() => zdanieChwili(model, pokaz, wybor)} chwile={chwilePekania(pokaz.przebieg)} podpis={() => tempo(pokaz)} onZgadnij={wybor === null ? zgadnij : undefined} />
+        <Odtwarzacz pokaz={pokaz} nazwa="Chwila pęknięcia" zdanie={() => zdanieChwili(model, pokaz, wybor)} chwile={chwilePekania(pokaz.przebieg)} onZgadnij={wybor === null ? zgadnij : undefined} />
       ) : null}
       sterowanie={wynik.ok ? (ustawKamere) => (
         <Ustawienia
