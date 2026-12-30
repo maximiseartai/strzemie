@@ -52,6 +52,8 @@ export const ZnakUgiecia = kreski('ugiecie', 'M3 7c5 6 13 6 18 0v4.5c-5 6-13 6-1
 export const ZnakScinania = kreski('scinanie', 'M3 12h18M3 12V4.5l9 3V12M12 12v4.5l9 3V12');
 /** Siła nad belką i linia, która mówi, co z niej wynika. */
 export const ZnakWplywu = kreski('wplyw', 'M3 10h18M3 10l8 9 10-9M11 2v6M8.5 5.5 11 8l2.5-2.5');
+/** Słup z ryglem, który się wychylił, i ten sam układ prosto. */
+export const ZnakPrzemieszczenia = kreski('przemieszczenie', 'M5 21C5 14 6 9 9 5.5h11', 'M3 21h5M5 17.5v-2.5M5 12V9.5M20 5.5V9M17.5 9h5');
 export const ZnakPrzedzialow = kreski('przedzialy', 'M3 19h18M3 4v15M9 9v10M16 9v10M21 4v15M3 6c2 3 4 4 6 4M9 13c2.5 2 4.5 2 7 0M16 10c2 0 3.5-1.5 5-4');
 
 // ---------------------------------------------------------------- skąd patrzymy

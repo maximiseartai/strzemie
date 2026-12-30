@@ -203,3 +203,18 @@ test('znajdź belkę i szybki algorytm', async ({ page }) => {
   for (const nazwa of [/^Kod szybkiego/, /^Test na/, /^Kod A, B/]) await page.getByRole('button', { name: nazwa }).click();
   await zbadaj(page, 'szybki algorytm');
 });
+
+test('przemieszczenia i metoda sił', async ({ page }) => {
+  await zMenu(page, 'Przemieszczenia i metoda sił');
+  await expect(page.getByRole('slider', { name: 'Punkt na konstrukcji' })).toBeVisible();
+  await zbadaj(page, 'przemieszczenie punktu');
+  await page.getByRole('combobox', { name: 'Układ', exact: true }).click();
+  await page.getByRole('option', { name: 'Rama z ukośnym słupem' }).click();
+  await page.getByRole('button', { name: 'Metoda sił', exact: true }).click();
+  await zbadaj(page, 'metoda sił, wybór więzi');
+  await page.getByRole('group', { name: 'Układy podstawowe' }).getByRole('button').first().click();
+  for (const id of ['stopien', 'stany', 'wspolczynniki', 'rownania', 'nalozenie', 'kontrola']) await page.locator(`[data-krok-metody="${id}"] h3 button`).click();
+  await zbadaj(page, 'metoda sił, wszystkie kroki');
+  await page.getByRole('button', { name: 'Krok po kroku' }).click();
+  await zbadaj(page, 'metoda sił, krok do odgadnięcia');
+});

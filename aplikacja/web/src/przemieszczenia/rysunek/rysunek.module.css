@@ -1,0 +1,119 @@
+/* Płaski układ prętów. Różowe jest tylko to, co chwyta ekran, a wykresy i odkształcenie mają jedną rampę danych. */
+.pret {
+  fill: none;
+  stroke: var(--tekst);
+  stroke-linecap: round;
+}
+.pret[data-cien] {
+  stroke: color-mix(in oklab, var(--tekst) 50%, var(--tlo));
+}
+.przegub {
+  fill: var(--tlo);
+  stroke: var(--tekst);
+  stroke-width: 1.75;
+}
+.podporaGrupa {
+  transition: opacity 160ms ease;
+}
+.podporaGrupa[data-puszczona] {
+  opacity: 0.5;
+}
+.podpora {
+  fill: var(--tlo);
+  stroke: var(--tekst);
+  stroke-width: 1.5;
+}
+.podloze {
+  fill: none;
+  stroke: var(--tekst-2);
+}
+
+.pasmo {
+  fill: color-mix(in oklab, var(--dane-2) 15%, transparent);
+  stroke: var(--dane-3);
+  stroke-width: 1;
+}
+.strzalka {
+  fill: none;
+  stroke: var(--dane-3);
+  stroke-width: 1.75;
+}
+.grot {
+  fill: var(--dane-3);
+}
+
+.pole {
+  fill: color-mix(in oklab, var(--dane-1) 50%, transparent);
+}
+.kontur {
+  fill: none;
+  stroke: var(--dane-3);
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+}
+.kolko {
+  fill: var(--tlo);
+  stroke: var(--dane-3);
+}
+.znak {
+  fill: none;
+  stroke: var(--dane-3);
+  stroke-width: 1.5;
+}
+
+/* Te same kolory rozciągania i ściskania co na przekroju. */
+.silaPreta {
+  fill: none;
+  stroke: color-mix(in oklab, var(--tekst) 50%, var(--tlo));
+  stroke-linecap: round;
+}
+.silaPreta[data-znak='rozciaganie'] {
+  stroke: var(--rozciaganie);
+}
+.silaPreta[data-znak='sciskanie'] {
+  stroke: var(--sciskanie);
+}
+.silaPreta[data-czynny] {
+  outline: 0;
+  filter: drop-shadow(0 0 3px var(--tekst));
+}
+
+.odksztalcona {
+  fill: none;
+  stroke: var(--tekst);
+  stroke-width: 3.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.odksztalcona[data-cienka] {
+  stroke: var(--tekst-2);
+  stroke-width: 1.5;
+  stroke-dasharray: 5 4;
+}
+
+/* Obwódka w kolorze kartki, więc liczba jest czytelna także na linii wykresu. */
+.podpis,
+.nazwa,
+.wymiary text {
+  fill: var(--tekst);
+  stroke: var(--tlo);
+  stroke-width: 4;
+  stroke-linejoin: round;
+  paint-order: stroke;
+  font-family: var(--kroj-waski);
+  font-size: var(--t-1);
+  font-variant-numeric: tabular-nums;
+}
+.podpis[data-mocny] {
+  font-weight: 600;
+}
+.nazwa {
+  fill: var(--tekst-2);
+}
+.wymiary path {
+  fill: none;
+  stroke: color-mix(in oklab, var(--tekst) 50%, var(--tlo));
+}
+.wymiary text {
+  fill: var(--tekst-2);
+}

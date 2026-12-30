@@ -25,6 +25,8 @@ cd weryfikacja && uv run przegub.py      # pręty przy przegubie i ruch na przeg
 npx tsx weryfikacja/porownaj-przegub.ts
 cd weryfikacja && uv run lico.py         # moment w licu i ze ściętym wierzchołkiem nad podporą, ok. 1 s
 npx tsx weryfikacja/porownaj-lico.ts
+cd weryfikacja && uv run przemieszczenia.py # metoda sił i przemieszczenia, ok. 2 s
+npx tsx weryfikacja/porownaj-przemieszczenia.ts
 ```
 
 `npm run weryfikacja` uruchamia naraz wszystkie pliki `porownaj*.ts` z tego katalogu.
@@ -42,6 +44,7 @@ Kod wyjścia porównania: 0 = zgodne, 1 = przekroczona tolerancja albo wielkoś�
 | `odniesienie/studia.json` | 240 belek z siłą 1 kN w 12 miejscach i 240 przekrojów do zwymiarowania |
 | `odniesienie/przegub.json` | 120 wsporników z doczepioną belką i 12 podwójnych wahadeł |
 | `odniesienie/lico.json` | 100 belek ciągłych z 230 podporami pośrednimi |
+| `odniesienie/przemieszczenia.json` | 160 belek, ram i kratownic z siłami, temperaturą i osiadaniami |
 | `belki.py`, `geometria.py` | generator zestawu, położenia prętów |
 | `przekroje.py`, `norma.py`, `statyka.py` | nakładki na biblioteki |
 
@@ -61,6 +64,21 @@ Kod wyjścia porównania: 0 = zgodne, 1 = przekroczona tolerancja albo wielkoś�
 | T, ugięcia, reakcje, osiadanie | PyNite | wzory zamknięte | < 1e-8 |
 
 Zerowa różnica przy ścinaniu i rysach znaczy tylko, że oba zespoły tak samo przepisały wzór z normy.
+
+## Metoda sił i przemieszczenia
+
+`przemieszczenia.py` nie ma ani macierzy sztywności, ani podziału na figury. Siły w układzie podstawowym wychodzą z równań równowagi prętów i węzłów, a całki z kwadratury Gaussa. Więzi do zdjęcia losuje Python, z rzędu macierzy równowagi.
+
+| Wielkość, 160 układów od 0 do 5 razy niewyznaczalnych | Porównań | Największa różnica | Tolerancja |
+|---|---:|---:|---:|
+| δᵢₖ | 932 | < 0,00001% | 0,01% |
+| wyrazy wolne od sił, temperatury i osiadań | 972 | < 0,00001% | 0,01% |
+| X | 972 | < 0,00001% | 0,01% |
+| przemieszczenie punktu, trzy składowe i trzy przyczyny | 1311 | < 0,00001% | 0,01% |
+| to samo z twierdzenia redukcyjnego | 1311 | < 0,00001% | 0,01% |
+| stopień niewyznaczalności | 160 | 0 | 0 |
+
+Siedem zadań z zajęć jest porównanych krok po kroku z rozwiązaniami prowadzących w `pakiety/metody/testy/zadania.test.ts`.
 
 ## Linie wpływu, wzory w przedziałach i wymiarowanie
 

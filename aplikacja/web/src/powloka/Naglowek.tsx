@@ -88,8 +88,12 @@ function Belka({ onNotka }: { onNotka?: () => void }) {
           {zmieniona ? <Pozycja znak={GitCompare} onClick={() => otworzPorownanie('zmiana')}>Porównaj ze stanem sprzed zmian</Pozycja> : null}
           <Pozycja znak={Pencil} onClick={() => ustawZmiane(true)}>Zmień nazwę</Pozycja>
           <Pozycja znak={Link} onClick={() => void skopiujLinkDoBelki()}>Skopiuj link do belki</Pozycja>
-          <PozycjaStrony id="zadania" />
           {onNotka ? <><Menu.Separator className={NAKLADKA.przerwa} /><DoDruku onNotka={onNotka} /></> : null}
+          <Menu.Separator className={NAKLADKA.przerwa} />
+          <Menu.Group>
+            <Menu.GroupLabel className={NAKLADKA.tytul}>Na studiach</Menu.GroupLabel>
+            <PozycjaStrony id="przemieszczenia" /><PozycjaStrony id="zadania" />
+          </Menu.Group>
           <Menu.Separator className={NAKLADKA.przerwa} />
           <Menu.Group>
             <Menu.GroupLabel className={NAKLADKA.tytul}>O programie</Menu.GroupLabel>

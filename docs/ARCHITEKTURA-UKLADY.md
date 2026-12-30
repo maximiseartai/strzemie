@@ -179,9 +179,23 @@ Sprawdzenia silnika biorą siły z listy `Przypadek[]` na stacjach `model.x`. `p
 
 `kroki/` oddaje rozdziały złożone z `Krok` silnika, więc ekran obliczeń belki pokaże je bez zmian. Są cztery: stopień niewyznaczalności, równowaga całości, równowaga każdego węzła i w kratownicy metoda węzłów. Przekrój Rittera liczy się na żądanie dla wskazanego pręta. Przy każdej części stoją węzły, pręty i siły do narysowania.
 
-### Miejsce na metodę sił i przemieszczeń
+### Metoda sił i przemieszczenia
 
-To dwa kolejne rozdziały tej samej listy (`Rozdzial.id`). Klocki już są i mają testy, a na belce działają przez `ukladZBelki`.
+Rozpisuje je osobny pakiet, `pakiety/metody`. Korzysta z klocków tego silnika i niczego nie liczy drugi raz: dokłada podział wykresów na figury, zapis równań i kontrolę, czyli to, co student oddaje. Silnik o nim nie wie.
+
+| Plik | Co robi |
+| --- | --- |
+| `zadanie.ts` | trzy przyczyny jako trzy przypadki, wybrany punkt, siła jednostkowa |
+| `figury.ts` | dzieli wykres na prostokąty, trójkąty i parabole, a każde pole mnoży przez rzędną pod środkiem ciężkości |
+| `praca.ts` | równanie pracy rozpisane na figury, sprężyny, ogrzanie i osiadania. Test porównuje sumę z `pracaWirtualna` |
+| `przemieszczenie.ts` | przemieszczenie punktu, także z wykresem jednostkowym z układu podstawowego |
+| `wiezi.ts` | więzi do zdjęcia i kilka sprawdzonych układów podstawowych |
+| `metodaSil.ts` | δ, wyrazy wolne, równania, nałożenie, szczelina i kontrola kinematyczna |
+| `linia.ts` | linia ugięcia belki o stałym EI jednym wzorem, z nawiasami Clebscha |
+| `stopien.ts`, `zapis.ts` | wzory i oznaczenia z Poznania, Wrocławia i Szczecina, cztery cyfry znaczące |
+| `profile.ts` | profile i naprężenie do doboru w projekcie |
+
+Z czego składa się krok:
 
 | Krok na kartce | Z czego |
 | --- | --- |
@@ -192,7 +206,11 @@ To dwa kolejne rozdziały tej samej listy (`Rozdzial.id`). Klocki już są i maj
 | kontrola kinematyczna z błędem w % | `pracaWirtualna` stanu końcowego ze stanem jednostkowym innego układu podstawowego |
 | przemieszczenie punktu | siła 1 w węźle, `wstawWezel` tam, gdzie go nie ma |
 
-Test `wlasnosci.test.ts` przechodzi tę drogę na losowych układach: zdejmuje losowe więzi, liczy δ, rozwiązuje równania i dostaje te same wykresy co solver. Zostaje wybór więzi na ekranie, zapis równań i podział wykresów na figury. Metoda przemieszczeń potrzebuje jeszcze publicznego dostępu do macierzy pręta (`macierzPreta`, `silyWyjsciowe`) i blokad w węzłach, czyli podpór dodanych przez `zmienUklad`.
+Test `wlasnosci.test.ts` przechodzi tę drogę na losowych układach: zdejmuje losowe więzi, liczy δ, rozwiązuje równania i dostaje te same wykresy co solver.
+
+Stan z układu podstawowego nie ma reakcji w miejscu zdjętej więzi, bo siła X jest tam obciążeniem. `nalozenie` wpisuje ją z powrotem jako reakcję, więc sprężyna, którą zdjęto, liczy się w kontroli tak jak na kartce.
+
+Metoda przemieszczeń dojdzie do tego samego pakietu. Potrzebuje jeszcze publicznego dostępu do macierzy pręta (`macierzPreta`, `silyWyjsciowe`) i blokad w węzłach, czyli podpór dodanych przez `zmienUklad`.
 
 ## Kontrakt dla ekranu
 

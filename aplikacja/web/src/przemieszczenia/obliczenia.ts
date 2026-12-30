@@ -1,0 +1,85 @@
+/** Wszystko, co ekran liczy z zadania. Każda funkcja jest czysta, a hooki tylko pilnują, żeby nie liczyć dwa razy tego samego. */
+import { useMemo } from 'react';
+import { useShallow } from 'zustand/react/shallow';
+import { jestKratownica, osOdksztalcona, policzUklad, type Policzony, type Uklad, type WynikUkladu } from '@strzemie/uklady';
+import {
+  dzialaPrzyczyna, kierunkiPunktu, odPrzyczyn, PRZYCZYNY, sztywnoscPorownawcza, wedlugPrzyczyn, type Kierunek, type Przyczyna, type Punkt,
+} from '@strzemie/metody';
+import { useProjekt } from '../stan/projekt.ts';
+import { usePrzemieszczenia, type Przyczyny } from './stan.ts';
+import { PRZYKLADY, zadanieZBelki, zlozUklad, type Zadanie } from './zadania.ts';
+
+export interface Podstawa {
+  zadanie: Zadanie;
+  /** Układ z trzema przyczynami. */
+  uklad: Uklad;
+  wynik: WynikUkladu;
+  /** Przyczyny, które w zadaniu są, i te, na które teraz patrzymy. */
+  dostepne: Przyczyna[];
+  przyczyny: Przyczyna[];
+  wybrana: Przyczyny;
+  kratownica: boolean;
+  /** Sztywność, przez którą dzieli się wyniki, i jej litery. */
+  EI: number;
+  litery: 'EI' | 'EA';
+}
+
+export function usePodstawa(): Podstawa {
+  const projekt = useProjekt((s) => s.projekt);
+  const { zrodlo, kopia, zBelki, wybrana } = usePrzemieszczenia(useShallow((s) => ({ zrodlo: s.zrodlo, kopia: s.kopia, zBelki: s.zBelki, wybrana: s.przyczyny })));
+  const zadanie = useMemo((): Zadanie => {
+    // Kopia belki żyje tak długo jak belka, z której powstała.
+    if (kopia && (zrodlo !== 'moja' || zBelki === projekt)) return kopia;
+    return zrodlo === 'moja' ? zadanieZBelki(projekt) : { uklad: PRZYKLADY[zrodlo].uklad(), temperatury: null };
+  }, [kopia, zBelki, zrodlo, projekt]);
+  const policzone = useMemo(() => {
+    const uklad = wedlugPrzyczyn(zlozUklad(zadanie));
+    const wynik = policzUklad(uklad);
+    const kratownica = wynik.ok && jestKratownica(wynik);
+    return { uklad, wynik, kratownica, dostepne: PRZYCZYNY.filter((p) => dzialaPrzyczyna(uklad, p)), EI: sztywnoscPorownawcza(uklad), litery: kratownica ? 'EA' as const : 'EI' as const };
+  }, [zadanie]);
+  return useMemo(() => {
+    const razem = wybrana === 'razem' || !policzone.dostepne.includes(wybrana);
+    return { zadanie, ...policzone, wybrana: razem ? 'razem' : wybrana, przyczyny: razem ? policzone.dostepne : [wybrana] };
+  }, [zadanie, policzone, wybrana]);
+}
+
+/** Domyślny punkt wybiera się z zadania w stanie wyjściowym, więc nie ucieka, gdy ktoś zmienia dane. */
+export function useStartowyPunkt(): ReturnType<typeof najdalej> | null {
+  const projekt = useProjekt((s) => s.projekt);
+  const zrodlo = usePrzemieszczenia((s) => s.zrodlo);
+  return useMemo(() => {
+    const wynik = policzUklad(wedlugPrzyczyn(zrodlo === 'moja' ? zadanieZBelki(projekt).uklad : PRZYKLADY[zrodlo].uklad()));
+    return wynik.ok ? najdalej(wynik) : null;
+  }, [zrodlo, projekt]);
+}
+
+/** Miejsce, które od wszystkich przyczyn rusza się najbardziej, i składowa, która tam przeważa. */
+export function najdalej(wynik: Policzony): { punkt: Punkt; kierunek: Kierunek } {
+  const { stan } = odPrzyczyn(wynik, PRZYCZYNY);
+  const { uklad } = wynik.model;
+  let naj = { d: -1, punkt: { wezel: uklad.wezly[0]!.id } as Punkt, x: 0, y: 0 };
+  const kratownica = jestKratownica(wynik);
+  wynik.model.prety.forEach((p, nr) => {
+    const t = osOdksztalcona(wynik, stan, nr, 10);
+    for (let i = 0; i <= 10; i++) {
+      const [x, y] = [t[3 * i]!, t[3 * i + 1]!];
+      const koniec = i === 0 ? p.dane.od : i === 10 ? p.dane.do : null;
+      if (kratownica && koniec === null) continue;
+      // Równe przesunięcia rozstrzyga węzeł, bo tam zwykle pyta zadanie.
+      const d = Math.hypot(x, y) * (koniec ? 1.02 : 1);
+      if (d > naj.d) naj = { d, x, y, punkt: koniec ? { wezel: koniec } : { pret: p.dane.id, x: Math.round(((p.L * i) / 10) * 20) / 20 } };
+    }
+  });
+  return { punkt: naj.punkt, kierunek: Math.abs(naj.x) > Math.abs(naj.y) ? 'poziomo' : 'pionowo' };
+}
+
+/** Wybrany punkt, o ile dalej jest w układzie, a jak nie, to najbardziej ruchliwy. */
+export function wybranyPunkt(wynik: Policzony, punkt: Punkt | null, kierunek: Kierunek | null, startowy: ReturnType<typeof najdalej> | null): { punkt: Punkt; kierunek: Kierunek } {
+  const { uklad } = wynik.model;
+  const jest = punkt !== null && ('wezel' in punkt ? uklad.wezly.some((w) => w.id === punkt.wezel) : wynik.model.prety.some((p) => p.dane.id === punkt.pret && punkt.x <= p.L + 1e-6));
+  const naj = startowy ?? najdalej(wynik);
+  const p = jest ? punkt : naj.punkt;
+  const mozliwe = kierunkiPunktu(uklad, p);
+  return { punkt: p, kierunek: kierunek && mozliwe.includes(kierunek) ? kierunek : mozliwe.includes(naj.kierunek) ? naj.kierunek : mozliwe[0]! };
+}

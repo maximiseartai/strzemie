@@ -118,7 +118,7 @@ Sterowanie stoi w trzech miejscach i każde odpowiada na jedno pytanie.
 
 | Miejsce | Pytanie | Co tam jest | Zasady |
 | --- | --- | --- | --- |
-| Góra | Na co patrzę i co mogę z tym zrobić? | Nazwa belki z menu, cztery widoki, cofanie, `Drukuj`, `Widok` | Widoki stoją na środku okna i nie ruszają się, gdy ktoś ciągnie pasek ani gdy otworzy stronę z menu. Menu pod nazwą ma dwie grupy: belki i „O programie”. Stan zapisu pojawia się po pierwszej zmianie. Przy belce z linku stoi w jego miejscu „Zapisz u siebie”, a w wąskim oknie „Zapisz” |
+| Góra | Na co patrzę i co mogę z tym zrobić? | Nazwa belki z menu, cztery widoki, cofanie, `Drukuj`, `Widok` | Widoki stoją na środku okna i nie ruszają się, gdy ktoś ciągnie pasek ani gdy otworzy stronę z menu. Menu pod nazwą ma trzy grupy: belki, „Na studiach” i „O programie”. Stan zapisu pojawia się po pierwszej zmianie. Przy belce z linku stoi w jego miejscu „Zapisz u siebie”, a w wąskim oknie „Zapisz” |
 | Lewy pasek | Co mam i czy wytrzyma? | Odpowiedź, jeden następny krok, `Znajdź belkę`, pięć wierszy danych | `Znajdź belkę` stoi zawsze w tym samym miejscu, nad danymi: kto nie ma jeszcze wymiarów, zaczyna stąd, a nie od ich wpisywania. Następny krok jest zawsze jeden: przy zapasie `Ile jeszcze uniesie`, przy przekroczeniu ciemny przycisk z rzeczą do zmiany, a obok `Zaproponuj zmiany`. Na stronie z menu zaczyna się od strzałki powrotu i nazwy strony, a dalej trzyma jej pytanie i odpowiedź |
 | Prawy pasek, na życzenie | Jak na to patrzę i co jest w środku? | Zakładki `Widok`, `Przekrój`, `Norma` | Przycisk na górze otwiera `Widok`, klik w belkę `Przekrój`. Przycisk mówi, co zrobi: `Widok` albo `Schowaj`. Krzyżyka nie ma |
 
@@ -202,7 +202,8 @@ Znaki budowlane są w `ui/znaki.tsx`, reszta pochodzi z `lucide-react`. Znaki gr
 | Najmniejszy wymiar przy σ ≤ f | Dowolny przekrój, Naprężenia | `search` |
 | Sam beton albo beton i pręty | prawy, `Przekrój`: Naprężenia i Rdzeń po rozwinięciu liczb, w punkcie od razu | bez znaku, to przełącznik |
 | Porównaj ze stanem sprzed zmian | menu pod nazwą, po zmianie | `git-compare` |
-| Zadanie dla studentów | menu pod nazwą belki | własny `zadanie`: dwie kartki, na wierzchniej belka |
+| Przemieszczenia i metoda sił | menu pod nazwą, „Na studiach” | własny `przemieszczenie` |
+| Zadanie dla studentów | menu pod nazwą, „Na studiach” | własny `zadanie`: dwie kartki, na wierzchniej belka |
 | Drukuj kartki i klucz, Skopiuj link, Pobierz plik, Zapisz zadanie | Zadanie dla studentów, lewy pasek | `printer`, `link`, `file-down`, `save` |
 | Zostaw liczbę stałą, Tak samo jak inna | okienko klikniętej liczby | `lock`, `equal` |
 | Znajdź belkę | lewy, nad danymi, i menu pod nazwą, zaraz po `Nowa belka` | `search` |
@@ -274,6 +275,11 @@ Kształt belki i ten przekrój to nie są dwa podobne edytory. Kształt w grupie
 `Szybki algorytm` (katalog `algorytm/`): pierwsze zdanie mówi, że algorytm szuka, a silnik potwierdza, bo dwa razy wzięto go za coś, co liczy belkę. Potem różnica od silnika w tej belce i w teście, szybkość i kod, a na końcu pierwsza wersja, której program nie używa, z kodem A, B i C. Liczby czyta się z plików w `eksperyment/`.
 `Dokładność programu` (katalog `sprawdzenie/`) odpowiada na dwa różne pytania i nigdy ich nie miesza. „Czy dobrze liczy”: te same belki w innych programach i w książkach, o tym jest pierwsze zdanie. „Kiedy pęknie prawdziwa belka”: badania laboratoryjne, osobno zginanie, ścinanie i skręcanie, więc na osiach stoi jedna wielkość z jedną jednostką, nazwana słowami. Zleceniodawca przeczytał kiedyś 20% z laboratoriów jako błąd liczenia. Dane z testów, nie wpisane ręcznie.
 
+`Przemieszczenia` (katalog `przemieszczenia/`): zadania z mechaniki budowli na belce, ramie i kratownicy, liczone przez `pakiety/metody`. To ekran zadania, a nie projektu: bez ciężaru własnego, współczynników, normy i rys, a liczby mają cztery cyfry znaczące, więc nie idą przez `format.ts`, tylko przez `przemieszczenia/liczby.ts`.
+U góry stoi konstrukcja, która naprawdę się przemieszcza, z podanym powiększeniem, a pod nią rozwiązanie w krokach, w kolejności z zajęć. Różowe jest to, co się chwyta: punkt prowadzony po prętach, znaki więzi do zdjęcia, siła X i kreska podziału wykresu. X i koniec konstrukcji idą za ręką jeden do jednego, a szczelina zatrzaskuje się na zerze.
+Metoda to lista kroków (`Krok.tsx`), więc metoda przemieszczeń, drgania i stateczność dojdą jako nowe listy w `METODY`, a nie nowe ekrany. „Krok po kroku” zakrywa następny krok i najpierw pyta o liczbę. Moment leży po stronie rozciąganej i nie ma znaku, siły podłużne i poprzeczne mają znak w kółku, a kratownica zamiast pól ma kolor i liczbę przy pręcie. Zmiany danych zostają na tym ekranie: belka z programu dostaje kopię, a ⌘Z cofa najpierw je.
+Rysunek płaskiego układu (`przemieszczenia/rysunek/`) nie zna stanu ekranu ani gestów i nadaje się do każdego widoku z ramą.
+
 `Ile jeszcze uniesie`: jedno pytanie (kto albo co, i gdzie) i jedna liczba z kilogramami, pod nią pręt, który decyduje. Obok bryły pytanie stoi nad odpowiedzią, więc nie skacze, gdy zdań pod liczbą przybywa. „Belka już stoi” odsłania dane, przy których wolno odpowiedzieć „Nie wiem”; wynik ma wtedy wariant prawdopodobny i ostrożny.
 `Rozrysowanie prętów` (katalog `prety/`): od góry belka, na tej samej osi obwiednia momentów z nośnością i poziomami opisanymi prętami („2⌀20”), a pod nią wyciągnięte pręty i wykaz stali, wskazywane w obie strony. Tak wygląda arkusz, który oddaje się na konstrukcjach betonowych.
 Różowe są końce prętów. Linia nośności, masa i warunki idą za ręką w tej samej klatce. Kółko na obwiedni to miejsce, w którym pręt przestaje być potrzebny. Koniec przyciągają trzy miejsca: koniec belki, najkrótszy dozwolony koniec i pełne zakotwienie za tym punktem. Za krótki pręt zostawia na obwiedni czerwony odcinek i liczbę, ile brakuje.
@@ -291,6 +297,7 @@ Zakres obliczeń, czyli czego program nie sprawdza, stoi tylko w drukowanej notc
 | Rzecz | Miejsce |
 | --- | --- |
 | Nowa zakładka albo strona | `powloka/widoki.ts`, a stronę także w menu w `powloka/Naglowek.tsx`. Strona zwraca `ZPaskami` z `powloka/Paski.tsx`: jej pytanie i odpowiedź idą do lewego paska, reszta na środek. Moduł z polem `pusty` nie ma wejścia, po zbudowaniu widoku pole się usuwa |
+| Nowa metoda z mechaniki budowli | Kroki bez ekranu w `pakiety/metody`, a na ekranie pozycja w `METODY` i lista `KrokMetody` w `przemieszczenia/` |
 | Nowy przycisk | `Przycisk` z `ui/`, zawsze ze znakiem. Kilka obok siebie w `Przyciski` |
 | Nowa zakładka prawego paska | `ZAKLADKI` w `powloka/Paski.tsx` i typ `Panel` w `stan/widok.ts` |
 | Nowy kształt klocka | `zKsztaltKlocka` i `surowyKontur` w silniku, wymiary w `klocki/uklad.ts` i linie w `klocki/wymiary.ts`. Rysunek, przyklejanie i obliczenia biorą brzeg z silnika |
@@ -325,6 +332,7 @@ Zakres obliczeń, czyli czego program nie sprawdza, stoi tylko w drukowanej notc
 | `znajdz/` | belka z rozpiętości i obciążenia: pytanie z bieżącej belki, wątki przeglądu, wybór i chmura |
 | `pozar/` | przekrój w pożarze: mapa temperatury, suwak minut, spadek nośności |
 | `zadania/` | zadanie dla studentów: układanie, klucz, kartki do druku i sprawdzanie liczb |
+| `przemieszczenia/` | przemieszczenia i metoda sił krok po kroku, a w `rysunek/` wspólny rysunek płaskiego układu |
 | `proba/`, `algorytm/`, `sprawdzenie/`, `notka/` | pozostałe widoki |
 
 Każdy moduł wystawia jeden komponent z `index.tsx` i ma własny plik `*.module.css`. Moduły nie importują się nawzajem, rozmawiają przez `stan/`. Składa je `powloka/`.

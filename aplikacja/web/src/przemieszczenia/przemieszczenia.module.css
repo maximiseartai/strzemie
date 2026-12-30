@@ -1,0 +1,719 @@
+/* Środek: jeden duży rysunek do ręki, a pod nim droga do wyniku. Rysunki nie mają ramek, bo dzieli je sam odstęp. */
+.arkusz {
+  position: absolute;
+  inset: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+.plotno {
+  position: relative;
+  min-width: 0;
+}
+.plotno > svg {
+  display: block;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.glowny {
+  touch-action: pan-y;
+}
+
+/* ---- Lewy pasek ---- */
+
+.gora {
+  display: grid;
+  gap: var(--o-3);
+  padding: var(--o-3) var(--brzeg) var(--o-3);
+}
+.pytanie {
+  display: grid;
+  gap: var(--o-2);
+}
+.odpowiedz {
+  display: grid;
+  justify-items: start;
+  gap: var(--o-2);
+}
+.zdanie {
+  font-size: var(--t-3);
+  line-height: 1.15;
+  letter-spacing: -0.015em;
+}
+.liczba {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.zywe {
+  display: grid;
+  gap: var(--o-2);
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: auto;
+}
+.zywe > div {
+  display: grid;
+}
+.zywe[data-kilka] > div > :last-child {
+  /* Drugi wiersz pojawia się i znika razem z długością liczb, a dane pod spodem mają stać. */
+  min-height: 3rem;
+}
+.zywe > p {
+  color: var(--tekst-2);
+  font-size: var(--t-1);
+}
+.zywe :global(.katex) {
+  font-size: var(--t-2);
+}
+
+.dane {
+  border-bottom: 1px solid color-mix(in oklab, var(--tekst) 15%, var(--tlo));
+}
+.grupa {
+  border-top: 1px solid color-mix(in oklab, var(--tekst) 15%, var(--tlo));
+}
+.grupa h2 button {
+  display: flex;
+  align-items: center;
+  gap: var(--o-2);
+  width: 100%;
+  min-height: var(--wiersz);
+  padding: 0 var(--brzeg);
+  border: 0;
+  background: transparent;
+  font-weight: 400;
+  text-align: left;
+}
+.grupa h2 button[data-panel-open] {
+  font-weight: 600;
+}
+.grupa h2 svg:first-child {
+  flex-shrink: 0;
+  width: var(--znak);
+  height: var(--znak);
+  color: var(--tekst-2);
+}
+.streszczenie {
+  flex: 1;
+  overflow: hidden;
+  color: var(--tekst-2);
+  font-family: var(--kroj-waski);
+  font-variant-numeric: tabular-nums;
+  font-weight: 400;
+  text-align: right;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.trescGrupy {
+  display: grid;
+  gap: var(--o-2);
+  padding: var(--o-1) var(--brzeg) var(--o-3);
+}
+.trescGrupy p {
+  color: var(--tekst-2);
+}
+.profil {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--o-2);
+}
+.powrot {
+  padding: var(--o-2) var(--brzeg);
+}
+.zapis {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 6rem;
+  gap: var(--o-2);
+  padding: var(--o-3) var(--brzeg);
+}
+.zapis h2 {
+  grid-column: 1 / -1;
+  color: var(--tekst-2);
+  font-weight: 400;
+}
+
+/* ---- Główny rysunek ---- */
+
+.tlo {
+  fill: transparent;
+}
+.droga {
+  stroke: var(--chwyt);
+  stroke-dasharray: 3 3;
+}
+.poPrzesunieciu {
+  fill: var(--tlo);
+  stroke: var(--chwyt);
+  stroke-width: 2.5;
+}
+.przegub {
+  fill: var(--tlo);
+  stroke: var(--tekst);
+  stroke-width: 1.75;
+}
+.wybranyPret {
+  stroke: color-mix(in oklab, var(--chwyt) 50%, transparent);
+  stroke-width: 9;
+  stroke-linecap: round;
+}
+.punkt,
+.silaX,
+.wiez {
+  outline: 0;
+  cursor: grab;
+}
+.punkt,
+.silaX {
+  touch-action: none;
+}
+.punkt[data-trzymany],
+.silaX[data-trzymany] {
+  cursor: grabbing;
+}
+.wiez {
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.poleChwytu {
+  fill: transparent;
+}
+.uchwyt {
+  fill: var(--chwyt);
+  stroke: var(--tlo);
+  stroke-width: 2;
+}
+.punkt[data-trzymany] .uchwyt,
+.silaX[data-trzymany] .uchwyt {
+  r: 9.5px;
+}
+:is(.punkt, .silaX):focus-visible .uchwyt,
+.wiez:focus-visible .kolkoWiezi {
+  stroke: var(--tekst);
+  stroke-width: 2.5;
+}
+
+/* Liczby stoją przy przesuniętym punkcie, a przy brzegu rysunku zostają w nim całe. */
+.odczyt {
+  position: absolute;
+  top: clamp(0px, calc(var(--y) + 14px), calc(100% - 5rem));
+  left: clamp(0px, calc(var(--x) + 14px), calc(100% - 15rem));
+  display: grid;
+  justify-items: start;
+  border-radius: var(--r);
+  background: var(--tlo);
+  font-family: var(--kroj-waski);
+  font-size: var(--t-1);
+  font-variant-numeric: tabular-nums;
+}
+.odczyt button {
+  min-height: 1.5rem;
+  padding: 0 var(--o-2);
+  border: 0;
+  border-radius: var(--r);
+  background: transparent;
+  color: var(--tekst-2);
+  white-space: nowrap;
+}
+.odczyt button[aria-pressed='true'] {
+  background: color-mix(in oklab, var(--tekst) 15%, var(--tlo));
+  color: var(--tekst);
+}
+.odczyt b {
+  color: var(--tekst);
+}
+.powiekszenie {
+  position: absolute;
+  top: var(--o-1);
+  right: var(--o-1);
+  display: flex;
+  align-items: center;
+  color: var(--tekst-2);
+  font-family: var(--kroj-waski);
+  font-size: var(--t-1);
+  font-variant-numeric: tabular-nums;
+}
+
+:is(.temperatury, .nazwyPretow) text {
+  fill: var(--tekst);
+  stroke: var(--tlo);
+  stroke-width: 4;
+  paint-order: stroke;
+  font-family: var(--kroj-waski);
+  font-size: var(--t-1);
+}
+
+.nazwyPretow text {
+  fill: var(--tekst-2);
+}
+
+/* ---- Więzi, X i szczelina ---- */
+
+.kolkoWiezi {
+  fill: var(--tlo);
+  stroke: var(--chwyt);
+  stroke-width: 1.75;
+}
+.znakWiezi {
+  fill: none;
+  stroke: var(--chwyt);
+  stroke-width: 1.75;
+}
+.grotWiezi {
+  fill: var(--chwyt);
+}
+.wiez[data-zdjeta] .kolkoWiezi {
+  stroke-dasharray: 3 3;
+}
+.wiez[data-zdjeta] :is(.znakWiezi, .grotWiezi) {
+  opacity: 0.5;
+}
+.trzonX {
+  fill: none;
+  stroke: var(--chwyt);
+  stroke-width: 3;
+}
+.grotX {
+  fill: var(--chwyt);
+}
+.nazwaX text {
+  fill: var(--chwyt);
+}
+.szczelina path {
+  fill: none;
+  stroke: var(--tekst);
+}
+.zamknieta {
+  fill: none;
+  stroke: var(--tekst);
+  stroke-width: 2;
+}
+.mechanizm {
+  fill: none;
+  stroke: var(--tekst);
+  stroke-width: 3.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.przeciety {
+  fill: var(--tlo);
+  stroke: var(--chwyt);
+  stroke-width: 2;
+}
+
+/* ---- Kroki ---- */
+
+.kroki {
+  container: kroki / inline-size;
+  padding: 0 var(--brzeg) var(--o-5);
+}
+.nadKrokami {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--o-2) var(--o-3);
+  padding: var(--o-2) 0;
+  background: var(--tlo);
+}
+.nadKrokami p {
+  color: var(--tekst-2);
+}
+.kroki ol {
+  padding: 0;
+  list-style: none;
+}
+.krok {
+  scroll-margin-top: 3.5rem;
+  border-top: 1px solid color-mix(in oklab, var(--tekst) 15%, var(--tlo));
+}
+.krok:last-child {
+  border-bottom: 1px solid color-mix(in oklab, var(--tekst) 15%, var(--tlo));
+}
+.naglowekKroku {
+  display: grid;
+  grid-template-columns: 1.5rem minmax(0, auto) minmax(0, 1fr) 1rem;
+  align-items: center;
+  gap: 0 var(--o-2);
+  width: 100%;
+  min-height: 3rem;
+  padding: var(--o-2) 0;
+  border: 0;
+  background: transparent;
+  font-weight: 400;
+  text-align: left;
+}
+.naglowekKroku[data-panel-open] .tytulKroku {
+  font-weight: 600;
+}
+.naglowekKroku[data-disabled] {
+  color: var(--tekst-2);
+  cursor: default;
+}
+.nr {
+  color: var(--tekst-2);
+  font-family: var(--kroj-waski);
+  font-variant-numeric: tabular-nums;
+}
+.wynikKroku,
+.czeka {
+  justify-self: end;
+  color: var(--tekst-2);
+  white-space: nowrap;
+}
+.wynikKroku {
+  color: var(--tekst);
+}
+.strzalka {
+  flex-shrink: 0;
+  color: var(--tekst-2);
+  transition: transform 200ms var(--ease-out);
+}
+.naglowekKroku > .strzalka {
+  grid-column: 4;
+}
+[data-panel-open] > .strzalka {
+  transform: rotate(180deg);
+}
+.rozwiniecie {
+  display: flow-root;
+  height: var(--collapsible-panel-height);
+  overflow: clip;
+  transition:
+    height 200ms var(--ease-out),
+    opacity 200ms var(--ease-out);
+}
+.rozwiniecie[data-starting-style],
+.rozwiniecie[data-ending-style] {
+  height: 0;
+  opacity: 0;
+}
+.trescKroku {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--o-3);
+  justify-items: start;
+  padding: var(--o-1) 0 var(--o-4) calc(var(--o-4) + var(--o-2));
+}
+.trescKroku > * {
+  max-width: 100%;
+}
+.trescKroku > :is(.stany, .wybory, :has(> .dwaWykresy)) {
+  width: 100%;
+}
+.trescKroku p {
+  max-width: 60ch;
+  color: var(--tekst-2);
+}
+.waskie {
+  max-width: 100%;
+  overflow-x: auto;
+}
+.zgadnij {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--o-2) var(--o-3);
+}
+.zgadnij > div:first-child {
+  display: flex;
+  align-items: center;
+  gap: var(--o-2);
+}
+.zgadnij > div:first-child > div {
+  width: var(--pole);
+}
+.zgadnij p {
+  flex-basis: 100%;
+}
+.litery {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--o-1) var(--o-4);
+  padding: 0;
+  list-style: none;
+}
+.litery span:last-child {
+  color: var(--tekst-2);
+}
+.uklad {
+  display: grid;
+  gap: var(--o-2);
+  padding-left: var(--o-3);
+  border-left: 1px solid var(--tekst);
+}
+
+/* ---- Wykresy obok siebie, a w belce jeden pod drugim, bo mają wspólną oś ---- */
+
+.dwaWykresy,
+.stany {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr));
+  gap: var(--o-3);
+}
+.stany {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr));
+}
+.stany[data-szeroko] {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 26rem), 1fr));
+}
+.mnozenie {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--o-3);
+  justify-items: start;
+}
+.mnozenie > .dwaWykresy {
+  width: 100%;
+}
+.mnozenie[data-belka] > .dwaWykresy,
+.stany[data-belka] {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0;
+  max-width: 56rem;
+}
+.dwaWykresy figure,
+.stany figure {
+  min-width: 0;
+}
+figure > figcaption {
+  display: flex;
+  gap: var(--o-2);
+  align-items: baseline;
+}
+.stany figcaption > span:nth-child(2) {
+  color: var(--tekst-2);
+  font-size: var(--t-1);
+}
+
+.figura {
+  fill: transparent;
+  stroke: var(--dane-3);
+  stroke-width: 0.75;
+  stroke-dasharray: 3 2;
+  cursor: default;
+}
+.figura[data-czynna] {
+  fill: color-mix(in oklab, var(--dane-2) 50%, transparent);
+  stroke-dasharray: none;
+  stroke-width: 1.5;
+}
+.numer circle {
+  fill: var(--tlo);
+  stroke: var(--dane-3);
+}
+.numer text {
+  fill: var(--tekst);
+  font-family: var(--kroj-waski);
+  font-size: var(--t-1);
+}
+.numer[data-czynna] circle {
+  fill: var(--dane-3);
+}
+.numer[data-czynna] text {
+  fill: var(--tlo);
+}
+.rzedna line {
+  stroke: var(--dane-3);
+  stroke-width: 3;
+}
+.rzedna circle {
+  fill: var(--dane-3);
+}
+.rzedna text,
+.jedynka text {
+  fill: var(--tekst);
+  stroke: var(--tlo);
+  stroke-width: 4;
+  paint-order: stroke;
+  font-family: var(--kroj-waski);
+  font-size: var(--t-1);
+  font-weight: 600;
+}
+.jedynka path {
+  fill: var(--tekst);
+}
+.jedynka .trzonJedynki {
+  fill: none;
+  stroke: var(--tekst);
+  stroke-width: 2;
+}
+.kreskaPodzialu {
+  stroke: var(--chwyt);
+  stroke-width: 1.75;
+}
+.poleKreski {
+  stroke: transparent;
+  stroke-width: 26;
+}
+
+/* ---- Tabele ---- */
+
+.figury,
+.tabela,
+.skladniki {
+  border-collapse: collapse;
+}
+:is(.figury, .tabela, .skladniki) :is(th, td) {
+  padding: var(--o-1) var(--o-2);
+  font-weight: 400;
+  text-align: right;
+  white-space: nowrap;
+}
+:is(.figury, .tabela, .skladniki) :is(th:first-child) {
+  padding-left: 0;
+  text-align: left;
+}
+:is(.figury, .tabela, .skladniki) thead {
+  color: var(--tekst-2);
+}
+:is(.figury, .tabela, .skladniki) tbody tr {
+  border-top: 1px solid color-mix(in oklab, var(--tekst) 15%, var(--tlo));
+}
+.figury tfoot tr {
+  border-top: 1px solid var(--tekst);
+}
+:is(.figury, .skladniki) small {
+  color: var(--tekst-2);
+  font-size: var(--t-1);
+}
+.figury tbody tr[data-czynna] {
+  background: color-mix(in oklab, var(--tekst) 5%, var(--tlo));
+}
+.figury button {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--o-2);
+  min-height: var(--cel);
+  padding: 0;
+  border: 0;
+  border-radius: var(--r);
+  background: transparent;
+}
+.figury button > span {
+  display: inline-grid;
+  width: 1.25rem;
+  height: 1.25rem;
+  border-radius: var(--r-chwyt);
+  box-shadow: inset 0 0 0 1px var(--dane-3);
+  font-size: var(--t-1);
+  line-height: 1;
+  place-items: center;
+}
+.figury tr[data-czynna] button > span {
+  background: var(--dane-3);
+  color: var(--tlo);
+}
+.tabela td button {
+  min-height: var(--cel);
+  padding: 0 var(--o-2);
+  border: 0;
+  border-radius: var(--r);
+  background: color-mix(in oklab, var(--tekst) 5%, var(--tlo));
+}
+.tabela td button[aria-pressed='true'] {
+  background: color-mix(in oklab, var(--tekst) 15%, var(--tlo));
+  font-weight: 600;
+}
+.przewijana {
+  max-height: 22rem;
+  overflow: auto;
+}
+
+/* ---- Wybór układu podstawowego i współczynnika ---- */
+
+.wybory {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 10rem), 1fr));
+  gap: var(--o-2);
+}
+.wybory button,
+.pary button {
+  padding: var(--o-2);
+  border: 0;
+  border-radius: var(--r);
+  background: color-mix(in oklab, var(--tekst) 5%, var(--tlo));
+  text-align: left;
+}
+.wybory button {
+  min-width: 0;
+}
+.niewiadome {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--o-3);
+}
+:is(.wybory, .pary) button[aria-pressed='true'] {
+  background: color-mix(in oklab, var(--tekst) 15%, var(--tlo));
+}
+.pary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--o-2);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .naglowekKroku:not([data-disabled]):hover .tytulKroku,
+  .grupa h2 button:hover > span:first-of-type {
+    text-decoration: underline;
+    text-decoration-color: color-mix(in oklab, var(--tekst) 50%, var(--tlo));
+    text-underline-offset: 0.25em;
+  }
+  :is(.wybory, .pary, .odczyt, .tabela td) button:hover {
+    background: color-mix(in oklab, var(--tekst) 15%, var(--tlo));
+  }
+  .wiez:hover .kolkoWiezi {
+    fill: color-mix(in oklab, var(--chwyt) 15%, var(--tlo));
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rozwiniecie {
+    transition: opacity 200ms var(--ease-out);
+  }
+  .strzalka {
+    transition: none;
+  }
+}
+
+@media (max-width: 47.99em) {
+  .arkusz {
+    position: relative;
+    inset: auto;
+    overflow: visible;
+  }
+  .trescKroku {
+    padding-left: 0;
+  }
+  .naglowekKroku {
+    grid-template: 'nr tytul strzalka' auto '. wynik wynik' auto / 1.5rem minmax(0, 1fr) 1rem;
+  }
+  .nr {
+    grid-area: nr;
+  }
+  .tytulKroku {
+    grid-area: tytul;
+  }
+  .wynikKroku,
+  .czeka {
+    grid-area: wynik;
+    justify-self: start;
+    max-width: 100%;
+    overflow-x: auto;
+  }
+  .naglowekKroku .strzalka {
+    grid-area: strzalka;
+  }
+  .figury,
+  .skladniki {
+    display: block;
+    max-width: 100%;
+    overflow-x: auto;
+  }
+  :is(.figury, .skladniki) :is(th, td) {
+    padding-inline: var(--o-1);
+  }
+  .figury button {
+    gap: var(--o-1);
+  }
+}
