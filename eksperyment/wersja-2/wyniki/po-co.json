@@ -1,0 +1,4895 @@
+{
+ "ziarno": 3469387482,
+ "ceny": {
+  "beton": {
+   "20": 415,
+   "25": 430,
+   "30": 450,
+   "35": 475,
+   "40": 500,
+   "45": 525,
+   "50": 550
+  },
+  "stal": 6,
+  "deskowanie": 90
+ },
+ "szybkosc": {
+  "przejrzaneNaSekunde": 33767445.10752509,
+  "policzoneNaSekunde": 3169638.1521777743,
+  "silnikNaSekunde": 552.7214509825781
+ },
+ "zadania": [
+  {
+   "nr": 1000,
+   "L": 5200,
+   "g": 22,
+   "q": 13,
+   "przejrzane": 7620480,
+   "policzone": 1151689,
+   "dobre": 1062564,
+   "ms": 412.998459,
+   "listy": {
+    "najtansze": {
+     "potwierdzone": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+     ],
+     "powody": []
+    },
+    "najlzejsze": {
+     "potwierdzone": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+     ],
+     "powody": []
+    },
+    "najnizsze": {
+     "potwierdzone": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+     ],
+     "powody": []
+    }
+   },
+   "koszt": 1128.0737992039085,
+   "stal": 57.14563320065142,
+   "h": 500,
+   "kosztTejWysokosci": 1163.6542138486022,
+   "naOko": {
+    "koszt": 1258.6150656052114,
+    "stal": 76.19417760086856,
+    "h": 450,
+    "dobra": true
+   },
+   "dobor": null,
+   "inneCeny": [
+    {
+     "nazwa": "stal dwa razy droższa",
+     "przeglad": 1470.9475984078172,
+     "punktOdniesienia": 1715.7801312104227
+    },
+    {
+     "nazwa": "deskowanie dwa razy tańsze",
+     "przeglad": 847.2737992039085,
+     "punktOdniesienia": 989.5150656052114
+    }
+   ]
+  },
+  {
+   "nr": 1001,
+   "L": 6900,
+   "g": 16,
+   "q": 20,
+   "przejrzane": 7620480,
+   "policzone": 432506,
+   "dobre": 388442,
+   "ms": 182.618917,
+   "listy": {
+    "najtansze": {
+     "potwierdzone": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+     ],
+     "powody": []
+    },
+    "najlzejsze": {
+     "potwierdzone": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+     ],
+     "powody": []
+    },
+    "najnizsze": {
+     "potwierdzone": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+     ],
+     "powody": []
+    }
+   },
+   "koszt": 2016.940497236326,
+   "stal": 125.27549953938765,
+   "h": 550,
+   "kosztTejWysokosci": 2016.940497236326,
+   "naOko": {
+    "koszt": 2232.1982609049865,
+    "stal": 123.63304348416438,
+    "h": 600,
+    "dobra": true
+   },
+   "dobor": null,
+   "inneCeny": [
+    {
+     "nazwa": "stal dwa razy droższa",
+     "przeglad": 2784.8381246709614,
+     "punktOdniesienia": 2973.9965218099724
+    },
+    {
+     "nazwa": "deskowanie dwa razy tańsze",
+     "przeglad": 1597.7654972363262,
+     "punktOdniesienia": 1766.4482609049865
+    }
+   ]
+  },
+  {
+   "nr": 1002,
+   "L": 6400,
+   "g": 8,
+   "q": 17,
+   "przejrzane": 7620480,
+   "policzone": 952364,
+   "dobre": 886541,
+   "ms": 349.42312499999997,
+   "listy": {
+    "najtansze": {
+     "potwierdzone": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+     ],
+     "powody": []
+    },
+    "najlzejsze": {
+     "potwierdzone": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+     ],
+     "powody": []
+    },
+    "najnizsze": {
+     "potwierdzone": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+     ],
+     "powody": []
+    }
+   },
+   "koszt": 1511.4088585169118,
+   "stal": 87.50147641948527,
+   "h": 450,
+   "kosztTejWysokosci": 1511.4088585169118,
+   "naOko": {
+    "koszt": 1863.7692886189616,
+    "stal": 97.0282147698269,
+    "h": 550,
+    "dobra": true
+   },
+   "dobor": null,
+   "inneCeny": [
+    {
+     "nazwa": "stal dwa razy droższa",
+     "przeglad": 1994.5404022477774,
+     "punktOdniesienia": 2445.938577237923
+    },
+    {
+     "nazwa": "deskowanie dwa razy tańsze",
+     "przeglad": 1180.2088585169117,
+     "punktOdniesienia": 1460.5692886189615
+    }
+   ]
+  },
+  {
+   "nr": 1003,
+   "L": 5900,
+   "g": 23,
+   "q": 3,
+   "przejrzane": 7620480,
+   "policzone": 1107572,
+   "dobre": 969372,
+   "ms": 383.14362500000004,
+   "listy": {
+    "najtansze": {
+     "potwierdzone": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+     ],
+     "powody": []
+    },
+    "najlzejsze": {
+     "potwierdzone": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+     ],
+     "powody": []
+    },
+    "najnizsze": {
+     "potwierdzone": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+     ],
+     "powody": []
+    }
+   },
+   "koszt": 1400.7489041690123,
+   "stal": 83.0081506948354,
+   "h": 500,
+   "kosztTejWysokosci": 1400.7489041690123,
+   "naOko": {
+    "koszt": 1430.831463929974,
+    "stal": 72.53441065499565,
+    "h": 500,
+    "dobra": false
+   },
+   "dobor": {
+    "koszt": 1521.0925624602623,
+    "stal": 87.57792707671038,
+    "h": 500,
+    "ms": 47.644207999999935
+   },
+   "inneCeny": [
+    {
+     "nazwa": "stal dwa razy droższa",
+     "przeglad": 1776.793648589014,
+     "punktOdniesienia": 2046.5601249205247
+    },
+    {
+     "nazwa": "deskowanie dwa razy tańsze",
+     "przeglad": 1071.118305386851,
+     "punktOdniesienia": 1189.2175624602623
+    }
+   ]
+  },
+  {
+   "nr": 1004,
+   "L": 6200,
+   "g": 17,
+   "q": 17,
+   "przejrzane": 7620480,
+   "policzone": 775276,
+   "dobre": 710318,
+   "ms": 249.47983300000033,
+   "listy": {
+    "najtansze": {
+     "potwierdzone": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+     ],
+     "powody": []
+    },
+    "najlzejsze": {
+     "potwierdzone": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+     ],
+     "powody": []
+    },
+    "najnizsze": {
+     "potwierdzone": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+     ],
+     "powody": []
+    }
+   },
+   "koszt": 1611.8602532927544,
+   "stal": 107.96004221545905,
+   "h": 500,
+   "kosztTejWysokosci": 1611.8602532927544,
+   "naOko": {
+    "koszt": 1805.963006940872,
+    "stal": 94.06883449014533,
+    "h": 550,
+    "dobra": true
+   },
+   "dobor": null,
+   "inneCeny": [
+    {
+     "nazwa": "stal dwa razy droższa",
+     "przeglad": 2145.2055667407194,
+     "punktOdniesienia": 2370.3760138817443
+    },
+    {
+     "nazwa": "deskowanie dwa razy tańsze",
+     "przeglad": 1277.0602532927544,
+     "punktOdniesienia": 1415.363006940872
+    }
+   ]
+  },
+  {
+   "nr": 1005,
+   "L": 4700,
+   "g": 14,
+   "q": 6,
+   "przejrzane": 7620480,
+   "policzone": 1537172,
+   "dobre": 1474819,
+   "ms": 567.651417,
+   "listy": {
+    "najtansze": {
+     "potwierdzone": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+     ],
+     "powody": []
+    },
+    "najlzejsze": {
+     "potwierdzone": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+     ],
+     "powody": []
+    },
+    "najnizsze": {
+     "potwierdzone": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+     ],
+     "powody": []
+    }
+   },
+   "koszt": 787.9746283127265,
+   "stal": 33.88243805212108,
+   "h": 400,
+   "kosztTejWysokosci": 787.9746283127265,
+   "naOko": {
+    "koszt": 851.915213344856,
+    "stal": 43.285868890809326,
+    "h": 400,
+    "dobra": true
+   },
+   "dobor": null,
+   "inneCeny": [
+    {
+     "nazwa": "stal dwa razy droższa",
+     "przeglad": 991.2692566254531,
+     "punktOdniesienia": 1111.6304266897118
+    },
+    {
+     "nazwa": "deskowanie dwa razy tańsze",
+     "przeglad": 576.4746283127265,
+     "punktOdniesienia": 640.4152133448559
+    }
+   ]
+  },
+  {
+   "nr": 1006,
+   "L": 8100,
+   "g": 24,
+   "q": 25,
+   "przejrzane": 7620480,
+   "policzone": 82867,
+   "dobre": 66864,
+   "ms": 35.97720800000002,
+   "listy": {
+    "najtansze": {
+     "potwierdzone": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+     ],
+     "powody": []
+    },
+    "najlzejsze": {
+     "potwierdzone": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+     ],
+     "powody": []
+    },
+    "najnizsze": {
+     "potwierdzone": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+     ],
+     "powody": []
+    }
+   },
+   "koszt": 3330.861554251439,
+   "stal": 235.69984237523988,
+   "h": 650,
+   "kosztTejWysokosci": null,
+   "naOko": {
+    "koszt": 3433.8508819582844,
+    "stal": 210.8459803263807,
+    "h": 700,
+    "dobra": false
+   },
+   "dobor": null,
+   "inneCeny": [
+    {
+     "nazwa": "stal dwa razy droższa",
+     "przeglad": 4745.0606085028785,
+     "punktOdniesienia": null
+    },
+    {
+     "nazwa": "deskowanie dwa razy tańsze",
+     "przeglad": 2747.661554251439,
+     "punktOdniesienia": null
+    }
+   ]
+  },
+  {
+   "nr": 1007,
+   "L": 4000,
+   "g": 21,
+   "q": 19,
+   "przejrzane": 7620480,
+   "policzone": 1409803,
+   "dobre": 1372768,
+   "ms": 473.1779160000001,
+   "listy": {
+    "najtansze": {
+     "potwierdzone": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+     ],
+     "powody": []
+    },
+    "najlzejsze": {
+     "potwierdzone": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+     ],
+     "powody": []
+    },
+    "najnizsze": {
+     "potwierdzone": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+     ],
+     "powody": []
+    }
+   },
+   "koszt": 724.1432578468567,
+   "stal": 44.52387630780945,
+   "h": 350,
+   "kosztTejWysokosci": 724.1432578468567,
+   "naOko": {
+    "koszt": 728.5368719236308,
+    "stal": 46.4228119872718,
+    "h": 350,
+    "dobra": false
+   },
+   "dobor": {
+    "koszt": 787.2718803711214,
+    "stal": 47.21198006185356,
+    "h": 400,
+    "ms": 71.90412500000002
+   },
+   "inneCeny": [
+    {
+     "nazwa": "stal dwa razy droższa",
+     "przeglad": 951.724642513027,
+     "punktOdniesienia": 1070.5437607422427
+    },
+    {
+     "nazwa": "deskowanie dwa razy tańsze",
+     "przeglad": 547.3218942102831,
+     "punktOdniesienia": 607.2718803711214
+    }
+   ]
+  },
+  {
+   "nr": 1008,
+   "L": 5200,
+   "g": 7,
+   "q": 5,
+   "przejrzane": 7620480,
+   "policzone": 1597772,
+   "dobre": 1554469,
+   "ms": 518.4715000000001,
+   "listy": {
+    "najtansze": {
+     "potwierdzone": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+     ],
+     "powody": []
+    },
+    "najlzejsze": {
+     "potwierdzone": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+     ],
+     "powody": []
+    },
+    "najnizsze": {
+     "potwierdzone": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+     ],
+     "powody": []
+    }
+   },
+   "koszt": 832.6550970570115,
+   "stal": 30.962516176168588,
+   "h": 400,
+   "kosztTejWysokosci": 832.6550970570115,
+   "naOko": {
+    "koszt": 1098.8085305024058,
+    "stal": 49.55975508373428,
+    "h": 450,
+    "dobra": true
+   },
+   "dobor": null,
+   "inneCeny": [
+    {
+     "nazwa": "stal dwa razy droższa",
+     "przeglad": 1018.430194114023,
+     "punktOdniesienia": 1396.1670610048113
+    },
+    {
+     "nazwa": "deskowanie dwa razy tańsze",
+     "przeglad": 598.6550970570115,
+     "punktOdniesienia": 829.7085305024057
+    }
+   ]
+  },
+  {
+   "nr": 1009,
+   "L": 7000,
+   "g": 25,
+   "q": 25,
+   "przejrzane": 7620480,
+   "policzone": 196436,
+   "dobre": 168813,
+   "ms": 61.906332999999904,
+   "listy": {
+    "najtansze": {
+     "potwierdzone": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+     ],
+     "powody": []
+    },
+    "najlzejsze": {
+     "potwierdzone": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+     ],
+     "powody": []
+    },
+    "najnizsze": {
+     "potwierdzone": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+     ],
+     "powody": []
+    }
+   },
+   "koszt": 2581.1338844010916,
+   "stal": 164.36398073351526,
+   "h": 650,
+   "kosztTejWysokosci": null,
+   "naOko": {
+    "koszt": 2475.3374686419497,
+    "stal": 160.55624477365828,
+    "h": 600,
+    "dobra": false
+   },
+   "dobor": null,
+   "inneCeny": [
+    {
+     "nazwa": "stal dwa razy droższa",
+     "przeglad": 3451.4285399647815,
+     "punktOdniesienia": null
+    },
+    {
+     "nazwa": "deskowanie dwa razy tańsze",
+     "przeglad": 2077.1338844010916,
+     "punktOdniesienia": null
+    }
+   ]
+  },
+  {
+   "nr": 1010,
+   "L": 8500,
+   "g": 27,
+   "q": 11,
+   "przejrzane": 7620480,
+   "policzone": 121234,
+   "dobre": 88956,
+   "ms": 43.57333299999982,
+   "listy": {
+    "najtansze": {
+     "potwierdzone": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+     ],
+     "powody": []
+    },
+    "najlzejsze": {
+     "potwierdzone": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+     ],
+     "powody": []
+    },
+    "najnizsze": {
+     "potwierdzone": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+     ],
+     "powody": []
+    }
+   },
+   "koszt": 3312.2504342241527,
+   "stal": 193.97923903735878,
+   "h": 700,
+   "kosztTejWysokosci": 3312.2504342241527,
+   "naOko": {
+    "koszt": 3818.7849850889725,
+    "stal": 202.9641641814954,
+    "h": 750,
+    "dobra": false
+   },
+   "dobor": {
+    "koszt": 3852.255576052171,
+    "stal": 208.54259600869517,
+    "h": 750,
+    "ms": 21.822834000000057
+   },
+   "inneCeny": [
+    {
+     "nazwa": "stal dwa razy droższa",
+     "przeglad": 4395.448252788989,
+     "punktOdniesienia": 5103.511152104342
+    },
+    {
+     "nazwa": "deskowanie dwa razy tańsze",
+     "przeglad": 2628.0366263944943,
+     "punktOdniesienia": 3125.505576052171
+    }
+   ]
+  },
+  {
+   "nr": 1011,
+   "L": 6000,
+   "g": 6,
+   "q": 8,
+   "przejrzane": 7620480,
+   "policzone": 1449959,
+   "dobre": 1370633,
+   "ms": 436.7517090000001,
+   "listy": {
+    "najtansze": {
+     "potwierdzone": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+     ],
+     "powody": []
+    },
+    "najlzejsze": {
+     "potwierdzone": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+     ],
+     "powody": []
+    },
+    "najnizsze": {
+     "potwierdzone": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+     ],
+     "powody": []
+    }
+   },
+   "koszt": 1080.1740156022738,
+   "stal": 42.32900260037894,
+   "h": 450,
+   "kosztTejWysokosci": 1080.1740156022738,
+   "naOko": {
+    "koszt": 1361.4701225800525,
+    "stal": 58.16168709667542,
+    "h": 500,
+    "dobra": true
+   },
+   "dobor": null,
+   "inneCeny": [
+    {
+     "nazwa": "stal dwa razy droższa",
+     "przeglad": 1334.1480312045474,
+     "punktOdniesienia": 1710.440245160105
+    },
+    {
+     "nazwa": "deskowanie dwa razy tańsze",
+     "przeglad": 783.1740156022737,
+     "punktOdniesienia": 1023.9701225800525
+    }
+   ]
+  },
+  {
+   "nr": 1012,
+   "L": 7100,
+   "g": 8,
+   "q": 4,
+   "przejrzane": 7620480,
+   "policzone": 1325104,
+   "dobre": 1148931,
+   "ms": 403.9275000000007,
+   "listy": {
+    "najtansze": {
+     "potwierdzone": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+     ],
+     "powody": []
+    },
+    "najlzejsze": {
+     "potwierdzone": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+     ],
+     "powody": []
+    },
+    "najnizsze": {
+     "potwierdzone": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+     ],
+     "powody": []
+    }
+   },
+   "koszt": 1479.5953574915932,
+   "stal": 62.590892915265535,
+   "h": 500,
+   "kosztTejWysokosci": 1479.5953574915932,
+   "naOko": {
+    "koszt": 1972.298532659998,
+    "stal": 73.11642210999969,
+    "h": 600,
+    "dobra": true
+   },
+   "dobor": null,
+   "inneCeny": [
+    {
+     "nazwa": "stal dwa razy droższa",
+     "przeglad": 1855.1407149831864,
+     "punktOdniesienia": 2410.997065319996
+    },
+    {
+     "nazwa": "deskowanie dwa razy tańsze",
+     "przeglad": 1096.1953574915933,
+     "punktOdniesienia": 1493.048532659998
+    }
+   ]
+  },
+  {
+   "nr": 1013,
+   "L": 8400,
+   "g": 24,
+   "q": 15,
+   "przejrzane": 7620480,
+   "policzone": 126125,
+   "dobre": 96838,
+   "ms": 39.91474999999991,
+   "listy": {
+    "najtansze": {
+     "potwierdzone": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+     ],
+     "powody": []
+    },
+    "najlzejsze": {
+     "potwierdzone": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+     ],
+     "powody": []
+    },
+    "najnizsze": {
+     "potwierdzone": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+     ],
+     "powody": []
+    }
+   },
+   "koszt": 3147.0995305426777,
+   "stal": 178.01658842377964,
+   "h": 700,
+   "kosztTejWysokosci": 3147.0995305426777,
+   "naOko": {
+    "koszt": 3430.3662324377015,
+    "stal": 196.8777054062836,
+    "h": 700,
+    "dobra": false
+   },
+   "dobor": {
+    "koszt": 3463.4521039645415,
+    "stal": 202.39201732742362,
+    "h": 700,
+    "ms": 19.56091699999979
+   },
+   "inneCeny": [
+    {
+     "nazwa": "stal dwa razy droższa",
+     "przeglad": 4215.199061085355,
+     "punktOdniesienia": 4677.804207929083
+    },
+    {
+     "nazwa": "deskowanie dwa razy tańsze",
+     "przeglad": 2504.499530542678,
+     "punktOdniesienia": 2801.9521039645415
+    }
+   ]
+  },
+  {
+   "nr": 1014,
+   "L": 5100,
+   "g": 24,
+   "q": 15,
+   "przejrzane": 7620480,
+   "policzone": 1099015,
+   "dobre": 1017725,
+   "ms": 340.9703330000002,
+   "listy": {
+    "najtansze": {
+     "potwierdzone": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+     ],
+     "powody": []
+    },
+    "najlzejsze": {
+     "potwierdzone": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+     ],
+     "powody": []
+    },
+    "najnizsze": {
+     "potwierdzone": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+     ],
+     "powody": []
+    }
+   },
+   "koszt": 1123.9728318794223,
+   "stal": 57.27880531323708,
+   "h": 500,
+   "kosztTejWysokosci": 1197.6976517691528,
+   "naOko": {
+    "koszt": 1236.2184281451628,
+    "stal": 75.03015469086046,
+    "h": 450,
+    "dobra": true
+   },
+   "dobor": null,
+   "inneCeny": [
+    {
+     "nazwa": "stal dwa razy droższa",
+     "przeglad": 1459.7391894066675,
+     "punktOdniesienia": 1686.3993562903254
+    },
+    {
+     "nazwa": "deskowanie dwa razy tańsze",
+     "przeglad": 848.5728318794224,
+     "punktOdniesienia": 972.2934281451627
+    }
+   ]
+  },
+  {
+   "nr": 1015,
+   "L": 4600,
+   "g": 5,
+   "q": 16,
+   "przejrzane": 7620480,
+   "policzone": 1513600,
+   "dobre": 1495648,
+   "ms": 463.13779200000045,
+   "listy": {
+    "najtansze": {
+     "potwierdzone": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+     ],
+     "powody": []
+    },
+    "najlzejsze": {
+     "potwierdzone": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+     ],
+     "powody": []
+    },
+    "najnizsze": {
+     "potwierdzone": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+     ],
+     "powody": []
+    }
+   },
+   "koszt": 756.3630313828065,
+   "stal": 40.8838385638011,
+   "h": 350,
+   "kosztTejWysokosci": 756.3630313828065,
+   "naOko": {
+    "koszt": 832.6862015183691,
+    "stal": 42.18103358639486,
+    "h": 400,
+    "dobra": true
+   },
+   "dobor": null,
+   "inneCeny": [
+    {
+     "nazwa": "stal dwa razy droższa",
+     "przeglad": 971.6675563486236,
+     "punktOdniesienia": 1085.7724030367383
+    },
+    {
+     "nazwa": "deskowanie dwa razy tańsze",
+     "przeglad": 564.9537781743118,
+     "punktOdniesienia": 625.6862015183691
+    }
+   ]
+  },
+  {
+   "nr": 1016,
+   "L": 4200,
+   "g": 26,
+   "q": 24,
+   "przejrzane": 7620480,
+   "policzone": 1219005,
+   "dobre": 1150172,
+   "ms": 380.55691599999955,
+   "listy": {
+    "najtansze": {
+     "potwierdzone": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+     ],
+     "powody": []
+    },
+    "najlzejsze": {
+     "potwierdzone": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+     ],
+     "powody": []
+    },
+    "najnizsze": {
+     "potwierdzone": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+     ],
+     "powody": []
+    }
+   },
+   "koszt": 876.7183000843094,
+   "stal": 48.469716680718236,
+   "h": 450,
+   "kosztTejWysokosci": null,
+   "naOko": {
+    "koszt": 829.5196369407864,
+    "stal": 59.5032728234644,
+    "h": 350,
+    "dobra": false
+   },
+   "dobor": null,
+   "inneCeny": [
+    {
+     "nazwa": "stal dwa razy droższa",
+     "przeglad": 1167.5366001686189,
+     "punktOdniesienia": null
+    },
+    {
+     "nazwa": "deskowanie dwa razy tańsze",
+     "przeglad": 668.8183000843094,
+     "punktOdniesienia": null
+    }
+   ]
+  },
+  {
+   "nr": 1017,
+   "L": 8400,
+   "g": 26,
+   "q": 12,
+   "przejrzane": 7620480,
+   "policzone": 132516,
+   "dobre": 98508,
+   "ms": 42.61395799999991,
+   "listy": {
+    "najtansze": {
+     "potwierdzone": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+     ],
+     "powody": []
+    },
+    "najlzejsze": {
+     "potwierdzone": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+     ],
+     "powody": []
+    },
+    "najnizsze": {
+     "potwierdzone": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+     ],
+     "powody": []
+    }
+   },
+   "koszt": 3178.8944273397615,
+   "stal": 175.96573788996028,
+   "h": 700,
+   "kosztTejWysokosci": 3178.8944273397615,
+   "naOko": {
+    "koszt": 3430.3662324377015,
+    "stal": 196.8777054062836,
+    "h": 700,
+    "dobra": false
+   },
+   "dobor": {
+    "koszt": 3463.4521039645415,
+    "stal": 202.39201732742362,
+    "h": 700,
+    "ms": 18.695291999999426
+   },
+   "inneCeny": [
+    {
+     "nazwa": "stal dwa razy droższa",
+     "przeglad": 4234.6888546795235,
+     "punktOdniesienia": 4677.804207929083
+    },
+    {
+     "nazwa": "deskowanie dwa razy tańsze",
+     "przeglad": 2536.2944273397616,
+     "punktOdniesienia": 2801.9521039645415
+    }
+   ]
+  },
+  {
+   "nr": 1018,
+   "L": 7100,
+   "g": 8,
+   "q": 18,
+   "przejrzane": 7620480,
+   "policzone": 662456,
+   "dobre": 605653,
+   "ms": 200.0424579999999,
+   "listy": {
+    "najtansze": {
+     "potwierdzone": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+     ],
+     "powody": []
+    },
+    "najlzejsze": {
+     "potwierdzone": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+     ],
+     "powody": []
+    },
+    "najnizsze": {
+     "potwierdzone": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+     ],
+     "powody": []
+    }
+   },
+   "koszt": 1838.2500520369035,
+   "stal": 122.36667533948395,
+   "h": 500,
+   "kosztTejWysokosci": 1838.2500520369035,
+   "naOko": {
+    "koszt": 2188.3332930767538,
+    "stal": 109.12221551279231,
+    "h": 600,
+    "dobra": true
+   },
+   "dobor": null,
+   "inneCeny": [
+    {
+     "nazwa": "stal dwa razy droższa",
+     "przeglad": 2485.4482676474627,
+     "punktOdniesienia": 2843.0665861535076
+    },
+    {
+     "nazwa": "deskowanie dwa razy tańsze",
+     "przeglad": 1454.8500520369037,
+     "punktOdniesienia": 1709.0832930767538
+    }
+   ]
+  },
+  {
+   "nr": 1019,
+   "L": 6100,
+   "g": 14,
+   "q": 17,
+   "przejrzane": 7620480,
+   "policzone": 890003,
+   "dobre": 826261,
+   "ms": 277.94745799999964,
+   "listy": {
+    "najtansze": {
+     "potwierdzone": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+     ],
+     "powody": []
+    },
+    "najlzejsze": {
+     "potwierdzone": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+     ],
+     "powody": []
+    },
+    "najnizsze": {
+     "potwierdzone": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+     ],
+     "powody": []
+    }
+   },
+   "koszt": 1519.3799951500368,
+   "stal": 84.20916585833952,
+   "h": 500,
+   "kosztTejWysokosci": 1519.3799951500368,
+   "naOko": {
+    "koszt": 1778.9538694808234,
+    "stal": 92.90481158013725,
+    "h": 550,
+    "dobra": true
+   },
+   "dobor": null,
+   "inneCeny": [
+    {
+     "nazwa": "stal dwa razy droższa",
+     "przeglad": 1998.653756070539,
+     "punktOdniesienia": 2336.382738961647
+    },
+    {
+     "nazwa": "deskowanie dwa razy tańsze",
+     "przeglad": 1176.254995150037,
+     "punktOdniesienia": 1394.6538694808235
+    }
+   ]
+  },
+  {
+   "nr": 1020,
+   "L": 5900,
+   "g": 21,
+   "q": 20,
+   "przejrzane": 7620480,
+   "policzone": 704173,
+   "dobre": 643189,
+   "ms": 222.46291700000074,
+   "listy": {
+    "najtansze": {
+     "potwierdzone": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+     ],
+     "powody": []
+    },
+    "najlzejsze": {
+     "potwierdzone": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+     ],
+     "powody": []
+    },
+    "najnizsze": {
+     "potwierdzone": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+     ],
+     "powody": []
+    }
+   },
+   "koszt": 1571.5850601061225,
+   "stal": 98.45167668435374,
+   "h": 500,
+   "kosztTejWysokosci": 1571.5850601061225,
+   "naOko": {
+    "koszt": 1611.3536609905507,
+    "stal": 102.6214434984251,
+    "h": 500,
+    "dobra": true
+   },
+   "dobor": null,
+   "inneCeny": [
+    {
+     "nazwa": "stal dwa razy droższa",
+     "przeglad": 2093.783805228728,
+     "punktOdniesienia": 2227.0823219811014
+    },
+    {
+     "nazwa": "deskowanie dwa razy tańsze",
+     "przeglad": 1229.423152614364,
+     "punktOdniesienia": 1279.4786609905505
+    }
+   ]
+  },
+  {
+   "nr": 1021,
+   "L": 4700,
+   "g": 28,
+   "q": 16,
+   "przejrzane": 7620480,
+   "policzone": 1150635,
+   "dobre": 1068679,
+   "ms": 357.1384170000001,
+   "listy": {
+    "najtansze": {
+     "potwierdzone": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+     ],
+     "powody": []
+    },
+    "najlzejsze": {
+     "potwierdzone": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+     ],
+     "powody": []
+    },
+    "najnizsze": {
+     "potwierdzone": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+     ],
+     "powody": []
+    }
+   },
+   "koszt": 1037.8104592203085,
+   "stal": 53.118409870051394,
+   "h": 500,
+   "kosztTejWysokosci": null,
+   "naOko": {
+    "koszt": 996.9248470492537,
+    "stal": 67.4541411748756,
+    "h": 400,
+    "dobra": false
+   },
+   "dobor": null,
+   "inneCeny": [
+    {
+     "nazwa": "stal dwa razy droższa",
+     "przeglad": 1356.5209184406167,
+     "punktOdniesienia": null
+    },
+    {
+     "nazwa": "deskowanie dwa razy tańsze",
+     "przeglad": 784.0104592203083,
+     "punktOdniesienia": null
+    }
+   ]
+  },
+  {
+   "nr": 1022,
+   "L": 7700,
+   "g": 23,
+   "q": 24,
+   "przejrzane": 7620480,
+   "policzone": 121885,
+   "dobre": 99897,
+   "ms": 38.44445799999994,
+   "listy": {
+    "najtansze": {
+     "potwierdzone": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+     ],
+     "powody": []
+    },
+    "najlzejsze": {
+     "potwierdzone": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+     ],
+     "powody": []
+    },
+    "najnizsze": {
+     "potwierdzone": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+     ],
+     "powody": []
+    }
+   },
+   "koszt": 2982.028681663629,
+   "stal": 214.02978027727144,
+   "h": 600,
+   "kosztTejWysokosci": 2982.028681663629,
+   "naOko": {
+    "koszt": 3009.602985465627,
+    "stal": 179.64424757760455,
+    "h": 650,
+    "dobra": false
+   },
+   "dobor": {
+    "koszt": 3039.9958209379574,
+    "stal": 184.7097201563262,
+    "h": 650,
+    "ms": 18.26795899999979
+   },
+   "inneCeny": [
+    {
+     "nazwa": "stal dwa razy droższa",
+     "przeglad": 4026.4819461089687,
+     "punktOdniesienia": 4148.254141875915
+    },
+    {
+     "nazwa": "deskowanie dwa razy tańsze",
+     "przeglad": 2438.21620997048,
+     "punktOdniesienia": 2468.270820937957
+    }
+   ]
+  },
+  {
+   "nr": 1023,
+   "L": 9000,
+   "g": 29,
+   "q": 4,
+   "przejrzane": 7620480,
+   "policzone": 111619,
+   "dobre": 70902,
+   "ms": 40.796542000000045,
+   "listy": {
+    "najtansze": {
+     "potwierdzone": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+     ],
+     "powody": []
+    },
+    "najlzejsze": {
+     "potwierdzone": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+     ],
+     "powody": []
+    },
+    "najnizsze": {
+     "potwierdzone": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+     ],
+     "powody": []
+    }
+   },
+   "koszt": 3655.549438879648,
+   "stal": 205.9457398132746,
+   "h": 750,
+   "kosztTejWysokosci": 3655.549438879648,
+   "naOko": {
+    "koszt": 4039.3180430713064,
+    "stal": 214.21967384521773,
+    "h": 750,
+    "dobra": false
+   },
+   "dobor": {
+    "koszt": 4074.7122312162983,
+    "stal": 220.11870520271634,
+    "h": 750,
+    "ms": 20.853000000000975
+   },
+   "inneCeny": [
+    {
+     "nazwa": "stal dwa razy droższa",
+     "przeglad": 4891.223877759296,
+     "punktOdniesienia": 5395.424462432597
+    },
+    {
+     "nazwa": "deskowanie dwa razy tańsze",
+     "przeglad": 2926.549438879648,
+     "punktOdniesienia": 3305.2122312162983
+    }
+   ]
+  },
+  {
+   "nr": 1024,
+   "L": 6000,
+   "g": 24,
+   "q": 19,
+   "przejrzane": 7620480,
+   "policzone": 621880,
+   "dobre": 562496,
+   "ms": 292.78491700000086,
+   "listy": {
+    "najtansze": {
+     "potwierdzone": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+     ],
+     "powody": []
+    },
+    "najlzejsze": {
+     "potwierdzone": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+     ],
+     "powody": []
+    },
+    "najnizsze": {
+     "potwierdzone": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+     ],
+     "powody": []
+    }
+   },
+   "koszt": 1630.423887706012,
+   "stal": 99.86231461766866,
+   "h": 500,
+   "kosztTejWysokosci": 1630.423887706012,
+   "naOko": {
+    "koszt": 1636.69248859044,
+    "stal": 104.03208143174001,
+    "h": 500,
+    "dobra": false
+   },
+   "dobor": {
+    "koszt": 1731.545001261676,
+    "stal": 105.21583354361265,
+    "h": 550,
+    "ms": 87.03237500000068
+   },
+   "inneCeny": [
+    {
+     "nazwa": "stal dwa razy droższa",
+     "przeglad": 2194.982409006694,
+     "punktOdniesienia": 2362.840002523352
+    },
+    {
+     "nazwa": "deskowanie dwa razy tańsze",
+     "przeglad": 1292.923887706012,
+     "punktOdniesienia": 1367.045001261676
+    }
+   ]
+  },
+  {
+   "nr": 1025,
+   "L": 5100,
+   "g": 27,
+   "q": 16,
+   "przejrzane": 7620480,
+   "policzone": 1013297,
+   "dobre": 937334,
+   "ms": 315.4436249999999,
+   "listy": {
+    "najtansze": {
+     "potwierdzone": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+     ],
+     "powody": []
+    },
+    "najlzejsze": {
+     "potwierdzone": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+     ],
+     "powody": []
+    },
+    "najnizsze": {
+     "potwierdzone": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+     ],
+     "powody": []
+    }
+   },
+   "koszt": 1223.5164017691527,
+   "stal": 70.52252529485878,
+   "h": 450,
+   "kosztTejWysokosci": 1223.5164017691527,
+   "naOko": {
+    "koszt": 1236.2184281451628,
+    "stal": 75.03015469086046,
+    "h": 450,
+    "dobra": false
+   },
+   "dobor": {
+    "koszt": 1314.6420055567246,
+    "stal": 88.10075092612078,
+    "h": 450,
+    "ms": 26.735249999999724
+   },
+   "inneCeny": [
+    {
+     "nazwa": "stal dwa razy droższa",
+     "przeglad": 1593.6450184263558,
+     "punktOdniesienia": 1843.2465111134493
+    },
+    {
+     "nazwa": "deskowanie dwa razy tańsze",
+     "przeglad": 953.4668603311912,
+     "punktOdniesienia": 1050.7170055567246
+    }
+   ]
+  },
+  {
+   "nr": 1026,
+   "L": 6000,
+   "g": 19,
+   "q": 13,
+   "przejrzane": 7620480,
+   "policzone": 933971,
+   "dobre": 852051,
+   "ms": 286.84320800000023,
+   "listy": {
+    "najtansze": {
+     "potwierdzone": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+     ],
+     "powody": []
+    },
+    "najlzejsze": {
+     "potwierdzone": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+     ],
+     "powody": []
+    },
+    "najnizsze": {
+     "potwierdzone": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+     ],
+     "powody": []
+    }
+   },
+   "koszt": 1499.6183687430298,
+   "stal": 66.56139479050499,
+   "h": 550,
+   "kosztTejWysokosci": 1510.7708576899886,
+   "naOko": {
+    "koszt": 1544.9516999203108,
+    "stal": 88.74194998671848,
+    "h": 500,
+    "dobra": true
+   },
+   "dobor": null,
+   "inneCeny": [
+    {
+     "nazwa": "stal dwa razy droższa",
+     "przeglad": 1898.9867374860598,
+     "punktOdniesienia": 2077.4033998406217
+    },
+    {
+     "nazwa": "deskowanie dwa razy tańsze",
+     "przeglad": 1135.1183687430298,
+     "punktOdniesienia": 1207.4516999203108
+    }
+   ]
+  },
+  {
+   "nr": 1027,
+   "L": 6900,
+   "g": 20,
+   "q": 4,
+   "przejrzane": 7620480,
+   "policzone": 843500,
+   "dobre": 709870,
+   "ms": 278.3714579999996,
+   "listy": {
+    "najtansze": {
+     "potwierdzone": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+     ],
+     "powody": []
+    },
+    "najlzejsze": {
+     "potwierdzone": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+     ],
+     "powody": []
+    },
+    "najnizsze": {
+     "potwierdzone": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+     ],
+     "powody": []
+    }
+   },
+   "koszt": 1820.9679675786692,
+   "stal": 75.79466126311152,
+   "h": 600,
+   "kosztTejWysokosci": 1820.9679675786692,
+   "naOko": {
+    "koszt": 2127.14026097629,
+    "stal": 106.12337682938167,
+    "h": 600,
+    "dobra": true
+   },
+   "dobor": null,
+   "inneCeny": [
+    {
+     "nazwa": "stal dwa razy droższa",
+     "przeglad": 2275.735935157338,
+     "punktOdniesienia": 2763.8805219525802
+    },
+    {
+     "nazwa": "deskowanie dwa razy tańsze",
+     "przeglad": 1370.742967578669,
+     "punktOdniesienia": 1661.3902609762902
+    }
+   ]
+  },
+  {
+   "nr": 1028,
+   "L": 5300,
+   "g": 9,
+   "q": 22,
+   "przejrzane": 7620480,
+   "policzone": 1141725,
+   "dobre": 1085419,
+   "ms": 399.6912080000002,
+   "listy": {
+    "najtansze": {
+     "potwierdzone": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+     ],
+     "powody": []
+    },
+    "najlzejsze": {
+     "potwierdzone": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+     ],
+     "powody": []
+    },
+    "najnizsze": {
+     "potwierdzone": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+     ],
+     "powody": []
+    }
+   },
+   "koszt": 1150.0839521569649,
+   "stal": 58.29732535949415,
+   "h": 500,
+   "kosztTejWysokosci": 1170.4079129396798,
+   "naOko": {
+    "koszt": 1284.0894585561286,
+    "stal": 77.87115975935478,
+    "h": 450,
+    "dobra": true
+   },
+   "dobor": null,
+   "inneCeny": [
+    {
+     "nazwa": "stal dwa razy droższa",
+     "przeglad": 1499.8679043139298,
+     "punktOdniesienia": 1751.3164171122573
+    },
+    {
+     "nazwa": "deskowanie dwa razy tańsze",
+     "przeglad": 863.8839521569649,
+     "punktOdniesienia": 1009.8144585561287
+    }
+   ]
+  },
+  {
+   "nr": 1029,
+   "L": 4800,
+   "g": 22,
+   "q": 22,
+   "przejrzane": 7620480,
+   "policzone": 1086086,
+   "dobre": 1017481,
+   "ms": 363.20504100000016,
+   "listy": {
+    "najtansze": {
+     "potwierdzone": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+     ],
+     "powody": []
+    },
+    "najlzejsze": {
+     "potwierdzone": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+     ],
+     "powody": []
+    },
+    "najnizsze": {
+     "potwierdzone": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      false,
+      true,
+      true,
+      true
+     ],
+     "powody": [
+      "scinanie 1.00"
+     ]
+    }
+   },
+   "koszt": 1123.9461440041298,
+   "stal": 54.324357334021634,
+   "h": 500,
+   "kosztTejWysokosci": null,
+   "naOko": {
+    "koszt": 1016.5089845093022,
+    "stal": 68.6181640848837,
+    "h": 400,
+    "dobra": false
+   },
+   "dobor": null,
+   "inneCeny": [
+    {
+     "nazwa": "stal dwa razy droższa",
+     "przeglad": 1449.8922880082596,
+     "punktOdniesienia": null
+    },
+    {
+     "nazwa": "deskowanie dwa razy tańsze",
+     "przeglad": 853.9461440041298,
+     "punktOdniesienia": null
+    }
+   ]
+  },
+  {
+   "nr": 1030,
+   "L": 8200,
+   "g": 13,
+   "q": 12,
+   "przejrzane": 7620480,
+   "policzone": 395273,
+   "dobre": 338848,
+   "ms": 119.35770899999989,
+   "listy": {
+    "najtansze": {
+     "potwierdzone": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+     ],
+     "powody": []
+    },
+    "najlzejsze": {
+     "potwierdzone": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+     ],
+     "powody": []
+    },
+    "najnizsze": {
+     "potwierdzone": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+     ],
+     "powody": []
+    }
+   },
+   "koszt": 2459.2777610311537,
+   "stal": 134.15462683852562,
+   "h": 600,
+   "kosztTejWysokosci": 2459.2777610311537,
+   "naOko": {
+    "koszt": 3100.646864737816,
+    "stal": 150.84947745630268,
+    "h": 700,
+    "dobra": true
+   },
+   "dobor": null,
+   "inneCeny": [
+    {
+     "nazwa": "stal dwa razy droższa",
+     "przeglad": 3264.2055220623074,
+     "punktOdniesienia": 4005.743729475632
+    },
+    {
+     "nazwa": "deskowanie dwa razy tańsze",
+     "przeglad": 1924.2277610311537,
+     "punktOdniesienia": 2454.896864737816
+    }
+   ]
+  },
+  {
+   "nr": 1031,
+   "L": 6200,
+   "g": 7,
+   "q": 24,
+   "przejrzane": 7620480,
+   "policzone": 797819,
+   "dobre": 739300,
+   "ms": 279.3986670000013,
+   "listy": {
+    "najtansze": {
+     "potwierdzone": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+     ],
+     "powody": []
+    },
+    "najlzejsze": {
+     "potwierdzone": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+     ],
+     "powody": []
+    },
+    "najnizsze": {
+     "potwierdzone": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+     ],
+     "powody": []
+    }
+   },
+   "koszt": 1583.9602532927543,
+   "stal": 107.96004221545905,
+   "h": 500,
+   "kosztTejWysokosci": 1583.9602532927543,
+   "naOko": {
+    "koszt": 1805.963006940872,
+    "stal": 94.06883449014533,
+    "h": 550,
+    "dobra": true
+   },
+   "dobor": null,
+   "inneCeny": [
+    {
+     "nazwa": "stal dwa razy droższa",
+     "przeglad": 2116.204999286963,
+     "punktOdniesienia": 2370.3760138817443
+    },
+    {
+     "nazwa": "deskowanie dwa razy tańsze",
+     "przeglad": 1249.1602532927543,
+     "punktOdniesienia": 1415.363006940872
+    }
+   ]
+  },
+  {
+   "nr": 1032,
+   "L": 4200,
+   "g": 22,
+   "q": 21,
+   "przejrzane": 7620480,
+   "policzone": 1317528,
+   "dobre": 1259005,
+   "ms": 452.45529200000055,
+   "listy": {
+    "najtansze": {
+     "potwierdzone": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+     ],
+     "powody": []
+    },
+    "najlzejsze": {
+     "potwierdzone": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+     ],
+     "powody": []
+    },
+    "najnizsze": {
+     "potwierdzone": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+     ],
+     "powody": []
+    }
+   },
+   "koszt": 798.0892922118688,
+   "stal": 44.81488203531147,
+   "h": 400,
+   "kosztTejWysokosci": null,
+   "naOko": {
+    "koszt": 829.5196369407864,
+    "stal": 59.5032728234644,
+    "h": 350,
+    "dobra": false
+   },
+   "dobor": null,
+   "inneCeny": [
+    {
+     "nazwa": "stal dwa razy droższa",
+     "przeglad": 1066.9785844237376,
+     "punktOdniesienia": null
+    },
+    {
+     "nazwa": "deskowanie dwa razy tańsze",
+     "przeglad": 609.0892922118687,
+     "punktOdniesienia": null
+    }
+   ]
+  },
+  {
+   "nr": 1033,
+   "L": 6900,
+   "g": 28,
+   "q": 10,
+   "przejrzane": 7620480,
+   "policzone": 397813,
+   "dobre": 339435,
+   "ms": 137.9227920000012,
+   "listy": {
+    "najtansze": {
+     "potwierdzone": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+     ],
+     "powody": []
+    },
+    "najlzejsze": {
+     "potwierdzone": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+     ],
+     "powody": []
+    },
+    "najnizsze": {
+     "potwierdzone": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+     ],
+     "powody": []
+    }
+   },
+   "koszt": 2083.057742122574,
+   "stal": 115.1637903537623,
+   "h": 600,
+   "kosztTejWysokosci": 2083.057742122574,
+   "naOko": {
+    "koszt": 2232.1982609049865,
+    "stal": 123.63304348416438,
+    "h": 600,
+    "dobra": true
+   },
+   "dobor": null,
+   "inneCeny": [
+    {
+     "nazwa": "stal dwa razy droższa",
+     "przeglad": 2774.0404842451476,
+     "punktOdniesienia": 2973.9965218099724
+    },
+    {
+     "nazwa": "deskowanie dwa razy tańsze",
+     "przeglad": 1632.8327421225738,
+     "punktOdniesienia": 1766.4482609049865
+    }
+   ]
+  },
+  {
+   "nr": 1034,
+   "L": 6300,
+   "g": 11,
+   "q": 25,
+   "przejrzane": 7620480,
+   "policzone": 620211,
+   "dobre": 568926,
+   "ms": 191.88808400000016,
+   "listy": {
+    "najtansze": {
+     "potwierdzone": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+     ],
+     "powody": []
+    },
+    "najlzejsze": {
+     "potwierdzone": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+     ],
+     "powody": []
+    },
+    "najnizsze": {
+     "potwierdzone": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+     ],
+     "powody": []
+    }
+   },
+   "koszt": 1691.072942165356,
+   "stal": 104.65799036089265,
+   "h": 500,
+   "kosztTejWysokosci": 1691.072942165356,
+   "naOko": {
+    "koszt": 1932.9400102485645,
+    "stal": 111.89416837476074,
+    "h": 550,
+    "dobra": true
+   },
+   "dobor": null,
+   "inneCeny": [
+    {
+     "nazwa": "stal dwa razy droższa",
+     "przeglad": 2296.287233766985,
+     "punktOdniesienia": 2604.3050204971287
+    },
+    {
+     "nazwa": "deskowanie dwa razy tańsze",
+     "przeglad": 1336.697942165356,
+     "punktOdniesienia": 1536.0400102485644
+    }
+   ]
+  },
+  {
+   "nr": 1035,
+   "L": 7900,
+   "g": 29,
+   "q": 20,
+   "przejrzane": 7620480,
+   "policzone": 102921,
+   "dobre": 81032,
+   "ms": 34.62412500000028,
+   "listy": {
+    "najtansze": {
+     "potwierdzone": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+     ],
+     "powody": []
+    },
+    "najlzejsze": {
+     "potwierdzone": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+     ],
+     "powody": []
+    },
+    "najnizsze": {
+     "potwierdzone": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+     ],
+     "powody": []
+    }
+   },
+   "koszt": 3196.7009383948825,
+   "stal": 221.2272397324804,
+   "h": 650,
+   "kosztTejWysokosci": 3196.7009383948825,
+   "naOko": {
+    "koszt": 3229.905176144866,
+    "stal": 185.78002935747764,
+    "h": 700,
+    "dobra": false
+   },
+   "dobor": {
+    "koszt": 3261.067450489913,
+    "stal": 190.97374174831884,
+    "h": 700,
+    "ms": 20.414040999999997
+   },
+   "inneCeny": [
+    {
+     "nazwa": "stal dwa razy droższa",
+     "przeglad": 4221.093853619015,
+     "punktOdniesienia": 4406.9099009798265
+    },
+    {
+     "nazwa": "deskowanie dwa razy tańsze",
+     "przeglad": 2532.7031768095076,
+     "punktOdniesienia": 2638.9424504899134
+    }
+   ]
+  },
+  {
+   "nr": 1036,
+   "L": 6400,
+   "g": 28,
+   "q": 24,
+   "przejrzane": 7620480,
+   "policzone": 298703,
+   "dobre": 264564,
+   "ms": 96.5914159999993,
+   "listy": {
+    "najtansze": {
+     "potwierdzone": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+     ],
+     "powody": []
+    },
+    "najlzejsze": {
+     "potwierdzone": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+     ],
+     "powody": []
+    },
+    "najnizsze": {
+     "potwierdzone": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+     ],
+     "powody": []
+    }
+   },
+   "koszt": 2121.486511202579,
+   "stal": 154.3144185337632,
+   "h": 550,
+   "kosztTejWysokosci": 2121.486511202579,
+   "naOko": {
+    "koszt": 2059.088387077946,
+    "stal": 129.58139784632434,
+    "h": 550,
+    "dobra": false
+   },
+   "dobor": {
+    "koszt": 2167.464400593931,
+    "stal": 130.84406676565516,
+    "h": 600,
+    "ms": 53.09937499999978
+   },
+   "inneCeny": [
+    {
+     "nazwa": "stal dwa razy droższa",
+     "przeglad": 2850.8625439517073,
+     "punktOdniesienia": 2952.528801187862
+    },
+    {
+     "nazwa": "deskowanie dwa razy tańsze",
+     "przeglad": 1732.6865112025794,
+     "punktOdniesienia": 1735.464400593931
+    }
+   ]
+  },
+  {
+   "nr": 1037,
+   "L": 7600,
+   "g": 9,
+   "q": 25,
+   "przejrzane": 7620480,
+   "policzone": 272629,
+   "dobre": 243115,
+   "ms": 165.7810410000002,
+   "listy": {
+    "najtansze": {
+     "potwierdzone": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+     ],
+     "powody": []
+    },
+    "najlzejsze": {
+     "potwierdzone": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+     ],
+     "powody": []
+    },
+    "najnizsze": {
+     "potwierdzone": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+     ],
+     "powody": []
+    }
+   },
+   "koszt": 2497.6320164338167,
+   "stal": 183.9970027389695,
+   "h": 550,
+   "kosztTejWysokosci": 2497.6320164338167,
+   "naOko": {
+    "koszt": 2853.178188653358,
+    "stal": 157.75469810889302,
+    "h": 650,
+    "dobra": true
+   },
+   "dobor": null,
+   "inneCeny": [
+    {
+     "nazwa": "stal dwa razy droższa",
+     "przeglad": 3433.4315828120116,
+     "punktOdniesienia": 3799.706377306716
+    },
+    {
+     "nazwa": "deskowanie dwa razy tańsze",
+     "przeglad": 2036.6779742320164,
+     "punktOdniesienia": 2288.878188653358
+    }
+   ]
+  },
+  {
+   "nr": 1038,
+   "L": 8600,
+   "g": 19,
+   "q": 3,
+   "przejrzane": 7620480,
+   "policzone": 364811,
+   "dobre": 274154,
+   "ms": 120.93312499999956,
+   "listy": {
+    "najtansze": {
+     "potwierdzone": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+     ],
+     "powody": []
+    },
+    "najlzejsze": {
+     "potwierdzone": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+     ],
+     "powody": []
+    },
+    "najnizsze": {
+     "potwierdzone": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+     ],
+     "powody": []
+    }
+   },
+   "koszt": 2900.7105471121718,
+   "stal": 121.17675785202863,
+   "h": 700,
+   "kosztTejWysokosci": 2900.7105471121718,
+   "naOko": {
+    "koszt": 3600.3827283565633,
+    "stal": 161.4637880594273,
+    "h": 750,
+    "dobra": true
+   },
+   "dobor": null,
+   "inneCeny": [
+    {
+     "nazwa": "stal dwa razy droższa",
+     "przeglad": 3620.5386142642737,
+     "punktOdniesienia": 4569.165456713127
+    },
+    {
+     "nazwa": "deskowanie dwa razy tańsze",
+     "przeglad": 2226.294307132137,
+     "punktOdniesienia": 2865.0827283565636
+    }
+   ]
+  },
+  {
+   "nr": 1039,
+   "L": 6600,
+   "g": 5,
+   "q": 20,
+   "przejrzane": 7620480,
+   "policzone": 857367,
+   "dobre": 801127,
+   "ms": 326.74154199999975,
+   "listy": {
+    "najtansze": {
+     "potwierdzone": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+     ],
+     "powody": []
+    },
+    "najlzejsze": {
+     "potwierdzone": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+     ],
+     "powody": []
+    },
+    "najnizsze": {
+     "potwierdzone": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+     ],
+     "powody": []
+    }
+   },
+   "koszt": 1611.9866482028688,
+   "stal": 112.7394413671448,
+   "h": 450,
+   "kosztTejWysokosci": 1611.9866482028688,
+   "naOko": {
+    "koszt": 1921.5755702970507,
+    "stal": 99.98759504950849,
+    "h": 550,
+    "dobra": true
+   },
+   "dobor": null,
+   "inneCeny": [
+    {
+     "nazwa": "stal dwa razy droższa",
+     "przeglad": 2159.4253064501313,
+     "punktOdniesienia": 2521.5011405941013
+    },
+    {
+     "nazwa": "deskowanie dwa razy tańsze",
+     "przeglad": 1285.286648202869,
+     "punktOdniesienia": 1505.7755702970508
+    }
+   ]
+  },
+  {
+   "nr": 1040,
+   "L": 7400,
+   "g": 30,
+   "q": 10,
+   "przejrzane": 7620480,
+   "policzone": 253461,
+   "dobre": 205993,
+   "ms": 84.61804099999972,
+   "listy": {
+    "najtansze": {
+     "potwierdzone": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+     ],
+     "powody": []
+    },
+    "najlzejsze": {
+     "potwierdzone": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+     ],
+     "powody": []
+    },
+    "najnizsze": {
+     "potwierdzone": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+     ],
+     "powody": []
+    }
+   },
+   "koszt": 2642.5011626099003,
+   "stal": 154.59186043498337,
+   "h": 650,
+   "kosztTejWysokosci": 2642.5011626099003,
+   "naOko": {
+    "koszt": 2778.6178951487823,
+    "stal": 153.690482524797,
+    "h": 650,
+    "dobra": true
+   },
+   "dobor": null,
+   "inneCeny": [
+    {
+     "nazwa": "stal dwa razy droższa",
+     "przeglad": 3332.643413933505,
+     "punktOdniesienia": 3700.760790297564
+    },
+    {
+     "nazwa": "deskowanie dwa razy tańsze",
+     "przeglad": 2040.9467069667526,
+     "punktOdniesienia": 2229.167895148782
+    }
+   ]
+  },
+  {
+   "nr": 1041,
+   "L": 4000,
+   "g": 14,
+   "q": 5,
+   "przejrzane": 7620480,
+   "policzone": 1621040,
+   "dobre": 1600845,
+   "ms": 586.7746669999997,
+   "listy": {
+    "najtansze": {
+     "potwierdzone": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+     ],
+     "powody": []
+    },
+    "najlzejsze": {
+     "potwierdzone": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+     ],
+     "powody": []
+    },
+    "najnizsze": {
+     "potwierdzone": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+     ],
+     "powody": []
+    }
+   },
+   "koszt": 588.9361328596486,
+   "stal": 24.089355476608105,
+   "h": 350,
+   "kosztTejWysokosci": 588.9361328596486,
+   "naOko": {
+    "koszt": 666.3898860503175,
+    "stal": 36.064981008386255,
+    "h": 350,
+    "dobra": true
+   },
+   "dobor": null,
+   "inneCeny": [
+    {
+     "nazwa": "stal dwa razy droższa",
+     "przeglad": 733.4722657192972,
+     "punktOdniesienia": 882.779772100635
+    },
+    {
+     "nazwa": "deskowanie dwa razy tańsze",
+     "przeglad": 426.93613285964864,
+     "punktOdniesienia": 504.3898860503175
+    }
+   ]
+  },
+  {
+   "nr": 1042,
+   "L": 5900,
+   "g": 15,
+   "q": 18,
+   "przejrzane": 7620480,
+   "policzone": 907093,
+   "dobre": 841030,
+   "ms": 285.0815419999999,
+   "listy": {
+    "najtansze": {
+     "potwierdzone": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+     ],
+     "powody": []
+    },
+    "najlzejsze": {
+     "potwierdzone": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+     ],
+     "powody": []
+    },
+    "najnizsze": {
+     "potwierdzone": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+     ],
+     "powody": []
+    }
+   },
+   "koszt": 1498.4197515224619,
+   "stal": 110.34912525374364,
+   "h": 450,
+   "kosztTejWysokosci": 1498.4197515224619,
+   "naOko": {
+    "koszt": 1521.0925624602623,
+    "stal": 87.57792707671038,
+    "h": 500,
+    "dobra": true
+   },
+   "dobor": null,
+   "inneCeny": [
+    {
+     "nazwa": "stal dwa razy droższa",
+     "przeglad": 1915.0883949860386,
+     "punktOdniesienia": 2046.5601249205247
+    },
+    {
+     "nazwa": "deskowanie dwa razy tańsze",
+     "przeglad": 1138.4223106537406,
+     "punktOdniesienia": 1189.2175624602623
+    }
+   ]
+  },
+  {
+   "nr": 1043,
+   "L": 6500,
+   "g": 16,
+   "q": 25,
+   "przejrzane": 7620480,
+   "policzone": 427276,
+   "dobre": 386743,
+   "ms": 137.43287500000042,
+   "listy": {
+    "najtansze": {
+     "potwierdzone": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+     ],
+     "powody": []
+    },
+    "najlzejsze": {
+     "potwierdzone": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+     ],
+     "powody": []
+    },
+    "najnizsze": {
+     "potwierdzone": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+     ],
+     "powody": []
+    }
+   },
+   "koszt": 1940.7499210562357,
+   "stal": 121.07811184270595,
+   "h": 550,
+   "kosztTejWysokosci": 1940.7499210562357,
+   "naOko": {
+    "koszt": 2092.8449115756684,
+    "stal": 131.86998526261144,
+    "h": 550,
+    "dobra": true
+   },
+   "dobor": null,
+   "inneCeny": [
+    {
+     "nazwa": "stal dwa razy droższa",
+     "przeglad": 2593.4243432259955,
+     "punktOdniesienia": 2884.0648231513374
+    },
+    {
+     "nazwa": "deskowanie dwa razy tańsze",
+     "przeglad": 1516.0871716129977,
+     "punktOdniesienia": 1683.3449115756687
+    }
+   ]
+  },
+  {
+   "nr": 1044,
+   "L": 9000,
+   "g": 19,
+   "q": 25,
+   "przejrzane": 7620480,
+   "policzone": 54348,
+   "dobre": 41714,
+   "ms": 17.948750000001382,
+   "listy": {
+    "najtansze": {
+     "potwierdzone": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+     ],
+     "powody": []
+    },
+    "najlzejsze": {
+     "potwierdzone": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+     ],
+     "powody": []
+    },
+    "najnizsze": {
+     "potwierdzone": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+     ],
+     "powody": []
+    }
+   },
+   "koszt": 3959.599868039483,
+   "stal": 256.62081133991387,
+   "h": 750,
+   "kosztTejWysokosci": 3959.599868039483,
+   "naOko": {
+    "koszt": 4175.449535936659,
+    "stal": 236.9082559894432,
+    "h": 750,
+    "dobra": false
+   },
+   "dobor": {
+    "koszt": 4224.456873368186,
+    "stal": 245.07614556136437,
+    "h": 750,
+    "ms": 27.768582999999126
+   },
+   "inneCeny": [
+    {
+     "nazwa": "stal dwa razy droższa",
+     "przeglad": 5499.324736078966,
+     "punktOdniesienia": 5694.913746736373
+    },
+    {
+     "nazwa": "deskowanie dwa razy tańsze",
+     "przeglad": 3230.599868039483,
+     "punktOdniesienia": 3454.9568733681863
+    }
+   ]
+  },
+  {
+   "nr": 1045,
+   "L": 5800,
+   "g": 19,
+   "q": 5,
+   "przejrzane": 7620480,
+   "policzone": 1215352,
+   "dobre": 1085647,
+   "ms": 402.72812499999964,
+   "listy": {
+    "najtansze": {
+     "potwierdzone": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+     ],
+     "powody": []
+    },
+    "najlzejsze": {
+     "potwierdzone": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+     ],
+     "powody": []
+    },
+    "najnizsze": {
+     "potwierdzone": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+     ],
+     "powody": []
+    }
+   },
+   "koszt": 1234.6527186473973,
+   "stal": 55.4587864412329,
+   "h": 500,
+   "kosztTejWysokosci": 1234.6527186473973,
+   "naOko": {
+    "koszt": 1405.137510696523,
+    "stal": 71.06458511608713,
+    "h": 500,
+    "dobra": true
+   },
+   "dobor": null,
+   "inneCeny": [
+    {
+     "nazwa": "stal dwa razy droższa",
+     "przeglad": 1567.4054372947949,
+     "punktOdniesienia": 1831.5250213930456
+    },
+    {
+     "nazwa": "deskowanie dwa razy tańsze",
+     "przeglad": 921.4527186473973,
+     "punktOdniesienia": 1078.887510696523
+    }
+   ]
+  },
+  {
+   "nr": 1046,
+   "L": 5100,
+   "g": 11,
+   "q": 24,
+   "przejrzane": 7620480,
+   "policzone": 1120640,
+   "dobre": 1064268,
+   "ms": 404.5711250000004,
+   "listy": {
+    "najtansze": {
+     "potwierdzone": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+     ],
+     "powody": []
+    },
+    "najlzejsze": {
+     "potwierdzone": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+     ],
+     "powody": []
+    },
+    "najnizsze": {
+     "potwierdzone": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+     ],
+     "powody": []
+    }
+   },
+   "koszt": 1099.794694994424,
+   "stal": 53.249115832403994,
+   "h": 500,
+   "kosztTejWysokosci": 1136.929964774723,
+   "naOko": {
+    "koszt": 1236.2184281451628,
+    "stal": 75.03015469086046,
+    "h": 450,
+    "dobra": true
+   },
+   "dobor": null,
+   "inneCeny": [
+    {
+     "nazwa": "stal dwa razy droższa",
+     "przeglad": 1419.289389988848,
+     "punktOdniesienia": 1686.3993562903254
+    },
+    {
+     "nazwa": "deskowanie dwa razy tańsze",
+     "przeglad": 824.394694994424,
+     "punktOdniesienia": 972.2934281451627
+    }
+   ]
+  },
+  {
+   "nr": 1047,
+   "L": 4500,
+   "g": 19,
+   "q": 22,
+   "przejrzane": 7620480,
+   "policzone": 1238760,
+   "dobre": 1178937,
+   "ms": 389.21220900000117,
+   "listy": {
+    "najtansze": {
+     "potwierdzone": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+     ],
+     "powody": []
+    },
+    "najlzejsze": {
+     "potwierdzone": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+     ],
+     "powody": []
+    },
+    "najnizsze": {
+     "potwierdzone": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+     ],
+     "powody": []
+    }
+   },
+   "koszt": 929.2011772546939,
+   "stal": 51.591862875782304,
+   "h": 450,
+   "kosztTejWysokosci": null,
+   "naOko": {
+    "koszt": 955.1523174830368,
+    "stal": 64.69205291383946,
+    "h": 400,
+    "dobra": false
+   },
+   "dobor": null,
+   "inneCeny": [
+    {
+     "nazwa": "stal dwa razy droższa",
+     "przeglad": 1193.754995150037,
+     "punktOdniesienia": null
+    },
+    {
+     "nazwa": "deskowanie dwa razy tańsze",
+     "przeglad": 706.4511772546939,
+     "punktOdniesienia": null
+    }
+   ]
+  },
+  {
+   "nr": 1048,
+   "L": 8700,
+   "g": 28,
+   "q": 12,
+   "przejrzane": 7620480,
+   "policzone": 96254,
+   "dobre": 68447,
+   "ms": 32.719750000000204,
+   "listy": {
+    "najtansze": {
+     "potwierdzone": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+     ],
+     "powody": []
+    },
+    "najlzejsze": {
+     "potwierdzone": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+     ],
+     "powody": []
+    },
+    "najnizsze": {
+     "potwierdzone": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+     ],
+     "powody": []
+    }
+   },
+   "koszt": 3539.8626732696157,
+   "stal": 200.10836221160267,
+   "h": 750,
+   "kosztTejWysokosci": 3539.8626732696157,
+   "naOko": {
+    "koszt": 3908.0399101403536,
+    "stal": 207.63998502339228,
+    "h": 750,
+    "dobra": false
+   },
+   "dobor": {
+    "koszt": 3942.2799399762694,
+    "stal": 213.3466566627116,
+    "h": 750,
+    "ms": 19.273833000001105
+   },
+   "inneCeny": [
+    {
+     "nazwa": "stal dwa razy droższa",
+     "przeglad": 4740.512846539232,
+     "punktOdniesienia": 5222.359879952539
+    },
+    {
+     "nazwa": "deskowanie dwa razy tańsze",
+     "przeglad": 2835.162673269616,
+     "punktOdniesienia": 3198.4299399762695
+    }
+   ]
+  },
+  {
+   "nr": 1049,
+   "L": 4700,
+   "g": 5,
+   "q": 10,
+   "przejrzane": 7620480,
+   "policzone": 1590400,
+   "dobre": 1574527,
+   "ms": 561.3182080000006,
+   "listy": {
+    "najtansze": {
+     "potwierdzone": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+     ],
+     "powody": []
+    },
+    "najlzejsze": {
+     "potwierdzone": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+     ],
+     "powody": []
+    },
+    "najnizsze": {
+     "potwierdzone": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+     ],
+     "powody": []
+    }
+   },
+   "koszt": 726.5755629260466,
+   "stal": 42.370927154341096,
+   "h": 300,
+   "kosztTejWysokosci": 726.5755629260466,
+   "naOko": {
+    "koszt": 851.915213344856,
+    "stal": 43.285868890809326,
+    "h": 400,
+    "dobra": true
+   },
+   "dobor": null,
+   "inneCeny": [
+    {
+     "nazwa": "stal dwa razy droższa",
+     "przeglad": 921.6646324473422,
+     "punktOdniesienia": 1111.6304266897118
+    },
+    {
+     "nazwa": "deskowanie dwa razy tańsze",
+     "przeglad": 535.2478004253121,
+     "punktOdniesienia": 640.4152133448559
+    }
+   ]
+  },
+  {
+   "nr": 1050,
+   "L": 7000,
+   "g": 14,
+   "q": 15,
+   "przejrzane": 7620480,
+   "policzone": 633284,
+   "dobre": 568886,
+   "ms": 287.96450000000004,
+   "listy": {
+    "najtansze": {
+     "potwierdzone": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+     ],
+     "powody": []
+    },
+    "najlzejsze": {
+     "potwierdzone": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+     ],
+     "powody": []
+    },
+    "najnizsze": {
+     "potwierdzone": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+     ],
+     "powody": []
+    }
+   },
+   "koszt": 1938.3325791038324,
+   "stal": 95.55542985063872,
+   "h": 600,
+   "kosztTejWysokosci": 1938.3325791038324,
+   "naOko": {
+    "koszt": 2155.7243984363386,
+    "stal": 107.28739973938976,
+    "h": 600,
+    "dobra": true
+   },
+   "dobor": null,
+   "inneCeny": [
+    {
+     "nazwa": "stal dwa razy droższa",
+     "przeglad": 2511.6651582076647,
+     "punktOdniesienia": 2799.448796872677
+    },
+    {
+     "nazwa": "deskowanie dwa razy tańsze",
+     "przeglad": 1481.5825791038324,
+     "punktOdniesienia": 1683.2243984363386
+    }
+   ]
+  },
+  {
+   "nr": 1051,
+   "L": 8000,
+   "g": 23,
+   "q": 4,
+   "przejrzane": 7620480,
+   "policzone": 356584,
+   "dobre": 281121,
+   "ms": 113.5213330000006,
+   "listy": {
+    "najtansze": {
+     "potwierdzone": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+     ],
+     "powody": []
+    },
+    "najlzejsze": {
+     "potwierdzone": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+     ],
+     "powody": []
+    },
+    "najnizsze": {
+     "potwierdzone": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+     ],
+     "powody": []
+    }
+   },
+   "koszt": 2669.091698123857,
+   "stal": 114.84861635397621,
+   "h": 700,
+   "kosztTejWysokosci": 2669.091698123857,
+   "naOko": {
+    "koszt": 3025.434201090547,
+    "stal": 147.23903351509117,
+    "h": 700,
+    "dobra": true
+   },
+   "dobor": null,
+   "inneCeny": [
+    {
+     "nazwa": "stal dwa razy droższa",
+     "przeglad": 3358.1833962477144,
+     "punktOdniesienia": 3908.868402181094
+    },
+    {
+     "nazwa": "deskowanie dwa razy tańsze",
+     "przeglad": 2057.091698123857,
+     "punktOdniesienia": 2395.434201090547
+    }
+   ]
+  },
+  {
+   "nr": 1052,
+   "L": 8400,
+   "g": 25,
+   "q": 21,
+   "przejrzane": 7620480,
+   "policzone": 81887,
+   "dobre": 65321,
+   "ms": 26.619416999999885,
+   "listy": {
+    "najtansze": {
+     "potwierdzone": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+     ],
+     "powody": []
+    },
+    "najlzejsze": {
+     "potwierdzone": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+     ],
+     "powody": []
+    },
+    "najnizsze": {
+     "potwierdzone": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+     ],
+     "powody": []
+    }
+   },
+   "koszt": 3532.8214569710262,
+   "stal": 242.30357616183767,
+   "h": 700,
+   "kosztTejWysokosci": null,
+   "naOko": {
+    "koszt": 3557.6195844640097,
+    "stal": 218.08659741066828,
+    "h": 700,
+    "dobra": false
+   },
+   "dobor": null,
+   "inneCeny": [
+    {
+     "nazwa": "stal dwa razy droższa",
+     "przeglad": 4867.044006807505,
+     "punktOdniesienia": null
+    },
+    {
+     "nazwa": "deskowanie dwa razy tańsze",
+     "przeglad": 2890.221456971026,
+     "punktOdniesienia": null
+    }
+   ]
+  },
+  {
+   "nr": 1053,
+   "L": 5300,
+   "g": 5,
+   "q": 21,
+   "przejrzane": 7620480,
+   "policzone": 1252178,
+   "dobre": 1205411,
+   "ms": 393.8034169999992,
+   "listy": {
+    "najtansze": {
+     "potwierdzone": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+     ],
+     "powody": []
+    },
+    "najlzejsze": {
+     "potwierdzone": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+     ],
+     "powody": []
+    },
+    "najnizsze": {
+     "potwierdzone": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+     ],
+     "powody": []
+    }
+   },
+   "koszt": 1057.79811639711,
+   "stal": 54.66468606618502,
+   "h": 450,
+   "kosztTejWysokosci": 1057.79811639711,
+   "naOko": {
+    "koszt": 1202.7065008648851,
+    "stal": 64.30733347748085,
+    "h": 450,
+    "dobra": true
+   },
+   "dobor": null,
+   "inneCeny": [
+    {
+     "nazwa": "stal dwa razy droższa",
+     "przeglad": 1381.4630993238695,
+     "punktOdniesienia": 1588.55050172977
+    },
+    {
+     "nazwa": "deskowanie dwa razy tańsze",
+     "przeglad": 795.4481163971101,
+     "punktOdniesienia": 928.431500864885
+    }
+   ]
+  },
+  {
+   "nr": 1054,
+   "L": 4500,
+   "g": 22,
+   "q": 20,
+   "przejrzane": 7620480,
+   "policzone": 1233512,
+   "dobre": 1165848,
+   "ms": 407.0380839999998,
+   "listy": {
+    "najtansze": {
+     "potwierdzone": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+     ],
+     "powody": []
+    },
+    "najlzejsze": {
+     "potwierdzone": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+     ],
+     "powody": []
+    },
+    "najnizsze": {
+     "potwierdzone": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+     ],
+     "powody": []
+    }
+   },
+   "koszt": 929.2011772546939,
+   "stal": 51.591862875782304,
+   "h": 450,
+   "kosztTejWysokosci": null,
+   "naOko": {
+    "koszt": 955.1523174830368,
+    "stal": 64.69205291383946,
+    "h": 400,
+    "dobra": false
+   },
+   "dobor": null,
+   "inneCeny": [
+    {
+     "nazwa": "stal dwa razy droższa",
+     "przeglad": 1197.6674542610797,
+     "punktOdniesienia": null
+    },
+    {
+     "nazwa": "deskowanie dwa razy tańsze",
+     "przeglad": 706.4511772546939,
+     "punktOdniesienia": null
+    }
+   ]
+  },
+  {
+   "nr": 1055,
+   "L": 7400,
+   "g": 12,
+   "q": 4,
+   "przejrzane": 7620480,
+   "policzone": 1047710,
+   "dobre": 885642,
+   "ms": 303.75245800000084,
+   "listy": {
+    "najtansze": {
+     "potwierdzone": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+     ],
+     "powody": []
+    },
+    "najlzejsze": {
+     "potwierdzone": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+     ],
+     "powody": []
+    },
+    "najnizsze": {
+     "potwierdzone": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+     ],
+     "powody": []
+    }
+   },
+   "koszt": 1844.647091558385,
+   "stal": 66.94118192639748,
+   "h": 600,
+   "kosztTejWysokosci": 1844.647091558385,
+   "naOko": {
+    "koszt": 2441.2485432650815,
+    "stal": 97.46225721084689,
+    "h": 650,
+    "dobra": true
+   },
+   "dobor": null,
+   "inneCeny": [
+    {
+     "nazwa": "stal dwa razy droższa",
+     "przeglad": 2246.29418311677,
+     "punktOdniesienia": 3026.0220865301626
+    },
+    {
+     "nazwa": "deskowanie dwa razy tańsze",
+     "przeglad": 1361.797091558385,
+     "punktOdniesienia": 1891.7985432650814
+    }
+   ]
+  },
+  {
+   "nr": 1056,
+   "L": 8000,
+   "g": 30,
+   "q": 7,
+   "przejrzane": 7620480,
+   "policzone": 185243,
+   "dobre": 140560,
+   "ms": 58.20100000000093,
+   "listy": {
+    "najtansze": {
+     "potwierdzone": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+     ],
+     "powody": []
+    },
+    "najlzejsze": {
+     "potwierdzone": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+     ],
+     "powody": []
+    },
+    "najnizsze": {
+     "potwierdzone": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+     ],
+     "powody": []
+    }
+   },
+   "koszt": 2980.39181464598,
+   "stal": 145.7319691076633,
+   "h": 750,
+   "kosztTejWysokosci": 2988.0847781608754,
+   "naOko": {
+    "koszt": 3146.768792557492,
+    "stal": 167.46146542624868,
+    "h": 700,
+    "dobra": false
+   },
+   "dobor": {
+    "koszt": 3178.315786338898,
+    "stal": 172.71929772314962,
+    "h": 700,
+    "ms": 21.18054200000006
+   },
+   "inneCeny": [
+    {
+     "nazwa": "stal dwa razy droższa",
+     "przeglad": 3854.7836292919596,
+     "punktOdniesienia": 4214.631572677796
+    },
+    {
+     "nazwa": "deskowanie dwa razy tańsze",
+     "przeglad": 2332.39181464598,
+     "punktOdniesienia": 2548.315786338898
+    }
+   ]
+  },
+  {
+   "nr": 1057,
+   "L": 7900,
+   "g": 15,
+   "q": 13,
+   "przejrzane": 7620480,
+   "policzone": 379228,
+   "dobre": 329954,
+   "ms": 116.10033300000214,
+   "listy": {
+    "najtansze": {
+     "potwierdzone": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+     ],
+     "powody": []
+    },
+    "najlzejsze": {
+     "potwierdzone": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+     ],
+     "powody": []
+    },
+    "najnizsze": {
+     "potwierdzone": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+     ],
+     "powody": []
+    }
+   },
+   "koszt": 2369.446018121467,
+   "stal": 129.27016968691117,
+   "h": 600,
+   "kosztTejWysokosci": 2369.446018121467,
+   "naOko": {
+    "koszt": 2990.1953734906574,
+    "stal": 145.82839558177625,
+    "h": 700,
+    "dobra": true
+   },
+   "dobor": null,
+   "inneCeny": [
+    {
+     "nazwa": "stal dwa razy droższa",
+     "przeglad": 3145.067036242934,
+     "punktOdniesienia": 3865.165746981315
+    },
+    {
+     "nazwa": "deskowanie dwa razy tańsze",
+     "przeglad": 1853.9710181214673,
+     "punktOdniesienia": 2368.0703734906574
+    }
+   ]
+  },
+  {
+   "nr": 1058,
+   "L": 8000,
+   "g": 5,
+   "q": 8,
+   "przejrzane": 7620480,
+   "policzone": 1032526,
+   "dobre": 919939,
+   "ms": 342.1844579999997,
+   "listy": {
+    "najtansze": {
+     "potwierdzone": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+     ],
+     "powody": []
+    },
+    "najlzejsze": {
+     "potwierdzone": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+     ],
+     "powody": []
+    },
+    "najnizsze": {
+     "potwierdzone": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+     ],
+     "powody": []
+    }
+   },
+   "koszt": 1929.5985207978597,
+   "stal": 80.76642013297662,
+   "h": 550,
+   "kosztTejWysokosci": 1929.5985207978597,
+   "naOko": {
+    "koszt": 2782.765018156657,
+    "stal": 106.79416969277615,
+    "h": 700,
+    "dobra": true
+   },
+   "dobor": null,
+   "inneCeny": [
+    {
+     "nazwa": "stal dwa razy droższa",
+     "przeglad": 2414.1970415957194,
+     "punktOdniesienia": 3423.5300363133138
+    },
+    {
+     "nazwa": "deskowanie dwa razy tańsze",
+     "przeglad": 1443.5985207978597,
+     "punktOdniesienia": 2152.765018156657
+    }
+   ]
+  },
+  {
+   "nr": 1059,
+   "L": 5600,
+   "g": 16,
+   "q": 7,
+   "przejrzane": 7620480,
+   "policzone": 1308623,
+   "dobre": 1191176,
+   "ms": 390.51495799999975,
+   "listy": {
+    "najtansze": {
+     "potwierdzone": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+     ],
+     "powody": []
+    },
+    "najlzejsze": {
+     "potwierdzone": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+     ],
+     "powody": []
+    },
+    "najnizsze": {
+     "potwierdzone": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+     ],
+     "powody": []
+    }
+   },
+   "koszt": 1134.1287321633822,
+   "stal": 56.72145536056373,
+   "h": 450,
+   "kosztTejWysokosci": 1134.1287321633822,
+   "naOko": {
+    "koszt": 1357.0641101428637,
+    "stal": 68.67735169047732,
+    "h": 500,
+    "dobra": true
+   },
+   "dobor": null,
+   "inneCeny": [
+    {
+     "nazwa": "stal dwa razy droższa",
+     "przeglad": 1443.542785509664,
+     "punktOdniesienia": 1769.1282202857278
+    },
+    {
+     "nazwa": "deskowanie dwa razy tańsze",
+     "przeglad": 842.1713927548321,
+     "punktOdniesienia": 1042.064110142864
+    }
+   ]
+  }
+ ]
+}

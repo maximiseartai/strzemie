@@ -1,0 +1,5 @@
+{
+  "extends": "../../tsconfig.baza.json",
+  "compilerOptions": { "types": ["node"] },
+  "include": ["*.ts"]
+}

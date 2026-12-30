@@ -18,7 +18,8 @@ Program nie zawiera AI, losowości bez jawnego ziarna ani zapytań do zewnętrzn
 | Ścieżka | Odpowiada za | Zależy od |
 | --- | --- | --- |
 | `pakiety/silnik` | norma, statyka, nośności, użytkowalność, próba do zniszczenia, ślad obliczeń | zod |
-| `pakiety/uproszczony` | zamrożone algorytmy uproszczone z eksperymentu, same wzory | nic, także nie silnik |
+| `pakiety/uproszczony` | `szybki.ts`: szybki algorytm, wersja 2. `szukaj.ts`: przegląd setek tysięcy belek tym algorytmem. `algorytmy.ts`: zamrożone kody A, B i C z pierwszego eksperymentu | nic, także nie silnik |
+| `pakiety/zestaw` | zestaw przykładów i ich format, ocena algorytmów, `potwierdz.ts`: silnik potwierdza belkę znalezioną przez przegląd | silnik, uproszczony |
 | `aplikacja/serwer` | zapis projektów (SQLite), API, generator zestawu przykładów, eksport | silnik, uproszczony |
 | `aplikacja/web` | interfejs | silnik, uproszczony |
 | `weryfikacja` | porównanie z bibliotekami Pythona i badaniami laboratoryjnymi | nic z powyższych w obliczeniach |

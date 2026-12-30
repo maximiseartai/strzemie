@@ -6,6 +6,11 @@ import { obliczA, obliczB, obliczC } from './algorytmy.ts';
 import { naA, type Wariant, type Wejscie, type Wyjscie } from './typy.ts';
 import { pozaZakresem, type Przekroczenie } from './zakres.ts';
 
+export { betonO, policzSzybko, type Belka, type Beton, type Wynik } from './szybki.ts';
+export { pozaZakresemSzybkiego, ZAKRES_SZYBKIEGO, type CechaSzybkiego, type PowodSzybkiego, type UkladSzybkiego } from './zakres-szybkiego.ts';
+export {
+  ILE, podziel, polacz, POWODY, przeszukaj, skutki, type Ceny, type Porcja, type Powod, type Wariant as WariantBelki, type WynikSzukania, type Zadanie,
+} from './szukaj.ts';
 export { K, obliczA, obliczB, obliczC, ZAMROZENIE } from './algorytmy.ts';
 export { naA, WEJSCIA, WIELKOSCI, type Wariant, type Wejscie, type WejscieA, type Wielkosc, type Wyjscie, type WyjscieA } from './typy.ts';
 export { pozaZakresem, ZAKRES, type Cecha, type Przekroczenie } from './zakres.ts';

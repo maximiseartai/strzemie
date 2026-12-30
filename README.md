@@ -41,6 +41,11 @@ Zmęczenie, sprężenie, otwory i podcięcia belki nie są liczone. Program nie 
 | czas obliczeń | `npm run szybkosc` |
 | droga użytkownika w przeglądarce, na komputerze i telefonie | `npm run test:e2e`, za pierwszym razem po `npx playwright install chromium webkit` |
 
+## Szybki algorytm
+
+Silnik liczy jedną belkę dokładnie w około 1,5 ms. Szybki algorytm (`pakiety/uproszczony/src/szybki.ts`) liczy to samo wzorami zamkniętymi w 0,3 µs, więc przegląda setki tysięcy belek w ułamku sekundy i wybiera najlepsze, a silnik je potwierdza.
+Na 3300 nowych belkach różni się od silnika najwyżej o 0,05% w nośności i rysie i o 2% w ugięciu. Napisał go model językowy, który widział normę, silnik i swoje pomyłki: [eksperyment/wersja-2/RAPORT.md](eksperyment/wersja-2/RAPORT.md).
+
 ## Eksperyment: AI kontra program
 
 Belki liczy zawsze silnik według normy. Katalog `eksperyment/` sprawdza osobno, czy model językowy potrafi z tabeli policzonych belek napisać prosty wzór na nośność.
