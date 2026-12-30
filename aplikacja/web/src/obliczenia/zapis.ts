@@ -24,7 +24,11 @@ const minuty = (v: number): string => zapis(Math.floor(v / 5) * 5, 0);
 export function zapiszPare(wartosc: number, granica: number, jednostka: string): { wartosc: string; granica: string } {
   const wielkosc = jednostka === 'mm' ? wielkoscMilimetrow(granica) : WIELKOSC_JEDNOSTKI[jednostka];
   const jeden = (v: number) => (jednostka === 'min' ? minuty(v) : wielkosc ? liczba(v, wielkosc) : zapisz(v, Number.isFinite(granica) ? granica : v, 3));
-  return { wartosc: jeden(wartosc), granica: zJednostka(jeden(granica), jednostka) };
+  const rozne = Math.abs(wartosc - granica) > 1e-6 * Math.abs(granica) && jednostka !== 'min';
+  // „24,0 przy dopuszczalnych 24,0” nic nie mówi, więc tuż przy granicy dokładamy cyfr, aż różnicę będzie widać.
+  const dokladniej = rozne && jeden(wartosc) === jeden(granica) ? [2, 3, 4].find((m) => zapis(wartosc, m) !== zapis(granica, m)) : undefined;
+  const para = (v: number) => (dokladniej === undefined ? jeden(v) : zapis(v, dokladniej));
+  return { wartosc: para(wartosc), granica: zJednostka(para(granica), jednostka) };
 }
 
 /** Wynik kroku: cztery cyfry znaczące, a liczby całkowite bez przecinka. */

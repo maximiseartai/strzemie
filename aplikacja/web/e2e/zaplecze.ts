@@ -151,7 +151,14 @@ export async function zapisana(page: Page, serwer: Serwer): Promise<Projekt> {
 
 /** Przeciągnięcie myszą, a na ekranie dotykowym palcem. */
 export async function przeciagnij(page: Page, od: Locator, dx: number, dy: number): Promise<void> {
-  const r = (await od.boundingBox())!;
+  // Uchwyt na bryle jedzie razem z belką i kamerą. Na wolnej maszynie trzeba poczekać, aż stanie, inaczej chwyta się puste miejsce.
+  let r = (await od.boundingBox())!;
+  await expect.poll(async () => {
+    const teraz = (await od.boundingBox())!;
+    const stoi = Math.abs(teraz.x - r.x) < 0.5 && Math.abs(teraz.y - r.y) < 0.5;
+    r = teraz;
+    return stoi;
+  }, { intervals: [150] }).toBe(true);
   const [x, y] = [r.x + r.width / 2, r.y + r.height / 2];
   const kroki = Array.from({ length: 8 }, (_, i) => ({ x: x + (dx * (i + 1)) / 8, y: y + (dy * (i + 1)) / 8 }));
   if (await page.evaluate(() => matchMedia('(pointer: coarse)').matches)) {

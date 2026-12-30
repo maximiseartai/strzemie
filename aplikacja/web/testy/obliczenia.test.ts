@@ -31,3 +31,12 @@ describe('zdania silnika', () => {
     expect(zapiszTekst('potrzeba 210 mm i 3 miejsca')).toBe('potrzeba 210\u202fmm i 3 miejsca');
   });
 });
+
+describe('para wartość i granica', () => {
+  it('tuż przy granicy pokazuje tyle cyfr, żeby było widać różnicę', () => {
+    expect(zapiszPare(24.04, 24, 'mm')).toEqual({ wartosc: '24,04', granica: '24,00\u202fmm' });
+    expect(zapiszPare(24.0004, 24, 'mm')).toEqual({ wartosc: '24,0004', granica: '24,0000\u202fmm' });
+    expect(zapiszPare(28.1, 24, 'mm')).toEqual({ wartosc: '28,1', granica: '24,0\u202fmm' });
+    expect(zapiszPare(24, 24, 'mm')).toEqual({ wartosc: '24,0', granica: '24,0\u202fmm' });
+  });
+});
