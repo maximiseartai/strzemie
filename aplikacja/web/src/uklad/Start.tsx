@@ -4,6 +4,7 @@ import { projektStartowy } from '@strzemie/silnik';
 import { nowaBelka, nowaKonstrukcja } from '../api/zapis.ts';
 import { slupStartowy } from '../slup/model.ts';
 import { dokument } from '../stan/dokument.ts';
+import { startowaStopa } from '../stopa/model.ts';
 import { useUklad } from '../stan/uklad.ts';
 import { useWidok } from '../stan/widok.ts';
 import { KIERUNKI_KAMERY, PIERWSZA, rzut } from './kamera.ts';
@@ -14,9 +15,9 @@ import { pokazCalosc } from './widok.ts';
 import { ZACZATKI, zbudujZaczatek, type IdZaczatku } from './zaczatki.ts';
 import css from './start.module.css';
 
-type Karta = 'belka' | 'slup' | IdZaczatku | 'nic';
+type Karta = 'belka' | 'slup' | 'stopa' | IdZaczatku | 'nic';
 const KARTY: readonly { id: Karta; nazwa: string }[] = [
-  { id: 'belka', nazwa: 'Belka' }, { id: 'slup', nazwa: 'Słup' }, ...(['rama', 'pietra', 'kratownica', 'luk', 'rama3d', 'ruszt'] as const).map((id) => ({ id, nazwa: ZACZATKI[id].nazwa })), { id: 'nic', nazwa: 'Narysuj sam' },
+  { id: 'belka', nazwa: 'Belka' }, { id: 'slup', nazwa: 'Słup' }, { id: 'stopa', nazwa: 'Stopa' }, ...(['rama', 'pietra', 'kratownica', 'luk', 'rama3d', 'ruszt'] as const).map((id) => ({ id, nazwa: ZACZATKI[id].nazwa })), { id: 'nic', nazwa: 'Narysuj sam' },
 ];
 
 async function wybierz(id: Karta): Promise<void> {
@@ -28,6 +29,7 @@ async function wybierz(id: Karta): Promise<void> {
     return;
   }
   if (id === 'slup') return nowaKonstrukcja(slupStartowy());
+  if (id === 'stopa') return nowaKonstrukcja(startowaStopa());
   if (id === 'nic') {
     await nowaKonstrukcja(pustyUklad());
     odNowa({ narzedzie: 'pret' });
@@ -83,6 +85,14 @@ function Obrazek({ id }: { id: Karta }) {
       <svg viewBox={`0 0 ${SZER} ${WYS}`} aria-hidden>
         <path className={css.kreska} d="M30 78 66 30" /><path className={css.duch} d="M66 30 124 46" />
         {[[30, 78], [66, 30], [124, 46]].map(([x, y]) => <circle key={x} className={css.wezel} cx={x} cy={y} r={4} />)}
+      </svg>
+    );
+  }
+  if (id === 'stopa') {
+    return (
+      <svg viewBox={`0 0 ${SZER} ${WYS}`} aria-hidden>
+        <path className={css.kreska} d="M71 12V42H34V60H126V42H89V12" />
+        <path className={css.duch} fill="none" d="M34 67V76L126 88V67" />
       </svg>
     );
   }

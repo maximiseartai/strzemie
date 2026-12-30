@@ -7,7 +7,9 @@
  * Osie: x w prawo, y w górę, z ku patrzącemu, tak jak w belce. Oś pręta biegnie od węzła `od` do węzła `do`. Wysokość jego przekroju leży
  * w płaszczyźnie pionowej, a góra zostaje górą także wtedy, gdy pręt narysowano od prawej. W pręcie pionowym patrzy w lewo.
  */
-import { KLASY_BETONU, KLASY_CEMENTU, ODDZIALYWANIA, RODZAJE_KRUSZYWA, zObciazenie, zPrzekroj, zProjekt, zZbrojenieSlupa, type Wiez } from '@strzemie/silnik';
+import {
+  GATUNKI_STALI, KLASY_BETONU, KLASY_CEMENTU, ODDZIALYWANIA, RODZAJE_KRUSZYWA, zGrunt, zKsztaltStopy, zObciazenie, zOpcjeStopy, zPrzekroj, zProjekt, zWspolczynnikiGruntu, zZbrojenieSlupa, zZestawSilStopy, type Wiez,
+} from '@strzemie/silnik';
 import { z } from 'zod';
 
 const id = z.string().min(1).max(40);
@@ -295,8 +297,38 @@ export const zElementSlup = z.object({
 });
 export type ElementSlup = z.infer<typeof zElementSlup>;
 
-export const zElement = z.discriminatedUnion('rodzaj', [zElementBelka, zElementSlup]);
+/**
+ * Stopa albo ława pod słupem. Przekrój słupa należy do pręta, który stoi w węźle, więc stopa go nie powtarza. Siły są przepisane z zadania albo
+ * oddane przez słup. Stopa trzyma je u siebie, bo zestaw dla gruntu to pary stałe i zmienne z różnych układów, a nie jeden stan konstrukcji.
+ */
+export const zElementStopa = z.object({
+  id,
+  nazwa: z.string().max(120).optional(),
+  rodzaj: z.literal('stopa'),
+  /** Węzeł, w którym słup kończy się na wierzchu stopy. */
+  wezel: id,
+  stopa: zKsztaltStopy.omit({ slup: true }),
+  grunt: zGrunt,
+  beton: z.enum(KLASY_BETONU),
+  stal: z.enum(GATUNKI_STALI),
+  /** Żelbet, kN/m³. */
+  ciezar: dodatnia,
+  /** Największy wymiar kruszywa, mm. */
+  kruszywo: dodatnia,
+  parametry,
+  /** Tylko te, które ktoś zmienił. Brak = załącznik krajowy do EC7. */
+  wspolczynniki: zWspolczynnikiGruntu.partial().optional(),
+  opcje: zOpcjeStopy.partial().optional(),
+  sily: z.array(zZestawSilStopy).min(1).max(20),
+  /** Skąd są siły, gdy nie wpisano ich ręcznie, i co trzeba o nich wiedzieć. */
+  skadSily: z.object({ nazwa: z.string().max(120), uwaga: z.string().max(400).optional() }).optional(),
+});
+export type ElementStopa = z.infer<typeof zElementStopa>;
+
+export const zElement = z.discriminatedUnion('rodzaj', [zElementBelka, zElementSlup, zElementStopa]);
 export type ElementUkladu = z.infer<typeof zElement>;
+/** Element, który leży na prętach, a nie pod węzłem. */
+export type ElementPretow = Exclude<ElementUkladu, { rodzaj: 'stopa' }>;
 
 const zKsztaltUkladu = z.object({
   rodzaj: z.literal('uklad'),
@@ -385,7 +417,15 @@ export const zUklad = zKsztaltUkladu.superRefine((u, ctx) => {
   (u.kombinacje ?? []).forEach((k, i) => {
     for (const p of Object.keys(k.mnozniki)) if (!przypadki.has(p)) zle(['kombinacje', i, 'mnozniki'], `Kombinacja ${k.nazwa} używa przypadku ${p}, którego nie ma.`);
   });
+  const zeStopa = new Set<string>();
   (u.elementy ?? []).forEach((e, i) => {
+    if (e.rodzaj === 'stopa') {
+      // Czy słup mieści się na stopie, mówią dopiero obliczenia. Inaczej za gruby słup zepsułby zapisany dokument.
+      if (!wezly.has(e.wezel)) zle(['elementy', i, 'wezel'], `Stopa ${e.id} stoi w węźle ${e.wezel}, którego nie ma.`);
+      else if (zeStopa.has(e.wezel)) zle(['elementy', i, 'wezel'], `W węźle ${e.wezel} stoją dwie stopy.`);
+      zeStopa.add(e.wezel);
+      return;
+    }
     ciag(['elementy', i, 'prety'], `Element ${e.id}`, e.prety);
     const swoje = e.prety.flatMap((p) => pret.get(p) ?? []);
     if (swoje.some((p) => p.przekroj !== swoje[0]!.przekroj || p.material !== swoje[0]!.material || (p.obrot ?? 0) !== (swoje[0]!.obrot ?? 0))) {

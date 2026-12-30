@@ -68,7 +68,7 @@ export function wstawWezel(uklad: Uklad, idPreta: string, x: number, idWezla: st
       { ...reszta, do: idWezla, ...(od && { koniecOd: od }) }, { ...reszta, id: drugi, od: idWezla, ...(dokad && { koniecDo: dokad }) },
     ])),
     obciazenia: uklad.obciazenia.map((o) => ('prety' in o ? podziel(o) : o)),
-    ...(uklad.elementy && { elementy: uklad.elementy.map(podziel) }),
+    ...(uklad.elementy && { elementy: uklad.elementy.map((e) => ('prety' in e ? podziel(e) : e)) }),
   };
 }
 

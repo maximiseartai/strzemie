@@ -46,7 +46,7 @@ export const maPrzykladoweZbrojenie = ({ zbrojenie, przekroj, belka }: Pick<Proj
   zaokraglone(zbrojenie) === zaokraglone(przykladoweZbrojenie(przekroj, belka.dlugosc));
 
 function elementPreta(u: Uklad, id: string): ElementBelka {
-  const jest = u.elementy?.find((e) => e.prety[0] === id);
+  const jest = u.elementy?.find((e) => 'prety' in e && e.prety[0] === id);
   if (jest?.rodzaj === 'belka') return jest;
   const p = pret(u, id);
   const s = u.przekroje.find((q) => q.id === p.przekroj)!;

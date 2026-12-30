@@ -51,7 +51,7 @@ const barwy = new Map<string, [number, number, number]>();
 export function mieszanka(a: string, b: string, t: number): string {
   return `${a}|${b}|${Math.round(t * 32) / 32}`;
 }
-function barwa(opis: string): [number, number, number] {
+export function barwa(opis: string): [number, number, number] {
   let c = barwy.get(opis);
   if (!c) {
     const [a, b, t] = opis.split('|');
@@ -62,8 +62,15 @@ function barwa(opis: string): [number, number, number] {
   return c;
 }
 
-/** null = przeglądarka nie daje karty graficznej. Zostaje wtedy rysunek kreskami. */
-export function utworzBryle(plotno: HTMLCanvasElement): Bryla | null {
+export interface Scena3d {
+  scena: Scene;
+  rysuj(k: Kamera): void;
+  rozmiar(szer: number, wys: number): void;
+  zwolnij(): void;
+}
+
+/** Światło i kamera z rzutem równoległym, wspólne dla każdej konstrukcji. null = przeglądarka nie daje karty graficznej. Zostaje wtedy rysunek kreskami. */
+export function utworzScene(plotno: HTMLCanvasElement): Scena3d | null {
   let karta: WebGLRenderer;
   try {
     karta = new WebGLRenderer({ canvas: plotno, antialias: true, alpha: true });
@@ -80,31 +87,9 @@ export function utworzBryle(plotno: HTMLCanvasElement): Bryla | null {
   const slonce = new DirectionalLight(0xffffff, 1.7);
   slonce.position.set(-4, 9, 7);
   scena.add(slonce);
-  const siatka = (kolory: boolean) => {
-    const m = new Mesh(new BufferGeometry(), new MeshLambertMaterial({ vertexColors: kolory, side: DoubleSide }));
-    m.frustumCulled = false;
-    scena.add(m);
-    return m;
-  };
-  const [prety, reszta] = [siatka(true), siatka(true)];
-  reszta.material.transparent = true;
-  reszta.material.opacity = 0.15;
   let [szer, wys] = [1, 1];
-
   return {
-    zbuduj(u, wyglad, blade, zCokolami) {
-      const [pelne, przygaszone]: [Bufor, Bufor] = [nowyBufor(), nowyBufor()];
-      const przekroje = new Map(u.przekroje.map((s) => [s.id, s]));
-      u.prety.forEach((p, nr) => pretDo(blade !== null && blade !== p.id ? przygaszone : pelne, u, p, przekroje.get(p.przekroj)!, wyglad(p, nr)));
-      if (blade === null && zCokolami) cokoly(pelne, u);
-      for (const [m, b] of [[prety, pelne], [reszta, przygaszone]] as const) {
-        m.geometry.dispose();
-        m.geometry = new BufferGeometry();
-        m.geometry.setAttribute('position', new BufferAttribute(Float32Array.from(b.miejsca), 3));
-        m.geometry.setAttribute('color', new BufferAttribute(Float32Array.from(b.kolory), 3));
-        m.geometry.computeVertexNormals();
-      }
-    },
+    scena,
     rysuj(k) {
       const { prawo, gora, oko: o } = osieKamery(k);
       Object.assign(oko, { left: -k.cx / k.s, right: (szer - k.cx) / k.s, top: k.cy / k.s, bottom: -(wys - k.cy) / k.s });
@@ -122,23 +107,60 @@ export function utworzBryle(plotno: HTMLCanvasElement): Bryla | null {
       [szer, wys] = [w, h];
       karta.setSize(w, h, false);
     },
+    zwolnij: () => karta.dispose(),
+  };
+}
+
+export function utworzBryle(plotno: HTMLCanvasElement): Bryla | null {
+  const rysunek = utworzScene(plotno);
+  if (!rysunek) return null;
+  const siatka = (kolory: boolean) => {
+    const m = new Mesh(new BufferGeometry(), new MeshLambertMaterial({ vertexColors: kolory, side: DoubleSide }));
+    m.frustumCulled = false;
+    rysunek.scena.add(m);
+    return m;
+  };
+  const [prety, reszta] = [siatka(true), siatka(true)];
+  reszta.material.transparent = true;
+  reszta.material.opacity = 0.15;
+
+  return {
+    zbuduj(u, wyglad, blade, zCokolami) {
+      const [pelne, przygaszone]: [Bufor, Bufor] = [nowyBufor(), nowyBufor()];
+      const przekroje = new Map(u.przekroje.map((s) => [s.id, s]));
+      u.prety.forEach((p, nr) => pretDo(blade !== null && blade !== p.id ? przygaszone : pelne, u, p, przekroje.get(p.przekroj)!, wyglad(p, nr)));
+      if (blade === null && zCokolami) cokoly(pelne, u);
+      wstaw(prety, pelne);
+      wstaw(reszta, przygaszone);
+    },
+    rysuj: rysunek.rysuj,
+    rozmiar: rysunek.rozmiar,
     zwolnij() {
       for (const m of [prety, reszta]) {
         m.geometry.dispose();
         m.material.dispose();
       }
-      karta.dispose();
+      rysunek.zwolnij();
     },
   };
 }
 
-interface Bufor {
+/** Podmienia kształt siatki. Każdy trójkąt ma własną normalną, więc krawędzie są ostre. */
+export function wstaw(m: Mesh, b: Bufor): void {
+  m.geometry.dispose();
+  m.geometry = new BufferGeometry();
+  m.geometry.setAttribute('position', new BufferAttribute(Float32Array.from(b.miejsca), 3));
+  m.geometry.setAttribute('color', new BufferAttribute(Float32Array.from(b.kolory), 3));
+  m.geometry.computeVertexNormals();
+}
+
+export interface Bufor {
   miejsca: number[];
   kolory: number[];
 }
-const nowyBufor = (): Bufor => ({ miejsca: [], kolory: [] });
-type Trojka = [number, number, number];
-function trojkat({ miejsca, kolory }: Bufor, a: Trojka, b: Trojka, c: Trojka, ka: Trojka, kb: Trojka, kc: Trojka): void {
+export const nowyBufor = (): Bufor => ({ miejsca: [], kolory: [] });
+export type Trojka = [number, number, number];
+export function trojkat({ miejsca, kolory }: Bufor, a: Trojka, b: Trojka, c: Trojka, ka: Trojka, kb: Trojka, kc: Trojka): void {
   miejsca.push(...a, ...b, ...c);
   kolory.push(...ka, ...kb, ...kc);
 }

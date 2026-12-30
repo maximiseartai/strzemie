@@ -241,13 +241,13 @@ export function Pole({ nazwa, uwagi, blad, ...reszta }: Omit<PropsLiczby, 'nazwa
 }
 
 /** Pole bez podpisu, do wiersza elementu. `bezJednostki`, gdy tę samą jednostkę podaje już kolumna. */
-export function Liczba({ nazwa, jednostka, bezJednostki = false, wartosc, miejsca, krok, krokDuzy = krok * 10, onZmiana, ...zakres }: PropsLiczby & { bezJednostki?: boolean }) {
+export function Liczba({ nazwa, jednostka, bezJednostki = false, wartosc, miejsca, krok, krokDuzy = krok * 10, onZmiana, onKoniec = zakonczGest, ...zakres }: PropsLiczby & { bezJednostki?: boolean; /** Zamyka krok cofania. Brak = krok belki. */ onKoniec?: () => void }) {
   return (
     <NumberField.Root
       className={css.liczba}
       value={wartosc}
       onValueChange={(v) => v !== null && onZmiana(v)}
-      onValueCommitted={zakonczGest}
+      onValueCommitted={() => onKoniec()}
       step={krok}
       smallStep={miejsca === 0 ? 1 : krok / 10}
       largeStep={krokDuzy}

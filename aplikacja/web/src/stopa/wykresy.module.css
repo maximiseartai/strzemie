@@ -1,0 +1,66 @@
+.wykresy {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-rows: minmax(0, 3fr) minmax(0, 2fr);
+  gap: var(--o-3) var(--o-5);
+  height: 100%;
+  padding: var(--o-3) var(--brzeg);
+}
+/* Rzut dostaje całą wysokość, bo to jego się chwyta najczęściej. */
+.wykresy > :first-child {
+  grid-row: 1 / -1;
+}
+.wykresy[data-lawa] {
+  grid-template-rows: minmax(0, 1fr);
+}
+.wykres {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: var(--o-2);
+  min-width: 0;
+  min-height: 0;
+}
+.wykres header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--o-1) var(--o-3);
+  min-height: var(--cel);
+}
+.wykres h2 {
+  font-size: var(--t-2);
+  font-weight: 600;
+}
+.opis {
+  color: var(--tekst-2);
+  font-family: var(--kroj-waski);
+  font-variant-numeric: tabular-nums;
+}
+.pole {
+  position: relative;
+  min-height: 0;
+}
+.pole svg {
+  position: absolute;
+  inset: 0;
+}
+
+/* Obok paska zostaje wąska kolumna, więc rysunki stoją jeden pod drugim. */
+@media (max-width: 68.74em) {
+  .wykresy,
+  .wykresy[data-lawa] {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: none;
+    grid-auto-rows: 24rem;
+    height: auto;
+  }
+  .wykresy > :first-child {
+    grid-row: auto;
+  }
+}
+@media (max-width: 47.99em) {
+  .wykresy,
+  .wykresy[data-lawa] {
+    grid-auto-rows: 22rem;
+  }
+}

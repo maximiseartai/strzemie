@@ -1,0 +1,35 @@
+/* Kilka warunków w jednym rozdziale: nazwa, porównanie i punkt normy w trzech kolumnach. */
+.warunki {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 2fr) minmax(0, 1fr);
+  gap: var(--o-1) var(--o-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.warunki li {
+  display: contents;
+}
+.warunki li > :nth-child(2) {
+  font-family: var(--kroj-waski);
+  font-variant-numeric: tabular-nums;
+}
+.warunki li > :nth-child(3) {
+  color: var(--tekst-2);
+  font-size: var(--t-1);
+}
+.warunki [data-zle] > :nth-child(2) {
+  color: var(--zle);
+  font-weight: 600;
+}
+.czesc h4 {
+  padding: var(--o-3) 0 var(--o-1);
+}
+@media (max-width: 47.99em) {
+  .warunki {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .warunki li > :nth-child(3) {
+    display: none;
+  }
+}

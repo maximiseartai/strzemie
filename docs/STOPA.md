@@ -1,6 +1,6 @@
 # Stopa fundamentowa
 
-Kod: `pakiety/silnik/src/stopa/`. Liczy stopę i ławę tak, jak student oddaje je w projekcie: siły ze słupa, naprężenia pod stopą, nośność gruntu, przesuw, zbrojenie, zakotwienie, przebicie i ścinanie. Ekranu jeszcze nie ma. Zasady wspólne są w [ARCHITEKTURA.md](ARCHITEKTURA.md).
+Kod: `pakiety/silnik/src/stopa/`. Liczy stopę i ławę tak, jak student oddaje je w projekcie: siły ze słupa, naprężenia pod stopą, nośność gruntu, przesuw, zbrojenie, zakotwienie, przebicie i ścinanie. Ekran jest w `aplikacja/web/src/stopa/` i opisuje go [INTERFEJS.md](INTERFEJS.md). Zasady wspólne są w [ARCHITEKTURA.md](ARCHITEKTURA.md).
 
 ## Rozważone kształty
 
@@ -66,26 +66,27 @@ odporGruntu({ L, B }, V, e): Odpor | null  // naroża, płaszczyzna, dociskana c
 
 ### Element w układzie
 
-Nie dopisany, bo `schemat.ts` zmienia teraz słup.
+`zElementStopa` w `pakiety/uklady/src/schemat.ts`, obliczenia w `pakiety/uklady/src/stopa.ts`.
 
 ```ts
-export const zElementStopa = z.object({
-  id, nazwa: z.string().max(120).optional(), rodzaj: z.literal('stopa'),
-  /** Węzeł z podporą, do którego dochodzi słup. */
-  wezel: id,
-  /** Element słupa, z którego bierze się przekrój. Brak = `slupWprost`. */
-  slup: id.optional(),
-  slupWprost: zKsztaltStopy.shape.slup.optional(),
-  stopa: zKsztaltStopy.omit({ slup: true }),
-  grunt: zGrunt,
-  beton: z.enum(KLASY_BETONU), stal: z.enum(GATUNKI_STALI), kruszywo: dodatnia, parametry,
-  opcje: zOpcjeStopy.partial().optional(),
-  zestawy: z.enum(['norma', 'wpisane']).optional(),
-});
+interface ElementStopa {
+  id; nazwa?; rodzaj: 'stopa';
+  wezel;                                  // węzeł, w którym słup kończy się na wierzchu stopy
+  stopa;                                  // jak w DaneStopy, bez słupa
+  grunt; beton; stal; ciezar; kruszywo; parametry;
+  wspolczynniki?; opcje?;                 // tylko to, co ktoś zmienił
+  sily: ZestawSilStopy[];                 // co najmniej jeden
+  skadSily?: { nazwa; uwaga? };           // gdy oddał je słup
+}
+nowaStopa({ slup, stopa, grunt, sily, ... }): Uklad        // samodzielna, z kawałkiem słupa
+policzStopeUkladu(uklad, id): { ok: true; element; dane; wynik } | { ok: false; element; uwagi }
+slupStopy(uklad, element), zmienSlupStopy(uklad, element, slup)
 ```
 
-- Przekrój słupa ma jednego właściciela: element słupa. Stopa tylko na niego wskazuje.
-- Zestawy z przypadków układu: stałe to suma reakcji przypadków stałych, a zmienne to po jednym układzie na największe V, najmniejsze V i skrajne M w obu kierunkach, z ψ₀ przy towarzyszących.
+- **Przekrój słupa ma jednego właściciela: pręt, który stoi w tym węźle.** Osobne pole ze wskazaniem słupa nie jest potrzebne, bo pręt wynika z węzła, a po podziale słupa na dwa pręty wskazanie i tak by się zepsuło.
+- **Siły stopa trzyma u siebie.** Zestaw dla gruntu to pary stałe i zmienne z różnych układów obciążeń, więc nie jest jednym stanem konstrukcji. Słup oddaje je przy przejściu (`stan/na-stope.ts`). Stopa, która sama czyta reakcje ramy, to następny krok: `sily` staną się wtedy nieobowiązkowe, bez zmiany wersji.
+- **Wersja dokumentu zostaje 1**, bo nowy rodzaj elementu nie zmienia znaczenia żadnego starego pola. Dokumenty sprzed stopy czytają się tak samo.
+- Czy słup mieści się na stopie, sprawdzają obliczenia, a nie zapis. Inaczej dokument z za grubym słupem nie dałby się otworzyć i poprawić.
 - Sztywność gruntu do `podpora.wiezy` wymaga modułu podłoża, którego tu nie ma.
 
 ## Skąd wzory

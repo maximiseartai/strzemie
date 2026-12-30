@@ -1,0 +1,265 @@
+/**
+ * Stopa od ekranu startowego: prawdziwe zadanie z zajęć, siła i krawędzie w ręku, zapis i link.
+ *
+ * Zadanie to stopa pod słupem hali z materiałów Politechniki Wrocławskiej, http://minch.pl/projekt/Hala%20zelbetowa.pdf, rozdz. 7. Rozwiązanie
+ * sprawdza przebicie tylko na obwodzie, który cały leży poza stopą, a bliżej słupa beton jest wykorzystany w 108%.
+ */
+import { AxeBuilder } from '@axe-core/playwright';
+import type { Locator, Page } from '@playwright/test';
+import type { ElementStopa, Uklad } from '@strzemie/uklady';
+import { expect, menuBelki, odpowiedz, otworzWidok, przeciagnij, test, wpisz, zMenu, type Serwer } from './zaplecze.ts';
+
+test.use({ pierwszyRaz: true });
+
+const uchwyt = (page: Page, co: string): Locator => page.locator(`[data-uchwyt="${co}"]`);
+/** Pole, w które trafia mysz i palec. */
+const chwyt = (page: Page, co: 'sila' | 'bokL' | 'bokB' | 'wysokosc' | 'slup'): Locator => uchwyt(page, co).locator('[class*="_pole_"]').first();
+const zapisana = async (page: Page, serwer: Serwer): Promise<ElementStopa> => {
+  await expect(page.getByText('Zapisano', { exact: true })).toBeAttached();
+  return ((await serwer.projekt()) as unknown as Uklad).elementy![0] as ElementStopa;
+};
+const otworz = async (page: Page): Promise<void> => {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Stopa', exact: true }).click();
+  await expect(odpowiedz(page)).toHaveText('Stopa spełnia warunki');
+  await expect(chwyt(page, 'sila')).toBeVisible();
+};
+const wiersz = (page: Page, nazwa: string): Locator => page.getByRole('region', { name: 'Dane stopy' }).getByRole('button', { name: new RegExp(`^${nazwa}`) }).and(page.locator('[aria-keyshortcuts]'));
+const pole = (page: Page, nazwa: string | RegExp): Locator => page.getByRole('region', { name: 'Dane stopy' }).getByRole('textbox', { name: nazwa }).first();
+const wybierz = async (page: Page, nazwa: string, opcja: string): Promise<void> => {
+  await page.getByRole('combobox', { name: nazwa }).click();
+  await page.getByRole('option', { name: opcja, exact: true }).click();
+};
+
+/** Wpisuje zadanie z Wrocławia tak, jak przepisuje się je z kartki. */
+async function wroclaw(page: Page): Promise<void> {
+  await otworz(page);
+  await wiersz(page, 'Kształt').click();
+  await wpisz(pole(page, 'Długość L, m'), '2,3');
+  await wpisz(pole(page, 'Szerokość B, m'), '2,3');
+  await wpisz(pole(page, 'Wysokość, m'), '0,65');
+  await wpisz(pole(page, 'Wzdłuż L, mm'), '450');
+  await wpisz(pole(page, 'Wzdłuż B, mm'), '450');
+  await wpisz(pole(page, 'Głębokość spodu, m'), '1,1');
+  await wpisz(pole(page, /^Ciężar zasypki/), '18,5');
+  await wpisz(pole(page, /^Posadzka nad stopą/), '6');
+  await wiersz(page, 'Grunt').click();
+  await page.getByRole('button', { name: 'Znam φ i c' }).click();
+  await wpisz(pole(page, /^Ciężar gruntu/), '18,5');
+  await wpisz(pole(page, /^Kąt tarcia φ/), '32');
+  await wiersz(page, 'Siły ze słupa').click();
+  await page.getByRole('button', { name: 'Obliczeniowe' }).click();
+  for (const [nazwa, v] of [['V', '4463'], ['M L', '12,6'], ['H L', '3,48'], ['M B', '12,6'], ['H B', '3,48']] as const) await wpisz(pole(page, new RegExp(`^${nazwa}, obliczeniowe`)), v);
+  await wiersz(page, 'Zbrojenie').click();
+  for (const nr of [0, 1]) await wpisz(page.getByRole('textbox', { name: 'Liczba prętów, szt.' }).nth(nr), '23');
+  await page.getByRole('combobox', { name: 'Średnica' }).nth(1).click();
+  await page.getByRole('option', { name: '⌀16 mm' }).click();
+  await wiersz(page, 'Materiały').click();
+  await wybierz(page, 'Stal', '34GS');
+}
+
+test('zadanie z Wrocławia: słup przebija stopę bliżej, niż sprawdza rozwiązanie, a wyższa stopa wystarcza', async ({ page, serwer, isMobile }) => {
+  test.slow();
+  await wroclaw(page);
+  await expect(odpowiedz(page)).toHaveText('Słup przebije stopę');
+  await odpowiedz(page).getByRole('button').click();
+  await expect(page.getByRole('button', { name: /^Przebicie 108%/ })).toBeVisible();
+  // W źródle zbrojenie podzielono przez f_yk, więc 46,2 cm² nie wystarcza na 50,6 cm².
+  await page.getByRole('button', { name: /^Zginanie wzdłuż L 1\d\d%/ }).click();
+  await expect(page.getByRole('button', { name: /^Zbrojenie na zginanie/ })).toHaveAttribute('aria-expanded', 'true');
+  await expect(page.getByRole('main').locator('[data-rozdzial="zginanie"] li').filter({ hasText: /^Zginanie wzdłuż L/ })).toContainText(/50,\d+ > 46,2/);
+
+  await otworzWidok(page, 'Wykresy');
+  const obwod = page.getByRole('region', { name: 'Przebicie' }).getByRole('slider', { name: 'Obwód przebicia' });
+  await expect(obwod).toHaveAttribute('aria-valuetext', '0,39 m od słupa, beton wykorzystany w 108%');
+  await otworzWidok(page, '3D');
+  // Wyższa stopa: dwa razy 5 cm wyżej z klawiatury, a na końcu dobór znajduje najmniejszą.
+  if (!isMobile) {
+    await uchwyt(page, 'wysokosc').focus();
+    for (let i = 0; i < 2; i++) await page.keyboard.press('ArrowUp');
+    await expect(uchwyt(page, 'wysokosc')).toHaveAttribute('aria-valuetext', '0,75 m');
+    await expect(odpowiedz(page)).not.toHaveText('Słup przebije stopę');
+  }
+  await page.getByRole('button', { name: 'Dobierz najmniejszą' }).click();
+  await expect(odpowiedz(page)).toHaveText('Stopa spełnia warunki', { timeout: 20_000 });
+  const e = await zapisana(page, serwer);
+  expect(e.stopa.stopnie).toHaveLength(1);
+  expect(e.stopa.stopnie[0]!.h).toBeGreaterThan(0.65);
+  expect(e.sily[0]!.sily).toEqual({ rodzaj: 'obliczeniowe', razem: { V: 4463, H: { L: 3.48, B: 3.48 }, M: { L: 12.6, B: 12.6 } } });
+});
+
+test('siła w ręku odsuwa się od środka, część stopy się odrywa, a cofnięcie to jeden krok', async ({ page, serwer }) => {
+  await otworz(page);
+  await otworzWidok(page, 'Wykresy');
+  const rzut = page.getByRole('region', { name: 'Rzut' });
+  await expect(rzut.getByRole('group')).toHaveAttribute('aria-label', /dociska 100% podstawy, największy nacisk 276\s*kPa/);
+  await przeciagnij(page, rzut.locator('[data-uchwyt="sila"] circle').last(), 60, 0);
+  await expect(rzut.getByRole('group')).toHaveAttribute('aria-label', /dociska [4-9]\d% podstawy/);
+  await expect(rzut.getByText(/^odrywa się \d+%$/)).toBeVisible();
+  await expect(odpowiedz(page)).toHaveText('Grunt nie wytrzyma nacisku');
+  const { sily } = await zapisana(page, serwer);
+  const [{ sily: s }] = sily as [ElementStopa['sily'][number]];
+  if (s.rodzaj !== 'charakterystyczne') throw new Error();
+  expect(s.stale.M.L).toBeGreaterThan(200);
+  expect(s.stale.V).toBe(480);
+  await page.getByRole('banner').getByRole('button', { name: /^Cofnij/ }).click();
+  await expect(odpowiedz(page)).toHaveText('Stopa spełnia warunki');
+});
+
+test('krawędź, wysokość i słup na bryle: mysz i palec', async ({ page }) => {
+  await otworz(page);
+  await przeciagnij(page, chwyt(page, 'bokB'), 10, 40);
+  await expect(wiersz(page, 'Kształt')).toContainText(/2,6\s×\s(2,[1-9]|3)/);
+  await przeciagnij(page, chwyt(page, 'wysokosc'), 0, -30);
+  await expect(wiersz(page, 'Kształt')).toContainText(/×\s(0,[6-9]|1)/);
+  await przeciagnij(page, chwyt(page, 'slup'), 30, -6);
+  await expect(uchwyt(page, 'slup')).toHaveAttribute('aria-label', /przesunięty o 0,\d+ i/);
+});
+
+test.describe('mysz i klawiatura', () => {
+  test.beforeEach(({ isMobile }) => { test.skip(isMobile, 'Palec ma własny test.'); });
+
+  test('przeciągana siła zmienia bryłę, liczby i zdanie w tej samej klatce, a Esc w połowie niczego nie zostawia', async ({ page }) => {
+    await otworz(page);
+    const r = (await chwyt(page, 'sila').boundingBox())!;
+    const [x, y] = [r.x + r.width / 2, r.y + r.height / 2];
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await page.mouse.move(x + 6, y, { steps: 2 });
+    const { zmiany, czas } = await uchwyt(page, 'sila').evaluate((el, [px, py]) => {
+      const stan = () => [document.querySelector('[data-rysunek] svg')!.innerHTML, document.querySelector('[aria-label="Odpowiedź"]')!.textContent].join('\n');
+      let [poprzedni, ile] = [stan(), 0];
+      const start = performance.now();
+      const razy = 20;
+      for (let i = 1; i <= razy; i++) {
+        el.dispatchEvent(new PointerEvent('pointermove', { bubbles: true, pointerId: 1, pointerType: 'mouse', clientX: px + 6 + i * 8, clientY: py - i }));
+        const teraz = stan();
+        if (teraz !== poprzedni) ile++;
+        poprzedni = teraz;
+      }
+      return { zmiany: ile, czas: (performance.now() - start) / razy };
+    }, [x, y] as const);
+    expect(zmiany, 'każdy ruch od razu widać').toBe(20);
+    expect(czas, 'jeden ruch mieści się w klatce').toBeLessThan(16);
+    await expect(odpowiedz(page)).toHaveText('Grunt nie wytrzyma nacisku');
+    await page.keyboard.press('Escape');
+    await expect(odpowiedz(page)).toHaveText('Stopa spełnia warunki');
+    await page.mouse.up();
+    await expect(page.getByRole('banner').getByRole('button', { name: /^Cofnij/ })).toBeDisabled();
+  });
+
+  test('siła idzie za kursorem jeden do jednego', async ({ page }) => {
+    await otworz(page);
+    await page.keyboard.press('3');
+    await page.waitForTimeout(400);
+    const srodek = async () => { const r = (await uchwyt(page, 'sila').locator('circle').last().boundingBox())!; return [r.x + r.width / 2, r.y + r.height / 2] as const; };
+    const [x, y] = await srodek();
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await page.mouse.move(x + 60, y + 45, { steps: 6 });
+    const [x2, y2] = await srodek();
+    expect(Math.abs(x2 - x - 60)).toBeLessThan(4);
+    expect(Math.abs(y2 - y - 45)).toBeLessThan(4);
+    await page.mouse.up();
+  });
+
+  test('obręcz przebicia odsuwa się od słupa, pokazuje obie liczby, a dwuklik wraca do najgorszego miejsca', async ({ page }) => {
+    await otworz(page);
+    await otworzWidok(page, 'Wykresy');
+    const przebicie = page.getByRole('region', { name: 'Przebicie' });
+    const suwak = przebicie.getByRole('slider', { name: 'Obwód przebicia' });
+    const najgorszy = await suwak.getAttribute('aria-valuetext');
+    await przeciagnij(page, suwak.locator('circle').last(), 150, 0);
+    await expect(suwak).not.toHaveAttribute('aria-valuetext', najgorszy!);
+    await otworzWidok(page, '3D');
+    // Obręcz na bryle to ten sam obwód co na wykresie.
+    await expect(uchwyt(page, 'obwod')).toHaveAttribute('aria-valuetext', (await suwakTekst(page))!);
+    await uchwyt(page, 'obwod').focus();
+    for (let i = 0; i < 3; i++) await page.keyboard.press('ArrowLeft');
+    await expect(uchwyt(page, 'obwod')).toContainText(/vEd 0,\d\d ≤ vRd 0,\d\d\s*MPa/);
+    await page.keyboard.press('Escape');
+    await otworzWidok(page, 'Wykresy');
+    await suwak.locator('circle').last().dblclick();
+    await expect(suwak).toHaveAttribute('aria-valuetext', najgorszy!);
+  });
+  const suwakTekst = (page: Page) => uchwyt(page, 'obwod').first().getAttribute('aria-valuetext');
+
+  test('wspornik w licu albo 0,15 za licem: obie liczby widać przed wyborem', async ({ page, serwer }) => {
+    await otworz(page);
+    await otworzWidok(page, 'Wykresy');
+    const wybor = page.getByRole('group', { name: 'Gdzie zaczyna się wspornik' });
+    await expect(wybor.getByRole('button', { name: /^0,15 za licem 299,1/ })).toHaveAttribute('aria-pressed', 'true');
+    await wybor.getByRole('button', { name: /^W licu 270,3/ }).click();
+    await expect(page.getByRole('region', { name: 'Przekrój' }).getByText(/^M = 270,3/)).toBeVisible();
+    expect((await zapisana(page, serwer)).opcje).toEqual({ przekroj: 'lico' });
+  });
+
+  test('zapis, odświeżenie i link niosą całą stopę do drugiej przeglądarki', async ({ page, serwer, drugieOkno, context, browserName }) => {
+    test.skip(browserName !== 'chromium', 'Tylko Chromium oddaje testowi schowek.');
+    await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+    await otworz(page);
+    await wiersz(page, 'Kształt').click();
+    await page.getByRole('button', { name: 'Stopa schodkowa' }).click();
+    await wpisz(pole(page, 'Długość L, m'), '3');
+    const wzor = await zapisana(page, serwer);
+    await page.reload();
+    await expect(wiersz(page, 'Kształt')).toContainText('3,0 × 2,0 × 0,5');
+    await zMenu(page, 'Skopiuj link do konstrukcji');
+    await expect(page.getByText('Skopiowano link')).toBeVisible();
+    await drugieOkno.goto(await page.evaluate(() => navigator.clipboard.readText()));
+    await expect(wiersz(drugieOkno, 'Kształt')).toContainText('3,0 × 2,0 × 0,5');
+    await drugieOkno.getByRole('button', { name: 'Zapisz u siebie' }).click();
+    await expect.poll(async () => (await serwer.lista()).length).toBe(2);
+    expect(await zapisana(drugieOkno, serwer)).toEqual(wzor);
+    // Z listy wraca się prosto do stopy, a nie do rysunku ramy.
+    await zMenu(page, 'Nowa belka');
+    await expect(odpowiedz(page)).toHaveText(/^Belka wytrzyma/);
+    await zMenu(page, 'Projekty');
+    await page.getByRole('dialog').getByRole('button', { name: /^Stopa pod słupem/ }).first().click();
+    await expect(chwyt(page, 'sila')).toBeVisible();
+    await expect(menuBelki(page)).toHaveText(/^Stopa pod słupem/);
+  });
+
+  test('ława: siły na metr, bez przebicia, a współczynniki gruntu mówią, skąd są', async ({ page }) => {
+    await otworz(page);
+    await page.keyboard.press('k');
+    await page.getByRole('button', { name: 'Ława pod ścianą, pasek 1 m' }).click();
+    await expect(odpowiedz(page)).toHaveText('Stopa spełnia warunki');
+    await expect(uchwyt(page, 'obwod')).toHaveCount(0);
+    await page.getByRole('banner').getByRole('button', { name: 'Widok', exact: true }).click();
+    await page.getByRole('tab', { name: 'Norma' }).click();
+    await expect(page.getByText('w tekście normy ich jeszcze nie potwierdziliśmy')).toBeVisible();
+    await otworzWidok(page, 'Obliczenia');
+    await page.getByRole('button', { name: /^Nośność gruntu/ }).click();
+    await expect(page.getByRole('main').getByText('w tekście normy ich jeszcze nie potwierdziliśmy')).toHaveCount(2);
+  });
+});
+
+async function bezUwag(page: Page): Promise<void> {
+  // Kontrast liczy się dopiero wtedy, gdy nic się nie przenika.
+  await page.waitForTimeout(350);
+  const { violations } = await new AxeBuilder({ page }).analyze();
+  expect.soft(violations.filter((v) => v.impact === 'serious' || v.impact === 'critical')
+    .flatMap((v) => v.nodes.map((n) => `${v.id}: ${n.target.join(' ')} | ${n.any[0]?.message ?? v.help}`))).toEqual([]);
+}
+
+test('dostępność: bryła, dane, wykresy, obliczenia i pasek', async ({ page, browserName }) => {
+  test.skip(browserName !== 'chromium', 'axe czyta drzewo strony, które w obu przeglądarkach jest to samo.');
+  test.slow();
+  await otworz(page);
+  await bezUwag(page);
+  for (const w of ['Kształt', 'Grunt', 'Siły ze słupa', 'Zbrojenie', 'Materiały']) {
+    await wiersz(page, w).click();
+    await bezUwag(page);
+  }
+  await wiersz(page, 'Materiały').click();
+  await otworzWidok(page, 'Wykresy');
+  await bezUwag(page);
+  await otworzWidok(page, 'Obliczenia');
+  await page.getByRole('button', { name: /^Przebicie/ }).click();
+  await bezUwag(page);
+  await page.getByRole('banner').getByRole('button', { name: 'Widok', exact: true }).click();
+  await bezUwag(page);
+  await page.getByRole('tab', { name: 'Norma' }).click();
+  await bezUwag(page);
+});

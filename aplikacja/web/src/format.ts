@@ -2,7 +2,7 @@
 
 export type Wielkosc =
   | 'polozenie' | 'wymiar' | 'sila' | 'liniowe' | 'moment' | 'sigmaBetonu' | 'sigmaStali'
-  | 'promile' | 'pole' | 'ugiecie' | 'rysa' | 'procent' | 'krzywizna' | 'temperatura' | 'bezwymiarowa';
+  | 'promile' | 'pole' | 'ugiecie' | 'rysa' | 'procent' | 'krzywizna' | 'temperatura' | 'bezwymiarowa' | 'nacisk';
 
 const REGULY: Record<Wielkosc, { miejsca: number; jednostka: string }> = {
   polozenie: { miejsca: 2, jednostka: 'm' },
@@ -20,6 +20,7 @@ const REGULY: Record<Wielkosc, { miejsca: number; jednostka: string }> = {
   krzywizna: { miejsca: 4, jednostka: '1/m' },
   temperatura: { miejsca: 0, jednostka: '°C' },
   bezwymiarowa: { miejsca: 2, jednostka: '' },
+  nacisk: { miejsca: 0, jednostka: 'kPa' },
 };
 
 const BRAK = '–';

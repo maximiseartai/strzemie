@@ -9,7 +9,7 @@
 import { z } from 'zod';
 import type { Beton, Stal } from '../materialy.ts';
 import type { Parametry } from '../schemat.ts';
-import type { Krok, Sytuacja } from '../wyniki.ts';
+import type { Krok } from '../wyniki.ts';
 
 const dodatnia = z.number().positive();
 const nieujemna = z.number().nonnegative();
@@ -108,12 +108,10 @@ export const zGrunt = z.discriminatedUnion('rodzaj', [
 ]);
 export type Grunt = z.infer<typeof zGrunt>;
 
+const zWKierunkach = z.object({ L: z.number(), B: z.number() });
 /** Siły z jednego układu obciążeń. */
-export interface SilyStopy {
-  V: number;
-  H: WKierunkach<number>;
-  M: WKierunkach<number>;
-}
+export const zSilyStopy = z.object({ V: z.number(), H: zWKierunkach, M: zWKierunkach });
+export type SilyStopy = z.infer<typeof zSilyStopy>;
 export const SILY_ZEROWE: SilyStopy = { V: 0, H: { L: 0, B: 0 }, M: { L: 0, B: 0 } };
 
 /**
@@ -127,15 +125,18 @@ export const silyZReakcji = ({ sila: [x, y, z], moment: [wokolX, , wokolZ] }: { 
  * Siły, które występują naraz, jak zestaw w słupie. Zmienne są już zsumowane z ψ₀ obciążeń towarzyszących. Największe V i największe M
  * z różnych układów to dwa zestawy.
  */
-export interface ZestawSilStopy {
-  id: string;
-  nazwa: string;
-  sytuacja: Sytuacja;
-  sily:
-    | { rodzaj: 'charakterystyczne'; stale: SilyStopy; zmienne: SilyStopy; /** Do (6.10a). Brak = 1, czyli zwykłe (6.10). */ psi0?: number }
+export const zZestawSilStopy = z.object({
+  id: z.string().min(1).max(40),
+  nazwa: z.string().max(120),
+  sytuacja: z.enum(['trwala', 'wyjatkowa']),
+  sily: z.discriminatedUnion('rodzaj', [
+    /** `psi0` do (6.10a). Brak = 1, czyli zwykłe (6.10). */
+    z.object({ rodzaj: z.literal('charakterystyczne'), stale: zSilyStopy, zmienne: zSilyStopy, psi0: nieujemna.max(1).optional() }),
     /** N_Ed i M_Ed przepisane z zadania. `srednia` zamienia je na charakterystyczne, brak = 1,4. */
-    | { rodzaj: 'obliczeniowe'; razem: SilyStopy; srednia?: number };
-}
+    z.object({ rodzaj: z.literal('obliczeniowe'), razem: zSilyStopy, srednia: dodatnia.optional() }),
+  ]),
+});
+export type ZestawSilStopy = z.infer<typeof zZestawSilStopy>;
 
 /** Załącznik krajowy do PN-EN 1997-1 (Ap2:2010), podejście obliczeniowe 2*. Co potwierdzono, mówi docs/STOPA.md. */
 export const WSPOLCZYNNIKI_GRUNTU_PL = {
@@ -144,20 +145,22 @@ export const WSPOLCZYNNIKI_GRUNTU_PL = {
   /** Obrót, stan EQU: stałe utrzymujące i przewracające, zmienne przewracające. */
   gammaGstb: 0.9, gammaGdst: 1.1, gammaQdst: 1.5,
 } as const;
-export type WspolczynnikiGruntu = Record<keyof typeof WSPOLCZYNNIKI_GRUNTU_PL, number>;
+export const zWspolczynnikiGruntu = z.object({ gammaRv: dodatnia, gammaRh: dodatnia, gammaGstb: dodatnia, gammaGdst: dodatnia, gammaQdst: dodatnia });
+export type WspolczynnikiGruntu = z.infer<typeof zWspolczynnikiGruntu>;
 
-export interface OpcjeStopy {
+export const zOpcjeStopy = z.object({
   /** Gdzie zaczyna się wspornik: 0,15 szerokości słupa w głąb od lica albo w licu. */
-  przekroj: 'wGlebi' | 'lico';
+  przekroj: z.enum(['wGlebi', 'lico']),
   /** Prostokątny wspornik obejmuje całą szerokość stopy, trapezowy tylko pole między narożami słupa i stopy. */
-  wsporniki: 'prostokatne' | 'trapezowe';
+  wsporniki: z.enum(['prostokatne', 'trapezowe']),
   /** Co porównać z podanym oporem: największe naprężenie przy krawędzi czy średnie na polu efektywnym. */
-  rozklad: 'liniowy' | 'efektywny';
+  rozklad: z.enum(['liniowy', 'efektywny']),
   /** Czy od samych obciążeń stałych cała podstawa ma dociskać grunt. */
-  rdzenOdStalych: boolean;
+  rdzenOdStalych: z.boolean(),
   /** Ramię sił w przekroju jako część d. Gdy z równowagi wychodzi mniejsze, liczy się mniejsze. */
-  ramie: number;
-}
+  ramie: dodatnia.max(1),
+});
+export type OpcjeStopy = z.infer<typeof zOpcjeStopy>;
 export const OPCJE_STOPY: OpcjeStopy = { przekroj: 'wGlebi', wsporniki: 'prostokatne', rozklad: 'liniowy', rdzenOdStalych: true, ramie: 0.9 };
 
 export interface DaneStopy {

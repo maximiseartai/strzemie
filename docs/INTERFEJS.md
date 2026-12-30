@@ -200,6 +200,22 @@ Katalog `slup/`. Dokument to układ z elementem `slup`, więc zapis, link i cofa
 - **Próba.** Wszystkie siły rosną od zera. Punkt odchodzi od prostej, bo drugi rząd rośnie szybciej niż siła. Oś kończy się wyboczeniem, które leży zwykle kilka razy dalej niż koniec nośności, więc kropkowana część osi ma własną podziałkę.
 - **Przekrój stoi na środku**, dlatego w prawym pasku słupa nie ma zakładki `Przekrój`.
 
+### Stopa
+
+Podstawa: [STOPA.md](STOPA.md). Katalog `stopa/`. Część kalkulatorów stóp odrzuca stopę, która się odrywa, a przeciągania krawędzi nie opisuje żaden z przejrzanych. U nas jedno i drugie robi się ręką.
+
+- **Bryła.** Stopa, kawałek słupa i nacisk gruntu pod spodem jako druga bryła: głębokość i kolor mówią to samo. Podany opór to przerywana linia na tej samej głębokości, a co wychodzi poza nią, jest czerwone. Część, która straciła kontakt z gruntem, blednie. Głębokość wykresu i kamera stoją, dopóki coś jest w ręku.
+- **Przechył** stopy jest rysunkiem, a nie wynikiem, bo osiadania nie liczymy. Pasek nazywa go „bez skali” i pozwala wyłączyć.
+- **Co się chwyta.** Siła zmienia moment, M = V · e: ten z obciążeń stałych albo zmiennych, który w tej kombinacji jest większy. Krawędź odsuwa obie strony naraz, więc słup zostaje na środku. Słup przyciągają środek stopy i miejsce, w którym nacisk się wyrównuje. Wymiary idą co 5 cm, z Alt co 1 cm. Esc w połowie ruchu przywraca to, co było.
+- **Obręcz przebicia** jest na bryle zawsze, a złapana odsłania stożek, który słup by wyciął, i obie liczby. Ten sam obwód stoi w rzucie i na wykresie. Dwuklik wraca do najgorszego.
+- **Kombinacja** jest jedna na wszystkich rysunkach i ma podpis pod bryłą. Zaczyna się od najgorszej dla gruntu. Kto złapał siłę, zostaje przy tej, którą trzymał, bo inaczej po puszczeniu odskoczyłaby mu spod ręki. O przebiciu mówi zawsze kombinacja, która o nim decyduje.
+- **Wykresy** to rzut, przekrój i przebicie. Nacisk w rzucie ma pięć równych pasm, bo gradient należy do bryły. Wybór „W licu / 0,15 za licem” ma w sobie oba momenty.
+- **Zdanie** mówi „Stopa spełnia warunki”, nigdy „wytrzyma”, a obok stoi, czego program nie sprawdza: osiadania i połączenia ze słupem.
+- **Dobierz najmniejszą** liczy w osobnym wątku i jest jednym krokiem cofania. Ciemny jest wtedy, gdy stopa czegoś nie spełnia.
+- **Współczynniki z polskiego załącznika do Eurokodu 7** nie są potwierdzone u źródła. Mówi to jedno zdanie w zakładce Norma i przy nośności gruntu w Obliczeniach.
+- **Ze słupa** przychodzi się z gotowymi zestawami sił (`stan/na-stope.ts`), a wraca strzałką nad odpowiedzią. Stopa jest osobnym dokumentem.
+- **Na telefonie** wymiary stoją w wierszu pod rysunkiem, a na nim pojawia się tylko ten, który ktoś właśnie zmienia.
+
 ### Klawiatura
 
 | Klawisz | Działanie |
@@ -229,6 +245,8 @@ Na rysunku konstrukcji litery grup należą do niej, a reszta działa tak samo.
 | Enter | otwiera zaznaczony rygiel jak belkę |
 | Delete | usuwa zaznaczone |
 | Esc | cofa po jednym poziomie: ciąg prętów, zaznaczenie, narzędzie, grupa, a w otwartym ryglu powrót do konstrukcji |
+
+Na stopie K, G, O, Z i M otwierają kształt, grunt, siły, zbrojenie i materiały, a 0 do 3 kierunki. Tab przechodzi przez uchwyty, strzałki je przesuwają, z Alt drobniej.
 
 Nawiasy i cyfry czyta się z miejsca klawisza, bo na części polskich układów wymagają Alt.
 Tab przechodzi przez etykiety obciążeń, podpór i przegubów na bryle: strzałki przesuwają (Shift 0,5 m, Alt 1 cm), Enter otwiera edycję, Delete usuwa. Enter na uchwycie otwiera przekrój.
@@ -316,9 +334,22 @@ Konstrukcja z prętów:
 | Połącz, Połóż na | lewy, po kliknięciu skrzyżowania | `combine`, `layers-2` |
 | Kolory, wykres na konstrukcji, Patrz | prawy, `Widok` | jak w belce |
 
+Stopa:
+
+| Funkcja | Miejsce | Znak |
+| --- | --- | --- |
+| Stopa | ekran startowy | obrazek stopy |
+| Powrót do słupa | lewy, początek paska | `arrow-left` |
+| Dobierz najmniejszą | lewy, pod odpowiedzią | `scan-search` |
+| Kształt, Grunt, Siły ze słupa, Zbrojenie, Materiały | lewy, wiersze | jak w belce, a grunt własny `grunt` |
+| Płaska, Schodkowa, Ława | lewy, Kształt | rysunek przekroju |
+| Nacisk gruntu, Przebicie, Zginanie i pręty | prawy, `Widok` | własne `grunt` i `przebicie`, `wykresy` |
+| Kombinacja na rysunku | prawy, `Widok`, i podpis pod bryłą | własny `grunt` |
+| Pokaż na stopie | Obliczenia, w rozdziale | własny `stopa` |
+
 ## Strony i widoki
 
-Konstrukcja z prętów ma dwa widoki: 3D i Wykresy. Próba i Obliczenia należą do otwartego pręta, a `Drukuj` tylko do belki. Które widoki ma otwarta rzecz, mówi `zakladkiKonstrukcji` w `powloka/widoki.ts`. „Znajdź belkę” i „Porównaj z innym wynikiem” liczą belkę, która stoi sama, więc przy konstrukcji i jej ryglu ich nie ma.
+Konstrukcja z prętów ma dwa widoki: 3D i Wykresy, a stopa trzy, bo ma też własne Obliczenia. Słup ma wszystkie cztery, tak jak belka. W konstrukcji Próba i Obliczenia należą do otwartego pręta, a `Drukuj` tylko do belki. Które widoki ma otwarta rzecz, mówi `zakladkiKonstrukcji` w `powloka/widoki.ts`. „Znajdź belkę” i „Porównaj z innym wynikiem” liczą belkę, która stoi sama, więc przy konstrukcji i jej ryglu ich nie ma.
 
 1. **3D**: bryła. Nic poza nią.
 2. **Wykresy**: schemat z przeciąganiem, a pod nim M, V, T i ugięcie, z nośnością lub granicą. T tylko przy skręcaniu, N tylko przy sile wzdłuż belki. Gdy belka zgina się też w bok, nad schematem jest wybór „Z boku” albo „Z góry”. Wykresy dzielą między siebie całą wysokość okna.
@@ -416,6 +447,7 @@ Zakres obliczeń, czyli czego program nie sprawdza, stoi tylko w drukowanej notc
 | `scena/` | bryła 3D |
 | `uklad/` | konstrukcja z prętów: ekran startowy, rysowanie, bryła, wykresy i otwieranie rygla jak belki. `model.ts` zmienia dokument czystymi funkcjami, `gesty.ts` zamienia ruch myszy i palca na te zmiany, `belka.ts` wycina rygiel |
 | `slup/` | słup: bryła z siłą, krzywa M-N, przekrój z prętami do ciągnięcia, trzy długości wyboczeniowe, próba i obliczenia. `model.ts` zmienia dokument, `wynik.ts` pamięta rachunek, `prety.ts` zamienia ruch pręta na zbrojenie |
+| `stopa/` | stopa i ława: bryła z naciskiem gruntu, rzut, przekrój, przebicie, dobór i obliczenia. `model.ts` zmienia dokument, `ruchy.ts` mówi, co znaczy pociągnięcie każdej rzeczy, `przestrzen.ts` ma wspólne punkty bryły i uchwytów |
 | `przekroj/`, `obliczenia/` | przekrój z naprężeniami i rdzeniem, ślad obliczeń i ugięcie w czasie |
 | `klocki/` | dowolny przekrój z klocków: układanie, rdzeń, naprężenia, dobór wymiaru |
 | `przyklady/`, `porownanie/` | galeria gotowych belek, porównanie kilku przekrojów |

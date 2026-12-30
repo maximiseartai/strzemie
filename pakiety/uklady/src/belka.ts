@@ -7,7 +7,7 @@ import {
   type Reakcja, type Tablica,
 } from '@strzemie/silnik';
 import { osiePodpory, wiersz } from './osie.ts';
-import { RUCHY, zUklad, type ElementBelka, type ElementUkladu, type KoniecPreta, type ObciazenieUkladu, type PodporaWezla, type Pret, type Ruch, type Uklad, type Wezel } from './schemat.ts';
+import { RUCHY, zUklad, type ElementBelka, type ElementPretow, type ElementUkladu, type KoniecPreta, type ObciazenieUkladu, type PodporaWezla, type Pret, type Ruch, type Uklad, type Wezel } from './schemat.ts';
 import { wolneRuchy } from './statyka/niezmiennosc.ts';
 import type { Stan } from './statyka/rozwiaz.ts';
 import { policzUklad } from './policz.ts';
@@ -133,7 +133,7 @@ export function element<R extends ElementUkladu['rodzaj']>({ elementy = [] }: Uk
 }
 
 /** Węzły elementu po kolei i ich odległości od początku. */
-function wezlyElementu({ wezly, prety }: Uklad, { prety: ciag }: ElementUkladu): { w: Wezel; x: number; pret: Pret | null }[] {
+function wezlyElementu({ wezly, prety }: Uklad, { prety: ciag }: ElementPretow): { w: Wezel; x: number; pret: Pret | null }[] {
   const wezel = new Map(wezly.map((w) => [w.id, w]));
   const wynik: { w: Wezel; x: number; pret: Pret | null }[] = [];
   for (const id of ciag) {

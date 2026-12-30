@@ -1,6 +1,7 @@
 /** Spis widoków. Zakładki powstają z tej listy, więc nowy widok dopisuje się tylko tutaj, a stronę także w menu nagłówka. */
 import { createElement, lazy, useState, type ComponentType } from 'react';
 import { Box, Calculator, FileInput, Search, Target, Weight, Zap } from 'lucide-react';
+import { jestStopa } from '../stan/dokument.ts';
 import { slupNaEkranie, useUklad } from '../stan/uklad.ts';
 import type { Strona, WidokBelki } from '../stan/widok.ts';
 import { ZnakKlockow, ZnakPodpor, ZnakPretow, ZnakProby, ZnakPrzemieszczenia, ZnakRoznicy, ZnakWykresow, ZnakZadania, type Znak } from '../ui/znaki.tsx';
@@ -54,13 +55,20 @@ export const WIDOKI: readonly Wpis<Exclude<WidokBelki, '3d'>>[] = [
 /** Zakładki na górze, w tej kolejności działają ⌥1 do ⌥4. */
 export const ZAKLADKI: readonly { id: WidokBelki; nazwa: string; znak: Znak }[] = [{ id: '3d', nazwa: '3D', znak: Box }, ...WIDOKI.filter((w) => !w.pusty)];
 
-/** Rysunek konstrukcji ma tylko te z nich. Pozostałe wracają, gdy jej pręt jest otwarty jak belka. */
+/** Konstrukcja z prętów ma tylko te z nich. Pozostałe wracają, gdy jej pręt jest otwarty jak belka. */
 const ZAKLADKI_KONSTRUKCJI: readonly WidokBelki[] = ['3d', 'wykresy'];
+/** Stopa ma też własne obliczenia. Próby do zniszczenia nie ma, bo program nie wie, jak pęka stopa. */
+const ZAKLADKI_STOPY: readonly WidokBelki[] = ['3d', 'wykresy', 'obliczenia'];
 /** Zakładki tego, co jest otwarte z dokumentu układu. Słup ma wszystkie cztery, tak jak belka. */
-export const zakladkiKonstrukcji = (): readonly WidokBelki[] => (slupNaEkranie(useUklad.getState()) === null ? ZAKLADKI_KONSTRUKCJI : ZAKLADKI.map((z) => z.id));
+export function zakladkiKonstrukcji(): readonly WidokBelki[] {
+  const stan = useUklad.getState();
+  if (slupNaEkranie(stan) !== null) return ZAKLADKI.map((z) => z.id);
+  return jestStopa(stan.uklad) ? ZAKLADKI_STOPY : ZAKLADKI_KONSTRUKCJI;
+}
 
 /** Rysunek konstrukcji i pytanie, od którego zaczyna się nową. Mają wspólny kod, którego sama belka nie potrzebuje. */
 export const EkranKonstrukcji = widok(() => import('../uklad/index.tsx'));
+export const EkranStopy = widok(() => import('../stopa/index.tsx'));
 export const EkranStartowy = widok(() => import('../uklad/Start.tsx'));
 export const EkranSlupa = widok(() => import('../slup/index.tsx'));
 export const WIDOKI_SLUPA: Readonly<Record<Exclude<WidokBelki, '3d'>, ComponentType>> = {

@@ -1,0 +1,127 @@
+/* Beton, grunt i nacisk na płaskich rysunkach. */
+.pusta {
+  fill: var(--tlo);
+}
+.obrys,
+.stopien {
+  fill: none;
+  stroke: var(--tekst);
+  stroke-width: 1.5;
+}
+.stopien {
+  stroke: color-mix(in oklab, var(--tekst) 50%, transparent);
+}
+.pasmo[data-pasmo='0'] {
+  fill: color-mix(in oklab, var(--dane-1) 50%, var(--tlo));
+}
+.pasmo[data-pasmo='1'] {
+  fill: var(--dane-1);
+}
+.pasmo[data-pasmo='2'] {
+  fill: color-mix(in oklab, var(--dane-1) 50%, var(--dane-2));
+}
+.pasmo[data-pasmo='3'] {
+  fill: var(--dane-2);
+}
+.pasmo[data-pasmo='4'] {
+  fill: color-mix(in oklab, var(--dane-2) 50%, var(--dane-3));
+}
+.pasmo[data-pasmo='zle'] {
+  fill: var(--zle);
+}
+.oderwana {
+  fill: none;
+  stroke: var(--tekst-2);
+  stroke-dasharray: 5 4;
+}
+.slup {
+  fill: color-mix(in oklab, var(--tekst) 50%, var(--tlo));
+  stroke: var(--chwyt);
+  stroke-width: 2;
+}
+.slup[data-stoi] {
+  stroke: var(--tekst);
+}
+
+.beton {
+  fill: color-mix(in oklab, var(--tekst) 15%, var(--tlo));
+  stroke: var(--tekst);
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+}
+.zasypka {
+  fill: color-mix(in oklab, var(--tekst) 5%, var(--tlo));
+}
+.teren {
+  stroke: var(--tekst);
+  stroke-width: 1.5;
+}
+.kreski {
+  fill: none;
+  stroke: color-mix(in oklab, var(--tekst) 50%, transparent);
+}
+.pret {
+  fill: none;
+  stroke: var(--rozciaganie);
+  stroke-linecap: round;
+}
+.kropka {
+  fill: var(--tekst);
+}
+.nacisk {
+  fill: color-mix(in oklab, var(--dane-3) 15%, transparent);
+  stroke: var(--dane-3);
+  stroke-width: 1.5;
+}
+.nadmiar {
+  fill: var(--zle);
+}
+.klamra {
+  fill: none;
+  stroke: var(--rozciaganie);
+  stroke-width: 1.5;
+}
+.moment {
+  fill: var(--tekst);
+  font-weight: 600;
+}
+.woda {
+  stroke: var(--sciskanie);
+  stroke-dasharray: 8 4;
+}
+
+/* ---- Przebicie ---- */
+
+.siatka {
+  stroke: color-mix(in oklab, var(--tekst) 15%, transparent);
+}
+.ed {
+  fill: none;
+  stroke: var(--dane-3);
+  stroke-width: 2;
+}
+.edZle {
+  fill: none;
+  stroke: var(--zle);
+  stroke-width: 3;
+}
+.rd {
+  fill: none;
+  stroke: var(--tekst-2);
+  stroke-width: 1.5;
+  stroke-dasharray: 6 4;
+}
+.kursor {
+  stroke: var(--chwyt);
+  stroke-width: 2;
+}
+.kropkaEd {
+  fill: var(--dane-3);
+  stroke: var(--tlo);
+  stroke-width: 1.5;
+}
+.kropkaRd {
+  fill: var(--tekst-2);
+  stroke: var(--tlo);
+  stroke-width: 1.5;
+}

@@ -5,8 +5,9 @@ import type { Cecha } from '../api/Konflikt.tsx';
 const ile = (n: number, jeden: string, kilka: string, wiele: string): string => `${n} ${n === 1 ? jeden : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? kilka : wiele}`;
 
 const elementy = ({ elementy: e = [] }: Uklad): string => {
-  const [rygle, slupy] = [e.filter((q) => q.rodzaj === 'belka').length, e.filter((q) => q.rodzaj === 'slup').length];
-  return [...(rygle ? [ile(rygle, 'rygiel', 'rygle', 'rygli')] : []), ...(slupy ? [ile(slupy, 'słup', 'słupy', 'słupów')] : [])].join(', ') || 'brak';
+  const ileRodzaju = (r: (typeof e)[number]['rodzaj']) => e.filter((q) => q.rodzaj === r).length;
+  const [rygle, slupy, stopy] = [ileRodzaju('belka'), ileRodzaju('slup'), ileRodzaju('stopa')];
+  return [...(rygle ? [ile(rygle, 'rygiel', 'rygle', 'rygli')] : []), ...(slupy ? [ile(slupy, 'słup', 'słupy', 'słupów')] : []), ...(stopy ? [ile(stopy, 'stopa', 'stopy', 'stóp')] : [])].join(', ') || 'brak';
 };
 
 export const CZESCI_KONSTRUKCJI: readonly Cecha<Uklad>[] = [

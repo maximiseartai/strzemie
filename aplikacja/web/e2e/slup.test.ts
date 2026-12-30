@@ -208,6 +208,17 @@ test('słup pod belką dostaje jej reakcję, a powrót oddaje belkę', async ({ 
   await expect(menuBelki(page)).toHaveText('Belka stropowa');
 });
 
+test('stopa pod słupem dostaje jego siły, a powrót oddaje ten sam słup', async ({ page }) => {
+  await nowySlup(page);
+  const slup = await odpowiedz(page).innerText();
+  await page.getByRole('button', { name: 'Policz stopę' }).click();
+  await expect(odpowiedz(page)).toHaveText(/^Stopa /);
+  await expect(page.getByRole('region', { name: 'Dane stopy' }).getByRole('button', { name: /^Siły ze słupa/ })).toHaveText(/1\s?400/);
+  await page.getByRole('button', { name: 'Słup', exact: true }).first().click();
+  await expect(odpowiedz(page)).toHaveText(slup);
+  await expect(page.getByRole('button', { name: 'Policz stopę' })).toBeVisible();
+});
+
 test('bez uwag o dostępności na każdym widoku słupa', async ({ page, browserName }) => {
   test.skip(browserName !== 'chromium', 'axe czyta drzewo strony, które w obu przeglądarkach jest to samo.');
   const bezUwag = async () => {

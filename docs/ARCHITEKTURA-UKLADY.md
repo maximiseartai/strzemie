@@ -9,7 +9,7 @@ Dotyczy pakietu `pakiety/uklady`: ram płaskich i przestrzennych, kratownic, rus
 Trzy warstwy, każda wie tylko o tej pod sobą:
 
 ```
-element konstrukcyjny   belka i słup, później stopa i tarcza: zbrojenie, środowisko, warunki normy
+element konstrukcyjny   belka, słup i stopa, później tarcza: zbrojenie, środowisko, warunki normy
         │ wskazuje pręty i węzły
 układ                   węzły, pręty, podpory, obciążenia: to, co się rysuje i przeciąga
         │ zamienia się na
@@ -67,7 +67,7 @@ interface Uklad {
   przypadki: { id; nazwa; dzialanie: IdOddzialywania; ciezarWlasny?; obustronny? }[];
   obciazenia: ObciazenieUkladu[]; // każde należy do przypadku
   kombinacje?: { id; nazwa; mnozniki: Record<idPrzypadku, number> }[];
-  elementy?: ElementUkladu[];     // belka albo słup, wskazuje ciąg prętów
+  elementy?: ElementUkladu[];     // belka albo słup na ciągu prętów, stopa pod węzłem
   laczniki?: { id; a; b; wiezy: Partial<Record<Ruch, Wiez>> }[]; // dwa węzły w jednym miejscu
   scinanie?: boolean;             // czy ścinanie też wygina pręty
   zapis?: { l?; EI? };            // ile metrów ma l i ile kNm² ma EI, gdy zadanie jest na literach
@@ -127,7 +127,7 @@ Obciążenie pręta to **to samo obciążenie co w belce** (te same pola: `x`, `
 
 | Rzecz | Gdzie | Co dochodzi |
 | --- | --- | --- |
-| stopa, ława | `elementy`, `rodzaj: 'stopa'`, wskazuje węzeł z podporą | wymiary i grunt. Sztywność gruntu trafia do `podpora.wiezy`, tak jak dziś sztywność słupa trafia do podpory belki |
+| sztywność gruntu pod stopą | `podpora.wiezy`, tak jak dziś sztywność słupa trafia do podpory belki | moduł podłoża. Sama stopa już jest: [STOPA.md](STOPA.md) |
 | tarcza | nowa lista `tarcze`: obrys, otwory, grubość, węzły na brzegu | własna siatka, której węzły i macierze dochodzą do tej samej `Siatka` |
 | cięgno, podpora tylko dociskająca | pole pręta albo podpory | powtarzanie obliczeń |
 | mimośród pręta w węźle | pole pręta | sztywne ramię w macierzy pręta |

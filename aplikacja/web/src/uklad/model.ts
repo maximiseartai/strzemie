@@ -85,7 +85,7 @@ function nazwijPrety(u: Uklad): Uklad {
   const po = (ids: string[]) => ids.map((id) => nazwy.get(id)!);
   return {
     ...u, prety: u.prety.map((p) => ({ ...p, id: nazwy.get(p.id)! })), obciazenia: u.obciazenia.map((o) => ('prety' in o ? { ...o, prety: po(o.prety) } : o)),
-    ...(u.elementy && { elementy: u.elementy.map((e) => ({ ...e, prety: po(e.prety) })) }),
+    ...(u.elementy && { elementy: u.elementy.map((e) => ('prety' in e ? { ...e, prety: po(e.prety) } : e)) }),
   };
 }
 
@@ -151,6 +151,7 @@ export function uporzadkuj(u: Uklad): Uklad {
   const [przekroje, materialy] = [new Set(u.prety.map((p) => p.przekroj)), new Set(u.prety.map((p) => p.material))];
   const laczniki = u.laczniki?.filter((l) => sa.has(l.a) && sa.has(l.b));
   const elementy = u.elementy?.filter((e) => {
+    if (e.rodzaj === 'stopa') return sa.has(e.wezel);
     const [p, ...dalsze] = e.prety.map((id) => prety.get(id));
     if (!p) return false;
     return e.rodzaj === 'slup' ? pasujeDoSlupa(u, e, p) && dalsze.every((q) => q && q.przekroj === p.przekroj && q.material === p.material && q.obrot === p.obrot) : dalsze.length === 0 && jestZelbetowy(u, p);
@@ -193,7 +194,7 @@ export function naPrecie(a: Punkt, b: Punkt, p: Punkt): number | null {
 function podziel(u: Uklad, p: Pret, t: number, id: string): Uklad {
   const po = wstawWezel(u, p.id, dlugosc(u, p) * t, id);
   const dokladnie = { ...po, wezly: po.wezly.map((w) => (w.id === id ? { ...w, ...wMm(w) } : w)) };
-  if (!u.elementy?.some((e) => e.prety.includes(p.id))) return dokladnie;
+  if (!u.elementy?.some((e) => 'prety' in e && e.prety.includes(p.id))) return dokladnie;
   return {
     ...dokladnie,
     elementy: po.elementy!.flatMap((e) => (e.rodzaj !== 'belka' || e.prety.length < 2 ? [e] : e.prety.map((q, i) => ({
@@ -238,7 +239,7 @@ function sklej(u: Uklad, z: string, na: string): Uklad {
     wezly: u.wezly.filter((w) => w.id !== z).map((w) => (w.id === na && !cel.podpora && stary.podpora ? { ...w, podpora: stary.podpora } : w)),
     obciazenia: u.obciazenia.flatMap((o): ObciazenieUkladu[] => (!('prety' in o) ? [{ ...o, wezel: jak(o.wezel) }] : o.prety.every((p) => sa.has(p)) ? [o] : czesciObciazenia(u, o).filter((c) => sa.has(c.prety[0]!)))),
     ...(u.laczniki && { laczniki: u.laczniki.map((l) => ({ ...l, a: jak(l.a), b: jak(l.b) })).filter((l) => l.a !== l.b) }),
-    ...(u.elementy && { elementy: u.elementy.filter((e) => e.prety.every((p) => sa.has(p))) }),
+    ...(u.elementy && { elementy: u.elementy.filter((e) => !('prety' in e) || e.prety.every((p) => sa.has(p))).map((e) => (e.rodzaj === 'stopa' ? { ...e, wezel: jak(e.wezel) } : e)) }),
   };
 }
 
@@ -420,7 +421,7 @@ export function powielWGlab(u: Uklad, odstep: number): Uklad {
       const id = nowyId([...u.obciazenia, { id: '' }], `${o.id}-`);
       return [o, 'prety' in o ? { ...o, id, prety: o.prety.map(druga) } : { ...o, id, wezel: kopia.get(o.wezel)! }];
     }),
-    ...(u.elementy && { elementy: u.elementy.flatMap((e) => (skopiowane.has(e.prety[0]!) ? [e, { ...e, id: druga(e.id), prety: e.prety.map(druga) }] : [e])) }),
+    ...(u.elementy && { elementy: u.elementy.flatMap((e) => ('prety' in e && skopiowane.has(e.prety[0]!) ? [e, { ...e, id: druga(e.id), prety: e.prety.map(druga) }] : [e])) }),
   };
   const laczone = rzad.filter((w) => !w.podpora);
   return laczone.reduce((s, w) => dodajPret(s, w, { ...w, z: w.z - odstep }).u, uporzadkuj(nowy));

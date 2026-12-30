@@ -44,7 +44,7 @@ function zamknij(): boolean {
 }
 
 /** W polu z liczbą klawisze należą do niej. Zaznacznik żadnych liter nie przyjmuje. */
-const wPolu = (cel: EventTarget | null): boolean => cel instanceof Element && cel.closest('input:not([type="checkbox"], [type="radio"]), textarea, select, [role="combobox"], [role="listbox"], [role="menu"], [role="dialog"]') !== null;
+export const wPolu = (cel: EventTarget | null): boolean => cel instanceof Element && cel.closest('input:not([type="checkbox"], [type="radio"]), textarea, select, [role="combobox"], [role="listbox"], [role="menu"], [role="dialog"]') !== null;
 
 function klawisz(e: KeyboardEvent): void {
   const { uklad, pret } = useUklad.getState();

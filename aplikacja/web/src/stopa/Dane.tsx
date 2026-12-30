@@ -1,0 +1,220 @@
+/** Dane stopy w pięciu wierszach, tak jak dane belki: kształt, grunt, siły, zbrojenie i materiały. */
+import { useState, type ReactNode } from 'react';
+import { Plus, Trash2 } from 'lucide-react';
+import { GATUNKI_STALI, KLASY_BETONU, type KierunekStopy, type SilyStopy, type ZestawSilStopy } from '@strzemie/silnik';
+import type { Uklad } from '@strzemie/uklady';
+import { ZNAK_GRUPY } from '../dane/ikony.tsx';
+import { Liczba } from '../dane/pola.tsx';
+import { WyborZRysunku } from '../dane/WyborZRysunku.tsx';
+import { zapis, zJednostka } from '../format.ts';
+import { zakonczGestUkladu, zmienUklad } from '../stan/uklad.ts';
+import { Dodaj, Przycisk, Przyciski, Segmenty } from '../ui/index.tsx';
+import { ZnakGruntu } from '../ui/znaki.tsx';
+import { PoleUkladu, PoleWyboruUkladu, Wiersz, ZaznacznikUkladu } from '../uklad/Pola.tsx';
+import { KLAWISZ, otworzGrupe } from './klawisze.ts';
+import {
+  bezPochodzenia, dodajZestaw, ksztalt, policzona, slupZ, stopaZ, ustawBok, ustawGlebokosc, ustawKsztalt, ustawPrzesuniecie, ustawSlup, ustawWysokosc, usunZestaw, wysokosc, zakresBoku, zakresPrzesuniecia, zakresWysokosci,
+  zmienBryle, zmienElement, zmienZestaw, type Bryla, type Ksztalt,
+} from './model.ts';
+import { wymiary } from './opis.ts';
+import { useStopa, type Grupa } from './stan.ts';
+import css from './dane.module.css';
+import cssDanych from '../dane/dane.module.css';
+
+export function DaneStopy({ u }: { u: Uklad }) {
+  const otwarte = useStopa((s) => s.otwarte);
+  const e = stopaZ(u);
+  const r = policzona(u);
+  const { zbrojenie: z } = e.stopa;
+  const wiersz = (id: Exclude<Grupa, 'warunki'>) => ({ klawisz: KLAWISZ[id], otwarty: otwarte === id, onZmiana: (o: boolean) => otworzGrupe(o ? id : null) });
+  const V = Math.max(...e.sily.map(({ sily: s }) => (s.rodzaj === 'obliczeniowe' ? s.razem.V : s.stale.V + s.zmienne.V)));
+  return (
+    <div>
+      <Wiersz znak={ZNAK_GRUPY.przekroj} nazwa="Kształt" streszczenie={wymiary(e.stopa)} {...wiersz('ksztalt')}><PolaKsztaltu u={u} /></Wiersz>
+      <Wiersz znak={ZnakGruntu} nazwa="Grunt" streszczenie={e.grunt.rodzaj === 'opor' ? zJednostka(e.grunt.q, 'nacisk') : `φ = ${zapis(e.grunt.fi, 0)}°, c = ${zJednostka(e.grunt.c, 'nacisk')}`} {...wiersz('grunt')}><PolaGruntu u={u} /></Wiersz>
+      <Wiersz znak={ZNAK_GRUPY.obciazenia} nazwa="Siły ze słupa" streszczenie={`${e.sily.length > 1 ? `${e.sily.length} zestawy, ` : ''}V = ${zJednostka(V, 'sila')}`} {...wiersz('sily')}><PolaSil u={u} /></Wiersz>
+      <Wiersz znak={ZNAK_GRUPY.zbrojenie} nazwa="Zbrojenie" streszczenie={e.stopa.rodzaj === 'lawa' ? (r.ok ? `⌀${z.B.srednica} co ${zJednostka(r.wynik.prety.B.rozstaw, 'wymiar')}` : `⌀${z.B.srednica}`) : `${z.L.liczba}⌀${z.L.srednica} i ${z.B.liczba}⌀${z.B.srednica}`} {...wiersz('zbrojenie')}><PolaZbrojenia u={u} /></Wiersz>
+      <Wiersz znak={ZNAK_GRUPY.materialy} nazwa="Materiały" streszczenie={`${e.beton}, ${e.stal}`} {...wiersz('materialy')}>
+        <PoleWyboruUkladu nazwa="Beton" wartosc={e.beton} opcje={KLASY_BETONU.map((k) => ({ wartosc: k, etykieta: k }))} onZmiana={(beton) => zmienUklad((q) => zmienElement(q, { beton }))} />
+        <PoleWyboruUkladu nazwa="Stal" wartosc={e.stal} opcje={GATUNKI_STALI.map((k) => ({ wartosc: k, etykieta: k }))} onZmiana={(stal) => zmienUklad((q) => zmienElement(q, { stal }))} />
+        <PoleUkladu nazwa="Największe kruszywo" jednostka="mm" krok={1} miejsca={0} min={4} max={63} wartosc={e.kruszywo} zmien={(q, kruszywo) => zmienElement(q, { kruszywo })} />
+        <PoleUkladu nazwa="Ciężar żelbetu" jednostka="kN/m³" krok={0.5} miejsca={1} min={20} max={30} wartosc={e.ciezar} zmien={(q, ciezar) => zmienElement(q, { ciezar })} />
+      </Wiersz>
+    </div>
+  );
+}
+
+const Podtytul = ({ children }: { children: ReactNode }) => <div className={cssDanych.podtytul}><h3>{children}</h3></div>;
+
+// ---------------------------------------------------------------- kształt
+
+const RYSUNKI: Record<Ksztalt, string> = { plaska: 'M4 26h40v-9H28V4h-8v13H4z', schodkowa: 'M4 26h40v-6H35v-6H28V4h-8v10h-7v6H4z', lawa: 'M10 26h28v-8H29V4H19v14h-9z' };
+const NAZWY: Record<Ksztalt, string> = { plaska: 'Płaska', schodkowa: 'Schodkowa', lawa: 'Ława' };
+const OPCJE_KSZTALTU = (Object.keys(NAZWY) as Ksztalt[]).map((k) => ({ wartosc: k, nazwa: k === 'lawa' ? 'Ława pod ścianą, pasek 1 m' : `Stopa ${NAZWY[k].toLowerCase()}`, podpis: NAZWY[k], rysunek: <svg className={css.ksztalt} viewBox="0 0 48 30" aria-hidden><path d={RYSUNKI[k]} /></svg> }));
+
+function PolaKsztaltu({ u }: { u: Uklad }) {
+  const { stopa } = stopaZ(u);
+  const slup = slupZ(u);
+  const rodzaj = ksztalt(stopa);
+  const lawa = rodzaj === 'lawa';
+  return (
+    <>
+      <WyborZRysunku nazwa="Rodzaj stopy" wartosc={rodzaj} odRazu={3} opcje={OPCJE_KSZTALTU} onZmiana={(k) => zmienUklad((q) => ustawKsztalt(q, k))} />
+      {stopa.stopnie.map((s, i) => (
+        <div key={i} className={css.pola}>
+          {stopa.stopnie.length > 1 ? <Podtytul>{i === 0 ? 'Dolny stopień' : stopa.stopnie.length > 2 ? `Stopień ${i + 1}` : 'Górny stopień'}</Podtytul> : null}
+          {lawa ? null : <Metry nazwa="Długość L" wartosc={s.L} zakres={zakresBoku(u, 'L', i)} zmien={(q, v) => ustawBok(q, 'L', v, i)} />}
+          <Metry nazwa={lawa ? 'Szerokość' : 'Szerokość B'} wartosc={s.B} zakres={zakresBoku(u, 'B', i)} zmien={(q, v) => ustawBok(q, 'B', v, i)} />
+          <Metry nazwa="Wysokość" wartosc={s.h} zakres={zakresWysokosci(u, i)} zmien={(q, v) => ustawWysokosc(q, v, i)} />
+        </div>
+      ))}
+      <Podtytul>{lawa ? 'Ściana' : 'Słup'}</Podtytul>
+      {lawa ? null : <PoleWyboruUkladu nazwa="Przekrój" wartosc={slup.ksztalt} opcje={[{ wartosc: 'prostokat', etykieta: 'Prostokątny' }, { wartosc: 'kolo', etykieta: 'Okrągły' }]} onZmiana={(k) => zmienUklad((q) => ustawSlup(q, k === 'kolo' ? { ksztalt: 'kolo', srednica: slup.ksztalt === 'kolo' ? slup.srednica : Math.max(slup.L, slup.B) } : { ksztalt: 'prostokat', L: slup.ksztalt === 'kolo' ? slup.srednica : slup.L, B: slup.ksztalt === 'kolo' ? slup.srednica : slup.B }))} />}
+      {slup.ksztalt === 'kolo' ? <Milimetry nazwa="Średnica" wartosc={slup.srednica} zmien={(q, srednica) => ustawSlup(q, { ksztalt: 'kolo', srednica })} /> : (
+        <>
+          {lawa ? null : <Milimetry nazwa="Wzdłuż L" wartosc={slup.L} zmien={(q, L) => ustawSlup(q, { ...slup, L })} />}
+          <Milimetry nazwa={lawa ? 'Grubość' : 'Wzdłuż B'} wartosc={slup.B} zmien={(q, B) => ustawSlup(q, { ...slup, B })} />
+        </>
+      )}
+      {(['L', 'B'] as const).filter((k) => !lawa || k === 'B').map((k) => { const naj = zakresPrzesuniecia(u, k); return <Metry key={k} nazwa={lawa ? 'Przesunięcie' : `Przesunięcie wzdłuż ${k}`} wartosc={stopa.przesuniecie[k]} zakres={[-naj, naj]} zmien={(q, v) => ustawPrzesuniecie(q, { ...stopaZ(q).stopa.przesuniecie, [k]: v })} />; })}
+      <Podtytul>W gruncie</Podtytul>
+      <Metry nazwa="Głębokość spodu" wartosc={stopa.glebokosc} zakres={[wysokosc(stopa), 10]} zmien={ustawGlebokosc} />
+      <PoleUkladu nazwa="Ciężar zasypki" jednostka="kN/m³" krok={0.5} miejsca={1} min={0} max={30} wartosc={stopa.zasypka} zmien={(q, zasypka) => zmienBryle(q, { zasypka })} />
+      <PoleUkladu nazwa="Posadzka nad stopą" jednostka="kPa" krok={0.5} miejsca={1} min={0} max={100} wartosc={stopa.naziom ?? 0} zmien={(q, naziom) => zmienBryle(q, { naziom })} />
+      <Metry nazwa="Siły podano nad spodem" wartosc={stopa.poziomSil ?? wysokosc(stopa)} zakres={[wysokosc(stopa), 20]} zmien={(q, poziomSil) => zmienBryle(q, { poziomSil })} />
+    </>
+  );
+}
+
+const Metry = ({ zakres: [min, max], ...reszta }: { nazwa: string; wartosc: number; zakres: readonly [number, number]; zmien: (u: Uklad, v: number) => Uklad }) => <PoleUkladu jednostka="m" krok={0.05} miejsca={3} min={min} max={max} {...reszta} />;
+const Milimetry = (p: { nazwa: string; wartosc: number; zmien: (u: Uklad, v: number) => Uklad }) => <PoleUkladu jednostka="mm" krok={50} miejsca={0} min={50} max={5000} {...p} />;
+
+// ---------------------------------------------------------------- grunt
+
+function PolaGruntu({ u }: { u: Uklad }) {
+  const { grunt: g } = stopaZ(u);
+  // Kto przełączy się tam i z powrotem, nie traci wpisanych liczb.
+  const [drugi, ustawDrugi] = useState<typeof g | null>(null);
+  const zmien = (zmiana: object) => zmienUklad((q) => zmienElement(q, { grunt: { ...stopaZ(q).grunt, ...zmiana } as typeof g }));
+  const pole = (klucz: string) => (q: Uklad, v: number) => zmienElement(q, { grunt: { ...stopaZ(q).grunt, [klucz]: v } as typeof g });
+  const bez = (klucz: string) => zmienUklad((q) => { const { [klucz]: _, ...reszta } = stopaZ(q).grunt as Record<string, unknown>; return zmienElement(q, { grunt: reszta as typeof g }); });
+  /** Liczba, której można nie znać. Bez niej program mówi, czego nie sprawdził. */
+  const nieobowiazkowe = (klucz: string, nazwa: string, podpis: string, wartosc: number | undefined, domyslna: number, jednostka: string, max: number, krok = 1) => (
+    <>
+      <ZaznacznikUkladu nazwa={nazwa} wartosc={wartosc !== undefined} onZmiana={(tak) => (tak ? zmien({ [klucz]: domyslna }) : bez(klucz))} />
+      {wartosc === undefined ? null : <PoleUkladu nazwa={podpis} jednostka={jednostka} krok={krok} miejsca={2} min={0} max={max} wartosc={wartosc} zmien={pole(klucz)} />}
+    </>
+  );
+  return (
+    <>
+      <Segmenty
+        nazwa="Co wiadomo o gruncie" wartosc={g.rodzaj} opcje={[{ wartosc: 'opor', etykieta: 'Znam opór' }, { wartosc: 'parametry', etykieta: 'Znam φ i c' }]}
+        onZmiana={(rodzaj) => {
+          if (rodzaj === g.rodzaj) return;
+          ustawDrugi(g);
+          const nowy: typeof g = drugi ?? (rodzaj === 'opor' ? { rodzaj, q: 300, wartosc: 'obliczeniowy', tarcie: 20 } : { rodzaj, ciezar: 19, fi: 30, c: 0 });
+          zmienUklad((q) => zmienElement(q, { grunt: nowy }));
+        }}
+      />
+      {g.rodzaj === 'opor' ? (
+        <>
+          <PoleUkladu nazwa="Opór gruntu" jednostka="kPa" krok={10} miejsca={1} min={10} max={5000} wartosc={g.q} zmien={pole('q')} />
+          <PoleWyboruUkladu nazwa="Rodzaj oporu" wartosc={g.wartosc} opcje={[{ wartosc: 'obliczeniowy', etykieta: 'Obliczeniowy' }, { wartosc: 'dopuszczalny', etykieta: 'Dopuszczalny' }]} onZmiana={(wartosc) => zmien({ wartosc })} />
+          {nieobowiazkowe('tarcie', 'Sprawdź przesuw', 'Kąt tarcia pod stopą', g.tarcie, 20, '°', 50)}
+        </>
+      ) : (
+        <>
+          <PoleUkladu nazwa="Ciężar gruntu" jednostka="kN/m³" krok={0.5} miejsca={1} min={5} max={30} wartosc={g.ciezar} zmien={pole('ciezar')} />
+          <PoleUkladu nazwa="Kąt tarcia φ′" jednostka="°" krok={1} miejsca={1} min={1} max={50} wartosc={g.fi} zmien={pole('fi')} />
+          <PoleUkladu nazwa="Spójność c′" jednostka="kPa" krok={1} miejsca={1} min={0} max={500} wartosc={g.c} zmien={pole('c')} />
+          {nieobowiazkowe('cu', 'Sprawdź bez odpływu', 'Wytrzymałość bez odpływu', g.cu, 60, 'kPa', 1000)}
+          {nieobowiazkowe('woda', 'Woda gruntowa', 'Od terenu do wody', g.woda, 1, 'm', 50, 0.1)}
+          {nieobowiazkowe('ciezarPod', 'Inny grunt pod stopą', 'Ciężar pod stopą', g.ciezarPod, g.ciezar, 'kN/m³', 30, 0.5)}
+          {nieobowiazkowe('tarcie', 'Własny kąt tarcia pod stopą', 'Kąt tarcia pod stopą', g.tarcie, Math.round((2 / 3) * g.fi), '°', 50)}
+        </>
+      )}
+    </>
+  );
+}
+
+// ---------------------------------------------------------------- siły
+
+const WIERSZE = (kierunki: readonly KierunekStopy[]) => [{ id: 'V', nazwa: 'V', jednostka: 'kN', kierunek: null }, ...kierunki.flatMap((k) => [{ id: `M${k}`, nazwa: `M ${k}`, jednostka: 'kNm', kierunek: k }, { id: `H${k}`, nazwa: `H ${k}`, jednostka: 'kN', kierunek: k }])] as const;
+type WierszSil = ReturnType<typeof WIERSZE>[number];
+const odczytaj = (s: SilyStopy, w: WierszSil): number => (w.kierunek === null ? s.V : s[w.id[0] as 'M' | 'H'][w.kierunek]);
+const wpisz = (s: SilyStopy, w: WierszSil, v: number): SilyStopy => { if (w.kierunek === null) return { ...s, V: v }; const co_ = w.id[0] as 'M' | 'H'; return { ...s, [co_]: { ...s[co_], [w.kierunek]: v } }; };
+
+function PolaSil({ u }: { u: Uklad }) {
+  const e = stopaZ(u);
+  const zmien = (id: string, f: (z: ZestawSilStopy) => ZestawSilStopy, gest: string | null = null) => zmienUklad((q) => bezPochodzenia(zmienZestaw(q, id, f)), gest);
+  const lawa = e.stopa.rodzaj === 'lawa';
+  const jednostka = lawa ? '/m' : '';
+  return (
+    <>
+      {e.skadSily?.uwaga ? <p>{e.skadSily.uwaga}</p> : null}
+      {e.sily.map((z) => {
+        const kolumny = z.sily.rodzaj === 'charakterystyczne' ? [{ klucz: 'stale', nazwa: 'Stałe', s: z.sily.stale }, { klucz: 'zmienne', nazwa: 'Zmienne', s: z.sily.zmienne }] : [{ klucz: 'razem', nazwa: 'Obliczeniowe', s: z.sily.razem }];
+        return (
+          <section key={z.id} className={css.zestaw} aria-label={z.nazwa}>
+            {e.sily.length > 1 ? <div className={cssDanych.podtytul}><h3>{z.nazwa}</h3><Przycisk znak={Trash2} ikona={`Usuń: ${z.nazwa}`} onClick={() => zmienUklad((q) => usunZestaw(q, z.id))} /></div> : null}
+            <Segmenty
+              nazwa={`Rodzaj sił, ${z.nazwa}`} wartosc={z.sily.rodzaj} opcje={[{ wartosc: 'charakterystyczne', etykieta: 'Stałe i zmienne' }, { wartosc: 'obliczeniowe', etykieta: 'Obliczeniowe' }]}
+              onZmiana={(rodzaj) => { if (rodzaj !== z.sily.rodzaj) zmien(z.id, naRodzaj); }}
+            />
+            <div className={css.sily} data-kolumny={kolumny.length}>
+              <span />{kolumny.map((k) => <span key={k.klucz} className={css.kolumna}>{k.nazwa}</span>)}
+              {WIERSZE(lawa ? ['B'] : ['L', 'B']).map((w) => (
+                <div key={w.id} className={css.wierszSil}>
+                  <span>{lawa ? w.nazwa.replace(' B', '') : w.nazwa}</span>
+                  {kolumny.map((k) => (
+                    <Liczba
+                      key={k.klucz} nazwa={`${w.nazwa}, ${k.nazwa.toLowerCase()}`} jednostka={`${w.jednostka}${jednostka}`} bezJednostki={kolumny.length > 1} wartosc={odczytaj(k.s, w)} miejsca={2} krok={w.kierunek === null ? 10 : 1} {...(w.kierunek === null ? { min: 0 } : {})}
+                      onZmiana={(v) => zmien(z.id, (q) => ({ ...q, sily: { ...q.sily, [k.klucz]: wpisz(q.sily[k.klucz as keyof typeof q.sily] as unknown as SilyStopy, w, v) } as ZestawSilStopy['sily'] }), `sily:${z.id}:${w.id}:${k.klucz}`)}
+                      onKoniec={zakonczGestUkladu}
+                    />
+                  ))}
+                  {kolumny.length > 1 ? <span className={css.jednostka}>{w.jednostka}{jednostka}</span> : null}
+                </div>
+              ))}
+            </div>
+            {/* Odrywanie i opór dopuszczalny sprawdza się na siłach charakterystycznych, więc trzeba wiedzieć, przez co podzielić. */}
+            {z.sily.rodzaj === 'obliczeniowe' ? <PoleUkladu nazwa="Średni współczynnik" jednostka="" krok={0.05} miejsca={2} min={1} max={2} wartosc={z.sily.srednia ?? 1.4} zmien={(q, srednia) => zmienZestaw(q, z.id, (v) => (v.sily.rodzaj === 'obliczeniowe' ? { ...v, sily: { ...v.sily, srednia } } : v))} /> : null}
+          </section>
+        );
+      })}
+      <Przyciski><Przycisk znak={Plus} onClick={() => zmienUklad((q) => bezPochodzenia(dodajZestaw(q)))}><Dodaj />Zestaw sił</Przycisk></Przyciski>
+    </>
+  );
+}
+/** Te same liczby w drugim zapisie. Z obliczeniowych robią się stałe, bo nie wiadomo, jaka ich część jest zmienna. */
+function naRodzaj(z: ZestawSilStopy): ZestawSilStopy {
+  const { sily: s } = z;
+  const razy = (a: SilyStopy, g: number, b?: SilyStopy, q = 0): SilyStopy => { const w = (f: (v: SilyStopy) => number) => Math.round((g * f(a) + (b ? q * f(b) : 0)) * 100) / 100; return { V: w((v) => v.V), H: { L: w((v) => v.H.L), B: w((v) => v.H.B) }, M: { L: w((v) => v.M.L), B: w((v) => v.M.B) } }; };
+  return s.rodzaj === 'charakterystyczne' ? { ...z, sily: { rodzaj: 'obliczeniowe', razem: razy(s.stale, 1.35, s.zmienne, 1.5) } } : { ...z, sily: { rodzaj: 'charakterystyczne', stale: razy(s.razem, 1 / (s.srednia ?? 1.4)), zmienne: { V: 0, H: { L: 0, B: 0 }, M: { L: 0, B: 0 } } } };
+}
+
+// ---------------------------------------------------------------- zbrojenie
+
+const SREDNICE = [8, 10, 12, 14, 16, 20, 25, 28, 32] as const;
+function PolaZbrojenia({ u }: { u: Uklad }) {
+  const { zbrojenie: z, rodzaj } = stopaZ(u).stopa;
+  const lawa = rodzaj === 'lawa';
+  const zmien = (q: Uklad, zmiana: Partial<Bryla['zbrojenie']>) => zmienBryle(q, { zbrojenie: { ...stopaZ(q).stopa.zbrojenie, ...zmiana } });
+  return (
+    <>
+      {(lawa ? ['B', 'L'] as const : ['L', 'B'] as const).map((k) => (
+        <div key={k} className={css.pola}>
+          <Podtytul>{lawa ? (k === 'B' ? 'W poprzek ławy, na metr' : 'Wzdłuż ławy') : `Wzdłuż ${k}`}</Podtytul>
+          <PoleUkladu nazwa="Liczba prętów" jednostka="szt." krok={1} miejsca={0} min={2} max={200} wartosc={z[k].liczba} zmien={(q, liczba) => zmien(q, { [k]: { ...z[k], liczba: Math.round(liczba) } })} />
+          <PoleWyboruUkladu nazwa="Średnica" wartosc={String(z[k].srednica)} opcje={[...new Set([...SREDNICE, z[k].srednica])].sort((a, b) => a - b).map((d) => ({ wartosc: String(d), etykieta: `⌀${d} mm` }))} onZmiana={(d) => zmienUklad((q) => zmien(q, { [k]: { ...z[k], srednica: Number(d) } }))} />
+        </div>
+      ))}
+      <Podtytul>Ułożenie</Podtytul>
+      <PoleUkladu nazwa="Otulina od spodu" jednostka="mm" krok={5} miejsca={0} min={15} max={150} wartosc={z.otulina} zmien={(q, otulina) => zmien(q, { otulina })} />
+      {lawa ? null : <PoleWyboruUkladu nazwa="Najniżej leżą" wartosc={z.dolem} opcje={[{ wartosc: 'L', etykieta: 'Pręty wzdłuż L' }, { wartosc: 'B', etykieta: 'Pręty wzdłuż B' }]} onZmiana={(dolem) => zmienUklad((q) => zmien(q, { dolem }))} />}
+      <ZaznacznikUkladu nazwa="Końce zagięte w górę" wartosc={z.zagiecie !== undefined} onZmiana={(tak) => zmienUklad((q) => { const { zagiecie: _, ...reszta } = stopaZ(q).stopa.zbrojenie; return zmienBryle(q, { zbrojenie: tak ? { ...reszta, zagiecie: 250 } : reszta }); })} />
+      {z.zagiecie === undefined ? null : <PoleUkladu nazwa="Długość zagięcia" jednostka="mm" krok={10} miejsca={0} min={50} max={1000} wartosc={z.zagiecie} zmien={(q, zagiecie) => zmien(q, { zagiecie })} />}
+      <ZaznacznikUkladu nazwa="Bez chudego betonu" wartosc={z.wprostNaGruncie ?? false} onZmiana={(wprostNaGruncie) => zmienUklad((q) => zmien(q, { wprostNaGruncie }))} />
+    </>
+  );
+}

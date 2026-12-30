@@ -227,7 +227,7 @@ export function scinanieStopy(dane: DaneStopy, ciezar: CiezarStopy, k: Kombinacj
     krok('k', 'Wpływ grubości', 'Im grubsza stopa, tym mniejsze naprężenie przenosi beton.', n.kd, '', String.raw`k = \min\left(1 + \sqrt{\frac{200}{d}}; 2\right)`, String.raw`\min(1 + \sqrt{\frac{200}{${t(n.d, 1)}}}; 2)`, '6.2.2(1)'),
     krok(String.raw`\rho_l`, 'Stopień zbrojenia', 'Dolne pręty na szerokości przekroju.', 100 * n.ro, '%', String.raw`\rho_l = \frac{A_s}{b \cdot d}`, String.raw`\frac{${tex(pret.As, 0)}}{${t(n.b)} \cdot ${t(n.d, 1)}}`, '6.2.2(1)'),
     krok('V_{Rd,c}', 'Nośność betonu na ścinanie', 'Stopa nie ma strzemion, więc ścinanie przenosi sam beton.', n.V, 'kN',
-      String.raw`V_{Rd,c} = \max\left(\frac{0{,}18}{\gamma_C} \cdot k \cdot (100 \cdot \rho_l \cdot f_{ck})^{1/3}; 0{,}035 \cdot k^{1{,}5} \cdot \sqrt{f_{ck}}\right) \cdot b \cdot d`,
+      String.raw`V_{Rd,c} = \max\big(\frac{0{,}18}{\gamma_C} \cdot k \cdot (100 \cdot \rho_l \cdot f_{ck})^{1/3}; 0{,}035 \cdot k^{1{,}5} \cdot \sqrt{f_{ck}}\big) \cdot b \cdot d`,
       String.raw`\max(\frac{0{,}18}{${t(gammaC)}} \cdot ${tex(n.kd, 3)} \cdot (${tex(100 * n.ro, 3)} \cdot ${t(fck)})^{1/3}; ${tex(n.vmin, 3)}) \cdot ${t(n.b)} \cdot ${t(n.d, 1)} \cdot 10^{-3}`, '6.2.2(1) (6.2.a), (6.2.b)'),
     krok(String.raw`\frac{V_{Ed}}{V_{Rd,c}}`, 'Wykorzystanie', wynik.wytezenie <= 1 ? 'Beton wystarczy.' : 'Beton nie wystarczy. Podwyższ stopę.', 100 * wynik.wytezenie, '%', String.raw`V_{Ed} \le V_{Rd,c}`, String.raw`\frac{${tex(wynik.VEd, 1)}}{${tex(n.V, 1)}}`, '6.2.2(1)'),
   );

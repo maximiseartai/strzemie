@@ -1,0 +1,207 @@
+/* Rysunek leży pod paskami na całym oknie, tak jak bryła belki. */
+.rysunek {
+  position: relative;
+  height: 100%;
+  container-type: size;
+  overflow: hidden;
+  isolation: isolate;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.plotno,
+.nakladka {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.nakladka,
+.plaski {
+  font-family: var(--kroj-waski);
+  font-size: var(--t-1);
+  font-variant-numeric: tabular-nums;
+}
+.plaski {
+  display: block;
+  overflow: visible;
+}
+
+/* ---- To, co się chwyta ---- */
+
+.uchwyt {
+  outline: 0;
+  cursor: grab;
+  pointer-events: auto;
+}
+.uchwyt[data-chwycony] {
+  cursor: grabbing;
+}
+.pole {
+  fill: transparent;
+  stroke: none;
+}
+.poleLinii {
+  fill: none;
+  stroke: transparent;
+  stroke-width: 22;
+}
+.kolko {
+  fill: var(--chwyt);
+  stroke: var(--tlo);
+  stroke-width: 2;
+}
+.uchwyt:focus-visible .kolko,
+.uchwyt:focus-visible .punktSily {
+  stroke: var(--tekst);
+}
+.uchwyt:focus-visible .obrecz,
+.uchwyt:focus-visible .przesuw {
+  stroke-width: 4;
+}
+.sila {
+  fill: none;
+  stroke: var(--chwyt);
+  stroke-width: 4;
+}
+.uchwyt .grot {
+  fill: var(--chwyt);
+}
+.spad {
+  fill: none;
+  stroke: var(--chwyt);
+  stroke-width: 1.5;
+  stroke-dasharray: 3 4;
+}
+.punktSily {
+  fill: var(--chwyt);
+  stroke: var(--tlo);
+  stroke-width: 1.5;
+}
+.przesuw {
+  fill: none;
+  stroke: var(--chwyt);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.obrecz {
+  fill: none;
+  stroke: var(--chwyt);
+  stroke-width: 2;
+}
+
+/* ---- Liczby ---- */
+
+.wartosc,
+.wymiar,
+.mimosrod,
+.liczbaNacisku,
+.opis {
+  paint-order: stroke;
+  stroke: var(--tlo);
+  stroke-width: 4;
+  stroke-linejoin: round;
+}
+.uchwyt .wartosc,
+.przyUchwycie .wartosc {
+  fill: var(--chwyt);
+}
+/* W masce liczy się tylko jasność. */
+.widac {
+  fill: var(--tlo);
+}
+.nieWidac {
+  fill: var(--tekst);
+}
+.wartosc,
+.liczbaNacisku {
+  fill: var(--dane-3);
+  font-weight: 600;
+}
+.wartosc[data-zle],
+.uchwyt .wartosc[data-zle],
+.liczbaNacisku[data-zle] {
+  fill: var(--zle);
+}
+.wymiar,
+.mimosrod {
+  fill: var(--tekst);
+}
+.wymiar[data-czynny] {
+  fill: var(--chwyt);
+  font-weight: 600;
+}
+.opis {
+  fill: var(--tekst-2);
+}
+.indeks {
+  font-size: var(--t-1);
+}
+
+/* ---- Grunt ---- */
+
+.grot {
+  fill: var(--tekst-2);
+}
+.strzalkaGruntu path {
+  fill: none;
+  stroke: var(--tlo);
+  stroke-width: 1.5;
+}
+.strzalkaGruntu .grot {
+  fill: var(--tlo);
+  stroke: none;
+}
+.granica {
+  fill: none;
+  stroke: var(--tekst-2);
+  stroke-width: 1.5;
+  stroke-dasharray: 6 4;
+}
+.granica[data-zle] {
+  stroke: var(--zle);
+}
+.rdzen {
+  fill: color-mix(in oklab, var(--tekst) 5%, transparent);
+  stroke: var(--tekst);
+  stroke-width: 1.5;
+}
+.elipsa {
+  fill: none;
+  stroke: var(--tekst-2);
+  stroke-dasharray: 3 4;
+}
+.wspornik {
+  fill: color-mix(in oklab, var(--rozciaganie) 15%, transparent);
+  stroke: var(--rozciaganie);
+  stroke-width: 1.5;
+}
+
+/* ---- Pod rysunkiem ---- */
+
+.podpis {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--o-2);
+}
+.kombinacja {
+  min-height: var(--cel);
+  margin-left: calc(-1 * var(--o-2));
+  padding: 0 var(--o-2);
+  border: 0;
+  border-radius: var(--r);
+  background: var(--tlo);
+  color: var(--tekst-2);
+  font-family: var(--kroj-waski);
+  font-size: var(--t-1);
+  font-variant-numeric: tabular-nums;
+}
+@media (hover: hover) and (pointer: fine) {
+  .kombinacja:hover {
+    background: color-mix(in oklab, var(--tekst) 5%, var(--tlo));
+  }
+}

@@ -227,7 +227,7 @@ function przygotuj(dane: DaneStopy, ciezar: CiezarStopy, k: KombinacjaStopy, p: 
 }
 
 /** Jak daleko od lica sięga beton o grubości tego podparcia: 2d, a w stopie schodkowej do krawędzi stopnia, na którym stoi. */
-function najdalej({ stopa: { stopnie } }: DaneStopy, p: Podparcie, d: number): number {
+export function najdalszyObwod({ stopa: { stopnie } }: DaneStopy, p: Podparcie, d: number): number {
   const stopien = stopnie[p.stopien]!;
   const doKrawedzi = p.stopien === 0 ? Infinity : Math.min((stopien.L - p.bok.L) / 2, (stopien.B - p.bok.B) / 2);
   return Math.min((2 * d) / 1e3, doKrawedzi);
@@ -251,7 +251,7 @@ export function przebicieStopy(dane: DaneStopy, ciezar: CiezarStopy, k: Kombinac
   const q = przygotuj(dane, ciezar, k, p);
   if (!q) return null;
   const lico = naObwodzie(q, 0);
-  const amax = najdalej(dane, p, q.d);
+  const amax = najdalszyObwod(dane, p, q.d);
   const lepszy = (a: ObwodPrzebicia, b: ObwodPrzebicia) => (b.u > 0 && b.wytezenie > a.wytezenie ? b : a);
   const przeglad = miejscaPrzegladu(dane, p, amax).map((a) => naObwodzie(q, a, BOKI_SZUKANIA)).filter((o) => o.u > 0);
   let naj = przeglad.length > 0 ? przeglad.reduce(lepszy) : null;
@@ -310,7 +310,7 @@ function opisz(dane: DaneStopy, r: PrzebicieStopy, gammaC: number, V: number, sl
       String.raw`0{,}24 \cdot (1 - \frac{${t(fck)}}{250}) \cdot ${tex(r.vRdMax / (0.24 * (1 - fck / 250)), 2)}`, '6.4.5(3)'),
     krok('k', 'Wpływ grubości', 'Im grubsza stopa, tym mniejsze naprężenie przenosi beton.', r.k, '', String.raw`k = \min\left(1 + \sqrt{\frac{200}{d}}; 2\right)`, String.raw`\min(1 + \sqrt{\frac{200}{${tex(d, 1)}}}; 2)`, '6.4.4(1)'),
     krok(String.raw`\rho_l`, 'Stopień zbrojenia', 'Średnia geometryczna z obu kierunków.', 100 * r.ro, '%', String.raw`\rho_l = \sqrt{\rho_L \cdot \rho_B}`, tex(100 * r.ro, 3), '6.4.4(1)'),
-    krok('v_{Rd,c}', 'Nośność betonu na przebicie', 'Bez zbrojenia na przebicie, na obwodzie w odległości 2d.', r.vRdc, 'MPa', String.raw`v_{Rd,c} = \max\left(\frac{0{,}18}{\gamma_C} \cdot k \cdot (100 \cdot \rho_l \cdot f_{ck})^{1/3}; 0{,}035 \cdot k^{1{,}5} \cdot \sqrt{f_{ck}}\right)`,
+    krok('v_{Rd,c}', 'Nośność betonu na przebicie', 'Bez zbrojenia na przebicie, na obwodzie w odległości 2d.', r.vRdc, 'MPa', String.raw`v_{Rd,c} = \max\big(\frac{0{,}18}{\gamma_C} \cdot k \cdot (100 \cdot \rho_l \cdot f_{ck})^{1/3}; 0{,}035 \cdot k^{1{,}5} \cdot \sqrt{f_{ck}}\big)`,
       String.raw`\max(\frac{0{,}18}{${t(gammaC)}} \cdot ${tex(r.k, 3)} \cdot (${tex(100 * r.ro, 3)} \cdot ${t(fck)})^{1/3}; ${tex(r.vMin, 3)})`, '6.4.4(1) (6.47)'),
   );
   if (!o) return;
@@ -334,9 +334,14 @@ function krokiMomentu(p: Podparcie, o: ObwodPrzebicia, a: number, V: number): Kr
   if (czynne.length === 0 || V <= 0) return [];
   const indeks = a === 0 ? '0' : '';
   return [
-    ...czynne.map((k) => krok(`W_{${indeks}${k}}`, `Wskaźnik obwodu, kierunek ${k}`, 'Suma odległości kawałków obwodu od jego osi. Im dalej od osi leży obwód, tym mniej szkodzi mu moment.', o.W[k], 'm²', String.raw`W = \int_0^{u} |e|\,dl`,
-      o.caly && p.promien === null
-        ? String.raw`\frac{c_1^2}{2} + c_1 \cdot c_2 + 2 \cdot c_2 \cdot a + 4 \cdot a^2 + \pi \cdot a \cdot c_1 = ${tex(o.W[k], 3)},\quad c_1 = ${t(p.bok[k], 3)},\ c_2 = ${t(p.bok[drugi(k)], 3)}` : tex(o.W[k], 3), '6.4.3(3) (6.40)')),
+    ...czynne.map((k) => {
+      const prosty = o.caly && p.promien === null;
+      const [c1, c2, x] = [t(p.bok[k], 3), t(p.bok[drugi(k)], 3), tex(o.a, 3)];
+      return krok(`W_{${indeks}${k}}`, `Wskaźnik obwodu, kierunek ${k}`, `Suma odległości kawałków obwodu od jego osi. Im dalej od osi leży obwód, tym mniej szkodzi mu moment.${prosty ? ` c₁ to bok słupa wzdłuż ${k}.` : ''}`, o.W[k], 'm²',
+        // Przy samym licu a = 0, więc zostają dwa pierwsze wyrazy.
+        prosty && o.a === 0 ? String.raw`W = \frac{c_1^2}{2} + c_1 \cdot c_2` : prosty ? String.raw`W = \frac{c_1^2}{2} + c_1 \cdot c_2 + 2 \cdot c_2 \cdot a + 4 \cdot a^2 + \pi \cdot a \cdot c_1` : String.raw`W = \int_0^{u} |e|\,dl`,
+        prosty && o.a === 0 ? String.raw`\frac{${c1}^2}{2} + ${c1} \cdot ${c2}` : prosty ? String.raw`\frac{${c1}^2}{2} + ${c1} \cdot ${c2} + 2 \cdot ${c2} \cdot ${x} + 4 \cdot ${x}^2 + \pi \cdot ${x} \cdot ${c1}` : tex(o.W[k], 3), '6.4.3(3) (6.40)');
+    }),
     krok(String.raw`\beta`, 'Wpływ momentu', `Moment dociska jedną stronę obwodu mocniej niż drugą. k mówi, jaka jego część idzie w ścinanie.${czynne.length > 1 ? ' Wpływy obu kierunków się dodają.' : ''}${o.caly ? '' : ' Obwód jest ucięty, więc moment jest policzony z równowagi: bez tego, co przejmuje grunt wewnątrz.'}`, o.beta, '', String.raw`\beta = 1 + \sum k \cdot \frac{M_{Ed}}{V_{Ed${a === 0 ? '' : ',red'}}} \cdot \frac{u}{W}`,
       `1 + ${czynne.map((k) => String.raw`${tex(udzial(p, k), 3)} \cdot \frac{${tex(Math.abs(o.M[k]), 1)}}{${tex(V, 1)}} \cdot \frac{${tex(o.u, 3)}}{${tex(o.W[k], 3)}}`).join(' + ')}`, a === 0 ? '6.4.3(3) (6.39)' : '6.4.4(2) (6.51)'),
   ];

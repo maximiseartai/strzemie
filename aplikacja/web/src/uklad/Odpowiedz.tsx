@@ -33,6 +33,7 @@ function ocen(u: Uklad): OcenaRygla[] {
   let o = oceny.get(u);
   if (!o) {
     o = (u.elementy ?? []).flatMap((e): OcenaRygla[] => {
+      if (e.rodzaj === 'stopa') return [];
       const [id] = e.prety as [string];
       const p = pret(u, id);
       if (e.rodzaj === 'slup') {

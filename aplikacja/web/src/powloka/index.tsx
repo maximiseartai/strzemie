@@ -10,7 +10,8 @@ import { CZESCI_BELKI } from '../dane/opisy.ts';
 import Porownanie from '../porownanie/index.tsx';
 import { CECHA_POZARU } from '../pozar/slowa.ts';
 import { useUpuszczonyPlik } from '../roznica/upusc.ts';
-import { jestUkladem, useDokument, useNaEkranieUklad } from '../stan/dokument.ts';
+import { jestUkladem, useDokument, useNaEkranieStopa, useNaEkranieUklad } from '../stan/dokument.ts';
+import { naStope } from '../stan/na-stope.ts';
 import { useSlupNaEkranie } from '../stan/uklad.ts';
 import { useWidok } from '../stan/widok.ts';
 import { DostawcaDymkow, KRESKA } from '../ui/index.tsx';
@@ -22,13 +23,14 @@ import { useSkroty } from './skroty.ts';
 import { Szkic } from './Szkic.tsx';
 import { usePaski, useUklad, useZasloniete } from './uklad.ts';
 import { CZESCI_KONSTRUKCJI } from '../uklad/opisy.ts';
-import { EkranKonstrukcji, EkranSlupa, EkranStartowy, STRONY, WIDOKI } from './widoki.ts';
+import { EkranKonstrukcji, EkranSlupa, EkranStartowy, EkranStopy, STRONY, WIDOKI } from './widoki.ts';
 import css from './uklad.module.css';
 
 const Scena = lazy(() => import('../scena/index.tsx'));
 const Notka = lazy(() => import('../notka/index.tsx'));
 
 uruchomZapis();
+naStope.otworz = (sily) => void import('../stopa/otworz.ts').then((m) => m.otworzZeSlupa(sily));
 
 const CECHY = { belki: [...CZESCI_BELKI, CECHA_POZARU], konstrukcji: CZESCI_KONSTRUKCJI };
 
@@ -37,9 +39,10 @@ export default function Powloka() {
   const nazwa = useDokument((d) => d.tresc.nazwa);
   const konstrukcja = useNaEkranieUklad();
   const slup = useSlupNaEkranie() !== null;
+  const stopa = useNaEkranieStopa();
   const [notka, ustawNotke] = useState(false);
   const telefon = useUklad() === 'telefon';
-  const Dodatkowa = strona === 'nowa' ? EkranStartowy : (STRONY.find((s) => s.id === strona)?.Widok ?? (slup ? EkranSlupa : konstrukcja ? EkranKonstrukcji : undefined));
+  const Dodatkowa = strona === 'nowa' ? EkranStartowy : (STRONY.find((s) => s.id === strona)?.Widok ?? (slup ? EkranSlupa : stopa ? EkranStopy : konstrukcja ? EkranKonstrukcji : undefined));
   const krawedz = usePaski((s) => s.wReku);
   useSkroty();
   useUpuszczonyPlik();

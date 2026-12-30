@@ -42,6 +42,9 @@ export const naEkranieUklad = (): boolean => {
   const { uklad, pret } = useUklad.getState();
   return uklad !== null && pret === null;
 };
+/** Stopa jest osobnym dokumentem z kawałkiem słupa, więc wystarczy, że w nim jest. */
+export const jestStopa = (u: Uklad | null): boolean => u?.elementy?.some((e) => e.rodzaj === 'stopa') ?? false;
+export const useNaEkranieStopa = (): boolean => useUklad((s) => jestStopa(s.uklad));
 export const useNaEkranieUklad = (): boolean => useUklad((s) => s.uklad !== null && s.pret === null);
 
 export function otworzTresc(tresc: Tresc, zrodlo: Zrodlo | null, doZapisania = false): void {
