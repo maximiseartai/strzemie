@@ -151,6 +151,7 @@
   font-weight: 600;
 }
 .tabela + .dopisek,
+.rdzen + .dopisek,
 .unoszenie + .dopisek {
   margin-top: var(--o-2);
 }
