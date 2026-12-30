@@ -2,6 +2,7 @@
  "opis": "Zachowanie belek żelbetowych na filmach z badań i w artykułach: zdarzenia, pomiary i porównanie z funkcją proba",
  "jednostki": "mm, MPa, kN, kNm. Czas mm:ss filmu. x_do_L od lewej podpory. Wielkości _h podzielone przez wysokość przekroju. P to suma sił, przy SEL siła poprzeczna.",
  "data": "2026-12-30",
+ "stan_silnika": "katalog roboczy 30.12.2026 03:17, po c6de4e6, z niezatwierdzonymi zmianami innych agentów",
  "nazwy_zdarzen": "Jak RodzajZdarzenia w pakiety/silnik/src/wyniki.ts, a ponadto: obraz, przyrostRys, odpadanieOtuliny, odciazenie, zakotwienie",
  "metoda": "Klatki ffmpeg oglądane w arkuszach, punkty odczytane na siatce pikseli (.tmp/08-belki/skrypty/punkty*.json), przeliczone skryptem pomiary.py. Dokładność: długości ±0,03 h, kąty ±3° przy kamerze na wprost i ±10° przy skręcaniu.",
  "filmy": [
@@ -1046,7 +1047,7 @@
     "silnik": {
      "sumaP_kN": 12.12,
      "postac": "zmiazdzenie",
-     "ugiecie_max_mm": 37.65,
+     "ugiecie_max_mm": 37.84,
      "ugiecie_plyniecie_mm": 11.61,
      "zdarzenia": [
       {
@@ -1074,7 +1075,7 @@
    },
    "pewnosc": "obejrzane",
    "uwagi": [
-    "Siła z osi wykresu wychodzi 2 razy mniejsza niż z podanego zbrojenia. Przyczyny nie znam, więc nie kalibrować do niej siły. Kształt linii ugięcia nie zależy od tej osi."
+    "Siła odczytana z osi wykresu jest 2,1 razy mniejsza niż w silniku, tak samo w CAM-SC. Ten sam stosunek w obu belkach wskazuje na skalę osi, a nie na belkę. Nie kalibrować do niej siły. Kształt linii ugięcia od tej osi nie zależy."
    ],
    "zrodlo": "https://www.youtube.com/watch?v=0NCKo_CTiVw"
   },
@@ -1136,8 +1137,8 @@
       },
       {
        "rodzaj": "rysaUkosna",
-       "x": 0.25,
-       "suma_P_kN": 17.2
+       "x": 0.688,
+       "suma_P_kN": 24.8
       },
       {
        "rodzaj": "uplastycznienie",
@@ -1206,9 +1207,9 @@
    "porownanie_z_silnikiem": {
     "dane_wejsciowe": ".tmp/08-belki/skrypty/porownanie.ts",
     "silnik": {
-     "sumaP_kN": 17.19,
+     "sumaP_kN": 24.76,
      "postac": "scinanie",
-     "ugiecie_max_mm": 9.85,
+     "ugiecie_max_mm": 14.89,
      "ugiecie_plyniecie_mm": null,
      "zdarzenia": [
       {
@@ -1218,13 +1219,13 @@
       },
       {
        "rodzaj": "rysaUkosna",
-       "x": 0.25,
-       "suma_P_kN": 17.2
+       "x": 0.688,
+       "suma_P_kN": 24.8
       },
       {
        "rodzaj": "scinanie",
-       "x": 0.25,
-       "suma_P_kN": 17.2
+       "x": 0.688,
+       "suma_P_kN": 24.8
       }
      ]
     },
@@ -1581,7 +1582,7 @@
     "silnik": {
      "sumaP_kN": 73.21,
      "postac": "zmiazdzenie",
-     "ugiecie_max_mm": 13.65,
+     "ugiecie_max_mm": 13.93,
      "ugiecie_plyniecie_mm": 4.8,
      "zdarzenia": [
       {
@@ -1591,8 +1592,8 @@
       },
       {
        "rodzaj": "rysaUkosna",
-       "x": 0.158,
-       "suma_P_kN": 47.8
+       "x": 0.341,
+       "suma_P_kN": 51.2
       },
       {
        "rodzaj": "uplastycznienie",
@@ -1676,6 +1677,13 @@
     ],
     "trasa_calosc_st": 19.0,
     "trasa_dlugosc_pozioma_h": 2.18,
+    "rysa": {
+     "a_do_d": 3.0,
+     "srodek_od_sily_h": 1.12,
+     "srodek_xi": 0.52,
+     "kat_w_srodku_st": 39,
+     "rzut_poziomy_do_pretow_h": 1.97
+    },
     "tor": {
      "xi": [
       0.0,
@@ -1708,9 +1716,9 @@
    "porownanie_z_silnikiem": {
     "dane_wejsciowe": ".tmp/08-belki/skrypty/porownanie.ts",
     "silnik": {
-     "sumaP_kN": 52.06,
+     "sumaP_kN": 60.77,
      "postac": "scinanie",
-     "ugiecie_max_mm": 2.58,
+     "ugiecie_max_mm": 3.07,
      "ugiecie_plyniecie_mm": null,
      "zdarzenia": [
       {
@@ -1720,13 +1728,13 @@
       },
       {
        "rodzaj": "rysaUkosna",
-       "x": 0.149,
-       "suma_P_kN": 52.1
+       "x": 0.359,
+       "suma_P_kN": 60.8
       },
       {
        "rodzaj": "scinanie",
-       "x": 0.149,
-       "suma_P_kN": 52.1
+       "x": 0.359,
+       "suma_P_kN": 60.8
       }
      ]
     },
@@ -1968,7 +1976,14 @@
      1.0,
      1.0,
      0.98
-    ]
+    ],
+    "rysa": {
+     "a_do_d": 4.81,
+     "srodek_od_sily_h": 1.22,
+     "srodek_xi": 0.65,
+     "kat_w_srodku_st": 22,
+     "rzut_poziomy_do_pretow_h": 2.19
+    }
    },
    "porownanie_z_silnikiem": null,
    "pewnosc": "obejrzane",
@@ -2039,7 +2054,21 @@
      0.96,
      0.9,
      0.71
-    ]
+    ],
+    "rysa_lewa": {
+     "a_do_d": 2.81,
+     "srodek_od_sily_h": 0.49,
+     "srodek_xi": 0.79,
+     "kat_w_srodku_st": 59,
+     "rzut_poziomy_do_pretow_h": 1.42
+    },
+    "rysa_prawa": {
+     "a_do_d": 2.81,
+     "srodek_od_sily_h": 0.58,
+     "srodek_xi": 0.74,
+     "kat_w_srodku_st": 33,
+     "rzut_poziomy_do_pretow_h": 1.26
+    }
    },
    "porownanie_z_silnikiem": null,
    "pewnosc": "obejrzane",
@@ -2129,6 +2158,13 @@
      "lewa, pierwsza (104-120 kN)": 49.0,
      "prawa, pierwsza (120 kN)": 37.0,
      "prawa, druga (120 kN)": 27.0
+    },
+    "rysa": {
+     "a_do_d": 1.86,
+     "srodek_od_sily_h": 0.7,
+     "srodek_xi": 0.57,
+     "kat_w_srodku_st": 26,
+     "rzut_poziomy_do_pretow_h": 1.5
     },
     "tor": {
      "xi": [
@@ -2370,6 +2406,13 @@
      "trasa_calosc_st": 31.0,
      "trasa_dlugosc_pozioma_h": 1.38
     },
+    "rysa": {
+     "a_do_d": null,
+     "srodek_od_sily_h": 0.8,
+     "srodek_xi": 0.55,
+     "kat_w_srodku_st": 66,
+     "rzut_poziomy_do_pretow_h": 1.16
+    },
     "tor": {
      "xi": [
       0.0,
@@ -2463,7 +2506,7 @@
      "P_do_Pmax": 1.0
     },
     {
-     "czas": "02:12",
+     "czas": "02:08",
      "rodzaj": "uplastycznienieStrzemion",
      "opis": "huk pękającego strzemienia wg opisu",
      "x_do_L": null,
@@ -2746,7 +2789,7 @@
      "silnik": {
       "sumaP_kN": 48.26,
       "postac": "zmiazdzenie",
-      "ugiecie_max_mm": 63.54,
+      "ugiecie_max_mm": 63.77,
       "ugiecie_plyniecie_mm": 16.39,
       "zdarzenia": [
        {
@@ -2774,10 +2817,10 @@
     "B": {
      "dane_wejsciowe": ".tmp/08-belki/skrypty/porownanie.ts",
      "silnik": {
-      "sumaP_kN": 71.82,
+      "sumaP_kN": 65.69,
       "postac": "scinanie",
-      "ugiecie_max_mm": 29.36,
-      "ugiecie_plyniecie_mm": 17.61,
+      "ugiecie_max_mm": 16.47,
+      "ugiecie_plyniecie_mm": null,
       "zdarzenia": [
        {
         "rodzaj": "zarysowanie",
@@ -2785,19 +2828,14 @@
         "suma_P_kN": 6.6
        },
        {
-        "rodzaj": "uplastycznienie",
-        "x": 1.5,
-        "suma_P_kN": 69.8
-       },
-       {
         "rodzaj": "rysaUkosna",
-        "x": 0.206,
-        "suma_P_kN": 71.8
+        "x": 0.787,
+        "suma_P_kN": 65.7
        },
        {
         "rodzaj": "scinanie",
-        "x": 0.206,
-        "suma_P_kN": 71.8
+        "x": 0.787,
+        "suma_P_kN": 65.7
        }
       ]
      },
@@ -3622,12 +3660,12 @@
    "szybkosc": "stopniowe",
    "zdarzenia": [
     {
-     "czas": "00:34",
+     "czas": "00:44",
      "rodzaj": "rysaUkosna",
      "opis": "kilka równoległych rys w środniku",
      "x_do_L": null,
-     "P_kN": 480,
-     "P_do_Pmax": 0.79
+     "P_kN": 489,
+     "P_do_Pmax": 0.8
     },
     {
      "czas": "00:54",
@@ -3877,9 +3915,9 @@
    "ugiecie_max_mm": 12.05,
    "silnik": {
     "postac": "zmiazdzenie",
-    "ugiecie_max_mm": 14.71,
+    "ugiecie_max_mm": 16.59,
     "ugiecie_plyniecie_mm": 2.83,
-    "max_w_punkcie_kN": 171.6,
+    "max_w_punkcie_kN": 171.7,
     "zdarzenia_w_punkcie_kN": [
      {
       "rodzaj": "zarysowanie",
@@ -3893,8 +3931,8 @@
      },
      {
       "rodzaj": "rysaUkosna",
-      "x": 1.792,
-      "P": 54.9
+      "x": 1.998,
+      "P": 67.8
      },
      {
       "rodzaj": "uplastycznienieGora",
@@ -3944,9 +3982,9 @@
    "ugiecie_max_mm": 19.32,
    "silnik": {
     "postac": "zmiazdzenie",
-    "ugiecie_max_mm": 17.78,
+    "ugiecie_max_mm": 20.14,
     "ugiecie_plyniecie_mm": 2.07,
-    "max_w_punkcie_kN": 153.0,
+    "max_w_punkcie_kN": 153.1,
     "zdarzenia_w_punkcie_kN": [
      {
       "rodzaj": "zarysowanie",
@@ -3961,7 +3999,7 @@
      {
       "rodzaj": "rysaUkosna",
       "x": 1.998,
-      "P": 56.4
+      "P": 60.1
      },
      {
       "rodzaj": "uplastycznienieGora",
@@ -3971,11 +4009,11 @@
      {
       "rodzaj": "uplastycznienie",
       "x": 0.775,
-      "P": 142.0
+      "P": 141.8
      },
      {
       "rodzaj": "zmiazdzenie",
-      "x": 2.35,
+      "x": 0.775,
       "P": 153.1
      }
     ]
@@ -4011,7 +4049,7 @@
    "ugiecie_max_mm": 19.34,
    "silnik": {
     "postac": "zmiazdzenie",
-    "ugiecie_max_mm": 12.67,
+    "ugiecie_max_mm": 13.85,
     "ugiecie_plyniecie_mm": 3.1,
     "max_w_punkcie_kN": 205.3,
     "zdarzenia_w_punkcie_kN": [
@@ -4027,8 +4065,8 @@
      },
      {
       "rodzaj": "rysaUkosna",
-      "x": 1.762,
-      "P": 56.4
+      "x": 1.998,
+      "P": 80.3
      },
      {
       "rodzaj": "uplastycznienie",
@@ -4038,7 +4076,7 @@
      {
       "rodzaj": "uplastycznienieGora",
       "x": 2.35,
-      "P": 194.9
+      "P": 194.8
      },
      {
       "rodzaj": "zmiazdzenie",
