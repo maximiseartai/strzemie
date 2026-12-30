@@ -1,0 +1,1099 @@
+{
+ "meta": {
+  "opis": "Opublikowane przykłady i próby odporności ogniowej belek przeliczone własnym skryptem. Raport 10-pozar.md, rozdz. 6.",
+  "jednostki": "mm, MPa, °C, minuty, M w kNm, V w kN",
+  "statusy": {
+   "zgodny": "odchyłka w granicach tolerancji",
+   "odchylka": "poza tolerancją, przyczyna w uwagach",
+   "porownanie": "prawdziwa próba w piecu, dane niepełne, nie jest testem wzorów"
+  },
+  "data": "2026-12-30",
+  "skrypt": ".tmp/10-pozar/skrypty/przyklady.py"
+ },
+ "przyklady": [
+  {
+   "id": "JRC12-przeslo",
+   "typ": "izoterma_500",
+   "opis": "Przęsło belki ciągłej, 3ø16 dołem",
+   "dane": {
+    "ksztalt": "teowy",
+    "bw": 250,
+    "h": 400,
+    "bf": 2611,
+    "hf": 180,
+    "fck": 25,
+    "fyk": 500,
+    "czas_min": 120,
+    "nagrzewanie": "trzy strony",
+    "prety": "3ø16, oś 44 mm"
+   },
+   "wspolczynniki": {
+    "gamma_c_fi": 1.0,
+    "gamma_s_fi": 1.0,
+    "alfa_cc": 1.0,
+    "lambda_": "dolna",
+    "wilgotnosc_proc": 1.5,
+    "stal": "N, walcowana na gorąco"
+   },
+   "wynik_zrodla": {
+    "T_naroze": 679,
+    "T_srodek": 500,
+    "M_kNm": 46
+   },
+   "obliczenie_wlasne": {
+    "T_naroze": 679,
+    "T_srodek": 501,
+    "M_kNm": 47.7
+   },
+   "odchylka_proc": {
+    "T_naroze": 0.0,
+    "T_srodek": 0.2,
+    "M_kNm": 3.7
+   },
+   "tolerancja_proc": 5,
+   "status": "zgodny",
+   "uwagi": "Temperatury w źródle z programu ANSYS. Źródło przyjmuje z = 345 mm zamiast 355 mm, stąd nadwyżka M.",
+   "zrodlo": {
+    "tytul": "F. Robert, Structural Fire Design of Buildings according to the Eurocodes, Bruksela 2012",
+    "url": "https://web.archive.org/web/2023/https://eurocodes.jrc.ec.europa.eu/sites/default/files/2022-06/06-ROBERT-EC-FireDesign-WS.pdf",
+    "miejsce": "slajdy 47, 63-65"
+   }
+  },
+  {
+   "id": "JRC12-podpora",
+   "typ": "izoterma_500",
+   "opis": "Podpora belki ciągłej, 9ø12 górą, ściskany dół w ogniu",
+   "dane": {
+    "ksztalt": "teowy",
+    "bw": 250,
+    "h": 400,
+    "bf": 2611,
+    "hf": 180,
+    "fck": 25,
+    "fyk": 500,
+    "czas_min": 120,
+    "nagrzewanie": "trzy strony",
+    "prety": "9ø12, oś 42 mm od góry"
+   },
+   "wspolczynniki": {
+    "gamma_c_fi": 1.0,
+    "gamma_s_fi": 1.0,
+    "alfa_cc": 1.0,
+    "lambda_": "dolna",
+    "wilgotnosc_proc": 1.5,
+    "stal": "N, walcowana na gorąco"
+   },
+   "wynik_zrodla": {
+    "M_kNm": 123.8
+   },
+   "obliczenie_wlasne": {
+    "M_kNm": 122.9,
+    "M_komorkowa_kNm": 131.2
+   },
+   "odchylka_proc": {
+    "M_kNm": -0.7
+   },
+   "tolerancja_proc": 3,
+   "status": "zgodny",
+   "uwagi": "Ten sam przykład w dwóch wydaniach: w 2012 b_fi = 180 mm, w 2014 b_fi = 160 mm i d_fi = 278 mm.",
+   "zrodlo": {
+    "tytul": "F. Robert, Structural Fire Design of Buildings according to the Eurocodes, Bruksela 2012",
+    "url": "https://web.archive.org/web/2023/https://eurocodes.jrc.ec.europa.eu/sites/default/files/2022-06/06-ROBERT-EC-FireDesign-WS.pdf",
+    "miejsce": "slajdy 64-65"
+   }
+  },
+  {
+   "id": "JRC12-podpora-skrajna",
+   "typ": "izoterma_500",
+   "opis": "Podpora belki ciągłej, 7ø12 górą, ściskany dół w ogniu",
+   "dane": {
+    "ksztalt": "teowy",
+    "bw": 250,
+    "h": 400,
+    "bf": 2611,
+    "hf": 180,
+    "fck": 25,
+    "fyk": 500,
+    "czas_min": 120,
+    "nagrzewanie": "trzy strony",
+    "prety": "7ø12, oś 42 mm od góry"
+   },
+   "wspolczynniki": {
+    "gamma_c_fi": 1.0,
+    "gamma_s_fi": 1.0,
+    "alfa_cc": 1.0,
+    "lambda_": "dolna",
+    "wilgotnosc_proc": 1.5,
+    "stal": "N, walcowana na gorąco"
+   },
+   "wynik_zrodla": {
+    "M_kNm": 101.3
+   },
+   "obliczenie_wlasne": {
+    "M_kNm": 100.9,
+    "M_komorkowa_kNm": 107.7
+   },
+   "odchylka_proc": {
+    "M_kNm": -0.4
+   },
+   "tolerancja_proc": 3,
+   "status": "zgodny",
+   "uwagi": "",
+   "zrodlo": {
+    "tytul": "F. Robert, Structural Fire Design of Buildings according to the Eurocodes, Bruksela 2012",
+    "url": "https://web.archive.org/web/2023/https://eurocodes.jrc.ec.europa.eu/sites/default/files/2022-06/06-ROBERT-EC-FireDesign-WS.pdf",
+    "miejsce": "slajdy 64-65"
+   }
+  },
+  {
+   "id": "JRC14-podpora",
+   "typ": "izoterma_500",
+   "opis": "Podpora belki ciągłej, 9ø12 górą, ściskany dół w ogniu",
+   "dane": {
+    "ksztalt": "teowy",
+    "bw": 250,
+    "h": 400,
+    "bf": 2611,
+    "hf": 180,
+    "fck": 25,
+    "fyk": 500,
+    "czas_min": 120,
+    "nagrzewanie": "trzy strony",
+    "prety": "9ø12, oś 42 mm od góry"
+   },
+   "wspolczynniki": {
+    "gamma_c_fi": 1.0,
+    "gamma_s_fi": 1.0,
+    "alfa_cc": 1.0,
+    "lambda_": "dolna",
+    "wilgotnosc_proc": 1.5,
+    "stal": "N, walcowana na gorąco"
+   },
+   "wynik_zrodla": {
+    "M_kNm": 130
+   },
+   "obliczenie_wlasne": {
+    "M_kNm": 122.9,
+    "M_komorkowa_kNm": 131.2
+   },
+   "odchylka_proc": {
+    "M_kNm": -5.5
+   },
+   "tolerancja_proc": 6,
+   "status": "zgodny",
+   "uwagi": "Ten sam przykład w dwóch wydaniach: w 2012 b_fi = 180 mm, w 2014 b_fi = 160 mm i d_fi = 278 mm.",
+   "zrodlo": {
+    "tytul": "C. Morin, F. Robert, rozdz. 6 w: Eurocode 2 Design of Concrete Buildings, Worked Examples, JRC 2014",
+    "url": "https://law.resource.org/pub/eu/eurocode/guidance/1110_WS_EC2.pdf",
+    "miejsce": "s. 167, tabl. 6.4.5"
+   }
+  },
+  {
+   "id": "JRC14-podpora-skrajna",
+   "typ": "izoterma_500",
+   "opis": "Podpora belki ciągłej, 7ø12 górą, ściskany dół w ogniu",
+   "dane": {
+    "ksztalt": "teowy",
+    "bw": 250,
+    "h": 400,
+    "bf": 2611,
+    "hf": 180,
+    "fck": 25,
+    "fyk": 500,
+    "czas_min": 120,
+    "nagrzewanie": "trzy strony",
+    "prety": "7ø12, oś 42 mm od góry"
+   },
+   "wspolczynniki": {
+    "gamma_c_fi": 1.0,
+    "gamma_s_fi": 1.0,
+    "alfa_cc": 1.0,
+    "lambda_": "dolna",
+    "wilgotnosc_proc": 1.5,
+    "stal": "N, walcowana na gorąco"
+   },
+   "wynik_zrodla": {
+    "M_kNm": 101
+   },
+   "obliczenie_wlasne": {
+    "M_kNm": 100.9,
+    "M_komorkowa_kNm": 107.7
+   },
+   "odchylka_proc": {
+    "M_kNm": -0.1
+   },
+   "tolerancja_proc": 3,
+   "status": "zgodny",
+   "uwagi": "",
+   "zrodlo": {
+    "tytul": "C. Morin, F. Robert, rozdz. 6 w: Eurocode 2 Design of Concrete Buildings, Worked Examples, JRC 2014",
+    "url": "https://law.resource.org/pub/eu/eurocode/guidance/1110_WS_EC2.pdf",
+    "miejsce": "s. 168, tabl. 6.4.6"
+   }
+  },
+  {
+   "id": "JRC14-przeslo",
+   "typ": "izoterma_500",
+   "opis": "To samo przęsło, stal ciągniona na zimno",
+   "dane": {
+    "ksztalt": "teowy",
+    "bw": 250,
+    "h": 400,
+    "bf": 2611,
+    "hf": 180,
+    "fck": 25,
+    "fyk": 500,
+    "czas_min": 120,
+    "nagrzewanie": "trzy strony",
+    "prety": "3ø16, oś 44 mm"
+   },
+   "wspolczynniki": {
+    "gamma_c_fi": 1.0,
+    "gamma_s_fi": 1.0,
+    "alfa_cc": 1.0,
+    "lambda_": "2023 (wzór 6.9 źródła)",
+    "stal": "N, na zimno"
+   },
+   "wynik_zrodla": {
+    "T_naroze": 677,
+    "T_srodek": 507,
+    "M_kNm": 36
+   },
+   "obliczenie_wlasne": {
+    "T_naroze": 679,
+    "T_srodek": 501,
+    "M_kNm": 36.5
+   },
+   "odchylka_proc": {
+    "T_naroze": 0.3,
+    "T_srodek": -1.2,
+    "M_kNm": 1.4
+   },
+   "tolerancja_proc": 3,
+   "status": "zgodny",
+   "uwagi": "Źródło nie pisze, jakiej stali użyto. Jego k_s = 0,65 i 0,18 to dokładnie kolumna 3 tablicy 3.2a, czyli stal na zimno.",
+   "zrodlo": {
+    "tytul": "C. Morin, F. Robert, rozdz. 6 w: Eurocode 2 Design of Concrete Buildings, Worked Examples, JRC 2014",
+    "url": "https://law.resource.org/pub/eu/eurocode/guidance/1110_WS_EC2.pdf",
+    "miejsce": "s. 166, tabl. 6.4.4"
+   }
+  },
+  {
+   "id": "JRC12-scinanie",
+   "typ": "zalacznik_D",
+   "opis": "Strzemiona ø6 co 175 mm w pożarze",
+   "dane": {
+    "ksztalt": "teowy",
+    "bw": 250,
+    "h": 400,
+    "bf": 2611,
+    "hf": 180,
+    "fck": 25,
+    "fyk": 500,
+    "czas_min": 120,
+    "nagrzewanie": "trzy strony",
+    "strzemiona": "ø6/175, 2 ramiona, oś 33 mm",
+    "bfi": 180,
+    "zfi": 345,
+    "cot": 2.5,
+    "punkt_P": "33 mm od boku, 110 mm od spodu"
+   },
+   "wspolczynniki": {
+    "gamma_c_fi": 1.0,
+    "gamma_s_fi": 1.0,
+    "alfa_cc": 1.0,
+    "lambda_": "dolna",
+    "wilgotnosc_proc": 1.5,
+    "stal": "N, walcowana na gorąco"
+   },
+   "wynik_zrodla": {
+    "ks_P": 0.46,
+    "VRds_kN": 64,
+    "VRdmax_kN": 289
+   },
+   "obliczenie_wlasne": {
+    "ks_P": 0.46,
+    "VRds_kN": 64.0,
+    "VRdmax_kN": 289.1,
+    "T_P_wlasna": 580,
+    "VRds_z_wlasna_T_kN": 53.3
+   },
+   "odchylka_proc": {
+    "ks_P": 0.0,
+    "VRds_kN": 0.0,
+    "VRdmax_kN": 0.0
+   },
+   "tolerancja_proc": 1,
+   "status": "zgodny",
+   "uwagi": "Wzory odtworzone na temperaturze źródła 547°C. Własne pole temperatury daje w punkcie P 580°C, więc nośność byłaby o 17% mniejsza. Źródło: warunek R120 niespełniony, 64 < 69,3 kN.",
+   "zrodlo": {
+    "tytul": "F. Robert, Structural Fire Design of Buildings according to the Eurocodes, Bruksela 2012",
+    "url": "https://web.archive.org/web/2023/https://eurocodes.jrc.ec.europa.eu/sites/default/files/2022-06/06-ROBERT-EC-FireDesign-WS.pdf",
+    "miejsce": "slajdy 67-68"
+   }
+  },
+  {
+   "id": "JRC12-tablica",
+   "typ": "tablica_5.6",
+   "opis": "Belka ciągła 250 mm, oś prętów 44 mm, jedna warstwa",
+   "dane": {
+    "b": 250,
+    "a": 44,
+    "a_sd": 44,
+    "uklad": "ciągła"
+   },
+   "wspolczynniki": {
+    "gamma_c_fi": 1.0,
+    "gamma_s_fi": 1.0,
+    "alfa_cc": 1.0,
+    "lambda_": "dolna",
+    "wilgotnosc_proc": 1.5,
+    "stal": "N, walcowana na gorąco"
+   },
+   "wynik_zrodla": {
+    "klasa": 90,
+    "a_wymagane_R120": 40
+   },
+   "obliczenie_wlasne": {
+    "klasa": 90,
+    "a_wymagane_R120": 40.0
+   },
+   "odchylka_proc": {
+    "klasa": 0.0,
+    "a_wymagane_R120": 0.0
+   },
+   "tolerancja_proc": 0.1,
+   "status": "zgodny",
+   "uwagi": "O wyniku decyduje a_sd = a + 10 mm dla pręta narożnego.",
+   "zrodlo": {
+    "tytul": "F. Robert, Structural Fire Design of Buildings according to the Eurocodes, Bruksela 2012",
+    "url": "https://web.archive.org/web/2023/https://eurocodes.jrc.ec.europa.eu/sites/default/files/2022-06/06-ROBERT-EC-FireDesign-WS.pdf",
+    "miejsce": "slajd 57"
+   }
+  },
+  {
+   "id": "CER11-tablica",
+   "typ": "tablica_5.6",
+   "opis": "Belka ciągła 300 mm, oś prętów 48 mm",
+   "dane": {
+    "b": 300,
+    "a": 48,
+    "a_sd": 48,
+    "uklad": "ciągła"
+   },
+   "wspolczynniki": {
+    "gamma_c_fi": 1.0,
+    "gamma_s_fi": 1.0,
+    "alfa_cc": 1.0,
+    "lambda_": "dolna",
+    "wilgotnosc_proc": 1.5,
+    "stal": "N, walcowana na gorąco"
+   },
+   "wynik_zrodla": {
+    "R120_spelnione": true
+   },
+   "obliczenie_wlasne": {
+    "R120_spelnione": true
+   },
+   "odchylka_proc": {},
+   "tolerancja_proc": 0.1,
+   "status": "zgodny",
+   "uwagi": "",
+   "zrodlo": {
+    "tytul": "F. Robert, C. Morin, Conceptual Fire Design, Bruksela 2011",
+    "url": "https://web.archive.org/web/2023/https://eurocodes.jrc.ec.europa.eu/sites/default/files/2022-06/07_EC2WS_Robert_Conceptual_Fire_Design.pdf",
+    "miejsce": "slajd 48"
+   }
+  },
+  {
+   "id": "CER11-przeslo",
+   "typ": "izoterma_500",
+   "opis": "Przęsło, 6ø16 dołem",
+   "dane": {
+    "ksztalt": "teowy",
+    "bw": 300,
+    "h": 430,
+    "bf": 2000,
+    "hf": 180,
+    "fck": 25,
+    "fyk": 500,
+    "czas_min": 120,
+    "nagrzewanie": "trzy strony",
+    "prety": "6ø16, oś 48 mm, x = 40, 56, 142 mm i symetrycznie"
+   },
+   "wspolczynniki": {
+    "gamma_c_fi": 1.0,
+    "gamma_s_fi": 1.0,
+    "alfa_cc": 1.0,
+    "lambda_": "dolna",
+    "wilgotnosc_proc": 1.5,
+    "stal": "N, walcowana na gorąco"
+   },
+   "wynik_zrodla": {
+    "T1": 692,
+    "T2": 617,
+    "T3": 461,
+    "M_kNm": 121.04
+   },
+   "obliczenie_wlasne": {
+    "T1": 680,
+    "T2": 598,
+    "T3": 437,
+    "M_kNm": 127.2
+   },
+   "odchylka_proc": {
+    "T1": -1.7,
+    "T2": -3.1,
+    "T3": -5.2,
+    "M_kNm": 5.1
+   },
+   "tolerancja_proc": 6,
+   "status": "zgodny",
+   "uwagi": "M z programu CIM’feu EC2, ręcznie źródło podaje 116,39. Źródło pisze h = 0,40 i 0,43 m, na rysunku jest 430.",
+   "zrodlo": {
+    "tytul": "F. Robert, C. Morin, Conceptual Fire Design, Bruksela 2011",
+    "url": "https://web.archive.org/web/2023/https://eurocodes.jrc.ec.europa.eu/sites/default/files/2022-06/07_EC2WS_Robert_Conceptual_Fire_Design.pdf",
+    "miejsce": "slajdy 50-51"
+   }
+  },
+  {
+   "id": "CER11-zachod",
+   "typ": "izoterma_500",
+   "opis": "Podpora, 4ø20 + 2ø16 górą, ściskany dół w ogniu",
+   "dane": {
+    "ksztalt": "teowy",
+    "bw": 300,
+    "h": 430,
+    "bf": 2000,
+    "hf": 180,
+    "fck": 25,
+    "fyk": 500,
+    "czas_min": 120,
+    "nagrzewanie": "trzy strony",
+    "prety": "4ø20 + 2ø16 górą"
+   },
+   "wspolczynniki": {
+    "gamma_c_fi": 1.0,
+    "gamma_s_fi": 1.0,
+    "alfa_cc": 1.0,
+    "lambda_": "dolna",
+    "wilgotnosc_proc": 1.5,
+    "stal": "N, walcowana na gorąco"
+   },
+   "wynik_zrodla": {
+    "M_kNm": 206.64
+   },
+   "obliczenie_wlasne": {
+    "M_kNm": 206.2,
+    "M_komorkowa_kNm": 216.6
+   },
+   "odchylka_proc": {
+    "M_kNm": -0.2
+   },
+   "tolerancja_proc": 3,
+   "status": "zgodny",
+   "uwagi": "",
+   "zrodlo": {
+    "tytul": "F. Robert, C. Morin, Conceptual Fire Design, Bruksela 2011",
+    "url": "https://web.archive.org/web/2023/https://eurocodes.jrc.ec.europa.eu/sites/default/files/2022-06/07_EC2WS_Robert_Conceptual_Fire_Design.pdf",
+    "miejsce": "slajdy 52-53"
+   }
+  },
+  {
+   "id": "CER11-wschod",
+   "typ": "izoterma_500",
+   "opis": "Podpora, 4ø20 górą, ściskany dół w ogniu",
+   "dane": {
+    "ksztalt": "teowy",
+    "bw": 300,
+    "h": 430,
+    "bf": 2000,
+    "hf": 180,
+    "fck": 25,
+    "fyk": 500,
+    "czas_min": 120,
+    "nagrzewanie": "trzy strony",
+    "prety": "4ø20 górą"
+   },
+   "wspolczynniki": {
+    "gamma_c_fi": 1.0,
+    "gamma_s_fi": 1.0,
+    "alfa_cc": 1.0,
+    "lambda_": "dolna",
+    "wilgotnosc_proc": 1.5,
+    "stal": "N, walcowana na gorąco"
+   },
+   "wynik_zrodla": {
+    "M_kNm": 172.61
+   },
+   "obliczenie_wlasne": {
+    "M_kNm": 170.5,
+    "M_komorkowa_kNm": 178.7
+   },
+   "odchylka_proc": {
+    "M_kNm": -1.2
+   },
+   "tolerancja_proc": 3,
+   "status": "zgodny",
+   "uwagi": "",
+   "zrodlo": {
+    "tytul": "F. Robert, C. Morin, Conceptual Fire Design, Bruksela 2011",
+    "url": "https://web.archive.org/web/2023/https://eurocodes.jrc.ec.europa.eu/sites/default/files/2022-06/07_EC2WS_Robert_Conceptual_Fire_Design.pdf",
+    "miejsce": "slajdy 52-53"
+   }
+  },
+  {
+   "id": "JRC14-eta",
+   "typ": "obciazenie",
+   "opis": "Stosunek obciążenia w pożarze do obliczeniowego",
+   "dane": {
+    "g1": 4.5,
+    "g2": 3,
+    "q": 2,
+    "psi1": 0.5,
+    "gammaG": 1.35,
+    "gammaQ": 1.5
+   },
+   "wspolczynniki": {
+    "gamma_c_fi": 1.0,
+    "gamma_s_fi": 1.0,
+    "alfa_cc": 1.0,
+    "lambda_": "dolna",
+    "wilgotnosc_proc": 1.5,
+    "stal": "N, walcowana na gorąco"
+   },
+   "wynik_zrodla": {
+    "eta_fi": 0.65
+   },
+   "obliczenie_wlasne": {
+    "eta_fi": 0.648
+   },
+   "odchylka_proc": {
+    "eta_fi": -0.3
+   },
+   "tolerancja_proc": 1,
+   "status": "zgodny",
+   "uwagi": "",
+   "zrodlo": {
+    "tytul": "C. Morin, F. Robert, rozdz. 6 w: Eurocode 2 Design of Concrete Buildings, Worked Examples, JRC 2014",
+    "url": "https://law.resource.org/pub/eu/eurocode/guidance/1110_WS_EC2.pdf",
+    "miejsce": "s. 157, tabl. 6.2.8"
+   }
+  },
+  {
+   "id": "LUND-E1a",
+   "typ": "izoterma_500_i_wloknowa",
+   "opis": "Prostokąt 300×500, 5 prętów ø25",
+   "dane": {
+    "ksztalt": "prostokat",
+    "b": 300,
+    "h": 500,
+    "fck": 29.6,
+    "fyk": 370,
+    "prety": "x = (40, 90, 150, 210, 260), oś 40 mm",
+    "mnoznik_pola": 1
+   },
+   "wspolczynniki": {
+    "gamma_c_fi": 1.0,
+    "gamma_s_fi": 1.0,
+    "alfa_cc": 1.0,
+    "lambda_": "dolna (źródło: ENV, inna)",
+    "wilgotnosc_proc": 1.5,
+    "stal": "N, walcowana na gorąco"
+   },
+   "wynik_zrodla": {
+    "M_R30": 368,
+    "M_odkszt_R30": 360,
+    "M_R60": 358,
+    "M_odkszt_R60": 338,
+    "M_R90": 293,
+    "M_odkszt_R90": 272,
+    "M_R120": 217,
+    "M_odkszt_R120": 211
+   },
+   "obliczenie_wlasne": {
+    "M_R30": 368.0,
+    "M_odkszt_R30": 357.0,
+    "M_R60": 340.0,
+    "M_odkszt_R60": 329.0,
+    "M_R90": 268.0,
+    "M_odkszt_R90": 263.0,
+    "M_R120": 189.0,
+    "M_odkszt_R120": 187.0
+   },
+   "odchylka_proc": {
+    "M_R30": 0.0,
+    "M_odkszt_R30": -0.8,
+    "M_R60": -5.0,
+    "M_odkszt_R60": -2.7,
+    "M_R90": -8.5,
+    "M_odkszt_R90": -3.3,
+    "M_R120": -12.9,
+    "M_odkszt_R120": -11.4
+   },
+   "tolerancja_proc": 15,
+   "status": "zgodny",
+   "uwagi": "Program TCD daje w prętach temperatury niższe o 25-55°C (inne λ i emisyjność), więc nasza nośność jest po bezpiecznej stronie. Tabela temperatur belki E.1 w źródle jest skopiowana z belki E.2.",
+   "zrodlo": {
+    "tytul": "Simplified Design of Fire Exposed Concrete Beams and Columns, Lund University",
+    "url": "https://lup.lub.lu.se/luur/download?func=downloadFile&recordOId=1687190&fileOId=1691824",
+    "miejsce": "s. 62-63"
+   }
+  },
+  {
+   "id": "LUND-E1b",
+   "typ": "izoterma_500_i_wloknowa",
+   "opis": "Prostokąt 300×500, 5 prętów ø25 o podwojonym polu",
+   "dane": {
+    "ksztalt": "prostokat",
+    "b": 300,
+    "h": 500,
+    "fck": 29.6,
+    "fyk": 370,
+    "prety": "x = (40, 90, 150, 210, 260), oś 40 mm",
+    "mnoznik_pola": 2
+   },
+   "wspolczynniki": {
+    "gamma_c_fi": 1.0,
+    "gamma_s_fi": 1.0,
+    "alfa_cc": 1.0,
+    "lambda_": "dolna (źródło: ENV, inna)",
+    "wilgotnosc_proc": 1.5,
+    "stal": "N, walcowana na gorąco"
+   },
+   "wynik_zrodla": {
+    "M_R30": 635,
+    "M_odkszt_R30": 603,
+    "M_R60": 606,
+    "M_odkszt_R60": 503,
+    "M_R90": 517,
+    "M_odkszt_R90": 418,
+    "M_R120": 395,
+    "M_odkszt_R120": 339
+   },
+   "obliczenie_wlasne": {
+    "M_R30": 636.0,
+    "M_odkszt_R30": 561.0,
+    "M_R60": 588.0,
+    "M_odkszt_R60": 483.0,
+    "M_R90": 478.0,
+    "M_odkszt_R90": 413.0,
+    "M_R120": 350.0,
+    "M_odkszt_R120": 329.0
+   },
+   "odchylka_proc": {
+    "M_R30": 0.2,
+    "M_odkszt_R30": -7.0,
+    "M_R60": -3.0,
+    "M_odkszt_R60": -4.0,
+    "M_R90": -7.5,
+    "M_odkszt_R90": -1.2,
+    "M_R120": -11.4,
+    "M_odkszt_R120": -2.9
+   },
+   "tolerancja_proc": 15,
+   "status": "zgodny",
+   "uwagi": "Program TCD daje w prętach temperatury niższe o 25-55°C (inne λ i emisyjność), więc nasza nośność jest po bezpiecznej stronie. Tabela temperatur belki E.1 w źródle jest skopiowana z belki E.2.",
+   "zrodlo": {
+    "tytul": "Simplified Design of Fire Exposed Concrete Beams and Columns, Lund University",
+    "url": "https://lup.lub.lu.se/luur/download?func=downloadFile&recordOId=1687190&fileOId=1691824",
+    "miejsce": "s. 62-63"
+   }
+  },
+  {
+   "id": "LUND-E2a",
+   "typ": "izoterma_500_i_wloknowa",
+   "opis": "Prostokąt 400×650, 7 prętów ø25",
+   "dane": {
+    "ksztalt": "prostokat",
+    "b": 400,
+    "h": 650,
+    "fck": 29.6,
+    "fyk": 370,
+    "prety": "x = (40, 90, 140, 200, 260, 310, 360), oś 40 mm",
+    "mnoznik_pola": 1
+   },
+   "wspolczynniki": {
+    "gamma_c_fi": 1.0,
+    "gamma_s_fi": 1.0,
+    "alfa_cc": 1.0,
+    "lambda_": "dolna (źródło: ENV, inna)",
+    "wilgotnosc_proc": 1.5,
+    "stal": "N, walcowana na gorąco"
+   },
+   "wynik_zrodla": {
+    "M_R30": 703,
+    "M_odkszt_R30": 697,
+    "M_R60": 683,
+    "M_odkszt_R60": 657,
+    "M_R90": 600,
+    "M_odkszt_R90": 579,
+    "M_R120": 472,
+    "M_odkszt_R120": 469
+   },
+   "obliczenie_wlasne": {
+    "M_R30": 704.0,
+    "M_odkszt_R30": 691.0,
+    "M_R60": 666.0,
+    "M_odkszt_R60": 653.0,
+    "M_R90": 566.0,
+    "M_odkszt_R90": 557.0,
+    "M_R120": 427.0,
+    "M_odkszt_R120": 422.0
+   },
+   "odchylka_proc": {
+    "M_R30": 0.1,
+    "M_odkszt_R30": -0.9,
+    "M_R60": -2.5,
+    "M_odkszt_R60": -0.6,
+    "M_R90": -5.7,
+    "M_odkszt_R90": -3.8,
+    "M_R120": -9.5,
+    "M_odkszt_R120": -10.0
+   },
+   "tolerancja_proc": 15,
+   "status": "zgodny",
+   "uwagi": "Program TCD daje w prętach temperatury niższe o 25-55°C (inne λ i emisyjność), więc nasza nośność jest po bezpiecznej stronie. Tabela temperatur belki E.1 w źródle jest skopiowana z belki E.2.",
+   "zrodlo": {
+    "tytul": "Simplified Design of Fire Exposed Concrete Beams and Columns, Lund University",
+    "url": "https://lup.lub.lu.se/luur/download?func=downloadFile&recordOId=1687190&fileOId=1691824",
+    "miejsce": "s. 62-63"
+   }
+  },
+  {
+   "id": "LUND-E2b",
+   "typ": "izoterma_500_i_wloknowa",
+   "opis": "Prostokąt 400×650, 7 prętów ø25 o podwojonym polu",
+   "dane": {
+    "ksztalt": "prostokat",
+    "b": 400,
+    "h": 650,
+    "fck": 29.6,
+    "fyk": 370,
+    "prety": "x = (40, 90, 140, 200, 260, 310, 360), oś 40 mm",
+    "mnoznik_pola": 2
+   },
+   "wspolczynniki": {
+    "gamma_c_fi": 1.0,
+    "gamma_s_fi": 1.0,
+    "alfa_cc": 1.0,
+    "lambda_": "dolna (źródło: ENV, inna)",
+    "wilgotnosc_proc": 1.5,
+    "stal": "N, walcowana na gorąco"
+   },
+   "wynik_zrodla": {
+    "M_R30": 1262,
+    "M_odkszt_R30": 1221,
+    "M_R60": 1222,
+    "M_odkszt_R60": 1065,
+    "M_R90": 1086,
+    "M_odkszt_R90": 920,
+    "M_R120": 875,
+    "M_odkszt_R120": 772
+   },
+   "obliczenie_wlasne": {
+    "M_R30": 1264.0,
+    "M_odkszt_R30": 1165.0,
+    "M_R60": 1195.0,
+    "M_odkszt_R60": 1050.0,
+    "M_R90": 1030.0,
+    "M_odkszt_R90": 928.0,
+    "M_R120": 796.0,
+    "M_odkszt_R120": 762.0
+   },
+   "odchylka_proc": {
+    "M_R30": 0.2,
+    "M_odkszt_R30": -4.6,
+    "M_R60": -2.2,
+    "M_odkszt_R60": -1.4,
+    "M_R90": -5.2,
+    "M_odkszt_R90": 0.9,
+    "M_R120": -9.0,
+    "M_odkszt_R120": -1.3
+   },
+   "tolerancja_proc": 15,
+   "status": "zgodny",
+   "uwagi": "Program TCD daje w prętach temperatury niższe o 25-55°C (inne λ i emisyjność), więc nasza nośność jest po bezpiecznej stronie. Tabela temperatur belki E.1 w źródle jest skopiowana z belki E.2.",
+   "zrodlo": {
+    "tytul": "Simplified Design of Fire Exposed Concrete Beams and Columns, Lund University",
+    "url": "https://lup.lub.lu.se/luur/download?func=downloadFile&recordOId=1687190&fileOId=1691824",
+    "miejsce": "s. 62-63"
+   }
+  },
+  {
+   "id": "LUND-E2a-mechanika",
+   "typ": "izoterma_500",
+   "opis": "Ta sama belka E.2a, temperatury prętów przepisane ze źródła",
+   "dane": {
+    "b": 400,
+    "h": 650,
+    "T_pretow": {
+     "30": [
+      205,
+      125,
+      121,
+      121
+     ],
+     "60": [
+      443,
+      287,
+      265,
+      260
+     ],
+     "90": [
+      590,
+      416,
+      375,
+      369
+     ],
+     "120": [
+      692,
+      515,
+      460,
+      449
+     ]
+    }
+   },
+   "wspolczynniki": {
+    "gamma_c_fi": 1.0,
+    "gamma_s_fi": 1.0,
+    "alfa_cc": 1.0,
+    "lambda_": "dolna (źródło: ENV, inna)",
+    "wilgotnosc_proc": 1.5,
+    "stal": "N, walcowana na gorąco"
+   },
+   "wynik_zrodla": {
+    "M_R30": 703,
+    "M_R60": 683,
+    "M_R90": 600,
+    "M_R120": 472
+   },
+   "obliczenie_wlasne": {
+    "M_R30": 704.0,
+    "M_R60": 682.0,
+    "M_R90": 600.0,
+    "M_R120": 473.0
+   },
+   "odchylka_proc": {
+    "M_R30": 0.1,
+    "M_R60": -0.1,
+    "M_R90": 0.0,
+    "M_R120": 0.2
+   },
+   "tolerancja_proc": 1.5,
+   "status": "zgodny",
+   "uwagi": "Oddziela błąd temperatury od błędu nośności: sama nośność zgadza się prawie dokładnie.",
+   "zrodlo": {
+    "tytul": "Simplified Design of Fire Exposed Concrete Beams and Columns, Lund University",
+    "url": "https://lup.lub.lu.se/luur/download?func=downloadFile&recordOId=1687190&fileOId=1691824",
+    "miejsce": "s. 63"
+   }
+  },
+  {
+   "id": "LUND-B1",
+   "typ": "izoterma_500",
+   "opis": "Teowy 1200×200 / 300×400, 10ø25 w dwóch warstwach",
+   "dane": {
+    "ksztalt": "teowy",
+    "bw": 300,
+    "h": 600,
+    "bf": 1200,
+    "hf": 200,
+    "fck": 29.6,
+    "fyk": 370
+   },
+   "wspolczynniki": {
+    "gamma_c_fi": 1.0,
+    "gamma_s_fi": 1.0,
+    "alfa_cc": 1.0,
+    "lambda_": "dolna (źródło: ENV, inna)",
+    "wilgotnosc_proc": 1.5,
+    "stal": "N, walcowana na gorąco"
+   },
+   "wynik_zrodla": {
+    "M_R30": 907,
+    "M_R60": 907,
+    "M_R90": 849,
+    "M_R120": 731
+   },
+   "obliczenie_wlasne": {
+    "M_R30": 907.0,
+    "M_R60": 907.0,
+    "M_R90": 859.0,
+    "M_R120": 754.0
+   },
+   "odchylka_proc": {
+    "M_R30": 0.0,
+    "M_R60": 0.0,
+    "M_R90": 1.2,
+    "M_R120": 3.1
+   },
+   "tolerancja_proc": 8,
+   "status": "zgodny",
+   "uwagi": "",
+   "zrodlo": {
+    "tytul": "Simplified Design of Fire Exposed Concrete Beams and Columns, Lund University",
+    "url": "https://lup.lub.lu.se/luur/download?func=downloadFile&recordOId=1687190&fileOId=1691824",
+    "miejsce": "s. 59"
+   }
+  },
+  {
+   "id": "LUND-D7",
+   "typ": "izoterma_500",
+   "opis": "Wąska belka 160×1000, 1ø25 w osi",
+   "dane": {
+    "b": 160,
+    "h": 1000,
+    "fck": 40,
+    "fyk": 220,
+    "czas_min": 120
+   },
+   "wspolczynniki": {
+    "gamma_c_fi": 1.0,
+    "gamma_s_fi": 1.0,
+    "alfa_cc": 1.0,
+    "lambda_": "dolna (źródło: ENV, inna)",
+    "wilgotnosc_proc": 1.5,
+    "stal": "N, walcowana na gorąco"
+   },
+   "wynik_zrodla": {
+    "M_kNm": 45
+   },
+   "obliczenie_wlasne": {
+    "M_kNm": 43.3,
+    "T_preta": 618
+   },
+   "odchylka_proc": {
+    "M_kNm": -3.8
+   },
+   "tolerancja_proc": 20,
+   "status": "zgodny",
+   "uwagi": "Jeden pręt o temperaturze ponad 600°C: 10°C zmienia nośność o ok. 5%.",
+   "zrodlo": {
+    "tytul": "Simplified Design of Fire Exposed Concrete Beams and Columns, Lund University",
+    "url": "https://lup.lub.lu.se/luur/download?func=downloadFile&recordOId=1687190&fileOId=1691824",
+    "miejsce": "s. 60-61"
+   }
+  },
+  {
+   "id": "LUND-D9",
+   "typ": "izoterma_500",
+   "opis": "Wąska belka 200×1000, 1ø25 w osi",
+   "dane": {
+    "b": 200,
+    "h": 1000,
+    "fck": 40,
+    "fyk": 220,
+    "czas_min": 180
+   },
+   "wspolczynniki": {
+    "gamma_c_fi": 1.0,
+    "gamma_s_fi": 1.0,
+    "alfa_cc": 1.0,
+    "lambda_": "dolna (źródło: ENV, inna)",
+    "wilgotnosc_proc": 1.5,
+    "stal": "N, walcowana na gorąco"
+   },
+   "wynik_zrodla": {
+    "M_kNm": 22
+   },
+   "obliczenie_wlasne": {
+    "M_kNm": 23.3,
+    "T_preta": 701
+   },
+   "odchylka_proc": {
+    "M_kNm": 5.9
+   },
+   "tolerancja_proc": 20,
+   "status": "zgodny",
+   "uwagi": "Jeden pręt o temperaturze ponad 600°C: 10°C zmienia nośność o ok. 5%.",
+   "zrodlo": {
+    "tytul": "Simplified Design of Fire Exposed Concrete Beams and Columns, Lund University",
+    "url": "https://lup.lub.lu.se/luur/download?func=downloadFile&recordOId=1687190&fileOId=1691824",
+    "miejsce": "s. 60-61"
+   }
+  },
+  {
+   "id": "PROBA-Dotreppe-Franssen",
+   "typ": "proba_ogniowa",
+   "opis": "Belka 200×600, rozpiętość 6,5 m, 3ø22, otulina 40 mm, obciążona do 26,3% nośności",
+   "dane": {
+    "b": 200,
+    "h": 600,
+    "fc": 15,
+    "fy": 300,
+    "otulina": 40,
+    "wykorzystanie": 0.263,
+    "M20_kNm": 168.3
+   },
+   "wspolczynniki": {
+    "gamma_c_fi": 1.0,
+    "gamma_s_fi": 1.0,
+    "alfa_cc": 1.0,
+    "lambda_": "dolna",
+    "wilgotnosc_proc": 1.5,
+    "stal": "N, walcowana na gorąco"
+   },
+   "wynik_zrodla": {
+    "czas_zniszczenia_min": 120
+   },
+   "obliczenie_wlasne": {
+    "czas_zniszczenia_min": 159,
+    "czas_z_ciezarem_wlasnym_min": 141
+   },
+   "odchylka_proc": {
+    "czas_zniszczenia_min": 32.5
+   },
+   "tolerancja_proc": 20,
+   "status": "porownanie",
+   "uwagi": "Obliczenie daje czas dłuższy niż próba, czyli po niebezpiecznej stronie. Powody: źródło nie mówi, czy 26,3% obejmuje ciężar własny (z nim wychodzi 141 min), f_c i f_y są z korespondencji z autorem próby, a piec wyłącza się zwykle przy granicy ugięcia, nie po utracie nośności. Model autorów z 2008 r. dał 145 min z nośności i 123 min z ugięcia.",
+   "zrodlo": {
+    "tytul": "Kodur, Dwaikat, A numerical model for predicting the fire resistance of RC beams, Cem. Concr. Compos. 30 (2008), tabl. 1, za Dotreppe i Franssen 1985",
+    "url": "https://staff-old.najah.edu/sites/default/files/A_Numerical_Model_for_Predicting_the_Fire_Resistance_of_Reinforced_Concrete_Beams.pdf",
+    "miejsce": "tabl. 1, belka III"
+   }
+  },
+  {
+   "id": "PROBA-ITB-belka",
+   "typ": "proba_ogniowa",
+   "opis": "Belka 150×450, 4ø12 w narożach, otulina 25 mm, tynk gipsowy 17 mm bez siatki, odpadł po 9 min",
+   "dane": {
+    "b": 150,
+    "h": 450,
+    "os": 31,
+    "naprezenie_stali": 300,
+    "beton": "C25/30",
+    "stal": "B500"
+   },
+   "wspolczynniki": {
+    "gamma_c_fi": 1.0,
+    "gamma_s_fi": 1.0,
+    "alfa_cc": 1.0,
+    "lambda_": "dolna",
+    "wilgotnosc_proc": 1.5,
+    "stal": "N, walcowana na gorąco"
+   },
+   "wynik_zrodla": {
+    "T_60min": 528,
+    "czas_L30_min": 72.75
+   },
+   "obliczenie_wlasne": {
+    "T_60min": 606,
+    "T_30min": 369,
+    "czas_L30_min": 52
+   },
+   "odchylka_proc": {
+    "T_60min": 14.8,
+    "czas_L30_min": -28.5
+   },
+   "tolerancja_proc": 35,
+   "status": "porownanie",
+   "uwagi": "Obliczenie pomija tynk. Pomiar 227°C po 30 min i 528°C po 60 min jest niższy, bo tynk przez pierwsze minuty chronił belkę. T krytyczna 557°C przy σ_s/f_yk = 0,6. Średnicy strzemion źródło nie podaje, oś pręta liczona bez nich.",
+   "zrodlo": {
+    "tytul": "P. Turkowski, Wpływ tynków gipsowych i cementowo-wapiennych na odporność ogniową konstrukcji żelbetowych, Materiały Budowlane 5/2024",
+    "url": "https://www.materialybudowlane.info.pl/images/2024/05/s09-13.pdf",
+    "miejsce": "tabl. 1-3, badanie 1"
+   }
+  }
+ ]
+}

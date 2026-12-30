@@ -1,0 +1,2283 @@
+{
+ "meta": {
+  "opis": "Opublikowane przykłady: strefy nieciągłości i szczegóły zbrojenia belek",
+  "jednostki": "mm, MPa, kN, kNm, mrad; wyniki PED-2.1 w qL² i qL; masa kg",
+  "data": "2026-12-30",
+  "skrypt": ".tmp/13-strefy/skrypty/sprawdz.py",
+  "uwaga": "obliczenie_wlasne i odchylka_proc dopisuje skrypt, liczy je tylko z pola dane"
+ },
+ "przyklady": [
+  {
+   "id": "ECP-6.8-tarcza",
+   "typ": "belka_wysoka",
+   "punkt": "6.5, 9.7",
+   "opis": "Belka-ściana 5,4 × 3,0 m, obciążona górą i dołem",
+   "dane": {
+    "gamma_c": 1.5,
+    "alpha_cc": 0.85,
+    "k1": 1.18,
+    "k2": 1.0,
+    "k3": 0.88,
+    "f_yd": 391.3,
+    "f_ck": 25,
+    "q_gora": 150,
+    "q_dol": 150,
+    "L": 5400,
+    "z": 2000,
+    "rzut_krzyzulca": 1300,
+    "b": 250,
+    "a1": 400,
+    "u": 360
+   },
+   "wynik_zrodla": {
+    "R": 810,
+    "C3": 966,
+    "T1": 526,
+    "T2": 405,
+    "A_s1": 1344,
+    "A_s2": 1035,
+    "sigma_c1": 8.1,
+    "sigma_c2": 7.27,
+    "a2": 531.6,
+    "sigma_CCT": 12.75
+   },
+   "tolerancja_proc": 1.0,
+   "bledy_zrodla": {},
+   "zrodlo": {
+    "tytul": "Eurocode 2 Worked Examples, European Concrete Platform, rev. A 31-03-2017",
+    "url": "https://www.theconcreteinitiative.eu/images/ECP_Documents/Eurocode2_WorkedExamples.pdf",
+    "strona": "47-49"
+   },
+   "uwagi": "Źródło liczy z α_cc = 0,85 i mnożnikami 1,18 / 1,0 / 0,88. Iloczyn jest ten sam co k1, k2, k3 z EN przy α_cc = 1,0 i γ_C = 1,5.",
+   "obliczenie_wlasne": {
+    "R": 810.0,
+    "C3": 966.08,
+    "T1": 526.5,
+    "T2": 405.0,
+    "A_s1": 1345.5,
+    "A_s2": 1035.0,
+    "sigma_c1": 8.1,
+    "sigma_c2": 7.2696,
+    "a2": 531.57,
+    "sigma_CCT": 12.75
+   },
+   "odchylka_proc": {
+    "R": 0.0,
+    "C3": 0.01,
+    "T1": 0.1,
+    "T2": 0.0,
+    "A_s1": 0.11,
+    "A_s2": 0.0,
+    "sigma_c1": 0.0,
+    "sigma_c2": -0.01,
+    "a2": -0.01,
+    "sigma_CCT": 0.0
+   },
+   "status": "zgodny"
+  },
+  {
+   "id": "ECP-6.9-wspornik",
+   "typ": "wspornik",
+   "punkt": "6.5, J.3",
+   "opis": "Krótki wspornik, a_c < h_c/2, 700 kN",
+   "dane": {
+    "gamma_c": 1.5,
+    "alpha_cc": 0.85,
+    "k1": 1.18,
+    "k2": 1.0,
+    "k3": 0.88,
+    "f_yd": 391.3,
+    "f_ck": 35,
+    "F_Ed": 700,
+    "e": 125,
+    "b": 400,
+    "d": 360,
+    "z": 288,
+    "plyta_a": 150,
+    "plyta_b": 300
+   },
+   "wynik_zrodla": {
+    "sigma_CCC": 20.12,
+    "sigma_CCT": 17.05,
+    "x1": 87,
+    "F_t": 411,
+    "A_s": 1050,
+    "F_wd": 211,
+    "A_sw": 539,
+    "sigma_plyta": 15.56
+   },
+   "tolerancja_proc": 1.0,
+   "bledy_zrodla": {},
+   "zrodlo": {
+    "tytul": "Eurocode 2 Worked Examples, European Concrete Platform, rev. A 31-03-2017",
+    "url": "https://www.theconcreteinitiative.eu/images/ECP_Documents/Eurocode2_WorkedExamples.pdf",
+    "strona": "50-52"
+   },
+   "uwagi": "Źródło liczy z α_cc = 0,85 i mnożnikami 1,18 / 1,0 / 0,88. Iloczyn jest ten sam co k1, k2, k3 z EN przy α_cc = 1,0 i γ_C = 1,5.",
+   "obliczenie_wlasne": {
+    "sigma_CCC": 20.127,
+    "sigma_CCT": 17.057,
+    "x1": 86.948,
+    "F_t": 409.49,
+    "A_s": 1046.5,
+    "F_wd": 210.32,
+    "A_sw": 537.5,
+    "sigma_plyta": 15.556
+   },
+   "odchylka_proc": {
+    "sigma_CCC": 0.03,
+    "sigma_CCT": 0.04,
+    "x1": -0.06,
+    "F_t": -0.37,
+    "A_s": -0.34,
+    "F_wd": -0.32,
+    "A_sw": -0.28,
+    "sigma_plyta": -0.03
+   },
+   "status": "zgodny"
+  },
+  {
+   "id": "ECP-6.10-wspornik",
+   "typ": "wspornik",
+   "punkt": "6.5, J.3",
+   "opis": "Wspornik smuklejszy, a_c > h_c/2, 500 kN",
+   "dane": {
+    "gamma_c": 1.5,
+    "alpha_cc": 0.85,
+    "k1": 1.18,
+    "k2": 1.0,
+    "k3": 0.88,
+    "f_yd": 391.3,
+    "f_ck": 35,
+    "F_Ed": 500,
+    "e": 200,
+    "b": 400,
+    "d": 260,
+    "z": 208,
+    "plyta_a": 150,
+    "plyta_b": 220
+   },
+   "wynik_zrodla": {
+    "x1": 62,
+    "F_t": 556,
+    "A_s": 1421,
+    "F_wd_pion": 204,
+    "A_sw_pion": 521,
+    "A_sw_J33": 639,
+    "sigma_plyta": 15.15
+   },
+   "tolerancja_proc": 1.0,
+   "bledy_zrodla": {},
+   "zrodlo": {
+    "tytul": "Eurocode 2 Worked Examples, European Concrete Platform, rev. A 31-03-2017",
+    "url": "https://www.theconcreteinitiative.eu/images/ECP_Documents/Eurocode2_WorkedExamples.pdf",
+    "strona": "53-55"
+   },
+   "uwagi": "Źródło liczy z α_cc = 0,85 i mnożnikami 1,18 / 1,0 / 0,88. Iloczyn jest ten sam co k1, k2, k3 z EN przy α_cc = 1,0 i γ_C = 1,5.",
+   "obliczenie_wlasne": {
+    "x1": 62.106,
+    "F_t": 555.42,
+    "A_s": 1419.4,
+    "F_wd_pion": 203.61,
+    "A_sw_pion": 520.34,
+    "A_sw_J33": 638.9,
+    "sigma_plyta": 15.152
+   },
+   "odchylka_proc": {
+    "x1": 0.17,
+    "F_t": -0.11,
+    "A_s": -0.11,
+    "F_wd_pion": -0.19,
+    "A_sw_pion": -0.13,
+    "A_sw_J33": -0.02,
+    "sigma_plyta": 0.01
+   },
+   "status": "zgodny"
+  },
+  {
+   "id": "ECP-6.11a-podciecie",
+   "typ": "podciety_koniec",
+   "punkt": "6.5, 10.9.4.6",
+   "opis": "Podcięty koniec, zbrojenie prostokątne (rys. 10.4 lewy)",
+   "dane": {
+    "f_yd": 391.3,
+    "R": 500,
+    "H": 0,
+    "z_k": 580,
+    "a_c": 425,
+    "l_2": 725
+   },
+   "wynik_zrodla": {
+    "C1": 620,
+    "T2": 366,
+    "C2": 260,
+    "C3": 230,
+    "T1": 663,
+    "A_s1": 1694,
+    "A_s2": 935
+   },
+   "tolerancja_proc": 1.0,
+   "bledy_zrodla": {},
+   "zrodlo": {
+    "tytul": "Eurocode 2 Worked Examples, European Concrete Platform, rev. A 31-03-2017",
+    "url": "https://www.theconcreteinitiative.eu/images/ECP_Documents/Eurocode2_WorkedExamples.pdf",
+    "strona": "56-58"
+   },
+   "uwagi": "Wieszak T1 przenosi 1,33 R, bo krzyżulec C2 kotwiący cięgno poziome dokłada mu siły.",
+   "obliczenie_wlasne": {
+    "C1": 619.87,
+    "T2": 366.38,
+    "C2": 260.66,
+    "C3": 230.28,
+    "T1": 662.84,
+    "A_s1": 1693.9,
+    "A_s2": 936.31
+   },
+   "odchylka_proc": {
+    "C1": -0.02,
+    "T2": 0.1,
+    "C2": 0.26,
+    "C3": 0.12,
+    "T1": -0.02,
+    "A_s1": -0.0,
+    "A_s2": 0.14
+   },
+   "status": "zgodny"
+  },
+  {
+   "id": "ECP-6.11b-podciecie",
+   "typ": "podciety_koniec",
+   "punkt": "6.5, 10.9.4.6",
+   "opis": "Podcięty koniec, zbrojenie ukośne (rys. 10.4 prawy)",
+   "dane": {
+    "f_yd": 391.3,
+    "R": 500,
+    "alfa": 45
+   },
+   "wynik_zrodla": {
+    "T1u": 707,
+    "T2u": 1000,
+    "A_s2u": 2556
+   },
+   "tolerancja_proc": 1.0,
+   "bledy_zrodla": {},
+   "zrodlo": {
+    "tytul": "Eurocode 2 Worked Examples, European Concrete Platform, rev. A 31-03-2017",
+    "url": "https://www.theconcreteinitiative.eu/images/ECP_Documents/Eurocode2_WorkedExamples.pdf",
+    "strona": "58-59"
+   },
+   "uwagi": "",
+   "obliczenie_wlasne": {
+    "T1u": 707.11,
+    "T2u": 1000.0,
+    "A_s2u": 2555.6
+   },
+   "odchylka_proc": {
+    "T1u": 0.02,
+    "T2u": 0.0,
+    "A_s2u": -0.02
+   },
+   "status": "zgodny"
+  },
+  {
+   "id": "ECP-6.12-oczep",
+   "typ": "kratownica",
+   "punkt": "6.5",
+   "opis": "Oczep na palach, siły w cięgnach z równowagi",
+   "dane": {
+    "f_yd": 391.3,
+    "M": 4000,
+    "N": 2000,
+    "rozstaw": 3.0,
+    "z": 1300,
+    "rzut11": 860,
+    "rzut12": 600,
+    "rzut13": 1325
+   },
+   "wynik_zrodla": {
+    "A1": 2333,
+    "B1": 333,
+    "T11": 1544,
+    "T12": 154,
+    "T14": 1188,
+    "T15": 170,
+    "A_s11": 3946
+   },
+   "tolerancja_proc": 1.0,
+   "bledy_zrodla": {},
+   "zrodlo": {
+    "tytul": "Eurocode 2 Worked Examples, European Concrete Platform, rev. A 31-03-2017",
+    "url": "https://www.theconcreteinitiative.eu/images/ECP_Documents/Eurocode2_WorkedExamples.pdf",
+    "strona": "60-62"
+   },
+   "uwagi": "W druku kąt 26,5° zamiast 56,5°, wynik liczony dla 56,5°.",
+   "obliczenie_wlasne": {
+    "A1": 2333.3,
+    "B1": 333.33,
+    "T11": 1543.6,
+    "T12": 153.85,
+    "T14": 1189.1,
+    "T15": 169.87,
+    "A_s11": 3944.8
+   },
+   "odchylka_proc": {
+    "A1": 0.01,
+    "B1": 0.1,
+    "T11": -0.03,
+    "T12": -0.1,
+    "T14": 0.09,
+    "T15": -0.08,
+    "A_s11": -0.03
+   },
+   "status": "zgodny"
+  },
+  {
+   "id": "ECP-6.13-skok-wysokosci",
+   "typ": "skok_wysokosci",
+   "punkt": "6.5, 9.7",
+   "opis": "Belka o zmiennej wysokości 3,5 i 2,0 m, siła 1200 kN",
+   "dane": {
+    "gamma_c": 1.5,
+    "alpha_cc": 0.85,
+    "k1": 1.18,
+    "k2": 1.0,
+    "k3": 0.88,
+    "f_yd": 391.3,
+    "f_ck": 30,
+    "F": 1200,
+    "M": 3600,
+    "b": 300,
+    "d": 1900,
+    "zA": 3190,
+    "xA": 3000,
+    "z1": 1690,
+    "x1": 1500,
+    "a1": 400,
+    "u": 150
+   },
+   "wynik_zrodla": {
+    "x": 522,
+    "C1": 2130,
+    "C2": 1647,
+    "T3": 1128,
+    "F_petli": 1002,
+    "C4": 1509,
+    "C5": 1595,
+    "A_s1": 5443,
+    "A_s3": 2883,
+    "a2": 394,
+    "sigma_c2": 13.93
+   },
+   "tolerancja_proc": 1.0,
+   "bledy_zrodla": {},
+   "zrodlo": {
+    "tytul": "Eurocode 2 Worked Examples, European Concrete Platform, rev. A 31-03-2017",
+    "url": "https://www.theconcreteinitiative.eu/images/ECP_Documents/Eurocode2_WorkedExamples.pdf",
+    "strona": "64-68"
+   },
+   "uwagi": "Źródło liczy z α_cc = 0,85 i mnożnikami 1,18 / 1,0 / 0,88. Iloczyn jest ten sam co k1, k2, k3 z EN przy α_cc = 1,0 i γ_C = 1,5.",
+   "obliczenie_wlasne": {
+    "x": 521.69,
+    "C1": 2128.5,
+    "C2": 1647.3,
+    "T3": 1128.5,
+    "F_petli": 999.99,
+    "C4": 1506.4,
+    "C5": 1596.0,
+    "A_s1": 5439.6,
+    "A_s3": 2884.0,
+    "a2": 394.15,
+    "sigma_c2": 13.931
+   },
+   "odchylka_proc": {
+    "x": -0.06,
+    "C1": -0.07,
+    "C2": 0.02,
+    "T3": 0.05,
+    "F_petli": -0.2,
+    "C4": -0.17,
+    "C5": 0.06,
+    "A_s1": -0.06,
+    "A_s3": 0.04,
+    "a2": 0.04,
+    "sigma_c2": 0.01
+   },
+   "status": "zgodny"
+  },
+  {
+   "id": "ECP-6.14-docisk",
+   "typ": "docisk",
+   "punkt": "6.7, 6.5.3(3)",
+   "opis": "Docisk 300 × 250 mm na słup 800 × 500 mm",
+   "dane": {
+    "f_cd": 17,
+    "f_yd": 391.3,
+    "b1": 250,
+    "d1": 300,
+    "b_max": 750,
+    "d_max": 900,
+    "F": 3500,
+    "a": 250,
+    "b": 500,
+    "H": 1200
+   },
+   "wynik_zrodla": {
+    "F_Rdu": 3825,
+    "T": 437.5,
+    "A_s": 1118
+   },
+   "tolerancja_proc": 1.0,
+   "bledy_zrodla": {},
+   "zrodlo": {
+    "tytul": "Eurocode 2 Worked Examples, European Concrete Platform, rev. A 31-03-2017",
+    "url": "https://www.theconcreteinitiative.eu/images/ECP_Documents/Eurocode2_WorkedExamples.pdf",
+    "strona": "70-71"
+   },
+   "uwagi": "Źródło przyjmuje b2 = 750 mm mimo szerokości słupa 500 mm. Program ma ograniczyć b2 wymiarem betonu.",
+   "obliczenie_wlasne": {
+    "F_Rdu": 3825.0,
+    "T": 437.5,
+    "A_s": 1118.1
+   },
+   "odchylka_proc": {
+    "F_Rdu": 0.0,
+    "T": 0.0,
+    "A_s": 0.01
+   },
+   "status": "zgodny"
+  },
+  {
+   "id": "STR-tarcza",
+   "typ": "belka_wysoka",
+   "punkt": "6.5, 9.7",
+   "opis": "Belka-ściana 6,45 × 3,0 m, b = 225 mm, C25/30",
+   "dane": {
+    "gamma_c": 1.5,
+    "alpha_cc": 0.85,
+    "k2": 0.85,
+    "f_yd": 434.783,
+    "f_ck": 25,
+    "q_d_strona": 111.75,
+    "L_calk": 6.45,
+    "ciezar": 22.78125,
+    "z": 2000,
+    "rzut_krzyzulca": 1500,
+    "b": 225,
+    "a_kol": 450,
+    "c": 30,
+    "s_o": 57,
+    "u": 360,
+    "fi": 16,
+    "f_bd": 2.7,
+    "R_przyjete": 795
+   },
+   "wynik_zrodla": {
+    "suma": 1588.51,
+    "C": 993.75,
+    "T": 596.25,
+    "A_s": 1371,
+    "a2": 532.8,
+    "sigma_c2": 8.289,
+    "sigma_CCT": 10.8,
+    "l_bd": 644,
+    "A_wieszak_m": 257
+   },
+   "tolerancja_proc": 1.0,
+   "bledy_zrodla": {
+    "a2": "306·sin 53,13° + 360·cos 53,13° = 460,8 mm, a nie 532,8 mm.",
+    "sigma_c2": "Skutek błędu w a2. Poprawnie 9,58 MPa, warunek nadal spełniony."
+   },
+   "zrodlo": {
+    "tytul": "Structville, Design of Deep Beams, 2022",
+    "url": "https://structville.com/2022/03/design-of-deep-beams.html",
+    "strona": "cały artykuł"
+   },
+   "uwagi": "",
+   "obliczenie_wlasne": {
+    "suma": 1588.5,
+    "C": 993.75,
+    "T": 596.25,
+    "A_s": 1371.4,
+    "a2": 460.8,
+    "sigma_c2": 9.5848,
+    "sigma_CCT": 10.838,
+    "l_bd": 644.12,
+    "A_wieszak_m": 257.02
+   },
+   "odchylka_proc": {
+    "suma": 0.0,
+    "C": 0.0,
+    "T": 0.0,
+    "A_s": 0.03,
+    "a2": -13.51,
+    "sigma_c2": 15.63,
+    "sigma_CCT": 0.35,
+    "l_bd": 0.02,
+    "A_wieszak_m": 0.01
+   },
+   "status": "blad_w_zrodle"
+  },
+  {
+   "id": "CHO-1-wspornik",
+   "typ": "wspornik",
+   "punkt": "6.5, J.3",
+   "opis": "Wspornik słupa, F = 400 kN, H = 80 kN, γ_C = 1,4",
+   "dane": {
+    "gamma_c": 1.4,
+    "alpha_cc": 1.0,
+    "k1": 1.0,
+    "k2": 0.85,
+    "k3": 0.75,
+    "f_yd": 434.783,
+    "f_ck": 30,
+    "F_Ed": 400,
+    "H_Ed": 80,
+    "a_c": 240,
+    "a_H": 60,
+    "b": 400,
+    "d": 360
+   },
+   "wynik_zrodla": {
+    "sigma_CCC": 18.86,
+    "sigma_CCT": 16.03,
+    "sigma_CTT": 14.14,
+    "sigma_krzyzulec": 11.32,
+    "x_V": 44.6,
+    "z": 337.7,
+    "F_td": 424.6,
+    "F_c": 527.9,
+    "A_s": 976
+   },
+   "tolerancja_proc": 2.5,
+   "bledy_zrodla": {},
+   "zrodlo": {
+    "tytul": "L. Chodor, Dylatacje budynków żelbetowych i krótkie wsporniki, chodor-projekt.net",
+    "url": "https://chodor-projekt.net/encyclopedia/krotki-wspornik-zelbetowy",
+    "strona": "Przykład 1"
+   },
+   "uwagi": "Źródło zaokrągla x_H 53 do 54 mm.",
+   "obliczenie_wlasne": {
+    "sigma_CCC": 18.857,
+    "sigma_CCT": 16.029,
+    "sigma_CTT": 14.143,
+    "sigma_krzyzulec": 11.314,
+    "x_V": 43.677,
+    "z": 338.16,
+    "F_td": 423.64,
+    "F_c": 527.34,
+    "A_s": 974.37
+   },
+   "odchylka_proc": {
+    "sigma_CCC": -0.02,
+    "sigma_CCT": -0.01,
+    "sigma_CTT": 0.02,
+    "sigma_krzyzulec": -0.05,
+    "x_V": -2.07,
+    "z": 0.14,
+    "F_td": -0.23,
+    "F_c": -0.11,
+    "A_s": -0.17
+   },
+   "status": "zgodny"
+  },
+  {
+   "id": "CHO-1-trzpien",
+   "typ": "trzpien_giecia",
+   "punkt": "8.3(3)",
+   "opis": "Średnica pętli wspornika, dwie warstwy",
+   "dane": {
+    "f_cd": 21.43,
+    "F_16": 82.9,
+    "ab_16": 25,
+    "F_20": 129.5,
+    "ab_20": 50
+   },
+   "wynik_zrodla": {
+    "fi_m_16": 275,
+    "fi_m_20": 272
+   },
+   "tolerancja_proc": 1.0,
+   "bledy_zrodla": {},
+   "zrodlo": {
+    "tytul": "L. Chodor, Dylatacje budynków żelbetowych i krótkie wsporniki, chodor-projekt.net",
+    "url": "https://chodor-projekt.net/encyclopedia/krotki-wspornik-zelbetowy",
+    "strona": "Przykład 1, Zakotwienie pętlami"
+   },
+   "uwagi": "We wzorze (76) źródła stoi 3 zamiast 1 w obu licznikach. Liczby policzono poprawnie.",
+   "obliczenie_wlasne": {
+    "fi_m_16": 275.62,
+    "fi_m_20": 271.93
+   },
+   "odchylka_proc": {
+    "fi_m_16": 0.23,
+    "fi_m_20": -0.03
+   },
+   "status": "zgodny"
+  },
+  {
+   "id": "CHO-1-spojone",
+   "typ": "zakotwienie_spojone",
+   "punkt": "8.6(2)",
+   "opis": "Zakotwienie dwoma prętami poprzecznymi ø16 przyspojonymi",
+   "dane": {
+    "fi_t": 16,
+    "l_t": 90,
+    "f_yd": 435,
+    "f_cd": 21.43,
+    "f_ctd": 1.43,
+    "sigma_cm": 7.16,
+    "c": 40,
+    "A_16": 201.06,
+    "A_20": 314.16
+   },
+   "wynik_zrodla": {
+    "sigma_td": 64.3,
+    "F_btd_16": 43.7,
+    "l_td": 125.6,
+    "F_btd_20": 63.3,
+    "F_suma": 301.7
+   },
+   "tolerancja_proc": 1.0,
+   "bledy_zrodla": {
+    "l_td": "1,16·16·√(435/64,3) = 48,3 mm, nie 125,6 mm.",
+    "F_btd_20": "Decyduje pręt poprzeczny: 48,3·16·64,3 = 49,7 kN.",
+    "F_suma": "Po poprawce 263 kN, o 13% mniej."
+   },
+   "zrodlo": {
+    "tytul": "L. Chodor, Dylatacje budynków żelbetowych i krótkie wsporniki, chodor-projekt.net",
+    "url": "https://chodor-projekt.net/encyclopedia/krotki-wspornik-zelbetowy",
+    "strona": "Przykład 1, Zakotwienie przyspojonymi prętami"
+   },
+   "uwagi": "",
+   "obliczenie_wlasne": {
+    "sigma_td": 64.29,
+    "F_btd_16": 43.731,
+    "l_td": 48.278,
+    "F_btd_20": 49.661,
+    "F_suma": 263.36
+   },
+   "odchylka_proc": {
+    "sigma_td": -0.02,
+    "F_btd_16": 0.07,
+    "l_td": -61.56,
+    "F_btd_20": -21.55,
+    "F_suma": -12.71
+   },
+   "status": "blad_w_zrodle"
+  },
+  {
+   "id": "CHO-1-alfy",
+   "typ": "zakotwienie_alfa",
+   "punkt": "8.4.4, tabl. 8.2",
+   "opis": "Współczynniki α3 i α5 pod płytką wspornika",
+   "dane": {
+    "K": 0.1,
+    "A_st": 402,
+    "A_s": 314.16,
+    "p": 7.16
+   },
+   "wynik_zrodla": {
+    "alfa3": 0.897,
+    "alfa5": 0.72
+   },
+   "tolerancja_proc": 1.0,
+   "bledy_zrodla": {},
+   "zrodlo": {
+    "tytul": "L. Chodor, Dylatacje budynków żelbetowych i krótkie wsporniki, chodor-projekt.net",
+    "url": "https://chodor-projekt.net/encyclopedia/krotki-wspornik-zelbetowy",
+    "strona": "Przykład 1"
+   },
+   "uwagi": "",
+   "obliczenie_wlasne": {
+    "alfa3": 0.89704,
+    "alfa5": 0.7136
+   },
+   "odchylka_proc": {
+    "alfa3": 0.0,
+    "alfa5": -0.89
+   },
+   "status": "zgodny"
+  },
+  {
+   "id": "FHWA-1-bezposredni",
+   "typ": "krzyzulec_bezposredni",
+   "punkt": "AASHTO 5.8.2",
+   "opis": "Belka wysoka h = 1829 mm, krzyżulec prosto do podpory",
+   "dane": {
+    "P": 2668.9332000000004,
+    "a": 2743.2,
+    "z": 1625.6,
+    "b": 1219.1999999999998,
+    "l_b": 304.79999999999995,
+    "h_a": 254.0,
+    "h_a_gora": 152.39999999999998,
+    "f_c": 34.4738,
+    "phi": 0.7,
+    "ni_CCT": 0.7,
+    "ni_CCC": 0.85
+   },
+   "wynik_zrodla": {
+    "C": 5235.557294,
+    "T": 4506.0488860000005,
+    "w": 373.37999999999994,
+    "Rn_docisk_CCT": 6276.441242000001,
+    "Rn_krzyzulec_CCT": 6592.265004000001,
+    "Rn_docisk_CCC": 7619.8042860000005,
+    "Rn_tyl_CCC": 3807.6780320000003,
+    "Rn_krzyzulec_CCC": 5062.076636000001
+   },
+   "tolerancja_proc": 1.0,
+   "bledy_zrodla": {},
+   "zrodlo": {
+    "tytul": "FHWA-NHI-17-071, Strut-and-Tie Modeling for Concrete Structures, Design Examples",
+    "url": "https://www.fhwa.dot.gov/bridge/concrete/nhi17071.pdf",
+    "strona": "1-8 do 1-25"
+   },
+   "uwagi": "Jednostki przeliczone z kip i cali. Współczynniki AASHTO, nie EC2.",
+   "obliczenie_wlasne": {
+    "C": 5235.2,
+    "T": 4503.8,
+    "w": 373.9,
+    "Rn_docisk_CCT": 6277.3,
+    "Rn_krzyzulec_CCT": 6600.4,
+    "Rn_docisk_CCC": 7622.5,
+    "Rn_tyl_CCC": 3811.2,
+    "Rn_krzyzulec_CCC": 5057.5
+   },
+   "odchylka_proc": {
+    "C": -0.01,
+    "T": -0.05,
+    "w": 0.14,
+    "Rn_docisk_CCT": 0.01,
+    "Rn_krzyzulec_CCT": 0.12,
+    "Rn_docisk_CCC": 0.04,
+    "Rn_tyl_CCC": 0.09,
+    "Rn_krzyzulec_CCC": -0.09
+   },
+   "status": "zgodny"
+  },
+  {
+   "id": "FHWA-1-dwa-pola",
+   "typ": "kratownica",
+   "punkt": "AASHTO 5.8.2",
+   "opis": "Ta sama belka, kratownica z jednym wieszakiem pośrodku odcinka ścinania",
+   "dane": {
+    "P": 2668.9332000000004,
+    "a": 2743.2,
+    "z": 1625.6,
+    "phi_t": 0.9,
+    "f_y": 413.685
+   },
+   "wynik_zrodla": {
+    "C_AD": 3491.8542700000003,
+    "T_AB": 2250.8003320000003,
+    "T_BC": 4506.0488860000005,
+    "V_BD": 2668.9332000000004,
+    "l_a": 1219.1999999999998,
+    "A_st": 7167.727599999999
+   },
+   "tolerancja_proc": 1.0,
+   "bledy_zrodla": {},
+   "zrodlo": {
+    "tytul": "FHWA-NHI-17-071, Strut-and-Tie Modeling for Concrete Structures, Design Examples",
+    "url": "https://www.fhwa.dot.gov/bridge/concrete/nhi17071.pdf",
+    "strona": "1-10 do 1-16"
+   },
+   "uwagi": "",
+   "obliczenie_wlasne": {
+    "C_AD": 3492.0,
+    "T_AB": 2251.9,
+    "T_BC": 4503.8,
+    "V_BD": 2668.9,
+    "l_a": 1227.1,
+    "A_st": 7168.5
+   },
+   "odchylka_proc": {
+    "C_AD": 0.01,
+    "T_AB": 0.05,
+    "T_BC": -0.05,
+    "V_BD": -0.0,
+    "l_a": 0.65,
+    "A_st": 0.01
+   },
+   "status": "zgodny"
+  },
+  {
+   "id": "FHWA-3-wieszak",
+   "typ": "podwieszenie",
+   "punkt": "AASHTO 5.8.4.3.5; EN 6.2.1(9)",
+   "opis": "Belka z półką dolną: strzemiona podwieszające pod dźwigarem",
+   "dane": {
+    "T_EK": 4139.070571,
+    "T_CI": 2301.5100628,
+    "T_polki": 614.7442804,
+    "W": 863.5999999999999,
+    "d_f": 650.875,
+    "b_zas": 1574.8,
+    "A_ramie": 283.87039999999996,
+    "phi_t": 0.9,
+    "f_y": 413.685
+   },
+   "wynik_zrodla": {
+    "A_EK": 11116.1068,
+    "A_CI": 6180.632799999999,
+    "A_polki": 1651.6096,
+    "b_wew": 2165.35,
+    "s_EK": 160.01999999999998,
+    "s_CI": 144.78,
+    "s_polki": 271.78
+   },
+   "tolerancja_proc": 1.0,
+   "bledy_zrodla": {},
+   "zrodlo": {
+    "tytul": "FHWA-NHI-17-071, Strut-and-Tie Modeling for Concrete Structures, Design Examples",
+    "url": "https://www.fhwa.dot.gov/bridge/concrete/nhi17071.pdf",
+    "strona": "3-22 do 3-29"
+   },
+   "uwagi": "",
+   "obliczenie_wlasne": {
+    "A_EK": 11117.0,
+    "A_CI": 6181.6,
+    "A_polki": 1651.1,
+    "b_wew": 2165.3,
+    "s_EK": 160.85,
+    "s_CI": 144.64,
+    "s_polki": 270.75
+   },
+   "odchylka_proc": {
+    "A_EK": 0.01,
+    "A_CI": 0.02,
+    "A_polki": -0.03,
+    "b_wew": 0.0,
+    "s_EK": 0.52,
+    "s_CI": -0.1,
+    "s_polki": -0.38
+   },
+   "status": "zgodny"
+  },
+  {
+   "id": "NPTEL-TQ1-odgiete",
+   "typ": "prety_odgiete",
+   "punkt": "IS 456; EN (6.13)",
+   "opis": "Belka teowa, dwa pręty ø25 odgięte pod 45°, V = 400 kN",
+   "dane": {
+    "V": 400,
+    "b": 300,
+    "d": 550,
+    "tau_c": 0.658,
+    "fyd": 361.05,
+    "A_sb": 981,
+    "alfa": 45,
+    "A_sw": 157
+   },
+   "wynik_zrodla": {
+    "V_zbr": 291.43,
+    "V_odg": 250.48,
+    "V_odg_max": 145.71,
+    "V_strz": 145.72,
+    "s": 213.95
+   },
+   "tolerancja_proc": 1.0,
+   "bledy_zrodla": {},
+   "zrodlo": {
+    "tytul": "NPTEL, IIT Kharagpur, Version 2 CE, Module 6, Lesson 14",
+    "url": "https://archive.nptel.ac.in/content/storage2/courses/105105104/pdf/m6l14.pdf",
+    "strona": "17-18"
+   },
+   "uwagi": "",
+   "obliczenie_wlasne": {
+    "V_zbr": 291.43,
+    "V_odg": 250.45,
+    "V_odg_max": 145.72,
+    "V_strz": 145.72,
+    "s": 213.96
+   },
+   "odchylka_proc": {
+    "V_zbr": 0.0,
+    "V_odg": -0.01,
+    "V_odg_max": 0.0,
+    "V_strz": -0.0,
+    "s": 0.0
+   },
+   "status": "zgodny"
+  },
+  {
+   "id": "NPTEL-3-odgiete",
+   "typ": "prety_odgiete",
+   "punkt": "IS 456; EN (6.13)",
+   "opis": "Belka 300 × 600 mm, pręt ø32 odgięty pod 45°, V = 600 kN",
+   "dane": {
+    "V": 600,
+    "b": 300,
+    "d": 600,
+    "tau_c": 0.81,
+    "fyd": 361.05,
+    "A_sb": 804,
+    "alfa": 45,
+    "A_sw": 157
+   },
+   "wynik_zrodla": {
+    "V_zbr": 454.2,
+    "V_odg": 206.5,
+    "V_odg_max": 227.1,
+    "V_strz": 247.7,
+    "s": 137.3
+   },
+   "tolerancja_proc": 1.0,
+   "bledy_zrodla": {},
+   "zrodlo": {
+    "tytul": "NPTEL, IIT Kharagpur, Version 2 CE, Module 6, Lesson 14",
+    "url": "https://archive.nptel.ac.in/content/storage2/courses/105105104/pdf/m6l14.pdf",
+    "strona": "13-14"
+   },
+   "uwagi": "",
+   "obliczenie_wlasne": {
+    "V_zbr": 454.2,
+    "V_odg": 205.26,
+    "V_odg_max": 227.1,
+    "V_strz": 248.94,
+    "s": 136.62
+   },
+   "odchylka_proc": {
+    "V_zbr": -0.0,
+    "V_odg": -0.6,
+    "V_odg_max": -0.0,
+    "V_strz": 0.5,
+    "s": -0.49
+   },
+   "status": "zgodny"
+  },
+  {
+   "id": "CST-1-odgiete",
+   "typ": "prety_odgiete",
+   "punkt": "IS 456; EN (6.13)",
+   "opis": "Belka 300 × 500 mm, stal Fe250, pręt ø20 odgięty pod 45°",
+   "dane": {
+    "V": 150,
+    "b": 300,
+    "d": 450,
+    "tau_c": 0.4632,
+    "fyd": 217.5,
+    "A_sb": 314,
+    "alfa": 45,
+    "A_sw": 100.5
+   },
+   "wynik_zrodla": {
+    "V_zbr": 87.468,
+    "V_odg": 48.29,
+    "V_odg_max": 43.738,
+    "V_strz": 43.738,
+    "s": 224
+   },
+   "tolerancja_proc": 1.0,
+   "bledy_zrodla": {},
+   "zrodlo": {
+    "tytul": "R.V.R.K. Prasad, Unit V: Shear, bond, torsion, KDK College of Engineering, Nagpur",
+    "url": "https://cstechno.net/pdf/RCC%20%20Unit%20005.pdf",
+    "strona": "2"
+   },
+   "uwagi": "",
+   "obliczenie_wlasne": {
+    "V_zbr": 87.468,
+    "V_odg": 48.292,
+    "V_odg_max": 43.734,
+    "V_strz": 43.734,
+    "s": 224.92
+   },
+   "odchylka_proc": {
+    "V_zbr": 0.0,
+    "V_odg": 0.0,
+    "V_odg_max": -0.01,
+    "V_strz": -0.01,
+    "s": 0.41
+   },
+   "status": "zgodny"
+  },
+  {
+   "id": "CST-2-odgiete",
+   "typ": "prety_odgiete",
+   "punkt": "IS 456; EN (6.13)",
+   "opis": "Belka 300 × 600 mm, dwa pręty ø20 odgięte pod 45°",
+   "dane": {
+    "V": 253.5,
+    "b": 300,
+    "d": 560,
+    "tau_c": 0.4992,
+    "fyd": 361.05,
+    "A_sb": 628,
+    "alfa": 45,
+    "A_sw": 100.5
+   },
+   "wynik_zrodla": {
+    "V_zbr": 170,
+    "V_odg": 160,
+    "V_odg_max": 85,
+    "V_strz": 85,
+    "s": 239
+   },
+   "tolerancja_proc": 1.0,
+   "bledy_zrodla": {},
+   "zrodlo": {
+    "tytul": "R.V.R.K. Prasad, Unit V: Shear, bond, torsion, KDK College of Engineering, Nagpur",
+    "url": "https://cstechno.net/pdf/RCC%20%20Unit%20005.pdf",
+    "strona": "2-3"
+   },
+   "uwagi": "",
+   "obliczenie_wlasne": {
+    "V_zbr": 169.63,
+    "V_odg": 160.33,
+    "V_odg_max": 84.817,
+    "V_strz": 84.817,
+    "s": 239.57
+   },
+   "odchylka_proc": {
+    "V_zbr": -0.22,
+    "V_odg": 0.21,
+    "V_odg_max": -0.22,
+    "V_strz": -0.22,
+    "s": 0.24
+   },
+   "status": "zgodny"
+  },
+  {
+   "id": "TCC-L9-prosty",
+   "typ": "zakotwienie",
+   "punkt": "8.4",
+   "opis": "Pręt prosty ø16, C25/30, otulina 25 mm",
+   "dane": {
+    "fi": 16,
+    "f_ctk": 1.795,
+    "gamma_c": 1.5,
+    "sigma_sd": 434.783,
+    "c_d": 25,
+    "ksztalt": "prosty"
+   },
+   "wynik_zrodla": {
+    "f_bd": 2.693,
+    "l_brqd": 645.8,
+    "alfa2": 0.916,
+    "l_bd": 592
+   },
+   "tolerancja_proc": 1.0,
+   "bledy_zrodla": {},
+   "zrodlo": {
+    "tytul": "The Concrete Centre, EC2 Webinar, Lecture 9 Detailing, 2017",
+    "url": "https://www.concretecentre.com/TCC/media/TCCMediaLibrary/PDF%20attachments/Lecture-9-Detailing-PHG-A1-Rev-12-16-Nov-17.pdf",
+    "strona": "slajdy 19-26"
+   },
+   "uwagi": "",
+   "obliczenie_wlasne": {
+    "f_bd": 2.6925,
+    "l_brqd": 645.92,
+    "alfa2": 0.91563,
+    "l_bd": 591.42
+   },
+   "odchylka_proc": {
+    "f_bd": -0.02,
+    "l_brqd": 0.02,
+    "alfa2": -0.04,
+    "l_bd": -0.1
+   },
+   "status": "zgodny"
+  },
+  {
+   "id": "TCC-L9-hak",
+   "typ": "zakotwienie",
+   "punkt": "8.4",
+   "opis": "Ten sam pręt z hakiem: hak nic nie daje, bo c_d < 3ø",
+   "dane": {
+    "fi": 16,
+    "f_ctk": 1.795,
+    "gamma_c": 1.5,
+    "sigma_sd": 434.783,
+    "c_d": 25,
+    "ksztalt": "hak"
+   },
+   "wynik_zrodla": {
+    "alfa1": 1.0,
+    "alfa2": 1.0,
+    "l_bd": 646
+   },
+   "tolerancja_proc": 1.0,
+   "bledy_zrodla": {},
+   "zrodlo": {
+    "tytul": "The Concrete Centre, EC2 Webinar, Lecture 9 Detailing, 2017",
+    "url": "https://www.concretecentre.com/TCC/media/TCCMediaLibrary/PDF%20attachments/Lecture-9-Detailing-PHG-A1-Rev-12-16-Nov-17.pdf",
+    "strona": "slajdy 25-27"
+   },
+   "uwagi": "",
+   "obliczenie_wlasne": {
+    "alfa1": 1.0,
+    "alfa2": 1.0,
+    "l_bd": 645.92
+   },
+   "odchylka_proc": {
+    "alfa1": 0.0,
+    "alfa2": 0.0,
+    "l_bd": -0.01
+   },
+   "status": "zgodny"
+  },
+  {
+   "id": "SETRA-trzpien-10",
+   "typ": "trzpien_giecia",
+   "punkt": "8.3(3)",
+   "opis": "Trzpień dla rozstawu 5ø, 25% siły zakotwione przed łukiem, C35/45",
+   "dane": {
+    "udzial": 0.75,
+    "f_yd": 434.783,
+    "rozstaw_fi": 5,
+    "f_cd": 23.333333333333332
+   },
+   "wynik_zrodla": {
+    "fi_m_przez_fi": 10
+   },
+   "tolerancja_proc": 2.0,
+   "bledy_zrodla": {},
+   "zrodlo": {
+    "tytul": "Sétra, Eurocode 2. Application to concrete highway bridges, guide, 2007",
+    "url": "https://www.eurocodes.fi/wp-content/uploads/1992/sahkoinen1992/Guide_EC2_EN.pdf",
+    "strona": "130"
+   },
+   "uwagi": "",
+   "obliczenie_wlasne": {
+    "fi_m_przez_fi": 9.8785
+   },
+   "odchylka_proc": {
+    "fi_m_przez_fi": -1.22
+   },
+   "status": "zgodny"
+  },
+  {
+   "id": "SETRA-trzpien-tabela",
+   "typ": "trzpien_giecia",
+   "punkt": "8.3(3)",
+   "opis": "Pręt ciągły, 100% siły, rozstaw 2ø do 6ø, C35 do C60",
+   "dane": {
+    "f_yd": 434.783,
+    "gamma_c": 1.5,
+    "rozstawy": [
+     2,
+     3,
+     4,
+     5,
+     6
+    ],
+    "f_ck": [
+     35,
+     40,
+     45,
+     50,
+     55,
+     60
+    ]
+   },
+   "wynik_zrodla": {
+    "tabela": [
+     [
+      22,
+      19,
+      17,
+      15,
+      14
+     ],
+     [
+      17,
+      15,
+      13,
+      12,
+      11
+     ],
+     [
+      15,
+      13,
+      11,
+      10,
+      9
+     ],
+     [
+      13,
+      12,
+      10,
+      9,
+      8
+     ],
+     [
+      12,
+      11,
+      9,
+      9,
+      8
+     ]
+    ],
+    "tabela_C60": [
+     [
+      13
+     ],
+     [
+      10
+     ],
+     [
+      9
+     ],
+     [
+      8
+     ],
+     [
+      7
+     ]
+    ]
+   },
+   "tolerancja_proc": 5.5,
+   "bledy_zrodla": {
+    "tabela_C60": "Kolumna C60 liczona z f_cd dla C60, a 8.3(3) każe ograniczyć f_cd do C55/67. Poprawnie jak dla C55: 14, 11, 9, 8, 8."
+   },
+   "zrodlo": {
+    "tytul": "Sétra, Eurocode 2. Application to concrete highway bridges, guide, 2007",
+    "url": "https://www.eurocodes.fi/wp-content/uploads/1992/sahkoinen1992/Guide_EC2_EN.pdf",
+    "strona": "131-132, tabl. II.(7)"
+   },
+   "uwagi": "Wartości w źródle są zaokrąglone do całych ø, stąd tolerancja 5,5%.",
+   "obliczenie_wlasne": {
+    "tabela": [
+     [
+      21.952,
+      19.208,
+      17.074,
+      15.366,
+      13.97
+     ],
+     [
+      17.074,
+      14.94,
+      13.28,
+      11.952,
+      10.865
+     ],
+     [
+      14.635,
+      12.805,
+      11.383,
+      10.244,
+      9.313
+     ],
+     [
+      13.171,
+      11.525,
+      10.244,
+      9.22,
+      8.382
+     ],
+     [
+      12.196,
+      10.671,
+      9.485,
+      8.537,
+      7.761
+     ]
+    ],
+    "tabela_C60": [
+     [
+      13.97
+     ],
+     [
+      10.865
+     ],
+     [
+      9.313
+     ],
+     [
+      8.382
+     ],
+     [
+      7.761
+     ]
+    ]
+   },
+   "odchylka_proc": {
+    "tabela": 5.39,
+    "tabela_C60": 10.87
+   },
+   "status": "blad_w_zrodle"
+  },
+  {
+   "id": "SETRA-hak-90",
+   "typ": "zakotwienie",
+   "punkt": "8.4.4, 8.3",
+   "opis": "Zagięcie 90°, C35/45, warunki złe, trzpień 10ø: odcinek prosty przed łukiem",
+   "dane": {
+    "f_ck": 35,
+    "gamma_c": 1.5,
+    "f_yd": 434.783,
+    "eta1": 0.7,
+    "alfa1": 0.7,
+    "fi_m": 10
+   },
+   "wynik_zrodla": {
+    "l_brqd_fi": 46,
+    "l_bd_fi": 32.2,
+    "l_prosty_fi": 18.6
+   },
+   "tolerancja_proc": 1.0,
+   "bledy_zrodla": {},
+   "zrodlo": {
+    "tytul": "Sétra, Eurocode 2. Application to concrete highway bridges, guide, 2007",
+    "url": "https://www.eurocodes.fi/wp-content/uploads/1992/sahkoinen1992/Guide_EC2_EN.pdf",
+    "strona": "131"
+   },
+   "uwagi": "",
+   "obliczenie_wlasne": {
+    "l_brqd_fi": 46.071,
+    "l_bd_fi": 32.25,
+    "l_prosty_fi": 18.61
+   },
+   "odchylka_proc": {
+    "l_brqd_fi": 0.15,
+    "l_bd_fi": 0.15,
+    "l_prosty_fi": 0.05
+   },
+   "status": "zgodny"
+  },
+  {
+   "id": "SETRA-zaklad-hak",
+   "typ": "zaklad",
+   "punkt": "8.7.3",
+   "opis": "Zakład 50% z hakami: l_0 w jednostkach (ø/4)·f_yk/f_ctk",
+   "dane": {
+    "gamma_c": 1.5,
+    "gamma_s": 1.15,
+    "alfa1": 0.7,
+    "alfa235": 0.7,
+    "alfa6": 1.4
+   },
+   "wynik_zrodla": {
+    "k_brqd": 0.58,
+    "k_l0": 0.4
+   },
+   "tolerancja_proc": 1.0,
+   "bledy_zrodla": {},
+   "zrodlo": {
+    "tytul": "Sétra, Eurocode 2. Application to concrete highway bridges, guide, 2007",
+    "url": "https://www.eurocodes.fi/wp-content/uploads/1992/sahkoinen1992/Guide_EC2_EN.pdf",
+    "strona": "142-143"
+   },
+   "uwagi": "",
+   "obliczenie_wlasne": {
+    "k_brqd": 0.57971,
+    "k_l0": 0.39768
+   },
+   "odchylka_proc": {
+    "k_brqd": -0.05,
+    "k_l0": -0.58
+   },
+   "status": "zgodny"
+  },
+  {
+   "id": "SETRA-przypowierzchniowe",
+   "typ": "zbrojenie_przypowierzchniowe",
+   "punkt": "7.3.3(3)",
+   "opis": "Boki belki wyższej niż 1 m, b = 300 mm, strefa rozciągana 1,0 m",
+   "dane": {
+    "k_c": 0.4,
+    "k": 0.5,
+    "f_ct": 2.9,
+    "b": 300,
+    "h_t": 1000,
+    "f_yk": 500
+   },
+   "wynik_zrodla": {
+    "A_s": 350,
+    "A_s_na_m_boku": 175
+   },
+   "tolerancja_proc": 1.0,
+   "bledy_zrodla": {},
+   "zrodlo": {
+    "tytul": "Sétra, Eurocode 2. Application to concrete highway bridges, guide, 2007",
+    "url": "https://www.eurocodes.fi/wp-content/uploads/1992/sahkoinen1992/Guide_EC2_EN.pdf",
+    "strona": "152"
+   },
+   "uwagi": "",
+   "obliczenie_wlasne": {
+    "A_s": 348.0,
+    "A_s_na_m_boku": 174.0
+   },
+   "odchylka_proc": {
+    "A_s": -0.57,
+    "A_s_na_m_boku": -0.57
+   },
+   "status": "zgodny"
+  },
+  {
+   "id": "SETRA-lozysko-1",
+   "typ": "lozysko_elastomerowe",
+   "punkt": "EN 1337-3, 5.3.3",
+   "opis": "Łożysko 400 × 600 mm, 4,50 MN, przesuw 70 mm",
+   "dane": {
+    "a": 390,
+    "b": 590,
+    "t_i": 12,
+    "n": 6,
+    "e": 6,
+    "G": 0.9,
+    "F_z": 4500,
+    "v_x": 70,
+    "alfa": 0.0087
+   },
+   "wynik_zrodla": {
+    "A_r": 188800,
+    "S": 9.783,
+    "sigma_m": 23.835,
+    "sigma_lim": 27.253,
+    "eps_c": 4.061,
+    "eps_q": 0.833,
+    "eps_a": 0.735,
+    "eps_t": 5.629
+   },
+   "tolerancja_proc": 1.0,
+   "bledy_zrodla": {},
+   "zrodlo": {
+    "tytul": "Sétra, Appareils d'appui en élastomère fretté, guide technique, lipiec 2007",
+    "url": "https://piles.cerema.fr/IMG/pdf/setra_appareils_appui_elastomere_frette_guide_technique_juillet_2007_cle591722.pdf",
+    "strona": "37-39"
+   },
+   "uwagi": "",
+   "obliczenie_wlasne": {
+    "A_r": 188800.0,
+    "S": 9.7832,
+    "sigma_m": 23.835,
+    "sigma_lim": 27.253,
+    "eps_c": 4.0605,
+    "eps_q": 0.83333,
+    "eps_a": 0.73515,
+    "eps_t": 5.629
+   },
+   "odchylka_proc": {
+    "A_r": 0.0,
+    "S": 0.0,
+    "sigma_m": -0.0,
+    "sigma_lim": 0.0,
+    "eps_c": -0.01,
+    "eps_q": 0.04,
+    "eps_a": 0.02,
+    "eps_t": -0.0
+   },
+   "status": "zgodny"
+  },
+  {
+   "id": "SETRA-lozysko-2",
+   "typ": "lozysko_elastomerowe",
+   "punkt": "EN 1337-3, 5.3.3",
+   "opis": "To samo łożysko, 3,75 MN, przesuw 72 mm",
+   "dane": {
+    "a": 390,
+    "b": 590,
+    "t_i": 12,
+    "n": 6,
+    "e": 6,
+    "G": 0.9,
+    "F_z": 3750,
+    "v_x": 72,
+    "alfa": 0.0079
+   },
+   "wynik_zrodla": {
+    "A_r": 187500,
+    "sigma_m": 19.997,
+    "eps_c": 3.407,
+    "eps_q": 0.857,
+    "eps_a": 0.668,
+    "eps_t": 4.932
+   },
+   "tolerancja_proc": 1.0,
+   "bledy_zrodla": {},
+   "zrodlo": {
+    "tytul": "Sétra, Appareils d'appui en élastomère fretté, guide technique, lipiec 2007",
+    "url": "https://piles.cerema.fr/IMG/pdf/setra_appareils_appui_elastomere_frette_guide_technique_juillet_2007_cle591722.pdf",
+    "strona": "38-39"
+   },
+   "uwagi": "",
+   "obliczenie_wlasne": {
+    "A_r": 187620.0,
+    "sigma_m": 19.987,
+    "eps_c": 3.405,
+    "eps_q": 0.85714,
+    "eps_a": 0.66755,
+    "eps_t": 4.9297
+   },
+   "odchylka_proc": {
+    "A_r": 0.06,
+    "sigma_m": -0.05,
+    "eps_c": -0.06,
+    "eps_q": 0.02,
+    "eps_a": -0.07,
+    "eps_t": -0.05
+   },
+   "status": "zgodny"
+  },
+  {
+   "id": "PED-2.1-redystrybucja",
+   "typ": "redystrybucja",
+   "punkt": "5.5",
+   "opis": "Belka utwierdzona i podparta, δ = 0,7 na utwierdzeniu",
+   "dane": {
+    "delta": 0.7
+   },
+   "wynik_zrodla": {
+    "M_podp": 0.0875,
+    "M_przeslo": 0.0851,
+    "x_max": 0.5875,
+    "V_A": 0.5875,
+    "V_B": 0.4125
+   },
+   "tolerancja_proc": 1.0,
+   "bledy_zrodla": {},
+   "zrodlo": {
+    "tytul": "J. Pędziwiatr, Wstęp do projektowania konstrukcji żelbetowych wg PN-EN 1992-1-1:2008, Wrocław 2010",
+    "url": "https://mjurkiewicz.weebly.com/uploads/2/5/1/8/25183076/wst%C4%99p_do_projektowania_konstrukcji_%C5%BCelbetowych_wg_pn-en_1992-1-1_2008_-_janusz_p%C4%99dziwiatr.pdf",
+    "strona": "33-34"
+   },
+   "uwagi": "Wyniki w qL² i qL. Podpis pod rysunkiem miesza stopień redystrybucji ze zmniejszeniem momentu, liczby są poprawne.",
+   "obliczenie_wlasne": {
+    "M_podp": 0.0875,
+    "M_przeslo": 0.085078,
+    "x_max": 0.5875,
+    "V_A": 0.5875,
+    "V_B": 0.4125
+   },
+   "odchylka_proc": {
+    "M_podp": 0.0,
+    "M_przeslo": -0.03,
+    "x_max": 0.0,
+    "V_A": 0.0,
+    "V_B": 0.0
+   },
+   "status": "zgodny"
+  },
+  {
+   "id": "PED-2.4-tabela",
+   "typ": "redystrybucja",
+   "punkt": "5.5(4)",
+   "opis": "Największy stopień zbrojenia [%], przy którym wolno δ = 0,7",
+   "dane": {
+    "f_ck": [
+     16,
+     20,
+     25,
+     30,
+     35,
+     40
+    ],
+    "gamma_c": 1.4,
+    "f_yd": [
+     350,
+     420
+    ],
+    "delta": 0.7,
+    "wypelnienie": 0.8095
+   },
+   "wynik_zrodla": {
+    "tabela": [
+     [
+      0.55,
+      0.69,
+      0.86,
+      1.03,
+      1.2,
+      1.37
+     ],
+     [
+      0.46,
+      0.57,
+      0.72,
+      0.86,
+      1.0,
+      1.15
+     ]
+    ]
+   },
+   "tolerancja_proc": 1.5,
+   "bledy_zrodla": {},
+   "zrodlo": {
+    "tytul": "J. Pędziwiatr, Wstęp do projektowania konstrukcji żelbetowych wg PN-EN 1992-1-1:2008, Wrocław 2010",
+    "url": "https://mjurkiewicz.weebly.com/uploads/2/5/1/8/25183076/wst%C4%99p_do_projektowania_konstrukcji_%C5%BCelbetowych_wg_pn-en_1992-1-1_2008_-_janusz_p%C4%99dziwiatr.pdf",
+    "strona": "33, tabl. 2.4"
+   },
+   "uwagi": "",
+   "obliczenie_wlasne": {
+    "tabela": [
+     [
+      0.55,
+      0.687,
+      0.859,
+      1.031,
+      1.203,
+      1.374
+     ],
+     [
+      0.458,
+      0.573,
+      0.716,
+      0.859,
+      1.002,
+      1.145
+     ]
+    ]
+   },
+   "odchylka_proc": {
+    "tabela": -0.57
+   },
+   "status": "zgodny"
+  },
+  {
+   "id": "PED-2.5-tabela",
+   "typ": "redystrybucja",
+   "punkt": "5.5(4)",
+   "opis": "Stopień zbrojenia [%], od którego redystrybucja jest zakazana",
+   "dane": {
+    "f_ck": [
+     16,
+     20,
+     25,
+     30,
+     35,
+     40
+    ],
+    "gamma_c": 1.4,
+    "f_yd": [
+     350,
+     420
+    ],
+    "delta": 1.0,
+    "wypelnienie": 0.8095
+   },
+   "wynik_zrodla": {
+    "tabela": [
+     [
+      1.18,
+      1.48,
+      1.85,
+      2.22,
+      2.59,
+      2.96
+     ],
+     [
+      0.99,
+      1.23,
+      1.54,
+      1.85,
+      2.16,
+      2.47
+     ]
+    ]
+   },
+   "tolerancja_proc": 1.5,
+   "bledy_zrodla": {},
+   "zrodlo": {
+    "tytul": "J. Pędziwiatr, Wstęp do projektowania konstrukcji żelbetowych wg PN-EN 1992-1-1:2008, Wrocław 2010",
+    "url": "https://mjurkiewicz.weebly.com/uploads/2/5/1/8/25183076/wst%C4%99p_do_projektowania_konstrukcji_%C5%BCelbetowych_wg_pn-en_1992-1-1_2008_-_janusz_p%C4%99dziwiatr.pdf",
+    "strona": "34, tabl. 2.5"
+   },
+   "uwagi": "",
+   "obliczenie_wlasne": {
+    "tabela": [
+     [
+      1.184,
+      1.48,
+      1.85,
+      2.22,
+      2.59,
+      2.96
+     ],
+     [
+      0.987,
+      1.234,
+      1.542,
+      1.85,
+      2.159,
+      2.467
+     ]
+    ]
+   },
+   "odchylka_proc": {
+    "tabela": 0.35
+   },
+   "status": "zgodny"
+  },
+  {
+   "id": "PED-2.6-tabela",
+   "typ": "analiza_plastyczna",
+   "punkt": "5.6.2(2)",
+   "opis": "Stopień zbrojenia [%] dla x_u/d = 0,25, analiza plastyczna bez sprawdzania obrotu",
+   "dane": {
+    "f_ck": [
+     16,
+     20,
+     25,
+     30,
+     35,
+     40
+    ],
+    "gamma_c": 1.4,
+    "f_yd": [
+     350,
+     420
+    ],
+    "xu_d": 0.25,
+    "wypelnienie": 0.8095
+   },
+   "wynik_zrodla": {
+    "tabela": [
+     [
+      0.66,
+      0.83,
+      1.03,
+      1.24,
+      1.46,
+      1.65
+     ],
+     [
+      0.55,
+      0.69,
+      0.86,
+      1.03,
+      1.2,
+      1.38
+     ]
+    ]
+   },
+   "tolerancja_proc": 1.5,
+   "bledy_zrodla": {},
+   "zrodlo": {
+    "tytul": "J. Pędziwiatr, Wstęp do projektowania konstrukcji żelbetowych wg PN-EN 1992-1-1:2008, Wrocław 2010",
+    "url": "https://mjurkiewicz.weebly.com/uploads/2/5/1/8/25183076/wst%C4%99p_do_projektowania_konstrukcji_%C5%BCelbetowych_wg_pn-en_1992-1-1_2008_-_janusz_p%C4%99dziwiatr.pdf",
+    "strona": "35, tabl. 2.6"
+   },
+   "uwagi": "",
+   "obliczenie_wlasne": {
+    "tabela": [
+     [
+      0.661,
+      0.826,
+      1.033,
+      1.239,
+      1.446,
+      1.652
+     ],
+     [
+      0.551,
+      0.688,
+      0.86,
+      1.033,
+      1.205,
+      1.377
+     ]
+    ]
+   },
+   "odchylka_proc": {
+    "tabela": -0.99
+   },
+   "status": "zgodny"
+  },
+  {
+   "id": "TCC-4.2-redystrybucja",
+   "typ": "redystrybucja",
+   "punkt": "5.5",
+   "opis": "Podciąg dwuprzęsłowy, 15% redystrybucji na podporze środkowej, skutek w przęsłach",
+   "dane": {
+    "M_el": [
+     1168,
+     745
+    ],
+    "M_red": [
+     1148,
+     684
+    ]
+   },
+   "wynik_zrodla": {
+    "delta1": 0.98,
+    "delta2": 0.92
+   },
+   "tolerancja_proc": 1.0,
+   "bledy_zrodla": {},
+   "zrodlo": {
+    "tytul": "Worked Examples to Eurocode 2: Volume 1, The Concrete Centre, CCIP-041",
+    "url": "https://www.concretecentre.com/TCC/media/TCCMediaLibrary/Events/Online%20course/CCIP_Worked_Examples_EC2.pdf",
+    "strona": "106, tabl. 4.2"
+   },
+   "uwagi": "",
+   "obliczenie_wlasne": {
+    "delta1": 0.98288,
+    "delta2": 0.91812
+   },
+   "odchylka_proc": {
+    "delta1": 0.29,
+    "delta2": -0.2
+   },
+   "status": "zgodny"
+  },
+  {
+   "id": "TCC-A1-Kprim",
+   "typ": "redystrybucja",
+   "punkt": "5.5(4), NA UK",
+   "opis": "Graniczne K' w funkcji δ, brytyjskie k1 = 0,4, k2 = 1,0",
+   "dane": {
+    "delta": [
+     1,
+     0.95,
+     0.9,
+     0.85,
+     0.8,
+     0.75,
+     0.7
+    ],
+    "k1": 0.4,
+    "k2": 1.0,
+    "alpha_cc": 0.85,
+    "gamma_c": 1.5
+   },
+   "wynik_zrodla": {
+    "tabela": [
+     [
+      0.208,
+      0.195,
+      0.182,
+      0.168,
+      0.153,
+      0.137,
+      0.12
+     ]
+    ]
+   },
+   "tolerancja_proc": 1.0,
+   "bledy_zrodla": {},
+   "zrodlo": {
+    "tytul": "Worked Examples to Eurocode 2: Volume 1, The Concrete Centre, CCIP-041",
+    "url": "https://www.concretecentre.com/TCC/media/TCCMediaLibrary/Events/Online%20course/CCIP_Worked_Examples_EC2.pdf",
+    "strona": "187, tabl. A1"
+   },
+   "uwagi": "",
+   "obliczenie_wlasne": {
+    "tabela": [
+     [
+      0.207,
+      0.194,
+      0.181,
+      0.167,
+      0.152,
+      0.136,
+      0.12
+     ]
+    ]
+   },
+   "odchylka_proc": {
+    "tabela": -0.62
+   },
+   "status": "zgodny"
+  },
+  {
+   "id": "MCF-8.3-obrot",
+   "typ": "zdolnosc_obrotu",
+   "punkt": "5.6.3",
+   "opis": "Belka h = 100 mm, x_u/d = 0,124, stal klasy C, λ = 6,25",
+   "dane": {
+    "xu_d": 0.124,
+    "klasa": "C",
+    "f_ck": 30,
+    "l0": 500,
+    "d": 80
+   },
+   "wynik_zrodla": {
+    "theta_baz": 31,
+    "k_lam": 1.44,
+    "theta_dop": 45
+   },
+   "tolerancja_proc": 2.5,
+   "bledy_zrodla": {},
+   "zrodlo": {
+    "tytul": "Concrete Beams Subjected to Drop-Weight Impact and Static Load, Master's Thesis BOMX02-17-21, Chalmers",
+    "url": "https://www.mcf.se/siteassets/dokument/amnesomraden/krisberedskap-och-civilt-forsvar/befolkningsskydd/skyddsrum/examensarbeten/l04-115_concrete-beams-subjected-to-drop-weight-impact-and-static-load.pdf",
+    "strona": "83-84"
+   },
+   "uwagi": "Odczyt z rysunku 5.6N w obu przypadkach, dokładność ok. 0,3 mrad.",
+   "obliczenie_wlasne": {
+    "theta_baz": 30.529,
+    "k_lam": 1.4434,
+    "theta_dop": 44.065
+   },
+   "odchylka_proc": {
+    "theta_baz": -1.52,
+    "k_lam": 0.23,
+    "theta_dop": -2.08
+   },
+   "status": "zgodny"
+  },
+  {
+   "id": "PED-6.5-lico",
+   "typ": "moment_w_licu",
+   "punkt": "5.3.2.2(3)",
+   "opis": "Żebro, moment w licu podciągu o szerokości 350 mm",
+   "dane": {
+    "M_osi": -149,
+    "V": 123.2,
+    "q": 32.6,
+    "t": 0.35
+   },
+   "wynik_zrodla": {
+    "M_lico": -128
+   },
+   "tolerancja_proc": 1.0,
+   "bledy_zrodla": {},
+   "zrodlo": {
+    "tytul": "J. Pędziwiatr, Wstęp do projektowania konstrukcji żelbetowych wg PN-EN 1992-1-1:2008, Wrocław 2010",
+    "url": "https://mjurkiewicz.weebly.com/uploads/2/5/1/8/25183076/wst%C4%99p_do_projektowania_konstrukcji_%C5%BCelbetowych_wg_pn-en_1992-1-1_2008_-_janusz_p%C4%99dziwiatr.pdf",
+    "strona": "188-189"
+   },
+   "uwagi": "",
+   "obliczenie_wlasne": {
+    "M_lico": -127.94
+   },
+   "odchylka_proc": {
+    "M_lico": -0.05
+   },
+   "status": "zgodny"
+  },
+  {
+   "id": "PMC-otwor-1",
+   "typ": "otwor_maly",
+   "punkt": "Mansur 1998",
+   "opis": "Belka 300 × 375 mm bez otworu, belka kontrolna",
+   "dane": {
+    "f_c": 20.9,
+    "b": 300,
+    "d": 325,
+    "d_v": 275,
+    "d_o": 0,
+    "A_v": 142.6,
+    "f_yt": 540,
+    "s": 150,
+    "A_d": 0,
+    "f_yd": 300,
+    "alfa": 45
+   },
+   "wynik_zrodla": {
+    "V_n": 215.5
+   },
+   "tolerancja_proc": 1.0,
+   "bledy_zrodla": {},
+   "zrodlo": {
+    "tytul": "Shear Performance of RC Beams with Small Circular Openings Strengthened Using Rectangular and Octagonal-Shaped Reinforcement, Materials 2020",
+    "url": "https://www.ncbi.nlm.nih.gov/pmc/articles/PMC7766011/",
+    "strona": "rozdz. 4, tabl. 5"
+   },
+   "uwagi": "d i d_v nie są podane wprost. Wartości 325 i 275 mm (50 mm do osi prętów) odtwarzają wynik źródła.",
+   "obliczenie_wlasne": {
+    "V_n": 215.46
+   },
+   "odchylka_proc": {
+    "V_n": -0.02
+   },
+   "status": "zgodny"
+  },
+  {
+   "id": "PMC-otwor-2",
+   "typ": "otwor_maly",
+   "punkt": "Mansur 1998",
+   "opis": "Ta sama belka z otworami ø125 mm bez dozbrojenia",
+   "dane": {
+    "f_c": 20.9,
+    "b": 300,
+    "d": 325,
+    "d_v": 275,
+    "d_o": 125,
+    "A_v": 142.6,
+    "f_yt": 540,
+    "s": 150,
+    "A_d": 0,
+    "f_yd": 300,
+    "alfa": 45
+   },
+   "wynik_zrodla": {
+    "V_n": 187.0
+   },
+   "tolerancja_proc": 1.0,
+   "bledy_zrodla": {
+    "V_n": "Źródło nie odjęło otworu w składniku strzemion, choć wzór (3) tego wymaga. Wg wzoru 122,7 kN."
+   },
+   "zrodlo": {
+    "tytul": "Shear Performance of RC Beams with Small Circular Openings Strengthened Using Rectangular and Octagonal-Shaped Reinforcement, Materials 2020",
+    "url": "https://www.ncbi.nlm.nih.gov/pmc/articles/PMC7766011/",
+    "strona": "rozdz. 4, tabl. 5"
+   },
+   "uwagi": "Badanie dało 151,9 i 179,8 kN. Wynik źródła jest po stronie niebezpiecznej, wzór zastosowany w całości po bezpiecznej.",
+   "obliczenie_wlasne": {
+    "V_n": 122.72
+   },
+   "odchylka_proc": {
+    "V_n": -34.37
+   },
+   "status": "blad_w_zrodle"
+  },
+  {
+   "id": "PMC-otwor-3",
+   "typ": "otwor_maly",
+   "punkt": "Mansur 1998",
+   "opis": "Udział dozbrojenia ukośnego 2ø6 przy otworze",
+   "dane": {
+    "A_d": 63.2,
+    "f_yd": 300,
+    "alfa": 45
+   },
+   "wynik_zrodla": {
+    "V_sd": 13.4
+   },
+   "tolerancja_proc": 1.0,
+   "bledy_zrodla": {},
+   "zrodlo": {
+    "tytul": "Shear Performance of RC Beams with Small Circular Openings Strengthened Using Rectangular and Octagonal-Shaped Reinforcement, Materials 2020",
+    "url": "https://www.ncbi.nlm.nih.gov/pmc/articles/PMC7766011/",
+    "strona": "rozdz. 4, tabl. 5"
+   },
+   "uwagi": "Różnica wyników źródła: 200,4 − 187,0 kN.",
+   "obliczenie_wlasne": {
+    "V_sd": 13.407
+   },
+   "odchylka_proc": {
+    "V_sd": 0.05
+   },
+   "status": "zgodny"
+  },
+  {
+   "id": "MUR-rysa-1",
+   "typ": "rysa_ukosna",
+   "punkt": "PN-B-03264:2002, 6.4",
+   "opis": "Belka 250 × 600 mm, strzemiona czterocięte ø6 co 200 mm, stal gładka",
+   "dane": {
+    "E_s": 200000,
+    "f_ck": 20,
+    "eta": 1.0,
+    "fi": 6,
+    "A_sw": 113.1,
+    "V": 94.37,
+    "b": 250,
+    "d": 552.7,
+    "s": 200
+   },
+   "wynik_zrodla": {
+    "w_k": 0.181
+   },
+   "tolerancja_proc": 1.5,
+   "bledy_zrodla": {},
+   "zrodlo": {
+    "tytul": "Obliczenia statyczne budynku, wydruk programu do PN-B-03264:2002, BIP",
+    "url": "https://bip.murow.pl/download/attachment/18770/obliczenia-statyczne.pdf",
+    "strona": "17"
+   },
+   "uwagi": "d odtworzone z podanego stopnia zbrojenia.",
+   "obliczenie_wlasne": {
+    "w_k": 0.18233
+   },
+   "odchylka_proc": {
+    "w_k": 0.73
+   },
+   "status": "zgodny"
+  },
+  {
+   "id": "MUR-rysa-2",
+   "typ": "rysa_ukosna",
+   "punkt": "PN-B-03264:2002, 6.4",
+   "opis": "Belka 250 × 600 mm, strzemiona czterocięte ø6 co 200 mm, V = 88,97 kN",
+   "dane": {
+    "E_s": 200000,
+    "f_ck": 20,
+    "eta": 1.0,
+    "fi": 6,
+    "A_sw": 113.1,
+    "V": 88.97,
+    "b": 250,
+    "d": 554.5,
+    "s": 200
+   },
+   "wynik_zrodla": {
+    "w_k": 0.16
+   },
+   "tolerancja_proc": 1.5,
+   "bledy_zrodla": {},
+   "zrodlo": {
+    "tytul": "Obliczenia statyczne budynku, wydruk programu do PN-B-03264:2002, BIP",
+    "url": "https://bip.murow.pl/download/attachment/18770/obliczenia-statyczne.pdf",
+    "strona": "20"
+   },
+   "uwagi": "d odtworzone z podanego stopnia zbrojenia.",
+   "obliczenie_wlasne": {
+    "w_k": 0.16101
+   },
+   "odchylka_proc": {
+    "w_k": 0.63
+   },
+   "status": "zgodny"
+  },
+  {
+   "id": "MUR-rysa-3",
+   "typ": "rysa_ukosna",
+   "punkt": "PN-B-03264:2002, 6.4",
+   "opis": "Belka 250 × 450 mm, strzemiona czterocięte ø6 co 150 mm",
+   "dane": {
+    "E_s": 200000,
+    "f_ck": 20,
+    "eta": 1.0,
+    "fi": 6,
+    "A_sw": 113.1,
+    "V": 75.09,
+    "b": 250,
+    "d": 414.4,
+    "s": 150
+   },
+   "wynik_zrodla": {
+    "w_k": 0.115
+   },
+   "tolerancja_proc": 1.5,
+   "bledy_zrodla": {},
+   "zrodlo": {
+    "tytul": "Obliczenia statyczne budynku, wydruk programu do PN-B-03264:2002, BIP",
+    "url": "https://bip.murow.pl/download/attachment/18770/obliczenia-statyczne.pdf",
+    "strona": "32"
+   },
+   "uwagi": "d odtworzone z podanego stopnia zbrojenia.",
+   "obliczenie_wlasne": {
+    "w_k": 0.11551
+   },
+   "odchylka_proc": {
+    "w_k": 0.44
+   },
+   "status": "zgodny"
+  },
+  {
+   "id": "BBS-belka",
+   "typ": "zestawienie_stali",
+   "punkt": "EN ISO 3766",
+   "opis": "Pełny wykaz belki 230 × 450 × 4500 mm",
+   "dane": {
+    "L": 4500,
+    "b": 230,
+    "h": 450,
+    "c": 25,
+    "noga": 300,
+    "hak": 123,
+    "n1": 3,
+    "fi1": 16,
+    "n2": 2,
+    "fi2": 12,
+    "n3": 30,
+    "fi3": 8,
+    "potracenie_90": 2,
+    "potracenie_135": 3,
+    "masa_dzielnik": 162.2
+   },
+   "wynik_zrodla": {
+    "L1": 4986,
+    "L2": 5002,
+    "L3": 1310,
+    "m1": 23.61,
+    "m2": 8.88,
+    "m3": 15.52,
+    "suma": 48.01
+   },
+   "tolerancja_proc": 1.0,
+   "bledy_zrodla": {},
+   "zrodlo": {
+    "tytul": "sitereadyskills.com, Bar Bending Schedule Basics",
+    "url": "https://sitereadyskills.com/blog/bar-bending-schedule-basics-for-civil-engineers/",
+    "strona": "Worked BBS example"
+   },
+   "uwagi": "Praktyka indyjska: stałe potrącenia 2ø i 3ø.",
+   "obliczenie_wlasne": {
+    "L1": 4986.0,
+    "L2": 5002.0,
+    "L3": 1310.0,
+    "m1": 23.608,
+    "m2": 8.8815,
+    "m3": 15.507,
+    "suma": 47.996
+   },
+   "odchylka_proc": {
+    "L1": 0.0,
+    "L2": 0.0,
+    "L3": 0.0,
+    "m1": -0.01,
+    "m2": 0.02,
+    "m3": -0.09,
+    "suma": -0.03
+   },
+   "status": "zgodny"
+  },
+  {
+   "id": "DEV-ksztalt-11",
+   "typ": "zestawienie_stali",
+   "punkt": "BS 8666, kształt 11",
+   "opis": "Pręt L ø25, 3800 + 350 mm",
+   "dane": {
+    "A": 3800,
+    "B": 350,
+    "r": 87,
+    "fi": 25
+   },
+   "wynik_zrodla": {
+    "L": 4081.5
+   },
+   "tolerancja_proc": 1.0,
+   "bledy_zrodla": {},
+   "zrodlo": {
+    "tytul": "How to Make a Bar Bending Schedule: BS 8666",
+    "url": "https://dev.to/hussam_seyofi/how-to-make-a-bar-bending-schedule-bs-8666-cut-lengths-shape-codes-and-a-12-m-cutting-plan-3mom",
+    "strona": "sekcja o kształtach"
+   },
+   "uwagi": "",
+   "obliczenie_wlasne": {
+    "L": 4081.5
+   },
+   "odchylka_proc": {
+    "L": 0.0
+   },
+   "status": "zgodny"
+  },
+  {
+   "id": "CEO-odrywanie",
+   "typ": "rownowaga",
+   "punkt": "EN 1990, EQU",
+   "opis": "Belka z wysięgiem: podpora A ciągnie w dół",
+   "dane": {
+    "l": 6,
+    "sily": [
+     [
+      25,
+      10
+     ],
+     [
+      20,
+      4
+     ]
+    ]
+   },
+   "wynik_zrodla": {
+    "R_A": -10,
+    "R_B": 55
+   },
+   "tolerancja_proc": 1.0,
+   "bledy_zrodla": {},
+   "zrodlo": {
+    "tytul": "civilengineeronline.com, Problem 4-2, overhanging beam",
+    "url": "https://civilengineeronline.com/mech/prob42.htm",
+    "strona": "Problem 4-2"
+   },
+   "uwagi": "Czysta statyka bez współczynników. Siły odczytane z równania momentów: 25 kN na 10 m oraz 5 kN/m na 4 m, wypadkowa na 4 m.",
+   "obliczenie_wlasne": {
+    "R_A": -10.0,
+    "R_B": 55.0
+   },
+   "odchylka_proc": {
+    "R_A": 0.0,
+    "R_B": 0.0
+   },
+   "status": "zgodny"
+  }
+ ]
+}

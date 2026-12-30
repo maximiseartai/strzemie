@@ -1,0 +1,3053 @@
+{
+ "meta": {
+  "opis": "Opublikowane przykłady: siła podłużna, zginanie ukośne, stateczność boczna, sprężenie. Przeliczone własnym skryptem.",
+  "jednostki": "mm, mm2, mm4, MPa, kN, kNm, kN/m; I_y, I_yz, I_1, I_2 kątownika w cm4; eps_* wyniku w promilach; kąty *_deg w stopniach; czas w dniach lub h (t_h)",
+  "znaki": "N i naprężenia ściskające dodatnie, poza UK-AGH-katownik (rozciąganie dodatnie). To odwrotnie niż w silniku (wyniki.ts).",
+  "pola": {
+   "dane": "wejście",
+   "wspolczynniki": "współczynniki użyte przez źródło, nie zawsze polskie",
+   "wynik_zrodla": "liczby przepisane ze źródła",
+   "obliczenie_wlasne": "policzone tylko z dane i wspolczynniki",
+   "odchylka_proc": "100*(wlasne/zrodlo-1)",
+   "status": "zgodny | inna_konwencja (źródło używa innej reguły niż EN 1992-1-1 z polskim załącznikiem) | blad_w_zrodle (klucze w bledy_zrodla porównuj z obliczenie_wlasne)"
+  },
+  "data": "2026-12-30"
+ },
+ "przyklady": [
+  {
+   "id": "NM-ECP-6.1-obwiednia",
+   "temat": "M-N",
+   "zadanie": "mn_zlamania",
+   "opis": "Przekrój 500x1000, zbrojenie symetryczne, C30: punkty charakterystyczne obwiedni M-N",
+   "wspolczynniki": {
+    "gamma_c": 1.5,
+    "gamma_s": 1.15,
+    "alpha_cc": 0.85,
+    "f_yd": 391.0,
+    "f_cd": 17.0,
+    "beton": "blok",
+    "potraca_beton": false
+   },
+   "dane": {
+    "b": 500,
+    "h": 1000,
+    "f_ck": 30,
+    "prety": [
+     {
+      "y": 50,
+      "z": 0,
+      "A_s": 5000
+     },
+     {
+      "y": 950,
+      "z": 0,
+      "A_s": 5000
+     }
+    ]
+   },
+   "wynik_zrodla": {
+    "N_Rd1": 772,
+    "N_Rd2": 4134,
+    "M_Rd2": 2821.2,
+    "N_Rd3": 8415,
+    "M_Rd3": 1655,
+    "N_Rd4": 12410
+   },
+   "tolerancja_proc": 2.0,
+   "bledy_zrodla": {},
+   "inna_konwencja": "",
+   "zrodlo": {
+    "tytul": "Eurocode 2 Worked Examples, European Concrete Platform, rev. A 31-03-2017",
+    "url": "https://www.theconcreteinitiative.eu/images/ECP_Documents/Eurocode2_WorkedExamples.pdf",
+    "strona": "33-34"
+   },
+   "uwagi": "1: górne pręty na granicy plastyczności, 2: dolne na granicy (największy moment), 3: dolne bez naprężeń, 4: ściskanie osiowe. Między 3 a 4 źródło interpoluje liniowo i dla N = 10000 podaje M = 1000.",
+   "obliczenie_wlasne": {
+    "N_Rd1": 770.227,
+    "M_Rd1": 2109.72,
+    "N_Rd2": 4144.82,
+    "M_Rd2": 2821.35,
+    "N_Rd3": 8415.0,
+    "M_Rd3": 1654.95,
+    "N_Rd4": 12410.0
+   },
+   "odchylka_proc": {
+    "N_Rd1": -0.23,
+    "N_Rd2": 0.26,
+    "M_Rd2": 0.01,
+    "N_Rd3": 0.0,
+    "M_Rd3": -0.0,
+    "N_Rd4": 0.0
+   },
+   "status": "zgodny"
+  },
+  {
+   "id": "NM-ECP-6.2-obwiednia",
+   "temat": "M-N",
+   "zadanie": "mn_zlamania",
+   "opis": "Ten sam przekrój z betonu C90 i dwa razy mocniejszym zbrojeniem",
+   "wspolczynniki": {
+    "gamma_c": 1.5,
+    "gamma_s": 1.15,
+    "alpha_cc": 0.85,
+    "f_yd": 391.0,
+    "f_cd": 51.0,
+    "beton": "blok",
+    "lambda": 0.7,
+    "eta": 0.8,
+    "eps_cu": 0.0026,
+    "potraca_beton": false
+   },
+   "dane": {
+    "b": 500,
+    "h": 1000,
+    "f_ck": 90,
+    "prety": [
+     {
+      "y": 50,
+      "z": 0,
+      "A_s": 10000
+     },
+     {
+      "y": 950,
+      "z": 0,
+      "A_s": 10000
+     }
+    ]
+   },
+   "wynik_zrodla": {
+    "N_Rd1": 2899,
+    "N_Rd2": 7732,
+    "M_Rd2": 6948.7,
+    "N_Rd3": 17476,
+    "M_Rd3": 4031,
+    "N_Rd4": 22100
+   },
+   "tolerancja_proc": 2.0,
+   "bledy_zrodla": {
+    "M_Rd2": "Z równań źródła: 7732·(500 − 0,35·541,5) + 2·3910·450 = 5920 kNm. Wartość 6948,7 przeczy też jego tabeli, gdzie przy N = 5000 i 10000 kN jest 5403 i 5514.",
+    "N_Rd4": "Źródło mnoży ściskanie osiowe przez współczynnik wypełnienia 0,56, a w przykładzie 6.1 go nie stosuje. Z η = 0,8 na całym przekroju jest 28 220 kN, z wykresu paraboliczno-prostokątnego 33 320 kN."
+   },
+   "inna_konwencja": "",
+   "zrodlo": {
+    "tytul": "Eurocode 2 Worked Examples, European Concrete Platform, rev. A 31-03-2017",
+    "url": "https://www.theconcreteinitiative.eu/images/ECP_Documents/Eurocode2_WorkedExamples.pdf",
+    "strona": "35"
+   },
+   "uwagi": "N_Rd4: przy ściskaniu osiowym cały przekrój ma ten sam skrót, więc blok obejmuje całą wysokość.",
+   "obliczenie_wlasne": {
+    "N_Rd1": 2878.14,
+    "M_Rd1": 4755.04,
+    "N_Rd2": 7743.49,
+    "M_Rd2": 5921.1,
+    "N_Rd3": 17476.0,
+    "M_Rd3": 4031.81,
+    "N_Rd4": 28220.0
+   },
+   "odchylka_proc": {
+    "N_Rd1": -0.72,
+    "N_Rd2": 0.15,
+    "M_Rd2": -14.79,
+    "N_Rd3": 0.0,
+    "M_Rd3": 0.02,
+    "N_Rd4": 27.69
+   },
+   "status": "blad_w_zrodle"
+  },
+  {
+   "id": "NM-SOF-4",
+   "temat": "M-N",
+   "zadanie": "as_mn",
+   "opis": "Dobór zbrojenia symetrycznego 300x500 dla N = 1785 kN i M = 382 kNm",
+   "wspolczynniki": {
+    "gamma_c": 1.5,
+    "gamma_s": 1.15,
+    "alpha_cc": 0.85,
+    "potraca_beton": false
+   },
+   "dane": {
+    "b": 300,
+    "h": 500,
+    "f_ck": 30,
+    "f_yk": 500,
+    "N_Ed": 1785,
+    "M_Ed": 382,
+    "prety_uklad": [
+     {
+      "y": 50,
+      "udzial": 0.5
+     },
+     {
+      "y": 450,
+      "udzial": 0.5
+     }
+    ]
+   },
+   "wynik_zrodla": {
+    "A_s_tot": 3519
+   },
+   "tolerancja_proc": 2.0,
+   "bledy_zrodla": {},
+   "inna_konwencja": "",
+   "zrodlo": {
+    "tytul": "SOFiSTiK Verification Manual 2024, DCE-EN4",
+    "url": "https://docs.sofistik.com/2024/en/verification/_static/verification/pdf/dce-en4.pdf",
+    "strona": "3-5"
+   },
+   "uwagi": "Wartość z nomogramu. Program SOFiSTiK podaje 3503 mm².",
+   "obliczenie_wlasne": {
+    "A_s_tot": 3502.67
+   },
+   "odchylka_proc": {
+    "A_s_tot": -0.46
+   },
+   "status": "zgodny"
+  },
+  {
+   "id": "NM-CSI-002",
+   "temat": "M-N",
+   "zadanie": "mn",
+   "opis": "Przekrój 350x550, dwa rzędy po 5 prętów, mały mimośród",
+   "wspolczynniki": {
+    "gamma_c": 1.5,
+    "gamma_s": 1.15,
+    "alpha_cc": 1.0,
+    "beton": "blok"
+   },
+   "dane": {
+    "b": 350,
+    "h": 550,
+    "f_ck": 30,
+    "f_yk": 460,
+    "N_Ed": [
+     2374
+    ],
+    "prety": [
+     {
+      "y": 60,
+      "z": 0,
+      "A_s": 2500
+     },
+     {
+      "y": 490,
+      "z": 0,
+      "A_s": 2500
+     }
+    ]
+   },
+   "wynik_zrodla": {
+    "M_Rd_N2374": 593.5
+   },
+   "tolerancja_proc": 2.0,
+   "bledy_zrodla": {},
+   "inna_konwencja": "",
+   "zrodlo": {
+    "tytul": "ETABS Software Verification Examples, CSI",
+    "url": "https://docs.csiamerica.com/manuals/etabs/Software%20Verification.pdf",
+    "strona": "341-344"
+   },
+   "uwagi": "",
+   "obliczenie_wlasne": {
+    "M_Rd_N2374": 599.319
+   },
+   "odchylka_proc": {
+    "M_Rd_N2374": 0.98
+   },
+   "status": "zgodny"
+  },
+  {
+   "id": "NM-CSI-WALL-001",
+   "temat": "M-N",
+   "zadanie": "mn",
+   "opis": "Przekrój 300x1500 z prętami w pięciu warstwach",
+   "wspolczynniki": {
+    "gamma_c": 1.5,
+    "gamma_s": 1.15,
+    "alpha_cc": 1.0,
+    "beton": "blok"
+   },
+   "dane": {
+    "b": 300,
+    "h": 1500,
+    "f_ck": 30,
+    "f_yk": 460,
+    "N_Ed": [
+     4340
+    ],
+    "prety": [
+     {
+      "y": 50,
+      "z": 0,
+      "A_s": 1400
+     },
+     {
+      "y": 400,
+      "z": 0,
+      "A_s": 400
+     },
+     {
+      "y": 750,
+      "z": 0,
+      "A_s": 400
+     },
+     {
+      "y": 1100,
+      "z": 0,
+      "A_s": 400
+     },
+     {
+      "y": 1450,
+      "z": 0,
+      "A_s": 1400
+     }
+    ]
+   },
+   "wynik_zrodla": {
+    "M_Rd_N4340": 2503
+   },
+   "tolerancja_proc": 2.0,
+   "bledy_zrodla": {},
+   "inna_konwencja": "",
+   "zrodlo": {
+    "tytul": "ETABS Software Verification Examples, CSI",
+    "url": "https://docs.csiamerica.com/manuals/etabs/Software%20Verification.pdf",
+    "strona": "483-486"
+   },
+   "uwagi": "",
+   "obliczenie_wlasne": {
+    "M_Rd_N4340": 2521.32
+   },
+   "odchylka_proc": {
+    "M_Rd_N4340": 0.73
+   },
+   "status": "zgodny"
+  },
+  {
+   "id": "NM-CHA-nomogram",
+   "temat": "M-N",
+   "zadanie": "krzywe_mi_ni",
+   "opis": "Nomogram EC2 dla prostokąta z d1/h = 0,10: 16 punktów, w tym rozciąganie i prawie osiowe ściskanie",
+   "wspolczynniki": {
+    "gamma_c": 1.5,
+    "gamma_s": 1.15,
+    "alpha_cc": 0.85,
+    "eps_ud": 0.02,
+    "potraca_beton": true
+   },
+   "dane": {
+    "b": 500,
+    "h": 1000,
+    "d_1": 100,
+    "f_ck": 20,
+    "f_yk": 500,
+    "punkty": [
+     [
+      0,
+      0.2
+     ],
+     [
+      0,
+      0.4
+     ],
+     [
+      0,
+      0.6
+     ],
+     [
+      0.5,
+      0
+     ],
+     [
+      0.5,
+      0.4
+     ],
+     [
+      0.5,
+      1.0
+     ],
+     [
+      1,
+      -0.6
+     ],
+     [
+      1,
+      0
+     ],
+     [
+      1,
+      0.4
+     ],
+     [
+      1,
+      1.0
+     ],
+     [
+      1,
+      1.6
+     ],
+     [
+      2,
+      -1.2
+     ],
+     [
+      2,
+      0
+     ],
+     [
+      2,
+      0.4
+     ],
+     [
+      2,
+      1.4
+     ],
+     [
+      2,
+      2.4
+     ]
+    ]
+   },
+   "wynik_zrodla": {
+    "mu_omega0_ni0.2": 0.0746,
+    "mu_omega0_ni0.4": 0.1033,
+    "mu_omega0_ni0.6": 0.0824,
+    "mu_omega0.5_ni0": 0.2031,
+    "mu_omega0.5_ni0.4": 0.2943,
+    "mu_omega0.5_ni1": 0.1292,
+    "mu_omega1_ni-0.6": 0.1613,
+    "mu_omega1_ni0": 0.402,
+    "mu_omega1_ni0.4": 0.4883,
+    "mu_omega1_ni1": 0.3072,
+    "mu_omega1_ni1.6": 0.0897,
+    "mu_omega2_ni-1.2": 0.3219,
+    "mu_omega2_ni0": 0.8016,
+    "mu_omega2_ni0.4": 0.8775,
+    "mu_omega2_ni1.4": 0.5358,
+    "mu_omega2_ni2.4": 0.1595
+   },
+   "tolerancja_proc": 2.0,
+   "bledy_zrodla": {},
+   "inna_konwencja": "",
+   "zrodlo": {
+    "tytul": "A. Charalampakis, V. Koumousis, A generic fiber model algorithm for the analysis of arbitrary cross sections under biaxial bending and axial load, GRACM 2005",
+    "url": "https://www.charalampakis.com/files/c02.pdf",
+    "strona": "6-8, tab. 1"
+   },
+   "uwagi": "ν i μ odniesione do f_cd = f_ck/1,5, beton pracuje z 0,85 f_cd. W tej tabeli ν > 0 oznacza ściskanie (w źródle odwrotnie). Zgodność wymaga odjęcia betonu zajętego przez pręty: bez tego przy dużym ściskaniu nośność rośnie do 12%.",
+   "obliczenie_wlasne": {
+    "mu_omega0_ni0.2": 0.0758193,
+    "mu_omega0_ni0.4": 0.103277,
+    "mu_omega0_ni0.6": 0.0823733,
+    "mu_omega0.5_ni0": 0.203734,
+    "mu_omega0.5_ni0.4": 0.294351,
+    "mu_omega0.5_ni1": 0.12867,
+    "mu_omega1_ni-0.6": 0.162912,
+    "mu_omega1_ni0": 0.402733,
+    "mu_omega1_ni0.4": 0.488256,
+    "mu_omega1_ni1": 0.307207,
+    "mu_omega1_ni1.6": 0.0883773,
+    "mu_omega2_ni-1.2": 0.323065,
+    "mu_omega2_ni0": 0.801335,
+    "mu_omega2_ni0.4": 0.877215,
+    "mu_omega2_ni1.4": 0.535493,
+    "mu_omega2_ni2.4": 0.158092
+   },
+   "odchylka_proc": {
+    "mu_omega0_ni0.2": 1.63,
+    "mu_omega0_ni0.4": -0.02,
+    "mu_omega0_ni0.6": -0.03,
+    "mu_omega0.5_ni0": 0.31,
+    "mu_omega0.5_ni0.4": 0.02,
+    "mu_omega0.5_ni1": -0.41,
+    "mu_omega1_ni-0.6": 1.0,
+    "mu_omega1_ni0": 0.18,
+    "mu_omega1_ni0.4": -0.01,
+    "mu_omega1_ni1": 0.0,
+    "mu_omega1_ni1.6": -1.47,
+    "mu_omega2_ni-1.2": 0.36,
+    "mu_omega2_ni0": -0.03,
+    "mu_omega2_ni0.4": -0.03,
+    "mu_omega2_ni1.4": -0.06,
+    "mu_omega2_ni2.4": -0.88
+   },
+   "status": "zgodny"
+  },
+  {
+   "id": "UK-SOF-5",
+   "temat": "zginanie ukośne",
+   "zadanie": "as_ukosne",
+   "opis": "400x500, jedna czwarta zbrojenia na każdym boku, N = 1600 kN, M_y = 500, M_z = 450 kNm: potrzebne zbrojenie",
+   "wspolczynniki": {
+    "gamma_c": 1.5,
+    "gamma_s": 1.15,
+    "alpha_cc": 0.85,
+    "potraca_beton": false,
+    "k_stal": 1.05,
+    "eps_uk": 0.025,
+    "eps_ud": 0.0225
+   },
+   "dane": {
+    "b": 400,
+    "h": 500,
+    "f_ck": 35,
+    "f_yk": 500,
+    "N_Ed": 1600,
+    "M_Edy": 500,
+    "M_Edz": 450,
+    "prety_uklad": [
+     {
+      "y": 66.66666666666667,
+      "z": -150,
+      "udzial": 0.020833333333333332
+     },
+     {
+      "y": 66.66666666666667,
+      "z": 150,
+      "udzial": 0.020833333333333332
+     },
+     {
+      "y": 100.0,
+      "z": -150,
+      "udzial": 0.020833333333333332
+     },
+     {
+      "y": 100.0,
+      "z": 150,
+      "udzial": 0.020833333333333332
+     },
+     {
+      "y": 133.33333333333331,
+      "z": -150,
+      "udzial": 0.020833333333333332
+     },
+     {
+      "y": 133.33333333333331,
+      "z": 150,
+      "udzial": 0.020833333333333332
+     },
+     {
+      "y": 166.66666666666669,
+      "z": -150,
+      "udzial": 0.020833333333333332
+     },
+     {
+      "y": 166.66666666666669,
+      "z": 150,
+      "udzial": 0.020833333333333332
+     },
+     {
+      "y": 200.0,
+      "z": -150,
+      "udzial": 0.020833333333333332
+     },
+     {
+      "y": 200.0,
+      "z": 150,
+      "udzial": 0.020833333333333332
+     },
+     {
+      "y": 233.33333333333334,
+      "z": -150,
+      "udzial": 0.020833333333333332
+     },
+     {
+      "y": 233.33333333333334,
+      "z": 150,
+      "udzial": 0.020833333333333332
+     },
+     {
+      "y": 266.66666666666663,
+      "z": -150,
+      "udzial": 0.020833333333333332
+     },
+     {
+      "y": 266.66666666666663,
+      "z": 150,
+      "udzial": 0.020833333333333332
+     },
+     {
+      "y": 300.0,
+      "z": -150,
+      "udzial": 0.020833333333333332
+     },
+     {
+      "y": 300.0,
+      "z": 150,
+      "udzial": 0.020833333333333332
+     },
+     {
+      "y": 333.3333333333333,
+      "z": -150,
+      "udzial": 0.020833333333333332
+     },
+     {
+      "y": 333.3333333333333,
+      "z": 150,
+      "udzial": 0.020833333333333332
+     },
+     {
+      "y": 366.6666666666667,
+      "z": -150,
+      "udzial": 0.020833333333333332
+     },
+     {
+      "y": 366.6666666666667,
+      "z": 150,
+      "udzial": 0.020833333333333332
+     },
+     {
+      "y": 400.0,
+      "z": -150,
+      "udzial": 0.020833333333333332
+     },
+     {
+      "y": 400.0,
+      "z": 150,
+      "udzial": 0.020833333333333332
+     },
+     {
+      "y": 433.3333333333333,
+      "z": -150,
+      "udzial": 0.020833333333333332
+     },
+     {
+      "y": 433.3333333333333,
+      "z": 150,
+      "udzial": 0.020833333333333332
+     },
+     {
+      "y": 50,
+      "z": -137.5,
+      "udzial": 0.020833333333333332
+     },
+     {
+      "y": 450,
+      "z": -137.5,
+      "udzial": 0.020833333333333332
+     },
+     {
+      "y": 50,
+      "z": -112.5,
+      "udzial": 0.020833333333333332
+     },
+     {
+      "y": 450,
+      "z": -112.5,
+      "udzial": 0.020833333333333332
+     },
+     {
+      "y": 50,
+      "z": -87.5,
+      "udzial": 0.020833333333333332
+     },
+     {
+      "y": 450,
+      "z": -87.5,
+      "udzial": 0.020833333333333332
+     },
+     {
+      "y": 50,
+      "z": -62.5,
+      "udzial": 0.020833333333333332
+     },
+     {
+      "y": 450,
+      "z": -62.5,
+      "udzial": 0.020833333333333332
+     },
+     {
+      "y": 50,
+      "z": -37.5,
+      "udzial": 0.020833333333333332
+     },
+     {
+      "y": 450,
+      "z": -37.5,
+      "udzial": 0.020833333333333332
+     },
+     {
+      "y": 50,
+      "z": -12.5,
+      "udzial": 0.020833333333333332
+     },
+     {
+      "y": 450,
+      "z": -12.5,
+      "udzial": 0.020833333333333332
+     },
+     {
+      "y": 50,
+      "z": 12.5,
+      "udzial": 0.020833333333333332
+     },
+     {
+      "y": 450,
+      "z": 12.5,
+      "udzial": 0.020833333333333332
+     },
+     {
+      "y": 50,
+      "z": 37.5,
+      "udzial": 0.020833333333333332
+     },
+     {
+      "y": 450,
+      "z": 37.5,
+      "udzial": 0.020833333333333332
+     },
+     {
+      "y": 50,
+      "z": 62.5,
+      "udzial": 0.020833333333333332
+     },
+     {
+      "y": 450,
+      "z": 62.5,
+      "udzial": 0.020833333333333332
+     },
+     {
+      "y": 50,
+      "z": 87.5,
+      "udzial": 0.020833333333333332
+     },
+     {
+      "y": 450,
+      "z": 87.5,
+      "udzial": 0.020833333333333332
+     },
+     {
+      "y": 50,
+      "z": 112.5,
+      "udzial": 0.020833333333333332
+     },
+     {
+      "y": 450,
+      "z": 112.5,
+      "udzial": 0.020833333333333332
+     },
+     {
+      "y": 50,
+      "z": 137.5,
+      "udzial": 0.020833333333333332
+     },
+     {
+      "y": 450,
+      "z": 137.5,
+      "udzial": 0.020833333333333332
+     }
+    ]
+   },
+   "wynik_zrodla": {
+    "A_s_tot": 11590
+   },
+   "tolerancja_proc": 3,
+   "bledy_zrodla": {},
+   "inna_konwencja": "",
+   "zrodlo": {
+    "tytul": "SOFiSTiK Verification Manual 2024, DCE-EN5",
+    "url": "https://docs.sofistik.com/2024/en/verification/_static/verification/pdf/dce-en5.pdf",
+    "strona": "3-5"
+   },
+   "uwagi": "Wynik programu AQB. Nomogram w tym samym źródle daje 11310 mm². Te same pręty zebrane w narożach wystarczyłyby w ilości 9113 mm² (sprawdzone osobną siatką włókien).",
+   "obliczenie_wlasne": {
+    "A_s_tot": 11869.4
+   },
+   "odchylka_proc": {
+    "A_s_tot": 2.41
+   },
+   "status": "zgodny"
+  },
+  {
+   "id": "UK-CHI-skrzynka",
+   "temat": "zginanie ukośne",
+   "zadanie": "as_ukosne",
+   "opis": "Skrzynka 610x610, ścianka 127, 16 prętów, N = 2541,7 kN, M_x = 645,6, M_y = 322,8 kNm",
+   "wspolczynniki": {
+    "gamma_c": 1,
+    "gamma_s": 1,
+    "alpha_cc": 1,
+    "f_cd": 23.443,
+    "f_yd": 413.69,
+    "eps_c2": 0.002,
+    "eps_cu": 0.0038,
+    "beton_opad": 0.15,
+    "eps_ud": 0.01,
+    "potraca_beton": true
+   },
+   "dane": {
+    "prostokaty": [
+     [
+      0,
+      609.6,
+      -304.8,
+      304.8,
+      1
+     ],
+     [
+      127,
+      482.6,
+      -177.8,
+      177.8,
+      -1
+     ]
+    ],
+    "f_ck": 30,
+    "f_yk": 413.69,
+    "N_Ed": 2541.7,
+    "M_Edy": 645.6,
+    "M_Edz": 322.8,
+    "prety_uklad": [
+     {
+      "y": 60.96,
+      "z": -243.84,
+      "udzial": 0.0625
+     },
+     {
+      "y": 60.96,
+      "z": -146.304,
+      "udzial": 0.0625
+     },
+     {
+      "y": 60.96,
+      "z": -48.76800000000003,
+      "udzial": 0.0625
+     },
+     {
+      "y": 60.96,
+      "z": 48.76799999999997,
+      "udzial": 0.0625
+     },
+     {
+      "y": 60.96,
+      "z": 146.30399999999997,
+      "udzial": 0.0625
+     },
+     {
+      "y": 60.96,
+      "z": 243.83999999999997,
+      "udzial": 0.0625
+     },
+     {
+      "y": 548.64,
+      "z": -243.84,
+      "udzial": 0.0625
+     },
+     {
+      "y": 548.64,
+      "z": -146.304,
+      "udzial": 0.0625
+     },
+     {
+      "y": 548.64,
+      "z": -48.76800000000003,
+      "udzial": 0.0625
+     },
+     {
+      "y": 548.64,
+      "z": 48.76799999999997,
+      "udzial": 0.0625
+     },
+     {
+      "y": 548.64,
+      "z": 146.30399999999997,
+      "udzial": 0.0625
+     },
+     {
+      "y": 548.64,
+      "z": 243.83999999999997,
+      "udzial": 0.0625
+     },
+     {
+      "y": 223.52,
+      "z": -243.84,
+      "udzial": 0.0625
+     },
+     {
+      "y": 223.52,
+      "z": 243.84,
+      "udzial": 0.0625
+     },
+     {
+      "y": 386.08,
+      "z": -243.84,
+      "udzial": 0.0625
+     },
+     {
+      "y": 386.08,
+      "z": 243.84,
+      "udzial": 0.0625
+     }
+    ]
+   },
+   "wynik_zrodla": {
+    "A_s_tot": 4058.6
+   },
+   "tolerancja_proc": 2.5,
+   "bledy_zrodla": {},
+   "inna_konwencja": "",
+   "zrodlo": {
+    "tytul": "C. Chiorean, A Computer Method for Rapid Design of Composite Steel-Concrete Cross-Sections, Open Civil Eng. J. 7, 2013",
+    "url": "https://benthamopen.com/contents/pdf/TOCIEJ/TOCIEJ-7-1.pdf",
+    "strona": "12-13, przykład 3"
+   },
+   "uwagi": "Beton z gałęzią opadającą o 15% przy ε_cu = 3,8‰. Jedyny przykład z otworem. Zgodność wymaga odjęcia betonu zajętego przez pręty, bez tego wychodzi 3% mniej.",
+   "obliczenie_wlasne": {
+    "A_s_tot": 4058.68
+   },
+   "odchylka_proc": {
+    "A_s_tot": 0.0
+   },
+   "status": "zgodny"
+  },
+  {
+   "id": "UK-TCC-5.1",
+   "temat": "zginanie ukośne",
+   "zadanie": "wzor_539",
+   "opis": "300x300, 4φ25, wzór (5.39) i smukłość",
+   "wspolczynniki": {
+    "gamma_c": 1.5,
+    "gamma_s": 1.15,
+    "alpha_cc": 0.85,
+    "potraca_beton": false
+   },
+   "dane": {
+    "b": 300,
+    "h": 300,
+    "f_ck": 30,
+    "f_yk": 500,
+    "N_Ed": 1620,
+    "M_Edz": 38.5,
+    "M_Edy": 32.4,
+    "prety": [
+     {
+      "y": 49,
+      "z": -101.0,
+      "A_s": 491
+     },
+     {
+      "y": 49,
+      "z": 101.0,
+      "A_s": 491
+     },
+     {
+      "y": 251,
+      "z": -101.0,
+      "A_s": 491
+     },
+     {
+      "y": 251,
+      "z": 101.0,
+      "A_s": 491
+     }
+    ],
+    "l_0": 3187,
+    "A": 0.7,
+    "B": 1.1,
+    "r_m": -1.0
+   },
+   "wynik_zrodla": {
+    "N_Rd": 2383.9,
+    "M_Rdy": 76.1,
+    "M_Rdz": 76.1,
+    "a": 1.48,
+    "suma_539": 0.64,
+    "lambda": 36.8,
+    "lambda_lim": 40.4
+   },
+   "tolerancja_proc": 5,
+   "bledy_zrodla": {},
+   "inna_konwencja": "",
+   "zrodlo": {
+    "tytul": "Worked Examples to Eurocode 2, Volume 1, The Concrete Centre, 2009",
+    "url": "https://www.concretecentre.com/TCC/media/TCCMediaLibrary/Events/Online%20course/CCIP_Worked_Examples_EC2.pdf",
+    "strona": "135-138"
+   },
+   "uwagi": "M_Rd źródła odczytane z nomogramu.",
+   "obliczenie_wlasne": {
+    "N_Rd": 2383.91,
+    "M_Rdy": 77.6923,
+    "M_Rdz": 77.6923,
+    "a": 1.48296,
+    "suma_539": 0.626388,
+    "wykorzystanie_dokladne": 0.728707,
+    "lambda": 36.8003,
+    "lambda_lim": 40.4085
+   },
+   "odchylka_proc": {
+    "N_Rd": 0.0,
+    "M_Rdy": 2.09,
+    "M_Rdz": 2.09,
+    "a": 0.2,
+    "suma_539": -2.13,
+    "lambda": 0.0,
+    "lambda_lim": 0.02
+   },
+   "status": "zgodny"
+  },
+  {
+   "id": "UK-TCC-5.3",
+   "temat": "zginanie ukośne",
+   "zadanie": "wzor_539",
+   "opis": "500x500, 12φ32, duża siła osiowa",
+   "wspolczynniki": {
+    "gamma_c": 1.5,
+    "gamma_s": 1.15,
+    "alpha_cc": 0.85,
+    "potraca_beton": false
+   },
+   "dane": {
+    "b": 500,
+    "h": 500,
+    "f_ck": 50,
+    "f_yk": 500,
+    "N_Ed": 9000,
+    "M_Edz": 178.7,
+    "M_Edy": 95.7,
+    "prety": [
+     {
+      "y": 59.0,
+      "z": -191.0,
+      "A_s": 804
+     },
+     {
+      "y": 59.0,
+      "z": -63.666666666666686,
+      "A_s": 804
+     },
+     {
+      "y": 59.0,
+      "z": 63.66666666666663,
+      "A_s": 804
+     },
+     {
+      "y": 59.0,
+      "z": 191.0,
+      "A_s": 804
+     },
+     {
+      "y": 186.33333333333331,
+      "z": -191.0,
+      "A_s": 804
+     },
+     {
+      "y": 186.33333333333331,
+      "z": 191.0,
+      "A_s": 804
+     },
+     {
+      "y": 313.66666666666663,
+      "z": -191.0,
+      "A_s": 804
+     },
+     {
+      "y": 313.66666666666663,
+      "z": 191.0,
+      "A_s": 804
+     },
+     {
+      "y": 441.0,
+      "z": -191.0,
+      "A_s": 804
+     },
+     {
+      "y": 441.0,
+      "z": -63.666666666666686,
+      "A_s": 804
+     },
+     {
+      "y": 441.0,
+      "z": 63.66666666666663,
+      "A_s": 804
+     },
+     {
+      "y": 441.0,
+      "z": 191.0,
+      "A_s": 804
+     }
+    ]
+   },
+   "wynik_zrodla": {
+    "N_Rd": 10299,
+    "M_Rdy": 356.3,
+    "a": 1.67,
+    "suma_539": 0.43
+   },
+   "tolerancja_proc": 15,
+   "bledy_zrodla": {
+    "N_Rd": "9648·500/1,15 = 4195 kN, a nie 3216, więc N_Rd = 11278 kN. Wykładnik a = 1,67 źródło podaje już dla poprawnej wartości."
+   },
+   "inna_konwencja": "M_Rd z nomogramu, w którym zbrojenie zastąpiono dwoma pasmami. Dokładne położenie prętów daje nośność większą o 9,5%.",
+   "zrodlo": {
+    "tytul": "Worked Examples to Eurocode 2, Volume 1, The Concrete Centre, 2009",
+    "url": "https://www.concretecentre.com/TCC/media/TCCMediaLibrary/Events/Online%20course/CCIP_Worked_Examples_EC2.pdf",
+    "strona": "152-156"
+   },
+   "uwagi": "",
+   "obliczenie_wlasne": {
+    "N_Rd": 11278.1,
+    "M_Rdy": 390.158,
+    "M_Rdz": 390.158,
+    "a": 1.66334,
+    "suma_539": 0.369419,
+    "wykorzystanie_dokladne": 0.53136
+   },
+   "odchylka_proc": {
+    "N_Rd": 9.51,
+    "M_Rdy": 9.5,
+    "a": -0.4,
+    "suma_539": -14.09
+   },
+   "status": "blad_w_zrodle"
+  },
+  {
+   "id": "UK-TCC-5.4",
+   "temat": "zginanie ukośne",
+   "zadanie": "wzor_539",
+   "opis": "350x350, 8φ32, smukły w jednym kierunku: mimośród II rzędu metodą nominalnej krzywizny",
+   "wspolczynniki": {
+    "gamma_c": 1.5,
+    "gamma_s": 1.15,
+    "alpha_cc": 0.85,
+    "potraca_beton": false
+   },
+   "dane": {
+    "b": 350,
+    "h": 350,
+    "d": 291,
+    "f_ck": 30,
+    "f_yk": 500,
+    "N_Ed": 1824.1,
+    "M_Edz": 159.5,
+    "M_Edy": 114.5,
+    "prety": [
+     {
+      "y": 59,
+      "z": -116,
+      "A_s": 804
+     },
+     {
+      "y": 59,
+      "z": 0,
+      "A_s": 804
+     },
+     {
+      "y": 59,
+      "z": 116,
+      "A_s": 804
+     },
+     {
+      "y": 175,
+      "z": -116,
+      "A_s": 804
+     },
+     {
+      "y": 175,
+      "z": 116,
+      "A_s": 804
+     },
+     {
+      "y": 291,
+      "z": -116,
+      "A_s": 804
+     },
+     {
+      "y": 291,
+      "z": 0,
+      "A_s": 804
+     },
+     {
+      "y": 291,
+      "z": 116,
+      "A_s": 804
+     }
+    ],
+    "l_0": 2965,
+    "A": 0.7,
+    "B": 1.1,
+    "r_m": 0.0,
+    "fi_ef": 1.6265830721003134
+   },
+   "wynik_zrodla": {
+    "M_Rdy": 240.5,
+    "a": 1.27,
+    "suma_539": 0.98,
+    "lambda": 29.3,
+    "lambda_lim": 27.9,
+    "K_fi": 1.5,
+    "e_2": 15.6,
+    "M_2": 28.4
+   },
+   "tolerancja_proc": 15,
+   "bledy_zrodla": {},
+   "inna_konwencja": "M_Rd z nomogramu z dwoma pasmami zbrojenia, dokładne położenie prętów daje więcej o 13%.",
+   "zrodlo": {
+    "tytul": "Worked Examples to Eurocode 2, Volume 1, The Concrete Centre, 2009",
+    "url": "https://www.concretecentre.com/TCC/media/TCCMediaLibrary/Events/Online%20course/CCIP_Worked_Examples_EC2.pdf",
+    "strona": "159-165"
+   },
+   "uwagi": "Źródło liczy K_r i a dla wcześniejszego zbrojenia 4φ32+4φ25 (ω = 1,08), stąd różnice do 5%. W podstawieniu do (5.39) używa 245,7 zamiast 240,5 kNm.",
+   "obliczenie_wlasne": {
+    "N_Rd": 4879.02,
+    "M_Rdy": 271.381,
+    "M_Rdz": 271.381,
+    "a": 1.22822,
+    "suma_539": 0.867091,
+    "wykorzystanie_dokladne": 0.885562,
+    "lambda": 29.3459,
+    "lambda_lim": 27.9729,
+    "K_r": 0.755043,
+    "K_fi": 1.49507,
+    "e_2": 16.4748,
+    "M_2": 30.0516
+   },
+   "odchylka_proc": {
+    "M_Rdy": 12.84,
+    "a": -3.29,
+    "suma_539": -11.52,
+    "lambda": 0.16,
+    "lambda_lim": 0.26,
+    "K_fi": -0.33,
+    "e_2": 5.61,
+    "M_2": 5.82
+   },
+   "status": "inna_konwencja"
+  },
+  {
+   "id": "UK-AGH-katownik",
+   "temat": "zginanie ukośne",
+   "zadanie": "katownik",
+   "opis": "Kątownik 120x120x10, M = 3 kNm w płaszczyźnie pionowej, bez podparcia bocznego: naprężenia w narożach",
+   "wspolczynniki": {},
+   "dane": {
+    "prostokaty": [
+     [
+      110,
+      120,
+      0,
+      120,
+      1
+     ],
+     [
+      0,
+      110,
+      0,
+      10,
+      1
+     ]
+    ],
+    "M": 3.0,
+    "punkty": {
+     "A": [
+      0,
+      0
+     ],
+     "B": [
+      120,
+      0
+     ],
+     "C": [
+      120,
+      120
+     ],
+     "D": [
+      110,
+      120
+     ],
+     "E": [
+      110,
+      10
+     ],
+     "F": [
+      0,
+      10
+     ]
+    }
+   },
+   "wynik_zrodla": {
+    "I_y": 318.5254,
+    "I_yz": 189.3913,
+    "I_1": 507.9167,
+    "I_2": 129.1341,
+    "sigma_A": 96.548,
+    "sigma_B": -78.281,
+    "sigma_C": 25.671,
+    "sigma_D": 40.24,
+    "sigma_E": -55.049,
+    "sigma_F": 105.211
+   },
+   "tolerancja_proc": 2.0,
+   "bledy_zrodla": {},
+   "inna_konwencja": "",
+   "zrodlo": {
+    "tytul": "K. Nalepka, Zginanie ukośne. Rozciąganie i ściskanie mimośrodowe, AGH",
+    "url": "https://kpem.agh.edu.pl/home/wimir/kkiem/Wytrzymalosc/prof_Nalepka/Rozciaganie_mimosrodowe_Zginanie_ukosne.pdf",
+    "strona": "4-5"
+   },
+   "uwagi": "Momenty bezwładności w cm⁴. Ten sam moment na przekroju podpartym z boku dałby na dole 81,3 MPa, więc zginanie ukośne podnosi największe naprężenie o 29%.",
+   "obliczenie_wlasne": {
+    "I_y": 318.525,
+    "I_yz": 189.391,
+    "I_1": 507.917,
+    "I_2": 129.134,
+    "sigma_A": 96.5483,
+    "sigma_B": -78.2806,
+    "sigma_C": 25.6705,
+    "sigma_D": 40.2396,
+    "sigma_E": -55.049,
+    "sigma_F": 105.211
+   },
+   "odchylka_proc": {
+    "I_y": -0.0,
+    "I_yz": 0.0,
+    "I_1": -0.0,
+    "I_2": -0.0,
+    "sigma_A": 0.0,
+    "sigma_B": -0.0,
+    "sigma_C": -0.0,
+    "sigma_D": -0.0,
+    "sigma_E": -0.0,
+    "sigma_F": -0.0
+   },
+   "status": "zgodny"
+  },
+  {
+   "id": "ST-MAST-BT77",
+   "temat": "stateczność",
+   "zadanie": "mast",
+   "opis": "Podnoszenie belki mostowej BT-77 o długości 42,4 m na hakach 2,3 m od końców",
+   "wspolczynniki": {},
+   "dane": {
+    "L": 42367.2,
+    "a": 2286.0,
+    "g": 14.710655433070869,
+    "A_c": 626256.812,
+    "W_g": 329116942.9661663,
+    "I_z": 26472318668.159992,
+    "y_r": 990.5999999999999,
+    "b_g": 1193.8,
+    "P_dol": 9444.28702152,
+    "P_gora": 363.24180852,
+    "e_dol": 826.262,
+    "e_gora": 947.674,
+    "x_zalamania": 19659.6,
+    "E_c": 33701.572216,
+    "f_r": 4.1713279850000005,
+    "strzalka_boczna": 44.1325
+   },
+   "wynik_zrodla": {
+    "e_i": 20.32,
+    "z_0": 241.046,
+    "theta_i_deg": 1.18,
+    "theta_max_deg": 5.524,
+    "FS": 2.2
+   },
+   "tolerancja_proc": 3,
+   "bledy_zrodla": {},
+   "inna_konwencja": "",
+   "zrodlo": {
+    "tytul": "R. Cojocaru, Lifting Analysis of Precast Prestressed Concrete Beams, Virginia Tech 2012, zał. D wg Mast (1993)",
+    "url": "https://vtechworks.lib.vt.edu/server/api/core/bitstreams/e492f774-9371-421b-a6a9-a2e1760ec285/content",
+    "strona": "84-86"
+   },
+   "uwagi": "Przeliczone z cali i kipów.",
+   "obliczenie_wlasne": {
+    "e_i": 20.4106,
+    "z_0": 241.08,
+    "theta_i_deg": 1.18054,
+    "theta_max_deg": 5.52886,
+    "FS": 2.18871
+   },
+   "odchylka_proc": {
+    "e_i": 0.45,
+    "z_0": 0.01,
+    "theta_i_deg": 0.05,
+    "theta_max_deg": 0.09,
+    "FS": -0.51
+   },
+   "status": "zgodny"
+  },
+  {
+   "id": "ST-MAST-IV",
+   "temat": "stateczność",
+   "zadanie": "mast",
+   "opis": "Podnoszenie belki AASHTO typ IV o długości 31,7 m",
+   "wspolczynniki": {},
+   "dane": {
+    "L": 31699.199999999997,
+    "a": 1219.1999999999998,
+    "g": 11.996189251968506,
+    "A_c": 509031.24,
+    "W_g": 146077930.06577778,
+    "I_z": 10145224767.574398,
+    "y_r": 744.22,
+    "b_g": 508.0,
+    "P_dol": 8002.351378,
+    "P_gora": 363.68663072000004,
+    "e_dol": 508.508,
+    "e_gora": 692.15,
+    "x_zalamania": 14325.599999999999,
+    "E_c": 37383.372454000004,
+    "f_r": 4.6263819470000005,
+    "strzalka_boczna": 33.019999999999996
+   },
+   "wynik_zrodla": {
+    "e_i": 17.018,
+    "z_0": 175.26,
+    "theta_i_deg": 1.32,
+    "theta_max_deg": 7.85,
+    "FS": 2.5
+   },
+   "tolerancja_proc": 3,
+   "bledy_zrodla": {},
+   "inna_konwencja": "",
+   "zrodlo": {
+    "tytul": "R. Cojocaru, Lifting Analysis of Precast Prestressed Concrete Beams, Virginia Tech 2012, zał. D wg Mast (1993)",
+    "url": "https://vtechworks.lib.vt.edu/server/api/core/bitstreams/e492f774-9371-421b-a6a9-a2e1760ec285/content",
+    "strona": "87-89"
+   },
+   "uwagi": "Ciężar 822 lb/ft = 0,0685 kip/in. Źródło drukuje zaokrąglone 0,07.",
+   "obliczenie_wlasne": {
+    "e_i": 17.1287,
+    "z_0": 175.283,
+    "theta_i_deg": 1.3187,
+    "theta_max_deg": 7.89112,
+    "FS": 2.48362
+   },
+   "odchylka_proc": {
+    "e_i": 0.65,
+    "z_0": 0.01,
+    "theta_i_deg": -0.1,
+    "theta_max_deg": 0.52,
+    "FS": -0.66
+   },
+   "status": "zgodny"
+  },
+  {
+   "id": "ST-UFL-FBT78",
+   "temat": "stateczność",
+   "zadanie": "zwichrzenie_ufl",
+   "opis": "Obciążenie krytyczne belki FBT78 o rozpiętości 48,8 m na łożyskach",
+   "wspolczynniki": {
+    "wspolczynnik": 24
+   },
+   "dane": {
+    "L": 48768.0,
+    "I_z": 41329699404.95199,
+    "J": 14680482380.911997,
+    "E_c": 34011.836281,
+    "G": 14171.59845041667,
+    "skos_deg": 30,
+    "g": 17.36674599737533
+   },
+   "wynik_zrodla": {
+    "q_cr": 66.79629952099738,
+    "FS": 3.8
+   },
+   "tolerancja_proc": 2,
+   "bledy_zrodla": {},
+   "inna_konwencja": "",
+   "zrodlo": {
+    "tytul": "G. Consolazio i in., Lateral Bracing of Long-Span Florida Bulb-Tee Girders, University of Florida, FDOT BD545-36, 2007",
+    "url": "https://fdotwww.blob.core.windows.net/sitefinity/docs/default-source/research/reports/fdot-bd545-36-rpt.pdf",
+    "strona": "93-96"
+   },
+   "uwagi": "Współczynnik 24 zamiast teoretycznych 28,3 dla podparcia widełkowego, z poprawkami na rozpiętość i skos.",
+   "obliczenie_wlasne": {
+    "q_cr": 66.8001,
+    "FS": 3.84644
+   },
+   "odchylka_proc": {
+    "q_cr": 0.01,
+    "FS": 1.22
+   },
+   "status": "zgodny"
+  },
+  {
+   "id": "ST-PET-HEB800",
+   "temat": "stateczność",
+   "zadanie": "zwichrzenie",
+   "opis": "Sprężyste obciążenie krytyczne belki na podporach widełkowych, 15 m, obciążenie na górze, w osi i na dole",
+   "wspolczynniki": {
+    "C1": 1.12,
+    "C2": 0.45
+   },
+   "dane": {
+    "L": 15000,
+    "E": 210000,
+    "G": 81000,
+    "I_z": 149000000.0,
+    "I_t": 9460000.0,
+    "I_w": 21840000000000.0,
+    "z_g": {
+     "gora": 400,
+     "os": 0,
+     "dol": -400
+    }
+   },
+   "wynik_zrodla": {
+    "q_cr_gora": 39.5,
+    "q_cr_os": 48.61,
+    "q_cr_dol": 57.73
+   },
+   "tolerancja_proc": 7,
+   "bledy_zrodla": {},
+   "inna_konwencja": "",
+   "zrodlo": {
+    "tytul": "W. Pauli, J. Bellmann, Kippstabilität nach DIN 1045-1, SOFiSTiK Seminar 2006",
+    "url": "https://ftp.sofistik.de/pub/infoline/SOFiSTiK-Seminar/2006/v13_wp_kippstabilit%C3%A4t.pdf",
+    "strona": "2-3, tab. 1, wartości wg Petersena"
+   },
+   "uwagi": "Stalowy HEB 800, użyty tylko do sprawdzenia wzoru. Charakterystyki przekroju i C1 z pamięci, stąd odchyłka do 6%. Program ASE w tym samym źródle ma 3%.",
+   "obliczenie_wlasne": {
+    "q_cr_gora": 37.0925,
+    "q_cr_os": 45.888,
+    "q_cr_dol": 56.7692
+   },
+   "odchylka_proc": {
+    "q_cr_gora": -6.09,
+    "q_cr_os": -5.6,
+    "q_cr_dol": -1.66
+   },
+   "status": "zgodny"
+  },
+  {
+   "id": "ST-PAU-widelki",
+   "temat": "stateczność",
+   "zadanie": "widelki",
+   "opis": "Dźwigar sprężony 25 m: moment skręcający na podporze widełkowej T = V·l/300",
+   "wspolczynniki": {
+    "gamma_G": 1.35,
+    "gamma_Q": 1.5
+   },
+   "dane": {
+    "L": 25000,
+    "g": [
+     10.0,
+     9.5
+    ],
+    "G": 188,
+    "q": 6.0
+   },
+   "wynik_zrodla": {
+    "V_Ed": 695.4,
+    "T_Ed": 57.95
+   },
+   "tolerancja_proc": 2.0,
+   "bledy_zrodla": {},
+   "inna_konwencja": "",
+   "zrodlo": {
+    "tytul": "W. Pauli, J. Bellmann, Kippstabilität nach DIN 1045-1, SOFiSTiK Seminar 2006",
+    "url": "https://ftp.sofistik.de/pub/infoline/SOFiSTiK-Seminar/2006/v13_wp_kippstabilit%C3%A4t.pdf",
+    "strona": "15-16"
+   },
+   "uwagi": "Dokładne obliczenie II rzędu w tym samym źródle daje 33,3 kNm. Źródło raz drukuje 57,75, raz 57,95.",
+   "obliczenie_wlasne": {
+    "V_Ed": 695.363,
+    "T_Ed": 57.9469
+   },
+   "odchylka_proc": {
+    "V_Ed": -0.01,
+    "T_Ed": -0.01
+   },
+   "status": "zgodny"
+  },
+  {
+   "id": "ST-PAU-platew",
+   "temat": "stateczność",
+   "zadanie": "smuklosc_boczna",
+   "opis": "Płatew V 9,65 m w montażu: najmniejsza szerokość pasa, przy której nie trzeba liczyć stateczności",
+   "wspolczynniki": {
+    "wspolczynnik": 50
+   },
+   "dane": {
+    "l_0t": 9650,
+    "h": 550
+   },
+   "wynik_zrodla": {
+    "b_wym": 250
+   },
+   "tolerancja_proc": 2.0,
+   "bledy_zrodla": {},
+   "inna_konwencja": "",
+   "zrodlo": {
+    "tytul": "W. Pauli, J. Bellmann, Kippstabilität nach DIN 1045-1, SOFiSTiK Seminar 2006",
+    "url": "https://ftp.sofistik.de/pub/infoline/SOFiSTiK-Seminar/2006/v13_wp_kippstabilit%C3%A4t.pdf",
+    "strona": "13"
+   },
+   "uwagi": "Wzór (46) DIN 1045-1 to przekształcony (5.40a). Płatew ma 185 mm, więc trzeba liczyć. (5.40b) z liczbą 70 wymaga w montażu 195 mm.",
+   "obliczenie_wlasne": {
+    "b_wym": 250.76
+   },
+   "odchylka_proc": {
+    "b_wym": 0.3
+   },
+   "status": "zgodny"
+  },
+  {
+   "id": "SP-WRM5-straty",
+   "temat": "straty",
+   "zadanie": "straty_strunobeton",
+   "opis": "Belka strunobetonowa odwrócone T 650 mm, 22 sploty 150 mm², przęsło 14,5 m",
+   "wspolczynniki": {
+    "gamma_c": 1.4,
+    "gamma_s": 1.15,
+    "alpha_cc": 1.0
+   },
+   "dane": {
+    "A_c": 289000.0,
+    "I_c": 11600000000.0,
+    "z_cp": 111,
+    "A_p": 3300,
+    "E_p": 195000,
+    "f_pk": 1860,
+    "P_0": 3091,
+    "E_cm": 44400,
+    "E_cm_t0": 35000,
+    "chwile": [
+     {
+      "nazwa": "210dni",
+      "t_h": 5040,
+      "eps_cs": 1.96e-05,
+      "fi": 0.74,
+      "sigma_c_QP": 7.7
+     },
+     {
+      "nazwa": "100lat",
+      "t_h": 500000.0,
+      "eps_cs": 0.000198,
+      "fi": 1.4,
+      "sigma_c_QP": 7.7
+     }
+    ]
+   },
+   "wynik_zrodla": {
+    "delta_sigma_c": 14.0,
+    "delta_P_el": 258,
+    "P_m0": 2833,
+    "delta_sigma_pr_210dni": 2.8,
+    "delta_sigma_pr_100lat": 15.3,
+    "delta_sigma_csr_210dni": 28,
+    "delta_sigma_csr_100lat": 87,
+    "P_mt_210dni": 2740,
+    "P_mt_100lat": 2548
+   },
+   "tolerancja_proc": 2.5,
+   "bledy_zrodla": {},
+   "inna_konwencja": "",
+   "zrodlo": {
+    "tytul": "WR-M-22, Podręcznik projektowania drogowych obiektów mostowych według Eurokodów w praktyce, rozdz. 5, Ministerstwo Infrastruktury",
+    "url": "https://www.gov.pl/attachment/c84ec981-2865-4c8e-81ad-cb31be8e3b68",
+    "strona": "19-21"
+   },
+   "uwagi": "E_cm(t0) = 35,0 GPa przyjęte za źródłem. Wynika z β_cc = 0,45, a wzór (3.2) dla 3 dni i cementu R daje 0,66 i 39,3 GPa, więc strata sprężysta byłaby o 11% mniejsza.",
+   "obliczenie_wlasne": {
+    "delta_sigma_c": 13.9786,
+    "delta_P_el": 257.007,
+    "P_m0": 2833.99,
+    "delta_sigma_pr_210dni": 2.75929,
+    "delta_sigma_csr_210dni": 28.1202,
+    "P_mt_210dni": 2741.2,
+    "delta_sigma_pr_100lat": 15.2803,
+    "delta_sigma_csr_100lat": 86.201,
+    "P_mt_100lat": 2549.53
+   },
+   "odchylka_proc": {
+    "delta_sigma_c": -0.15,
+    "delta_P_el": -0.38,
+    "P_m0": 0.04,
+    "delta_sigma_pr_210dni": -1.45,
+    "delta_sigma_pr_100lat": -0.13,
+    "delta_sigma_csr_210dni": 0.43,
+    "delta_sigma_csr_100lat": -0.92,
+    "P_mt_210dni": 0.04,
+    "P_mt_100lat": 0.06
+   },
+   "status": "zgodny"
+  },
+  {
+   "id": "SP-WRM8-straty",
+   "temat": "straty",
+   "zadanie": "straty_strunobeton",
+   "opis": "Belka strunobetonowa T27 o wysokości 1100 mm, 22 sploty 150 mm², przęsło 27 m",
+   "wspolczynniki": {
+    "gamma_c": 1.4,
+    "gamma_s": 1.15,
+    "alpha_cc": 1.0
+   },
+   "dane": {
+    "A_c": 445000.0,
+    "I_c": 59300000000.0,
+    "z_cp": 352,
+    "A_p": 3300,
+    "E_p": 195000,
+    "f_pk": 1860,
+    "P_0": 4312,
+    "E_cm": 44400,
+    "E_cm_t0": 35000,
+    "chwile": [
+     {
+      "nazwa": "100lat",
+      "t_h": 500000.0,
+      "eps_cs": 0.000233,
+      "fi": 1.52,
+      "sigma_c_QP": 8.9
+     }
+    ]
+   },
+   "wynik_zrodla": {
+    "delta_sigma_c": 18.7,
+    "delta_P_el": 344,
+    "P_m0": 3968,
+    "delta_sigma_pr_100lat": 51.5,
+    "delta_sigma_csr_100lat": 128,
+    "P_mt_100lat": 3545
+   },
+   "tolerancja_proc": 2.5,
+   "bledy_zrodla": {},
+   "inna_konwencja": "",
+   "zrodlo": {
+    "tytul": "WR-M-22, Podręcznik projektowania drogowych obiektów mostowych według Eurokodów w praktyce, rozdz. 8, Ministerstwo Infrastruktury",
+    "url": "https://www.gov.pl/attachment/c1313398-7aa0-4e57-ae96-43da92844e9c",
+    "strona": "18-20"
+   },
+   "uwagi": "σ_c,QP źródło bierze tylko od siły osiowej, P/A = 8,9 MPa, bez mimośrodu i ciężaru.",
+   "obliczenie_wlasne": {
+    "delta_sigma_c": 18.6996,
+    "delta_P_el": 343.805,
+    "P_m0": 3968.2,
+    "delta_sigma_pr_100lat": 51.5478,
+    "delta_sigma_csr_100lat": 128.227,
+    "P_mt_100lat": 3545.05
+   },
+   "odchylka_proc": {
+    "delta_sigma_c": -0.0,
+    "delta_P_el": -0.06,
+    "P_m0": 0.0,
+    "delta_sigma_pr_100lat": 0.09,
+    "delta_sigma_csr_100lat": 0.18,
+    "P_mt_100lat": 0.0
+   },
+   "status": "zgodny"
+  },
+  {
+   "id": "SP-SOF17-naciag",
+   "temat": "siła naciągu",
+   "zadanie": "naciag",
+   "opis": "Granice siły w cięgnie 19 splotów Y1770: (5.41) i (5.43)",
+   "wspolczynniki": {
+    "gamma_c": 1.5,
+    "gamma_s": 1.15,
+    "alpha_cc": 1.0
+   },
+   "dane": {
+    "A_p": 2850,
+    "f_pk": 1770,
+    "f_p01k": 1520
+   },
+   "wynik_zrodla": {
+    "sigma_p_max": 1368,
+    "P_max": 3898.8,
+    "sigma_pm0_max": 1292,
+    "P_m0_max": 3682.2
+   },
+   "tolerancja_proc": 2.0,
+   "bledy_zrodla": {},
+   "inna_konwencja": "",
+   "zrodlo": {
+    "tytul": "SOFiSTiK Verification Manual 2024, DCE-EN17",
+    "url": "https://docs.sofistik.com/2024/en/verification/_static/verification/pdf/dce-en17.pdf",
+    "strona": "6-7"
+   },
+   "uwagi": "",
+   "obliczenie_wlasne": {
+    "sigma_p_max": 1368.0,
+    "P_max": 3898.8,
+    "sigma_pm0_max": 1292.0,
+    "P_m0_max": 3682.2
+   },
+   "odchylka_proc": {
+    "sigma_p_max": 0.0,
+    "P_max": 0.0,
+    "sigma_pm0_max": 0.0,
+    "P_m0_max": 0.0
+   },
+   "status": "zgodny"
+  },
+  {
+   "id": "SP-SOF17-naprezenia",
+   "temat": "dekompresja",
+   "zadanie": "sigma_sprezona",
+   "opis": "Belka 1000x1000, 20 m, jedno cięgno: naprężenie na dole przed iniekcją (netto) i po niej (sprowadzony)",
+   "wspolczynniki": {},
+   "dane": {
+    "uklady": {
+     "P_netto": [
+      {
+       "P": 3653,
+       "e": 393.078,
+       "A": 992600.0,
+       "W": 163300000.0
+      }
+     ],
+     "PG_netto": [
+      {
+       "P": 3653,
+       "e": 393.078,
+       "A": 992600.0,
+       "W": 163300000.0
+      },
+      {
+       "M": 1250,
+       "A": 992600.0,
+       "W": 163300000.0
+      }
+     ],
+     "P_sprow": [
+      {
+       "P": 3653,
+       "e": 384.92,
+       "A": 1013000.0,
+       "W": 172000000.0
+      }
+     ],
+     "PG_sprow": [
+      {
+       "P": 3653,
+       "e": 384.92,
+       "A": 1013000.0,
+       "W": 172000000.0
+      },
+      {
+       "M": 1250,
+       "A": 1013000.0,
+       "W": 172000000.0
+      }
+     ]
+    }
+   },
+   "wynik_zrodla": {
+    "sigma_P_netto": 12.47,
+    "sigma_PG_netto": 4.82,
+    "sigma_P_sprow": 11.76,
+    "sigma_PG_sprow": 4.51
+   },
+   "tolerancja_proc": 2.0,
+   "bledy_zrodla": {},
+   "inna_konwencja": "",
+   "zrodlo": {
+    "tytul": "SOFiSTiK Verification Manual 2024, DCE-EN17",
+    "url": "https://docs.sofistik.com/2024/en/verification/_static/verification/pdf/dce-en17.pdf",
+    "strona": "7-8"
+   },
+   "uwagi": "",
+   "obliczenie_wlasne": {
+    "sigma_P_netto": 12.4733,
+    "sigma_PG_netto": 4.81871,
+    "sigma_P_sprow": 11.7812,
+    "sigma_PG_sprow": 4.51375
+   },
+   "odchylka_proc": {
+    "sigma_P_netto": 0.03,
+    "sigma_PG_netto": -0.03,
+    "sigma_P_sprow": 0.18,
+    "sigma_PG_sprow": 0.08
+   },
+   "status": "zgodny"
+  },
+  {
+   "id": "SP-SOF18-reologia",
+   "temat": "straty",
+   "zadanie": "reologia_betonu",
+   "opis": "Ta sama belka: pełzanie i skurcz z załącznika B",
+   "wspolczynniki": {
+    "odejmij_t0": true,
+    "autogeniczny": true,
+    "dziel_fi": 1.05
+   },
+   "dane": {
+    "f_ck": 35,
+    "f_cm": 43,
+    "RH": 80,
+    "h_0": 500,
+    "t_0": 28,
+    "t_0T": 28,
+    "t": 1000028,
+    "t_s": 0,
+    "alfa_cementu": 0,
+    "alfa_ds1": 4,
+    "alfa_ds2": 0.12,
+    "k_h": 0.7
+   },
+   "wynik_zrodla": {
+    "fi_0": 1.463,
+    "fi": 1.393,
+    "eps_cd0": 0.2533,
+    "eps_cs": 0.1885
+   },
+   "tolerancja_proc": 2.0,
+   "bledy_zrodla": {},
+   "inna_konwencja": "",
+   "zrodlo": {
+    "tytul": "SOFiSTiK Verification Manual 2024, DCE-EN18",
+    "url": "https://docs.sofistik.com/2024/en/verification/_static/verification/pdf/dce-en18.pdf",
+    "strona": "6-8"
+   },
+   "uwagi": "Odkształcenia w promilach. Źródło dzieli φ przez 1,05, bo φ odnosi się do modułu stycznego 1,05·E_cm (3.1.4(2)), i liczy tylko skurcz od chwili sprężenia.",
+   "obliczenie_wlasne": {
+    "fi_0": 1.46293,
+    "fi": 1.3927,
+    "eps_cd0": 0.25329,
+    "eps_cs": 0.188467
+   },
+   "odchylka_proc": {
+    "fi_0": -0.01,
+    "fi": -0.02,
+    "eps_cd0": -0.0,
+    "eps_cs": -0.02
+   },
+   "status": "zgodny"
+  },
+  {
+   "id": "SP-SOF18-straty",
+   "temat": "straty",
+   "zadanie": "straty_546",
+   "opis": "Ta sama belka: strata od pełzania i skurczu wg (5.46)",
+   "wspolczynniki": {},
+   "dane": {
+    "eps_cs": 0.0001885,
+    "E_p": 195000,
+    "E_cm": 34077,
+    "fi": 1.393,
+    "sigma_c_QP": 4.82,
+    "A_p": 2850,
+    "A_c": 992600.0,
+    "I_c": 82140000000.0,
+    "z_cp": 390.1
+   },
+   "wynik_zrodla": {
+    "delta_sigma_csr": 68.46,
+    "delta_P_csr": 195.11
+   },
+   "tolerancja_proc": 2.0,
+   "bledy_zrodla": {},
+   "inna_konwencja": "",
+   "zrodlo": {
+    "tytul": "SOFiSTiK Verification Manual 2024, DCE-EN18",
+    "url": "https://docs.sofistik.com/2024/en/verification/_static/verification/pdf/dce-en18.pdf",
+    "strona": "8"
+   },
+   "uwagi": "",
+   "obliczenie_wlasne": {
+    "delta_sigma_csr": 68.4298,
+    "delta_P_csr": 195.025
+   },
+   "odchylka_proc": {
+    "delta_sigma_csr": -0.04,
+    "delta_P_csr": -0.04
+   },
+   "status": "zgodny"
+  },
+  {
+   "id": "SP-SOF22-relaksacja",
+   "temat": "straty",
+   "zadanie": "relaks",
+   "opis": "Relaksacja splotów klasy 2 po 1000 h, (3.29)",
+   "wspolczynniki": {},
+   "dane": {
+    "mu": [
+     0.7,
+     0.724155
+    ],
+    "f_pk": 1770,
+    "t_h": 1000,
+    "rho_1000": 2.5
+   },
+   "wynik_zrodla": {
+    "proc_mu0.7": 0.963695,
+    "proc_mu0.724155": 1.200616
+   },
+   "tolerancja_proc": 2.0,
+   "bledy_zrodla": {},
+   "inna_konwencja": "",
+   "zrodlo": {
+    "tytul": "SOFiSTiK Verification Manual 2024, DCE-EN22",
+    "url": "https://docs.sofistik.com/2024/en/verification/_static/verification/pdf/dce-en22.pdf",
+    "strona": "6"
+   },
+   "uwagi": "Dalej źródło obniża naprężenie wyjściowe wg DIN 1045-1, czego EN 1992-1-1 nie wymaga.",
+   "obliczenie_wlasne": {
+    "proc_mu0.7": 0.963695,
+    "proc_mu0.724155": 1.20061
+   },
+   "odchylka_proc": {
+    "proc_mu0.7": 0.0,
+    "proc_mu0.724155": -0.0
+   },
+   "status": "zgodny"
+  },
+  {
+   "id": "SP-WRM5-pelzanie",
+   "temat": "straty",
+   "zadanie": "reologia_betonu",
+   "opis": "Pełzanie belki po obróbce cieplnej, cement R, RH 80%",
+   "wspolczynniki": {},
+   "dane": {
+    "f_ck": 50,
+    "f_cm": 58,
+    "RH": 80,
+    "h_0": 1361,
+    "t_0": 1,
+    "t_0T": 2.92,
+    "t": 36500,
+    "t_s": 3,
+    "alfa_cementu": 1,
+    "alfa_ds1": 6,
+    "alfa_ds2": 0.11,
+    "k_h": 0.7
+   },
+   "wynik_zrodla": {
+    "fi_0": 1.4,
+    "eps_cd0": 0.299,
+    "eps_cs": 0.198
+   },
+   "tolerancja_proc": 2.5,
+   "bledy_zrodla": {},
+   "inna_konwencja": "",
+   "zrodlo": {
+    "tytul": "WR-M-22, Podręcznik projektowania drogowych obiektów mostowych według Eurokodów w praktyce, rozdz. 5, Ministerstwo Infrastruktury",
+    "url": "https://www.gov.pl/attachment/c84ec981-2865-4c8e-81ad-cb31be8e3b68",
+    "strona": "13-15"
+   },
+   "uwagi": "Odkształcenia w promilach. Skurcz autogeniczny pominięty wg 10.3.1.2(3).",
+   "obliczenie_wlasne": {
+    "fi_0": 1.40403,
+    "fi": 1.39086,
+    "eps_cd0": 0.298933,
+    "eps_cs": 0.198338
+   },
+   "odchylka_proc": {
+    "fi_0": 0.29,
+    "eps_cd0": -0.02,
+    "eps_cs": 0.17
+   },
+   "status": "zgodny"
+  },
+  {
+   "id": "SP-FHWA-skrocenie",
+   "temat": "straty",
+   "zadanie": "skrocenie_fhwa",
+   "opis": "Dźwigar AASHTO VI 33,5 m, 44 sploty: strata od skrócenia betonu",
+   "wspolczynniki": {},
+   "dane": {
+    "A_p": 4343.21712,
+    "sigma_p0": 1396.1882925,
+    "A_c": 699998.6,
+    "I_c": 305230829020.99194,
+    "e": 797.0519999999999,
+    "M_g": 2275.7406231096,
+    "E_ci": 28957.9794,
+    "E_p": 196500.57450000002
+   },
+   "wynik_zrodla": {
+    "delta_sigma_el": 94.4581709,
+    "P_m0": 5653.690162000001
+   },
+   "tolerancja_proc": 2.0,
+   "bledy_zrodla": {},
+   "inna_konwencja": "",
+   "zrodlo": {
+    "tytul": "Comprehensive Design Example for Prestressed Concrete Girder Superstructure Bridge, FHWA NHI-04-043, 2003",
+    "url": "https://www.fhwa.dot.gov/bridge/lrfd/fhwanhi04043.pdf",
+    "strona": "5-28 do 5-30"
+   },
+   "uwagi": "Wzór zamknięty z przekrojem sprowadzonym, przeliczony z jednostek amerykańskich. To najlepszy wzór do programu, bo nie wymaga iteracji.",
+   "obliczenie_wlasne": {
+    "delta_sigma_el": 94.3427,
+    "P_m0": 5654.2
+   },
+   "odchylka_proc": {
+    "delta_sigma_el": -0.12,
+    "P_m0": 0.01
+   },
+   "status": "zgodny"
+  },
+  {
+   "id": "SP-TOP-tarcie",
+   "temat": "straty",
+   "zadanie": "tarcie",
+   "opis": "Kablobeton 20 m, trasa paraboliczna o strzałce 558 mm: tarcie i poślizg 5 mm",
+   "wspolczynniki": {
+    "k_bez_mu": true,
+    "styczna": true
+   },
+   "dane": {
+    "L": 20000,
+    "strzalka": 558,
+    "P_0": 3531.15,
+    "mu": 0.25,
+    "k": 0.0017,
+    "poslizg": 5,
+    "E_p": 195000,
+    "A_p": 2850
+   },
+   "wynik_zrodla": {
+    "P_srodek": 3376.2,
+    "P_koniec": 3228.9,
+    "delta_P_A": 419.3
+   },
+   "tolerancja_proc": 2.0,
+   "bledy_zrodla": {},
+   "inna_konwencja": "k nie jest mnożone przez μ (zapis brytyjski). We wzorze (5.45) jest μ(θ + kx).",
+   "zrodlo": {
+    "tytul": "Topic 2: Losses of Prestress, materiały wykładowe",
+    "url": "https://s732300fde1d4e7a8.jimcontent.com/download/version/1535526319/module/5887530213/name/Topic%202%20-%20Losses%20of%20Prestress.pdf",
+    "strona": "22-31"
+   },
+   "uwagi": "Kąt trasy θ = 8fx/L².",
+   "obliczenie_wlasne": {
+    "P_srodek": 3376.11,
+    "P_koniec": 3227.87,
+    "x_A": 13238.7,
+    "delta_P_A": 419.793
+   },
+   "odchylka_proc": {
+    "P_srodek": -0.0,
+    "P_koniec": -0.03,
+    "delta_P_A": 0.12
+   },
+   "status": "inna_konwencja"
+  },
+  {
+   "id": "SP-TOP-skrocenie",
+   "temat": "straty",
+   "zadanie": "skrocenie_kablobeton",
+   "opis": "Kablobeton 20 m, cięgna napinane kolejno: skrócenie betonu",
+   "wspolczynniki": {},
+   "dane": {
+    "L": 20000,
+    "g": 9.97,
+    "A_c": 423000.0,
+    "I_c": 93600000000.0,
+    "m": 7.5,
+    "sigma_p0": 1239,
+    "A_p": 2850,
+    "e": 580
+   },
+   "wynik_zrodla": {
+    "sigma_cg_srodek": 14.97,
+    "delta_sigma_p": 43
+   },
+   "tolerancja_proc": 2.0,
+   "bledy_zrodla": {
+    "sigma_cg_srodek": "Z podstawienia wydrukowanego w źródle wychodzi 15,57 MPa, a nie 14,97.",
+    "delta_sigma_p": "Skutek poprzedniego."
+   },
+   "inna_konwencja": "",
+   "zrodlo": {
+    "tytul": "Topic 2: Losses of Prestress, materiały wykładowe",
+    "url": "https://s732300fde1d4e7a8.jimcontent.com/download/version/1535526319/module/5887530213/name/Topic%202%20-%20Losses%20of%20Prestress.pdf",
+    "strona": "16-19"
+   },
+   "uwagi": "j = 1/2 wg 5.10.5.1(2). Wzór źródła uwzględnia sztywność cięgien.",
+   "obliczenie_wlasne": {
+    "sigma_cg_srodek": 15.5732,
+    "sigma_cg_podpora": 7.94633,
+    "delta_sigma_p": 44.0991
+   },
+   "odchylka_proc": {
+    "sigma_cg_srodek": 4.03,
+    "delta_sigma_p": 2.56
+   },
+   "status": "blad_w_zrodle"
+  },
+  {
+   "id": "SP-WRM5-MRd",
+   "temat": "nośność M sprężona",
+   "zadanie": "nosnosc_sprezona",
+   "opis": "Przekrój zespolony 900x770, C30 w płycie, 20 splotów w dwóch rzędach",
+   "wspolczynniki": {
+    "gamma_c": 1.4,
+    "gamma_s": 1.15,
+    "alpha_cc": 0.85
+   },
+   "dane": {
+    "b": 900,
+    "h": 770,
+    "f_ck": 30,
+    "f_p01k": 1600,
+    "E_p": 195000,
+    "sigma_pmt": 772,
+    "ciegna": [
+     {
+      "d": 710,
+      "A_p": 1800
+     },
+     {
+      "d": 670,
+      "A_p": 1200
+     }
+    ]
+   },
+   "wynik_zrodla": {
+    "F_p": 4174,
+    "x_eff": 250,
+    "M_Rd": 2365,
+    "eps_p_min": 7.83
+   },
+   "tolerancja_proc": 2.5,
+   "bledy_zrodla": {},
+   "inna_konwencja": "",
+   "zrodlo": {
+    "tytul": "WR-M-22, Podręcznik projektowania drogowych obiektów mostowych według Eurokodów w praktyce, rozdz. 5, Ministerstwo Infrastruktury",
+    "url": "https://www.gov.pl/attachment/c84ec981-2865-4c8e-81ad-cb31be8e3b68",
+    "strona": "29-30"
+   },
+   "uwagi": "α_cc = 0,85 to zalecenie EN 1992-2 dla mostów. Położenie rzędów 60 i 100 mm od dołu odtworzone z rysunku, z d_p2 = 670 i a_p = 124 mm.",
+   "obliczenie_wlasne": {
+    "F_p": 4173.91,
+    "x_eff": 254.618,
+    "M_Rd": 2365.32,
+    "eps_p_min": 7.82688
+   },
+   "odchylka_proc": {
+    "F_p": -0.0,
+    "x_eff": 1.85,
+    "M_Rd": 0.01,
+    "eps_p_min": -0.04
+   },
+   "status": "zgodny"
+  },
+  {
+   "id": "SP-WRM8-MRd",
+   "temat": "nośność M sprężona",
+   "zadanie": "nosnosc_sprezona",
+   "opis": "Przekrój zespolony T27 1310 mm, 20 splotów w czterech rzędach",
+   "wspolczynniki": {
+    "gamma_c": 1.4,
+    "gamma_s": 1.15,
+    "alpha_cc": 0.85
+   },
+   "dane": {
+    "b": 900,
+    "h": 1310,
+    "f_ck": 30,
+    "f_p01k": 1600,
+    "E_p": 195000,
+    "sigma_pmt": 1074,
+    "ciegna": [
+     {
+      "d": 1245,
+      "A_p": 600
+     },
+     {
+      "d": 1205,
+      "A_p": 900
+     },
+     {
+      "d": 1165,
+      "A_p": 900
+     },
+     {
+      "d": 1125,
+      "A_p": 600
+     }
+    ]
+   },
+   "wynik_zrodla": {
+    "F_p": 4174,
+    "x_eff": 250,
+    "M_Rd": 4415,
+    "eps_p_min": 14.39
+   },
+   "tolerancja_proc": 2.5,
+   "bledy_zrodla": {},
+   "inna_konwencja": "",
+   "zrodlo": {
+    "tytul": "WR-M-22, Podręcznik projektowania drogowych obiektów mostowych według Eurokodów w praktyce, rozdz. 8, Ministerstwo Infrastruktury",
+    "url": "https://www.gov.pl/attachment/c1313398-7aa0-4e57-ae96-43da92844e9c",
+    "strona": "30-31"
+   },
+   "uwagi": "Rzędy co 40 mm odtworzone z rysunku, d_p = 1185 i d_p4 = 1125 mm.",
+   "obliczenie_wlasne": {
+    "F_p": 4173.91,
+    "x_eff": 254.618,
+    "M_Rd": 4414.71,
+    "eps_p_min": 14.3792
+   },
+   "odchylka_proc": {
+    "F_p": -0.0,
+    "x_eff": 1.85,
+    "M_Rd": -0.01,
+    "eps_p_min": -0.08
+   },
+   "status": "zgodny"
+  },
+  {
+   "id": "SP-FHWA-Mn",
+   "temat": "nośność M sprężona",
+   "zadanie": "mn_aashto",
+   "opis": "Dźwigar AASHTO VI z płytą: nośność charakterystyczna wg AASHTO",
+   "wspolczynniki": {
+    "beta_1": 0.85
+   },
+   "dane": {
+    "A_p": 4341.9268,
+    "f_pu": 1861.58439,
+    "f_py": 1675.4259510000002,
+    "f_c": 27.579028,
+    "b": 2819.3999999999996,
+    "d_p": 1892.3
+   },
+   "wynik_zrodla": {
+    "c": 140.97,
+    "f_ps": 1822.9737507999998,
+    "M_n": 14503.185847723202
+   },
+   "tolerancja_proc": 2.0,
+   "bledy_zrodla": {},
+   "inna_konwencja": "Metoda AASHTO, bez współczynników materiałowych. Do porównania rzędu wielkości, nie do testu wzorów EC2.",
+   "zrodlo": {
+    "tytul": "Comprehensive Design Example for Prestressed Concrete Girder Superstructure Bridge, FHWA NHI-04-043, 2003",
+    "url": "https://www.fhwa.dot.gov/bridge/lrfd/fhwanhi04043.pdf",
+    "strona": "5-36, 5-64"
+   },
+   "uwagi": "",
+   "obliczenie_wlasne": {
+    "c": 140.878,
+    "f_ps": 1822.78,
+    "M_n": 14502.5
+   },
+   "odchylka_proc": {
+    "c": -0.07,
+    "f_ps": -0.01,
+    "M_n": -0.0
+   },
+   "status": "inna_konwencja"
+  },
+  {
+   "id": "SP-CSI-PT",
+   "temat": "nośność M sprężona",
+   "zadanie": "as_doprezenie",
+   "opis": "Pasmo 914x254 z cięgnem bez przyczepności 198 mm²: potrzebna stal miękka",
+   "wspolczynniki": {
+    "gamma_c": 1.5,
+    "gamma_s": 1.15,
+    "alpha_cc": 1.0
+   },
+   "dane": {
+    "b": 914,
+    "d": 229,
+    "L": 9754,
+    "f_ck": 30,
+    "f_yk": 400,
+    "f_se": 1210,
+    "f_pu": 1862,
+    "A_p": 198,
+    "M_Ed": 166.41
+   },
+   "wynik_zrodla": {
+    "f_ps": 1361,
+    "A_s": 1536
+   },
+   "tolerancja_proc": 2.0,
+   "bledy_zrodla": {},
+   "inna_konwencja": "Przyrost naprężenia 151 MPa pochodzi z wzoru BS 8110. EN 1992-1-1 5.10.8(2) pozwala bez obliczeń przyjąć 100 MPa.",
+   "zrodlo": {
+    "tytul": "SAFE Verification, Eurocode 2-04 PT-SL-001, CSI",
+    "url": "https://docs.csiamerica.com/manuals/safe/Verification/Design%20Verification/Eurocode%202-04/Eurocode%202-04%20PT-SL-001.pdf",
+    "strona": "4-5"
+   },
+   "uwagi": "",
+   "obliczenie_wlasne": {
+    "f_ps": 1361.22,
+    "A_s": 1536.24
+   },
+   "odchylka_proc": {
+    "f_ps": 0.02,
+    "A_s": 0.02
+   },
+   "status": "inna_konwencja"
+  },
+  {
+   "id": "SP-CSI-PT-naprezenia",
+   "temat": "dekompresja",
+   "zadanie": "sigma_sprezona",
+   "opis": "To samo pasmo: naprężenia na dole po naciągu i w użytkowaniu",
+   "wspolczynniki": {},
+   "dane": {
+    "uklady": {
+     "naciag": [
+      {
+       "P": 257.4,
+       "e": 102,
+       "A": 232156,
+       "W": 9827937.333333334
+      },
+      {
+       "M": 65.04,
+       "W": 9827937.333333334
+      }
+     ],
+     "uzytkowanie": [
+      {
+       "P": 238.9,
+       "e": 102,
+       "A": 232156,
+       "W": 9827937.333333334
+      },
+      {
+       "M": 117.08,
+       "W": 9827937.333333334
+      }
+     ]
+    }
+   },
+   "wynik_zrodla": {
+    "sigma_naciag": -2.839,
+    "sigma_uzytkowanie": -8.402
+   },
+   "tolerancja_proc": 2.0,
+   "bledy_zrodla": {},
+   "inna_konwencja": "",
+   "zrodlo": {
+    "tytul": "SAFE Verification, Eurocode 2-04 PT-SL-001, CSI",
+    "url": "https://docs.csiamerica.com/manuals/safe/Verification/Design%20Verification/Eurocode%202-04/Eurocode%202-04%20PT-SL-001.pdf",
+    "strona": "6-7"
+   },
+   "uwagi": "Minus = rozciąganie. Naprężenia przekraczają f_ctm, więc przekrój jest zarysowany.",
+   "obliczenie_wlasne": {
+    "sigma_naciag": -2.83769,
+    "sigma_uzytkowanie": -8.40449
+   },
+   "odchylka_proc": {
+    "sigma_naciag": -0.05,
+    "sigma_uzytkowanie": 0.03
+   },
+   "status": "zgodny"
+  },
+  {
+   "id": "SP-ECP-6.3",
+   "temat": "ścinanie sprężonej",
+   "zadanie": "scinanie_sprezone",
+   "opis": "Belka 100x200, C40, σ_cp = 5 MPa: V_Rd,c w strefie zarysowanej (6.2b) i niezarysowanej (6.4)",
+   "wspolczynniki": {
+    "gamma_c": 1.5,
+    "gamma_s": 1.15,
+    "alpha_cc": 1.0
+   },
+   "dane": {
+    "b_w": 100,
+    "d": 175,
+    "f_ck": 40,
+    "f_ctk": 2.5,
+    "sigma_cp": 5.0,
+    "I": 66666666.666666664,
+    "S": 500000.0
+   },
+   "wynik_zrodla": {
+    "V_Rdc_zarysowany": 24.08,
+    "V_Rdc_niezarysowany": 44.33
+   },
+   "tolerancja_proc": 2.0,
+   "bledy_zrodla": {},
+   "inna_konwencja": "",
+   "zrodlo": {
+    "tytul": "Eurocode 2 Worked Examples, European Concrete Platform, rev. A 31-03-2017",
+    "url": "https://www.theconcreteinitiative.eu/images/ECP_Documents/Eurocode2_WorkedExamples.pdf",
+    "strona": "36"
+   },
+   "uwagi": "",
+   "obliczenie_wlasne": {
+    "V_Rdc_zarysowany": 24.0817,
+    "V_Rdc_niezarysowany": 44.4444
+   },
+   "odchylka_proc": {
+    "V_Rdc_zarysowany": 0.01,
+    "V_Rdc_niezarysowany": 0.26
+   },
+   "status": "zgodny"
+  },
+  {
+   "id": "SP-SOF8-VN",
+   "temat": "ścinanie z N",
+   "zadanie": "scinanie_sprezone",
+   "opis": "300x500, V = 343 kN, N = 500 kN ściskania, załącznik niemiecki",
+   "wspolczynniki": {
+    "gamma_c": 1.5,
+    "gamma_s": 1.15,
+    "alpha_cc": 0.85,
+    "C": 0.15,
+    "k_1": 0.12,
+    "v": 0.034999999999999996
+   },
+   "dane": {
+    "b_w": 300,
+    "d": 450,
+    "f_ck": 30,
+    "f_yk": 500,
+    "f_ctk": 2.0,
+    "A_sl": 1933.5,
+    "sigma_cp": 3.3333333333333335,
+    "V_Ed": 343.25,
+    "c_vl": 36
+   },
+   "wynik_zrodla": {
+    "V_Rdc_zarysowany": 132.71,
+    "cot_theta": 1.82,
+    "Asw_s": 1.127
+   },
+   "tolerancja_proc": 2.0,
+   "bledy_zrodla": {},
+   "inna_konwencja": "Załącznik niemiecki: C = 0,15/γ_C, k_1 = 0,12 i własny wzór na θ. W Polsce C = 0,18/γ_C, k_1 = 0,15.",
+   "zrodlo": {
+    "tytul": "SOFiSTiK Verification Manual 2024, DCE-EN8",
+    "url": "https://docs.sofistik.com/2024/en/verification/_static/verification/pdf/dce-en8.pdf",
+    "strona": "5-6"
+   },
+   "uwagi": "",
+   "obliczenie_wlasne": {
+    "V_Rdc_zarysowany": 132.806,
+    "cot_theta": 1.82351,
+    "Asw_s": 1.12745
+   },
+   "odchylka_proc": {
+    "V_Rdc_zarysowany": 0.07,
+    "cot_theta": 0.19,
+    "Asw_s": 0.04
+   },
+   "status": "inna_konwencja"
+  },
+  {
+   "id": "SP-WRM5-scinanie",
+   "temat": "ścinanie sprężonej",
+   "zadanie": "scinanie_wrm",
+   "opis": "Belka odwrócone T przy podporze: σ_cp pominięte, bo siła dopiero narasta",
+   "wspolczynniki": {
+    "gamma_c": 1.4,
+    "gamma_s": 1.15,
+    "alpha_cc": 0.85,
+    "f_ywd": 400,
+    "nu_1": 0.6
+   },
+   "dane": {
+    "b_w": 900,
+    "d": 720,
+    "A_sl": 790,
+    "f_ck": 30,
+    "A_sw": 314.16,
+    "s": 87,
+    "b_w_podpora": 900,
+    "d_podpora": 1220
+   },
+   "wynik_zrodla": {
+    "V_Rdc_a": 329,
+    "V_Rdc_b": 231,
+    "V_Rds": 929,
+    "V_Rdmax": 5378
+   },
+   "tolerancja_proc": 2.5,
+   "bledy_zrodla": {
+    "V_Rdc_a": "Podstawienie wydrukowane w źródle daje 199 kN, a nie 329. Miarodajne jest wtedy 231 kN z (6.2b). Wniosek źródła się nie zmienia, bo V_Ed = 456 kN."
+   },
+   "inna_konwencja": "",
+   "zrodlo": {
+    "tytul": "WR-M-22, Podręcznik projektowania drogowych obiektów mostowych według Eurokodów w praktyce, rozdz. 5, Ministerstwo Infrastruktury",
+    "url": "https://www.gov.pl/attachment/c84ec981-2865-4c8e-81ad-cb31be8e3b68",
+    "strona": "31-33"
+   },
+   "uwagi": "Wariant (6.10N): f_ywd = 0,8 f_yk i ν_1 = 0,6.",
+   "obliczenie_wlasne": {
+    "V_Rdc_a": 196.018,
+    "V_Rdc_b": 234.413,
+    "V_Rds": 935.98,
+    "V_Rdmax": 5399.81
+   },
+   "odchylka_proc": {
+    "V_Rdc_a": -40.42,
+    "V_Rdc_b": 1.48,
+    "V_Rds": 0.75,
+    "V_Rdmax": 0.41
+   },
+   "status": "blad_w_zrodle"
+  },
+  {
+   "id": "SP-WRM8-scinanie",
+   "temat": "ścinanie sprężonej",
+   "zadanie": "scinanie_wrm",
+   "opis": "Belka T27 przy podporze pośredniej",
+   "wspolczynniki": {
+    "gamma_c": 1.4,
+    "gamma_s": 1.15,
+    "alpha_cc": 0.85,
+    "f_ywd": 400,
+    "nu_1": 0.6
+   },
+   "dane": {
+    "b_w": 200,
+    "d": 1210,
+    "A_sl": 942,
+    "f_ck": 30,
+    "A_sw": 314.16,
+    "s": 125,
+    "b_w_podpora": 900,
+    "d_podpora": 1300
+   },
+   "wynik_zrodla": {
+    "V_Rdc_a": 107,
+    "V_Rdc_b": 77,
+    "V_Rds": 1094,
+    "V_Rdmax": 6357
+   },
+   "tolerancja_proc": 2.5,
+   "bledy_zrodla": {
+    "V_Rdc_a": "942/(200·1210) = 3,89‰, a nie 4,89‰.",
+    "V_Rdmax": "Z cot θ = 1 wychodzi 5750 kN. Źródło drukuje w mianowniku 1,43 + 1,0, co daje 4732, i wynik 6357."
+   },
+   "inna_konwencja": "",
+   "zrodlo": {
+    "tytul": "WR-M-22, Podręcznik projektowania drogowych obiektów mostowych według Eurokodów w praktyce, rozdz. 8, Ministerstwo Infrastruktury",
+    "url": "https://www.gov.pl/attachment/c1313398-7aa0-4e57-ae96-43da92844e9c",
+    "strona": "34-35"
+   },
+   "uwagi": "",
+   "obliczenie_wlasne": {
+    "V_Rdc_a": 99.2894,
+    "V_Rdc_b": 77.3892,
+    "V_Rds": 1094.78,
+    "V_Rdmax": 5753.89
+   },
+   "odchylka_proc": {
+    "V_Rdc_a": -7.21,
+    "V_Rdc_b": 0.51,
+    "V_Rds": 0.07,
+    "V_Rdmax": -9.49
+   },
+   "status": "blad_w_zrodle"
+  },
+  {
+   "id": "SP-WRM5-dekompresja",
+   "temat": "dekompresja",
+   "zadanie": "sigma_sprezona",
+   "opis": "Belka odwrócone T: naprężenie na dole od kombinacji częstej po 210 dniach i 100 latach",
+   "wspolczynniki": {},
+   "dane": {
+    "uklady": {
+     "210dni": [
+      {
+       "P": 2740,
+       "r": 0.95,
+       "A": 308000.0,
+       "e": 106,
+       "I": 12500000000.0,
+       "y": 229
+      },
+      {
+       "M": 177,
+       "y": 229,
+       "I": 12500000000.0
+      },
+      {
+       "M": 278,
+       "y": 231,
+       "I": 12300000000.0
+      },
+      {
+       "M": 117,
+       "y": 361,
+       "I": 42700000000.0
+      },
+      {
+       "M": 249,
+       "y": 370,
+       "I": 39300000000.0
+      }
+     ],
+     "100lat": [
+      {
+       "P": 2548,
+       "r": 0.95,
+       "A": 325000.0,
+       "e": 101,
+       "I": 13400000000.0,
+       "y": 225
+      },
+      {
+       "M": 177,
+       "y": 225,
+       "I": 13400000000.0
+      },
+      {
+       "M": 278,
+       "y": 227,
+       "I": 13000000000.0
+      },
+      {
+       "M": 117,
+       "y": 349,
+       "I": 45100000000.0
+      },
+      {
+       "M": 249,
+       "y": 370,
+       "I": 39300000000.0
+      }
+     ]
+    }
+   },
+   "wynik_zrodla": {
+    "sigma_210dni": 1.69,
+    "sigma_100lat": 0.47
+   },
+   "tolerancja_proc": 8,
+   "bledy_zrodla": {},
+   "inna_konwencja": "",
+   "zrodlo": {
+    "tytul": "WR-M-22, Podręcznik projektowania drogowych obiektów mostowych według Eurokodów w praktyce, rozdz. 5, Ministerstwo Infrastruktury",
+    "url": "https://www.gov.pl/attachment/c84ec981-2865-4c8e-81ad-cb31be8e3b68",
+    "strona": "45"
+   },
+   "uwagi": "r_inf = 0,95. Wynik to mała różnica dużych liczb, więc zaokrąglenia danych dają kilka procent.",
+   "obliczenie_wlasne": {
+    "sigma_210dni": 1.70907,
+    "sigma_100lat": 0.477099
+   },
+   "odchylka_proc": {
+    "sigma_210dni": 1.13,
+    "sigma_100lat": 1.51
+   },
+   "status": "zgodny"
+  },
+  {
+   "id": "SP-WRM8-dekompresja",
+   "temat": "dekompresja",
+   "zadanie": "sigma_sprezona",
+   "opis": "Belka T27: naprężenie na dole od kombinacji częstej",
+   "wspolczynniki": {},
+   "dane": {
+    "uklady": {
+     "oddanie": [
+      {
+       "P": 3968,
+       "r": 0.95,
+       "A": 445000.0,
+       "e": 352,
+       "I": 59300000000.0,
+       "y": 561
+      },
+      {
+       "M": 1108,
+       "y": 561,
+       "I": 59300000000.0
+      },
+      {
+       "M": 205,
+       "y": 734,
+       "I": 117200000000.0
+      },
+      {
+       "M": 821,
+       "y": 734,
+       "I": 117200000000.0
+      }
+     ],
+     "100lat": [
+      {
+       "P": 3545,
+       "r": 0.95,
+       "A": 485000.0,
+       "e": 333,
+       "I": 69100000000.0,
+       "y": 542
+      },
+      {
+       "M": 1108,
+       "y": 542,
+       "I": 69100000000.0
+      },
+      {
+       "M": 205,
+       "y": 715,
+       "I": 148600000000.0
+      },
+      {
+       "M": 821,
+       "y": 734,
+       "I": 117200000000.0
+      }
+     ]
+    }
+   },
+   "wynik_zrodla": {
+    "sigma_oddanie": 4.12,
+    "sigma_100lat": 0.92
+   },
+   "tolerancja_proc": 8,
+   "bledy_zrodla": {},
+   "inna_konwencja": "",
+   "zrodlo": {
+    "tytul": "WR-M-22, Podręcznik projektowania drogowych obiektów mostowych według Eurokodów w praktyce, rozdz. 8, Ministerstwo Infrastruktury",
+    "url": "https://www.gov.pl/attachment/c1313398-7aa0-4e57-ae96-43da92844e9c",
+    "strona": "50"
+   },
+   "uwagi": "r_inf = 0,95.",
+   "obliczenie_wlasne": {
+    "sigma_oddanie": 4.11625,
+    "sigma_100lat": 0.921266
+   },
+   "odchylka_proc": {
+    "sigma_oddanie": -0.09,
+    "sigma_100lat": 0.14
+   },
+   "status": "zgodny"
+  },
+  {
+   "id": "SP-FHWA-strzalka",
+   "temat": "ugięcie",
+   "zadanie": "strzalka",
+   "opis": "Dźwigar AASHTO VI 33,2 m: strzałka odwrotna od sprężenia i ciężaru, część splotów osłonięta przy podporach",
+   "wspolczynniki": {},
+   "dane": {
+    "L": 33223.200000000004,
+    "E_ci": 28957.9794,
+    "I_c": 305230829020.99194,
+    "g": 16.491111745406823,
+    "grupy": [
+     {
+      "nazwa": "1",
+      "P": 4111.9364168,
+      "e": 787.5269999999999,
+      "bez_przyczepnosci": 0.0,
+      "l_t": 762.0
+     },
+     {
+      "nazwa": "2",
+      "P": 770.8768726000001,
+      "e": 822.452,
+      "bez_przyczepnosci": 3048.0,
+      "l_t": 762.0
+     },
+     {
+      "nazwa": "3",
+      "P": 770.8768726000001,
+      "e": 822.452,
+      "bez_przyczepnosci": 6705.6,
+      "l_t": 762.0
+     }
+    ]
+   },
+   "wynik_zrodla": {
+    "f_1": -50.546,
+    "f_2": -9.398,
+    "f_3": -8.128,
+    "f_P": -68.072,
+    "f_g": 29.463999999999995,
+    "f_0": -38.608
+   },
+   "tolerancja_proc": 3,
+   "bledy_zrodla": {},
+   "inna_konwencja": "",
+   "zrodlo": {
+    "tytul": "Comprehensive Design Example for Prestressed Concrete Girder Superstructure Bridge, FHWA NHI-04-043, 2003",
+    "url": "https://www.fhwa.dot.gov/bridge/lrfd/fhwanhi04043.pdf",
+    "strona": "5-75 do 5-77"
+   },
+   "uwagi": "Minus = w górę.",
+   "obliczenie_wlasne": {
+    "f_1": -50.5485,
+    "f_2": -9.47503,
+    "f_3": -8.0956,
+    "f_P": -68.1191,
+    "f_g": 29.5977,
+    "f_0": -38.5214
+   },
+   "odchylka_proc": {
+    "f_1": 0.0,
+    "f_2": 0.82,
+    "f_3": -0.4,
+    "f_P": 0.07,
+    "f_g": 0.45,
+    "f_0": -0.22
+   },
+   "status": "zgodny"
+  },
+  {
+   "id": "SP-SER-transmisja-C40",
+   "temat": "strefa transferu",
+   "zadanie": "transmisja",
+   "opis": "Długość transmisji splotu 13 mm w betonie C40 po 1, 2, 7 i 28 dniach",
+   "wspolczynniki": {
+    "gamma_c": 1.4,
+    "alfa_1": 1.0,
+    "eta_1": 1.0
+   },
+   "dane": {
+    "f_ck": 40,
+    "s": 0.2,
+    "fi": 13,
+    "sigma_pm0": 1205,
+    "t_dni": [
+     1,
+     2,
+     7,
+     28
+    ]
+   },
+   "wynik_zrodla": {
+    "l_pt_t1": 1250,
+    "l_pt_t2": 917,
+    "l_pt_t7": 647,
+    "l_pt_t28": 530
+   },
+   "tolerancja_proc": 2.0,
+   "bledy_zrodla": {},
+   "inna_konwencja": "",
+   "zrodlo": {
+    "tytul": "A. Seruga i in., Długość transmisji siły sprężającej, Czasopismo Techniczne, Politechnika Krakowska 2012",
+    "url": "https://repozytorium.biblos.pk.edu.pl/redo/resources/31719/file/suwFiles/SerugaA_DlugoscTransmisji.pdf",
+    "strona": "97-98, tab. 10"
+   },
+   "uwagi": "σ_pm0 = 1205 MPa nie jest podane wprost, odtworzone z wyników (naciąg 130 kN na splot 100 mm²). Zmierzone długości po 20 h: 825, 1025 i 1125 mm.",
+   "obliczenie_wlasne": {
+    "l_pt_t1": 1250.71,
+    "l_pt_t2": 917.361,
+    "l_pt_t7": 647.533,
+    "l_pt_t28": 530.155
+   },
+   "odchylka_proc": {
+    "l_pt_t1": 0.06,
+    "l_pt_t2": 0.04,
+    "l_pt_t7": 0.08,
+    "l_pt_t28": 0.03
+   },
+   "status": "zgodny"
+  },
+  {
+   "id": "SP-SER-transmisja-C50",
+   "temat": "strefa transferu",
+   "zadanie": "transmisja",
+   "opis": "Długość transmisji splotu 13 mm w betonie C50 po 1, 2, 7 i 28 dniach",
+   "wspolczynniki": {
+    "gamma_c": 1.4,
+    "alfa_1": 1.0,
+    "eta_1": 1.0
+   },
+   "dane": {
+    "f_ck": 50,
+    "s": 0.2,
+    "fi": 13,
+    "sigma_pm0": 1205,
+    "t_dni": [
+     1,
+     2,
+     7,
+     28
+    ]
+   },
+   "wynik_zrodla": {
+    "l_pt_t1": 1077,
+    "l_pt_t2": 790,
+    "l_pt_t7": 558,
+    "l_pt_t28": 457
+   },
+   "tolerancja_proc": 2.0,
+   "bledy_zrodla": {},
+   "inna_konwencja": "",
+   "zrodlo": {
+    "tytul": "A. Seruga i in., Długość transmisji siły sprężającej, Czasopismo Techniczne, Politechnika Krakowska 2012",
+    "url": "https://repozytorium.biblos.pk.edu.pl/redo/resources/31719/file/suwFiles/SerugaA_DlugoscTransmisji.pdf",
+    "strona": "97-98, tab. 10"
+   },
+   "uwagi": "σ_pm0 = 1205 MPa nie jest podane wprost, odtworzone z wyników (naciąg 130 kN na splot 100 mm²). Zmierzone długości po 20 h: 825, 1025 i 1125 mm.",
+   "obliczenie_wlasne": {
+    "l_pt_t1": 1077.83,
+    "l_pt_t2": 790.557,
+    "l_pt_t7": 558.027,
+    "l_pt_t28": 456.874
+   },
+   "odchylka_proc": {
+    "l_pt_t1": 0.08,
+    "l_pt_t2": 0.07,
+    "l_pt_t7": 0.0,
+    "l_pt_t28": -0.03
+   },
+   "status": "zgodny"
+  },
+  {
+   "id": "SP-CON-katalog-SR",
+   "temat": "katalog",
+   "zadanie": "katalog_sr",
+   "opis": "Dźwigary dachowe SR: moment i siła poprzeczna z tabeli nośności",
+   "wspolczynniki": {
+    "gamma_g": 1.1
+   },
+   "dane": {
+    "dzwigary": [
+     {
+      "nazwa": "SR-300/900/12/08",
+      "L": 12,
+      "q_d": 30.98,
+      "g_k": 5.34
+     },
+     {
+      "nazwa": "SR-300/1200/15/08",
+      "L": 15,
+      "q_d": 25.93,
+      "g_k": 7.24
+     },
+     {
+      "nazwa": "SR-300/1350/15/10",
+      "L": 15,
+      "q_d": 38.56,
+      "g_k": 8.37
+     },
+     {
+      "nazwa": "SR-300/1350/18/10",
+      "L": 18,
+      "q_d": 23.41,
+      "g_k": 8.02
+     }
+    ]
+   },
+   "wynik_zrodla": {
+    "M_SR-300/900/12/08": 664,
+    "V_SR-300/900/12/08": 221,
+    "M_SR-300/1200/15/08": 953,
+    "V_SR-300/1200/15/08": 254,
+    "M_SR-300/1350/15/10": 1343,
+    "V_SR-300/1350/15/10": 358,
+    "M_SR-300/1350/18/10": 1305,
+    "V_SR-300/1350/18/10": 290
+   },
+   "tolerancja_proc": 2.0,
+   "bledy_zrodla": {},
+   "inna_konwencja": "",
+   "zrodlo": {
+    "tytul": "Płatwie, dźwigary i belki, CONSOLIS Polska, Gorzkowice 2008",
+    "url": "https://agluszko.v.prz.edu.pl/download/lzE1MDMwZwaxRxeRIiIUQQKlIIBCotEh4rGykAThcAHiIqSDM_F0MySG1WBig,vuBl0VLRQVPEY5WRI4HxMdUgJDXzsjQQgIBiNNA1JbTWFRGw/platwie_dzwigary_i_belki.pdf",
+    "strona": "11, tab. 4"
+   },
+   "uwagi": "Katalog wg PN-B-03264, γ_f = 1,1 dla ciężaru.",
+   "obliczenie_wlasne": {
+    "M_SR-300/900/12/08": 663.372,
+    "V_SR-300/900/12/08": 221.124,
+    "M_SR-300/1200/15/08": 953.269,
+    "V_SR-300/1200/15/08": 254.205,
+    "M_SR-300/1350/15/10": 1343.45,
+    "V_SR-300/1350/15/10": 358.252,
+    "M_SR-300/1350/18/10": 1305.4,
+    "V_SR-300/1350/18/10": 290.088
+   },
+   "odchylka_proc": {
+    "M_SR-300/900/12/08": -0.09,
+    "V_SR-300/900/12/08": 0.06,
+    "M_SR-300/1200/15/08": 0.03,
+    "V_SR-300/1200/15/08": 0.08,
+    "M_SR-300/1350/15/10": 0.03,
+    "V_SR-300/1350/15/10": 0.07,
+    "M_SR-300/1350/18/10": 0.03,
+    "V_SR-300/1350/18/10": 0.03
+   },
+   "status": "zgodny"
+  }
+ ]
+}
