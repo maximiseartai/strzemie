@@ -290,8 +290,8 @@ Kolumna „Czy warto” i praca to `[wniosek]`, reszta `[sprawdzone]`.
 
 | Program | Co daje | Czego nie daje |
 |---|---|---|
-| Soldis Projektant | za darmo dla studentów i prowadzących, jest na liście oprogramowania wydziału w Poznaniu, wymagany z nazwy jako przykład w Zielonej Górze ([licencja][sol], [lista][putsw]) `[sprawdzone]` | drogi rozwiązania `[wniosek]` |
-| mechanikabudowli.pl | belka, rama i kratownica krok po kroku, litery zamiast liczb, model ze zdjęcia; wzory po założeniu konta, wyniki i kontrola w abonamencie 19,99 zł ([cennik][mbp]) `[sprawdzone]` | na liście kalkulatorów nie ma dynamiki, stateczności ram i linii wpływu w układach niewyznaczalnych `[sprawdzone]`; to arkusz obok rysunku, a nie układ do chwytania `[wniosek]` |
+| Soldis Projektant | za darmo dla studentów i prowadzących, jest na liście oprogramowania wydziału w Poznaniu, wymagany z nazwy jako przykład w Zielonej Górze ([licencja][sol], [lista][putsw]) `[sprawdzone]` | drogi do sił, na przykład metody sił `[wniosek]`. Raport belki ma wzory z podstawieniami, zob. [23](23-pozycja-wobec-programow.md) `[sprawdzone]` |
+| mechanikabudowli.pl | belka, rama i kratownica krok po kroku, litery zamiast liczb, model ze zdjęcia; wzory po założeniu konta, wyniki i kontrola w abonamencie 19,99 zł ([cennik][mbp]) `[sprawdzone]` | na liście kalkulatorów nie ma dynamiki, stateczności ram i linii wpływu w układach niewyznaczalnych `[sprawdzone]`; podpory i obciążenia da się przeciągać, ale rysunek pokazuje siły, a nie to, co dzieje się z belką ([23](23-pozycja-wobec-programow.md)) `[sprawdzone]` |
 | Robot | wyniki, na laboratoriach we Wrocławiu do sprawdzenia własnego rachunku ([strona][mis]) `[sprawdzone]` | drogi rozwiązania `[wniosek]` |
 
 Miejsce dla Strzemienia: droga jak u prowadzącego, na układzie, który się rusza, i przejście z tego samego rysunku do zbrojenia. Tego połączenia nie znalazłem nigdzie `[wniosek]`.

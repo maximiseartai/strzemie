@@ -61,8 +61,12 @@ Liczba uczelni pochodzi z różnych badań, więc mianownik jest podany. Praca: 
 
 ## 5. Wobec innych programów
 
-mechanikabudowli.pl pokazuje już metodę sił i przemieszczeń krok po kroku, a Soldis Projektant jest darmowy dla studentów. Tego, co łączy trzy rzeczy, badania nie znalazły:
-droga jak u prowadzącego, układ, który da się chwycić, i przejście z tego samego rysunku do zbrojenia. Szczegóły w [23](23-pozycja-wobec-programow.md).
+Szczegóły i dowody: [23](23-pozycja-wobec-programow.md). Skutki dla tej listy:
+
+- **Wolne miejsce jest w żelbecie:** wyjaśnienie, skąd różnica między programem a kartką, próba do zniszczenia, zadania z żelbetu z kluczem.
+- **Statyka ram w przeglądarce jest zajęta:** EduBeam i Stabileo za darmo, mechanikabudowli.pl i EduPanda z krokami za opłatą. Dlatego rama płaska ma u nas być źródłem sił dla rygla i słupa, a rama przestrzenna, płyty i tarcze spadają na koniec.
+- **Metodę sił** robimy dla belki, na której potem leżą pręty, i dla prostej ramy. Nie ścigamy się o każdy układ.
+- **Przed pokazaniem na uczelni** potrzebne są: publiczny adres, belki trzymane w przeglądarce, belka w linku, moment w licu i wczytanie belki z Robota.
 
 ## 6. Czego nie wiemy
 
