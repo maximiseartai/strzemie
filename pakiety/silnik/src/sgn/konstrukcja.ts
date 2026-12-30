@@ -1,12 +1,14 @@
 /** Warunki konstrukcyjne belek wg 4.4.1, 8.2 i 9.2. Każdy warunek to jedna funkcja, która wybiera najgorsze miejsce na belce. */
 import { zaokraglijX, type Model, type Sekcja } from '../model.ts';
+import { DOMYSLNE } from '../domyslne.ts';
 import { minOdstepPretow, najwiekszeStrzemie, poleKola } from '../przekroj/geometria.ts';
 import type { KlasaEkspozycji, Podpora } from '../schemat.ts';
 import type { Krok, Obwiednia, Sprawdzenie } from '../wyniki.ts';
 import { nosnoscScinania } from './scinanie.ts';
 import { przekrojZastepczy } from './skrecanie.ts';
 import { nieDotyczy, pl, polePretow, polozeniePreta, sprawdzenie, tex, wysokoscUzyteczna, type Strona } from './wspolne.ts';
-import { dlugoscZakotwienia, odstepWSwietle, warunkiGrup } from './zakotwienie.ts';
+import { odstepWSwietle, warunkiGrup } from './zakotwienie.ts';
+import { dlugoscZaLicem, koniecPreta } from './zakotwienie-podpory.ts';
 
 interface Kontekst {
   model: Model;
@@ -71,7 +73,7 @@ export const srednicaStrony = (model: Model, strona: Strona): number =>
 
 const zbrojenieMinimalne: Warunek = (k, slad) => {
   const { model } = k;
-  const { geometria: { pasma, h, bw, yc }, beton, stal, projekt: { przekroj } } = model;
+  const { geometria: { pasma, h, bw, yc }, beton28: beton, stal, projekt: { przekroj } } = model;
   const opis = { id: 'zbrojenieMinimalne', nazwa: 'Najmniejsze zbrojenie podłużne', grupa: 'konstrukcja', punkt: '9.2.1.1(1) (9.1N)', warunek: 'min', jednostka: 'cm²' } as const;
   const wskaznik = Math.max((0.26 * beton.fctm) / stal.fyk, 0.0013);
   const kandydaci = STRONY.flatMap((strona) => {
@@ -128,7 +130,7 @@ const zbrojenieMaksymalne: Warunek = ({ model }, slad) => {
 };
 
 const stopienStrzemion: Warunek = ({ model }, slad) => {
-  const { beton: { fck }, stalStrzemion: { fyk }, geometria: { bw } } = model;
+  const { beton28: { fck }, stalStrzemion: { fyk }, geometria: { bw } } = model;
   const min = (0.08 * Math.sqrt(fck)) / fyk;
   const n = najgorszy(model.sekcje.map((s) => ({ s, rho: s.strzemiona ? s.strzemiona.Asw / (s.strzemiona.rozstaw * bw) : 0 })), (c) => -c.rho)!;
   const { strzemiona } = n.s;
@@ -267,25 +269,26 @@ const MOCNY_BETON: Record<KlasaEkspozycji, number> = {
 };
 
 const otulina: Warunek = ({ model }, slad) => {
-  const { projekt, beton: { fck } } = model;
-  const { ekspozycja } = projekt.srodowisko;
+  const { projekt, beton28: { fck } } = model;
+  const { ekspozycja, okresUzytkowania = DOMYSLNE.okresUzytkowania } = projekt.srodowisko;
+  const odchylka = projekt.zbrojenie.odchylkaOtuliny ?? DOMYSLNE.odchylkaOtuliny;
   const fiStrzemienia = najwiekszeStrzemie(projekt);
   const fiPreta = Math.max(0, ...projekt.zbrojenie.prety.map((g) => g.srednica));
-  const klasa = fck >= MOCNY_BETON[ekspozycja] ? 3 : 4;
+  const klasa = (fck >= MOCNY_BETON[ekspozycja] ? 3 : 4) + (okresUzytkowania === 100 ? 2 : 0);
   const trwalosc = OTULINA_TRWALOSC[ekspozycja][klasa - 1]!;
   const grubeKruszywo = projekt.materialy.kruszywo > 32 ? 5 : 0;
-  const dlaPreta = Math.max(fiPreta + grubeKruszywo, trwalosc, 10) + 10 - fiStrzemienia;
-  const dlaStrzemienia = Math.max(fiStrzemienia + grubeKruszywo, trwalosc, 10) + 10;
+  const dlaPreta = Math.max(fiPreta + grubeKruszywo, trwalosc, 10) + odchylka - fiStrzemienia;
+  const dlaStrzemienia = Math.max(fiStrzemienia + grubeKruszywo, trwalosc, 10) + odchylka;
   const min = Math.max(dlaPreta, dlaStrzemienia);
   slad?.push({
     symbol: 'c_{min,dur}', punkt: '4.4.1.2(5), tabl. 4.3N i 4.4N', jednostka: 'mm', wynik: trwalosc,
-    opis: `Otulina chroniąca stal przed korozją w klasie ${ekspozycja}, dla budynku na 50 lat i klasy konstrukcji S${klasa}.`,
+    opis: `Otulina chroniąca stal przed korozją w klasie ${ekspozycja}, dla budynku na ${okresUzytkowania} lat i klasy konstrukcji S${klasa}.`,
     wzor: String.raw`c_{min,dur} = f(${ekspozycja}, S${klasa})`, podstawienie: tex(trwalosc),
   }, {
     symbol: 'c_{nom}', punkt: '4.4.1.1(2) (4.1), (4.2)', jednostka: 'mm', wynik: min,
     opis: 'Potrzebna otulina strzemienia. Druga liczba pilnuje, żeby pręt główny też miał otulinę nie mniejszą niż jego średnica.',
-    wzor: String.raw`c_{nom} = \max(\max(\phi_w; c_{min,dur}; 10) + 10; \max(\phi; c_{min,dur}; 10) + 10 - \phi_w)`,
-    podstawienie: String.raw`\max(\max(${tex(fiStrzemienia + grubeKruszywo)}; ${tex(trwalosc)}; 10) + 10; \max(${tex(fiPreta + grubeKruszywo)}; ${tex(trwalosc)}; 10) + 10 - ${tex(fiStrzemienia)})`,
+    wzor: String.raw`c_{nom} = \max(\max(\phi_w; c_{min,dur}; 10) + \Delta c_{dev}; \max(\phi; c_{min,dur}; 10) + \Delta c_{dev} - \phi_w)`,
+    podstawienie: String.raw`\max(\max(${tex(fiStrzemienia + grubeKruszywo)}; ${tex(trwalosc)}; 10) + ${tex(odchylka)}; \max(${tex(fiPreta + grubeKruszywo)}; ${tex(trwalosc)}; 10) + ${tex(odchylka)} - ${tex(fiStrzemienia)})`,
   });
   return sprawdzenie({
     id: 'otulina', nazwa: 'Otulina', grupa: 'konstrukcja', punkt: '4.4.1 (4.1)', warunek: 'min', jednostka: 'mm',
@@ -325,7 +328,7 @@ function styki({ projekt: { belka } }: Model): Styk[] {
 function zaLicem(model: Model, styk: Styk, g: { odX: number; doX: number }): number {
   const { belka, zbrojenie } = model.projekt;
   const doKonca = styk.znak > 0 ? g.odX <= 0 : g.doX >= belka.dlugosc;
-  if (doKonca && styk.skrajna) return styk.podpora.szerokosc - zbrojenie.otulina;
+  if (doKonca && styk.skrajna) return dlugoscZaLicem(styk.podpora, zbrojenie.otulina);
   return (styk.znak > 0 ? styk.lico - g.odX : g.doX - styk.lico) * 1000;
 }
 
@@ -364,7 +367,7 @@ const doprowadzeniePretow: Warunek = (k, slad) => {
 };
 
 const zakotwienieNaPodporze: Warunek = ({ model, obwiednia, skreca }, slad) => {
-  const { geometria: { h }, projekt: { zbrojenie } } = model;
+  const { zbrojenie } = model.projekt;
   const opis = { id: 'zakotwienieNaPodporze', nazwa: 'Zakotwienie prętów na podporze skrajnej', grupa: 'konstrukcja', punkt: '9.2.1.4(2), (3) (9.3)', warunek: 'max', jednostka: 'mm' } as const;
   const skrajne = styki(model).filter((s) => s.skrajna && s.podpora.rodzaj === 'przegubowa');
   if (skrajne.length === 0) return nieDotyczy({ ...opis, opis: 'Belka nie ma skrajnej podpory przegubowej.' });
@@ -395,9 +398,8 @@ const zakotwienieNaPodporze: Warunek = ({ model, obwiednia, skreca }, slad) => {
     }
     const sigmaSd = (FE * 1e3) / As;
     return grupy.map(({ g, nr, dostepne }) => {
-      const { lbd } = dlugoscZakotwienia(model, g.srednica, { ...warunki[nr]!, sigmaSd });
-      const zagiecie = h - 2 * (zbrojenie.otulina + najwiekszeStrzemie(model.projekt)) - g.srednica;
-      return { styk, nr, VEd, al, d, odSkrecania, FE, As, sigmaSd, lbd, dostepne, zZagieciem: dostepne + Math.max(0, zagiecie), srednica: g.srednica };
+      const koniec = koniecPreta(model, nr, warunki[nr]!, sigmaSd, dostepne, styk.podpora.zakotwienie !== undefined);
+      return { styk, nr, VEd, al, d, odSkrecania, FE, As, sigmaSd, lbd: koniec.lbd, koniec, dostepne, srednica: g.srednica };
     });
   });
   const brak = bezPretow[0];
@@ -408,9 +410,8 @@ const zakotwienieNaPodporze: Warunek = ({ model, obwiednia, skreca }, slad) => {
     });
   }
   // Pręt prosty, a gdy się nie mieści, zagięty w górę. Długość zakotwienia mierzy się po osi pręta (rys. 8.1).
-  const miejsce = (c: (typeof kandydaci)[number]) => (c.lbd <= c.dostepne ? c.dostepne : c.zZagieciem);
   const n = najgorszy(kandydaci, (c) => c.lbd / c.dostepne)!;
-  const zagiety = n.lbd > n.dostepne;
+  const { zagiety } = n.koniec;
   if (slad) {
     slad.push({
       symbol: 'F_{Ed}', punkt: '9.2.1.4(2) (9.3)', jednostka: 'kN', wynik: n.FE,
@@ -422,10 +423,10 @@ const zakotwienieNaPodporze: Warunek = ({ model, obwiednia, skreca }, slad) => {
       opis: 'Naprężenie w prętach w licu podpory.',
       wzor: String.raw`\sigma_{sd} = \frac{F_{Ed}}{A_s}`, podstawienie: String.raw`\frac{${tex(n.FE, 2)} \cdot 10^{3}}{${tex(n.As)}}`,
     });
-    dlugoscZakotwienia(model, n.srednica, { ...warunki[n.nr]!, sigmaSd: n.sigmaSd }, slad);
+    koniecPreta(model, n.nr, warunki[n.nr]!, n.sigmaSd, n.dostepne, n.styk.podpora.zakotwienie !== undefined, slad);
   }
   const wynik = sprawdzenie({
-    ...opis, wartosc: n.lbd, granica: miejsce(n), x: n.styk.podpora.x,
+    ...opis, wartosc: n.lbd, granica: n.koniec.dostepne, x: n.styk.podpora.x,
     opis: {
       dobrze: zagiety
         ? `Prosty pręt się nie mieści: potrzeba ${pl(n.lbd)} mm, a nad podporą ${n.styk.podpora.id} jest ${pl(n.dostepne)} mm. Zagnij pręty dolne w górę na co najmniej ${pl(Math.max(n.lbd - n.dostepne, 10 * n.srednica))} mm.`

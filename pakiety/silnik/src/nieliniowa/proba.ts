@@ -77,7 +77,7 @@ export function probaModelu(model: Model, { materialy }: OpcjeProby): WynikProby
     });
     const { kappaRysy, dodatkowa } = skupPlyniecie(model, przekroje, sily.M);
     const wymuszona = krzywiznaTemperatury(model, () => mnoznik);
-    const p = pola(sily, { Mrys, kappaRysy, dodatkowa, wymuszona, scinanie: scinanie(), ukosne: rysy.ukosne() });
+    const p = pola(sily, { Mrys: [Mrys], kappaRysy, dodatkowa, wymuszona, scinanie: scinanie(), ukosne: rysy.ukosne() });
     const { gamma } = scinanie();
     if (gamma) ugiecieOdScinania(model, gamma).forEach((w, i) => { p.ugiecie[i]! += w; });
     return { mnoznik, ugiecieMax: p.ugiecie.reduce((m, w) => Math.max(m, Math.abs(w)), 0), pola: p };

@@ -1,24 +1,24 @@
 import { describe, expect, it } from 'vitest';
 import {
   GATUNKI_STALI, KLASY_BETONU, nowyProjekt, PRZYKLADY, przypadkiPodstawowe, wspolczynnikiStanu, zbudujModel, zlozStan,
-  type IdStanu, type Model, type PolaStanu, type Projekt,
+  type IdStanu, type Model, type PolaStanu, type Projekt, type Przypadek,
 } from '../src/index.ts';
-import { polaStanu, sladSgu, sprawdzeniaSgu } from '../src/sgu/index.ts';
+import { polaStanu, przygotujUzytkowanie, sladSgu, sprawdzeniaSgu } from '../src/sgu/index.ts';
 import { zbrojenieMinimalne } from '../src/sgu/rysy.ts';
 import { krzywiznaTemperatury, popekaneUkosnie } from '../src/sgu/pola.ts';
 
 const STANY: IdStanu[] = ['teraz', 'sgn', 'charakterystyczna', 'quasiStala'];
 
-function policz(projekt: Projekt): { model: Model; stany: Record<IdStanu, PolaStanu> } {
+function policz(projekt: Projekt): { model: Model; przypadki: Przypadek[]; stany: Record<IdStanu, PolaStanu> } {
   const model = zbudujModel(projekt);
   const przypadki = przypadkiPodstawowe(model);
   if (!przypadki.ok) throw new Error(przypadki.blad.opis);
   const sily = (stan: IdStanu) => zlozStan(przypadki.wartosc, wspolczynnikiStanu(model, przypadki.wartosc, stan)).sily;
   const charakterystyczna = polaStanu(model, sily('charakterystyczna'), 'charakterystyczna');
-  const historia = { Mrys: charakterystyczna.sily.M, ukosne: popekaneUkosnie(charakterystyczna) };
+  const historia = { Mrys: [charakterystyczna.sily.M], ukosne: popekaneUkosnie(charakterystyczna) };
   const stany = Object.fromEntries(STANY.map((stan) =>
     [stan, polaStanu(model, sily(stan), stan, stan === 'quasiStala' ? historia : {})])) as Record<IdStanu, PolaStanu>;
-  return { model, stany };
+  return { model, przypadki: przypadki.wartosc, stany };
 }
 
 const najwieksze = (t: Float64Array) => t.reduce((a, b) => Math.max(a, b), -Infinity);
@@ -174,9 +174,9 @@ describe('pola stanu', () => {
 
 describe('sprawdzenia użytkowalności', () => {
   const sprawdzenia = (projekt: Projekt) => {
-    const { model, stany } = policz(projekt);
-    const wynik = sprawdzeniaSgu(model, stany.charakterystyczna, stany.quasiStala);
-    const slad = (id: string) => sladSgu(model, stany.charakterystyczna, stany.quasiStala, id);
+    const { model, przypadki, stany } = policz(projekt);
+    const wynik = sprawdzeniaSgu(przygotujUzytkowanie(model, przypadki));
+    const slad = (id: string) => sladSgu(model, przypadki, id);
     return { model, stany, ...wynik, slad, jedno: (id: string) => wynik.sprawdzenia.find((s) => s.id === id)! };
   };
 

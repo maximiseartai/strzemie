@@ -64,9 +64,12 @@ const zaokraglij = (v: number): number => Number(v.toPrecision(CYFRY));
 /** Rekord bez numeru i nazwy zbioru. */
 export type PoliczonaBelka = Omit<Rekord, 'id' | 'zbior'>;
 
+/** Założenia zamrożonego eksperymentu: ugięcie z pełzaniem proporcjonalnym do naprężenia. Silnik liczy dziś także pełzanie nieliniowe (3.7). */
+export const UPROSZCZENIA_ZESTAWU = { pelzanieLiniowe: true } as const;
+
 export function policzBelke(dane: DaneBelki): PoliczonaBelka {
   const projekt = rekordNaProjekt(dane);
-  const wynik = analizuj(projekt);
+  const wynik = analizuj(projekt, UPROSZCZENIA_ZESTAWU);
   if (!wynik.ok) throw new Error(`Silnik nie policzył belki: ${wynik.uwagi.map((u) => u.tresc).join(' ')}`);
   const { model, analiza } = wynik;
   const srodek = model.x.findIndex((x) => x >= projekt.belka.dlugosc / 2 - 1e-6);

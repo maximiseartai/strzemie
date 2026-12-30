@@ -17,6 +17,7 @@ import {
   fcd, fywd, indeksNajwiekszego, ni, nieDotyczy, pl, przeciwna, sprawdzenie, stosunek, tex, wysokoscUzyteczna, type Strona,
 } from './wspolne.ts';
 import { poleZaPrzekrojem, zakotwieniaGrup } from './zakotwienie.ts';
+import { warunekBeta } from './zakotwienie-podpory.ts';
 import { nosnoscZginania, udzialZakotwienia, zakotwioneWMiejscu, type NosnoscZginania } from './zginanie.ts';
 
 export { sprawdzeniaKonstrukcyjne } from './konstrukcja.ts';
@@ -110,7 +111,7 @@ function przygotuj(model: Model, obwiednia: Obwiednia): Belka {
   return {
     model, lbd, obwiednia,
     skreca: czySkreca(obwiednia),
-    sila: silaPrzyPodporach(model, obwiednia, d),
+    sila: silaPrzyPodporach(model, obwiednia, d, warunekBeta(model, obwiednia)),
     TEd: model.x.map((_, i) => Math.max(Math.abs(obwiednia.Tmin[i]!), Math.abs(obwiednia.Tmax[i]!))),
     wstepne: przesun(model.x, obwiednia, (i) => alMax[model.sekcjaStacji[i]!]!),
     zginanie(i, strona, slad) {

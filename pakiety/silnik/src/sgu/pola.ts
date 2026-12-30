@@ -11,6 +11,7 @@ import {
   alfaPrawa, doUkladuPrzekroju, odpowiedz, plaszczyznaFazyI, prawaMaterialow, type Odpowiedz, type PrawoMaterialu,
 } from './odpowiedz.ts';
 import { dlugotrwale } from './reologia.ts';
+import { przekrojPelzajacy } from './pelzanie-nieliniowe.ts';
 import { odksztalcenie } from './rownowaga.ts';
 import { geometriaRys, KT, ROZSTAW_MAX_DO_SREDNIEGO, szerokoscRysy, type GeometriaRys } from './rysy.ts';
 
@@ -20,6 +21,8 @@ export interface Warunki {
   beta: number;
   kt: number;
   epsCs: number;
+  /** Współczynnik pełzania do poprawki (3.7). Brak = pełzanie proporcjonalne do naprężenia. */
+  phi?: number;
 }
 
 /** Próba i stan `teraz`: jedno krótkie obciążenie prawdziwej belki. */
@@ -40,8 +43,8 @@ export function warunkiStanu(model: Model, stan: IdStanu): Warunki {
       return { prawo, beta: BETA.dlugotrwale, kt: KT.krotkotrwale, epsCs: 0 };
     }
     case 'quasiStala': {
-      const { alfaE, epsCs } = dlugotrwale(model);
-      return { prawo: { rodzaj: 'liniowe', alfaE }, beta: BETA.dlugotrwale, kt: KT.dlugotrwale, epsCs };
+      const { alfaE, epsCs, phi } = dlugotrwale(model);
+      return { prawo: { rodzaj: 'liniowe', alfaE }, beta: BETA.dlugotrwale, kt: KT.dlugotrwale, epsCs, ...(model.pelzanieNieliniowe && { phi }) };
     }
     default:
       return stan satisfies never;
@@ -53,14 +56,40 @@ export const prawoStanu = (model: Model, stan: IdStanu): PrawoMaterialu => warun
 
 export interface Opcje {
   /**
-   * Momenty z historii belki, które zarysowały ją najmocniej (kNm, ze znakiem), np. z kombinacji charakterystycznej
+   * Momenty z historii belki, które zarysowały ją najmocniej (kNm, ze znakiem), np. obie strony obwiedni charakterystycznej
    * dla stanu prawie stałego. Rysa po odciążeniu zostaje. Bez tego pola o zarysowaniu decydują same siły.
    */
-  Mrys?: Tablica;
+  Mrys?: readonly Tablica[];
   /** 1 = stacja popękała ukośnie wcześniej, przy większych siłach. Taka rysa też zostaje. */
   ukosne?: Uint8Array;
   /** Krzywizna, która nie wynika z momentu, 1/m. Liczy ją `krzywiznaTemperatury`. */
   wymuszona?: number;
+  /**
+   * Co policzyć. `ugiecie` pomija ścinanie i skręcanie, od których ugięcie nie zależy. `przekroje` to same naprężenia i rysy prostopadłe:
+   * wystarcza, gdy każda stacja ma moment z innego układu obciążeń. Brak = wszystko.
+   */
+  zakres?: 'ugiecie' | 'przekroje';
+}
+
+/**
+ * Jak mocno przekrój jest zarysowany: decyduje największy moment w jego historii, po obu stronach.
+ * @param M obecny moment, Nmm, nieujemny
+ * @param dawne momenty z historii, kNm, ze znakiem
+ * @param McrStrony moment rysujący danej strony, Nmm
+ * @returns `Mrys`: największy moment, przeliczony na stronę rozciąganą teraz w proporcji do momentów rysujących, Nmm
+ */
+export function historiaRys(o: Pick<Odpowiedz, 'strona' | 'Mcr'>, M: number, dawne: readonly number[], McrStrony: (s: Strona) => number): { Mrys: number; zarysowany: boolean } {
+  let Mrys = M;
+  let zarysowany = M > o.Mcr;
+  for (const dawny of dawne) {
+    const modul = Math.abs(dawny) * 1e6;
+    if (modul === 0) continue;
+    const strona = dawny < 0 ? 'gora' : 'dol';
+    const Mcr = strona === o.strona ? o.Mcr : McrStrony(strona);
+    if (modul > Mcr) zarysowany = true;
+    Mrys = Math.max(Mrys, strona === o.strona ? modul : (modul * o.Mcr) / Mcr);
+  }
+  return { Mrys, zarysowany };
 }
 
 /** Pola dla sił z jednego stanu. Ponad nośność naprężenia już nie rosną: pokazujemy ostatni stan, który przekrój przenosi. */
@@ -96,7 +125,7 @@ const ROZSTAW_SPIRALNYCH = 0.6;
 export const popekaneUkosnie = ({ rozstawRysSkosnych }: PolaStanu): Uint8Array => Uint8Array.from(rozstawRysSkosnych, (s) => (s > 0 ? 1 : 0));
 
 /** Przygotowuje przekroje raz i zwraca funkcję, która liczy pola dla kolejnych układów sił. */
-export function polaWarunkow(model: Model, { prawo, beta, kt, epsCs }: Warunki): (sily: SilyWewnetrzne, opcje?: OpcjeProby) => PolaStanu {
+export function polaWarunkow(model: Model, { prawo, beta, kt, epsCs, phi }: Warunki): (sily: SilyWewnetrzne, opcje?: OpcjeProby) => PolaStanu {
   const { x, sekcje, sekcjaStacji, projekt, geometria: { h } } = model;
   const n = x.length;
   const { stal, beton } = prawaMaterialow(model, prawo);
@@ -104,6 +133,7 @@ export function polaWarunkow(model: Model, { prawo, beta, kt, epsCs }: Warunki):
   const gotowe = sekcje.map((): Partial<Record<Strona, PrzekrojStrony>> => ({}));
   const strona = (sekcja: number, s: Strona): PrzekrojStrony =>
     (gotowe[sekcja]![s] ??= { o: odpowiedz(model, sekcje[sekcja]!, s, prawo), rysy: geometriaRys(model, sekcje[sekcja]!, s) });
+  const doKrzywizny = phi === undefined ? null : przekrojPelzajacy(model, phi);
   const skrecanie: PrawoSkrecania[] = [];
   const Ec = model.stal.Es / alfaPrawa(model, prawo);
   const skret = (i: number, T: number): number => {
@@ -121,14 +151,14 @@ export function polaWarunkow(model: Model, { prawo, beta, kt, epsCs }: Warunki):
     return { dol: pas('dol'), gora: pas('gora') };
   });
 
-  return (sily, { Mrys, kappaRysy, dodatkowa, scinanie, ukosne, wymuszona = 0 } = {}) => {
+  return (sily, { Mrys: historia = [], kappaRysy, dodatkowa, scinanie, ukosne, wymuszona = 0, zakres } = {}) => {
     const nowa = () => new Float64Array(n);
     const pola: PolaStanu = {
       sily, krzywizna: nowa(), ugiecie: nowa(), zarysowany: new Uint8Array(n),
       sigmaBetonuGora: nowa(), sigmaBetonuDol: nowa(),
       sigmaPretow: projekt.zbrojenie.prety.map(() => nowa().fill(NaN)),
       sigmaStrzemion: nowa(), rysa: nowa(), rozstawRys: nowa(), rozstawRysSkosnych: nowa(), rysaSkosna: nowa(), yOsi: nowa().fill(NaN),
-      katSkrecenia: katSkrecenia(model, sily.T, skret),
+      katSkrecenia: zakres ? nowa() : katSkrecenia(model, sily.T, skret),
     };
     const nosnoscM = nowa();
     for (let i = 0; i < n; i++) {
@@ -136,8 +166,7 @@ export function polaWarunkow(model: Model, { prawo, beta, kt, epsCs }: Warunki):
       const s = sekcjaStacji[i]!;
       const { o, rysy } = strona(s, Mi < 0 ? 'gora' : 'dol');
       const M = Math.abs(Mi) * 1e6;
-      const Mdawny = Mrys?.[i] ?? 0;
-      const zarysowany = M > o.Mcr || Math.abs(Mdawny) * 1e6 > strona(s, Mdawny < 0 ? 'gora' : 'dol').o.Mcr;
+      const { Mrys, zarysowany } = historiaRys(o, M, historia.map((t) => t[i]!), (st) => strona(s, st).o.Mcr);
       nosnoscM[i] = Math.max(o.Mu, o.Mcr) / 1e6;
 
       const punkt = !zarysowany ? { ...plaszczyznaFazyI(o, M), M } : kappaRysy ? o.przyKrzywiznie(kappaRysy[i]!) : o.wRysie(M);
@@ -152,8 +181,11 @@ export function polaWarunkow(model: Model, { prawo, beta, kt, epsCs }: Warunki):
         const t = pola.sigmaPretow[grupa]!;
         if (!(Math.abs(sigma) <= Math.abs(t[i]!))) t[i] = sigma;
       }
-      const srednia = krzywiznaSrednia(o, punkt, { beta, Mrys: Math.max(M, Math.abs(Mdawny) * 1e6), epsCs });
-      pola.krzywizna[i] = (Mi < 0 ? -srednia : srednia) * 1000 + wymuszona + (dodatkowa?.[i] ?? 0);
+      if (zakres !== 'przekroje') {
+        const p2 = doKrzywizny?.(sekcje[s]!, o, M, zarysowany);
+        const srednia = p2 ? krzywiznaSrednia(p2.o, p2.punkt, { beta, Mrys, epsCs }) : krzywiznaSrednia(o, punkt, { beta, Mrys, epsCs });
+        pola.krzywizna[i] = (Mi < 0 ? -srednia : srednia) * 1000 + wymuszona + (dodatkowa?.[i] ?? 0);
+      }
       if (zarysowany) {
         pola.zarysowany[i] = 1;
         const odRozciaganej = punkt.kappa > 0 ? punkt.eps0 / punkt.kappa : o.fazaI.yc;
@@ -167,10 +199,11 @@ export function polaWarunkow(model: Model, { prawo, beta, kt, epsCs }: Warunki):
         return eps < 0 ? -beton.s(-eps) : 0;
       }
     }
+    if (zakres !== 'przekroje') pola.ugiecie = calkujKrzywizne(model, pola.krzywizna);
+    if (zakres) return pola;
     const s = scinanie ?? stanScinania(doScinania, sily, (i) => nosnoscM[i]!);
     pola.sigmaStrzemion = s.sigma;
     for (let i = 0; i < n; i++) if (s.zarysowanie[i]! > 1 || ukosne?.[i] === 1) zapiszRyseSkosna(pola, s, i);
-    pola.ugiecie = calkujKrzywizne(model, pola.krzywizna);
     return pola;
   };
 

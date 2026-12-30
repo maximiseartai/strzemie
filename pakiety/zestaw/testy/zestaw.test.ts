@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { analizuj, zProjekt, type Projekt } from '@strzemie/silnik';
-import { csvNaRekordy, FORMATY, jsonNaMeta, jsonNaZestaw, projektNaDane, rekordNaProjekt, type Zestaw } from '../src/index.ts';
+import { csvNaRekordy, FORMATY, jsonNaMeta, jsonNaZestaw, projektNaDane, rekordNaProjekt, UPROSZCZENIA_ZESTAWU, type Zestaw } from '../src/index.ts';
 import { generujZestaw, kluczPrzekroju } from '../src/node.ts';
 import { policzPorcje, ziarnoCzesci } from '../src/losowanie.ts';
 
@@ -80,7 +80,7 @@ describe('wyniki w rekordzie', () => {
   it('zgadzają się z bezpośrednim wywołaniem silnika', async () => {
     const { rekordBelki } = await import('../src/index.ts');
     const r = rekordBelki(projektNaDane(reczny)!, { id: 'x', zbior: 'wlasny' });
-    const w = analizuj(reczny);
+    const w = analizuj(reczny, UPROSZCZENIA_ZESTAWU);
     if (!w.ok) throw new Error('silnik');
     const { nosnosci: n, sprawdzenia } = w.analiza;
     const srodek = 80;

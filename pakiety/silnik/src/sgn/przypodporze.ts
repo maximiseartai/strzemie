@@ -4,6 +4,7 @@
  */
 import { zaokraglijX, type Model } from '../model.ts';
 import type { Obwiednia, Tablica } from '../wyniki.ts';
+import type { WolnoBeta } from './zakotwienie-podpory.ts';
 
 export interface SilaPoprzeczna {
   /** Pełna |V_Ed|, a nad podporą wartość z jej lica. Do zmiażdżenia betonu, (6.5) i (6.9). kN. */
@@ -16,8 +17,13 @@ export interface SilaPoprzeczna {
   odcinekBeta: Tablica;
 }
 
-/** @param dSekcji mniejsza z wysokości użytecznych każdej sekcji, mm */
-export function silaPrzyPodporach(model: Model, { Vmin, Vmax }: Obwiednia, dSekcji: readonly number[]): SilaPoprzeczna {
+/**
+ * @param dSekcji mniejsza z wysokości użytecznych każdej sekcji, mm
+ * @param wolnoBeta czy pręty są zakotwione na tyle, że norma pozwala zmniejszyć siłę. Bez tego zakładamy, że są.
+ */
+export function silaPrzyPodporach(
+  model: Model, { Vmin, Vmax }: Obwiednia, dSekcji: readonly number[], wolnoBeta: WolnoBeta = () => true,
+): SilaPoprzeczna {
   const { x: stacje, projekt: { belka } } = model;
   const n = stacje.length;
   // Siła, która schodzi do podpory po lewej, jest dodatnia, a ta do podpory po prawej ujemna. Każdą redukuje inna podpora.
@@ -25,6 +31,10 @@ export function silaPrzyPodporach(model: Model, { Vmin, Vmax }: Obwiednia, dSekc
   const doPrawej = kierunek(Vmin, -1);
   const osiePodpor = belka.podpory.map((p) => zaokraglijX(p.x)).sort((a, b) => a - b);
   const sily = polozeniaSil(model).filter((a) => !osiePodpor.includes(a));
+  // Siła zawieszona od dołu idzie do góry strzemionami, a nie wprost do podpory, więc β jej nie dotyczy.
+  const odDolu = polozeniaSil({
+    projekt: { ...model.projekt, obciazenia: model.projekt.obciazenia.filter((o) => 'poziom' in o && o.poziom === 'dolna_polka') },
+  });
 
   for (const podpora of belka.podpory) {
     const os = zaokraglijX(podpora.x);
@@ -44,6 +54,7 @@ export function silaPrzyPodporach(model: Model, { Vmin, Vmax }: Obwiednia, dSekc
       const polowa = Math.min(podpora.szerokosc / 2000, zasieg / 2);
       const strefa = zaokraglijX(Math.min(polowa + d, sasiad === undefined ? zasieg : zasieg / 2));
 
+      const wLicu = wartoscW(stacje, E, zaokraglijX(os + znak * polowa), znak);
       const skoki = sily.flatMap((a) => {
         const odOsi = zaokraglijX((a - os) * znak);
         const av = odOsi - polowa;
@@ -51,10 +62,9 @@ export function silaPrzyPodporach(model: Model, { Vmin, Vmax }: Obwiednia, dSekc
         const i = stacje.indexOf(a);
         const [blizej, dalej] = znak > 0 ? [i, i + 1] : [i + 1, i];
         const P = Math.max(0, E[blizej]! - E[dalej]!);
-        const beta = d > 0 ? Math.min(1, Math.max(av, 0.5 * d) / (2 * d)) : 1;
+        const beta = d > 0 && av < 2 * d && P > 0 && !odDolu.includes(a) && wolnoBeta(podpora, znak, odOsi, Math.max(0, wLicu)) ? Math.min(1, Math.max(av, 0.5 * d) / (2 * d)) : 1;
         return [{ odOsi, P, ulga: (1 - beta) * P * udzialReakcji(odOsi, zasieg, przegubPoDrugiejStronie(model, sasiad, znak)), odcinek: 750 * Math.max(av, 0.5 * d) }];
       });
-      const wLicu = wartoscW(stacje, E, zaokraglijX(os + znak * polowa), znak);
       const wOdleglosciD = wartoscW(stacje, E, zaokraglijX(os + znak * strefa), znak);
 
       for (let i = pierwsza; i >= 0 && i < n; i += znak) {
@@ -89,7 +99,7 @@ function kierunek(V: Tablica, znak: 1 | -1) {
 }
 
 /** Siły skupione, które stoją w miejscu. Przy przejeździe pojazdu siła może stać wszędzie, więc β nie stosujemy. */
-function polozeniaSil({ projekt }: Model): number[] {
+function polozeniaSil({ projekt }: Pick<Model, 'projekt'>): number[] {
   return [...new Set(projekt.obciazenia.flatMap((o) => {
     if (o.rodzaj === 'sila') return [zaokraglijX(o.x)];
     if (o.rodzaj === 'pojazd' && !o.przejazd) return o.osie.map((os) => zaokraglijX(o.x + os.dx));

@@ -1,5 +1,5 @@
 /** Własności betonu wg tablicy 3.1 PN-EN 1992-1-1 i stali zbrojeniowej. MPa, odkształcenia bezwymiarowe. */
-import type { GatunekStali, KlasaBetonu } from './schemat.ts';
+import type { GatunekStali, KlasaBetonu, KlasaCementu } from './schemat.ts';
 
 export interface Beton {
   /** null = beton o zmierzonej wytrzymałości, bez klasy. */
@@ -51,6 +51,28 @@ export const betonZeSredniej = (fcm: number): Beton => {
   const fck = Math.max(fcm - 8, fcm / 2);
   return wlasnosciBetonu(null, fck, fck / 0.8, fcm);
 };
+
+/** Współczynnik `s` ze wzoru (3.2). */
+const TWARDNIENIE: Record<KlasaCementu, number> = { S: 0.38, N: 0.25, R: 0.2 };
+
+/** Jaką część wytrzymałości z 28. dnia beton ma po `wiek` dniach, (3.2). Później norma przyrostu nie pozwala wykorzystać. */
+export const dojrzalosc = (wiek: number, cement: KlasaCementu): number =>
+  (wiek >= 28 ? 1 : Math.exp(TWARDNIENIE[cement] * (1 - Math.sqrt(28 / wiek))));
+
+/**
+ * Beton w wieku `wiek` dni, 3.1.2(5) do (9). Po 28. dniu oddaje ten sam beton.
+ * Bardzo młody beton nie ma jeszcze wytrzymałości charakterystycznej (f_cm - 8 < 0), więc zostaje symboliczny 1 MPa: belka i tak nie przejdzie.
+ */
+export function betonWWieku(beton: Beton, wiek: number, cement: KlasaCementu): Beton {
+  const udzial = dojrzalosc(wiek, cement);
+  if (udzial === 1) return beton;
+  const fcm = udzial * beton.fcm;
+  const fck = Math.max(fcm - 8, 1);
+  return {
+    ...beton, fcm, fck, fckCube: (beton.fckCube * fck) / beton.fck,
+    fctm: udzial * beton.fctm, fctk005: udzial * beton.fctk005, Ecm: 22_000 * (fcm / 10) ** 0.3,
+  };
+}
 
 function wlasnosciBetonu(klasa: KlasaBetonu | null, fck: number, fckCube: number, fcm: number): Beton {
   const fctm = fck <= 50 ? 0.3 * fck ** (2 / 3) : 2.12 * Math.log(1 + fcm / 10);

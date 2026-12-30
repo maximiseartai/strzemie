@@ -1,6 +1,6 @@
 /** Metody do oceny: kod od LLM, linie bazowe, wzór potęgowy i dokładny silnik. Cały kod przechodzi tę samą kontrolę i ten sam pomiar. */
 import { analizuj } from '@strzemie/silnik';
-import { modelBelki, nosnosciPrzekroju, rekordNaProjekt } from './belka.ts';
+import { modelBelki, nosnosciPrzekroju, rekordNaProjekt, UPROSZCZENIA_ZESTAWU } from './belka.ts';
 import { LINIE_BAZOWE } from './bazowe.ts';
 import { LIMITY, sprawdzKod } from './kontrola.ts';
 import { percentyl } from './miary.ts';
@@ -86,7 +86,7 @@ export function metodyWzorcowe(czasNa: Zestaw): MetodaDoOceny[] {
     szacuj: ({ rekordy }) => rekordy.map((r) => wielkosci.map((w) => r[w])),
   });
   return [
-    wzorzec('silnik', 'dokładny silnik, cała belka', [...WIELKOSCI], () => projekty.reduce((s, p) => s + Number(analizuj(p).ok), 0)),
+    wzorzec('silnik', 'dokładny silnik, cała belka', [...WIELKOSCI], () => projekty.reduce((s, p) => s + Number(analizuj(p, UPROSZCZENIA_ZESTAWU).ok), 0)),
     wzorzec('silnik-przekroj', 'dokładny silnik, same nośności przekroju', ['m_rd_knm', 'v_rd_kn', 't_rd_knm'],
       () => modele.reduce((s, m) => s + nosnosciPrzekroju(m), 0)),
   ];
