@@ -7,7 +7,7 @@
  * Kod wyjścia: 0 = wszystko w tolerancji, 1 = przekroczenie albo wielkość bez porównania.
  */
 import { readFileSync } from 'node:fs';
-import { analizuj, zbudujModel, type Analiza, type Projekt } from '@strzemie/silnik';
+import { analizuj, zbudujModel, zProjekt, type Analiza, type Projekt } from '@strzemie/silnik';
 import { odczytaj } from './porownaj.ts';
 
 /** Ułamek wartości największej w belce (statyka, ugięcia) albo wartości odniesienia. Ustalone przed pierwszym porównaniem, jak w `porownaj.ts`. */
@@ -56,7 +56,7 @@ function doWielokata(wielokat: readonly (readonly [number, number])[], [M, B]: P
 function porownaj(b: Belka, znakT: 1 | -1): void {
   const dodaj = (wielkosc: Wielkosc, miejsce: string, silnik: number, odniesienie: number, skala: number) =>
     wpisy.push({ wielkosc, belka: b.id, miejsce, silnik, odniesienie, odchylka: Number.isFinite(silnik) ? Math.abs(silnik - odniesienie) / skala : Infinity });
-  const w = analizuj(b.projekt, { betonPo28Dniach: true, pelzanieLiniowe: true });
+  const w = analizuj(zProjekt.parse(b.projekt), { betonPo28Dniach: true, pelzanieLiniowe: true });
   if (!w.ok) throw new Error(`${b.id}: ${w.uwagi.map((u) => u.tresc).join(' ')}`);
   const a: Analiza = w.analiza;
   const { sily, ugiecie, bok, sigmaPretow } = a.stany.teraz;
@@ -89,7 +89,7 @@ function porownaj(b: Belka, znakT: 1 | -1): void {
     });
   }
 
-  const { sekcje, geometria } = zbudujModel(b.projekt);
+  const { sekcje, geometria } = zbudujModel(zProjekt.parse(b.projekt));
   if (b.srodekScinania !== undefined) dodaj('środek ścinania', b.projekt.przekroj.ksztalt, geometria.yScinania, b.srodekScinania, geometria.h);
   b.prety.forEach(([y, z], i) => {
     const najblizej = Math.min(...sekcje[0]!.prety.map((p) => Math.hypot(p.y - y, p.z - z)));
@@ -111,7 +111,7 @@ const wybrana = process.argv.includes('--belka') ? process.argv[process.argv.ind
 const { belki } = JSON.parse(readFileSync(new URL('./odniesienie/przestrzenne.json', import.meta.url), 'utf8')) as { belki: Belka[] };
 // Kontrakt nie ustala znaku T, więc przyjmujemy jeden wspólny dla całego zestawu.
 const zgodnosc = belki.reduce((s, b) => {
-  const w = analizuj(b.projekt);
+  const w = analizuj(zProjekt.parse(b.projekt));
   return w.ok ? s + b.x.reduce((t, x, i) => t + odczytaj(w.analiza.x, w.analiza.stany.teraz.sily.T, x, null) * b.statyka.T[i]!, 0) : s;
 }, 0);
 for (const b of belki) if (!wybrana || b.id === wybrana) porownaj(b, zgodnosc < 0 ? -1 : 1);
