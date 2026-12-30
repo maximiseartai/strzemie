@@ -19,6 +19,8 @@ export const WIDOKI: readonly Wpis<Exclude<WidokBelki, '3d'>>[] = [
 
 /** Strony dodatkowe, dostępne z menu. */
 export const STRONY: readonly Wpis<Exclude<Strona, 'belka'>>[] = [
+  { id: 'uniesie', nazwa: 'Ile jeszcze uniesie', Widok: lazy(() => import('../uniesie/index.tsx')) },
+  { id: 'prety', nazwa: 'Pręty na budowę', Widok: lazy(() => import('../prety/index.tsx')) },
   { id: 'algorytm', nazwa: 'Szybki algorytm', Widok: lazy(() => import('../algorytm/index.tsx')), pusty: true },
   { id: 'sprawdzenie', nazwa: 'Sprawdzenie', Widok: lazy(() => import('../sprawdzenie/index.tsx')) },
 ];

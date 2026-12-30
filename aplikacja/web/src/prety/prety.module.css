@@ -1,0 +1,285 @@
+/* Układ jak przy belce: z lewej ile stali, z prawej rysunek, a pod nim wykaz. */
+.strona {
+  display: grid;
+  grid-template: minmax(0, 1fr) / var(--szer-kolumny) minmax(0, 1fr);
+  height: 100%;
+}
+.kolumna {
+  display: grid;
+  align-content: start;
+  gap: var(--o-3);
+  overflow-y: auto;
+  padding: var(--o-2) var(--brzeg) var(--o-4);
+  scrollbar-width: thin;
+}
+.zdanie {
+  font-size: var(--t-3);
+  line-height: 1.15;
+  letter-spacing: -0.015em;
+}
+.zdanie[data-zle] {
+  color: var(--zle);
+}
+.akcje {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--o-1) var(--o-3);
+}
+.sumy {
+  margin: 0;
+}
+.sumy > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: var(--wiersz);
+}
+.sumy dt {
+  color: var(--tekst-2);
+}
+.sumy dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+.powrot {
+  display: none;
+}
+.arkusz {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: var(--o-4);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: var(--o-2) var(--brzeg) var(--o-5) 0;
+  scrollbar-width: thin;
+}
+/* Tak jak na kartce: przekrój obok wykazu. Gdy przekrojów jest więcej, schodzą pod wykaz, bo on wskazuje pręty na rysunku wyżej. */
+.dol {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: start;
+  gap: var(--o-4);
+}
+.przekroje {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--o-3) var(--o-4);
+}
+.dol[data-wiele] > .przekroje {
+  order: 1;
+}
+.dol[data-wiele] > .wykaz {
+  flex-basis: 100%;
+}
+
+/* ---- Rysunek ---- */
+
+.rysunek {
+  display: block;
+  font-family: var(--kroj-waski);
+  font-size: var(--t-1);
+  font-variant-numeric: tabular-nums;
+}
+.rysunek path {
+  fill: none;
+  stroke-linejoin: round;
+}
+.rysunek text {
+  fill: var(--tekst);
+}
+.rysunek .beton {
+  fill: color-mix(in oklab, var(--tekst) 5%, var(--tlo));
+  stroke: var(--tekst-2);
+}
+.krawedz {
+  stroke: color-mix(in oklab, var(--tekst) 50%, var(--tlo));
+}
+.ukryta {
+  stroke: color-mix(in oklab, var(--tekst) 50%, var(--tlo));
+  stroke-dasharray: 6 4;
+}
+.podpora,
+.sciana {
+  fill: color-mix(in oklab, var(--tekst) 15%, var(--tlo));
+}
+.pret {
+  stroke: var(--tekst);
+  stroke-width: 2;
+}
+.strzemie {
+  stroke: var(--tekst-2);
+}
+.kropka {
+  fill: var(--tekst);
+}
+.trafienie {
+  stroke: transparent;
+  stroke-width: 12;
+}
+.znak {
+  stroke: var(--tekst);
+  stroke-width: 2;
+}
+.wymiar,
+.pomocnicza {
+  stroke: var(--tekst-2);
+  stroke-width: 0.75;
+}
+.pomocnicza {
+  stroke-dasharray: 3 3;
+}
+.numer circle {
+  fill: var(--tlo);
+  stroke: var(--tekst);
+}
+.numer text,
+.liczba,
+.litera {
+  text-anchor: middle;
+}
+.numer text,
+.litera,
+.tytulPrzekroju {
+  font-weight: 600;
+}
+.rysunek .liczba,
+.rysunek .wymiarHaka,
+.rysunek .opisZakladu {
+  fill: var(--tekst-2);
+}
+/* Opis krótkiego pręta wystaje poza niego i trafia na linie zakładu. */
+.opis {
+  white-space: pre;
+  stroke: var(--tlo);
+  stroke-width: 4px;
+  paint-order: stroke;
+}
+.opisZakladu {
+  text-anchor: end;
+}
+
+/* Wskazana pozycja jest różowa wszędzie naraz: w belce, pod nią, w przekroju i w wykazie. */
+.czesc[data-wskazana] :is(.pret, .strzemie) {
+  stroke: var(--chwyt);
+  stroke-width: 3;
+}
+.czesc[data-wskazana] .strzemie {
+  stroke-width: 2;
+}
+.czesc[data-wskazana] .kropka,
+[data-wskazana] .numer circle {
+  fill: var(--chwyt);
+}
+[data-wskazana] .numer circle {
+  stroke: var(--chwyt);
+}
+.rysunek .czesc[data-wskazana] text {
+  fill: var(--chwyt);
+}
+.rysunek [data-wskazana] .numer text,
+[data-wskazana] .rysunek .numer text {
+  fill: var(--tlo);
+}
+
+/* ---- Wykaz ---- */
+
+.wykaz,
+.wykazNaKartce {
+  width: 100%;
+  border-collapse: collapse;
+}
+.wykaz {
+  flex: 1 1 34rem;
+  width: auto;
+  min-width: 0;
+  max-width: 56rem;
+}
+.wykaz :is(th, td),
+.wykazNaKartce :is(th, td) {
+  padding: 0 0 0 var(--o-3);
+  border-bottom: 1px solid color-mix(in oklab, var(--tekst) 15%, var(--tlo));
+  font-weight: 400;
+  text-align: right;
+  white-space: nowrap;
+}
+.wykaz td {
+  height: 3.5rem;
+}
+.wykaz :is(th, td):first-child,
+.wykazNaKartce :is(th, td):first-child {
+  width: 2rem;
+  padding: 0;
+  text-align: left;
+}
+.wykaz :is(th, td):nth-child(2),
+.wykazNaKartce :is(th, td):nth-child(2) {
+  text-align: left;
+}
+.wykaz thead,
+.wykazNaKartce thead {
+  color: var(--tekst-2);
+  font-size: var(--t-1);
+}
+.wykaz tr[data-wskazana] {
+  background: color-mix(in oklab, var(--chwyt) 5%, var(--tlo));
+}
+.wykaz button {
+  display: grid;
+  min-width: var(--cel);
+  height: var(--cel);
+  padding: 0;
+  border: 0;
+  border-radius: var(--r);
+  background: transparent;
+  align-items: center;
+}
+.wykaz tr[data-wskazana] :is(.pret, .strzemie) {
+  stroke: var(--chwyt);
+}
+.wykazNaKartce {
+  flex: 1;
+  font-size: var(--t-1);
+}
+.wykazNaKartce :is(th, td) {
+  padding-left: var(--o-2);
+}
+.suma td {
+  color: var(--tekst-2);
+}
+.razem td {
+  border-bottom: 0;
+  font-weight: 600;
+}
+.razem td:nth-child(2) {
+  text-align: left;
+}
+
+@media (max-width: 47.99em) {
+  .strona {
+    display: block;
+    height: auto;
+  }
+  .kolumna {
+    padding-bottom: var(--o-3);
+  }
+  .powrot {
+    display: block;
+  }
+  .arkusz {
+    padding: 0 var(--brzeg) var(--o-5);
+    overflow: visible;
+  }
+}
+/* Kształt i cztery liczby mieszczą się obok siebie, gdy nagłówki się łamią. */
+@media (max-width: 30em) {
+  .wykaz :is(th, td) {
+    padding-left: var(--o-1);
+  }
+  .wykaz thead span {
+    display: block;
+  }
+  .wykaz :is(th, td):first-child {
+    width: auto;
+  }
+}

@@ -11,7 +11,7 @@ export type Zaznaczenie =
 /** Co pokazują kolory na belce 3D. */
 export type IdMapy = 'brak' | 'wytezenie' | 'ugiecie' | 'betonNaprezenia' | 'stalNaprezenia' | 'rysy';
 
-export type Strona = 'belka' | 'algorytm' | 'sprawdzenie';
+export type Strona = 'belka' | 'uniesie' | 'prety' | 'algorytm' | 'sprawdzenie';
 export type WidokBelki = '3d' | 'wykresy' | 'proba' | 'obliczenia';
 export type WielkoscWykresu = 'M' | 'V' | 'T' | 'ugiecie';
 

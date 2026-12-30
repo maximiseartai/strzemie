@@ -1,0 +1,144 @@
+@page kartka-a4 {
+  size: A4 landscape;
+  margin: 0;
+}
+@page kartka-a3 {
+  size: A3 landscape;
+  margin: 0;
+}
+
+.okno {
+  position: fixed;
+  z-index: 50;
+  inset: 0;
+  display: grid;
+  grid-template: auto minmax(0, 1fr) / minmax(0, 1fr);
+  outline: 0;
+  background: color-mix(in oklab, var(--tekst) 15%, var(--tlo));
+}
+.pasek {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--o-2) var(--o-3);
+  padding: var(--o-2) var(--o-3) var(--o-2) var(--o-4);
+  background: var(--tlo);
+}
+.tytul {
+  flex: 1;
+  white-space: nowrap;
+}
+.formaty {
+  width: 7rem;
+}
+.stol {
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: var(--o-4);
+}
+.stol:focus-visible {
+  outline-offset: -2px;
+}
+.kartki {
+  display: grid;
+  gap: var(--o-4);
+  justify-content: safe center;
+}
+
+.kartka {
+  display: grid;
+  grid-template: 10mm minmax(0, 1fr) 10mm / minmax(0, 1fr);
+  width: var(--szer);
+  height: var(--wys);
+  padding: 12mm;
+  overflow: hidden;
+  background: var(--tlo);
+  color: var(--tekst);
+  font-size: var(--t-1);
+  line-height: 1.4;
+}
+.kartka header,
+.kartka footer {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--o-3);
+  color: var(--tekst-2);
+  white-space: nowrap;
+}
+.kartka footer {
+  align-items: end;
+}
+.kartka b {
+  overflow: hidden;
+  color: var(--tekst);
+  font-weight: 600;
+  text-overflow: ellipsis;
+}
+.trescKartki {
+  display: grid;
+  align-content: start;
+  gap: var(--o-3);
+}
+.rzad {
+  display: flex;
+  align-items: start;
+  gap: var(--o-3);
+}
+.rzad > svg {
+  flex-shrink: 0;
+}
+
+@media (max-width: 47.99em) {
+  .stol {
+    padding: var(--o-2);
+  }
+  .pasek {
+    padding-left: var(--o-3);
+  }
+  .tytul {
+    flex-basis: 100%;
+  }
+}
+
+@media print {
+  /* Na papier idą same kartki. Aplikacja pod nimi i dymki znikają. */
+  :global(html):has(.okno),
+  :global(body):has(.okno) {
+    height: auto;
+    overflow: visible !important;
+    background: none;
+  }
+  :global(body):has(.okno) > *:not(:has(.okno)) {
+    display: none !important;
+  }
+  .okno {
+    position: static;
+    display: block;
+    background: none;
+  }
+  .pasek {
+    display: none;
+  }
+  .stol,
+  .kartki {
+    display: block;
+    overflow: visible;
+    padding: 0;
+  }
+  .kartki {
+    zoom: 1 !important;
+  }
+  .kartka {
+    page: kartka-a4;
+    break-after: page;
+    break-inside: avoid;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+  .kartka[data-format='A3'] {
+    page: kartka-a3;
+  }
+  .kartka:last-child {
+    break-after: auto;
+  }
+}

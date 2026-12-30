@@ -1,0 +1,202 @@
+/** Belka z boku z wyciągniętymi prętami i jej przekroje. Pręt i pozycja w wykazie wskazują się nawzajem. */
+import type { ReactNode } from 'react';
+import type { Model, Pozycja, Wykaz } from '@strzemie/silnik';
+import { zapis, zJednostka } from '../format.ts';
+import { PISMO, rozsun, szerokoscTekstu } from '../ui/etykiety.ts';
+import css from './prety.module.css';
+import { gruboscSciany, PODPORA, ulozPrzekroj, wWidoku, type Przekroj, type UkladWidoku } from './uklad.ts';
+
+export interface Wskazywanie {
+  nr: number | null;
+  onWskaz: (nr: number | null) => void;
+}
+
+interface PropsWidoku {
+  model: Model;
+  wykaz: Wykaz;
+  u: UkladWidoku;
+  przekroje?: readonly Przekroj[];
+  wskazywanie?: Wskazywanie;
+  /** Grupy prętów i strefy strzemion, które różnią się od belki obok. */
+  zmienione?: ReadonlySet<string>;
+}
+
+const n = (v: number): string => String(Math.round(v * 10) / 10);
+const mm = (m: number): string => zapis(m * 1000, 0);
+
+export const pozycjaNr = ({ pozycje }: Wykaz, nr: number): Pozycja => pozycje[nr - 1]!;
+
+/** Najechanie działa myszą, a stuknięcie palcem. Linia ma pole trafienia szersze niż ona sama. */
+export const wskazuje = (nr: number, { nr: wskazany, onWskaz }: Wskazywanie) => ({
+  onPointerEnter: (e: { pointerType: string }) => { if (e.pointerType === 'mouse') onWskaz(nr); },
+  onPointerLeave: (e: { pointerType: string }) => { if (e.pointerType === 'mouse') onWskaz(null); },
+  onPointerUp: (e: { pointerType: string }) => { if (e.pointerType !== 'mouse') onWskaz(wskazany === nr ? null : nr); },
+});
+
+function Czesc({ nr, wskazywanie, wyrozniona = false, children }: { nr: number; wskazywanie: Wskazywanie | undefined; wyrozniona?: boolean; children: ReactNode }) {
+  return <g className={css.czesc} data-wskazana={wskazywanie?.nr === nr || wyrozniona || undefined} {...(wskazywanie ? wskazuje(nr, wskazywanie) : {})}>{children}</g>;
+}
+
+/** Widoczna linia i niewidoczna, w którą łatwo trafić. */
+const Linia = ({ d, klasa }: { d: string; klasa: string | undefined }) => <><path className={css.trafienie} d={d} /><path className={klasa} d={d} /></>;
+
+export function Widok({ model, wykaz, u, przekroje = [], wskazywanie, zmienione }: PropsWidoku) {
+  const { projekt, geometria: { h, obrys, otwor } } = model;
+  const { belka: { podpory, dlugosc: L }, zbrojenie } = projekt;
+  const { x, y } = u;
+  const poziomy = (punkty: readonly { y: number }[]) => [...new Set(punkty.map((p) => p.y))].filter((v) => v > 0 && v < h)
+    .map((v) => `M${n(x(u.beton.od))} ${n(y(v))}H${n(x(u.beton.do))}`).join('');
+  const strefy = new Map(wykaz.strzemiona.filter((s) => s.indeksStrefy !== null).map((s) => [`${s.indeksStrefy}/${s.nr}`, s]));
+  const osie = [...new Set([0, ...podpory.map((p) => p.x), L])].sort((a, b) => a - b);
+  const zWymiarami = u.wyciagniete.length > 0;
+  return (
+    <svg className={css.rysunek} width={u.szerokosc} height={u.wysokosc} viewBox={`0 0 ${u.szerokosc} ${u.wysokosc}`} role="img" aria-label={`Zbrojenie belki: ${projekt.nazwa}`}>
+      <rect className={css.beton} x={x(u.beton.od)} y={y(h)} width={x(u.beton.do) - x(u.beton.od)} height={y(0) - y(h)} />
+      <path className={css.krawedz} d={poziomy(obrys)} />
+      {otwor ? <path className={css.ukryta} d={poziomy(otwor)} /> : null}
+      {podpory.map((p) => {
+        const wLewo = p.x < L / 2;
+        if (p.rodzaj === 'przegubowa') {
+          const pol = Math.max(p.szerokosc, 100) / 2000;
+          return <rect key={p.id} className={css.podpora} x={x(p.x - pol)} y={y(0)} width={x(2 * pol) - x(0)} height={PODPORA} />;
+        }
+        const g = gruboscSciany(p);
+        return <rect key={p.id} className={css.sciana} x={x(wLewo ? p.x - g : p.x)} y={y(h) - 8} width={x(g) - x(0)} height={y(0) - y(h) + 16} />;
+      })}
+      {[...strefy.values()].map((s) => {
+        const [g, d] = [Math.max(...s.naroza.map((p) => p.y)), Math.min(...s.naroza.map((p) => p.y))];
+        return (
+          <Czesc key={`${s.indeksStrefy}/${s.nr}`} nr={s.nr} wskazywanie={wskazywanie} wyrozniona={zmienione?.has(zbrojenie.strzemiona[s.indeksStrefy!]!.id) ?? false}>
+            <Linia klasa={css.strzemie} d={s.x.map((v) => `M${n(x(v))} ${n(y(g))}V${n(y(d))}`).join('')} />
+          </Czesc>
+        );
+      })}
+      {wWidoku(wykaz).map((p) => (
+        <Czesc key={`${p.indeksGrupy}/${p.y}/${p.odX}`} nr={p.nr} wskazywanie={wskazywanie} wyrozniona={zmienione?.has(zbrojenie.prety[p.indeksGrupy]!.id) ?? false}>
+          <Linia klasa={css.pret} d={`${p.ramieOd ? `M${n(x(p.odX))} ${n(y(wBetonie(p.y + p.ramieOd, h)))}L` : 'M'}${n(x(p.odX))} ${n(y(p.y))}H${n(x(p.doX))}${p.ramieDo ? `V${n(y(wBetonie(p.y + p.ramieDo, h)))}` : ''}`} />
+        </Czesc>
+      ))}
+      {zWymiarami ? (
+        <>
+          {przekroje.map((p) => (
+            <g key={p.nazwa}>
+              <path className={css.znak} d={`M${n(x(p.x))} ${n(y(h) - 4)}v-8M${n(x(p.x))} ${n(y(0) + 4)}v8`} />
+              <text className={css.litera} x={x(p.x)} y={y(h) - 16}>{p.nazwa}</text>
+            </g>
+          ))}
+          {zbrojenie.strzemiona.map((s, i) => {
+            const ulozone = wykaz.strzemiona.find((q) => q.indeksStrefy === i);
+            if (!ulozone) return null;
+            const [a, b] = [x(Math.max(0, s.odX)), x(Math.min(L, s.doX))];
+            const opis = [`${ulozone.x.length}⌀${s.srednica} co ${s.rozstaw}`, `co ${s.rozstaw}`].find((t) => szerokoscTekstu(t, PISMO) < b - a - 8);
+            return <Czesc key={s.id} nr={ulozone.nr} wskazywanie={wskazywanie}><Wymiar a={a} b={b} y={u.yStref} opis={opis} /></Czesc>;
+          })}
+          {osie.slice(1).map((b, i) => {
+            const opis = mm(b - osie[i]!);
+            return <Wymiar key={b} a={x(osie[i]!)} b={x(b)} y={u.yPrzesel} opis={szerokoscTekstu(opis, PISMO) < x(b) - x(osie[i]!) - 8 ? opis : undefined} />;
+          })}
+        </>
+      ) : null}
+      {u.wyciagniete.map((p) => <WyciagnietyPret key={`${p.nr}/${p.indeksGrupy}/${p.odX}`} p={p} u={u} wykaz={wykaz} wskazywanie={wskazywanie} />)}
+    </svg>
+  );
+}
+
+/** Zagięty koniec, dłuższy niż belka jest wysoka, wchodzi w ścianę, a na tym rysunku kończy się na jej krawędzi. */
+const wBetonie = (v: number, h: number): number => Math.min(Math.max(v, 0), h);
+
+function WyciagnietyPret({ p, u: { x, szerokosc }, wykaz, wskazywanie }: { p: UkladWidoku['wyciagniete'][number]; u: UkladWidoku; wykaz: Wykaz; wskazywanie: Wskazywanie | undefined }) {
+  const pozycja = pozycjaNr(wykaz, p.nr);
+  const [a, b] = [x(p.odX), x(p.doX)];
+  const opis = `${p.sztuk}⌀${pozycja.srednica}  L = ${zapis(pozycja.dlugosc, 0)}`;
+  const szer = szerokoscTekstu(opis, PISMO) + 26;
+  const od = Math.max(Math.min((a + b) / 2 - szer / 2, szerokosc - szer), 0);
+  return (
+    <Czesc nr={p.nr} wskazywanie={wskazywanie}>
+      <Linia klasa={css.pret} d={`M${n(a)} ${n(p.py + p.hakOd)}V${n(p.py)}H${n(b)}V${n(p.py + p.hakDo)}`} />
+      <Numer nr={p.nr} x={od + 9} y={p.py - 12} />
+      <text className={css.opis} x={od + 24} y={p.py - 7.5}>{opis}</text>
+      {p.zaklad > 0 ? (
+        <>
+          <path className={css.pomocnicza} d={`M${n(a)} ${n(p.py)}v-${NAD_ZAKLADEM}M${n(a + (x(p.zaklad) - x(0)))} ${n(p.py)}v-${NAD_ZAKLADEM}`} />
+          {/* Na lewo od początku pręta jest pusto, chyba że wystaje tam opis pręta krótszego od niego. */}
+          <text className={css.opisZakladu} x={a - 6} y={p.py + (od < a ? 14 : 4.5)}>zakład {mm(p.zaklad)}</text>
+        </>
+      ) : null}
+    </Czesc>
+  );
+}
+
+const NAD_ZAKLADEM = 40;
+
+export const Numer = ({ nr, x, y }: { nr: number; x: number; y: number }) => (
+  <g className={css.numer}>
+    <circle cx={x} cy={y} r={9} />
+    <text x={x} y={y + 4.5}>{nr}</text>
+  </g>
+);
+
+const Wymiar = ({ a, b, y, opis }: { a: number; b: number; y: number; opis: string | undefined }) => (
+  <>
+    <path className={css.wymiar} d={`M${n(a)} ${n(y)}H${n(b)}M${n(a - 3)} ${n(y + 3)}l6 -6M${n(b - 3)} ${n(y + 3)}l6 -6`} />
+    {opis ? <text className={css.liczba} x={(a + b) / 2} y={y - 5}>{opis}</text> : null}
+  </>
+);
+
+interface PropsPrzekroju {
+  model: Model;
+  wykaz: Wykaz;
+  przekroj: Przekroj;
+  /** px na mm. */
+  skala: number;
+  wskazywanie?: Wskazywanie;
+  zmienione?: ReadonlySet<string>;
+  zOpisami?: boolean;
+}
+
+export function PrzekrojPretow({ model, wykaz, przekroj: { nazwa, sekcja, x }, skala, wskazywanie, zmienione, zOpisami = true }: PropsPrzekroju) {
+  const { projekt: { zbrojenie }, geometria: { h, obrys, otwor, szerokoscCalkowita: { od, do: dokad } } } = model;
+  const u = ulozPrzekroj(model, skala, zOpisami);
+  const lamana = (punkty: readonly { y: number; z: number }[], zamknieta: boolean) => `M${punkty.map((p) => `${n(u.x(p.z))} ${n(u.y(p.y))}`).join('L')}${zamknieta ? 'Z' : ''}`;
+  const wSekcji = wykaz.prety.filter((p) => p.odX <= x && x <= p.doX);
+  const nrGrupy = (i: number) => wSekcji.find((p) => p.indeksGrupy === i)?.nr ?? wykaz.prety.find((p) => p.indeksGrupy === i)!.nr;
+  const strzemiona = wykaz.strzemiona.filter((s) => s.indeksStrefy === null || s.indeksStrefy === sekcja.strzemiona?.indeksStrefy);
+  const grupy = zbrojenie.prety.flatMap((g, i) => {
+    const prety = sekcja.prety.filter((p) => p.indeksGrupy === i);
+    return prety.length > 0 ? [{ id: g.id, i, srednica: g.srednica, prety, nr: nrGrupy(i) }] : [];
+  });
+  const prawa = u.x(dokad) + 12;
+  const wysokosci = rozsun(grupy.map((g) => ({ srodek: u.y(g.prety.reduce((s, p) => s + p.y, 0) / g.prety.length), rozmiar: 18 })), 8, u.wysokosc - 8, 4);
+  return (
+    <svg className={css.rysunek} width={u.szerokosc} height={u.wysokosc} viewBox={`0 0 ${u.szerokosc} ${u.wysokosc}`} role="img" aria-label={`Przekrój ${nazwa}`}>
+      <path className={css.beton} d={`${lamana(obrys, true)}${otwor ? lamana(otwor, true) : ''}`} fillRule="evenodd" />
+      {strzemiona.map((s, i) => (
+        <Czesc key={i} nr={s.nr} wskazywanie={wskazywanie} wyrozniona={s.indeksStrefy !== null && (zmienione?.has(zbrojenie.strzemiona[s.indeksStrefy]!.id) ?? false)}>
+          <Linia klasa={css.strzemie} d={lamana(s.naroza, s.naroza.length > 2)} />
+        </Czesc>
+      ))}
+      {grupy.map((g, k) => {
+        // Kreska idzie od pręta najbliższego opisowi.
+        const bliski = g.prety.reduce((a, p) => (p.z > a.z ? p : a));
+        return (
+          <Czesc key={g.id} nr={g.nr} wskazywanie={wskazywanie} wyrozniona={zmienione?.has(g.id) ?? false}>
+            {g.prety.map((p) => <circle key={`${p.y}/${p.z}`} className={css.kropka} cx={u.x(p.z)} cy={u.y(p.y)} r={Math.max((p.srednica / 2) * skala, 2)} />)}
+            {zOpisami ? (
+              <>
+                <path className={css.pomocnicza} d={`M${n(u.x(bliski.z))} ${n(u.y(bliski.y))}L${n(prawa)} ${n(wysokosci[k]!)}`} />
+                <Numer nr={g.nr} x={prawa + 9} y={wysokosci[k]!} />
+                <text className={css.opis} x={prawa + 24} y={wysokosci[k]! + 4.5}>{g.prety.length}⌀{g.srednica}</text>
+              </>
+            ) : null}
+          </Czesc>
+        );
+      })}
+      {zOpisami ? (
+        <>
+          <text className={css.tytulPrzekroju} x={u.x(od)} y={14}>{nazwa}-{nazwa}</text>
+          <text className={css.wymiarHaka} x={u.x(od)} y={u.y(0) + 16}>{zapis(dokad - od, 0)} × {zJednostka(h, 'wymiar')}</text>
+        </>
+      ) : null}
+    </svg>
+  );
+}

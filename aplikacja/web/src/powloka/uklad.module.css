@@ -18,6 +18,8 @@
   min-height: 0;
 }
 .kolumna {
+  /* Napisy dla czytnika są pozycjonowane bezwzględnie. Bez tego wydłużałyby całą stronę, a nie przewijany obszar. */
+  position: relative;
   overflow-y: auto;
   overscroll-behavior: contain;
   padding: var(--o-2) 0 var(--o-4);

@@ -11,6 +11,7 @@ import { Tekst } from '../obliczenia/Tekst.tsx';
 import { zapasBelki } from '../obliczenia/zapas.ts';
 import { useAnaliza } from '../stan/analiza.ts';
 import { useProjekt } from '../stan/projekt.ts';
+import { PrzyciskPropozycji } from '../prety/Propozycje.tsx';
 import { otworz, otworzElement, otworzGrupe, otworzSpecjaliste, pokazObliczenia, useWidok, wskazX } from '../stan/widok.ts';
 import { Przycisk } from '../ui/index.tsx';
 import { NAZWA_SKUTKU } from '../wykresy/serie.ts';
@@ -45,6 +46,7 @@ function Wynik({ analiza }: { analiza: Analiza }) {
           {przekroczony ? <Powod s={przekroczony} projekt={projekt} /> : null}
           <div className={css.przyciski}>
             {przekroczony ? <Popraw s={przekroczony} projekt={projekt} analiza={analiza} wariant="glowny" /> : null}
+            {przekroczony ? <PrzyciskPropozycji /> : null}
             {pekniecie ? <Przycisk onClick={pekniecie.odtworz}>Obejrzyj od początku</Przycisk> : null}
           </div>
         </div>
