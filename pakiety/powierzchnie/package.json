@@ -1,0 +1,17 @@
+{
+  "name": "@strzemie/powierzchnie",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typy": "tsc -p ."
+  },
+  "dependencies": {
+    "@strzemie/silnik": "*",
+    "@strzemie/uklady": "*",
+    "zod": "^4.6.7"
+  }
+}
