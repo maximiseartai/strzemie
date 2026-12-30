@@ -1,0 +1,2440 @@
+{
+ "meta": {
+  "opis": "Odporność ogniowa belek żelbetowych: tablice, krzywe i współczynniki. Raport research/10-pozar.md.",
+  "data": "2026-12-30",
+  "jednostki": "mm, MPa, °C, minuty; ciepło: W, J, kg, m, K",
+  "interpolacja": "liniowa między podanymi punktami, o ile rekord nie mówi inaczej"
+ },
+ "status_normy": [
+  {
+   "norma": "PN-EN 1992-1-2:2008",
+   "wycofana": "2024-05-17",
+   "zastapiona_przez": "PN-EN 1992-1-2:2024-05 (wersja angielska, wprowadza EN 1992-1-2:2023)",
+   "aktualna_w_ocenie_zgodnosci_do": "2028-03-31",
+   "zrodlo": {
+    "norma": "Komunikat PKN 10/2026, poz. 18",
+    "url": "https://pkn.pl/sites/default/files/sites/default/files/imce/files/komunikaty/Komunikat_nr%2010_2026.pdf"
+   }
+  },
+  {
+   "norma": "PN-EN 1992-1-2:2008/Ap1:2010",
+   "tresc": "Tablica 5.5, R240, kolumna 3: a = 80 zamiast 70. Nowe tablice C (słupy).",
+   "zrodlo": {
+    "norma": "PKN",
+    "url": "https://sklep.pkn.pl/fileuploader/download/download/?d=0&fileId=6362"
+   }
+  },
+  {
+   "norma": "PN-EN 1992-1-2:2008/Ap2:2016-09",
+   "tresc": "Poprawia wzory k_s w 4.2.4.3 i 5.2(6). Starsze druki polskiej normy mają w nich błąd.",
+   "zrodlo": {
+    "norma": "PKN",
+    "url": "https://sklep.pkn.pl/fileuploader/download/download/?d=0&fileId=7554"
+   }
+  },
+  {
+   "norma": "PN-EN 1992-1-2:2008/NA:2010",
+   "tresc": "Załącznik krajowy, 2 strony, płatny. Treści nie otwarto.",
+   "zrodlo": {
+    "norma": "PKN, karta",
+    "url": "https://sklep.pkn.pl/pn-en-1992-1-2-2008-na-2010p.html"
+   }
+  }
+ ],
+ "wymagania": {
+  "akt": "Dz.U. 2026 poz. 1579, w mocy od 2026-12-01",
+  "zrodlo": {
+   "norma": "WT 2026, § 223-227 i 394",
+   "url": "https://api.sejm.gov.pl/eli/acts/DU/2026/1579/text.pdf"
+  },
+  "klasa_budynku_ZL": {
+   "kolumny": [
+    "ZL I",
+    "ZL II",
+    "ZL III",
+    "ZL IV",
+    "ZL V"
+   ],
+   "N": [
+    "B",
+    "B",
+    "C",
+    "D",
+    "C"
+   ],
+   "SW": [
+    "B",
+    "B",
+    "B",
+    "C",
+    "B"
+   ],
+   "W": [
+    "B",
+    "B",
+    "B",
+    "B",
+    "B"
+   ],
+   "WW": [
+    "A",
+    "A",
+    "A",
+    "B",
+    "A"
+   ],
+   "punkt": "§ 223 ust. 2"
+  },
+  "obnizenie_ZL": {
+   "jedna_kondygnacja": {
+    "ZL I": "D",
+    "ZL II": "D",
+    "ZL III": "D"
+   },
+   "dwie_kondygnacje_strop_do_9m": {
+    "ZL I": "C",
+    "ZL II": "C",
+    "ZL III": "D"
+   },
+   "punkt": "§ 223 ust. 3"
+  },
+  "klasa_budynku_PM": {
+   "kolumny": [
+    "1 kondygnacja",
+    "N",
+    "SW",
+    "W",
+    "WW"
+   ],
+   "wiersze": [
+    {
+     "Q_do": 500,
+     "klasy": [
+      "E",
+      "D",
+      "C",
+      "B",
+      "B"
+     ]
+    },
+    {
+     "Q_do": 1000,
+     "klasy": [
+      "D",
+      "D",
+      "C",
+      "B",
+      "B"
+     ]
+    },
+    {
+     "Q_do": 2000,
+     "klasy": [
+      "C",
+      "C",
+      "C",
+      "B",
+      "B"
+     ]
+    },
+    {
+     "Q_do": 4000,
+     "klasy": [
+      "B",
+      "B",
+      "B",
+      null,
+      null
+     ]
+    },
+    {
+     "Q_do": null,
+     "klasy": [
+      "A",
+      "A",
+      "A",
+      null,
+      null
+     ]
+    }
+   ],
+   "punkt": "§ 223 ust. 4"
+  },
+  "R_glownej_konstrukcji": {
+   "A": 240,
+   "B": 120,
+   "C": 60,
+   "D": 30,
+   "E": 15
+  },
+  "R_dachu": {
+   "A": 30,
+   "B": 30,
+   "C": 15,
+   "D": null,
+   "E": null
+  },
+  "REI_stropu": {
+   "A": 120,
+   "B": 60,
+   "C": 60,
+   "D": 30,
+   "E": null
+  },
+  "punkt": "§ 227 ust. 1",
+  "uwaga_E": "R 15 dla klasy E jest nowe. Nie dotyczy budynku z tryskaczami ani strefy PM do 500 MJ/m².",
+  "bez_wymagan": "§ 224: m.in. dom jednorodzinny do 3 kondygnacji nadziemnych, wolno stojący garaż do 2 stanowisk, budynek gospodarczy do 2 kondygnacji w zabudowie jednorodzinnej.",
+  "tryskacze": "§ 225: klasa budynku N i SW o jedną niżej (nie ZL II). WW do 200 m: R 180 zamiast R 240.",
+  "poprzednio": {
+   "R_glownej_konstrukcji": {
+    "A": 240,
+    "B": 120,
+    "C": 60,
+    "D": 30,
+    "E": null
+   },
+   "akt": "Dz.U. 2022 poz. 1225, § 216",
+   "url": "https://api.sejm.gov.pl/eli/acts/DU/2022/1225/text.pdf"
+  },
+  "przejsciowe": "§ 394: gdy wniosek lub decyzja o pozwoleniu są sprzed 1.12.2026, obowiązują WT z 2002 r."
+ },
+ "tablice": {
+  "t5_5": {
+   "opis": "Belki swobodnie podparte, b_min/a",
+   "wiersze": {
+    "R30": [
+     [
+      80,
+      25
+     ],
+     [
+      120,
+      20
+     ],
+     [
+      160,
+      15
+     ],
+     [
+      200,
+      15
+     ]
+    ],
+    "R60": [
+     [
+      120,
+      40
+     ],
+     [
+      160,
+      35
+     ],
+     [
+      200,
+      30
+     ],
+     [
+      300,
+      25
+     ]
+    ],
+    "R90": [
+     [
+      150,
+      55
+     ],
+     [
+      200,
+      45
+     ],
+     [
+      300,
+      40
+     ],
+     [
+      400,
+      35
+     ]
+    ],
+    "R120": [
+     [
+      200,
+      65
+     ],
+     [
+      240,
+      60
+     ],
+     [
+      300,
+      55
+     ],
+     [
+      500,
+      50
+     ]
+    ],
+    "R180": [
+     [
+      240,
+      80
+     ],
+     [
+      300,
+      70
+     ],
+     [
+      400,
+      65
+     ],
+     [
+      600,
+      60
+     ]
+    ],
+    "R240": [
+     [
+      280,
+      90
+     ],
+     [
+      350,
+      80
+     ],
+     [
+      500,
+      75
+     ],
+     [
+      700,
+      70
+     ]
+    ]
+   },
+   "dodatek_a_sd_mm": 10,
+   "dodatek_do_kolumny": 4,
+   "zrodlo": {
+    "norma": "EN 1992-1-2:2004 (z AC:2008)",
+    "punkt": "tablica 5.5, s. 51, sprawdzona na obrazie strony i z Ap1",
+    "url": "https://www.phd.eng.br/wp-content/uploads/2015/12/en.1992.1.2.2004.pdf"
+   }
+  },
+  "t5_6": {
+   "opis": "Belki ciągłe, b_min/a",
+   "wiersze": {
+    "R30": [
+     [
+      80,
+      15
+     ],
+     [
+      160,
+      12
+     ]
+    ],
+    "R60": [
+     [
+      120,
+      25
+     ],
+     [
+      200,
+      12
+     ]
+    ],
+    "R90": [
+     [
+      150,
+      35
+     ],
+     [
+      250,
+      25
+     ]
+    ],
+    "R120": [
+     [
+      200,
+      45
+     ],
+     [
+      300,
+      35
+     ],
+     [
+      450,
+      35
+     ],
+     [
+      500,
+      30
+     ]
+    ],
+    "R180": [
+     [
+      240,
+      60
+     ],
+     [
+      400,
+      50
+     ],
+     [
+      550,
+      50
+     ],
+     [
+      600,
+      40
+     ]
+    ],
+    "R240": [
+     [
+      280,
+      75
+     ],
+     [
+      500,
+      60
+     ],
+     [
+      650,
+      60
+     ],
+     [
+      700,
+      50
+     ]
+    ]
+   },
+   "dodatek_a_sd_mm": 10,
+   "dodatek_do_kolumny": 3,
+   "zrodlo": {
+    "norma": "EN 1992-1-2:2004 (z AC:2008)",
+    "punkt": "tablica 5.6, s. 52",
+    "url": "https://www.phd.eng.br/wp-content/uploads/2015/12/en.1992.1.2.2004.pdf"
+   }
+  },
+  "srodnik": {
+   "opis": "Najmniejsza grubość środnika b_w",
+   "wiersze": {
+    "R30": {
+     "WA": 80,
+     "WB": 80,
+     "WC": 80
+    },
+    "R60": {
+     "WA": 100,
+     "WB": 80,
+     "WC": 100
+    },
+    "R90": {
+     "WA": 110,
+     "WB": 100,
+     "WC": 100
+    },
+    "R120": {
+     "WA": 130,
+     "WB": 120,
+     "WC": 120
+    },
+    "R180": {
+     "WA": 150,
+     "WB": 150,
+     "WC": 140
+    },
+    "R240": {
+     "WA": 170,
+     "WB": 170,
+     "WC": 160
+    }
+   },
+   "przyjmij": "WA",
+   "powod": "Wybór krajowy nieznany, WA jest najostrzejsza.",
+   "zrodlo": {
+    "norma": "EN 1992-1-2:2004 (z AC:2008)",
+    "punkt": "tablice 5.5 i 5.6, kolumny 6-8",
+    "url": "https://www.phd.eng.br/wp-content/uploads/2015/12/en.1992.1.2.2004.pdf"
+   }
+  },
+  "t5_7": {
+   "opis": "Belki ciągłe, zwiększone b i b_w przy pierwszej podporze pośredniej",
+   "wiersze": {
+    "R120": 220,
+    "R180": 380,
+    "R240": 480
+   },
+   "warunek": "podpora skrajna nie przenosi momentu ORAZ V_Ed > 2/3 V_Rd,max",
+   "zrodlo": {
+    "norma": "EN 1992-1-2:2004 (z AC:2008)",
+    "punkt": "tablica 5.7, s. 53",
+    "url": "https://www.phd.eng.br/wp-content/uploads/2015/12/en.1992.1.2.2004.pdf"
+   }
+  }
+ },
+ "reguly_tablic": [
+  {
+   "id": "uklad",
+   "tekst": "Tablica 5.6 tylko przy redystrybucji do 15%. Inaczej licz jak belkę swobodnie podpartą.",
+   "punkt": "5.6.3(2)"
+  },
+  {
+   "id": "a_srednie",
+   "wzor": "a_m = Σ A_si·a_i / Σ A_si, a_i do najbliższej nagrzewanej powierzchni",
+   "punkt": "5.2(15)"
+  },
+  {
+   "id": "a_pojedynczy",
+   "tekst": "Pojedynczy pręt: przy jednej warstwie a ≥ wartość dla R 30, przy kilku a ≥ a_m/2.",
+   "punkt": "5.2(17)"
+  },
+  {
+   "id": "a_sd",
+   "tekst": "Pręt narożny, jedna warstwa: a_sd = a + 10 mm, gdy b nie przekracza szerokości z kolumny 4 (5.5) lub 3 (5.6).",
+   "punkt": "5.6.1(8)"
+  },
+  {
+   "id": "interpolacja",
+   "tekst": "Liniowo między kolumnami. Interpolacja między klasami R jest dopuszczalna, ale klasę podawaj z listy.",
+   "punkt": "5.2(12)"
+  },
+  {
+   "id": "T_kryt",
+   "wzor": "σ_s,fi = E_d,fi/E_d · f_yk/γ_s · A_s,req/A_s,prov; T_cr z krzywej 5.1; Δa = 0,1·(500 − T_cr)",
+   "zakres": "350 < T_cr < 700",
+   "punkt": "5.2(7), (8), tylko belki swobodnie podparte"
+  },
+  {
+   "id": "b_mod",
+   "wzor": "b ≥ b_min + 0,8·(400 − T_cr), gdy T_cr < 400",
+   "punkt": "5.2(10)"
+  },
+  {
+   "id": "wapienne",
+   "tekst": "Kruszywo wapienne: wymiar przekroju mniejszy o 10%.",
+   "punkt": "5.1(2)"
+  },
+  {
+   "id": "gora",
+   "wzor": "A_s(x) ≥ A_s(0)·(1 − 2,5·x/l_eff) dla x ≤ 0,3·l_eff, od R 90",
+   "punkt": "5.6.3(3), (5.11)"
+  },
+  {
+   "id": "dwuteowe",
+   "wzor": "d_eff = d_1 + 0,5·d_2 ≥ b_min; gdy b > 1,4·b_w i b·d_eff < 2·b_min²: a_eff = a·(1,85 − d_eff/b_min·√(b_w/b)) ≥ a",
+   "punkt": "5.6.1(5), (6)"
+  },
+  {
+   "id": "dwuteowe_ciagle",
+   "tekst": "Na długości 2h od podpory pośredniej b_w ≥ b_min z kolumny 2 tablicy 5.6.",
+   "punkt": "5.6.3(5)"
+  },
+  {
+   "id": "cztery_strony",
+   "wzor": "h ≥ b_min oraz A_c ≥ 2·b_min²",
+   "punkt": "5.6.4"
+  },
+  {
+   "id": "siatka",
+   "tekst": "a ≥ 70 mm: siatka przypowierzchniowa ø4 co 100 mm, o ile próby nie pokażą inaczej.",
+   "punkt": "4.5.2(2)"
+  },
+  {
+   "id": "bez_dalszych",
+   "tekst": "Gdy tablica jest spełniona, nie sprawdza się ścinania, skręcania, zakotwienia ani odpryskiwania.",
+   "punkt": "5.1(3), (4)"
+  },
+  {
+   "id": "HSC",
+   "wzor": "a·k, szerokość + 2·(k − 1)·a; k = 1,1 (C55-C60), 1,3 (C70-C80), C90: metoda dokładna",
+   "punkt": "6.4.3"
+  }
+ ],
+ "beton": {
+  "T": [
+   20,
+   100,
+   200,
+   300,
+   400,
+   500,
+   600,
+   700,
+   800,
+   900,
+   1000,
+   1100,
+   1200
+  ],
+  "krzemionkowe": {
+   "kc": [
+    1,
+    1,
+    0.95,
+    0.85,
+    0.75,
+    0.6,
+    0.45,
+    0.3,
+    0.15,
+    0.08,
+    0.04,
+    0.01,
+    0
+   ],
+   "eps_c1": [
+    0.0025,
+    0.004,
+    0.0055,
+    0.007,
+    0.01,
+    0.015,
+    0.025,
+    0.025,
+    0.025,
+    0.025,
+    0.025,
+    0.025,
+    null
+   ],
+   "eps_cu1": [
+    0.02,
+    0.0225,
+    0.025,
+    0.0275,
+    0.03,
+    0.0325,
+    0.035,
+    0.0375,
+    0.04,
+    0.0425,
+    0.045,
+    0.0475,
+    null
+   ],
+   "zrodlo": {
+    "norma": "EN 1992-1-2:2004 (z AC:2008)",
+    "punkt": "tablica 3.1, kol. 2-4",
+    "url": "https://www.phd.eng.br/wp-content/uploads/2015/12/en.1992.1.2.2004.pdf"
+   }
+  },
+  "wapienne": {
+   "kc": [
+    1,
+    1,
+    0.97,
+    0.91,
+    0.85,
+    0.74,
+    0.6,
+    0.43,
+    0.27,
+    0.15,
+    0.06,
+    0.02,
+    0
+   ],
+   "warunek": "co najmniej 80% masy kruszywa",
+   "zrodlo": {
+    "norma": "EN 1992-1-2:2004 (z AC:2008)",
+    "punkt": "tablica 3.1, kol. 5",
+    "url": "https://www.phd.eng.br/wp-content/uploads/2015/12/en.1992.1.2.2004.pdf"
+   }
+  },
+  "wysokowytrzymaly": {
+   "klasa1": {
+    "dla": [
+     "C55/67",
+     "C60/75"
+    ],
+    "T": [
+     20,
+     50,
+     100,
+     250,
+     300,
+     400,
+     800,
+     900,
+     1000,
+     1100,
+     1200
+    ],
+    "kc": [
+     1,
+     1,
+     0.9,
+     0.9,
+     0.85,
+     0.75,
+     0.15,
+     0.08,
+     0.04,
+     0.01,
+     0
+    ]
+   },
+   "klasa2": {
+    "dla": [
+     "C70/85",
+     "C80/95"
+    ],
+    "T": [
+     20,
+     50,
+     100,
+     400,
+     800,
+     1200
+    ],
+    "kc": [
+     1,
+     1,
+     0.75,
+     0.75,
+     0.15,
+     0
+    ]
+   },
+   "klasa3": {
+    "dla": [
+     "C90/105"
+    ],
+    "T": [
+     20,
+     50,
+     100,
+     200,
+     300,
+     400,
+     500,
+     600,
+     800,
+     900,
+     1000,
+     1100,
+     1200
+    ],
+    "kc": [
+     1,
+     1,
+     0.75,
+     0.7,
+     0.65,
+     0.45,
+     0.3,
+     0.25,
+     0.15,
+     0.08,
+     0.04,
+     0.01,
+     0
+    ]
+   },
+   "km_belki": {
+    "klasa1": 0.98,
+    "klasa2": 0.95,
+    "klasa3": null
+   },
+   "zrodlo": {
+    "norma": "EN 1992-1-2:2004 (z AC:2008)",
+    "punkt": "tablice 6.1N i 6.2N",
+    "url": "https://www.phd.eng.br/wp-content/uploads/2015/12/en.1992.1.2.2004.pdf"
+   }
+  },
+  "prawo_sciskania": "σ = 3·ε·f_c,θ / (ε_c1·(2 + (ε/ε_c1)³)) do ε_c1, dalej liniowo do zera w ε_cu1 (rys. 3.1)",
+  "kct": {
+   "wzor": "1 do 100°C, potem 1 − (θ − 100)/500 do 600°C, dalej 0",
+   "zrodlo": {
+    "norma": "EN 1992-1-2:2004 (z AC:2008)",
+    "punkt": "3.2.2.2, (3.1)",
+    "url": "https://www.phd.eng.br/wp-content/uploads/2015/12/en.1992.1.2.2004.pdf"
+   }
+  },
+  "wydluzenie": {
+   "krzemionkowe": "−1,8e−4 + 9e−6·θ + 2,3e−11·θ³ do 700°C, potem 14e−3",
+   "wapienne": "−1,2e−4 + 6e−6·θ + 1,4e−11·θ³ do 805°C, potem 12e−3",
+   "zrodlo": {
+    "norma": "EN 1992-1-2:2004 (z AC:2008)",
+    "punkt": "3.3.1",
+    "url": "https://www.phd.eng.br/wp-content/uploads/2015/12/en.1992.1.2.2004.pdf"
+   }
+  }
+ },
+ "stal": {
+  "T": [
+   20,
+   100,
+   200,
+   300,
+   400,
+   500,
+   600,
+   700,
+   800,
+   900,
+   1000,
+   1100,
+   1200
+  ],
+  "N_goraca": {
+   "k_sy": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    0.78,
+    0.47,
+    0.23,
+    0.11,
+    0.06,
+    0.04,
+    0.02,
+    0
+   ],
+   "k_sp": [
+    1,
+    1,
+    0.81,
+    0.61,
+    0.42,
+    0.36,
+    0.18,
+    0.07,
+    0.05,
+    0.04,
+    0.02,
+    0.01,
+    0
+   ],
+   "k_E": [
+    1,
+    1,
+    0.9,
+    0.8,
+    0.7,
+    0.6,
+    0.31,
+    0.13,
+    0.09,
+    0.07,
+    0.04,
+    0.02,
+    0
+   ],
+   "zrodlo": {
+    "norma": "EN 1992-1-2:2004 (z AC:2008)",
+    "punkt": "tablica 3.2a, walcowana na gorąco",
+    "url": "https://www.phd.eng.br/wp-content/uploads/2015/12/en.1992.1.2.2004.pdf"
+   }
+  },
+  "N_zimna": {
+   "k_sy": [
+    1,
+    1,
+    1,
+    1,
+    0.94,
+    0.67,
+    0.4,
+    0.12,
+    0.11,
+    0.08,
+    0.05,
+    0.03,
+    0
+   ],
+   "k_sp": [
+    1,
+    0.96,
+    0.92,
+    0.81,
+    0.63,
+    0.44,
+    0.26,
+    0.08,
+    0.06,
+    0.05,
+    0.03,
+    0.02,
+    0
+   ],
+   "k_E": [
+    1,
+    1,
+    0.87,
+    0.72,
+    0.56,
+    0.4,
+    0.24,
+    0.08,
+    0.06,
+    0.05,
+    0.03,
+    0.02,
+    0
+   ],
+   "zrodlo": {
+    "norma": "EN 1992-1-2:2004 (z AC:2008)",
+    "punkt": "tablica 3.2a, obrabiana na zimno",
+    "url": "https://www.phd.eng.br/wp-content/uploads/2015/12/en.1992.1.2.2004.pdf"
+   }
+  },
+  "X": {
+   "k_sy": [
+    1,
+    1,
+    1,
+    1,
+    0.9,
+    0.7,
+    0.47,
+    0.23,
+    0.11,
+    0.06,
+    0.04,
+    0.02,
+    null
+   ],
+   "k_sp": [
+    1,
+    1,
+    0.87,
+    0.74,
+    0.7,
+    0.51,
+    0.18,
+    0.07,
+    0.05,
+    0.04,
+    0.02,
+    0.01,
+    null
+   ],
+   "k_E": [
+    1,
+    1,
+    0.95,
+    0.9,
+    0.75,
+    0.6,
+    0.31,
+    0.13,
+    0.09,
+    0.07,
+    0.04,
+    0.02,
+    null
+   ],
+   "uwaga": "Tylko z dowodem z badań.",
+   "zrodlo": {
+    "norma": "EN 1992-1-2:2004 (z AC:2008)",
+    "punkt": "tablica 3.2b",
+    "url": "https://www.phd.eng.br/wp-content/uploads/2015/12/en.1992.1.2.2004.pdf"
+   }
+  },
+  "N_02": {
+   "opis": "Pręty ściskane, strzemiona i pręty o odkształceniu poniżej 2%",
+   "T": [
+    20,
+    100,
+    400,
+    500,
+    700,
+    1200
+   ],
+   "k": [
+    1,
+    1,
+    0.7,
+    0.57,
+    0.1,
+    0
+   ],
+   "zrodlo": {
+    "norma": "EN 1992-1-2:2004 (z AC:2008)",
+    "punkt": "4.2.4.3, klasa N",
+    "url": "https://www.phd.eng.br/wp-content/uploads/2015/12/en.1992.1.2.2004.pdf"
+   }
+  },
+  "X_02": {
+   "T": [
+    20,
+    100,
+    400,
+    500,
+    600,
+    700,
+    800,
+    900,
+    1000,
+    1200
+   ],
+   "k": [
+    1,
+    1,
+    0.8,
+    0.6,
+    0.33,
+    0.15,
+    0.08,
+    0.05,
+    0.04,
+    0
+   ],
+   "zrodlo": {
+    "norma": "EN 1992-1-2:2004 (z AC:2008)",
+    "punkt": "4.2.4.3, klasa X, z poprawką Ap2",
+    "url": "https://www.phd.eng.br/wp-content/uploads/2015/12/en.1992.1.2.2004.pdf"
+   }
+  },
+  "odniesienia_5_1": {
+   "opis": "Do tablic i załącznika E",
+   "T": [
+    20,
+    350,
+    500,
+    700,
+    1200
+   ],
+   "k": [
+    1,
+    1,
+    0.6,
+    0.1,
+    0
+   ],
+   "zrodlo": {
+    "norma": "EN 1992-1-2:2004 (z AC:2008)",
+    "punkt": "5.2(6) i rys. 5.1, z poprawką Ap2",
+    "url": "https://www.phd.eng.br/wp-content/uploads/2015/12/en.1992.1.2.2004.pdf"
+   },
+   "uwaga": "Tekst normy zaczyna trzeci odcinek od 0,61, na wykresie jest 0,60."
+  },
+  "prawo": "rys. 3.3: ε_sy = 0,02; ε_st = 0,15 (klasa A 0,05); ε_su = 0,20 (klasa A 0,10)",
+  "wydluzenie": {
+   "wzor": "−2,416e−4 + 1,2e−5·θ + 0,4e−8·θ² do 750°C; 11e−3 do 860°C; −6,2e−3 + 2e−5·θ",
+   "zrodlo": {
+    "norma": "EN 1992-1-2:2004 (z AC:2008)",
+    "punkt": "3.4",
+    "url": "https://www.phd.eng.br/wp-content/uploads/2015/12/en.1992.1.2.2004.pdf"
+   }
+  },
+  "gatunki": {
+   "N_zimna": [
+    "B500A"
+   ],
+   "N_goraca": [
+    "B500B",
+    "B500C",
+    "B500SP",
+    "RB500W",
+    "BSt500S",
+    "wszystkie dawne"
+   ],
+   "zrodlo": "z pamięci: klasa A to zwykle stal walcowana na zimno, B i C na gorąco. Decyduje producent, więc pole ma być do zmiany."
+  }
+ },
+ "cieplo": {
+  "przewodnosc": {
+   "dolna": "1,36 − 0,136·(θ/100) + 0,0057·(θ/100)²",
+   "gorna": "2 − 0,2451·(θ/100) + 0,0107·(θ/100)²",
+   "drugiej_generacji": "górna do 140°C; 5,324 − 0,02604·θ od 140 do 160°C; dolna od 160°C",
+   "wybor": "dolna",
+   "powod": "Załącznik A i uwaga w nim: dolna pasuje do pomiarów w betonie. Różnica do krzywej z 2023 r. w prętach: do 3°C.",
+   "wybor_polski": "nie znaleziono",
+   "zrodlo": {
+    "norma": "EN 1992-1-2:2004 (z AC:2008)",
+    "punkt": "3.3.3",
+    "url": "https://www.phd.eng.br/wp-content/uploads/2015/12/en.1992.1.2.2004.pdf"
+   },
+   "zrodlo_2023": {
+    "norma": "FprEN 1992-1-2:2023, (5.1a-c), cyt. w CERIB",
+    "url": "https://www.cerib.com/wp-content/uploads/2023/05/Some-Highlights-on-the-New-Version-of-EN-1992-1-2.pdf"
+   }
+  },
+  "cieplo_wlasciwe": {
+   "suche": "900 do 100°C; 900 + (θ − 100) do 200°C; 1000 + (θ − 200)/2 do 400°C; 1100 dalej",
+   "szczyt_100_115": {
+    "u": [
+     0,
+     1.5,
+     3
+    ],
+    "cp": [
+     900,
+     1470,
+     2020
+    ]
+   },
+   "opadanie": "liniowo od szczytu w 115°C do 1000 w 200°C",
+   "przyjmij_u": 1.5,
+   "zrodlo": {
+    "norma": "EN 1992-1-2:2004 (z AC:2008)",
+    "punkt": "3.3.2",
+    "url": "https://www.phd.eng.br/wp-content/uploads/2015/12/en.1992.1.2.2004.pdf"
+   }
+  },
+  "gestosc": {
+   "wzor": "ρ20 do 115°C; ρ20·(1 − 0,02·(θ − 115)/85) do 200°C; ρ20·(0,98 − 0,03·(θ − 200)/200) do 400°C; ρ20·(0,95 − 0,07·(θ − 400)/800)",
+   "rho20": 2300,
+   "zrodlo": {
+    "norma": "EN 1992-1-2:2004 (z AC:2008)",
+    "punkt": "3.3.2(3)",
+    "url": "https://www.phd.eng.br/wp-content/uploads/2015/12/en.1992.1.2.2004.pdf"
+   }
+  },
+  "brzeg": {
+   "strumien": "α_c·(θ_g − θ) + ε_m·ε_f·σ·((θ_g+273)⁴ − (θ+273)⁴)",
+   "alfa_c": 25,
+   "eps_m": 0.7,
+   "eps_f": 1.0,
+   "sigma": 5.67e-08,
+   "alfa_nienagrzewana": 9,
+   "zrodlo": {
+    "norma": "EN 1991-1-2:2002",
+    "punkt": "3.1, 3.2.1",
+    "url": "https://www.phd.eng.br/wp-content/uploads/2015/12/en.1991.1.2.2002.pdf"
+   },
+   "zrodlo_eps": {
+    "norma": "EN 1992-1-2:2004 (z AC:2008)",
+    "punkt": "2.2(2)",
+    "url": "https://www.phd.eng.br/wp-content/uploads/2015/12/en.1992.1.2.2004.pdf"
+   }
+  },
+  "krzywa_ISO834": {
+   "wzor": "20 + 345·log10(8t + 1)",
+   "t": [
+    15,
+    30,
+    60,
+    90,
+    120,
+    180,
+    240
+   ],
+   "theta": [
+    738.6,
+    841.8,
+    945.3,
+    1006.0,
+    1049.0,
+    1109.7,
+    1152.8
+   ],
+   "zrodlo": {
+    "norma": "EN 1991-1-2:2002",
+    "punkt": "(3.4)",
+    "url": "https://www.phd.eng.br/wp-content/uploads/2015/12/en.1991.1.2.2002.pdf"
+   }
+  }
+ },
+ "obciazenie": {
+  "wzor": "E_d,fi = Σ G_k + ψ_fi·Q_k,1 + Σ ψ_2,i·Q_k,i",
+  "psi_fi": "psi1",
+  "psi_fi_norma": "psi2 (zalecenie EN)",
+  "gamma_c_fi": 1.0,
+  "gamma_s_fi": 1.0,
+  "eta_uproszczone": 0.7,
+  "zrodlo_psi": {
+   "norma": "PN-EN 1991-1-2, NA, za INBEPO s. 9",
+   "url": "https://www.inbepo.pl/wp-content/uploads/2019/08/ArtykulOP-Eurokody.pdf",
+   "wiarygodnosc": "źródło wtórne, samego NA nie otwarto"
+  },
+  "zrodlo": {
+   "norma": "EN 1991-1-2:2002",
+   "punkt": "4.3.1(2)",
+   "url": "https://www.phd.eng.br/wp-content/uploads/2015/12/en.1991.1.2.2002.pdf"
+  }
+ },
+ "metody": {
+  "izoterma_500": {
+   "b_min": {
+    "R60": 90,
+    "R90": 120,
+    "R120": 160,
+    "R180": 200,
+    "R240": 280
+   },
+   "zasada": "beton powyżej 500°C odrzuć, poniżej pełna f_ck; pręty poza izotermą wolno liczyć",
+   "status_2023": "usunięta z normy",
+   "zrodlo": {
+    "norma": "EN 1992-1-2:2004 (z AC:2008)",
+    "punkt": "załącznik B.1, tablica B.1",
+    "url": "https://www.phd.eng.br/wp-content/uploads/2015/12/en.1992.1.2.2004.pdf"
+   }
+  },
+  "strefowa": {
+   "wzory": [
+    "k_c,m = (1 − 0,2/n)/n·Σ k_c(θ_i)",
+    "a_z = w·(1 − k_c,m/k_c(θ_M)) dla belek",
+    "potęga 1,3 przy efektach II rzędu"
+   ],
+   "n_min": 3,
+   "zrodlo": {
+    "norma": "EN 1992-1-2:2004 (z AC:2008)",
+    "punkt": "załącznik B.2, (B.11)-(B.13)",
+    "url": "https://www.phd.eng.br/wp-content/uploads/2015/12/en.1992.1.2.2004.pdf"
+   }
+  },
+  "zalacznik_E": {
+   "przeslo": "M_Rd,fi = γ_s/γ_s,fi · k_s(θ) · M_Ed · A_prov/A_req",
+   "podpora": "M_Rd,fi = γ_s/γ_s,fi · M_Ed · A_prov/A_req · (d − a)/d, a z tablicy 5.5 kol. 5",
+   "limit_A": 1.3,
+   "zakotwienie": "l_bd,fi = (γ_s/γ_s,fi)·(γ_c,fi/γ_c)·l_bd",
+   "zakres": "obciążenie głównie równomierne; b_min z tablic bez zmian; nie dla podpór z b < 200 mm i h < 2b",
+   "zrodlo": {
+    "norma": "EN 1992-1-2:2004 (z AC:2008)",
+    "punkt": "załącznik E",
+    "url": "https://www.phd.eng.br/wp-content/uploads/2015/12/en.1992.1.2.2004.pdf"
+   }
+  },
+  "zalacznik_D": {
+   "punkt_P": "strzemię na górnej granicy efektywnej strefy rozciąganej h_c,ef = min(2,5(h−d); (h−x)/3; h/2)",
+   "stal": "k_s z krzywej N_02",
+   "przekroj": "zredukowany jak w B.1 lub B.2",
+   "uwaga": "Norma pisze, że te metody nie są w pełni sprawdzone, a zniszczenia przez ścinanie w pożarze są bardzo rzadkie.",
+   "zrodlo": {
+    "norma": "EN 1992-1-2:2004 (z AC:2008)",
+    "punkt": "załącznik D",
+    "url": "https://www.phd.eng.br/wp-content/uploads/2015/12/en.1992.1.2.2004.pdf"
+   }
+  }
+ },
+ "odpryskiwanie": {
+  "norma_2008": [
+   "mało prawdopodobne przy wilgotności poniżej k = 3% masy (zalecane, wartości krajowe 2-4%)",
+   "X0 i XC1: przyjmij, że wilgotność jest poniżej granicy",
+   "powyżej: sprawdź nośność po utracie otuliny jednego pręta",
+   "bez sprawdzania przy b > 400 mm i ponad 8 prętach rozciąganych",
+   "C80/95 < C ≤ C90/105: siatka, włókna ≥ 2 kg/m³, osłona albo beton zbadany"
+  ],
+  "norma_2024": [
+   "bez progu wilgotności",
+   "f_ck < 70 MPa i pył krzemionkowy < 6%: można pominąć",
+   "środowisko nasycone wodą albo deskowanie tracone: ocena lub włókna",
+   "f_ck ≥ 70 MPa: ocena lub włókna",
+   "wolno stojąca belka: b_w ≥ 80 (R30), przy podporze pośredniej na 2h ≥ 100, od R60 100 i 120"
+  ],
+  "zrodlo": {
+   "norma": "EN 1992-1-2:2004 (z AC:2008)",
+   "punkt": "4.5, 6.2",
+   "url": "https://www.phd.eng.br/wp-content/uploads/2015/12/en.1992.1.2.2004.pdf"
+  },
+  "zrodlo_2024": {
+   "norma": "FprEN 1992-1-2:2023, rozdz. 10, cyt. w CERIB",
+   "url": "https://www.cerib.com/wp-content/uploads/2023/05/Some-Highlights-on-the-New-Version-of-EN-1992-1-2.pdf"
+  }
+ },
+ "oslony": [
+  {
+   "rodzaj": "tynk gipsowy lekki 21,6 mm na siatce stalowej",
+   "beton_na_mm_tynku": [
+    2.2,
+    3.3
+   ],
+   "belki": "75% wartości ze stropu",
+   "trwalosc_min": 355,
+   "zrodlo": {
+    "norma": "ITB, Materiały Budowlane 5/2024",
+    "url": "https://www.materialybudowlane.info.pl/images/2024/05/s09-13.pdf"
+   }
+  },
+  {
+   "rodzaj": "tynk gipsowy lub cementowo-wapienny bez siatki",
+   "beton_na_mm_tynku": [
+    1,
+    1
+   ],
+   "tylko_do_min": 30,
+   "uwaga": "W próbach odpadł po 8-33 min. Na belce po 9 min.",
+   "zrodlo": {
+    "norma": "ITB, Materiały Budowlane 5/2024",
+    "url": "https://www.materialybudowlane.info.pl/images/2024/05/s09-13.pdf"
+   }
+  },
+  {
+   "rodzaj": "płyty z wełny skalnej 150 kg/m³",
+   "metoda": "grubość z tabel producenta: klasa R, otulina, T krytyczna",
+   "T_kryt_domyslna": {
+    "R30_R60": 500,
+    "R120_R240": 450
+   },
+   "b_min": 150,
+   "zrodlo": {
+    "norma": "Rockwool, zeszyt 8, KOT ITB-KOT-2017/0178",
+    "url": "https://www.rockwool.com/syssiteassets/rw-pl/materialy-do-pobrania/broszury-i-ulotki/katalogi/zeszyt-8-konstrukcje-budowlane-ochrona-ogniowa.pdf"
+   }
+  }
+ ],
+ "zalacznik_A": {
+  "opis": "Odczyt z rysunków normy (skan 400 dpi, współrzędne pikseli) i wynik prototypu",
+  "zalozenia": "λ dolna, u = 1,5%, ε = 0,7, α = 25",
+  "podsumowanie": {
+   "scisle_polprzestrzen_max_blad_C": {
+    "10": 1.206,
+    "5": 0.478,
+    "2.5": 0.15
+   },
+   "BDF_kontra_jawny_siatka5_max_roznica_C": 0.49,
+   "siatka_300x600_20mm": {
+    "max_blad_C": 13.1,
+    "powierzchnia_C": 1.8,
+    "kroki": 965,
+    "dt": 14.99
+   },
+   "siatka_300x600_10mm": {
+    "max_blad_C": 0.6,
+    "powierzchnia_C": 0.6,
+    "kroki": 2062,
+    "dt": 6.99
+   },
+   "siatka_300x600_5mm": {
+    "max_blad_C": 0.1,
+    "powierzchnia_C": 0.2,
+    "kroki": 4943,
+    "dt": 2.91
+   },
+   "siatka_160x300_20mm": {
+    "max_blad_C": 16.5,
+    "powierzchnia_C": 2.1,
+    "kroki": 928,
+    "dt": 15.55
+   },
+   "siatka_160x300_10mm": {
+    "max_blad_C": 0.7,
+    "powierzchnia_C": 0.6,
+    "kroki": 2062,
+    "dt": 6.99
+   },
+   "siatka_160x300_5mm": {
+    "max_blad_C": 0.1,
+    "powierzchnia_C": 0.2,
+    "kroki": 4943,
+    "dt": 2.91
+   },
+   "krok_czasu_3s_kontra_1s_max_C": 0.13,
+   "A2": {
+    "n": 48,
+    "srednia": 0.1,
+    "max": 8.1,
+    "min": -4.6
+   },
+   "izotermy_dolna": {
+    "n": 68,
+    "srednia_mm": 0.12,
+    "max_mm": 5.7,
+    "srednia_C": -0.2,
+    "max_C": 27.2,
+    "min_C": -19.2,
+    "odch_std_C": 9.1
+   },
+   "izotermy_2023": {
+    "n": 68,
+    "srednia_mm": 1.08,
+    "max_mm": 34.5,
+    "srednia_C": 0.5,
+    "max_C": 25.9,
+    "min_C": -20.3,
+    "odch_std_C": 9.6
+   },
+   "izotermy_gorna": {
+    "n": 68,
+    "srednia_mm": 8.7,
+    "max_mm": 139.6,
+    "srednia_C": 26.3,
+    "max_C": 75.7,
+    "min_C": -21.0,
+    "odch_std_C": 22.7
+   }
+  },
+  "odczyty": [
+   {
+    "rysunek": "A.2",
+    "plyta": 200,
+    "t": 30,
+    "x": 10,
+    "T_norma": 503,
+    "T_program": 507.9
+   },
+   {
+    "rysunek": "A.2",
+    "plyta": 200,
+    "t": 60,
+    "x": 10,
+    "T_norma": 683,
+    "T_program": 681.2
+   },
+   {
+    "rysunek": "A.2",
+    "plyta": 200,
+    "t": 90,
+    "x": 10,
+    "T_norma": 775,
+    "T_program": 776.8
+   },
+   {
+    "rysunek": "A.2",
+    "plyta": 200,
+    "t": 120,
+    "x": 10,
+    "T_norma": 837.5,
+    "T_program": 842.4
+   },
+   {
+    "rysunek": "A.2",
+    "plyta": 200,
+    "t": 180,
+    "x": 10,
+    "T_norma": 928.5,
+    "T_program": 932.3
+   },
+   {
+    "rysunek": "A.2",
+    "plyta": 200,
+    "t": 240,
+    "x": 10,
+    "T_norma": 988,
+    "T_program": 994.6
+   },
+   {
+    "rysunek": "A.2",
+    "plyta": 200,
+    "t": 30,
+    "x": 20,
+    "T_norma": 340.5,
+    "T_program": 343.3
+   },
+   {
+    "rysunek": "A.2",
+    "plyta": 200,
+    "t": 60,
+    "x": 20,
+    "T_norma": 516.5,
+    "T_program": 517.3
+   },
+   {
+    "rysunek": "A.2",
+    "plyta": 200,
+    "t": 90,
+    "x": 20,
+    "T_norma": 615,
+    "T_program": 619.9
+   },
+   {
+    "rysunek": "A.2",
+    "plyta": 200,
+    "t": 120,
+    "x": 20,
+    "T_norma": 689.5,
+    "T_program": 692.5
+   },
+   {
+    "rysunek": "A.2",
+    "plyta": 200,
+    "t": 180,
+    "x": 20,
+    "T_norma": 790,
+    "T_program": 794.1
+   },
+   {
+    "rysunek": "A.2",
+    "plyta": 200,
+    "t": 240,
+    "x": 20,
+    "T_norma": 858,
+    "T_program": 866.1
+   },
+   {
+    "rysunek": "A.2",
+    "plyta": 200,
+    "t": 30,
+    "x": 30,
+    "T_norma": 230.5,
+    "T_program": 231.5
+   },
+   {
+    "rysunek": "A.2",
+    "plyta": 200,
+    "t": 60,
+    "x": 30,
+    "T_norma": 394.5,
+    "T_program": 393.5
+   },
+   {
+    "rysunek": "A.2",
+    "plyta": 200,
+    "t": 90,
+    "x": 30,
+    "T_norma": 497,
+    "T_program": 495.3
+   },
+   {
+    "rysunek": "A.2",
+    "plyta": 200,
+    "t": 120,
+    "x": 30,
+    "T_norma": 567.5,
+    "T_program": 569.4
+   },
+   {
+    "rysunek": "A.2",
+    "plyta": 200,
+    "t": 180,
+    "x": 30,
+    "T_norma": 678,
+    "T_program": 675.8
+   },
+   {
+    "rysunek": "A.2",
+    "plyta": 200,
+    "t": 240,
+    "x": 30,
+    "T_norma": 749,
+    "T_program": 752.8
+   },
+   {
+    "rysunek": "A.2",
+    "plyta": 200,
+    "t": 30,
+    "x": 40,
+    "T_norma": 157,
+    "T_program": 154.8
+   },
+   {
+    "rysunek": "A.2",
+    "plyta": 200,
+    "t": 60,
+    "x": 40,
+    "T_norma": 298,
+    "T_program": 299.3
+   },
+   {
+    "rysunek": "A.2",
+    "plyta": 200,
+    "t": 90,
+    "x": 40,
+    "T_norma": 397,
+    "T_program": 396.3
+   },
+   {
+    "rysunek": "A.2",
+    "plyta": 200,
+    "t": 120,
+    "x": 40,
+    "T_norma": 468.5,
+    "T_program": 468.9
+   },
+   {
+    "rysunek": "A.2",
+    "plyta": 200,
+    "t": 180,
+    "x": 40,
+    "T_norma": 574,
+    "T_program": 575.6
+   },
+   {
+    "rysunek": "A.2",
+    "plyta": 200,
+    "t": 240,
+    "x": 40,
+    "T_norma": 652,
+    "T_program": 654.6
+   },
+   {
+    "rysunek": "A.2",
+    "plyta": 200,
+    "t": 30,
+    "x": 50,
+    "T_norma": 109.5,
+    "T_program": 105.8
+   },
+   {
+    "rysunek": "A.2",
+    "plyta": 200,
+    "t": 60,
+    "x": 50,
+    "T_norma": 229.5,
+    "T_program": 227.1
+   },
+   {
+    "rysunek": "A.2",
+    "plyta": 200,
+    "t": 90,
+    "x": 50,
+    "T_norma": 320,
+    "T_program": 317.1
+   },
+   {
+    "rysunek": "A.2",
+    "plyta": 200,
+    "t": 120,
+    "x": 50,
+    "T_norma": 389,
+    "T_program": 386.5
+   },
+   {
+    "rysunek": "A.2",
+    "plyta": 200,
+    "t": 180,
+    "x": 50,
+    "T_norma": 493.5,
+    "T_program": 490.9
+   },
+   {
+    "rysunek": "A.2",
+    "plyta": 200,
+    "t": 240,
+    "x": 50,
+    "T_norma": 569,
+    "T_program": 569.9
+   },
+   {
+    "rysunek": "A.2",
+    "plyta": 200,
+    "t": 30,
+    "x": 70,
+    "T_norma": 56.5,
+    "T_program": 55.3
+   },
+   {
+    "rysunek": "A.2",
+    "plyta": 200,
+    "t": 60,
+    "x": 70,
+    "T_norma": 131,
+    "T_program": 129.8
+   },
+   {
+    "rysunek": "A.2",
+    "plyta": 200,
+    "t": 90,
+    "x": 70,
+    "T_norma": 202,
+    "T_program": 202.0
+   },
+   {
+    "rysunek": "A.2",
+    "plyta": 200,
+    "t": 120,
+    "x": 70,
+    "T_norma": 264,
+    "T_program": 262.5
+   },
+   {
+    "rysunek": "A.2",
+    "plyta": 200,
+    "t": 180,
+    "x": 70,
+    "T_norma": 360,
+    "T_program": 358.3
+   },
+   {
+    "rysunek": "A.2",
+    "plyta": 200,
+    "t": 240,
+    "x": 70,
+    "T_norma": 434,
+    "T_program": 434.1
+   },
+   {
+    "rysunek": "A.2",
+    "plyta": 200,
+    "t": 30,
+    "x": 80,
+    "T_norma": 43,
+    "T_program": 41.6
+   },
+   {
+    "rysunek": "A.2",
+    "plyta": 200,
+    "t": 60,
+    "x": 80,
+    "T_norma": 104.5,
+    "T_program": 100.6
+   },
+   {
+    "rysunek": "A.2",
+    "plyta": 200,
+    "t": 90,
+    "x": 80,
+    "T_norma": 163,
+    "T_program": 160.5
+   },
+   {
+    "rysunek": "A.2",
+    "plyta": 200,
+    "t": 120,
+    "x": 80,
+    "T_norma": 220.5,
+    "T_program": 215.9
+   },
+   {
+    "rysunek": "A.2",
+    "plyta": 200,
+    "t": 180,
+    "x": 80,
+    "T_norma": 305.5,
+    "T_program": 306.5
+   },
+   {
+    "rysunek": "A.2",
+    "plyta": 200,
+    "t": 240,
+    "x": 80,
+    "T_norma": 381,
+    "T_program": 379.8
+   },
+   {
+    "rysunek": "A.2",
+    "plyta": 200,
+    "t": 30,
+    "x": 90,
+    "T_norma": 33.5,
+    "T_program": 32.8
+   },
+   {
+    "rysunek": "A.2",
+    "plyta": 200,
+    "t": 60,
+    "x": 90,
+    "T_norma": 81,
+    "T_program": 79.6
+   },
+   {
+    "rysunek": "A.2",
+    "plyta": 200,
+    "t": 90,
+    "x": 90,
+    "T_norma": 131.5,
+    "T_program": 128.1
+   },
+   {
+    "rysunek": "A.2",
+    "plyta": 200,
+    "t": 120,
+    "x": 90,
+    "T_norma": 181,
+    "T_program": 177.1
+   },
+   {
+    "rysunek": "A.2",
+    "plyta": 200,
+    "t": 180,
+    "x": 90,
+    "T_norma": 264.5,
+    "T_program": 262.2
+   },
+   {
+    "rysunek": "A.2",
+    "plyta": 200,
+    "t": 240,
+    "x": 90,
+    "T_norma": 333,
+    "T_program": 332.8
+   },
+   {
+    "rysunek": "A.7a",
+    "belka": "300x600",
+    "t": 60,
+    "linia": "bok",
+    "izoterma": 800,
+    "x_norma": 4.3,
+    "x_program": 4.2,
+    "T_program": 798
+   },
+   {
+    "rysunek": "A.7a",
+    "belka": "300x600",
+    "t": 60,
+    "linia": "bok",
+    "izoterma": 700,
+    "x_norma": 9.5,
+    "x_program": 9.1,
+    "T_program": 691
+   },
+   {
+    "rysunek": "A.7a",
+    "belka": "300x600",
+    "t": 60,
+    "linia": "bok",
+    "izoterma": 600,
+    "x_norma": 14.5,
+    "x_program": 14.6,
+    "T_program": 602
+   },
+   {
+    "rysunek": "A.7a",
+    "belka": "300x600",
+    "t": 60,
+    "linia": "bok",
+    "izoterma": 500,
+    "x_norma": 21.3,
+    "x_program": 21.3,
+    "T_program": 500
+   },
+   {
+    "rysunek": "A.7a",
+    "belka": "300x600",
+    "t": 60,
+    "linia": "bok",
+    "izoterma": 400,
+    "x_norma": 29.1,
+    "x_program": 29.4,
+    "T_program": 404
+   },
+   {
+    "rysunek": "A.7a",
+    "belka": "300x600",
+    "t": 60,
+    "linia": "bok",
+    "izoterma": 300,
+    "x_norma": 40.3,
+    "x_program": 39.9,
+    "T_program": 297
+   },
+   {
+    "rysunek": "A.7a",
+    "belka": "300x600",
+    "t": 60,
+    "linia": "bok",
+    "izoterma": 200,
+    "x_norma": 54.9,
+    "x_program": 54.6,
+    "T_program": 198
+   },
+   {
+    "rysunek": "A.7a",
+    "belka": "300x600",
+    "t": 60,
+    "linia": "bok",
+    "izoterma": 100,
+    "x_norma": 80.7,
+    "x_program": 80.4,
+    "T_program": 99
+   },
+   {
+    "rysunek": "A.7a",
+    "belka": "300x600",
+    "t": 60,
+    "linia": "spod",
+    "izoterma": 800,
+    "x_norma": 5.1,
+    "x_program": 4.2,
+    "T_program": 781
+   },
+   {
+    "rysunek": "A.7a",
+    "belka": "300x600",
+    "t": 60,
+    "linia": "spod",
+    "izoterma": 700,
+    "x_norma": 9.5,
+    "x_program": 9.1,
+    "T_program": 693
+   },
+   {
+    "rysunek": "A.7a",
+    "belka": "300x600",
+    "t": 60,
+    "linia": "spod",
+    "izoterma": 600,
+    "x_norma": 15.3,
+    "x_program": 14.7,
+    "T_program": 591
+   },
+   {
+    "rysunek": "A.7a",
+    "belka": "300x600",
+    "t": 60,
+    "linia": "spod",
+    "izoterma": 500,
+    "x_norma": 22.2,
+    "x_program": 21.5,
+    "T_program": 491
+   },
+   {
+    "rysunek": "A.7a",
+    "belka": "300x600",
+    "t": 60,
+    "linia": "spod",
+    "izoterma": 400,
+    "x_norma": 30.2,
+    "x_program": 29.7,
+    "T_program": 395
+   },
+   {
+    "rysunek": "A.7a",
+    "belka": "300x600",
+    "t": 60,
+    "linia": "spod",
+    "izoterma": 300,
+    "x_norma": 41.1,
+    "x_program": 40.5,
+    "T_program": 295
+   },
+   {
+    "rysunek": "A.7a",
+    "belka": "300x600",
+    "t": 60,
+    "linia": "spod",
+    "izoterma": 200,
+    "x_norma": 56.7,
+    "x_program": 55.6,
+    "T_program": 194
+   },
+   {
+    "rysunek": "A.7a",
+    "belka": "300x600",
+    "t": 60,
+    "linia": "spod",
+    "izoterma": 100,
+    "x_norma": 84.0,
+    "x_program": 83.6,
+    "T_program": 99
+   },
+   {
+    "rysunek": "A.7b",
+    "belka": "300x600",
+    "t": 90,
+    "linia": "bok",
+    "izoterma": 900,
+    "x_norma": 2.9,
+    "x_program": 3.5,
+    "T_program": 912
+   },
+   {
+    "rysunek": "A.7b",
+    "belka": "300x600",
+    "t": 90,
+    "linia": "bok",
+    "izoterma": 800,
+    "x_norma": 8.1,
+    "x_program": 8.7,
+    "T_program": 812
+   },
+   {
+    "rysunek": "A.7b",
+    "belka": "300x600",
+    "t": 90,
+    "linia": "bok",
+    "izoterma": 700,
+    "x_norma": 14.2,
+    "x_program": 14.6,
+    "T_program": 707
+   },
+   {
+    "rysunek": "A.7b",
+    "belka": "300x600",
+    "t": 90,
+    "linia": "bok",
+    "izoterma": 600,
+    "x_norma": 21.1,
+    "x_program": 21.5,
+    "T_program": 605
+   },
+   {
+    "rysunek": "A.7b",
+    "belka": "300x600",
+    "t": 90,
+    "linia": "bok",
+    "izoterma": 500,
+    "x_norma": 29.7,
+    "x_program": 29.6,
+    "T_program": 499
+   },
+   {
+    "rysunek": "A.7b",
+    "belka": "300x600",
+    "t": 90,
+    "linia": "bok",
+    "izoterma": 400,
+    "x_norma": 39.1,
+    "x_program": 39.6,
+    "T_program": 405
+   },
+   {
+    "rysunek": "A.7b",
+    "belka": "300x600",
+    "t": 90,
+    "linia": "bok",
+    "izoterma": 300,
+    "x_norma": 52.9,
+    "x_program": 52.6,
+    "T_program": 298
+   },
+   {
+    "rysunek": "A.7b",
+    "belka": "300x600",
+    "t": 90,
+    "linia": "bok",
+    "izoterma": 200,
+    "x_norma": 71.0,
+    "x_program": 70.7,
+    "T_program": 199
+   },
+   {
+    "rysunek": "A.7b",
+    "belka": "300x600",
+    "t": 90,
+    "linia": "bok",
+    "izoterma": 100,
+    "x_norma": 104.4,
+    "x_program": 104.5,
+    "T_program": 100
+   },
+   {
+    "rysunek": "A.7b",
+    "belka": "300x600",
+    "t": 90,
+    "linia": "spod",
+    "izoterma": 900,
+    "x_norma": 4.2,
+    "x_program": 3.6,
+    "T_program": 888
+   },
+   {
+    "rysunek": "A.7b",
+    "belka": "300x600",
+    "t": 90,
+    "linia": "spod",
+    "izoterma": 800,
+    "x_norma": 9.1,
+    "x_program": 9.0,
+    "T_program": 799
+   },
+   {
+    "rysunek": "A.7b",
+    "belka": "300x600",
+    "t": 90,
+    "linia": "spod",
+    "izoterma": 700,
+    "x_norma": 15.1,
+    "x_program": 15.1,
+    "T_program": 700
+   },
+   {
+    "rysunek": "A.7b",
+    "belka": "300x600",
+    "t": 90,
+    "linia": "spod",
+    "izoterma": 600,
+    "x_norma": 22.2,
+    "x_program": 22.3,
+    "T_program": 601
+   },
+   {
+    "rysunek": "A.7b",
+    "belka": "300x600",
+    "t": 90,
+    "linia": "spod",
+    "izoterma": 500,
+    "x_norma": 30.5,
+    "x_program": 30.8,
+    "T_program": 503
+   },
+   {
+    "rysunek": "A.7b",
+    "belka": "300x600",
+    "t": 90,
+    "linia": "spod",
+    "izoterma": 400,
+    "x_norma": 41.5,
+    "x_program": 41.5,
+    "T_program": 400
+   },
+   {
+    "rysunek": "A.7b",
+    "belka": "300x600",
+    "t": 90,
+    "linia": "spod",
+    "izoterma": 300,
+    "x_norma": 55.3,
+    "x_program": 55.5,
+    "T_program": 301
+   },
+   {
+    "rysunek": "A.7b",
+    "belka": "300x600",
+    "t": 90,
+    "linia": "spod",
+    "izoterma": 200,
+    "x_norma": 75.6,
+    "x_program": 75.9,
+    "T_program": 201
+   },
+   {
+    "rysunek": "A.7b",
+    "belka": "300x600",
+    "t": 90,
+    "linia": "spod",
+    "izoterma": 100,
+    "x_norma": 119.3,
+    "x_program": 120.6,
+    "T_program": 101
+   },
+   {
+    "rysunek": "A.8",
+    "belka": "300x600",
+    "t": 120,
+    "linia": "bok",
+    "izoterma": 900,
+    "x_norma": 6.4,
+    "x_program": 6.7,
+    "T_program": 904
+   },
+   {
+    "rysunek": "A.8",
+    "belka": "300x600",
+    "t": 120,
+    "linia": "bok",
+    "izoterma": 800,
+    "x_norma": 12.0,
+    "x_program": 12.7,
+    "T_program": 811
+   },
+   {
+    "rysunek": "A.8",
+    "belka": "300x600",
+    "t": 120,
+    "linia": "bok",
+    "izoterma": 700,
+    "x_norma": 18.3,
+    "x_program": 19.5,
+    "T_program": 717
+   },
+   {
+    "rysunek": "A.8",
+    "belka": "300x600",
+    "t": 120,
+    "linia": "bok",
+    "izoterma": 600,
+    "x_norma": 25.6,
+    "x_program": 27.5,
+    "T_program": 622
+   },
+   {
+    "rysunek": "A.8",
+    "belka": "300x600",
+    "t": 120,
+    "linia": "bok",
+    "izoterma": 500,
+    "x_norma": 34.5,
+    "x_program": 36.9,
+    "T_program": 523
+   },
+   {
+    "rysunek": "A.8",
+    "belka": "300x600",
+    "t": 120,
+    "linia": "bok",
+    "izoterma": 400,
+    "x_norma": 45.4,
+    "x_program": 48.5,
+    "T_program": 424
+   },
+   {
+    "rysunek": "A.8",
+    "belka": "300x600",
+    "t": 120,
+    "linia": "bok",
+    "izoterma": 300,
+    "x_norma": 59.1,
+    "x_program": 63.7,
+    "T_program": 327
+   },
+   {
+    "rysunek": "A.8",
+    "belka": "300x600",
+    "t": 120,
+    "linia": "bok",
+    "izoterma": 200,
+    "x_norma": 79.8,
+    "x_program": 85.5,
+    "T_program": 222
+   },
+   {
+    "rysunek": "A.8",
+    "belka": "300x600",
+    "t": 120,
+    "linia": "spod",
+    "izoterma": 900,
+    "x_norma": 8.0,
+    "x_program": 7.2,
+    "T_program": 887
+   },
+   {
+    "rysunek": "A.8",
+    "belka": "300x600",
+    "t": 120,
+    "linia": "spod",
+    "izoterma": 800,
+    "x_norma": 14.2,
+    "x_program": 13.7,
+    "T_program": 793
+   },
+   {
+    "rysunek": "A.8",
+    "belka": "300x600",
+    "t": 120,
+    "linia": "spod",
+    "izoterma": 700,
+    "x_norma": 22.0,
+    "x_program": 21.2,
+    "T_program": 690
+   },
+   {
+    "rysunek": "A.8",
+    "belka": "300x600",
+    "t": 120,
+    "linia": "spod",
+    "izoterma": 600,
+    "x_norma": 30.5,
+    "x_program": 29.9,
+    "T_program": 593
+   },
+   {
+    "rysunek": "A.8",
+    "belka": "300x600",
+    "t": 120,
+    "linia": "spod",
+    "izoterma": 500,
+    "x_norma": 40.8,
+    "x_program": 40.5,
+    "T_program": 498
+   },
+   {
+    "rysunek": "A.8",
+    "belka": "300x600",
+    "t": 120,
+    "linia": "spod",
+    "izoterma": 400,
+    "x_norma": 54.2,
+    "x_program": 54.1,
+    "T_program": 399
+   },
+   {
+    "rysunek": "A.8",
+    "belka": "300x600",
+    "t": 120,
+    "linia": "spod",
+    "izoterma": 300,
+    "x_norma": 72.5,
+    "x_program": 72.8,
+    "T_program": 302
+   },
+   {
+    "rysunek": "A.8",
+    "belka": "300x600",
+    "t": 120,
+    "linia": "spod",
+    "izoterma": 200,
+    "x_norma": 100.9,
+    "x_program": 102.3,
+    "T_program": 203
+   },
+   {
+    "rysunek": "A.5",
+    "belka": "160x300",
+    "t": 90,
+    "linia": "bok",
+    "izoterma": 900,
+    "x_norma": 4.4,
+    "x_program": 3.9,
+    "T_program": 890
+   },
+   {
+    "rysunek": "A.5",
+    "belka": "160x300",
+    "t": 90,
+    "linia": "bok",
+    "izoterma": 800,
+    "x_norma": 9.9,
+    "x_program": 9.6,
+    "T_program": 794
+   },
+   {
+    "rysunek": "A.5",
+    "belka": "160x300",
+    "t": 90,
+    "linia": "bok",
+    "izoterma": 700,
+    "x_norma": 16.2,
+    "x_program": 16.2,
+    "T_program": 699
+   },
+   {
+    "rysunek": "A.5",
+    "belka": "160x300",
+    "t": 90,
+    "linia": "bok",
+    "izoterma": 600,
+    "x_norma": 24.2,
+    "x_program": 24.0,
+    "T_program": 598
+   },
+   {
+    "rysunek": "A.5",
+    "belka": "160x300",
+    "t": 90,
+    "linia": "bok",
+    "izoterma": 500,
+    "x_norma": 34.5,
+    "x_program": 34.0,
+    "T_program": 495
+   },
+   {
+    "rysunek": "A.5",
+    "belka": "160x300",
+    "t": 90,
+    "linia": "bok",
+    "izoterma": 400,
+    "x_norma": 48.9,
+    "x_program": 48.3,
+    "T_program": 397
+   },
+   {
+    "rysunek": "A.5",
+    "belka": "160x300",
+    "t": 90,
+    "linia": "spod",
+    "izoterma": 900,
+    "x_norma": 6.1,
+    "x_program": 5.4,
+    "T_program": 891
+   },
+   {
+    "rysunek": "A.5",
+    "belka": "160x300",
+    "t": 90,
+    "linia": "spod",
+    "izoterma": 800,
+    "x_norma": 13.6,
+    "x_program": 13.0,
+    "T_program": 793
+   },
+   {
+    "rysunek": "A.5",
+    "belka": "160x300",
+    "t": 90,
+    "linia": "spod",
+    "izoterma": 700,
+    "x_norma": 22.5,
+    "x_program": 22.0,
+    "T_program": 695
+   },
+   {
+    "rysunek": "A.5",
+    "belka": "160x300",
+    "t": 90,
+    "linia": "spod",
+    "izoterma": 600,
+    "x_norma": 33.3,
+    "x_program": 33.3,
+    "T_program": 600
+   },
+   {
+    "rysunek": "A.5",
+    "belka": "160x300",
+    "t": 90,
+    "linia": "spod",
+    "izoterma": 500,
+    "x_norma": 49.0,
+    "x_program": 49.0,
+    "T_program": 500
+   },
+   {
+    "rysunek": "A.5",
+    "belka": "160x300",
+    "t": 90,
+    "linia": "spod",
+    "izoterma": 400,
+    "x_norma": 75.0,
+    "x_program": 75.1,
+    "T_program": 400
+   },
+   {
+    "rysunek": "A.6",
+    "belka": "160x300",
+    "t": 30,
+    "linia": "bok",
+    "izoterma": 500,
+    "x_norma": 10.9,
+    "x_program": 10.4,
+    "T_program": 492
+   },
+   {
+    "rysunek": "A.6",
+    "belka": "160x300",
+    "t": 60,
+    "linia": "bok",
+    "izoterma": 500,
+    "x_norma": 22.6,
+    "x_program": 22.0,
+    "T_program": 492
+   },
+   {
+    "rysunek": "A.6",
+    "belka": "160x300",
+    "t": 90,
+    "linia": "bok",
+    "izoterma": 500,
+    "x_norma": 34.9,
+    "x_program": 34.0,
+    "T_program": 492
+   },
+   {
+    "rysunek": "A.6",
+    "belka": "160x300",
+    "t": 30,
+    "linia": "spod",
+    "izoterma": 500,
+    "x_norma": 11.5,
+    "x_program": 11.0,
+    "T_program": 492
+   },
+   {
+    "rysunek": "A.6",
+    "belka": "160x300",
+    "t": 60,
+    "linia": "spod",
+    "izoterma": 500,
+    "x_norma": 27.9,
+    "x_program": 27.3,
+    "T_program": 494
+   },
+   {
+    "rysunek": "A.6",
+    "belka": "160x300",
+    "t": 90,
+    "linia": "spod",
+    "izoterma": 500,
+    "x_norma": 49.5,
+    "x_program": 49.0,
+    "T_program": 497
+   }
+  ],
+  "zrodlo": {
+   "norma": "EN 1992-1-2:2004 (z AC:2008)",
+   "punkt": "rysunki A.2, A.5-A.8",
+   "url": "https://www.phd.eng.br/wp-content/uploads/2015/12/en.1992.1.2.2004.pdf"
+  }
+ },
+ "prototyp": {
+  "metoda": "objętości skończone, węzły w narożach, krok jawny, stan = entalpia, przekształcenie Kirchhoffa",
+  "siatka_mm": 10,
+  "krok_s": "0,9 × granica stateczności, ok. 7 s",
+  "kroki_240min": 2064,
+  "czas_ms": {
+   "prostokąt 300×600": 36,
+   "teowy 250/2611×400": 30,
+   "teowy odwrócony 300/600×600": 40,
+   "dwuteowy 400/140×900": 39,
+   "skrzynka 600×900": 57
+  },
+  "warunki_pomiaru": "Node 24, Apple M4 Max, 48 klatek co 5 min, komputer obciążony innymi zadaniami",
+  "plik": ".tmp/10-pozar/skrypty/pozar.ts",
+  "zrodlo": "pomiar własny"
+ }
+}
