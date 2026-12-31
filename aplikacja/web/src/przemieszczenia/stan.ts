@@ -6,11 +6,12 @@ import type { Tresc } from '../stan/dokument.ts';
 import { zapamietajOznaczenia, zapamietaneOznaczenia } from './pamiec-oznaczen.ts';
 import type { IdPrzykladu, Zadanie } from './zadania.ts';
 import type { PrzekrojBelki } from './KrokStref.tsx';
+import type { UkladSil } from './WypadkowaUkladu.tsx';
 import type { WykresMomentow } from './ZMomentow.tsx';
 
 export type Zrodlo = 'moja' | IdPrzykladu;
 /** Kolejne metody z zajęć dopisuje się tutaj i w `METODY`. */
-export type Metoda = 'wewnetrzne' | 'punkt' | 'sily' | 'przemieszczenia' | 'macierzowa' | 'nosnosc' | 'drgania' | 'statecznosc' | 'linie' | 'wzajemnosc' | 'ugiecie' | 'luk';
+export type Metoda = 'wewnetrzne' | 'punkt' | 'sily' | 'przemieszczenia' | 'macierzowa' | 'nosnosc' | 'drgania' | 'statecznosc' | 'linie' | 'wzajemnosc' | 'ugiecie' | 'luk' | 'wypadkowa';
 export type Przyczyny = Przyczyna | 'razem';
 
 export type LiczbyMacierzy = 'przezSztywnosc' | 'wprost';
@@ -73,6 +74,8 @@ interface StanEkranu {
   wzajemnosc: { dzialania: readonly [string | null, string | null]; punkty: readonly [{ pret: string; x: number } | null, { pret: string; x: number } | null] };
   linia: { szukana: string | null; przekroj: { pret: string; x: number } | null; tor: readonly string[] | null; sila: { pret: string; x: number } | null };
 
+  ukladSil: UkladSil;
+
   luk: Luk;
   szukaneNaLuku: KierunekNaLuku;
 
@@ -88,7 +91,7 @@ interface StanEkranu {
   otwarte: string[];
 }
 
-const NA_START = { punkt: null, kierunek: null, redukcja: false, ciecia: [], przekroj: null, odwrocone: [], pretRittera: null, zdjete: [], X: [], z: [], wybranyStan: '1', element: null, pole: null, etap: 'calosc', redukcjaStatyczna: true, liczbyMacierzy: 'przezSztywnosc', przeguby: [], mpl: {}, przekrojMpl: null, masy: [], wymuszenie: { masa: 0, punkt: null, kierunek: 'y', P: 2, czestosc: { wartosc: 300, jednostka: 'obr/min' } }, postac: 0, udzialKrytycznej: 0.8, wzajemnosc: { dzialania: [null, null], punkty: [null, null] }, linia: { szukana: null, przekroj: null, tor: null, sila: null }, luk: { promienM: 4, katStopnie: 90, EI: 20_000, wolnyKoniec: 'zBoku', sily: { poziomoKN: 0, pionowoKN: 10, momentKNm: 0 }, podpartyNaKoncu: null }, szukaneNaLuku: 'pionowo', ugiecie: { wykresM: { punkty: [{ xM: 0, MkNm: 4 }, { xM: 2, MkNm: 10 }, { xM: 5, MkNm: 0 }], wygieciaKNm: [0, 0] }, znam: 'obciazenie', zapis: 'liczby', metrowWL: null, miejsce: null, wzor: '2x^4 - 12x^3 + 54x', L: 3, x: 1 }, kontrola: null, para: '1,1', odsloniete: 0, powiekszenie: 1 } satisfies Partial<StanEkranu>;
+const NA_START = { punkt: null, kierunek: null, redukcja: false, ciecia: [], przekroj: null, odwrocone: [], pretRittera: null, zdjete: [], X: [], z: [], wybranyStan: '1', element: null, pole: null, etap: 'calosc', redukcjaStatyczna: true, liczbyMacierzy: 'przezSztywnosc', przeguby: [], mpl: {}, przekrojMpl: null, masy: [], wymuszenie: { masa: 0, punkt: null, kierunek: 'y', P: 2, czestosc: { wartosc: 300, jednostka: 'obr/min' } }, postac: 0, udzialKrytycznej: 0.8, wzajemnosc: { dzialania: [null, null], punkty: [null, null] }, linia: { szukana: null, przekroj: null, tor: null, sila: null }, ukladSil: { sily: [{ xM: 0, yM: 3, PkN: 4, katStopnie: -45, grotWPunkcie: true }, { xM: 2, yM: 4, PkN: 3, katStopnie: -90, grotWPunkcie: true }, { xM: 4, yM: 3, PkN: 5, katStopnie: 210, grotWPunkcie: true }, { xM: 0.5, yM: 0.5, PkN: 2, katStopnie: 225, grotWPunkcie: false }], A: { xM: 2.5, yM: 1 } }, luk: { promienM: 4, katStopnie: 90, EI: 20_000, wolnyKoniec: 'zBoku', sily: { poziomoKN: 0, pionowoKN: 10, momentKNm: 0 }, podpartyNaKoncu: null }, szukaneNaLuku: 'pionowo', ugiecie: { wykresM: { punkty: [{ xM: 0, MkNm: 4 }, { xM: 2, MkNm: 10 }, { xM: 5, MkNm: 0 }], wygieciaKNm: [0, 0] }, znam: 'obciazenie', zapis: 'liczby', metrowWL: null, miejsce: null, wzor: '2x^4 - 12x^3 + 54x', L: 3, x: 1 }, kontrola: null, para: '1,1', odsloniete: 0, powiekszenie: 1 } satisfies Partial<StanEkranu>;
 
 export const usePrzemieszczenia = create<StanEkranu>(() => ({
   zrodlo: 'moja', kopia: null, zBelki: null, przeszlosc: [], przyszlosc: [], gest: null,

@@ -641,6 +641,8 @@ Praca obciążenia stoi pod przemieszczeniem punktu, gdy działają same siły: 
 
 „Co się stanie po latach” stoi przy punkcie z bliska, bo tam są już jego σ i ε. Przełącznik mówi, co się nie zmienia: obciążenie (pełzanie) albo długość (relaksacja). Oba wykresy są obok siebie i liczą się z jednego φ.
 
+„Wypadkowa układu sił” ma własne dane, bo to pierwsze zadanie ze statyki, zanim pojawi się belka. Siłę chwyta się w punkcie przyłożenia, a jej kierunek zmienia za drugi koniec. Rachunek na rzutach i sposób wykreślny (wielobok sił i sznurowy) liczą się osobno i mają się spotkać na jednej prostej. W ostatnim kroku student wpisuje to, co zmierzył na kartce, i widzi błąd względny.
+
 „Strefa sprężysta i moment graniczny” stoi pod punktem z bliska. Suwak prowadzi moment od zera do M₀, a na przekroju i na wykresie σ widać tę samą granicę między tym, co płynie, a tym, co jest jeszcze sprężyste. W „Nośności granicznej” jeden przycisk bierze stamtąd M₀ dla wszystkich prętów. Dopiero wtedy ostatni krok może pokazać strefy plastyczne wzdłuż belki, bo sama liczba M_pl nie mówi, przy jakim momencie płynie pierwsze włókno. Ręczna zmiana M_pl odcina ten krok od przekroju.
 
 „Pytania o przekrój” pod klockami zadaje się po jednym: kiedy oba momenty bezwładności są równe, pod jakim kątem siła zgina tak samo w obu kierunkach, czy siła w danym miejscu skręca pręt i ile wynosi I względem innej osi. Wynik da się od razu wstawić do przekroju albo do naprężeń.

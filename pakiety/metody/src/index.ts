@@ -69,3 +69,5 @@ export * from './luk.ts';
 export * from './literyRamy.ts';
 
 export { strefyPlastyczne, type StrefaPlastyczna } from './strefyPlastyczne.ts';
+
+export * from './wypadkowaSil.ts';

@@ -1449,3 +1449,67 @@ figure > figcaption {
 .pasStref svg {
   display: block;
 }
+
+.planSil,
+.wykreslny {
+  overflow: hidden;
+}
+.strzalkaSily {
+  fill: var(--dane-3);
+  stroke: var(--dane-3);
+  stroke-width: 2;
+}
+.strzalkaWypadkowejSil {
+  fill: var(--chwyt);
+  stroke: var(--chwyt);
+  stroke-width: 3;
+}
+.literaUchwytu {
+  fill: var(--tlo);
+  font-weight: 600;
+}
+.nazwaWypadkowejSil {
+  fill: var(--chwyt);
+  font-weight: 600;
+}
+.prostaSily,
+.ramieSily {
+  fill: none;
+  stroke: color-mix(in oklab, var(--tekst) 50%, var(--tlo));
+}
+.prostaSily {
+  stroke-dasharray: 8 4 2 4;
+}
+.ramieSily {
+  stroke-dasharray: 3 3;
+}
+.prostaWypadkowej {
+  fill: none;
+  stroke: var(--chwyt);
+  stroke-width: 2;
+}
+.sznur {
+  fill: none;
+  stroke: var(--dane-2);
+  stroke-width: 1.5;
+}
+.sznur[data-skrajny] {
+  stroke-width: 2.5;
+}
+.dwaPlany {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  gap: var(--odstep-grupy);
+  width: 100%;
+  max-width: 60rem;
+}
+.dwaPlany figure {
+  display: grid;
+  gap: var(--odstep-rzeczy);
+  min-width: 0;
+}
+@container kroki (max-width: 37.49em) {
+  .dwaPlany {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
