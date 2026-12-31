@@ -1,6 +1,6 @@
 import { assert, describe, expect, it } from 'vitest';
 
-import { analizuj, nosnoscProby, POZAR_PO_WLACZENIU, proba, sladObliczen, wymiarujZginanie, type Obciazenie, type Projekt, type Sprawdzenie } from '../src/index.ts';
+import { analizuj, droga, Liczba, nosnoscProby, POZAR_PO_WLACZENIU, proba, sladObliczen, wymiarujZginanie, type Obciazenie, type Projekt, type Sprawdzenie } from '../src/index.ts';
 import { zbudujModel } from '../src/model.ts';
 import { ramieTarczy } from '../src/tarcza/ramie.ts';
 import { tarczeBelki } from '../src/tarcza/tarcze.ts';
@@ -129,6 +129,16 @@ describe('belka krótsza niż trzy wysokości, jedno przęsło pod obciążeniem
 });
 
 const uwagi = (p: Projekt): string => policz(p).w.analiza.uwagi.map((u) => u.tresc).join(' ');
+
+it('moment nad środkową podporą krótkich przęseł, 6.5.3(1), prowadzi do obciążeń, a opis nie myli prętów bocznych', () => {
+  const { w } = policz(belkaNaPodporach([0, 2.4, 4.8], 4.8, g(G, 4.8), wysoka));
+  const [MEd, ...reszta] = sladObliczen(w, 'zginanie');
+  assert(MEd);
+  const { urwana, dane } = droga(Liczba.zKroku(MEd));
+  expect(urwana).toEqual([]);
+  expect(dane.map((d) => d.sciezka[0])).toContain('obciazenia');
+  expect(reszta.find((k) => k.symbol === 'A_{s1}')?.opis).toBe('Pręty ściągu, czyli górne. Bocznych się tu nie liczy, bo leżą bliżej środka wysokości i tworzą siatkę.');
+});
 
 describe('to samo ramię tarczy wszędzie, gdzie liczy się zginanie', () => {
   const z = 0.3 * H * (3 - H / (1000 * L));

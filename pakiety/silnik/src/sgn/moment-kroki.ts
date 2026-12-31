@@ -27,7 +27,7 @@ function skutkiW({ model, strona }: SzukanyMoment, x: number): readonly Skutek[]
 
   if (!strefa) return [momentWPrzekroju(gdzie, x, strona)];
 
-  return strefa.zasada === 'wierzcholek' ? [momentSciety(nrStrefy, gdzie, x)] : [...momentyStrefyWLicu(model, nrStrefy, strefa), momentWPrzekroju(gdzie, x, strona)];
+  return [...(strefa.zasada === 'wierzcholek' ? [momentSciety(nrStrefy, gdzie, x)] : momentyStrefyWLicu(model, nrStrefy, strefa)), momentWPrzekroju(gdzie, x, strona)];
 }
 
 function gdzieWypada({ model, obwiednia, strona, x: x0, zasieg_m, MEd }: SzukanyMoment): readonly number[] {

@@ -45,7 +45,7 @@ export function opiszNosnoscSciagu(miejsce: MiejsceSciagu, przekroju: NosnoscZgi
   fyd(model, slad);
 
   const pole: Krok = {
-    symbol: 'A_{s1}', punkt: '6.5.3(1)', jednostka: 'mm²', wynik: As, opis: `Pręty ściągu, czyli ${strona === 'dol' ? 'dolne' : 'górne'}. Bocznych się tu nie liczy, bo leżą wyżej i tworzą siatkę.`,
+    symbol: 'A_{s1}', punkt: '6.5.3(1)', jednostka: 'mm²', wynik: As, opis: `Pręty ściągu, czyli ${strona === 'dol' ? 'dolne' : 'górne'}. Bocznych się tu nie liczy, bo leżą bliżej środka wysokości i tworzą siatkę.`,
     wzor: String.raw`A_{s1}`, ...podstaw`${wpisz(Liczba.zRachunku('Pole prętów ściągu', As, 'mm²', prety.flatMap((g, k) => (model.projekt.zbrojenie.prety[k]?.polozenie === strona ? [g.liczba, g.srednica] : []))), 0)}`,
   };
 
