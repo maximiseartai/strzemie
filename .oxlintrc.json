@@ -73,6 +73,7 @@
     "repo/jedna-kamera": "error",
     "repo/jedno-zero": "error",
     "repo/jeden-zapis-liczb": "error",
+    "repo/symbole-ze-slownika": "error",
     "import/default": "off",
     "import/no-unassigned-import": [
       "error",

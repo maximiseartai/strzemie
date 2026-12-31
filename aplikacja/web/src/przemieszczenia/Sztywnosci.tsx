@@ -125,10 +125,10 @@ function Wprost({ podstawa: { zadanie, wynik, EI, litery, kratownica }, zmien, w
     ...z.uklad, zapis: kratownica ? undefined : { EI: v },
     przekroje: z.uklad.przekroje.map((p) => (p.rodzaj !== 'sztywnosc' ? p : { ...p, ...(p.EI !== undefined && { EI: (p.EI * v) / EI }), ...(p.EA !== undefined && { EA: (p.EA * v) / EI }) })),
     wezly: z.uklad.wezly.map((w) => (w.podpora ? { ...w, podpora: { ...w.podpora, wiezy: Object.fromEntries(Object.entries(w.podpora.wiezy).map(([r, k]) => [r, typeof k === 'object' ? { sztywnosc: (k.sztywnosc * v) / EI } : k])) } } : w)),
-  } as Uklad }), 'EI');
+  } as Uklad }), 'sztywnosc');
   return (
     <>
-      {wprost ? <PoleLiczbowe etykieta={litery} jednostka={litery === 'EI' ? 'kNm²' : 'kN'} wartosc={EI} krok={100} min={1} miejsca={0} onZmiana={nadajEI} onKoniec={zakonczZmiane} /> : null}
+      {wprost ? <PoleLiczbowe etykieta={litery} jednostka={litery === 'EA' ? 'kN' : 'kNm²'} wartosc={EI} krok={100} min={1} miejsca={0} onZmiana={nadajEI} onKoniec={zakonczZmiane} /> : null}
       {kratownica ? null : uklad.prety.map((p, nr) => (
         <PoleLiczbowe key={p.id} etykieta={`Pręt ${p.id}`} jednostka={`· ${litery}`} wartosc={Math.round((krotnosci[nr] ?? 1) * 1e4) / 1e4} krok={0.1} min={0.05} max={50} miejsca={3} onZmiana={(k) => nadajKrotnosc(nr, k)} onKoniec={zakonczZmiane} />
       ))}

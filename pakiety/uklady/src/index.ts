@@ -10,7 +10,7 @@ export type { CechyPreta } from './cechy.ts';
 
 export { ciagPreta, ciagiPretow } from './ciagi.ts';
 
-export { zbudujModel, type Model, type PretModelu } from './model.ts';
+export { obrotWPlaszczyznie, przegubNaKoncu, zbudujModel, type Model, type PretModelu } from './model.ts';
 
 export { policzBezOstrzezen, policzUklad } from './policz.ts';
 

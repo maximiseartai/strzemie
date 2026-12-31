@@ -6,10 +6,12 @@ import { useMemo, useState, type KeyboardEvent, type PointerEvent, type ReactNod
 import { flushSync } from 'react-dom';
 import { Scissors } from 'lucide-react';
 import { wartosc, type Policzony, type Rachunek, type Uklad } from '@strzemie/uklady';
-import { doCyfr, type Ciecie, type Figura, type Mnozenie as Iloczyn, type Odcinek, type Praca } from '@strzemie/metody';
+import { doCyfr, linijkaMnozenia, type Ciecie, type Figura, type Mnozenie as Iloczyn, type Odcinek, type Praca, type LiterySztywnosci } from '@strzemie/metody';
 import { Przycisk, Przyciski } from '../ui/index.tsx';
 import { Pojecie } from '../obliczenia/Pojecie.tsx';
 import { Wzor } from '../obliczenia/Wzor.tsx';
+import { wKolorze, type ZnakStanu } from './kolory-stanow.ts';
+import { Linijka } from './Linijka.tsx';
 import { dana, W4 } from './liczby.ts';
 import { glownyIloczyn } from './Skladniki.tsx';
 import { jestBelka, Plotno } from './Plotno.tsx';
@@ -23,9 +25,10 @@ interface Props {
   jednostkowy: Rachunek;
   praca: Praca;
   EI: number;
-  litery: 'EI' | 'EA';
+  litery: LiterySztywnosci;
   /** LaTeX: wykres od obciążenia, wykres jednostkowy i wielkość, która z nich wychodzi. */
   nazwy: { rzeczywisty: string; jednostkowy: string; wynik: string };
+  stany?: { rzeczywisty: ZnakStanu; jednostkowy: ZnakStanu } | undefined;
   /** Rysowane na wykresie jednostkowym, na przykład siła 1. */
   naJednostkowym?: ((rzut: Rzut) => ReactNode) | undefined;
   /** Podział na figury do przesuwania. Brak = nie ma czego dzielić, bo rysunek jest tylko do obejrzenia. */
@@ -37,7 +40,7 @@ interface Props {
 
 const NAZWA_FIGURY: Record<Figura['rodzaj'], string> = { prostokat: 'prostokąt', trojkat: 'trójkąt', parabola: 'parabola', szescienna: 'parabola sześcienna' };
 
-export function Mnozenie({ rzeczywisty, jednostkowy, praca, EI, litery, nazwy, naJednostkowym, podzial, jednostki, zakryte = false }: Props) {
+export function Mnozenie({ rzeczywisty, jednostkowy, praca, EI, litery, nazwy, stany, naJednostkowym, podzial, jednostki, zakryte = false }: Props) {
   const [wskazana, wskaz] = useState<number | null>(null);
   const iloczyn = glownyIloczyn(praca);
   const wielkosc: WielkoscWykresu = iloczyn?.wielkosc === 'N' ? 'N' : 'M';
@@ -49,12 +52,12 @@ export function Mnozenie({ rzeczywisty, jednostkowy, praca, EI, litery, nazwy, n
   return (
     <div className={css.mnozenie} data-belka={belka || undefined}>
       <div className={css.dwaWykresy}>
-        <figure>
-          <figcaption><Wzor tex={`${nazwy.rzeczywisty}\\;[\\text{${jednostki.rzeczywisty}}]`} /></figcaption>
+        <figure data-stan={stany?.rzeczywisty}>
+          <figcaption><Wzor tex={`${wKolorze(nazwy.rzeczywisty, stany?.rzeczywisty)}\\;[\\text{${jednostki.rzeczywisty}}]`} /></figcaption>
           <WykresZFigurami rachunek={rzeczywisty} wielkosc={wielkosc} iloczyn={iloczyn} czynna={czynna} onWskaz={wskaz} podzial={podzial} belka={belka} opis="Wykres od obciążenia, podzielony na figury" />
         </figure>
-        <figure>
-          <figcaption><Wzor tex={`${nazwy.jednostkowy}\\;[\\text{${jednostki.jednostkowy}}]`} /></figcaption>
+        <figure data-stan={stany?.jednostkowy}>
+          <figcaption><Wzor tex={`${wKolorze(nazwy.jednostkowy, stany?.jednostkowy)}\\;[\\text{${jednostki.jednostkowy}}]`} /></figcaption>
           <WykresZRzedna rachunek={jednostkowy} wielkosc={wielkosc} iloczyn={iloczyn} czynna={czynna} belka={belka} nad={naJednostkowym} />
         </figure>
       </div>
@@ -63,6 +66,7 @@ export function Mnozenie({ rzeczywisty, jednostkowy, praca, EI, litery, nazwy, n
       ) : (
         <TabelaFigur iloczyn={iloczyn!} EI={EI} litery={litery} nazwy={nazwy} czynna={czynna} onWskaz={wskaz} prety={(o) => nazwaOdcinka(uklad, o)} zakryte={zakryte} />
       )}
+      {figury.length > 0 && !zakryte ? <Linijka zapis={linijkaMnozenia(iloczyn!, EI, litery, nazwy.wynik)} /> : null}
       {podzial && wielkosc === 'M' && figury.length > 0 ? <Podzial iloczyn={iloczyn!} {...podzial} /> : null}
     </div>
   );
@@ -77,7 +81,7 @@ const NAJWYZSZA_RZEDNA = 40;
 // ---------------------------------------------------------------- kratownica
 
 /** W kratownicy siła jest na całym pręcie ta sama, więc zamiast figur jest tabela prętów: N razy N̄ razy długość. */
-function MnozenieSil({ rzeczywisty, jednostkowy, iloczyn, EI, nazwy, jednostki, naJednostkowym, zakryte }: Pick<Props, 'rzeczywisty' | 'jednostkowy' | 'EI' | 'nazwy' | 'jednostki' | 'naJednostkowym'> & { iloczyn: Iloczyn | undefined; zakryte: boolean }) {
+function MnozenieSil({ rzeczywisty, jednostkowy, iloczyn, EI, nazwy, jednostki, naJednostkowym, zakryte }: Omit<Props, 'praca' | 'litery' | 'podzial' | 'zakryte'> & { iloczyn: Iloczyn | undefined; zakryte: boolean }) {
   const [czynny, wskaz] = useState<number | null>(null);
   const { uklad } = rzeczywisty.wynik.model;
   const rysunek = (r: Rachunek, opis: string, nad?: Props['naJednostkowym']) => (
@@ -109,6 +113,7 @@ function MnozenieSil({ rzeczywisty, jednostkowy, iloczyn, EI, nazwy, jednostki, 
           <tfoot><tr><th scope="row" colSpan={krotnosci ? 5 : 4}><span className="tylko-czytnik">Razem </span><Wzor tex={`${nazwy.wynik}\\cdot EA`} /></th><td><b>{W4(iloczyn!.suma * EI)}</b></td></tr></tfoot>
         </table>
       )}
+      {figury.length > 0 && !zakryte ? <Linijka zapis={linijkaMnozenia(iloczyn!, EI, 'EA', nazwy.wynik)} /> : null}
     </div>
   );
 }
@@ -267,7 +272,7 @@ function Podzial({ iloczyn, ciecia, onZmiana }: { iloczyn: Iloczyn } & NonNullab
 // ---------------------------------------------------------------- iloczyny
 
 function TabelaFigur({ iloczyn, EI, litery, nazwy, czynna, onWskaz, prety, zakryte }: {
-  iloczyn: Iloczyn; EI: number; litery: 'EI' | 'EA'; nazwy: Props['nazwy']; czynna: number | null; onWskaz: (nr: number | null) => void; prety: (o: Odcinek) => string; zakryte: boolean;
+  iloczyn: Iloczyn; EI: number; litery: LiterySztywnosci; nazwy: Props['nazwy']; czynna: number | null; onWskaz: (nr: number | null) => void; prety: (o: Odcinek) => string; zakryte: boolean;
 }) {
   const krotnosci = iloczyn.odcinki.some((o) => Math.abs(o.sztywnosc / EI - 1) > 1e-6);
   const ulamek = (f: Figura) => (f.rodzaj === 'prostokat' ? '' : f.rodzaj === 'trojkat' ? '½ · ' : f.rodzaj === 'parabola' ? '⅔ · ' : '¼ · ');
@@ -295,7 +300,7 @@ function TabelaFigur({ iloczyn, EI, litery, nazwy, czynna, onWskaz, prety, zakry
           );
         })}
       </tbody>
-      <tfoot><tr><th scope="row" colSpan={krotnosci ? 4 : 3}><span className="tylko-czytnik">Razem </span><Wzor tex={`${nazwy.wynik}${litery === 'EA' ? '\\cdot EA' : '\\cdot EI'}`} /></th><td><b>{W4(iloczyn.suma * EI)}</b></td></tr></tfoot>
+      <tfoot><tr><th scope="row" colSpan={krotnosci ? 4 : 3}><span className="tylko-czytnik">Razem </span><Wzor tex={`${nazwy.wynik}\\cdot ${litery}`} /></th><td><b>{W4(iloczyn.suma * EI)}</b></td></tr></tfoot>
     </table>
   );
 }

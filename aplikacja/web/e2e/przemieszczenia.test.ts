@@ -1,11 +1,22 @@
 /** Mechanika budowli: cała droga na belce i na ramie, myszą, palcem i z klawiatury. Oczekiwane liczby liczy ten sam pakiet, a jego sprawdza Python. */
 import type { Locator, Page } from '@playwright/test';
-import { czteryCyfry, metodaSil, przygotujPrzemieszczenie, rownania, ruchPunktu, wspolczynnik } from '@strzemie/metody';
+import { czteryCyfry, metodaSil, odPrzyczyn, przygotujPrzemieszczenie, rownania, ruchPunktu, wedlugPrzyczyn, wPunkcie, wspolczynnik } from '@strzemie/metody';
+import { policzUklad, type Uklad } from '@strzemie/uklady';
 import { koduj } from '../src/api/kod.ts';
 import { PRZYKLADY } from '../src/przemieszczenia/zadania.ts';
 import { expect, przeciagnij, test, zMenu } from './zaplecze.ts';
 
 const tekst = (v: number) => czteryCyfry(v);
+
+function wynikWUkladzie(uklad: Uklad, pret: string): string {
+  const wynik = policzUklad(wedlugPrzyczyn(uklad));
+
+  if (!wynik.ok) throw new Error(wynik.uwagi[0]!.tresc);
+
+  const N = wPunkcie(odPrzyczyn(wynik, ['sily']), wynik.model.numerPreta.get(pret)!, 'N', 0);
+
+  return Math.abs(N).toFixed(2);
+}
 
 async function otworz(page: Page, uklad?: string, metoda?: 'Metoda sił'): Promise<void> {
   await page.goto('/');
@@ -24,6 +35,9 @@ const otworzKrok = async (page: Page, id: string) => {
   if ((await naglowek.getAttribute('aria-expanded')) !== 'true') await naglowek.click();
   await expect(naglowek).toHaveAttribute('aria-expanded', 'true');
 };
+
+const kolor = (gdzie: Locator, wlasciwosc: 'stroke' | 'borderBottomColor') => gdzie.first().evaluate((el, w) => getComputedStyle(el)[w], wlasciwosc);
+
 /** Uchwyt siły X jest ostatnim kółkiem w swojej grupie. */
 const uchwyt = (sila: Locator) => sila.locator('circle').last();
 
@@ -183,6 +197,33 @@ test('kratownica: siły w prętach, tabela prętów i dobór rury', async ({ pag
   await expect(page.getByRole('combobox', { name: 'Profil, Wszystkie pręty' })).toHaveText(/^RK /);
 });
 
+test('δ w jednym wierszu trafia do schowka, a stan ma ten sam kolor na wykresie i pod symbolem', async ({ page, context, browserName }) => {
+  if (browserName === 'chromium') await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await otworz(page, 'Belka na trzech podporach', 'Metoda sił');
+  await krok(page, 'podstawowy').getByRole('button', { name: /^Bez więzi/ }).first().click();
+  await otworzKrok(page, 'stany');
+  const wykres = krok(page, 'stany').locator('figure[data-stan="1"]');
+  expect(await kolor(wykres.locator('figcaption .stan-1'), 'borderBottomColor')).toBe(await kolor(wykres.locator('svg path[class*="kontur"]'), 'stroke'));
+  await otworzKrok(page, 'wspolczynniki');
+  const wiersz = krok(page, 'wspolczynniki').getByRole('group', { name: 'To samo w jednym wierszu' });
+  await wiersz.getByRole('button', { name: 'Kopiuj' }).click();
+  await expect(wiersz.getByRole('button', { name: 'Skopiowane' })).toBeVisible();
+  if (browserName === 'chromium') expect(await page.evaluate(() => navigator.clipboard.readText())).toMatch(/^δ11 = \(.+\) \/ EI = .+ \/ EI$/);
+});
+
+test('metoda Rittera: przekrój wybranego pręta daje tę samą siłę co metoda węzłów', async ({ page }) => {
+  await otworz(page, 'Kratownica');
+  await wybierz(page, 'Metoda', 'Reakcje i siły wewnętrzne');
+  await otworzKrok(page, 'ritter');
+  const ritter = krok(page, 'ritter');
+  await ritter.getByRole('button', { name: 'K2', exact: true }).click();
+  await expect(ritter.getByLabel(/^Przekrój przez pręty K2/)).toBeVisible();
+  const wynik = wynikWUkladzie(PRZYKLADY.kratownica.uklad(), 'K2');
+  await expect(ritter).toContainText(wynik.replace('.', ','));
+  await ritter.getByRole('button', { name: 'S1', exact: true }).click();
+  await expect(ritter).toContainText('Policz go metodą węzłów');
+});
+
 test('rama z dwoma profilami: grupy, stosunek sztywności, dobór i naprężenia w obu', async ({ page }) => {
   await otworz(page, 'Rama z ukośnym słupem', 'Metoda sił');
   await page.getByRole('region', { name: 'Dane zadania' }).getByRole('button', { name: /^Sztywność/ }).click();
@@ -205,6 +246,7 @@ test('rama z dwoma profilami: grupy, stosunek sztywności, dobór i naprężenia
   await otworzKrok(page, 'naprezenia');
   await expect(krok(page, 'naprezenia').getByRole('heading', { level: 4 })).toHaveCount(2);
   await expect(krok(page, 'naprezenia')).toContainText('Każda grupa mieści się');
+  const sigma = (await krok(page, 'naprezenia').locator('h3').textContent())!.match(/σ[^;]*MPa/)![0];
   // Pręt przechodzi do drugiej grupy, a ⌘Z go oddaje.
   await rygiel.getByRole('button', { name: 'CD', exact: true }).click();
   await expect(slupy.getByRole('heading')).toHaveText('Grupa 1 AB');
@@ -212,6 +254,12 @@ test('rama z dwoma profilami: grupy, stosunek sztywności, dobór i naprężenia
   await expect(slupy.getByRole('heading')).toHaveText('Grupa 1 AB, CD');
   await wybierz(page, 'Rodzina profili, Grupa 1', 'Z innych tablic');
   await expect(slupy.getByRole('textbox', { name: 'Moment I, cm⁴' })).toBeVisible();
+  await page.keyboard.press('ControlOrMeta+z');
+  await wybierz(page, 'Metoda', 'Metoda przemieszczeń');
+  await expect(krok(page, 'profile')).toBeVisible();
+  await expect(krok(page, 'naprezenia').locator('h3')).toContainText(sigma);
+  await wybierz(page, 'Metoda', 'Metoda przemieszczeń, macierzowo');
+  await expect(krok(page, 'naprezenia').locator('h3')).toContainText('MPa');
 });
 
 test('zapis z innej uczelni zmienia litery, a nie liczby', async ({ page }) => {
@@ -220,6 +268,22 @@ test('zapis z innej uczelni zmienia litery, a nie liczby', async ({ page }) => {
   await wybierz(page, 'Oznaczenia z uczelni', 'Wrocław');
   await expect(krok(page, 'stopien')).not.toContainText('SSN');
   await expect(page.getByRole('button', { name: 'V', exact: true })).toHaveAttribute('aria-pressed', 'true');
+});
+
+test('drugi zapis z Poznania: litery w obu metodach i wybór, który zostaje po powrocie', async ({ page }) => {
+  await otworz(page, 'Belka na trzech podporach', 'Metoda sił');
+  await wybierz(page, 'Oznaczenia z uczelni', 'Poznań, z tarczami');
+  await otworzKrok(page, 'stopien');
+  await expect(krok(page, 'stopien')).toContainText('tarcze, czyli części między przegubami');
+  await wybierz(page, 'Metoda', 'Metoda przemieszczeń');
+  await expect(krok(page, 'skn')).toContainText('SGN');
+  await otworzKrok(page, 'rownania');
+  await expect(krok(page, 'rownania')).toContainText('Razy EJ');
+  await expect(krok(page, 'rownania')).not.toContainText('EI');
+
+  await page.reload();
+  await zMenu(page, 'Mechanika budowli');
+  await expect(page.getByRole('combobox', { name: 'Oznaczenia z uczelni', exact: true })).toContainText('z tarczami');
 });
 
 test('temperatura po obu stronach jednego pręta, a potem znowu jak przy reszcie', async ({ page }) => {
