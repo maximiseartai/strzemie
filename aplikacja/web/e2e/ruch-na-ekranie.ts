@@ -52,14 +52,18 @@ const POSREDNIE_WYSOKOSCI = [641, 698, 736, 745, 785, 824, 868, 912];
 
 export const OKNA_POSREDNIE: readonly Rozmiar[] = [...WYMAGANE, ...POSREDNIE_WYSOKOSCI.map((height, i) => ({ width: [1440, 1366, 1280, 638][i % 4] ?? 1440, height }))];
 
-const maRozmiar = (page: Page, okno: Rozmiar): Promise<boolean> => page.waitForFunction(({ width, height }) => innerWidth === width && innerHeight === height, okno, { timeout: 2000 }).then(() => true, () => false);
+const PIERWSZA_KLATKA_3D_NA_ZAJETEJ_MASZYNIE_MS = 20_000;
+
+const maRozmiar = (page: Page, okno: Rozmiar): Promise<boolean> => page.waitForFunction(({ width, height }) => innerWidth === width && innerHeight === height, okno, { polling: 50, timeout: PIERWSZA_KLATKA_3D_NA_ZAJETEJ_MASZYNIE_MS }).then(() => true, () => false);
 
 export async function gdzieSieRusza(page: Page, ustaw: (okno: Rozmiar) => Promise<void>): Promise<string[]> {
   const ruchy: string[] = [];
 
   for (const okno of OKNA_POSREDNIE) {
     await ustaw(okno);
-    const co = await maRozmiar(page, okno) ? await cosSieRusza(page) : 'okno nie przyjęło tego rozmiaru, więc nic tu nie sprawdzono';
+
+    if (!await maRozmiar(page, okno)) return [...ruchy, `${okno.width} × ${okno.height}: okno nie przyjęło tego rozmiaru, więc ani jego, ani następnych nie sprawdzono`];
+    const co = await cosSieRusza(page);
 
     if (co !== null) ruchy.push(`${okno.width} × ${okno.height}: ${co}`);
   }

@@ -31,6 +31,7 @@ export interface SilyPrzekroju {
   N?: ZakresSily;
   /** Ramię sił, mm, gdy siła podłużna zmienia je względem 0,9·d. */
   z?: number;
+  zTarczy?: Krok | undefined;
   /** Pochylenie krzyżulców, gdy wybrano je już dla obu kierunków razem. */
   cotTheta?: number;
 }
@@ -139,8 +140,8 @@ export function nosnoscScinania(model: Model, sekcja: Sekcja, sily: SilyPrzekroj
     return { strona, d, VRdc, VRdcA, VRds: 0, VRdmax, VRd: VRdc, cotTheta: wGranicach(model, 1), al: d };
   }
 
-  const z = sily.z ?? 0.9 * d;
-  slad?.push(sily.z !== undefined && sily.z < 0.9 * d - 1e-9 ? {
+  const z = Math.min(sily.z ?? 0.9 * d, sily.zTarczy?.wynik ?? Infinity);
+  slad?.push(sily.zTarczy && z === sily.zTarczy.wynik ? { ...sily.zTarczy, symbol: 'z' } : sily.z !== undefined && sily.z < 0.9 * d - 1e-9 ? {
     symbol: 'z', punkt: '6.2.3(1)', jednostka: 'mm', wynik: z,
     opis: 'Ramię sił w kratownicy. Siła ściskająca powiększa strefę ściskaną, więc 0,9 wysokości użytecznej maleje tak samo jak ramię sił w stanie granicznym.',
     wzor: String.raw`z = 0{,}9 \cdot d \cdot \frac{z(N_{Ed})}{z(0)}`, podstawienie: String.raw`0{,}9 \cdot ${tex(d)} \cdot ${tex(z / (0.9 * d), 3)}`,

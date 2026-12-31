@@ -2,7 +2,7 @@ import { resolve } from 'node:path';
 import vm from 'node:vm';
 import { build } from 'vite';
 import { zJson, type Json } from '@strzemie/edycja/json';
-import { KOMUNIKATY, odmowa, zOdpowiedz, zPolecenie, type Odpowiedz, type Polecenie } from '@strzemie/narzedzia';
+import { KOMUNIKATY, niepewna, odmowa, zOdpowiedz, zPolecenie, type Odpowiedz, type Polecenie } from '@strzemie/narzedzia';
 import type { Projekt } from '@strzemie/silnik';
 import { odczytajJson, pewne } from '@strzemie/silnik/granica';
 import type { ZdarzenieOkna } from '@strzemie/narzedzia/okno';
@@ -36,7 +36,7 @@ const NAJWIECEJ_ZDARZEN = 20_000;
 
 export async function zbudujStrone(): Promise<vm.Script> {
   const wynik = await build({
-    configFile: false, logLevel: 'error', mode: 'production', define: { 'process.env.NODE_ENV': '"production"' }, root: resolve(import.meta.dirname, '../..'),
+    configFile: false, logLevel: 'error', mode: 'production', define: { 'process.env.NODE_ENV': '"production"' }, root: resolve(import.meta.dirname, '../..'), resolve: { alias: { '@base-ui/react/toast': resolve(import.meta.dirname, 'powiadomienia.ts') } },
     build: { write: false, minify: false, lib: { entry: resolve(import.meta.dirname, 'wejscie.ts'), formats: ['iife'], name: 'okno' }, rolldownOptions: { external: [/\/(teczka|slup|stopa|powierzchnia)\/(otworz|widok|stan|kadr)\.ts$/, /\/uklad\/(otworz|widok)\.ts$/] } },
   });
 
@@ -444,7 +444,7 @@ export class Swiat {
   zlec(polecenie: Polecenie, kto = 'Agent'): Promise<Odpowiedz> {
     if (!this.dziala) return Promise.resolve(odmowa(KOMUNIKATY.programZamkniety));
     const zerwane = Promise.withResolvers<Odpowiedz>();
-    const zerwij = () => zerwane.resolve(odmowa(KOMUNIKATY.zamknietoWTrakcie));
+    const zerwij = () => zerwane.resolve(niepewna(KOMUNIKATY.zamknietoWTrakcie));
     this.wToku.add(zerwij);
 
     return Promise.race([zerwane.promise, this.most.wykonaj(polecenie, { kto, przerwij: new AbortController().signal })]).finally(() => this.wToku.delete(zerwij));

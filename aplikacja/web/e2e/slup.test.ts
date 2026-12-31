@@ -35,6 +35,7 @@ const prety = (page: Page): Locator => page.locator('[data-pret]');
 /**
  * Projekt stropu hali z Politechniki Wrocławskiej, słup 450 × 450 z C25/30 i 4⌀32. Nośność przy tej sile, 85,4 kNm, potwierdza structuralcodes 0.8.0
  * w testach silnika, a najmniejszy moment to 4463 · 0,02 = 89,3 kNm. Słup jest o włos za słaby.
+ * W projekcie strzemiona mają ⌀8 i otulinę 21,5 mm. Na zakład prętów ⌀32 program daje ⌀12, więc przy 17,5 mm pręty stoją w tym samym miejscu.
  */
 async function hala(page: Page): Promise<void> {
   await nowySlup(page);
@@ -51,7 +52,7 @@ async function hala(page: Page): Promise<void> {
   await wpisz(pole(page, 'Wzdłuż boku b, szt.'), '2');
   await wpisz(pole(page, 'Wzdłuż boku h, szt.'), '2');
   await wybierz(page, 'Średnica', '⌀32');
-  await wpisz(pole(page, 'Otulina strzemion, mm'), '21,5');
+  await wpisz(pole(page, 'Otulina strzemion, mm'), '17,5');
   await grupa(page, 'Siły');
   await wpisz(pole(page, 'Siła N, kN'), '4463,1');
   await wpisz(pole(page, 'Moment na górze, kNm'), '12,6');

@@ -26,6 +26,7 @@ import { obwiedniaReakcji, obwiedniaRownowagi, wspolczynnikiStanu, wyszukiwarka,
 import type { BladStatyki } from './statyka/uklad.ts';
 import { uwagiUnoszenia } from './statyka/unoszenie.ts';
 import { uwagiPodpor } from './statyka/uwagi-podpor.ts';
+import { uwagiNachodzacych, uwagiTarcz } from './tarcza/uwagi.ts';
 import type { Analiza, IdStanu, Krok, PolaStanu, Reakcja, SilyWewnetrzne, StanPrzekroju, Sytuacja, Tablica, Uwaga, WynikAnalizy } from './wyniki.ts';
 
 type Policzona = Extract<WynikAnalizy, { ok: true }>;
@@ -88,7 +89,7 @@ export function analizuj(projekt: Projekt, uproszczenia?: Uproszczenia, zUkladu?
       zapas: nosnosc.zapas,
       ...(nosnosc.sytuacjaSgn && { sytuacjaSgn: nosnosc.sytuacjaSgn }),
       uwagi: [
-        ...uwagiObciazen(projekt), ...uwagiStref(projekt), ...uwagiMaterialow(model), ...uwagiKierunkow(model, strop), ...uwagiUnoszenia(projekt.belka.podpory, najmniejsze), ...uwagiPodpor(model, sgn), ...nosnosc.uwagi,
+        ...(zUkladu ? [] : uwagiNachodzacych(model)), ...uwagiTarcz(model), ...uwagiObciazen(projekt), ...uwagiStref(projekt), ...uwagiMaterialow(model), ...uwagiKierunkow(model, strop), ...uwagiUnoszenia(projekt.belka.podpory, najmniejsze), ...uwagiPodpor(model, sgn), ...nosnosc.uwagi,
         ...uwagiWspolpracy(projekt, model.rozpietosci, model.calaPolka), ...uwagiKsztaltu(model, sgn, nosnosc.nosnosci), ...nosnosc.uwagiGraniczne, ...uwagiPozaNorma(projekt), ...sgu.uwagi, ...(pozar?.uwagi ?? []),
       ],
       pozar,

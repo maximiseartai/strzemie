@@ -2,10 +2,9 @@ import { dlugoscPlyty, NAZWY_ZESTAWOW, skrajneStyku, zestawySil, type Element } 
 import { rozpietosciPrzesel, type Parametry } from '@strzemie/silnik';
 import { liczba, zapis, zJednostka } from '../format.ts';
 import notka from '../notka/notka.module.css';
-import { slupWStropie } from '../stopa/slup-nad-stopa.ts';
 import type { PozycjaKartki, WierszListy } from './kartka.ts';
 import { ZebranieObciazen } from './Obciazenia.tsx';
-import { ktoreSztuki, nazwaZrodla, numerPozycji, zdanieZPretamiWStopie, type OpisStropu, type PozycjaOpisu } from './tresc.ts';
+import { ktoreSztuki, nazwaZrodla, numerPozycji, type OpisStropu, type PozycjaOpisu } from './tresc.ts';
 import { wstepneStropu } from './wstepne.ts';
 import { polkaBelki, tablicePozycji } from './z-pozycji.ts';
 import { wymiaryElementu } from './Zalozenia.tsx';
@@ -78,10 +77,9 @@ export function kartkaStropu(o: OpisStropu, p: PozycjaOpisu): PozycjaKartki {
   const { element: e } = p;
   const lezy = e.rodzaj === 'plyta' || e.rodzaj === 'belka';
   const lezace = p.rachunek.rodzaj === 'plyta' || p.rachunek.rodzaj === 'belka' ? p.rachunek : null;
-  const slupNaStopie = e.rodzaj === 'stopa' ? slupWStropie(o.t, o.sily, e.id, p.sztuka) : null;
 
   return {
-    id: e.id, nr: p.nr, nazwa: p.nazwa, zdanie: slupNaStopie ? zdanieZPretamiWStopie(p.zdanie) : p.zdanie, zle: p.zle, dopisek: ktoreSztuki(p), rachunek: p.rachunek, sprawdzenia: p.sprawdzenia,
+    id: e.id, nr: p.nr, nazwa: p.nazwa, zdanie: p.zdanie, zle: p.zle, dopisek: ktoreSztuki(p), rachunek: p.rachunek, sprawdzenia: p.sprawdzenia,
     odpornosc: o.t.ustawienia.odpornosc, wymiary: wymiaryElementu(e), geometria: geometria(e),
     obciazenia: <ZebranieObciazen key="obciazenia" o={o} p={p} />,
     silyPrzedWykresami: silyPrzedWykresami({ o, p }),
@@ -91,7 +89,6 @@ export function kartkaStropu(o: OpisStropu, p: PozycjaOpisu): PozycjaKartki {
     swiatlo: lezace ? rozpietosciPrzesel(lezace.projekt) : [],
     tablice: lezace ? tablicePozycji(lezace.projekt, lezace.wynik) : null,
     polka: p.rachunek.rodzaj === 'belka' ? polkaBelki(o.t, e.id, p.sztuka, p.rachunek.projekt) : null,
-    slupNaStopie,
     szerokoscPlytyM: e.rodzaj === 'plyta' && o.sily.ok ? dlugoscPlyty(p.sily, o.sily) : undefined,
   };
 }

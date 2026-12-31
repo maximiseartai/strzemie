@@ -1,11 +1,13 @@
 /** Ugięcie odcinka belki z krzywizny. Wspólne dla układu zwykłego i ogólnego. */
+import { element } from '../krotki.ts';
 import type { Tablica } from '../wyniki.ts';
 import type { Odcinek } from './uklad.ts';
 
-/** Belka bez obciążenia: stacje i podatność na zginanie, 1/(kNm²). */
+/** Belka bez obciążenia: stacje i podatność na zginanie, 1/(kNm²), i na ścinanie, 1/kN. Zero = przekroje zostają prostopadłe do osi. */
 export interface Os {
   x: Tablica;
   podatnosc: Tablica;
+  naScinanie: number;
 }
 
 /**
@@ -13,7 +15,7 @@ export interface Os {
  * Obrót i ugięcie końca trafiają do `koniec`. Krzywizna między stacjami jest liniowa, a wybrzuszenie
  * momentu od obciążenia liniowego na elemencie dochodzi z wzoru zamkniętego.
  */
-export function calkujOdcinek({ x, podatnosc: f }: Os, o: Odcinek, M: Tablica, qa: Tablica, qb: Tablica, wymuszona: number, w: Tablica, koniec: Float64Array): void {
+export function calkujOdcinek({ x, podatnosc: f, naScinanie }: Os, o: Odcinek, M: Tablica, qa: Tablica, qb: Tablica, wymuszona: number, w: Tablica, koniec: Float64Array): void {
   let obrot = 0;
   let ugiecie = 0;
   let xa = x[o.od]!;
@@ -34,7 +36,20 @@ export function calkujOdcinek({ x, podatnosc: f }: Os, o: Odcinek, M: Tablica, q
     ka = kb;
   }
   koniec[0] = obrot;
-  koniec[1] = ugiecie;
+  koniec[1] = ugiecie + (naScinanie > 0 ? dodajSciecie({ x, naScinanie }, o, M, w) : 0);
+}
+
+function dodajSciecie({ x, naScinanie }: Pick<Os, 'x' | 'naScinanie'>, o: Odcinek, M: Tablica, w: Tablica): number {
+  let sciecie = 0;
+
+  for (let i = o.od; i < o.do; i++) {
+    const podwojona = element(x, i + 1) === element(x, i);
+
+    if (!podwojona) sciecie += naScinanie * (element(M, i + 1) - element(M, i));
+    w[i + 1] = element(w, i + 1) + sciecie;
+  }
+
+  return sciecie;
 }
 
 export function przesunSztywno(x: Tablica, o: Odcinek, w: Tablica, w0: number, obrot: number): void {

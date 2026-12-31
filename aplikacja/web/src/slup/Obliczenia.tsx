@@ -37,6 +37,7 @@ function Arkusz({ w, nr }: PropsWidoku) {
   const lista = useRef<HTMLDivElement>(null);
   useEffect(() => { if (wskazane) void przewinPoRozwinieciu(() => lista.current?.querySelector(`[data-sprawdzenie="${CSS.escape(wskazane)}"]`), { block: 'start' }); }, [wskazane]);
   const nosnosc = sprawdzenia.filter((s) => s.grupa === 'nosnosc');
+  const uzytkowalnosc = sprawdzenia.filter((s) => s.grupa === 'uzytkowalnosc' && s.status !== 'nieDotyczy');
   const konstrukcja = sprawdzenia.filter((s) => s.grupa === 'konstrukcja');
   const zle = konstrukcja.filter((s) => s.status === 'przekroczone').length;
   const rozdzialy = useMemo((): Rozdzial[] => [...krokiSlupaUkladu(w.s, nr), ...krokiStatecznosci(w.s.rama, w.s.mnozniki[nr]!)], [w, nr]);
@@ -48,6 +49,7 @@ function Arkusz({ w, nr }: PropsWidoku) {
       <div className={css.arkusz} ref={lista}>
         <h2 className="tylko-czytnik">Obliczenia</h2>
         <section className={css.grupa}><h3 className={css.tytulGrupy}>Nośność</h3>{nosnosc.map(pozycja)}</section>
+        {uzytkowalnosc.length > 0 ? <section className={css.grupa}><h3 className={css.tytulGrupy}>Użytkowalność</h3>{uzytkowalnosc.map(pozycja)}</section> : null}
         <section className={css.grupa}><Zwiniete nazwa="Warunki konstrukcyjne" znak={ListChecks} wynik={`spełnione ${konstrukcja.length - zle} z ${konstrukcja.length}`} pokaz={zle > 0 || konstrukcja.some((s) => s.id === wskazane)}>{konstrukcja.map(pozycja)}</Zwiniete></section>
         <section className={css.grupa}>
           <div className={cssSlupa.tytul}>

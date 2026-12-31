@@ -144,7 +144,7 @@ describe('przebieg i dobór', () => {
   it('rozdziały w kolejności z zajęć', () => {
     const s = policz(wRamie(rama, ['Słup B1']), 'S');
     const kroki = krokiSlupaUkladu(s);
-    expect(kroki.map((r) => r.id)).toEqual(['slup-dane', 'slup-sily', 'dlugoscWyboczeniowa', 'slup-smuklosc', 'slup-imperfekcje', 'slup-momenty', 'slup-zbrojenie', 'slup-nosnosc', 'slup-ukosne', 'slup-scinanie', 'slup-konstrukcja']);
+    expect(kroki.map((r) => r.id)).toEqual(['slup-dane', 'slup-sily', 'dlugoscWyboczeniowa', 'slup-smuklosc', 'slup-imperfekcje', 'slup-momenty', 'slup-zbrojenie', 'slup-nosnosc', 'slup-ukosne', 'slup-scinanie', 'slup-rysy', 'slup-konstrukcja']);
     for (const k of kroki.flatMap((r) => r.czesci).flatMap((c) => c.kroki)) expect(`${k.wynik} ${k.podstawienie} ${k.opis}`).not.toMatch(/NaN|undefined/);
     const l0 = kroki.find((r) => r.id === 'dlugoscWyboczeniowa')!.czesci.filter((c) => c.nazwa.startsWith('Do obliczeń'));
     expect(l0[0]!.kroki[0]!.wynik).toBe(s.dane.kierunki.pion.l0);

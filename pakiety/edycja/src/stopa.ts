@@ -255,13 +255,13 @@ const GRUNT: ElementStopa['grunt'] = { rodzaj: 'opor', q: 300, wartosc: 'oblicze
 export const startowaStopa = (): Uklad => nowaStopa({
   nazwa: 'Stopa pod słupem', slup: { ksztalt: 'prostokat', L: 400, B: 400 },
   stopa: { rodzaj: 'stopa', stopnie: [{ L: 2.6, B: 2, h: 0.5 }], przesuniecie: { L: 0, B: 0 }, glebokosc: 1.2, zasypka: 18, zbrojenie: { otulina: 50, dolem: 'L', L: { liczba: 12, srednica: 16 }, B: { liczba: 14, srednica: 12 } } },
-  grunt: GRUNT, sily: [{ id: 'z1', nazwa: 'Zestaw 1', sytuacja: 'trwala', sily: { rodzaj: 'charakterystyczne', stale: sily(480, 10, 55), zmienne: sily(170, 10, 45) } }],
+  grunt: GRUNT, sily: [{ id: 'z1', nazwa: 'Zestaw 1', sytuacja: 'trwala', sily: { rodzaj: 'charakterystyczne', stale: sily(480, 10, 55), zmienne: sily(170, 10, 45), psi2: 0.3 } }],
 });
 
 const startowaLawa = (): Uklad => nowaStopa({
   nazwa: 'Ława pod ścianą', slup: { ksztalt: 'prostokat', L: 1000, B: 250 },
   stopa: { rodzaj: 'lawa', stopnie: [{ L: 1, B: 1.2, h: 0.4 }], przesuniecie: { L: 0, B: 0 }, glebokosc: 1.2, zasypka: 18, zbrojenie: { otulina: 50, dolem: 'B', L: { liczba: 5, srednica: 8 }, B: { liczba: 5, srednica: 12 } } },
-  grunt: GRUNT, sily: [{ id: 'z1', nazwa: 'Zestaw 1', sytuacja: 'trwala', sily: { rodzaj: 'charakterystyczne', stale: sily(130, 0, 8, 'B'), zmienne: sily(35, 0, 4, 'B') } }],
+  grunt: GRUNT, sily: [{ id: 'z1', nazwa: 'Zestaw 1', sytuacja: 'trwala', sily: { rodzaj: 'charakterystyczne', stale: sily(130, 0, 8, 'B'), zmienne: sily(35, 0, 4, 'B'), psi2: 0.3 } }],
 });
 
 export function zeStopaRamy(u: Uklad, wezel: string): Uklad {
@@ -277,13 +277,16 @@ export interface SilyNaStope {
   nazwa: string;
   slup: Stopa['slup'];
   beton: KlasaBetonu;
+  pretySlupa: NonNullable<ElementStopa['pretySlupa']>;
   zestawy: ZestawSilStopy[];
   uwaga: string | null;
 }
 
-export function stopaPodSlup({ nazwa, slup, beton, zestawy, uwaga }: SilyNaStope): Uklad {
+export function stopaPodSlup({ nazwa, slup, beton, pretySlupa, zestawy, uwaga }: SilyNaStope): Uklad {
   const { ustawBok, ustawSlup, zmienElement, zeWstepnymiWymiarami } = modelStopy(null);
-  const duza = ustawBok(ustawBok({ ...startowaStopa(), nazwa: `Stopa, ${nazwa.charAt(0).toLocaleLowerCase('pl')}${nazwa.slice(1)}`.slice(0, 120) }, 'L', 8), 'B', 8);
+  const startowa = startowaStopa();
+  const zBetonemSlupa = { ...startowa, materialy: startowa.materialy.map((m) => (m.rodzaj === 'beton' ? { ...m, beton } : m)) };
+  const duza = ustawBok(ustawBok({ ...zBetonemSlupa, nazwa: `Stopa, ${nazwa.charAt(0).toLocaleLowerCase('pl')}${nazwa.slice(1)}`.slice(0, 120) }, 'L', 8), 'B', 8);
 
-  return zeWstepnymiWymiarami(zmienElement(ustawSlup(duza, slup), { beton, sily: zestawy, skadSily: { nazwa, ...(uwaga && { uwaga }) } }));
+  return zeWstepnymiWymiarami(zmienElement(ustawSlup(duza, slup), { beton, pretySlupa, sily: zestawy, skadSily: { nazwa, ...(uwaga && { uwaga }) } }));
 }

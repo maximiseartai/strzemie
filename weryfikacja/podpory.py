@@ -23,6 +23,7 @@ from Pynite import FEModel3D
 from belki import _grupa, _liniowe, _projekt, _sila, _strefa
 from oblicz import zaokraglij
 from statyka import _podzial, _rozloz
+from timoszenko import moze_byc_krotka, ugiecie, ze_scinaniem
 
 ZIARNO = 19
 ILE = 80
@@ -132,7 +133,14 @@ def ugiecie_do_lyzwy(m: FEModel3D, projekt: dict, xs: list[float], i: int, lx: n
     return np.interp(lx, t, w)
 
 
-def pynite(projekt: dict, x: np.ndarray) -> dict:
+def pynite(projekt: dict, x: np.ndarray, scinanie: bool = False) -> dict:
+    if scinanie:
+        with ze_scinaniem():
+            return _pynite(projekt, x, True)
+    return _pynite(projekt, x, False)
+
+
+def _pynite(projekt: dict, x: np.ndarray, scinanie: bool) -> dict:
     belka = projekt['belka']
     L, podpory, przeguby = belka['dlugosc'], belka['podpory'], {g['x']: g['zwalnia'] for g in belka['przeguby']}
     xs = sorted({0.0, L, *(p['x'] for p in podpory), *przeguby})
@@ -179,7 +187,8 @@ def pynite(projekt: dict, x: np.ndarray) -> dict:
         wynik['V'][maska] = q.shear_array('Fy', n, x_array=lx)[1]
         wynik['N'][maska] = -q.axial_array(n, x_array=lx)[1]
         zwolniony = przeguby.get(xs[i + 1], {}).get('pion')
-        wynik['w'][maska] = (ugiecie_do_lyzwy(m, projekt, xs, i, lx) if zwolniony else -q.deflection_array('dy', n, x_array=lx)[1]) * 1000
+        skoki = [o['x'] - xs[i] for o in projekt['obciazenia'] if 'x' in o]
+        wynik['w'][maska] = (ugiecie(m, i, lx, skoki) if scinanie else ugiecie_do_lyzwy(m, projekt, xs, i, lx) if zwolniony else -q.deflection_array('dy', n, x_array=lx)[1]) * 1000
     reakcje = []
     for p in podpory:
         w = m.nodes[f'N{xs.index(p["x"])}']
@@ -215,7 +224,7 @@ def main() -> None:
             # Lewa i prawa strona skoku różni się w obliczeniach o nanometr, a w pliku literą.
             punkty = sorted({*((s, q) for s in {*skoki, 0.0, L} for q in 'LP' if (s, q) not in ((0.0, 'L'), (L, 'P'))), *((round(v, 3), '') for v in np.linspace(0.05, 0.95, 10) * L if round(v, 3) not in skoki)})
             x = np.array([v + {'L': -STRONA, 'P': STRONA, '': 0}[q] for v, q in punkty])
-            stoja.append({'id': nr, 'stopien': int(stopien(podpory, przeguby)), 'projekt': p, 'x': [v for v, _ in punkty], 'strona': [q for _, q in punkty], 'statyka': pynite(p, x)})
+            stoja.append({'id': nr, 'stopien': int(stopien(podpory, przeguby)), 'projekt': p, 'x': [v for v, _ in punkty], 'strona': [q for _, q in punkty], 'statyka': pynite(p, x), 'zeScinaniem': pynite(p, x, True) if moze_byc_krotka(L, [q['x'] for q in (*podpory, *przeguby)], H) else None})
     dane = {'biblioteki': {'PyNiteFEA': version('PyNiteFEA'), 'numpy': version('numpy')}, 'ziarno': ZIARNO, 'EI': EI, 'EA': EA, 'stoja': zaokraglij(stoja), 'leza': leza}
     (Path(__file__).parent / 'odniesienie' / 'podpory.json').write_text(json.dumps(dane, ensure_ascii=False, separators=(',', ':')) + '\n')
     wyznaczalne = sum(b['stopien'] == 0 for b in stoja)

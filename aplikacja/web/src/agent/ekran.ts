@@ -1,9 +1,10 @@
-import { idStopy, KOMUNIKATY, type Ekran, type ZmianaEkranu } from '@strzemie/narzedzia/okno';
-import { cudze, zdanie, type Zdanie } from '@strzemie/narzedzia/zdanie';
+import { idStopy, KOMUNIKATY, niepewna, odmowa, type Ekran, type Niepewna, type Odmowa, type ZmianaEkranu } from '@strzemie/narzedzia/okno';
+import { cudze, nic, nieWiadomo, zdanie } from '@strzemie/narzedzia/zdanie';
 import { daSieOtworzyc } from '@strzemie/edycja/rygiel';
 import { daSieOtworzycSlup } from '@strzemie/edycja/slup';
 import { dokument, jestBelka, jestPowierzchnia, jestTeczka, naEkranieUklad, type Tresc } from '../stan/dokument.ts';
 import { narysujOdNowa } from '../scena/plotna.ts';
+import { zatwierdzPole } from '../stan/niezatwierdzone.ts';
 import { jestSamaBelkaStalowa, jestSamymSlupem, stopaNaEkranie, useUklad } from '../stan/uklad.ts';
 import { otworzElement as zaznaczICzesc, useWidok, type Zaznaczenie } from '../stan/widok.ts';
 
@@ -86,13 +87,18 @@ const kameraDla = async (t: Tresc): Promise<((k: 'start' | 'bok' | 'przod' | 'go
   return stopaNaEkranie(useUklad.getState()) !== null ? (await import('../stopa/kadr.ts')).patrz : (await import('../uklad/widok.ts')).patrz;
 };
 
-export async function ustawEkran({ strona, widok, otworz, zaznacz, kolory, stanObciazen, x, kamera }: ZmianaEkranu, otwartoZadanie: () => boolean): Promise<Zdanie | null> {
-  if (otworz !== undefined && !(await otworzNaEkranie(otworz))) return zdanie`Elementu ${cudze(otworz)} nie da się otworzyć. Otwiera się rygiel albo słup żelbetowej ramy i element stropu, po id z narzędzia stan.`;
+export async function ustawEkran({ strona, widok, otworz, zaznacz, kolory, stanObciazen, x, kamera }: ZmianaEkranu, otwartoZadanie: () => boolean): Promise<Odmowa | Niepewna | null> {
+  if (otworz !== undefined || widok !== undefined) zatwierdzPole();
 
-  if (otwartoZadanie()) return KOMUNIKATY.zadanieWTrakcie;
+  if (otworz !== undefined && !(await otworzNaEkranie(otworz))) return odmowa(nic`Elementu ${cudze(otworz)} nie da się otworzyć. Otwiera się rygiel albo słup żelbetowej ramy i element stropu, po id z narzędzia stan.`);
+
+  if (otwartoZadanie()) return niepewna(KOMUNIKATY.zadanieWTrakcie);
   const czesc = zaznacz === undefined ? null : czescBelki(zaznacz);
 
-  if (zaznacz !== undefined && !czesc) return zdanie`Na belce nie ma części ${cudze(zaznacz)}. Id podaje stan.`;
+  if (zaznacz !== undefined && !czesc) {
+    return otworz === undefined ? odmowa(nic`Na belce nie ma części ${cudze(zaznacz)}. Id podaje stan.`) : niepewna(nieWiadomo(zdanie`Element ${cudze(otworz)} jest otwarty, ale nie ma na nim części ${cudze(zaznacz)}.`));
+  }
+
   useWidok.setState({
     ...(strona !== undefined && { strona: strona === 'dokument' ? 'belka' : strona }), ...(widok !== undefined && { strona: 'belka', widok }), ...(kolory !== undefined && { mapa: kolory }),
     ...(stanObciazen !== undefined && { stan: stanObciazen }), ...(x !== undefined && { xPrzypiety: x, x: null, panel: 'przekroj' }),

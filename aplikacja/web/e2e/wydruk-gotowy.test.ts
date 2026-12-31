@@ -34,8 +34,19 @@ async function nagrywaj(page: Page): Promise<void> {
 
     window.print = () => { okno.wydruki.push({ kroje: document.fonts.status, zajete: region.getAttribute('aria-busy'), kartek: region.querySelectorAll('article').length, poza: okno.wystajace() }); };
 
+    let odPomiaruZmienione = true;
+    const zmiana = (): void => { odPomiaruZmienione = true; };
+
+    new MutationObserver(zmiana).observe(region, { attributes: true, characterData: true, childList: true, subtree: true });
+    document.fonts.addEventListener('loading', zmiana);
+    document.fonts.addEventListener('loadingdone', zmiana);
+
     const klatka = (): void => {
-      if (region.getAttribute('aria-busy') !== 'true') okno.zleKlatki.push(...okno.wystajace());
+      if (odPomiaruZmienione && region.getAttribute('aria-busy') !== 'true') {
+        odPomiaruZmienione = false;
+        okno.zleKlatki.push(...okno.wystajace());
+      }
+
       requestAnimationFrame(klatka);
     };
 

@@ -9,8 +9,7 @@
 import { readFileSync } from 'node:fs';
 import {
   analizuj, liniaWplywu, obciazeniaPolozone, rzedna, silyWPrzedzialach, trzyma, ukladKrokami, wymiarujZginanie, wynikZLinii, zProjekt,
-  type WielkoscWplywu,
-} from '@strzemie/silnik';
+  type WielkoscWplywu, uginaSieOdScinania } from '@strzemie/silnik';
 
 /** Ułamek największej wartości tej wielkości w belce. Pręty muszą się zgadzać co do sztuki. */
 const TOLERANCJE = {
@@ -22,11 +21,15 @@ type Wielkosc = keyof typeof TOLERANCJE;
 
 type SilyXZ = Record<'M' | 'V', number>;
 type ReakcjaXZ = Record<'R' | 'Mu', number>;
+interface Wyniki {
+  wPrzekroju: SilyXZ;
+  reakcje: ReakcjaXZ[];
+  wplyw: (SilyXZ & { x: number; reakcje: ReakcjaXZ[] })[];
+  punkty: (SilyXZ & { x: number })[];
+}
+
 interface Dane {
-  belki: {
-    id: string; stopien: number; projekt: unknown; przekroj: number; wPrzekroju: SilyXZ; reakcje: ReakcjaXZ[];
-    wplyw: (SilyXZ & { x: number; reakcje: ReakcjaXZ[] })[]; punkty: (SilyXZ & { x: number })[];
-  }[];
+  belki: ({ id: string; stopien: number; projekt: unknown; przekroj: number; zeScinaniem: Wyniki | null } & Wyniki)[];
   przekroje: { id: string; projekt: unknown; M: number; d: number; n: number; xi: number; zeta: number; As1: number; As2: number }[];
 }
 
@@ -42,8 +45,16 @@ const policz = (projekt: unknown) => {
   return w;
 };
 
-for (const b of dane.belki.filter((q) => !wybrana || q.id === wybrana)) {
-  const { model, analiza } = policz(b.projekt);
+let zeScinaniem = 0;
+
+for (const zapisana of dane.belki.filter((q) => !wybrana || q.id === wybrana)) {
+  const { model, analiza } = policz(zapisana.projekt);
+  const krotka = uginaSieOdScinania(model);
+
+  if (krotka && !zapisana.zeScinaniem) throw new Error(`${zapisana.id}: belka krótka jak tarcza, a studia.py nie policzyło jej ze ścinaniem.`);
+
+  if (krotka) zeScinaniem++;
+  const b = { ...zapisana, ...(krotka && zapisana.zeScinaniem) };
   const { podpory, dlugosc: L } = model.projekt.belka;
   const obciazenia = obciazeniaPolozone(model);
   const linia = (wielkosc: Wielkosc, w: WielkoscWplywu, zPrzypadku: (q: Dane['belki'][number]['wplyw'][number]) => number, odObciazen: number, najmniej: number) => {
@@ -90,7 +101,7 @@ for (const p of dane.przekroje.filter((q) => !wybrana || q.id === wybrana)) {
 }
 
 let zle = false;
-console.log(`\nNa studiach: ${dane.belki.length} belek (${dane.belki.filter((b) => b.stopien === 0).length} statycznie wyznaczalnych) po ${dane.belki[0]!.wplyw.length} położeń siły 1 kN, PyNite, i ${dane.przekroje.length} przekrojów z równowagi`);
+console.log(`\nNa studiach: ${dane.belki.length} belek (${dane.belki.filter((b) => b.stopien === 0).length} statycznie wyznaczalnych, ${zeScinaniem} krótkich ze ścinaniem) po ${dane.belki[0]!.wplyw.length} położeń siły 1 kN, PyNite, i ${dane.przekroje.length} przekrojów z równowagi`);
 for (const nazwa of Object.keys(TOLERANCJE) as Wielkosc[]) {
   const w = wpisy.filter((q) => q.wielkosc === nazwa).sort((p, q) => q.odchylka - p.odchylka);
   const poza = w.filter((q) => q.odchylka > TOLERANCJE[nazwa]);

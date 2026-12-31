@@ -1,0 +1,382 @@
+{
+  "obietnice": {
+    "NicNieZmieniono": "Gdy okno odpowiada agentowi, że nic nie zmieniono albo niczego nie otwarto, Twój rysunek i lista są takie, jak były.",
+    "NicNieUsunieto": "Gdy agent słyszy, że nie potwierdzono usunięcia i nic nie zrobiono, projekt zostaje na liście, także później.",
+    "SpoznionyKlikNicNieUsuwa": "Klik w pytanie, na które agent już nie czeka, niczego nie usuwa.",
+    "KopiiNieMa": "Gdy agent słyszy, że nie zapisano kopii, kopii nie ma na liście.",
+    "PoZmianieNieMowiNic": "Gdy okno potwierdziło zmianę, agent na końcu nie słyszy, że nic nie zrobiono, choćby okno zaraz potem zniknęło.",
+    "PoUrwaniuNieMowiNic": "Gdy rozmowa urwała się w połowie, agent słyszy „nic nie zrobiono” tylko wtedy, gdy naprawdę nic się nie stało.",
+    "ZrobionoZnaczyZrobiono": "Gdy agent słyszy, że zmieniono, otwarto albo skopiowano, to się stało.",
+    "UsunietoZnaczyUsunieto": "Gdy agent słyszy, że usunięto, projektu nie ma na liście.",
+    "NajwyzejRaz": "Jedno polecenie agenta działa najwyżej raz.",
+    "ZmieniaTylkoToCoWidzial": "Zmiana agenta wchodzi tylko na taki dokument, jaki agent widział.",
+    "WersjaMowiOZnanym": "Wersja, którą agent dostał w odpowiedzi, dotyczy dokumentu, o którym mówi odpowiedź, więc następna zmiana nie trafi na inną Twoją belkę.",
+    "NicPodReka": "Gdy coś trzymasz, przesuwasz albo wpisujesz, agent niczego pod ręką nie zmienia, także wtedy, gdy przechodzisz z jednego pola do drugiego.",
+    "KonfliktZnaczyZmiane": "Gdy agent słyszy, że dokument ma już inną wersję, dokument naprawdę się zmienił. Gdy tylko coś trzymasz, agent słyszy, że okno jest zajęte.",
+    "TwojaPracaZostaje": "Zanim agent albo Ty otworzycie inny dokument, Twoja praca jest na liście.",
+    "TwojeZadanieZostaje": "Zmiana, którą robisz w układanym zadaniu, nie znika, gdy agent układa to samo zadanie.",
+    "KazdaPracaRaz": "Praca zrobiona bez okna przechodzi do okna dokładnie raz, także gdy odpowiedź zginie albo agent woła dwa narzędzia naraz.",
+    "PracaZPamieciNieGinie": "Praca zrobiona bez okna znika z pamięci agenta dopiero wtedy, gdy jest w oknie.",
+    "PoprawionaZastepujeDawna": "Praca, którą agent poprawił bez okna po zgubionej odpowiedzi, zajmuje na liście miejsce swojej dawnej wersji. Obie stoją tylko wtedy, gdy człowiek też ją zmienił.",
+    "TwojaZmianaWPracyZostaje": "Zmiana, którą człowiek zrobił w pracy przeniesionej z pamięci agenta, nie znika, gdy agent przenosi jej nowszą wersję.",
+    "NicNiePrzeniesiono": "Gdy przenoszenie kończy się słowami „nic nie zmieniono”, żadna praca nie weszła na ekran."
+  },
+  "kod": {
+    "aplikacja/serwer/src/agent/most.ts": [
+      "nowyMost"
+    ],
+    "aplikacja/serwer/src/agent/okno-programu.ts": [
+      "bezOkna",
+      "oknoProgramu",
+      "NAJWIECEJ_PROB_PRZENIESIENIA"
+    ],
+    "aplikacja/serwer/src/agent/index.ts": [
+      "utworzAgenta"
+    ],
+    "aplikacja/web/src/agent/okno.ts": [
+      "ustawIdOkna",
+      "widzianeZadanie",
+      "pilnujZadania",
+      "trwaGest",
+      "koniecGestu",
+      "zapiszZmiane",
+      "wHistorii",
+      "zajalCzlowiek",
+      "poOtwarciu",
+      "otworzTresc",
+      "PO_USUNIECIU",
+      "PO_KOPII",
+      "usunZapisany",
+      "wykonaj"
+    ],
+    "aplikacja/web/src/agent/polaczenie.ts": [
+      "rozlacz",
+      "polacz",
+      "obsluz"
+    ],
+    "aplikacja/web/src/api/powiadomienia.tsx": [
+      "zapytaj"
+    ],
+    "aplikacja/web/src/api/zapis.ts": [
+      "zamienPoZapisie",
+      "otworzOdAgenta",
+      "otworzPraceAgenta",
+      "miejsceDlaPracy",
+      "pokazZListy",
+      "naEkraniePraca",
+      "otworzZapisanyOdAgenta",
+      "zapisz",
+      "zapiszJako",
+      "wyslijToCoNaEkranie",
+      "usunZListy"
+    ],
+    "pakiety/narzedzia/src/okno.ts": [
+      "CZEKAJ_NA_OKNO_MS",
+      "CZEKAJ_NA_CZLOWIEKA_MS",
+      "CZEKAJ_NA_GEST_MS",
+      "czekaNaCzlowieka",
+      "KOMUNIKATY",
+      "tylkoCzyta",
+      "ZAPAS_NA_ODPOWIEDZ_MS"
+    ],
+    "pakiety/narzedzia/src/czytaj.ts": [
+      "czytaj"
+    ],
+    "pakiety/narzedzia/src/narzedzia/dokument.ts": [
+      "dokument"
+    ],
+    "pakiety/narzedzia/src/narzedzia/zmien.ts": [
+      "zmien"
+    ],
+    "pakiety/narzedzia/src/narzedzia/zadanie.ts": [
+      "zadanie"
+    ],
+    "aplikacja/web/src/api/pytanie.ts": [
+      "pytanieZTerminem"
+    ],
+    "pakiety/narzedzia/src/zrobione.ts": [
+      "zrobione",
+      "wykonaneBezWyniku"
+    ],
+    "pakiety/narzedzia/src/typ.ts": [
+      "zlecanie",
+      "narzedzie"
+    ],
+    "pakiety/narzedzia/src/pamiec.ts": [
+      "nowaPraca",
+      "nastepnaWersja",
+      "oknoWPamieci"
+    ],
+    "pakiety/dokumenty/src/pochodzenie.ts": [
+      "ocenZapis"
+    ],
+    "aplikacja/web/src/gest/w-reku.ts": [
+      "zajete",
+      "otwartePole"
+    ]
+  },
+  "mutacje": [
+    {
+      "nazwa": "brak odpowiedzi na czas mówi, że nic nie zmieniono",
+      "gdzie": "most.ts wykonaj, KOMUNIKATY.nieOdpowiada",
+      "zamien": [
+        "!.slyszy = \"nieWiadomo\"]\n  /\\ okno' = [okno EXCEPT !.minelo",
+        "!.slyszy = \"zajete\"]\n  /\\ okno' = [okno EXCEPT !.minelo"
+      ],
+      "lamie": "NicNieZmieniono",
+      "konfiguracja": "Agent-szeroko.cfg"
+    },
+    {
+      "nazwa": "po 45 s serwer sam mówi, że nic nie zrobiono",
+      "gdzie": "most.ts wykonaj, czlowiekMogl",
+      "zamien": [
+        "!.slyszy = \"nieWiadomo\"]\n  /\\ okno' = [okno EXCEPT !.minelo",
+        "!.slyszy = \"niePotwierdzono\"]\n  /\\ okno' = [okno EXCEPT !.minelo"
+      ],
+      "lamie": "NicNieUsunieto",
+      "konfiguracja": "Agent-usuwa.cfg"
+    },
+    {
+      "nazwa": "spóźniony klik dalej usuwa",
+      "gdzie": "api/pytanie.ts pytanieZTerminem, minelo",
+      "zamien": [
+        "okno' = IF okno.minelo THEN [okno EXCEPT !.krok = \"brak\"] ELSE [okno",
+        "okno' = [okno"
+      ],
+      "lamie": "SpoznionyKlikNicNieUsuwa",
+      "konfiguracja": "Agent-usuwa.cfg"
+    },
+    {
+      "nazwa": "brak odpowiedzi serwera liczy się jak odmowa usunięcia",
+      "gdzie": "zapis.ts usunZListy, brakZapisu",
+      "zamien": [
+        "THEN @ + 1 ELSE @], \"nieWiadomo\", 0)\n  /\\ UNCHANGED <<rozmowa, ekran, pamiec>>\n\nOdpowiedzDochodzi",
+        "THEN @ + 1 ELSE @], \"nieUsunieto\", 0)\n  /\\ UNCHANGED <<rozmowa, ekran, pamiec>>\n\nOdpowiedzDochodzi"
+      ],
+      "lamie": "NicNieUsunieto",
+      "konfiguracja": "Agent-usuwa.cfg"
+    },
+    {
+      "nazwa": "zamknięcie pytania liczy się jak zgoda",
+      "gdzie": "okno.ts usunZapisany, onZamknij",
+      "zamien": [
+        "okno' = Odpowiada(okno, \"niePotwierdzono\", 0)",
+        "okno' = Odpowiada([okno EXCEPT !.skutek = @ + 1], \"niePotwierdzono\", 0)"
+      ],
+      "lamie": "NicNieUsunieto",
+      "konfiguracja": "Agent-usuwa.cfg"
+    },
+    {
+      "nazwa": "brak odpowiedzi serwera przy kopii liczy się jak odmowa",
+      "gdzie": "zapis.ts wyslijToCoNaEkranie, brakZapisu",
+      "zamien": [
+        "THEN @ + 1 ELSE @], \"nieWiadomo\", 0)\n  /\\ UNCHANGED <<rozmowa, ekran, pamiec>>\n\nListaPrzyszla",
+        "THEN @ + 1 ELSE @], \"nieZapisanoKopii\", 0)\n  /\\ UNCHANGED <<rozmowa, ekran, pamiec>>\n\nListaPrzyszla"
+      ],
+      "lamie": "KopiiNieMa",
+      "konfiguracja": "Agent-szeroko.cfg"
+    },
+    {
+      "nazwa": "po zmianie narzędzie powtarza słowa nieudanego odczytu",
+      "gdzie": "typ.ts zlecanie, wykonaneBezWyniku",
+      "zamien": [
+        "ELSE [rozmowa EXCEPT !.stan = \"wie\", !.slyszy = \"nieWiadomo\"]\n  /\\ UNCHANGED <<okno",
+        "ELSE [rozmowa EXCEPT !.stan = \"wie\", !.slyszy = BezTegoOkna]\n  /\\ UNCHANGED <<okno"
+      ],
+      "lamie": "PoZmianieNieMowiNic",
+      "konfiguracja": "Agent-szeroko.cfg"
+    },
+    {
+      "nazwa": "urwane polecenie nowego procesu trafia do pamięci",
+      "gdzie": "okno-programu.ts wykonaj, zerwane",
+      "zamien": [
+        "CASE rozmowa.stan = \"czeka\" -> [rozmowa EXCEPT !.stan = \"wie\", !.slyszy = \"nieWiadomo\", !.urwana = TRUE]",
+        "CASE rozmowa.stan = \"czeka\" -> [rozmowa EXCEPT !.stan = \"wie\", !.slyszy = IF rozmowa.znaOkno THEN \"nieWiadomo\" ELSE \"oknaJuzNieMa\", !.urwana = TRUE]"
+      ],
+      "lamie": "PoUrwaniuNieMowiNic",
+      "konfiguracja": "Agent-szeroko.cfg"
+    },
+    {
+      "nazwa": "nieudana kopia zgłoszona jako udana",
+      "gdzie": "okno.ts PO_KOPII",
+      "zamien": [
+        "okno' = Odpowiada(okno, \"nieZapisanoKopii\", 0)",
+        "okno' = Odpowiada(okno, \"zrobiono\", rozmowa.wersja)"
+      ],
+      "lamie": "ZrobionoZnaczyZrobiono",
+      "konfiguracja": "Agent-szeroko.cfg"
+    },
+    {
+      "nazwa": "odpowiedź „usunięto” bez usunięcia",
+      "gdzie": "okno.ts PO_USUNIECIU, zapis.ts usunZListy",
+      "zamien": [
+        "okno' = Odpowiada([okno EXCEPT !.skutek = @ + 1], \"zrobiono\", rozmowa.wersja)",
+        "okno' = Odpowiada(okno, \"zrobiono\", rozmowa.wersja)"
+      ],
+      "lamie": "UsunietoZnaczyUsunieto",
+      "konfiguracja": "Agent-usuwa.cfg"
+    },
+    {
+      "nazwa": "serwer powtarza polecenie po zgubionej odpowiedzi",
+      "gdzie": "most.ts wykonaj",
+      "zamien": [
+        "  /\\ ty' = [ty EXCEPT !.awarie = @ + 1]\n  /\\ okno' = [okno EXCEPT !.krok = \"brak\", !.niesie = Pusto]",
+        "  /\\ ty' = [ty EXCEPT !.awarie = @ + 1]\n  /\\ okno' = [okno EXCEPT !.krok = \"wDrodze\", !.niesie = Pusto]"
+      ],
+      "lamie": "NajwyzejRaz",
+      "konfiguracja": "Agent-szeroko.cfg"
+    },
+    {
+      "nazwa": "okno nie sprawdza wersji",
+      "gdzie": "okno.ts wykonaj, porównanie p.wersja z wersja()",
+      "zamien": [
+        "  IF e.wersja # rozmowa.wersja\n",
+        "  IF FALSE\n"
+      ],
+      "lamie": "ZmieniaTylkoToCoWidzial",
+      "konfiguracja": "Agent-szeroko.cfg"
+    },
+    {
+      "nazwa": "otwieranie nie pyta, czy dalej wolno",
+      "gdzie": "zapis.ts zamienPoZapisie, wolno()",
+      "zamien": [
+        "  /\\ IF ekran.wersja # rozmowa.wersja \\/ ekran.gest\n     THEN okno' = Odpowiada(okno, ZajalCzlowiek, ekran.wersja)",
+        "  /\\ IF FALSE\n     THEN okno' = Odpowiada(okno, ZajalCzlowiek, ekran.wersja)"
+      ],
+      "lamie": "ZmieniaTylkoToCoWidzial",
+      "konfiguracja": "Agent-szeroko.cfg"
+    },
+    {
+      "nazwa": "kopia oddaje wersję tego, co akurat jest na ekranie",
+      "gdzie": "zapis.ts zapiszJako, okno.ts PO_KOPII",
+      "zamien": [
+        "IF bezZmian THEN ekran'.wersja ELSE rozmowa.wersja",
+        "ekran'.wersja"
+      ],
+      "lamie": "WersjaMowiOZnanym",
+      "konfiguracja": "Agent-szeroko.cfg"
+    },
+    {
+      "nazwa": "kopia po czekaniu w kolejce nie pyta, czy dalej wolno",
+      "gdzie": "zapis.ts zapiszJako, wolno",
+      "zamien": [
+        "(IF ekran.wersja # rozmowa.wersja \\/ ekran.gest THEN Odpowiada(okno, ZajalCzlowiek, ekran.wersja) ELSE [okno EXCEPT !.krok = \"kopiuje\", !.wziete = Obecny])",
+        "[okno EXCEPT !.krok = \"kopiuje\", !.wziete = Obecny]"
+      ],
+      "lamie": "WersjaMowiOZnanym",
+      "konfiguracja": "Agent-szeroko.cfg"
+    },
+    {
+      "nazwa": "okno nie czeka na koniec ruchu",
+      "gdzie": "okno.ts wykonaj, koniecGestu",
+      "zamien": [
+        "IF ekran.gest /\\ ekran.wersja = rozmowa.wersja\n",
+        "IF FALSE\n"
+      ],
+      "lamie": "NicPodReka",
+      "konfiguracja": "Agent-szeroko.cfg"
+    },
+    {
+      "nazwa": "nowe pole w miejscu starego wpuszcza agenta",
+      "gdzie": "okno.ts wykonaj, pętla wokół koniecGestu",
+      "zamien": [
+        "  /\\ okno' = [okno EXCEPT !.krok = \"czekaNaGest\"]\n  /\\ ty' =",
+        "  /\\ okno' = Odpowiada(Wchodzi, \"zrobiono\", ekran.wersja)\n  /\\ ty' ="
+      ],
+      "lamie": "NicPodReka",
+      "konfiguracja": "Agent-szeroko.cfg"
+    },
+    {
+      "nazwa": "trzymanie bez zmiany zgłoszone jako zmiana dokumentu",
+      "gdzie": "okno.ts zajalCzlowiek",
+      "zamien": [
+        "ZajalCzlowiek == IF ekran.wersja = rozmowa.wersja THEN \"zajete\" ELSE \"konflikt\"",
+        "ZajalCzlowiek == \"konflikt\""
+      ],
+      "lamie": "KonfliktZnaczyZmiane",
+      "konfiguracja": "Agent-szeroko.cfg"
+    },
+    {
+      "nazwa": "agent otwiera, choć poprzedniego nie zapisano",
+      "gdzie": "zapis.ts zamienPoZapisie, 'nie zapisano poprzedniego'",
+      "zamien": [
+        "ELSE IF ekran.co = \"moja\" /\\ ty.zapisane # ekran.twoje\n",
+        "ELSE IF FALSE\n"
+      ],
+      "lamie": "TwojaPracaZostaje",
+      "konfiguracja": "Agent-szeroko.cfg"
+    },
+    {
+      "nazwa": "zmiana zadania nie podnosi wersji",
+      "gdzie": "okno.ts pilnujZadania",
+      "zamien": [
+        "!.zadanie = \"zTwojaZmiana\"]\n  /\\ ekran' = [ekran EXCEPT !.wersja = @ + 1]",
+        "!.zadanie = \"zTwojaZmiana\"]\n  /\\ ekran' = ekran"
+      ],
+      "lamie": "TwojeZadanieZostaje",
+      "konfiguracja": "Agent-szeroko.cfg"
+    },
+    {
+      "nazwa": "okno nie rozpoznaje pracy po numerze",
+      "gdzie": "zapis.ts miejsceDlaPracy",
+      "zamien": [
+        "IN IF stare[wersja] > 0 THEN stare\n",
+        "IN IF stare[wersja] > 0 THEN [stare EXCEPT ![wersja] = @ + 1]\n"
+      ],
+      "lamie": "KazdaPracaRaz",
+      "konfiguracja": "Agent-pamiec.cfg"
+    },
+    {
+      "nazwa": "odmowa okna liczy się jak przeniesienie",
+      "gdzie": "okno-programu.ts otworzKolejne, przeniesione.add",
+      "zamien": [
+        "THEN ekran' = ekran /\\ WPamieci(r, [pamiec.rozmowy[r] EXCEPT !.krok = \"konflikt\"])",
+        "THEN ekran' = ekran /\\ WPamieci(r, [pamiec.rozmowy[r] EXCEPT !.krok = \"otwarte\"])"
+      ],
+      "lamie": "PracaZPamieciNieGinie",
+      "konfiguracja": "Agent-pamiec.cfg"
+    },
+    {
+      "nazwa": "dwa wywołania przenoszą naraz",
+      "gdzie": "okno-programu.ts wykonaj, poKolei",
+      "zamien": [
+        "IF \\E inna \\in Rozmowy: Przenosi(inna) THEN \"czekaNaKolej\" ELSE \"pyta\"",
+        "\"pyta\""
+      ],
+      "lamie": "PracaZPamieciNieGinie",
+      "konfiguracja": "Agent-pamiec.cfg"
+    },
+    {
+      "nazwa": "każda wersja pracy ma własne miejsce na liście",
+      "gdzie": "zapis.ts miejsceDlaPracy, ocena „zapisz”",
+      "zamien": [
+        "ELSE IF wersja = 2 /\\ stare[1] > 0 /\\ ~pamiec.twoje[praca][1] THEN",
+        "ELSE IF FALSE THEN"
+      ],
+      "lamie": "PoprawionaZastepujeDawna",
+      "konfiguracja": "Agent-pamiec.cfg"
+    },
+    {
+      "nazwa": "nowsza wersja agenta zajmuje miejsce także po zmianie człowieka",
+      "gdzie": "pochodzenie.ts ocenZapis, konflikt",
+      "zamien": [
+        "stare[1] > 0 /\\ ~pamiec.twoje[praca][1] THEN",
+        "stare[1] > 0 THEN"
+      ],
+      "lamie": "TwojaZmianaWPracyZostaje",
+      "konfiguracja": "Agent-pamiec.cfg"
+    },
+    {
+      "nazwa": "po części prac dalej „nic nie zmieniono”",
+      "gdzie": "okno-programu.ts przenies, czescPrzeniesiona",
+      "zamien": [
+        "IF pamiec.rozmowy[r].ile = 0 THEN \"konflikt\" ELSE \"nieWiadomo\")",
+        "\"konflikt\")"
+      ],
+      "lamie": "NicNiePrzeniesiono",
+      "konfiguracja": "Agent-pamiec.cfg"
+    }
+  ],
+  "znane": {},
+  "potwierdzono": "bd842928da61"
+}

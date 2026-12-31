@@ -29,6 +29,8 @@ cd weryfikacja && uv run przegub.py      # pręty przy przegubie i ruch na przeg
 npx tsx weryfikacja/porownaj-przegub.ts
 cd weryfikacja && uv run lico.py         # moment w licu i ze ściętym wierzchołkiem nad podporą, ok. 1 s
 npx tsx weryfikacja/porownaj-lico.ts
+cd weryfikacja && uv run tarcze.py       # belka krótsza niż trzy wysokości jako tarcza, ok. 1 s
+npx tsx weryfikacja/porownaj-tarcze.ts
 cd weryfikacja && uv run przemieszczenia.py # metoda sił i przemieszczenia, ok. 2 s
 npx tsx weryfikacja/porownaj-przemieszczenia.ts
 cd weryfikacja && uv run metody.py       # metoda przemieszczeń, nośność graniczna i drgania, ok. 8 s
@@ -44,6 +46,14 @@ cd weryfikacja && uv run przedzialy.py   # N, T i M w przekrojach ram i reakcje,
 npx tsx weryfikacja/porownaj-przedzialy.ts
 cd weryfikacja && uv run stopa.py # naprężenia pod stopą, momenty i przebicie
 npx tsx weryfikacja/porownaj-stopa.ts
+cd weryfikacja && uv run slup_na_stopie.py # docisk, rozszczepienie, styk i zakotwienie słupa w stopie, ok. 45 s
+npx tsx weryfikacja/porownaj-slup-na-stopie.ts
+cd weryfikacja && uv run rysy_stopy.py # rysy od spodu stóp płaskich i schodkowych
+npx tsx weryfikacja/porownaj-rysy-stopy.ts
+cd weryfikacja && uv run pelzanie_gruntu.py # torf i namuł pod stopą: osiadanie razem z pełzaniem
+npx tsx weryfikacja/porownaj-pelzanie-gruntu.ts
+cd weryfikacja && uv run rysy_slupa.py # rysy w słupie zginanym w dwóch kierunkach i jego skrócenie po latach
+npx tsx weryfikacja/porownaj-rysy-slupa.ts
 cd weryfikacja && uv run strop.py # stropy i płyty: siły między elementami
 npx tsx weryfikacja/porownaj-strop.ts
 cd weryfikacja && uv run opis_stropu.py # tabele obciążeń z opisu stropu, składnik po składniku
@@ -68,6 +78,7 @@ Kod wyjścia porównania: 0 = zgodne, 1 = przekroczona tolerancja albo wielkoś�
 | `odniesienie/zajecia.json` | 240 belek swobodnych do wymiarów wstępnych oraz uproszczonych rys i ugięcia |
 | `odniesienie/przegub.json` | 120 wsporników z doczepioną belką i 12 podwójnych wahadeł |
 | `odniesienie/lico.json` | 100 belek ciągłych z 230 podporami pośrednimi |
+| `odniesienie/tarcze.json` | 120 belek o jednym do trzech przęsłach krótszych niż trzy wysokości |
 | `odniesienie/przemieszczenia.json` | 160 belek, ram i kratownic z siłami, temperaturą i osiadaniami |
 | `odniesienie/metody.json` | po 60 belek i ram dla metody przemieszczeń klasycznie, macierzowo, nośności granicznej i drgań |
 | `odniesienie/opis-stropu.json` | tabele obciążeń każdej pozycji w 100 losowych stropach, obiema drogami, otulina 400 elementów z tablicami pożarowymi i momenty 200 płyt po wyrównaniu |
@@ -238,6 +249,10 @@ To, że wstawione strzemiona spełniają warunki ścinania i zginania w całej b
 Wykorzystanie różni się najbardziej, bo silnik szuka najgorszego miejsca co kilka centymetrów, a Python co milimetr.
 
 ## Moment nad podporą
+
+`timoszenko.py` dokłada do prętów PyNite odkształcenie od siły poprzecznej, którego biblioteka nie ma. `podpory.py` i `studia.py` liczą belki, które mogą być krótkie jak tarcza, na oba sposoby, a porównanie bierze ten, który wynika z 5.3.1(3).
+
+`tarcze.py` losuje 120 belek krótszych niż trzy wysokości (ziarno 20261231). Siły liczy z elementów Timoszenki, a ściąg, krzyżulec, zakotwienie i siatkę od nowa z 5.3.1(3), 6.5 i 9.7 i z ramienia sił w zeszycie 240 DAfStb. Porównuje też kombinacje: każde obciążenie stałe raz z większym, raz z mniejszym współczynnikiem.
 
 `lico.py` losuje 100 belek ciągłych (ziarno 20261230) z 230 podporami pośrednimi: część zespolona z belką, część ze słupem, który hamuje obrót, część zwykła. Siły liczy metodą przemieszczeń z węzłami w licach i przegląda po kolei wszystkie kombinacje 6.10a i 6.10b. Moment pełnego utwierdzenia bierze z osobnej belki o rozpiętości w świetle, a silnik z pola wykresu momentów.
 

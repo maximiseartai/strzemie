@@ -27,7 +27,7 @@ import cssStopy from './obliczenia.module.css';
 import { wymagane } from '@strzemie/silnik/krotki';
 
 /** Co pokazać na bryle, gdy ktoś pyta o ten rozdział. */
-const NA_BRYLE: Partial<Record<RozdzialStopy['id'], Pokaz>> = { naprezenia: 'nacisk', grunt: 'nacisk', zginanie: 'zginanie', zakotwienie: 'zginanie', przebicie: 'przebicie' };
+const NA_BRYLE: Partial<Record<RozdzialStopy['id'], Pokaz>> = { naprezenia: 'nacisk', grunt: 'nacisk', zginanie: 'zginanie', zakotwienie: 'zginanie', przebicie: 'przebicie', polaczenie: 'przebicie' };
 const NORMY = 'PN-EN 1997-1 i PN-EN 1992-1-1 z polskimi załącznikami.';
 
 export function Obliczenia() {
@@ -107,7 +107,7 @@ function Rozdzial({ r, sprawdzenia, nauka, onNauka, zProfilem, wynik, dane, grun
           {r.id === 'dane' && grunt.rodzaj === 'profil' ? <TabelaParametrow profil={grunt} /> : null}
           {r.id === 'warstwy' ? <TabelaWarstw wynik={wynik} /> : null}
           {r.id === 'osiadanie' && osiadanie ? <TabelaOsiadania wynik={osiadanie} warstwy={warstwy} /> : null}
-          {r.id === 'zakotwienie' ? <PretySlupaWStopie dane={dane} nauka={nauka} /> : null}
+          {r.id === 'polaczenie' ? <PretySlupaWStopie dane={dane} wynik={wynik} nauka={nauka} /> : null}
           {r.czesci.map((c) => <section key={c.nazwa} className={cssStopy.czesc}><h4>{c.nazwa}</h4><Tok kroki={c.kroki} nauka={nauka} /></section>)}
         </div>
       </ListaZwijanych.Tresc>

@@ -12,6 +12,7 @@
  * obliczeniowego momentu, więc zmniejsza tylko nośność. Belka, która na podporze leży, ma w użytkowalności moment z osi, po bezpiecznej stronie.
  */
 import { bezZrodel, Liczba, type Podstawione } from '../liczba.ts';
+import { krotkieCzesciModelu } from '../tarcza/czesci.ts';
 import type { Model } from '../model.ts';
 import { oparcieWModelu } from '../oparcie.ts';
 import { niosace, oparta, trzyma } from '../podpory.ts';
@@ -104,7 +105,9 @@ export function zmniejszNadPodporami<T extends Momenty>(
   model: Model, przypadki: readonly Przypadek[], obwiednia: T, stan: StanKombinacji = 'sgn', uklady?: Pick<Wyszukiwarka, 'zakres' | 'uklad'>,
 ): T & Pick<Obwiednia, 'nadPodporami'> {
   const { x } = model;
-  const strefy = stan === 'sgn' ? model.strefyPodpor : model.strefyPodpor.filter((s) => s.zasada === 'lico');
+  const tarcze = model.strefyPodpor.length > 0 ? krotkieCzesciModelu(model) : [];
+  const przyTarczy = (os: number): boolean => tarcze.some(({ od, do: dokad }) => Math.abs(od - os) < 1e-6 || Math.abs(dokad - os) < 1e-6);
+  const strefy = model.strefyPodpor.filter((s) => s.zasada === 'lico' || (stan === 'sgn' && !przyTarczy(s.x)));
   if (strefy.length === 0) return obwiednia;
   const stacje = strefy.map((s) => [...x.keys()].filter((i) => x[i]! >= s.od - 1e-9 && x[i]! <= s.do + 1e-9));
 

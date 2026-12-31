@@ -44,7 +44,7 @@ export const stan = narzedzie({
     if (zapisane) {
       const o = await otoczenie.okno.wykonaj({ co: 'zapisane', ...(idOkna !== undefined && { okno: idOkna }) }, otoczenie);
 
-      if (o.stan !== 'zapisane') throw new BladNarzedzia(o.stan === 'odmowa' ? o.powod : zdanie`Lista zapisanych projektów jest teraz niedostępna.`);
+      if (o.stan !== 'zapisane') throw new BladNarzedzia(o.stan === 'odmowa' || o.stan === 'nieWiadomo' ? o.powod : zdanie`Lista zapisanych projektów jest teraz niedostępna.`);
       lista = o.lista.slice(0, NAJWIECEJ_CZESCI);
     }
 

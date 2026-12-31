@@ -107,6 +107,10 @@ export { zdanieLiczby, zdanieSkutku } from './pomylka/slowa.ts';
 
 export type { OdcinekDrogi } from './nieliniowa/po-peknieciu.ts';
 
+export { poleScinaneWBok, poleScinaneWPionie } from './przekroj/pole-scinane.ts';
+
+export { uginaSieOdScinania } from './tarcza/czesci.ts';
+
 export * from './domyslne.ts';
 
 export * from './statyka/belka.ts';
@@ -119,7 +123,11 @@ export { GRANICE, wGranicach, zdanieGranicy, zGranic, type RodzajGranicy, type Z
 
 export * from './dane/oddzialywania.ts';
 
-export { PARAMETRY_LICZONE, type LiczoneW, type ParametrLiczony, type WartoscKrajowa } from './dane/parametry-krajowe.ts';
+export { PARAMETRY_LICZONE, type LiczoneW, type ParametrKrajowy, type ParametrLiczony, type ParametryPominiete, type WartoscKrajowa } from './dane/parametry-krajowe.ts';
+
+export {
+  CZESC_W_POPRZEK, niPrim, rozrywanie, szerokoscKrzyzulca, WEZLY, wytrzymaloscKrzyzulca, wytrzymaloscWezla, type BetonKratownicy, type BokiWezla, type Nachylenie, type PoleKrzyzulca, type RodzajWezla,
+} from './kratownica/index.ts';
 
 export { GATUNKI_KONSTRUKCYJNE, NORMA_MATERIALU, type Drewno, type MaterialElementu, type RodzajMaterialu, type StalKonstrukcyjna, type Zelbet } from './dane/material.ts';
 
@@ -246,7 +254,7 @@ export { arkuszDxf, type CzescRysunku, type PodzialCzesci, type RodzajCzesci, ty
 
 export { rysunekSlupa, wykazSlupa, type OtoczenieSlupa, type RygielPrzySlupie, type WykazSlupa } from './wykaz/slup.ts';
 
-export { rysunekStopy, wykazStopy, zakotwieniePretowSlupa, type SlupNaStopie, type WykazStopy } from './wykaz/stopa.ts';
+export { rysunekStopy, wykazStopy, zakotwieniePretowSlupa, type WykazStopy } from './wykaz/stopa.ts';
 
 export type { ZakotwienieStartowe } from './wykaz/startowe.ts';
 
@@ -285,4 +293,4 @@ export {
 
 export * from './tensor/index.ts';
 
-export { czegoNieSprawdza, DOCISK_SLUPA, POLACZENIE_ZE_SLUPEM, ZAKOTWIENIE_W_STOPIE, ZAKRES_ELEMENTU, zakresSlupa, type CzegoNieObejmuje, type KazdyMaZakres, type NieObejmuje, type SprawdzanyElement } from './zakres.ts';
+export { czegoNieSprawdza, ZAKRES_ELEMENTU, zakresSlupa, type CzegoNieObejmuje, type KazdyMaZakres, type NieObejmuje, type SprawdzanyElement } from './zakres.ts';

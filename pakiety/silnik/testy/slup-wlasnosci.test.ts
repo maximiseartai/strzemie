@@ -194,7 +194,7 @@ describe('ślad obliczeń', () => {
       const w = policzSlup(d);
       for (let nr = 0; nr < d.zestawy.length; nr++) {
         const rozdzialy = krokiSlupa(d, w, nr);
-        expect(rozdzialy.map((r) => r.id)).toEqual(['dane', 'sily', 'smuklosc', 'imperfekcje', 'momenty', 'zbrojenie', 'nosnosc', 'ukosne', 'scinanie', 'konstrukcja']);
+        expect(rozdzialy.map((r) => r.id)).toEqual(['dane', 'sily', 'smuklosc', 'imperfekcje', 'momenty', 'zbrojenie', 'nosnosc', 'ukosne', 'scinanie', 'rysy', 'konstrukcja']);
         for (const k of rozdzialy.flatMap((r) => r.czesci).flatMap((c) => c.kroki)) {
           expect(Number.isNaN(k.wynik), `${k.symbol}: ${k.podstawienie}`).toBe(false);
           expect(`${k.podstawienie} ${k.opis}`).not.toMatch(/NaN|undefined/);

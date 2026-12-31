@@ -1,6 +1,6 @@
 /** Obliczenia słupa: każdy zestaw sił w obu kierunkach i ukośnie, krzywe nośności i lista sprawdzeń. */
 import type { Plaszczyzna } from '../przekroj/kierunek.ts';
-import { pl, sprawdzenie, stosunek } from '../sgn/wspolne.ts';
+import { nieDotyczy, pl, sprawdzenie, stosunek } from '../sgn/wspolne.ts';
 import { krokPelzaniaZTekstu, pelzanie } from '../sgu/reologia.ts';
 import { wgNormy, type SprawdzenieZeZrodlem } from '../normy.ts';
 import type { Krok, Sprawdzenie, Sytuacja, Uwaga } from '../wyniki.ts';
@@ -13,6 +13,7 @@ import { krzywaMN, najwiekszaSila, nosnoscPrzySile, type KrzywaMN, type NosnoscP
 import { geometriaSlupa, materialySlupa, type GeometriaSlupa } from './przekroj.ts';
 import { scinanieSlupa, type ScinanieSlupa } from './scinanie.ts';
 import { skrecanieSlupa, type SkrecanieSlupa } from './skrecanie.ts';
+import { rysySlupa, silyDlugotrwale, skrocenieSlupa, type RysaSlupa, type SkrocenieSlupa } from './uzytkowanie.ts';
 
 /** Zginanie w jednym kierunku, gdy w drugim nic się nie dzieje. */
 export interface WynikKierunku extends MomentyKierunku {
@@ -54,12 +55,14 @@ export interface WynikZestawu {
   /** Osobne pytanie, więc nie wchodzi do `wytezenie`. */
   scinanie: Record<Plaszczyzna, ScinanieSlupa>;
   skrecanie: SkrecanieSlupa | null;
+  rysa: RysaSlupa | null;
 }
 
 export interface WynikSlupa {
   geometria: GeometriaSlupa;
   /** φ(∞,t₀). */
   pelzanie: number;
+  skrocenie: SkrocenieSlupa;
   /** W sytuacji trwałej. Przy samych zestawach wyjątkowych w wyjątkowej. */
   krzywe: Record<Plaszczyzna, KrzywaMN>;
   zestawy: WynikZestawu[];
@@ -75,6 +78,7 @@ export const kierunekSily = (zginania: string): string => ({ 'wokół osi y': 'w
 
 interface Kontekst extends KontekstMomentow {
   dane: DaneSlupa;
+  rysa: ReturnType<typeof rysySlupa>;
 }
 
 export function przygotuj(dane: DaneSlupa, sytuacja: Sytuacja, g = geometriaSlupa(dane), slad?: Krok[]): Kontekst {
@@ -85,7 +89,7 @@ export function przygotuj(dane: DaneSlupa, sytuacja: Sytuacja, g = geometriaSlup
   if (opcje.pelzanie === null) slad?.push(krokPelzaniaZTekstu(policzone, otoczenie));
 
   const fi = opcje.pelzanie ?? policzone.phi;
-  return { dane, g, m: materialySlupa(dane, sytuacja), fck: beton.fck, Ecm: beton.Ecm, fi, l, opcje };
+  return { dane, g, m: materialySlupa(dane, sytuacja), fck: beton.fck, Ecm: beton.Ecm, fi, l, opcje, rysa: rysySlupa(dane, g, fi) };
 }
 
 /** 5.8.9(4): wykładnik zależny od siły, w kole 2. */
@@ -151,7 +155,10 @@ function policzZestaw(k: Kontekst, zestaw: ZestawSil): WynikZestawu {
   const sila = Math.abs(zestaw.N) / najwiekszaSila(k.g, k.m, zestaw.N >= 0 ? 'sciskanie' : 'rozciaganie');
   const scinanie = { pion: scinanieSlupa(k.dane, k.g, zestaw, 'pion', kierunki.pion.strona), bok: scinanieSlupa(k.dane, k.g, zestaw, 'bok', kierunki.bok.strona) };
   const skrecanie = skrecanieSlupa(k, zestaw, { momenty: [{ pion: kierunki.pion.MEd, bok: 0 }, { pion: 0, bok: kierunki.bok.MEd }, u.MEd], scinanie });
-  return { zestaw, sila, kierunki, ukosne: u, wytezenie: Math.max(sila, kierunki.pion.wytezenie, kierunki.bok.wytezenie, u.wytezenie), scinanie, skrecanie };
+
+  const rysa = zestaw.sytuacja === 'wyjatkowa' ? null : k.rysa(silyDlugotrwale(k.dane, zestaw, kierunki));
+
+  return { zestaw, sila, kierunki, ukosne: u, wytezenie: Math.max(sila, kierunki.pion.wytezenie, kierunki.bok.wytezenie, u.wytezenie), scinanie, skrecanie, rysa };
 }
 
 /** Liczy dowolny zestaw sił w tym samym słupie. To, co od sił nie zależy, liczy się raz. */
@@ -174,8 +181,7 @@ export function slupWOgniu(dane: DaneSlupa, g: GeometriaSlupa, zestawy: readonly
 }
 
 /** Same zestawy, bez krzywych, dla doboru. */
-export function ocenSlup(dane: DaneSlupa): { geometria: GeometriaSlupa; pelzanie: number; zestawy: WynikZestawu[]; miarodajny: number; sprawdzenia: SprawdzenieZeZrodlem[] } {
-  const g = geometriaSlupa(dane);
+export function ocenSlup(dane: DaneSlupa, g = geometriaSlupa(dane)): { geometria: GeometriaSlupa; pelzanie: number; skrocenie: SkrocenieSlupa; zestawy: WynikZestawu[]; miarodajny: number; sprawdzenia: SprawdzenieZeZrodlem[] } {
   const konteksty = { trwala: przygotuj(dane, 'trwala', g), wyjatkowa: przygotuj(dane, 'wyjatkowa', g) };
   const zestawy = dane.zestawy.map((z) => policzZestaw(konteksty[z.sytuacja], z));
   const najgorszy = (f: (z: WynikZestawu) => number) => zestawy.reduce((naj, z, i) => (f(z) > f(zestawy[naj]!) ? i : naj), 0);
@@ -185,9 +191,13 @@ export function ocenSlup(dane: DaneSlupa): { geometria: GeometriaSlupa; pelzanie
   };
   const wKierunku = (kierunek: Plaszczyzna) => (z: WynikZestawu) => ({ wartosc: Math.abs(z.kierunki[kierunek].MEd), granica: Math.abs(z.kierunki[kierunek].MRd), wytezenie: z.kierunki[kierunek].wytezenie });
   const zN = zestawy[najgorszy((z) => z.sila)]!;
+  const rysy = zestawy.flatMap((z) => (z.rysa ? [z.rysa] : []));
+
+  const skrocenie = skrocenieSlupa(dane, g, konteksty.trwala.fi, rysy.map((r) => r.sily));
+
   const RADA = 'Dodaj pręty, powiększ przekrój albo weź mocniejszy beton.';
   return {
-    geometria: g, pelzanie: konteksty.trwala.fi, zestawy, miarodajny: najgorszy((z) => z.wytezenie),
+    geometria: g, pelzanie: konteksty.trwala.fi, skrocenie, zestawy, miarodajny: najgorszy((z) => z.wytezenie),
     sprawdzenia: wgNormy('EC2-1-1:2008', [
       sprawdzenie({
         id: 'silaSlupa', nazwa: 'Siła podłużna', grupa: 'nosnosc', punkt: '6.1(5)', warunek: 'max', jednostka: 'kN', x: null, wartosc: Math.abs(zN.zestaw.N), granica: Math.abs(zN.zestaw.N) / Math.max(zN.sila, 1e-12), wytezenie: zN.sila,
@@ -209,11 +219,48 @@ export function ocenSlup(dane: DaneSlupa): { geometria: GeometriaSlupa; pelzanie
           dobrze: 'Słup przenosi skręcanie razem z pozostałymi siłami.', zle: 'Skręcanie z pozostałymi siłami to za dużo. Zagęść strzemiona, dodaj pręty albo powiększ przekrój.',
         }), jednostka: '',
       }] : []),
+      sprawdzenieRysy(rysy, dane.parametry.wMax),
+      sprawdzenieSkrocenia(skrocenie),
       ...warunkiKonstrukcyjne(dane, g, Math.max(...dane.zestawy.map((z) => z.N))),
       ...(dane.odpornosc === undefined ? [] : [ogienSlupa(slupWOgniu(dane, g, zestawy, dane.odpornosc))]),
     ]),
   };
 }
+
+function sprawdzenieRysy(rysy: readonly RysaSlupa[], wMax: number): Sprawdzenie {
+  const wspolne = { id: 'rysySlupa', nazwa: 'Szerokość rys', grupa: 'uzytkowalnosc', warunek: 'max', jednostka: 'mm', x: null } as const;
+
+  const [pierwsza, ...reszta] = rysy;
+
+  if (!pierwsza) return nieDotyczy({ ...wspolne, punkt: '7.3.4 (7.8)', opis: 'Są tylko obciążenia wyjątkowe, a rysy liczy się od zwykłych.' });
+
+  const { w, sciana } = reszta.reduce((a, b) => (b.w > a.w ? b : a), pierwsza);
+
+  return sprawdzenie({
+    ...wspolne, punkt: '7.3.4 (7.8), tabl. 7.1N', wartosc: w, granica: wMax,
+    opis: { dobrze: sciana === null ? 'Pręty są ściskane, więc słup nie ma rys.' : 'Rysy są wąskie, więc wilgoć nie dojdzie do prętów.', zle: 'Rysy są za szerokie. Dodaj pręty po rozciąganej stronie, weź cieńsze albo powiększ przekrój.' },
+  });
+}
+
+export function rysujeSieZaBardzo(dane: DaneSlupa, g: GeometriaSlupa): boolean {
+  const k = przygotuj(dane, 'trwala', g);
+
+  return dane.zestawy.some((zestaw) => {
+    if (zestaw.sytuacja === 'wyjatkowa') return false;
+
+    const [pion, bok] = [momentyKierunku(k, 'pion', dane.kierunki.pion, zestaw, zestaw.prawieStale), momentyKierunku(k, 'bok', dane.kierunki.bok, zestaw, zestaw.prawieStale)];
+
+    return sprawdzenieRysy([k.rysa(silyDlugotrwale(dane, zestaw, { pion, bok }))], dane.parametry.wMax).status === 'przekroczone';
+  });
+}
+
+const sprawdzenieSkrocenia = ({ skrocenie, granica }: SkrocenieSlupa): Sprawdzenie => sprawdzenie({
+  id: 'skrocenieSlupa', nazwa: 'Skrócenie po latach', grupa: 'uzytkowalnosc', punkt: '3.1.4(6), 7.4.3(5)', warunek: 'max', jednostka: 'mm', x: null, wartosc: skrocenie, granica,
+  opis: {
+    dobrze: 'Strop na tym słupie nie przekosi się bardziej, niż wolno przy nierównym osiadaniu. Granica 1/500 wysokości to przyjęcie, bo norma jej nie podaje.',
+    zle: 'Słup skróci się tak bardzo, że może popękać to, co na nim stoi. Powiększ przekrój. Granica 1/500 wysokości to przyjęcie, bo norma jej nie podaje.',
+  },
+});
 
 /** @param dane co najmniej jeden zestaw sił */
 export function policzSlup(dane: DaneSlupa): WynikSlupa {

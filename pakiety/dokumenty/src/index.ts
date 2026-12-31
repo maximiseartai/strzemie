@@ -100,4 +100,4 @@ export const otworzZapisanaZTekstu = (tekst: string): OtwartaTresc => otworzZapi
 
 export const taSamaTresc = (a: Tresc, b: Tresc): boolean => JSON.stringify(wczytajTresc(a)) === JSON.stringify(wczytajTresc(b));
 
-export { NAJWIECEJ_PRZODKOW, dopiszRownowazna, ocenZapis, zPochodzenieAlboBrak, polaczPochodzenie, zPochodzenie, type Pochodzenie } from './pochodzenie.ts';
+export { NAJWIECEJ_PRZODKOW, dopiszRownowazna, ocenZapis, zIdProjektu, zPochodzenieAlboBrak, polaczPochodzenie, zPochodzenie, type Pochodzenie } from './pochodzenie.ts';

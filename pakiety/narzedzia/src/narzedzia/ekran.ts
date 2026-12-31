@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { czytaj, zrobione } from '../czytaj.ts';
+import { czytaj } from '../czytaj.ts';
 import { zWersjaArgumentu, zZmianaEkranu } from '../okno.ts';
 import { BladNarzedzia, narzedzie } from '../typ.ts';
 import { zdanie } from '../zdanie.ts';
@@ -16,12 +16,12 @@ export const ekran = narzedzie({
   wynik: z.object({ wersja: z.string(), strona: z.string(), widok: z.string(), otwartyElement: z.string().nullable(), uwagi: z.array(z.string()) }),
   wykonaj: async ({ wersja, zrzut = false, ...zmiana }, otoczenie) => {
     await czytaj(otoczenie, { wersja });
-    const o = await otoczenie.okno.wykonaj({ co: 'ekran', wersja, zmiana, zrzut }, otoczenie);
-    const nowa = zrobione(o);
 
-    if (o.stan !== 'ekran') throw new BladNarzedzia(zdanie`Okno nie pokazało tego widoku.`);
-    const wynik = { wersja: nowa, strona: o.ekran.strona, widok: o.ekran.widok, otwartyElement: o.ekran.otwartyElement && `${o.ekran.otwartyElement.id} (${o.ekran.otwartyElement.nazwa})`, uwagi: zrzut && !o.zrzut ? ['Na tym ekranie nie ma bryły, więc nie ma obrazu.'] : [] };
+    return otoczenie.zlec({ co: 'ekran', wersja, zmiana, zrzut }, ({ wersja: nowa, odpowiedz: o }) => {
+      if (o.stan !== 'ekran') throw new BladNarzedzia(zdanie`Okno nie pokazało tego widoku.`);
+      const wynik = { wersja: nowa, strona: o.ekran.strona, widok: o.ekran.widok, otwartyElement: o.ekran.otwartyElement && `${o.ekran.otwartyElement.id} (${o.ekran.otwartyElement.nazwa})`, uwagi: zrzut && !o.zrzut ? ['Na tym ekranie nie ma bryły, więc nie ma obrazu.'] : [] };
 
-    return o.zrzut ? { wynik, zrzut: o.zrzut } : wynik;
+      return o.zrzut ? { wynik, zrzut: o.zrzut } : wynik;
+    });
   },
 });

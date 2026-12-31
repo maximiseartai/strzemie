@@ -13,6 +13,8 @@ const RACHUNEK: readonly { id: RegExp; ile: (z: WynikZestawu) => number; gdzie: 
   { id: /^scinanieSlupa-pion$/, ile: (z) => z.scinanie.pion.VEd / z.scinanie.pion.VRd, gdzie: [['slup-scinanie', 0]] },
   { id: /^scinanieSlupa-bok$/, ile: (z) => z.scinanie.bok.VEd / z.scinanie.bok.VRd, gdzie: [['slup-scinanie', 1]] },
   { id: /^skrecanieSlupa$/, ile: (z) => z.skrecanie?.wytezenie ?? 0, gdzie: [['slup-skrecanie']] },
+  { id: /^rysySlupa$/, ile: (z) => z.rysa?.w ?? 0, gdzie: [['slup-rysy', 0]] },
+  { id: /^skrocenieSlupa$/, ile: (z) => z.rysa?.sily.N ?? 0, gdzie: [['slup-rysy', 1]] },
   { id: /^pozar-slup$/, ile: () => 0, gdzie: [['slup-pozar']] },
 ];
 
@@ -34,12 +36,13 @@ const ROZDZIAL: Readonly<Record<RodzajSprawdzeniaStopy, RozdzialStopy['id']>> = 
   naprezeniePodStopa: 'grunt', nosnoscZOdplywem: 'grunt', nosnoscBezOdplywu: 'grunt', nosnoscWarstwy: 'warstwy', wyparcieDna: 'grunt',
   osiadanieStopy: 'osiadanie', przesuwStopy: 'przesuw', obrotStopy: 'przesuw',
   odrywanieStopy: 'naprezenia', rdzenStopy: 'naprezenia', rdzenZeZmiennymi: 'naprezenia',
-  zakotwienieStopy: 'zakotwienie', przebicieStopy: 'przebicie', przebiciePrzyLicu: 'przebicie', scinanieStopy: 'scinanie',
+  zakotwienieStopy: 'zakotwienie', przebicieStopy: 'przebicie', przebiciePrzyLicu: 'przebicie', scinanieStopy: 'scinanie', rysyStopy: 'rysy',
   zginanieStopy: 'zginanie', minimumStopy: 'zginanie', rozstawStopy: 'zginanie', odstepStopy: 'zginanie', otulinaStopy: 'zginanie', srednicaStopy: 'zginanie',
+  dociskSlupa: 'polaczenie', rozszczepienieStopy: 'polaczenie', stykSlupa: 'polaczenie', zakotwienieSlupa: 'polaczenie', zakladSlupa: 'polaczenie',
 };
 
 const ROZDZIALY = {
-  dane: true, obciazenia: true, naprezenia: true, grunt: true, warstwy: true, osiadanie: true, przesuw: true, zginanie: true, zakotwienie: true, przebicie: true, scinanie: true,
+  dane: true, obciazenia: true, naprezenia: true, grunt: true, warstwy: true, osiadanie: true, przesuw: true, zginanie: true, zakotwienie: true, przebicie: true, scinanie: true, rysy: true, polaczenie: true,
 } as const satisfies Record<RozdzialStopy['id'], true>;
 
 const jestRozdzialem = (id: string): id is RozdzialStopy['id'] => id in ROZDZIALY;
@@ -47,6 +50,10 @@ const jestRozdzialem = (id: string): id is RozdzialStopy['id'] => id in ROZDZIAL
 export const rozdzialWarunku = (id: string): RozdzialStopy['id'] => (jestRozdzialem(id) ? id : ROZDZIAL[rodzajSprawdzenia(id)]);
 
 const KIERUNEK = /-([BL])$/;
+
+const CZESCI_POLACZENIA: Readonly<Partial<Record<RodzajSprawdzeniaStopy, readonly string[]>>> = {
+  dociskSlupa: ['Docisk'], rozszczepienieStopy: ['Docisk', 'Rozszczepienie'], stykSlupa: ['Styk'], zakotwienieSlupa: ['Pręty startowe'], zakladSlupa: ['Pręty startowe'],
+};
 
 const Z_NAPREZEN: ReadonlySet<RozdzialStopy['id']> = new Set(['grunt', 'warstwy']);
 
@@ -60,7 +67,9 @@ export function krokiWarunkuStopy(dane: DaneStopy, wynik: WynikStopy, id: string
   const czesci = (ktory: RozdzialStopy['id']): RozdzialStopy['czesci'] => rozdzialy.find((r) => r.id === ktory)?.czesci ?? [];
   const rozdzial = rozdzialWarunku(id);
   const kierunek = KIERUNEK.exec(id)?.[1];
-  const wlasne = kierunek === undefined ? czesci(rozdzial) : czesci(rozdzial).filter((c) => c.nazwa.startsWith(`Kierunek ${kierunek},`)).slice(0, 1);
+  const polaczenie = CZESCI_POLACZENIA[rodzajSprawdzenia(id)];
+  const zPolaczenia = polaczenie && czesci(rozdzial).filter(({ nazwa }) => polaczenie.some((poczatek) => nazwa.startsWith(poczatek)));
+  const wlasne = zPolaczenia ?? (kierunek === undefined ? czesci(rozdzial) : czesci(rozdzial).filter((c) => c.nazwa.startsWith(`Kierunek ${kierunek},`)).slice(0, 1));
 
   return { kroki: [...(Z_NAPREZEN.has(rozdzial) ? czesci('naprezenia') : []), ...wlasne].flatMap((c) => c.kroki), dlaCzego: wlasne[0]?.nazwa };
 }

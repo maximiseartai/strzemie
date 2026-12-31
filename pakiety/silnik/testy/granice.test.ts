@@ -37,24 +37,6 @@ describe('stare projekty', () => {
   });
 });
 
-describe('belka czy tarcza, 5.3.1(3)', () => {
-  it('przęsło krótsze niż 3h to nie belka', () => {
-    const tarcza = sprawdz(swobodna(1.5, g(300, 1.5), (p) => { p.przekroj = { ksztalt: 'prostokat', b: 300, h: 1200 }; }), 'granicaBelki');
-    expect(tarcza).toMatchObject({ grupa: 'nosnosc', status: 'przekroczone', wartosc: 1.25, granica: 3 });
-    expect(tarcza.opis).toContain('tarcza');
-    expect(sprawdz(swobodna(1.6, g(10, 1.6)), 'granicaBelki')).toMatchObject({ status: 'blisko', wartosc: 3.2 });
-    expect(sprawdz(swobodna(6, g(10, 6)), 'granicaBelki').status).toBe('spelnione');
-  });
-
-  it('wspornik liczy się podwójnie, a wystający koniec bez siły skupionej wcale', () => {
-    expect(sprawdz(wspornik(0.7, g(20, 0.7)), 'granicaBelki')).toMatchObject({ status: 'przekroczone', wartosc: 2.8 });
-    expect(sprawdz(wspornik(2, g(20, 2)), 'granicaBelki').status).toBe('spelnione');
-    const zWystajacym = (o: Obciazenie[]) => belkaNaPodporach([0, 6], 6.3, [...g(10, 6.3), ...o]);
-    expect(sprawdz(zWystajacym([]), 'granicaBelki').status).toBe('spelnione');
-    expect(sprawdz(zWystajacym([sila('P', 'G', 6.3, 50)]), 'granicaBelki').status).toBe('przekroczone');
-  });
-});
-
 describe('zakotwienie w utwierdzeniu', () => {
   // Góra w złych warunkach: f_bd = 2,25·0,7·0,7·0,3·30^(2/3)/1,4 = 2,281 MPa. Boczna i górna otulina pręta 25 + 8 = 33 mm,
   // połowa odstępu 4 fi 20 w 300 mm: ((300 − 66 − 20)/3 − 20)/2 = 25,7 mm, więc α2 = 1 − 0,15·5,67/20 = 0,9575.
@@ -412,7 +394,7 @@ describe('dziwne dane', () => {
 
 describe('ślad nowych warunków', () => {
   const NOWE = [
-    'granicaBelki', 'smukloscBoczna', 'docisk', 'podwieszenie', 'pretyNadPodpora', 'pretyWNarozach', 'klasaBetonu', 'klasaStali',
+    'krzyzulecTarczy', 'siatkaPionowa', 'siatkaPozioma', 'smukloscBoczna', 'docisk', 'podwieszenie', 'pretyNadPodpora', 'pretyWNarozach', 'klasaBetonu', 'klasaStali',
     'zakotwienieWUtwierdzeniu', 'odrywanie', 'sgu-boki', 'sgu-przyrost-1', 'sgu-beton-quasi-stala', 'sgu-ugiecie-1',
   ];
 
@@ -421,6 +403,7 @@ describe('ślad nowych warunków', () => {
 
     const belki: Projekt[] = [
       ...PRZYKLADY.map((p) => p.projekt),
+      swobodna(1.4, g(300, 1.4)),
       wspornik(2.5, [{ ...liniowe('g', 'G', 40, 0, 2.5), poziom: 'dolna_polka' } as Obciazenie]),
       swobodna(9, [...g(60, 9), sila('U', 'wyjatkowe', 3, 50)], (p) => { p.przekroj = { ksztalt: 'prostokat', b: 400, h: 1200 }; p.srodowisko.wiekObciazenia = 5; }),
       belkaNaPodporach([0, 3, 9], 9, [liniowe('g', 'G', 5, 0, 9), liniowe('q', 'A', 20, 0, 9)]),

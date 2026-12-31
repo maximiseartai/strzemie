@@ -37,7 +37,7 @@ Współczynniki i kombinacja są w samym wzorze, w `parametry` projektu, więc n
 2. Odpada belka, której nie da się zazbroić: pręty nie mieszczą się w przekroju, trzeba by prętów ściskanych albo beton zmiażdżyłaby siła poprzeczna. Przekroju, którego nie liczy się wzorami z zajęć, dotyczy prostszy warunek: ma wytrzymać z podanymi prętami.
 3. Odpada też belka o innym schemacie niż wzór, na przykład z siłą po drugiej stronie podpory, i belka, która już była.
 4. Następna grupa bierze dalsze numery z tego samego pliku.
-5. Pytania, tolerancje i typowe błędy nie zmieniają numerów. Zmieniają je zakresy, wzór, `dopuszczalne` i ziarno, dlatego ekran ostrzega, gdy ktoś poprawia je po rozdaniu kartek. Po drugim rozdaniu ostrzeżenie zostaje, aż prowadzący powie, że wszyscy mają te same dane. Student, który otworzy poprawione zadanie, widzi przy dawnych liczbach, że są do poprzednich danych.
+5. Pytania, tolerancje i typowe błędy nie zmieniają numerów. Zmieniają je zakresy, wzór, `dopuszczalne` i ziarno, dlatego ekran ostrzega, gdy ktoś poprawia je po rozdaniu kartek. Po drugim rozdaniu ostrzeżenie zostaje, aż prowadzący powie, że wszyscy mają te same dane. Student, który otworzy poprawione zadanie, widzi przy dawnych liczbach, że są do poprzednich danych. Gdy zadanie zmieniono w dwóch oknach, każda wybrana wersja pamięta to, co rozdano z obu.
 
 Numery zależą też od silnika, bo to on mówi, czy belkę da się zazbroić. Pilnuje tego test `numery znaczą to samo co w dniu rozdania`. Kto go zmienia, zmienia dane ludziom, którzy mają już kartki.
 

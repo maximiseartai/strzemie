@@ -7,10 +7,9 @@ import { krokiTeczki, useTeczka } from '../stan/teczka.ts';
 import { wstepneStropu } from '../opis/wstepne.ts';
 import { rozdzialWstepny } from '../opis/z-pozycji.ts';
 import type { RozdzialZPozycji } from '../stan/rozdzial.ts';
-import { otworzPret, otworzZeStropu, useUklad, type Powrot, type SlupNadStopa, type ZeStropu } from '../stan/uklad.ts';
+import { otworzPret, otworzZeStropu, useUklad, type Powrot, type ZeStropu } from '../stan/uklad.ts';
 import { useWidok } from '../stan/widok.ts';
 import { policzona } from '../stopa/model.ts';
-import { slupWStropie } from '../stopa/slup-nad-stopa.ts';
 import { poZmianachUkladu, ukladElementu, type SlupAlboStopa } from './ekrany.ts';
 import { ktoraSztuka, najgorszaSztuka, oknoBelki, otwartyElement, zElementem } from './elementy.ts';
 import { element, nazwaSztuki } from './opisy.ts';
@@ -61,12 +60,6 @@ function rygielNad(id: string, nr: number): RygielPrzySlupie | null {
   return teczka && rygielNadSlupem(teczka, id, nr);
 }
 
-function slupNaStopie(id: string, nr: number): SlupNadStopa | null {
-  const { teczka } = useTeczka.getState();
-
-  return teczka && slupWStropie(teczka, silyStropu(teczka), id, nr);
-}
-
 function rozdzialyElementu(id: string, nr: number): readonly RozdzialZPozycji[] {
   const { teczka: t } = useTeczka.getState();
   const e = t && element(t, id);
@@ -113,7 +106,7 @@ function otworzWlasnyEkran({ id }: SlupAlboStopa, { nr, ktora, powrot }: JakOtwo
 
     return {
       element: { id, nr },
-      rygielNadSlupem: () => rygielNad(id, nr), slupNaStopie: () => slupNaStopie(id, nr), rozdzialy: () => rozdzialyElementu(id, nr),
+      rygielNadSlupem: () => rygielNad(id, nr), rozdzialy: () => rozdzialyElementu(id, nr),
       nazwa: nazwaSztuki(t, id, nr), uwaga: ktoraSztuka(e, ktora),
       naStope: pod ? () => otworzElement(pod.element, pod.nr ?? 0) : null,
       // Słup sam wie, czy jego pręty są przykładowe. W stopie przyjmuje je każda zmiana, bo stoją w danych od początku.

@@ -27,7 +27,7 @@ const zTresc = zJson.transform((surowe, ctx): OtwartaTresc => {
   return z.NEVER;
 });
 
-const zZapisany = zWpisZOdmiana.extend({ projekt: zTresc, zmiany: z.array(z.string()).default([]) }).transform(({ projekt, zmiany, ...wpis }) => ({
+const zZapisany = zWpisZOdmiana.extend({ przodkowie: z.array(z.string()).exactOptional(), projekt: zTresc, zmiany: z.array(z.string()).default([]) }).transform(({ projekt, zmiany, ...wpis }) => ({
   ...wpis, projekt: projekt.tresc, zmiany: [...zmiany, ...projekt.zmiany],
 }));
 

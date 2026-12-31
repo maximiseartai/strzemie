@@ -57,7 +57,7 @@ describe('odpowiedź', () => {
     expect(przyczyna(s('otulina', 1.2, { x: null, opis: 'Zwiększ otulinę do co najmniej 25 mm. Wymaga tego klasa XC1.' }), nowyProjekt())).toBe('Zwiększ otulinę do co najmniej 25\u202fmm');
   });
   it('gdy metoda nie pasuje do belki, mówi o tym, choćby inny warunek był przekroczony mocniej', () => {
-    expect(odpowiedz({ sprawdzenia: [s('zginanie', 9), s('granicaBelki', 1.1)], zapas: zapas(0.1), pominiete: undefined })).toMatchObject({ zdanie: 'Tą metodą nie da się jej policzyć', przekroczony: { id: 'granicaBelki' } });
+    expect(odpowiedz({ sprawdzenia: [s('zginanie', 9), s('smukloscBoczna', 1.1)], zapas: zapas(0.1), pominiete: undefined })).toMatchObject({ zdanie: 'Tą metodą nie da się jej policzyć', przekroczony: { id: 'smukloscBoczna' } });
   });
   it('brak prętów tłumaczy zginaniem, a nie nieskończonym ścinaniem, które z niego wynika', () => {
     const scinanie = s('scinanie', Number.POSITIVE_INFINITY, { wartosc: 50, granica: 0 });
@@ -93,8 +93,9 @@ describe('lista warunków', () => {
   it('z kilku przęseł pokazuje najgorsze', () => {
     expect(warunkiBelki([s('sgu-ugiecie-1', 0.4), s('sgu-ugiecie-2', 0.7, { x: 9 })])).toMatchObject([{ id: 'sgu-ugiecie-2', nazwa: 'Ugięcie', x: 9 }]);
   });
-  it('pytanie „belka czy tarcza” i smukłość pokazuje dopiero wtedy, gdy trzeba coś zrobić', () => {
-    expect(warunkiBelki([s('zginanie', 0.5), s('granicaBelki', 0.3), s('smukloscBoczna', 1.2)]).map((w) => w.id)).toEqual(['smukloscBoczna', 'zginanie']);
+  it('smukłość pokazuje dopiero wtedy, gdy trzeba coś zrobić', () => {
+    expect(warunkiBelki([s('zginanie', 0.5), s('smukloscBoczna', 0.3)]).map((w) => w.id)).toEqual(['zginanie']);
+    expect(warunkiBelki([s('zginanie', 0.5), s('smukloscBoczna', 1.2)]).map((w) => w.id)).toEqual(['smukloscBoczna', 'zginanie']);
   });
   it('pokazuje też warunek spełniony pod warunkiem, na przykład po zagięciu prętów', () => {
     expect(warunkiBelki([s('zakotwienieNaPodporze', 0.4, { grupa: 'konstrukcja', status: 'blisko' })]).map((w) => w.id)).toEqual(['zakotwienieNaPodporze']);

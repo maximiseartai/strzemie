@@ -244,7 +244,7 @@ function odScinaniaZPrzegubami({ x }: Model, gamma: Tablica, podzial: Podzial): 
     return narasta[o.do]!;
   });
 
-  uzgodnij(przygotujZgodnosc(usztywnij(podzial), x, new Float64Array(n).fill(1)), {
+  uzgodnij(przygotujZgodnosc(usztywnij(podzial), { x, podatnosc: new Float64Array(n).fill(1), naScinanie: 0 }), {
     M: new Float64Array(n), V: new Float64Array(n), qa: zera, qb: zera, wymuszona: 0,
     momentyKoncow: new Float64Array(2 * podzial.odcinki.length), osiadania: new Float64Array(podzial.wezly.length), przesuniecia,
   }, w);

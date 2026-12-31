@@ -15,7 +15,13 @@ import { BladNarzedzia, narzedzie } from '../typ.ts';
 import { krok, liczba, warunek, wTekscie, zKrok, zLiczba, zdania, zWarunek, type Liczba, type Warunek } from '../wspolne.ts';
 import { cudze, cytat, idy, zdanie, zUwag } from '../zdanie.ts';
 
-const NAJWIECEJ_WARUNKOW = 20;
+const ZNAKOW_NA_WARUNKI = 7500;
+
+function ileSieMiesci(warunki: readonly Warunek[]): Warunek[] {
+  let znakow = 0;
+
+  return warunki.filter((w) => (znakow += JSON.stringify(w).length + 1) <= ZNAKOW_NA_WARUNKI);
+}
 
 const Z_PRETOW: ReadonlySet<string> = new Set(['konstrukcja z prętów', 'belka stalowa']);
 
@@ -142,7 +148,9 @@ function odpowiedz(c: Cel, p: Pytanie): Odpowiedz {
       const { sprawdzenia, bledy, niesprawdzone, nieObejmuje, uwagi } = c.rachunek();
       const wazne = sprawdzenia.toSorted((a, b) => Number(b.status === 'przekroczone') - Number(a.status === 'przekroczone') || b.wytezenie - a.wytezenie);
 
-      return { warunki: wazne.slice(0, NAJWIECEJ_WARUNKOW).map(warunek), zdania: [...bledy, ...niesprawdzone, ...(ZLOZONE.has(c.co) ? ['Zastrzeżenia podaje stan.'] : [...nieObejmuje, ...new Set(zdania(uwagi))]), ...(wazne.length > NAJWIECEJ_WARUNKOW ? [`Pokazano ${NAJWIECEJ_WARUNKOW} z ${wazne.length} warunków, od najgorszego.${ZLOZONE.has(c.co) ? ' Resztę podaje to samo pytanie z polem element.' : ''}`] : [])] };
+      const warunki = ileSieMiesci(wazne.map(warunek));
+
+      return { warunki, zdania: [...bledy, ...niesprawdzone, ...(ZLOZONE.has(c.co) ? ['Zastrzeżenia podaje stan.'] : [...nieObejmuje, ...new Set(zdania(uwagi))]), ...(wazne.length > warunki.length ? [`Pokazano ${warunki.length} z ${wazne.length} warunków, od najgorszego.${ZLOZONE.has(c.co) ? ' Resztę podaje to samo pytanie z polem element.' : ''}`] : [])] };
     }
 
     case 'kroki': {

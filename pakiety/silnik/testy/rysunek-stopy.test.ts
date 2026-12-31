@@ -61,6 +61,37 @@ describe('stopa policzona ręcznie: 2,40 × 2,40 × 0,50 z C25/30, siatka ⌀12 
   });
 });
 
+describe('strzemiona przy prętach startowych', () => {
+  const [bok, otulina, SREDNICA, LICZBA] = [350, 30, 8, 3];
+
+  const dane = stopa({ L: 2.4, B: 2.4, h: 0.5, slup: { ksztalt: 'prostokat', L: bok, B: bok }, zestawy: [zestaw(sily(600))] });
+
+  const nadStopa: SlupNaStopie = { dane: slup({ przekroj: { ksztalt: 'prostokat', b: bok, h: bok }, prety: zbrojenie(boki(2, 16), otulina), beton: 'C25/30', zestawy: [] }), wzdluzL: 'h' };
+
+  const strzemiona = { liczba: LICZBA, srednica: SREDNICA, rozstaw: 160 };
+
+  it('są w wykazie: 3 sztuki, każda dłuższa od obwodu i krótsza niż obwód z hakami', () => {
+    const [bez, z] = [wykazStopy(dane, nadStopa).spis, wykazStopy(dane, nadStopa, strzemiona).spis];
+
+    const pozycja = z.pozycje.find((p) => p.rodzaj === 'strzemie');
+
+    const obwod = 4 * (bok - 2 * otulina - SREDNICA);
+
+    expect(bez.pozycje.some((p) => p.rodzaj === 'strzemie')).toBe(false);
+    expect(pozycja).toMatchObject({ liczba: LICZBA, srednica: SREDNICA });
+    expect(pozycja?.dlugosc).toBeGreaterThan(obwod);
+    expect(pozycja?.dlugosc).toBeLessThan(obwod + 2 * 20 * SREDNICA);
+    expect(z.masa - bez.masa).toBeCloseTo(LICZBA * (pozycja?.dlugosc ?? 0) * ((Math.PI * SREDNICA ** 2) / 4) * 7850e-9, 9);
+  });
+
+  it('na obu przekrojach jest ich tyle, ile w wykazie, i mają swój podpis', () => {
+    const elementy = elementyRysunku(rysunekStopy(dane, nadStopa, 'Stopa', strzemiona));
+
+    expect(elementy.filter((e) => e.warstwa === 'STRZEMIONA' && e.typ === 'linia')).toHaveLength(2 * LICZBA);
+    expect(JSON.stringify(elementy)).toContain('3⌀8 co 160');
+  });
+});
+
 describe('losowa stopa', () => {
   it.each(STOPY)('$ziarno: podpisy na przekrojach i przy prętach startowych ważą tyle, co wykaz', ({ dane, slup: s }) => {
     expect(masaPodpisow(podpisyPretow(elementyRysunku(rysunekStopy(dane, s, 'Stopa'))))).toBeCloseTo(wykazStopy(dane, s).spis.masa, 6);

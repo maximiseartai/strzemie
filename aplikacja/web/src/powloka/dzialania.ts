@@ -94,7 +94,10 @@ const DZIALANIA: readonly (readonly [RegExp, (k: Kontekst) => Zmiana])[] = [
   [/^(podwieszenie|stopienStrzemion|rozstawStrzemion|rozstawRamion)$/, strzemiona],
   [/^polkaISrodnik$/, (k) => (k.s.punkt.includes('(6.21)') ? pole('Zmień pręty półek', 'przekroj', 'zbrojenie.polki')() : przekroj())],
   [/^rozstawPolek$/, pole('Zmień pręty półek', 'przekroj', 'zbrojenie.polki')],
-  [/^(granicaBelki|smukloscBoczna|zbrojenieMaksymalne|gruboscScianek)$/, przekroj],
+  [/^(smukloscBoczna|zbrojenieMaksymalne|gruboscScianek)$/, przekroj],
+  [/^krzyzulecTarczy$/, podpora('Poszerz podporę', 'podpora.szerokosc')],
+  [/^siatkaPionowa$/, strzemiona],
+  [/^siatkaPozioma$/, (k) => prety(k, 'bok')],
   // Węższa belka przewraca się na bok, zanim wyczerpie się przekrój, więc pomaga szerokość, a nie pręty.
   [/^statecznoscBoczna$/, szerszyPrzekroj],
   [/^docisk$/, podpora('Poszerz podporę', 'podpora.szerokosc')],

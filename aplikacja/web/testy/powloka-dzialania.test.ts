@@ -58,7 +58,7 @@ describe('działanie przy każdym sprawdzeniu', () => {
     const id = new Set(WSZYSTKIE.flatMap((p) => policz(p).sprawdzenia.map((s) => s.id)));
 
     // Gdyby lista belek przestała pokrywać silnik, test by niczego nie pilnował.
-    for (const rzadkie of ['granicaBelki', 'podwieszenie', 'polkaISrodnik', 'rozstawPolek', 'gruboscScianek', 'klasaStali', 'pozar-tablica', 'sgu-boki']) expect(id).toContain(rzadkie);
+    for (const rzadkie of ['krzyzulecTarczy', 'siatkaPionowa', 'siatkaPozioma', 'podwieszenie', 'polkaISrodnik', 'rozstawPolek', 'gruboscScianek', 'klasaStali', 'pozar-tablica', 'sgu-boki']) expect(id).toContain(rzadkie);
     expect([...id].filter((i) => !maDzialanie(i))).toEqual([]);
   });
 
@@ -84,7 +84,8 @@ describe('działanie przy każdym sprawdzeniu', () => {
     };
 
     expect(zmiana(unoszona, 'odrywanie')).toMatchObject({ etykieta: 'Zakotwij podporę A', element: { rodzaj: 'podpora', id: 'A' }, pole: 'podpora.kotwa' });
-    expect(zmiana(tarcza, 'granicaBelki')).toMatchObject({ grupa: 'przekroj', pole: 'przekroj.h' });
+    expect(zmiana(tarcza, 'krzyzulecTarczy')).toMatchObject({ pole: 'podpora.szerokosc' });
+    expect(zmiana(tarcza, 'siatkaPozioma')).toMatchObject({ grupa: 'zbrojenie' });
     expect(zmiana(przyklad('B8'), 'docisk')).toMatchObject({ etykieta: 'Poszerz podporę A', pole: 'podpora.szerokosc' });
     expect(zmiana(przyklad('B8'), 'klasaBetonu')).toMatchObject({ grupa: 'materialy', pole: 'materialy.beton' });
     expect(zmiana(przyklad('B3'), 'zakotwienieWUtwierdzeniu').pole).toBe('podpora.zakotwienie');
@@ -122,9 +123,9 @@ describe('zdanie z odpowiedzią na prawdziwych belkach', () => {
     return odpowiedz({ sprawdzenia: w.analiza.sprawdzenia, zapas: zapasBelki(w), pominiete: undefined }).zdanie;
   };
 
-  it('odróżnia belkę, która pęknie, od takiej, której nie da się policzyć, i takiej, która komuś przeszkadza', () => {
+  it('odróżnia belkę, która pęknie, od takiej, która się oderwie, i takiej, która komuś przeszkadza, także gdy jest krótka jak tarcza', () => {
     expect([tarcza, unoszona, przyklad('B8'), przyklad('B1'), projektStartowy()].map(zdanie)).toEqual([
-      'Tą metodą nie da się jej policzyć', 'Belka oderwie się od podpory', 'Belka nie wytrzyma', expect.stringMatching(/^Belka wytrzyma, zapas \d+%$/), 'Belka wytrzyma, zapas 37%',
+      'Belka wytrzyma, ale rysy będą za szerokie', 'Belka oderwie się od podpory', 'Belka nie wytrzyma', expect.stringMatching(/^Belka wytrzyma, zapas \d+%$/), 'Belka wytrzyma, zapas 37%',
     ]);
     // O ściankach czerwone zdanie jest dopiero wtedy, gdy ktoś powie, że będą.
     const b1 = przyklad('B1');

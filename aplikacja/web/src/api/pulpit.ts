@@ -9,7 +9,10 @@ import type { Polecenie } from './pulpit-umowa.ts';
 import { historia } from '../powloka/historia.ts';
 import { piszeTekst } from '../powloka/skroty.ts';
 import { dokument } from '../stan/dokument.ts';
+import { zatwierdzPole } from '../stan/niezatwierdzone.ts';
 import { useWidok } from '../stan/widok.ts';
+
+const PISZE_DALEJ_W_POLU = new Set<Polecenie>(['cofnij', 'ponow']);
 
 const pulpit = 'window' in globalThis ? window.pulpit : undefined;
 
@@ -45,6 +48,8 @@ export function sluchajPulpitu(): void {
     agent: () => useWidok.setState({ strona: 'agent' }),
   };
   pulpit?.sluchaj((w) => {
+    if (!('polecenie' in w) || !PISZE_DALEJ_W_POLU.has(w.polecenie)) zatwierdzPole();
+
     if ('polecenie' in w) POLECENIA[w.polecenie]();
     else if ('plik' in w) void otworzPlik(new File([w.plik.tresc], w.plik.nazwa));
     else if ('link' in w) location.hash = w.link;

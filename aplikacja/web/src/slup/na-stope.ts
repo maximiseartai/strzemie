@@ -13,20 +13,28 @@ const zPrzypadkow = ({ rama }: SlupUkladu, wezel: string): SilyStopy[] => rama.s
 /** Obliczeniowe siły na stopę w każdym zestawie słupa. */
 export const silyWPodstawie = (s: SlupUkladu, wezel: string): SilyStopy[] => { const p = zPrzypadkow(s, wezel); return s.mnozniki.map((m) => sumaSil(p.map((sily, i) => ({ sily, k: m[i]! })))); };
 
-/** Przekrój słupa widziany z góry. Wysokość przekroju leży wzdłuż x, chyba że pręt jest obrócony. */
+const wysokoscWzdluzX = (u: Uklad, idPreta: string): boolean => Math.round((pret(u, idPreta).obrot ?? 0) / 90) % 2 === 0;
+
+/** Przekrój słupa widziany z góry. */
 function wRzucie(u: Uklad, idPreta: string): Stopa['slup'] {
   const p = pret(u, idPreta);
   const s = przekrojSlupa(u, p)!;
   if (s.ksztalt === 'kolo') return s;
-  return Math.round((p.obrot ?? 0) / 90) % 2 === 0 ? { ksztalt: 'prostokat', L: s.h, B: s.b } : { ksztalt: 'prostokat', L: s.b, B: s.h };
+  return wysokoscWzdluzX(u, idPreta) ? { ksztalt: 'prostokat', L: s.h, B: s.b } : { ksztalt: 'prostokat', L: s.b, B: s.h };
 }
 
 export function silyNaStope({ u, e, s }: PoliczonySlup, nazwa: string): SilyNaStope | null {
   const wezel = podstawa(u, e.prety);
-  if (wezel === null) return null;
+  const [idPreta] = e.prety;
+
+  if (wezel === null || idPreta === undefined) return null;
   const przypadki = zPrzypadkow(s, wezel);
   const wpisane = () => s.dane.zestawy.map(({ id, nazwa: zestaw, sytuacja }, nr): ZestawSilStopy => ({ id, nazwa: zestaw, sytuacja, sily: { rodzaj: 'obliczeniowe', razem: sumaSil(przypadki.map((sily, i) => ({ sily, k: s.mnozniki[nr]![i]! }))) } }));
-  return { nazwa, slup: wRzucie(u, e.prety[0]!), beton: betonSlupa(u, e.prety[0]!).beton, zestawy: e.zestawy === 'wpisane' ? wpisane() : zRamy(u, e, s, wezel), uwaga: uwagaDrugiegoRzedu(s) };
+
+  return {
+    nazwa, slup: wRzucie(u, idPreta), beton: betonSlupa(u, idPreta).beton, pretySlupa: { zbrojenie: e.zbrojenie, stal: e.stalPodluzna, wzdluzL: wysokoscWzdluzX(u, idPreta) ? 'h' : 'b' },
+    zestawy: e.zestawy === 'wpisane' ? wpisane() : zRamy(u, e, s, wezel), uwaga: uwagaDrugiegoRzedu(s),
+  };
 }
 
 /** Te same układy, które stoją w zestawieniu sił ramy, razem z przechyłem, jeżeli słup go ma. */

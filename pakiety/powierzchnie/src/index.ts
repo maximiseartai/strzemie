@@ -34,7 +34,7 @@ export { krokiRysy } from './rysy-kroki.ts';
 
 export { krokiPrzebicia } from './przebicie-kroki.ts';
 
-export { policzKratownice, policzKratowniceWKombinacjach, type PoliczonaKratownica, type PretKratownicy, type RodzajWezla, type WezelPoliczony } from './kratownica/policz.ts';
+export { policzKratownice, policzKratowniceWKombinacjach, type PoliczonaKratownica, type PretKratownicy, type WezelPoliczony } from './kratownica/policz.ts';
 export { podpowiedzKratownice } from './kratownica/podpowiedz.ts';
 
 export { pasmaPretow, rysunekPlytyZSiatki } from './rysunek.ts';
