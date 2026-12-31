@@ -2,6 +2,7 @@ import { createElement, Fragment, type ComponentType } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { dwieDrogi, miejscaWymiarowania, pretyGorneWPrzesle, wymiarujPlyte, wymiarujZginanie, type Krok } from '@strzemie/silnik';
+import type { Plyta } from '@strzemie/powierzchnie';
 import { stropHali } from '@strzemie/strop';
 import type { ElementUkladu, Uklad } from '@strzemie/uklady';
 import { belkaStalowaNaStart, wynikBelkiStalowej } from '@strzemie/edycja/belka-stalowa';
@@ -66,6 +67,14 @@ function narysuj(Ekran: ComponentType): string {
 
 const wydrukuj = ({ czesci }: DokumentOpisu): ReadonlyMap<string, string> => new Map(czesci.map(({ id, sekcje }) =>
   [id, [true, false].map((pelne) => renderToStaticMarkup(createElement(Fragment, null, sekcje({ pelne, zapisLiter: 'mi', wybrane: new Set([id]) }).map((s) => createElement(Fragment, { key: s.klucz }, s.tresc))))).join('')]));
+
+const plytaNaSlupach = (): Plyta => ({
+  ...plytaKwadratowa(), grubosc: 220, podpory: ([[0.2, 0.2], [5.8, 0.2], [5.8, 5.8], [0.2, 5.8], [3, 3]] as const).map(([x, y], i) => ({ id: `P${i + 1}`, rodzaj: 'slup', x, y, a: 300, b: 300, ugiecie: 'zablokowany' })),
+  otwory: [{ id: 'O1', ksztalt: 'kolo', x: 3.5, y: 3, r: 0.15 }],
+  obciazenia: [...plytaKwadratowa().obciazenia, { id: 'F', rodzaj: 'sila', przypadek: 'z1', x: 1.5, y: 1.5, P: 60 }],
+});
+
+const plytaZeSciana = (): Plyta => ({ ...plytaKwadratowa(), podpory: [...plytaKwadratowa().podpory, { id: 'S', rodzaj: 'linia', a: { x: 3.7, y: 0 }, b: { x: 3.2, y: 6 }, ugiecie: 'zablokowany' }], obciazenia: [{ id: 'q1', rodzaj: 'powierzchniowe', przypadek: 'z1', q: 60 }] });
 
 const ArkuszNaKomputerze = () => createElement(ArkuszKlimatu, { telefon: false });
 
@@ -198,7 +207,7 @@ describe('każda liczba z druku stoi też na ekranie', () => {
     }
   });
 
-  it.each([['płyta', plytaKwadratowa], ['ściana z oknem', scianaZOknem]] as const)('%s', (_, wzor) => {
+  it.each([['płyta', plytaKwadratowa], ['płyta na słupach, z otworem i siłą', plytaNaSlupach], ['płyta ze ścianą w środku', plytaZeSciana], ['ściana z oknem', scianaZOknem]] as const)('%s', (_, wzor) => {
     const p = wzor();
     const wynik = licz({ powierzchnia: p, wReku: false, gestosc: 1, kratownica: true, kombinacje: null });
     otworzPowierzchnie(p);

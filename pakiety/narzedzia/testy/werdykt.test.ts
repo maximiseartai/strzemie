@@ -47,11 +47,11 @@ describe('rama', () => {
     expect(Math.max(...M(wMiejscu))).toBeLessThanOrEqual(Math.max(...M(slup)) + 0.01);
     expect(await k.blad('policz', { element: 'BE', pytanie: { o: 'sily', x: 99 } })).toMatch(/leży poza nim/);
   });
-  it('część obciążenia poza prętem to ostrzeżenie, które dostaje też agent', async () => {
+  it('oś pojazdu poza prętem to ostrzeżenie, które dostaje też agent', async () => {
     const rama = nowyDokument('rama', {}, undefined) as Uklad;
     const [pierwsze] = rama.obciazenia.filter((o) => o.rodzaj === 'liniowe');
     expect(pierwsze).toBeDefined();
-    const zUwaga = { ...rama, obciazenia: rama.obciazenia.map((o) => (o === pierwsze ? { ...o, x1: 0, x2: 99 } : o)) } as Uklad;
+    const zUwaga = { ...rama, obciazenia: rama.obciazenia.map((o) => (o === pierwsze ? { id: o.id, przypadek: o.przypadek, rodzaj: 'pojazd', przejazd: false, prety: 'prety' in o ? o.prety : [], x: 'x2' in o ? o.x2 - 1 : 0, osie: [{ dx: 0, P: 20 }, { dx: 3, P: 20 }] } : o)) } as Uklad;
     expect((await rozmowa(zUwaga).wolaj('stan')).werdykt.doWyjasnienia.join(' ')).toMatch(/poza|za końcem|nie jest liczon/);
   });
 });

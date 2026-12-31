@@ -9,6 +9,7 @@ import { betonKlasy, stalGatunku, TABELA_ODDZIALYWAN, uzytkoweDachuOsobno, wgNor
 import { stanPlyty, type PoliczonaPlyta, type StanPlyty } from './plyta.ts';
 import { wklesleNaroza, type Plyta, type Powierzchnia, type Punkt, type Tarcza } from './schemat.ts';
 import type { Siatka } from './siatka/index.ts';
+import { odrywaSie, stanyPrzypadkow } from './stany.ts';
 import { ukladySzkodliwe } from './szkodliwe.ts';
 import { stanTarczy, type PoliczonaTarcza, type StanTarczy } from './tarcza.ts';
 import { pl, plKrotko, tex as texWspolny } from '@strzemie/silnik/zapis';
@@ -114,11 +115,15 @@ export function wysokosciUzyteczne({ grubosc, zbrojenie: { otulina, srednica, bl
   return blizej === 'x' ? { x: blizsze, y: dalsze } : { x: dalsze, y: blizsze };
 }
 
+export const najmniejszaGrubosc = ({ otulina, srednica }: Powierzchnia['zbrojenie']): number => 2 * (otulina + srednica);
+
 /** Najmniejsze zbrojenie rozciągane płyty, 9.3.1.1(1) i 9.2.1.1(1), cm²/m. */
 export const zbrojenieMinimalnePlyty = (d: number, { beton: { fctm }, fyk }: Wytrzymalosci): number => Math.max((0.26 * fctm) / fyk, 0.0013) * d * 10;
 
 export const WARSTWY = ['dolX', 'dolY', 'goraX', 'goraY'] as const;
 export type Warstwa = (typeof WARSTWY)[number];
+
+export const kierunekWarstwy = (k: Warstwa): 'x' | 'y' => (k === 'dolX' || k === 'goraX' ? 'x' : 'y');
 
 export interface NajwiekszeZbrojenie { As: number; miejsce: Punkt }
 
@@ -140,7 +145,7 @@ export interface ZbrojeniePlyty {
  * Wierzchołki, w których moment coś znaczy. Nad słupem liczy się moment w jego licu (5.3.2.2(3)), a we wklęsłym narożu, bliżej niż grubość płyty,
  * moment rośnie razem z siatką, więc żadne zbrojenie by mu nie sprostało. Siła bez śladu zostaje, bo o niej mówi osobna uwaga i da się to poprawić.
  */
-function wiarygodne({ dokument: p, siatka: { wierzcholki, x, y } }: PoliczonaPlyta): Uint8Array {
+export function wiarygodne({ dokument: p, siatka: { wierzcholki, x, y } }: PoliczonaPlyta): Uint8Array {
   const naroza = wklesleNaroza(p);
   const slupy = p.podpory.flatMap((v) => (v.rodzaj === 'slup' ? [v] : []));
   return Uint8Array.from({ length: wierzcholki }, (_, i) => {
@@ -154,12 +159,12 @@ function wiarygodne({ dokument: p, siatka: { wierzcholki, x, y } }: PoliczonaPly
  * Dopóki płyta wszędzie trzyma się podpór, momenty od przypadków dodają się i kombinacja nie wymaga nowych obliczeń. Tablica jest wspólna dla wszystkich.
  */
 export function* momentyWKombinacjach(w: PoliczonaPlyta, kombinacje: Iterable<readonly number[]>): Generator<Pick<StanPlyty, 'momenty'>> {
-  const { podpory, przypadki } = w.dokument;
-  if (podpory.some((v) => v.rodzaj !== 'slup' && v.tylkoDociska)) {
+  if (odrywaSie(w)) {
     for (const m of kombinacje) yield stanPlyty(w, m);
     return;
   }
-  const osobno = przypadki.map((_, i) => stanPlyty(w, przypadki.map((_, j) => (i === j ? 1 : 0))).momenty);
+
+  const osobno = stanyPrzypadkow(w).map(({ momenty }) => momenty);
   const momenty = new Float64Array(3 * w.siatka.wierzcholki);
   for (const m of kombinacje) {
     momenty.fill(0);
@@ -213,9 +218,10 @@ export interface PretyNaMetr {
 }
 
 /** Rozstaw zaokrągla się w dół do tylu mm. */
-const KROK_ROZSTAWU = 10;
+export const KROK_ROZSTAWU = 10;
+
 /** Gęściej beton nie przejdzie między prętami, 8.2(2) z kruszywem 16 mm. */
-const NAJGESCIEJ = 50;
+export const NAJGESCIEJ = 50;
 
 /** Najrzadsze pręty tej średnicy, które dają co najmniej `As`. `null` = musiałyby stać za gęsto albo płyta jest za cienka. */
 export function pretyNaMetr(As: number, srednica: number, najwiekszyRozstaw: number): PretyNaMetr | null {

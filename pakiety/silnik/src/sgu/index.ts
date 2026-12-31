@@ -3,7 +3,9 @@
  * Każde bierze najgorszy układ obciążeń dla swojego miejsca (`uklady.ts`), a ślad mówi, który to układ.
  */
 import { DOMYSLNE } from '../domyslne.ts';
+import { Liczba, podstaw, wpisz } from '../liczba.ts';
 import type { Model, Sekcja } from '../model.ts';
+import { wymagane } from '../wymagane.ts';
 import { oparta } from '../podpory.ts';
 import { indeksNajwiekszego, nieDotyczy, pl, sprawdzenie, tex, wGore, type Strona } from '../sgn/wspolne.ts';
 import type { Przypadek } from '../statyka/belka.ts';
@@ -463,6 +465,7 @@ function ugiecie({ model, przypadki }: Uzytkowanie, p: UgieciePrzesla & { uklad:
       if (slad) {
         const i = stacjaNajwiekszegoMomentu(quasi.sily.M, p);
         zapiszUklad(model, przypadki, mnozniki, i, 'quasiStala', slad);
+        opiszMomentPoRysach(przypadki, wymagane(quasi.sily.M[i], 'moment'), slad);
         const { alfaE, epsCs, phi } = dlugotrwale(model, slad);
         const { prawo, beta } = warunkiStanu(model, 'quasiStala');
         const wspolne = { prawo, beta, epsCs, phi };
@@ -494,6 +497,21 @@ function ugiecie({ model, przypadki }: Uzytkowanie, p: UgieciePrzesla & { uklad:
       });
     },
   };
+}
+
+function opiszMomentPoRysach(przypadki: readonly Przypadek[], poRysach: number, slad: Krok[]): void {
+  const sprezysty = slad.find((k) => k.symbol === 'M');
+
+  if (!sprezysty || !przypadki.some((p) => p.poRysach)) return;
+
+  const M = Liczba.zKroku(sprezysty);
+  const zmiana = Liczba.zRachunku('Zmiana momentu po zarysowaniu ramy', poRysach - sprezysty.wynik, 'kNm', [M]);
+
+  slad.push({
+    symbol: String.raw`M_{rys}`, punkt: '5.4(3)', jednostka: 'kNm', wynik: poRysach,
+    opis: 'Zarysowany pręt jest bardziej podatny, więc część momentu przechodzi tam, gdzie rama pękła mniej. Program bierze sztywność każdego rygla i słupa po zarysowaniu, z pełzaniem i skurczem, i szuka momentów, przy których węzły znów do siebie pasują.',
+    wzor: String.raw`M_{rys} = M + \Delta M`, ...podstaw`${wpisz(M, 2)} + (${wpisz(zmiana, 2)})`,
+  });
 }
 
 const wKierunkach = ({ skladowe }: UgieciePrzesla): string =>
@@ -584,7 +602,7 @@ function przyrost({ model, przypadki }: Uzytkowanie, { przeslo, uklad, stacja, k
   };
 }
 
-function smukloscPrzesla({ model, momenty: { charakterystyczna: { max, min } } }: Uzytkowanie, p: UgieciePrzesla): Zadanie {
+function smukloscPrzesla({ model, przypadki, momenty: { charakterystyczna: { max, min } } }: Uzytkowanie, p: UgieciePrzesla): Zadanie {
   const obwiednia = max.map((v, i) => (p.odcinek.rodzaj !== 'przeslo' && -min[i]! > v ? min[i]! : v));
   return {
     id: `sgu-smuklosc-${p.numer}`,
@@ -592,7 +610,7 @@ function smukloscPrzesla({ model, momenty: { charakterystyczna: { max, min } } }
       const i = stacjaNajwiekszegoMomentu(obwiednia, p);
       const M = obwiednia[i]!;
       const { sigmaS } = naprezeniaUzytkowe(model, sekcjaW(model, i), M, dlugotrwale(model).alfaE, true);
-      const s = smuklosc(model, p, i, M, sigmaS, slad);
+      const s = smuklosc(model, p, i, M, sigmaS, slad, przypadki[0]?.ciagleKonce);
       const dane = { id: this.id, nazwa: `Smukłość L/d, ${nazwaPrzesla(p)}`, grupa, punkt: '7.4.2 (7.16)', warunek: 'max' as const, jednostka: '', rosnieZObciazeniem: true };
       if (!s) return nieDotyczy({ ...dane, opis: 'Metody nie da się użyć, bo po stronie rozciąganej nie ma prętów albo belka nie jest zginana.' });
       const { LdoD: wartosc, graniczna: granica } = s;

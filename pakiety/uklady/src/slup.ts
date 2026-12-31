@@ -14,7 +14,7 @@ import type { Rozdzial } from './kroki/rownowaga.ts';
 import type { PretModelu } from './model.ts';
 import { miejscePreta, silaW, skrajnaNaPrecie } from './obwiednia.ts';
 import { ostrzezenia } from './ostrzezenia.ts';
-import { policzUklad } from './policz.ts';
+import { policzKonstrukcje } from './policz.ts';
 import { najgorszaWWersji, parametryWRamie, ramaWKombinacjach, skutki, wersjeRamy, zeStrona, type KombinacjaRamy, type RamaWKombinacjach, type Strona } from './rama.ts';
 import type { ElementSlup, Uklad } from './schemat.ts';
 import { NA_PRZEDZIAL, WIELKOSCI, WSPOLCZYNNIKI, type Wielkosc } from './statyka/pret.ts';
@@ -158,7 +158,7 @@ interface Wybor extends KombinacjaRamy {
 
 /** Rama, w której każdy przypadek jest już obliczeniowy, więc niczego nie dzielimy na części. */
 function zWpisanymi(uklad: Uklad, sposob: Przechyl['sposob'] | null): ({ ok: true; opis: null } & Pick<RamaWKombinacjach, 'rama' | 'uwagi' | 'wersje' | 'przechyl'>) | { ok: false; uwagi: Uwaga[] } {
-  const rama = policzUklad({ ...uklad, elementy: [] });
+  const rama = policzKonstrukcje({ ...uklad, elementy: [] });
   if (!rama.ok) return rama;
   const przechyl = sposob && przechylRamy(rama.model, sposob);
   return { ok: true, opis: null, rama, uwagi: ostrzezenia(rama), przechyl, wersje: wersjeRamy(rama, przechyl) };

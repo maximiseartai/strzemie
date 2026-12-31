@@ -2,8 +2,9 @@
 import { describe, expect, it } from 'vitest';
 import {
   krokiRdzenia, naprezenieHubera, naprezenieTreski, obrysObszaru, odksztalcenia, osieGlowne, poleKlockow, PROFILE, przekrojKlockow, punktyDoSprawdzenia, ramkaCalosci, sigmaKlockow, skrajneSigma,
-  skrecanieKlockow, sladKlockow, tauPoWysokosci, wMaterial, wypadkoweTau, zKlocek, znajdzWymiar, type Klocek, type KsztaltKlocka, type PrzekrojKlockow, type SilyKlockow, type XY,
+  skrecanieKlockow, sladKlockow, tauPoWysokosci, wMaterial, wymiaryKlocka, wypadkoweTau, zKlocek, znajdzWymiar, type Klocek, type KsztaltKlocka, type PrzekrojKlockow, type SilyKlockow, type XY,
 } from '../src/index.ts';
+import { losowe } from './pomoc.ts';
 
 let nr = 0;
 const klocek = (ksztalt: KsztaltKlocka, x: number, y: number, reszta: Partial<Klocek> = {}): Klocek => ({ id: `k${nr++}`, ksztalt, x, y, obrot: 0, odbity: false, odjety: false, ...reszta });
@@ -318,5 +319,48 @@ describe('układ klocków', () => {
 
   it('wypadkowe τ pomija składową, której nie znamy', () => {
     expect(wypadkoweTau({ tau: { x: null, y: -3 } })).toBe(3);
+  });
+});
+
+interface Kwadrat extends XY {
+  readonly bok: number;
+  readonly odjety: boolean;
+}
+
+const kwadrat = ({ bok, x, y, odjety }: Kwadrat): Klocek => klocek({ rodzaj: 'prostokat', b: bok, h: bok }, x, y, { odjety });
+
+const naKopii = (wyciecie: number): Klocek[] => [[100, false], [100, false], [wyciecie, true]].map(([bok, odjety]) => kwadrat({ bok: Number(bok), x: 0, y: 0, odjety: odjety === true }));
+
+describe('wycięcie, które zabiera cały materiał', () => {
+  it('klocek na swojej kopii i wycięcie większe od nich: nie ma przekroju, choć suma pól jest dodatnia', () => {
+    expect(przekrojKlockow(naKopii(102))).toBeNull();
+  });
+
+  it('wycięcie mniejsze od klocków zostawia przekrój', () => {
+    expect(przekrojKlockow(naKopii(60))?.obszar.pasma.length).toBeGreaterThan(0);
+  });
+
+  it('losowe klocki na siatce: każdy przekrój, który powstał, ma materiał i skrajne naprężenia', () => {
+    const r = losowe(417);
+    let [powstalo, zniknelo] = [0, 0];
+
+    for (let i = 0; i < 400; i++) {
+      const klocki = Array.from({ length: 2 + Math.floor(r.los() * 3) }, (_, k) => kwadrat({ bok: r.z([40, 80, 100, 102, 160]), x: r.z([0, 0, 0, 20]), y: r.z([0, 0, 0, 20]), odjety: k > 0 && r.los() < 0.4 }));
+      const p = przekrojKlockow(klocki);
+
+      if (!p) {
+        zniknelo++;
+        continue;
+      }
+
+      const opis = `układ ${i}: ${klocki.map((q) => `${q.odjety ? '-' : '+'}${wymiaryKlocka(q.ksztalt).b} w ${q.x}, ${q.y}`).join('; ')}`;
+      powstalo++;
+      expect(p.obszar.pasma.length, opis).toBeGreaterThan(0);
+      expect(p.pionowy.pasma.length, opis).toBeGreaterThan(0);
+      expect(() => skrajneSigma(p, sily({ N: 10, M: 5 })), opis).not.toThrow();
+    }
+
+    expect(powstalo).toBeGreaterThan(200);
+    expect(zniknelo).toBeGreaterThan(20);
   });
 });

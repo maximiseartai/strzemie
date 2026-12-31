@@ -4,7 +4,7 @@
  */
 import { bezResztek, jestKratownica, najwiekszyModul, ostrzezenia, policzUklad, rachunek, type ObciazenieUkladu, type Policzony, type Rachunek, type Uklad, type ZUwagami } from '@strzemie/uklady';
 import { ukladRownan } from './lancuch.ts';
-import { wOsiach } from './macierze.ts';
+import { wOsiach } from '@strzemie/uklady/macierze';
 import { bezWydluzen } from './metodaPrzemieszczen.ts';
 import { sztywnoscPorownawcza } from './metodaSil.ts';
 import { rozpiszPrace, type Praca } from './praca.ts';

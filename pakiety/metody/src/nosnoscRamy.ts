@@ -80,7 +80,7 @@ function razyMnoznik(o: ObciazenieUkladu, c: number): ObciazenieUkladu[] {
 
 const RAZEM = 'razem';
 
-export function jednoObciazenie({ model }: Policzony, mnozniki: readonly number[]): Uklad {
+export function jednoObciazenie({ model: policzony, modelWPlaszczyznie: model = policzony }: Policzony, mnozniki: readonly number[]): Uklad {
   const { elementy: _, kombinacje: __, obwiednia: ___, klimat: ____, ...uklad } = model.uklad;
   const nr = new Map(uklad.przypadki.map((p, k) => [p.id, k]));
   const zMnoznikiem = (o: ObciazenieUkladu): ObciazenieUkladu[] => razyMnoznik(o, mnozniki[nr.get(o.przypadek)!]!);

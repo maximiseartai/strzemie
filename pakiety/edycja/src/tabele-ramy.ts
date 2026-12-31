@@ -73,7 +73,9 @@ function bezPustychKolumn(t: TabelaKonstrukcji, zawsze: (k: KolumnaTabeli) => bo
   return { ...t, kolumny: t.kolumny.filter((_, i) => zostaje[i]), wiersze: t.wiersze.map((w) => ({ ...w, wartosci: w.wartosci.filter((_, i) => zostaje[i]) })) };
 }
 
-const silyKonstrukcji = (u: Uklad): SilaPreta[] => (jestKratownica(u) ? ['N'] : jestPlaska(u) ? ['N', 'V', 'M'] : ['N', 'V', 'M', 'T', 'Vbok', 'Mbok']);
+const naMimosrodzie = (u: Uklad): boolean => u.obciazenia.some((o) => (o.rodzaj === 'liniowe' || o.rodzaj === 'sila') && (o.mimosrod ?? 0) !== 0);
+
+const silyKonstrukcji = (u: Uklad): SilaPreta[] => (jestKratownica(u) ? ['N'] : jestPlaska(u) && !naMimosrodzie(u) ? ['N', 'V', 'M'] : ['N', 'V', 'M', 'T', 'Vbok', 'Mbok']);
 
 const PODSTAWOWE: readonly string[] = [SILY.N, SILY.V, SILY.M].map((s) => s.litera);
 

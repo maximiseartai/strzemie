@@ -1,5 +1,5 @@
 export {
-  bladKsztaltu, CIEZAR, NAJKROTSZA_KRAWEDZ, podwojnePole, wewnatrz, zPowierzchnia,
+  bladKsztaltu, CIEZAR, NAJKROTSZA_KRAWEDZ, podwojnePole, SRODOWISKO_DOMYSLNE, wewnatrz, zPowierzchnia,
   type Kratownica, type Naroze, type ObciazeniePlyty, type ObciazenieTarczy, type Otwor, type Plyta, type PodporaPlyty, type PodporaTarczy, type Powierzchnia, type Punkt, type Tarcza,
   type WezelKratownicy,
 } from './schemat.ts';
@@ -18,9 +18,22 @@ export {
 } from './pole.ts';
 export { nitki, trajektorie, type Nitka, type Trajektoria, type Trajektorie } from './linie.ts';
 export {
-  doborPretow, kombinacjeSgn, krokiZbrojenia, momentyWKombinacjach, pretyNaMetr, silyWymiarujace, szczytyZalezneOdSiatki, WARSTWY, woodArmer, wysokosciUzyteczne, wytrzymalosci, zasadyZbrojeniaTarczy, zbrojenieNaMoment, zbrojeniePlyty, zbrojenieTarczy,
+  doborPretow, kombinacjeSgn, krokiZbrojenia, momentyWKombinacjach, najmniejszaGrubosc, pretyNaMetr, silyWymiarujace, szczytyZalezneOdSiatki, WARSTWY, woodArmer, wysokosciUzyteczne, wytrzymalosci, zasadyZbrojeniaTarczy, zbrojenieNaMoment, zbrojeniePlyty, zbrojenieTarczy,
   type KombinacjaSgn, type MomentyWymiarujace, type NajwiekszeZbrojenie, type PretyNaMetr, type SilyWymiarujace, type Szczyt, type Warstwa, type Wytrzymalosci, type ZbrojeniePlyty, type ZbrojenieTarczy,
 } from './zbrojenie.ts';
+
+export { przebiciePlyty, type CoPrzebija, type DociskNadPodpora, type PretyWarstw, type Przebicie, type PrzebicieWMiejscu } from './przebicie.ts';
+
+export { scinaniePlyty, type ScinaniePrzyPodporze } from './scinanie.ts';
+
+export { krokiScinania } from './scinanie-kroki.ts';
+
+export { rysyPlyty, srodowiskoPlyty, type RysaWarstwy } from './rysy.ts';
+
+export { krokiRysy } from './rysy-kroki.ts';
+
+export { krokiPrzebicia } from './przebicie-kroki.ts';
+
 export { policzKratownice, policzKratowniceWKombinacjach, type PoliczonaKratownica, type PretKratownicy, type WezelPoliczony } from './kratownica/policz.ts';
 export { podpowiedzKratownice } from './kratownica/podpowiedz.ts';
 

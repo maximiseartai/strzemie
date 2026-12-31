@@ -1,4 +1,5 @@
 import { Liczba, type Dokument } from './liczba.ts';
+import { zGranic } from './dane/granice.ts';
 
 type Pole = Extract<Liczba['pochodzenie'], { rodzaj: 'dane' }>;
 
@@ -17,6 +18,8 @@ function zPolem<T extends Dokument>(dokument: T, [pole, ...dalej]: readonly stri
 }
 
 export function poruszone(pole: string, wartosc: number): readonly number[] {
+  if (pole === 'warstwa' && wartosc >= zGranic('warstwaPretow').max) return [wartosc - 1, wartosc - 2];
+
   if (jestCalkowite(pole)) return wartosc > 1 ? [wartosc + 1, wartosc - 1] : [wartosc + 1, wartosc + 2];
   const o = PORUSZENIE * Math.abs(wartosc);
 

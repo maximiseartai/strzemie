@@ -5,13 +5,17 @@
  */
 import type { Model, Sekcja } from '../model.ts';
 import { opiszZastepczy, zastepczeSily, type ObwiedniaZPrzypadkami } from '../tarcza/zastepcze.ts';
+import type { Projekt } from '../schemat.ts';
 import { trzyma } from '../podpory.ts';
 import { siegaPoza } from '../przekroj/kawalki.ts';
 import { podporaWBok } from '../przekroj/kierunek.ts';
-import { przypadkiBelki, type Przypadek } from '../statyka/belka.ts';
+import { przypadkiBelki, przypadkiPodstawowe, type Przypadek } from '../statyka/belka.ts';
+import { obwiedniaSgn } from '../statyka/kombinacje.ts';
+import { zmniejszNadPodporami } from '../statyka/moment-podporowy.ts';
 import type { Analiza, Krok, Nosnosci, NosnosciBok, Obwiednia, Sprawdzenie, Tablica, Uwaga } from '../wyniki.ts';
 import type { IdSprawdzeniaSgn, NosnosciWzdluz, RodzajNosnosci, ScinanieStacji } from './index.ts';
 import { czySkreca, ilePretow, sprawdzeniaKonstrukcyjne, srednicaStrony } from './konstrukcja.ts';
+import { jestZPrawej, kotwica, przebuduj, stacjaW } from './miejsce.ts';
 import { silaBoczna, silaPrzyPodporach, strzemionaPrzySile } from './przypodporze.ts';
 import {
   alfaCw, cotKratownicy, granicaZPretow, katSamegoSkrecania, nosnoscScinania, polaczeniePolki, wplywNaRyseSkretna, type SilyPrzekroju, type ZakresSily,
@@ -21,7 +25,8 @@ import {
 } from './scinanie-bok.ts';
 import { nosnoscSkrecania, podzialPretow, przekrojZastepczy, silaWSciance, wysokoscRury, type NosnoscSkrecania, type PodzialPretow } from './skrecanie.ts';
 import { opiszStrone, przygotujStrony } from './strona-scinania.ts';
-import { opiszZginanie, przygotujZginanie, wypadkowy, type Miarodajny, type ZginanieUkosne } from './ukosnie.ts';
+import { przygotujZginanie, wypadkowy, type Miarodajny, type ZginanieUkosne } from './ukosnie.ts';
+import { opiszZginanie } from './ukosnie-kroki.ts';
 import {
   fcd, fywd, indeksNajwiekszego, najmniejszeD, ni, nieDotyczy, pl, sprawdzenie, stosunek, tex, wGore, wysokoscUzyteczna, type Strona,
 } from './wspolne.ts';
@@ -49,7 +54,7 @@ interface Belka extends SilyBelki {
   przypadki: readonly Przypadek[];
   lbd: number[];
   obwiednia: Obwiednia;
-  bezTarcz: Obwiednia;
+  zrodlowe: ObwiedniaZPrzypadkami;
   zginanie: ZginanieUkosne;
   bok: Bok | null;
   zSila: boolean;
@@ -73,7 +78,7 @@ export function nosnosciPrzestrzenne(model: Model, obwiednia: Obwiednia, przypad
   return policz(zTarczami(model, { obwiednia, przypadki: przypadki ?? przypadkiBelki(model) })).wynik;
 }
 
-const zTarczami = (model: Model, sily: ObwiedniaZPrzypadkami): Belka => ({ ...przygotuj(model, zastepczeSily(model, sily)), bezTarcz: sily.obwiednia });
+const zTarczami = (model: Model, sily: ObwiedniaZPrzypadkami): Belka => ({ ...przygotuj(model, zastepczeSily(model, sily)), zrodlowe: sily });
 
 function przygotuj(model: Model, { obwiednia, przypadki }: ObwiedniaZPrzypadkami): Belka {
   const lbd = zakotwieniaGrup(model);
@@ -85,7 +90,7 @@ function przygotuj(model: Model, { obwiednia, przypadki }: ObwiedniaZPrzypadkami
     return model.sekcje[nr]!.strzemiona ? (0.9 * wysokosci[nr]! * cotMax) / 2 : wysokosci[nr]!;
   };
   return {
-    model, przypadki, lbd, obwiednia, bezTarcz: obwiednia,
+    model, przypadki, lbd, obwiednia, zrodlowe: { obwiednia, przypadki },
     skreca: czySkreca(obwiednia),
     zSila: obwiednia.N != null && (obwiednia.N.min.some((v) => v < -1e-6) || obwiednia.N.max.some((v) => v > 1e-6)),
     sila: silaPrzyPodporach(model, obwiednia, d, warunekBeta(model, obwiednia)),
@@ -449,6 +454,19 @@ function policzZginanie(belka: Belka) {
   return { scinania, przesuniete: przesun(model.x, obwiednia, al), bokPrzesuniety: bok && przesun(model.x, bok.obwiednia, al), zginanie, iM, miarodajny };
 }
 
+function nosnoscNaZginanie({ model, zrodlowe: { przypadki } }: Belka, i: number, projekt: Projekt): number {
+  const inny = przebuduj(model, projekt);
+  const nowe = przypadki.some((p) => p.zUkladu) ? { ok: true as const, wartosc: przypadki } : przypadkiPodstawowe(inny);
+
+  if (!nowe.ok) return Number.NaN;
+  const belka = zTarczami(inny, { obwiednia: zmniejszNadPodporami(inny, nowe.wartosc, obwiedniaSgn(inny, nowe.wartosc)), przypadki: nowe.wartosc });
+  const { zginanie, scinania } = policzZginanie(belka);
+  const stacja = stacjaW(inny, kotwica(model, model.x[i] ?? Number.NaN).wModelu(inny), jestZPrawej(model, i));
+  const [scinanie, wytezenie] = [scinania[stacja], zginanie[stacja]];
+
+  return scinanie && wytezenie ? wypadkowy(belka.zginanie.miarodajny(stacja, scinanie.alRazem).skutek) / wytezenie : Number.NaN;
+}
+
 function policz(belka: Belka) {
   const { model, TEd, zginanie, bok } = belka;
   const n = model.x.length;
@@ -512,7 +530,7 @@ function policz(belka: Belka) {
     sprawdzScinanie(belka, wytezenia.scinanie, scinania),
     ...sprawdzSkrecanie(belka, wytezenia, scinania, przesuniete, bokPrzesuniety),
     ...(styk ? [sprawdzPolke(belka, styk)] : []),
-    ...sprawdzeniaKonstrukcyjne(model, belka.bezTarcz),
+    ...sprawdzeniaKonstrukcyjne(model, belka.zrodlowe.obwiednia),
   ];
   const wynik: NosnosciWzdluz = {
     nosnosci, nosnosciBok, wytezenia, sgnPrzesunieta: przesuniete, VEdMiarodajne, sprawdzenia, krzywe: zginanie.krzywe,
@@ -548,7 +566,7 @@ export function sladPrzestrzenny(model: Model, obwiednia: Obwiednia, id: IdSpraw
   switch (rodzaj) {
     case 'zginanie':
       opiszZastepczy(model, i, slad);
-      opiszZginanie(model, belka.zginanie, belka.przypadki, i, miarodajny, u, scinania[i]!.alRazem, slad);
+      opiszZginanie({ model, przypadki: belka.przypadki, zginanie: belka.zginanie, i, miarodajny, wytezenie: u, al: scinania[i]!.alRazem, policzNosnosc: (projekt) => nosnoscNaZginanie(belka, i, projekt) }, slad);
       break;
     case 'scinanie':
       wykorzystanieScinania(belka, scinanieW(belka, i, slad), i, slad);

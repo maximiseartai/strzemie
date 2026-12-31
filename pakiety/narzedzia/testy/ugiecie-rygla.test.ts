@@ -62,7 +62,7 @@ describe('pasmo ugięcia', () => {
   });
 
   it('wiersz mówi, ile jest i ile wolno, a czerwony jest tylko po przekroczeniu', () => {
-    const w = { numerPrzesla: 1, xM: 3, mm: 31, wGore: false, granicaMm: 29.32, mianownik: 250, rozpietoscM: 7.33, wysokoscM: 0.5, zbrojeniePrzykladowe: true, przyrost: { mm: 20, granicaMm: 14.66, mianownik: 500, podane: false } };
+    const w = { numerPrzesla: 1, xM: 3, mm: 31, wGore: false, granicaMm: 29.32, mianownik: 250, rozpietoscM: 7.33, wysokoscM: 0.5, zbrojeniePrzykladowe: true, momentyPoRysach: true, przyrost: { mm: 20, granicaMm: 14.66, mianownik: 500, podane: false } };
 
     expect(wierszeUgieciaRygla(w)).toEqual([
       { nazwa: 'Ugięcie po latach, L/250', wartosc: '31,0 z 29,3\u202Fmm', przekroczona: true },
