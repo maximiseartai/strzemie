@@ -5,10 +5,9 @@
  * Dotyczy obciążeń jak położone, czyli stanu `teraz`.
  */
 import { zaokraglijX, type Model } from '../model.ts';
-import { texKrotko } from '../sgn/wspolne.ts';
 import type { Reakcja } from '../wyniki.ts';
 import { obciazeniaPolozone } from './belka.ts';
-import { doMiejsc } from '../zapis.ts';
+import { doMiejsc, texKrotko } from '../zapis.ts';
 
 export interface Przedzial {
   od: number;

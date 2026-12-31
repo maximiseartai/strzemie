@@ -1,4 +1,4 @@
-import type { Krok } from '../wyniki.ts';
+import { Z_MECHANIKI, type KrokZeZrodlem as Krok } from '../normy.ts';
 import { pl, tex, texKrotko } from '../zapis.ts';
 import { KIERUNKI_STOPY, type KierunekStopy, type WKierunkach } from './dane.ts';
 import { odporGruntu, type Odpor } from './odpor.ts';
@@ -122,7 +122,7 @@ const liczba = (v: number): string => texKrotko(v, 3);
 
 const wNawiasie = (v: number): string => (v < 0 ? `(${liczba(v)})` : liczba(v));
 
-const krok = (symbol: string, nazwa: string, opis: string, wynik: number, jednostka: string, wzor: string, podstawienie: string): Krok => ({ symbol, nazwa, opis, wynik, jednostka, wzor, podstawienie, punkt: '' });
+const krok = (symbol: string, nazwa: string, opis: string, wynik: number, jednostka: string, wzor: string, podstawienie: string): Krok => ({ symbol, nazwa, opis, wynik, jednostka, wzor, podstawienie, ...Z_MECHANIKI });
 
 const dodane = (skladniki: readonly string[]): string => skladniki.join(' + ');
 

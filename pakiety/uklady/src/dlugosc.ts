@@ -2,7 +2,7 @@
  * Długość wyboczeniowa słupa trzema drogami obok siebie, 5.8.3.2: schemat z rysunku 5.7, wzory (5.15) i (5.16) z podatności węzłów
  * i wzór (5.17) z siły krytycznej całego układu. Osobno na wysokości przekroju i w bok.
  */
-import type { Krok, Plaszczyzna } from '@strzemie/silnik';
+import { zeZrodlem, type Krok, type Plaszczyzna } from '@strzemie/silnik';
 import { pekaniePreta, type Pekanie } from './material-preta.ts';
 import { zbudujModel, type Model, type PretModelu } from './model.ts';
 import { iloczyn, wiersz, type Wektor } from './osie.ts';
@@ -264,7 +264,7 @@ const beta = (v: number): string => tex(v, 2);
 export function krokiDlugosci(d: DlugoscWyboczeniowa, sztywnoscRygli: number): { nazwa: string; wezly: string[]; prety: string[]; kroki: Krok[] }[] {
   const os = LITERA[d.plaszczyzna];
   const { tablica: t, wezly: w, silaKrytyczna: s } = d;
-  const krok = (symbol: string, nazwa: string, opis: string, wynik: number, jednostka: string, wzor: string, podstawienie: string, punkt: string): Krok => ({ symbol, nazwa, opis, wynik, jednostka, wzor, podstawienie, punkt });
+  const krok = (symbol: string, nazwa: string, opis: string, wynik: number, jednostka: string, wzor: string, podstawienie: string, punkt: string): Krok => zeZrodlem('EC2-1-1:2008', { symbol, nazwa, opis, wynik, jednostka, wzor, podstawienie, punkt });
   const wynik: ReturnType<typeof krokiDlugosci> = [];
   if (d.porownanie) {
     const { swobodny, trzymany } = d.porownanie;

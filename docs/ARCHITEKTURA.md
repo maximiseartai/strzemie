@@ -43,6 +43,9 @@ Program nie zawiera AI, losowości bez jawnego ziarna ani zapytań do zewnętrzn
 - Walidacja tylko na granicy: `wczytajTresc` z `pakiety/dokumenty` w API, a w przeglądarce `sprawdzTresc` dla pliku, linku i zapisu w jej pamięci. Silnik ufa typom.
 - Krok z polem `nazwa` pokazuje na ekranie samą nazwę, a `opis` ma w dymku. Bez niej `opis` stoi obok wzoru.
 - Każda funkcja, która liczy wartość do notki, przyjmuje opcjonalny `slad?: Krok[]` i dopisuje do niego kroki w tej samej ścieżce kodu. Nie ma osobnej funkcji, która opisuje obliczenia.
+- Ten sam numer punktu znaczy w każdej normie co innego, więc krok i sprawdzenie wychodzą z pakietu z polem `norma`, razem z wydaniem, na przykład `EC2-1-1:2008`. Wewnątrz modułu wystarcza `punkt`, a normę dokłada na wyjściu `wgNormy` z `normy.ts`. Typy `Krok` i `Sprawdzenie` widziane z zewnątrz bez normy się nie skompilują, a napis, po którym nie widać, czyj jest, zatrzymuje reguła `repo/punkt-z-norma`.
+- Pakiet jednego materiału, na przykład `pakiety/stal`, bierze z silnika tylko `@strzemie/silnik/wspolne`: kombinacje, normy, przekroje i zapis liczb. Tego, że wspólna część nie sięga do żelbetu, pilnuje `narzedzia/lint/granica-materialow.ts`, które idzie po importach od wejścia.
+- Kombinacja może mieć wagę zależną od czasu trwania obciążenia (`statyka/trwanie.ts`). Drewno bierze najgorszy iloraz siły i k_mod, a nie największą siłę.
 - Testy porównują z wartością z normy, książki albo wzoru zamkniętego, nigdy z wynikiem samego silnika.
 - Element dokumentu (podpora, obciążenie, pręt, połączenie) albo zmienia wynik, albo program nazywa go w uwagach. Pilnuje tego `cicheElementy` z `pakiety/silnik/testy/ciche-elementy.ts` w silniku, układach, powierzchniach i stropie. Nowy pakiet z dokumentem dostaje taki sam test.
 
@@ -181,6 +184,9 @@ function zlozStan(przypadki, wspolczynniki): { sily; ugiecie; reakcje }
 // strop/             warstwy stropu zamienione na obciążenia belki
 // wykaz/             pręty na budowę: kształty, wykaz stali, rysunek i DXF. `spis.ts` łączy sztuki w pozycje i liczy masy dla każdego elementu,
 //                    a `kreski.ts` to cegiełki rysunku w mm: z tych samych linii powstaje kartka (`prety/Kreski.tsx`) i plik DXF.
+//                    DXF jest w 1:1 i mm, w R12 i ASCII. `skalaDxf` dobiera wydruk, na którym rzut mieści się na A3, a napisy mają 2,5 mm.
+//                    Belka ma tak widok i pręty, a przekroje zostają przy 1:20. Rzut płyty umie się podzielić (`CzescRysunku.podziel`):
+//                    `okno.ts` tnie kreski do części i omija otwory, słupy i podpory, a każda część ma swoje podpisy prętów
 //                    `slup.ts`, `stopa.ts` i `rzut.ts` oddają `RysunekZbrojenia`: wykaz i części do ułożenia. Pręty płyty z siatki tnie do obrysu
 //                    `powierzchnie/src/rysunek.ts`, a rysunek składa z nich `rzut.ts`
 // zniszczenie/       ruchZniszczenia(model, proba): jak części belki spadają po pęknięciu, trafienie(): czy użytkownik wskazał dobre miejsce

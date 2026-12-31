@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { TABELA_ODDZIALYWAN, type StanKombinacji } from '@strzemie/silnik';
-import { krokiPrzechylu, maBeton, parametryWRamie, reakcjaWezla, type ObciazenieUkladu, type RamaWKombinacjach, type Uklad } from '@strzemie/uklady';
+import { krokiPrzechylu, parametryWRamie, PRZECHYL, reakcjaWezla, type ObciazenieUkladu, type RamaWKombinacjach, type Uklad } from '@strzemie/uklady';
 import { liczba, zapis } from '../../format.ts';
 import { NazwaUkladu } from '../../klimat/NazwaUkladu.tsx';
 import notka from '../../notka/notka.module.css';
@@ -137,8 +137,8 @@ function TabelaRelacji({ u }: { u: Uklad }) {
 
 function przechyl(r: RamaWKombinacjach, pelne: boolean): ReactNode[] {
   if (!r.przechyl) return [<p key="przechyl">Rama jest liczona jako prosta, bez odchyłek od pionu.</p>];
-  const { theta, sposob } = r.przechyl;
-  const wedlugNormy = maBeton(r.rama.model.uklad) ? 'według 5.2(5) i (8) PN-EN 1992-1-1' : 'policzone z wysokości ramy i liczby słupów';
+  const { theta, sposob, wgMaterialu } = r.przechyl;
+  const wedlugNormy = wgMaterialu ? `według ${PRZECHYL[wgMaterialu].powolanie}` : 'policzone z wysokości ramy i liczby słupów';
   const podstawa = sposob === 'norma' ? wedlugNormy : 'bez zmniejszania, jak na zajęciach';
 
   const zdanie = <p key="przechyl">Obok ramy prostej liczy się rama krzywa w prawo i w lewo o 1/{zapis(1 / theta, 0)}, {podstawa}. To siły poziome θ·N w węzłach, tak samo jak przesunięcie węzłów.</p>;

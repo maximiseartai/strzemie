@@ -5,6 +5,7 @@
  * Program sprawdza belkę metodą ogólną (`zginanie.ts`), która liczy też pręty ściskane i dokładny wykres naprężeń. Ta droga jest osobna
  * i niczego w wynikach nie zmienia.
  */
+import { wgNormy, type KrokZeZrodlem } from '../normy.ts';
 import { pracujacy, zaokraglijX, type Model } from '../model.ts';
 import type { Przestrzen } from '../przekroj/kierunek.ts';
 import { minOdstepPretow, najwiekszeStrzemie, poleKola } from '../przekroj/prety.ts';
@@ -42,7 +43,7 @@ export interface Wymiarowanie {
   dane: DanaWymiarowania[];
   /** Kolejne podejścia. Jedno, gdy pręty od razu mieszczą się w jednym rzędzie. `kroki` są z ostatniego. */
   podejscia: Podejscie[];
-  kroki: Krok[];
+  kroki: KrokZeZrodlem[];
 }
 
 /**
@@ -336,7 +337,7 @@ export function wymiarujZginanie(
   ];
   return {
     dane, podejscia, pretySciskane, strona, x: model.x[i]!, MEd, NEd, muEff: mu, xiEff: xi, xiEffLim: xiLim, zetaEff: podwojne ? 1 - xiLim / 2 : zeta,
-    As1: r.As1, As2: r.As2, AsMin, prety, AsWBelce: polePretow(model, sekcja, strona), skladWBelce: skladPretow(model, sekcja, strona), kroki,
+    As1: r.As1, As2: r.As2, AsMin, prety, AsWBelce: polePretow(model, sekcja, strona), skladWBelce: skladPretow(model, sekcja, strona), kroki: wgNormy('EC2-1-1:2008', kroki),
   };
 }
 

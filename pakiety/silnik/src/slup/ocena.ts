@@ -2,6 +2,7 @@
 import type { Plaszczyzna } from '../przekroj/kierunek.ts';
 import { pl, sprawdzenie, stosunek } from '../sgn/wspolne.ts';
 import { pelzanie } from '../sgu/reologia.ts';
+import { wgNormy, type SprawdzenieZeZrodlem } from '../normy.ts';
 import type { Krok, Sprawdzenie, Sytuacja, Uwaga } from '../wyniki.ts';
 import type { DaneSlupa, ZestawSil } from './dane.ts';
 import { ogienSlupa, type SlupWTablicy } from '../pozar/plyty-i-slupy.ts';
@@ -62,7 +63,7 @@ export interface WynikSlupa {
   zestawy: WynikZestawu[];
   /** Numer zestawu, który decyduje. */
   miarodajny: number;
-  sprawdzenia: Sprawdzenie[];
+  sprawdzenia: SprawdzenieZeZrodlem[];
   uwagi: Uwaga[];
 }
 
@@ -165,7 +166,7 @@ export function slupWOgniu(dane: DaneSlupa, g: GeometriaSlupa, zestawy: readonly
 }
 
 /** Same zestawy, bez krzywych, dla doboru. */
-export function ocenSlup(dane: DaneSlupa): { geometria: GeometriaSlupa; pelzanie: number; zestawy: WynikZestawu[]; miarodajny: number; sprawdzenia: Sprawdzenie[] } {
+export function ocenSlup(dane: DaneSlupa): { geometria: GeometriaSlupa; pelzanie: number; zestawy: WynikZestawu[]; miarodajny: number; sprawdzenia: SprawdzenieZeZrodlem[] } {
   const g = geometriaSlupa(dane);
   const konteksty = { trwala: przygotuj(dane, 'trwala', g), wyjatkowa: przygotuj(dane, 'wyjatkowa', g) };
   const zestawy = dane.zestawy.map((z) => policzZestaw(konteksty[z.sytuacja], z));
@@ -179,7 +180,7 @@ export function ocenSlup(dane: DaneSlupa): { geometria: GeometriaSlupa; pelzanie
   const RADA = 'Dodaj pręty, powiększ przekrój albo weź mocniejszy beton.';
   return {
     geometria: g, pelzanie: konteksty.trwala.fi, zestawy, miarodajny: najgorszy((z) => z.wytezenie),
-    sprawdzenia: [
+    sprawdzenia: wgNormy('EC2-1-1:2008', [
       sprawdzenie({
         id: 'silaSlupa', nazwa: 'Siła podłużna', grupa: 'nosnosc', punkt: '6.1(5)', warunek: 'max', jednostka: 'kN', x: null, wartosc: Math.abs(zN.zestaw.N), granica: Math.abs(zN.zestaw.N) / Math.max(zN.sila, 1e-12), wytezenie: zN.sila,
         opis: { dobrze: 'Przekrój przenosi samą siłę.', zle: `Sama siła jest większa, niż przeniesie przekrój. ${RADA}` },
@@ -197,7 +198,7 @@ export function ocenSlup(dane: DaneSlupa): { geometria: GeometriaSlupa; pelzanie
       })),
       ...warunkiKonstrukcyjne(dane, g, Math.max(...dane.zestawy.map((z) => z.N))),
       ...(dane.odpornosc === undefined ? [] : [ogienSlupa(slupWOgniu(dane, g, zestawy, dane.odpornosc))]),
-    ],
+    ]),
   };
 }
 

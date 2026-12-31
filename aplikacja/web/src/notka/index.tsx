@@ -4,6 +4,7 @@ import { Dialog } from '@base-ui/react/dialog';
 import { Popover } from '@base-ui/react/popover';
 import { Files, X } from 'lucide-react';
 import type { Projekt, Sprawdzenie, WynikAnalizy } from '@strzemie/silnik';
+import { stopkaKartki } from '../obliczenia/norma.ts';
 import { widoczny } from '../powloka/werdykt.ts';
 import { A4_PION, PodgladDruku, PrzyciskDruku } from '../druk/Podglad.tsx';
 import { useAnaliza } from '../stan/analiza.ts';
@@ -68,7 +69,7 @@ function Zawartosc() {
         <Dialog.Close render={<Przycisk znak={X} aria-label="Zamknij notkę" />} />
       </header>
       <PodgladDruku ref={stol} nazwa="Podgląd notki" kartka={A4_PION} skala={skala} gotowy={gotowy && jestWariant} klasaStolu={css.stol} klasaKartek={css.kartki}>
-        <Strony sekcje={sekcje} strony={strony} projekt={projekt.nazwa} data={data} />
+        <Strony sekcje={sekcje} strony={strony} projekt={projekt.nazwa} data={data} norma={stopkaKartki(['zelbet'])} />
       </PodgladDruku>
       <Miara ref={miara} sekcje={sekcje} />
       <MiaraWariantow ref={miaraWariantow}>{warianty}</MiaraWariantow>

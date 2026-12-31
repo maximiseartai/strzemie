@@ -1,4 +1,5 @@
 import type { Obciazenie, Parametry } from '../schemat.ts';
+import { wgNormy, type KrokZeZrodlem } from '../normy.ts';
 import type { Krok } from '../wyniki.ts';
 import { tex, texKrotko as t } from './wspolne.ts';
 
@@ -10,7 +11,7 @@ export interface ObciazenieWstepne {
 
 export interface MomentWstepny {
   readonly MEd: number;
-  readonly kroki: readonly Krok[];
+  readonly kroki: readonly KrokZeZrodlem[];
 }
 
 const NIEZNANY_CIEZAR = 1.1;
@@ -25,7 +26,7 @@ export function momentWstepny({ g, q, l }: ObciazenieWstepne, { gammaGsup, gamma
 
   return {
     MEd,
-    kroki: [
+    kroki: wgNormy<Krok>('EC2-1-1:2008', [
       {
         symbol: 'q_{Ed}', nazwa: 'Obciążenie bez ciężaru belki', opis: 'Wszystkie zmienne naraz, z pełną wartością. Na dokładne kombinacje jest jeszcze za wcześnie.', punkt: Z_ZAJEC, jednostka: 'kN/m', wynik: qEd,
         wzor: String.raw`q_{Ed} = \gamma_G \cdot g_k + \gamma_Q \cdot q_k`, podstawienie: String.raw`${t(gammaGsup)} \cdot ${tex(g, 2)} + ${t(gammaQ)} \cdot ${tex(q, 2)}`,
@@ -34,7 +35,7 @@ export function momentWstepny({ g, q, l }: ObciazenieWstepne, { gammaGsup, gamma
         symbol: 'M_{Ed}', nazwa: 'Moment wstępny', opis: 'Ciężaru belki jeszcze nie znamy, więc obciążenie jest większe o 10%. Końce trzyma reszta konstrukcji, więc moment to 0,8 momentu belki swobodnej.', punkt: Z_ZAJEC, jednostka: 'kNm', wynik: MEd,
         wzor: String.raw`M_{Ed} = 0{,}8 \cdot \frac{1{,}1 \cdot q_{Ed} \cdot l^2}{8}`, podstawienie: String.raw`0{,}8 \cdot \frac{1{,}1 \cdot ${tex(qEd, 2)} \cdot ${tex(l, 2)}^2}{8}`,
       },
-    ],
+    ]),
   };
 }
 

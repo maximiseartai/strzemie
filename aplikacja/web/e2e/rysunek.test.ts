@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import type { Locator, Page } from '@playwright/test';
-import { teksty } from './lista.ts';
+import { ile, teksty } from './lista.ts';
 import { bezUwag } from './axe.ts';
 import { kartki, pozaKartka } from './papier.ts';
 import { doDruku, expect, odpowiedz, otworzWidok, test, wpisz } from './zaplecze.ts';
@@ -48,6 +48,29 @@ for (const { karta, rysunki } of ELEMENTY) {
     expect(dxf).toContain(String(razem[0]!.toFixed(1)).replace('.', ','));
   });
 }
+
+test('płyta w skali, w której nie mieści się na kartce, idzie w częściach, z planem podziału i bez uciętej treści', async ({ page, browserName }) => {
+  await otworzElement(page, 'Płyta');
+  await doDruku(page, 'Rysunek zbrojenia');
+  const rysunek = (name: string): Locator => okno(page).getByRole('img', { name, exact: true });
+  await expect(rysunek('Pręty dolne')).toBeVisible();
+  await expect(rysunek('Podział rzutu')).toHaveCount(0);
+
+  await okno(page).getByRole('combobox', { name: 'Skala' }).click();
+  await page.getByRole('option', { name: '1:25', exact: true }).click();
+  await expect(rysunek('Pręty dolne')).toHaveCount(0);
+  await expect(rysunek('Pręty dolne, część 1 z 2')).toContainText('dalej część 2');
+  await expect(rysunek('Pręty dolne, część 2 z 2')).toContainText('dalej część 1');
+  await expect(rysunek('Podział rzutu')).toContainText('6000');
+  await expect(okno(page).getByText('Ten sam numer na kilku częściach to te same pręty')).toHaveCount(1);
+  expect(await pozaKartka(okno(page).getByRole('article'))).toEqual([]);
+
+  if (browserName === 'chromium') expect(await kartki(page)).toEqual(Array.from({ length: await ile(okno(page).getByRole('article'), 3) }, () => ({ szerokosc: 297, wysokosc: 210 })));
+
+  await okno(page).getByRole('button', { name: 'A2', exact: true }).click();
+  await expect(rysunek('Pręty dolne')).toBeVisible();
+  await expect(rysunek('Podział rzutu')).toHaveCount(0);
+});
 
 test('słup sam: wysokość rygla i pręty na wyższe piętro zmieniają długość pręta', async ({ page, browserName }) => {
   await otworzElement(page, 'Słup');

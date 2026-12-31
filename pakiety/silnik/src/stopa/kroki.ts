@@ -1,9 +1,10 @@
 /** Ślad obliczeń stopy w kolejności z zajęć. Kroki dopisują te same funkcje, które liczą, a tu są tylko ułożone w rozdziały. */
 import { pl, tex, texKrotko as t } from '../sgn/wspolne.ts';
+import { wgNormy } from '../normy.ts';
 import type { Krok } from '../wyniki.ts';
-import { KIERUNKI_STOPY, type CzescStopy, type DaneStopy, type RozdzialStopy, type SilyStopy } from './dane.ts';
+import { KIERUNKI_STOPY, type DaneStopy, type RozdzialStopy, type SilyStopy } from './dane.ts';
 import { nosnoscGruntu, obrot, podanyOpor, przesuw } from './grunt.ts';
-import { krokiGlebokosci, krokiSztywnosci, parametryWarstw } from './kroki-danych.ts';
+import { krokiGlebokosci, krokiSztywnosci, parametryWarstw, type CzescRachunku } from './kroki-danych.ts';
 import { krokiCiezaru, krokiPodstawy } from './obciazenia.ts';
 import type { WynikStopy } from './ocena.ts';
 import { krokiOsiadania } from './osiadanie.ts';
@@ -16,7 +17,7 @@ import { KIERUNKI_PRACY, materialyStopy } from './przekroje.ts';
 import { zakotwienieStopy } from './zakotwienie.ts';
 import { scinanieStopy, zginanieStopy } from './zginanie.ts';
 
-const kroki = (nazwa: string, zapisz: (slad: Krok[]) => void): CzescStopy => {
+const kroki = (nazwa: string, zapisz: (slad: Krok[]) => void): CzescRachunku => {
   const slad: Krok[] = [];
   zapisz(slad);
   return { nazwa, kroki: slad };
@@ -29,10 +30,10 @@ export function krokiStopy(dane: DaneStopy, wynik: WynikStopy): RozdzialStopy[] 
   const podloze = podlozeStopy(dane);
   const praca = KIERUNKI_PRACY(dane);
 
-  const rozdzial = (id: RozdzialStopy['id'], tytul: string, czesci: CzescStopy[], ...wlasne: readonly (string | null)[]): RozdzialStopy => {
+  const rozdzial = (id: RozdzialStopy['id'], tytul: string, czesci: CzescRachunku[], ...wlasne: readonly (string | null)[]): RozdzialStopy => {
     const zdania = [...wlasne, ...uwagiRozdzialu(wynik, id)].filter((zdanie) => zdanie !== null && zdanie !== '');
 
-    return { id, tytul, uwaga: zdania.length > 0 ? zdania.join(' ') : null, czesci };
+    return { id, tytul, uwaga: zdania.length > 0 ? zdania.join(' ') : null, czesci: czesci.map((c) => ({ ...c, kroki: wgNormy('EC2-1-1:2008', c.kroki) })) };
   };
 
   const w = (tytul: string, nr: number) => `${tytul}, ${dane.zestawy.length > 1 ? `${dane.zestawy[kombinacje[nr]!.zestaw]!.nazwa}, ` : ''}${kombinacje[nr]!.nazwa}`;

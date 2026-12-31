@@ -1,4 +1,5 @@
 /** Wartości startowe nowego projektu: belka stropowa 6 m, beton C30/37, stal B500SP. */
+import { KOMBINACJA_PL } from './dane/oddzialywania.ts';
 import { RODZAJE_PODPOR } from './podpory.ts';
 import type { Parametry, Projekt, Przekroj } from './schemat.ts';
 
@@ -28,12 +29,7 @@ export const PARAMETRY_PL: Parametry = {
   cotThetaMin: 1,
   cotThetaMax: 2,
   cotTheta: null,
-  kombinacja: '6.10ab',
-  gammaGsup: 1.35,
-  gammaGinf: 1,
-  gammaQ: 1.5,
-  ksi: 0.85,
-  szachownica: true,
+  ...KOMBINACJA_PL,
   wMax: 0.3,
   ugiecieGraniczne: 250,
 };

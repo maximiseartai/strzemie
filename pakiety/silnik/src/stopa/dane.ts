@@ -9,7 +9,7 @@
 import { z } from 'zod';
 import type { Beton, Stal } from '../materialy.ts';
 import type { Parametry } from '../schemat.ts';
-import type { Krok } from '../wyniki.ts';
+import type { KrokZeZrodlem } from '../normy.ts';
 
 import { zProfilGruntu } from './profil.ts';
 import { zPrzemarzanie } from './przemarzanie.ts';
@@ -206,7 +206,7 @@ export interface DaneStopy {
 /** Kroki dotyczące jednej rzeczy, którą ekran podświetla. */
 export interface CzescStopy {
   nazwa: string;
-  kroki: Krok[];
+  kroki: KrokZeZrodlem[];
 }
 
 export interface RozdzialStopy {

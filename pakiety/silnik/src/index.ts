@@ -7,6 +7,12 @@ export {
 
 export type * from './wyniki.ts';
 
+export type { Krok as KrokRachunku, Sprawdzenie as SprawdzenieRachunku } from './wyniki.ts';
+
+export {
+  NORMY, wgNormy, Z_MECHANIKI, zeZrodlem, type IdNormy, type KrokZeZrodlem as Krok, type SprawdzenieZeZrodlem as Sprawdzenie, type ZeZrodlem, type Zrodlo,
+} from './normy.ts';
+
 export * from './materialy.ts';
 
 export * from './model.ts';
@@ -70,7 +76,11 @@ export * from './statyka/belka.ts';
 
 export * from './statyka/kombinacje.ts';
 
+export { JEDNAKOWA, type GrupaTrwania, type WagaKombinacji } from './statyka/trwanie.ts';
+
 export * from './dane/oddzialywania.ts';
+
+export { NORMA_MATERIALU, type Drewno, type MaterialElementu, type RodzajMaterialu, type StalKonstrukcyjna, type Zelbet } from './dane/material.ts';
 
 export * from './dane/przyklady.ts';
 
@@ -100,6 +110,8 @@ export { zasiegPodwieszenia_m } from './sgn/podwieszenie.ts';
 export { oparcieWModelu, oparcieWPlycie, oparcieWProjekcie, type Oparcie } from './oparcie.ts';
 
 export { rozpietosciPrzesel, type RozpietoscPrzesla } from './statyka/rozpietosc.ts';
+
+export { szerokosciWspolpracujace, type PolowyPlyty, type SzerokoscWMiejscu } from './przekroj/szerokosc-polki.ts';
 
 export { silyZTablic, wspolczynnikiTablic, type SilyZTablic, type WierszTablic } from './statyka/tablice.ts';
 
@@ -179,7 +191,7 @@ export { dlugoscCiecia, masaMetra, masaPreta, numerSztuki, zestawienieStali, zlo
 
 export { poziomyKrawedzi, rysunekPozycji, type NazwaWarstwy } from './wykaz/kreski.ts';
 
-export { arkuszDxf, type CzescRysunku, type RodzajCzesci, type RysunekZbrojenia } from './wykaz/arkusz.ts';
+export { arkuszDxf, type CzescRysunku, type PodzialCzesci, type RodzajCzesci, type RozmiarKartki, type RysunekZbrojenia } from './wykaz/arkusz.ts';
 
 export { rysunekSlupa, wykazSlupa, type OtoczenieSlupa, type RygielPrzySlupie, type WykazSlupa } from './wykaz/slup.ts';
 
@@ -187,7 +199,7 @@ export { rysunekStopy, wykazStopy, zakotwieniePretowSlupa, type SlupNaStopie, ty
 
 export type { ZakotwienieStartowe } from './wykaz/startowe.ts';
 
-export { rysunekPlyty, type OpisPlyty, type OtworPlyty, type PasmoPretow, type WarstwaPretow } from './wykaz/rzut.ts';
+export { rysunekPlyty, UWAGA_O_PODZIALE, type OpisPlyty, type OtworPlyty, type PasmoPretow, type WarstwaPretow } from './wykaz/rzut.ts';
 
 export { zasieg as zasiegRysunku, type ElementRysunku, type Punkt2 } from './wykaz/dxf.ts';
 

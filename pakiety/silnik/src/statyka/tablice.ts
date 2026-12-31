@@ -2,6 +2,7 @@ import { TABELA_ODDZIALYWAN } from '../dane/oddzialywania.ts';
 import { niosace, zamocowana } from '../podpory.ts';
 import type { Obciazenie, Parametry, Projekt } from '../schemat.ts';
 import { tex } from '../sgn/wspolne.ts';
+import { wgNormy, type KrokZeZrodlem } from '../normy.ts';
 import type { Analiza, Krok } from '../wyniki.ts';
 
 export type KsztaltObciazenia = 'rownomierne' | readonly number[];
@@ -105,7 +106,7 @@ export interface WierszTablic {
 export interface SilyZTablic {
   readonly wiersze: readonly WierszTablic[];
   readonly roznicaPrzesel: number;
-  readonly kroki: readonly Krok[];
+  readonly kroki: readonly KrokZeZrodlem[];
 }
 
 interface Obciazone {
@@ -255,5 +256,5 @@ export function silyZTablic({ belka, obciazenia, parametry }: Pick<Projekt, 'bel
     return { m, wartosc: wartosc(najgorszy), krok: krokTablic(m, czesci, najgorszy, wartosc(najgorszy)) };
   });
 
-  return { roznicaPrzesel, wiersze: policzone.map(({ m, wartosc }) => ({ nazwa: m.nazwa, wielkosc: m.wielkosc, zTablic: wartosc, zProgramu: m.zProgramu })), kroki: policzone.map((q) => q.krok) };
+  return { roznicaPrzesel, wiersze: policzone.map(({ m, wartosc }) => ({ nazwa: m.nazwa, wielkosc: m.wielkosc, zTablic: wartosc, zProgramu: m.zProgramu })), kroki: wgNormy('EC2-1-1:2008', policzone.map((q) => q.krok)) };
 }

@@ -2,7 +2,6 @@
 import { Children, createContext, use, useCallback, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { flushSync } from 'react-dom';
 import { krojeWczytane, sledzKroje } from '../druk/gotowosc.ts';
-import { NORMA_NA_KARTCE, STATUS_NORMY } from '../obliczenia/norma.ts';
 import { LUZ, rozlozNaStrony, type Fragment } from './strony.ts';
 import { mierzTerazIPoZmianie } from '../ui/rozmiar.ts';
 import css from './notka.module.css';
@@ -161,7 +160,7 @@ export function Miara({ ref, sekcje }: { ref: RefObject<HTMLDivElement | null>; 
   );
 }
 
-export function Strony({ sekcje, strony, projekt, data, norma = `${NORMA_NA_KARTCE}, ${STATUS_NORMY}` }: { sekcje: readonly Sekcja[]; strony: readonly Fragment[][]; projekt: string; data: string; norma?: string | undefined }) {
+export function Strony({ sekcje, strony, projekt, data, norma }: { sekcje: readonly Sekcja[]; strony: readonly Fragment[][]; projekt: string; data: string; norma: string }) {
   const wgKlucza = new Map(sekcje.map((s) => [s.klucz, s]));
   const rozdzial = ([pierwszy]: readonly Fragment[]) => (pierwszy ? wgKlucza.get(pierwszy.klucz)?.rozdzial : undefined);
 

@@ -22,6 +22,12 @@ export const stropObciazeniaRamy = (o: ObciazenieUkladu): Strop | null => (jestZ
 
 export const obciazeniaStropuRamy = (u: ZObciazeniami, id: string): ZeStropu[] => zeStropem(u).filter((o) => o.zeStropu.strop.id === id);
 
+const NAZWA_CZESCI = { stale: 'stałe', zmienne: 'użytkowe' } as const satisfies Record<ZeStropu['zeStropu']['czesc'], string>;
+
+export const czescStropuSlowem = (o: ObciazenieUkladu): string | null => (jestZeStropu(o) ? NAZWA_CZESCI[o.zeStropu.czesc] : null);
+
+export const nazwaZeStropu = (o: ObciazenieUkladu): string | null => (jestZeStropu(o) ? `${o.zeStropu.strop.nazwa}, ${NAZWA_CZESCI[o.zeStropu.czesc]}` : null);
+
 type Ciag = readonly string[];
 
 const klucz = (ciag: Ciag): string => ciag.join('\n');
@@ -76,12 +82,18 @@ export function ulozStrop(u0: Uklad, strop: Strop, ciagi: readonly Ciag[] = ciag
   const stare = obciazeniaStropuRamy(u0, strop.id);
   const stale = schematDla(u0, 'G', stare);
   const { u, id: zmienne } = nicNieStoi(strop) ? { u: stale.u, id: '' } : schematDla(stale.u, OPIS_UZYTKOWANIA[strop.uzytkowanie].dzialanie, stare);
-  const miejsce = stare[0] ? u.obciazenia.indexOf(stare[0]) : u.obciazenia.length;
-  const bezStropu = (lista: readonly ObciazenieUkladu[]) => lista.filter((o) => stropObciazeniaRamy(o)?.id !== strop.id);
-  const [przed, po] = [bezStropu(u.obciazenia.slice(0, miejsce)), bezStropu(u.obciazenia.slice(miejsce))];
-  const nowe = zIdentyfikatorami(ciagi.flatMap((ciag) => naCiagu(u, ciag, strop, stare, { stale: stale.id, zmienne })), stare, [...przed, ...po]);
+  const reszta = u.obciazenia.filter((o) => stropObciazeniaRamy(o)?.id !== strop.id);
+  const nowe = new Map(zIdentyfikatorami(ciagi.flatMap((ciag) => naCiagu(u, ciag, strop, stare, { stale: stale.id, zmienne })), stare, reszta).map((o) => [o.id, o]));
+  const dolozone = [...nowe.values()].filter((o) => !stare.some((s) => s.id === o.id));
+  const ostatnie = stare.at(-1) ?? u.obciazenia.at(-1);
 
-  return uporzadkuj({ ...u, obciazenia: [...przed, ...nowe, ...po] });
+  const naMiejscu = u.obciazenia.flatMap((o): ObciazenieUkladu[] => {
+    const swoje = stropObciazeniaRamy(o)?.id === strop.id ? nowe.get(o.id) : o;
+
+    return [...(swoje ? [swoje] : []), ...(o === ostatnie ? dolozone : [])];
+  });
+
+  return uporzadkuj({ ...u, obciazenia: ostatnie ? naMiejscu : dolozone });
 }
 
 export function razemZeStropem(u: Uklad, id: string): string[] {

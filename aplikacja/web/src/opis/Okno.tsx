@@ -22,7 +22,7 @@ export interface Wybor {
 
 interface Props {
   readonly projekt: string;
-  readonly norma?: string | undefined;
+  readonly norma: string;
   readonly czesci: readonly CzescOpisu[];
   readonly naStart: string | undefined;
   readonly liczy: boolean;

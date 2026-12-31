@@ -10,7 +10,7 @@ export interface CzescDokumentu extends CzescOpisu {
 
 export interface DokumentOpisu {
   readonly nazwa: string;
-  readonly norma?: string | undefined;
+  readonly norma: string;
   readonly liczy?: boolean;
   readonly zalozenia: ReactNode;
   readonly czesci: readonly CzescDokumentu[];

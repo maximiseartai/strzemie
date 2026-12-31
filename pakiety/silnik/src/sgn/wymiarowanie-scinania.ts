@@ -4,6 +4,7 @@
  * Nośności liczy `nosnoscScinania`. Tutaj dochodzi tylko to, czego do sprawdzenia nie trzeba: siła w odległości d od lica, rozstaw, długość
  * odcinka, na którym strzemiona wynikają z obliczeń, i warunki konstrukcyjne.
  */
+import { wgNormy, type KrokZeZrodlem } from '../normy.ts';
 import { zaokraglijX, zbudujModel, type Model, type Sekcja, type StrzemionaSekcji } from '../model.ts';
 import { oparcieWModelu } from '../oparcie.ts';
 import { niosace } from '../podpory.ts';
@@ -67,7 +68,7 @@ export interface WymiarowanieScinania {
   /** Czy to mniej, niż potrzeba na siłę albo z zasad konstruowania. */
   zaMalo: boolean;
   dane: DanaWymiarowania[];
-  kroki: Krok[];
+  kroki: KrokZeZrodlem[];
 }
 
 export interface ProjektStrzemion {
@@ -447,7 +448,7 @@ function zaprojektujMiejsce({ model, analiza, lbd, strzemiona, zasady, konstrukc
   const dana = (symbol: string, nazwa: string, wartosc: number, jednostka = '', miejsca = 0): DanaWymiarowania => ({ symbol, nazwa, wartosc, jednostka, miejsca });
 
   return {
-    miejsce: m, stan, VEd, VEdD, VEdLico, xD, VRdc, VRdmax, cotTheta: cot, sPotrzebny, lw, rozstaw, rada, wBelce, zaMalo, kroki,
+    miejsce: m, stan, VEd, VEdD, VEdLico, xD, VRdc, VRdmax, cotTheta: cot, sPotrzebny, lw, rozstaw, rada, wBelce, zaMalo, kroki: wgNormy('EC2-1-1:2008', kroki),
     dane: [
       dana('V_Ed', 'Siła poprzeczna w osi podpory, największa ze wszystkich układów obciążeń', VEd, 'kN', 1),
       ...(qDoD === null ? [] : [dana('g + q', 'Obciążenie rozłożone ze współczynnikami', qDoD, 'kN/m', 1)]),

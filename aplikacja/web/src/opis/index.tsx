@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import { ileSztuk } from '@strzemie/strop';
 import { SZER_TRESCI } from '../notka/skala.ts';
+import { stopkaKartki } from '../obliczenia/norma.ts';
 import { useTeczka } from '../stan/teczka.ts';
 import { doDopisania } from './brakuje.ts';
 import { OpisDokumentu, type CzescDokumentu, type DokumentOpisu } from './Dokument.tsx';
@@ -19,6 +20,7 @@ const doZestawienia = ({ nr, nazwa, element, rachunek }: PozycjaOpisu): PozycjaZ
 
 const dokumentStropu = (o: OpisStropu): DokumentOpisu => ({
   nazwa: o.t.nazwa,
+  norma: stopkaKartki(['zelbet']),
   zalozenia: <Zalozenia o={o} szerokosc={SZER_TRESCI} />,
   czesci: [...o.pozycje.map((p) => czescPozycji(o, p)), ...czescZestawienia(o.pozycje.map(doZestawienia))],
   brakuje: (wybrane) => doDopisania(o, wybrane),

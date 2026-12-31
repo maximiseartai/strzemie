@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
-import type { Uklad } from '@strzemie/uklady';
+import { MATERIAL_ELEMENTU, type Uklad } from '@strzemie/uklady';
 import { SZER_TRESCI } from '../../notka/skala.ts';
+import { stopkaKartki } from '../../obliczenia/norma.ts';
 import { zSlupem } from '../../slup/model.ts';
 import { slupNaEkranie, stopaNaEkranie, useUklad } from '../../stan/uklad.ts';
 import { BEZ_NORMY, OpisDokumentu, type CzescDokumentu, type DokumentOpisu } from '../Dokument.tsx';
@@ -18,9 +19,11 @@ const RAMA = 'rama';
 function dokumentRamy(o: OpisRamy): DokumentOpisu {
   const calosc: CzescDokumentu = { id: RAMA, nazwa: tytulPozycji({ nr: NR_RAMY, nazwa: o.nazwa }), sekcje: (wybor) => sekcjeRamy(o, wybor, SZER_TRESCI) };
 
+  const [pierwszy, ...reszta] = o.pozycje.map((p) => MATERIAL_ELEMENTU[p.element.rodzaj]);
+
   return {
     nazwa: o.u.nazwa,
-    norma: o.pozycje.length > 0 ? undefined : BEZ_NORMY,
+    norma: pierwszy ? stopkaKartki([pierwszy, ...reszta]) : BEZ_NORMY,
     zalozenia: <ZalozeniaRamy o={o} szerokosc={SZER_TRESCI} />,
     czesci: [
       ...(o.samodzielny ? [] : [calosc]),

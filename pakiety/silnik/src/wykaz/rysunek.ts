@@ -14,14 +14,24 @@ import { zapiszDxf, zasieg, type ElementRysunku, type Punkt2 } from './dxf.ts';
 import { ksztaltZWymiarami, lamana, lancuch, linia, napis, poziomyKrawedzi, WARSTWY, wymiar, type NazwaWarstwy } from './kreski.ts';
 import { punktyKsztaltu } from './ksztalt.ts';
 import { wykazStali, type UlozonyPret, type Wykaz } from './pozycje.ts';
+import { pismoWSkali, skalaNaA3 } from './skala.ts';
 import type { Pozycja } from './spis.ts';
 import { tabelaWykazu } from './tabela.ts';
 
 const WARSTWA_PRETOW: Record<GrupaPretow['polozenie'], NazwaWarstwy> = { dol: 'PRETY_DOLNE', gora: 'PRETY_GORNE', bok: 'PRETY_BOCZNE' };
 
-const PISMO = 50;
-const TYTUL = 80;
-const ODSTEP = 6 * PISMO;
+interface Miara {
+  readonly skala: number;
+  readonly pismo: number;
+  readonly tytul: number;
+  readonly odstep: number;
+}
+
+function miaraWSkali(skala: number): Miara {
+  const pismo = pismoWSkali(skala);
+
+  return { skala, pismo, tytul: 1.6 * pismo, odstep: 6 * pismo };
+}
 
 export interface SlupPrzyPodporze {
   readonly dol: boolean;
@@ -32,36 +42,52 @@ export type SlupyPodpor = ReadonlyMap<string, SlupPrzyPodporze>;
 
 const BEZ_SLUPOW: SlupyPodpor = new Map();
 
-export const rysunekDxf = (projekt: Projekt, wynik: WynikAnalizy = analizuj(projekt), slupy = BEZ_SLUPOW): string => zapiszDxf(kreskiBelki(projekt, wynik, slupy), WARSTWY);
+export function skalaDxfBelki({ model }: Extract<WynikAnalizy, { ok: true }>): number {
+  const [od, dokad] = koncePodpor(model);
 
-export function kreskiBelki(projekt: Projekt, wynik: WynikAnalizy = analizuj(projekt), slupy = BEZ_SLUPOW): ElementRysunku[] {
-  if (!wynik.ok) return wynik.uwagi.map((u, i) => podpis('OPISY', [0, -2 * PISMO * i], u.tresc));
+  return skalaNaA3(() => [[linia('BETON', [od, 0], [dokad, model.geometria.h])]]);
+}
+
+const SKALA_PRZEKROJOW = 20;
+
+const PRZEKROJE = miaraWSkali(SKALA_PRZEKROJOW);
+
+const miaraBelki = (wynik: WynikAnalizy): Miara => miaraWSkali(wynik.ok ? skalaDxfBelki(wynik) : SKALA_PRZEKROJOW);
+
+export function rysunekDxf(projekt: Projekt, wynik: WynikAnalizy = analizuj(projekt), slupy = BEZ_SLUPOW): string {
+  const m = miaraBelki(wynik);
+
+  return zapiszDxf(kreskiBelki(projekt, wynik, slupy, m), WARSTWY, m.skala);
+}
+
+export function kreskiBelki(projekt: Projekt, wynik: WynikAnalizy = analizuj(projekt), slupy = BEZ_SLUPOW, m = miaraBelki(wynik)): ElementRysunku[] {
+  if (!wynik.ok) return wynik.uwagi.map((u, i) => podpis('OPISY', [0, -2 * m.pismo * i], u.tresc, m.pismo));
   const { model } = wynik;
   const wykaz = wykazStali(projekt, wynik);
   const przekroje = roznePrzekroje(model);
   const L = projekt.belka.dlugosc * 1000;
-  const obok = L + 4 * ODSTEP;
+  const obok = L + 4 * m.odstep;
   const { h } = model.geometria;
 
-  const wyciagniete = pretyWyciagniete(model, wykaz, -3.5 * ODSTEP);
-  const strzemiona = strzemionaWyciagniete(wykaz, obok, -3.5 * ODSTEP);
+  const wyciagniete = pretyWyciagniete(model, wykaz, -3.5 * m.odstep, m);
+  const strzemiona = strzemionaWyciagniete(wykaz, obok, -3.5 * PRZEKROJE.odstep, PRZEKROJE);
   return [
-    podpis('OPISY', [0, h + 2 * ODSTEP], projekt.nazwa, TYTUL),
-    podpis('OPISY', [0, h + 2 * ODSTEP - 2 * PISMO], opisMaterialow(projekt)),
-    ...widok(model, wykaz, przekroje, slupy),
+    podpis('OPISY', [0, h + 2 * m.odstep], projekt.nazwa, m.tytul),
+    podpis('OPISY', [0, h + 2 * m.odstep - 2 * m.pismo], opisMaterialow(projekt, m), m.pismo),
+    ...widok(model, wykaz, przekroje, slupy, m),
     ...wyciagniete.elementy,
-    ...przekroje.flatMap((p, i) => przekroj(model, wykaz, p, obok + i * (szerokosc(model) + 2.5 * ODSTEP))),
+    ...przekroje.flatMap((p, i) => przekroj(model, wykaz, p, obok + i * (szerokosc(model) + 2.5 * PRZEKROJE.odstep), PRZEKROJE)),
     ...strzemiona.elementy,
-    ...tabelaWykazu(wykaz, { nazwa: projekt.nazwa, y: Math.min(wyciagniete.dol, strzemiona.dol) - ODSTEP, pismo: PISMO, uwagi: wykaz.uwagi }),
+    ...tabelaWykazu(wykaz, { nazwa: projekt.nazwa, y: Math.min(wyciagniete.dol, strzemiona.dol) - m.odstep, pismo: m.pismo, uwagi: wykaz.uwagi }),
   ];
 }
 
-const podpis = (warstwa: NazwaWarstwy, p: Punkt2, tresc: string, wysokosc = PISMO, wyrownanie: 'lewo' | 'srodek' | 'prawo' = 'lewo'): ElementRysunku => napis(warstwa, p, tresc, wysokosc, { wyrownanie });
+const podpis = (warstwa: NazwaWarstwy, p: Punkt2, tresc: string, wysokosc: number, wyrownanie: 'lewo' | 'srodek' | 'prawo' = 'lewo'): ElementRysunku => napis(warstwa, p, tresc, wysokosc, { wyrownanie });
 
-const poziomy = (x1: number, x2: number, y: number, tresc?: string): ElementRysunku[] => wymiar([x1, y], [x2, y], { pismo: PISMO, ...(tresc !== undefined && { tresc }) });
+const poziomy = ({ pismo }: Miara, x1: number, x2: number, y: number, tresc?: string): ElementRysunku[] => wymiar([x1, y], [x2, y], { pismo, ...(tresc !== undefined && { tresc }) });
 
-const opisMaterialow = ({ materialy: m, zbrojenie, przekroj }: Projekt): string =>
-  `Beton ${m.beton}, pręty ${m.stalPodluzna}, strzemiona ${m.stalStrzemion}, otulina ${pl(zbrojenie.otulina)} mm. Wymiary w mm.${przekroj.ksztalt === 'katowy' ? ' Przekroje widziane od prawego końca belki.' : ''}`;
+const opisMaterialow = ({ materialy: { beton, stalPodluzna, stalStrzemion }, zbrojenie, przekroj }: Projekt, { skala }: Miara): string =>
+  `Beton ${beton}, pręty ${stalPodluzna}, strzemiona ${stalStrzemion}, otulina ${pl(zbrojenie.otulina)} mm. Wymiary w mm, napisy na wydruk 1:${skala}${skala === SKALA_PRZEKROJOW ? '' : `, a przekroje na 1:${SKALA_PRZEKROJOW}`}.${przekroj.ksztalt === 'katowy' ? ' Przekroje widziane od prawego końca belki.' : ''}`;
 
 export const opisPozycji = (p: Pozycja): string => `${p.nr}  ${p.liczba}ø${pl(p.srednica)}  L=${p.dlugosc}`;
 
@@ -74,24 +100,24 @@ function koncePodpor(model: Model): [number, number] {
   return [Math.min(0, ...krawedzie(0)) * 1000, Math.max(belka.dlugosc, ...krawedzie(belka.dlugosc)) * 1000];
 }
 
-function rysunekPodpory(model: Model, p: Podpora, h: number, L: number, slup: SlupPrzyPodporze | undefined): ElementRysunku[] {
+function rysunekPodpory(model: Model, p: Podpora, h: number, L: number, slup: SlupPrzyPodporze | undefined, m: Miara): ElementRysunku[] {
   const x = p.x * 1000;
 
   if (slup) {
     const [lewy, prawy] = oparcieWModelu(model, p).krawedzie_m.map((v) => v * 1000) as [number, number];
 
-    return [...(slup.dol ? [[0, -ODSTEP] as const] : []), ...(slup.gora ? [[h, h + ODSTEP] as const] : [])].flatMap(([od, dokad]) => [linia('PODPORY', [lewy, od], [lewy, dokad]), linia('PODPORY', [prawy, od], [prawy, dokad])]);
+    return [...(slup.dol ? [[0, -m.odstep] as const] : []), ...(slup.gora ? [[h, h + m.odstep] as const] : [])].flatMap(([od, dokad]) => [linia('PODPORY', [lewy, od], [lewy, dokad]), linia('PODPORY', [prawy, od], [prawy, dokad])]);
   }
 
   if (oparta(p)) {
     const { krawedzie_m: [lewa, prawa] } = oparcieWModelu(model, p);
     const [od, dokad] = [Math.min(lewa * 1000, x - 50), Math.max(prawa * 1000, x + 50)];
-    return [lamana('PODPORY', [[od, 0], [dokad, 0], [dokad, -ODSTEP], [od, -ODSTEP]], true)];
+    return [lamana('PODPORY', [[od, 0], [dokad, 0], [dokad, -m.odstep], [od, -m.odstep]], true)];
   }
   if (!zamocowana(p)) return [];
   // Ściana stoi po tej stronie lica, po której nie ma belki.
   const grubosc = Math.max(p.szerokosc, 200) * (x < L / 2 ? -1 : 1);
-  return [lamana('PODPORY', [[x, -ODSTEP], [x + grubosc, -ODSTEP], [x + grubosc, h + ODSTEP], [x, h + ODSTEP]], true)];
+  return [lamana('PODPORY', [[x, -m.odstep], [x + grubosc, -m.odstep], [x + grubosc, h + m.odstep], [x, h + m.odstep]], true)];
 }
 
 export function licaPodpor(model: Model): number[] {
@@ -101,7 +127,7 @@ export function licaPodpor(model: Model): number[] {
   return [od, ...lica, dokad].filter((x) => x >= od - 1e-6 && x <= dokad + 1e-6).toSorted((a, b) => a - b).filter((x, i, t) => i === 0 || x - t[i - 1]! > 1e-4);
 }
 
-function widok(model: Model, wykaz: Wykaz, przekroje: readonly Przekroj[], slupy: SlupyPodpor): ElementRysunku[] {
+function widok(model: Model, wykaz: Wykaz, przekroje: readonly Przekroj[], slupy: SlupyPodpor, m: Miara): ElementRysunku[] {
   const { projekt, geometria: { h, obrys, otwor } } = model;
   const { belka, zbrojenie } = projekt;
   const L = belka.dlugosc * 1000;
@@ -113,23 +139,23 @@ function widok(model: Model, wykaz: Wykaz, przekroje: readonly Przekroj[], slupy
     lamana('BETON', [[x0, 0], [x1, 0], [x1, h], [x0, h]], true),
     ...krawedzie('BETON', obrys),
     ...krawedzie('KRAWEDZIE_NIEWIDOCZNE', otwor ?? []),
-    ...belka.podpory.flatMap((p) => rysunekPodpory(model, p, h, L, slupy.get(p.id))),
+    ...belka.podpory.flatMap((p) => rysunekPodpory(model, p, h, L, slupy.get(p.id), m)),
     // Miejsce połączenia. Jego kształt zależy od systemu, więc rysunek pokazuje tylko, gdzie jest.
-    ...(belka.przeguby ?? []).map((g) => linia('PODPORY', [g.x * 1000, -0.5 * ODSTEP], [g.x * 1000, h + 0.5 * ODSTEP])),
+    ...(belka.przeguby ?? []).map((g) => linia('PODPORY', [g.x * 1000, -0.5 * m.odstep], [g.x * 1000, h + 0.5 * m.odstep])),
     ...pretyWWidoku(wykaz.prety).map((p) => lamana(WARSTWA_PRETOW[zbrojenie.prety[p.indeksGrupy]!.polozenie], osPreta(p))),
     // Pętle stojące w tym samym miejscu zasłaniają się nawzajem, więc widać jedną kreskę.
     ...miejsca(wykaz).flatMap(({ x, y0, y1 }) => x.map((v) => linia('STRZEMIONA', [v * 1000, y0], [v * 1000, y1]))),
     ...zbrojenie.strzemiona.flatMap((s, i) => {
       const u = wykaz.strzemiona.find((q) => q.indeksStrefy === i);
-      return u ? poziomy(Math.max(0, s.odX * 1000), Math.min(L, s.doX * 1000), -1.4 * ODSTEP, `${u.x.length} nr${u.nr} co ${pl(Math.floor((u.rozstaw ?? s.rozstaw) + 1e-6))}`) : [];
+      return u ? poziomy(m, Math.max(0, s.odX * 1000), Math.min(L, s.doX * 1000), -1.4 * m.odstep, `${u.x.length} nr${u.nr} co ${pl(Math.floor((u.rozstaw ?? s.rozstaw) + 1e-6))}`) : [];
     }),
-    ...osie.slice(1).flatMap((x, i) => poziomy(osie[i]!, x, -1.9 * ODSTEP)),
-    ...lancuch(licaPodpor(model).map((x): Punkt2 => [x * 1000, -2.4 * ODSTEP]), { pismo: PISMO }),
+    ...osie.slice(1).flatMap((x, i) => poziomy(m, osie[i]!, x, -1.9 * m.odstep)),
+    ...lancuch(licaPodpor(model).map((x): Punkt2 => [x * 1000, -2.4 * m.odstep]), { pismo: m.pismo }),
     ...przekroje.flatMap((p) => {
       const x = p.x * 1000;
       return [
-        linia('WYMIARY', [x, h + 0.2 * ODSTEP], [x, h + 0.6 * ODSTEP]), linia('WYMIARY', [x, -0.2 * ODSTEP], [x, -0.6 * ODSTEP]),
-        podpis('OPISY', [x + PISMO / 2, h + 0.35 * ODSTEP], p.nazwa), podpis('OPISY', [x + PISMO / 2, -0.55 * ODSTEP], p.nazwa),
+        linia('WYMIARY', [x, h + 0.2 * m.odstep], [x, h + 0.6 * m.odstep]), linia('WYMIARY', [x, -0.2 * m.odstep], [x, -0.6 * m.odstep]),
+        podpis('OPISY', [x + m.pismo / 2, h + 0.35 * m.odstep], p.nazwa, m.pismo), podpis('OPISY', [x + m.pismo / 2, -0.55 * m.odstep], p.nazwa, m.pismo),
       ];
     }),
   ];
@@ -162,7 +188,7 @@ function miejsca({ strzemiona }: Wykaz): { x: number[]; y0: number; y1: number }
 const pozycjaNr = ({ pozycje }: Wykaz, nr: number): Pozycja => pozycje[nr - 1]!;
 
 /** Każda pozycja raz, dokładnie pod miejscem, w którym leży w belce. Od górnych do dolnych, tak jak w belce. */
-function pretyWyciagniete(model: Model, wykaz: Wykaz, odY: number): { elementy: ElementRysunku[]; dol: number } {
+function pretyWyciagniete(model: Model, wykaz: Wykaz, odY: number, m: Miara): { elementy: ElementRysunku[]; dol: number } {
   const grupy = model.projekt.zbrojenie.prety;
   const elementy: ElementRysunku[] = [];
   const kolejnosc = { gora: 0, bok: 1, dol: 2 } as const;
@@ -175,13 +201,13 @@ function pretyWyciagniete(model: Model, wykaz: Wykaz, odY: number): { elementy: 
     y -= Math.max(0, p.ramieOd, p.ramieDo);
     elementy.push(
       lamana(WARSTWA_PRETOW[polozenie(p)], osPreta(p, y)),
-      podpis('OPISY', [(a + b) / 2, y + PISMO / 2], opisPozycji({ ...pozycja, liczba: sztuk }), PISMO, 'srodek'),
+      podpis('OPISY', [(a + b) / 2, y + m.pismo / 2], opisPozycji({ ...pozycja, liczba: sztuk }), m.pismo, 'srodek'),
       // Odcinek prosty stoi w kształcie po ramieniu, a gdy ramion nie ma, jest jedyny.
-      podpis('WYMIARY', [(a + b) / 2, y - 1.4 * PISMO], pl(pozycja.ksztalt.odcinki[1] ?? pozycja.ksztalt.odcinki[0]!), PISMO, 'srodek'),
+      podpis('WYMIARY', [(a + b) / 2, y - 1.4 * m.pismo], pl(pozycja.ksztalt.odcinki[1] ?? pozycja.ksztalt.odcinki[0]!), m.pismo, 'srodek'),
       ...([[a, p.ramieOd, 'prawo'], [b, p.ramieDo, 'lewo']] as const).filter(([, ramie]) => ramie !== 0).map(([x, ramie, strona]) =>
-        podpis('WYMIARY', [x + (strona === 'lewo' ? 1 : -1) * (PISMO / 2), y + ramie / 2], pl(Math.abs(ramie)), PISMO, strona)),
+        podpis('WYMIARY', [x + (strona === 'lewo' ? 1 : -1) * (m.pismo / 2), y + ramie / 2], pl(Math.abs(ramie)), m.pismo, strona)),
     );
-    y -= Math.max(0, -p.ramieOd, -p.ramieDo) + ODSTEP;
+    y -= Math.max(0, -p.ramieOd, -p.ramieDo) + m.odstep;
   }
   return { elementy, dol: y };
 }
@@ -193,7 +219,7 @@ const taSamaOs = (a: UlozonyPret, b: UlozonyPret): boolean =>
 const rozneMiejsca = (prety: readonly UlozonyPret[]): UlozonyPret[] =>
   prety.filter((p, i) => prety.findIndex((q) => q.nr === p.nr && taSamaOs(p, q)) === i);
 
-function strzemionaWyciagniete(wykaz: Wykaz, odX: number, odY: number): { elementy: ElementRysunku[]; dol: number } {
+function strzemionaWyciagniete(wykaz: Wykaz, odX: number, odY: number, m: Miara): { elementy: ElementRysunku[]; dol: number } {
   const elementy: ElementRysunku[] = [];
   let x = odX;
   let dol = odY;
@@ -203,10 +229,10 @@ function strzemionaWyciagniete(wykaz: Wykaz, odX: number, odY: number): { elemen
     const [xs, ys] = [os.map((q) => q.x), os.map((q) => q.y)];
     const [szer, wys] = [Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys)];
     const start = p.rodzaj === 'pretPolki' && p.ksztalt.odcinki.length === 1 ? 0 : -90;
-    const ksztalt = ksztaltZWymiarami(p.ksztalt, [x, odY - wys], { pismo: PISMO, warstwa: p.rodzaj === 'pretPolki' ? 'PRETY_POLEK' : 'STRZEMIONA', start });
-    elementy.push(...ksztalt, podpis('OPISY', [x, odY + PISMO], opisPozycji(p)));
+    const ksztalt = ksztaltZWymiarami(p.ksztalt, [x, odY - wys], { pismo: m.pismo, warstwa: p.rodzaj === 'pretPolki' ? 'PRETY_POLEK' : 'STRZEMIONA', start });
+    elementy.push(...ksztalt, podpis('OPISY', [x, odY + m.pismo], opisPozycji(p), m.pismo));
     dol = Math.min(dol, zasieg(ksztalt).min[1]);
-    x += Math.max(szer, 14 * PISMO) + ODSTEP;
+    x += Math.max(szer, 14 * m.pismo) + m.odstep;
   }
   return { elementy, dol };
 }
@@ -235,17 +261,17 @@ const szerokosc = ({ geometria: { szerokoscCalkowita: { od, do: dokad } } }: Mod
  */
 export const odLewejNaPrzekroju = ({ szerokoscCalkowita }: Pick<Geometria, 'szerokoscCalkowita'>, z: number): number => szerokoscCalkowita.do - z;
 
-function wymiaryPrzekroju({ obrys, h }: Geometria, naRysunek: (p: { y: number; z: number }) => Punkt2): ElementRysunku[] {
+function wymiaryPrzekroju({ obrys, h }: Geometria, naRysunek: (p: { y: number; z: number }) => Punkt2, { pismo }: Miara): ElementRysunku[] {
   const [wPoprzek, wPionie] = [poziomyKrawedzi(obrys.map((p) => naRysunek(p)[0])), poziomyKrawedzi(obrys.map((p) => p.y))];
   const [lewy, prawy] = [wPoprzek[0]!, wPoprzek.at(-1)!];
 
   return [
-    ...lancuch(wPoprzek.map((x): Punkt2 => [x, 0]), { pismo: PISMO, odsun: -2 * PISMO }), ...(wPoprzek.length > 2 ? wymiar([lewy, 0], [prawy, 0], { pismo: PISMO, odsun: -4.5 * PISMO }) : []),
-    ...lancuch(wPionie.map((y): Punkt2 => [lewy, y]), { pismo: PISMO, odsun: 1.5 * PISMO }), ...(wPionie.length > 2 ? wymiar([lewy, 0], [lewy, h], { pismo: PISMO, odsun: 4 * PISMO }) : []),
+    ...lancuch(wPoprzek.map((x): Punkt2 => [x, 0]), { pismo, odsun: -2 * pismo }), ...(wPoprzek.length > 2 ? wymiar([lewy, 0], [prawy, 0], { pismo, odsun: -4.5 * pismo }) : []),
+    ...lancuch(wPionie.map((y): Punkt2 => [lewy, y]), { pismo, odsun: 1.5 * pismo }), ...(wPionie.length > 2 ? wymiar([lewy, 0], [lewy, h], { pismo, odsun: 4 * pismo }) : []),
   ];
 }
 
-function przekroj(model: Model, wykaz: Wykaz, { nazwa, sekcja, x }: Przekroj, wX: number): ElementRysunku[] {
+function przekroj(model: Model, wykaz: Wykaz, { nazwa, sekcja, x }: Przekroj, wX: number, m: Miara): ElementRysunku[] {
   const { geometria, projekt: { zbrojenie } } = model;
   const { h, obrys, otwor } = geometria;
   const naRysunek = ({ y, z }: { y: number; z: number }): Punkt2 => [wX + odLewejNaPrzekroju(geometria, z), y];
@@ -263,8 +289,8 @@ function przekroj(model: Model, wykaz: Wykaz, { nazwa, sekcja, x }: Przekroj, wX
     ...sekcja.prety.map((p): ElementRysunku => ({
       typ: 'okrag', warstwa: WARSTWA_PRETOW[zbrojenie.prety[p.indeksGrupy]!.polozenie], srodek: naRysunek(p), r: p.srednica / 2,
     })),
-    podpis('OPISY', [wX, h + 0.35 * ODSTEP], `${nazwa}-${nazwa}`, TYTUL),
-    ...wymiaryPrzekroju(geometria, naRysunek),
-    ...opisy.map((o, i) => podpis('OPISY', [wX, -ODSTEP - 1.5 * PISMO * i], o)),
+    podpis('OPISY', [wX, h + 0.35 * m.odstep], `${nazwa}-${nazwa}`, m.tytul),
+    ...wymiaryPrzekroju(geometria, naRysunek, m),
+    ...opisy.map((o, i) => podpis('OPISY', [wX, -m.odstep - 1.5 * m.pismo * i], o, m.pismo)),
   ];
 }
