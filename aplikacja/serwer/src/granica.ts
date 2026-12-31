@@ -23,7 +23,7 @@ export async function cialo<S extends z.ZodType>(c: Context, schemat: S, opis = 
 
 export const blad = (c: Context, status: 401 | 403 | 404 | 413 | 500, tresc: string) => c.json({ blad: tresc }, status);
 
-const DOCZYTAJ_NAJWYZEJ = 16 * 1024 * 1024;
+const DOCZYTAJ_NAJWYZEJ = 256 * 1024 * 1024;
 
 export const odmowaPoCalejTresci: MiddlewareHandler = async (c, dalej) => {
   await dalej();

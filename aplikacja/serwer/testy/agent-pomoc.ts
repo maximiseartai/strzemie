@@ -31,8 +31,9 @@ export async function program(wersja = WERSJA_PROGRAMU, katalog = mkdtempSync(jo
   const app = new Hono().route('/', agent.dlaAgenta).route('/api/agent', agent.dlaStrony);
   const serwer = serve({ fetch: app.fetch, port: 0, hostname: '127.0.0.1' });
   await new Promise<void>((ok) => { serwer.once('listening', ok); });
-  const adres = `http://127.0.0.1:${(serwer.address() as AddressInfo).port}`;
-  agent.dziala(adres);
+  const { port } = serwer.address() as AddressInfo;
+  const adres = `http://127.0.0.1:${port}`;
+  agent.dziala(port);
 
   return {
     adres, katalog,

@@ -1,10 +1,16 @@
 import { existsSync, statSync } from 'node:fs';
 import { execFileSync, spawnSync } from 'node:child_process';
+import { createServer } from 'node:http';
 import { resolve } from 'node:path';
+import { Client as KlientV1 } from '@modelcontextprotocol/sdk/client/index.js';
+import { StreamableHTTPClientTransport as HttpV1 } from '@modelcontextprotocol/sdk/client/streamableHttp.js';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { INSTRUKCJA, NARZEDZIA } from '@strzemie/narzedzia';
 import { analizuj, projektStartowy, type Projekt } from '@strzemie/silnik';
 import { sciezkaPlikuAgenta } from '../src/agent/plik.ts';
+import { otworzMagazyn } from '../src/baza.ts';
+import { uruchomSerwer } from '../src/serwer.ts';
+import { WERSJA_PROGRAMU } from '../src/wersja.ts';
 import { KLIENCI, posprzataj, program, STDIO, udawaneOkno, wolaj, type Program } from './agent-pomoc.ts';
 
 const BUDZET_LISTY = 12_500;
@@ -68,7 +74,7 @@ describe('stdio bez okna', () => {
     const drugi = await program(undefined, p.katalog);
     const bezOkna = await wolaj(k, 'stan');
     expect(bezOkna.dane).toMatchObject({ wersja: po.dane.wersja, gdzie: expect.stringMatching(/nikt go nie otworzył.*http:/) });
-    expect((await wolaj(k, 'oddaj', { format: 'link' })).dane.link).toMatch(new RegExp(`^${drugi.adres}/#belka=`));
+    expect((await wolaj(k, 'oddaj', { format: 'link' })).dane.link).toMatch(new RegExp(`^http://localhost:${new URL(drugi.adres).port}/#belka=`));
     const { okno, zamknij } = await udawaneOkno(drugi);
     const dalej = await wolaj(k, 'zmien', { wersja: po.dane.wersja, dzialania: [{ co: 'ustaw', gdzie: 'przekroj.b', wartosc: 400 }] });
     expect(dalej.tekst).toMatch(/projekt jest teraz otwarty w jego oknie/);
@@ -116,6 +122,54 @@ describe('stdio bez okna', () => {
     await inny.zamknij();
     posprzataj(inny);
   });
+});
+
+describe('dwa programy na starym protokole naraz', () => {
+  it('każdy ma w śladzie swoje imię, choć przedstawił się tylko raz', async () => {
+    const p = await wlaczony();
+    const { okno } = await udawaneOkno(p);
+
+    const polacz = async (name: string) => {
+      const k = new KlientV1({ name, version: '1' });
+      await k.connect(new HttpV1(new URL(`${p.adres}/mcp`), { requestInit: { headers: { Authorization: `Bearer ${p.plik().token}` } } }) as never);
+
+      return k;
+    };
+
+    const [codex, cursor] = [await polacz('codex-mcp-client'), await polacz('cursor')];
+
+    for (const [k, h] of [[codex, 510], [cursor, 520], [codex, 530]] as const) {
+      const { dane: { wersja } } = await wolaj(k, 'stan');
+      expect((await wolaj(k, 'zmien', { wersja, dzialania: [{ co: 'ustaw', gdzie: 'przekroj.h', wartosc: h }] })).blad).toBe(false);
+    }
+
+    expect(okno.tresc().agent?.map((z) => z.kto)).toEqual(['Codex', 'Cursor', 'Codex']);
+    await Promise.all([codex.close(), cursor.close()]);
+    await p.zamknij();
+    posprzataj(p);
+  });
+});
+
+it('token nie trafia do obcego programu, który zajął ten sam port na [::1]', async () => {
+  const p = await wlaczony();
+  await p.zamknij();
+  const serwer = await uruchomSerwer(otworzMagazyn(':memory:'), { port: 0, agent: { katalogDanych: p.katalog, polecenie: ['x'], wersja: WERSJA_PROGRAMU } });
+  const przejete: string[] = [];
+
+  const obcy = createServer((q, r) => {
+    przejete.push(q.headers.authorization ?? 'bez tokenu');
+    r.end();
+  });
+
+  await new Promise<void>((ok) => { obcy.listen(serwer.port, '::1', ok); });
+  const k = await KLIENCI['pakiet 2.6 na nowym protokole'].stdio(p);
+  expect((await wolaj(k, 'stan')).dane.gdzie).toMatch(/^bez okna: Strzemię działa, ale nikt go nie otworzył.*http:\/\/localhost:/);
+  expect(przejete).toEqual([]);
+  expect((await (await fetch(`http://127.0.0.1:${serwer.port}/api/agent`)).json())).toMatchObject({ adres: `http://127.0.0.1:${serwer.port}/mcp` });
+  await k.close();
+  obcy.close();
+  await serwer.zamknij();
+  posprzataj(p);
 });
 
 describe('włącznik i token', () => {
@@ -184,6 +238,9 @@ describe('ataki', () => {
     const o = await wyslij({ 'Mcp-Method': 'tools/call' });
     expect([o.status, ((await o.json()) as { error: { code: number } }).error.code]).toEqual([400, -32020]);
     expect((await wyslij({}, '', '/mcp', 'GET')).status).toBe(405);
+  });
+  it.each([['/mcp', 20], ['/mcp', 40], ['/okno', 40]] as const)('na %s treść %i MB dostaje odmowę, a nie wisi', async (sciezka, MB) => {
+    expect((await wyslij({}, ' '.repeat(MB * 1024 * 1024), sciezka)).status).toBe(413);
   });
   it('odmowa za dużej treści zawsze dociera, bo serwer najpierw doczytuje resztę', async () => {
     for (let i = 0; i < 40; i++) expect((await wyslij({}, ' '.repeat(3 * 1024 * 1024), i % 2 ? '/mcp' : '/okno')).status).toBe(413);

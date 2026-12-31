@@ -45,7 +45,7 @@ export async function uruchomSerwer(magazyn: Magazyn, { port, strona, token, age
   const serwer = serve({ fetch: app.fetch, port, hostname: '127.0.0.1' });
   await new Promise<void>((gotowe, odrzuc) => serwer.once('listening', gotowe).once('error', odrzuc));
   const zajety = (serwer.address() as AddressInfo).port;
-  agent?.dziala(`http://localhost:${zajety}`);
+  agent?.dziala(zajety);
 
   return {
     port: zajety,

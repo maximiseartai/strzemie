@@ -1,10 +1,12 @@
+import { AsyncLocalStorage } from 'node:async_hooks';
+import { randomUUID } from 'node:crypto';
 import { Transform } from 'node:stream';
 import { StringDecoder } from 'node:string_decoder';
 import { zJson, zPolaJson, type PolaJson } from '@strzemie/edycja/json';
 import { createMcpHandler, McpServer } from '@modelcontextprotocol/server';
 import { serveStdio, StdioServerTransport } from '@modelcontextprotocol/server/stdio';
 import { BladNarzedzia, INSTRUKCJA, LIMIT_TRESCI, NARZEDZIA, type Dostep, type WynikNarzedzia } from '@strzemie/narzedzia';
-import { klientZWiadomosci, klientZWiersza, NIEZNANY_AGENT } from './klient.ts';
+import { jestPrzywitaniem, klientZWiadomosci, klientZWiersza, NIEZNANY_AGENT } from './klient.ts';
 
 export interface Wykonawca {
   wykonaj(nazwa: string, argumenty: PolaJson, zlecajacy: { kto: string; przerwij: AbortSignal }): Promise<WynikNarzedzia>;
@@ -50,17 +52,47 @@ function nowySerwer({ wykonawca, wersja }: OpcjeMcp, kto: () => string): McpServ
   return serwer;
 }
 
+const SESJA = 'mcp-session-id';
+
+const NAJWIECEJ_SESJI = 100;
+
+function pamiecSesji() {
+  const nazwy = new Map<string, string>();
+
+  return {
+    kto: (sesja: string | null): string => {
+      const [jedyna] = nazwy.values();
+
+      return (sesja === null ? undefined : nazwy.get(sesja)) ?? (nazwy.size === 1 ? jedyna : undefined) ?? NIEZNANY_AGENT;
+    },
+    nowa: (kto: string): string => {
+      const id = randomUUID();
+      const [najdawniejsza] = nazwy.keys();
+
+      if (nazwy.size >= NAJWIECEJ_SESJI && najdawniejsza !== undefined) nazwy.delete(najdawniejsza);
+      nazwy.set(id, kto);
+
+      return id;
+    },
+  };
+}
+
 export function mcpPoHttp(opcje: OpcjeMcp): (zapytanie: Request) => Promise<Response> {
-  let ostatni = NIEZNANY_AGENT;
-  const mcp = createMcpHandler(() => nowySerwer(opcje, () => ostatni), { legacy: 'stateless', maxRequestBodySize: LIMIT_TRESCI, onerror: (e) => dziennik('MCP', e) });
+  const rozmowca = new AsyncLocalStorage<string>();
+  const sesje = pamiecSesji();
+  const mcp = createMcpHandler(() => nowySerwer(opcje, () => rozmowca.getStore() ?? NIEZNANY_AGENT), { legacy: 'stateless', maxRequestBodySize: LIMIT_TRESCI, onerror: (e) => dziennik('MCP', e) });
 
   return async (zapytanie) => {
-    const kto = zapytanie.method === 'POST' ? klientZWiadomosci(zJson.parse(await zapytanie.clone().json().catch(() => null))) : null;
-    ostatni = kto ?? ostatni;
+    if (zapytanie.method !== 'POST') return mcp.fetch(zapytanie);
+    const wiadomosc = zJson.parse(await zapytanie.clone().json().catch(() => null));
+    const przedstawiony = klientZWiadomosci(wiadomosc);
+    const kto = przedstawiony ?? sesje.kto(zapytanie.headers.get(SESJA));
+    opcje.polaczono(kto);
+    const odpowiedz = await rozmowca.run(kto, () => mcp.fetch(zapytanie));
 
-    if (zapytanie.method === 'POST') opcje.polaczono(ostatni);
+    if (przedstawiony !== null && jestPrzywitaniem(wiadomosc) && odpowiedz.ok) odpowiedz.headers.set(SESJA, sesje.nowa(przedstawiony));
 
-    return mcp.fetch(zapytanie);
+    return odpowiedz;
   };
 }
 

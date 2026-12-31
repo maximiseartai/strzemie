@@ -25,9 +25,11 @@ export interface Polaczenie {
 export interface Agent {
   dlaStrony: Hono;
   dlaAgenta: Hono;
-  dziala(adres: string): void;
+  dziala(port: number): void;
   zamknij(): void;
 }
+
+export const HOST = '127.0.0.1';
 
 const LIMIT_ODPOWIEDZI_OKNA = 8 * LIMIT_TRESCI;
 
@@ -42,13 +44,15 @@ const zZlecenieStdio = z.strictObject({ kto: z.string().min(1).max(80), poleceni
 export function utworzAgenta({ katalogDanych, polecenie, wersja }: OpcjeAgenta): Agent {
   const plik = sciezkaPlikuAgenta(katalogDanych);
   let token = odczytajPlik(plik)?.token ?? null;
-  let adres = '';
+  let port: number | null = null;
   let polaczenie: Polaczenie | null = null;
-  const most = nowyMost(() => adres);
-  const zapisz = (): void => (token === null ? usunPliki(katalogDanych) : zapiszPliki(katalogDanych, { token, adres: adres || null, wersja }));
+  const adresStrony = (): string => `http://localhost:${port}`;
+  const adresZTokenem = (): string | null => (port === null ? null : `http://${HOST}:${port}`);
+  const most = nowyMost(adresStrony);
+  const zapisz = (): void => (token === null ? usunPliki(katalogDanych) : zapiszPliki(katalogDanych, { token, adres: adresZTokenem(), wersja }));
   const polaczono = (kto: string, droga: Polaczenie['droga']): void => { polaczenie = { kto, droga, kiedy: new Date().toISOString() }; };
 
-  const stan = () => ({ wlaczony: token !== null, polaczenie, polecenie, plikTokenu: sciezkaTokenu(katalogDanych), windows: process.platform === 'win32', adres: `${adres}/mcp`, okna: most.ile() });
+  const stan = () => ({ wlaczony: token !== null, polaczenie, polecenie, plikTokenu: sciezkaTokenu(katalogDanych), windows: process.platform === 'win32', adres: `${adresZTokenem()}/mcp`, okna: most.ile() });
 
   const dlaStrony = new Hono().use(odmowaPoCalejTresci, tylkoWlasnaStrona);
   dlaStrony.get('/', (c) => c.json(stan()));
@@ -100,7 +104,7 @@ export function utworzAgenta({ katalogDanych, polecenie, wersja }: OpcjeAgenta):
   const dlaAgenta = new Hono();
 
   for (const sciezka of ['/mcp', '/okno']) dlaAgenta.use(sciezka, odmowaPoCalejTresci);
-  dlaAgenta.use('/mcp', drzwi);
+  dlaAgenta.use('/mcp', drzwi, bodyLimit({ maxSize: LIMIT_TRESCI }));
   dlaAgenta.all('/mcp', (c) => mcp(c.req.raw));
   dlaAgenta.use('/okno', drzwi, bodyLimit({ maxSize: LIMIT_TRESCI + 1024 }));
   dlaAgenta.post('/okno', async (c) => {
@@ -117,7 +121,7 @@ export function utworzAgenta({ katalogDanych, polecenie, wersja }: OpcjeAgenta):
     dlaStrony,
     dlaAgenta,
     dziala: (nowy) => {
-      adres = nowy;
+      port = nowy;
 
       if (token !== null) zapisz();
     },
@@ -125,7 +129,7 @@ export function utworzAgenta({ katalogDanych, polecenie, wersja }: OpcjeAgenta):
       most.zamknij();
       wykonawca.zamknij();
 
-      if (token !== null && odczytajPlik(plik)?.adres === adres) zapiszPliki(katalogDanych, { token, adres: null, wersja });
+      if (token !== null && odczytajPlik(plik)?.adres === adresZTokenem()) zapiszPliki(katalogDanych, { token, adres: null, wersja });
     },
   };
 }

@@ -17,6 +17,8 @@ const zKlient = z.union([zZMeta, zPrzywitania]);
 
 export const ladnaNazwa = (name: string): string => NAZWY.get(name.toLowerCase()) ?? (name.replace(/[^\p{L}\p{N} ._/-]/gu, '').trim().slice(0, 60) || NIEZNANY_AGENT);
 
+export const jestPrzywitaniem = (wiadomosc: Json): boolean => zPrzywitania.safeParse(wiadomosc).success;
+
 export function klientZWiadomosci(wiadomosc: Json): string | null {
   const klient = zKlient.safeParse(wiadomosc);
 
