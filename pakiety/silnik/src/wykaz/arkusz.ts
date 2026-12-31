@@ -1,6 +1,7 @@
 import { zapiszDxf, zasieg, type ElementRysunku, type Punkt2 } from './dxf.ts';
 import { napis, rysunekPozycji, WARSTWY } from './kreski.ts';
 import type { Pozycja, SpisStali } from './spis.ts';
+import { pismoWSkali, skalaNaA3 } from './skala.ts';
 import { tabelaWykazu } from './tabela.ts';
 
 export type RodzajCzesci = 'widok' | 'przekroj';
@@ -10,6 +11,18 @@ export interface CzescRysunku {
   readonly nazwa: string;
   readonly rodzaj: RodzajCzesci;
   readonly elementy: readonly ElementRysunku[];
+  readonly podziel?: (kartka: RozmiarKartki) => PodzialCzesci | null;
+}
+
+export interface RozmiarKartki {
+  readonly najwiecejCzesci: number;
+  readonly szerokosc: number;
+  readonly wysokosc: number;
+}
+
+export interface PodzialCzesci {
+  readonly czesci: readonly CzescRysunku[];
+  readonly plan: (pismo: number) => CzescRysunku;
 }
 
 export interface RysunekZbrojenia {
@@ -34,13 +47,14 @@ function przesuniety(e: ElementRysunku, [dx, dy]: Punkt2): ElementRysunku {
   }
 }
 
-const PISMO_DXF = 50;
+export const skalaDxf = (r: RysunekZbrojenia): number => skalaNaA3((skala) => r.narysuj({ widok: pismoWSkali(skala), przekroj: pismoWSkali(skala) }).map((c) => c.elementy));
 
 const TYTUL = 1.6;
 
 const PRZERWA = 8;
 
-export function kreskiArkusza(r: RysunekZbrojenia, pismo = PISMO_DXF): ElementRysunku[] {
+export function kreskiArkusza(r: RysunekZbrojenia, skala = skalaDxf(r)): ElementRysunku[] {
+  const pismo = pismoWSkali(skala);
   let x = 0;
   let dol = 0;
 
@@ -54,9 +68,13 @@ export function kreskiArkusza(r: RysunekZbrojenia, pismo = PISMO_DXF): ElementRy
   });
 
   return [
-    napis('OPISY', [0, 5 * pismo], r.nazwa, TYTUL * pismo), napis('OPISY', [0, 3 * pismo], r.materialy, pismo), ...czesci,
+    napis('OPISY', [0, 5 * pismo], r.nazwa, TYTUL * pismo), napis('OPISY', [0, 3 * pismo], `${r.materialy}. Wymiary w mm, napisy na wydruk 1:${skala}.`, pismo), ...czesci,
     ...tabelaWykazu(r.spis, { nazwa: r.nazwa, y: dol - PRZERWA * pismo, pismo, uwagi: r.uwagi }),
   ];
 }
 
-export const arkuszDxf = (r: RysunekZbrojenia): string => zapiszDxf(kreskiArkusza(r), WARSTWY);
+export function arkuszDxf(r: RysunekZbrojenia): string {
+  const skala = skalaDxf(r);
+
+  return zapiszDxf(kreskiArkusza(r, skala), WARSTWY, skala);
+}

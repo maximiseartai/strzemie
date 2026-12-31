@@ -1,5 +1,5 @@
 /** Rama z projektu: dwie nawy i dwie kondygnacje, a na nich komplet schematów, od ciężaru po dwa kierunki wiatru. */
-import { ID_CIEZARU_WLASNEGO, type Przekroj } from '@strzemie/silnik';
+import { ciezarWarstwy, ID_CIEZARU_WLASNEGO, type Przekroj, type Strop, type Warstwa } from '@strzemie/silnik';
 import { zUklad, type ObciazenieUkladu, type ParametrUkladu, type Uklad } from '@strzemie/uklady';
 import { pustyUklad } from './model.ts';
 
@@ -12,6 +12,20 @@ export const PARAMETRY_RAMY: readonly ParametrUkladu[] = [
 const UTWIERDZENIE = { x: 'zablokowany', y: 'zablokowany', z: 'zablokowany', wokolX: 'zablokowany', wokolY: 'zablokowany', wokolZ: 'zablokowany' } as const;
 const prostokat = (id: string, b: number, h: number): Uklad['przekroje'][number] => ({ id, rodzaj: 'ksztalt', ksztalt: { ksztalt: 'prostokat', b, h } satisfies Przekroj });
 
+const ROZSTAW_RAM_M = 6;
+
+const WARSTWY_STROPU: readonly Warstwa[] = [{ nazwa: 'Płytki', grubosc: 10, ciezar: 21 }, { nazwa: 'Jastrych', grubosc: 50, ciezar: 21 }, { nazwa: 'Styropian', grubosc: 50, ciezar: 0.4 }];
+
+const WARSTWY_DACHU: readonly Warstwa[] = [{ nazwa: 'Papa, dwa razy', grubosc: 10, ciezar: 11 }, { nazwa: 'Wełna mineralna', grubosc: 200, ciezar: 1.5 }];
+
+function strop(id: string, nazwa: string, warstwy: readonly Warstwa[], naMetr: number, uzytkoweNaMetr: number): Strop | null {
+  const plyta = naMetr / ROZSTAW_RAM_M - warstwy.reduce((s, w) => s + ciezarWarstwy(w), 0);
+
+  return plyta < 0 ? null : {
+    id, nazwa, warstwy: [...warstwy, { nazwa: 'Płyta kanałowa', g: plyta }], uzytkowanie: uzytkoweNaMetr > 0 ? 'B' : 'H', q: uzytkoweNaMetr / ROZSTAW_RAM_M, scianki: 0, rozklad: { rodzaj: 'pasmo', szerokosc: ROZSTAW_RAM_M },
+  };
+}
+
 export function ramaProjektu({ lewa, prawa, wysokosc, stale, uzytkowe, snieg, wiatr }: Record<string, number>): Uklad {
   const [x, y] = [[0, lewa!, lewa! + prawa!], [0, wysokosc!, 2 * wysokosc!]];
   const w = (i: number, j: number) => `${i}/${j}`;
@@ -20,11 +34,13 @@ export function ramaProjektu({ lewa, prawa, wysokosc, stale, uzytkowe, snieg, wi
   const wLewo = { pochylenie: -90 };
   const wPrawo = { pochylenie: 90 };
   for (const [i, L] of [[0, lewa!], [1, prawa!]] as const) {
-    const [strop, dach] = [`strop${i}`, `dach${i}`];
-    kladz('stale', strop, L, stale!);
+    const [naStropie, dach] = [`strop${i}`, `dach${i}`];
     // Stropodach jest lżejszy od stropu.
-    kladz('stale', dach, L, Math.round(stale! * 7.5) / 10);
-    kladz('uzytkowe', strop, L, uzytkowe!);
+    const staleDachu = Math.round(stale! * 7.5) / 10;
+    const [podloga, pokrycie] = [strop(naStropie, 'Strop', WARSTWY_STROPU, stale!, uzytkowe!), strop(dach, 'Stropodach', WARSTWY_DACHU, staleDachu, 0)];
+    kladz('stale', naStropie, L, stale!, podloga ? { zeStropu: { czesc: 'stale', strop: podloga } } : {});
+    kladz('stale', dach, L, staleDachu, pokrycie ? { zeStropu: { czesc: 'stale', strop: pokrycie } } : {});
+    kladz('uzytkowe', naStropie, L, uzytkowe!, podloga ? { zeStropu: { czesc: 'zmienne', strop: podloga } } : {});
     kladz('snieg1', dach, L, snieg!);
     kladz('snieg2', dach, L, i === 0 ? snieg! : snieg! / 2);
     kladz('snieg3', dach, L, i === 0 ? snieg! / 2 : snieg!);

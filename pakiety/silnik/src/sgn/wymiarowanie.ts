@@ -7,6 +7,7 @@
  */
 import { wgNormy, type KrokZeZrodlem } from '../normy.ts';
 import { pracujacy, zaokraglijX, type Model } from '../model.ts';
+import type { Przestrzen } from '../przekroj/kierunek.ts';
 import { minOdstepPretow, najwiekszeStrzemie, poleKola } from '../przekroj/prety.ts';
 import { calaSzerokosc } from '../przekroj/wspolpraca.ts';
 import { niosace, zamocowana } from '../podpory.ts';
@@ -20,6 +21,7 @@ export interface Wymiarowanie {
   strona: Strona;
   x: number;
   MEd: number;
+  NEd: number;
   muEff: number;
   /** null = moment jest tak duży, że sam beton go nie zrównoważy i równanie nie ma rozwiązania. */
   xiEff: number | null;
@@ -73,12 +75,22 @@ export interface DanaWymiarowania {
   jednostka: string;
 }
 
+export interface SilyWMiejscu {
+  readonly MEd: number;
+  readonly NEd: number;
+}
+
 /** Dlaczego tej belki nie da się tak policzyć. null = da się. */
-export function bezWymiarowania({ projekt: { przekroj, belka }, przestrzen }: Model): string | null {
+export function bezWymiarowania({ projekt: { przekroj, belka }, przestrzen }: Model, pominiete: Partial<Pick<Przestrzen, 'N' | 'bok'>> = {}): string | null {
   if (przekroj.ksztalt !== 'prostokat' && przekroj.ksztalt !== 'teowy') return 'Te wzory są dla prostokąta i teownika, a ta belka ma inny kształt, więc policzyła ją tylko metoda ogólna, w warunku „Zginanie”.';
-  if (przestrzen && (przestrzen.bok || przestrzen.N || belka.obrot)) return 'Te wzory są na zginanie tylko w pionie, a tę belkę obciąża też siła z boku albo wzdłuż.';
+  if (przestrzen && ((przestrzen.bok && !pominiete.bok) || (przestrzen.N && !pominiete.N) || belka.obrot)) return 'Te wzory są na zginanie tylko w pionie, a tę belkę obciąża też siła z boku albo wzdłuż.';
   return null;
 }
+
+const najwiekszy = (wartosci: ArrayLike<number>): number => Array.from(wartosci).reduce((naj, v) => Math.max(naj, Math.abs(v)), 0);
+
+export const zginaWBok = ({ bok, Mmin, Mmax }: Pick<Analiza['sgn'], 'bok' | 'Mmin' | 'Mmax'>): boolean =>
+  bok != null && Math.max(najwiekszy(bok.Mmin), najwiekszy(bok.Mmax)) > PROG * Math.max(1, najwiekszy(Mmin), najwiekszy(Mmax));
 
 /** Tyle warstw prętów próbujemy zmieścić. */
 const NAJWIECEJ_WARSTW = 3;
@@ -113,14 +125,14 @@ export function miejscaWymiarowania({ projekt: { belka }, strefyPodpor }: Model)
  * @param odcinek część belki, w której szukamy największego momentu. Brak = cała.
  */
 export function wymiarujZginanie(
-  belka: Model, { sgn, sprawdzenia }: Pick<Analiza, 'sgn' | 'sprawdzenia'>, strona: Strona, odcinek: { od: number; do: number } = { od: 0, do: Infinity },
+  belka: Model, { sgn, sprawdzenia }: Pick<Analiza, 'sgn' | 'sprawdzenia'>, strona: Strona, odcinek: { od: number; do: number } = { od: 0, do: Infinity }, sily?: SilyWMiejscu,
 ): Wymiarowanie | null {
-  if (bezWymiarowania(belka)) return null;
+  if (bezWymiarowania(belka, sily && { N: true, bok: !zginaWBok(sgn) })) return null;
   const M = (s: Strona) => (s === 'dol' ? sgn.Mmax : sgn.Mmin.map((v) => -v));
   const momenty = M(strona);
   const wOdcinku = (k: number) => belka.x[k]! >= odcinek.od - 1e-9 && belka.x[k]! <= odcinek.do + 1e-9;
   const i = momenty.reduce((naj, v, k) => (wOdcinku(k) && (naj < 0 || v > momenty[naj]! * (1 + 1e-9)) ? k : naj), -1);
-  const MEd = momenty[i]!;
+  const { MEd, NEd } = sily ?? { MEd: momenty[i]!, NEd: 0 };
   if (MEd <= PROG * Math.max(1, ...momenty, ...M(przeciwna(strona)))) return null;
 
   const model = wSytuacji(belka, sprawdzenia.find((s) => s.id === 'zginanie')?.sytuacja ?? 'trwala');
@@ -142,7 +154,8 @@ export function wymiarujZginanie(
   const hf = przekroj.ksztalt === 'teowy' ? przekroj.hf : 0;
   const zwezona = sekcja.zwezone?.[strona]?.polka;
   const beff = !polkaSciskana ? bw : zwezona ? calaSzerokosc(zwezona, zwezona.bEff) : przekroj.bf;
-  const wspolne = { M: MEd * 1e6, fc, fy, h, bw, beff, hf, fi: srednicaStrony(model, strona), Es: stal.Es, epsCu: beton.epsCu3, lambda: beton.lambda };
+  const doOsi = strona === 'dol' ? h - model.geometria.yc : model.geometria.yc;
+  const wspolne = { M: MEd * 1e6, N: NEd * 1e3, doOsi, fc, fy, h, bw, beff, hf, fi: srednicaStrony(model, strona), Es: stal.Es, epsCu: beton.epsCu3, lambda: beton.lambda };
 
   const fiS = najwiekszeStrzemie(model.projekt);
   const odKrawedzi = zbrojenie.otulina + fiS;
@@ -202,6 +215,13 @@ export function wymiarujZginanie(
   });
 
   const { rzeczywisty, Mp, As1p, Mw, b, mu, xi, xiLim, zeta } = r;
+  const zSila = NEd !== 0;
+
+  if (zSila) {
+    dodaj('z_s', 'Od osi przekroju do prętów rozciąganych', 'Na tym ramieniu siła podłużna zmienia moment względem prętów.', d - doOsi, 'mm', String.raw`z_s = d - y_c`, `${t(d, 1)} - ${t(doOsi, 1)}`, '6.1');
+    dodaj('M_s', 'Moment względem prętów rozciąganych', NEd > 0 ? 'Siła rozciąga rygiel, więc odciąża beton, a całą przejmują pręty.' : 'Siła ściska rygiel, więc dociąża beton, a pręty odciąża.', kNm(r.Ms), 'kNm',
+      String.raw`M_s = M_{Ed} - N_{Ed} \cdot z_s`, String.raw`${tex(MEd)} - ${NEd < 0 ? `(${tex(NEd)})` : tex(NEd)} \cdot ${tex((d - doOsi) / 1e3, 3)}`, '6.1');
+  }
   if (polkaSciskana) {
     dodaj('M_f', 'Moment, który przeniesie sama półka', rzeczywisty
       ? 'Tyle przenosi ściskana półka na całej grubości. Moment jest większy, więc ściskany jest też środnik i przekrój jest rzeczywiście teowy.'
@@ -214,9 +234,9 @@ export function wymiarujZginanie(
       String.raw`M_1 = ${eta}f_{cd} \cdot (b_{eff} - b_w) \cdot h_f \cdot (d - \frac{h_f}{2})`, String.raw`${Fcd} \cdot (${t(beff)} - ${t(bw)}) \cdot ${t(hf)} \cdot (${t(d, 1)} - \frac{${t(hf)}}{2}) \cdot 10^{-6}`);
     dodaj('A_{s1,1}', 'Pręty dla wysięgów półki', 'Stal, która równoważy ściskanie wysięgów półki.', cm2(As1p), 'cm²',
       String.raw`A_{s1,1} = \frac{${eta}f_{cd} \cdot (b_{eff} - b_w) \cdot h_f}{f_{yd}}`, String.raw`\frac{${Fcd} \cdot (${t(beff)} - ${t(bw)}) \cdot ${t(hf)}}{${tex(fy)}} \cdot 10^{-2}`);
-    dodaj('M_2', 'Moment dla środnika', 'Reszta momentu. Przenosi ją środnik, już jak zwykły prostokąt.', kNm(Mw), 'kNm', 'M_2 = M_{Ed} - M_1', `${tex(MEd)} - ${tex(kNm(Mp))}`);
+    dodaj('M_2', 'Moment dla środnika', 'Reszta momentu. Przenosi ją środnik, już jak zwykły prostokąt.', kNm(Mw), 'kNm', `M_2 = ${zSila ? 'M_s' : 'M_{Ed}'} - M_1`, `${tex(kNm(r.Ms))} - ${tex(kNm(Mp))}`);
   }
-  const [moment, szerokosc] = [rzeczywisty ? 'M_2' : 'M_{Ed}', polkaSciskana && !rzeczywisty ? 'b_{eff}' : przekroj.ksztalt === 'prostokat' ? 'b' : 'b_w'];
+  const [moment, szerokosc] = [rzeczywisty ? 'M_2' : zSila ? 'M_s' : 'M_{Ed}', polkaSciskana && !rzeczywisty ? 'b_{eff}' : przekroj.ksztalt === 'prostokat' ? 'b' : 'b_w'];
   dodaj(String.raw`\mu_{eff}`, 'Mi, względny moment', 'Moment podzielony przez to, co mógłby unieść beton o tej szerokości i wysokości. Bez jednostki, więc od razu mówi, czy przekrój jest mało, czy mocno obciążony.', mu, '',
     String.raw`\mu_{eff} = \frac{${moment}}{${eta}f_{cd} \cdot ${szerokosc} \cdot d^2}`, String.raw`\frac{${tex(kNm(Mw))} \cdot 10^6}{${Fcd} \cdot ${t(b)} \cdot ${t(d, 1)}^2}`);
   if (xi !== null) {
@@ -229,6 +249,7 @@ export function wymiarujZginanie(
   const podwojne = r.As2 > 0;
   /** Pręty rozciągane numeruje się po kolei: wysięgi półki, beton środnika, para z prętami ściskanymi. */
   const [betonu, pary] = rzeczywisty ? ['A_{s1,2}', 'A_{s1,3}'] : ['A_{s1,1}', 'A_{s1,2}'];
+  const wKilku = rzeczywisty || zSila;
   if (xi !== null) {
     dodaj(String.raw`\xi_{eff} / \xi_{eff,lim}`, podwojne ? 'Beton nie wystarczy' : 'Stal popłynie pierwsza', podwojne
       ? 'Strefa ściskana byłaby za wysoka i beton zmiażdżyłby się nagle. Zostawiamy ją na granicy, a resztę momentu dajemy prętom ściskanym.'
@@ -255,11 +276,12 @@ export function wymiarujZginanie(
   } else {
     dodaj(String.raw`\zeta_{eff}`, 'Dzeta, względne ramię sił', 'Odległość między siłą w betonie a siłą w prętach, podzielona przez wysokość użyteczną.', zeta, '',
       String.raw`\zeta_{eff} = 1 - \frac{\xi_{eff}}{2}`, String.raw`1 - \frac{${tex(xi!, 4)}}{2}`);
-    dodaj(rzeczywisty ? betonu : 'A_{s1}', rzeczywisty ? 'Pręty dla środnika' : 'Potrzebne pręty rozciągane', 'Moment podzielony przez ramię daje siłę w prętach, a siła podzielona przez granicę plastyczności ich pole.', cm2(r.As1b), 'cm²',
-      String.raw`${rzeczywisty ? betonu : 'A_{s1}'} = \frac{${moment}}{\zeta_{eff} \cdot d \cdot f_{yd}}`,
+    dodaj(wKilku ? betonu : 'A_{s1}', rzeczywisty ? 'Pręty dla środnika' : zSila ? 'Pręty dla momentu' : 'Potrzebne pręty rozciągane', 'Moment podzielony przez ramię daje siłę w prętach, a siła podzielona przez granicę plastyczności ich pole.', cm2(r.As1b), 'cm²',
+      String.raw`${wKilku ? betonu : 'A_{s1}'} = \frac{${moment}}{\zeta_{eff} \cdot d \cdot f_{yd}}`,
       String.raw`\frac{${tex(kNm(Mw))} \cdot 10^6}{${tex(zeta, 4)} \cdot ${t(d, 1)} \cdot ${tex(fy)}} \cdot 10^{-2}`);
   }
-  const czesci: [string, number][] = [...(rzeczywisty ? [['A_{s1,1}', As1p] as [string, number]] : []), [betonu, r.As1b], ...(podwojne ? [[pary, r.As1s] as [string, number]] : [])];
+  if (zSila) dodaj('A_{s,N}', 'Pręty dla siły podłużnej', NEd > 0 ? 'Rozciąganie dokłada prętów.' : 'Ściskanie ich ujmuje.', cm2(r.AsN), 'cm²', String.raw`A_{s,N} = \frac{N_{Ed}}{f_{yd}}`, String.raw`\frac{${tex(NEd)} \cdot 10^3}{${tex(fy)}} \cdot 10^{-2}`);
+  const czesci: [string, number][] = [...(rzeczywisty ? [['A_{s1,1}', As1p] as [string, number]] : []), [betonu, r.As1b], ...(podwojne ? [[pary, r.As1s] as [string, number]] : []), ...(zSila ? [['A_{s,N}', r.AsN] as [string, number]] : [])];
   if (czesci.length > 1) {
     dodaj('A_{s1}', 'Potrzebne pręty rozciągane', 'Suma wszystkich części.', cm2(r.As1), 'cm²', `A_{s1} = ${czesci.map(([symbol]) => symbol).join(' + ')}`, czesci.map(([, As]) => tex(cm2(As), 2)).join(' + '));
   }
@@ -299,7 +321,7 @@ export function wymiarujZginanie(
   const { parametry } = model.projekt;
   const dana = (symbol: string, nazwa: string, wartosc: number, jednostka = '', miejsca = 0): DanaWymiarowania => ({ symbol, nazwa, wartosc, jednostka, miejsca });
   const dane = [
-    dana('M_Ed', 'Największy moment obliczeniowy po tej stronie', MEd, 'kNm', 1),
+    dana('M_Ed', 'Największy moment obliczeniowy po tej stronie', MEd, 'kNm', 1), ...(zSila ? [dana('N_Ed', 'Siła podłużna w tej samej kombinacji, dodatnia rozciąga', NEd, 'kN', 1)] : []),
     ...(przekroj.ksztalt === 'prostokat' ? [dana('b', 'Szerokość belki', bw, 'mm')] : [
       dana('b_w', 'Szerokość środnika', bw, 'mm'),
       ...(polkaSciskana ? [...(zwezona ? [] : [dana('b_eff', 'Szerokość półki, cała współpracuje', beff, 'mm')]), dana('h_f', 'Grubość półki', hf, 'mm')] : []),
@@ -314,14 +336,17 @@ export function wymiarujZginanie(
     dana('f_ctm', 'Średnia wytrzymałość betonu na rozciąganie', model.beton28.fctm, 'MPa', 2), dana('b_t', 'Średnia szerokość strefy rozciąganej', min.bt, 'mm'),
   ];
   return {
-    dane, podejscia, pretySciskane, strona, x: model.x[i]!, MEd, muEff: mu, xiEff: xi, xiEffLim: xiLim, zetaEff: podwojne ? 1 - xiLim / 2 : zeta,
+    dane, podejscia, pretySciskane, strona, x: model.x[i]!, MEd, NEd, muEff: mu, xiEff: xi, xiEffLim: xiLim, zetaEff: podwojne ? 1 - xiLim / 2 : zeta,
     As1: r.As1, As2: r.As2, AsMin, prety, AsWBelce: polePretow(model, sekcja, strona), skladWBelce: skladPretow(model, sekcja, strona), kroki: wgNormy('EC2-1-1:2008', kroki),
   };
 }
 
 /** Sam rachunek, w N i mm. */
-function policz(p: { M: number; fc: number; fy: number; bw: number; beff: number; hf: number; Es: number; epsCu: number; lambda: number }, d: number, a2: number) {
-  const { M, fc, fy, bw, beff, hf, Es, epsCu, lambda } = p;
+function policz(p: { M: number; N: number; doOsi: number; fc: number; fy: number; bw: number; beff: number; hf: number; Es: number; epsCu: number; lambda: number }, d: number, a2: number) {
+  const { N, fc, fy, bw, beff, hf, Es, epsCu, lambda } = p;
+  const Ms = p.M - N * (d - p.doOsi);
+  const M = Math.max(0, Ms);
+  const AsN = N / fy;
   const rzeczywisty = beff > bw && M > fc * beff * hf * (d - hf / 2);
   const Mp = rzeczywisty ? fc * (beff - bw) * hf * (d - hf / 2) : 0;
   const As1p = rzeczywisty ? (fc * (beff - bw) * hf) / fy : 0;
@@ -338,5 +363,5 @@ function policz(p: { M: number; fc: number; fy: number; bw: number; beff: number
   const zeta = xi === null ? 0.5 : 1 - xi / 2;
   const As1b = podwojne ? (xiLim * b * d * fc) / fy : Mw / (zeta * d * fy);
   const As1s = podwojne ? (As2 * sigmaS2) / fy : 0;
-  return { d, rzeczywisty, Mp, As1p, As1b, As1s, Mw, b, mu, xi, xiLim, Mlim, xLim, sigmaS2, As1: As1p + As1b + As1s, As2, zeta };
+  return { d, Ms, AsN, rzeczywisty, Mp, As1p, As1b, As1s, Mw, b, mu, xi, xiLim, Mlim, xLim, sigmaS2, As1: Math.max(0, As1p + As1b + As1s + AsN), As2, zeta };
 }

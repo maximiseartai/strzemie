@@ -1,10 +1,11 @@
 /** Droga ze stropu do elementu w jego własnym widoku i z powrotem. */
-import { geometriaPrzekroju, type RygielPrzySlupie, type SlupNaStopie } from '@strzemie/silnik';
-import { bezPretow, silySztuki, ukladSlupa, zSilamiStropu, type Teczka } from '@strzemie/strop';
-import { ID_SLUPA, policzSlupUkladu, type Uklad } from '@strzemie/uklady';
+import { geometriaPrzekroju, type RygielPrzySlupie } from '@strzemie/silnik';
+import { bezPretow, silySztuki, zSilamiStropu, type Teczka } from '@strzemie/strop';
+import type { Uklad } from '@strzemie/uklady';
 import { useTeczka, zakonczPraceWElemencie } from '../stan/teczka.ts';
-import { otworzPret, otworzZeStropu, wrocDoStropu } from '../stan/uklad.ts';
+import { otworzPret, otworzZeStropu, wrocDoStropu, type SlupNadStopa } from '../stan/uklad.ts';
 import { useWidok } from '../stan/widok.ts';
+import { slupWStropie } from '../stopa/slup-nad-stopa.ts';
 import { poZmianachUkladu, ukladElementu, type SlupAlboStopa } from './ekrany.ts';
 import { ktoraSztuka, najgorszaSztuka, otwartyElement, wpisz } from './elementy.ts';
 import { element, nazwaSztuki } from './opisy.ts';
@@ -51,16 +52,10 @@ function rygielNadSlupem(id: string, nr: number): RygielPrzySlupie | null {
   }, null);
 }
 
-function slupNaStopie(id: string, nr: number): SlupNaStopie | null {
+function slupNaStopie(id: string, nr: number): SlupNadStopa | null {
   const { teczka } = useTeczka.getState();
-  const nad = teczka?.polaczenia.find((p) => p.do.element === id && (p.do.nr ?? 0) === nr)?.z;
-  const e = teczka && nad && element(teczka, nad.element);
-  const sily = teczka && nad && silySztuki(silyStropu(teczka), nad.element, nad.nr ?? 0);
 
-  if (!teczka || !sily || e?.rodzaj !== 'slup' || !e.slup.zbrojenie) return null;
-  const s = policzSlupUkladu(ukladSlupa(teczka, sily), ID_SLUPA);
-
-  return s.ok ? { dane: s.dane, wzdluzL: 'b' } : null;
+  return teczka && slupWStropie(teczka, silyStropu(teczka), id, nr);
 }
 
 /** Fałsz, gdy elementu nie da się policzyć, bo coś nad nim jest zepsute. Wtedy tylko się zaznacza. */
