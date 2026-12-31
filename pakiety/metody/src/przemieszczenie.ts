@@ -1,5 +1,5 @@
 /** Przemieszczenie wybranego punktu z równania pracy wirtualnej, dla każdej przyczyny i składowej z tabeli projektu. */
-import { pochodna, policzUklad, przedzialyPreta, RUCHY, wartosc, zdejmijWiez, type Policzony, type Rachunek, type Uklad, type WiezUkladu, type WynikUkladu } from '@strzemie/uklady';
+import { ostrzezenia, pochodna, policzUklad, przedzialyPreta, RUCHY, wartosc, zdejmijWiez, type Policzony, type Rachunek, type Uklad, type WiezUkladu, type WynikUkladu, type ZUwagami } from '@strzemie/uklady';
 import type { Ciecie } from './figury.ts';
 import { rozpiszPrace, type Praca } from './praca.ts';
 import {
@@ -8,7 +8,7 @@ import {
 
 const stanSily = (k: Kierunek): string => `jedynka-${k}`;
 
-export interface ZadaniePrzemieszczenia {
+export interface ZadaniePrzemieszczenia extends ZUwagami {
   ok: true;
   punkt: Punkt;
   kierunki: Kierunek[];
@@ -36,7 +36,7 @@ export function przygotujPrzemieszczenie(zadany: Uklad, punkt: Punkt, zdjete: re
   const wynik = policzUklad(uklad);
   if (!wynik.ok) return wynik;
   const jednostkowy = zdjete.length === 0 ? wynik : policzUklad(zdjete.reduce(zdejmijWiez, uklad));
-  return jednostkowy.ok ? { ok: true, punkt, kierunki, uklad, wezel, wynik, jednostkowy } : jednostkowy;
+  return jednostkowy.ok ? { ok: true, punkt, kierunki, uklad, wezel, wynik, jednostkowy, uwagi: ostrzezenia(wynik, jednostkowy) } : jednostkowy;
 }
 
 export const stanJednostkowy = (z: ZadaniePrzemieszczenia, kierunek: Kierunek): Rachunek => odPrzypadku(z.jednostkowy, stanSily(kierunek));

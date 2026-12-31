@@ -45,6 +45,10 @@ Program nie zawiera AI, losowości bez jawnego ziarna ani zapytań do zewnętrzn
 - Testy porównują z wartością z normy, książki albo wzoru zamkniętego, nigdy z wynikiem samego silnika.
 - Element dokumentu (podpora, obciążenie, pręt, połączenie) albo zmienia wynik, albo program nazywa go w uwagach. Pilnuje tego `cicheElementy` z `pakiety/silnik/testy/ciche-elementy.ts` w silniku, układach, powierzchniach i stropie. Nowy pakiet z dokumentem dostaje taki sam test.
 
+## Ostrzeżenia rachunku
+
+Układ może się policzyć i mimo to mieć ostrzeżenie: część obciążenia leży poza prętem albo wynik traci dokładność. `policzUklad` oddaje je w `uwagi`, a `ostrzezenia(...)` zbiera je z kilku rachunków bez powtórzeń. Kto liczy układ, oddaje je dalej, a pilnuje tego reguła `repo/ostrzezenia-rachunku`. Rachunek pomocniczy, którego ostrzeżenia pokaże inny, woła `policzBezOstrzezen`. Na ekranie stoją pod odpowiedzią: w metodach daje je `Arkusz`, w konstrukcji panel odpowiedzi, a w ryglu, słupie i stopie `PanelElementu`.
+
 ## Kontrakt modułów silnika
 
 ```ts

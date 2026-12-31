@@ -1,7 +1,8 @@
 /** Wszystko, co ekran liczy z zadania. Każda funkcja jest czysta, a hooki tylko pilnują, żeby nie liczyć dwa razy tego samego. */
 import { useMemo } from 'react';
 import { useShallow } from 'zustand/react/shallow';
-import { jestKratownica, osOdksztalcona, policzUklad, type Policzony, type Uklad, type WynikUkladu } from '@strzemie/uklady';
+import type { Uwaga } from '@strzemie/silnik';
+import { jestKratownica, ostrzezenia, osOdksztalcona, policzBezOstrzezen, policzUklad, type Policzony, type Uklad, type WynikUkladu } from '@strzemie/uklady';
 import {
   dzialaPrzyczyna, kierunkiPunktu, odPrzyczyn, PRZYCZYNY, rodzajKierunku, sztywnoscPorownawcza, wedlugPrzyczyn, type Kierunek, type Przyczyna, type Punkt,
 } from '@strzemie/metody';
@@ -16,6 +17,7 @@ export interface Podstawa {
   /** Układ z trzema przyczynami. */
   uklad: Uklad;
   wynik: WynikUkladu;
+  uwagi: Uwaga[];
   /** Przyczyny, które w zadaniu są, i te, na które teraz patrzymy. */
   dostepne: Przyczyna[];
   przyczyny: Przyczyna[];
@@ -44,7 +46,7 @@ export function usePodstawa(): Podstawa {
     const uklad = wedlugPrzyczyn(zlozUklad(zadanie));
     const wynik = policzUklad(uklad);
     const kratownica = wynik.ok && jestKratownica(wynik);
-    return { uklad, wynik, kratownica, dostepne: PRZYCZYNY.filter((p) => dzialaPrzyczyna(uklad, p)), EI: sztywnoscPorownawcza(uklad), litery: kratownica ? 'EA' as const : 'EI' as const };
+    return { uklad, wynik, uwagi: ostrzezenia(wynik), kratownica, dostepne: PRZYCZYNY.filter((p) => dzialaPrzyczyna(uklad, p)), EI: sztywnoscPorownawcza(uklad), litery: kratownica ? 'EA' as const : 'EI' as const };
   }, [zadanie]);
   return useMemo(() => {
     const razem = wybrana === 'razem' || !policzone.dostepne.includes(wybrana);
@@ -57,7 +59,7 @@ export function useStartowyPunkt(): ReturnType<typeof najdalej> | null {
   const moje = useMoje();
   const zrodlo = usePrzemieszczenia((s) => s.zrodlo);
   return useMemo(() => {
-    const wynik = policzUklad(wedlugPrzyczyn(zrodlo === 'moja' ? zadanieZ(moje).uklad : PRZYKLADY[zrodlo].uklad()));
+    const wynik = policzBezOstrzezen(wedlugPrzyczyn(zrodlo === 'moja' ? zadanieZ(moje).uklad : PRZYKLADY[zrodlo].uklad()));
     return wynik.ok ? najdalej(wynik) : null;
   }, [zrodlo, moje]);
 }

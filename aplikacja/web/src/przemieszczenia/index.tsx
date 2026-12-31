@@ -75,7 +75,7 @@ function Punkt({ podstawa, wynik, gora, najwyzej }: PropsMetody) {
   const zadanie = useMemo(() => przygotujPrzemieszczenie(podstawa.uklad, punkt), [podstawa.uklad, punkt]);
   const nazwa = 'wezel' in punkt ? punkt.wezel : podstawa.kratownica ? punkt.pret : zadanie.ok ? zadanie.wezel : '';
   return (
-    <Arkusz podstawa={podstawa} gora={gora} odpowiedz={zadanie.ok ? <OdpowiedzPunktu podstawa={podstawa} zadanie={zadanie} kierunek={kierunek} nazwa={nazwa} /> : null}>
+    <Arkusz podstawa={podstawa} uwagi={zadanie.uwagi} gora={gora} odpowiedz={zadanie.ok ? <OdpowiedzPunktu podstawa={podstawa} zadanie={zadanie} kierunek={kierunek} nazwa={nazwa} /> : null}>
       <RysunekPunktu podstawa={podstawa} wynik={wynik} punkt={punkt} kierunek={kierunek} najwyzej={najwyzej} />
       <KrokiPunktu podstawa={podstawa} wynik={wynik} punkt={punkt} kierunek={kierunek} />
     </Arkusz>
@@ -91,7 +91,7 @@ function Sily({ podstawa, wynik, gora, najwyzej }: PropsMetody) {
   const gotowa = ocena?.stan === 'gotowy';
   const indeks = indeksPrzyczyny(oznaczenia, przyczyny.length === 1 ? przyczyny[0]! : 'sily');
   return (
-    <Arkusz podstawa={podstawa} gora={gora} odpowiedz={<OdpowiedzSil podstawa={podstawa} wynik={wynik} metoda={metoda} mechanizm={mechanizm} X={X} indeks={indeks} />}>
+    <Arkusz podstawa={podstawa} uwagi={metoda?.uwagi ?? []} gora={gora} odpowiedz={<OdpowiedzSil podstawa={podstawa} wynik={wynik} metoda={metoda} mechanizm={mechanizm} X={X} indeks={indeks} />}>
       <RysunekSil podstawa={podstawa} wynik={wynik} metoda={metoda} mechanizm={mechanizm} X={X} najwyzej={najwyzej} />
       {wynik.wyznaczalnosc.stopien > 0 ? <KrokiSil podstawa={podstawa} wynik={wynik} metoda={metoda} gotowa={gotowa} /> : null}
     </Arkusz>

@@ -2,7 +2,7 @@
  * Metoda sił krok po kroku: układ podstawowy, stany jednostkowe, współczynniki δ, układ równań, nałożenie i kontrola kinematyczna.
  * Wszystkie liczby wychodzą z rozpisanego mnożenia wykresów, więc to, co widać na ekranie, jest tym, z czego powstał wynik.
  */
-import { obciazenieWiezi, policzUklad, rachunek, RUCHY, RUCHY_PRETA, zbudujModel, zdejmijWiez, type Policzony, type Rachunek, type Uklad, type WiezUkladu } from '@strzemie/uklady';
+import { obciazenieWiezi, ostrzezenia, policzUklad, rachunek, RUCHY, RUCHY_PRETA, zbudujModel, zdejmijWiez, type Policzony, type Rachunek, type Uklad, type WiezUkladu, type ZUwagami } from '@strzemie/uklady';
 
 import { rozpiszPrace, ruchPodpory, type Praca } from './praca.ts';
 import { kluczWiezi, ocenPodstawowy, sztywnoscWiezi, ukladyPodstawowe, wiezi } from './wiezi.ts';
@@ -10,7 +10,7 @@ import { mnoznikiPrzyczyn, odPrzyczyn, odPrzypadku, PRZYCZYNY, wedlugPrzyczyn, t
 
 const stanX = (i: number): string => `X${i + 1}`;
 
-export interface MetodaSil {
+export interface MetodaSil extends ZUwagami {
   uklad: Uklad;
   zdjete: readonly WiezUkladu[];
   /** Układ bez zdjętych więzi: najpierw trzy przyczyny, potem stany X = 1. */
@@ -43,7 +43,7 @@ export function metodaSil(zadany: Uklad, zdjete: readonly WiezUkladu[]): MetodaS
     return jedynki.map((j) => rozpiszPrace(j, rzeczywisty));
   };
   return {
-    uklad, zdjete, podstawowy,
+    uklad, zdjete, podstawowy, uwagi: ostrzezenia(podstawowy),
     delta: jedynki.map((i) => jedynki.map((k) => rozpiszPrace(i, k))),
     podatnosci: zdjete.map((w) => { const k = sztywnoscWiezi(uklad, w); return k === null ? 0 : 1 / k; }),
     wolne: { sily: od('sily'), temperatura: od('temperatura'), osiadanie: od('osiadanie') },

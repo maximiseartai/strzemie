@@ -9,6 +9,7 @@ import {
   najgorszyUkladStanu, nowyProjekt, PARAMETRY_PL, zbudujModel as zbudujModelBelki, type Model as ModelBelki, type Parametry, type Przypadek, type StanKombinacji, type Uwaga,
 } from '@strzemie/silnik';
 import { przechylRamy, stanyPrzechylu, type Przechyl } from './imperfekcje.ts';
+import { ostrzezenia } from './ostrzezenia.ts';
 import { policzUklad } from './policz.ts';
 import type { ObciazenieUkladu, PrzypadekUkladu, Uklad, Wezel } from './schemat.ts';
 import type { Stan } from './statyka/rozwiaz.ts';
@@ -47,6 +48,7 @@ export interface RamaWKombinacjach {
   /** To, o co pytają kombinacje silnika: współczynniki i rodzaj każdego przypadku, bez sił. */
   model: ModelBelki;
   przypadki: readonly Przypadek[];
+  uwagi: Uwaga[];
 }
 
 export type WynikRamy = ({ ok: true } & RamaWKombinacjach) | { ok: false; uwagi: Uwaga[] };
@@ -89,7 +91,7 @@ function policzRame(uklad: Uklad, parametry: ParametryKombinacji, przechyl: Prze
   if (!rama.ok) return { ok: false, uwagi: rama.uwagi };
   const jaki = przechyl && przechylRamy(rama.model, przechyl);
   return {
-    ok: true, rama, opis, przechyl: jaki, wersje: wersjeRamy(rama, jaki), parametry,
+    ok: true, rama, uwagi: ostrzezenia(rama), opis, przechyl: jaki, wersje: wersjeRamy(rama, jaki), parametry,
     model: zbudujModelBelki({ ...nowyProjekt(), parametry: { ...PARAMETRY_PL, ...parametry } }),
     przypadki: opis.map(({ zrodlo, przeslo, zwrot }): Przypadek => ({ ...tozsamosc(zrodlo, przeslo, zwrot), ...BEZ_SIL })),
   };

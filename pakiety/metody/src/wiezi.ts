@@ -1,6 +1,6 @@
 /** Więzi, które w metodzie sił można zdjąć, i układy podstawowe, które z tego powstają. */
 import {
-  jestKratownica, policzUklad, RUCHY, zdejmijWiez, type Policzony, type Uklad, type WiezUkladu, type WynikUkladu,
+  jestKratownica, policzBezOstrzezen, RUCHY, zdejmijWiez, type Policzony, type Uklad, type WiezUkladu, type WynikUkladu,
 } from '@strzemie/uklady';
 
 export const kluczWiezi = (w: WiezUkladu): string => (w.co === 'podpora' ? `${w.wezel}.${w.ruch}` : w.co === 'koniec' ? `${w.pret}.${w.koniec}.${w.ruch}` : `${w.lacznik}.${w.ruch}`);
@@ -40,7 +40,7 @@ export type OcenaPodstawowego =
   | { stan: 'mechanizm'; wynik: Extract<WynikUkladu, { ok: false }> };
 
 export function ocenPodstawowy(uklad: Uklad, zdjete: readonly WiezUkladu[]): OcenaPodstawowego {
-  const wynik = policzUklad(zdjete.reduce(zdejmijWiez, uklad));
+  const wynik = policzBezOstrzezen(zdjete.reduce(zdejmijWiez, uklad));
   if (!wynik.ok) return { stan: 'mechanizm', wynik };
   const { stopien } = wynik.wyznaczalnosc;
   return stopien === 0 ? { stan: 'gotowy', wynik } : { stan: 'zaMalo', wynik, brakuje: stopien };

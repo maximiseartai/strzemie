@@ -25,6 +25,9 @@ export async function zapiszSaf(dokument: Uklad, sily: readonly WierszSil[] = []
   if (uklad.laczniki?.length) uwagi.dodaj('blad', 'SAF nie zapisze belek, które leżą na sobie i mają wspólne samo ugięcie.');
   const rozlozone = rozlozNaPrety(uklad);
   if (!rozlozone.ok) return { ok: false, uwagi: [...uwagi.lista(), ...rozlozone.uwagi] };
+
+  for (const { poziom, tresc } of rozlozone.uwagi) uwagi.dodaj(poziom, tresc);
+
   const { model } = rozlozone.wynik;
   if (uklad.scinanie) uwagi.dodaj('informacja', 'SAF nie mówi, czy ścinanie wygina pręty. Ustaw to w drugim programie, inaczej siły będą się trochę różnić.');
   if (uklad.elementy?.length) uwagi.dodaj('informacja', 'SAF nie ma prętów zbrojeniowych, więc zbrojenie nie jest w tym pliku. Jest w pliku Strzemienia.');

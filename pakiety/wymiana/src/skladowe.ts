@@ -3,7 +3,7 @@
  * i mimośrody na te same składowe, z których liczy, więc zapis do obcego programu nie może policzyć ich inaczej.
  */
 import type { Uwaga } from '@strzemie/silnik';
-import { katyKierunku, osiePodpory, osiePreta, policzUklad, RUCHY, wiersz as os, zbudujModel, type ObciazenieUkladu, type PodporaWezla, type Policzony, type Pret, type Uklad, type Wektor, type Wezel } from '@strzemie/uklady';
+import { katyKierunku, osiePodpory, osiePreta, ostrzezenia, policzUklad, RUCHY, wiersz as os, zbudujModel, type ObciazenieUkladu, type PodporaWezla, type Policzony, type Pret, type Uklad, type Wektor, type Wezel } from '@strzemie/uklady';
 import { dlugosc, naZwPionie, plus, razy } from './osie.ts';
 
 const SKLADOWE = 6;
@@ -24,7 +24,7 @@ export interface NaPrecie {
 const RESZTA = 1e-12;
 const zeruj = (s: Float64Array): Skladowe => { const m = s.reduce((a, v) => Math.max(a, Math.abs(v)), 0); return Array.from(s, (v) => (Math.abs(v) <= RESZTA * m ? 0 : v)); };
 
-export type Rozlozone = { ok: true; wynik: Policzony; obciazenia: NaPrecie[] } | { ok: false; uwagi: Uwaga[] };
+export type Rozlozone = { ok: true; wynik: Policzony; obciazenia: NaPrecie[]; uwagi: Uwaga[] } | { ok: false; uwagi: Uwaga[] };
 
 export function rozlozNaPrety(uklad: Uklad): Rozlozone {
   const naPretach = uklad.obciazenia.filter((o) => 'prety' in o && o.rodzaj !== 'temperatura');
@@ -57,7 +57,7 @@ export function rozlozNaPrety(uklad: Uklad): Rozlozone {
     }
     return wynikPreta;
   }));
-  return { ok: true, wynik, obciazenia };
+  return { ok: true, wynik, obciazenia, uwagi: ostrzezenia(wynik) };
 }
 
 /**

@@ -3,7 +3,7 @@ export { WERSJA_UKLADU, wczytajDokument, type Dokument } from './wersje.ts';
 export { kierunekSily, osMomentu, osiePodpory, osiePreta, wiersz, type Osie, type Wektor } from './osie.ts';
 export type { CechyPreta } from './cechy.ts';
 export { zbudujModel, type Model, type PretModelu } from './model.ts';
-export { policzUklad } from './policz.ts';
+export { policzBezOstrzezen, policzUklad } from './policz.ts';
 export * from './wyniki.ts';
 export type { Stan } from './statyka/rozwiaz.ts';
 export { kondensuj, macierzPreta, przejdz, silyWyjsciowe, WIELKOSCI, type Kondensacja, type ObciazeniePreta, type Wielkosc } from './statyka/pret.ts';
@@ -31,3 +31,5 @@ export { ID_STOPY, nowaStopa, policzStopeUkladu, silyZRamy, slupStopy, zmienSlup
 export * from './gotowe.ts';
 export { jestKratownica, krokiUkladu, przekrojRittera, rachunek, wypadkoweObciazen, type Czesc, type Dzialanie, type Kawalek, type PrzekrojRittera, type Rachunek, type Rozdzial } from './kroki/index.ts';
 export { rozdzialDrugiegoRzedu, rozdzialSilyKrytycznej } from './kroki/statecznosc.ts';
+
+export { ostrzezenia, type ZUwagami } from './ostrzezenia.ts';

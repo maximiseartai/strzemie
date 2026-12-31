@@ -1,0 +1,66 @@
+import type { Page } from '@playwright/test';
+import type { Uklad } from '@strzemie/uklady';
+import { PRZYKLADY } from '../src/przemieszczenia/zadania.ts';
+import { zbudujZaczatek } from '../src/uklad/zaczatki.ts';
+import { expect, odpowiedz, otworzWidok, test, zMenu } from './zaplecze.ts';
+
+const GUBIONE = 'leży poza prętem i nie jest liczona';
+
+function zObciazeniemPozaPretem(uklad: Uklad): Uklad {
+  const wydluzone = uklad.obciazenia.find((o) => o.rodzaj === 'liniowe');
+
+  return { ...uklad, obciazenia: uklad.obciazenia.map((o) => (o === wydluzone ? { ...o, x2: o.x2 + 2 } : o)) };
+}
+
+async function otworzDokument(page: Page, projekt: Uklad): Promise<void> {
+  await page.addInitScript((kopia) => {
+    if (sessionStorage.getItem('strzemie.roboczy') === null) localStorage.setItem('strzemie.roboczy', kopia);
+  }, JSON.stringify({ projekt, zrodlo: null, zapisany: false }));
+
+  await page.goto('/');
+}
+
+const ostrzezenia = (page: Page) => page.getByRole('list', { name: 'Ostrzeżenia' });
+
+test('każda metoda z listy pokazuje ostrzeżenie rachunku', async ({ page }) => {
+  await otworzDokument(page, zObciazeniemPozaPretem(PRZYKLADY.rama.uklad()));
+  await zMenu(page, 'Mechanika budowli');
+
+  const lista = page.getByRole('combobox', { name: 'Metoda', exact: true });
+  await lista.click();
+  const metody = await page.getByRole('option').allTextContents();
+  await page.keyboard.press('Escape');
+
+  expect(metody.length).toBeGreaterThan(5);
+
+  for (const metoda of metody) {
+    await lista.click();
+    await page.getByRole('option', { name: metoda, exact: true }).click();
+    await expect(lista).toHaveText(metoda);
+    await expect(ostrzezenia(page), metoda).toContainText(GUBIONE);
+  }
+
+  await page.getByRole('combobox', { name: 'Układ', exact: true }).click();
+  await page.getByRole('option', { name: PRZYKLADY.rama.nazwa, exact: true }).click();
+  await expect(ostrzezenia(page)).toHaveCount(0);
+});
+
+test('rama, rygiel, słup i stopa z tej ramy pokazują ostrzeżenie rachunku', async ({ page }) => {
+  await otworzDokument(page, zObciazeniemPozaPretem(zbudujZaczatek('projekt')));
+  await expect(odpowiedz(page)).toHaveText(/^Moment do/);
+  await expect(ostrzezenia(page)).toContainText(GUBIONE);
+  await otworzWidok(page, 'Obliczenia');
+
+  const elementy = [
+    { tabela: 'Rygle', przycisk: /^Rygiel DE, moment nad prawym słupem/, zdanie: /^Rygiel DE/ },
+    { tabela: 'Słupy', przycisk: /^Słup BE, N max/, zdanie: /^Słup BE/ },
+    { tabela: 'Stopy', przycisk: /^Otwórz stopę pod słupem B, N max/, zdanie: /^Stopa / },
+  ];
+
+  for (const { tabela, przycisk, zdanie } of elementy) {
+    await page.getByRole('region', { name: tabela, exact: true }).getByRole('button', { name: przycisk }).click();
+    await expect(odpowiedz(page)).toHaveText(zdanie);
+    await expect(ostrzezenia(page), tabela).toContainText(GUBIONE);
+    await page.getByRole('region', { name: 'Odpowiedź' }).getByRole('button', { name: 'Rama z projektu' }).click();
+  }
+});
