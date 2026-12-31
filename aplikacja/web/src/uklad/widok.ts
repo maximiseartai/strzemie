@@ -1,70 +1,138 @@
 /** Skąd patrzy kamera na konstrukcję i kiedy podjeżdża. W trakcie rysowania obraz stoi, a rusza się dopiero wtedy, gdy coś przestało się mieścić. */
 import { useUklad } from '../stan/uklad.ts';
 import type { IdWidoku } from '../scena/kadr.ts';
-import { jedz, KIERUNKI_KAMERY, useKamera } from './kamera.ts';
-import { kadruj, miesciSie, obrysRysunku, type Wolne } from './rozmieszczenie.ts';
+import { caloscSieMiesci, gdyDojedzie, obrazUstawionyRecznie, patrzZ, poleRysunku, rysujNaObrazie, stanObraz, ustawNoweMiejsce, ustawObraz, useKamera, wrocDoCalosci } from '../kamera/ekran.ts';
+import type { Ogladane, Okno } from '../kamera/prawo.ts';
+import { katyKamery, KIERUNKI_KAMERY, rzut } from '../kamera/rzut.ts';
+import type { Uklad } from '@strzemie/uklady';
+import { ogladanyUklad } from './rozmieszczenie.ts';
 import { rysowanie, ustaw } from './stan.ts';
 import { widoczny } from './wynik.ts';
 import { rzedna } from './Nakladka.tsx';
 
+const NA_NASTEPNY_PRET = 0.75;
+
+const ZA_BLISKO_BRZEGU = 0.08;
+
 /** Obraz stoi przy pręcie, który przed chwilą był otwarty jak belka, więc odjeżdża od niego, zamiast przeskoczyć. */
 let przyPrecie = false;
-export function odjedzOdPreta(): boolean {
+
+function odjedzOdPreta(): boolean {
   const byl = przyPrecie;
   przyPrecie = false;
+
   return byl;
 }
 
-let wolne: Wolne = { lewo: 0, prawo: 800, gora: 0, dol: 600 };
+let okno: Okno = { szer: 800, wys: 600, lewo: 0, prawo: 0, dol: 0 };
+
 let telefon = false;
-export function ustawMiejsce(w: Wolne, t: boolean): void {
-  wolne = w;
-  telefon = t;
+
+const samPret = (u: Uklad, id: string): Uklad => {
+  const p = u.prety.find((q) => q.id === id)!;
+
+  return { ...u, wezly: u.wezly.filter((w) => w.id === p.od || w.id === p.do), prety: [p], obciazenia: [], laczniki: [] };
+};
+
+let ostatnia: { klucz: readonly unknown[]; rzecz: Ogladane } | null = null;
+
+function rzeczNaEkranie(): Ogladane | null {
+  const { uklad } = useUklad.getState();
+
+  if (!uklad) return null;
+  const { otwierany, wykres, pokaz } = rysowanie();
+  const klucz = [uklad, otwierany, wykres, pokaz, telefon];
+
+  if (ostatnia && klucz.every((v, i) => v === ostatnia!.klucz[i])) return ostatnia.rzecz;
+  // Wykres zakrywa linie wymiarowe, więc kadr nie trzyma dla nich miejsca.
+  const rzecz = otwierany === null ? ogladanyUklad(widoczny(uklad), { telefon, nalozone: wykres ? rzedna(uklad, telefon) + 24 : 0, zWymiarami: wykres === null }) : ogladanyUklad(samPret(uklad, otwierany), { telefon, nalozone: 0, zWymiarami: true });
+  ostatnia = { klucz, rzecz };
+
+  return rzecz;
 }
 
-const nalozone = (): number => { const { uklad } = useUklad.getState(); return uklad && rysowanie().wykres ? rzedna(uklad, telefon) + 24 : 0; };
+const strona = () => { const { widok } = rysowanie();
 
-/** Wykres zakrywa linie wymiarowe, więc kadr nie trzyma dla nich miejsca. */
-const zWymiarami = (): boolean => rysowanie().wykres === null;
-const naEkranie = () => { const { uklad } = useUklad.getState(); return uklad && widoczny(uklad); };
+ return katyKamery(widok ? KIERUNKI_KAMERY[widok] : useKamera.getState()); };
+
+export function ustawMiejsce(nowe: Okno, naTelefonie: boolean, { pierwszyRaz, krawedzWReku }: { pierwszyRaz: boolean; krawedzWReku: boolean }): void {
+  okno = nowe;
+  telefon = naTelefonie;
+  const rzecz = rzeczNaEkranie();
+
+  if (!rzecz) return;
+
+  if (pierwszyRaz && odjedzOdPreta()) {
+    ustawObraz(okno, rzecz, { plynnie: true });
+
+    return patrzZ(strona());
+  }
+
+  if (pierwszyRaz) {
+    ustawObraz(okno, rzecz, { krawedzWReku: true });
+
+    return stanObraz(strona());
+  }
+
+  // Zmiana wysokości paska w trakcie rysowania nie może ruszyć obrazu, w który ktoś właśnie celuje.
+  const celuje = rysowanie().narzedzie === 'pret';
+  ustawNoweMiejsce(okno, rzecz, { krawedzWReku, obrazStoi: celuje });
+
+  if (celuje) podjedzGdyTrzeba();
+}
+
+export function odswiezObraz(): void {
+  const rzecz = rzeczNaEkranie();
+
+  if (rzecz) ustawObraz(okno, rzecz, { obrazStoi: true });
+}
 
 /** Cała konstrukcja z tej strony, z której ktoś na nią patrzy. */
 export function pokazCalosc(odRazu = false): void {
-  const uklad = naEkranie();
-  const { widok, otwierany } = rysowanie();
   // Obraz właśnie podjeżdża do pręta, który za chwilę otworzy się jak belka.
-  if (!uklad || otwierany !== null) return;
-  const k = useKamera.getState();
-  jedz(kadruj(uklad, wolne, widok ? KIERUNKI_KAMERY[widok] : k, telefon, nalozone(), zWymiarami()), odRazu);
+  if (!useUklad.getState().uklad || rysowanie().otwierany !== null) return;
+  odswiezObraz();
+  (odRazu ? stanObraz : patrzZ)(strona());
 }
+
 export function patrz(widok: IdWidoku): void {
   ustaw({ widok });
   pokazCalosc();
 }
+
+function piszePrzyBrzegu(): boolean {
+  const { narzedzie, od } = rysowanie();
+
+  if (narzedzie !== 'pret' || !od) return false;
+  const [x, y] = rzut(useKamera.getState())(od);
+  const p = poleRysunku();
+  const luz = ZA_BLISKO_BRZEGU * Math.min(p.x1 - p.x0, p.y1 - p.y0);
+
+  return x < p.x0 + luz || x > p.x1 - luz || y < p.y0 + luz || y > p.y1 - luz;
+}
+
 export function podjedzGdyTrzeba(): void {
-  const uklad = naEkranie();
-  if (!uklad || uklad.prety.length === 0 || rysowanie().otwierany !== null || miesciSie(obrysRysunku(uklad, useKamera.getState(), telefon, nalozone(), zWymiarami()), wolne)) return;
-  if (rysowanie().narzedzie !== 'pret') return pokazCalosc();
-  // Kto rysuje, potrzebuje jeszcze miejsca na następny pręt.
-  const k = kadruj(uklad, wolne, useKamera.getState(), telefon, nalozone(), zWymiarami());
-  const [x, y] = [(wolne.lewo + wolne.prawo) / 2, (wolne.gora + wolne.dol) / 2];
-  jedz({ ...k, s: k.s * ODDAL, cx: x + (k.cx - x) * ODDAL, cy: y + (k.cy - y) * ODDAL });
-}
-const ODDAL = 0.75;
-/** Czy ktoś przybliżył albo przesunął obraz tak, że nie widać całości albo jest ona dużo mniejsza, niż mogłaby być. */
-export function jestCalosc(): boolean {
-  const uklad = naEkranie();
-  if (!uklad || uklad.prety.length === 0) return true;
-  const k = useKamera.getState();
-  if (!miesciSie(obrysRysunku(uklad, k, telefon, nalozone(), zWymiarami()), { lewo: wolne.lewo - 1, prawo: wolne.prawo + 1, gora: wolne.gora - 1, dol: wolne.dol + 1 })) return false;
-  return k.s > 0.5 * kadruj(uklad, wolne, k, telefon, nalozone(), zWymiarami()).s;
-}
-/** Sam pręt na środku, zanim otworzy się jak belka. */
-export function podjedzDoPreta(id: string, potem: () => void): void {
   const { uklad } = useUklad.getState();
-  const p = uklad?.prety.find((q) => q.id === id);
-  if (!uklad || !p) return potem();
-  const k = useKamera.getState();
+
+  if (!uklad || rysowanie().otwierany !== null) return;
+  odswiezObraz();
+
+  if (uklad.prety.length > 0 && (piszePrzyBrzegu() || (!obrazUstawionyRecznie() && !caloscSieMiesci()))) wrocDoCalosci();
+}
+
+export function wezPioro(wReku: boolean, pustaKartka: boolean): void {
+  rysujNaObrazie(!wReku ? null : pustaKartka ? 1 : NA_NASTEPNY_PRET);
+
+  if (!wReku) podjedzGdyTrzeba();
+}
+
+/** Sam pręt na środku, zanim otworzy się jak belka. */
+export function podjedzDoPreta(potem: () => void): void {
+  const rzecz = rzeczNaEkranie();
+
+  if (!rzecz) return potem();
   przyPrecie = true;
-  jedz(kadruj({ ...uklad, wezly: uklad.wezly.filter((w) => w.id === p.od || w.id === p.do), prety: [p], obciazenia: [], laczniki: [] }, wolne, k, telefon), false, potem);
+  ustawObraz(okno, rzecz, { plynnie: true });
+  wrocDoCalosci();
+  gdyDojedzie(potem);
 }

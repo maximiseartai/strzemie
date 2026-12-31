@@ -161,12 +161,16 @@ Na telefonie widoki są na dole, drukowanie w menu pod nazwą belki, a pod brył
 
 ### Kamera
 
-- Cała belka z podporami i obciążeniami mieści się w wolnym miejscu przy każdym kącie, także po przecięciu i obok otwartych pasków.
-- Obraca się lewym przyciskiem albo palcem, przesuwa prawym albo dwoma palcami, przybliża kółkiem i szczypaniem. Przybliżać i przesuwać da się tylko w granicach belki, więc nie da się jej zgubić.
-- „Patrz” zaznacza stronę, z której widać belkę. Obrót ręką albo strzałką zdejmuje zaznaczenie, a przybliżenie i przesunięcie nie (`naKierunek` w `scena/most.ts`).
+Jedno prawo ruchu dla belki i każdej innej konstrukcji: `kamera/prawo.ts` (granice, rozpęd, powroty) i `kamera/reka.ts` (mysz, palce, kółko). Belka ma perspektywę, reszta rzut równoległy, bo ma wymiary do odczytania. Ekran mówi kamerze tylko, co ma się mieścić, ile miejsca biorą podpisy i gdzie są części konstrukcji. Reguła lintu `repo/jedna-kamera` nie wpuszcza drugiej kamery, a `testy/kamera-*.test.ts` sprawdzają te same własności na każdej konstrukcji.
+
+- Cała konstrukcja z podporami i obciążeniami mieści się w wolnym miejscu przy każdym kącie, także po przecięciu i obok otwartych pasków. Kadr liczy się na nowo w trakcie obrotu.
+- Obraca się lewym przyciskiem albo palcem, przesuwa prawym albo dwoma palcami, przybliża kółkiem i szczypaniem. Oddalić da się tylko do całości, a z bliska na środku zawsze jest jakaś jej część, więc nie da się jej zgubić.
+- „Patrz” zaznacza stronę, z której widać konstrukcję. Obrót ręką albo strzałką zdejmuje zaznaczenie, a przybliżenie i przesunięcie nie (w belce `naKierunek` w `scena/most.ts`).
 - Zanim powstanie pierwsza klatka, w miejscu bryły stoi płaski rysunek tej samej belki (`powloka/Szkic.tsx`). Pokazuje się po 200 ms, więc na szybkim komputerze go nie widać.
-- `0`, dwuklik w tło i przycisk `Cała belka` wracają do całości. Przycisk pojawia się w rogu bryły dopiero po przybliżeniu.
+- `0` pokazuje całość z ukosa, zawsze tak samo. Dwuklik w tło i przycisk `Cała belka` albo `Cała konstrukcja` pokazują całość z tej strony, z której ktoś patrzy. Przycisk pojawia się w rogu dopiero wtedy, gdy nie widać całości.
 - Za ciągniętą krawędzią obraz idzie wprost, każda inna zmiana jest płynna, w czasie i krzywej paska.
+- Zmiana konstrukcji nie rusza obrazem. Podjeżdża on po puszczeniu, i to tylko wtedy, gdy coś przestało się mieścić.
+- Z piórem w ręku konstrukcja zajmuje trzy czwarte miejsca, a obraz da się oddalić i odsunąć tak, że zostaje przy samym brzegu. Dzięki temu jest gdzie postawić następny pręt.
 
 ### Konstrukcja z prętów
 
@@ -579,6 +583,7 @@ Zakres obliczeń, czyli czego program nie sprawdza, stoi tylko na papierze: w no
 | `strop/` | obciążenie zebrane z warstw stropu, w grupie Obciążenia i w notce |
 | `schemat/`, `wykresy/` | schemat z przeciąganiem i wykresy na wspólnej osi |
 | `scena/` | bryła 3D |
+| `kamera/` | jedyna kamera programu. `prawo.ts` zna granice i ruch, `reka.ts` gesty, `rownolegla.ts` rzut równoległy i kształt konstrukcji, a `ekran.ts` łączy je z ekranem |
 | `uklad/` | konstrukcja z prętów: ekran startowy, rysowanie, bryła, wykresy i otwieranie rygla jak belki. `model.ts` zmienia dokument czystymi funkcjami, `gesty.ts` zamienia ruch myszy i palca na te zmiany, `belka.ts` wycina rygiel, `schematy.ts` zna symbole i relacje schematów, a `obwiednia.ts` pamięta policzoną obwiednię |
 | `slup/` | słup: bryła z siłą, krzywa M-N, przekrój z prętami do ciągnięcia, trzy długości wyboczeniowe, próba i obliczenia. `model.ts` zmienia dokument, `wynik.ts` pamięta rachunek, `prety.ts` zamienia ruch pręta na zbrojenie |
 | `stopa/` | stopa i ława: bryła z naciskiem gruntu, rzut, przekrój, przebicie, dobór i obliczenia. `model.ts` zmienia dokument, `ruchy.ts` mówi, co znaczy pociągnięcie każdej rzeczy, `przestrzen.ts` ma wspólne punkty bryły i uchwytów |

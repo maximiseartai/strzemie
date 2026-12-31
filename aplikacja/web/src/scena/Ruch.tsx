@@ -9,7 +9,7 @@ import type { Model } from '@strzemie/silnik';
 import type { Pokaz } from '../stan/pokaz.ts';
 import { useKolysanie, wychylenie } from '../stan/kolysanie.ts';
 import { useProjekt } from '../stan/projekt.ts';
-import { krzywa } from './kadr.ts';
+import { krzywa } from '../kamera/krzywa.ts';
 import { mniejRuchu } from './Kamera.tsx';
 import type { Most } from './most.ts';
 import { utworzPola } from './pola.ts';

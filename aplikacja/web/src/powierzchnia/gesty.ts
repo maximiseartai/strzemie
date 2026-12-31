@@ -6,7 +6,9 @@ import type { PointerEvent } from 'react';
 import { flushSync } from 'react-dom';
 import type { Kratownica, Otwor, Powierzchnia, Punkt } from '@strzemie/powierzchnie';
 import { odwolajGestPowierzchni, usePowierzchnia, zakonczGestPowierzchni, zmienPowierzchnie } from '../stan/powierzchnia.ts';
-import { obroc, przesunKamere, przybliz, useKamera, zatrzymajKamere, type Px } from '../uklad/kamera.ts';
+import { reka, useKamera } from '../kamera/ekran.ts';
+import type { Trzyma } from '../kamera/reka.ts';
+import type { Px } from '../kamera/rzut.ts';
 import { krokSiatki, promien } from '../uklad/przyciaganie.ts';
 import { ugiecieNaObrazie } from './obraz.ts';
 import {
@@ -15,11 +17,12 @@ import {
 import { naEkran, zEkranu } from './przestrzen.ts';
 import { rozmiesc, wPolu, type Podpis, type Rozmieszczenie } from './rozmieszczenie.ts';
 import { ekran, odlozPioro, poplyn, ustaw, zaznacz, type Zaznaczenie } from './stan.ts';
+import { pokazCalosc } from './widok.ts';
 import { otworzWpis, zatwierdzWpis } from './wpisy.ts';
 import { kratownicaNaEkranie } from './wynik.ts';
 
 type Gest =
-  | { co: 'przesun' | 'obrot'; az: number; el: number }
+  | { co: 'obraz'; trzyma: Trzyma }
   | { co: 'podpis'; podpis: Podpis }
   | { co: 'pioro'; start: Punkt | null }
   | { co: 'postaw' }
@@ -27,16 +30,14 @@ type Gest =
   | { co: 'rzecz'; z: Zaznaczenie; /** Od miejsca złapania do środka rzeczy, m. */ odsun: Punkt; otwor: Otwor | null; skad: Punkt; klucz: string }
   | { co: 'wybor'; z: Zaznaczenie };
 
-interface WReku { gest: Gest; od: Px; ostatnio: Px; dotyk: boolean; ruszyl: boolean }
+interface WReku { gest: Gest; od: Px; dotyk: boolean; ruszyl: boolean }
 
 /** Krótszy ruch jest kliknięciem, px. */
 const PROG = { mysz: 4, dotyk: 10 } as const;
 /** Z tylu pikseli rzecz przyciąga się do osi i do sąsiada. */
 const MAGNES = 8;
 
-const palce = new Map<number, Px>();
 let wReku: WReku | null = null;
-let szczypta: { odstep: number; srodek: Px } | null = null;
 let podlaczony: { element: HTMLElement; telefon: boolean; poGescie: () => void } | null = null;
 export function podlaczEkran(e: typeof podlaczony): void {
   podlaczony = e;
@@ -113,8 +114,7 @@ function traf(gdzie: Px, dotyk: boolean): (Punkt & { rowno?: Partial<Punkt>; zam
 
 function zacznij(gdzie: Px, dotyk: boolean, e: PointerEvent): Gest {
   const { narzedzie, pioro, odWezla } = ekran();
-  const { az, el } = kamera();
-  if (e.button === 1 || e.button === 2) return { co: 'przesun', az, el };
+  if (e.button === 1 || e.button === 2) return { co: 'obraz', trzyma: 'przesuniecie' };
   const podpis = pioro.length === 0 && odWezla === null ? podpisPod(gdzie) : undefined;
   if (podpis) return { co: 'podpis', podpis };
   if (narzedzie === 'obrys') return { co: 'pioro', start: pioro.length > 0 ? null : traf(gdzie, dotyk) };
@@ -122,7 +122,7 @@ function zacznij(gdzie: Px, dotyk: boolean, e: PointerEvent): Gest {
   if (narzedzie) return { co: 'postaw' };
   const z = podKursorem(gdzie, dotyk);
   const q = naKartce(gdzie);
-  if (!z || !q) return { co: 'obrot', az, el };
+  if (!z || !q) return { co: 'obraz', trzyma: 'obrot' };
   const p = teraz();
   const klucz = `${z.co}:${z.id}:${e.timeStamp}`;
   if (z.co === 'pret') return { co: 'wybor', z };
@@ -145,7 +145,7 @@ function miejsce(p: Powierzchnia, z: Zaznaczenie): Punkt | null {
 const poKrawedzi = (p: Powierzchnia, z: Zaznaczenie): boolean => [...p.podpory, ...p.obciazenia].some((u) => u.id === z.id && 's' in u);
 
 function nacisnij(e: PointerEvent): void {
-  if (!podlaczony || !usePowierzchnia.getState().powierzchnia) return;
+  if (!podlaczony || !usePowierzchnia.getState().powierzchnia || !reka.przyjmie(e)) return;
   if (e.target instanceof Element && e.target.closest('[data-wpis], button')) return;
   const gdzie = miejscePx(e);
   const dotyk = e.pointerType === 'touch';
@@ -153,20 +153,13 @@ function nacisnij(e: PointerEvent): void {
   if (document.activeElement instanceof HTMLElement && document.activeElement !== podlaczony.element) document.activeElement.blur();
   podlaczony.element.dataset['mysz'] = '';
   podlaczony.element.focus({ preventScroll: true });
-  podlaczony.element.setPointerCapture(e.pointerId);
-  palce.set(e.pointerId, gdzie);
-  zatrzymajKamere();
-  if (palce.size === 2) {
-    przerwij();
-    const [a, b] = [...palce.values()] as [Px, Px];
-    szczypta = { odstep: px(a, b), srodek: [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2] };
-    return;
-  }
-  if (palce.size > 2) return;
+  reka.poloz(e, 'rzecz');
+  if (reka.oburacz) return przerwij();
   let gest = zacznij(gdzie, dotyk, e);
   // Podpora i siła na krawędzi mają swoje miejsce na niej, a nie w dwóch osiach.
   if (gest.co === 'wybor' && poKrawedzi(teraz(), gest.z)) gest = { co: 'rzecz', z: gest.z, klucz: `${gest.z.id}:${e.timeStamp}`, skad: { x: 0, y: 0 }, odsun: { x: 0, y: 0 }, otwor: null };
-  wReku = { gest, od: gdzie, ostatnio: gdzie, dotyk, ruszyl: false };
+  if (gest.co === 'obraz') reka.trzymaj(gest.trzyma);
+  wReku = { gest, od: gdzie, dotyk, ruszyl: false };
 }
 
 function przerwij(): void {
@@ -182,16 +175,7 @@ function przerwij(): void {
 function rusz(e: PointerEvent): void {
   if (!podlaczony || !usePowierzchnia.getState().powierzchnia) return;
   const gdzie = miejscePx(e);
-  if (palce.has(e.pointerId)) palce.set(e.pointerId, gdzie);
-  if (szczypta) {
-    if (palce.size !== 2) return;
-    const [a, b] = [...palce.values()] as [Px, Px];
-    const [nowy, srodek]: [number, Px] = [px(a, b), [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]];
-    przybliz(szczypta.srodek, nowy / szczypta.odstep);
-    przesunKamere(srodek[0] - szczypta.srodek[0], srodek[1] - szczypta.srodek[1]);
-    szczypta = { odstep: nowy, srodek };
-    return;
-  }
+  if (reka.rusz(e)) return;
   if (!wReku) {
     if (e.pointerType === 'touch') return;
     const { narzedzie } = ekran();
@@ -200,14 +184,8 @@ function rusz(e: PointerEvent): void {
   }
   const { gest, od, dotyk } = wReku;
   if (!wReku.ruszyl && px(gdzie, od) < (dotyk ? PROG.dotyk : PROG.mysz)) return;
-  const [dx, dy] = [gdzie[0] - wReku.ostatnio[0], gdzie[1] - wReku.ostatnio[1]];
   wReku.ruszyl = true;
-  wReku.ostatnio = gdzie;
   switch (gest.co) {
-    case 'przesun': return przesunKamere(dx, dy);
-    case 'obrot':
-      obroc(gest.az - (gdzie[0] - od[0]) * 0.008, gest.el + (gdzie[1] - od[1]) * 0.008);
-      return ustaw({ widok: null });
     case 'pioro': if (gest.start) ustaw({ kursor: gdzie, pioro: [gest.start], cel: traf(gdzie, dotyk) }); return;
     case 'postaw': {
       if (ekran().narzedzie !== 'rozlozone' || teraz().praca !== 'plyta') return;
@@ -216,6 +194,7 @@ function rusz(e: PointerEvent): void {
     }
     case 'pret': return ustaw({ kursor: gdzie, odWezla: gest.od });
     case 'rzecz': return ciagnij(gest, gdzie, e.altKey);
+    case 'obraz':
     case 'podpis':
     case 'wybor': return;
     default: return gest satisfies never;
@@ -279,11 +258,7 @@ function ciagnij(gest: Extract<Gest, { co: 'rzecz' }>, gdzie: Px, bezMagnesu: bo
 
 function pusc(e: PointerEvent): void {
   if (!podlaczony) return;
-  palce.delete(e.pointerId);
-  if (szczypta) {
-    if (palce.size === 0) szczypta = null;
-    return;
-  }
+  reka.pusc(e);
   const trwal = wReku;
   if (!trwal) return;
   if (e.type === 'pointercancel') return przerwij();
@@ -322,8 +297,7 @@ function zakoncz({ gest, od, dotyk, ruszyl }: WReku, gdzie: Px): void {
     case 'postaw': return postaw(od, ruszyl);
     case 'rzecz':
     case 'wybor': return ruszyl && gest.co === 'rzecz' ? undefined : zaznacz(gest.z);
-    case 'obrot': return ruszyl ? undefined : zaznacz(null);
-    case 'przesun': return;
+    case 'obraz': return reka.ruszyla || gest.trzyma !== 'obrot' ? undefined : zaznacz(null);
     default: return gest satisfies never;
   }
 }
@@ -350,7 +324,7 @@ export function domknij(punkty: readonly Punkt[]): void {
     zmienPowierzchnie(() => nowy.p);
     ustaw({ narzedzie: null, zaznaczone: nowy.otwor ? { co: 'otwor', id: nowy.otwor } : null });
     poplyn();
-    if (!nowy.otwor) podlaczony?.poGescie();
+    if (!nowy.otwor) pokazCalosc();
     return;
   }
   const c = obszar(n);
