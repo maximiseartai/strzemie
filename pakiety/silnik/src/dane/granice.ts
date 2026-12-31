@@ -51,11 +51,20 @@ export function zdanieGranicy(co: RodzajGranicy): string {
   return `${nazwa}: od ${zapisKrotko(od, 6)} do ${zapisKrotko(dokad, 6)}${jednostka === '' ? '' : `\u202f${jednostka}`}.`;
 }
 
-export function wGranicach(co: RodzajGranicy): z.ZodNumber {
-  const { zakres: [od, dokad] } = GRANICE[co];
-  const zdanie = zdanieGranicy(co);
+const zbudowane = new Map<RodzajGranicy, z.ZodNumber>();
 
-  return z.number().min(od, zdanie).max(dokad, zdanie);
+function zbudujSchemat(co: RodzajGranicy): z.ZodNumber {
+  const { zakres: [od, dokad] } = GRANICE[co];
+  const zdanieDopieroPrzyBledzie = { error: () => zdanieGranicy(co) };
+
+  return z.number().check(z.gte(od, zdanieDopieroPrzyBledzie), z.lte(dokad, zdanieDopieroPrzyBledzie));
+}
+
+export function wGranicach(co: RodzajGranicy): z.ZodNumber {
+  const schemat = zbudowane.get(co) ?? zbudujSchemat(co);
+  zbudowane.set(co, schemat);
+
+  return schemat;
 }
 
 interface GranicePola {
