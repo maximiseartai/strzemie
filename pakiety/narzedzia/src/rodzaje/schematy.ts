@@ -4,7 +4,7 @@ import { NAZWA_NOWEGO } from '@strzemie/edycja/polaczenia';
 import { PODPARCIA } from '@strzemie/edycja/slup';
 import { KIERUNKI } from '@strzemie/edycja/uklad';
 import { zTeczka } from '@strzemie/strop';
-import { zElementSlup, zElementStopa, zUklad } from '@strzemie/uklady';
+import { zElementSlup, zElementStopa, zUklad, zUstawieniaKlimatu } from '@strzemie/uklady';
 import { z } from 'zod';
 
 const klucze = <T extends string, W>(o: Record<T, W>): [T, ...T[]] => Object.keys(o) as [T, ...T[]];
@@ -55,6 +55,12 @@ const obciazeniePowierzchni = z.union([
   z.strictObject({ q: z.number().describe('kN/m na krawędzi ściany, kN/m² na płycie'), x: m('na krawędzi albo w płycie'), y: m(), obszar: z.array(z.strictObject({ x: z.number(), y: z.number() })).min(3).optional().describe('część płyty'), dzialanie }),
 ]);
 
+const { miejscowosc, wysokoscNpm, snieg, wiatr, hala } = zUstawieniaKlimatu.shape;
+
+const zKlimat = z.strictObject({
+  miejscowosc: miejscowosc.describe('ustawia strefy i wysokość; dla innej podaj je same'), wysokoscNpm: wysokoscNpm.optional(), snieg: snieg.partial().strict().optional(), wiatr: wiatr.partial().strict().optional(), hala: hala.partial().strict().optional(),
+}).describe('śnieg i wiatr na ramę hali: słupy i dach; pominięte pola są takie jak na ekranie');
+
 export const RODZAJE_OPISU = ['belka', 'konstrukcja', 'słup', 'stopa', 'strop', 'ściana', 'płyta'] as const;
 
 export type RodzajOpisu = (typeof RODZAJE_OPISU)[number];
@@ -81,9 +87,10 @@ export const OPISY: Record<RodzajOpisu, OpisRodzaju> = {
     schemat: z.object({ materialy: zUklad.shape.materialy, obciazenia: zUklad.shape.obciazenia }),
     wlasnePola: z.object({
       'prety.<id>.dlugosc': m('rozsuwa konstrukcję'), 'prety.<id>.przekroj': zPrzekroj.describe('cały kształt albo jego pole'), 'wezly.<id>.x': m('także y i z'), 'wezly.<id>.podpora': z.enum(PODPORY).nullable().describe('null = bez podpory'),
-      ciezarWlasny: z.boolean(), kratownica: z.boolean(),
+      ciezarWlasny: z.boolean(), kratownica: z.boolean(), 'klimat.<pole>': z.unknown().describe('pola jak w dodaj: klimat; klimat null zdejmuje śnieg i wiatr'),
     }),
     dodawane: {
+      klimat: zKlimat,
       pret: z.strictObject({ od: koniecPreta, do: koniecPreta, kratownica: z.boolean().optional() }),
       podpora: z.strictObject({ wezel: z.string(), rodzaj: z.enum(PODPORY).optional(), kat: z.number().optional() }),
       przegub: z.union([z.strictObject({ wezel: z.string() }), z.strictObject({ pret: z.string(), koniec: z.enum(['od', 'do']) })]),
@@ -94,7 +101,7 @@ export const OPISY: Record<RodzajOpisu, OpisRodzaju> = {
         z.strictObject({ ...wezelAlboPret, M: z.number().describe('zgodnie z zegarem'), dzialanie, schemat }),
       ]),
     },
-    przyklady: [{ co: 'dodaj', rodzaj: 'obciazenie', dane: { pret: 'BC', q: 12 } }, { co: 'ustaw', gdzie: 'prety.BC.dlugosc', wartosc: 7 }, { co: 'ustaw', element: 'BC', gdzie: 'zbrojenie.prety.dol-1.srednica', wartosc: 25 }],
+    przyklady: [{ co: 'dodaj', rodzaj: 'obciazenie', dane: { pret: 'BC', q: 12 } }, { co: 'ustaw', gdzie: 'prety.BC.dlugosc', wartosc: 7 }, { co: 'ustaw', element: 'BC', gdzie: 'zbrojenie.prety.dol-1.srednica', wartosc: 25 }, { co: 'dodaj', rodzaj: 'klimat', dane: { miejscowosc: 'Kraków', hala: { dlugosc: 48, rozstaw: 6 } } }],
   },
   słup: {
     schemat: zElementSlup.omit({ id: true, rodzaj: true, prety: true }),

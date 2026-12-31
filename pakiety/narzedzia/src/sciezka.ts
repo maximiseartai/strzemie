@@ -29,6 +29,8 @@ export interface Surowe {
 
 export const jestSurowe = <D extends PolaJson>(v: D | Surowe): v is Surowe => 'surowe' in v;
 
+export const scalone = (stare: Json, nowe: Json): Json => (jestPolami(stare) && jestPolami(nowe) ? { ...stare, ...Object.fromEntries(Object.entries(nowe).map(([k, v]) => [k, scalone(stare[k], v)])) } : nowe);
+
 export const ustawPole = (v: Json, kroki: readonly string[], wartosc: Json): Surowe => ({ surowe: podstaw(v, kroki, wartosc, kroki.join('.')) });
 
 export function przyjmij<T extends Json>({ surowe }: Surowe, schemat: z.ZodType<T>): T {

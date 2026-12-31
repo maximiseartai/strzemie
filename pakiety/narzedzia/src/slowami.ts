@@ -79,13 +79,13 @@ function poId(v: Json, id: string): Json {
   return jestPolami(v) ? Object.values(v).map((w) => poId(w, id)).find((w) => w !== undefined) : undefined;
 }
 
-export const maCzesc = (c: Cel, id: string): boolean => c.czesci().some((q) => q.id === id) || c.elementy.includes(id) || poId(c.pola(), id) !== undefined;
+export const maCzesc = (c: Cel, id: string): boolean => c.czesci().some((q) => q.id === id) || c.elementy.includes(id) || poId(c.pola(), id) !== undefined || c.pola()[id] !== undefined;
 
 export function dodano(po: Cel, element: string | undefined, rodzaj: string, id: string): string | null {
   if (!maCzesc(po, id)) return null;
   const jest = poId(po.pola(), id);
 
-  return wElemencie(po, element, `dodano ${pole('', rodzaj)?.nazwa ?? rodzaj} ${jest === undefined ? id : podpis(jest, 0)}`);
+  return wElemencie(po, element, `dodano ${pole('', rodzaj)?.nazwa ?? rodzaj} ${jest === undefined ? (id === rodzaj ? '' : id) : podpis(jest, 0)}`.trim());
 }
 
 export function usunieto(przed: Cel, po: Cel, element: string | undefined, id: string): string | null {
