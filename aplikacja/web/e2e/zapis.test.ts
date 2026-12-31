@@ -71,8 +71,7 @@ test.describe('ta sama belka w dwóch oknach', () => {
     return okno;
   }
 
-  test('druga karta wraca do dawnej wysokości, a pierwsza zmienia nazwę: program pyta, a nie nadpisuje', async ({ page, context, serwer, isMobile }) => {
-    test.skip(isMobile, 'dwie karty na komputerze');
+  test('druga karta wraca do dawnej wysokości, a pierwsza zmienia nazwę: program pyta, a nie nadpisuje', async ({ page, context, serwer }) => {
     await page.goto('/');
 
     for (const h of [550, 600]) {

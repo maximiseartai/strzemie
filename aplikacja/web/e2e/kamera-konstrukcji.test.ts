@@ -10,27 +10,15 @@ const PUSTY_ROG: Miejsce = [0.32, 0.12];
 async function reka(page: Page, rysunek: Locator) {
   const r = (await rysunek.boundingBox())!;
   const px = ([x, y]: Miejsce) => ({ x: r.x + x * r.width, y: r.y + y * r.height });
-  const dotyk = await page.evaluate(() => matchMedia('(pointer: coarse)').matches);
-  const cdp = dotyk ? await page.context().newCDPSession(page) : null;
-
-  const palce = async (tory: readonly (readonly [Miejsce, Miejsce])[]) => {
-    const punkty = (u: number) => tory.map(([a, b], id) => ({ ...px([a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u]), id }));
-    await cdp!.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: punkty(0) });
-
-    for (let i = 1; i <= 6; i++) await cdp!.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: punkty(i / 6) });
-    await cdp!.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
-  };
 
   return {
     async przybliz([x, y]: Miejsce) {
-      if (dotyk) return palce([[[x, y], [x, y - 0.06]], [[x, y + 0.05], [x, y + 0.4]]]);
       const p = px([x, y]);
       await page.mouse.move(p.x, p.y);
 
       for (let i = 0; i < 6; i++) await page.mouse.wheel(0, -120);
     },
     async obroc(od: Miejsce, dokad: Miejsce) {
-      if (dotyk) return palce([[od, dokad]]);
       const [a, b] = [px(od), px(dokad)];
       await page.mouse.move(a.x, a.y);
       await page.mouse.down();
@@ -103,8 +91,7 @@ const DO_CHWYCENIA = [
 ] as const;
 
 for (const { karta, calosc, uchwyt, punkt } of DO_CHWYCENIA) {
-  test(`${karta}: dopóki obraz wraca do całości, ręka chwyta obraz, a nie rzecz, która pod nią przelatuje`, async ({ page, isMobile }) => {
-    test.skip(isMobile, 'Palec idzie tą samą drogą co mysz.');
+  test(`${karta}: dopóki obraz wraca do całości, ręka chwyta obraz, a nie rzecz, która pod nią przelatuje`, async ({ page }) => {
     await page.goto('/');
     await page.getByRole('button', { name: karta, exact: true }).click();
 
@@ -145,8 +132,7 @@ for (const { karta, calosc, uchwyt, punkt } of DO_CHWYCENIA) {
   });
 }
 
-test('Belka: dopóki obraz wraca do całości, ręka chwyta obraz, a nie obciążenie, które pod nią przelatuje', async ({ page, isMobile }) => {
-  test.skip(isMobile, 'Palec idzie tą samą drogą co mysz.');
+test('Belka: dopóki obraz wraca do całości, ręka chwyta obraz, a nie obciążenie, które pod nią przelatuje', async ({ page }) => {
   await page.goto('/');
   await page.getByRole('button', { name: 'Belka', exact: true }).click();
   await page.getByRole('banner').getByRole('button', { name: 'Widok', exact: true }).click();

@@ -21,29 +21,21 @@ test('ekran startowy', async ({ page }) => {
   await bezUwag(page);
 });
 
-test('pusta kartka i wybór płaszczyzny z ukosa', async ({ page, isMobile }) => {
+test('pusta kartka i wybór płaszczyzny z ukosa', async ({ page }) => {
   await otworz(page, 'Narysuj sam');
   await bezUwag(page);
 
-  if (isMobile) {
-    await page.getByRole('button', { name: 'Skąd patrzysz' }).tap();
-    await bezUwag(page);
-    await page.getByRole('menuitem', { name: 'Z ukosa' }).tap();
-  } else await page.getByRole('button', { name: 'Z ukosa' }).click();
+  await page.getByRole('button', { name: 'Z ukosa' }).click();
 
   await bezUwag(page);
 });
 
 for (const okno of [null, { width: 820, height: 1000 }]) {
-  test(`pióro w przestrzeni, okno ${okno?.width ?? 'zwykłe'}: osie, stal, następny krok i zaznaczony pręt`, async ({ page, isMobile }) => {
-    test.skip(isMobile && okno !== null, 'Telefon ma jedną szerokość.');
-
+  test(`pióro w przestrzeni, okno ${okno?.width ?? 'zwykłe'}: osie, stal, następny krok i zaznaczony pręt`, async ({ page }) => {
     if (okno) await page.setViewportSize(okno);
 
     await otworz(page, 'Narysuj sam');
     await page.getByText('W przestrzeni', { exact: true }).click();
-
-    if (isMobile) await page.getByRole('button', { name: 'Więcej o pręcie' }).click();
 
     await page.getByRole('button', { name: 'Osie konstrukcyjne' }).click();
     await page.getByText('Stal', { exact: true }).click();
@@ -54,7 +46,7 @@ for (const okno of [null, { width: 820, height: 1000 }]) {
 
       const [x, y] = await naEkranie(page, q);
 
-      await (isMobile ? page.touchscreen.tap(x, y) : page.mouse.click(x, y));
+      await page.mouse.click(x, y);
     }
 
     await expect(page.getByRole('button', { name: /^Postaw na słupach/ })).toBeVisible();
@@ -110,8 +102,7 @@ test('rama: prawy pasek i rygiel otwarty jak belka', async ({ page }) => {
   await bezUwag(page);
 });
 
-test('wykresy ramy w połowie ekranu laptopa: każdy widok mieści swoje przyciski i napisy', async ({ page, isMobile }) => {
-  test.skip(isMobile, 'Telefon ma jedną szerokość.');
+test('wykresy ramy w połowie ekranu laptopa: każdy widok mieści swoje przyciski i napisy', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await otworz(page, 'Rama');
   await page.getByRole('navigation', { name: 'Widok' }).getByRole('button', { name: 'Wykresy' }).click();

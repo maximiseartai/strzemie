@@ -9,7 +9,7 @@ const NAJMNIEJ_OKNA_NA_DOKUMENT = 0.5;
 
 const KARTY = ['Belka', 'Słup', 'Stopa', 'Strop', 'Ściana', 'Płyta', 'Rama', 'Rama z projektu', 'Kratownica'] as const;
 
-test.use({ pierwszyRaz: true, viewport: { width: 390, height: 844 } });
+test.use({ pierwszyRaz: true, viewport: { width: 638, height: 614 } });
 
 async function zmierz(obszar: HTMLElement | SVGElement, najmniejOkna: number): Promise<string[]> {
   interface Pole { readonly x0: number; readonly y0: number; readonly x1: number; readonly y1: number }
@@ -108,6 +108,7 @@ async function zmierz(obszar: HTMLElement | SVGElement, najmniejOkna: number): P
 
 async function sprawdz(obszar: Locator, nazwa: string, najmniejOkna = 0): Promise<void> {
   await expect(obszar, nazwa).toBeVisible();
+  await expect(obszar, nazwa).toHaveText(/\S/);
   await ustoi(obszar.page(), () => odczytaj(obszar, ([e]) => `${e!.scrollHeight} ${e!.getBoundingClientRect().height} ${e!.textContent}`));
   expect.soft(await obszar.evaluate(zmierz, najmniejOkna), nazwa).toEqual([]);
 }
@@ -139,8 +140,9 @@ async function szczegoly(page: Page): Promise<void> {
   const pasek = page.getByRole('complementary', { name: 'Szczegóły' });
 
   for (const zakladka of await kazdy(pasek.getByRole('tab'))) {
+    const nazwa = (await zakladka.textContent())!;
     await zakladka.click();
-    await sprawdz(pasek.getByRole('tabpanel'), `szczegóły, ${await zakladka.textContent()}`);
+    await sprawdz(pasek.getByRole('tabpanel', { name: nazwa }), `szczegóły, ${nazwa}`);
   }
 }
 
@@ -156,8 +158,7 @@ async function opis(page: Page): Promise<void> {
 }
 
 for (const karta of KARTY) {
-  test(`${karta}: każdy dokument da się na telefonie przewinąć do końca i nic na nim nie leży`, async ({ page }) => {
-    test.skip(test.info().project.name === 'chromium', 'To samo mierzy projekt „telefon”, który ma też palec.');
+  test(`${karta}: każdy dokument da się w wąskim oknie przewinąć do końca i nic na nim nie leży`, async ({ page }) => {
     await page.goto('/');
     await page.getByRole('button', { name: karta, exact: true }).click();
     await expect(menuBelki(page)).toBeVisible();
