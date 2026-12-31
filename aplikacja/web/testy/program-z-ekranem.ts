@@ -52,6 +52,8 @@ const KLATKA_MS = 16;
 
 const NAJWIECEJ_KLATEK = 2000;
 
+const NAJWIECEJ_OBROTOW = 2000;
+
 const OKNO_RYSUNKU = { szer: 1400, wys: 800, lewo: 320, prawo: 0, dol: 0 } as const;
 
 export function wymagany<T>(wartosc: T | null | undefined, co: string): T {
@@ -484,10 +486,13 @@ export class Program {
     const wDrodze = { doszlo: false };
     void this.wDrodze?.then(() => { wDrodze.doszlo = true; });
 
-    do await nastepnyObrot();
-    while (!wDrodze.doszlo && !this.serwer.ktosCzeka && useZapis.getState().konflikt === null);
+    for (let i = 0; i < NAJWIECEJ_OBROTOW; i++) {
+      await nastepnyObrot();
 
-    return wDrodze.doszlo;
+      if (wDrodze.doszlo || this.serwer.ktosCzeka || useZapis.getState().konflikt !== null) return wDrodze.doszlo;
+    }
+
+    throw new Error('Program na nic nie czeka i nie idzie dalej.');
   }
 
   private async poWejsciu(siec: Siec): Promise<void> {

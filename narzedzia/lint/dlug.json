@@ -172,8 +172,6 @@
   "aplikacja/web/src/dane/skrot.tsx": {"anti-slop/require-readable-spacing":2,"repo/bez-komentarzy":3,"typescript/no-non-null-assertion":2},
   "aplikacja/web/src/dane/uwagi.ts": {"anti-slop/no-known-value-widening":1,"anti-slop/require-readable-spacing":4,"repo/bez-komentarzy":5,"typescript/no-non-null-assertion":1,"unicorn/consistent-function-scoping":1},
   "aplikacja/web/src/dane/zapis-razem.ts": {"anti-slop/no-known-value-widening":1,"anti-slop/require-readable-spacing":15,"repo/bez-komentarzy":5,"typescript/no-non-null-assertion":3},
-  "aplikacja/web/src/druk/obraz.ts": {"typescript/consistent-type-assertions":1,"typescript/no-non-null-assertion":3},
-  "aplikacja/web/src/druk/rysunki.ts": {"typescript/consistent-type-assertions":3},
   "aplikacja/web/src/kamera/ZnacznikOsi.tsx": {"typescript/no-non-null-assertion":3},
   "aplikacja/web/src/kamera/ekran.ts": {"typescript/no-non-null-assertion":1},
   "aplikacja/web/src/kamera/krzywa.ts": {"repo/argumenty-z-nazwa":1},

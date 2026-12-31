@@ -2,9 +2,9 @@ import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { Copy } from 'lucide-react';
 import notka from '../notka/notka.module.css';
 import { Przycisk } from '../ui/index.tsx';
-import { pelnaNazwa, znajdzRysunki, type Znaleziony } from './rysunki.ts';
+import { pelnaNazwa, type Znaleziony } from './rysunki.ts';
 import { Wydanie } from './wydanie.ts';
-import { oddajRysunek, pobierzWszystkie, rysunkiZWydania, type Format, type Sposob } from './zapis.ts';
+import { oddajRysunek, pobierzWszystkie, rysunkiStrony, rysunkiZWydania, type Format, type Sposob } from './zapis.ts';
 import css from './rysunki.module.css';
 
 export type Skad = { readonly zrodlo: () => Element | null; readonly tresc?: never } | { readonly tresc: () => ReactNode; readonly zrodlo?: never };
@@ -18,8 +18,6 @@ const wPozycjach = (rysunki: readonly Rysunek[]): Map<string, Rysunek[]> => Map.
 function Formaty({ nazwa, onZapisz }: { nazwa: string; onZapisz: (format: Format) => void }) {
   return FORMATY.map(({ format, napis }) => <Przycisk key={format} znak={null} aria-label={`${napis}: ${nazwa}`} onClick={() => onZapisz(format)}>{napis}</Przycisk>);
 }
-
-const zbierz = (korzen: Element, nazwa: string): readonly Rysunek[] => znajdzRysunki<SVGSVGElement>(korzen, nazwa);
 
 interface PropsListy {
   readonly korzen: () => Element | null;
@@ -71,7 +69,7 @@ function Lista({ korzen, rysunki, dokument }: PropsListy) {
 function ZTresci({ children, nazwa }: { children: ReactNode; nazwa: string }) {
   const ukryte = useRef<HTMLDivElement>(null);
   const [rysunki, ustaw] = useState<readonly Rysunek[]>([]);
-  useLayoutEffect(() => { if (ukryte.current) ustaw(zbierz(ukryte.current, nazwa)); }, [nazwa]);
+  useLayoutEffect(() => { if (ukryte.current) ustaw(rysunkiStrony(ukryte.current, nazwa)); }, [nazwa]);
 
   return (
     <>
@@ -85,7 +83,7 @@ function ZEkranu({ zrodlo, nazwa }: { zrodlo: () => Element | null; nazwa: strin
   const [rysunki] = useState(() => {
     const korzen = zrodlo();
 
-    return korzen ? zbierz(korzen, nazwa) : [];
+    return korzen ? rysunkiStrony(korzen, nazwa) : [];
   });
 
   return <Lista korzen={zrodlo} rysunki={rysunki} dokument={nazwa} />;

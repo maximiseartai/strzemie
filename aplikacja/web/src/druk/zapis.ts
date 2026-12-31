@@ -3,7 +3,7 @@ import { nazwaPliku } from '../api/klient.ts';
 import { powiadom } from '../api/powiadomienia.tsx';
 import { pobierzPlik } from '../api/zapis.ts';
 import { naPng, PIKSELI_NA_METR, samodzielnySvg, type PamiecKrojow } from './obraz.ts';
-import { pelnaNazwa, znajdzRysunki } from './rysunki.ts';
+import { pelnaNazwa, znajdzRysunki, type Znaleziony } from './rysunki.ts';
 import type { Wydanie } from './wydanie.ts';
 
 export type Format = 'png' | 'svg';
@@ -23,7 +23,9 @@ const MARGINES_PX = 12;
 
 const NIE_POWSTAL = 'Obraz nie powstał';
 
-export const rysunkiZWydania = ({ kopia }: Wydanie, nazwa: string): RysunekDoZapisu[] => znajdzRysunki<SVGSVGElement>(kopia, nazwa).map((r) => ({ svg: r.svg, os: r.os, naglowek: r.naglowek, plik: pelnaNazwa(r) }));
+export const rysunkiStrony = (korzen: Element, nazwa: string): Znaleziony<SVGSVGElement>[] => znajdzRysunki(korzen, nazwa, (w): w is SVGSVGElement => w instanceof SVGSVGElement);
+
+export const rysunkiZWydania = ({ kopia }: Wydanie, nazwa: string): RysunekDoZapisu[] => rysunkiStrony(kopia, nazwa).map((r) => ({ svg: r.svg, os: r.os, naglowek: r.naglowek, plik: pelnaNazwa(r) }));
 
 const jakoSvg = ({ svg, os = null, naglowek }: RysunekDoZapisu, pamiec?: PamiecKrojow): Promise<Blob> => samodzielnySvg(svg, { margines: MARGINES_PX, podpis: naglowek, tlo: 'white', os }, pamiec);
 
