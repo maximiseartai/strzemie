@@ -2,6 +2,7 @@ import { zJednostka } from '../format.ts';
 import { osieKamery, type Kamera, type Px } from '../kamera/rzut.ts';
 import type { PodpisWMiejscu } from '../ui/etykiety.ts';
 import { glebokoscNacisku, naciskWPunkcie, type Obraz } from './przestrzen.ts';
+import { wymagane } from '@strzemie/silnik/krotki';
 
 export interface PodpisNacisku extends PodpisWMiejscu {
   klucz: string;
@@ -25,7 +26,7 @@ export const dolWykresu = ({ o, k, E, skala }: Wykres) => (L: number, B: number,
 
 export function widoczneNaroze({ stopa: { stopnie } }: Obraz, k: Kamera): readonly [L: number, B: number] {
   const { oko } = osieKamery(k);
-  const { L, B } = stopnie[0]!;
+  const { L, B } = wymagane(stopnie[0], 'stopień swobody');
 
   return [((oko.x >= 0 ? 1 : -1) * L) / 2, ((oko.z >= 0 ? 1 : -1) * B) / 2];
 }
@@ -39,7 +40,7 @@ export function podpisyNacisku(wykres: Wykres, najnizej = Infinity): PodpisNacis
   const widoczne = [{ L: a, B: b }, { L: -a, B: b }, { L: a, B: -b }].map((q) => ({ ...q, sigma: naciskWPunkcie(odpor, q) }));
   const najwiekszy = widoczne.reduce((x, y) => (y.sigma > x.sigma ? y : x));
   const najmniejszy = widoczne.reduce((x, y) => (y.sigma < x.sigma ? y : x));
-  const liczby = najwiekszy.sigma - najmniejszy.sigma < 1 ? [widoczne[0]!] : [najwiekszy, ...(najmniejszy.sigma > 1 ? [najmniejszy] : [])];
+  const liczby = najwiekszy.sigma - najmniejszy.sigma < 1 ? [wymagane(widoczne[0], 'widoczna pozycja')] : [najwiekszy, ...(najmniejszy.sigma > 1 ? [najmniejszy] : [])];
 
   return liczby.map((q) => {
     const [x, y] = dolWykresu(wykres)(q.L, q.B, q.sigma);

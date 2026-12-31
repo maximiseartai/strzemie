@@ -6,8 +6,8 @@ import * as powiadomienia from '../src/api/powiadomienia.tsx';
 import { nowaBelka, nowaKonstrukcja, otworzPlik, otworzZapisany, zapisz } from '../src/api/zapis.ts';
 import { cofnijNaEkranie, dokument, naEkranieUklad, zmienNazwe } from '../src/stan/dokument.ts';
 import { otworzProjekt, useProjekt, zakonczGest, zmienProjekt } from '../src/stan/projekt.ts';
-import { cofnijUklad, otworzPret, otworzUklad, useUklad, zamknijPret, zmienUklad } from '../src/stan/uklad.ts';
-import { otwartyPret } from '../src/uklad/otwarty-pret.ts';
+import { otworzUklad, useUklad, zamknijElement, zmienUklad } from '../src/stan/uklad.ts';
+import { otworzRygiel } from '../src/uklad/otwarty-pret.ts';
 import { dodajPret, pustyUklad, rola } from '@strzemie/edycja/uklad';
 import { zbudujZaczatek } from '@strzemie/edycja/zaczatki';
 
@@ -30,9 +30,9 @@ beforeEach(() => {
 const nazwy = () => [...baza.values()].map((w) => w.nazwa);
 const rama = () => zbudujZaczatek('rama');
 const rygiel = (u = useUklad.getState().uklad!) => u.prety.find((p) => rola(u, p) === 'rygiel')!.id;
-const otworzRygiel = () => {
+const otworzPierwszyRygiel = () => {
   otworzUklad(rama());
-  otworzPret(otwartyPret(useUklad.getState().uklad!, rygiel()));
+  otworzRygiel(rygiel());
 };
 
 describe('zapis konstrukcji', () => {
@@ -73,7 +73,7 @@ describe('zapis konstrukcji', () => {
 
 describe('pręt otwarty jak belka', () => {
   it('zapis dotyczy całej konstrukcji, a nie belki, która jest na ekranie', async () => {
-    otworzRygiel();
+    otworzPierwszyRygiel();
     zmienProjekt((p) => ({ ...p, przekroj: { ksztalt: 'prostokat', b: 300, h: 650 } }));
     zakonczGest();
     await zapisz();
@@ -81,26 +81,33 @@ describe('pręt otwarty jak belka', () => {
     expect(useUklad.getState().uklad!.przekroje.some((s) => s.rodzaj === 'ksztalt' && s.ksztalt.ksztalt === 'prostokat' && s.ksztalt.h === 650)).toBe(true);
   });
 
-  it('kilka zmian w belce to po powrocie jeden krok cofania', () => {
-    otworzRygiel();
+  it('po powrocie z belki cofa się zmiana po zmianie', () => {
+    otworzPierwszyRygiel();
     const przed = useUklad.getState().uklad;
     for (const h of [600, 650, 700]) {
       zmienProjekt((p) => ({ ...p, przekroj: { ksztalt: 'prostokat', b: 300, h } }));
       zakonczGest();
     }
-    zamknijPret();
-    expect(useUklad.getState().uklad).not.toEqual(przed);
-    cofnijUklad();
+    zamknijElement();
+    const wysokosci: number[] = [];
+
+    for (let i = 0; i < 3; i++) {
+      const przekroj = useUklad.getState().uklad!.przekroje.at(-1);
+      wysokosci.push(przekroj?.rodzaj === 'ksztalt' ? przekroj.ksztalt.h : 0);
+      cofnijNaEkranie();
+    }
+
+    expect(wysokosci).toEqual([700, 650, 600]);
     expect(useUklad.getState().uklad).toBe(przed);
   });
 
   it('zmiana cofnięta jeszcze w belce nie zmienia konstrukcji', () => {
-    otworzRygiel();
+    otworzPierwszyRygiel();
     const przed = useUklad.getState().uklad;
     zmienProjekt((p) => ({ ...p, przekroj: { ksztalt: 'prostokat', b: 300, h: 700 } }));
     zakonczGest();
     cofnijNaEkranie();
-    zamknijPret();
+    zamknijElement();
     expect(useUklad.getState().uklad).toEqual(przed);
   });
 });

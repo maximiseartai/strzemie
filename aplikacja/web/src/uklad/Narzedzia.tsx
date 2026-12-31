@@ -29,7 +29,10 @@ import { maNaprezenia } from '@strzemie/edycja/naprezenia-preta';
 import { otworzNaprezenia } from './naprezenia.ts';
 import { nazwaKsztaltuPreta } from './nazwy-przekrojow.ts';
 import { dodajOsiadanie, trzymaneRuchy } from '@strzemie/edycja/osiadanie';
-import { NastepnyKrok, pierwszaZla, useOceny } from './Odpowiedz.tsx';
+import { NastepnyKrok } from './Odpowiedz.tsx';
+import { pierwszaZla, useOceny } from './oceny.ts';
+import { elementStaliPreta } from '@strzemie/edycja/belka-stalowa';
+import { StalPretow } from './StalPretow.tsx';
 import { otworzPretRamy } from './otworz.ts';
 import { czemuBezOceny, otwieraSieJakZelbet } from '@strzemie/edycja/ocena-pretow';
 import { PoleNarzedzia, PoleUkladu, PoleWyboruUkladu, Wiersz, ZaznacznikUkladu } from './Pola.tsx';
@@ -307,7 +310,7 @@ function Wezly({ u, ids, zwiezle }: { u: Uklad; ids: readonly string[]; zwiezle:
 const CZESTE: readonly Przekroj[] = [SLUP, RYGIEL, ...([[250, 400], [300, 400], [300, 600], [400, 400], [400, 700]] as const).map(([b, h]): Przekroj => ({ ksztalt: 'prostokat', b, h }))];
 /** Dlaczego przy tym pręcie nie ma odpowiedzi, czy wytrzyma. */
 function bezOdpowiedzi(u: Uklad, p: Pret): string | null {
-  return p.praca === 'osiowa' ? null : czemuBezOceny(u, p);
+  return p.praca === 'osiowa' && p.material === undefined ? null : czemuBezOceny(u, p);
 }
 
 function Prety({ u, prety }: { u: Uklad; prety: readonly Pret[] }) {
@@ -339,6 +342,7 @@ function Prety({ u, prety }: { u: Uklad; prety: readonly Pret[] }) {
           <div><dt>{Math.abs(sily.N) < 0.05 ? 'Siła podłużna' : sily.N < 0 ? 'Ściskanie' : 'Rozciąganie'}</dt><dd>{zJednostka(Math.abs(sily.N), 'sila')}</dd></div>
         </dl>
       ) : null}
+      {elementStaliPreta(u, p.id) ? <StalPretow u={u} prety={[p, ...prety.slice(1)]} /> : null}
       {sily && !p.praca ? <UgieciePreta u={u} id={p.id} /> : null}
       {dlaczego && sily ? <p className={css.dopisek}>{dlaczego}</p> : null}
       <Przyciski>

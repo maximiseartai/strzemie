@@ -7,6 +7,7 @@ import css from './pomylka.module.css';
 import { opisObciazenia } from './slowa.ts';
 import { useZPokazu } from './useWspolnyPokaz.ts';
 import type { Stan, WspolnyPokaz } from './wspolny-pokaz.ts';
+import { wymagane } from '@strzemie/silnik/krotki';
 
 const GALKA_PX = 8;
 
@@ -23,7 +24,7 @@ export function Sterowanie({ pokaz, poPytaniu }: { pokaz: WspolnyPokaz; poPytani
   const stan = useZPokazu<Stan>(pokaz, (p) => p.stan, 'poczatek');
   const procent = useZPokazu(pokaz, (p) => Math.round(PROCENT * p.mnoznik), 0);
   const bezRuchu = mniejRuchu();
-  const opis = opisObciazenia(procent, pokaz.belki[0].odcinki[0]!.projekt.ciezarWlasny);
+  const opis = opisObciazenia(procent, wymagane(pokaz.belki[0].odcinki[0], 'odcinek').projekt.ciezarWlasny);
   const { nazwa, Znak } = bezRuchu && stan !== 'koniec' ? { nazwa: 'Następna chwila', Znak: SkipForward } : PRZYCISK[stan];
 
   const przeskocz = (kierunek: 1 | -1): void => {

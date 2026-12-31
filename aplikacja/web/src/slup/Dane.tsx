@@ -8,7 +8,6 @@ import { OPCJE_BETONU, OPCJE_CEMENTU, OPCJE_EKSPOZYCJI, OPCJE_STALI } from '../d
 import { Wiecej } from '../dane/pola.tsx';
 import { WyborZRysunku } from '../dane/WyborZRysunku.tsx';
 import { liczba, wykorzystanie, zJednostka } from '../format.ts';
-import { migawka } from '../stan/dokument.ts';
 import { naStope } from '../stan/na-stope.ts';
 import { jestSamymSlupem, useZeStropu, zmienUklad } from '../stan/uklad.ts';
 import { useWidok } from '../stan/widok.ts';
@@ -61,7 +60,7 @@ function NaStope({ w, idPreta }: Props) {
   const wezel = podstawa(w.u, w.e.prety);
   if (zeStropu ? !zeStropu.naStope : !otworz || !otworzWRamie || wezel === null) return null;
   // Strop i rama z obwiednią mają stopy u siebie, więc nie powstaje osobny dokument z przepisanymi siłami.
-  const naNowa = () => { const sily = silyNaStope(w, nazwaSlupa(w.u, idPreta), migawka()); if (sily) otworz?.(sily); };
+  const naNowa = () => { const sily = silyNaStope(w, nazwaSlupa(w.u, idPreta)); if (sily) otworz?.(sily); };
 
   return <div className={css.pod}><Przycisk znak={ArrowDownToLine} onClick={zeStropu?.naStope ?? (w.u.obwiednia ? () => otworzWRamie?.(wezel!) : naNowa)}>Policz stopę</Przycisk></div>;
 }

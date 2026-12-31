@@ -1,5 +1,6 @@
 /** Położenie wszystkiego, co jest na rysunku prętów. Ten sam układ służy ekranowi, kartce i podglądowi propozycji. */
 import { odLewejNaPrzekroju, oparcieWModelu, oparta, poziomyKrawedzi, zamocowana, type GrupaPretow, type Model, type Wykaz } from '@strzemie/silnik';
+import { wymagane } from '@strzemie/silnik/krotki';
 
 type UlozonyPret = Wykaz['prety'][number];
 export type Sekcja = Model['sekcje'][number];
@@ -129,7 +130,7 @@ type Rozny = ReturnType<typeof rozne>[number];
  */
 function wRzedach({ projekt: { zbrojenie } }: Model, prety: readonly Rozny[], x: (m: number) => number): (Rozny & { nizej: number })[][] {
   const rzedy: (Rozny & { nizej: number })[][] = [];
-  const strona = (p: Rozny) => zbrojenie.prety[p.indeksGrupy]!.polozenie;
+  const strona = (p: Rozny) => wymagane(zbrojenie.prety[p.indeksGrupy], 'pręt').polozenie;
   for (const p of prety) {
     const rzad = rzedy.at(-1);
     const poprzedni = rzad?.at(-1);
@@ -145,12 +146,12 @@ function wRzedach({ projekt: { zbrojenie } }: Model, prety: readonly Rozny[], x:
 /** Od górnych do dolnych, tak jak leżą w belce. Kawałki jednego pręta idą po kolei. */
 function rozne({ projekt: { zbrojenie } }: Model, { prety, pozycje }: Wykaz): (UlozonyPret & { sztuk: number; zaklad: number; srednica: number })[] {
   const taSama = (a: UlozonyPret, b: UlozonyPret) => a.nr === b.nr && a.indeksGrupy === b.indeksGrupy && a.odX === b.odX && a.doX === b.doX;
-  const polozenie = (p: UlozonyPret) => kolejnosc[zbrojenie.prety[p.indeksGrupy]!.polozenie];
+  const polozenie = (p: UlozonyPret) => kolejnosc[wymagane(zbrojenie.prety[p.indeksGrupy], 'pręt').polozenie];
   const jeden = prety.filter((p, i) => prety.findIndex((q) => taSama(p, q)) === i)
     .sort((a, b) => polozenie(a) - polozenie(b) || b.y - a.y || a.indeksGrupy - b.indeksGrupy || a.odX - b.odX);
   return jeden.map((p, i) => {
     const poprzedni = jeden[i - 1];
-    return { ...p, srednica: pozycje[p.nr - 1]!.srednica, sztuk: prety.filter((q) => taSama(p, q)).length, zaklad: poprzedni?.indeksGrupy === p.indeksGrupy ? Math.max(0, poprzedni.doX - p.odX) : 0 };
+    return { ...p, srednica: wymagane(pozycje[p.nr - 1], 'pozycja').srednica, sztuk: prety.filter((q) => taSama(p, q)).length, zaklad: poprzedni?.indeksGrupy === p.indeksGrupy ? Math.max(0, poprzedni.doX - p.odX) : 0 };
   });
 }
 

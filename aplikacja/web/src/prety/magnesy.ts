@@ -2,13 +2,14 @@
 import { rozrysujPrety, type Projekt } from '@strzemie/silnik';
 import type { Cel, Magnes } from '../schemat/gest.ts';
 import { analizaProjektu } from '../stan/analiza.ts';
+import { wymagane } from '@strzemie/silnik/krotki';
 
 export function magnesyPretow(p: Projekt, cel: Cel): Magnes[] {
   const L = p.belka.dlugosc;
   const konce: Magnes[] = [{ x: 0, opis: 'koniec belki' }, { x: L, opis: 'koniec belki' }];
   const wynik = analizaProjektu(p);
   if (cel.co !== 'pret' || !wynik.ok) return konce;
-  const k = rozrysujPrety(wynik.model, wynik.analiza)?.konce.find((q) => q.koniec === cel.koniec && p.zbrojenie.prety[q.indeksGrupy]!.id === cel.id);
+  const k = rozrysujPrety(wynik.model, wynik.analiza)?.konce.find((q) => q.koniec === cel.koniec && wymagane(p.zbrojenie.prety[q.indeksGrupy], 'pręt').id === cel.id);
   if (!k) return konce;
   const lewy = cel.koniec === 'odX';
   // Zawsze w stronę dłuższego pręta, żeby zaokrąglony koniec nie wszedł pod obwiednię.

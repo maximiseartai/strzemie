@@ -11,6 +11,8 @@ export const PRETY_PRZYKLADOWE = 'Pręty są przykładowe.';
 
 export const SLUP_POZA_PROGRAMEM = 'Program sprawdza słupy z betonu, prostokątne i okrągłe. Czy ten wytrzyma, nie wie.';
 
+export const BEZ_WYTRZYMALOSCI = 'Pręt ma samą sztywność, bez wytrzymałości. Daj mu profil stalowy albo przekrój z betonu, a program policzy, czy wytrzyma.';
+
 export const PRET_POZA_PROGRAMEM = 'Czy taki pręt wytrzyma, program jeszcze nie sprawdza.';
 
 export const ZASTRZEZENIE_BELKI = czegoNieSprawdza(ZAKRES_ELEMENTU.belka);

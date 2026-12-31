@@ -3,6 +3,7 @@ import { create } from 'zustand';
 import { CZAS_MAX, KROK_KLATKI, type AnalizaPozarowa, type Model, type Projekt, type Tablica } from '@strzemie/silnik';
 import { useAnaliza } from '../stan/analiza.ts';
 import { useWidok } from '../stan/widok.ts';
+import { wymagane } from '@strzemie/silnik/krotki';
 
 /** Minuta wybrana suwakiem. null = nikt go jeszcze nie ruszył. */
 export const useSuwak = create<{ minuta: number | null }>(() => ({ minuta: null }));
@@ -15,7 +16,7 @@ export const poczatkowaMinuta = ({ pozar }: Projekt, { czas }: AnalizaPozarowa):
 export function wChwili(t: Tablica, minuta: number): number {
   const k = Math.min(Math.floor(minuta / KROK_KLATKI), t.length - 2);
   const u = minuta / KROK_KLATKI - k;
-  return u === 0 ? t[k]! : t[k]! + u * (t[k + 1]! - t[k]!);
+  return u === 0 ? wymagane(t[k], 'wartość') : wymagane(t[k], 'wartość') + u * (wymagane(t[k + 1], 'wartość') - wymagane(t[k], 'wartość'));
 }
 
 /** Ile razy większe obciążenie z pożaru belka by przeniosła w danej minucie. Decyduje najsłabsza postać. */

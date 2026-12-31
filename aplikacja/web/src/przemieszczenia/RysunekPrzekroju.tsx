@@ -2,7 +2,7 @@
  * Konstrukcja przecięta w jednym miejscu. Część, od której liczy się x, zostaje, druga robi się cieniem, a w przekroju stoją siły, którymi ta
  * druga trzyma pierwszą. Z tego rysunku powstaje każdy wzór N, T i M.
  */
-import { useMemo, useState, type KeyboardEvent, type PointerEvent } from 'react';
+import { useMemo, type KeyboardEvent, type MouseEvent } from 'react';
 import { flushSync } from 'react-dom';
 import type { Rachunek, Uklad } from '@strzemie/uklady';
 import { odcietaCzesc, przyczynaObciazenia, reakcjePodpor, silyWPrzekroju, type Reakcja, type WzoryPreta } from '@strzemie/metody';
@@ -14,8 +14,11 @@ import {
   lamana, najblizszyPunkt, Nazwy, Obciazenia, Podpis, Podpory, pretNaEkranie, Przeguby, punktPreta, rozstaw, Schemat, SilyWPretach, Wymiary, wysokoscPieter, type PodpisRysunku, type Punkt, type Rzut,
 } from './rysunek/index.ts';
 import { gdzie, odPoczatku, type Ciecie } from './SilyWewnetrzne.tsx';
-import { ustaw, usePrzemieszczenia } from './stan.ts';
+import { ustaw, usePrzemieszczenia, zapamietaj } from './stan.ts';
+import { Chwytany } from '../gest/Chwytany.tsx';
 import css from './przemieszczenia.module.css';
+import { wPare, wymagane } from '@strzemie/silnik/krotki';
+import { ramkaRysunku } from '../ui/ramka-rysunku.ts';
 
 const KROK = 0.05;
 /** Przekrój zatrzaskuje się na brzegu przedziału i na ekstremum, px. */
@@ -29,7 +32,6 @@ const marginesy = (uklad: Uklad) => {
 };
 
 export function RysunekPrzekroju({ podstawa: { uklad, przyczyny }, rachunek, prety, ciecie, najwyzej }: { podstawa: Podstawa; rachunek: Rachunek; prety: readonly WzoryPreta[]; ciecie: Ciecie; najwyzej: number }) {
-  const [trzymany, ustawTrzymany] = useState(false);
   const { wzory, x } = ciecie;
   const poprzeczna = usePrzemieszczenia((s) => s.oznaczenia.poprzeczna);
   const reakcje = useMemo(() => reakcjePodpor(rachunek), [rachunek]);
@@ -38,14 +40,14 @@ export function RysunekPrzekroju({ podstawa: { uklad, przyczyny }, rachunek, pre
   const calosc = prety.reduce((s, p) => s + p.L, 0);
   const przed = prety.slice(0, wzory.nr).reduce((s, p) => s + p.L, 0);
 
-  const postaw = (nr: number, nowe: number, skala: number) => {
-    const p = prety[nr]!;
+  const postaw = (nr: number, { x: nowe, skala }: { x: number; skala: number }) => {
+    const p = wymagane(prety[nr], 'pręt');
     const zapadki = p.przedzialy.flatMap((q) => q.punkty.map((t) => odPoczatku(p, t.x)));
     const bliska = zapadki.find((z) => Math.abs(z - nowe) * skala < ZAPADKA);
     flushSync(() => ustaw({ przekroj: { pret: p.pret, x: bliska ?? Math.min(Math.max(Math.round(nowe / KROK) * KROK, 0), p.L) } }));
   };
-  const wskaz = (e: PointerEvent<SVGElement>, rzut: Rzut) => {
-    const r = e.currentTarget.ownerSVGElement!.getBoundingClientRect();
+  const wskaz = (e: Pick<MouseEvent<SVGElement>, 'clientX' | 'clientY' | 'currentTarget'>, rzut: Rzut) => {
+    const r = ramkaRysunku(e);
     return najblizszyPunkt(uklad, rzut, [e.clientX - r.left, e.clientY - r.top]);
   };
   const klawisz = (e: KeyboardEvent) => {
@@ -56,8 +58,8 @@ export function RysunekPrzekroju({ podstawa: { uklad, przyczyny }, rachunek, pre
     s = Math.min(Math.max(s, 0), calosc);
     let nr = 0;
     // Za końcem pręta przekrój przechodzi na następny, więc klawiszami dochodzi się wszędzie.
-    while (nr < prety.length - 1 && s > prety[nr]!.L + 1e-9) s -= prety[nr++]!.L;
-    postaw(nr, s, 0.01);
+    while (nr < prety.length - 1 && s > wymagane(prety[nr], 'pręt').L + 1e-9) s -= wymagane(prety[nr++], 'pręt').L;
+    postaw(nr, { x: s, skala: 0.01 });
   };
 
   return (
@@ -78,25 +80,31 @@ export function RysunekPrzekroju({ podstawa: { uklad, przyczyny }, rachunek, pre
         const poczatek = wzory.odKonca ? p.b : p.a;
         return (
           <g>
-            <rect width={szer} height={wys} className={css.tlo} onClick={(e) => { const q = wskaz(e as unknown as PointerEvent<SVGElement>, rzut); if (q.odleglosc < 26) postaw(q.pret, q.x, rzut.skala); }} />
+            <rect width={szer} height={wys} className={css.tlo} onClick={(e) => { const q = wskaz(e, rzut); if (q.odleglosc < 26) postaw(q.pret, { x: q.x, skala: rzut.skala }); }} />
             <Schemat uklad={uklad} rzut={rzut} cien={czesc !== null} />
             {czesc ? <path className={css.odcieta} pointerEvents="none" d={[...uklad.prety.flatMap((_, nr) => (nr !== wzory.nr && czesc.prety.has(nr) ? [lamana([pretNaEkranie(uklad, nr, rzut).a, pretNaEkranie(uklad, nr, rzut).b])] : [])), lamana([poczatek, [cx, cy]])].join('')} /> : null}
             <path className={css.spod} pointerEvents="none" d={lamana([punktPreta(p, 0, 5), punktPreta(p, p.L, 5)])} />
             <Podpory uklad={uklad} rzut={rzut} /><Przeguby uklad={uklad} rzut={rzut} />
             <Obciazenia uklad={uklad} rzut={rzut} zapis={dana} pokaz={(o) => przyczyny.includes(przyczynaObciazenia(o))} />
-            <ReakcjeNaRysunku uklad={uklad} reakcje={reakcje} rzut={rzut} wCzesci={(id) => czesc === null || czesc.wezly.has(rachunek.wynik.model.numerWezla.get(id)!)} />
+            <ReakcjeNaRysunku uklad={uklad} reakcje={reakcje} rzut={rzut} wCzesci={(id) => czesc === null || czesc.wezly.has(wymagane(rachunek.wynik.model.numerWezla.get(id), 'numer węzła'))} />
             <Nazwy uklad={uklad} rzut={rzut} /><Wymiary uklad={uklad} rzut={rzut} odstep={{ dol: 104, prawo: 92 }} zapis={dana} />
             <SilyPrzekroju miejsce={[cx, cy]} wzdluz={wzory.odKonca ? [-p.wzdluz[0], -p.wzdluz[1]] : p.wzdluz} dol={p.dol} sily={sily} litera={poprzeczna} />
-            <g
-              role="slider" tabIndex={0} aria-label="Przekrój" aria-valuemin={0} aria-valuemax={Math.round(calosc * 100) / 100} aria-valuenow={Math.round((przed + x) * 100) / 100} className={css.punkt} data-trzymany={trzymany || undefined}
+            <Chwytany
+              ruchy={{
+                zacznij: (e) => {
+                  e.currentTarget.focus({ preventScroll: true });
+
+                  return zapamietaj();
+                },
+                rusz: (e) => { const q = wskaz(e, rzut); postaw(q.pret, { x: q.x, skala: rzut.skala }); },
+              }}
+              role="slider" tabIndex={0} aria-label="Przekrój" aria-valuemin={0} aria-valuemax={Math.round(calosc * 100) / 100} aria-valuenow={Math.round((przed + x) * 100) / 100} className={css.punkt}
               aria-valuetext={`pręt ${wzory.pret}, ${gdzie(wzory, sily.x)}: N ${W4(sily.N)}, ${poprzeczna} ${W4(sily.T)}, M ${W4(sily.M)}`} onKeyDown={klawisz}
-              onPointerDown={(e) => { if (e.button !== 0 || !e.isPrimary) return; e.currentTarget.setPointerCapture(e.pointerId); e.currentTarget.focus({ preventScroll: true }); ustawTrzymany(true); }}
-              onPointerMove={(e) => { if (trzymany) { const q = wskaz(e, rzut); postaw(q.pret, q.x, rzut.skala); } }} onPointerUp={() => ustawTrzymany(false)} onPointerCancel={() => ustawTrzymany(false)}
             >
               <circle className={css.poleChwytu} cx={cx} cy={cy} r={22} />
               <path className={css.kreskaPrzekroju} d={lamana([[cx - p.dol[0] * 15, cy - p.dol[1] * 15], [cx + p.dol[0] * 15, cy + p.dol[1] * 15]])} />
               <circle className={css.uchwyt} cx={cx} cy={cy} r={8} />
-            </g>
+            </Chwytany>
           </g>
         );
       }}
@@ -150,7 +158,7 @@ export function ReakcjeNaRysunku({ uklad, reakcje, rzut, wCzesci }: { uklad: Ukl
     // Strzałka stoi po tej stronie podpory, po której nie ma prętów: pod nią albo na zewnątrz.
     const pionowa = Math.abs(dy) > 0.7;
     const strona: Punkt = pionowa ? [dx * Math.sign(dy), Math.abs(dy)] : [naZewnatrz * Math.abs(dx), dy * naZewnatrz * Math.sign(dx)];
-    const [blisko, daleko] = [REAKCJA.od, REAKCJA.od + REAKCJA.dlugosc].map((d): Punkt => [x + strona[0] * d, y + strona[1] * d]) as [Punkt, Punkt];
+    const [blisko, daleko] = wPare([REAKCJA.od, REAKCJA.od + REAKCJA.dlugosc], (d): Punkt => [x + strona[0] * d, y + strona[1] * d]);
     const doPodpory = dx * strona[0] + dy * strona[1] < 0;
     const [start, koniec] = doPodpory ? [daleko, blisko] : [blisko, daleko];
     return [{

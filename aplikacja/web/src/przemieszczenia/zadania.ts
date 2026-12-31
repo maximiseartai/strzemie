@@ -3,9 +3,10 @@
  * podaje się je po obu stronach pręta i przy montażu, a dokument trzyma już tylko różnicę i ogrzanie.
  */
 import { OGRANICZENIA, temperaturaZPomiarow, ukladZBelki, zUklad, type ObciazenieUkladu, type PodporaWezla, type Pret, type Ruch, type Uklad, type Wezel } from '@strzemie/uklady';
-import type { Projekt } from '@strzemie/silnik';
+import type { Projekt, Wiez } from '@strzemie/silnik';
 import { przyczynaObciazenia, zdejmijCiezar, zProfilami, type ProfilePretow } from '@strzemie/metody';
 import { jestUkladem, type BelkaAlboUklad } from '../stan/dokument.ts';
+import { klucze, wPare, wymagane } from '@strzemie/silnik/krotki';
 
 /**
  * °C. `naZewnatrz` to strona dalsza od środka konstrukcji, a w belce góra. Pręt, obok którego jest inaczej, ma własną parę: góra i dół przekroju,
@@ -22,9 +23,15 @@ export interface Zadanie {
   profile?: ProfilePretow | null;
 }
 
-const trzyma = (ruchy: Partial<Record<Ruch, true | number>>): PodporaWezla => ({
-  wiezy: Object.fromEntries((['x', 'y', 'z', 'wokolX', 'wokolY', 'wokolZ'] as const).map((r) => [r, ruchy[r] === undefined ? 'wolny' : ruchy[r] === true ? 'zablokowany' : { sztywnosc: ruchy[r] }])) as PodporaWezla['wiezy'],
+const wiez = (trzymany: true | number | undefined): Wiez => (trzymany === undefined ? 'wolny' : trzymany === true ? 'zablokowany' : { sztywnosc: trzymany });
+
+export const kazdaWiez = ({ x, y, z, wokolX, wokolY, wokolZ }: PodporaWezla['wiezy'], zmien: (w: Wiez) => Wiez): PodporaWezla['wiezy'] =>
+  ({ x: zmien(x), y: zmien(y), z: zmien(z), wokolX: zmien(wokolX), wokolY: zmien(wokolY), wokolZ: zmien(wokolZ) });
+
+const trzyma = ({ x, y, z, wokolX, wokolY, wokolZ }: Partial<Record<Ruch, true | number>>): PodporaWezla => ({
+  wiezy: { x: wiez(x), y: wiez(y), z: wiez(z), wokolX: wiez(wokolX), wokolY: wiez(wokolY), wokolZ: wiez(wokolZ) },
 });
+
 const UTWIERDZENIE = trzyma({ x: true, y: true, wokolZ: true });
 const NIEPRZESUWNA = trzyma({ x: true, y: true });
 const PRZESUWNA = trzyma({ y: true });
@@ -45,7 +52,7 @@ function zadanie(nazwa: string, EI: number, typy: readonly number[], wezly: Weze
 
 /** Pręty jak w gotowych kratownicach: D to pas dolny, G górny, S słupki, a K krzyżulce. Dwie cyfry to węzły na końcach. */
 const pretyKratownicy = (grupy: Partial<Record<'D' | 'G' | 'S' | 'K', readonly string[]>>): Pret[] =>
-  Object.entries(grupy).flatMap(([litera, pary]) => pary.map((ab, i): Pret => ({ id: `${litera}${i + 1}`, od: ab[0]!, do: ab[1]!, przekroj: '1', praca: 'osiowa' })));
+  Object.entries(grupy).flatMap(([litera, pary]) => pary.map((ab, i): Pret => ({ id: `${litera}${i + 1}`, od: wymagane(ab[0], 'koniec'), do: wymagane(ab[1], 'koniec'), przekroj: '1', praca: 'osiowa' })));
 
 export const PRZYKLADY = {
   belka: {
@@ -93,7 +100,7 @@ export const PRZYKLADY = {
   },
 } as const satisfies Record<string, { nazwa: string; uklad: () => Uklad }>;
 export type IdPrzykladu = keyof typeof PRZYKLADY;
-export const ID_PRZYKLADOW = Object.keys(PRZYKLADY) as IdPrzykladu[];
+export const ID_PRZYKLADOW = klucze(PRZYKLADY);
 
 /** Belka z programu jako zadanie: bez ciężaru własnego i współczynników, tylko to, co ktoś na niej położył, i tylko w płaszczyźnie rysunku. */
 export function zadanieZBelki(projekt: Projekt): Zadanie {
@@ -102,16 +109,17 @@ export function zadanieZBelki(projekt: Projekt): Zadanie {
   const zajete = new Set(projekt.belka.podpory.map((q) => q.id));
   const wolne = Array.from('ABCDEFGHIJLMNOPRSTUW').filter((l) => !zajete.has(l));
   const nazwy = new Map(uklad.wezly.map((q) => [q.id, zajete.has(q.id) ? q.id : wolne.shift() ?? q.id]));
-  const nowa = (id: string) => nazwy.get(id)!;
+  const nowa = (id: string) => wymagane(nazwy.get(id), 'nazwa');
   const prety = new Map(uklad.prety.map((q) => [q.id, `${nowa(q.od)}${nowa(q.do)}`]));
-  const plaskie = (uklad.ruchy ?? OGRANICZENIA.plaski).filter((r) => (OGRANICZENIA.plaski as readonly string[]).includes(r));
+  const plaskie = (uklad.ruchy ?? OGRANICZENIA.plaski).filter((r) => OGRANICZENIA.plaski.some((plaski) => plaski === r));
+
   return {
     temperatury: null,
     uklad: zdejmijCiezar({
       ...uklad, ruchy: plaskie, elementy: undefined,
       wezly: uklad.wezly.map((q) => ({ ...q, id: nowa(q.id) })),
-      prety: uklad.prety.map((q) => ({ ...q, id: prety.get(q.id)!, od: nowa(q.od), do: nowa(q.do) })),
-      obciazenia: uklad.obciazenia.map((o) => ('prety' in o ? { ...o, prety: o.prety.map((id) => prety.get(id)!) } : { ...o, wezel: nowa(o.wezel) })),
+      prety: uklad.prety.map((q) => ({ ...q, id: wymagane(prety.get(q.id), 'pręt'), od: nowa(q.od), do: nowa(q.do) })),
+      obciazenia: uklad.obciazenia.map((o) => ('prety' in o ? { ...o, prety: o.prety.map((id) => wymagane(prety.get(id), 'pręt')) } : { ...o, wezel: nowa(o.wezel) })),
     }),
   };
 }
@@ -127,11 +135,11 @@ export const zginaSieUkosnie = ({ prety }: Uklad): boolean => prety.some((q) => 
 
 /** Czy zewnętrzna strona pręta to góra jego przekroju. W ryglu tak, a w prawym słupie na zewnątrz patrzy dół. */
 export function goraNaZewnatrz(uklad: Uklad, pret: Pret): boolean {
-  const [a, b] = [pret.od, pret.do].map((id) => uklad.wezly.find((q) => q.id === id)!) as [Wezel, Wezel];
-  const srodek = uklad.wezly.reduce((s, q) => [s[0] + q.x / uklad.wezly.length, s[1] + q.y / uklad.wezly.length] as const, [0, 0] as readonly [number, number]);
+  const [a, b] = wPare([pret.od, pret.do], (id) => wymagane(uklad.wezly.find((q) => q.id === id), 'węzeł'));
+  const srodek = uklad.wezly.reduce<readonly [number, number]>((s, q) => [s[0] + q.x / uklad.wezly.length, s[1] + q.y / uklad.wezly.length], [0, 0]);
   const [dx, dy] = [b.x - a.x, b.y - a.y];
   // Góra przekroju patrzy w górę, a w pręcie pionowym w lewo.
-  const gora = Math.abs(dx) < 1e-5 * Math.hypot(dx, dy) ? [-1, 0] as const : ([-dy, dx] as const).map((v) => v * Math.sign(dx)) as unknown as readonly [number, number];
+  const gora = Math.abs(dx) < 1e-5 * Math.hypot(dx, dy) ? [-1, 0] as const : wPare([-dy, dx], (v) => v * Math.sign(dx));
   const odSrodka = ((a.x + b.x) / 2 - srodek[0]) * gora[0] + ((a.y + b.y) / 2 - srodek[1]) * gora[1];
   return odSrodka > -1e-9;
 }
@@ -147,7 +155,7 @@ export function zlozUklad({ uklad: zadany, temperatury: t, profile }: Zadanie): 
   return {
     ...uklad,
     obciazenia: [...uklad.obciazenia, ...uklad.prety.map((q): ObciazenieUkladu =>
-      ({ id: `t-${q.id}`, przypadek: uklad.przypadki[0]!.id, rodzaj: 'temperatura', prety: [q.id], ...temperaturaZPomiarow(...temperaturyPreta(uklad, q, t), t.montaz) }))],
+      ({ id: `t-${q.id}`, przypadek: wymagane(uklad.przypadki[0], 'przypadek').id, rodzaj: 'temperatura', prety: [q.id], ...temperaturaZPomiarow(...temperaturyPreta(uklad, q, t), t.montaz) }))],
   };
 }
 
@@ -161,5 +169,5 @@ export function zRuchemPodpory(z: Zadanie, wezel: string, ruch: RuchPodpory): Za
   const reszta = z.uklad.obciazenia.filter((o) => o.rodzaj !== 'osiadanie' || o.wezel !== wezel);
   const stoi = Object.values(ruch).every((v) => v === 0);
 
-  return { ...z, uklad: { ...z.uklad, obciazenia: stoi ? reszta : [...reszta, { id: `osiadanie-${wezel}`, przypadek: z.uklad.przypadki[0]!.id, rodzaj: 'osiadanie', wezel, ruch }] } };
+  return { ...z, uklad: { ...z.uklad, obciazenia: stoi ? reszta : [...reszta, { id: `osiadanie-${wezel}`, przypadek: wymagane(z.uklad.przypadki[0], 'przypadek').id, rodzaj: 'osiadanie', wezel, ruch }] } };
 }

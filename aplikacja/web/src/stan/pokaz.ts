@@ -4,6 +4,7 @@
  */
 import type { Chwila, Proba, PrzebiegZniszczenia } from '@strzemie/silnik';
 import type { SiatkiRozpadu } from '../scena/rozpad-siatki.ts';
+import { element, wymagane } from '@strzemie/silnik/krotki';
 
 /** Ile razy najwyżej zwalniamy. Samo pęknięcie trwa kilka milisekund, więc bez tego nikt by go nie zobaczył. */
 export const NAJWOLNIEJ = 10;
@@ -29,7 +30,7 @@ function najszybszaCzesc(p: PrzebiegZniszczenia, k: number): number {
   const b = Math.min(k + 1, p.klatki - 1);
   const dt = Math.max(b - a, 1) * p.dt;
   return p.czesci.reduce((m, c) => {
-    const v = (i: number) => (c.ruch[4 * b + i]! - c.ruch[4 * a + i]!) / dt;
+    const v = (i: number) => (wymagane(c.ruch[4 * b + i], 'ruch') - wymagane(c.ruch[4 * a + i], 'ruch')) / dt;
     const r = Math.max(c.doX - c.srodek.x, c.srodek.x - c.odX);
     return Math.max(m, Math.hypot(v(0), v(1)) + Math.abs(v(2)) * r + Math.abs(v(3)) * 0.3);
   }, 0);
@@ -42,7 +43,7 @@ export function osCzasu(p: PrzebiegZniszczenia): OsCzasu {
     const t = k * p.dt;
     const ruch = k < p.klatki ? najszybszaCzesc(p, k) / PREDKOSC_NA_EKRANIE : 1;
     const pekniecie = p.mechanizm === 'zginanie' ? 0 : NAJWOLNIEJ * Math.max(0, 1 - t / CZAS_PEKANIA);
-    const odlamki = p.odlamki.some((o) => !o.okruch && t > o.t && t < o.lot.at(-1)!.t) ? ZWOLNIENIE_ODLAMKOW : 1;
+    const odlamki = p.odlamki.some((o) => !o.okruch && t > o.t && t < wymagane(o.lot.at(-1), 'punkt lotu kamery').t) ? ZWOLNIENIE_ODLAMKOW : 1;
     return Math.min(NAJWOLNIEJ, Math.max(1, ruch, pekniecie, odlamki));
   });
   const okno = Math.round(WYGLADZENIE / p.dt);
@@ -51,8 +52,8 @@ export function osCzasu(p: PrzebiegZniszczenia): OsCzasu {
     return wycinek.reduce((s, v) => s + v, 0) / wycinek.length;
   });
   const suma = new Float64Array(n);
-  for (let k = 1; k < n; k++) suma[k] = suma[k - 1]! + ((gladkie[k - 1]! + gladkie[k]!) / 2) * p.dt;
-  const dlugosc = suma[n - 1]!;
+  for (let k = 1; k < n; k++) suma[k] = element(suma, k - 1) + ((wymagane(gladkie[k - 1], 'gładki punkt') + wymagane(gladkie[k], 'gładki punkt')) / 2) * p.dt;
+  const dlugosc = element(suma, n - 1);
   return {
     dlugosc,
     zwolnienie: Math.round(gladkie.reduce((m, v) => Math.max(m, v), 1)),
@@ -61,15 +62,15 @@ export function osCzasu(p: PrzebiegZniszczenia): OsCzasu {
       let [a, b] = [0, n - 1];
       while (b - a > 1) {
         const s = (a + b) >> 1;
-        if (suma[s]! <= pokazane) a = s;
+        if (element(suma, s) <= pokazane) a = s;
         else b = s;
       }
-      return Math.min(p.czas, (a + (pokazane - suma[a]!) / Math.max(suma[b]! - suma[a]!, 1e-9)) * p.dt);
+      return Math.min(p.czas, (a + (pokazane - element(suma, a)) / Math.max(element(suma, b) - element(suma, a), 1e-9)) * p.dt);
     },
     wyswietlany(t) {
       const k = Math.min(Math.max(t / p.dt, 0), n - 1.001);
       const a = Math.floor(k);
-      return suma[a]! + (suma[a + 1]! - suma[a]!) * (k - a);
+      return element(suma, a) + (element(suma, a + 1) - element(suma, a)) * (k - a);
     },
   };
 }

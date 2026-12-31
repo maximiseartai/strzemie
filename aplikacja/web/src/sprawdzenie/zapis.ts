@@ -2,6 +2,7 @@
 import { zapis } from '../format.ts';
 import type { BelkaZbadana, DaneSprawdzenia } from './typy.ts';
 import { doCyfr } from '@strzemie/silnik/zapis';
+import { wymagane } from '@strzemie/silnik/krotki';
 
 /** Różnica ze znakiem. Mała ma dwa miejsca, bo 0,4% i 0,04% to inna jakość, a duża żadnego, bo tak dokładna nie jest. */
 export function roznica(r: number, zeZnakiem = true): string {
@@ -33,7 +34,7 @@ export function tolerancja([od, do_]: readonly [number, number]): string {
 
 /** Autor, rok i oznaczenie belki. Część zbiorów podaje tylko numer badania, wtedy podpisujemy autorów zbioru. */
 export function podpis({ autor, rok, nazwa, seria, zbior }: BelkaZbadana, zbiory: DaneSprawdzenia['laboratoria']['zbiory']): string {
-  const { autorzy, rok: rokZbioru } = zbiory[zbior]!;
+  const { autorzy, rok: rokZbioru } = wymagane(zbiory[zbior], 'zbiór');
   const kto = autor ? [autor, rok].filter((v) => v !== null).join(' ') : `${autorzy} ${rokZbioru}, ${seria.replace(' w kompilacji', '')}`;
   return nazwa ? `${kto}, ${nazwa}` : kto;
 }

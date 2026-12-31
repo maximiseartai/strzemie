@@ -2,19 +2,19 @@
  * Słup w przestrzeni, z prętami w środku i siłą na głowicy. Odsunięcie siły od osi to mimośród, więc moment zmienia się przez pociągnięcie strzałki.
  * Przerywana linia między górą a dołem to droga siły: im dalej od osi słupa biegnie, tym większy tam moment.
  */
-import { useLayoutEffect, useMemo, useRef, type KeyboardEvent, type PointerEvent } from 'react';
-import { flushSync } from 'react-dom';
+import { useLayoutEffect, useMemo, useRef, type KeyboardEvent } from 'react';
 import { Maximize } from 'lucide-react';
 import { wiersz } from '@strzemie/uklady';
 import { zapis, zJednostka } from '../format.ts';
 import { Legenda } from '../scena/Legenda.tsx';
 import { RAMPA } from '../scena/mapy.ts';
 import { grot } from '../schemat/ksztalty.ts';
-import { odwolajGest, zakonczGestUkladu, zmienUklad, useZeStropu } from '../stan/uklad.ts';
+import { zakonczGestUkladu, zmienUklad, useZeStropu } from '../stan/uklad.ts';
 import { pokazPanel } from '../stan/widok.ts';
-import { obrazJedzie, patrzZ, podlaczObraz, reka, stanObraz, ustawNoweMiejsce, ustawObraz, useKamera, wrocDoCalosci } from '../kamera/ekran.ts';
+import { patrzZ, podlaczObraz, stanObraz, ustawNoweMiejsce, ustawObraz, useKamera, wrocDoCalosci } from '../kamera/ekran.ts';
 import { katyKamery, KIERUNKI_KAMERY, naPlaszczyznie, osieKamery, rzut, type Kamera, type Px } from '../kamera/rzut.ts';
 import type { Punkt } from '@strzemie/edycja/uklad';
+import { gestyRysunku } from '../gest/rysunek.ts';
 import { ZnacznikOsi } from '../kamera/ZnacznikOsi.tsx';
 import { zakresWokol } from '../siatka/linie.ts';
 import { Siatka } from '../siatka/Siatka.tsx';
@@ -38,7 +38,13 @@ interface Props {
   proba?: { k: number; z: WynikZestawu };
 }
 
-type Gest = { co: 'obraz' } | { co: 'sila'; koniec: 'gora' | 'dol'; start: Punkt; chwyt: Punkt | null; klucz: string };
+interface Chwyt {
+  readonly koniec: 'gora' | 'dol';
+  readonly start: Punkt;
+  readonly naPoziomie: Punkt | null;
+  readonly od: Px;
+  readonly klucz: string;
+}
 
 export function Slup3D({ w, nr, sam, proba }: Props) {
   const [podlacz, { szer, wys }, ref] = useRozmiar();
@@ -53,7 +59,6 @@ export function Slup3D({ w, nr, sam, proba }: Props) {
   // Siły z ramy i ze stropu mają właściciela gdzie indziej, więc na słupie się ich nie chwyta.
   const swoje = useZeStropu() === null && sam && !proba;
   const wolno = useMemo(() => (swoje ? mozliwe(w.u) : { gora: false, dol: false, H: false }), [w.u, swoje]);
-  const wReku = useRef<{ gest: Gest; od: Px; ruszyl: boolean } | null>(null);
 
   useLayoutEffect(() => {
     bryla.current = utworzBryle(plotno.current!);
@@ -98,45 +103,10 @@ export function Slup3D({ w, nr, sam, proba }: Props) {
   const zakres = useMemo(() => zakresWokol([punkt(o.dol), glowica], 0.75), [wymiary]);
   const calosc = szer === 0 || !k.czesc;
 
-  const gdzie = (e: { clientX: number; clientY: number }): Px => { const r = ref.current!.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
   /** Punkt poziomej płaszczyzny pod kursorem. Gdy widać ją z krawędzi, ruch idzie wzdłuż ekranu. */
   const naPoziomie = (px: Px, y: number): Punkt | null => (Math.abs(osieKamery(k).oko.y) > 0.12 ? naPlaszczyznie(k, px, 'y', y) : null);
 
-  function nacisnij(e: PointerEvent<HTMLDivElement>): void {
-    if (e.target instanceof Element && e.target.closest('button')) return;
-    if (!reka.przyjmie(e)) return;
-    const px = gdzie(e);
-    const wLocie = obrazJedzie();
-
-    reka.poloz(e, 'rzecz');
-    if (reka.oburacz) {
-      if (wReku.current?.gest.co === 'sila') odwolajGest(wReku.current.gest.klucz);
-      wReku.current = null;
-      return;
-    }
-    const uchwyt = e.target instanceof Element ? e.target.closest('[data-uchwyt]')?.getAttribute('data-uchwyt') : null;
-    if (document.activeElement instanceof HTMLElement && !uchwyt) document.activeElement.blur();
-    let gest: Gest = { co: 'obraz' };
-    if (!wLocie && e.button === 0 && (uchwyt === 'gora' || uchwyt === 'dol') && o.mimosrody) {
-      const start = o.mimosrody[uchwyt === 'gora' ? 1 : 0];
-      gest = { co: 'sila', koniec: uchwyt, start, chwyt: naPoziomie(px, start.y), klucz: `mimosrod:${e.timeStamp}` };
-    }
-    if (gest.co === 'obraz') reka.trzymaj(e.button === 0 ? 'obrot' : 'przesuniecie');
-    wReku.current = { gest, od: px, ruszyl: false };
-  }
-
-  function rusz(e: PointerEvent<HTMLDivElement>): void {
-    if (reka.rusz(e)) return;
-    const px = gdzie(e);
-    const r = wReku.current;
-    if (!r) return;
-    if (!r.ruszyl && Math.hypot(px[0] - r.od[0], px[1] - r.od[1]) < (e.pointerType === 'touch' ? 8 : 3)) return;
-    r.ruszyl = true;
-    const { gest } = r;
-    if (gest.co === 'sila') przesunSile(gest, r.od, px, e.altKey);
-  }
-
-  function przesunSile({ koniec, start, chwyt, klucz }: Extract<Gest, { co: 'sila' }>, od: Px, px: Px, dokladnie: boolean): void {
+  function przesunSile({ koniec, start, naPoziomie: chwyt, od, klucz }: Chwyt, px: Px, dokladnie: boolean): void {
     const teraz = chwyt && naPoziomie(px, start.y);
     const { prawo } = osieKamery(k);
     const cel: Punkt = teraz ? { x: start.x + teraz.x - chwyt.x, y: start.y, z: start.z + teraz.z - chwyt.z }
@@ -153,20 +123,9 @@ export function Slup3D({ w, nr, sam, proba }: Props) {
     zmienUklad((u) => zmienSily(u, nr, koniec === 'gora' ? { gora: zaokr(-N * y), goraBok: zaokr(N * b) } : { dol: zaokr(-N * y), dolBok: zaokr(N * b) }), klucz);
   }
 
-  function pusc(e: PointerEvent<HTMLDivElement>): void {
-    reka.pusc(e);
-    const r = wReku.current;
-    wReku.current = null;
-    if (!r) return;
-    if (r.gest.co === 'sila') {
-      if (e.type === 'pointercancel') odwolajGest(r.gest.klucz);
-      zakonczGestUkladu();
-      if (!r.ruszyl) otworzGrupe('sily');
-      return;
-    }
-    if (reka.ruszyla || e.type === 'pointercancel' || e.button !== 0 || !srodek) return;
-    // Klik w słup otwiera pręty, a w podporę podparcie, tak jak w belce.
-    const [px, [a, b]] = [gdzie(e), [srodek.dol, srodek.gora]];
+  function otworzTrafione(px: Px): void {
+    if (!srodek) return;
+    const [a, b] = [srodek.dol, srodek.gora];
     const L2 = (b[0] - a[0]) ** 2 + (b[1] - a[1]) ** 2 || 1;
     const t = ((px[0] - a[0]) * (b[0] - a[0]) + (px[1] - a[1]) * (b[1] - a[1])) / L2;
     const obok = Math.hypot(px[0] - a[0] - (b[0] - a[0]) * t, px[1] - a[1] - (b[1] - a[1]) * t);
@@ -174,6 +133,28 @@ export function Slup3D({ w, nr, sam, proba }: Props) {
     if (t > 0 && t < 1) otworzGrupe('zbrojenie');
     else if (Math.abs(t < 0 ? t : t - 1) * Math.sqrt(L2) < 0.5 * k.s) otworzGrupe('wysokosc');
   }
+
+  const gesty = gestyRysunku({
+    element: () => ref.current,
+    gotowy: () => true,
+    zatwierdzWpis: () => 'gest zaczyna sie',
+    najedz: () => undefined,
+    odjedz: () => undefined,
+    zacznij: ({ gdzie, krok, cel, obrazStoi }) => {
+      const koniec = cel?.closest('[data-uchwyt]')?.getAttribute('data-uchwyt');
+
+      if (!obrazStoi || !o.mimosrody || (koniec !== 'gora' && koniec !== 'dol')) return { co: 'obrot', klik: otworzTrafione };
+      const start = o.mimosrody[koniec === 'gora' ? 1 : 0];
+      const chwyt: Chwyt = { koniec, start, naPoziomie: naPoziomie(gdzie, start.y), od: gdzie, klucz: krok };
+
+      return {
+        co: 'rzecz',
+        rusz: (px, dokladnie) => przesunSile(chwyt, px, dokladnie),
+        pusc: (_, ruszyl) => { if (!ruszyl) otworzGrupe('sily'); },
+        odwolaj: () => undefined,
+      };
+    },
+  });
 
   const strzalkami = (koniec: 'gora' | 'dol') => (e: KeyboardEvent) => {
     const krok = e.shiftKey ? 25 : e.altKey ? 1 : 5;
@@ -191,12 +172,10 @@ export function Slup3D({ w, nr, sam, proba }: Props) {
     zakonczGestUkladu();
   };
 
-  // Ruch trafia na ekran, zanim zdarzenie się skończy, więc obraz jest pod ręką w tej samej klatce.
-  const odRazu = (f: (e: PointerEvent<HTMLDivElement>) => void) => (e: PointerEvent<HTMLDivElement>) => flushSync(() => f(e));
   return (
     <div
       ref={podlacz} className={css.scena} role="group" aria-label={`Słup, wysokość ${zJednostka(o.L, 'polozenie')}`} data-slup="" data-kamera={JSON.stringify(k)}
-      onPointerDown={odRazu(nacisnij)} onPointerMove={odRazu(rusz)} onPointerUp={odRazu(pusc)} onPointerCancel={odRazu(pusc)} onContextMenu={(e) => e.preventDefault()}
+      {...gesty}
       onDoubleClick={wrocDoCalosci}
     >
       <Siatka k={k} waski={false} okno={okno} zakres={zakres} poczatek={punkt(o.dol)} podloga={o.dol[1]} />

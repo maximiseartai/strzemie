@@ -146,12 +146,12 @@ describe('bryła', () => {
     const stan = przekrojW(w, 'teraz', 3);
     const min = stan.naroza!.reduce((a, b) => (b.sigma < a.sigma ? b : a));
     expect(min).toMatchObject({ y: 500, z: -150 });
-    expect(naprezenieBetonu(dane, L, 500, 3, min.y, min.z)).toBeCloseTo(min.sigma, 0);
+    expect(naprezenieBetonu(dane, { L, h: 500, x: 3, y: min.y, z: min.z })).toBeCloseTo(min.sigma, 0);
   });
   it('każdy pręt ma własne naprężenie, takie jak w tabeli przekroju', () => {
     const stan = przekrojW(w, 'teraz', 3);
     const dolne = stan.prety.filter((p) => p.idGrupy === 'dol-1');
-    for (const p of dolne) expect(naprezeniePreta(w.model, pola, 0, p.nr, 3, 500)).toBeCloseTo(p.sigma, 0);
+    for (const p of dolne) expect(naprezeniePreta(w.model, pola, { grupa: 0, nr: p.nr, x: 3, fy: 500 })).toBeCloseTo(p.sigma, 0);
     expect(Math.max(...dolne.map((p) => p.sigma)) - Math.min(...dolne.map((p) => p.sigma))).toBeGreaterThan(20);
     expect(wierszePretow(w.model.projekt, stan, 3).filter((r) => r.idGrupy === 'dol-1')).toHaveLength(4);
   });

@@ -113,15 +113,7 @@ export interface BelkaZbadana {
 }
 
 /** Miejsce, w którym obliczenie odbiega od pomiaru. */
-export interface Pomylka {
-  nazwa: string;
-  liczba: number;
-  /** Jednostka licznika: ile z ilu albo ile belek. */
-  zIlu?: number;
-  typowa?: number;
-  od?: number;
-  do?: number;
-}
+export type Pomylka = { nazwa: string; liczba: number } & ({ zIlu: number } | { od: number; do: number; typowa?: number });
 
 export interface ZnanyBlad {
   tytul: string;

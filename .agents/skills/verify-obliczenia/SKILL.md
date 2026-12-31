@@ -46,8 +46,8 @@ Wynik czytaj przez umiejętność `/statechart` z modelem `model/Obliczenia.tla`
 | `stan/wykonawcy.ts` | Po awarii wątek jest zatrzymany, więc nie odda niczego więcej. Pula oddaje całość dopiero po ostatniej porcji, a awaria jednej porcji zatrzymuje wszystkie wątki. |
 | `stan/pracownik.ts` | Między kawałkami wątek sprawdza prośbę o przerwę. Błąd w trakcie liczenia na raty wraca jako wiadomość `blad`, bo przeglądarka sama go nie zgłosi. |
 | `stan/liczydlo.ts` | Miejsce `proby`: próba, a po niej ruch, na który czeka się najwyżej 5 s. Pamięć ma tylko udane wyniki. |
-| `zadania/useWarianty.ts` | Miejsce `zadania`: postęp w kawałkach. `postep: null` znaczy, że tego zlecenia nie udało się policzyć. Zdania na ekranach zadań sprawdza `verify-zadania`. |
-| `powierzchnia/wynik.ts` | Miejsca `sciana` i `szczyt`: długie liczenie zatrzymuje się od razu, a nowy dokument odwołuje stare. |
+| `zadania/useWarianty.ts`, `zadania/licz.ts` | Miejsce `zadania`: postęp w kawałkach, a między nimi wątek może przerwać. `postep: null` znaczy, że tego zlecenia nie udało się policzyć. Zdania na ekranach zadań sprawdza `verify-zadania`. |
+| `powierzchnia/wynik.ts`, `powierzchnia/pracownik.ts` | Miejsca `sciana` i `szczyt`: obraz przychodzi najpierw zgrubny, a szczyt po jednej siatce. Długie liczenie zatrzymuje się od razu, a nowy dokument odwołuje stare. |
 | `znajdz/praca.ts` | Miejsca `przeglad` (pula) i `wybor`: ocena belki zostaje w pamięci, także gdy nikt już na nią nie czekał. |
 | `uklad/useWidziany.ts`, `uklad/wynik.ts` | Miejsce `obwiednia`: wynik zostaje przy ramie. Liczenie i porażka to osobne stany bez żadnych liczb. |
 | `uklad/poprawki.ts` | Miejsce `rama`: rama po zarysowaniu zostaje przy dokumencie, a po drugiej awarii zostaje przy nim liczba z momentów bez rys. Poprzednia liczba stoi z podpisem i tylko w tej samej ramie, a że nowo otwarta jej nie dostaje, sprawdza `rama-w-tle.test.ts`. |
@@ -57,7 +57,7 @@ Wynik czytaj przez umiejętność `/statechart` z modelem `model/Obliczenia.tla`
 
 Miejsce `suwak` to wszystko, co podaje kolejce sam wątek, bez zasad: ile uniesie, propozycje zmian, ugięcie w czasie, pomyłki, porównanie wyników i dobór stopy.
 
-`model/opis.json` trzyma skróty tych funkcji i commit, w którym ktoś ostatnio potwierdził, że model je opisuje. Gdy funkcja się zmieni, `npm run modele` pada i wymienia ją z nazwy. Przeczytaj zmianę wobec tabeli, popraw model, puść testy zgodności, zapisz commit z kodem i dopiero wtedy: `npm run modele -- obliczenia --potwierdz`. Gdy zmian uzbierało się dużo albo weszły bez zaglądania tutaj, sięgnij po `/maintain-formal-verification-skill`.
+`model/opis.json` trzyma nazwy tych funkcji i commit, w którym ktoś ostatnio potwierdził, że model je opisuje. Gdy funkcja albo kod, który działa sam przy wczytaniu pliku, zmieni się od tego commita, `npm run modele` pada i wymienia ją z nazwy. Przeczytaj zmianę wobec tabeli, popraw model, puść testy zgodności, zapisz commit z kodem i dopiero wtedy: `npm run modele -- obliczenia --potwierdz`. Gdy zmian uzbierało się dużo albo weszły bez zaglądania tutaj, sięgnij po `/maintain-formal-verification-skill`.
 
 ## Nowe obliczenie w tle
 

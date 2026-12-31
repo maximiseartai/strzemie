@@ -4,7 +4,7 @@ import type { Przyklad } from '../przyklad.ts';
 
 const EKRAN = '/aplikacja/web/src/';
 
-const JEDYNY_DRUK = `${EKRAN}druk/gotowosc.ts`;
+const JEDYNY_DRUK = `${EKRAN}druk/zlecenia.ts`;
 
 const OKNA = new Set(['window', 'globalThis', 'self']);
 
@@ -17,7 +17,7 @@ export const regula = defineRule({
       description: 'Na papier idą tylko ułożone kartki, z wczytanymi krojami, a podgląd jest tą samą kartką co wydruk.',
     },
     messages: {
-      druk: 'Drukuj przez PrzyciskDruku albo drukuj() z druk/gotowosc.ts. Czekają, aż podział na kartki stoi i kroje są wczytane.',
+      druk: 'Drukuj przez PrzyciskDruku albo drukuj() z druk/zlecenia.ts. Czekają, aż podział na kartki stoi i kroje są wczytane, a zlecenie, które nie wyjdzie, mówi o tym.',
       zoom: 'Zmniejsz kartkę przez PodgladDruku. CSS zoom układa tekst od nowa, więc podgląd ma inne wysokości niż pomiar i wydruk.',
     },
   },

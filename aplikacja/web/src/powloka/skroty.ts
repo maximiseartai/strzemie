@@ -8,7 +8,7 @@ import { naEkraniePowierzchnia, naEkranieStrop, naEkranieUklad } from '../stan/d
 import { usePowierzchnia } from '../stan/powierzchnia.ts';
 import { useProjekt } from '../stan/projekt.ts';
 import { useTeczka } from '../stan/teczka.ts';
-import { useUklad, wrocDoStropu, zamknijPret } from '../stan/uklad.ts';
+import { useUklad, zamknijElement } from '../stan/uklad.ts';
 import type { IdWidoku } from '../scena/kadr.ts';
 import { naBryle, otworz, otworzZakladke, pokazPanel, useWidok, zamknijPanel, zaznacz } from '../stan/widok.ts';
 import { historia } from './historia.ts';
@@ -111,8 +111,7 @@ function zamknijNajblizsze(): void {
   else if (useDroga.getState().otwarta) wrocWDrodze();
   else if (zaznaczenie !== null) zaznacz(null);
   else if (otwarte !== null) otworz(null);
-  else if (useUklad.getState().pret) zamknijPret();
-  else if (useUklad.getState().zeStropu) wrocDoStropu();
+  else zamknijElement();
 }
 
 export function useSkroty(): void {

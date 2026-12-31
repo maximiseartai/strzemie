@@ -72,7 +72,7 @@ Wynik czytaj przez umiejętność `/statechart` z modelem `model/Zadania.tla` i 
 | `obrona/stan.ts` `usePytania`, `wybierzElement` | Program pamięta ostatnio ułożone pytania i dla której ramy i elementu są. Gdy pasują, rozmowa rusza od razu, zanim ktoś zdąży kliknąć. Zaczyna się, gdy są pytania i żadne z nich nie było zadane. |
 | `obrona/rozmowa.ts` `zadane`, `obrona/index.tsx` `Tresc` | Zadane jest tylko to pytanie, które dzisiejsza rama dalej daje. Bez takiego pytania ekran końcowy się nie pokaże. |
 
-`model/opis.json` trzyma skróty tych funkcji i commit, na którym ktoś ostatnio potwierdził, że model je opisuje. Gdy funkcja się zmieni, `npm run modele` pada i wymienia ją z nazwy. Przeczytaj zmianę wobec tabeli, popraw model, jeżeli trzeba, zapisz commit i dopiero wtedy: `npm run modele -- zadania --potwierdz`. Gdy zmian uzbierało się dużo albo weszły bez zaglądania tutaj, użyj `/maintain-formal-verification-skill`.
+`model/opis.json` trzyma nazwy tych funkcji i commit, na którym ktoś ostatnio potwierdził, że model je opisuje. Gdy funkcja albo kod, który działa sam przy wczytaniu pliku, zmieni się od tego commita, `npm run modele` pada i wymienia ją z nazwy. Przeczytaj zmianę wobec tabeli, popraw model, jeżeli trzeba, zapisz commit i dopiero wtedy: `npm run modele -- zadania --potwierdz`. Gdy zmian uzbierało się dużo albo weszły bez zaglądania tutaj, użyj `/maintain-formal-verification-skill`.
 
 ## Gdy coś pada
 

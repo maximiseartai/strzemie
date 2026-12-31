@@ -22,6 +22,7 @@ describe.concurrent('nowy plik nie może mieć żadnej uwagi', () => {
     { nazwa: 'badania w repo', plik: 'research/30-nowe.md', tresc: '# x\n', powod: 'repo/wiedza-poza-repo' },
     { nazwa: 'nieznany typ pliku', plik: '.eslintignore', tresc: 'pakiety\n', powod: 'repo/nieznany-plik' },
     { nazwa: 'błąd składni', plik: NOWY, tresc: 'const = ;\n', powod: 'oxlint/blad' },
+    { nazwa: 'koniec programu, który ucina własny wydruk', plik: 'narzedzia/nowe.ts', tresc: "console.error('długi wydruk');\nprocess.exit(1);\n", powod: 'unicorn/no-process-exit' },
     ...Object.entries(REGULY).flatMap(([id, { zle }]) => zle.map((zly) => ({ ...zly, powod: `repo/${id}` }))),
   ];
 

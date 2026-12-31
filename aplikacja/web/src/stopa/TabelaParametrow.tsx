@@ -4,6 +4,7 @@ import { zapis } from '../format.ts';
 
 import css from './osiadanie.module.css';
 import { zasiegWarstwy } from './profil.ts';
+import { wymagane } from '@strzemie/silnik/krotki';
 
 const KOLUMNY = [
   { nazwa: 'Zasięg' }, { nazwa: 'I' }, { nazwa: 'Warstwa' }, { nazwa: 'γ', jednostka: 'kN/m³' }, { nazwa: 'γ′', jednostka: 'kN/m³' }, { nazwa: 'φ′', jednostka: '°' }, { nazwa: 'c′', jednostka: 'kPa' }, { nazwa: 'M₀', jednostka: 'MPa' }, { nazwa: 'M', jednostka: 'MPa' },
@@ -12,7 +13,7 @@ const KOLUMNY = [
 const albo = (v: number | undefined, miejsca: number): string => (v === undefined ? '' : zapis(v, miejsca));
 
 export function TabelaParametrow({ profil }: { profil: ProfilGruntu }) {
-  const { warstwy } = podlozeStopy({ grunt: profil, stopa: { glebokosc: 0 } })!;
+  const { warstwy } = wymagane(podlozeStopy({ grunt: profil, stopa: { glebokosc: 0 } }), 'podłoże stopy');
 
   return (
     <div className={css.przewijana} tabIndex={0} role="region" aria-label="Parametry gruntu">
@@ -26,7 +27,7 @@ export function TabelaParametrow({ profil }: { profil: ProfilGruntu }) {
 
             return (
               <tr key={w.strop}>
-                <td>{zasiegWarstwy(profil, nr)}</td><td>{albo(w.stan, 2)}</td><td>{GRUNTY[w.rodzaj].nazwa}{stan === null ? '' : `, ${stan}`}</td><td>{zapis(w.ciezar, 1)}</td><td>{zapis(warstwy[nr]!.ciezarPodWoda, 1)}</td><td>{zapis(w.fi, 1)}</td><td>{zapis(w.c, 1)}</td><td>{albo(w.M0, 1)}</td><td>{albo(w.M ?? w.M0, 1)}</td>
+                <td>{zasiegWarstwy(profil, nr)}</td><td>{albo(w.stan, 2)}</td><td>{GRUNTY[w.rodzaj].nazwa}{stan === null ? '' : `, ${stan}`}</td><td>{zapis(w.ciezar, 1)}</td><td>{zapis(wymagane(warstwy[nr], 'warstwa').ciezarPodWoda, 1)}</td><td>{zapis(w.fi, 1)}</td><td>{zapis(w.c, 1)}</td><td>{albo(w.M0, 1)}</td><td>{albo(w.M ?? w.M0, 1)}</td>
               </tr>
             );
           })}

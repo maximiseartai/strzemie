@@ -4,6 +4,7 @@ import { Wzor } from '../obliczenia/Wzor.tsx';
 import type { KrokMetody } from './Krok.tsx';
 import type { Podstawa } from './obliczenia.ts';
 import css from './przemieszczenia.module.css';
+import { wymagane } from '@strzemie/silnik/krotki';
 
 interface Dane {
   podstawa: Podstawa;
@@ -31,9 +32,9 @@ function Wyprowadzenie({ t, EI, litery, M, co }: { t: TwierdzenieRedukcyjne; EI:
       <p>Siła 1 stoi najpierw na prawdziwym, niewyznaczalnym układzie. Tak mówi równanie pracy.</p>
       <Wzor tex={`${co} = ${calka(`\\bar{${M}}^{(n)}`)} = ${nadEI(t.zPelnegoWykresu)}`} />
       <p>Jej wykres składa się metodą sił z układu podstawowego: z wykresu od siły 1 i z wykresów od X = 1.</p>
-      <Wzor tex={`\\bar{${M}}^{(n)} = \\bar{${M}}^{(0)} + ${n.map((i) => `\\bar{X}_{${i}}\\,${M}_{${i}}`).join(' + ')},\\qquad ${n.map((i) => `\\bar{X}_{${i}} = ${tex4(t.nadliczboweOdJedynki[i - 1]!)}`).join(',\\; ')}`} />
+      <Wzor tex={`\\bar{${M}}^{(n)} = \\bar{${M}}^{(0)} + ${n.map((i) => `\\bar{X}_{${i}}\\,${M}_{${i}}`).join(' + ')},\\qquad ${n.map((i) => `\\bar{X}_{${i}} = ${tex4(wymagane(t.nadliczboweOdJedynki[i - 1], 'siły od jedynki'))}`).join(',\\; ')}`} />
       <p>Po wstawieniu przy każdym X̄ stoi całka z prawdziwego wykresu i wykresu od X = 1. To przemieszczenie w miejscu zdjętej więzi, a tam prawdziwy układ się nie rusza.</p>
-      <div className={css.uklad}>{n.map((i) => <Wzor key={i} tex={`${calka(`${M}_{${i}}`)} = ${zero(t.ruchZdjetychWiezi[i - 1]!)}`} />)}</div>
+      <div className={css.uklad}>{n.map((i) => <Wzor key={i} tex={`${calka(`${M}_{${i}}`)} = ${zero(wymagane(t.ruchZdjetychWiezi[i - 1], 'ruch zdjętej więzi'))}`} />)}</div>
       <p>Zostaje tylko wykres od siły 1 na układzie podstawowym, i to dowolnym.</p>
       <Wzor tex={`${co} = ${calka(`\\bar{${M}}^{(0)}`)} = ${nadEI(t.zPodstawowego)}`} />
     </>

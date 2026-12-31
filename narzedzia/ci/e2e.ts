@@ -19,7 +19,7 @@ const WYBOR_PROJEKTOW = PROJEKTY_E2E.map((projekt) => `--project=${projekt}`);
 const [czesc = Number.NaN, ileCzesci = Number.NaN] = (process.argv[2] ?? '1/1').split('/').map(Number);
 
 if (!Number.isInteger(czesc) || !Number.isInteger(ileCzesci) || czesc < 1 || czesc > ileCzesci) {
-  console.error('Użycie: node narzedzia/ci/e2e.ts część/ile, na przykład 3/12');
+  console.error('Użycie: node narzedzia/ci/e2e.ts część/ile [pliki testów], na przykład 3/12');
   process.exit(2);
 }
 
@@ -54,7 +54,9 @@ function teSame(jedne: readonly TestE2e[], drugie: readonly TestE2e[]): boolean 
 
 const czasy: CzasyE2e = JSON.parse(readFileSync(join(import.meta.dirname, 'czasy-e2e.json'), 'utf8'));
 
-const wszystkie = await wypiszTesty();
+const tylko = process.argv.slice(3);
+
+const wszystkie = await wypiszTesty(...tylko);
 
 const moje = podzielE2e(wszystkie, czasy, ileCzesci)[czesc - 1] ?? [];
 

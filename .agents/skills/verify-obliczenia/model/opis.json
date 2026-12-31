@@ -33,12 +33,18 @@
       "liczenie",
       "useWarianty"
     ],
+    "aplikacja/web/src/zadania/licz.ts": [
+      "licz"
+    ],
     "aplikacja/web/src/powierzchnia/wynik.ts": [
       "obrazy",
       "szczyty",
       "przyjmijObraz",
       "useLiczenie",
       "useSzczyt"
+    ],
+    "aplikacja/web/src/powierzchnia/pracownik.ts": [
+      "wykonaj"
     ],
     "aplikacja/web/src/znajdz/praca.ts": [
       "przeglady",
@@ -175,48 +181,5 @@
     }
   ],
   "znane": {},
-  "potwierdzono": "5d5ba12d5bee",
-  "skroty": {
-    "aplikacja/web/src/stan/kolejka-watku.ts#zbudujKolejke": "ab9c100998129a19",
-    "aplikacja/web/src/stan/kolejka-watku.ts#kolejkaWatku": "4470e772d87a663a",
-    "aplikacja/web/src/stan/kolejka-watku.ts#kolejkaKawalkow": "4053aedd88c9504f",
-    "aplikacja/web/src/stan/kolejka-watku.ts#kolejkaPuli": "a0b3eb642165cbaa",
-    "aplikacja/web/src/stan/kolejka-watku.ts#useWynikZWatku": "75b665263e25d699",
-    "aplikacja/web/src/stan/wykonawcy.ts#jedenWatek": "429400e6139bb87c",
-    "aplikacja/web/src/stan/wykonawcy.ts#pulaWatkow": "d1febdd0ac9a9a88",
-    "aplikacja/web/src/stan/pracownik.ts#odpowiadaj": "12b737ef21f90dc1",
-    "aplikacja/web/src/stan/pracownik.ts#odpowiadajKawalkami": "30ec0c323a6a7fd8",
-    "aplikacja/web/src/stan/liczydlo.ts#liczenie": "7157d9246ec68bf6",
-    "aplikacja/web/src/stan/liczydlo.ts#zbadaj": "d713f67c8df58918",
-    "aplikacja/web/src/zadania/useWarianty.ts#liczenie": "dcf62fd66fbad59b",
-    "aplikacja/web/src/zadania/useWarianty.ts#useWarianty": "61fca0ffad4dcff1",
-    "aplikacja/web/src/powierzchnia/wynik.ts#obrazy": "a195025b99ecd75c",
-    "aplikacja/web/src/powierzchnia/wynik.ts#szczyty": "24c1453a685d54ee",
-    "aplikacja/web/src/powierzchnia/wynik.ts#przyjmijObraz": "85ff6b1111dc98fe",
-    "aplikacja/web/src/powierzchnia/wynik.ts#useLiczenie": "00b78f2a12f95e42",
-    "aplikacja/web/src/powierzchnia/wynik.ts#useSzczyt": "f1aa05b8719379db",
-    "aplikacja/web/src/znajdz/praca.ts#przeglady": "f31fedbd555ad4c3",
-    "aplikacja/web/src/znajdz/praca.ts#usePrzeglad": "91cb56d236f28cbd",
-    "aplikacja/web/src/znajdz/praca.ts#zeZnanych": "cfcc204decea9d83",
-    "aplikacja/web/src/znajdz/praca.ts#sprawdzanie": "b88eb2bb4306f895",
-    "aplikacja/web/src/znajdz/praca.ts#useUstalone": "352dd5d8cbc04871",
-    "aplikacja/web/src/uklad/useWidziany.ts#liczenie": "a24fa4bc787bd8bd",
-    "aplikacja/web/src/uklad/useWidziany.ts#useObwiednie": "daa8c036ce857cc4",
-    "aplikacja/web/src/uklad/wynik.ts#widziany": "4ac6600f677323f6",
-    "aplikacja/web/src/uklad/poprawki.ts#liczenie": "02bda8945166e65d",
-    "aplikacja/web/src/uklad/poprawki.ts#naEkranie": "39ca1266d54145c1",
-    "aplikacja/web/src/uklad/poprawki.ts#doliczPoprawki": "3eb8dae60d7349e9",
-    "aplikacja/web/src/uklad/poprawki.ts#useCzekaNaPoprawki": "f326d634fd0d9390",
-    "aplikacja/web/src/teczka/sprawdzanie.ts#liczenie": "aa19c2244a92c6e7",
-    "aplikacja/web/src/teczka/sprawdzanie.ts#nieUdaloSie": "9ad831d45dd8d925",
-    "aplikacja/web/src/teczka/sprawdzanie.ts#przyjmij": "c7e129caa76bf952",
-    "aplikacja/web/src/teczka/sprawdzanie.ts#sprawdzaj": "7db399f1976053ca",
-    "aplikacja/web/src/teczka/sprawdzanie.ts#useSprawdzajStrop": "dac4818b8954d6dc",
-    "aplikacja/web/src/teczka/sprawdzanie.ts#dobierz": "2d8285d922b35c57",
-    "aplikacja/web/src/teczka/sprawdzanie.ts#stanNaLiscie": "be2d78c4f9d9a419",
-    "aplikacja/web/src/teczka/Kolumna.tsx#Odpowiedz": "a3b1832255a5fbb3",
-    "aplikacja/web/src/proba/index.tsx#WidokProby": "b2437eec638dab4e",
-    "aplikacja/serwer/src/agent/wykonawca-w-watku.ts#wykonawcaWWatku": "347f61ee40ad8471",
-    "aplikacja/serwer/src/agent/watek.ts#wykonawca": "13ac05cc1db71fa4"
-  }
+  "potwierdzono": "3aa8a6e44c31"
 }

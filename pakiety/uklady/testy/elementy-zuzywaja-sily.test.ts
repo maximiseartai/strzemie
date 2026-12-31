@@ -86,7 +86,7 @@ function najwieksze(u: Uklad): Record<SilaPreta, number> {
 
 const policz = (rodzaj: Rodzaj, u: Uklad) => RACHUNKI_ELEMENTOW[rodzaj](u, ELEMENT);
 
-const odcisk = (w: ReturnType<typeof policz>): string => (w.ok ? w.sprawdzenia.map((s) => `${s.id} ${s.wytezenie}`).join() : `odmowa: ${w.uwagi.map((q) => q.tresc).join(' ')}`);
+const odcisk = (w: ReturnType<typeof policz>): string => (w.ok ? [...w.sprawdzenia.map((s) => `${s.id} ${s.wytezenie}`), ...w.sily.pominiete.map((q) => `pominięte: ${q.tresc}`)].join() : `odmowa: ${w.uwagi.map((q) => q.tresc).join(' ')}`);
 
 const IPE_400 = wymagane(przekrojDwuteowy('IPE 400') ?? undefined, 'IPE 400');
 

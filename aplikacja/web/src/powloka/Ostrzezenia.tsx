@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { TriangleAlert } from 'lucide-react';
-import { ostrzezenia, ramaWKombinacjach, type ZUwagami } from '@strzemie/uklady';
+import { ostrzezenia, pominieteWRamie, ramaWKombinacjach, type ZUwagami } from '@strzemie/uklady';
 import { Tekst } from '../obliczenia/Tekst.tsx';
 import { useUklad } from '../stan/uklad.ts';
 import cssOdpowiedzi from './odpowiedz.module.css';
@@ -27,7 +27,7 @@ function OstrzezeniaKonstrukcji() {
   const uklad = useUklad((s) => s.uklad);
   const rama = uklad && ramaWKombinacjach(uklad);
 
-  return rama?.ok ? <Ostrzezenia z={[rama]} /> : null;
+  return rama?.ok ? <Ostrzezenia z={[rama, { uwagi: pominieteWRamie(rama) }]} /> : null;
 }
 
 export function PanelElementu({ children }: { children: ReactNode }) {

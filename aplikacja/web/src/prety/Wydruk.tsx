@@ -6,7 +6,7 @@ import { Segmenty, Wybor } from '../ui/index.tsx';
 import { MM, zlozArkusze, type Arkusze, type Czesc, type Format, type Rysunek } from './arkusz.ts';
 import { Kreski } from './Kreski.tsx';
 import { Obwiednia } from './Obwiednia.tsx';
-import { FORMATY, Kartki, OknoKartek, PodgladKartek, type TrescKartki } from './OknoKartek.tsx';
+import { FORMATY, OknoKartek, PodgladKartek, type TrescKartki } from './OknoKartek.tsx';
 import { PrzekrojPretow, Widok } from './Rysunek.tsx';
 import { TabelaNaKartce } from './Tabela.tsx';
 import type { Przekroj } from './uklad.ts';
@@ -56,7 +56,7 @@ function Zawartosc({ wynik, wykaz, przekroje, slupy }: Belka) {
 
   return (
     <PodgladKartek
-      tytul="Rozrysowanie prętów" nazwa={wynik.model.projekt.nazwa} format={format}
+      tytul="Rozrysowanie prętów" nazwa={wynik.model.projekt.nazwa} format={format} kartki={kartki}
       narzedzia={(
         <>
           {maObwiednie ? <Zaznacznik nazwa="Obwiednia" wartosc={arkusze.widok.obwiednia !== null} onZmiana={ustawObwiednie} /> : null}
@@ -64,9 +64,7 @@ function Zawartosc({ wynik, wykaz, przekroje, slupy }: Belka) {
           <div className={css.formaty}><Segmenty nazwa="Kartka" wartosc={format} opcje={FORMATY} onZmiana={ustawFormat} /></div>
         </>
       )}
-    >
-      <Kartki kartki={kartki} format={format} />
-    </PodgladKartek>
+    />
   );
 }
 

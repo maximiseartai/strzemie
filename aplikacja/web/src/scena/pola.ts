@@ -15,6 +15,7 @@
  *   W_SKRAJNE      największe i najmniejsze odkształcenie w narożach, σ betonu przy jednym i przy drugim
  */
 import type { Geometria, Model, PolaStanu, Tablica, UkladZmienny } from '@strzemie/silnik';
+import { element, wymagane } from '@strzemie/silnik/krotki';
 
 export const KOLUMNY = 512;
 /** Belka jedzie wzdłuż tylko wtedy, gdy nic jej tam nie trzyma. Trzeci kanał tego wiersza. */
@@ -35,11 +36,11 @@ export function wPunkcie(stacje: Tablica, pole: ArrayLike<number>, x: number): n
   let b = stacje.length - 1;
   while (b - a > 1) {
     const s = (a + b) >> 1;
-    if (stacje[s]! <= x) a = s;
+    if (element(stacje, s) <= x) a = s;
     else b = s;
   }
-  const dl = stacje[b]! - stacje[a]!;
-  return miedzy(pole[a]!, pole[b]!, dl > 0 ? Math.min(Math.max((x - stacje[a]!) / dl, 0), 1) : 1);
+  const dl = element(stacje, b) - element(stacje, a);
+  return miedzy(element(pole, a), element(pole, b), dl > 0 ? Math.min(Math.max((x - element(stacje, a)) / dl, 0), 1) : 1);
 }
 
 /** Ta sama interpolacja, której używa shader. */
@@ -47,7 +48,7 @@ export function probka(dane: Float32Array, L: number, wiersz: number, kanal: num
   const u = Math.min(Math.max(x / L, 0), 1) * (KOLUMNY - 1);
   const i = Math.min(Math.floor(u), KOLUMNY - 2);
   const o = (wiersz * KOLUMNY + i) * 4 + kanal;
-  return dane[o]! + (dane[o + 4]! - dane[o]!) * (u - i);
+  return element(dane, o) + (element(dane, o + 4) - element(dane, o)) * (u - i);
 }
 
 /** Wykres rysowany na bryle: wartości w obu płaszczyznach i ile metrów na ekranie ma jednostka. */
@@ -73,7 +74,7 @@ export function polaRuchu(model: Model, { ruch, kierunek }: UkladZmienny, amplit
   const dx = model.projekt.belka.dlugosc / (KOLUMNY - 1);
   const [wiersz, kanal] = kierunek === 'pion' ? [0, 0] : kierunek === 'bok' ? [W_BOK, 0] : [W_PRZESUWU, 2];
   for (let i = 0; i < KOLUMNY; i++) {
-    const t = ruch.findLast((q) => q.od <= i * dx + 1e-9) ?? ruch[0]!;
+    const t = ruch.findLast((q) => q.od <= i * dx + 1e-9) ?? wymagane(ruch[0], 'część ruchomej belki');
     const o = (wiersz * KOLUMNY + i) * 4 + kanal;
     dane[o] = amplituda * (t.przesuniecie + t.przyrost * (i * dx - t.od));
     if (kierunek !== 'wzdluz') dane[o + 1] = amplituda * t.przyrost;
@@ -99,18 +100,18 @@ export function utworzPola(model: Model, pola: PolaStanu, mapa: Tablica | null, 
   const udzial = new Float32Array(KOLUMNY);
   for (let i = 0, a = 0; i < KOLUMNY; i++) {
     const x = Math.min(i * dx, L);
-    while (a < stacje.length - 2 && stacje[a + 1]! <= x) a++;
-    const dl = stacje[a + 1]! - stacje[a]!;
+    while (a < stacje.length - 2 && element(stacje, a + 1) <= x) a++;
+    const dl = element(stacje, a + 1) - element(stacje, a);
     lewa[i] = a;
-    udzial[i] = dl > 0 ? Math.min((x - stacje[a]!) / dl, 1) : 1;
+    udzial[i] = dl > 0 ? Math.min((x - element(stacje, a)) / dl, 1) : 1;
   }
   const przepisz = (wiersz: number, kanal: number, pole: ArrayLike<number>, mnoznik = 1) => {
     for (let i = 0; i < KOLUMNY; i++) {
-      const a = lewa[i]!;
-      ustaw(wiersz, kanal, i, miedzy(pole[a]!, pole[a + 1]!, udzial[i]!) * mnoznik);
+      const a = element(lewa, i);
+      ustaw(wiersz, kanal, i, miedzy(element(pole, a), element(pole, a + 1), element(udzial, i)) * mnoznik);
     }
   };
-  const czytaj = (wiersz: number, kanal: number, i: number) => dane[(wiersz * KOLUMNY + i) * 4 + kanal]!;
+  const czytaj = (wiersz: number, kanal: number, i: number) => element(dane, (wiersz * KOLUMNY + i) * 4 + kanal);
 
   // Belka bez skończonego ugięcia zostaje prosta, a dymek pokazuje kreskę zamiast liczby.
   przepisz(0, 0, pola.ugiecie.map((v) => (Number.isFinite(v) ? v : 0)), 1e-3);
@@ -158,11 +159,11 @@ export function skrajneOdksztalcenia({ obrys }: Geometria, e0: number, ky: numbe
 /** Jak w `zapiszRysy`: stan przekroju się nie miesza, więc kolumna bierze stację po swojej lewej stronie. */
 function zapiszPlaszczyzne({ geometria, stal: { fyk } }: Model, pola: PolaStanu, { eps0, ky, kz }: NonNullable<PolaStanu['plaszczyzna']>, { lewa, ustaw }: Dostep): void {
   for (let i = 0; i < KOLUMNY; i++) {
-    const k = lewa[i]!;
-    const [e, a, b] = [eps0[k]!, ky[k]!, kz[k]!];
+    const k = element(lewa, i);
+    const [e, a, b] = [element(eps0, k), element(ky, k), element(kz, k)];
     const [max, min] = skrajneOdksztalcenia(geometria, e, a, b);
     const wRysie = pola.zarysowany[k] === 1;
-    const [gora, dol] = [pola.sigmaBetonuGora[k]!, pola.sigmaBetonuDol[k]!];
+    const [gora, dol] = [element(pola.sigmaBetonuGora, k), element(pola.sigmaBetonuDol, k)];
     // Cały przekrój jest sprężysty, więc naprężenie w każdym punkcie ma ten sam stosunek do odkształcenia. W rysie beton nic nie ciągnie.
     const E = Math.max(Math.abs(gora), Math.abs(dol)) / Math.max(Math.abs(max), Math.abs(min), 1e-12);
     ustaw(W_PLASZCZYZNA, 0, i, e);
@@ -175,7 +176,7 @@ function zapiszPlaszczyzne({ geometria, stal: { fyk } }: Model, pola: PolaStanu,
     ustaw(W_SKRAJNE, 3, i, wRysie ? Math.min(gora, dol, 0) : E * min);
     if (!wRysie || max <= 0) continue;
     // Rysa idzie od najbardziej rozciąganego naroża w stronę osi obojętnej, a nie prosto w górę.
-    const plynie = pola.sigmaPretow.some((t) => t[k]! >= 0.999 * fyk);
+    const plynie = pola.sigmaPretow.some((t) => element(t, k) >= 0.999 * fyk);
     const doOsi = max / Math.max(Math.hypot(a, b) * 1000, 1e-9);
     ustaw(2, 1, i, (a > 0 ? -1 : 1) * Math.min((plynie ? DO_OSI_PO_PLYNIECIU : DO_OSI) * doOsi, 1e3));
   }
@@ -197,20 +198,20 @@ interface Dostep {
 function zapiszRysy(model: Model, pola: PolaStanu, h: number, { lewa, ustaw }: Dostep): void {
   const { geometria: g, stal: { fyk }, beton: { fctm } } = model;
   // Rysa owija belkę, gdy skręcanie znaczy dla niej tyle co siła poprzeczna. Do tego porównania wystarczą przybliżone nośności samego betonu, kNm i kN.
-  const Tc = (g.rury(0)[0]!.oporBetonu * fctm) / 1e6;
+  const Tc = (wymagane(g.rury(0)[0], 'wartość').oporBetonu * fctm) / 1e6;
   const Vc = (0.2 * fctm * g.bw * g.h) / 1000;
   for (let i = 0; i < KOLUMNY; i++) {
-    const k = lewa[i]!;
-    const odGory = pola.sily.M[k]! < 0;
+    const k = element(lewa, i);
+    const odGory = element(pola.sily.M, k) < 0;
     const zarysowany = pola.zarysowany[k] === 1;
     // Przy samym zginaniu bez prętów silnik osi nie podaje, bo beton jest wtedy przecięty prawie na wylot.
-    const osOdSpodu = Number.isNaN(pola.yOsi[k]) ? (odGory ? 0.1 : 0.9) * h : pola.yOsi[k]! / 1000;
+    const osOdSpodu = Number.isNaN(pola.yOsi[k]) ? (odGory ? 0.1 : 0.9) * h : element(pola.yOsi, k) / 1000;
     ustaw(1, 2, i, zarysowany ? osOdSpodu : -1);
-    const plynie = pola.sigmaPretow.some((t) => t[k]! >= 0.999 * fyk);
+    const plynie = pola.sigmaPretow.some((t) => element(t, k) >= 0.999 * fyk);
     const wysokosc = (plynie ? DO_OSI_PO_PLYNIECIU : DO_OSI) * (odGory ? h - osOdSpodu : osOdSpodu);
     ustaw(2, 1, i, zarysowany ? (odGory ? -wysokosc : wysokosc) : 0);
-    const skosne = pola.rozstawRysSkosnych[k]! > 0;
-    const [V, T] = [pola.sily.V[k]!, pola.sily.T[k]!];
+    const skosne = element(pola.rozstawRysSkosnych, k) > 0;
+    const [V, T] = [element(pola.sily.V, k), element(pola.sily.T, k)];
     const spirala = Math.abs(T) / Tc > SKRECA * (Math.abs(V) / Vc);
     ustaw(3, 1, i, skosne ? (V < 0 ? -1 : 1) : 0);
     ustaw(3, 2, i, skosne && spirala ? (T < 0 ? -1 : 1) : 0);

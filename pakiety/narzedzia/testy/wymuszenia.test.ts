@@ -68,7 +68,11 @@ describe('materiał i profil pręta', () => {
     const { zmiany } = await zmien({ co: 'ustaw', gdzie: 'prety.BD.profil', wartosc: 'HEB 200' });
     expect(zmiany).toEqual(['pręt BD, profil stalowy HEB 200']);
     expect(materialZ('BD')).toMatchObject({ rodzaj: 'wlasny', E: 210_000 });
-    expect((await wolaj('stan')).werdykt).toMatchObject({ spelnione: null, niesprawdzone: expect.arrayContaining([expect.stringContaining('BD')]) });
+    expect((await wolaj('stan')).werdykt.niesprawdzone.join(' ')).not.toContain('BD: ');
+    await zmien({ co: 'ustaw', gdzie: 'prety.BD.stal.gatunek', wartosc: 'S355' });
+    await zmien({ co: 'ustaw', gdzie: 'prety.BD.stal.gornyPas', wartosc: { trzyma: 'plyta' } });
+    const { kroki } = await wolaj('policz', { pytanie: { o: 'kroki', zrodlo: 'BD/przekroj' } });
+    expect(kroki?.find((k) => k.symbol === 'f_y')?.wynik).toBe(355);
     expect(await odmowa({ co: 'ustaw', gdzie: 'prety.BD.profil', wartosc: 'HEB 205' })).toMatch(/Serie: .*HEB.*„HEB 205”/);
     await zmien({ co: 'ustaw', gdzie: 'prety.BD.profil', wartosc: null });
     expect(materialZ('BD').rodzaj).toBe('beton');

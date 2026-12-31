@@ -7,8 +7,8 @@ import type { Uklad } from '@strzemie/uklady';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { analizaProjektu } from '../src/stan/analiza.ts';
 import { useProjekt } from '../src/stan/projekt.ts';
-import { otworzPret, useUklad, zamknijPret } from '../src/stan/uklad.ts';
-import { otwartyPret } from '../src/uklad/otwarty-pret.ts';
+import { otworzUklad, useUklad, zamknijElement } from '../src/stan/uklad.ts';
+import { otworzRygiel } from '../src/uklad/otwarty-pret.ts';
 import type { UmowaPoprawek } from '../src/uklad/poprawki.ts';
 import { UgieciePreta } from '../src/uklad/Ruchy.tsx';
 import { ramaZelbetowa } from './ramy-zelbetowe.ts';
@@ -35,19 +35,15 @@ function ugiecie(w: WynikAnalizy): Sprawdzenie {
 
 const zapytajORame = (belka: Projekt): void => void useUklad.getState().pret?.wTle?.dolicz(belka);
 
-function otworzRame(u: Uklad): void {
-  useUklad.setState((s) => ({ uklad: u, sesja: s.sesja + 1 }));
-}
-
-function otworzRygiel(u: Uklad): Projekt {
-  otworzRame(u);
-  otworzPret(otwartyPret(u, RYGIEL));
+function otworzBelke(u: Uklad): Projekt {
+  otworzUklad(u);
+  otworzRygiel(RYGIEL);
 
   return useProjekt.getState().projekt;
 }
 
 function pokaz(u: Uklad) {
-  otworzRame(u);
+  otworzUklad(u);
   const ekran = strona(UgieciePreta);
   ekran.pokaz({ u, id: RYGIEL });
 
@@ -60,7 +56,7 @@ beforeEach(watki.podstaw);
 
 afterEach(() => {
   while (watki.czekaja().length > 0) wywrocDwaRazy();
-  zamknijPret();
+  zamknijElement();
   useUklad.setState({ uklad: null });
   vi.unstubAllGlobals();
 });
@@ -84,7 +80,7 @@ describe('rama po zarysowaniu w tle', () => {
 
   it('mała rama liczy się od razu i nie budzi wątku', () => {
     const przed = watki.wszystkie.length;
-    const belka = otworzRygiel(ramaZelbetowa({ naw: 2, kondygnacji: 2 }));
+    const belka = otworzBelke(ramaZelbetowa({ naw: 2, kondygnacji: 2 }));
     zapytajORame(belka);
 
     expect(ugiecie(analizaProjektu(belka)).nazwa).not.toContain(NAPISY.nowa);
@@ -93,7 +89,7 @@ describe('rama po zarysowaniu w tle', () => {
 
   it('otwarty rygiel ma od razu liczbę z podpisem, a po odpowiedzi wątku pełny wynik bez podpisu', () => {
     const u = duza();
-    const belka = otworzRygiel(u);
+    const belka = otworzBelke(u);
     zapytajORame(belka);
     const naRazie = ugiecie(analizaProjektu(belka));
 
@@ -110,7 +106,7 @@ describe('rama po zarysowaniu w tle', () => {
   });
 
   it('po zmianie prętów stoi poprzednia liczba, aż przyjdzie nowa', () => {
-    const belka = otworzRygiel(duza());
+    const belka = otworzBelke(duza());
     zapytajORame(belka);
     przezWatek();
     const zmieniona = zGrubszymiPretami(belka);
@@ -122,17 +118,17 @@ describe('rama po zarysowaniu w tle', () => {
   });
 
   it('inna rama z tymi samymi nazwami prętów nie dostaje liczby z poprzedniej', () => {
-    zapytajORame(otworzRygiel(duza()));
+    zapytajORame(otworzBelke(duza()));
     przezWatek();
-    zamknijPret();
-    const belka = otworzRygiel(duza(5));
+    zamknijElement();
+    const belka = otworzBelke(duza(5));
 
     expect(ugiecie(analizaProjektu(belka)).opis).toContain(NAPISY.bezRys);
   });
 
   it('gdy wątek padł dwa razy, zostaje liczba z momentów bez rys i nic już nie mówi, że się liczy', () => {
     const u = duza();
-    const belka = otworzRygiel(u);
+    const belka = otworzBelke(u);
     zapytajORame(belka);
     wywrocDwaRazy();
 

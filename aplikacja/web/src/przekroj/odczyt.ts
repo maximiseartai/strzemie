@@ -4,6 +4,7 @@ import {
   type Analiza, type Geometria, type GrupaPretow, type IdStanu, type NaprezeniaStyczne, type Model, type Projekt, type StanPreta, type StanPrzekroju, type StrefaSciskana, type StrefaStrzemion, type Tablica,
 } from '@strzemie/silnik';
 import { maBok, maSilePodluzna } from '@strzemie/edycja/kierunki';
+import { element, wTrojke, wymagane } from '@strzemie/silnik/krotki';
 
 /**
  * Czyta tablice stacyjne w miejscu x, liniowo między stacjami.
@@ -14,17 +15,17 @@ export function czytnik(xs: Tablica, x: number, wytezenie: Tablica): (t: Tablica
   let koniec = xs.length - 1;
   while (i < koniec) {
     const srodek = (i + koniec) >> 1;
-    if (xs[srodek]! < x) i = srodek + 1;
+    if (element(xs, srodek) < x) i = srodek + 1;
     else koniec = srodek;
   }
-  const a = xs[i]!;
+  const a = element(xs, i);
   if (a <= x || i === 0) {
-    const druga = xs[i + 1] === a && wytezenie[i + 1]! > wytezenie[i]! ? i + 1 : i;
-    return (t) => t[druga]!;
+    const druga = xs[i + 1] === a && element(wytezenie, i + 1) > element(wytezenie, i) ? i + 1 : i;
+    return (t) => wymagane(t[druga], 'wartość');
   }
-  const b = xs[i - 1]!;
+  const b = element(xs, i - 1);
   const u = (x - b) / (a - b);
-  return (t) => t[i - 1]! + (t[i]! - t[i - 1]!) * u;
+  return (t) => wymagane(t[i - 1], 'wartość') + (wymagane(t[i], 'wartość') - wymagane(t[i - 1], 'wartość')) * u;
 }
 
 /** Poniżej zaokrąglenia do 0,1 kNm moment na ekranie jest zerem, więc przekrój opisujemy jako niezginany. */
@@ -38,8 +39,8 @@ export const zginanyUkosnie = (p: StanPrzekroju | null): boolean => p !== null &
 export function najblizszaStacja(xs: Tablica, x: number, wytezenie: Tablica): number {
   let naj = 0;
   for (let i = 1; i < xs.length; i++) {
-    const [d, dNaj] = [Math.abs(xs[i]! - x), Math.abs(xs[naj]! - x)];
-    if (d < dNaj || (xs[i] === xs[naj] && wytezenie[i]! > wytezenie[naj]!)) naj = i;
+    const [d, dNaj] = [Math.abs(element(xs, i) - x), Math.abs(element(xs, naj) - x)];
+    if (d < dNaj || (xs[i] === xs[naj] && element(wytezenie, i) > element(wytezenie, naj))) naj = i;
   }
   return naj;
 }
@@ -114,7 +115,7 @@ function rozdziel(rzad: Pret[]): Pret[][] {
 export function wierszePretow(projekt: Projekt, przekroj: StanPrzekroju | null, x: number): Wiersz[] {
   const { prety: grupy } = projekt.zbrojenie;
   const prety: Pret[] = przekroj?.prety ?? rozmiescPrety(projekt).flat().map((p) => ({
-    ...p, idGrupy: grupy[p.indeksGrupy]!.id, sigma: Number.NaN, sila: Number.NaN, stan: null,
+    ...p, idGrupy: wymagane(grupy[p.indeksGrupy], 'grupa').id, sigma: Number.NaN, sila: Number.NaN, stan: null,
   }));
   return grupy
     .filter((g) => g.odX <= x && x <= g.doX)
@@ -126,10 +127,10 @@ export function wierszePretow(projekt: Projekt, przekroj: StanPrzekroju | null, 
         nazwa: `${g.polozenie === 'bok' ? `Bok ${i + 1}` : g.warstwa > 1 ? `${NAZWY[g.polozenie]} ${g.warstwa}` : NAZWY[g.polozenie]}${czesci.length > 1 ? `, ${j + 1}. od lewej` : ''}`,
         srednica: g.srednica,
         prety: rzad.map((p) => ({ y: p.y, z: p.z })),
-        y: rzad[0]!.y,
-        sigma: rzad[0]!.sigma,
+        y: wymagane(rzad[0], 'rząd').y,
+        sigma: wymagane(rzad[0], 'rząd').sigma,
         sila: rzad.reduce((s, p) => s + p.sila, 0),
-        stan: rzad[0]!.stan,
+        stan: wymagane(rzad[0], 'rząd').stan,
       })));
     });
 }
@@ -186,13 +187,14 @@ export function gladkiRozklad(rozklad: Rozklad): Rozklad {
   const kawalki: Rozklad[] = [];
   for (const p of rozklad) {
     const ostatni = kawalki.at(-1);
-    if (ostatni && p.y - ostatni.at(-1)!.y > 1e-6) ostatni.push(p);
+    if (ostatni && p.y - wymagane(ostatni.at(-1), 'ostatnia pozycja').y > 1e-6) ostatni.push(p);
     else kawalki.push([p]);
   }
   return kawalki.flatMap((k) => (k.length < 3 ? k : k.flatMap((p, i) => {
     const nastepny = k[i + 1];
     if (!nastepny) return [p];
-    const [a, b, c] = k.slice(Math.min(i, k.length - 3), Math.min(i, k.length - 3) + 3) as [typeof p, typeof p, typeof p];
+    const od = Math.min(i, k.length - 3);
+    const [a, b, c] = wTrojke([0, 1, 2], (o) => wymagane(k[od + o], 'punkt rozkładu'));
     const naParaboli = (y: number) =>
       (a.tau * (y - b.y) * (y - c.y)) / ((a.y - b.y) * (a.y - c.y)) + (b.tau * (y - a.y) * (y - c.y)) / ((b.y - a.y) * (b.y - c.y)) + (c.tau * (y - a.y) * (y - b.y)) / ((c.y - a.y) * (c.y - b.y));
     return [p, ...[0.25, 0.5, 0.75].map((t) => {
@@ -217,7 +219,7 @@ export function skokTau({ rozklad }: NaprezeniaStyczne, polki: Geometria['polki'
     const y = strona === 'gora' ? y0 : y1;
     const naStyku = rozklad.filter((p) => Math.abs(p.y - y) < 1e-6).map((p) => p.tau);
     if (naStyku.length < 2) continue;
-    const [ponizej, powyzej] = [naStyku[0]!, naStyku.at(-1)!];
+    const [ponizej, powyzej] = [wymagane(naStyku[0], 'siła na styku'), wymagane(naStyku.at(-1), 'siła na styku')];
     const [wPolce, wSrodniku] = strona === 'gora' ? [powyzej, ponizej] : [ponizej, powyzej];
     if (wSrodniku > 1.05 * wPolce && wSrodniku >= 0.05 && wSrodniku - wPolce > (najwiekszy ? najwiekszy.wSrodniku - najwiekszy.wPolce : 0)) {
       najwiekszy = { y, strona, wPolce, wSrodniku };

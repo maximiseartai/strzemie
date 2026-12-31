@@ -10,6 +10,7 @@ import { sluchajLinkow, uruchomZapis } from '../api/zapis.ts';
 import Dane from '../dane/index.tsx';
 import { CZESCI_BELKI } from '../dane/opisy.ts';
 import Porownanie from '../porownanie/index.tsx';
+import { otworzKartki, zamknijKartki } from '../druk/okno-kartek.ts';
 import { CECHA_POZARU } from '../pozar/slowa.ts';
 import { useUpuszczonyPlik } from '../roznica/upusc.ts';
 import { jestBelka, useDokument, useNaEkranieBelkaStalowa, useNaEkraniePowierzchnia, useNaEkranieStopa, useNaEkranieStrop, useNaEkranieUklad } from '../stan/dokument.ts';
@@ -71,7 +72,8 @@ export default function Powloka() {
   const [rysunek, ustawRysunek] = useState<keyof typeof RYSUNKI | null>(null);
   const OknoZRysunkiem = rysunek && RYSUNKI[rysunek];
 
-  const DoWydruku = KARTKI[useWydruk() ?? 'notka'];
+  const rodzajKartek = useWydruk();
+  const DoWydruku = notka && rodzajKartek ? KARTKI[rodzajKartek] : null;
 
   const zDokumentu = powierzchnia ? EkranPowierzchni : strop ? EkranStropu : slup ? EkranSlupa : stopa ? EkranStopy : stalowa ? EkranStali : konstrukcja ? EkranKonstrukcji : undefined;
   const Dodatkowa = strona === 'nowa' ? EkranStartowy : (STRONY.find((s) => s.id === strona)?.Widok ?? zDokumentu);
@@ -80,16 +82,16 @@ export default function Powloka() {
   useUpuszczonyPlik();
   useEffect(sluchajLinkow, []);
   useEffect(sluchajAgenta, []);
-  useEffect(() => sluchajPulpitu(() => useWidok.setState({ notka: true })), []);
+  useEffect(() => sluchajPulpitu(), []);
   useEffect(() => { document.title = tytulOkna(strona, nazwa); }, [strona, nazwa]);
   return (
     <DostawcaDymkow delay={500}>
       <div className={css.aplikacja} data-krawedz={krawedz ?? undefined}>
-        <Naglowek onNotka={() => useWidok.setState({ notka: true })} onRysunek={() => ustawRysunek('jeden')} onKomplet={() => ustawRysunek('komplet')} />
+        <Naglowek onNotka={otworzKartki} onRysunek={() => ustawRysunek('jeden')} onKomplet={() => ustawRysunek('komplet')} />
         {Dodatkowa ? <Granica><Suspense fallback={<Wczytywanie />}><Dodatkowa /></Suspense></Granica> : <Belka />}
       </div>
-      {OknoZRysunkiem ? <Granica><Suspense fallback={null}><OknoZRysunkiem onZamknij={() => ustawRysunek(null)} /></Suspense></Granica> : null}
-      {notka ? <Granica><Suspense fallback={null}><DoWydruku onZamknij={() => useWidok.setState({ notka: false })} /></Suspense></Granica> : null}
+      {DoWydruku ? <Granica><Suspense fallback={null}><DoWydruku onZamknij={zamknijKartki} /></Suspense></Granica> : null}
+      {OknoZRysunkiem && !DoWydruku ? <Granica><Suspense fallback={null}><OknoZRysunkiem onZamknij={() => ustawRysunek(null)} /></Suspense></Granica> : null}
       <RamaWTle />
       <Projekty />
       <Konflikt cechy={CECHY} />

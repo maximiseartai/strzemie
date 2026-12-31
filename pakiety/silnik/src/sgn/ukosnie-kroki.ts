@@ -115,15 +115,16 @@ function opiszObciazenia(r: OpisywaneZginanie, slad: Krok[]): KrokiObciazen {
   return { M: Liczba.zKroku(M), Mbok: wBok && Liczba.zKroku(wBok), N: podluzna && Liczba.zKroku(podluzna) };
 }
 
-function zDrugimRzedem({ model, przypadki, zginanie: { sciskanie }, i, miarodajny: { skutek } }: OpisywaneZginanie, kroki: KrokiObciazen, granica: Liczba, slad: Krok[]): KrokiObciazen {
+function zDrugimRzedem(r: OpisywaneZginanie, kroki: KrokiObciazen, granica: Liczba, slad: Krok[]): KrokiObciazen {
+  const { model, przypadki, zginanie: { sciskanie }, i, miarodajny: { skutek } } = r;
   const { M, Mbok, N } = kroki;
 
   if (!sciskanie || !N || N.wartosc >= 0) return kroki;
-  const belka = { model, przypadki };
+  const wspolne = { belka: { model, przypadki }, i, N, najwiekszeSciskanie: najwiekszeSciskanie(r) ?? N };
 
   return {
-    N, M: opiszMimosrody({ belka, mimosrody: sciskanie.pion, plaszczyzna: 'pion', i, N }, { odObciazen: M, calkowity_kNm: skutek.M }, slad, granica),
-    Mbok: sciskanie.bok ? opiszMimosrody({ belka, mimosrody: sciskanie.bok, plaszczyzna: 'bok', i, N }, { odObciazen: Mbok ?? Liczba.przyjeta('Obciążenia nie zginają belki w bok', 0, 'kNm'), calkowity_kNm: skutek.Mbok }, slad, granica) : Mbok,
+    N, M: opiszMimosrody({ ...wspolne, mimosrody: sciskanie.pion, plaszczyzna: 'pion' }, { odObciazen: M, calkowity_kNm: skutek.M }, slad, granica),
+    Mbok: sciskanie.bok ? opiszMimosrody({ ...wspolne, mimosrody: sciskanie.bok, plaszczyzna: 'bok' }, { odObciazen: Mbok ?? Liczba.przyjeta('Obciążenia nie zginają belki w bok', 0, 'kNm'), calkowity_kNm: skutek.Mbok }, slad, granica) : Mbok,
   };
 }
 

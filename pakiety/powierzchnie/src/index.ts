@@ -13,7 +13,7 @@ export { kierunek, stanTarczy, type NiePoliczona, type OpcjeObliczen, type Polic
 export { stanPlyty, type PoliczonaPlyta, type ReakcjaPlyty, type SilaWNarozu, type StanPlyty } from './plyta.ts';
 export type { RozkladReakcji } from './mes/wspolne.ts';
 export {
-  glowne, poleNaprezen, polePlyty, poleTarczy, przecietaPlyta, przecietaTarcza, wPunkciePlyty, wPunkcieTarczy, WIELKOSCI_PLYTY, WIELKOSCI_TARCZY,
+  glowne, poleNaprezen, naprezeniaWWierzcholkach, polePlyty, poleTarczy, przecietaPlyta, przecietaTarcza, wPunkciePlyty, wPunkcieTarczy, WIELKOSCI_PLYTY, WIELKOSCI_TARCZY,
   type Glowne, type PoleNaprezen, type Przeciecie, type WielkoscPlyty, type WielkoscTarczy,
 } from './pole.ts';
 export { nitki, trajektorie, type Nitka, type Trajektoria, type Trajektorie } from './linie.ts';

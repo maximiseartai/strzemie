@@ -13,10 +13,11 @@ import { Tekst } from '../obliczenia/Tekst.tsx';
 import { useAnaliza, useZapas } from '../stan/analiza.ts';
 import { useProjekt } from '../stan/projekt.ts';
 import { useDokument } from '../stan/dokument.ts';
-import { useUklad, wrocDoStropu, zamknijPret } from '../stan/uklad.ts';
+import { useUklad, zamknijElement } from '../stan/uklad.ts';
 import { PrzyciskPropozycji } from '../prety/Propozycje.tsx';
 import { otworz, pokazObliczenia, pokazPanel, useWidok, wskazX } from '../stan/widok.ts';
-import { daSieZbadac, odpowiedzNaPytanie, useZniszczenie } from '../stan/zniszczenie.ts';
+import { mowiZeNiesie } from '../stan/pekanie.ts';
+import { daSieZbadac, obejrzyjOdPoczatku, odpowiedzNaPytanie, useCoWiadomoO, zdanieOPeknieciu } from '../stan/zniszczenie.ts';
 import { Przycisk, Przyciski } from '../ui/index.tsx';
 import { Odnosnik } from '../ui/przejscia.tsx';
 import { NAZWA_SKUTKU } from '../wykresy/serie.ts';
@@ -41,8 +42,8 @@ export default function Odpowiedz() {
 /** Pręt albo element stropu otwarty na własnym ekranie: skąd jest i jak tam wrócić. Esc robi to samo. */
 export function PowrotDoKonstrukcji() {
   const nazwa = useDokument((d) => d.tresc.nazwa);
-  const [pret, zeStropu] = [useUklad((s) => s.pret !== null), useUklad((s) => s.zeStropu !== null)];
-  return !pret && !zeStropu ? null : <div className={css.powrot}><Przycisk znak={ArrowLeft} wariant="cichy" onClick={pret ? zamknijPret : wrocDoStropu}>{nazwa}</Przycisk></div>;
+  const otwarty = useUklad((s) => s.pret !== null || s.zeStropu !== null);
+  return otwarty ? <div className={css.powrot}><Przycisk znak={ArrowLeft} wariant="cichy" onClick={zamknijElement}>{nazwa}</Przycisk></div> : null;
 }
 /** O pręcie konstrukcji mówimy jego nazwą z rysunku. */
 const useNazwanyPret = (): ((zdanie: string) => string) => {
@@ -54,19 +55,19 @@ type Policzone = Extract<WynikAnalizy, { ok: true }>;
 
 function useWerdykt(wynik: Policzone) {
   const zapas = useZapas(wynik);
-  const pekniecie = useWidok((s) => s.pekniecie);
-  const niePeka = useZniszczenie((s) => (s.mnoznik ?? 0) > 1);
+  const wiadomo = useCoWiadomoO(useProjekt((s) => s.projekt));
+  const oPeknieciu = zdanieOPeknieciu(wynik.model, wiadomo);
   const bezZapasu = useWidok((s) => s.widok === 'proba');
-  const { zdanie, przekroczony } = odpowiedz({ sprawdzenia: wynik.analiza.sprawdzenia, zapas, niePeka, bezZapasu });
+  const { zdanie, przekroczony } = odpowiedz({ sprawdzenia: wynik.analiza.sprawdzenia, zapas, pominiete: wynik.pominiete, niePeka: mowiZeNiesie(wiadomo), bezZapasu });
   const nazwany = useNazwanyPret();
-  return { zapas, pekniecie, przekroczony, tresc: nazwany(pekniecie?.zdanie ?? zdanie), zle: pekniecie !== null || przekroczony !== null };
+  return { zapas, wiadomo, peka: oPeknieciu !== null, przekroczony, tresc: nazwany(oPeknieciu ?? zdanie), zle: oPeknieciu !== null || przekroczony !== null };
 }
 
 /** Odpowiedź na górze ekranu, gdy lewy pasek jest schowany. */
 export function KrotkaOdpowiedz({ children }: { children: (tekst: string, zle: boolean) => ReactNode }) {
   const wynik = useAnaliza();
-  const pytanie = useWidok((s) => s.pytanie !== null);
-  if (pytanie) return children('Pęknie. Gdzie?', true);
+  const { stan } = useCoWiadomoO(useProjekt((s) => s.projekt));
+  if (stan === 'pytanie') return children('Pęknie. Gdzie?', true);
   return wynik.ok ? <KrotkiWynik wynik={wynik}>{children}</KrotkiWynik> : children('Nie da się policzyć', true);
 }
 
@@ -77,14 +78,13 @@ function KrotkiWynik({ wynik, children }: { wynik: Policzone; children: (tekst: 
 
 function Wynik({ wynik }: { wynik: Policzone }) {
   const { analiza } = wynik;
-  const { zapas, pekniecie, przekroczony, tresc, zle } = useWerdykt(wynik);
+  const { zapas, wiadomo, peka, przekroczony, tresc, zle } = useWerdykt(wynik);
   const otwarte = useWidok((s) => s.otwarte === 'warunki');
   const projekt = useProjekt((s) => s.projekt);
-  const pytanie = useWidok((s) => s.pytanie !== null);
   const naBryle = useWidok((s) => s.widok === '3d');
   const pret = useUklad((s) => s.pret);
   const nazwany = useNazwanyPret();
-  if (pytanie) {
+  if (wiadomo.stan === 'pytanie') {
     return (
       <>
         <h1 className={css.zdanie} data-zle>{nazwany('Belka pęknie. Gdzie?')}</h1>
@@ -103,7 +103,7 @@ function Wynik({ wynik }: { wynik: Policzone }) {
         {przekroczony ? <Powod s={przekroczony} projekt={projekt} /> : null}
         <Przyciski>
           {przekroczony ? <><Popraw s={przekroczony} projekt={projekt} analiza={analiza} wariant="glowny" />{pret?.czym === 'pasmo' ? null : <PrzyciskPropozycji />}</>
-            : pekniecie || pret ? null : (
+            : peka || pret ? null : (
               <>
                 <Przycisk znak={Weight} onClick={() => useWidok.setState({ strona: 'uniesie' })}>Ile jeszcze uniesie</Przycisk>
                 {moznaSiePomylic(wynik) ? <Przycisk znak={HardHat} onClick={() => useWidok.setState({ strona: 'pomylka' })}>Błąd na budowie</Przycisk> : null}
@@ -111,7 +111,7 @@ function Wynik({ wynik }: { wynik: Policzone }) {
             )}
           {/* Wynik dotyczy zbrojenia, którego nikt jeszcze nie wybrał, więc to jest następny krok. */}
           {pret?.przyklad(projekt) ? <Przycisk znak={ZNAK_GRUPY.zbrojenie} onClick={() => otworz('zbrojenie')}>Zmień przykładowe zbrojenie</Przycisk> : null}
-          {pekniecie?.odtworz && !naBryle ? <Przycisk znak={Play} onClick={pekniecie.odtworz}>Obejrzyj od początku</Przycisk> : null}
+          {wiadomo.stan === 'film' && !naBryle ? <Przycisk znak={Play} onClick={() => obejrzyjOdPoczatku(wiadomo.pokaz)}>Obejrzyj od początku</Przycisk> : null}
         </Przyciski>
       </div>
       <UwagaZRamy />

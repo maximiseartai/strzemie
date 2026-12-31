@@ -12,7 +12,14 @@ import type { Wytrzymalosci } from '../stan/wytrzymalosci.ts';
 import { Naroza, osNaRysunku, OsUkosna } from './Ukosnie.tsx';
 import css from './przekroj.module.css';
 
-interface Props {
+type Zakres =
+  /** Domyślnie sam przekrój z naprężeniami. `szczegoly` dodaje odkształcenia, siły i wysokość użyteczną. */
+  /** `styczne`: część największej siły poprzecznej w belce, od 0 do 1. null = naprężeń stycznych nie pokazujemy, a miejsce na nie zostaje puste. */
+  | { samPrzekroj?: undefined; szczegoly: boolean; styczne: number | null }
+  /** Sam przekrój z wymiarami, bez kolumn z odkształceniami i naprężeniami. Wartość to strona rozciągana, od niej zależy d. */
+  | { samPrzekroj: 'dol' | 'gora' };
+
+type Props = Zakres & {
   ref: Ref<SVGSVGElement>;
   szerokosc: number;
   opis: string;
@@ -29,18 +36,12 @@ interface Props {
   zaznaczonaGrupa: string | null;
   onWskaz: (klucz: string | null) => void;
   onZaznacz: (idGrupy: string) => void;
-  /** Domyślnie sam przekrój z naprężeniami. `szczegoly` dodaje odkształcenia, siły i wysokość użyteczną. */
-  szczegoly?: boolean;
-  /** Część największej siły poprzecznej w belce, od 0 do 1. null = naprężeń stycznych nie pokazujemy, a miejsce na nie zostaje puste. */
-  styczne?: number | null;
-  /** Sam przekrój z wymiarami, bez kolumn z odkształceniami i naprężeniami. Wartość to strona rozciągana, od niej zależy d. */
-  samPrzekroj?: 'dol' | 'gora';
-}
+};
 
 export default function Rysunek({
-  ref, szerokosc, opis, projekt, przekroj, wiersze, strefa, wytrzymalosci, krzywiznaMax, uchwyt, wskazany, zaznaczonaGrupa, onWskaz, onZaznacz,
-  szczegoly = false, styczne = null, samPrzekroj,
+  ref, szerokosc, opis, projekt, przekroj, wiersze, strefa, wytrzymalosci, krzywiznaMax, uchwyt, wskazany, zaznaczonaGrupa, onWskaz, onZaznacz, ...zakres
 }: Props) {
+  const { samPrzekroj, szczegoly, styczne } = zakres.samPrzekroj === undefined ? zakres : { samPrzekroj: zakres.samPrzekroj, szczegoly: false, styczne: null };
   const id = useId();
   const { przekroj: ksztalt, zbrojenie } = projekt;
   const { otulina } = zbrojenie;
@@ -55,7 +56,7 @@ export default function Rysunek({
   const d = wysokoscUzyteczna(projekt, wiersze, rozciaganaGora);
   const zginany = przekroj !== null && maMoment(przekroj);
   const os = zginany && !ukosnie ? przekroj.yOsi : null;
-  const pochylona = ukosnie ? osNaRysunku(przekroj!, u) : null;
+  const pochylona = ukosnie && przekroj ? osNaRysunku(przekroj, u) : null;
   const yOsi = os === null ? null : u.y(os);
   const zarysowany = przekroj?.zarysowany ?? false;
   const [powyzej, ponizej] = [{ y: u.gora, height: Math.max((yOsi ?? u.gora) - u.gora, 0) }, { y: yOsi ?? u.dol, height: Math.max(u.dol - (yOsi ?? u.dol), 0) }];
@@ -88,7 +89,7 @@ export default function Rysunek({
       {strefa ? (
         <g className={css.strzemie} strokeWidth={Math.max(strefa.srednica * u.skala, 1.5)}>
           <path d={sciezkaStrzemienia(ksztalt, u, otulina, strefa.srednica)} />
-          {ramionaWewnetrzne(ksztalt, otulina, strefa.srednica, strefa.ramiona).map((z) => (
+          {ramionaWewnetrzne(ksztalt, { otulina, srednica: strefa.srednica, ramiona: strefa.ramiona }).map((z) => (
             <line key={z} x1={u.z(z)} x2={u.z(z)} y1={u.y(ksztalt.h - otulina - strefa.srednica / 2)} y2={u.y(otulina + strefa.srednica / 2)} />
           ))}
         </g>
@@ -242,7 +243,7 @@ function Odksztalcenia({ u, beton, h, krzywiznaMax, uchwyt }: {
   const punkty = beton.map((p) => ({ y: p.y, v: p.epsilon }));
   const wartosci = punkty.map((p) => p.v);
   const k = u.epsilon;
-  const { zero, px } = skalaWykresu(k, 0.38, -Math.min(...wartosci), Math.max(...wartosci));
+  const { zero, px } = skalaWykresu(k, { ulamekZera: 0.38, sciskanie: -Math.min(...wartosci), rozciaganie: Math.max(...wartosci) });
   // Krzywizna w 1/m razy wysokość w mm daje promile.
   const skala = Math.min(px, (k.do - k.od) / Math.max(krzywiznaMax * h, Number.MIN_VALUE));
   return (
@@ -282,8 +283,8 @@ function Naprezenia({ u, beton, wiersze, wytrzymalosci, rozciaganaGora, uchwyt }
   const najwieksze = (v: readonly number[], granica: number) => v.reduce((m, s) => (Number.isFinite(s) ? Math.max(m, Math.abs(s)) : m), granica);
   const bMax = najwieksze(punkty.map((p) => p.v), wytrzymalosci.fc);
   const sMax = najwieksze(wiersze.map((w) => w.sigma), wytrzymalosci.fy);
-  const { zero, px } = skalaWykresu(k, 0.5, bMax, bMax);
-  const pxStali = skalaWykresu(k, 0.5, sMax, sMax).px;
+  const { zero, px } = skalaWykresu(k, { ulamekZera: 0.5, sciskanie: bMax, rozciaganie: bMax });
+  const pxStali = skalaWykresu(k, { ulamekZera: 0.5, sciskanie: sMax, rozciaganie: sMax }).px;
   const skrajny = wiersze.reduce<Wiersz | null>((m, w) => (w.sigma > (m?.sigma ?? 0) ? w : m), null);
   // Podpis pręta odsuwamy w głąb przekroju, aż minie sąsiednie warstwy zbrojenia.
   let yPodpisu = skrajny ? u.y(skrajny.y) + (rozciaganaGora ? 15 : -6) : 0;

@@ -5,6 +5,7 @@ import type { OsX } from '../os-x.ts';
 import type { Rzut } from '@strzemie/edycja/kierunki';
 import css from './schemat.module.css';
 import { zKropka } from '@strzemie/silnik/zapis';
+import { wymagane } from '@strzemie/silnik/krotki';
 
 interface PropsBelki {
   przekroj: Projekt['przekroj'];
@@ -28,7 +29,7 @@ export const Belka = memo(function Belka({ przekroj, zbrojenie, projekt, os, yGo
   const prety = useMemo(() => {
     const miejsca = rozmiescPrety(projekt);
     return zbrojenie.prety.map((g, i) => ({
-      id: g.id, odX: g.odX, doX: Math.min(g.doX, os.L), srednica: g.srednica, poziomy: [...new Set(miejsca[i]!.map((p) => (zGory ? Math.round(p.z) : p.y)))],
+      id: g.id, odX: g.odX, doX: Math.min(g.doX, os.L), srednica: g.srednica, poziomy: [...new Set(wymagane(miejsca[i], 'miejsce').map((p) => (zGory ? Math.round(p.z) : p.y)))],
     }));
     // Rozmieszczenie zależy tylko od przekroju, zbrojenia i kruszywa.
   }, [przekroj, zbrojenie, projekt.materialy.kruszywo, os.L, zGory]);
@@ -41,7 +42,7 @@ export const Belka = memo(function Belka({ przekroj, zbrojenie, projekt, os, yGo
   // Miejsca zależą też od podziału prętów, ale nie od obciążenia, więc przeciąganie siły ich nie liczy.
   const miejsca = useMemo(() => miejscaStrzemion(zbudujModel(projekt)), [projekt.belka, przekroj, zbrojenie, projekt.materialy]);
   const strzemiona = miejsca.map(({ indeksStrefy, srednica, x }) => ({
-    id: zbrojenie.strzemiona[indeksStrefy]!.id, klucz: `${indeksStrefy}/${x[0]}`, grubosc: Math.max(srednica * skalaY, 0.9),
+    id: wymagane(zbrojenie.strzemiona[indeksStrefy], 'strefa strzemion').id, klucz: `${indeksStrefy}/${x[0]}`, grubosc: Math.max(srednica * skalaY, 0.9),
     d: x.map((v) => `M${zKropka(os.doPx(v))} ${zKropka(y(strzemieOd))}V${zKropka(y(strzemieDo))}`).join(''),
   }));
 

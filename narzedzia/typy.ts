@@ -69,7 +69,7 @@ for (const katalog of bezZaleznosci) {
 
 if (bledy.length > 0) {
   console.error(bledy.join('\n'));
-  process.exit(1);
+  process.exitCode = 1;
+} else {
+  console.log(`Typy: ${projekty.length} projektów, ${sprawdzone.size} plików z bibliotekami.`);
 }
-
-console.log(`Typy: ${projekty.length} projektów, ${sprawdzone.size} plików z bibliotekami.`);

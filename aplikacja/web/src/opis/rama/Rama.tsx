@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { TABELA_ODDZIALYWAN, ZDANIE_O_DACHU, type StanKombinacji } from '@strzemie/silnik';
 import { dachOsobno, krokiPrzechylu, parametryWRamie, PRZECHYL, reakcjaWezla, type ObciazenieUkladu, type RamaWKombinacjach, type Uklad } from '@strzemie/uklady';
-import { liczba, zapis } from '../../format.ts';
+import { liczba, wykorzystanie, zapis } from '../../format.ts';
 import { NazwaUkladu } from '../../klimat/NazwaUkladu.tsx';
 import notka from '../../notka/notka.module.css';
 import { Kawalki, type Sekcja } from '../../notka/Strony.tsx';
@@ -197,6 +197,14 @@ const tabelaKratownicy = (u: Uklad, sily: Obliczona): ReactNode[] => naKartki({
   }),
 });
 
+const ZALOZENIE_STALI = 'Warunki są z PN-EN 1993-1-1. Przyjęto, że oba końce pręta coś trzyma z boku. Wyboczenie w płaszczyźnie ramy jest z obciążenia, przy którym traci ona stateczność.';
+
+const tabelaStali = (stalowe: OpisRamy['stalowe']): ReactNode[] => (stalowe.length === 0 ? [] : naKartki({
+  nazwa: '', dopisek: ZALOZENIE_STALI,
+  naglowek: <tr><th scope="col">Pręt</th><th scope="col" className={notka.doLewej}>Profil</th><th scope="col">Stal</th><th scope="col">Długość, m</th><th scope="col">Wykorzystanie</th><th scope="col" className={notka.doLewej}>Decyduje</th></tr>,
+  wiersze: stalowe.map((s) => <tr key={s.id}><th scope="row">{s.nazwa}</th><td className={notka.doLewej}>{s.profil}</td><td>{s.gatunek}</td><td>{zapis(s.dlugoscM, 2)}</td><td>{wykorzystanie(s.wytezenie)}</td><td className={notka.doLewej}>{s.decyduje}</td></tr>),
+}));
+
 function silyBezObwiedni({ u, sily }: OpisRamy): ReactNode[] {
   if (!sily || sily.obwiednia) return [];
   const kratownica = jestKratownica(u);
@@ -246,6 +254,7 @@ export function sekcjeRamy(o: OpisRamy, { pelne, zapisLiter }: Pick<Wybor, 'peln
     { tytul: 'Schematy obciążeń', tresc: w ? czynne.map((s) => <RysunekSchematu key={s.p.id} u={u} w={w} s={s} szerokosc={szerokosc} pelne={pelne} zSilami={czynne.length > 1 || !jestKratownica(u)} />) : [] },
     { tytul: 'Kombinacje', tresc: z ? [<TabelaRelacji key="relacje" u={u} />, <Lista key="wspolczynniki" wiersze={wspolczynniki(u)} />, ...przechyl(z.r, pelne)] : [] },
     { tytul: 'Siły w prętach', tresc: powod === null ? [...wykresy(o, szerokosc), ...silyBezObwiedni(o), ...tabele(o, pelne)] : [<p key="powod">{powod}</p>] },
+    { tytul: 'Pręty stalowe', tresc: tabelaStali(o.stalowe) },
   ];
 
   const niepuste = rozdzialy.filter((r) => r.tresc.length > 0);
