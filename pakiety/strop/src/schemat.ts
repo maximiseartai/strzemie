@@ -4,12 +4,11 @@
  * Jednostki jak w belce: m, a wymiary przekrojów mm, kN, kNm, kN/m. Siła przekazana jest dodatnia, gdy dociska odbiorcę.
  */
 import { z } from 'zod';
-import { KLASY_TABLIC, ODDZIALYWANIA, zKsztaltStopy, zParametry, zPlyta, zProjekt, zSladAgenta, zZbrojenieSlupa, type KazdyMaZakres } from '@strzemie/silnik';
+import { KLASY_TABLIC, ODDZIALYWANIA, wGranicach, zKsztaltStopy, zParametry, zPlyta, zProjekt, zSladAgenta, zZbrojenieSlupa, type KazdyMaZakres } from '@strzemie/silnik';
 import { zElementSlup, zElementStopa, zMaterial } from '@strzemie/uklady';
 
 const id = z.string().min(1).max(40);
 const nazwa = z.string().min(1).max(120);
-const dodatnia = z.number().positive();
 
 /** Miejsce, z którego słup oddaje siły niżej. Belka i płyta mają w tym polu id podpory. */
 export const PODSTAWA = 'podstawa';
@@ -28,17 +27,17 @@ export const zSlup = z.object({
   nazwa,
   przekroj: z.discriminatedUnion('ksztalt', [
     /** `h` leży w płaszczyźnie belki, którą słup podpiera. */
-    z.object({ ksztalt: z.literal('prostokat'), b: dodatnia, h: dodatnia }),
-    z.object({ ksztalt: z.literal('kolo'), srednica: dodatnia }),
+    z.object({ ksztalt: z.literal('prostokat'), b: wGranicach('wymiar'), h: wGranicach('wymiar') }),
+    z.object({ ksztalt: z.literal('kolo'), srednica: wGranicach('wymiar') }),
   ]),
   /** Od wierzchu stopy do osi belki, m. */
-  wysokosc: dodatnia.max(40),
+  wysokosc: z.number().gt(0).max(40),
   /** kN/m³. */
-  ciezar: z.number().nonnegative(),
+  ciezar: wGranicach('ciezarWlasny'),
   /** Czy stopa trzyma słup przed obrotem. */
   podstawa: z.enum(['przegub', 'utwierdzenie']),
   /** To, co schodzi do głowicy spoza teczki, na przykład z wyższych kondygnacji i z dachu. Wartości charakterystyczne. */
-  obciazenia: z.array(z.object({ id, nazwa: z.string().max(80), dzialanie: z.enum(ODDZIALYWANIA), N: z.number(), M: z.number() })).max(20),
+  obciazenia: z.array(z.object({ id, nazwa: z.string().max(80), dzialanie: z.enum(ODDZIALYWANIA), N: wGranicach('sila'), M: wGranicach('moment') })).max(20),
   /** Współczynniki do kombinacji. */
   parametry: zParametry,
   /** Brak = nikt jeszcze nie dobrał prętów, więc program podaje siły, a o nośności milczy. */
@@ -58,12 +57,12 @@ export type UstawieniaStopy = z.infer<typeof zUstawieniaStopy>;
 export const zStopa = z.object({
   nazwa,
   /** W planie: `B` w płaszczyźnie belki, `L` w poprzek, m. */
-  B: dodatnia.max(20),
-  L: dodatnia.max(20),
+  B: z.number().gt(0).max(20),
+  L: z.number().gt(0).max(20),
   /** Cała, razem ze stopniami, m. */
-  wysokosc: dodatnia.max(5),
+  wysokosc: z.number().gt(0).max(5),
   /** kN/m³. */
-  ciezar: z.number().nonnegative(),
+  ciezar: wGranicach('ciezarWlasny'),
   parametry: zParametry,
   /** Brak = jak w słupie. */
   zbrojenie: zKsztaltStopy.shape.zbrojenie.optional(),
@@ -94,20 +93,20 @@ export const zPolaczenie = z.object({
   z: z.object({
     element: id,
     /** Która sztuka, od 0. Brak = pierwsza. */
-    nr: z.number().int().nonnegative().optional(),
+    nr: z.number().int().min(0).max(199).optional(),
     /** Id podpory, a w słupie `PODSTAWA`. */
     podpora: id,
   }),
   do: z.object({
     element: id,
-    nr: z.number().int().nonnegative().optional(),
+    nr: z.number().int().min(0).max(199).optional(),
     /** Miejsce na belce, m. Płyta obciąża ją na całej długości, a słup i stopa mają jedno miejsce, więc wtedy pola nie ma. */
-    x: z.number().nonnegative().optional(),
+    x: wGranicach('naBelce').optional(),
   }),
   /** Brak = jak w ustawieniach teczki. */
   droga: zDroga.optional(),
   /** Szerokość pasma podana wprost, m. Tylko z płyty i tylko przy drodze `pasmo`. Brak = połowy sąsiednich przęseł. */
-  szerokosc: dodatnia.optional(),
+  szerokosc: wGranicach('szerokoscStropu').optional(),
 });
 
 export const zTeczka = z.object({

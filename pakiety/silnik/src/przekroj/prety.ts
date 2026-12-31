@@ -1,4 +1,5 @@
 /** Rozmieszczenie prętów w przekroju. Wymiary w mm, osie jak w `geometria.ts`. */
+import { ostatni, wymagane } from '../krotki.ts';
 import type { GrupaPretow, Projekt } from '../schemat.ts';
 import { geometriaPrzekroju, zakresSrodnika, zakresyZ, type Geometria, type Odcinek } from './geometria.ts';
 
@@ -26,6 +27,12 @@ export const najwiekszeStrzemie = (projekt: Projekt): number =>
 /** Brak pola w dokumencie znaczy: w środniku. */
 export const zasiegGrupy = (g: GrupaPretow): 'srodnik' | 'polka' => g.zasieg ?? 'srodnik';
 
+interface GrupaWWarstwie {
+  readonly i: number;
+  readonly g: GrupaPretow;
+  miejsca: readonly number[];
+}
+
 const zachodza = (a: GrupaPretow, b: GrupaPretow): boolean => a.odX < b.doX && b.odX < a.doX;
 
 /**
@@ -38,14 +45,15 @@ export function rozmiescPrety(projekt: Projekt, geometria: Geometria = geometria
   const { prety, otulina } = projekt.zbrojenie;
   const { h, srodniki } = geometria;
   const odKrawedzi = otulina + najwiekszeStrzemie(projekt);
-  const wynik: PretWPrzekroju[][] = prety.map(() => []);
+  const wynik = new Map<number, PretWPrzekroju[]>();
   const zasiegWarstw = { dol: odKrawedzi, gora: odKrawedzi };
 
   for (const strona of ['dol', 'gora'] as const) {
     for (let warstwa = 1; warstwa <= 4; warstwa++) {
-      const indeksy = prety.flatMap((g, i) => (g.polozenie === strona && g.warstwa === warstwa ? [i] : []));
-      if (indeksy.length === 0) continue;
-      const fiMax = Math.max(...indeksy.map((i) => prety[i]!.srednica));
+      const wWarstwie = prety.flatMap((g, i): GrupaWWarstwie[] => (g.polozenie === strona && g.warstwa === warstwa ? [{ i, g, miejsca: [] }] : []));
+
+      if (wWarstwie.length === 0) continue;
+      const fiMax = Math.max(...wWarstwie.map(({ g }) => g.srednica));
       const odstep = minOdstepPretow(fiMax, projekt.materialy.kruszywo);
       if (warstwa > 1) zasiegWarstw[strona] += odstep;
       const wysokosc = (srednica: number, glebiejMm = 0) => {
@@ -53,7 +61,7 @@ export function rozmiescPrety(projekt: Projekt, geometria: Geometria = geometria
         return wBetonie(strona === 'dol' ? odSkraju : h - odSkraju, srednica, h);
       };
 
-      const wZasiegu = (zasieg: 'srodnik' | 'polka') => indeksy.filter((i) => zasiegGrupy(prety[i]!) === zasieg);
+      const wZasiegu = (zasieg: 'srodnik' | 'polka') => wWarstwie.filter(({ g }) => zasiegGrupy(g) === zasieg);
       const wSrodniku = wZasiegu('srodnik');
       const wPolce = wZasiegu('polka');
       const zakresy = (zasieg: 'srodnik' | 'polka') => zakresyZ(geometria, wysokosc(fiMax).y, zasieg, odKrawedzi + fiMax / 2);
@@ -62,14 +70,14 @@ export function rozmiescPrety(projekt: Projekt, geometria: Geometria = geometria
 
       for (const [grupa, odcinki] of [[wSrodniku, zakresy('srodnik')], [wPolce, miejscaWPolce]] as const) {
         if (grupa.length === 0) continue;
-        const miejsca = przydzielMiejsca(grupa.map((i) => prety[i]!));
-        const z = pozycje(Math.max(...miejsca.flat()) + 1, odcinki);
-        grupa.forEach((i, k) => {
-          const { srednica, glebiejMm } = prety[i]!;
-          wynik[i] = miejsca[k]!.map((m, nr) => ({
-            indeksGrupy: i, nr, z: z[m]!, srednica, As: poleKola(srednica), ...wysokosc(srednica, glebiejMm),
-          }));
-        });
+        przydzielMiejsca(grupa);
+        const z = pozycje(Math.max(...grupa.flatMap(({ miejsca }) => miejsca)) + 1, odcinki);
+
+        for (const { i, g: { srednica, glebiejMm }, miejsca } of grupa) {
+          wynik.set(i, miejsca.map((m, nr) => ({
+            indeksGrupy: i, nr, z: wymagane(z[m], `miejsce ${m + 1} w warstwie prętów`), srednica, As: poleKola(srednica), ...wysokosc(srednica, glebiejMm),
+          })));
+        }
       }
       zasiegWarstw[strona] += fiMax;
     }
@@ -80,13 +88,15 @@ export function rozmiescPrety(projekt: Projekt, geometria: Geometria = geometria
   prety.forEach((g, i) => {
     if (g.polozenie !== 'bok') return;
     const naScianie = Math.ceil(g.liczba / 2);
-    wynik[i] = Array.from({ length: g.liczba }, (_, nr) => {
+    wynik.set(i, Array.from({ length: g.liczba }, (_, nr) => {
       const wysokosc = wBetonie(yDol + ((yGora - yDol) * (Math.floor(nr / 2) + 1)) / (naScianie + 1), g.srednica, h);
       const lico = (s: (typeof srodniki)[number]) => zakresSrodnika(s, h, wysokosc.y, odKrawedzi + g.srednica / 2);
-      return { indeksGrupy: i, nr, ...wysokosc, z: nr % 2 === 0 ? lico(srodniki[0]!).od : lico(srodniki.at(-1)!).do, srednica: g.srednica, As: poleKola(g.srednica) };
-    });
+
+      return { indeksGrupy: i, nr, ...wysokosc, z: nr % 2 === 0 ? lico(srodniki[0]).od : lico(ostatni(srodniki)).do, srednica: g.srednica, As: poleKola(g.srednica) };
+    }));
   });
-  return wynik;
+
+  return prety.map((_, i) => wynik.get(i) ?? []);
 }
 
 /** Wysokość osi pręta, który ma cały zostać w przekroju. */
@@ -105,38 +115,43 @@ function pozaSrodnikiem(odcinki: Odcinek[], srodniki: Odcinek[], odstep: number)
 
 /** Położenia `ile` prętów od lewej. Odcinki dostają pręty proporcjonalnie do długości, a pojedynczy pręt odcinka staje w narożu belki. */
 function pozycje(ile: number, odcinki: readonly Odcinek[]): number[] {
-  const dlugosci = odcinki.map((o) => o.do - o.od);
-  const razem = dlugosci.reduce((s, d) => s + d, 0);
-  const idealnie = dlugosci.map((d) => (razem > 0 ? (ile * d) / razem : ile / odcinki.length));
-  const liczby = idealnie.map((v) => Math.floor(v + 1e-9));
-  const reszta = ile - liczby.reduce((s, n) => s + n, 0);
-  const wgReszty = idealnie.map((_, i) => i).sort((a, b) => (idealnie[b]! - liczby[b]!) - (idealnie[a]! - liczby[a]!) || a - b);
-  for (const i of wgReszty.slice(0, reszta)) liczby[i]!++;
-  return odcinki.flatMap(({ od, do: dokad }, i) => {
-    const n = liczby[i]!;
+  const razem = odcinki.reduce((s, o) => s + (o.do - o.od), 0);
+
+  const udzialy = odcinki.map((o, i) => {
+    const idealnie = razem > 0 ? (ile * (o.do - o.od)) / razem : ile / odcinki.length;
+
+    return { o, i, idealnie, n: Math.floor(idealnie + 1e-9) };
+  });
+
+  const reszta = ile - udzialy.reduce((s, { n }) => s + n, 0);
+  const wgReszty = udzialy.toSorted((a, b) => (b.idealnie - b.n) - (a.idealnie - a.n) || a.i - b.i);
+
+  for (const udzial of wgReszty.slice(0, reszta)) udzial.n++;
+
+  return udzialy.flatMap(({ o: { od, do: dokad }, n }) => {
     if (n === 1) return [odcinki.length === 1 ? (od + dokad) / 2 : Math.abs(od) > Math.abs(dokad) ? od : dokad];
     return Array.from({ length: n }, (_, m) => od + ((dokad - od) * m) / (n - 1));
   });
 }
 
-/** Dla każdej grupy lista numerów miejsc w warstwie. Dłuższe grupy dostają miejsca skrajne (naroża strzemion). */
-function przydzielMiejsca(grupy: GrupaPretow[]): number[][] {
+/** Każda grupa dostaje numery miejsc w warstwie. Dłuższe grupy dostają miejsca skrajne (naroża strzemion). */
+function przydzielMiejsca(grupy: readonly GrupaWWarstwie[]): void {
   let ile = 0;
-  for (const g of grupy) {
-    const wPrzekroju = grupy.filter((inna) => inna === g || (inna.odX <= g.odX && g.odX < inna.doX));
-    ile = Math.max(ile, wPrzekroju.reduce((s, x) => s + x.liczba, 0));
+
+  for (const { g } of grupy) {
+    const wPrzekroju = grupy.filter(({ g: inna }) => inna === g || (inna.odX <= g.odX && g.odX < inna.doX));
+    ile = Math.max(ile, wPrzekroju.reduce((s, x) => s + x.g.liczba, 0));
   }
   const kolejnosc = Array.from({ length: ile }, (_, i) => (i % 2 === 0 ? i / 2 : ile - 1 - (i - 1) / 2));
-  const wynik: number[][] = grupy.map(() => []);
-  const odNajdluzszej = grupy.map((_, i) => i).sort((a, b) =>
-    (grupy[b]!.doX - grupy[b]!.odX) - (grupy[a]!.doX - grupy[a]!.odX) || a - b);
-  for (const i of odNajdluzszej) {
-    const zajete = new Set(grupy.flatMap((inna, j) => (j !== i && zachodza(inna, grupy[i]!) ? wynik[j]! : [])));
+  const odNajdluzszej = grupy.toSorted((a, b) => (b.g.doX - b.g.odX) - (a.g.doX - a.g.odX) || a.i - b.i);
+
+  for (const ta of odNajdluzszej) {
+    const zajete = new Set(grupy.flatMap((inna) => (inna !== ta && zachodza(inna.g, ta.g) ? inna.miejsca : [])));
     const wolne = kolejnosc.filter((m) => !zajete.has(m));
     // Przy trzech wzajemnie przesuniętych grupach wolnych miejsc może zabraknąć, wtedy dokładamy nowe.
     let nowe = ile;
-    while (wolne.length < grupy[i]!.liczba) wolne.push(nowe++);
-    wynik[i] = wolne.slice(0, grupy[i]!.liczba).sort((a, b) => a - b);
+
+    while (wolne.length < ta.g.liczba) wolne.push(nowe++);
+    ta.miejsca = wolne.slice(0, ta.g.liczba).sort((a, b) => a - b);
   }
-  return wynik;
 }

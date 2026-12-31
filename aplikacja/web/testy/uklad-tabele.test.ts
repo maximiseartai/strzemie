@@ -92,7 +92,7 @@ describe('tabele wyników konstrukcji', () => {
     expect(kartki).toHaveLength(t.length);
 
     kartki.forEach(([tytul, naglowek, ...wiersze], i) => {
-      expect(tytul).toBe(t[i]!.nazwa);
+      expect(tytul).toBe([t[i]?.nazwa, t[i]?.skad].filter(Boolean).join(', '));
       expect(wiersze).toHaveLength(t[i]!.wiersze.length);
 
       for (const w of wiersze) expect(w.split('\t')).toHaveLength(naglowek!.split('\t').length);

@@ -6,7 +6,7 @@ import { plytaKwadratowa, scianaZOknem } from '@strzemie/edycja/powierzchnia-wzo
 import { slupStartowy, ustawWysokosc } from '@strzemie/edycja/slup';
 import { startowaStopa } from '@strzemie/edycja/stopa';
 import { ZACZATKI, zbudujZaczatek, type IdZaczatku } from '@strzemie/edycja/zaczatki';
-import { projektStartowy } from '@strzemie/silnik';
+import { GRANICE, projektStartowy } from '@strzemie/silnik';
 import { ciezarPodlogi, dwaWarianty, jednaLiczba, teczkaZRzutu, zalozeniaDomyslne } from '@strzemie/strop';
 import { GRANICE_BELKI_STALOWEJ, type WartosciParametrow } from '@strzemie/uklady';
 import { cel } from './cel.ts';
@@ -52,7 +52,7 @@ function strop(w: Wymiary): Tresc {
 }
 
 export const ZACZATKI_NOWEGO = {
-  belka: { parametry: [{ klucz: 'dlugosc', opis: 'm, od 0,5 do 60' }], zbuduj: (w) => zmienDlugosc(projektStartowy(), liczbaZ(w, 'dlugosc', 6, 0.5, 60)) },
+  belka: { parametry: [{ klucz: 'dlugosc', opis: 'm, od 0,2 do 60' }], zbuduj: (w) => zmienDlugosc(projektStartowy(), liczbaZ(w, 'dlugosc', 6, ...GRANICE.dlugoscBelki.zakres)) },
   belka_stalowa: { parametry: [{ klucz: 'rozpietosc', opis: `m, od ${GRANICE_BELKI_STALOWEJ.rozpietosc.join(' do ')}` }], zbuduj: (w) => ustawRozpietoscBelki(belkaStalowaNaStart(), liczbaZ(w, 'rozpietosc', 6, ...GRANICE_BELKI_STALOWEJ.rozpietosc)) },
   rama: zPrzesuwania('rama'),
   rama_pietrowa: zPrzesuwania('pietra'),

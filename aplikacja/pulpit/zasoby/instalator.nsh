@@ -11,6 +11,10 @@
 !macroend
 
 !macro customUnInstall
+  ${ifNot} ${isUpdated}
+    Delete "$APPDATA\Strzemie\agent.json"
+    Delete "$APPDATA\Strzemie\agent-token.txt"
+  ${endIf}
   DeleteRegKey HKCU "Software\Classes\strzemie"
   DeleteRegKey HKCU "Software\Classes\Strzemie.Projekt"
   DeleteRegValue HKCU "Software\Classes\.json\OpenWithProgids" "Strzemie.Projekt"

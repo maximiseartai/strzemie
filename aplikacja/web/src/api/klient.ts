@@ -17,7 +17,11 @@ export interface WpisListy {
   zmieniono: string;
 }
 
-export interface ZapisanyProjekt extends WpisListy {
+export interface WpisZOdmiana extends WpisListy {
+  odmiana?: string;
+}
+
+export interface ZapisanyProjekt extends WpisZOdmiana {
   /** Belka albo każdy inny dokument z `@strzemie/dokumenty`. */
   projekt: Tresc;
 }
@@ -37,9 +41,9 @@ export interface Magazyn {
   /** Od ostatnio zmienionej. */
   lista(): Promise<Odpowiedz<WpisListy[]>>;
   odczytaj(id: string): Promise<Odpowiedz<ZapisanyProjekt>>;
-  dodaj(projekt: Tresc, id?: string, pochodzenie?: Pochodzenie): Promise<Odpowiedz<WpisListy>>;
+  dodaj(projekt: Tresc, id?: string, pochodzenie?: Pochodzenie): Promise<Odpowiedz<WpisZOdmiana>>;
   /** Zapisuje tylko wtedy, gdy nikt nie zmienił belki od `rewizja`. Inaczej oddaje nowszą wersję. */
-  zapisz(id: string, rewizja: number, projekt: Tresc, pochodzenie?: Pochodzenie): Promise<Odpowiedz<WpisListy>>;
+  zapisz(id: string, rewizja: number, projekt: Tresc, pochodzenie?: Pochodzenie): Promise<Odpowiedz<WpisZOdmiana>>;
   usun(id: string): Promise<Odpowiedz<undefined>>;
   przywroc(id: string): Promise<Odpowiedz<undefined>>;
 }
@@ -90,10 +94,17 @@ export function projektZTekstu(tekst: string): Sprawdzony {
   }
 }
 
+const MOWI_CO_WPISAC: ReadonlySet<string | undefined> = new Set(['custom', 'too_small', 'too_big']);
+
+const coWpisac = ({ issues }: ZodError): string | undefined => issues.find(({ code }) => MOWI_CO_WPISAC.has(code))?.message;
+
 /** Belka z pliku, z linku albo z pamięci przeglądarki. Błąd mówi, które pole jest złe. */
 export function sprawdzProjekt(surowe: Json): Sprawdzony {
   const wynik = zProjekt.safeParse(surowe);
   if (wynik.success) return { ok: true, projekt: wynik.data };
+  const granica = coWpisac(wynik.error);
+
+  if (granica !== undefined) return { ok: false, powod: granica };
   const pola = [...new Set(wynik.error.issues.map((i) => i.path.join('.')).filter(Boolean))];
   if (pola.length === 0) return { ok: false, powod: 'To nie jest projekt Strzemienia.' };
   return { ok: false, powod: `Brakujące lub błędne pola: ${pola.slice(0, 3).join(', ')}${pola.length > 3 ? ` i ${pola.length - 3} więcej` : ''}.` };
@@ -111,7 +122,7 @@ export function sprawdzTresc(surowe: Json): SprawdzonaTresc {
     return { ok: true, tresc: wczytajTresc(surowe) };
   } catch (e) {
     const obcy = `To nie jest ${slowa(surowe).mianownik} ze Strzemienia.`;
-    if (e instanceof ZodError) return { ok: false, powod: e.issues.find((i) => i.code === 'custom')?.message ?? obcy };
+    if (e instanceof ZodError) return { ok: false, powod: coWpisac(e) ?? obcy };
     return { ok: false, powod: e instanceof Error ? e.message : obcy };
   }
 }

@@ -72,7 +72,7 @@ export function Przekroj({ u, o, kierunek: k, szer, wys }: { u: Uklad; o: Obraz;
       <path className={cssPlaski.pret} strokeWidth={Math.max((z[k].srednica / 1000) * s, 2)} d={`M${n(X(-a[k] / 2 + z.otulina / 1000))} ${n(Y(yPreta(k)))}H${n(X(a[k] / 2 - z.otulina / 1000))}`} />
       {kropki.map((x) => <circle key={x} className={cssPlaski.kropka} cx={n(X(x))} cy={n(Y(yPreta(drugi)))} r={Math.max((z[drugi].srednica / 2000) * s, 1.5)} />)}
       {ciezar ? <Ciezary o={o} X={X} Y={Y} lewo={-a[k] / 2} slup={p - (stopnie.at(-1)![k] === a[k] ? c[k] : stopnie.at(-1)![k]) / 2} s={s} naziom={naziom ?? 0} /> : null}
-      {zg && zg.wspornik.podparcie ? <Wspornik x={zg.wspornik.x} krawedz={(zg.wspornik.strona * a[k]) / 2} M={zg.M} X={X} y={Y(stopnie[0]!.h)} /> : null}
+      {zg ? <Wspornik x={zg.wspornik.x} krawedz={(zg.wspornik.strona * a[k]) / 2} M={zg.M} X={X} y={Y(stopnie[0]!.h)} /> : null}
       <Uchwyt
         co={k === 'L' ? 'bokL' : 'bokB'} nazwa={`Bok ${k}`} suwak={{ teraz: a[k], od: zakresBoku(u, k)[0], do: zakresBoku(u, k)[1], tekst: `${metry(a[k])} m` }}
         ruch={(przed, dx, _dy, drobno) => rozciagnij(przed, k, dx / s, drobno)} klawisz={(przed, prawo, gora, drobno) => rozciagnij(przed, k, ((prawo || gora) * (drobno ? KROK.drobno : KROK.bok)) / 2, drobno)}

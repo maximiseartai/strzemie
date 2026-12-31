@@ -20,7 +20,7 @@ const WIELKOSCI = ['m_rd_knm', 'v_rd_kn', 't_rd_knm', 'w_k_mm', 'f_mm'] as const
 export const TEST: readonly WierszTestu[] = WIELKOSCI.map((id) => {
   const moje = wiersze.filter((w) => w.wielkosc === id);
   const belek = moje.reduce((s, w) => s + w.liczba, 0);
-  return { id, srednia: moje.reduce((s, w) => s + w.srednia * w.liczba, 0) / belek, najwieksza: Math.max(...moje.map((w) => Math.max(w.najgorsza, w.najgorszaBezpieczna ?? 0))) };
+  return { id, srednia: moje.reduce((s, w) => s + w.srednia * w.liczba, 0) / belek, najwieksza: Math.max(...moje.map((w) => Math.max(w.najgorsza, w.najgorszaBezpieczna))) };
 });
 export const BELEK_W_TESCIE = wiersze.filter((w) => w.wielkosc === 'm_rd_knm').reduce((s, w) => s + w.liczba, 0);
 

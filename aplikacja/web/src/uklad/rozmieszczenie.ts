@@ -528,7 +528,11 @@ const NAJBLIZEJ = 100;
 
 const NAJMNIEJSZY_WYCINEK_M = 1.2;
 
-export const NA_LEGENDE_PX = 52;
+const NA_LEGENDE_PX = 52;
+
+const LEGENDA_OBOK_ZNACZNIKA_OD_PX = 640;
+
+export const naLegende = (szerokoscRysunku: number): number => (szerokoscRysunku < LEGENDA_OBOK_ZNACZNIKA_OD_PX ? NA_LEGENDE_PX : 0);
 
 export interface SposobRysowania {
   waski: boolean;
@@ -566,7 +570,6 @@ export function ogladanyUklad(u: Uklad, { waski, nalozone, zWymiarami, zJednostk
       return { lewo: w.x0 - o.x0, prawo: o.x1 - w.x1, gora: w.y0 - o.y0, dol: o.y1 - w.y1 };
     },
     znacznik: zeZnacznikiem ? {
-      maly: false, nadDolemRysunku: 0,
       napisy(k) {
         const { wezly, podpisy } = rozmiesc(u, k, waski, zJednostkami);
         const liczbyWykresow = waski && nalozone > 0 ? [...wezly.values()].map(([x, y]): PoleTekstu => ({ x0: x - nalozone, x1: x + nalozone, y0: y - WYSOKOSC_CYFR, y1: y + WYSOKOSC_CYFR })) : [];

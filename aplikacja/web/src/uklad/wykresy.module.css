@@ -2,6 +2,7 @@
   display: grid;
   grid-template-rows: auto minmax(0, 1fr);
   height: 100%;
+  container: wykresy / inline-size;
 }
 .pasek {
   display: flex;
@@ -80,5 +81,11 @@ svg.rysunek {
 @media (max-height: 43.99em) {
   .wykresy:not([data-ile='1']) {
     grid-template-rows: 26rem;
+  }
+}
+@container wykresy (max-width: 36rem) {
+  .wykresy:not([data-ile='1']) {
+    grid-auto-rows: 20rem;
+    grid-template-rows: 20rem;
   }
 }

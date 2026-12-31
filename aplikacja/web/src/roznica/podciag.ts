@@ -5,6 +5,7 @@
 import {
   geometriaPrzekroju, nowyProjekt, przygotujRachunek, przypadkiBelki, RODZAJE_PODPOR, sztywnoscPodciagu, zbudujModel, zlozStan, type Projekt, type Rachunek,
 } from '@strzemie/silnik';
+import { element, wymagane } from '@strzemie/silnik/krotki';
 
 export const ROZPIETOSC_ZEBRA = 5;
 export const ROZPIETOSC_PODCIAGU = 6;
@@ -16,13 +17,13 @@ export const szerokoscPodciagu = (h: number): number => (h <= 500 ? 300 : h <= 7
 export function zebro(k: number | null): Projekt {
   const p = nowyProjekt();
   const L = 2 * ROZPIETOSC_ZEBRA;
-  const wzor = p.belka.podpory[0]!;
+  const wzor = wymagane(p.belka.podpory[0], 'podpora nowej belki');
   return {
     ...p, nazwa: 'Żebro na podciągu',
     belka: {
       dlugosc: L,
-      podpory: [0, ROZPIETOSC_ZEBRA, L].map((x, i) => ({
-        ...wzor, id: 'ABC'[i]!, x, ...(i === 1 && { szerokosc: 300, zespolona: true }),
+      podpory: [{ id: 'A', x: 0 }, { id: 'B', x: ROZPIETOSC_ZEBRA }, { id: 'C', x: L }].map(({ id, x }, i) => ({
+        ...wzor, id, x, ...(i === 1 && { szerokosc: 300, zespolona: true }),
         wiezy: i === 1 && k !== null ? { ...RODZAJE_PODPOR.sprezysta.wiezy, pion: { sztywnosc: k } } : RODZAJE_PODPOR[i === 0 ? 'przegubowaNieprzesuwna' : 'przegubowaPrzesuwna'].wiezy,
       })),
     },
@@ -64,9 +65,10 @@ export interface Scena {
 
 export function policzScene(k: number | null): Scena {
   const projekt = zebro(k);
-  const rachunek = przygotujRachunek(projekt)!;
+  const rachunek = wymagane(przygotujRachunek(projekt), 'rachunek żebra');
   const przypadki = przypadkiBelki(zbudujModel(projekt));
-  const R = zlozStan(przypadki, przypadki.map(() => 1)).reakcje[1]!.R;
-  const sgn = rachunek.obwiednia(W_OSI)!;
-  return { rachunek, nadPodciagiem: Math.max(0, -sgn.Mmin.reduce((m, v, i) => (Math.abs(rachunek.x[i]! - ROZPIETOSC_ZEBRA) < 1e-9 ? Math.min(m, v) : m), 0)), wPrzesle: Math.max(...sgn.Mmax), ugiecie: k === null ? 0 : (R / k) * 1000 };
+  const { R } = wymagane(zlozStan(przypadki, przypadki.map(() => 1)).reakcje[1], 'reakcja podciągu');
+  const sgn = wymagane(rachunek.obwiednia(W_OSI), 'obwiednia momentów');
+
+  return { rachunek, nadPodciagiem: Math.max(0, -sgn.Mmin.reduce((m, v, i) => (Math.abs(element(rachunek.x, i) - ROZPIETOSC_ZEBRA) < 1e-9 ? Math.min(m, v) : m), 0)), wPrzesle: Math.max(...sgn.Mmax), ugiecie: k === null ? 0 : (R / k) * 1000 };
 }

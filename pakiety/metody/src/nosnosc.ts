@@ -454,7 +454,7 @@ export function zapisObciazenia(uklad: Uklad, mnoznik: number): { krotko: string
       case 'sila': case 'silaWezla': return o.P === 0 ? [] : [`P = ${czteryCyfry(Math.abs(o.P) * mnoznik)}\u202fkN`];
       case 'moment': case 'momentWezla': return o.M === 0 ? [] : [`M = ${czteryCyfry(Math.abs(o.M) * mnoznik)}\u202fkNm`];
       case 'liniowe': return o.q1 === 0 && o.q2 === 0 ? [] : [`q = ${czteryCyfry(Math.max(Math.abs(o.q1), Math.abs(o.q2)) * mnoznik)}\u202fkN/m`];
-      default: return [];
+      case 'skrecajacy': case 'skrecajace_liniowe': case 'pojazd': case 'temperatura': case 'osiadanie': return [];
     }
   });
   const wartosci = [...new Set(czesci)];

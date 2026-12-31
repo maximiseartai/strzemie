@@ -111,7 +111,6 @@ export function zlozArkusze(model: Model, wykaz: Wykaz, przekroje: readonly Prze
     }),
   ];
 
-
   const kartki: Czesc[][] = [[]];
   let wolne = H;
   const nowaKartka = () => {

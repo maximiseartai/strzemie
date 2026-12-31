@@ -1,48 +1,44 @@
 import { czyPozar } from '@strzemie/silnik';
 import { opisaneWarstwy, type Element, type Teczka } from '@strzemie/strop';
+import { dlaCzytelnika } from '../notka/dla-czytelnika.ts';
 import { slupWStropie } from '../stopa/slup-nad-stopa.ts';
-import type { DoDopisania } from './koniec.tsx';
-import { zakresSlowami, type OpisStropu, type PozycjaOpisu } from './tresc.ts';
+import { autor, czytelnik, type Luka, type LukiPozycji } from './koniec.tsx';
+import { lukiZakresu, type OpisStropu, type PozycjaOpisu } from './tresc.ts';
 import { wstepneStropu } from './wstepne.ts';
 
-export const RYSUNEK_BELKI = 'Rysunek zbrojenia i wykaz stali. Otwórz ten element i wybierz Drukuj, Rozrysowanie prętów.';
+export const RYSUNKI_CALOSCI = autor('Rysunki zbrojenia i zbiorczy wykaz stali: Drukuj, Rysunki zbrojenia.');
 
-export const RYSUNEK_ELEMENTU = 'Rysunek zbrojenia i wykaz stali. Otwórz ten element i wybierz Drukuj, Rysunek zbrojenia.';
+export const RYSUNEK_ELEMENTU = autor('Rysunek zbrojenia i wykaz stali: Drukuj, Rysunek zbrojenia.');
+
+export const PRZEKROCZONY = autor('Najpierw popraw ten element: co najmniej jeden warunek jest przekroczony.');
 
 const warstwyJednaLiczba = ({ elementy }: Teczka): boolean =>
   elementy.some((e) => e.rodzaj === 'plyta' && e.plyta.obciazenia.some((o) => o.dzialanie === 'G' && !(o.rodzaj === 'liniowe' && opisaneWarstwy(o))));
 
-function oWymiarach(o: OpisStropu): string[] {
+function oWymiarach(o: OpisStropu): Luka[] {
   const bez = o.pozycje.filter((p) => !wstepneStropu(o, p)).map((p) => `poz. ${p.nr}`);
 
-  return bez.length > 0 ? [`Skąd wzięły się wymiary, zanim policzono nośność: ${bez.join(', ')}.`] : [];
+  return bez.length > 0 ? [autor(`Skąd wzięły się wymiary, zanim policzono nośność: ${bez.join(', ')}.`)] : [];
 }
 
-function zalozenia(o: OpisStropu): string[] {
+function zalozenia(o: OpisStropu): Luka[] {
   const { t } = o;
 
   return [
-    'Opis obiektu: do czego służy, gdzie stoi, gdzie ma dylatacje i co przejmuje wiatr. Program przyjmuje, że góra słupa się nie przesuwa.',
+    { dlaAutora: 'Opis obiektu: do czego służy, gdzie stoi, gdzie ma dylatacje i co przejmuje wiatr.', dlaCzytelnika: 'Obliczenia nie obejmują sił poziomych i stateczności całego budynku. Przyjęto, że góra słupa się nie przesuwa.' },
     ...oWymiarach(o),
-    ...(t.ustawienia.odpornosc === undefined ? ['Odporność ogniowa. Nie wybrano klasy REI, więc żadna pozycja nie jest sprawdzona w pożarze.'] : []),
-    ...(warstwyJednaLiczba(t) ? ['Warstwy podłogi. Ich ciężar wpisano jedną liczbą, więc pokaż grubości i ciężary, z których wynika.'] : []),
+    ...(t.ustawienia.odpornosc === undefined ? [{ dlaAutora: 'Odporność ogniowa. Wybierz klasę REI w danych stropu, jeśli projekt jej wymaga.', dlaCzytelnika: 'Nośności w pożarze nie sprawdzono.' }] : []),
+    ...(warstwyJednaLiczba(t) ? [autor('Warstwy podłogi. Ich ciężar wpisano jedną liczbą, więc pokaż grubości i ciężary, z których wynika.')] : []),
+    RYSUNKI_CALOSCI,
   ];
 }
 
-function elementu(t: Teczka, e: Element): string[] {
+function elementu(t: Teczka, e: Element): Luka[] {
   switch (e.rodzaj) {
-    case 'plyta': return [
-      RYSUNEK_ELEMENTU, 'Miejsca zakładów na zmianę. Program daje wszystkie w jednym miejscu.',
-    ];
-    case 'belka': return [
-      ...(t.polaczenia.some((p) => p.do.element === e.id && p.do.x !== undefined) ? ['Skręcanie, gdy elementy dochodzą tylko z jednej strony albo mają różne rozpiętości.'] : []),
-      RYSUNEK_BELKI,
-    ];
-    case 'slup': return [...(e.slup.obciazenia.length === 0 ? ['Siły z wyższych kondygnacji i z dachu. Ten słup niesie tylko jeden strop.'] : []), RYSUNEK_ELEMENTU];
-    case 'stopa': return [
-      ...(e.stopa.ustawienia?.grunt ? [] : ['Opór gruntu. Program przyjął 250 kPa, a prawdziwa wartość jest w badaniach podłoża.']),
-      RYSUNEK_ELEMENTU,
-    ];
+    case 'plyta': return [{ dlaAutora: 'Zakłady prętów są na rysunku w jednym miejscu. Przesuń je na zmianę.', dlaCzytelnika: 'Zakłady prętów przyjęto w jednym miejscu, bez rozsunięcia na zmianę.' }];
+    case 'belka': return t.polaczenia.some((p) => p.do.element === e.id && p.do.x !== undefined) ? [{ dlaAutora: 'Skręcanie, gdy elementy dochodzą tylko z jednej strony albo mają różne rozpiętości.', dlaCzytelnika: 'Nie policzono skręcania od elementów, które dochodzą tylko z jednej strony albo mają różne rozpiętości.' }] : [];
+    case 'slup': return e.slup.obciazenia.length === 0 ? [{ dlaAutora: 'Siły z wyższych kondygnacji i z dachu, jeśli są. Ten słup niesie tylko jeden strop.', dlaCzytelnika: 'Słup niesie tylko ten jeden strop, bez wyższych kondygnacji i dachu.' }] : [];
+    case 'stopa': return e.stopa.ustawienia?.grunt ? [] : [{ dlaAutora: 'Opór gruntu. Wpisz wynik z badań podłoża, bo program przyjął 250 kPa.', dlaCzytelnika: 'Opór gruntu przyjęto równy 250 kPa, bez badań podłoża.' }];
     default: return e satisfies never;
   }
 }
@@ -53,23 +49,29 @@ function zPretamiWStopie({ t, sily, pozycje }: OpisStropu, { element: e, sztuka 
   return stopy.some((q) => slupWStropie(t, sily, q.element.id, q.element.id === e.id ? sztuka : q.sztuka) !== null);
 }
 
-const doPoprawienia = (p: PozycjaOpisu): string[] => {
-  if (p.stan === 'bezPretow') return ['Pręty. Nikt ich jeszcze nie dobrał, więc nośności nie ma.'];
+const doPoprawienia = (p: PozycjaOpisu): Luka[] => {
+  if (p.stan === 'bezPretow') return [{ dlaAutora: 'Pręty. Nikt ich jeszcze nie dobrał, więc nośności nie ma.', dlaCzytelnika: 'Nośności nie sprawdzono, bo zbrojenie nie jest dobrane.' }];
 
-  return p.zle ? ['Najpierw popraw ten element: co najmniej jeden warunek jest przekroczony.'] : [];
+  return p.zle ? [PRZEKROCZONY] : [];
 };
 
-const pytania = ({ sprawdzenia }: PozycjaOpisu): string[] => sprawdzenia.filter((s) => czyPozar(s.id) && s.przyjete !== undefined).map((s) => s.opis);
+function dlaObu(tekst: string): Luka[] {
+  const naKartce = dlaCzytelnika(tekst);
 
-const pozaTabela = ({ zebrane }: PozycjaOpisu): string[] =>
-  (zebrane.pozaTabela.length > 0 ? [`Obciążenia, których tabela nie sumuje: ${zebrane.pozaTabela.join(', ')}. W obliczeniach są.`] : []);
+  return naKartce === '' ? [autor(tekst)] : [autor(tekst), czytelnik(naKartce)];
+}
 
-export function doDopisania(o: OpisStropu, wybrane: ReadonlySet<string>): DoDopisania[] {
+export const pytaniaOPozar = (sprawdzenia: PozycjaOpisu['sprawdzenia']): Luka[] => sprawdzenia.filter((s) => czyPozar(s.id) && s.przyjete !== undefined).flatMap((s) => dlaObu(s.opis));
+
+const pozaTabela = ({ zebrane }: PozycjaOpisu): Luka[] =>
+  (zebrane.pozaTabela.length > 0 ? [czytelnik(`Tabela zebrania obciążeń nie sumuje: ${zebrane.pozaTabela.join(', ')}. Obliczenia je uwzględniają.`)] : []);
+
+export function lukiStropu(o: OpisStropu, wybrane: ReadonlySet<string>): LukiPozycji[] {
   const { t, pozycje, nieliczone } = o;
 
   return [
-    { tytul: 'Założenia', punkty: zalozenia(o) },
-    ...pozycje.filter((p) => wybrane.has(p.element.id)).map((p) => ({ tytul: `Poz. ${p.nr}. ${p.nazwa}`, punkty: [...doPoprawienia(p), ...pytania(p), ...pozaTabela(p), ...zakresSlowami(p.rachunek, zPretamiWStopie(o, p)), ...elementu(t, p.element)] })),
-    ...nieliczone.map((q) => ({ tytul: q.nazwa, punkty: [q.powod] })),
+    { tytul: 'Założenia', luki: zalozenia(o) },
+    ...pozycje.filter((p) => wybrane.has(p.element.id)).map((p) => ({ tytul: `Poz. ${p.nr}. ${p.nazwa}`, luki: [...doPoprawienia(p), ...pytaniaOPozar(p.sprawdzenia), ...pozaTabela(p), ...lukiZakresu(p.rachunek, zPretamiWStopie(o, p)), ...elementu(t, p.element)] })),
+    ...nieliczone.map((q) => ({ tytul: q.nazwa, luki: dlaObu(q.powod) })),
   ];
 }

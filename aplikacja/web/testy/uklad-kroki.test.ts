@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { analizuj, sladObliczen } from '@strzemie/silnik';
+import { sladObliczen } from '@strzemie/silnik';
 import { ciagiPretow, type Uklad } from '@strzemie/uklady';
 import { daSieOtworzyc } from '@strzemie/edycja/rygiel';
 import { otwartyPret } from '../src/uklad/otwarty-pret.ts';
@@ -15,12 +15,11 @@ const rygle = (u: Uklad): string[] => [...new Set(ciagiPretow(u).values())].flat
 function otworz(u: Uklad, id: string) {
   const otwarty = otwartyPret(u, id);
   const belka = otwarty.zUkladu(u);
-  const sily = otwarty.sily(belka)!;
-  const wynik = analizuj(belka, undefined, sily);
+  const wynik = otwarty.policz(belka);
 
-  if (!wynik.ok) throw new Error(`Rygiel ${id} się nie liczy.`);
+  if (!wynik.ok || !wynik.zUkladu) throw new Error(`Rygiel ${id} się nie liczy.`);
 
-  return { belka, sily, wynik };
+  return { belka, sily: wynik.zUkladu, wynik };
 }
 
 describe('rygiel otwarty z ramy', () => {

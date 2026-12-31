@@ -3,7 +3,7 @@ import { TABELA_ODDZIALYWAN } from './dane/oddzialywania.ts';
 import { GAMMA_C_Z_BADAN } from './domyslne.ts';
 import { zaokraglijX, zbudujModel, type Model, type Uproszczenia } from './model.ts';
 import { wgNormy, type KrokZeZrodlem } from './normy.ts';
-import { czyPozar } from './pozar/index.ts';
+import { czyPozar, czyPozarBelki } from './pozar/index.ts';
 import { uwagiPozaNorma } from './poza-norma.ts';
 import { pozarBelki, sladPozaruBelki } from './pozar/w-pionie.ts';
 import { obrotBelki } from './przekroj/kierunek.ts';
@@ -149,7 +149,7 @@ function sladSprawdzeniaBelki({ model, analiza, zUkladu }: Policzona, idSprawdze
   const n = analiza.sytuacjaSgn
     ? nosnoscWSytuacjach(model, przypadki).find((s) => s.sytuacja === (sprawdzenie.sytuacja ?? 'trwala'))! : { ...analiza, model };
 
-  if (czyPozar(idSprawdzenia)) return model.projekt.pozar ? sladPozaruBelki(model, { przypadki, ...n }, model.projekt.pozar, idSprawdzenia) : [];
+  if (czyPozarBelki(idSprawdzenia)) return model.projekt.pozar ? sladPozaruBelki(model, { przypadki, ...n }, model.projekt.pozar, idSprawdzenia) : [];
 
   const slad = czyGraniczny(idSprawdzenia)
     ? sladGraniczny({ model: n.model, przypadki, analiza: n }, idSprawdzenia) : sladSprawdzenia(n.model, n.sgn, idSprawdzenia as IdSprawdzeniaSgn, przypadki);

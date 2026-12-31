@@ -15,6 +15,9 @@
   list-style: none;
   line-height: 1.4;
 }
+.zbiorcze + .uwagi {
+  margin-top: var(--odstep-grupy);
+}
 .opcja {
   display: flex;
   align-items: center;

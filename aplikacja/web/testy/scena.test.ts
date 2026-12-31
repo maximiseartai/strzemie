@@ -304,8 +304,8 @@ describe('przeciąganie', () => {
   it('bez zmiany miejsca zwraca ten sam projekt', () => {
     expect(przesunElement(p, { rodzaj: 'podpora', id: 'A' }, p.belka.podpory[0]!.x)).toBe(p);
   });
-  it('nie pozwala podporze przeskoczyć sąsiedniej', () => {
-    expect(przesunElement(p, { rodzaj: 'podpora', id: 'A' }, 9).belka.podpory[0]!.x).toBe(5.9);
+  it('nie pozwala podporze przeskoczyć sąsiedniej ani na nią zajść', () => {
+    expect(przesunElement(p, { rodzaj: 'podpora', id: 'A' }, 9).belka.podpory[0]!.x).toBe(5.7);
   });
 });
 

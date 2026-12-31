@@ -21,10 +21,11 @@ import { prowadzenie } from './prowadzenie.ts';
 import { obciazenieTeraz, razem, wytrzymala } from './slowa.ts';
 import { Stan } from './Stan.tsx';
 import { Ugiecie } from './Ugiecie.tsx';
-import { opisPrzed, przyMnozniku, przystankiProby, type Przystanek } from './zdarzenia.ts';
+import { opisPrzed, przyMnozniku, przystankiProby, type Przystanek, ostatniKrok, pierwszyKrok } from './zdarzenia.ts';
 import css from './proba.module.css';
 import { ZNAK_GRUPY } from '../dane/ikony.tsx';
 import { ZnakPrzekroju } from '../ui/znaki.tsx';
+import { element, wymagane } from '@strzemie/silnik/krotki';
 
 interface Zbadana {
   projekt: Projekt;
@@ -92,7 +93,7 @@ function Stanowisko({ projekt, model, pokaz, przystanki, materialy, onMaterialy 
   const [ref, szerokosc] = useSzerokosc(800);
   const steruj = useMemo(() => prowadzenie(pokaz, przystanki), [pokaz, przystanki]);
   const suma = useMemo(() => razem(projekt), [projekt]);
-  const rysy = useMemo(() => rysyBelki(model, proba.rysy, proba.kroki.at(-1)!.pola.sily), [model, proba]);
+  const rysy = useMemo(() => rysyBelki(model, proba.rysy, ostatniKrok(proba).pola.sily), [model, proba]);
   const podloga = Math.max(wysokoscPodpor(model), domyslnaPodloga(model, proba));
   // Belkę, która ucieka też w bok, próba bada tak, jakby trzymał ją strop. Silnik mówi, co z tego wynika.
   const zastrzezenie = model.przestrzen === null ? undefined : proba.uwagi.find((u) => u.poziom === 'ostrzezenie' && u.pole.startsWith('przekroj'));
@@ -104,7 +105,7 @@ function Stanowisko({ projekt, model, pokaz, przystanki, materialy, onMaterialy 
     <div className={css.proba} data-wiecej={wiecej || undefined} data-waska={!mieszczaSieObok(szerokosc) || undefined}>
       <div className={css.bryla}>
         <Bryla
-          model={model} pola={proba.kroki[0]!.pola} mapa="brak" skalaUgiecia={1} rysy={rysy} pelny pokaz={pokaz} podloga={podloga} rosnace zaslonieta={Z_PASKIEM}
+          model={model} pola={pierwszyKrok(proba).pola} mapa="brak" skalaUgiecia={1} rysy={rysy} pelny pokaz={pokaz} podloga={podloga} rosnace zaslonieta={Z_PASKIEM}
           x={model.projekt.belka.dlugosc / 2} przeciety={false} przekroj={null} pasek={<Stan model={model} pokaz={pokaz} prowadzenie={steruj} suma={suma} />}
         />
       </div>
@@ -146,8 +147,8 @@ function PrzekrojWProbie({ model, pokaz, materialy, mnoznik, szerokosc }: { mode
 
   const { x, krzywa } = useMemo(() => {
     const miejsce = miejsceZginania(proba);
-    const M = wPunkcie(proba.x, proba.kroki.at(-1)!.pola.sily.M, miejsce);
-    const sekcja = model.sekcje.find((s) => miejsce <= s.doX) ?? model.sekcje.at(-1)!;
+    const M = wPunkcie(proba.x, ostatniKrok(proba).pola.sily.M, miejsce);
+    const sekcja = wymagane(model.sekcje.find((s) => miejsce <= s.doX) ?? model.sekcje.at(-1), 'sekcja belki');
 
     return { x: miejsce, krzywa: krzywaMK(model, sekcja, M < 0 ? 'gora' : 'dol', materialy) };
   }, [model, proba, materialy]);
@@ -155,25 +156,26 @@ function PrzekrojWProbie({ model, pokaz, materialy, mnoznik, szerokosc }: { mode
   // Za szczytem moment już tylko opada, a próba kończy się na szczycie.
   const szczyt = krzywa.punkty.findIndex((p) => p.M >= krzywa.Mu * (1 - 1e-6));
   const punkty = krzywa.punkty.slice(0, szczyt < 0 ? undefined : szczyt + 1).map((p) => ({ x: p.krzywizna * 1000, y: p.M }));
-  const przy = (M: number) => punkty.find((p) => p.y >= M * (1 - 1e-9))?.x ?? punkty.at(-1)!.x;
+  const koniec = wymagane(punkty.at(-1), 'punkty krzywej');
+  const przy = (M: number) => punkty.find((p) => p.y >= M * (1 - 1e-9))?.x ?? koniec.x;
 
   const znaki: Znak[] = [
     { x: przy(krzywa.Mcr), y: krzywa.Mcr, nazwa: 'Beton pęka' },
     ...(krzywa.My === null || krzywa.krzywiznaY === null ? [] : [{ x: krzywa.krzywiznaY * 1000, y: krzywa.My, nazwa: 'Pręty płyną' }]),
-    { x: punkty.at(-1)!.x, y: krzywa.Mu, nazwa: krzywa.postac === 'zmiazdzenie' ? 'Beton się kruszy' : 'Pręt się zrywa' },
+    { x: koniec.x, y: krzywa.Mu, nazwa: krzywa.postac === 'zmiazdzenie' ? 'Beton się kruszy' : 'Pręt się zrywa' },
   ];
 
   /** Średnia krzywizna z próby, a moment z krzywej, więc kropka stoi zawsze na linii. */
   const biezacy = () => {
     const w = (t: 'M' | 'krzywizna') => Math.abs(przyMnozniku(proba, mnoznik(), ({ pola }) => wPunkcie(proba.x, t === 'M' ? pola.sily.M : pola.krzywizna, x)));
 
-    if (pokaz.t >= 0) return { x: punkty.at(-1)!.x, y: 0 };
+    if (pokaz.t >= 0) return { x: koniec.x, y: 0 };
     const M = Math.min(w('M'), krzywa.Mu);
 
     if (krzywa.My === null || M < krzywa.My) return { x: przy(M), y: M };
-    const kappa = Math.min(w('krzywizna') * 1000, punkty.at(-1)!.x);
+    const kappa = Math.min(w('krzywizna') * 1000, koniec.x);
     const b = Math.max(punkty.findIndex((p) => p.x >= kappa), 1);
-    const [p, q] = [punkty[b - 1]!, punkty[b]!];
+    const [p, q] = [wymagane(punkty[b - 1], 'punkt krzywej'), wymagane(punkty[b], 'punkt krzywej')];
 
     return { x: kappa, y: p.y + ((q.y - p.y) * (kappa - p.x)) / Math.max(q.x - p.x, 1e-12) };
   };
@@ -192,7 +194,7 @@ function miejsceZginania(proba: Proba): number {
   const { zniszczenie: z } = proba;
 
   if (z.rodzaj !== 'rysaUkosna' && z.rodzaj !== 'rysaSpiralna') return z.x;
-  const { M } = proba.kroki.at(-1)!.pola.sily;
+  const { M } = ostatniKrok(proba).pola.sily;
 
-  return proba.x[M.reduce((n, v, i) => (Math.abs(v) > Math.abs(M[n]!) ? i : n), 0)]!;
+  return element(proba.x, M.reduce((n, v, i) => (Math.abs(v) > Math.abs(element(M, n)) ? i : n), 0));
 }

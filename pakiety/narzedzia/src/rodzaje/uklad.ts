@@ -1,5 +1,5 @@
 import { jestPolami, jestTekstem, type Json, type PolaJson } from '@strzemie/edycja/json';
-import { analizuj, ODDZIALYWANIA, RODZAJE_PODPOR, type IdOddzialywania, type IdRodzajuPodpory, type Krok, PROFILE, type Strop, type Uwaga, zPrzekroj } from '@strzemie/silnik';
+import { ODDZIALYWANIA, RODZAJE_PODPOR, type IdOddzialywania, type IdRodzajuPodpory, type Krok, PROFILE, type Strop, type Uwaga, zPrzekroj } from '@strzemie/silnik';
 import { jestBelkaStalowa, wynikBelkiStalowej } from '@strzemie/edycja/belka-stalowa';
 import { ustawPodpore } from '@strzemie/edycja/podpory';
 import { czemuBezOceny, maWybraneZbrojenie, otwieraSieJakZelbet } from '@strzemie/edycja/ocena-pretow';
@@ -21,6 +21,7 @@ import {
 } from '@strzemie/edycja/uklad';
 import { cechyMaterialu, jestZKlimatu, krokiUkladu, ostrzezenia, policzUklad, ramaWKombinacjach, zmienUklad, zObciazenieUkladu, zUstawieniaKlimatu, type ObciazenieUkladu, type Pret, type Uklad, type UstawieniaKlimatu } from '@strzemie/uklady';
 import { przyjmijUklad } from '../czytnik.ts';
+import { czemuNieZmieniono } from '../pusty.ts';
 import { przyjmij, scalone, ustawPole } from '../sciezka.ts';
 import { BladNarzedzia } from '../typ.ts';
 import { informacja, zaokraglij, wTekscie, zaokraglijWszystko, zdania, type Rachunek } from '../wspolne.ts';
@@ -63,7 +64,7 @@ export function rachunekPreta(u: Uklad, id: string): Rachunek {
 
   if (daSieOtworzycSlup(u, p)) return rachunekSlupa(u, id);
   const rygiel = rygielRamy(u, id);
-  const r = rachunekBelki(rygiel.popraw(analizuj(rygiel.poczatek, undefined, rygiel.sily(rygiel.poczatek) ?? undefined)));
+  const r = rachunekBelki(rygiel.policz(rygiel.poczatek));
 
   return { ...r, nieObejmuje: [rygiel.uwaga, ...r.nieObejmuje], uwagi: [...(maPrzykladoweZbrojenie(rygiel.poczatek) ? [informacja(PRETY_PRZYKLADOWE)] : []), ...ostrzezeniaRamy(u), ...r.uwagi] };
 }
@@ -476,6 +477,9 @@ export const edytorUkladu: Edytor<Uklad> = {
     return po;
   },
   popraw: (u, nr) => {
+    const pusto = czemuNieZmieniono(u);
+
+    if (pusto) throw new BladNarzedzia(pusto);
     const w = policzUklad(u);
     const poprawka = w.ok ? undefined : w.mechanizm?.poprawki[nr];
 

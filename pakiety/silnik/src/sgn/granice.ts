@@ -68,7 +68,7 @@ const granicaBelki: Warunek = ({ model }, slad) => {
   });
 
   return sprawdzenie({
-    id: 'granicaBelki', nazwa: 'Belka czy tarcza', grupa: 'nosnosc', punkt: '5.3.1(3)', warunek: 'min', jednostka: '',
+    id: 'granicaBelki', nazwa: 'Belka czy tarcza', grupa: 'nosnosc', punkt: '5.3.1(3)', warunek: 'min', jednostka: '', rosnieZObciazeniem: false,
     wartosc: smuklosc, granica: 3, x: n.x,
     opis: {
       dobrze: 'Element jest dość długi, żeby liczyć go jak belkę.',
@@ -107,7 +107,7 @@ const pomijalne = (h: number, { od, do: dokad, mnoznik, b }: PoleStezenia): bool
 /** Wąska i wysoka belka bez stropu może się przewrócić na bok, zanim wyczerpie się przekrój. Norma pozwala to pominąć w podanych granicach. */
 const smukloscBoczna: Warunek = ({ model }, slad) => {
   const { geometria: { h } } = model;
-  const opis = { id: 'smukloscBoczna', nazwa: 'Smukłość w poziomie', grupa: 'nosnosc', punkt: '5.9(3) (5.40a)', jednostka: '', warunek: 'max' } as const;
+  const opis = { id: 'smukloscBoczna', nazwa: 'Smukłość w poziomie', grupa: 'nosnosc', punkt: '5.9(3) (5.40a)', jednostka: '', warunek: 'max', rosnieZObciazeniem: false } as const;
 
   if (stezonaZBoku(model.projekt)) return nieDotyczy({ ...opis, opis: 'Belkę trzyma z boku strop albo inny element.' });
 
@@ -252,7 +252,7 @@ interface NaciskNaPodpore {
  */
 export function szerokoscOparcia({ pasy, otwor, srodniki, kawalki }: Geometria): number {
   const spod = pasy[0]!.b0;
-  const plyta = kawalki[0]!;
+  const plyta = kawalki[0];
 
   return otwor ? Math.min(spod, srodniki.reduce((s, q) => s + q.b + (plyta.y1 - plyta.y0), 0)) : spod;
 }
@@ -330,7 +330,7 @@ const docisk: Warunek = ({ model, przypadki, analiza }, slad) => {
   return sprawdzenie({
     ...opis, wartosc: n.sigmaMax, granica: n.granica, x: n.podpora.x,
     opis: {
-      dobrze: `Beton nad podporą ${n.podpora.id} wytrzyma nacisk. Wytrzymałość samej podpory, na przykład muru, sprawdź osobno.`,
+      dobrze: `Beton nad podporą ${n.podpora.id} wytrzyma nacisk. Wytrzymałości samej podpory, na przykład muru, ten warunek nie obejmuje.`,
       zle: `Beton nad podporą ${n.podpora.id} się zmiażdży. Poszerz podporę z ${pl(n.a)} do co najmniej ${pl(potrzebna)} mm${n.krzyzulec && n.krzyzulec.cot > 1 ? ', zagęść przy niej strzemiona' : ''} albo zwiększ klasę betonu.`,
     },
   });

@@ -24,7 +24,6 @@ Ocena(moja) ==
   ELSE IF lista.tresc = moja.tresc THEN "jestJuzZapisana"
   ELSE IF lista.tresc \in moja.przod THEN "zapisz"
   ELSE IF moja.tresc \in lista.przod THEN "jestWNowszej"
-  ELSE IF lista.rew = moja.rew THEN "zapisz"
   ELSE "konflikt"
 
 PoZapisie(moja) == [rew |-> lista.rew + 1, tresc |-> moja.tresc, przod |-> moja.przod \cup lista.przod \cup {lista.tresc}]

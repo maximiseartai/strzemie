@@ -11,6 +11,7 @@ import { dodajWiersz } from './Pytanie.tsx';
 import { kluczPowodu, konkrety, mozliwe, nazwaPowodow, nazwaPytania, tytul, wyjasnienie, zapisWyniku, zapisZmiany, ZNAK_POWODU } from './slowa.ts';
 import { klucz, useRoznica } from './stan.ts';
 import css from './roznica.module.css';
+import { wymagane } from '@strzemie/silnik/krotki';
 
 interface Props {
   rachunek: Rachunek;
@@ -35,16 +36,18 @@ export function Zdanie({ rozpoznanie: r, aktualne }: { rozpoznanie: Rozpoznanie 
 export default function Dlaczego({ rachunek, rozpoznanie: r, liczby, powody, zTabeli }: Props) {
   const wlaczony = useRoznica((s) => s.wlaczony);
   const pasujace = !r || r.wniosek === 'zaden' ? [] : mozliwe(r.dopasowania).slice(0, r.wniosek === 'kilka' ? 4 : 1);
+  const [pierwszy, drugi] = pasujace;
+
   return (
     <section className={css.odpowiedz} aria-label="Skąd różnica">
       {r ? <p>{wyjasnienie(r, liczby)}</p> : null}
       {pasujace.length > 0 ? (
         <ul className={css.powody} aria-label="Powody, które pasują">
-          {pasujace.length === 1 && pasujace[0]!.powody.length > 1 ? <Osobno d={pasujace[0]!} /> : pasujace.map((d) => {
+          {pierwszy && !drugi && pierwszy.powody.length > 1 ? <Osobno d={pierwszy} /> : pasujace.map((d) => {
             const k = kluczPowodu(d);
             return (
               <li key={k}>
-                <Powod znak={ZNAK_POWODU[d.powody[0]!]} nazwa={nazwaPowodow(d)} opis={konkrety(d)} wlaczony={wlaczony?.klucz === k} onZmiana={(tak) => useRoznica.setState({ wlaczony: tak ? { klucz: k, powody: d.powody } : null })} />
+                <Powod znak={ZNAK_POWODU[wymagane(d.powody[0], 'powód różnicy')]} nazwa={nazwaPowodow(d)} opis={konkrety(d)} wlaczony={wlaczony?.klucz === k} onZmiana={(tak) => useRoznica.setState({ wlaczony: tak ? { klucz: k, powody: d.powody } : null })} />
               </li>
             );
           })}
@@ -68,7 +71,7 @@ function Osobno({ d }: { d: Dopasowanie }) {
     return (
       <li key={p}>
         <Powod
-          znak={ZNAK_POWODU[p]} nazwa={d.nazwy[i]!} opis={konkrety({ opisy: [d.opisy[i]!], powody: [p] })} dlaczego={POWODY[p].dlaczego} wlaczony={tak}
+          znak={ZNAK_POWODU[p]} nazwa={wymagane(d.nazwy[i], 'nazwa powodu')} opis={konkrety({ opisy: [wymagane(d.opisy[i], 'opis powodu')], powody: [p] })} dlaczego={POWODY[p].dlaczego} wlaczony={tak}
           onZmiana={() => useRoznica.setState({ wlaczony: powody.length > 0 ? { klucz, powody } : null })}
         />
       </li>
@@ -96,9 +99,11 @@ function Zapytaj({ rachunek, r }: { rachunek: Rachunek; r: Rozpoznanie }) {
       <h2>{jeden ? 'Sprawdź to jeszcze' : 'Podaj jeszcze jedną liczbę'}</h2>
       {r.zapytaj.map((z) => {
         const nazwa = nazwaPytania(z, rachunek);
+        const [przewidywana = Number.NaN] = z.przyPowodach;
+
         return (
           <div key={klucz(z)}>
-            {jeden && Number.isFinite(z.przyPowodach[0] ?? NaN) ? <p>{`${nazwa} powinna wtedy wyjść ${zapisWyniku(z.przyPowodach[0]!, z.wielkosc)}, a bez tego ${zapisWyniku(Math.abs(rachunek.licz(z, {})), z.wielkosc)}.`.replace(/^(Moment|Nośność|Reakcja|Siła|Potrzebne)(.*?) powinna/, (_, a: string, b: string) => `${a}${b} ${a === 'Moment' ? 'powinien' : a === 'Potrzebne' ? 'powinny' : 'powinna'}`)}</p> : null}
+            {jeden && Number.isFinite(przewidywana) ? <p>{`${nazwa} powinna wtedy wyjść ${zapisWyniku(przewidywana, z.wielkosc)}, a bez tego ${zapisWyniku(Math.abs(rachunek.licz(z, {})), z.wielkosc)}.`.replace(/^(Moment|Nośność|Reakcja|Siła|Potrzebne)(.*?) powinna/, (_, a: string, b: string) => `${a}${b} ${a === 'Moment' ? 'powinien' : a === 'Potrzebne' ? 'powinny' : 'powinna'}`)}</p> : null}
             <Przycisk znak={Plus} onClick={() => dodajWiersz(klucz(z))}><Dodaj />{nazwa}</Przycisk>
           </div>
         );
