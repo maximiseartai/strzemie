@@ -137,7 +137,7 @@ test('strona Agent: polecenie dla każdego programu, ostatnie zmiany, wyłączni
 
   await programy.getByRole('button', { name: 'Claude Code' }).click();
   await page.getByText('Połącz adresem').click();
-  await expect(page.locator('details pre')).toHaveText(/--transport http strzemie http:\/\/localhost:\d+\/mcp --header "Authorization: Bearer \$\(/);
+  await expect(page.locator('details pre')).toHaveText(/--transport http strzemie http:\/\/127\.0\.0\.1:\d+\/mcp --header "Authorization: Bearer \$\(/);
   const { token } = JSON.parse(readFileSync(serwer.plikAgenta, 'utf8')) as { token: string };
   expect(await page.content()).not.toContain(token);
   await page.getByRole('button', { name: 'Wymień token' }).click();
