@@ -1,4 +1,4 @@
-/** Każdy ekran przechodzi axe-core bez poważnych naruszeń, na komputerze i na telefonie. */
+/** Każdy ekran przechodzi axe-core bez poważnych naruszeń. */
 import { kazdy, odczytaj } from './lista.ts';
 import { bezUwag } from './axe.ts';
 import { dane, doDruku, expect, ileUniesie, menuBelki, odpowiedz, otworzGrupe, otworzSzczegoly, otworzWidok, pokazWPrzekroju, test, wpisz, zMenu, zamknijGrupe, zapisana, zmienNazwe } from './zaplecze.ts';
@@ -109,7 +109,6 @@ test('belka, która pęka, i belka, której nie da się policzyć', async ({ pag
   await otworzGrupe(page, 'Obciążenia');
   await wpisz(page.getByRole('textbox', { name: 'Słup na belce, wartość, kN' }), '200');
 
-  if (page.viewportSize()!.width < 768) await zamknijGrupe(page);
   await expect(odpowiedz(page)).toHaveText('Belka pęknie. Gdzie?');
   await bezUwag(page, 'pytanie');
   await page.getByRole('button', { name: 'Pokaż od razu' }).click();

@@ -34,7 +34,6 @@ test('klik w pole i wpisana liczba zastępują starą, a drugi klik pozwala popr
   await expect(pole).toHaveValue('30');
   await pole.click();
   await page.keyboard.type('12');
-  // W Safari z 30 robiło się tu 1230.
   await expect(pole).toHaveValue('12');
   await pole.click();
   for (let i = 0; i < 2; i++) await page.keyboard.press('ArrowRight');

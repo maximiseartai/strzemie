@@ -5,8 +5,6 @@ import { bledyOdstepow } from './odstepy-ekranu.ts';
 import { bledyWygladu } from './wyglad-przyciskow.ts';
 import { expect, test } from './zaplecze.ts';
 
-const TELEFON_DO = 768;
-
 const SREDNIE_OKNO = { width: 820, height: 800 };
 
 type Naruszenie = Awaited<ReturnType<AxeBuilder['analyze']>>['violations'][number];
@@ -45,10 +43,6 @@ async function odstepyWOknie(page: Page, ekran: string): Promise<void> {
 async function odstepyTakzeWSrednimOknie(page: Page, ekran: string): Promise<void> {
   await odstepyWOknie(page, ekran);
   const okno = page.viewportSize()!;
-
-  if (okno.width < TELEFON_DO) {
-    return;
-  }
 
   await page.setViewportSize(SREDNIE_OKNO);
   await odstepyWOknie(page, ekran);

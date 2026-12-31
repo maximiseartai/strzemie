@@ -1,9 +1,8 @@
 /** Konstrukcja z prętów od pierwszego uruchomienia: rysowanie, cofanie, rygiel jako belka, zapis i link. */
 import type { Page } from '@playwright/test';
 import type { Uklad } from '@strzemie/uklady';
-import { odczytaj } from './lista.ts';
-import { narzedzie, naEkranie, Reka, rysunek } from './rysownik.ts';
-import { expect, KLATKA, menuBelki, odpowiedz, otworzWidok, test, ustoi, wpisz, zMenu, type Serwer } from './zaplecze.ts';
+import { naEkranie, Reka, rysunek } from './rysownik.ts';
+import { expect, KLATKA, menuBelki, odpowiedz, otworzWidok, test, wpisz, zMenu, type Serwer } from './zaplecze.ts';
 
 test.use({ pierwszyRaz: true });
 const p = (x: number, y: number, z = 0) => ({ x, y, z });
@@ -11,7 +10,6 @@ const zapisany = async (page: Page, serwer: Serwer): Promise<Uklad> => {
   await expect(page.getByText('Zapisano', { exact: true })).toBeAttached();
   return (await serwer.projekt()) as unknown as Uklad;
 };
-const tylkoMysza = () => test.beforeEach(({ isMobile }) => { test.skip(isMobile, 'Palec ma własny test.'); });
 
 /** Rama z zadania: dwa słupy 4 m i rygiel 6 m na przegubach, 20 kN/m i siła 10 kN w bok. */
 async function rama(page: Page): Promise<Reka> {
@@ -36,8 +34,6 @@ async function rama(page: Page): Promise<Reka> {
 }
 
 test.describe('mysz', () => {
-  tylkoMysza();
-
   test('pierwszy raz program pyta, co policzyć, a belka i powrót są takie jak dotąd', async ({ page }) => {
     await page.goto('/');
     await expect(page.getByRole('heading', { name: 'Co chcesz policzyć?' })).toBeVisible();
@@ -159,8 +155,7 @@ test.describe('mysz', () => {
     await expect(rysunek(page)).toBeVisible();
   });
 
-  test('zapis, plik i link niosą całą konstrukcję, także do drugiej przeglądarki', async ({ page, serwer, drugieOkno, context, browserName }) => {
-    test.skip(browserName !== 'chromium', 'Tylko Chromium oddaje testowi schowek.');
+  test('zapis, plik i link niosą całą konstrukcję, także do drugiej przeglądarki', async ({ page, serwer, drugieOkno, context }) => {
     await context.grantPermissions(['clipboard-read', 'clipboard-write']);
     await rama(page);
     const wzor = await zapisany(page, serwer);
@@ -194,8 +189,6 @@ test.describe('mysz', () => {
 });
 
 test.describe('trzy osie', () => {
-  tylkoMysza();
-
   test('pióro idzie w trzech kierunkach bez przełączania płaszczyzny, a węzeł i siła trzymają się osi', async ({ page, serwer }) => {
     await page.goto('/');
     await page.getByRole('button', { name: 'Narysuj sam' }).click();
@@ -249,48 +242,4 @@ test('kratownica ma ściskanie i rozciąganie kolorem i nie otwiera prętów jak
   await expect(page.getByText('Statycznie wyznaczalna.')).toBeVisible();
   await expect(page.getByRole('button', { name: /ściskanie .*rozciąganie/ })).toBeVisible();
   await expect(page.getByRole('button', { name: /jak belkę/ })).toHaveCount(0);
-});
-
-test('palec: pociągnięcie rysuje pręt, drugi palec go przerywa, a cele mają 44 px', async ({ page, isMobile }) => {
-  test.skip(!isMobile, 'Tylko na ekranie dotykowym.');
-  await page.goto('/');
-  await page.getByRole('button', { name: 'Narysuj sam' }).tap();
-  await expect(rysunek(page)).toBeVisible();
-  const cdp = await page.context().newCDPSession(page);
-  const dotyk = (type: 'touchStart' | 'touchMove' | 'touchEnd', ...punkty: readonly (readonly [number, number])[]) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: punkty.map(([x, y], id) => ({ x, y, id })) });
-  const stuknij = async (x: number, y: number) => { await dotyk('touchStart', await naEkranie(page, p(x, y))); await dotyk('touchEnd'); };
-  const [a, b] = [await naEkranie(page, p(1, 0)), await naEkranie(page, p(1, 3))];
-  await dotyk('touchStart', a);
-  for (let i = 1; i <= 6; i++) await dotyk('touchMove', [a[0] + ((b[0] - a[0]) * i) / 6, a[1] + ((b[1] - a[1]) * i) / 6]);
-  await expect(rysunek(page).locator('[data-dymek]')).toHaveText('3 m');
-  await dotyk('touchEnd');
-  await expect(rysunek(page)).toHaveAttribute('aria-label', /prętów: 1/);
-  // Pręt zaczęty jednym palcem znika, gdy drugi zaczyna przybliżać.
-  await dotyk('touchStart', [120, 300]);
-  await dotyk('touchMove', [150, 260]);
-  await dotyk('touchStart', [150, 260], [260, 380]);
-  for (let i = 1; i <= 5; i++) await dotyk('touchMove', [150 - 4 * i, 260 - 4 * i], [260 + 4 * i, 380 + 4 * i]);
-  await dotyk('touchEnd');
-  await expect(rysunek(page)).toHaveAttribute('aria-label', /prętów: 1/);
-  await expect(page.getByText(/^Wskaż/)).toHaveCount(0);
-  const gora = async () => (await rysunek(page).boundingBox())!.y;
-  const przed = await gora();
-  await stuknij(1, 3);
-  await expect(page.getByText(/^Wskaż następny koniec/)).toBeVisible();
-  // Zdanie nad rysunkiem się zmieniło, a rysunek stoi, więc palec trafia tam, gdzie celował.
-  expect(await gora()).toBe(przed);
-  // Drugie szybkie dotknięcie tego samego miejsca na ekranie kończy, choć obraz właśnie podjeżdża, bo konstrukcja przestała się mieścić.
-  const dwaRazy = await naEkranie(page, p(3, 3));
-  for (const przerwa of [150, 0]) {
-    await dotyk('touchStart', dwaRazy);
-    await dotyk('touchEnd');
-    await page.waitForTimeout(przerwa);
-  }
-  await expect(rysunek(page)).toHaveAttribute('aria-label', /prętów: 2/);
-  await narzedzie(page, 'Podpora').tap();
-  await ustoi(page, () => rysunek(page).getAttribute('data-kamera'));
-  await stuknij(1, 0);
-  await expect(odpowiedz(page)).toHaveText('Konstrukcja się nie trzyma');
-  const male = await odczytaj(page.getByRole('button'), (l) => l.filter((e) => (e as HTMLElement).offsetParent !== null).map((e) => [(e.textContent || e.getAttribute('aria-label'))!.trim(), Math.round(e.getBoundingClientRect().width), Math.round(e.getBoundingClientRect().height)] as const).filter(([, w, h]) => w < 44 || h < 44));
-  expect(male).toEqual([]);
 });

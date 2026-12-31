@@ -16,10 +16,10 @@ async function otworzKarte(page: Page, karta: string): Promise<void> {
   await expect(rysunek(page)).toBeVisible();
 }
 
-async function wybierzWezel(page: Page, isMobile: boolean, zaczatek: IdZaczatku, id: string): Promise<void> {
+async function wybierzWezel(page: Page, zaczatek: IdZaczatku, id: string): Promise<void> {
   const [x, y] = await naEkranie(page, zbudujZaczatek(zaczatek).wezly.find((w) => w.id === id)!);
 
-  await (isMobile ? page.touchscreen.tap(x, y) : page.mouse.click(x, y));
+  await page.mouse.click(x, y);
   await expect(page.getByRole('region', { name: `Węzeł ${id}` })).toBeVisible();
 }
 
@@ -50,8 +50,7 @@ test('ogrzany rygiel ma swoje pole, liczbę na rysunku i ten sam moment co silni
   await bezUwag(page);
 });
 
-test('w ramie z obwiednią temperatura dostaje własny schemat, a siła dodana zaraz potem na niego nie trafia', async ({ page, isMobile }) => {
-  test.skip(isMobile, 'na telefonie lista schematów chowa się pod zaznaczonym prętem');
+test('w ramie z obwiednią temperatura dostaje własny schemat, a siła dodana zaraz potem na niego nie trafia', async ({ page }) => {
   await otworzPret(page, 'Rama z projektu', /^Rygiel DE/);
   await page.getByRole('button', { name: 'Temperatura', exact: true }).click();
 
@@ -63,9 +62,9 @@ test('w ramie z obwiednią temperatura dostaje własny schemat, a siła dodana z
   await expect(schematy.getByRole('button', { name: /^EKSP1/ })).toHaveAttribute('aria-pressed', 'true');
 });
 
-test('podpora osiada o wpisane milimetry i obraca się, a moment jest taki jak w silniku', async ({ page, isMobile }) => {
+test('podpora osiada o wpisane milimetry i obraca się, a moment jest taki jak w silniku', async ({ page }) => {
   await otworzKarte(page, 'Rama');
-  await wybierzWezel(page, isMobile, 'rama', 'B');
+  await wybierzWezel(page, 'rama', 'B');
   await page.getByRole('button', { name: 'Osiadanie', exact: true }).click();
   await wpisz(page, 'W dół', '25');
   await wpisz(page, 'Obrót z zegarem', '3');
@@ -83,17 +82,16 @@ test('podpora osiada o wpisane milimetry i obraca się, a moment jest taki jak w
   await bezUwag(page);
 });
 
-test('w ramie z obwiednią osiadanie dostaje własny schemat, a siła dodana przy węźle jest od razu widoczna', async ({ page, isMobile }) => {
-  test.skip(isMobile, 'na telefonie lista schematów chowa się pod zaznaczonym węzłem');
+test('w ramie z obwiednią osiadanie dostaje własny schemat, a siła dodana przy węźle jest od razu widoczna', async ({ page }) => {
   await otworzKarte(page, 'Rama z projektu');
-  await wybierzWezel(page, isMobile, 'projekt', 'B');
+  await wybierzWezel(page, 'projekt', 'B');
   await page.getByRole('button', { name: 'Osiadanie', exact: true }).click();
 
   const schematy = page.getByRole('region', { name: 'Schematy' });
 
   await expect(schematy.getByRole('button', { name: /Osiadanie podpór/ })).toHaveAttribute('aria-pressed', 'true');
   await page.getByRole('button', { name: 'Obwiednia', exact: true }).click();
-  await wybierzWezel(page, isMobile, 'projekt', 'G');
+  await wybierzWezel(page, 'projekt', 'G');
   await page.getByRole('region', { name: 'Węzeł G' }).getByRole('button', { name: 'Siła', exact: true }).click();
   await expect(schematy.getByRole('button', { name: /^EKSP1/ })).toHaveAttribute('aria-pressed', 'true');
   await expect(page.locator('svg').getByText('10\u202fkN', { exact: true })).toBeVisible();
