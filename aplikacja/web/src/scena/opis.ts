@@ -11,6 +11,7 @@ import { opiszWPozarze } from './opis-pozaru.ts';
 import { opisKierunku, ugiecieWypadkowe } from '@strzemie/edycja/kierunki';
 import { probka, W_PLASZCZYZNA, W_SKRAJNE, wPunkcie } from './pola.ts';
 import type { Wskazanie } from './wskazanie.ts';
+import { element, wymagane } from '@strzemie/silnik/krotki';
 
 /** Dymek: co to jest, jedna liczba i jedno zdanie. Reszta liczb jest w przekroju, który otwiera kliknięcie. */
 export interface Opis {
@@ -76,7 +77,7 @@ export function wartoscMapy({ mapa, model, pola, wytezenie }: Kontekst, x: numbe
 export function naprezeniePreta(model: Model, pola: PolaStanu, grupa: number, nr: number, x: number, fy: number): number {
   const p = pola.plaszczyzna;
   const pret = model.prety[grupa]?.find((q) => q.nr === nr);
-  if (!p || !pret) return wPunkcie(model.x, pola.sigmaPretow[grupa]!, x);
+  if (!p || !pret) return wPunkcie(model.x, wymagane(pola.sigmaPretow[grupa], 'naprężenie prętów'), x);
   const w = (t: Tablica) => wPunkcie(model.x, t, x);
   const sigma = (model.stal.Es * (w(p.eps0) + w(p.ky) * pret.y + w(p.kz) * pret.z)) / 1000;
   return Math.min(Math.max(sigma, -fy), fy);
@@ -92,7 +93,7 @@ export function opisz(w: Exclude<Wskazanie, { rodzaj: 'element' }>, k: Kontekst)
 
   switch (w.rodzaj) {
     case 'pret': {
-      const g = model.projekt.zbrojenie.prety[w.grupa]!;
+      const g = wymagane(model.projekt.zbrojenie.prety[w.grupa], 'pręt');
       const sigma = naprezeniePreta(model, pola, w.grupa, w.nr, w.x, f.fy);
       return {
         tytul: `${POLOZENIE[g.polozenie]} ⌀${g.srednica}, ${zJednostka(sigma, 'sigmaStali')}`, zdanie: stanPreta(sigma, f.fy),
@@ -100,7 +101,7 @@ export function opisz(w: Exclude<Wskazanie, { rodzaj: 'element' }>, k: Kontekst)
       };
     }
     case 'strzemie': {
-      const s = model.projekt.zbrojenie.strzemiona[w.strefa]!;
+      const s = wymagane(model.projekt.zbrojenie.strzemiona[w.strefa], 'strefa strzemion');
       const sigma = wMiejscu(pola.sigmaStrzemion);
       return {
         tytul: `Strzemię ⌀${s.srednica}, ${zJednostka(sigma, 'sigmaStali')}`, zdanie: stanStrzemienia(sigma, f.fyw),
@@ -139,10 +140,11 @@ function zRozkladu({ beton, naroza }: StanPrzekroju, y: number, z: number): numb
 
 /** Oś obojętna jest pochylona: odkształcenie zmienia się liniowo we wszystkich kierunkach, a naprężenie razem z nim, osobno po każdej stronie osi. */
 function zNarozy(naroza: NonNullable<StanPrzekroju['naroza']>, y: number, z: number): number {
-  const [a] = naroza;
-  const b = naroza.find((p) => Math.abs(p.y - a!.y) > 1)!;
-  const c = naroza.find((p) => Math.abs((b.y - a!.y) * (p.z - a!.z) - (b.z - a!.z) * (p.y - a!.y)) > 1);
-  if (!a || !c) return Number.NaN;
+  const a = wymagane(naroza[0], 'naroże');
+  const b = wymagane(naroza.find((p) => Math.abs(p.y - a.y) > 1), 'naroże');
+  const c = naroza.find((p) => Math.abs((b.y - a.y) * (p.z - a.z) - (b.z - a.z) * (p.y - a.y)) > 1);
+
+  if (!c) return Number.NaN;
   const det = (b.y - a.y) * (c.z - a.z) - (b.z - a.z) * (c.y - a.y);
   const s = ((y - a.y) * (c.z - a.z) - (z - a.z) * (c.y - a.y)) / det;
   const t = ((z - a.z) * (b.y - a.y) - (y - a.y) * (b.z - a.z)) / det;
@@ -153,13 +155,17 @@ function zNarozy(naroza: NonNullable<StanPrzekroju['naroza']>, y: number, z: num
 
 /** To samo co `naprezenieBetonu` w shaderze: dymek ma podawać wartość koloru, na który wskazuje. */
 export function naprezenieBetonu(dane: Float32Array, L: number, h: number, x: number, y: number, z: number): number {
-  const p = [0, 1, 2, 3].map((kanal) => probka(dane, L, W_PLASZCZYZNA, kanal, x)) as [number, number, number, number];
+  const kanaly = (nr: number): [number, number, number, number] => [probka(dane, L, nr, 0, x), probka(dane, L, nr, 1, x), probka(dane, L, nr, 2, x), probka(dane, L, nr, 3, x)];
+  const p = kanaly(W_PLASZCZYZNA);
+
   if (p[3] > 0.5) {
     const e = p[0] + (p[1] * y) / 1000 + (p[2] * z) / 1000;
-    const [max, min, przyMax, przyMin] = [0, 1, 2, 3].map((kanal) => probka(dane, L, W_SKRAJNE, kanal, x)) as [number, number, number, number];
+    const [max, min, przyMax, przyMin] = kanaly(W_SKRAJNE);
+
     return e > 0 ? (przyMax * e) / Math.max(max, 1e-6) : (przyMin * e) / Math.min(min, -1e-6);
   }
-  const [gora, dol, zero] = [0, 1, 2].map((kanal) => probka(dane, L, 1, kanal, x)) as [number, number, number];
+  const [gora, dol, zero] = kanaly(1);
+
   if (zero < 0) return dol + ((gora - dol) * y) / h;
   const y0 = zero * 1000;
   return gora < dol ? gora * Math.max((y - y0) / Math.max(h - y0, 0.1), 0) : dol * Math.max((y0 - y) / Math.max(y0, 0.1), 0);
@@ -178,7 +184,7 @@ const nazwaPolaczenia = (g: NonNullable<Model['projekt']['belka']['przeguby']>[n
 /** Etykieta wskazanego przegubu. */
 export const napisPrzegubu = (g: NonNullable<Model['projekt']['belka']['przeguby']>[number]): string => {
   const nazwa = nazwaPolaczenia(g);
-  return nazwa.startsWith('przegub') ? `${nazwa[0]!.toUpperCase()}${nazwa.slice(1)} ${g.id}` : `Przegub ${g.id}, ${nazwa}`;
+  return nazwa.startsWith('przegub') ? `${wymagane(nazwa[0], 'nazwa').toUpperCase()}${nazwa.slice(1)} ${g.id}` : `Przegub ${g.id}, ${nazwa}`;
 };
 
 /** Etykieta wskazanej podpory. */
@@ -220,8 +226,8 @@ export const miejsceObciazenia = (o: Obciazenie): string => ('x1' in o ? zakres(
 
 const skrajna = (t: Tablica, x: Tablica) => {
   let i = 0;
-  t.forEach((v, k) => { if (Math.abs(v) > Math.abs(t[i]!) || Number.isNaN(t[i]!)) i = k; });
-  return { wartosc: t[i]!, x: x[i]! };
+  t.forEach((v, k) => { if (Math.abs(v) > Math.abs(element(t, i)) || Number.isNaN(element(t, i))) i = k; });
+  return { wartosc: element(t, i), x: element(x, i) };
 };
 
 /** Cała scena w kilku zdaniach. */

@@ -19,6 +19,7 @@ import { Odtwarzacz } from './Odtwarzacz.tsx';
 import { polaZerowe } from './pola-zerowe.ts';
 import { przesunElement } from './przesuwanie.ts';
 import { rodzajeRys, rysyBelki, rysySchematyczne } from './rysy.ts';
+import { wymagane } from '@strzemie/silnik/krotki';
 
 interface PropsSceny {
   /** Ile obrazu zasłaniają paski, px. */
@@ -65,7 +66,7 @@ export default function Scena({ zaslonieteLewo = 0, zaslonietePrawo, zaslonietyD
   const proba = zbadana?.projekt === projekt ? zbadana.proba : null;
   const pola = useMemo(() => {
     // W pytaniu belka stoi w ostatniej chwili, w której jeszcze niesie.
-    if (pytanie && proba) return proba.kroki.at(-1)!.pola;
+    if (pytanie && proba) return wymagane(proba.kroki.at(-1), 'krok próby').pola;
     return wynik.ok ? wynik.analiza.stany[stan] : polaZerowe(projekt, model.x.length);
   }, [pytanie !== null, proba, wynik, stan, projekt, model]);
   // Próba bada belkę zginaną w pionie. Gdy silnik jej tu nie robi, rysy stoją co tyle, co wychodzi z normy, a ich miejsca i tak są schematyczne.
@@ -76,7 +77,7 @@ export default function Scena({ zaslonieteLewo = 0, zaslonietePrawo, zaslonietyD
   const { belka, przekroj: ksztalt, zbrojenie, materialy } = projekt;
   const rodzaje = przestrzenna ? rodzajeRys(pola) : '';
   const rysy = useMemo(
-    () => (przestrzenna ? rysyBelki(model, rysySchematyczne(model, pola), pola.sily) : rysyBelki(model, proba?.rysy ?? null, proba?.kroki.at(-1)!.pola.sily)),
+    () => (przestrzenna ? rysyBelki(model, rysySchematyczne(model, pola), pola.sily) : rysyBelki(model, proba?.rysy ?? null, wymagane(proba?.kroki.at(-1), 'krok próby').pola.sily)),
     przestrzenna ? [belka, ksztalt, zbrojenie, materialy, rodzaje] : [model, proba, null, null, ''],
   );
   const reakcje = useMemo(() => (wynik.ok ? reakcjePodpor(projekt, wynik.analiza, stanReakcji(stan)) : []), [wynik, projekt, stan]);
@@ -143,9 +144,11 @@ function obroc(id: string, kat: number, koniec: 'nie' | 'tak' | 'odwolaj'): void
   const klucz = `obroc:${id}`;
   if (koniec === 'nie') {
     const { projekt, przeszlosc, przyszlosc, gest } = useProjekt.getState();
-    if (gest !== klucz) przedObrotem = { projekt, przeszlosc, przyszlosc };
+    const sprzed = gest === klucz && przedObrotem ? przedObrotem : { projekt, przeszlosc, przyszlosc };
+
+    przedObrotem = sprzed;
     // Zawsze od belki sprzed ruchu, więc przejście przez pion nie gubi wysokości ani „działa w obie strony”.
-    const baza = przedObrotem!.projekt;
+    const baza = sprzed.projekt;
     zmienProjekt((p) => {
       const teraz = p.obciazenia.find((o) => o.id === id);
       return teraz && katObciazenia(teraz) !== kat ? { ...baza, obciazenia: baza.obciazenia.map((o) => (o.id === id && maKierunek(o) ? zKatem(o, kat) : o)) } : p;

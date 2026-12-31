@@ -4,6 +4,7 @@
  */
 import type { Geometria, Model, PolaStanu, RysaProby, Tablica } from '@strzemie/silnik';
 import { wPunkcie } from './pola.ts';
+import { element, wymagane } from '@strzemie/silnik/krotki';
 
 export interface Rysa {
   /** Przy krawędzi rozciąganej, a ukośna i spiralna w połowie wysokości przedniej ściany, m. */
@@ -25,19 +26,19 @@ const zginanie = (r: Pick<Rysa, 'rodzaj'>) => r.rodzaj === 'glowna' || r.rodzaj 
 /** Dokłada rysy co ten sam odstęp aż do końców belki, bo po przesunięciu siły beton pęknie także tam. */
 function uzupelnij(znane: readonly Rysa[], L: number): Rysa[] {
   if (znane.length < 2) return [...znane];
-  const odstepy = znane.slice(1).map((r, i) => r.x - znane[i]!.x).sort((a, b) => a - b);
-  const s = odstepy[odstepy.length >> 1]!;
+  const odstepy = znane.slice(1).map((r, i) => r.x - wymagane(znane[i], 'rysa').x).sort((a, b) => a - b);
+  const s = element(odstepy, odstepy.length >> 1);
   if (!(s > 0.01)) return [...znane];
   const inna = (r: Rysa, x: number): Rysa => ({ ...r, x, rodzaj: r.rodzaj === 'glowna' ? 'krotka' : r.rodzaj === 'krotka' ? 'glowna' : r.rodzaj });
-  const wynik: Rysa[] = [znane[0]!];
-  while (wynik[0]!.x - s > 0.3 * s) wynik.unshift(inna(wynik[0]!, wynik[0]!.x - s));
+  const wynik: Rysa[] = [wymagane(znane[0], 'rysa')];
+  while (wymagane(wynik[0], 'rysa').x - s > 0.3 * s) wynik.unshift(inna(wymagane(wynik[0], 'rysa'), wymagane(wynik[0], 'rysa').x - s));
   for (const r of znane.slice(1)) {
-    for (let w = wynik.at(-1)!; r.x - w.x > 1.5 * s; w = wynik.at(-1)!) wynik.push(inna(w, w.x + (r.x - w.x) / Math.round((r.x - w.x) / s)));
+    for (let w = wymagane(wynik.at(-1), 'rysa'); r.x - w.x > 1.5 * s; w = wymagane(wynik.at(-1), 'rysa')) wynik.push(inna(w, w.x + (r.x - w.x) / Math.round((r.x - w.x) / s)));
     // Na styku dwóch serii mogłyby stanąć obok siebie dwie długie.
-    if (r.rodzaj === 'glowna' && wynik.at(-1)!.rodzaj === 'glowna') wynik[wynik.length - 1] = { ...wynik.at(-1)!, rodzaj: 'krotka' };
+    if (r.rodzaj === 'glowna' && wymagane(wynik.at(-1), 'rysa').rodzaj === 'glowna') wynik[wynik.length - 1] = { ...wymagane(wynik.at(-1), 'rysa'), rodzaj: 'krotka' };
     wynik.push(r);
   }
-  while (wynik.at(-1)!.x + s < L - 0.3 * s) wynik.push(inna(wynik.at(-1)!, wynik.at(-1)!.x + s));
+  while (wymagane(wynik.at(-1), 'rysa').x + s < L - 0.3 * s) wynik.push(inna(wymagane(wynik.at(-1), 'rysa'), wymagane(wynik.at(-1), 'rysa').x + s));
   return wynik;
 }
 
@@ -45,16 +46,16 @@ function uzupelnij(znane: readonly Rysa[], L: number): Rysa[] {
 function obwodBetonu({ geometria }: Model) {
   const h = geometria.h / 1000;
   const obrys = geometria.obrys.map(({ y, z }) => ({ y: y / 1000, z: z / 1000 }));
-  const boki = obrys.map((a, i) => ({ a, b: obrys[(i + 1) % obrys.length]! }));
+  const boki = obrys.map((a, i) => ({ a, b: wymagane(obrys[(i + 1) % obrys.length], 'naroże obrysu') }));
   const dlugosci = boki.map(({ a, b }) => Math.hypot(b.y - a.y, b.z - a.z));
   // Obrys zaczyna się w prawym dolnym narożu i idzie najpierw w górę po przedniej ścianie.
   let doPolowy = 0;
   for (const [i, { a, b }] of boki.entries()) {
     if (a.y <= h / 2 && b.y > h / 2) {
-      doPolowy += (dlugosci[i]! * (h / 2 - a.y)) / (b.y - a.y);
+      doPolowy += (element(dlugosci, i) * (h / 2 - a.y)) / (b.y - a.y);
       break;
     }
-    doPolowy += dlugosci[i]!;
+    doPolowy += element(dlugosci, i);
   }
   return { boki, dlugosci, obwod: dlugosci.reduce((s, v) => s + v, 0), doPolowy };
 }
@@ -69,7 +70,7 @@ const COT_SPIRALI = { najbardziejStroma: 1 / Math.tan((70 * Math.PI) / 180), naj
  * i kładzie tam, gdzie go ściska. Wzór na kierunek naprężeń głównych, tuż przed zarysowaniem. Kotangens kąta do osi belki.
  */
 function pochylenieSpirali({ geometria: g, x: stacje }: Model, { M, T }: SilyWBelce): (x: number, y: number) => number {
-  const opor = g.rury(0)[0]!.oporBetonu;
+  const opor = wymagane(g.rury(0)[0], 'wartość').oporBetonu;
   return (x, y) => {
     const sigma = (-wPunkcie(stacje, M, x) * (y * 1000 - g.yc)) / g.I;
     const tau = Math.abs(wPunkcie(stacje, T, x)) / opor;
@@ -90,10 +91,10 @@ function spirale(znane: readonly Rysa[], model: Model, sily: SilyWBelce | null):
   const wysokosc = (droga: number): number => {
     let s = ((droga % obwod) + obwod) % obwod;
     for (const [i, dl] of dlugosci.entries()) {
-      if (s <= dl) return boki[i]!.a.y + (boki[i]!.b.y - boki[i]!.a.y) * (dl > 0 ? s / dl : 0);
+      if (s <= dl) return wymagane(boki[i], 'bok obrysu').a.y + (wymagane(boki[i], 'bok obrysu').b.y - wymagane(boki[i], 'bok obrysu').a.y) * (dl > 0 ? s / dl : 0);
       s -= dl;
     }
-    return boki[0]!.a.y;
+    return wymagane(boki[0], 'bok obrysu').a.y;
   };
   const cot = sily ? pochylenieSpirali(model, sily) : () => 1;
   const wBelce = (x: number) => Math.min(Math.max(x, 0), L);
@@ -108,17 +109,17 @@ function spirale(znane: readonly Rysa[], model: Model, sily: SilyWBelce | null):
       const droga = [0];
       for (let k = 0; k < Math.abs(ile); k++) {
         const ds = Math.sign(ile) * krok;
-        droga.push(droga[k]! + cot(wBelce(x + kier * droga[k]!), wysokosc(s0 + (k + 0.5) * ds)) * ds);
+        droga.push(element(droga, k) + cot(wBelce(x + kier * element(droga, k)), wysokosc(s0 + (k + 0.5) * ds)) * ds);
       }
       return droga;
     };
     const POL = KROKI_ZWOJU / 2;
     const zwoj = (x: number) => [...idz(x, doPolowy, -POL).slice(1).toReversed(), ...idz(x, doPolowy, POL)];
-    const nastepna = (x: number, w: 1 | -1) => x + kier * idz(x, doPolowy, w * KROKI_ZWOJU).at(-1)!;
+    const nastepna = (x: number, w: 1 | -1) => x + kier * wymagane(idz(x, doPolowy, w * KROKI_ZWOJU).at(-1), 'droga spirali');
     const skok = Math.abs(nastepna(srodkowa.x, 1) - srodkowa.x);
-    const rozstaw = tutaj.length > 1 ? (tutaj.at(-1)!.x - tutaj[0]!.x) / (tutaj.length - 1) : skok / 3;
+    const rozstaw = tutaj.length > 1 ? (wymagane(tutaj.at(-1), 'rysa').x - wymagane(tutaj[0], 'rysa').x) / (tutaj.length - 1) : skok / 3;
     const ile = Math.max(1, Math.round(skok / Math.max(rozstaw, 0.05)));
-    const [od, do_] = [tutaj[0]!.x - skok, tutaj.at(-1)!.x + skok];
+    const [od, do_] = [wymagane(tutaj[0], 'rysa').x - skok, wymagane(tutaj.at(-1), 'rysa').x + skok];
     const wynik: number[] = [];
     for (let k = 0; k < ile; k++) {
       const start = srodkowa.x + (k * skok) / ile;
@@ -166,7 +167,7 @@ const PAMIETANE = 40;
 const ustalone = new Map<string, Rysa[]>();
 let ostatnie: readonly Rysa[] = [];
 
-const maStrzemiona = ({ sekcje }: Model, x: number) => (sekcje.find((s) => x <= s.doX) ?? sekcje.at(-1)!).strzemiona !== null;
+const maStrzemiona = ({ sekcje }: Model, x: number) => (sekcje.find((s) => x <= s.doX) ?? wymagane(sekcje.at(-1), 'sekcja belki')).strzemiona !== null;
 
 /**
  * Rysy tej belki. Pierwsza próba ustala ich miejsca na stałe. Późniejsza dokłada tylko rodzaj, którego jeszcze nie było, na przykład
@@ -196,7 +197,10 @@ export function rysyBelki(model: Model, proba: readonly RysaProby[] | null, sily
   ].map(({ x, strona, rodzaj, zwoj }: Rysa) => ({ x, strona, rodzaj, ...(zwoj ? { zwoj } : {}) }));
   ustalone.delete(klucz);
   ustalone.set(klucz, wynik);
-  if (ustalone.size > PAMIETANE) ustalone.delete(ustalone.keys().next().value!);
+
+  const [najstarsza] = ustalone.keys();
+
+  if (ustalone.size > PAMIETANE && najstarsza !== undefined) ustalone.delete(najstarsza);
   ostatnie = wynik;
   return wynik;
 }
@@ -252,7 +256,7 @@ export function ksztaltUkosnej(g: Geometria, strona: Rysa['strona'], yPretow: nu
 
 /** Wysokość dolnej lub górnej warstwy prętów w miejscu `x`, m. Bez prętów rysa zaczyna się przy krawędzi. */
 function poziomPretow({ sekcje, geometria: { h } }: Model, x: number, strona: Rysa['strona']): number {
-  const { prety } = sekcje.find((s) => x <= s.doX) ?? sekcje.at(-1)!;
+  const { prety } = sekcje.find((s) => x <= s.doX) ?? wymagane(sekcje.at(-1), 'sekcja belki');
   const poStronie = prety.map((p) => p.y).filter((y) => (strona === 'dol' ? y < h / 2 : y > h / 2));
   const y = strona === 'dol' ? Math.min(...poStronie, 0.12 * h) : Math.max(...poStronie, 0.88 * h);
   return y / 1000;
@@ -277,7 +281,7 @@ export function lamaneRysy(model: Model, r: Rysa, nr: number): Lamana[] {
     if (!r.zwoj) return s;
     const u = Math.min(Math.max((s / obwod + 0.5) * KROKI_ZWOJU, 0), KROKI_ZWOJU);
     const a = Math.min(Math.floor(u), KROKI_ZWOJU - 1);
-    return r.zwoj[a]! + (r.zwoj[a + 1]! - r.zwoj[a]!) * (u - a);
+    return element(r.zwoj, a) + (element(r.zwoj, a + 1) - element(r.zwoj, a)) * (u - a);
   };
   const yPretow = poziomPretow(model, r.x, r.strona);
   const ukosna = ksztaltUkosnej(geometria, r.strona, yPretow, maStrzemiona(model, r.x));
@@ -288,7 +292,7 @@ export function lamaneRysy(model: Model, r: Rysa, nr: number): Lamana[] {
 
   let droga = 0;
   return boki.flatMap(({ a, b }, i): Lamana[] => {
-    const dl = dlugosci[i]!;
+    const dl = element(dlugosci, i);
     const start = droga;
     droga += dl;
     if (dl === 0) return [];
@@ -342,13 +346,13 @@ export function wstegiRys(model: Model, rysy: readonly Rysa[], kierunek: (r: Rys
     const dlugosc = r.rodzaj === 'krotka' ? (0.12 + 0.16 * hasz(nr, 3, 11)) * h : 1;
     for (const { normalna: [ny, nz], punkty } of lamaneRysy(model, r, nr)) {
       punkty.forEach((q, k) => {
-        const [a, b] = [punkty[Math.max(k - 1, 0)]!, punkty[Math.min(k + 1, punkty.length - 1)]!];
+        const [a, b] = [wymagane(punkty[Math.max(k - 1, 0)], 'punkt wykresu'), wymagane(punkty[Math.min(k + 1, punkty.length - 1)], 'punkt wykresu')];
         const k3 = [znak * (b.dx - a.dx), b.y - a.y, b.z - a.z];
         const dl = Math.hypot(...k3);
         for (const bok of [-1, 1]) {
           poz.push(znak * q.dx, q.y, q.z);
           norm.push(0, ny, nz);
-          kier.push(k3[0]! / dl, k3[1]! / dl, k3[2]! / dl);
+          kier.push(wymagane(k3[0], 'wartość') / dl, wymagane(k3[1], 'wartość') / dl, wymagane(k3[2], 'wartość') / dl);
           cechy.push(r.x, RODZAJE.indexOf(r.rodzaj), (r.strona === 'dol' ? 1 : -1) * dlugosc, bok);
         }
         const w = cechy.length / 4;

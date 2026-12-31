@@ -2,6 +2,7 @@
 import { Matrix4, Vector3 } from 'three';
 import type { Geometria } from '@strzemie/silnik';
 import type { Zaznaczenie } from '../stan/widok.ts';
+import { wymagane } from '@strzemie/silnik/krotki';
 
 /** Jeden egzemplarz bryły. Przesuwa się razem z punktem belki (kx, ky), do którego jest przyczepiony. */
 export interface Egzemplarz {
@@ -53,7 +54,7 @@ export const miedzy = (x0: number, x1: number, y0: number, y1: number, z: number
 export function doKrawedzi({ obrys }: Pick<Geometria, 'obrys'>, y: number, z: number, uy: number, uz: number): number {
   let naj = 0;
   obrys.forEach((a, i) => {
-    const b = obrys[(i + 1) % obrys.length]!;
+    const b = wymagane(obrys[(i + 1) % obrys.length], 'naroże obrysu');
     const [ay, az, dy, dz] = [a.y / 1000 - y, a.z / 1000 - z, (b.y - a.y) / 1000, (b.z - a.z) / 1000];
     const wyznacznik = uz * dy - uy * dz;
     if (Math.abs(wyznacznik) < 1e-12) return;
