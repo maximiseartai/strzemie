@@ -1,7 +1,7 @@
 /** Zakładka „Norma”: metoda drugiego rzędu, imperfekcja i współczynniki, czyli to, czego początkujący nie potrzebuje. */
 import type { ReactNode } from 'react';
 import { ListChecks, RotateCcw } from 'lucide-react';
-import { PARAMETRY_PL, type Parametry } from '@strzemie/silnik';
+import { PARAMETRY_PL, type Parametry, zGranic } from '@strzemie/silnik';
 import { parametryWRamie, pekaniePreta, type ElementSlup, type Uklad } from '@strzemie/uklady';
 import { ZPowrotem } from '../dane/pola.tsx';
 import { zapis } from '../format.ts';
@@ -17,8 +17,8 @@ import css from '../powloka/norma.module.css';
 
 type Liczbowy = 'gammaC' | 'gammaS' | 'alfaCC' | 'gammaGsup' | 'gammaGinf' | 'gammaQ';
 const WSPOLCZYNNIKI: readonly { klucz: Liczbowy; nazwa: string; min: number; max: number; tylkoRama?: true }[] = [
-  { klucz: 'gammaC', nazwa: 'Beton γC', min: 1, max: 3 }, { klucz: 'gammaS', nazwa: 'Stal γS', min: 1, max: 3 }, { klucz: 'alfaCC', nazwa: 'Ściskanie αcc', min: 0.5, max: 1 },
-  { klucz: 'gammaGsup', nazwa: 'Stałe γG,sup', min: 1, max: 3, tylkoRama: true }, { klucz: 'gammaGinf', nazwa: 'Stałe odciążające γG,inf', min: 0.5, max: 1.5, tylkoRama: true }, { klucz: 'gammaQ', nazwa: 'Zmienne γQ', min: 0, max: 3, tylkoRama: true },
+  { klucz: 'gammaC', nazwa: 'Beton γC', ...zGranic('gammaC') }, { klucz: 'gammaS', nazwa: 'Stal γS', ...zGranic('gammaS') }, { klucz: 'alfaCC', nazwa: 'Ściskanie αcc', ...zGranic('alfaCC') },
+  { klucz: 'gammaGsup', nazwa: 'Stałe γG,sup', ...zGranic('gammaGsup'), tylkoRama: true }, { klucz: 'gammaGinf', nazwa: 'Stałe odciążające γG,inf', ...zGranic('gammaGinf'), tylkoRama: true }, { klucz: 'gammaQ', nazwa: 'Zmienne γQ', ...zGranic('gammaQ'), tylkoRama: true },
 ];
 
 export function Norma() {
@@ -55,7 +55,7 @@ export function Norma() {
         opcje={[{ wartosc: 'mimosrod', etykieta: 'Ze wzoru', opis: 'mimośród, 5.2(7)' }, { wartosc: 'uproszczona', etykieta: 'l₀/400', opis: 'uproszczona, 5.2(9)' }, ...(sam ? [] : [{ wartosc: 'przechyl' as const, etykieta: 'Przechył', opis: 'całej ramy, 5.2(8)' }])]}
       />
       <ZaznacznikUkladu nazwa="A = 0,7 i B = 1,1 w smukłości granicznej" wartosc={e.przyblizoneAB ?? false} onZmiana={(przyblizoneAB) => zmien({ przyblizoneAB })} />
-      {sam || !peknieJakisRygiel ? null : <PoleUkladu nazwa="Sztywność rygli" jednostka="" krok={0.05} miejsca={2} min={0.05} max={1} wartosc={e.sztywnoscRygli ?? 0.5} zmien={(u, sztywnoscRygli) => zmienElement(u, id, (x) => ({ ...x, sztywnoscRygli }))} />}
+      {sam || !peknieJakisRygiel ? null : <PoleUkladu nazwa="Sztywność rygli" jednostka="" krok={0.05} miejsca={2} {...zGranic('sztywnoscRygli')} wartosc={e.sztywnoscRygli ?? 0.5} zmien={(u, sztywnoscRygli) => zmienElement(u, id, (x) => ({ ...x, sztywnoscRygli }))} />}
       <h3>Współczynniki</h3>
       {WSPOLCZYNNIKI.filter((q) => !sam || !q.tylkoRama).map(({ klucz, nazwa, min, max }) => parametr(klucz, <PoleUkladu nazwa={nazwa} jednostka="" krok={0.05} miejsca={2} min={min} max={max} wartosc={parametry[klucz]} zmien={(u, v) => zmienParametry(u, { ...parametry, [klucz]: v })} />))}
       {WSPOLCZYNNIKI.some(({ klucz }) => parametry[klucz] !== PARAMETRY_PL[klucz]) ? <Przycisk znak={RotateCcw} onClick={() => zmienUklad((u) => zmienParametry(u, PARAMETRY_PL))}>Przywróć domyślne</Przycisk> : null}

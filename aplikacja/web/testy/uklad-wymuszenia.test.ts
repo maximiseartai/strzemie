@@ -221,7 +221,7 @@ describe('osiadanie podpory na ekranie ramy', () => {
       const wynik = wynikRamy(osiadly);
 
       expect(wynik.stan, wezel).toBe('gotowe');
-      expect(jestObliczona(wynik) && wynik.uwagi.filter((q) => q.pole?.startsWith('obciazenia')), wezel).toEqual([]);
+      expect(jestObliczona(wynik) && wynik.uwagi.filter((q) => q.pole.startsWith('obciazenia')), wezel).toEqual([]);
       expect(o).toMatchObject({ id: nowe, wezel });
       expect(jestSchematemOsiadan(osiadly, osiadly.przypadki.find((q) => q.id === o!.przypadek)!)).toBe(true);
       expect(osiadly.ruchy).toEqual(u.ruchy);

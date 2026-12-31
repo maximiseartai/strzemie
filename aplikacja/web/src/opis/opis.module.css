@@ -84,6 +84,26 @@
   padding-left: var(--odstep-grupy);
 }
 
+.doDopisania {
+  width: min(30rem, calc(100vw - 2 * var(--odstep-kontrolki)));
+  padding: var(--odstep-grupy);
+  line-height: 1.4;
+}
+.doDopisania :is(h3, p, ul) {
+  margin: 0;
+}
+.doDopisania section {
+  margin-bottom: var(--odstep-grupy);
+}
+.doDopisania ul {
+  display: grid;
+  gap: var(--odstep-rzeczy);
+  padding-left: var(--odstep-grupy);
+}
+.doDopisania > p {
+  color: var(--tekst-2);
+}
+
 .krzywa figcaption {
   color: var(--tekst-2);
 }

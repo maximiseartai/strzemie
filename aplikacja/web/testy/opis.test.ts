@@ -1,13 +1,14 @@
 import { Z_MECHANIKI } from '@strzemie/silnik';
 import { describe, expect, it } from 'vitest';
 import { stropHali, type Element, type Teczka } from '@strzemie/strop';
-import { doDopisania } from '../src/opis/brakuje.ts';
+import { lukiStropu } from '../src/opis/brakuje.ts';
+import { doDopisania } from '../src/opis/koniec.tsx';
 import { bezPowtorzen } from '../src/opis/kroki.tsx';
 import { ktoreSztuki, nazwaZrodla, opisStropu, skadSila, wykorzystaniePozycji } from '../src/opis/tresc.ts';
 
 const zElementem = (id: string, zmien: (e: Element) => Element): Teczka => { const t = stropHali(); return { ...t, elementy: t.elementy.map((e) => (e.id === id ? zmien(e) : e)) }; };
 const wszystkie = (t: Teczka) => new Set(t.elementy.map((e) => e.id));
-const punkty = (t: Teczka, tytul: string): string[] => doDopisania(opisStropu(t), wszystkie(t)).find((d) => d.tytul === tytul)?.punkty ?? [];
+const punkty = (t: Teczka, tytul: string): readonly string[] => doDopisania(lukiStropu(opisStropu(t), wszystkie(t))).find((d) => d.tytul === tytul)?.punkty ?? [];
 
 describe('opis stropu', () => {
   it('ma pozycje w kolejności sił i pokazuje sztukę, która decyduje', () => {

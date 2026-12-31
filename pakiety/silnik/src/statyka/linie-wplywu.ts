@@ -235,7 +235,8 @@ export function najgorszeUstawienie(linia: LiniaWplywu, znak: 1 | -1): Ustawieni
   let sila: Ustawienie['sila'] | null = null;
   const odcinki: { od: number; do: number }[] = [];
   let pole = 0;
-  linia.forEach((o, k) => {
+
+  for (const [k, o] of linia.entries()) {
     for (const x of [o.od, ...szczyty(o), o.do]) {
       const v = wartosc(o, x);
       if (v * znak <= (sila ? sila.rzedna * znak * (1 + PROG) : PROG)) continue;
@@ -252,7 +253,7 @@ export function najgorszeUstawienie(linia: LiniaWplywu, znak: 1 | -1): Ustawieni
       if (ostatni && ostatni.do === od) ostatni.do = dokad;
       else odcinki.push({ od, do: dokad });
     });
-  });
+  }
   return sila && { sila, odcinki, pole };
 }
 

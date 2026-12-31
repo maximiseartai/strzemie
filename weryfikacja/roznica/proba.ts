@@ -168,7 +168,8 @@ export function sprawdz(ziarno: number, powody: readonly string[], zestaw: Zesta
         case 'As': return p.As(M, gora);
         case 'MRd': return p.MRd(gora);
         case 'ugiecie': return w.ugiecieSprezyste(m.nr, 0.3);
-        default: return NaN;
+        case 'V':
+        case 'rysa': return NaN;
       }
     });
   };

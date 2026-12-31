@@ -56,7 +56,7 @@ function Obszar() {
   const obszar = useRef<HTMLDivElement>(null);
   const miejsce = useWolneMiejsce(toasts, obszar);
 
-  return <Toast.Viewport ref={obszar} className={css.obszar} style={miejsce ?? undefined} aria-label="Powiadomienia"><Lista toasts={toasts} /></Toast.Viewport>;
+  return <Toast.Viewport ref={obszar} className={css.obszar} style={{ ...miejsce }} aria-label="Powiadomienia"><Lista toasts={toasts} /></Toast.Viewport>;
 }
 
 function Lista({ toasts }: { toasts: ReturnType<typeof Toast.useToastManager>['toasts'] }) {

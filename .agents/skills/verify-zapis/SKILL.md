@@ -33,7 +33,7 @@ Wynik czytaj przez umiejętność `/statechart` z modelem `model/Zapis.tla` i wi
 | `zapis.ts` `uruchomZapis`, `zapiszKopie` | Zamknięcie okna zapisuje kopię karty i odkłada to, czego nie ma na liście. |
 | `zapis.ts` `ponawiajBezSerwera` | Bez serwera zapis ponawia się sam. |
 | `odlozone.ts` | Odłożona praca trafia na listę, gdy jest serwer i choć jedno okno. |
-| `pochodzenie.ts` `ocenZapis`, `polaczPochodzenie` | Serwer zna wersje, z których powstała obecna, i na tym opiera cztery odpowiedzi. |
+| `pochodzenie.ts` `ocenZapis`, `polaczPochodzenie` | Serwer zna wersje, z których powstała obecna, i na tym opiera cztery odpowiedzi. Numer rewizji nic tu nie znaczy, bo na bazie z innego komputera bywa równy przypadkiem. |
 
 `model/opis.json` trzyma skróty tych funkcji i commit, na którym ktoś ostatnio potwierdził, że model je opisuje. Gdy funkcja się zmieni, `npm run modele` pada i wymienia ją z nazwy. Przeczytaj zmianę wobec tabeli, popraw model, jeżeli trzeba, i dopiero wtedy: `npm run modele -- zapis --potwierdz`.
 
@@ -48,6 +48,7 @@ Zmiana zamierzona zaczyna się od zdania w tabeli obietnic, potem model, potem k
 
 ## Czego model nie obejmuje
 
+- Bazy podmienionej na inną i zapisów sprzed pochodzenia, w których rozstrzyga numer rewizji. Pierwszą sprawdza `karty-symulacja-noszona-baza.test.ts`.
 - Usuwania belki z listy i cofania tego usunięcia.
 - Dalszej pracy na belce zapisanej jako kopia i na drugiej belce. Każda belka ma własny zapis, więc model śledzi jedną.
 - Pełnej pamięci przeglądarki, odmowy serwera i pliku bazy zepsutego na dysku.

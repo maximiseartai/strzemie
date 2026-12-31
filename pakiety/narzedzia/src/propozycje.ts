@@ -88,7 +88,7 @@ function zbrojenieSlupa(u0: Uklad, id: string): Propozycja[] {
   if (!s.ok) throw new BladNarzedzia(zUwag(s.uwagi));
   const { propozycje, uwaga } = dobierzZbrojenieSlupa(s);
 
-  if (propozycje.length === 0) throw new BladNarzedzia(uwaga === undefined || uwaga === null ? zdanie`Żadne zbrojenie nie wystarczy. Powiększ słup.` : cytat(uwaga));
+  if (propozycje.length === 0) throw new BladNarzedzia(uwaga === null ? zdanie`Żadne zbrojenie nie wystarczy. Powiększ słup.` : cytat(uwaga));
 
   return propozycje.map((q) => ({
     tresc: zmienZbrojenie(u, id, () => q.zbrojenie), doInnej: (t) => (jestUkladem(t) ? zmienZbrojenie(zSlupem(t, id).u, id, () => q.zbrojenie) : t), opis: `${opisPretow(q.zbrojenie.prety)}, strzemiona ⌀${q.zbrojenie.strzemiona.srednica} co ${q.zbrojenie.strzemiona.rozstaw} mm`, zmiany: [q.powod === 'najmniejStali' ? 'Najmniej stali.' : 'Najmniej prętów.'],

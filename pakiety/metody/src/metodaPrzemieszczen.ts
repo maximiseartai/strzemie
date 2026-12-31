@@ -177,7 +177,8 @@ export function metodaPrzemieszczen(zadany: Uklad): WynikMetody {
       case 'przegubDo': return { od: a - b / 2 + B / 2, do: B };
       case 'przegubOd': return { od: A, do: b - a / 2 + A / 2 };
       case 'przegubowy': return { od: A, do: B };
-      default: return { od: a, do: b };
+      case 'utwierdzony':
+      case 'wspornik': return { od: a, do: b };
     }
   });
   const stan = (fi: number[], ruch: RuchLancucha, M0: MomentyKoncow[]): StanMetody => ({ fi, ruch, momenty: prety.map((p) => transformacja(p, fi[p.od]!, fi[p.do]!, ruch.psi[p.nr]!, M0[p.nr]!)) });

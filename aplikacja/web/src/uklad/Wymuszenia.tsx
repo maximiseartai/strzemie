@@ -1,3 +1,4 @@
+import { zGranic } from '@strzemie/silnik';
 import { useState } from 'react';
 import { Compass, TriangleAlert } from 'lucide-react';
 import type { ObciazenieUkladu, Uklad } from '@strzemie/uklady';
@@ -11,7 +12,7 @@ import { jestObliczona } from './wynik.ts';
 import css from './pasek.module.css';
 import cssSchematow from './schematy.module.css';
 
-const ZAKRES_STOPNI = { min: -300, max: 300, krok: 5, miejsca: 1 } as const;
+const ZAKRES_STOPNI = { ...zGranic('temperatura'), krok: 5, miejsca: 1 } as const;
 
 const NAZWA_ROZNICY = { gora: 'Góra cieplejsza o', lewa: 'Z lewej cieplej o' } as const satisfies Record<ReturnType<typeof cieplejszaStrona>, string>;
 
@@ -29,7 +30,7 @@ export function PolaTemperatury({ u, o }: { u: Uklad; o: Temperatura }) {
   );
 }
 
-const ZAKRES_RUCHU = { mm: { min: -500, max: 500 }, mrad: { min: -100, max: 100 } } as const;
+const ZAKRES_RUCHU = { mm: zGranic('ruchPodpory'), mrad: zGranic('ruchPodpory') } as const;
 
 const PO_ILE_NARAZ = 3;
 

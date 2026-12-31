@@ -53,8 +53,8 @@ export function przekrojDwuteowy(nazwa: string): PrzekrojDwuteowy | null {
   if (gotowy) return gotowy;
   const profil = PROFILE.get(nazwa);
 
-  if (!profil || !jestSeriaBelek(profil.seria)) return null;
-  const [h = 0, b = 0, tw = 0, tf = 0, r = 0] = profil.wymiary;
+  if (profil?.wymiary.rodzaj !== 'dwuteownik' || !jestSeriaBelek(profil.seria)) return null;
+  const { h, b, tw, tf, r1: r } = profil.wymiary;
   const przekroj = policz(nazwa, { h, b, tw, tf, r });
   policzone.set(nazwa, przekroj);
 

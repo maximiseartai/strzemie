@@ -41,7 +41,7 @@ export default function EkranStali() {
 
   return (
     <ZPaskami srodek={dokument ? 'dokument' : 'bryla'} szczegoly={SZCZEGOLY} odpowiedz={<Odpowiedz u={uklad} w={w} />} dane={<Dane u={uklad} w={w} />}>
-      <Granica>{w.ok ? <Srodek u={uklad} b={w} dokument={dokument} /> : <Pusto>{w.uwagi[0]!.tresc}</Pusto>}</Granica>
+      <Granica>{w.ok ? <Srodek u={uklad} b={w} dokument={dokument} /> : <Pusto>{w.uwagi.map((q) => q.tresc).join(' ')}</Pusto>}</Granica>
     </ZPaskami>
   );
 }

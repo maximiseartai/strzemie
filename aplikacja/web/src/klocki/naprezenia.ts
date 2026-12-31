@@ -5,7 +5,8 @@ import {
 } from '@strzemie/silnik';
 import { pl } from '@strzemie/silnik/zapis';
 import type { Hipoteza, Material } from './stan.ts';
-import { mm, nazwaKlocka, nazwaProfilu, powieksz, profileOdNajmniejszego, wymiar, wymiaryDoZmiany, zmienKsztalt, zWymiarem, type KluczWymiaru } from './uklad.ts';
+import { klocekZ, mm, nazwaKlocka, nazwaProfilu, powieksz, profileOdNajmniejszego, wymiar, wymiaryDoZmiany, zmienKsztalt, zWymiarem, type KluczWymiaru } from './uklad.ts';
+import { wymagane } from '@strzemie/silnik/krotki';
 
 export interface PunktZNaprezeniem extends XY {
   litera: string;
@@ -89,7 +90,8 @@ export interface Dobor {
 /** Najmniejszy przekrój, w którym σ nie przekracza f. Wymiar zaokrąglamy w górę do milimetra, bo takie są blachy. */
 export function dobierz(klocki: readonly Klocek[], szukana: Szukana, sily: SilyKlockow, f: number): Dobor | null {
   if (szukana.co === 'profil') {
-    const k = klocki.find((q) => q.id === szukana.id)!;
+    const k = klocekZ(klocki, szukana.id);
+
     if (k.ksztalt.rodzaj !== 'profil') return null;
     const { ksztalt } = k;
     for (const nazwa of profileOdNajmniejszego(ksztalt.nazwa)) {
@@ -101,10 +103,11 @@ export function dobierz(klocki: readonly Klocek[], szukana: Szukana, sily: SilyK
   if (szukana.co === 'calosc') {
     const razy = znajdzWymiar((v) => powieksz(klocki, v), sily, f, 1);
     if (razy === null) return null;
-    const nowe = powieksz(klocki, razy)!;
+    const nowe = wymagane(powieksz(klocki, razy), 'powiększony przekrój');
+
     return { klocki: nowe, zdanie: `Wymiary zmieniły się ${mnoznik(razy)} razy. To dokładny wynik, bez zaokrąglenia do milimetra.` };
   }
-  const k = klocki.find((q) => q.id === szukana.id)!;
+  const k = klocekZ(klocki, szukana.id);
   const z = (v: number) => zmienKsztalt(klocki, k.id, zWymiarem(k.ksztalt, szukana.klucz, v));
   const dokladnie = znajdzWymiar(z, sily, f, wymiar(k.ksztalt, szukana.klucz));
   if (dokladnie === null) return null;

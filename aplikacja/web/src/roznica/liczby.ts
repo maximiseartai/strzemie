@@ -1,7 +1,8 @@
 /** Liczby, o które pytamy silnik: z pól albo z tabeli ze schowka. */
 import { czytajTabele, naLiczbe, ulozNaBelce, type CudzaLiczba, type CudzeSily, type PytanieOWynik, type Rachunek, type TabelaSil } from '@strzemie/silnik';
-import { klucz, pytanieZ, type KluczPytania, type StanRoznicy } from './stan.ts';
+import { klucz, pytanieZ, WIELKOSCI, type KluczPytania, type StanRoznicy } from './stan.ts';
 import { plKrotko } from '@strzemie/silnik/zapis';
+import { element, wymagane, type Niepusta } from '@strzemie/silnik/krotki';
 
 /** Z „165” wynika, że wynik jest znany do połowy kiloniutonometra, a z „165,0” że do pięciu setnych. */
 export function zWpisu(pytanie: PytanieOWynik, tekst: string): CudzaLiczba | null {
@@ -28,7 +29,7 @@ export function domyslnePytania(r: Rachunek): KluczPytania[] {
 /** Wszystko, o co da się zapytać w tej belce. Ugięcia i rysy nie liczymy na zapas, bo trwają dłużej niż klatka. */
 export function mozliwePytania(r: Rachunek): PytanieOWynik[] {
   const miejsca = [...r.podzial.przesla.map((_, nr) => ({ rodzaj: 'przeslo' as const, nr })), ...r.podpory.map((_, nr) => ({ rodzaj: 'podpora' as const, nr }))];
-  return (['M', 'V', 'R', 'As', 'MRd', 'ugiecie', 'rysa'] as const).flatMap((wielkosc) => miejsca.filter((miejsce) => {
+  return WIELKOSCI.flatMap((wielkosc) => miejsca.filter((miejsce) => {
     if (wielkosc === 'ugiecie') return miejsce.rodzaj === 'przeslo';
     if (wielkosc === 'rysa') return Number.isFinite(r.licz({ wielkosc: 'M', miejsce }, {}));
     return Number.isFinite(r.licz({ wielkosc, miejsce }, {}));
@@ -51,9 +52,9 @@ export function odczytajTabele({ tekst, odwrocM, przypadek }: NonNullable<StanRo
   if (!tabela || tabela.wiersze.length === 0) return null;
   const przypadki = [...new Set(tabela.wiersze.map((w) => w.przypadek))].filter((p) => p !== '');
   const wybrany = przypadek !== null && przypadki.includes(przypadek) ? przypadek : null;
-  const M = r.obwiednia({})!;
+  const M = wymagane(r.obwiednia({}), 'obwiednia momentów');
   // Kształt obu wykresów mówi, po której stronie tamten program rysuje plus. Sama liczba by nie wystarczyła, a wybór i tak widać na ekranie.
-  const zgodnosc = (s: CudzeSily) => s.x.reduce((suma, x, i) => suma + (Number.isFinite(s.Mmax[i]!) ? (s.Mmax[i]! + s.Mmin[i]!) * wX(r.x, M.Mmax, M.Mmin, x) : 0), 0);
+  const zgodnosc = (s: CudzeSily) => punktyTabeli(s).reduce((suma, p) => suma + (Number.isFinite(p.Mmax) ? (p.Mmax + p.Mmin) * wX(r.x, M.Mmax, M.Mmin, p.x) : 0), 0);
   const odwroc = odwrocM ?? zgodnosc(ulozNaBelce(tabela, false, wybrany)) < 0;
   const sily = ulozNaBelce(tabela, odwroc, wybrany);
   const L = r.projekt.belka.dlugosc;
@@ -62,36 +63,64 @@ export function odczytajTabele({ tekst, odwrocM, przypadek }: NonNullable<StanRo
 }
 
 const pl = (v: number) => plKrotko(v);
+
 function wX(x: Float64Array, a: Float64Array, b: Float64Array, w: number): number {
   let i = 0;
-  while (i < x.length - 1 && x[i]! < w) i++;
-  return a[i]! + b[i]!;
+
+  while (i < x.length - 1 && element(x, i) < w) i++;
+
+  return element(a, i) + element(b, i);
 }
+
+interface PunktTabeli {
+  readonly x: number;
+  readonly Mmax: number;
+  readonly Mmin: number;
+}
+
+const punktyTabeli = ({ x, Mmax, Mmin }: CudzeSily): PunktTabeli[] => x.map((v, i) => ({ x: v, Mmax: element(Mmax, i), Mmin: element(Mmin, i) }));
+
+const najwiekszy = (punkty: readonly PunktTabeli[], moment: (p: PunktTabeli) => number): PunktTabeli | null =>
+  punkty.reduce<PunktTabeli | null>((naj, p) => (moment(p) > (naj === null ? 0 : moment(naj)) ? p : naj), null);
+
+const najblizszy = ([pierwszy, ...dalsze]: Niepusta<PunktTabeli>, cel: number): PunktTabeli => dalsze.reduce((a, p) => (Math.abs(p.x - cel) < Math.abs(a.x - cel) ? p : a), pierwszy);
 
 /** Największy moment każdego przęsła i moment nad każdą podporą, w miejscach, które naprawdę są w tabeli. */
 function skrajne(s: CudzeSily, r: Rachunek, dokladnosc: number): CudzaLiczba[] {
+  const [pierwszy, ...dalsze] = punktyTabeli(s);
+
+  if (!pierwszy) return [];
+
+  const punkty: Niepusta<PunktTabeli> = [pierwszy, ...dalsze];
   const wynik: CudzaLiczba[] = [];
-  const dodaj = (rodzaj: 'przeslo' | 'podpora', nr: number, i: number, wartosc: number) => {
-    if (i >= 0 && Number.isFinite(wartosc) && Math.abs(wartosc) > 1e-6) wynik.push({ wielkosc: 'M', miejsce: { rodzaj, nr, x: s.x[i]! }, wartosc, dokladnosc });
+
+  const dodaj = (miejsce: PytanieOWynik['miejsce'], x: number, wartosc: number) => {
+    if (Number.isFinite(wartosc) && Math.abs(wartosc) > 1e-6) wynik.push({ wielkosc: 'M', miejsce: { ...miejsce, x }, wartosc, dokladnosc });
   };
+
+  // Kształt wykresu mówi więcej niż jego szczyt. W belce ciągłej jeden przypadek nie pokrywa się z obwiednią poza szczytem, więc tam bierzemy go tylko z obwiedni.
+  const obwiednia = punkty.some((p) => p.Mmin !== p.Mmax);
+
   r.podzial.przesla.forEach((p, nr) => {
-    const [od, doo] = [r.x[p.od]!, r.x[p.do]!];
-    let naj = -1;
-    s.x.forEach((x, i) => { if (x >= od && x <= doo && Number.isFinite(s.Mmax[i]!) && s.Mmax[i]! > (naj < 0 ? 0 : s.Mmax[naj]!)) naj = i; });
-    dodaj('przeslo', nr, naj, s.Mmax[naj] ?? NaN);
-    // Kształt wykresu mówi więcej niż jego szczyt. W belce ciągłej jeden przypadek nie pokrywa się z obwiednią poza szczytem, więc tam bierzemy go tylko z obwiedni.
-    const obwiednia = s.Mmin.some((v, i) => v !== s.Mmax[i]);
+    const [od, dokad] = [element(r.x, p.od), element(r.x, p.do)];
+    const naj = najwiekszy(punkty.filter((q) => q.x >= od && q.x <= dokad && Number.isFinite(q.Mmax)), (q) => q.Mmax);
+
+    if (!naj) return;
+    dodaj({ rodzaj: 'przeslo', nr }, naj.x, naj.Mmax);
+
     if (r.podpory.length === 2 || obwiednia) for (const u of [0.25, 0.5, 0.75]) {
-      const cel = od + u * (doo - od);
-      const i = s.x.reduce((a, x, k) => (Math.abs(x - cel) < Math.abs(s.x[a]! - cel) ? k : a), 0);
-      if (i !== naj && Math.abs(s.x[i]! - cel) < 0.1 * (doo - od) && s.Mmax[i]! > 0.2 * s.Mmax[naj]!) dodaj('przeslo', nr, i, s.Mmax[i]!);
+      const cel = od + u * (dokad - od);
+      const obok = najblizszy(punkty, cel);
+
+      if (obok !== naj && Math.abs(obok.x - cel) < 0.1 * (dokad - od) && obok.Mmax > 0.2 * naj.Mmax) dodaj({ rodzaj: 'przeslo', nr }, obok.x, obok.Mmax);
     }
   });
   r.podpory.forEach((p, nr) => {
-    let naj = -1;
-    s.x.forEach((x, i) => { if (Math.abs(x - p.x) < 1e-3 && s.Mmin[i]! < (naj < 0 ? 0 : s.Mmin[naj]!)) naj = i; });
-    dodaj('podpora', nr, naj, s.Mmin[naj] ?? NaN);
+    const naj = najwiekszy(punkty.filter((q) => Math.abs(q.x - p.x) < 1e-3), (q) => -q.Mmin);
+
+    if (naj) dodaj({ rodzaj: 'podpora', nr }, naj.x, naj.Mmin);
   });
+
   return wynik;
 }
 

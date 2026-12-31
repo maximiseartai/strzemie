@@ -5,7 +5,7 @@ import { maBeton, type Uklad } from '@strzemie/uklady';
 
 export const liczonaSprezyscie = (u: Uklad): string => (maBeton(u) ? 'Liczona sprężyście, bez rys w betonie.' : 'Liczona sprężyście.');
 
-export const SILY_RYGLA_Z_RAMY = 'Siły są z ramy liczonej sprężyście. Jej ugięcia z rysami i smukłości rygla program jeszcze nie sprawdza.';
+export const SILY_RYGLA_Z_RAMY = 'Siły są z ramy liczonej sprężyście, bez rys w betonie. Ugięcie rygla jest już z rysami i pełzaniem.';
 
 export const PRETY_PRZYKLADOWE = 'Pręty są przykładowe.';
 

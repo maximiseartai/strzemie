@@ -23,13 +23,13 @@ export function wystajace(): string[] {
     const pole = kartka.children[1]!.getBoundingClientRect();
     const zapas = (NA_DOLE_PX * kartka.getBoundingClientRect().width) / kartka.offsetWidth;
 
-    const zaMarginesem = [...kartka.querySelectorAll(':scope > :is(header, footer) > *')].flatMap((e) => (e.getBoundingClientRect().right > pole.right + zapas ? [`margines strony ${nr + 1}: ${e.textContent ?? ''}`] : []));
+    const zaMarginesem = [...kartka.querySelectorAll(':scope > :is(header, footer) > *')].flatMap((e) => (e.getBoundingClientRect().right > pole.right + zapas ? [`margines strony ${nr + 1}: ${e.textContent}`] : []));
 
     const pozaTrescia = [...kartka.children[1]!.querySelectorAll(TRESC)].flatMap((e) => {
       const r = e.getBoundingClientRect();
       const miesciSie = r.width === 0 || (r.bottom <= pole.bottom + zapas && r.right <= pole.right + zapas && r.left >= pole.left - zapas && r.top >= pole.top - zapas);
 
-      return miesciSie ? [] : [`strona ${nr + 1}: ${(e.textContent ?? '').slice(0, 60)}`];
+      return miesciSie ? [] : [`strona ${nr + 1}: ${e.textContent.slice(0, 60)}`];
     });
 
     return [...zaMarginesem, ...pozaTrescia];

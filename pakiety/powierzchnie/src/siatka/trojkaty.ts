@@ -198,6 +198,8 @@ export function podziel(punkty: readonly Punkt[], odcinki: readonly Odcinek[], b
   const doSprawdzenia: number[] = [];
   for (let t = 0; t < w.length; t++) if (w[t] === 1) doSprawdzenia.push(t);
   /** Dzieli odcinek na pół. Oddaje, czy się udało. */
+  const jestWSrodku = (t: number): boolean => w[t] === 1;
+
   const podzielOdcinek = (a: number, b: number): boolean => {
     const [px, py] = [Math.round((X[a]! + X[b]!) / 2), Math.round((Y[a]! + Y[b]!) / 2)];
     if (dlugosc(a, b) < 2 * NAJBLIZEJ * bokTu(px, py)) return false;
@@ -236,13 +238,13 @@ export function podziel(punkty: readonly Punkt[], odcinki: readonly Odcinek[], b
       else u = S[3 * u + i]!;
     }
     if (przeszkoda) {
-      if (podzielOdcinek(...przeszkoda) && w[t] === 1) doSprawdzenia.push(t);
+      if (podzielOdcinek(...przeszkoda) && jestWSrodku(t)) doSprawdzenia.push(t);
       continue;
     }
     if (!zbierzWneke(px, py, [u], null)) continue;
     const zajety = boki.find((o) => o.znak !== 0 && naPrzekatnej(o.a, o.b, px, py));
     if (zajety) {
-      if (podzielOdcinek(zajety.a, zajety.b) && w[t] === 1) doSprawdzenia.push(t);
+      if (podzielOdcinek(zajety.a, zajety.b) && jestWSrodku(t)) doSprawdzenia.push(t);
       continue;
     }
     for (const n of wypelnij(punkt(px, py), null, 0)) if (w[n] === 1) doSprawdzenia.push(n);

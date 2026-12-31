@@ -2,9 +2,10 @@
 import { pl, tex, texKrotko as t } from '../sgn/wspolne.ts';
 import type { Krok, Sytuacja } from '../wyniki.ts';
 import { KIERUNKI_STOPY, wymiarySlupa, wysokosc, type DaneStopy, type SilyStopy, type WKierunkach } from './dane.ts';
-import { odporGruntu, type Odpor } from './odpor.ts';
+import { odporGruntu, poleEfektywne, type Odpor } from './odpor.ts';
 import { plKrotko } from '../zapis.ts';
 import { CIEZAR_WODY, cisnienieWody, podlozeStopy } from './podloze.ts';
+import { skrecanieStopy, sumaSil, type SkrecanieStopy } from './skrecanie.ts';
 
 /** Wartości charakterystyczne, kN i kNm. */
 export interface CiezarStopy {
@@ -62,8 +63,9 @@ export interface StanPodstawy {
   slup: SilyStopy;
   /** Moment ze słupa w jego osi, w spodzie stopy: M + H·h. */
   MSlupa: WKierunkach<number>;
-  /** Wypadkowa sił poziomych. */
+  /** Wypadkowa sił poziomych, razem z siłą, która przesuwa stopę tak samo trudno jak skręcanie. */
   H: number;
+  skrecanie: SkrecanieStopy | null;
   /** Sam ciężar stopy i gruntu, bez wyporu. */
   ciezar: number;
   naziomZmienny: ObciazenieNaStopie;
@@ -87,10 +89,7 @@ export interface KombinacjaStopy {
   charakterystyczne: StanPodstawy;
 }
 
-const razy = (s: SilyStopy, a: number, d?: SilyStopy, b = 0): SilyStopy => {
-  const suma = (f: (q: SilyStopy) => number) => a * f(s) + (d ? b * f(d) : 0);
-  return { V: suma((q) => q.V), H: { L: suma((q) => q.H.L), B: suma((q) => q.H.B) }, M: { L: suma((q) => q.M.L), B: suma((q) => q.M.B) } };
-};
+const razy = (s: SilyStopy, a: number, d?: SilyStopy, b = 0): SilyStopy => sumaSil([{ sily: s, k: a }, ...(d ? [{ sily: d, k: b }] : [])]);
 
 export const ramieSil = ({ stopa }: DaneStopy): number => stopa.poziomSil ?? wysokosc(stopa);
 
@@ -107,13 +106,15 @@ export function stanPodstawy(dane: DaneStopy, ciezar: CiezarStopy, slup: SilySto
     return { V, M, e, odpor: odporGruntu(rzut, V, e) };
   };
   const calkowite = obciazenie(slup.V + gammaCiezaru * ciezar.razem + naziomZmienny.V);
+  const skrecanie = skrecanieStopy(slup, poleEfektywne(rzut, calkowite.e, stopa.rodzaj === 'lawa'));
+
   return {
-    slup, MSlupa, H: Math.hypot(slup.H.L, slup.H.B), ciezar: gammaCiezaru * ciezar.razem, naziomZmienny, calkowite,
+    slup, MSlupa, skrecanie, H: Math.hypot(slup.H.L, slup.H.B) + (skrecanie?.naSile ?? 0), ciezar: gammaCiezaru * ciezar.razem, naziomZmienny, calkowite,
     efektywne: ciezar.wypor === 0 ? calkowite : obciazenie(calkowite.V - gammaCiezaru * ciezar.wypor),
   };
 }
 
-const puste = (s: SilyStopy): boolean => [s.V, s.H.L, s.H.B, s.M.L, s.M.B].every((v) => v === 0);
+const puste = (s: SilyStopy): boolean => [s.V, s.H.L, s.H.B, s.M.L, s.M.B, s.T ?? 0].every((v) => v === 0);
 
 /**
  * Wszystkie kombinacje podstawowe i wyjątkowe. Obciążenie stałe raz szkodzi, a raz pomaga, bo dociska stopę, więc każdy układ liczy się
@@ -151,7 +152,7 @@ export function kombinacjeStopy(dane: DaneStopy, ciezar: CiezarStopy): Kombinacj
     if (!zRamy) return skladane;
     // Gdy jedno stałe w ramie szkodzi, a drugie pomaga, mają różne mnożniki i siły nie rozpisują się na G i Q.
     const rozpisane = razy(zRamy.razem, 1, razy(stale, zRamy.G, zmienne, q), -1);
-    const jednaPara = [rozpisane.V, rozpisane.H.L, rozpisane.H.B, rozpisane.M.L, rozpisane.M.B].every((v) => Math.abs(v) < 1e-3);
+    const jednaPara = [rozpisane.V, rozpisane.H.L, rozpisane.H.B, rozpisane.M.L, rozpisane.M.B, rozpisane.T ?? 0].every((v) => Math.abs(v) < 1e-3);
     const kombinacjaRamy: KombinacjaStopy = {
       zestaw, sytuacja, gammaCiezaru: zRamy.G, mnozniki: jednaPara ? { G: zRamy.G, Q: q } : null, nazwa: 'kombinacja z ramy',
       obliczeniowe: stanPodstawy(dane, ciezar, zRamy.razem, zRamy.G, q), charakterystyczne: zQ,

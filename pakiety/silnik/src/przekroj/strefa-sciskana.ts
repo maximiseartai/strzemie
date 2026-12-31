@@ -2,12 +2,14 @@
  * Strefa ściskana w chwili wyczerpania nośności, metodą uproszczoną z prostokątnym blokiem naprężeń, 3.1.7(3). Tak liczy się ją na studiach.
  * Nośność w programie pochodzi z metody ogólnej (`sgn/zginanie.ts`). Wysokość strefy różni się między nimi o około 1%.
  */
+import { element } from '../krotki.ts';
 import { pracujacy, type Model, type Sekcja } from '../model.ts';
 import { fcd, fyd, polePretow, tex, wysokoscUzyteczna } from '../sgn/wspolne.ts';
 import { zakotwieniaGrup } from '../sgn/zakotwienie.ts';
 import { zakotwioneWMiejscu } from '../sgn/zginanie.ts';
 import type { Krok } from '../wyniki.ts';
 import type { Strona } from './geometria.ts';
+import { sekcjaWStacji } from './w-miejscu.ts';
 
 export interface StrefaSciskana {
   /** Pole głównych prętów rozciąganych, mm², i wysokość użyteczna, mm. */
@@ -39,7 +41,7 @@ export function strefaSciskana(model: Model, sekcja: Sekcja, strona: Strona, sla
   const odKrawedzi = pasy.map(({ y0, y1, b0, b1 }) => (strona === 'dol' ? { t0: h - y1, t1: h - y0, b0: b1, b1: b0 } : { t0: y0, t1: y1, b0, b1 }));
   // Uwaga do 3.1.7(3): przekrój, który zwęża się ku ściskanej krawędzi, ma tam wytrzymałość mniejszą o 10%.
   const [pierwszy] = odKrawedzi;
-  const zwezany = model.projekt.przekroj.ksztalt === 'trapezowy' && pierwszy!.b0 < pierwszy!.b1 ? 0.9 : 1;
+  const zwezany = model.projekt.przekroj.ksztalt === 'trapezowy' && pierwszy && pierwszy.b0 < pierwszy.b1 ? 0.9 : 1;
 
   /** Siły przy osi obojętnej w odległości `x` od krawędzi ściskanej i ich momenty względem tej krawędzi. */
   const sily = (x: number) => {
@@ -112,6 +114,7 @@ export function strefaSciskana(model: Model, sekcja: Sekcja, strona: Strona, sla
 
 /** Strefa ściskana w stacji belki, z tymi samymi prętami co w M_Rd: niezakotwiony pręt liczy się tylko w części. */
 export function strefaWStacji(model: Model, stacja: number, strona: Strona, slad?: Krok[]): StrefaSciskana | null {
-  const sekcja = zakotwioneWMiejscu(model, model.sekcje[model.sekcjaStacji[stacja]!]!, zakotwieniaGrup(model), model.x[stacja]!);
+  const sekcja = zakotwioneWMiejscu(model, sekcjaWStacji(model, stacja), zakotwieniaGrup(model), element(model.x, stacja));
+
   return strefaSciskana(model, sekcja, strona, slad);
 }

@@ -1,4 +1,4 @@
-import { betonKlasy, betonZBadan, DOMYSLNE, stalGatunku, type BetonZBadan, type KlasaBetonu, type KlasaDodatkowa, type Projekt } from '@strzemie/silnik';
+import { betonKlasy, betonZBadan, DOMYSLNE, stalGatunku, type BetonZBadan, type KlasaBetonu, type KlasaDodatkowa, type Projekt, zGranic } from '@strzemie/silnik';
 import { useProjekt } from '../stan/projekt.ts';
 import { Segmenty } from '../ui/index.tsx';
 import { bez, edytuj, zmienRaz } from './edycja.ts';
@@ -49,12 +49,12 @@ export default function Materialy() {
           nazwa="Okres użytkowania" wartosc={String(sr.okresUzytkowania ?? DOMYSLNE.okresUzytkowania) as '50' | '100'} opcje={OKRESY} uwagi="srodowisko.okresUzytkowania"
           onZmiana={(v) => zmienRaz(zeSrodowiskiem({ okresUzytkowania: v === '100' ? 100 : 50 }))}
         />
-        <Pole nazwa="Wilgotność" jednostka="%" wartosc={sr.wilgotnosc} miejsca={0} krok={5} min={20} max={100} uwagi="srodowisko.wilgotnosc" onZmiana={(wilgotnosc) => edytuj('wilgotnosc', zeSrodowiskiem({ wilgotnosc }))} />
-        <Pole nazwa="Wiek przy obciążeniu" jednostka="dni" wartosc={sr.wiekObciazenia} miejsca={0} krok={1} krokDuzy={7} min={1} max={36500} uwagi="srodowisko.wiekObciazenia" onZmiana={(wiekObciazenia) => edytuj('wiekObciazenia', zeSrodowiskiem({ wiekObciazenia }))} />
+        <Pole nazwa="Wilgotność" jednostka="%" wartosc={sr.wilgotnosc} miejsca={0} krok={5} {...zGranic('wilgotnosc')} uwagi="srodowisko.wilgotnosc" onZmiana={(wilgotnosc) => edytuj('wilgotnosc', zeSrodowiskiem({ wilgotnosc }))} />
+        <Pole nazwa="Wiek przy obciążeniu" jednostka="dni" wartosc={sr.wiekObciazenia} miejsca={0} krok={1} krokDuzy={7} {...zGranic('wiek')} uwagi="srodowisko.wiekObciazenia" onZmiana={(wiekObciazenia) => edytuj('wiekObciazenia', zeSrodowiskiem({ wiekObciazenia }))} />
         <PoleWyboru nazwa="Cement" wartosc={m.cement ?? DOMYSLNE.cement} opcje={OPCJE_CEMENTU} uwagi="materialy.cement" onZmiana={(cement) => zmienRaz(zMaterialami({ cement }))} />
         <PoleWyboru nazwa="Rodzaj kruszywa" wartosc={m.rodzajKruszywa ?? DOMYSLNE.rodzajKruszywa} opcje={OPCJE_KRUSZYWA} uwagi="materialy.rodzajKruszywa" onZmiana={(rodzajKruszywa) => zmienRaz(zMaterialami({ rodzajKruszywa }))} />
-        <Pole nazwa="Kruszywo do" jednostka="mm" wartosc={m.kruszywo} miejsca={0} krok={1} min={4} max={63} uwagi="materialy.kruszywo" onZmiana={(kruszywo) => edytuj('kruszywo', zMaterialami({ kruszywo }))} />
-        <Pole nazwa="Ciężar żelbetu" jednostka="kN/m³" wartosc={m.ciezar} miejsca={1} krok={0.5} min={1} max={40} uwagi="materialy.ciezar" onZmiana={(ciezar) => edytuj('ciezar', zMaterialami({ ciezar }))} />
+        <Pole nazwa="Kruszywo do" jednostka="mm" wartosc={m.kruszywo} miejsca={0} krok={1} {...zGranic('kruszywo')} uwagi="materialy.kruszywo" onZmiana={(kruszywo) => edytuj('kruszywo', zMaterialami({ kruszywo }))} />
+        <Pole nazwa="Ciężar żelbetu" jednostka="kN/m³" wartosc={m.ciezar} miejsca={1} krok={0.5} {...zGranic('ciezar')} uwagi="materialy.ciezar" onZmiana={(ciezar) => edytuj('ciezar', zMaterialami({ ciezar }))} />
       </Wiecej>
     </>
   );
@@ -76,7 +76,7 @@ function BetonZOdwiertow({ m }: { m: Materialy }) {
       {b ? (
         <>
           <Pole
-            nazwa="Wynik badań" jednostka="MPa" wartosc={wartoscZBadan(b)} miejsca={1} krok={1} min={2} max={120}
+            nazwa="Wynik badań" jednostka="MPa" wartosc={wartoscZBadan(b)} miejsca={1} krok={1} {...zGranic('zBadan')}
             onZmiana={(v) => edytuj('betonZBadan', zapisz('srednia' in b ? { srednia: v } : { charakterystyczna: v }))}
           />
           <Segmenty nazwa="Która to wytrzymałość" wartosc={'srednia' in b ? 'srednia' : 'charakterystyczna'} opcje={KTORA} onZmiana={(rodzaj) => zmienRaz(zapisz(jako(rodzaj, betonZBadan(b))))} />

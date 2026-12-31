@@ -12,6 +12,10 @@ describe('pusty rysunek', () => {
     expect(await k.zmien({ co: 'dodaj', rodzaj: 'pret', dane: { od: { x: 0, y: 0 }, do: { x: 5, y: 0 } } }, { co: 'dodaj', rodzaj: 'podpora', dane: { wezel: 'A', rodzaj: 'utwierdzenie' } })).toMatchObject({ zmieniono: true, po: { niePoliczono: [] } });
     expect(await k.zmien({ co: 'cofnij' })).toMatchObject({ po: { niePoliczono: pusto.werdykt.niePoliczono } });
   });
+  it('popraw na pustym rysunku nie mówi, że konstrukcja stoi', async () => {
+    const k = rozmowa(pustyUklad());
+    expect(await k.blad('zmien', { wersja: await k.wersja(), dzialania: [{ co: 'popraw', nr: 0 }] })).toMatch(/^Nic nie zmieniono\. Rysunek konstrukcji jest pusty/);
+  });
   it.each(['tarcza', 'plyta'] as const)('%s bez obrysu: niczego nie da się dodać, a agent nie mówi, że dodał', async (praca) => {
     const k = rozmowa(pusta(praca));
 

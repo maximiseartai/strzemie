@@ -308,7 +308,7 @@ const rozstawStrzemion: Warunek = ({ model, skreca }, slad) => {
 const rozstawRamion: Warunek = ({ model }, slad) => {
   const { geometria: { srodniki }, projekt: { zbrojenie: { otulina } } } = model;
   // Każdy środnik ma własne strzemię, a w trapezie najdalej od siebie stoją ramiona przy szerszej krawędzi.
-  const bw = Math.max(srodniki[0]!.bDol, srodniki[0]!.bGora);
+  const bw = Math.max(srodniki[0].bDol, srodniki[0].bGora);
   const opis = { id: 'rozstawRamion', nazwa: 'Rozstaw ramion strzemion w poprzek', grupa: 'konstrukcja', punkt: '9.2.2(8) (9.8N)', warunek: 'max', jednostka: 'mm' } as const;
   const kandydaci = model.sekcje.flatMap((s) => {
     const d = najmniejszeD(model, s);
@@ -632,7 +632,7 @@ const gruboscScianek: Warunek = ({ model }, slad) => {
   const fi = (strona: Strona) => Math.max(0, ...prety.filter((g) => g.polozenie === strona).map((g) => g.srednica));
   // Między ramionami musi przejść beton, a w półce zmieścić się pręt główny.
   const czesci = [
-    { nazwa: otwor ? 'Ścianka' : 'Środnik', rada: otwor ? 'ściankę' : 'środnik', t: srodniki[0]!.b, wklad: 2 * fiW, srodek: minOdstepPretow(0, kruszywo) },
+    { nazwa: otwor ? 'Ścianka' : 'Środnik', rada: otwor ? 'ściankę' : 'środnik', t: srodniki[0].b, wklad: 2 * fiW, srodek: minOdstepPretow(0, kruszywo) },
     ...polki.map((p) => ({
       nazwa: `${otwor ? 'Płyta' : 'Półka'} ${p.strona === 'dol' ? 'dolna' : 'górna'}`,
       rada: `${otwor ? 'płytę' : 'półkę'} ${p.strona === 'dol' ? 'dolną' : 'górną'}`,

@@ -64,7 +64,8 @@ describe('z cudzego pliku do sprawdzonej belki', () => {
     expect(projekt.belka.podpory.map((p) => p.x)).toEqual([0, 6, 12]);
     const model = zbudujModel(projekt);
     // 6.10a: 1,35 · 30 · 6² / 8
-    expect(Math.min(...obwiedniaSgn(model, przypadkiElementu(belka.wartosc, 'belka', model)).Mmin)).toBeCloseTo(-1.35 * 135, 2);
+    const sily = przypadkiElementu(belka.wartosc, 'belka', model);
+    expect(Math.min(...(sily.ok ? obwiedniaSgn(model, sily.przypadki).Mmin : []))).toBeCloseTo(-1.35 * 135, 2);
     expect(analizuj(projekt).ok).toBe(true);
   });
 

@@ -1,4 +1,5 @@
 /** Pola, które ma tylko płyta, i to, co w belce ze stropu ustala rzut. */
+import { zGranic } from '@strzemie/silnik';
 import { useId } from 'react';
 import { Plus, Trash2 } from 'lucide-react';
 import type { Projekt } from '@strzemie/silnik';
@@ -26,7 +27,7 @@ export function ZRzutu() {
 
 export function GruboscPlyty() {
   const h = useProjekt((s) => s.projekt.przekroj.h);
-  return <Pole nazwa="Grubość" jednostka="mm" wartosc={h} miejsca={0} krok={10} min={50} max={500} uwagi="grubosc" onZmiana={(v) => edytuj('grubosc', (p) => ({ ...p, przekroj: { ksztalt: 'prostokat', b: 1000, h: v } }))} />;
+  return <Pole nazwa="Grubość" jednostka="mm" wartosc={h} miejsca={0} krok={10} {...zGranic('grubosc')} uwagi="grubosc" onZmiana={(v) => edytuj('grubosc', (p) => ({ ...p, przekroj: { ksztalt: 'prostokat', b: 1000, h: v } }))} />;
 }
 
 type Prety = PasmoPlyty['zbrojenie']['prety'][number];
@@ -62,7 +63,7 @@ export function PretyPlyty() {
         <Przycisk znak={Plus} onClick={() => dodaj('dol')}><Dodaj />Dolne</Przycisk>
         <Przycisk znak={Plus} onClick={() => dodaj('gora')}><Dodaj />Górne</Przycisk>
       </Przyciski>
-      <Pole nazwa="Otulina" jednostka="mm" wartosc={otulina} miejsca={0} krok={5} min={5} max={100} uwagi="zbrojenie.otulina" onZmiana={(v) => edytuj('otulina', (p) => ({ ...p, zbrojenie: { ...p.zbrojenie, otulina: v } }))} />
+      <Pole nazwa="Otulina" jednostka="mm" wartosc={otulina} miejsca={0} krok={5} {...zGranic('otulina')} uwagi="zbrojenie.otulina" onZmiana={(v) => edytuj('otulina', (p) => ({ ...p, zbrojenie: { ...p.zbrojenie, otulina: v } }))} />
     </>
   );
 }
@@ -100,7 +101,7 @@ function Rozstaw({ nazwa, srednica, rozstaw, max, onSrednica, onRozstaw, onUsun 
       <div className={css.pola}>
         <Wybor nazwa={`${nazwa}, średnica`} wartosc={String(srednica)} opcje={lista.map((s) => ({ wartosc: String(s), etykieta: `⌀${liczba(s, 'wymiar')}` }))} onZmiana={(v) => onSrednica(Number(v))} />
         <span aria-hidden>co</span>
-        <Liczba nazwa={`${nazwa} co`} jednostka="mm" wartosc={rozstaw} miejsca={0} krok={10} min={40} max={1000} onZmiana={onRozstaw} />
+        <Liczba nazwa={`${nazwa} co`} jednostka="mm" wartosc={rozstaw} miejsca={0} krok={10} {...zGranic('rozstawWPlycie')} onZmiana={onRozstaw} />
         {onUsun ? <Przycisk znak={Trash2} ikona={`Usuń: ${nazwa.toLowerCase()}`} onClick={onUsun} /> : null}
       </div>
       <input
