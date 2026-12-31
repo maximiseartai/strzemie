@@ -23,3 +23,7 @@ export function oddajFokusRysunkowi(): void {
 
   if (ostatnioWskaznikiem) rysunek.dataset['mysz'] = '';
 }
+
+export function oddajFokusPoKliknieciu(): void {
+  if (ostatnioWskaznikiem) oddajFokusRysunkowi();
+}

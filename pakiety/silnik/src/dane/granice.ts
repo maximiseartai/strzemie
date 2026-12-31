@@ -17,7 +17,7 @@ export const GRANICE = {
   rysa: g('Graniczna szerokość rysy', [0.05, 1], 'mm'), ugiecie: g('Mianownik ugięcia L/n', [50, 2000]), mnoznik: g('Mnożnik kombinacji', [-100, 100]), wspolczynnikGruntu: g('Współczynnik do gruntu', [0.5, 3]), sredniWspolczynnik: g('Średni współczynnik', [1, 2]),
 
   dlugoscBelki: g('Długość belki', [0.2, 60], 'm'), naBelce: g('Położenie na belce', [0, 60], 'm'), pojazd: g('Położenie pojazdu', [-100, 2000], 'm'), wUkladzie: g('Współrzędna', [-10_000, 10_000], 'm'), naPrecie: g('Położenie na pręcie', [0, 10_000], 'm'),
-  dlugoscWyboczeniowa: g('Długość wyboczeniowa', [0.1, 100], 'm'), kat: g('Kąt', [-360, 360], '°'),
+  rozstawKopii: g('Rozstaw kopii', [0, 1000], 'm'), ileKopii: g('Liczba kopii', [1, 50]), dlugoscWyboczeniowa: g('Długość wyboczeniowa', [0.1, 100], 'm'), kat: g('Kąt', [-360, 360], '°'),
 
   wymiar: g('Wymiar przekroju', [1, 20_000], 'mm'), wysieg: g('Wysięg', [0, 10_000], 'mm'), grubosc: g('Grubość', [10, 5000], 'mm'), oparcie: g('Szerokość oparcia', [0, 5000], 'mm'), zakotwienie: g('Zakotwienie', [0, 5000], 'mm'), strzalka: g('Strzałka odwrotna', [0, 500], 'mm'),
   mimosrod: g('Mimośród', [-10_000, 10_000], 'mm'), osiadanie: g('Osiadanie', [-500, 500], 'mm'), ruchPodpory: g('Ruch podpory', [-1000, 1000], 'mm albo mrad'),

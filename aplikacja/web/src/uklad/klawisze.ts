@@ -15,6 +15,9 @@ import { razemZeStropem } from '@strzemie/edycja/warstwy-rygla';
 import { patrz } from './widok.ts';
 import { otworzDlugosc, otworzMiejsce, otworzWartosc } from './wpisy.ts';
 import { wPolu } from '../ui/w-polu.ts';
+import { odlozNiesiona } from '../gest/w-reku.ts';
+import { powielZaznaczone } from './kopia.ts';
+import { kopiuj, wklej } from './schowek.ts';
 
 export const KLAWISZ: Partial<Record<Narzedzie, string>> = { pret: 'R', podpora: 'U', przegub: 'G', sila: 'S', rozlozone: 'Q' };
 const NARZEDZIE = Object.fromEntries(Object.entries(KLAWISZ).map(([n, k]) => [k.toLowerCase(), n as Narzedzie]));
@@ -23,6 +26,7 @@ const BLOKADA: Partial<Record<string, Os>> = { ArrowRight: 'x', ArrowLeft: 'x', 
 const GRUPA = { k: 'ksztalt', p: 'prety', o: 'obciazenia' } as const;
 
 export function wybierzNarzedzie(narzedzie: Narzedzie | null): void {
+  odlozNiesiona();
   odlozPioro();
   const { uklad } = useUklad.getState();
   // Obciążenie należy do schematu, więc obwiednia ustępuje temu, na który ono trafi.
@@ -63,6 +67,12 @@ function klawisz(e: KeyboardEvent): void {
     zaznacz({ co: 'wezly', ids: uklad.wezly.map((w) => w.id) });
     return zrobione();
   }
+  if ((e.metaKey || e.ctrlKey) && litera === 'd' && useWidok.getState().widok !== 'klimat') {
+    powielZaznaczone();
+
+    return zrobione();
+  }
+
   if (e.metaKey || e.ctrlKey || e.altKey || useWidok.getState().widok === 'klimat') return;
   const s = rysowanie();
   if (e.key === 'Delete' || e.key === 'Backspace') {
@@ -82,7 +92,7 @@ function klawisz(e: KeyboardEvent): void {
   }
   // Zaraz po postawieniu siły albo pręta wystarczy wpisać liczbę. Dopiero gdy nie ma czego poprawiać, cyfra obraca widok.
   if (/^[0-9,-]$/.test(e.key)) {
-    if (s.zaznaczone?.co === 'obciazenie') {
+    if (s.zaznaczone?.co === 'obciazenie' && !s.kopia) {
       otworzWartosc(s.zaznaczone.ids[0], e.key);
       return zrobione();
     }
@@ -123,6 +133,13 @@ function klawisz(e: KeyboardEvent): void {
 export function useKlawisze(): void {
   useEffect(() => {
     window.addEventListener('keydown', klawisz, { capture: true });
-    return () => window.removeEventListener('keydown', klawisz, { capture: true });
+    window.addEventListener('copy', kopiuj);
+    window.addEventListener('paste', wklej);
+
+    return () => {
+      window.removeEventListener('keydown', klawisz, { capture: true });
+      window.removeEventListener('copy', kopiuj);
+      window.removeEventListener('paste', wklej);
+    };
   }, []);
 }

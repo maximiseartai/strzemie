@@ -60,9 +60,11 @@ function zdanie(u: Uklad, w: Widziany, zla: OcenaRygla | undefined): string {
 /** Skąd jest liczba w zdaniu nad spodem. */
 const Z_KOMBINACJI: Record<StanKombinacji, string> = { sgn: 'Największy ze wszystkich kombinacji.', charakterystyczna: 'Największy w kombinacji charakterystycznej.', quasiStala: 'Największy w kombinacji prawie stałej.' };
 
-function podZdaniem(u: Uklad, w: Widziany, co: Pokaz, ciag: boolean, wPrzestrzeni: boolean): string {
+function podZdaniem(u: Uklad, w: Widziany, co: Pokaz, wReku: 'pręt' | 'kopia' | null, wPrzestrzeni: boolean): string {
+  if (wReku === 'kopia') return 'Klik ją stawia, a Esc odkłada. Strzałka wybiera kierunek, 5x6 to pięć razy co 6 m.';
+
   // Kto rysuje pierwszy raz, nie wie, że po kliknięciu pręt idzie dalej.
-  if (ciag) return u.prety.length === 0 ? 'Wskaż jego koniec.' : 'Wskaż koniec następnego pręta. Esc albo dwuklik kończy.';
+  if (wReku === 'pręt') return u.prety.length === 0 ? 'Wskaż jego koniec.' : 'Wskaż koniec następnego pręta. Esc albo dwuklik kończy.';
 
   if (w.stan === 'pusto') return wPrzestrzeni ? 'Zacznij od rzutu na podłodze albo od słupa w górę.' : 'Kliknij początek, a potem koniec.';
 
@@ -93,7 +95,7 @@ export function Odpowiedz() {
   const oceny_ = useOceny(u);
   const zla = pierwszaZla(oceny_);
   const tekst = zdanie(u, w, zla);
-  const pod = podZdaniem(u, w, co, useRysowanie((s) => s.od !== null && s.ciagnie === null), useKamera((k) => zUkosa(k)));
+  const pod = podZdaniem(u, w, co, useRysowanie((s) => (s.kopia ? 'kopia' : s.od !== null && s.ciagnie === null ? 'pręt' : null)), useKamera((k) => zUkosa(k)));
   const czerwone = w.stan === 'nieStoi' || w.stan === 'blad' || w.stan === 'obwiedniaNieudana' || (w.stan === 'gotowe' && zla !== undefined);
   const wReku = useUklad((s) => s.gest !== null);
   const [ogloszone, oglos] = useState(tekst);

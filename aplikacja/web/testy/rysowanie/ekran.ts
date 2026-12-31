@@ -4,7 +4,7 @@ import type { WidokBelki } from '../../src/stan/widok.ts';
 
 export type Px = readonly [number, number];
 
-export type Trzyma = 'nic' | 'tlo' | 'rzecz' | 'pret' | 'maluje' | 'stawia';
+export type Trzyma = 'nic' | 'tlo' | 'rzecz' | 'pret' | 'maluje' | 'stawia' | 'kopia' | 'obraz';
 
 export interface NaRysunku {
   readonly narzedzie: string;
@@ -15,6 +15,8 @@ export interface NaRysunku {
   readonly pole: string;
   readonly prety: boolean;
   readonly usunieta: boolean;
+  readonly kopia: boolean;
+  readonly powielone: boolean;
 }
 
 export interface Ile {
@@ -46,7 +48,7 @@ export interface Ekran {
   readonly escWPolu: () => void;
 }
 
-export const BEZ_NARZEDZI = { narzedzie: 'brak', pioro: false, domkniety: false, wybrane: 'nic', prety: true, usunieta: false } as const;
+export const BEZ_NARZEDZI = { narzedzie: 'brak', pioro: false, domkniety: false, wybrane: 'nic', prety: true, usunieta: false, kopia: false, powielone: false } as const;
 
 export const NIC_NIE_STANELO: Ile = { podpory: 0, przeguby: 0, obciazenia: [] };
 

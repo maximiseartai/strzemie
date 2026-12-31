@@ -13,11 +13,11 @@ export const OSIE = ['x', 'y', 'z'] as const satisfies readonly Os[];
 
 export type Punkt = Record<Os, number>;
 
-const TEN_SAM_WEZEL_M = 1.5e-3;
+export const TEN_SAM_WEZEL_M = 1.5e-3;
 
 const doMm = (v: number): number => Math.round(v * 1000) / 1000 + 0;
 
-const wMm = (p: Punkt): Punkt => ({ x: doMm(p.x), y: doMm(p.y), z: doMm(p.z) });
+export const wMm = (p: Punkt): Punkt => ({ x: doMm(p.x), y: doMm(p.y), z: doMm(p.z) });
 
 export const odleglosc = (a: Punkt, b: Punkt): number => Math.hypot(b.x - a.x, b.y - a.y, b.z - a.z);
 
@@ -150,17 +150,19 @@ export function ustawMaterial(u: Uklad, prety: ReadonlySet<string>, material: Ma
   return uporzadkuj({ ...u, materialy: jest ? u.materialy : [...u.materialy, { ...material, id }], prety: u.prety.map((p) => (prety.has(p.id) ? { ...p, material: id } : p)) });
 }
 
+export const zajeteTakzePrzezCzesci = (lista: readonly { id: string }[], id: string): boolean => lista.some((q) => q.id === id || q.id.startsWith(`${id}/`));
+
 export function nowyId(lista: readonly { id: string }[], przedrostek: string): string {
   let nr = 1;
 
-  while (lista.some((q) => q.id === `${przedrostek}${nr}`)) nr++;
+  while (zajeteTakzePrzezCzesci(lista, `${przedrostek}${nr}`)) nr++;
 
   return `${przedrostek}${nr}`;
 }
 
 const ALFABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
 
-function nowaLitera({ wezly }: Uklad): string {
+export function nowaLitera({ wezly }: Pick<Uklad, 'wezly'>): string {
   const zajete = new Set(wezly.map((w) => w.id));
 
   for (let nr = 0; ; nr++) for (const l of ALFABET) if (!zajete.has(nr ? `${l}${nr}` : l)) return nr ? `${l}${nr}` : l;
@@ -363,7 +365,7 @@ export function naPrecie(a: Punkt, b: Punkt, p: Punkt): number | null {
   return t * L < TEN_SAM_WEZEL_M || (1 - t) * L < TEN_SAM_WEZEL_M || odleglosc(miedzy(a, b, t), p) > TEN_SAM_WEZEL_M ? null : t;
 }
 
-function podziel(u: Uklad, p: Pret, t: number, id: string): Uklad {
+export function podziel(u: Uklad, p: Pret, t: number, id: string): Uklad {
   const po = wstawWezel(u, p.id, dlugosc(u, p) * t, id);
 
   return { ...po, wezly: po.wezly.map((w) => (w.id === id ? { ...w, ...wMm(w) } : w)) };
@@ -407,7 +409,7 @@ const naZywychPretach = (u: Uklad, zywe: ReadonlySet<string>) => (e: ElementUkla
   return [{ ...e, prety, zbrojenie: skalujZbrojenie(e.zbrojenie, dlugoscCiagu(u, prety) / dlugoscCiagu(u, e.prety)) }];
 };
 
-function sklej(u: Uklad, z: string, na: string): Uklad {
+export function sklej(u: Uklad, z: string, na: string): Uklad {
   const jak = (id: string) => (id === z ? na : id);
   const [stary, cel] = [wezel(u, z), wezel(u, na)];
   const zostaja = new Set<string>();
@@ -641,41 +643,6 @@ export function ustawDlugosc(u: Uklad, id: string, nowa: number, wolny?: string)
 
 export const wzgledem = (od: Punkt, [prawo, gora, glab = 0]: readonly number[]): Punkt => wMm({ x: od.x + prawo!, y: od.y + (gora ?? 0), z: od.z - glab });
 
-const nazwaKopii = (id: string): string => `\0${id}`;
-
-export function powielWGlab(u: Uklad, odstep: number): Uklad {
-  const tyl = Math.min(...u.wezly.map((w) => w.z));
-  const rzad = u.wezly.filter((w) => Math.abs(w.z - tyl) < TEN_SAM_WEZEL_M);
-  const kopia = new Map<string, string>();
-  const wezly = [...u.wezly];
-
-  for (const w of rzad) {
-    const id = nowaLitera({ ...u, wezly });
-    kopia.set(w.id, id);
-    wezly.push({ ...w, id, z: doMm(w.z - odstep) });
-  }
-
-  const wTyle = u.prety.filter((p) => kopia.has(p.od) && kopia.has(p.do));
-  const skopiowane = new Set(wTyle.map((p) => p.id));
-
-  const nowy = {
-    ...u, wezly, prety: [...u.prety, ...wTyle.map((p) => ({ ...p, id: nazwaKopii(p.id), od: kopia.get(p.od)!, do: kopia.get(p.do)! }))],
-    obciazenia: u.obciazenia.flatMap((o) => {
-      const jest = 'prety' in o ? o.prety.every((p) => skopiowane.has(p)) : kopia.has(o.wezel);
-
-      if (!jest) return [o];
-      const id = nowyId([...u.obciazenia, { id: '' }], `${o.id}-`);
-
-      return [o, 'prety' in o ? { ...o, id, prety: o.prety.map(nazwaKopii) } : { ...o, id, wezel: kopia.get(o.wezel)! }];
-    }),
-    ...(u.elementy && { elementy: u.elementy.flatMap((e) => ('prety' in e && skopiowane.has(e.prety[0]!) ? [e, { ...e, id: nazwaKopii(e.id), prety: e.prety.map(nazwaKopii) }] : [e])) }),
-  };
-
-  const laczone = rzad.filter((w) => !w.podpora);
-
-  return laczone.reduce((s, w) => dodajPret(s, w, { ...w, z: w.z - odstep }).u, uporzadkuj(nowy));
-}
-
 export interface Skrzyzowanie {
   miejsce: Punkt;
   prety: [string, string];
@@ -828,11 +795,15 @@ export function kierunekObciazenia(u: Uklad, o: SilaRamy, idPreta: string | unde
   return [w(0), w(1), w(2)];
 }
 
-export const ktoryKierunek = (u: Uklad, o: SilaRamy): IdKierunku | null => {
-  const k = kierunekObciazenia(u, o);
+const osWStrone = (k: readonly number[]): IdKierunku | null => (Object.keys(KIERUNKI) as IdKierunku[]).find((id) => KIERUNKI[id].every((v, i) => Math.abs(v - k[i]!) < 1e-6)) ?? null;
 
-  return (Object.keys(KIERUNKI) as IdKierunku[]).find((id) => KIERUNKI[id].every((v, i) => Math.abs(v - k[i]!) < 1e-6)) ?? null;
-};
+export const ktoryKierunek = (u: Uklad, o: SilaRamy): IdKierunku | null => osWStrone(kierunekObciazenia(u, o));
+
+export function ktoryKierunekWektora({ x, y, z }: Punkt): IdKierunku | null {
+  const L = Math.hypot(x, y, z);
+
+  return L === 0 ? null : osWStrone([x / L, y / L, z / L]);
+}
 
 interface KatyKierunku {
   readonly kat?: number;

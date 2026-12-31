@@ -1,6 +1,6 @@
 /** Lewy pasek pod odpowiedzią: czym rysować, zaznaczona rzecz i dane całej konstrukcji. */
 import type { KeyboardEvent } from 'react';
-import { ArrowDown, ArrowDownToLine, ArrowDownLeft, ArrowLeft, ArrowRight, ArrowUp, ArrowUpRight, ChevronRight, Combine, Layers2, Trash2 } from 'lucide-react';
+import { ArrowDownToLine, ChevronRight, Combine, Layers2, Trash2 } from 'lucide-react';
 import { RODZAJE_PODPOR, type IdRodzajuPodpory, type Przekroj, type RodzajPodpory, zGranic } from '@strzemie/silnik';
 import { ciagPreta, type ObciazenieUkladu, type Pret, type PrzekrojUkladu, type Uklad } from '@strzemie/uklady';
 import { ZNAK_GRUPY, ZNAK_OBCIAZENIA } from '../dane/ikony.tsx';
@@ -10,9 +10,9 @@ import { zJednostka } from '../format.ts';
 import { nowaPowierzchnia } from '../api/zapis.ts';
 import { pusta as pustaPowierzchnia } from '@strzemie/edycja/powierzchnia-wzory';
 import { useUklad, zmienUklad } from '../stan/uklad.ts';
-import { KRESKA, Przycisk, Przyciski, Segmenty } from '../ui/index.tsx';
+import { Przycisk, Przyciski, Segmenty } from '../ui/index.tsx';
 import {
-  ZnakKlockow, ZnakKraty, ZnakObrysu, ZnakPodpory, ZnakPodpor, ZnakPreta, ZnakPrzegubu, ZnakPrzekroju, ZnakWezla, ZnakWGlab, type Znak,
+  ZnakKlockow, ZnakKraty, ZnakObrysu, ZnakPodpory, ZnakPodpor, ZnakPreta, ZnakPrzegubu, ZnakPrzekroju, ZnakWezla, type Znak,
 } from '../ui/znaki.tsx';
 import { useKamera } from '../kamera/ekran.ts';
 import { zUkosa } from '../kamera/rzut.ts';
@@ -22,9 +22,10 @@ import { MaterialPretow } from './Material.tsx';
 import { jestWlasny, materialPreta } from '@strzemie/edycja/material';
 import { KLAWISZ, usunPodpory, usunZaznaczone, wybierzNarzedzie } from './klawisze.ts';
 import {
-  dlugosc, dodajMoment, dodajRozlozone, dodajSile, jestKratownica, jestPlaska, jestPrzegubem, ktoryKierunek, linie, maCiezar, maKierunek, maPrzegub, materialNowego, nazwaPreta, nazwaRygla, pochyly, polacz, poloz, powielWGlab, pret, przelaczPrzegub, przelaczPrzegubWezla,
+  dlugosc, dodajMoment, dodajRozlozone, dodajSile, jestKratownica, jestPlaska, jestPrzegubem, ktoryKierunek, maCiezar, maKierunek, maPrzegub, materialNowego, nazwaPreta, nazwaRygla, pochyly, polacz, poloz, pret, przelaczPrzegub, przelaczPrzegubWezla,
   przesunWezel, rola, RYGIEL, SLUP, jestRura, typyPretow, ustawDlugosc, ustawKratownice, ustawProfil, ustawKsztalt, wezel, wKierunku, zCiezarem, zespol, zmienObciazenie, zmienTyp, type IdKierunku, type Os,
 } from '@strzemie/edycja/uklad';
+import { pretyZaznaczonego } from '@strzemie/edycja/powiel';
 import { maNaprezenia } from '@strzemie/edycja/naprezenia-preta';
 import { otworzNaprezenia } from './naprezenia.ts';
 import { nazwaKsztaltuPreta } from './nazwy-przekrojow.ts';
@@ -48,6 +49,8 @@ import { Schematy } from './Schematy.tsx';
 import { slowemWartosc } from './slowem.ts';
 import { naKtorySchemat, ogladanySchemat, pokazObciazenie, rysowanie, ustaw, useRysowanie, zaznacz, type Narzedzie } from './stan.ts';
 import { usePokaz, useWidziany } from './useWidziany.ts';
+import { Grupa, KafelkiKierunku, zeZnakiem } from './Kierunek.tsx';
+import { PanelKopii, PowielCalosc, PrzyciskPowiel } from './PanelKopii.tsx';
 import { patrz } from './widok.ts';
 import { silyPreta } from './wykres.ts';
 import { nazwaZeStropu, stropObciazeniaRamy } from '@strzemie/edycja/warstwy-rygla';
@@ -68,8 +71,8 @@ export function Rysowanie() {
   const lista = u.obwiednia ? <Schematy u={u} /> : null;
   return (
     <section className={css.pasek} aria-label="Rysowanie" onKeyDown={klawiszPola}>
-      {lista ? <><Zaznaczone /><NastepnyKrok /><DaneKonstrukcji />{lista}<Narzedzia /><OpcjeNarzedzia /><PolaZaczatku /><PowielWGlab /></>
-              : <><Narzedzia /><NastepnyKrok /><OpcjeNarzedzia /><Zaznaczone /><DaneKonstrukcji /><PolaZaczatku /><PowielWGlab /></>}
+      {lista ? <><PanelKopii /><Zaznaczone /><NastepnyKrok /><DaneKonstrukcji />{lista}<Narzedzia /><OpcjeNarzedzia /><PolaZaczatku /><PowielCalosc /></>
+              : <><Narzedzia /><NastepnyKrok /><OpcjeNarzedzia /><PanelKopii /><Zaznaczone /><DaneKonstrukcji /><PolaZaczatku /><PowielCalosc /></>}
     </section>
   );
 }
@@ -109,7 +112,9 @@ function PolaZaczatku() {
   const zaczatek = useRysowanie((s) => s.zaczatek);
   const uklad = useUklad((s) => s.uklad);
   const zaznaczone = useRysowanie((s) => s.zaznaczone);
-  if (!zaczatek || zaczatek.uklad !== uklad || zaznaczone) return null;
+  const niesieKopie = useRysowanie((s) => s.kopia !== null);
+
+  if (!zaczatek || zaczatek.uklad !== uklad || zaznaczone || niesieKopie) return null;
   const { id, wartosci } = zaczatek;
   const zmien = (klucz: string, v: number | string) => {
     const nowe = { ...wartosci, [klucz]: v };
@@ -128,9 +133,6 @@ function PolaZaczatku() {
 }
 
 // ---------------------------------------------------------------- narzędzie w ręku
-
-const zeZnakiem = <T extends string>(lista: readonly { wartosc: T; nazwa: string; Znak: Znak }[]) =>
-  lista.map(({ wartosc, nazwa, Znak: Z }) => ({ wartosc, nazwa, podpis: nazwa, rysunek: <Z className={css.kafelek} strokeWidth={KRESKA} aria-hidden /> }));
 
 const PLASZCZYZNY: readonly { wartosc: Os | 'sama'; nazwa: string }[] = [{ wartosc: 'sama', nazwa: 'Dobrana' }, { wartosc: 'y', nazwa: 'Pozioma' }, { wartosc: 'z', nazwa: 'Przednia' }, { wartosc: 'x', nazwa: 'Boczna' }];
 const POLOZENIE_PLASZCZYZNY: Record<Os, string> = { y: 'Wysokość', z: 'W głąb', x: 'W prawo' };
@@ -228,16 +230,12 @@ function WyborPodpory({ wartosc, onZmiana, sztywnosc }: { wartosc: NowaPodpora |
 
 // ---------------------------------------------------------------- kierunek
 
-const KIERUNKI: readonly { wartosc: IdKierunku; nazwa: string; Znak: Znak }[] = [
-  { wartosc: 'dol', nazwa: 'W dół', Znak: ArrowDown }, { wartosc: 'gora', nazwa: 'W górę', Znak: ArrowUp }, { wartosc: 'prawo', nazwa: 'W prawo', Znak: ArrowRight }, { wartosc: 'lewo', nazwa: 'W lewo', Znak: ArrowLeft },
-  { wartosc: 'glab', nazwa: 'W głąb', Znak: ArrowUpRight }, { wartosc: 'przod', nazwa: 'Ku sobie', Znak: ArrowDownLeft },
-];
 /** W ramie płaskiej, na którą patrzy się z boku, siła w głąb tylko by ją przewróciła, więc pojawia się dopiero w przestrzeni. */
 function Kierunek({ wartosc, onZmiana }: { wartosc: IdKierunku | null; onZmiana: (k: IdKierunku) => void }) {
   const ukosem = useKamera((k) => zUkosa(k));
   const plaska = useUklad((s) => jestPlaska(s.uklad!));
   const wszystkie = ukosem || !plaska || wartosc === 'glab' || wartosc === 'przod';
-  return <WyborZRysunku nazwa="Kierunek" wartosc={wartosc} odRazu={wszystkie ? 6 : 4} opcje={zeZnakiem(wszystkie ? KIERUNKI : KIERUNKI.slice(0, 4))} onZmiana={onZmiana} />;
+  return <KafelkiKierunku wartosc={wartosc} wPrzestrzeni={wszystkie} onZmiana={onZmiana} />;
 }
 
 // ---------------------------------------------------------------- zaznaczona rzecz
@@ -246,7 +244,9 @@ function Kierunek({ wartosc, onZmiana }: { wartosc: IdKierunku | null; onZmiana:
 function Zaznaczone({ zwiezle = false }: { zwiezle?: boolean }) {
   const z = useRysowanie((s) => s.zaznaczone);
   const u = useUklad((s) => s.uklad)!;
-  if (!z) return null;
+  const niesieKopie = useRysowanie((s) => s.kopia !== null);
+
+  if (!z || niesieKopie) return null;
   switch (z.co) {
     case 'wezly': { const ids = z.ids.filter((id) => u.wezly.some((w) => w.id === id)); return ids.length > 0 ? <Wezly u={u} ids={ids} zwiezle={zwiezle} /> : null; }
 
@@ -266,8 +266,6 @@ function Zaznaczone({ zwiezle = false }: { zwiezle?: boolean }) {
     default: return z satisfies never;
   }
 }
-
-const Grupa = ({ nazwa, children }: { nazwa: string; children: React.ReactNode }) => <section className={css.zaznaczone} aria-label={nazwa}><h2>{nazwa}</h2>{children}</section>;
 
 function Wezly({ u, ids, zwiezle }: { u: Uklad; ids: readonly string[]; zwiezle: boolean }) {
   const [pierwszy] = ids as [string];
@@ -301,6 +299,7 @@ function Wezly({ u, ids, zwiezle }: { u: Uklad; ids: readonly string[]; zwiezle:
         {jestKratownica(u) ? null : <Przycisk znak={ZnakPrzegubu} aria-pressed={ids.every((id) => jestPrzegubem(u, id))} onClick={() => zmienUklad((q) => ids.reduce(przelaczPrzegubWezla, q))}>Przegub</Przycisk>}
         {lacznik ? <Przycisk znak={Combine} onClick={() => { zmienUklad((q) => zespol(q, lacznik.id)); zaznacz(null); }}>Połącz sztywno</Przycisk> : null}
         {podpora ? <Przycisk znak={Trash2} onClick={() => usunPodpory(ids)}>Usuń podporę</Przycisk> : null}
+        {pretyZaznaczonego(u, { co: 'wezly', ids }).length > 0 ? <PrzyciskPowiel /> : null}
         <Przycisk znak={Trash2} onClick={usunZaznaczone}>{ids.length > 1 ? 'Usuń węzły' : 'Usuń węzeł'}</Przycisk>
       </Przyciski>}
     </Grupa>
@@ -353,6 +352,7 @@ function Prety({ u, prety }: { u: Uklad; prety: readonly Pret[] }) {
         {jeden && !p.praca ? <Przycisk znak={ZNAK_OBCIAZENIA.sila} onClick={() => polozObciazenie(dodajSile(u, { pret: p.id, t: 0.5 }, rysowanie().sila.P, 'dol', schemat))}>Siła</Przycisk> : null}
         <Przycisk znak={ZNAK_OBCIAZENIA.temperatura} onClick={() => polozObciazenie(dodajTemperature(u, [p.id, ...prety.slice(1).map((q) => q.id)], ogladanySchemat(u)))}>Temperatura</Przycisk>
         {jeden && !p.praca ? (['od', 'do'] as const).map((q) => <Przycisk key={q} znak={ZnakPrzegubu} aria-pressed={maPrzegub(p, q)} onClick={() => zmienUklad((v) => przelaczPrzegub(v, p.id, q))}>Przegub przy {p[q]}</Przycisk>) : null}
+        <PrzyciskPowiel />
         <Przycisk znak={Trash2} onClick={usunZaznaczone}>{jeden ? 'Usuń pręt' : 'Usuń pręty'}</Przycisk>
       </Przyciski>
     </Grupa>
@@ -425,21 +425,6 @@ function DaneKonstrukcji() {
       </Wiersz>
     </div>
   );
-}
-
-function PowielWGlab() {
-  const u = useUklad((s) => s.uklad)!;
-
-  return u.prety.length === 0 ? null : <div className={css.pod}><Przycisk znak={ZnakWGlab} onClick={() => powielWGlabIPokaz(u)}>Powiel w głąb</Przycisk></div>;
-}
-
-function powielWGlabIPokaz(u: Uklad): void {
-  const l = linie(u, 'z');
-  // Następna rama staje w takim samym odstępie jak poprzednia.
-  const odstep = l.length > 1 ? l[1]! - l[0]! : 4;
-  zmienUklad((q) => powielWGlab(q, odstep));
-  ustaw({ zaznaczone: null, narzedzie: null, plaszczyzna: null });
-  patrz('start');
 }
 
 /** Wymiary typu zmieniają się w każdym pręcie, który go ma. */

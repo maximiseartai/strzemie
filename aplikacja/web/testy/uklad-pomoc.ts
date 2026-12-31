@@ -1,5 +1,14 @@
 /** Dwa układy są tą samą konstrukcją, gdy mają te same reakcje i tak samo się przemieszczają, choć ich węzły i pręty nazywają się inaczej. */
+import { powiel, wytnij } from '@strzemie/edycja/powiel';
 import { policzUklad, reakcjaWezla, ruchWezla, stanTeraz, type Policzony, type Uklad } from '@strzemie/uklady';
+
+export function zNastepnaRama(u: Uklad, odstep: number): Uklad {
+  const tyl = Math.min(...u.wezly.map((w) => w.z));
+  const zTylu = new Set(u.wezly.filter((w) => w.z === tyl).map((w) => w.id));
+  const kawalek = wytnij(u, u.prety.filter((p) => zTylu.has(p.od) && zTylu.has(p.do)).map((p) => p.id));
+
+  return kawalek ? powiel(u, { kawalek, jak: [{ rodzaj: 'przesuniecie', o: { x: 0, y: 0, z: -odstep } }], polacz: true }).u : u;
+}
 
 export function policzony(u: Uklad): Policzony {
   const w = policzUklad(u);

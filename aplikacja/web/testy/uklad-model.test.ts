@@ -2,12 +2,12 @@ import { describe, expect, it } from 'vitest';
 import { reakcjaWezla, slupNaPodporach, stanTeraz, wczytajDokument, type Uklad } from '@strzemie/uklady';
 import { jestCienki, miejsce, punkt, SCHEMATY, ukladZe, type Schemat } from '../e2e/schematy.ts';
 import {
-  czesciObciazenia, dodajMoment, dodajPret, dodajRozlozone, dodajSile, dlugosc, KIERUNKI, linie, naPrecie, nastepnyTyp, konce, osadzWezel, poloz, powielWGlab, pret, przelaczPrzegub, przelaczPrzegubWezla, przesunWezel, pustyUklad, rozsun,
+  czesciObciazenia, dodajMoment, dodajPret, dodajRozlozone, dodajSile, dlugosc, KIERUNKI, linie, naPrecie, nastepnyTyp, konce, osadzWezel, poloz, pret, przelaczPrzegub, przelaczPrzegubWezla, przesunWezel, pustyUklad, rozsun,
   skrzyzowania, usun, ustawDlugosc, ustawKratownice, wezel, zmienObciazenie, type IdKierunku, type Miejsce, type Punkt,
 } from '@strzemie/edycja/uklad';
 import { CZESCI_KONSTRUKCJI } from '../src/uklad/opisy.ts';
 import { ustawPodpore } from '@strzemie/edycja/podpory';
-import { policzony, roznica } from './uklad-pomoc.ts';
+import { policzony, roznica, zNastepnaRama } from './uklad-pomoc.ts';
 
 const p = (x: number, y: number, z = 0): Punkt => ({ x, y, z });
 const rysuj = (...prety: [Punkt, Punkt][]): Uklad => prety.reduce((u, [a, b]) => dodajPret(u, a, b).u, pustyUklad());
@@ -105,17 +105,17 @@ describe('zmiana położenia', () => {
   it('węzła nie da się wsunąć w sąsiedni, bo pręt straciłby kierunek', () => expect(przesunWezel(PORTAL, 'B', p(6, 4))).toBe(PORTAL));
 });
 
-it('rama powielona w głąb ma drugą taką samą ramę, łączące rygle, podpory i obciążenia', () => {
+it('następna rama w głębi jest taka sama, ma rygle do poprzedniej, podpory i obciążenia', () => {
   let u = ustawPodpore(PORTAL, new Set(['A', 'D']), { rodzaj: 'utwierdzenie', kat: 0, wBok: false });
   u = dodajSile(dodajRozlozone(u, 'BC', 20, 'dol').u, { wezel: 'B' }, 10, 'prawo').u;
-  const dwie = poprawny(powielWGlab(u, 4));
+  const dwie = poprawny(zNastepnaRama(u, 4));
   expect([dwie.prety.length, dwie.wezly.filter((w) => w.podpora).length, dwie.obciazenia.length, dwie.ruchy]).toEqual([8, 4, 4, undefined]);
   expect(linie(dwie, 'z')).toEqual([-4, 0]);
   // Dwie jednakowe ramy obok siebie pracują tak samo jak jedna. Łączące rygle są nieobciążone.
   const [jedna, obie] = [policzony(u), policzony(dwie)];
   const R = (w: typeof jedna, i: number) => reakcjaWezla(stanTeraz(w), i).sila;
   expect(R(obie, 0)[1]).toBeCloseTo(R(jedna, 0)[1], 6);
-  expect(powielWGlab(dwie, 5).prety).toHaveLength(13);
+  expect(zNastepnaRama(dwie, 5).prety).toHaveLength(13);
 });
 
 const narysowana = (prety: readonly (readonly [Punkt, Punkt])[]) => poprawny(prety.reduce((u, [a, b]) => dodajPret(u, a, b, true).u, pustyUklad()));

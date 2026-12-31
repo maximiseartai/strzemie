@@ -86,7 +86,7 @@ export const ekranSciany: Ekran = {
 
     return {
       narzedzie: narzedzie === null ? 'brak' : (NAZWY.get(narzedzie) ?? narzedzie), pioro: pioro.length > 0, domkniety: false, wybrane: coWybrane(),
-      krok: usePowierzchnia.getState().gest !== null, pole: wpis === null ? 'brak' : wpis.nazwa === 'Wymiary' ? 'dlugosc' : 'wartosc', prety: sciana().obrys.length > 0, usunieta: false,
+      krok: usePowierzchnia.getState().gest !== null, pole: wpis === null ? 'brak' : wpis.nazwa === 'Wymiary' ? 'dlugosc' : 'wartosc', prety: sciana().obrys.length > 0, usunieta: false, kopia: false, powielone: false,
     };
   },
   ile: () => ({ podpory: sciana().podpory.length, przeguby: 0, obciazenia: sciana().obciazenia.map((o) => ({ id: o.id, rodzaj: o.rodzaj === 'sila' ? 'sila' : 'rozlozone', wartosc: wartoscObciazenia(o).v })) }),

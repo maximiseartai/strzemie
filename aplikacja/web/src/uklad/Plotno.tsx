@@ -25,6 +25,7 @@ import { wymiar } from '@strzemie/edycja/podpory';
 import { pretPod, promien, wezelPod } from './przyciaganie.ts';
 import { naLegende, rozmiesc } from './rozmieszczenie.ts';
 import { rysowanie, useRysowanie, ustaw, type Wpis } from './stan.ts';
+import { wlasniePostawiona } from './kopia.ts';
 import { Tlo, useRysowana } from './Tlo.tsx';
 import { odswiezObraz, patrz, podjedzGdyTrzeba, pokazCalosc, ustawMiejsce, wezPioro } from './widok.ts';
 import { oddajFokusRysunkowi, sledzFokus } from './fokus.ts';
@@ -108,6 +109,8 @@ export function Plotno({ waski, ...zaslonieta }: Zaslonieta & { waski: boolean }
       {...GESTY}
       onDoubleClick={(e) => {
         if (rysowanie().narzedzie === 'pret') return ustaw({ od: null, cel: null });
+
+        if (wlasniePostawiona()) return;
         const el = ref.current!.getBoundingClientRect();
         const gdzie = [e.clientX - el.left, e.clientY - el.top] as const;
         const p = wezelPod(u, k, gdzie, promien()) === null ? pretPod(u, k, gdzie, promien()) : null;
@@ -134,7 +137,7 @@ const opis = (u: Uklad): string => `Rysunek konstrukcji, prętów: ${u.prety.len
 
 /** Co zrobi naciśnięcie w tym miejscu. */
 function useKursor(u: Uklad): 'chwyt' | 'wybor' | undefined {
-  const kursor = useRysowanie((s) => (s.narzedzie || s.ciagnie ? null : s.kursor));
+  const kursor = useRysowanie((s) => (s.narzedzie || s.ciagnie || s.kopia ? null : s.kursor));
   const k = useKamera();
   if (!kursor) return undefined;
   return wezelPod(u, k, kursor, promien()) !== null ? 'chwyt' : pretPod(u, k, kursor, promien()) ? 'wybor' : undefined;
@@ -281,8 +284,8 @@ function PoleWpisu() {
   return (
     <div className={css.wpis} data-wpis="" style={{ left: wpis.x, top: wpis.y }}>
       <input
-        ref={pole} aria-label={`${wpis.nazwa}, ${wpis.jednostka}`} inputMode={wpis.rodzaj === 'dlugosc' || wpis.rodzaj === 'miejsce' ? 'text' : 'decimal'} placeholder={wpis.rodzaj === 'miejsce' ? literami(zUkosa(useKamera.getState()) ? 3 : 2, plaszczyznaWpisu()) : undefined} autoComplete="off"
-        onInput={(e) => ustawPodglad(podgladWpisu(wpis.rodzaj, e.currentTarget.value))}
+        ref={pole} aria-label={`${wpis.nazwa}, ${wpis.jednostka}`} inputMode={wpis.rodzaj === 'wymiar' || wpis.rodzaj === 'wartosc' ? 'decimal' : 'text'} placeholder={wpis.rodzaj === 'miejsce' ? literami(zUkosa(useKamera.getState()) ? 3 : 2, plaszczyznaWpisu()) : undefined} autoComplete="off"
+        onInput={(e) => ustawPodglad(wpis.podczas?.(e.currentTarget.value) ?? podgladWpisu(wpis.rodzaj, e.currentTarget.value))}
         onKeyDown={(e) => {
           e.stopPropagation();
           if (e.key === 'Enter') zatwierdzWpis();

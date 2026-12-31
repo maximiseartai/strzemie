@@ -12,7 +12,7 @@ import { useWidok } from '../../src/stan/widok.ts';
 import { trzymaCos } from '../../src/gest/w-reku.ts';
 import { odejdzDoInnegoOkna, powiedzOZnikniecu, ustawSzerokosc, znajdzWszystkie } from './atrapa-dom.ts';
 import { NIC_NIE_STANELO, nieMa, type Ekran, type Ile, type NaRysunku, type Trzyma } from './ekran.ts';
-import { cofnij, klawisz, mysz, wpiszWPole, zAltem } from './mysz.ts';
+import { cofnij, klawisz, mysz, wpiszWPole, zAltem, zCtrl } from './mysz.ts';
 
 export interface Widac extends NaRysunku {
   readonly rysunek: boolean;
@@ -99,11 +99,12 @@ export class Czlowiek {
   }
 
   async zrob(zdarzenie: string, co: string): Promise<Odpowiedz['stan'] | void> {
-    const [przed, ile] = [dokument().tresc, this.ekran.ile()];
+    const [przed, ile, { powielone }] = [dokument().tresc, this.ekran.ile(), this.ekran.widac()];
     const odpowiedz = await this.wykonaj(zdarzenie, co);
     powiedzOZnikniecu();
     this.zmienia = zdarzenie === 'Ruszasz' && dokument().tresc !== przed;
-    this.stanelo = INNY_DOKUMENT.has(zdarzenie) ? 'nic' : coStanelo(ile, this.ekran.ile(), this.staneloPrzedGestem) ?? this.stanelo;
+    const doszlaKopia = this.ekran.widac().powielone && !powielone;
+    this.stanelo = INNY_DOKUMENT.has(zdarzenie) ? 'nic' : (doszlaKopia ? null : coStanelo(ile, this.ekran.ile(), this.staneloPrzedGestem)) ?? this.stanelo;
 
     return odpowiedz;
   }
@@ -140,6 +141,8 @@ export class Czlowiek {
         if (krokow() !== this.krokowPrzedGestem + 1) throw new Error(`Usunięcie trzymanej rzeczy zostawiło ${krokow() - this.krokowPrzedGestem} kroków cofania.`);
 
         return;
+      case 'BierzeszKopie': return zCtrl('d');
+      case 'OdkladaszKopie': return cofnij();
       case 'WciskaszEsc': return klawisz('Escape');
       case 'OtwieraszPole': return ekran.otworzPole();
       case 'WpisujeszLiczbe': return ekran.wpisz();

@@ -63,7 +63,7 @@ export interface Cel extends Punkt {
 
 /** Pole z liczbą, które stoi na rysunku. */
 export interface Wpis {
-  rodzaj: 'dlugosc' | 'miejsce' | 'wymiar' | 'wartosc';
+  rodzaj: 'dlugosc' | 'miejsce' | 'wymiar' | 'wartosc' | 'rozstaw';
   /** Do którego pola prowadzi Tab. */
   klucz: string;
   x: number;
@@ -75,11 +75,26 @@ export interface Wpis {
   jednostka: string;
   nazwa: string;
   zatwierdz: (liczby: number[]) => void;
+  readonly czytaj?: (tekst: string) => number[];
+  readonly podczas?: (tekst: string) => string;
+}
+
+export type SposobKopii = 'przesun' | 'odbij' | 'obroc';
+
+export interface KopiaWReku {
+  readonly kawalek: Uklad;
+  readonly sposob: SposobKopii;
+  readonly razy: number;
+  readonly polacz: 'samo' | 'tak' | 'nie';
+  readonly osLustra: Os;
+  readonly stoi: readonly [number, number] | 'z panelu' | null;
+  readonly wpisane: string;
 }
 
 interface Rysowanie {
   narzedzie: Narzedzie | null;
   zaznaczone: Zaznaczenie | null;
+  readonly kopia: KopiaWReku | null;
   /** Początek pręta, który idzie za kursorem. */
   od: Cel | null;
   cel: Cel | null;
@@ -131,7 +146,7 @@ interface Rysowanie {
 }
 
 const NA_START: Rysowanie = {
-  narzedzie: null, zaznaczone: null, od: null, cel: null, kursor: null, strzalka: null, ramka: null, blokada: null, plaszczyzna: null, poziom: { x: 0, y: 0, z: 0 }, kratownica: false, profil: null, materialJakRama: true, osie: null,
+  narzedzie: null, zaznaczone: null, kopia: null, od: null, cel: null, kursor: null, strzalka: null, ramka: null, blokada: null, plaszczyzna: null, poziom: { x: 0, y: 0, z: 0 }, kratownica: false, profil: null, materialJakRama: true, osie: null,
   podpora: { rodzaj: 'przegubowaNieprzesuwna', kat: 0, wBok: false }, sila: { P: 10, kierunek: 'dol' }, rozlozone: { q: 10, kierunek: 'dol' }, moment: 10, kolory: 'M', wykres: null, pokaz: null, stanObwiedni: 'sgn', zamiastWykresow: null, momentyPlastyczne: {}, gatunekProfili: '235', wskazane: null, zTabeli: null, widok: 'bok',
   otwarte: null, wpis: null, ostatni: null, skala: 1, ciagnie: null, zaczatek: null, otwierany: null, zapowiedz: null,
 };

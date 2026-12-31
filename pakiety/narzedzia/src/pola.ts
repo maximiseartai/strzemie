@@ -46,19 +46,23 @@ const NAZWY = {
   rozpietosc: ['rozpiętość', 'm'], gatunek: ['gatunek stali'], trzyma: ['co trzyma górny pas'], gdzie: ['miejsca belek poprzecznych', 'm'], 'strop.rozstaw': ['rozstaw belek', 'm'], obciazenieNa: ['na czym leży obciążenie'],
   grubosc: ['grubość', 'mm'], narozaMogaSieUniesc: ['naroża mogą się unieść'], kratownica: ['pręt kratownicy'], skladanie: ['składanie sił'], nr: ['która sztuka', BEZ],
 
+  przesun: ['odstęp kopii'], razy: ['liczba kopii', BEZ], polacz: ['pręty między kopiami'], lustro: ['odbicie w lustrze'], 'lustro.os': ['oś w poprzek lustra'], 'lustro.miejsce': ['położenie lustra', 'm'], 'kopia.obrot': ['obrót kopii'], wokol: ['oś obrotu'], srodek: ['środek obrotu'], stopnie: ['kąt obrotu', '°'],
+
   gammaC: ['γ_C', BEZ], gammaS: ['γ_S', BEZ], alfaCC: ['α_cc', BEZ], alfaCT: ['α_ct', BEZ], cotTheta: ['cot θ', BEZ], cotThetaMin: ['najmniejsze cot θ', BEZ], cotThetaMax: ['największe cot θ', BEZ], kombinacja: ['kombinacja'], gammaGsup: ['γ_G niekorzystne', BEZ], gammaGinf: ['γ_G korzystne', BEZ], gammaQ: ['γ_Q', BEZ], ksi: ['ξ', BEZ], szachownica: ['przęsła na zmianę'], wMax: ['graniczna rysa', 'mm'], ugiecieGraniczne: ['graniczne ugięcie L/n', BEZ],
   pozar: ['pożar'], wymagana: ['wymagana odporność R', 'min'], odpornosc: ['wymagana odporność R', 'min'], strony: ['grzane ściany'], stalNaZimno: ['pręty obrobione na zimno'], oslona: ['osłona', 'mm'],
 } as const satisfies { readonly [klucz: string]: Pole };
 
 const W_METRACH = {
-  x: { nazwa: 'miejsce', gdzie: ['podpory', 'przeguby', 'podpora', 'przegub', 'obciazenia', 'obciazenie', 'wezly', 'od', 'do', 'otwory', 'otwor', 'obrys', 'obszar'] },
-  y: { nazwa: 'miejsce w górę', gdzie: ['podpora', 'obciazenie', 'wezly', 'od', 'do', 'otwory', 'otwor', 'obrys', 'obszar'] },
-  z: { nazwa: 'miejsce ku patrzącemu', gdzie: ['wezly', 'od', 'do'] },
+  x: { nazwa: 'miejsce', gdzie: ['srodek', 'podpory', 'przeguby', 'podpora', 'przegub', 'obciazenia', 'obciazenie', 'wezly', 'od', 'do', 'otwory', 'otwor', 'obrys', 'obszar'] },
+  y: { nazwa: 'miejsce w górę', gdzie: ['srodek', 'podpora', 'obciazenie', 'wezly', 'od', 'do', 'otwory', 'otwor', 'obrys', 'obszar'] },
+  z: { nazwa: 'miejsce ku patrzącemu', gdzie: ['srodek', 'wezly', 'od', 'do'] },
 } as const;
+
+const O_ILE = { 'przesun.x': ['przesunięcie w prawo', 'm'], 'przesun.y': ['przesunięcie w górę', 'm'], 'przesun.z': ['przesunięcie ku patrzącemu', 'm'] } as const;
 
 const WSPOLRZEDNE = Object.entries(W_METRACH).flatMap(([os, { nazwa, gdzie }]) => gdzie.map((rodzic): [string, Pole] => [`${rodzic}.${os}`, [nazwa, 'm']]));
 
-export const POLA: ReadonlyMap<string, Pole> = new Map([...Object.entries<Pole>(NAZWY), ...WSPOLRZEDNE]);
+export const POLA: ReadonlyMap<string, Pole> = new Map([...Object.entries<Pole>(NAZWY), ...Object.entries<Pole>(O_ILE), ...WSPOLRZEDNE]);
 
 export interface OpisPola {
   nazwa: string;

@@ -9,6 +9,7 @@ import { rysowanie, ustaw, type Cel } from './stan.ts';
 import { zLiczb } from './wspolrzedne.ts';
 import type { Wezel } from '@strzemie/uklady';
 import { postawPret } from './gesty.ts';
+import { otworzRozstaw } from './kopia.ts';
 
 const TO_SAMO_MIEJSCE_M = 1e-6;
 
@@ -39,7 +40,7 @@ export function zatwierdzWpis(): boolean {
   if (!wpis) return false;
   const tekst = pole?.value ?? '';
   ustaw({ wpis: null });
-  const liczby = czytajLiczby(tekst);
+  const liczby = (wpis.czytaj ?? czytajLiczby)(tekst);
   // Pole otwarte i zamknięte bez zmiany nie jest zmianą konstrukcji.
   if (liczby.length === 0 || (wpis.bezZmian && tekst === wpis.tekst)) return false;
   wpis.zatwierdz(liczby);
@@ -134,6 +135,7 @@ export function otworzMiejsce(): void {
 
 /** Długość pręta, który idzie za kursorem, albo tego, który właśnie powstał. Fałsz, gdy nie ma czego poprawiać. */
 export function otworzDlugosc(tekst: string): boolean {
+  if (rysowanie().kopia) return otworzRozstaw(tekst);
   const { od, cel, ostatni } = rysowanie();
   const u = useUklad.getState().uklad!;
   const E = rzut(useKamera.getState());
@@ -184,7 +186,7 @@ export function otworzDlugosc(tekst: string): boolean {
 /** Następna liczba tego samego rodzaju, po kolei jak na rysunku. */
 export function dalej(wstecz: boolean): void {
   const { wpis } = rysowanie();
-  if (!wpis || wpis.rodzaj === 'dlugosc' || wpis.rodzaj === 'miejsce') return void zatwierdzWpis();
+  if (!wpis || wpis.rodzaj === 'dlugosc' || wpis.rodzaj === 'miejsce' || wpis.rodzaj === 'rozstaw') return void zatwierdzWpis();
   const { klucz, rodzaj } = wpis;
   zatwierdzWpis();
   const { podpisy } = rozmiesc(useUklad.getState().uklad!, useKamera.getState(), false);

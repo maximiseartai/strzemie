@@ -40,8 +40,6 @@ export const ZnakPrzegubu = zlozony('przegub', [['path', { d: 'M2.5 12h6M15.5 12
 /** Siła, obciążenie i moment mają na belce znaki z `dane/ikony.tsx`. */
 export const ZnakWezla = zlozony('wezel', [['circle', { cx: 12, cy: 12, r: 3, key: 'a' }], ['path', { d: 'M12 2.5V9M12 15v6.5M2.5 12H9M15 12h6.5', key: 'b' }]]);
 export const ZnakKraty = kreski('krata', 'M2.5 18h19L16 7H8zM8 7l4 11 4-11');
-/** Dwie ramy, jedna za drugą. */
-export const ZnakWGlab = kreski('wglab', 'M4 20V9h9v11M13 9l6-5v11l-6 5M4 9l6-5h9');
 /** Pręt ściskany albo rozciągany wzdłuż osi. */
 export const ZnakSil = kreski('sily', 'M3 12h18M7 8l-4 4 4 4M17 8l4 4-4 4');
 /** Słup na stopie, a pod nią strzałki gruntu. */

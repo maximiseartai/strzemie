@@ -34,6 +34,8 @@ const PRETOW = rama('').prety.length;
 
 const PRETY_PRZY_TRZYMANYM = 2;
 
+const NAJWYZEJ_DORYSOWANYCH = 8;
+
 const uklad = (): Uklad => useUklad.getState().uklad ?? nieMa();
 
 const naEkranie = (q: Punkt): Px => rzut(useKamera.getState())(q);
@@ -81,11 +83,11 @@ export const ekranRamy: Ekran = {
     pokazCalosc(true);
   },
   widac: () => {
-    const { narzedzie, od, ostatni, zaznaczone, wpis } = rysowanie();
+    const { narzedzie, od, ostatni, zaznaczone, wpis, kopia } = rysowanie();
     usunieta ||= !uklad().wezly.some((w) => w.id === ID_TRZYMANEGO);
 
     return {
-      narzedzie: narzedzie ?? 'brak', pioro: od !== null, domkniety: ostatni?.samZamkniety === true, wybrane: zaznaczone === null ? 'nic' : (WYBRANE.get(zaznaczone.co) ?? zaznaczone.co),
+      narzedzie: narzedzie ?? 'brak', pioro: od !== null && kopia === null, kopia: kopia !== null, powielone: uklad().prety.length > PRETOW + NAJWYZEJ_DORYSOWANYCH, domkniety: ostatni?.samZamkniety === true, wybrane: zaznaczone === null ? 'nic' : (WYBRANE.get(zaznaczone.co) ?? zaznaczone.co),
       krok: useUklad.getState().gest !== null, pole: wpis?.rodzaj ?? 'brak', usunieta,
       prety: uklad().prety.length > PRETOW - (usunieta ? PRETY_PRZY_TRZYMANYM : 0) || uklad().nazwa.startsWith('Drugi'),
     };
@@ -105,7 +107,11 @@ export const ekranRamy: Ekran = {
     else klawisz(KLAWISZ[narzedzie] ?? nieMa());
   },
   coChwyci: (cel) => {
-    const { narzedzie } = rysowanie();
+    const { narzedzie, kopia } = rysowanie();
+
+    if (cel === 'obraz') return 'obraz';
+
+    if (kopia) return 'kopia';
 
     if (narzedzie === null) return cel === 'tlo' ? 'tlo' : 'rzecz';
 
@@ -118,11 +124,11 @@ export const ekranRamy: Ekran = {
     const px = trzyma === 'tlo' ? PUSTY_ROG : naEkranie(cel === 'stojace' ? swiezyWezel() : cel === 'toSamo' && od ? od : trzyma === 'rzecz' ? TRZYMANY : trzyma === 'maluje' ? swiezyWezel() : trzyma === 'stawia' ? swiezyRygiel() : wolneMiejsce());
 
     mysz.najedz(plotno(), px);
-    mysz.wcisnij(plotno(), px);
+    mysz.wcisnij(plotno(), px, trzyma === 'obraz' ? 4 : 1);
   },
   rusz: (trzyma) => {
     const [x, y] = mysz.gdzie();
-    mysz.najedz(plotno(), trzyma === 'rzecz' ? naEkranie(dokad()) : trzyma === 'maluje' ? naEkranie(swiezyWezel()) : trzyma === 'stawia' ? [x, y + 20] : naEkranie(wolneMiejsce()));
+    mysz.najedz(plotno(), trzyma === 'rzecz' ? naEkranie(dokad()) : trzyma === 'maluje' ? naEkranie(swiezyWezel()) : trzyma === 'stawia' || trzyma === 'obraz' ? [x, y + 20] : naEkranie(wolneMiejsce()));
   },
   pusc: () => mysz.pusc(plotno()),
   otworzPole: nieMa,

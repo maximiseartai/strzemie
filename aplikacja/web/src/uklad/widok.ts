@@ -6,6 +6,7 @@ import type { Ogladane, Okno } from '../kamera/prawo.ts';
 import { katyKamery, KIERUNKI_KAMERY, rzut } from '../kamera/rzut.ts';
 import { samRygiel } from '@strzemie/edycja/uklad';
 import { naroznikiOsi } from './osie.ts';
+import { razemZKopia } from './kopia.ts';
 import { ogladanyUklad } from './rozmieszczenie.ts';
 import { rysowanie, ustaw } from './stan.ts';
 import { widoczny } from './wynik.ts';
@@ -32,9 +33,10 @@ let waski = false;
 let ostatnia: { klucz: readonly unknown[]; rzecz: Ogladane } | null = null;
 
 function rzeczNaEkranie(): Ogladane | null {
-  const { uklad } = useUklad.getState();
+  const otwarty = useUklad.getState().uklad;
 
-  if (!uklad) return null;
+  if (!otwarty) return null;
+  const uklad = razemZKopia(otwarty);
   const { otwierany, wykres, pokaz, narzedzie, osie } = rysowanie();
   const rysuje = narzedzie === 'pret';
   const klucz = [uklad, otwierany, wykres, pokaz, waski, rysuje, osie];
@@ -115,7 +117,7 @@ export function podjedzGdyTrzeba(): void {
   if (!uklad || rysowanie().otwierany !== null) return;
   odswiezObraz();
 
-  const zaczynaPierwszy = uklad.prety.length === 0 && rysowanie().od !== null;
+  const zaczynaPierwszy = uklad.prety.length === 0 && rysowanie().od !== null && rysowanie().kopia === null;
 
   if (piszePrzyBrzegu() || (!zaczynaPierwszy && !obrazUstawionyRecznie() && !caloscSieMiesci())) wrocDoCalosci();
 }

@@ -199,7 +199,8 @@ Podstawa: badanie, jak rysuje się konstrukcje w innych programach. Katalog `ukl
 - **Pióro.** Klik zaczyna pręt, klik go kończy i zaczyna następny. Ciąg zamyka się sam na istniejącym węźle albo pręcie. W trakcie rysowania wystarczy wpisać długość. Kto zacznie na pręcie, dzieli go węzłem.
 - **Liczby na rysunku.** Wymiar, wartość siły i obciążenia poprawia się tam, gdzie stoją. Zmiana wymiaru rozsuwa całą konstrukcję, a nie wydłuża jeden pręt na ukos.
 - **Przegub ma stronę.** Klik bliżej końca pręta wstawia przegub tylko w tym pręcie, klik w węzeł we wszystkich.
-- **Z ukosa** pręt idzie wzdłuż jednej z trzech osi, a gdy trzeba, w wybranej płaszczyźnie. Węzeł, do którego przyciąga się kursor, zawsze wygrywa z osią. „Powiel w głąb” robi z płaskiej ramy przestrzenną.
+- **Z ukosa** pręt idzie wzdłuż jednej z trzech osi, a gdy trzeba, w wybranej płaszczyźnie. Węzeł, do którego przyciąga się kursor, zawsze wygrywa z osią. Kopia w głąb robi z płaskiej ramy przestrzenną.
+- **Co się powtarza, rysuje się raz.** „Powiel” albo ⌘D bierze do ręki zaznaczony kawałek, a bez zaznaczenia całą konstrukcję, razem z podporami i obciążeniami. Podgląd to prawdziwy wynik: posklejane węzły, podpory i rygle między kopiami. Strzałka wybiera kierunek (w dół to w głąb), `5x6` stawia pięć kopii co 6 m, `2x` dwie w rozstawie, który widać, a klik i Enter tyle, ile pokazuje podgląd. W panelu są jeszcze „Odbij” i „Obróć”. Gdzie coś już stoi, wygrywa to, co stoi: podpora, pręt i obciążenie nie kładą się drugi raz. Kopie w głąb łączą się ryglami same, a inne po zaznaczeniu „Połącz prętami”. ⌘D zaraz po postawieniu idzie dalej o tyle samo. ⌘C i ⌘V przenoszą kawałek do innej konstrukcji. Agent ma to samo jako `dodaj: kopia`. Z innych programów są powtarzanie z rozstawem i łączenie prętami (RFEM, Robot, SkyCiv) i zapis `5x` po kopii (SketchUp). Nasze jest to, że węzły sklejają się same, a kopię widać, zanim stanie (`uklad/kopia.ts`, `edycja/powiel.ts`).
 - **W przestrzeni od pustej kartki.** Na starcie wybiera się „Na płasko” albo „W przestrzeni”. Pręt, który zaczyna się na podłodze, idzie po podłodze, a wyżej w ścianie najbardziej na wprost. Przy kursorze w powietrzu stoi kreska do podłogi, a obok znacznika osi jego X, Y i Z. Klik w nie albo Enter otwiera pole: trzy liczby to X, Y, Z, dwie to osie płaszczyzny rysowania. Długość przy kursorze czyta liczby w tej samej kolejności, jako przesunięcie.
 - **Podpory jednym przyciskiem.** Gdy pręty nie mają podpór, następnym krokiem jest „Podeprzyj na dole”: przeguby pod słupami, pod kratownicą i belką jedna podpora przesuwna, pod samym słupem utwierdzenie. Rzut narysowany na podłodze można postawić na słupach 3 m, a rygiel w powietrzu na słupach do ziemi. Program proponuje tylko to, z czym konstrukcja stoi (`uklad/podparcie.ts`).
 - **Podpowiedź na pustej kartce** rysuje się sama w kółko, cztery kliknięcia portalu albo rzutu na podłodze, i znika przy pierwszym kliknięciu. Kto wyłączył ruch, widzi gotowy kształt. Potem następny krok prowadzi do chwili, w której konstrukcja stoi, a kursor nad jego przyciskiem pokazuje na rysunku, co powstanie.
@@ -383,6 +384,8 @@ Na rysunku konstrukcji litery grup należą do niej, a reszta działa tak samo.
 | T | pręt pod kursorem bierze następny przekrój |
 | K, P, O | kształt, pręty, obciążenia |
 | ⌘A | wszystkie węzły |
+| ⌘D, ⌘C i ⌘V | kopia zaznaczonego kawałka albo całej konstrukcji w ręku |
+| strzałki, `5x6`, Enter, Esc przy kopii w ręku | kierunek, pięć razy co 6 m, postaw, odłóż |
 | Enter | otwiera zaznaczony rygiel jak belkę, a z piórem w ręku współrzędne końca pręta |
 | Delete | usuwa zaznaczone |
 | Esc | cofa po jednym poziomie: ciąg prętów, zaznaczenie, narzędzie, grupa, schemat, a w otwartym ryglu powrót do konstrukcji |
@@ -528,7 +531,8 @@ Konstrukcja z prętów:
 | Kształt, Pręty, Obciążenia | lewy, wiersze | jak w belce |
 | Otwórz rygiel | lewy, następny krok i zaznaczony pręt, Enter, dwuklik | `strzemie` |
 | Konstrukcja, czyli powrót z rygla | lewy, początek paska | `arrow-left` |
-| Powiel w głąb | lewy, przy płaskiej ramie | własny `w-glab` |
+| Powiel | lewy, pod danymi, a przy zaznaczonych prętach i węzłach w ich panelu | `copy` |
+| Przesuń, Odbij, Obróć, rozstaw i liczba kopii, Połącz prętami | lewy, dopóki kopia jest w ręku | |
 | Na płasko, W przestrzeni | lewy, na pustej kartce | |
 | Podeprzyj na dole, Postaw na słupach | lewy, następny krok, gdy nie ma podpór | własne `podpora`, `slup` |
 | Współrzędne X, Y, Z | obok znacznika osi, z piórem w ręku, Enter | `crosshair` |

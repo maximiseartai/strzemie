@@ -27,6 +27,7 @@ import { przyjmij, scalone, ustawPole } from '../sciezka.ts';
 import { BladNarzedzia } from '../typ.ts';
 import { informacja, zaokraglij, wTekscie, zaokraglijWszystko, zdania, type Rachunek } from '../wspolne.ts';
 import { rachunekBelki } from './belka.ts';
+import { dodanaKopia } from './kopia.ts';
 import { rachunekStali } from './belka-stalowa.ts';
 import { ustawPoleStropu } from './pole-stropu.ts';
 import { najwiekszeWPretach, silyWPretach } from './sily-ramy.ts';
@@ -44,7 +45,7 @@ const PODPORY = klucze(RODZAJE_PODPOR);
 
 const KIERUNKI_ID = klucze(KIERUNKI);
 
-const DO_DODANIA = ['pret', 'podpora', 'przegub', 'obciazenie', 'stopa', 'klimat', 'strop'] as const;
+const DO_DODANIA = ['pret', 'podpora', 'przegub', 'obciazenie', 'stopa', 'klimat', 'strop', 'kopia'] as const;
 
 const opisPrzekroju = (u: Uklad, p: Pret): string => {
   const s = u.przekroje.find((q) => q.id === p.przekroj);
@@ -473,6 +474,7 @@ export const edytorUkladu: Edytor<Uklad> = {
 
       case 'klimat': return dodana(ustawKlimat(u, [], dane), 'klimat');
       case 'strop': return dodanyStrop(u, dane);
+      case 'kopia': return dodanaKopia(u, dane);
       case 'stopa': {
         const { id } = wezelZ(u, dane.wezel);
         const doly = u.prety.flatMap((p) => (daSieOtworzycSlup(u, p) ? podstawa(u, [p.id]) ?? [] : []));

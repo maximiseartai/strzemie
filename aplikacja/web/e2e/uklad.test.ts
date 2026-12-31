@@ -248,7 +248,9 @@ test.describe('trzy osie', () => {
   test('rama powielona w głąb staje się przestrzenna, a rygiel nadal otwiera się jak belka', async ({ page, serwer }) => {
     await page.goto('/');
     await page.getByRole('button', { name: 'Rama', exact: true }).click();
-    await page.getByRole('button', { name: 'Powiel w głąb' }).click();
+    await page.getByRole('button', { name: 'Powiel' }).click();
+    await page.getByRole('button', { name: 'W głąb' }).click();
+    await page.getByRole('button', { name: 'Postaw' }).click();
     await expect(rysunek(page)).toHaveAttribute('aria-label', /prętów: 8, podpór: 4/);
     expect((await zapisany(page, serwer)).ruchy).toBeUndefined();
     await page.getByRole('button', { name: /^Otwórz rygiel/ }).click();

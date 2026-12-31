@@ -24,7 +24,7 @@ const EKRANY = { rama: ekranRamy, sciana: ekranSciany, strop: ekranStropu, belka
 
 const zZmiana = z.strictObject({
   rysunek: z.boolean(), narzedzie: z.string(), pioro: z.boolean(), domkniety: z.boolean(), wybrane: z.string(), krok: z.boolean(), pole: z.string(), prety: z.boolean(),
-  stanelo: z.string(), agent: z.boolean(), tresc: z.number(), zmienia: z.boolean(), trzyma: z.boolean(), usunieta: z.boolean(),
+  stanelo: z.string(), agent: z.boolean(), tresc: z.number(), zmienia: z.boolean(), trzyma: z.boolean(), usunieta: z.boolean(), kopia: z.boolean(), powielone: z.boolean(),
 }).partial();
 
 const zDrogi = z.strictObject({

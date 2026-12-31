@@ -1,5 +1,5 @@
 /** Kreski i podpisy na bryle: siatka, osie prętów, obciążenia, podpory, wymiary i pręt, który idzie za kursorem. */
-import { memo } from 'react';
+import { memo, useMemo } from 'react';
 import type { Uklad } from '@strzemie/uklady';
 import { zapis } from '../format.ts';
 import { PISMO, poleTekstu, szerokoscTekstu, type PoleTekstu } from '../ui/etykiety.ts';
@@ -9,10 +9,11 @@ import { dlugosc, jestPrzegubem, KIERUNKI, konce, linie, miedzy, odleglosc, OSIE
 import { przegubyPretow } from './przeguby.ts';
 import { pretPod, promien, wezelPod } from './przyciaganie.ts';
 import type { Wzgledem } from './kierunki.ts';
+import { jakStanie, katKopii, podgladKopii } from './kopia.ts';
 import { nazwyWezlow } from './nazwy.ts';
 import { polaKolek } from './osie.ts';
 import { bezZer, rozmiesc, type Rozmieszczenie } from './rozmieszczenie.ts';
-import { jestZaznaczone, useRysowanie, type Cel, type Zaznaczenie } from './stan.ts';
+import { jestZaznaczone, useRysowanie, type Cel, type KopiaWReku, type Zaznaczenie } from './stan.ts';
 import type { WMiejscu } from './obwiednia.ts';
 import { obwiedniaPretow, ukladPreta, wykresPretow, type WykresNaPrecie } from './wykres.ts';
 import { jestObliczona, type Obliczona, type Widziany } from './wynik.ts';
@@ -56,6 +57,7 @@ export function Nakladka({ u, k, r, wynik, zObciazeniem, miejsce, waski, szer, w
       {obciazenia ? <Podpisy r={r} zaznaczone={zaznaczone} bezWymiarow={wykres !== null} /> : null}
       {wykres && jestObliczona(wynik) ? <Liczby u={u} k={k} w={wynik} wykresy={linie_} m={wynik.obwiednia ? miejsce : null} wysokosc={wysokosc} /> : null}
       <Zapowiedz k={k} waski={waski} />
+      <Kopia u={u} k={k} waski={waski} />
       <Pioro u={u} k={k} />
     </svg>
   );
@@ -163,6 +165,16 @@ function opisDlugosci(start: Punkt, cel: Cel): string {
   return kat % 90 === 0 ? L : `${L}, ${zapis(kat, 0)}°`;
 }
 
+function opisKopii({ sposob, razy }: KopiaWReku, start: Punkt, cel: Cel): string {
+  const ile = razy > 1 ? `${razy}\u202f×\u202f` : '';
+
+  switch (sposob) {
+    case 'przesun': return `${ile}${opisDlugosci(start, cel)}`;
+    case 'odbij': return 'Oś odbicia';
+    case 'obroc': return `${ile}${bezZer(katKopii(start, cel))}°`;
+  }
+}
+
 const NAD_KURSOREM_PX = 34;
 
 function Pioro({ u, k }: { u: Uklad; k: Kamera }) {
@@ -174,7 +186,8 @@ function Pioro({ u, k }: { u: Uklad; k: Kamera }) {
   const wskazany = naPrecie && u.prety.find((p) => p.id === naPrecie.id)!;
   const c = cel && E(cel);
   const o = start && E(start);
-  const dlugi = start && cel && dlugoscPodpisu(opisDlugosci(start, cel));
+  const dymek = start && cel ? (s.kopia ? opisKopii(s.kopia, start, cel) : opisDlugosci(start, cel)) + (cel.srodek ? ', środek' : '') : '';
+  const dlugi = dlugoscPodpisu(dymek);
   return (
     <>
       {s.ramka ? <rect className={css.ramka} x={s.ramka[0]} y={s.ramka[1]} width={s.ramka[2] - s.ramka[0]} height={s.ramka[3] - s.ramka[1]} /> : null}
@@ -186,7 +199,8 @@ function Pioro({ u, k }: { u: Uklad; k: Kamera }) {
       {cel && c && !cel.os ? Object.keys(cel.rowno ?? {}).map((os) => <Rowno key={os} u={u} os={os as Os} cel={cel} E={E} />) : null}
       {start && cel?.wzgledem ? <Wzor u={u} pret={cel.wzgledem.pret} E={E} /> : null}
       {o ? <circle className={css.wezel} cx={o[0]} cy={o[1]} r={5} /> : null}
-      {o && c ? <line className={css.duch} {...od(o, c)} /> : null}
+      {cel && s.kopia?.sposob === 'odbij' ? OSIE.filter((os) => os !== s.kopia?.osLustra).map((os) => <line key={`lustro ${os}`} className={css.prowadnica} data-czynna="" data-lustro="" {...od(E({ ...cel, [os]: cel[os] - 30 }), E({ ...cel, [os]: cel[os] + 30 }))} />) : null}
+      {o && c && s.kopia?.sposob !== 'odbij' ? <line className={s.kopia ? css.prowadnica : css.duch} data-czynna="" {...od(o, c)} /> : null}
       {c ? (
         <>
           {cel.wezel !== undefined ? <circle className={css.obwodka} cx={c[0]} cy={c[1]} r={11} />
@@ -194,10 +208,10 @@ function Pioro({ u, k }: { u: Uklad; k: Kamera }) {
           {cel.srodek && !start ? <text className={css.podpowiedz} x={c[0]} y={c[1] - 16} textAnchor="middle">środek</text> : null}
         </>
       ) : null}
-      {start && cel && c && dlugi && !s.wpis && odleglosc(start, cel) > 1e-3 ? (
+      {start && cel && c && !s.wpis && odleglosc(start, cel) > 1e-3 ? (
         <g data-dymek="">
           <rect className={css.dymek} x={c[0] - dlugi / 2} y={c[1] - NAD_KURSOREM_PX - 17} width={dlugi} height={24} rx={6} />
-          <text className={css.dymekTekst} x={c[0]} y={c[1] - NAD_KURSOREM_PX} textAnchor="middle">{opisDlugosci(start, cel)}{cel.srodek ? ', środek' : ''}</text>
+          <text className={css.dymekTekst} x={c[0]} y={c[1] - NAD_KURSOREM_PX} textAnchor="middle">{dymek}</text>
         </g>
       ) : null}
     </>
@@ -216,16 +230,28 @@ function Wzor({ u, pret: id, E }: { u: Uklad; pret: string; E: (p: Punkt) => Px 
 function Zapowiedz({ k, waski }: { k: Kamera; waski: boolean }) {
   const u = useRysowanie((s) => s.zapowiedz);
 
-  if (!u) return null;
+  return u ? <Duch u={u} k={k} waski={waski} /> : null;
+}
 
-  const r = rozmiesc(u, k, waski);
+function Duch({ u, k, waski, zObciazeniami = false }: { u: Uklad; k: Kamera; waski: boolean; zObciazeniami?: boolean }) {
+  const r = useMemo(() => rozmiesc(u, k, waski), [u, k, waski]);
 
   return (
-    <g className={css.zapowiedz} data-zapowiedz="">
+    <g className={css.zapowiedz} data-zapowiedz={u.prety.length}>
       {u.prety.map((p) => <line key={p.id} className={css.duch} {...od(r.wezly.get(p.od)!, r.wezly.get(p.do)!)} />)}
       <Podpory r={r} />
+      {zObciazeniami ? <Obciazenia r={r} zaznaczone={null} /> : null}
     </g>
   );
+}
+
+function Kopia({ u, k, waski }: { u: Uklad; k: Kamera; waski: boolean }) {
+  const s = useRysowanie();
+  const jak = jakStanie(s);
+  const { kopia } = s;
+  const podglad = useMemo(() => (kopia ? podgladKopii(u, kopia, jak) : null), [u, kopia?.kawalek, kopia?.polacz, kopia?.sposob, JSON.stringify(jak)]);
+
+  return podglad ? <Duch u={podglad} k={k} waski={waski} zObciazeniami /> : null;
 }
 
 function NadPodloga({ u, cel, E }: { u: Uklad; cel: Punkt; E: (p: Punkt) => Px }) {

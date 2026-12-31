@@ -20,6 +20,8 @@ import { coWidac, naKtorySchemat, odlozPioro, pokazObciazenie, rysowanie, ustaw,
 import { wskaz } from './wskazywanie.ts';
 import { widoczny } from './wynik.ts';
 import { otworzWartosc, otworzWymiar, zatwierdzWpis } from './wpisy.ts';
+import { celujKopia, kopiaStoi, postawKopie } from './kopia.ts';
+import { odlozNiesiona } from '../gest/w-reku.ts';
 
 const BLIZEJ_NIZ_PODPIS = 8;
 
@@ -30,10 +32,16 @@ const PROWADZI_PRET = /^(?:Arrow\w+|[nN])$/;
 const USUWA = new Set(['Delete', 'Backspace']);
 
 let ekran: { element: HTMLElement; poGescie: () => void; waski: boolean } | null = null;
+
 export function podlaczEkran(e: typeof ekran): void {
+  if (e === null && rysowanie().kopia) odlozNiesiona();
+
   ekran = e;
 }
+
 export const naWaskim = (): boolean => ekran?.waski ?? false;
+
+export const elementRysunku = (): HTMLElement | null => ekran?.element ?? null;
 
 const uklad = (): Uklad => wymagane(useUklad.getState().uklad, 'otwarta konstrukcja');
 const kamera = () => useKamera.getState();
@@ -189,6 +197,23 @@ const ramka = (w: Wcisniecie): RzeczNaRysunku => rzecz(w, {
   },
 });
 
+function prowadzKopie(gdzie: Px, dotyk: boolean): void {
+  ustaw({ kursor: gdzie });
+  celujKopia(traf(uklad(), kamera(), gdzie, warunki(dotyk, rysowanie().od)));
+}
+
+function kopiaWReku(w: Wcisniecie): RzeczNaRysunku {
+  if (!kopiaStoi(w.gdzie, w.dotyk)) prowadzKopie(w.gdzie, w.dotyk);
+
+  return {
+    co: 'rzecz',
+    rusz: (gdzie) => prowadzKopie(gdzie, w.dotyk),
+    pusc: () => postawKopie(),
+    odwolaj: () => undefined,
+    klawisz: (key) => (USUWA.has(key) ? { co: 'zamiast', zrob: odlozNiesiona } : 'puszcza'),
+  };
+}
+
 const TLO: Tlo = {
   co: 'obrot',
   klik: (gdzie) => {
@@ -199,7 +224,9 @@ const TLO: Tlo = {
 
 function zacznij(w: Wcisniecie): RzeczNaRysunku | Tlo {
   const { gdzie, dotyk, shift, obrazStoi } = w;
-  const { narzedzie, od, ostatni } = rysowanie();
+  const { narzedzie, od, ostatni, kopia } = rysowanie();
+
+  if (kopia) return kopiaWReku(w);
   const u = uklad();
   const k = kamera();
 
@@ -231,16 +258,20 @@ function zacznij(w: Wcisniecie): RzeczNaRysunku | Tlo {
 
 function najedz(gdzie: Px, dotyk: boolean): void {
   if (dotyk) return;
-  const { narzedzie, od } = rysowanie();
+  const { narzedzie, od, kopia } = rysowanie();
+
+  if (kopia) return kopiaStoi(gdzie, false) ? undefined : prowadzKopie(gdzie, false);
   ustaw({ kursor: gdzie, cel: narzedzie === 'pret' ? traf(uklad(), kamera(), gdzie, warunki(false, od)) : null, wskazane: narzedzie ? null : wskazTu(gdzie) });
 }
 
 function poWpisie(gdzie: Px, dotyk: boolean): 'zuzylo klik' | 'gest zaczyna sie' {
-  const { wpis, od } = rysowanie();
+  const { wpis, od, kopia } = rysowanie();
   if (!wpis) return 'gest zaczyna sie';
-  const stawiaPret = wpis.rodzaj === 'dlugosc' || wpis.rodzaj === 'miejsce';
+  const stawiaPret = wpis.rodzaj === 'dlugosc' || wpis.rodzaj === 'miejsce' || wpis.rodzaj === 'rozstaw';
 
-  if (stawiaPret && od) ustaw({ cel: traf(uklad(), kamera(), gdzie, warunki(dotyk, od)) });
+  if (kopia) {
+    if (!kopiaStoi(gdzie, dotyk)) prowadzKopie(gdzie, dotyk);
+  } else if (stawiaPret && od) ustaw({ cel: traf(uklad(), kamera(), gdzie, warunki(dotyk, od)) });
 
   return zatwierdzWpis() && stawiaPret ? 'zuzylo klik' : 'gest zaczyna sie';
 }

@@ -289,7 +289,10 @@ function pusc(gdzie: Element | typeof dokument): void {
   nadaj('lostpointercapture', gdzie, { pointerId: 1, pointerType: 'mouse', buttons: 0 });
 }
 
-export const odejdzDoInnegoOkna = (): void => nadaj('blur', okno, {});
+export function odejdzDoInnegoOkna(): void {
+  nadaj('focusout', aktywny(), { relatedTarget: null });
+  nadaj('blur', okno, {});
+}
 
 export const zgubWskaznik = (): void => przechwycony?.releasePointerCapture();
 
@@ -314,10 +317,11 @@ const dokument = Object.assign(new Nadawca(), {
   createElement: (nazwa: string): Element => utworz(HTML, nazwa),
   createElementNS: utworz,
   createTextNode: (tekst: string): Napis => new Napis(tekst),
+  getSelection: (): null => null,
   querySelector: (selektor: string): Element | null => cialo.querySelector(selektor),
 });
 
-type Dane = Record<string, string | number | boolean | Wezel | null | (() => void)>;
+type Dane = Record<string, string | number | boolean | Wezel | null | (() => void) | Pick<DataTransfer, 'setData' | 'getData'>>;
 
 export function nadaj(typ: string, cel: Element | typeof dokument | typeof okno, dane: Dane): void {
   const zdarzenie = new Event(typ, { bubbles: true, cancelable: true });

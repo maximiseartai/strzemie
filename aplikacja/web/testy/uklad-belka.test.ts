@@ -5,10 +5,10 @@ import { ciagPreta, stanTeraz, wykresPreta, zUklad, type Uklad } from '@strzemie
 import { punkt, SCHEMATY, ukladZe } from '../e2e/schematy.ts';
 import { belkaZPreta, daSieOtworzyc, maPrzykladoweZbrojenie } from '@strzemie/edycja/rygiel';
 import { otwartyPret } from '../src/uklad/otwarty-pret.ts';
-import { dodajMoment, dodajPret, dodajRozlozone, dodajSile, dlugoscCiagu, polacz, powielWGlab, pret, przelaczPrzegub, pustyUklad, samRygiel, usun, uporzadkuj, zCiezarem, type Punkt } from '@strzemie/edycja/uklad';
+import { dodajMoment, dodajPret, dodajRozlozone, dodajSile, dlugoscCiagu, polacz, pret, przelaczPrzegub, pustyUklad, samRygiel, usun, uporzadkuj, zCiezarem, type Punkt } from '@strzemie/edycja/uklad';
 import { ustawPodpore } from '@strzemie/edycja/podpory';
 import { jestZRamy } from '@strzemie/edycja/z-ramy';
-import { policzony } from './uklad-pomoc.ts';
+import { policzony, zNastepnaRama } from './uklad-pomoc.ts';
 
 type Policzona = Extract<WynikAnalizy, { ok: true }>;
 
@@ -48,7 +48,7 @@ function dach(): Uklad {
   return zCiezarem(dodajSile(dodajRozlozone(u, 'BC', 12, 'dol').u, { pret: 'CD', t: 0.3 }, 25, 'dol').u, true);
 }
 
-const przestrzenna = (): Uklad => dodajSile(dodajSile(powielWGlab(portal(), 4), { wezel: 'C' }, 12, 'glab').u, { pret: 'BC', t: 0.5 }, 7, 'przod').u;
+const przestrzenna = (): Uklad => dodajSile(dodajSile(zNastepnaRama(portal(), 4), { wezel: 'C' }, 12, 'glab').u, { pret: 'BC', t: 0.5 }, 7, 'przod').u;
 
 /** Schematy z uczelni po nazwaniu prętów literami, tak jak na ekranie. */
 const zeStudiow = SCHEMATY.filter((s) => !s.kratownica && s.nr !== 17).map((s) => ({ nazwa: `schemat ${s.nr}`, u: uporzadkuj({ ...ukladZe(s), wezly: ukladZe(s).wezly }) }));

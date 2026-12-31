@@ -1,6 +1,7 @@
 import { flushSync } from 'react-dom';
 import { naZmianeDokumentu, przerwijNaEkranie, sesjaEkranu, zakoncz } from '../stan/dokument.ts';
 import { create } from '../stan/magazyn.ts';
+import { wPolu } from '../ui/w-polu.ts';
 
 export type Klawisz = 'puszcza' | 'zostaje' | { readonly co: 'oddaje'; readonly przedtem: () => void } | { readonly co: 'zamiast'; readonly zrob: () => void };
 
@@ -10,6 +11,11 @@ export interface Rzecz {
   readonly odwolaj: () => void;
   readonly klawisz?: (key: string) => Klawisz;
   readonly trzymaJeszcze?: () => boolean;
+}
+
+export interface Niesiona {
+  readonly odloz: () => void;
+  readonly klawisz: (key: string, skrot: boolean) => 'zostaje' | 'odklada' | 'tylko odklada' | { readonly co: 'zamiast'; readonly zrob: () => void };
 }
 
 export interface Sposob {
@@ -41,6 +47,8 @@ export const useWReku = create<{ readonly co: string | null; readonly pola: numb
 
 let trwa: Trwa | null = null;
 
+let niesiona: { readonly rzecz: Niesiona; readonly element: Element; readonly sesja: string } | null = null;
+
 let numer = 0;
 
 function zakonczTak(jak: (t: Trwa) => void, przejmuje: Element | null = null): boolean {
@@ -68,6 +76,20 @@ export const odwolaj = (przejmuje: Element | null = null): boolean => zakonczTak
 }, przejmuje);
 
 export const pusc = (): boolean => zakonczTak(({ rzecz, ostatni, ruszyl }) => rzecz.pusc(ostatni, ruszyl));
+
+export function odlozNiesiona(): void {
+  const byla = niesiona;
+  niesiona = null;
+  byla?.rzecz.odloz();
+}
+
+export const postawNiesiona = (): void => { niesiona = null; };
+
+export function podnies(element: Element, rzecz: Niesiona): void {
+  odwolaj();
+  odlozNiesiona();
+  niesiona = { rzecz, element, sesja: sesjaEkranu() };
+}
 
 export const naKoniecGestu = (zrob: () => void): (() => void) => useWReku.subscribe(({ co }, przedtem) => { if (co === null && przedtem.co !== null) zrob(); });
 
@@ -137,6 +159,8 @@ function naUtrate(e: PointerEvent): void {
 
 export function chwyc(e: PointerEvent, element: Element, co: string, utworz: (krok: string) => Rzecz | null, { przejmuje, prog }: Sposob = JAK_PRZY_KLIKNIECIU): void {
   odwolaj(element);
+
+  if (niesiona !== null && niesiona.element !== element) odlozNiesiona();
   numer++;
   const krok = `${co}:${numer}`;
   const rzecz = utworz(krok);
@@ -156,22 +180,65 @@ export function chwyc(e: PointerEvent, element: Element, co: string, utworz: (kr
   useWReku.setState({ co });
 }
 
-function naKlawisz(e: KeyboardEvent): void {
-  if (trwa === null || trwa.przejmuje === 'nigdy' || SAM_NIC_NIE_ROBI.has(e.key)) return;
+function klawiszTrzymanej(e: KeyboardEvent, { rzecz }: Trwa): 'idzie dalej' | 'zalatwiony' {
   const skrot = e.ctrlKey || e.metaKey || e.altKey;
-  const decyzja = e.key === 'Escape' ? ({ co: 'zamiast', zrob: () => undefined } as const) : skrot ? 'puszcza' : (trwa.rzecz.klawisz?.(e.key) ?? 'puszcza');
+  const decyzja = e.key === 'Escape' ? ({ co: 'zamiast', zrob: odlozNiesiona } as const) : skrot ? 'puszcza' : (rzecz.klawisz?.(e.key) ?? 'puszcza');
 
-  if (decyzja === 'zostaje') return;
+  if (decyzja === 'zostaje') return 'zalatwiony';
 
-  if (decyzja === 'puszcza') return void pusc();
+  if (decyzja === 'puszcza') {
+    pusc();
 
-  if (decyzja.co === 'oddaje') return void zakonczTak(decyzja.przedtem);
+    return 'idzie dalej';
+  }
+
+  if (decyzja.co === 'oddaje') {
+    zakonczTak(decyzja.przedtem);
+
+    return 'zalatwiony';
+  }
+
   odwolaj();
   decyzja.zrob();
+  polknij(e);
+
+  return 'zalatwiony';
+}
+
+const naPrzycisku = (e: KeyboardEvent): boolean => e.target instanceof HTMLButtonElement && (e.key === 'Enter' || e.key === ' ');
+
+function polknij(e: KeyboardEvent): void {
   e.preventDefault();
   e.stopImmediatePropagation();
 }
 
-if ('window' in globalThis) window.addEventListener('keydown', naKlawisz, { capture: true });
+function klawiszNiesionej(e: KeyboardEvent, { klawisz }: Niesiona): void {
+  const decyzja = e.key === 'Escape' ? 'tylko odklada' : klawisz(e.key, e.ctrlKey || e.metaKey || e.altKey);
 
-naZmianeDokumentu(() => { if (trwa !== null && sesjaEkranu() !== trwa.sesja) odwolaj(); });
+  if (decyzja === 'zostaje') return;
+
+  if (decyzja === 'odklada') return odlozNiesiona();
+
+  if (decyzja === 'tylko odklada') odlozNiesiona();
+  else decyzja.zrob();
+  polknij(e);
+}
+
+function naKlawisz(e: KeyboardEvent): void {
+  if (SAM_NIC_NIE_ROBI.has(e.key)) return;
+
+  if (trwa !== null && trwa.przejmuje !== 'nigdy' && klawiszTrzymanej(e, trwa) === 'zalatwiony') return;
+
+  if (niesiona !== null && !wPolu(e.target) && !naPrzycisku(e)) klawiszNiesionej(e, niesiona.rzecz);
+}
+
+if ('window' in globalThis) {
+  window.addEventListener('keydown', naKlawisz, { capture: true });
+  window.addEventListener('blur', odlozNiesiona);
+}
+
+naZmianeDokumentu(() => {
+  if (trwa !== null && sesjaEkranu() !== trwa.sesja) odwolaj();
+
+  if (niesiona !== null && sesjaEkranu() !== niesiona.sesja) odlozNiesiona();
+});

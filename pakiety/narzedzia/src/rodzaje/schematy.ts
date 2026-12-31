@@ -1,9 +1,9 @@
 import type { PolaJson } from '@strzemie/edycja/json';
-import { RODZAJE_PODPOR, RODZAJE_PRZEGUBOW, zGrupaPretow, zObciazenie, zPodpora, zProjekt, zPrzekroj, zStrefaStrzemion, zProfilGruntu, zZestawSilStopy, ODDZIALYWANIA } from '@strzemie/silnik';
+import { GRANICE, RODZAJE_PODPOR, RODZAJE_PRZEGUBOW, zGrupaPretow, zObciazenie, zPodpora, zProjekt, zPrzekroj, zStrefaStrzemion, zProfilGruntu, zZestawSilStopy, ODDZIALYWANIA } from '@strzemie/silnik';
 import { klucze, wymagane } from '@strzemie/silnik/krotki';
 import { NAZWA_NOWEGO } from '@strzemie/edycja/polaczenia';
 import { PODPARCIA } from '@strzemie/edycja/slup';
-import { KIERUNKI } from '@strzemie/edycja/uklad';
+import { KIERUNKI, OSIE } from '@strzemie/edycja/uklad';
 import { zTeczka } from '@strzemie/strop';
 import { zElementBelkaStalowa, zElementSlup, zElementStopa, zObciazenieUkladu, zUklad, zUstawieniaKlimatu } from '@strzemie/uklady';
 import { z } from 'zod';
@@ -21,6 +21,12 @@ const schemat = z.string().optional().describe('w ramie z obwiednią id schematu
 const bezId = { id: true } as const;
 
 const punkt = z.strictObject({ x: m(), y: m(), z: m().optional() });
+
+const przesuniecie = z.strictObject({ x: z.number().optional(), y: z.number().optional(), z: z.number().optional().describe('w głąb to minus') });
+
+const kopiowane = z.array(z.string()).min(1).optional().describe('bez tego pola cała konstrukcja');
+
+const razy = z.number().int().min(GRANICE.ileKopii.zakres[0]).max(GRANICE.ileKopii.zakres[1]).optional();
 
 const koniecPreta = z.union([z.string(), punkt]).describe('id węzła albo punkt');
 
@@ -120,12 +126,17 @@ export const OPISY: Record<RodzajOpisu, OpisRodzaju> = {
     schemat: z.object({ materialy: zUklad.shape.materialy, obciazenia: z.array(z.union(bezStropuWObciazeniu)) }),
     wlasnePola: z.object({
       'prety.<id>.dlugosc': m('rozsuwa konstrukcję'), 'prety.<id>.przekroj': zPrzekroj.describe('cały kształt albo jego pole'), 'prety.<id>.profil': z.string().nullable().describe('np. HEB 200, IPE 300, RK 100x100x5; null = z powrotem beton'), 'prety.<id>.material': zWlasnyMaterial.nullable().describe('null = zwykły beton albo stal'), 'wezly.<id>.x': m(), 'wezly.<id>.y': m(), 'wezly.<id>.z': m(), 'wezly.<id>.podpora': z.enum(PODPORY).nullable().describe('null = bez podpory'),
-      ciezarWlasny: z.boolean(), kratownica: z.boolean(), ...polaStropu, 'klimat.<pole>': z.unknown().describe('pola jak w dodaj: klimat; klimat null zdejmuje śnieg i wiatr'),
+      ciezarWlasny: z.boolean(), kratownica: z.boolean(), ...polaStropu, 'klimat.<pole>': z.unknown().describe('pola jak w dodaj: klimat; null zdejmuje'),
     }),
     dodawane: {
       klimat: zKlimat,
       strop: zNowyStrop,
       pret: z.strictObject({ od: koniecPreta, do: koniecPreta, kratownica: z.boolean().optional(), profil: z.string().optional().describe('stalowy, np. HEB 200') }),
+      kopia: z.union([
+        z.strictObject({ prety: kopiowane, przesun: przesuniecie.describe('m, o ile dalej stoi każda następna'), razy, polacz: z.boolean().optional().describe('rygle między kopiami; bez tego pola łączą się tylko kopie w głąb, czyli wzdłuż z') }),
+        z.strictObject({ prety: kopiowane, lustro: z.strictObject({ os: z.enum(OSIE), miejsce: m('gdzie na tej osi stoi lustro') }) }),
+        z.strictObject({ prety: kopiowane, obrot: z.strictObject({ wokol: z.enum(OSIE), srodek: koniecPreta, stopnie: z.number() }), razy }),
+      ]).describe('podpory i obciążenia idą razem z prętami, a wspólne węzły sklejają się w jeden'),
       podpora: z.strictObject({ wezel: z.string(), rodzaj: z.enum(PODPORY).optional(), kat: z.number().optional() }),
       przegub: z.union([z.strictObject({ wezel: z.string() }), z.strictObject({ pret: z.string(), koniec: z.enum(['od', 'do']) })]),
       stopa: z.strictObject({ wezel: z.string().describe('dół słupa; rama dostaje wtedy obwiednię') }),
@@ -137,7 +148,7 @@ export const OPISY: Record<RodzajOpisu, OpisRodzaju> = {
         z.strictObject({ wezel: z.string().describe('z podporą'), ruch: zRuch.describe('tylko w kierunkach, w których podpora trzyma; w dół to ujemne y'), schemat }),
       ]),
     },
-    przyklady: [{ co: 'dodaj', rodzaj: 'obciazenie', dane: { pret: 'BC', q: 12 } }, { co: 'ustaw', gdzie: 'prety.BC.dlugosc', wartosc: 7 }, { co: 'ustaw', element: 'BC', gdzie: 'zbrojenie.prety.dol-1.srednica', wartosc: 25 }, { co: 'dodaj', rodzaj: 'klimat', dane: { miejscowosc: 'Kraków', hala: { dlugosc: 48, rozstaw: 6 } } }],
+    przyklady: [{ co: 'dodaj', rodzaj: 'obciazenie', dane: { pret: 'BC', q: 12 } }, { co: 'ustaw', gdzie: 'prety.BC.dlugosc', wartosc: 7 }, { co: 'ustaw', element: 'BC', gdzie: 'zbrojenie.prety.dol-1.srednica', wartosc: 25 }, { co: 'dodaj', rodzaj: 'kopia', dane: { przesun: { z: -6 }, razy: 5 } }, { co: 'dodaj', rodzaj: 'klimat', dane: { miejscowosc: 'Kraków', hala: { dlugosc: 48, rozstaw: 6 } } }],
   },
   słup: {
     schemat: zElementSlup.omit({ id: true, rodzaj: true, prety: true }),

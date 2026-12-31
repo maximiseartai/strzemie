@@ -100,6 +100,6 @@ export const opis = narzedzie({
       return { sciezki: [], pola: [], dodaj: { [dodaj]: warianty(s, dodaj) }, przyklady: o.przyklady.filter((p) => JSON.stringify(p).includes(`"${dodaj}"`)).map((p) => JSON.stringify(p)) };
     }
 
-    return { sciezki: pola(o.wlasnePola), pola: pola(o.schemat), dodaj: Object.fromEntries(Object.keys(o.dodawane).map((k) => [k, ['pola poda opis z tym słowem w dodaj']])), przyklady: o.przyklady.map((p) => JSON.stringify(p)) };
+    return { sciezki: pola(o.wlasnePola), pola: pola(o.schemat), dodaj: Object.fromEntries(Object.keys(o.dodawane).map((k) => [k, ['pola poda opis z dodaj']])), przyklady: o.przyklady.map((p) => JSON.stringify(p)) };
   },
 });

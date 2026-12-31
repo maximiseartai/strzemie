@@ -4,17 +4,19 @@ import type { Px } from './ekran.ts';
 
 const ODSTEP_MS = 500;
 
+type Przyciski = 0 | 1 | 4;
+
 let teraz = 0;
 
 let gdzie: Px = [0, 0];
 
-function wskaznik(typ: string, element: Element | null, przyciski: 0 | 1): void {
+function wskaznik(typ: string, element: Element | null, przyciski: Przyciski): void {
   teraz += ODSTEP_MS;
-  const dane = { pointerId: 1, pointerType: 'mouse', button: typ === 'pointermove' ? -1 : 0, buttons: przyciski, clientX: gdzie[0], clientY: gdzie[1], timeStamp: teraz, shiftKey: false, altKey: false, ctrlKey: false, metaKey: false };
+  const dane = { pointerId: 1, pointerType: 'mouse', button: typ === 'pointermove' ? -1 : przyciski === 4 ? 1 : 0, buttons: przyciski, clientX: gdzie[0], clientY: gdzie[1], timeStamp: teraz, shiftKey: false, altKey: false, ctrlKey: false, metaKey: false };
   flushSync(() => nadaj(typ, podWskaznikiem(element), dane));
 }
 
-let wcisnieta: 0 | 1 = 0;
+let wcisnieta: Przyciski = 0;
 
 export const mysz = {
   zapomnij: (): void => { wcisnieta = 0; },
@@ -22,10 +24,10 @@ export const mysz = {
     gdzie = px;
     wskaznik('pointermove', element, wcisnieta);
   },
-  wcisnij: (element: Element, px: Px): void => {
+  wcisnij: (element: Element, px: Px, przycisk: 1 | 4 = 1): void => {
     gdzie = px;
-    wcisnieta = 1;
-    wskaznik('pointerdown', element, 1);
+    wcisnieta = przycisk;
+    wskaznik('pointerdown', element, przycisk);
   },
   pusc: (element: Element | null, px: Px = gdzie): void => {
     gdzie = px;
@@ -51,7 +53,9 @@ export const cyfraZAltem = (key: string): void => flushSync(() => nadaj('keydown
 
 export const zAltem = (code: string): void => flushSync(() => nadaj('keydown', aktywny(), { key: '', code, altKey: true, ctrlKey: false, metaKey: false, shiftKey: false }));
 
-export const cofnij = (): void => flushSync(() => nadaj('keydown', aktywny(), { key: 'z', code: 'KeyZ', altKey: false, ctrlKey: true, metaKey: false, shiftKey: false }));
+export const zCtrl = (key: string): void => flushSync(() => nadaj('keydown', aktywny(), { key, code: `Key${key.toUpperCase()}`, altKey: false, ctrlKey: true, metaKey: false, shiftKey: false }));
+
+export const cofnij = (): void => zCtrl('z');
 
 export function wpiszWPole(tekst: string): void {
   const pole = aktywny();
