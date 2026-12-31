@@ -1,6 +1,6 @@
 import { czlon, Liczba, podstaw, wpisz, type Czlon, type Dane, type KrokRachunku } from '@strzemie/silnik/wspolne';
 import { ETA_SCINANIA, poleScinania, wysokoscSrodnika } from './nosnosc.ts';
-import { zEC3, znaczaco } from './pret-slad.ts';
+import { najmniejsza, najwieksza, zEC3, znaczaco } from './pret-slad.ts';
 import type { PrzekrojStalowy } from './przekroj-stalowy.ts';
 
 const S = String.raw;
@@ -116,23 +116,25 @@ interface ZapisZSila {
   zapis: Zapis;
 }
 
-const naBeleczce = (p: Extract<DanePrzekrojuPreta, { rodzaj: 'dwuteownik' }>, A: number): Czlon => znaczaco(Liczba.zRachunku('Udział środnika w polu', Math.min(0.5, (A - 2 * p.b.wartosc * p.tf.wartosc) / A), '', [p.A, p.b, p.tf]), 4);
+const przySile = (n: Liczba, a: Liczba): Czlon => najmniejsza({ wartosc: 1, zapis: zEC3(1, '6.2.9.1(5)') }, { wartosc: (1 - n.wartosc) / (1 - 0.5 * a.wartosc), zapis: czlon`\frac{1 - ${znaczaco(n, 4)}}{1 - ${zEC3(0.5, '6.2.9.1(5)')} \cdot ${znaczaco(a, 4)}}` });
+
+const naBeleczce = (p: Extract<DanePrzekrojuPreta, { rodzaj: 'dwuteownik' }>, A: number): Liczba => (Liczba.zRachunku('Udział środnika w polu', Math.min(0.5, (A - 2 * p.b.wartosc * p.tf.wartosc) / A), '', [p.A, p.b, p.tf]));
 
 export function zapisZSila(p: DanePrzekrojuPreta, os: 'y' | 'z', { MRd, n }: { MRd: Liczba; n: Liczba }): ZapisZSila | null {
   switch (p.rodzaj) {
     case 'dwuteownik': {
       const a = naBeleczce(p, p.A.wartosc);
 
-      if (os === 'y') return { punkt: '6.2.9.1(5) (6.36)', zapis: { wzor: S`M_{N,y,Rd} = M_{y,Rd} \cdot \frac{1 - n}{1 - 0{,}5 a} \le M_{y,Rd}`, ...podstaw`${znaczaco(MRd, 3)} \cdot \min\left(1; \frac{1 - ${znaczaco(n, 4)}}{1 - ${zEC3(0.5, '6.2.9.1(5)')} \cdot ${a}}\right)` } };
+      if (os === 'y') return { punkt: '6.2.9.1(5) (6.36)', zapis: { wzor: S`M_{N,y,Rd} = M_{y,Rd} \cdot \frac{1 - n}{1 - 0{,}5 a} \le M_{y,Rd}`, ...podstaw`${znaczaco(MRd, 3)} \cdot ${przySile(n, a)}` } };
 
-      return { punkt: '6.2.9.1(5) (6.38)', zapis: { wzor: S`M_{N,z,Rd} = M_{z,Rd} \left[1 - \left(\frac{n - a}{1 - a}\right)^2\right]`, ...podstaw`${znaczaco(MRd, 3)} \cdot \left[1 - \left(\frac{\max(${a}; ${znaczaco(n, 4)}) - ${a}}{1 - ${a}}\right)^{2}\right]` } };
+      return { punkt: '6.2.9.1(5) (6.38)', zapis: { wzor: S`M_{N,z,Rd} = M_{z,Rd} \left[1 - \left(\frac{n - a}{1 - a}\right)^2\right]`, ...podstaw`${znaczaco(MRd, 3)} \cdot \left[1 - \left(\frac{${najwieksza({ wartosc: a.wartosc, zapis: znaczaco(a, 4) }, { wartosc: n.wartosc, zapis: znaczaco(n, 4) })} - ${znaczaco(a, 4)}}{1 - ${znaczaco(a, 4)}}\right)^{2}\right]` } };
     }
 
     case 'ruraProstokatna': {
       const [bok, znak] = os === 'y' ? [p.b, 'w'] : [p.h, 'f'];
-      const a = znaczaco(Liczba.zRachunku('Udział ścianek w polu', Math.min(0.5, (p.A.wartosc - 2 * bok.wartosc * p.t.wartosc) / p.A.wartosc), '', [p.A, bok, p.t]), 4);
+      const a = Liczba.zRachunku('Udział ścianek w polu', Math.min(0.5, (p.A.wartosc - 2 * bok.wartosc * p.t.wartosc) / p.A.wartosc), '', [p.A, bok, p.t]);
 
-      return { punkt: os === 'y' ? '6.2.9.1(5) (6.39)' : '6.2.9.1(5) (6.40)', zapis: { wzor: S`M_{N,${os},Rd} = M_{${os},Rd} \cdot \frac{1 - n}{1 - 0{,}5 a_${znak}} \le M_{${os},Rd}`, ...podstaw`${znaczaco(MRd, 3)} \cdot \min\left(1; \frac{1 - ${znaczaco(n, 4)}}{1 - ${zEC3(0.5, '6.2.9.1(5)')} \cdot ${a}}\right)` } };
+      return { punkt: os === 'y' ? '6.2.9.1(5) (6.39)' : '6.2.9.1(5) (6.40)', zapis: { wzor: S`M_{N,${os},Rd} = M_{${os},Rd} \cdot \frac{1 - n}{1 - 0{,}5 a_${znak}} \le M_{${os},Rd}`, ...podstaw`${znaczaco(MRd, 3)} \cdot ${przySile(n, a)}` } };
     }
 
     case 'ruraOkragla': return { punkt: '6.2.9.1(6)', zapis: { wzor: S`M_{N,Rd} = M_{pl,Rd} \left(1 - n^{1{,}7}\right)`, ...podstaw`${znaczaco(MRd, 3)} \cdot (1 - ${znaczaco(n, 4)}^{${zEC3(1.7, '6.2.9.1(6)')}})` } };
@@ -145,7 +147,7 @@ export function zapisZSila(p: DanePrzekrojuPreta, os: 'y' | 'z', { MRd, n }: { M
 }
 
 export function zapisWykladnika(p: DanePrzekrojuPreta, n: Liczba): Zapis | null {
-  if (p.rodzaj === 'dwuteownik') return { wzor: S`\beta = 5 n \ge 1`, ...podstaw`\max(${zEC3(1, '6.2.9.1(6)')}; ${zEC3(5, '6.2.9.1(6)')} \cdot ${znaczaco(n, 4)})` };
+  if (p.rodzaj === 'dwuteownik') return { wzor: S`\beta = 5 n \ge 1`, ...podstaw`${najwieksza({ wartosc: 1, zapis: zEC3(1, '6.2.9.1(6)') }, { wartosc: 5 * n.wartosc, zapis: czlon`${zEC3(5, '6.2.9.1(6)')} \cdot ${znaczaco(n, 4)}` })}` };
 
   if (p.rodzaj !== 'ruraProstokatna') return null;
   const najwyzej = zEC3(6, '6.2.9.1(6)');

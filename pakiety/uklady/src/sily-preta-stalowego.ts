@@ -65,7 +65,7 @@ export interface WybranyZestaw {
   kombinacja: KombinacjaRamy;
 }
 
-function przedzialyWKombinacji({ rama, wersje }: Pick<RamaWKombinacjach, 'rama' | 'wersje'>, prety: readonly number[], { strona, mnozniki }: KombinacjaRamy): PrzedzialSil[] {
+export function przedzialyWKombinacji({ rama, wersje }: Pick<RamaWKombinacjach, 'rama' | 'wersje'>, prety: readonly number[], { strona, mnozniki }: KombinacjaRamy): PrzedzialSil[] {
   const { dodatek, znak } = wymagane(wersje.find((w) => w.strona === strona), `wersja ramy ${strona}`);
   let od = 0;
 

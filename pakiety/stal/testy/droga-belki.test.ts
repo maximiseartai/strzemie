@@ -25,7 +25,7 @@ const PRZYPADKI = [
 ] as const satisfies readonly (readonly [string, BelkaStalowa])[];
 
 const SKRACA_SIE_ALBO_JEST_ZEREM = new Map<string, readonly string[]>([['smukły środnik', [
-  ...[String.raw`\eta`, String.raw`\bar\eta_3`, 'V_{bw,Rd}'].flatMap((co) => [`${co} ⇐ przekroj.h`, `${co} ⇐ przekroj.tf`]), String.raw`\eta ⇐ przekroj.WplY`, String.raw`\bar\eta_1 ⇐ przekroj.WplY`, String.raw`\bar\eta_1 ⇐ obliczenioweKNm`, 'Moment ⇐ obliczenioweKNm',
+  ...[String.raw`\eta`, String.raw`\bar\eta_3`, 'V_{bw,Rd}'].flatMap((co) => [`${co} ⇐ przekroj.h`, `${co} ⇐ przekroj.tf`]), String.raw`\bar\eta_1 ⇐ przekroj.WplY`, String.raw`\bar\eta_1 ⇐ obliczenioweKNm`, 'Moment ⇐ obliczenioweKNm',
 ]]]);
 
 function obraz(belka: BelkaStalowa): Obraz | null {

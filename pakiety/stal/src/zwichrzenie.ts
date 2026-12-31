@@ -53,7 +53,7 @@ export function wspolczynnikZwichrzenia(lambda: number, krzywa: KrzywaZwichrzeni
   return { lambda, krzywa, fi, chi, kc, f, chiMod: Math.min(1, chi / f) };
 }
 
-const NAJMNIEJ_CM = 0.4;
+export const NAJMNIEJ_CM = 0.4;
 
 export function rownowaznyMoment(naKoncach: readonly [number, number], wSrodku: number): number {
   const [a, b] = naKoncach;

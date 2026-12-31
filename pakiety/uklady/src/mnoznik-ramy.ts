@@ -102,3 +102,17 @@ export function mnoznikRamy(r: Policzona): MnoznikRamy {
 
   return jest;
 }
+
+const ZLOTY_PODZIAL = (Math.sqrt(5) - 1) / 2;
+
+const wagaMiejsca = (nr: number): number => 1 + ((nr * ZLOTY_PODZIAL) % 1);
+
+export function odciskStatecznosci({ rama: { model, obciazenia: { granice }, przedzialy, stany } }: Pick<Policzona, 'rama'>, { mnozniki }: Pick<KombinacjaRamy, 'mnozniki'>): number {
+  const wPrzypadkach = stany.map((stan) => silyPodluzne(granice, przedzialy, stan.W));
+  const sily = granice.flatMap((_, nr) => Array.from(wPrzypadkach[0]?.[nr] ?? [], (__, i) => mnozniki.reduce((suma, c, k) => suma + c * (wPrzypadkach[k]?.[nr]?.[i] ?? 0), 0)));
+  const najwieksza = Math.max(1, ...sily.map(Math.abs));
+  const wPrzestrzeni = model.ruchy.every(Boolean);
+  const sztywnosci = model.prety.flatMap(({ L, podatnosc: { c11, c12, c22, s, sBok }, cechy: { EA, GJ } }) => [L, c11, s, EA, ...(wPrzestrzeni ? [c12, c22, sBok, GJ] : [])]).map((v) => (v === 0 || !Number.isFinite(v) ? 0 : Math.log(Math.abs(v))));
+
+  return [...sily.map((N) => N / najwieksza), ...sztywnosci].reduce((suma, v, nr) => suma + wagaMiejsca(nr) * v, 0);
+}

@@ -2,7 +2,7 @@ import { czlon, Liczba, plKrotko, podstaw, Wybor, wpisz, type Czlon } from '@str
 import { GAMMA_M0 } from './gatunki.ts';
 import type { KlasaZSila } from './klasa.ts';
 import type { PoleWspolpracujace, ScianaSmukla } from './pole-wspolpracujace.ts';
-import { gammaM0, gdzie, zEC3, zSilZestawu, zSrodnikow, type OpisywanyPret, znaczaco, type Slad } from './pret-slad.ts';
+import { gammaM0, gdzie, najwieksza, zEC3, zSilZestawu, zSrodnikow, type OpisywanyPret, znaczaco, type Slad } from './pret-slad.ts';
 import { opisyScianek, wymiaryScianek, zapisPolaScinania, zapisSkrecania, zapisWykladnika, zapisZSila } from './pret-kroki-ksztaltu.ts';
 import type { PrzekrojPreta } from './pret.ts';
 import { KN, KNM } from './sily-preta.ts';
@@ -265,11 +265,14 @@ export function krokiRazem(o: OpisywanyPret, material: Material, slad: Slad): vo
   const wykladnik = MNz && MNy && n ? zapisWykladnika(p, n) : null;
   const beta = wykladnik ? znaczaco(krok({ symbol: S`\beta`, nazwa: 'Wykładnik', punkt: '6.2.9.1(6)', jednostka: BEZ, wynik: w.beta, opis: 'Mówi, jak bardzo oba momenty przeszkadzają sobie nawzajem.', ...wykladnik }), 3) : zEC3(w.beta, '6.2.9.1(6)');
   const alfa = p.rodzaj === 'ruraProstokatna' ? beta : zEC3(2, '6.2.9.1(6)');
-  const suma = wPionie && naBok ? [czlon`\left(${wPionie}\right)^{${alfa}} + \left(${naBok}\right)^{${beta}}`] : [];
-  const skladniki = [...(n ? [znaczaco(n, 4)] : []), ...(wPionie ? [wPionie] : []), ...(naBok ? [naBok] : []), ...suma];
+  const [udzialY, udzialZ] = [MNy ? My.wartosc / MNy.wartosc : 0, MNz ? (Mz.wartosc + (spaczenie?.wartosc ?? 0)) / MNz.wartosc : 0];
+  const suma = wPionie && naBok ? [{ wartosc: udzialY ** (p.rodzaj === 'ruraProstokatna' ? w.beta : 2) + udzialZ ** w.beta, zapis: czlon`\left(${wPionie}\right)^{${alfa}} + \left(${naBok}\right)^{${beta}}` }] : [];
+  const [pierwszy, ...reszta] = [...(n ? [{ wartosc: n.wartosc, zapis: znaczaco(n, 4) }] : []), ...(wPionie ? [{ wartosc: udzialY, zapis: wPionie }] : []), ...(naBok ? [{ wartosc: udzialZ, zapis: naBok }] : []), ...suma];
+
+  if (!pierwszy) return;
 
   krok({
     symbol: S`\eta`, nazwa: 'Wszystkie siły w przekroju', punkt: '6.2.9.1(6) (6.41)', jednostka: BEZ, wynik: w.lacznie, opis: 'Liczy się największa z tych wartości. Gdy przekracza 1, przekrój płynie cały.',
-    wzor: S`\max\left(n; \frac{M_{y,Ed}}{M_{N,y,Rd}}; \frac{M_{z,Ed}}{M_{N,z,Rd}}; \left(\frac{M_{y,Ed}}{M_{N,y,Rd}}\right)^\alpha + \left(\frac{M_{z,Ed}}{M_{N,z,Rd}}\right)^\beta\right) \le 1`, ...podstaw`\max\left(${skladniki.reduce((x, y) => czlon`${x}; ${y}`)}\right)`,
+    wzor: S`\max\left(n; \frac{M_{y,Ed}}{M_{N,y,Rd}}; \frac{M_{z,Ed}}{M_{N,z,Rd}}; \left(\frac{M_{y,Ed}}{M_{N,y,Rd}}\right)^\alpha + \left(\frac{M_{z,Ed}}{M_{N,z,Rd}}\right)^\beta\right) \le 1`, ...podstaw`${najwieksza(pierwszy, ...reszta)}`,
   });
 }

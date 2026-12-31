@@ -30,10 +30,12 @@ const prety = (u: Uklad): PretStalowyUkladu[] => elementyStalowe(u).flatMap((e) 
 
 const RAMY = [...[1, 2, 3, 4, 5, 6].map((z) => [`w płaszczyźnie, ziarno ${z}`, stalowa(z)] as const), ['w przestrzeni, ziarno 2', stalowa(2, true)] as const].map(([nazwa, u]) => ({ nazwa, r: policzona(u), prety: prety(u) }));
 
-const zDokladnymWszedzie = (r: RamaWKombinacjach, { pret, kombinacje }: PretStalowyUkladu): PretStalowy => ({
+const zDokladnymWszedzie = (r: RamaWKombinacjach, { pret, kombinacje, wynik }: PretStalowyUkladu): PretStalowy => ({
   ...pret, zestawy: pret.zestawy.map((zestaw, nr) => {
-    const { mnozniki } = wymagane(kombinacje[nr], `kombinacja ${nr}`);
-    const ileRazy = wymagane(wyboczenie(r.rama, mnozniki, { elementy: [], postac: false }).mnoznik ?? undefined, 'mnożnik krytyczny') / wymagane(mnoznikRamy(r).ostrozny ?? undefined, 'mnożnik ostrożny');
+    const kombinacja = wymagane(kombinacje[nr], `kombinacja ${nr}`);
+    const { ostrozny, dokladny } = mnoznikRamy(r);
+    const wzietyDoPreta = nr === wynik.statecznosc.zestaw ? dokladny(kombinacja) : ostrozny;
+    const ileRazy = wymagane(wyboczenie(r.rama, kombinacja.mnozniki, { elementy: [], postac: false }).mnoznik ?? undefined, 'mnożnik krytyczny') / wymagane(wzietyDoPreta ?? undefined, 'mnożnik wzięty do pręta');
 
     return { ...zestaw, ...(zestaw.krytyczneRamyKN && { krytyczneRamyKN: { wPionie: ileRazy * zestaw.krytyczneRamyKN.wPionie, wBok: ileRazy * zestaw.krytyczneRamyKN.wBok } }) };
   }),

@@ -80,7 +80,7 @@ const BEZ_UTRATY_STATECZNOSCI = 1e4;
 
 const NAJBLIZEJ_MOMENTU_KRYTYCZNEGO = 0.99;
 
-const CM_PRZY_PRZECHYLE = 0.9;
+export const CM_PRZY_PRZECHYLE = 0.9;
 
 const przySpaczeniu = (koniec: KoniecZBoku): KoniecPrzySpaczeniu => (koniec === 'utwierdzony' ? 'zablokowany' : 'swobodny');
 

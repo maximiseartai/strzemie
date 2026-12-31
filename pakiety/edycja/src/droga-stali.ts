@@ -1,21 +1,12 @@
-import { ciezarWarstwy, coZmienia, Liczba, liczbyW, Wybor, zbierzStrop, type Dokument, type SkadDana, type Strop, type ZrodloLiczby } from '@strzemie/silnik';
+import { ciezarWarstwy, coZmienia, Liczba, liczbyW, zbierzStrop, type SkadDana, type Strop, type ZrodloLiczby } from '@strzemie/silnik';
 import { zbierzBelkeStropowa, type BelkaStalowaUkladu, type Uklad, type ZebranaBelka } from '@strzemie/uklady';
 import { rozpietoscBelki } from './belka-stalowa.ts';
+import { skadZDokumentow, wartoscW, zMiejsca, zrodlaElementu, type Sciezka, type Zrodla } from './droga-elementu.ts';
 import { zrodlaUkladu } from './zrodla-rygla.ts';
-
-type Zrodla = readonly ZrodloLiczby[];
-
-type Sciezka = readonly string[];
 
 const TA_SAMA = 1e-6;
 
 const Z_ELEMENTU: ReadonlySet<string> = new Set(['gatunek', 'metoda', 'obciazenieNa', 'ugiecieGraniczne']);
-
-function wartoscW(dokument: Dokument | null, sciezka: Sciezka): number {
-  const liczba = dokument && Liczba.zMiejsca({ dokument, sciezka });
-
-  return liczba instanceof Liczba ? liczba.wartosc : Number.NaN;
-}
 
 function dalejRownomierna(inny: Uklad, u: Uklad): Uklad {
   const obciazenia = inny.obciazenia.map((o, nr) => {
@@ -54,7 +45,7 @@ function stropObciazenia(u: Uklad, nr: number): StropBelki | null {
   if (Math.abs(o.q1 - razem) > TA_SAMA) return null;
   const wzor = u.obciazenia.findLastIndex((_, i) => stropW(u, i)?.id === strop.id);
   const wStropie = ['obciazenia', String(wzor), 'zeStropu', 'strop'];
-  const dana = (...sciezka: Sciezka): Zrodla => [Liczba.zMiejsca({ dokument: u, sciezka: [...wStropie, ...sciezka] }) ?? []].flat();
+  const dana = (...sciezka: Sciezka): Zrodla => zMiejsca(u, ...wStropie, ...sciezka);
   const warstwy = strop.warstwy.map((w, i) => Liczba.zRachunku(`Warstwa „${w.nazwa}”`, ciezarWarstwy(w), 'kN/m²', () => ('g' in w ? dana('warstwy', String(i), 'g') : [...dana('warstwy', String(i), 'grubosc'), ...dana('warstwy', String(i), 'ciezar')])));
 
   const zUzytkowania = (): Zrodla => [...coZmienia(u, liczbyW(Liczba.dane(u)), (inny) => [zbierzStrop(stropW(inny, wzor) ?? strop, jednoPrzeslo(inny)).q]).flat(), ...dana('uzytkowanie')];
@@ -74,8 +65,7 @@ export function skadDaneBelki(u: Uklad, { element, belka, obciazenie, pas }: Bel
   };
 
   const rama = zrodlaUkladu(u, policz);
-  const wElemencie = (pole: string): Zrodla => [Liczba.zMiejsca({ dokument: u, sciezka: ['elementy', String(nrElementu), ...pole.split('.')] }) ?? []].flat();
-  const alboPrzyjete = (pole: string, przyjete: string): Zrodla => (wElemencie(pole).length > 0 ? wElemencie(pole) : [Wybor.zMiejsca({ dokument: u, sciezka: ['elementy', String(nrElementu), pole] }, przyjete)]);
+  const { wElemencie, alboPrzyjete } = zrodlaElementu(u, nrElementu);
 
   const odStropu = (z: ZrodloLiczby): Zrodla => {
     const [grupa, nr, pole] = z instanceof Liczba && z.pochodzenie.rodzaj === 'dane' ? z.pochodzenie.sciezka : [];
@@ -105,7 +95,7 @@ export function skadDaneBelki(u: Uklad, { element, belka, obciazenie, pas }: Bel
   const zBelki = (sciezka: Sciezka): Zrodla => {
     const [pole = '', nizej] = sciezka;
 
-    if (pole === 'przekroj') return [Liczba.zMiejsca({ dokument: u, sciezka: ['przekroje', String(nrPrzekroju), 'nazwa'] }) ?? []].flat();
+    if (pole === 'przekroj') return zMiejsca(u, 'przekroje', String(nrPrzekroju), 'nazwa');
 
     if (Z_ELEMENTU.has(pole)) return alboPrzyjete(pole, String(Liczba.zMiejsca({ dokument: belka, sciezka })?.wartosc ?? ''));
 
@@ -115,17 +105,5 @@ export function skadDaneBelki(u: Uklad, { element, belka, obciazenie, pas }: Bel
     return pole === 'oparcie' && znalezione.length === 0 ? alboPrzyjete(pole, `${wartoscW(belka, sciezka)}\u202fmm`) : znalezione;
   };
 
-  const znajdz = new Map<Dokument, (sciezka: Sciezka) => Zrodla>([[belka, zBelki], [obciazenie, (sciezka) => zUkladu('obciazenie', sciezka)], ...(pas ? [[pas, ([pole]: Sciezka) => zPasa(pole)] as const] : [])]);
-  const znane = new Map<string, Zrodla>();
-
-  return ({ dokument, sciezka }) => {
-    const wyzej = znajdz.get(dokument);
-
-    if (!wyzej) return null;
-    const klucz = `${dokument === belka ? 'belka' : dokument === pas ? 'pas' : 'obciazenie'}.${sciezka.join('.')}`;
-    const jest = znane.get(klucz) ?? wyzej(sciezka);
-    znane.set(klucz, jest);
-
-    return jest;
-  };
+  return skadZDokumentow([[belka, zBelki], [obciazenie, (sciezka) => zUkladu('obciazenie', sciezka)], [pas, ([pole]) => zPasa(pole)]]);
 }

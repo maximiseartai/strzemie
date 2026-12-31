@@ -3,13 +3,13 @@ import { wymagane } from '@strzemie/silnik/wspolne';
 import { GAMMA_M0, granicaPlastycznosci, jestPubliczne, krokiPreta, najgrubszaScianka, policzPret, sprawdzeniaPreta, type DokladneKrytyczne, type DrganiaStropu, type GrupaKrokow, type KoniecZBoku, type PodporaPreta, type PretStalowy, type PrzekrojStalowy, type UgieciePreta, type WynikPreta, type ZestawSilPreta } from '@strzemie/stal';
 import { ciagiPretow } from './ciagi.ts';
 import { ktoTrzyma, oparcieBelki, policzBelkeStropowa, zalozeniaBelki, type BelkaStalowaUkladu } from './belka-stalowa.ts';
-import { mnoznikRamy } from './mnoznik-ramy.ts';
+import { mnoznikRamy, odciskStatecznosci } from './mnoznik-ramy.ts';
 import { rodzajMaterialuPreta } from './material-preta.ts';
 import { przekrojDoSprawdzenia } from './przekroj-preta-stalowego.ts';
 import type { PretModelu } from './model.ts';
 import { ramaWKombinacjach, stanKombinacjiRamy, type KombinacjaRamy, type RamaWKombinacjach } from './rama.ts';
 import type { ElementBelkaStalowa, Uklad } from './schemat.ts';
-import { zestawyPreta, type WybranyZestaw } from './sily-preta-stalowego.ts';
+import { przedzialyWKombinacji, zestawyPreta, type WybranyZestaw } from './sily-preta-stalowego.ts';
 import { skrajneUgiecie } from './ugiecia.ts';
 import { reakcjaWezla } from './wyniki.ts';
 import { LICZY_WSZYSTKIE_SILY, uwagiOdmowy, ZuzyteSily, type WynikElementu } from './zuzycie-sil.ts';
@@ -140,36 +140,94 @@ export function czemuPretuStalowegoNieLiczy(u: Uklad, element: ElementBelkaStalo
   return w.ok ? [] : w.uwagi;
 }
 
-export function policzPretStalowy(u: Uklad, element: ElementBelkaStalowa): WynikElementu<PretStalowyUkladu> {
+interface ZebranyPret extends PretDoPoliczenia {
+  readonly pret: PretStalowy;
+  readonly wybrane: readonly WybranyZestaw[];
+  readonly zRamy: boolean;
+  readonly mianownik: number;
+}
+
+function wybraneKombinacje({ r, prety, przekroj }: PretDoPoliczenia, { gatunek }: ElementBelkaStalowa): readonly WybranyZestaw[] {
+  const fy = granicaPlastycznosci(gatunek, najgrubszaScianka(przekroj)) / GAMMA_M0;
+
+  return zestawyPreta(r, prety.map((p) => p.nr), { N: (przekroj.A * fy) / 1e3, My: (przekroj.WplY * fy) / 1e6, Mz: (przekroj.WplZ * fy) / 1e6, T: (przekroj.It / Math.max(najgrubszaScianka(przekroj), 1)) * (fy / 1e6) });
+}
+
+const jestWspornikiem = ({ konce }: Pick<PretStalowy, 'konce'>): boolean => konce.includes('wolny');
+
+function zbierzPret(u: Uklad, element: ElementBelkaStalowa, kombinacje?: readonly KombinacjaRamy[]): WynikElementu<ZebranyPret> {
   const doPoliczenia = pretDoPoliczenia(u, element);
 
   if (!doPoliczenia.ok) return doPoliczenia;
-  const { r, prety, przekroj, sily } = doPoliczenia;
-  const { model } = r.rama;
+  const { r, prety, przekroj } = doPoliczenia;
   const [pierwszy, ostatni] = [wymagane(prety[0], 'pierwszy pręt'), wymagane(prety.at(-1), 'ostatni pręt')];
   const nry = prety.map((p) => p.nr);
   const L = prety.reduce((suma, p) => suma + p.L, 0);
-  const fy = granicaPlastycznosci(element.gatunek, najgrubszaScianka(przekroj)) / GAMMA_M0;
-  const wybrane = zestawyPreta(r, nry, { N: (przekroj.A * fy) / 1e3, My: (przekroj.WplY * fy) / 1e6, Mz: (przekroj.WplZ * fy) / 1e6, T: (przekroj.It / Math.max(najgrubszaScianka(przekroj), 1)) * (fy / 1e6) });
+  const wybrane = kombinacje?.map((kombinacja): WybranyZestaw => ({ kombinacja, zestaw: { nazwa: '', przedzialy: przedzialyWKombinacji(r, nry, kombinacja) } })) ?? wybraneKombinacje(doPoliczenia, element);
   const konce = konceZBoku(r, pierwszy.od, ostatni.do);
-  const wspornik = konce.includes('wolny');
   const przegubowy = pierwszy.dane.praca === 'osiowa';
   const { ugiecieGraniczne, ...zalozenia } = zalozeniaBelki(element);
-
-  const zRamy = !przegubowy && model.prety.length > 1;
+  const zRamy = !przegubowy && r.rama.model.prety.length > 1;
 
   const pret: PretStalowy = {
-    przekroj, gatunek: element.gatunek, dlugoscM: L, zestawy: wybrane.map(({ zestaw, kombinacja }) => ({ ...zestaw, ...(zRamy && krytyczneRamy(r, zestaw, mnoznikRamy(r).ostrozny)), podpory: podporyPreta(r, prety, kombinacja) })), oparcie: oparcieBelki(element), ktoTrzyma: ktoTrzyma(element.gornyPas, L), obciazenieNa: zalozenia.obciazenieNa, metoda: zalozenia.metoda,
-    wyboczenieWPionie: { dlugoscM: wspornik ? 2 * L : L, przechylowe: wspornik || zRamy }, konce,
+    przekroj, gatunek: element.gatunek, dlugoscM: L, zestawy: wybrane.map(({ zestaw, kombinacja }) => ({ ...zestaw, podpory: podporyPreta(r, prety, kombinacja) })), oparcie: oparcieBelki(element),
+    ktoTrzyma: przegubowy ? { rodzaj: 'nikt' } : ktoTrzyma(element.gornyPas, L), ...zalozenia, wyboczenieWPionie: { dlugoscM: L, przechylowe: zRamy }, konce,
   };
 
-  const wynik = policzPret(pret, zRamy ? dokladneKrytyczne(r, wybrane) : undefined);
-  const { mm, xM: naPrecie, pret: ugiety } = skrajneUgiecie(r, 'charakterystyczna', pierwszy.dane.id);
+  return { ...doPoliczenia, pret: jestWspornikiem(pret) ? { ...pret, wyboczenieWPionie: { dlugoscM: 2 * L, przechylowe: true } } : pret, wybrane, zRamy, mianownik: ugiecieGraniczne };
+}
+
+function ugieciePreta(u: Uklad, { r, prety, pret, mianownik }: Pick<ZebranyPret, 'r' | 'prety' | 'pret' | 'mianownik'>): UgieciePreta {
+  const { mm, xM: naPrecie, pret: ugiety } = skrajneUgiecie(r, 'charakterystyczna', wymagane(prety[0], 'pierwszy pręt').dane.id);
   const przed = prety.slice(0, Math.max(0, prety.findIndex((p) => p.dane.id === ugiety))).reduce((suma, p) => suma + p.L, 0);
-  const ugiecie = { drgania: drganiaPreta(u, r, element.prety), mm, xM: przed + naPrecie, mianownik: ugiecieGraniczne, graniczneMm: ((wspornik ? 2 : 1) * L * 1000) / ugiecieGraniczne };
+
+  return { drgania: drganiaPreta(u, r, prety.map((p) => p.dane.id)), mm, xM: przed + naPrecie, mianownik, graniczneMm: ((jestWspornikiem(pret) ? 2 : 1) * pret.dlugoscM * 1000) / mianownik };
+}
+
+export function policzPretStalowy(u: Uklad, element: ElementBelkaStalowa): WynikElementu<PretStalowyUkladu> {
+  const zebrany = zbierzPret(u, element);
+
+  if (!zebrany.ok) return zebrany;
+  const { r, wybrane, zRamy, sily } = zebrany;
+  const zKrytycznymi = (mnoznik: (nr: number) => number | null): PretStalowy => (zRamy ? { ...zebrany.pret, zestawy: zebrany.pret.zestawy.map((zestaw, nr) => ({ ...zestaw, ...krytyczneRamy(r, zestaw, mnoznik(nr)) })) } : zebrany.pret);
+  const ostrozny = (): number | null => mnoznikRamy(r).ostrozny;
+  const wynik = policzPret(zKrytycznymi(ostrozny), zRamy ? dokladneKrytyczne(r, wybrane) : undefined);
+  const pret = zKrytycznymi((nr) => (nr === wynik.statecznosc.zestaw ? mnoznikRamy(r).dokladny(wymagane(wybrane[nr], `zestaw ${nr}`).kombinacja) : ostrozny()));
+  const ugiecie = ugieciePreta(u, zebrany);
   const sprawdzenia = sprawdzeniaPreta(pret, wynik, ugiecie);
 
   return { ok: true, rodzaj: 'dowolna', sily, element, pret, wynik, ugiecie, kombinacje: wybrane.map((w) => w.kombinacja), parametry: r.parametry, pominiete: sily.pominiete, sprawdzenia, kroki: krokiPreta(pret, wynik, ugiecie, sprawdzenia) };
+}
+
+const zOdciskiem = (zestaw: ZestawSilPreta, licz: () => number): ZestawSilPreta => ({
+  ...zestaw,
+  get krytyczneRamyKN() {
+    const odcisk = licz();
+
+    return { wPionie: odcisk, wBok: odcisk };
+  },
+});
+
+export interface DaneDrogiPreta {
+  readonly pret: Pick<PretStalowy, 'przekroj' | 'dlugoscM' | 'ktoTrzyma' | 'wyboczenieWPionie' | 'oparcie' | 'zestawy'>;
+  readonly ugiecie: UgieciePreta;
+}
+
+export function daneDrogiPreta(u: Uklad, element: ElementBelkaStalowa, { kombinacje, wynik: { statecznosc } }: Pick<PretStalowyUkladu, 'kombinacje' | 'wynik'>): DaneDrogiPreta | null {
+  const zebrany = zbierzPret(u, element, kombinacje);
+
+  if (!zebrany.ok) return null;
+  const { r, pret } = zebrany;
+  const odKombinacji = kombinacje[statecznosc.zestaw];
+  let ugiecie: UgieciePreta | null = null;
+
+  return {
+    pret: {
+      ...pret,
+      zestawy: pret.zestawy.map((zestaw, nr) => (nr === statecznosc.zestaw && odKombinacji ? zOdciskiem(zestaw, () => odciskStatecznosci(r, odKombinacji)) : zestaw)),
+    },
+    get ugiecie() { return (ugiecie ??= ugieciePreta(u, zebrany)); },
+  };
 }
 
 export type OpisPretaStalowego = Pick<PretStalowy, 'przekroj' | 'gatunek' | 'dlugoscM' | 'ktoTrzyma' | 'obciazenieNa'>;

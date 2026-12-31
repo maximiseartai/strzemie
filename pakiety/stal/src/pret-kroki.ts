@@ -5,7 +5,7 @@ import { krokiDocisku, krokiDrgan } from './pret-kroki-docisku.ts';
 import { zrodlaSrodnika } from './pret-kroki-ksztaltu.ts';
 import { krokiKlasy, krokiMaterialu, krokiRazem, krokiScinania, krokiSily, krokiSkrecania, krokiZginania, type Material } from './pret-kroki-przekroju.ts';
 import { krokiInterakcji, krokiPorownania, krokiWyboczenia, krokiZwichrzenia } from './pret-kroki-statecznosci.ts';
-import { gammaM1, gdzie, nowySlad, zEC3, zSilZestawu, zSrodnikow, type DaneSil, type OpisywanyPret, znaczaco, type Slad } from './pret-slad.ts';
+import { gammaM1, gdzie, najwieksza, nowySlad, zEC3, zSilZestawu, zSrodnikow, type DaneSil, type OpisywanyPret, znaczaco, type Slad } from './pret-slad.ts';
 import type { UgieciePreta } from './pret-sprawdzenia.ts';
 import { najgrubszaScianka, type PretStalowy, type WynikPreta } from './pret.ts';
 import { KN, KNM } from './sily-preta.ts';
@@ -53,16 +53,16 @@ export function krokiSrodnika(o: Pick<OpisywanyPret, 'wynik' | 'pret'> & { dane:
   krok({
     symbol: S`\eta`, nazwa: 'Smukły środnik', punkt: 'EN 1993-1-5, 7.1(1) (7.1)', jednostka: BEZ, wynik: q.wytezenie, opis: zajete ? 'Środnik niesie naraz sporą siłę i część momentu, więc udziały się sumują.' : 'Moment niosą same pasy albo siła jest mała, więc wystarczy każdy warunek osobno.',
     wzor: zajete ? S`\bar\eta_1 + \left(1 - \frac{M_{f,Rd}}{M_{pl,Rd}}\right)\left(2\bar\eta_3 - 1\right)^2 \le 1` : S`\max(\bar\eta_1; \bar\eta_3) \le 1`,
-    ...(zajete ? podstaw`\max\left(${znaczaco(eta3, 4)}; ${znaczaco(eta1, 4)} + (1 - ${znaczaco(pasy, 4)}) \cdot (2 \cdot ${znaczaco(eta3, 4)} - 1)^{2}\right)` : podstaw`\max(${znaczaco(eta1, 4)}; ${znaczaco(eta3, 4)})`),
+    ...(zajete ? podstaw`\max\left(${znaczaco(eta3, 4)}; ${znaczaco(eta1, 4)} + (1 - ${znaczaco(pasy, 4)}) \cdot (2 \cdot ${znaczaco(eta3, 4)} - 1)^{2}\right)` : podstaw`${najwieksza({ wartosc: eta1.wartosc, zapis: znaczaco(eta1, 4) }, { wartosc: eta3.wartosc, zapis: znaczaco(eta3, 4) })}`),
   });
 }
 
-function krokiUgiecia({ dane: { przekroj: p, dlugoscM } }: OpisywanyPret, { mm, graniczneMm, xM, mianownik }: UgieciePreta, { krok }: Slad): void {
-  const policzone = Liczba.zRachunku('Największe ugięcie', mm, 'mm', [p.Iy, p.Iz, dlugoscM]);
+function krokiUgiecia({ dane: { dlugoscM }, ugiecie }: OpisywanyPret, { mm, graniczneMm, xM, mianownik }: UgieciePreta, { krok }: Slad): void {
+  const policzone = Liczba.zRachunku('Największe ugięcie', mm, 'mm', [ugiecie.mm]);
   const dlugosc = Liczba.zRachunku('Długość do ugięcia', (graniczneMm * mianownik) / 1000, 'm', [dlugoscM]);
 
   krok({ symbol: 'w', nazwa: 'Ugięcie', punkt: 'EC0, 6.5.3 (6.14b)', jednostka: 'mm', wynik: mm, opis: `Największe, ${plKrotko(xM)} m od początku, z analizy całego układu, od obciążeń bez współczynników bezpieczeństwa.`, wzor: S`w = \max |w(x)|`, ...podstaw`${znaczaco(policzone, 3)}` });
-  krok({ symbol: 'w_{max}', nazwa: 'Ugięcie dopuszczalne', punkt: 'NA.22', jednostka: 'mm', wynik: graniczneMm, opis: `Załącznik krajowy: L/${mianownik}. Dla wspornika L to dwa wysięgi.`, wzor: S`w_{max} = \frac{L}{${String(mianownik)}}`, ...podstaw`\frac{${znaczaco(dlugosc, 3)} \cdot 10^3}{${zEC3(mianownik, 'NA.22')}}` });
+  krok({ symbol: 'w_{max}', nazwa: 'Ugięcie dopuszczalne', punkt: 'NA.22', jednostka: 'mm', wynik: graniczneMm, opis: `Załącznik krajowy: L/${mianownik}. Dla wspornika L to dwa wysięgi.`, wzor: S`w_{max} = \frac{L}{${String(mianownik)}}`, ...podstaw`\frac{${znaczaco(dlugosc, 3)} \cdot 10^3}{${wpisz(Liczba.zNormy(mianownik, { norma: 'EC3-1-1:2006', punkt: 'NA.22' }, ugiecie.mianownik), 0)}}` });
 }
 
 function grupa(id: GrupaKrokow['id'], nazwa: string, pisz: (slad: Slad) => void): GrupaKrokow[] {
@@ -73,7 +73,7 @@ function grupa(id: GrupaKrokow['id'], nazwa: string, pisz: (slad: Slad) => void)
 }
 
 export function krokiPreta(pret: PretStalowy, wynik: WynikPreta, ugiecie: UgieciePreta, sprawdzone: readonly { id: IdSprawdzeniaStali }[]): GrupaKrokow[] {
-  const o: OpisywanyPret = { pret, wynik, dane: Liczba.dane(pret) };
+  const o: OpisywanyPret = { pret, wynik, dane: Liczba.dane(pret), ugiecie: Liczba.dane(ugiecie) };
   const przekroj = nowySlad();
   const material = krokiMaterialu({ gatunek: pret.gatunek, wybor: Wybor.zPola(o.dane, 'gatunek'), najgrubszaMm: najgrubszaScianka(pret.przekroj), fy: wynik.fy, epsilon: wynik.statecznosc.klasa.epsilon }, przekroj);
   krokiKlasy(o, wynik.statecznosc.klasa, przekroj);
@@ -93,7 +93,7 @@ export function krokiPreta(pret: PretStalowy, wynik: WynikPreta, ugiecie: Ugieci
     { id: 'stal-srodnik', nazwa: 'Smukłość środnika', pisz: (s) => krokiSrodnika(o, material, s) },
     { id: 'stal-docisk', nazwa: wynik.docisk?.nadPodpora === false ? 'Środnik pod siłą skupioną' : 'Środnik nad podporą', pisz: (s) => { if (wynik.docisk) krokiDocisku(o, wynik.docisk, material, s); } },
     { id: 'stal-ugiecie', nazwa: 'Ugięcie', pisz: (s) => krokiUgiecia(o, ugiecie, s) },
-    { id: 'stal-drgania', nazwa: 'Drgania stropu', pisz: (s) => { if (ugiecie.drgania) krokiDrgan(Liczba.zRachunku('Ugięcie prawie stałe', ugiecie.drgania.prawieStaleMm, 'mm', [o.dane.przekroj.Iy, o.dane.dlugoscM]), ugiecie.drgania, pret.dlugoscM, s); } },
+    { id: 'stal-drgania', nazwa: 'Drgania stropu', pisz: (s) => { if (ugiecie.drgania && o.ugiecie.drgania) krokiDrgan(Liczba.zRachunku('Ugięcie prawie stałe', ugiecie.drgania.prawieStaleMm, 'mm', [o.ugiecie.drgania.prawieStaleMm]), ugiecie.drgania, pret.dlugoscM, s); } },
   ];
 
   return [
