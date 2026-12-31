@@ -5,7 +5,7 @@
  * w jednym miejscu, więc obwiednia i konkretna kombinacja pokazywana użytkownikowi nie mogą się rozjechać.
  * Skutkiem może być siła w przekroju, reakcja albo ugięcie: każde z nich ma własny najgorszy układ.
  */
-import { TABELA_ODDZIALYWAN, type GrupaZmienna, type ParametryKombinacji, type Psi } from '../dane/oddzialywania.ts';
+import { NA_DACHU_OSOBNO, TABELA_ODDZIALYWAN, type GrupaZmienna, type ParametryKombinacji, type Psi } from '../dane/oddzialywania.ts';
 import { sinCos } from '../przekroj/kat.ts';
 import type { IdOddzialywania } from '../schemat.ts';
 import type { RuchPodpor, IdStanu, Obwiednia, Sytuacja, Tablica, ZakresReakcji } from '../wyniki.ts';
@@ -231,13 +231,18 @@ export function obwiedniaReakcji(model: WarunkiKombinacji, przypadki: readonly P
   return zakresReakcji(zestaw, regulyStanu(model, zestaw, stan), przypadki);
 }
 
+export const uzytkoweDachuOsobno = (przypadki: readonly NaKtorymDachu[]): boolean => (['uzytkowe', 'klimat'] as const).every((co) => przypadki.some((p) => naDachu(p) === co));
+
+export const osobneNaDachu = <T extends NaKtorymDachu>(dzialania: readonly T[]): readonly (readonly T[])[] =>
+  (uzytkoweDachuOsobno(dzialania) ? (['uzytkowe', 'klimat'] as const).map((co) => dzialania.filter((d) => naDachu(d) !== co)) : [dzialania]);
+
 /** Równowaga położenia (EQU): 1,1 dla ciężaru, który unosi, 0,9 dla tego, który dociska. EN 1990, tablica A1.2(A). */
 export const GAMMA_EQU = { niekorzystne: 1.1, korzystne: 0.9 } as const;
 
 /** @param przypadki z `przypadkiRownowagi`, bo w EQU ten sam ciężar w jednym przęśle unosi podporę, a w innym ją dociska */
 export function obwiedniaRownowagi(model: WarunkiKombinacji, przypadki: readonly Przypadek[]): ZakresReakcji[] {
   const zestaw = zbudujZestaw(model, przypadki);
-  return zakresReakcji(zestaw, [regulaRownowagi(model.projekt.parametry, zestaw)], przypadki);
+  return zakresReakcji(zestaw, regulyRownowagi(model.projekt.parametry, zestaw), przypadki);
 }
 
 function zakresReakcji(zestaw: Zestaw, reguly: readonly Regula[], przypadki: readonly Przypadek[]): ZakresReakcji[] {
@@ -282,7 +287,7 @@ export interface Odrywanie {
  */
 export function odrywanie(model: WarunkiKombinacji, przypadki: readonly Przypadek[], podpora: number, rownowaga: boolean): Odrywanie {
   const zestaw = zbudujZestaw(model, przypadki);
-  const reguly = rownowaga ? [regulaRownowagi(model.projekt.parametry, zestaw)] : regulyStanu(model, zestaw, 'sgn');
+  const reguly = rownowaga ? regulyRownowagi(model.projekt.parametry, zestaw) : regulyStanu(model, zestaw, 'sgn');
   const { mnozniki } = najgorszyUklad(zestaw, reguly, przypadki.map((p) => -p.reakcje[podpora]!.R));
   let unosi = 0;
   let dociska = 0;
@@ -435,7 +440,15 @@ interface Regula {
   /** Której wersji konstrukcji dotyczy. */
   wersja?: string | undefined;
   trwanie: GrupaTrwania;
+  pomija?: NaDachu;
 }
+
+type NaDachu = 'uzytkowe' | 'klimat';
+
+const osobnoNaDachu = (reguly: readonly Regula[], { jednostki }: Pick<Zestaw, 'jednostki'>): Regula[] =>
+  (dzialaOsobno(jednostki) ? reguly.flatMap((r): Regula[] => [{ ...r, pomija: 'klimat' }, { ...r, pomija: 'uzytkowe' }]) : [...reguly]);
+
+const dzialaOsobno = (jednostki: readonly Jednostka[]): boolean => (['uzytkowe', 'klimat'] as const).every((co) => jednostki.some((j) => j.naDachu === co));
 
 type ParametrySgn = Omit<ParametryKombinacji, 'szachownica'>;
 
@@ -445,7 +458,7 @@ function regulySgn({ projekt: { parametry: p }, sytuacja }: { projekt: { paramet
     staleNiekorzystne: 1, staleKorzystne: 1, osiadanieKorzystne: 0,
     wiodace: ({ psi1 }) => psi1, towarzyszace: ({ psi2 }) => psi2, wyjatkowe: true, trwanie: BEZ_WAGI,
   };
-  if (sytuacja === 'wyjatkowa') return [wyjatkowa];
+  if (sytuacja === 'wyjatkowa') return osobnoNaDachu([wyjatkowa], zestaw);
   const podstawowa = { staleNiekorzystne: p.gammaGsup, staleKorzystne: p.gammaGinf, osiadanieKorzystne: 0, wyjatkowe: false, trwanie: BEZ_WAGI };
   const towarzyszace = ({ psi0 }: Psi) => p.gammaQ * psi0;
   const reguly: Regula[] = p.kombinacja === '6.10'
@@ -455,13 +468,13 @@ function regulySgn({ projekt: { parametry: p }, sytuacja }: { projekt: { paramet
         { ...podstawowa, staleNiekorzystne: p.ksi * p.gammaGsup, wiodace: () => p.gammaQ, towarzyszace },
       ];
   if (sytuacja !== 'trwala' && zestaw.jednostki.some((j) => j.rola === 'wyjatkowe')) reguly.push(wyjatkowa);
-  return reguly;
+  return osobnoNaDachu(reguly, zestaw);
 }
 
 function regulyStanu(model: WarunkiKombinacji, zestaw: Zestaw, stan: StanKombinacji): Regula[] {
   const { wersje } = zestaw;
   // Odchyłek pionu nie bierze się do użytkowalności, 5.2(3), więc tam zostaje wersja podstawowa.
-  if (stan !== 'sgn') return [{ ...REGULY_SGU[stan], wersja: wersje[0] }];
+  if (stan !== 'sgn') return osobnoNaDachu([{ ...REGULY_SGU[stan], wersja: wersje[0] }], zestaw);
   const podstawowe = regulySgn(model, zestaw);
   const reguly = (model.waga ?? JEDNAKOWA).flatMap((trwanie) => podstawowe.map((r) => ({ ...r, trwanie })));
 
@@ -469,11 +482,11 @@ function regulyStanu(model: WarunkiKombinacji, zestaw: Zestaw, stan: StanKombina
 }
 
 /** 6.10 z zestawem A. Osiadanie, które dociska podporę, pomijamy tak jak w nośności. */
-const regulaRownowagi = ({ gammaQ }: ParametryKombinacji, { wersje }: Zestaw): Regula => ({
-  wersja: wersje[0],
+const regulyRownowagi = ({ gammaQ }: ParametryKombinacji, zestaw: Zestaw): Regula[] => osobnoNaDachu([{
+  wersja: zestaw.wersje[0],
   staleNiekorzystne: GAMMA_EQU.niekorzystne, staleKorzystne: GAMMA_EQU.korzystne, osiadanieKorzystne: 0,
   wiodace: () => gammaQ, towarzyszace: ({ psi0 }) => gammaQ * psi0, wyjatkowe: false, trwanie: BEZ_WAGI,
-});
+}], zestaw);
 
 const SGU = { staleNiekorzystne: 1, staleKorzystne: 1, osiadanieKorzystne: 1, wyjatkowe: false, trwanie: BEZ_WAGI };
 
@@ -490,7 +503,7 @@ const REGULY_SGU: Record<Exclude<StanKombinacji, 'sgn'>, Regula> = {
  * Część obciążenia, o której kombinacja decyduje osobno. Działa jeden z wariantów, a wariant to przypadki działające razem.
  * `czesciami` znaczy, że z wybranego wariantu działają tylko te przypadki, które szkodzą: wiatr wieje w jedną stronę naraz, ale nie na każde przęsło.
  */
-type Jednostka = { dzialanie: IdOddzialywania; warianty: number[][]; czesciami?: true; wersja?: string } & (
+type Jednostka = { dzialanie: IdOddzialywania; warianty: number[][]; czesciami?: true; wersja?: string; naDachu?: NaDachu } & (
   | { rola: 'stale'; osiadanie: boolean }
   | { rola: 'zmienne'; grupa: GrupaZmienna; psi: Psi }
   | { rola: 'wyjatkowe' }
@@ -523,7 +536,16 @@ function zbudujZestaw(model: WarunkiKombinacji, przypadki: readonly Przypadek[])
   return zestaw;
 }
 
-type OpisPrzypadku = Pick<Przypadek, 'idObciazenia' | 'dzialanie' | 'polozenie' | 'zwrot' | 'lustro' | 'grupa' | 'wersja' | 'osiadanie'>;
+type OpisPrzypadku = Pick<Przypadek, 'idObciazenia' | 'dzialanie' | 'polozenie' | 'zwrot' | 'lustro' | 'grupa' | 'wersja' | 'osiadanie' | 'pozaDachem'>;
+
+type NaKtorymDachu = Pick<OpisPrzypadku, 'dzialanie' | 'pozaDachem'>;
+
+function naDachu({ dzialanie, pozaDachem }: NaKtorymDachu): NaDachu | null {
+  if (dzialanie === NA_DACHU_OSOBNO.uzytkowe) return 'uzytkowe';
+  const { grupa } = TABELA_ODDZIALYWAN[dzialanie];
+
+  return !pozaDachem && NA_DACHU_OSOBNO.klimat.some((g) => g === grupa) ? 'klimat' : null;
+}
 
 function nowyZestaw(przypadki: readonly OpisPrzypadku[], szachownica: boolean): Zestaw {
   const osobne = new Map<string, number[]>();
@@ -540,7 +562,8 @@ function nowyZestaw(przypadki: readonly OpisPrzypadku[], szachownica: boolean): 
     const wDwieStrony = !przejazd && numery.some((k) => przypadki[k]!.zwrot === -1);
     const zwrot = (z: 1 | -1) => numery.filter((k) => przypadki[k]!.zwrot === z);
     const warianty = wykluczanie !== undefined ? wCalosci(przypadki, numery) : przejazd ? numery.map((k) => [k]) : wDwieStrony ? [zwrot(1), zwrot(-1)] : [numery];
-    const wspolne = { dzialanie, warianty, ...(wersja !== undefined && { wersja }) };
+    const [dach, ...inne] = new Set(numery.map((k) => naDachu(przypadki[k]!)));
+    const wspolne = { dzialanie, warianty, ...(wersja !== undefined && { wersja }), ...(dach && inne.length === 0 && { naDachu: dach }) };
     switch (oddzialywanie.grupa) {
       case 'stale':
         return [{ rola: 'stale', osiadanie, ...wspolne }];
@@ -581,7 +604,7 @@ function wCalosci(przypadki: readonly OpisPrzypadku[], numery: readonly number[]
 }
 
 /** Czy reguła dotyczy innej wersji konstrukcji albo krótszych obciążeń nie bierze. */
-const pozaRegula = (j: Jednostka, r: Regula): boolean => (j.wersja !== undefined && j.wersja !== r.wersja) || !nalezyDoGrupy(r.trwanie, j.dzialanie);
+const pozaRegula = (j: Jednostka, r: Regula): boolean => (j.wersja !== undefined && j.wersja !== r.wersja) || (r.pomija !== undefined && j.naDachu === r.pomija) || !nalezyDoGrupy(r.trwanie, j.dzialanie);
 
 /** Reguła rozpisana na jednostki zestawu, żeby w każdej stacji zostało samo dodawanie. Daje te same liczby co `najgorsza`. */
 interface RegulaWLiczbach {

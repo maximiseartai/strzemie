@@ -7,6 +7,7 @@ interface Norma {
 
 export const NORMY = {
   'EC0:2004': { znak: 'PN-EN 1990:2004' },
+  'EC1-1-1:2004': { znak: 'PN-EN 1991-1-1:2004' },
   'EC1-1-2:2006': { znak: 'PN-EN 1991-1-2:2006' },
   'EC1-1-3:2005': { znak: 'PN-EN 1991-1-3:2005' },
   'EC1-1-4:2008': { znak: 'PN-EN 1991-1-4:2008' },
@@ -34,6 +35,7 @@ const WLASNY_NUMER = /^(?:\d+\.|NA\.\d|[A-J]\.\d|zał\. |załącznik |tabl\. |ry
 
 const NAZWANE: readonly (readonly [RegExp, Zrodlo])[] = [
   [/^(?:EC0|(?:PN-)?EN 1990)\b/u, { norma: 'EC0:2004' }],
+  [/^PN-EN 1991-1-1\b/u, { norma: 'EC1-1-1:2004' }],
   [/^PN-EN 1991-1-2\b/u, { norma: 'EC1-1-2:2006' }],
   [/^PN-EN 1991-1-3\b/u, { norma: 'EC1-1-3:2005' }],
   [/^PN-EN 1991-1-4\b/u, { norma: 'EC1-1-4:2008' }],
