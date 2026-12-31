@@ -8,7 +8,7 @@ import { szuflada } from '../api/przegladarka.ts';
 import { pobierzPlik } from '../api/zapis.ts';
 import { useProjekt } from '../stan/projekt.ts';
 import { useWidok } from '../stan/widok.ts';
-import { noweZadanie } from './edycja.ts';
+import { noweZadanie } from '@strzemie/edycja/zadanie';
 
 export interface Ukladane {
   klucz: string;

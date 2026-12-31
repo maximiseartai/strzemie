@@ -10,7 +10,9 @@
   },
   "dependencies": {
     "@hono/node-server": "^2.2.0",
+    "@modelcontextprotocol/server": "2.6.0",
     "@strzemie/dokumenty": "*",
+    "@strzemie/narzedzia": "*",
     "@strzemie/silnik": "*",
     "@strzemie/strop": "*",
     "@strzemie/uklady": "*",
@@ -18,5 +20,9 @@
     "@strzemie/zestaw": "*",
     "hono": "^5.0.6",
     "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@modelcontextprotocol/client": "2.6.0",
+    "@modelcontextprotocol/sdk": "1.32.3"
   }
 }

@@ -124,7 +124,7 @@ export function otwartyElement(t0: Teczka, id: string, nr: number, ktora: 'najgo
     ...(plyta && { przekroj: { streszczenie: (p: Projekt) => zJednostka(p.przekroj.h, 'wymiar'), Tresc: GruboscPlyty }, zbrojenie: { streszczenie: opisPretowPlyty, Tresc: PretyPlyty } }),
   };
   return {
-    nazwa: nazwaSztuki(t0, id, nr), poczatek, zamknij: zakonczPraceWElemencie,
+    element: { id, nr }, nazwa: nazwaSztuki(t0, id, nr), poczatek, zamknij: zakonczPraceWElemencie,
     przyjmij: (belka) => {
       const nowa = wpisz(t0, poZmianach(e0, poczatek, belka, zRzutu));
       const zSilami = nowa === t0 ? poczatek : belkaElementu(nowa, policzSily(nowa), id, nr);

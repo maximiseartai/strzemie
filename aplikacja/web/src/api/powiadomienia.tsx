@@ -12,13 +12,15 @@ interface Powiadomienie {
   czas?: number;
   przycisk?: string;
   onPrzycisk?: () => void;
+  onZamknij?: () => void;
 }
 
-export function powiadom({ tytul, opis, czas = 6000, przycisk, onPrzycisk }: Powiadomienie): void {
+export function powiadom({ tytul, opis, czas = 6000, przycisk, onPrzycisk, onZamknij }: Powiadomienie): void {
   const id = menedzer.add({
     title: tytul,
     description: opis,
     timeout: czas,
+    ...(onZamknij && { onClose: onZamknij }),
     ...(przycisk ? {
       actionProps: {
         children: przycisk,

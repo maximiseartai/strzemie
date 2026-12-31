@@ -12,8 +12,14 @@ import type { Uklad } from '@strzemie/uklady';
 import { otworzProjekt, useProjekt, type Zrodlo } from './projekt.ts';
 import type { GrupaDanych } from './widok.ts';
 
+export interface ElementNaEkranie {
+  id: string;
+  nr: number;
+}
+
 /** Pręt ramy albo element stropu otwarty jak belka. Funkcje daje katalog `uklad/` albo `teczka/`, więc belka działa bez ich kodu. */
 export interface OtwartyPret {
+  element: ElementNaEkranie;
   /** Nazwa z rysunku, na przykład „Rygiel BC”. */
   nazwa: string;
   /** Belka z siłami, od której zaczyna się praca. */
@@ -52,6 +58,7 @@ export interface InnaGrupa {
 
 /** Słup albo stopa ze stropu na swoim ekranie. Dokumentem zostaje strop, więc układ nie jest nigdzie zapisywany osobno, a każda jego zmiana od razu wraca do stropu. */
 export interface ZeStropu {
+  element: ElementNaEkranie;
   /** Na przykład „Słup 2”. */
   nazwa: string;
   /** Która to sztuka. Pusty, gdy jest jedna. */

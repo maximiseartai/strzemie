@@ -1,0 +1,102 @@
+import { Hono } from 'hono';
+import { bodyLimit } from 'hono/body-limit';
+import { streamSSE } from 'hono/streaming';
+import { LIMIT_TRESCI, zPolecenie } from '@strzemie/narzedzia/okno';
+import { z } from 'zod';
+import { drzwiAgenta, tylkoWlasnaStrona } from './drzwi.ts';
+import { nowyMost, type ZdarzenieOkna } from './most.ts';
+import { nowyToken, odczytajPlik, sciezkaPlikuAgenta, usunPlik, zapiszPlik } from './plik.ts';
+
+export interface OpcjeAgenta {
+  katalogDanych: string;
+  polecenie: readonly string[];
+  wersja: string;
+}
+
+export interface Polaczenie {
+  kto: string;
+  kiedy: string;
+  droga: 'stdio' | 'HTTP';
+}
+
+export interface Agent {
+  dlaStrony: Hono;
+  dlaAgenta: Hono;
+  dziala(adres: string): void;
+  zamknij(): void;
+}
+
+const LIMIT_ODPOWIEDZI_OKNA = 8 * LIMIT_TRESCI;
+const zNazwa = z.string().max(200);
+const zUstawienia = z.strictObject({ wlaczony: z.boolean() });
+const zOkno = z.strictObject({ nazwa: zNazwa });
+const zZlecenieStdio = z.strictObject({ kto: z.string().min(1).max(80), polecenie: zPolecenie.nullable() });
+
+export function utworzAgenta({ katalogDanych, polecenie, wersja }: OpcjeAgenta): Agent {
+  const plik = sciezkaPlikuAgenta(katalogDanych);
+  let token = odczytajPlik(plik)?.token ?? null;
+  let adres = '';
+  let polaczenie: Polaczenie | null = null;
+  const most = nowyMost(() => adres);
+  const zapisz = (): void => (token === null ? usunPlik(plik) : zapiszPlik(plik, { token, adres: adres || null, wersja }));
+  const polaczono = (kto: string, droga: Polaczenie['droga']): void => { polaczenie = { kto, droga, kiedy: new Date().toISOString() }; };
+  const stan = () => ({ wlaczony: token !== null, polaczenie, polecenie, plik, adres: `${adres}/mcp`, okna: most.ile() });
+
+  const dlaStrony = new Hono().use(tylkoWlasnaStrona);
+  dlaStrony.get('/', (c) => c.json(stan()));
+  dlaStrony.post('/', async (c) => {
+    const { wlaczony } = zUstawienia.parse(await c.req.json());
+    if (wlaczony !== (token !== null)) {
+      token = wlaczony ? nowyToken() : null;
+      if (!wlaczony) most.zamknij();
+      zapisz();
+    }
+    return c.json(stan());
+  });
+  dlaStrony.post('/token', (c) => {
+    if (token !== null) token = nowyToken();
+    zapisz();
+    return c.json(stan());
+  });
+  dlaStrony.post('/okna', async (c) => (token === null ? c.json({ wlaczony: false }) : c.json({ wlaczony: true, ...most.zglos(zOkno.parse(await c.req.json()).nazwa) })));
+  dlaStrony.get('/okna/:klucz/zdarzenia', async (c, dalej) => {
+    await dalej();
+    c.res.headers.set('Connection', 'close');
+  }, (c) => streamSSE(c, async (strumien) => {
+    let zakoncz = () => {};
+    const koniec = new Promise<void>((ok) => { zakoncz = ok; });
+    const nadaj = (z: ZdarzenieOkna) => {
+      void strumien.writeSSE({ data: JSON.stringify(z) }).then(() => { if (z.co !== 'polecenie') zakoncz(); });
+    };
+    const odlacz = most.podlacz(c.req.param('klucz'), nadaj);
+    if (!odlacz) return nadaj({ co: 'koniec' });
+    strumien.onAbort(() => { odlacz(); zakoncz(); });
+    await koniec;
+  }));
+  dlaStrony.post('/okna/:klucz/odpowiedzi/:nr', bodyLimit({ maxSize: LIMIT_ODPOWIEDZI_OKNA }), async (c) => c.json({ przyjeto: most.odpowiedz(c.req.param('klucz'), Number(c.req.param('nr')), await c.req.json()) }));
+  dlaStrony.post('/okna/:klucz/uzyte', async (c) => c.json({ jest: most.uzyte(c.req.param('klucz'), zOkno.parse(await c.req.json()).nazwa) }));
+  dlaStrony.onError((_, c) => c.json({ blad: 'Złe zapytanie.' }, 400));
+
+  const dlaAgenta = new Hono();
+  dlaAgenta.use('/okno', drzwiAgenta(() => token), bodyLimit({ maxSize: LIMIT_TRESCI + 1024 }));
+  dlaAgenta.post('/okno', async (c) => {
+    const zlecenie = zZlecenieStdio.safeParse(await c.req.json().catch(() => null));
+    if (!zlecenie.success) return c.text('Złe zapytanie.', 400);
+    const { kto, polecenie: p } = zlecenie.data;
+    polaczono(kto, 'stdio');
+    return c.json({ wersja, odpowiedz: p && (await most.wykonaj(p, { kto, przerwij: c.req.raw.signal })) });
+  });
+
+  return {
+    dlaStrony,
+    dlaAgenta,
+    dziala: (nowy) => {
+      adres = nowy;
+      if (token !== null) zapisz();
+    },
+    zamknij: () => {
+      most.zamknij();
+      if (token !== null && odczytajPlik(plik)?.adres === adres) zapiszPlik(plik, { token, adres: null, wersja });
+    },
+  };
+}

@@ -10,9 +10,11 @@
     "typy": "tsc -p ."
   },
   "dependencies": {
+    "@strzemie/dokumenty": "*",
     "@strzemie/powierzchnie": "*",
     "@strzemie/silnik": "*",
     "@strzemie/strop": "*",
-    "@strzemie/uklady": "*"
+    "@strzemie/uklady": "*",
+    "@strzemie/zadania": "*"
   }
 }

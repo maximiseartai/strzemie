@@ -7,7 +7,7 @@
  * Osie: x w prawo, y w górę. W tarczy to ściana widziana z przodu, w płycie rzut z góry.
  * Siły są dodatnie w dół: w tarczy to kierunek −y, a w płycie prostopadle do rysunku. Ugięcie płyty też jest dodatnie w dół.
  */
-import { GATUNKI_STALI, KLASY_BETONU, RODZAJE_KRUSZYWA, zProjekt } from '@strzemie/silnik';
+import { GATUNKI_STALI, KLASY_BETONU, RODZAJE_KRUSZYWA, zProjekt, zSladAgenta } from '@strzemie/silnik';
 import { zKombinacja, zPrzypadek, zWiez } from '@strzemie/uklady';
 import { z } from 'zod';
 
@@ -125,6 +125,7 @@ const wspolne = {
   przypadki: z.array(zPrzypadek.omit({ obustronny: true })).min(1).max(20),
   kombinacje: z.array(zKombinacja).max(50).optional(),
   parametry: z.object({ gammaC, gammaS, alfaCC, kombinacja, gammaGsup, gammaGinf, gammaQ, ksi }),
+  agent: zSladAgenta,
 };
 
 const zTarczaKsztalt = z.object({

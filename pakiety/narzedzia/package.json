@@ -1,0 +1,26 @@
+{
+  "name": "@strzemie/narzedzia",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./okno": "./src/okno.ts"
+  },
+  "scripts": {
+    "typy": "tsc -p ."
+  },
+  "dependencies": {
+    "@strzemie/dokumenty": "*",
+    "@strzemie/edycja": "*",
+    "@strzemie/powierzchnie": "*",
+    "@strzemie/silnik": "*",
+    "@strzemie/strop": "*",
+    "@strzemie/uklady": "*",
+    "@strzemie/uproszczony": "*",
+    "@strzemie/wymiana": "*",
+    "@strzemie/zadania": "*",
+    "@strzemie/zestaw": "*",
+    "zod": "^4.6.7"
+  }
+}

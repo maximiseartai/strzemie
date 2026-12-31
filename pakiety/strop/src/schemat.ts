@@ -4,7 +4,7 @@
  * Jednostki jak w belce: m, a wymiary przekrojów mm, kN, kNm, kN/m. Siła przekazana jest dodatnia, gdy dociska odbiorcę.
  */
 import { z } from 'zod';
-import { ODDZIALYWANIA, zKsztaltStopy, zParametry, zPlyta, zProjekt, zZbrojenieSlupa } from '@strzemie/silnik';
+import { ODDZIALYWANIA, zKsztaltStopy, zParametry, zPlyta, zProjekt, zSladAgenta, zZbrojenieSlupa } from '@strzemie/silnik';
 import { zElementSlup, zElementStopa, zMaterial } from '@strzemie/uklady';
 
 const id = z.string().min(1).max(40);
@@ -121,6 +121,7 @@ export const zTeczka = z.object({
     /** `zajecia` = na każdym styku zostaje największa reakcja. `uklad` = siły w jednym elemencie pochodzą z jednego układu obciążeń. */
     skladanie: z.enum(['zajecia', 'uklad']),
   }),
+  agent: zSladAgenta,
 });
 
 export type Teczka = z.infer<typeof zTeczka>;

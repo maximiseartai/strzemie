@@ -3,7 +3,7 @@ import { spawn, type ChildProcess } from 'node:child_process';
 import { once } from 'node:events';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { join, resolve } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import { expect, test as podstawa, type BrowserContext, type Locator, type Page } from '@playwright/test';
 import type { Projekt } from '@strzemie/silnik';
 import { wytrzyma, zSila } from './silnik.ts';
@@ -30,6 +30,17 @@ export class Serwer {
       once(proces, 'exit').then(([kod]) => { throw new Error(`Serwer nie wstał, kod ${String(kod)}.`); }),
     ]);
     this.adres = /http:\/\/localhost:\d+/.exec(String(linia))![0];
+  }
+
+  get plikAgenta(): string {
+    return join(dirname(this.baza), 'agent.json');
+  }
+
+  async zakonczLagodnie(): Promise<number | null> {
+    const koniec = once(this.proces!, 'exit') as Promise<[number | null]>;
+    this.proces!.kill('SIGTERM');
+    this.proces = null;
+    return (await koniec)[0];
   }
 
   async zatrzymaj(): Promise<void> {

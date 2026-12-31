@@ -279,7 +279,7 @@ export function otwartyPret(u0: Uklad, id: string): PretRamy {
   const N = (belka: Projekt) => belka.obciazenia.find((o) => o.id === idZRamy('N'));
   const zUkladu = (u: Uklad): Projekt => (u === u0 ? poczatek : belkaZPreta(u, id));
   return {
-    nazwa, poczatek, doUkladu, zUkladu, zamknij: zakonczPraceWBelce,
+    element: { id, nr: 0 }, nazwa, poczatek, doUkladu, zUkladu, zamknij: zakonczPraceWBelce,
     przyjmij: (belka) => {
       const nowy = doUkladu(belka);
       zmienUklad(() => nowy, PRACA_W_BELCE);

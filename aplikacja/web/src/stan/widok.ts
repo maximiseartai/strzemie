@@ -64,6 +64,7 @@ interface StanWidoku {
   pekniecie: Pekniecie | null;
   /** Belka zaraz pęknie, a użytkownik ma wskazać gdzie. `x` to miejsce pod kursorem, m. */
   pytanie: { x: number | null } | null;
+  notka: boolean;
 }
 
 export const useWidok = create<StanWidoku>(() => ({
@@ -86,6 +87,7 @@ export const useWidok = create<StanWidoku>(() => ({
   ciecie: false,
   pekniecie: null,
   pytanie: null,
+  notka: false,
 }));
 
 /** Na telefonie pod bryłą jest jedno miejsce, więc otwarcie jednej rzeczy zamyka drugą. */

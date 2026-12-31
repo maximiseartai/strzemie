@@ -1,0 +1,105 @@
+import { z } from 'zod';
+
+export const LIMIT_TRESCI = 1024 * 1024;
+export const CZEKAJ_NA_OKNO_MS = 15_000;
+export const CZEKAJ_NA_CZLOWIEKA_MS = 45_000;
+export const CZEKAJ_NA_GEST_MS = 2_000;
+
+export const zIdOkna = z.string().regex(/^[a-z0-9]{1,12}$/);
+export const zWersja = z.string().regex(/^[a-z0-9]{1,12}\.\d{1,9}$/, 'To nie jest wersja z narzędzia stan.');
+export const oknoWersji = (wersja: string): string => wersja.slice(0, wersja.indexOf('.'));
+
+const opis = z.string().min(1).max(300);
+const idZapisu = z.string().min(1).max(80);
+const nazwa = z.string().trim().min(1).max(120);
+
+export const STRONY_EKRANU = ['dokument', 'znajdz', 'uniesie', 'prety', 'klocki', 'roznica', 'przemieszczenia', 'zadania'] as const;
+export const WIDOKI_EKRANU = ['3d', 'wykresy', 'proba', 'obliczenia', 'rzut'] as const;
+export const KOLORY = ['brak', 'wytezenie', 'ugiecie', 'betonNaprezenia', 'stalNaprezenia', 'rysy'] as const;
+export const STANY_OBCIAZEN = ['teraz', 'sgn', 'charakterystyczna', 'quasiStala'] as const;
+export const KAMERY = ['start', 'bok', 'przod', 'gora'] as const;
+
+export const zZmianaEkranu = z.strictObject({
+  strona: z.enum(STRONY_EKRANU).optional(),
+  widok: z.enum(WIDOKI_EKRANU).optional(),
+  otworz: z.string().max(40).optional(),
+  zaznacz: z.string().max(40).optional(),
+  kolory: z.enum(KOLORY).optional(),
+  stanObciazen: z.enum(STANY_OBCIAZEN).optional(),
+  x: z.number().nonnegative().optional(),
+  kamera: z.enum(KAMERY).optional(),
+});
+export type ZmianaEkranu = z.infer<typeof zZmianaEkranu>;
+
+export const zPolecenie = z.discriminatedUnion('co', [
+  z.strictObject({ co: z.literal('migawka'), okno: zIdOkna.optional() }),
+  z.strictObject({ co: z.literal('zapisz'), wersja: zWersja, tresc: z.unknown(), opis }),
+  z.strictObject({ co: z.enum(['cofnij', 'ponow']), wersja: zWersja }),
+  z.strictObject({ co: z.literal('otworz'), wersja: zWersja, tresc: z.unknown(), opis }),
+  z.strictObject({ co: z.literal('otworzZapisany'), wersja: zWersja, id: idZapisu }),
+  z.strictObject({ co: z.literal('zapiszKopie'), wersja: zWersja, nazwa }),
+  z.strictObject({ co: z.literal('usunZapisany'), wersja: zWersja, id: idZapisu }),
+  z.strictObject({ co: z.literal('zapisane'), okno: zIdOkna.optional() }),
+  z.strictObject({ co: z.literal('ekran'), wersja: zWersja, zmiana: zZmianaEkranu, zrzut: z.boolean() }),
+  z.strictObject({ co: z.literal('pobierz'), wersja: zWersja, plik: z.strictObject({ nazwa: z.string().min(1).max(160), typ: z.string().max(80), base64: z.string() }) }),
+  z.strictObject({ co: z.literal('notka'), wersja: zWersja }),
+  z.strictObject({ co: z.literal('uloz'), wersja: zWersja, zadanie: z.unknown() }),
+]);
+export type Polecenie = z.infer<typeof zPolecenie>;
+
+export const zEkran = z.object({
+  strona: z.string(),
+  widok: z.string(),
+  otwartyElement: z.object({ id: z.string(), nr: z.number(), nazwa: z.string() }).nullable(),
+  zaznaczone: z.string().nullable(),
+  widoczne: z.boolean(),
+});
+export type Ekran = z.infer<typeof zEkran>;
+
+const zZapisany = z.object({ id: z.string(), nazwa: z.string(), zmieniono: z.string() });
+export type Zapisany = z.infer<typeof zZapisany>;
+
+export const zOdpowiedz = z.discriminatedUnion('stan', [
+  z.object({
+    stan: z.literal('migawka'),
+    wersja: zWersja,
+    tresc: z.unknown(),
+    ekran: zEkran,
+    historia: z.object({ cofnij: z.boolean(), ponow: z.boolean() }),
+    zadanie: z.unknown().optional(),
+    adres: z.string().optional(),
+    bezOkna: z.boolean().optional(),
+    inneOkna: z.array(z.object({ okno: z.string(), nazwa: z.string() })).optional(),
+  }),
+  z.object({ stan: z.literal('zrobiono'), wersja: zWersja }),
+  z.object({ stan: z.literal('konflikt'), wersja: zWersja, zmieniono: z.string() }),
+  z.object({ stan: z.literal('zajete') }),
+  z.object({ stan: z.literal('nic') }),
+  z.object({ stan: z.literal('odmowa'), powod: z.string() }),
+  z.object({ stan: z.literal('zapisane'), lista: z.array(zZapisany) }),
+  z.object({ stan: z.literal('ekran'), wersja: zWersja, ekran: zEkran, zrzut: z.object({ typ: z.string(), base64: z.string() }).optional() }),
+]);
+export type Odpowiedz = z.infer<typeof zOdpowiedz>;
+export type Migawka = Extract<Odpowiedz, { stan: 'migawka' }>;
+
+export interface Zlecajacy {
+  kto: string;
+  przerwij: AbortSignal;
+}
+
+export interface Okno {
+  wykonaj(polecenie: Polecenie, zlecajacy: Zlecajacy): Promise<Odpowiedz>;
+}
+
+export const odmowa = (powod: string): Odpowiedz => ({ stan: 'odmowa', powod });
+
+export const KOMUNIKATY = {
+  wylaczony: 'Agent jest wyłączony w Strzemieniu. Poproś użytkownika, żeby go włączył: menu pod nazwą, Agent.',
+  brakOkna: (adres: string) => `Strzemię działa, ale żadne jego okno nie jest otwarte. Poproś użytkownika, żeby otworzył ${adres}, i wywołaj stan jeszcze raz.`,
+  nieMaTegoOkna: 'Tego okna już nie ma: zamknięto je albo odświeżono. Nic nie zrobiono. Wywołaj stan i użyj nowej wersji.',
+  zamknietoWTrakcie: 'Okno zamknięto albo odświeżono w trakcie. Nie wiadomo, czy zmiana doszła, więc jej nie powtarzaj. Wywołaj stan i sprawdź.',
+  nieOdpowiada: 'Okno nie odpowiedziało na czas. Nie wiadomo, czy zmiana doszła, więc jej nie powtarzaj. Wywołaj stan i sprawdź.',
+  czlowiekNieOdpowiedzial: 'Użytkownik nie potwierdził tego w oknie Strzemienia. Nic nie zrobiono.',
+  zajete: 'Użytkownik właśnie coś przesuwa albo wpisuje. Nic nie zmieniono. Spróbuj za chwilę.',
+  zadanieStudenta: 'W oknie jest otwarte zadanie od prowadzącego. Dopóki jest otwarte, agent nie liczy i nie pokazuje danych. Powiedz użytkownikowi, że to zadanie ma rozwiązać sam.',
+} as const;

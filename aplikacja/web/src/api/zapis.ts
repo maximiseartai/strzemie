@@ -127,9 +127,16 @@ export async function otworzPrzyklad(projekt: Projekt): Promise<void> {
   otworzKopie(await zWolnaNazwa(projekt), 'Otwarto kopię', true);
 }
 
-function otworzKopie(kopia: Tresc, slowa: string, zPowrotem: boolean): void {
+export async function otworzOdAgenta(tresc: Tresc): Promise<boolean> {
+  zamknijOkno();
+  if (!(await zapiszPrzedZmiana())) return false;
+  otworzKopie(await zWolnaNazwa(tresc), 'Agent otworzył', true, true);
+  return true;
+}
+
+function otworzKopie(kopia: Tresc, slowa: string, zPowrotem: boolean, doZapisania = false): void {
   const [poprzedni, wroc] = [dokument(), powrot()];
-  otworzTresc(kopia, null);
+  otworzTresc(kopia, null, doZapisania);
   useWidok.setState(naEkranie(kopia));
   if (zPowrotem) powiadom({
     tytul: `${slowa}: ${kopia.nazwa}`,
@@ -233,7 +240,7 @@ export function zapiszDoPliku(): void {
   pobierzPlik(JSON.stringify(tresc, null, 2), 'application/json', nazwaPliku(tresc.nazwa, 'json'));
 }
 
-export function pobierzPlik(tresc: string, typ: string, nazwa: string): void {
+export function pobierzPlik(tresc: string | Uint8Array<ArrayBuffer>, typ: string, nazwa: string): void {
   const url = URL.createObjectURL(new Blob([tresc], { type: typ }));
   const a = document.createElement('a');
   a.href = url;

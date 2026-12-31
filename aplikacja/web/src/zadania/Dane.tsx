@@ -7,7 +7,7 @@ import { useSzerokosc } from '../przekroj/szerokosc.ts';
 import { szerokoscTekstu } from '../ui/etykiety.ts';
 import { NAKLADKA, PoleLiczbowe, Przycisk, Przyciski } from '../ui/index.tsx';
 import { useZapytanie } from '../ui/kursor.tsx';
-import { bladZakresu, mozeDojsc, takSamoJak, zacznijZmieniac, zmienne, zmienParametr, zostawStala, type Zmienne } from './edycja.ts';
+import { bladZakresu, mozeDojsc, takSamoJak, zacznijZmieniac, zmienne, zmienParametr, zostawStala, type Zmienne } from '@strzemie/edycja/zadanie';
 import { wartosc, wartoscPola, zakresParametru, zJednostka } from './opis.ts';
 import { Podpis, szerokoscNapisu } from './pola.tsx';
 import { Rysunek } from './Rysunek.tsx';

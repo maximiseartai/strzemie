@@ -6,7 +6,7 @@ import { gotoweBledy, pola, wielkosciZadania, type Pytanie, type Wielkosc, type 
 import { Liczba } from '../dane/pola.tsx';
 import { Symbol } from '../obliczenia/Tekst.tsx';
 import { Dodaj, NAKLADKA, POLE, Przycisk, Przyciski, Segmenty, Wybor } from '../ui/index.tsx';
-import { nowePytanie } from './edycja.ts';
+import { nowePytanie } from '@strzemie/edycja/zadanie';
 import type { Postep } from './licz.ts';
 import { symbolWielkosci, wartosc, wynik } from './opis.ts';
 import { PustaLiczba } from './pola.tsx';

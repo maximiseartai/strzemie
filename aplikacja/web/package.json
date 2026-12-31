@@ -17,6 +17,7 @@
     "@strzemie/dokumenty": "*",
     "@strzemie/edycja": "*",
     "@strzemie/metody": "*",
+    "@strzemie/narzedzia": "*",
     "@strzemie/powierzchnie": "*",
     "@strzemie/silnik": "*",
     "@strzemie/strop": "*",

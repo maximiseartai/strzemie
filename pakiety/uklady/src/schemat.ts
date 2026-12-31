@@ -8,7 +8,7 @@
  * w płaszczyźnie pionowej, a góra zostaje górą także wtedy, gdy pręt narysowano od prawej. W pręcie pionowym patrzy w lewo.
  */
 import {
-  GATUNKI_STALI, KLASY_BETONU, KLASY_CEMENTU, ODDZIALYWANIA, RODZAJE_KRUSZYWA, zGrunt, zKsztaltStopy, zObciazenie, zOpcjeStopy, zPrzekroj, zProjekt, zWspolczynnikiGruntu, zZbrojenieSlupa, zZestawSilStopy, type Wiez,
+  GATUNKI_STALI, KLASY_BETONU, KLASY_CEMENTU, ODDZIALYWANIA, RODZAJE_KRUSZYWA, zGrunt, zKsztaltStopy, zObciazenie, zOpcjeStopy, zPrzekroj, zProjekt, zSladAgenta, zWspolczynnikiGruntu, zZbrojenieSlupa, zZestawSilStopy, type Wiez,
 } from '@strzemie/silnik';
 import { z } from 'zod';
 
@@ -352,6 +352,7 @@ const zKsztaltUkladu = z.object({
   obciazenia: z.array(zObciazenieUkladu).max(5000),
   kombinacje: z.array(zKombinacja).max(200).optional(),
   elementy: z.array(zElement).max(500).optional(),
+  agent: zSladAgenta,
 });
 export type Uklad = z.infer<typeof zKsztaltUkladu>;
 
