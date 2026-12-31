@@ -1,5 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import type { Locator, Page } from '@playwright/test';
+import { bezUwag } from './axe.ts';
 import { kartki, pozaKartka } from './papier.ts';
 import { doDruku, expect, odpowiedz, otworzWidok, test, wpisz } from './zaplecze.ts';
 
@@ -47,13 +48,15 @@ for (const { karta, rysunki } of ELEMENTY) {
   });
 }
 
-test('słup sam: wysokość rygla i pręty na wyższe piętro zmieniają długość pręta', async ({ page }) => {
+test('słup sam: wysokość rygla i pręty na wyższe piętro zmieniają długość pręta', async ({ page, browserName }) => {
   await otworzElement(page, 'Słup');
   await doDruku(page, 'Rysunek zbrojenia');
   const dlugosc = async (): Promise<number> => Number((await okno(page).getByRole('row').nth(2).getByRole('cell').nth(3).innerText()).replace(/\s/g, ''));
   const brakRygla = okno(page).getByText('Program nie wie, jaki rygiel stoi na słupie');
   await expect(brakRygla).toBeVisible();
   const bezRygla = await dlugosc();
+
+  if (browserName === 'chromium') await bezUwag(page, 'rysunek zbrojenia');
 
   await wpisz(okno(page).getByRole('textbox', { name: 'Wysokość rygla na słupie, mm' }), '500');
   await expect(brakRygla).toHaveCount(0);
