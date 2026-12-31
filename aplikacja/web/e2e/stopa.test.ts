@@ -12,7 +12,7 @@ import { expect, KLATKA, menuBelki, odpowiedz, otworzWidok, poRuchu, przeciagnij
 test.use({ pierwszyRaz: true });
 
 const uchwyt = (page: Page, co: string): Locator => page.locator(`[data-uchwyt="${co}"]`);
-/** Pole, w które trafia mysz i palec. */
+/** Pole, w które trafia mysz. */
 const chwyt = (page: Page, co: 'sila' | 'bokL' | 'bokB' | 'wysokosc' | 'slup' | `warstwa-${number}`): Locator => uchwyt(page, co).locator('[class*="_pole_"]').first();
 const zapisana = async (page: Page, serwer: Serwer): Promise<ElementStopa> => {
   await expect(page.getByText('Zapisano', { exact: true })).toBeAttached();
@@ -167,7 +167,7 @@ test('siła w ręku odsuwa się od środka, część stopy się odrywa, a cofni�
   await expect(odpowiedz(page)).toHaveText('Stopa spełnia warunki');
 });
 
-test('krawędź, wysokość i słup na bryle: mysz i palec', async ({ page }) => {
+test('krawędź, wysokość i słup na bryle idą za myszą', async ({ page }) => {
   await otworz(page);
   await przeciagnij(page, chwyt(page, 'bokB'), 10, 40);
   await expect(wiersz(page, 'Kształt')).toContainText(/2,6\s×\s(2,[1-9]|3)/);

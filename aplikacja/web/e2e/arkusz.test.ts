@@ -17,9 +17,6 @@ async function otworzZebro(page: Page): Promise<void> {
   await page.goto('/');
   await zMenu(page, 'Przykładowe belki');
   await page.getByRole('button', { name: ZEBRO.nazwa }).click();
-  // Na dotyku pierwsze stuknięcie pokazuje opis, a belkę otwiera przycisk w nim.
-  const otworz = page.getByRole('button', { name: 'Otwórz belkę' });
-  if (await otworz.isVisible().catch(() => false)) await otworz.click();
   await expect(odpowiedz(page)).toHaveText(/^Belka wytrzyma/);
 }
 const uchwyt = (page: Page, nazwa: string | RegExp, nr = 0) => page.getByRole('slider', { name: nazwa }).nth(nr);
@@ -81,7 +78,6 @@ test('koniec pręta w ręku: linia nośności, masa i liczby zmieniają się w t
   });
   const [przed, po] = await stan();
   for (const co of ['uchwyt', 'x', 'nosnosc', 'masa'] as const) expect(po[co], co).not.toBe(przed[co]);
-  // WebKit po zmianie rysunku zgłasza jeszcze raz prawdziwe miejsce myszy, więc dalej idzie już ona.
   await page.mouse.move(r.x + r.width / 2 - 72, r.y + r.height / 2, { steps: 4 });
   // Pręt jest teraz za krótki: widać, gdzie i ile brakuje, i mówi to też warunek w pasku.
   await expect(page.getByText(/^brakuje [\d,]+/)).toBeVisible();

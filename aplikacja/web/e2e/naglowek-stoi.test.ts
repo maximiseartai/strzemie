@@ -3,7 +3,7 @@ import type { Page } from '@playwright/test';
 import { odczytaj } from './lista.ts';
 import { expect, menuBelki, otworzGrupe, otworzWidok, test, ustoi, zMenu } from './zaplecze.ts';
 
-const TELEFON = { width: 390, height: 844 };
+const WASKIE_OKNO = { width: 638, height: 614 };
 
 const NAGLOWEK = 'button[aria-expanded]:not([aria-haspopup]):not([role="combobox"]):not([disabled]):not([aria-disabled="true"])';
 
@@ -85,8 +85,7 @@ async function ruchyPoKliknieciu(page: Page): Promise<string[]> {
 }
 
 test.describe('nagłówek stoi od chwili kliknięcia', () => {
-  test.use({ viewport: TELEFON });
-  test.beforeEach(({ browserName, isMobile }) => { test.skip(browserName === 'chromium' && !isMobile, 'Wąski ekran w Chromium sprawdza telefon.'); });
+  test.use({ viewport: WASKIE_OKNO });
 
   for (const [ekran, otworz] of Object.entries(BELKA)) {
     test(`belka: ${ekran}`, async ({ page }) => {
@@ -109,7 +108,7 @@ test.describe('nagłówek stoi od chwili kliknięcia', () => {
   });
 
   for (const trzyma of [60, 120]) {
-    test(`drugie naciśnięcie trzymane ${trzyma} ms zamyka grupę, na której leżał palec`, async ({ page }) => {
+    test(`drugie naciśnięcie trzymane ${trzyma} ms zamyka grupę, na której stał kursor`, async ({ page }) => {
       await page.goto('/');
       const grupa = page.getByRole('button', { name: /^Długość i podpory/ });
 

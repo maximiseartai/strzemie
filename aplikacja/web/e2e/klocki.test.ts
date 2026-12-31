@@ -26,7 +26,6 @@ async function wpisz(page: Page, ...wartosci: (string | null)[]): Promise<void> 
     await page.keyboard.press('Enter');
   }
 }
-const telefon = (page: Page) => page.evaluate(() => matchMedia('(pointer: coarse)').matches);
 
 test('kto ma sam przekrój, trafia do niego w dwóch kliknięciach: z menu i z kształtu belki', async ({ page }) => {
   await otworz(page);
@@ -181,7 +180,7 @@ test('przekrój zostaje po odświeżeniu, a cofanie nie rusza belki', async ({ p
   await zMenu(page, 'Dowolny przekrój');
   await expect(liczba(page, 'Pole')).toHaveText('88,37');
   await page.getByRole('button', { name: 'Wróć do belki (Esc)' }).click();
-  if (!(await telefon(page))) await expect(page.getByRole('button', { name: /^Cofnij/ })).toBeDisabled();
+  await expect(page.getByRole('button', { name: /^Cofnij/ })).toBeDisabled();
 });
 
 for (const na of ['Klocki', 'Rdzeń', 'Naprężenia'] as const) {

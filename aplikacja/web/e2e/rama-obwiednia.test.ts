@@ -234,7 +234,6 @@ test('trzy obwiednie na Wykresach też mówią, z której są kombinacji', async
   await otworzWidok(page, 'Wykresy');
   for (const nazwa of ['moment zginający', 'siła poprzeczna', 'siła podłużna']) await expect(page.getByText(new RegExp(`^Obwiednia: ${nazwa}`))).toBeVisible();
   const N = page.getByRole('img', { name: /^Siła podłużna/ });
-  // Dolny pasek telefonu zasłania to, co przeglądarka uważa za widoczne.
   await N.evaluate((el) => el.scrollIntoView({ block: 'center' }));
   const r = (await N.boundingBox())!;
   // Słup środkowy ściska najmocniej, więc coś leży pod kursorem w środku rysunku na pewno dopiero po przejechaniu po nim.

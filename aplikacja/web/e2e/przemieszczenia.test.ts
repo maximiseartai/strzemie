@@ -1,4 +1,4 @@
-/** Mechanika budowli: cała droga na belce i na ramie, myszą, palcem i z klawiatury. Oczekiwane liczby liczy ten sam pakiet, a jego sprawdza Python. */
+/** Mechanika budowli: cała droga na belce i na ramie, myszą i z klawiatury. Oczekiwane liczby liczy ten sam pakiet, a jego sprawdza Python. */
 import type { Locator, Page } from '@playwright/test';
 import { czteryCyfry, metodaSil, odPrzyczyn, przygotujPrzemieszczenie, rownania, ruchPunktu, wedlugPrzyczyn, wPunkcie, wspolczynnik } from '@strzemie/metody';
 import { policzUklad, type Uklad } from '@strzemie/uklady';

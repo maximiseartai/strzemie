@@ -96,7 +96,6 @@ test('wykładowca: od belki do kartek, klucza i arkusza', async ({ page }) => {
 });
 
 test('papier: 30 stojących kartek i klucz na jednej leżącej', async ({ page }) => {
-  // Kartka jest szersza niż telefon, a tu liczy się papier.
   await page.setViewportSize({ width: 1200, height: 900 });
   await zMenu(page, 'Zadanie dla studentów');
   for (const n of ['Rozpiętość AB', 'Użytkowe', 'Wysokość']) await zmieniaj(page, n);
@@ -129,14 +128,7 @@ test('student: link, numer, a potem odpowiedzi krok po kroku', async ({ page, dr
   const wPasku = page.url().includes('#zadanie=');
   const link = wPasku ? page.url() : await page.evaluate(() => navigator.clipboard.readText());
   const s = drugieOkno;
-  const otworz = async () => {
-    if (link) return void await s.goto(link);
-    // Webkit oddaje schowek tylko człowiekowi, więc student dostaje to samo w pliku.
-    await s.goto('/');
-    await zMenu(s, 'Zadanie dla studentów');
-    await s.getByRole('button', { name: 'Inne zadania' }).click();
-    await s.locator('input[type="file"][aria-label="Plik zadania"]').setInputFiles({ name: 'zadanie.json', mimeType: 'application/json', buffer: Buffer.from(tresc) });
-  };
+  const otworz = () => s.goto(link);
   await otworz();
   // Kod strony i zadanie z linku przychodzą po starcie programu.
   await expect(naglowek(s)).toHaveText('Wpisz swój numer z listy', { timeout: 20_000 });

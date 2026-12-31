@@ -58,7 +58,7 @@ const zapisano = (page: Page) => expect(page.getByText('Zapisano', { exact: true
 const zapiszUSiebie = (page: Page): Locator => page.getByRole('button', { name: 'Zapisz u siebie' });
 const link = async (belka: Json): Promise<string> => `./#belka=${await koduj(belka)}`;
 
-/** Wkleja tak jak człowiek, bo odczytu schowka przez stronę Safari nie pozwala włączyć w teście. */
+/** Wkleja tak jak człowiek, bez odczytu schowka przez stronę. */
 async function zeSchowka(page: Page): Promise<string> {
   const pole = await page.evaluateHandle(() => {
     const e = document.body.appendChild(document.createElement('textarea'));
