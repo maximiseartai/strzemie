@@ -47,9 +47,11 @@ async function bramkaCzekaNaMaszyny(): Promise<boolean> {
 
 async function przepuscBramke(): Promise<void> {
   const start = performance.now();
+  let powiedziane = false;
 
   while (performance.now() - start < NAJDLUZEJ_PRZEPUSZCZAJ_BRAMKE_MS && (await bramkaCzekaNaMaszyny().catch(() => false))) {
-    console.log('Na maszyny czeka bramka przed main, więc idzie pierwsza. Zaczynam zaraz po niej.');
+    if (!powiedziane) console.log('Na maszyny czeka bramka przed main, więc idzie pierwsza. Zaczynam zaraz po niej.');
+    powiedziane = true;
     await setTimeout(CO_ILE_PYTAC_MS);
   }
 }
