@@ -463,7 +463,10 @@ export function rygielRamy(u0: Uklad, id: string, poczatek: Projekt = belkaZPret
       if (!policzone.ok) return { ...policzone, mechanizm: null };
       const przypadki = doZbadania.has(belka) ? policzone.przypadki.map(bezPodluznej) : policzone.przypadki;
 
-      return popraw(analizuj(belka, undefined, przypadki, pokazany?.(przypadki)));
+      const wynik = popraw(analizuj(belka, undefined, przypadki, pokazany?.(przypadki)));
+      const { pominiete } = policzone.sily;
+
+      return wynik.ok && pominiete.length > 0 ? { ...wynik, pominiete } : wynik;
     },
     doProby: (belka) => {
       if (doZbadania.has(belka)) return belka;

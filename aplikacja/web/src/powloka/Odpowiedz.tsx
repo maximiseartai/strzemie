@@ -58,7 +58,7 @@ function useWerdykt(wynik: Policzone) {
   const wiadomo = useCoWiadomoO(useProjekt((s) => s.projekt));
   const oPeknieciu = zdanieOPeknieciu(wynik.model, wiadomo);
   const bezZapasu = useWidok((s) => s.widok === 'proba');
-  const { zdanie, przekroczony } = odpowiedz({ sprawdzenia: wynik.analiza.sprawdzenia, zapas, niePeka: mowiZeNiesie(wiadomo), bezZapasu });
+  const { zdanie, przekroczony } = odpowiedz({ sprawdzenia: wynik.analiza.sprawdzenia, zapas, pominiete: wynik.pominiete, niePeka: mowiZeNiesie(wiadomo), bezZapasu });
   const nazwany = useNazwanyPret();
   return { zapas, wiadomo, peka: oPeknieciu !== null, przekroczony, tresc: nazwany(oPeknieciu ?? zdanie), zle: oPeknieciu !== null || przekroczony !== null };
 }

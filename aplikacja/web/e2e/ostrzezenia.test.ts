@@ -64,23 +64,24 @@ test('każda metoda, która liczy układ, pokazuje ostrzeżenie rachunku', async
   }
 });
 
-test('rama ostrzega o osi pojazdu poza prętem, a rygiel, słup i stopa z tej ramy nie podają wyniku bez niego', async ({ page }) => {
+test('rama ostrzega o osi pojazdu poza prętem, a rygiel, słup i stopa z tej ramy podają liczby bez niego i nie mówią, że wytrzymają', async ({ page }) => {
   await otworzDokument(page, zPojazdemWystajacymPozaPret(zbudujZaczatek('projekt')));
   await expect(odpowiedz(page)).toHaveText(/^Moment do/);
   await expect(ostrzezenia(page)).toContainText(GUBIONE);
   await otworzWidok(page, 'Obliczenia');
 
   const elementy = [
-    { tabela: 'Rygle', przycisk: /^Rygiel DE, moment nad prawym słupem/ },
-    { tabela: 'Słupy', przycisk: /^Słup BE, N max/ },
-    { tabela: 'Stopy', przycisk: /^Otwórz stopę pod słupem B, N max/ },
+    { tabela: 'Rygle', przycisk: /^Rygiel DE, moment nad prawym słupem/, zdanie: /^Rygiel DE/ },
+    { tabela: 'Słupy', przycisk: /^Słup BE, N max/, zdanie: /^Słup BE/ },
+    { tabela: 'Stopy', przycisk: /^Otwórz stopę pod słupem B, N max/, zdanie: /^Stopa / },
   ];
 
   const kolumna = page.getByRole('region', { name: 'Odpowiedź' });
 
-  for (const { tabela, przycisk } of elementy) {
+  for (const { tabela, przycisk, zdanie } of elementy) {
     await page.getByRole('region', { name: tabela, exact: true }).getByRole('button', { name: przycisk }).click();
-    await expect(odpowiedz(page), tabela).toHaveText('Nie da się policzyć');
+    await expect(odpowiedz(page), tabela).toHaveText(zdanie);
+    await expect(odpowiedz(page), 'liczba bez werdyktu „wytrzyma”').toHaveText(/bez pominiętego obciążenia ma .*\d/);
     await expect(kolumna, tabela).toContainText(GUBIONE);
     await kolumna.getByRole('button', { name: 'Rama z projektu' }).click();
   }

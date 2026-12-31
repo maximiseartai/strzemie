@@ -250,9 +250,9 @@ function policzona() {
 }
 
 export function zdanieNaGorze(): string {
-  const { model, analiza: { sprawdzenia, zapas } } = policzona();
+  const { model, pominiete, analiza: { sprawdzenia, zapas } } = policzona();
 
-  return zdanieOPeknieciu(model, wiadomo()) ?? odpowiedz({ sprawdzenia, zapas, niePeka: mowiZeNiesie(wiadomo()) }).zdanie;
+  return zdanieOPeknieciu(model, wiadomo()) ?? odpowiedz({ sprawdzenia, zapas, pominiete, niePeka: mowiZeNiesie(wiadomo()) }).zdanie;
 }
 
 export function zdaniePodBelka(): string | null {
