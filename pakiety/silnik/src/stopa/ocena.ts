@@ -1,13 +1,17 @@
 /** Obliczenia stopy: każda kombinacja przez każdy warunek, a na liście sprawdzeń zostaje najgorsza. */
-import { nieDotyczy, pl, sprawdzenie, zeroJedynkowe } from '../sgn/wspolne.ts';
-import type { Sprawdzenie, Uwaga } from '../wyniki.ts';
+import { pl } from '../sgn/wspolne.ts';
+import type { Uwaga } from '../wyniki.ts';
+import { SLABSZA_WARSTWA, type CzegoNieObejmuje } from '../zakres.ts';
 import { wysokosc, type DaneStopy, type KierunekStopy } from './dane.ts';
-import { katTarcia, nosnoscGruntu, obrot, podanyOpor, przesuw, type NosnoscGruntu, type Obrot, type PodanyOpor, type Przesuw } from './grunt.ts';
+import { katTarcia, nosnoscGruntu, obrot, podanyOpor, przesuw, staleZObuStron, type NosnoscGruntu, type Obrot, type PodanyOpor, type Przesuw } from './grunt.ts';
 import { ciezarStopy, kombinacjeStopy, type CiezarStopy, type KombinacjaStopy } from './obciazenia.ts';
 import { przebicieStopy, type PrzebicieStopy } from './przebicie.ts';
+import { uwagiPrzemarzania } from './przemarzanie.ts';
 import { cm2, KIERUNKI_PRACY, podparcia, pretyStopy, type PretyKierunku } from './przekroje.ts';
+import { maSlabsza, nosnoscSlabszej, type NosnoscSlabszej } from './slabsza.ts';
 import { zakotwienieStopy, type ZakotwienieStopy } from './zakotwienie.ts';
 import { kierunkiPretow, rozstawPretow, scinanieStopy, zginanieStopy, type ScinanieStopy, type ZginanieStopy } from './zginanie.ts';
+import { ocenyStopy, zakresStopy, type SprawdzenieStopy } from './zakres.ts';
 
 /** Wynik warunku w kombinacji, w której jest najgorzej. `kombinacja` to numer w `WynikStopy.kombinacje`. */
 export type Najgorszy<T> = T & { kombinacja: number };
@@ -17,12 +21,14 @@ export interface WynikGruntu {
   opor: Najgorszy<PodanyOpor> | null;
   zOdplywem: Najgorszy<NosnoscGruntu> | null;
   bezOdplywu: Najgorszy<NosnoscGruntu> | null;
+  slabsza: Najgorszy<NosnoscSlabszej> | null;
   /** Najgorszy z warunków z odpływem i bez. null = nie ma siły poziomej albo nie podano tarcia. */
   przesuw: Najgorszy<Przesuw> | null;
   obrot: Najgorszy<Obrot>;
   /** Suma |e|/bok od obciążeń stałych i pierwiastek z sumy kwadratów od wszystkich, wartości charakterystyczne. */
   rdzenOdStalych: Najgorszy<{ wartosc: number }>;
   odrywanie: Najgorszy<{ wartosc: number }>;
+  rdzenZeZmiennymi: Najgorszy<{ wartosc: number }>;
 }
 
 export interface WynikStopy {
@@ -38,7 +44,8 @@ export interface WynikStopy {
   przebicie: Najgorszy<PrzebicieStopy> | null;
   /** Kombinacja, w której grunt jest wykorzystany najbardziej. Od niej ekran zaczyna rysunek odporu. */
   miarodajna: number;
-  sprawdzenia: Sprawdzenie[];
+  sprawdzenia: SprawdzenieStopy[];
+  nieObejmuje: CzegoNieObejmuje;
   uwagi: Uwaga[];
 }
 
@@ -68,6 +75,11 @@ export function ocenGrunt(dane: DaneStopy, kombinacje: readonly KombinacjaStopy[
     opor: g.rodzaj === 'opor' ? najgorszy(kombinacje, (k) => podanyOpor(dane, g, k), wytezenie) : null,
     zOdplywem: parametry && najgorszy(kombinacje, (k) => nosnoscGruntu(dane, parametry, k, 'zOdplywem'), wytezenie),
     bezOdplywu: parametry?.cu === undefined ? null : najgorszy(kombinacje, (k) => nosnoscGruntu(dane, parametry, k, 'bezOdplywu'), wytezenie),
+    slabsza: maSlabsza(g) ? najgorszy(kombinacje, (k) => {
+      const [zOdplywem, bezOdplywu] = [nosnoscSlabszej(dane, g, k, 'zOdplywem'), g.slabsza.cu === undefined ? null : nosnoscSlabszej(dane, g, k, 'bezOdplywu')];
+
+      return bezOdplywu !== null && bezOdplywu.wytezenie > zOdplywem.wytezenie ? bezOdplywu : zOdplywem;
+    }, wytezenie) : null,
     przesuw: najgorszy(kombinacje, (k) => {
       if (k.obliczeniowe.H === 0) return null;
       const [a, b] = [przesuw(dane, k, 'zOdplywem'), przesuw(dane, k, 'bezOdplywu')];
@@ -76,6 +88,7 @@ export function ocenGrunt(dane: DaneStopy, kombinacje: readonly KombinacjaStopy[
     obrot: najgorszy(kombinacje, (k) => obrot(dane, k), wytezenie)!,
     rdzenOdStalych: najgorszy(kombinacje, (k) => (tylkoStale(k) ? { wartosc: mimosrod(dane, k)[0] + mimosrod(dane, k)[1] } : null), (w) => w.wartosc)!,
     odrywanie: najgorszy(kombinacje, (k) => ({ wartosc: Math.hypot(...mimosrod(dane, k)) }), (w) => w.wartosc)!,
+    rdzenZeZmiennymi: najgorszy(kombinacje, (k) => ({ wartosc: mimosrod(dane, k)[0] + mimosrod(dane, k)[1] }), (w) => w.wartosc)!,
   };
 }
 
@@ -102,18 +115,23 @@ export function policzStope(dane: DaneStopy): WynikStopy {
     ciezar, kombinacje, prety: pretyStopy(dane), grunt, zginanie, zakotwienie, scinanie, przebicie,
     miarodajna: [grunt.opor, grunt.zOdplywem, grunt.bezOdplywu].filter((w) => w !== null).reduce((a, b) => (b.wytezenie > a.wytezenie ? b : a)).kombinacja,
   };
-  return { ...wynik, sprawdzenia: sprawdzenia(dane, wynik), uwagi: uwagiStopy(dane, wynik) };
+  return { ...wynik, sprawdzenia: sprawdzenia(dane, wynik), nieObejmuje: zakresStopy(dane), uwagi: uwagiStopy(dane, wynik) };
 }
 
 const wyjatkowa = ({ sytuacja }: KombinacjaStopy): { sytuacja?: 'wyjatkowa' } => (sytuacja === 'wyjatkowa' ? { sytuacja } : {});
 
-type BezListy = Omit<WynikStopy, 'sprawdzenia' | 'uwagi'>;
+type BezListy = Omit<WynikStopy, 'sprawdzenia' | 'nieObejmuje' | 'uwagi'>;
+const NA_ZAJECIACH = 1 / 6;
+
 const NAZWY_KIERUNKOW: Record<KierunekStopy, string> = { L: 'wzdłuż L', B: 'wzdłuż B' };
 
-export function sprawdzeniaGruntu(dane: DaneStopy, { opor, zOdplywem, bezOdplywu, przesuw: p, obrot: o, rdzenOdStalych, odrywanie }: WynikGruntu, kombinacje: readonly KombinacjaStopy[]): Sprawdzenie[] {
+export function sprawdzeniaGruntu(dane: DaneStopy, { opor, zOdplywem, bezOdplywu, slabsza, przesuw: p, obrot: o, rdzenOdStalych, odrywanie, rdzenZeZmiennymi }: WynikGruntu, kombinacje: readonly KombinacjaStopy[]): SprawdzenieStopy[] {
+
+  const { sprawdzenie, nieDotyczy } = ocenyStopy(dane);
+
   const { opcje, grunt: g } = dane;
   const wspolne = (k: number) => ({ grupa: 'nosnosc', warunek: 'max', x: null, ...wyjatkowa(kombinacje[k]!) }) as const;
-  const nosnosc = (id: string, nazwa: string, punkt: string, w: Najgorszy<NosnoscGruntu>) => sprawdzenie({
+  const nosnosc = (id: 'nosnoscZOdplywem' | 'nosnoscBezOdplywu', nazwa: string, punkt: string, w: Najgorszy<NosnoscGruntu>) => sprawdzenie({
     id, nazwa, punkt, jednostka: 'kN', wartosc: w.Vd, granica: w.Rd, wytezenie: w.wytezenie, ...wspolne(w.kombinacja),
     opis: { dobrze: 'Grunt nie zostanie wypchnięty spod stopy.', zle: 'Grunt zostanie wypchnięty spod stopy. Powiększ ją albo posadów głębiej.' },
   });
@@ -126,6 +144,10 @@ export function sprawdzeniaGruntu(dane: DaneStopy, { opor, zOdplywem, bezOdplywu
     })] : []),
     ...(zOdplywem ? [nosnosc('nosnoscZOdplywem', 'Nośność gruntu z odpływem', 'EC7, 6.5.2, zał. D.4', zOdplywem)] : []),
     ...(bezOdplywu ? [nosnosc('nosnoscBezOdplywu', 'Nośność gruntu bez odpływu', 'EC7, 6.5.2, zał. D.3', bezOdplywu)] : []),
+    ...(slabsza ? [sprawdzenie({
+      id: 'nosnoscSlabszej', nazwa: 'Nośność słabszej warstwy', punkt: `EC7, 6.5.2.2(5), zał. ${slabsza.warunki === 'zOdplywem' ? 'D.4' : 'D.3'}`, jednostka: 'kN', wartosc: slabsza.Vd, granica: slabsza.Rd, wytezenie: slabsza.wytezenie, ...wspolne(slabsza.kombinacja),
+      opis: { dobrze: 'Słabsza warstwa głębiej też wytrzyma.', zle: 'Stopa przebije mocniejszy grunt i wciśnie się w słabszą warstwę. Powiększ ją albo posadów płycej, dalej od tej warstwy.' },
+    })] : []),
     p ? sprawdzenie({
       id: 'przesuwStopy', nazwa: 'Przesuw', punkt: 'EC7, 6.5.3', jednostka: 'kN', wartosc: p.Hd, granica: p.Rd, wytezenie: p.wytezenie, ...wspolne(p.kombinacja),
       opis: { dobrze: 'Tarcie pod stopą trzyma ją w miejscu.', zle: 'Siła pozioma przesunie stopę. Dociąż ją, powiększ albo przejmij siłę ściągiem.' },
@@ -145,10 +167,16 @@ export function sprawdzeniaGruntu(dane: DaneStopy, { opor, zOdplywem, bezOdplywu
       id: 'rdzenStopy', nazwa: 'Rdzeń od obciążeń stałych', punkt: 'zasada z zajęć', jednostka: '', wartosc: rdzenOdStalych.wartosc, granica: 1 / 6, ...wspolne(rdzenOdStalych.kombinacja), grupa: 'uzytkowalnosc',
       opis: { dobrze: 'Od obciążeń stałych cała podstawa dociska grunt.', zle: 'Już obciążenia stałe odrywają część podstawy, więc stopa będzie się powoli przechylać. Przesuń ją pod siłę albo powiększ.' },
     })] : []),
+    ...(opcje.rdzenZeZmiennymi ? [sprawdzenie({
+      id: 'rdzenZeZmiennymi', nazwa: 'Rdzeń od stałych i zmiennych', punkt: 'zasada z zajęć', jednostka: '', wartosc: rdzenZeZmiennymi.wartosc, granica: NA_ZAJECIACH, ...wspolne(rdzenZeZmiennymi.kombinacja), grupa: 'uzytkowalnosc',
+      opis: { dobrze: 'Także ze zmiennymi cała podstawa dociska grunt.', zle: 'Ze zmiennymi część podstawy się odrywa. Eurokod na to pozwala, a zasada z zajęć nie. Powiększ stopę albo przesuń ją pod siłę.' },
+    })] : []),
   ];
 }
 
-function sprawdzenia(dane: DaneStopy, w: BezListy): Sprawdzenie[] {
+function sprawdzenia(dane: DaneStopy, w: BezListy): SprawdzenieStopy[] {
+
+  const { sprawdzenie, zeroJedynkowe, nieDotyczy } = ocenyStopy(dane);
   const { stopa, stal } = dane;
   const { zbrojenie: z } = stopa;
   const najcienszy = Math.min(z.L.srednica, z.B.srednica);
@@ -215,15 +243,38 @@ function uwagiStopy(dane: DaneStopy, w: BezListy): Uwaga[] {
   const uwagi: Uwaga[] = [];
   const dodaj = (poziom: Uwaga['poziom'], pole: string, tresc: string) => uwagi.push({ poziom, pole, tresc });
   if (w.kombinacje.some((k) => !k.obliczeniowe.efektywne.odpor)) dodaj('blad', 'stopa.stopnie', 'Siła wypada poza podstawę, więc stopa się przewraca i zbrojenia nie da się policzyć. Powiększ ją albo przesuń pod siłę.');
-  if (grunt.rodzaj === 'parametry' && grunt.cu === undefined && grunt.c > 0) dodaj('informacja', 'grunt.cu', 'Grunt jest spoisty, ale nie podano jego wytrzymałości bez odpływu, więc sprawdzona jest tylko nośność z odpływem.');
+  if (grunt.rodzaj === 'parametry' && grunt.cu === undefined && grunt.c > 0) dodaj('ostrzezenie', 'grunt.cu', 'Nie podano wytrzymałości bez odpływu, więc nośność spoistego gruntu zaraz po obciążeniu nie jest sprawdzona.');
   if (grunt.rodzaj === 'opor' && grunt.tarcie === undefined && w.kombinacje.some((k) => k.obliczeniowe.H > 0)) dodaj('ostrzezenie', 'grunt.tarcie', 'Podaj kąt tarcia pod stopą, żeby program sprawdził przesuw.');
+
   const gora = Math.max(w.zginanie.L?.MGora ?? 0, w.zginanie.B?.MGora ?? 0);
+
   if (gora > 0) dodaj('informacja', 'stopa.zbrojenie', `Część stopy odrywa się od gruntu i wisi na słupie. Górę rozciąga moment ${pl(gora, 1)} kNm, a górnych prętów program nie dobiera.`);
-  if (stopa.glebokosc < 0.5) dodaj('ostrzezenie', 'stopa.glebokosc', 'Stopa leży płycej niż 0,5 m. Mróz i deszcz mogą naruszyć grunt pod nią.');
+  if (!maSlabsza(grunt)) dodaj('informacja', 'grunt.slabsza', SLABSZA_WARSTWA.tresc);
+  uwagi.push(...uwagiPrzemarzania(stopa.glebokosc, stopa.przemarzanie), ...uwagiObciazeniaTerenu(dane, w));
+
+  const { wartosc } = w.grunt.rdzenZeZmiennymi;
+
+  if (!dane.opcje.rdzenZeZmiennymi && wartosc > NA_ZAJECIACH && Number.isFinite(wartosc)) dodaj('informacja', 'opcje.rdzenZeZmiennymi', `Od stałych i zmiennych siła wychodzi poza rdzeń: ${pl(wartosc, 3)} przy granicy 1/6. Eurokod pozwala na 1/3, ale na zajęciach często wymaga się 1/6. Tę zasadę włącza się w założeniach.`);
   const { L, B } = stopa.stopnie[0]!;
   const h = wysokosc(stopa);
   if (stopa.rodzaj === 'stopa' && Math.max(L, B) > 2.5 * Math.min(L, B)) dodaj('informacja', 'stopa.stopnie', 'Stopa jest bardzo wydłużona i pracuje prawie jak belka. Odpór gruntu może się różnić od liniowego.');
   const wysieg = Math.max(0, ...(['L', 'B'] as const).map((q) => w.zginanie[q]?.wspornik.dlugosc ?? 0));
   if (wysieg > 2.5 * h) dodaj('ostrzezenie', 'stopa.stopnie', `Stopa jest cienka: wspornik ma ${pl(wysieg / h, 1)} jej wysokości. Ugnie się i nacisk nie będzie liniowy. Podwyższ ją.`);
   return uwagi;
+}
+
+function uwagiObciazeniaTerenu(dane: DaneStopy, { grunt, kombinacje }: BezListy): Uwaga[] {
+  const { naziom = 0 } = dane.stopa;
+  const { zOdplywem } = grunt;
+
+  if (naziom === 0 || staleZObuStron(dane.stopa) > 0 || dane.grunt.rodzaj !== 'parametry' || !zOdplywem) {
+    return [];
+  }
+
+  const zObuStron = nosnoscGruntu({ ...dane, stopa: { ...dane.stopa, naziomZObuStron: true } }, dane.grunt, kombinacje[zOdplywem.kombinacja]!, 'zOdplywem');
+
+  return [{
+    poziom: 'informacja', pole: 'stopa.naziom',
+    tresc: `Posadzka waży na stopie, ale oporu gruntu nie podnosi, bo nie zaznaczono, że leży na stałe z obu stron. Gdyby leżała, opór wyniósłby ${pl(zObuStron.Rd, 0)} zamiast ${pl(zOdplywem.Rd, 0)} kN. Wcześniej program doliczał ją zawsze.`,
+  }];
 }

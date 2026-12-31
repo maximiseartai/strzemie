@@ -18,6 +18,12 @@ export interface CiezarStopy {
   M: WKierunkach<number>;
   /** Woda wypycha stopę do góry. */
   wypor: number;
+  naziomZmienny: ObciazenieNaStopie;
+}
+
+export interface ObciazenieNaStopie {
+  readonly V: number;
+  readonly M: WKierunkach<number>;
 }
 
 export function ciezarStopy({ stopa: s, grunt, ciezar }: Pick<DaneStopy, 'stopa' | 'grunt' | 'ciezar'>): CiezarStopy {
@@ -33,10 +39,12 @@ export function ciezarStopy({ stopa: s, grunt, ciezar }: Pick<DaneStopy, 'stopa'
   const naziom = s.naziom ?? 0;
   const zasypka = (A * (s.glebokosc - podstawa.h) - wycieteZGruntu) * s.zasypka;
   const podSlupem = nadPodstawa * ciezar + slup - wycieteZGruntu * s.zasypka - pole * naziom;
+  const zmienny = s.naziomZmienny ?? 0;
   const zanurzone = grunt.rodzaj === 'parametry' && grunt.woda !== undefined ? Math.max(0, s.glebokosc - grunt.woda) : 0;
   return {
     beton, slup, zasypka, naziom: (A - pole) * naziom, razem: beton + slup + zasypka + (A - pole) * naziom,
     M: { L: podSlupem * s.przesuniecie.L, B: podSlupem * s.przesuniecie.B }, wypor: zanurzone * A * CIEZAR_WODY,
+    naziomZmienny: { V: (A - pole) * zmienny, M: { L: 0 - pole * zmienny * s.przesuniecie.L, B: 0 - pole * zmienny * s.przesuniecie.B } },
   };
 }
 
@@ -58,6 +66,7 @@ export interface StanPodstawy {
   H: number;
   /** Sam ciężar stopy i gruntu, bez wyporu. */
   ciezar: number;
+  naziomZmienny: ObciazenieNaStopie;
   /** Z całym ciężarem, do warunków bez odpływu. Bez wody to samo co `efektywne`. */
   calkowite: WypadkowaPodstawy;
   /** Po odjęciu wyporu: to, co naprawdę dociska grunt. */
@@ -85,20 +94,21 @@ const razy = (s: SilyStopy, a: number, d?: SilyStopy, b = 0): SilyStopy => {
 
 export const ramieSil = ({ stopa }: DaneStopy): number => stopa.poziomSil ?? wysokosc(stopa);
 
-export function stanPodstawy(dane: DaneStopy, ciezar: CiezarStopy, slup: SilyStopy, gammaCiezaru: number): StanPodstawy {
+export function stanPodstawy(dane: DaneStopy, ciezar: CiezarStopy, slup: SilyStopy, gammaCiezaru: number, gammaZmiennych = 0): StanPodstawy {
   const { stopa } = dane;
   const rzut = stopa.stopnie[0]!;
   const h = ramieSil(dane);
   const w = (f: (k: 'L' | 'B') => number): WKierunkach<number> => ({ L: f('L'), B: f('B') });
   const MSlupa = w((k) => slup.M[k] + slup.H[k] * h);
-  const M = w((k) => MSlupa[k] + slup.V * stopa.przesuniecie[k] + gammaCiezaru * ciezar.M[k]);
+  const naziomZmienny = { V: gammaZmiennych * ciezar.naziomZmienny.V, M: w((k) => gammaZmiennych * ciezar.naziomZmienny.M[k]) };
+  const M = w((k) => MSlupa[k] + slup.V * stopa.przesuniecie[k] + gammaCiezaru * ciezar.M[k] + naziomZmienny.M[k]);
   const obciazenie = (V: number): WypadkowaPodstawy => {
     const e = w((k) => (V > 0 ? M[k] / V : 0));
     return { V, M, e, odpor: odporGruntu(rzut, V, e) };
   };
-  const calkowite = obciazenie(slup.V + gammaCiezaru * ciezar.razem);
+  const calkowite = obciazenie(slup.V + gammaCiezaru * ciezar.razem + naziomZmienny.V);
   return {
-    slup, MSlupa, H: Math.hypot(slup.H.L, slup.H.B), ciezar: gammaCiezaru * ciezar.razem, calkowite,
+    slup, MSlupa, H: Math.hypot(slup.H.L, slup.H.B), ciezar: gammaCiezaru * ciezar.razem, naziomZmienny, calkowite,
     efektywne: ciezar.wypor === 0 ? calkowite : obciazenie(calkowite.V - gammaCiezaru * ciezar.wypor),
   };
 }
@@ -111,31 +121,32 @@ const puste = (s: SilyStopy): boolean => [s.V, s.H.L, s.H.B, s.M.L, s.M.B].every
  */
 export function kombinacjeStopy(dane: DaneStopy, ciezar: CiezarStopy): KombinacjaStopy[] {
   const { gammaGsup, gammaGinf, gammaQ, ksi, kombinacja } = dane.parametry;
+  const maZmienny = ciezar.naziomZmienny.V > 0;
   return dane.zestawy.flatMap(({ sytuacja, sily }, zestaw) => {
     const wyjatkowa = sytuacja === 'wyjatkowa';
     const [sup, inf, q] = wyjatkowa ? [1, 1, 1] : [gammaGsup, gammaGinf, gammaQ];
     if (sily.rodzaj === 'obliczeniowe') {
-      const charakterystyczne = stanPodstawy(dane, ciezar, razy(sily.razem, 1 / (wyjatkowa ? 1 : (sily.srednia ?? 1.4))), 1);
-      return [...new Set([sup, inf])].map((g): KombinacjaStopy => ({
-        zestaw, sytuacja, gammaCiezaru: g, mnozniki: null, nazwa: `siły podane + ${pl(g, 2)}·ciężar stopy`,
-        obliczeniowe: stanPodstawy(dane, ciezar, sily.razem, g), charakterystyczne,
-      }));
+      const zeSlupa = razy(sily.razem, 1 / (wyjatkowa ? 1 : (sily.srednia ?? 1.4)));
+      return [...new Set([sup, inf])].flatMap((g) => (maZmienny ? [q, 0] : [0]).map((Q): KombinacjaStopy => ({
+        zestaw, sytuacja, gammaCiezaru: g, mnozniki: null, nazwa: `siły podane + ${pl(g, 2)}·ciężar stopy${Q > 0 ? ` + ${pl(Q, 2)}·zmienne na posadzce` : ''}`,
+        obliczeniowe: stanPodstawy(dane, ciezar, sily.razem, g, Q), charakterystyczne: stanPodstawy(dane, ciezar, zeSlupa, 1, Q > 0 ? 1 : 0),
+      })));
     }
     const { stale, zmienne, psi0 = 1, zRamy } = sily;
     const pary: [G: number, Q: number][] = [];
     const dodaj = (G: number, Q: number) => { if (!pary.some(([a, b]) => a === G && b === Q)) pary.push([G, Q]); };
-    if (!puste(zmienne) && !zRamy) {
+    if ((!puste(zmienne) || maZmienny) && !zRamy) {
       dodaj(sup, kombinacja === '6.10ab' && !wyjatkowa ? psi0 * q : q);
       if (kombinacja === '6.10ab' && !wyjatkowa && psi0 !== 1) dodaj(ksi * sup, q);
       dodaj(inf, q);
     }
     dodaj(sup, 0);
     dodaj(inf, 0);
-    const zQ = stanPodstawy(dane, ciezar, razy(stale, 1, zmienne, 1), 1);
+    const zQ = stanPodstawy(dane, ciezar, razy(stale, 1, zmienne, 1), 1, 1);
     const bezQ = stanPodstawy(dane, ciezar, stale, 1);
     const skladane = pary.map(([G, Q]): KombinacjaStopy => ({
       zestaw, sytuacja, gammaCiezaru: G, mnozniki: { G, Q }, nazwa: `${mnoznik(G)}G${Q ? ` + ${mnoznik(Q)}Q` : ''}`,
-      obliczeniowe: stanPodstawy(dane, ciezar, razy(stale, G, zmienne, Q), G), charakterystyczne: Q ? zQ : bezQ,
+      obliczeniowe: stanPodstawy(dane, ciezar, razy(stale, G, zmienne, Q), G, Q), charakterystyczne: Q ? zQ : bezQ,
     }));
     if (!zRamy) return skladane;
     // Gdy jedno stałe w ramie szkodzi, a drugie pomaga, mają różne mnożniki i siły nie rozpisują się na G i Q.
@@ -143,7 +154,7 @@ export function kombinacjeStopy(dane: DaneStopy, ciezar: CiezarStopy): Kombinacj
     const jednaPara = [rozpisane.V, rozpisane.H.L, rozpisane.H.B, rozpisane.M.L, rozpisane.M.B].every((v) => Math.abs(v) < 1e-3);
     const kombinacjaRamy: KombinacjaStopy = {
       zestaw, sytuacja, gammaCiezaru: zRamy.G, mnozniki: jednaPara ? { G: zRamy.G, Q: q } : null, nazwa: 'kombinacja z ramy',
-      obliczeniowe: stanPodstawy(dane, ciezar, zRamy.razem, zRamy.G), charakterystyczne: zQ,
+      obliczeniowe: stanPodstawy(dane, ciezar, zRamy.razem, zRamy.G, q), charakterystyczne: zQ,
     };
     return [kombinacjaRamy, ...skladane];
   });
@@ -175,6 +186,8 @@ export function krokiCiezaru(dane: DaneStopy, c: CiezarStopy): Krok[] {
       String.raw`V_{Gk,3} = A_c \cdot h_c \cdot \gamma_b`, String.raw`${t(pole, 3)} \cdot ${t(ramieSil(dane) - h)} \cdot ${t(ciezar)}`)] : []),
     ...(c.naziom > 0 ? [krok('V_{Gk,4}', 'Posadzka nad stopą', 'Stałe obciążenie terenu nad stopą.', c.naziom, 'kN',
       String.raw`V_{Gk,4} = (L \cdot B - A_c) \cdot p`, String.raw`(${t(L)} \cdot ${t(B)} - ${t(pole, 3)}) \cdot ${t(s.naziom ?? 0)}`)] : []),
+    ...(c.naziomZmienny.V > 0 ? [krok('V_{Qk,1}', 'Zmienne na posadzce', 'Waży na stopie, ale oporu gruntu nie podnosi, bo może go nie być.', c.naziomZmienny.V, 'kN',
+      String.raw`V_{Qk,1} = (L \cdot B - A_c) \cdot q`, String.raw`(${t(L)} \cdot ${t(B)} - ${t(pole, 3)}) \cdot ${t(s.naziomZmienny ?? 0)}`)] : []),
     ...(c.wypor > 0 ? [krok('U_k', 'Wypór wody', 'Woda sięga ponad spód stopy i wypycha ją do góry.', c.wypor, 'kN', String.raw`U_k = L \cdot B \cdot (D - z_w) \cdot \gamma_w`,
       String.raw`${t(L)} \cdot ${t(B)} \cdot ${t(c.wypor / (L * B * CIEZAR_WODY))} \cdot ${t(CIEZAR_WODY)}`, 'EC7, 2.4.7.4')] : []),
   ];
@@ -197,7 +210,7 @@ export function krokiPodstawy(dane: DaneStopy, c: CiezarStopy, k: KombinacjaStop
   const rzut = dane.stopa.stopnie[0]!;
   const kroki = [
     krok(`V_${i}`, 'Siła pionowa w spodzie', wypor > 0 ? 'Siła ze słupa, ciężar stopy i gruntu, bez tego, co niesie woda.' : 'Siła ze słupa razem z ciężarem stopy i gruntu.', V, 'kN',
-      `V_${i} = V_c + \\sum V_{G}${wypor > 0 ? ' - U' : ''}`, `(${suma((q) => q.V)}) + ${g === 1 ? '' : String.raw`${t(g, 4)} \cdot `}${t(c.razem)}${wypor > 0 ? ` - ${t(wypor)}` : ''}`),
+      `V_${i} = V_c + \\sum V_{G}${wypor > 0 ? ' - U' : ''}`, `(${suma((q) => q.V)}) + ${g === 1 ? '' : String.raw`${t(g, 4)} \cdot `}${t(c.razem)}${s.naziomZmienny.V > 0 ? ` + ${t(s.naziomZmienny.V)}` : ''}${wypor > 0 ? ` - ${t(wypor)}` : ''}`),
   ];
   for (const q of KIERUNKI_STOPY) {
     if (M[q] === 0 && s.slup.H[q] === 0) continue;
@@ -205,7 +218,7 @@ export function krokiPodstawy(dane: DaneStopy, c: CiezarStopy, k: KombinacjaStop
     kroki.push(
       krok(`M_{${i},${q}}`, `Moment w spodzie, kierunek ${q}`, `Siła pozioma działa ${pl(ramieSil(dane), 2)} m nad spodem, więc dokłada moment.${przesuniety ? ' Słup stoi z boku, więc siła pionowa też.' : ''}`, M[q], 'kNm',
         `M_{${i},${q}} = M_{${q}} + H_{${q}} \\cdot h${przesuniety ? String.raw` + V_c \cdot e_c + M_{G}` : ''}`,
-        `(${suma((p) => p.M[q])}) + (${suma((p) => p.H[q])}) \\cdot ${t(ramieSil(dane))}${przesuniety ? String.raw` + ${t(s.slup.V)} \cdot (${t(dane.stopa.przesuniecie[q], 3)}) + (${t(g * c.M[q])})` : ''}`),
+        `(${suma((p) => p.M[q])}) + (${suma((p) => p.H[q])}) \\cdot ${t(ramieSil(dane))}${przesuniety ? String.raw` + ${t(s.slup.V)} \cdot (${t(dane.stopa.przesuniecie[q], 3)}) + (${t(g * c.M[q] + s.naziomZmienny.M[q])})` : ''}`),
       krok(`e_{${q}}`, `Mimośród, kierunek ${q}`, 'Tak daleko od środka podstawy działa wypadkowa.', e[q], 'm', `e_{${q}} = \\frac{M_{${i},${q}}}{V_${i}}`, `\\frac{${tex(M[q], 2)}}{${tex(V, 2)}}`),
     );
   }

@@ -3,7 +3,7 @@ import { useLayoutEffect, useMemo, useRef, useState, type PointerEvent } from 'r
 import type { Uklad } from '@strzemie/uklady';
 import { useUklad } from '../stan/uklad.ts';
 import { Pusto } from '../ui/index.tsx';
-import { useKamera } from './kamera.ts';
+import { useKamera } from '../kamera/ekran.ts';
 import { DymekKombinacji } from './DymekKombinacji.tsx';
 import { jestKratownica } from './model.ts';
 import { Liczby } from './Nakladka.tsx';
@@ -53,7 +53,7 @@ function Wykres({ u, w, telefon, id, nazwa, jednostka }: { u: Uklad; w: Obliczon
   // Obciążenia i wymiary stoją na rysunku obok, tutaj zostaje konstrukcja i jeden wykres.
   const bez = useMemo((): Uklad => ({ ...u, obciazenia: [] }), [u]);
   const [az, el] = [useKamera((s) => s.az), useKamera((s) => s.el)];
-  const k = useMemo(() => (szer > 0 ? kadruj(bez, { lewo: 0, prawo: szer, gora: 0, dol: wys }, { az, el }, true, rzedna + 24, false) : null), [bez, szer, wys, az, el, rzedna]);
+  const k = useMemo(() => (szer > 0 ? kadruj(bez, { szer, wys }, { az, el }, { telefon: true, nalozone: rzedna + 24, zWymiarami: false }) : null), [bez, szer, wys, az, el, rzedna]);
   const r = k && rozmiesc(bez, k, telefon);
   const miejsce = useKombinacja(u, w);
   const swoje = miejsce?.gdzie.co === id ? miejsce : null;

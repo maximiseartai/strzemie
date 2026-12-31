@@ -161,12 +161,16 @@ Na telefonie widoki są na dole, drukowanie w menu pod nazwą belki, a pod brył
 
 ### Kamera
 
-- Cała belka z podporami i obciążeniami mieści się w wolnym miejscu przy każdym kącie, także po przecięciu i obok otwartych pasków.
-- Obraca się lewym przyciskiem albo palcem, przesuwa prawym albo dwoma palcami, przybliża kółkiem i szczypaniem. Przybliżać i przesuwać da się tylko w granicach belki, więc nie da się jej zgubić.
-- „Patrz” zaznacza stronę, z której widać belkę. Obrót ręką albo strzałką zdejmuje zaznaczenie, a przybliżenie i przesunięcie nie (`naKierunek` w `scena/most.ts`).
+Jedno prawo ruchu dla belki i każdej innej konstrukcji: `kamera/prawo.ts` (granice, rozpęd, powroty) i `kamera/reka.ts` (mysz, palce, kółko). Belka ma perspektywę, reszta rzut równoległy, bo ma wymiary do odczytania. Ekran mówi kamerze tylko, co ma się mieścić, ile miejsca biorą podpisy i gdzie są części konstrukcji. Reguła lintu `repo/jedna-kamera` nie wpuszcza drugiej kamery, a `testy/kamera-*.test.ts` sprawdzają te same własności na każdej konstrukcji.
+
+- Cała konstrukcja z podporami i obciążeniami mieści się w wolnym miejscu przy każdym kącie, także po przecięciu i obok otwartych pasków. Kadr liczy się na nowo w trakcie obrotu.
+- Obraca się lewym przyciskiem albo palcem, przesuwa prawym albo dwoma palcami, przybliża kółkiem i szczypaniem. Oddalić da się tylko do całości, a z bliska na środku zawsze jest jakaś jej część, więc nie da się jej zgubić.
+- „Patrz” zaznacza stronę, z której widać konstrukcję. Obrót ręką albo strzałką zdejmuje zaznaczenie, a przybliżenie i przesunięcie nie (w belce `naKierunek` w `scena/most.ts`).
 - Zanim powstanie pierwsza klatka, w miejscu bryły stoi płaski rysunek tej samej belki (`powloka/Szkic.tsx`). Pokazuje się po 200 ms, więc na szybkim komputerze go nie widać.
-- `0`, dwuklik w tło i przycisk `Cała belka` wracają do całości. Przycisk pojawia się w rogu bryły dopiero po przybliżeniu.
+- `0` pokazuje całość z ukosa, zawsze tak samo. Dwuklik w tło i przycisk `Cała belka` albo `Cała konstrukcja` pokazują całość z tej strony, z której ktoś patrzy. Przycisk pojawia się w rogu dopiero wtedy, gdy nie widać całości.
 - Za ciągniętą krawędzią obraz idzie wprost, każda inna zmiana jest płynna, w czasie i krzywej paska.
+- Zmiana konstrukcji nie rusza obrazem. Podjeżdża on po puszczeniu, i to tylko wtedy, gdy coś przestało się mieścić.
+- Z piórem w ręku konstrukcja zajmuje trzy czwarte miejsca, a obraz da się oddalić i odsunąć tak, że zostaje przy samym brzegu. Dzięki temu jest gdzie postawić następny pręt.
 
 ### Konstrukcja z prętów
 
@@ -238,9 +242,9 @@ Podstawa: [STOPA.md](STOPA.md). Katalog `stopa/`. Część kalkulatorów stóp o
 - **Obręcz przebicia** jest na bryle zawsze, a złapana odsłania stożek, który słup by wyciął, i obie liczby. Ten sam obwód stoi w rzucie i na wykresie. Dwuklik wraca do najgorszego.
 - **Kombinacja** jest jedna na wszystkich rysunkach i ma podpis pod bryłą. Zaczyna się od najgorszej dla gruntu. Kto złapał siłę, zostaje przy tej, którą trzymał, bo inaczej po puszczeniu odskoczyłaby mu spod ręki. O przebiciu mówi zawsze kombinacja, która o nim decyduje.
 - **Wykresy** to rzut, przekrój i przebicie. Nacisk w rzucie ma pięć równych pasm, bo gradient należy do bryły. Wybór „W licu / 0,15 za licem” ma w sobie oba momenty.
-- **Zdanie** mówi „Stopa spełnia warunki”, nigdy „wytrzyma”, a obok stoi, czego program nie sprawdza: osiadania i połączenia ze słupem.
+- **Zdanie** mówi „Stopa spełnia warunki”, nigdy „wytrzyma”, a obok stoi, czego program nie sprawdza. Listę oddaje silnik, więc słabsza warstwa znika z niej, gdy ktoś ją poda. Ostrzeżenia stoją pod zdaniem, a reszta uwag przy polach, których dotyczy.
 - **Dobierz najmniejszą** liczy w osobnym wątku i jest jednym krokiem cofania. Ciemny jest wtedy, gdy stopa czegoś nie spełnia.
-- **Współczynniki z polskiego załącznika do Eurokodu 7** nie są potwierdzone u źródła. Mówi to jedno zdanie w zakładce Norma i przy nośności gruntu w Obliczeniach.
+- **Podejście 2\*** znamy z cytatu z polskiego załącznika do Eurokodu 7, a nie z jego tekstu. Mówi to jedno zdanie w zakładce Norma i przy nośności gruntu w Obliczeniach.
 - **Ze słupa** przychodzi się z gotowymi zestawami sił (`stan/na-stope.ts`), a wraca strzałką nad odpowiedzią. Stopa jest wtedy osobnym dokumentem. Pod słupem ramy z obwiednią jest jej częścią: siły są do odczytania, bo zmienia się je w ramie.
 - **Na telefonie** wymiary stoją w wierszu pod rysunkiem, a na nim pojawia się tylko ten, który ktoś właśnie zmienia.
 
@@ -528,12 +532,12 @@ Kształt belki i ten przekrój to nie są dwa podobne edytory. Kształt w grupie
 
 `Przemieszczenia` (katalog `przemieszczenia/`): zadania z mechaniki budowli na belce, ramie i kratownicy, liczone przez `pakiety/metody`. To ekran zadania, a nie projektu: bez ciężaru własnego, współczynników, normy i rys, a liczby mają cztery cyfry znaczące, więc nie idą przez `format.ts`, tylko przez `przemieszczenia/liczby.ts`.
 U góry stoi konstrukcja, która naprawdę się przemieszcza, z podanym powiększeniem, a pod nią rozwiązanie w krokach, w kolejności z zajęć. Różowe jest to, co się chwyta: punkt prowadzony po prętach, znaki więzi do zdjęcia, siła X i kreska podziału wykresu. X i koniec konstrukcji idą za ręką jeden do jednego, a szczelina zatrzaskuje się na zerze.
-Metoda to pozycja w `METODY` i lista kroków (`Krok.tsx`), a nie nowy ekran. Lewy pasek, dane i oznaczenia daje każdej `Arkusz.tsx`. Stateczność dojdzie tak samo.
+Metoda to pozycja w `METODY` i lista kroków (`Krok.tsx`), a nie nowy ekran. Lewy pasek, dane i oznaczenia daje każdej `Arkusz.tsx`. On też pokazuje ostrzeżenia rachunku, dlatego wymaga `uwagi` od każdej metody. Stateczność dojdzie tak samo.
 W „Reakcje i siły wewnętrzne” różowy przekrój idzie po prętach. Część, od której liczy się x, jest gruba, druga jest cieniem, a w przekroju stoją N, T i M w tę stronę, w którą naprawdę działają. Pod rysunkiem każdy pręt ma swoje przedziały: wzory, wartości na brzegach i ekstremum, w tej samej tabeli co belka w Obliczeniach (`obliczenia/PrzedzialSil.tsx`). x biegnie od lewej i od dołu, a „Licz od C” go odwraca. Reakcje wychodzą z równań dobranych tak, żeby każde dawało od razu jedną. Na telefonie liczby z przekroju stoją pod rysunkiem, bo palec zasłania miejsce obok.
 W metodzie przemieszczeń w węźle stoi blokada z ramieniem. Ramię jest styczne do pręta i idzie za ręką, a łuk przy węźle pokazuje moment, który blokada trzyma: krótszy, cieńszy i w końcu żaden. `End` zwalnia jedną blokadę przy pozostałych zamkniętych, więc naciskany na przemian prowadzi do wyniku tak jak metoda Crossa. Znak momentu na końcu pręta i strona rozciągana to dwie różne kolumny.
 W ujęciu macierzowym obok konstrukcji stoi mapa macierzy K. Klik w pręt zapala jego pola na mapie, w tablicy powiązań i w tabeli z liczbami, a wskazane pole przesuwa węzeł o 1 i pokazuje, z których prętów jest suma. Trzy ruchy prowadzą do końca: skreśl podpory, rozwiąż, pokaż siły.
 W nośności granicznej różowe kółko stoi tam, gdzie przekrój może się uplastycznić. Klik stawia przegub, drugi go zabiera, a w obciążonym przęśle przegub się przesuwa. Mechanizm rusza sam i da się go zatrzymać. Pod nim stoi wykres momentów z liniami M_pl, a w pasku przedział, w którym leży nośność: od dołu ze statyki, od góry z pracy. Gdy się zejdą, zdanie zmienia się z „Najwyżej” na „Nośność graniczna”.
-W drganiach masę się szarpie, a osobny suwak obok pręta przesuwa ją po konstrukcji. Po puszczeniu wyższe postacie gasną pierwsze. Pod konstrukcją stoi krzywa wzmocnienia z częstością siły do przesuwania i strefą od 0,8ω do 1,2ω. Ekran podaje, ile razy wolniej niż naprawdę drga rysunek. Przy `prefers-reduced-motion` konstrukcja stoi wychylona w obie strony naraz.
+W drganiach masę się szarpie, a osobny suwak obok pręta przesuwa ją po konstrukcji. Po puszczeniu wyższe postacie gasną pierwsze. Pod konstrukcją stoi krzywa wzmocnienia z częstością siły do przesuwania i strefą rezonansu. Obok wyniku zawsze stoi p/ω najbliższej częstości i granice strefy, bo samo „tak” albo „nie” nie mówi, ile brakuje. Źródła podają różne granice, więc program bierze najszersze, a między węższymi i szerszymi pisze „Blisko rezonansu”. Ekran podaje, ile razy wolniej niż naprawdę drga rysunek. Przy `prefers-reduced-motion` konstrukcja stoi wychylona w obie strony naraz.
 Od punktu idzie strzałka do miejsca, w którym się znalazł, a δ przy niej podaje wypadkową i kąt do poziomu. Klik prowadzi do szkicu ze składowymi. Gdy punkt idzie tylko w pionie albo w poziomie, δ nie ma, bo powtarzałaby składową.
 W przegubie każda strona obraca się inaczej, więc przy punkcie stoją obroty obu prętów i obrót wzajemny Δφ, a moment jednostkowy staje na wybranym pręcie. Temperaturę podaje się na zewnątrz i w środku, a pręt, obok którego jest inaczej, wybiera się z listy i dostaje własną parę. Na telefonie składowe stoją pod rysunkiem.
 Sztywność prętów jest wpisana albo z profili. Profile mają grupy, bo słup i rygiel rzadko są takie same: pierwsza grupa to reszta prętów, a w następnych klika się te, które do nich należą. Przyjęte profile i naprężenia są wtedy krokami rozwiązania.
@@ -594,6 +598,7 @@ Zakres obliczeń, czyli czego program nie sprawdza, stoi tylko na papierze: w no
 | `strop/` | obciążenie zebrane z warstw stropu, w grupie Obciążenia i w notce |
 | `schemat/`, `wykresy/` | schemat z przeciąganiem i wykresy na wspólnej osi |
 | `scena/` | bryła 3D |
+| `kamera/` | jedyna kamera programu. `prawo.ts` zna granice i ruch, `reka.ts` gesty, `rownolegla.ts` rzut równoległy i kształt konstrukcji, a `ekran.ts` łączy je z ekranem |
 | `uklad/` | konstrukcja z prętów: ekran startowy, rysowanie, bryła, wykresy i otwieranie rygla jak belki. `model.ts` zmienia dokument czystymi funkcjami, `gesty.ts` zamienia ruch myszy i palca na te zmiany, `belka.ts` wycina rygiel, `schematy.ts` zna symbole i relacje schematów, a `obwiednia.ts` pamięta policzoną obwiednię |
 | `slup/` | słup: bryła z siłą, krzywa M-N, przekrój z prętami do ciągnięcia, trzy długości wyboczeniowe, próba i obliczenia. `model.ts` zmienia dokument, `wynik.ts` pamięta rachunek, `prety.ts` zamienia ruch pręta na zbrojenie |
 | `stopa/` | stopa i ława: bryła z naciskiem gruntu, rzut, przekrój, przebicie, dobór i obliczenia. `model.ts` zmienia dokument, `ruchy.ts` mówi, co znaczy pociągnięcie każdej rzeczy, `przestrzen.ts` ma wspólne punkty bryły i uchwytów |

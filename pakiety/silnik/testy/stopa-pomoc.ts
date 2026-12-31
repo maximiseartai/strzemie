@@ -15,6 +15,9 @@ export interface Zadanie {
   glebokosc?: number;
   zasypka?: number;
   naziom?: number;
+  naziomZObuStron?: boolean;
+  naziomZmienny?: number;
+  przemarzanie?: Stopa['przemarzanie'];
   poziomSil?: number;
   przesuniecie?: Stopa['przesuniecie'];
   rodzaj?: Stopa['rodzaj'];
@@ -27,10 +30,10 @@ export interface Zadanie {
   inne?: Partial<DaneStopy>;
 }
 
-export function stopa({ L, B, h, slup, glebokosc = h, zasypka = 0, naziom, poziomSil, przesuniecie = { L: 0, B: 0 }, rodzaj = 'stopa', wyzej = [], zbrojenie, grunt = { rodzaj: 'opor', q: 1e4, wartosc: 'obliczeniowy' }, zestawy, opcje, inne }: Zadanie): DaneStopy {
+export function stopa({ L, B, h, slup, glebokosc = h, zasypka = 0, naziom, naziomZObuStron, naziomZmienny, przemarzanie, poziomSil, przesuniecie = { L: 0, B: 0 }, rodzaj = 'stopa', wyzej = [], zbrojenie, grunt = { rodzaj: 'opor', q: 1e4, wartosc: 'obliczeniowy' }, zestawy, opcje, inne }: Zadanie): DaneStopy {
   return {
     stopa: zStopa.parse({
-      rodzaj, stopnie: [{ L, B, h }, ...wyzej], slup, przesuniecie, glebokosc, zasypka, naziom, poziomSil,
+      rodzaj, stopnie: [{ L, B, h }, ...wyzej], slup, przesuniecie, glebokosc, zasypka, naziom, naziomZObuStron, naziomZmienny, przemarzanie, poziomSil,
       zbrojenie: { otulina: 50, dolem: 'L', L: { liczba: 10, srednica: 16 }, B: { liczba: 10, srednica: 16 }, ...zbrojenie },
     }),
     grunt: zGrunt.parse(grunt), beton: betonKlasy('C25/30'), stal: stalGatunku('B500SP'), ciezar: 25, kruszywo: 16, parametry: PARAMETRY_PL, wspolczynniki: WSPOLCZYNNIKI_GRUNTU_PL,

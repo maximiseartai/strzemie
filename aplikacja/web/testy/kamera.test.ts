@@ -2,7 +2,8 @@
 import { Matrix4, PerspectiveCamera, Vector2, Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
 import { analizuj, domyslnaPodloga, nowyProjekt, proba, PRZYKLADY, RODZAJE_PODPOR, RODZAJE_PRZEGUBOW, ruchZniszczenia, zbudujModel, type Model, type Projekt } from '@strzemie/silnik';
-import { katyWidoku, obiektZBelki, RuchKamery, ustawKamere, wolneMiejsce, type Okno } from '../src/scena/kadr.ts';
+import { RuchKamery as Ruch } from '../src/kamera/prawo.ts';
+import { katyWidoku, obiektZBelki, ustawKamere, wolneMiejsce, type Obiekt, type Okno } from '../src/scena/kadr.ts';
 import { rozstawWyposazenie, wysokoscPodpor } from '../src/scena/obciazenia.ts';
 import { polaRuchu, WYCHYLENIE } from '../src/scena/pola.ts';
 import { odksztalc } from '../src/scena/wskazanie.ts';
@@ -26,6 +27,10 @@ const BELKI: Record<string, Model> = {
 };
 const OKNA = [[1440, 900], [980, 1000], [390, 500]] as const;
 const okno = (szer: number, wys: number, model: Model): Okno => ({ szer, wys, lewo: 0, prawo: 0, dol: 0, pasek: false, podpisy: model.projekt.obciazenia.some((o) => o.rodzaj === 'liniowe') });
+
+type RuchKamery = Ruch<Okno> & { obiekt: Obiekt };
+
+const ruchBelki = (obiekt: Obiekt, o: Okno): RuchKamery => new Ruch(obiekt, o) as RuchKamery;
 
 /** Naroża wszystkiego, co stoi na obrazie, wzięte z brył, a nie z pudła, według którego kamera się ustawia. */
 function naroza(model: Model): Vector3[] {
@@ -120,7 +125,7 @@ describe.each(Object.entries(BELKI))('belka %s', (_, model) => {
     for (let ziarno = 1; ziarno <= 25; ziarno++) {
       const los = losowe(ziarno * 1000 + szer);
       const miedzy = (a: number, b: number) => a + (b - a) * los();
-      const r = new RuchKamery(obiektZBelki(model), okno(szer, wys, model));
+      const r = ruchBelki(obiektZBelki(model), okno(szer, wys, model));
       r.pokaz(katyWidoku('start', model, r.okno, false, false), true);
       const slad: string[] = [];
       const sprawdz = (co: string, wSpoczynku: boolean) => {
@@ -160,7 +165,7 @@ describe.each(Object.entries(BELKI))('belka %s', (_, model) => {
           slad.push(`krawędź ${strona} ${ile.toFixed(0)}`);
           for (let i = 0; i < 12; i++) {
             const nowa = Math.min(Math.max(r.okno[strona] + ile / 12, 0), 0.3 * szer);
-            r.ustaw({ ...r.okno, [strona]: nowa }, r.obiekt, { wReku: true });
+            r.ustaw({ ...r.okno, [strona]: nowa }, r.obiekt, { krawedzWReku: true });
             expect(r.okno[strona]).toBe(nowa);
             sprawdz('w trakcie', false);
             r.krok(KLATKA);
@@ -194,20 +199,20 @@ describe.each(Object.entries(BELKI))('belka %s', (_, model) => {
 
 it('pasek chowany przyciskiem jedzie płynnie i w swoim czasie, a krawędź ciągnięta ręką od razu', () => {
   const model = BELKI['krótka']!;
-  const r = new RuchKamery(obiektZBelki(model), okno(1440, 900, model));
+  const r = ruchBelki(obiektZBelki(model), okno(1440, 900, model));
   const szerokosci: number[] = [];
   r.ustaw({ ...r.okno, lewo: 320 }, r.obiekt);
   while (r.krok(KLATKA)) szerokosci.push(r.okno.lewo);
   expect(szerokosci.length * KLATKA).toBeCloseTo(0.24, 1);
   szerokosci.slice(1).forEach((v, i) => expect(v - szerokosci[i]!).toBeLessThan(40));
   expect(r.okno.lewo).toBe(320);
-  r.ustaw({ ...r.okno, lewo: 200 }, r.obiekt, { wReku: true });
+  r.ustaw({ ...r.okno, lewo: 200 }, r.obiekt, { krawedzWReku: true });
   expect(r.okno.lewo).toBe(200);
 });
 
 it('zmiana okna i pasków nie zabiera przybliżenia, które ktoś sam ustawił', () => {
   const model = BELKI['smukła 12 m']!;
-  const r = new RuchKamery(obiektZBelki(model), okno(1440, 900, model));
+  const r = ruchBelki(obiektZBelki(model), okno(1440, 900, model));
   r.przybliz({ x: 700, y: 400 }, 1.5);
   const przed = r.przyblizenie;
   r.ustaw({ ...okno(980, 1000, model), prawo: 300 }, r.obiekt);
@@ -218,7 +223,7 @@ it('zmiana okna i pasków nie zabiera przybliżenia, które ktoś sam ustawił',
 
 it('bez animacji każdy gest i powrót kończą się w tej samej klatce', () => {
   const model = BELKI.wspornik!;
-  const r = new RuchKamery(obiektZBelki(model), okno(1440, 900, model));
+  const r = ruchBelki(obiektZBelki(model), okno(1440, 900, model));
   r.bezRuchu = true;
   r.kolko({ x: 500, y: 400 }, 1);
   expect(r.krok(KLATKA)).toBe(false);
@@ -247,7 +252,7 @@ it.each([
   const b = Math.max(...model.geometria.pasma.map((q) => q.b)) / 2000;
   const punkty = Array.from({ length: 33 }, (_, i) => i / 4).flatMap((x) => [0, h].flatMap((y) => [-b, b].map((z) => odksztalc({ model, obraz }, new Vector3(x, y, z)))));
   for (const [szer, wys] of OKNA) {
-    const r = new RuchKamery(obiektZBelki(model), okno(szer, wys, model));
+    const r = ruchBelki(obiektZBelki(model), okno(szer, wys, model));
     for (let obrot = 0; obrot < 360; obrot += 30) for (const wzniesienie of [0, 17, 60, 90]) {
       r.pokaz({ obrot: (obrot * Math.PI) / 180, wzniesienie: (wzniesienie * Math.PI) / 180 }, true);
       expect(wystaje(r, punkty), `${szer} × ${wys}, ${obrot}/${wzniesienie}`).toBeLessThanOrEqual(0);
@@ -274,7 +279,7 @@ it.each([
     return new Vector3(c.srodek.x + dx + Math.cos(kat) * u - Math.sin(kat) * v, c.srodek.y + dy + Math.sin(kat) * u + Math.cos(kat) * v, z);
   })))).flat());
   expect(Math.min(...punkty.map((q) => q.y))).toBeLessThan(-0.1);
-  const r = new RuchKamery(obiektZBelki(model, podloga), { ...okno(1080, 852, model), pasek: true });
+  const r = ruchBelki(obiektZBelki(model, podloga), { ...okno(1080, 852, model), pasek: true });
   for (let obrot = 0; obrot < 360; obrot += 15) for (const wzniesienie of [0, 17, 60, 90]) {
     r.pokaz({ obrot: (obrot * Math.PI) / 180, wzniesienie: (wzniesienie * Math.PI) / 180 }, true);
     expect(wystaje(r, punkty), `${obrot}/${wzniesienie}`).toBeLessThan(0);

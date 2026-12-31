@@ -4,7 +4,7 @@ import { analizuj, proba, zapasBelki, zProjekt, type Projekt, type SilyWewnetrzn
 import { ciagPreta, stanTeraz, wykresPreta, zUklad, type Uklad } from '@strzemie/uklady';
 import { punkt, SCHEMATY, ukladZe } from '../e2e/schematy.ts';
 import { belkaZPreta, daSieOtworzyc, maPrzykladoweZbrojenie, otwartyPret } from '../src/uklad/belka.ts';
-import { dodajMoment, dodajPret, dodajRozlozone, dodajSile, dlugoscCiagu, polacz, powielWGlab, pret, przelaczPrzegub, pustyUklad, usun, uporzadkuj, zCiezarem, type Punkt } from '../src/uklad/model.ts';
+import { dodajMoment, dodajPret, dodajRozlozone, dodajSile, dlugoscCiagu, polacz, powielWGlab, pret, przelaczPrzegub, pustyUklad, samRygiel, usun, uporzadkuj, zCiezarem, type Punkt } from '../src/uklad/model.ts';
 import { ustawPodpore } from '../src/uklad/podpory.ts';
 import { jestZRamy } from '../src/stan/z-ramy.ts';
 import { policzony } from './uklad-pomoc.ts';
@@ -186,6 +186,14 @@ it('słup i pręt kratownicy nie otwierają się jak belka', () => {
 describe('rygiel podzielony węzłami to jedna belka', () => {
   const cala = portal();
   const u = polacz(polacz(cala, { miejsce: p(2.1, 4) }), { miejsce: p(4.5, 4) });
+
+  it('kamera podjeżdża do niego całego, od słupa do słupa, także po kliknięciu środkowego kawałka', () => {
+    for (const id of ciagPreta(u, pierwszyRygiel(u))) {
+      const { prety, wezly } = samRygiel(u, id);
+      expect(prety).toHaveLength(3);
+      expect([Math.min(...wezly.map((w) => w.x)), Math.max(...wezly.map((w) => w.x))]).toEqual([0, 6]);
+    }
+  });
 
   it('ma nazwę od końców, tę samą długość, zbrojenie i te same siły co przed podziałem', () => {
     const [a, b] = [cala, u].map((k) => {

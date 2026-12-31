@@ -1,6 +1,8 @@
 /** Wspólny układ każdej metody: z lewej pytanie, odpowiedź i dane, w środku konstrukcja, a pod nią kroki. */
 import type { ReactNode } from 'react';
+import type { Uwaga } from '@strzemie/silnik';
 import { OZNACZENIA, type Uczelnia } from '@strzemie/metody';
+import { Ostrzezenia } from '../powloka/Ostrzezenia.tsx';
 import { ZPaskami } from '../powloka/Paski.tsx';
 import { Segmenty, Wybor } from '../ui/index.tsx';
 import { Dane } from './Dane.tsx';
@@ -9,15 +11,24 @@ import { ustaw, usePrzemieszczenia } from './stan.ts';
 import css from './przemieszczenia.module.css';
 
 export type Policzona = Extract<Podstawa['wynik'], { ok: true }>;
+interface PropsArkusza {
+  podstawa: Podstawa;
+  uwagi: readonly Uwaga[];
+  gora: ReactNode;
+  odpowiedz: ReactNode;
+  dane?: ReactNode;
+  children?: ReactNode;
+}
+
 export interface PropsMetody { podstawa: Podstawa; wynik: Policzona; gora: ReactNode; najwyzej: number }
 
 const UCZELNIE = Object.entries(OZNACZENIA).map(([id, o]) => ({ wartosc: id as Uczelnia, etykieta: o.nazwa }));
 
 /** @param dane grupy danych, które ma tylko ta metoda */
-export function Arkusz({ podstawa, gora, odpowiedz, dane, children }: { podstawa: Podstawa; gora: ReactNode; odpowiedz: ReactNode; dane?: ReactNode; children?: ReactNode }) {
+export function Arkusz({ podstawa, uwagi, gora, odpowiedz, dane, children }: PropsArkusza) {
   const zrodlo = usePrzemieszczenia((s) => s.zrodlo);
   return (
-    <ZPaskami strona srodek="dokument" kolumna={<><div className={css.gora}>{gora}{odpowiedz}</div>{dane}<Dane key={zrodlo} podstawa={podstawa} /><Zapis /></>}>
+    <ZPaskami strona srodek="dokument" kolumna={<><div className={css.gora}>{gora}{odpowiedz}<Ostrzezenia z={[podstawa, { uwagi }]} /></div>{dane}<Dane key={zrodlo} podstawa={podstawa} /><Zapis /></>}>
       <div className={css.arkusz}>{children}</div>
     </ZPaskami>
   );

@@ -1,7 +1,7 @@
 /** Wykres sił narysowany na pręcie. Moment leży po stronie rozciąganej, tak jak na zajęciach. */
 import { ciagPreta, osiePreta, przedzialyPreta, skrajne, wartosc, wiersz, type Policzony, type Stan, type Uklad } from '@strzemie/uklady';
 import { PISMO, rozstawPodpisy, szerokoscTekstu, type PodpisWMiejscu } from '../ui/etykiety.ts';
-import { rzut, rzutKierunku, type Kamera, type Px } from './kamera.ts';
+import { rzut, rzutKierunku, type Kamera, type Px } from '../kamera/rzut.ts';
 import { konce, miedzy } from './model.ts';
 import type { Obwiednie } from './obwiednia.ts';
 import { bezZer } from './rozmieszczenie.ts';

@@ -180,6 +180,13 @@ function ruchy(u: Pick<Uklad, 'wezly' | 'obciazenia'>): Pick<Uklad, 'ruchy'> {
 
 type Belka = Extract<ElementUkladu, { rodzaj: 'belka' }>;
 
+export const samRygiel = (u: Uklad, id: string): Uklad => {
+  const ciag = new Set(ciagPreta(u, id));
+  const prety = u.prety.filter((q) => ciag.has(q.id));
+
+  return { ...u, wezly: u.wezly.filter((w) => prety.some((q) => q.od === w.id || q.do === w.id)), prety, obciazenia: [], laczniki: [] };
+};
+
 export const dlugoscCiagu = (u: Uklad, prety: readonly string[]): number => prety.reduce((s, id) => s + dlugosc(u, pret(u, id)), 0);
 
 function belkiNaRyglach(u: Uklad, elementy: readonly ElementUkladu[]): ElementUkladu[] {

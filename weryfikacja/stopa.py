@@ -64,6 +64,19 @@ def losuj(r: random.Random, nr: int) -> dict:
     }
 
 
+def dodaj_teren(d: dict, nr: int) -> dict:
+    r = random.Random(700_000 + nr)
+    s, g = d['stopa'], d['grunt']
+    s['naziomZObuStron'] = nr % 2 == 0
+    s['naziomZmienny'] = r.choice([0, 3, 8])
+    if nr % 3 != 2:
+        g['slabsza'] = {
+            'strop': round(s['glebokosc'] + r.uniform(-0.2, 1.4 * min(s['stopnie'][0]['L'], s['stopnie'][0]['B'])), 2), 'ciezar': round(r.uniform(16, 21), 1),
+            'fi': round(r.uniform(5, 25), 1), 'c': round(r.uniform(0, 25), 1), 'cu': round(r.uniform(30, 90), 0),
+        }
+    return d
+
+
 def siatka(L: float, B: float):
     x = (np.arange(SIATKA) + 0.5) / SIATKA - 0.5
     X, Y = np.meshgrid(x * L, x * B, indexing='ij')
@@ -108,7 +121,7 @@ def nosnosc(d: dict, V: float, H: tuple[float, float], e: tuple[float, float], o
     HL, HB = H
     h_krotszy, h_dluzszy = (HB, HL) if nazwa == 'B' else (HL, HB)
     h = math.hypot(HL, HB)
-    q = g['ciezar'] * D + s['naziom']
+    q = g['ciezar'] * D + (s['naziom'] if s['naziomZObuStron'] else 0)
     if not odplyw:
         if h > A * g['cu']:
             return 0.0
@@ -134,6 +147,27 @@ def nosnosc(d: dict, V: float, H: tuple[float, float], e: tuple[float, float], o
     return A * (g['c'] * Nc * sc * ic + q * Nq * sq * iq + 0.5 * pod * b * Ng * sg * ig)
 
 
+def nosnosc_slabszej(d: dict, V: float, H: tuple[float, float], M: list[float], odplyw: bool) -> float:
+    s, g = d['stopa'], d['grunt']
+    slaba = g['slabsza']
+    L, B, D = s['stopnie'][0]['L'], s['stopnie'][0]['B'], s['glebokosc']
+    strop = max(D, slaba['strop'])
+    h = strop - D
+    pod = g.get('ciezarPod', g['ciezar'])
+    blisko, daleko = (4, 3) if g['c'] > 0 or 'cu' in g else (3, 1.5)
+    Lz, Bz = (bok + h / (blisko if h <= bok else daleko) for bok in (L, B))
+    nacisk_bryly = h * pod
+    if odplyw and 'woda' in g:
+        nacisk_bryly -= GAMMA_W * (max(0, strop - g['woda']) - max(0, D - g['woda']))
+    Vz = V + Lz * Bz * nacisk_bryly
+    e = tuple((m + x * h) / Vz for m, x in zip(M, H))
+    zastepczy = {
+        'stopa': {**s, 'stopnie': [{'L': Lz, 'B': Bz, 'h': h}], 'glebokosc': strop},
+        'grunt': {**{k: g[k] for k in ('woda',) if k in g}, 'ciezar': (g['ciezar'] * D + pod * h) / strop, 'ciezarPod': slaba['ciezar'], 'fi': slaba['fi'], 'c': slaba['c'], 'cu': slaba['cu']},
+    }
+    return nosnosc(zastepczy, Vz, H, e, odplyw)
+
+
 def policz(d: dict) -> dict | None:
     s, g = d['stopa'], d['grunt']
     L, B, h = (s['stopnie'][0][k] for k in 'LBh')
@@ -146,6 +180,8 @@ def policz(d: dict) -> dict | None:
     na_m2 = (D - h) * s['zasypka'] + s['naziom']
     W = beton + trzon + (L * B - Asl) * na_m2
     MW = [(trzon - Asl * na_m2) * prz[k] for k in 'LB']
+    zmienne_W = (L * B - Asl) * s['naziomZmienny']
+    zmienne_MW = [-Asl * s['naziomZmienny'] * prz[k] for k in 'LB']
     U = GAMMA_W * max(0, D - g['woda']) * L * B if 'woda' in g else 0
 
     def stan(gG: float, gQ: float, gW: float):
@@ -153,8 +189,8 @@ def policz(d: dict) -> dict | None:
         V = gG * st['V'] + gQ * zm['V']
         H = [gG * st['H'][k] + gQ * zm['H'][k] for k in 'LB']
         M = [gG * st['M'][k] + gQ * zm['M'][k] + x * s['poziomSil'] for k, x in zip('LB', H)]
-        Mspod = [m + V * prz[k] + gW * mw for m, k, mw in zip(M, 'LB', MW)]
-        return V, H, M, Mspod, gW * W, gW * U
+        Mspod = [m + V * prz[k] + gW * mw + gQ * zmw for m, k, mw, zmw in zip(M, 'LB', MW, zmienne_MW)]
+        return V, H, M, Mspod, gW * W + gQ * zmienne_W, gW * U
 
     V, H, M, Mspod, Wd, Ud = stan(1.35, 1.5, 1.35)
     Vk, Hk, _, Mk, W1, U1 = stan(1, 1, 1)
@@ -167,10 +203,13 @@ def policz(d: dict) -> dict | None:
         return None
     ek, ekc = [m / efk for m in Mk], [m / (Vk + W1) for m in Mk]
     wynik['RkZ'], wynik['RkBez'] = nosnosc(d, efk, tuple(Hk), tuple(ek), True), nosnosc(d, Vk + W1, tuple(Hk), tuple(ekc), False)
+    if 'slabsza' in g:
+        wynik['RkSlabszejZ'], wynik['RkSlabszejBez'] = nosnosc_slabszej(d, efk, tuple(Hk), Mk, True), nosnosc_slabszej(d, Vk + W1, tuple(Hk), Mk, False)
     p = odpor(L, B, ef, *e)
     X, Y, dA = siatka(L, B)
     q = np.maximum(0, p[0] + p[1] * X + p[2] * Y)
-    wlasny = (Wd - Ud) / (L * B) + 12 * 1.35 * MW[0] / (L**3 * B) * X + 12 * 1.35 * MW[1] / (B**3 * L) * Y
+    MWd = [1.35 * a + 1.5 * b for a, b in zip(MW, zmienne_MW)]
+    wlasny = (Wd - Ud) / (L * B) + 12 * MWd[0] / (L**3 * B) * X + 12 * MWd[1] / (B**3 * L) * Y
     netto = q - wlasny
     # Drugie sprawdzenie, już na siatce: suma po kwadracikach musi dać siłę i oba momenty.
     for f, ma, skala in ((1, ef, ef), (X, Mspod[0], ef * L), (Y, Mspod[1], ef * B)):
@@ -260,7 +299,7 @@ def policz(d: dict) -> dict | None:
         nx, ny = p[1] / dlug, p[2] / dlug
         x0, y0 = -p[0] * nx / dlug, -p[0] * ny / dlug
         docisk = podstawa.intersection(Polygon([(x0 - 99 * ny, y0 + 99 * nx), (x0 + 99 * ny, y0 - 99 * nx), (x0 + 99 * (ny + nx), y0 - 99 * (nx - ny)), (x0 - 99 * (ny - nx), y0 + 99 * (nx + ny))]))
-    pw = ((Wd - Ud) / (L * B), 12 * 1.35 * MW[0] / (L**3 * B), 12 * 1.35 * MW[1] / (B**3 * L))
+    pw = ((Wd - Ud) / (L * B), 12 * MWd[0] / (L**3 * B), 12 * MWd[1] / (B**3 * L))
 
     def suma(figura, plaszcz) -> np.ndarray:
         """Całki z płaszczyzny razy 1, x i y. Trójkąty od środka figury, w każdym wartości w połowach boków, co dla parabol jest dokładne."""
@@ -337,7 +376,7 @@ def zaokraglij(x):
 
 if __name__ == '__main__':
     r = random.Random(ZIARNO)
-    kandydaci = [losuj(r, i) for i in range(int(1.3 * ILE))]
+    kandydaci = [dodaj_teren(losuj(r, i), i) for i in range(int(1.3 * ILE))]
     with ProcessPoolExecutor(4) as pula:
         dobre = [w for w in pula.map(zadanie, kandydaci, chunksize=4) if w is not None][:ILE]
     assert len(dobre) == ILE, len(dobre)

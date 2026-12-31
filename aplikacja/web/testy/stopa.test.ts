@@ -97,7 +97,7 @@ it('ława ma siły na metr, a powrót do stopy wraca do sił ze słupa', () => {
 it('stopa startowa spełnia warunki i mówi, czego program nie sprawdza', () => {
   const { zdanie, pod } = odpowiedz(policzona(startowaStopa()));
   expect(zdanie).toBe('Stopa spełnia warunki');
-  expect(pod).toContain('Osiadania');
+  expect(pod).toMatch(/^Nacisk na grunt \d+%\. Program nie sprawdza osiadania, słabszej warstwy głębiej ani połączenia ze słupem\.$/);
 });
 
 describe('siły ze słupa', () => {

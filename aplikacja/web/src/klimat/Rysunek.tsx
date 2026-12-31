@@ -1,7 +1,7 @@
 import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { ObciazenieUkladu, Uklad } from '@strzemie/uklady';
 import { rozstawPodpisy } from '../ui/etykiety.ts';
-import { rzut, type Px } from '../uklad/kamera.ts';
+import { rzut, type Px } from '../kamera/rzut.ts';
 import { dlugosc, jestPionowy, konce, miedzy, pret } from '../uklad/model.ts';
 import { Obciazenia, Podpory } from '../uklad/Nakladka.tsx';
 import { kadruj, rozmiesc } from '../uklad/rozmieszczenie.ts';
@@ -35,7 +35,7 @@ export function PrzekrojHali({ u, przypadki, obciazenia, telefon, opis }: { u: U
     return () => obserwator.disconnect();
   }, []);
   const zUkladem = useMemo((): Uklad => ({ ...u, przypadki, obciazenia: [...obciazenia] }), [u, przypadki, obciazenia]);
-  const k = useMemo(() => (szer > 0 ? kadruj(zUkladem, { lewo: 0, prawo: szer, gora: 0, dol: wys }, Z_PRZODU, telefon, 0, false, false) : null), [zUkladem, szer, wys, telefon]);
+  const k = useMemo(() => (szer > 0 ? kadruj(zUkladem, { szer, wys }, Z_PRZODU, { telefon, nalozone: 0, zWymiarami: false, zJednostkami: false }) : null), [zUkladem, szer, wys, telefon]);
   const r = k && rozmiesc(zUkladem, k, telefon, false);
   const liczby = r && rozstawPodpisy(r.podpisy.filter((q) => q.cel.co === 'wartosc').map((podpis) => ({ podpis, waga: 1 })));
   const podpisane = new Set<string>();

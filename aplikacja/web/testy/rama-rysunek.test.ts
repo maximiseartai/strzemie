@@ -38,7 +38,7 @@ describe('podpisy na wykresach ramy', () => {
       const calosc = wynikRamy(u) as Obliczona;
       const o = policzObwiednie(u, 'sgn')!;
       const obwiednia = widziany(u, calosc, 'obwiednia', o) as Obliczona;
-      const k = kadruj({ ...u, obciazenia: [] }, { lewo: 0, prawo: szer, gora: 0, dol: wys }, Z_PRZODU, true, 64, false);
+      const k = kadruj({ ...u, obciazenia: [] }, { szer, wys }, Z_PRZODU, { telefon: true, nalozone: 64, zWymiarami: false });
 
       for (const co of ['M', 'V', 'N'] as const) {
         const wykresy = obwiedniaPretow(u, obwiednia, o, k, co, 40);
@@ -54,7 +54,7 @@ describe('podpisy na wykresach ramy', () => {
     const u = ramy[0]!;
     const o = policzObwiednie(u, 'sgn')!;
     const w = widziany(u, wynikRamy(u) as Obliczona, 'obwiednia', o) as Obliczona;
-    const k = kadruj({ ...u, obciazenia: [] }, { lewo: 0, prawo: 380, gora: 0, dol: 300 }, Z_PRZODU, true, 64, false);
+    const k = kadruj({ ...u, obciazenia: [] }, { szer: 380, wys: 300 }, Z_PRZODU, { telefon: true, nalozone: 64, zWymiarami: false });
     const html = renderToStaticMarkup(createElement(Liczby, { u, k, w, wykresy: obwiedniaPretow(u, w, o, k, 'M', 40), m: wMiejscu(u, 'sgn', najwieksze(u, o, 'M')), wysokosc: 40 }));
     expect(html.match(/<text/g)!.length).toBeGreaterThan(8);
     expect(html.indexOf('<circle')).toBeGreaterThan(-1);
@@ -70,7 +70,7 @@ describe('obciążenia na rysunku', () => {
 
   const rysunek = (schemat: string) => {
     const u: Uklad = { ...polozona.uklad, obciazenia: polozona.uklad.obciazenia.filter((o) => o.przypadek === schemat) };
-    const k = kadruj(u, { lewo: 0, prawo: 900, gora: 0, dol: 500 }, Z_PRZODU, false, 0, false);
+    const k = kadruj(u, { szer: 900, wys: 500 }, Z_PRZODU, { telefon: false, nalozone: 0, zWymiarami: false });
 
     return { u, r: rozmiesc(u, k, false) };
   };

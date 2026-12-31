@@ -6,6 +6,7 @@
  */
 import { analizuj } from '../analizuj.ts';
 import { zaokraglijX, type Model } from '../model.ts';
+import { oparcieWModelu } from '../oparcie.ts';
 import { trzyma, zamocowana } from '../podpory.ts';
 import type { KawalekPreta } from '../przekroj/kawalki.ts';
 import { strzemionaPolek, strzemionaSrodnikow, type Punkt, type Strona } from '../przekroj/geometria.ts';
@@ -196,7 +197,7 @@ function koniecKawalka(model: Model, analiza: Analiza, g: GrupaPretow, nr: numbe
   const zaLicem = Math.max(0, dlugoscZaLicem(podpora, otulina));
   // Gdy podano długość większą od podpory, reszta pręta musi być zagięta.
   const naProsto = podpora.szerokosc > 0 ? Math.min(zaLicem, Math.max(0, podpora.szerokosc - otulina)) : zaLicem;
-  const lico = zamocowana(podpora) ? podpora.x : podpora.x + (znak * podpora.szerokosc) / 2000;
+  const lico = oparcieWModelu(model, podpora).lico_m[znak];
   const ramieWOsi = g.polozenie === 'bok' ? 0 : zaLicem > naProsto ? zaLicem - naProsto : brakujaceRamie(model, analiza, g, podpora, zaLicem);
   return { x: lico - (znak * naProsto) / 1000, ramie: ramieWOsi > 0 ? wGore10(ramieWOsi + potracenie90(g.srednica)) : 0 };
 }

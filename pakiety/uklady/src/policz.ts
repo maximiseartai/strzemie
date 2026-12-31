@@ -33,6 +33,8 @@ export function policzUklad(uklad: Uklad): WynikUkladu {
   };
 }
 
+export const policzBezOstrzezen = (uklad: Uklad): WynikUkladu => policzUklad(uklad);
+
 /**
  * W układzie z ograniczeniem każda oś pręta musi leżeć cała w kierunkach, w których węzły się ruszają, albo cała poza nimi. Inaczej węzły
  * trzymałyby pręt w płaszczyźnie, a między nimi i tak by z niej wychodził.

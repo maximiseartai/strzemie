@@ -25,7 +25,7 @@ export function Nosnosc({ podstawa, gora, najwyzej }: PropsMetody) {
   const zBelki = zrodlo === 'moja' && !jestUkladem(moje) ? moje : null;
   const gotowe = useMemo(() => przygotujNosnosc(podstawa.uklad, zBelki ? nosnosciZelbetu(zBelki, podstawa.uklad) : podstawa.uklad.prety.map((p) => stalaNosnosc(mpl[p.id] ?? MPL))), [podstawa.uklad, zBelki, mpl]);
   const dane = zBelki ? null : <Przekroje prety={podstawa.uklad.prety.map((p) => p.id)} mpl={mpl} />;
-  if (!gotowe.ok) return <Arkusz podstawa={podstawa} gora={gora} dane={dane} odpowiedz={<div className={css.odpowiedz} role="region" aria-label="Odpowiedź"><h1 className={css.zdanie}>Nie ma czego łamać</h1><p>{gotowe.powod}</p></div>} />;
+  if (!gotowe.ok) return <Arkusz podstawa={podstawa} uwagi={[]} gora={gora} dane={dane} odpowiedz={<div className={css.odpowiedz} role="region" aria-label="Odpowiedź"><h1 className={css.zdanie}>Nie ma czego łamać</h1><p>{gotowe.powod}</p></div>} />;
   return <Gotowa z={gotowe.zadanie} projekt={zBelki} {...{ podstawa, gora, najwyzej, dane }} />;
 }
 
@@ -37,7 +37,7 @@ function Gotowa({ z, projekt, podstawa, gora, najwyzej, dane }: Omit<PropsMetody
   const lista = useMemo(() => schematyZniszczenia(z, graniczna), [z, graniczna]);
   const obciazenie = useMemo(() => zapisz(podstawa.uklad), [podstawa.uklad]);
   return (
-    <Arkusz podstawa={podstawa} gora={gora} dane={dane} odpowiedz={<Odpowiedz z={z} m={m} rozklad={rozklad} obciazenie={obciazenie} graniczna={graniczna?.mnoznik ?? null} najmniejszy={lista[0] ?? null} />}>
+    <Arkusz podstawa={podstawa} uwagi={z.uwagi} gora={gora} dane={dane} odpowiedz={<Odpowiedz z={z} m={m} rozklad={rozklad} obciazenie={obciazenie} graniczna={graniczna?.mnoznik ?? null} najmniejszy={lista[0] ?? null} />}>
       <RysunekNosnosci zadanie={z} m={m} rozklad={rozklad} przeguby={przeguby} najwyzej={najwyzej} obciazenia={podstawa.uklad} />
       {graniczna ? <KrokiNosnosci z={z} m={m} lista={lista} rozklad={rozklad} statyczna={graniczna.mnoznik} obciazenie={obciazenie} projekt={projekt} /> : null}
     </Arkusz>

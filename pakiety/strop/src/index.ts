@@ -27,6 +27,9 @@ export {
   type Hala, type Rzut, type Siatka, type Wariant, type WymiarBelki, type Zalozenia,
 } from './rozstawienie.ts';
 export { maPierwszeZbrojenie, teczkaZRzutu, ustawGrubosc } from './zbuduj.ts';
+
 export { dobierzStrop, type CoDobrac } from './dobierz.ts';
 export { betonStropu, rzutTeczki, zalozeniaTeczki, zRzutem, type BetonStropu, type RzutTeczki } from './rzut.ts';
 export { stropHali } from './przyklad.ts';
+
+export { najdluzszyZakresStop } from './zakres.ts';

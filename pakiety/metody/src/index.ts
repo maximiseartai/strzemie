@@ -17,3 +17,5 @@ export * from './macierzowa.ts';
 export * from './nosnosc.ts';
 export * from './zelbet.ts';
 export * from './drgania.ts';
+
+export * from './rezonans.ts';

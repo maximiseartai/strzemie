@@ -176,7 +176,11 @@ test.describe('mysz', () => {
     const r = new Reka(page);
     await page.keyboard.press('Escape');
 
-    for (const x of [6, 0]) await r.pociagnij(await naEkranie(page, p(x, 4)), await naEkranie(page, p(x, 5)));
+    for (const x of [6, 0]) {
+      await stoi(page);
+      await r.pociagnij(await naEkranie(page, p(x, 4)), await naEkranie(page, p(x, 5)));
+    }
+
     await expect.poll(async () => {
       const u = await zapisana(page, serwer);
       const k = klimatRamy(u, u.klimat!);
@@ -195,6 +199,7 @@ test.describe('mysz', () => {
     await stoi(page);
     const r = new Reka(page);
     await r.klawisz('r');
+    await stoi(page);
     await r.pociagnij(await naEkranie(page, p(2, 4)), await naEkranie(page, p(2, 5)));
     await r.klawisz('Escape');
     await r.klawisz('Escape');

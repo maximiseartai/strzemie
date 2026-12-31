@@ -3,6 +3,7 @@
  * więc strzemiona liczymy na mniejszą siłę niż ta z wykresu. Zmiażdżenie betonu sprawdzamy zawsze na pełną siłę w licu.
  */
 import { zaokraglijX, type Model, type StrzemionaSekcji } from '../model.ts';
+import { oparcieWModelu } from '../oparcie.ts';
 import { niosace, oparta, zamocowana } from '../podpory.ts';
 import { poleKola } from '../przekroj/prety.ts';
 import { miejscaStrzemion } from '../strzemiona.ts';
@@ -58,6 +59,7 @@ export function silaPrzyPodporach(
 
   for (const podpora of podpory) {
     const os = zaokraglijX(podpora.x);
+    const { odOsiDoLica_m } = oparcieWModelu(model, podpora);
     for (const strona of [doLewej, doPrawej]) {
       const { znak, E } = strona;
       const sasiednie = osiePodpor.filter((a) => (a - os) * znak > 0);
@@ -73,7 +75,7 @@ export function silaPrzyPodporach(
       if (pierwsza < 0) continue;
       if (znak > 0 && stacje[pierwsza + 1] === os) pierwsza++;
       const d = dSekcji[model.sekcjaStacji[pierwsza]!]! / 1000;
-      const polowa = Math.min(podpora.szerokosc / 2000, zasieg / 2);
+      const polowa = Math.min(odOsiDoLica_m, zasieg / 2);
       const strefa = zaokraglijX(Math.min(polowa + d, sasiad === undefined ? zasieg : zasieg / 2));
 
       const wLicu = wartoscW(stacje, E, zaokraglijX(os + znak * polowa), znak);
@@ -134,7 +136,7 @@ export function silaBoczna(model: Model, { Vmin, Vmax }: Pick<Obwiednia, 'Vmin' 
     for (const znak of [1, -1] as const) {
       const doKonca = znak > 0 ? belka.dlugosc - os : os;
       if (doKonca <= 0) continue;
-      const polowa = Math.min(podpora.szerokosc / 2000, doKonca / 2);
+      const polowa = Math.min(oparcieWModelu(model, podpora).odOsiDoLica_m, doKonca / 2);
       const wLicu = wartoscW(stacje, V, zaokraglijX(os + znak * polowa), znak);
       stacje.forEach((x, i) => {
         const odOsi = zaokraglijX((x - os) * znak);
