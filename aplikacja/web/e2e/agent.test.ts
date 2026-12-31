@@ -25,7 +25,11 @@ async function klient(serwer: Serwer) {
     expect(w.isError ?? false, w.content[0]?.text).toBe(false);
     return { ...w.structuredContent, obraz: w.content.find((c) => 'data' in c) };
   };
-  return { wolaj, zamknij: () => k.close() };
+  const odmowa = async (name: string, args: Dane = {}): Promise<string> => {
+    const w = (await k.callTool({ name, arguments: args })) as { isError?: boolean; content: { text?: string }[] };
+    return w.isError ? w.content[0]?.text ?? '' : `${name} nie odmówił`;
+  };
+  return { wolaj, odmowa, zamknij: () => k.close() };
 }
 
 test('od rozmowy do ekranu: agent tworzy strop, zmienia go, dobiera pręty, pokazuje i cofa', async ({ page, serwer }) => {
@@ -50,6 +54,36 @@ test('od rozmowy do ekranu: agent tworzy strop, zmienia go, dobiera pręty, poka
   expect((await a.wolaj('stan')).ekran.otwartyElement).toMatch(/^zebro/);
   await a.wolaj('zmien', { wersja: wOtwartym.wersja, dzialania: [{ co: 'cofnij' }] });
   await expect(page.getByRole('button', { name: /^Kształt/ })).not.toContainText('550');
+  await a.zamknij();
+});
+
+test('otwarty rygiel ramy zostaje otwarty po zmianie agenta, a werdykt jest ten sam co na ekranie', async ({ page, serwer }) => {
+  await page.goto('/');
+  await wlacz(page);
+  const a = await klient(serwer);
+  const rama = await a.wolaj('dokument', { wersja: (await a.wolaj('stan')).wersja, zrob: { co: 'nowy', rodzaj: 'rama' } });
+  const { wersja } = await a.wolaj('ekran', { wersja: rama.wersja, otworz: 'CD' });
+  await expect(page.getByRole('button', { name: /^Kształt/ })).toContainText('700');
+  await a.wolaj('zmien', { wersja, dzialania: [{ co: 'ustaw', element: 'CD', gdzie: 'przekroj.h', wartosc: 600 }, { co: 'dodaj', rodzaj: 'obciazenie', dane: { pret: 'CD', q: 15, dzialanie: 'snieg' } }] });
+  await expect(page.getByRole('button', { name: /^Kształt/ })).toContainText('600');
+  expect((await a.wolaj('stan')).ekran.otwartyElement).toMatch(/^CD/);
+  const { werdykt } = await a.wolaj('stan', { element: 'CD' });
+  await expect(odpowiedz(page)).toHaveText(`Rygiel CD wytrzyma, zapas ${Math.round(werdykt.zapas.wartosc)}%`);
+  await a.zamknij();
+});
+
+test('przy zadaniu od prowadzącego agent niczego nie liczy, nie pokazuje i nie zmienia', async ({ page, serwer }) => {
+  await page.goto('/');
+  await wlacz(page);
+  const a = await klient(serwer);
+  const { wersja } = await a.wolaj('zadanie', { wersja: (await a.wolaj('stan')).wersja, zakresy: [{ pole: 'przeslo:0', od: 5, do: 8, co: 0.1 }], pytania: ['M_Ed'] });
+  await page.getByRole('button', { name: /^Klucz/ }).click();
+  await page.getByRole('button', { name: 'Zobacz numer 1 tak jak student' }).click();
+  await expect(page.getByRole('list', { name: 'Twoje liczby' })).toBeVisible();
+  for (const [nazwa, args] of [
+    ['stan', {}], ['policz', { pytanie: { o: 'sily' } }], ['dobierz', { czego: 'zbrojenie' }], ['oddaj', { format: 'link' }], ['ekran', { wersja, widok: 'obliczenia' }], ['zadanie', { wersja, klucz: 1 }],
+    ['zmien', { wersja, dzialania: [{ co: 'ustaw', gdzie: 'przekroj.h', wartosc: 600 }] }], ['dokument', { wersja, zrob: { co: 'nowy', rodzaj: 'belka' } }],
+  ] as const) expect(await a.odmowa(nazwa, args)).toMatch(/zadanie od prowadzącego/);
   await a.zamknij();
 });
 

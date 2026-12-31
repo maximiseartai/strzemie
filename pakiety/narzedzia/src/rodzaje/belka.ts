@@ -1,5 +1,5 @@
 import {
-  analizuj, nowaPodpora, RODZAJE_PODPOR, RODZAJE_PRZEGUBOW, rodzajPodpory, rodzajPrzegubu, sladObliczen, type IdRodzajuPodpory, type IdRodzajuPrzegubu, type Obciazenie, type Projekt, type RodzajObciazenia, type WynikAnalizy,
+  analizuj, nowaPodpora, RODZAJE_PODPOR, RODZAJE_PRZEGUBOW, rodzajPodpory, rodzajPrzegubu, sladObliczen, zapasBelki, type IdRodzajuPodpory, type IdRodzajuPrzegubu, type Obciazenie, type Projekt, type RodzajObciazenia, type WynikAnalizy,
 } from '@strzemie/silnik';
 import {
   dodajObciazenie, dodajPodpore, dodajPrety, dodajPrzegub, dodajStrzemiona, LIMITY, NAZWA_RODZAJU, popraw, ustawPodpore, ustawPrzegub, usun, zLiterami, zmienDlugosc, zmienPodpore, zmienPrzegub, type CzescBelki,
@@ -40,7 +40,7 @@ export const polaBelki = (p: Projekt): Record<string, unknown> => ({ ...p, dlugo
 
 export function rachunekBelki(w: WynikAnalizy): Rachunek {
   if (!w.ok) return nieLiczy([...zdania(w.uwagi), ...(w.mechanizm ? [`Pomoże jedna z poprawek, w zmien {co: popraw, nr}: ${w.mechanizm.poprawki.map((q, i) => `${i} = ${JSON.stringify(q)}`).join('; ')}`] : [])]);
-  return { sprawdzenia: w.analiza.sprawdzenia, bledy: [], uwagi: zdania(w.analiza.uwagi), kroki: (id) => sladObliczen(w, id) };
+  return { sprawdzenia: w.analiza.sprawdzenia, bledy: [], uwagi: zdania(w.analiza.uwagi), kroki: (id) => sladObliczen(w, id), zapas: () => { const { mnoznik, przyczyna } = zapasBelki(w); return { mnoznik, zrodlo: `potem wyczerpie się ${przyczyna ?? 'nośność'}` }; } };
 }
 
 export function czescBelki({ belka, zbrojenie, obciazenia }: Pick<Projekt, 'belka' | 'zbrojenie' | 'obciazenia'>, id: string): CzescBelki | null {

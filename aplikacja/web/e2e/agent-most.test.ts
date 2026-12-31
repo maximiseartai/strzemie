@@ -111,7 +111,24 @@ test('dwa okna: polecenie idzie do okna ze swojej wersji, a bez wersji do ostatn
   await page.close();
   await expect.poll(async () => (await zlec({ co: 'cofnij', wersja: pierwsza.wersja })).stan).toBe('odmowa');
   await drugie.close();
-  await expect.poll(async () => zlec({ co: 'migawka' })).toMatchObject({ stan: 'odmowa', powod: expect.stringContaining(serwer.adres.replace('http://', '')) });
+  await expect.poll(async () => zlec({ co: 'migawka' })).toEqual({ stan: 'brakOkna', adres: serwer.adres });
+});
+
+test('czwarte okno odkłada najdawniej używane, a ono wraca, gdy człowiek do niego przejdzie', async ({ page, context, serwer }) => {
+  await page.goto('/');
+  await wlacz(page);
+  const { migawka } = zlecenia(serwer);
+  const pierwsze = (await migawka()).wersja.split('.')[0]!;
+  for (let i = 1; i < 4; i++) {
+    await (await context.newPage()).goto('/');
+    await expect.poll(async () => (await migawka()).inneOkna?.length).toBe(Math.min(i, 2));
+  }
+  const otwarte = async () => { const m = await migawka(); return [m.wersja.split('.')[0], ...(m.inneOkna ?? []).map((o) => o.okno)]; };
+  await expect.poll(otwarte).not.toContain(pierwsze);
+  const przed = await otwarte();
+  await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+  await expect.poll(async () => (await otwarte()).filter((o) => !przed.includes(o)).length).toBe(1);
+  expect(await otwarte()).toHaveLength(3);
 });
 
 test('odświeżenie w trakcie polecenia od razu kończy czekanie i niczego nie powtarza', async ({ page, serwer }) => {

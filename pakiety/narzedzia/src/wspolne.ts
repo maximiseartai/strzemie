@@ -37,18 +37,19 @@ export type Warunek = z.output<typeof zWarunek>;
 const zSkrotWarunku = zWarunek.pick({ zrodlo: true, nazwa: true, wytezenie: true });
 type SkrotWarunku = z.output<typeof zSkrotWarunku>;
 
+export const zLiczba = z.object({ co: z.string().min(1), wartosc: zZmierzona, jednostka: z.string(), zrodlo: z.string().min(1) });
+export type Liczba = z.output<typeof zLiczba>;
+export const liczba = (co: string, wartosc: number, jednostka: string, zrodlo: string): Liczba => ({ co, wartosc: zmierzona(wartosc), jednostka, zrodlo });
+
 export const zWerdykt = z.object({
   spelnione: z.boolean().nullable().describe('null = nie wiadomo, powód w niePoliczono albo doWyjasnienia'),
   przekroczone: z.array(zSkrotWarunku),
   niePoliczono: z.array(z.string()),
   decyduje: zSkrotWarunku.nullable().describe('najgorszy przekroczony, a gdy takich nie ma, najbliższy granicy'),
+  zapas: zLiczba.optional().describe('ten sam zapas widzi użytkownik; nie licz go z wytezenie'),
   doWyjasnienia: z.array(z.string()).describe('nie psują werdyktu, ale trzeba o nich powiedzieć'),
 });
 export type Werdykt = z.output<typeof zWerdykt>;
-
-export const zLiczba = z.object({ co: z.string().min(1), wartosc: zZmierzona, jednostka: z.string(), zrodlo: z.string().min(1) });
-export type Liczba = z.output<typeof zLiczba>;
-export const liczba = (co: string, wartosc: number, jednostka: string, zrodlo: string): Liczba => ({ co, wartosc: zmierzona(wartosc), jednostka, zrodlo });
 
 export const zKolejneLiczby = z.object({ co: z.string().min(1), kolejno: z.array(zZmierzona), jednostka: z.string(), zrodlo: z.string().min(1) });
 export const kolejneLiczby = (co: string, wartosci: readonly number[], jednostka: string, zrodlo: string): z.output<typeof zKolejneLiczby> => ({ co, kolejno: wartosci.map(zmierzona), jednostka, zrodlo });
@@ -67,6 +68,7 @@ export interface Rachunek {
   bledy: readonly string[];
   uwagi: readonly string[];
   kroki(zrodlo: string): readonly Krok[];
+  zapas?(): { mnoznik: number; zrodlo: string };
 }
 
 export const nieLiczy = (bledy: readonly string[]): Rachunek => ({ sprawdzenia: [], bledy, uwagi: [], kroki: () => [] });
@@ -81,13 +83,14 @@ function pytaniaRazem(pytania: readonly Sprawdzenie[]): string[] {
   });
 }
 
-export function werdykt({ sprawdzenia, bledy, uwagi }: Pick<Rachunek, 'sprawdzenia' | 'bledy' | 'uwagi'>): Werdykt {
+export function werdykt({ sprawdzenia, bledy, uwagi, zapas }: Omit<Rachunek, 'kroki'>): Werdykt {
   const zle = sprawdzenia.filter((s) => s.status === 'przekroczone').toSorted((a, b) => b.wytezenie - a.wytezenie);
   const pytania = sprawdzenia.filter((s) => s.status !== 'przekroczone' && (s.wytezenie > 1 || s.przyjete !== undefined));
   const wiazace = sprawdzenia.filter((s) => s.status !== 'przekroczone' && s.wytezenie <= 1 && s.grupa !== 'konstrukcja').toSorted((a, b) => b.wytezenie - a.wytezenie);
   const naj = zle[0] ?? wiazace[0];
+  const wzrost = zle.length === 0 ? zapas?.() : undefined;
   return {
-    spelnione: zle.length > 0 ? false : bledy.length > 0 || sprawdzenia.length === 0 ? null : true, przekroczone: zle.map(skrot), niePoliczono: [...bledy], decyduje: naj ? skrot(naj) : null,
+    spelnione: zle.length > 0 ? false : bledy.length > 0 || sprawdzenia.length === 0 ? null : true, przekroczone: zle.map(skrot), niePoliczono: [...bledy], decyduje: naj ? skrot(naj) : null, ...(wzrost && Number.isFinite(wzrost.mnoznik) && { zapas: liczba('o tyle mogą naraz wzrosnąć wszystkie obciążenia', (wzrost.mnoznik - 1) * 100, '%', wzrost.zrodlo) }),
     doWyjasnienia: [...pytaniaRazem(pytania), ...uwagi],
   };
 }

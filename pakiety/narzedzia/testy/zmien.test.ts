@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { analizuj, projektStartowy, type Projekt } from '@strzemie/silnik';
+import { analizuj, projektStartowy, zapasBelki, type Projekt } from '@strzemie/silnik';
 import { koduj } from '@strzemie/edycja/kod';
 import { nowyDokument, type RodzajNowego } from '../src/nowy.ts';
 import { OPISY, type RodzajOpisu } from '../src/rodzaje/schematy.ts';
@@ -78,6 +78,15 @@ describe('lista działań', () => {
     expect(w).toMatchObject({ zmieniono: false, po: { spelnione: false } });
     expect(k.okno.krokow()).toBe(0);
   });
+});
+
+it('zapas w werdykcie to ta sama liczba, którą silnik daje ekranowi, a przy przekroczeniu nie ma go wcale', async () => {
+  const w = analizuj(projektStartowy());
+  const { werdykt } = await rozmowa(projektStartowy()).wolaj('stan');
+  expect(werdykt.zapas.wartosc).toBeCloseTo(100 * (zapasBelki(w as Extract<typeof w, { ok: true }>).mnoznik - 1), 1);
+  const slaba = await rozmowa(projektStartowy()).zmien({ co: 'ustaw', gdzie: 'przekroj.h', wartosc: 300 });
+  expect(slaba.po).toMatchObject({ spelnione: false });
+  expect(slaba.po).not.toHaveProperty('zapas');
 });
 
 describe('dobór i zadanie', () => {

@@ -4,6 +4,7 @@ import {
 } from '@strzemie/edycja/slup';
 import { krokiWarunkuSlupa } from '@strzemie/edycja/kroki-warunku';
 import { pret } from '@strzemie/edycja/uklad';
+import { zapasSlupa } from '@strzemie/silnik';
 import { zSlup } from '@strzemie/strop';
 import { krokiSlupaUkladu, policzSlupUkladu, zElementSlup, zMaterial, type Uklad } from '@strzemie/uklady';
 import { przyjmij, ustawPole } from '../sciezka.ts';
@@ -21,7 +22,7 @@ export function rachunekSlupa(u0: Uklad, idPreta: string): Rachunek {
   if (!w.ok) return nieLiczy(zdania(w.uwagi));
   const uwagi = zdania(w.wynik.uwagi);
   return {
-    sprawdzenia: w.wynik.sprawdzenia, bledy: [], uwagi: przyklad ? ['Zbrojenie słupa jest przykładowe, nikt go jeszcze nie wybrał.', ...uwagi] : uwagi,
+    sprawdzenia: w.wynik.sprawdzenia, bledy: [], zapas: () => { const { mnoznik, zestaw } = zapasSlupa(w.dane); return { mnoznik, zrodlo: `potem wyczerpie się nośność przy zestawie „${w.dane.zestawy[zestaw]?.nazwa ?? ''}”` }; }, uwagi: przyklad ? ['Zbrojenie słupa jest przykładowe, nikt go jeszcze nie wybrał.', ...uwagi] : uwagi,
     kroki: (id) => krokiWarunkuSlupa(w, id)?.kroki ?? krokiSlupaUkladu(w).filter((r) => r.id === 'slup-konstrukcja').flatMap((r) => r.czesci.flatMap((c) => c.kroki)),
   };
 }
