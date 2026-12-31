@@ -45,7 +45,7 @@
   "aplikacja/serwer/src/zestawy.ts": {"anti-slop/require-readable-spacing":11,"repo/bez-komentarzy":4,"typescript/no-non-null-assertion":1},
   "aplikacja/serwer/testy/agent-obcy.test.ts": {"repo/argumenty-z-nazwa":1,"typescript/no-non-null-assertion":1,"typescript/no-unsafe-assignment":2},
   "aplikacja/serwer/testy/agent-pomoc.ts": {"repo/dane-przez-granice":2,"typescript/consistent-type-assertions":4,"typescript/no-non-null-assertion":2},
-  "aplikacja/serwer/testy/agent.test.ts": {"repo/dane-przez-granice":2,"typescript/consistent-type-assertions":2,"typescript/no-non-null-assertion":2,"typescript/no-unsafe-assignment":2},
+  "aplikacja/serwer/testy/agent.test.ts": {"repo/dane-przez-granice":2,"typescript/consistent-type-assertions":2,"typescript/no-non-null-assertion":1},
   "aplikacja/serwer/testy/projekty.test.ts": {"anti-slop/no-conditional-empty-object-spread":1,"anti-slop/no-unknown-parameters":1,"anti-slop/require-readable-spacing":4,"repo/dane-przez-granice":5,"repo/warianty-zamiast-worka":1,"typescript/consistent-type-assertions":4,"typescript/no-non-null-assertion":1},
   "aplikacja/serwer/testy/serwer.test.ts": {"anti-slop/require-readable-spacing":5,"repo/bez-komentarzy":1,"typescript/consistent-type-assertions":1,"typescript/no-non-null-assertion":5,"unicorn/no-array-sort":2},
   "aplikacja/serwer/testy/zestawy.test.ts": {"anti-slop/no-unknown-parameters":1,"anti-slop/require-readable-spacing":9,"no-unmodified-loop-condition":1,"repo/dane-przez-granice":4,"typescript/consistent-type-assertions":2,"typescript/no-unnecessary-condition":1},
