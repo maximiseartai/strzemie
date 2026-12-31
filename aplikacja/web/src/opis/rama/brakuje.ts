@@ -1,7 +1,5 @@
 import { czyPozar, TABELA_ODDZIALYWAN } from '@strzemie/silnik';
 import { jestKlimatyczne, maBeton, type ElementUkladu, type Uklad } from '@strzemie/uklady';
-import { slupNaWezle } from '../../stopa/slup-nad-stopa.ts';
-import { pret } from '@strzemie/edycja/uklad';
 import { stropyRamy } from '@strzemie/edycja/stropy-ramy';
 import { PRZEKROCZONY, pytaniaOPozar, RYSUNEK_ELEMENTU, RYSUNKI_CALOSCI } from '../brakuje.ts';
 import { tytulPozycji } from '../kartka.ts';
@@ -73,22 +71,16 @@ function oElemencie(e: ElementUkladu, samodzielny: boolean): readonly Luka[] {
   }
 }
 
-function zPretamiWStopie({ u, samodzielny, pozycje }: OpisRamy, e: ElementUkladu): boolean {
-  const wezly = e.rodzaj === 'stopa' ? [e.wezel] : e.prety.flatMap((id) => [pret(u, id).od, pret(u, id).do]);
-
-  return !samodzielny && e.rodzaj !== 'belka' && pozycje.some((q) => q.element.rodzaj === 'stopa' && wezly.includes(q.element.wezel) && slupNaWezle(u, q.element.wezel) !== null);
-}
-
 const PRZYKLADOWE: Luka = { dlaAutora: 'Zbrojenie jest przykładowe. Nikt go jeszcze nie dobrał.', dlaCzytelnika: 'Zbrojenie jest przykładowe.' };
 
 const BEZ_POZARU: Luka = { dlaAutora: 'Odporność ogniowa. Wybierz klasę, jeśli projekt jej wymaga.', dlaCzytelnika: 'Nośności w pożarze nie sprawdzono.' };
 
-function oPozycji(o: OpisRamy, { element, przyklad, zle, sprawdzenia, rachunek }: PozycjaRamy): Luka[] {
+function oPozycji({ samodzielny }: OpisRamy, { element, przyklad, zle, sprawdzenia, rachunek }: PozycjaRamy): Luka[] {
   const bezPozaru = element.rodzaj === 'belka' && !sprawdzenia.some((s) => czyPozar(s.id));
 
   return [
     ...(przyklad ? [PRZYKLADOWE] : []), ...(zle ? [PRZEKROCZONY] : []), ...(bezPozaru ? [BEZ_POZARU] : []), ...pytaniaOPozar(sprawdzenia),
-    ...lukiZakresu(rachunek, zPretamiWStopie(o, element)), ...oElemencie(element, o.samodzielny),
+    ...lukiZakresu(rachunek), ...oElemencie(element, samodzielny),
   ];
 }
 

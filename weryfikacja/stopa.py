@@ -65,6 +65,7 @@ def losuj(r: random.Random, nr: int) -> dict:
 
 
 RODZAJE = {'piasekSredni': False, 'piasekDrobny': False, 'zwir': False, 'glina': True, 'glinaPiaszczysta': True, 'pyl': True, 'il': True}
+ORGANICZNE = {'torf': 0.07, 'namul': 0.06}
 
 
 def losowa_warstwa(r: random.Random, strop: float) -> dict:
@@ -113,7 +114,7 @@ def warstwy_gruntu(d: dict) -> list[dict]:
     """Każdy sposób opisu gruntu jako lista warstw od terenu, z ciężarem nad wodą i pod nią."""
     g, D = d['grunt'], d['stopa']['glebokosc']
     if g['rodzaj'] == 'profil':
-        lista = [{**w, 'spoista': RODZAJE[w['rodzaj']]} for w in g['warstwy']]
+        lista = [{**w, 'spoista': RODZAJE.get(w['rodzaj'], True)} for w in g['warstwy']]
     else:
         glowna = {k: g[k] for k in ('fi', 'c', 'cu')}
         lista = [{**glowna, 'strop': 0, 'ciezar': g['ciezar']}, {**glowna, 'strop': D, 'ciezar': g.get('ciezarPod', g['ciezar'])}]
@@ -284,7 +285,7 @@ def osiadanie(grunt: Grunt, L: float, B: float, D: float, p: float, odprezenie: 
         zdjete = (float(pod_punktem(*srodek, L, B, z)[0]) if odprezenie == 'wiotkie' else srednio_pod_podstawa(L, B, z)) * p0
         return max(0, od_stopy - zdjete), 0 if odprezenie == 'pominiete' else min(od_stopy, zdjete)
 
-    z, s = D, 0.0
+    z, s, pelzanie = D, 0.0, 0.0
     while True:
         nr = grunt.ktora(z)
         w = grunt.warstwy[nr]
@@ -292,11 +293,15 @@ def osiadanie(grunt: Grunt, L: float, B: float, D: float, p: float, odprezenie: 
         dol = min(z + krok, nastepny)
         dodatkowe, wtorne = naprezenia((z + dol) / 2 - D)
         s += (dol - z) * (dodatkowe / w['M0'] + wtorne / w.get('M', w['M0']))
+        # Prosta w skali logarytmicznej: przyrost naprężenia dziesięć razy daje C_c, a czasu dziesięć razy ułamek tego. Nachylenie C_c wynika ze stycznego modułu M0.
+        koncowe = grunt.efektywne((z + dol) / 2) + dodatkowe
+        nachylenie = koncowe / (w['M0'] * 1e3) * math.log(10)
+        pelzanie += 1e3 * (dol - z) * ORGANICZNE.get(w.get('rodzaj'), 0) * nachylenie * math.log10(50 * 12 / 3) if dodatkowe > 0 else 0
         z = dol
         dosc = naprezenia(z - D)[0] <= 0.2 * grunt.efektywne(z)
         miekka = nastepny < math.inf and z < nastepny - 1e-9 and grunt.warstwy[nr + 1]['M0'] >= 2 * w['M0']
         if dosc and not miekka:
-            return {'s': s, 'zasieg': z - D}
+            return {'s': s + pelzanie, 'zasieg': z - D} | ({'pelzanie': pelzanie} if pelzanie > 0 else {})
 
 
 def policz(d: dict) -> dict | None:

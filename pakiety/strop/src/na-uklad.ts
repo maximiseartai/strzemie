@@ -5,7 +5,7 @@
 import {
   ciezarStopy as ciezarZGruntem, nowyProjekt, SILY_ZEROWE, TABELA_ODDZIALYWAN, type CiezarStopy, type Grunt, type Projekt, type SilyStopy, type Stopa as StopaSilnika, type ZbrojenieSlupa, type ZestawSilStopy,
 } from '@strzemie/silnik';
-import { ID_SLUPA, ID_STOPY, nowaStopa, slupNaPodporach, type ElementSlup, type ElementStopa, type Material, type Uklad } from '@strzemie/uklady';
+import { ID_SLUPA, ID_STOPY, nowaStopa, przykladoweZbrojenie, slupNaPodporach, type ElementSlup, type ElementStopa, type Material, type Uklad } from '@strzemie/uklady';
 import { GLEBOKOSC_STOPY, ZASYPKA, zalozeniaDomyslne } from './rozstawienie.ts';
 import type { Element, Slup, Stopa, Teczka, UstawieniaSlupa, UstawieniaStopy } from './schemat.ts';
 import type { SilySztuki } from './sily.ts';
@@ -130,6 +130,7 @@ export function ukladStopy(t: Teczka, s: SilySztuki): Uklad {
   return nowaStopa({
     nazwa: stopa.nazwa, slup: przekroj, betonSlupa: slup?.ustawienia?.beton ?? m.beton, stopa: ksztalt, grunt, ciezar, beton, stal, kruszywo, parametry: stopa.parametry,
     ...(wspolczynniki && { wspolczynniki: bezPustych(wspolczynniki) }), ...(opcje && { opcje: bezPustych(opcje) }), sily: silyNaStope(s, t),
+    ...(slup && { pretySlupa: { zbrojenie: slup.zbrojenie ?? przykladoweZbrojenie(slup.przekroj), stal: slup.ustawienia?.stalPodluzna ?? m.stalPodluzna, wzdluzL: 'b', przyklad: slup.zbrojenie === undefined } as const }),
   });
 }
 
@@ -141,9 +142,13 @@ function silyNaStope({ przekroje, sztuka }: SilySztuki, { ustawienia: { skladani
   return zestawySil(przekroje!, skladanie, parametry, 'charakterystyczna').map((z): ZestawSilStopy => {
     const zmienne = { R: z.N - stale.R, M: z.M - stale.M, H: z.H - stale.H };
     // W (6.10a) każde zmienne ma swoje ψ₀, a silnik stopy zna jedno dla całej sumy. Bierzemy to, przy którym żadna siła nie wyjdzie mniejsza.
-    const zPsi0 = z.pola.map((k) => pola.get(k)!).map((p) => ({ p, psi0: TABELA_ODDZIALYWAN[p.dzialanie].psi?.psi0 ?? 1 }));
-    const psi0 = Math.min(1, Math.max(0, ...(['R', 'M'] as const).map((co) => (Math.abs(zmienne[co]) < 1e-9 ? 0 : Math.abs(zPsi0.reduce((a, q) => a + q.psi0 * q.p[co], 0) / zmienne[co])))));
-    return { id: z.id, nazwa: NAZWA_ZESTAWU[z.id], sytuacja: 'trwala', sily: { rodzaj: 'charakterystyczne', stale: wzdluzB(stale), zmienne: wzdluzB(zmienne), psi0 } };
+    const wspolne = (ktore: 'psi0' | 'psi2'): number => {
+      const zPsi = z.pola.map((k) => pola.get(k)!).map((p) => ({ p, psi: TABELA_ODDZIALYWAN[p.dzialanie].psi?.[ktore] ?? 1 }));
+
+      return Math.min(1, Math.max(0, ...(['R', 'M'] as const).map((co) => (Math.abs(zmienne[co]) < 1e-9 ? 0 : Math.abs(zPsi.reduce((a, q) => a + q.psi * q.p[co], 0) / zmienne[co])))));
+    };
+
+    return { id: z.id, nazwa: NAZWA_ZESTAWU[z.id], sytuacja: 'trwala', sily: { rodzaj: 'charakterystyczne', stale: wzdluzB(stale), zmienne: wzdluzB(zmienne), psi0: wspolne('psi0'), psi2: wspolne('psi2') } };
   });
 }
 

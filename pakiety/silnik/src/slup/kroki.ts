@@ -21,6 +21,7 @@ import type { GeometriaSlupa } from './przekroj.ts';
 import { krokSamejSily } from './sama-sila.ts';
 import { scinanieSlupa } from './scinanie.ts';
 import { opiszSkrecanie } from './skrecanie-kroki.ts';
+import { krokiUzytkowania } from './uzytkowanie-kroki.ts';
 import { opiszWymiarowanie, wymiarujSlup } from './wymiarowanie.ts';
 
 /**
@@ -81,6 +82,7 @@ export function krokiSlupa(dane: DaneSlupa, wynik: WynikSlupa, nr = wynik.miarod
       return { nazwa: `Ścinanie ${kierunekSily(dane.kierunki[q].nazwa)}`, kroki };
     })),
     ...(skrecanie ? [rozdzial('skrecanie', 'Skręcanie', [{ nazwa: 'Skręcanie z pozostałymi siłami', kroki: krokiSkrecania }])] : []),
+    rozdzial('rysy', 'Rysy i skrócenie', krokiUzytkowania(dane, g, wynik.zestawy[nr]?.rysa ?? null, wynik.skrocenie)),
     rozdzial('konstrukcja', 'Pręty i strzemiona', [{ nazwa: 'Warunki', kroki: warunki }]),
     ...(dane.odpornosc === undefined ? [] : [krokiOgnia(dane, wynik, dane.odpornosc)]),
   ];

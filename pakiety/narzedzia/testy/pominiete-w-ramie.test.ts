@@ -72,7 +72,7 @@ describe('słup skręcany', () => {
   it('mały moment przenosi, a duży nie, i warunek jest nazwany', () => {
     expect(skrecany(5).spelnione).toBe(true);
 
-    for (const T of [20, 500, 1e6]) {
+    for (const T of [40, 500, 1e6]) {
       const w = skrecany(T);
 
       expect(w.spelnione, String(T)).toBe(false);

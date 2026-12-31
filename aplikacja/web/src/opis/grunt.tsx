@@ -4,7 +4,7 @@ import { zapisKrotko } from '@strzemie/silnik/zapis';
 import { TabelaNaKartki } from '../notka/TabelaNaKartki.tsx';
 import notka from '../notka/notka.module.css';
 import { zapis } from '../format.ts';
-import { KOLUMNY_OSIADANIA, komorkiWarstewki } from '../stopa/TabelaOsiadania.tsx';
+import { kolumnyOsiadania, komorkiWarstewki } from '../stopa/TabelaOsiadania.tsx';
 
 export const opisWody = (woda: number | undefined): string => (woda === undefined ? 'Bez wody.' : `Woda ${zapisKrotko(woda)} m pod terenem.`);
 
@@ -51,11 +51,13 @@ const klasaKolumny = (nazwa: string): string | undefined => (nazwa === 'Warstwa'
 export function WarstewkiNaKartce({ dane, wynik }: { dane: DaneStopy; wynik: OsiadanieStopy }) {
   const { warstwy } = podlozeStopy(dane)!;
 
+  const kolumny = kolumnyOsiadania(wynik);
+
   return (
     <TabelaNaKartki
       nazwa="Osiadanie warstewka po warstewce"
-      naglowek={<tr>{KOLUMNY_OSIADANIA.map(({ nazwa, indeks = '', jednostka = '' }) => <th key={nazwa + indeks} scope="col" className={klasaKolumny(nazwa)}>{nazwa}{indeks ? <sub>{indeks}</sub> : null}{jednostka ? `, ${jednostka}` : ''}</th>)}</tr>}
-      wiersze={wynik.warstewki.map((w) => <tr key={w.od}>{komorkiWarstewki(w, warstwy).map((v, i) => <td key={i} className={klasaKolumny(KOLUMNY_OSIADANIA[i]!.nazwa)}>{v}</td>)}</tr>)}
+      naglowek={<tr>{kolumny.map(({ nazwa, indeks = '', jednostka = '' }) => <th key={nazwa + indeks} scope="col" className={klasaKolumny(nazwa)}>{nazwa}{indeks ? <sub>{indeks}</sub> : null}{jednostka ? `, ${jednostka}` : ''}</th>)}</tr>}
+      wiersze={wynik.warstewki.map((w) => <tr key={w.od}>{komorkiWarstewki(w, warstwy, wynik).map((v, i) => <td key={i} className={klasaKolumny(kolumny[i]!.nazwa)}>{v}</td>)}</tr>)}
       dopisek={`Razem s = ${zapis(wynik.s, 2)} mm. Głębokość liczy się od terenu.`}
     />
   );

@@ -128,7 +128,7 @@ export interface CzescSlupa {
 }
 
 export interface RozdzialSlupa {
-  id: 'dane' | 'sily' | 'smuklosc' | 'imperfekcje' | 'momenty' | 'zbrojenie' | 'nosnosc' | 'ukosne' | 'scinanie' | 'skrecanie' | 'konstrukcja' | 'pozar';
+  id: 'dane' | 'sily' | 'smuklosc' | 'imperfekcje' | 'momenty' | 'zbrojenie' | 'nosnosc' | 'ukosne' | 'scinanie' | 'skrecanie' | 'rysy' | 'konstrukcja' | 'pozar';
   tytul: string;
   /** Dlaczego rozdział jest pusty albo niepełny. null = nic nie brakuje. */
   uwaga: string | null;

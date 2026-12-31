@@ -146,9 +146,15 @@ slupStopy(uklad, element), zmienSlupStopy(uklad, element, slup)
 - **Momenty z dwóch kierunków** dodają się w β. Norma ma wzór przybliżony (6.43) tylko dla obwodu 2d.
 - **Stopa schodkowa:** każdy stopień jest podparciem dla niższego, z jego wysokością. Ścinanie bierze lepszy z dwóch prostokątów, które mieszczą się w przekroju.
 - **Woda** odejmuje wypór i zmniejsza ciężar gruntu, a poniżej spodu działa stopniowo na głębokość równą szerokości stopy.
+- **Docisk słupa** (6.7) działa na część słupa, w której środku stoi siła. Gdy sam beton nie wystarcza, liczy się najmniejszy nacisk, przy którym beton i pręty niosą razem siłę i moment, a środkiem docisku jest wypadkowa samego betonu.
+- **Rozszczepienie** wymaga strzemion dopiero wtedy, gdy nacisk słupa przekracza f_cd stopy albo grunt naciska mocniej niż 5 MPa (9.8.4(1)). Dwa strzemiona są zawsze, bo trzymają pręty startowe.
+- **Pręty startowe** przy ściskaniu oddają stopie tyle, na ile starcza prostego odcinka, bo zagięcie wtedy nie pomaga (8.4.1(3)). Zakład ma długość na pełne wykorzystanie pręta.
+- **Rysy od spodu** (7.3.4) liczą się dopiero wtedy, gdy największy moment w użytkowaniu przekracza M_cr. Szerokość zależy od części obciążenia, która działa stale: z ramy i stropu bierze się prawdziwe ψ₂, a wpisane ręką bez ψ₂ wchodzi całe. Pełzanie jest przyjęte jak w suchym powietrzu, bo wtedy rysy są najszersze. Dobór dokłada pręty, gdy rysy są za szerokie.
+- **Nieznane pręty słupa.** Program przyjmuje najmniejsze, które przenoszą siły, i mówi o tym w uwadze.
 - **Kąt tarcia pod stopą** bez podanej wartości to 2/3 φ′. Parcia na bok stopy nie liczymy.
 - **Warstewki** mają najwyżej 1/8 krótszego boku, choć PN-81 pozwala na 1/2. Osiadanie wychodzi wtedy do 3% większe niż przy bardzo gęstym podziale.
 - **Odprężenie** od wykopu liczy się tak jak nacisk pod sztywną stopą, bo to daje osiadanie większe niż rozkład pod wiotkim wykopem. Oba sposoby i pominięcie przy budowie do roku są w założeniach.
+- **Torf i namuł** osiadają dalej, choć nacisk już nie rośnie (6.6.2(4)). Norma nie podaje wzoru, więc C_α to część C_c z badań Mesriego ([2006][me]), po bezpiecznej stronie 0,07 w torfie i 0,06 w namule, a C_c wynika z modułu: 2,303·σ′/M₀. Czas liczy się od 3 miesięcy do 50 lat.
 - **Ława** osiada jak nieskończone pasmo. Podstawienie długości 1 m, na którą zbiera się obciążenie, daje osiadanie od 2,5 do 4 razy za małe.
 - **Dobór** szuka najmniejszego rzutu przy najniższej stopie, która wystarcza. Nad słabszą warstwą większa stopa bywa gorsza, bo nacisk rozchodzi się wtedy mniej, więc szerokości sprawdza po kolei. Prętami nie ratuje przebicia, a przy ścinaniu próbuje najpierw zagiąć ich końce. Wynik jest zawsze płaski.
 
@@ -169,7 +175,11 @@ slupStopy(uklad, element), zmienSlupStopy(uklad, element, slup)
 | naprężenie na obwodzie | 1114 | 0,24% | 0,3% |
 | wykorzystanie na najgorszym obwodzie | 300 | 0,15% | 0,3% |
 
-Porównanie znalazło trzy błędy, już poprawione: łuk obwodu był zbyt zgrubny, przegląd gubił drugi szczyt tam, gdzie obwód dochodzi do krawędzi, a grunt poniżej zwierciadła, z którego woda przesiąka w dół, liczył się jako suchy. Oba rachunki tak samo rozumieją obwód ucięty, więc to przyjęcie sprawdza tylko równowaga, a nie badania.
+`weryfikacja/slup_na_stopie.py` liczy tak samo osobno 120 połączeń słupa ze stopą: nośność z siatki włókien, a pole docisku jako część słupa wspólną z jego odbiciem względem siły. Największa odchyłka to 0,1% w docisku i momencie styku, 0,2% w sile rozpychającej i 0,5% w zakotwieniu. Porównanie znalazło błąd: środek docisku liczył się razem ze ściskanymi prętami, więc siła rozpychająca wychodziła do 10% za mała.
+
+`weryfikacja/rysy_stopy.py` liczy osobno rysy 200 stóp płaskich i schodkowych, sumami po paskach co 0,25 mm. Największa odchyłka szerokości rysy to 0,001%.
+
+Porównanie stóp znalazło trzy błędy, już poprawione: łuk obwodu był zbyt zgrubny, przegląd gubił drugi szczyt tam, gdzie obwód dochodzi do krawędzi, a grunt poniżej zwierciadła, z którego woda przesiąka w dół, liczył się jako suchy. Oba rachunki tak samo rozumieją obwód ucięty, więc to przyjęcie sprawdza tylko równowaga, a nie badania.
 
 Własności w `stopa-wlasnosci.test.ts`: zgodność z `rdzen.ts` w rdzeniu, wzór trójkąta i ostrosłupa poza nim, równowaga przy 2000 mimośrodach, ciągłość przy wyjściu z rdzenia, symetria, większa stopa nie jest gorsza dla gruntu, ława jako granica długiej stopy, dobór bez zapasu większego niż moduł.
 
@@ -209,11 +219,10 @@ Każda uwaga silnika musi stanąć w rozdziale kroków. Pilnuje tego `stopa-zakr
 
 - Obrotu od nierównego osiadania i wpływu sąsiednich stóp. Olsztyn liczy obrót.
 - Zbrojenia na przebicie, górnych prętów, stopy kielichowej, trapezowej i betonowej bez zbrojenia.
-- Docisku słupa do stopy (6.7) i sprawdzenia zakładu. Rysunek daje prętom startowym zakład z 8.7.3 i zakotwienie z 8.4.4, jak dla prętów w pełni wykorzystanych.
 - Rozdziału prętów na pasma środkowe i skrajne, o który pytają Olsztyn i Wrocław.
-- Zarysowania.
 - Koło zamienia się przy zginaniu na kwadrat o tym samym polu.
 
+[me]: https://doi.org/10.1061/(ASCE)1090-0241(2006)132:6(817)
 [o]: http://pracownicy.uwm.edu.pl/i.dyka/fundament_pliki/stopa-2015.pdf
 [s]: https://uwm.edu.pl/edu/piotrsrokosz/stopa_EC7.pdf
 [w]: http://minch.pl/projekt/Hala%20zelbetowa.pdf

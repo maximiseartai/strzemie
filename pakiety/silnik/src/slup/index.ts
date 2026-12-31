@@ -17,4 +17,7 @@ export { scinanieSlupa, type ScinanieSlupa } from './scinanie.ts';
 
 export type { KratownicaSlupa, SkrecanieSlupa } from './skrecanie.ts';
 export { skalujZestaw, zapasSlupa, type ZapasSlupa } from './zapas.ts';
+
+export { najkrotszyZaklad, strzemionaNaZakladzie, zakladWSlupie, type StrzemionaNaZakladzie, type ZakladWSlupie } from './zaklad.ts';
+
 export type { Plaszczyzna } from '../przekroj/kierunek.ts';

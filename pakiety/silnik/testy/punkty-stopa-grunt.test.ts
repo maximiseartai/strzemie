@@ -245,9 +245,9 @@ describe('program mówi, których punktów Eurokodu 7 nie sprawdził', () => {
     expect(przesuw?.Rd).toBeCloseTo((poleEfektywne(500, [0, 0]).V * Math.tan((2 * FI * Math.PI) / 3 / 180)) / 1.1, 6);
   });
 
-  it('przy osiadaniu mówi o różnicy osiadań, 6.6.2(13), i o sąsiednich stopach, 6.6.1(8), a o pełzaniu tylko w gruncie organicznym, 6.6.2(4)', () => {
+  it('przy osiadaniu mówi o różnicy osiadań, 6.6.2(13), i o sąsiednich stopach, 6.6.1(8), a pełzania torfu nie pomija, bo je liczy, 6.6.2(4)', () => {
     expect(pominiete('osiadanieStopy', zProfilem())).toEqual(['EC7, 6.6.2(13), (15)', 'EC7, 6.6.1(8)']);
-    expect(pominiete('osiadanieStopy', zProfilem({ rodzaj: 'torf' }))).toContain('EC7, 6.6.2(4)');
+    expect(pominiete('osiadanieStopy', zProfilem({ rodzaj: 'torf' }))).toEqual(pominiete('osiadanieStopy', zProfilem()));
   });
 
   it('tarcia na ścianach wykopu nie dolicza do korka, 10.2(2)', () => {

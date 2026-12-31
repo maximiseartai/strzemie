@@ -1,20 +1,16 @@
 import { nazwaBetonu } from '../materialy.ts';
-import type { DaneSlupa } from '../slup/dane.ts';
 import { geometriaSlupa } from '../slup/przekroj.ts';
 import { drugi, type DaneStopy, type KierunekStopy, type WKierunkach } from '../stopa/dane.ts';
-import { pretyStopy } from '../stopa/przekroje.ts';
+import { naSiatceStopy, pretyStopy } from '../stopa/przekroje.ts';
+import type { SlupNaStopie, StrzemionaStartowe } from '../stopa/slup-na-stopie.ts';
 import { pl } from '../zapis.ts';
 import { wyciagnieta, type CzescRysunku, type RysunekZbrojenia } from './arkusz.ts';
 import type { ElementRysunku, Punkt2 } from './dxf.ts';
 import { lamana, lancuch, linia, napis, numer, okrag, opisZNumerem, wymiar, type NazwaWarstwy } from './kreski.ts';
 import { prosty, wDol10, type Ksztalt } from './ksztalt.ts';
+import { ksztaltStrzemienia } from './slup.ts';
 import { zakotwienieStartowe, type ZakotwienieStartowe } from './startowe.ts';
 import { numerSztuki, zlozSpis, type SpisStali, type Sztuka } from './spis.ts';
-
-export interface SlupNaStopie {
-  readonly dane: Pick<DaneSlupa, 'przekroj' | 'zbrojenie' | 'beton' | 'stal' | 'parametry'>;
-  readonly wzdluzL: 'h' | 'b';
-}
 
 export interface PretStartowy {
   readonly nr: number;
@@ -29,6 +25,7 @@ export interface WykazStopy {
   readonly spis: SpisStali;
   readonly dolne: WKierunkach<{ readonly nr: number; readonly srednica: number; readonly dlugosc: number; readonly ramie: number; readonly rozstaw: number; readonly poziom: number; readonly miejsca: readonly number[] }>;
   readonly startowe: readonly PretStartowy[];
+  readonly strzemiona: (StrzemionaStartowe & { readonly nr: number }) | null;
   readonly naSiatce: number;
   readonly zaklad: number;
 }
@@ -74,16 +71,20 @@ function pretyStartowe(dane: DaneStopy, slup: SlupNaStopie, naSiatce: number): (
   });
 }
 
-export function wykazStopy(dane: DaneStopy, slup: SlupNaStopie | null): WykazStopy {
+const strzemieStartowe = ({ stal }: DaneStopy, { dane }: SlupNaStopie, srednica: number): Sztuka => ({ rodzaj: 'strzemie', srednica, gatunek: stal.gatunek, ksztalt: ksztaltStrzemienia(dane, srednica) });
+
+export function wykazStopy(dane: DaneStopy, slup: SlupNaStopie | null, strzemiona: StrzemionaStartowe | null = null): WykazStopy {
   const dolne = { L: dolnePrety(dane, 'L'), B: dolnePrety(dane, 'B') };
-  const naSiatce = dane.stopa.zbrojenie.otulina + dolne.L.srednica + dolne.B.srednica;
+  const naSiatce = naSiatceStopy(dane);
   const startowe = slup ? pretyStartowe(dane, slup, naSiatce) : [];
-  const spis = zlozSpis([...[dolne.L, dolne.B].map(({ sztuka, miejsca }) => ({ ...sztuka, liczba: miejsca.length })), ...startowe.map(({ sztuka }) => ({ ...sztuka, liczba: 1 }))]);
+  const strzemie = slup && strzemiona ? { ...strzemiona, sztuka: strzemieStartowe(dane, slup, strzemiona.srednica) } : null;
+  const spis = zlozSpis([...[dolne.L, dolne.B].map(({ sztuka, miejsca }) => ({ ...sztuka, liczba: miejsca.length })), ...startowe.map(({ sztuka }) => ({ ...sztuka, liczba: 1 })), ...(strzemie ? [{ ...strzemie.sztuka, liczba: strzemie.liczba }] : [])]);
 
   const zNumerem = ({ sztuka, ...p }: typeof dolne.L): WykazStopy['dolne']['L'] => ({ ...p, nr: numerSztuki(spis, sztuka) });
 
   return {
     spis, naSiatce, dolne: { L: zNumerem(dolne.L), B: zNumerem(dolne.B) }, zaklad: Math.max(0, ...startowe.map((p) => p.zaklad)),
+    strzemiona: strzemie && { liczba: strzemie.liczba, srednica: strzemie.srednica, rozstaw: strzemie.rozstaw, nr: numerSztuki(spis, strzemie.sztuka) },
     startowe: startowe.map(({ sztuka, srednica, L, B, pion, ramie }) => ({ nr: numerSztuki(spis, sztuka), srednica, L, B, pion, ramie })),
   };
 }
@@ -144,6 +145,20 @@ function pretPodSpodem({ w }: Kontekst, k: KierunekStopy, y: number, pismo: numb
   ];
 }
 
+const POD_WIERZCHEM = 50;
+
+function strzemionaZBoku({ dane, w: { strzemiona, startowe } }: Kontekst, { od, do: dokad }: Zakres, wierzch: number, pismo: number): ElementRysunku[] {
+  if (!strzemiona || startowe.length === 0) return [];
+  const { liczba, srednica, rozstaw, nr } = strzemiona;
+  const cofniecie = dane.slupNaStopie?.dane.zbrojenie.otulina ?? 35;
+  const poziomy = Array.from({ length: liczba }, (_, i) => wierzch - POD_WIERZCHEM - i * rozstaw);
+
+  return [
+    ...poziomy.map((y) => linia('STRZEMIONA', [od + cofniecie, y], [dokad - cofniecie, y])),
+    ...opisZNumerem(nr, [dokad + 2 * pismo, wierzch - POD_WIERZCHEM - 0.3 * pismo], `${liczba}⌀${pl(srednica)} co ${pl(Math.floor(rozstaw + 1e-6))}`, pismo),
+  ];
+}
+
 function przekroj(kontekst: Kontekst, k: KierunekStopy, pismo: number): ElementRysunku[] {
   const { dane, w } = kontekst;
   const { wprostNaGruncie = false } = dane.stopa.zbrojenie;
@@ -174,6 +189,7 @@ function przekroj(kontekst: Kontekst, k: KierunekStopy, pismo: number): ElementR
 
       return lamana('PRETY_STARTOWE', [[x, w.naSiatce + p.pion], [x, y], ...(k === 'L' ? [[x + strona * p.ramie, y] as const] : [])]);
     }),
+    ...strzemionaZBoku(kontekst, slup, H, pismo),
     ...lancuch([0, ...stopnie.map((s) => s.gora)].map((y): Punkt2 => [lewy, y]), { pismo, odsun: 3 * pismo }), ...(stopnie.length > 1 ? wymiar([lewy, 0], [lewy, H], { pismo, odsun: 5.5 * pismo }) : []),
     ...(w.zaklad > 0 ? wymiar([slup.do, H], [slup.do, H + w.zaklad], { pismo, odsun: -2.5 * pismo, tresc: `zakład ${pl(w.zaklad)}` }) : []),
     ...lancuch(naPoziomie(spod), { pismo, odsun: -2.5 * pismo }), ...wymiar([lewy, spod], [prawy, spod], { pismo, odsun: -5 * pismo }),
@@ -207,13 +223,13 @@ function rzut({ dane, w }: Kontekst, pismo: number): ElementRysunku[] {
 function uwagi({ stopa }: DaneStopy, slup: SlupNaStopie | null, w: WykazStopy): string[] {
   return [
     ...(stopa.rodzaj === 'lawa' ? ['Wykaz jest na 1 m ławy. Zakładów prętów biegnących wzdłuż ławy w nim nie ma.'] : []),
-    ...(slup ? [`Pręty startowe mają zakład ${pl(w.zaklad)} mm ze słupem, 8.7.3, a w stopie są zakotwione jak pręty w pełni wykorzystane, 8.4.4. Strzemion, które je trzymają przy betonowaniu, w wykazie nie ma.`]
+    ...(slup ? [`Pręty startowe mają zakład ${pl(w.zaklad)} mm ze słupem, 8.7.3, a w stopie są zakotwione jak pręty w pełni wykorzystane, 8.4.4.${w.strzemiona ? ' Obejmują je strzemiona, pierwsze 5 cm pod wierzchem stopy.' : ''}`]
       : [`Program nie wie, jakie pręty ma ${stopa.rodzaj === 'lawa' ? 'ściana' : 'słup'}, więc prętów startowych na rysunku nie ma.`]),
   ];
 }
 
-export function rysunekStopy(dane: DaneStopy, slup: SlupNaStopie | null, nazwa: string): RysunekZbrojenia {
-  const w = wykazStopy(dane, slup);
+export function rysunekStopy(dane: DaneStopy, slup: SlupNaStopie | null, nazwa: string, strzemiona: StrzemionaStartowe | null = null): RysunekZbrojenia {
+  const w = wykazStopy(dane, slup, strzemiona);
   const k: Kontekst = { dane, w };
   const { beton, stal, stopa } = dane;
 

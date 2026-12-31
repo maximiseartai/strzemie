@@ -211,11 +211,14 @@ export function silyNaStope(r: RamaWKombinacjach, wezel: string, podstawa?: { L:
         // Grunt sprawdza się na siłach charakterystycznych, a w (6.14b) wiodące obciążenie wchodzi całe, także gdy o nośności decyduje (6.10a).
         const charakterystyczne = sytuacja === 'wyjatkowa' ? mnozniki : najgorszaWWersji(r, w, 'charakterystyczna', dzialajace).mnozniki;
         const razem = zMnoznikami(mnozniki);
+
+        const prawieStale = zMnoznikami(najgorszaWWersji(r, w, 'quasiStala', dzialajace).mnozniki);
+
         // Mnożnik, z którym wchodzi większość obciążeń stałych. Bez stałych zostaje ciężar samej stopy, też stały.
         const G = najczestszy(mnozniki.filter((_, k) => zawszeDzialaja[k]), r.parametry.gammaGsup);
         wynik.set(klucz, {
           id: `r${wynik.size + 1}`, nazwa: zeStrona(r, nazwa, strona), sytuacja, kombinacja,
-          sily: { rodzaj: 'charakterystyczne', stale: zMnoznikami(staleWUkladzie(mnozniki)), zmienne: zMnoznikami(charakterystyczne.map((c, k) => (stale[k] ? 0 : c))), zRamy: { razem, G } },
+          sily: { rodzaj: 'charakterystyczne', stale: zMnoznikami(staleWUkladzie(mnozniki)), zmienne: zMnoznikami(charakterystyczne.map((c, k) => (stale[k] ? 0 : c))), zRamy: { razem, G, prawieStale } },
         });
       }
     }

@@ -71,6 +71,9 @@ export { jestSlupem, SZTYWNOSC_RYGLI, type DlugoscWyboczeniowa, type PodatnoscWe
 
 export { dobierzZbrojenieSlupa, krokiSlupaUkladu, policzSlupUkladu, zestawZKombinacji, type SlupUkladu, type WynikSlupaUkladu } from './slup.ts';
 
+
+export { OTULINA_SLUPA, pretyNaBokach, przykladoweZbrojenie, SREDNICE, STRZEMIONA, strzemionaDla, zeStrzemionami } from './przyklad-slupa.ts';
+
 export { ID_SLUPA, slupNaPodporach, slupZSilami, type KoniecSlupa, type SilyNaGlowicy, type SilyWpisane } from './gotowy-slup.ts';
 
 export {

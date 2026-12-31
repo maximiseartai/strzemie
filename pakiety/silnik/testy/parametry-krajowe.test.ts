@@ -19,6 +19,7 @@ import { przebicie as policzPrzebicie } from '../src/przebicie/index.ts';
 import { policzStope } from '../src/stopa/index.ts';
 import type { PunktRzutu } from '../src/stopa/pole.ts';
 import { materialyStopy } from '../src/stopa/przekroje.ts';
+import { NACISK_GRUNTU_BEZ_STRZEMION_MPA } from '../src/stopa/slup-na-stopie.ts';
 import { rozstawPretow } from '../src/stopa/zginanie.ts';
 
 import { porownajPomiary, zDwochKlas, type Pomiar } from './parametry-krajowe-pomoc.ts';
@@ -411,6 +412,8 @@ const POMIARY: Readonly<Record<LiczoneW<'silnik'>, Pomiar>> = {
   slupStrzemionaOdBoku: () => ({ slup: warunekSlupa('rozstawStrzemionSlupa', { prety: zbrojenie(boki(2, 25), 35) }) / B }),
   slupStrzemionaNajdalej: () => ({ slup: warunekSlupa('rozstawStrzemionSlupa', { przekroj: { ksztalt: 'prostokat', b: 600, h: 600 }, prety: zbrojenie(boki(2, 25), 35) }) }),
   stopaNajcienszyPret: () => ({ stopa: warunekStopy('srednicaStopy') }),
+  stopaBezStrzemion: () => ({ stopa: NACISK_GRUNTU_BEZ_STRZEMION_MPA }),
+  strzemionaWStopie: () => ({ stopa: policzStope(daneStopy()).polaczenie.strzemiona.srednica }),
   betonZGotowejKonstrukcji: () => ({ uwaga: GAMMA_C_Z_BADAN.mnoznik }),
   gammaCNajmniej: () => ({ uwaga: GAMMA_C_Z_BADAN.najmniej }),
   klasaDoSrodowiska: () => ({ belka: SRODOWISKA.map((e) => warunekBelki('klasaBetonu', belka((p) => {

@@ -5,12 +5,10 @@ import { liczba, wykorzystanie, zapis, zJednostka } from '../../format.ts';
 import notka from '../../notka/notka.module.css';
 import { Kawalki } from '../../notka/Strony.tsx';
 import { TabelaNaKartki } from '../../notka/TabelaNaKartki.tsx';
-import { slupNaWezle } from '../../stopa/slup-nad-stopa.ts';
 import { dlugoscCiagu, pret } from '@strzemie/edycja/uklad';
 import { najgorszeSlupy, najgorszeStopy, najwiekszyMomentRygla, SKRAJNE_SLUPA, ZESTAW_STOPY, zPlaszczyzny } from '../../uklad/zestawienia.ts';
 import { miejscaZbrojeniaRygla } from '@strzemie/edycja/wymiarowanie-rygla';
 import type { PozycjaKartki, WierszListy } from '../kartka.ts';
-import { zdanieZPretamiWStopie } from '../tresc.ts';
 import { ObciazeniaPreta } from './obciazenia.tsx';
 import { geometriaSamegoSlupa, PodaneSilySlupa, PodaneSilyStopy } from './samodzielny.tsx';
 import { kombinacjaSlowami } from './spis.ts';
@@ -153,7 +151,7 @@ function geometriaStopy({ stopa: { stopnie, rodzaj } }: ElementStopa, samodzieln
 
 const NIC = <Kawalki><p>Bez wyniku.</p></Kawalki>;
 
-type TrescElementu = Pick<PozycjaKartki, 'geometria' | 'obciazenia' | 'silyPrzedWykresami' | 'doZbrojenia' | 'slupNaStopie'>;
+type TrescElementu = Pick<PozycjaKartki, 'geometria' | 'obciazenia' | 'silyPrzedWykresami' | 'doZbrojenia'>;
 
 function tresc(o: OpisRamy, { element: e, rachunek: r }: PozycjaRamy, pelne: boolean): TrescElementu {
   const { u, bezSchematow: w, samodzielny } = o;
@@ -165,7 +163,6 @@ function tresc(o: OpisRamy, { element: e, rachunek: r }: PozycjaRamy, pelne: boo
       geometria: geometriaStopy(e, samodzielny),
       obciazenia: s ? <Kawalki>{[...(samodzielny ? [<PodaneSilyStopy key="podane" s={s} />] : []), zebranieStopy(s)]}</Kawalki> : NIC,
       silyPrzedWykresami: [...silyStopy(o, e), ...(s && (pelne || samodzielny) ? wszystkieUklady(s) : [])],
-      slupNaStopie: samodzielny ? null : slupNaWezle(u, e.wezel),
     };
   }
 
@@ -182,7 +179,7 @@ export function kartkaRamy(o: OpisRamy, p: PozycjaRamy, pelne: boolean): Pozycja
   const zTresci = tresc(o, p, pelne);
 
   return {
-    id: p.element.id, nr: p.nr, nazwa: p.nazwa, zdanie: zTresci.slupNaStopie ? zdanieZPretamiWStopie(p.zdanie) : p.zdanie, zle: p.zle, dopisek: p.przyklad ? 'Zbrojenie przykładowe, nikt go jeszcze nie dobrał.' : '', rachunek: p.rachunek, sprawdzenia: p.sprawdzenia,
+    id: p.element.id, nr: p.nr, nazwa: p.nazwa, zdanie: p.zdanie, zle: p.zle, dopisek: p.przyklad ? 'Zbrojenie przykładowe, nikt go jeszcze nie dobrał.' : '', rachunek: p.rachunek, sprawdzenia: p.sprawdzenia,
     odpornosc: p.element.rodzaj === 'slup' ? p.element.odpornosc : p.element.rodzaj === 'belka' ? (p.element.pozar?.wymagana ?? undefined) : undefined, wymiary: p.wymiary, silyPoWykresach: [], szerokoscPlytyM: undefined, silySaWTabeli: !o.samodzielny, ...zTresci,
   };
 }

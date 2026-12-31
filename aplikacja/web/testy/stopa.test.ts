@@ -1,7 +1,7 @@
 /** Stopa na ekranie: przeciągnięta siła trafia tam, gdzie ją puszczono, a żadna zmiana nie psuje dokumentu. */
 import { describe, expect, it } from 'vitest';
 import { odporGruntu, type SilyStopy, type ZestawSilStopy } from '@strzemie/silnik';
-import { wczytajDokument, type Uklad } from '@strzemie/uklady';
+import { przykladoweZbrojenie, wczytajDokument, type Uklad } from '@strzemie/uklady';
 import {
   ksztalt, ktoreSily, policzona, slupZ, startowaStopa, stopaPodSlup, stopaZ, ustawBok, ustawGlebokosc, ustawKsztalt, ustawMimosrod, ustawPrzesuniecie, ustawSlup, ustawWysokosc, wysokosc, zmienElement,
 } from '../src/stopa/model.ts';
@@ -97,13 +97,15 @@ it('ława ma siły na metr, a powrót do stopy wraca do sił ze słupa', () => {
 it('stopa startowa spełnia warunki i mówi, czego program nie sprawdza', () => {
   const { zdanie, pod } = odpowiedz(policzona(startowaStopa()));
   expect(zdanie).toBe('Stopa spełnia warunki');
-  expect(pod).toMatch(/^Najbliżej granicy jest nacisk na grunt, \d+%\. Program nie sprawdza osiadania, słabszej warstwy głębiej ani połączenia ze słupem\.$/);
+  expect(pod).toMatch(/^Najbliżej granicy jest nacisk na grunt, \d+%\. Program nie sprawdza osiadania ani słabszej warstwy głębiej\.$/);
 });
+
+const PRETY_SLUPA = { zbrojenie: przykladoweZbrojenie({ ksztalt: 'prostokat', b: 300, h: 450 }), stal: 'B500SP', wzdluzL: 'h' } as const;
 
 describe('siły ze słupa', () => {
   const slup = { ksztalt: 'prostokat', L: 450, B: 300 } as const;
   it.each([100, 400, 1500, 4000])('V = %i kN: wymiary na początek są rozsądne, a pochodzenie i uwaga zostają w dokumencie', (V) => {
-    const u = stopaPodSlup({ nazwa: 'Słup AB', slup, beton: 'C30/37', zestawy: [zestaw({ rodzaj: 'charakterystyczne', stale: s(V, V / 30), zmienne: s(V / 3, V / 60) }), zestaw({ rodzaj: 'charakterystyczne', stale: s(V / 2, V / 20), zmienne: s(0) }, 'z2')], uwaga: 'Słup jest przechyłowy.' });
+    const u = stopaPodSlup({ nazwa: 'Słup AB', slup, beton: 'C30/37', pretySlupa: PRETY_SLUPA, zestawy: [zestaw({ rodzaj: 'charakterystyczne', stale: s(V, V / 30), zmienne: s(V / 3, V / 60) }), zestaw({ rodzaj: 'charakterystyczne', stale: s(V / 2, V / 20), zmienne: s(0) }, 'z2')], uwaga: 'Słup jest przechyłowy.' });
     const { wynik } = dobra(u);
     expect(u.nazwa).toBe('Stopa, słup AB');
     expect(slupZ(u)).toEqual(slup);
