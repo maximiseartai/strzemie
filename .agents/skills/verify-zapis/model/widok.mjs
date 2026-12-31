@@ -57,5 +57,8 @@ export const step = (akcja, z, po) => {
     const [k] = Object.values(po.karta);
     return k.pyta.co === 'pytanie' ? 'ktoś zapisał inną wersję' : zapisana(k) === 'zapisana' ? 'serwer potwierdza' : 'zmieniono w trakcie';
   }
-  return SLOWA[akcja] ?? W_TLE[akcja];
+  const slowa = SLOWA[akcja] ?? W_TLE[akcja];
+  if (akcja === 'ZamykaszOkno' && state(z) !== 'Belka zapisana na liście' && state(po) === 'Okno zamknięte' && z.uzyte.length > 0) return `${slowa} [zmiana jest już na liście]`;
+  if (akcja === 'OtwieraszOkno' && state(z) === 'Okno zamknięte' && state(po) === 'Zmieniona, zapis za chwilę') return `${slowa} [kopia nie wie o zapisie]`;
+  return slowa;
 };
