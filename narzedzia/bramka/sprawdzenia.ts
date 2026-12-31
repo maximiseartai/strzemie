@@ -38,7 +38,7 @@ export const SPRAWDZENIA: readonly Sprawdzenie[] = [
     dowod: { wzor: /^Szybkość: (\d+) pomiarów/gmu, licz: 'liczba', najmniej: 1, czego: 'pomiarów' },
     ostrzezenia: /^Ostrzeżenie: .+$/gmu,
     rdzenie: 4,
-    github: { zadanie: 'Szybkość', czesci: 8, wyborCzesci: (czesc, ileCzesci) => ` -- --czesc=${czesc}/${ileCzesci}` },
+    github: { zadanie: 'Szybkość', czesci: 6, wyborCzesci: (czesc, ileCzesci) => ` -- --czesc=${czesc}/${ileCzesci}` },
   },
   {
     id: 'typy',
@@ -80,18 +80,25 @@ export const SPRAWDZENIA: readonly Sprawdzenie[] = [
     polecenie: 'node narzedzia/ci/e2e.ts',
     ...TESTY_PLAYWRIGHT,
     rdzenie: 4,
-    github: { zadanie: 'Przeglądarka', czesci: 18, wyborCzesci: (czesc, ileCzesci) => ` ${czesc}/${ileCzesci}` },
+    github: { zadanie: 'Przeglądarka', czesci: 12, wyborCzesci: (czesc, ileCzesci) => ` ${czesc}/${ileCzesci}` },
   },
   {
-    id: 'e2e-webkit',
-    polecenie: 'node narzedzia/ci/e2e.ts --projekty=webkit',
+    id: 'pulpit-windows',
+    polecenie: 'npm run spakuj --prefix aplikacja/pulpit && npm test --prefix aplikacja/pulpit',
     ...TESTY_PLAYWRIGHT,
     rdzenie: 4,
-    github: { zadanie: 'Safari', czesci: 5, wyborCzesci: (czesc, ileCzesci) => ` ${czesc}/${ileCzesci}` },
+    github: { zadanie: 'Program na Windowsie', czesci: 1, wyborCzesci: () => '' },
+  },
+  {
+    id: 'pulpit-linux',
+    polecenie: 'npm run spakuj --prefix aplikacja/pulpit && xvfb-run -a npm test --prefix aplikacja/pulpit',
+    ...TESTY_PLAYWRIGHT,
+    rdzenie: 4,
+    github: { zadanie: 'Program na Linuksie', czesci: 1, wyborCzesci: () => '' },
   },
 ];
 
-export const WYMAGANE: readonly string[] = ['typy', 'lint', 'budowa', 'testy', 'szybkosc', 'weryfikacja', 'e2e', 'e2e-webkit'];
+export const WYMAGANE: readonly string[] = ['typy', 'lint', 'budowa', 'testy', 'szybkosc', 'weryfikacja', 'e2e', 'pulpit-windows', 'pulpit-linux'];
 
 export function zadaniaNaGitHubie({ github }: Sprawdzenie): string[] {
   if ('dlaczegoNie' in github) {

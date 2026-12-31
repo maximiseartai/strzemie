@@ -21,7 +21,7 @@ function testy(...nazwy: readonly string[]): TestE2e[] {
 
 describe('podział e2e na części', () => {
   it.each([1, 2, 5, 14, 40])('przy %i częściach każdy test trafia do dokładnie jednej', (ileCzesci) => {
-    const nowy = { projekt: 'telefon', nazwa: 'nowy.test.ts › jeszcze bez czasu' };
+    const nowy = { projekt: 'chromium', nazwa: 'nowy.test.ts › jeszcze bez czasu' };
 
     const czesci = podzielE2e([...zmierzoneTesty, nowy], zmierzone, ileCzesci);
 

@@ -2,8 +2,6 @@ import { GITHUB, toKandydat, type GitHub, type Krok, type Przebieg, type Zadanie
 
 const NAJDLUZSZY_PRZEBIEG_S = 300;
 
-const BLOKUJE_OD_BO_SAFARI_MA_TYLKO_5_MASZYN_S = 420;
-
 const NAJDLUZSZE_ZADANIE_S = 240;
 
 const ILE_OSTATNICH = 20;
@@ -56,8 +54,8 @@ export function ocenCzas(ten: Przebieg, zadania: readonly Zadanie[], ostatnie: r
       ),
     ],
     blokuje:
-      typowy > BLOKUJE_OD_BO_SAFARI_MA_TYLKO_5_MASZYN_S && calosc > BLOKUJE_OD_BO_SAFARI_MA_TYLKO_5_MASZYN_S
-        ? `P90 z ostatnich przebiegów to ${typowy.toFixed(0)} s, a granica to ${BLOKUJE_OD_BO_SAFARI_MA_TYLKO_5_MASZYN_S} s. Skróć: ${winne}.`
+      typowy > NAJDLUZSZY_PRZEBIEG_S && calosc > NAJDLUZSZY_PRZEBIEG_S
+        ? `P90 z ostatnich przebiegów to ${typowy.toFixed(0)} s, a budżet to ${NAJDLUZSZY_PRZEBIEG_S} s. Skróć: ${winne}.`
         : undefined,
   };
 }

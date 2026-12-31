@@ -82,16 +82,16 @@ describe('jeden zamek na przeglądarki w całym systemie', () => {
 
 describe('ile przeglądarek wolno na Macu', () => {
   it.each([
-    [['webkit'], 2, 'wolno'],
-    [['webkit'], 1, 'wolno'],
-    [['webkit'], 3, 'odmowa'],
-    [['chromium', 'telefon'], 2, 'odmowa'],
+    [['chromium'], 2, 'wolno'],
+    [['chromium'], 1, 'wolno'],
+    [['chromium'], 3, 'odmowa'],
+    [['chromium', 'drugi'], 2, 'odmowa'],
     [[], 2, 'odmowa'],
   ])('projekty %j, procesów %i: %s', (projekty, procesow, wynik) => {
     expect(zaDuzoPrzegladarek('darwin', projekty, procesow) === undefined ? 'wolno' : 'odmowa').toBe(wynik);
   });
 
   it('na Linuksie bez ograniczeń', () => {
-    expect(zaDuzoPrzegladarek('linux', ['chromium', 'telefon'], 8)).toBeUndefined();
+    expect(zaDuzoPrzegladarek('linux', ['chromium', 'drugi'], 8)).toBeUndefined();
   });
 });

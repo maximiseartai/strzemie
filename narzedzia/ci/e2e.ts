@@ -2,9 +2,9 @@ import { execFile, spawn } from 'node:child_process';
 import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { parseArgs, promisify } from 'node:util';
+import { promisify } from 'node:util';
 
-import { podzielE2e, PRZEGLADAREK_NARAZ, type CzasyE2e, type TestE2e } from './podzial-e2e.ts';
+import { podzielE2e, PROJEKTY_E2E, PRZEGLADAREK_NARAZ, type CzasyE2e, type TestE2e } from './podzial-e2e.ts';
 
 interface Zestaw {
   readonly title: string;
@@ -14,19 +14,12 @@ interface Zestaw {
 
 const PLAYWRIGHT = join(import.meta.dirname, '../../node_modules/.bin/playwright');
 
-const {
-  positionals: [ktoraCzesc = '1/1'],
-  values: { projekty },
-} = parseArgs({ allowPositionals: true, options: { projekty: { type: 'string', default: 'chromium,telefon' } } });
+const WYBOR_PROJEKTOW = PROJEKTY_E2E.map((projekt) => `--project=${projekt}`);
 
-const PROJEKTY = projekty.split(',');
-
-const WYBOR_PROJEKTOW = PROJEKTY.map((projekt) => `--project=${projekt}`);
-
-const [czesc = Number.NaN, ileCzesci = Number.NaN] = ktoraCzesc.split('/').map(Number);
+const [czesc = Number.NaN, ileCzesci = Number.NaN] = (process.argv[2] ?? '1/1').split('/').map(Number);
 
 if (!Number.isInteger(czesc) || !Number.isInteger(ileCzesci) || czesc < 1 || czesc > ileCzesci) {
-  console.error('Użycie: node narzedzia/ci/e2e.ts [--projekty=webkit] część/ile, na przykład 3/12');
+  console.error('Użycie: node narzedzia/ci/e2e.ts część/ile, na przykład 3/12');
   process.exit(2);
 }
 
@@ -46,7 +39,7 @@ async function wypiszTesty(...argumenty: readonly string[]): Promise<TestE2e[]> 
 
   const testy = suites.flatMap((zestaw) => testyZestawu(zestaw));
 
-  return PROJEKTY.flatMap((projekt) => testy.filter((test) => test.projekt === projekt));
+  return PROJEKTY_E2E.flatMap((projekt) => testy.filter((test) => test.projekt === projekt));
 }
 
 function wiersze(testy: readonly TestE2e[]): string {

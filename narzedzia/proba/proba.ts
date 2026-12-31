@@ -10,9 +10,7 @@ import { PLIK_WYNIKU, podsumuj, rozdziel, type PlanProby, type WynikMaszyny } fr
 
 const UZYCIE = `Puszcza jeden test wiele razy na maszynach GitHuba i mówi, ile razy przeszedł.
 
-  npm run proba -- <plik testu>[:wiersz] [--ile 40] [--projekt chromium|telefon|webkit] [--maszyn 8] [--z-niezapisanymi]`;
-
-const NAJWYZEJ_MACOW_NARAZ = 5;
+  npm run proba -- <plik testu>[:wiersz] [--ile 40] [--projekt chromium] [--maszyn 8] [--z-niezapisanymi]`;
 
 const CO_ILE_PYTAC_MS = 10_000;
 
@@ -33,7 +31,7 @@ const {
 
 const ile = Number(values.ile);
 
-const maszyn = Math.min(Number(values.maszyn), values.projekt === 'webkit' ? NAJWYZEJ_MACOW_NARAZ : Number.POSITIVE_INFINITY);
+const maszyn = Number(values.maszyn);
 
 if (test === undefined || !Number.isInteger(ile) || ile < 1 || !Number.isInteger(maszyn) || maszyn < 1) {
   console.log(UZYCIE);

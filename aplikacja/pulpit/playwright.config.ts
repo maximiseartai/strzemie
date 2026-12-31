@@ -7,6 +7,7 @@ export default defineConfig({
   testDir: 'e2e',
   globalSetup: ['../../narzedzia/przegladarki/pulpit.ts', './e2e/przygotuj.ts'],
   fullyParallel: true,
+  forbidOnly: CI,
   workers: 2,
   timeout: CI ? 120_000 : 30_000,
   expect: { timeout: CI ? 30_000 : 7_000 },

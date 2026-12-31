@@ -17,8 +17,5 @@ export default defineConfig({
   use: { actionTimeout: CI ? 20_000 : 7_000, locale: 'pl-PL', timezoneId: 'Europe/Warsaw', trace: 'retain-on-failure' },
   projects: [
     { name: 'chromium', use: { browserName: 'chromium', ...KOMPUTER, launchOptions: { args: OBRAZ } } },
-    // axe czyta drzewo strony, które w obu przeglądarkach jest to samo. Różnią się tylko pułapki fokusu z Base UI, a te nie są nasze.
-    { name: 'webkit', testIgnore: /dostepnosc/, use: { browserName: 'webkit', ...KOMPUTER } },
-    { name: 'telefon', use: { browserName: 'chromium', viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, launchOptions: { args: OBRAZ } } },
   ],
 });
