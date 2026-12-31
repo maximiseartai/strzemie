@@ -14,7 +14,7 @@ import { BladNarzedzia } from '../typ.ts';
 import { informacja, liczba, nieLiczy, zdania, type Liczba, type Rachunek } from '../wspolne.ts';
 import { silyWPretach } from './sily-ramy.ts';
 import { statecznoscSlupa } from './statecznosc.ts';
-import { jakoLiczba, jakoTekst, nieDodaje, type Edytor, type Statecznosc } from './typ.ts';
+import { dodana, jakoLiczba, jakoTekst, nieDodaje, type Edytor, type Statecznosc } from './typ.ts';
 import { cudze, zdanie, zUwag } from '../zdanie.ts';
 
 const SILY = ['N', 'H', 'Hbok', 'gora', 'dol', 'goraBok', 'dolBok'] as const satisfies readonly (keyof SilyZestawu)[];
@@ -130,7 +130,7 @@ export const edytorSlupa = (idPreta: string, sam: boolean): Edytor<Uklad> => ({
     const zNazwa = dodajZestaw(u, 0);
     const po = zmienSily(zNazwa, nr, Object.fromEntries(SILY.map((s) => [s, sily[s] === undefined ? 0 : jakoLiczba(sily[s], s)])));
 
-    return { d: nazwa === undefined ? po : { ...po, przypadki: po.przypadki.map((p, i) => (i === nr ? { ...p, nazwa: String(nazwa) } : p)) }, id: String(nr) };
+    return dodana(nazwa === undefined ? po : { ...po, przypadki: po.przypadki.map((p, i) => (i === nr ? { ...p, nazwa: String(nazwa) } : p)) }, String(nr));
   },
   usun: (u, id) => {
     const nr = Number(id);

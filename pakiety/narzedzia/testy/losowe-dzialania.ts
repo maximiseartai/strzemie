@@ -1,11 +1,14 @@
 import { jestLiczba, jestLista, jestPolami, jestTekstem, zPolaJson, type Json } from '@strzemie/edycja/json';
 import { describe, expect, it } from 'vitest';
-import { wczytajTresc } from '@strzemie/dokumenty';
+import { wczytajTresc, type Tresc } from '@strzemie/dokumenty';
+import { pusta } from '@strzemie/edycja/powierzchnia-wzory';
+import { pustyUklad } from '@strzemie/edycja/uklad';
 import { zapisKrotko } from '@strzemie/silnik/zapis';
 import { BladNarzedzia } from '../src/index.ts';
 import { cel } from '../src/cel.ts';
 import { nowyDokument, type RodzajNowego } from '../src/nowy.ts';
 import { OPISY } from '../src/rodzaje/schematy.ts';
+import { maCzesc } from '../src/slowami.ts';
 import { bezSladu, rozmowa } from './pomoc.ts';
 
 const ZIAREN = Number(process.env.STRZEMIE_ZIAREN ?? 1);
@@ -32,14 +35,22 @@ const sciezki = (v: Json, gdzie: readonly string[] = []): string[] => {
   return Object.entries(v).flatMap(([k, w]) => [...(gdzie.length > 0 || k !== 'id' ? [[...gdzie, k].join('.')] : []), ...sciezki(w, [...gdzie, k])]);
 };
 
+const elementDzialania = (d: Json): string | undefined => (jestPolami(d) && jestTekstem(d.element) ? d.element : undefined);
+
 const wszystkieLiczby = (v: Json): string[] => (jestLiczba(v) ? [zapisKrotko(v, 4)] : jestLista(v) ? v.flatMap(wszystkieLiczby) : jestPolami(v) ? Object.values(v).flatMap(wszystkieLiczby) : []);
 
-export function losoweDzialania(rodzaje: readonly RodzajNowego[]): void {
-  describe.each(rodzaje)('losowe działania: %s', (rodzaj) => {
+const PUSTE = { 'pusta konstrukcja': () => pustyUklad(), 'pusta ściana': () => pusta('tarcza'), 'pusta płyta': () => pusta('plyta') } as const satisfies Record<string, () => Tresc>;
+
+export const losoweDzialania = (rodzaje: readonly RodzajNowego[]): void => losoweDzialaniaNa(Object.fromEntries(rodzaje.map((rodzaj) => [rodzaj, () => nowyDokument(rodzaj, {}, undefined)])));
+
+export const losoweDzialaniaNaPustych = (): void => losoweDzialaniaNa(PUSTE);
+
+function losoweDzialaniaNa(poczatki: Readonly<Record<string, () => Tresc>>): void {
+  describe.each(Object.entries(poczatki))('losowe działania: %s', (rodzaj, poczatek) => {
     it.each(Array.from({ length: ZIAREN }, (_, i) => i + 1))('ziarno %i: każde to jeden krok, który da się cofnąć, albo zdanie, co poprawić', async (ziarno) => {
       const los = losowe(ziarno * 7919 + rodzaj.length);
       const z = <T>(lista: readonly T[]): T => lista[Math.floor(los() * lista.length)]!;
-      const k = rozmowa(nowyDokument(rodzaj, {}, undefined));
+      const k = rozmowa(poczatek());
       const liczba = () => z([0, 1, 2.5, 4, 8, 20, 250, 300, 600, -3, 1e6, Number((los() * 10).toFixed(2))]);
       const wartosc = () => z<() => Json>([liczba, liczba, liczba, () => null, () => 'C35/45', () => true, () => 'dowolny tekst', () => ({ ksztalt: 'prostokat', b: 300, h: 500 }), () => []])();
 
@@ -62,9 +73,10 @@ export function losoweDzialania(rodzaje: readonly RodzajNowego[]): void {
         const opis = `ziarno ${ziarno}, krok ${i}: ${JSON.stringify(dzialanie)}`;
 
         let zmiany: readonly string[] = [];
+        let dodane: readonly string[] = [];
 
         try {
-          ({ zmiany } = await k.wolaj('zmien', { wersja: s.wersja, dzialania: [dzialanie] }));
+          ({ zmiany, dodane } = await k.wolaj('zmien', { wersja: s.wersja, dzialania: [dzialanie] }));
         } catch (e) {
           if (!(e instanceof BladNarzedzia)) throw new Error(opis, { cause: e });
           expect(e.message.length, opis).toBeGreaterThan(10);
@@ -75,6 +87,8 @@ export function losoweDzialania(rodzaje: readonly RodzajNowego[]): void {
 
         expect(k.okno.krokow(), opis).toBe(krokow + 1);
         expect(zmiany.length, opis).toBe(1);
+
+        for (const id of dodane) expect(maCzesc(cel(k.okno.tresc(), elementDzialania(dzialanie)), id), `${opis}: dodane „${id}”`).toBe(true);
         const [, jest] = / → (\u2212?[\d,\u202f]+)/.exec(zmiany[0]!) ?? [];
         const liczby = [k.okno.tresc(), ...['', ...cel(k.okno.tresc()).elementy].map((e) => cel(k.okno.tresc(), e || undefined).pola())].flatMap(wszystkieLiczby);
 
