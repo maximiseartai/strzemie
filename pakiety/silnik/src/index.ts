@@ -40,7 +40,7 @@ export * from './analizuj.ts';
 export * from './porownanie.ts';
 export { nowaPodpora, ukladStatyczny, zmienUklad, type UkladStatyczny, type UkladZmienny, type ZmianaUkladu } from './statyka/niezmiennosc.ts';
 export { sztywnoscPodciagu, sztywnoscSlupa, type DwieSztywnosci, type Podciag, type Slup } from './statyka/sztywnosc-podpory.ts';
-export type { BladStatyki } from './statyka/uklad.ts';
+export { przesloWMiejscu, type BladStatyki } from './statyka/uklad.ts';
 export {
   liniaWplywu, najgorszeUstawienie, podSilaJednostkowa, rzedna, wynikZLinii,
   type LiniaWplywu, type OdcinekLinii, type PodSila, type Ustawienie, type WielkoscWplywu,
