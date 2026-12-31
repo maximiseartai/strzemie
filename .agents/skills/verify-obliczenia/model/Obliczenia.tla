@@ -3,9 +3,9 @@ EXTENDS Naturals, Sequences, FiniteSets
 
 CONSTANTS Miejsca, Pytajacy, Pytania, Dlugie, DrugiDokument, Watki, IlePorcji, NajwiecejZmian, NajwiecejAwarii, NIC
 
-VARIABLES miejsce, pytanie, zmian, awarii, watek, liczone, czeka, ekran, pamiec, porcje
+VARIABLES miejsce, pytanie, zmian, awarii, watek, liczone, czeka, ekran, pamiec, porcje, milczy
 
-vars == <<miejsce, pytanie, zmian, awarii, watek, liczone, czeka, ekran, pamiec, porcje>>
+vars == <<miejsce, pytanie, zmian, awarii, watek, liczone, czeka, ekran, pamiec, porcje, milczy>>
 
 Zasady == [
   suwak |-> {"kodZSieci", "rozgrzewa", "odchodzi", "stojacaZostaje"},
@@ -28,6 +28,10 @@ Pokaz(co, z, podpis, prob) == [co |-> co, z |-> z, podpis |-> podpis, prob |-> p
 
 BEZ_PORCJI == [w \in Watki |-> 0]
 
+ZADEN == 0
+
+JEDYNY == 1
+
 Uruchomiony == IF watek = "brak" THEN "nowy" ELSE watek
 
 InnyDokument(a, b) == a # NIC /\ (a \in DrugiDokument) # (b \in DrugiDokument)
@@ -49,22 +53,24 @@ Init ==
   /\ ekran = [k \in Pytajacy |-> PUSTY]
   /\ pamiec = [q \in Pytania |-> NIC]
   /\ porcje = BEZ_PORCJI
+  /\ milczy = ZADEN
 
 NaPorcje == [w \in Watki |-> w]
 
 Bierz(c, w) ==
-  LET czekajacy == {k \in Pytajacy : c[k] # NIC} IN
-  IF czekajacy = {} THEN
-    /\ liczone' = NIC
-    /\ watek' = w
-    /\ czeka' = c
-    /\ porcje' = BEZ_PORCJI
-  ELSE \E k \in czekajacy :
-    LET razem == IF Ma("kazdePytanieNowe") THEN {k} ELSE {j \in Pytajacy : c[j] = c[k]} IN
-    /\ liczone' = Nowe(c[k], razem, 1)
-    /\ watek' = IF w = "brak" THEN "nowy" ELSE w
-    /\ czeka' = [j \in Pytajacy |-> IF j \in razem THEN NIC ELSE c[j]]
-    /\ porcje' = IF Ma("pula") THEN NaPorcje ELSE BEZ_PORCJI
+  /\ milczy' = ZADEN
+  /\ LET czekajacy == {k \in Pytajacy : c[k] # NIC} IN
+     IF czekajacy = {} THEN
+       /\ liczone' = NIC
+       /\ watek' = w
+       /\ czeka' = c
+       /\ porcje' = BEZ_PORCJI
+     ELSE \E k \in czekajacy :
+       LET razem == IF Ma("kazdePytanieNowe") THEN {k} ELSE {j \in Pytajacy : c[j] = c[k]} IN
+       /\ liczone' = Nowe(c[k], razem, 1)
+       /\ watek' = IF w = "brak" THEN "nowy" ELSE w
+       /\ czeka' = [j \in Pytajacy |-> IF j \in razem THEN NIC ELSE c[j]]
+       /\ porcje' = IF Ma("pula") THEN NaPorcje ELSE BEZ_PORCJI
 
 NiktNieCzeka(l, c) == \A k \in l.kto : c[k] # NIC
 
@@ -75,7 +81,7 @@ UstapNowszym(l, c, w) ==
     /\ liczone' = IF NiktNieCzeka(l, c) /\ Ma("przerywaPoKawalku") THEN [l EXCEPT !.przerywane = TRUE] ELSE l
     /\ watek' = w
     /\ czeka' = c
-    /\ UNCHANGED porcje
+    /\ UNCHANGED <<porcje, milczy>>
 
 BezPytajacego(l, k) == IF l = NIC THEN NIC ELSE [l EXCEPT !.kto = @ \ {k}]
 
@@ -83,7 +89,7 @@ Zapytaj(k, q, l) ==
   IF l # NIC /\ ~Ma("kazdePytanieNowe") /\ ~l.przerywane /\ l.z = q THEN
     /\ liczone' = [l EXCEPT !.kto = @ \cup {k}]
     /\ czeka' = [czeka EXCEPT ![k] = NIC]
-    /\ UNCHANGED <<watek, porcje>>
+    /\ UNCHANGED <<watek, porcje, milczy>>
   ELSE UstapNowszym(l, [czeka EXCEPT ![k] = q], watek)
 
 Zmieniasz(k, q) ==
@@ -113,15 +119,17 @@ NaEkranach(co, kto) == [k \in Pytajacy |-> IF k \in kto /\ (Ma("pokazujeTylkoObe
 
 PrzychodziKawalek ==
   /\ liczone # NIC
+  /\ milczy = ZADEN
   /\ Wielokawalkowe(liczone.z)
   /\ ~liczone.kawalek
   /\ liczone' = [liczone EXCEPT !.kawalek = TRUE]
   /\ watek' = "dziala"
   /\ ekran' = NaEkranach("kawalek", liczone.kto)
-  /\ UNCHANGED <<miejsce, pytanie, zmian, awarii, czeka, pamiec, porcje>>
+  /\ UNCHANGED <<miejsce, pytanie, zmian, awarii, czeka, pamiec, porcje, milczy>>
 
 WatekUstepuje ==
   /\ liczone # NIC
+  /\ milczy = ZADEN
   /\ liczone.przerywane
   /\ liczone.kawalek
   /\ Bierz(czeka, "dziala")
@@ -138,6 +146,7 @@ Zapamietane(co, kto) ==
 
 PrzychodziCalosc ==
   /\ liczone # NIC
+  /\ milczy = ZADEN
   /\ ~Ma("pula")
   /\ Wielokawalkowe(liczone.z) => liczone.kawalek
   /\ ekran' = NaEkranach("liczba", liczone.kto \cup CzekaNaToSamo)
@@ -147,6 +156,7 @@ PrzychodziCalosc ==
 
 PrzychodziPorcja(w) ==
   /\ porcje[w] # 0
+  /\ milczy # w
   /\ LET zebrane == Append(liczone.zebrane, [nr |-> porcje[w], z |-> liczone.wWatku])
          nastepna == Len(zebrane) + Cardinality({v \in Watki : v # w /\ porcje[v] # 0}) + 1
          caly == \A i \in DOMAIN zebrane : zebrane[i].z = liczone.z
@@ -157,7 +167,7 @@ PrzychodziPorcja(w) ==
      ELSE
        /\ liczone' = [liczone EXCEPT !.zebrane = zebrane]
        /\ porcje' = [porcje EXCEPT ![w] = IF nastepna > IlePorcji THEN 0 ELSE nastepna]
-       /\ UNCHANGED <<ekran, czeka, watek>>
+       /\ UNCHANGED <<ekran, czeka, watek, milczy>>
   /\ UNCHANGED <<miejsce, pytanie, zmian, awarii, pamiec>>
 
 PoAwarii ==
@@ -168,14 +178,24 @@ PoAwarii ==
     /\ liczone' = Nowe(liczone.z, liczone.kto, 2)
     /\ watek' = "nowy"
     /\ porcje' = IF Ma("pula") THEN NaPorcje ELSE BEZ_PORCJI
+    /\ milczy' = ZADEN
     /\ UNCHANGED <<czeka, ekran, pamiec>>
   ELSE
     /\ ekran' = NaEkranach("nieudane", {k \in liczone.kto : czeka[k] = NIC})
     /\ pamiec' = Zapamietane("nieudane", {k \in liczone.kto : czeka[k] = NIC})
     /\ Bierz(czeka, "brak")
 
+WatekMilknie(w) ==
+  /\ milczy = ZADEN
+  /\ awarii < NajwiecejAwarii
+  /\ IF Ma("pula") THEN porcje[w] # 0 ELSE w = JEDYNY /\ (liczone # NIC \/ \E k \in Pytajacy : czeka[k] # NIC)
+  /\ milczy' = w
+  /\ awarii' = awarii + 1
+  /\ UNCHANGED <<miejsce, pytanie, zmian, watek, liczone, czeka, ekran, pamiec, porcje>>
+
 LiczenieSieWywraca ==
   /\ liczone # NIC
+  /\ milczy = ZADEN
   /\ awarii < NajwiecejAwarii
   /\ awarii' = awarii + 1
   /\ PoAwarii
@@ -184,12 +204,13 @@ LiczenieSieWywraca ==
 KodSieNiePobiera ==
   /\ Ma("kodZSieci")
   /\ watek = "nowy"
+  /\ milczy = ZADEN
   /\ awarii < NajwiecejAwarii
   /\ awarii' = awarii + 1
   /\ IF liczone # NIC THEN PoAwarii
      ELSE
        /\ watek' = "brak"
-       /\ UNCHANGED <<liczone, czeka, ekran, porcje, pamiec>>
+       /\ UNCHANGED <<liczone, czeka, ekran, porcje, pamiec, milczy>>
   /\ UNCHANGED <<miejsce, pytanie, zmian>>
 
 MijaCzas ==
@@ -210,15 +231,16 @@ AgentZleca(k, q) ==
   /\ czeka' = [czeka EXCEPT ![k] = q]
   /\ ekran' = [ekran EXCEPT ![k] = PUSTY]
   /\ watek' = Uruchomiony
-  /\ UNCHANGED <<miejsce, awarii, liczone, pamiec, porcje>>
+  /\ UNCHANGED <<miejsce, awarii, liczone, pamiec, porcje, milczy>>
 
 SerwerOddaje(k) ==
   /\ Ma("wieleNaraz")
   /\ czeka[k] # NIC
+  /\ milczy = ZADEN
   /\ ekran' = [ekran EXCEPT ![k] = Pokaz("liczba", czeka[k], czeka[k], 1)]
   /\ czeka' = [czeka EXCEPT ![k] = NIC]
   /\ watek' = "dziala"
-  /\ UNCHANGED <<miejsce, pytanie, zmian, awarii, liczone, pamiec, porcje>>
+  /\ UNCHANGED <<miejsce, pytanie, zmian, awarii, liczone, pamiec, porcje, milczy>>
 
 SerwerOdrzucaWszystko ==
   /\ Ma("wieleNaraz")
@@ -226,7 +248,16 @@ SerwerOdrzucaWszystko ==
   /\ ekran' = [k \in Pytajacy |-> IF czeka[k] = NIC THEN ekran[k] ELSE Pokaz("nieudane", czeka[k], czeka[k], 2)]
   /\ czeka' = [k \in Pytajacy |-> NIC]
   /\ watek' = "brak"
+  /\ milczy' = ZADEN
   /\ UNCHANGED <<miejsce, pytanie, zmian, awarii, liczone, pamiec, porcje>>
+
+WatekIdzieDalej ==
+  \/ PrzychodziKawalek
+  \/ WatekUstepuje
+  \/ PrzychodziCalosc
+  \/ \E w \in Watki : PrzychodziPorcja(w)
+  \/ \E k \in Pytajacy : SerwerOddaje(k)
+  \/ SerwerOdrzucaWszystko
 
 Next ==
   \/ \E k \in Pytajacy, q \in Pytania : Zmieniasz(k, q)
@@ -235,6 +266,7 @@ Next ==
   \/ WatekUstepuje
   \/ PrzychodziCalosc
   \/ \E w \in Watki : PrzychodziPorcja(w)
+  \/ \E w \in Watki : WatekMilknie(w)
   \/ LiczenieSieWywraca
   \/ KodSieNiePobiera
   \/ MijaCzas
@@ -242,11 +274,13 @@ Next ==
   \/ \E k \in Pytajacy : SerwerOddaje(k)
   \/ SerwerOdrzucaWszystko
 
-Spec == Init /\ [][Next]_vars
+Spec == Init /\ [][Next]_vars /\ WF_vars(WatekIdzieDalej)
 
 Cisza == liczone = NIC /\ (Ma("wieleNaraz") => \A k \in Pytajacy : czeka[k] = NIC)
 
 Odpowiada == \A k \in Pytajacy : Cisza /\ pytanie[k] # NIC => ekran[k].z = pytanie[k] /\ ekran[k].co \in {"liczba", "nieudane"}
+
+LiczenieMaKoniec == []<>Cisza
 
 LiczbaMaSwojPodpis == \A k \in Pytajacy : ekran[k].z = ekran[k].podpis
 

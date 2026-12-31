@@ -1,5 +1,6 @@
 {
   "obietnice": {
+    "LiczenieMaKoniec": "Każde liczenie kiedyś się kończy: liczbą albo zdaniem. Wątek, który zamilkł, nie zostawia ekranu przy „liczę”.",
     "LiczbaMaSwojPodpis": "Liczba nigdy nie jest podpisana pytaniem, z którego nie powstała.",
     "SuwakMaOdpowiedz": "Kto przestał ruszać suwakiem, widzi liczbę dla tego położenia albo zdanie, że się nie udało. Dotyczy każdej części ekranu, która liczy w osobnym wątku.",
     "ZdanieOPorazceDotyczyObecnego": "Zdanie „nie udało się” stoi tylko przy pytaniu, którego dotyczy, i znika, gdy ktoś zapyta o coś innego.",
@@ -172,8 +173,23 @@
       ],
       "lamie": "AgentMaOdpowiedz",
       "konfiguracja": "Obliczenia-dwoje.cfg"
+    },
+    {
+      "nazwa": "przegląd nie zauważa ostatniej porcji",
+      "gdzie": "wykonawcy.ts, pulaWatkow: koniec po ostatniej porcji",
+      "zamien": [
+        "IF Len(zebrane) = IlePorcji THEN",
+        "IF Len(zebrane) > IlePorcji THEN"
+      ],
+      "lamie": "LiczenieMaKoniec",
+      "konfiguracja": "Obliczenia-dwoje.cfg"
     }
   ],
-  "znane": {},
+  "znane": {
+    "LiczenieMaKoniec": {
+      "konfiguracja": "Obliczenia-dwoje.cfg",
+      "co": "wątek, który nigdy nie odpowiada, zostawia ekran przy „liczę” na zawsze"
+    }
+  },
   "potwierdzono": "3aa8a6e44c31"
 }

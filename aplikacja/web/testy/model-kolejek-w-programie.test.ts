@@ -68,11 +68,12 @@ it('próby: liczydło chodzi tymi samymi drogami co model', async () => {
       PrzychodziKawalek: () => watki.liczacy().oddajKawalek((z) => odpowiedz(z, 0)),
       PrzychodziCalosc: () => watki.liczacy().oddaj((z) => odpowiedz(z, -1)),
       WatekUstepuje: () => watki.liczacy().skonczPoKawalku(),
+      WatekMilknie: () => undefined,
       LiczenieSieWywraca: () => watki.liczacy().wywrocSie(),
       KodSieNiePobiera: () => watki.ostatni().niePobierzKodu(),
       MijaCzas: () => void vi.advanceTimersByTime(NAJDLUZEJ_MS),
       widac: () => opisStanu(pytanie, ekran, watki.czekaja().map((z) => numerPytania(belki, z.projekt)).join(', ')),
-      posprzataj: () => undefined,
+      posprzataj: () => void vi.clearAllTimers(),
     };
   });
 });
@@ -115,6 +116,7 @@ it('zadania: hak z wariantami chodzi tymi samymi drogami co model', async () => 
       PrzychodziKawalek: () => naEkranie(() => watki.liczacy().oddajKawalek((z) => pytanieNr(kawalki, numerPytania(zlecenia, z)))),
       PrzychodziCalosc: () => naEkranie(() => watki.liczacy().oddaj((z) => pytanieNr(calosci, numerPytania(zlecenia, z)))),
       WatekUstepuje: () => naEkranie(() => watki.liczacy().skonczPoKawalku()),
+      WatekMilknie: () => undefined,
       LiczenieSieWywraca: () => naEkranie(() => watki.liczacy().zglosBlad()),
       KodSieNiePobiera: () => naEkranie(() => watki.ostatni().niePobierzKodu()),
       widac: () => opisStanu(pytanie, ekran(), watki.czekaja().map((z) => numerPytania(zlecenia, z)).join(', ')),

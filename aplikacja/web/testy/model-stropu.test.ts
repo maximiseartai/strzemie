@@ -45,6 +45,7 @@ it('strop: sprawdzanie elementu chodzi tymi samymi drogami co model', async () =
         pytanie = q;
       }),
       PrzychodziCalosc: () => naEkranie(() => watki.liczacy().oddaj((p) => pytanieNr(oceny, numer(p)))),
+      WatekMilknie: () => undefined,
       LiczenieSieWywraca: () => naEkranie(() => watki.liczacy().wywrocSie()),
       widac: () => {
         const { teczka } = useTeczka.getState();

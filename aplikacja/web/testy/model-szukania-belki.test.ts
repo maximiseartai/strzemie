@@ -74,6 +74,7 @@ it('przegląd belek: pula wątków chodzi tymi samymi drogami co model', async (
         strona = zamontuj(usePrzeglad);
       },
       PrzychodziPorcja: (numer) => naEkranie(() => watek(numer).oddaj(policz)),
+      WatekMilknie: () => undefined,
       LiczenieSieWywraca: () => naEkranie(() => watki.liczacy().wywrocSie()),
       widac: () => opisStanu(pytanie, ekran(), wPuli()),
       posprzataj: () => {
@@ -120,6 +121,7 @@ it('wybór belki: ustalanie silnikiem chodzi tymi samymi drogami co model', asyn
         strona = zamontuj(useUstalone);
       },
       PrzychodziCalosc: oddaj,
+      WatekMilknie: () => undefined,
       LiczenieSieWywraca: () => naEkranie(() => watki.liczacy().wywrocSie()),
       widac: () => opisStanu(pytanie, ekran(), watki.czekaja().map(({ zlecenie }) => numerPytania(ZLECENIA, zlecenie)).join(', ')),
       posprzataj: () => {

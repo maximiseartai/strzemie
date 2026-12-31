@@ -8,7 +8,7 @@ import { z } from 'zod';
 const MODEL = new URL('../../../.agents/skills/verify-obliczenia/model/', import.meta.url);
 
 const AKCJE = [
-  'Zmieniasz', 'Odchodzisz', 'PrzychodziKawalek', 'WatekUstepuje', 'PrzychodziCalosc', 'PrzychodziPorcja', 'LiczenieSieWywraca', 'KodSieNiePobiera', 'MijaCzas',
+  'Zmieniasz', 'Odchodzisz', 'PrzychodziKawalek', 'WatekUstepuje', 'PrzychodziCalosc', 'PrzychodziPorcja', 'WatekMilknie', 'LiczenieSieWywraca', 'KodSieNiePobiera', 'MijaCzas',
 ] as const;
 
 const zDrogi = z.strictObject({ model: z.string(), akcje: z.array(z.tuple([z.enum(AKCJE), z.number()])), stany: z.array(z.string()), miejsca: z.record(z.string(), z.array(z.string())) });

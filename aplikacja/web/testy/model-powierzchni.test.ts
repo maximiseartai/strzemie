@@ -53,6 +53,7 @@ it('ściana i płyta: ekran chodzi tymi samymi drogami co model', async () => {
       }),
       PrzychodziKawalek: () => naEkranie(() => watki.liczacy().oddajKawalek((praca) => ({ co: 'obraz', wynik: wynikZ(kawalki, praca), ms: 0 }))),
       PrzychodziCalosc: () => naEkranie(() => watki.liczacy().oddaj((praca) => ({ co: 'obraz', wynik: wynikZ(calosci, praca), ms: 0 }))),
+      WatekMilknie: () => undefined,
       LiczenieSieWywraca: () => naEkranie(() => watki.liczacy().wywrocSie()),
       widac: () => opisStanu(pytanie, ekran(pytanie), watki.czekaja().map(numerPracy).join(', ')),
       posprzataj: async () => {
@@ -103,6 +104,7 @@ it('szczyt pod siłą: trzy siatki chodzą tymi samymi drogami co model', async 
       },
       PrzychodziKawalek: () => naEkranie(() => watki.liczacy().oddajKawalek((praca) => ({ co: 'szczyt', wartosci: pytanieNr(kawalki, numerPracy(praca)) }))),
       PrzychodziCalosc: () => naEkranie(() => watki.liczacy().oddaj((praca) => ({ co: 'szczyt', wartosci: pytanieNr(calosci, numerPracy(praca)) }))),
+      WatekMilknie: () => undefined,
       LiczenieSieWywraca: () => naEkranie(() => watki.liczacy().wywrocSie()),
       widac: () => opisStanu(pytanie, ekran(), watki.czekaja().map(numerPracy).join(', ')),
       posprzataj: () => strona.odmontuj(),

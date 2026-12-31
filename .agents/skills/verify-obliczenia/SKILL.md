@@ -15,6 +15,7 @@ Są dwie szkody: liczba stoi przy innym pytaniu niż to, z którego powstała, a
 
 | Nazwa w modelu | Co obiecuje program | Szkoda, gdy złamie |
 | --- | --- | --- |
+| `LiczenieMaKoniec` | Każde liczenie kiedyś się kończy: liczbą albo zdaniem. | Wieczne „liczę”, z którego wychodzi się tylko przez zamknięcie programu. |
 | `SuwakMaOdpowiedz` | Gdy nic już się nie liczy, każdy, kto pytał, ma odpowiedź na swoje ostatnie pytanie. | Wieczne „liczę” albo liczba z innej belki, na przykład mniejszy moment pod nazwą obwiedni. |
 | `LiczbaMaSwojPodpis` | Liczba nie jest podpisana pytaniem, z którego nie powstała. | Student przepisuje cudzą liczbę. Dobór prętów cofa zmianę zrobioną po nim. |
 | `ZdanieOPorazceDotyczyObecnego` | „Nie udało się” stoi tylko przy pytaniu, którego dotyczy. | Dobra belka wygląda na zepsutą. |
