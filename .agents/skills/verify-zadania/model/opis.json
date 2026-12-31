@@ -1,0 +1,369 @@
+{
+  "obietnice": {
+    "ProwadzacyWieOZmianie": "Gdy ktoś ma już numer, a prowadzący zmienił dane, ekran prowadzącego mówi, że rozdane numery mają teraz inne belki.",
+    "UkladWracaPoZamknieciu": "Prowadzący, który zamknął okno od razu po zmianie albo rozdaniu, wraca do tego samego zadania i ostrzeżenie dalej działa.",
+    "LiczbyWracaja": "Liczba, którą student zatwierdził, wraca po zamknięciu okna i ponownym otwarciu zadania.",
+    "LiczbyPrzySwoimNumerze": "Na ekranie studenta stoją tylko liczby wpisane dla numeru, który tam stoi.",
+    "AgentOdmawiaPrzyZadaniu": "Dopóki w oknie jest otwarte zadanie od prowadzącego, agent dostaje odmowę i nie widzi danych.",
+    "DrugieRozdanieOstrzega": "Rozdanie poprawionego zadania nie ucisza ostrzeżenia, dopóki ktoś z grupy ma stare dane.",
+    "PlikPamietaRozdanie": "Zadanie otwarte z własnego pliku prowadzącego pamięta, że numery są już u ludzi.",
+    "DrugieOknoPamietaRozdanie": "Lista zadań w drugim oknie nie cofa zadania do stanu sprzed rozdania.",
+    "StudentWieOInnychDanych": "Student, który otwiera poprawione zadanie, dowiaduje się, że jego liczby dotyczą dawnych danych.",
+    "LiczbyPrzezyjaZmianeNumeru": "Kto pomylił numer i wrócił do swojego, ma dalej swoje liczby.",
+    "LiczbyPrzezyjaPonowneOtwarcie": "Ponowne kliknięcie linku nie kasuje liczby wpisanej, zanim zadanie się otworzyło.",
+    "LiczbyPrzezyjaDrugieOkno": "To samo zadanie w dwóch oknach nie kasuje liczb wpisanych w jednym z nich.",
+    "LiczbyPrzezyjaZlyOdczyt": "Gdy przeglądarka nie odda zapisanych liczb, program nie zapisuje na nich pustego zadania.",
+    "EkranMowiZeNieZapisal": "Gdy liczby albo zadania nie da się zapisać, ekran to mówi, zanim ktoś zamknie okno.",
+    "ZadanieWracaBezLinku": "Po odświeżeniu okna student znajdzie w programie zadanie, w którym coś już wpisał.",
+    "ZadanieDaSieZamknac": "Student, który skończył, może zamknąć zadanie, a agent znowu mu pomaga.",
+    "AgentNieZaslaniaZadania": "Agent, który zaczął coś otwierać przed zadaniem, nie zasłania i nie podmienia zadania na ekranie.",
+    "AgentNieZnaBelkiZZadania": "Belki z zadania, którą student otworzył w programie, agent nie widzi także po odświeżeniu okna.",
+    "PorazkeLiczeniaWidac": "Gdy belki dla numeru nie udało się policzyć, ekran to mówi, zamiast szukać jej bez końca.",
+    "ChwaliDopieroPoPytaniach": "Ekran przed obroną mówi „Na każde pytanie masz dobrą odpowiedź” dopiero po zadaniu pytań."
+  },
+  "kod": {
+    "aplikacja/web/src/zadania/stan.ts": [
+      "ukladane",
+      "rozwiazywane",
+      "zapisUkladanego",
+      "odczytajZapisane",
+      "wejdz",
+      "uklada",
+      "otworzZapisane",
+      "pokazStart",
+      "zmienZadanie",
+      "rozdano",
+      "wyznaczaNumery",
+      "zmienionePoRozdaniu",
+      "wrocDoRozdanego",
+      "dlaStudenta",
+      "zapiszPlik",
+      "otworzPlikZadania",
+      "otworzWczytane",
+      "rozwiaz",
+      "zmienNumer",
+      "odpowiedz",
+      "wrocDoUkladania"
+    ],
+    "aplikacja/web/src/zadania/otworz.ts": [
+      "otworzZadanie"
+    ],
+    "aplikacja/web/src/zadania/Rozwiazywanie.tsx": [
+      "Rozwiazywanie"
+    ],
+    "aplikacja/web/src/zadania/Ukladanie.tsx": [
+      "Ukladanie"
+    ],
+    "aplikacja/web/src/zadania/useWarianty.ts": [
+      "uruchom",
+      "useWarianty"
+    ],
+    "aplikacja/web/src/stan/zapis-po-ciszy.ts": [
+      "zapisPoCiszy"
+    ],
+    "aplikacja/web/src/api/przegladarka.ts": [
+      "transakcja",
+      "wykonaj",
+      "szuflada"
+    ],
+    "aplikacja/web/src/api/link.ts": [
+      "odbierzLink"
+    ],
+    "aplikacja/web/src/agent/okno.ts": [
+      "poOtwarciu",
+      "otworzTresc",
+      "migawka",
+      "wykonaj"
+    ],
+    "aplikacja/web/src/obrona/stan.ts": [
+      "wybierzElement",
+      "usePytania"
+    ],
+    "aplikacja/web/src/obrona/rozmowa.ts": [
+      "kolejna",
+      "zadane",
+      "dalej",
+      "doPowtorki"
+    ],
+    "aplikacja/web/src/obrona/index.tsx": [
+      "Koniec",
+      "Tresc"
+    ]
+  },
+  "mutacje": [
+    {
+      "nazwa": "rozdanie linku nie zostaje zapamiętane",
+      "gdzie": "zadania/stan.ts rozdano",
+      "zamien": [
+        "  /\\ rozdane' = {dane} \\cup (IF",
+        "  /\\ rozdane' = {} \\cup (IF"
+      ],
+      "lamie": "ProwadzacyWieOZmianie",
+      "konfiguracja": "Zadania-szeroko.cfg"
+    },
+    {
+      "nazwa": "zamknięcie okna nie domyka zapisu, który czekał na ciszę",
+      "gdzie": "stan/zapis-po-ciszy.ts, zdarzenie pagehide",
+      "zamien": [
+        "naZamknieciu == Teraz",
+        "naZamknieciu == zapisany"
+      ],
+      "lamie": "UkladWracaPoZamknieciu",
+      "konfiguracja": "Zadania-szeroko.cfg"
+    },
+    {
+      "nazwa": "otwarcie zadania zaczyna od pustego, zamiast od zapisanego",
+      "gdzie": "zadania/stan.ts rozwiaz, tenSam",
+      "zamien": [
+        "THEN [bylo EXCEPT !.wersja = c.wersja]",
+        "THEN [Pusto EXCEPT !.wersja = c.wersja]"
+      ],
+      "lamie": "LiczbyWracaja",
+      "konfiguracja": "Zadania-szeroko.cfg"
+    },
+    {
+      "nazwa": "wpisana liczba zostaje tylko na ekranie",
+      "gdzie": "zadania/stan.ts, useZadania.subscribe",
+      "zamien": [
+        "Zapisuje(nowe, IF e.liczby = pamiec.liczby",
+        "Zapisuje(pamiec, IF e.liczby = pamiec.liczby"
+      ],
+      "lamie": "LiczbyWracaja",
+      "konfiguracja": "Zadania-szeroko.cfg"
+    },
+    {
+      "nazwa": "zmiana numeru zostawia liczby z poprzedniego",
+      "gdzie": "zadania/stan.ts zmienNumer",
+      "zamien": [
+        "LET nowe == NaNumer(ekran[o], n)",
+        "LET nowe == [ekran[o] EXCEPT !.numer = n]"
+      ],
+      "lamie": "LiczbyPrzySwoimNumerze",
+      "konfiguracja": "Zadania-szeroko.cfg"
+    },
+    {
+      "nazwa": "agent nie sprawdza, czy w oknie jest zadanie",
+      "gdzie": "agent/okno.ts wykonaj, pierwszy warunek",
+      "zamien": [
+        "AgentWolnoPytac(o) == tryb[o] # \"zadanie\" /\\",
+        "AgentWolnoPytac(o) == TRUE /\\"
+      ],
+      "lamie": "AgentOdmawiaPrzyZadaniu",
+      "konfiguracja": "Zadania-szeroko.cfg"
+    },
+    {
+      "nazwa": "program pamięta tylko ostatnie rozdanie",
+      "gdzie": "zadania/stan.ts rozdano",
+      "zamien": [
+        "\"DrugieRozdanieOstrzega\" \\in Poprawki",
+        "FALSE"
+      ],
+      "lamie": "DrugieRozdanieOstrzega",
+      "konfiguracja": "Zadania-po-poprawkach.cfg"
+    },
+    {
+      "nazwa": "plik prowadzącego nie niesie rozdania",
+      "gdzie": "zadania/stan.ts zapiszPlik, otworzWczytane",
+      "zamien": [
+        "\"PlikPamietaRozdanie\" \\in Poprawki",
+        "FALSE"
+      ],
+      "lamie": "PlikPamietaRozdanie",
+      "konfiguracja": "Zadania-po-poprawkach.cfg"
+    },
+    {
+      "nazwa": "zadanie otwiera się z listy w pamięci okna",
+      "gdzie": "zadania/stan.ts otworzZapisane",
+      "zamien": [
+        "\"DrugieOknoPamietaRozdanie\" \\in Poprawki",
+        "FALSE"
+      ],
+      "lamie": "DrugieOknoPamietaRozdanie",
+      "konfiguracja": "Zadania-po-poprawkach.cfg"
+    },
+    {
+      "nazwa": "ekran nie mówi o nowych danych",
+      "gdzie": "zadania/stan.ts rozwiaz",
+      "zamien": [
+        "\"StudentWieOInnychDanych\" \\in Poprawki",
+        "FALSE"
+      ],
+      "lamie": "StudentWieOInnychDanych",
+      "konfiguracja": "Zadania-po-poprawkach.cfg"
+    },
+    {
+      "nazwa": "zmiana numeru kasuje liczby",
+      "gdzie": "zadania/stan.ts zmienNumer",
+      "zamien": [
+        "\"LiczbyPrzezyjaZmianeNumeru\" \\in Poprawki",
+        "FALSE"
+      ],
+      "lamie": "LiczbyPrzezyjaZmianeNumeru",
+      "konfiguracja": "Zadania-po-poprawkach-bez-scalania.cfg"
+    },
+    {
+      "nazwa": "po odczycie program nie patrzy, co zmieniło się w tym czasie",
+      "gdzie": "zadania/stan.ts rozwiaz",
+      "zamien": [
+        "\"LiczbyPrzezyjaPonowneOtwarcie\" \\in Poprawki",
+        "FALSE"
+      ],
+      "lamie": "LiczbyPrzezyjaPonowneOtwarcie",
+      "konfiguracja": "Zadania-po-poprawkach-bez-scalania.cfg"
+    },
+    {
+      "nazwa": "okno zapisuje całe swoje odpowiedzi na cudzych",
+      "gdzie": "api/przegladarka.ts szuflada, zapisz",
+      "zamien": [
+        "\"LiczbyPrzezyjaDrugieOkno\" \\in Poprawki",
+        "FALSE"
+      ],
+      "lamie": "LiczbyPrzezyjaDrugieOkno",
+      "konfiguracja": "Zadania-po-poprawkach.cfg"
+    },
+    {
+      "nazwa": "nieudany odczyt udaje brak zapisu",
+      "gdzie": "api/przegladarka.ts szuflada, odczytaj",
+      "zamien": [
+        "\"LiczbyPrzezyjaZlyOdczyt\" \\in Poprawki",
+        "FALSE"
+      ],
+      "lamie": "LiczbyPrzezyjaZlyOdczyt",
+      "konfiguracja": "Zadania-po-poprawkach-bez-scalania.cfg"
+    },
+    {
+      "nazwa": "nikt nie czyta wyniku zapisu",
+      "gdzie": "zadania/stan.ts, useZadania.subscribe",
+      "zamien": [
+        "\"EkranMowiZeNieZapisal\" \\in Poprawki",
+        "FALSE"
+      ],
+      "lamie": "EkranMowiZeNieZapisal",
+      "konfiguracja": "Zadania-po-poprawkach.cfg"
+    },
+    {
+      "nazwa": "program nie pokazuje zaczętych zadań",
+      "gdzie": "zadania/index.tsx Start",
+      "zamien": [
+        "\"ZadanieWracaBezLinku\" \\in Poprawki",
+        "FALSE"
+      ],
+      "lamie": "ZadanieWracaBezLinku",
+      "konfiguracja": "Zadania-po-poprawkach.cfg"
+    },
+    {
+      "nazwa": "zadanie z linku nie ma wyjścia",
+      "gdzie": "zadania/Rozwiazywanie.tsx zUkladania",
+      "zamien": [
+        "\"ZadanieDaSieZamknac\" \\in Poprawki",
+        "FALSE"
+      ],
+      "lamie": "ZadanieDaSieZamknac",
+      "konfiguracja": "Zadania-po-poprawkach.cfg"
+    },
+    {
+      "nazwa": "zakaz jest sprawdzany tylko na początku polecenia",
+      "gdzie": "agent/okno.ts wykonaj, wolno",
+      "zamien": [
+        "\"AgentNieZaslaniaZadania\" \\in Poprawki",
+        "FALSE"
+      ],
+      "lamie": "AgentNieZaslaniaZadania",
+      "konfiguracja": "Zadania-po-poprawkach.cfg"
+    },
+    {
+      "nazwa": "dokument nie wie, że jest z zadania",
+      "gdzie": "agent/okno.ts wykonaj",
+      "zamien": [
+        "\"AgentNieZnaBelkiZZadania\" \\in Poprawki",
+        "FALSE"
+      ],
+      "lamie": "AgentNieZnaBelkiZZadania",
+      "konfiguracja": "Zadania-po-poprawkach.cfg"
+    },
+    {
+      "nazwa": "porażka liczenia wygląda jak liczenie",
+      "gdzie": "zadania/Rozwiazywanie.tsx klucz",
+      "zamien": [
+        "\"PorazkeLiczeniaWidac\" \\in Poprawki",
+        "FALSE"
+      ],
+      "lamie": "PorazkeLiczeniaWidac",
+      "konfiguracja": "Zadania-po-poprawkach.cfg"
+    },
+    {
+      "nazwa": "rozmowa zaczyna się bez pytań",
+      "gdzie": "obrona/stan.ts usePytania, przyjmij",
+      "zamien": [
+        "\"ChwaliDopieroPoPytaniach\" \\in Poprawki",
+        "FALSE"
+      ],
+      "lamie": "ChwaliDopieroPoPytaniach",
+      "konfiguracja": "Zadania-po-poprawkach.cfg"
+    }
+  ],
+  "znane": {
+    "DrugieRozdanieOstrzega": {
+      "konfiguracja": "Zadania.cfg",
+      "co": "Po drugim rozdaniu ostrzeżenie znika, chociaż pierwsza część grupy ma pod tymi samymi numerami inne belki."
+    },
+    "PlikPamietaRozdanie": {
+      "konfiguracja": "Zadania-szeroko.cfg",
+      "co": "Plik z „Zapisz zadanie” nie niesie śladu rozdania, więc po otwarciu z niego zmiana danych przechodzi bez ostrzeżenia."
+    },
+    "DrugieOknoPamietaRozdanie": {
+      "konfiguracja": "Zadania-szeroko.cfg",
+      "co": "Lista w drugim oknie nie odświeża się, a otwarcie z niej zapisuje dawne zadanie na nowszym, bez śladu rozdania."
+    },
+    "StudentWieOInnychDanych": {
+      "konfiguracja": "Zadania.cfg",
+      "co": "Poprawione zadanie otwiera się z dawnymi liczbami i pokazuje przy nich „Nie zgadza się”, bez słowa o nowych danych."
+    },
+    "LiczbyPrzezyjaZmianeNumeru": {
+      "konfiguracja": "Zadania-szeroko.cfg",
+      "co": "Zmiana numeru od razu kasuje liczby także w pamięci, więc powrót do swojego numeru pokazuje puste pola."
+    },
+    "LiczbyPrzezyjaPonowneOtwarcie": {
+      "konfiguracja": "Zadania-szeroko.cfg",
+      "co": "Liczba wpisana między kliknięciem linku a otwarciem zadania znika z ekranu i z pamięci."
+    },
+    "LiczbyPrzezyjaDrugieOkno": {
+      "konfiguracja": "Zadania-szeroko.cfg",
+      "co": "Każde okno zapisuje całe swoje odpowiedzi, więc zostają tylko liczby z okna, w którym pisano ostatnio."
+    },
+    "LiczbyPrzezyjaZlyOdczyt": {
+      "konfiguracja": "Zadania-szeroko.cfg",
+      "co": "Nieudany albo nieczytelny odczyt wygląda jak brak zapisu, a puste zadanie od razu go nadpisuje."
+    },
+    "EkranMowiZeNieZapisal": {
+      "konfiguracja": "Zadania-szeroko.cfg",
+      "co": "Wynik zapisu odpowiedzi i zadania prowadzącego nie jest nigdzie sprawdzany, więc pełna pamięć nie zostawia śladu na ekranie."
+    },
+    "ZadanieWracaBezLinku": {
+      "konfiguracja": "Zadania.cfg",
+      "co": "Po odświeżeniu menu otwiera układanie nowego zadania. Liczby są w pamięci, ale prowadzi do nich tylko pierwotny link."
+    },
+    "ZadanieDaSieZamknac": {
+      "konfiguracja": "Zadania-szeroko.cfg",
+      "co": "Zadanie z linku nie ma wyjścia, więc agent odmawia do końca życia okna, także przy własnej belce studenta."
+    },
+    "AgentNieZaslaniaZadania": {
+      "konfiguracja": "Zadania-szeroko.cfg",
+      "co": "Zakaz jest sprawdzany tylko na początku polecenia. Polecenie, które czekało, otwiera swoje na wierzchu, a układanie zadania zdejmuje też zakaz."
+    },
+    "AgentNieZnaBelkiZZadania": {
+      "konfiguracja": "Zadania-szeroko.cfg",
+      "co": "Zakaz żyje tylko w stanie okna. Po odświeżeniu belka z zadania jest zwykłym dokumentem i agent ją liczy."
+    },
+    "PorazkeLiczeniaWidac": {
+      "konfiguracja": "Zadania-szeroko.cfg",
+      "co": "Po awarii wątku liczącego ekran studenta dalej pokazuje „Szukam belki”, aż ktoś zmieni numer."
+    },
+    "ChwaliDopieroPoPytaniach": {
+      "konfiguracja": "Zadania-szeroko.cfg",
+      "co": "Rozmowa zaczęta przy ramie, której nie da się policzyć, zostaje pusta. Po naprawie ramy ekran od razu chwali."
+    }
+  },
+  "potwierdzono": "",
+  "skroty": {}
+}

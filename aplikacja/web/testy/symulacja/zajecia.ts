@@ -1,0 +1,262 @@
+import { nowyProjekt } from '@strzemie/silnik';
+import { kolejka, zapiszZadanie } from '@strzemie/zadania';
+import { vi } from 'vitest';
+import { z } from 'zod';
+import { chwila, coWidziAgent, kartka, NA_CISZE_MS, naKartce, noweOkno, nowaKarta, TYTUL, WERSJE, wersjaDlaAgenta, wpiszLiczbe, zWersja, type Karta, type Okno } from './okno-zadania.ts';
+import { PamiecPrzegladarki } from './pamiec-przegladarki.ts';
+
+const BELKA_AGENTA = 'Belka agenta';
+
+const zKartka = z.object({ wersja: z.number(), numer: z.number(), liczby: z.array(z.string()) }).nullable();
+
+export const zWidac = z.object({
+  dane: z.number(), rozdane: z.number(), zapisany: z.tuple([z.number(), z.number()]), okna: z.array(zKartka), czyta: z.array(z.boolean()), pamiec: zKartka,
+  zZadania: z.boolean().optional(), agentZna: z.boolean().optional(), zaslonil: z.boolean().optional(),
+});
+
+export type Widac = z.infer<typeof zWidac>;
+
+const zNrOkna = z.literal([1, 2]);
+
+const zNrWersji = z.literal([1, 2]);
+
+export const zKrok = z.discriminatedUnion('krok', [
+  z.object({ krok: z.literal(['Rozdaje', 'WracaDoRozdanych', 'MijaCisza', 'ZamykaIWracaDoUkladu', 'OtwieraZadanieZPliku', 'DrugieOknoPokazujeListe', 'OtwieraZDawnejListy', 'OtwieraBelkeWProgramie', 'AgentCzyta', 'AgentZaczynaOtwierac', 'AgentOtwiera']) }),
+  z.object({ krok: z.literal('ZmieniaDane'), wersja: zNrWersji }),
+  z.object({ krok: z.literal('OtwieraLink'), okno: zNrOkna, wersja: zNrWersji, numer: z.number(), zlyOdczyt: z.boolean().optional() }),
+  z.object({ krok: z.literal('PokazujeZadanie'), okno: zNrOkna, bezMiejsca: z.boolean().optional() }),
+  z.object({ krok: z.literal('WpisujeNumer'), okno: zNrOkna, numer: z.number(), bezMiejsca: z.boolean().optional() }),
+  z.object({ krok: z.literal('WpisujeLiczbe'), okno: zNrOkna, pytanie: z.literal(['M', 'A']), bezMiejsca: z.boolean().optional() }),
+  z.object({ krok: z.literal(['OdswiezaOkno', 'Oddaje']), okno: zNrOkna }),
+]);
+
+export type Krok = z.infer<typeof zKrok>;
+
+const zZapisany = z.object({ zadanie: zWersja, rozdane: zWersja.nullable(), zmieniono: z.string() });
+
+interface MiejsceStudenta {
+  readonly karta: Karta;
+  okno: Okno | null;
+  oddajOdczyt: (() => void) | null;
+}
+
+interface OknoStudenta extends MiejsceStudenta {
+  okno: Okno;
+}
+
+const pamiec = new PamiecPrzegladarki();
+
+let oknoZPoprzedniejDrogi: Okno | null = null;
+
+export class Zajecia {
+  private prowadzacy: Okno;
+  private drugie: Okno | null = null;
+  private readonly studenci: readonly MiejsceStudenta[];
+  private czekaSiec: PromiseWithResolvers<void> | null = null;
+  private agentZna = false;
+  private zaslonil = false;
+
+  private constructor(prowadzacy: Okno, ileOkien: number) {
+    this.prowadzacy = prowadzacy;
+    this.studenci = Array.from({ length: ileOkien }, () => ({ karta: nowaKarta(), okno: null, oddajOdczyt: null }));
+  }
+
+  static async zacznij(ileOkien: number): Promise<Zajecia> {
+    const zajecia = new Zajecia(oknoZPoprzedniejDrogi ?? (await noweOkno()), ileOkien);
+    vi.stubGlobal('indexedDB', pamiec.indexedDB);
+    vi.stubGlobal('IDBKeyRange', pamiec.IDBKeyRange);
+    vi.stubGlobal('fetch', async () => {
+      await zajecia.czekaSiec?.promise;
+
+      return Response.json([]);
+    });
+
+    await zajecia.prowadzacy.otworzWczytane(WERSJE[1]);
+    await chwila();
+    pamiec.wyczysc();
+    await zajecia.mijaCisza();
+
+    return zajecia;
+  }
+
+  zakoncz(): void {
+    oknoZPoprzedniejDrogi = this.prowadzacy;
+  }
+
+  private async student(nr: number): Promise<OknoStudenta> {
+    const miejsce = this.studenci[nr - 1];
+
+    if (!miejsce) throw new Error(`Nie ma okna ${nr}.`);
+
+    if (!miejsce.okno) {
+      miejsce.okno = await noweOkno(miejsce.karta);
+      miejsce.okno.uruchomZapis();
+    }
+
+    return Object.assign(miejsce, { okno: miejsce.okno });
+  }
+
+  private ukladane() {
+    const { ukladane } = this.prowadzacy.useZadania.getState();
+
+    if (!ukladane) throw new Error('Prowadzący nie układa zadania.');
+
+    return ukladane;
+  }
+
+  private async mijaCisza(): Promise<void> {
+    vi.advanceTimersByTime(NA_CISZE_MS);
+    await chwila();
+  }
+
+  private zListy(okno: Okno): void {
+    const [najnowsze] = okno.useZadania.getState().zapisane ?? [];
+
+    if (!najnowsze) throw new Error('Na liście nie ma zadania.');
+    okno.otworzZapisane(najnowsze);
+  }
+
+  private async wPelnejPamieci(bezMiejsca: boolean | undefined, zrob: () => void): Promise<void> {
+    pamiec.pelna = bezMiejsca === true;
+    zrob();
+    await chwila();
+    pamiec.pelna = false;
+  }
+
+  async zrob(k: Krok): Promise<void> {
+    vi.advanceTimersByTime(1);
+
+    switch (k.krok) {
+      case 'Rozdaje': return this.prowadzacy.rozdano();
+      case 'ZmieniaDane': return this.prowadzacy.zmienZadanie(() => WERSJE[k.wersja]);
+      case 'WracaDoRozdanych': return this.prowadzacy.wrocDoRozdanego();
+      case 'MijaCisza': return this.mijaCisza();
+      case 'ZamykaIWracaDoUkladu':
+        await this.prowadzacy.zniknij();
+        this.prowadzacy = await noweOkno();
+        await this.prowadzacy.wejdz();
+
+        return this.zListy(this.prowadzacy);
+      case 'OtwieraZadanieZPliku':
+        await this.prowadzacy.otworzPlikZadania(new File([zapiszZadanie(this.ukladane().zadanie)], 'zadanie.json'));
+
+        return chwila();
+      case 'DrugieOknoPokazujeListe':
+        this.drugie = await noweOkno();
+
+        return this.drugie.wejdz();
+      case 'OtwieraZDawnejListy':
+        if (!this.drugie) throw new Error('Nie ma drugiego okna.');
+        await this.prowadzacy.zniknij();
+        this.prowadzacy = this.drugie;
+        this.drugie = null;
+
+        return this.zListy(this.prowadzacy);
+      case 'OtwieraLink': {
+        const student = await this.student(k.okno);
+        pamiec.nieczytelna = k.zlyOdczyt === true;
+        student.oddajOdczyt = await pamiec.zatrzymajOdczyt(() => void student.okno.otworzZadanie(this.prowadzacy.dlaStudenta(WERSJE[k.wersja], k.numer === 0 ? undefined : k.numer)), chwila);
+        pamiec.nieczytelna = false;
+
+        return;
+      }
+
+      case 'PokazujeZadanie': {
+        const student = await this.student(k.okno);
+        const { oddajOdczyt } = student;
+        student.oddajOdczyt = null;
+
+        return this.wPelnejPamieci(k.bezMiejsca, () => oddajOdczyt?.());
+      }
+
+      case 'WpisujeNumer': {
+        const { okno } = await this.student(k.okno);
+
+        return this.wPelnejPamieci(k.bezMiejsca, () => okno.zmienNumer(k.numer));
+      }
+
+      case 'WpisujeLiczbe': {
+        const { okno } = await this.student(k.okno);
+
+        return this.wPelnejPamieci(k.bezMiejsca, () => wpiszLiczbe(okno, k.pytanie));
+      }
+
+      case 'OdswiezaOkno': {
+        const student = await this.student(k.okno);
+        await student.okno.zniknij();
+        Object.assign(student, { okno: null, oddajOdczyt: null });
+        this.czekaSiec = null;
+
+        return;
+      }
+
+      case 'Oddaje': return;
+      case 'OtwieraBelkeWProgramie': return this.otworzWProgramie();
+      case 'AgentCzyta': {
+        const { nazwa } = await this.pytaAgent();
+        this.agentZna ||= nazwa?.startsWith(TYTUL) === true;
+
+        return;
+      }
+
+      case 'AgentZaczynaOtwierac': return this.agentZaczyna();
+      case 'AgentOtwiera': {
+        const { okno } = await this.student(1);
+        this.czekaSiec?.resolve();
+        this.czekaSiec = null;
+        await chwila();
+        this.zaslonil ||= naKartce(okno) !== null && okno.dokument().tresc.nazwa === BELKA_AGENTA;
+
+        return;
+      }
+
+      default: return k satisfies never;
+    }
+  }
+
+  async pytaAgent(): ReturnType<typeof coWidziAgent> {
+    return coWidziAgent((await this.student(1)).okno);
+  }
+
+  private async otworzWProgramie(): Promise<void> {
+    const { okno } = await this.student(1);
+    const na = naKartce(okno);
+    const { zadanie } = okno.useZadania.getState().rozwiazywane ?? {};
+
+    if (!na || !zadanie) throw new Error('Na ekranie nie ma zadania.');
+    const k = kolejka(zadanie);
+    k.doNumeru(na.numer);
+    const wariant = k.warianty[na.numer - 1];
+
+    if (!wariant) throw new Error(`Nie ma numeru ${na.numer}.`);
+    const czekaSiecAgenta = this.czekaSiec;
+    this.czekaSiec = null;
+    await okno.otworzPrzyklad({ ...wariant.dane, nazwa: `${TYTUL}, numer ${na.numer}` });
+    this.czekaSiec = czekaSiecAgenta;
+  }
+
+  private async agentZaczyna(): Promise<void> {
+    const { okno } = await this.student(1);
+    const wersja = await wersjaDlaAgenta(okno);
+    this.czekaSiec = Promise.withResolvers();
+    void okno.wykonaj({ kto: 'Agent', wazneDo: Date.now() + 15_000, polecenie: { co: 'otworz', wersja, tresc: { ...nowyProjekt(), nazwa: BELKA_AGENTA }, opis: 'nowa belka' } });
+    await chwila();
+  }
+
+  async widac(zakres: string): Promise<Widac> {
+    const { zadanie, rozdane } = this.ukladane();
+    const zapisane = pamiec.wSzufladzie('zadania').map((w) => zZapisany.parse(w)).toSorted((a, b) => b.zmieniono.localeCompare(a.zmieniono));
+    const [najnowsze] = zapisane;
+    const [rozwiazanie] = pamiec.wSzufladzie('rozwiazania').map(kartka);
+
+    const widac: Widac = {
+      dane: zWersja.parse(zadanie), rozdane: rozdane ? zWersja.parse(rozdane) : 0, zapisany: [najnowsze?.zadanie ?? 0, najnowsze?.rozdane ?? 0],
+      okna: this.studenci.map(({ okno }) => (okno ? naKartce(okno) : null)), czyta: this.studenci.map((s) => s.oddajOdczyt !== null), pamiec: rozwiazanie ?? null,
+    };
+
+    if (zakres !== 'agent') return widac;
+    const { okno } = await this.student(1);
+
+    return { ...widac, zZadania: okno.dokument().tresc.nazwa.startsWith(TYTUL), agentZna: this.agentZna, zaslonil: this.zaslonil };
+  }
+}

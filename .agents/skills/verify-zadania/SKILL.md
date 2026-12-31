@@ -1,0 +1,89 @@
+---
+name: verify-zadania
+description: "Sprawdza każdą kolejność zdarzeń od ułożenia zadania przez prowadzącego do odpowiedzi studenta: rozdanie i zmianę danych, link, numer, wpisane liczby, dwa okna, pełną pamięć, agenta i rozmowę przed obroną. Sięgnij po to, gdy zmieniasz zadania/, zapis-po-ciszy.ts, szufladę w przegladarka.ts, zakaz dla agenta w okno.ts albo obrona/, gdy `npm run modele` mówi o zadaniach, albo gdy ktoś zgłasza zgubione liczby lub inną belkę pod tym samym numerem."
+---
+
+# Czy zadanie dochodzi od prowadzącego do studenta i z powrotem
+
+Zadanie przechodzi przez kilka miejsc, które nic o sobie nie wiedzą: okno prowadzącego, plik albo link, okno studenta i pamięć jego przeglądarki. Tu komputer przechodzi wszystkie kolejności zdarzeń w małym świecie, a testy powtarzają te same drogi na prawdziwym kodzie.
+
+## Obietnice, które dziś trzymają
+
+| Nazwa w modelu | Co obiecuje program | Co się stanie, gdy złamie |
+| --- | --- | --- |
+| `ProwadzacyWieOZmianie` | Kto zmienił dane po rozdaniu, widzi ostrzeżenie. | Klucz nie pasuje do kartek, a nikt o tym nie wie. |
+| `UkladWracaPoZamknieciu` | Zamknięcie okna zaraz po zmianie albo rozdaniu niczego nie cofa. | Prowadzący wraca do starego zadania bez ostrzeżenia. |
+| `LiczbyWracaja` | Zatwierdzona liczba wraca po ponownym otwarciu zadania. | Student liczy drugi raz to samo. |
+| `LiczbyPrzySwoimNumerze` | Na ekranie stoją tylko liczby wpisane dla tego numeru. | Dobra liczba dla cudzej belki wygląda na pomyłkę. |
+| `AgentOdmawiaPrzyZadaniu` | Przy otwartym zadaniu agent dostaje odmowę. | Agent rozwiązuje zadanie za studenta. |
+
+## Obietnice, których program jeszcze nie dotrzymuje
+
+`znane` w `model/opis.json` mówi przy każdej, co się dzieje. Każda ma test o tej samej nazwie w `aplikacja/web/testy/model-zadania-naruszenia.test.ts`, na prawdziwym kodzie.
+
+| Nazwa w modelu | Szkoda | Poprawka, przy której w modelu trzyma |
+| --- | --- | --- |
+| `LiczbyPrzezyjaDrugieOkno` | Student traci liczby z jednego z dwóch okien. | Zapis zmienia w pamięci jedną odpowiedź, zamiast zastępować wszystkie. |
+| `LiczbyPrzezyjaZmianeNumeru` | Literówka w numerze kasuje wszystko. | Liczby są zapisane osobno dla każdego numeru. |
+| `LiczbyPrzezyjaPonowneOtwarcie` | Liczba wpisana w chwili otwierania linku znika. | Po odczycie wygrywa to, co zmieniło się w międzyczasie. |
+| `LiczbyPrzezyjaZlyOdczyt` | Jeden nieudany odczyt kasuje zapis. | Nieudany odczyt różni się od braku zapisu i nie otwiera zadania. |
+| `EkranMowiZeNieZapisal` | Przy pełnej pamięci praca ginie bez słowa, także prowadzącemu. | Wynik zapisu trafia na ekran. |
+| `ZadanieWracaBezLinku` | Po odświeżeniu student widzi układanie cudzego zadania zamiast swojego. | Program pokazuje zaczęte zadania. |
+| `ZadanieDaSieZamknac` | Agent odmawia do zamknięcia okna, także przy własnej belce. | Zadanie z linku ma wyjście. |
+| `StudentWieOInnychDanych` | Dobre liczby mają nagle „Nie zgadza się”. | Ekran mówi, że prowadzący zmienił dane. |
+| `DrugieRozdanieOstrzega` | Dwie osoby z numerem 7 mają inne belki. | Zadanie pamięta każde rozdanie, a nie tylko ostatnie. |
+| `PlikPamietaRozdanie` | To samo, po otwarciu z pliku za rok. | Plik prowadzącego niesie rozdanie. |
+| `DrugieOknoPamietaRozdanie` | Dawna lista cofa zadanie i kasuje ostrzeżenie. | Otwarcie z listy czyta pamięć na nowo. |
+| `AgentNieZaslaniaZadania` | Zadanie znika spod ręki, a przy układaniu agent odzyskuje głos. | Agent sprawdza zakaz jeszcze raz, tuż przed zmianą ekranu. |
+| `AgentNieZnaBelkiZZadania` | Po odświeżeniu agent liczy belkę z zadania. | Dokument pamięta, że pochodzi z zadania. |
+| `PorazkeLiczeniaWidac` | „Szukam belki” stoi bez końca. | Ekran mówi, że się nie udało. |
+| `ChwaliDopieroPoPytaniach` | Student słyszy, że umie wszystko, choć nikt go nie zapytał. | Rozmowa nie zaczyna się bez pytań. |
+
+## Uruchomienie
+
+`npm run modele -- zadania` trwa około minuty. Potrzebuje Javy, a TLC pobiera samo. Każda obietnica ma mutację, przy której musi paść, więc zielony wynik znaczy też, że sprawdzenie umie złapać błąd.
+
+Potem drogi na prawdziwym kodzie: `npx vitest run aplikacja/web/testy/model-zadania --maxWorkers=2`.
+
+Wynik czytaj przez umiejętność `/statechart` z modelem `model/Zadania.tla` i widokiem `model/widok.mjs`: rysuje drogi słowami użytkownika, a przy błędzie najkrótszą drogę do niego.
+
+| Konfiguracja | Co sprawdza |
+| --- | --- |
+| `Zadania.cfg` | Droga prowadzącego i jednego studenta, do rysunku. |
+| `Zadania-szeroko.cfg` | Sześć zakresów, każdy osobno: układanie w dwóch oknach, dwa okna studenta, zawodna pamięć, agent, liczenie belki, rozmowa przed obroną. |
+| `Zadania-po-poprawkach.cfg` | Program ze wszystkimi poprawkami z tabeli wyżej. Trzymają wszystkie obietnice, więc poprawki wystarczają i nie kłócą się ze sobą. |
+| `Zadania-po-poprawkach-bez-scalania.cfg` | To samo bez poprawki dwóch okien, bo ona zasłania trzy inne. |
+
+## Czy Twoja zmiana tego dotyczy
+
+| Kod | Na czym opiera się model |
+| --- | --- |
+| `zadania/stan.ts` `rozdano`, `zmienionePoRozdaniu`, `wyznaczaNumery` | Zadanie pamięta jedno, ostatnie rozdanie. Ostrzeżenie porównuje z nim tylko to, od czego zależą numery. |
+| `zadania/stan.ts` `zapisUkladanego`, `stan/zapis-po-ciszy.ts` | Układanie zapisuje się po pół sekundy ciszy, a od razu przy zamknięciu okna i przejściu do innego zadania. |
+| `zadania/stan.ts` `odczytajZapisane`, `otworzZapisane` | Lista jest z chwili otwarcia strony, a wybrane z niej zadanie zapisuje się na nowszym. |
+| `zadania/stan.ts` `rozwiaz` | Najpierw odczyt, potem ekran i od razu zapis. Tylko między odczytem a ekranem może wcisnąć się coś innego. |
+| `zadania/stan.ts` `odpowiedz`, `zmienNumer` | Każda zmiana studenta idzie do pamięci w tej samej chwili. Zmiana numeru zaczyna od pustych pól. |
+| `api/przegladarka.ts` `szuflada` | Zapisy i odczyty idą w kolejności zlecenia. Zapis zlecony przed zamknięciem okna dochodzi. `null` z odczytu znaczy brak zapisu albo błąd. |
+| `agent/okno.ts` `wykonaj` | Zakaz jest sprawdzany raz, na początku, i patrzy tylko na stan okna. |
+| `zadania/useWarianty.ts`, `Rozwiazywanie.tsx` | Pusty wynik z wątku znaczy porażkę, a ekran pokazuje wtedy to samo co w trakcie liczenia. |
+| `obrona/stan.ts` `usePytania`, `obrona/index.tsx` | Rozmowa zaczyna się raz na sesję, a pusta lista pytań wygląda jak rozmowa skończona. |
+
+`model/opis.json` trzyma skróty tych funkcji i commit, na którym ktoś ostatnio potwierdził, że model je opisuje. Gdy funkcja się zmieni, `npm run modele` pada i wymienia ją z nazwy. Przeczytaj zmianę wobec tabeli, popraw model, jeżeli trzeba, i dopiero wtedy: `npm run modele -- zadania --potwierdz`.
+
+## Gdy coś pada
+
+- Pada `model-zadania*.test.ts` na jednym kroku: program i model rozeszły się w tym kroku. Zmiana była zamierzona, to popraw model. Nie była, to błąd programu.
+- Pada obietnica w TLC, a testy przechodzą: narysuj drogę przez `/statechart` i odtwórz ją testem w `model-zadania-naruszenia.test.ts`. Test też pokazuje szkodę: błąd programu. Test nie pokazuje: model robi krok, którego program nie robi.
+- Pada test znanego naruszenia: ktoś je naprawił. Zmień model tak, żeby opisywał nowy kod bez przełącznika z `Poprawki`, usuń obietnicę z `znane` i przerób test na zwykły.
+
+Zmiana zamierzona zaczyna się od zdania w tabeli obietnic, potem model, potem kod. Po każdej zmianie modelu uruchom `node .agents/skills/verify-zadania/model/drogi.mjs`. Zapisuje drogi, które przechodzą testy, a bez tego pierwszy test pada.
+
+## Czego model nie obejmuje
+
+- Liczby w polu przed Enterem albo wyjściem z pola. Żyje tylko w `PustaLiczba` i zamknięcie karty skrótem może ją zgubić. Sprawdzi to dopiero przeglądarka.
+- Nowej wersji silnika, która odrzuca inne belki niż stara i przez to przesuwa numery. Pilnuje tego test „numery znaczą to samo co w dniu rozdania”.
+- Usuwania zadań z listy i cofania tego usunięcia, kasowania pojedynczej odpowiedzi, pytań i tolerancji.
+- Dwóch linków klikniętych tak szybko, że drugi rozpakuje się przed pierwszym.
+- Połączenia z pamięcią zerwanego przez nowszą wersję programu w innej karcie.
+- Zmiany numeru i danych jednocześnie z pracą w dwóch oknach. Zakresy są osobne, bo razem mają miliony stanów.
+- `pomylka/stan.ts`. Trzyma tylko wybór i odpowiedzi na pytania o pokaz, a po odświeżeniu zaczyna od nowa bez szkody.

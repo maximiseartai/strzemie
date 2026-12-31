@@ -1,0 +1,317 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { nowyProjekt } from '@strzemie/silnik';
+import { odczytajJson } from '@strzemie/silnik/granica';
+import { kolejka, sprawdzarka, zapiszZadanie, type Wariant, type Zadanie } from '@strzemie/zadania';
+import type { Uklad } from '@strzemie/uklady';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { z } from 'zod';
+import { doPowtorki, NIEZACZETA, zadane } from '../src/obrona/rozmowa.ts';
+import { useObrona, usePytania } from '../src/obrona/stan.ts';
+import { Rozwiazywanie } from '../src/zadania/Rozwiazywanie.tsx';
+import * as warianty from '../src/zadania/useWarianty.ts';
+import { uruchomHak } from './symulacja/hak.ts';
+import { chwila, coWidziAgent, NA_CISZE_MS, naKartce, noweOkno, nowaKarta, TYTUL, WERSJE, wersjaDlaAgenta, wpiszLiczbe, type Okno } from './symulacja/okno-zadania.ts';
+import { noweRamyNaObrone } from './symulacja/ramy-na-obrone.ts';
+import { PamiecPrzegladarki } from './symulacja/pamiec-przegladarki.ts';
+
+const OPIS = '.agents/skills/verify-zadania/model/opis.json';
+
+const opis = odczytajJson(z.object({ znane: z.record(z.string(), z.object({ co: z.string() })) }), readFileSync(join(import.meta.dirname, '../../..', OPIS), 'utf8'));
+
+if (!opis.ok) throw new Error(opis.powod);
+
+const { znane } = opis.dane;
+
+interface Naruszenie {
+  readonly dzis: unknown;
+  readonly powinno: unknown;
+}
+
+const sprawdzone = new Set<string>();
+
+function naruszenie(obietnica: string, droga: string, przejdz: () => Promise<Naruszenie & { readonly jest: unknown }>): void {
+  sprawdzone.add(obietnica);
+
+  it(`${obietnica}: ${droga}`, async () => {
+    const { jest, dzis, powinno } = await przejdz();
+    expect(jest, `Ta droga kończy się już inaczej niż w znanym naruszeniu. Jeżeli obietnica trzyma, usuń ${obietnica} z „znane” w ${OPIS}, dopisz jej mutację, a ten test przerób na zwykły.`).toEqual(dzis);
+    expect(dzis).not.toEqual(powinno);
+  });
+}
+
+let pamiec: PamiecPrzegladarki;
+
+beforeEach(() => {
+  pamiec = new PamiecPrzegladarki();
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] });
+  vi.stubGlobal('indexedDB', pamiec.indexedDB);
+  vi.stubGlobal('IDBKeyRange', pamiec.IDBKeyRange);
+  vi.stubGlobal('fetch', async () => Response.json([]));
+});
+
+afterEach(() => {
+  vi.useRealTimers();
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+});
+
+function belkaNumeru(zadanie: Zadanie, numer: number): Wariant {
+  const k = kolejka(zadanie);
+  k.doNumeru(numer);
+  const wariant = k.warianty[numer - 1];
+
+  if (!wariant) throw new Error(`Nie ma numeru ${numer}.`);
+
+  return wariant;
+}
+
+const otworzLink = (okno: Okno, wersja: 1 | 2 = 1): Promise<void> => okno.otworzZadanie(okno.dlaStudenta(WERSJE[wersja]));
+
+async function studentLiczy(okno: Okno): Promise<void> {
+  await otworzLink(okno);
+  okno.zmienNumer(7);
+  wpiszLiczbe(okno, 'M');
+  await chwila();
+}
+
+const liczby = (okno: Okno): readonly string[] | null => naKartce(okno)?.liczby ?? null;
+
+async function prowadzacyUklada(): Promise<Okno> {
+  const okno = await noweOkno();
+  await okno.otworzWczytane(WERSJE[1]);
+  vi.advanceTimersByTime(NA_CISZE_MS);
+  await chwila();
+
+  return okno;
+}
+
+function ostrzega(okno: Okno): boolean {
+  const { ukladane } = okno.useZadania.getState();
+
+  return ukladane !== null && okno.zmienionePoRozdaniu(ukladane);
+}
+
+const ekranStudenta = (postep: (zlecenie: NonNullable<Parameters<typeof warianty.useWarianty>[0]>) => warianty.Liczone['postep']): string => {
+  vi.spyOn(warianty, 'useWarianty').mockImplementation((zlecenie) => zlecenie && { zlecenie, postep: postep(zlecenie) });
+
+  return renderToStaticMarkup(createElement(Rozwiazywanie, { r: { klucz: 'z linku', zadanie: WERSJE[1], numer: 7, odpowiedzi: {} } }));
+};
+
+it('ten sam numer w obu wersjach zadania to dwie różne belki', () => {
+  expect(belkaNumeru(WERSJE[1], 7).parametry).not.toEqual(belkaNumeru(WERSJE[2], 7).parametry);
+});
+
+naruszenie('DrugieRozdanieOstrzega', 'prowadzący rozdaje link, zmienia dane, widzi ostrzeżenie i rozdaje drugi raz', async () => {
+  const okno = await prowadzacyUklada();
+  okno.rozdano();
+  okno.zmienZadanie(() => WERSJE[2]);
+  const przedDrugim = ostrzega(okno);
+  okno.rozdano();
+
+  return { jest: { przedDrugim, poDrugim: ostrzega(okno) }, dzis: { przedDrugim: true, poDrugim: false }, powinno: { przedDrugim: true, poDrugim: true } };
+});
+
+naruszenie('PlikPamietaRozdanie', 'prowadzący rozdaje link, zapisuje zadanie do pliku, otwiera plik i zmienia dane', async () => {
+  const okno = await prowadzacyUklada();
+  okno.rozdano();
+  await okno.otworzPlikZadania(new File([zapiszZadanie(WERSJE[1])], 'zadanie.json'));
+  okno.zmienZadanie(() => WERSJE[2]);
+
+  return { jest: ostrzega(okno), dzis: false, powinno: true };
+});
+
+naruszenie('DrugieOknoPamietaRozdanie', 'w drugim oknie stoi lista sprzed rozdania, prowadzący otwiera z niej zadanie i zmienia dane', async () => {
+  const pierwsze = await prowadzacyUklada();
+  const drugie = await noweOkno();
+  await drugie.wejdz();
+  pierwsze.rozdano();
+  await pierwsze.zniknij();
+  const [zListy] = drugie.useZadania.getState().zapisane ?? [];
+
+  if (zListy) drugie.otworzZapisane(zListy);
+  drugie.zmienZadanie(() => WERSJE[2]);
+
+  return { jest: ostrzega(drugie), dzis: false, powinno: true };
+});
+
+naruszenie('StudentWieOInnychDanych', 'student ma dobrą liczbę, prowadzący poprawia dane, student otwiera nowy link', async () => {
+  const okno = await noweOkno();
+  const { M_Ed } = belkaNumeru(WERSJE[1], 7).wyniki;
+  await otworzLink(okno);
+  okno.zmienNumer(7);
+
+  if (M_Ed !== undefined) okno.odpowiedz('M_Ed', M_Ed);
+  const ocena = (zadanie: Zadanie) => sprawdzarka(zadanie, belkaNumeru(zadanie, 7))(okno.useZadania.getState().rozwiazywane?.odpowiedzi ?? {})['M_Ed']?.rodzaj;
+  const przed = ocena(WERSJE[1]);
+  await otworzLink(okno, 2);
+
+  return { jest: { przed, po: ocena(WERSJE[2]), powiedziano: okno.powiedziano.mock.calls.length > 0 }, dzis: { przed: 'dobrze', po: 'nie', powiedziano: false }, powinno: { przed: 'dobrze', po: 'nie', powiedziano: true } };
+});
+
+naruszenie('LiczbyPrzezyjaZmianeNumeru', 'student wpisuje liczbę przy numerze 7, myli numer i wraca do 7', async () => {
+  const okno = await noweOkno();
+  await studentLiczy(okno);
+  okno.zmienNumer(8);
+  okno.zmienNumer(7);
+
+  return { jest: liczby(okno), dzis: [], powinno: ['M 7 1'] };
+});
+
+naruszenie('LiczbyPrzezyjaPonowneOtwarcie', 'student klika ten sam link jeszcze raz i wpisuje liczbę, zanim zadanie się otworzy', async () => {
+  const okno = await noweOkno();
+  await otworzLink(okno);
+  okno.zmienNumer(7);
+  const oddajOdczyt = await pamiec.zatrzymajOdczyt(() => void otworzLink(okno), chwila);
+  wpiszLiczbe(okno, 'M');
+  const wpisane = liczby(okno);
+  oddajOdczyt();
+  await chwila();
+
+  return { jest: { wpisane, potem: liczby(okno) }, dzis: { wpisane: ['M 7 1'], potem: [] }, powinno: { wpisane: ['M 7 1'], potem: ['M 7 1'] } };
+});
+
+naruszenie('LiczbyPrzezyjaDrugieOkno', 'student ma zadanie w dwóch oknach, wpisuje po jednej liczbie w każdym, zamyka oba i wraca', async () => {
+  const [pierwsze, drugie] = [await noweOkno(), await noweOkno()];
+  await otworzLink(pierwsze);
+  pierwsze.zmienNumer(7);
+  await chwila();
+  await otworzLink(drugie);
+  wpiszLiczbe(pierwsze, 'M');
+  wpiszLiczbe(drugie, 'A');
+  await Promise.all([pierwsze.zniknij(), drugie.zniknij()]);
+  const nazajutrz = await noweOkno();
+  await otworzLink(nazajutrz);
+
+  return { jest: liczby(nazajutrz), dzis: ['A 7 1'], powinno: ['A 7 1', 'M 7 1'] };
+});
+
+naruszenie('LiczbyPrzezyjaZlyOdczyt', 'przeglądarka raz nie odczytała zapisu, a program od razu zapisał na nim puste zadanie', async () => {
+  await studentLiczy(await noweOkno());
+  const zlyDzien = await noweOkno();
+  pamiec.nieczytelna = true;
+  await otworzLink(zlyDzien);
+  pamiec.nieczytelna = false;
+  await chwila();
+  const nazajutrz = await noweOkno();
+  await otworzLink(nazajutrz);
+
+  return { jest: liczby(nazajutrz), dzis: [], powinno: ['M 7 1'] };
+});
+
+naruszenie('EkranMowiZeNieZapisal', 'w pełnej pamięci student wpisuje liczbę, zamyka okno i wraca', async () => {
+  const okno = await noweOkno();
+  pamiec.pelna = true;
+  await studentLiczy(okno);
+  const naEkranie = liczby(okno);
+  await okno.zniknij();
+  const nazajutrz = await noweOkno();
+  await otworzLink(nazajutrz);
+
+  return { jest: { naEkranie, powiedziano: okno.powiedziano.mock.calls.length > 0, nazajutrz: liczby(nazajutrz) }, dzis: { naEkranie: ['M 7 1'], powiedziano: false, nazajutrz: [] }, powinno: { naEkranie: ['M 7 1'], powiedziano: true, nazajutrz: [] } };
+});
+
+naruszenie('EkranMowiZeNieZapisal', 'w pełnej pamięci prowadzący układa zadanie, zamyka okno i wraca', async () => {
+  pamiec.pelna = true;
+  const okno = await prowadzacyUklada();
+  await okno.zniknij();
+  const nazajutrz = await noweOkno();
+  await nazajutrz.wejdz();
+
+  return { jest: { powiedziano: okno.powiedziano.mock.calls.length > 0, naLiscie: nazajutrz.useZadania.getState().zapisane?.length }, dzis: { powiedziano: false, naLiscie: 0 }, powinno: { powiedziano: true, naLiscie: 0 } };
+});
+
+naruszenie('ZadanieWracaBezLinku', 'student wpisuje liczbę, odświeża okno i otwiera „Zadanie dla studentów” z menu', async () => {
+  const karta = nowaKarta();
+  const przed = await noweOkno(karta);
+  await studentLiczy(przed);
+  await przed.zniknij();
+  const po = await noweOkno(karta);
+  await po.wejdz();
+  const { tryb, zapisane } = po.useZadania.getState();
+
+  return { jest: { tryb, zapisane, wPamieci: pamiec.wSzufladzie('rozwiazania').length }, dzis: { tryb: 'uklada', zapisane: [], wPamieci: 1 }, powinno: { tryb: 'rozwiazuje', zapisane: [], wPamieci: 1 } };
+});
+
+naruszenie('ZadanieDaSieZamknac', 'student kończy zadanie, wraca do swojej belki i pyta agenta', async () => {
+  const wariant = belkaNumeru(WERSJE[1], 7);
+  const html = ekranStudenta(() => ({ probka: [], roznych: { ile: 1, dokladnie: true }, sprawdzonych: 1, odrzucone: { dane: 0, uklad: 0, mechanizm: 0, zbrojenie: 0, warunek: 0 }, bledy: null, klucz: [wariant] }));
+  const okno = await noweOkno();
+  await studentLiczy(okno);
+  okno.useWidok.setState({ strona: 'belka' });
+
+  return {
+    jest: { przyciski: [...html.matchAll(/data-wariant="\w+" class="[^"]+">(?:<svg.*?<\/svg>)?([^<]+)</gu)].map(([, napis]) => napis), agent: (await coWidziAgent(okno)).stan },
+    dzis: { przyciski: ['Drukuj kartkę', 'Pokaż w programie, z wynikami'], agent: 'odmowa' },
+    powinno: { przyciski: ['Drukuj kartkę', 'Pokaż w programie, z wynikami', 'Zamknij zadanie'], agent: 'migawka' },
+  };
+});
+
+naruszenie('AgentNieZaslaniaZadania', 'agent otwiera belkę, a w tym czasie student klika link do zadania', async () => {
+  const okno = await noweOkno();
+  const siec = Promise.withResolvers<Response>();
+  vi.stubGlobal('fetch', () => siec.promise);
+  const agent = okno.wykonaj({ kto: 'Agent', wazneDo: Date.now() + 15_000, polecenie: { co: 'otworz', wersja: await wersjaDlaAgenta(okno), tresc: { ...nowyProjekt(), nazwa: 'Belka agenta' }, opis: 'nowa belka' } });
+  await otworzLink(okno);
+  const { strona } = okno.useWidok.getState();
+  siec.resolve(Response.json([]));
+  await agent;
+
+  return { jest: { przed: strona, po: okno.useWidok.getState().strona }, dzis: { przed: 'zadania', po: 'belka' }, powinno: { przed: 'zadania', po: 'zadania' } };
+});
+
+naruszenie('AgentNieZaslaniaZadania', 'agent układa zadanie i czeka na koniec przeciągania, a student klika link', async () => {
+  const okno = await noweOkno();
+  const { zmienProjekt, zakonczGest } = await import('../src/stan/projekt.ts');
+  zmienProjekt((p) => ({ ...p, przekroj: { ...p.przekroj, h: 700 } }), 'h');
+  const agent = okno.wykonaj({ kto: 'Agent', wazneDo: Date.now() + 15_000, polecenie: { co: 'uloz', wersja: await wersjaDlaAgenta(okno), zadanie: WERSJE[2] } });
+  await studentLiczy(okno);
+  const przed = okno.useZadania.getState().tryb;
+  zakonczGest();
+  await agent;
+
+  return { jest: { przed, po: okno.useZadania.getState().tryb, agent: (await coWidziAgent(okno)).stan }, dzis: { przed: 'rozwiazuje', po: 'uklada', agent: 'migawka' }, powinno: { przed: 'rozwiazuje', po: 'rozwiazuje', agent: 'odmowa' } };
+});
+
+naruszenie('AgentNieZnaBelkiZZadania', 'student otwiera belkę z zadania w programie, odświeża okno i pyta agenta', async () => {
+  const karta = nowaKarta();
+  const przed = await noweOkno(karta);
+  przed.uruchomZapis();
+  await studentLiczy(przed);
+  await przed.otworzPrzyklad({ ...belkaNumeru(WERSJE[1], 7).dane, nazwa: `${TYTUL}, numer 7` });
+  const odmowa = (await coWidziAgent(przed)).stan;
+  await przed.zniknij();
+  const po = await noweOkno(karta);
+  po.uruchomZapis();
+  const { stan, nazwa } = await coWidziAgent(po);
+
+  return { jest: { odmowa, po: nazwa ?? stan }, dzis: { odmowa: 'odmowa', po: `${TYTUL}, numer 7` }, powinno: { odmowa: 'odmowa', po: 'odmowa' } };
+});
+
+naruszenie('PorazkeLiczeniaWidac', 'wątek liczący pada, a student dalej widzi, że program szuka jego belki', async () => {
+  const napis = /role="status"><p>([^<]+)<\/p>/u.exec(ekranStudenta(() => null))?.[1];
+
+  return { jest: napis, dzis: 'Szukam belki.', powinno: 'Nie udało się policzyć tej belki.' };
+});
+
+naruszenie('ChwaliDopieroPoPytaniach', 'student wchodzi na obronę z ramą, która nie stoi, naprawia ją i wraca', async () => {
+  const ramy = noweRamyNaObrone();
+  useObrona.setState({ sesja: 1, wybrane: {}, rozmowa: NIEZACZETA });
+  const hak = await uruchomHak(({ rama }: { readonly rama: Uklad }) => usePytania(rama, 1), { rama: ramy['nie stoi'] });
+  const uloz = (): Promise<void> => hak.zrob(() => void vi.advanceTimersByTime(1000));
+  await uloz();
+  await hak.podaj({ rama: ramy.stoi });
+  await uloz();
+  const pytania = hak.wynik().pytania ?? [];
+  const { rozmowa } = useObrona.getState();
+  await hak.zniknij();
+  const koniec = zadane(rozmowa, pytania)[rozmowa.nr] === undefined;
+
+  return { jest: { saPytania: pytania.length > 0, zadano: zadane(rozmowa, pytania).length, chwali: koniec && doPowtorki(rozmowa, pytania).length === 0 }, dzis: { saPytania: true, zadano: 0, chwali: true }, powinno: { saPytania: true, zadano: 9, chwali: false } };
+});
+
+it('każde naruszenie zapisane przy modelu ma tu swoją drogę, a każda droga stoi przy modelu', () => {
+  expect([...sprawdzone].toSorted()).toEqual(Object.keys(znane).toSorted());
+});
