@@ -60,7 +60,7 @@ strzemie://app/api/…   ── zapis ──►   dokłada token        ── H
 
 | System | Katalog |
 | --- | --- |
-| Windows | `%APPDATA%\Strzemie` |
+| Windows | `C:\Users\nazwa\Strzemie` |
 | macOS | `~/Library/Application Support/Strzemie` |
 | Linux | `~/.config/Strzemie` |
 | Wersja przenośna | `Strzemie-dane` obok pliku programu, a gdy nie da się tam pisać, katalog dla Windows |
@@ -119,7 +119,7 @@ Paczki nie są podpisane, więc każdy system ostrzega przy pierwszym uruchomien
 | Droga | Cena | Co daje | Ograniczenia |
 | --- | --- | --- | --- |
 | [Apple Developer Program](https://developer.apple.com/help/account/membership/fee-waivers) | 99 USD rocznie. Uczelnia i organizacja pożytku mogą prosić o zwolnienie, osoba prywatna nie | Mac otwiera program po zwykłym pytaniu, działają aktualizacje | dane osoby albo firmy są w podpisie |
-| [Microsoft Store](https://learn.microsoft.com/en-us/windows/apps/publish/get-started) | 0 zł, także dla osoby prywatnej | paczkę MSIX podpisuje Microsoft, nie ma żadnego ostrzeżenia, aktualizuje Windows | konto z dokumentem tożsamości, ocena przed publikacją, inny format paczki (`appx` w electron-builderze). **Odinstalowanie kasuje tam także projekty**, bo Windows [trzyma dane takiej paczki osobno](https://learn.microsoft.com/en-us/windows/msix/desktop/desktop-to-uwp-behind-the-scenes), więc trzeba by zapisywać je poza `AppData` |
+| [Microsoft Store](https://learn.microsoft.com/en-us/windows/apps/publish/get-started) | 0 zł, także dla osoby prywatnej | paczkę MSIX podpisuje Microsoft, nie ma żadnego ostrzeżenia, aktualizuje Windows | konto z dokumentem tożsamości, ocena przed publikacją, inny format paczki (`appx` w electron-builderze). Odinstalowanie kasuje tam wszystko, co program zapisał w `AppData`, bo Windows [trzyma to osobno](https://learn.microsoft.com/en-us/windows/msix/desktop/desktop-to-uwp-behind-the-scenes). Dlatego projekty leżą w folderze domowym, a w `AppData` zostaje tylko pamięć okna |
 | [Certum Open Source](https://shop.certum.eu/code-signing.html) | 49 EUR za rok w chmurze | podpis z nazwiskiem autora. Ostrzeżenie zostaje, dopóki program nie zbierze pobrań | tylko osoba prywatna i otwarty kod, więc repozytorium potrzebuje licencji. Bez sprzedaży programu |
 | [Azure Artifact Signing](https://learn.microsoft.com/en-us/azure/artifact-signing/quickstart) | od 9,99 USD miesięcznie | jak wyżej, podpis prosto z GitHuba | w Unii tylko firmy i organizacje, nie osoby prywatne |
 | Zwykły certyfikat, na przykład [Certum](https://shop.certum.eu/code-signing.html) | od 209 EUR rocznie | jak wyżej | droższy EV [nie usuwa już ostrzeżenia](https://learn.microsoft.com/en-us/windows/apps/package-and-deploy/smartscreen-reputation) |

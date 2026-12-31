@@ -6,7 +6,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { sciezkaPlikuAgenta, sciezkaTokenu } from '../../../serwer/src/agent/plik.ts';
 import { nazwaBelki, otworzObciazenia, wpiszSile, zacznijOdBelki } from '../aplikacja.ts';
 import { srodowiskoJakPoDwukliku, uruchomProgram, type Uruchomiony } from '../uruchom.ts';
-import { katalogDanych, odinstalujPoCichu, plikInstalatora, plikZainstalowanego, powershell, sladyInstalacji, zainstalowanaWersja, zainstalujPoCichu } from './windows.ts';
+import { katalogDanych, katalogPamieciOkna, odinstalujPoCichu, plikInstalatora, plikZainstalowanego, powershell, sladyInstalacji, zainstalowanaWersja, zainstalujPoCichu } from './windows.ts';
 
 test.describe.configure({ mode: 'serial' });
 
@@ -31,7 +31,7 @@ async function zmierz<T>(co: string, zrob: () => Promise<T>): Promise<T> {
 
 async function otworzJakStudent(gotowe: (okno: Page) => Promise<void>, coMierzy: string): Promise<Uruchomiony> {
   return zmierz(coMierzy, async () => {
-    otwarty = await uruchomProgram({ plik: plikZainstalowanego(), dane: katalogDanych(), env: srodowiskoJakPoDwukliku() });
+    otwarty = await uruchomProgram({ plik: plikZainstalowanego(), dane: katalogPamieciOkna(), env: srodowiskoJakPoDwukliku() });
     await gotowe(otwarty.okno);
 
     return otwarty;

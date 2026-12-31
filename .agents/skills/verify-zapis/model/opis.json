@@ -94,7 +94,7 @@
     }
   ],
   "znane": {},
-  "potwierdzono": "2145bfe5a63d",
+  "potwierdzono": "e65966175043",
   "skroty": {
     "aplikacja/web/src/api/zapis.ts#odlozNiezapisana": "233624af1fc919ed",
     "aplikacja/web/src/api/zapis.ts#zamienPoZapisie": "d20634333f919017",
@@ -104,7 +104,8 @@
     "aplikacja/web/src/api/zapis.ts#rozwiazKonflikt": "9b4fa5b181645cc8",
     "aplikacja/web/src/api/zapis.ts#zapiszKopie": "77c618e4dd338896",
     "aplikacja/web/src/api/zapis.ts#ponawiajBezSerwera": "ee60ef8e59da7c93",
-    "aplikacja/web/src/api/zapis.ts#uruchomZapis": "3e42ee8a3396ae1a",
+    "aplikacja/web/src/api/zapis.ts#sprawdzKopieZLista": "03ca8043bcb261cb",
+    "aplikacja/web/src/api/zapis.ts#uruchomZapis": "44983b21acb2b4a4",
     "aplikacja/web/src/api/odlozone.ts#zabierzSwoje": "fe453e66286c51ab",
     "aplikacja/web/src/api/odlozone.ts#odlozDoPowrotuKarty": "e9f0dab433fddb24",
     "aplikacja/web/src/api/odlozone.ts#odlozPrzyZmianieBelki": "ee527d3a2a96d892",

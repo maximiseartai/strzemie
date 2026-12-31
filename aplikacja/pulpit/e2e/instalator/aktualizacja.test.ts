@@ -10,7 +10,7 @@ import { expect, test } from '@playwright/test';
 import { otworzObciazenia, wpiszSile, zacznijOdBelki } from '../aplikacja.ts';
 import { srodowiskoJakPoDwukliku, uruchomProgram, type Uruchomiony } from '../uruchom.ts';
 import { instalatorWydania, wystawWydania, type SerwerWydan } from './serwer-wydan.ts';
-import { katalogDanych, odinstalujPoCichu, plikZainstalowanego, zainstalowanaWersja } from './windows.ts';
+import { katalogDanych, katalogPamieciOkna, odinstalujPoCichu, plikZainstalowanego, zainstalowanaWersja } from './windows.ts';
 
 test.describe.configure({ mode: 'serial' });
 
@@ -25,7 +25,7 @@ let serwer: SerwerWydan;
 let otwarty: Uruchomiony | null = null;
 
 async function otworz(odpowiedz: 'Pobierz' | 'Nie teraz'): Promise<Uruchomiony> {
-  otwarty = await uruchomProgram({ plik: plikZainstalowanego(), dane: katalogDanych(), env: { ...srodowiskoJakPoDwukliku(), STRZEMIE_W_TLE: '1', STRZEMIE_ODPOWIEDZ: odpowiedz } });
+  otwarty = await uruchomProgram({ plik: plikZainstalowanego(), dane: katalogPamieciOkna(), env: { ...srodowiskoJakPoDwukliku(), STRZEMIE_W_TLE: '1', STRZEMIE_ODPOWIEDZ: odpowiedz } });
 
   return otwarty;
 }
@@ -45,7 +45,7 @@ test.afterEach(async () => {
 test.afterAll(async () => {
   await serwer.zamknij();
   await odinstalujPoCichu();
-  await rm(katalogDanych(), { recursive: true, force: true, maxRetries: 5 });
+  await Promise.all([katalogDanych(), katalogPamieciOkna()].map((katalog) => rm(katalog, { recursive: true, force: true, maxRetries: 5 })));
 });
 
 test('starsza wersja sama znajduje nowszą i pyta, a bez zgody niczego nie pobiera', async () => {
