@@ -4,8 +4,7 @@ import { flushSync } from 'react-dom';
 import { bezResztek, osOdksztalcona, skalaRuchu, type Policzony, type SkalaRuchu } from '@strzemie/uklady';
 import { kierunkiPunktu, obrotPrzekroju, obrotPrzyPrzegubie, odPrzyczyn, przyczynaObciazenia, stronaKierunku, type Kierunek, type Punkt } from '@strzemie/metody';
 import { grot } from '../schemat/ksztalty.ts';
-import { TELEFON } from '../stan/widok.ts';
-import { PROG_RUCHU, useZapytanie } from '../ui/kursor.tsx';
+import { PROG_RUCHU } from '../ui/kursor.tsx';
 import { otworzKrok } from './Krok.tsx';
 import { dana, literaRuchu, nazwaKierunku, ruch, ruchSlowami } from './liczby.ts';
 import type { Podstawa } from './obliczenia.ts';
@@ -68,9 +67,8 @@ export function RysunekPunktu({ podstawa, wynik, punkt, kierunek, najwyzej }: { 
   const start = useRef<{ x: number; y: number } | null>(null);
   const [trzymany, ustawTrzymany] = useState(false);
   const belka = jestBelka(uklad);
-  const telefon = useZapytanie(TELEFON);
   const pietra = wysokoscPieter(uklad);
-  const margines = { gora: (belka ? 84 : 72) + pietra + (telefon ? 26 : 0), prawo: belka ? 40 : telefon ? 66 : 112, dol: belka ? 158 : 84, lewo: belka ? 40 : telefon ? 66 : 84 };
+  const margines = { gora: (belka ? 84 : 72) + pietra + (0), prawo: belka ? 40 : 112, dol: belka ? 158 : 84, lewo: belka ? 40 : 84 };
 
   const wskaz = (e: PointerEvent<SVGElement>, rzut: Rzut) => {
     const r = e.currentTarget.ownerSVGElement!.getBoundingClientRect();
@@ -149,7 +147,7 @@ export function RysunekPunktu({ podstawa, wynik, punkt, kierunek, najwyzej }: { 
             <Odksztalcona wynik={wynik} stan={stan} rzut={rzut} powiekszenie={powiekszenie} />
             <PrzegubyPo podstawa={podstawa} wynik={wynik} stan={stan} rzut={rzut} powiekszenie={powiekszenie} />
             <PodpisyPretow podstawa={podstawa} rzut={rzut} /><Nazwy uklad={uklad} rzut={rzut} />
-            {kratownica ? null : <Wymiary uklad={uklad} rzut={rzut} odstep={{ dol: belka ? 144 : 70, prawo: telefon ? 38 : 84 }} zapis={dana} />}
+            {kratownica ? null : <Wymiary uklad={uklad} rzut={rzut} odstep={{ dol: belka ? 144 : 70, prawo: 84 }} zapis={dana} />}
             {obracany ? <path className={css.wybranyPret} d={(() => { const q = pretNaEkranie(uklad, m.nr, rzut); return `M${q.a[0]} ${q.a[1]}L${q.b[0]} ${q.b[1]}`; })()} /> : null}
             <Droga od={[x, y]} do={[px, py]} />
             <g

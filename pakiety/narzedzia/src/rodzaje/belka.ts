@@ -9,7 +9,7 @@ import { ZASTRZEZENIE_BELKI } from '@strzemie/edycja/zastrzezenia';
 import { ustawPole, type Surowe } from '../sciezka.ts';
 import { BladNarzedzia } from '../typ.ts';
 import { nieLiczy, zaokraglij, wTekscie, zaokraglijWszystko, zdania, type Rachunek } from '../wspolne.ts';
-import { jakoLiczba, jakoTekst, nieDodaje, type Czesc, type Dodane, type Edytor } from './typ.ts';
+import { jakoLiczba, jakoTekst, nieDodaje, dodana, type Czesc, type Dodane, type Edytor } from './typ.ts';
 import { cudze, idy, zdanie } from '../zdanie.ts';
 
 const RODZAJE_OBCIAZEN = Object.keys(NAZWA_RODZAJU) as RodzajObciazenia[];
@@ -135,35 +135,35 @@ export function dodajDoBelki(p: Projekt, rodzaj: string, dane: PolaJson): Dodane
 
       if (odmiana !== undefined) projekt = zmienPodpore(id, { wiezy: RODZAJE_PODPOR[jakoTekst(odmiana, 'rodzaj', PODPORY)].wiezy })(projekt);
 
-      return { d: { ...projekt, belka: { ...projekt.belka, podpory: dopisz(projekt.belka.podpory, id, pola) } }, id };
+      return dodana({ ...projekt, belka: { ...projekt.belka, podpory: dopisz(projekt.belka.podpory, id, pola) } }, id);
     }
 
     case 'przegub': {
       pelna(p, p.belka.przeguby?.length ?? 0, LIMITY.przeguby, 'przegubów');
       const { projekt, id } = dodajPrzegub(p, x === undefined ? undefined : jakoLiczba(x, 'x'));
 
-      return { d: odmiana === undefined ? projekt : zmienPrzegub(id, { zwalnia: { ...RODZAJE_PRZEGUBOW[jakoTekst(odmiana, 'rodzaj', PRZEGUBY)].zwalnia } })(projekt), id };
+      return dodana(odmiana === undefined ? projekt : zmienPrzegub(id, { zwalnia: { ...RODZAJE_PRZEGUBOW[jakoTekst(odmiana, 'rodzaj', PRZEGUBY)].zwalnia } })(projekt), id);
     }
 
     case 'prety': {
       pelna(p, p.zbrojenie.prety.length, LIMITY.prety, 'grup prętów');
       const { projekt, id } = dodajPrety(p);
 
-      return { d: { ...projekt, zbrojenie: { ...projekt.zbrojenie, prety: dopisz(projekt.zbrojenie.prety, id, dane) } }, id };
+      return dodana({ ...projekt, zbrojenie: { ...projekt.zbrojenie, prety: dopisz(projekt.zbrojenie.prety, id, dane) } }, id);
     }
 
     case 'strzemiona': {
       pelna(p, p.zbrojenie.strzemiona.length, LIMITY.strzemiona, 'stref strzemion');
       const { projekt, id } = dodajStrzemiona(p);
 
-      return { d: { ...projekt, zbrojenie: { ...projekt.zbrojenie, strzemiona: dopisz(projekt.zbrojenie.strzemiona, id, dane) } }, id };
+      return dodana({ ...projekt, zbrojenie: { ...projekt.zbrojenie, strzemiona: dopisz(projekt.zbrojenie.strzemiona, id, dane) } }, id);
     }
 
     case 'obciazenie': {
       pelna(p, p.obciazenia.length, LIMITY.obciazenia, 'obciążeń');
       const { projekt, id } = dodajObciazenie(p, jakoTekst(odmiana, 'dane.rodzaj', RODZAJE_OBCIAZEN), jestLiczba(x) ? x : p.belka.dlugosc / 2);
 
-      return { d: { ...projekt, obciazenia: dopisz(projekt.obciazenia, id, dane) }, id };
+      return dodana({ ...projekt, obciazenia: dopisz(projekt.obciazenia, id, dane) }, id);
     }
 
     default: return nieDodaje('Belka', DO_DODANIA)(rodzaj);

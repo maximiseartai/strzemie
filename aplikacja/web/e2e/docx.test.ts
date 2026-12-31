@@ -15,7 +15,7 @@ interface PlikWorda {
 async function pobierz(page: Page): Promise<PlikWorda> {
   await poUlozeniu(page);
   const [plik] = await Promise.all([page.waitForEvent('download', { timeout: 60_000 }), page.getByRole('button', { name: 'Word, pobierz plik' }).click()]);
-  const bajty = new Uint8Array(await readFile((await plik.path())!));
+  const bajty = new Uint8Array(await readFile(await plik.path()));
   const [tekst, surowe] = await Promise.all([rozpakuj(bajty, 'plik Worda'), rozpakujBajty(bajty, 'plik Worda')]);
 
   return { nazwa: plik.suggestedFilename(), dokument: (await tekst('word/document.xml'))!, obraz: (nr) => surowe(`word/media/obraz${nr}.png`) };

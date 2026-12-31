@@ -257,7 +257,7 @@ function strDoRobota(m: ModelStr, nazwaPliku: string, uwagi: Uwagi): Robot {
     }
 
     materialy.set(material.nazwa, material);
-    const nazwa = przekroj.profil ?? (przekroj.prostokat ? `${przekroj.prostokat.map((v) => Math.round(v * MM_NA_M)).join(' x ')}` : opis!.nazwa);
+    const nazwa = przekroj.profil ?? (przekroj.prostokat ? przekroj.prostokat.map((v) => Math.round(v * MM_NA_M)).join(' x ') : opis!.nazwa);
     przekroje.set(`${nazwa} ${material.nazwa}`, { nazwa: `${nazwa} ${material.nazwa}`, material: material.nazwa, ...przekroj });
 
     return { nr: p.nr, od: p.poczatek, do: p.koniec, gamma: gammaNasza(m, p), kratownica: m.kratownica, przekroj: `${nazwa} ${material.nazwa}`, material: material.nazwa, zwolnienie: m.zwolnienia.some((z) => z.prety.includes(p.nr)) ? `Zwolnienie ${p.nr}` : null };

@@ -379,25 +379,3 @@
     background: color-mix(in oklab, var(--tekst) 15%, var(--tlo));
   }
 }
-@media (max-width: 37.49em) {
-  .trzyWiersze {
-    min-height: 4lh;
-  }
-  .srodek {
-    padding-block: var(--odstep-grupy) 0;
-  }
-  .odpowiedz {
-    padding-top: var(--odstep-grupy);
-  }
-  .legenda {
-    margin-left: 0;
-  }
-}
-@media (max-width: 20em) {
-  .wiersz {
-    grid-template-columns: minmax(0, 1fr) auto;
-  }
-  .nazwa {
-    grid-column: 1 / -1;
-  }
-}

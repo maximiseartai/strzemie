@@ -29,7 +29,7 @@ export interface Zaslonieta {
   krawedzWReku: boolean;
 }
 
-export function Plotno({ telefon, naRzucie, ...zaslonieta }: Zaslonieta & { telefon: boolean; naRzucie: boolean }) {
+export function Plotno({ waski, naRzucie, ...zaslonieta }: Zaslonieta & { waski: boolean; naRzucie: boolean }) {
   const t = useTeczka((s) => s.teczka)!;
   const sily = useSily();
   const k = useKamera();
@@ -63,9 +63,9 @@ export function Plotno({ telefon, naRzucie, ...zaslonieta }: Zaslonieta & { tele
   const wReku = ciagnie !== null;
   useLayoutEffect(() => {
     if (szer === 0 || wys === 0) return;
-    ustawMiejsce({ szer, wys, lewo: zaslonieteLewo, prawo: zaslonietePrawo, dol: zaslonietyDol }, { rzut: naRzucie, telefon }, { pierwszyRaz: !gotowy.current, krawedzWReku });
+    ustawMiejsce({ szer, wys, lewo: zaslonieteLewo, prawo: zaslonietePrawo, dol: zaslonietyDol }, { rzut: naRzucie, waski }, { pierwszyRaz: !gotowy.current, krawedzWReku });
     gotowy.current = true;
-  }, [szer, wys, zaslonieteLewo, zaslonietePrawo, zaslonietyDol, krawedzWReku, naRzucie, telefon]);
+  }, [szer, wys, zaslonieteLewo, zaslonietePrawo, zaslonietyDol, krawedzWReku, naRzucie, waski]);
   // Po puszczeniu linii hala mieści się w kadrze od nowa, a w trakcie obraz stoi pod ręką.
   useLayoutEffect(() => odswiezObraz(wReku), [t, wReku, rozsuniecie]);
 
@@ -76,16 +76,16 @@ export function Plotno({ telefon, naRzucie, ...zaslonieta }: Zaslonieta & { tele
       ref={podlacz} className={css.rysunek} tabIndex={0} role="group" aria-label={opis(t, naRzucie)} data-rysunek="" data-kamera={JSON.stringify(k)} data-ciagnie={ciagnie ?? undefined}
       {...GESTY}
     >
-      {b ? <Siatka k={k} okno={{ szer, wys, lewo: zaslonieteLewo, prawo: zaslonietePrawo, dol: zaslonietyDol }} zakres={zakresWokol([{ x: b.rzut.x0, y: 0, z: b.rzut.z0 }, { x: b.rzut.x1, y: b.wierzchScian, z: b.rzut.z1 }], 1)} poczatek={{ x: b.rzut.x0, y: 0, z: b.rzut.z1 }} podloga={0} telefon={telefon} /> : null}
+      {b ? <Siatka k={k} okno={{ szer, wys, lewo: zaslonieteLewo, prawo: zaslonietePrawo, dol: zaslonietyDol }} zakres={zakresWokol([{ x: b.rzut.x0, y: 0, z: b.rzut.z0 }, { x: b.rzut.x1, y: b.wierzchScian, z: b.rzut.z1 }], 1)} poczatek={{ x: b.rzut.x0, y: 0, z: b.rzut.z1 }} podloga={0} waski={waski} /> : null}
       {szer > 0 && b ? <BrylyStropu t={t} b={b} s={s} szer={szer} wys={wys} naRzucie={naRzucie} /> : null}
       {szer > 0 && b && sily.ok ? (
         <svg className={css.nakladka} viewBox={`0 0 ${szer} ${wys}`}>
-          {naRzucie ? (r ? <NakladkaRzutu r={r} b={b} k={k} telefon={telefon} /> : null)
-            : <NakladkaStropu t={t} sily={sily} b={b} k={k} strumien={s} telefon={telefon} pole={{ lewo: zaslonieteLewo, prawo: szer - zaslonietePrawo, dol: wys - zaslonietyDol }} />}
+          {naRzucie ? (r ? <NakladkaRzutu r={r} b={b} k={k} waski={waski} /> : null)
+            : <NakladkaStropu t={t} sily={sily} b={b} k={k} strumien={s} waski={waski} pole={{ lewo: zaslonieteLewo, prawo: szer - zaslonietePrawo, dol: wys - zaslonietyDol }} />}
         </svg>
       ) : null}
       {r ? <PoleWymiaru rzut={r.rzut} /> : null}
-      {b && !naRzucie ? <ZnacznikOsi k={k} widok={kamera} patrz={patrz} wzdluzOsi={jestObrocony(b.rzut) ? WZDLUZ_OSI_OBROCONE : WZDLUZ_OSI} telefon={telefon} lewo={zaslonieteLewo} dol={zaslonietyDol} /> : null}
+      {b && !naRzucie ? <ZnacznikOsi k={k} widok={kamera} patrz={patrz} wzdluzOsi={jestObrocony(b.rzut) ? WZDLUZ_OSI_OBROCONE : WZDLUZ_OSI} maly={waski} lewo={zaslonieteLewo} dol={zaslonietyDol} /> : null}
       {calosc ? null : <div className={cssSceny.calosc} style={{ right: zaslonietePrawo }}><Przycisk znak={Maximize} onClick={() => pokazCalosc()}>Cały strop</Przycisk></div>}
     </div>
   );

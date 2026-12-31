@@ -154,3 +154,15 @@ for (const [width, height] of [[1366, 690], [1280, 640]] as const) {
     await expect(rysunek(page).getByText('6,00\u202fm')).toBeInViewport({ ratio: 1 });
   });
 }
+
+test.describe('pierwsze uruchomienie', () => {
+  test.use({ pierwszyRaz: true });
+
+  test('karta „Belka stalowa” otwiera belkę, którą od razu można zmieniać', async ({ page }) => {
+    await page.goto('/');
+    await page.getByRole('button', { name: 'Belka stalowa', exact: true }).click();
+    await expect(odpowiedz(page)).toHaveText(zdanie(START));
+    await ktoTrzyma(page, 'Płyta').click();
+    await expect(odpowiedz(page)).toHaveText(zdanie(ustawKtoTrzyma(START, 'plyta')));
+  });
+});

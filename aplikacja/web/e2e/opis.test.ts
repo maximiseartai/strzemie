@@ -103,7 +103,7 @@ test('płyta po wyrównaniu momentów: obie liczby na ekranie, większy zapas i 
   await expect(odpowiedz(page)).toHaveText('Płyta stropu wytrzyma, zapas 91%');
   await page.getByRole('region', { name: 'Odpowiedź' }).getByRole('button', { name: 'Strop hali' }).click();
   await otworzZeStropu(page);
-  await expect(podpory(okno(page).getByRole('article')).getByRole('cell')).toHaveText(['6,19', '5,16', `${'\u2212'}17%`]);
+  await expect(podpory(okno(page).getByRole('article')).getByRole('cell')).toHaveText(['6,19', '5,16', `\u221217%`]);
 });
 
 test('opis ma te litery, które wybrano w obliczeniach', async ({ page }) => {

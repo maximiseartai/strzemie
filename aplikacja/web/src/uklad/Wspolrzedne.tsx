@@ -4,22 +4,20 @@ import { otworzMiejsce } from './wpisy.ts';
 import { naEkranieWspolrzedne } from './wspolrzedne.ts';
 import css from './wspolrzedne.module.css';
 
-const OBOK_ZNACZNIKA_PX = { komputer: 152, telefon: 72 } as const;
+const OBOK_ZNACZNIKA_PX = { komputer: 152, false: 72 } as const;
 
-export function Wspolrzedne({ lewo, dol, telefon }: { lewo: number; dol: number; telefon: boolean }) {
+export function Wspolrzedne({ lewo, dol }: { lewo: number; dol: number }) {
   const zPiorem = useRysowanie((s) => s.narzedzie === 'pret');
   const miejsce = useRysowanie((s) => s.cel ?? s.od);
   const wpisuje = useRysowanie((s) => s.wpis !== null);
 
   if (!zPiorem || wpisuje) return null;
 
-  if (telefon && !miejsce) return null;
 
   const tekst = miejsce ? `${naEkranieWspolrzedne(miejsce)}\u00a0m` : 'Wpisz X, Y, Z';
 
-  const styl = { left: lewo + OBOK_ZNACZNIKA_PX[telefon ? 'telefon' : 'komputer'], bottom: dol };
+  const styl = { left: lewo + OBOK_ZNACZNIKA_PX['komputer'], bottom: dol };
 
-  if (telefon) return <div className={css.miejsce} style={styl}><span className={css.odczyt} data-wspolrzedne="">{tekst}</span></div>;
 
   return (
     <div className={css.miejsce} style={styl}>

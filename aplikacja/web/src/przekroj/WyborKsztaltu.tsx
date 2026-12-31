@@ -30,12 +30,16 @@ export default function WyborKsztaltu({ wartosc, onZmiana, bez, onDowolny }: {
   /** Ósmy kafelek: przekrój z klocków, bez belki. */
   onDowolny?: () => void;
 }) {
+  const zaznaczone: string[] = wartosc === null ? [] : [wartosc];
+
   return (
     <ToggleGroup
-      aria-label="Kształt przekroju" className={css.wybor} value={(wartosc === null ? [] : [wartosc]) as string[]}
+      aria-label="Kształt przekroju" className={css.wybor} value={zaznaczone}
       onValueChange={(wybrane) => {
+        const ksztalt = KSZTALTY.find((id) => id === wybrane[0]);
+
         if (wybrane.includes(DOWOLNY)) onDowolny?.();
-        else if (wybrane[0]) onZmiana(wybrane[0] as IdKsztaltu);
+        else if (ksztalt) onZmiana(ksztalt);
       }}
     >
       {KSZTALTY.filter((id) => id !== bez).map((id) => (

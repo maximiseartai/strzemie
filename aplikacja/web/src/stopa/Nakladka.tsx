@@ -28,7 +28,7 @@ interface Props {
   wys: number;
   /** Niżej leży już podpis i legenda, px. */
   dol: number;
-  telefon: boolean;
+  waski: boolean;
 }
 
 const n = (v: number): number => Math.round(v * 10) / 10;
@@ -51,10 +51,10 @@ function poPlaszczyznie(k: Kamera, dx: number, dy: number): { L: number; B: numb
   return { L: (dx * b[1] - dy * b[0]) / w, B: (l[0] * dy - l[1] * dx) / w };
 }
 
-export function Nakladka({ u, o, P, k, przebicie, szer, wys, dol, telefon }: Props) {
+export function Nakladka({ u, o, P, k, przebicie, szer, wys, dol, waski }: Props) {
   const { ciagnie, pokaz, skala } = useStopa();
   const E = (x: number, y: number, z: number): Px => rzut(k)(P({ x, y, z }));
-  const wspolne = { u, o, k, E, telefon };
+  const wspolne = { u, o, k, E, waski };
   if (wys < NAJNIZSZY_RYSUNEK) return null;
   return (
     <svg className={css.nakladka} width={szer} height={wys}>
@@ -70,18 +70,18 @@ export function Nakladka({ u, o, P, k, przebicie, szer, wys, dol, telefon }: Pro
   );
 }
 
-type Wspolne = Pick<Props, 'u' | 'o' | 'k' | 'telefon'> & { E: (x: number, y: number, z: number) => Px };
+type Wspolne = Pick<Props, 'u' | 'o' | 'k' | 'waski'> & { E: (x: number, y: number, z: number) => Px };
 
 const Grot = ({ x, y, gora = false }: { x: number; y: number; gora?: boolean }) => <path className={css.grot} d={gora ? `M${n(x)} ${n(y)}l-3.5 8h7z` : `M${n(x)} ${n(y)}l-6 -13h12z`} />;
 
 /** Strzałki gruntu na widocznych krawędziach, liczby w narożach i granica, którą podano. */
-function Nacisk({ o, k, E, telefon, skala, najnizej }: Wspolne & { skala: number; najnizej: number }) {
+function Nacisk({ o, k, E, waski, skala, najnizej }: Wspolne & { skala: number; najnizej: number }) {
   const { odpor, granica } = o;
   if (!odpor) return null;
   const glebokosc = glebokoscNacisku(o, skala);
   const [a, b] = widoczneNaroze(o, k);
   const dol = dolWykresu({ o, k, E, skala });
-  const NA_BOK = telefon ? 4 : 7;
+  const NA_BOK = waski ? 4 : 7;
   const strzalki = [...Array.from({ length: NA_BOK }, (_, i) => ({ L: a * (1 - (2 * i) / (NA_BOK - 1)), B: b })), ...Array.from({ length: NA_BOK - 1 }, (_, i) => ({ L: a, B: b * (1 - (2 * (i + 1)) / (NA_BOK - 1)) }))]
     .map((q) => ({ ...q, sigma: naciskWPunkcie(odpor, q) })).filter((q) => k.s * Math.cos(k.el) * glebokosc(q.sigma) > 10);
   const zGory = patrzyZGory(k);
@@ -90,7 +90,7 @@ function Nacisk({ o, k, E, telefon, skala, najnizej }: Wspolne & { skala: number
   return (
     <g>
       {zGory ? null : strzalki.map((q) => { const [x, y0] = E(q.L, 0, q.B); const [, y1] = dol(q.L, q.B, q.sigma); return <g key={`${q.L}/${q.B}`} className={css.strzalkaGruntu}><path d={`M${n(x)} ${n(y1)}V${n(y0 + 6)}`} /><Grot x={x} y={y0} gora /></g>; })}
-      {granica !== null && !zGory ? <Granica punkty={[dol(-a, b, granica), dol(a, b, granica), dol(a, -b, granica)]} zle={odpor.max > granica} tekst={telefon ? '' : `opór ${zJednostka(granica, 'nacisk')}`} stoja={podpisy} /> : null}
+      {granica !== null && !zGory ? <Granica punkty={[dol(-a, b, granica), dol(a, b, granica), dol(a, -b, granica)]} zle={odpor.max > granica} tekst={waski ? '' : `opór ${zJednostka(granica, 'nacisk')}`} stoja={podpisy} /> : null}
       {podpisy.map((q) => <text key={q.klucz} className={css.liczbaNacisku} data-zle={q.zle || undefined} x={n(q.x)} y={n(q.y)} textAnchor="middle">{q.tekst}</text>)}
     </g>
   );
@@ -132,7 +132,7 @@ function Wspornik({ o, E }: Wspolne) {
 }
 
 /** Boki ciągnie się za widoczną ścianę, a wysokość za skrajny górny róg. */
-function Krawedzie({ u, o, k, E, telefon }: Wspolne) {
+function Krawedzie({ u, o, k, E, waski }: Wspolne) {
   const ciagnie = useStopa((s) => s.ciagnie);
   const { oko } = osieKamery(k);
   const { stopnie, rodzaj } = o.stopa;
@@ -155,8 +155,8 @@ function Krawedzie({ u, o, k, E, telefon }: Wspolne) {
   };
   // Wymiar boku stoi przy krawędzi, wzdłuż której się go mierzy, więc na drugiej z widocznych ścian.
   const wymiar = (q: KierunekStopy) => {
-    // Na telefonie wymiary stoją w wierszu pod rysunkiem, a na nim pojawia się ten, który ktoś właśnie zmienia.
-    if ((rodzaj === 'lawa' && q === 'L') || (telefon && ciagnie !== (q === 'L' ? 'bokL' : 'bokB'))) return null;
+    // W wąskim rysunku pojawia się tylko ten wymiar, który ktoś właśnie zmienia.
+    if ((rodzaj === 'lawa' && q === 'L') || (waski && ciagnie !== (q === 'L' ? 'bokL' : 'bokB'))) return null;
     const os = rzutKierunku(k, q === 'L' ? { x: 1, y: 0, z: 0 } : { x: 0, y: 0, z: 1 });
     if (Math.hypot(...os) < Z_CZOLA * k.s) return null;
     const [x, y] = q === 'L' ? E(p.L / 4, 0, (strona.B * p.B) / 2) : E((strona.L * p.L) / 2, 0, p.B / 4);
@@ -175,7 +175,7 @@ function Krawedzie({ u, o, k, E, telefon }: Wspolne) {
         <Uchwyt
           co="wysokosc" nazwa="Wysokość stopy" suwak={{ teraz: gora.h, od, do: dokad, tekst: `${metry(wysokoscStopy(o.stopa))} m` }}
           ruch={(przed, dx, dy, drobno) => podnies(przed, poOsi(pion, dx, dy), drobno)} klawisz={(przed, prawo, wGore, drobno) => podnies(przed, (prawo || wGore) * (drobno ? KROK.drobno : KROK.bok), drobno)}
-        ><Kolko x={gx} y={gy} />{telefon && ciagnie !== 'wysokosc' ? null : <text className={css.wymiar} data-czynny={ciagnie === 'wysokosc' || undefined} x={n(gx + 12)} y={n(gy + 4)}>h = {metry(wysokoscStopy(o.stopa))} m</text>}</Uchwyt>
+        ><Kolko x={gx} y={gy} />{waski && ciagnie !== 'wysokosc' ? null : <text className={css.wymiar} data-czynny={ciagnie === 'wysokosc' || undefined} x={n(gx + 12)} y={n(gy + 4)}>h = {metry(wysokoscStopy(o.stopa))} m</text>}</Uchwyt>
       )}
     </>
   );
@@ -260,8 +260,8 @@ function Obrecz({ o, E, przebicie }: Omit<Wspolne, 'k'> & { przebicie: Obwod }) 
 const chwycony: { current: { x: number; y: number; a: number } | null } = { current: null };
 
 /** Wypadkowa w spodzie stopy. Stoi tam, gdzie naprawdę działa, więc odległość od środka to mimośród. */
-function Sila({ o, k, P, telefon }: Omit<Wspolne, 'E'> & Pick<Props, 'P'>) {
-  const STRZALKA = strzalka(telefon);
+function Sila({ o, k, P, waski }: Omit<Wspolne, 'E'> & Pick<Props, 'P'>) {
+  const STRZALKA = strzalka(waski);
   const ciagnie = useStopa((s) => s.ciagnie === 'sila');
   const zeStropu = useZeStropu();
   if (!o.sila || !o.policzone) return null;

@@ -17,7 +17,7 @@ import css from '../obliczenia/obliczenia.module.css';
 export function Obliczenia({ b }: { b: BelkaStalowaUkladu }) {
   const [nauka, ustawNauke] = useState(false);
   const wskazane = useWidok((s) => s.sprawdzenie);
-  const [otwarte, ustawOtwarte] = useState<string[]>([]);
+  const [otwarte, ustawOtwarte] = useState<string[]>(() => (wskazane === null ? [] : [wskazane]));
   const lista = useRef<HTMLDivElement>(null);
 
   useEffect(() => {

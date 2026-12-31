@@ -28,7 +28,7 @@ interface Props {
   kratownica: { k: Kratownica; wynik: PoliczonaKratownica } | null;
   /** Bieżący kształt stoi. Gdy nie, wynik jest z poprzedniego. */
   stoi: boolean;
-  telefon: boolean;
+  waski: boolean;
   szer: number;
   wys: number;
 }
@@ -43,7 +43,7 @@ const lamana = (px: readonly Px[], zamknij = false): string => (px.length === 0 
 export const zTablicy = (t: Float32Array, E: NaEkran): string => { let d = ''; for (let i = 0; i < t.length; i += 2) d += (i === 0 ? M : L)(E({ x: t[i]!, y: t[i + 1]! })); return d; };
 
 export function Nakladka(wszystko: Props) {
-  const { p, k, E, wysokosc, r, w, kratownica, stoi, telefon, szer, wys } = wszystko;
+  const { p, k, E, wysokosc, r, w, kratownica, stoi, waski, szer, wys } = wszystko;
   const przyciecie = useId();
   const zaznaczone = useEkran((s) => s.zaznaczone);
   const wskazane = useEkran((s) => s.wskazane);
@@ -66,14 +66,14 @@ export function Nakladka(wszystko: Props) {
       <path className={css.obrys} d={obrys} data-pod={p.otwory.some((o) => jestZaznaczone(wskazane, 'otwor', o.id)) || undefined} />
       {w?.praca === 'plyta' && pokaz === 'prety' && stoi ? <Prety p={p} w={w} E={E} strona={strona} co="napisy" /> : null}
       <Otwory p={p} E={E} wysokosc={wysokosc} zaznaczone={zaznaczone} wskazane={wskazane} />
-      {pokaz === 'kratownica' && kratownica && stoi ? <Krata {...kratownica} srednica={p.zbrojenie.srednica} E={E} telefon={telefon} zaznaczone={zaznaczone} wskazane={wskazane} /> : null}
+      {pokaz === 'kratownica' && kratownica && stoi ? <Krata {...kratownica} srednica={p.zbrojenie.srednica} E={E} waski={waski} zaznaczone={zaznaczone} wskazane={wskazane} /> : null}
       <Wymiary r={r} />
-      <Podpory p={p} r={r} w={stoi ? w : null} plynie={plynie} telefon={telefon} zaznaczone={zaznaczone} wskazane={wskazane} ukosem={zUkosa(k)} szer={szer} />
+      <Podpory p={p} r={r} w={stoi ? w : null} plynie={plynie} waski={waski} zaznaczone={zaznaczone} wskazane={wskazane} ukosem={zUkosa(k)} szer={szer} />
       <Obciazenia r={r} zaznaczone={zaznaczone} wskazane={wskazane} />
-      {w?.praca === 'plyta' && stoi ? <WynikiPlyty p={p} w={w} E={E} wysokosc={wysokosc} k={k} telefon={telefon} /> : null}
+      {w?.praca === 'plyta' && stoi ? <WynikiPlyty p={p} w={w} E={E} wysokosc={wysokosc} k={k} waski={waski} /> : null}
       <Naroza p={p} E={E} wysokosc={wysokosc} zaznaczone={zaznaczone} wskazane={wskazane} />
       {r.podpisy.filter((q) => !(q.cel.co === 'wartosc' && stoi && plynie && w?.praca === 'tarcza' && podReakcja(q, r))).map((q) => <text key={q.klucz} className={q.cel.co === 'wartosc' ? cssRysunku.wartosc : cssRysunku.wymiar} x={q.x} y={q.y} textAnchor={q.kotwica} data-wybrane={(q.cel.co === 'wartosc' && jestZaznaczone(zaznaczone, 'obciazenie', q.cel.id)) || undefined}>{q.tekst}</text>)}
-      <Pioro p={p} E={E} telefon={telefon} kratownica={kratownica?.k ?? null} />
+      <Pioro p={p} E={E} kratownica={kratownica?.k ?? null} />
     </svg>
   );
 }
@@ -114,7 +114,7 @@ export const SLABY = 0.05;
 
 const GRUBOSC = { min: 1.5, max: 12 } as const;
 
-export function Krata({ k, wynik, srednica, E, telefon, zaznaczone, wskazane }: { k: Kratownica; wynik: PoliczonaKratownica; srednica: number; E: NaEkran; telefon: boolean; zaznaczone: Zaznaczenie | null; wskazane: Zaznaczenie | null }) {
+export function Krata({ k, wynik, srednica, E, waski, zaznaczone, wskazane }: { k: Kratownica; wynik: PoliczonaKratownica; srednica: number; E: NaEkran; waski: boolean; zaznaczone: Zaznaczenie | null; wskazane: Zaznaczenie | null }) {
   const W = new Map(k.wezly.map((v) => [v.id, E(v)]));
   const naj = Math.max(...wynik.prety.map((r) => Math.abs(r.N)), 1e-9);
   const zle = new Set(wynik.wezly.filter((v) => v.docisk && v.docisk.wytezenie > 1).map((v) => v.id));
@@ -127,7 +127,7 @@ export function Krata({ k, wynik, srednica, E, telefon, zaznaczone, wskazane }: 
 
     if (Math.abs(r.N) < SLABY * naj && !pokazany) return [];
     const [a, b] = [W.get(r.od)!, W.get(r.do)!];
-    const tekst = telefon && !pokazany ? zapis(Math.abs(r.N), 0) : `${zapis(Math.abs(r.N), 0)}\u202fkN${r.sciag ? `, ${r.sciag.prety}⌀${liczba(srednica, 'wymiar')}` : ''}`;
+    const tekst = waski && !pokazany ? zapis(Math.abs(r.N), 0) : `${zapis(Math.abs(r.N), 0)}\u202fkN${r.sciag ? `, ${r.sciag.prety}⌀${liczba(srednica, 'wymiar')}` : ''}`;
     const szer = szerokoscTekstu(tekst, PISMO) + 12;
 
     for (const t of [0.5, 0.38, 0.62, 0.27, 0.73]) {
@@ -177,7 +177,7 @@ export function Krata({ k, wynik, srednica, E, telefon, zaznaczone, wskazane }: 
 
 const podpis = ([x, y]: Px, tekst: string, dy: number): PodpisWMiejscu => ({ x, y: y + dy, tekst, kotwica: 'middle' });
 
-function WynikiPlyty({ p, w, E, wysokosc, k, telefon }: { p: Powierzchnia; w: WynikPlyty; E: NaEkran; wysokosc: (q: Punkt) => number; k: Kamera; telefon: boolean }) {
+function WynikiPlyty({ p, w, E, wysokosc, k, waski }: { p: Powierzchnia; w: WynikPlyty; E: NaEkran; wysokosc: (q: Punkt) => number; k: Kamera; waski: boolean }) {
   const pokaz = useEkran((s) => s.pokaz);
   const kierunek = useEkran((s) => s.kierunek);
   const h = p.grubosc / 2000;
@@ -205,7 +205,7 @@ function WynikiPlyty({ p, w, E, wysokosc, k, telefon }: { p: Powierzchnia; w: Wy
       ...(w.uniesione.length > 0 && gora > 1e-6 ? [podpis(na(punkt(j)), `${zJednostka(1000 * gora, 'ugiecie')} w górę`, -14)] : []),
     ];
 
-    const wNarozach = !silaWNarozuOpisana(k, telefon) ? [] : sily.map((q) => podpisSilyWNarozu(p, k, na(q.miejsce), q.miejsce, zJednostka(-q.R, 'sila')));
+    const wNarozach = !silaWNarozuOpisana(k, waski) ? [] : sily.map((q) => podpisSilyWNarozu(p, k, na(q.miejsce), q.miejsce, zJednostka(-q.R, 'sila')));
 
     const podpisy = rozstawPodpisy([...przyUgieciu.map((q) => ({ podpis: q, waga: 2 })), ...wNarozach.map((q) => ({ podpis: q, waga: 1 }))]);
 
@@ -312,7 +312,7 @@ const WYSOKOSC_REAKCJI = 20;
 const podReakcja = (q: Rozmieszczenie['podpisy'][number], r: Rozmieszczenie): boolean =>
   r.podpory.some(({ podpis: [x, y] }) => Math.abs(q.y - y) < WYSOKOSC_REAKCJI && q.pole.x1 > x - POL_REAKCJI && q.pole.x0 < x + POL_REAKCJI);
 
-export function Podpory({ p, r, w, telefon, zaznaczone, wskazane, ukosem, szer, plynie }: { p: Powierzchnia; r: Rozmieszczenie; w: Policzone | null; plynie: boolean; telefon: boolean; zaznaczone: Zaznaczenie | null; wskazane: Zaznaczenie | null; ukosem: boolean; szer: number }) {
+export function Podpory({ p, r, w, waski, zaznaczone, wskazane, ukosem, szer, plynie }: { p: Powierzchnia; r: Rozmieszczenie; w: Policzone | null; plynie: boolean; waski: boolean; zaznaczone: Zaznaczenie | null; wskazane: Zaznaczenie | null; ukosem: boolean; szer: number }) {
   return r.podpory.map((v) => {
     const wybrana = jestZaznaczone(zaznaczone, 'podpora', v.id) || jestZaznaczone(wskazane, 'podpora', v.id);
     const reakcja = w?.praca === 'tarcza' && plynie ? w.reakcje.find((q) => q.idPodpory === v.id) : undefined;
@@ -333,7 +333,7 @@ export function Podpory({ p, r, w, telefon, zaznaczone, wskazane, ukosem, szer, 
             {wiersze.map((q, i) => (
               <Fragment key={q.kierunek}>
                 <tspan className={css.liczbaReakcji} x={x} dy={i === 0 ? 0 : WIERSZE_REAKCJI.nastepnaSila}>{q.kierunek === 'poziom' ? 'w bok ' : ''}{zJednostka(q.sila, 'sila')}</tspan>
-                <tspan x={x} dy={WIERSZE_REAKCJI.nitki[telefon ? 'telefon' : 'duzy']}>{q.ile} {odmiana(q.ile, 'nitka', 'nitki', 'nitek')}</tspan>
+                <tspan x={x} dy={WIERSZE_REAKCJI.nitki[waski ? 'waski' : 'duzy']}>{q.ile} {odmiana(q.ile, 'nitka', 'nitki', 'nitek')}</tspan>
               </Fragment>
             ))}
           </text>
@@ -377,9 +377,10 @@ function Naroza({ p, E, wysokosc, zaznaczone, wskazane }: { p: Powierzchnia; E: 
 
 // ---------------------------------------------------------------- pióro
 
-function Pioro({ p, E, telefon, kratownica }: { p: Powierzchnia; E: NaEkran; telefon: boolean; kratownica: Kratownica | null }) {
+const NAD_KURSOREM_PX = 34;
+
+function Pioro({ p, E, kratownica }: { p: Powierzchnia; E: NaEkran; kratownica: Kratownica | null }) {
   const { pioro, cel, kursor, odWezla, prostokat, wpis, narzedzie } = useEkran();
-  const wyzej = telefon ? 70 : 34;
 
   if (prostokat) return <path className={css.duchKsztaltu} d={lamana(rogi(prostokat).map((q) => E(q)), true)} />;
 
@@ -408,7 +409,7 @@ function Pioro({ p, E, telefon, kratownica }: { p: Powierzchnia; E: NaEkran; tel
 
  return <circle key={i} className={cssRysunku.wezel} cx={x} cy={y} r={5} />; })}
       {c ? (cel?.zamyka ? <circle className={cssRysunku.obwodka} cx={c[0]} cy={c[1]} r={11} /> : <circle className={cssRysunku.wezel} cx={c[0]} cy={c[1]} r={4} />) : null}
-      {opis && c && !wpis ? <g data-dymek=""><rect className={cssRysunku.dymek} x={c[0] - szer / 2} y={c[1] - wyzej - 17} width={szer} height={24} rx={6} /><text className={cssRysunku.dymekTekst} x={c[0]} y={c[1] - wyzej} textAnchor="middle">{opis}</text></g> : null}
+      {opis && c && !wpis ? <g data-dymek=""><rect className={cssRysunku.dymek} x={c[0] - szer / 2} y={c[1] - NAD_KURSOREM_PX - 17} width={szer} height={24} rx={6} /><text className={cssRysunku.dymekTekst} x={c[0]} y={c[1] - NAD_KURSOREM_PX} textAnchor="middle">{opis}</text></g> : null}
     </>
   );
 }

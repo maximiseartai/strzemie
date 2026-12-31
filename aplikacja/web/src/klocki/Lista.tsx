@@ -7,7 +7,6 @@ import {
   type IdSerii, type Klocek, type KsztaltKlocka,
 } from '@strzemie/silnik';
 import { useProjekt } from '../stan/projekt.ts';
-import { TELEFON } from '../stan/widok.ts';
 import { POLE, PoleLiczbowe, Przycisk, Przyciski, Segmenty, Wybor } from '../ui/index.tsx';
 import { ZnakPrzekroju } from '../ui/znaki.tsx';
 import { przewinPoRozwinieciu } from '../ui/przewin.ts';
@@ -129,9 +128,8 @@ function Element({ k, nr, klocki, swiezy }: { k: Klocek; nr: number; klocki: rea
   const ref = useRef<HTMLLIElement>(null);
   useLayoutEffect(() => {
     if (!wybrany) return;
-    // Na telefonie plansza i pola przewijają się razem, więc przewinięcie zabrałoby klocek spod palca.
-    if (!window.matchMedia(TELEFON).matches) void przewinPoRozwinieciu(() => ref.current, { block: 'nearest' });
-    if (swiezy && window.matchMedia('(pointer: fine)').matches) ref.current!.querySelector<HTMLElement>('input, [role="combobox"]')?.focus();
+    void przewinPoRozwinieciu(() => ref.current, { block: 'nearest' });
+    if (swiezy) ref.current!.querySelector<HTMLElement>('input, [role="combobox"]')?.focus();
   }, [wybrany, swiezy]);
   return (
     <li ref={ref} className={css.element} data-zaznaczony={wybrany || undefined}>

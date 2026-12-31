@@ -154,7 +154,7 @@ describe('rozsuwanie etykiet', () => {
     }
   });
 
-  it('przy czterdziestu obciążeniach w oknie telefonu żaden podpis nie wychodzi poza rysunek, a przesuwane obciążenie ma swój', () => {
+  it('przy czterdziestu obciążeniach w wąskim oknie żaden podpis nie wychodzi poza rysunek, a przesuwane obciążenie ma swój', () => {
     const p = projekt(Array.from({ length: 40 }, (_, i) => sila(`P${i}`, 0.15 * i, 100 + i)));
     const { podpisy } = policzUklad(p, utworzOsX(6, 390), { wysokie: false, aktywne: { id: 'P7', ktora: 'cala', dopisek: '' } });
     expect(podpisy.length).toBeGreaterThan(5);

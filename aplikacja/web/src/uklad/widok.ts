@@ -27,9 +27,7 @@ function odjedzOdPreta(): boolean {
 
 let okno: Okno = { szer: 800, wys: 600, lewo: 0, prawo: 0, dol: 0 };
 
-let telefon = false;
-
-let znacznikObokLegendy = false;
+let waski = false;
 
 let ostatnia: { klucz: readonly unknown[]; rzecz: Ogladane } | null = null;
 
@@ -39,11 +37,11 @@ function rzeczNaEkranie(): Ogladane | null {
   if (!uklad) return null;
   const { otwierany, wykres, pokaz, narzedzie, osie } = rysowanie();
   const rysuje = narzedzie === 'pret';
-  const klucz = [uklad, otwierany, wykres, pokaz, telefon, znacznikObokLegendy, rysuje, osie];
+  const klucz = [uklad, otwierany, wykres, pokaz, waski, rysuje, osie];
 
   if (ostatnia && klucz.every((v, i) => v === ostatnia!.klucz[i])) return ostatnia.rzecz;
   // Wykres zakrywa linie wymiarowe, więc kadr nie trzyma dla nich miejsca.
-  const rzecz = otwierany === null ? ogladanyUklad(widoczny(uklad), { telefon, znacznikObokLegendy, nalozone: wykres ? rzedna(uklad, telefon) + 24 : 0, zWymiarami: wykres === null, rysuje, zOsiami: naroznikiOsi(osie) }) : ogladanyUklad(samRygiel(uklad, otwierany), { telefon, znacznikObokLegendy, nalozone: 0, zWymiarami: true });
+  const rzecz = otwierany === null ? ogladanyUklad(widoczny(uklad), { waski, nalozone: wykres ? rzedna(uklad, waski) + 24 : 0, zWymiarami: wykres === null, rysuje, zOsiami: naroznikiOsi(osie) }) : ogladanyUklad(samRygiel(uklad, otwierany), { waski, nalozone: 0, zWymiarami: true });
   ostatnia = { klucz, rzecz };
 
   return rzecz;
@@ -55,10 +53,9 @@ const strona = () => {
   return katyKamery(widok ? KIERUNKI_KAMERY[widok] : useKamera.getState());
 };
 
-export function ustawMiejsce(nowe: Okno, ekran: { readonly waski: boolean; readonly znacznikObokLegendy: boolean }, { pierwszyRaz, krawedzWReku }: { pierwszyRaz: boolean; krawedzWReku: boolean }): void {
+export function ustawMiejsce(nowe: Okno, naWaskim: boolean, { pierwszyRaz, krawedzWReku }: { pierwszyRaz: boolean; krawedzWReku: boolean }): void {
   okno = nowe;
-  telefon = ekran.waski;
-  znacznikObokLegendy = ekran.znacznikObokLegendy;
+  waski = naWaskim;
   const rzecz = rzeczNaEkranie();
 
   if (!rzecz) return;

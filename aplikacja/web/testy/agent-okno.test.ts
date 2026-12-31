@@ -13,6 +13,7 @@ import { cofnijNaEkranie, dokument, ponowNaEkranie } from '../src/stan/dokument.
 import { otworzProjekt, useProjekt } from '../src/stan/projekt.ts';
 import { useUklad } from '../src/stan/uklad.ts';
 import { moznaPodElementem } from '../src/stan/w-elemencie.ts';
+import { trescZapytania } from './tresc-zapytania.ts';
 import { ELEMENTY, wysokosc } from './otwarte-elementy.ts';
 
 interface Wpis {
@@ -37,7 +38,7 @@ async function serwer(adres: string, { method = 'GET', body }: RequestInit = {})
   }
 
   if (method === 'GET') return Response.json(id ? wpis(baza.get(id)!) : [...baza.values()].map(wpis));
-  const { projekt } = JSON.parse(String(body)) as { projekt: Tresc };
+  const { projekt } = JSON.parse(trescZapytania(body)) as { projekt: Tresc };
   const nowy = { id: id ?? `p${baza.size + 1}`, rewizja: (baza.get(id ?? '')?.rewizja ?? 0) + 1, projekt };
   baza.set(nowy.id, nowy);
 

@@ -1,7 +1,7 @@
 import { poleNachodzi, type PoleTekstu } from '../ui/etykiety.ts';
 import type { Katy, Okno } from './prawo.ts';
 
-export const WYMIARY_ZNACZNIKA = { duzy: { pole: 104, os: 39, sciana: 20, kolo: 12 }, telefon: { pole: 64, os: 18, sciana: 13, kolo: 8 } } as const;
+export const WYMIARY_ZNACZNIKA = { duzy: { pole: 104, os: 39, sciana: 20, kolo: 12 }, maly: { pole: 64, os: 18, sciana: 13, kolo: 8 } } as const;
 
 export const OD_BRZEGU_PX = 8;
 
@@ -10,13 +10,13 @@ export const PRZYCISK_Z_UKOSA_WYSTAJE_PX = { prawo: 16, dol: 4 } as const;
 const ODSTEP_OD_NAPISU_PX = 4;
 
 export interface MiejsceZnacznika {
-  telefon: boolean;
+  maly: boolean;
   nadDolemRysunku: number;
 }
 
-export function poleZnacznika({ lewo, wys, dol }: Okno, { telefon, nadDolemRysunku }: MiejsceZnacznika): PoleTekstu {
-  const { pole } = WYMIARY_ZNACZNIKA[telefon ? 'telefon' : 'duzy'];
-  const wystaje = telefon ? { prawo: 0, dol: 0 } : PRZYCISK_Z_UKOSA_WYSTAJE_PX;
+export function poleZnacznika({ lewo, wys, dol }: Okno, { maly, nadDolemRysunku }: MiejsceZnacznika): PoleTekstu {
+  const { pole } = WYMIARY_ZNACZNIKA[maly ? 'maly' : 'duzy'];
+  const wystaje = maly ? { prawo: 0, dol: 0 } : PRZYCISK_Z_UKOSA_WYSTAJE_PX;
   const [x, y] = [lewo + OD_BRZEGU_PX, wys - dol - nadDolemRysunku - OD_BRZEGU_PX];
 
   return { x0: x - ODSTEP_OD_NAPISU_PX, x1: x + pole + wystaje.prawo + ODSTEP_OD_NAPISU_PX, y0: y - pole - ODSTEP_OD_NAPISU_PX, y1: y + wystaje.dol + ODSTEP_OD_NAPISU_PX };

@@ -48,7 +48,7 @@ function Tresc({ onZamknij }: { onZamknij: () => void }) {
         <>
           <fieldset className={css.lista}>
             <legend className="tylko-czytnik">Propozycje</legend>
-            {dobor!.propozycje.map((p, i) => (
+            {dobor.propozycje.map((p, i) => (
               <label key={p.zdanie} data-wybrana={i === wybrana || undefined}>
                 <input type="radio" name="propozycja" checked={i === wybrana} onChange={() => wybierz(i)} />
                 <span><Tekst>{zmianySlowami(p)}</Tekst></span>
@@ -56,7 +56,7 @@ function Tresc({ onZamknij }: { onZamknij: () => void }) {
               </label>
             ))}
           </fieldset>
-          <Porownanie przed={projekt} propozycja={propozycja} przekroczone={dobor!.przekroczone} />
+          <Porownanie przed={projekt} propozycja={propozycja} przekroczone={dobor.przekroczone} />
           <footer className={css.stopka}>
             <Przycisk
               znak={Check}

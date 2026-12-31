@@ -107,7 +107,7 @@ export function WykresMN({ w, nr, kierunek, szer, wys, waski, onPrzesun, droga }
       const ile = Math.hypot(mx - ax - (bx - ax) * t, my - ay - (by - ay) * t);
       if (!naj || ile < naj.ile) naj = { q: { M: a.M + (b.M - a.M) * t, N: a.N + (b.N - a.N) * t }, ile };
     });
-    const { q, ile } = naj! as { q: PunktDrogi; ile: number };
+    const { q, ile } = naj!;
     const nowy = ile < 14 && Math.abs(q.M) > 1e-6 ? { N: q.N, znak: q.M > 0 ? 1 as const : -1 as const } : null;
     if (nowy?.N !== najechany?.N || nowy?.znak !== najechany?.znak) ustawStan({ naKrzywej: nowy });
   };

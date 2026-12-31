@@ -96,7 +96,7 @@ function PoleWzoru({ etykieta, zapis, onZmiana }: { etykieta: string; zapis: str
     <label className={css.wzor}>
       <span>{etykieta} =</span>
       <span className={POLE.ramka} data-blad={wynik.ok ? undefined : ''}>
-        <Input className={POLE.wejscie} value={zapis} spellCheck={false} autoComplete="off" autoCapitalize="off" aria-invalid={!wynik.ok || undefined} aria-describedby={wynik.ok ? undefined : idBledu} onValueChange={(v) => onZmiana(String(v))} />
+        <Input className={POLE.wejscie} value={zapis} spellCheck={false} autoComplete="off" autoCapitalize="off" aria-invalid={!wynik.ok || undefined} aria-describedby={wynik.ok ? undefined : idBledu} onValueChange={(v) => onZmiana(v)} />
       </span>
       {wynik.ok ? null : <small id={idBledu}>{wynik.powod}</small>}
     </label>

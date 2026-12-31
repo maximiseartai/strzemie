@@ -59,7 +59,7 @@ describe('własny materiał pręta: wzory zamknięte na wsporniku 300 × 500 mm'
     const skrecony = (g: number) => {
       const plaski = wlasny(wspornik(), 'Moduł G', g);
       const { u, id } = dodajMoment(plaski, { wezel: 'B' }, 10);
-      const w = obliczona({ ...u, ruchy: undefined, obciazenia: u.obciazenia.map((o) => (o.id === id ? { ...o, pochylenie: 90 } : o)) } as Uklad);
+      const w = obliczona({ ...u, ruchy: undefined, obciazenia: u.obciazenia.map((o) => (o.id === id ? { ...o, pochylenie: 90 } : o)) });
 
       return Math.hypot(...ruchWezla(w.teraz, w.policzony.model.numerWezla.get('B')!).obrot);
     };

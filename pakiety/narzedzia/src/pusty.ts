@@ -16,10 +16,18 @@ const zPusty = z.union([
 
 export const pustyRysunek = (t: Json): Tresc | null => zPusty.safeParse(t).data ?? null;
 
-const CO_ZROBIC = {
-  uklad: zdanie`Rysunek konstrukcji jest pusty, więc nie ma czego liczyć. Dodaj pierwszy pręt przez zmien (co: dodaj, rodzaj: pret) albo otwórz gotowy układ przez dokument.`,
-  teczka: zdanie`Strop nie ma żadnego elementu, więc nie ma czego liczyć. Dodaj element przez zmien albo otwórz gotowy strop przez dokument.`,
-  powierzchnia: zdanie`Rysunek jest pusty, więc nie ma czego liczyć. Obrys rysuje użytkownik. Możesz też otworzyć gotową ścianę albo płytę przez dokument i zmienić jej wymiary.`,
-} as const satisfies Record<Extract<Tresc, { rodzaj: string }>['rodzaj'], Zdanie>;
+type RodzajRysunku = Extract<Tresc, { rodzaj: string }>['rodzaj'];
 
-export const czemuPusto = (t: Tresc): Zdanie | null => ('rodzaj' in t && nicNieNarysowano(t) ? CO_ZROBIC[t.rodzaj] : null);
+const CO_ZROBIC = {
+  uklad: zdanie`Dodaj pierwszy pręt przez zmien (co: dodaj, rodzaj: pret) albo otwórz gotowy układ przez dokument.`,
+  teczka: zdanie`Dodaj element przez zmien albo otwórz gotowy strop przez dokument.`,
+  powierzchnia: zdanie`Obrys rysuje użytkownik. Możesz też otworzyć gotową ścianę albo płytę przez dokument i zmienić jej wymiary.`,
+} as const satisfies Record<RodzajRysunku, Zdanie>;
+
+const CO_JEST_PUSTE = {
+  uklad: zdanie`Rysunek konstrukcji jest pusty`, teczka: zdanie`Strop nie ma żadnego elementu`, powierzchnia: zdanie`Rysunek jest pusty`,
+} as const satisfies Record<RodzajRysunku, Zdanie>;
+
+export const czemuPusto = (t: Tresc): Zdanie | null => ('rodzaj' in t && nicNieNarysowano(t) ? zdanie`${CO_JEST_PUSTE[t.rodzaj]}, więc nie ma czego liczyć. ${CO_ZROBIC[t.rodzaj]}` : null);
+
+export const czemuNieZmieniono = (t: Tresc): Zdanie | null => ('rodzaj' in t && nicNieNarysowano(t) ? zdanie`Nic nie zmieniono. ${CO_JEST_PUSTE[t.rodzaj]}. ${CO_ZROBIC[t.rodzaj]}` : null);

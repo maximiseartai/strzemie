@@ -33,7 +33,8 @@ import { rachunekSlupa } from './slup.ts';
 import { statecznoscKonstrukcji } from './statecznosc.ts';
 import { idStopy } from '../okno.ts';
 import { rachunekStopy } from './stopa.ts';
-import { jakoLiczba, jakoTekst, nieDodaje, type Czesc, type Dodane, type Edytor } from './typ.ts';
+import { dodana, jakoLiczba, jakoTekst, nieDodaje, type Czesc, type Dodane, type Edytor } from './typ.ts';
+import { krotko } from '../slowami.ts';
 import { cudze, cytat, idy, zdanie } from '../zdanie.ts';
 import { z } from 'zod';
 
@@ -189,7 +190,7 @@ function punkt(u: Uklad, v: Json, gdzie: string): Punkt {
 const pretZ = (u: Uklad, id: Json): Pret => {
   const p = u.prety.find((q) => q.id === id);
 
-  if (!p) throw new BladNarzedzia(zdanie`Nie ma pręta ${cudze(String(id))}. Są: ${idy(u.prety.map((q) => q.id))}.`);
+  if (!p) throw new BladNarzedzia(zdanie`Nie ma pręta ${cudze(krotko(id))}. Są: ${idy(u.prety.map((q) => q.id))}.`);
 
   return p;
 };
@@ -223,7 +224,7 @@ function schematObciazenia(u: Uklad, dzialanie: IdOddzialywania | undefined, sch
   if (schemat !== undefined) {
     const wskazany = u.przypadki.find((p) => p.id === schemat) ?? schematy(u).find((s) => s.symbol === schemat)?.p;
 
-    if (!wskazany) throw new BladNarzedzia(zdanie`Nie ma schematu ${cudze(String(schemat))}. Są: ${idy(u.przypadki.map((p) => p.id))}, a „${NOWY_SCHEMAT}” dodaje kolejny.`);
+    if (!wskazany) throw new BladNarzedzia(zdanie`Nie ma schematu ${cudze(krotko(schemat))}. Są: ${idy(u.przypadki.map((p) => p.id))}, a „${NOWY_SCHEMAT}” dodaje kolejny.`);
 
     if (!przyjmujeSily(u, wskazany)) throw new BladNarzedzia(zdanie`Schemat ${idy([wskazany.id])} jest tylko na temperaturę albo osiadanie. Dla siły wybierz inny: ${idy(u.przypadki.filter((p) => przyjmujeSily(u, p)).map((p) => p.id))}.`);
 
@@ -278,7 +279,7 @@ function dodajObciazenie(u0: Uklad, dane: PolaJson): UkladZId {
     const s = dodajRozlozone(u, pretZ(u, dane.pret).id, jakoLiczba(dane.q, 'q'), kierunek, schemat);
     const pola = Object.fromEntries((['x1', 'x2', 'q1', 'q2', 'nazwa'] as const).flatMap((k) => (dane[k] === undefined ? [] : [[k, dane[k]]])));
 
-    return zPochodzeniem({ ...s, u: { ...s.u, obciazenia: s.u.obciazenia.map((o) => (o.id === s.id ? { ...o, ...pola } as typeof o : o)) } });
+    return zPochodzeniem({ ...s, u: { ...s.u, obciazenia: s.u.obciazenia.map((o) => (o.id === s.id ? { ...o, ...pola } : o)) } });
   }
 
   if (dane.P !== undefined) return zPochodzeniem(dodajSile(u, miejsce(u, dane), jakoLiczba(dane.P, 'P'), kierunek, schemat));
@@ -332,12 +333,12 @@ function dodanyStrop(u: Uklad, { rygle, szerokosc, ...reszta }: PolaJson): Dodan
   const strop = stropObciazeniaRamy(s.u.obciazenia.find((o) => o.id === s.id)!)!;
   const rozklad = szerokosc === undefined ? strop.rozklad : { ...strop.rozklad, szerokosc };
 
-  return { d: ulozStrop(s.u, przyjmij({ surowe: { ...strop, rozklad, ...reszta } }, zStropRygla)), id: strop.id };
+  return dodana(ulozStrop(s.u, przyjmij({ surowe: { ...strop, rozklad, ...reszta } }, zStropRygla)), strop.id);
 }
 
 function nazwaProfilu(v: Json, gdzie: string): string {
   if (jestTekstem(v) && PROFILE.has(v)) return v;
-  throw new BladNarzedzia(zdanie`${cudze(gdzie)} to nazwa profilu z katalogu, na przykład HEB 200. Serie: ${idy(SERIE_PRETOW)}. Programowi nie jest znany ${cudze(String(v))}.`);
+  throw new BladNarzedzia(zdanie`${cudze(gdzie)} to nazwa profilu z katalogu, na przykład HEB 200. Serie: ${idy(SERIE_PRETOW)}. Programowi nie jest znany ${cudze(krotko(v))}.`);
 }
 
 const zCechy = z.object({ E: z.number().positive(), G: z.number().positive(), alfaT: z.number().nonnegative(), ciezar: z.number().nonnegative() });
@@ -415,34 +416,34 @@ export const edytorUkladu: Edytor<Uklad> = {
 
         if (s.pret === null) throw new BladNarzedzia(zdanie`Taki pręt już jest albo nie ma długości.`);
 
-        return { d: s.u, id: s.pret };
+        return dodana(s.u, s.pret);
       }
 
       case 'podpora': {
         const w = punkt(u, dane.wezel, 'wezel') as Punkt & { id: string };
 
-        return { d: ustawPodpore(u, new Set([w.id]), { rodzaj: dane.rodzaj === undefined ? 'przegubowaNieprzesuwna' : jakoTekst(dane.rodzaj, 'rodzaj', PODPORY), kat: dane.kat === undefined ? 0 : jakoLiczba(dane.kat, 'kat'), wBok: false }), id: w.id };
+        return dodana(ustawPodpore(u, new Set([w.id]), { rodzaj: dane.rodzaj === undefined ? 'przegubowaNieprzesuwna' : jakoTekst(dane.rodzaj, 'rodzaj', PODPORY), kat: dane.kat === undefined ? 0 : jakoLiczba(dane.kat, 'kat'), wBok: false }), w.id);
       }
 
       case 'przegub': {
         if (dane.wezel !== undefined) {
           const w = punkt(u, dane.wezel, 'wezel') as Punkt & { id: string };
 
-          return { d: przelaczPrzegubWezla(u, w.id), id: w.id };
+          return dodana(przelaczPrzegubWezla(u, w.id), w.id);
         }
 
         const p = pretZ(u, dane.pret);
 
-        return { d: przelaczPrzegub(u, p.id, jakoTekst(dane.koniec, 'koniec', ['od', 'do'])), id: p.id };
+        return dodana(przelaczPrzegub(u, p.id, jakoTekst(dane.koniec, 'koniec', ['od', 'do'])), p.id);
       }
 
       case 'obciazenie': {
         const s = dodajObciazenie(u, dane);
 
-        return { d: s.u, id: s.id };
+        return dodana(s.u, s.id);
       }
 
-      case 'klimat': return { d: ustawKlimat(u, [], dane), id: 'klimat' };
+      case 'klimat': return dodana(ustawKlimat(u, [], dane), 'klimat');
       case 'strop': return dodanyStrop(u, dane);
       case 'stopa': {
         const { id } = punkt(u, dane.wezel, 'wezel') as Punkt & { id: string };
@@ -454,7 +455,7 @@ export const edytorUkladu: Edytor<Uklad> = {
 
         if (po === rama) throw new BladNarzedzia(zdanie`Pod węzłem ${idy([id])} stopa już jest: ${idy([idStopy(id)])}.`);
 
-        return { d: po, id: idStopy(id) };
+        return dodana(po, idStopy(id));
       }
 
       default: return nieDodaje('Konstrukcja', DO_DODANIA)(rodzaj);

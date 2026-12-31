@@ -4,6 +4,7 @@
  * Każda stacja jest liczona tą samą funkcją, która na żądanie zapisuje ślad (`sladSprawdzenia`), więc notka nie może się rozejść z wykresem.
  * W obwiedni największe M, V i T mogą pochodzić z różnych kombinacji. Łączymy je razem, co jest po bezpiecznej stronie.
  */
+import { bezZrodel, Liczba, podstaw, wpisz } from '../liczba.ts';
 import type { Model, Sekcja } from '../model.ts';
 import { przypadkiBelki, type Przypadek } from '../statyka/belka.ts';
 import { opiszMomentPodporowy } from '../statyka/moment-podporowy.ts';
@@ -24,6 +25,8 @@ import {
 import {
   brakDoMinimum, najgorszyStyk, NAZWA, naMetr, przesun, sekcjaW, radaZageszczenia, rozstawyTrzymajace, sprawdzPolke, stykiWzdluz, wDol10, wMiejscu, zageszczenie, zapas, zMinimum, type NajgorszyStyk, type Zageszczenie,
 } from './wzdluz.ts';
+import { momentZeZrodlami } from './moment-kroki.ts';
+import { zeSladu } from './zrodla.ts';
 import { poleZaPrzekrojem, zakotwieniaGrup } from './zakotwienie.ts';
 import { warunekBeta } from './zakotwienie-podpory.ts';
 import { nosnoscZginania, udzialZakotwienia, zakotwioneWMiejscu, type NosnoscZginania } from './zginanie.ts';
@@ -82,6 +85,7 @@ interface Belka {
   /** Strona rozciągana z tego samego układu co siła poprzeczna. */
   strony: ReturnType<typeof przygotujStrony>;
   zginanie: (i: number, strona: Strona, slad?: Krok[]) => NosnoscZginania;
+  przypadki: () => readonly Przypadek[];
   /** Te same siły na belce z innymi strzemionami. */
   zModelem: (model: Model) => Belka;
 }
@@ -149,6 +153,7 @@ function przygotuj(model: Model, obwiednia: Obwiednia, przypadki?: readonly Przy
     sila: silaPrzyPodporach(model, obwiednia, d, warunekBeta(model, obwiednia)),
     TEd: model.x.map((_, i) => Math.max(Math.abs(obwiednia.Tmin[i]!), Math.abs(obwiednia.Tmax[i]!))),
     wstepne: przesun(model.x, obwiednia, (i) => alMax[model.sekcjaStacji[i]!]!),
+    przypadki: () => przypadki ?? przypadkiBelki(model),
     strony: przygotujStrony(model, obwiednia, () => przypadki ?? przypadkiBelki(model)),
     zginanie(i, strona, slad) {
       const sekcja = zakotwioneWMiejscu(model, sekcjaW(model, i), lbd, model.x[i]!);
@@ -313,16 +318,22 @@ function wykorzystanieZginania(belka: Belka, { Mmin, Mmax }: Analiza['sgnPrzesun
     const podporowy = n.strona === 'gora' && belka.obwiednia.nadPodporami?.podpory.find((p) => x >= p.od - al - 1e-9 && x <= p.do + al + 1e-9 && Math.abs(p.przyjety - n.MEd) <= 1e-9 * n.MEd);
 
     if (podporowy) opiszMomentPodporowy(podporowy, slad);
-    slad.push({
+    const moment = momentZeZrodlami({ model: belka.model, przypadki: belka.przypadki(), obwiednia: belka.obwiednia, strona: n.strona, x, zasieg_m: al, MEd: n.MEd });
+
+    const krokMEd: Krok = {
       symbol: 'M_{Ed}', punkt: '9.2.1.3(2)', jednostka: 'kNm', wynik: n.MEd,
-      opis: `Największy moment z odcinka ${pl(v.al)} mm w obie strony od przekroju, bo ukośna rysa przenosi rozciąganie o a_l.`,
-      wzor: String.raw`M_{Ed} = \max_{|x' - x| \le a_l} |M(x')|`, podstawienie: tex(n.MEd, 2),
-    });
-    const { MRd } = belka.zginanie(i, n.strona, slad);
+      opis: `Największy moment z odcinka ${pl(v.al)} mm w obie strony od przekroju, bo ukośna rysa przenosi rozciąganie o a_l.${moment ? ` Wypada ${moment.gdzie}, w x = ${pl(moment.x, 2)} m.` : ''}`,
+      wzor: String.raw`M_{Ed} = \max_{|x' - x| \le a_l} |M(x')|`,
+      ...(moment ? { podstawienie: moment.podstawienie, z: moment.z } : bezZrodel('Momentu nie da się rozłożyć na pojedyncze obciążenia.', tex(n.MEd, 2))),
+    };
+
+    slad.push(krokMEd);
+    const maPrety = belka.zginanie(i, n.strona, slad).MRd > 0;
+    const nosnosc = maPrety ? zeSladu(slad, 'M_{Rd}') : Liczba.przyjeta('Po rozciąganej stronie nie ma prętów, więc nośności też nie ma', 0, 'kNm');
     slad.push({
       symbol: String.raw`\frac{M_{Ed}}{M_{Rd}}`, punkt: '6.1', jednostka: '', wynik: n.wytezenie,
       opis: 'Wykorzystanie nośności na zginanie. Wartość 1 oznacza wyczerpanie.',
-      wzor: String.raw`\frac{M_{Ed}}{M_{Rd}} \le 1`, podstawienie: String.raw`\frac{${tex(n.MEd, 2)}}{${tex(MRd, 2)}}`,
+      wzor: String.raw`\frac{M_{Ed}}{M_{Rd}} \le 1`, ...podstaw`\frac{${wpisz(Liczba.zKroku(krokMEd), 2)}}{${wpisz(nosnosc, 2)}}`,
     });
   }
 

@@ -27,21 +27,21 @@ interface Props {
   zObciazeniem: boolean;
   /** Miejsce, o którym mówią lista schematów i dymek. */
   miejsce: WMiejscu | null;
-  telefon: boolean;
+  waski: boolean;
   szer: number;
   wys: number;
 }
 
 /** Największa rzędna wykresu na konstrukcji, px. Obwiednia ma dwie krzywe, więc dostaje więcej miejsca, żeby się nie zlały. */
-export const rzedna = (u: Pick<Uklad, 'obwiednia'>, telefon: boolean): number => (u.obwiednia ? (telefon ? 30 : 68) : 44);
+export const rzedna = (u: Pick<Uklad, 'obwiednia'>, waski: boolean): number => (u.obwiednia ? (waski ? 30 : 68) : 44);
 
-export function Nakladka({ u, k, r, wynik, zObciazeniem, miejsce, telefon, szer, wys }: Props) {
+export function Nakladka({ u, k, r, wynik, zObciazeniem, miejsce, waski, szer, wys }: Props) {
   const zaznaczone = useRysowanie((s) => s.zaznaczone);
   const wykres = useRysowanie((s) => s.wykres);
   const osie = useRysowanie((s) => s.osie);
   const otwierany = useRysowanie((s) => s.otwierany);
   if (otwierany !== null) return null;
-  const wysokosc = rzedna(u, telefon);
+  const wysokosc = rzedna(u, waski);
   const linie_ = !wykres || !jestObliczona(wynik) ? [] : wynik.obwiednia ? obwiedniaPretow(u, wynik, wynik.obwiednia, k, wykres, wysokosc) : wykresPretow(u, wynik, k, wykres, wysokosc, zObciazeniem ? 'wszystkie' : 'najwieksza', zObciazeniem ? r.podpisy.filter((p) => !p.ukryty && p.cel.co === 'wartosc') : []);
   const obciazenia = zObciazeniem || !wykres;
   return (
@@ -52,11 +52,11 @@ export function Nakladka({ u, k, r, wynik, zObciazeniem, miejsce, telefon, szer,
       {wykres ? null : <Wymiary r={r} />}
       <Podpory r={r} />
       {obciazenia ? <Obciazenia r={r} zaznaczone={zaznaczone} /> : null}
-      <Wezly u={u} k={k} r={r} zaznaczone={zaznaczone} telefon={telefon} zajete={[...linie_.flatMap((w) => w.podpisy.map(poleTekstu)), ...polaKolek(u, k, osie, telefon)]} />
+      <Wezly u={u} k={k} r={r} zaznaczone={zaznaczone} zajete={[...linie_.flatMap((w) => w.podpisy.map(poleTekstu)), ...polaKolek(u, k, osie, waski)]} />
       {obciazenia ? <Podpisy r={r} zaznaczone={zaznaczone} bezWymiarow={wykres !== null} /> : null}
       {wykres && jestObliczona(wynik) ? <Liczby u={u} k={k} w={wynik} wykresy={linie_} m={wynik.obwiednia ? miejsce : null} wysokosc={wysokosc} /> : null}
-      <Zapowiedz k={k} telefon={telefon} />
-      <Pioro u={u} k={k} telefon={telefon} />
+      <Zapowiedz k={k} waski={waski} />
+      <Pioro u={u} k={k} />
     </svg>
   );
 }
@@ -122,9 +122,9 @@ export function Liczby({ u, k, w, wykresy, m, wysokosc }: { u: Uklad; k: Kamera;
   );
 }
 
-function Wezly({ u, k, r, zaznaczone, telefon, zajete }: { u: Uklad; k: Kamera; r: Rozmieszczenie; zaznaczone: Zaznaczenie | null; telefon: boolean; zajete: readonly PoleTekstu[] }) {
+function Wezly({ u, k, r, zaznaczone, zajete }: { u: Uklad; k: Kamera; r: Rozmieszczenie; zaznaczone: Zaznaczenie | null; zajete: readonly PoleTekstu[] }) {
   const kursor = useRysowanie((s) => (s.ciagnie || s.od ? null : s.kursor));
-  const pod = kursor && wezelPod(u, k, kursor, promien(telefon));
+  const pod = kursor && wezelPod(u, k, kursor, promien());
   const wybrane = new Set(zaznaczone?.co === 'wezly' ? zaznaczone.ids : zaznaczone?.co === 'prety' ? u.prety.filter((p) => zaznaczone.ids.includes(p.id)).flatMap((p) => [p.od, p.do]) : []);
   return (
     <>
@@ -163,24 +163,24 @@ function opisDlugosci(start: Punkt, cel: Cel): string {
   return kat % 90 === 0 ? L : `${L}, ${zapis(kat, 0)}°`;
 }
 
-function Pioro({ u, k, telefon }: { u: Uklad; k: Kamera; telefon: boolean }) {
+const NAD_KURSOREM_PX = 34;
+
+function Pioro({ u, k }: { u: Uklad; k: Kamera }) {
   const s = useRysowanie();
   const E = rzut(k);
   const start = s.ciagnie === 'wezel' ? null : s.od;
   const { cel } = s;
-  const naPrecie = s.kursor && !s.ciagnie && s.narzedzie && s.narzedzie !== 'pret' && wezelPod(u, k, s.kursor, promien(telefon)) === null ? pretPod(u, k, s.kursor, promien(telefon)) : null;
+  const naPrecie = s.kursor && !s.ciagnie && s.narzedzie && s.narzedzie !== 'pret' && wezelPod(u, k, s.kursor, promien()) === null ? pretPod(u, k, s.kursor, promien()) : null;
   const wskazany = naPrecie && u.prety.find((p) => p.id === naPrecie.id)!;
   const c = cel && E(cel);
   const o = start && E(start);
   const dlugi = start && cel && dlugoscPodpisu(opisDlugosci(start, cel));
-  // Palec zasłaniałby dymek, więc na telefonie stoi on wyżej.
-  const wyzej = telefon ? 70 : 34;
   return (
     <>
       {s.ramka ? <rect className={css.ramka} x={s.ramka[0]} y={s.ramka[1]} width={s.ramka[2] - s.ramka[0]} height={s.ramka[3] - s.ramka[1]} /> : null}
       {wskazany ? <line className={css.duch} {...od(E(konce(u, wskazany)[0]), E(konce(u, wskazany)[1]))} /> : null}
-      {wskazany && s.narzedzie === 'przegub' ? <circle className={css.przegub} {...srodekKola(u, wskazany.id, naPrecie!.t, E)} r={4.5} /> : null}
-      {s.strzalka && s.kursor ? <Strzalka k={k} gdzie={s.kursor} kierunek={s.strzalka} wyzej={wyzej} /> : null}
+      {wskazany && s.narzedzie === 'przegub' ? <circle className={css.przegub} {...srodekKola(u, wskazany.id, naPrecie.t, E)} r={4.5} /> : null}
+      {s.strzalka && s.kursor ? <Strzalka k={k} gdzie={s.kursor} kierunek={s.strzalka} /> : null}
       {start && zUkosa(k) ? OSIE.map((os) => <line key={os} className={css.prowadnica} data-czynna={cel?.os === os || undefined} {...od(E({ ...start, [os]: start[os] - 30 }), E({ ...start, [os]: start[os] + 30 }))} />) : null}
       {cel && c && s.narzedzie === 'pret' && zUkosa(k) ? <NadPodloga u={u} cel={cel} E={E} /> : null}
       {cel && c && !cel.os ? Object.keys(cel.rowno ?? {}).map((os) => <Rowno key={os} u={u} os={os as Os} cel={cel} E={E} />) : null}
@@ -196,8 +196,8 @@ function Pioro({ u, k, telefon }: { u: Uklad; k: Kamera; telefon: boolean }) {
       ) : null}
       {start && cel && c && dlugi && !s.wpis && odleglosc(start, cel) > 1e-3 ? (
         <g data-dymek="">
-          <rect className={css.dymek} x={c[0] - dlugi / 2} y={c[1] - wyzej - 17} width={dlugi} height={24} rx={6} />
-          <text className={css.dymekTekst} x={c[0]} y={c[1] - wyzej} textAnchor="middle">{opisDlugosci(start, cel)}{cel.srodek ? ', środek' : ''}</text>
+          <rect className={css.dymek} x={c[0] - dlugi / 2} y={c[1] - NAD_KURSOREM_PX - 17} width={dlugi} height={24} rx={6} />
+          <text className={css.dymekTekst} x={c[0]} y={c[1] - NAD_KURSOREM_PX} textAnchor="middle">{opisDlugosci(start, cel)}{cel.srodek ? ', środek' : ''}</text>
         </g>
       ) : null}
     </>
@@ -213,12 +213,12 @@ function Wzor({ u, pret: id, E }: { u: Uklad; pret: string; E: (p: Punkt) => Px 
   return <line className={css.wzor} data-wzor={id} {...od(E(a), E(b))} />;
 }
 
-function Zapowiedz({ k, telefon }: { k: Kamera; telefon: boolean }) {
+function Zapowiedz({ k, waski }: { k: Kamera; waski: boolean }) {
   const u = useRysowanie((s) => s.zapowiedz);
 
   if (!u) return null;
 
-  const r = rozmiesc(u, k, telefon);
+  const r = rozmiesc(u, k, waski);
 
   return (
     <g className={css.zapowiedz} data-zapowiedz="">
@@ -242,7 +242,7 @@ function NadPodloga({ u, cel, E }: { u: Uklad; cel: Punkt; E: (p: Punkt) => Px }
 const SLAD_M = 0.25;
 
 /** Siła, zanim ktoś ją puści: idzie w stronę, w którą się ją ciągnie. */
-function Strzalka({ k, gdzie: [x, y], kierunek, wyzej }: { k: Kamera; gdzie: Px; kierunek: IdKierunku; wyzej: number }) {
+function Strzalka({ k, gdzie: [x, y], kierunek }: { k: Kamera; gdzie: Px; kierunek: IdKierunku }) {
   const [vx, vy, vz] = KIERUNKI[kierunek];
   const [ex, ey] = rzutKierunku({ ...k, s: 1 }, { x: vx, y: vy, z: vz });
   const [kx, ky] = [x + 56 * ex, y + 56 * ey];
@@ -251,7 +251,7 @@ function Strzalka({ k, gdzie: [x, y], kierunek, wyzej }: { k: Kamera; gdzie: Px;
     <g data-dymek="">
       <line className={css.duch} x1={x} y1={y} x2={kx - 8 * ex} y2={ky - 8 * ey} />
       <path className={css.grot} d={grot(kx, ky, ex / dl, ey / dl, 12)} />
-      <text className={css.podpowiedz} x={kx} y={ky - (kierunek === 'dol' ? -20 : wyzej / 2)} textAnchor="middle">{KIERUNEK_SLOWEM[kierunek]}</text>
+      <text className={css.podpowiedz} x={kx} y={ky - (kierunek === 'dol' ? -20 : NAD_KURSOREM_PX / 2)} textAnchor="middle">{KIERUNEK_SLOWEM[kierunek]}</text>
     </g>
   );
 }

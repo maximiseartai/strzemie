@@ -25,23 +25,23 @@ function przetnij(w: Policzone, a: Punkt, b: Punkt): Przeciecie {
   return w.praca === 'tarcza' ? przecietaTarcza(w, w, a, b) : przecietaPlyta({ siatka: w.siatka, znajdz: znajdz(w) }, w, a, b);
 }
 
-export function WykresPowierzchni({ telefon }: { telefon: boolean }) {
+export function WykresPowierzchni() {
   const p = usePowierzchnia((s) => s.powierzchnia)!;
   const { wynik, dobry } = useWynik();
   if (p.obrys.length === 0) return <Pusto>Najpierw narysuj {p.praca === 'tarcza' ? 'ścianę' : 'płytę'}.</Pusto>;
   if (p.podpory.length === 0) return <Pusto>Najpierw dodaj podpory.</Pusto>;
   if (wynik && !jestPoliczone(wynik)) return <Pusto>{wynik.uwagi[0]?.tresc ?? 'Nie da się policzyć.'}</Pusto>;
   if (dobry?.praca !== p.praca) return null;
-  return <Kreska p={p} w={dobry} telefon={telefon} />;
+  return <Kreska p={p} w={dobry} />;
 }
 
-function Kreska({ p, w, telefon }: { p: Powierzchnia; w: Policzone; telefon: boolean }) {
+function Kreska({ p, w }: { p: Powierzchnia; w: Policzone }) {
   const [podlacz, { szer, wys }, ref] = useRozmiar();
   const kreska = useEkran((s) => s.kreska);
   const wReku = useRef<{ ktory: 0 | 1 | 'cala'; od: Punkt; start: readonly [Punkt, Punkt] } | null>(null);
   const c = obszar(p.obrys);
   const [L, H] = [c.x1 - c.x0, c.y1 - c.y0];
-  const s = Math.max(Math.min((szer - 2 * (telefon ? 28 : ZAPAS.x)) / L, (wys - 2 * (telefon ? 14 : ZAPAS.y)) / H), 1);
+  const s = Math.max(Math.min((szer - 2 * (ZAPAS.x)) / L, (wys - 2 * (ZAPAS.y)) / H), 1);
   const E = (q: Punkt): Px => [szer / 2 + s * (q.x - (c.x0 + c.x1) / 2), wys / 2 - s * (q.y - (c.y0 + c.y1) / 2)];
   const zPx = (x: number, y: number): Punkt => ({ x: (x - szer / 2) / s + (c.x0 + c.x1) / 2, y: (wys / 2 - y) / s + (c.y0 + c.y1) / 2 });
   const [a, b] = kreska.map((q) => ({ x: c.x0 + q.x * L, y: c.y0 + q.y * H })) as [Punkt, Punkt];

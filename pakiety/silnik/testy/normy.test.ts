@@ -8,7 +8,7 @@ import { boki, slup, zbrojenie, zestaw as zestawSlupa } from './slup-pomoc.ts';
 import type { DaneStopy } from '../src/stopa/index.ts';
 import { sily, stopa, zestaw } from './stopa-pomoc.ts';
 
-function niepewne<Wynik>(wynik: Wynik): string[] {
+function niepewne(wynik: readonly unknown[]): string[] {
   const zle: string[] = [];
 
   JSON.stringify(wynik, (_, w: Partial<Krok> | null) => {

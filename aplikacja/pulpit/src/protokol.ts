@@ -6,6 +6,7 @@ import { readFile } from 'node:fs/promises';
 import { extname, join, resolve, sep } from 'node:path';
 import { protocol } from 'electron';
 import type { Polaczenie } from './serwer.ts';
+import { kawalkami, noweWysylanie, type Wysylanie } from './wysylanie.ts';
 
 export const SCHEMAT = 'strzemie';
 const HOST = 'app';
@@ -24,12 +25,18 @@ export function zglosSchemat(): void {
   protocol.registerSchemesAsPrivileged([{ scheme: SCHEMAT, privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true, codeCache: true } }]);
 }
 
-export function obsluzSchemat(strona: string, polaczenie: () => Promise<Polaczenie>): void {
+export function obsluzSchemat(strona: string, polaczenie: () => Promise<Polaczenie>): Pick<Wysylanie, 'wszystkoWyszlo'> {
+  const wysylanie = noweWysylanie();
+
   protocol.handle(SCHEMAT, async (pytanie) => {
     const url = new URL(pytanie.url);
+
     if (url.host !== HOST) return new Response(null, { status: 404 });
-    return url.pathname.startsWith('/api/') ? doSerwera(pytanie, url, polaczenie) : plik(strona, url.pathname);
+
+    return wysylanie.sledzona(await (url.pathname.startsWith('/api/') ? doSerwera(pytanie, url, polaczenie) : plik(strona, url.pathname)));
   });
+
+  return wysylanie;
 }
 
 async function doSerwera(pytanie: Request, url: URL, polaczenie: () => Promise<Polaczenie>): Promise<Response> {
@@ -51,7 +58,7 @@ async function plik(strona: string, sciezka: string): Promise<Response> {
   const rodzaj = RODZAJE[extname(cel)];
   if (!cel.startsWith(strona + sep) || rodzaj === undefined) return new Response(null, { status: 404 });
   const tresc = await readFile(cel).catch(() => null);
-  return tresc === null ? new Response(null, { status: 404 }) : new Response(new Uint8Array(tresc), { headers: { 'content-type': rodzaj, 'x-content-type-options': 'nosniff' } });
+  return tresc === null ? new Response(null, { status: 404 }) : new Response(kawalkami(tresc), { headers: { 'content-type': rodzaj, 'x-content-type-options': 'nosniff' } });
 }
 
 export const katalogStrony = (): string => join(import.meta.dirname, 'strona');

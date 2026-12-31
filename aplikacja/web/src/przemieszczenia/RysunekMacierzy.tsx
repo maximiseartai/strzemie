@@ -6,8 +6,6 @@ import { useMemo, type KeyboardEvent } from 'react';
 import { bezResztek, type Uklad } from '@strzemie/uklady';
 import { przyczynaObciazenia, stanPrzyQ, wszystkiePrzemieszczenia, zredukowany, type KoniecElementu, type MetodaMacierzowa } from '@strzemie/metody';
 import { grot, luk } from '../schemat/ksztalty.ts';
-import { TELEFON } from '../stan/widok.ts';
-import { useZapytanie } from '../ui/kursor.tsx';
 import { dana, W4 } from './liczby.ts';
 import type { Podstawa } from './obliczenia.ts';
 import { jestBelka, Plotno } from './Plotno.tsx';
@@ -37,8 +35,7 @@ export function RysunekMacierzy({ podstawa, metoda: m, najwyzej }: { podstawa: P
 function Konstrukcja({ podstawa: { uklad, przyczyny }, m, najwyzej }: { podstawa: Podstawa; m: MetodaMacierzowa; najwyzej: number }) {
   const { element, pole, etap, mnoznik } = { ...usePrzemieszczenia(), mnoznik: usePrzemieszczenia((s) => s.powiekszenie) };
   const belka = jestBelka(uklad);
-  const telefon = useZapytanie(TELEFON);
-  const margines = { gora: 78 + wysokoscPieter(uklad), prawo: telefon ? 52 : 64, dol: belka ? 84 : 64, lewo: telefon ? 60 : 64 };
+  const margines = { gora: 78 + wysokoscPieter(uklad), prawo: 64, dol: belka ? 84 : 64, lewo: 64 };
   const wynik = useMemo(() => stanPrzyQ(m, przyczyny, wszystkiePrzemieszczenia(m, przyczyny, zredukowany(m, przyczyny).q)), [m, przyczyny]);
   const jednostkowy = useMemo(() => (pole && !m.przemieszczenia[pole[1]]!.wPrzegubie ? stanPrzyQ(m, [], m.przemieszczenia.map((_, k) => Number(k === pole[1]))) : null), [m, pole]);
   const widoczny = jednostkowy ?? (etap === 'rozwiazana' ? wynik : null);

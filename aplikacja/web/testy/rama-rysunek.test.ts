@@ -39,7 +39,7 @@ describe('podpisy na wykresach ramy', () => {
       const calosc = wynikRamy(u) as Obliczona;
       const o = policzObwiednie(u, 'sgn')!;
       const obwiednia = widziany(u, calosc, 'obwiednia', o) as Obliczona;
-      const k = kadruj({ ...u, obciazenia: [] }, { szer, wys }, Z_PRZODU, { telefon: true, nalozone: 64, zWymiarami: false });
+      const k = kadruj({ ...u, obciazenia: [] }, { szer, wys }, Z_PRZODU, { waski: true, nalozone: 64, zWymiarami: false });
 
       for (const co of ['M', 'V', 'N'] as const) {
         const wykresy = obwiedniaPretow(u, obwiednia, o, k, co, 40);
@@ -55,7 +55,7 @@ describe('podpisy na wykresach ramy', () => {
     for (const rodzaj of ZACZATKI.kratownica.parametry.flatMap((p) => ('opcje' in p ? p.opcje.map((o) => o.wartosc) : []))) for (const pola of [4, 6, 8]) {
       const u = zbudujZaczatek('kratownica', { ...ZACZATKI.kratownica.start, rodzaj, pola });
       const w = wynikRamy(u) as Obliczona;
-      const k = kadruj({ ...u, obciazenia: [] }, { szer, wys }, Z_PRZODU, { telefon: szer < 600, nalozone: 64, zWymiarami: false });
+      const k = kadruj({ ...u, obciazenia: [] }, { szer, wys }, Z_PRZODU, { waski: szer < 600, nalozone: 64, zWymiarami: false });
       const wykresy = wykresPretow(u, w, k, 'N', 40, 'wszystkie');
 
       expect(nachodzace(wykresy), `${rodzaj}, ${pola}`).toEqual([]);
@@ -65,7 +65,7 @@ describe('podpisy na wykresach ramy', () => {
 
   it('siła pręta kratownicy stoi przy swoim pręcie, a nie na podporze pod nim', () => {
     const u = zbudujZaczatek('kratownica');
-    const k = kadruj({ ...u, obciazenia: [] }, { szer: 358, wys: 300 }, Z_PRZODU, { telefon: true, nalozone: 38, zWymiarami: false });
+    const k = kadruj({ ...u, obciazenia: [] }, { szer: 358, wys: 300 }, Z_PRZODU, { waski: true, nalozone: 38, zWymiarami: false });
     const { wezly } = rozmiesc(u, k, true);
 
     for (const { pret: id, podpisy } of wykresPretow(u, wynikRamy(u) as Obliczona, k, 'N', 14, 'wszystkie')) for (const { x, y } of podpisy) {
@@ -78,11 +78,11 @@ describe('podpisy na wykresach ramy', () => {
     }
   });
 
-  it('pręt z największą siłą ma na telefonie litery na obu końcach, bo zdanie nazywa go od nich', () => {
+  it('pręt z największą siłą ma na wąskim rysunku litery na obu końcach, bo zdanie nazywa go od nich', () => {
     for (const id of ['kratownica', 'rama', 'rama3d'] as const) {
       const u = { ...zbudujZaczatek(id), obciazenia: [] };
       const w = wynikRamy(zbudujZaczatek(id)) as Obliczona;
-      const k = kadruj(u, { szer: 358, wys: 300 }, Z_PRZODU, { telefon: true, nalozone: 22, zWymiarami: false });
+      const k = kadruj(u, { szer: 358, wys: 300 }, Z_PRZODU, { waski: true, nalozone: 22, zWymiarami: false });
       const { od, do: dokad } = u.prety.find((p) => p.id === w.naj.N.pret)!;
       const nazwy = nazwyWezlow(u, k, { ...rozmiesc(u, k, true), podpisy: [] }, new Set([od, dokad]), wykresPretow(u, w, k, 'N', 22, 'wszystkie').flatMap((q) => q.podpisy.map(poleTekstu)));
 
@@ -93,8 +93,8 @@ describe('podpisy na wykresach ramy', () => {
   it('kropka wskazania leży pod liczbami, więc nie zasłania cyfr', () => {
     const u = ramy[0]!;
     const o = policzObwiednie(u, 'sgn')!;
-    const w = widziany(u, wynikRamy(u) as Obliczona, 'obwiednia', o) as Obliczona;
-    const k = kadruj({ ...u, obciazenia: [] }, { szer: 380, wys: 300 }, Z_PRZODU, { telefon: true, nalozone: 64, zWymiarami: false });
+    const w = widziany(u, wynikRamy(u), 'obwiednia', o) as Obliczona;
+    const k = kadruj({ ...u, obciazenia: [] }, { szer: 380, wys: 300 }, Z_PRZODU, { waski: true, nalozone: 64, zWymiarami: false });
     const html = renderToStaticMarkup(createElement(Liczby, { u, k, w, wykresy: obwiedniaPretow(u, w, o, k, 'M', 40), m: wMiejscu(u, 'sgn', najwieksze(u, o, 'M')), wysokosc: 40 }));
     expect(html.match(/<text/g)!.length).toBeGreaterThan(8);
     expect(html.indexOf('<circle')).toBeGreaterThan(-1);
@@ -110,7 +110,7 @@ describe('obciążenia na rysunku', () => {
 
   const rysunek = (schemat: string) => {
     const u: Uklad = { ...polozona.uklad, obciazenia: polozona.uklad.obciazenia.filter((o) => o.przypadek === schemat) };
-    const k = kadruj(u, { szer: 900, wys: 500 }, Z_PRZODU, { telefon: false, nalozone: 0, zWymiarami: false });
+    const k = kadruj(u, { szer: 900, wys: 500 }, Z_PRZODU, { waski: false, nalozone: 0, zWymiarami: false });
 
     return { u, r: rozmiesc(u, k, false) };
   };
@@ -153,7 +153,7 @@ describe('obciążenia na rysunku', () => {
 
 it('te same siły obok siebie podpisuje tylko tyle razy, ile się mieści', () => {
   const kratownica = zbudujZaczatek('kratownica');
-  const sposob = { telefon: true, nalozone: 0, zWymiarami: true };
+  const sposob = { waski: true, nalozone: 0, zWymiarami: true };
 
   const widoczneSily = (szer: number) => {
     const k = kadruj(kratownica, { szer, wys: 558 }, Z_PRZODU, sposob);

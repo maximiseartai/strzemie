@@ -10,19 +10,19 @@ import { ekran, ustaw } from './stan.ts';
 
 let okno: Okno = { szer: 800, wys: 600, lewo: 0, prawo: 0, dol: 0 };
 
-let telefon = false;
+let waski = false;
 
 /** Z czego się zaczyna: ścianę widać na wprost, a płytę z ukosa, bo dopiero wtedy widać, że się ugina. */
 export const widokStartowy = (praca: 'tarcza' | 'plyta', pustaKartka: boolean): IdWidoku => (praca === 'tarcza' ? 'bok' : pustaKartka ? 'gora' : 'start');
 
-let ostatnia: { p: Powierzchnia; telefon: boolean; rzecz: Ogladane } | null = null;
+let ostatnia: { p: Powierzchnia; waski: boolean; rzecz: Ogladane } | null = null;
 
 function rzeczNaEkranie(): Ogladane | null {
   const { powierzchnia: p } = usePowierzchnia.getState();
 
   if (!p) return null;
 
-  if (ostatnia?.p !== p || ostatnia.telefon !== telefon) ostatnia = { p, telefon, rzecz: ogladanaPowierzchnia(p, telefon) };
+  if (ostatnia?.p !== p || ostatnia.waski !== waski) ostatnia = { p, waski, rzecz: ogladanaPowierzchnia(p, waski) };
 
   return ostatnia.rzecz;
 }
@@ -33,9 +33,9 @@ const strona = () => {
   return katyKamery(widok ? KIERUNKI_KAMERY[widok] : useKamera.getState());
 };
 
-export function ustawMiejsce(nowe: Okno, naTelefonie: boolean, { pierwszyRaz, krawedzWReku }: { pierwszyRaz: boolean; krawedzWReku: boolean }): void {
+export function ustawMiejsce(nowe: Okno, naWaskim: boolean, { pierwszyRaz, krawedzWReku }: { pierwszyRaz: boolean; krawedzWReku: boolean }): void {
   okno = nowe;
-  telefon = naTelefonie;
+  waski = naWaskim;
   const rzecz = rzeczNaEkranie();
 
   if (!rzecz) return;

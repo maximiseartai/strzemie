@@ -1,5 +1,5 @@
-import { createHash, timingSafeEqual } from 'node:crypto';
 import type { Context, MiddlewareHandler } from 'hono';
+import { takieSame } from './dowod.ts';
 
 const NA_MINUTE = 120;
 
@@ -7,24 +7,24 @@ const LOKALNE = new Set(['127.0.0.1', 'localhost', '[::1]']);
 
 const TOKEN = /^Bearer ([\w-]{20,100})$/;
 
-const skrot = (t: string): Buffer => createHash('sha256').update(t).digest();
-
 const lokalny = (c: Context): boolean => LOKALNE.has(new URL(c.req.url).hostname);
 
-export function drzwiAgenta(token: () => string | null): MiddlewareHandler {
+export const tylkoProgramNaTymKomputerze = (token: () => string | null): MiddlewareHandler => async (c, dalej) => {
+  if (token() === null) return c.text('Nie ma takiego adresu.', 404);
+
+  if (c.req.header('origin') !== undefined) return c.text('Strony w przeglądarce nie mają tu dostępu.', 403);
+
+  return lokalny(c) ? dalej() : c.text('Serwer przyjmuje tylko połączenia z tego komputera.', 403);
+};
+
+export function tylkoZTokenem(token: () => string | null): MiddlewareHandler {
   let okres = { od: 0, ile: 0 };
 
   return async (c, dalej) => {
     const wazny = token();
-
-    if (wazny === null) return c.text('Nie ma takiego adresu.', 404);
-
-    if (c.req.header('origin') !== undefined) return c.text('Strony w przeglądarce nie mają tu dostępu.', 403);
-
-    if (!lokalny(c)) return c.text('Serwer przyjmuje tylko połączenia z tego komputera.', 403);
     const podany = TOKEN.exec(c.req.header('authorization') ?? '')?.[1];
 
-    if (podany === undefined || !timingSafeEqual(skrot(podany), skrot(wazny))) {
+    if (wazny === null || podany === undefined || !takieSame(podany, wazny)) {
       return c.text('Brak ważnego tokenu. Skopiuj polecenie jeszcze raz ze strony Agent w Strzemieniu.', 401, { 'WWW-Authenticate': 'Bearer' });
     }
 

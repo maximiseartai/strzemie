@@ -13,7 +13,7 @@ function policz(u: Uklad, masy: Masa[]): Drgania {
   return d.drgania;
 }
 /** Postać z książki ma dowolną skalę i znak, więc porównuje się proporcje. */
-const proporcje = (A: readonly number[], zrodlo: readonly number[], wzgledem = 6e-3) => { const k = zrodlo.reduce((n, v, i) => (Math.abs(v) > Math.abs(zrodlo[n]!) ? i : n), 0); zrodlo.forEach((v, i) => expect(Math.abs(A[i]! / A[k]! - v / zrodlo[k]!), `${i}: ${A}`).toBeLessThan(wzgledem)); };
+const proporcje = (A: readonly number[], zrodlo: readonly number[], wzgledem = 6e-3) => { const k = zrodlo.reduce((n, v, i) => (Math.abs(v) > Math.abs(zrodlo[n]!) ? i : n), 0); zrodlo.forEach((v, i) => expect(Math.abs(A[i]! / A[k]! - v / zrodlo[k]!), `${i}: ${A.join()}`).toBeLessThan(wzgledem)); };
 
 describe(`zadanie 11: słup 4 m z wysięgiem 1 m, 300 kg w połowie słupa i 100 kg na wysięgu, EI = 6000 kNm², ${POZNAN}/dynamika2.pdf`, () => {
   const EI = 6000;

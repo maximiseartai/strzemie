@@ -239,7 +239,7 @@ describe('przykłady z literatury', () => {
     }
     // Każda wielkość ze źródła jest porównana albo jawnie pominięta.
     const pominiete = Object.keys(POMINIETE_WIELKOSCI).filter((k) => k.startsWith(`${p.id}/`)).map((k) => k.split('/')[1]);
-    expect([...porownania.map(([k]) => k), ...pominiete].sort()).toEqual(Object.keys(p.wynik_zrodla).sort());
+    expect(new Set([...porownania.map(([k]) => k), ...pominiete])).toEqual(new Set(Object.keys(p.wynik_zrodla)));
   });
 
   it('pomija tylko przykłady, które istnieją i mają powód', () => {

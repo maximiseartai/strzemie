@@ -3,13 +3,14 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 
+import { JADRA, wolnoWJadrze } from './jadra.ts';
 import type { Uwaga } from './reszta.ts';
 
 interface Diagnoza {
   readonly message: string;
   readonly code?: string;
   readonly filename: string;
-  readonly labels: readonly { readonly span: { readonly line: number } }[];
+  readonly labels: readonly { readonly span: { readonly line: number; readonly offset: number; readonly length: number } }[];
 }
 
 interface WynikOxlinta {
@@ -64,23 +65,36 @@ function wartoscUwagi(regula: string, tresc: string): number {
   return liczbaWierszy;
 }
 
+const ELEMENT_BEZ_SPRAWDZENIA = 'typescript/no-non-null-assertion';
+
+function fragment({ filename, labels }: Diagnoza): string {
+  const { offset, length } = labels[0]?.span ?? { offset: 0, length: 0 };
+
+  return readFileSync(filename).subarray(offset, offset + length).toString('utf8');
+}
+
+const maZgodeJadra = (diagnoza: Diagnoza): boolean =>
+  JADRA.length > 0 && nazwaReguly(diagnoza.code) === ELEMENT_BEZ_SPRAWDZENIA && wolnoWJadrze(JADRA, diagnoza.filename, fragment(diagnoza));
+
 export function sprawdzOxlintem(pliki: readonly string[]): Uwaga[] {
   if (pliki.length === 0) {
     return [];
   }
 
   const wynik: WynikOxlinta = JSON.parse(
-    uruchom(['--config', KONFIGURACJA, '--disable-nested-config', '--no-ignore=vcs,cli', '--format', 'json', ...pliki]),
+    uruchom(['--type-aware', '--config', KONFIGURACJA, '--disable-nested-config', '--no-ignore=vcs,cli', '--format', 'json', ...pliki]),
   );
 
   if (wynik.number_of_files !== pliki.length) {
     throw new Error(`Oxlint sprawdził ${wynik.number_of_files} plików z ${pliki.length}. Reszta jest gdzieś wyłączona.`);
   }
 
-  return wynik.diagnostics.map(({ code, filename, labels, message }) => {
+  return wynik.diagnostics.flatMap((diagnoza) => {
+    if (maZgodeJadra(diagnoza)) return [];
+    const { code, filename, labels, message } = diagnoza;
     const regula = nazwaReguly(code);
 
-    return { plik: filename, linia: labels[0]?.span.line ?? 1, regula, powod: message, wartosc: wartoscUwagi(regula, message) };
+    return [{ plik: filename, linia: labels[0]?.span.line ?? 1, regula, powod: message, wartosc: wartoscUwagi(regula, message) }];
   });
 }
 
@@ -112,7 +126,7 @@ export function wlaczoneReguly(tekstKonfiguracji: string): ReadonlySet<string> {
       }),
     );
 
-    const { rules }: { readonly rules: { readonly [regula: string]: string | readonly [string] } } = JSON.parse(uruchom(['--config', plik, '--print-config']));
+    const { rules }: { readonly rules: { readonly [regula: string]: string | readonly [string] } } = JSON.parse(uruchom(['--type-aware', '--config', plik, '--print-config']));
 
     return new Set(Object.entries(rules).flatMap(([regula, poziom]) => ([poziom].flat()[0] === 'allow' ? [] : [regula])));
   } finally {

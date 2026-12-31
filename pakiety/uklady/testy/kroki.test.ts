@@ -1,4 +1,5 @@
 /** Kroki dla studenta: każde równanie, które wypisujemy, musi się zgadzać, a siły muszą być te same co z układu równań. */
+import { runInNewContext } from 'node:vm';
 import { describe, expect, it } from 'vitest';
 import type { Krok } from '@strzemie/silnik';
 import { krokiUkladu, policzUklad, przekrojRittera, rachunek, zbudujGotowy, type Policzony, type RodzajKratownicy, type Rozdzial } from '../src/index.ts';
@@ -12,7 +13,7 @@ const kroki = (r: Rozdzial) => r.czesci.flatMap((c) => c.kroki);
 function lewaStrona(k: Krok): number {
   const wzor = k.podstawienie.replace(/ = 0$/, '').replaceAll(k.symbol, `(${k.wynik})`).replaceAll('{,}', '.').replaceAll(String.raw`\cdot`, '*');
   if (!/^[-+*(). \de]+$/.test(wzor)) throw new Error(`Niezrozumiałe równanie: ${k.podstawienie}`);
-  return Function(`return ${wzor.replace(/-\s*\(?-/g, (m) => (m.includes('(') ? '-(-' : '+'))}`)() as number;
+  return Number(runInNewContext(wzor.replace(/-\s*\(?-/g, (m) => (m.includes('(') ? '-(-' : '+'))));
 }
 const skalaRownania = (k: Krok) => Math.max(1, ...[...k.podstawienie.matchAll(/\d+(?:\{,\}\d+)?/g)].map((m) => Number(m[0].replace('{,}', '.'))));
 

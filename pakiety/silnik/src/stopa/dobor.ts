@@ -87,7 +87,7 @@ function najmniejszyRzut(stopaO: (L: number, B: number) => DaneStopy, dane: Dane
     if (kon <= najszersza && lepsza(nL, kon)) naj = { nL, nB: kon };
   }
   if (!naj) return null;
-  const { nL, nB } = naj as { nL: number; nB: number };
+  const { nL, nB } = naj;
   return { L: rodzaj === 'lawa' ? 1 : zaokraglij(nL * modul), B: zaokraglij(nB * modul) };
 }
 

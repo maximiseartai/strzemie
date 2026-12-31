@@ -23,7 +23,7 @@ interface Props {
   patrz: (widok: IdWidoku) => void;
   rysowana?: Os | null;
   wzdluzOsi?: WidokWzdluzOsi;
-  telefon: boolean;
+  maly: boolean;
   lewo: number;
   dol: number;
 }
@@ -60,17 +60,17 @@ function Rysunek({ k, w, rysowana, wskazana, onSciana }: { k: Kamera; w: Wymiary
   );
 }
 
-export function ZnacznikOsi({ telefon, lewo, dol, ...reszta }: Props) {
+export function ZnacznikOsi({ maly, lewo, dol, ...reszta }: Props) {
   const miejsce = useRef<HTMLDivElement>(null);
   const ustepuje = useUstepuje(miejsce);
   const styl = { left: lewo, bottom: dol } satisfies CSSProperties;
 
-  return <div ref={miejsce} className={css.miejsce} style={styl} data-znacznik-osi="" data-ustepuje={ustepuje || undefined}>{telefon ? <NaTelefonie {...reszta} /> : <NaKomputerze {...reszta} />}</div>;
+  return <div ref={miejsce} className={css.miejsce} style={styl} data-znacznik-osi="" data-ustepuje={ustepuje || undefined}>{maly ? <Maly {...reszta} /> : <Duzy {...reszta} />}</div>;
 }
 
-type Srodek = Omit<Props, 'telefon' | 'lewo' | 'dol'>;
+type Srodek = Omit<Props, 'maly' | 'lewo' | 'dol'>;
 
-function NaKomputerze({ k, widok, patrz, rysowana = null, wzdluzOsi = WZDLUZ_OSI }: Srodek) {
+function Duzy({ k, widok, patrz, rysowana = null, wzdluzOsi = WZDLUZ_OSI }: Srodek) {
   const w = WYMIARY_ZNACZNIKA.duzy;
   const nacisniety = useRef<{ x: number; y: number } | null>(null);
   const { oko } = osieKamery(k);
@@ -112,8 +112,8 @@ function NaKomputerze({ k, widok, patrz, rysowana = null, wzdluzOsi = WZDLUZ_OSI
   );
 }
 
-function NaTelefonie({ k, widok, patrz, rysowana = null }: Srodek) {
-  const w = WYMIARY_ZNACZNIKA.telefon;
+function Maly({ k, widok, patrz, rysowana = null }: Srodek) {
+  const w = WYMIARY_ZNACZNIKA.maly;
   const T = naTarczy(k, w);
 
   return (

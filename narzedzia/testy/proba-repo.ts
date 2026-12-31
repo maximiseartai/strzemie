@@ -1,5 +1,5 @@
 import { execFile } from 'node:child_process';
-import { cp, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { cp, mkdir, mkdtemp, readFile, rm, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 
@@ -20,8 +20,10 @@ export interface ProbneRepo {
   readonly git: (...argumenty: readonly string[]) => Promise<Wynik>;
   readonly commit: () => Promise<string>;
   readonly lint: (podstawa?: string) => Promise<Wynik>;
+  readonly lintZmienionych: () => Promise<Wynik>;
   readonly zapiszDlug: () => Promise<Wynik>;
   readonly typy: (...argumenty: readonly string[]) => Promise<Wynik>;
+  readonly dajBiblioteki: () => Promise<void>;
 }
 
 const KORZEN = resolve(import.meta.dirname, '../..');
@@ -36,7 +38,7 @@ export async function posprzataj(): Promise<void> {
   await Promise.all(katalogi.splice(0).map((katalog) => rm(katalog, { recursive: true })));
 }
 
-export async function konfiguracja(reguly: Readonly<Record<string, string | readonly [string, Readonly<Record<string, string>>]>> = {}): Promise<string> {
+export async function konfiguracja(reguly: Readonly<Record<string, string>> = {}): Promise<string> {
   const wzor: { readonly jsPlugins: readonly WtyczkaJs[]; readonly rules: Readonly<Record<string, string>> } = JSON.parse(
     await readFile(join(KORZEN, '.oxlintrc.json'), 'utf8'),
   );
@@ -78,8 +80,14 @@ function repoWKatalogu(katalog: string): ProbneRepo {
       return (await git('rev-parse', 'HEAD')).wyjscie.trim();
     },
     lint: (podstawa) => uruchom(process.execPath, [SPRAWDZ], podstawa),
+    lintZmienionych: () => uruchom(process.execPath, [SPRAWDZ, '--zmienione']),
     zapiszDlug: () => uruchom(process.execPath, [SPRAWDZ, '--zapisz']),
     typy: (...argumenty) => uruchom(process.execPath, [join(KORZEN, 'narzedzia/typy.ts'), ...argumenty]),
+    dajBiblioteki: async () => {
+      await symlink(join(KORZEN, 'node_modules'), join(katalog, 'node_modules'));
+      await writeFile(join(katalog, '.gitignore'), 'node_modules\n');
+      await writeFile(join(katalog, 'tsconfig.json'), JSON.stringify({ extends: join(KORZEN, 'tsconfig.baza.json'), compilerOptions: { lib: ['ES2024', 'DOM'], types: ['vite/client'] } }));
+    },
   };
 }
 

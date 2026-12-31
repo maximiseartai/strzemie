@@ -136,7 +136,7 @@ function zWarstw(o: Extract<Obciazenie, { rodzaj: 'liniowe' }>, belka: Projekt['
   const calosc: Surowy = { nazwa: o.nazwa || 'Obciążenie', dzialanie: o.dzialanie, charakterystyczne: o.q1 };
   if (!o.zeStropu || o.zeStropu.strop.rozklad.rodzaj !== 'pasmo') return [calosc];
   const { strop, czesc } = o.zeStropu;
-  const zebrane = zbierzStrop(strop, belka as Projekt['belka'], { x1: o.x1, x2: o.x2 });
+  const zebrane = zbierzStrop(strop, belka, { x1: o.x1, x2: o.x2 });
   const szerokosc = naM2Plyty ? [] : [m(zebrane.szerokosc)];
   const wiersze = czesc === 'stale'
     ? strop.warstwy.map((w) => zIloczynu(w.nazwa, 'G', 'grubosc' in w ? [zMilimetrow(w.grubosc), naM3(w.ciezar), ...szerokosc] : [naM2(ciezarWarstwy(w)), ...szerokosc]))
@@ -175,7 +175,7 @@ function zBelkiAlboPlyty(t: Teczka, sily: Policzone, s: SilySztuki): ZebraneObci
     if (o.id === CIEZAR_BEZ_PLYTY) rownomierne.push(...srodnikPodPlyta(d as Projekt));
     else if (o.rodzaj === 'liniowe' && o.q1 === o.q2 && pionowe(o)) {
       const [od, dokad] = [wSrodku(o.x1), wSrodku(o.x2)];
-      const wiersze = zWarstw(o, d.belka as Projekt['belka'], plyta);
+      const wiersze = zWarstw(o, d.belka, plyta);
       if (rowne(od, 0) && rowne(dokad, L)) rownomierne.push(...wiersze);
       else odcinki.set(`${od}:${dokad}`, [...(odcinki.get(`${od}:${dokad}`) ?? []), ...wiersze]);
     } else if (o.rodzaj === 'sila' && pionowe(o)) punkty.push({ x: o.x, wiersze: [{ nazwa: o.nazwa || 'Siła', dzialanie: o.dzialanie, charakterystyczne: o.P }] });

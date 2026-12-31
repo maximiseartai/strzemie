@@ -14,7 +14,7 @@ const zZdania = z.string().brand<'zdanie'>();
 
 export type Zdanie = z.output<typeof zZdania>;
 
-type Stale<T extends string> = Record<never, never> extends Record<T, 1> ? never : T;
+type Stale<T extends string> = Partial<Record<T, 1>> extends Record<T, 1 | undefined> ? never : T;
 
 type Wstawka<T> = T extends number | Zdanie ? T : T extends string ? Stale<T> : never;
 

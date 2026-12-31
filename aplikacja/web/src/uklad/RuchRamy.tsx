@@ -136,7 +136,7 @@ export function RysunekRuchu({ u, ksztalt, opis, wObieStrony, przeguby }: PropsR
   const [podlacz, { szer, wys }] = useRozmiar();
   const bez = useMemo((): Uklad => ({ ...u, obciazenia: [] }), [u]);
   const [az, el] = [useKamera((s) => s.az), useKamera((s) => s.el)];
-  const k = useMemo(() => (szer > 0 ? kadruj(bez, { szer, wys }, { az, el }, { telefon: true, nalozone: MIEJSCE_NA_RUCH_PX, zWymiarami: false }) : null), [bez, szer, wys, az, el]);
+  const k = useMemo(() => (szer > 0 ? kadruj(bez, { szer, wys }, { az, el }, { waski: true, nalozone: MIEJSCE_NA_RUCH_PX, zWymiarami: false }) : null), [bez, szer, wys, az, el]);
   const r = k && rozmiesc(bez, k, true);
   const nazwy = k && r ? nazwyWezlow(bez, k, { ...r, podpisy: [] }, new Set(), []) : [];
 

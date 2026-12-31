@@ -155,7 +155,7 @@ describe('dwa programy na starym protokole naraz', () => {
 
     const polacz = async (name: string) => {
       const k = new KlientV1({ name, version: '1' });
-      await k.connect(new HttpV1(new URL(`${p.adres}/mcp`), { requestInit: { headers: { Authorization: `Bearer ${p.plik().token}` } } }) as never);
+      await k.connect(new HttpV1(new URL(`${p.adres}/mcp`), { requestInit: { headers: { Authorization: `Bearer ${p.plik().token}` } } }));
 
       return k;
     };
@@ -217,12 +217,12 @@ describe('włącznik i token', () => {
     await p.zamknij();
     posprzataj(p);
   });
-  it('po ponownym uruchomieniu programu token jest ten sam', async () => {
+  it('po ponownym uruchomieniu na tym samym porcie token jest ten sam', async () => {
     const p = await wlaczony();
     const { token } = p.plik();
     await p.zamknij();
-    const drugi = await program(undefined, p.katalog);
-    expect(drugi.plik()).toMatchObject({ token, adres: drugi.adres });
+    const drugi = await program(undefined, p.katalog, undefined, Number(new URL(p.adres).port));
+    expect(drugi.plik()).toMatchObject({ token, adres: p.adres });
     await drugi.zamknij();
     posprzataj(drugi);
   });
@@ -246,7 +246,7 @@ describe('aplikacja na komputer', () => {
     const nowy = await wolaj(poZamknieciu, 'dokument', { wersja, zrob: { co: 'nowy', rodzaj: 'belka' } });
     const { dane } = await wolaj(poZamknieciu, 'oddaj', { wersja: nowy.dane.wersja, format: 'link' });
     expect(dane.link).toMatch(/^strzemie:\/\/app\/#belka=/);
-    expect(dane.uwagi!.join(' ')).not.toContain('npm start');
+    expect(dane.uwagi.join(' ')).not.toContain('npm start');
     await poZamknieciu.close();
     posprzataj(p);
   });

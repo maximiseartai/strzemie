@@ -1,7 +1,6 @@
 /** Ile jeszcze uniesie belka: jedno pytanie, jedna liczba i miejsce, które ją ogranicza. */
 import { lazy, Suspense, useMemo } from 'react';
 import { ZPaskami } from '../powloka/Paski.tsx';
-import { useUklad } from '../powloka/uklad.ts';
 import { useProjekt } from '../stan/projekt.ts';
 import Odpowiedz from './Odpowiedz.tsx';
 import Pytanie from './Pytanie.tsx';
@@ -20,12 +19,11 @@ export default function Uniesie() {
     return pytanie && { projekt, pytanie, niewiadome: stan.stoi ? stan.niewiadome : [], zUgieciem: stan.zUgieciem };
   }, [projekt, stan]);
   const gotowe = usePraca('uniesie', zadanie);
-  // Obok bryły pytanie stoi nad odpowiedzią: zdań pod liczbą raz przybywa, raz ubywa, a przełącznik ma zostać pod kursorem. Na telefonie między nimi jest belka.
-  const telefon = useUklad() === 'telefon';
+  // Obok bryły pytanie stoi nad odpowiedzią: zdań pod liczbą raz przybywa, raz ubywa, a przełącznik ma zostać pod kursorem.
   const odpowiedz = <Odpowiedz key="odpowiedz" projekt={projekt} zadanie={zadanie} gotowe={gotowe} />;
   const pytanie = <Pytanie key="pytanie" projekt={projekt} />;
   return (
-    <ZPaskami strona srodek="bryla" kolumna={<>{telefon ? [odpowiedz, pytanie] : [pytanie, odpowiedz]}<p className={css.zastrzezenie}>{'To oszacowanie. Nie zastępuje oceny osoby z\u00a0uprawnieniami.'}</p></>}>
+    <ZPaskami strona srodek="bryla" kolumna={<>{[pytanie, odpowiedz]}<p className={css.zastrzezenie}>{'To oszacowanie. Nie zastępuje oceny osoby z\u00a0uprawnieniami.'}</p></>}>
       <div className={css.scena}>
         <Suspense fallback={null}><Belka projekt={projekt} pytanie={zadanie?.pytanie ?? null} odpowiedz={zadanie && (gotowe?.wynik?.glowna ?? null)} /></Suspense>
       </div>

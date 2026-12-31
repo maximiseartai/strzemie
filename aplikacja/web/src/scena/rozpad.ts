@@ -162,7 +162,7 @@ export function utworzRozpad({ uniformy: u, ksztalt, rozpad: m }: Zasoby, wlasne
     p.czesci.forEach((q) => {
       // Tuż przed końcem, bo sam koniec należy już do sąsiedniej części.
       const [a, b] = [q.odX + 1e-3, q.doX - 1e-3];
-      [[a, 0], [b, 0], [a, h], [b, h]].forEach(([x, y], i) => punkt(naroza[i]!.set(x!, y!, 0), naroza[i]!));
+      [[a, 0], [b, 0], [a, h], [b, h]].forEach(([x, y], i) => punkt(naroza[i]!.set(x!, y!, 0), naroza[i]));
       const [xs, ys] = [naroza.map((v) => v.x), naroza.map((v) => v.y)];
       cien(Math.min(...xs), Math.max(...xs), polowaB, (Math.min(...ys) + (ys[0]! + ys[1]!) / 2) / 2 + p.podloga);
     });

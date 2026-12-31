@@ -2,7 +2,7 @@
 import { globSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { TELEFON } from '../src/stan/widok.ts';
+import { NAJWEZSZY_PROGRAM } from '../src/ui/najwezszy-program.ts';
 import { najwiecej, odczytaj, zmiesc, znika, type Okno } from '../src/powloka/uklad.ts';
 
 const REM = 16;
@@ -55,13 +55,13 @@ describe('zapamiętany układ', () => {
 });
 
 describe('progi układu', () => {
-  const UKLADU = ['37.49em', '37.5em', '68.74em', '71.99em'];
-  const JEDNEJ_RZECZY = ['20em', '24em', '30em', '47.99em', '61.99em', '68em'];
-  const PROGI = new Set([...UKLADU, ...JEDNEJ_RZECZY]);
+  const PROGI = new Set(['47.99em', '61.99em', '68em', '68.74em', '71.99em']);
   const zrodla = resolve(import.meta.dirname, '../src');
 
-  it('układ telefonu zaczyna się tam, gdzie układ komputera przestaje się mieścić: poniżej 600 px', () => {
-    expect(TELEFON).toBe('(max-width: 37.49em)');
+  it('strona nie robi się węższa niż najwęższy program, także w powiększeniu', () => {
+    const uklad = readFileSync(resolve(zrodla, 'powloka/uklad.module.css'), 'utf8');
+
+    expect(uklad).toMatch(new RegExp(`\\.aplikacja \\{[^}]*min-width: ${NAJWEZSZY_PROGRAM}rem;`, 'u'));
   });
 
   it('style nie wprowadzają nowego progu szerokości okna', () => {

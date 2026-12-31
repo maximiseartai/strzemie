@@ -5,7 +5,6 @@ import { NAJWYZSZY_NUMER, sprawdzarka, wielkosciZadania, type Ocena, type Pole, 
 import { otworzPrzyklad } from '../api/zapis.ts';
 import { Symbol, Tekst } from '../obliczenia/Tekst.tsx';
 import { ZPaskami } from '../powloka/Paski.tsx';
-import { useUklad } from '../powloka/uklad.ts';
 import { useSzerokosc } from '../przekroj/szerokosc.ts';
 import { Przycisk, Przyciski, Pusto } from '../ui/index.tsx';
 import { zmienne } from '@strzemie/edycja/zadanie';
@@ -28,8 +27,6 @@ export function Rozwiazywanie({ r: { zadanie, numer, odpowiedzi } }: { r: Rozwia
   const oceny = useMemo(() => ocen?.(odpowiedzi) ?? {}, [ocen, odpowiedzi]);
   const zUkladania = useZadania((s) => s.ukladane !== null);
   const [druk, ustawDruk] = useState(false);
-  // Na telefonie najpierw widać belkę, a dopiero pod nią miejsce na wyniki.
-  const telefon = useUklad() === 'telefon';
   const wyniki = wariant ? (
     <>
       <Odpowiedzi zadanie={zadanie} odpowiedzi={odpowiedzi} oceny={oceny} />
@@ -44,14 +41,13 @@ export function Rozwiazywanie({ r: { zadanie, numer, odpowiedzi } }: { r: Rozwia
       <div className={css.kolumna}>
         <div className={css.odpowiedz} role="status"><h1 className={css.zdanie}><Symbol>{naglowek(zadanie, numer, oceny)}</Symbol></h1></div>
         <div className={css.wierszZapisu}><span>Numer na liście</span><PustaLiczba nazwa="Numer na liście" calkowita wartosc={numer} min={1} max={NAJWYZSZY_NUMER} onZmiana={zmienNumer} /></div>
-        {telefon ? null : wyniki}
+        {wyniki}
         {zUkladania ? <Przyciski><Przycisk znak={ArrowLeft} onClick={wrocDoUkladania}>Wróć do układania</Przycisk></Przyciski> : null}
       </div>
     )}
     >
       <div className={css.arkusz}>
         {wariant ? <BelkaStudenta zadanie={zadanie} w={wariant} /> : <Pusto>{nieMa ? 'Tego numeru nie ma w zadaniu. Sprawdź go na liście.' : numer === null ? 'Tu pojawi się belka z danymi dla tego numeru.' : 'Szukam belki.'}</Pusto>}
-        {telefon && wyniki ? <section aria-label="Wyniki">{wyniki}</section> : null}
       </div>
       {druk && wariant ? <Kartki zadanie={zadanie} warianty={[wariant]} dlaStudenta onZamknij={() => ustawDruk(false)} /> : null}
     </ZPaskami>

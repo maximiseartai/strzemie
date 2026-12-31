@@ -170,9 +170,9 @@ export function rozlozObciazenia(model: Model): RozlozoneObciazenia {
             const wPoprzek = wektorowo(x, [0, 1, 0]);
             const dl = Math.hypot(...wPoprzek);
             const H = o.poziome && dl > 0 ? wPrecie(wPoprzek.map((v) => (v / dl) * o.poziome!.H) as unknown as Wektor, p.osie) : [0, 0, 0];
-            const wBok = bok + H[2]!;
+            const wBok = bok + H[2];
             const ramie = o.poziome ? (p.cechy.h ?? 0) + o.poziome.ramie / 1000 - p.cechy.yScinania : 0;
-            return [wzdluz + H[0]!, pion + H[1]!, wBok, wBok * ramie, 0, 0];
+            return [wzdluz + H[0], pion + H[1], wBok, wBok * ramie, 0, 0];
           });
         }
         break;

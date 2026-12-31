@@ -36,17 +36,6 @@
   text-align: left;
   text-wrap: balance;
 }
-/* Zdanie jest niższe niż 44 px, więc pole dotyku wychodzi poza nie. */
-@media (pointer: coarse) {
-  .zdanie button {
-    position: relative;
-  }
-  .zdanie button::before {
-    position: absolute;
-    inset: -6px 0;
-    content: '';
-  }
-}
 .zdanie svg {
   width: 1.25rem;
   height: 1.25rem;
@@ -67,19 +56,17 @@
 .krok > div:first-child:not(:last-child) {
   margin-top: calc(-1 * var(--odstep-kontrolki));
 }
-@media (min-width: 37.5em) {
-  .krok[data-miejsce] {
-    align-content: start;
-    min-height: calc(1.5 * var(--wiersze) * var(--t-2) + var(--odstep-grupy) + var(--rzedy) * var(--cel));
-  }
-  .krok[data-miejsce='belka'] {
-    --wiersze: 3;
-    --rzedy: 2;
-  }
-  .krok[data-miejsce='slup'] {
-    --wiersze: 2;
-    --rzedy: 1;
-  }
+.krok[data-miejsce] {
+  align-content: start;
+  min-height: calc(1.5 * var(--wiersze) * var(--t-2) + var(--odstep-grupy) + var(--rzedy) * var(--cel));
+}
+.krok[data-miejsce='belka'] {
+  --wiersze: 3;
+  --rzedy: 2;
+}
+.krok[data-miejsce='slup'] {
+  --wiersze: 2;
+  --rzedy: 1;
 }
 .zalozenie {
   color: var(--tekst-2);
@@ -154,36 +141,6 @@
   }
   .zdanie button:hover svg {
     color: var(--tekst);
-  }
-}
-@media (max-width: 37.49em) {
-  .odpowiedz {
-    flex-shrink: 0;
-    padding-block: var(--odstep-rzeczy) var(--odstep-kontrolki);
-  }
-  /* Otwarta lista warunków bywa wyższa od ekranu. Przewija się wtedy sama, a zakładki zostają na dole. */
-  .odpowiedz:has([data-panel-open]) {
-    position: relative;
-    flex-shrink: 1;
-    min-height: 8rem;
-    overflow-y: auto;
-    overscroll-behavior: contain;
-  }
-  .krok {
-    gap: var(--odstep-kontrolki);
-    margin-top: var(--odstep-kontrolki);
-  }
-  .krok > div:first-child:not(:last-child) {
-    margin-top: 0;
-  }
-  /* Pytanie zajmuje tyle miejsca co odpowiedź po nim, więc bryła nie zmienia wysokości w chwili, w której belka pęka. */
-  .krok[data-pytanie] {
-    align-content: end;
-    min-height: calc(1.5rem + var(--odstep-kontrolki) + var(--cel));
-  }
-  /* Kto otworzył grupę, już coś zmienia. Następny krok oddaje wtedy miejsce polom, a zdanie dalej pokazuje, czy zmiana pomogła. */
-  .odpowiedz:has(+ [data-otwarte]) .krok {
-    display: none;
   }
 }
 @media (prefers-reduced-motion: reduce) {

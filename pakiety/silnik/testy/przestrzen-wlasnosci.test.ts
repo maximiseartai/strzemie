@@ -137,7 +137,7 @@ describe('ciągłość', () => {
     for (let k = 0; k < 12; k++) {
       const r = losowe(500 + k);
       const przekroj = PRZEKROJE[[0, 1, 2, 3, 5][k % 5]!]!(r);
-      const uklad = (kierunek: object) => policz(swobodna(6, [{ ...liniowe('q', 'G', 20, 0, 6), ...kierunek } as Obciazenie], (p) => { p.przekroj = przekroj; })).analiza;
+      const uklad = (kierunek: object) => policz(swobodna(6, [{ ...liniowe('q', 'G', 20, 0, 6), ...kierunek }], (p) => { p.przekroj = przekroj; })).analiza;
       const zwykla = uklad({});
       expect(zwykla.sgn.bok ?? null).toBeNull();
       expect(rozne(zwykla, uklad({ kat: 1e-6 })), `${przekroj.ksztalt} kąt`).toBeLessThan(0.01);
@@ -167,8 +167,7 @@ describe('liczby i zdania', () => {
     for (let k = 0; k < 40; k++) {
       const p = losowa(100 + k);
       const w = policz(p);
-      const { stanWPrzekroju, ...reszta } = w.analiza as Analiza & { stanWPrzekroju?: unknown };
-      void stanWPrzekroju;
+      const { stanWPrzekroju: _, ...reszta } = w.analiza as Analiza & { stanWPrzekroju?: unknown };
       sprawdz(reszta, `belka ${k}`);
       for (const s of w.analiza.sprawdzenia) {
         const slad = sladObliczen({ ok: true, ...w }, s.id);
