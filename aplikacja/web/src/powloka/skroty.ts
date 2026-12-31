@@ -1,4 +1,5 @@
 /** Skróty działające na całej stronie. */
+import { useDroga, wrocWDrodze } from '../droga/stan.ts';
 import { useEffect } from 'react';
 import { zapisz } from '../api/zapis.ts';
 import { usun, zmienRaz } from '../dane/edycja.ts';
@@ -107,6 +108,7 @@ function zamknijNajblizsze(): void {
   if (panel !== null) zamknijPanel();
   else if (strona === 'klocki' && useKlocki.getState().zaznaczony !== null) zaznaczKlocek(null);
   else if (strona !== 'belka') useWidok.setState({ strona: 'belka' });
+  else if (useDroga.getState().otwarta) wrocWDrodze();
   else if (zaznaczenie !== null) zaznacz(null);
   else if (otwarte !== null) otworz(null);
   else if (useUklad.getState().pret) zamknijPret();

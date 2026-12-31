@@ -87,19 +87,24 @@ export class DrogaStropu {
   readonly #dokumenty = new Map<Dokument, SztukaStropu>();
   readonly #reakcje = new Map<string, Liczba>();
   readonly #podlogi = new Map<Obciazenie, Liczba>();
+  readonly #ciezary = new Map<Projekt, Liczba>();
 
   constructor(t: Teczka, sily: Sily) {
     this.#t = t;
     this.#sily = sily;
   }
 
-  droga(liczba: Liczba, sztuka: SztukaStropu, ...dokumenty: readonly Dokument[]): Droga {
+  zna(sztuka: SztukaStropu, ...dokumenty: readonly Dokument[]): this {
     for (const dokument of dokumenty) this.#dokumenty.set(dokument, sztuka);
 
-    return droga(liczba, this.#skad);
+    return this;
   }
 
-  readonly #skad: SkadDana = (miejsce) => {
+  droga(liczba: Liczba): Droga {
+    return droga(liczba, this.skad);
+  }
+
+  readonly skad: SkadDana = (miejsce) => {
     if (miejsce.dokument === this.#t) return null;
     const sztuka = this.#dokumenty.get(miejsce.dokument);
 
@@ -167,10 +172,17 @@ export class DrogaStropu {
   }
 
   #ciezarBezPlyty(projekt: Projekt, sztuka: SztukaStropu): Liczba {
+    const gotowy = this.#ciezary.get(projekt);
+
+    if (gotowy) return gotowy;
     const dane = Liczba.dane(projekt);
 
-    return Liczba.zRachunku('Ciężar belki bez płyty', wlasnyBezPlyty(projekt), 'kN/m', () => coZmienia(projekt, [...liczbyW(dane.przekroj), dane.materialy.ciezar], (p) => [wlasnyBezPlyty(p)]).flat()
+    const ciezar = Liczba.zRachunku('Ciężar belki bez płyty', wlasnyBezPlyty(projekt), 'kN/m', () => coZmienia(projekt, [...liczbyW(dane.przekroj), dane.materialy.ciezar], (p) => [wlasnyBezPlyty(p)]).flat()
       .flatMap((l) => (l.pochodzenie.rodzaj === 'dane' ? this.#wElemencie(sztuka, l.pochodzenie.sciezka) : [])));
+
+    this.#ciezary.set(projekt, ciezar);
+
+    return ciezar;
   }
 
   #zeStyku(sztuka: SztukaStropu, o: Obciazenie, pole: string): readonly ZrodloLiczby[] {

@@ -237,7 +237,7 @@
   "aplikacja/web/src/obliczenia/Pojecie.tsx": {"repo/bez-komentarzy":1},
   "aplikacja/web/src/obliczenia/PrzedzialSil.tsx": {"anti-slop/require-readable-spacing":1,"repo/bez-komentarzy":2,"typescript/no-non-null-assertion":1},
   "aplikacja/web/src/obliczenia/Rozpietosc.tsx": {"anti-slop/require-readable-spacing":2,"repo/bez-komentarzy":2},
-  "aplikacja/web/src/obliczenia/Slad.tsx": {"anti-slop/require-readable-spacing":6,"repo/bez-komentarzy":3},
+  "aplikacja/web/src/obliczenia/Slad.tsx": {"anti-slop/require-readable-spacing":4,"repo/bez-komentarzy":3},
   "aplikacja/web/src/obliczenia/Strzemiona.tsx": {"anti-slop/no-known-value-widening":1,"anti-slop/require-readable-spacing":20,"repo/bez-komentarzy":8,"unicorn/no-array-sort":2},
   "aplikacja/web/src/obliczenia/Studia.tsx": {"anti-slop/require-readable-spacing":5,"repo/bez-komentarzy":5,"typescript/no-non-null-assertion":6,"unicorn/consistent-function-scoping":1,"unicorn/no-array-sort":1},
   "aplikacja/web/src/obliczenia/Tekst.tsx": {"repo/bez-komentarzy":3},
