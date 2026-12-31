@@ -1,0 +1,88 @@
+---
+name: verify-agent
+description: "Sprawdza każdą kolejność zdarzeń, gdy agent AI pracuje w oknie, a człowiek w tym czasie też coś robi: polecenie, ruch ręką, zamknięcie okna, pytanie o usunięcie, zerwane połączenie, praca bez okna. Sięgnij po to, gdy zmieniasz most.ts, okno-programu.ts, okno.ts, polaczenie.ts, otwieranie, kopię albo usuwanie w zapis.ts, czasy i komunikaty w narzedzia/okno.ts, albo gdy agent mówi co innego, niż się stało."
+---
+
+# Czy agent mówi prawdę o tym, co zrobił
+
+Agent wysyła polecenie, a odpowiedź wraca po chwili. W tej chwili człowiek przesuwa siłę, otwiera inną belkę albo zamyka okno. Model przechodzi wszystkie takie kolejności i pilnuje dwóch rzeczy: zmiana agenta nie psuje pracy człowieka, a zdanie „Nic nie zrobiono” jest prawdą teraz i później.
+
+## Obietnice
+
+| Nazwa w modelu | Co obiecuje program | Co się stanie, gdy złamie |
+| --- | --- | --- |
+| `NicNieZmieniono` | Po „nic nie zmieniono” i „niczego nie otwarto” rysunek i lista są takie, jak były. | Agent powtarza zmianę i wchodzi ona dwa razy. |
+| `NicNieUsunieto` | Po „nie potwierdził, nic nie zrobiono” projekt zostaje na liście, także później. | Agent mówi, że projekt jest, a jego nie ma. |
+| `KopiiNieMa` | Po „nie zapisano kopii” kopii nie ma na liście. | Dwie takie same kopie. |
+| `PoZmianieNieMowiNic` | Gdy okno potwierdziło zmianę, agent nie usłyszy, że nic nie zrobiono. | Jak wyżej: druga taka sama zmiana. |
+| `PoUrwaniuNieMowiNic` | Po urwanej rozmowie „nic nie zrobiono” pada tylko wtedy, gdy to prawda. | Jak wyżej. |
+| `ZrobionoZnaczyZrobiono` | Po „zrobiono” zmiana, otwarcie albo kopia naprawdę są. | Człowiek pokazuje projekt, którego nie ma. |
+| `UsunietoZnaczyUsunieto` | Po „usunięto” projektu nie ma na liście. | Lista rośnie, a agent twierdzi, że posprzątał. |
+| `NajwyzejRaz` | Jedno polecenie działa najwyżej raz. | Dwie siły zamiast jednej, zły wynik. |
+| `ZmieniaTylkoToCoWidzial` | Zmiana wchodzi tylko na taki dokument, jaki agent widział. | Znika to, co człowiek wpisał przed chwilą. |
+| `WersjaMowiOZnanym` | Wersja z odpowiedzi dotyczy dokumentu, o którym mówi odpowiedź. | Następna zmiana agenta wchodzi w inną belkę. |
+| `NicPodReka` | Gdy coś trzymasz, agent niczego pod ręką nie zmienia. | Element ucieka spod kursora. |
+| `TwojaPracaZostaje` | Zanim otworzy się inny dokument, praca jest na liście. | Ginie praca człowieka. |
+| `TwojeZadanieZostaje` | Zmiana w układanym zadaniu nie znika, gdy agent układa to samo zadanie. | Wykładowca rozdaje zadanie bez swojej poprawki. |
+| `KazdaPracaRaz` | Praca bez okna przechodzi do okna raz. | Ta sama belka dwa razy na liście. |
+| `BrakOdpowiedziNiePodwaja` | Tak samo, gdy okno nie odpowiedziało na czas. | Jak wyżej. |
+| `PracaZPamieciNieGinie` | Praca znika z pamięci agenta dopiero, gdy jest w oknie. | Ginie praca, o której agent mówił, że jest gotowa. |
+| `DwieRozmowyNaraz` | Dwa wywołania naraz niczego nie podwajają i nie gubią. | Jak wyżej. |
+| `NicNiePrzeniesiono` | Po „nic nie zmieniono” przy przenoszeniu żadna praca nie weszła na ekran. | Na ekranie jest belka, o której agent nie wie. |
+
+Pierwsze pięć razem znaczy: „nic” to zawsze „nic”. Są osobno, żeby znane naruszenie jednej nie zasłoniło nowego błędu w drugiej.
+
+## Uruchomienie
+
+- `npm run modele -- agent`, około 20 sekund. Potrzebuje Javy, TLC pobiera samo.
+- `npx vitest run aplikacja/web/testy/agent-model.test.ts aplikacja/web/testy/model-agent.test.ts`. Pierwszy plik przechodzi drogi z modelu na prawdziwym moście, oknie, zapisie i bazie, i po każdym kroku porównuje stan. Drugi odtwarza znane naruszenia na zbudowanej stronie.
+
+Wynik czytaj przez umiejętność `/statechart` z modelem `model/Agent.tla`, konfiguracją `model/Agent.cfg` i widokiem `model/widok.mjs`.
+
+| Konfiguracja | Świat |
+| --- | --- |
+| `Agent.cfg` | Agent zmienia rysunek, a Ty robisz jedną rzecz. To jest wykres. |
+| `Agent-szeroko.cfg` | Wszystkie polecenia, trzy ruchy człowieka, jedna awaria. |
+| `Agent-spokojnie.cfg` | Nic nie robisz i nic się nie psuje. Znane naruszenia tu nie występują, więc obietnice dalej pilnują reszty. |
+| `Agent-usuwa.cfg` | Pytanie o usunięcie. |
+| `Agent-pamiec.cfg` | Dwie prace bez okna i dwa wywołania agenta. |
+
+## Znane naruszenia
+
+Stoją w `znane` w `model/opis.json`, każde z drogą i testem „znane naruszenie”. Po naprawie test pada i mówi, co usunąć. Wtedy popraw krok w modelu, usuń wpis ze `znane` i sprawdź, że mutacja tej obietnicy ją łamie. Dla `NicNieUsunieto`, `BrakOdpowiedziNiePodwaja`, `DwieRozmowyNaraz` i `NicNiePrzeniesiono` mutacja do czasu naprawy niczego nie dowodzi, bo obietnica pada i bez niej.
+
+## Czy Twoja zmiana tego dotyczy
+
+| Kod | Na czym opiera się model |
+| --- | --- |
+| `most.ts` `nowyMost` | Odlicza 15 s, a przy usuwaniu 45 s. Po tym czasie odpowiada sam, a okno pracuje dalej. Zniknięcie okna kończy polecenie słowami „nie wiadomo”. |
+| `okno-programu.ts` `oknoProgramu` | Urwane połączenie daje „nie wiadomo”, ale proces, który nie widział jeszcze okna, odpowiada z pamięci. Praca bez okna przechodzi po jednej i liczy się dopiero po odpowiedzi. |
+| `index.ts` `utworzAgenta` | Zerwany strumień odłącza okno, a zamknięcie programu najpierw kończy rozpoczęte odpowiedzi. |
+| `agent/okno.ts` `wykonaj`, `koniecGestu` | Wersja jest sprawdzana przed czekaniem na koniec ruchu i po nim. Między tym sprawdzeniem a zmianą rysunku nic się nie wciśnie. |
+| `agent/okno.ts` `usunZapisany` | Po kliknięciu nikt nie sprawdza, czy agent jeszcze czeka. |
+| `api/powiadomienia.tsx` `powiadom` | Pytanie może wisieć dowolnie długo: najechanie, fokus i okno w tle zatrzymują odliczanie. |
+| `agent/polaczenie.ts` `polacz`, `obsluz` | Polecenia idą po kolei, a usuwanie nie trzyma kolejki. Po ponownym połączeniu okno ma nowy numer, więc stare wersje przestają pasować. |
+| `zapis.ts` `zamienPoZapisie`, `zapiszJako`, `usunZListy` | Zapis, kopia i usuwanie stoją w jednej kolejce. Przed otwarciem okno pyta jeszcze raz, czy wolno. |
+| `narzedzia/src/czytaj.ts`, `dokument.ts`, `zmien.ts` | Po otwarciu, kopii, usunięciu i cofnięciu narzędzie czyta dokument drugi raz i to ten odczyt decyduje o słowach. |
+| `narzedzia/src/narzedzia/zadanie.ts` | Zadanie nie ma własnej wersji. |
+
+Gdy któraś z tych funkcji się zmieni, `npm run modele` pada i wymienia ją z nazwy. Przeczytaj zmianę wobec tabeli, popraw model, jeżeli trzeba, i dopiero wtedy: `npm run modele -- agent --potwierdz`.
+
+## Gdy coś pada
+
+1. Pada obietnica: opowiedz drogę słowami użytkownika i dopisz ją do `OPOWIESCI` w `model/drogi.mjs`.
+2. `node .agents/skills/verify-agent/model/drogi.mjs` zapisuje drogi od nowa. Rób to po każdej zmianie `Agent.tla` albo konfiguracji, inaczej pierwszy test w `agent-model.test.ts` padnie.
+3. Uruchom `agent-model.test.ts`. Zgadza się z modelem: to błąd programu. Popraw program, nie obietnicę.
+4. Test pokazuje dwa różne stany, z modelu i z programu: model kłamie w tym kroku. Popraw krok, nie test.
+
+Zmiana zamierzona zaczyna się od zdania w tabeli obietnic, potem model, potem kod. Nowe polecenie agenta to nowa nazwa w `Polecenia`, krok w `Zacznij` i wywołanie w `agent-model/program.ts`.
+
+## Czego model nie obejmuje
+
+- Samych liczb i treści zmian. Pilnują ich testy narzędzi.
+- Zadania od prowadzącego otwartego w chwili, gdy agent czeka.
+- Pytania „którą wersję zostawić” i dwóch okien z tą samą belką: to `verify-zapis`. Drugie okno liczy się tu tylko jako „tamtego okna nie ma, a inne jest”.
+- Poleceń `ekran`, `pobierz` i `notka`, bo nie zmieniają dokumentu.
+- Przerwania przez agenta i limitu 90 s na jedno narzędzie w wątku serwera.
+- Awarii samego serwera, gdy okno żyje. Awaria w modelu zabiera program razem z oknem.
+- Tego, jak często dana kolejność się zdarza. Losowe światy z zegarem i siecią sprawdza `agent-symulacja.test.ts`.

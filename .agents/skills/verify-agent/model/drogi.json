@@ -1,0 +1,2305 @@
+{
+"skrot": "309c5f18181ddff95ac15367d480d730f36c02624be70c890e3afe1002f64bd2",
+"opowiesci": {
+"agent zmienia rysunek, a Ty nic nie ruszasz": {
+"start": {
+"znaOkno": true,
+"gest": false
+},
+"kroki": [
+"AgentZleca zapisz → agent czeka, okno wDrodze, weszło 0, ekran moja +1, wersja znana, zapisane 0",
+"PolecenieDochodzi → agent czeka, okno odpowiada, weszło 1, ekran moja +1, wersja nowsza, zapisane 0",
+"OdpowiedzDochodzi → agent zrobiono, okno brak, weszło 1, ekran moja +1, wersja znana, zapisane 0"
+]
+},
+"pytanie o usunięcie wisi, agent słyszy „Nic nie zrobiono”, a Ty klikasz Usuń": {
+"start": {
+"znaOkno": true,
+"gest": false
+},
+"kroki": [
+"AgentZleca usun → agent czeka, okno wDrodze, weszło 0, ekran moja +1, wersja znana, zapisane 0",
+"PolecenieDochodzi → agent czeka, okno szukaNaLiscie, weszło 0, ekran moja +1, wersja znana, zapisane 0",
+"ListaPrzyszla → agent czeka, okno pyta, weszło 0, ekran moja +1, wersja znana, zapisane 0",
+"SerwerMaDosc → agent niePotwierdzono, okno pyta, weszło 0, ekran moja +1, wersja znana, zapisane 0",
+"KlikaszUsun → agent niePotwierdzono, okno usuwa, weszło 0, ekran moja +1, wersja znana, zapisane 0",
+"ProjektUsuniety → agent niePotwierdzono, okno brak, weszło 1, ekran moja +1, wersja znana, zapisane 0"
+]
+},
+"serwer nie przyjął usunięcia, a agent słyszy, że usunięto": {
+"start": {
+"znaOkno": true,
+"gest": false
+},
+"kroki": [
+"AgentZleca usun → agent czeka, okno wDrodze, weszło 0, ekran moja +1, wersja znana, zapisane 0",
+"PolecenieDochodzi → agent czeka, okno szukaNaLiscie, weszło 0, ekran moja +1, wersja znana, zapisane 0",
+"ListaPrzyszla → agent czeka, okno pyta, weszło 0, ekran moja +1, wersja znana, zapisane 0",
+"KlikaszUsun → agent czeka, okno usuwa, weszło 0, ekran moja +1, wersja znana, zapisane 0",
+"ProjektNieUsuniety → agent czeka, okno odpowiada, weszło 0, ekran moja +1, wersja znana, zapisane 0",
+"OdpowiedzDochodzi → agent doczytuje, okno brak, weszło 0, ekran moja +1, wersja znana, zapisane 0",
+"AgentDoczytuje → agent czyta, okno brak, weszło 0, ekran moja +1, wersja znana, zapisane 0",
+"OdczytDochodzi → agent zrobiono, okno brak, weszło 0, ekran moja +1, wersja znana, zapisane 0"
+]
+},
+"otwierasz inną belkę, gdy agent robi kopię": {
+"start": {
+"znaOkno": true,
+"gest": false
+},
+"kroki": [
+"AgentZleca kopia → agent czeka, okno wDrodze, weszło 0, ekran moja +1, wersja znana, zapisane 0",
+"OtwieraszInny → agent czeka, okno wDrodze, weszło 0, ekran moja +1, wersja znana, zapisane 1",
+"PolecenieDochodzi → agent czeka, okno kopiuje, weszło 0, ekran moja +1, wersja znana, zapisane 1",
+"InnySieOtwiera → agent czeka, okno kopiuje, weszło 0, ekran druga +0, wersja nowsza, zapisane 1",
+"KopiaZapisana → agent czeka, okno odpowiada, weszło 1, ekran druga +0, wersja nowsza, zapisane 1",
+"OdpowiedzDochodzi → agent doczytuje, okno brak, weszło 1, ekran druga +0, wersja znana, zapisane 1",
+"AgentDoczytuje → agent czyta, okno brak, weszło 1, ekran druga +0, wersja znana, zapisane 1",
+"OdczytDochodzi → agent zrobiono, okno brak, weszło 1, ekran druga +0, wersja znana, zapisane 1"
+]
+},
+"zmieniasz belkę, gdy kopia agenta czeka na poprzedni zapis": {
+"start": {
+"znaOkno": true,
+"gest": false
+},
+"kroki": [
+"AgentZleca kopia → agent czeka, okno wDrodze, weszło 0, ekran moja +1, wersja znana, zapisane 0",
+"ZapisujeSieSamo → agent czeka, okno wDrodze, weszło 0, ekran moja +1, wersja znana, zapisane 0",
+"PolecenieDochodzi → agent czeka, okno czekaNaZapis, weszło 0, ekran moja +1, wersja znana, zapisane 0",
+"ZmieniaszCos → agent czeka, okno czekaNaZapis, weszło 0, ekran moja +2, wersja nowsza, zapisane 0",
+"SamoSieZapisalo → agent czeka, okno kopiuje, weszło 0, ekran moja +2, wersja nowsza, zapisane 1",
+"KopiaZapisana → agent czeka, okno odpowiada, weszło 1, ekran moja jako kopia +2, wersja nowsza, zapisane 2",
+"OdpowiedzDochodzi → agent doczytuje, okno brak, weszło 1, ekran moja jako kopia +2, wersja znana, zapisane 2",
+"AgentDoczytuje → agent czyta, okno brak, weszło 1, ekran moja jako kopia +2, wersja znana, zapisane 2",
+"OdczytDochodzi → agent zrobiono, okno brak, weszło 1, ekran moja jako kopia +2, wersja znana, zapisane 2"
+]
+},
+"kopia się zapisała, ale odpowiedź zginęła": {
+"start": {
+"znaOkno": true,
+"gest": false
+},
+"kroki": [
+"AgentZleca kopia → agent czeka, okno wDrodze, weszło 0, ekran moja +1, wersja znana, zapisane 0",
+"PolecenieDochodzi → agent czeka, okno kopiuje, weszło 0, ekran moja +1, wersja znana, zapisane 0",
+"KopiaNieZapisana dotarla → agent czeka, okno odpowiada, weszło 1, ekran moja +1, wersja znana, zapisane 0",
+"OdpowiedzDochodzi → agent nieZapisanoKopii, okno brak, weszło 1, ekran moja +1, wersja znana, zapisane 0"
+]
+},
+"odświeżasz okno, zanim agent doczyta belkę, którą właśnie otworzył": {
+"start": {
+"znaOkno": true,
+"gest": false
+},
+"kroki": [
+"AgentZleca otworz → agent czeka, okno wDrodze, weszło 0, ekran moja +1, wersja znana, zapisane 0",
+"PolecenieDochodzi → agent czeka, okno zapisujePoprzedni, weszło 0, ekran moja +1, wersja znana, zapisane 0",
+"PoprzedniZapisany → agent czeka, okno przygotowuje, weszło 0, ekran moja +1, wersja znana, zapisane 1",
+"NoweGotowe → agent czeka, okno odpowiada, weszło 1, ekran agenta +0, wersja nowsza, zapisane 1",
+"OdpowiedzDochodzi → agent doczytuje, okno brak, weszło 1, ekran agenta +0, wersja znana, zapisane 1",
+"ZamykaszAlboOdswiezasz nowe → agent doczytuje, okno brak, weszło 1, połączenie nowe",
+"AgentDoczytuje → agent oknaJuzNieMa, okno brak, weszło 1, połączenie nowe"
+]
+},
+"program pada, gdy nowy proces agenta otworzył belkę": {
+"start": {
+"znaOkno": false,
+"gest": false
+},
+"kroki": [
+"AgentZleca otworz → agent czeka, okno wDrodze, weszło 0, ekran moja +1, wersja znana, zapisane 0",
+"PolecenieDochodzi → agent czeka, okno zapisujePoprzedni, weszło 0, ekran moja +1, wersja znana, zapisane 0",
+"PoprzedniZapisany → agent czeka, okno przygotowuje, weszło 0, ekran moja +1, wersja znana, zapisane 1",
+"NoweGotowe → agent czeka, okno odpowiada, weszło 1, ekran agenta +0, wersja nowsza, zapisane 1",
+"ProgramPada → agent oknaJuzNieMa, okno brak, weszło 1, połączenie wylaczone"
+]
+},
+"zmieniasz zadanie, gdy agent je układa": {
+"start": {
+"znaOkno": true,
+"gest": false
+},
+"kroki": [
+"AgentZleca uloz → agent czeka, okno wDrodze, weszło 0, ekran moja +1, wersja znana, zapisane 0, zadanie wspolne",
+"ZmieniaszZadanie → agent czeka, okno wDrodze, weszło 0, ekran moja +1, wersja znana, zapisane 0, zadanie zTwojaZmiana",
+"PolecenieDochodzi → agent czeka, okno odpowiada, weszło 1, ekran moja +1, wersja znana, zapisane 0, zadanie bezTwojejZmiany",
+"OdpowiedzDochodzi → agent zrobiono, okno brak, weszło 1, ekran moja +1, wersja znana, zapisane 0, zadanie bezTwojejZmiany"
+]
+}
+},
+"opowiesciPrzenoszenia": {
+"przeniesiona praca bez odpowiedzi otwiera się drugi raz": {
+"start": {
+"znaOkno": true,
+"gest": false
+},
+"kroki": [
+"PrzenoszeniePytaOkno 1 → rozmowa 1 pyta, rozmowa 2 wolna, w pamięci 2, otwarte 0 i 0",
+"OknoPodajeStan 1 → rozmowa 1 maStan, rozmowa 2 wolna, w pamięci 2, otwarte 0 i 0",
+"StanWrocil 1 → rozmowa 1 otwiera, rozmowa 2 wolna, w pamięci 2, otwarte 0 i 0",
+"OknoOtwieraPrace 1 → rozmowa 1 otwarte, rozmowa 2 wolna, w pamięci 2, otwarte 1 i 0",
+"PrzenoszenieBezOdpowiedzi 1 → rozmowa 1 nieWiadomo, rozmowa 2 wolna, w pamięci 2, otwarte 1 i 0",
+"PrzenoszeniePytaOkno 1 → rozmowa 1 pyta, rozmowa 2 wolna, w pamięci 2, otwarte 1 i 0",
+"OknoPodajeStan 1 → rozmowa 1 maStan, rozmowa 2 wolna, w pamięci 2, otwarte 1 i 0",
+"StanWrocil 1 → rozmowa 1 otwiera, rozmowa 2 wolna, w pamięci 2, otwarte 1 i 0",
+"OknoOtwieraPrace 1 → rozmowa 1 otwarte, rozmowa 2 wolna, w pamięci 2, otwarte 2 i 0"
+]
+},
+"dwa równoczesne wywołania gubią drugą pracę": {
+"start": {
+"znaOkno": true,
+"gest": false
+},
+"kroki": [
+"PrzenoszeniePytaOkno 1 → rozmowa 1 pyta, rozmowa 2 wolna, w pamięci 2, otwarte 0 i 0",
+"OknoPodajeStan 1 → rozmowa 1 maStan, rozmowa 2 wolna, w pamięci 2, otwarte 0 i 0",
+"StanWrocil 1 → rozmowa 1 otwiera, rozmowa 2 wolna, w pamięci 2, otwarte 0 i 0",
+"OknoOtwieraPrace 1 → rozmowa 1 otwarte, rozmowa 2 wolna, w pamięci 2, otwarte 1 i 0",
+"PrzenoszeniePytaOkno 2 → rozmowa 1 otwarte, rozmowa 2 pyta, w pamięci 2, otwarte 1 i 0",
+"OknoPodajeStan 2 → rozmowa 1 otwarte, rozmowa 2 maStan, w pamięci 2, otwarte 1 i 0",
+"StanWrocil 2 → rozmowa 1 otwarte, rozmowa 2 otwiera, w pamięci 2, otwarte 1 i 0",
+"OtwarcieWrocilo 1 → rozmowa 1 otwiera, rozmowa 2 otwiera, w pamięci 1, otwarte 1 i 0",
+"OknoOtwieraPrace 2 → rozmowa 1 otwiera, rozmowa 2 otwarte, w pamięci 1, otwarte 2 i 0",
+"OtwarcieWrocilo 2 → rozmowa 1 otwiera, rozmowa 2 otwiera, w pamięci 0, otwarte 2 i 0",
+"ZmieniaszWCzasiePrzenoszenia → rozmowa 1 otwiera, rozmowa 2 otwiera, w pamięci 0, otwarte 2 i 0",
+"OknoOtwieraPrace 1 → rozmowa 1 konflikt, rozmowa 2 otwiera, w pamięci 0, otwarte 2 i 0",
+"KonfliktWrocil 1 → rozmowa 1 konflikt, rozmowa 2 otwiera, w pamięci 0, otwarte 2 i 0",
+"OknoOtwieraPrace 2 → rozmowa 1 konflikt, rozmowa 2 konflikt, w pamięci 0, otwarte 2 i 0",
+"KonfliktWrocil 2 → rozmowa 1 konflikt, rozmowa 2 konflikt, w pamięci 0, otwarte 2 i 0"
+]
+},
+"zmieniasz rysunek między pierwszą a drugą przenoszoną pracą": {
+"start": {
+"znaOkno": true,
+"gest": false
+},
+"kroki": [
+"PrzenoszeniePytaOkno 1 → rozmowa 1 pyta, rozmowa 2 wolna, w pamięci 2, otwarte 0 i 0",
+"OknoPodajeStan 1 → rozmowa 1 maStan, rozmowa 2 wolna, w pamięci 2, otwarte 0 i 0",
+"StanWrocil 1 → rozmowa 1 otwiera, rozmowa 2 wolna, w pamięci 2, otwarte 0 i 0",
+"OknoOtwieraPrace 1 → rozmowa 1 otwarte, rozmowa 2 wolna, w pamięci 2, otwarte 1 i 0",
+"OtwarcieWrocilo 1 → rozmowa 1 otwiera, rozmowa 2 wolna, w pamięci 1, otwarte 1 i 0",
+"ZmieniaszWCzasiePrzenoszenia → rozmowa 1 otwiera, rozmowa 2 wolna, w pamięci 1, otwarte 1 i 0",
+"OknoOtwieraPrace 1 → rozmowa 1 konflikt, rozmowa 2 wolna, w pamięci 1, otwarte 1 i 0",
+"KonfliktWrocil 1 → rozmowa 1 konflikt, rozmowa 2 wolna, w pamięci 1, otwarte 1 i 0"
+]
+}
+},
+"polecenia": {
+"{\"znaOkno\":false,\"gest\":false}": {
+"AgentZleca usun → agent czeka, okno wDrodze, weszło 0, ekran moja +1, wersja znana, zapisane 0": {
+"PolecenieDochodzi → agent czeka, okno szukaNaLiscie, weszło 0, ekran moja +1, wersja znana, zapisane 0": {
+"ListaPrzyszla → agent czeka, okno pyta, weszło 0, ekran moja +1, wersja znana, zapisane 0": {
+"KlikaszUsun → agent czeka, okno usuwa, weszło 0, ekran moja +1, wersja znana, zapisane 0": {
+"ProjektUsuniety → agent czeka, okno odpowiada, weszło 1, ekran moja +1, wersja znana, zapisane 0": {
+"OdpowiedzDochodzi → agent doczytuje, okno brak, weszło 1, ekran moja +1, wersja znana, zapisane 0": {
+"AgentDoczytuje → agent czyta, okno brak, weszło 1, ekran moja +1, wersja znana, zapisane 0": {
+"OtwieraszInny → agent czyta, okno brak, weszło 1, ekran moja +1, wersja znana, zapisane 1": {
+"OdczytDochodzi → agent zrobiono, okno brak, weszło 1, ekran moja +1, wersja znana, zapisane 1": {
+"InnySieOtwiera → agent zrobiono, okno brak, weszło 1, ekran druga +0, wersja nowsza, zapisane 1": {}
+}
+},
+"Przesuwasz → agent czyta, okno brak, weszło 1, ekran moja +2 w ręku, wersja nowsza, zapisane 0": {
+"OdczytDochodzi → agent zrobiono, okno brak, weszło 1, ekran moja +2 w ręku, wersja nowsza, zapisane 0": {
+"Puszczasz → agent zrobiono, okno brak, weszło 1, ekran moja +2, wersja nowsza, zapisane 0": {}
+}
+},
+"ProgramPada → agent programZamkniety, okno brak, weszło 1, połączenie wylaczone": {},
+"PolaczenieSieZrywa → agent nieWiadomo, okno brak, weszło 1, połączenie zerwane": {
+"OknoLaczySieOdNowa → agent nieWiadomo, okno brak, weszło 1, połączenie nowe": {}
+}
+},
+"ZamykaszAlboOdswiezasz nowe → agent doczytuje, okno brak, weszło 1, połączenie nowe": {
+"AgentDoczytuje → agent oknaJuzNieMa, okno brak, weszło 1, połączenie nowe": {}
+},
+"ProgramPada → agent doczytuje, okno brak, weszło 1, połączenie wylaczone": {
+"AgentDoczytuje → agent programZamkniety, okno brak, weszło 1, połączenie wylaczone": {}
+},
+"PolaczenieSieZrywa → agent doczytuje, okno brak, weszło 1, połączenie zerwane": {
+"OknoLaczySieOdNowa → agent doczytuje, okno brak, weszło 1, połączenie nowe": {},
+"AgentDoczytuje → agent bezOkna, okno brak, weszło 1, połączenie zerwane": {
+"OknoLaczySieOdNowa → agent bezOkna, okno brak, weszło 1, połączenie nowe": {}
+}
+}
+},
+"OtwieraszInny → agent czeka, okno odpowiada, weszło 1, ekran moja +1, wersja znana, zapisane 1": {
+"InnySieOtwiera → agent czeka, okno odpowiada, weszło 1, ekran druga +0, wersja nowsza, zapisane 1": {
+"OdpowiedzGinie → agent czeka, okno brak, weszło 1, ekran druga +0, wersja nowsza, zapisane 1": {
+"SerwerMaDosc → agent niePotwierdzono, okno brak, weszło 1, ekran druga +0, wersja nowsza, zapisane 1": {}
+}
+}
+},
+"Przesuwasz → agent czeka, okno odpowiada, weszło 1, ekran moja +2 w ręku, wersja nowsza, zapisane 0": {
+"Puszczasz → agent czeka, okno odpowiada, weszło 1, ekran moja +2, wersja nowsza, zapisane 0": {
+"SerwerMaDosc → agent niePotwierdzono, okno brak, weszło 1, ekran moja +2, wersja nowsza, zapisane 0": {}
+}
+},
+"ZmieniaszCos → agent czeka, okno odpowiada, weszło 1, ekran moja +2, wersja nowsza, zapisane 0": {
+"ZmieniaszCos → agent czeka, okno odpowiada, weszło 1, ekran moja +3, wersja nowsza, zapisane 0": {}
+}
+},
+"Przesuwasz → agent czeka, okno usuwa, weszło 0, ekran moja +2 w ręku, wersja nowsza, zapisane 0": {
+"PolaczenieSieZrywa → agent nieWiadomo, okno usuwa, weszło 0, połączenie zerwane": {
+"Puszczasz → agent nieWiadomo, okno usuwa, weszło 0, połączenie zerwane": {
+"OknoLaczySieOdNowa → agent nieWiadomo, okno usuwa, weszło 0, połączenie nowe": {}
+}
+},
+"Puszczasz → agent czeka, okno usuwa, weszło 0, ekran moja +2, wersja nowsza, zapisane 0": {
+"ProgramPada → agent oknaJuzNieMa, okno brak, weszło 0, połączenie wylaczone": {}
+}
+},
+"SerwerMaDosc → agent niePotwierdzono, okno usuwa, weszło 0, ekran moja +1, wersja znana, zapisane 0": {
+"Przesuwasz → agent niePotwierdzono, okno usuwa, weszło 0, ekran moja +2 w ręku, wersja nowsza, zapisane 0": {
+"Puszczasz → agent niePotwierdzono, okno usuwa, weszło 0, ekran moja +2, wersja nowsza, zapisane 0": {
+"ProjektNieUsuniety → agent niePotwierdzono, okno brak, weszło 0, ekran moja +2, wersja nowsza, zapisane 0": {}
+}
+},
+"ZmieniaszCos → agent niePotwierdzono, okno usuwa, weszło 0, ekran moja +2, wersja nowsza, zapisane 0": {
+"ZamykaszAlboOdswiezasz brak → agent niePotwierdzono, okno brak, weszło 0, połączenie brak": {}
+}
+},
+"ZmieniaszCos → agent czeka, okno usuwa, weszło 0, ekran moja +2, wersja nowsza, zapisane 0": {
+"ZamykaszAlboOdswiezasz brak → agent nieWiadomo, okno brak, weszło 0, połączenie brak": {}
+}
+},
+"OtwieraszInny → agent czeka, okno pyta, weszło 0, ekran moja +1, wersja znana, zapisane 1": {
+"KlikaszUsun → agent czeka, okno usuwa, weszło 0, ekran moja +1, wersja znana, zapisane 1": {
+"PolaczenieSieZrywa → agent nieWiadomo, okno usuwa, weszło 0, połączenie zerwane": {
+"InnySieOtwiera → agent nieWiadomo, okno usuwa, weszło 0, połączenie zerwane": {
+"ProjektUsuniety → agent nieWiadomo, okno brak, weszło 1, połączenie zerwane": {}
+}
+},
+"InnySieOtwiera → agent czeka, okno usuwa, weszło 0, ekran druga +0, wersja nowsza, zapisane 1": {
+"ProjektNieUsuniety → agent czeka, okno odpowiada, weszło 0, ekran druga +0, wersja nowsza, zapisane 1": {
+"ZamykaszAlboOdswiezasz brak → agent nieWiadomo, okno brak, weszło 0, połączenie brak": {}
+}
+}
+},
+"PolaczenieSieZrywa → agent nieWiadomo, okno pyta, weszło 0, połączenie zerwane": {
+"InnySieOtwiera → agent nieWiadomo, okno pyta, weszło 0, połączenie zerwane": {
+"KlikaszUsun → agent nieWiadomo, okno usuwa, weszło 0, połączenie zerwane": {}
+}
+},
+"InnySieOtwiera → agent czeka, okno pyta, weszło 0, ekran druga +0, wersja nowsza, zapisane 1": {
+"ProgramPada → agent oknaJuzNieMa, okno brak, weszło 0, połączenie wylaczone": {}
+}
+},
+"SerwerMaDosc → agent niePotwierdzono, okno pyta, weszło 0, ekran moja +1, wersja znana, zapisane 0": {
+"OtwieraszInny → agent niePotwierdzono, okno pyta, weszło 0, ekran moja +1, wersja znana, zapisane 1": {
+"KlikaszUsun → agent niePotwierdzono, okno usuwa, weszło 0, ekran moja +1, wersja znana, zapisane 1": {
+"InnySieOtwiera → agent niePotwierdzono, okno usuwa, weszło 0, ekran druga +0, wersja nowsza, zapisane 1": {
+"ProjektUsuniety → agent niePotwierdzono, okno brak, weszło 1, ekran druga +0, wersja nowsza, zapisane 1": {}
+}
+},
+"InnySieOtwiera → agent niePotwierdzono, okno pyta, weszło 0, ekran druga +0, wersja nowsza, zapisane 1": {
+"PytanieZnika → agent niePotwierdzono, okno brak, weszło 0, ekran druga +0, wersja nowsza, zapisane 1": {}
+}
+},
+"Przesuwasz → agent niePotwierdzono, okno pyta, weszło 0, ekran moja +2 w ręku, wersja nowsza, zapisane 0": {
+"Puszczasz → agent niePotwierdzono, okno pyta, weszło 0, ekran moja +2, wersja nowsza, zapisane 0": {
+"ZamykaszAlboOdswiezasz brak → agent niePotwierdzono, okno brak, weszło 0, połączenie brak": {}
+}
+}
+},
+"Przesuwasz → agent czeka, okno pyta, weszło 0, ekran moja +2 w ręku, wersja nowsza, zapisane 0": {
+"PolaczenieSieZrywa → agent nieWiadomo, okno pyta, weszło 0, połączenie zerwane": {
+"Puszczasz → agent nieWiadomo, okno pyta, weszło 0, połączenie zerwane": {
+"PytanieZnika → agent nieWiadomo, okno brak, weszło 0, połączenie zerwane": {}
+}
+},
+"Puszczasz → agent czeka, okno pyta, weszło 0, ekran moja +2, wersja nowsza, zapisane 0": {
+"ZamykaszAlboOdswiezasz brak → agent nieWiadomo, okno brak, weszło 0, połączenie brak": {}
+}
+},
+"PytanieZnika → agent czeka, okno odpowiada, weszło 0, ekran moja +1, wersja znana, zapisane 0": {
+"OtwieraszInny → agent czeka, okno odpowiada, weszło 0, ekran moja +1, wersja znana, zapisane 1": {
+"InnySieOtwiera → agent czeka, okno odpowiada, weszło 0, ekran druga +0, wersja nowsza, zapisane 1": {
+"OdpowiedzDochodzi → agent niePotwierdzono, okno brak, weszło 0, ekran druga +0, wersja nowsza, zapisane 1": {}
+}
+},
+"Przesuwasz → agent czeka, okno odpowiada, weszło 0, ekran moja +2 w ręku, wersja nowsza, zapisane 0": {
+"Puszczasz → agent czeka, okno odpowiada, weszło 0, ekran moja +2, wersja nowsza, zapisane 0": {
+"ProgramPada → agent oknaJuzNieMa, okno brak, weszło 0, połączenie wylaczone": {}
+}
+},
+"ZmieniaszCos → agent czeka, okno odpowiada, weszło 0, ekran moja +2, wersja nowsza, zapisane 0": {
+"ZmieniaszCos → agent czeka, okno odpowiada, weszło 0, ekran moja +3, wersja nowsza, zapisane 0": {}
+}
+},
+"ZmieniaszCos → agent czeka, okno pyta, weszło 0, ekran moja +2, wersja nowsza, zapisane 0": {
+"ZmieniaszCos → agent czeka, okno pyta, weszło 0, ekran moja +3, wersja nowsza, zapisane 0": {}
+}
+},
+"OtwieraszInny → agent czeka, okno szukaNaLiscie, weszło 0, ekran moja +1, wersja znana, zapisane 1": {
+"PolaczenieSieZrywa → agent nieWiadomo, okno szukaNaLiscie, weszło 0, połączenie zerwane": {
+"InnySieOtwiera → agent nieWiadomo, okno szukaNaLiscie, weszło 0, połączenie zerwane": {
+"ListaPrzyszla → agent nieWiadomo, okno pyta, weszło 0, połączenie zerwane": {
+"OknoLaczySieOdNowa → agent nieWiadomo, okno pyta, weszło 0, połączenie nowe": {}
+}
+}
+},
+"InnySieOtwiera → agent czeka, okno szukaNaLiscie, weszło 0, ekran druga +0, wersja nowsza, zapisane 1": {
+"ProgramPada → agent oknaJuzNieMa, okno brak, weszło 0, połączenie wylaczone": {}
+}
+},
+"Przesuwasz → agent czeka, okno szukaNaLiscie, weszło 0, ekran moja +2 w ręku, wersja nowsza, zapisane 0": {
+"PolaczenieSieZrywa → agent nieWiadomo, okno szukaNaLiscie, weszło 0, połączenie zerwane": {
+"Puszczasz → agent nieWiadomo, okno szukaNaLiscie, weszło 0, połączenie zerwane": {
+"OknoLaczySieOdNowa → agent nieWiadomo, okno szukaNaLiscie, weszło 0, połączenie nowe": {}
+}
+},
+"Puszczasz → agent czeka, okno szukaNaLiscie, weszło 0, ekran moja +2, wersja nowsza, zapisane 0": {
+"ZamykaszAlboOdswiezasz brak → agent nieWiadomo, okno brak, weszło 0, połączenie brak": {}
+}
+},
+"SerwerMaDosc → agent niePotwierdzono, okno szukaNaLiscie, weszło 0, ekran moja +1, wersja znana, zapisane 0": {
+"OtwieraszInny → agent niePotwierdzono, okno szukaNaLiscie, weszło 0, ekran moja +1, wersja znana, zapisane 1": {
+"InnySieOtwiera → agent niePotwierdzono, okno szukaNaLiscie, weszło 0, ekran druga +0, wersja nowsza, zapisane 1": {
+"ListaPrzyszla → agent niePotwierdzono, okno pyta, weszło 0, ekran druga +0, wersja nowsza, zapisane 1": {
+"ZmieniaszCos → agent niePotwierdzono, okno pyta, weszło 0, ekran druga +1, wersja nowsza, zapisane 1": {}
+}
+}
+},
+"Przesuwasz → agent niePotwierdzono, okno szukaNaLiscie, weszło 0, ekran moja +2 w ręku, wersja nowsza, zapisane 0": {
+"Puszczasz → agent niePotwierdzono, okno szukaNaLiscie, weszło 0, ekran moja +2, wersja nowsza, zapisane 0": {
+"ZamykaszAlboOdswiezasz brak → agent niePotwierdzono, okno brak, weszło 0, połączenie brak": {}
+}
+},
+"ZmieniaszCos → agent niePotwierdzono, okno szukaNaLiscie, weszło 0, ekran moja +2, wersja nowsza, zapisane 0": {
+"ZmieniaszCos → agent niePotwierdzono, okno szukaNaLiscie, weszło 0, ekran moja +3, wersja nowsza, zapisane 0": {}
+}
+}
+},
+"ZmieniaszCos → agent czeka, okno wDrodze, weszło 0, ekran moja +2, wersja nowsza, zapisane 0": {
+"PolecenieDochodzi → agent czeka, okno odpowiada, weszło 0, ekran moja +2, wersja nowsza, zapisane 0": {
+"OtwieraszInny → agent czeka, okno odpowiada, weszło 0, ekran moja +2, wersja nowsza, zapisane 2": {
+"OdpowiedzDochodzi → agent konflikt, okno brak, weszło 0, ekran moja +2, wersja nowsza, zapisane 2": {
+"InnySieOtwiera → agent konflikt, okno brak, weszło 0, ekran druga +0, wersja nowsza, zapisane 2": {}
+},
+"InnySieOtwiera → agent czeka, okno odpowiada, weszło 0, ekran druga +0, wersja nowsza, zapisane 2": {
+"ZmieniaszCos → agent czeka, okno odpowiada, weszło 0, ekran druga +1, wersja nowsza, zapisane 2": {}
+}
+},
+"OdpowiedzGinie → agent czeka, okno brak, weszło 0, ekran moja +2, wersja nowsza, zapisane 0": {
+"OtwieraszInny → agent czeka, okno brak, weszło 0, ekran moja +2, wersja nowsza, zapisane 2": {
+"InnySieOtwiera → agent czeka, okno brak, weszło 0, ekran druga +0, wersja nowsza, zapisane 2": {
+"ZamykaszAlboOdswiezasz brak → agent nieWiadomo, okno brak, weszło 0, połączenie brak": {}
+}
+}
+}
+}
+},
+"Przesuwasz → agent czeka, okno wDrodze, weszło 0, ekran moja +2 w ręku, wersja nowsza, zapisane 0": {
+"PolecenieDochodzi → agent czeka, okno odpowiada, weszło 0, ekran moja +2 w ręku, wersja nowsza, zapisane 0": {
+"OdpowiedzGinie → agent czeka, okno brak, weszło 0, ekran moja +2 w ręku, wersja nowsza, zapisane 0": {
+"Puszczasz → agent czeka, okno brak, weszło 0, ekran moja +2, wersja nowsza, zapisane 0": {
+"ZmieniaszCos → agent czeka, okno brak, weszło 0, ekran moja +3, wersja nowsza, zapisane 0": {}
+}
+},
+"OdpowiedzDochodzi → agent konflikt, okno brak, weszło 0, ekran moja +2 w ręku, wersja nowsza, zapisane 0": {
+"Puszczasz → agent konflikt, okno brak, weszło 0, ekran moja +2, wersja nowsza, zapisane 0": {}
+}
+}
+},
+"SerwerMaDosc → agent niePotwierdzono, okno wDrodze, weszło 0, ekran moja +1, wersja znana, zapisane 0": {
+"OtwieraszInny → agent niePotwierdzono, okno wDrodze, weszło 0, ekran moja +1, wersja znana, zapisane 1": {
+"PolecenieDochodzi → agent niePotwierdzono, okno brak, weszło 0, ekran moja +1, wersja znana, zapisane 1": {
+"InnySieOtwiera → agent niePotwierdzono, okno brak, weszło 0, ekran druga +0, wersja nowsza, zapisane 1": {}
+},
+"InnySieOtwiera → agent niePotwierdzono, okno wDrodze, weszło 0, ekran druga +0, wersja nowsza, zapisane 1": {
+"ZamykaszAlboOdswiezasz brak → agent niePotwierdzono, okno brak, weszło 0, połączenie brak": {}
+}
+},
+"Przesuwasz → agent niePotwierdzono, okno wDrodze, weszło 0, ekran moja +2 w ręku, wersja nowsza, zapisane 0": {
+"PolecenieDochodzi → agent niePotwierdzono, okno brak, weszło 0, ekran moja +2 w ręku, wersja nowsza, zapisane 0": {
+"Puszczasz → agent niePotwierdzono, okno brak, weszło 0, ekran moja +2, wersja nowsza, zapisane 0": {}
+}
+}
+},
+"OtwieraszInny → agent czeka, okno wDrodze, weszło 0, ekran moja +1, wersja znana, zapisane 1": {
+"PolaczenieSieZrywa → agent nieWiadomo, okno brak, weszło 0, połączenie zerwane": {
+"InnySieOtwiera → agent nieWiadomo, okno brak, weszło 0, połączenie zerwane": {}
+},
+"InnySieOtwiera → agent czeka, okno wDrodze, weszło 0, ekran druga +0, wersja nowsza, zapisane 1": {
+"ProgramPada → agent oknaJuzNieMa, okno brak, weszło 0, połączenie wylaczone": {}
+}
+}
+},
+"AgentZleca kopia → agent czeka, okno wDrodze, weszło 0, ekran moja +1, wersja znana, zapisane 0": {
+"PolecenieDochodzi → agent czeka, okno kopiuje, weszło 0, ekran moja +1, wersja znana, zapisane 0": {
+"KopiaZapisana → agent czeka, okno odpowiada, weszło 1, ekran moja jako kopia +1, wersja nowsza, zapisane 1": {
+"OdpowiedzDochodzi → agent doczytuje, okno brak, weszło 1, ekran moja jako kopia +1, wersja znana, zapisane 1": {
+"ZmieniaszCos → agent doczytuje, okno brak, weszło 1, ekran moja jako kopia +2, wersja nowsza, zapisane 1": {
+"ZapisujeSieSamo → agent doczytuje, okno brak, weszło 1, ekran moja jako kopia +2, wersja nowsza, zapisane 1": {
+"ZamykaszAlboOdswiezasz nowe → agent doczytuje, okno brak, weszło 1, połączenie nowe": {
+"AgentDoczytuje → agent oknaJuzNieMa, okno brak, weszło 1, połączenie nowe": {
+"SamoSieZapisalo → agent oknaJuzNieMa, okno brak, weszło 1, połączenie nowe": {}
+}
+},
+"PolaczenieSieZrywa → agent doczytuje, okno brak, weszło 1, połączenie zerwane": {
+"AgentDoczytuje → agent bezOkna, okno brak, weszło 1, połączenie zerwane": {
+"SamoSieZapisalo → agent bezOkna, okno brak, weszło 1, połączenie zerwane": {
+"OknoLaczySieOdNowa → agent bezOkna, okno brak, weszło 1, połączenie nowe": {}
+}
+}
+}
+}
+},
+"AgentDoczytuje → agent czyta, okno brak, weszło 1, ekran moja jako kopia +1, wersja znana, zapisane 1": {
+"ZmieniaszCos → agent czyta, okno brak, weszło 1, ekran moja jako kopia +2, wersja nowsza, zapisane 1": {
+"ZapisujeSieSamo → agent czyta, okno brak, weszło 1, ekran moja jako kopia +2, wersja nowsza, zapisane 1": {
+"OdczytDochodzi → agent zrobiono, okno brak, weszło 1, ekran moja jako kopia +2, wersja nowsza, zapisane 1": {
+"SamoSieZapisalo → agent zrobiono, okno brak, weszło 1, ekran moja jako kopia +2, wersja nowsza, zapisane 2": {}
+}
+}
+},
+"OtwieraszInny → agent czyta, okno brak, weszło 1, ekran moja jako kopia +1, wersja znana, zapisane 1": {
+"OdczytDochodzi → agent zrobiono, okno brak, weszło 1, ekran moja jako kopia +1, wersja znana, zapisane 1": {
+"InnySieOtwiera → agent zrobiono, okno brak, weszło 1, ekran druga +0, wersja nowsza, zapisane 1": {}
+}
+},
+"Przesuwasz → agent czyta, okno brak, weszło 1, ekran moja jako kopia +2 w ręku, wersja nowsza, zapisane 1": {
+"OdczytDochodzi → agent zrobiono, okno brak, weszło 1, ekran moja jako kopia +2 w ręku, wersja nowsza, zapisane 1": {
+"Puszczasz → agent zrobiono, okno brak, weszło 1, ekran moja jako kopia +2, wersja nowsza, zapisane 1": {}
+}
+},
+"ProgramPada → agent programZamkniety, okno brak, weszło 1, połączenie wylaczone": {},
+"PolaczenieSieZrywa → agent nieWiadomo, okno brak, weszło 1, połączenie zerwane": {
+"OknoLaczySieOdNowa → agent nieWiadomo, okno brak, weszło 1, połączenie nowe": {}
+}
+},
+"OtwieraszInny → agent doczytuje, okno brak, weszło 1, ekran moja jako kopia +1, wersja znana, zapisane 1": {
+"InnySieOtwiera → agent doczytuje, okno brak, weszło 1, ekran druga +0, wersja nowsza, zapisane 1": {
+"ProgramPada → agent doczytuje, okno brak, weszło 1, połączenie wylaczone": {
+"AgentDoczytuje → agent programZamkniety, okno brak, weszło 1, połączenie wylaczone": {}
+}
+}
+},
+"PolaczenieSieZrywa → agent doczytuje, okno brak, weszło 1, połączenie zerwane": {
+"OknoLaczySieOdNowa → agent doczytuje, okno brak, weszło 1, połączenie nowe": {}
+}
+},
+"ZmieniaszCos → agent czeka, okno odpowiada, weszło 1, ekran moja jako kopia +2, wersja nowsza, zapisane 1": {
+"ZapisujeSieSamo → agent czeka, okno odpowiada, weszło 1, ekran moja jako kopia +2, wersja nowsza, zapisane 1": {
+"SamoSieZapisalo → agent czeka, okno odpowiada, weszło 1, ekran moja jako kopia +2, wersja nowsza, zapisane 2": {
+"SerwerMaDosc → agent nieWiadomo, okno brak, weszło 1, ekran moja jako kopia +2, wersja nowsza, zapisane 2": {}
+}
+}
+},
+"OtwieraszInny → agent czeka, okno odpowiada, weszło 1, ekran moja jako kopia +1, wersja nowsza, zapisane 1": {
+"InnySieOtwiera → agent czeka, okno odpowiada, weszło 1, ekran druga +0, wersja nowsza, zapisane 1": {
+"Przesuwasz → agent czeka, okno odpowiada, weszło 1, ekran druga +1 w ręku, wersja nowsza, zapisane 1": {
+"Puszczasz → agent czeka, okno odpowiada, weszło 1, ekran druga +1, wersja nowsza, zapisane 1": {}
+}
+}
+}
+},
+"KopiaNieZapisana → agent czeka, okno odpowiada, weszło 0, ekran moja +1, wersja znana, zapisane 0": {
+"OtwieraszInny → agent czeka, okno odpowiada, weszło 0, ekran moja +1, wersja znana, zapisane 1": {
+"OdpowiedzDochodzi → agent nieZapisanoKopii, okno brak, weszło 0, ekran moja +1, wersja znana, zapisane 1": {
+"InnySieOtwiera → agent nieZapisanoKopii, okno brak, weszło 0, ekran druga +0, wersja nowsza, zapisane 1": {}
+},
+"InnySieOtwiera → agent czeka, okno odpowiada, weszło 0, ekran druga +0, wersja nowsza, zapisane 1": {
+"ZmieniaszCos → agent czeka, okno odpowiada, weszło 0, ekran druga +1, wersja nowsza, zapisane 1": {}
+}
+},
+"Przesuwasz → agent czeka, okno odpowiada, weszło 0, ekran moja +2 w ręku, wersja nowsza, zapisane 0": {
+"OdpowiedzDochodzi → agent nieZapisanoKopii, okno brak, weszło 0, ekran moja +2 w ręku, wersja nowsza, zapisane 0": {
+"Puszczasz → agent nieZapisanoKopii, okno brak, weszło 0, ekran moja +2, wersja nowsza, zapisane 0": {}
+},
+"Puszczasz → agent czeka, okno odpowiada, weszło 0, ekran moja +2, wersja nowsza, zapisane 0": {}
+},
+"ZapisujeSieSamo → agent czeka, okno odpowiada, weszło 0, ekran moja +1, wersja znana, zapisane 0": {
+"OdpowiedzDochodzi → agent nieZapisanoKopii, okno brak, weszło 0, ekran moja +1, wersja znana, zapisane 0": {
+"SamoSieZapisalo → agent nieZapisanoKopii, okno brak, weszło 0, ekran moja +1, wersja znana, zapisane 1": {}
+},
+"SamoSieZapisalo → agent czeka, okno odpowiada, weszło 0, ekran moja +1, wersja znana, zapisane 1": {}
+}
+},
+"SerwerMaDosc → agent nieWiadomo, okno kopiuje, weszło 0, ekran moja +1, wersja znana, zapisane 0": {
+"Przesuwasz → agent nieWiadomo, okno kopiuje, weszło 0, ekran moja +2 w ręku, wersja nowsza, zapisane 0": {
+"Puszczasz → agent nieWiadomo, okno kopiuje, weszło 0, ekran moja +2, wersja nowsza, zapisane 0": {
+"ZamykaszAlboOdswiezasz brak → agent nieWiadomo, okno brak, weszło 0, połączenie brak": {}
+}
+},
+"ZmieniaszCos → agent nieWiadomo, okno kopiuje, weszło 0, ekran moja +2, wersja nowsza, zapisane 0": {
+"ZmieniaszCos → agent nieWiadomo, okno kopiuje, weszło 0, ekran moja +3, wersja nowsza, zapisane 0": {}
+}
+},
+"Przesuwasz → agent czeka, okno kopiuje, weszło 0, ekran moja +2 w ręku, wersja nowsza, zapisane 0": {
+"Puszczasz → agent czeka, okno kopiuje, weszło 0, ekran moja +2, wersja nowsza, zapisane 0": {
+"ZmieniaszCos → agent czeka, okno kopiuje, weszło 0, ekran moja +3, wersja nowsza, zapisane 0": {
+"Przesuwasz → agent czeka, okno kopiuje, weszło 0, ekran moja +4 w ręku, wersja nowsza, zapisane 0": {
+"Puszczasz → agent czeka, okno kopiuje, weszło 0, ekran moja +4, wersja nowsza, zapisane 0": {}
+}
+}
+}
+}
+},
+"ZmieniaszCos → agent czeka, okno wDrodze, weszło 0, ekran moja +2, wersja nowsza, zapisane 0": {
+"PolecenieDochodzi → agent czeka, okno odpowiada, weszło 0, ekran moja +2, wersja nowsza, zapisane 0": {
+"OtwieraszInny → agent czeka, okno odpowiada, weszło 0, ekran moja +2, wersja nowsza, zapisane 2": {
+"OdpowiedzDochodzi → agent konflikt, okno brak, weszło 0, ekran moja +2, wersja nowsza, zapisane 2": {
+"InnySieOtwiera → agent konflikt, okno brak, weszło 0, ekran druga +0, wersja nowsza, zapisane 2": {}
+},
+"InnySieOtwiera → agent czeka, okno odpowiada, weszło 0, ekran druga +0, wersja nowsza, zapisane 2": {
+"ZamykaszAlboOdswiezasz brak → agent nieWiadomo, okno brak, weszło 0, połączenie brak": {}
+}
+}
+}
+},
+"ZapisujeSieSamo → agent czeka, okno wDrodze, weszło 0, ekran moja +1, wersja znana, zapisane 0": {
+"ZmieniaszCos → agent czeka, okno wDrodze, weszło 0, ekran moja +2, wersja nowsza, zapisane 0": {
+"PolecenieDochodzi → agent czeka, okno odpowiada, weszło 0, ekran moja +2, wersja nowsza, zapisane 0": {
+"OdpowiedzGinie → agent czeka, okno brak, weszło 0, ekran moja +2, wersja nowsza, zapisane 0": {
+"SamoSieZapisalo → agent czeka, okno brak, weszło 0, ekran moja +2, wersja nowsza, zapisane 1": {
+"ZamykaszAlboOdswiezasz brak → agent nieWiadomo, okno brak, weszło 0, połączenie brak": {}
+}
+},
+"OdpowiedzDochodzi → agent konflikt, okno brak, weszło 0, ekran moja +2, wersja nowsza, zapisane 0": {
+"SamoSieZapisalo → agent konflikt, okno brak, weszło 0, ekran moja +2, wersja nowsza, zapisane 1": {}
+},
+"SamoSieZapisalo → agent czeka, okno odpowiada, weszło 0, ekran moja +2, wersja nowsza, zapisane 1": {
+"ZapisujeSieSamo → agent czeka, okno odpowiada, weszło 0, ekran moja +2, wersja nowsza, zapisane 1": {
+"SamoSieZapisalo → agent czeka, okno odpowiada, weszło 0, ekran moja +2, wersja nowsza, zapisane 2": {
+"ZmieniaszCos → agent czeka, okno odpowiada, weszło 0, ekran moja +3, wersja nowsza, zapisane 2": {
+"Przesuwasz → agent czeka, okno odpowiada, weszło 0, ekran moja +4 w ręku, wersja nowsza, zapisane 2": {
+"Puszczasz → agent czeka, okno odpowiada, weszło 0, ekran moja +4, wersja nowsza, zapisane 2": {}
+}
+}
+}
+}
+}
+}
+},
+"PolecenieDochodzi → agent czeka, okno czekaNaZapis, weszło 0, ekran moja +1, wersja znana, zapisane 0": {
+"SerwerMaDosc → agent nieWiadomo, okno czekaNaZapis, weszło 0, ekran moja +1, wersja znana, zapisane 0": {
+"Przesuwasz → agent nieWiadomo, okno czekaNaZapis, weszło 0, ekran moja +2 w ręku, wersja nowsza, zapisane 0": {
+"Puszczasz → agent nieWiadomo, okno czekaNaZapis, weszło 0, ekran moja +2, wersja nowsza, zapisane 0": {
+"SamoSieZapisalo → agent nieWiadomo, okno kopiuje, weszło 0, ekran moja +2, wersja nowsza, zapisane 1": {
+"KopiaZapisana → agent nieWiadomo, okno brak, weszło 1, ekran moja jako kopia +2, wersja nowsza, zapisane 2": {}
+}
+}
+},
+"ZmieniaszCos → agent nieWiadomo, okno czekaNaZapis, weszło 0, ekran moja +2, wersja nowsza, zapisane 0": {
+"ZamykaszAlboOdswiezasz brak → agent nieWiadomo, okno brak, weszło 0, połączenie brak": {}
+}
+},
+"Przesuwasz → agent czeka, okno czekaNaZapis, weszło 0, ekran moja +2 w ręku, wersja nowsza, zapisane 0": {
+"Puszczasz → agent czeka, okno czekaNaZapis, weszło 0, ekran moja +2, wersja nowsza, zapisane 0": {
+"SamoSieZapisalo → agent czeka, okno kopiuje, weszło 0, ekran moja +2, wersja nowsza, zapisane 1": {
+"PolaczenieSieZrywa → agent nieWiadomo, okno kopiuje, weszło 0, połączenie zerwane": {
+"OknoLaczySieOdNowa → agent nieWiadomo, okno kopiuje, weszło 0, połączenie nowe": {}
+}
+}
+}
+},
+"ZmieniaszCos → agent czeka, okno czekaNaZapis, weszło 0, ekran moja +2, wersja nowsza, zapisane 0": {
+"ProgramPada → agent oknaJuzNieMa, okno brak, weszło 0, połączenie wylaczone": {}
+}
+},
+"SerwerMaDosc → agent nieWiadomo, okno wDrodze, weszło 0, ekran moja +1, wersja znana, zapisane 0": {
+"SamoSieZapisalo → agent nieWiadomo, okno wDrodze, weszło 0, ekran moja +1, wersja znana, zapisane 1": {
+"ZamykaszAlboOdswiezasz brak → agent nieWiadomo, okno brak, weszło 0, połączenie brak": {}
+}
+},
+"SamoSieZapisalo → agent czeka, okno wDrodze, weszło 0, ekran moja +1, wersja znana, zapisane 1": {}
+},
+"OtwieraszInny → agent czeka, okno wDrodze, weszło 0, ekran moja +1, wersja znana, zapisane 1": {
+"PolecenieDochodzi → agent czeka, okno kopiuje, weszło 0, ekran moja +1, wersja znana, zapisane 1": {
+"SerwerMaDosc → agent nieWiadomo, okno kopiuje, weszło 0, ekran moja +1, wersja znana, zapisane 1": {
+"InnySieOtwiera → agent nieWiadomo, okno kopiuje, weszło 0, ekran druga +0, wersja nowsza, zapisane 1": {
+"KopiaNieZapisana → agent nieWiadomo, okno brak, weszło 0, ekran druga +0, wersja nowsza, zapisane 1": {}
+}
+},
+"InnySieOtwiera → agent czeka, okno kopiuje, weszło 0, ekran druga +0, wersja nowsza, zapisane 1": {
+"ProgramPada → agent oknaJuzNieMa, okno brak, weszło 0, połączenie wylaczone": {}
+}
+},
+"PolaczenieSieZrywa → agent nieWiadomo, okno brak, weszło 0, połączenie zerwane": {
+"InnySieOtwiera → agent nieWiadomo, okno brak, weszło 0, połączenie zerwane": {}
+},
+"InnySieOtwiera → agent czeka, okno wDrodze, weszło 0, ekran druga +0, wersja nowsza, zapisane 1": {
+"ProgramPada → agent oknaJuzNieMa, okno brak, weszło 0, połączenie wylaczone": {}
+}
+},
+"Przesuwasz → agent czeka, okno wDrodze, weszło 0, ekran moja +2 w ręku, wersja nowsza, zapisane 0": {
+"PolecenieDochodzi → agent czeka, okno odpowiada, weszło 0, ekran moja +2 w ręku, wersja nowsza, zapisane 0": {
+"OdpowiedzGinie → agent czeka, okno brak, weszło 0, ekran moja +2 w ręku, wersja nowsza, zapisane 0": {
+"Puszczasz → agent czeka, okno brak, weszło 0, ekran moja +2, wersja nowsza, zapisane 0": {}
+},
+"OdpowiedzDochodzi → agent konflikt, okno brak, weszło 0, ekran moja +2 w ręku, wersja nowsza, zapisane 0": {
+"Puszczasz → agent konflikt, okno brak, weszło 0, ekran moja +2, wersja nowsza, zapisane 0": {}
+}
+}
+},
+"SerwerMaDosc → agent nieWiadomo, okno wDrodze, weszło 0, ekran moja +1, wersja znana, zapisane 0": {
+"OtwieraszInny → agent nieWiadomo, okno wDrodze, weszło 0, ekran moja +1, wersja znana, zapisane 1": {
+"InnySieOtwiera → agent nieWiadomo, okno wDrodze, weszło 0, ekran druga +0, wersja nowsza, zapisane 1": {
+"PolecenieDochodzi → agent nieWiadomo, okno brak, weszło 0, ekran druga +0, wersja nowsza, zapisane 1": {}
+}
+}
+}
+},
+"AgentZleca otworz → agent czeka, okno wDrodze, weszło 0, ekran moja +1, wersja znana, zapisane 0": {
+"PolecenieDochodzi → agent czeka, okno zapisujePoprzedni, weszło 0, ekran moja +1, wersja znana, zapisane 0": {
+"PoprzedniZapisany → agent czeka, okno przygotowuje, weszło 0, ekran moja +1, wersja znana, zapisane 1": {
+"NoweGotowe → agent czeka, okno odpowiada, weszło 1, ekran agenta +0, wersja nowsza, zapisane 1": {
+"OdpowiedzDochodzi → agent doczytuje, okno brak, weszło 1, ekran agenta +0, wersja znana, zapisane 1": {
+"AgentDoczytuje → agent czyta, okno brak, weszło 1, ekran agenta +0, wersja znana, zapisane 1": {
+"Przesuwasz → agent czyta, okno brak, weszło 1, ekran agenta +1 w ręku, wersja nowsza, zapisane 1": {
+"OdczytDochodzi → agent zrobiono, okno brak, weszło 1, ekran agenta +1 w ręku, wersja nowsza, zapisane 1": {
+"Puszczasz → agent zrobiono, okno brak, weszło 1, ekran agenta +1, wersja nowsza, zapisane 1": {}
+}
+},
+"ProgramPada → agent programZamkniety, okno brak, weszło 1, połączenie wylaczone": {},
+"PolaczenieSieZrywa → agent nieWiadomo, okno brak, weszło 1, połączenie zerwane": {
+"OknoLaczySieOdNowa → agent nieWiadomo, okno brak, weszło 1, połączenie nowe": {}
+}
+},
+"ZamykaszAlboOdswiezasz nowe → agent doczytuje, okno brak, weszło 1, połączenie nowe": {
+"AgentDoczytuje → agent oknaJuzNieMa, okno brak, weszło 1, połączenie nowe": {}
+},
+"ProgramPada → agent doczytuje, okno brak, weszło 1, połączenie wylaczone": {
+"AgentDoczytuje → agent programZamkniety, okno brak, weszło 1, połączenie wylaczone": {}
+},
+"PolaczenieSieZrywa → agent doczytuje, okno brak, weszło 1, połączenie zerwane": {
+"OknoLaczySieOdNowa → agent doczytuje, okno brak, weszło 1, połączenie nowe": {},
+"AgentDoczytuje → agent bezOkna, okno brak, weszło 1, połączenie zerwane": {
+"OknoLaczySieOdNowa → agent bezOkna, okno brak, weszło 1, połączenie nowe": {}
+}
+}
+},
+"Przesuwasz → agent czeka, okno odpowiada, weszło 1, ekran agenta +1 w ręku, wersja nowsza, zapisane 1": {
+"Puszczasz → agent czeka, okno odpowiada, weszło 1, ekran agenta +1, wersja nowsza, zapisane 1": {
+"PolaczenieSieZrywa → agent nieWiadomo, okno brak, weszło 1, połączenie zerwane": {}
+}
+},
+"OtwieraszInny → agent czeka, okno odpowiada, weszło 1, ekran agenta +0, wersja nowsza, zapisane 1": {}
+},
+"Przesuwasz → agent czeka, okno przygotowuje, weszło 0, ekran moja +2 w ręku, wersja nowsza, zapisane 1": {
+"Puszczasz → agent czeka, okno przygotowuje, weszło 0, ekran moja +2, wersja nowsza, zapisane 1": {
+"ProgramPada → agent oknaJuzNieMa, okno brak, weszło 0, połączenie wylaczone": {}
+}
+}
+},
+"PoprzedniZapisany nieudany → agent czeka, okno przygotowuje, weszło 0, ekran moja +1, wersja znana, zapisane 0": {
+"NoweGotowe → agent czeka, okno odpowiada, weszło 0, ekran moja +1, wersja znana, zapisane 0": {
+"OtwieraszInny → agent czeka, okno odpowiada, weszło 0, ekran moja +1, wersja znana, zapisane 1": {
+"OdpowiedzDochodzi → agent nieOtwarto, okno brak, weszło 0, ekran moja +1, wersja znana, zapisane 1": {
+"InnySieOtwiera → agent nieOtwarto, okno brak, weszło 0, ekran druga +0, wersja nowsza, zapisane 1": {}
+},
+"InnySieOtwiera → agent czeka, okno odpowiada, weszło 0, ekran druga +0, wersja nowsza, zapisane 1": {
+"SerwerMaDosc → agent nieWiadomo, okno brak, weszło 0, ekran druga +0, wersja nowsza, zapisane 1": {}
+}
+},
+"Przesuwasz → agent czeka, okno odpowiada, weszło 0, ekran moja +2 w ręku, wersja nowsza, zapisane 0": {
+"OdpowiedzDochodzi → agent nieOtwarto, okno brak, weszło 0, ekran moja +2 w ręku, wersja nowsza, zapisane 0": {
+"Puszczasz → agent nieOtwarto, okno brak, weszło 0, ekran moja +2, wersja nowsza, zapisane 0": {}
+},
+"Puszczasz → agent czeka, okno odpowiada, weszło 0, ekran moja +2, wersja nowsza, zapisane 0": {
+"ZamykaszAlboOdswiezasz brak → agent nieWiadomo, okno brak, weszło 0, połączenie brak": {}
+}
+},
+"ZapisujeSieSamo → agent czeka, okno odpowiada, weszło 0, ekran moja +1, wersja znana, zapisane 0": {
+"OdpowiedzDochodzi → agent nieOtwarto, okno brak, weszło 0, ekran moja +1, wersja znana, zapisane 0": {
+"SamoSieZapisalo → agent nieOtwarto, okno brak, weszło 0, ekran moja +1, wersja znana, zapisane 1": {}
+},
+"SamoSieZapisalo → agent czeka, okno odpowiada, weszło 0, ekran moja +1, wersja znana, zapisane 1": {
+"ZmieniaszCos → agent czeka, okno odpowiada, weszło 0, ekran moja +2, wersja nowsza, zapisane 1": {}
+}
+}
+},
+"ZapisujeSieSamo → agent czeka, okno przygotowuje, weszło 0, ekran moja +1, wersja znana, zapisane 0": {
+"SerwerMaDosc → agent nieWiadomo, okno przygotowuje, weszło 0, ekran moja +1, wersja znana, zapisane 0": {
+"SamoSieZapisalo → agent nieWiadomo, okno przygotowuje, weszło 0, ekran moja +1, wersja znana, zapisane 1": {
+"ZmieniaszCos → agent nieWiadomo, okno przygotowuje, weszło 0, ekran moja +2, wersja nowsza, zapisane 1": {
+"ZapisujeSieSamo → agent nieWiadomo, okno przygotowuje, weszło 0, ekran moja +2, wersja nowsza, zapisane 1": {
+"SamoSieZapisalo → agent nieWiadomo, okno przygotowuje, weszło 0, ekran moja +2, wersja nowsza, zapisane 2": {
+"Przesuwasz → agent nieWiadomo, okno przygotowuje, weszło 0, ekran moja +3 w ręku, wersja nowsza, zapisane 2": {
+"Puszczasz → agent nieWiadomo, okno przygotowuje, weszło 0, ekran moja +3, wersja nowsza, zapisane 2": {
+"OtwieraszInny → agent nieWiadomo, okno przygotowuje, weszło 0, ekran moja +3, wersja nowsza, zapisane 3": {
+"InnySieOtwiera → agent nieWiadomo, okno przygotowuje, weszło 0, ekran druga +0, wersja nowsza, zapisane 3": {}
+}
+}
+}
+}
+}
+}
+}
+},
+"SamoSieZapisalo → agent czeka, okno przygotowuje, weszło 0, ekran moja +1, wersja znana, zapisane 1": {
+"ZmieniaszCos → agent czeka, okno przygotowuje, weszło 0, ekran moja +2, wersja nowsza, zapisane 1": {
+"NoweGotowe → agent czeka, okno odpowiada, weszło 0, ekran moja +2, wersja nowsza, zapisane 1": {}
+}
+}
+}
+},
+"SerwerMaDosc → agent nieWiadomo, okno zapisujePoprzedni, weszło 0, ekran moja +1, wersja znana, zapisane 0": {
+"Przesuwasz → agent nieWiadomo, okno zapisujePoprzedni, weszło 0, ekran moja +2 w ręku, wersja nowsza, zapisane 0": {
+"Puszczasz → agent nieWiadomo, okno zapisujePoprzedni, weszło 0, ekran moja +2, wersja nowsza, zapisane 0": {
+"ZamykaszAlboOdswiezasz brak → agent nieWiadomo, okno brak, weszło 0, połączenie brak": {}
+}
+}
+},
+"Przesuwasz → agent czeka, okno zapisujePoprzedni, weszło 0, ekran moja +2 w ręku, wersja nowsza, zapisane 0": {
+"Puszczasz → agent czeka, okno zapisujePoprzedni, weszło 0, ekran moja +2, wersja nowsza, zapisane 0": {
+"ProgramPada → agent oknaJuzNieMa, okno brak, weszło 0, połączenie wylaczone": {}
+}
+}
+},
+"OtwieraszInny → agent czeka, okno wDrodze, weszło 0, ekran moja +1, wersja znana, zapisane 1": {
+"PolecenieDochodzi → agent czeka, okno przygotowuje, weszło 0, ekran moja +1, wersja znana, zapisane 1": {
+"NoweGotowe → agent czeka, okno odpowiada, weszło 1, ekran agenta +0, wersja nowsza, zapisane 1": {
+"OdpowiedzDochodzi → agent doczytuje, okno brak, weszło 1, ekran agenta +0, wersja znana, zapisane 1": {
+"AgentDoczytuje → agent czyta, okno brak, weszło 1, ekran agenta +0, wersja znana, zapisane 1": {
+"OdczytDochodzi → agent zrobiono, okno brak, weszło 1, ekran agenta +0, wersja znana, zapisane 1": {
+"InnySieOtwiera → agent zrobiono, okno brak, weszło 1, ekran agenta +0, wersja znana, zapisane 1": {
+"InnySieOtwiera → agent zrobiono, okno brak, weszło 1, ekran druga +0, wersja nowsza, zapisane 1": {}
+}
+}
+}
+},
+"InnySieOtwiera → agent czeka, okno odpowiada, weszło 1, ekran agenta +0, wersja nowsza, zapisane 1": {
+"ZmieniaszCos → agent czeka, okno odpowiada, weszło 1, ekran agenta +1, wersja nowsza, zapisane 1": {
+"InnySieOtwiera → agent czeka, okno odpowiada, weszło 1, ekran agenta +1, wersja nowsza, zapisane 1": {}
+}
+}
+},
+"InnySieOtwiera → agent czeka, okno przygotowuje, weszło 0, ekran druga +0, wersja nowsza, zapisane 1": {}
+},
+"PolaczenieSieZrywa → agent nieWiadomo, okno brak, weszło 0, połączenie zerwane": {
+"InnySieOtwiera → agent nieWiadomo, okno brak, weszło 0, połączenie zerwane": {}
+},
+"InnySieOtwiera → agent czeka, okno wDrodze, weszło 0, ekran druga +0, wersja nowsza, zapisane 1": {
+"ProgramPada → agent oknaJuzNieMa, okno brak, weszło 0, połączenie wylaczone": {}
+}
+},
+"ZmieniaszCos → agent czeka, okno wDrodze, weszło 0, ekran moja +2, wersja nowsza, zapisane 0": {
+"PolecenieDochodzi → agent czeka, okno odpowiada, weszło 0, ekran moja +2, wersja nowsza, zapisane 0": {
+"OtwieraszInny → agent czeka, okno odpowiada, weszło 0, ekran moja +2, wersja nowsza, zapisane 2": {
+"OdpowiedzDochodzi → agent konflikt, okno brak, weszło 0, ekran moja +2, wersja nowsza, zapisane 2": {
+"InnySieOtwiera → agent konflikt, okno brak, weszło 0, ekran druga +0, wersja nowsza, zapisane 2": {}
+},
+"InnySieOtwiera → agent czeka, okno odpowiada, weszło 0, ekran druga +0, wersja nowsza, zapisane 2": {
+"ZmieniaszCos → agent czeka, okno odpowiada, weszło 0, ekran druga +1, wersja nowsza, zapisane 2": {}
+}
+},
+"OdpowiedzGinie → agent czeka, okno brak, weszło 0, ekran moja +2, wersja nowsza, zapisane 0": {
+"OtwieraszInny → agent czeka, okno brak, weszło 0, ekran moja +2, wersja nowsza, zapisane 2": {
+"InnySieOtwiera → agent czeka, okno brak, weszło 0, ekran druga +0, wersja nowsza, zapisane 2": {
+"ZamykaszAlboOdswiezasz brak → agent nieWiadomo, okno brak, weszło 0, połączenie brak": {}
+}
+}
+}
+}
+},
+"ZapisujeSieSamo → agent czeka, okno wDrodze, weszło 0, ekran moja +1, wersja znana, zapisane 0": {
+"ZmieniaszCos → agent czeka, okno wDrodze, weszło 0, ekran moja +2, wersja nowsza, zapisane 0": {
+"PolecenieDochodzi → agent czeka, okno odpowiada, weszło 0, ekran moja +2, wersja nowsza, zapisane 0": {
+"OdpowiedzGinie → agent czeka, okno brak, weszło 0, ekran moja +2, wersja nowsza, zapisane 0": {
+"SamoSieZapisalo → agent czeka, okno brak, weszło 0, ekran moja +2, wersja nowsza, zapisane 1": {
+"ZapisujeSieSamo → agent czeka, okno brak, weszło 0, ekran moja +2, wersja nowsza, zapisane 1": {
+"SamoSieZapisalo → agent czeka, okno brak, weszło 0, ekran moja +2, wersja nowsza, zapisane 2": {
+"ZmieniaszCos → agent czeka, okno brak, weszło 0, ekran moja +3, wersja nowsza, zapisane 2": {}
+}
+}
+}
+},
+"OdpowiedzDochodzi → agent konflikt, okno brak, weszło 0, ekran moja +2, wersja nowsza, zapisane 0": {
+"SamoSieZapisalo → agent konflikt, okno brak, weszło 0, ekran moja +2, wersja nowsza, zapisane 1": {}
+},
+"SamoSieZapisalo → agent czeka, okno odpowiada, weszło 0, ekran moja +2, wersja nowsza, zapisane 1": {
+"ZapisujeSieSamo → agent czeka, okno odpowiada, weszło 0, ekran moja +2, wersja nowsza, zapisane 1": {
+"SamoSieZapisalo → agent czeka, okno odpowiada, weszło 0, ekran moja +2, wersja nowsza, zapisane 2": {
+"Przesuwasz → agent czeka, okno odpowiada, weszło 0, ekran moja +3 w ręku, wersja nowsza, zapisane 2": {
+"Puszczasz → agent czeka, okno odpowiada, weszło 0, ekran moja +3, wersja nowsza, zapisane 2": {}
+}
+}
+}
+}
+}
+},
+"PolecenieDochodzi → agent czeka, okno zapisujePoprzedni, weszło 0, ekran moja +1, wersja znana, zapisane 0": {
+"SerwerMaDosc → agent nieWiadomo, okno zapisujePoprzedni, weszło 0, ekran moja +1, wersja znana, zapisane 0": {
+"ZmieniaszCos → agent nieWiadomo, okno zapisujePoprzedni, weszło 0, ekran moja +2, wersja nowsza, zapisane 0": {
+"SamoSieZapisalo → agent nieWiadomo, okno zapisujePoprzedni, weszło 0, ekran moja +2, wersja nowsza, zapisane 1": {
+"PoprzedniZapisany → agent nieWiadomo, okno przygotowuje, weszło 0, ekran moja +2, wersja nowsza, zapisane 2": {
+"ZamykaszAlboOdswiezasz brak → agent nieWiadomo, okno brak, weszło 0, połączenie brak": {}
+}
+}
+},
+"SamoSieZapisalo → agent nieWiadomo, okno przygotowuje, weszło 0, ekran moja +1, wersja znana, zapisane 1": {}
+},
+"ZmieniaszCos → agent czeka, okno zapisujePoprzedni, weszło 0, ekran moja +2, wersja nowsza, zapisane 0": {
+"SamoSieZapisalo → agent czeka, okno zapisujePoprzedni, weszło 0, ekran moja +2, wersja nowsza, zapisane 1": {
+"PolaczenieSieZrywa → agent nieWiadomo, okno zapisujePoprzedni, weszło 0, połączenie zerwane": {
+"OknoLaczySieOdNowa → agent nieWiadomo, okno zapisujePoprzedni, weszło 0, połączenie nowe": {}
+}
+}
+},
+"SamoSieZapisalo → agent czeka, okno przygotowuje, weszło 0, ekran moja +1, wersja znana, zapisane 1": {
+"OtwieraszInny → agent czeka, okno przygotowuje, weszło 0, ekran moja +1, wersja znana, zapisane 1": {}
+}
+},
+"SerwerMaDosc → agent nieWiadomo, okno wDrodze, weszło 0, ekran moja +1, wersja znana, zapisane 0": {
+"SamoSieZapisalo → agent nieWiadomo, okno wDrodze, weszło 0, ekran moja +1, wersja znana, zapisane 1": {
+"ZamykaszAlboOdswiezasz brak → agent nieWiadomo, okno brak, weszło 0, połączenie brak": {}
+}
+},
+"SamoSieZapisalo → agent czeka, okno wDrodze, weszło 0, ekran moja +1, wersja znana, zapisane 1": {}
+},
+"Przesuwasz → agent czeka, okno wDrodze, weszło 0, ekran moja +2 w ręku, wersja nowsza, zapisane 0": {
+"PolecenieDochodzi → agent czeka, okno odpowiada, weszło 0, ekran moja +2 w ręku, wersja nowsza, zapisane 0": {
+"OdpowiedzGinie → agent czeka, okno brak, weszło 0, ekran moja +2 w ręku, wersja nowsza, zapisane 0": {
+"Puszczasz → agent czeka, okno brak, weszło 0, ekran moja +2, wersja nowsza, zapisane 0": {}
+},
+"OdpowiedzDochodzi → agent konflikt, okno brak, weszło 0, ekran moja +2 w ręku, wersja nowsza, zapisane 0": {
+"Puszczasz → agent konflikt, okno brak, weszło 0, ekran moja +2, wersja nowsza, zapisane 0": {}
+}
+}
+},
+"SerwerMaDosc → agent nieWiadomo, okno wDrodze, weszło 0, ekran moja +1, wersja znana, zapisane 0": {
+"OtwieraszInny → agent nieWiadomo, okno wDrodze, weszło 0, ekran moja +1, wersja znana, zapisane 1": {
+"InnySieOtwiera → agent nieWiadomo, okno wDrodze, weszło 0, ekran druga +0, wersja nowsza, zapisane 1": {
+"PolecenieDochodzi → agent nieWiadomo, okno brak, weszło 0, ekran druga +0, wersja nowsza, zapisane 1": {}
+}
+}
+}
+},
+"AgentZleca cofnij → agent czeka, okno wDrodze, weszło 0, ekran moja +1, wersja znana, zapisane 0": {
+"PolecenieDochodzi → agent czeka, okno odpowiada, weszło 1, ekran moja +1, wersja nowsza, zapisane 0": {
+"OdpowiedzDochodzi → agent doczytuje, okno brak, weszło 1, ekran moja +1, wersja znana, zapisane 0": {
+"AgentDoczytuje → agent czyta, okno brak, weszło 1, ekran moja +1, wersja znana, zapisane 0": {
+"OtwieraszInny → agent czyta, okno brak, weszło 1, ekran moja +1, wersja znana, zapisane 1": {
+"OdczytDochodzi → agent zrobiono, okno brak, weszło 1, ekran moja +1, wersja znana, zapisane 1": {
+"InnySieOtwiera → agent zrobiono, okno brak, weszło 1, ekran druga +0, wersja nowsza, zapisane 1": {}
+}
+},
+"Przesuwasz → agent czyta, okno brak, weszło 1, ekran moja +2 w ręku, wersja nowsza, zapisane 0": {
+"OdczytDochodzi → agent zrobiono, okno brak, weszło 1, ekran moja +2 w ręku, wersja nowsza, zapisane 0": {
+"Puszczasz → agent zrobiono, okno brak, weszło 1, ekran moja +2, wersja nowsza, zapisane 0": {}
+}
+},
+"ProgramPada → agent programZamkniety, okno brak, weszło 1, połączenie wylaczone": {},
+"PolaczenieSieZrywa → agent nieWiadomo, okno brak, weszło 1, połączenie zerwane": {}
+},
+"OtwieraszInny → agent doczytuje, okno brak, weszło 1, ekran moja +1, wersja znana, zapisane 1": {
+"InnySieOtwiera → agent doczytuje, okno brak, weszło 1, ekran druga +0, wersja nowsza, zapisane 1": {
+"PolaczenieSieZrywa → agent doczytuje, okno brak, weszło 1, połączenie zerwane": {
+"AgentDoczytuje → agent bezOkna, okno brak, weszło 1, połączenie zerwane": {
+"OknoLaczySieOdNowa → agent bezOkna, okno brak, weszło 1, połączenie nowe": {}
+}
+}
+}
+},
+"Przesuwasz → agent doczytuje, okno brak, weszło 1, ekran moja +2 w ręku, wersja nowsza, zapisane 0": {
+"Puszczasz → agent doczytuje, okno brak, weszło 1, ekran moja +2, wersja nowsza, zapisane 0": {
+"ProgramPada → agent doczytuje, okno brak, weszło 1, połączenie wylaczone": {
+"AgentDoczytuje → agent programZamkniety, okno brak, weszło 1, połączenie wylaczone": {}
+}
+}
+},
+"ZamykaszAlboOdswiezasz nowe → agent doczytuje, okno brak, weszło 1, połączenie nowe": {
+"AgentDoczytuje → agent oknaJuzNieMa, okno brak, weszło 1, połączenie nowe": {}
+},
+"PolaczenieSieZrywa → agent doczytuje, okno brak, weszło 1, połączenie zerwane": {
+"OknoLaczySieOdNowa → agent doczytuje, okno brak, weszło 1, połączenie nowe": {}
+},
+"ZmieniaszCos → agent doczytuje, okno brak, weszło 1, ekran moja +2, wersja nowsza, zapisane 0": {
+"ZmieniaszCos → agent doczytuje, okno brak, weszło 1, ekran moja +3, wersja nowsza, zapisane 0": {}
+}
+},
+"OtwieraszInny → agent czeka, okno odpowiada, weszło 1, ekran moja +1, wersja nowsza, zapisane 1": {
+"InnySieOtwiera → agent czeka, okno odpowiada, weszło 1, ekran druga +0, wersja nowsza, zapisane 1": {
+"ZmieniaszCos → agent czeka, okno odpowiada, weszło 1, ekran druga +1, wersja nowsza, zapisane 1": {
+"Przesuwasz → agent czeka, okno odpowiada, weszło 1, ekran druga +2 w ręku, wersja nowsza, zapisane 1": {
+"Puszczasz → agent czeka, okno odpowiada, weszło 1, ekran druga +2, wersja nowsza, zapisane 1": {}
+}
+}
+}
+},
+"OdpowiedzGinie → agent czeka, okno brak, weszło 1, ekran moja +1, wersja nowsza, zapisane 0": {
+"ZamykaszAlboOdswiezasz brak → agent nieWiadomo, okno brak, weszło 1, połączenie brak": {}
+}
+},
+"ZmieniaszCos → agent czeka, okno wDrodze, weszło 0, ekran moja +2, wersja nowsza, zapisane 0": {
+"PolecenieDochodzi → agent czeka, okno odpowiada, weszło 0, ekran moja +2, wersja nowsza, zapisane 0": {
+"OtwieraszInny → agent czeka, okno odpowiada, weszło 0, ekran moja +2, wersja nowsza, zapisane 2": {
+"OdpowiedzDochodzi → agent konflikt, okno brak, weszło 0, ekran moja +2, wersja nowsza, zapisane 2": {
+"InnySieOtwiera → agent konflikt, okno brak, weszło 0, ekran druga +0, wersja nowsza, zapisane 2": {}
+},
+"InnySieOtwiera → agent czeka, okno odpowiada, weszło 0, ekran druga +0, wersja nowsza, zapisane 2": {
+"PolaczenieSieZrywa → agent nieWiadomo, okno brak, weszło 0, połączenie zerwane": {
+"OknoLaczySieOdNowa → agent nieWiadomo, okno brak, weszło 0, połączenie nowe": {}
+}
+}
+}
+}
+},
+"Przesuwasz → agent czeka, okno wDrodze, weszło 0, ekran moja +2 w ręku, wersja nowsza, zapisane 0": {
+"PolecenieDochodzi → agent czeka, okno odpowiada, weszło 0, ekran moja +2 w ręku, wersja nowsza, zapisane 0": {
+"OdpowiedzDochodzi → agent konflikt, okno brak, weszło 0, ekran moja +2 w ręku, wersja nowsza, zapisane 0": {
+"Puszczasz → agent konflikt, okno brak, weszło 0, ekran moja +2, wersja nowsza, zapisane 0": {}
+},
+"Puszczasz → agent czeka, okno odpowiada, weszło 0, ekran moja +2, wersja nowsza, zapisane 0": {
+"ZmieniaszCos → agent czeka, okno odpowiada, weszło 0, ekran moja +3, wersja nowsza, zapisane 0": {
+"Przesuwasz → agent czeka, okno odpowiada, weszło 0, ekran moja +4 w ręku, wersja nowsza, zapisane 0": {
+"Puszczasz → agent czeka, okno odpowiada, weszło 0, ekran moja +4, wersja nowsza, zapisane 0": {}
+}
+}
+}
+}
+},
+"OtwieraszInny → agent czeka, okno wDrodze, weszło 0, ekran moja +1, wersja znana, zapisane 1": {
+"PolaczenieSieZrywa → agent nieWiadomo, okno brak, weszło 0, połączenie zerwane": {
+"InnySieOtwiera → agent nieWiadomo, okno brak, weszło 0, połączenie zerwane": {}
+},
+"InnySieOtwiera → agent czeka, okno wDrodze, weszło 0, ekran druga +0, wersja nowsza, zapisane 1": {
+"ProgramPada → agent nieWiadomo, okno brak, weszło 0, połączenie wylaczone": {}
+}
+},
+"SerwerMaDosc → agent nieWiadomo, okno wDrodze, weszło 0, ekran moja +1, wersja znana, zapisane 0": {
+"OtwieraszInny → agent nieWiadomo, okno wDrodze, weszło 0, ekran moja +1, wersja znana, zapisane 1": {
+"InnySieOtwiera → agent nieWiadomo, okno wDrodze, weszło 0, ekran druga +0, wersja nowsza, zapisane 1": {
+"PolecenieDochodzi → agent nieWiadomo, okno brak, weszło 0, ekran druga +0, wersja nowsza, zapisane 1": {}
+}
+},
+"Przesuwasz → agent nieWiadomo, okno wDrodze, weszło 0, ekran moja +2 w ręku, wersja nowsza, zapisane 0": {
+"Przesuwasz → agent nieWiadomo, okno wDrodze, weszło 0, ekran moja +3 w ręku, wersja nowsza, zapisane 0": {}
+},
+"ZmieniaszCos → agent nieWiadomo, okno wDrodze, weszło 0, ekran moja +2, wersja nowsza, zapisane 0": {
+"ZmieniaszCos → agent nieWiadomo, okno wDrodze, weszło 0, ekran moja +3, wersja nowsza, zapisane 0": {}
+}
+}
+},
+"AgentZleca uloz → agent czeka, okno wDrodze, weszło 0, ekran moja +1, wersja znana, zapisane 0, zadanie wspolne": {
+"ZmieniaszCos → agent czeka, okno wDrodze, weszło 0, ekran moja +2, wersja nowsza, zapisane 0, zadanie wspolne": {
+"PolecenieDochodzi → agent czeka, okno odpowiada, weszło 0, ekran moja +2, wersja nowsza, zapisane 0, zadanie wspolne": {
+"OtwieraszInny → agent czeka, okno odpowiada, weszło 0, ekran moja +2, wersja nowsza, zapisane 2, zadanie wspolne": {
+"OdpowiedzDochodzi → agent konflikt, okno brak, weszło 0, ekran moja +2, wersja nowsza, zapisane 2, zadanie wspolne": {
+"InnySieOtwiera → agent konflikt, okno brak, weszło 0, ekran druga +0, wersja nowsza, zapisane 2, zadanie wspolne": {}
+},
+"InnySieOtwiera → agent czeka, okno odpowiada, weszło 0, ekran druga +0, wersja nowsza, zapisane 2, zadanie wspolne": {
+"PolaczenieSieZrywa → agent nieWiadomo, okno brak, weszło 0, połączenie zerwane, zadanie wspolne": {
+"OknoLaczySieOdNowa → agent nieWiadomo, okno brak, weszło 0, połączenie nowe, zadanie wspolne": {}
+}
+}
+},
+"OdpowiedzGinie → agent czeka, okno brak, weszło 0, ekran moja +2, wersja nowsza, zapisane 0, zadanie wspolne": {
+"ZmieniaszZadanie → agent czeka, okno brak, weszło 0, ekran moja +2, wersja nowsza, zapisane 0, zadanie zTwojaZmiana": {
+"ZamykaszAlboOdswiezasz brak → agent nieWiadomo, okno brak, weszło 0, połączenie brak, zadanie zTwojaZmiana": {}
+}
+},
+"ZmieniaszZadanie → agent czeka, okno odpowiada, weszło 0, ekran moja +2, wersja nowsza, zapisane 0, zadanie zTwojaZmiana": {}
+}
+},
+"Przesuwasz → agent czeka, okno wDrodze, weszło 0, ekran moja +2 w ręku, wersja nowsza, zapisane 0, zadanie wspolne": {
+"PolecenieDochodzi → agent czeka, okno odpowiada, weszło 0, ekran moja +2 w ręku, wersja nowsza, zapisane 0, zadanie wspolne": {
+"OdpowiedzDochodzi → agent konflikt, okno brak, weszło 0, ekran moja +2 w ręku, wersja nowsza, zapisane 0, zadanie wspolne": {
+"Puszczasz → agent konflikt, okno brak, weszło 0, ekran moja +2, wersja nowsza, zapisane 0, zadanie wspolne": {}
+},
+"Puszczasz → agent czeka, okno odpowiada, weszło 0, ekran moja +2, wersja nowsza, zapisane 0, zadanie wspolne": {
+"ZmieniaszCos → agent czeka, okno odpowiada, weszło 0, ekran moja +3, wersja nowsza, zapisane 0, zadanie wspolne": {
+"Przesuwasz → agent czeka, okno odpowiada, weszło 0, ekran moja +4 w ręku, wersja nowsza, zapisane 0, zadanie wspolne": {
+"Puszczasz → agent czeka, okno odpowiada, weszło 0, ekran moja +4, wersja nowsza, zapisane 0, zadanie wspolne": {}
+}
+}
+}
+}
+},
+"PolecenieDochodzi → agent czeka, okno odpowiada, weszło 1, ekran moja +1, wersja znana, zapisane 0, zadanie odAgenta": {
+"OtwieraszInny → agent czeka, okno odpowiada, weszło 1, ekran moja +1, wersja znana, zapisane 1, zadanie odAgenta": {
+"OdpowiedzDochodzi → agent zrobiono, okno brak, weszło 1, ekran moja +1, wersja znana, zapisane 1, zadanie odAgenta": {
+"InnySieOtwiera → agent zrobiono, okno brak, weszło 1, ekran druga +0, wersja nowsza, zapisane 1, zadanie odAgenta": {}
+},
+"InnySieOtwiera → agent czeka, okno odpowiada, weszło 1, ekran druga +0, wersja nowsza, zapisane 1, zadanie odAgenta": {
+"ZmieniaszCos → agent czeka, okno odpowiada, weszło 1, ekran druga +1, wersja nowsza, zapisane 1, zadanie odAgenta": {}
+}
+},
+"Przesuwasz → agent czeka, okno odpowiada, weszło 1, ekran moja +2 w ręku, wersja nowsza, zapisane 0, zadanie odAgenta": {
+"OdpowiedzDochodzi → agent zrobiono, okno brak, weszło 1, ekran moja +2 w ręku, wersja nowsza, zapisane 0, zadanie odAgenta": {
+"Puszczasz → agent zrobiono, okno brak, weszło 1, ekran moja +2, wersja nowsza, zapisane 0, zadanie odAgenta": {}
+},
+"Puszczasz → agent czeka, okno odpowiada, weszło 1, ekran moja +2, wersja nowsza, zapisane 0, zadanie odAgenta": {}
+},
+"OdpowiedzGinie → agent czeka, okno brak, weszło 1, ekran moja +1, wersja znana, zapisane 0, zadanie odAgenta": {
+"OtwieraszInny → agent czeka, okno brak, weszło 1, ekran moja +1, wersja znana, zapisane 1, zadanie odAgenta": {
+"InnySieOtwiera → agent czeka, okno brak, weszło 1, ekran druga +0, wersja nowsza, zapisane 1, zadanie odAgenta": {
+"ZmieniaszCos → agent czeka, okno brak, weszło 1, ekran druga +1, wersja nowsza, zapisane 1, zadanie odAgenta": {
+"Przesuwasz → agent czeka, okno brak, weszło 1, ekran druga +2 w ręku, wersja nowsza, zapisane 1, zadanie odAgenta": {
+"Puszczasz → agent czeka, okno brak, weszło 1, ekran druga +2, wersja nowsza, zapisane 1, zadanie odAgenta": {}
+}
+}
+}
+}
+}
+},
+"OtwieraszInny → agent czeka, okno wDrodze, weszło 0, ekran moja +1, wersja znana, zapisane 1, zadanie wspolne": {
+"PolaczenieSieZrywa → agent nieWiadomo, okno brak, weszło 0, połączenie zerwane, zadanie wspolne": {
+"InnySieOtwiera → agent nieWiadomo, okno brak, weszło 0, połączenie zerwane, zadanie wspolne": {}
+},
+"InnySieOtwiera → agent czeka, okno wDrodze, weszło 0, ekran druga +0, wersja nowsza, zapisane 1, zadanie wspolne": {
+"ProgramPada → agent nieWiadomo, okno brak, weszło 0, połączenie wylaczone, zadanie wspolne": {}
+}
+},
+"SerwerMaDosc → agent nieWiadomo, okno wDrodze, weszło 0, ekran moja +1, wersja znana, zapisane 0, zadanie wspolne": {
+"OtwieraszInny → agent nieWiadomo, okno wDrodze, weszło 0, ekran moja +1, wersja znana, zapisane 1, zadanie wspolne": {
+"InnySieOtwiera → agent nieWiadomo, okno wDrodze, weszło 0, ekran druga +0, wersja nowsza, zapisane 1, zadanie wspolne": {
+"PolecenieDochodzi → agent nieWiadomo, okno brak, weszło 0, ekran druga +0, wersja nowsza, zapisane 1, zadanie wspolne": {}
+}
+},
+"ZmieniaszZadanie → agent nieWiadomo, okno wDrodze, weszło 0, ekran moja +1, wersja znana, zapisane 0, zadanie zTwojaZmiana": {
+"ZmieniaszCos → agent nieWiadomo, okno wDrodze, weszło 0, ekran moja +2, wersja nowsza, zapisane 0, zadanie zTwojaZmiana": {
+"Przesuwasz → agent nieWiadomo, okno wDrodze, weszło 0, ekran moja +3 w ręku, wersja nowsza, zapisane 0, zadanie zTwojaZmiana": {}
+}
+}
+}
+},
+"AgentZleca zapisz → agent czeka, okno wDrodze, weszło 0, ekran moja +1, wersja znana, zapisane 0": {
+"ZmieniaszCos → agent czeka, okno wDrodze, weszło 0, ekran moja +2, wersja nowsza, zapisane 0": {
+"PolecenieDochodzi → agent czeka, okno odpowiada, weszło 0, ekran moja +2, wersja nowsza, zapisane 0": {
+"OtwieraszInny → agent czeka, okno odpowiada, weszło 0, ekran moja +2, wersja nowsza, zapisane 2": {
+"OdpowiedzDochodzi → agent konflikt, okno brak, weszło 0, ekran moja +2, wersja nowsza, zapisane 2": {
+"InnySieOtwiera → agent konflikt, okno brak, weszło 0, ekran druga +0, wersja nowsza, zapisane 2": {}
+},
+"InnySieOtwiera → agent czeka, okno odpowiada, weszło 0, ekran druga +0, wersja nowsza, zapisane 2": {
+"PolaczenieSieZrywa → agent nieWiadomo, okno brak, weszło 0, połączenie zerwane": {
+"OknoLaczySieOdNowa → agent nieWiadomo, okno brak, weszło 0, połączenie nowe": {}
+}
+}
+}
+}
+},
+"Przesuwasz → agent czeka, okno wDrodze, weszło 0, ekran moja +2 w ręku, wersja nowsza, zapisane 0": {
+"PolecenieDochodzi → agent czeka, okno odpowiada, weszło 0, ekran moja +2 w ręku, wersja nowsza, zapisane 0": {
+"OdpowiedzDochodzi → agent konflikt, okno brak, weszło 0, ekran moja +2 w ręku, wersja nowsza, zapisane 0": {
+"Puszczasz → agent konflikt, okno brak, weszło 0, ekran moja +2, wersja nowsza, zapisane 0": {}
+},
+"Puszczasz → agent czeka, okno odpowiada, weszło 0, ekran moja +2, wersja nowsza, zapisane 0": {
+"ZmieniaszCos → agent czeka, okno odpowiada, weszło 0, ekran moja +3, wersja nowsza, zapisane 0": {
+"Przesuwasz → agent czeka, okno odpowiada, weszło 0, ekran moja +4 w ręku, wersja nowsza, zapisane 0": {
+"Puszczasz → agent czeka, okno odpowiada, weszło 0, ekran moja +4, wersja nowsza, zapisane 0": {}
+}
+}
+}
+}
+},
+"PolecenieDochodzi → agent czeka, okno odpowiada, weszło 1, ekran moja +1, wersja nowsza, zapisane 0": {
+"OtwieraszInny → agent czeka, okno odpowiada, weszło 1, ekran moja +1, wersja nowsza, zapisane 1": {
+"OdpowiedzDochodzi → agent zrobiono, okno brak, weszło 1, ekran moja +1, wersja znana, zapisane 1": {
+"InnySieOtwiera → agent zrobiono, okno brak, weszło 1, ekran druga +0, wersja nowsza, zapisane 1": {}
+},
+"InnySieOtwiera → agent czeka, okno odpowiada, weszło 1, ekran druga +0, wersja nowsza, zapisane 1": {
+"ZmieniaszCos → agent czeka, okno odpowiada, weszło 1, ekran druga +1, wersja nowsza, zapisane 1": {}
+}
+},
+"Przesuwasz → agent czeka, okno odpowiada, weszło 1, ekran moja +2 w ręku, wersja nowsza, zapisane 0": {
+"OdpowiedzDochodzi → agent zrobiono, okno brak, weszło 1, ekran moja +2 w ręku, wersja nowsza, zapisane 0": {
+"Puszczasz → agent zrobiono, okno brak, weszło 1, ekran moja +2, wersja nowsza, zapisane 0": {}
+},
+"Puszczasz → agent czeka, okno odpowiada, weszło 1, ekran moja +2, wersja nowsza, zapisane 0": {}
+},
+"OdpowiedzGinie → agent czeka, okno brak, weszło 1, ekran moja +1, wersja nowsza, zapisane 0": {
+"OtwieraszInny → agent czeka, okno brak, weszło 1, ekran moja +1, wersja nowsza, zapisane 1": {
+"InnySieOtwiera → agent czeka, okno brak, weszło 1, ekran druga +0, wersja nowsza, zapisane 1": {
+"ZamykaszAlboOdswiezasz brak → agent nieWiadomo, okno brak, weszło 1, połączenie brak": {}
+}
+},
+"Przesuwasz → agent czeka, okno brak, weszło 1, ekran moja +2 w ręku, wersja nowsza, zapisane 0": {
+"Puszczasz → agent czeka, okno brak, weszło 1, ekran moja +2, wersja nowsza, zapisane 0": {
+"ZmieniaszCos → agent czeka, okno brak, weszło 1, ekran moja +3, wersja nowsza, zapisane 0": {
+"Przesuwasz → agent czeka, okno brak, weszło 1, ekran moja +4 w ręku, wersja nowsza, zapisane 0": {
+"Puszczasz → agent czeka, okno brak, weszło 1, ekran moja +4, wersja nowsza, zapisane 0": {}
+}
+}
+}
+}
+}
+},
+"OtwieraszInny → agent czeka, okno wDrodze, weszło 0, ekran moja +1, wersja znana, zapisane 1": {
+"PolaczenieSieZrywa → agent nieWiadomo, okno brak, weszło 0, połączenie zerwane": {
+"InnySieOtwiera → agent nieWiadomo, okno brak, weszło 0, połączenie zerwane": {}
+},
+"InnySieOtwiera → agent czeka, okno wDrodze, weszło 0, ekran druga +0, wersja nowsza, zapisane 1": {
+"ProgramPada → agent nieWiadomo, okno brak, weszło 0, połączenie wylaczone": {}
+}
+},
+"SerwerMaDosc → agent nieWiadomo, okno wDrodze, weszło 0, ekran moja +1, wersja znana, zapisane 0": {
+"OtwieraszInny → agent nieWiadomo, okno wDrodze, weszło 0, ekran moja +1, wersja znana, zapisane 1": {
+"InnySieOtwiera → agent nieWiadomo, okno wDrodze, weszło 0, ekran druga +0, wersja nowsza, zapisane 1": {
+"PolecenieDochodzi → agent nieWiadomo, okno brak, weszło 0, ekran druga +0, wersja nowsza, zapisane 1": {}
+}
+},
+"Przesuwasz → agent nieWiadomo, okno wDrodze, weszło 0, ekran moja +2 w ręku, wersja nowsza, zapisane 0": {
+"Przesuwasz → agent nieWiadomo, okno wDrodze, weszło 0, ekran moja +3 w ręku, wersja nowsza, zapisane 0": {}
+},
+"ZmieniaszCos → agent nieWiadomo, okno wDrodze, weszło 0, ekran moja +2, wersja nowsza, zapisane 0": {
+"ZmieniaszCos → agent nieWiadomo, okno wDrodze, weszło 0, ekran moja +3, wersja nowsza, zapisane 0": {}
+}
+}
+},
+"OtwieraszInny → agent mysli, okno brak, weszło 0, ekran moja +1, wersja znana, zapisane 1": {
+"PolaczenieSieZrywa → agent mysli, okno brak, weszło 0, połączenie zerwane": {
+"AgentZleca uloz → agent oknaJuzNieMa, okno brak, weszło 0, połączenie zerwane, zadanie wspolne": {
+"InnySieOtwiera → agent oknaJuzNieMa, okno brak, weszło 0, połączenie zerwane, zadanie wspolne": {
+"OknoLaczySieOdNowa → agent oknaJuzNieMa, okno brak, weszło 0, połączenie nowe, zadanie wspolne": {}
+}
+},
+"AgentZleca usun → agent oknaJuzNieMa, okno brak, weszło 0, połączenie zerwane": {
+"InnySieOtwiera → agent oknaJuzNieMa, okno brak, weszło 0, połączenie zerwane": {
+"OknoLaczySieOdNowa → agent oknaJuzNieMa, okno brak, weszło 0, połączenie nowe": {}
+}
+},
+"AgentZleca kopia → agent oknaJuzNieMa, okno brak, weszło 0, połączenie zerwane": {
+"InnySieOtwiera → agent oknaJuzNieMa, okno brak, weszło 0, połączenie zerwane": {
+"OknoLaczySieOdNowa → agent oknaJuzNieMa, okno brak, weszło 0, połączenie nowe": {}
+}
+},
+"AgentZleca otworz → agent oknaJuzNieMa, okno brak, weszło 0, połączenie zerwane": {
+"InnySieOtwiera → agent oknaJuzNieMa, okno brak, weszło 0, połączenie zerwane": {
+"OknoLaczySieOdNowa → agent oknaJuzNieMa, okno brak, weszło 0, połączenie nowe": {}
+}
+},
+"AgentZleca cofnij → agent oknaJuzNieMa, okno brak, weszło 0, połączenie zerwane": {
+"InnySieOtwiera → agent oknaJuzNieMa, okno brak, weszło 0, połączenie zerwane": {
+"OknoLaczySieOdNowa → agent oknaJuzNieMa, okno brak, weszło 0, połączenie nowe": {}
+}
+},
+"AgentZleca zapisz → agent oknaJuzNieMa, okno brak, weszło 0, połączenie zerwane": {
+"InnySieOtwiera → agent oknaJuzNieMa, okno brak, weszło 0, połączenie zerwane": {
+"OknoLaczySieOdNowa → agent oknaJuzNieMa, okno brak, weszło 0, połączenie nowe": {}
+}
+}
+},
+"InnySieOtwiera → agent mysli, okno brak, weszło 0, ekran druga +0, wersja nowsza, zapisane 1": {
+"ZamykaszAlboOdswiezasz brak → agent mysli, okno brak, weszło 0, połączenie brak": {}
+}
+},
+"PolaczenieSieZrywa → agent mysli, okno brak, weszło 0, połączenie zerwane": {
+"OknoLaczySieOdNowa → agent mysli, okno brak, weszło 0, połączenie nowe": {}
+}
+},
+"{\"znaOkno\":false,\"gest\":true}": {
+"AgentZleca uloz → agent czeka, okno wDrodze, weszło 0, ekran moja +1 w ręku, wersja znana, zapisane 0, zadanie wspolne": {
+"PolecenieDochodzi → agent czeka, okno czekaNaGest, weszło 0, ekran moja +1 w ręku, wersja znana, zapisane 0, zadanie wspolne": {
+"GestTrwaZaDlugo → agent czeka, okno odpowiada, weszło 0, ekran moja +1 w ręku, wersja znana, zapisane 0, zadanie wspolne": {
+"Puszczasz → agent czeka, okno odpowiada, weszło 0, ekran moja +1, wersja znana, zapisane 0, zadanie wspolne": {
+"OtwieraszInny → agent czeka, okno odpowiada, weszło 0, ekran moja +1, wersja znana, zapisane 1, zadanie wspolne": {
+"OdpowiedzDochodzi → agent zajete, okno brak, weszło 0, ekran moja +1, wersja znana, zapisane 1, zadanie wspolne": {
+"InnySieOtwiera → agent zajete, okno brak, weszło 0, ekran druga +0, wersja nowsza, zapisane 1, zadanie wspolne": {}
+},
+"InnySieOtwiera → agent czeka, okno odpowiada, weszło 0, ekran druga +0, wersja nowsza, zapisane 1, zadanie wspolne": {
+"OdpowiedzGinie → agent czeka, okno brak, weszło 0, ekran druga +0, wersja nowsza, zapisane 1, zadanie wspolne": {
+"SerwerMaDosc → agent nieWiadomo, okno brak, weszło 0, ekran druga +0, wersja nowsza, zapisane 1, zadanie wspolne": {}
+}
+}
+},
+"ZmieniaszCos → agent czeka, okno odpowiada, weszło 0, ekran moja +2, wersja nowsza, zapisane 0, zadanie wspolne": {
+"SerwerMaDosc → agent nieWiadomo, okno brak, weszło 0, ekran moja +2, wersja nowsza, zapisane 0, zadanie wspolne": {}
+}
+},
+"OdpowiedzDochodzi → agent zajete, okno brak, weszło 0, ekran moja +1 w ręku, wersja znana, zapisane 0, zadanie wspolne": {
+"Puszczasz → agent zajete, okno brak, weszło 0, ekran moja +1, wersja znana, zapisane 0, zadanie wspolne": {}
+},
+"ZmieniaszZadanie → agent czeka, okno odpowiada, weszło 0, ekran moja +1 w ręku, wersja znana, zapisane 0, zadanie zTwojaZmiana": {
+"ZamykaszAlboOdswiezasz brak → agent nieWiadomo, okno brak, weszło 0, połączenie brak, zadanie zTwojaZmiana": {}
+},
+"Przesuwasz → agent czeka, okno odpowiada, weszło 0, ekran moja +2 w ręku, wersja nowsza, zapisane 0, zadanie wspolne": {
+"Przesuwasz → agent czeka, okno odpowiada, weszło 0, ekran moja +3 w ręku, wersja nowsza, zapisane 0, zadanie wspolne": {}
+}
+},
+"Przesuwasz → agent czeka, okno czekaNaGest, weszło 0, ekran moja +2 w ręku, wersja nowsza, zapisane 0, zadanie wspolne": {
+"Puszczasz → agent czeka, okno odpowiada, weszło 0, ekran moja +2, wersja nowsza, zapisane 0, zadanie wspolne": {
+"ProgramPada → agent nieWiadomo, okno brak, weszło 0, połączenie wylaczone, zadanie wspolne": {}
+}
+},
+"PolaczenieSieZrywa → agent nieWiadomo, okno czekaNaGest, weszło 0, połączenie zerwane, zadanie wspolne": {
+"OknoLaczySieOdNowa → agent nieWiadomo, okno czekaNaGest, weszło 0, połączenie nowe, zadanie wspolne": {
+"GestTrwaZaDlugo → agent nieWiadomo, okno brak, weszło 0, połączenie nowe, zadanie wspolne": {
+"Puszczasz → agent nieWiadomo, okno brak, weszło 0, połączenie nowe, zadanie wspolne": {}
+}
+}
+},
+"SerwerMaDosc → agent nieWiadomo, okno czekaNaGest, weszło 0, ekran moja +1 w ręku, wersja znana, zapisane 0, zadanie wspolne": {
+"ZmieniaszZadanie → agent nieWiadomo, okno czekaNaGest, weszło 0, ekran moja +1 w ręku, wersja znana, zapisane 0, zadanie zTwojaZmiana": {
+"ZamykaszAlboOdswiezasz brak → agent nieWiadomo, okno brak, weszło 0, połączenie brak, zadanie zTwojaZmiana": {}
+},
+"Puszczasz → agent nieWiadomo, okno brak, weszło 0, ekran moja +1, wersja znana, zapisane 0, zadanie wspolne": {},
+"Przesuwasz → agent nieWiadomo, okno czekaNaGest, weszło 0, ekran moja +2 w ręku, wersja nowsza, zapisane 0, zadanie wspolne": {
+"Przesuwasz → agent nieWiadomo, okno czekaNaGest, weszło 0, ekran moja +3 w ręku, wersja nowsza, zapisane 0, zadanie wspolne": {}
+}
+},
+"ZmieniaszZadanie → agent czeka, okno czekaNaGest, weszło 0, ekran moja +1 w ręku, wersja znana, zapisane 0, zadanie zTwojaZmiana": {
+"ProgramPada → agent nieWiadomo, okno brak, weszło 0, połączenie wylaczone, zadanie zTwojaZmiana": {}
+},
+"Puszczasz → agent czeka, okno odpowiada, weszło 1, ekran moja +1, wersja znana, zapisane 0, zadanie odAgenta": {}
+},
+"SerwerMaDosc → agent nieWiadomo, okno wDrodze, weszło 0, ekran moja +1 w ręku, wersja znana, zapisane 0, zadanie wspolne": {
+"Puszczasz → agent nieWiadomo, okno wDrodze, weszło 0, ekran moja +1, wersja znana, zapisane 0, zadanie wspolne": {
+"ZamykaszAlboOdswiezasz brak → agent nieWiadomo, okno brak, weszło 0, połączenie brak, zadanie wspolne": {}
+},
+"PolecenieDochodzi → agent nieWiadomo, okno czekaNaGest, weszło 0, ekran moja +1 w ręku, wersja znana, zapisane 0, zadanie wspolne": {}
+},
+"Puszczasz → agent czeka, okno wDrodze, weszło 0, ekran moja +1, wersja znana, zapisane 0, zadanie wspolne": {
+"ZmieniaszZadanie → agent czeka, okno wDrodze, weszło 0, ekran moja +1, wersja znana, zapisane 0, zadanie zTwojaZmiana": {}
+}
+},
+"AgentZleca usun → agent czeka, okno wDrodze, weszło 0, ekran moja +1 w ręku, wersja znana, zapisane 0": {
+"PolecenieDochodzi → agent czeka, okno czekaNaGest, weszło 0, ekran moja +1 w ręku, wersja znana, zapisane 0": {
+"GestTrwaZaDlugo → agent czeka, okno odpowiada, weszło 0, ekran moja +1 w ręku, wersja znana, zapisane 0": {
+"Puszczasz → agent czeka, okno odpowiada, weszło 0, ekran moja +1, wersja znana, zapisane 0": {
+"OtwieraszInny → agent czeka, okno odpowiada, weszło 0, ekran moja +1, wersja znana, zapisane 1": {
+"OdpowiedzDochodzi → agent zajete, okno brak, weszło 0, ekran moja +1, wersja znana, zapisane 1": {
+"InnySieOtwiera → agent zajete, okno brak, weszło 0, ekran druga +0, wersja nowsza, zapisane 1": {}
+},
+"InnySieOtwiera → agent czeka, okno odpowiada, weszło 0, ekran druga +0, wersja nowsza, zapisane 1": {
+"PolaczenieSieZrywa → agent nieWiadomo, okno brak, weszło 0, połączenie zerwane": {}
+}
+},
+"ZmieniaszCos → agent czeka, okno odpowiada, weszło 0, ekran moja +2, wersja nowsza, zapisane 0": {
+"ZmieniaszCos → agent czeka, okno odpowiada, weszło 0, ekran moja +3, wersja nowsza, zapisane 0": {
+"Przesuwasz → agent czeka, okno odpowiada, weszło 0, ekran moja +4 w ręku, wersja nowsza, zapisane 0": {}
+}
+}
+},
+"OdpowiedzDochodzi → agent zajete, okno brak, weszło 0, ekran moja +1 w ręku, wersja znana, zapisane 0": {
+"Puszczasz → agent zajete, okno brak, weszło 0, ekran moja +1, wersja znana, zapisane 0": {}
+}
+},
+"PolaczenieSieZrywa → agent nieWiadomo, okno czekaNaGest, weszło 0, połączenie zerwane": {
+"OknoLaczySieOdNowa → agent nieWiadomo, okno czekaNaGest, weszło 0, połączenie nowe": {
+"Puszczasz → agent nieWiadomo, okno brak, weszło 0, połączenie nowe": {}
+},
+"Puszczasz → agent nieWiadomo, okno szukaNaLiscie, weszło 0, połączenie zerwane": {},
+"GestTrwaZaDlugo → agent nieWiadomo, okno brak, weszło 0, połączenie zerwane": {
+"Puszczasz → agent nieWiadomo, okno brak, weszło 0, połączenie zerwane": {}
+}
+},
+"Przesuwasz → agent czeka, okno czekaNaGest, weszło 0, ekran moja +2 w ręku, wersja nowsza, zapisane 0": {
+"Puszczasz → agent czeka, okno odpowiada, weszło 0, ekran moja +2, wersja nowsza, zapisane 0": {
+"Przesuwasz → agent czeka, okno odpowiada, weszło 0, ekran moja +3 w ręku, wersja nowsza, zapisane 0": {
+"Puszczasz → agent czeka, okno odpowiada, weszło 0, ekran moja +3, wersja nowsza, zapisane 0": {}
+}
+}
+},
+"SerwerMaDosc → agent niePotwierdzono, okno czekaNaGest, weszło 0, ekran moja +1 w ręku, wersja znana, zapisane 0": {
+"Puszczasz → agent niePotwierdzono, okno brak, weszło 0, ekran moja +1, wersja znana, zapisane 0": {},
+"Przesuwasz → agent niePotwierdzono, okno czekaNaGest, weszło 0, ekran moja +2 w ręku, wersja nowsza, zapisane 0": {
+"GestTrwaZaDlugo → agent niePotwierdzono, okno brak, weszło 0, ekran moja +2 w ręku, wersja nowsza, zapisane 0": {}
+},
+"ZamykaszAlboOdswiezasz brak → agent niePotwierdzono, okno brak, weszło 0, połączenie brak": {}
+},
+"Puszczasz → agent czeka, okno szukaNaLiscie, weszło 0, ekran moja +1, wersja znana, zapisane 0": {
+"ZmieniaszCos → agent czeka, okno szukaNaLiscie, weszło 0, ekran moja +2, wersja nowsza, zapisane 0": {}
+},
+"ZamykaszAlboOdswiezasz brak → agent nieWiadomo, okno brak, weszło 0, połączenie brak": {},
+"ProgramPada → agent oknaJuzNieMa, okno brak, weszło 0, połączenie wylaczone": {}
+},
+"SerwerMaDosc → agent niePotwierdzono, okno wDrodze, weszło 0, ekran moja +1 w ręku, wersja znana, zapisane 0": {
+"Puszczasz → agent niePotwierdzono, okno wDrodze, weszło 0, ekran moja +1, wersja znana, zapisane 0": {
+"ZmieniaszCos → agent niePotwierdzono, okno wDrodze, weszło 0, ekran moja +2, wersja nowsza, zapisane 0": {}
+},
+"PolecenieDochodzi → agent niePotwierdzono, okno czekaNaGest, weszło 0, ekran moja +1 w ręku, wersja znana, zapisane 0": {}
+},
+"Puszczasz → agent czeka, okno wDrodze, weszło 0, ekran moja +1, wersja znana, zapisane 0": {
+"ZamykaszAlboOdswiezasz brak → agent nieWiadomo, okno brak, weszło 0, połączenie brak": {}
+}
+},
+"AgentZleca kopia → agent czeka, okno wDrodze, weszło 0, ekran moja +1 w ręku, wersja znana, zapisane 0": {
+"PolecenieDochodzi → agent czeka, okno czekaNaGest, weszło 0, ekran moja +1 w ręku, wersja znana, zapisane 0": {
+"GestTrwaZaDlugo → agent czeka, okno odpowiada, weszło 0, ekran moja +1 w ręku, wersja znana, zapisane 0": {
+"Puszczasz → agent czeka, okno odpowiada, weszło 0, ekran moja +1, wersja znana, zapisane 0": {
+"OtwieraszInny → agent czeka, okno odpowiada, weszło 0, ekran moja +1, wersja znana, zapisane 1": {
+"OdpowiedzDochodzi → agent zajete, okno brak, weszło 0, ekran moja +1, wersja znana, zapisane 1": {
+"InnySieOtwiera → agent zajete, okno brak, weszło 0, ekran druga +0, wersja nowsza, zapisane 1": {}
+},
+"InnySieOtwiera → agent czeka, okno odpowiada, weszło 0, ekran druga +0, wersja nowsza, zapisane 1": {
+"OdpowiedzGinie → agent czeka, okno brak, weszło 0, ekran druga +0, wersja nowsza, zapisane 1": {
+"SerwerMaDosc → agent nieWiadomo, okno brak, weszło 0, ekran druga +0, wersja nowsza, zapisane 1": {}
+}
+}
+},
+"ZmieniaszCos → agent czeka, okno odpowiada, weszło 0, ekran moja +2, wersja nowsza, zapisane 0": {
+"PolaczenieSieZrywa → agent nieWiadomo, okno brak, weszło 0, połączenie zerwane": {}
+}
+},
+"ZapisujeSieSamo → agent czeka, okno odpowiada, weszło 0, ekran moja +1 w ręku, wersja znana, zapisane 0": {
+"OdpowiedzDochodzi → agent zajete, okno brak, weszło 0, ekran moja +1 w ręku, wersja znana, zapisane 0": {
+"SamoSieZapisalo → agent zajete, okno brak, weszło 0, ekran moja +1 w ręku, wersja znana, zapisane 1": {
+"Puszczasz → agent zajete, okno brak, weszło 0, ekran moja +1, wersja znana, zapisane 1": {}
+}
+},
+"SamoSieZapisalo → agent czeka, okno odpowiada, weszło 0, ekran moja +1 w ręku, wersja znana, zapisane 1": {
+"ProgramPada → agent oknaJuzNieMa, okno brak, weszło 0, połączenie wylaczone": {}
+}
+},
+"Przesuwasz → agent czeka, okno odpowiada, weszło 0, ekran moja +2 w ręku, wersja nowsza, zapisane 0": {
+"Przesuwasz → agent czeka, okno odpowiada, weszło 0, ekran moja +3 w ręku, wersja nowsza, zapisane 0": {}
+}
+},
+"ZapisujeSieSamo → agent czeka, okno czekaNaGest, weszło 0, ekran moja +1 w ręku, wersja znana, zapisane 0": {
+"PolaczenieSieZrywa → agent nieWiadomo, okno czekaNaGest, weszło 0, połączenie zerwane": {
+"Puszczasz → agent nieWiadomo, okno czekaNaZapis, weszło 0, połączenie zerwane": {
+"OknoLaczySieOdNowa → agent nieWiadomo, okno czekaNaZapis, weszło 0, połączenie nowe": {}
+}
+},
+"SerwerMaDosc → agent nieWiadomo, okno czekaNaGest, weszło 0, ekran moja +1 w ręku, wersja znana, zapisane 0": {
+"SamoSieZapisalo → agent nieWiadomo, okno czekaNaGest, weszło 0, ekran moja +1 w ręku, wersja znana, zapisane 1": {
+"GestTrwaZaDlugo → agent nieWiadomo, okno brak, weszło 0, ekran moja +1 w ręku, wersja znana, zapisane 1": {
+"Puszczasz → agent nieWiadomo, okno brak, weszło 0, ekran moja +1, wersja znana, zapisane 1": {}
+}
+}
+},
+"Puszczasz → agent czeka, okno czekaNaZapis, weszło 0, ekran moja +1, wersja znana, zapisane 0": {
+"PolaczenieSieZrywa → agent nieWiadomo, okno czekaNaZapis, weszło 0, połączenie zerwane": {}
+},
+"SamoSieZapisalo → agent czeka, okno czekaNaGest, weszło 0, ekran moja +1 w ręku, wersja znana, zapisane 1": {
+"ProgramPada → agent oknaJuzNieMa, okno brak, weszło 0, połączenie wylaczone": {}
+}
+},
+"Przesuwasz → agent czeka, okno czekaNaGest, weszło 0, ekran moja +2 w ręku, wersja nowsza, zapisane 0": {
+"Puszczasz → agent czeka, okno odpowiada, weszło 0, ekran moja +2, wersja nowsza, zapisane 0": {}
+},
+"PolaczenieSieZrywa → agent nieWiadomo, okno czekaNaGest, weszło 0, połączenie zerwane": {
+"Puszczasz → agent nieWiadomo, okno kopiuje, weszło 0, połączenie zerwane": {},
+"OknoLaczySieOdNowa → agent nieWiadomo, okno czekaNaGest, weszło 0, połączenie nowe": {
+"ZapisujeSieSamo → agent nieWiadomo, okno czekaNaGest, weszło 0, połączenie nowe": {
+"Puszczasz → agent nieWiadomo, okno brak, weszło 0, połączenie nowe": {
+"SamoSieZapisalo → agent nieWiadomo, okno brak, weszło 0, połączenie nowe": {}
+}
+}
+}
+},
+"SerwerMaDosc → agent nieWiadomo, okno czekaNaGest, weszło 0, ekran moja +1 w ręku, wersja znana, zapisane 0": {
+"Przesuwasz → agent nieWiadomo, okno czekaNaGest, weszło 0, ekran moja +2 w ręku, wersja nowsza, zapisane 0": {
+"ZamykaszAlboOdswiezasz brak → agent nieWiadomo, okno brak, weszło 0, połączenie brak": {}
+}
+},
+"Puszczasz → agent czeka, okno kopiuje, weszło 0, ekran moja +1, wersja znana, zapisane 0": {}
+},
+"SerwerMaDosc → agent nieWiadomo, okno wDrodze, weszło 0, ekran moja +1 w ręku, wersja znana, zapisane 0": {
+"Puszczasz → agent nieWiadomo, okno wDrodze, weszło 0, ekran moja +1, wersja znana, zapisane 0": {
+"ZapisujeSieSamo → agent nieWiadomo, okno wDrodze, weszło 0, ekran moja +1, wersja znana, zapisane 0": {
+"ZmieniaszCos → agent nieWiadomo, okno wDrodze, weszło 0, ekran moja +2, wersja nowsza, zapisane 0": {
+"Przesuwasz → agent nieWiadomo, okno wDrodze, weszło 0, ekran moja +3 w ręku, wersja nowsza, zapisane 0": {
+"Puszczasz → agent nieWiadomo, okno wDrodze, weszło 0, ekran moja +3, wersja nowsza, zapisane 0": {}
+}
+}
+}
+},
+"PolecenieDochodzi → agent nieWiadomo, okno czekaNaGest, weszło 0, ekran moja +1 w ręku, wersja znana, zapisane 0": {}
+},
+"Puszczasz → agent czeka, okno wDrodze, weszło 0, ekran moja +1, wersja znana, zapisane 0": {}
+},
+"AgentZleca otworz → agent czeka, okno wDrodze, weszło 0, ekran moja +1 w ręku, wersja znana, zapisane 0": {
+"PolecenieDochodzi → agent czeka, okno czekaNaGest, weszło 0, ekran moja +1 w ręku, wersja znana, zapisane 0": {
+"GestTrwaZaDlugo → agent czeka, okno odpowiada, weszło 0, ekran moja +1 w ręku, wersja znana, zapisane 0": {
+"Puszczasz → agent czeka, okno odpowiada, weszło 0, ekran moja +1, wersja znana, zapisane 0": {
+"OtwieraszInny → agent czeka, okno odpowiada, weszło 0, ekran moja +1, wersja znana, zapisane 1": {
+"OdpowiedzDochodzi → agent zajete, okno brak, weszło 0, ekran moja +1, wersja znana, zapisane 1": {
+"InnySieOtwiera → agent zajete, okno brak, weszło 0, ekran druga +0, wersja nowsza, zapisane 1": {}
+},
+"InnySieOtwiera → agent czeka, okno odpowiada, weszło 0, ekran druga +0, wersja nowsza, zapisane 1": {
+"OdpowiedzGinie → agent czeka, okno brak, weszło 0, ekran druga +0, wersja nowsza, zapisane 1": {
+"SerwerMaDosc → agent nieWiadomo, okno brak, weszło 0, ekran druga +0, wersja nowsza, zapisane 1": {}
+}
+}
+},
+"ZmieniaszCos → agent czeka, okno odpowiada, weszło 0, ekran moja +2, wersja nowsza, zapisane 0": {
+"ProgramPada → agent oknaJuzNieMa, okno brak, weszło 0, połączenie wylaczone": {}
+}
+},
+"ZapisujeSieSamo → agent czeka, okno odpowiada, weszło 0, ekran moja +1 w ręku, wersja znana, zapisane 0": {
+"OdpowiedzDochodzi → agent zajete, okno brak, weszło 0, ekran moja +1 w ręku, wersja znana, zapisane 0": {
+"SamoSieZapisalo → agent zajete, okno brak, weszło 0, ekran moja +1 w ręku, wersja znana, zapisane 1": {
+"Puszczasz → agent zajete, okno brak, weszło 0, ekran moja +1, wersja znana, zapisane 1": {}
+}
+},
+"SamoSieZapisalo → agent czeka, okno odpowiada, weszło 0, ekran moja +1 w ręku, wersja znana, zapisane 1": {
+"Przesuwasz → agent czeka, okno odpowiada, weszło 0, ekran moja +2 w ręku, wersja nowsza, zapisane 1": {}
+}
+}
+},
+"ZapisujeSieSamo → agent czeka, okno czekaNaGest, weszło 0, ekran moja +1 w ręku, wersja znana, zapisane 0": {
+"SamoSieZapisalo → agent czeka, okno czekaNaGest, weszło 0, ekran moja +1 w ręku, wersja znana, zapisane 1": {
+"PolaczenieSieZrywa → agent nieWiadomo, okno czekaNaGest, weszło 0, połączenie zerwane": {
+"Puszczasz → agent nieWiadomo, okno przygotowuje, weszło 0, połączenie zerwane": {
+"NoweGotowe → agent nieWiadomo, okno brak, weszło 1, połączenie zerwane": {}
+}
+},
+"Puszczasz → agent czeka, okno przygotowuje, weszło 0, ekran moja +1, wersja znana, zapisane 1": {
+"PolaczenieSieZrywa → agent nieWiadomo, okno przygotowuje, weszło 0, połączenie zerwane": {
+"OknoLaczySieOdNowa → agent nieWiadomo, okno przygotowuje, weszło 0, połączenie nowe": {}
+}
+}
+},
+"SerwerMaDosc → agent nieWiadomo, okno czekaNaGest, weszło 0, ekran moja +1 w ręku, wersja znana, zapisane 0": {
+"SamoSieZapisalo → agent nieWiadomo, okno czekaNaGest, weszło 0, ekran moja +1 w ręku, wersja znana, zapisane 1": {
+"GestTrwaZaDlugo → agent nieWiadomo, okno brak, weszło 0, ekran moja +1 w ręku, wersja znana, zapisane 1": {
+"Puszczasz → agent nieWiadomo, okno brak, weszło 0, ekran moja +1, wersja znana, zapisane 1": {}
+}
+}
+}
+},
+"Przesuwasz → agent czeka, okno czekaNaGest, weszło 0, ekran moja +2 w ręku, wersja nowsza, zapisane 0": {
+"Puszczasz → agent czeka, okno odpowiada, weszło 0, ekran moja +2, wersja nowsza, zapisane 0": {}
+},
+"PolaczenieSieZrywa → agent nieWiadomo, okno czekaNaGest, weszło 0, połączenie zerwane": {
+"Puszczasz → agent nieWiadomo, okno zapisujePoprzedni, weszło 0, połączenie zerwane": {},
+"OknoLaczySieOdNowa → agent nieWiadomo, okno czekaNaGest, weszło 0, połączenie nowe": {
+"ZapisujeSieSamo → agent nieWiadomo, okno czekaNaGest, weszło 0, połączenie nowe": {
+"Puszczasz → agent nieWiadomo, okno brak, weszło 0, połączenie nowe": {
+"SamoSieZapisalo → agent nieWiadomo, okno brak, weszło 0, połączenie nowe": {}
+}
+}
+}
+},
+"SerwerMaDosc → agent nieWiadomo, okno czekaNaGest, weszło 0, ekran moja +1 w ręku, wersja znana, zapisane 0": {
+"Przesuwasz → agent nieWiadomo, okno czekaNaGest, weszło 0, ekran moja +2 w ręku, wersja nowsza, zapisane 0": {
+"ZamykaszAlboOdswiezasz brak → agent nieWiadomo, okno brak, weszło 0, połączenie brak": {}
+}
+},
+"Puszczasz → agent czeka, okno zapisujePoprzedni, weszło 0, ekran moja +1, wersja znana, zapisane 0": {},
+"ProgramPada → agent oknaJuzNieMa, okno brak, weszło 0, połączenie wylaczone": {}
+},
+"SerwerMaDosc → agent nieWiadomo, okno wDrodze, weszło 0, ekran moja +1 w ręku, wersja znana, zapisane 0": {
+"Puszczasz → agent nieWiadomo, okno wDrodze, weszło 0, ekran moja +1, wersja znana, zapisane 0": {
+"ZapisujeSieSamo → agent nieWiadomo, okno wDrodze, weszło 0, ekran moja +1, wersja znana, zapisane 0": {
+"ZmieniaszCos → agent nieWiadomo, okno wDrodze, weszło 0, ekran moja +2, wersja nowsza, zapisane 0": {
+"Przesuwasz → agent nieWiadomo, okno wDrodze, weszło 0, ekran moja +3 w ręku, wersja nowsza, zapisane 0": {
+"Puszczasz → agent nieWiadomo, okno wDrodze, weszło 0, ekran moja +3, wersja nowsza, zapisane 0": {}
+}
+}
+}
+},
+"PolecenieDochodzi → agent nieWiadomo, okno czekaNaGest, weszło 0, ekran moja +1 w ręku, wersja znana, zapisane 0": {}
+},
+"Puszczasz → agent czeka, okno wDrodze, weszło 0, ekran moja +1, wersja znana, zapisane 0": {}
+},
+"AgentZleca cofnij → agent czeka, okno wDrodze, weszło 0, ekran moja +1 w ręku, wersja znana, zapisane 0": {
+"PolecenieDochodzi → agent czeka, okno czekaNaGest, weszło 0, ekran moja +1 w ręku, wersja znana, zapisane 0": {
+"GestTrwaZaDlugo → agent czeka, okno odpowiada, weszło 0, ekran moja +1 w ręku, wersja znana, zapisane 0": {
+"Puszczasz → agent czeka, okno odpowiada, weszło 0, ekran moja +1, wersja znana, zapisane 0": {
+"OtwieraszInny → agent czeka, okno odpowiada, weszło 0, ekran moja +1, wersja znana, zapisane 1": {
+"OdpowiedzDochodzi → agent zajete, okno brak, weszło 0, ekran moja +1, wersja znana, zapisane 1": {
+"InnySieOtwiera → agent zajete, okno brak, weszło 0, ekran druga +0, wersja nowsza, zapisane 1": {}
+},
+"InnySieOtwiera → agent czeka, okno odpowiada, weszło 0, ekran druga +0, wersja nowsza, zapisane 1": {
+"OdpowiedzGinie → agent czeka, okno brak, weszło 0, ekran druga +0, wersja nowsza, zapisane 1": {
+"SerwerMaDosc → agent nieWiadomo, okno brak, weszło 0, ekran druga +0, wersja nowsza, zapisane 1": {}
+}
+}
+},
+"ZmieniaszCos → agent czeka, okno odpowiada, weszło 0, ekran moja +2, wersja nowsza, zapisane 0": {
+"SerwerMaDosc → agent nieWiadomo, okno brak, weszło 0, ekran moja +2, wersja nowsza, zapisane 0": {}
+}
+},
+"OdpowiedzDochodzi → agent zajete, okno brak, weszło 0, ekran moja +1 w ręku, wersja znana, zapisane 0": {
+"Puszczasz → agent zajete, okno brak, weszło 0, ekran moja +1, wersja znana, zapisane 0": {}
+},
+"Przesuwasz → agent czeka, okno odpowiada, weszło 0, ekran moja +2 w ręku, wersja nowsza, zapisane 0": {
+"ZamykaszAlboOdswiezasz brak → agent nieWiadomo, okno brak, weszło 0, połączenie brak": {}
+}
+},
+"Przesuwasz → agent czeka, okno czekaNaGest, weszło 0, ekran moja +2 w ręku, wersja nowsza, zapisane 0": {
+"Puszczasz → agent czeka, okno odpowiada, weszło 0, ekran moja +2, wersja nowsza, zapisane 0": {
+"ProgramPada → agent nieWiadomo, okno brak, weszło 0, połączenie wylaczone": {}
+}
+},
+"PolaczenieSieZrywa → agent nieWiadomo, okno czekaNaGest, weszło 0, połączenie zerwane": {
+"OknoLaczySieOdNowa → agent nieWiadomo, okno czekaNaGest, weszło 0, połączenie nowe": {
+"GestTrwaZaDlugo → agent nieWiadomo, okno brak, weszło 0, połączenie nowe": {
+"Puszczasz → agent nieWiadomo, okno brak, weszło 0, połączenie nowe": {}
+}
+}
+},
+"SerwerMaDosc → agent nieWiadomo, okno czekaNaGest, weszło 0, ekran moja +1 w ręku, wersja znana, zapisane 0": {
+"Puszczasz → agent nieWiadomo, okno brak, weszło 0, ekran moja +1, wersja znana, zapisane 0": {},
+"Przesuwasz → agent nieWiadomo, okno czekaNaGest, weszło 0, ekran moja +2 w ręku, wersja nowsza, zapisane 0": {
+"ZamykaszAlboOdswiezasz brak → agent nieWiadomo, okno brak, weszło 0, połączenie brak": {}
+}
+},
+"Puszczasz → agent czeka, okno odpowiada, weszło 1, ekran moja +1, wersja nowsza, zapisane 0": {},
+"ProgramPada → agent nieWiadomo, okno brak, weszło 0, połączenie wylaczone": {}
+},
+"SerwerMaDosc → agent nieWiadomo, okno wDrodze, weszło 0, ekran moja +1 w ręku, wersja znana, zapisane 0": {
+"Puszczasz → agent nieWiadomo, okno wDrodze, weszło 0, ekran moja +1, wersja znana, zapisane 0": {
+"ZamykaszAlboOdswiezasz brak → agent nieWiadomo, okno brak, weszło 0, połączenie brak": {}
+},
+"PolecenieDochodzi → agent nieWiadomo, okno czekaNaGest, weszło 0, ekran moja +1 w ręku, wersja znana, zapisane 0": {}
+},
+"Puszczasz → agent czeka, okno wDrodze, weszło 0, ekran moja +1, wersja znana, zapisane 0": {}
+},
+"AgentZleca zapisz → agent czeka, okno wDrodze, weszło 0, ekran moja +1 w ręku, wersja znana, zapisane 0": {
+"PolecenieDochodzi → agent czeka, okno czekaNaGest, weszło 0, ekran moja +1 w ręku, wersja znana, zapisane 0": {
+"GestTrwaZaDlugo → agent czeka, okno odpowiada, weszło 0, ekran moja +1 w ręku, wersja znana, zapisane 0": {
+"Puszczasz → agent czeka, okno odpowiada, weszło 0, ekran moja +1, wersja znana, zapisane 0": {
+"OtwieraszInny → agent czeka, okno odpowiada, weszło 0, ekran moja +1, wersja znana, zapisane 1": {
+"OdpowiedzDochodzi → agent zajete, okno brak, weszło 0, ekran moja +1, wersja znana, zapisane 1": {
+"InnySieOtwiera → agent zajete, okno brak, weszło 0, ekran druga +0, wersja nowsza, zapisane 1": {}
+},
+"InnySieOtwiera → agent czeka, okno odpowiada, weszło 0, ekran druga +0, wersja nowsza, zapisane 1": {
+"OdpowiedzGinie → agent czeka, okno brak, weszło 0, ekran druga +0, wersja nowsza, zapisane 1": {
+"SerwerMaDosc → agent nieWiadomo, okno brak, weszło 0, ekran druga +0, wersja nowsza, zapisane 1": {}
+}
+}
+},
+"ZmieniaszCos → agent czeka, okno odpowiada, weszło 0, ekran moja +2, wersja nowsza, zapisane 0": {
+"SerwerMaDosc → agent nieWiadomo, okno brak, weszło 0, ekran moja +2, wersja nowsza, zapisane 0": {}
+}
+},
+"OdpowiedzDochodzi → agent zajete, okno brak, weszło 0, ekran moja +1 w ręku, wersja znana, zapisane 0": {
+"Puszczasz → agent zajete, okno brak, weszło 0, ekran moja +1, wersja znana, zapisane 0": {}
+},
+"Przesuwasz → agent czeka, okno odpowiada, weszło 0, ekran moja +2 w ręku, wersja nowsza, zapisane 0": {
+"ZamykaszAlboOdswiezasz brak → agent nieWiadomo, okno brak, weszło 0, połączenie brak": {}
+}
+},
+"Przesuwasz → agent czeka, okno czekaNaGest, weszło 0, ekran moja +2 w ręku, wersja nowsza, zapisane 0": {
+"Puszczasz → agent czeka, okno odpowiada, weszło 0, ekran moja +2, wersja nowsza, zapisane 0": {
+"ProgramPada → agent nieWiadomo, okno brak, weszło 0, połączenie wylaczone": {}
+}
+},
+"PolaczenieSieZrywa → agent nieWiadomo, okno czekaNaGest, weszło 0, połączenie zerwane": {
+"OknoLaczySieOdNowa → agent nieWiadomo, okno czekaNaGest, weszło 0, połączenie nowe": {
+"GestTrwaZaDlugo → agent nieWiadomo, okno brak, weszło 0, połączenie nowe": {
+"Puszczasz → agent nieWiadomo, okno brak, weszło 0, połączenie nowe": {}
+}
+}
+},
+"SerwerMaDosc → agent nieWiadomo, okno czekaNaGest, weszło 0, ekran moja +1 w ręku, wersja znana, zapisane 0": {
+"Puszczasz → agent nieWiadomo, okno brak, weszło 0, ekran moja +1, wersja znana, zapisane 0": {},
+"Przesuwasz → agent nieWiadomo, okno czekaNaGest, weszło 0, ekran moja +2 w ręku, wersja nowsza, zapisane 0": {
+"ZamykaszAlboOdswiezasz brak → agent nieWiadomo, okno brak, weszło 0, połączenie brak": {}
+}
+},
+"Puszczasz → agent czeka, okno odpowiada, weszło 1, ekran moja +1, wersja nowsza, zapisane 0": {},
+"ProgramPada → agent nieWiadomo, okno brak, weszło 0, połączenie wylaczone": {}
+},
+"SerwerMaDosc → agent nieWiadomo, okno wDrodze, weszło 0, ekran moja +1 w ręku, wersja znana, zapisane 0": {
+"Puszczasz → agent nieWiadomo, okno wDrodze, weszło 0, ekran moja +1, wersja znana, zapisane 0": {
+"ZamykaszAlboOdswiezasz brak → agent nieWiadomo, okno brak, weszło 0, połączenie brak": {}
+},
+"PolecenieDochodzi → agent nieWiadomo, okno czekaNaGest, weszło 0, ekran moja +1 w ręku, wersja znana, zapisane 0": {}
+},
+"Puszczasz → agent czeka, okno wDrodze, weszło 0, ekran moja +1, wersja znana, zapisane 0": {}
+},
+"PolaczenieSieZrywa → agent mysli, okno brak, weszło 0, połączenie zerwane": {
+"AgentZleca uloz → agent oknaJuzNieMa, okno brak, weszło 0, połączenie zerwane, zadanie wspolne": {
+"Puszczasz → agent oknaJuzNieMa, okno brak, weszło 0, połączenie zerwane, zadanie wspolne": {}
+},
+"AgentZleca usun → agent oknaJuzNieMa, okno brak, weszło 0, połączenie zerwane": {
+"Puszczasz → agent oknaJuzNieMa, okno brak, weszło 0, połączenie zerwane": {}
+},
+"AgentZleca kopia → agent oknaJuzNieMa, okno brak, weszło 0, połączenie zerwane": {
+"Puszczasz → agent oknaJuzNieMa, okno brak, weszło 0, połączenie zerwane": {}
+},
+"AgentZleca otworz → agent oknaJuzNieMa, okno brak, weszło 0, połączenie zerwane": {
+"Puszczasz → agent oknaJuzNieMa, okno brak, weszło 0, połączenie zerwane": {}
+},
+"AgentZleca cofnij → agent oknaJuzNieMa, okno brak, weszło 0, połączenie zerwane": {
+"Puszczasz → agent oknaJuzNieMa, okno brak, weszło 0, połączenie zerwane": {}
+},
+"AgentZleca zapisz → agent oknaJuzNieMa, okno brak, weszło 0, połączenie zerwane": {
+"Puszczasz → agent oknaJuzNieMa, okno brak, weszło 0, połączenie zerwane": {}
+}
+},
+"Puszczasz → agent mysli, okno brak, weszło 0, ekran moja +1, wersja znana, zapisane 0": {
+"ZmieniaszCos → agent mysli, okno brak, weszło 0, ekran moja +2, wersja nowsza, zapisane 0": {
+"Przesuwasz → agent mysli, okno brak, weszło 0, ekran moja +3 w ręku, wersja nowsza, zapisane 0": {
+"Puszczasz → agent mysli, okno brak, weszło 0, ekran moja +3, wersja nowsza, zapisane 0": {}
+}
+}
+}
+},
+"{\"znaOkno\":true,\"gest\":false}": {
+"AgentZleca usun → agent czeka, okno wDrodze, weszło 0, ekran moja +1, wersja znana, zapisane 0": {
+"PolecenieDochodzi → agent czeka, okno szukaNaLiscie, weszło 0, ekran moja +1, wersja znana, zapisane 0": {
+"ListaPrzyszla → agent czeka, okno pyta, weszło 0, ekran moja +1, wersja znana, zapisane 0": {
+"KlikaszUsun → agent czeka, okno usuwa, weszło 0, ekran moja +1, wersja znana, zapisane 0": {
+"ProgramPada → agent nieWiadomo, okno brak, weszło 0, połączenie wylaczone": {}
+},
+"ProgramPada → agent nieWiadomo, okno brak, weszło 0, połączenie wylaczone": {}
+},
+"ProgramPada → agent nieWiadomo, okno brak, weszło 0, połączenie wylaczone": {}
+},
+"ZmieniaszCos → agent czeka, okno wDrodze, weszło 0, ekran moja +2, wersja nowsza, zapisane 0": {
+"PolecenieDochodzi → agent czeka, okno odpowiada, weszło 0, ekran moja +2, wersja nowsza, zapisane 0": {
+"ProgramPada → agent nieWiadomo, okno brak, weszło 0, połączenie wylaczone": {}
+}
+},
+"ProgramPada → agent nieWiadomo, okno brak, weszło 0, połączenie wylaczone": {}
+},
+"OtwieraszInny → agent mysli, okno brak, weszło 0, ekran moja +1, wersja znana, zapisane 1": {
+"PolaczenieSieZrywa → agent mysli, okno brak, weszło 0, połączenie zerwane": {
+"AgentZleca uloz → agent bezOkna, okno brak, weszło 0, połączenie zerwane, zadanie wspolne": {
+"InnySieOtwiera → agent bezOkna, okno brak, weszło 0, połączenie zerwane, zadanie wspolne": {
+"OknoLaczySieOdNowa → agent bezOkna, okno brak, weszło 0, połączenie nowe, zadanie wspolne": {}
+}
+},
+"AgentZleca usun → agent bezOkna, okno brak, weszło 0, połączenie zerwane": {
+"InnySieOtwiera → agent bezOkna, okno brak, weszło 0, połączenie zerwane": {}
+},
+"AgentZleca kopia → agent bezOkna, okno brak, weszło 0, połączenie zerwane": {
+"InnySieOtwiera → agent bezOkna, okno brak, weszło 0, połączenie zerwane": {}
+},
+"AgentZleca otworz → agent bezOkna, okno brak, weszło 0, połączenie zerwane": {
+"InnySieOtwiera → agent bezOkna, okno brak, weszło 0, połączenie zerwane": {}
+},
+"AgentZleca cofnij → agent bezOkna, okno brak, weszło 0, połączenie zerwane": {
+"InnySieOtwiera → agent bezOkna, okno brak, weszło 0, połączenie zerwane": {}
+},
+"AgentZleca zapisz → agent bezOkna, okno brak, weszło 0, połączenie zerwane": {
+"InnySieOtwiera → agent bezOkna, okno brak, weszło 0, połączenie zerwane": {
+"OknoLaczySieOdNowa → agent bezOkna, okno brak, weszło 0, połączenie nowe": {}
+}
+}
+}
+},
+"AgentZleca kopia → agent czeka, okno wDrodze, weszło 0, ekran moja +1, wersja znana, zapisane 0": {
+"ZapisujeSieSamo → agent czeka, okno wDrodze, weszło 0, ekran moja +1, wersja znana, zapisane 0": {
+"PolecenieDochodzi → agent czeka, okno czekaNaZapis, weszło 0, ekran moja +1, wersja znana, zapisane 0": {
+"ProgramPada → agent nieWiadomo, okno brak, weszło 0, połączenie wylaczone": {}
+}
+},
+"PolecenieDochodzi → agent czeka, okno kopiuje, weszło 0, ekran moja +1, wersja znana, zapisane 0": {
+"KopiaZapisana → agent czeka, okno odpowiada, weszło 1, ekran moja jako kopia +1, wersja nowsza, zapisane 1": {
+"ProgramPada → agent nieWiadomo, okno brak, weszło 1, połączenie wylaczone": {}
+},
+"ProgramPada → agent nieWiadomo, okno brak, weszło 0, połączenie wylaczone": {}
+},
+"ProgramPada → agent nieWiadomo, okno brak, weszło 0, połączenie wylaczone": {}
+},
+"AgentZleca otworz → agent czeka, okno wDrodze, weszło 0, ekran moja +1, wersja znana, zapisane 0": {
+"ZmieniaszCos → agent czeka, okno wDrodze, weszło 0, ekran moja +2, wersja nowsza, zapisane 0": {
+"PolecenieDochodzi → agent czeka, okno odpowiada, weszło 0, ekran moja +2, wersja nowsza, zapisane 0": {
+"ProgramPada → agent nieWiadomo, okno brak, weszło 0, połączenie wylaczone": {}
+}
+},
+"PolecenieDochodzi → agent czeka, okno zapisujePoprzedni, weszło 0, ekran moja +1, wersja znana, zapisane 0": {
+"PoprzedniZapisany → agent czeka, okno przygotowuje, weszło 0, ekran moja +1, wersja znana, zapisane 1": {
+"ProgramPada → agent nieWiadomo, okno brak, weszło 0, połączenie wylaczone": {}
+},
+"ProgramPada → agent nieWiadomo, okno brak, weszło 0, połączenie wylaczone": {}
+},
+"ProgramPada → agent nieWiadomo, okno brak, weszło 0, połączenie wylaczone": {}
+},
+"ProgramPada → agent mysli, okno brak, weszło 0, połączenie wylaczone": {
+"AgentZleca uloz → agent programZamkniety, okno brak, weszło 0, połączenie wylaczone, zadanie wspolne": {},
+"AgentZleca usun → agent programZamkniety, okno brak, weszło 0, połączenie wylaczone": {},
+"AgentZleca kopia → agent programZamkniety, okno brak, weszło 0, połączenie wylaczone": {},
+"AgentZleca otworz → agent programZamkniety, okno brak, weszło 0, połączenie wylaczone": {},
+"AgentZleca cofnij → agent programZamkniety, okno brak, weszło 0, połączenie wylaczone": {},
+"AgentZleca zapisz → agent programZamkniety, okno brak, weszło 0, połączenie wylaczone": {}
+}
+},
+"{\"znaOkno\":true,\"gest\":true}": {
+"PolaczenieSieZrywa → agent mysli, okno brak, weszło 0, połączenie zerwane": {
+"AgentZleca uloz → agent bezOkna, okno brak, weszło 0, połączenie zerwane, zadanie wspolne": {
+"Puszczasz → agent bezOkna, okno brak, weszło 0, połączenie zerwane, zadanie wspolne": {}
+},
+"AgentZleca usun → agent bezOkna, okno brak, weszło 0, połączenie zerwane": {
+"Puszczasz → agent bezOkna, okno brak, weszło 0, połączenie zerwane": {}
+},
+"AgentZleca kopia → agent bezOkna, okno brak, weszło 0, połączenie zerwane": {
+"Puszczasz → agent bezOkna, okno brak, weszło 0, połączenie zerwane": {}
+},
+"AgentZleca otworz → agent bezOkna, okno brak, weszło 0, połączenie zerwane": {
+"Puszczasz → agent bezOkna, okno brak, weszło 0, połączenie zerwane": {}
+},
+"AgentZleca cofnij → agent bezOkna, okno brak, weszło 0, połączenie zerwane": {
+"Puszczasz → agent bezOkna, okno brak, weszło 0, połączenie zerwane": {}
+},
+"AgentZleca zapisz → agent bezOkna, okno brak, weszło 0, połączenie zerwane": {
+"Puszczasz → agent bezOkna, okno brak, weszło 0, połączenie zerwane": {}
+}
+},
+"AgentZleca usun → agent czeka, okno wDrodze, weszło 0, ekran moja +1 w ręku, wersja znana, zapisane 0": {
+"PolecenieDochodzi → agent czeka, okno czekaNaGest, weszło 0, ekran moja +1 w ręku, wersja znana, zapisane 0": {
+"ProgramPada → agent nieWiadomo, okno brak, weszło 0, połączenie wylaczone": {}
+}
+},
+"AgentZleca kopia → agent czeka, okno wDrodze, weszło 0, ekran moja +1 w ręku, wersja znana, zapisane 0": {
+"PolecenieDochodzi → agent czeka, okno czekaNaGest, weszło 0, ekran moja +1 w ręku, wersja znana, zapisane 0": {
+"ProgramPada → agent nieWiadomo, okno brak, weszło 0, połączenie wylaczone": {}
+}
+},
+"AgentZleca otworz → agent czeka, okno wDrodze, weszło 0, ekran moja +1 w ręku, wersja znana, zapisane 0": {
+"PolecenieDochodzi → agent czeka, okno czekaNaGest, weszło 0, ekran moja +1 w ręku, wersja znana, zapisane 0": {
+"ProgramPada → agent nieWiadomo, okno brak, weszło 0, połączenie wylaczone": {}
+}
+}
+}
+},
+"przenoszenie": {
+"{\"znaOkno\":true,\"gest\":false}": {
+"PrzenoszeniePytaOkno 1 → rozmowa 1 pyta, rozmowa 2 wolna, w pamięci 2, otwarte 0 i 0": {
+"OknoPodajeStan 1 → rozmowa 1 maStan, rozmowa 2 wolna, w pamięci 2, otwarte 0 i 0": {
+"StanWrocil 1 → rozmowa 1 otwiera, rozmowa 2 wolna, w pamięci 2, otwarte 0 i 0": {
+"OknoOtwieraPrace 1 → rozmowa 1 otwarte, rozmowa 2 wolna, w pamięci 2, otwarte 1 i 0": {
+"PrzenoszenieBezOdpowiedzi 1 → rozmowa 1 nieWiadomo, rozmowa 2 wolna, w pamięci 2, otwarte 1 i 0": {
+"PrzenoszeniePytaOkno 1 → rozmowa 1 pyta, rozmowa 2 wolna, w pamięci 2, otwarte 1 i 0": {
+"OknoPodajeStan 1 → rozmowa 1 maStan, rozmowa 2 wolna, w pamięci 2, otwarte 1 i 0": {
+"StanWrocil 1 → rozmowa 1 otwiera, rozmowa 2 wolna, w pamięci 2, otwarte 1 i 0": {
+"OknoOtwieraPrace 1 → rozmowa 1 otwarte, rozmowa 2 wolna, w pamięci 2, otwarte 2 i 0": {
+"PrzenoszeniePytaOkno 2 → rozmowa 1 otwarte, rozmowa 2 pyta, w pamięci 2, otwarte 2 i 0": {
+"OknoPodajeStan 2 → rozmowa 1 otwarte, rozmowa 2 maStan, w pamięci 2, otwarte 2 i 0": {
+"StanWrocil 2 → rozmowa 1 otwarte, rozmowa 2 otwiera, w pamięci 2, otwarte 2 i 0": {
+"OknoOtwieraPrace 2 → rozmowa 1 otwarte, rozmowa 2 otwarte, w pamięci 2, otwarte 3 i 0": {
+"OtwarcieWrocilo 2 → rozmowa 1 otwarte, rozmowa 2 otwiera, w pamięci 1, otwarte 3 i 0": {
+"ZmieniaszWCzasiePrzenoszenia → rozmowa 1 otwarte, rozmowa 2 otwiera, w pamięci 1, otwarte 3 i 0": {
+"OknoOtwieraPrace 2 → rozmowa 1 otwarte, rozmowa 2 konflikt, w pamięci 1, otwarte 3 i 0": {
+"KonfliktWrocil 2 → rozmowa 1 otwarte, rozmowa 2 konflikt, w pamięci 1, otwarte 3 i 0": {
+"PrzenoszeniePytaOkno 2 → rozmowa 1 otwarte, rozmowa 2 pyta, w pamięci 1, otwarte 3 i 0": {
+"OtwarcieWrocilo 1 → rozmowa 1 otwiera, rozmowa 2 pyta, w pamięci 0, otwarte 3 i 0": {
+"OknoOtwieraPrace 1 → rozmowa 1 konflikt, rozmowa 2 pyta, w pamięci 0, otwarte 3 i 0": {
+"OknoPodajeStan 2 → rozmowa 1 konflikt, rozmowa 2 maStan, w pamięci 0, otwarte 3 i 0": {
+"StanWrocil 2 → rozmowa 1 konflikt, rozmowa 2 przeniesiono, w pamięci 0, otwarte 3 i 0": {
+"KonfliktWrocil 1 → rozmowa 1 konflikt, rozmowa 2 przeniesiono, w pamięci 0, otwarte 3 i 0": {}
+}
+},
+"KonfliktWrocil 1 → rozmowa 1 konflikt, rozmowa 2 pyta, w pamięci 0, otwarte 3 i 0": {
+"OknoPodajeStan 2 → rozmowa 1 konflikt, rozmowa 2 maStan, w pamięci 0, otwarte 3 i 0": {
+"StanWrocil 2 → rozmowa 1 konflikt, rozmowa 2 przeniesiono, w pamięci 0, otwarte 3 i 0": {}
+}
+}
+}
+}
+}
+}
+}
+}
+},
+"ZmieniaszWCzasiePrzenoszenia → rozmowa 1 otwarte, rozmowa 2 otwarte, w pamięci 2, otwarte 3 i 0": {}
+},
+"OtwarcieWrocilo 1 → rozmowa 1 otwiera, rozmowa 2 otwiera, w pamięci 1, otwarte 2 i 0": {
+"OknoOtwieraPrace 2 → rozmowa 1 otwiera, rozmowa 2 otwarte, w pamięci 1, otwarte 3 i 0": {
+"OknoOtwieraPrace 1 → rozmowa 1 konflikt, rozmowa 2 otwarte, w pamięci 1, otwarte 3 i 0": {
+"KonfliktWrocil 1 → rozmowa 1 konflikt, rozmowa 2 otwarte, w pamięci 1, otwarte 3 i 0": {
+"OtwarcieWrocilo 2 → rozmowa 1 konflikt, rozmowa 2 otwiera, w pamięci 0, otwarte 3 i 0": {
+"ZmieniaszWCzasiePrzenoszenia → rozmowa 1 konflikt, rozmowa 2 otwiera, w pamięci 0, otwarte 3 i 0": {
+"OknoOtwieraPrace 2 → rozmowa 1 konflikt, rozmowa 2 konflikt, w pamięci 0, otwarte 3 i 0": {
+"KonfliktWrocil 2 → rozmowa 1 konflikt, rozmowa 2 konflikt, w pamięci 0, otwarte 3 i 0": {}
+}
+},
+"OknoOtwieraPrace 2 → rozmowa 1 konflikt, rozmowa 2 otwarte, w pamięci 0, otwarte 3 i 1": {
+"OtwarcieWrocilo 2 → rozmowa 1 konflikt, rozmowa 2 przeniesiono, w pamięci 0, otwarte 3 i 1": {}
+}
+},
+"ZmieniaszWCzasiePrzenoszenia → rozmowa 1 konflikt, rozmowa 2 otwarte, w pamięci 1, otwarte 3 i 0": {}
+},
+"OtwarcieWrocilo 2 → rozmowa 1 konflikt, rozmowa 2 otwiera, w pamięci 0, otwarte 3 i 0": {
+"OknoOtwieraPrace 2 → rozmowa 1 konflikt, rozmowa 2 otwarte, w pamięci 0, otwarte 3 i 1": {
+"OtwarcieWrocilo 2 → rozmowa 1 konflikt, rozmowa 2 przeniesiono, w pamięci 0, otwarte 3 i 1": {
+"KonfliktWrocil 1 → rozmowa 1 konflikt, rozmowa 2 przeniesiono, w pamięci 0, otwarte 3 i 1": {}
+}
+}
+}
+},
+"OtwarcieWrocilo 2 → rozmowa 1 otwiera, rozmowa 2 otwiera, w pamięci 0, otwarte 3 i 0": {
+"OknoOtwieraPrace 2 → rozmowa 1 otwiera, rozmowa 2 otwarte, w pamięci 0, otwarte 3 i 1": {
+"OtwarcieWrocilo 2 → rozmowa 1 otwiera, rozmowa 2 przeniesiono, w pamięci 0, otwarte 3 i 1": {
+"ZmieniaszWCzasiePrzenoszenia → rozmowa 1 otwiera, rozmowa 2 przeniesiono, w pamięci 0, otwarte 3 i 1": {},
+"OknoOtwieraPrace 1 → rozmowa 1 konflikt, rozmowa 2 przeniesiono, w pamięci 0, otwarte 3 i 1": {}
+}
+},
+"ZmieniaszWCzasiePrzenoszenia → rozmowa 1 otwiera, rozmowa 2 otwiera, w pamięci 0, otwarte 3 i 0": {}
+}
+}
+}
+}
+}
+},
+"OtwarcieWrocilo 1 → rozmowa 1 otwiera, rozmowa 2 wolna, w pamięci 1, otwarte 2 i 0": {
+"PrzenoszeniePytaOkno 2 → rozmowa 1 otwiera, rozmowa 2 pyta, w pamięci 1, otwarte 2 i 0": {
+"OknoPodajeStan 2 → rozmowa 1 otwiera, rozmowa 2 maStan, w pamięci 1, otwarte 2 i 0": {
+"StanWrocil 2 → rozmowa 1 otwiera, rozmowa 2 otwiera, w pamięci 1, otwarte 2 i 0": {
+"ZmieniaszWCzasiePrzenoszenia → rozmowa 1 otwiera, rozmowa 2 otwiera, w pamięci 1, otwarte 2 i 0": {
+"OknoOtwieraPrace 1 → rozmowa 1 konflikt, rozmowa 2 otwiera, w pamięci 1, otwarte 2 i 0": {
+"KonfliktWrocil 1 → rozmowa 1 konflikt, rozmowa 2 otwiera, w pamięci 1, otwarte 2 i 0": {
+"OknoOtwieraPrace 2 → rozmowa 1 konflikt, rozmowa 2 konflikt, w pamięci 1, otwarte 2 i 0": {
+"KonfliktWrocil 2 → rozmowa 1 konflikt, rozmowa 2 konflikt, w pamięci 1, otwarte 2 i 0": {}
+}
+}
+}
+}
+}
+}
+}
+}
+},
+"PrzenoszeniePytaOkno 2 → rozmowa 1 otwiera, rozmowa 2 pyta, w pamięci 2, otwarte 1 i 0": {
+"OknoPodajeStan 2 → rozmowa 1 otwiera, rozmowa 2 maStan, w pamięci 2, otwarte 1 i 0": {
+"StanWrocil 2 → rozmowa 1 otwiera, rozmowa 2 otwiera, w pamięci 2, otwarte 1 i 0": {
+"ZmieniaszWCzasiePrzenoszenia → rozmowa 1 otwiera, rozmowa 2 otwiera, w pamięci 2, otwarte 1 i 0": {
+"OknoOtwieraPrace 1 → rozmowa 1 konflikt, rozmowa 2 otwiera, w pamięci 2, otwarte 1 i 0": {
+"KonfliktWrocil 1 → rozmowa 1 konflikt, rozmowa 2 otwiera, w pamięci 2, otwarte 1 i 0": {
+"OknoOtwieraPrace 2 → rozmowa 1 konflikt, rozmowa 2 konflikt, w pamięci 2, otwarte 1 i 0": {
+"KonfliktWrocil 2 → rozmowa 1 konflikt, rozmowa 2 konflikt, w pamięci 2, otwarte 1 i 0": {
+"PrzenoszeniePytaOkno 2 → rozmowa 1 konflikt, rozmowa 2 pyta, w pamięci 2, otwarte 1 i 0": {}
+}
+}
+}
+}
+}
+},
+"OknoOtwieraPrace 1 → rozmowa 1 otwarte, rozmowa 2 maStan, w pamięci 2, otwarte 2 i 0": {
+"StanWrocil 2 → rozmowa 1 otwarte, rozmowa 2 otwiera, w pamięci 2, otwarte 2 i 0": {
+"OknoOtwieraPrace 2 → rozmowa 1 otwarte, rozmowa 2 konflikt, w pamięci 2, otwarte 2 i 0": {
+"KonfliktWrocil 2 → rozmowa 1 otwarte, rozmowa 2 konflikt, w pamięci 2, otwarte 2 i 0": {
+"ZmieniaszWCzasiePrzenoszenia → rozmowa 1 otwarte, rozmowa 2 konflikt, w pamięci 2, otwarte 2 i 0": {
+"OtwarcieWrocilo 1 → rozmowa 1 otwiera, rozmowa 2 konflikt, w pamięci 1, otwarte 2 i 0": {}
+}
+}
+}
+}
+}
+}
+}
+}
+},
+"PrzenoszeniePytaOkno 2 → rozmowa 1 pyta, rozmowa 2 pyta, w pamięci 2, otwarte 1 i 0": {
+"OknoPodajeStan 2 → rozmowa 1 pyta, rozmowa 2 maStan, w pamięci 2, otwarte 1 i 0": {
+"StanWrocil 2 → rozmowa 1 pyta, rozmowa 2 otwiera, w pamięci 2, otwarte 1 i 0": {
+"OknoOtwieraPrace 2 → rozmowa 1 pyta, rozmowa 2 otwarte, w pamięci 2, otwarte 2 i 0": {
+"OknoPodajeStan 1 → rozmowa 1 maStan, rozmowa 2 otwarte, w pamięci 2, otwarte 2 i 0": {
+"StanWrocil 1 → rozmowa 1 otwiera, rozmowa 2 otwarte, w pamięci 2, otwarte 2 i 0": {
+"OknoOtwieraPrace 1 → rozmowa 1 otwarte, rozmowa 2 otwarte, w pamięci 2, otwarte 3 i 0": {
+"OtwarcieWrocilo 2 → rozmowa 1 otwarte, rozmowa 2 otwiera, w pamięci 1, otwarte 3 i 0": {
+"OknoOtwieraPrace 2 → rozmowa 1 otwarte, rozmowa 2 konflikt, w pamięci 1, otwarte 3 i 0": {
+"KonfliktWrocil 2 → rozmowa 1 otwarte, rozmowa 2 konflikt, w pamięci 1, otwarte 3 i 0": {
+"PrzenoszeniePytaOkno 2 → rozmowa 1 otwarte, rozmowa 2 pyta, w pamięci 1, otwarte 3 i 0": {
+"OtwarcieWrocilo 1 → rozmowa 1 otwiera, rozmowa 2 pyta, w pamięci 0, otwarte 3 i 0": {
+"OknoOtwieraPrace 1 → rozmowa 1 otwarte, rozmowa 2 pyta, w pamięci 0, otwarte 3 i 1": {
+"OtwarcieWrocilo 1 → rozmowa 1 przeniesiono, rozmowa 2 pyta, w pamięci 0, otwarte 3 i 1": {
+"OknoPodajeStan 2 → rozmowa 1 przeniesiono, rozmowa 2 maStan, w pamięci 0, otwarte 3 i 1": {
+"StanWrocil 2 → rozmowa 1 przeniesiono, rozmowa 2 przeniesiono, w pamięci 0, otwarte 3 i 1": {}
+}
+}
+}
+},
+"OknoPodajeStan 2 → rozmowa 1 otwarte, rozmowa 2 maStan, w pamięci 1, otwarte 3 i 0": {
+"StanWrocil 2 → rozmowa 1 otwarte, rozmowa 2 otwiera, w pamięci 1, otwarte 3 i 0": {}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+},
+"PrzenoszeniePytaOkno 2 → rozmowa 1 nieWiadomo, rozmowa 2 pyta, w pamięci 2, otwarte 1 i 0": {
+"OknoPodajeStan 2 → rozmowa 1 nieWiadomo, rozmowa 2 maStan, w pamięci 2, otwarte 1 i 0": {
+"StanWrocil 2 → rozmowa 1 nieWiadomo, rozmowa 2 otwiera, w pamięci 2, otwarte 1 i 0": {
+"OknoOtwieraPrace 2 → rozmowa 1 nieWiadomo, rozmowa 2 otwarte, w pamięci 2, otwarte 2 i 0": {
+"ZmieniaszWCzasiePrzenoszenia → rozmowa 1 nieWiadomo, rozmowa 2 otwarte, w pamięci 2, otwarte 2 i 0": {}
+}
+}
+},
+"ZmieniaszWCzasiePrzenoszenia → rozmowa 1 nieWiadomo, rozmowa 2 pyta, w pamięci 2, otwarte 1 i 0": {}
+}
+},
+"OtwarcieWrocilo 1 → rozmowa 1 otwiera, rozmowa 2 wolna, w pamięci 1, otwarte 1 i 0": {
+"OknoOtwieraPrace 1 → rozmowa 1 otwarte, rozmowa 2 wolna, w pamięci 1, otwarte 1 i 1": {
+"PrzenoszenieBezOdpowiedzi 1 → rozmowa 1 nieWiadomo, rozmowa 2 wolna, w pamięci 1, otwarte 1 i 1": {
+"PrzenoszeniePytaOkno 1 → rozmowa 1 pyta, rozmowa 2 wolna, w pamięci 1, otwarte 1 i 1": {
+"OknoPodajeStan 1 → rozmowa 1 maStan, rozmowa 2 wolna, w pamięci 1, otwarte 1 i 1": {
+"StanWrocil 1 → rozmowa 1 otwiera, rozmowa 2 wolna, w pamięci 1, otwarte 1 i 1": {
+"PrzenoszeniePytaOkno 2 → rozmowa 1 otwiera, rozmowa 2 pyta, w pamięci 1, otwarte 1 i 1": {
+"OknoPodajeStan 2 → rozmowa 1 otwiera, rozmowa 2 maStan, w pamięci 1, otwarte 1 i 1": {
+"OknoOtwieraPrace 1 → rozmowa 1 otwarte, rozmowa 2 maStan, w pamięci 1, otwarte 1 i 2": {
+"StanWrocil 2 → rozmowa 1 otwarte, rozmowa 2 otwiera, w pamięci 1, otwarte 1 i 2": {
+"OknoOtwieraPrace 2 → rozmowa 1 otwarte, rozmowa 2 konflikt, w pamięci 1, otwarte 1 i 2": {
+"KonfliktWrocil 2 → rozmowa 1 otwarte, rozmowa 2 konflikt, w pamięci 1, otwarte 1 i 2": {
+"OtwarcieWrocilo 1 → rozmowa 1 przeniesiono, rozmowa 2 konflikt, w pamięci 0, otwarte 1 i 2": {}
+}
+}
+}
+}
+}
+},
+"OknoOtwieraPrace 1 → rozmowa 1 otwarte, rozmowa 2 wolna, w pamięci 1, otwarte 1 i 2": {
+"PrzenoszeniePytaOkno 2 → rozmowa 1 otwarte, rozmowa 2 pyta, w pamięci 1, otwarte 1 i 2": {
+"OknoPodajeStan 2 → rozmowa 1 otwarte, rozmowa 2 maStan, w pamięci 1, otwarte 1 i 2": {
+"StanWrocil 2 → rozmowa 1 otwarte, rozmowa 2 otwiera, w pamięci 1, otwarte 1 i 2": {
+"OtwarcieWrocilo 1 → rozmowa 1 przeniesiono, rozmowa 2 otwiera, w pamięci 0, otwarte 1 i 2": {
+"OknoOtwieraPrace 2 → rozmowa 1 przeniesiono, rozmowa 2 otwarte, w pamięci 0, otwarte 1 i 3": {
+"ZmieniaszWCzasiePrzenoszenia → rozmowa 1 przeniesiono, rozmowa 2 otwarte, w pamięci 0, otwarte 1 i 3": {},
+"OtwarcieWrocilo 2 → rozmowa 1 przeniesiono, rozmowa 2 przeniesiono, w pamięci 0, otwarte 1 i 3": {}
+}
+},
+"OknoOtwieraPrace 2 → rozmowa 1 otwarte, rozmowa 2 otwarte, w pamięci 1, otwarte 1 i 3": {
+"OtwarcieWrocilo 1 → rozmowa 1 przeniesiono, rozmowa 2 otwarte, w pamięci 0, otwarte 1 i 3": {}
+}
+}
+},
+"OtwarcieWrocilo 1 → rozmowa 1 przeniesiono, rozmowa 2 pyta, w pamięci 0, otwarte 1 i 2": {
+"OknoPodajeStan 2 → rozmowa 1 przeniesiono, rozmowa 2 maStan, w pamięci 0, otwarte 1 i 2": {
+"StanWrocil 2 → rozmowa 1 przeniesiono, rozmowa 2 przeniesiono, w pamięci 0, otwarte 1 i 2": {}
+}
+}
+}
+}
+}
+}
+}
+},
+"PrzenoszeniePytaOkno 2 → rozmowa 1 otwarte, rozmowa 2 pyta, w pamięci 1, otwarte 1 i 1": {
+"OknoPodajeStan 2 → rozmowa 1 otwarte, rozmowa 2 maStan, w pamięci 1, otwarte 1 i 1": {
+"StanWrocil 2 → rozmowa 1 otwarte, rozmowa 2 otwiera, w pamięci 1, otwarte 1 i 1": {
+"OtwarcieWrocilo 1 → rozmowa 1 przeniesiono, rozmowa 2 otwiera, w pamięci 0, otwarte 1 i 1": {
+"OknoOtwieraPrace 2 → rozmowa 1 przeniesiono, rozmowa 2 otwarte, w pamięci 0, otwarte 1 i 2": {
+"ZmieniaszWCzasiePrzenoszenia → rozmowa 1 przeniesiono, rozmowa 2 otwarte, w pamięci 0, otwarte 1 i 2": {
+"OtwarcieWrocilo 2 → rozmowa 1 przeniesiono, rozmowa 2 przeniesiono, w pamięci 0, otwarte 1 i 2": {}
+},
+"PrzenoszenieBezOdpowiedzi 2 → rozmowa 1 przeniesiono, rozmowa 2 nieWiadomo, w pamięci 0, otwarte 1 i 2": {}
+},
+"PrzenoszenieBezOdpowiedzi 2 → rozmowa 1 przeniesiono, rozmowa 2 nieWiadomo, w pamięci 0, otwarte 1 i 1": {}
+}
+}
+},
+"OtwarcieWrocilo 1 → rozmowa 1 przeniesiono, rozmowa 2 pyta, w pamięci 0, otwarte 1 i 1": {
+"OknoPodajeStan 2 → rozmowa 1 przeniesiono, rozmowa 2 maStan, w pamięci 0, otwarte 1 i 1": {
+"StanWrocil 2 → rozmowa 1 przeniesiono, rozmowa 2 przeniesiono, w pamięci 0, otwarte 1 i 1": {}
+},
+"ZmieniaszWCzasiePrzenoszenia → rozmowa 1 przeniesiono, rozmowa 2 pyta, w pamięci 0, otwarte 1 i 1": {}
+}
+}
+},
+"PrzenoszeniePytaOkno 2 → rozmowa 1 otwiera, rozmowa 2 pyta, w pamięci 1, otwarte 1 i 0": {
+"OknoPodajeStan 2 → rozmowa 1 otwiera, rozmowa 2 maStan, w pamięci 1, otwarte 1 i 0": {
+"StanWrocil 2 → rozmowa 1 otwiera, rozmowa 2 otwiera, w pamięci 1, otwarte 1 i 0": {
+"ZmieniaszWCzasiePrzenoszenia → rozmowa 1 otwiera, rozmowa 2 otwiera, w pamięci 1, otwarte 1 i 0": {
+"OknoOtwieraPrace 1 → rozmowa 1 konflikt, rozmowa 2 otwiera, w pamięci 1, otwarte 1 i 0": {
+"KonfliktWrocil 1 → rozmowa 1 konflikt, rozmowa 2 otwiera, w pamięci 1, otwarte 1 i 0": {
+"OknoOtwieraPrace 2 → rozmowa 1 konflikt, rozmowa 2 konflikt, w pamięci 1, otwarte 1 i 0": {
+"KonfliktWrocil 2 → rozmowa 1 konflikt, rozmowa 2 konflikt, w pamięci 1, otwarte 1 i 0": {
+"PrzenoszeniePytaOkno 1 → rozmowa 1 pyta, rozmowa 2 konflikt, w pamięci 1, otwarte 1 i 0": {
+"OknoPodajeStan 1 → rozmowa 1 maStan, rozmowa 2 konflikt, w pamięci 1, otwarte 1 i 0": {
+"StanWrocil 1 → rozmowa 1 otwiera, rozmowa 2 konflikt, w pamięci 1, otwarte 1 i 0": {
+"OknoOtwieraPrace 1 → rozmowa 1 otwarte, rozmowa 2 konflikt, w pamięci 1, otwarte 1 i 1": {}
+}
+}
+}
+}
+}
+}
+}
+}
+},
+"OknoOtwieraPrace 1 → rozmowa 1 otwarte, rozmowa 2 maStan, w pamięci 1, otwarte 1 i 1": {
+"StanWrocil 2 → rozmowa 1 otwarte, rozmowa 2 otwiera, w pamięci 1, otwarte 1 i 1": {
+"OknoOtwieraPrace 2 → rozmowa 1 otwarte, rozmowa 2 konflikt, w pamięci 1, otwarte 1 i 1": {
+"KonfliktWrocil 2 → rozmowa 1 otwarte, rozmowa 2 konflikt, w pamięci 1, otwarte 1 i 1": {
+"OtwarcieWrocilo 1 → rozmowa 1 przeniesiono, rozmowa 2 konflikt, w pamięci 0, otwarte 1 i 1": {}
+}
+},
+"OtwarcieWrocilo 1 → rozmowa 1 przeniesiono, rozmowa 2 otwiera, w pamięci 0, otwarte 1 i 1": {
+"OknoOtwieraPrace 2 → rozmowa 1 przeniesiono, rozmowa 2 konflikt, w pamięci 0, otwarte 1 i 1": {
+"KonfliktWrocil 2 → rozmowa 1 przeniesiono, rozmowa 2 konflikt, w pamięci 0, otwarte 1 i 1": {}
+}
+}
+}
+}
+}
+}
+},
+"PrzenoszeniePytaOkno 2 → rozmowa 1 otwarte, rozmowa 2 pyta, w pamięci 2, otwarte 1 i 0": {
+"OknoPodajeStan 2 → rozmowa 1 otwarte, rozmowa 2 maStan, w pamięci 2, otwarte 1 i 0": {
+"StanWrocil 2 → rozmowa 1 otwarte, rozmowa 2 otwiera, w pamięci 2, otwarte 1 i 0": {
+"OknoOtwieraPrace 2 → rozmowa 1 otwarte, rozmowa 2 otwarte, w pamięci 2, otwarte 2 i 0": {
+"PrzenoszenieBezOdpowiedzi 2 → rozmowa 1 otwarte, rozmowa 2 nieWiadomo, w pamięci 2, otwarte 2 i 0": {
+"PrzenoszeniePytaOkno 2 → rozmowa 1 otwarte, rozmowa 2 pyta, w pamięci 2, otwarte 2 i 0": {
+"OknoPodajeStan 2 → rozmowa 1 otwarte, rozmowa 2 maStan, w pamięci 2, otwarte 2 i 0": {
+"StanWrocil 2 → rozmowa 1 otwarte, rozmowa 2 otwiera, w pamięci 2, otwarte 2 i 0": {
+"OtwarcieWrocilo 1 → rozmowa 1 otwiera, rozmowa 2 otwiera, w pamięci 1, otwarte 2 i 0": {
+"OknoOtwieraPrace 1 → rozmowa 1 konflikt, rozmowa 2 otwiera, w pamięci 1, otwarte 2 i 0": {
+"KonfliktWrocil 1 → rozmowa 1 konflikt, rozmowa 2 otwiera, w pamięci 1, otwarte 2 i 0": {
+"OknoOtwieraPrace 2 → rozmowa 1 konflikt, rozmowa 2 otwarte, w pamięci 1, otwarte 3 i 0": {}
+}
+}
+}
+}
+}
+}
+},
+"OtwarcieWrocilo 2 → rozmowa 1 otwarte, rozmowa 2 otwiera, w pamięci 1, otwarte 2 i 0": {
+"PrzenoszenieBezOdpowiedzi 2 → rozmowa 1 otwarte, rozmowa 2 nieWiadomo, w pamięci 1, otwarte 2 i 0": {
+"PrzenoszeniePytaOkno 2 → rozmowa 1 otwarte, rozmowa 2 pyta, w pamięci 1, otwarte 2 i 0": {
+"OtwarcieWrocilo 1 → rozmowa 1 otwiera, rozmowa 2 pyta, w pamięci 0, otwarte 2 i 0": {
+"OknoOtwieraPrace 1 → rozmowa 1 konflikt, rozmowa 2 pyta, w pamięci 0, otwarte 2 i 0": {
+"OknoPodajeStan 2 → rozmowa 1 konflikt, rozmowa 2 maStan, w pamięci 0, otwarte 2 i 0": {
+"StanWrocil 2 → rozmowa 1 konflikt, rozmowa 2 przeniesiono, w pamięci 0, otwarte 2 i 0": {
+"KonfliktWrocil 1 → rozmowa 1 konflikt, rozmowa 2 przeniesiono, w pamięci 0, otwarte 2 i 0": {}
+}
+},
+"KonfliktWrocil 1 → rozmowa 1 konflikt, rozmowa 2 pyta, w pamięci 0, otwarte 2 i 0": {
+"OknoPodajeStan 2 → rozmowa 1 konflikt, rozmowa 2 maStan, w pamięci 0, otwarte 2 i 0": {
+"StanWrocil 2 → rozmowa 1 konflikt, rozmowa 2 przeniesiono, w pamięci 0, otwarte 2 i 0": {}
+}
+}
+}
+}
+}
+}
+},
+"ZmieniaszWCzasiePrzenoszenia → rozmowa 1 otwarte, rozmowa 2 otwarte, w pamięci 2, otwarte 2 i 0": {}
+},
+"OtwarcieWrocilo 1 → rozmowa 1 otwiera, rozmowa 2 otwiera, w pamięci 1, otwarte 1 i 0": {
+"OknoOtwieraPrace 2 → rozmowa 1 otwiera, rozmowa 2 otwarte, w pamięci 1, otwarte 2 i 0": {
+"OknoOtwieraPrace 1 → rozmowa 1 konflikt, rozmowa 2 otwarte, w pamięci 1, otwarte 2 i 0": {
+"KonfliktWrocil 1 → rozmowa 1 konflikt, rozmowa 2 otwarte, w pamięci 1, otwarte 2 i 0": {
+"PrzenoszeniePytaOkno 1 → rozmowa 1 pyta, rozmowa 2 otwarte, w pamięci 1, otwarte 2 i 0": {
+"OknoPodajeStan 1 → rozmowa 1 maStan, rozmowa 2 otwarte, w pamięci 1, otwarte 2 i 0": {
+"OtwarcieWrocilo 2 → rozmowa 1 maStan, rozmowa 2 otwiera, w pamięci 0, otwarte 2 i 0": {
+"PrzenoszenieBezOdpowiedzi 2 → rozmowa 1 maStan, rozmowa 2 nieWiadomo, w pamięci 0, otwarte 2 i 0": {
+"StanWrocil 1 → rozmowa 1 przeniesiono, rozmowa 2 nieWiadomo, w pamięci 0, otwarte 2 i 0": {}
+}
+},
+"PrzenoszenieBezOdpowiedzi 2 → rozmowa 1 maStan, rozmowa 2 nieWiadomo, w pamięci 1, otwarte 2 i 0": {
+"StanWrocil 1 → rozmowa 1 otwiera, rozmowa 2 nieWiadomo, w pamięci 1, otwarte 2 i 0": {
+"OknoOtwieraPrace 1 → rozmowa 1 otwarte, rozmowa 2 nieWiadomo, w pamięci 1, otwarte 2 i 1": {
+"OtwarcieWrocilo 1 → rozmowa 1 przeniesiono, rozmowa 2 nieWiadomo, w pamięci 0, otwarte 2 i 1": {}
+}
+}
+}
+},
+"OtwarcieWrocilo 2 → rozmowa 1 pyta, rozmowa 2 otwiera, w pamięci 0, otwarte 2 i 0": {
+"PrzenoszenieBezOdpowiedzi 2 → rozmowa 1 pyta, rozmowa 2 nieWiadomo, w pamięci 0, otwarte 2 i 0": {
+"OknoPodajeStan 1 → rozmowa 1 maStan, rozmowa 2 nieWiadomo, w pamięci 0, otwarte 2 i 0": {
+"ZmieniaszWCzasiePrzenoszenia → rozmowa 1 maStan, rozmowa 2 nieWiadomo, w pamięci 0, otwarte 2 i 0": {}
+}
+}
+},
+"PrzenoszenieBezOdpowiedzi 2 → rozmowa 1 pyta, rozmowa 2 nieWiadomo, w pamięci 1, otwarte 2 i 0": {
+"OknoPodajeStan 1 → rozmowa 1 maStan, rozmowa 2 nieWiadomo, w pamięci 1, otwarte 2 i 0": {
+"ZmieniaszWCzasiePrzenoszenia → rozmowa 1 maStan, rozmowa 2 nieWiadomo, w pamięci 1, otwarte 2 i 0": {}
+}
+}
+},
+"PrzenoszenieBezOdpowiedzi 2 → rozmowa 1 konflikt, rozmowa 2 nieWiadomo, w pamięci 1, otwarte 2 i 0": {
+"PrzenoszeniePytaOkno 2 → rozmowa 1 konflikt, rozmowa 2 pyta, w pamięci 1, otwarte 2 i 0": {
+"OknoPodajeStan 2 → rozmowa 1 konflikt, rozmowa 2 maStan, w pamięci 1, otwarte 2 i 0": {
+"StanWrocil 2 → rozmowa 1 konflikt, rozmowa 2 otwiera, w pamięci 1, otwarte 2 i 0": {
+"ZmieniaszWCzasiePrzenoszenia → rozmowa 1 konflikt, rozmowa 2 otwiera, w pamięci 1, otwarte 2 i 0": {}
+}
+}
+},
+"PrzenoszeniePytaOkno 1 → rozmowa 1 pyta, rozmowa 2 nieWiadomo, w pamięci 1, otwarte 2 i 0": {}
+},
+"OtwarcieWrocilo 2 → rozmowa 1 konflikt, rozmowa 2 otwiera, w pamięci 0, otwarte 2 i 0": {
+"ZmieniaszWCzasiePrzenoszenia → rozmowa 1 konflikt, rozmowa 2 otwiera, w pamięci 0, otwarte 2 i 0": {
+"OknoOtwieraPrace 2 → rozmowa 1 konflikt, rozmowa 2 konflikt, w pamięci 0, otwarte 2 i 0": {
+"KonfliktWrocil 2 → rozmowa 1 konflikt, rozmowa 2 konflikt, w pamięci 0, otwarte 2 i 0": {}
+}
+},
+"OknoOtwieraPrace 2 → rozmowa 1 konflikt, rozmowa 2 otwarte, w pamięci 0, otwarte 2 i 1": {
+"OtwarcieWrocilo 2 → rozmowa 1 konflikt, rozmowa 2 przeniesiono, w pamięci 0, otwarte 2 i 1": {}
+},
+"PrzenoszenieBezOdpowiedzi 2 → rozmowa 1 konflikt, rozmowa 2 nieWiadomo, w pamięci 0, otwarte 2 i 0": {}
+}
+},
+"OtwarcieWrocilo 2 → rozmowa 1 konflikt, rozmowa 2 otwiera, w pamięci 0, otwarte 2 i 0": {
+"OknoOtwieraPrace 2 → rozmowa 1 konflikt, rozmowa 2 otwarte, w pamięci 0, otwarte 2 i 1": {
+"OtwarcieWrocilo 2 → rozmowa 1 konflikt, rozmowa 2 przeniesiono, w pamięci 0, otwarte 2 i 1": {
+"KonfliktWrocil 1 → rozmowa 1 konflikt, rozmowa 2 przeniesiono, w pamięci 0, otwarte 2 i 1": {}
+}
+},
+"PrzenoszenieBezOdpowiedzi 2 → rozmowa 1 konflikt, rozmowa 2 nieWiadomo, w pamięci 0, otwarte 2 i 0": {
+"KonfliktWrocil 1 → rozmowa 1 konflikt, rozmowa 2 nieWiadomo, w pamięci 0, otwarte 2 i 0": {}
+}
+},
+"PrzenoszenieBezOdpowiedzi 2 → rozmowa 1 konflikt, rozmowa 2 nieWiadomo, w pamięci 1, otwarte 2 i 0": {
+"KonfliktWrocil 1 → rozmowa 1 konflikt, rozmowa 2 nieWiadomo, w pamięci 1, otwarte 2 i 0": {}
+}
+},
+"OtwarcieWrocilo 2 → rozmowa 1 otwiera, rozmowa 2 otwiera, w pamięci 0, otwarte 2 i 0": {
+"OknoOtwieraPrace 2 → rozmowa 1 otwiera, rozmowa 2 otwarte, w pamięci 0, otwarte 2 i 1": {
+"OtwarcieWrocilo 2 → rozmowa 1 otwiera, rozmowa 2 przeniesiono, w pamięci 0, otwarte 2 i 1": {
+"PrzenoszenieBezOdpowiedzi 1 → rozmowa 1 nieWiadomo, rozmowa 2 przeniesiono, w pamięci 0, otwarte 2 i 1": {},
+"OknoOtwieraPrace 1 → rozmowa 1 konflikt, rozmowa 2 przeniesiono, w pamięci 0, otwarte 2 i 1": {}
+}
+},
+"ZmieniaszWCzasiePrzenoszenia → rozmowa 1 otwiera, rozmowa 2 otwiera, w pamięci 0, otwarte 2 i 0": {}
+}
+},
+"PrzenoszenieBezOdpowiedzi 1 → rozmowa 1 nieWiadomo, rozmowa 2 otwiera, w pamięci 1, otwarte 1 i 0": {
+"PrzenoszeniePytaOkno 1 → rozmowa 1 pyta, rozmowa 2 otwiera, w pamięci 1, otwarte 1 i 0": {
+"OknoPodajeStan 1 → rozmowa 1 maStan, rozmowa 2 otwiera, w pamięci 1, otwarte 1 i 0": {
+"OknoOtwieraPrace 2 → rozmowa 1 maStan, rozmowa 2 otwarte, w pamięci 1, otwarte 2 i 0": {
+"OtwarcieWrocilo 2 → rozmowa 1 maStan, rozmowa 2 otwiera, w pamięci 0, otwarte 2 i 0": {
+"OknoOtwieraPrace 2 → rozmowa 1 maStan, rozmowa 2 otwarte, w pamięci 0, otwarte 2 i 1": {
+"OtwarcieWrocilo 2 → rozmowa 1 maStan, rozmowa 2 przeniesiono, w pamięci 0, otwarte 2 i 1": {
+"StanWrocil 1 → rozmowa 1 przeniesiono, rozmowa 2 przeniesiono, w pamięci 0, otwarte 2 i 1": {}
+}
+}
+}
+}
+},
+"OknoOtwieraPrace 2 → rozmowa 1 pyta, rozmowa 2 otwarte, w pamięci 1, otwarte 2 i 0": {
+"OtwarcieWrocilo 2 → rozmowa 1 pyta, rozmowa 2 otwiera, w pamięci 0, otwarte 2 i 0": {
+"OknoOtwieraPrace 2 → rozmowa 1 pyta, rozmowa 2 otwarte, w pamięci 0, otwarte 2 i 1": {
+"OtwarcieWrocilo 2 → rozmowa 1 pyta, rozmowa 2 przeniesiono, w pamięci 0, otwarte 2 i 1": {
+"OknoPodajeStan 1 → rozmowa 1 maStan, rozmowa 2 przeniesiono, w pamięci 0, otwarte 2 i 1": {
+"ZmieniaszWCzasiePrzenoszenia → rozmowa 1 maStan, rozmowa 2 przeniesiono, w pamięci 0, otwarte 2 i 1": {}
+}
+}
+}
+}
+}
+},
+"OknoOtwieraPrace 2 → rozmowa 1 nieWiadomo, rozmowa 2 otwarte, w pamięci 1, otwarte 2 i 0": {
+"OtwarcieWrocilo 2 → rozmowa 1 nieWiadomo, rozmowa 2 otwiera, w pamięci 0, otwarte 2 i 0": {
+"OknoOtwieraPrace 2 → rozmowa 1 nieWiadomo, rozmowa 2 otwarte, w pamięci 0, otwarte 2 i 1": {
+"OtwarcieWrocilo 2 → rozmowa 1 nieWiadomo, rozmowa 2 przeniesiono, w pamięci 0, otwarte 2 i 1": {}
+}
+}
+}
+}
+},
+"PrzenoszenieBezOdpowiedzi 2 → rozmowa 1 otwarte, rozmowa 2 nieWiadomo, w pamięci 2, otwarte 1 i 0": {
+"OtwarcieWrocilo 1 → rozmowa 1 otwiera, rozmowa 2 nieWiadomo, w pamięci 1, otwarte 1 i 0": {
+"ZmieniaszWCzasiePrzenoszenia → rozmowa 1 otwiera, rozmowa 2 nieWiadomo, w pamięci 1, otwarte 1 i 0": {}
+}
+}
+}
+}
+}
+},
+"PrzenoszeniePytaOkno 2 → rozmowa 1 otwiera, rozmowa 2 pyta, w pamięci 2, otwarte 0 i 0": {
+"OknoPodajeStan 2 → rozmowa 1 otwiera, rozmowa 2 maStan, w pamięci 2, otwarte 0 i 0": {
+"OknoOtwieraPrace 1 → rozmowa 1 otwarte, rozmowa 2 maStan, w pamięci 2, otwarte 1 i 0": {
+"PrzenoszenieBezOdpowiedzi 1 → rozmowa 1 nieWiadomo, rozmowa 2 maStan, w pamięci 2, otwarte 1 i 0": {
+"PrzenoszeniePytaOkno 1 → rozmowa 1 pyta, rozmowa 2 maStan, w pamięci 2, otwarte 1 i 0": {
+"OknoPodajeStan 1 → rozmowa 1 maStan, rozmowa 2 maStan, w pamięci 2, otwarte 1 i 0": {
+"StanWrocil 1 → rozmowa 1 otwiera, rozmowa 2 maStan, w pamięci 2, otwarte 1 i 0": {
+"StanWrocil 2 → rozmowa 1 otwiera, rozmowa 2 otwiera, w pamięci 2, otwarte 1 i 0": {
+"OknoOtwieraPrace 2 → rozmowa 1 otwiera, rozmowa 2 konflikt, w pamięci 2, otwarte 1 i 0": {
+"KonfliktWrocil 2 → rozmowa 1 otwiera, rozmowa 2 konflikt, w pamięci 2, otwarte 1 i 0": {
+"OknoOtwieraPrace 1 → rozmowa 1 otwarte, rozmowa 2 konflikt, w pamięci 2, otwarte 2 i 0": {}
+}
+}
+}
+},
+"StanWrocil 2 → rozmowa 1 maStan, rozmowa 2 otwiera, w pamięci 2, otwarte 1 i 0": {
+"OknoOtwieraPrace 2 → rozmowa 1 maStan, rozmowa 2 konflikt, w pamięci 2, otwarte 1 i 0": {
+"KonfliktWrocil 2 → rozmowa 1 maStan, rozmowa 2 konflikt, w pamięci 2, otwarte 1 i 0": {
+"StanWrocil 1 → rozmowa 1 otwiera, rozmowa 2 konflikt, w pamięci 2, otwarte 1 i 0": {
+"ZmieniaszWCzasiePrzenoszenia → rozmowa 1 otwiera, rozmowa 2 konflikt, w pamięci 2, otwarte 1 i 0": {}
+}
+}
+}
+}
+},
+"StanWrocil 2 → rozmowa 1 pyta, rozmowa 2 otwiera, w pamięci 2, otwarte 1 i 0": {
+"OknoOtwieraPrace 2 → rozmowa 1 pyta, rozmowa 2 konflikt, w pamięci 2, otwarte 1 i 0": {
+"KonfliktWrocil 2 → rozmowa 1 pyta, rozmowa 2 konflikt, w pamięci 2, otwarte 1 i 0": {
+"OknoPodajeStan 1 → rozmowa 1 maStan, rozmowa 2 konflikt, w pamięci 2, otwarte 1 i 0": {}
+}
+}
+}
+},
+"StanWrocil 2 → rozmowa 1 nieWiadomo, rozmowa 2 otwiera, w pamięci 2, otwarte 1 i 0": {
+"OknoOtwieraPrace 2 → rozmowa 1 nieWiadomo, rozmowa 2 konflikt, w pamięci 2, otwarte 1 i 0": {
+"KonfliktWrocil 2 → rozmowa 1 nieWiadomo, rozmowa 2 konflikt, w pamięci 2, otwarte 1 i 0": {}
+}
+}
+},
+"OtwarcieWrocilo 1 → rozmowa 1 otwiera, rozmowa 2 maStan, w pamięci 1, otwarte 1 i 0": {
+"StanWrocil 2 → rozmowa 1 otwiera, rozmowa 2 otwiera, w pamięci 1, otwarte 1 i 0": {
+"OknoOtwieraPrace 2 → rozmowa 1 otwiera, rozmowa 2 konflikt, w pamięci 1, otwarte 1 i 0": {
+"KonfliktWrocil 2 → rozmowa 1 otwiera, rozmowa 2 konflikt, w pamięci 1, otwarte 1 i 0": {
+"ZmieniaszWCzasiePrzenoszenia → rozmowa 1 otwiera, rozmowa 2 konflikt, w pamięci 1, otwarte 1 i 0": {
+"PrzenoszenieBezOdpowiedzi 1 → rozmowa 1 nieWiadomo, rozmowa 2 konflikt, w pamięci 1, otwarte 1 i 0": {
+"PrzenoszeniePytaOkno 2 → rozmowa 1 nieWiadomo, rozmowa 2 pyta, w pamięci 1, otwarte 1 i 0": {
+"OknoPodajeStan 2 → rozmowa 1 nieWiadomo, rozmowa 2 maStan, w pamięci 1, otwarte 1 i 0": {
+"StanWrocil 2 → rozmowa 1 nieWiadomo, rozmowa 2 otwiera, w pamięci 1, otwarte 1 i 0": {
+"OknoOtwieraPrace 2 → rozmowa 1 nieWiadomo, rozmowa 2 otwarte, w pamięci 1, otwarte 1 i 1": {
+"OtwarcieWrocilo 2 → rozmowa 1 nieWiadomo, rozmowa 2 przeniesiono, w pamięci 0, otwarte 1 i 1": {}
+}
+}
+}
+}
+}
+}
+}
+}
+},
+"PrzenoszenieBezOdpowiedzi 1 → rozmowa 1 nieWiadomo, rozmowa 2 maStan, w pamięci 1, otwarte 1 i 0": {
+"StanWrocil 2 → rozmowa 1 nieWiadomo, rozmowa 2 otwiera, w pamięci 1, otwarte 1 i 0": {
+"OknoOtwieraPrace 2 → rozmowa 1 nieWiadomo, rozmowa 2 konflikt, w pamięci 1, otwarte 1 i 0": {
+"KonfliktWrocil 2 → rozmowa 1 nieWiadomo, rozmowa 2 konflikt, w pamięci 1, otwarte 1 i 0": {}
+}
+}
+}
+},
+"StanWrocil 2 → rozmowa 1 otwarte, rozmowa 2 otwiera, w pamięci 2, otwarte 1 i 0": {
+"OknoOtwieraPrace 2 → rozmowa 1 otwarte, rozmowa 2 konflikt, w pamięci 2, otwarte 1 i 0": {
+"KonfliktWrocil 2 → rozmowa 1 otwarte, rozmowa 2 konflikt, w pamięci 2, otwarte 1 i 0": {
+"PrzenoszenieBezOdpowiedzi 1 → rozmowa 1 nieWiadomo, rozmowa 2 konflikt, w pamięci 2, otwarte 1 i 0": {
+"PrzenoszeniePytaOkno 2 → rozmowa 1 nieWiadomo, rozmowa 2 pyta, w pamięci 2, otwarte 1 i 0": {
+"OknoPodajeStan 2 → rozmowa 1 nieWiadomo, rozmowa 2 maStan, w pamięci 2, otwarte 1 i 0": {
+"StanWrocil 2 → rozmowa 1 nieWiadomo, rozmowa 2 otwiera, w pamięci 2, otwarte 1 i 0": {
+"OknoOtwieraPrace 2 → rozmowa 1 nieWiadomo, rozmowa 2 otwarte, w pamięci 2, otwarte 2 i 0": {
+"OtwarcieWrocilo 2 → rozmowa 1 nieWiadomo, rozmowa 2 otwiera, w pamięci 1, otwarte 2 i 0": {}
+}
+}
+}
+}
+},
+"OtwarcieWrocilo 1 → rozmowa 1 otwiera, rozmowa 2 konflikt, w pamięci 1, otwarte 1 i 0": {}
+}
+}
+}
+},
+"StanWrocil 2 → rozmowa 1 otwiera, rozmowa 2 otwiera, w pamięci 2, otwarte 0 i 0": {
+"ZmieniaszWCzasiePrzenoszenia → rozmowa 1 otwiera, rozmowa 2 otwiera, w pamięci 2, otwarte 0 i 0": {
+"OknoOtwieraPrace 1 → rozmowa 1 konflikt, rozmowa 2 otwiera, w pamięci 2, otwarte 0 i 0": {
+"KonfliktWrocil 1 → rozmowa 1 konflikt, rozmowa 2 otwiera, w pamięci 2, otwarte 0 i 0": {
+"OknoOtwieraPrace 2 → rozmowa 1 konflikt, rozmowa 2 konflikt, w pamięci 2, otwarte 0 i 0": {
+"KonfliktWrocil 2 → rozmowa 1 konflikt, rozmowa 2 konflikt, w pamięci 2, otwarte 0 i 0": {
+"PrzenoszeniePytaOkno 1 → rozmowa 1 pyta, rozmowa 2 konflikt, w pamięci 2, otwarte 0 i 0": {
+"OknoPodajeStan 1 → rozmowa 1 maStan, rozmowa 2 konflikt, w pamięci 2, otwarte 0 i 0": {
+"StanWrocil 1 → rozmowa 1 otwiera, rozmowa 2 konflikt, w pamięci 2, otwarte 0 i 0": {
+"PrzenoszenieBezOdpowiedzi 1 → rozmowa 1 nieWiadomo, rozmowa 2 konflikt, w pamięci 2, otwarte 0 i 0": {
+"PrzenoszeniePytaOkno 2 → rozmowa 1 nieWiadomo, rozmowa 2 pyta, w pamięci 2, otwarte 0 i 0": {
+"OknoPodajeStan 2 → rozmowa 1 nieWiadomo, rozmowa 2 maStan, w pamięci 2, otwarte 0 i 0": {}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+},
+"PrzenoszenieBezOdpowiedzi 1 → rozmowa 1 nieWiadomo, rozmowa 2 wolna, w pamięci 2, otwarte 0 i 0": {
+"PrzenoszeniePytaOkno 2 → rozmowa 1 nieWiadomo, rozmowa 2 pyta, w pamięci 2, otwarte 0 i 0": {
+"OknoPodajeStan 2 → rozmowa 1 nieWiadomo, rozmowa 2 maStan, w pamięci 2, otwarte 0 i 0": {
+"StanWrocil 2 → rozmowa 1 nieWiadomo, rozmowa 2 otwiera, w pamięci 2, otwarte 0 i 0": {
+"ZmieniaszWCzasiePrzenoszenia → rozmowa 1 nieWiadomo, rozmowa 2 otwiera, w pamięci 2, otwarte 0 i 0": {
+"OknoOtwieraPrace 2 → rozmowa 1 nieWiadomo, rozmowa 2 konflikt, w pamięci 2, otwarte 0 i 0": {
+"KonfliktWrocil 2 → rozmowa 1 nieWiadomo, rozmowa 2 konflikt, w pamięci 2, otwarte 0 i 0": {}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
