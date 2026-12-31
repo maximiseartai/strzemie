@@ -40,7 +40,7 @@ export const EI = 10_000;
 
 /** Płaski, o ile `reszta.ruchy` nie mówi inaczej. */
 export function uklad({ wezly, prety, obciazenia = [], typy = [{}], reszta = {} }: Skladniki): Uklad {
-  const lista = obciazenia.map((o, i) => ({ id: `o${i + 1}`, przypadek: 'P', ...o }) as ObciazenieUkladu);
+  const lista = obciazenia.map((o, i) => ({ id: `o${i + 1}`, przypadek: 'P', ...o }));
   return zUklad.parse({
     rodzaj: 'uklad', wersja: 2, nazwa: 'test', ruchy: [...OGRANICZENIA.plaski], wezly, prety, materialy: [],
     przekroje: typy.map((t, i) => ({ id: String(i + 1), rodzaj: 'sztywnosc', EI, ...t })),

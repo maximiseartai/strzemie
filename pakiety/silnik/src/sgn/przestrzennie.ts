@@ -620,7 +620,7 @@ function radaNaZginanie(belka: Belka, m: Miarodajny, u: number, i: number): stri
   const strona: Strona = M >= 0 ? 'dol' : 'gora';
   const brakuje = ((u - 1) * wypadkowy(m.skutek) * 1e6) / u / ((model.stal.fyk / model.projekt.parametry.gammaS) * Math.max(opis.z, 1));
   const ile = ilePretow(brakuje, srednicaStrony(model, strona));
-  const gdzie = Math.abs(sin) < 0.35 ? `${NAZWA[strona]}` : Math.abs(cos) < 0.35 ? `na ${sin > 0 ? 'przednim' : 'tylnym'} boku belki`
+  const gdzie = Math.abs(sin) < 0.35 ? NAZWA[strona] : Math.abs(cos) < 0.35 ? `na ${sin > 0 ? 'przednim' : 'tylnym'} boku belki`
     : `w narożu ${cos > 0 ? 'dolnym' : 'górnym'} od ${sin > 0 ? 'przodu' : 'tyłu'}`;
   return `Dodaj w ${wx} pręty ${gdzie}: brakuje około ${wGore(brakuje / 100, 1)} cm², czyli ${ile}. Możesz też powiększyć przekrój${Math.abs(sin) >= 0.35 ? ' w bok albo przytrzymać belkę stropem' : ''}.${kierunekZginania(belka, m)}`;
 }

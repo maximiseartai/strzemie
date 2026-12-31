@@ -98,12 +98,16 @@ function bezPikseliBryly(): void {
     Object.assign(WebGL2RenderingContext.prototype, { [rysuj]: () => undefined });
   }
 
-  const rysujObraz = CanvasRenderingContext2D.prototype.drawImage as (this: CanvasRenderingContext2D, zrodlo: CanvasImageSource, ...miejsce: number[]) => void;
+  const rysujObraz = CanvasRenderingContext2D.prototype.drawImage;
 
-  CanvasRenderingContext2D.prototype.drawImage = function kopiujObraz(this: CanvasRenderingContext2D, zrodlo: CanvasImageSource, ...miejsce: number[]) {
+  function kopiujObraz(this: CanvasRenderingContext2D, ...argumenty: Parameters<typeof rysujObraz>): void {
+    const [zrodlo] = argumenty;
+
     if (zrodlo instanceof HTMLCanvasElement && zrodlo.getContext('webgl2')) console.error('Program kopiuje obraz bryły, a ten test jej nie rysuje. Dodaj test.use({ rysujBryle: true }).');
-    rysujObraz.call(this, zrodlo, ...miejsce);
-  };
+    rysujObraz.apply(this, argumenty);
+  }
+
+  Object.assign(CanvasRenderingContext2D.prototype, { drawImage: kopiujObraz });
 }
 
 const BUDZET_TESTU_NA_GITHUBIE_S = 20;

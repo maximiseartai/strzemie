@@ -63,7 +63,7 @@ export function granice(p: Przekroj, klucz: KluczWymiaru): readonly [number, num
 }
 
 export function zWymiarem(p: Przekroj, klucz: KluczWymiaru, wartosc: number): Przekroj {
-  const nowy = dopasuj({ ...p, [klucz]: wartosc } as Przekroj);
+  const nowy = dopasuj({ ...p, [klucz]: wartosc });
   const skad = pochodzenia.get(p);
   if (skad) pochodzenia.set(nowy, { wzor: skad.wzor, wymiary: null, komunikat: null });
   return nowy;

@@ -43,8 +43,15 @@ function element(nazwa: string, atrybuty: Readonly<Record<string, string | numbe
 function jakoAdresDanych(plik: Blob): Promise<string> {
   return new Promise((gotowe, blad) => {
     const czytnik = new FileReader();
-    czytnik.addEventListener('load', () => gotowe(String(czytnik.result)), { once: true });
-    czytnik.addEventListener('error', () => blad(new Error('Nie udało się odczytać obrazu.')), { once: true });
+    const nieudane = (): void => blad(new Error('Nie udało się odczytać obrazu.'));
+
+    czytnik.addEventListener('load', () => {
+      const { result } = czytnik;
+
+      if (result === null || result instanceof ArrayBuffer) nieudane();
+      else gotowe(result);
+    }, { once: true });
+    czytnik.addEventListener('error', nieudane, { once: true });
     czytnik.readAsDataURL(plik);
   });
 }

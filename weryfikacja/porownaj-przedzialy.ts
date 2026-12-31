@@ -8,6 +8,7 @@
  * Kod wyjścia: 0 = wszystko w tolerancji, 1 = przekroczenie albo wielkość bez porównania.
  */
 import { readFileSync } from 'node:fs';
+import { runInNewContext } from 'node:vm';
 import { wczytajUklad } from '@strzemie/dokumenty';
 import { policzUklad, rachunek } from '@strzemie/uklady';
 import { najwiekszaSila, naprezeniaGrup, przemieszczenie, przygotujPrzemieszczenie, reakcjePodpor, rownaniaReakcji, ruchPunktu, silyWPretach, silyWPrzekroju, SILY_PRETA, wzorSily } from '@strzemie/metody';
@@ -23,7 +24,7 @@ const wpisy: { wielkosc: Wielkosc; uklad: string; miejsce: string; nasza: number
 const dodaj = (wielkosc: Wielkosc, uklad: string, miejsce: string, nasza: number, odniesienie: number, skala = 1) => wpisy.push({ wielkosc, uklad, miejsce, nasza, odniesienie, odchylka: Number.isFinite(nasza) ? Math.abs(nasza - odniesienie) / skala : Infinity });
 
 /** Wartość wzoru zapisanego w LaTeX-u. */
-const zWzoru = (tex: string, x: number): number => new Function('x', `return ${tex.replaceAll('{,}', '.').replaceAll(String.raw`\cdot`, '*').replace(/\\frac\{([\d.]+)\}\{(\d)\}/g, '($1/$2)').replaceAll('^', '**')}`)(x) as number;
+const zWzoru = (tex: string, x: number): number => Number(runInNewContext(tex.replaceAll('{,}', '.').replaceAll(String.raw`\cdot`, '*').replace(/\\frac\{([\d.]+)\}\{(\d)\}/g, '($1/$2)').replaceAll('^', '**'), { x }));
 
 for (const z of dane.zadania.filter((q) => !wybrany || q.id === wybrany)) {
   const wynik = policzUklad(wczytajUklad(z.uklad));

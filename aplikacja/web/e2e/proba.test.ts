@@ -95,7 +95,7 @@ test('liczby przy strzałkach zmieniają się w tej samej klatce co suwak', asyn
     const zebrane: { suwak: number; sila: number }[] = [];
     const klatka = () => {
       const suwak = Number(document.querySelector<HTMLInputElement>('input[aria-label="Obciążenie"]')!.value) / 100;
-      const napis = [...document.querySelectorAll('[data-widoczna]')].map((e) => e.textContent!.replace(/\s/g, '')).find((t) => /\dkN$/.test(t));
+      const napis = [...document.querySelectorAll('[data-widoczna]')].map((e) => e.textContent.replace(/\s/g, '')).find((t) => /\dkN$/.test(t));
       zebrane.push({ suwak, sila: napis ? parseFloat(napis.replace(',', '.')) : Number.NaN });
       if (zebrane.length === 40) gotowe(zebrane);
       else requestAnimationFrame(klatka);

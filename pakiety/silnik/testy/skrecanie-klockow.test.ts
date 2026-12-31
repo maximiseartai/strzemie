@@ -1,4 +1,5 @@
 /** Moment skręcający w przekroju z klocków: rozwiązania zamknięte, składanie z siłą poprzeczną i kroki dla punktu. */
+import { policzTex } from './policz-tex.ts';
 import { describe, expect, it } from 'vitest';
 import { krokiPunktuKlockow, poleKlockow, przekrojKlockow, punktyDoSprawdzenia, skrecanieKlockow, wMaterial, wypadkoweTau, type Klocek, type KsztaltKlocka, type SilyKlockow } from '../src/index.ts';
 
@@ -88,7 +89,7 @@ describe('punkty i kroki', () => {
     const sily = { ...BEZ, N: 10, M: 1.5, Mbok: 0.4 };
     const q = p.sprezysty.otoczka.map((v) => ({ x: -v.z, y: v.y }))[0]!;
     const krok = krokiPunktuKlockow(p, sily, q)![0]!;
-    const liczba = new Function(`return ${krok.podstawienie.replaceAll('{,}', '.').replaceAll(String.raw`\cdot`, '*').replaceAll(String.raw`\left(`, '(').replaceAll(String.raw`\right)`, ')').replace(/\\frac\{(-?[\d.]+)\}\{(-?[\d.]+)\}/g, '($1/$2)')}`)() as number;
+    const liczba = policzTex(krok.podstawienie);
     expect(Math.abs(liczba / krok.wynik - 1)).toBeLessThan(5e-3);
   });
 });

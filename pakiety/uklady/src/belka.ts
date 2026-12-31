@@ -84,22 +84,22 @@ export function ukladZBelki(projekt: Projekt): Uklad {
     const obustronny = 'obustronne' in reszta ? reszta.obustronne : undefined;
     if ('obustronne' in reszta) delete reszta.obustronne;
     przypadki.push(zRelacja({ id, nazwa, ...(obustronny !== undefined && { obustronny }) }, dzialanie, { dowolnie: true }));
-    obciazenia.push({ ...reszta, id, przypadek: id, prety: ciag } as ObciazenieUkladu);
+    obciazenia.push({ ...reszta, id, przypadek: id, prety: ciag });
   }
   if (przypadki.length === 0) przypadki.push({ id: 'bez-obciazen', nazwa: 'Bez obciążeń', dzialanie: 'G' });
 
   const { beton, betonZBadan, kruszywo, rodzajKruszywa, ciezar, cement, stalPodluzna, stalStrzemion } = materialy;
   const element: ElementBelka = {
-    id: ELEMENT!, rodzaj: 'belka', prety: ciag, stalPodluzna, stalStrzemion, srodowisko, zbrojenie: projekt.zbrojenie, parametry: projekt.parametry,
+    id: ELEMENT, rodzaj: 'belka', prety: ciag, stalPodluzna, stalStrzemion, srodowisko, zbrojenie: projekt.zbrojenie, parametry: projekt.parametry,
     ...(belka.stezonaZBoku !== undefined && { stezonaZBoku: belka.stezonaZBoku }), ...(belka.strzalkaOdwrotna !== undefined && { strzalkaOdwrotna: belka.strzalkaOdwrotna }),
     ...(belka.przyrostGraniczny !== undefined && { przyrostGraniczny: belka.przyrostGraniczny }), ...(projekt.pozar && { pozar: projekt.pozar }),
   };
   const uklad: Uklad = {
     rodzaj: 'uklad', wersja: 2, nazwa: projekt.nazwa, wezly, prety, przypadki, obciazenia,
     materialy: [{
-      id: MATERIAL!, rodzaj: 'beton', beton, kruszywo, ciezar, wiek: wiekObciazenia, ...(betonZBadan && { betonZBadan }), ...(rodzajKruszywa && { rodzajKruszywa }), ...(cement && { cement }),
+      id: MATERIAL, rodzaj: 'beton', beton, kruszywo, ciezar, wiek: wiekObciazenia, ...(betonZBadan && { betonZBadan }), ...(rodzajKruszywa && { rodzajKruszywa }), ...(cement && { cement }),
     }],
-    przekroje: [{ id: PRZEKROJ!, rodzaj: 'ksztalt', ksztalt: projekt.przekroj }], elementy: [element],
+    przekroje: [{ id: PRZEKROJ, rodzaj: 'ksztalt', ksztalt: projekt.przekroj }], elementy: [element],
   };
   return zUklad.parse({ ...uklad, ruchy: ruchyBelki(projekt, uklad) });
 }

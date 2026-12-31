@@ -146,7 +146,7 @@ describe('pomiar na przemian, z podstawionym zegarem', () => {
     const { spowolnienie, najkrotszeKandydata } = zmierzPrace(zwyklyMs, 5);
 
     expect(spowolnienie).toBeCloseTo(0, 9);
-    expect(najkrotszeKandydata.map(([przypadek]) => przypadek).toSorted()).toEqual([0, 1, 2, 3, 4]);
+    expect(najkrotszeKandydata.map(([przypadek]) => przypadek).toSorted((a, b) => a - b)).toEqual([0, 1, 2, 3, 4]);
 
     for (const [, ms] of najkrotszeKandydata) {
       expect(ms).toBeCloseTo(zwyklyMs, 9);

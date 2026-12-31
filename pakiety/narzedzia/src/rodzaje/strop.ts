@@ -16,7 +16,7 @@ import { informacja, liczba, nieLiczy, zaokraglij, wTekscie, zdania, type Liczba
 import { czesciBelki, daneBelki, polaBelki, dodajDoBelki, pretyBelki, rachunekBelki, usunZBelki, ustawWBelce } from './belka.ts';
 import { zWarstwyPodlogi } from './schematy.ts';
 import { silySamegoSlupa, statecznoscPreta } from './slup.ts';
-import { jakoLiczba, jakoTekst, nieDodaje, type Czesc, type Edytor } from './typ.ts';
+import { jakoLiczba, jakoNapis, jakoTekst, nieDodaje, type Czesc, type Edytor } from './typ.ts';
 import { cudze, idy, zdanie } from '../zdanie.ts';
 
 const NAJWEZSZE_POLE = 0.6;
@@ -226,8 +226,8 @@ export const edytorStropu: Edytor<Teczka> = {
 
     if (!jestPolami(skad) || !jestPolami(cel)) throw new BladNarzedzia(zdanie`Połączenie to {z: {element, nr, podpora}, do: {element, nr, x}}. Pola podaje opis.`);
 
-    for (const s of [skad, cel]) elementStropu(t, String(s.element));
-    const po = polacz(t, { element: String(skad.element), nr: numerSztuki(skad.nr), podpora: String(skad.podpora) }, { element: String(cel.element), nr: numerSztuki(cel.nr), ...(cel.x !== undefined && { x: jakoLiczba(cel.x, 'do.x') }) });
+    const [podpierany, podpierajacy] = [elementStropu(t, jakoNapis(skad.element, 'z.element')), elementStropu(t, jakoNapis(cel.element, 'do.element'))];
+    const po = polacz(t, { element: podpierany.id, nr: numerSztuki(skad.nr), podpora: jakoNapis(skad.podpora, 'z.podpora') }, { element: podpierajacy.id, nr: numerSztuki(cel.nr), ...(cel.x !== undefined && { x: jakoLiczba(cel.x, 'do.x') }) });
 
     if (!po) throw new BladNarzedzia(zdanie`Tak połączone elementy obciążałyby się w kółko.`);
 

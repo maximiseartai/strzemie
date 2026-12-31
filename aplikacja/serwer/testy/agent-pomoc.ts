@@ -113,7 +113,7 @@ export const KLIENCI = {
   'stary pakiet 1.32': {
     HTTP: async (p: Program) => {
       const k = new KlientV1(JA);
-      await k.connect(new HttpV1(adresMcp(p), naglowki(p)) as never);
+      await k.connect(new HttpV1(adresMcp(p), naglowki(p)));
 
       return k;
     },

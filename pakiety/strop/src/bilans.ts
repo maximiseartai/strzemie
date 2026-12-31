@@ -1,8 +1,7 @@
 /** Czy wszystko, co położono na stropie, dochodzi do gruntu. Lewa strona to same obciążenia, bez statyki, prawa to reakcje na końcu drogi. */
-import { geometriaPrzekroju, type Obciazenie, type Plyta, type Projekt } from '@strzemie/silnik';
+import { geometriaPrzekroju, type Obciazenie, type Projekt } from '@strzemie/silnik';
 import { punktSztuki } from './graf.ts';
 import { ciezarSlupa, type Sily, type SilySztuki } from './sily.ts';
-import type { Slup } from './schemat.ts';
 import { zKropka } from '@strzemie/silnik/zapis';
 
 export interface Bilans {
@@ -39,13 +38,13 @@ function wypadkowa(o: Obciazenie, L: number): number {
 
 function naElemencie({ dokument: d, przekroje }: SilySztuki): { stale: number; zmienne: number } {
   if ('podstawa' in d) {
-    const suma = (stale: boolean) => (d as Slup).obciazenia.filter((o) => (o.dzialanie === 'G') === stale).reduce((s, o) => s + o.N, 0);
-    return { stale: suma(true) + ciezarSlupa(d as Slup), zmienne: suma(false) };
+    const suma = (stale: boolean) => (d).obciazenia.filter((o) => (o.dzialanie === 'G') === stale).reduce((s, o) => s + o.N, 0);
+    return { stale: suma(true) + ciezarSlupa(d), zmienne: suma(false) };
   }
   // Ciężar stopy razem z gruntem zna tylko silnik, a siły już go od niego wzięły.
   if (!('belka' in d)) return { stale: przekroje!.dol.uklad.stale.R - przekroje!.gora.uklad.stale.R, zmienne: 0 };
   const L = d.belka.dlugosc;
-  const pole = 'rodzaj' in d ? (d as Plyta).grubosc * 1000 : geometriaPrzekroju((d as Projekt).przekroj).A;
+  const pole = 'rodzaj' in d ? (d).grubosc * 1000 : geometriaPrzekroju((d).przekroj).A;
   const suma = (stale: boolean) => d.obciazenia.filter((o) => (o.dzialanie === 'G') === stale).reduce((s, o) => s + wypadkowa(o, L), 0);
   return { stale: suma(true) + (d.ciezarWlasny ? pole * 1e-6 * d.materialy.ciezar * L : 0), zmienne: suma(false) };
 }

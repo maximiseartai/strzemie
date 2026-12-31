@@ -37,7 +37,7 @@ export function WyborZRysunku<T extends string>({ nazwa, wartosc, opcje, odRazu,
     <>
       <ToggleGroup
         aria-label={nazwa} className={css.wybor} data-kolumny={odRazu} value={wartosc === null ? [] : [wartosc]}
-        onValueChange={([nowa]) => { if (nowa) onZmiana(nowa as T); }}
+        onValueChange={([nowa]) => { if (nowa) onZmiana(nowa); }}
       >
         {widoczne.map((o) => (
           <Dymek key={o.wartosc} tresc={o.nazwa}>

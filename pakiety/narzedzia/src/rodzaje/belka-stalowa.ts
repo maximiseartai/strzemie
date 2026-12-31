@@ -14,7 +14,7 @@ import { liczba, nieLiczy, zdania, type Liczba, type Rachunek } from '../wspolne
 import { cudze, idy, zdanie } from '../zdanie.ts';
 import { ustawPoleStropu } from './pole-stropu.ts';
 import { silyWPretach } from './sily-ramy.ts';
-import { jakoLiczba, jakoTekst, nieDodaje, type Edytor } from './typ.ts';
+import { jakoLiczba, jakoNapis, jakoTekst, nieDodaje, type Edytor } from './typ.ts';
 
 export const GRANICE_BELKI_STALOWEJ = { rozpietosc: [1, 30], rozstaw: [0.3, 15] } as const;
 
@@ -129,7 +129,7 @@ export const edytorBelkiStalowej: Edytor<Uklad> = {
 
     if (dalej.length > 0) throw new BladNarzedzia(zdanie`Belka stalowa nie ma pola ${cudze(gdzie)}. Pola podaje opis.`);
 
-    if (a === 'nazwa') return { ...u, nazwa: String(wartosc) };
+    if (a === 'nazwa') return { ...u, nazwa: jakoNapis(wartosc, gdzie) };
 
     if (a === 'rozpietosc') return ustawRozpietoscBelki(u, wGranicach(wartosc, gdzie, GRANICE_BELKI_STALOWEJ.rozpietosc));
 

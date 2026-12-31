@@ -142,7 +142,7 @@ export function belkaNaLiterach(r: Rachunek, bezTemperatury: Rachunek, metrowWL:
   for (const o of czynne) {
     const zapisane = zObciazenia(o, wynik, poczatek);
 
-    if (!Array.isArray(zapisane)) return { ok: false, powod: String(zapisane) };
+    if (!Array.isArray(zapisane)) return { ok: false, powod: zapisane };
 
     surowe.push(...zapisane.filter((q) => !jestZerem(q.wartosc)));
   }

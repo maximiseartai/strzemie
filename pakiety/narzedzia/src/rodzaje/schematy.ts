@@ -31,7 +31,7 @@ const sztuka = { element: z.string(), nr: z.number().int().nonnegative().optiona
 
 const [sila, liniowe, moment, skrecajacy, skrecajaceLiniowe, pojazd, temperatura] = zObciazenie.options;
 
-const czesciowe = <O extends z.ZodObject>(o: O) => o.omit(bezId as never).partial().required({ rodzaj: true } as never).strict();
+const czesciowe = (o: z.ZodObject) => o.omit(bezId).partial().required({ rodzaj: true }).strict();
 
 const zObciazenieBelki = z.union([czesciowe(sila), czesciowe(liniowe), czesciowe(moment), czesciowe(skrecajacy), czesciowe(skrecajaceLiniowe), czesciowe(pojazd), czesciowe(temperatura)]);
 

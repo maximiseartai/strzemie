@@ -394,7 +394,7 @@ function rysa(u: Uzytkowanie): Zadanie {
           ...dane, x: model.x[i]!, wartosc: szerokosc, granica: wMax,
           opis: {
             dobrze: `Rysy są na tyle wąskie, że stal jest chroniona. Najszersza jest ${NAZWA_SCIANY[najgorsza]}.${skad}`,
-            zle: wPolce && !boczna ? `Rysy w półce, dalej od prętów, są za szerokie. ${radaPolki(najgorsza as Strona, wPolce)}${skad}` : `Rysy ${NAZWA_SCIANY[najgorsza]} są za szerokie. ${boczna ? 'Dodaj pręty na bokach belki, bo same naroża nie ściągają rys w połowie jej wysokości.' : 'Daj więcej cieńszych prętów o tym samym polu albo zwiększ zbrojenie.'}${skad}`,
+            zle: wPolce && !boczna ? `Rysy w półce, dalej od prętów, są za szerokie. ${radaPolki(najgorsza, wPolce)}${skad}` : `Rysy ${NAZWA_SCIANY[najgorsza]} są za szerokie. ${boczna ? 'Dodaj pręty na bokach belki, bo same naroża nie ściągają rys w połowie jej wysokości.' : 'Daj więcej cieńszych prętów o tym samym polu albo zwiększ zbrojenie.'}${skad}`,
           },
         });
       }

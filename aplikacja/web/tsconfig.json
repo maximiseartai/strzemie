@@ -11,6 +11,29 @@
       "vite/client"
     ]
   },
+  "files": [
+    "src/druk/Rysunki.tsx",
+    "src/klocki/Naprezenia.tsx",
+    "src/notka/Strony.tsx",
+    "src/powierzchnia/Widok.tsx",
+    "src/prety/Arkusz.tsx",
+    "src/przekroj/Fazy.tsx",
+    "src/przekroj/Punkt.tsx",
+    "src/przekroj/Rdzen.tsx",
+    "src/roznica/Podciag.tsx",
+    "src/roznica/Robot.tsx",
+    "src/scena/Etykiety.tsx",
+    "src/sprawdzenie/Podobne.tsx",
+    "src/stopa/Profil.tsx",
+    "src/teczka/Widok.tsx",
+    "src/uklad/Osie.tsx",
+    "src/uklad/Ruchy.tsx",
+    "src/uklad/Tabele.tsx",
+    "src/uklad/Widok.tsx",
+    "src/uklad/Wspolrzedne.tsx",
+    "src/uniesie/Pytanie.tsx",
+    "src/wykresy/Wplyw.tsx"
+  ],
   "include": [
     "src"
   ]

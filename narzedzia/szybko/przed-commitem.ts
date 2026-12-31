@@ -1,3 +1,3 @@
-import { puscNaraz, TYPY_I_LINT } from './naraz.ts';
+import { PRZED_COMMITEM, puscNaraz } from './naraz.ts';
 
-process.exitCode = (await puscNaraz(...TYPY_I_LINT)) ? 0 : 1;
+process.exitCode = (await puscNaraz(...PRZED_COMMITEM)) ? 0 : 1;

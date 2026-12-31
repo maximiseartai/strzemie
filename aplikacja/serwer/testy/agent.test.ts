@@ -155,7 +155,7 @@ describe('dwa programy na starym protokole naraz', () => {
 
     const polacz = async (name: string) => {
       const k = new KlientV1({ name, version: '1' });
-      await k.connect(new HttpV1(new URL(`${p.adres}/mcp`), { requestInit: { headers: { Authorization: `Bearer ${p.plik().token}` } } }) as never);
+      await k.connect(new HttpV1(new URL(`${p.adres}/mcp`), { requestInit: { headers: { Authorization: `Bearer ${p.plik().token}` } } }));
 
       return k;
     };
@@ -246,7 +246,7 @@ describe('aplikacja na komputer', () => {
     const nowy = await wolaj(poZamknieciu, 'dokument', { wersja, zrob: { co: 'nowy', rodzaj: 'belka' } });
     const { dane } = await wolaj(poZamknieciu, 'oddaj', { wersja: nowy.dane.wersja, format: 'link' });
     expect(dane.link).toMatch(/^strzemie:\/\/app\/#belka=/);
-    expect(dane.uwagi!.join(' ')).not.toContain('npm start');
+    expect(dane.uwagi.join(' ')).not.toContain('npm start');
     await poZamknieciu.close();
     posprzataj(p);
   });

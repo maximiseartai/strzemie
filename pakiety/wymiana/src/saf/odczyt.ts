@@ -1,5 +1,5 @@
 /** Układ i siły z pliku SAF. Czyta pręty, podpory, przeguby, obciążenia i wyniki. Płyty i ściany pomija i mówi o tym. */
-import { KLASY_BETONU, type IdOddzialywania, type KlasaBetonu, type Wczytane, type WierszSil, type Wiez } from '@strzemie/silnik';
+import { KLASY_BETONU, type IdOddzialywania, type Wczytane, type WierszSil, type Wiez } from '@strzemie/silnik';
 import {
   jestKlimatyczne, JEDEN_NARAZ, zRelacja, type Relacja,
   katyKierunku, OGRANICZENIA, osiePreta, RUCHY, wiersz as os, zUklad, type KoniecPreta, type Material, type ObciazenieUkladu, type PodporaWezla, type Pret, type Ruch,
@@ -67,7 +67,7 @@ type Wiersze = (nazwa: string) => WierszSaf[];
 
 function wczytajMaterial(id: string, w: WierszSaf, uwagi: Uwagi): Material | null {
   const [E, Gs, masa, alfaT] = [w.liczba('E modulus [MPa]'), w.liczba('G modulus [MPa]'), w.liczba('Unit mass [kg/m3]'), w.liczba('Thermal expansion [1/K]')];
-  const klasa = KLASY_BETONU.find((k) => [w.tekst('Quality'), w.tekst('Name')].some((t) => t.replace(/\s+/g, '').toUpperCase().includes(k))) as KlasaBetonu | undefined;
+  const klasa = KLASY_BETONU.find((k) => [w.tekst('Quality'), w.tekst('Name')].some((t) => t.replace(/\s+/g, '').toUpperCase().includes(k)));
   if (w.wybor('Type') === 'concrete' && klasa) {
     return { id, rodzaj: 'beton', beton: klasa, kruszywo: 16, ciezar: masa ? (masa * G) / 1000 : 25 };
   }

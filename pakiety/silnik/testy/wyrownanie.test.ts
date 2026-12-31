@@ -35,7 +35,7 @@ describe('momenty po wyrównaniu', () => {
       const m = momentyWyrownane(model)!;
       for (const s of m.przesla) {
         const [l, r] = [m.podpory[s.nr - 2]?.M ?? 0, m.podpory[s.nr - 1]?.M ?? 0];
-        x.forEach((v, i) => { const t = v - s.od; if (t > 0 && t < s.l) expect(sgn.Mmax[i]!, `${przesla} ${v}`).toBeGreaterThanOrEqual((m.p * t * (s.l - t)) / 2 - l - ((r - l) * t) / s.l - 1e-9); });
+        x.forEach((v, i) => { const t = v - s.od; if (t > 0 && t < s.l) expect(sgn.Mmax[i]!, `${przesla.join()} ${v}`).toBeGreaterThanOrEqual((m.p * t * (s.l - t)) / 2 - l - ((r - l) * t) / s.l - 1e-9); });
       }
       expect(sgn.Mmin.every((v, i) => v <= sgn.Mmax[i]! + 1e-9)).toBe(true);
     }

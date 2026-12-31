@@ -160,13 +160,13 @@ describe.concurrent('dług można założyć tylko tam, gdzie go nie było', () 
   });
 
   it('nowa reguła w konfiguracji dostaje swój dług, a dawne dalej nie rosną', async ({ expect }) => {
-    const repo = await repoZDlugiem({ [STARY]: '// powód\nexport const a = 1 as number;\n' });
+    const repo = await repoZDlugiem({ [STARY]: '// powód\nexport const a = 1;\n' });
 
-    await repo.zapisz({ '.oxlintrc.json': await konfiguracja({ 'typescript/consistent-type-assertions': ['error', { assertionStyle: 'never' }] }) });
+    await repo.zapisz({ '.oxlintrc.json': await konfiguracja({ 'id-length': 'error' }) });
     expect((await repo.lint()).kod).toBe(1);
     expect((await repo.zapiszDlug()).kod).toBe(0);
     expect((await repo.lint()).kod).toBe(0);
-    await repo.zapisz({ [STARY]: '// powód\nexport const a = 1 as number; // drugi\n' });
+    await repo.zapisz({ [STARY]: '// powód\nexport const a = 1; // drugi\n' });
     expect((await repo.zapiszDlug()).kod).toBe(1);
   });
 });
@@ -241,9 +241,12 @@ describe.concurrent('dobry kod przechodzi', () => {
     it(nazwa, async ({ expect }) => {
       const repo = await repoZDlugiem({ [STARY]: CZYSTY, 'aplikacja/watek.ts': 'export {};\n' });
 
+      await repo.dajBiblioteki();
       await repo.zapisz({ [plik]: tresc });
 
-      expect(await repo.lint()).toMatchObject({ kod: 0 });
+      const { kod, wyjscie } = await repo.lint();
+
+      expect(kod, wyjscie).toBe(0);
     });
   }
 });

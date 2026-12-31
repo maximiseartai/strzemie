@@ -238,7 +238,7 @@ function pretDo(b: Bufor, u: Uklad, p: Pret, s: PrzekrojUkladu, { przesuniecie, 
     }
   }
   const denko = wypelnij(o);
-  for (const i of [0, pierscienie.length - 1]) for (const [x, y, z] of denko) trojkat(b, pierscienie[i]![x!]!, pierscienie[i]![y!]!, pierscienie[i]![z!]!, barwyMiejsc[i]!, barwyMiejsc[i]!, barwyMiejsc[i]!);
+  for (const i of [0, pierscienie.length - 1]) for (const [x, y, z] of denko) trojkat(b, pierscienie[i]![x]!, pierscienie[i]![y]!, pierscienie[i]![z]!, barwyMiejsc[i]!, barwyMiejsc[i]!, barwyMiejsc[i]!);
 }
 
 /** Szare cokoły pod słupami. Z boku ich miejsce zajmuje znak podpory. */

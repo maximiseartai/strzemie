@@ -139,7 +139,7 @@ function zMaterialem(u: Uklad, m: Material): Uklad {
 
 export type MaterialBezId = { [R in Material['rodzaj']]: Omit<Extract<Material, { rodzaj: R }>, 'id'> }[Material['rodzaj']];
 
-const bezId = (m: MaterialBezId): string => JSON.stringify(Object.entries(m).filter(([k, v]) => k !== 'id' && v !== undefined).toSorted());
+const bezId = (m: MaterialBezId): string => JSON.stringify(Object.entries(m).filter(([k, v]) => k !== 'id' && v !== undefined).toSorted(([a], [b]) => (a < b ? -1 : 1)));
 
 export const tenSamMaterial = (a: MaterialBezId, b: MaterialBezId): boolean => bezId(a) === bezId(b);
 

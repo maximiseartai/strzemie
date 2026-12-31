@@ -208,7 +208,7 @@ export function ustawPodparcie(u: Uklad, id: IdPodparcia): Uklad {
 
       return { id: wezel, x, y, z, ...(podpora && { podpora }) };
     }),
-    elementy: u.elementy!.map((e) => (e.rodzaj === 'slup' ? { ...e, wyboczenie: { pion: { droga: 'tablica' }, bok: { droga: 'tablica' } } } as ElementSlup : e)),
+    elementy: u.elementy!.map((e) => (e.rodzaj === 'slup' ? { ...e, wyboczenie: { pion: { droga: 'tablica' }, bok: { droga: 'tablica' } } } : e)),
   };
 
   const m = mozliwe(bezSil);

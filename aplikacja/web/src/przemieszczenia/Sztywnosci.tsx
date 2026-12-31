@@ -119,7 +119,7 @@ function Wprost({ podstawa: { zadanie, wynik, EI, litery, kratownica }, zmien, w
     return { ...z, uklad: {
       ...z.uklad, przekroje: [...z.uklad.przekroje.filter((p) => p.id !== id), { id, rodzaj: 'sztywnosc', ...(kratownica ? { EA: k * EI } : { EI: k * EI }), ...(h !== undefined && { h }) }],
       prety: z.uklad.prety.map((p, i) => (i === nr ? { ...p, przekroj: id } : p)), zapis: kratownica ? undefined : { EI },
-    } as Uklad };
+    } };
   }, `krotnosc-${nr}`);
   const nadajEI = (v: number) => zmien((z) => ({ ...z, uklad: {
     ...z.uklad, zapis: kratownica ? undefined : { EI: v },

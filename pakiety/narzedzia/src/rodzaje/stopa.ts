@@ -8,7 +8,7 @@ import { policzStopeUkladu, zElementStopa, type Uklad } from '@strzemie/uklady';
 import { przyjmij, ustawPole } from '../sciezka.ts';
 import { BladNarzedzia } from '../typ.ts';
 import { nieLiczy, wTekscie, zdania, type Rachunek } from '../wspolne.ts';
-import { jakoLiczba, jakoTekst, nieDodaje, type Edytor } from './typ.ts';
+import { jakoLiczba, jakoNapis, jakoTekst, nieDodaje, type Edytor } from './typ.ts';
 import { cudze, idy, zdanie } from '../zdanie.ts';
 
 const KSZTALTY = ['plaska', 'schodkowa', 'lawa'] as const satisfies readonly Ksztalt[];
@@ -99,7 +99,7 @@ export function edytorStopy(wezel: string | null): Edytor<Uklad> {
       if (zRamy(u) && (a === 'sily' || a === 'slup' || a === 'nazwa' || a === 'ksztalt')) throw new BladNarzedzia(a === 'sily' ? RAMA : zdanie`W ramie słup, nazwę i rodzaj stopy zmienia się w samej ramie.`);
       const podstawa = (q: Uklad) => stopaZ(q).stopa.stopnie[0]!;
 
-      if (a === 'nazwa') return { ...u, nazwa: String(wartosc) };
+      if (a === 'nazwa') return { ...u, nazwa: jakoNapis(wartosc, gdzie) };
 
       if (a === 'ksztalt') return ustawKsztalt(u, jakoTekst(wartosc, gdzie, KSZTALTY));
 

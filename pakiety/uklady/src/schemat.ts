@@ -239,7 +239,7 @@ export function zRelacja(p: BezRelacji & { grupa?: unknown; dowolnie?: unknown; 
 
   if (jestKlimatyczne(dzialanie)) return { ...bez, dzialanie, ...(policzony && { zKlimatu: policzony }), ...relacja };
 
-  return { ...bez, dzialanie, ...('grupa' in relacja && dzialanie !== 'G' && { grupa: relacja.grupa }) } as PrzypadekUkladu;
+  return { ...bez, dzialanie, ...('grupa' in relacja && dzialanie !== 'G' && { grupa: relacja.grupa }) };
 }
 
 const zeWspolnych = { id, nazwa, przypadek: id };
