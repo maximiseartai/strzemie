@@ -18,6 +18,8 @@ const WARUNKI = [
   'Zapytaj prowadzącego, czy wolno użyć AI. Strzemię zapisze w projekcie i na wydruku, co zrobił agent.',
 ];
 
+const O_ADRESIE = 'Token jest w tym poleceniu, więc po wymianie tokenu i po zmianie portu wklej je jeszcze raz. Na komputerze, na którym pracują też inne osoby, użyj zwykłego polecenia: ono najpierw sprawdza, czy odpowiada mu Strzemię.';
+
 const BEZ_INSTALACJI = 'To Strzemię działa bez instalacji, więc agent łączy się z nim adresem i tylko wtedy, gdy jest otwarte. Polecenia dla innych programów pokazuje wersja zainstalowana, na Macu przeniesiona do folderu Programy.';
 
 interface Ustawienia {
@@ -99,7 +101,7 @@ interface PolaczenieProps {
 }
 
 function Polaczenie({ program, stan, onWymien }: PolaczenieProps) {
-  const adresem = program.adresem ? <><DoSkopiowania tekst={program.adresem(stan)} /><Przyciski><Przycisk znak={KeyRound} onClick={onWymien}>Wymień token</Przycisk></Przyciski></> : null;
+  const adresem = program.adresem ? <><DoSkopiowania tekst={program.adresem(stan)} /><Przyciski><Przycisk znak={KeyRound} onClick={onWymien}>Wymień token</Przycisk></Przyciski><p className={css.kiedy}>{O_ADRESIE}</p></> : null;
 
   return (
     <section aria-label={program.nazwa}>

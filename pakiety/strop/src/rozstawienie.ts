@@ -2,7 +2,7 @@
  * Rozstawienie stropu: prostokąt hali i dwie siatki linii. Z nich wychodzą rozpiętości, wymiary wstępne i zużycie betonu, czyli to, co na
  * zajęciach oddaje się jako dwa warianty do porównania. Gotowy wariant zamienia się w teczkę.
  */
-import { betonKlasy, nowyProjekt, smukloscPodstawowa, stalGatunku, type GatunekStali, type IdOddzialywania, type KlasaBetonu, type Parametry, type Warstwa } from '@strzemie/silnik';
+import { betonKlasy, K_SMUKLOSCI, nowyProjekt, smukloscPodstawowa, stalGatunku, type GatunekStali, type IdOddzialywania, type KlasaBetonu, type Parametry, type Warstwa } from '@strzemie/silnik';
 import { ciezarPodlogi, jednaLiczba } from './podloga.ts';
 import { pl } from '@strzemie/silnik/zapis';
 
@@ -123,8 +123,6 @@ const FI = { plyta: 8, belka: 20, strzemie: 8 } as const;
 export const GLEBOKOSC_STOPY = 1.2;
 export const ZASYPKA = 18;
 
-/** 7.4.2: przęsło swobodne 1,0, skrajne 1,3, środkowe 1,5. */
-const K = { swobodne: 1, skrajne: 1.3, srodkowe: 1.5 } as const;
 const wGore = (v: number, krok: number): number => Math.ceil(v / krok - 1e-9) * krok;
 
 export function policzWariant(rzut: Rzut, z: Zalozenia): Wariant {
@@ -137,7 +135,7 @@ export function policzWariant(rzut: Rzut, z: Zalozenia): Wariant {
   const gammaG = kombinacja === '6.10' ? gammaGsup : ksi * gammaGsup;
 
   const zeSmuklosci = (przeslaElementu: number[], ro: number): number => Math.max(...przeslaElementu.map((L, i) => {
-    const k = przeslaElementu.length === 1 ? K.swobodne : i === 0 || i === przeslaElementu.length - 1 ? K.skrajne : K.srodkowe;
+    const k = przeslaElementu.length === 1 ? K_SMUKLOSCI.swobodne : i === 0 || i === przeslaElementu.length - 1 ? K_SMUKLOSCI.skrajne : K_SMUKLOSCI.srodkowe;
     return (L * 1000) / smukloscPodstawowa({ K: k, fck, ro, roPrim: 0 });
   }));
   /** @param q kN/m, obliczeniowe. Moment 0,1·q·l², a w belce swobodnej 0,125·q·l². */

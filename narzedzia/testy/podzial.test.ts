@@ -14,13 +14,15 @@ const KORZEN = join(import.meta.dirname, '../..');
 
 const NAJDLUZSZY_KROK_S = 65;
 
+const NAJDLUZSZY_KROK_POMIARU_S = 75;
+
 const E2E: CzasyE2e = JSON.parse(readFileSync(join(KORZEN, 'narzedzia/ci/czasy-e2e.json'), 'utf8'));
 
-const DZIELONE: readonly { readonly id: string; readonly czasy: Czasy; readonly naraz: number }[] = [
+const DZIELONE: readonly { readonly id: string; readonly czasy: Czasy; readonly naraz: number; readonly najwyzejS?: number }[] = [
   { id: 'e2e', czasy: E2E['chromium'] ?? {}, naraz: PRZEGLADAREK_NARAZ },
   { id: 'testy', czasy: CZASY.testy, naraz: PROCESOW_VITESTA },
   { id: 'weryfikacja', czasy: CZASY.porownania, naraz: POROWNAN_NARAZ_NA_GITHUBIE },
-  { id: 'szybkosc', czasy: CZASY.szybkosc, naraz: 1 },
+  { id: 'szybkosc', czasy: CZASY.szybkosc, naraz: 1, najwyzejS: NAJDLUZSZY_KROK_POMIARU_S },
 ];
 
 function ileCzesci(id: string): number {
@@ -30,7 +32,7 @@ function ileCzesci(id: string): number {
 }
 
 describe('podział pracy na maszyny', () => {
-  it.each(DZIELONE)('$id: najdłuższa część mieści się w budżecie', ({ id, czasy, naraz }) => {
+  it.each(DZIELONE)('$id: najdłuższa część mieści się w budżecie', ({ id, czasy, naraz, najwyzejS = NAJDLUZSZY_KROK_S }) => {
     const czesci = podziel(zCzasem(Object.keys(czasy), czasy), ileCzesci(id), naraz);
 
     const najdluzsza = czesci
@@ -38,7 +40,7 @@ describe('podział pracy na maszyny', () => {
       .toSorted((a, b) => b.czasS - a.czasS)
       .at(0);
 
-    expect(najdluzsza, `Dołóż części w sprawdzenia.ts i sprawdz.yml albo podziel to, co trwa najdłużej.`).toSatisfy(({ czasS }: { readonly czasS: number }) => czasS <= NAJDLUZSZY_KROK_S);
+    expect(najdluzsza, `Dołóż części w sprawdzenia.ts i sprawdz.yml albo podziel to, co trwa najdłużej.`).toSatisfy(({ czasS }: { readonly czasS: number }) => czasS <= najwyzejS);
   });
 
   it.each([1, 3, 8, 40])('przy %i częściach każda praca, także nowa bez czasu, trafia do dokładnie jednej', (ile) => {

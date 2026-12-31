@@ -1,5 +1,4 @@
 import { spawn, type ChildProcess } from 'node:child_process';
-import { once } from 'node:events';
 import { readFile, rm } from 'node:fs/promises';
 import { join } from 'node:path';
 
@@ -33,6 +32,27 @@ function poprosOKoniecJakKrzyzyk(proces: ChildProcess): void {
   } else {
     proces.kill('SIGTERM');
   }
+}
+
+export const BEZ_AWARII = '0x0';
+
+const jakPokazujeWindows = (kod: number | null, sygnal: string | null): string => (kod === null ? String(sygnal) : `0x${(kod >>> 0).toString(16)}`);
+
+const kodWyjscia = (proces: ChildProcess): Promise<string> => new Promise((gotowe) => {
+  proces.once('exit', (kod, sygnal) => gotowe(jakPokazujeWindows(kod, sygnal)));
+});
+
+export async function uruchomDoKonca(plik: string, env: Readonly<Record<string, string>>): Promise<{ readonly kod: string; readonly wyjscie: string }> {
+  const proces = spawn(plik, [], { env, stdio: ['ignore', 'ignore', 'pipe'] });
+  const koniec = kodWyjscia(proces);
+
+  let wyjscie = '';
+
+  for await (const kawalek of proces.stderr.setEncoding('utf8')) {
+    wyjscie += String(kawalek);
+  }
+
+  return { kod: await koniec, wyjscie };
 }
 
 async function poczekajNaPort(dane: string): Promise<string> {
@@ -79,10 +99,10 @@ export async function uruchomProgram({ plik, dane, argumenty = [], env }: Urucho
     okno,
     wyjscie: () => wyjscie,
     async zamknij() {
-      const koniec = once(proces, 'exit');
+      const koniec = kodWyjscia(proces);
 
       poprosOKoniecJakKrzyzyk(proces);
-      await koniec;
+      expect(await koniec, 'kod wyjścia programu').toBe(BEZ_AWARII);
       await most.close();
     },
     async ubij() {

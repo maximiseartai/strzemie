@@ -2,11 +2,16 @@ import type { Tresc } from '@strzemie/dokumenty';
 import { KOMUNIKATY, odmowa, oknoPolecenia, oknoWPamieci, zOdpowiedz, type Odpowiedz, type Okno, type Polecenie } from '@strzemie/narzedzia';
 import { cytat, idy, zdanie, type Zdanie } from '@strzemie/narzedzia/zdanie';
 import { z } from 'zod';
+import { dowodZnajomosciTokenu, nowaLiczba, SCIEZKA_DOWODU, takieSame, zDowod } from './dowod.ts';
 import type { PlikAgenta } from './plik.ts';
 
 const zOdProgramu = z.object({ wersja: z.string(), odpowiedz: zOdpowiedz.nullable() });
 
 const zOdrzuconePolaczenie = z.object({ cause: z.object({ code: z.literal('ECONNREFUSED') }) });
+
+type Kto = 'Strzemię' | 'inna wersja' | 'ktoś inny';
+
+const NAJDLUZEJ_NA_DOWOD_MS = 5000;
 
 type OdProgramu = { stan: 'nieDziala' } | { stan: 'zerwane' } | { stan: 'odpowiedz'; odpowiedz: Odpowiedz };
 
@@ -37,12 +42,34 @@ export function oknoProgramu({ plik, wyslij: zapytaj }: Polaczenie, wersja: stri
   let przeniesione = 0;
   let byloOkno = false;
 
+  const ktoOdpowiada = async ({ token, wersja: zPliku }: PlikAgenta, adres: string, przerwij: AbortSignal | undefined): Promise<Kto> => {
+    const liczba = nowaLiczba();
+    const zaDlugo = AbortSignal.timeout(NAJDLUZEJ_NA_DOWOD_MS);
+
+    const odp = await zapytaj(`${adres}${SCIEZKA_DOWODU}`, {
+      method: 'POST', redirect: 'error', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ liczba }), signal: przerwij ? AbortSignal.any([przerwij, zaDlugo]) : zaDlugo,
+    }).then(async (o) => ({ status: o.status, tresc: o.ok ? zDowod.safeParse(await o.json()).data : undefined })).catch((cause: unknown) => {
+      if (przerwij?.aborted) throw cause;
+
+      return null;
+    });
+
+    if (odp?.tresc && takieSame(odp.tresc.dowod, dowodZnajomosciTokenu({ token, port: Number(new URL(adres).port), liczba }))) return 'Strzemię';
+
+    return odp?.status === 404 && zPliku !== wersja ? 'inna wersja' : 'ktoś inny';
+  };
+
   const wyslij = async (kto: string, polecenie: Polecenie | null, przerwij?: AbortSignal): Promise<OdProgramu> => {
     const dane = plik();
 
     if (!dane) return { stan: 'odpowiedz', odpowiedz: odmowa(KOMUNIKATY.wylaczony) };
 
     if (!dane.adres) return { stan: 'nieDziala' };
+    const odpowiada = await ktoOdpowiada(dane, dane.adres, przerwij);
+
+    if (odpowiada === 'inna wersja') return { stan: 'odpowiedz', odpowiedz: odmowa(inneWersje(dane.wersja, wersja)) };
+
+    if (odpowiada === 'ktoś inny') return { stan: 'nieDziala' };
 
     const odp = await zapytaj(`${dane.adres}/okno`, {
       method: 'POST', redirect: 'error', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${dane.token}` }, body: JSON.stringify({ kto, polecenie }), ...(przerwij && { signal: przerwij }),
