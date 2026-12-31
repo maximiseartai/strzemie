@@ -80,6 +80,7 @@ interface Uklad {
 - Osie globalne są takie jak w belce: x w prawo, y w górę, z ku patrzącemu.
 - Oś pręta biegnie od `od` do `do`. Wysokość przekroju leży w płaszczyźnie pionowej i góra zostaje górą także wtedy, gdy pręt narysowano od prawej. W pręcie pionowym góra przekroju patrzy w lewo. `obrot` obraca przekrój tak samo jak `belka.obrot`.
 - N, V, M, T i `bok` znaczą w pręcie dokładnie to, co w belce (`wyniki.ts` silnika). Pręt poziomy narysowany w prawo jest belką.
+- Rama płaska (`ruchy` z `OGRANICZENIA`) obciążona w bok, skręcana albo ze stropem na mimośrodzie liczy się w przestrzeni: w bok trzymają ją podpory i węzły, w których spotykają się pręty różnych kierunków, a węzeł wstawiony w prosty pręt nie. Gdy bez tego pręt kręciłby się wokół osi, podpory trzymają też obrót. Stopień niewyznaczalności zostaje z płaszczyzny (`modelWPlaszczyznie`). Pilnuje tego `w-bok.test.ts`.
 
 ### Jeden język więzi
 
