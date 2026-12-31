@@ -78,7 +78,7 @@ Zmiana zamierzona zaczyna się od zdania w tabeli obietnic, potem model, potem k
 - Lustra, obrotu, liczby kopii i sklejania węzłów. Sprawdzają je `powiel.test.ts` i `kopia-w-reku.test.ts`.
 - Kratownicy na ścianie, momentu, ramki zaznaczenia, wymiarów klikanych na rysunku i Enter bez otwartego pola.
 - Poprawiania długości świeżego pręta i Delete poza ramą. Mają osobne testy w `model-rysowanie.test.ts`.
-- Innych rysunków z uchwytami: przemieszczeń, słupa, stopy, klocków, przekroju i wykresów. Korzystają z tej samej maszyny przez `useCiagniecie`, `Chwytany` i `gestyRysunku`, ale nie mają swojego ekranu w teście.
+- Innych rysunków z uchwytami: przekroju belki, krzywej słupa, kostki naprężeń i wykresów. Korzystają z tej samej maszyny przez `useCiagniecie` i `Chwytany`, ale nie mają swojego ekranu w teście. Słup, stopa, klocki i punkt na ramie z przemieszczeń mają i chodzą drogami uchwytu. Klocki i przemieszczenia nie należą do dokumentu, więc nie ma w nich drogi z Cofnij w trakcie gestu.
 - Suwaków `input type="range"` i stuknięć palcem z `gest/bez-ruchu.ts`. Ruch należy do przeglądarki, a maszyna czeka tylko na koniec.
 - Prawdziwej przeglądarki. Test ma atrapę DOM, a zdarzenia, które udaje, są zmierzone.
 
