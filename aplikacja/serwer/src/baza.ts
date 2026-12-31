@@ -78,8 +78,14 @@ const MIGRACJE = [
 
 export function otworzMagazyn(sciezka: string): Magazyn {
   const db = new DatabaseSync(sciezka);
-  db.exec('pragma journal_mode = wal; pragma foreign_keys = on; pragma busy_timeout = 2000;');
-  migruj(db);
+
+  try {
+    db.exec('pragma journal_mode = wal; pragma foreign_keys = on; pragma busy_timeout = 2000;');
+    migruj(db);
+  } catch (blad) {
+    db.close();
+    throw blad;
+  }
 
   const KOLUMNY = 'id, nazwa, rewizja, zmieniono';
   const qLista = db.prepare(`select ${KOLUMNY} from projekty where usunieto is null order by zmieniono desc, rowid desc`);

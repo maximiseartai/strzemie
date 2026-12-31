@@ -14,6 +14,7 @@ import { opcjeZapisu, utworzOkno, W_TLE, zapytaj, zabezpiecz, zapamietajKatalog,
 import { usunPolaczenie, zapiszPolaczenie } from './plik-polaczenia.ts';
 import { ADRES, jestNasz, katalogStrony, obsluzSchemat, zglosSchemat } from './protokol.ts';
 import { BladSerwera, uruchomSerwer, type Serwer } from './serwer.ts';
+import { gdyPlikSieZwolni } from './zajety-plik.ts';
 import { linkZTekstu, wczytajPlik, zArgumentow, type DoOtwarcia } from './z-systemu.ts';
 
 const dane = katalogDanych();
@@ -133,8 +134,6 @@ async function pytajOSerwer(): Promise<boolean> {
           shell.showItemInFolder(plikBazy);
           continue;
         case 'odNowa':
-          odlozUszkodzona();
-          break;
         case 'ponow':
           break;
         default:
@@ -142,15 +141,17 @@ async function pytajOSerwer(): Promise<boolean> {
           return false;
       }
       await serwer!.zamknij();
+
+      if (wyjscia[wybor] === 'odNowa') await odlozUszkodzonaPoZamknieciuSerwera();
       serwer = wystartujSerwer();
     }
   }
 }
 
 /** Uszkodzonego pliku nie kasujemy, bo ktoś może z niego jeszcze coś odzyskać. */
-function odlozUszkodzona(): void {
+async function odlozUszkodzonaPoZamknieciuSerwera(): Promise<void> {
   const znacznik = new Date().toISOString().slice(0, 19).replaceAll(':', '-');
-  for (const koncowka of ['', '-wal', '-shm']) if (existsSync(plikBazy + koncowka)) renameSync(plikBazy + koncowka, join(dane, `strzemie-uszkodzona-${znacznik}.db${koncowka}`));
+  for (const koncowka of ['', '-wal', '-shm']) if (existsSync(plikBazy + koncowka)) await gdyPlikSieZwolni(() => renameSync(plikBazy + koncowka, join(dane, `strzemie-uszkodzona-${znacznik}.db${koncowka}`)));
 }
 
 async function poAwariiOkna(): Promise<void> {

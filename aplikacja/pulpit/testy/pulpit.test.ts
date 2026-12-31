@@ -9,6 +9,7 @@ import { dawneBazy } from '../src/dawne-bazy.ts';
 import { odczytajPolaczenie, zapiszPolaczenie } from '../src/plik-polaczenia.ts';
 import { odczytajStan, ustawOkno, zapiszStan } from '../src/stan-okna.ts';
 import { linkZTekstu, wczytajPlik, zArgumentow } from '../src/z-systemu.ts';
+import { gdyPlikSieZwolni } from '../src/zajety-plik.ts';
 
 let katalog: string;
 beforeEach(() => { katalog = mkdtempSync(join(tmpdir(), 'strzemie-pulpit-')); });
@@ -108,5 +109,32 @@ describe('awaria na starcie', () => {
     expect(opiszAwarie('baza', 'Baza pochodzi z nowszej wersji programu (9). Zaktualizuj Strzemię.', 'b.db').wyjscia).not.toContain('odNowa');
     expect(opiszAwarie('baza', 'database is locked', 'b.db').wyjscia).toEqual(['ponow', 'pokaz', 'zamknij']);
     expect(opiszAwarie('port', 'listen EACCES', 'b.db').wyjscia).toEqual(['ponow', 'zamknij']);
+  });
+});
+
+function zajetyPrzez(ile: number, code: string) {
+  let prob = 0;
+
+  return {
+    prob: () => prob,
+    zrob() {
+      prob += 1;
+
+      if (prob <= ile) throw Object.assign(new Error(code), { code });
+    },
+  };
+}
+
+describe('plik, który trzyma antywirus', () => {
+  it.each(['EBUSY', 'EPERM', 'EACCES'])('po chwili się zwalnia: %s', async (code) => {
+    const plik = zajetyPrzez(3, code);
+
+    expect(await gdyPlikSieZwolni(plik.zrob, () => Promise.resolve())).toBe('zrobione');
+    expect(plik.prob()).toBe(4);
+  });
+
+  it('zajęty na stałe nie zatrzymuje programu, a inny błąd nie jest udawany', async () => {
+    expect(await gdyPlikSieZwolni(zajetyPrzez(1000, 'EBUSY').zrob, () => Promise.resolve())).toBe('nadal zajęty');
+    await expect(gdyPlikSieZwolni(zajetyPrzez(1, 'ENOSPC').zrob, () => Promise.resolve())).rejects.toThrow('ENOSPC');
   });
 });
