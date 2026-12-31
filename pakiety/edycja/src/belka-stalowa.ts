@@ -1,6 +1,8 @@
 import { ID_CIEZARU_WLASNEGO, MATERIALY_WARSTW, OPIS_UZYTKOWANIA, type Strop, type Warstwa } from '@strzemie/silnik';
-import { przekrojDwuteowy } from '@strzemie/stal';
-import { OGRANICZENIA, STAL, type ElementBelkaStalowa, type KtoTrzymaPasUkladu, type Uklad, type WiezyWezla } from '@strzemie/uklady';
+import { dobierzProfil, przekrojDwuteowy, SERIE_BELEK, type Dobor } from '@strzemie/stal';
+import {
+  bezCiezaruBelki, OGRANICZENIA, policzBelkeStalowa, STAL, type BelkaStalowaUkladu, type ElementBelkaStalowa, type KtoTrzymaPasUkladu, type Uklad, type WiezyWezla, type WynikBelkiStalowej,
+} from '@strzemie/uklady';
 import { przekrojProfilu } from './profil-stalowy.ts';
 import { ustawProfil } from './uklad.ts';
 import { stropyWUkladzie, ulozStrop } from './warstwy-rygla.ts';
@@ -121,4 +123,27 @@ export const NAJWIECEJ_STEZEN = 7;
 
 export function rozstawStezeniaRowno(u: Uklad, ile: number): Uklad {
   return zMiejscami(u, Array.from({ length: Math.min(ile, NAJWIECEJ_STEZEN) }, (_, i) => (i + 1) / (Math.min(ile, NAJWIECEJ_STEZEN) + 1)));
+}
+
+const policzone = new WeakMap<Uklad, Map<string, WynikBelkiStalowej>>();
+
+export function wynikBelkiStalowej(u: Uklad, id = elementStalowy(u).id): WynikBelkiStalowej {
+  const wDokumencie = policzone.get(u) ?? new Map<string, WynikBelkiStalowej>();
+  const wynik = wDokumencie.get(id) ?? policzBelkeStalowa(u, id);
+  policzone.set(u, wDokumencie.set(id, wynik));
+
+  return wynik;
+}
+
+const dobrane = new WeakMap<BelkaStalowaUkladu, Dobor>();
+
+export function najlzejszyProfil(b: BelkaStalowaUkladu): Dobor {
+  const jest = dobrane.get(b);
+
+  if (jest) return jest;
+  const { rozpietoscM, gatunek, ktoTrzyma, obciazenieNa, metoda, ugiecieGraniczne } = b.belka;
+  const nowy = dobierzProfil({ rozpietoscM, gatunek, ktoTrzyma, obciazenieNa, metoda, ugiecieGraniczne, skladniki: bezCiezaruBelki(b.obciazenie), parametry: b.parametry }, SERIE_BELEK);
+  dobrane.set(b, nowy);
+
+  return nowy;
 }

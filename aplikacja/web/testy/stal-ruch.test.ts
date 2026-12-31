@@ -1,16 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import { belkaStalowaNaStart, czescDlugosciZMetrow, elementStalowy, gdzieStezenieM, przesunStezenie, rozstawStezeniaRowno, ustawKtoTrzyma, zakresStezenia } from '@strzemie/edycja/belka-stalowa';
+import { belkaStalowaNaStart, czescDlugosciZMetrow, elementStalowy, gdzieStezenieM, przesunStezenie, rozstawStezeniaRowno, ustawKtoTrzyma, wynikBelkiStalowej, zakresStezenia } from '@strzemie/edycja/belka-stalowa';
 import type { Uklad } from '@strzemie/uklady';
 import { bezObciazenia, ksztaltBelki, type KsztaltBelki, type PrzekrojBelki } from '../src/stal/ksztalt.ts';
 import { RuchBelki, type Tryb } from '../src/stal/ruch.ts';
-import { wynikBelki } from '../src/stal/wynik.ts';
 
 const START = belkaStalowaNaStart();
 
 const KLATKA_S = 1 / 60;
 
 function ksztalt(u: Uklad, wReku = false): KsztaltBelki {
-  const w = wynikBelki(u);
+  const w = wynikBelkiStalowej(u);
 
   if (!w.ok) throw new Error(w.uwagi[0]!.tresc);
 

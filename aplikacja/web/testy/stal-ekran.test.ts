@@ -1,7 +1,7 @@
 import { createElement, type ReactElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
-import { belkaStalowaNaStart, elementStalowy, ID_BELKI_STALOWEJ, przesunStezenie, rozstawStezeniaRowno, stropBelki, ustawKtoTrzyma, ustawProfilBelki, ustawRozpietoscBelki, ustawRozstawBelek, zmienElementStalowy } from '@strzemie/edycja/belka-stalowa';
+import { belkaStalowaNaStart, elementStalowy, ID_BELKI_STALOWEJ, najlzejszyProfil, przesunStezenie, rozstawStezeniaRowno, stropBelki, ustawKtoTrzyma, ustawProfilBelki, ustawRozpietoscBelki, ustawRozstawBelek, wynikBelkiStalowej, zmienElementStalowy } from '@strzemie/edycja/belka-stalowa';
 import type { BelkaStalowaUkladu, Uklad } from '@strzemie/uklady';
 import { kadrCalosci } from '../src/kamera/prawo.ts';
 import { kameraKadru } from '../src/kamera/rownolegla.ts';
@@ -14,7 +14,6 @@ import { Obliczenia } from '../src/stal/Obliczenia.tsx';
 import { obrazBelki } from '../src/stal/obraz.ts';
 import { coWidac } from '../src/stal/slowa.ts';
 import WidokStali from '../src/stal/Widok.tsx';
-import { najlzejszyProfil, wynikBelki } from '../src/stal/wynik.ts';
 import { useUklad } from '../src/stan/uklad.ts';
 import { DostawcaDymkow } from '../src/ui/index.tsx';
 
@@ -27,7 +26,7 @@ const PRZYPADKI = {
 } as const satisfies Record<string, Uklad>;
 
 function policz(u: Uklad): BelkaStalowaUkladu {
-  const w = wynikBelki(u);
+  const w = wynikBelkiStalowej(u);
 
   if (!w.ok) throw new Error(w.uwagi[0]!.tresc);
 
@@ -110,7 +109,7 @@ describe('belka stalowa mieści się w oknie laptopa', () => {
 
 const html = (e: ReactElement): string => renderToStaticMarkup(createElement(DostawcaDymkow, null, e)).replaceAll(/<[^>]+>/g, ' ').replaceAll(/[\s\u202f]+/g, ' ');
 
-const pasek = (u: Uklad): string => html(createElement(Kolumna, { u, w: wynikBelki(u) }));
+const pasek = (u: Uklad): string => html(createElement(Kolumna, { u, w: wynikBelkiStalowej(u) }));
 
 describe('pasek belki stalowej', () => {
   it('zaczyna od odpowiedzi i pytania, a obok profilu stoi lżejszy albo mocniejszy do wzięcia', () => {
@@ -148,7 +147,7 @@ describe('pasek belki stalowej', () => {
   it('niepoliczona belka ma zdanie i dalej da się ją poprawić', () => {
     const niesiona = { ...START, obciazenia: [], przypadki: START.przypadki.map((p) => ({ ...p, ciezarWlasny: false })) };
 
-    expect(wynikBelki(niesiona).ok).toBe(false);
+    expect(wynikBelkiStalowej(niesiona).ok).toBe(false);
     expect(pasek(niesiona)).toMatch(/Kto trzyma górny pas\?.*Profil/);
     expect(elementStalowy(niesiona).id).toBe(ID_BELKI_STALOWEJ);
   });

@@ -1,7 +1,7 @@
 import { useDeferredValue, useState } from 'react';
 import { ChevronDown, Replace } from 'lucide-react';
 import type { Sprawdzenie } from '@strzemie/silnik';
-import { elementStalowy, NAJWIECEJ_STEZEN, rozstawStezeniaRowno, ustawKtoTrzyma, ustawProfilBelki } from '@strzemie/edycja/belka-stalowa';
+import { elementStalowy, najlzejszyProfil, NAJWIECEJ_STEZEN, rozstawStezeniaRowno, ustawKtoTrzyma, ustawProfilBelki } from '@strzemie/edycja/belka-stalowa';
 import { ZASTRZEZENIE_BELKI_STALOWEJ } from '@strzemie/edycja/zastrzezenia';
 import type { BelkaStalowaUkladu, Uklad, WynikBelkiStalowej } from '@strzemie/uklady';
 import { stanWykorzystania, zapis } from '../format.ts';
@@ -16,7 +16,6 @@ import { DaneBelki } from './Dane.tsx';
 import { otworzGrupe } from './klawisze.ts';
 import { masaNaMetr, odpowiedzStali } from './slowa.ts';
 import { useStal } from './stan.ts';
-import { najlzejszyProfil } from './wynik.ts';
 import cssOdpowiedzi from '../powloka/odpowiedz.module.css';
 import cssPaska from '../uklad/pasek.module.css';
 import css from './stal.module.css';

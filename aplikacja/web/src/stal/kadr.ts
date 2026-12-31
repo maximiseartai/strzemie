@@ -1,3 +1,4 @@
+import { wynikBelkiStalowej } from '@strzemie/edycja/belka-stalowa';
 import type { Uklad } from '@strzemie/uklady';
 import { obrazUstawionyRecznie, patrzZ, stanObraz, ustawNoweMiejsce, ustawObraz, useKamera } from '../kamera/ekran.ts';
 import type { Okno } from '../kamera/prawo.ts';
@@ -10,7 +11,6 @@ import { wierzchPasa, wPrzekroju } from './ksztalt.ts';
 import { obrazBelki, PODPORA, STROP_BEZ_WARSTW, type ObrazBelki } from './obraz.ts';
 import { stanStali, ustaw } from './stan.ts';
 import { miejscaWymiarow, wymiaryBelki } from './wymiary.ts';
-import { wynikBelki } from './wynik.ts';
 
 let okno: Okno = { szer: 800, wys: 600, lewo: 0, prawo: 0, dol: 0 };
 
@@ -40,7 +40,7 @@ export function ogladanaBelka(o: ObrazBelki): OgladaneRownolegle {
 }
 
 function rzeczNaEkranie(u: Uklad | null = useUklad.getState().uklad): OgladaneRownolegle | null {
-  const w = u && wynikBelki(u);
+  const w = u && wynikBelkiStalowej(u);
 
   return u && w?.ok ? ogladanaBelka(obrazBelki(u, w, stanStali().zeStropem)) : null;
 }

@@ -1,5 +1,5 @@
 import { Sigma, Zap } from 'lucide-react';
-import { elementStalowy, zmienElementStalowy } from '@strzemie/edycja/belka-stalowa';
+import { elementStalowy, wynikBelkiStalowej, zmienElementStalowy } from '@strzemie/edycja/belka-stalowa';
 import { zwichrzenieUproszczone, type BelkaStalowa } from '@strzemie/stal';
 import { UGIECIE_BELKI_STROPOWEJ, zalozeniaBelki, type BelkaStalowaUkladu } from '@strzemie/uklady';
 import { ZPowrotem } from '../dane/pola.tsx';
@@ -8,7 +8,6 @@ import { useUklad, zmienUklad } from '../stan/uklad.ts';
 import { pokazObliczenia } from '../stan/widok.ts';
 import { PoleUkladu, PoleWyboruUkladu } from '../uklad/Pola.tsx';
 import { WierszPrzejscia } from '../ui/przejscia.tsx';
-import { wynikBelki } from './wynik.ts';
 import css from '../powloka/norma.module.css';
 
 const METODY: readonly { wartosc: BelkaStalowa['metoda']; etykieta: string; opis: string }[] = [
@@ -24,7 +23,7 @@ export default function NormaStali() {
 
   if (!u) return null;
   const e = zalozeniaBelki(elementStalowy(u));
-  const w = wynikBelki(u);
+  const w = wynikBelkiStalowej(u);
 
   return (
     <div className={css.norma}>

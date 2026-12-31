@@ -15,12 +15,11 @@ import { NAD_LEGENDA_PX, ogladanySlup, opis, punkt } from '../src/slup/kadr.ts';
 import { slupStartowy, zmienSily } from '@strzemie/edycja/slup';
 import { Sily } from '../src/slup/Slup3D.tsx';
 import { wynikSlupa } from '../src/slup/wynik.ts';
-import { belkaStalowaNaStart, ustawKtoTrzyma } from '@strzemie/edycja/belka-stalowa';
+import { belkaStalowaNaStart, ustawKtoTrzyma, wynikBelkiStalowej } from '@strzemie/edycja/belka-stalowa';
 import type { Uklad } from '@strzemie/uklady';
 import { ogladanaBelka } from '../src/stal/kadr.ts';
 import { Nakladka as NakladkaStali } from '../src/stal/Nakladka.tsx';
 import { obrazBelki } from '../src/stal/obraz.ts';
-import { wynikBelki } from '../src/stal/wynik.ts';
 import { ogladanaStopa } from '../src/stopa/kadr.ts';
 import { startowaStopa } from '../src/stopa/model.ts';
 import { Nakladka as NakladkaStopy } from '../src/stopa/Nakladka.tsx';
@@ -103,7 +102,7 @@ function stopa(): GotowyRysunek {
 }
 
 function belkaStalowa(nazwa: string, u: Uklad): GotowyRysunek {
-  const w = wynikBelki(u);
+  const w = wynikBelkiStalowej(u);
 
   if (!w.ok) throw new Error(`${nazwa} ma się policzyć.`);
   const o = obrazBelki(u, w, true);

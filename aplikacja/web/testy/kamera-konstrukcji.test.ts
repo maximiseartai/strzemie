@@ -6,10 +6,9 @@ import { plytaKwadratowa, scianaZOknem } from '@strzemie/edycja/powierzchnia-wzo
 import { ogladanySlup, opis } from '../src/slup/kadr.ts';
 import { slupStartowy } from '@strzemie/edycja/slup';
 import { wynikSlupa } from '../src/slup/wynik.ts';
-import { belkaStalowaNaStart, ustawKtoTrzyma, ustawRozpietoscBelki } from '@strzemie/edycja/belka-stalowa';
+import { belkaStalowaNaStart, ustawKtoTrzyma, ustawRozpietoscBelki, wynikBelkiStalowej } from '@strzemie/edycja/belka-stalowa';
 import { ogladanaBelka } from '../src/stal/kadr.ts';
 import { obrazBelki } from '../src/stal/obraz.ts';
-import { wynikBelki } from '../src/stal/wynik.ts';
 import { ogladanaStopa } from '../src/stopa/kadr.ts';
 import { startowaStopa } from '../src/stopa/model.ts';
 import { nowaSkala, obraz } from '../src/stopa/przestrzen.ts';
@@ -37,7 +36,7 @@ const stopa = (telefon: boolean) => {
 };
 
 const belkaStalowa = (u = belkaStalowaNaStart()) => () => {
-  const w = wynikBelki(u);
+  const w = wynikBelkiStalowej(u);
 
   if (!w.ok) throw new Error('Belka stalowa z testu ma się policzyć.');
 

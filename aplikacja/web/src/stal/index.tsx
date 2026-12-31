@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { BookOpen, Eye } from 'lucide-react';
+import { wynikBelkiStalowej } from '@strzemie/edycja/belka-stalowa';
 import type { BelkaStalowaUkladu, Uklad } from '@strzemie/uklady';
 import { Granica } from '../powloka/Granica.tsx';
 import { ZPaskami, type ZakladkaPaska } from '../powloka/Paski.tsx';
@@ -14,7 +15,6 @@ import { Obliczenia } from './Obliczenia.tsx';
 import { Rysunek } from './Rysunek.tsx';
 import { odNowa } from './stan.ts';
 import WidokStali from './Widok.tsx';
-import { wynikBelki } from './wynik.ts';
 import css from '../powloka/uklad.module.css';
 
 const SZCZEGOLY: readonly ZakladkaPaska[] = [{ id: 'widok', nazwa: 'Widok', Znak: Eye, Tresc: WidokStali }, { id: 'norma', nazwa: 'Norma', Znak: BookOpen, Tresc: NormaStali }];
@@ -36,7 +36,7 @@ export default function EkranStali() {
   }, [sesja]);
 
   if (!uklad?.elementy?.some((e) => e.rodzaj === 'belkaStalowa')) return null;
-  const w = wynikBelki(uklad);
+  const w = wynikBelkiStalowej(uklad);
   const dokument = widok === 'obliczenia';
 
   return (
