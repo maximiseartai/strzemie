@@ -20,6 +20,7 @@ export interface CzytanaDroga {
   readonly szlak: readonly WierszDrogi[];
   readonly opis: string | null;
   readonly symbol: string | null;
+  readonly poczatek: string;
   readonly liczba: Liczba;
   readonly wiersze: readonly WierszDrogi[];
   readonly przekroj_m: number | null;
@@ -53,7 +54,7 @@ export function czytajDroge(kroki: readonly Krok[], { krok: nr, wglab }: Pick<Ot
     przekroj_m = przekrojDrogi(dokumenty, liczba) ?? przekroj_m;
   }
 
-  return { dokumenty, szlak, liczba, opis: szlak.length === 0 ? pierwszy.opis : liczba.krok?.opis ?? null, symbol: szlak.length === 0 ? pierwszy.symbol : liczba.krok?.symbol ?? null, wiersze: wierszeDrogi(dokumenty, liczba), przekroj_m };
+  return { dokumenty, szlak, liczba, poczatek: pierwszy.symbol, opis: szlak.length === 0 ? pierwszy.opis : liczba.krok?.opis ?? null, symbol: szlak.length === 0 ? pierwszy.symbol : liczba.krok?.symbol ?? null, wiersze: wierszeDrogi(dokumenty, liczba), przekroj_m };
 }
 
 export function krokiNaDrodze(kroki: readonly Krok[], nr: number, { skad }: Dokumenty): ReadonlySet<number> {

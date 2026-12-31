@@ -5,7 +5,7 @@ import { grupaPola, zaznaczeniePola } from '../dane/uwagi.ts';
 import { Tekst } from '../obliczenia/Tekst.tsx';
 import { Wzor } from '../obliczenia/Wzor.tsx';
 import { zapiszWynik } from '../obliczenia/zapis.ts';
-import { przypnijX, zaznacz } from '../stan/widok.ts';
+import { przypnijX, useWidok, zaznacz } from '../stan/widok.ts';
 import { Przycisk } from '../ui/index.tsx';
 import { useCzytanaDroga, type CzytanaDroga } from './czytaj.ts';
 import { wrocWDrodze, zamknijDroge, zejdzNizej } from './stan.ts';
@@ -16,29 +16,36 @@ export default function PanelDrogi() {
   const droga = useCzytanaDroga();
   const przekroj_m = droga?.przekroj_m ?? null;
   const jest = droga !== null;
+  const obokKrokow = useWidok((s) => s.widok === 'obliczenia');
 
   useEffect(() => {
     if (!jest) zamknijDroge();
     else if (przekroj_m !== null) przypnijX(przekroj_m);
   }, [jest, przekroj_m]);
 
-  return droga ? <TrescDrogi droga={droga} /> : null;
+  return droga ? <TrescDrogi droga={droga} zOpisem={!obokKrokow} /> : null;
 }
 
-const nazwaLiczby = ({ szlak }: CzytanaDroga): string => szlak.at(-1)?.nazwa ?? '';
-
-export function TrescDrogi({ droga }: { droga: CzytanaDroga }) {
-  const { symbol, opis, liczba, szlak, wiersze, dokumenty } = droga;
+function Powrot({ szlak, poczatek }: Pick<CzytanaDroga, 'szlak' | 'poczatek'>) {
+  if (szlak.length === 0) return <>Wróć do danych</>;
   const poprzednia = szlak.at(-2);
+  const symbol = poprzednia ? poprzednia.symbol : poczatek;
+
+  return <>Wróć: {symbol ? <Wzor tex={symbol} /> : <Tekst>{poprzednia?.nazwa ?? ''}</Tekst>}</>;
+}
+
+export function TrescDrogi({ droga, zOpisem }: { droga: CzytanaDroga; zOpisem: boolean }) {
+  const { symbol, opis, liczba, szlak, poczatek, wiersze, dokumenty } = droga;
+  const ostatnia = szlak.at(-1);
 
   return (
     <section className={css.panel} aria-label="Skąd ta liczba">
-      <Przycisk znak={ArrowLeft} onClick={wrocWDrodze}>{szlak.length === 0 ? 'Wróć do danych' : poprzednia?.nazwa ? `Wróć: ${poprzednia.nazwa}` : 'Wróć o krok'}</Przycisk>
+      <Przycisk znak={ArrowLeft} onClick={wrocWDrodze}><Powrot szlak={szlak} poczatek={poczatek} /></Przycisk>
       <h2 className={css.liczba} aria-live="polite">
-        <span>{symbol ? <Wzor tex={symbol} /> : nazwaLiczby(droga)}</span>
-        <strong>{zapiszWynik(liczba.wartosc, liczba.jednostka)}</strong>
+        <span>{symbol ? <Wzor tex={symbol} /> : <Tekst>{ostatnia?.nazwa ?? ''}</Tekst>}</span>
+        <strong>{ostatnia?.wartosc ?? zapiszWynik(liczba.wartosc, liczba.jednostka)}</strong>
       </h2>
-      {opis ? <p className={css.opis}><Tekst>{opis}</Tekst></p> : null}
+      {opis && zOpisem ? <p className={css.opis}><Tekst>{opis}</Tekst></p> : null}
       {wiersze.length === 0 ? <p className={css.opis}>Program nie zna jeszcze źródeł tej liczby.</p> : (
         <ul className={css.lista} aria-label="Z czego jest ta liczba">
           {wiersze.map((w, nr) => <li key={w.klucz}><Wiersz w={w} nr={nr} dokumenty={dokumenty} /></li>)}
@@ -60,7 +67,7 @@ const przestanWskazywac = (): void => zaznacz(null);
 
 function Wiersz({ w, nr, dokumenty }: { w: WierszDrogi; nr: number; dokumenty: Dokumenty }) {
   const { pole } = w;
-  const tresc = <><span className={css.nazwa}>{w.symbol ? <Wzor tex={w.symbol} /> : w.nazwa}</span><span className={css.wartosc}>{w.wartosc}</span></>;
+  const tresc = <><span className={css.nazwa}>{w.symbol ? <Wzor tex={w.symbol} /> : <Tekst>{w.nazwa}</Tekst>}</span><span className={css.wartosc}>{w.wartosc}</span></>;
 
   if (!w.dalej && pole === null) return <div className={css.wiersz}>{tresc}<span className={css.znak} /></div>;
   const Znak = w.dalej ? ChevronRight : PencilLine;

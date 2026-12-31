@@ -55,20 +55,24 @@ test('drugie kliknięcie i przycisk powrotu zamykają drogę, a dane wracają', 
   await expect(zginanie(page).locator('[data-droga]')).toHaveCount(0);
 });
 
-test('w podciągu stropu droga idzie przez żebro i płytę', async ({ page }) => {
-  await page.goto('/');
-  await page.getByRole('button', { name: 'Strop', exact: true }).click();
-  await otworzWidok(page, '3D');
-  await page.getByRole('region', { name: 'Elementy stropu' }).getByRole('button', { name: /^Podciąg/ }).click();
-  await expect(odpowiedz(page)).toHaveText(/^Podciąg/);
-  await otworzZginanie(page);
-  await wynikKroku(page, 0).click();
+test.describe('strop', () => {
+  test.use({ pierwszyRaz: true });
 
-  for (const nazwa of [/^Moment od obciążeń stałych, które go zwiększają/, /^Moment od obciążenia „Żebro, stałe” w x = 2,25/, /^Żebro 1 oddaje stałe/, /^Z tego od obciążenia „Płyta stropu, stałe”/, /^Płyta stropu oddaje stałe/]) {
-    await pasek(page).getByRole('list').getByRole('button', { name: nazwa }).click();
-  }
+  test('w podciągu stropu droga idzie przez żebro i płytę', async ({ page }) => {
+    await page.goto('/');
+    await page.getByRole('button', { name: 'Strop', exact: true }).click();
+    await otworzWidok(page, '3D');
+    await page.getByRole('region', { name: 'Elementy stropu' }).getByRole('button', { name: /^Podciąg/ }).click();
+    await expect(odpowiedz(page)).toHaveText(/^Podciąg/);
+    await otworzZginanie(page);
+    await wynikKroku(page, 0).click();
 
-  await expect(pasek(page)).toContainText('Płyta stropu, grubość');
-  await expect(pasek(page)).toContainText('6 × 2,25\u202fm');
-  await bezUwag(page, 'droga liczby w stropie');
+    for (const nazwa of [/^Moment od obciążeń stałych, które go zwiększają/, /^Moment od obciążenia „Żebro, stałe” w x = 2,25/, /^Żebro 1 oddaje stałe/, /^Z tego od obciążenia „Płyta stropu, stałe”/, /^Płyta stropu oddaje stałe/]) {
+      await pasek(page).getByRole('list').getByRole('button', { name: nazwa }).click();
+    }
+
+    await expect(pasek(page)).toContainText('Płyta stropu, grubość');
+    await expect(pasek(page)).toContainText('6 × 2,25\u202fm');
+    await bezUwag(page, 'droga liczby w stropie');
+  });
 });

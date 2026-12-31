@@ -62,7 +62,9 @@ const zapisane = ({ wiersze }: CzytanaDroga): string[] => wiersze.map((w) => `${
 
 const WYKORZYSTANIE = String.raw`\frac{M_{Ed}}{M_{Rd}}`;
 
-const tekst = (d: CzytanaDroga): string => renderToStaticMarkup(createElement(TrescDrogi, { droga: d })).replaceAll(/<(?:math|semantics)[\s\S]*?<\/math>/gu, '').replaceAll(/<[^>]+>/gu, '|').replaceAll(/\|+/gu, '|');
+const html = (d: CzytanaDroga, zOpisem = true): string => renderToStaticMarkup(createElement(TrescDrogi, { droga: d, zOpisem }));
+
+const tekst = (d: CzytanaDroga): string => html(d).replaceAll(/<(?:math|semantics)[\s\S]*?<\/math>/gu, '').replaceAll(/<[^>]+>/gu, '|').replaceAll(/\|+/gu, '|');
 
 const wskazane = (e: Ekran, nazwa: string, ...nazwy: readonly string[]) => zejdz(e, 'M_{Ed}', ...nazwy).wiersze.flatMap((w) => (w.nazwa === nazwa ? [celWiersza(e.dokumenty, w)] : []));
 
@@ -132,7 +134,23 @@ describe('pasek drogi', () => {
     const e = podciag();
 
     expect(tekst(zejdz(e, 'M_{Ed}'))).toMatch(/Wróć do danych\|.*565,4.kNm\|/u);
-    expect(tekst(zejdz(e, 'M_{Ed}', 'Moment od obciążeń stałych, które go zwiększają', 'Moment od obciążenia „Żebro, stałe” w x = 2,25 m'))).toMatch(/Wróć: Moment od obciążeń stałych, które go zwiększają\|Moment od obciążenia „Żebro, stałe” w x = 2,25 m\|110,4.kNm\|/u);
+    expect(tekst(zejdz(e, 'M_{Ed}', 'Moment od obciążeń stałych, które go zwiększają', 'Moment od obciążenia „Żebro, stałe” w x = 2,25 m'))).toMatch(/Wróć: \|Moment od obciążeń stałych, które go zwiększają\|Moment od obciążenia „Żebro, stałe” w.x.=.2,25.m\|110,4.kNm\|/u);
+  });
+
+  it('z pierwszego poziomu wraca się do symbolu kroku, a liczba w nagłówku jest zapisana tak jak w wierszu', () => {
+    const e = ekran(nowyProjekt());
+    const nizej = zejdz(e, 'M_{Ed}', 'Moment od obciążenia „Użytkowe”');
+
+    expect(html(nizej)).toMatch(/Wróć: <span[^>]*>[\s\S]*?application\/x-tex">M_\{Ed\}</u);
+    expect(zapisane(zejdz(e, 'M_{Ed}'))).toContain('Moment od obciążenia „Użytkowe”: 45 kNm');
+    expect(tekst(nizej)).toMatch(/„Użytkowe”\|45.kNm\|/u);
+  });
+
+  it('opis kroku stoi obok bryły, a obok samych kroków się nie powtarza', () => {
+    const d = zejdz(ekran(nowyProjekt()), 'M_{Ed}');
+
+    expect(html(d, true)).toContain('Największy moment z odcinka');
+    expect(html(d, false)).not.toContain('Największy moment z odcinka');
   });
 
   it('gdy program nie zna źródeł, mówi to zamiast pustej listy', () => {
