@@ -48,7 +48,7 @@ Wynik czytaj przez umiejętność `/statechart` z modelem `model/Ekran.tla`, kon
 | `uklad/otworz.ts` `otworzPretRamy`, `odwolajGdyZmieniSieEkran`, `uklad/widok.ts`, `kamera/ekran.ts` `gdyDojedzie` | Między dwuklikiem a otwarciem jedzie kamera. Zmiana dokumentu, strony, widoku, elementu albo podgląd kartek od razu odwołuje otwarcie. |
 | `api/obok.ts`, `slup/otworz.ts` `otworzSlupPodBelka`, `stopa/otworz.ts` `otworzZeSlupa` | Słup pod belką i stopa pod słupem to osobne dokumenty. W obie strony idzie się tą samą drogą: przez `zamienPoZapisie`. |
 | `api/praca.ts` `rozpoznajTenDokument` | Droga powrotu należy do dokumentu, także po „Weź nowszą”, gdy zmienia się sesja. |
-| `api/zapis.ts` `zamienPoZapisie`, `wrocPoZapisie`, `rozwiazKonflikt` | Najpierw zapis, potem wejście. Zmiana dopisana w trakcie zaczyna próbę od nowa, a niezapisany dokument idzie na dysk. Powrót czeka na odpowiedź o wersję, bo odpowiedź dotyczy tego, co jest na ekranie. |
+| `api/zapis.ts` `zamienPoZapisie`, `wrocPoZapisie`, `rozwiazKonflikt` | Najpierw zapis, potem wejście. Zmiana dopisana w trakcie zaczyna próbę od nowa, a niezapisany dokument idzie na dysk. Liczba wpisana w pole bez Entera to też taka zmiana: `zatwierdzPole` zatwierdza ją przed zapisem i po czekaniu. Powrót czeka na odpowiedź o wersję, bo odpowiedź dotyczy tego, co jest na ekranie. |
 | `api/zapis.ts` `naEkranie`, `powrot` | Belka otwarta na ekran zostaje w swojej zakładce, a powrót oddaje zakładkę sprzed wyjścia. |
 | `druk/okno-kartek.ts`, `powloka/index.tsx` `KARTKI`, `stan/wydruk.ts` `wydruk` | Kartki otwierają się tylko wtedy, gdy jest co drukować i ktoś wybrał, co liczy. Gdy rysunek zrobi się pusty, podgląd się zamyka. |
 | `druk/zlecenia.ts` | Zlecenia czekają w kolejce i pamiętają wersję kartek z chwili kliknięcia. Inna wersja albo zamknięty podgląd odwołuje je zdaniem. Gdy kartki są gotowe, ruszają w następnym zadaniu przeglądarki, a przy każdym kroku pytają o to od nowa. |
@@ -56,7 +56,7 @@ Wynik czytaj przez umiejętność `/statechart` z modelem `model/Ekran.tla`, kon
 | `druk/ListaRysunkow.tsx`, `druk/zapis.ts`, `druk/obraz.ts` | Komplet rysunków bierze wydanie z chwili kliknięcia, a pojedynczy rysunek kopiuje się cały, zanim program na cokolwiek zaczeka. |
 | `notka/index.tsx`, `opis/Okno.tsx` `wersja` | Wersja kartek to dokument i wybór użytkownika. Sam podział na kartki jej nie zmienia. |
 | `notka/Strony.tsx` `usePodzial` | Kartki są gotowe dopiero wtedy, gdy zmierzono dokładnie tę treść, która jest na ekranie. |
-| `api/pulpit.ts` | „Drukuj” z menu najpierw otwiera kartki. Przy otwartych kartkach działa jak przycisk. PDF dostaje wydanie, które stoi na stronie, aż plik będzie w pamięci. |
+| `api/pulpit.ts` | Polecenie z menu najpierw zatwierdza otwarte pole, bo menu systemu nie zabiera mu fokusu. „Drukuj” z menu najpierw otwiera kartki. Przy otwartych kartkach działa jak przycisk. PDF dostaje wydanie, które stoi na stronie, aż plik będzie w pamięci. |
 | `docx/Przycisk.tsx`, `docx/index.ts` `pobierzDoWorda` | Strony czyta po kolei, a między rysunkami czeka. Dlatego przyjmuje tylko `Wydanie`. |
 | `pulpit/src/main.ts` `zapiszPdf` | Plik powstaje od razu, a potem program pyta, gdzie go zapisać. |
 
