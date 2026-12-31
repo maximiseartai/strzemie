@@ -56,7 +56,7 @@ function oRamie({ u, bezPretow, zestawienia, powod }: OpisRamy): string[] {
 
 function oElemencie(e: ElementUkladu): readonly string[] {
   switch (e.rodzaj) {
-    case 'belka': return ['Połączenie ze słupem: zakotwienie prętów górnych w węźle i strzemiona w węźle.', 'Smukłość rygla i jego ugięcie razem z ruchem węzłów.', RYSUNEK_BELKI];
+    case 'belka': return ['Połączenie ze słupem: zakotwienie prętów górnych w węźle i strzemiona w węźle.', 'Ruch węzłów po zarysowaniu. Ugięcie rygla liczy się od prostej między jego końcami.', RYSUNEK_BELKI];
     case 'slup': return [RYSUNEK_ELEMENTU];
     case 'stopa': return [...(e.grunt.rodzaj === 'opor' ? ['Skąd jest opór gruntu. Podaj wynik badań podłoża.'] : []), RYSUNEK_ELEMENTU];
     case 'belkaStalowa': return ['Rysunek belki ze stężeniami, połączeniami i wykazem stali.'];

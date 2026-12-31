@@ -170,7 +170,7 @@ interface Przyrost {
 }
 
 /** Przyrost ugięcia: w belce zginanej ukośnie wypadkowy z obu kierunków. */
-const przyrostUgiecia = ({ koncowe, poczatkowe, wBok }: Pick<Przyrost, 'koncowe' | 'poczatkowe' | 'wBok'>): number =>
+export const przyrostUgiecia = ({ koncowe, poczatkowe, wBok }: Pick<Przyrost, 'koncowe' | 'poczatkowe' | 'wBok'>): number =>
   (wBok === undefined ? Math.abs(koncowe - poczatkowe) : Math.hypot(koncowe - poczatkowe, wBok));
 
 export function najgorszeUgiecia(u: Uzytkowanie): Ugiecia {

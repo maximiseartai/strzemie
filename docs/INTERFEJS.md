@@ -215,7 +215,8 @@ Podstawa: badanie, jak rysuje się konstrukcje w innych programach. Katalog `ukl
 - **Wykres** jest po stronie rozciąganej, jeden naraz, a przy przeciąganiu węzła zmienia się w tej samej klatce.
 - **Konstrukcja, która nie stoi**, rusza się tak, jak pozwalają jej podpory, a pod zdaniem stoją zmiany, z których każda sama wystarcza.
 - **Rygiel jak belka.** „Otwórz rygiel BC” albo dwuklik: kamera podjeżdża, reszta ramy blednie i zostają wszystkie widoki belki. Belka bierze siły z ramy, a nowy przekrój od razu wraca do ramy i zmienia jej siły. Zbrojenie na początku jest przykładowe i ekran to mówi, dopóki ktoś go nie zmieni. Cała praca w belce to po powrocie jeden krok cofania.
-- **Czego nie sprawdzamy**, mówi jedno zdanie obok odpowiedzi: przy ramie, że liczy się jak sprężysta, przy ryglu, że bez ugięcia z rysami i smukłości, przy słupie, że bez rys, pożaru i zakotwienia w stopie. O pręcie, którego nośności program nie liczy, nigdy nie mówimy „wytrzyma”.
+- **Czego nie sprawdzamy**, mówi jedno zdanie obok odpowiedzi: przy ramie, że liczy się jak sprężysta, przy ryglu, że siły są bez rys w betonie, a ugięcie już z nimi, przy słupie, że bez rys, pożaru i zakotwienia w stopie. O pręcie, którego nośności program nie liczy, nigdy nie mówimy „wytrzyma”.
+- **Ugięcie rygla żelbetowego** ma jedną liczbę w panelu ramy, w tabeli, w opisie i po otwarciu jak belka: po latach, z rysami i pełzaniem, obok granicy L/250, a pod nią przyrost po ściankach wobec L/500. Sprężyste jest typowo 5 razy mniejsze, więc zostaje tylko tam, gdzie prawdziwego jeszcze nie liczymy, i nazywa się „bez rys”. Obok stoi pasmo z badań: 30% w obie strony, a przy L/h poniżej 10 do dwóch razy więcej. Pilnuje tego `ugiecie-rygla.test.ts`.
 
 ### Rama z obwiednią
 
