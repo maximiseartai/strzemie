@@ -7,7 +7,7 @@ import { expect, it } from 'vitest';
 import { z } from 'zod';
 
 import {
-  ciagnij, ekran, filmDobiegaKonca, mija5Sekund, obliczeniaSieWykladaja, ogladajOdNowa, otworz, pokazOdRazu, przejdz, przychodzi, pusc, wskaz, zacznijOdNowa,
+  ciagnij, ekran, filmDobiegaKonca, mija5Sekund, probaSieWywraca, ogladajOdNowa, otworz, pokazOdRazu, przejdz, przychodzi, pusc, watekUstepuje, wskaz, zacznijOdNowa,
   zgadnij, zmien,
 } from './pekanie-program.ts';
 
@@ -37,7 +37,8 @@ const KROKI = new Map<string, (czego: string | undefined) => void>([
   ['PrzychodziRuch', () => przychodzi('ruch')],
   ['PrzychodziNosnosc', () => przychodzi('nosnosc')],
   ['RuchPrzerwany', mija5Sekund],
-  ['AwariaObliczen', obliczeniaSieWykladaja],
+  ['AwariaObliczen', probaSieWywraca],
+  ['WatekUstepuje', watekUstepuje],
 ]);
 
 function wczytajDrogi(): z.infer<typeof zDrogi> {
@@ -53,7 +54,7 @@ function naEkranie(): string {
 
   return [
     e.belka, e.gest ? 'ciagnie' : '-', e.gdzie, e.bezPytan ? 'bezPytan' : '-', e.stan, e.mowiZeNiesie ? 'niesie' : '-', e.wynik ?? '-', e.wybor ?? '-',
-    e.film ? `${e.film.belka}:${e.film.koniec ? 'koniec' : 'film'}` : (e.dlaczegoBezFilmu ?? '-'), e.moznaZgadywac ? 'zgadnij' : '-', e.liczy ? `${e.liczy.co}:${e.liczy.belka}` : '-',
+    e.film ? `${e.film.belka}:${e.film.koniec ? 'koniec' : 'film'}` : (e.dlaczegoBezFilmu ?? '-'), e.moznaZgadywac ? 'zgadnij' : '-', e.liczy ? `${e.liczy.co}:${e.liczy.belka}${e.liczy.ustepuje ? ':ustepuje' : ''}` : '-',
   ].join(' ');
 }
 

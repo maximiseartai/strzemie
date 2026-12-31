@@ -10,7 +10,7 @@ const TU = import.meta.dirname;
 
 const KAZDY_KROK = ['Pekanie', 'Pekanie-druga'];
 
-const KAZDY_RODZAJ_KROKU = 'Pekanie-szeroko';
+const KAZDY_RODZAJ_KROKU = ['Pekanie-szeroko', 'Pekanie-ciagniecie', 'Pekanie-widoki'];
 
 const NAJWYZEJ_ZMIAN_NA_DRODZE = 2;
 
@@ -63,13 +63,13 @@ const naEkranie = ({ belka, gest, gdzie, bezPytan, zapis: z, liczone }) => [
   z.stan === 'niesie' || (z.stan === 'liczy' && z.pomiar) ? 'niesie' : '-',
   z.wynik ?? '-', z.wybor ?? '-', z.film ? `${z.film.belka}:${z.film.koniec ? 'koniec' : 'film'}` : z.stan === 'bezFilmu' ? z.ruch.co : '-',
   z.stan === 'film' && z.wybor === null ? 'zgadnij' : '-',
-  liczone ? `${liczone.kto === 'nosnosc' ? 'nosnosc' : liczone.etap}:${liczone.belka}` : '-',
+  liczone ? `${liczone.kto === 'nosnosc' ? 'nosnosc' : liczone.etap}:${liczone.belka}${liczone.przerywane ? ':ustepuje' : ''}` : '-',
 ].join(' ');
 
 const sytuacja = ({ belka, gest, gdzie, zapis: z, liczone, czekajace }) => [
-  gest, gdzie, z.stan, z.poprzednia, z.ruch?.co, z.film?.koniec, z.filmOd, z.wybor !== null, z.pomiar === null ? null : z.pomiar === belka,
-  liczone && [liczone.kto, liczone.etap, liczone.belka === belka], czekajace.map((c) => [c.kto, c.belka === belka]),
-].flat(2).join(' ');
+  gest, gdzie === 'belka', z.stan, z.poprzednia === 'niosla', z.ruch?.co, z.film?.koniec, z.wybor !== null, z.pomiar !== null,
+  liczone && [liczone.kto, liczone.etap, liczone.belka === belka, liczone.przerywane, liczone.ponowione], czekajace.length > 0,
+].flat().join(' ');
 
 function zArgumentem(akcja, po) {
   const [belka, , gdzie] = po.split(' ');
@@ -156,9 +156,11 @@ function spis() {
 
 const narzedzia = await znajdzNarzedzia();
 
+const rodzaje = new Set();
+
 const drogi = [
   ...KAZDY_KROK.flatMap((k) => pokryj(graf(narzedzia, k), { rodzaj: (id) => id, przeszlo: new Set() })),
-  ...pokryj(graf(narzedzia, KAZDY_RODZAJ_KROKU), { rodzaj: (_, stan) => sytuacja(stan), przeszlo: new Set() }),
+  ...KAZDY_RODZAJ_KROKU.flatMap((k) => pokryj(graf(narzedzia, k), { rodzaj: (_, stan) => sytuacja(stan), przeszlo: rodzaje })),
 ];
 
 const [akcje, stany] = [spis(), spis()];

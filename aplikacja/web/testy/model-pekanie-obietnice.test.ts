@@ -105,6 +105,17 @@ it('awaria nie zostaje na zawsze: po cofnięciu i ponowieniu ta sama belka liczy
   expect(ekran()).toMatchObject({ belka: 'slaba', stan: 'film', film: { belka: 'slaba', koniec: false } });
 });
 
+it.fails('gdy sama próba się wywróci, program mówi, że nie sprawdził, czy belka pęka', () => {
+  zacznijOdNowa('slaba');
+  obliczeniaSieWykladaja();
+  expect([zdanieNaGorze(), zdaniePodBelka()]).toEqual([NIE_WIADOMO, 'Nie udało się sprawdzić, czy belka pęka. Każda zmiana sprawdza to od nowa.']);
+  zmien('krucha');
+  wszystkoPrzychodzi();
+  zmien('slaba');
+  wszystkoPrzychodzi();
+  expect(ekran()).toMatchObject({ belka: 'slaba', stan: 'film' });
+});
+
 it('kod wątku się nie wczytał: belka zostaje bez próby, a następna dostaje nowy wątek i odpowiedź', () => {
   zacznijOdNowa('slaba');
   kodWatkuSieNieWczytuje();

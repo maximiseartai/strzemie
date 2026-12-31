@@ -12,7 +12,8 @@
     "WRuchuCala": "Dopóki ktoś ciągnie obciążenie albo wpisuje liczbę, belka jest cała: bez pytania, filmu i zdania o pękaniu.",
     "PekajacaMaZdanie": "Belka, o której program wie, że pęka, dostaje pytanie albo zdanie, także wtedy, gdy filmu nie udało się policzyć.",
     "WynikTejBelki": "Gdy program skończył liczyć, zna wynik belki z ekranu albo wie, że jej nie zbada, a nie pamięta poprzedniej.",
-    "FilmuNieMaNaprawde": "Zdanie „Filmu nie ma” nie stoi wtedy, gdy film tej belki właśnie się liczy."
+    "FilmuNieMaNaprawde": "Zdanie „Filmu nie ma” nie stoi wtedy, gdy film tej belki właśnie się liczy.",
+    "NieudanaProbaMaZdanie": "Gdy samej próby nie udało się policzyć, program to mówi, zamiast milczeć."
   },
   "kod": {
     "aplikacja/web/src/stan/pekanie.ts": [
@@ -47,18 +48,16 @@
     ],
     "aplikacja/web/src/stan/liczydlo.ts": [
       "NAJDLUZEJ_MS",
-      "odbierz",
-      "porzucWatek",
-      "przerwij",
-      "uruchom",
-      "wezNastepne",
-      "zlec",
+      "dolacz",
+      "toSamo",
+      "liczenie",
       "zapytajONosnosc",
       "PAMIETANE",
+      "zapamietaj",
       "zbadaj"
     ],
     "aplikacja/web/src/stan/zniszczenie.worker.ts": [
-      "wyslij"
+      "policzRuch"
     ],
     "aplikacja/web/src/stan/pokaz.ts": [
       "utworzPokaz"
@@ -75,6 +74,15 @@
     ],
     "aplikacja/web/src/scena/Odtwarzacz.tsx": [
       "Odtwarzacz"
+    ],
+    "aplikacja/web/src/stan/kolejka-watku.ts": [
+      "zbudujKolejke"
+    ],
+    "aplikacja/web/src/stan/wykonawcy.ts": [
+      "jedenWatek"
+    ],
+    "aplikacja/web/src/stan/pracownik.ts": [
+      "odpowiadajKawalkami"
     ]
   },
   "mutacje": [
@@ -96,7 +104,7 @@
         "!.pomiar = pomiar"
       ],
       "lamie": "NieZapewniaZaWczesnie",
-      "konfiguracja": "Pekanie-szeroko.cfg"
+      "konfiguracja": "Pekanie-ciagniecie.cfg"
     },
     {
       "nazwa": "po otwarciu innej belki zostaje, że poprzednia pękała",
@@ -186,14 +194,14 @@
         "IF OInnej(s, b) THEN s"
       ],
       "lamie": "WRuchuCala",
-      "konfiguracja": "Pekanie-szeroko.cfg"
+      "konfiguracja": "Pekanie-ciagniecie.cfg"
     },
     {
       "nazwa": "awaria filmu przychodzi bez słowa",
-      "gdzie": "liczydlo.ts uruchom, onerror",
+      "gdzie": "liczydlo.ts zbadaj, stan nieudane",
       "zamien": [
-        "ruch |-> \"awaria\"]",
-        "ruch |-> \"brak\"]"
+        "ruch |-> \"awaria\"]))",
+        "ruch |-> \"brak\"]))"
       ],
       "lamie": "PekajacaMaZdanie",
       "konfiguracja": "Pekanie-szeroko.cfg"
@@ -206,7 +214,7 @@
         "Potem([Teraz EXCEPT !.gest = FALSE, !.zapis = PoZmianie(zapis, belka, FALSE)])"
       ],
       "lamie": "WynikTejBelki",
-      "konfiguracja": "Pekanie-szeroko.cfg"
+      "konfiguracja": "Pekanie-ciagniecie.cfg"
     },
     {
       "nazwa": "awaria poprzedniego liczenia zostaje przy nowym",
@@ -217,10 +225,25 @@
       ],
       "lamie": "FilmuNieMaNaprawde",
       "konfiguracja": "Pekanie-szeroko.cfg"
+    },
+    {
+      "nazwa": "awaria próby milczy",
+      "gdzie": "pekanie.ts ocen, ruch === awaria",
+      "zamien": [
+        "IF ~w.proba THEN [z EXCEPT !.stan = \"bezOceny\"]",
+        "IF ~w.proba THEN [z EXCEPT !.stan = \"bezOceny\" ]"
+      ],
+      "lamie": "NieudanaProbaMaZdanie",
+      "konfiguracja": "Pekanie-szeroko.cfg"
     }
   ],
-  "znane": {},
-  "potwierdzono": "8708b02d1e5b",
+  "znane": {
+    "NieudanaProbaMaZdanie": {
+      "konfiguracja": "Pekanie-szeroko.cfg",
+      "co": "Próba wywraca się dwa razy: na ekranie zostaje samo zdanie z normy i nikt nie mówi, że nie sprawdzono, czy belka pęka."
+    }
+  },
+  "potwierdzono": "fa7ebf3516b4",
   "skroty": {
     "aplikacja/web/src/stan/pekanie.ts#nowoOtwarta": "d6685bc9868da62e",
     "aplikacja/web/src/stan/pekanie.ts#jakaByla": "687fa263a807c8cb",
@@ -249,16 +272,14 @@
     "aplikacja/web/src/stan/zniszczenie.ts#poZmianieBelki": "b27afa174b727c31",
     "aplikacja/web/src/stan/zniszczenie.ts#zdanieOPeknieciu": "7244404c6c0615aa",
     "aplikacja/web/src/stan/liczydlo.ts#NAJDLUZEJ_MS": "0c316f2b567688cc",
-    "aplikacja/web/src/stan/liczydlo.ts#odbierz": "ce1744068a0d584c",
-    "aplikacja/web/src/stan/liczydlo.ts#porzucWatek": "8a56c54247ac1e96",
-    "aplikacja/web/src/stan/liczydlo.ts#przerwij": "e5ceeee4b5b5c0ec",
-    "aplikacja/web/src/stan/liczydlo.ts#uruchom": "388e228faccc0b04",
-    "aplikacja/web/src/stan/liczydlo.ts#wezNastepne": "5a20f3a0920a4590",
-    "aplikacja/web/src/stan/liczydlo.ts#zlec": "66ad6aac943918f7",
-    "aplikacja/web/src/stan/liczydlo.ts#zapytajONosnosc": "d9faa470b2d03de0",
+    "aplikacja/web/src/stan/liczydlo.ts#dolacz": "9319dc8bf6267fc4",
+    "aplikacja/web/src/stan/liczydlo.ts#toSamo": "61ebdf74af2cb9cf",
+    "aplikacja/web/src/stan/liczydlo.ts#liczenie": "7157d9246ec68bf6",
+    "aplikacja/web/src/stan/liczydlo.ts#zapytajONosnosc": "e9e4ce28cd389939",
     "aplikacja/web/src/stan/liczydlo.ts#PAMIETANE": "a457dc548946553a",
-    "aplikacja/web/src/stan/liczydlo.ts#zbadaj": "a8791f9698692177",
-    "aplikacja/web/src/stan/zniszczenie.worker.ts#wyslij": "0d5fc2b108d9b943",
+    "aplikacja/web/src/stan/liczydlo.ts#zapamietaj": "47127fba0eec4404",
+    "aplikacja/web/src/stan/liczydlo.ts#zbadaj": "d713f67c8df58918",
+    "aplikacja/web/src/stan/zniszczenie.worker.ts#policzRuch": "f6303ac4e2204f24",
     "aplikacja/web/src/stan/pokaz.ts#utworzPokaz": "383199158c9ab21b",
     "aplikacja/web/src/stan/projekt.ts#zmienProjekt": "128f2a77a8e175d1",
     "aplikacja/web/src/stan/projekt.ts#zakonczGest": "cc18394aaa378365",
@@ -266,6 +287,9 @@
     "aplikacja/web/src/stan/projekt.ts#ponow": "de6aea03fb7b2720",
     "aplikacja/web/src/stan/projekt.ts#otworzProjekt": "fe29cfa73b9d89a5",
     "aplikacja/web/src/stan/dokument.ts#migawka": "f5c4d10fe6b7999b",
-    "aplikacja/web/src/scena/Odtwarzacz.tsx#Odtwarzacz": "5be90701638422cf"
+    "aplikacja/web/src/scena/Odtwarzacz.tsx#Odtwarzacz": "5be90701638422cf",
+    "aplikacja/web/src/stan/kolejka-watku.ts#zbudujKolejke": "ab9c100998129a19",
+    "aplikacja/web/src/stan/wykonawcy.ts#jedenWatek": "429400e6139bb87c",
+    "aplikacja/web/src/stan/pracownik.ts#odpowiadajKawalkami": "30ec0c323a6a7fd8"
   }
 }

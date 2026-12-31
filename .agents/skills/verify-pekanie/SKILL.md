@@ -24,6 +24,7 @@ Wynik próby przychodzi z osobnego wątku, zwykle po ułamku sekundy, a film cie
 | `PekajacaMaZdanie` | Belka, o której wiadomo, że pęka, dostaje pytanie albo zdanie, także bez filmu. | Ktoś odpowiada i nic się nie dzieje. |
 | `WynikTejBelki` | Po policzeniu program zna wynik belki z ekranu albo wie, że jej nie zbada. | Następna zmiana nie pyta i nie pokazuje filmu. |
 | `FilmuNieMaNaprawde` | „Filmu nie ma” nie stoi, gdy film właśnie się liczy. | Ktoś przestaje czekać na film, który zaraz będzie. |
+| `NieudanaProbaMaZdanie` | Gdy samej próby nie udało się policzyć, program to mówi. | Milczenie wygląda jak „sprawdzone, nie pęka”. |
 
 Naruszenie znane i jeszcze nienaprawione stoi w `model/opis.json` w polu `znane`, a w teście obietnic jako `it.fails`.
 
@@ -34,7 +35,13 @@ Na jednej rzeczy obietnica się kończy: w trakcie ciągnięcia „choć by nie 
 - `npm run modele -- pekanie`: poniżej minuty. Potrzebuje Javy, a TLC pobiera samo.
 - `npx vitest run aplikacja/web/testy/model-pekanie`: kilka sekund. `model-pekanie.test.ts` przechodzi drogi z modelu na prawdziwym kodzie razem z kodem wątku i po każdym kroku porównuje ekran. `model-pekanie-obietnice.test.ts` opowiada najważniejsze z nich słowami użytkownika i sprawdza zdania.
 
-Wynik czytaj przez umiejętność `/statechart` z modelem `model/Pekanie.tla` i widokiem `model/widok.mjs`. Do rysunku są `Pekanie.cfg` (dokładasz ciężar) i `Pekanie-druga.cfg` (następna belka, gdy poprzednia leży). `Pekanie-szeroko.cfg` sprawdza wszystko naraz: trzy belki, wszystkie widoki, ciągnięcie, awarie i dowolnie wiele zmian.
+Wynik czytaj przez umiejętność `/statechart` z modelem `model/Pekanie.tla` i widokiem `model/widok.mjs`. Do rysunku są `Pekanie.cfg` (dokładasz ciężar) i `Pekanie-druga.cfg` (następna belka, gdy poprzednia leży). Pozostałe trzy sprawdzają dowolnie wiele zmian:
+
+| Konfiguracja | Belki | Widoki | Ciągnięcie | Awarie |
+| --- | --- | --- | --- | --- |
+| `Pekanie-szeroko.cfg` | jedna niesie, dwie pękają | bryła i wykresy | nie | tak |
+| `Pekanie-ciagniecie.cfg` | jedna niesie, dwie pękają | bryła | tak | nie |
+| `Pekanie-widoki.cfg` | jedna niesie, jedna pęka | bryła, bryła z paskiem, wykresy | tak | tak |
 
 ## Czy Twoja zmiana tego dotyczy
 
@@ -48,7 +55,9 @@ Wynik czytaj przez umiejętność `/statechart` z modelem `model/Pekanie.tla` i 
 | `zniszczenie.ts` `oTej` | Zapisu nie da się odczytać bez podania belki. Dla innej niż jego własna nic nie wiadomo. |
 | `zniszczenie.ts` `poZmianieBelki`, `zbadajBelke`, `zmierz` | Zmiana poza gestem zleca próbę, zmiana w geście szybki pomiar. Odpowiedź o innej belce albo w trakcie gestu przepada. |
 | `zniszczenie.ts` `odejdzOdPytania` | Odejście od belki w trakcie pytania kończy je, a po powrocie belka leży pęknięta. |
-| `liczydlo.ts` | Wątek liczy jedno naraz, a od każdego pytającego czeka tylko najnowsze zlecenie. Zbadana belka odpowiada od razu. Awaria nie zostaje w pamięci, a następne zlecenie dostaje nowy wątek. |
+| `liczydlo.ts` | Zbadana belka odpowiada od razu z pamięci. Próba przychodzi raz, film po niej. Awaria nie zostaje w pamięci. |
+| `kolejka-watku.ts` | Wątek liczy jedno naraz, a od każdego pytającego czeka tylko najnowsze pytanie. Kto wraca do liczonej belki, dostaje od razu to, co już policzono. Film, na który nikt nie czeka, wątek porzuca po próbie. Po awarii kolejka raz próbuje sama. |
+| `wykonawcy.ts`, `pracownik.ts` | Wątek po awarii jest nowy, a wiadomość ze starego przepada. |
 | `zniszczenie.worker.ts` | Najpierw próba, potem film, a film tylko dla belki, która pęka, albo dla pierwszego badania. |
 | `projekt.ts`, `dokument.ts` `migawka` | Cofnięcie i „Wróć do tamtej” oddają tę samą belkę, a nie jej kopię. |
 

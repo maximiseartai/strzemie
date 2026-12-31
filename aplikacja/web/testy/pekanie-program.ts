@@ -248,11 +248,11 @@ export function zdanieNaGorze(): string {
   return zdanieOPeknieciu(model, wiadomo()) ?? odpowiedz({ sprawdzenia, zapas, niePeka: mowiZeNiesie(wiadomo()) }).zdanie;
 }
 
-export function zdaniePodBelka(): string {
+export function zdaniePodBelka(): string | null {
   const [w, { model }] = [wiadomo(), policzona()];
-  const zdanie = w.stan === 'bezFilmu' ? zdanieBezFilmu(model, w) : zdanieKoncowe(model, film(), w.stan === 'film' ? w.wybor : null);
+  const zdanie = w.stan === 'film' ? zdanieKoncowe(model, w.pokaz, w.wybor) : w.stan === 'bezFilmu' ? zdanieBezFilmu(model, w) : null;
 
-  return zdanie.replaceAll('\u202F', ' ');
+  return zdanie?.replaceAll('\u202F', ' ') ?? null;
 }
 
 const ILE_WYPYCHA_Z_PAMIECI = 6;

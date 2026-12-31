@@ -70,24 +70,43 @@ Wynik(p) == [proba |-> p # "nic", ruch |-> CASE p = "ruch" -> "jest" [] p = "prz
 
 ZRuchem(z) == z.ruch = "zawsze" \/ z.belka \notin Niosace
 
-JestWPamieci(s, z) == z.kto = "belka" /\ s.pamiec[z.belka] # "nic" /\ ~(s.pamiec[z.belka] = "proba" /\ ZRuchem(z))
-
-RECURSIVE WezNastepne(_)
-WezNastepne(s) ==
-  IF s.liczone # NIC \/ s.czekajace = <<>> THEN s
-  ELSE LET z == Head(s.czekajace)
-           t == [s EXCEPT !.czekajace = Tail(@)]
-       IN IF JestWPamieci(t, z) THEN WezNastepne(Odbior(t, z, Wynik(t.pamiec[z.belka]))) ELSE [t EXCEPT !.liczone = z]
+JestWPamieci(s, z) == s.pamiec[z.belka] # "nic" /\ ~(s.pamiec[z.belka] = "proba" /\ ZRuchem(z))
 
 BezPytajacego(s, kto) == SelectSeq(s.czekajace, LAMBDA q : q.kto # kto)
 
-Zlec(s, z) == WezNastepne([s EXCEPT !.czekajace = Append(BezPytajacego(s, z.kto), z)])
+Czeka(s, kto) == \E i \in 1..Len(s.czekajace) : s.czekajace[i].kto = kto
 
-Zlecenie(kto, b, ruch) == [kto |-> kto, belka |-> b, ruch |-> ruch, etap |-> "proba"]
+CzekaNaTo(s) == s.liczone.odbiera /\ ~Czeka(s, s.liczone.kto)
+
+UstapNowszym(s) == IF s.liczone = NIC THEN s ELSE IF CzekaNaTo(s) THEN s ELSE [s EXCEPT !.liczone.przerywane = TRUE]
+
+Zacznij(z, ponowione, powiedziane) ==
+  [kto |-> z.kto, belka |-> z.belka, ruch |-> z.ruch, etap |-> "proba", przerywane |-> FALSE, ponowione |-> ponowione, odbiera |-> TRUE, powiedziane |-> powiedziane]
+
+WezNastepne(s) == IF s.liczone # NIC \/ s.czekajace = <<>> THEN s ELSE [s EXCEPT !.liczone = Zacznij(Head(s.czekajace), FALSE, FALSE), !.czekajace = Tail(@)]
+
+ToSamo(a, b) == a.kto = b.kto /\ a.belka = b.belka /\ a.ruch = b.ruch
+
+NaSwoimMiejscu(s, z) == IF Czeka(s, z.kto) THEN [i \in 1..Len(s.czekajace) |-> IF s.czekajace[i].kto = z.kto THEN z ELSE s.czekajace[i]] ELSE Append(s.czekajace, z)
+
+LiczySieToSamo(s, z) == IF s.liczone = NIC THEN FALSE ELSE ~s.liczone.przerywane /\ ToSamo(s.liczone, z)
+
+Zapytaj(s, z) ==
+  IF LiczySieToSamo(s, z)
+  THEN LET dotad == s.liczone.etap = "ruch"
+           t == [s EXCEPT !.czekajace = BezPytajacego(s, z.kto), !.liczone.odbiera = TRUE, !.liczone.powiedziane = dotad]
+       IN IF dotad THEN Odbior(t, z, Wynik("proba")) ELSE t
+  ELSE WezNastepne(UstapNowszym([s EXCEPT !.czekajace = NaSwoimMiejscu(s, z)]))
+
+Odwolaj(s, kto) ==
+  LET t == [s EXCEPT !.czekajace = BezPytajacego(s, kto)]
+  IN UstapNowszym(IF t.liczone = NIC THEN t ELSE IF t.liczone.kto = kto THEN [t EXCEPT !.liczone.odbiera = FALSE, !.liczone.powiedziane = FALSE] ELSE t)
+
+Zlecenie(kto, b, ruch) == [kto |-> kto, belka |-> b, ruch |-> ruch]
 
 ZbadajBelke(s) ==
   LET z == Zlecenie("belka", s.zapis.belka, IF s.zapis.poprzednia = "otwarto" THEN "zawsze" ELSE "gdyPeka")
-  IN IF JestWPamieci(s, z) THEN Odbior([s EXCEPT !.czekajace = BezPytajacego(s, z.kto)], z, Wynik(s.pamiec[z.belka])) ELSE Zlec(s, z)
+  IN IF JestWPamieci(s, z) THEN Odbior(Odwolaj(s, z.kto), z, Wynik(s.pamiec[z.belka])) ELSE Zapytaj(s, z)
 
 NaPoczatku(b) == [belka |-> b, gest |-> FALSE, gdzie |-> "belka", bezPytan |-> FALSE, zapis |-> NowoOtwarta(b), liczone |-> NIC, czekajace |-> <<>>, pamiec |-> [q \in Belki |-> "nic"], zmiany |-> 0]
 
@@ -132,7 +151,7 @@ WrocDoTamtej(b) ==
 Ciagnij(b) ==
   /\ Gesty
   /\ MoznaZmienic(b)
-  /\ Potem(Zlec([InnaBelka(b) EXCEPT !.gest = TRUE, !.zapis = PoZmianie(zapis, b, TRUE)], Zlecenie("nosnosc", b, "gdyPeka")))
+  /\ Potem(Zapytaj([InnaBelka(b) EXCEPT !.gest = TRUE, !.zapis = PoZmianie(zapis, b, TRUE)], Zlecenie("nosnosc", b, "gdyPeka")))
 
 Pusc ==
   /\ gest
@@ -174,34 +193,51 @@ Przejdz(m) ==
   /\ LET s == [Teraz EXCEPT !.gdzie = m]
      IN Potem(IF zapis.stan = "pytanie" /\ ~MozePytac(s) THEN PoPytaniu(s, NIC, "poWszystkim") ELSE s)
 
-Zapamietaj(co) == [Teraz EXCEPT !.pamiec[liczone.belka] = co]
+Porzuc(s) == WezNastepne([s EXCEPT !.liczone = NIC])
+
+CzekaTez(s) == \E i \in 1..Len(s.czekajace) : ToSamo(s.czekajace[i], s.liczone)
+
+Zakoncz(s, co) ==
+  LET z == s.liczone
+      odbiera == z.odbiera \/ CzekaTez(s)
+      t == [s EXCEPT !.liczone = NIC, !.czekajace = SelectSeq(@, LAMBDA q : ~ToSamo(q, z)), !.pamiec[z.belka] = IF odbiera /\ z.kto = "belka" THEN co ELSE @]
+  IN WezNastepne(IF odbiera THEN Odbior(t, z, Wynik(co)) ELSE t)
 
 PrzychodziProba ==
   /\ liczone # NIC
   /\ liczone.kto = "belka"
   /\ liczone.etap = "proba"
-  /\ LET dalej == IF ZRuchem(liczone) THEN [liczone EXCEPT !.etap = "ruch"] ELSE NIC
-     IN Potem(WezNastepne(Odbior([Zapamietaj("proba") EXCEPT !.liczone = dalej], liczone, Wynik("proba"))))
+  /\ LET dalej == [Teraz EXCEPT !.liczone.etap = "ruch", !.liczone.powiedziane = @ \/ liczone.odbiera]
+     IN Potem(IF ~ZRuchem(liczone) THEN Zakoncz(Teraz, "proba")
+              ELSE IF liczone.odbiera /\ ~liczone.powiedziane THEN Odbior(dalej, liczone, Wynik("proba")) ELSE dalej)
 
 PrzychodziRuch ==
   /\ liczone # NIC
   /\ liczone.etap = "ruch"
-  /\ Potem(WezNastepne(Odbior([Zapamietaj("ruch") EXCEPT !.liczone = NIC], liczone, Wynik("ruch"))))
+  /\ Potem(Zakoncz(Teraz, "ruch"))
 
 RuchPrzerwany ==
   /\ liczone # NIC
   /\ liczone.etap = "ruch"
-  /\ Potem(WezNastepne(Odbior([Zapamietaj("przerwany") EXCEPT !.liczone = NIC], liczone, Wynik("przerwany"))))
+  /\ Potem(Zakoncz(Teraz, "przerwany"))
+
+WatekUstepuje ==
+  /\ liczone # NIC
+  /\ liczone.etap = "ruch"
+  /\ liczone.przerywane
+  /\ Potem(Porzuc(Teraz))
 
 AwariaObliczen ==
   /\ Awarie
   /\ liczone # NIC
-  /\ Potem(WezNastepne(Odbior([Teraz EXCEPT !.liczone = NIC], liczone, [proba |-> liczone.etap = "ruch", ruch |-> "awaria"])))
+  /\ Potem(IF ~CzekaNaTo(Teraz) THEN Porzuc(Teraz)
+           ELSE IF liczone.ponowione THEN WezNastepne(Odbior([Teraz EXCEPT !.liczone = NIC], liczone, [proba |-> liczone.powiedziane, ruch |-> "awaria"]))
+           ELSE [Teraz EXCEPT !.liczone = Zacznij(liczone, TRUE, liczone.powiedziane)])
 
 PrzychodziNosnosc ==
   /\ liczone # NIC
   /\ liczone.kto = "nosnosc"
-  /\ Potem(WezNastepne(Odbior([Teraz EXCEPT !.liczone = NIC], liczone, Wynik("proba"))))
+  /\ Potem(LET t == [Teraz EXCEPT !.liczone = NIC, !.czekajace = SelectSeq(@, LAMBDA q : ~ToSamo(q, liczone))] IN WezNastepne(Odbior(t, liczone, Wynik("proba"))))
 
 Next ==
   \/ \E b \in Belki : Zmien(b)
@@ -218,6 +254,7 @@ Next ==
   \/ PrzychodziProba
   \/ PrzychodziRuch
   \/ RuchPrzerwany
+  \/ WatekUstepuje
   \/ AwariaObliczen
   \/ PrzychodziNosnosc
 
@@ -255,7 +292,8 @@ PekajacaMaZdanie == Policzone /\ zapis.wynik = belka /\ belka \notin Niosace => 
 
 WynikTejBelki == Policzone => Widac.stan # "liczy" /\ Widac.wynik \in {belka, NIC}
 
-FilmTejBelkiSieLiczy == IF liczone = NIC THEN FALSE ELSE liczone.etap = "ruch" /\ liczone.belka = belka
+FilmZarazPrzyjdzie == IF liczone = NIC THEN FALSE ELSE liczone.etap = "ruch" /\ liczone.belka = belka /\ CzekaNaTo(Teraz) /\ ~liczone.przerywane
 
-FilmuNieMaNaprawde == Widac.stan = "bezFilmu" => ~FilmTejBelkiSieLiczy
+FilmuNieMaNaprawde == Widac.stan = "bezFilmu" => ~FilmZarazPrzyjdzie
+NieudanaProbaMaZdanie == CoWiadomo.ruch # NIC /\ CoWiadomo.wynik = NIC => IF CoWiadomo.ruch.co = "awaria" THEN Widac.stan = "nieudana" ELSE TRUE
 ====
