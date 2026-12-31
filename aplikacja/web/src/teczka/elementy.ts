@@ -2,7 +2,7 @@
  * Płyta, żebro i podciąg otwarte jak belka, tą samą drogą co rygiel ramy. Obciążenia z elementów wyżej są w belce tylko do oglądania,
  * a wszystko, co ktoś w niej zmieni, od razu wraca do teczki i zmienia siły niżej.
  */
-import { analizujPlyte, obieMetody, poleKola, projektPlyty, type GrupaPretow, type ObieMetody, type Plyta, type Projekt, type RodzajObciazenia } from '@strzemie/silnik';
+import { analizuj, analizujPlyte, obieMetody, poleKola, projektPlyty, type GrupaPretow, type ObieMetody, type Plyta, type Projekt, type RodzajObciazenia } from '@strzemie/silnik';
 import {
   bezPretowPlyty, dlugoscPlyty, ileSztuk, maPierwszeZbrojenie, nazwaElementu, plytaZOdpornoscia, policzSily, projektZSilami, rzutTeczki, silySztuki, ustawGrubosc, zeStropu, type Element, type Sily, type SkrotWyniku, type Teczka,
 } from '@strzemie/strop';
@@ -152,7 +152,7 @@ export function otwartyElement(t0: Teczka, id: string, nr: number, ktora: 'najgo
       const zSilami = nowa === t0 ? poczatek : belkaElementu(nowa, policzSily(nowa), id, nr);
       return !zSilami || rowne(zeStropuWBelce(zSilami), zeStropuWBelce(belka)) ? belka : zSilami;
     },
-    sily: () => null, popraw: (w) => w, slupy, grupy, doProby: plyta ? doProbyPlyty : (p) => p, ...(plyta && { analizuj: analizaPasma, bezObciazen: NIE_NA_PLYCIE }),
+    czym: plyta ? 'pasmo' : 'belka', policz: plyta ? analizaPasma : (p) => analizuj(p), slupy, grupy, doProby: plyta ? doProbyPlyty : (p) => p, ...(plyta && { bezObciazen: NIE_NA_PLYCIE }),
     przyklad: (p) => !plyta && maPierwszeZbrojenie(p),
     zPretamiPlyty: e0.rodzaj === 'belka' && poczatek.zbrojenie.polki?.zginaniePlyty !== e0.projekt.zbrojenie.polki?.zginaniePlyty,
     uwaga: [ktoraSztuka(e0, ktora), skad].filter(Boolean).join(' '),

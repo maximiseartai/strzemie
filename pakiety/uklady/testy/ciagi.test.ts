@@ -2,11 +2,11 @@ import { describe, expect, it } from 'vitest';
 import { nowyProjekt, obwiedniaSgn, PARAMETRY_PL, zbudujModel } from '@strzemie/silnik';
 import { przegubowe } from '../../silnik/testy/pomoc.ts';
 import {
-  belkaZUkladu, ciagPreta, przypadkiElementu, ramaWKombinacjach, skladKombinacji, skrajnaNaPrecie, wstawWezel, zestawienieRygli, zestawienieStop, zUklad,
+  belkaZUkladu, ciagPreta, ramaWKombinacjach, skladKombinacji, skrajnaNaPrecie, wstawWezel, zestawienieRygli, zestawienieStop, zUklad,
   type ElementBelka, type Pret, type RamaWKombinacjach, type Uklad, type ZestawienieRygla,
 } from '../src/index.ts';
 import { losowaRama } from './losowa-rama.ts';
-import { losowe, UTWIERDZENIE } from './pomoc.ts';
+import { losowe, silyBezOdmowy, UTWIERDZENIE } from './pomoc.ts';
 
 const policzona = (u: Uklad): RamaWKombinacjach => {
   const r = ramaWKombinacjach(u);
@@ -95,7 +95,7 @@ describe('węzeł wstawiony w rygiel niczego nie zmienia', () => {
         const belka = belkaZUkladu(zElementem, 'R');
         const model = zbudujModel({ ...belka, obciazenia: [], belka: { ...belka.belka, podpory: przegubowe([0, L]) } });
 
-        return obwiedniaSgn(model, przypadkiElementu(zElementem, 'R', model));
+        return obwiedniaSgn(model, silyBezOdmowy(zElementem, 'R', model));
       };
 
       const [a, b] = [obwiednia(cala), obwiednia(podzielona)];

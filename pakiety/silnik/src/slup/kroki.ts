@@ -19,6 +19,7 @@ import { nosnoscPrzySile, opiszNosnosc } from './nosnosc.ts';
 import { KIERUNKI, kierunekSily, przygotuj, slupWOgniu, wektor, type UkosneSlupa, type WynikKierunku, type WynikSlupa } from './ocena.ts';
 import type { GeometriaSlupa } from './przekroj.ts';
 import { scinanieSlupa } from './scinanie.ts';
+import { opiszSkrecanie } from './skrecanie-kroki.ts';
 import { opiszWymiarowanie, wymiarujSlup } from './wymiarowanie.ts';
 
 /**
@@ -26,7 +27,7 @@ import { opiszWymiarowanie, wymiarujSlup } from './wymiarowanie.ts';
  * @param nr zestaw sił, brak = ten, który decyduje
  */
 export function krokiSlupa(dane: DaneSlupa, wynik: WynikSlupa, nr = wynik.miarodajny): RozdzialSlupa[] {
-  const { zestaw, kierunki, ukosne: u } = wynik.zestawy[nr]!;
+  const { zestaw, kierunki, ukosne: u, scinanie, skrecanie } = wynik.zestawy[nr]!;
   const { geometria: g } = wynik;
   const oPelzaniu: Krok[] = [];
   const k = przygotuj(dane, zestaw.sytuacja, g, oPelzaniu);
@@ -43,6 +44,9 @@ export function krokiSlupa(dane: DaneSlupa, wynik: WynikSlupa, nr = wynik.miarod
     id, tytul, uwaga, czesci: czesci.map((c) => ({ ...c, kroki: wgNormy('EC2-1-1:2008', c.kroki.map((q) => ({ ...q, podstawienie: q.podstawienie.replaceAll('Infinity', String.raw`\infty`) }))) })),
   });
   const wymiarowania = KIERUNKI.map((q) => ({ q, w: wymiarujSlup(dane, zestaw.sytuacja, q, zestaw.N, Math.abs(kierunki[q].MEd), g.symetria[q] ? 'symetryczne' : 'niesymetryczne') }));
+  const krokiSkrecania: Krok[] = [];
+
+  if (skrecanie) opiszSkrecanie({ dane, nr, skrecanie, scinanie: [scinanie.pion, scinanie.bok] }, krokiSkrecania);
   const warunki: Krok[] = [];
   warunkiKonstrukcyjne(dane, g, Math.max(...dane.zestawy.map((z) => z.N)), warunki);
   return [
@@ -65,6 +69,7 @@ export function krokiSlupa(dane: DaneSlupa, wynik: WynikSlupa, nr = wynik.miarod
       scinanieSlupa(dane, g, zestaw, q, kierunki[q].strona, kroki);
       return { nazwa: `Ścinanie ${kierunekSily(dane.kierunki[q].nazwa)}`, kroki };
     })),
+    ...(skrecanie ? [rozdzial('skrecanie', 'Skręcanie', [{ nazwa: 'Skręcanie z pozostałymi siłami', kroki: krokiSkrecania }])] : []),
     rozdzial('konstrukcja', 'Pręty i strzemiona', [{ nazwa: 'Warunki', kroki: warunki }]),
     ...(dane.odpornosc === undefined ? [] : [krokiOgnia(dane, wynik, dane.odpornosc)]),
   ];
@@ -101,6 +106,7 @@ function krokiSil({ kierunki }: DaneSlupa, z: ZestawSil): Krok[] {
   const krok = (symbol: string, nazwa: string, wynik: number, jednostka: string, opis: string): Krok => ({ symbol, nazwa, opis, wynik, jednostka, punkt: '', wzor: symbol, podstawienie: tex(wynik, 2) });
   return [
     krok('N_{Ed}', z.N < 0 ? 'Siła rozciągająca' : 'Siła ściskająca', z.N, 'kN', 'Największa na wysokości słupa. Dodatnia ściska.'),
+    ...(z.T === 0 ? [] : [krok('T_{Ed}', 'Moment skręcający', z.T, 'kNm', 'Największy na wysokości słupa. Obraca słup wokół jego osi.')]),
     ...KIERUNKI.flatMap((q) => {
       const os = q === 'pion' ? 'y' : 'z';
       const m = z[q];

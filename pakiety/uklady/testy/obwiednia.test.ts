@@ -4,9 +4,10 @@ import { analizuj, nowyProjekt, obwiedniaSgn, PARAMETRY_PL, zbudujModel, type Pa
 import { przegubowe } from '../../silnik/testy/pomoc.ts';
 import { stanyPrzechylu } from '../src/imperfekcje.ts';
 import {
-  belkaZUkladu, miejscePreta, mnoznikiElementu, obwiedniaRamy, policzSlupUkladu, policzUklad, przechylRamy, przypadkiElementu, ramaWKombinacjach, silyOdpowiadajace, skrajnaNaPrecie, skrajnaWMiejscu, stanKombinacjiRamy, wykresPreta, zUklad,
+  belkaZUkladu, miejscePreta, mnoznikiElementu, obwiedniaRamy, policzSlupUkladu, policzUklad, przechylRamy, ramaWKombinacjach, silyOdpowiadajace, skrajnaNaPrecie, skrajnaWMiejscu, stanKombinacjiRamy, wykresPreta, zUklad,
   type ElementBelka, type ElementSlup, type RamaWKombinacjach, type SilaPreta, type Stan, type Uklad,
 } from '../src/index.ts';
+import { silyBezOdmowy } from './pomoc.ts';
 import { losowaRama, wypisz } from './losowa-rama.ts';
 
 const SILY = ['M', 'V', 'N'] as const;
@@ -150,7 +151,7 @@ describe('rygiel i słup biorą siły z tej samej obwiedni', () => {
     // Współczynniki ramy mają jednego właściciela, więc γ_Q = 1,2 wpisane w elemencie nie wygrywa.
     expect(projekt.parametry.gammaQ).toBe(1.5);
     const model = zbudujModel(projekt);
-    const o = obwiedniaSgn(model, przypadkiElementu(b, 'R', model));
+    const o = obwiedniaSgn(model, silyBezOdmowy(b, 'R', model));
     const zgodne = (a: number, v: number, dokladnosc: number, co: string) => expect(Math.abs(a - v), `${co}: ${a} i ${v}`).toBeLessThan(dokladnosc * Math.max(Math.abs(v), 1));
     zgodne(o.Mmin[0]!, skrajnaWMiejscu(r, 'sgn', 'M', miejscePreta(r, r.rama.model.numerPreta.get(rygiel)!, 0), -1).wartosc, 1e-6, 'M nad lewym słupem');
     zgodne(Math.max(...o.Vmax), naj(rygiel, 'V', 1), 1e-6, 'V');
@@ -161,7 +162,7 @@ describe('rygiel i słup biorą siły z tej samej obwiedni', () => {
     // Rygiel otwarty z komórki zestawienia pokazuje w stanie obliczeniowym właśnie ten układ.
     const wybrana = skrajnaWMiejscu(r, 'sgn', 'M', miejscePreta(r, r.rama.model.numerPreta.get(rygiel)!, 0), -1);
     const zPodporami = { ...projekt, belka: { ...projekt.belka, podpory: przegubowe([0, L], { szerokosc: 400 }, (i) => (i ? 'B1' : 'A1')) } };
-    const sily = przypadkiElementu(b, 'R', zbudujModel(zPodporami));
+    const sily = silyBezOdmowy(b, 'R', zbudujModel(zPodporami));
     const w = analizuj(zPodporami, undefined, sily, mnoznikiElementu(r, wybrana.kombinacja));
     if (!w.ok) throw new Error(w.uwagi[0]!.tresc);
     zgodne(w.analiza.stany.sgn.sily.M[0]!, wybrana.wartosc, 1e-6, 'M w wybranym układzie');

@@ -3,15 +3,17 @@
  * a `przypadkiElementu` oddaje siły z układu w postaci, którą biorą kombinacje i sprawdzenia żelbetu w silniku.
  */
 import {
-  ID_CIEZARU_WLASNEGO, ID_OSIADANIA, obrotBelki, przesloWMiejscu, przestrzenBelki, trzyma, trzymanaZBoku, zaokraglijX, type Model as ModelBelki, type Obciazenie, type Podpora, type Projekt, type Przypadek, type PrzegubBelki,
-  type Reakcja, type Tablica,
+  analizuj, ID_CIEZARU_WLASNEGO, ID_OSIADANIA, obrotBelki, przesloWMiejscu, przestrzenBelki, trzyma, trzymanaZBoku, zaokraglijX, zbudujModel, type Model as ModelBelki, type Obciazenie, type Podpora, type Projekt, type Przypadek, type PrzegubBelki,
+  type Reakcja, type SprawdzenieRachunku, type Tablica,
 } from '@strzemie/silnik';
+import { wymagane } from '@strzemie/silnik/wspolne';
 import { osiePodpory, wiersz } from './osie.ts';
 import { jestZKlimatu, RUCHY, zRelacja, zUklad, type ElementBelka, type ElementPretow, type ElementUkladu, type KoniecPreta, type ObciazenieUkladu, type PodporaWezla, type Pret, type PrzypadekUkladu, type Ruch, type Uklad, type Wezel } from './schemat.ts';
 import { wolneRuchy } from './statyka/niezmiennosc.ts';
 import type { Stan } from './statyka/rozwiaz.ts';
 import { parametryWRamie, przechylSlownie, ramaWKombinacjach, tozsamosc, type KombinacjaRamy, type RamaWKombinacjach } from './rama.ts';
 import { wStacjach, zlozStany, type Policzony } from './wyniki.ts';
+import { LICZY_WSZYSTKIE_SILY, uwagiOdmowy, ZuzyteSily, type WynikElementu } from './zuzycie-sil.ts';
 
 const [MATERIAL, PRZEKROJ, ELEMENT] = ['beton', 'przekroj', 'belka'];
 const BEZ_WIEZI: PodporaWezla['wiezy'] = { x: 'wolny', y: 'wolny', z: 'wolny', wokolX: 'wolny', wokolY: 'wolny', wokolZ: 'wolny' };
@@ -206,11 +208,16 @@ export function belkaZUkladu(uklad: Uklad, idElementu: string): Projekt {
  * Siła podłużna i zginanie w bok są w wyniku zawsze, gdy rama je daje, także gdy model belki ich nie przewidział. `analizuj` je wtedy bierze.
  * @param belka model z `zbudujModel(belkaZUkladu(...))`, z jego stacjami i przekrojem
  */
-export function przypadkiElementu(uklad: Uklad, idElementu: string, belka: ModelBelki): Przypadek[] {
+export function przypadkiElementu(uklad: Uklad, idElementu: string, belka: ModelBelki): SilyBelkiUkladu {
   const e = element(uklad, idElementu, 'belka');
   const r = ramaWKombinacjach(uklad, e.parametry);
-  if (!r.ok) throw new Error(r.uwagi.map((u) => u.tresc).join(' '));
+
+  if (!r.ok) return r;
   const { rama, opis, wersje } = r;
+  const zuzyte = ZuzyteSily.zRamy(r, e.prety.map((id) => wymagane(rama.model.numerPreta.get(id), `pręt ${id}`)), { ...LICZY_WSZYSTKIE_SILY, zBoku: trzymanaZBoku(belka.projekt) ? 'trzymane' : 'liczone' });
+
+  if (!(zuzyte instanceof ZuzyteSily)) return { ok: false, uwagi: uwagiOdmowy('belka', zuzyte) };
+
   const stacje = przypiszStacje(rama, e, belka);
   const stany = wersje.flatMap(({ strona, dodatek, znak }) => opis.map((o, k) => {
     const stan = dodatek ? zlozStany([rama.stany[k]!, dodatek[k]!], [1, znak]) : rama.stany[k]!;
@@ -221,12 +228,24 @@ export function przypadkiElementu(uklad: Uklad, idElementu: string, belka: Model
   const bok = belka.przestrzen?.bok || (!trzymanaZBoku(belka.projekt) && jest((s) => [s.bM, s.bV]));
   const przesla = przeslaPretow(rama, stacje, belka);
 
-  return stany.map(({ o, o: { przeslo: pret }, strona, wersja, sily }): Przypadek => ({
+  return { ok: true, sily: zuzyte, przypadki: stany.map(({ o, o: { przeslo: pret }, strona, wersja, sily }): Przypadek => ({
     ...tozsamosc(o, pret === null ? null : (przesla.get(pret) ?? null)), ...wersja,
     zUkladu: { nazwaSchematu: nazwaSchematu(o.zrodlo), pret: pret === null ? null : rama.model.prety[pret]!.dane.id, przechyl: przechylSlownie(strona) },
     ...stanElementu(sily, belka.przestrzen || N || bok ? { N, bok } : null),
-  }));
+  })) };
 }
+
+export function policzBelkeUkladu(uklad: Uklad, idElementu: string): WynikElementu<{ sprawdzenia: SprawdzenieRachunku[] }> {
+  const projekt = belkaZUkladu(uklad, idElementu);
+  const w = przypadkiElementu(uklad, idElementu, zbudujModel(projekt));
+
+  if (!w.ok) return w;
+  const wynik = analizuj(projekt, undefined, w.przypadki);
+
+  return wynik.ok ? { ok: true, sily: w.sily, sprawdzenia: wynik.analiza.sprawdzenia } : wynik;
+}
+
+export type SilyBelkiUkladu = WynikElementu<{ przypadki: Przypadek[] }>;
 
 const nazwaSchematu = (p: PrzypadekUkladu): string => (jestZKlimatu(p) ? p.id : p.nazwa || p.id);
 

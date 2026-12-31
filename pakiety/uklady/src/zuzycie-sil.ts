@@ -5,6 +5,7 @@ import type { SilaPreta } from './obwiednia.ts';
 import type { OpisPrzypadku, RamaWKombinacjach } from './rama.ts';
 import type { ObciazenieUkladu } from './schemat.ts';
 import type { Pominiete } from './statyka/obciazenia.ts';
+import { uwagaPominietego } from './policz.ts';
 import { NA_PRZEDZIAL, WIELKOSCI, WSPOLCZYNNIKI } from './statyka/pret.ts';
 import type { Stan } from './statyka/rozwiaz.ts';
 import { wartosc } from './wyniki.ts';
@@ -31,8 +32,11 @@ export class Odmowa {
   }
 }
 
-export interface RachunekSil extends Readonly<Record<SilaPreta, (wykresy: readonly WykresSily[]) => Odmowa | null>> {
+export type LiczenieSily = 'liczona' | ((wykresy: readonly WykresSily[]) => Odmowa | null);
+
+export interface RachunekSil extends Readonly<Record<SilaPreta, LiczenieSily>> {
   readonly ogrzanie: 'liczone' | 'nieliczone';
+  readonly zBoku: 'liczone' | 'trzymane';
 }
 
 const kazdaSila = <T>(f: (sila: SilaPreta) => T): Record<SilaPreta, T> => ({ N: f('N'), V: f('V'), M: f('M'), T: f('T'), Vbok: f('Vbok'), Mbok: f('Mbok') });
@@ -51,11 +55,7 @@ export const nieLiczyTejSily = (sila: SilaPreta) => (wykresy: readonly WykresSil
   return wykresy.every(({ punkty, pomijalna }) => punkty.every((p) => Math.abs(p.wartosc) <= pomijalna)) ? null : new Odmowa(`${nazwa} około ${zapisKrotko(najwieksza(wykresy))}\u202f${jednostka}`);
 };
 
-const POMINIETE = {
-  kierunek: 'obciążenie w kierunku, w którym ten układ się nie rusza', pozaPretem: 'obciążenie, które wystaje poza pręt', brakPodpory: null, brakWymiarow: 'nierówne ogrzanie', przejazd: 'przejazd pojazdu',
-} as const satisfies Record<Pominiete['powod'], string | null>;
-
-export const pominieteSlowami = (pominiete: readonly Pominiete[]): string[] => pominiete.flatMap(({ powod }) => POMINIETE[powod] ?? []);
+const ZMIENIA_SILY = { kierunek: true, pozaPretem: true, brakPodpory: false, brakWymiarow: true, przejazd: true } as const satisfies Record<Pominiete['powod'], boolean>;
 
 const WIDAC_W_SILACH = {
   temperatura: false, sila: true, liniowe: true, moment: true, skrecajacy: true, skrecajace_liniowe: true, pojazd: true, silaWezla: true, momentWezla: true, osiadanie: true,
@@ -63,7 +63,7 @@ const WIDAC_W_SILACH = {
 
 const PUNKTOW_NA_PRZEDZIAL = WSPOLCZYNNIKI + 1;
 
-type Rama = Pick<RamaWKombinacjach, 'rama' | 'wersje'> & { opis: readonly Pick<OpisPrzypadku, 'zwrot'>[] };
+type Rama = Pick<RamaWKombinacjach, 'rama' | 'wersje'> & { opis: readonly Pick<OpisPrzypadku, 'zwrot'>[] | null };
 
 function wykresyPretow({ rama, opis, wersje }: Rama, prety: readonly number[]): WykresySil {
   const przedzialy: { nr: number; odPoczatku: number; dlugosc: number }[] = [];
@@ -97,7 +97,7 @@ function wykresyPretow({ rama, opis, wersje }: Rama, prety: readonly number[]): 
     const sily = kazdaSila((sila) => odczytaj(stan, sila));
     const pomijalna = RZEDU_ZAOKRAGLEN * (1 + Math.max(...Object.values(sily).flatMap((punkty) => punkty.map((p) => Math.abs(p.wartosc)))));
 
-    return { zwrot: wymagane(opis[k], `opis przypadku ${k}`).zwrot, sily, pomijalna };
+    return { zwrot: opis ? wymagane(opis[k], `opis przypadku ${k}`).zwrot : null, sily, pomijalna };
   }));
 
   return kazdaSila((sila) => stany.map(({ zwrot, sily, pomijalna }) => ({ zwrot, L, punkty: sily[sila], pomijalna })));
@@ -105,35 +105,55 @@ function wykresyPretow({ rama, opis, wersje }: Rama, prety: readonly number[]): 
 
 export interface Odmowy {
   odmowy: readonly string[];
+  pominiete: readonly Uwaga[];
 }
 
 export class ZuzyteSily {
-  readonly wykresy: WykresySil;
+  readonly #r: Rama;
 
-  protected declare readonly zBramki: true;
+  readonly #prety: readonly number[];
 
-  private constructor(wykresy: WykresySil) {
-    this.wykresy = wykresy;
+  #odczytane: WykresySil | null = null;
+
+  private constructor(r: Rama, prety: readonly number[]) {
+    this.#r = r;
+    this.#prety = prety;
   }
 
   static zRamy(r: Rama, prety: readonly number[], rachunek: RachunekSil): ZuzyteSily | Odmowy {
-    const wykresy = wykresyPretow(r, prety);
-    const wyniki = Object.values(kazdaSila((sila) => rachunek[sila](wykresy[sila])));
-    const nieWidac = rachunek.ogrzanie === 'nieliczone' && r.rama.model.uklad.obciazenia.some(({ rodzaj }) => !WIDAC_W_SILACH[rodzaj]);
-    const odmowy = new Set([...wyniki.flatMap((w) => (w ? [w.co] : [])), ...pominieteSlowami(r.rama.obciazenia.pominiete), ...(nieWidac ? ['ogrzanie'] : [])]);
+    const { model: { uklad }, obciazenia } = r.rama;
+    const sily = new ZuzyteSily(r, prety);
 
-    return odmowy.size > 0 ? { odmowy: [...odmowy] } : new ZuzyteSily(wykresy);
+    const wyniki = Object.values(kazdaSila((sila) => {
+      const liczenie = rachunek[sila];
+
+      return liczenie === 'liczona' ? null : liczenie(sily.wykresy[sila]);
+    }));
+
+    const nieWidac = rachunek.ogrzanie === 'nieliczone' && uklad.obciazenia.some(({ rodzaj }) => !WIDAC_W_SILACH[rodzaj]);
+    const odmowy = new Set([...wyniki.flatMap((w) => (w ? [w.co] : [])), ...(nieWidac ? ['ogrzanie'] : [])]);
+    const pominiete = obciazenia.pominiete.filter(({ powod, samoWBok }) => ZMIENIA_SILY[powod] && !(samoWBok && rachunek.zBoku === 'trzymane'));
+
+    return odmowy.size > 0 || pominiete.length > 0 ? { odmowy: [...odmowy], pominiete: pominiete.map((p): Uwaga => ({ ...uwagaPominietego(uklad, p), poziom: 'blad' })) } : sily;
   }
+
+  get wykresy(): WykresySil { return (this.#odczytane ??= wykresyPretow(this.#r, this.#prety)); }
 }
 
 export type WynikElementu<Tresc> = ({ ok: true; sily: ZuzyteSily } & Tresc) | { ok: false; uwagi: Uwaga[] };
 
+export const LICZY_WSZYSTKIE_SILY = {
+  ogrzanie: 'liczone', zBoku: 'liczone', N: 'liczona', V: 'liczona', M: 'liczona', T: 'liczona', Vbok: 'liczona', Mbok: 'liczona',
+} as const satisfies RachunekSil;
+
 const WYLICZENIE = new Intl.ListFormat('pl', { type: 'conjunction' });
 
-const TEN_ELEMENT = { belka: ['tę belkę', 'belka'], slup: ['ten słup', 'słup'], rygiel: ['ten rygiel', 'rygiel'] } as const;
+const TEN_ELEMENT = { belka: ['tę belkę', 'belka'], slup: ['ten słup', 'słup'] } as const;
 
-export function czegoNieLiczy(na: keyof typeof TEN_ELEMENT, odmowy: readonly string[]): string {
-  const [biernik, mianownik] = TEN_ELEMENT[na];
+export function uwagiOdmowy(element: keyof typeof TEN_ELEMENT, { odmowy, pominiete }: Odmowy): Uwaga[] {
+  const [biernik, mianownik] = TEN_ELEMENT[element];
+  const bezRachunku = odmowy.length > 0 ? [`Na ${biernik} działa też ${WYLICZENIE.format(odmowy)}. Tego program jeszcze nie sprawdza, więc nie wie, czy ${mianownik} wytrzyma.`] : [];
+  const bezCzesci = pominiete.map((p): Uwaga => ({ ...p, tresc: `${p.tresc} Dlatego program nie wie, czy ${mianownik} wytrzyma.` }));
 
-  return `Na ${biernik} działa też ${WYLICZENIE.format(odmowy)}. Tego program jeszcze nie sprawdza, więc nie wie, czy ${mianownik} wytrzyma.`;
+  return [...bezRachunku.map((tresc): Uwaga => ({ poziom: 'blad', pole: 'elementy', tresc })), ...bezCzesci];
 }

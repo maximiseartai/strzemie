@@ -6,8 +6,8 @@ import {
 } from '@strzemie/stal';
 import { miejscePreta, silaW } from './obwiednia.ts';
 import { najgorszaKombinacja, ramaWKombinacjach, wKombinacji, type RamaWKombinacjach } from './rama.ts';
-import type { ElementBelkaStalowa, ElementStalowy, Uklad } from './schemat.ts';
-import { czegoNieLiczy, nieLiczyTejSily, Odmowa, ZuzyteSily, type PunktSily, type RachunekSil, type WykresSily, type WynikElementu } from './zuzycie-sil.ts';
+import type { ElementBelkaStalowa, Uklad } from './schemat.ts';
+import { nieLiczyTejSily, Odmowa, uwagiOdmowy, ZuzyteSily, type Odmowy, type PunktSily, type RachunekSil, type WykresSily, type WynikElementu } from './zuzycie-sil.ts';
 
 export interface BelkaStalowaUkladu {
   element: ElementBelkaStalowa;
@@ -78,7 +78,7 @@ const rownomierne = (odczytaj: (w: WykresSily) => number, wzor: (q: number, L: n
 };
 
 const RACHUNEK_SIL: RachunekSil = {
-  ogrzanie: 'nieliczone',
+  ogrzanie: 'nieliczone', zBoku: 'liczone',
   N: nieLiczyTejSily('N'), T: nieLiczyTejSily('T'), Vbok: nieLiczyTejSily('Vbok'), Mbok: nieLiczyTejSily('Mbok'),
   V: rownomierne(zPoprzecznej, (q, L, x) => q * (L / 2 - x)), M: rownomierne(zMomentu, (q, L, x) => (q * x * (L - x)) / 2),
 };
@@ -101,10 +101,10 @@ function zebraneZRamy(r: RamaWKombinacjach, nr: number, L: number, { wykresy }: 
   };
 }
 
-function odmowaSlowami(odmowy: readonly string[]): string {
+function odmowa({ odmowy, pominiete }: Odmowy): Extract<WynikBelkiStalowej, { ok: false }> {
   const inne = odmowy.filter((o) => o !== NIE_ROWNOMIERNE.co);
 
-  return [...(inne.length > 0 ? [czegoNieLiczy('belka', inne)] : []), ...(inne.length < odmowy.length ? [TYLKO_SWOBODNA] : [])].join(' ');
+  return { ok: false, uwagi: [...uwagiOdmowy('belka', { odmowy: inne, pominiete }), ...(inne.length < odmowy.length ? nieDaSie(TYLKO_SWOBODNA).uwagi : [])] };
 }
 
 export const bezCiezaruBelki = ({ skladniki }: ObciazenieBelki): SkladnikObciazenia[] => skladniki.slice(1).map(({ dzialanie, kNm }) => ({ dzialanie, kNm }));
@@ -125,7 +125,7 @@ export function policzBelkeStalowa(u: Uklad, idElementu: string): WynikBelkiStal
   if (!przekroj || dalsze.length > 0) return nieDaSie(TYLKO_SWOBODNA);
   const sily = ZuzyteSily.zRamy(r, [nr], RACHUNEK_SIL);
 
-  if (!(sily instanceof ZuzyteSily)) return nieDaSie(odmowaSlowami(sily.odmowy));
+  if (!(sily instanceof ZuzyteSily)) return odmowa(sily);
   const obciazenie = zebraneZRamy(r, nr, L, sily);
 
   if (obciazenie.obliczenioweKNm <= 0) return nieDaSie('Na belce nic nie leży.');
@@ -142,5 +142,3 @@ export function policzBelkeStalowa(u: Uklad, idElementu: string): WynikBelkiStal
 
   return { ok: true, sily, element, belka, obciazenie, pas, parametry: r.parametry, wynik, sprawdzenia: sprawdzeniaBelki(belka, wynik), kroki: krokiBelki(belka, wynik, { o: obciazenie, pas }) };
 }
-
-export const RACHUNKI_STALI = { belkaStalowa: policzBelkeStalowa } as const satisfies Record<ElementStalowy, (u: Uklad, idElementu: string) => WynikElementu<Pick<BelkaStalowaUkladu, 'sprawdzenia'>>>;

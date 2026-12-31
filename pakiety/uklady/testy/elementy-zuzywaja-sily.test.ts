@@ -1,7 +1,8 @@
 import { describe, expect, expectTypeOf, it } from 'vitest';
-import { ID_CIEZARU_WLASNEGO, type Wiez } from '@strzemie/silnik';
+import { ID_CIEZARU_WLASNEGO, nowyProjekt, type MomentySlupa, type Wiez } from '@strzemie/silnik';
+import { wymagane } from '@strzemie/silnik/wspolne';
 import { przekrojDwuteowy } from '@strzemie/stal';
-import { OGRANICZENIA, RACHUNKI_STALI, ramaWKombinacjach, STAL, zRelacja, zUklad, type ElementStalowy, type ObciazenieUkladu, type PrzypadekUkladu, type SilaPreta, type Uklad, type WiezyWezla } from '../src/index.ts';
+import { OGRANICZENIA, policzSlupUkladu, RACHUNKI_ELEMENTOW, ramaWKombinacjach, slupNaPodporach, STAL, zRelacja, zUklad, type ElementBelka, type ElementPretow, type ElementSlup, type ObciazenieUkladu, type PrzypadekUkladu, type SilaPreta, type Uklad, type WiezyWezla } from '../src/index.ts';
 import { miejscePreta, silaW } from '../src/obwiednia.ts';
 import { ZuzyteSily } from '../src/zuzycie-sil.ts';
 import { losowe } from './pomoc.ts';
@@ -17,7 +18,7 @@ const przypadki: PrzypadekUkladu[] = [{ id: STALE, nazwa: 'Ciężar własny', dz
 const strop = (id: string, przypadek: string, q: number): ObciazenieUkladu => ({ id, przypadek, rodzaj: 'liniowe', prety: [PRET], x1: 0, x2: L, q1: q, q2: q });
 
 function profil(nazwa: string): Uklad['przekroje'][number] {
-  const { A, Iy, Iz, It, h, b } = przekrojDwuteowy(nazwa)!;
+  const { A, Iy, Iz, It, h, b } = wymagane(przekrojDwuteowy(nazwa) ?? undefined, `profil ${nazwa}`);
 
   return { id: nazwa, rodzaj: 'wlasny', nazwa, A: A / 100, I: Iy / 1e4, Ibok: Iz / 1e4, J: It / 1e4, h, b };
 }
@@ -33,9 +34,35 @@ const belka = (ustawienie: Ustawienie): Uklad => zUklad.parse({
   elementy: [{ id: ELEMENT, rodzaj: 'belkaStalowa', prety: [PRET], gatunek: 'S235', gornyPas: { trzyma: 'plyta' } }],
 });
 
-const PRZYKLAD: Record<ElementStalowy, (ustawienie: Ustawienie) => Uklad> = { belkaStalowa: belka };
+type Rodzaj = ElementPretow['rodzaj'];
 
-const RODZAJE = Object.keys(PRZYKLAD) as ElementStalowy[];
+type Zbrojony = Pick<ElementBelka, 'rodzaj' | 'zbrojenie'> | Pick<ElementSlup, 'rodzaj' | 'zbrojenie'>;
+
+const RUCHY_USTAWIENIA = { plaska: { ruchy: [...OGRANICZENIA.plaski] }, przestrzenna: {} } as const;
+
+const { srodowisko: { wiekObciazenia: _, ...srodowisko }, zbrojenie, materialy: { stalPodluzna, stalStrzemion }, parametry } = nowyProjekt();
+
+const zelbetowy = (ustawienie: Ustawienie, [b, h]: readonly [number, number], poczatek: WiezyWezla, koniec: Pick<Uklad['wezly'][number], 'x' | 'y' | 'podpora'>, element: Zbrojony): Uklad => zUklad.parse({
+  rodzaj: 'uklad', wersja: 2, nazwa: 'Żelbet', ...RUCHY_USTAWIENIA[ustawienie], materialy: [{ id: 'beton', rodzaj: 'beton', beton: 'C30/37', kruszywo: 16, ciezar: 25 }],
+  przekroje: [{ id: 'p', rodzaj: 'ksztalt', ksztalt: { ksztalt: 'prostokat', b, h } }], wezly: [{ id: 'A', x: 0, y: 0, z: 0, podpora: { wiezy: poczatek, szerokosc: 300 } }, { id: 'B', z: 0, ...koniec }],
+  prety: [{ id: PRET, od: 'A', do: 'B', przekroj: 'p', material: 'beton' }], przypadki, obciazenia: [strop('g', STALE, 10), strop('q', ZMIENNE, 7.5)], elementy: [{ id: ELEMENT, prety: [PRET], srodowisko, parametry, stalPodluzna, stalStrzemion, ...element }],
+});
+
+const PRZYKLAD: Record<Rodzaj, (ustawienie: Ustawienie) => Uklad> = {
+  belkaStalowa: belka,
+  belka: (ustawienie) => zelbetowy(ustawienie, [300, 500], wiezy(false, 'zablokowany'), { x: L, y: 0, podpora: { wiezy: wiezy(true, 'zablokowany'), szerokosc: 300 } }, { rodzaj: 'belka', zbrojenie: { ...zbrojenie, prety: zbrojenie.prety.map((p) => ({ ...p, odX: 0, doX: L })), strzemiona: zbrojenie.strzemiona.slice(0, 1).map((s) => ({ ...s, odX: 0, doX: L })) } }),
+  slup: (ustawienie) => {
+    const [gotowy] = slupNaPodporach({ wysokosc: L, przekroj: { ksztalt: 'prostokat', b: 400, h: 500 }, dol: 'przegub', gora: 'przegub', sily: [{ nazwa: 'N', N: 500 }] }).elementy ?? [];
+
+    if (gotowy?.rodzaj !== 'slup') throw new Error('Gotowy słup nie jest słupem.');
+
+    return zelbetowy(ustawienie, [400, 500], { ...wiezy(false, 'wolny'), wokolY: 'zablokowany' }, { x: 0, y: L, podpora: { wiezy: { ...wiezy(false, 'wolny'), y: 'wolny' } } }, { rodzaj: 'slup', zbrojenie: gotowy.zbrojenie });
+  },
+};
+
+const RODZAJE = ['belka', 'slup', 'belkaStalowa'] as const satisfies readonly Rodzaj[];
+
+const ILE_LOSOWYCH = { belka: 100, slup: 200, belkaStalowa: 300 } as const satisfies Record<Rodzaj, number>;
 
 const USTAWIENIA: readonly Ustawienie[] = ['plaska', 'przestrzenna'];
 
@@ -48,13 +75,14 @@ const wNastepnym = { id: 'n', przypadek: ZMIENNE } as const;
 function najwieksze(u: Uklad): Record<SilaPreta, number> {
   const r = ramaWKombinacjach(u);
 
-  if (!r.ok) throw new Error(r.uwagi[0]!.tresc);
-  const miejsca = Array.from({ length: 41 }, (_, i) => miejscePreta(r, 0, (L * i) / 40));
+  if (!r.ok) throw new Error(r.uwagi.map((q) => q.tresc).join(' '));
+  const miejsca = Array.from({ length: 41 }, (__, i) => miejscePreta(r, 0, (L * i) / 40));
+  const naj = (sila: SilaPreta): number => Math.max(...r.rama.stany.flatMap((stan) => miejsca.map((m) => Math.abs(silaW(r, sila, m)(stan)))));
 
-  return Object.fromEntries(SILY.map((s) => [s, Math.max(...r.rama.stany.flatMap((stan) => miejsca.map((m) => Math.abs(silaW(r, s, m)(stan)))))])) as Record<SilaPreta, number>;
+  return { N: naj('N'), V: naj('V'), M: naj('M'), T: naj('T'), Vbok: naj('Vbok'), Mbok: naj('Mbok') };
 }
 
-const policz = (rodzaj: ElementStalowy, u: Uklad) => RACHUNKI_STALI[rodzaj](u, ELEMENT);
+const policz = (rodzaj: Rodzaj, u: Uklad) => RACHUNKI_ELEMENTOW[rodzaj](u, ELEMENT);
 
 const odcisk = (w: ReturnType<typeof policz>): string => (w.ok ? w.sprawdzenia.map((s) => `${s.id} ${s.wytezenie}`).join() : `odmowa: ${w.uwagi.map((q) => q.tresc).join(' ')}`);
 
@@ -78,6 +106,8 @@ const NAZWANE = [
   nazwane('ssanie większe niż ciężar', /obciążenie do góry/, { ...strop('n', WIATR, -60) }),
 ];
 
+const skrajneMomenty = ({ poczatek, koniec, miedzy }: MomentySlupa): number[] => [poczatek, koniec, miedzy?.min ?? 0, miedzy?.max ?? 0].map(Math.abs);
+
 describe.each(kazdy)('%s, %s: każda siła jest policzona albo wynik mówi, której nie policzono', (rodzaj, ustawienie) => {
   const u = PRZYKLAD[rodzaj](ustawienie);
 
@@ -87,7 +117,7 @@ describe.each(kazdy)('%s, %s: każda siła jest policzona albo wynik mówi, któ
     expect(w.ok && w.sily).toBeInstanceOf(ZuzyteSily);
   });
 
-  it.each(NAZWANE)('$co', ({ powod, obciazenia }) => {
+  it.each(rodzaj === 'belkaStalowa' ? NAZWANE : [])('$co', ({ powod, obciazenia }) => {
     expect(odcisk(policz(rodzaj, zObciazeniem(u, ...obciazenia)))).toMatch(powod);
   });
 
@@ -97,7 +127,7 @@ describe.each(kazdy)('%s, %s: każda siła jest policzona albo wynik mówi, któ
     const sily = najwieksze(u);
     let ile = 0;
 
-    for (let i = 0; i < 300; i++) {
+    for (let i = 0; i < ILE_LOSOWYCH[rodzaj]; i++) {
       const naPrecie = { ...wNastepnym, prety: [PRET], x: r.miedzy(0.05, L - 0.05) };
       const kierunek = { kat: r.z([0, 90, 180, r.miedzy(-180, 180)]), pochylenie: r.z([0, 0, 90, r.miedzy(-90, 90)]) };
       const ileKN = r.z([-1, 1]) * 10 ** r.miedzy(-1, 6);
@@ -121,8 +151,37 @@ describe.each(kazdy)('%s, %s: każda siła jest policzona albo wynik mówi, któ
       expect(odcisk(policz(rodzaj, po)), JSON.stringify(dolozone)).not.toBe(bez);
     }
 
-    expect(ile).toBeGreaterThan(150);
+    expect(ile).toBeGreaterThan(ILE_LOSOWYCH[rodzaj] / 2);
   });
+});
+
+it('każda z sześciu sił dojeżdża z ramy do słupa osobno, więc żadna nie chowa się za drugą', () => {
+  const [wBok, ukosnie] = [{ kat: 90 }, { kat: 35 }];
+
+  const u = zObciazeniem(PRZYKLAD.slup('przestrzenna'), { ...wNastepnym, rodzaj: 'silaWezla', wezel: 'B', P: 400 }, { ...wNastepnym, id: 'n2', rodzaj: 'sila', prety: [PRET], x: 2, P: 60, ...wBok, wzgledem: 'preta' },
+    { ...wNastepnym, id: 'n3', rodzaj: 'liniowe', prety: [PRET], x1: 1, x2: 5, q1: 9, q2: 4, ...ukosnie, wzgledem: 'preta' }, { ...wNastepnym, id: 'n4', rodzaj: 'skrecajacy', prety: [PRET], x: 4, T: 12 });
+
+  const w = policzSlupUkladu(u, ELEMENT);
+  const r = ramaWKombinacjach(u);
+
+  if (!w.ok || !r.ok) throw new Error('Słup się nie liczy.');
+  const widziane = new Set<SilaPreta>();
+  const miejsca = Array.from({ length: 601 }, (__, i) => miejscePreta(r, 0, (L * i) / 600));
+
+  for (const [nr, z] of w.dane.zestawy.entries()) {
+    const wykres = (sila: SilaPreta): number[] => miejsca.map((m) => r.rama.stany.reduce((suma, stan, k) => suma + (w.mnozniki[nr]?.[k] ?? 0) * silaW(r, sila, m)(stan), 0));
+    const najwieksza = (sila: SilaPreta): number => Math.max(...wykres(sila).map(Math.abs));
+    const zeSlupa: Record<SilaPreta, number> = { N: z.N, T: z.T, V: z.V?.pion ?? 0, Vbok: z.V?.bok ?? 0, M: Math.max(...skrajneMomenty(z.pion)), Mbok: Math.max(...skrajneMomenty(z.bok)) };
+
+    for (const sila of SILY) {
+      const zRamy = najwieksza(sila);
+
+      if (zRamy > 1) widziane.add(sila);
+      expect(Math.abs(zeSlupa[sila] - zRamy), `${z.nazwa}, ${sila}`).toBeLessThan(0.01 * Math.max(1, zRamy));
+    }
+  }
+
+  expect([...widziane].toSorted()).toEqual(SILY.toSorted());
 });
 
 describe('typ pilnuje, żeby nikt nie ominął bramki', () => {
@@ -132,7 +191,11 @@ describe('typ pilnuje, żeby nikt nie ominął bramki', () => {
   });
 });
 
-const zGranica = (ugiecieGraniczne: number) => () => zUklad.parse({ ...belka('plaska'), elementy: [{ ...belka('plaska').elementy![0]!, ugiecieGraniczne }] });
+const zGranica = (ugiecieGraniczne: number) => () => {
+  const u = belka('plaska');
+
+  return zUklad.parse({ ...u, elementy: u.elementy?.map((e) => ({ ...e, ugiecieGraniczne })) });
+};
 
 describe('granica ugięcia', () => {
   it('spoza przedziału z ekranu nie da się zapisać, więc ani plik, ani agent nie zrobi z niej „spełnione”', () => {

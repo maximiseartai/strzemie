@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { CloudSnow, Lock, Pause, Play, Plus } from 'lucide-react';
 import { halaZRamy } from '@strzemie/klimat';
 import { liczonaSprezyscie } from '@strzemie/edycja/zastrzezenia';
-import { analizuj, zapasBelki, type StanKombinacji } from '@strzemie/silnik';
+import { zapasBelki, type StanKombinacji } from '@strzemie/silnik';
 import { odpowiedzStali } from '../stal/slowa.ts';
 import { ciagPreta, policzBelkeStalowa, zmienUklad as wykonajZmiany, type Uklad, type UkladZmienny, type ZmianaUkladu } from '@strzemie/uklady';
 import { Ostrzezenia } from '../powloka/Ostrzezenia.tsx';
@@ -75,7 +75,7 @@ function ocen(u: Uklad): OcenaRygla[] {
       if (!daSieOtworzyc(u, p)) return [];
       const otwarty = otwartyPret(u, id);
       const belka = otwarty.zUkladu(u);
-      const w = analizuj(belka, undefined, otwarty.sily(belka) ?? undefined);
+      const w = otwarty.policz(belka);
 
       if (!w.ok) return [];
       const { zdanie, przekroczony } = odpowiedz({ sprawdzenia: w.analiza.sprawdzenia, zapas: zapasBelki(w), niePeka: false, bezZapasu: false });
