@@ -12,6 +12,7 @@ import { zakonczGestUkladu, zmienUklad } from '../stan/uklad.ts';
 import { useWidok } from '../stan/widok.ts';
 import { Dodaj, NAKLADKA, Przycisk, Przyciski } from '../ui/index.tsx';
 import { ZnakWykresow } from '../ui/znaki.tsx';
+import { polozObciazenie } from './gesty.ts';
 import { PoleWyboruUkladu } from './Pola.tsx';
 import {
   czynne, dodajSchemat, grupaPochodzenia, jestPoprawiony, mnoznikSlownie, nazwijSchemat, powodNieaktualnegoKlimatu, powielSchemat, schematy, usunSchemat, wrocDoPoliczonego, zmienPochodzenie, zObwiednia, type Schemat,
@@ -19,6 +20,7 @@ import {
 import { rysowanie, ustaw, Z_OBWIEDNIA, type Pokaz } from './stan.ts';
 import { useSklad, useWidziany } from './useWidziany.ts';
 import { podjedzGdyTrzeba } from './widok.ts';
+import { ogrzejWszystkie, przyjmujeSily } from './wymuszenia.ts';
 import css from './schematy.module.css';
 import cssDanych from '../dane/dane.module.css';
 import cssPaska from './pasek.module.css';
@@ -103,7 +105,7 @@ function WierszSchematu({ u, s, d, jestKombinacja, wybrany }: { u: Uklad; s: Sch
   );
 }
 
-const NOWE: readonly { dzialanie: IdOddzialywania; nazwa: string }[] = [{ dzialanie: 'G', nazwa: 'Stałe' }, { dzialanie: 'B', nazwa: 'Użytkowe' }, { dzialanie: 'snieg', nazwa: 'Śnieg' }, { dzialanie: 'wiatr', nazwa: 'Wiatr' }, { dzialanie: 'wyjatkowe', nazwa: 'Wyjątkowe, na przykład uderzenie' }];
+const NOWE: readonly { dzialanie: IdOddzialywania; nazwa: string }[] = [{ dzialanie: 'G', nazwa: 'Stałe' }, { dzialanie: 'B', nazwa: 'Użytkowe' }, { dzialanie: 'snieg', nazwa: 'Śnieg' }, { dzialanie: 'wiatr', nazwa: 'Wiatr' }, { dzialanie: 'temperatura', nazwa: 'Temperatura' }, { dzialanie: 'wyjatkowe', nazwa: 'Wyjątkowe, na przykład uderzenie' }];
 
 function NowySchemat() {
   const dodaj = (dzialanie: IdOddzialywania) => {
@@ -148,7 +150,8 @@ function PolaSchematu({ u, s: { p, symbol, nazwa } }: { u: Uklad; s: Schemat }) 
       <Przyciski>
         {policzony ? <Przycisk znak={Calculator} onClick={() => otworzKlimat(p.id)}>Skąd te liczby</Przycisk> : null}
         {jestPoprawiony(u, p) ? <Przycisk znak={RotateCcw} onClick={() => zmienUklad((q) => wrocDoPoliczonego(q, p.id))}>Wróć do policzonego</Przycisk> : null}
-        {puste ? <Przycisk znak={ZNAK_OBCIAZENIA.liniowe} wariant="glowny" onClick={() => ustaw({ narzedzie: 'rozlozone', zaznaczone: null })}>Połóż obciążenie</Przycisk>
+        {puste && !przyjmujeSily(p) ? <Przycisk znak={ZNAK_OBCIAZENIA.temperatura} wariant="glowny" onClick={() => polozObciazenie(ogrzejWszystkie(u, p.id))}>Ogrzej wszystkie pręty</Przycisk>
+          : puste ? <Przycisk znak={ZNAK_OBCIAZENIA.liniowe} wariant="glowny" onClick={() => ustaw({ narzedzie: 'rozlozone', zaznaczone: null })}>Połóż obciążenie</Przycisk>
           : <Przycisk znak={CopyPlus} onClick={() => { let id = ''; zmienUklad((q) => {
             const w = powielSchemat(q, p.id);
             ({ id } = w);

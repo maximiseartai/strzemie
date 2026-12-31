@@ -7,7 +7,7 @@
 import { ID_CIEZARU_WLASNEGO, type IdOddzialywania, type Parametry, type Przekroj } from '@strzemie/silnik';
 import { zKlimatem } from '@strzemie/klimat';
 import {
-  ciagiPretow, ciagPreta, jestZKlimatu, katyKierunku, kierunekSily, OGRANICZENIA, osiePreta, wiersz, wstawWezel, zRelacja, type ElementUkladu, type Material, type ObciazenieUkladu, type Pret, type PrzekrojUkladu, type Uklad, type Wektor, type Wezel,
+  ciagiPretow, ciagPreta, jestZKlimatu, katyKierunku, kierunekSily, OGRANICZENIA, osiePreta, relacjaNaStart, wiersz, wstawWezel, zRelacja, type ElementUkladu, type Material, type ObciazenieUkladu, type Pret, type PrzekrojUkladu, type Uklad, type Wektor, type Wezel,
 } from '@strzemie/uklady';
 
 export type Os = 'x' | 'y' | 'z';
@@ -170,7 +170,16 @@ function przegubyPodpor(u: Uklad): Wezel[] {
 function jestRusztem({ wezly, obciazenia }: Pick<Uklad, 'wezly' | 'obciazenia'>): boolean {
   if (wezly.length === 0 || wezly.some((w) => Math.abs(w.y - wezly[0]!.y) > BLISKO)) return false;
 
-  return obciazenia.every((o) => (o.rodzaj === 'sila' || o.rodzaj === 'liniowe' || o.rodzaj === 'silaWezla' ? Math.abs(Math.abs(kierunekSily(o)[1]) - 1) < 1e-9 : o.rodzaj !== 'temperatura' && o.rodzaj !== 'osiadanie'));
+  return obciazenia.every((o) => {
+    switch (o.rodzaj) {
+      case 'sila':
+      case 'liniowe':
+      case 'silaWezla': return Math.abs(Math.abs(kierunekSily(o)[1]) - 1) < 1e-9;
+      case 'temperatura': return !o.roznicaBok;
+      case 'osiadanie': return !o.ruch.x && !o.ruch.z && !o.ruch.wokolY;
+      default: return true;
+    }
+  });
 }
 
 /** Ruchy, które węzły naprawdę mają. Brak = wszystkie sześć. */
@@ -801,7 +810,7 @@ export function zPrzypadkiem(u: Uklad, dzialanie: IdOddzialywania, obustronny = 
   if (jest) return { u, id: jest.id };
   const id = u.przypadki.some((p) => p.id === dzialanie) ? nowyId(u.przypadki, `${dzialanie}-`) : dzialanie;
 
-  return { u: { ...u, przypadki: [...u.przypadki, zRelacja({ id, nazwa: '', ...(obustronny && { obustronny }) }, dzialanie, { dowolnie: true })] }, id };
+  return { u: { ...u, przypadki: [...u.przypadki, zRelacja({ id, nazwa: '', ...(obustronny && { obustronny }) }, dzialanie, relacjaNaStart(dzialanie))] }, id };
 }
 
 /** Schemat, na który idzie nowe obciążenie. Bez wskazanego trafia do użytkowych. */

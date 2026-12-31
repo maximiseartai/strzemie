@@ -9,8 +9,9 @@ import { PISMO, szerokoscTekstu } from '../ui/etykiety.ts';
 import { kadrCalosci, type Okno } from '../kamera/prawo.ts';
 import { kameraKadru, PUSTA_KARTKA, rownolegle, zPodpisami, type Czesc, type OgladaneRownolegle } from '../kamera/rownolegla.ts';
 import { katyKamery, osieKamery, rzut, rzutKierunku, zUkosa, type Kamera, type Px, type Rzut } from '../kamera/rzut.ts';
-import { czesciObciazenia, gabaryt, jestPionowy, kierunekObciazenia, konce, linie, miedzy, OSIE, wartoscObciazenia, wWezle, type Os, type Punkt } from './model.ts';
+import { czesciObciazenia, gabaryt, jestPionowy, kierunekObciazenia, konce, linie, miedzy, OSIE, pret, wartoscObciazenia, wWezle, type Os, type Punkt } from './model.ts';
 import { jestSciana, katZnaku, wiezyZnaku } from './podpory.ts';
+import { poStronach, stopnie, zginaSie, type Temperatura } from './wymuszenia.ts';
 import { zapisKrotko as bezZer } from '@strzemie/silnik/zapis';
 
 export { bezZer };
@@ -56,11 +57,15 @@ export interface Rozmieszczenie {
   podpisy: Podpis[];
 }
 
+const POLE_PALCA = { bok: 6, gora: 5, dol: 8 } as const;
+
+const WYSOKOSC_CYFR = 11;
+
 function podpis(klucz: string, x: number, y: number, tekst: string, kotwica: Kotwica, cel: CelPodpisu): Podpis {
   const szer = szerokoscTekstu(tekst, PISMO);
   const x0 = kotwica === 'middle' ? x - szer / 2 : kotwica === 'start' ? x : x - szer;
 
-  return { klucz, x, y, tekst, kotwica, cel, pole: { x0: x0 - 6, x1: x0 + szer + 6, y0: y - 16, y1: y + 8 } };
+  return { klucz, x, y, tekst, kotwica, cel, pole: { x0: x0 - POLE_PALCA.bok, x1: x0 + szer + POLE_PALCA.bok, y0: y - WYSOKOSC_CYFR - POLE_PALCA.gora, y1: y + POLE_PALCA.dol } };
 }
 
 export function rozmiesc(u: Uklad, k: Kamera, telefon: boolean, zJednostkami = true): Rozmieszczenie {
@@ -136,6 +141,45 @@ interface KierunekNaEkranie {
   e: Px;
 }
 
+const OD_BRZEGU = 14;
+
+const OBOK_WARTOSCI_SILY = 0.25;
+
+const nachodza = ({ pole: a }: Podpis, { pole: b }: Podpis): boolean =>
+  a.x0 + POLE_PALCA.bok < b.x1 - POLE_PALCA.bok && b.x0 + POLE_PALCA.bok < a.x1 - POLE_PALCA.bok && a.y0 + POLE_PALCA.gora < b.y1 - POLE_PALCA.dol && b.y0 + POLE_PALCA.gora < a.y1 - POLE_PALCA.dol;
+
+function temperaturyPrzyPretach(u: Uklad, k: Kamera, E: Rzut, o: Temperatura, zajete: readonly Podpis[]): Podpis[] {
+  const podpisy: Podpis[] = [];
+
+  for (const id of o.prety) {
+    const swoje = temperaturyPreta(u, k, E, o, pret(u, id));
+    const bezMiejsca = [...zajete, ...podpisy].some((r) => !r.ukryty && swoje.some((q) => nachodza(q, r)));
+    podpisy.push(...swoje.map((q) => (bezMiejsca ? { ...q, ukryty: true as const } : q)));
+  }
+
+  return podpisy;
+}
+
+function temperaturyPreta(u: Uklad, k: Kamera, E: Rzut, o: Temperatura, p: Pret): Podpis[] {
+  const { gora, dol } = poStronach(zginaSie(p) ? o : { ...o, roznica: 0 });
+  const strony = gora === dol ? [{ t: gora, w: -1 }] : [{ t: gora, w: 1 }, { t: dol, w: -1 }];
+  const [a, b] = konce(u, p);
+  const [x, y, z] = wiersz(osiePreta(a, b, p.obrot).osie, 1);
+  const [ex, ey] = rzutKierunku(k, { x, y, z });
+  const dl = Math.hypot(ex, ey);
+
+  if (dl < 1e-6) return [];
+  const [sx, sy] = E(miedzy(a, b, OBOK_WARTOSCI_SILY));
+
+  return strony.map(({ t, w }) => {
+    const [kx, ky] = [(w * ex) / dl, (w * ey) / dl];
+    const odsun = doBrzegu(u, p, { x, y, z }, dl) + OD_BRZEGU;
+    const wBok = Math.abs(kx) > Math.abs(ky);
+
+    return podpis(`${o.id}:${p.id}:${w}`, sx + kx * odsun, sy + ky * odsun + (wBok ? 4 : ky > 0 ? WYSOKOSC_CYFR : 0), stopnie(t), wBok ? (kx < 0 ? 'end' : 'start') : 'middle', { co: 'wartosc', id: o.id });
+  });
+}
+
 function obciazenia(u: Uklad, k: Kamera, E: Rzut, wezly: ReadonlyMap<string, Px>, zJednostkami: boolean): { rysunki: RysunekObciazenia[]; podpisy: Podpis[]; zLewej: number } {
   const podpisy: Podpis[] = [];
   const rzedy = new Map<string, number>();
@@ -159,6 +203,7 @@ function obciazenia(u: Uklad, k: Kamera, E: Rzut, wezly: ReadonlyMap<string, Px>
 
   /** Najdalej w lewo, żeby wymiar w górę stanął za strzałkami. */
   let zLewej = Infinity;
+  const ogrzane: Temperatura[] = [];
   const opisane = new Set<string>();
   const ssace = new Set(u.przypadki.filter((p) => p.dzialanie === 'wiatr').map((p) => p.id));
   const najwiekszeWSchemacie = new Map<string, number>();
@@ -183,6 +228,12 @@ function obciazenia(u: Uklad, k: Kamera, E: Rzut, wezly: ReadonlyMap<string, Px>
       opis(x, y - 26, 'middle');
 
       return [r];
+    }
+
+    if (o.rodzaj === 'temperatura') {
+      ogrzane.push(o);
+
+      return [];
     }
 
     if (o.rodzaj !== 'sila' && o.rodzaj !== 'silaWezla' && o.rodzaj !== 'liniowe') return [];
@@ -312,7 +363,9 @@ function obciazenia(u: Uklad, k: Kamera, E: Rzut, wezly: ReadonlyMap<string, Px>
     return [r];
   });
 
-  return { rysunki, podpisy, zLewej };
+  for (const o of ogrzane) podpisy.push(...temperaturyPrzyPretach(u, k, E, o, podpisy));
+
+  return { rysunki, podpisy, zLewej: Math.min(zLewej, ...podpisy.map((q) => q.pole.x0)) };
 }
 
 const n = (v: number): number => Math.round(v * 10) / 10 + 0;

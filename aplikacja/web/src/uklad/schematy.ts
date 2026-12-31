@@ -5,7 +5,7 @@
 import { TABELA_ODDZIALYWAN, type IdOddzialywania } from '@strzemie/silnik';
 import { klimatRamy, zKlimatem } from '@strzemie/klimat';
 import {
-  JEDEN_NARAZ, jestKlimatyczne, jestZKlimatu, relacjaPrzypadku, zRelacja, type KombinacjaRamy, type ObciazenieUkladu, type PrzypadekUkladu, type Relacja, type SkladnikKombinacji, type Uklad,
+  JEDEN_NARAZ, jestKlimatyczne, jestZKlimatu, relacjaNaStart, relacjaPrzypadku, zRelacja, type KombinacjaRamy, type ObciazenieUkladu, type PrzypadekUkladu, type Relacja, type SkladnikKombinacji, type Uklad,
 } from '@strzemie/uklady';
 import { jakoWlasne, nazwaRygla, nowyId, pret, uporzadkuj } from './model.ts';
 import { bezZer } from './rozmieszczenie.ts';
@@ -53,7 +53,7 @@ const JEDEN = (d: IdOddzialywania): Relacja => (jestKlimatyczne(d) ? JEDEN_NARAZ
 function wRelacjiBraci({ przypadki }: Pick<Uklad, 'przypadki'>, p: Parameters<typeof zRelacja>[0], dzialanie: IdOddzialywania): PrzypadekUkladu {
   const brat = przypadki.find((q) => wspolneZ(dzialanie)(q) && q.id !== p.id);
 
-  return zRelacja(p, dzialanie, brat ? relacjaPrzypadku(brat) : jestKlimatyczne(dzialanie) ? JEDEN_NARAZ[dzialanie] : { dowolnie: true });
+  return zRelacja(p, dzialanie, brat ? relacjaPrzypadku(brat) : relacjaNaStart(dzialanie));
 }
 
 export interface RelacjaPochodzenia {
