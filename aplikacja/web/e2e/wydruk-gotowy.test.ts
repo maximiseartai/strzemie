@@ -5,8 +5,6 @@ import { doDruku, expect, odpowiedz, test } from './zaplecze.ts';
 
 test.use({ pierwszyRaz: true });
 
-const SPOZNIENIE_KROJU_MS = 900;
-
 const ILE_RAZY_WOLNIEJ = 5;
 
 interface Wydruk {
@@ -46,10 +44,11 @@ async function nagrywaj(page: Page): Promise<void> {
 
 test('na wolnym komputerze „Drukuj” zaraz po „Pełne kroki” czeka na spóźnione kroje i drukuje ułożone kartki', async ({ page, browserName }) => {
   let spoznionych = 0;
+  const { promise: poNacisnieciuDrukuj, resolve: puscKroje } = Promise.withResolvers<void>();
 
   await page.route(/KaTeX.*\.woff2/, async (r) => {
     spoznionych++;
-    await new Promise((dalej) => { setTimeout(dalej, SPOZNIENIE_KROJU_MS); });
+    await poNacisnieciuDrukuj;
     await r.continue();
   });
   await page.goto('/');
@@ -72,6 +71,8 @@ test('na wolnym komputerze „Drukuj” zaraz po „Pełne kroki” czeka na sp�
       setTimeout(() => { (globalThis as OknoZNagraniem).poKliknieciu = drukuj.textContent; });
     });
   });
+  await expect.poll(() => page.evaluate(() => (globalThis as OknoZNagraniem).poKliknieciu)).not.toBeNull();
+  puscKroje();
   await expect.poll(() => page.evaluate(() => (globalThis as OknoZNagraniem).wydruki.length), { timeout: 20_000 }).toBe(1);
 
   const { wydruki: [wydruk], zleKlatki, poKliknieciu } = await page.evaluate(() => { const { wydruki, zleKlatki: zle, poKliknieciu: napis } = globalThis as OknoZNagraniem;

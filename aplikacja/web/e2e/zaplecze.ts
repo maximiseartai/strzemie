@@ -87,7 +87,10 @@ function bezPikseliBryly(): void {
   }
 }
 
+const BUDZET_TESTU_NA_GITHUBIE_S = 20;
+
 interface Zaplecze {
+  budzetCzasu: void;
   serwer: Serwer;
   rysujBryle: boolean;
   /** Pierwsze uruchomienie: program jeszcze nic nie pamięta. */
@@ -116,6 +119,15 @@ async function pilnuj(okno: BrowserContext, { spodziewane, rysujBryle, pierwszyR
 }
 
 export const test = podstawa.extend<Zaplecze>({
+  budzetCzasu: [async ({}, use, info) => {
+    const start = performance.now();
+    await use();
+    const trwalS = (performance.now() - start) / 1000;
+
+    if (process.env.CI && info.status === 'passed') {
+      expect(trwalS, `Test trwał ${trwalS.toFixed(0)} s, a wolno mu ${BUDZET_TESTU_NA_GITHUBIE_S} s. Podziel go na krótsze, niezależne testy.`).toBeLessThan(BUDZET_TESTU_NA_GITHUBIE_S);
+    }
+  }, { auto: true }],
   spodziewane: [null, { option: true }],
   rysujBryle: [false, { option: true }],
   pierwszyRaz: [false, { option: true }],

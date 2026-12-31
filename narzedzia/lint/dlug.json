@@ -45,7 +45,7 @@
   "aplikacja/web/e2e/czas.test.ts": {"anti-slop/require-readable-spacing":4,"repo/bez-komentarzy":1,"unicorn/consistent-function-scoping":1},
   "aplikacja/web/e2e/dostepnosc.test.ts": {"anti-slop/no-runtime-typeof":1,"anti-slop/require-readable-spacing":1,"repo/bez-komentarzy":1},
   "aplikacja/web/e2e/glowne.test.ts": {"anti-slop/require-readable-spacing":19,"repo/bez-komentarzy":7},
-  "aplikacja/web/e2e/kamera.test.ts": {"anti-slop/require-readable-spacing":15,"repo/bez-komentarzy":13,"unicorn/consistent-function-scoping":1},
+  "aplikacja/web/e2e/kamera.test.ts": {"anti-slop/require-readable-spacing":13,"repo/bez-komentarzy":13,"unicorn/consistent-function-scoping":1},
   "aplikacja/web/e2e/klawiatura.test.ts": {"anti-slop/require-readable-spacing":3,"repo/bez-komentarzy":1},
   "aplikacja/web/e2e/klocki.test.ts": {"anti-slop/require-readable-spacing":21,"repo/bez-komentarzy":16,"unicorn/no-array-sort":1},
   "aplikacja/web/e2e/metody.test.ts": {"anti-slop/require-readable-spacing":13,"no-shadow":1,"repo/bez-komentarzy":11},
