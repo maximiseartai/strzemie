@@ -108,6 +108,7 @@ export interface StanNaLiscie {
   powod: string;
   /** null = jeszcze nie policzono albo nic tego elementu nie obciąża. */
   wytezenie: number | null;
+  decyduje: Sprawdzenie | null;
   naGranicy: Sprawdzenie | null;
   ocena: Ocena | undefined;
 }
@@ -115,5 +116,5 @@ export interface StanNaLiscie {
 export function stanNaLiscie(t: Teczka, oceny: ReadonlyMap<string, Ocena>, id: string): StanNaLiscie {
   const ocena = oceny.get(id);
   const naj = ocena?.skrot.wersje[ocena.skrot.miarodajny];
-  return { ...stanElementu(t, silyStropu(t), sprawdzone(oceny), id), wytezenie: naj?.decyduje ? naj.wytezenie : null, naGranicy: naGranicyElementu(ocena?.skrot.wersje ?? []), ocena };
+  return { ...stanElementu(t, silyStropu(t), sprawdzone(oceny), id), wytezenie: naj?.decyduje ? naj.wytezenie : null, decyduje: naj?.decyduje ?? null, naGranicy: naGranicyElementu(ocena?.skrot.wersje ?? []), ocena };
 }

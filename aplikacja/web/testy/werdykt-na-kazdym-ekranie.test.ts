@@ -56,6 +56,7 @@ describe('warunek, który nie rośnie z obciążeniem, a jest przekroczony, psuj
     expect(tekst(zdanie)).toContain(slowa);
     expect(lista).toContain('data-stan="przekroczony"');
     expect(tekst(lista)).toContain(wykorzystanie(ten.wytezenie));
+    expect(tekst(lista)).toContain(`nie spełnia: ${ten.nazwa.charAt(0).toLowerCase()}${ten.nazwa.slice(1)}`);
     expect(zalozenia).toContain(`${wykorzystanie(ten.wytezenie)} ${ten.nazwa}`);
     expect(pozycja).toContain('data-zle="true"');
     expect(tekst(pozycja)).toContain(slowa);

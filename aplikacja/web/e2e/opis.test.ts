@@ -119,17 +119,17 @@ test('opis ma te litery, które wybrano w obliczeniach', async ({ page }) => {
   await expect(naglowki.filter({ hasText: 'μ' })).toHaveCount(0);
 });
 
-for (const { nazwa, projekt, stan, slowa } of [
-  { nazwa: 'na granicy odrywania', projekt: belkaPrzyGranicy(13), stan: 'policzony', slowa: /na granicy: odrywanie od podpory, 97%/ },
-  { nazwa: 'która się odrywa', projekt: belkaCiagla({ przesla: [1.5, 4], b: 300, h: 500, srednica: 20, stale: 15, zmienne: 8, stezona: true }), stan: 'przekroczony', slowa: /Odrywanie od podpory/ },
+for (const { nazwa, projekt, stan, naLiscie, slowa } of [
+  { nazwa: 'na granicy odrywania', projekt: belkaPrzyGranicy(13), stan: 'policzony', naLiscie: 'na granicy: odrywanie od podpory, 97%', slowa: /na granicy: odrywanie od podpory, 97%/ },
+  { nazwa: 'która się odrywa', projekt: belkaCiagla({ przesla: [1.5, 4], b: 300, h: 500, srednica: 20, stale: 15, zmienne: 8, stezona: true }), stan: 'przekroczony', naLiscie: 'nie spełnia: odrywanie od podpory', slowa: /Odrywanie od podpory/ },
 ]) {
   test(`belka ${nazwa}: lista mówi o tym obok wykorzystania, a zestawienie mieści to na kartce`, async ({ page }) => {
     await page.goto(`/#strop=${await koduj({ ...nowaTeczka('Belka'), elementy: [{ id: 'a', rodzaj: 'belka', projekt }] })}`);
     const wiersz = page.getByRole('region', { name: 'Elementy stropu' }).getByRole('button', { name: /^Belka stropowa/ });
     await expect(wiersz.getByRole('img', { name: stan })).toBeVisible();
 
-    if (stan === 'policzony') await expect(wiersz).toContainText(slowa);
-    else await expect(odpowiedz(page)).toHaveText('Belka stropowa oderwie się od podpory');
+    await expect(wiersz).toContainText(naLiscie);
+    await expect(odpowiedz(page)).toHaveText(stan === 'policzony' ? 'Belka stropowa wytrzyma' : 'Belka stropowa oderwie się od podpory');
     await otworzZeStropu(page);
     const strony = okno(page).getByRole('article');
     await expect(strony.getByRole('row', { name: /^1 Belka stropowa/ }).first()).toContainText(slowa);
