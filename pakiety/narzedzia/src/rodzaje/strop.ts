@@ -9,7 +9,7 @@ import { z } from 'zod';
 import { jestObiektem, jestSurowe, przyjmij, ustawPole, type Surowe } from '../sciezka.ts';
 import { BladNarzedzia } from '../typ.ts';
 import { liczba, nieLiczy, zaokraglij, zdania, type Liczba, type Rachunek } from '../wspolne.ts';
-import { czesciBelki, daneBelki, dodajDoBelki, rachunekBelki, usunZBelki, ustawWBelce } from './belka.ts';
+import { czesciBelki, daneBelki, polaBelki, dodajDoBelki, rachunekBelki, usunZBelki, ustawWBelce } from './belka.ts';
 import { jakoLiczba, jakoTekst, nieDodaje, type Czesc, type Edytor } from './typ.ts';
 
 const NAJWEZSZE_POLE = 0.6;
@@ -181,6 +181,7 @@ export const edytorElementu = (id: string): Edytor<Teczka> => {
         default: return e satisfies never;
       }
     },
+    pola: (t) => { const e = elementStropu(t, id); return e.rodzaj === 'belka' ? polaBelki(e.projekt) : edytorElementu(id).dane(t); },
     czesci: (t) => {
       const e = elementStropu(t, id);
       const swoje = e.rodzaj === 'belka' ? czesciBelki(belkaZSilami(t, e)).map((c) => (zeStropu(c) ? { ...c, co: `${c.co}, z góry stropu, nie zmienia się tutaj` } : c)) : [];

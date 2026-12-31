@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { ZACZATKI_NOWEGO } from '../nowy.ts';
+import { pole, poleSciezki, type OpisPola } from '../pola.ts';
 import { OPISY, RODZAJE_OPISU, type RodzajOpisu } from '../rodzaje/schematy.ts';
 import { BladNarzedzia, narzedzie } from '../typ.ts';
 
@@ -23,23 +24,28 @@ const zakres = ({ minimum, exclusiveMinimum, maximum }: Schemat): string => [
   exclusiveMinimum !== undefined && exclusiveMinimum > -WIELKA && `> ${exclusiveMinimum}`, minimum !== undefined && minimum > -WIELKA && `od ${minimum}`, maximum !== undefined && maximum < WIELKA && `do ${maximum}`,
 ].filter(Boolean).join(' ');
 
-const zOpisem = (s: Schemat, t: string): string => (s.description ? `${t} (${s.description})` : t);
+const zOpisem = (s: Schemat, t: string, klucz = '', p: OpisPola | null = null): string => {
+  const grupa = s.const !== undefined || s.properties !== undefined || s.items !== undefined || (s.oneOf ?? s.anyOf)?.some((w) => w.properties !== undefined);
+  const slowa = [...(grupa ? [] : [p?.nazwa === klucz ? undefined : p?.nazwa, p?.jednostka]), s.description].filter(Boolean).join(', ');
+  return slowa ? `${t} (${slowa})` : t;
+};
 
-function typPola(s: Schemat): string {
+const NAZWY_TYPOW: Readonly<Record<string, string>> = { number: 'liczba', integer: 'całkowita', string: 'tekst', boolean: 'true|false', null: 'null' };
+function typPola(s: Schemat, rodzic: string): string {
   const warianty = s.oneOf ?? s.anyOf;
   if (s.const !== undefined) return JSON.stringify(s.const);
   if (s.enum) return s.enum.map(String).join('|');
-  if (warianty) return warianty.map(typPola).join(' albo ');
-  if (s.items) return `lista [${typPola(s.items)}]`;
-  if (s.properties) return `{${polaObiektu(s)}}`;
-  const nazwa = { number: 'liczba', integer: 'całkowita', string: 'tekst', boolean: 'true|false', null: 'null' }[String(s.type)] ?? '';
+  if (warianty) return warianty.map((w) => typPola(w, rodzic)).join(' albo ');
+  if (s.items) return `lista [${typPola(s.items, rodzic)}]`;
+  if (s.properties) return `{${polaObiektu(s, rodzic)}}`;
+  const nazwa = [s.type ?? []].flat().map((t) => NAZWY_TYPOW[t] ?? t).join(' albo ');
   return [nazwa, zakres(s)].filter(Boolean).join(' ');
 }
-const polaObiektu = (s: Schemat): string => Object.entries(s.properties ?? {}).map(([n, p]) => `${n}${s.required?.includes(n) ? '' : '?'}: ${zOpisem(p, typPola(p))}`).join(', ');
+const polaObiektu = (s: Schemat, rodzic: string): string => Object.entries(s.properties ?? {}).map(([n, p]) => `${n}${s.required?.includes(n) ? '' : '?'}: ${zOpisem(p, typPola(p, n), n, pole(rodzic, n))}`).join(', ');
 
 const naSchemat = (s: z.ZodType): Schemat => z.toJSONSchema(s, { unrepresentable: 'any', io: 'input' }) as Schemat;
-const warianty = (s: z.ZodType): string[] => { const j = naSchemat(s); return (j.oneOf ?? j.anyOf ?? [j]).map((w) => zOpisem(w, typPola(w))); };
-const pola = (s: z.ZodType): string[] => { const j = naSchemat(s); return Object.entries(j.properties ?? {}).map(([n, p]) => `${n}: ${zOpisem(p, typPola(p))}`); };
+const warianty = (s: z.ZodType, rodzic: string): string[] => { const j = naSchemat(s); return (j.oneOf ?? j.anyOf ?? [j]).map((w) => zOpisem(w, typPola(w, rodzic))); };
+const pola = (s: z.ZodType): string[] => { const j = naSchemat(s); return Object.entries(j.properties ?? {}).map(([n, p]) => `${n}: ${zOpisem(p, typPola(p, n.split('.').at(-1)!), n, poleSciezki(n))}`); };
 
 export const opis = narzedzie({
   nazwa: 'opis',
@@ -58,7 +64,7 @@ export const opis = narzedzie({
     if (dodaj !== undefined) {
       const s = o.dodawane[dodaj];
       if (!s) throw new BladNarzedzia(`${czego} nie przyjmuje „${dodaj}”. Można dodać: ${Object.keys(o.dodawane).join(', ')}.`);
-      return { sciezki: [], pola: [], dodaj: { [dodaj]: warianty(s) }, przyklady: o.przyklady.filter((p) => JSON.stringify(p).includes(`"${dodaj}"`)).map((p) => JSON.stringify(p)) };
+      return { sciezki: [], pola: [], dodaj: { [dodaj]: warianty(s, dodaj) }, przyklady: o.przyklady.filter((p) => JSON.stringify(p).includes(`"${dodaj}"`)).map((p) => JSON.stringify(p)) };
     }
     return { sciezki: pola(o.wlasnePola), pola: pola(o.schemat), dodaj: Object.fromEntries(Object.keys(o.dodawane).map((k) => [k, ['pola poda opis z tym słowem w dodaj']])), przyklady: o.przyklady.map((p) => JSON.stringify(p)) };
   },

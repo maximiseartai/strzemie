@@ -131,6 +131,7 @@ function dodajObciazenie(u: Uklad, dane: Record<string, unknown>): { u: Uklad; i
 export const edytorUkladu: Edytor<Uklad> = {
   co: 'konstrukcja z prętów',
   dane: daneUkladu,
+  pola: (u) => ({ ...u, prety: u.prety.map((p) => ({ ...p, dlugosc: zaokraglij(dlugosc(u, p)) })) }),
   czesci: czesciUkladu,
   rachunek: rachunekUkladu,
   liczby: najwiekszeWPretach,

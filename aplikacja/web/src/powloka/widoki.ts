@@ -1,6 +1,6 @@
 /** Spis widoków. Zakładki powstają z tej listy, więc nowy widok dopisuje się tylko tutaj, a stronę także w menu nagłówka. */
 import { createElement, lazy, useState, type ComponentType } from 'react';
-import { Box, Calculator, FileInput, Search, Target, Weight, Zap } from 'lucide-react';
+import { Bot, Box, Calculator, FileInput, Search, Target, Weight, Zap } from 'lucide-react';
 import { jestStopa } from '../stan/dokument.ts';
 import { slupNaEkranie, useUklad } from '../stan/uklad.ts';
 import type { Strona, WidokBelki } from '../stan/widok.ts';
@@ -103,5 +103,6 @@ export const STRONY: readonly Wpis<Exclude<Strona, 'belka' | 'nowa'>>[] = [
   { id: 'podciag', nazwa: 'Żebro na podciągu', znak: ZnakPodpor, Widok: widok(() => import('../roznica/Podciag.tsx')) },
   { id: 'przemieszczenia', nazwa: 'Mechanika budowli', znak: ZnakPrzemieszczenia, Widok: widok(() => import('../przemieszczenia/index.tsx')) },
   { id: 'sprawdzenie', nazwa: 'Dokładność programu', znak: Target, Widok: widok(() => import('../sprawdzenie/index.tsx')) },
+  { id: 'agent', nazwa: 'Agent', znak: Bot, Widok: widok(() => import('../agent/index.tsx')) },
   { id: 'algorytm', nazwa: 'Szybki algorytm', znak: Zap, Widok: widok(() => import('../algorytm/index.tsx')) },
 ];

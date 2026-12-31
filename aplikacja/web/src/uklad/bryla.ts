@@ -1,4 +1,5 @@
 /** Pręty jako bryły, wygięte razem i pokolorowane tym, jak pracują. Kamera, siatka i podpisy należą do rysunku, tutaj są tylko pręty i cokoły. */
+import { zapamietajRysunek } from '../scena/plotna.ts';
 import {
   BufferAttribute, BufferGeometry, Color, DirectionalLight, DoubleSide, HemisphereLight, Matrix4, Mesh, MeshLambertMaterial, OrthographicCamera, Scene, ShapeUtils, SRGBColorSpace, Vector2, Vector3, WebGLRenderer,
 } from 'three';
@@ -101,6 +102,7 @@ export function utworzScene(plotno: HTMLCanvasElement): Scena3d | null {
       oko.matrixWorld.copy(M);
       oko.matrixWorldInverse.copy(M).invert();
       karta.render(scena, oko);
+      zapamietajRysunek(plotno, () => karta.render(scena, oko));
     },
     rozmiar(w, h) {
       if (w === szer && h === wys) return;

@@ -3,11 +3,12 @@ import { bodyLimit } from 'hono/body-limit';
 import { streamSSE } from 'hono/streaming';
 import { LIMIT_TRESCI, zPolecenie } from '@strzemie/narzedzia';
 import { z } from 'zod';
+import { odmowaPoCalejTresci } from '../granica.ts';
 import { drzwiAgenta, tylkoWlasnaStrona } from './drzwi.ts';
 import { mcpPoHttp } from './mcp.ts';
 import { nowyMost, type ZdarzenieOkna } from './most.ts';
 import { wykonawcaWWatku } from './wykonawca.ts';
-import { nowyToken, odczytajPlik, sciezkaPlikuAgenta, usunPlik, zapiszPlik } from './plik.ts';
+import { nowyToken, odczytajPlik, sciezkaPlikuAgenta, sciezkaTokenu, usunPliki, zapiszPliki } from './plik.ts';
 
 export interface OpcjeAgenta {
   katalogDanych: string;
@@ -40,11 +41,11 @@ export function utworzAgenta({ katalogDanych, polecenie, wersja }: OpcjeAgenta):
   let adres = '';
   let polaczenie: Polaczenie | null = null;
   const most = nowyMost(() => adres);
-  const zapisz = (): void => (token === null ? usunPlik(plik) : zapiszPlik(plik, { token, adres: adres || null, wersja }));
+  const zapisz = (): void => (token === null ? usunPliki(katalogDanych) : zapiszPliki(katalogDanych, { token, adres: adres || null, wersja }));
   const polaczono = (kto: string, droga: Polaczenie['droga']): void => { polaczenie = { kto, droga, kiedy: new Date().toISOString() }; };
-  const stan = () => ({ wlaczony: token !== null, polaczenie, polecenie, plik, adres: `${adres}/mcp`, okna: most.ile() });
+  const stan = () => ({ wlaczony: token !== null, polaczenie, polecenie, plikTokenu: sciezkaTokenu(katalogDanych), windows: process.platform === 'win32', adres: `${adres}/mcp`, okna: most.ile() });
 
-  const dlaStrony = new Hono().use(tylkoWlasnaStrona);
+  const dlaStrony = new Hono().use(odmowaPoCalejTresci, tylkoWlasnaStrona);
   dlaStrony.get('/', (c) => c.json(stan()));
   dlaStrony.post('/', async (c) => {
     const { wlaczony } = zUstawienia.parse(await c.req.json());
@@ -83,6 +84,7 @@ export function utworzAgenta({ katalogDanych, polecenie, wersja }: OpcjeAgenta):
   const mcp = mcpPoHttp({ wykonawca, wersja, polaczono: (kto) => polaczono(kto, 'HTTP') });
   const drzwi = drzwiAgenta(() => token);
   const dlaAgenta = new Hono();
+  for (const adres of ['/mcp', '/okno']) dlaAgenta.use(adres, odmowaPoCalejTresci);
   dlaAgenta.use('/mcp', drzwi);
   dlaAgenta.all('/mcp', (c) => mcp(c.req.raw));
   dlaAgenta.use('/okno', drzwi, bodyLimit({ maxSize: LIMIT_TRESCI + 1024 }));
@@ -104,7 +106,7 @@ export function utworzAgenta({ katalogDanych, polecenie, wersja }: OpcjeAgenta):
     zamknij: () => {
       most.zamknij();
       wykonawca.zamknij();
-      if (token !== null && odczytajPlik(plik)?.adres === adres) zapiszPlik(plik, { token, adres: null, wersja });
+      if (token !== null && odczytajPlik(plik)?.adres === adres) zapiszPliki(katalogDanych, { token, adres: null, wersja });
     },
   };
 }

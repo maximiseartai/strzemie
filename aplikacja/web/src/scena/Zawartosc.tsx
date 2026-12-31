@@ -1,4 +1,5 @@
 /** Obiekty trójwymiarowe. Geometria zależy od belki i zbrojenia, a obciążenie zmienia tylko uniformy i tablicę pól. */
+import { zapamietajRysunek } from './plotna.ts';
 import { memo, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import { BufferAttribute, BufferGeometry, type Group, InstancedBufferAttribute, InstancedMesh, LineSegments, type Material, Matrix4, Mesh, PlaneGeometry, Scene, ShaderMaterial, type Vector3 } from 'three';
@@ -122,6 +123,7 @@ export const Zawartosc = memo(function Zawartosc(p: PropsZawartosci) {
   }, [most, invalidate]);
   useUniformy(p);
   const { gl, scene, camera } = useThree();
+  useEffect(() => zapamietajRysunek(gl.domElement, () => gl.render(scene, camera)), [gl, scene, camera]);
   // Materiały przekroju są na początku niewidoczne. Bez tego pierwsze przecięcie czekałoby na ich kompilację.
   useEffect(() => void gl.compileAsync(scene, camera), [gl, scene, camera]);
   useBlizniaki(zasoby);

@@ -2,10 +2,13 @@ import type { Ekran, ZmianaEkranu } from '@strzemie/narzedzia/okno';
 import { daSieOtworzyc } from '@strzemie/edycja/rygiel';
 import { daSieOtworzycSlup } from '@strzemie/edycja/slup';
 import { dokument, jestBelka, jestPowierzchnia, jestStopa, jestTeczka, naEkranieUklad, type Tresc } from '../stan/dokument.ts';
+import { narysujOdNowa } from '../scena/plotna.ts';
 import { jestSamymSlupem, otworzPret, pokazSlup, useUklad } from '../stan/uklad.ts';
 import { otworzElement as zaznaczICzesc, useWidok, type Zaznaczenie } from '../stan/widok.ts';
 
 const ZRZUT_PX = 1000;
+const ODSTEP_MS = 150;
+const CZEKAJ_NA_BRYLE = 40;
 
 export function ekranTeraz(): Ekran {
   const { strona, widok, zaznaczenie } = useWidok.getState();
@@ -64,21 +67,34 @@ export async function ustawEkran({ strona, widok, otworz, zaznacz, kolory, stanO
   return null;
 }
 
-const klatka = (): Promise<unknown> => new Promise((gotowe) => { const zegar = setTimeout(gotowe, 400); requestAnimationFrame(() => requestAnimationFrame(() => { clearTimeout(zegar); gotowe(null); })); });
+const odczekaj = (ms: number): Promise<void> => new Promise((ok) => { setTimeout(ok, ms); });
+const najwiekszePlotno = (): HTMLCanvasElement | undefined => [...document.querySelectorAll('canvas')].toSorted((a, b) => b.width * b.height - a.width * a.height)[0];
+
+async function gotowePlotno(): Promise<HTMLCanvasElement | null> {
+  const { strona, widok } = useWidok.getState();
+  const naBryle = strona === 'belka' && (widok === '3d' || widok === 'rzut');
+  for (let i = 0; i < CZEKAJ_NA_BRYLE; i++) {
+    const plotno = najwiekszePlotno();
+    if (plotno && narysujOdNowa(plotno)) return plotno;
+    if (!naBryle) return null;
+    await odczekaj(ODSTEP_MS);
+  }
+  return null;
+}
 
 export async function zrobZrzut(): Promise<{ typ: string; base64: string } | null> {
-  await klatka();
-  const plotno = [...document.querySelectorAll('canvas')].filter((c) => c.getAttribute('aria-hidden') !== 'true').sort((a, b) => b.width * b.height - a.width * a.height)[0];
-  if (!plotno || plotno.width === 0) return null;
-  const obraz = await new Promise<ImageBitmap | null>((gotowe) => requestAnimationFrame(() => void createImageBitmap(plotno).then(gotowe, () => gotowe(null))));
-  if (!obraz) return null;
-  const skala = Math.min(1, ZRZUT_PX / Math.max(obraz.width, obraz.height));
+  await gotowePlotno();
+  await odczekaj(ODSTEP_MS);
+  const plotno = await gotowePlotno();
+  if (!plotno) return null;
+  const skala = Math.min(1, ZRZUT_PX / Math.max(plotno.width, plotno.height));
   const kopia = document.createElement('canvas');
-  [kopia.width, kopia.height] = [Math.round(obraz.width * skala), Math.round(obraz.height * skala)];
+  [kopia.width, kopia.height] = [Math.round(plotno.width * skala), Math.round(plotno.height * skala)];
   const rysuj = kopia.getContext('2d');
   if (!rysuj) return null;
   rysuj.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--tlo');
   rysuj.fillRect(0, 0, kopia.width, kopia.height);
-  rysuj.drawImage(obraz, 0, 0, kopia.width, kopia.height);
+  narysujOdNowa(plotno);
+  rysuj.drawImage(plotno, 0, 0, kopia.width, kopia.height);
   return { typ: 'image/png', base64: kopia.toDataURL('image/png').slice('data:image/png;base64,'.length) };
 }

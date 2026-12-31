@@ -3,7 +3,7 @@ import { Hono, type Context } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
 import { z } from 'zod';
 import { wczytajTresc, type Magazyn } from './baza.ts';
-import { blad, BladDanych, cialo } from './granica.ts';
+import { blad, BladDanych, cialo, odmowaPoCalejTresci } from './granica.ts';
 import { trasyZestawow } from './zestawy.ts';
 
 const zTresc = z.unknown().transform((v, ctx) => {
@@ -23,6 +23,7 @@ const LOKALNE_HOSTY = new Set(['localhost', '127.0.0.1', '[::1]']);
 export function utworzApi(magazyn: Magazyn): Hono {
   const api = new Hono();
 
+  api.use(odmowaPoCalejTresci);
   // Serwer słucha tylko na tym komputerze. Sprawdzenie nagłówka Host zamyka drogę obcym stronom przez podmianę DNS.
   api.use(async (c, dalej) => {
     if (!LOKALNE_HOSTY.has(new URL(c.req.url).hostname)) return blad(c, 403, 'Serwer przyjmuje tylko połączenia z tego komputera.');

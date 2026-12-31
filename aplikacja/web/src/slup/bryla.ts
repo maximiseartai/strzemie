@@ -1,4 +1,5 @@
 /** Słup w przestrzeni: przezroczysty beton, w nim pręty i strzemiona, pod nim cokół. Kamera i podpisy należą do ekranu. */
+import { zapamietajRysunek } from '../scena/plotna.ts';
 import {
   BufferAttribute, BufferGeometry, CanvasTexture, Color, DirectionalLight, DoubleSide, HemisphereLight, LineBasicMaterial, LineSegments, Matrix4, Mesh, MeshBasicMaterial, MeshLambertMaterial, OrthographicCamera, PlaneGeometry, Scene,
   SRGBColorSpace, Vector3, WebGLRenderer,
@@ -219,6 +220,7 @@ export function utworzBryle(plotno: HTMLCanvasElement): BrylaSlupa | null {
       oko.matrixWorld.copy(M);
       oko.matrixWorldInverse.copy(M).invert();
       karta.render(scena, oko);
+      zapamietajRysunek(plotno, () => karta.render(scena, oko));
     },
     rozmiar(w, h) {
       if (w === szer && h === wys) return;

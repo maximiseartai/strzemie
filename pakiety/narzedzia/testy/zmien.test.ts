@@ -109,3 +109,22 @@ it('polecenie schowane w nazwie zostaje w danych', async () => {
   expect(dane.nazwa).toBe(zle);
   expect(JSON.stringify(reszta)).not.toContain(zle);
 });
+
+describe('ślad zmian po polsku, z jednostką', () => {
+  it.each<[RodzajNowego, unknown, string]>([
+    ['belka', { co: 'ustaw', gdzie: 'przekroj.h', wartosc: 650 }, 'wysokość przekroju 500 → 650 mm'],
+    ['belka', { co: 'ustaw', gdzie: 'zbrojenie.prety.dol-1.srednica', wartosc: 25 }, 'pręt dol-1, średnica 20 → 25 mm'],
+    ['belka', { co: 'ustaw', gdzie: 'dlugosc', wartosc: 7.2 }, 'długość 6 → 7,2 m'],
+    ['belka', { co: 'ustaw', gdzie: 'ciezarWlasny', wartosc: false }, 'ciężar własny tak → nie'],
+    ['belka', { co: 'ustaw', gdzie: 'przekroj', wartosc: { ksztalt: 'prostokat', b: 300, h: 450 } }, 'kształt przekroju: zmieniono'],
+    ['belka', { co: 'dodaj', rodzaj: 'obciazenie', dane: { rodzaj: 'liniowe', nazwa: 'Śnieg', q1: 4, q2: 4 } }, 'dodano obciążenie „Śnieg”'],
+    ['strop', { co: 'ustaw', element: 'zebro', gdzie: 'przekroj.h', wartosc: 500 }, 'Żebro: wysokość przekroju 400 → 500 mm'],
+    ['rama', { co: 'ustaw', gdzie: 'prety.CD.dlugosc', wartosc: 7 }, 'pręt CD, długość 6 → 7 m'],
+    ['rama', { co: 'ustaw', element: 'CD', gdzie: 'przekroj.h', wartosc: 650 }, 'Rygiel CD: wysokość przekroju 700 → 650 mm'],
+    ['slup', { co: 'ustaw', gdzie: 'zestawy.0.N', wartosc: 1200 }, 'zestaw „N max”, siła podłużna 1400 → 1200 kN'],
+    ['stopa', { co: 'ustaw', gdzie: 'grunt.q', wartosc: 220 }, 'opór gruntu 300 → 220 kPa'],
+    ['sciana', { co: 'ustaw', gdzie: 'grubosc', wartosc: 300 }, 'grubość 250 → 300 mm'],
+  ])('%s: %j', async (rodzaj, dzialanie, zdanie) => {
+    expect((await rozmowa(nowyDokument(rodzaj, {}, undefined)).zmien(dzialanie)).zmiany).toEqual([zdanie]);
+  });
+});

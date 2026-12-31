@@ -4,6 +4,8 @@ import { Dialog } from '@base-ui/react/dialog';
 import { Popover } from '@base-ui/react/popover';
 import { Files, Printer, X } from 'lucide-react';
 import type { Projekt, Sprawdzenie, WynikAnalizy } from '@strzemie/silnik';
+import { zdanieAgenta } from '@strzemie/edycja/slad';
+import { dokument } from '../stan/dokument.ts';
 import { widoczny } from '../powloka/werdykt.ts';
 import { useAnaliza } from '../stan/analiza.ts';
 import { maBok, maSilePodluzna } from '@strzemie/edycja/kierunki';
@@ -83,8 +85,9 @@ function Zawartosc() {
 }
 
 function zlozSekcje(projekt: Projekt, wynik: WynikAnalizy, zakres: Zakres, zalaczniki: readonly string[], pierwszaStrona: ReactNode): Sekcja[] {
-  const podsumowanie: Sekcja = { klucz: 'podsumowanie', tytul: null, tresc: pierwszaStrona };
-  if (zakres === 'podsumowanie') return [podsumowanie];
+  const zdanie = zdanieAgenta(dokument().tresc.agent);
+  const podsumowanie: Sekcja[] = [{ klucz: 'podsumowanie', tytul: null, tresc: pierwszaStrona }, ...(zdanie ? [{ klucz: 'agent', tytul: 'Użycie sztucznej inteligencji', tresc: <p>{zdanie}</p> }] : [])];
+  if (zakres === 'podsumowanie') return podsumowanie;
   const zalozenia: Sekcja[] = [
     { klucz: 'obciazenia', tytul: 'Obciążenia i kombinacje', odNowejStrony: true, tresc: <Obciazenia projekt={projekt} /> },
     { klucz: 'wspolczynniki', tytul: 'Założenia i współczynniki', tresc: <Wspolczynniki projekt={projekt} /> },
@@ -95,11 +98,11 @@ function zlozSekcje(projekt: Projekt, wynik: WynikAnalizy, zakres: Zakres, zalac
     { klucz: 'znaki', tytul: 'Umowa znaków', tresc: <Znaki wBok={wynik.ok && maBok(wynik.analiza)} podluzna={wynik.ok && maSilePodluzna(wynik.analiza)} /> },
     { klucz: 'norma', tytul: 'Norma i sposób obliczeń', tresc: <Norma /> },
   ];
-  if (!wynik.ok) return [podsumowanie, ...zalozenia, ...koniec];
+  if (!wynik.ok) return [...podsumowanie, ...zalozenia, ...koniec];
   const { analiza } = wynik;
   const wybrane = zakres === 'obliczenia' ? analiza.sprawdzenia.filter((s) => zalaczniki.includes(s.id)) : [];
   return [
-    podsumowanie,
+    ...podsumowanie,
     { klucz: 'sily', tytul: 'Siły i ugięcie', odNowejStrony: true, tresc: <Sily projekt={projekt} analiza={analiza} szerokosc={SZER_TRESCI} /> },
     { klucz: 'rdzen', tytul: 'Przekrój i rdzeń', tresc: <Rdzen przekroj={projekt.przekroj} /> },
     ...(analiza.pozar ? [{ klucz: 'pozar', tytul: 'Pożar', tresc: <Pozar projekt={projekt} pozar={analiza.pozar} /> }] : []),

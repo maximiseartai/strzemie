@@ -7,6 +7,7 @@ const zPlikAgenta = z.object({ token: z.string().regex(/^[\w-]{40,100}$/), adres
 export type PlikAgenta = z.infer<typeof zPlikAgenta>;
 
 export const sciezkaPlikuAgenta = (katalog: string): string => resolve(katalog, 'agent.json');
+export const sciezkaTokenu = (katalog: string): string => resolve(katalog, 'agent-token.txt');
 export const nowyToken = (): string => randomBytes(32).toString('base64url');
 
 export function odczytajPlik(sciezka: string): PlikAgenta | null {
@@ -17,11 +18,16 @@ export function odczytajPlik(sciezka: string): PlikAgenta | null {
   }
 }
 
-export function zapiszPlik(sciezka: string, dane: PlikAgenta): void {
+function zapiszTajny(sciezka: string, tresc: string): void {
   const tymczasowy = `${sciezka}.${process.pid}`;
-  writeFileSync(tymczasowy, JSON.stringify(dane), { mode: 0o600 });
+  writeFileSync(tymczasowy, tresc, { mode: 0o600 });
   chmodSync(tymczasowy, 0o600);
   renameSync(tymczasowy, sciezka);
 }
 
-export const usunPlik = (sciezka: string): void => rmSync(sciezka, { force: true });
+export function zapiszPliki(katalog: string, dane: PlikAgenta): void {
+  zapiszTajny(sciezkaTokenu(katalog), dane.token);
+  zapiszTajny(sciezkaPlikuAgenta(katalog), JSON.stringify(dane));
+}
+
+export const usunPliki = (katalog: string): void => { for (const s of [sciezkaPlikuAgenta(katalog), sciezkaTokenu(katalog)]) rmSync(s, { force: true }); };

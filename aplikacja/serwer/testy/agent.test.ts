@@ -135,12 +135,13 @@ describe('ataki', () => {
       expect([o.status, o.headers.get('www-authenticate')]).toEqual([401, 'Bearer']);
     }
   });
-  it('za duża treść to 413, nagłówek niezgodny z treścią 400, a stara sesja 405', async () => {
-    expect((await wyslij({}, `${LISTA}${' '.repeat(1024 * 1024)}`)).status).toBe(413);
-    expect((await wyslij({}, JSON.stringify({ kto: 'x', polecenie: null, reszta: 'x'.repeat(1.2 * 1024 * 1024) }), '/okno')).status).toBe(413);
+  it('nagłówek niezgodny z treścią 400, a stara sesja 405', async () => {
     const o = await wyslij({ 'Mcp-Method': 'tools/call' });
     expect([o.status, ((await o.json()) as { error: { code: number } }).error.code]).toEqual([400, -32020]);
     expect((await wyslij({}, '', '/mcp', 'GET')).status).toBe(405);
+  });
+  it('odmowa za dużej treści zawsze dociera, bo serwer najpierw doczytuje resztę', async () => {
+    for (let i = 0; i < 40; i++) expect((await wyslij({}, ' '.repeat(3 * 1024 * 1024), i % 2 ? '/mcp' : '/okno')).status).toBe(413);
   });
   it('obca strona nie zgłosi okna, nie włączy agenta i nie wymieni tokenu', async () => {
     for (const naglowek of [{ Origin: 'https://zla-strona.example' }, { 'Sec-Fetch-Site': 'cross-site' }, { 'Sec-Fetch-Site': 'same-site' }]) {

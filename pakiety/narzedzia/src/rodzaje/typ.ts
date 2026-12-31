@@ -16,6 +16,7 @@ export interface Belka {
 export interface Edytor<D> {
   co: string;
   dane(d: D): Record<string, unknown>;
+  pola?(d: D): Record<string, unknown>;
   czesci(d: D): Czesc[];
   rachunek(d: D): Rachunek;
   liczby?(d: D): Liczba[];

@@ -1,0 +1,129 @@
+.kolumna {
+  display: grid;
+  gap: var(--o-3);
+}
+.zdanie {
+  padding: 0 var(--brzeg);
+  font-size: var(--t-3);
+  line-height: 1.15;
+  letter-spacing: -0.015em;
+}
+.kiedy {
+  color: var(--tekst-2);
+  font-size: var(--t-1);
+}
+.kolumna .kiedy,
+.dol {
+  padding: 0 var(--brzeg);
+}
+.programy {
+  display: grid;
+}
+.programy button {
+  display: flex;
+  align-items: center;
+  gap: var(--o-2);
+  min-height: var(--wiersz);
+  margin: 0 var(--o-2);
+  padding: 0 calc(var(--brzeg) - var(--o-2));
+  border: 0;
+  border-radius: var(--r);
+  background: transparent;
+  text-align: left;
+  transition: background-color 120ms ease;
+}
+.programy button:focus-visible {
+  outline-offset: -2px;
+}
+.programy svg {
+  flex-shrink: 0;
+  width: var(--znak);
+  height: var(--znak);
+  color: var(--tekst-2);
+}
+.programy [aria-current] {
+  background: color-mix(in oklab, var(--tekst) 15%, var(--tlo));
+}
+.dokument {
+  display: grid;
+  align-content: start;
+  gap: var(--o-5);
+  height: 100%;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: var(--o-3) var(--brzeg) var(--o-5);
+  scrollbar-width: thin;
+}
+.dokument > * {
+  max-width: 45rem;
+  min-width: 0;
+}
+.dokument section {
+  display: grid;
+  gap: var(--o-3);
+}
+.dokument details {
+  display: grid;
+  gap: var(--o-3);
+}
+.dokument details > * + * {
+  margin-top: var(--o-3);
+}
+.dokument summary {
+  width: fit-content;
+  min-height: var(--cel);
+  align-content: center;
+  cursor: pointer;
+}
+.warunki {
+  display: grid;
+  gap: var(--o-2);
+  max-width: 60ch;
+}
+.polecenie {
+  display: flex;
+  align-items: start;
+  gap: var(--o-2);
+}
+.polecenie pre {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  padding: var(--o-2) var(--o-3);
+  border-radius: var(--r);
+  background: color-mix(in oklab, var(--tekst) 5%, var(--tlo));
+  font-size: var(--t-1);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.zmiany {
+  display: grid;
+  gap: var(--o-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.zmiany li {
+  display: grid;
+  grid-template-columns: 7rem 1fr auto;
+  gap: var(--o-3);
+}
+.zmiany time,
+.zmiany span:last-child {
+  color: var(--tekst-2);
+  font-size: var(--t-1);
+  font-variant-numeric: tabular-nums;
+}
+@media (max-width: 47.99em) {
+  .polecenie {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .zmiany li {
+    grid-template-columns: 1fr auto;
+  }
+  .zmiany li span:nth-child(2) {
+    grid-column: 1 / -1;
+    order: 1;
+  }
+}

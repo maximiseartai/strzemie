@@ -33,10 +33,11 @@ export function usePodzial(sekcje: readonly Sekcja[]): { miara: RefObject<HTMLDi
     const wysokosc = (e: Element | null) => e?.getBoundingClientRect().height ?? 0;
     const nowe = rozlozNaStrony(sekcje.map((s, i) => {
       const sekcja = el.children[i]!;
+      const tytul = wysokosc(sekcja.querySelector(':scope > h2'));
+      const kawalki = [...sekcja.querySelectorAll(':scope > [data-kawalek]')].map(wysokosc);
+      const wCalosci = wysokosc(sekcja) - tytul;
       return {
-        klucz: s.klucz,
-        tytul: wysokosc(sekcja.querySelector(':scope > h2')),
-        kawalki: [...sekcja.querySelectorAll(':scope > [data-kawalek]')].map(wysokosc),
+        klucz: s.klucz, tytul, kawalki: kawalki.length > 0 || wCalosci < 1 ? kawalki : [wCalosci],
         odNowejStrony: s.odNowejStrony ?? false,
       };
     }), wysokosc(el));

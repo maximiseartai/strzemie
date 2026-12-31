@@ -12,17 +12,13 @@ export const krokiSciezki = (gdzie: string): string[] => {
   return kroki;
 };
 
-const nazwaElementuListy = (v: unknown, i: number): string => (jestObiektem(v) && typeof v.id === 'string' ? v.id : String(i));
+export const nazwaElementuListy = (v: unknown, i: number): string => (jestObiektem(v) && typeof v.id === 'string' ? v.id : String(i));
 
 function numerNaLiscie(lista: readonly unknown[], klucz: string): number {
   return lista.findIndex((v, i) => nazwaElementuListy(v, i) === klucz);
 }
 
 const coJest = (v: unknown): string => (Array.isArray(v) ? v.map(nazwaElementuListy).join(', ') || 'pusta lista' : jestObiektem(v) ? Object.keys(v).join(', ') || 'żadne' : 'to pojedyncza wartość');
-
-export function odczytaj(v: unknown, kroki: readonly string[]): unknown {
-  return kroki.reduce<unknown>((w, k) => (Array.isArray(w) ? w[numerNaLiscie(w, k)] : jestObiektem(w) && Object.hasOwn(w, k) ? w[k] : undefined), v);
-}
 
 export interface Surowe {
   readonly surowe: unknown;

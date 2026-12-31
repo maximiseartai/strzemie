@@ -34,6 +34,8 @@ export function daneBelki(p: Projekt): Record<string, unknown> {
   return { nazwa: p.nazwa, belka, przekroj, materialy, srodowisko, zbrojenie: { otulina, ...(polki && { polki }) }, ciezarWlasny, ...(pozar && { pozar }) };
 }
 
+export const polaBelki = (p: Projekt): Record<string, unknown> => ({ ...p, dlugosc: p.belka.dlugosc });
+
 export function rachunekBelki(w: WynikAnalizy): Rachunek {
   if (!w.ok) return nieLiczy([...zdania(w.uwagi), ...(w.mechanizm ? [`Pomoże jedna z poprawek, w zmien {co: popraw, nr}: ${w.mechanizm.poprawki.map((q, i) => `${i} = ${JSON.stringify(q)}`).join('; ')}`] : [])]);
   return { sprawdzenia: w.analiza.sprawdzenia, bledy: [], uwagi: zdania(w.analiza.uwagi), kroki: (id) => sladObliczen(w, id) };
@@ -139,6 +141,7 @@ export function poprawBelke(p: Projekt, w: WynikAnalizy, nr: number): Projekt {
 export const edytorBelki: Edytor<Projekt> = {
   co: 'belka',
   dane: daneBelki,
+  pola: polaBelki,
   czesci: czesciBelki,
   rachunek: (p) => rachunekBelki(analizuj(p)),
   ustaw: ustawWBelce,

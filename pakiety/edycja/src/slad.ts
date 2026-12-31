@@ -2,6 +2,7 @@ import type { Tresc } from '@strzemie/dokumenty';
 import type { ZmianaAgenta } from '@strzemie/silnik';
 
 const NAJWIECEJ_ZMIAN = 60;
+const NAJWIECEJ_W_ZDANIU = 12;
 
 export function zeSladem<T extends Tresc>(przed: Pick<Tresc, 'agent'> | null, po: T, zmiana: ZmianaAgenta): T {
   const { agent: _, ...tresc } = po;
@@ -29,6 +30,8 @@ export function zdanieAgenta(zmiany: readonly ZmianaAgenta[] | undefined): strin
   if (!zmiany?.length) return null;
   const kto = [...new Set(zmiany.map((z) => z.kto))].join(', ');
   const [od, dokad] = [dzien(zmiany[0]!.kiedy), dzien(zmiany.at(-1)!.kiedy)];
-  const co = [...new Set(zmiany.map((z) => z.co))];
-  return `Z pomocą agenta AI (${kto}) ${od === dokad ? od : `od ${od} do ${dokad}`} zmieniono: ${co.join('; ')}.`;
+  const wszystkie = [...new Set(zmiany.map((z) => z.co))];
+  const pominiete = Math.max(wszystkie.length - NAJWIECEJ_W_ZDANIU, 0);
+  const co = wszystkie.slice(-NAJWIECEJ_W_ZDANIU);
+  return `Z pomocą agenta AI (${kto}) ${od === dokad ? od : `od ${od} do ${dokad}`} zmieniono: ${co.join('; ')}${pominiete > 0 ? ` i wcześniej ${pominiete} innych rzeczy` : ''}. Obliczenia wykonało Strzemię.`;
 }

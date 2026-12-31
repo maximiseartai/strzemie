@@ -69,6 +69,7 @@ export const edytorPowierzchni: Edytor<Powierzchnia> = {
     const { podpory: _, obciazenia: __, przypadki: ___, parametry: ____, kombinacje: _____, ...dane } = p;
     return { ...dane, ciezarWlasny: p.przypadki.some((v) => v.ciezarWlasny) };
   },
+  pola: (p) => ({ ...p, ciezarWlasny: p.przypadki.some((v) => v.ciezarWlasny) }),
   czesci: (p) => [
     ...p.podpory.map(({ id, ...v }) => ({ id, co: `podpora ${JSON.stringify(zaokraglijWszystko(v))}` })),
     ...p.obciazenia.map(({ id, przypadek, ...v }) => ({ id, co: `obciążenie ${JSON.stringify(zaokraglijWszystko({ dzialanie: p.przypadki.find((q) => q.id === przypadek)?.dzialanie, ...v }))}` })),

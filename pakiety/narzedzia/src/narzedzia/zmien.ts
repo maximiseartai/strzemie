@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { cel, poprawnaTresc } from '../cel.ts';
 import { czytaj, zrobione } from '../czytaj.ts';
 import { zWersjaArgumentu } from '../okno.ts';
+import { dodano, krotko, usunieto, ustawiono } from '../slowami.ts';
 import { kluczPropozycji, odczytajIdPropozycji, policzPropozycje } from '../propozycje.ts';
 import { BladNarzedzia, narzedzie, type Propozycje } from '../typ.ts';
 import { werdykt, zWerdykt } from '../wspolne.ts';
@@ -18,9 +19,6 @@ const zDzialanie = z.discriminatedUnion('co', [
 ]);
 type Dzialanie = z.output<typeof zDzialanie>;
 
-const KROTKO = 40;
-const krotko = (v: unknown): string => { const t = typeof v === 'string' ? v : JSON.stringify(v) ?? 'brak'; return t.length > KROTKO ? `${t.slice(0, KROTKO)}…` : t; };
-
 interface Praca {
   tresc: Tresc;
   opisy: string[];
@@ -31,14 +29,17 @@ function wykonajJedno({ tresc, opisy, dodane }: Praca, d: Dzialanie, wersja: str
   switch (d.co) {
     case 'ustaw': {
       const c = cel(tresc, d.element);
-      const bylo = c.odczytaj(d.gdzie);
-      return { tresc: c.ustaw(d.gdzie, d.wartosc), opisy: [...opisy, `${d.element ? `${d.element}: ` : ''}${d.gdzie} ${bylo === undefined ? '' : `${krotko(bylo)} → `}${krotko(d.wartosc)}`], dodane };
+      return { tresc: c.ustaw(d.gdzie, d.wartosc), opisy: [...opisy, ustawiono(c, d.element, d.gdzie, d.wartosc)], dodane };
     }
     case 'dodaj': {
-      const s = cel(tresc, d.element).dodaj(d.rodzaj, d.dane);
-      return { tresc: s.tresc, opisy: [...opisy, `${d.element ? `${d.element}: ` : ''}dodano ${d.rodzaj} ${s.id}`], dodane: [...dodane, s.id] };
+      const c = cel(tresc, d.element);
+      const s = c.dodaj(d.rodzaj, d.dane);
+      return { tresc: s.tresc, opisy: [...opisy, dodano(c, d.element, d.rodzaj, s.id, d.dane)], dodane: [...dodane, s.id] };
     }
-    case 'usun': return { tresc: cel(tresc, d.element).usun(d.id), opisy: [...opisy, `${d.element ? `${d.element}: ` : ''}usunięto ${d.id}`], dodane };
+    case 'usun': {
+      const c = cel(tresc, d.element);
+      return { tresc: c.usun(d.id), opisy: [...opisy, usunieto(c, d.element, d.id)], dodane };
+    }
     case 'popraw': return { tresc: cel(tresc).popraw(d.nr), opisy: [...opisy, 'poprawiono podparcie'], dodane };
     case 'przyjmij': {
       if (nr > 0) throw new BladNarzedzia('przyjmij musi być pierwszym działaniem na liście, bo propozycja dotyczy dokumentu sprzed zmian.');

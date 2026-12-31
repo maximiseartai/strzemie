@@ -9,7 +9,7 @@ import {
   cofnijNaEkranie, jestBelka, jestUkladem, useDokument, useNaEkraniePowierzchnia, useNaEkranieStrop, useNaEkranieUklad, zakoncz, zmienNazwe,
 } from '../stan/dokument.ts';
 import {
-  BRAK, czekaZLinku, jestZapisany, nowaBelka, otworzOkno, otworzPrzyklady, skopiujLinkDoBelki, useZapis, zapisz,
+  BRAK, czekaZLinku, jestZapisany, nowaBelka, otworzOkno, otworzPrzyklady, skopiujLinkDoBelki, useZapis, W_PRZEGLADARCE, zapisz,
 } from '../api/zapis.ts';
 import type { PowodBraku } from '../api/klient.ts';
 import { otworzPorownanie } from '../porownanie/index.tsx';
@@ -121,7 +121,7 @@ function Belka({ onNotka, nowa = false }: { onNotka?: () => void; nowa?: boolean
           <Menu.Separator className={NAKLADKA.przerwa} />
           <Menu.Group>
             <Menu.GroupLabel className={NAKLADKA.tytul}>O programie</Menu.GroupLabel>
-            <PozycjaStrony id="sprawdzenie" /><PozycjaStrony id="algorytm" />
+            {W_PRZEGLADARCE ? null : <PozycjaStrony id="agent" />}<PozycjaStrony id="sprawdzenie" /><PozycjaStrony id="algorytm" />
           </Menu.Group>
         </Rozwiniete>
       </Menu.Root>

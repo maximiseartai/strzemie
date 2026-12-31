@@ -6,7 +6,7 @@ import { daSieOtworzycSlup, ID_SLUPA } from '@strzemie/edycja/slup';
 import { daSieOtworzyc, rygielRamy } from '@strzemie/edycja/rygiel';
 import { analizuj, zProjekt, type Projekt, type WynikAnalizy } from '@strzemie/silnik';
 import { ZodError } from 'zod';
-import { edytorBelki, poprawBelke, rachunekBelki } from './rodzaje/belka.ts';
+import { edytorBelki, polaBelki, poprawBelke, rachunekBelki } from './rodzaje/belka.ts';
 import { edytorPowierzchni } from './rodzaje/powierzchnia.ts';
 import { edytorSlupa } from './rodzaje/slup.ts';
 import { edytorStopy } from './rodzaje/stopa.ts';
@@ -14,7 +14,7 @@ import { edytorElementu, edytorStropu, elementStropu } from './rodzaje/strop.ts'
 import type { Belka, Czesc, Edytor } from './rodzaje/typ.ts';
 import { OPISY, RODZAJE_OPISU, type RodzajOpisu } from './rodzaje/schematy.ts';
 import { edytorUkladu, zZelbetu } from './rodzaje/uklad.ts';
-import { bezObcychPol, jestSurowe, krokiSciezki, odczytaj, przyjmij } from './sciezka.ts';
+import { bezObcychPol, jestSurowe, krokiSciezki, przyjmij } from './sciezka.ts';
 import { BladNarzedzia, opisBledow } from './typ.ts';
 import type { Liczba, Rachunek } from './wspolne.ts';
 
@@ -48,7 +48,7 @@ export interface Cel {
   dodaj(rodzaj: string, dane: Record<string, unknown>): { tresc: Tresc; id: string };
   usun(id: string): Tresc;
   popraw(nr: number): Tresc;
-  odczytaj(gdzie: string): unknown;
+  pola(): Record<string, unknown>;
 }
 
 const edytorRygla = (id: string): Edytor<Uklad> => {
@@ -61,6 +61,7 @@ const edytorRygla = (id: string): Edytor<Uklad> => {
   return {
     co: 'rygiel ramy',
     dane: (u) => ({ element: id, ...edytorBelki.dane(rygielRamy(u, id).poczatek) }),
+    pola: (u) => polaBelki(rygielRamy(u, id).poczatek),
     czesci: (u) => edytorBelki.czesci(rygielRamy(u, id).poczatek).map((c) => (c.id.startsWith('z-ramy-') ? { ...c, co: `${c.co}, z ramy, nie zmienia się tutaj` } : c)),
     rachunek: (u) => rachunekBelki(analiza(u).wynik),
     ustaw: (u, kroki, wartosc, gdzie) => {
@@ -99,7 +100,7 @@ function zwiaz<D extends Tresc>(e: Edytor<D>, d: D, rodzaj: RodzajDokumentu, ele
     dodaj: (co, dane) => { const s = e.dodaj(d, co, sprawdzone(opisDla(rodzaj, e.co), co, dane)); return { tresc: poprawnaTresc(s.d), id: s.id }; },
     usun: (id) => poprawnaTresc(e.usun(d, id)),
     popraw: (nr) => { if (!e.popraw) throw new BladNarzedzia('Poprawki są tylko dla belki i konstrukcji, która nie stoi.'); return poprawnaTresc(e.popraw(d, nr)); },
-    odczytaj: (gdzie) => odczytaj(e.dane(d), krokiSciezki(gdzie)),
+    pola: () => (e.pola ?? e.dane)(d),
   };
 }
 
