@@ -34,7 +34,7 @@ Dwa powody są nie do odróżnienia co do cyfry: wzór 6.10 i ψ₀ = 1 (magazyn
 
 ## Czy ma rację
 
-`npx tsx weryfikacja/porownaj-roznica.ts`, od 20 do 60 s zależnie od tego, co jeszcze robi komputer. Cudze liczby daje osobny program (`weryfikacja/roznica/cudzy.ts`): macierz sztywności zamiast równania trzech momentów, przegląd wszystkich układów obciążeń i przekrój liczony od nowa. Domyślnie zmniejsza szczyt nad podporą o F_Ed,sup·t/8, wzorem z normy. Bez wprowadzonego powodu oba zgadzają się na 25 losowych belkach do 0,3% w przęśle, a nad podporą i w M_Rd co do 0,001%. Zbrojenie różni się tam, gdzie pręty nie mieszczą się w jednym rzędzie, i takie belki próba pomija.
+`npx tsx weryfikacja/roznica/calosc.ts`, około pół minuty. W `npm run weryfikacja` te same belki idą w dziewięciu częściach, `weryfikacja/roznica/porownaj-*.ts`, a każda sama pilnuje progów. Cudze liczby daje osobny program (`weryfikacja/roznica/cudzy.ts`): macierz sztywności zamiast równania trzech momentów, przegląd wszystkich układów obciążeń i przekrój liczony od nowa. Domyślnie zmniejsza szczyt nad podporą o F_Ed,sup·t/8, wzorem z normy. Bez wprowadzonego powodu oba zgadzają się na 25 losowych belkach do 0,3% w przęśle, a nad podporą i w M_Rd co do 0,001%. Zbrojenie różni się tam, gdzie pręty nie mieszczą się w jednym rzędzie, i takie belki próba pomija.
 
 | Grupa, po 400 prób | Prawdziwy powód pierwszy | W pierwszych trzech | „Prawie na pewno” | Mylny z przekonaniem | Mylny przy „najpewniej” | Żaden |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |

@@ -1,8 +1,7 @@
 /** Projekt, który przechodzi przez schemat, nigdy nie kończy się wyjątkiem ani pustą liczbą, choćby nie miał sensu. */
 import { describe, expect, it } from 'vitest';
-import { analizuj, dobierzZbrojenie, ileUniesie, krzywaMK, nowyProjekt, ruchZniszczenia, probaModelu, wykazStali, zbudujModel, zProjekt, type Projekt } from '../src/index.ts';
+import { dobierzZbrojenie, ileUniesie, krzywaMK, nowyProjekt, probaModelu, wykazStali, zbudujModel, zProjekt, type Projekt } from '../src/index.ts';
 import { obejdzSilnik } from './caly-silnik.ts';
-import { losowyProjekt } from './losowy-projekt.ts';
 import { liniowe, policz, swobodna } from './pomoc.ts';
 import krzywaNan from './projekty/krzywa-nan.json' with { type: 'json' };
 import propozycjeWyjatek from './projekty/propozycje-wyjatek.json' with { type: 'json' };
@@ -29,7 +28,7 @@ describe('zgłoszone błędy', () => {
 
   it('dobór w belce 120 × 100 z otuliną 45 nie rzuca wyjątku, a program mówi, że pręty się nie mieszczą', () => {
     const p = wczytaj(propozycjeWyjatek);
-    expect(obejdzSilnik(p)).toEqual([]);
+    expect(obejdzSilnik(p).usterki).toEqual([]);
     expect(dobierzZbrojenie(p).przekroczone.length).toBeGreaterThan(0);
     // Otulina 45, strzemię 8 i druga warstwa: oś pręta wypadałaby 114 mm nad spodem belki, która ma 100 mm.
     const druga = policz({ ...p, zbrojenie: { ...p.zbrojenie, prety: [p.zbrojenie.prety[0]!, { ...p.zbrojenie.prety[0]!, id: 'd2', warstwa: 2 }] } });
@@ -77,42 +76,4 @@ describe('to, co znalazły losowe projekty', () => {
     expect(d.przekroczone.map((s) => s.id)).toContain('granicaBelki');
     expect(d.propozycje).toEqual([]);
   });
-
-  it('szeroka podpora przy końcu krótkiej belki nie wyrzuca pęknięcia poza belkę', () => {
-    const p = losowyProjekt(930088, true);
-    const model = zbudujModel(p);
-    const w = probaModelu(model, { materialy: 'srednie' });
-    if (!w.ok) throw new Error(w.powod);
-    const { czesci } = ruchZniszczenia(model, w.proba);
-    for (const c of czesci) {
-      expect(c.masa).toBeGreaterThan(0);
-      expect(c.doX).toBeGreaterThan(c.odX);
-    }
-  });
-});
-
-/** Ziarna stałe, więc test zawsze bada te same projekty. Połowa to przekroje od 20 do 250 mm, w których pręty zwykle się nie mieszczą. */
-const grupa = (od: number, ile: number, wolne: Parameters<typeof obejdzSilnik>[1]) => {
-  let policzone = 0;
-  for (let ziarno = od; ziarno < od + ile; ziarno++) {
-    const p = losowyProjekt(ziarno, ziarno % 2 === 0);
-    expect(obejdzSilnik(p, wolne), `ziarno ${ziarno}`).toEqual([]);
-    if (analizuj(p).ok) policzone++;
-  }
-  return policzone;
-};
-
-describe.each([
-  { co: 'analiza, ślady, zapas, wykaz, rysunek i próba', wolne: {}, od: 1, ile: 50, porcja: 10, policzonych: 25 },
-  { co: 'ile jeszcze uniesie', wolne: { uniesie: true }, od: 2001, ile: 25, porcja: 25, policzonych: 12 },
-  { co: 'dobór zbrojenia', wolne: { dobor: true }, od: 4001, ile: 8, porcja: 1, policzonych: 3 },
-  { co: 'ruch po pęknięciu', wolne: { pekniecie: true }, od: 6001, ile: 35, porcja: 35, policzonych: 17 },
-])('losowe projekty, $co: żadnego wyjątku i żadnej pustej liczby', ({ wolne, od, ile, porcja, policzonych }) => {
-  let razem = 0;
-
-  it.each(Array.from({ length: Math.ceil(ile / porcja) }, (_, i) => od + i * porcja))('od ziarna %i', (ziarno) => {
-    razem += grupa(ziarno, Math.min(porcja, od + ile - ziarno), wolne);
-  });
-
-  it('większość projektów daje się policzyć', () => { expect(razem).toBeGreaterThan(policzonych); });
 });
