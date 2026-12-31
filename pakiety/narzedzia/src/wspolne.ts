@@ -132,6 +132,6 @@ export function werdykt({ sprawdzenia, bledy, niesprawdzone, nieObejmuje, uwagi,
 
   return {
     spelnione: zle.length > 0 ? false : bledy.length > 0 || niesprawdzone.length > 0 || sprawdzenia.length === 0 ? null : true, przekroczone: zle.map(skrot), niePoliczono: [...bledy], niesprawdzone: [...niesprawdzone], decyduje: naj ? skrot(naj) : null, ...(wzrost && Number.isFinite(wzrost.mnoznik) && { zapas: liczba('o tyle mogą naraz wzrosnąć wszystkie obciążenia', (wzrost.mnoznik - 1) * 100, '%', wzrost.zrodlo) }),
-    doWyjasnienia: [...pytaniaRazem(pytania), ...(naGranicy ? [`${naGranicy.nazwa} (${naGranicy.id}) jest na granicy, ${Math.round(100 * naGranicy.wytezenie)}%. Nie rośnie z obciążeniem, ale zmiana wymiarów może go przekroczyć.`] : []), ...new Set(zdania(uwagi))], nieObejmuje: [...nieObejmuje],
+    doWyjasnienia: [...pytaniaRazem(pytania), ...(naGranicy ? [`${naGranicy.nazwa} (${naGranicy.id}) jest na granicy, ${Math.round(100 * naGranicy.wytezenie)}%. Nie rośnie z obciążeniem, ale po zmianie wymiarów może być przekroczony.`] : []), ...new Set(zdania(uwagi))], nieObejmuje: [...nieObejmuje],
   };
 }
