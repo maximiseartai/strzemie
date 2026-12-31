@@ -4,6 +4,7 @@ import {
   type ZbrojenieTarczy,
 } from '@strzemie/powierzchnie';
 import type { Krok, Uwaga } from '@strzemie/silnik';
+import { razNaDokument } from './policzony-raz.ts';
 
 export interface Zlecenie {
   powierzchnia: Powierzchnia;
@@ -64,10 +65,14 @@ export function odNajwiekszej(p: Tarcza): number[][] {
 
 const naOsobno = (w: PoliczonaTarcza): Float64Array[] => w.dokument.przypadki.map((_, i, lista) => stanTarczy(w, lista.map((__, j) => (i === j ? 1 : 0))).naprezenia);
 
+const NA_ZWYKLEJ_SIATCE = 1;
+
+const tarczaNaZwyklejSiatce = razNaDokument((p: Tarcza) => policz(p, { gestosc: NA_ZWYKLEJ_SIATCE }));
+
 export type Podpowiedz = { kratownica: Kratownica; masa: number } | null;
 
 export function podpowiedz(p: Tarcza): Podpowiedz {
-  const w = policz(p);
+  const w = tarczaNaZwyklejSiatce(p);
 
   if (!w.ok) return null;
   const kombinacje = odNajwiekszej(p);
@@ -96,7 +101,7 @@ export function wPodporze({ dokument: p, nitki: lista, reakcje }: Pick<WynikTarc
 
 export function licz({ powierzchnia: p, wReku, gestosc, kratownica, kombinacje }: Zlecenie): Wynik {
   if (p.praca === 'tarcza') {
-    const w = policz(p, { gestosc });
+    const w = gestosc === NA_ZWYKLEJ_SIATCE ? tarczaNaZwyklejSiatce(p) : policz(p, { gestosc });
 
     if (!w.ok) return w;
     const teraz = mnoznikiTeraz(p);
