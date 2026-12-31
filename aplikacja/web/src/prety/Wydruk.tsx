@@ -36,7 +36,7 @@ function Zawartosc({ wynik, wykaz, przekroje, slupy }: Omit<Props, 'onZamknij'>)
 
   return (
     <PodgladKartek
-      tytul="Rozrysowanie prętów" format={format}
+      tytul="Rozrysowanie prętów" nazwa={nazwa} format={format}
       narzedzia={(
         <>
           {r ? <Zaznacznik nazwa="Obwiednia" wartosc={arkusze.widok.obwiednia !== null} onZmiana={ustawObwiednie} /> : null}

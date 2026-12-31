@@ -23,6 +23,8 @@ export { kawalki, podzielNaWiersze, samZnak, zWartosci, type KawalekWzoru, type 
 
 export { SZEROKOSC_TRESCI_MM, szerokosciKolumn, zapiszDocx } from './docx/zapis.ts';
 
-export { rozpakuj, rozpakujBajty, type Bajty } from './zip.ts';
+export { rozpakuj, rozpakujBajty, spakuj, type Bajty } from './zip.ts';
+
+export { zGestoscia } from './png.ts';
 
 export { zapiszSafZRazem } from './saf/razem.ts';
