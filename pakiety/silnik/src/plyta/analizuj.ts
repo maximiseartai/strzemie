@@ -156,15 +156,20 @@ function podporyNachodzace(plyta: Plyta): string | null {
   return para && `Podpory ${para.lewa.id} i ${para.prawa.id} stoją co ${pl(para.prawa.x - para.lewa.x, 2)} m, a mają szerokość ${pl(para.lewa.szerokosc)} i ${pl(para.prawa.szerokosc)} mm, więc nachodzą na siebie. Rozsuń je albo zostaw jedną szerszą.`;
 }
 
-const nazwy = (lista: readonly Czesc[]): string => lista.map(nazwaCzesci).join(', ');
+function nazwy(lista: readonly Czesc[], { belka: { podpory } }: Plyta): string {
+  const przesla = lista.filter((c) => c.uklad !== 'wspornik');
+  const wszystkie = przesla.length > 1 && przesla.length === podpory.length - 1;
+
+  return [...(wszystkie ? ['Wszystkie przęsła'] : przesla.map(nazwaCzesci)), ...lista.flatMap((c) => (c.uklad === 'wspornik' ? [nazwaCzesci(c)] : []))].join(', ');
+}
 
 function uwagiKrotkich(plyta: Plyta): Uwaga[] {
   const krotkie = krotkieCzesci(plyta);
   const szerokieBelki = krotszeNizPlyta(plyta).filter((c) => !krotkie.some((k) => k.od === c.od && k.do === c.do));
 
   return [
-    ...(krotkie.length > 0 ? [`${nazwy(krotkie)}: krócej niż trzy grubości płyty, więc program liczy tam tarczę, czyli ściąg, krzyżulec i zakotwienie (5.3.1(3), 6.5). Momenty są z belki ciągłej, bez odkształceń od ścinania.`] : []),
-    ...(szerokieBelki.length > 0 ? [`${nazwy(szerokieBelki)}: krócej niż pięć grubości, więc norma nazywa je belką, a nie płytą (5.3.1(4)). Nośność liczy się tak samo, a rysy trzeba sprawdzić także w płycie do 200 mm.`] : []),
+    ...(krotkie.length > 0 ? [`${nazwy(krotkie, plyta)}: krócej niż trzy grubości płyty, więc program liczy tam tarczę, czyli ściąg, krzyżulec i zakotwienie (5.3.1(3), 6.5). Momenty są z belki ciągłej, bez odkształceń od ścinania.`] : []),
+    ...(szerokieBelki.length > 0 ? [`${nazwy(szerokieBelki, plyta)}: krócej niż pięć grubości, więc norma nazywa je belką, a nie płytą (5.3.1(4)). Nośność liczy się tak samo, a rysy trzeba sprawdzić także w płycie do 200 mm.`] : []),
   ].map((tresc) => ({ poziom: 'informacja', pole: 'belka.podpory', tresc }));
 }
 

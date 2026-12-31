@@ -124,6 +124,8 @@ describe('krótkie przęsło płyty, 5.3.1(3)', () => {
   });
 });
 
+const uwagi = (przesla: readonly number[]): string => policz(plyta({ przesla, h: 200, q: 5 })).w.analiza.uwagi.map((u) => u.tresc).join(' ');
+
 describe('własności płyty o dowolnie krótkich przęsłach', () => {
   const PLYT = 80;
 
@@ -147,6 +149,11 @@ describe('własności płyty o dowolnie krótkich przęsłach', () => {
     }
 
     expect(krotkich).toBeGreaterThan(5);
+  });
+
+  it('uwaga nazywa krótkie przęsła, a gdy są nimi wszystkie, nie wylicza ich po kolei', () => {
+    expect(uwagi([0.5, 3, 3])).toMatch(/Przęsło \S+–\S+: krócej niż trzy grubości płyty/);
+    expect(uwagi([0.5, 0.5, 0.5])).toContain('Wszystkie przęsła: krócej niż trzy grubości płyty');
   });
 
   it('podpory, które na siebie nachodzą, nie są płytą: silnik mówi, które rozsunąć', () => {
