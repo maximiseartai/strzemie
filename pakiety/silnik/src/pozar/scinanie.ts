@@ -14,6 +14,7 @@ import { KCT, odczytaj } from './materialy.ts';
 import { KROK_KLATKI } from './pole.ts';
 import { ramionaStrzemion, srodekSrodnika, type PrzekrojWOgniu, type PrzekrojZredukowany, type RamieStrzemienia } from './przekroj.ts';
 import { nosnoscZginania } from './zginanie.ts';
+import { pl } from '../zapis.ts';
 
 /** Miejsce, w którym norma każe odczytać temperaturę strzemienia, rys. D.2. */
 export interface PunktStrzemienia {
@@ -207,7 +208,7 @@ function sladPrzekroju(o: PrzekrojWOgniu, sekcja: Sekcja, klatka: number, r: Prz
   if (s && goraca.strzemiona) {
     slad.push({
       symbol: 'A_{sw,fi}', punkt: '4.2.4.3, krzywa 3', jednostka: 'mm²', wynik: goraca.strzemiona.Asw,
-      opis: `Pole ramion pomniejszone o utraconą wytrzymałość. Skrajnemu ramieniu zostaje ${(reszta[klatka]! * 100).toFixed(0)}%.`,
+      opis: `Pole ramion pomniejszone o utraconą wytrzymałość. Skrajnemu ramieniu zostaje ${pl(reszta[klatka]! * 100)}%.`,
       wzor: String.raw`A_{sw,fi} = \sum k_s(\theta_P) \cdot \frac{\pi \cdot \phi_w^2}{4}`,
       podstawienie: String.raw`(${punkt.ramiona.map((q) => tex(q.reszta[klatka]!, 3)).join(' + ')}) \cdot ${tex(s.Asw / punkt.ramiona.length, 2)}`,
     });

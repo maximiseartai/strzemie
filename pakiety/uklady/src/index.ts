@@ -36,7 +36,7 @@ export { wyboczenie, type OpcjeWyboczenia, type Wyboczenie } from './statyka/wyb
 
 export { drugiRzad, powiekszenieMomentu, type DrugiRzad, type KrokDrugiegoRzedu } from './drugi-rzad.ts';
 
-export { przechylRamy, type Przechyl } from './imperfekcje.ts';
+export { krokiPrzechylu, przechylRamy, type Przechyl } from './imperfekcje.ts';
 
 export {
   parametryWRamie, ramaWKombinacjach, skladKombinacji, stanKombinacjiRamy, type KombinacjaRamy, type RamaWKombinacjach, type SkladnikKombinacji, type Strona, type WynikRamy,

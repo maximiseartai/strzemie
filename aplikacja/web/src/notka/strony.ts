@@ -6,6 +6,7 @@ export interface ZmierzonaSekcja {
   tytul: number;
   /** Wysokości części, których nie wolno przełamać: tabela, wzór, rysunek. */
   kawalki: readonly number[];
+  wierszeTabel?: ReadonlyMap<number, readonly number[]>;
   odNowejStrony: boolean;
 }
 
@@ -14,33 +15,71 @@ export interface Fragment {
   klucz: string;
   od: number;
   do: number;
+  odWiersza?: number;
+  doWiersza?: number;
 }
 
 /** Każda część kończy się odstępem co najmniej tej wysokości. Na samym dole kartki nie jest potrzebny. */
 export const LUZ = 8;
 
+interface Czesc {
+  kawalek: number;
+  wiersz: number | null;
+  ostatni: boolean;
+  wysokosc: number;
+  nadWierszem: number;
+}
+
+const naCzesci = ({ kawalki, wierszeTabel }: Pick<ZmierzonaSekcja, 'kawalki' | 'wierszeTabel'>): Czesc[] => kawalki.flatMap((calosc, kawalek): Czesc[] => {
+  const wiersze = wierszeTabel?.get(kawalek);
+
+  if (!wiersze) return [{ kawalek, wiersz: null, ostatni: true, wysokosc: calosc, nadWierszem: 0 }];
+  const nadWierszem = calosc - wiersze.reduce((s, h) => s + h, 0);
+
+  return wiersze.map((wysokosc, wiersz) => ({ kawalek, wiersz, ostatni: wiersz === wiersze.length - 1, wysokosc, nadWierszem }));
+});
+
+const miejsce = ({ wysokosc, nadWierszem, wiersz }: Czesc, pierwszaNaKartce: boolean): number => wysokosc + (pierwszaNaKartce || wiersz === 0 ? nadWierszem : 0);
+
+function fragment(klucz: string, pierwsza: Czesc, ostatnia: Czesc): Fragment {
+  const f: Fragment = { klucz, od: pierwsza.kawalek, do: ostatnia.kawalek + 1 };
+
+  if (pierwsza.wiersz) f.odWiersza = pierwsza.wiersz;
+
+  if (ostatnia.wiersz !== null && !ostatnia.ostatni) f.doWiersza = ostatnia.wiersz + 1;
+
+  return f;
+}
+
 export function rozlozNaStrony(sekcje: readonly ZmierzonaSekcja[], wysokosc: number): Fragment[][] {
   const strony: Fragment[][] = [[]];
   let wolne = wysokosc;
+
   const nowaStrona = () => {
     if (strony.at(-1)!.length === 0) return;
     strony.push([]);
     wolne = wysokosc;
   };
-  for (const { klucz, tytul, kawalki, odNowejStrony } of sekcje) {
+
+  for (const { klucz, tytul, odNowejStrony, ...tresc } of sekcje) {
     if (odNowejStrony) nowaStrona();
+    const czesci = naCzesci(tresc);
     let i = 0;
-    while (i < kawalki.length) {
-      // Tytuł nigdy nie zostaje sam na dole kartki.
-      if (tytul + kawalki[i]! > wolne + LUZ) nowaStrona();
-      wolne -= tytul;
-      const od = i;
-      do wolne -= kawalki[i++]!;
-      while (i < kawalki.length && kawalki[i]! <= wolne + LUZ);
-      strony.at(-1)!.push({ klucz, od, do: i });
-      if (i < kawalki.length) nowaStrona();
+
+    while (i < czesci.length) {
+      const pierwsza = czesci[i]!;
+
+      if (tytul + miejsce(pierwsza, true) > wolne + LUZ) nowaStrona();
+      wolne -= tytul + miejsce(pierwsza, true);
+      i++;
+
+      while (i < czesci.length && miejsce(czesci[i]!, false) <= wolne + LUZ) wolne -= miejsce(czesci[i++]!, false);
+      strony.at(-1)!.push(fragment(klucz, pierwsza, czesci[i - 1]!));
+
+      if (i < czesci.length) nowaStrona();
     }
   }
+
   return strony;
 }
 

@@ -10,6 +10,7 @@ import { miejscePreta, silyOdpowiadajace, skrajnaNaPrecie, skrajnaWMiejscu, type
 import { najgorszaWWersji, skutki, wersjeStanu, zeStrona, wKombinacji, type KombinacjaRamy, type RamaWKombinacjach, type Strona } from './rama.ts';
 import type { Stan } from './statyka/rozwiaz.ts';
 import { reakcjaWezla } from './wyniki.ts';
+import { zKropka } from '@strzemie/silnik/zapis';
 
 /** Skrajna siła i pozostałe dwie z tego samego układu. Znaki jak w układzie: N dodatnie rozciąga. */
 export interface KomorkaZestawienia extends SilaSkrajna {
@@ -181,7 +182,7 @@ export function silyNaStope(r: RamaWKombinacjach, wezel: string, podstawa?: { L:
 
         if (dzialajace.every((v) => Math.abs(v) < ZERO)) continue;
         const { skutek: _, ...kombinacja } = najgorszaWWersji(r, w, 'sgn', dzialajace, sytuacja);
-        const klucz = `${sytuacja}/${kombinacja.strona}/${kombinacja.mnozniki.map((c) => c.toFixed(6)).join()}`;
+        const klucz = `${sytuacja}/${kombinacja.strona}/${kombinacja.mnozniki.map((c) => zKropka(c, 6)).join()}`;
 
         if (wynik.has(klucz)) continue;
         const { mnozniki, strona } = kombinacja;

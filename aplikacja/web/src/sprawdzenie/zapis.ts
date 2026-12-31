@@ -1,6 +1,7 @@
 /** Liczby i podpisy na stronie „Sprawdzenie”. */
 import { zapis } from '../format.ts';
 import type { BelkaZbadana, DaneSprawdzenia } from './typy.ts';
+import { doCyfr } from '@strzemie/silnik/zapis';
 
 /** Różnica ze znakiem. Mała ma dwa miejsca, bo 0,4% i 0,04% to inna jakość, a duża żadnego, bo tak dokładna nie jest. */
 export function roznica(r: number, zeZnakiem = true): string {
@@ -13,7 +14,7 @@ export function roznica(r: number, zeZnakiem = true): string {
 /** Badania rozrzucają się o kilkanaście procent, więc ułamek procenta nic tu nie znaczy. */
 export const roznicaBadania = (r: number): string => (Math.abs(r) < 0.005 ? '0%' : `${r > 0 ? '+' : '\u2212'}${zapis(Math.abs(r) * 100, 0)}%`);
 
-const miejsca = (v: number): number => (String(Number(v.toPrecision(4))).split('.')[1] ?? '').length;
+const miejsca = (v: number): number => (String(doCyfr(v, 4)).split('.')[1] ?? '').length;
 
 /** Obie liczby z tyloma miejscami, ile potrzebuje dokładniejsza, najwyżej czterema cyframi, żeby dało się je porównać cyfra po cyfrze. */
 export function para(zrodlo: number, program: number): [string, string] {

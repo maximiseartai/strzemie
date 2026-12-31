@@ -12,6 +12,7 @@ import { naglowekRezonansu, OpisRezonansu } from './Rezonans.tsx';
 import { KrzywaRezonansu, RysunekDrgan, zwolnienie, type Szarpniecie } from './RysunekDrgan.tsx';
 import { ustaw, usePrzemieszczenia } from './stan.ts';
 import css from './przemieszczenia.module.css';
+import { doCyfr } from '@strzemie/silnik/zapis';
 
 const NAJWIECEJ_MAS = 4;
 
@@ -63,7 +64,7 @@ function Odpowiedz({ d, w, postac, szarpnij }: { d: Policzone; w: Wymuszenie; po
       <h1 className={css.zdanie}>
         {q ? <span className={css.liczba}>ω<sub>{postac! + 1}</sub> = {zJednostka(q.omega, 'rad/s')}</span> : rezonans ?? <>Masa {w.masa + 1} wychyla się o <span className={css.liczba}>{zJednostka(Math.abs(1000 * o!.A[s]!), 'mm')}</span></>}
       </h1>
-      {q ? <p>To {W4(Number((q.omega / 2 / Math.PI).toPrecision(3)))} Hz. Na ekranie {W4(Number(zwolnienie(q.omega).toPrecision(2)))} razy wolniej.</p> : <OpisRezonansu o={o} ocena={najblizsza} />}
+      {q ? <p>To {W4(doCyfr(q.omega / 2 / Math.PI, 3))} Hz. Na ekranie {W4(doCyfr(zwolnienie(q.omega), 2))} razy wolniej.</p> : <OpisRezonansu o={o} ocena={najblizsza} />}
       <Przyciski>
         <Przycisk znak={Zap} wariant="glowny" onClick={szarpnij}>Szarpnij</Przycisk>
         <Przycisk znak={gra ? Pause : Play} onClick={() => useKolysanie.setState({ gra: !gra })}>{gra ? 'Zatrzymaj' : 'Porusz'}</Przycisk>

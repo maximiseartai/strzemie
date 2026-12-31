@@ -1,6 +1,7 @@
 /** Teczka jako graf sztuk: w jakiej kolejności liczyć, czy połączenia się nie zapętlają i gdzie każda sztuka stoi w rzucie. */
 import type { Podpora, Uwaga } from '@strzemie/silnik';
 import { ileSztuk, nazwaElementu, PODSTAWA, type Element, type Polaczenie, type Teczka } from './schemat.ts';
+import { pl } from '@strzemie/silnik/zapis';
 
 /** Jedna sztuka elementu. */
 export interface Sztuka {
@@ -33,7 +34,7 @@ function wada({ z, do: d }: Polaczenie, elementy: ReadonlyMap<string, Element>):
   if (a.rodzaj === 'slup' ? z.podpora !== PODSTAWA : !podporyElementu(a).some((p) => p.id === z.podpora)) return `„${nazwaElementu(a)}” nie ma podpory ${z.podpora}`;
   if (b.rodzaj === 'belka' && a.rodzaj !== 'plyta') {
     if (d.x === undefined) return 'nie wiadomo, w którym miejscu belki działa siła';
-    if (d.x > b.projekt.belka.dlugosc + 1e-9) return `miejsce ${d.x.toFixed(2).replace('.', ',')} m leży poza belką „${nazwaElementu(b)}”`;
+    if (d.x > b.projekt.belka.dlugosc + 1e-9) return `miejsce ${pl(d.x, 2)} m leży poza belką „${nazwaElementu(b)}”`;
   }
   return null;
 }

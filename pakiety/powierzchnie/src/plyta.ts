@@ -2,6 +2,7 @@
  * Płyta od dokumentu do momentów, ugięć i reakcji. Macierz rozkłada się raz, także wtedy, gdy płyta może się unieść z podpór
  * i trzeba dopiero znaleźć miejsca, w których dalej się opiera.
  */
+import { miejscaDlaCyfr, plKrotko } from '@strzemie/silnik/zapis';
 import type { Uwaga } from '@strzemie/silnik';
 import {
   macierzeElementow, momentyElementow, NA_ELEMENT, ruchyElementow, RUCHOW, wOsiachPlyty, type SztywnoscPlyty,
@@ -215,7 +216,9 @@ function udzialNaBokach(boki: readonly Bok[]): Map<number, number> {
   return udzial;
 }
 
-const poPolsku = (v: number, cyfry: number): string => String(Number(v.toPrecision(cyfry))).replace('.', ',');
+const TRZY_CYFRY = 3;
+
+const trzyCyfry = (v: number): string => plKrotko(v, miejscaDlaCyfr(v, TRZY_CYFRY, TRZY_CYFRY));
 
 function uwagiOLukach(p: Plyta, poisson: number): Uwaga[] {
   return podporyNaLukach(p).flatMap(({ luk, podpory }): Uwaga[] => {
@@ -223,12 +226,12 @@ function uwagiOLukach(p: Plyta, poisson: number): Uwaga[] {
 
     if (!pytana) return [];
 
-    const promien = `${poPolsku(luk.promien, 3)}\u202fm`;
+    const promien = `${trzyCyfry(luk.promien)}\u202fm`;
     const pole = `podpory.${p.podpory.indexOf(pytana)}`;
 
     if (!luk.caly || p.otwory.length > 0) return [{ poziom: 'ostrzezenie', pole, tresc: `Krawędzie układają się w łuk o promieniu ${promien}, a liczą się jako proste. Zaznacz, czy brzeg to łuk. Moment w środku płyty będzie wtedy większy.` }];
 
-    const M = `${poPolsku(momentWSrodkuKola(luk.promien, poisson), 3)}\u202fkNm/m`;
+    const M = `${trzyCyfry(momentWSrodkuKola(luk.promien, poisson))}\u202fkNm/m`;
 
     return [{ poziom: 'ostrzezenie', pole, tresc: `Krawędzie układają się w koło o promieniu ${promien}, a liczą się jako proste, więc moment w środku wychodzi za mały. W kole od 1\u202fkN/m² jest tam ${M}. Zaznacz, czy brzeg to łuk.` }];
   });

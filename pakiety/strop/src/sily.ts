@@ -10,6 +10,7 @@ import { ciezarStopy, slupNad } from './na-uklad.ts';
 import { kluczSztuki, polozenia, podporyElementu, zbudujGraf, type Polozenie, type Sztuka } from './graf.ts';
 import { CALOSC, odpowiedz, podPlyta, portW, type Odpowiedz, type Reakcje } from './odpowiedz.ts';
 import { nazwaElementu, PODSTAWA, type Droga, type Element, type Polaczenie, type Skladanie, type Slup, type Stopa, type Teczka } from './schemat.ts';
+import { zKropka } from '@strzemie/silnik/zapis';
 
 /** W dół na odbiorcę, kN, a z płyty kN na metr belki. Moment kNm i siła pozioma kN mają tylko słup i stopa. */
 export interface Sila {
@@ -221,7 +222,7 @@ function skladajReakcje(o: Extract<Odpowiedz, { ok: true }>, klucz: string, dost
           const u = wPodporze(c, i);
           dodajStale(suma, u, s.stale.R);
           // Przęsło jest opisane miejscem w rzucie, bo to samo pole podłogi obciąża też sąsiednie żebra.
-          const przeslo = polaczenie.do.x === undefined ? `|${(poczatek + c.od).toFixed(3)}:${(poczatek + c.do).toFixed(3)}` : '';
+          const przeslo = polaczenie.do.x === undefined ? `|${zKropka(poczatek + c.od, 3)}:${zKropka(poczatek + c.do, 3)}` : '';
           for (const [id, p] of s.pola) dodajPole(suma, id + przeslo, p.dzialanie, u, p.R);
         }
       }

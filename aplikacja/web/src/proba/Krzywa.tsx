@@ -3,6 +3,7 @@ import { useId, useLayoutEffect, useRef } from 'react';
 import { PISMO } from '../ui/etykiety.ts';
 import { ladnyZakres, podzialki } from '../wykresy/skala.ts';
 import css from './proba.module.css';
+import { zKropka } from '@strzemie/silnik/zapis';
 
 export interface Punkt {
   x: number;
@@ -45,7 +46,7 @@ export function Krzywa({ tytul, punkty, znaki, naOsiX, naOsiY, szerokosc, wysoko
   useLayoutEffect(() => {
     const ustaw = () => {
       const p = biezacy();
-      kropka.current?.setAttribute('transform', `translate(${px(p.x).toFixed(1)} ${py(p.y).toFixed(1)})`);
+      kropka.current?.setAttribute('transform', `translate(${zKropka(px(p.x))} ${zKropka(py(p.y))})`);
     };
     ustaw();
     return sluchaj(ustaw);
@@ -70,7 +71,7 @@ export function Krzywa({ tytul, punkty, znaki, naOsiX, naOsiY, szerokosc, wysoko
           </g>
         ))}
         {podzialki(zakresX).map((v, i, t) => <text key={v} x={px(v)} y={wysokosc - 6} textAnchor="middle">{naOsiX(v, i === t.length - 1)}</text>)}
-        <polyline className={css.linia} points={punkty.map((p) => `${px(p.x).toFixed(1)},${py(p.y).toFixed(1)}`).join(' ')} />
+        <polyline className={css.linia} points={punkty.map((p) => `${zKropka(px(p.x))},${zKropka(py(p.y))}`).join(' ')} />
         <line className={css.spadek} x1={px(koniec.x)} x2={px(koniec.x)} y1={py(koniec.y)} y2={py(0)} />
         {podpisy.map(({ z, x, y, yTekstu, naLewo }) => (
           <g key={z.nazwa} className={css.znak}>

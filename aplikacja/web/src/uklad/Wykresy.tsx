@@ -15,6 +15,7 @@ import { obwiedniaPretow, wykresPretow } from './wykres.ts';
 import { jestObliczona, type Obliczona, type Wielkosc } from './wynik.ts';
 import css from './wykresy.module.css';
 import cssRysunku from './rysunek.module.css';
+import { pl } from '@strzemie/silnik/zapis';
 
 const WYKRESY: readonly { id: Wielkosc; nazwa: string; jednostka: string }[] = [
   { id: 'M', nazwa: 'Moment zginający', jednostka: 'kNm' }, { id: 'V', nazwa: 'Siła poprzeczna', jednostka: 'kN' }, { id: 'N', nazwa: 'Siła podłużna', jednostka: 'kN' },
@@ -68,7 +69,7 @@ function Wykres({ u, w, telefon, id, nazwa, jednostka }: { u: Uklad; w: Obliczon
       <figcaption>{w.obwiednia ? `Obwiednia: ${nazwa.charAt(0).toLowerCase()}${nazwa.slice(1)}` : nazwa}, {jednostka}</figcaption>
       <div ref={ref} className={css.pole}>
         {r ? (
-          <svg width={szer} height={wys} role="img" aria-label={`${nazwa}, największa wartość ${Math.abs(w.naj[id].wartosc).toFixed(1).replace('.', ',')} ${jednostka} w pręcie ${w.naj[id].pret}`} className={`${cssRysunku.nakladka} ${css.rysunek}`} onPointerMove={wskazTu} onPointerDown={wskazTu} onPointerLeave={(e) => { if (e.pointerType === 'mouse') ustawRysowanie({ wskazane: null }); }}>
+          <svg width={szer} height={wys} role="img" aria-label={`${nazwa}, największa wartość ${pl(Math.abs(w.naj[id].wartosc), 1)} ${jednostka} w pręcie ${w.naj[id].pret}`} className={`${cssRysunku.nakladka} ${css.rysunek}`} onPointerMove={wskazTu} onPointerDown={wskazTu} onPointerLeave={(e) => { if (e.pointerType === 'mouse') ustawRysowanie({ wskazane: null }); }}>
             {linie.map((q) => <path key={q.pret} className={cssRysunku.wykres} d={q.d} />)}
             {u.prety.map((p) => { const [a, b] = [r.wezly.get(p.od)!, r.wezly.get(p.do)!]; return <line key={p.id} className={css.pret} x1={a[0]} y1={a[1]} x2={b[0]} y2={b[1]} />; })}
             {r.podpory.map((p) => <g key={p.wezel} className={css.podpora} transform={p.transform}><path className={css.podloze} d={p.znak.podloze} /><path d={p.znak.kreski + p.znak.naBelce} /><path className={css.bryly} d={p.znak.bryly} /></g>)}

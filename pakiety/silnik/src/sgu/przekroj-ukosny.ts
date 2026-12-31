@@ -12,6 +12,7 @@ import { zeta } from './krzywizna.ts';
 import { alfaPrawa, prawaMaterialow, type PrawoMaterialu } from './odpowiedz.ts';
 import { GRANICA_PELZANIA, mnoznikPelzania } from './reologia.ts';
 import type { PrawoStali } from './rownowaga.ts';
+import { zKropka } from '../zapis.ts';
 
 /** To samo prawo betonu, co w `prawaMaterialow`, zapisane liczbami do całek. */
 function prawoDoCalek(model: Model, prawo: PrawoMaterialu): PrawoDoCalek {
@@ -278,7 +279,7 @@ export function pelzajacyUkosnie(model: Model, phi: number) {
     const kSigma = najwiekszeSciskanie(d, d.stan(o, 0, s, s.zarysowany)) / fck;
     if (kSigma <= GRANICA_PELZANIA) return null;
     const k = Math.min(1, Math.ceil(kSigma / KROK_PELZANIA) * KROK_PELZANIA);
-    const klucz = `${sekcja.indeks}/${k.toFixed(3)}`;
+    const klucz = `${sekcja.indeks}/${zKropka(k, 3)}`;
     let q = pelzajace.get(klucz);
     if (!q) pelzajace.set(klucz, (q = przekrojUzytkowy(model, sekcja, { rodzaj: 'liniowe', alfaE: (Es * (1 + phi * mnoznikPelzania(k))) / beton28.Ecm })));
     return { przekroj: q, kSigma };

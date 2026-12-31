@@ -17,6 +17,7 @@ import { TabelaRezonansu } from './Rezonans.tsx';
 import { Tabela } from './Skladniki.tsx';
 import { ustaw, usePrzemieszczenia } from './stan.ts';
 import css from './przemieszczenia.module.css';
+import { doMiejsc } from '@strzemie/silnik/zapis';
 
 const strona = (s: StopienSwobody): string => (s.kierunek === 'x' ? 'w prawo' : 'w dół');
 const opisStopnia = (s: StopienSwobody): string => `masa ${s.masa + 1} ${strona(s)}`;
@@ -130,7 +131,7 @@ function MiniaturaPostaci({ d, q, i }: { d: Drgania; q: Postac; i: number }) {
           );
         }}
       </Plotno>
-      <span><Wzor tex={`\\omega_{${i + 1}} = ${tex4(q.omega)}`} /></span><br /><small>{q.A.map((v) => czteryCyfry(Number(v.toFixed(3)))).join(' : ')}</small>
+      <span><Wzor tex={`\\omega_{${i + 1}} = ${tex4(q.omega)}`} /></span><br /><small>{q.A.map((v) => czteryCyfry(doMiejsc(v, 3))).join(' : ')}</small>
     </button>
   );
 }

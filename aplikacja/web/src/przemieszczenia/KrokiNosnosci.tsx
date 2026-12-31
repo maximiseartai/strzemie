@@ -9,6 +9,7 @@ import { Plotno } from './Plotno.tsx';
 import { lamana, Podpory, pretNaEkranie, punktPreta, Schemat, type Punkt, type Rzut } from './rysunek/index.ts';
 import { nazwaMiejsca, ustawMechanizm } from './RysunekNosnosci.tsx';
 import css from './przemieszczenia.module.css';
+import { doCyfr } from '@strzemie/silnik/zapis';
 
 interface Props {
   z: ZadanieGraniczne;
@@ -129,7 +130,7 @@ function ZProba({ projekt, statyczna, obciazenie }: { projekt: Projekt; statyczn
   const proba = useMemo(() => probaBezCiezaru(projekt), [projekt]);
   if (!proba.ok) return <p>{proba.powod}</p>;
   const roznica = 100 * Math.abs(proba.mnoznik / statyczna - 1);
-  const ile = roznica < 0.1 ? 'jest mniejsza od 0,1%' : `to ${W4(Number(roznica.toPrecision(2)))}%`;
+  const ile = roznica < 0.1 ? 'jest mniejsza od 0,1%' : `to ${W4(doCyfr(roznica, 2))}%`;
   return (
     <>
       <table className={css.skladniki}>

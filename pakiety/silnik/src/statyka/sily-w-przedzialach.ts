@@ -8,6 +8,7 @@ import { zaokraglijX, type Model } from '../model.ts';
 import { texKrotko } from '../sgn/wspolne.ts';
 import type { Reakcja } from '../wyniki.ts';
 import { obciazeniaPolozone } from './belka.ts';
+import { doMiejsc } from '../zapis.ts';
 
 export interface Przedzial {
   od: number;
@@ -98,7 +99,7 @@ export function wspolczynniki(p: Przedzial, sila: 'V' | 'M'): number[] {
   const dl = p.do - p.od;
   return p[sila].map((v, n) => {
     const [wV, wM] = sila === 'V' ? [n, n + 1] : [n - 1, n];
-    return Number((v * MIANOWNIKI[sila][n]!).toFixed(Math.max(miejscaPotrzebne('V', wV, dl), miejscaPotrzebne('M', wM, dl))));
+    return doMiejsc(v * MIANOWNIKI[sila][n]!, Math.max(miejscaPotrzebne('V', wV, dl), miejscaPotrzebne('M', wM, dl)));
   });
 }
 

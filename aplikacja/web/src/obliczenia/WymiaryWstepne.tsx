@@ -11,6 +11,7 @@ import { Tok } from './Slad.tsx';
 import { Dana, KrokPoKroku, type Props } from './Studia.tsx';
 import studia from './studia.module.css';
 import css from './wymiarowanie.module.css';
+import { plKrotko } from '@strzemie/silnik/zapis';
 
 const STOPNIE = [RO_EKONOMICZNE.od, 0.01, 0.0125, RO_EKONOMICZNE.do] as const;
 const wymiary = ({ b, h }: Pick<Wymiary, 'b' | 'h'>): string => `${zapis(b, 0)} × ${zapis(h, 0)}\u202fmm`;
@@ -32,7 +33,7 @@ export function WymiaryWstepne({ wynik: { model, analiza }, nauka, onNauka }: Pr
     <div className={studia.czesc}>
       <div className={css.wybor}>
         <Pojecie tytul="Założony stopień zbrojenia" tresc="Belka wychodzi zwykle najtaniej przy 0,8 do 1,5% stali. Więcej stali daje niższą belkę.">ρ, %</Pojecie>
-        <Segmenty nazwa="Założony stopień zbrojenia, %" wartosc={String(ro)} opcje={STOPNIE.map((v) => ({ wartosc: String(v), etykieta: String(Number((v * 100).toFixed(2))).replace('.', ',') }))} onZmiana={(v) => ustawRo(Number(v))} />
+        <Segmenty nazwa="Założony stopień zbrojenia, %" wartosc={String(ro)} opcje={STOPNIE.map((v) => ({ wartosc: String(v), etykieta: plKrotko(v * 100) }))} onZmiana={(v) => ustawRo(Number(v))} />
       </div>
       <table className={css.tabela} aria-label="Wysokość belki dla każdej szerokości">
         <thead>

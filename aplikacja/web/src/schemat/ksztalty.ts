@@ -1,6 +1,8 @@
+import { zKropka } from '@strzemie/silnik/zapis';
+
 /** Ścieżki SVG dla symboli statycznych. */
 
-const f = (v: number): string => v.toFixed(1);
+const f = (v: number): string => zKropka(v);
 
 /** Grot o wierzchołku w (x, y), skierowany wzdłuż (dx, dy). */
 export function grot(x: number, y: number, dx: number, dy: number, rozmiar: number): string {

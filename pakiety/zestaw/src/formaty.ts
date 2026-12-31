@@ -3,6 +3,7 @@
  * (średnik, przecinek dziesiętny, znacznik BOM). Obok CSV leży `.meta.json` z tą samą treścią co JSON, bez rekordów.
  */
 import { zMeta, zRekord, zZestaw, type Meta, type Rekord, type Zestaw } from './rekord.ts';
+import { doArkusza } from '@strzemie/silnik/zapis';
 
 export const FORMATY = {
   json: { rozszerzenie: '.json', mime: 'application/json; charset=utf-8', zapisz: zestawNaJson },
@@ -30,7 +31,7 @@ const TEKSTOWE: ReadonlySet<string> = new Set<keyof Rekord>(['id', 'zbior', 'bet
 
 export function rekordyNaCsv(rekordy: readonly Rekord[], odmiana: 'csv' | 'csv-excel'): string {
   const excel = odmiana === 'csv-excel';
-  const komorka = (v: string | number) => (excel && typeof v === 'number' ? String(v).replace('.', ',') : String(v));
+  const komorka = (v: string | number) => (typeof v === 'number' ? doArkusza(v, excel ? ',' : '.') : v);
   const wiersze = [KOLUMNY, ...rekordy.map((r) => KOLUMNY.map((k) => komorka(r[k])))].map((w) => w.join(excel ? ';' : ','));
   return excel ? `${BOM}${wiersze.join('\r\n')}\r\n` : `${wiersze.join('\n')}\n`;
 }

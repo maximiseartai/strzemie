@@ -1,0 +1,88 @@
+import type { Kratownica, PoliczonaKratownica, Powierzchnia } from '@strzemie/powierzchnie';
+import type { Uwaga } from '@strzemie/silnik';
+import { liczba, wykorzystanie, zapis, zJednostka } from '../../format.ts';
+import { jestPoliczone, type Wynik, type WynikPlyty, type WynikTarczy } from '../../powierzchnia/licz.ts';
+import { najwiekszeUgiecie } from '../../powierzchnia/obraz.ts';
+import { kratownicaNaEkranie, podpowiedzDla, policzonaKratownica } from '../../powierzchnia/wynik.ts';
+
+export interface ZKratownica {
+  readonly k: Kratownica;
+  readonly wynik: PoliczonaKratownica;
+}
+
+export type StanPowierzchni =
+  | { readonly stan: 'sciana'; readonly w: WynikTarczy; readonly kratownica: ZKratownica | 'szuka' | 'nieMa' }
+  | { readonly stan: 'plyta'; readonly w: WynikPlyty }
+  | { readonly stan: 'bezWyniku'; readonly powod: string };
+
+export interface OpisPowierzchni {
+  readonly p: Powierzchnia;
+  readonly nazwa: string;
+  readonly s: StanPowierzchni;
+  readonly zdanie: string;
+  readonly zle: boolean;
+  readonly uwagi: readonly Uwaga[];
+}
+
+const NAZWA = { tarcza: 'Ściana', plyta: 'Płyta' } as const;
+
+function stanPowierzchni(p: Powierzchnia, wynik: Wynik | null): StanPowierzchni {
+  if (p.podpory.length === 0) return { stan: 'bezWyniku', powod: `${NAZWA[p.praca]} nie ma podpór, więc nie ma w niej sił.` };
+
+  if (!wynik) return { stan: 'bezWyniku', powod: 'Program jeszcze liczy.' };
+
+  if (!jestPoliczone(wynik)) return { stan: 'bezWyniku', powod: `${NAZWA[p.praca]} się nie trzyma. ${wynik.uwagi.map((u) => u.tresc).join(' ')}` };
+
+  if (wynik.praca === 'plyta') return { stan: 'plyta', w: wynik };
+  const k = kratownicaNaEkranie(p);
+  const policzona = k && policzonaKratownica(p, k, wynik);
+
+  return { stan: 'sciana', w: wynik, kratownica: k && policzona ? { k, wynik: policzona } : podpowiedzDla(p) === undefined ? 'szuka' : 'nieMa' };
+}
+
+const najgorszyBeton = ({ prety, wezly }: PoliczonaKratownica): number => Math.max(0, ...prety.map((r) => r.krzyzulec?.wytezenie ?? 0), ...wezly.map((v) => v.docisk?.wytezenie ?? 0));
+
+function oScianie(kratownica: Extract<StanPowierzchni, { stan: 'sciana' }>['kratownica']): Pick<OpisPowierzchni, 'zdanie' | 'zle'> {
+  if (kratownica === 'szuka') return { zdanie: 'Program szuka jeszcze kratownicy.', zle: false };
+
+  if (kratownica === 'nieMa') return { zdanie: 'Program nie znalazł w tej ścianie prostej kratownicy, więc nośności nie ma. Narysuj ją między podporami i siłami.', zle: true };
+  const { wynik } = kratownica;
+
+  if (!wynik.wRownowadze) return { zdanie: 'Kratownica nie jest w równowadze, więc nośności nie ma.', zle: true };
+  const beton = najgorszyBeton(wynik);
+  const sciagi = `Ściągi ważą ${zapis(wynik.masaSciagow, 0)}\u202fkg.`;
+
+  return beton > 1
+    ? { zdanie: `Beton w krzyżulcu albo węźle nie wytrzyma, jest wykorzystany w ${wykorzystanie(beton)}. ${sciagi}`, zle: true }
+    : { zdanie: `Beton w krzyżulcach i węzłach wytrzyma, jest wykorzystany najwyżej w ${wykorzystanie(beton)}. ${sciagi}`, zle: false };
+}
+
+function oPlycie(w: WynikPlyty): Pick<OpisPowierzchni, 'zdanie' | 'zle'> {
+  const prety = w.zbrojenie ? Object.values(w.zbrojenie.prety) : [];
+  const najgesciej = prety.flatMap((q) => (q && q !== 'zaGesto' ? [q] : [])).toSorted((a, b) => a.rozstaw - b.rozstaw)[0];
+  const ugiecie = `Płyta bez rys ugina się o ${zJednostka(1000 * najwiekszeUgiecie(w).dol, 'ugiecie')}.`;
+
+  if (prety.includes('zaGesto')) return { zdanie: `Pręty tej średnicy stałyby za gęsto. Weź grubsze pręty albo grubszą płytę. ${ugiecie}`, zle: true };
+
+  return { zdanie: najgesciej ? `Najgęstsze pręty to ⌀${liczba(najgesciej.srednica, 'wymiar')} co ${zJednostka(najgesciej.rozstaw, 'wymiar')}. ${ugiecie}` : `Bez obciążenia płyta nie potrzebuje prętów. ${ugiecie}`, zle: false };
+}
+
+function uwagiPowierzchni(s: StanPowierzchni): readonly Uwaga[] {
+  if (s.stan === 'bezWyniku') return [];
+  const zKratownicy = s.stan === 'sciana' && s.kratownica !== 'szuka' && s.kratownica !== 'nieMa' ? s.kratownica.wynik.uwagi : [];
+  const wszystkie = [...(s.stan === 'plyta' ? s.w.uwagi : []), ...(s.w.zbrojenie?.uwagi ?? []), ...zKratownicy];
+
+  return [...new Map(wszystkie.map((u) => [u.tresc, u])).values()];
+}
+
+export function opisPowierzchni(p: Powierzchnia, wynik: Wynik | null): OpisPowierzchni {
+  const s = stanPowierzchni(p, wynik);
+  const wspolne = { p, nazwa: NAZWA[p.praca], s, uwagi: uwagiPowierzchni(s) };
+
+  switch (s.stan) {
+    case 'bezWyniku': return { ...wspolne, zdanie: s.powod, zle: wynik !== null || p.podpory.length === 0 };
+    case 'sciana': return { ...wspolne, ...oScianie(s.kratownica) };
+    case 'plyta': return { ...wspolne, ...oPlycie(s.w) };
+    default: return s satisfies never;
+  }
+}

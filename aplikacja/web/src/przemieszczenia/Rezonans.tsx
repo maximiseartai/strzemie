@@ -1,4 +1,5 @@
 import { STREFA_REZONANSU, tex4, ZRODLA_STREFY, type OcenaPostaci, type OcenaRezonansu, type Odpowiedz, type PolozenieWobecRezonansu } from '@strzemie/metody';
+import { doCyfr } from '@strzemie/silnik/zapis';
 import { Wzor } from '../obliczenia/Wzor.tsx';
 import { W4 } from './liczby.ts';
 import css from './przemieszczenia.module.css';
@@ -11,7 +12,7 @@ const NAGLOWEK: Record<PolozenieWobecRezonansu, string | null> = {
 
 export const naglowekRezonansu = (o: Odpowiedz | null, ocena: OcenaPostaci): string | null => (o ? NAGLOWEK[ocena.polozenie] : 'Rezonans');
 
-const trzyCyfry = (v: number): string => W4(Number(v.toPrecision(3)));
+const trzyCyfry = (v: number): string => W4(doCyfr(v, 3));
 
 const zakres = (od: number, do_: number): string => `od ${W4(od)} do ${W4(do_)}`;
 

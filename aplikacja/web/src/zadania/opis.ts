@@ -3,10 +3,10 @@ import type { Ocena, Parametr, Pole, PowodOdrzucenia, Wartosc, Wielkosc, Zadanie
 import { symbolWZapisie } from '@strzemie/zadania';
 import { odmiana } from '../dane/opisy.ts';
 import { zapis } from '../format.ts';
+import { zapisKrotko } from '@strzemie/silnik/zapis';
 
-const dokladna = new Intl.NumberFormat('pl-PL', { maximumFractionDigits: 3 });
 
-export const wartosc = (v: Wartosc): string => (typeof v === 'number' ? dokladna.format(v).replace('-', '\u2212').replace(/\s/g, '\u202f') : String(v));
+export const wartosc = (v: Wartosc): string => (typeof v === 'number' ? zapisKrotko(v, 3) : String(v));
 export const zJednostka = (v: Wartosc, jednostka = ''): string => `${wartosc(v)}${jednostka && `\u202f${jednostka}`}`;
 
 /** Zakres zmiennej, na przykład „5 do 7 m” albo „C25/30, C30/37”. */
