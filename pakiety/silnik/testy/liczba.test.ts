@@ -1,5 +1,5 @@
 import { describe, expect, expectTypeOf, it } from 'vitest';
-import { bezZrodel, ciag, czlon, droga, Liczba, podstaw, takze, Wybor, wpisz, wpiszKrotko, zrodlaKroku } from '../src/liczba.ts';
+import { bezZrodel, ciag, czlon, droga, Liczba, nieDecyduje, podstaw, takze, Wybor, wpisz, wpiszKrotko, zrodlaKroku } from '../src/liczba.ts';
 import type { Krok } from '../src/wyniki.ts';
 
 type Wstawka = Parameters<typeof podstaw>[1];
@@ -49,6 +49,14 @@ describe('podstawienie razem ze źródłami', () => {
 
     expect(iloczyn.podstawienie).toBe(String.raw`300 \cdot 1{,}5`);
     expect(sciezki(Liczba.zKroku(iloczyn))).toEqual(['belka.b']);
+  });
+
+  it('gałąź, która przegrywa w min(), zostaje we wzorze, ale nie jest źródłem', () => {
+    const ulamek = czlon`\frac{${wpiszKrotko(belka.h)}}{${wpiszKrotko(prety[0]!.srednica)}}`;
+    const przegrywa = krok('b', 20, podstaw`\min(${nieDecyduje(ulamek)}; ${wpiszKrotko(prety[0]!.srednica)}; ${nieDecyduje(belka.b, 0)})`);
+
+    expect(przegrywa.podstawienie).toBe(String.raw`\min(\frac{500}{20}; 20; 300)`);
+    expect(sciezki(Liczba.zKroku(przegrywa))).toEqual(['prety.0.srednica']);
   });
 
   it('człony, suma i to, czego nie widać w tekście, niosą swoje źródła', () => {

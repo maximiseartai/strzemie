@@ -182,8 +182,8 @@ export class Czlon {
     return new Czlon(texKrotko(liczba.wartosc, ...miejsca), [liczba]);
   }
 
-  static nieDecyduje(liczba: Liczba, miejsca = 1, razy = 1): Czlon {
-    return new Czlon(tex(liczba.wartosc * razy, miejsca), []);
+  static nieDecyduje(co: Liczba | Czlon, miejsca = 1, razy = 1): Czlon {
+    return new Czlon(co instanceof Czlon ? co.#tekst : tex(co.wartosc * razy, miejsca), []);
   }
 
   static czlon(teksty: TemplateStringsArray, ...wstawki: readonly (Liczba | Czlon)[]): Czlon {

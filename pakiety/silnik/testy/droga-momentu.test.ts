@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { Liczba, nowyProjekt, type Obciazenie, type Projekt } from '../src/index.ts';
 import { liniowe, losowe, przegubowe, sila } from './pomoc.ts';
+import { policzTex } from './policz-tex.ts';
 import { miejsceZginania, sladZginania } from './slad-zginania.ts';
 import { sprawdzDroge, wszystkieZDrogi, type Obraz } from './sprawdz-droge.ts';
 
@@ -55,6 +56,10 @@ const PRZYPADKI: readonly (readonly [string, Projekt, readonly string[]])[] = [
   ['między osią a licem podpory', losowaBelka(14), ['Przekrój między lewym licem a osią podpory B']],
 ];
 
+const DO_POLICZENIA: ReadonlySet<string> = new Set(['M_{Ed}', 'f_{cd}', 'f_{yd}', 'b_{eff}', 'A_{s1}', 'd', 'F_{s1}', 'z', 'M_{Rd}', String.raw`\frac{M_{Ed}}{M_{Rd}}`]);
+
+const ZAOKRAGLENIA = 0.005;
+
 describe('droga zginania belki, od wykorzystania do danych', () => {
   it.each(PRZYPADKI)('moment %s: zmienia się dokładnie to, co świeci', (_, projekt, maByc) => {
     const { par, urwane, zapomniane, naDarmo } = sprawdzDroge(projekt, obraz);
@@ -64,6 +69,15 @@ describe('droga zginania belki, od wykorzystania do danych', () => {
     expect(urwane.filter((symbol) => !NAD_PODPORA_BEZ_ZRODEL.has(symbol))).toEqual([]);
     expect(maByc.filter((nazwa) => !nazwy.some((n) => n.startsWith(nazwa)))).toEqual([]);
     expect(par).toBeGreaterThan(500);
+  });
+
+  it.each(PRZYPADKI)('moment %s: podstawienie policzone z tekstu daje wynik kroku', (_, projekt) => {
+    const { kroki } = sladZginania(projekt)!;
+    const policzalne = kroki.filter((k) => DO_POLICZENIA.has(k.symbol));
+
+    expect(policzalne.map((k) => k.symbol)).toEqual(expect.arrayContaining(['M_{Ed}', 'F_{s1}', 'z', 'M_{Rd}']));
+
+    for (const { symbol, podstawienie, wynik } of policzalne) expect(Math.abs(policzTex(podstawienie) / wynik - 1), `${symbol} = ${podstawienie}`).toBeLessThan(ZAOKRAGLENIA);
   });
 
   it('rozkłada się na współczynniki i momenty charakterystyczne: belka swobodna, 1,35 · g·l²/8 + 1,5 · q·l²/8', () => {
