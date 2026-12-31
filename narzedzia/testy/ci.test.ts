@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
@@ -16,9 +16,15 @@ interface Zadanie {
   readonly steps: readonly { readonly run?: string }[];
 }
 
-const { jobs }: { readonly jobs: Readonly<Record<string, Zadanie>> } = parse(
-  readFileSync(join(import.meta.dirname, '../../.github/workflows/sprawdz.yml'), 'utf8'),
-);
+const WORKFLOW = join(import.meta.dirname, '../../.github/workflows');
+
+function zadaniaWorkflow(plik: string): Readonly<Record<string, Zadanie>> {
+  const { jobs }: { readonly jobs: Readonly<Record<string, Zadanie>> } = parse(readFileSync(join(WORKFLOW, plik), 'utf8'));
+
+  return jobs;
+}
+
+const jobs = zadaniaWorkflow('sprawdz.yml');
 
 function kombinacje({ strategy }: Zadanie): Wiersz[] {
   const { exclude = [], ...osie } = strategy?.matrix ?? {};
@@ -58,5 +64,15 @@ describe('CI puszcza to samo co bramka', () => {
 
   it('zostaje zapas do 20 zadań naraz, na które pozwala plan', () => {
     expect(biegnie.length).toBeLessThan(20);
+  });
+
+  it.each(readdirSync(WORKFLOW))('%s: kto sprawdza typy, ma zależności pulpitu albo jawnie je pomija', (plik) => {
+    for (const { steps } of Object.values(zadaniaWorkflow(plik))) {
+      const polecenia = steps.map(({ run = '' }) => run);
+
+      const sprawdzaTypy = polecenia.some((run) => /^npm run (?:typy$|bramka -- .*\btypy\b)/u.test(run));
+
+      expect(sprawdzaTypy && !polecenia.includes('npm ci --prefix aplikacja/pulpit')).toBe(false);
+    }
   });
 });

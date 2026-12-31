@@ -30,7 +30,7 @@
     "czas:ci": "node narzedzia/ci/czas-ci.ts",
     "szybko": "node narzedzia/szybko/szybko.ts",
     "bramka": "node narzedzia/bramka/uruchom.ts",
-    "prepare": "git config core.hooksPath narzedzia/hooki",
+    "prepare": "node narzedzia/hooki/wlacz.ts",
     "weryfikacja": "node weryfikacja/wszystkie.mjs"
   },
   "devDependencies": {
