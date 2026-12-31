@@ -4,10 +4,12 @@ import { once } from 'node:events';
 import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises';
 import { createServer, type AddressInfo } from 'node:net';
 import { join } from 'node:path';
+import { setTimeout as odczekaj } from 'node:timers/promises';
 import { promisify } from 'node:util';
 import { otworzMagazyn } from '../../serwer/src/baza.ts';
 import { expect, nazwaBelki, otworzObciazenia, projekt, test, wpiszSile, zacznijOdBelki, zMenu } from './aplikacja.ts';
 import { katalogProgramu, plikAsar, plikProgramu } from './paczka.ts';
+import { zastawPulapke } from './pulapka-sieciowa.ts';
 import { BEZ_AWARII, uruchomDoKonca } from './uruchom.ts';
 
 test('menu jest po polsku i robi to samo co strona', async ({ odSrodka }) => {
@@ -177,6 +179,18 @@ test('zestaw belek liczy się w wątkach także z paczki', async ({ odSrodka }) 
   expect(zestaw).toMatchObject({ status: 201, tresc: { liczba: 20, ziarno: 7 } });
 });
 
+test('program od startu do zamknięcia nie łączy się z niczym poza tym komputerem', async ({ otworz }) => {
+  const pulapka = await zastawPulapke();
+
+  const { okno, zamknij } = await otworz([pulapka.przelacznik]);
+
+  await zacznijOdBelki(okno);
+  await odczekaj(3000);
+  await zamknij();
+  await pulapka.zamknij();
+  expect(pulapka.ktoProbowal()).toEqual([]);
+});
+
 test('strona nie wychodzi poza program', async ({ odSrodka }) => {
   const { app, okno } = await odSrodka();
   await app.evaluate(({ shell }) => {
@@ -208,6 +222,8 @@ test('inny program dostaje adres i token po stdio, a bez tokenu nic', async ({ o
 
   const { okno, zamknij } = await otworz();
   await expect(okno.getByRole('heading', { name: 'Co chcesz policzyć?' })).toBeVisible();
+  await expect.poll(() => zapytaj().then(() => 'odpowiada', () => 'jeszcze nie')).toBe('odpowiada');
+
   const { adres, token } = JSON.parse((await zapytaj()).stdout) as { adres: string; token: string };
   expect(await (await fetch(`${adres}/api/projekty`, { headers: { authorization: `Bearer ${token}` } })).json()).toEqual([]);
   expect((await fetch(`${adres}/api/projekty`)).status).toBe(401);

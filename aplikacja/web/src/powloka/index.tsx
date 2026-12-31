@@ -27,6 +27,7 @@ import Odpowiedz from './Odpowiedz.tsx';
 import { ZPaskami } from './Paski.tsx';
 import { useSkroty } from './skroty.ts';
 import { Szkic } from './Szkic.tsx';
+import { tytulOkna } from './tytul.ts';
 import { usePaski, useZasloniete } from './uklad.ts';
 import { CZESCI_POWIERZCHNI } from '../powierzchnia/opisy.ts';
 import { CZESCI_STROPU } from '../teczka/opisy.ts';
@@ -80,7 +81,7 @@ export default function Powloka() {
   useEffect(sluchajLinkow, []);
   useEffect(sluchajAgenta, []);
   useEffect(() => sluchajPulpitu(() => useWidok.setState({ notka: true })), []);
-  useEffect(() => { document.title = `${nazwa}, Strzemię`; }, [nazwa]);
+  useEffect(() => { document.title = tytulOkna(strona, nazwa); }, [strona, nazwa]);
   return (
     <DostawcaDymkow delay={500}>
       <div className={css.aplikacja} data-krawedz={krawedz ?? undefined}>

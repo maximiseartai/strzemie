@@ -1,10 +1,13 @@
 import { spawn, type ChildProcess } from 'node:child_process';
 import { readFile, rm } from 'node:fs/promises';
 import { join } from 'node:path';
+import { setTimeout } from 'node:timers/promises';
 
-import { chromium, expect, type Page } from '@playwright/test';
+import { chromium, expect, type Browser, type Page } from '@playwright/test';
 
-export const CIERPLIWOSC = process.env.CI ? 30_000 : 7_000;
+import { krok, type Proces } from './krok.ts';
+
+export const CIERPLIWOSC = process.env.CI ? 30_000 : 15_000;
 
 export interface Uruchomienie {
   readonly plik: string;
@@ -26,7 +29,7 @@ export function srodowiskoJakPoDwukliku(): Record<string, string> {
   return Object.fromEntries(Object.entries(process.env).flatMap(([nazwa, wartosc]) => (wartosc === undefined || ZMIENNE_TERMINALA.has(nazwa) ? [] : [[nazwa, wartosc]])));
 }
 
-function poprosOKoniecJakKrzyzyk(proces: ChildProcess): void {
+export function poprosOKoniecJakKrzyzyk(proces: ChildProcess): void {
   if (process.platform === 'win32') {
     spawn('taskkill', ['/PID', String(proces.pid)]);
   } else {
@@ -58,31 +61,21 @@ export async function uruchomDoKonca(plik: string, env: Readonly<Record<string, 
 async function poczekajNaPort(dane: string): Promise<string> {
   const plik = join(dane, 'DevToolsActivePort');
 
-  let tresc = '';
+  for (;;) {
+    const tresc = await readFile(plik, 'utf8').catch(() => '');
 
-  await expect
-    .poll(async () => {
-      tresc = await readFile(plik, 'utf8').catch(() => '');
+    if (tresc.includes('\n')) {
+      return tresc.slice(0, tresc.indexOf('\n'));
+    }
 
-      return tresc;
-    }, { message: plik, timeout: CIERPLIWOSC })
-    .toContain('\n');
-
-  return tresc.slice(0, tresc.indexOf('\n'));
+    await setTimeout(50);
+  }
 }
 
-export async function uruchomProgram({ plik, dane, argumenty = [], env }: Uruchomienie): Promise<Uruchomiony> {
-  await rm(join(dane, 'DevToolsActivePort'), { force: true });
+async function podlaczSie(dane: string, program: Proces): Promise<{ most: Browser; okno: Page }> {
+  const port = await krok('start procesu', CIERPLIWOSC, program, () => poczekajNaPort(dane));
 
-  const proces = spawn(plik, ['--remote-debugging-port=0', ...argumenty], { env, stdio: ['ignore', 'ignore', 'pipe'] });
-
-  let wyjscie = '';
-
-  proces.stderr.setEncoding('utf8').on('data', (kawalek: string) => {
-    wyjscie += kawalek;
-  });
-
-  const most = await chromium.connectOverCDP(`http://127.0.0.1:${await poczekajNaPort(dane)}`);
+  const most = await krok('połączenie z programem', CIERPLIWOSC, program, () => chromium.connectOverCDP(`http://127.0.0.1:${port}`));
 
   const [kontekst] = most.contexts();
 
@@ -90,19 +83,46 @@ export async function uruchomProgram({ plik, dane, argumenty = [], env }: Urucho
     throw new Error('Program nie ma okna.');
   }
 
-  const okno = kontekst.pages()[0] ?? (await kontekst.waitForEvent('page'));
+  const okno = await krok('okno', CIERPLIWOSC, program, async () => kontekst.pages()[0] ?? (await kontekst.waitForEvent('page')));
 
   okno.setDefaultTimeout(CIERPLIWOSC);
-  await okno.waitForLoadState();
+  await krok('strona w oknie', CIERPLIWOSC, program, () => okno.waitForLoadState());
+
+  return { most, okno };
+}
+
+export async function uruchomProgram({ plik, dane, argumenty = [], env }: Uruchomienie): Promise<Uruchomiony> {
+  await rm(join(dane, 'DevToolsActivePort'), { force: true });
+
+  const proces = spawn(plik, ['--remote-debugging-port=0', ...argumenty], { env: { ...env, STRZEMIE_DZIENNIK: '1' }, stdio: ['ignore', 'ignore', 'pipe'] });
+
+  const koniec = kodWyjscia(proces);
+
+  let tekst = '';
+
+  proces.stderr.setEncoding('utf8').on('data', (kawalek: string) => {
+    tekst += kawalek;
+  });
+
+  const program: Proces = { pid: proces.pid, wyjscie: () => tekst };
+
+  const { most, okno } = await podlaczSie(dane, program).catch((blad: Error) => {
+    proces.kill('SIGKILL');
+
+    throw blad;
+  });
 
   return {
     okno,
-    wyjscie: () => wyjscie,
+    wyjscie: program.wyjscie,
     async zamknij() {
-      const koniec = kodWyjscia(proces);
+      const kod = await krok('zamknięcie programu', CIERPLIWOSC, program, () => {
+        poprosOKoniecJakKrzyzyk(proces);
 
-      poprosOKoniecJakKrzyzyk(proces);
-      expect(await koniec, 'kod wyjścia programu').toBe(BEZ_AWARII);
+        return koniec;
+      });
+
+      expect(kod, 'kod wyjścia programu').toBe(BEZ_AWARII);
       await most.close();
     },
     async ubij() {

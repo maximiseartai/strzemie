@@ -1,0 +1,105 @@
+import { NAJWYZSZY_NUMER, zadanieZDanych, type Zadanie } from '@strzemie/zadania';
+import { z } from 'zod';
+import { create } from 'zustand';
+import { szuflada, type Zapisano } from '../api/przegladarka.ts';
+import { zOdpowiedz, type Odpowiedz } from './odpowiedzi.ts';
+
+export interface Ukladane {
+  readonly klucz: string;
+  readonly zadanie: Zadanie;
+  readonly od: number;
+  readonly ile: number;
+  readonly rozdane: readonly Zadanie[];
+  readonly zmieniono: string;
+}
+
+export interface Zaczete {
+  readonly klucz: string;
+  readonly zadanie: Zadanie;
+  readonly numer: number;
+  readonly zmieniono: string;
+}
+
+interface ZapisanyStudent extends Omit<Zaczete, 'zadanie' | 'numer'> {
+  readonly zadanie: Zadanie | null;
+  readonly numer: number | null;
+  readonly odpowiedzi: Readonly<Record<string, number>>;
+}
+
+const zZadanie = z.unknown().transform((surowe): Zadanie | null => {
+  const w = zadanieZDanych(surowe);
+
+  return w.ok ? w.zadanie : null;
+});
+
+const zRozdane = z.union([z.array(zZadanie), zZadanie.transform((jedyne) => [jedyne])]).transform((wszystkie) => wszystkie.flatMap((zadanie) => zadanie ?? []));
+
+const zNumer = z.number().int().min(1).max(NAJWYZSZY_NUMER);
+
+const zUkladane = z.object({ klucz: z.string(), zadanie: zZadanie, od: zNumer.catch(1), ile: zNumer.catch(30), rozdane: zRozdane, zmieniono: z.string().catch('') });
+
+const zLiczby = z.record(z.string(), z.number().nullable().catch(null)).catch({}).transform((d) => Object.fromEntries(Object.entries(d).flatMap(([wielkosc, v]) => (v === null ? [] : [[wielkosc, v]]))));
+
+const zZapisanyStudent = z.object({ klucz: z.string(), zadanie: zZadanie, numer: zNumer.nullable().catch(null), zmieniono: z.string().catch(''), odpowiedzi: zLiczby });
+
+export const ukladaneWPamieci = szuflada<Ukladane>('zadania', (surowe) => {
+  const w = zUkladane.safeParse(surowe);
+
+  return w.success && w.data.zadanie ? { ...w.data, zadanie: w.data.zadanie } : null;
+});
+
+export const studentWPamieci = szuflada<ZapisanyStudent>('rozwiazania', (surowe) => zZapisanyStudent.safeParse(surowe).data ?? null);
+
+export const odpowiedziWPamieci = szuflada<Odpowiedz>('odpowiedzi', (surowe) => zOdpowiedz.safeParse(surowe).data ?? null);
+
+export const jestZaczete = (s: ZapisanyStudent): s is ZapisanyStudent & Zaczete => s.zadanie !== null && s.numer !== null;
+
+type NieZapisano = Exclude<Zapisano, 'ok'>;
+
+export type Klopot = NieZapisano | 'odczyt';
+
+interface StanPamieci {
+  readonly nieZapisano: NieZapisano | null;
+  readonly nieOdczytano: boolean;
+}
+
+export const useStanPamieci = create<StanPamieci>(() => ({ nieZapisano: null, nieOdczytano: false }));
+
+export const najwazniejszyKlopot = ({ nieZapisano, nieOdczytano }: StanPamieci): Klopot | null => nieZapisano ?? (nieOdczytano ? 'odczyt' : null);
+
+export const odczytano = (udalo: boolean): void => useStanPamieci.setState({ nieOdczytano: !udalo });
+
+type Zapis = () => Promise<Zapisano>;
+
+interface Nieudany {
+  readonly ponow: Zapis;
+  readonly odpowiedz: Odpowiedz | null;
+}
+
+const nieudane = new Map<string, Nieudany>();
+
+export const nieudaneOdpowiedzi = (zadanie: string): Odpowiedz[] => [...nieudane.values()].flatMap(({ odpowiedz }) => (odpowiedz?.zadanie === zadanie ? [odpowiedz] : []));
+
+export async function zapamietaj(co: string, zapis: Zapis, odpowiedz: Odpowiedz | null = null): Promise<void> {
+  const wynik = await zapis();
+
+  if (wynik !== 'ok') {
+    nieudane.set(co, { ponow: zapis, odpowiedz });
+    useStanPamieci.setState({ nieZapisano: wynik });
+
+    return;
+  }
+
+  nieudane.delete(co);
+  await ponowNieudane();
+}
+
+export async function ponowNieudane(): Promise<void> {
+  for (const [dawne, nieudany] of nieudane) {
+    if ((await nieudany.ponow()) !== 'ok') return;
+
+    if (nieudane.get(dawne) === nieudany) nieudane.delete(dawne);
+  }
+
+  useStanPamieci.setState({ nieZapisano: null });
+}
