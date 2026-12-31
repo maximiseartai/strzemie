@@ -321,6 +321,13 @@ Katalog `powierzchnia/`, silnik: [POWIERZCHNIE.md](POWIERZCHNIE.md). Podstawa: b
 - **Wykresy** to jedna kreska przez ścianę albo płytę, a na niej rozkład naprężenia albo momentu. **Obliczenia** prowadzą przez kratownicę albo przez momenty w najgorszym miejscu. Próby nie ma, bo silnik liczy bez rys.
 - **Czego nie sprawdzamy**, mówi zdanie pod odpowiedzią: rys i zakotwienia ściągów w ścianie, rys, przebicia i ścinania w płycie. O ścianie ani o płycie nigdy nie mówimy „wytrzyma”.
 
+### Agent
+
+- **Strona z menu**, w grupie „O programie”. Po lewej jedno zdanie o stanie, po prawej to, co trzeba zrobić: przed włączeniem pięć zdań, po włączeniu gotowe polecenie z przyciskiem. Połączenie adresem i wymiana tokenu są zwinięte.
+- **Zmiana agenta** daje dymek „Agent: wysokość przekroju 500 → 550 mm” z przyciskiem `Cofnij`. Nic nie pyta i nie zasłania bryły. Pyta tylko usunięcie projektu.
+- **Ostatnie zmiany** otwartego dokumentu stoją na tej stronie, a na wydruku jest zdanie, co zmieniono z pomocą AI i że liczyło Strzemię.
+- **Rozmowy tu nie ma.** Człowiek pisze w swoim programie, a w oknie widzi skutek.
+
 ### Klawiatura
 
 | Klawisz | Działanie |

@@ -2,8 +2,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { Menu } from '@base-ui/react/menu';
 import { Check, CircleAlert, Flame, Hourglass, Lightbulb, Plus, Trash2, Unlink } from 'lucide-react';
-import { czegoNieSprawdza, KLASY_TABLIC } from '@strzemie/silnik';
-import { bezPretow, ileSztuk, maPierwszeZbrojenie, nazwaElementu, silySztuki, najdluzszyZakresStop, zawyzenie, zdanieDrog, zdanieZawyzenia, type CoDobrac, type Element, type Sily, type SilySztuki, type StanElementu, type Teczka } from '@strzemie/strop';
+import { KLASY_TABLIC } from '@strzemie/silnik';
+import { zastrzezenieStop } from '@strzemie/edycja/zastrzezenia';
+import { bezPretow, ileSztuk, maPierwszeZbrojenie, nazwaElementu, silySztuki, zawyzenie, zdanieDrog, zdanieZawyzenia, type CoDobrac, type Element, type Sily, type SilySztuki, type StanElementu, type Teczka } from '@strzemie/strop';
 import { zJednostka, wykorzystanie } from '../format.ts';
 import { odpowiedz, oPrecie } from '../powloka/werdykt.ts';
 import { useTeczka, zakonczGestTeczki, zmienTeczke } from '../stan/teczka.ts';
@@ -14,7 +15,7 @@ import { Wiersz } from '../uklad/Pola.tsx';
 import { naGrunt } from './grunt.ts';
 import { element, nazwaSztuki, silaSkladnikow, ZNAK_ELEMENTU } from './opisy.ts';
 import { otworzElement } from './otworz.ts';
-import { dodajElement, NAZWA_NOWEGO, odlacz, polacz, przyjmie, rozlaczPetle, usunElement, wezDobrane, type NowyElement } from './polaczenia.ts';
+import { dodajElement, NAZWA_NOWEGO, odlacz, polacz, przyjmie, rozlaczPetle, usunElement, wezDobrane, type NowyElement } from '@strzemie/edycja/polaczenia';
 import { dobierz, stanNaLiscie, useSprawdzanie, type Ocena, type StanNaLiscie } from './sprawdzanie.ts';
 import { odznacz, ustaw, useSily, useStrop, zaznaczSztuke } from './stan.ts';
 import css from './kolumna.module.css';
@@ -80,8 +81,8 @@ function werdykt(t: Teczka, sily: Sily, oceny: ReadonlyMap<string, Ocena>): Werd
   if (sprawdzone.length === 0) return dobrze('Nic nie obciąża tego stropu');
   const pytanie = stany.flatMap((s) => (s.ocena?.pytania ?? []).map((q) => ({ e: s.e, q })))[0];
   if (pytanie) return dobrze(`Bez pożaru strop spełnia warunki`, `${nazwaElementu(pytanie.e)}: ${zMalej(pytanie.q.opis)}`);
-  const zakresStop = najdluzszyZakresStop(sprawdzone.map((s) => s.e));
-  if (zakresStop) return dobrze(sprawdzone.length === stany.length ? 'Cały strop spełnia warunki' : `${nazwy(sprawdzone)} spełniają warunki`, czegoNieSprawdza(zakresStop));
+  const oStopach = zastrzezenieStop(sprawdzone.map((s) => s.e));
+  if (oStopach) return dobrze(sprawdzone.length === stany.length ? 'Cały strop spełnia warunki' : `${nazwy(sprawdzone)} spełniają warunki`, oStopach);
   return dobrze(`${nazwy(sprawdzone)} ${sprawdzone.length > 1 ? 'wytrzymają' : 'wytrzyma'}`);
 }
 

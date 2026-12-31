@@ -10,14 +10,14 @@ import { kombinacjeZestawien } from '../src/opis/rama/Tabele.tsx';
 import { opisRamy } from '../src/opis/rama/tresc.ts';
 import { KROKI_SLUPA, KROKI_STOPY } from '../src/opis/pozycja.tsx';
 import { nieObejmuje, uwagiRachunku } from '../src/opis/tresc.ts';
-import { zmienZbrojenie } from '../src/slup/model.ts';
+import { zmienZbrojenie } from '@strzemie/edycja/slup';
 import { zeStopaRamy } from '../src/stopa/model.ts';
 import { PISMO, szerokoscTekstu } from '../src/ui/etykiety.ts';
-import { otwartyPret } from '../src/uklad/belka.ts';
+import { otwartyPret } from '../src/uklad/otwarty-pret.ts';
 import { KIERUNKI_KAMERY } from '../src/kamera/rzut.ts';
 import { kadruj, rozmiesc } from '../src/uklad/rozmieszczenie.ts';
-import { schematy } from '../src/uklad/schematy.ts';
-import { zbudujZaczatek } from '../src/uklad/zaczatki.ts';
+import { schematy } from '@strzemie/edycja/schematy';
+import { zbudujZaczatek } from '@strzemie/edycja/zaczatki';
 import { zestawienia } from '../src/uklad/zestawienia.ts';
 
 const wszystkie = (u: Uklad) => new Set((u.elementy ?? []).map((e) => e.id));

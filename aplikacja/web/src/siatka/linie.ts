@@ -1,6 +1,6 @@
 import { bezZer } from '../uklad/rozmieszczenie.ts';
 import { naPlaszczyznie, naWprost, osieKamery, rzut, rzutKierunku, zUkosa, type Kamera, type Px } from '../kamera/rzut.ts';
-import type { Os, Punkt } from '../uklad/model.ts';
+import type { Os, Punkt } from '@strzemie/edycja/uklad';
 
 const KROKI_M = [0.01, 0.05, 0.1, 0.25, 0.5, 1, 2, 5, 10, 20, 50] as const;
 

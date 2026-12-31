@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { KIERUNKI_KAMERY, PIERWSZA, rzut, type Kamera } from '../src/kamera/rzut.ts';
-import { pustyUklad, type Punkt } from '../src/uklad/model.ts';
+import { pustyUklad, type Punkt } from '@strzemie/edycja/uklad';
 import { naRozstawy, nazwaOsi, osieNaRysunku, osieZeSlupow, polaKolek, rozstawy, zRozstawow, type OsieKonstrukcyjne } from '../src/uklad/osie.ts';
 import { nazwyWezlow } from '../src/uklad/nazwy.ts';
 import { rozmiesc } from '../src/uklad/rozmieszczenie.ts';
 import { poleNachodzi } from '../src/ui/etykiety.ts';
 import { traf, type Warunki } from '../src/uklad/przyciaganie.ts';
-import { zbudujZaczatek } from '../src/uklad/zaczatki.ts';
+import { zbudujZaczatek } from '@strzemie/edycja/zaczatki';
 
 const OSIE: OsieKonstrukcyjne = { x: [0, 5.4, 10.8], z: [0, -4.2] };
 

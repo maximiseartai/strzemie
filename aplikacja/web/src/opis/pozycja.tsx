@@ -18,7 +18,7 @@ import { Tekst } from '../obliczenia/Tekst.tsx';
 import { warunkiBelki, widoczny } from '../powloka/werdykt.ts';
 import { Schemat } from '../przyklady/Schemat.tsx';
 import { jestPlyta } from '../stan/analiza.ts';
-import { opisPretow } from '../slup/model.ts';
+import { opisPretow } from '@strzemie/edycja/slup';
 import { WykresMN } from '../slup/WykresMN.tsx';
 import { najgorszyKierunek, type Kierunek } from '../slup/wynik.ts';
 import type { SlupNadStopa } from '../stan/uklad.ts';

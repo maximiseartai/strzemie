@@ -2,7 +2,7 @@
 import { useUklad, zakonczGestUkladu, zmienUklad } from '../stan/uklad.ts';
 import { poleRysunku, useKamera } from '../kamera/ekran.ts';
 import { rzut } from '../kamera/rzut.ts';
-import { dodajPret, konce, miedzy, odleglosc, rozsun, ustawDlugosc, wartoscObciazenia, wezel, zmienObciazenie, zWartoscia, type Os, type Punkt } from './model.ts';
+import { dodajPret, konce, miedzy, odleglosc, rozsun, ustawDlugosc, wartoscObciazenia, wezel, zmienObciazenie, zWartoscia, type Os, type Punkt } from '@strzemie/edycja/uklad';
 import { bezZer, jednostkaObciazenia, rozmiesc, type Podpis } from './rozmieszczenie.ts';
 import { plaszczyznaRobocza } from './przyciaganie.ts';
 import { rysowanie, ustaw, type Cel } from './stan.ts';

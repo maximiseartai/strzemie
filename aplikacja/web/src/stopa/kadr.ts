@@ -6,7 +6,7 @@ import type { Ogladane, Okno } from '../kamera/prawo.ts';
 import { rownolegle, trojkatyPudla, type OgladaneRownolegle } from '../kamera/rownolegla.ts';
 import { katyKamery, KIERUNKI_KAMERY, rzut } from '../kamera/rzut.ts';
 import { poleTekstu } from '../ui/etykiety.ts';
-import type { Punkt } from '../uklad/model.ts';
+import type { Punkt } from '@strzemie/edycja/uklad';
 import { POBOCZE } from './bryla.ts';
 import { podpisyNacisku } from './podpisy.ts';
 import { glebokoscNacisku, nadStopa, nowaSkala, obraz, type Obraz } from './przestrzen.ts';

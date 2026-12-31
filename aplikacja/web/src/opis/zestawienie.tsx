@@ -4,7 +4,7 @@ import { liczba, zJednostka } from '../format.ts';
 import notka from '../notka/notka.module.css';
 import { Kawalki, type Sekcja } from '../notka/Strony.tsx';
 import { TabelaNaKartki } from '../notka/TabelaNaKartki.tsx';
-import { opisPretow } from '../slup/model.ts';
+import { opisPretow } from '@strzemie/edycja/slup';
 import type { CzescDokumentu } from './Dokument.tsx';
 import type { Rachunek } from './tresc.ts';
 

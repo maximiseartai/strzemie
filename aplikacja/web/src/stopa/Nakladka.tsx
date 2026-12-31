@@ -6,7 +6,7 @@ import { useZeStropu } from '../stan/uklad.ts';
 import { PISMO, szerokoscTekstu } from '../ui/etykiety.ts';
 import { useKamera } from '../kamera/ekran.ts';
 import { naPlaszczyznie, osieKamery, rzut, rzutKierunku, type Kamera, type Px } from '../kamera/rzut.ts';
-import type { Punkt } from '../uklad/model.ts';
+import type { Punkt } from '@strzemie/edycja/uklad';
 import { NAJNIZSZY_RYSUNEK, strzalka } from './kadr.ts';
 import { zakresBoku, zakresPrzesuniecia, zakresWysokosci } from './model.ts';
 import { metry, mpa, opisMimosrodu } from './opis.ts';

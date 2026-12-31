@@ -1,8 +1,9 @@
+import { UZYTKOWALNOSC_POWIERZCHNI } from '@strzemie/edycja/zastrzezenia';
 import type { ReactNode } from 'react';
 import { pretyNaMetr, WARSTWY, woodArmer, type Powierzchnia, type Warstwa } from '@strzemie/powierzchnie';
 import { liczba, wykorzystanie, zapis, zJednostka } from '../../format.ts';
 import { TabelaNaKartki } from '../../notka/TabelaNaKartki.tsx';
-import type { WynikPlyty, WynikTarczy } from '../../powierzchnia/licz.ts';
+import type { WynikPlyty, WynikTarczy } from '@strzemie/edycja/powierzchnia-wynik';
 import { bezPowtorzen, krokiZNaglowkiem } from '../kroki.tsx';
 import { Lista, wCzesciach, zdanie, type Rozdzialy } from '../pozycja.tsx';
 import { DanePowierzchni, obciazeniaPowierzchni, tabelaPodpor } from './dane.tsx';
@@ -178,11 +179,6 @@ function krokiPowierzchni(s: StanPowierzchni): ReactNode[] {
   return s.stan === 'sciana' && s.kratownica !== 'szuka' && s.kratownica !== 'nieMa' ? krokiZNaglowkiem('krata', <h3>Najmocniejszy ściąg, węzeł i krzyżulec</h3>, nowe(s.kratownica.wynik.kroki)) : [];
 }
 
-const UZYTKOWALNOSC = {
-  sciana: 'Rys i ugięcia ściany program nie sprawdza. Rysy ogranicza siatka przy powierzchniach, 9.7.',
-  plyta: 'Ugięcie w statyce jest sprężyste i bez rys. Prawdziwe, po latach, jest kilka razy większe, a tego program dla płyty dowolnego kształtu nie liczy. Rys też nie sprawdza.',
-} as const;
-
 type CzesciWyniku = Pick<Rozdzialy, 'statyka' | 'nosnosc' | 'uzytkowalnosc' | 'przyjete'>;
 
 function zWyniku({ p, s, zdanie: oWyniku }: OpisPowierzchni, szerokosc: number): CzesciWyniku {
@@ -190,7 +186,7 @@ function zWyniku({ p, s, zdanie: oWyniku }: OpisPowierzchni, szerokosc: number):
     case 'bezWyniku': return { statyka: zdanie(s.powod), nosnosc: zdanie(BEZ_WYNIKU), uzytkowalnosc: zdanie(BEZ_WYNIKU), przyjete: zdanie(BEZ_WYNIKU) };
     case 'sciana': {
       const statyka = wCzesciach('statyka', statykaSciany(p, s.w, szerokosc));
-      const uzytkowalnosc = zdanie(UZYTKOWALNOSC.sciana);
+      const uzytkowalnosc = zdanie(UZYTKOWALNOSC_POWIERZCHNI.tarcza);
 
       if (s.kratownica === 'szuka' || s.kratownica === 'nieMa') return { statyka, nosnosc: zdanie(oWyniku), uzytkowalnosc, przyjete: zdanie(BEZ_WYNIKU) };
 
@@ -198,7 +194,7 @@ function zWyniku({ p, s, zdanie: oWyniku }: OpisPowierzchni, szerokosc: number):
     }
 
     case 'plyta': return {
-      statyka: wCzesciach('statyka', statykaPlyty(p, s.w, szerokosc)), nosnosc: wCzesciach('nosnosc', nosnoscPlyty(s.w)), uzytkowalnosc: zdanie(UZYTKOWALNOSC.plyta), przyjete: wCzesciach('przyjete', przyjetePlyty(p, s.w, szerokosc)),
+      statyka: wCzesciach('statyka', statykaPlyty(p, s.w, szerokosc)), nosnosc: wCzesciach('nosnosc', nosnoscPlyty(s.w)), uzytkowalnosc: zdanie(UZYTKOWALNOSC_POWIERZCHNI.plyta), przyjete: wCzesciach('przyjete', przyjetePlyty(p, s.w, szerokosc)),
     };
     default: return s satisfies never;
   }

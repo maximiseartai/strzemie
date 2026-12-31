@@ -1,0 +1,479 @@
+import { jestPolami, jestTekstem, type Json, type PolaJson } from '@strzemie/edycja/json';
+import { analizuj, ODDZIALYWANIA, RODZAJE_PODPOR, type IdOddzialywania, type IdRodzajuPodpory, type Krok, PROFILE, type Strop, type Uwaga, zPrzekroj } from '@strzemie/silnik';
+import { ustawPodpore } from '@strzemie/edycja/podpory';
+import { czemuBezOceny, maWybraneZbrojenie, oceniaProgram } from '@strzemie/edycja/ocena-pretow';
+import { liczonaSprezyscie, PRETY_PRZYKLADOWE } from '@strzemie/edycja/zastrzezenia';
+import { maPrzykladoweZbrojenie, rygielRamy } from '@strzemie/edycja/rygiel';
+import { KLIMAT_NA_POCZATEK, czegoKlimatNieDal, wMiejscowosci } from '@strzemie/edycja/klimat';
+import { dodajSchemat, schematy, zObwiednia, type Schemat } from '@strzemie/edycja/schematy';
+import { klimatRamy, MIASTA, polozKlimat, usunKlimat, zKlimatem } from '@strzemie/klimat';
+import { zeStopaRamy } from '@strzemie/edycja/stopa';
+import { jestWlasny, materialPreta, opisMaterialu, zmienMaterial, zZwyklegoMaterialu } from '@strzemie/edycja/material';
+import { dodajOsiadanie, trzymaneRuchy } from '@strzemie/edycja/osiadanie';
+import { jestProfilem, SERIE_PRETOW } from '@strzemie/edycja/profil-stalowy';
+import { dodajTemperature, przyjmujeSily } from '@strzemie/edycja/wymuszenia';
+import { dodajStropRamie, razemZeStropem, ryglePodStropem, stropObciazeniaRamy, stropyWUkladzie, stropZgodny, ulozStrop } from '@strzemie/edycja/warstwy-rygla';
+import { daSieOtworzycSlup, podstawa } from '@strzemie/edycja/slup';
+import {
+  dlugosc, dlugoscCiagu, dodajMoment, dodajPret, dodajRozlozone, dodajSile, jestKratownica, KIERUNKI, nazwaPreta, osadzWezel, pret, przelaczPrzegub, przelaczPrzegubWezla, przesunWezel, rola, uporzadkuj, usun, ustawDlugosc, ustawKratownice, ustawKsztalt, ustawProfil,
+  ustawPochodzenie, zCiezarem, type IdKierunku, type Miejsce, type Punkt, zmienObciazenie, type UkladZId,
+} from '@strzemie/edycja/uklad';
+import { cechyMaterialu, jestZKlimatu, krokiUkladu, ostrzezenia, policzUklad, ramaWKombinacjach, zmienUklad, zObciazenieUkladu, zUstawieniaKlimatu, type ObciazenieUkladu, type Pret, type Uklad, type UstawieniaKlimatu } from '@strzemie/uklady';
+import { przyjmijUklad } from '../czytnik.ts';
+import { przyjmij, scalone, ustawPole } from '../sciezka.ts';
+import { BladNarzedzia } from '../typ.ts';
+import { informacja, zaokraglij, wTekscie, zaokraglijWszystko, zdania, type Rachunek } from '../wspolne.ts';
+import { rachunekBelki } from './belka.ts';
+import { najwiekszeWPretach, silyWPretach } from './sily-ramy.ts';
+import { zStropRygla } from './schematy.ts';
+import { rachunekSlupa } from './slup.ts';
+import { idStopy } from '../okno.ts';
+import { rachunekStopy } from './stopa.ts';
+import { jakoLiczba, jakoTekst, nieDodaje, type Czesc, type Dodane, type Edytor } from './typ.ts';
+import { cudze, cytat, idy, zdanie } from '../zdanie.ts';
+import { z } from 'zod';
+
+const PODPORY = Object.keys(RODZAJE_PODPOR) as IdRodzajuPodpory[];
+
+const KIERUNKI_ID = Object.keys(KIERUNKI) as IdKierunku[];
+
+const DO_DODANIA = ['pret', 'podpora', 'przegub', 'obciazenie', 'stopa', 'klimat', 'strop'] as const;
+
+const opisPrzekroju = (u: Uklad, p: Pret): string => {
+  const s = u.przekroje.find((q) => q.id === p.przekroj);
+
+  if (s?.rodzaj === 'ksztalt') return JSON.stringify(s.ksztalt);
+
+  return s?.rodzaj === 'kolo' ? `koło ⌀${s.srednica}` : (s && 'nazwa' in s && s.nazwa) || p.przekroj;
+};
+
+const ostrzezeniaRamy = (u: Uklad): Uwaga[] => {
+  const r = ramaWKombinacjach(u);
+
+  return r.ok ? ostrzezenia(r) : [];
+};
+
+export function rachunekPreta(u: Uklad, id: string): Rachunek {
+  const p = pret(u, id);
+
+  if (daSieOtworzycSlup(u, p)) return rachunekSlupa(u, id);
+  const rygiel = rygielRamy(u, id);
+  const r = rachunekBelki(rygiel.popraw(analizuj(rygiel.poczatek, undefined, rygiel.sily(rygiel.poczatek) ?? undefined)));
+
+  return { ...r, nieObejmuje: [rygiel.uwaga, ...r.nieObejmuje], uwagi: [...(maPrzykladoweZbrojenie(rygiel.poczatek) ? [informacja(PRETY_PRZYKLADOWE)] : []), ...ostrzezeniaRamy(u), ...r.uwagi] };
+}
+
+export const zZelbetu = (u: Uklad): Pret[] => u.prety.filter((p) => oceniaProgram(u, p));
+
+function niesprawdzonePrety(u: Uklad): string[] {
+  const bezZbrojenia = zZelbetu(u).filter((p) => !maWybraneZbrojenie(u, p)).map((p) => p.id);
+
+  const pozaProgramem = Map.groupBy(u.prety.flatMap((p) => {
+    const czemu = czemuBezOceny(u, p);
+
+    return czemu === null ? [] : [{ id: p.id, czemu }];
+  }), (q) => q.czemu);
+
+  return [
+    ...(bezZbrojenia.length > 0 ? [`Pręty ${bezZbrojenia.join(', ')} nie mają jeszcze wybranego zbrojenia, więc ich nośności nie sprawdzono. Słupom daje je dobierz z polem element, ryglowi zmien z polem element.`] : []),
+    ...[...pozaProgramem].map(([czemu, prety]) => `${prety.map((q) => q.id).join(', ')}: ${czemu}`),
+  ];
+}
+
+function krokiKlimatu(u: Uklad, co: 'snieg' | 'wiatr'): readonly Krok[] {
+  const k = u.klimat && klimatRamy(u, u.klimat);
+
+  return k?.ok && k[co].ok ? [...k[co].rozdzialy.flatMap((r) => r.kroki), ...k[co].schematy.flatMap((s) => s.kroki)] : [];
+}
+
+function rachunekUkladu(u: Uklad): Rachunek {
+  const w = policzUklad(u);
+
+  if (!w.ok) {
+    const poprawki = w.mechanizm?.poprawki.map((q, i) => `${i} = ${JSON.stringify(q)}`) ?? [];
+
+    return { sprawdzenia: [], bledy: [...zdania(w.uwagi), ...(poprawki.length > 0 ? [`Pomoże jedna z poprawek, w zmien {co: popraw, nr}: ${poprawki.join('; ')}`] : [])], niesprawdzone: [], nieObejmuje: [], uwagi: [], kroki: () => [] };
+  }
+
+  const elementy = zZelbetu(u).filter((p) => maWybraneZbrojenie(u, p));
+
+  const wyniki = [
+    ...elementy.map((p) => ({ id: p.id, nazwa: nazwaPreta(u, p), r: rachunekPreta(u, p.id) })),
+    ...(u.elementy ?? []).flatMap((e) => (e.rodzaj === 'stopa' ? [{ id: idStopy(e.wezel), nazwa: `Stopa ${e.wezel}`, r: rachunekStopy(u, e.wezel) }] : [])),
+  ];
+
+  return {
+    sprawdzenia: wyniki.flatMap(({ id, nazwa, r }) => r.sprawdzenia.map((s) => ({ ...s, id: `${id}/${s.id}`, nazwa: `${nazwa}: ${s.nazwa}` }))), bledy: wyniki.flatMap(({ nazwa, r }) => r.bledy.map((b) => `${nazwa}: ${b}`)),
+    niesprawdzone: niesprawdzonePrety(u),
+    nieObejmuje: [...(zZelbetu(u).length > 0 ? [liczonaSprezyscie(u)] : []), ...wyniki.flatMap(({ nazwa, r }) => r.nieObejmuje.map((n) => `${nazwa}: ${n}`))],
+    uwagi: [...ostrzezenia(w), ...w.uwagi, ...czegoKlimatNieDal(u).map((tresc): Uwaga => ({ poziom: 'ostrzezenie', pole: 'klimat', tresc })), ...wyniki.flatMap(({ nazwa, r }) => ostrzezenia(r).map((q) => ({ ...q, tresc: `${nazwa}: ${q.tresc}` })))],
+    kroki: (id) => {
+      const [p, ...reszta] = id.split('/');
+
+      if (id === 'snieg' || id === 'wiatr') return krokiKlimatu(u, id);
+
+      return reszta.length > 0 ? wyniki.find((q) => q.id === p)?.r.kroki(reszta.join('/')) ?? [] : krokiUkladu(w).flatMap((r) => r.czesci.flatMap((c) => c.kroki));
+    },
+  };
+}
+
+function profilPreta(u: Uklad, p: Pret): string | undefined {
+  const s = u.przekroje.find((q) => q.id === p.przekroj);
+
+  return jestProfilem(s) ? s.nazwa : undefined;
+}
+
+const cechyPreta = (u: Uklad, p: Pret): PolaJson => {
+  const { eMPa: E, gMPa: G, alfaT, ciezarKNm3: ciezar } = cechyMaterialu(materialPreta(u, p)!);
+
+  return { E, G, alfaT, ciezar };
+};
+
+const opisPreta = (u: Uklad, p: Pret): string => {
+  const m = materialPreta(u, p);
+
+  return [rola(u, p), `${wTekscie(dlugosc(u, p))} m`, opisPrzekroju(u, p), ...(m && jestWlasny(m) ? [`własny materiał: ${opisMaterialu(m)}`] : [])].join(', ');
+};
+
+const daneUkladu = (u: Uklad): PolaJson => ({
+  nazwa: u.nazwa, kratownica: jestKratownica(u), ciezarWlasny: u.przypadki.some((p) => p.ciezarWlasny),
+  ...(stropyWUkladzie(u).length > 0 && { stropy: stropyWUkladzie(u).map((q) => ({ ...q, rygle: ryglePodStropem(u, q.id), ...(!stropZgodny(u, q) && { uwaga: 'obciążenia z tego stropu ktoś zmienił ręką, nie zgadzają się z warstwami' }) })) }),
+  wezly: u.wezly.map((q) => `${q.id} (${q.x}, ${q.y}${q.z === 0 ? '' : `, ${q.z}`})${q.podpora ? ' podparty' : ''}`),
+  prety: u.prety.map((p) => `${p.id}: ${opisPreta(u, p)}`), ...(u.klimat && { klimat: u.klimat }), ...((u.obwiednia ?? u.klimat) && { schematy: schematy(u).map(opisSchematu) }),
+});
+
+const zKlimatuRazem = (u: Uklad): Czesc[] => schematy(u).flatMap(({ p, symbol }) => {
+  const swoje = u.obciazenia.filter((o) => o.przypadek === p.id).map((o) => o.id);
+
+  return jestZKlimatu(p) && swoje.length > 0 ? [{ id: p.id, co: `${symbol}, obciążenia policzone z klimatu: ${swoje.join(', ')}. Wartości ze stan z calosc: true` }] : [];
+});
+
+const DLUGOSC_CO_DO_M = 1e-6;
+
+function bezOczywistych(u: Uklad, o: ObciazenieUkladu): PolaJson {
+  const pominiete = new Set(['id', 'przypadek', 'zeStropu', ...(o.rodzaj === 'liniowe' && o.x1 === 0 && Math.abs(o.x2 - dlugoscCiagu(u, o.prety)) < DLUGOSC_CO_DO_M ? ['x1', 'x2'] : [])]);
+
+  return Object.fromEntries(Object.entries(o).filter(([k]) => !pominiete.has(k)));
+}
+
+function czesciUkladu(u: Uklad): Czesc[] {
+  const zKlimatu = new Set(u.przypadki.filter(jestZKlimatu).map((p) => p.id));
+
+  return [...u.obciazenia.filter((o) => !zKlimatu.has(o.przypadek)).map((o) => {
+    const strop = stropObciazeniaRamy(o);
+    const skad = u.obwiednia ? { schemat: o.przypadek } : { dzialanie: u.przypadki.find((p) => p.id === o.przypadek)?.dzialanie };
+
+    return { id: o.id, co: `obciążenie ${JSON.stringify(zaokraglijWszystko({ ...skad, ...bezOczywistych(u, o) }))}${strop ? `, z warstw stropu ${strop.id}` : ''}` };
+  }), ...zKlimatuRazem(u)];
+}
+
+function punkt(u: Uklad, v: Json, gdzie: string): Punkt {
+  if (jestTekstem(v)) {
+    const w = u.wezly.find((q) => q.id === v);
+
+    if (!w) throw new BladNarzedzia(zdanie`Nie ma węzła ${cudze(v)}. Są: ${idy(u.wezly.map((q) => q.id))}.`);
+
+    return w;
+  }
+
+  if (!jestPolami(v)) throw new BladNarzedzia(zdanie`${cudze(gdzie)} to id węzła albo {x, y} w metrach.`);
+
+  return { x: jakoLiczba(v.x, `${gdzie}.x`), y: jakoLiczba(v.y, `${gdzie}.y`), z: v.z === undefined ? 0 : jakoLiczba(v.z, `${gdzie}.z`) };
+}
+
+const pretZ = (u: Uklad, id: Json): Pret => {
+  const p = u.prety.find((q) => q.id === id);
+
+  if (!p) throw new BladNarzedzia(zdanie`Nie ma pręta ${cudze(String(id))}. Są: ${idy(u.prety.map((q) => q.id))}.`);
+
+  return p;
+};
+
+function miejsce(u: Uklad, { wezel, pret: idPreta, x }: PolaJson): Miejsce {
+  if (wezel !== undefined) {
+    punkt(u, wezel, 'wezel');
+
+    return { wezel: wezel as string };
+  }
+
+  const p = pretZ(u, idPreta);
+  const L = dlugosc(u, p);
+  const w = x === undefined ? L / 2 : jakoLiczba(x, 'x');
+
+  if (w < 0 || w > L) throw new BladNarzedzia(zdanie`Pręt ${idy([p.id])} ma ${zaokraglij(L)} m, więc x = ${w} m leży poza nim.`);
+
+  return { pret: p.id, t: w / L };
+}
+
+const NOWY_SCHEMAT = 'nowy';
+
+interface WybranySchemat {
+  readonly u: Uklad;
+  readonly id?: string;
+}
+
+function schematObciazenia(u: Uklad, dzialanie: IdOddzialywania | undefined, schemat: Json): WybranySchemat {
+  if (schemat === NOWY_SCHEMAT) return dodajSchemat(u, dzialanie ?? 'A');
+
+  if (schemat !== undefined) {
+    const wskazany = u.przypadki.find((p) => p.id === schemat) ?? schematy(u).find((s) => s.symbol === schemat)?.p;
+
+    if (!wskazany) throw new BladNarzedzia(zdanie`Nie ma schematu ${cudze(String(schemat))}. Są: ${idy(u.przypadki.map((p) => p.id))}, a „${NOWY_SCHEMAT}” dodaje kolejny.`);
+
+    if (!przyjmujeSily(u, wskazany)) throw new BladNarzedzia(zdanie`Schemat ${idy([wskazany.id])} jest tylko na temperaturę albo osiadanie. Dla siły wybierz inny: ${idy(u.przypadki.filter((p) => przyjmujeSily(u, p)).map((p) => p.id))}.`);
+
+    return { u, id: wskazany.id };
+  }
+
+  if (!u.obwiednia) return { u };
+  const tegoPochodzenia = u.przypadki.find((p) => p.dzialanie === (dzialanie ?? 'A') && !p.ciezarWlasny);
+
+  return tegoPochodzenia ? { u, id: tegoPochodzenia.id } : dodajSchemat(u, dzialanie ?? 'A');
+}
+
+function naSwoimSchemacie(s: UkladZId, schemat: Json): UkladZId {
+  const { przypadek } = s.u.obciazenia.find((o) => o.id === s.id)!;
+
+  if (schemat !== undefined && schemat !== przypadek && schematy(s.u).find((q) => q.p.id === przypadek)?.symbol !== schemat) throw new BladNarzedzia(zdanie`Temperatura i osiadanie mają własne schematy. Pomiń schemat, a obciążenie trafi na ${idy([przypadek])}.`);
+
+  return s;
+}
+
+function ogrzane(u: Uklad, { prety, rownomierna, roznica, roznicaBok, schemat }: PolaJson): UkladZId {
+  const [pierwszy, ...reszta] = (prety as Json[]).map((id) => pretZ(u, id).id);
+  const s = naSwoimSchemacie(dodajTemperature(u, [pierwszy!, ...reszta]), schemat);
+  const podane = { roznica: roznica ?? 0, ...(rownomierna !== undefined && { rownomierna }), ...(roznicaBok !== undefined && { roznicaBok }) };
+
+  return { ...s, u: zmienObciazenie(s.u, s.id, ({ id, przypadek }) => przyjmij({ surowe: { id, przypadek, rodzaj: 'temperatura', prety: [pierwszy, ...reszta], ...podane } }, zObciazenieUkladu)) };
+}
+
+function osiadajaca(u: Uklad, { wezel: idWezla, ruch, schemat }: PolaJson): UkladZId {
+  const w = punkt(u, idWezla, 'wezel') as Punkt & { id: string };
+  const trzyma = trzymaneRuchy(u, u.wezly.find((q) => q.id === w.id)?.podpora);
+  const obce = Object.keys(ruch as PolaJson).filter((r) => !(trzyma as string[]).includes(r));
+
+  if (trzyma.length === 0) throw new BladNarzedzia(zdanie`Osiada podpora, a w węźle ${idy([w.id])} jej nie ma.`);
+
+  if (obce.length > 0 || Object.keys(ruch as PolaJson).length === 0) throw new BladNarzedzia(zdanie`Podpora ${idy([w.id])} trzyma tylko w kierunkach ${idy(trzyma)}, więc tylko w nich można ją przesunąć.`);
+  const s = naSwoimSchemacie(dodajOsiadanie(u, w.id), schemat);
+
+  return { ...s, u: zmienObciazenie(s.u, s.id, (o) => przyjmij({ surowe: { ...o, ruch } }, zObciazenieUkladu)) };
+}
+
+function dodajObciazenie(u0: Uklad, dane: PolaJson): UkladZId {
+  if (dane.prety !== undefined) return ogrzane(u0, dane);
+
+  if (dane.ruch !== undefined) return osiadajaca(u0, dane);
+  const kierunek = dane.kierunek === undefined ? 'dol' : jakoTekst(dane.kierunek, 'kierunek', KIERUNKI_ID);
+  const dzialanie = dane.dzialanie === undefined ? undefined : jakoTekst(dane.dzialanie, 'dzialanie', ODDZIALYWANIA);
+  const { u, id: schemat } = schematObciazenia(u0, dzialanie, dane.schemat);
+  const zPochodzeniem = (s: UkladZId): UkladZId => (schemat !== undefined || dzialanie === undefined ? s : { ...s, u: ustawPochodzenie(s.u, s.id, dzialanie) });
+
+  if (dane.q !== undefined) {
+    const s = dodajRozlozone(u, pretZ(u, dane.pret).id, jakoLiczba(dane.q, 'q'), kierunek, schemat);
+    const pola = Object.fromEntries((['x1', 'x2', 'q1', 'q2', 'nazwa'] as const).flatMap((k) => (dane[k] === undefined ? [] : [[k, dane[k]]])));
+
+    return zPochodzeniem({ ...s, u: { ...s.u, obciazenia: s.u.obciazenia.map((o) => (o.id === s.id ? { ...o, ...pola } as typeof o : o)) } });
+  }
+
+  if (dane.P !== undefined) return zPochodzeniem(dodajSile(u, miejsce(u, dane), jakoLiczba(dane.P, 'P'), kierunek, schemat));
+
+  if (dane.M !== undefined) return zPochodzeniem(dodajMoment(u, miejsce(u, dane), jakoLiczba(dane.M, 'M'), schemat));
+  throw new BladNarzedzia(zdanie`Obciążenie konstrukcji to {pret, q}, {wezel lub pret i x, P}, {wezel lub pret i x, M}, {prety, rownomierna} albo {wezel, ruch}. Pola podaje opis.`);
+}
+
+const opisSchematu = ({ p, symbol, nazwa }: Schemat): string => `${p.id}: ${[symbol === p.id ? '' : symbol, nazwa, p.dzialanie, p.grupa === undefined ? '' : `naraz działa jeden z grupy ${p.grupa}`, jestZKlimatu(p) ? 'policzony z klimatu' : ''].filter(Boolean).join(', ')}`;
+
+const zMiejscowosci = z.object({ miejscowosc: z.string() });
+
+function wPodanejMiejscowosci(przed: UstawieniaKlimatu, wartosc: Json): UstawieniaKlimatu {
+  const podana = zMiejscowosci.safeParse(wartosc);
+
+  if (!podana.success) return przed;
+  const { miejscowosc } = podana.data;
+
+  if (!MIASTA.some((m) => m.nazwa === miejscowosc)) throw new BladNarzedzia(zdanie`Program nie zna klimatu miejscowości ${cudze(miejscowosc)}. Zna: ${cytat(MIASTA.map((m) => m.nazwa).join(', '))}. Dla innej podaj strefy i wysokość z mapy normy.`);
+
+  return wMiejscowosci(miejscowosc)(przed);
+}
+
+function ustawKlimat(u0: Uklad, kroki: readonly string[], wartosc: Json): Uklad {
+  if (kroki.length === 0 && wartosc === null) return usunKlimat(u0);
+  const u = zObwiednia(u0);
+  const [pierwszy] = kroki;
+  const przed = wPodanejMiejscowosci(u.klimat ?? KLIMAT_NA_POCZATEK, pierwszy === undefined ? wartosc : { [pierwszy]: wartosc });
+  const klimat = przyjmij(kroki.length === 0 ? { surowe: scalone(przed, wartosc) } : ustawPole(przed, kroki, wartosc), zUstawieniaKlimatu);
+  const r = u.klimat ? { ok: true as const, uklad: zKlimatem({ ...u, klimat }) } : polozKlimat(u, klimat);
+
+  if (!r.ok) throw new BladNarzedzia(zdanie`Śniegu i wiatru nie położono. ${cytat(r.powod)}`);
+
+  return r.uklad;
+}
+
+function stropZ(u: Uklad, id: string): Strop {
+  const s = stropyWUkladzie(u).find((q) => q.id === id);
+
+  if (!s) throw new BladNarzedzia(zdanie`Na ryglach tej konstrukcji nie leży strop ${cudze(id)}. Są: ${idy(stropyWUkladzie(u).map((q) => q.id))}.`);
+
+  return s;
+}
+
+function dodanyStrop(u: Uklad, { rygle, szerokosc, ...reszta }: PolaJson): Dodane<Uklad> {
+  const prety = (rygle as Json[]).map((id) => pretZ(u, id));
+  const inne = prety.filter((p) => rola(u, p) !== 'rygiel').map((p) => p.id);
+
+  if (inne.length > 0) throw new BladNarzedzia(zdanie`Strop leży na ryglach, a ${idy(inne)} nimi nie są.`);
+  const s = dodajStropRamie(u, prety.map((p) => p.id));
+  const strop = stropObciazeniaRamy(s.u.obciazenia.find((o) => o.id === s.id)!)!;
+  const rozklad = szerokosc === undefined ? strop.rozklad : { ...strop.rozklad, szerokosc };
+
+  return { d: ulozStrop(s.u, przyjmij({ surowe: { ...strop, rozklad, ...reszta } }, zStropRygla)), id: strop.id };
+}
+
+function nazwaProfilu(v: Json, gdzie: string): string {
+  if (jestTekstem(v) && PROFILE.has(v)) return v;
+  throw new BladNarzedzia(zdanie`${cudze(gdzie)} to nazwa profilu z katalogu, na przykład HEB 200. Serie: ${idy(SERIE_PRETOW)}. Programowi nie jest znany ${cudze(String(v))}.`);
+}
+
+const zCechy = z.object({ E: z.number().positive(), G: z.number().positive(), alfaT: z.number().nonnegative(), ciezar: z.number().nonnegative() });
+
+function ustawCechy(u: Uklad, p: Pret, kroki: readonly string[], wartosc: Json): Uklad {
+  const ten = new Set([p.id]);
+
+  if (kroki.length === 0 && wartosc === null) return zZwyklegoMaterialu(u, ten);
+  const przed = zCechy.parse(cechyPreta(u, p));
+  const podane: Json = kroki.length === 0 ? wartosc : { [kroki[0]!]: wartosc };
+  const po = przyjmij({ surowe: scalone(przed, podane) }, zCechy);
+  const G = jestPolami(podane) && podane.G === undefined ? (przed.G * po.E) / przed.E : po.G;
+
+  return zmienMaterial(u, ten, () => ({ eMPa: po.E, gMPa: G, alfaT: po.alfaT, ciezarKNm3: po.ciezar }));
+}
+
+export const edytorUkladu: Edytor<Uklad> = {
+  co: 'konstrukcja z prętów',
+  dane: daneUkladu,
+  pola: (u) => ({ ...u, stropy: stropyWUkladzie(u), kratownica: jestKratownica(u), ciezarWlasny: u.przypadki.some((p) => p.ciezarWlasny), prety: u.prety.map((p) => ({ ...p, dlugosc: zaokraglij(dlugosc(u, p)), profil: profilPreta(u, p), material: cechyPreta(u, p) })) }),
+  czesci: czesciUkladu,
+  rachunek: rachunekUkladu,
+  liczby: najwiekszeWPretach,
+  sily: (u, x) => silyWPretach(u, null, x),
+  ustaw: (u, kroki, wartosc, gdzie) => {
+    const [a, b, c] = kroki;
+
+    if (a === 'kratownica') return ustawKratownice(u, wartosc === true);
+
+    if (a === 'ciezarWlasny') return zCiezarem(u, wartosc === true);
+
+    if (a === 'wezly' && b !== undefined && kroki.length === 3) {
+      const w = punkt(u, b, 'wezel');
+
+      if (c === 'podpora') return ustawPodpore(u, new Set([b]), wartosc === null ? null : { rodzaj: jakoTekst(wartosc, gdzie, PODPORY), kat: 0, wBok: false });
+
+      if (c === 'x' || c === 'y' || c === 'z') return osadzWezel(przesunWezel(u, b, { ...w, [c]: jakoLiczba(wartosc, gdzie) }), b);
+    }
+
+    if (a === 'prety' && b !== undefined && kroki.length >= 3) {
+      const p = pretZ(u, b);
+
+      if (c === 'dlugosc') return ustawDlugosc(u, b, jakoLiczba(wartosc, gdzie));
+
+      if (c === 'profil') return ustawProfil(u, new Set([b]), wartosc === null ? null : nazwaProfilu(wartosc, gdzie));
+
+      if (c === 'material') return ustawCechy(u, p, kroki.slice(3), wartosc);
+
+      if (c === 'przekroj') {
+        const s = u.przekroje.find((q) => q.id === p.przekroj);
+
+        if (kroki.length > 3 && s?.rodzaj !== 'ksztalt') throw new BladNarzedzia(zdanie`Pręt ${idy([b])} nie ma kształtu z betonu. Podaj cały przekrój jako obiekt.`);
+
+        return ustawKsztalt(u, new Set([b]), przyjmij(ustawPole(s?.rodzaj === 'ksztalt' ? s.ksztalt : {}, kroki.slice(3), wartosc), zPrzekroj));
+      }
+    }
+
+    if (a === 'klimat') return ustawKlimat(u, kroki.slice(1), wartosc);
+
+    if (a === 'stropy' && b !== undefined) return ulozStrop(u, przyjmij(ustawPole(stropZ(u, b), kroki.slice(2), wartosc), zStropRygla));
+
+    if (a === 'obciazenia' && b !== undefined && c !== undefined) {
+      if (!u.obciazenia.some((o) => o.id === b)) throw new BladNarzedzia(zdanie`Nie ma obciążenia ${cudze(b)}. Są: ${idy(u.obciazenia.map((o) => o.id))}.`);
+
+      return zmienObciazenie(u, b, (o) => przyjmij(ustawPole(o, kroki.slice(2), wartosc), zObciazenieUkladu));
+    }
+
+    return uporzadkuj(przyjmijUklad(ustawPole(u, kroki, wartosc)));
+  },
+  dodaj: (u, rodzaj, dane) => {
+    switch (rodzaj) {
+      case 'pret': {
+        const s = dodajPret(u, punkt(u, dane.od, 'od'), punkt(u, dane.do, 'do'), dane.kratownica === undefined ? undefined : dane.kratownica === true, dane.profil === undefined ? undefined : nazwaProfilu(dane.profil, 'profil'));
+
+        if (s.pret === null) throw new BladNarzedzia(zdanie`Taki pręt już jest albo nie ma długości.`);
+
+        return { d: s.u, id: s.pret };
+      }
+
+      case 'podpora': {
+        const w = punkt(u, dane.wezel, 'wezel') as Punkt & { id: string };
+
+        return { d: ustawPodpore(u, new Set([w.id]), { rodzaj: dane.rodzaj === undefined ? 'przegubowaNieprzesuwna' : jakoTekst(dane.rodzaj, 'rodzaj', PODPORY), kat: dane.kat === undefined ? 0 : jakoLiczba(dane.kat, 'kat'), wBok: false }), id: w.id };
+      }
+
+      case 'przegub': {
+        if (dane.wezel !== undefined) {
+          const w = punkt(u, dane.wezel, 'wezel') as Punkt & { id: string };
+
+          return { d: przelaczPrzegubWezla(u, w.id), id: w.id };
+        }
+
+        const p = pretZ(u, dane.pret);
+
+        return { d: przelaczPrzegub(u, p.id, jakoTekst(dane.koniec, 'koniec', ['od', 'do'])), id: p.id };
+      }
+
+      case 'obciazenie': {
+        const s = dodajObciazenie(u, dane);
+
+        return { d: s.u, id: s.id };
+      }
+
+      case 'klimat': return { d: ustawKlimat(u, [], dane), id: 'klimat' };
+      case 'strop': return dodanyStrop(u, dane);
+      case 'stopa': {
+        const { id } = punkt(u, dane.wezel, 'wezel') as Punkt & { id: string };
+        const doly = u.prety.flatMap((p) => (daSieOtworzycSlup(u, p) ? podstawa(u, [p.id]) ?? [] : []));
+
+        if (!doly.includes(id)) throw new BladNarzedzia(zdanie`Stopa staje pod żelbetowym słupem, w węźle z podporą. Takie są: ${idy(doly)}.`);
+        const rama = zObwiednia(u);
+        const po = zeStopaRamy(rama, id);
+
+        if (po === rama) throw new BladNarzedzia(zdanie`Pod węzłem ${idy([id])} stopa już jest: ${idy([idStopy(id)])}.`);
+
+        return { d: po, id: idStopy(id) };
+      }
+
+      default: return nieDodaje('Konstrukcja', DO_DODANIA)(rodzaj);
+    }
+  },
+  usun: (u, id) => {
+    if (u.elementy?.some((e) => e.rodzaj === 'stopa' && idStopy(e.wezel) === id)) return { ...u, elementy: u.elementy.filter((e) => e.rodzaj !== 'stopa' || idStopy(e.wezel) !== id) };
+
+    const zeStropu = u.obciazenia.find((o) => stropObciazeniaRamy(o)?.id === id);
+
+    if (zeStropu) return usun(u, new Set(razemZeStropem(u, zeStropu.id)));
+
+    if (![...u.prety, ...u.wezly, ...u.obciazenia].some((q) => q.id === id)) throw new BladNarzedzia(zdanie`Nie ma ${cudze(id)}. Pręty: ${idy(u.prety.map((p) => p.id))}. Obciążenia: ${idy(u.obciazenia.map((o) => o.id))}.`);
+    const po = usun(u, new Set(razemZeStropem(u, id)));
+
+    if (po.prety.length === 0) throw new BladNarzedzia(zdanie`To był ostatni pręt. Zamiast usuwać wszystko, otwórz nowy dokument.`);
+
+    return po;
+  },
+  popraw: (u, nr) => {
+    const w = policzUklad(u);
+    const poprawka = w.ok ? undefined : w.mechanizm?.poprawki[nr];
+
+    if (!poprawka) throw new BladNarzedzia(w.ok ? zdanie`Ta konstrukcja stoi, więc nie ma czego poprawiać.` : zdanie`Nie ma poprawki ${nr}.`);
+
+    return uporzadkuj(zmienUklad(u, poprawka));
+  },
+};

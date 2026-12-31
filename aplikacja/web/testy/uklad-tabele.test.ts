@@ -4,7 +4,7 @@ import { losowaRama } from '../../../pakiety/uklady/testy/losowa-rama.ts';
 import { obwiednie } from '../src/uklad/obwiednia.ts';
 import { tabeleDoSchowka, tabeleKonstrukcji, type TabelaKonstrukcji } from '../src/uklad/tabele.ts';
 import { jestObliczona, widziany, wynikRamy, type Obliczona } from '../src/uklad/wynik.ts';
-import { zbudujZaczatek } from '../src/uklad/zaczatki.ts';
+import { zbudujZaczatek } from '@strzemie/edycja/zaczatki';
 
 function obliczona(u: Uklad): Obliczona {
   const w = widziany(u, wynikRamy(u), u.obwiednia ? 'obwiednia' : 'razem', u.obwiednia ? obwiednie(u, 'sgn') : null);

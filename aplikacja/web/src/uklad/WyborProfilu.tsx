@@ -2,7 +2,7 @@ import { profileSerii, SERIE } from '@strzemie/silnik';
 import { nazwaProfilu } from '../klocki/uklad.ts';
 import { Segmenty } from '../ui/index.tsx';
 import { PoleWyboruUkladu } from './Pola.tsx';
-import { najblizszyWSerii, PROFIL_NA_START, SERIE_PRETOW, seriaProfilu } from './profil.ts';
+import { najblizszyWSerii, PROFIL_NA_START, SERIE_PRETOW, seriaProfilu } from '@strzemie/edycja/profil-stalowy';
 
 const Z_CZEGO = {
   rama: [{ wartosc: 'bezProfilu', etykieta: 'Żelbet' }, { wartosc: 'profil', etykieta: 'Stal' }],

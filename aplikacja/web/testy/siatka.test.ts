@@ -3,7 +3,7 @@ import { KIERUNKI_KAMERY, PIERWSZA, rzut, type Kamera } from '../src/kamera/rzut
 import { OSIE_XYZ, WZDLUZ_OSI, WZDLUZ_OSI_OBROCONE } from '../src/kamera/osie.ts';
 import { krokSiatki, linieSiatki, pikseliNaPlaszczyznie, type OpisSiatki } from '../src/siatka/linie.ts';
 import { odczytajSiatke, przelaczSiatke, ustawDomyslna, ustawRozstaw, useSiatka, widacSiatke } from '../src/siatka/stan.ts';
-import { dodajPret, pustyUklad, type Os } from '../src/uklad/model.ts';
+import { dodajPret, pustyUklad, type Os } from '@strzemie/edycja/uklad';
 import { traf, type Warunki } from '../src/uklad/przyciaganie.ts';
 import { naZwPionie } from '../../../pakiety/wymiana/src/osie.ts';
 

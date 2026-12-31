@@ -2,7 +2,7 @@
 import type { Locator, Page } from '@playwright/test';
 import { czteryCyfry, metodaSil, odPrzyczyn, przygotujPrzemieszczenie, rownania, ruchPunktu, wedlugPrzyczyn, wPunkcie, wspolczynnik } from '@strzemie/metody';
 import { policzUklad, type Uklad } from '@strzemie/uklady';
-import { koduj } from '../src/api/kod.ts';
+import { koduj } from '@strzemie/edycja/kod';
 import { PRZYKLADY } from '../src/przemieszczenia/zadania.ts';
 import { ile } from './lista.ts';
 import { expect, przeciagnij, test, zMenu } from './zaplecze.ts';

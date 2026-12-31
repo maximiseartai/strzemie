@@ -1,7 +1,7 @@
 /** Rachunek słupa dla ekranu. Zależy tylko od dokumentu, więc jest zapamiętany razem z nim. */
 import { nosnoscPrzySile, materialySlupa, policzSlup, zapasSlupa, type NosnoscPrzySile, type Plaszczyzna, type PunktMN, type Uwaga, type WynikZestawu, type ZapasSlupa } from '@strzemie/silnik';
 import { policzSlupUkladu, type DlugoscWyboczeniowa, type ElementSlup, type SlupUkladu, type Uklad } from '@strzemie/uklady';
-import { zSlupem } from './model.ts';
+import { zSlupem } from '@strzemie/edycja/slup';
 
 export interface PoliczonySlup {
   ok: true;

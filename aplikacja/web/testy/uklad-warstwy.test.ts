@@ -4,10 +4,10 @@ import { policzUklad, reakcjaWezla, stanTeraz, wstawWezel, zUklad, type Uklad } 
 import { losowaRama } from '../../../pakiety/uklady/testy/losowa-rama.ts';
 import { p, uklad, UTWIERDZENIE, w } from '../../../pakiety/uklady/testy/pomoc.ts';
 import { otworzUklad, useUklad, zmienUklad } from '../src/stan/uklad.ts';
-import { dlugosc, pret, rola, uporzadkuj, ustawDlugosc } from '../src/uklad/model.ts';
-import { PARAMETRY_RAMY, ramaProjektu } from '../src/uklad/rama-projektu.ts';
-import { stropyRamy } from '../src/uklad/stropy.ts';
-import { dodajStropRamie, obciazeniaStropuRamy, pozostaleRygleNaPoziomie, przeliczStropyRamy, razemZeStropem, ryglePodStropem, stropObciazeniaRamy, stropZgodny, ulozStrop } from '../src/uklad/warstwy.ts';
+import { dlugosc, pret, rola, uporzadkuj, ustawDlugosc } from '@strzemie/edycja/uklad';
+import { PARAMETRY_RAMY, ramaProjektu } from '@strzemie/edycja/rama-projektu';
+import { stropyRamy } from '@strzemie/edycja/stropy-ramy';
+import { dodajStropRamie, obciazeniaStropuRamy, pozostaleRygleNaPoziomie, przeliczStropyRamy, razemZeStropem, ryglePodStropem, stropObciazeniaRamy, stropZgodny, ulozStrop } from '@strzemie/edycja/warstwy-rygla';
 
 const ILE = 30;
 

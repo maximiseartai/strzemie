@@ -10,8 +10,8 @@ import { obrazJedzie, reka, useKamera } from '../kamera/ekran.ts';
 import type { Trzyma } from '../kamera/reka.ts';
 import { naPlaszczyznie, osieKamery, type Px } from '../kamera/rzut.ts';
 import { bryly, trafiona, type BrylaElementu, type Bryly } from './geometria.ts';
-import { miejsceLinii, przesunLinie, type Linia, type Rodzaj } from './linie.ts';
-import { polacz, przyjmie } from './polaczenia.ts';
+import { miejsceLinii, przesunLinie, type Linia, type Rodzaj } from '@strzemie/edycja/linie';
+import { polacz, przyjmie } from '@strzemie/edycja/polaczenia';
 import { odznacz, postawSile, silyStropu, strop, ustaw, zaznaczSztuke, type SztukaNaEkranie } from './stan.ts';
 
 type Gest =

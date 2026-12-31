@@ -4,7 +4,7 @@ import { wielkosciZadania, type DaneElementu, type Wariant, type Zadanie } from 
 import { NAZWA_POLOZENIA, OPCJE_POCHODZENIA } from '../dane/opisy.ts';
 import { zakresX } from '../notka/tresc.ts';
 import { nazwaKsztaltu } from '../przekroj/nazwa.ts';
-import type { Zmienne } from './edycja.ts';
+import type { Zmienne } from '@strzemie/edycja/zadanie';
 import { wartosc, zJednostka } from './opis.ts';
 
 export interface Fakt {

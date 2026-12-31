@@ -1,7 +1,7 @@
 import type { Kratownica, PoliczonaKratownica, Powierzchnia } from '@strzemie/powierzchnie';
 import type { Uwaga } from '@strzemie/silnik';
 import { liczba, wykorzystanie, zapis, zJednostka } from '../../format.ts';
-import { jestPoliczone, type Wynik, type WynikPlyty, type WynikTarczy } from '../../powierzchnia/licz.ts';
+import { jestPoliczone, type Wynik, type WynikPlyty, type WynikTarczy } from '@strzemie/edycja/powierzchnia-wynik';
 import { najwiekszeUgiecie } from '../../powierzchnia/obraz.ts';
 import { kratownicaNaEkranie, podpowiedzDla, policzonaKratownica } from '../../powierzchnia/wynik.ts';
 

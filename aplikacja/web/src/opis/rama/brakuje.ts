@@ -1,8 +1,8 @@
 import { czyPozar, TABELA_ODDZIALYWAN } from '@strzemie/silnik';
 import { jestKlimatyczne, maBeton, type ElementUkladu, type Uklad } from '@strzemie/uklady';
 import { slupNaWezle } from '../../stopa/slup-nad-stopa.ts';
-import { pret } from '../../uklad/model.ts';
-import { stropyRamy } from '../../uklad/stropy.ts';
+import { pret } from '@strzemie/edycja/uklad';
+import { stropyRamy } from '@strzemie/edycja/stropy-ramy';
 import { RYSUNEK_BELKI, RYSUNEK_ELEMENTU } from '../brakuje.ts';
 import { tytulPozycji } from '../kartka.ts';
 import type { DoDopisania } from '../koniec.tsx';

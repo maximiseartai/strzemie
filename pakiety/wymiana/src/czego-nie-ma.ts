@@ -35,6 +35,10 @@ export const LOS_POLA: Readonly<Record<keyof Uklad, Los<Uklad>>> = {
     poziom: 'informacja', kiedy: (u) => u.obwiednia !== undefined,
     tresc: wObu('Kombinacji z normy w pliku nie ma, bo drugi program układa je sam. Do porównania jest kombinacja RAZEM.'),
   },
+  agent: {
+    poziom: 'informacja', kiedy: (u) => (u.agent ?? []).length > 0,
+    tresc: wObu('W pliku nie ma śladu, co zmienił agent AI. Ten ślad jest w pliku Strzemienia i w opisie do druku.'),
+  },
   klimat: {
     poziom: 'informacja', kiedy: (u) => u.klimat !== undefined,
     tresc: wObu('Śnieg i wiatr zapisujemy jako gotowe obciążenia. Gdy zmienisz wymiary w drugim programie, same się nie przeliczą.'),

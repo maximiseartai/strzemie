@@ -14,14 +14,14 @@ import { odwolajGest, zakonczGestUkladu, zmienUklad, useZeStropu } from '../stan
 import { pokazPanel } from '../stan/widok.ts';
 import { obrazJedzie, patrzZ, podlaczObraz, reka, stanObraz, ustawNoweMiejsce, ustawObraz, useKamera, wrocDoCalosci } from '../kamera/ekran.ts';
 import { katyKamery, KIERUNKI_KAMERY, naPlaszczyznie, osieKamery, rzut, type Kamera, type Px } from '../kamera/rzut.ts';
-import type { Punkt } from '../uklad/model.ts';
+import type { Punkt } from '@strzemie/edycja/uklad';
 import { ZnacznikOsi } from '../kamera/ZnacznikOsi.tsx';
 import { zakresWokol } from '../siatka/linie.ts';
 import { Siatka } from '../siatka/Siatka.tsx';
 import { Przycisk } from '../ui/index.tsx';
 import { utworzBryle, type BrylaSlupa } from './bryla.ts';
 import { NAD_LEGENDA_PX, ogladanySlup, opis, PODPIS_W_PODSTAWIE, punkt, SILA } from './kadr.ts';
-import { mozliwe, zmienSily } from './model.ts';
+import { mozliwe, zmienSily } from '@strzemie/edycja/slup';
 import { zRamy } from './otworz.ts';
 import { patrz } from './patrz.ts';
 import { useRozmiar } from '../ui/rozmiar.ts';

@@ -6,7 +6,8 @@ import type { AddressInfo } from 'node:net';
 import { extname, join, resolve } from 'node:path';
 import type { Locator, Page } from '@playwright/test';
 import { nowyProjekt, type Projekt } from '@strzemie/silnik';
-import { koduj } from '../src/api/kod.ts';
+import type { Json } from '@strzemie/edycja/json';
+import { koduj } from '@strzemie/edycja/kod';
 import { STARTOWA, wytrzyma, zSila } from './silnik.ts';
 import {
   doDruku, expect, ileUniesie, menuBelki, odpowiedz, otworzWidok, test as podstawa, ustawSile, zMenu, zmienNazwe,
@@ -55,7 +56,7 @@ const test = podstawa.extend<{ hosting: Hosting }>({
 
 const zapisano = (page: Page) => expect(page.getByText('Zapisano', { exact: true })).toBeAttached();
 const zapiszUSiebie = (page: Page): Locator => page.getByRole('button', { name: 'Zapisz u siebie' });
-const link = async (belka: unknown): Promise<string> => `./#belka=${await koduj(belka)}`;
+const link = async (belka: Json): Promise<string> => `./#belka=${await koduj(belka)}`;
 
 /** Wkleja tak jak człowiek, bo odczytu schowka przez stronę Safari nie pozwala włączyć w teście. */
 async function zeSchowka(page: Page): Promise<string> {
@@ -99,6 +100,22 @@ test('belka zapisuje się w przeglądarce, przetrwa odświeżenie, a usuniętą 
   await okno.getByRole('button', { name: /^Podciąg w garażu/ }).click();
   await expect(menuBelki(page)).toHaveText('Podciąg w garażu');
   await expect(odpowiedz(page)).toHaveText(wytrzyma(zSila({ P: 12 })));
+});
+
+test('druga karta otwarta tuż po zmianie nowej belki nie dodaje jej na listę drugi raz', async ({ page, context }) => {
+  await page.goto('./');
+  await zmienNazwe(page, 'Garaż');
+  const druga = await context.newPage();
+  await druga.goto('./');
+  await zMenu(druga, 'Nowa belka');
+  await zmienNazwe(druga, 'Taras');
+  await zmienNazwe(page, 'Garaż na dwa auta');
+  await zapisano(page);
+  await zapisano(druga);
+  const okno = await projekty(druga);
+  await expect(okno.getByRole('listitem')).toHaveCount(2);
+  await expect(okno.getByRole('listitem').filter({ hasText: /^Garaż na dwa auta/ })).toHaveCount(1);
+  await expect(okno.getByRole('listitem').filter({ hasText: /^Taras/ })).toHaveCount(1);
 });
 
 test('dwie karty z tą samą belką: starsza niczego nie nadpisuje i pyta, co zostawić', async ({ page, context }) => {

@@ -2,10 +2,10 @@ import { describe, expect, it } from 'vitest';
 import type { IdOddzialywania } from '@strzemie/silnik';
 import { klimatRamy, polozKlimat } from '@strzemie/klimat';
 import { jestZKlimatu, ramaWKombinacjach, skladKombinacji, zestawienieRygli, zUklad, type Uklad, type UstawieniaKlimatu } from '@strzemie/uklady';
-import { otwartyPret } from '../src/uklad/belka.ts';
-import { dodajPret, dodajRozlozone, dodajSile, konce, miedzy, osadzWezel, polacz, przesunWezel, rozsun, usun, ustawKsztalt, zmienObciazenie, type Punkt } from '../src/uklad/model.ts';
-import { dodajSchemat, jestPoprawiony, powodNieaktualnegoKlimatu, powielSchemat, usunSchemat, ustawRelacje, wrocDoPoliczonego, zmienPochodzenie, zObwiednia } from '../src/uklad/schematy.ts';
-import { zbudujZaczatek } from '../src/uklad/zaczatki.ts';
+import { otwartyPret } from '../src/uklad/otwarty-pret.ts';
+import { dodajPret, dodajRozlozone, dodajSile, konce, miedzy, osadzWezel, polacz, przesunWezel, rozsun, usun, ustawKsztalt, zmienObciazenie, type Punkt } from '@strzemie/edycja/uklad';
+import { dodajSchemat, jestPoprawiony, powodNieaktualnegoKlimatu, powielSchemat, usunSchemat, ustawRelacje, wrocDoPoliczonego, zmienPochodzenie, zObwiednia } from '@strzemie/edycja/schematy';
+import { zbudujZaczatek } from '@strzemie/edycja/zaczatki';
 
 const USTAWIENIA: UstawieniaKlimatu = { wysokoscNpm: 100, snieg: { strefa: 2, teren: 'normalny' }, wiatr: { strefa: 1, teren: 'II' }, hala: { dlugosc: 48, rozstaw: 6 } };
 

@@ -6,7 +6,7 @@ import type { Kamera } from '../kamera/rzut.ts';
 import { zakresWokol, type Plaszczyzna, type Zakres } from '../siatka/linie.ts';
 import { Siatka } from '../siatka/Siatka.tsx';
 import type { PoleTekstu } from '../ui/etykiety.ts';
-import { linie, OSIE, type Os, type Punkt } from './model.ts';
+import { linie, OSIE, type Os, type Punkt } from '@strzemie/edycja/uklad';
 import { naroznikiOsi } from './osie.ts';
 import { plaszczyznaRobocza, poziomRoboczy } from './przyciaganie.ts';
 import { useRysowanie } from './stan.ts';

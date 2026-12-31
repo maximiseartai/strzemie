@@ -6,7 +6,7 @@ import { useUklad } from '../stan/uklad.ts';
 import { Pusto, Przycisk } from '../ui/index.tsx';
 import { useKamera } from '../kamera/ekran.ts';
 import { DymekKombinacji } from './DymekKombinacji.tsx';
-import { jestKratownica } from './model.ts';
+import { jestKratownica } from '@strzemie/edycja/uklad';
 import { Liczby } from './Nakladka.tsx';
 import { nazwyWezlow } from './nazwy.ts';
 import { poleTekstu } from '../ui/etykiety.ts';

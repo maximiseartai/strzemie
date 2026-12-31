@@ -4,7 +4,7 @@ import { bezPodpisu } from '../dane/edycja.ts';
 import { odmiana } from '../dane/opisy.ts';
 import { liczba, zJednostka } from '../format.ts';
 import type { OsX } from '../os-x.ts';
-import { pochylenieObciazenia, type Rzut } from '../stan/kierunki.ts';
+import { pochylenieObciazenia, type Rzut } from '@strzemie/edycja/kierunki';
 import { PLYTKA } from '../ui/etykiety.ts';
 import { wartosc, type KtoraWartosc } from './gest.ts';
 import { drogaDoPodpisu, rozlozNadSilami, szerokoscPodpisu, wolneMiejsce, WYS_RZEDU_PODPISOW, type Napis, type Punkt } from './podpisy.ts';

@@ -1,5 +1,5 @@
 import { naWprost, zUkosa, type Kamera } from '../kamera/rzut.ts';
-import type { Os, Punkt } from './model.ts';
+import type { Os, Punkt } from '@strzemie/edycja/uklad';
 import { bezZer } from './rozmieszczenie.ts';
 
 type Litera = 'X' | 'Y' | 'Z';

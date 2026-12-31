@@ -18,7 +18,7 @@
     "pulpit": "npm start --prefix aplikacja/pulpit",
     "pulpit:paczki": "npm run paczki --prefix aplikacja/pulpit",
     "pulpit:test": "npm test --prefix aplikacja/pulpit",
-    "build": "npm run build -w @strzemie/web",
+    "build": "npm run build -w @strzemie/web -w @strzemie/serwer",
     "build:strona": "npm run build -w @strzemie/web -- --mode strona",
     "typy": "node narzedzia/typy.ts",
     "lint": "node narzedzia/lint/sprawdz.ts",

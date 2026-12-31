@@ -1,7 +1,7 @@
 /** Gdzie na rysunku belki stoją obciążenia, wymiary i podpisy. Podpisy to zwykłe elementy strony, więc na ekranie układania mogą być przyciskami. */
 import type { Obciazenie, Projekt } from '@strzemie/silnik';
 import { pola, type Pole } from '@strzemie/zadania';
-import { opisKierunku } from '../stan/kierunki.ts';
+import { opisKierunku } from '@strzemie/edycja/kierunki';
 
 /** `duzy` ma podpisy wysokości przycisku, `zwykly` idzie na kartkę, `maly` pokazuje przykłady obok siebie. */
 export type Rozmiar = 'duzy' | 'zwykly' | 'maly';

@@ -2,11 +2,11 @@ import type { IdOddzialywania } from '@strzemie/silnik';
 import type { ObciazenieUkladu, Uklad } from '@strzemie/uklady';
 import { OPCJE_POCHODZENIA } from '../dane/opisy.ts';
 import { zmienUklad } from '../stan/uklad.ts';
-import { pochodzenie, ustawPochodzenie, zmienObciazenie } from './model.ts';
+import { pochodzenie, ustawPochodzenie, zmienObciazenie } from '@strzemie/edycja/uklad';
 import { PoleWyboruUkladu } from './Pola.tsx';
-import { schematy } from './schematy.ts';
+import { schematy } from '@strzemie/edycja/schematy';
 import { pokazObciazenie } from './stan.ts';
-import { naTenSchemat, zWlasnymSchematem } from './wymuszenia.ts';
+import { naTenSchemat, zWlasnymSchematem } from '@strzemie/edycja/wymuszenia';
 
 export function SchematObciazenia({ u, o }: { u: Uklad; o: ObciazenieUkladu }) {
   const lista = schematy(u).filter(({ p }) => p.id === o.przypadek || naTenSchemat(u, o, p));

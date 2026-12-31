@@ -12,10 +12,10 @@ import { uwagiStropu, type Niosacy } from '../strop/uwagi.ts';
 import { Dodaj, Dymek, Przycisk, Przyciski } from '../ui/index.tsx';
 import { polozObciazenie } from './gesty.ts';
 import { usunZaznaczone } from './klawisze.ts';
-import { materialPreta } from './material.ts';
-import { maCiezar, pret } from './model.ts';
-import { belkaNaCiagu } from './stropy.ts';
-import { ciagiPodStropem, dodajStropRamie, obciazeniaStropuRamy, pozostaleRygleNaPoziomie, ryglePodStropem, stropZgodny, ulozStrop } from './warstwy.ts';
+import { materialPreta } from '@strzemie/edycja/material';
+import { maCiezar, pret } from '@strzemie/edycja/uklad';
+import { belkaNaCiagu } from '@strzemie/edycja/stropy-ramy';
+import { ciagiPodStropem, dodajStropRamie, obciazeniaStropuRamy, pozostaleRygleNaPoziomie, ryglePodStropem, stropZgodny, ulozStrop } from '@strzemie/edycja/warstwy-rygla';
 
 export function DodajStropRamie({ u, rygle }: { u: Uklad; rygle: readonly string[] }) {
   return (

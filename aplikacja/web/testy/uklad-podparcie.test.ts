@@ -1,16 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import type { Uklad } from '@strzemie/uklady';
 import { KIERUNKI_KAMERY, PIERWSZA, rzut, type Kamera } from '../src/kamera/rzut.ts';
-import { dodajPret, pustyUklad, type Punkt } from '../src/uklad/model.ts';
+import { dodajPret, pustyUklad, type Punkt } from '@strzemie/edycja/uklad';
 import { naSlupach, podeprzyjNaDole } from '../src/uklad/podparcie.ts';
 import { kadruj, polaPodpor, rozmiesc } from '../src/uklad/rozmieszczenie.ts';
 import { poleNachodzi, poleTekstu } from '../src/ui/etykiety.ts';
-import { rodzajWezla, ustawPodpore } from '../src/uklad/podpory.ts';
+import { rodzajWezla, ustawPodpore } from '@strzemie/edycja/podpory';
 import { traf, type Warunki } from '../src/uklad/przyciaganie.ts';
 import { wynikRamy } from '../src/uklad/wynik.ts';
 import { naEkranieWspolrzedne, slowami, zLiczb, zLiterami } from '../src/uklad/wspolrzedne.ts';
 import { zakresRysowania } from '../src/uklad/Tlo.tsx';
-import { ZACZATKI, zbudujZaczatek, type IdZaczatku } from '../src/uklad/zaczatki.ts';
+import { ZACZATKI, zbudujZaczatek, type IdZaczatku } from '@strzemie/edycja/zaczatki';
 
 type Wspolrzedne = readonly [prawo: number, gora: number, glab?: number];
 

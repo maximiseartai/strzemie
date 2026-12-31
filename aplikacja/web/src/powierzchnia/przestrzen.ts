@@ -2,7 +2,7 @@
 import type { Powierzchnia, Punkt } from '@strzemie/powierzchnie';
 import type { P3 } from '../kamera/prawo.ts';
 import { naPlaszczyznie, osieKamery, rzut, type Kamera, type Px } from '../kamera/rzut.ts';
-import { obszar, type Obszar } from './model.ts';
+import { obszar, type Obszar } from '@strzemie/edycja/powierzchnia';
 
 type Praca = Powierzchnia['praca'];
 

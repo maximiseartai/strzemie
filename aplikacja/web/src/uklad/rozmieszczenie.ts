@@ -9,10 +9,10 @@ import { PISMO, poleNachodzi, poleTekstu, szerokoscTekstu, type PoleTekstu } fro
 import { kadrCalosci, type Okno } from '../kamera/prawo.ts';
 import { kameraKadru, kartkaRysownika, naKartce, ogladanaKartka, rownolegle, type Czesc, type OgladaneRownolegle } from '../kamera/rownolegla.ts';
 import { katyKamery, osieKamery, rzut, rzutKierunku, zUkosa, type Kamera, type Px, type Rzut } from '../kamera/rzut.ts';
-import { czesciObciazenia, gabaryt, jestPionowy, kierunekObciazenia, konce, linie, miedzy, OSIE, pret, wartoscObciazenia, wezel, wWezle, type Os, type Punkt } from './model.ts';
-import { jestSciana, katZnaku, wiezyZnaku } from './podpory.ts';
-import { ruchyOsiadania, strzalkaOsiadania, type Osiadanie } from './osiadanie.ts';
-import { poStronach, stopnie, zginaSie, type Temperatura } from './wymuszenia.ts';
+import { czesciObciazenia, gabaryt, jestPionowy, kierunekObciazenia, konce, linie, miedzy, OSIE, pret, wartoscObciazenia, wezel, wWezle, type Os, type Punkt } from '@strzemie/edycja/uklad';
+import { jestSciana, katZnaku, wiezyZnaku } from '@strzemie/edycja/podpory';
+import { ruchyOsiadania, strzalkaOsiadania, type Osiadanie } from '@strzemie/edycja/osiadanie';
+import { poStronach, stopnie, zginaSie, type Temperatura } from '@strzemie/edycja/wymuszenia';
 import { zapisKrotko as bezZer } from '@strzemie/silnik/zapis';
 
 export { bezZer };

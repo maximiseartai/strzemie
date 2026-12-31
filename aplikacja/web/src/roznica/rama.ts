@@ -3,8 +3,8 @@ import { zapisKrotko } from '@strzemie/silnik/zapis';
 import type { Uklad } from '@strzemie/uklady';
 import { sprawdzSily, wczytajSaf, wczytajStr, type UkladZPliku } from '@strzemie/wymiana';
 import { nowaKonstrukcja } from '../api/zapis.ts';
-import { uporzadkuj } from '../uklad/model.ts';
-import { nazwijLiterami } from '../uklad/zaczatki.ts';
+import { uporzadkuj } from '@strzemie/edycja/uklad';
+import { nazwijLiterami } from '@strzemie/edycja/zaczatki';
 
 export interface RamaZPliku {
   nazwa: string;

@@ -10,7 +10,7 @@ import { useProjekt } from '../stan/projekt.ts';
 import { Dymek, KRESKA, POLE, Przycisk, Przyciski } from '../ui/index.tsx';
 import { ZnakObciazenia, ZnakZadania, type Znak } from '../ui/znaki.tsx';
 import { Dane } from './Dane.tsx';
-import { noweZadanie, zmienWzor } from './edycja.ts';
+import { noweZadanie, zmienWzor } from '@strzemie/edycja/zadanie';
 import { Kartki } from './Kartki.tsx';
 import { Klucz } from './Klucz.tsx';
 import type { Postep } from './licz.ts';

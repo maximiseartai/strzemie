@@ -3,7 +3,7 @@ import type { ElementSlup, ElementStopa, StopaUkladu, Uklad } from '@strzemie/uk
 import { liczba, zJednostka } from '../../format.ts';
 import { TabelaNaKartki } from '../../notka/TabelaNaKartki.tsx';
 import { Tekst } from '../../obliczenia/Tekst.tsx';
-import { odczytajSily, podparcie, PODPARCIA, wysokoscSlupa, type SilyZestawu } from '../../slup/model.ts';
+import { odczytajSily, podparcie, PODPARCIA, wysokoscSlupa, type SilyZestawu } from '@strzemie/edycja/slup';
 import type { WierszListy } from '../kartka.ts';
 import { opisBetonu, opisStali } from '../materialy.ts';
 

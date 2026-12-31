@@ -4,7 +4,7 @@ import type { IdWidoku } from '../scena/kadr.ts';
 import { caloscSieMiesci, gdyDojedzie, obrazUstawionyRecznie, patrzZ, poleRysunku, rysujNaObrazie, stanObraz, ustawNoweMiejsce, ustawObraz, useKamera, wrocDoCalosci } from '../kamera/ekran.ts';
 import type { Ogladane, Okno } from '../kamera/prawo.ts';
 import { katyKamery, KIERUNKI_KAMERY, rzut } from '../kamera/rzut.ts';
-import { samRygiel } from './model.ts';
+import { samRygiel } from '@strzemie/edycja/uklad';
 import { naroznikiOsi } from './osie.ts';
 import { ogladanyUklad } from './rozmieszczenie.ts';
 import { rysowanie, ustaw } from './stan.ts';

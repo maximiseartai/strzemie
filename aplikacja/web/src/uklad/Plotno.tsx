@@ -19,7 +19,7 @@ import type { Obwiednie } from './obwiednia.ts';
 import { naroznikiOsi } from './osie.ts';
 import { OsieNaRysunku } from './Osie.tsx';
 import { kartkaRysownika, naKartce } from '../kamera/rownolegla.ts';
-import { wymiar } from './podpory.ts';
+import { wymiar } from '@strzemie/edycja/podpory';
 import { pretPod, promien, wezelPod } from './przyciaganie.ts';
 import { POD_RYSUNKIEM_NA_TELEFONIE, rozmiesc } from './rozmieszczenie.ts';
 import { rysowanie, useRysowanie, ustaw, type Wpis } from './stan.ts';

@@ -4,16 +4,16 @@ import { losowe } from '../../../pakiety/silnik/testy/pomoc.ts';
 import { EI, p, PRZEGUB, stoi, uklad, w, WALEK } from '../../../pakiety/uklady/testy/pomoc.ts';
 import { losowyUklad } from '../../../pakiety/uklady/testy/losowy-uklad.ts';
 import { KIERUNKI_KAMERY, PIERWSZA, rzut } from '../src/kamera/rzut.ts';
-import { dodajSile, miedzy, zmienObciazenie } from '../src/uklad/model.ts';
-import { dodajSchemat, powielSchemat, relacje, schematy, zObwiednia } from '../src/uklad/schematy.ts';
+import { dodajSile, miedzy, zmienObciazenie } from '@strzemie/edycja/uklad';
+import { dodajSchemat, powielSchemat, relacje, schematy, zObwiednia } from '@strzemie/edycja/schematy';
 import { kadruj, rozmiesc, type Podpis } from '../src/uklad/rozmieszczenie.ts';
 import { naKtorySchemat, odNowa, ustaw } from '../src/uklad/stan.ts';
-import { dodajOsiadanie, jestSchematemOsiadan, trzymaneRuchy, type Dodane, type Osiadanie } from '../src/uklad/osiadanie.ts';
-import { ustawPodpore } from '../src/uklad/podpory.ts';
+import { dodajOsiadanie, jestSchematemOsiadan, trzymaneRuchy, type Dodane, type Osiadanie } from '@strzemie/edycja/osiadanie';
+import { ustawPodpore } from '@strzemie/edycja/podpory';
 import { slowemWartosc } from '../src/uklad/slowem.ts';
-import { dodajTemperature, naTenSchemat, ogrzejWszystkie, poStronach, slowemTemperatura, type Temperatura } from '../src/uklad/wymuszenia.ts';
+import { dodajTemperature, naTenSchemat, ogrzejWszystkie, poStronach, slowemTemperatura, type Temperatura } from '@strzemie/edycja/wymuszenia';
 import { jestObliczona, naRysunku, wynikRamy } from '../src/uklad/wynik.ts';
-import { ZACZATKI, zbudujZaczatek, type IdZaczatku } from '../src/uklad/zaczatki.ts';
+import { ZACZATKI, zbudujZaczatek, type IdZaczatku } from '@strzemie/edycja/zaczatki';
 
 afterEach(() => odNowa());
 

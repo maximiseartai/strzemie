@@ -8,8 +8,8 @@ import { znakPodpory, type Znak } from '../schemat/symbole.ts';
 import { PISMO, poleTekstu, szerokoscTekstu, type PodpisWMiejscu, type PoleTekstu } from '../ui/etykiety.ts';
 import { rzutKierunku, zUkosa, osieKamery, type Kamera, type Px } from '../kamera/rzut.ts';
 import { bezZer, type Kotwica } from '../uklad/rozmieszczenie.ts';
-import { jestPozioma } from './licz.ts';
-import { krawedz, linie, naZewnatrz, obszar, obszarOtworu, type Obciazenie, type Podpora } from './model.ts';
+import { jestPozioma } from '@strzemie/edycja/powierzchnia-wynik';
+import { krawedz, linie, naZewnatrz, obszar, obszarOtworu, type Obciazenie, type Podpora } from '@strzemie/edycja/powierzchnia';
 import { naEkran, wSwiat, type NaEkran } from './przestrzen.ts';
 
 export interface Pole { x0: number; y0: number; x1: number; y1: number }

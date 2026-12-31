@@ -1,11 +1,12 @@
 /** Droga z konstrukcji do jej pręta: rygiel otwiera się jak belka, a słup we własnym widoku. */
-import { mnoznikiElementu, ramaWKombinacjach, zestawZKombinacji, type KombinacjaRamy, type KomorkaRygla, type Pret, type Uklad } from '@strzemie/uklady';
+import { mnoznikiElementu, ramaWKombinacjach, zestawZKombinacji, type KombinacjaRamy, type KomorkaRygla, type Uklad } from '@strzemie/uklady';
 import { otworzPret, useUklad } from '../stan/uklad.ts';
 import { TELEFON, useWidok } from '../stan/widok.ts';
-import { daSieOtworzycSlup } from '../slup/model.ts';
+import { oceniaProgram } from '@strzemie/edycja/ocena-pretow';
+import { daSieOtworzycSlup } from '@strzemie/edycja/slup';
 import { otworzSlupRamy } from '../slup/otworz.ts';
 import { wynikSlupa } from '../slup/wynik.ts';
-import { daSieOtworzyc, otwartyPret } from './belka.ts';
+import { otwartyPret } from './otwarty-pret.ts';
 import { rysowanie, ustaw } from './stan.ts';
 import { podjedzDoPreta } from './widok.ts';
 import { jestObliczona, wynikRamy } from './wynik.ts';
@@ -34,12 +35,10 @@ export function otworzSlupZKombinacja(u: Uklad, id: string, kombinacja: Kombinac
   otworzSlupRamy(id, w.ok ? zestawZKombinacji(w.s, kombinacja) : null);
 }
 
-export const maWlasnyWidok = (u: Uklad, p: Pret): boolean => daSieOtworzyc(u, p) || daSieOtworzycSlup(u, p);
-
 export function otworzPretRamy(id: string): void {
   const { uklad } = useUklad.getState();
   const p = uklad?.prety.find((q) => q.id === id);
-  if (!uklad || !p || rysowanie().otwierany || !maWlasnyWidok(uklad, p) || !jestObliczona(wynikRamy(uklad))) return;
+  if (!uklad || !p || rysowanie().otwierany || !oceniaProgram(uklad, p) || !jestObliczona(wynikRamy(uklad))) return;
   const slup = daSieOtworzycSlup(uklad, p);
   // Reszta ramy blednie, obraz podjeżdża do pręta i dopiero wtedy zmienia się widok, więc widać, skąd on jest.
   ustaw({ otwierany: id, od: null, cel: null, kursor: null });
