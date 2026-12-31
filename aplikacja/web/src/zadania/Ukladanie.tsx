@@ -10,6 +10,7 @@ import { Dymek, KRESKA, POLE, Przycisk, Przyciski } from '../ui/index.tsx';
 import { ZnakObciazenia, ZnakZadania, type Znak } from '../ui/znaki.tsx';
 import { Dane } from './Dane.tsx';
 import { noweZadanie, zmienWzor } from '@strzemie/edycja/zadanie';
+import { InnaWersja } from './InnaWersja.tsx';
 import { Kartki } from './Kartki.tsx';
 import { Klucz } from './Klucz.tsx';
 import { KlopotZPamiecia, KLOPOT_PROWADZACEGO } from './KlopotZPamiecia.tsx';
@@ -76,6 +77,7 @@ export function Ukladanie({ u }: { u: Ukladane }) {
         {krok === 'klucz' ? <Klucz u={u} klucz={klucz} postep={postep} nieudane={nieudane} /> : null}
       </div>
       {druk && klucz?.length ? <Kartki zadanie={zadanie} warianty={klucz} onZamknij={() => ustawDruk(false)} /> : null}
+      <InnaWersja u={u} />
     </ZPaskami>
   );
 }
@@ -102,6 +104,13 @@ export function Rozdane({ u }: { readonly u: Ukladane }) {
 /** Pusty tytuł nie trafia do zadania, po wyjściu z pola wraca ostatni poprawny. */
 function Tytul({ tytul }: { tytul: string }) {
   const [tekst, ustaw] = useState(tytul);
+  const [ostatni, zapamietaj] = useState(tytul);
+
+  if (tytul !== ostatni) {
+    zapamietaj(tytul);
+    ustaw(tytul);
+  }
+
   return (
     <span className={POLE.ramka}>
       <input

@@ -10,6 +10,7 @@ import type { Uklad } from '@strzemie/uklady';
 import {
   dokument, jestBelka, jestPowierzchnia, jestTeczka, jestUkladem, jeszczeNicNieZapisano, migawka, naZmianeDokumentu, otworzTresc, potwierdz, type Dokument, type Tresc,
 } from '../stan/dokument.ts';
+import { zatwierdzPole } from '../stan/niezatwierdzone.ts';
 import { krokiPowierzchni } from '../stan/powierzchnia.ts';
 import { krokiSamejBelki, zZrodlo, type Zrodlo } from '../stan/projekt.ts';
 import { zJson, type Json } from '@strzemie/edycja/json';
@@ -135,11 +136,13 @@ const CZLOWIEKA: CzyjaZamiana = { wolno: () => true, wszystkoNaListe: false };
 
 async function zamienPoZapisie<T>(przygotuj: () => Promise<T | null>, podstaw: (nowe: T) => void, { wolno, wszystkoNaListe }: CzyjaZamiana = CZLOWIEKA): Promise<Zamiana> {
   for (;;) {
+    zatwierdzPole();
     const { tresc } = dokument();
     await zapisz(wszystkoNaListe);
 
     if (useZapis.getState().konflikt) return 'czeka konflikt';
     const nowe = await przygotuj();
+    zatwierdzPole();
 
     if (!wolno()) return 'zmienił człowiek';
 
@@ -449,7 +452,7 @@ export const zapiszJako = (nazwa: string, wolno: () => boolean = () => true): Pr
   return teraz.sesja === sesja && jestZapisany(teraz) ? 'kopia na ekranie' : 'zapisano, a na ekranie co innego';
 });
 
-const nazwaKopii = (nazwa: string): string => `${nazwa.slice(0, 110)} (kopia)`;
+export const nazwaKopii = (nazwa: string): string => `${nazwa.slice(0, 110)} (kopia)`;
 
 /** Jedno zdanie o tym, dlaczego nie ma dokąd zapisać. */
 export const BRAK: Record<PowodBraku, string> = {

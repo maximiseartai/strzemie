@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { csvKlucza, daneZWyboru, kolejka, oblicz, pola, wyborZDanych, zadanieZTekstu, zapiszZadanie, type Zadanie } from '../src/index.ts';
+import { csvKlucza, daneZWyboru, kolejka, oblicz, pola, wyborZDanych, wielkosciZadania, zadanieZTekstu, zapiszZadanie, type Zadanie } from '../src/index.ts';
 import { NAZWY_TEMATOW, temat, warianty } from './pomoc.ts';
 import { TEMATY } from './zbuduj.ts';
 
@@ -75,6 +75,12 @@ describe('zapis i odczyt', () => {
     const drugi = zadanieZTekstu(zapiszZadanie(temat(nazwa)));
     expect(drugi.ok && drugi.zadanie).toEqual(z);
   });
+});
+
+it('ta sama belka wczytana drugi raz nie liczy się od nowa, a inna liczy się osobno', () => {
+  const inna = temat('teowa');
+  expect(wielkosciZadania(structuredClone(zebro))).toBe(wielkosciZadania(zebro));
+  expect(wielkosciZadania(inna)).not.toBe(wielkosciZadania(zebro));
 });
 
 describe('klikanie liczb', () => {
