@@ -34,7 +34,7 @@ export const zalozeniaBelki = ({ obciazenieNa = 'gornyPas', metoda = 'walcowane'
 
 const RESZTA = 1e-6;
 
-const TYLKO_SWOBODNA = 'Program liczy na razie stalową belkę swobodnie podpartą, z obciążeniem równomiernym na całej długości.';
+const TYLKO_SWOBODNA = 'Ten ekran jest dla belki swobodnie podpartej, z obciążeniem równomiernym na całej długości. Inną otwórz jako konstrukcję.';
 
 const nieDaSie = (tresc: string): Extract<WynikBelkiStropowej, { ok: false }> => ({ ok: false, uwagi: [{ poziom: 'blad', pole: 'elementy', tresc }] });
 
@@ -132,7 +132,7 @@ export function policzBelkeStropowa(u: Uklad, idElementu: string): WynikBelkiStr
   if (!(sily instanceof ZuzyteSily)) return odmowa(sily);
   const obciazenie = zebraneZRamy(r, nr, L, sily);
 
-  if (obciazenie.obliczenioweKNm <= 0) return nieDaSie('Na belce nic nie leży.');
+  if (obciazenie.obliczenioweKNm <= 0) return nieDaSie('Na belce nic nie leży. Dodaj strop albo włącz ciężar własny.');
 
   const strop = stropNaBelce(obciazenie.skladniki);
   const szerokosci = [dane.od, dane.do].flatMap((id) => u.wezly.find((w) => w.id === id)?.podpora?.szerokosc ?? []);

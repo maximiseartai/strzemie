@@ -141,7 +141,7 @@ export function policzBelke(belka: BelkaStalowa): Policzona {
   const fy = granicaPlastycznosci(gatunek, Math.max(przekroj.tf, przekroj.tw));
   const klasa = klasaPrzyZginaniu(przekroj, fy);
 
-  if (!jestNosnaKlasa(klasa)) return { ok: false, powod: `${przekroj.nazwa} ze stali ${gatunek} ma ścianki tak smukłe, że wybrzuszą się przed osiągnięciem granicy plastyczności (klasa 4). Takich przekrojów program jeszcze nie liczy.` };
+  if (!jestNosnaKlasa(klasa)) return { ok: false, powod: `${przekroj.nazwa} ze stali ${gatunek} ma ścianki tak smukłe, że wybrzuszą się przed osiągnięciem granicy plastyczności (klasa 4). Liczy je rachunek pręta w konstrukcji.` };
   const W = wskaznikKlasy(przekroj, klasa.klasa);
   const MEdKNm = momentKNm(q, L, L / 2);
   const zwichrzenie = policzZwichrzenie(belka, W, fy, MEdKNm);
