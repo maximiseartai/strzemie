@@ -13,7 +13,9 @@ import { ID_SLUPA } from '@strzemie/edycja/slup';
 import { dobierzStrop, nazwaElementu } from '@strzemie/strop';
 import { dobierzZbrojenieSlupa, policzSlupUkladu, policzStopeUkladu, type Uklad } from '@strzemie/uklady';
 import { pretyBelki } from './rodzaje/belka.ts';
-import { cel, jestBelka, jestStropem, jestUkladem, stopaRamy, type Cel } from './cel.ts';
+import { stopaPoNazwie } from '@strzemie/edycja/nazwy';
+import { pretyZNazwy } from './rodzaje/prety-z-nazwy.ts';
+import { cel, jestBelka, jestStropem, jestUkladem, type Cel } from './cel.ts';
 import { BladNarzedzia } from './typ.ts';
 import { liczba, type Liczba } from './wspolne.ts';
 import { cudze, cytat, idy, zdanie, zUwag } from './zdanie.ts';
@@ -158,7 +160,7 @@ export function policzPropozycje(t: Tresc, element: string | undefined, czego: C
     if (c.rodzaj === 'belka stalowa') return profilBelkiStalowej(t, czego);
 
     if (c.rodzaj === 'stopa') return stopa(t, czego, null);
-    const pod = element === undefined ? undefined : stopaRamy(t, element);
+    const pod = element === undefined ? undefined : stopaPoNazwie(t, element);
 
     if (pod) return stopa(t, czego, pod.wezel);
 
@@ -166,7 +168,7 @@ export function policzPropozycje(t: Tresc, element: string | undefined, czego: C
 
     if (c.rodzaj === 'słup') return zbrojenieSlupa(t, ID_SLUPA);
 
-    if (element !== undefined && c.co === 'słup') return zbrojenieSlupa(t, element);
+    if (element !== undefined && c.co === 'słup') return zbrojenieSlupa(t, pretyZNazwy(t, element)[0].id);
     throw new BladNarzedzia(zdanie`Zbrojenie w ramie silnik dobiera tylko dla słupa i stopy, podanych w polu element. Pręty rygla zmień przez zmien i sprawdź werdykt. Elementy: ${idy(c.elementy)}.`);
   }
 

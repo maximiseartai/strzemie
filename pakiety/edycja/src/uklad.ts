@@ -973,7 +973,7 @@ export function rola(u: Uklad, p: Pret): Rola {
 
 const NAZWA_ROLI: Record<Rola, string> = { slup: 'Słup', rygiel: 'Rygiel', pret: 'Pręt' };
 
-const wezlyRygla = (u: Uklad, p: Pret): string => {
+export const oznaczenieCiagu = (u: Uklad, p: Pret): string => {
   const ciag = ciagPreta(u, p.id);
 
   return ciag.length === 1 ? p.id : `${pret(u, ciag[0]!).od}${pret(u, ciag.at(-1)!).do}`;
@@ -981,8 +981,12 @@ const wezlyRygla = (u: Uklad, p: Pret): string => {
 
 export const nazwaPreta = (u: Uklad, p: Pret): string => `${NAZWA_ROLI[rola(u, p)]} ${p.id}`;
 
-export const nazwaRygla = (u: Uklad, p: Pret): string => `${NAZWA_ROLI[rola(u, p)]} ${wezlyRygla(u, p)}`;
+export const nazwaRygla = (u: Uklad, p: Pret): string => `${NAZWA_ROLI[rola(u, p)]} ${oznaczenieCiagu(u, p)}`;
 
 export const nazwaPoRoli = (u: Uklad, p: Pret): string => (rola(u, p) === 'slup' ? nazwaPreta(u, p) : nazwaRygla(u, p));
 
-export const wPrecie = (u: Uklad, p: Pret): string => `w ${{ slup: 'słupie', rygiel: 'ryglu', pret: 'pręcie' }[rola(u, p)]} ${wezlyRygla(u, p)}`;
+export const wPrecie = (u: Uklad, p: Pret): string => `w ${{ slup: 'słupie', rygiel: 'ryglu', pret: 'pręcie' }[rola(u, p)]} ${oznaczenieCiagu(u, p)}`;
+
+export const nazwaStopy = (idWezla: string): string => `Stopa ${idWezla}`;
+
+export const podSlupem = (idWezla: string): string => `Pod słupem ${idWezla}`;

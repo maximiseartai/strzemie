@@ -1,5 +1,5 @@
 /** Co ktoś teraz rysuje i na co patrzy. Nie należy do dokumentu i nie jest zapisywane. */
-import { create } from 'zustand';
+import { create } from '../stan/magazyn.ts';
 import type { StanKombinacji } from '@strzemie/silnik';
 import type { KombinacjaRamy, Uklad } from '@strzemie/uklady';
 import type { IdWidoku } from '../scena/kadr.ts';
