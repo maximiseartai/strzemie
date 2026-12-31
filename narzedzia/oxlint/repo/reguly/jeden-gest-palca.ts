@@ -44,7 +44,7 @@ export const regula = defineRule({
 
 export const zle: readonly Przyklad[] = [
   { nazwa: 'drugi gest palca: CSS', plik: 'aplikacja/web/src/uklad/nowy.module.css', tresc: '.a {\n  touch-action: none;\n}\n' },
-  { nazwa: 'drugi gest palca: nasłuch', plik: 'aplikacja/web/src/uklad/Plotno.tsx', tresc: "document.body.addEventListener('touchmove', () => {}, { passive: false });\n" },
-  { nazwa: 'drugi gest palca: React', plik: 'aplikacja/web/src/uklad/Plotno.tsx', tresc: 'export const A = () => <div onTouchStart={() => {}} />;\n' },
-  { nazwa: 'drugi gest palca: styl w kodzie', plik: 'aplikacja/web/src/uklad/Plotno.tsx', tresc: "export const A = () => <div style={{ touchAction: 'none' }} />;\n" },
+  { nazwa: 'drugi gest palca: nasłuch', plik: 'aplikacja/web/src/uklad/Nowy.tsx', tresc: "document.body.addEventListener('touchmove', () => {}, { passive: false });\n" },
+  { nazwa: 'drugi gest palca: React', plik: 'aplikacja/web/src/uklad/Nowy.tsx', tresc: 'export const A = () => <div onTouchStart={() => {}} />;\n' },
+  { nazwa: 'drugi gest palca: styl w kodzie', plik: 'aplikacja/web/src/uklad/Nowy.tsx', tresc: "export const A = () => <div style={{ touchAction: 'none' }} />;\n" },
 ];

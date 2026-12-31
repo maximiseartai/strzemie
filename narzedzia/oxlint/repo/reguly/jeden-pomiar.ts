@@ -31,6 +31,6 @@ export const regula = defineRule({
 });
 
 export const zle: readonly Przyklad[] = [
-  { nazwa: 'drugi pomiar rozmiaru', plik: 'aplikacja/web/src/uklad/Plotno.tsx', tresc: 'const obserwator = new ResizeObserver(() => {});\nobserwator.observe(document.body);\n' },
-  { nazwa: 'drugi pomiar rozmiaru przez okno', plik: 'aplikacja/web/src/uklad/Plotno.tsx', tresc: 'export const Pomiar = window.ResizeObserver;\n' },
+  { nazwa: 'drugi pomiar rozmiaru', plik: 'aplikacja/web/src/uklad/Nowy.tsx', tresc: 'const obserwator = new ResizeObserver(() => {});\nobserwator.observe(document.body);\n' },
+  { nazwa: 'drugi pomiar rozmiaru przez okno', plik: 'aplikacja/web/src/uklad/Nowy.tsx', tresc: 'export const Pomiar = window.ResizeObserver;\n' },
 ];
