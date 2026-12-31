@@ -1,5 +1,5 @@
 import { coZmienia, liczbyW } from '../co-zmienia.ts';
-import { ciag, czlon, Liczba, podstaw, takze, wpisz, type Czlon, type ZrodloLiczby } from '../liczba.ts';
+import { ciag, czlon, Liczba, podstaw, takze, Wybor, wpisz, type Czlon, type ZrodloLiczby } from '../liczba.ts';
 import type { Model, Sekcja } from '../model.ts';
 import { geometriaPrzekroju, type Geometria } from '../przekroj/geometria.ts';
 import { poleKola, rozmiescPrety, type PretWPrzekroju } from '../przekroj/prety.ts';
@@ -7,7 +7,9 @@ import { wysiegi } from '../przekroj/wspolpraca.ts';
 import type { Projekt } from '../schemat.ts';
 import type { Krok } from '../wyniki.ts';
 import { tex, type Strona } from './wspolne.ts';
-import type { PostacWyczerpania } from './zginanie.ts';
+import { kotwica, przebuduj } from './miejsce.ts';
+import { zakotwieniaGrup } from './zakotwienie.ts';
+import { udzialZakotwienia, type PostacWyczerpania } from './zginanie.ts';
 import { zBetonu, zeSladu } from './zrodla.ts';
 
 interface RachunekZginania {
@@ -62,7 +64,25 @@ function ukladPretow(projekt: Projekt): readonly Liczba[] {
   return [...liczbyW(przekroj), zbrojenie.otulina, materialy.kruszywo, ...zbrojenie.prety.flatMap((g) => [g.srednica, g.warstwa, g.liczba]), ...zbrojenie.strzemiona.map((s) => s.srednica)];
 }
 
-function pretyZeZrodlami({ projekt }: Model, sekcja: Sekcja, strona: Strona): PretZeZrodlami[] {
+function poleZakotwione(model: Model, sekcja: Sekcja, { indeksGrupy, As }: PretWPrzekroju): Liczba {
+  const { projekt } = model;
+  const dane = Liczba.dane(projekt);
+  const gdzie = kotwica(model, sekcja.zakotwieniaW_m ?? Number.NaN);
+  const kandydaci = [...liczbyW(dane.belka), ...gdzie.dane, ...liczbyW(dane.przekroj), ...liczbyW(dane.zbrojenie), ...liczbyW(dane.parametry)];
+
+  return Liczba.zRachunku('Pole pręta zakotwionego tu tylko w części', As, 'mm²', () => [
+    ...new Map(coZmienia(projekt, kandydaci, (p) => {
+      const m = przebuduj(model, p);
+      const grupa = p.zbrojenie.prety[indeksGrupy]!;
+
+      return [poleKola(grupa.srednica) * udzialZakotwienia(m.kawalki[indeksGrupy]!, zakotwieniaGrup(m)[indeksGrupy]!, gdzie.wModelu(m))];
+    }).flat().map((l) => [l.pochodzenie.rodzaj === 'dane' ? l.pochodzenie.sciezka.join('.') : '', l])).values(),
+    Wybor.zPola(dane.materialy, 'beton'), Wybor.zPola(dane.materialy, 'stalPodluzna'),
+  ]);
+}
+
+function pretyZeZrodlami(model: Model, sekcja: Sekcja, strona: Strona): PretZeZrodlami[] {
+  const { projekt } = model;
   const dane = Liczba.dane(projekt);
   const grupy = [...new Map(sekcja.prety.map((p) => [`${p.indeksGrupy}/${p.y}`, p])).values()];
   const polozenia = coZmienia(projekt, ukladPretow(projekt), (p) => grupy.map((pret) => odlegloscOdSciskanej(p, pret, strona)));
@@ -75,7 +95,7 @@ function pretyZeZrodlami({ projekt }: Model, sekcja: Sekcja, strona: Strona): Pr
     return {
       pret, ile, zakotwionyCaly, calaGrupa: ile === projekt.zbrojenie.prety[pret.indeksGrupy]!.liczba, liczba: grupa.liczba,
       t: odlegloscOdSciskanej(projekt, pret, strona), odSciskanej: polozenia[i]!,
-      pole: zakotwionyCaly ? Liczba.zRachunku('Pole pręta', pret.As, 'mm²', [grupa.srednica]) : Liczba.bezZrodla('Pole pręta, który jest tu zakotwiony tylko w części', pret.As, 'mm²'),
+      pole: zakotwionyCaly ? Liczba.zRachunku('Pole pręta', pret.As, 'mm²', [grupa.srednica]) : poleZakotwione(model, sekcja, pret),
     };
   });
 }

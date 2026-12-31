@@ -54,7 +54,7 @@ export function nosnoscZginania(model: Model, sekcja: Sekcja, strona: Strona, sl
 
   const fc = fcd(model, slad);
   const fy = fyd(model, slad);
-  opiszZwezenie(sekcja, strona, slad);
+  opiszZwezenie(sekcja, strona, slad, model);
   const { epsC2, epsCu2: epsCu, n } = beton;
   const pasy = geometria.pasma.map(({ y0, y1, b }) =>
     (strona === 'dol' ? { t0: geometria.h - y1, t1: geometria.h - y0, b } : { t0: y0, t1: y1, b }));
@@ -129,7 +129,7 @@ export function zakotwioneWMiejscu(model: Model, sekcja: Sekcja, lbd: readonly n
   const udzialy = model.kawalki.map((k, i) => udzialZakotwienia(k, lbd[i]!, x));
   if (sekcja.prety.every((p) => udzialy[p.indeksGrupy] === 1)) return sekcja;
   return {
-    ...sekcja,
+    ...sekcja, zakotwieniaW_m: x,
     prety: sekcja.prety.flatMap((p) => {
       const udzial = udzialy[p.indeksGrupy]!;
       return udzial > 0 ? [{ ...p, As: p.As * udzial }] : [];

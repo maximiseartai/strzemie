@@ -15,6 +15,7 @@ export interface WynikDrogi {
   readonly par: number;
   readonly naGranicy: number;
   readonly przerzutow: number;
+  readonly urwane: readonly string[];
   readonly zapomniane: readonly string[];
   readonly naDarmo: readonly string[];
 }
@@ -38,10 +39,10 @@ export function wszystkieZDrogi(konce: readonly Liczba[]): ReadonlyMap<string, L
   return liczby;
 }
 
-function doPorownania(baza: Obraz, obraz: Obraz | null): readonly string[] {
+function doPorownania(baza: Obraz, uklad: Obraz['liczby'], obraz: Obraz | null): readonly string[] {
   const klucze = [...baza.liczby.keys()];
 
-  if (obraz && obraz.liczby.size === klucze.length && klucze.every((k) => obraz.liczby.has(k))) return klucze;
+  if (obraz && obraz.liczby.size === uklad.size && [...uklad.keys()].every((k) => obraz.liczby.has(k))) return klucze;
 
   return klucze.filter((k) => jestKrokiem(baza.liczby.get(k)!));
 }
@@ -57,9 +58,11 @@ const ileZmienila = (baza: Obraz, obraz: Obraz | null, klucz: string): number =>
 const sciezkiDrogi = (l: Liczba): ReadonlySet<string> => new Set(droga(l).dane.map((d) => d.sciezka.join('.')));
 
 export function sprawdzDroge<T extends Dokument>(dokument: T, policz: (dokument: T) => Obraz | null, wybory: readonly InneWybory[] = []): WynikDrogi {
-  const baza = policz(dokument);
+  const wszystko = policz(dokument);
 
-  if (!baza) throw new Error('Tego dokumentu nie da się policzyć, więc nie ma drogi do sprawdzenia.');
+  if (!wszystko) throw new Error('Tego dokumentu nie da się policzyć, więc nie ma drogi do sprawdzenia.');
+  const urwane = [...wszystko.liczby].flatMap(([klucz, liczba]) => (droga(liczba).urwana.length > 0 ? [klucz] : []));
+  const baza: Obraz = { ...wszystko, liczby: new Map([...wszystko.liczby].filter(([klucz]) => !urwane.includes(klucz))) };
   const swieca = new Map([...baza.liczby].map(([klucz, liczba]) => [klucz, sciezkiDrogi(liczba)]));
   const [zapomniane, naDarmo]: [string[], string[]] = [[], []];
   let [par, naGranicy, przerzutow] = [0, 0, 0];
@@ -74,7 +77,7 @@ export function sprawdzDroge<T extends Dokument>(dokument: T, policz: (dokument:
       continue;
     }
 
-    for (const klucz of wspolne(obrazy.map((o) => doPorownania(baza, o)))) {
+    for (const klucz of wspolne(obrazy.map((o) => doPorownania(baza, wszystko.liczby, o)))) {
       const zmiany = obrazy.map((o) => ileZmienila(baza, o, klucz));
       const [najmniej, najwiecej] = [Math.min(...zmiany), Math.max(...zmiany)];
       const zmieniona = (jestCalkowite(sciezka.at(-1)!) ? najwiecej : najmniej) > NA_PEWNO_ZMIENILA;
@@ -90,12 +93,12 @@ export function sprawdzDroge<T extends Dokument>(dokument: T, policz: (dokument:
 
     if (obrazy.length === 0) przerzutow++;
 
-    for (const klucz of wspolne(obrazy.map((o) => doPorownania(baza, o)))) {
+    for (const klucz of wspolne(obrazy.map((o) => doPorownania(baza, wszystko.liczby, o)))) {
       par++;
 
       if (obrazy.some((o) => ileZmienila(baza, o, klucz) > NA_PEWNO_ZMIENILA) && !swieca.get(klucz)!.has(sciezka.join('.'))) zapomniane.push(`${klucz} ⇐ ${sciezka.join('.')}`);
     }
   }
 
-  return { par, naGranicy, przerzutow, zapomniane, naDarmo };
+  return { par, naGranicy, przerzutow, urwane, zapomniane, naDarmo };
 }

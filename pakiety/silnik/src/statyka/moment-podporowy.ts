@@ -36,7 +36,7 @@ export interface StrefaPodpory {
 }
 
 /** Przęsło w świetle, od lica tej podpory do lica następnej, m. */
-interface Przeslo {
+export interface Przeslo {
   odLica: number;
   doLica: number;
   /** Czy na drugim końcu belka może się obrócić, bo tam się kończy. */
@@ -176,11 +176,11 @@ export function opiszMomentPodporowy(p: MomentPodpory, slad: Krok[]): void {
  * Moment w licu, gdy przęsło w świetle jest w nim w pełni utwierdzone, a na drugim końcu utwierdzone albo podparte przegubowo, kNm. Ujemny
  * rozciąga górę. Obciążenie poznajemy po tym, jak wykres momentów odchyla się od cięciwy, więc wzór pasuje do każdego.
  */
-function momentUtwierdzenia(x: Tablica, { M, V }: Przypadek['sily'], { odLica, doLica, przegub }: Przeslo): number {
+export function momentUtwierdzenia(x: Tablica, { M, V }: Przypadek['sily'], { odLica, doLica, przegub }: Przeslo): number {
   const l = doLica - odLica;
   if (l === 0) return 0;
   const [a, b] = [Math.min(odLica, doLica), Math.max(odLica, doLica)];
-  const [Mod, Mdo] = [wartosc(x, M, V, odLica), wartosc(x, M, V, doLica)];
+  const [Mod, Mdo] = [momentW(x, M, V, odLica), momentW(x, M, V, doLica)];
   // Pole wykresu belki swobodnej i jego moment statyczny względem lica, oba na odcinku o długości 1.
   let [pole, statyczny] = [0, 0];
   for (let i = 1; i < x.length; i++) {
@@ -208,7 +208,7 @@ function hermite(x: Tablica, M: Tablica, V: Tablica, i: number, v: number): numb
   return m0 + (m1 - m0) * u * u * (3 - 2 * u) + h * u * (1 - u) * (V[i - 1]! * (1 - u) - V[i]! * u);
 }
 
-function wartosc(x: Tablica, M: Tablica, V: Tablica, v: number): number {
+export function momentW(x: Tablica, M: Tablica, V: Tablica, v: number): number {
   let i = 1;
   while (i < x.length - 1 && (x[i]! < v || x[i] === x[i - 1])) i++;
   return x[i] === x[i - 1] ? M[i]! : hermite(x, M, V, i, v);

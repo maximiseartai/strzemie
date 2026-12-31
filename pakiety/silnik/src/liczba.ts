@@ -38,6 +38,20 @@ export type Dane<T> = T extends number ? Liczba
   : T extends readonly (infer U)[] ? readonly Dane<U>[]
     : T extends Dokument ? { readonly [K in keyof T]: Dane<T[K]> } : T;
 
+class DopieroPytane {
+  readonly rodzaj = 'rachunek';
+  readonly nazwa: string;
+  readonly #znajdz: () => readonly ZrodloLiczby[];
+  #znalezione: readonly ZrodloLiczby[] | null = null;
+
+  constructor(nazwa: string, znajdz: () => readonly ZrodloLiczby[]) {
+    this.nazwa = nazwa;
+    this.#znajdz = znajdz;
+  }
+
+  get z(): readonly ZrodloLiczby[] { return (this.#znalezione ??= this.#znajdz()); }
+}
+
 const miejscaWidokow = new WeakMap<Dokument, MiejsceWDokumencie>();
 
 const zKrokow = new WeakMap<Krok, Liczba>();
@@ -87,8 +101,10 @@ export class Liczba {
     return new Liczba(wartosc, jednostka, { rodzaj: 'przyjeta', powod });
   }
 
-  static zRachunku(nazwa: string, wartosc: number, jednostka: string, z: readonly ZrodloLiczby[]): Liczba {
-    return z.length === 0 ? Liczba.bezZrodla(nazwa, wartosc, jednostka) : new Liczba(wartosc, jednostka, { rodzaj: 'rachunek', nazwa, z });
+  static zRachunku(nazwa: string, wartosc: number, jednostka: string, z: readonly ZrodloLiczby[] | (() => readonly ZrodloLiczby[])): Liczba {
+    if (Array.isArray(z)) return z.length === 0 ? Liczba.bezZrodla(nazwa, wartosc, jednostka) : new Liczba(wartosc, jednostka, { rodzaj: 'rachunek', nazwa, z });
+
+    return new Liczba(wartosc, jednostka, new DopieroPytane(nazwa, z as () => readonly ZrodloLiczby[]));
   }
 
   static bezZrodla(nazwa: string, wartosc: number, jednostka: string): Liczba {
@@ -154,6 +170,10 @@ export class Czlon {
     return new Czlon(texKrotko(liczba.wartosc, ...miejsca), [liczba]);
   }
 
+  static nieDecyduje(liczba: Liczba, miejsca = 1, razy = 1): Czlon {
+    return new Czlon(tex(liczba.wartosc * razy, miejsca), []);
+  }
+
   static czlon(teksty: TemplateStringsArray, ...wstawki: readonly (Liczba | Czlon)[]): Czlon {
     return Czlon.#zloz(teksty, wstawki);
   }
@@ -173,7 +193,7 @@ export class Czlon {
   }
 }
 
-export const { ciag, czlon, podstaw, takze, wpisz, wpiszKrotko } = Czlon;
+export const { ciag, czlon, nieDecyduje, podstaw, takze, wpisz, wpiszKrotko } = Czlon;
 
 export const bezZrodel = (powod: string, podstawienie: string): Podstawione => ({ podstawienie, z: { brak: powod } });
 
@@ -197,8 +217,9 @@ export function zrodlaLiczby(liczba: Liczba): readonly ZrodloLiczby[] | null {
     case 'nieznane':
       return null;
     case 'norma':
-    case 'rachunek':
       return pochodzenie.z;
+    case 'rachunek':
+      return pochodzenie.z.length > 0 ? pochodzenie.z : null;
     case 'krok':
       return zrodlaKroku(pochodzenie.krok);
     default:

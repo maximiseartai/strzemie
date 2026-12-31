@@ -36,6 +36,7 @@ export interface Sekcja {
   doX: number;
   prety: PretWPrzekroju[];
   strzemiona: StrzemionaSekcji | null;
+  zakotwieniaW_m?: number;
   /**
    * Przekrój, w którym ściskana półka ma szerokość współpracującą, 5.3.2.1. Osobno dla każdej strony rozciąganej, bo po przeciwnej leży inna
    * półka. Brak = pracuje na całej podanej szerokości.
