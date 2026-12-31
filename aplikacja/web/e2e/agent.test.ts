@@ -71,6 +71,23 @@ test('od rozmowy do ekranu: agent tworzy strop, zmienia go, dobiera pręty, poka
   await a.zamknij();
 });
 
+test('śnieg na ramie i grubość płyty zmienione przez agenta są w notce do druku', async ({ page, serwer }) => {
+  await page.goto('/');
+  await wlacz(page);
+  const a = await klient(serwer);
+  const notka = page.getByRole('region', { name: 'Podgląd opisu' });
+  const rama = await a.wolaj('dokument', { wersja: (await a.wolaj('stan')).wersja, zrob: { co: 'nowy', rodzaj: 'rama', nazwa: 'Hala' } });
+  const zeSniegiem = await a.wolaj('zmien', { wersja: rama.wersja, dzialania: [{ co: 'dodaj', rodzaj: 'klimat', dane: { miejscowosc: 'Kraków', hala: { dlugosc: 48, rozstaw: 6 } } }] });
+  await a.wolaj('oddaj', { format: 'notka' });
+  await expect(notka.getByText(/Z pomocą agenta AI \(Claude Code\).*dodano śnieg i wiatr/)).toBeVisible();
+  await page.getByRole('button', { name: 'Zamknij opis' }).click();
+  const plyta = await a.wolaj('dokument', { wersja: zeSniegiem.wersja, zrob: { co: 'nowy', rodzaj: 'płyta', nazwa: 'Płyta' } });
+  await a.wolaj('zmien', { wersja: plyta.wersja, dzialania: [{ co: 'ustaw', gdzie: 'grubosc', wartosc: 210 }] });
+  await a.wolaj('oddaj', { format: 'notka' });
+  await expect(notka.getByText(/Z pomocą agenta AI \(Claude Code\).*→ 210 mm/)).toBeVisible();
+  await a.zamknij();
+});
+
 test('otwarty rygiel ramy zostaje otwarty po zmianie agenta, a werdykt jest ten sam co na ekranie', async ({ page, serwer }) => {
   await page.goto('/');
   await wlacz(page);

@@ -9,9 +9,12 @@ import { startowaStopa } from '../src/stopa/model.ts';
 import { odpowiedz } from '../src/stopa/slowa.ts';
 import { obwiednie } from '../src/uklad/obwiednia.ts';
 import { coWidac } from '../src/uklad/stan.ts';
-import { jestObliczona, widziany, wynikRamy } from '../src/uklad/wynik.ts';
+import { tabeleKonstrukcji } from '../src/uklad/tabele.ts';
+import { jestObliczona, widziany, wynikRamy, type Obliczona } from '../src/uklad/wynik.ts';
 
 const CYFRY = 4;
+
+const SZUM = 1e-6;
 
 const DO_POKAZANIA_KNM = 0.05;
 
@@ -22,11 +25,17 @@ interface ZNaglowka {
   readonly pret: string;
 }
 
-function zNaglowka(u: Uklad): ZNaglowka {
+function naEkranie(u: Uklad): Obliczona {
   const co = coWidac(u, null);
   const w = widziany(u, wynikRamy(u), co, co === 'obwiednia' ? obwiednie(u, 'sgn') : null);
 
   if (!jestObliczona(w)) throw new Error(`Rama się nie liczy: ${w.stan}`);
+
+  return w;
+}
+
+function zNaglowka(u: Uklad): ZNaglowka {
+  const w = naEkranie(u);
   const { M, N } = w.naj;
   const glowna = !jestKratownica(u) && M.wartosc > DO_POKAZANIA_KNM ? M : N;
 
@@ -43,6 +52,15 @@ describe.each(RAMY)('%s', (id) => {
     const [pierwsza] = (await stan(u)).liczby;
     expect(Math.abs(pierwsza!.wartosc)).toBe(Number(ile.toPrecision(CYFRY)));
     expect(pierwsza!.co).toContain(` w ${pret},`);
+  });
+  it.each([['bez obwiedni', zwykla], ['z obwiednią', zObwiednia(zwykla)]] as const)('%s: agent dostaje te same tabele, które pokazuje ekran', async (_, u) => {
+    const k = rozmowa(undefined, oknoWPamieci(u, 'okno', false));
+
+    for (const t of tabeleKonstrukcji(u, naEkranie(u))) {
+      const { tabela } = await k.wolaj('policz', { pytanie: { o: 'tabela', jaka: t.id } });
+      expect(tabela!.kolumny).toEqual(t.kolumny.map((q) => `${q.naglowek} [${q.jednostka}]`));
+      expect(tabela!.wiersze.map((w) => [w.id, ...w.wartosci.map((v) => v.toPrecision(CYFRY))])).toEqual(t.wiersze.slice(0, tabela!.wiersze.length).map((w) => [w.rzecz.id, ...w.wartosci.map((v) => (Math.abs(v) < SZUM ? 0 : v).toPrecision(CYFRY))]));
+    }
   });
 });
 

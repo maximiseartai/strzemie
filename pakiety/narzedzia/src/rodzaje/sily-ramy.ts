@@ -23,7 +23,7 @@ const SILY_PRETA = [['M', 'M', 'kNm'], ['Mbok', 'M w bok', 'kNm'], ['V', 'V', 'k
 
 const W_PLASKIEJ = new Set<string>(['M', 'V', 'N']);
 
-const BEZ_WSPOLCZYNNIKOW = 'obciążenia bez współczynników';
+export const BEZ_WSPOLCZYNNIKOW = 'obciążenia bez współczynników';
 
 const Z_OBWIEDNI = 'obwiednia obliczeniowa (SGN)';
 

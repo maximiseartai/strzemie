@@ -9,7 +9,9 @@ const KROTKO = 40;
 
 const MIEJSCA_W_SLADZIE = 4;
 
-const JEDEN_Z = new Map([['podpory', 'podpora'], ['przeguby', 'przegub'], ['wezly', 'węzeł'], ['prety', 'pręt'], ['obciazenia', 'obciążenie'], ['otwory', 'otwór'], ['obrys', 'naroże'], ['zestawy', 'zestaw'], ['materialy', 'materiał'], ['elementy', 'element']]);
+const JEDEN_Z = new Map([['podpory', 'podpora'], ['przeguby', 'przegub'], ['wezly', 'węzeł'], ['prety', 'pręt'], ['obciazenia', 'obciążenie'], ['otwory', 'otwór'], ['obrys', 'naroże'], ['zestawy', 'zestaw'], ['materialy', 'materiał'], ['elementy', 'element'], ['warstwy', 'warstwa']]);
+
+const KOGO_CO = new Map([['podpora', 'podporę'], ['stopa', 'stopę'], ['warstwa', 'warstwę gruntu']]);
 
 const uciete = (t: string): string => (t.length > KROTKO ? `${t.slice(0, KROTKO)}…` : t);
 
@@ -23,7 +25,11 @@ export function krotko(v: Json): string {
 
 const zlozona = (v: Json): boolean => v === null || jestLista(v) || jestPolami(v);
 
-const podpis = (v: Json, i: number): string => (jestPolami(v) && jestTekstem(v.nazwa) && v.nazwa !== '' ? `„${v.nazwa}”` : nazwaElementuListy(v, i));
+function podpis(v: Json, i: number): string {
+  if (jestPolami(v) && jestTekstem(v.nazwa) && v.nazwa !== '') return `„${v.nazwa}”`;
+
+  return jestPolami(v) && jestTekstem(v.id) ? v.id : String(i + 1);
+}
 
 export const teSame = (a: Json, b: Json): boolean => zachowajWspolne(a, b) === a;
 
@@ -84,13 +90,15 @@ export const maCzesc = (c: Cel, id: string): boolean => c.czesci().some((q) => q
 export function dodano(po: Cel, element: string | undefined, rodzaj: string, id: string): string | null {
   if (!maCzesc(po, id)) return null;
   const jest = poId(po.pola(), id);
+  const czesc = po.czesci().find((q) => q.id === id);
+  const ktora = jest !== undefined ? podpis(jest, 0) : czesc && id !== rodzaj ? `(${uciete(czesc.co)})` : id === rodzaj ? '' : id;
 
-  return wElemencie(po, element, `dodano ${pole('', rodzaj)?.nazwa ?? rodzaj} ${jest === undefined ? (id === rodzaj ? '' : id) : podpis(jest, 0)}`.trim());
+  return wElemencie(po, element, `dodano ${KOGO_CO.get(rodzaj) ?? pole('', rodzaj)?.nazwa ?? rodzaj} ${ktora}`.trim());
 }
 
 export function usunieto(przed: Cel, po: Cel, element: string | undefined, id: string): string | null {
   if (teSame(przed.tresc, po.tresc)) return null;
   const czesc = przed.czesci().find((v) => v.id === id);
 
-  return wElemencie(po, element, `usunięto ${czesc ? uciete(czesc.co) : id}`);
+  return wElemencie(po, element, `usunięto: ${czesc ? uciete(czesc.co) : id}`);
 }

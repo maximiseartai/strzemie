@@ -31,7 +31,7 @@ export const zZmierzona = z.number().brand<'silnik'>();
 
 export type Zmierzona = z.output<typeof zZmierzona>;
 
-const zmierzona = (v: number): Zmierzona => zaokraglij(v) as Zmierzona;
+export const zmierzona = (v: number): Zmierzona => zaokraglij(v) as Zmierzona;
 
 export const zDaneDokumentu = z.record(z.string(), z.unknown()).brand<'dokument'>();
 

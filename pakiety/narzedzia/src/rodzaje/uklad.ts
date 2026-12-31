@@ -13,11 +13,11 @@ import {
   dlugosc, dodajMoment, dodajPret, dodajRozlozone, dodajSile, jestKratownica, KIERUNKI, nazwaPreta, osadzWezel, pret, przelaczPrzegub, przelaczPrzegubWezla, przesunWezel, rola, uporzadkuj, usun, ustawDlugosc, ustawKratownice, ustawKsztalt,
   ustawPochodzenie, zCiezarem, type IdKierunku, type Miejsce, type Punkt, zmienObciazenie, type UkladZId,
 } from '@strzemie/edycja/uklad';
-import { jestZKlimatu, krokiUkladu, ostrzezenia, policzUklad, ramaWKombinacjach, reakcjaWezla, stanTeraz, zmienUklad, zObciazenieUkladu, zUstawieniaKlimatu, type Policzony, type Pret, type Uklad, type UstawieniaKlimatu } from '@strzemie/uklady';
+import { jestZKlimatu, krokiUkladu, ostrzezenia, policzUklad, ramaWKombinacjach, zmienUklad, zObciazenieUkladu, zUstawieniaKlimatu, type Pret, type Uklad, type UstawieniaKlimatu } from '@strzemie/uklady';
 import { przyjmijUklad } from '../czytnik.ts';
 import { przyjmij, scalone, ustawPole } from '../sciezka.ts';
 import { BladNarzedzia } from '../typ.ts';
-import { informacja, liczba, zaokraglij, wTekscie, zaokraglijWszystko, zdania, type Liczba, type Rachunek } from '../wspolne.ts';
+import { informacja, zaokraglij, wTekscie, zaokraglijWszystko, zdania, type Rachunek } from '../wspolne.ts';
 import { rachunekBelki } from './belka.ts';
 import { najwiekszeWPretach, silyWPretach } from './sily-ramy.ts';
 import { rachunekSlupa } from './slup.ts';
@@ -109,17 +109,6 @@ function rachunekUkladu(u: Uklad): Rachunek {
       return reszta.length > 0 ? wyniki.find((q) => q.id === p)?.r.kroki(reszta.join('/')) ?? [] : krokiUkladu(w).flatMap((r) => r.czesci.flatMap((c) => c.kroki));
     },
   };
-}
-
-export function reakcjeUkladu(u: Uklad, w: Policzony): Liczba[] {
-  const teraz = stanTeraz(w);
-
-  return u.wezly.flatMap((q, nr) => {
-    if (!q.podpora) return [];
-    const { sila, moment } = reakcjaWezla(teraz, nr);
-
-    return [liczba(`reakcja w ${q.id}, poziomo`, sila[0], 'kN', 'obciążenia bez współczynników'), liczba(`reakcja w ${q.id}, w pionie`, sila[1], 'kN', 'obciążenia bez współczynników'), liczba(`moment w ${q.id}`, moment[2], 'kNm', 'obciążenia bez współczynników')];
-  });
 }
 
 const daneUkladu = (u: Uklad): PolaJson => ({

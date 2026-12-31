@@ -17,6 +17,7 @@ import { slowa } from '@strzemie/edycja/slowa';
 import { useTeczka, zmienTeczke } from '../stan/teczka.ts';
 import { useUklad, zmienUklad } from '../stan/uklad.ts';
 import { zmienPodElementem } from '../stan/w-elemencie.ts';
+import { wydruk } from '../stan/wydruk.ts';
 import { useWidok } from '../stan/widok.ts';
 import { otworzWczytane, useZadania } from '../zadania/stan.ts';
 import { ekranTeraz, ustawEkran, zrobZrzut } from './ekran.ts';
@@ -241,9 +242,7 @@ export async function wykonaj({ kto, wazneDo, polecenie: p }: Zlecenie): Promise
 
       return zrobiono(p.wersja);
     case 'notka': {
-      const { tresc } = dokument();
-
-      if (!jestBelka(tresc) && !(jestTeczka(tresc) && !useUklad.getState().zeStropu)) return odmowa(zdanie`Do druku jest na razie notka belki i opis całego stropu.`);
+      if (wydruk() === null) return odmowa(zdanie`Rysunek jest pusty, więc nie ma czego drukować.`);
       useWidok.setState({ strona: 'belka', notka: true });
 
       return zrobiono(p.wersja);

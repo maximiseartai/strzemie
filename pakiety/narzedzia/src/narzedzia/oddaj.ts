@@ -48,7 +48,7 @@ export const oddaj = narzedzie({
   tytul: 'Link, plik i notka',
   dostep: 'widok',
   opis: [
-    'Oddaje otwarty dokument: link z całym projektem, plik (json, csv z siłami, dxf z rysunkiem prętów, saf do innych programów) albo podgląd notki belki lub opisu całego stropu w oknie.',
+    'Oddaje otwarty dokument: link z całym projektem, plik (json, csv z siłami, dxf z rysunkiem prętów, saf do innych programów) albo podgląd notki do druku w oknie: tego, co jest otwarte na ekranie.',
     'Plik pobiera się w oknie Strzemienia. Niczego nie wysyła w sieć i nie drukuje. Mówi, czego format nie przeniósł. Do Robota nie zapisuje.',
   ].join(' '),
   wejscie: z.object({ wersja: zWersjaArgumentu.optional(), format: z.enum(['link', 'json', 'csv', 'dxf', 'saf', 'notka']), element: z.string().max(40).optional().describe('belka ze stropu albo ramy, dla csv i dxf') }),

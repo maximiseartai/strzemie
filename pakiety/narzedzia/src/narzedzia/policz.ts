@@ -1,13 +1,14 @@
 import {
   bezWymiarowania, ileUniesie, liniaWplywu, miejscaWymiarowania, najgorszeUstawienie, proba, przygotujRachunek, rozpoznaj, stacjaPrzy, ugiecieWCzasie, ukladKrokami, wykazStali, wymiarujZginanie, type CudzaLiczba, type IdOddzialywania, type Projekt, type WynikAnalizy,
 } from '@strzemie/silnik';
+import { TABELE_KONSTRUKCJI } from '@strzemie/edycja/tabele-ramy';
 import { krokiUkladu } from '@strzemie/uklady';
 import { z } from 'zod';
 import { jestUkladem, type Cel } from '../cel.ts';
 import { czytaj } from '../czytaj.ts';
 import { zWersjaArgumentu } from '../okno.ts';
 import { policzonyUklad } from '../rodzaje/sily-ramy.ts';
-import { reakcjeUkladu } from '../rodzaje/uklad.ts';
+import { reakcjeRamy, tabelaRamy, zTabela, type Tabela } from '../rodzaje/tabele-ramy.ts';
 import { BladNarzedzia, narzedzie } from '../typ.ts';
 import { krok, liczba, warunek, wTekscie, zKrok, zLiczba, zdania, zWarunek, type Liczba, type Warunek } from '../wspolne.ts';
 import { cudze, cytat, idy, zdanie, zUwag } from '../zdanie.ts';
@@ -27,6 +28,7 @@ const zPytanie = z.discriminatedUnion('o', [
   z.object({ o: z.literal('kroki'), zrodlo: z.string().describe('id warunku: zginanie, zebro/zginanie') }),
   z.object({ o: z.literal('sily'), x: z.number().nonnegative().optional().describe('m; bez tego największe') }),
   z.object({ o: z.enum(['reakcje', 'ugiecie_w_czasie', 'proba_zniszczenia', 'wykaz_stali', 'wymiarowanie', 'mechanika']) }),
+  z.object({ o: z.literal('tabela'), jaka: z.enum(TABELE_KONSTRUKCJI), id: z.string().optional().describe('pręt albo węzeł'), schemat: z.string().optional().describe('bez tego to, co na ekranie: obwiednia albo wszystko naraz') }),
   z.object({ o: z.literal('linia_wplywu'), wielkosc: z.enum(['M', 'V', 'R']), x: z.number().nonnegative().optional().describe('m, przekrój dla M i V'), podpora: z.string().optional().describe('dla R') }),
   z.object({ o: z.literal('ile_uniesie'), obciazenie: z.enum(['liniowe', 'sila']), x: z.number().nonnegative().optional().describe('m, miejsce siły'), kategoria: z.enum(UZYTKOWE).optional(), zUgieciem: z.boolean().optional().describe('true = także rysy i ugięcia') }),
   z.object({ o: z.literal('porownaj'), liczby: z.array(z.object({ wielkosc: z.enum(WIELKOSCI_OBCE), wartosc: z.number(), miejsce: z.enum(['przeslo', 'podpora']), nr: z.number().describe('od 0, od lewej') })).min(1).max(12) }),
@@ -38,6 +40,7 @@ interface Odpowiedz {
   warunki?: Warunek[];
   kroki?: z.output<typeof zKrok>[];
   liczby?: Liczba[];
+  tabela?: Tabela;
   zdania?: string[];
 }
 
@@ -82,9 +85,7 @@ function reakcje(c: Cel): Odpowiedz {
   if (c.rodzaj === 'ściana' || c.rodzaj === 'płyta') return { liczby: c.liczby().filter((l) => l.co.startsWith('reakcja')) };
 
   if (jestUkladem(c.tresc) && c.co === 'konstrukcja z prętów') {
-    const { w, ostrzezenia } = policzonyUklad(c.tresc);
-
-    return { liczby: reakcjeUkladu(c.tresc, w), zdania: ostrzezenia };
+    return { liczby: reakcjeRamy(c.tresc), zdania: policzonyUklad(c.tresc).ostrzezenia };
   }
 
   const { wynik } = policzonaBelka(c);
@@ -150,6 +151,13 @@ function odpowiedz(c: Cel, p: Pytanie): Odpowiedz {
 
     case 'sily': return { liczby: c.sily(p.x) ?? silyBelki(c, p.x), ...(jestUkladem(c.tresc) && { zdania: policzonyUklad(c.tresc).ostrzezenia }) };
     case 'reakcje': return reakcje(c);
+    case 'tabela': {
+      if (!jestUkladem(c.tresc) || c.rodzaj !== 'konstrukcja') throw new BladNarzedzia(zdanie`Tabele ma konstrukcja z prętów. O belkę zapytaj przez sily i reakcje.`);
+      const t = tabelaRamy(c.tresc, p.jaka, p);
+
+      return { tabela: t.tabela, zdania: [...t.zdania, ...policzonyUklad(c.tresc).ostrzezenia] };
+    }
+
     case 'mechanika': return mechanika(c);
     case 'linia_wplywu': return liniaWplywuBelki(c, p);
     case 'ugiecie_w_czasie': {
@@ -229,10 +237,10 @@ export const policz = narzedzie({
   opis: [
     'Zadaje silnikowi jedno pytanie o otwarty dokument albo jego element. Każda liczba ma jednostkę i zrodlo, a warunek także granicę i punkt normy.',
     'Siły w miejscu, linie wpływu, próba, wykaz i wymiarowanie dotyczą belki, rygla, żebra i podciągu. Niczego nie zmienia i nie szacuje.',
-    'Liczby, której tu nie ma, nie podawaj. Śniegu i wiatru z lokalizacji, osiadania stopy, rys i przebicia płyty nie liczy.',
+    'Liczby, której tu nie ma, nie podawaj. Rys i przebicia płyty nie liczy.',
   ].join(' '),
   wejscie: z.object({ pytanie: zPytanie, element: z.string().max(40).optional(), wersja: zWersjaArgumentu.optional() }),
-  wynik: z.object({ wersja: z.string(), warunki: z.array(zWarunek).optional(), kroki: z.array(zKrok).optional(), liczby: z.array(zLiczba).optional(), zdania: z.array(z.string()).optional() }),
+  wynik: z.object({ wersja: z.string(), warunki: z.array(zWarunek).optional(), kroki: z.array(zKrok).optional(), liczby: z.array(zLiczba).optional(), tabela: zTabela.optional(), zdania: z.array(z.string()).optional() }),
   wykonaj: async ({ pytanie, element, wersja }, otoczenie) => {
     const m = await czytaj(otoczenie, { element, wersja });
 

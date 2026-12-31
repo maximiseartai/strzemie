@@ -586,7 +586,6 @@
   "aplikacja/web/src/uklad/index.tsx": {"anti-slop/require-readable-spacing":4,"repo/bez-komentarzy":8},
   "aplikacja/web/src/uklad/klawisze.ts": {"anti-slop/no-known-value-widening":2,"anti-slop/no-runtime-typeof":1,"anti-slop/require-readable-spacing":38,"repo/bez-komentarzy":6},
   "aplikacja/web/src/uklad/obliczenia.module.css": {"repo/bez-komentarzy":3},
-  "aplikacja/web/src/uklad/obwiednia.ts": {"repo/bez-komentarzy":11},
   "aplikacja/web/src/uklad/obwiednia.worker.ts": {"repo/bez-komentarzy":1,"unicorn/prefer-add-event-listener":1},
   "aplikacja/web/src/uklad/opisy.ts": {"anti-slop/require-readable-spacing":1,"repo/bez-komentarzy":1},
   "aplikacja/web/src/uklad/otworz.ts": {"anti-slop/require-readable-spacing":5,"repo/bez-komentarzy":6},

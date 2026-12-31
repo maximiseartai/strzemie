@@ -13,7 +13,7 @@ Zmianę położenia katalogu z programem albo danych poznaje się po tym, że ag
 ## Czego nie zrobi
 
 - Nie policzy niczego sam. Liczby, której nie ma w wyniku narzędzia, nie zna.
-- Nie dobierze pojedynczego rygla ramy ani prętów w ścianie i nie wyznaczy śniegu ani wiatru z lokalizacji.
+- Nie dobierze pojedynczego rygla ramy ani prętów w ścianie. Śnieg i wiatr położy na ramie hali: zna strefy większych miast, a gdzie indziej trzeba podać strefy i wysokość.
 - Nie usunie projektu bez kliknięcia w oknie, nie wydrukuje i niczego nie wyśle w sieć.
 - Nie czyta plików z dysku i nie uruchamia poleceń.
 - Nie pomaga przy zadaniu od prowadzącego, dopóki jest otwarte. Nie powstrzyma to nikogo, kto przepisze liczby ręcznie.
@@ -40,8 +40,8 @@ Narzędzie bierze migawkę dokumentu, liczy na niej poza oknem i odsyła gotową
 | --- | --- |
 | Liczba w wyniku pochodzi z silnika albo z dokumentu | typ `LiczbyZeZrodlem` w `typ.ts`: narzędzie z gołą liczbą się nie skompiluje |
 | `spelnione` to prawda tylko wtedy, gdy sprawdzono każdą część | wymagane `niesprawdzone` i `nieObejmuje` w `Rachunek`, `werdykt.test.ts` |
-| Ekran i agent mówią to samo o tym, czego program nie sprawdza | jeden plik `pakiety/edycja/src/zastrzezenia.ts`, lint `repo/jeden-wlasciciel`, e2e `agent.test.ts` |
-| Liczba z nagłówka ramy stoi w wyniku `stan` | `aplikacja/web/testy/agent-ekran.test.ts` |
+| Ekran i agent mówią to samo o tym, czego program nie sprawdza | jeden plik `pakiety/edycja/src/zastrzezenia.ts`, lint `repo/jedno-zastrzezenie`, e2e `agent.test.ts` |
+| Liczba z nagłówka ramy i każda tabela sił są u agenta takie jak na ekranie | `aplikacja/web/testy/agent-ekran.test.ts` |
 | Opis zmiany czyta wartości z dokumentu po zmianie, nigdy z prośby | `slowami.ts`, `losowe.test.ts` |
 | Tekst z dokumentu wchodzi do zdania błędu tylko jako cytat | typ `Zdanie` w `zdanie.ts` |
 | Narzędzie do odczytu nie zmienia dokumentu | typ i lista `DOZWOLONE` w `typ.ts` |

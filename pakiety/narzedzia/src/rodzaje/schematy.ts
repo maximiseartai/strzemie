@@ -1,5 +1,5 @@
 import type { PolaJson } from '@strzemie/edycja/json';
-import { RODZAJE_PODPOR, RODZAJE_PRZEGUBOW, zGrupaPretow, zObciazenie, zPodpora, zProjekt, zPrzekroj, zStrefaStrzemion, zZestawSilStopy, ODDZIALYWANIA } from '@strzemie/silnik';
+import { RODZAJE_PODPOR, RODZAJE_PRZEGUBOW, zGrupaPretow, zObciazenie, zPodpora, zProjekt, zPrzekroj, zStrefaStrzemion, zProfilGruntu, zZestawSilStopy, ODDZIALYWANIA } from '@strzemie/silnik';
 import { NAZWA_NOWEGO } from '@strzemie/edycja/polaczenia';
 import { PODPARCIA } from '@strzemie/edycja/slup';
 import { KIERUNKI } from '@strzemie/edycja/uklad';
@@ -61,6 +61,8 @@ const zKlimat = z.strictObject({
   miejscowosc: miejscowosc.describe('ustawia strefy i wysokość; dla innej podaj je same'), wysokoscNpm: wysokoscNpm.optional(), snieg: snieg.partial().strict().optional(), wiatr: wiatr.partial().strict().optional(), hala: hala.partial().strict().optional(),
 }).describe('śnieg i wiatr na ramę hali: słupy i dach; pominięte pola są takie jak na ekranie');
 
+const zWarstwyGruntu = zProfilGruntu.shape.warstwy.element.partial().required({ rodzaj: true, strop: true }).strict().describe('pierwsza ma strop 0 i zastępuje dotychczasowy grunt; ciężar, kąt, spójność i moduły pominięte program bierze z tablic dla rodzaju i stanu; od modułów zależy osiadanie');
+
 export const RODZAJE_OPISU = ['belka', 'konstrukcja', 'słup', 'stopa', 'strop', 'ściana', 'płyta'] as const;
 
 export type RodzajOpisu = (typeof RODZAJE_OPISU)[number];
@@ -112,8 +114,8 @@ export const OPISY: Record<RodzajOpisu, OpisRodzaju> = {
   stopa: {
     schemat: zElementStopa.omit({ id: true, rodzaj: true, wezel: true, stopa: true }),
     wlasnePola: z.object({ ksztalt: z.enum(['plaska', 'schodkowa', 'lawa']), L: m('wzdłuż x'), B: m('w poprzek'), wysokosc: m('cała'), glebokosc: m(), 'przesuniecie.L': m(), 'przesuniecie.B': m(), 'slup.L': z.number(), 'slup.B': z.number(), zbrojenie: zElementStopa.shape.stopa.shape.zbrojenie }),
-    dodawane: { zestaw: zZestawSilStopy.omit(bezId).partial().strict() },
-    przyklady: [{ co: 'ustaw', gdzie: 'L', wartosc: 2.4 }, { co: 'ustaw', gdzie: 'grunt.q', wartosc: 220 }],
+    dodawane: { zestaw: zZestawSilStopy.omit(bezId).partial().strict(), warstwa: zWarstwyGruntu },
+    przyklady: [{ co: 'ustaw', gdzie: 'L', wartosc: 2.4 }, { co: 'ustaw', gdzie: 'grunt.q', wartosc: 220 }, { co: 'dodaj', rodzaj: 'warstwa', dane: { rodzaj: 'piasekDrobny', strop: 0, stan: 0.6 } }],
   },
   strop: {
     schemat: zTeczka.pick({ nazwa: true, ustawienia: true, polaczenia: true }),
