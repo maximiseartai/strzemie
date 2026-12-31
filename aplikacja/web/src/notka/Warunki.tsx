@@ -2,7 +2,7 @@
 import type { ReactNode } from 'react';
 import type { Projekt, Sprawdzenie } from '@strzemie/silnik';
 import { NAZWA_STANU, wykorzystanie, zJednostka } from '../format.ts';
-import { Tekst } from '../obliczenia/Tekst.tsx';
+import { TekstNaKartce } from './TekstNaKartce.tsx';
 import { relacja, zapiszPare } from '../obliczenia/zapis.ts';
 import { przyjeteZdecydowalo } from '../powloka/przyjete.ts';
 import { jestPytaniem, nazwaOceny, widoczny, wymagaZdania } from '../powloka/werdykt.ts';
@@ -86,7 +86,7 @@ function Wiersz({ s, calosc, dopisek, rada }: { s: Sprawdzenie; calosc: string; 
   if (!widoczny(s)) {
     return (
       <tr data-status={s.status}>
-        <th scope="row" colSpan={5}>{s.nazwa} <i>{s.punkt}</i> <Tekst>{s.opis}</Tekst></th>
+        <th scope="row" colSpan={5}>{s.nazwa} <i>{s.punkt}</i> <TekstNaKartce>{s.opis}</TekstNaKartce></th>
       </tr>
     );
   }
@@ -99,7 +99,7 @@ function Wiersz({ s, calosc, dopisek, rada }: { s: Sprawdzenie; calosc: string; 
         <td><span className={css.miernik}><span style={{ width: `${czesc * 100}%` }} /></span><b>{wykorzystanie(s.wytezenie)}</b></td>
         <td className={css.ocena}>{ocena(s)}</td>
       </tr>
-      {rada ? <tr className={css.podWierszem}><td colSpan={5}><Tekst>{rada}</Tekst></td></tr> : null}
+      {rada ? <tr className={css.podWierszem}><td colSpan={5}><TekstNaKartce>{rada}</TekstNaKartce></td></tr> : null}
     </>
   );
 }

@@ -83,7 +83,7 @@ function Zawartosc() {
   );
 }
 
-function zlozSekcje(projekt: Projekt, wynik: WynikAnalizy, zakres: Zakres, zalaczniki: readonly string[], pierwszaStrona: ReactNode): Sekcja[] {
+export function zlozSekcje(projekt: Projekt, wynik: WynikAnalizy, zakres: Zakres, zalaczniki: readonly string[], pierwszaStrona: ReactNode): Sekcja[] {
   const podsumowanie: Sekcja[] = [{ klucz: 'podsumowanie', tytul: null, tresc: pierwszaStrona }, ...sekcjaAgenta(dokument().tresc.agent)];
   if (zakres === 'podsumowanie') return podsumowanie;
   const zalozenia: Sekcja[] = [

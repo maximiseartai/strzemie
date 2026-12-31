@@ -37,9 +37,9 @@ async function nagrywaj(page: Page): Promise<void> {
 
     const przycisk = [...document.querySelectorAll('[role="dialog"] button')].find(({ textContent: napis }) => napis === 'Drukuj')!;
 
-    const klatka = (): void => {
-      if (okno.napisyPrzycisku.at(-1) !== przycisk.textContent) okno.napisyPrzycisku.push(przycisk.textContent);
+    new MutationObserver(() => { okno.napisyPrzycisku.push(przycisk.textContent); }).observe(przycisk, { childList: true, characterData: true, subtree: true });
 
+    const klatka = (): void => {
       if (region.getAttribute('aria-busy') !== 'true') okno.zleKlatki.push(...okno.wystajace());
       requestAnimationFrame(klatka);
     };

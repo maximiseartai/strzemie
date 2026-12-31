@@ -3,6 +3,8 @@ import { Dialog } from '@base-ui/react/dialog';
 import { Popover } from '@base-ui/react/popover';
 import { Files, X } from 'lucide-react';
 import { PrzyciskWorda } from '../docx/Przycisk.tsx';
+import { DoDopisania } from './DoDopisania.tsx';
+import type { PunktyPozycji } from './koniec.tsx';
 import { Rysunki } from '../druk/Rysunki.tsx';
 import { A4_PION, PodgladDruku, PrzyciskDruku } from '../druk/Podglad.tsx';
 import notka from '../notka/notka.module.css';
@@ -29,6 +31,7 @@ interface Props {
   readonly naStart: string | undefined;
   readonly liczy: boolean;
   readonly zloz: (wybor: Wybor) => Sekcja[];
+  readonly doDopisania: (wybrane: ReadonlySet<string>) => readonly PunktyPozycji[];
 }
 
 type Zakres = 'skrot' | 'kroki';
@@ -43,7 +46,7 @@ export function OknoOpisu({ onZamknij, ...props }: Props & { onZamknij: () => vo
   );
 }
 
-function Zawartosc({ projekt, norma, czesci, naStart, liczy, zloz }: Props) {
+function Zawartosc({ projekt, norma, czesci, naStart, liczy, zloz, doDopisania }: Props) {
   const [data] = useState(() => formatDaty.format(new Date()));
   const [zakres, ustawZakres] = useState<Zakres>('skrot');
   const [wybrane, ustawWybrane] = useState<ReadonlySet<string>>(() => new Set(naStart === undefined ? czesci.map((c) => c.id) : [naStart]));
@@ -69,6 +72,7 @@ function Zawartosc({ projekt, norma, czesci, naStart, liczy, zloz }: Props) {
             </Popover.Positioner>
           </Popover.Portal>
         </Popover.Root>
+        <DoDopisania lista={doDopisania(wybrane)} />
         <PrzyciskWorda miara={miara} sekcje={sekcje} nazwa={projekt} norma={norma} gotowy={gotowy && !liczy} />
         <Rysunki zrodlo={() => miara.current} nazwa={projekt} />
         <PrzyciskDruku nazwa={projekt} />

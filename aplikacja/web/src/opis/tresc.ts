@@ -11,6 +11,7 @@ import { zapasSilSlowami } from '../slup/slowa.ts';
 import { dokladnyZapas } from '../stan/analiza.ts';
 import { odpowiedz as odpowiedzStopy } from '../stopa/slowa.ts';
 import { pasmoPlyty } from '../teczka/elementy.ts';
+import { autor, czytelnik, type Luka } from './koniec.tsx';
 
 export type Rachunek =
   | { rodzaj: 'plyta'; plyta: Plyta; projekt: Projekt; wynik: WynikAnalizy }
@@ -116,7 +117,13 @@ function bezPolaczenia(r: Rachunek): readonly NieObejmuje[] {
 
 export const zdanieZPretamiWStopie = (zdanie: string): string => zdanie.replace(POLACZENIE_ZE_SLUPEM.dopelniacz, DOCISK_SLUPA.dopelniacz);
 
-export const zakresSlowami = (r: Rachunek, zPretamiWStopie = false): string[] => (zPretamiWStopie ? bezPolaczenia(r) : nieObejmuje(r)).map(({ tresc, punkt }) => (punkt ? `${tresc} ${punkt}.` : tresc));
+const zPunktem = ({ dopelniacz, punkt }: NieObejmuje): string => (punkt ? `${dopelniacz} (${punkt})` : dopelniacz);
+
+export function lukiZakresu(r: Rachunek, zPretamiWStopie = false): Luka[] {
+  const zakres = zPretamiWStopie ? bezPolaczenia(r) : nieObejmuje(r);
+
+  return [...(zakres.length > 0 ? [czytelnik(`Nie sprawdzono: ${zakres.map(zPunktem).join('; ')}.`)] : []), ...zakres.map(({ tresc, punkt }) => autor(punkt ? `${tresc} ${punkt}.` : tresc))];
+}
 
 export function uwagiRachunku(r: Rachunek): readonly Uwaga[] {
   const { wynik } = r;

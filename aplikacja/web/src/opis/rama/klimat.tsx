@@ -4,7 +4,7 @@ import type { Uklad } from '@strzemie/uklady';
 import { zapis } from '../../format.ts';
 import { NazwaUkladu } from '../../klimat/NazwaUkladu.tsx';
 import notka from '../../notka/notka.module.css';
-import { Tekst } from '../../obliczenia/Tekst.tsx';
+import { TekstNaKartce } from '../../notka/TekstNaKartce.tsx';
 import { Wzor } from '../../obliczenia/Wzor.tsx';
 import { zapiszWynik } from '../../obliczenia/zapis.ts';
 import { bezZer } from '../../uklad/rozmieszczenie.ts';
@@ -79,6 +79,6 @@ export function rozdzialKlimatu(u: Uklad, pelne: boolean): ReactNode[] {
   return [
     <Lista key="dane" wiersze={daneHali(k)} />,
     ...RODZINY.flatMap(rodzina),
-    ...(wlasne ? [<p key="wlasne"><Tekst>{wlasne}</Tekst></p>] : []),
+    ...(wlasne ? [<p key="wlasne"><TekstNaKartce>{wlasne}</TekstNaKartce></p>] : []),
   ];
 }

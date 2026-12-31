@@ -14,7 +14,8 @@ import { WszystkieWarunki } from '../notka/Warunki.tsx';
 import { dokladnie, NAZWA_DROGI, uproszczenie } from '../obliczenia/drogi.ts';
 import { krokiWarunku } from '../obliczenia/kroki.ts';
 import { wZapisie, type Zapis } from '../obliczenia/oznaczenia.ts';
-import { Tekst } from '../obliczenia/Tekst.tsx';
+import { uwagiDlaCzytelnika } from '../notka/dla-czytelnika.ts';
+import { TekstNaKartce } from '../notka/TekstNaKartce.tsx';
 import { warunkiBelki, widoczny } from '../powloka/werdykt.ts';
 import { Schemat } from '../przyklady/Schemat.tsx';
 import { jestPlyta } from '../stan/analiza.ts';
@@ -54,7 +55,7 @@ const TYTULY = ['Geometria', 'Zebranie obciążeń', 'Statyka', 'Nośność', 'U
 const UwagiProgramu = ({ uwagi }: Pick<NaglowekKartki, 'uwagi'>) => (
   <div className={css.dopisz}>
     <h3>Uwagi programu</h3>
-    <ul>{uwagi.map((u) => <li key={u.tresc}><Tekst>{u.tresc}</Tekst></li>)}</ul>
+    <ul>{uwagiDlaCzytelnika(uwagi).map((u) => <li key={u.tresc}><TekstNaKartce>{u.tresc}</TekstNaKartce></li>)}</ul>
   </div>
 );
 
@@ -68,7 +69,7 @@ export function sekcjeKartki(p: NaglowekKartki, r: Rozdzialy, odNowejStrony = tr
       klucz: `${p.id}:tytul`, tytul: null, odNowejStrony,
       tresc: (
         <Kawalki>
-          <div className={`${notka.tytulowa} ${css.tytulPozycji}`}><h1>{tytulPozycji(p)}</h1><p className={notka.wniosek} data-zle={p.zle || undefined}><Tekst>{p.zdanie}</Tekst></p>{p.dopisek ? <p>{p.dopisek}</p> : null}</div>
+          <div className={`${notka.tytulowa} ${css.tytulPozycji}`}><h1>{tytulPozycji(p)}</h1><p className={notka.wniosek} data-zle={p.zle || undefined}><TekstNaKartce>{p.zdanie}</TekstNaKartce></p>{p.dopisek ? <p>{p.dopisek}</p> : null}</div>
           {p.uwagi.length > 0 ? <UwagiProgramu uwagi={p.uwagi} /> : null}
         </Kawalki>
       ),
@@ -146,7 +147,7 @@ function opisPrzesel(dlugosci: readonly number[]): string {
   return `${grupy.map((g) => (g.ile > 1 ? `${g.ile} × ${zapis(g.l, 2)}` : zapis(g.l, 2))).join(' + ')}\u202fm, w osiach podpór`;
 }
 
-const wierszWstepny = ({ wstepne }: PozycjaKartki): WierszListy[] => (wstepne ? [['Wymiary wstępne', <Tekst key="wstepne">{`${wstepne.zdanie}.`}</Tekst>]] : []);
+const wierszWstepny = ({ wstepne }: PozycjaKartki): WierszListy[] => (wstepne ? [['Wymiary wstępne', <TekstNaKartce key="wstepne">{`${wstepne.zdanie}.`}</TekstNaKartce>]] : []);
 
 const krokiWstepne = ({ p: { wstepne }, pelne, zapisLiter }: Kontekst): ReactNode[] => (pelne && wstepne ? krokiZNaglowkiem('wstepne', <h3>Wymiary wstępne</h3>, wZapisie(wstepne.kroki, zapisLiter)) : []);
 
@@ -446,7 +447,7 @@ function opisGruntu(g: Grunt): WierszListy | null {
   switch (g.rodzaj) {
     case 'opor': return ['Opór gruntu', `${zJednostka(g.q, 'nacisk')}, ${g.wartosc === 'obliczeniowy' ? 'obliczeniowy' : 'dopuszczalny'}`];
     case 'parametry': {
-      return ['Grunt', <Tekst key="grunt">{`${wytrzymaloscGruntu(g)}. ${opisWody(g.woda)}${g.slabsza ? ` Głębiej słabsza warstwa: ${wytrzymaloscGruntu(g.slabsza)}.` : ''}`}</Tekst>];
+      return ['Grunt', <TekstNaKartce key="grunt">{`${wytrzymaloscGruntu(g)}. ${opisWody(g.woda)}${g.slabsza ? ` Głębiej słabsza warstwa: ${wytrzymaloscGruntu(g.slabsza)}.` : ''}`}</TekstNaKartce>];
     }
 
     case 'profil': return null;

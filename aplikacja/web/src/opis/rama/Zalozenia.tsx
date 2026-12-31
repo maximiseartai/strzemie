@@ -3,7 +3,7 @@ import { OPCJE_EKSPOZYCJI } from '../../dane/opisy.ts';
 import { wykorzystanie } from '../../format.ts';
 import notka from '../../notka/notka.module.css';
 import { Kawalki } from '../../notka/Strony.tsx';
-import { Tekst } from '../../obliczenia/Tekst.tsx';
+import { TekstNaKartce } from '../../notka/TekstNaKartce.tsx';
 import type { WierszListy } from '../kartka.ts';
 import { MODELE_MATERIALOW, opisBetonu, opisStali } from '../materialy.ts';
 import { Lista } from '../pozycja.tsx';
@@ -68,13 +68,13 @@ function materialy({ u, pozycje, samodzielny }: OpisRamy): WierszListy[] {
   const stale = [...new Set(elementy.map((e: ElementPretow) => e.stalPodluzna))];
   const ekspozycje = jedyne(elementy.map((e: ElementPretow) => `${e.srodowisko.ekspozycja}, ${OPCJE_EKSPOZYCJI.find((q) => q.wartosc === e.srodowisko.ekspozycja)!.opis}`));
 
-  const wlasne = u.materialy.filter(jestWlasny).map((m): WierszListy => ['Własny materiał', <Tekst key={m.id}>{`${opisMaterialu(m)}, ${pretyZMaterialu(u, m.id)}`}</Tekst>]);
+  const wlasne = u.materialy.filter(jestWlasny).map((m): WierszListy => ['Własny materiał', <TekstNaKartce key={m.id}>{`${opisMaterialu(m)}, ${pretyZMaterialu(u, m.id)}`}</TekstNaKartce>]);
   const zwykle = u.materialy.filter((m) => !jestWlasny(m)).map((m): string => (m.rodzaj === 'beton' ? opisBetonu(m.beton, parametry) : opisMaterialu(m)));
 
   return [
-    ...(zwykle.length > 0 ? [['Materiał', <Tekst key="m">{jedyne(zwykle)}</Tekst>] as const] : []),
+    ...(zwykle.length > 0 ? [['Materiał', <TekstNaKartce key="m">{jedyne(zwykle)}</TekstNaKartce>] as const] : []),
     ...wlasne,
-    ...stale.map((s): WierszListy => ['Stal', <Tekst key="s">{opisStali(s, parametry)}</Tekst>]),
+    ...stale.map((s): WierszListy => ['Stal', <TekstNaKartce key="s">{opisStali(s, parametry)}</TekstNaKartce>]),
     ...(maBeton(u) ? [MODELE_MATERIALOW] : []),
     ...(ekspozycje ? [['Środowisko', ekspozycje] as const] : []),
     ...(samodzielny ? [] : [['Statyka', `sprężysta, pierwszego rzędu, w osiach prętów${maBeton(u) ? ', bez rys w betonie' : ''}`] as const]),

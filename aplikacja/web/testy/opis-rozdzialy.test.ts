@@ -5,10 +5,11 @@ import { dwieDrogi, wykazStopy, zakotwieniePretowSlupa, zbierzStrop } from '@str
 import { stropHali } from '@strzemie/strop';
 import type { Uklad } from '@strzemie/uklady';
 import type { Sekcja } from '../src/notka/Strony.tsx';
-import { doDopisania } from '../src/opis/brakuje.ts';
+import { lukiStropu } from '../src/opis/brakuje.ts';
+import { doDopisania } from '../src/opis/koniec.tsx';
 import { dokladnie, uproszczenie } from '../src/obliczenia/drogi.ts';
 import { sekcjePozycji } from '../src/opis/pozycja.tsx';
-import { doDopisaniaRamy } from '../src/opis/rama/brakuje.ts';
+import { lukiRamy } from '../src/opis/rama/brakuje.ts';
 import { kartkaRamy } from '../src/opis/rama/pozycje.tsx';
 import { obciazeniaZeStropow } from '../src/opis/rama/stropy.tsx';
 import { opisRamy, type OpisRamy } from '../src/opis/rama/tresc.ts';
@@ -45,7 +46,7 @@ function pozycjaRamy(o: OpisRamy, rodzaj: 'belka' | 'slup' | 'stopa'): string {
   return wydruk(sekcjePozycji({ p: kartkaRamy(o, p, false), pelne: false, zapisLiter: 'mi', szerokosc: SZEROKOSC }));
 }
 
-const naKoncu = (u: Uklad): string => doDopisaniaRamy(opisRamy(u), new Set((u.elementy ?? []).map((e) => e.id))).flatMap((d) => d.punkty).join(' ');
+const naKoncu = (u: Uklad): string => doDopisania(lukiRamy(opisRamy(u), new Set((u.elementy ?? []).map((e) => e.id)))).flatMap((d) => d.punkty).join(' ');
 
 describe('strop na ryglach ramy', () => {
   it('warstwy razy pasmo dają obciążenie, które stoi w ramie', () => {
@@ -94,7 +95,7 @@ describe('wymiary wstępne', () => {
   it('każda pozycja stropu ma swoje, więc lista na końcu już o nie nie prosi', () => {
     const o = opisStropu(stropHali());
     expect(o.pozycje.filter((p) => !kartkaStropu(o, p).wstepne).map((p) => p.nazwa)).toEqual([]);
-    expect(doDopisania(o, new Set()).flatMap((d) => d.punkty).join(' ')).not.toContain('Skąd wzięły się wymiary');
+    expect(doDopisania(lukiStropu(o, new Set())).flatMap((d) => d.punkty).join(' ')).not.toContain('Skąd wzięły się wymiary');
   });
 });
 

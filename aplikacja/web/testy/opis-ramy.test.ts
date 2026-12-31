@@ -3,7 +3,8 @@ import { krokiSlupaUkladu, obwiedniaRamy, policzUklad, ramaWKombinacjach, reakcj
 import { polozKlimat } from '@strzemie/klimat';
 import { krokiStopy } from '@strzemie/silnik';
 import { losowaRama } from '../../../pakiety/uklady/testy/losowa-rama.ts';
-import { doDopisaniaRamy } from '../src/opis/rama/brakuje.ts';
+import { lukiRamy } from '../src/opis/rama/brakuje.ts';
+import { doDopisania } from '../src/opis/koniec.tsx';
 import { wartosciObciazen } from '../src/opis/podpisy.ts';
 import { spisKombinacji } from '../src/opis/rama/spis.ts';
 import { kombinacjeZestawien } from '../src/opis/rama/Tabele.tsx';
@@ -22,7 +23,7 @@ import { zestawienia } from '../src/uklad/zestawienia.ts';
 
 const wszystkie = (u: Uklad) => new Set((u.elementy ?? []).map((e) => e.id));
 
-const punkty = (u: Uklad, tytul: string): string[] => doDopisaniaRamy(opisRamy(u), wszystkie(u)).find((d) => d.tytul === tytul)?.punkty ?? [];
+const punkty = (u: Uklad, tytul: string): readonly string[] => doDopisania(lukiRamy(opisRamy(u), wszystkie(u))).find((d) => d.tytul === tytul)?.punkty ?? [];
 
 function zeZbrojonymRyglem(u: Uklad, id: string): Uklad {
   const o = otwartyPret(u, id);

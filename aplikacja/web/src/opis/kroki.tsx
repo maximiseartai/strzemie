@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import type { Krok, Sprawdzenie } from '@strzemie/silnik';
 import { czesciWarunku, KrokSladu } from '../notka/Zalacznik.tsx';
-import { Tekst } from '../obliczenia/Tekst.tsx';
+import { TekstNaKartce } from '../notka/TekstNaKartce.tsx';
 import css from './opis.module.css';
 
 export interface RozdzialKrokow<Id extends string = string> {
@@ -33,7 +33,7 @@ export const krokiZNaglowkiem = (klucz: string, naglowek: ReactNode, [pierwszy, 
 
 function krokiRozdzialu({ id, tytul, uwaga, czesci }: RozdzialKrokow, nowe: BezPowtorzen): ReactNode[] {
   const zKrokami = czesci.filter((c) => c.kroki.length > 0).map((c) => ({ ...c, kroki: nowe(c.kroki) }));
-  const zdanie = uwaga ? <p><Tekst>{uwaga}</Tekst></p> : null;
+  const zdanie = uwaga ? <p><TekstNaKartce>{uwaga}</TekstNaKartce></p> : null;
   if (zKrokami.length === 0) return zdanie ? [<div key={id}><h3>{tytul}</h3>{zdanie}</div>] : [];
   return zKrokami.flatMap((c, i) => krokiZNaglowkiem(`${id}-${i}`, <><h3>{zKrokami.length > 1 ? `${tytul}: ${zMalej(c.nazwa)}` : tytul}</h3>{i === 0 ? zdanie : null}</>, c.kroki));
 }
