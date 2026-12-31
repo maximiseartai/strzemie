@@ -4,7 +4,7 @@
  * Każda stacja jest liczona tą samą funkcją, która na żądanie zapisuje ślad (`sladSprawdzenia`), więc notka nie może się rozejść z wykresem.
  * W obwiedni największe M, V i T mogą pochodzić z różnych kombinacji. Łączymy je razem, co jest po bezpiecznej stronie.
  */
-import { bezZrodel, Liczba, podstaw, wpisz } from '../liczba.ts';
+import { bezZrodel, Liczba, podstaw, wpisz, zrodlaKroku } from '../liczba.ts';
 import type { Model, Sekcja } from '../model.ts';
 import { przypadkiBelki, type Przypadek } from '../statyka/belka.ts';
 import { opiszMomentPodporowy } from '../statyka/moment-podporowy.ts';
@@ -26,6 +26,7 @@ import {
   brakDoMinimum, najgorszyStyk, NAZWA, naMetr, przesun, sekcjaW, radaZageszczenia, rozstawyTrzymajace, sprawdzPolke, stykiWzdluz, wDol10, wMiejscu, zageszczenie, zapas, zMinimum, type NajgorszyStyk, type Zageszczenie,
 } from './wzdluz.ts';
 import { momentZeZrodlami } from './moment-kroki.ts';
+import { zrodlaNadPodpora } from './podpora-kroki.ts';
 import { zeSladu } from './zrodla.ts';
 import { poleZaPrzekrojem, zakotwieniaGrup } from './zakotwienie.ts';
 import { warunekBeta } from './zakotwienie-podpory.ts';
@@ -317,14 +318,17 @@ function wykorzystanieZginania(belka: Belka, { Mmin, Mmax }: Analiza['sgnPrzesun
     const [x, al] = [belka.model.x[i]!, v.al / 1000];
     const podporowy = n.strona === 'gora' && belka.obwiednia.nadPodporami?.podpory.find((p) => x >= p.od - al - 1e-9 && x <= p.do + al + 1e-9 && Math.abs(p.przyjety - n.MEd) <= 1e-9 * n.MEd);
 
-    if (podporowy) opiszMomentPodporowy(podporowy, slad);
-    const moment = momentZeZrodlami({ model: belka.model, przypadki: belka.przypadki(), obwiednia: belka.obwiednia, strona: n.strona, x, zasieg_m: al, MEd: n.MEd });
+    const obciazona = { model: belka.model, przypadki: belka.przypadki() };
+
+    const nadPodpora = podporowy ? opiszMomentPodporowy(podporowy, slad, zrodlaNadPodpora(obciazona, podporowy)) : null;
+    const moment = momentZeZrodlami({ ...obciazona, obwiednia: belka.obwiednia, strona: n.strona, x, zasieg_m: al, MEd: n.MEd });
+    const zrodla = nadPodpora && zrodlaKroku(nadPodpora) ? podstaw`${wpisz(Liczba.zKroku(nadPodpora), 2)}` : moment?.podstawione;
 
     const krokMEd: Krok = {
       symbol: 'M_{Ed}', punkt: '9.2.1.3(2)', jednostka: 'kNm', wynik: n.MEd,
       opis: `Największy moment z odcinka ${pl(v.al)} mm w obie strony od przekroju, bo ukośna rysa przenosi rozciąganie o a_l.${moment ? ` Wypada ${moment.gdzie}, w x = ${pl(moment.x, 2)} m.` : ''}`,
-      wzor: String.raw`M_{Ed} = \max_{|x' - x| \le a_l} |M(x')|`,
-      ...(moment ? { podstawienie: moment.podstawienie, z: moment.z } : bezZrodel('Momentu nie da się rozłożyć na pojedyncze obciążenia.', tex(n.MEd, 2))),
+      wzor: String.raw`M_{Ed} = \max_{|x' - x| \le a_l} |M(x')|${podporowy ? String.raw` = M_{\text{podp}}` : ''}`,
+      ...(zrodla ?? bezZrodel('Momentu nie da się rozłożyć na pojedyncze obciążenia.', tex(n.MEd, 2))),
     };
 
     slad.push(krokMEd);
