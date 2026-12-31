@@ -13,6 +13,8 @@ const KARTY = ['Belka', 'Słup', 'Stopa', 'Strop', 'Ściana', 'Płyta', 'Rama z 
 
 const NAJMNIEJ_NA_RYSUNEK = 0.4;
 
+const RYSUNEK = '[data-rysunek], [aria-label="Belka w trzech wymiarach"], [data-slup]';
+
 test.use({ pierwszyRaz: true });
 
 const stoi = (page: Page) => ustoi(page, () => page.evaluate(() => [...document.querySelectorAll('main h1, main svg text, main button')].map((e) => {
@@ -27,6 +29,7 @@ for (const karta of KARTY) {
     await page.getByRole('button', { name: karta, exact: true }).click();
     await expect(menuBelki(page)).toBeVisible();
     await expect(odpowiedz(page)).toBeVisible();
+    await expect(page.locator(RYSUNEK).first()).toBeAttached();
     const zakladki = page.getByRole('navigation', { name: 'Widok' }).getByRole('button');
 
     for (const [nazwa, okno] of Object.entries(OKNA)) {
