@@ -33,7 +33,7 @@ export function PrzyciskWorda({ miara, sekcje, nazwa, norma, gotowy }: Props) {
   };
 
   return (
-    <Przycisk znak={FileText} aria-label={zapisuje ? 'Zapisuję plik Worda' : 'Pobierz do Worda'} aria-busy={zapisuje} disabled={zapisuje || !gotowy} onClick={() => void zapisz()}>
+    <Przycisk znak={FileText} aria-label={zapisuje ? 'Zapisuję plik Worda' : 'Word, pobierz plik'} aria-busy={zapisuje} disabled={zapisuje || !gotowy} onClick={() => void zapisz()}>
       <span className={css.slowo}>{zapisuje ? 'Zapisuję' : 'Word'}</span>
     </Przycisk>
   );
