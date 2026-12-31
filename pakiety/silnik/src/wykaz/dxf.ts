@@ -20,7 +20,7 @@ export interface Warstwa {
 
 const STYL = 'OPIS';
 
-const naAscii = (s: string): string => s.replace(/[øØ⌀]/g, '%%c')
+const naAscii = (s: string): string => s.replace(/[øØ⌀]/g, '%%c').replace(/[\u00a0\u202f]/g, ' ')
   .replace(/[^\x20-\x7e]/g, (c) => `\\U+${c.charCodeAt(0).toString(16).toUpperCase().padStart(4, '0')}`);
 
 const liczba = (v: number): string => String(Math.round(v * 1e4) / 1e4 || 0);

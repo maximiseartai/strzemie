@@ -38,6 +38,8 @@ const OpisRamy = lazy(() => import('../opis/rama/index.tsx'));
 
 const OpisPowierzchni = lazy(() => import('../opis/powierzchnia/index.tsx'));
 
+const OknoRysunku = lazy(() => import('../rysunek/index.tsx'));
+
 const KARTKI = { notka: Notka, strop: OpisStropu, rama: OpisRamy, powierzchnia: OpisPowierzchni } as const satisfies Record<Wydruk, ComponentType<{ onZamknij: () => void }>>;
 
 uruchomZapis();
@@ -55,6 +57,7 @@ export default function Powloka() {
   const strop = useNaEkranieStrop();
   const powierzchnia = useNaEkraniePowierzchnia();
   const [notka, ustawNotke] = useState(false);
+  const [rysunek, ustawRysunek] = useState(false);
 
   const DoWydruku = KARTKI[useWydruk() ?? 'notka'];
 
@@ -70,10 +73,11 @@ export default function Powloka() {
   return (
     <DostawcaDymkow delay={500}>
       <div className={css.aplikacja} data-krawedz={krawedz ?? undefined}>
-        <Naglowek onNotka={() => ustawNotke(true)} />
+        <Naglowek onNotka={() => ustawNotke(true)} onRysunek={() => ustawRysunek(true)} />
         {Dodatkowa ? <Granica><Suspense fallback={<Wczytywanie />}><Dodatkowa /></Suspense></Granica> : <Belka />}
         {telefon && strona !== 'nowa' ? <Zakladki /> : null}
       </div>
+      {rysunek ? <Granica><Suspense fallback={null}><OknoRysunku onZamknij={() => ustawRysunek(false)} /></Suspense></Granica> : null}
       {notka ? <Granica><Suspense fallback={null}><DoWydruku onZamknij={() => ustawNotke(false)} /></Suspense></Granica> : null}
       <Projekty />
       <Konflikt cechy={CECHY} />

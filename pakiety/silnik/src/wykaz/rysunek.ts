@@ -14,7 +14,8 @@ import { zapiszDxf, zasieg, type ElementRysunku, type Punkt2 } from './dxf.ts';
 import { ksztaltZWymiarami, lamana, lancuch, linia, napis, poziomyKrawedzi, WARSTWY, wymiar, type NazwaWarstwy } from './kreski.ts';
 import { punktyKsztaltu } from './ksztalt.ts';
 import { wykazStali, type UlozonyPret, type Wykaz } from './pozycje.ts';
-import { zestawienieStali, type Pozycja } from './spis.ts';
+import type { Pozycja } from './spis.ts';
+import { tabelaWykazu } from './tabela.ts';
 
 const WARSTWA_PRETOW: Record<GrupaPretow['polozenie'], NazwaWarstwy> = { dol: 'PRETY_DOLNE', gora: 'PRETY_GORNE', bok: 'PRETY_BOCZNE' };
 
@@ -51,7 +52,7 @@ export function kreskiBelki(projekt: Projekt, wynik: WynikAnalizy = analizuj(pro
     ...wyciagniete.elementy,
     ...przekroje.flatMap((p, i) => przekroj(model, wykaz, p, obok + i * (szerokosc(model) + 2.5 * ODSTEP))),
     ...strzemiona.elementy,
-    ...tabelaWykazu(wykaz, projekt, Math.min(wyciagniete.dol, strzemiona.dol) - ODSTEP),
+    ...tabelaWykazu(wykaz, { nazwa: projekt.nazwa, y: Math.min(wyciagniete.dol, strzemiona.dol) - ODSTEP, pismo: PISMO, uwagi: wykaz.uwagi }),
   ];
 }
 
@@ -210,13 +211,6 @@ function strzemionaWyciagniete(wykaz: Wykaz, odX: number, odY: number): { elemen
   return { elementy, dol };
 }
 
-/** Wymiary odcinków i haki, np. „450 x 250, haki 50”. */
-function opisKsztaltu({ ksztalt: { odcinki, haki } }: Pozycja): string {
-  const zamkniete = odcinki.length === 4 && odcinki[0] === odcinki[2] && odcinki[1] === odcinki[3];
-  const hak = haki.poczatek ? `, haki 135° po ${pl(haki.poczatek.prosty)}` : '';
-  return (zamkniete ? `${odcinki[0]} x ${odcinki[1]}` : odcinki.join(' + ')) + hak;
-}
-
 // --- Przekroje ---
 
 interface Przekroj {
@@ -272,41 +266,5 @@ function przekroj(model: Model, wykaz: Wykaz, { nazwa, sekcja, x }: Przekroj, wX
     podpis('OPISY', [wX, h + 0.35 * ODSTEP], `${nazwa}-${nazwa}`, TYTUL),
     ...wymiaryPrzekroju(geometria, naRysunek),
     ...opisy.map((o, i) => podpis('OPISY', [wX, -ODSTEP - 1.5 * PISMO * i], o)),
-  ];
-}
-
-// --- Tabela ---
-
-const KOLUMNY = [['Nr', 200], ['ø [mm]', 300], ['Kształt [mm]', 1300], ['Długość [mm]', 600], ['Liczba', 350]] as const;
-
-const KOLUMNA_SREDNICY = 420;
-
-const wierszSumy = (podpisSumy: string, wartosci: readonly string[]): string[] => ['', '', podpisSumy, '', '', ...wartosci];
-
-function tabelaWykazu(wykaz: Wykaz, { nazwa }: Projekt, odY: number): ElementRysunku[] {
-  const z = zestawienieStali(wykaz);
-  const jednaStal = new Set(z.kolumny.map((k) => k.gatunek)).size === 1;
-  const wiersz = 2 * PISMO;
-
-  const wiersze: readonly (readonly string[])[] = [
-    [...KOLUMNY.map(([n]) => n), ...z.kolumny.map((k) => `ø${pl(k.srednica)}${jednaStal ? '' : ` ${k.gatunek}`} [m]`)],
-    ...z.wiersze.map(({ pozycja: p, wKolumnach }) => [String(p.nr), pl(p.srednica), opisKsztaltu(p), String(p.dlugosc), String(p.liczba), ...wKolumnach.map((v) => (v === null ? '' : pl(v, 2)))]),
-    wierszSumy('Długość razem [m]', z.kolumny.map((k) => pl(k.dlugosc, 2))),
-    wierszSumy('Masa 1 m [kg]', z.kolumny.map((k) => pl(k.masaMetra, 3))),
-    wierszSumy('Masa [kg]', z.kolumny.map((k) => pl(k.masa, 1))),
-    wierszSumy(`Masa stali ${jednaStal ? `${z.kolumny[0]?.gatunek ?? ''} ` : ''}[kg]`, z.kolumny.map((_, i) => (i === z.kolumny.length - 1 ? pl(z.masa, 1) : ''))),
-  ];
-
-  const y = (i: number) => odY - wiersz * i;
-  let x = 0;
-  const granice = [0, ...KOLUMNY.map(([, w]) => (x += w)), ...z.kolumny.map(() => (x += KOLUMNA_SREDNICY))];
-  const szer = granice.at(-1)!;
-
-  return [
-    podpis('WYKAZ', [0, odY + PISMO], `Wykaz stali: ${nazwa}`, TYTUL),
-    ...Array.from({ length: wiersze.length + 1 }, (_, i) => linia('WYKAZ', [0, y(i)], [szer, y(i)])),
-    ...granice.map((g) => linia('WYKAZ', [g, y(0)], [g, y(wiersze.length)])),
-    ...wiersze.flatMap((w, i) => w.flatMap((t, k) => (t ? [podpis('WYKAZ', [granice[k]! + PISMO / 2, y(i + 1) + PISMO / 2], t)] : []))),
-    ...wykaz.uwagi.map((u, i) => podpis('OPISY', [0, y(wiersze.length) - 2 * PISMO * (i + 1)], u)),
   ];
 }

@@ -81,7 +81,7 @@
   stroke: var(--rozciaganie);
   stroke-width: 1.5;
 }
-.moment {
+text.moment {
   fill: var(--tekst);
   font-weight: 600;
 }

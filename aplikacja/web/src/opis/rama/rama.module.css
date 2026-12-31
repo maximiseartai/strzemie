@@ -1,4 +1,4 @@
-.rysunek {
+svg.rysunek {
   --chwyt: var(--tekst);
   position: static;
   display: block;

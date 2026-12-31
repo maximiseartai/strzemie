@@ -46,7 +46,7 @@ test('arkusz rygla ma słupy zamiast podpór, wymiary podpór i światła, strze
   await expect(widok.getByText('450', { exact: true })).toHaveCount(2);
   await expect(okno.getByRole('img', { name: 'Kształt pozycji 2' })).toContainText('haki 135°, 50');
   const liczby = async (wiersz: string) => (await okno.getByRole('row', { name: new RegExp(`^${wiersz}`) }).getByRole('cell').allInnerTexts()).slice(2).map((t) => Number(t.replace(/\s/g, '').replace(',', '.')));
-  const [masy, razem] = [await liczby('Masa, kg'), await liczby('Masa stali, kg')];
+  const [masy, razem] = [await liczby('Masa, kg'), await liczby('Masa stali B500SP, kg')];
   expect(masy.length).toBeGreaterThan(1);
   expect(masy.reduce((s, m) => s + m, 0)).toBeCloseTo(razem[0]!, 6);
 });

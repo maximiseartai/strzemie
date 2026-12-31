@@ -1,0 +1,26 @@
+.arkusz {
+  position: relative;
+  height: 100%;
+}
+.klocek {
+  position: absolute;
+}
+.wykaz {
+  display: grid;
+  gap: var(--o-3);
+}
+.uwagi {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  line-height: 1.4;
+}
+.opcja {
+  display: flex;
+  align-items: center;
+  gap: var(--o-2);
+}
+.brak {
+  align-self: center;
+  justify-self: center;
+}

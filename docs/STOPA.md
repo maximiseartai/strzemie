@@ -189,9 +189,9 @@ Każda uwaga silnika musi stanąć w rozdziale kroków. Pilnuje tego `stopa-zakr
 - Wody pod ciśnieniem w głębszej warstwie. Program mówi, że jej nie uwzględnia.
 - Więcej niż jednej słabszej warstwy i jej rysunku pod stopą.
 - Zbrojenia na przebicie, górnych prętów, stopy kielichowej, trapezowej i betonowej bez zbrojenia.
-- Docisku słupa do stopy (6.7), prętów startowych i ich zakładu.
+- Docisku słupa do stopy (6.7) i sprawdzenia zakładu. Rysunek daje prętom startowym zakład z 8.7.3 i zakotwienie z 8.4.4, jak dla prętów w pełni wykorzystanych.
 - Rozdziału prętów na pasma środkowe i skrajne, o który pytają Olsztyn i Wrocław.
-- Zarysowania i rysunku zbrojenia.
+- Zarysowania.
 - Koło zamienia się przy zginaniu na kwadrat o tym samym polu.
 
 [o]: http://pracownicy.uwm.edu.pl/i.dyka/fundament_pliki/stopa-2015.pdf

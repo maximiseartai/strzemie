@@ -180,7 +180,9 @@ function zlozStan(przypadki, wspolczynniki): { sily; ugiecie; reakcje }
 //                    czytajTabele(tekst): siły ze schowka. Czego nie rozumie, oddaje z numerem linii i powodem
 // strop/             warstwy stropu zamienione na obciążenia belki
 // wykaz/             pręty na budowę: kształty, wykaz stali, rysunek i DXF. `spis.ts` łączy sztuki w pozycje i liczy masy dla każdego elementu,
-//                    a `kreski.ts` to cegiełki rysunku w mm: z tych samych linii powstaje kartka (`prety/Kreski.tsx`) i plik DXF
+//                    a `kreski.ts` to cegiełki rysunku w mm: z tych samych linii powstaje kartka (`prety/Kreski.tsx`) i plik DXF.
+//                    `slup.ts`, `stopa.ts` i `rzut.ts` oddają `RysunekZbrojenia`: wykaz i części do ułożenia. Pręty płyty z siatki tnie do obrysu
+//                    `powierzchnie/src/rysunek.ts`, a rysunek składa z nich `rzut.ts`
 // zniszczenie/       ruchZniszczenia(model, proba): jak części belki spadają po pęknięciu, trafienie(): czy użytkownik wskazał dobre miejsce
 //                    polaczenia.ts: przegub, łyżwa i teleskop jako więzy między częściami, a `szczelina` mówi, gdzie kończy się przy nich beton, także scenie
 ```

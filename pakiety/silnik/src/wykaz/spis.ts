@@ -10,6 +10,7 @@ export interface Sztuka {
   readonly srednica: number;
   readonly gatunek: GatunekStali;
   readonly ksztalt: Ksztalt;
+  readonly zmienna?: readonly [najkrotszy: number, najdluzszy: number];
 }
 
 export interface Pozycja extends Sztuka {
@@ -43,8 +44,8 @@ const TNIE_CO_MM = 10;
 
 export const dlugoscCiecia = (ksztalt: Ksztalt, srednica: number): number => Math.round(dlugoscPreta(ksztalt, srednica) / TNIE_CO_MM) * TNIE_CO_MM;
 
-const klucz = ({ rodzaj, srednica, gatunek, ksztalt: k }: Sztuka): string =>
-  [rodzaj, srednica, gatunek, k.odcinki.join(','), k.katy.join(','), k.haki.poczatek?.prosty, k.haki.koniec?.prosty].join('/');
+const klucz = ({ rodzaj, srednica, gatunek, ksztalt: k, zmienna }: Sztuka): string =>
+  [rodzaj, srednica, gatunek, k.odcinki.join(','), k.katy.join(','), k.haki.poczatek?.prosty, k.haki.koniec?.prosty, k.srednicaOkregu, zmienna?.join('-')].join('/');
 
 const KOLEJNOSC: readonly RodzajPozycji[] = ['pret', 'startowy', 'strzemie', 'spinka', 'pretPolki'];
 

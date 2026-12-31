@@ -385,6 +385,7 @@ Znaki budowlane są w `ui/znaki.tsx`, reszta pochodzi z `lucide-react`. Znaki gr
 | 3D, Wykresy, Próba, Obliczenia | góra, środek | `box`, własne `wykresy` i `proba`, `calculator` |
 | Powrót ze strony z menu | lewy, początek paska | `arrow-left` |
 | Notka z obliczeniami | `Drukuj` | `file-text` |
+| Rysunek zbrojenia | `Drukuj` w słupie, stopie i płycie | własny `prety` |
 | Rozrysowanie prętów | Wykresy, przy tytule pierwszego wykresu, grupa Zbrojenie, Wymiarowanie i `Drukuj` | własny `prety` |
 | To obciążenie albo Obwiednia | Wykresy, przy tytule pierwszego wykresu | przełącznik z obiema liczbami, bez znaku |
 | Belka i podpora: leży albo jeden beton | lewy, przy podporze pośredniej, pod „Więcej o podporze” | lista |
@@ -554,6 +555,8 @@ Rysunek płaskiego układu (`przemieszczenia/rysunek/`) nie zna stanu ekranu ani
 `Belka z Robota`: rysunek konstrukcji z pliku `.str`, na nim różowy ciąg prętów, który będzie belką. Program pyta tylko o obciążenia, których nazwa nic nie mówi, i wypisuje linie, których nie zrozumiał, z numerem i powodem.
 `Żebro na podciągu`: jedno pytanie z sali, „Dlaczego w Robocie zniknął moment nad podciągiem?”, i suwak wysokości podciągu.
 `Rozrysowanie prętów` (katalog `prety/`): od góry belka, na tej samej osi obwiednia momentów z nośnością i poziomami opisanymi prętami („2⌀20”), a pod nią wyciągnięte pręty i wykaz stali, wskazywane w obie strony. Tak wygląda arkusz, który oddaje się na konstrukcjach betonowych. Na kartce dochodzą wymiary podpór i światła, łańcuchy wymiarowe przekroju, strzemię w skali z wymiarami i długości odgięć. Rygiel ramy ma na końcach słupy, a nie podpory. Wykaz ma osobną kolumnę na każdą średnicę, a pod nią długość, masę metra i masę. Sumy liczy się z zaokrąglonych liczb, które stoją wyżej, więc kto je doda, dostanie to samo.
+
+`Rysunek zbrojenia` (katalog `rysunek/`) robi to samo dla słupa, stopy i płyty. Części rysunku (widok, przekroje, kształty prętów i wykaz) przychodzą z silnika w milimetrach, a okno układa je na kartce i dobiera skalę: najmniej kartek, ale nie drobniej niż 1:50, jeżeli większa skala się mieści. Słup pokazuje zakład z prętami z dołu, zagęszczenie strzemion i koniec prętów w ryglu albo na wyższym piętrze. W ramie i w stropie rygiel nad słupem i pręty startowe stopy biorą się z sąsiednich elementów, a w słupie samodzielnym wpisuje się wysokość rygla w oknie. Płyta ma rzut prętów dolnych i górnych: jeden pręt z każdej grupy i linijkę, na której leżą pozostałe. Przy skośnej krawędzi grupa ma długość „od … do …”, a w wykazie średnią.
 Różowe są końce prętów. Linia nośności, masa i warunki idą za ręką w tej samej klatce. Kółko na obwiedni to miejsce, w którym pręt przestaje być potrzebny. Koniec przyciągają trzy miejsca: koniec belki, najkrótszy dozwolony koniec i pełne zakotwienie za tym punktem. Za krótki pręt zostawia na obwiedni czerwony odcinek i liczbę, ile brakuje.
 To ta sama strona co dawne „Pręty na budowę”, a nie trzecia obok niej i Wykresów: dwie trzecie arkusza już tam były, na Wykresach nie ma miejsca na pręty, a rysunek na budowę i arkusz na zajęcia różnią się tylko obwiednią, którą na wydruku można wyłączyć. Druk: A4 do A1, skala do wyboru, a od A3 tabelka rysunkowa. Pręty, które na siebie nie zachodzą, stoją w jednym rzędzie, więc trzy przęsła mieszczą się na ekranie bez przewijania.
 
@@ -615,6 +618,7 @@ Zakres obliczeń, czyli czego program nie sprawdza, stoi tylko na papierze: w no
 | `przyklady/`, `porownanie/` | galeria gotowych belek, porównanie kilku przekrojów |
 | `roznica/` | porównanie z innym wynikiem, belka z Robota i żebro na podciągu |
 | `uniesie/`, `prety/` | ile jeszcze uniesie belka, rozrysowanie prętów z obwiednią i propozycje zmian |
+| `rysunek/` | rysunek zbrojenia słupa, stopy i płyty. `zrodla.ts` bierze element z ekranu razem z sąsiadami, `arkusz.ts` układa części na kartkach. Okno i tabelka rysunkowa są z `prety/OknoKartek.tsx` |
 | `znajdz/` | belka z rozpiętości i obciążenia: pytanie z bieżącej belki, wątki przeglądu, wybór i chmura |
 | `pozar/` | przekrój w pożarze: mapa temperatury, suwak minut, spadek nośności |
 | `zadania/` | zadanie dla studentów: układanie, klucz, kartki do druku i sprawdzanie liczb |

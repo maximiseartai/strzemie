@@ -17,7 +17,7 @@ import { dlugoscZaLicem, koniecBelki } from '../sgn/zakotwienie-podpory.ts';
 import { koncePrzyPrzegubach, ramiePrzyPrzegubie } from '../sgn/zakotwienie-przegubu.ts';
 import { miejscaStrzemion, rozstawione } from '../strzemiona.ts';
 import type { Analiza, Sprawdzenie, WynikAnalizy } from '../wyniki.ts';
-import { hakStrzemienia, potracenie90, prosty, strzemieZamkniete, type Ksztalt } from './ksztalt.ts';
+import { hakStrzemienia, potracenie90, prosty, strzemieZamkniete, wDol10, wGore10, type Ksztalt } from './ksztalt.ts';
 import { numerSztuki, zlozSpis, type SpisStali } from './spis.ts';
 
 /** Jeden kawałek pręta podłużnego w belce. Suma po numerze pozycji to jej liczba. */
@@ -53,9 +53,6 @@ export interface Wykaz extends SpisStali {
   strzemiona: UlozoneStrzemiona[];
   uwagi: string[];
 }
-
-const wDol10 = (mm: number): number => Math.floor(mm / 10 + 1e-6) * 10;
-const wGore10 = (mm: number): number => Math.ceil(mm / 10 - 1e-6) * 10;
 
 /** @param wynik gotowa analiza tego samego projektu, żeby nie liczyć jej drugi raz */
 export function wykazStali(projekt: Projekt, wynik: WynikAnalizy = analizuj(projekt)): Wykaz {

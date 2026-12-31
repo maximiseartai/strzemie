@@ -22,10 +22,10 @@
   gap: var(--o-2);
 }
 
-.pole {
+div.pole {
   cursor: ew-resize;
 }
-.pole[data-trzymana] {
+div.pole[data-trzymana] {
   cursor: grabbing;
 }
 

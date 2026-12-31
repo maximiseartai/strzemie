@@ -34,7 +34,7 @@
 }
 
 /* Biała obwódka odcina liczbę od osi obojętnej. Bez niej kreska przed liczbą wygląda jak minus. */
-.liczba {
+text.liczba {
   stroke-width: 14px;
 }
 

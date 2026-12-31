@@ -10,6 +10,7 @@ export const WARSTWY = [
   { nazwa: 'PRETY_DOLNE', kolor: 1 },
   { nazwa: 'PRETY_GORNE', kolor: 5 },
   { nazwa: 'PRETY_BOCZNE', kolor: 6 },
+  { nazwa: 'PRETY_STARTOWE', kolor: 2 },
   { nazwa: 'STRZEMIONA', kolor: 3 },
   { nazwa: 'PRETY_POLEK', kolor: 4 },
   { nazwa: 'WYMIARY', kolor: 8 },
@@ -132,7 +133,9 @@ export function ksztaltZWymiarami(ksztalt: Ksztalt, [x0, y0]: Punkt2, { pismo, w
 
   const hak = ksztalt.haki.poczatek ?? ksztalt.haki.koniec;
 
-  return [lamana(warstwa, punkty), ...wymiary, ...(hak ? [napis('WYMIARY', [x0, y0 - (jestZamkniete(ksztalt) ? 3 : 2) * pismo], `haki ${pl(hak.kat)}°, ${pl(hak.prosty)}`, pismo)] : [])];
+  const okragle = ksztalt.srednicaOkregu === undefined ? [] : [napis('WYMIARY', srodek([Math.min(...punkty.map((p) => p[0])), y0], [Math.max(...punkty.map((p) => p[0])), y0 + ksztalt.srednicaOkregu]), `⌀${pl(ksztalt.srednicaOkregu)}`, pismo, { wyrownanie: 'srodek' })];
+
+  return [lamana(warstwa, punkty), ...wymiary, ...okragle, ...(hak ? [napis('WYMIARY', [x0, y0 - (jestZamkniete(ksztalt) ? 3 : 2) * pismo], `haki ${pl(hak.kat)}°, ${pl(hak.prosty)}`, pismo)] : [])];
 }
 
 const NAJWIECEJ_KRAWEDZI = 6;
@@ -143,7 +146,7 @@ export function poziomyKrawedzi(wartosci: readonly number[]): number[] {
   return rozne.length > NAJWIECEJ_KRAWEDZI ? [rozne[0]!, rozne.at(-1)!] : rozne;
 }
 
-const WARSTWA_POZYCJI: Record<RodzajPozycji, NazwaWarstwy> = { pret: 'PRETY_DOLNE', startowy: 'PRETY_BOCZNE', strzemie: 'STRZEMIONA', spinka: 'STRZEMIONA', pretPolki: 'PRETY_POLEK' };
+const WARSTWA_POZYCJI: Record<RodzajPozycji, NazwaWarstwy> = { pret: 'PRETY_DOLNE', startowy: 'PRETY_STARTOWE', strzemie: 'STRZEMIONA', spinka: 'STRZEMIONA', pretPolki: 'PRETY_POLEK' };
 
 const OD_KSZTALTU_DO_OPISU = 2;
 

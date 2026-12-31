@@ -48,13 +48,13 @@ export function TabelaNaKartce({ wykaz, od, do: dokad, zSumami }: PropsKartki) {
   return (
     <table className={css.wykazNaKartce} aria-label="Wykaz stali">
       <thead>
-        <tr style={{ height: WYS_WIERSZA }}><th rowSpan={2}>Nr</th><th rowSpan={2}>Kształt, mm</th><th rowSpan={2}>⌀, mm</th><th rowSpan={2}>Długość, mm</th><th rowSpan={2}>Liczba</th><th className={css.nadSrednicami} colSpan={kolumny.length}>Długość razem, m{jednaStal ? `, stal ${kolumny[0]!.gatunek}` : ''}</th></tr>
+        <tr style={{ height: WYS_WIERSZA }}><th rowSpan={2}>Nr</th><th rowSpan={2}>Kształt, mm</th><th rowSpan={2}>⌀, mm</th><th rowSpan={2}>Długość, mm</th><th rowSpan={2}>Liczba</th><th className={css.nadSrednicami} colSpan={kolumny.length}>Długość razem, m</th></tr>
         <tr style={{ height: WYS_WIERSZA }}>{kolumny.map((k) => <th key={`${k.gatunek}/${k.srednica}`} className={css.srednica}>⌀{k.srednica}{jednaStal ? '' : ` ${k.gatunek}`}</th>)}</tr>
       </thead>
       <tbody>
         {wiersze.slice(od, dokad).map(({ pozycja: p, wKolumnach }) => (
           <tr key={p.nr} style={{ height: WYS_POZYCJI }}>
-            <td><ZnakNumeru nr={p.nr} /></td><td><Ksztalt p={p} /></td><td>{p.srednica}</td><td>{zapis(p.dlugosc, 0)}</td><td>{p.liczba}</td>
+            <td><ZnakNumeru nr={p.nr} /></td><td><Ksztalt p={p} /></td><td>{p.srednica}</td><td>{p.zmienna ? 'śr. ' : ''}{zapis(p.dlugosc, 0)}</td><td>{p.liczba}</td>
             {wKolumnach.map((v, i) => <td key={i}>{v === null ? '' : zapis(v, 2)}</td>)}
           </tr>
         ))}
@@ -63,7 +63,7 @@ export function TabelaNaKartce({ wykaz, od, do: dokad, zSumami }: PropsKartki) {
             <WierszSumy nazwa="Długość razem, m" wartosci={kolumny.map((k) => zapis(k.dlugosc, 2))} />
             <WierszSumy nazwa="Masa 1 m, kg" wartosci={kolumny.map((k) => zapis(k.masaMetra, 3))} />
             <WierszSumy nazwa="Masa, kg" wartosci={kolumny.map((k) => zapis(k.masa, 1))} />
-            <tr className={css.razem} style={{ height: WYS_WIERSZA }}><td /><td colSpan={4}>Masa stali, kg</td><td colSpan={kolumny.length}>{zapis(masa, 1)}</td></tr>
+            <tr className={css.razem} style={{ height: WYS_WIERSZA }}><td /><td colSpan={4}>Masa stali{jednaStal ? ` ${kolumny[0]!.gatunek}` : ''}, kg</td><td colSpan={kolumny.length}>{zapis(masa, 1)}</td></tr>
           </>
         ) : null}
       </tbody>
@@ -88,23 +88,23 @@ const n = (v: number): string => String(Math.round(v * 10) / 10);
 function Ksztalt({ p }: { p: Pozycja }) {
   const { ksztalt } = p;
   return (
-    <svg className={css.rysunek} width={SZER} height={WYS} viewBox={`0 0 ${SZER} ${WYS}`} role="img" aria-label={opisKsztaltu(ksztalt)}>
-      {ksztalt.haki.poczatek ? <Strzemie k={ksztalt} /> : <Prosty odcinki={ksztalt.odcinki} />}
+    <svg className={css.rysunek} width={SZER} height={WYS} viewBox={`0 0 ${SZER} ${WYS}`} role="img" aria-label={opisKsztaltu(p)}>
+      {ksztalt.haki.poczatek ? <Strzemie k={ksztalt} /> : <Prosty odcinki={ksztalt.odcinki} zmienna={p.zmienna} />}
     </svg>
   );
 }
 
-const opisKsztaltu = ({ odcinki, haki }: KsztaltPreta): string => `${odcinki.join(', ')} mm${haki.poczatek ? `, haki ${haki.poczatek.prosty} mm` : ''}`;
+const opisKsztaltu = ({ ksztalt: { odcinki, haki, srednicaOkregu }, zmienna }: Pozycja): string => (zmienna ? `od ${zmienna[0]} do ${zmienna[1]} mm` : `${srednicaOkregu === undefined ? odcinki.join(', ') : `średnica ${srednicaOkregu}`} mm${haki.poczatek ? `, haki ${haki.poczatek.prosty} mm` : ''}`);
 
-function Prosty({ odcinki }: { odcinki: readonly number[] }) {
+function Prosty({ odcinki, zmienna }: { odcinki: readonly number[]; zmienna: Pozycja['zmienna'] | undefined }) {
   // Pierwsze jest ramię, a prosty odcinek stoi za nim. Pręt bez ramion ma tylko jego.
-  const [ramieOd, prosty, ramieDo] = odcinki.length === 1 ? [undefined, odcinki[0]!, undefined] : [odcinki[0], odcinki[1]!, odcinki[2]];
+  const [ramieOd, prosty, ramieDo] = odcinki.length === 1 ? [undefined, odcinki[0]!, undefined] : odcinki.length === 2 ? [Math.min(...odcinki), Math.max(...odcinki), undefined] : [odcinki[0], odcinki[1]!, odcinki[2]];
   const [a, b] = [ramieOd ? 36 : 4, SZER - (ramieDo ? 36 : 4)];
   const y = 32;
   return (
     <>
       <path className={css.pret} d={`${ramieOd ? `M${a} ${y - HAK}V${y}` : `M${a} ${y}`}H${b}${ramieDo ? `V${y - HAK}` : ''}`} />
-      <text className={css.liczba} x={(a + b) / 2} y={y - 6}>{zapis(prosty, 0)}</text>
+      <text className={css.liczba} x={(a + b) / 2} y={y - 6}>{zmienna ? `${zapis(zmienna[0], 0)} do ${zapis(zmienna[1], 0)}` : zapis(prosty, 0)}</text>
       {ramieOd ? <text className={css.wymiarHaka} x={a - 5} y={y - 3} textAnchor="end">{zapis(ramieOd, 0)}</text> : null}
       {ramieDo ? <text className={css.wymiarHaka} x={b + 5} y={y - 3}>{zapis(ramieDo, 0)}</text> : null}
     </>
@@ -126,11 +126,11 @@ function Strzemie({ k }: { k: KsztaltPreta }) {
   const lewy = 40;
   const px = (p: { x: number; y: number }) => `${n(lewy + (p.x - x0) * skala)} ${n(3 + (y1 - p.y) * skala)}`;
   const prawy = lewy + (x1 - x0) * skala;
-  const [wys, szer] = k.odcinki;
+  const [wys, szer] = k.srednicaOkregu === undefined ? k.odcinki : [k.srednicaOkregu];
   return (
     <>
       <path className={css.strzemie} d={`M${punkty.map(px).join('L')}`} />
-      <text className={css.wymiarHaka} x={lewy - 5} y={WYS / 2 + 4.5} textAnchor="end">{zapis(wys!, 0)}</text>
+      <text className={css.wymiarHaka} x={lewy - 5} y={WYS / 2 + 4.5} textAnchor="end">{k.srednicaOkregu === undefined ? '' : '⌀'}{zapis(wys!, 0)}</text>
       <text className={css.wymiarHaka} x={prawy + 6} y={WYS / 2 - 3}>{szer === undefined ? '' : `× ${zapis(szer, 0)}`}</text>
       <text className={css.wymiarHaka} x={prawy + 6} y={WYS / 2 + 13}>haki {k.haki.poczatek!.prosty}</text>
     </>

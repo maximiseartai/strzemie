@@ -26,7 +26,7 @@
   position: relative;
   min-height: 0;
 }
-.rysunek {
+svg.rysunek {
   pointer-events: auto;
 }
 .pret {

@@ -27,6 +27,14 @@
   stroke: var(--tekst);
   stroke-width: 2;
 }
+.kreski path[data-warstwa='prety_startowe'] {
+  stroke: var(--tekst);
+  stroke-width: 1.5;
+}
+.kreski circle[data-warstwa='prety_startowe'] {
+  fill: var(--tlo);
+  stroke: var(--tekst);
+}
 .kreski circle[data-pret] {
   fill: var(--tekst);
   stroke: none;

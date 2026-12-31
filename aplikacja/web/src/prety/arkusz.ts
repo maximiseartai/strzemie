@@ -25,11 +25,11 @@ export const WIERSZE_NAGLOWKA = 2;
 
 export const WIERSZE_SUM = 4;
 
-const SZER_WYKAZU = { bezSrednic: 390, srednicy: 76 } as const;
+const SZER_WYKAZU = { bezSrednic: 390, srednicy: 76, naglowkaSrednic: 102 } as const;
 
 export const wysokoscWykazu = (ile: number, zSumami: boolean): number => (WIERSZE_NAGLOWKA + (zSumami ? WIERSZE_SUM : 0)) * WYS_WIERSZA + ile * WYS_POZYCJI;
 
-export const szerokoscWykazu = ({ sumy }: Pick<SpisStali, 'sumy'>): number => SZER_WYKAZU.bezSrednic + sumy.length * SZER_WYKAZU.srednicy;
+export const szerokoscWykazu = ({ sumy }: Pick<SpisStali, 'sumy'>): number => SZER_WYKAZU.bezSrednic + Math.max(sumy.length * SZER_WYKAZU.srednicy, SZER_WYKAZU.naglowkaSrednic);
 
 const SKALE = [10, 20, 25, 50, 100, 200, 500] as const;
 /** Przekrój, który zajmuje więcej niż tyle, zabiera miejsce wykazowi, mm. */
