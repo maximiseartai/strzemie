@@ -1,39 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { probaModelu, projektStartowy, PRZYKLADY, ruchZniszczenia, zbudujModel, type IdPomylki, type Projekt } from '@strzemie/silnik';
-import { policzPomylki } from '../src/pomylka/licz.ts';
-import { odCiezaruWlasnego, type ObrazBelki } from '../src/pomylka/przy-zerze.ts';
-import { tempoObciazenia, utworzWspolnyPokaz, type BadanaBelka, type BadanyOdcinek, type WspolnyPokaz } from '../src/pomylka/wspolny-pokaz.ts';
+import type { Projekt } from '@strzemie/silnik';
+import { tempoObciazenia, utworzWspolnyPokaz, type WspolnyPokaz } from '../src/pomylka/wspolny-pokaz.ts';
 import { przyMnozniku } from '../src/proba/zdarzenia.ts';
-import { siatkiRozpadu } from '../src/scena/rozpad-siatki.ts';
-import { probaPodCiezarem } from '../src/stan/wlasny-ciezar.ts';
+import { odcinek, PODCIAG, zPomylka } from './badane-belki.ts';
 
 const KLATKA_S = 1 / 60;
-
-const PODCIAG = PRZYKLADY.find((p) => p.id === 'B1')!.projekt;
-
-function odcinek(projekt: Projekt, nosnoscScinaniaRazy = 1): BadanyOdcinek {
-  const model = zbudujModel(projekt);
-  const w = probaModelu(model, { materialy: 'srednie', nosnoscScinaniaRazy });
-
-  if (w.ok) {
-    const przebieg = ruchZniszczenia(model, w.proba);
-
-    return { projekt, proba: w.proba, przebieg, siatki: siatkiRozpadu(model, przebieg), doMnoznika: w.proba.mnoznikGraniczny, podWlasnymCiezarem: false };
-  }
-
-  const c = probaPodCiezarem(model, 'srednie')!;
-  const przebieg = ruchZniszczenia(c.model, c.proba);
-
-  return { projekt, proba: c.proba, przebieg, siatki: siatkiRozpadu(c.model, przebieg), doMnoznika: 0, podWlasnymCiezarem: true };
-}
-
-function zPomylka(projekt: Projekt, id: IdPomylki): BadanaBelka {
-  const p = policzPomylki(projekt).find((q) => q.id === id)!;
-
-  if (!p.ok) throw new Error(p.powod);
-
-  return [odcinek(p.projekt, p.nosnoscScinaniaRazy)];
-}
 
 interface Klatka {
   czas: number;
@@ -134,37 +105,6 @@ it('belka, która nie unosi siebie, spada od razu po starcie, a druga dalej się
 
   expect(klatki[0]).toMatchObject({ mnoznik: 0, pekly: [false, true] });
   expect(pokaz.stan).toBe('koniec');
-});
-
-const obrazPrzyZerze = (projekt: Projekt): ObrazBelki => odCiezaruWlasnego(zbudujModel(projekt), utworzWspolnyPokaz([odcinek(projekt)], [odcinek(projekt)]).belki[0].odcinki[0]!.pokaz.proba);
-
-const obciazona = (projekt: Projekt, razy: number): Projekt => ({ ...projekt, obciazenia: projekt.obciazenia.map((o) => (o.rodzaj === 'liniowe' ? { ...o, q1: razy * o.q1, q2: razy * o.q2 } : o.rodzaj === 'sila' ? { ...o, P: razy * o.P } : o)) });
-
-const najwieksza = (t: ArrayLike<number>): number => Array.from(t).reduce((naj, v) => Math.max(naj, Math.abs(v)), 0);
-
-const najwiekszaRoznica = (a: ArrayLike<number>, b: ArrayLike<number>): number => najwieksza(Array.from(a, (v, i) => v - b[i]!));
-
-const zPomylkami = (projekt: Projekt): Projekt[] => [projekt, ...policzPomylki(projekt).flatMap((q) => (q.ok ? [q.projekt] : []))];
-
-describe('przy suwaku na zerze', () => {
-  it.each(PRZYKLADY.filter((p) => p.id !== 'B3' && p.id !== 'B6').map((p) => [p.id, p.projekt] as const))('%s: obraz nie zależy od obciążeń z projektu, także z pomyłką', (_, projekt) => {
-    for (const p of zPomylkami(projekt)) {
-      const [zwykla, ciezsza] = [obrazPrzyZerze(p), obrazPrzyZerze(obciazona(p, 1.2))];
-
-      expect(najwiekszaRoznica(ciezsza.pola.ugiecie, zwykla.pola.ugiecie)).toBeLessThan(1e-9);
-      expect(najwiekszaRoznica(ciezsza.pola.rysa, zwykla.pola.rysa)).toBeLessThan(1e-9);
-    }
-  });
-
-  it.each([PODCIAG, projektStartowy()].map((p) => [p.nazwa, p] as const))('%s: belka jest prosta i bez rys, z każdą pomyłką', (_, projekt) => {
-    for (const p of zPomylkami(projekt)) {
-      const { pola } = obrazPrzyZerze(p);
-
-      expect(najwieksza(pola.rysa)).toBe(0);
-      expect(najwieksza(pola.rysaSkosna)).toBe(0);
-      expect(najwieksza(pola.ugiecie)).toBeLessThan(p.belka.dlugosc);
-    }
-  });
 });
 
 describe('tempo obciążenia', () => {
