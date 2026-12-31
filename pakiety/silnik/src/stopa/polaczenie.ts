@@ -60,19 +60,23 @@ export function ocenPolaczenie(dane: DaneStopy, kombinacje: readonly KombinacjaS
 
 export const ileStrzemion = ({ liczba, srednica }: StrzemionaStartowe): string => `${liczba} ${liczba < 5 ? 'strzemiona' : 'strzemion'} ⌀${pl(srednica)}`;
 
-export function sprawdzeniaPolaczenia({ docisk, rozszczepienie: r, styk, zakotwienie: z, zaklad, strzemiona }: WynikPolaczenia, kombinacje: readonly KombinacjaStopy[], { sprawdzenie, nieDotyczy }: ReturnType<typeof ocenyStopy>): SprawdzenieStopy[] {
+export function sprawdzeniaPolaczenia({ docisk, rozszczepienie: r, styk, zakotwienie: z, zaklad, strzemiona, skadPrety }: WynikPolaczenia, kombinacje: readonly KombinacjaStopy[], { sprawdzenie, zeroJedynkowe, nieDotyczy }: ReturnType<typeof ocenyStopy>): SprawdzenieStopy[] {
   const wspolne = { grupa: 'nosnosc', warunek: 'max', x: null } as const;
 
   const wSytuacji = ({ kombinacja }: { readonly kombinacja: number }) => ({ ...wspolne, ...(kombinacje[kombinacja]?.sytuacja === 'wyjatkowa' && ({ sytuacja: 'wyjatkowa' } as const)) });
 
   const opisStrzemion = ileStrzemion(strzemiona);
 
+  const dobraneDoSily: typeof sprawdzenie = (dane) => zeroJedynkowe({ ...dane, rosnieZObciazeniem: false });
+
+  const zPretamiSlupa = skadPrety === 'najmniejsze' ? dobraneDoSily : sprawdzenie;
+
   return [
     docisk ? sprawdzenie({
       id: 'dociskSlupa', nazwa: 'Docisk słupa do stopy', punkt: '6.7(2) (6.63)', jednostka: 'MPa', wartosc: docisk.sigma, granica: docisk.granica, ...wSytuacji(docisk),
       opis: { dobrze: 'Beton stopy pod słupem nie zostanie zgnieciony.', zle: 'Słup zgniata beton stopy. Weź mocniejszy beton stopy albo powiększ słup.' },
     }) : nieDotyczy({ id: 'dociskSlupa', nazwa: 'Docisk słupa do stopy', punkt: '6.7(2) (6.63)', jednostka: 'MPa', ...wspolne, opis: 'Słup ciągnie stopę do góry, więc jej nie zgniata.' }),
-    r ? sprawdzenie({
+    r ? (r.zeStrzemionami ? dobraneDoSily : sprawdzenie)({
       id: 'rozszczepienieStopy', nazwa: 'Rozszczepienie stopy pod słupem', wytezenie: r.wytezenie, ...wSytuacji(r),
       ...(r.zeStrzemionami ? { punkt: '6.7(4), 6.5.3(3)', jednostka: 'cm²', wartosc: r.As / 100, granica: poleStrzemionStartowych(strzemiona) / 100 } : { punkt: '6.7(4), 9.8.4(1)', jednostka: 'MPa', wartosc: r.sigma, granica: r.fcd }),
       opis: {
@@ -80,15 +84,15 @@ export function sprawdzeniaPolaczenia({ docisk, rozszczepienie: r, styk, zakotwi
         zle: 'Tylu strzemion, ile trzeba, nie da się zmieścić w stopie. Podwyższ ją albo powiększ słup.',
       },
     }) : nieDotyczy({ id: 'rozszczepienieStopy', nazwa: 'Rozszczepienie stopy pod słupem', punkt: '6.7(4), 6.5.3(3)', jednostka: 'cm²', ...wspolne, opis: 'Słup nie naciska na stopę, więc jej nie rozpycha.' }),
-    sprawdzenie({
+    zPretamiSlupa({
       id: 'stykSlupa', nazwa: 'Przejście sił ze słupa do stopy', punkt: '6.1, 8.4.1(3)', jednostka: styk.MEd > 0 ? 'kNm' : 'kN', wartosc: styk.MEd > 0 ? styk.MEd : Math.abs(styk.sily.N), granica: styk.MEd > 0 ? styk.MRd : styk.NRd, wytezenie: styk.wytezenie, ...wSytuacji(styk),
       opis: { dobrze: 'Beton i pręty w miejscu styku przenoszą siłę i moment ze słupa.', zle: 'Pręty słupa są za krótko zakotwione w stopie, żeby oddać jej swoją siłę. Podwyższ stopę, weź cieńsze pręty albo powiększ słup.' },
     }),
-    sprawdzenie({
+    zPretamiSlupa({
       id: 'zakotwienieSlupa', nazwa: 'Zakotwienie prętów słupa w stopie', punkt: z.rozciagany ? '8.4.4(1)' : '8.4.3(2)', jednostka: 'mm', wartosc: z.potrzeba, granica: z.jest, wytezenie: z.wytezenie, ...wSytuacji(z),
       opis: { dobrze: `Pręty ⌀${pl(z.srednica)} siedzą w stopie dość głęboko.`, zle: `Pręty ⌀${pl(z.srednica)} potrzebują jeszcze ${wGore(z.potrzeba - z.jest)} mm. Podwyższ stopę albo weź cieńsze pręty słupa.` },
     }),
-    sprawdzenie({
+    dobraneDoSily({
       id: 'zakladSlupa', nazwa: 'Zakład prętów słupa z prętami ze stopy', punkt: '8.7.3(1) (8.10)', jednostka: 'mm', wartosc: zaklad.potrzeba, granica: zaklad.jest, wytezenie: zaklad.wytezenie, ...wSytuacji(zaklad),
       opis: { dobrze: `Pręty ⌀${pl(zaklad.srednica)} wypuszczone ze stopy łączą się z prętami słupa na ${pl(zaklad.jest)} mm.`, zle: 'Zakład jest za krótki.' },
     }),

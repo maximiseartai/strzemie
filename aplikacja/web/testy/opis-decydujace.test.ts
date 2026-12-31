@@ -14,6 +14,8 @@ import { dokumentRamy } from '../src/opis/rama/index.tsx';
 import { opisRamy, type PozycjaRamy } from '../src/opis/rama/tresc.ts';
 import { opisStropu, type PozycjaOpisu } from '../src/opis/tresc.ts';
 import { widoczny } from '../src/powloka/werdykt.ts';
+import { policzona, startowaStopa } from '../src/stopa/model.ts';
+import { odpowiedz } from '../src/stopa/slowa.ts';
 import { cienkiStrop, OPISY, zRyglem } from './opisy.ts';
 
 const [strop, cienki] = [opisStropu(stropHali()), opisStropu(cienkiStrop())];
@@ -107,6 +109,20 @@ describe('kroki jednego warunku', () => {
       expect(kroki.some(({ symbol }) => wlasnyKrok.test(symbol))).toBe(true);
       expect(kroki.length).toBeLessThan(15);
     }
+  });
+
+  it('zdanie o stopie podaje ten sam warunek, który zestawienie w opisie nazywa decydującym', () => {
+    const stopy = rachunki.flatMap((r) => (r.rodzaj === 'stopa' && r.wynik?.ok ? [r.wynik] : []));
+
+    const startowa = policzona(startowaStopa());
+
+    assert(startowa.ok);
+
+    const spelnione = [...stopy, startowa].filter((s) => odpowiedz(s).zle === null);
+
+    expect(spelnione.length).toBeGreaterThan(2);
+
+    for (const s of spelnione) expect(odpowiedz(s).pod).toContain(wykorzystanie(decydujacy(s.wynik.sprawdzenia)?.wytezenie ?? Number.NaN));
   });
 
   it('w słupie kończą się nośnością, także przy samej sile', () => {

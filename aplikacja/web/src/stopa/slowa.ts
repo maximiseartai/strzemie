@@ -54,8 +54,6 @@ const KROTKO: Partial<Record<RodzajSprawdzeniaStopy, string>> = {
   naprezeniePodStopa: 'Nacisk na grunt', nosnoscZOdplywem: 'Nośność gruntu', nosnoscBezOdplywu: 'Nośność gruntu', scinanieStopy: 'Ścinanie', odrywanieStopy: 'Odrywanie', rdzenStopy: 'Rdzeń', rdzenZeZmiennymi: 'Rdzeń', obrotStopy: 'Obrót',
 };
 
-const OD_PRETOW_SLUPA: ReadonlySet<string> = new Set<RodzajSprawdzeniaStopy>(['stykSlupa', 'zakotwienieSlupa', 'zakladSlupa']);
-
 export interface OdpowiedzStopy {
   zdanie: string;
   pod: string;
@@ -72,8 +70,8 @@ export function odpowiedz(r: StopaUkladu): OdpowiedzStopy {
     // Silnik zaczyna czasem od tego samego zdania, które stoi już na górze.
     return { zdanie, pod: zle.opis.replace(`${zdanie}. `, ''), zle, blad: false };
   }
-  const { sprawdzenia, polaczenie } = r.wynik;
-  const naj = naLiscie(sprawdzenia).filter((s) => polaczenie.skadPrety !== 'najmniejsze' || !OD_PRETOW_SLUPA.has(s.id)).reduce((a, b) => (b.wytezenie > a.wytezenie ? b : a));
+  const { sprawdzenia } = r.wynik;
+  const naj = naLiscie(sprawdzenia).filter((s) => s.rosnieZObciazeniem).reduce((a, b) => (b.wytezenie > a.wytezenie ? b : a));
   const nazwa = KROTKO[rodzajSprawdzenia(naj.id)] ?? naj.nazwa;
 
   return { zdanie: r.pominiete.length > 0 ? `Stopa bez pominiętego obciążenia ma wykorzystanie ${wykorzystanie(naj.wytezenie)}` : 'Stopa spełnia warunki', pod: `Najbliżej granicy jest ${nazwa.charAt(0).toLowerCase()}${nazwa.slice(1)}, ${wykorzystanie(naj.wytezenie)}. ${zastrzezenieStopy(r.wynik)}`, zle: null, blad: false };
