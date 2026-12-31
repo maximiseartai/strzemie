@@ -3,6 +3,7 @@ import { existsSync, renameSync } from 'node:fs';
 import { writeFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
+import { setTimeout as czekaj } from 'node:timers/promises';
 import { app, clipboard, dialog, ipcMain, session, shell, type BrowserWindow } from 'electron';
 import type { Wiadomosc } from '../../web/src/api/pulpit-umowa.ts';
 import { sprawdzAktualizacje } from './aktualizacje.ts';
@@ -22,6 +23,9 @@ const plikBazy = join(dane, 'strzemie.db');
 
 let okno: BrowserWindow | null = null;
 let serwer: Serwer | null = null;
+
+let strona: ReturnType<typeof obsluzSchemat> | null = null;
+
 /** Strona już słucha. Wcześniej wiadomości czekają, bo plik z Findera przychodzi przed oknem. */
 let slucha = false;
 const czekaja: Wiadomosc[] = [];
@@ -84,7 +88,7 @@ async function start(): Promise<void> {
   zabezpiecz();
   ustawMenu({ polecenie: (polecenie) => { pokaz(); wyslij({ polecenie }); }, otworzPlik, otworzLinkZeSchowka, dodajZInnejBazy, pokazDane: () => void shell.openPath(dane) });
   serwer = wystartujSerwer();
-  obsluzSchemat(katalogStrony(), () => serwer!.polaczenie());
+  strona = obsluzSchemat(katalogStrony(), () => serwer!.polaczenie());
 
   const nowe = utworzOkno(join(dane, 'okno.json'));
   okno = nowe;
@@ -241,6 +245,15 @@ function zapiszPrzedZamknieciem(o: BrowserWindow): void {
   ipcMain.on('pulpit-zapisane', zamknij);
 }
 
+const NAJDLUZSZE_WYSYLANIE_MS = 1500;
+
+const CHWILA_NA_WATEK_ELECTRONA_MS = 100;
+
+async function stronaWyszla(): Promise<void> {
+  await Promise.race([strona?.wszystkoWyszlo(), czekaj(NAJDLUZSZE_WYSYLANIE_MS)]);
+  await czekaj(CHWILA_NA_WATEK_ELECTRONA_MS);
+}
+
 // Jedno okno to cały program, także na Macu.
 app.on('window-all-closed', () => app.quit());
 let zamkniete = false;
@@ -249,5 +262,5 @@ app.on('will-quit', (e) => {
   e.preventDefault();
   zamkniete = true;
   usunPolaczenie(dane);
-  void serwer.zamknij().then(() => app.quit());
+  void Promise.all([serwer.zamknij(), stronaWyszla()]).then(() => app.quit());
 });

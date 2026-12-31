@@ -24,12 +24,13 @@ export interface Program {
   plik(): PlikAgenta;
   strona<T>(sciezka: string, tresc?: Json): Promise<T>;
   zamknij(): Promise<void>;
+  padnij(): Promise<void>;
 }
 
-export async function program(wersja = WERSJA_PROGRAMU, katalog = mkdtempSync(join(tmpdir(), 'strzemie-agent-')), strona?: string): Promise<Program> {
+export async function program(wersja = WERSJA_PROGRAMU, katalog = mkdtempSync(join(tmpdir(), 'strzemie-agent-')), strona?: string, naPorcie = 0): Promise<Program> {
   const agent = utworzAgenta({ katalogDanych: katalog, polecenie: [process.execPath, STDIO, katalog], wersja, ...(strona !== undefined && { strona }) });
   const app = new Hono().route('/', agent.dlaAgenta).route('/api/agent', agent.dlaStrony);
-  const serwer = serve({ fetch: app.fetch, port: 0, hostname: '127.0.0.1' });
+  const serwer = serve({ fetch: app.fetch, port: naPorcie, hostname: '127.0.0.1' });
   await new Promise<void>((ok) => { serwer.once('listening', ok); });
   const { port } = serwer.address() as AddressInfo;
   const adres = `http://127.0.0.1:${port}`;
@@ -43,6 +44,11 @@ export async function program(wersja = WERSJA_PROGRAMU, katalog = mkdtempSync(jo
       agent.zamknij();
       await new Promise((ok) => { serwer.close(ok); });
     },
+    padnij: () => new Promise<void>((ok) => {
+      serwer.close(() => ok());
+
+      if ('closeAllConnections' in serwer) serwer.closeAllConnections();
+    }),
   };
 }
 

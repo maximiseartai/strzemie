@@ -8,4 +8,4 @@ export { wykazPlyty, type PozycjaPlyty, type RolaPreta, type WykazPlyty } from '
 export { rysunekPlytyStropu, spisPlyty } from './rysunek.ts';
 export { analizujPlyte, potrzebnePole, sladPlyty, type WynikPlyty } from './analizuj.ts';
 export { dobierzRozstaw, pretyGorneWPrzesle, SREDNICE_PLYT, wymiarujPlyte, type RozstawPretow, type WierszPlyty } from './wymiarowanie.ts';
-export { smukloscPodstawowa } from '../sgu/ugiecia.ts';
+export { K_SMUKLOSCI, smukloscPodstawowa } from '../sgu/ugiecia.ts';

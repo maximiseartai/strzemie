@@ -4,8 +4,13 @@ import { availableParallelism } from 'node:os';
 import { dirname, join, relative } from 'node:path';
 
 import { plikiRepo } from './lint/pliki.ts';
+import { ustapEkranowi } from './ustap-ekranowi.ts';
+
+ustapEkranowi();
 
 const TSC = join(import.meta.dirname, '../node_modules/.bin/tsc');
+
+const PAMIEC_POPRZEDNIEGO_SPRAWDZENIA = join(import.meta.dirname, '../.tmp/typy');
 
 const POMIN_BEZ_ZALEZNOSCI = process.argv.includes('--pomin-bez-zaleznosci');
 
@@ -25,7 +30,8 @@ const kolejka = [...projekty];
 
 async function sprawdzajPoKolei(): Promise<void> {
   for (let projekt = kolejka.shift(); projekt !== undefined; projekt = kolejka.shift()) {
-    const argumenty = ['-p', projekt, '--listFiles', '--pretty', 'false'];
+    const pamiec = join(PAMIEC_POPRZEDNIEGO_SPRAWDZENIA, `${projekt.replaceAll('/', '-')}.tsbuildinfo`);
+    const argumenty = ['-p', projekt, '--listFiles', '--pretty', 'false', '--incremental', '--tsBuildInfoFile', pamiec];
 
     const { nieudane, wydruk } = await new Promise<{ readonly nieudane: boolean; readonly wydruk: string }>((gotowe) => {
       execFile(TSC, argumenty, { maxBuffer: 2 ** 28 }, (blad, stdout, stderr) => {

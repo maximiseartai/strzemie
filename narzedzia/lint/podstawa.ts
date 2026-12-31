@@ -22,11 +22,15 @@ function git(...argumenty: readonly string[]): string | undefined {
 }
 
 function wspolnyCommit(): string | undefined {
+  const obieStronyScalenia = git('rev-parse', '--verify', '--quiet', 'MERGE_HEAD') === undefined ? ['HEAD'] : ['HEAD', 'MERGE_HEAD'];
+
+  const wspolnyZ = (galaz: string): string | undefined => git('merge-base', galaz, ...obieStronyScalenia)?.trim();
+
   if (ZADANA_PODSTAWA === undefined || ZADANA_PODSTAWA === '') {
-    return (git('merge-base', 'HEAD', 'origin/main') ?? git('merge-base', 'HEAD', 'main') ?? git('rev-parse', 'HEAD'))?.trim();
+    return wspolnyZ('origin/main') ?? wspolnyZ('main') ?? git('rev-parse', 'HEAD')?.trim();
   }
 
-  const commit = git('merge-base', 'HEAD', ZADANA_PODSTAWA)?.trim();
+  const commit = wspolnyZ(ZADANA_PODSTAWA);
 
   if (commit === undefined) {
     throw new Error(`Nie ma z czym porównać długu, bo w tej kopii repo brakuje „${ZADANA_PODSTAWA}”.`);

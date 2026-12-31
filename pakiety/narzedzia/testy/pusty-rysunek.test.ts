@@ -12,6 +12,15 @@ describe('pusty rysunek', () => {
     expect(await k.zmien({ co: 'dodaj', rodzaj: 'pret', dane: { od: { x: 0, y: 0 }, do: { x: 5, y: 0 } } }, { co: 'dodaj', rodzaj: 'podpora', dane: { wezel: 'A', rodzaj: 'utwierdzenie' } })).toMatchObject({ zmieniono: true, po: { niePoliczono: [] } });
     expect(await k.zmien({ co: 'cofnij' })).toMatchObject({ po: { niePoliczono: pusto.werdykt.niePoliczono } });
   });
+  it.each(['tarcza', 'plyta'] as const)('%s bez obrysu: niczego nie da się dodać, a agent nie mówi, że dodał', async (praca) => {
+    const k = rozmowa(pusta(praca));
+
+    for (const { rodzaj, dane } of [{ rodzaj: 'otwor', dane: { x: 1, y: 1, b: 1, h: 1 } }, { rodzaj: 'podpora', dane: { x: 0, y: 0, rodzaj: praca === 'tarcza' ? 'krawedz' : 'podparta' } }, { rodzaj: 'obciazenie', dane: { q: 5, x: 0, y: 0 } }]) {
+      expect(await k.blad('zmien', { wersja: await k.wersja(), dzialania: [{ co: 'dodaj', rodzaj, dane }] }), rodzaj).toMatch(/^Nic nie zmieniono\. Rysunek jest pusty\. Obrys rysuje użytkownik/);
+    }
+
+    expect(k.okno.krokow()).toBe(0);
+  });
   it.each(['tarcza', 'plyta'] as const)('%s bez obrysu: stan się czyta, a zmiana odpowiada po polsku', async (praca) => {
     const k = rozmowa(pusta(praca));
     expect((await k.wolaj('stan')).werdykt.niePoliczono).toEqual([expect.stringMatching(/^Rysunek jest pusty/)]);
