@@ -130,7 +130,7 @@ export function useMysz(ref: RefObject<HTMLDivElement | null>, obsluga: Obsluga)
         onWybor(w.x, false);
         return;
       }
-      if (!onPrzesun || w?.rodzaj !== 'element') return;
+      if (!onPrzesun || w?.rodzaj !== 'element' || most.sterowanie.jedzie()) return;
       const q = cel.elementy.find((k) => k.zaznaczenie === w.zaznaczenie);
       const punkt = q?.punkty[0];
       if (!q || !punkt) return;

@@ -1,26 +1,24 @@
 /** Prawy pasek stopy: co jest na bryle, która kombinacja i skąd patrzymy. Układ taki sam jak przy belce. */
 import type { ReactNode } from 'react';
 import { Check, TriangleAlert } from 'lucide-react';
-import { WIDOKI_KAMERY, type IdWidoku } from '../scena/kadr.ts';
 import { zJednostka } from '../format.ts';
 import { useUklad } from '../stan/uklad.ts';
 import { useWidok } from '../stan/widok.ts';
-import { Dymek, KRESKA, Segmenty } from '../ui/index.tsx';
-import { ZnakGruntu, ZnakPrzebicia, ZnakStopy, ZnakWykresow, ZnakZBoku, ZnakZGory, ZnakZPrzodu, ZnakZUkosa, type Znak } from '../ui/znaki.tsx';
-import { patrz } from './kadr.ts';
+import { KRESKA, Segmenty } from '../ui/index.tsx';
+import { ZnakGruntu, ZnakPrzebicia, ZnakStopy, ZnakWykresow, type Znak } from '../ui/znaki.tsx';
 import { ktoreSily, policzona, stopaZ } from './model.ts';
 import { numerKombinacji, ustaw, useStopa, type Pokaz } from './stan.ts';
+import { UstawieniaSiatki } from '../siatka/UstawieniaSiatki.tsx';
 import css from '../scena/widok.module.css';
 
 const POKAZ: readonly { id: Pokaz; nazwa: string; Znak: Znak }[] = [
   { id: 'nacisk', nazwa: 'Nacisk gruntu', Znak: ZnakGruntu }, { id: 'przebicie', nazwa: 'Przebicie', Znak: ZnakPrzebicia }, { id: 'zginanie', nazwa: 'Zginanie i pręty', Znak: ZnakWykresow },
 ];
-const ZNAK_KAMERY: Record<IdWidoku, Znak> = { start: ZnakZUkosa, bok: ZnakZBoku, przod: ZnakZPrzodu, gora: ZnakZGory };
 const naBryle = (): void => useWidok.setState({ widok: '3d' });
 
 export default function WidokStopy() {
   const u = useUklad((s) => s.uklad)!;
-  const { pokaz, kombinacja, kierunek, przechyl, widok } = useStopa();
+  const { pokaz, kombinacja, kierunek, przechyl } = useStopa();
   const e = stopaZ(u);
   const lawa = e.stopa.rodzaj === 'lawa';
   const r = policzona(u);
@@ -41,19 +39,7 @@ export default function WidokStopy() {
           })}
         </Czesc>
       ) : null}
-      <div role="group" aria-label="Patrz">
-        <h3>Patrz</h3>
-        <div className={css.kamery}>
-          {WIDOKI_KAMERY.map(({ id, nazwa, klawisz }) => {
-            const Kierunek = ZNAK_KAMERY[id];
-            return (
-              <Dymek key={id} tresc={`Klawisz ${klawisz}`}>
-                <button type="button" aria-pressed={widok === id} aria-keyshortcuts={klawisz} onClick={() => { naBryle(); patrz(id); }}><Kierunek strokeWidth={KRESKA} />{nazwa}</button>
-              </Dymek>
-            );
-          })}
-        </div>
-      </div>
+      <UstawieniaSiatki />
     </div>
   );
 }

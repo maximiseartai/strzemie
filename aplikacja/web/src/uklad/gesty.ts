@@ -25,7 +25,7 @@ type Gest =
   | { co: 'obraz'; trzyma: Trzyma }
   | { co: 'ramka' }
   | { co: 'podpis'; podpis: Podpis }
-  | { co: 'pret'; start: Cel | null; /** Ciąg trwał, zanim zaczął się ten gest. */ ciag: boolean }
+  | { co: 'pret'; start: Cel | null; zWezla: Cel | null; /** Ciąg trwał, zanim zaczął się ten gest. */ ciag: boolean }
   | { co: 'maluj'; byly: Set<string> }
   | { co: 'obciazenie' }
   | { co: 'wezel'; id: string; skad: Punkt; klucz: string }
@@ -42,6 +42,8 @@ interface WReku {
 /** Krótszy ruch jest kliknięciem, px. */
 const PROG = { mysz: 5, dotyk: 10 } as const;
 
+const BLIZEJ_NIZ_PODPIS = 8;
+
 let wReku: WReku | null = null;
 /** Ekran rysunku mówi, gdzie jest i co zrobić, gdy konstrukcja przestała się mieścić. */
 let ekran: { element: HTMLElement; poGescie: () => void; telefon: boolean } | null = null;
@@ -53,8 +55,9 @@ export const naTelefonie = (): boolean => ekran?.telefon ?? false;
 const uklad = () => useUklad.getState().uklad!;
 const kamera = () => useKamera.getState();
 const warunki = (dotyk: boolean, od: Warunki['od'], bez?: string): Warunki => {
-  const { blokada, plaszczyzna, poziom } = rysowanie();
-  return { dotyk, od, blokada, plaszczyzna, poziom, ...(bez !== undefined && { bez }) };
+  const { blokada, plaszczyzna, poziom, osie } = rysowanie();
+
+  return { dotyk, od, blokada, plaszczyzna, poziom, osie, ...(bez !== undefined && { bez }) };
 };
 const miejscePx = (e: { clientX: number; clientY: number }): Px => {
   const r = ekran!.element.getBoundingClientRect();
@@ -78,10 +81,13 @@ function zacznij(gdzie: Px, dotyk: boolean, e: PointerEvent): Gest {
   const u = uklad();
   const k = kamera();
   if (e.button === 1 || e.button === 2) return { co: 'obraz', trzyma: 'przesuniecie' };
-  const podpis = podpisPod(gdzie);
+
+  const podWezlem = wezelPod(u, k, gdzie, narzedzie ? promien(dotyk) : BLIZEJ_NIZ_PODPIS);
+  const podpis = podWezlem === null ? podpisPod(gdzie) : undefined;
+
   // W trakcie ciągu liczba na rysunku nie może zabrać kliknięcia, które ma postawić koniec pręta.
   if (podpis && od === null && !(narzedzie === 'pret' && podpis.cel.co === 'wartosc')) return { co: 'podpis', podpis };
-  if (narzedzie === 'pret') return { co: 'pret', start: od ?? traf(u, k, gdzie, warunki(dotyk, null)), ciag: od !== null };
+  if (narzedzie === 'pret') return { co: 'pret', start: od ?? traf(u, k, gdzie, warunki(dotyk, null)), zWezla: podWezlem === null || podWezlem === od?.wezel ? null : traf(u, k, gdzie, warunki(dotyk, null)), ciag: od !== null };
   if (narzedzie === 'podpora' || narzedzie === 'przegub') return { co: 'maluj', byly: new Set() };
   if (narzedzie) return { co: 'obciazenie' };
   const r = promien(dotyk);
@@ -149,7 +155,11 @@ function rusz(e: PointerEvent): void {
   wReku.ruszyl = true;
   switch (gest.co) {
     case 'ramka': return ustaw({ ramka: [Math.min(od[0], gdzie[0]), Math.min(od[1], gdzie[1]), Math.max(od[0], gdzie[0]), Math.max(od[1], gdzie[1])] });
-    case 'pret': return ustaw({ kursor: gdzie, ciagnie: 'pret', od: gest.start, cel: traf(uklad(), kamera(), gdzie, warunki(dotyk, gest.start)) });
+    case 'pret': {
+      const start = gest.zWezla ?? gest.start;
+
+      return ustaw({ kursor: gdzie, ciagnie: 'pret', od: start, cel: traf(uklad(), kamera(), gdzie, warunki(dotyk, start)) });
+    }
     case 'maluj': return maluj(gdzie, gest.byly, dotyk);
     case 'obciazenie': return ustaw({ kursor: od, strzalka: kierunekRuchu(gdzie[0] - od[0], gdzie[1] - od[1]) });
     case 'wezel': {
@@ -203,7 +213,7 @@ function pusc(e: PointerEvent): void {
 
 function zakoncz({ gest, od, dotyk, ruszyl, shift }: WReku, gdzie: Px): void {
   switch (gest.co) {
-    case 'pret': return ruszyl ? pociagniety(gest.start, gdzie, dotyk) : klikniety(gdzie, dotyk);
+    case 'pret': return ruszyl ? pociagniety(gest.zWezla ?? gest.start, gdzie, dotyk) : klikniety(gdzie, dotyk);
     case 'obciazenie': {
       const { strzalka } = rysowanie();
       przyloz(od, dotyk, ruszyl ? strzalka : null);
@@ -251,7 +261,7 @@ export function postawPret(od: Punkt, dokad: Punkt): string {
   let koniec = '';
   let nowy: string | null = null;
   zmienUklad((u) => {
-    const w = dodajPret(u, od, dokad, rysowanie().kratownica);
+    const w = dodajPret(u, od, dokad, rysowanie().kratownica, rysowanie().profil, rysowanie().materialJakRama);
     ({ koniec, pret: nowy } = w);
     return w.u;
   });

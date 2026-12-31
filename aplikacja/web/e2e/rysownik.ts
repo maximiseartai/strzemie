@@ -165,8 +165,8 @@ export async function narysuj(r: Reka, s: Schemat): Promise<void> {
         r.mysl();
         const [ox, oy] = await E(W(i - 1));
         await page.mouse.move(ox + 40, oy - 30, { steps: 2 });
-        const d = [W(i).x - W(i - 1).x, W(i).y - W(i - 1).y, W(i - 1).z - W(i).z];
-        await r.pisz(d.slice(0, przestrzen ? 3 : 2).map(pl).join(' '));
+        const [prawo, gora, glab] = [W(i).x - W(i - 1).x, W(i).y - W(i - 1).y, W(i - 1).z - W(i).z];
+        await r.pisz((przestrzen ? [prawo, glab, gora] : [prawo, gora]).map(pl).join(' '));
         await r.klawisz('Enter');
       }
       if (i === c.length - 1 && !stoi.has(c[i]!)) await r.klawisz('Escape');

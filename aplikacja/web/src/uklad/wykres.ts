@@ -75,7 +75,9 @@ export function wykresPretow(u: Uklad, w: Obliczona, k: Kamera, co: Wielkosc, wy
     const dlugosc = Math.hypot(koniec[0] - poczatek[0], koniec[1] - poczatek[1]);
     const pret: OdcinekRysunku = [poczatek, koniec];
 
-    if (dlugosc < NAJKROTSZY_Z_PODPISAMI_PX) return { pret: p.id, d, os: pret, linie: [linia], przyLinii: [] };
+    const jednaSila = p.praca === 'osiowa' && co === 'N';
+
+    if (dlugosc < NAJKROTSZY_Z_PODPISAMI_PX && !jednaSila) return { pret: p.id, d, os: pret, linie: [linia], przyLinii: [] };
     const { min, max } = skrajne(w.policzony, w.teraz, nr, skladowa);
     const naj1 = Math.abs(min.wartosc) > Math.abs(max.wartosc) ? min : max;
     const [q0, qn] = [odcinki[0]!, odcinki.at(-1)!];
@@ -93,7 +95,7 @@ export function wykresPretow(u: Uklad, w: Obliczona, k: Kamera, co: Wielkosc, wy
         const [wx, wy] = [(koniec[0] - poczatek[0]) / dlugosc, (koniec[1] - poczatek[1]) / dlugosc];
         const tekst = bezZer(co === 'M' ? Math.abs(v) : v, 1);
 
-        if (naPrecie) return [{ waga: Math.abs(v), naZewnatrz: [0, 0] as const, wzdluz: [wx, wy] as const, naOsi: stopa, swojPret: pret, podpis: { x: stopa[0], y: stopa[1] + 4, tekst, kotwica: 'middle' as const } }];
+        if (naPrecie) return [{ waga: Math.abs(v), naZewnatrz: [0, 0] as const, wzdluz: [wx, wy] as const, naOsi: stopa, swojPret: pret, tylkoNaPrecie: jednaSila, podpis: { x: stopa[0], y: stopa[1] + 4, tekst, kotwica: 'middle' as const } }];
         const odWezla = odstepOdWezla(tekst, wx);
         const cofnij = x < 1e-6 ? odWezla : x > L - 1e-6 ? -odWezla : 0;
         const [tx, ty] = [szczyt[0] + (dx / h) * 11 + wx * cofnij, szczyt[1] + (dy / h) * 11 + wy * cofnij + 4];

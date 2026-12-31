@@ -144,7 +144,7 @@ export function UchwytKata({ most, cel, obracane, kat, obrot, nazwa, onKat, onKo
   }, []);
 
   const naWcisniecie = (e: PointerEvent<HTMLDivElement>) => {
-    if (e.button !== 0 || ciagniety.current) return;
+    if (e.button !== 0 || ciagniety.current || most.sterowanie?.jedzie()) return;
     e.currentTarget.setPointerCapture(e.pointerId);
     e.currentTarget.focus({ preventScroll: true });
     e.preventDefault();

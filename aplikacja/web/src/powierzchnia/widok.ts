@@ -27,9 +27,11 @@ function rzeczNaEkranie(): Ogladane | null {
   return ostatnia.rzecz;
 }
 
-const strona = () => { const { widok } = ekran();
+const strona = () => {
+  const { widok } = ekran();
 
- return katyKamery(widok ? KIERUNKI_KAMERY[widok] : useKamera.getState()); };
+  return katyKamery(widok ? KIERUNKI_KAMERY[widok] : useKamera.getState());
+};
 
 export function ustawMiejsce(nowe: Okno, naTelefonie: boolean, { pierwszyRaz, krawedzWReku }: { pierwszyRaz: boolean; krawedzWReku: boolean }): void {
   okno = nowe;

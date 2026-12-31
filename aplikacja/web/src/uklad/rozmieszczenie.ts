@@ -5,9 +5,9 @@
 import { osiePreta, wiersz, type ObciazenieUkladu, type Pret, type Uklad } from '@strzemie/uklady';
 import { grot } from '../schemat/ksztalty.ts';
 import { znakPodpory, type Znak } from '../schemat/symbole.ts';
-import { PISMO, szerokoscTekstu } from '../ui/etykiety.ts';
+import { PISMO, poleNachodzi, poleTekstu, szerokoscTekstu, type PoleTekstu } from '../ui/etykiety.ts';
 import { kadrCalosci, type Okno } from '../kamera/prawo.ts';
-import { kameraKadru, PUSTA_KARTKA, rownolegle, zPodpisami, type Czesc, type OgladaneRownolegle } from '../kamera/rownolegla.ts';
+import { kameraKadru, kartkaRysownika, naKartce, ogladanaKartka, rownolegle, zPodpisami, type Czesc, type OgladaneRownolegle } from '../kamera/rownolegla.ts';
 import { katyKamery, osieKamery, rzut, rzutKierunku, zUkosa, type Kamera, type Px, type Rzut } from '../kamera/rzut.ts';
 import { czesciObciazenia, gabaryt, jestPionowy, kierunekObciazenia, konce, linie, miedzy, OSIE, pret, wartoscObciazenia, wezel, wWezle, type Os, type Punkt } from './model.ts';
 import { jestSciana, katZnaku, wiezyZnaku } from './podpory.ts';
@@ -74,7 +74,7 @@ export function rozmiesc(u: Uklad, k: Kamera, telefon: boolean, zJednostkami = t
   const E = rzut(k);
   const wezly = new Map(u.wezly.map((w) => [w.id, E(w)]));
   const sily = obciazenia(u, k, E, wezly, zJednostkami);
-  const wym = wymiary(u, k, E, telefon, sily.zLewej);
+  const wym = wymiary(u, k, E, telefon, sily.zLewej, polaPodpor(u, wezly, telefon));
 
   return { wezly, wymiary: wym, obciazenia: sily.rysunki, podpory: podpory(u, k, wezly, telefon), podpisy: [...wym.podpisy, ...sily.podpisy] };
 }
@@ -440,7 +440,24 @@ export function miejsceNaPrecie(u: Uklad, o: Extract<ObciazenieUkladu, { prety: 
 
 // ---------------------------------------------------------------- wymiary
 
-function wymiary(u: Uklad, k: Kamera, E: Rzut, telefon: boolean, zLewej: number): { linie: Odcinek[]; kreski: Odcinek[]; podpisy: Podpis[] } {
+export const polaPodpor = (u: Uklad, wezly: ReadonlyMap<string, Px>, telefon: boolean): PoleTekstu[] => u.wezly.flatMap((w) => {
+  if (!w.podpora) return [];
+
+  const [x, y] = wezly.get(w.id)!;
+  const bok = 16 * skalaZnaku(telefon);
+
+  return [{ x0: x - bok, x1: x + bok, y0: y - 6, y1: y + 20 * skalaZnaku(telefon) }];
+});
+
+const WZDLUZ_WYMIARU = [0.5, 0.65, 0.35, 0.8, 0.2] as const;
+
+function wolneNaWymiarze([ax, ay]: Px, [bx, by]: Px, tekst: string, znaki: readonly PoleTekstu[]): Px {
+  const naLinii = WZDLUZ_WYMIARU.map((t): Px => [ax + (bx - ax) * t, ay + (by - ay) * t]);
+
+  return naLinii.find(([x, y]) => !znaki.some((p) => poleNachodzi(p, poleTekstu({ x, y: y + 17, tekst, kotwica: 'middle' })))) ?? naLinii[0]!;
+}
+
+function wymiary(u: Uklad, k: Kamera, E: Rzut, telefon: boolean, zLewej: number, znaki: readonly PoleTekstu[]): { linie: Odcinek[]; kreski: Odcinek[]; podpisy: Podpis[] } {
   const wynik: { linie: Odcinek[]; kreski: Odcinek[]; podpisy: Podpis[] } = { linie: [], kreski: [], podpisy: [] };
 
   if (u.prety.length === 0) return wynik;
@@ -474,7 +491,7 @@ function wymiary(u: Uklad, k: Kamera, E: Rzut, telefon: boolean, zLewej: number)
       const [a, b] = [punkty[i]!, punkty[i + 1]!];
       const wartosc = q[i + 1]! - q[i]!;
       const tekst = bezZer(wartosc);
-      const [x, y] = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+      const [x, y] = ukosem && !pionowa ? wolneNaWymiarze(a, b, tekst, znaki) : [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
       const s = podpis(`${os}${i}`, pionowa ? x - 8 : x, pionowa ? y + 4 : y + 17, tekst, pionowa ? 'end' : 'middle', { co: 'wymiar', os, odcinek: i, wartosc });
       const miejsce = Math.hypot(b[0] - a[0], b[1] - a[1]);
       const mala = miejsce < (pionowa ? 14 : szerokoscTekstu(tekst, PISMO) + 4);
@@ -502,14 +519,28 @@ export interface SposobRysowania {
   nalozone: number;
   zWymiarami: boolean;
   zJednostkami?: boolean;
+  rysuje?: boolean;
+  zOsiami?: readonly Punkt[];
 }
 
-export function ogladanyUklad(u: Uklad, { telefon, nalozone, zWymiarami, zJednostkami = true }: SposobRysowania): OgladaneRownolegle {
-  if (u.wezly.length === 0) return PUSTA_KARTKA;
+const rogiPudla = (wezly: readonly Punkt[]): Punkt[] => {
+  const zakres = (os: Os) => wezly.map((w) => w[os]).toSorted((a, b) => a - b);
+  const [x, y, z] = [zakres('x'), zakres('y'), zakres('z')];
+
+  return [0, -1].flatMap((i) => [0, -1].flatMap((j) => [0, -1].map((l) => ({ x: x.at(i)!, y: y.at(j)!, z: z.at(l)! }))));
+};
+
+export function ogladanyUklad(u: Uklad, { telefon, nalozone, zWymiarami, zJednostkami = true, rysuje = false, zOsiami = [] }: SposobRysowania): OgladaneRownolegle {
+  const kartka = kartkaRysownika(zOsiami);
+
+  if (u.wezly.length === 0) return ogladanaKartka(kartka);
+
+  if (rysuje && naKartce(kartka, u.wezly)) return ogladanaKartka(kartka, u.prety.map((p) => konce(u, p)));
+
   const ekran = telefon ? 'telefon' : 'duzy';
   const luz = LUZ[ekran];
   const rzecz = rownolegle({
-    punkty: u.wezly, czesci: u.prety.length > 0 ? u.prety.map((p) => konce(u, p)) : u.wezly.map((w): Czesc => [w, w]),
+    punkty: rysuje ? [...u.wezly, ...rogiPudla([...u.wezly, ...zOsiami])] : u.wezly, czesci: u.prety.length > 0 ? u.prety.map((p) => konce(u, p)) : u.wezly.map((w): Czesc => [w, w]),
     marginesy: { lewo: luz, prawo: luz, gora: luz, dol: luz }, naciagniecie: NACIAGNIECIE[ekran], najwiecejPxNaMetr: NAJBLIZEJ, najmniejszyWycinek: NAJMNIEJSZY_WYCINEK_M,
   });
   return zPodpisami(rzecz, (k) => {

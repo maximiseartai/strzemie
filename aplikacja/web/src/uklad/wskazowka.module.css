@@ -1,0 +1,124 @@
+.wskazowka {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.droga {
+  fill: none;
+  stroke: color-mix(in oklab, var(--chwyt) 50%, transparent);
+  stroke-width: 5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 1;
+  animation: rysuje 5s linear infinite;
+}
+.klik {
+  fill: var(--chwyt);
+  stroke: var(--tlo);
+  stroke-width: 1.5;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: klika-1 5s linear infinite;
+}
+.klik[data-nr='1'] {
+  animation-name: klika-2;
+}
+.klik[data-nr='2'] {
+  animation-name: klika-3;
+}
+.klik[data-nr='3'] {
+  animation-name: klika-4;
+}
+
+@keyframes rysuje {
+  0%,
+  8% {
+    stroke-dashoffset: 1;
+    opacity: 1;
+  }
+  60%,
+  88% {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+  96%,
+  100% {
+    stroke-dashoffset: 0;
+    opacity: 0;
+  }
+}
+@keyframes klika-1 {
+  0%,
+  2% {
+    opacity: 0;
+    transform: scale(2);
+  }
+  6%,
+  88% {
+    opacity: 1;
+    transform: none;
+  }
+  96%,
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes klika-2 {
+  0%,
+  22% {
+    opacity: 0;
+    transform: scale(2);
+  }
+  26%,
+  88% {
+    opacity: 1;
+    transform: none;
+  }
+  96%,
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes klika-3 {
+  0%,
+  39% {
+    opacity: 0;
+    transform: scale(2);
+  }
+  43%,
+  88% {
+    opacity: 1;
+    transform: none;
+  }
+  96%,
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes klika-4 {
+  0%,
+  56% {
+    opacity: 0;
+    transform: scale(2);
+  }
+  60%,
+  88% {
+    opacity: 1;
+    transform: none;
+  }
+  96%,
+  100% {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .droga,
+  .klik {
+    animation: none;
+  }
+  .droga {
+    stroke-dashoffset: 0;
+  }
+}
