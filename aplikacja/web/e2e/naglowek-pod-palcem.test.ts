@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 
 import { odczytaj } from './lista.ts';
-import { expect, menuBelki, otworzGrupe, otworzWidok, test, ustoi, zMenu } from './zaplecze.ts';
+import { expect, menuBelki, otworzGrupe, otworzWidok, przerwaWGescie, test, ustoi, zMenu } from './zaplecze.ts';
 
 const TELEFON = { width: 390, height: 844 };
 
@@ -123,7 +123,7 @@ test.describe('nagłówek stoi od chwili kliknięcia', () => {
       await expect(grupa).toHaveAttribute('aria-expanded', 'true');
       await page.mouse.move(...(await srodek()));
       await page.mouse.down();
-      await page.waitForTimeout(trzyma);
+      await przerwaWGescie(page, trzyma);
       await page.mouse.up();
       await expect(grupa).toHaveAttribute('aria-expanded', 'false');
     });

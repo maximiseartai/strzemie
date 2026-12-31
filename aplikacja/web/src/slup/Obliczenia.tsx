@@ -50,7 +50,7 @@ function Arkusz({ w, nr }: PropsWidoku) {
             <Wybor nazwa="Zestaw sił" wartosc={String(nr)} opcje={w.s.dane.zestawy.map((z, i) => ({ wartosc: String(i), etykieta: skrotZestawu(z.nazwa) ?? `Pośredni, N ${zapis(z.N, 0)} kN` }))} onZmiana={(v) => ustawStan({ zestaw: Number(v) })} />
           </div>
           {rozdzialy.map((r) => (
-            <Zwiniete key={r.id} nazwa={r.tytul}>
+            <Zwiniete key={r.id} nazwa={r.tytul} miejsce={r.id} pokaz={r.id === wskazane}>
               <div className={css.tresc}>
                 {r.uwaga ? <p className={css.podstawa}><Tekst>{r.uwaga}</Tekst></p> : null}
                 {r.czesci.length > 0 ? <Przyciski><Przycisk znak={GraduationCap} aria-pressed={nauka} onClick={() => ustawNauke(!nauka)}>Krok po kroku</Przycisk></Przyciski> : null}

@@ -1,5 +1,5 @@
 /** EN 1990, tablica A1.2(B): obciążenie zmienne, które odciąża, ma współczynnik 0. Oczekiwane liczby są policzone tutaj, z tablicy. */
-import type { IdOddzialywania } from '@strzemie/silnik';
+import { wyborSzkodliwych, type IdOddzialywania } from '@strzemie/silnik';
 import { describe, expect, it } from 'vitest';
 import { kombinacjeSgn, policz, stanPlyty, WARSTWY, zbrojeniePlyty, type Plyta } from '../src/index.ts';
 import { plyta, prostokat } from './pomoc.ts';
@@ -37,6 +37,30 @@ describe('kombinacje płyty i tarczy', () => {
       const zWiodacym = Math.max(...[null, ...szkodzi.map((v) => v.d)].map(zmienne));
       const zTablicy = kombinacja === '6.10' ? stale(1.35) + zWiodacym : Math.max(stale(1.35) + zmienne(null), stale(0.85 * 1.35) + zWiodacym);
       expect(naj(pusta(dzialania, { kombinacja }), skutki)).toBeCloseTo(zTablicy, 9);
+    }
+  });
+
+  it('wypisane układy i szukanie najgorszego w silniku dają to samo, także na dachu z użytkowym H, śniegiem i wiatrem', () => {
+    const zestawy: (readonly IdOddzialywania[])[] = [['G', 'H', 'snieg'], ['G', 'H', 'wiatr', 'snieg'], ['G', 'B', 'H', 'snieg', 'wiatr'], ['G', 'H', 'H', 'temperatura', 'wiatr']];
+    let z = 11;
+
+    const liczba = () => {
+      z = (z * 1103515245 + 12345) % 2147483648;
+
+      return z / 1073741824 - 1;
+    };
+
+    for (const p of zestawy.flatMap((dzialania) => (['6.10', '6.10ab'] as const).map((kombinacja) => pusta(dzialania, { kombinacja })))) {
+      const dzialania = p.przypadki.map((v) => v.dzialanie);
+      const wybor = wyborSzkodliwych(dzialania, p.parametry);
+
+      expect(kombinacjeSgn(p).some(({ mnozniki }) => dzialania.some((d, i) => d === 'H' && mnozniki[i]! > 0) && dzialania.some((d, i) => (d === 'snieg' || d === 'wiatr') && mnozniki[i]! > 0))).toBe(false);
+
+      for (let nr = 0; nr < 100; nr++) {
+        const skutki = dzialania.map(liczba);
+
+        expect(naj(p, skutki)).toBeCloseTo(wybor(skutki).reduce((s, m, i) => s + m * skutki[i]!, 0), 9);
+      }
     }
   });
 

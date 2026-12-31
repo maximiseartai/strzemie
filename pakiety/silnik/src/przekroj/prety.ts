@@ -48,8 +48,8 @@ export function rozmiescPrety(projekt: Projekt, geometria: Geometria = geometria
       const fiMax = Math.max(...indeksy.map((i) => prety[i]!.srednica));
       const odstep = minOdstepPretow(fiMax, projekt.materialy.kruszywo);
       if (warstwa > 1) zasiegWarstw[strona] += odstep;
-      const wysokosc = (srednica: number) => {
-        const odSkraju = zasiegWarstw[strona] + srednica / 2;
+      const wysokosc = (srednica: number, glebiejMm = 0) => {
+        const odSkraju = zasiegWarstw[strona] + srednica / 2 + glebiejMm;
         return wBetonie(strona === 'dol' ? odSkraju : h - odSkraju, srednica, h);
       };
 
@@ -65,9 +65,9 @@ export function rozmiescPrety(projekt: Projekt, geometria: Geometria = geometria
         const miejsca = przydzielMiejsca(grupa.map((i) => prety[i]!));
         const z = pozycje(Math.max(...miejsca.flat()) + 1, odcinki);
         grupa.forEach((i, k) => {
-          const { srednica } = prety[i]!;
+          const { srednica, glebiejMm } = prety[i]!;
           wynik[i] = miejsca[k]!.map((m, nr) => ({
-            indeksGrupy: i, nr, z: z[m]!, srednica, As: poleKola(srednica), ...wysokosc(srednica),
+            indeksGrupy: i, nr, z: z[m]!, srednica, As: poleKola(srednica), ...wysokosc(srednica, glebiejMm),
           }));
         });
       }

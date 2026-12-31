@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 
 import { PRZYKLADY } from '../src/przemieszczenia/zadania.ts';
-import { expect, menuBelki, otworzSzczegoly, otworzWidok, test, zMenu } from './zaplecze.ts';
+import { expect, menuBelki, otworzSzczegoly, otworzWidok, poKlatkach, przerwaWGescie, test, zMenu } from './zaplecze.ts';
 
 const karta = (nazwa: string) => (page: Page) => page.getByRole('button', { name: nazwa, exact: true }).click();
 
@@ -119,7 +119,7 @@ async function przepadleStukniecia(page: Page): Promise<string[]> {
     await dotyk('touchEnd');
     await dotyk('touchStart', [x + width / 2, y + height / 2]);
     await dotyk('touchEnd');
-    await page.waitForTimeout(NAJDLUZSZY_ROZPED_MS);
+    await przerwaWGescie(page, NAJDLUZSZY_ROZPED_MS);
     const doszlo = await przycisk.getAttribute('data-stukniecia');
 
     const rozped = await page.evaluate(() => document.documentElement.dataset['rozped'] !== undefined);
@@ -144,7 +144,7 @@ test.describe('stuknięcie zaraz po szybkim pociągnięciu', () => {
       await page.goto('/');
       await expect(menuBelki(page)).toBeVisible();
       await otworz(page);
-      await page.waitForTimeout(700);
+      await poKlatkach(page, 42);
       expect(await przepadleStukniecia(page)).toEqual([]);
     });
   }
@@ -156,7 +156,7 @@ test.describe('stuknięcie zaraz po szybkim pociągnięciu', () => {
       test(ekran, async ({ page }) => {
         await page.goto('/');
         await otworz(page);
-        await page.waitForTimeout(700);
+        await poKlatkach(page, 42);
         expect(await przepadleStukniecia(page)).toEqual([]);
       });
     }

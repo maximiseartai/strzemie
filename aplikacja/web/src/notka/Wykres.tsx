@@ -66,7 +66,7 @@ export function Wykres({ dane, stan, os, wysokosc, podpory }: { dane: DaneWykres
         {poza.length > 0 ? <span>{opis.granica} {zakresLiczb(poza.flatMap((s) => skonczone(s.granica!)), dane)}, poza wykresem</span> : null}
         {przekroczone.length > 0 ? <span className={css.zle}>przekroczenie {przekroczone.map((p) => `od ${liczba(p.od, 'polozenie')} do ${zJednostka(p.do, 'polozenie')}`).join(', ')}</span> : null}
       </figcaption>
-      <svg width={os.szerokosc} height={wysokosc} role="img" aria-label={opis.nazwa}>
+      <svg width={os.szerokosc} height={wysokosc} role="img" aria-label={opis.nazwa} data-naglowek={`${opis.nazwa}, ${opis.jednostka}`}>
         {podzialki(zakres).map((v) => (
           <g key={v}>
             <line className={css.siatka} x1={lewy} x2={prawy} y1={py(v)} y2={py(v)} />

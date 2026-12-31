@@ -196,11 +196,16 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--odstep-kontrolki);
+  min-width: 0;
+}
+.podpis > :last-child {
+  flex-shrink: 10;
 }
 .kombinacja {
   display: flex;
   align-items: center;
   gap: var(--odstep-kontrolki);
+  min-width: 0;
   min-height: var(--cel);
   margin-left: calc(-1 * var(--odstep-kontrolki));
   padding: 0 var(--odstep-kontrolki);
@@ -211,6 +216,14 @@
   font-family: var(--kroj-waski);
   font-size: var(--t-1);
   font-variant-numeric: tabular-nums;
+}
+.kombinacja > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.kombinacja > svg {
+  flex-shrink: 0;
 }
 @media (hover: hover) and (pointer: fine) {
   .kombinacja:hover {

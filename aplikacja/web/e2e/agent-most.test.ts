@@ -209,11 +209,15 @@ test('nowy dokument od agenta zapisuje się sam, a do poprzedniego jest powrót'
   await expect(menuBelki(page)).toHaveText(STARTOWA.nazwa);
 });
 
-test('otwarte okno nie wstrzymuje zamknięcia programu, a plik traci adres', async ({ page, serwer }) => {
-  await page.goto('/');
-  await wlacz(page);
-  const start = Date.now();
-  await serwer.zakonczLagodnie();
-  expect(Date.now() - start).toBeLessThan(4000);
-  expect(JSON.parse(readFileSync(serwer.plikAgenta, 'utf8'))).toMatchObject({ adres: null });
+test.describe('program się zamyka', () => {
+  test.use({ spodziewane: /ERR_CONNECTION_REFUSED/ });
+
+  test('otwarte okno nie wstrzymuje zamknięcia programu, a plik traci adres', async ({ page, serwer }) => {
+    await page.goto('/');
+    await wlacz(page);
+    const start = Date.now();
+    await serwer.zakonczLagodnie();
+    expect(Date.now() - start).toBeLessThan(4000);
+    expect(JSON.parse(readFileSync(serwer.plikAgenta, 'utf8'))).toMatchObject({ adres: null });
+  });
 });

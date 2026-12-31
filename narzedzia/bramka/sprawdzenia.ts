@@ -65,7 +65,7 @@ export const SPRAWDZENIA: readonly Sprawdzenie[] = [
     polecenie: 'node narzedzia/ci/testy.ts',
     ...TESTY_VITEST,
     rdzenie: 4,
-    github: { zadanie: 'Testy', czesci: 7, wyborCzesci: (czesc, ileCzesci) => ` ${czesc}/${ileCzesci}` },
+    github: { zadanie: 'Testy', czesci: 12, wyborCzesci: (czesc, ileCzesci) => ` ${czesc}/${ileCzesci}` },
   },
   {
     id: 'weryfikacja',
@@ -79,7 +79,7 @@ export const SPRAWDZENIA: readonly Sprawdzenie[] = [
     polecenie: 'node narzedzia/ci/e2e.ts',
     ...TESTY_PLAYWRIGHT,
     rdzenie: 4,
-    github: { zadanie: 'Przeglądarka', czesci: 30, wyborCzesci: (czesc, ileCzesci) => ` ${czesc}/${ileCzesci}` },
+    github: { zadanie: 'Przeglądarka', czesci: 24, wyborCzesci: (czesc, ileCzesci) => ` ${czesc}/${ileCzesci}` },
   },
   {
     id: 'pulpit-windows',

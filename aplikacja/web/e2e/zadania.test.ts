@@ -224,8 +224,13 @@ test('poprawiona belka, rozdane kartki i zły plik', async ({ page }) => {
   await expect(page.getByText('Nie można otworzyć pliku „zly.json”')).toBeVisible();
 });
 
-test('każdy ekran zadania przechodzi axe', async ({ page, browserName }) => {
-  test.skip(browserName !== 'chromium', 'axe czyta drzewo strony, które w obu przeglądarkach jest to samo.');
+async function zadanieZDwiemaZmiennymi(page: Page): Promise<void> {
+  await zMenu(page, 'Zadanie dla studentów');
+
+  for (const n of ['Rozpiętość AB', 'Użytkowe']) await zmieniaj(page, n);
+}
+
+test('dostępność: pusta kartka, okienko z wartościami i dane', async ({ page }) => {
   await zMenu(page, 'Zadanie dla studentów');
   await bezUwag(page, 'pusta');
   for (const n of ['Rozpiętość AB', 'Użytkowe']) await zmieniaj(page, n);
@@ -234,6 +239,10 @@ test('każdy ekran zadania przechodzi axe', async ({ page, browserName }) => {
   await page.keyboard.press('Escape');
   await expect(page.getByRole('region', { name: 'Przykłady' })).toBeVisible();
   await bezUwag(page, 'dane');
+});
+
+test('dostępność: pytania, klucz i kartki', async ({ page }) => {
+  await zadanieZDwiemaZmiennymi(page);
   await czesc(page, 'Pytania').click();
   await page.getByRole('button', { name: 'Dodaj: Błąd' }).click();
   await bezUwag(page, 'pytania');
@@ -242,7 +251,11 @@ test('każdy ekran zadania przechodzi axe', async ({ page, browserName }) => {
   await bezUwag(page, 'klucz');
   await page.getByRole('button', { name: 'Drukuj kartki i klucz' }).click();
   await bezUwag(page, 'kartki');
-  await page.keyboard.press('Escape');
+});
+
+test('dostępność: zadanie widziane przez studenta', async ({ page }) => {
+  await zadanieZDwiemaZmiennymi(page);
+  await czesc(page, 'Klucz').click();
   await page.getByRole('button', { name: 'Zobacz numer 2 tak jak student' }).click();
   await wpisz(page.getByRole('list', { name: 'Twoje liczby' }).getByRole('textbox').first(), '3');
   await bezUwag(page, 'student');

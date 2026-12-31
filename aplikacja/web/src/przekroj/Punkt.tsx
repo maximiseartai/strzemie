@@ -20,7 +20,7 @@ import { Strefy } from './Rdzen.tsx';
 import { useSzerokosc } from './szerokosc.ts';
 import { Uchwyt } from './Uchwyt.tsx';
 import { obrysBetonu, utworzUklad, type Kolumna, type Uklad } from './uklad.ts';
-import type { Format } from './zapisz.ts';
+import type { Sposob } from '../druk/zapis.ts';
 import { ZapisRysunku } from './ZapisRysunku.tsx';
 import css from './przekroj.module.css';
 import rdzen from './rdzen.module.css';
@@ -29,7 +29,7 @@ import { zKropka } from '@strzemie/silnik/zapis';
 
 interface Props extends ZCzego {
   uchwyt: UchwytDymkow;
-  onZapisz: (svg: SVGSVGElement, format: Format) => void;
+  onZapisz: (svg: SVGSVGElement, sposob: Sposob) => void;
 }
 
 export default function Punkt(props: Props) {
@@ -69,7 +69,7 @@ function WBelce({ uchwyt, onZapisz, material, onMaterial, wynik, przekroj }: Pro
           {wBok ? <PoleLiczbowe etykieta="Punkt w prawo od osi" jednostka="mm" wartosc={-punkt.z || 0} onZmiana={(w) => wybierz({ ...punkt, z: -w })} krok={10} krokMaly={1} krokDuzy={50} miejsca={0} /> : null}
         </div>
       </div>
-      <Przyciski><ZapisRysunku onZapisz={(format) => onZapisz(rysunek.current!, format)} /></Przyciski>
+      <Przyciski><ZapisRysunku onZapisz={(sposob) => onZapisz(rysunek.current!, sposob)} /></Przyciski>
     </>
   );
 }

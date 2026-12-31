@@ -92,6 +92,10 @@ sub,
   line-height: 0;
 }
 
+.katex .vlist-t {
+  pointer-events: none;
+}
+
 :focus-visible {
   outline: var(--obrys);
   outline-offset: 2px;

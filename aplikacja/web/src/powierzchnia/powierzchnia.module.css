@@ -216,6 +216,11 @@
   width: var(--znak);
   height: var(--znak);
 }
+@container lewy (max-width: 19em) {
+  .etykieta svg {
+    display: none;
+  }
+}
 .blok h2 {
   font-size: var(--t-2);
 }
@@ -300,7 +305,7 @@ p.zleZdanie {
   text-align: right;
 }
 
-@media (max-width: 47.99em) {
+@media (max-width: 37.49em) {
   /* Wybrane narzędzie ma mniej pól niż dane, ale rysunek nad nim nie może przez to skoczyć pod palcem, który w niego celuje. */
   .pasek {
     min-height: 40dvh;

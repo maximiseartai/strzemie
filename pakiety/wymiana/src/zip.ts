@@ -41,7 +41,7 @@ const TABLICA_CRC = Uint32Array.from({ length: 256 }, (_, n) => {
   return c;
 });
 
-function crc32(dane: Uint8Array): number {
+export function crc32(dane: Uint8Array): number {
   let c = 0xffffffff;
 
   for (const b of dane) c = TABLICA_CRC[(c ^ b) & 0xff]! ^ (c >>> 8);
@@ -101,6 +101,8 @@ const PIERWSZY_STYCZNIA_1980 = 0x21;
 
 const WERSJA_ZIP = 20;
 
+const NAZWA_W_UTF8 = 0x0800;
+
 export async function spakuj(pliki: readonly (readonly [nazwa: string, tresc: string | Bajty])[]): Promise<Bajty> {
   const wyjscie: Uint8Array[] = [];
   const katalog: Uint8Array[] = [];
@@ -114,6 +116,7 @@ export async function spakuj(pliki: readonly (readonly [nazwa: string, tresc: st
 
     const wspolne = (v: DataView, i: number): void => {
       v.setUint16(i, WERSJA_ZIP, true);
+      v.setUint16(i + 2, n.length > nazwa.length ? NAZWA_W_UTF8 : 0, true);
       v.setUint16(i + 4, DEFLATE, true);
       v.setUint16(i + 8, PIERWSZY_STYCZNIA_1980, true);
       v.setUint32(i + 10, crc, true);

@@ -31,6 +31,7 @@ Program nie zawiera AI, losowości bez jawnego ziarna ani zapytań do zewnętrzn
 | `pakiety/uproszczony` | `szybki.ts`: szybki algorytm, wersja 2. `szukaj.ts`: przegląd setek tysięcy belek tym algorytmem. `algorytmy.ts`: zamrożone kody A, B i C z pierwszego eksperymentu | nic, także nie silnik |
 | `pakiety/zestaw` | zestaw przykładów i ich format, ocena algorytmów, `potwierdz.ts`: silnik potwierdza belkę znalezioną przez przegląd | silnik, uproszczony |
 | `pakiety/zadania` | plik zadania, warianty z numeru na liście, klucz i sprawdzanie liczb studenta, opis w [ZADANIA.md](ZADANIA.md). Bez ekranu | silnik, zod |
+| `pakiety/obrona` | pytania z obrony o policzoną ramę: rygiel, słup, stopa i śnieg. Liczba w odpowiedzi powstaje tylko ze śladu obliczeń, a „co się zmieni, gdy…” liczy całą ramę od nowa. Bez ekranu | silnik, uklady, klimat, edycja |
 | `aplikacja/serwer` | zapis projektów (SQLite) po `npm start`, API, generator zestawu przykładów, eksport, serwer MCP i most do okna (`src/agent`). Wersja ze strony go nie ma | silnik, uklady, strop, uproszczony, narzedzia |
 | `aplikacja/web` | interfejs, zapis w przeglądarce, belka w linku | silnik, uklady, strop, uproszczony, zadania, zestaw |
 | `aplikacja/pulpit` | aplikacja na komputer: okno, menu, pliki i linki z systemu, paczki. Ten sam interfejs i serwer. Opis: [PULPIT.md](PULPIT.md) | serwer, a z web tylko umowa w `api/pulpit-umowa.ts` |
@@ -169,6 +170,10 @@ function zlozStan(przypadki, wspolczynniki): { sily; ugiecie; reakcje }
 
 // nieliniowa/krzywa-mk.ts  krzywaMK(model, sekcja, strona, materialy): KrzywaMK
 // nieliniowa/proba.ts      proba(projekt, opcje): Proba
+// nieliniowa/osobno.ts     nosnosciOsobno(model): przy jakim obciążeniu belka się zegnie, a przy jakim zetnie. Mniejsza z nich to wynik próby
+// nieliniowa/po-peknieciu.ts  fazyBelki(projekt): co belka ciągła niesie dalej, gdy pęknie nad podporą. Każde pęknięcie to nowy przegub i nowy rozkład sił
+// pomylka/                 skutekPomylki(projekt, pomylka): ta sama belka z błędem z budowy. Projekt się nie zmienia, pomyłka to osobny projekt.
+//                          rozklad.ts nakłada na wynik rozrzut z laboratoriów, a miarka.ts mówi, czy takie belki w ogóle badano. Bez tego nie ma jednej liczby
 
 // pozar/index.ts      analizaPozarowa(model, zimna, ustawienia): AnalizaPozarowa;  sladPozaru(model, zimna, ustawienia, id). Bez ustawień pożar jest wyłączony
 // pozar/pole.ts       temperatura w przekroju w czasie. Kształt bierze z `kawalki`, więc skrzynka ma prawdziwy otwór

@@ -184,6 +184,7 @@
   display: flex;
   align-items: center;
   gap: var(--odstep-kontrolki);
+  min-width: 0;
   min-height: var(--cel);
   padding: 0 var(--odstep-kontrolki);
   margin: 0 calc(-1 * var(--odstep-kontrolki));
@@ -203,6 +204,7 @@
   position: relative;
   display: flex;
   width: 7.5rem;
+  min-width: 2rem;
   height: 6px;
 }
 .gradient {

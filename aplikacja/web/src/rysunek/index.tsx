@@ -53,7 +53,7 @@ function Arkusze({ rysunek, opcje }: Extract<Zrodlo, { rysunek: RysunekZbrojenia
 
   return (
     <PodgladKartek
-      tytul={TYTUL} format={format}
+      tytul={TYTUL} nazwa={rysunek.nazwa} format={format}
       narzedzia={(
         <>
           {opcje ? <OpcjePretow zRyglem={opcje === 'pretyIRygiel'} /> : null}

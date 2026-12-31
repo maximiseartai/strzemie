@@ -3,7 +3,7 @@ import { useEffect } from 'react';
 import { BookOpen, Eye } from 'lucide-react';
 import { Granica } from '../powloka/Granica.tsx';
 import { ZPaskami, type ZakladkaPaska } from '../powloka/Paski.tsx';
-import { useUklad as useUkladOkna, useZasloniete } from '../powloka/uklad.ts';
+import { useUklad as useUkladOkna, useWaskiRysunek, useZasloniete } from '../powloka/uklad.ts';
 import { useUklad } from '../stan/uklad.ts';
 import { useWidok } from '../stan/widok.ts';
 import { Dane, Odpowiedz } from './Kolumna.tsx';
@@ -45,10 +45,10 @@ export default function EkranStopy() {
   const Dokument = widok === 'wykresy' ? WykresyStopy : widok === 'obliczenia' ? Obliczenia : null;
   return (
     <ZPaskami srodek={Dokument ? 'dokument' : 'bryla'} szczegoly={SZCZEGOLY} otwarte={otwarte} odpowiedz={<Odpowiedz u={uklad} />} dane={<Dane u={uklad} telefon={telefon} />}>
-      <Granica>{Dokument ? <div className={css.widok}><Dokument /></div> : <Bryla telefon={telefon} />}</Granica>
+      <Granica>{Dokument ? <div className={css.widok}><Dokument /></div> : <Bryla />}</Granica>
     </ZPaskami>
   );
 }
 
 /** Osobno, żeby ciągnięta krawędź paska odświeżała tylko rysunek. */
-const Bryla = ({ telefon }: { telefon: boolean }) => <Rysunek {...useZasloniete()} telefon={telefon} />;
+const Bryla = () => <Rysunek {...useZasloniete()} telefon={useWaskiRysunek()} />;

@@ -1296,7 +1296,7 @@ figure > figcaption {
   }
 }
 
-@media (max-width: 47.99em) {
+@media (max-width: 37.49em) {
   /* W przegubie składowych jest pięć i zasłoniłyby całą ramę. */
   .odczyt {
     position: static;
@@ -1366,6 +1366,20 @@ figure > figcaption {
 }
 .maleNiewiadome {
   width: min(100%, 26rem);
+}
+.znaczenie {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  align-items: center;
+  gap: var(--odstep-kontrolki) var(--odstep-grupy);
+  margin: 0;
+}
+.znaczenie dd {
+  margin: 0;
+}
+.trescKroku > .zdanieRownania {
+  color: var(--tekst);
+  font-weight: 600;
 }
 .poleLinii {
   fill: color-mix(in oklab, var(--dane-1) 50%, var(--tlo));

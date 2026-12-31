@@ -60,6 +60,14 @@ export { najwiekszeCienkoscienneMPa, wSciancePodMomentemMPa, wzorCienkoscienny, 
 
 export { skrecanieKlockow, type SkrecanieKlockow } from './przekroj/scinanie-klockow.ts';
 
+export { katSkrecenia, type KatSkrecenia } from './przekroj/kat-skrecenia.ts';
+
+export { wyprowadzenieEulera, wyprowadzenieMomentuStatycznego } from './przekroj/wyprowadzenia.ts';
+
+export {
+  katRownychNaprezen, krokiRownychMomentow, momentPoZmianieOsi, rowneMomenty, skrecanieOdSily, type KatRownychNaprezen, type MomentPoZmianieOsi, type RowneMomenty, type SkrecanieOdSily, type ZmianaOsi,
+} from './przekroj/pytania-o-przekroj.ts';
+
 export { krokiWyboczenia, naprezenieKrytyczne, smukloscGraniczna, wyboczenieKlockow, type PretSciskany, type Wyboczenie } from './przekroj/wyboczenie-klockow.ts';
 
 export {
@@ -72,6 +80,14 @@ export { naprezenieHubera, naprezenieTreski, odksztalcenia, type Odksztalcenia }
 export { strefaSciskana, strefaWStacji, type StrefaSciskana } from './przekroj/strefa-sciskana.ts';
 
 export { obrotBelki, podporaWBok, podporyWzdluz, przestrzenBelki, skladowe, trzymanaZBoku, trzymaWBok, type Przestrzen, type Skladowe } from './przekroj/kierunek.ts';
+
+export { NAZWY_POMYLEK, POMYLKI, zPomylka, type BelkaZPomylka, type IdPomylki } from './pomylka/pomylki.ts';
+
+export { skutekPomylki, skutkiPomylek, type SkutekPomylki, type StanBelkiZPomylka, type Werdykt, type WynikPomylki } from './pomylka/skutek.ts';
+
+export { zdanieLiczby, zdanieSkutku } from './pomylka/slowa.ts';
+
+export type { OdcinekDrogi } from './nieliniowa/po-peknieciu.ts';
 
 export * from './domyslne.ts';
 

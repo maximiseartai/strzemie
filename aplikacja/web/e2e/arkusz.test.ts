@@ -5,7 +5,7 @@ import { PRZYKLADY_ZE_STUDIOW } from '../src/przyklady/ze-studiow.ts';
 import { ile } from './lista.ts';
 import { kartki } from './papier.ts';
 import { pl } from './silnik.ts';
-import { doDruku, expect, odpowiedz, otworzWidok, test, zMenu } from './zaplecze.ts';
+import { doDruku, expect, odpowiedz, otworzPrzyklad, otworzWidok, test } from './zaplecze.ts';
 
 const { projekt: ZEBRO } = PRZYKLADY_ZE_STUDIOW.find((p) => p.id === 'S5')!;
 const wynik = analizuj(ZEBRO);
@@ -15,11 +15,7 @@ const minus = (v: number, miejsca = 1) => pl(v, miejsca).replace('-', '−');
 
 async function otworzZebro(page: Page): Promise<void> {
   await page.goto('/');
-  await zMenu(page, 'Przykładowe belki');
-  await page.getByRole('button', { name: ZEBRO.nazwa }).click();
-  // Na dotyku pierwsze stuknięcie pokazuje opis, a belkę otwiera przycisk w nim.
-  const otworz = page.getByRole('button', { name: 'Otwórz belkę' });
-  if (await otworz.isVisible().catch(() => false)) await otworz.click();
+  await otworzPrzyklad(page, ZEBRO.nazwa);
   await expect(odpowiedz(page)).toHaveText(/^Belka wytrzyma/);
 }
 const uchwyt = (page: Page, nazwa: string | RegExp, nr = 0) => page.getByRole('slider', { name: nazwa }).nth(nr);

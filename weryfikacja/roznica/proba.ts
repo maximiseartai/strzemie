@@ -139,8 +139,12 @@ export interface Wynik {
 const PRZEKROJOWE = new Set<string>(['otulina', 'gammaC', 'beton', 'fyd', 'prostokat', 'sciskane', 'metoda']);
 const MNOZNIK: Record<WielkoscWyniku, readonly number[]> = { M: [1000, 1e-3], V: [1000], R: [1000], As: [100], MRd: [1000], ugiecie: [0.1], rysa: [1e-3] };
 
+export const ZAPISY = ['pełny zapis', 'trzy cyfry'] as const;
+
+export type Zapis = (typeof ZAPISY)[number];
+
 /** @param powody jeden albo dwa z listy znanych, albo jeden spoza niej. null = ta zmiana niczego w tej belce nie rusza. */
-export function sprawdz(ziarno: number, powody: readonly string[], zestaw: Zestaw, trzyCyfry: boolean): Wynik | null {
+export function sprawdz(ziarno: number, powody: readonly string[], zestaw: Zestaw): Record<Zapis, Wynik> | null {
   const r = losowe(ziarno);
   const wylosowana = losowaBelka(r);
   const projekt = naProjekt(wylosowana);
@@ -195,17 +199,27 @@ export function sprawdz(ziarno: number, powody: readonly string[], zestaw: Zesta
     if (!bezNiego.some((v, i) => Math.abs(cudze[i]! / v - 1) > 0.006)) return null;
   }
 
-  const wpisane = liczby.map((v, i): CudzaLiczba => {
+  const wpisane = (zapis: Zapis): CudzaLiczba[] => liczby.map((v, i) => {
     const rzad = Math.floor(Math.log10(Math.abs(v)));
-    const cyfry = trzyCyfry || zaokraglone ? 3 : 5;
+    const cyfry = zapis === 'trzy cyfry' || zaokraglone ? 3 : 5;
     const wartosc = Number(v.toPrecision(cyfry));
     // Kto zaokrąglił po drodze, a potem wpisał „165,0”, nie zostawia śladu zaokrąglenia w zapisie.
     const krok = 10 ** (rzad + 1 - (zaokraglone ? 5 : cyfry));
     return { ...lista[i]!, wartosc, dokladnosc: krok / 2 };
   });
-  const w = rozpoznaj(rachunek, wpisane);
   const nazwa = (p: readonly string[]) => [...p].sort().join('+');
   const prawdziwe = nazwa(powody);
-  const miejsce = zaokraglone && w.wniosek === 'zgodne' ? 0 : w.dopasowania.findIndex((d) => nazwa(d.powody) === prawdziwe);
-  return { prawdziwe: [...powody], wniosek: w.wniosek, miejsce, pierwszy: w.dopasowania[0] ? nazwa(w.dopasowania[0].powody) : w.wniosek, obcy: !(zaokraglone && w.wniosek === 'zgodne') && (w.dopasowania[0]?.powody ?? []).some((q) => !powody.includes(q)), inne: w.inne, szansa: w.dopasowania[0]?.szansa ?? 0, belka: ziarno };
+
+  const rozpoznany = (zapis: Zapis): Wynik => {
+    const w = rozpoznaj(rachunek, wpisane(zapis));
+    const zgodne = zaokraglone && w.wniosek === 'zgodne';
+    const [pierwsze] = w.dopasowania;
+
+    return {
+      prawdziwe: [...powody], wniosek: w.wniosek, miejsce: zgodne ? 0 : w.dopasowania.findIndex((d) => nazwa(d.powody) === prawdziwe), pierwszy: pierwsze ? nazwa(pierwsze.powody) : w.wniosek,
+      obcy: !zgodne && (pierwsze?.powody ?? []).some((q) => !powody.includes(q)), inne: w.inne, szansa: pierwsze?.szansa ?? 0, belka: ziarno,
+    };
+  };
+
+  return { 'pełny zapis': rozpoznany('pełny zapis'), 'trzy cyfry': rozpoznany('trzy cyfry') };
 }

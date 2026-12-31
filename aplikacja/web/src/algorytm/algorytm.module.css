@@ -170,7 +170,7 @@
     text-underline-offset: 0.25em;
   }
 }
-@media (max-width: 47.99em) {
+@media (max-width: 37.49em) {
   .zdanie {
     padding: 0 var(--brzeg) var(--odstep-grupy);
   }

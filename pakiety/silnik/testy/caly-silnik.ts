@@ -28,8 +28,18 @@ const CELOWO_PUSTE: ReadonlySet<string> = new Set(['sigmaPretow', 'sigmaStrzemio
 
 export interface Usterka { funkcja: string; blad: string }
 
-/** @param wolne czy liczyć też to, co trwa dłużej: dobór, pytania o obciążenie i ruch po pęknięciu */
-export function obejdzSilnik(projekt: Projekt, wolne: { dobor?: boolean; uniesie?: boolean; pekniecie?: boolean } = { dobor: true, uniesie: true, pekniecie: true }): Usterka[] {
+export interface WolneFunkcje {
+  readonly dobor?: boolean;
+  readonly uniesie?: boolean;
+  readonly pekniecie?: boolean;
+}
+
+export interface Obejscie {
+  readonly usterki: readonly Usterka[];
+  readonly policzony: boolean;
+}
+
+export function obejdzSilnik(projekt: Projekt, wolne: WolneFunkcje = { dobor: true, uniesie: true, pekniecie: true }): Obejscie {
   const usterki: Usterka[] = [];
   const wolaj = <T>(funkcja: string, f: () => T, sprawdz = true): T | null => {
     try {
@@ -44,6 +54,7 @@ export function obejdzSilnik(projekt: Projekt, wolne: { dobor?: boolean; uniesie
   };
 
   const wynik = wolaj('analizuj', () => analizuj(projekt));
+  const policzony = wynik?.ok === true;
   if (wynik?.ok) {
     const { analiza } = wynik;
     for (const s of analiza.sprawdzenia) wolaj(`sladObliczen ${s.id}`, () => sladObliczen(wynik, s.id));
@@ -65,7 +76,7 @@ export function obejdzSilnik(projekt: Projekt, wolne: { dobor?: boolean; uniesie
     wolaj('ileUniesieIstniejaca', () => ileUniesieIstniejaca(projekt, pytania[0]!, ['beton', 'stal', 'strzemiona', 'pretyGorne', 'zakotwienie']));
   }
   const model = wolaj('zbudujModel', () => zbudujModel(projekt), false);
-  if (!model) return usterki;
+  if (!model) return { usterki, policzony };
   for (const materialy of ['srednie', 'obliczeniowe'] as const) {
     for (const s of model.sekcje) for (const strona of ['dol', 'gora'] as const) wolaj(`krzywaMK ${materialy}`, () => krzywaMK(model, s, strona, materialy));
     const p = wolaj(`proba ${materialy}`, () => probaModelu(model, { materialy }));
@@ -75,5 +86,5 @@ export function obejdzSilnik(projekt: Projekt, wolne: { dobor?: boolean; uniesie
     wolaj('ksztaltyCzesci', () => ksztaltyCzesci(model, ruch, p.proba.kroki.at(-1)!.pola));
     wolaj('odłamki', () => ruch.odlamki.map((o) => polozenieOdlamka(o, ruch.czas)));
   }
-  return usterki;
+  return { usterki, policzony };
 }

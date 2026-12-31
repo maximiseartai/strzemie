@@ -260,6 +260,9 @@
   padding-top: var(--odstep-grupy);
   overflow-x: auto;
 }
+.skutek {
+  font-weight: 600;
+}
 .cienkie h3 {
   font-size: var(--t-2);
 }
@@ -270,7 +273,7 @@
   padding-top: var(--odstep-grupy);
   border-top: var(--linia);
 }
-.odwrotnie > .grupa {
+:is(.odwrotnie, .cienkie) > .grupa {
   max-width: 24rem;
 }
 .podparcie {
@@ -454,7 +457,7 @@ svg.plansza {
   stroke-width: 2;
 }
 
-@media (max-width: 47.99em) {
+@media (max-width: 37.49em) {
   .slup {
     grid-template-columns: minmax(0, 1fr);
   }

@@ -72,9 +72,9 @@ export function Rysowanie({ telefon }: { telefon: boolean }) {
       {/* Na telefonie pod rysunkiem jest jedno miejsce. W trakcie rysowania należy do narzędzia, więc rysunek nie zmienia wysokości, a potem do zaznaczonej rzeczy. */}
       {telefon && rysuje ? <><Narzedzia /><NastepnyKrok /><OpcjeNarzedzia /><Zaznaczone zwiezle /></>
         : telefon && jestZaznaczenie ? <Zaznaczone />
-          // Rama ze schematami jest już narysowana, więc najpierw stoi to, co się z niej czyta, a narzędzia czekają niżej.
-            : lista && !telefon ? <>{lista}<Zaznaczone /><NastepnyKrok /><Narzedzia /><OpcjeNarzedzia /><PolaZaczatku /><DaneKonstrukcji /></>
-              : <><Narzedzia />{lista}<NastepnyKrok /><PolaZaczatku /><OpcjeNarzedzia /><Zaznaczone /><DaneKonstrukcji /></>}
+          // Grupy danych stoją przed długimi listami, więc widać je bez przewijania także na małym laptopie.
+            : lista && !telefon ? <><Zaznaczone /><NastepnyKrok /><DaneKonstrukcji />{lista}<Narzedzia /><OpcjeNarzedzia /><PolaZaczatku /><PowielWGlab /></>
+              : <><Narzedzia />{lista}<NastepnyKrok /><OpcjeNarzedzia /><Zaznaczone /><DaneKonstrukcji /><PolaZaczatku /><PowielWGlab /></>}
     </section>
   );
 }
@@ -417,24 +417,27 @@ function DaneKonstrukcji() {
   const { obciazenia } = co === 'obwiednia' ? u : naRysunku(u, co);
   const otworz = (id: NonNullable<typeof otwarte>) => (o: boolean) => ustaw({ otwarte: o ? id : null });
   return (
-    <>
-      <div>
-        <Wiersz znak={ZNAK_GRUPY.przekroj} nazwa="Kształt" streszczenie={typy.length === 1 ? nazwaKsztaltuPreta(typy[0]!) : `${typy.length} typy`} klawisz="K" otwarty={otwarte === 'ksztalt'} onZmiana={otworz('ksztalt')}><Typy u={u} typy={typy} /></Wiersz>
-        <Wiersz znak={ZnakPreta} nazwa="Pręty" streszczenie={String(u.prety.length)} klawisz="P" otwarty={otwarte === 'prety'} onZmiana={otworz('prety')}>
-          <ul className={css.lista}>
-            {u.prety.map((p) => <li key={p.id}><button type="button" onClick={() => zaznacz({ co: 'prety', ids: [p.id] })}><span>{nazwaPreta(u, p)}</span><span>{zJednostka(dlugosc(u, p), 'polozenie')}</span><ChevronRight size={16} aria-hidden /></button></li>)}
-          </ul>
-        </Wiersz>
-        <Wiersz znak={ZNAK_GRUPY.obciazenia} nazwa="Obciążenia" streszczenie={`${obciazenia.length}${typeof co === 'string' && maCiezar(u) ? ' i ciężar własny' : ''}`} klawisz="O" otwarty={otwarte === 'obciazenia'} onZmiana={otworz('obciazenia')}>
-          <ZaznacznikUkladu nazwa="Ciężar własny" wartosc={maCiezar(u)} onZmiana={(tak) => zmienUklad((q) => zCiezarem(q, tak))} />
-          <ul className={css.lista}>
-            {obciazenia.map((o) => <li key={o.id}><button type="button" onClick={() => pokazObciazenie(u, o.id)}><span>{nazwaZeStropu(o) ?? NAZWA_OBCIAZENIA[o.rodzaj]}, {gdzieLezy(u, o)}</span><span>{slowemWartosc(o)}</span><ChevronRight size={16} aria-hidden /></button></li>)}
-          </ul>
-        </Wiersz>
-      </div>
-      <div className={css.pod}><Przycisk znak={ZnakWGlab} onClick={() => powielWGlabIPokaz(u)}>Powiel w głąb</Przycisk></div>
-    </>
+    <div>
+      <Wiersz znak={ZNAK_GRUPY.przekroj} nazwa="Kształt" streszczenie={typy.length === 1 ? nazwaKsztaltuPreta(typy[0]!) : `${typy.length} typy`} klawisz="K" otwarty={otwarte === 'ksztalt'} onZmiana={otworz('ksztalt')}><Typy u={u} typy={typy} /></Wiersz>
+      <Wiersz znak={ZnakPreta} nazwa="Pręty" streszczenie={String(u.prety.length)} klawisz="P" otwarty={otwarte === 'prety'} onZmiana={otworz('prety')}>
+        <ul className={css.lista}>
+          {u.prety.map((p) => <li key={p.id}><button type="button" onClick={() => zaznacz({ co: 'prety', ids: [p.id] })}><span>{nazwaPreta(u, p)}</span><span>{zJednostka(dlugosc(u, p), 'polozenie')}</span><ChevronRight size={16} aria-hidden /></button></li>)}
+        </ul>
+      </Wiersz>
+      <Wiersz znak={ZNAK_GRUPY.obciazenia} nazwa="Obciążenia" streszczenie={`${obciazenia.length}${typeof co === 'string' && maCiezar(u) ? ' i ciężar własny' : ''}`} klawisz="O" otwarty={otwarte === 'obciazenia'} onZmiana={otworz('obciazenia')}>
+        <ZaznacznikUkladu nazwa="Ciężar własny" wartosc={maCiezar(u)} onZmiana={(tak) => zmienUklad((q) => zCiezarem(q, tak))} />
+        <ul className={css.lista}>
+          {obciazenia.map((o) => <li key={o.id}><button type="button" onClick={() => pokazObciazenie(u, o.id)}><span>{nazwaZeStropu(o) ?? NAZWA_OBCIAZENIA[o.rodzaj]}, {gdzieLezy(u, o)}</span><span>{slowemWartosc(o)}</span><ChevronRight size={16} aria-hidden /></button></li>)}
+        </ul>
+      </Wiersz>
+    </div>
   );
+}
+
+function PowielWGlab() {
+  const u = useUklad((s) => s.uklad)!;
+
+  return u.prety.length === 0 ? null : <div className={css.pod}><Przycisk znak={ZnakWGlab} onClick={() => powielWGlabIPokaz(u)}>Powiel w głąb</Przycisk></div>;
 }
 
 function powielWGlabIPokaz(u: Uklad): void {

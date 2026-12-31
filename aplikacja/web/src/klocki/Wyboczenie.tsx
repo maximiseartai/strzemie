@@ -1,13 +1,14 @@
 /** Pręt z tego przekroju ściskany osiowo: podparcie w dwóch płaszczyznach, wykres σ_kr od smukłości i cała droga do siły krytycznej. */
 import { useMemo, useState, type ReactNode } from 'react';
 import { GraduationCap } from 'lucide-react';
-import { krokiWyboczenia, naprezenieKrytyczne, wyboczenieKlockow, type PretSciskany, type PrzekrojKlockow, type PrzekrojZKlockow, type Wyboczenie } from '@strzemie/silnik';
+import { krokiWyboczenia, naprezenieKrytyczne, wyboczenieKlockow, wyprowadzenieEulera, type PretSciskany, type PrzekrojKlockow, type PrzekrojZKlockow, type Wyboczenie } from '@strzemie/silnik';
 import { Tok } from '../obliczenia/Slad.tsx';
 import { PoleLiczbowe, Przycisk, Przyciski, Wybor } from '../ui/index.tsx';
 import { ZnakSlupa } from '../ui/znaki.tsx';
 import { cyfry } from './liczby.ts';
 import { PytanieOdwrotne } from './PytanieOdwrotne.tsx';
 import { useKlocki, zakonczGest, zmien } from './stan.ts';
+import { Wyprowadzenie } from './Wyprowadzenie.tsx';
 import css from './klocki.module.css';
 import { zKropka } from '@strzemie/silnik/zapis';
 
@@ -40,6 +41,7 @@ function Karta({ p, s }: { p: PrzekrojKlockow; s: Slup }) {
   const cechy = useMemo(() => (s.podane ? { A: 100 * s.podane.poleCm2, Ix: 1e4 * s.podane.IyCm4, Iy: 1e4 * s.podane.IzCm4, Ixy: 0 } : p), [p, s.podane]);
   const w = useMemo(() => wyboczenieKlockow(cechy, d), [cechy, d]);
   const kroki = useMemo(() => krokiWyboczenia(cechy, d, w), [cechy, d, w]);
+  const eulera = useMemo(() => wyprowadzenieEulera(cechy, d, w), [cechy, d, w]);
   const ustaw = (zmiana: Partial<Slup>, gest: string | null) => zmien((q) => ({ ...q, slup: { ...NA_POCZATEK, ...q.slup, ...zmiana } }), gest);
   const material = (klucz: 'E' | 'f', v: number) => zmien((q) => ({ ...q, material: { ...q.material, rodzaj: 'wlasny', [klucz]: v } }), `material:${klucz}`);
   const [a, b] = w.plaszczyzny;
@@ -60,6 +62,7 @@ function Karta({ p, s }: { p: PrzekrojKlockow; s: Slup }) {
       </div>
       <Przyciski><Przycisk znak={GraduationCap} aria-pressed={nauka} onClick={() => uczSie(!nauka)}>Krok po kroku</Przycisk></Przyciski>
       <Tok kroki={kroki} nauka={nauka} />
+      <Wyprowadzenie tytul="Skąd wzór na σ_kr" kroki={eulera} />
       <PytanieOdwrotne A={cechy.A} zLiczb={s.podane !== undefined} dane={d} wyboczenie={w} onDlugosc={(L) => ustaw({ L }, null)} />
     </>
   );

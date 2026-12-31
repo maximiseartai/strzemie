@@ -5,12 +5,13 @@ import { useShallow } from 'zustand/react/shallow';
 import type { Policzony, WiezUkladu } from '@strzemie/uklady';
 import {
   doCyfr, doKontroli, indeksPrzyczyny, kluczWiezi, kontrola, nalozenie, odPrzyczyn, odPrzypadku, rownania, stopienNiewyznaczalnosci, symbolStopnia, symbolWiezi, teSame, tex4,
-  ukladyPodstawowe, wspolczynnik, wykresJednostkowy, wykresPrzyczyny, wyrazWolny, type MetodaSil, type MetodaZapisu, type Oznaczenia, type Przyczyna, type Rownania,
+  ukladyPodstawowe, wspolczynnik, znaczenieMetodySil, wykresJednostkowy, wykresPrzyczyny, wyrazWolny, type MetodaSil, type MetodaZapisu, type Oznaczenia, type Przyczyna, type Rownania,
 } from '@strzemie/metody';
 import { Pojecie } from '../obliczenia/Pojecie.tsx';
 import { Wzor } from '../obliczenia/Wzor.tsx';
 import { Kroki, type KrokMetody } from './Krok.tsx';
 import { jednostkaWykresu, krokKontroli, wezelWiezi } from './KrokKontroli.tsx';
+import { krokZnaczenia, type RownanieZeZnaczeniem } from './KrokZnaczenia.tsx';
 import { krokNaprezen, krokProfili } from './KrokiProfili.tsx';
 import { wKolorze, znakStanu, type ZnakStanu } from './kolory-stanow.ts';
 import { W4 } from './liczby.ts';
@@ -85,6 +86,7 @@ export const KrokiSil = memo(function KrokiSil({ podstawa, wynik, metoda, gotowa
         </>
       ) : null,
     },
+    krokZnaczenia('sily', m && r ? znaczenieSil(m, r, przyczyny, indeks, litery) : [], czeka),
     {
       id: 'nalozenie', tytul: kratownica ? 'Nałożenie: siły w prętach' : 'Nałożenie: wykresy końcowe', czeka,
       tresc: m && r && po ? <Nalozenie metoda={m} r={r} po={po} przyczyny={przyczyny} oznaczenia={o} kratownica={kratownica} /> : null,
@@ -95,6 +97,11 @@ export const KrokiSil = memo(function KrokiSil({ podstawa, wynik, metoda, gotowa
   ];
   return <Kroki kroki={kroki} />;
 });
+
+const znaczenieSil = (m: MetodaSil, r: Rownania, przyczyny: readonly Przyczyna[], indeks: string, litery: string): RownanieZeZnaczeniem[] => znaczenieMetodySil(m, przyczyny).map((q, i) => ({
+  ...q, symbole: q.wyrazy.map(({ stan }) => `\\delta_{${i + 1}${stan === null ? indeks : stan + 1}}`), niewiadome: m.zdjete.map((_, k) => `X_{${k + 1}}`),
+  prawa: r.prawa[i] === 0 ? '0' : `\\Delta_{${i + 1}}`, wartosci: q.wyrazy.map(({ wartosc }) => (wartosc === 0 ? '0' : `\\frac{${tex4(wartosc * m.EI)}}{${litery}}`)),
+}));
 
 /** Pierwszy krok każdego zadania z układem: ile sił nie wynika z samej równowagi. */
 export function krokStopnia(wynik: Policzony, o: Oznaczenia): KrokMetody {

@@ -1,11 +1,9 @@
 import type { Page } from '@playwright/test';
 import { ile } from './lista.ts';
-import { podglad, poUlozeniu, wystajace } from './papier.ts';
+import { podglad, wystajace } from './papier.ts';
 import { doDruku, expect, odpowiedz, test } from './zaplecze.ts';
 
 test.use({ pierwszyRaz: true });
-
-const SPOZNIENIE_KROJU_MS = 900;
 
 const ILE_RAZY_WOLNIEJ = 5;
 
@@ -46,17 +44,18 @@ async function nagrywaj(page: Page): Promise<void> {
 
 test('na wolnym komputerze „Drukuj” zaraz po „Pełne kroki” czeka na spóźnione kroje i drukuje ułożone kartki', async ({ page, browserName }) => {
   let spoznionych = 0;
+  const { promise: poNacisnieciuDrukuj, resolve: puscKroje } = Promise.withResolvers<void>();
 
   await page.route(/KaTeX.*\.woff2/, async (r) => {
     spoznionych++;
-    await new Promise((dalej) => { setTimeout(dalej, SPOZNIENIE_KROJU_MS); });
+    await poNacisnieciuDrukuj;
     await r.continue();
   });
   await page.goto('/');
   await page.getByRole('button', { name: 'Stopa', exact: true }).click();
   await expect(odpowiedz(page)).toBeVisible();
   await doDruku(page, 'Opis obliczeń');
-  await poUlozeniu(page);
+  await expect(podglad(page)).toHaveAttribute('aria-busy', 'true');
   const skrot = await ile(podglad(page).getByRole('article'));
   await page.getByRole('button', { name: 'Pozycje' }).click();
   await nagrywaj(page);
@@ -72,6 +71,8 @@ test('na wolnym komputerze „Drukuj” zaraz po „Pełne kroki” czeka na sp�
       setTimeout(() => { (globalThis as OknoZNagraniem).poKliknieciu = drukuj.textContent; });
     });
   });
+  await expect.poll(() => page.evaluate(() => (globalThis as OknoZNagraniem).poKliknieciu)).not.toBeNull();
+  puscKroje();
   await expect.poll(() => page.evaluate(() => (globalThis as OknoZNagraniem).wydruki.length), { timeout: 20_000 }).toBe(1);
 
   const { wydruki: [wydruk], zleKlatki, poKliknieciu } = await page.evaluate(() => { const { wydruki, zleKlatki: zle, poKliknieciu: napis } = globalThis as OknoZNagraniem;

@@ -3,7 +3,6 @@ import { FileText } from 'lucide-react';
 import { powiadom } from '../api/powiadomienia.tsx';
 import type { Sekcja } from '../notka/Strony.tsx';
 import { Przycisk } from '../ui/index.tsx';
-import css from './docx.module.css';
 
 interface Props {
   readonly miara: RefObject<HTMLDivElement | null>;
@@ -34,7 +33,7 @@ export function PrzyciskWorda({ miara, sekcje, nazwa, norma, gotowy }: Props) {
 
   return (
     <Przycisk znak={FileText} aria-label={zapisuje ? 'Zapisuję plik Worda' : 'Word, pobierz plik'} aria-busy={zapisuje} disabled={zapisuje || !gotowy} onClick={() => void zapisz()}>
-      <span className={css.slowo}>{zapisuje ? 'Zapisuję' : 'Word'}</span>
+      {zapisuje ? 'Zapisuję' : 'Word'}
     </Przycisk>
   );
 }

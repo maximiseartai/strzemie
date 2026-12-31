@@ -1,0 +1,159 @@
+.pytanie {
+  padding: var(--odstep-czesci) var(--brzeg);
+  font-size: var(--t-3);
+  line-height: 1.15;
+  letter-spacing: -0.015em;
+  text-wrap: balance;
+}
+.odmowa {
+  padding: 0 var(--brzeg);
+}
+
+.lista {
+  display: grid;
+  margin: 0;
+  padding: 0 var(--brzeg);
+  border: 0;
+}
+.lista label {
+  display: grid;
+  grid-template-columns: 1rem minmax(0, 1fr);
+  align-items: center;
+  gap: 0 var(--odstep-kontrolki);
+  min-height: var(--wiersz);
+  padding: var(--odstep-kontrolki) 0;
+  border-top: var(--linia);
+  line-height: 1.25;
+  cursor: pointer;
+}
+.lista label:last-child {
+  border-bottom: var(--linia);
+}
+.lista input {
+  width: 1rem;
+  height: 1rem;
+  accent-color: var(--tekst);
+}
+.lista [data-wybrana] {
+  font-weight: 600;
+}
+.lista [data-niemozliwa] {
+  color: var(--tekst-2);
+  cursor: default;
+}
+.powod {
+  grid-column: 2;
+  font-size: var(--t-1);
+}
+
+.wybor {
+  padding: 0 var(--brzeg);
+}
+
+.belki {
+  display: grid;
+  grid-template-rows: repeat(2, minmax(0, 1fr)) auto;
+  height: 100%;
+}
+.belka {
+  position: relative;
+  min-height: 0;
+  margin: 0;
+}
+.belka[data-druga] {
+  transition:
+    transform 600ms var(--ease-in-out),
+    opacity 120ms ease;
+}
+.belka[data-etap='pod'] {
+  opacity: 0;
+  transform: translateY(-100%);
+}
+.belka figcaption {
+  position: absolute;
+  top: var(--odstep-kontrolki);
+  right: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--odstep-grupy);
+  padding: 0 var(--brzeg);
+  pointer-events: none;
+}
+.belka figcaption strong {
+  font-variant-numeric: tabular-nums;
+}
+
+.podBelkami {
+  min-height: calc(var(--cel) + 2 * var(--odstep-grupy));
+  padding: var(--odstep-grupy) var(--brzeg);
+}
+.sterowanie {
+  display: grid;
+  grid-template-columns: 13rem minmax(0, 1fr) 14rem;
+  align-items: center;
+  gap: var(--odstep-kontrolki) var(--odstep-grupy);
+}
+.zgadywanie {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--odstep-kontrolki) var(--odstep-grupy);
+}
+.zgadywanie > p {
+  font-weight: 600;
+}
+.ile {
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+
+.wynik {
+  display: grid;
+  gap: var(--odstep-grupy);
+  padding: var(--odstep-czesci) var(--brzeg);
+}
+.wynik:empty {
+  display: none;
+}
+.skutek {
+  font-weight: 600;
+}
+.dziesiec {
+  display: grid;
+  grid-template-columns: repeat(10, minmax(0, 1fr));
+  gap: var(--odstep-rzeczy);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.dziesiec svg {
+  display: block;
+  width: 100%;
+}
+.dziesiec path {
+  fill: none;
+  stroke: color-mix(in oklab, var(--tekst) 50%, var(--tlo));
+  stroke-width: 4;
+}
+.dziesiec [data-peknieta] path {
+  stroke: var(--tekst);
+}
+
+@media (max-height: 47.99em) {
+  .pytanie {
+    padding-bottom: var(--odstep-kontrolki);
+  }
+  .podBelkami {
+    min-height: calc(var(--cel) + 2 * var(--odstep-kontrolki));
+    padding-block: var(--odstep-kontrolki);
+  }
+  .wynik {
+    gap: var(--odstep-kontrolki);
+    padding-block: var(--odstep-grupy) 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .belka[data-druga] {
+    transition: none;
+  }
+}
