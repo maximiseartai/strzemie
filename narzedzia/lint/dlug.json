@@ -142,7 +142,7 @@
   "aplikacja/web/src/api/przegladarka.ts": {"anti-slop/no-unknown-parameters":1,"anti-slop/require-readable-spacing":20,"no-shadow":1,"repo/bez-komentarzy":12,"typescript/consistent-type-assertions":1,"unicorn/consistent-function-scoping":1,"unicorn/prefer-add-event-listener":4},
   "aplikacja/web/src/api/pulpit-umowa.ts": {"repo/bez-komentarzy":7},
   "aplikacja/web/src/api/pulpit.ts": {"anti-slop/require-readable-spacing":3,"repo/bez-komentarzy":5,"typescript/consistent-type-assertions":1,"unicorn/consistent-function-scoping":1},
-  "aplikacja/web/src/api/zapis.ts": {"anti-slop/no-conditional-empty-object-spread":3,"anti-slop/no-known-value-widening":1,"anti-slop/require-readable-spacing":40,"no-shadow":1,"repo/bez-komentarzy":50,"repo/dane-przez-granice":1,"typescript/no-non-null-assertion":1,"unicorn/consistent-function-scoping":1},
+  "aplikacja/web/src/api/zapis.ts": {"anti-slop/no-conditional-empty-object-spread":3,"anti-slop/no-known-value-widening":1,"anti-slop/require-readable-spacing":40,"no-shadow":1,"repo/bez-komentarzy":50,"typescript/no-non-null-assertion":1,"unicorn/consistent-function-scoping":1},
   "aplikacja/web/src/dane/Belka.tsx": {"anti-slop/no-runtime-typeof":1,"anti-slop/require-readable-spacing":8,"repo/bez-komentarzy":2,"typescript/no-non-null-assertion":1},
   "aplikacja/web/src/dane/Kierunek.tsx": {"anti-slop/require-readable-spacing":5,"repo/bez-komentarzy":2,"typescript/consistent-type-assertions":1},
   "aplikacja/web/src/dane/Materialy.tsx": {"anti-slop/require-readable-spacing":8,"repo/bez-komentarzy":3,"typescript/consistent-type-assertions":2,"unicorn/consistent-function-scoping":1},

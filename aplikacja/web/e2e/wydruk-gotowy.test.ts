@@ -7,6 +7,8 @@ test.use({ pierwszyRaz: true });
 
 const ILE_RAZY_WOLNIEJ = 5;
 
+const CZESTO = { intervals: [100] };
+
 interface Wydruk {
   readonly kroje: string;
   readonly zajete: string | null;
@@ -70,9 +72,9 @@ test('na wolnym komputerze „Drukuj” zaraz po „Wszystkie kroki” czeka na 
       setTimeout(() => { (globalThis as OknoZNagraniem).poKliknieciu = drukuj.textContent; });
     });
   });
-  await expect.poll(() => page.evaluate(() => (globalThis as OknoZNagraniem).poKliknieciu)).not.toBeNull();
+  await expect.poll(() => page.evaluate(() => (globalThis as OknoZNagraniem).poKliknieciu), CZESTO).not.toBeNull();
   puscKroje();
-  await expect.poll(() => page.evaluate(() => (globalThis as OknoZNagraniem).wydruki.length), { timeout: 20_000 }).toBe(1);
+  await expect.poll(() => page.evaluate(() => (globalThis as OknoZNagraniem).wydruki.length), { ...CZESTO, timeout: 20_000 }).toBe(1);
 
   const { wydruki: [wydruk], zleKlatki, poKliknieciu } = await page.evaluate(() => { const { wydruki, zleKlatki: zle, poKliknieciu: napis } = globalThis as OknoZNagraniem;
 
