@@ -19,7 +19,7 @@ const PRZYCISK: Record<Stan, { nazwa: string; Znak: typeof Pause }> = {
   koniec: { nazwa: 'Od nowa', Znak: RotateCcw },
 };
 
-export function Sterowanie({ pokaz }: { pokaz: WspolnyPokaz }) {
+export function Sterowanie({ pokaz, poPytaniu }: { pokaz: WspolnyPokaz; poPytaniu: boolean }) {
   const stan = useZPokazu<Stan>(pokaz, (p) => p.stan, 'poczatek');
   const procent = useZPokazu(pokaz, (p) => Math.round(PROCENT * p.mnoznik), 0);
   const bezRuchu = mniejRuchu();
@@ -50,7 +50,7 @@ export function Sterowanie({ pokaz }: { pokaz: WspolnyPokaz }) {
 
   return (
     <div className={css.sterowanie}>
-      <Przycisk znak={Znak} wariant="glowny" onClick={naPrzycisk}>{nazwa}</Przycisk>
+      <Przycisk znak={Znak} wariant="glowny" autoFocus={poPytaniu && stan === 'gra'} onClick={naPrzycisk}>{nazwa}</Przycisk>
       <Suwak pokaz={pokaz} opis={opisObciazenia(procent)} onKeyDown={naKlawisz} />
       <p className={css.ile}>{opisObciazenia(procent)}</p>
     </div>

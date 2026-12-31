@@ -1,6 +1,7 @@
 import type { Page } from '@playwright/test';
 import { NAZWY_POMYLEK, POMYLKI } from '@strzemie/silnik';
 import { policzPomylki, type MozliwaPomylka } from '../src/pomylka/licz.ts';
+import { zdanieWyboru } from '../src/pomylka/slowa.ts';
 import { bezUwag } from './axe.ts';
 import { STARTOWA } from './silnik.ts';
 import { expect, odpowiedz, test, zamknijGrupe } from './zaplecze.ts';
@@ -66,6 +67,8 @@ test.describe('mniej ruchu', () => {
     await page.goto('/');
     await otworzPomylke(page);
 
+    await page.getByRole('button', { name: 'Pokaż od razu' }).click();
+
     const dalej = page.getByRole('button', { name: 'Następna chwila' });
 
     while (await dalej.isVisible()) await dalej.click();
@@ -81,6 +84,11 @@ const skutek = (page: Page) => page.getByRole('status').filter({ hasText: mozliw
 
 const KOLEJNE_CHWILE = ['obciążenie z projektu', 'tuż przed pęknięciem', 'po pęknięciu'] as const;
 
+async function odPoczatku(page: Page): Promise<void> {
+  await suwak(page).fill('0');
+  await suwak(page).focus();
+}
+
 async function doPekniecia(page: Page): Promise<void> {
   for (const chwila of KOLEJNE_CHWILE) await test.step(chwila, () => page.keyboard.press('ArrowRight'));
 
@@ -90,10 +98,9 @@ async function doPekniecia(page: Page): Promise<void> {
 test('ten sam ciężar rośnie na obu belkach, a o wyniku program mówi dopiero, gdy belka z pomyłką pęknie', async ({ page }) => {
   await page.goto('/');
   await otworzPomylke(page);
-  await expect(suwak(page)).toHaveAttribute('aria-valuetext', 'Bez obciążenia');
   await expect(skutek(page)).toHaveCount(0);
 
-  await page.getByRole('button', { name: 'Dokładaj obciążenie' }).click();
+  await page.getByRole('button', { name: 'Nie, pęknie nagle' }).click();
   await expect.poll(async () => Number(await suwak(page).inputValue())).toBeGreaterThan(20);
   await page.getByRole('button', { name: 'Zatrzymaj' }).click();
   const stoi = await suwak(page).inputValue();
@@ -101,11 +108,12 @@ test('ten sam ciężar rośnie na obu belkach, a o wyniku program mówi dopiero,
   expect(await suwak(page).inputValue()).toBe(stoi);
   await expect(skutek(page)).toHaveCount(0);
 
-  await suwak(page).focus();
-
+  await odPoczatku(page);
+  await expect(suwak(page)).toHaveAttribute('aria-valuetext', 'Bez obciążenia');
   await doPekniecia(page);
 
   await expect(page.getByText(mozliwa('coDrugieStrzemie').liczba)).toBeVisible();
+  await expect(page.getByText(zdanieWyboru('nagle', mozliwa('coDrugieStrzemie').bezOstrzezenia.po))).toBeVisible();
   await expect(page.getByRole('list', { name: /na 10 pęka bez ostrzeżenia|na 10 belek pęka bez ostrzeżenia/ })).toBeVisible();
   await page.keyboard.press('ArrowLeft');
   await expect(skutek(page)).toHaveCount(0);
@@ -116,8 +124,8 @@ test('strona nie ma błędów dostępności, także po pęknięciu', async ({ pa
   await otworzPomylke(page);
   await expect(zPomylka(page)).toHaveAttribute('data-etap', 'stoi');
   await bezUwag(page, 'Błąd na budowie', { takzeLekkie: true });
-  await suwak(page).focus();
-
+  await page.getByRole('button', { name: 'Pokaż od razu' }).click();
+  await odPoczatku(page);
   await doPekniecia(page);
 
   await bezUwag(page, 'Błąd na budowie po pęknięciu', { takzeLekkie: true });

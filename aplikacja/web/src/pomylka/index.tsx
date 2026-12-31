@@ -5,7 +5,8 @@ import { doProby } from '../stan/uklad.ts';
 import { useProjekt } from '../stan/projekt.ts';
 import { usePraca } from '../uniesie/usePraca.ts';
 import { Lista } from './Lista.tsx';
-import { czynnaPomylka, usePomylka, wspolnyPowod } from './stan.ts';
+import { Pytanie } from './Pytanie.tsx';
+import { czekaNaOdpowiedz, czynnaPomylka, usePomylka, wspolnyPowod } from './stan.ts';
 import { Sterowanie } from './Sterowanie.tsx';
 import { useWspolnyPokaz } from './useWspolnyPokaz.ts';
 import { Wynik } from './Wynik.tsx';
@@ -21,6 +22,8 @@ export default function Pomylka() {
   const czynna = czynnaPomylka(lista, wybrana);
   const powod = wspolnyPowod(lista);
   const stan = useWspolnyPokaz(projekt, czynna);
+  const pytanie = usePomylka((s) => czekaNaOdpowiedz(s, czynna));
+  const zadanoPytanie = usePomylka((s) => s.bezPytan || s.odpowiedzi.size > 0);
   const telefon = useUklad() === 'telefon';
   const pokaz = stan.co === 'gotowy' ? stan.pokaz : null;
   const wynik = czynna && stan.co !== 'liczy' ? <Wynik key={czynna.id} pokaz={pokaz} czynna={czynna} /> : null;
@@ -38,7 +41,7 @@ export default function Pomylka() {
     >
       <Suspense fallback={null}>
         <Belki projekt={projekt} czynna={czynna} pokaz={pokaz}>
-          {pokaz ? <Sterowanie pokaz={pokaz} /> : stan.co === 'bezRuchu' ? <p>{stan.powod}</p> : null}
+          {pokaz && czynna && pytanie ? <Pytanie key={czynna.id} pokaz={pokaz} czynna={czynna} /> : pokaz ? <Sterowanie pokaz={pokaz} poPytaniu={zadanoPytanie} /> : stan.co === 'bezRuchu' ? <p>{stan.powod}</p> : null}
           {telefon ? wynik : null}
         </Belki>
       </Suspense>

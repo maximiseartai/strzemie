@@ -84,6 +84,15 @@
   align-items: center;
   gap: var(--odstep-kontrolki) var(--odstep-grupy);
 }
+.zgadywanie {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--odstep-kontrolki) var(--odstep-grupy);
+}
+.zgadywanie > p {
+  font-weight: 600;
+}
 .ile {
   font-variant-numeric: tabular-nums;
   font-weight: 600;

@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { miejscaStrzemion, nowyProjekt, POMYLKI, projektStartowy, PRZYKLADY, zbudujModel, type IdPomylki, type Projekt } from '@strzemie/silnik';
 import { policzPomylki, type MozliwaPomylka } from '../src/pomylka/licz.ts';
-import { czynnaPomylka, wspolnyPowod } from '../src/pomylka/stan.ts';
+import { zdanieWyboru } from '../src/pomylka/slowa.ts';
+import { czekaNaOdpowiedz, czynnaPomylka, odpowiedz, pominPytania, usePomylka, wspolnyPowod } from '../src/pomylka/stan.ts';
 import { dokadKazdy, falaOdLewej, przesuniete, wypadanie, zmianaZbrojenia } from '../src/scena/zmiana-zbrojenia.ts';
 
 const przyklad = (id: string): Projekt => PRZYKLADY.find((p) => p.id === id)!.projekt;
@@ -101,5 +102,27 @@ describe('lista pomyłek', () => {
     expect(czynnaPomylka(lista, null)).toBeNull();
     expect(wspolnyPowod(lista)).toContain('już bez pomyłki');
     expect(wspolnyPowod(policzPomylki(PODCIAG))).toBeNull();
+  });
+});
+
+const czeka = (p: MozliwaPomylka | null): boolean => czekaNaOdpowiedz(usePomylka.getState(), p);
+
+describe('zgadywanie', () => {
+  it('pyta raz o każdą pomyłkę, a kto pominął pytanie, więcej go nie widzi', () => {
+    const [pierwsza, druga] = policzPomylki(PODCIAG).filter((p) => p.ok);
+
+    expect([czeka(pierwsza!), czeka(druga!), czeka(null)]).toEqual([true, true, false]);
+    odpowiedz(pierwsza!, 'nagle');
+    expect([czeka(pierwsza!), czeka(druga!)]).toEqual([false, true]);
+    pominPytania();
+    expect(czeka(druga!)).toBe(false);
+  });
+
+  it('nie ocenia, tylko mówi, ile takich belek tak kończy', () => {
+    expect(zdanieWyboru('nagle', 0.59)).toBe('Twój wybór: pęknie nagle. Tak kończy 6 takich belek na 10.');
+    expect(zdanieWyboru('ostrzeze', 0.59)).toBe('Twój wybór: ostrzeże. Tak kończą 4 takie belki na 10.');
+    expect(zdanieWyboru('nagle', 0.02)).toBe('Twój wybór: pęknie nagle. Tak nie kończy prawie żadna taka belka.');
+    expect(zdanieWyboru('ostrzeze', 0.93)).toBe('Twój wybór: ostrzeże. Tak kończy 1 taka belka na 10.');
+    expect(zdanieWyboru('nagle', 1)).toBe('Twój wybór: pęknie nagle. Tak kończą prawie wszystkie takie belki.');
   });
 });
