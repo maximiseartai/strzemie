@@ -5,6 +5,7 @@ import { scaleLog } from 'd3-scale';
 import { FolderOpen } from 'lucide-react';
 import { zapis } from '../format.ts';
 import { NAKLADKA, Przycisk } from '../ui/index.tsx';
+import { gestWBok } from '../ui/gest.ts';
 import { Odnosnik } from './Czesci.tsx';
 import { otworzBelke } from './otworz.ts';
 import { projektBelki } from './projekt.ts';
@@ -46,6 +47,7 @@ interface Props {
 
 export function Wykres({ dane, belki, osie, blad }: Props) {
   const [ref, { szer, wys }] = useRozmiar();
+  useEffect(() => gestWBok(ref.current), [ref]);
   const [wskazany, wskaz] = useState<Wskazany | null>(null);
   const kotwica = useRef<HTMLSpanElement>(null);
   const karta = useRef<HTMLDivElement>(null);

@@ -4,7 +4,6 @@
 .pole {
   position: relative;
   cursor: crosshair;
-  touch-action: pan-y;
   user-select: none;
   -webkit-user-select: none;
 }

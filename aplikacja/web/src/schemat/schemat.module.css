@@ -10,13 +10,9 @@
   font-family: var(--kroj-waski);
   font-size: var(--t-1);
   font-variant-numeric: tabular-nums;
-  touch-action: pan-y;
 }
 .schemat [role='slider'] {
   outline: none;
-}
-.schemat svg [role='slider'] {
-  touch-action: none;
 }
 
 .pole,

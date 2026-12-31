@@ -79,7 +79,6 @@
 .kostka {
   outline: 0;
   cursor: grab;
-  touch-action: none;
 }
 .kostka[data-trzymany] {
   cursor: grabbing;

@@ -9,7 +9,6 @@
 .plotno {
   position: absolute;
   inset: 0;
-  touch-action: none;
   user-select: none;
   -webkit-user-select: none;
 }
@@ -94,7 +93,6 @@
   white-space: nowrap;
   cursor: ew-resize;
   pointer-events: auto;
-  touch-action: none;
   user-select: none;
   -webkit-user-select: none;
   transform: translateX(-50%);
@@ -137,7 +135,6 @@
   background: var(--chwyt);
   cursor: grab;
   pointer-events: auto;
-  touch-action: none;
   user-select: none;
   -webkit-user-select: none;
 }

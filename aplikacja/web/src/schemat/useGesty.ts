@@ -6,6 +6,7 @@ import { rzutBelki, wRzucie, type Rzut } from '../stan/kierunki.ts';
 import { useProjekt, zakonczGest, zmienProjekt } from '../stan/projekt.ts';
 import { wskazX } from '../stan/widok.ts';
 import { PROG_RUCHU } from '../ui/kursor.tsx';
+import { gestWBok } from '../ui/gest.ts';
 import {
   magnesy, polozenie, przyciagnij, przyciaganieDla, punktyZaczepienia, ustawPolozenie, ustawWartosc, wartosc, wartoscZRuchu,
   type Cel, type KtoraWartosc, type Magnes,
@@ -117,13 +118,7 @@ export function useGesty(os: Pick<OsX, 'doPx'>, svg: RefObject<SVGSVGElement | n
     window.addEventListener('keydown', klawisz, true);
     return () => window.removeEventListener('keydown', klawisz, true);
   });
-  // Chromium nie stosuje `touch-action` wewnątrz SVG, więc pionowy ruch palca przewijałby stronę, zamiast zmieniać wartość.
-  useEffect(() => {
-    const el = svg.current;
-    const ruszony = (e: TouchEvent) => { if (trwajacy.current) e.preventDefault(); };
-    el?.addEventListener('touchmove', ruszony, { passive: false });
-    return () => el?.removeEventListener('touchmove', ruszony);
-  }, [svg]);
+  useEffect(() => gestWBok(svg.current), [svg]);
   // Zmiana widoku w połowie gestu nie może zostawić otwartego kroku cofania.
   useEffect(() => () => zakoncz(false), []);
 

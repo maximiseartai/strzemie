@@ -68,6 +68,7 @@
     "anti-slop/require-readable-spacing": "error",
     "repo/bez-komentarzy": "error",
     "repo/jeden-axe": "error",
+    "repo/jeden-gest-palca": "error",
     "repo/jeden-limit-czasu": "error",
     "repo/ostrzezenia-rachunku": "error",
     "repo/jedno-zero": "error",

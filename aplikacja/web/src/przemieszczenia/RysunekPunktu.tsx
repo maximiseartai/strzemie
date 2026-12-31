@@ -119,7 +119,7 @@ export function RysunekPunktu({ podstawa, wynik, punkt, kierunek, najwyzej }: { 
           </>
         );
       }}
-      svg={{ 'data-trzymany': trzymany || undefined, className: css.glowny } as React.SVGProps<SVGSVGElement>}
+      svg={{ 'data-trzymany': trzymany || undefined } as React.SVGProps<SVGSVGElement>}
     >
       {(rzut, { szer, wys }) => {
         const powiekszenie = mnoznik * dobierzPowiekszenie(wynik, stan, rzut, 64);

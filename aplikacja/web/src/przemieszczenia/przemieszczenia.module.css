@@ -15,9 +15,6 @@
   user-select: none;
   -webkit-user-select: none;
 }
-.glowny {
-  touch-action: pan-y;
-}
 
 /* ---- Lewy pasek ---- */
 
@@ -184,10 +181,6 @@
 .wiez {
   outline: 0;
   cursor: grab;
-}
-.punkt,
-.silaX {
-  touch-action: none;
 }
 .punkt[data-trzymany],
 .silaX[data-trzymany] {
