@@ -1,6 +1,6 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import type { Projekt } from '@strzemie/silnik';
-import { zbadaj, type Badanie } from '../stan/liczydlo.ts';
+import { jestRuchem, zbadaj, type Badanie } from '../stan/liczydlo.ts';
 import type { MozliwaPomylka } from './licz.ts';
 import { utworzWspolnyPokaz, type BadanaBelka, type BadanyOdcinek, type WspolnyPokaz } from './wspolny-pokaz.ts';
 
@@ -25,7 +25,7 @@ function doZbadania(projekt: Projekt, { droga, nosnoscScinaniaRazy }: MozliwaPom
 }
 
 function odcinek({ projekt, doMnoznika }: DoZbadania, { proba, powod, ruch }: Badanie): BadanyOdcinek | null {
-  if (!proba || !ruch || ruch === 'przerwany') return null;
+  if (!proba || !jestRuchem(ruch)) return null;
 
   return { projekt, proba, ...ruch, podWlasnymCiezarem: powod !== null, doMnoznika: doMnoznika ?? (powod === null ? proba.mnoznikGraniczny : 0) };
 }
@@ -46,7 +46,7 @@ export function useWspolnyPokaz(projekt: Projekt, czynna: MozliwaPomylka | null)
       zbadaj(z.kto, z.projekt, 'srednie', 'zawsze', (badanie) => {
         if (!aktualne) return;
 
-        if (!badanie.proba || badanie.ruch === 'przerwany') {
+        if (!badanie.proba || badanie.ruch === 'przerwany' || badanie.ruch === 'awaria') {
           ustaw({ dla: czynna, stan: { co: 'bezRuchu', powod: 'Ta belka jest za cienka, żeby pokazać, jak pęka.' } });
 
           return;

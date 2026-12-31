@@ -8,9 +8,15 @@ export interface Badanie {
   proba: Proba | null;
   /** Dlaczego próby nie da się zrobić. Gdy mimo to jest `proba`, belka pęka pod własnym ciężarem i `proba` mówi gdzie. */
   powod: string | null;
-  /** null, dopóki nie jest policzony albo gdy nie był potrzebny. `przerwany` = trwał za długo i nie będzie go. */
-  ruch: RuchBelki | 'przerwany' | null;
+  /** null, dopóki nie jest policzony albo gdy nie był potrzebny. */
+  ruch: RuchBelki | BrakRuchu | null;
 }
+
+export type BrakRuchu = 'przerwany' | 'awaria';
+
+export const jestRuchem = (ruch: Badanie['ruch']): ruch is RuchBelki => ruch !== null && ruch !== 'przerwany' && ruch !== 'awaria';
+
+type Odpowiedz = Wiadomosc | { readonly co: BrakRuchu; readonly koniec: true };
 
 /**
  * Tyle czekamy na sam ruch, ms. Zwykle trwa do 0,2 s, na wolnym komputerze sekundę. Tylko bardzo cienkie belki, na przykład 14 cm na 24 mm,
@@ -20,8 +26,7 @@ export const NAJDLUZEJ_MS = 5000;
 
 interface Czekajace {
   zlecenie: Zlecenie;
-  /** null = przerwaliśmy liczenie ruchu. */
-  odbior: (w: Wiadomosc | null) => void;
+  odbior: (w: Odpowiedz) => void;
   /** Prawda, gdy odpowiedź była już w pamięci i wątku nie trzeba pytać. */
   zPamieci?: () => boolean;
 }
@@ -31,10 +36,10 @@ let liczone: Czekajace | null = null;
 let zegar: ReturnType<typeof setTimeout> | undefined;
 const czekajace = new Map<string, Czekajace>();
 
-function odbierz(w: Wiadomosc | null): void {
+function odbierz(w: Odpowiedz): void {
   const z = liczone;
   clearTimeout(zegar);
-  if (!w || w.koniec) liczone = null;
+  if (w.koniec) liczone = null;
   // Czas liczy się dopiero od próby, więc wolno pobierany kod obliczeń niczego nie przerywa.
   else zegar = setTimeout(przerwij, NAJDLUZEJ_MS);
   z?.odbior(w);
@@ -42,17 +47,18 @@ function odbierz(w: Wiadomosc | null): void {
 }
 
 /** Trwającego obliczenia nie da się zatrzymać inaczej niż razem z wątkiem. Następne zlecenie uruchomi nowy. */
-function przerwij(): void {
+function porzucWatek(co: BrakRuchu): void {
   pracownik?.terminate();
   pracownik = null;
-  odbierz(null);
+  odbierz({ co, koniec: true });
 }
+
+const przerwij = (): void => porzucWatek('przerwany');
 
 function uruchom(): Worker {
   const w = new Worker(new URL('./zniszczenie.worker.ts', import.meta.url), { type: 'module' });
   w.onmessage = ({ data }: MessageEvent<Wiadomosc>) => odbierz(data);
-  // Belka, której silnik nie umie zbadać, nie może zatrzymać kolejnych.
-  w.onerror = () => odbierz({ co: 'proba', proba: null, powod: null, koniec: true });
+  w.onerror = () => porzucWatek('awaria');
   return w;
 }
 
@@ -76,7 +82,7 @@ function zlec(kto: string, z: Czekajace): void {
 
 /** Ile razy trzeba zwiększyć obciążenie, żeby belka pękła. Odpowiedź nie przychodzi, gdy zdążyło ją zastąpić nowsze pytanie. */
 export function zapytajONosnosc(projekt: Projekt, gotowe: (mnoznik: number | null) => void): void {
-  zlec('nosnosc', { zlecenie: { co: 'nosnosc', projekt }, odbior: (w) => gotowe(w?.co === 'nosnosc' ? w.mnoznik : null) });
+  zlec('nosnosc', { zlecenie: { co: 'nosnosc', projekt }, odbior: (w) => gotowe(w.co === 'nosnosc' ? w.mnoznik : null) });
 }
 
 /** Próba ma kilka MB, więc pamiętamy tylko ostatnie: tyle wystarcza, żeby cofnięcie zmiany działało od razu. */
@@ -118,11 +124,11 @@ export function zbadaj(kto: string, projekt: Projekt, materialy: Materialy, ruch
   zlec(kto, {
     zPamieci, zlecenie: { co: 'proba', projekt, materialy, ruch, nosnoscScinaniaRazy },
     odbior(w) {
-      if (!w) zapamietaj({ proba, powod, ruch: 'przerwany' });
+      if (w.co === 'awaria') gotowe({ proba, powod, ruch: w.co });
       else if (w.co === 'proba') {
         [proba, powod] = [w.proba, w.powod];
         zapamietaj({ proba, powod, ruch: null });
-      } else if (w.co === 'ruch') zapamietaj({ proba, powod, ruch: w.ruch });
+      } else if (w.co !== 'nosnosc') zapamietaj({ proba, powod, ruch: w.co === 'ruch' ? w.ruch : w.co });
     },
   });
 }
