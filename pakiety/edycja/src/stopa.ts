@@ -277,13 +277,16 @@ export interface SilyNaStope {
   nazwa: string;
   slup: Stopa['slup'];
   beton: KlasaBetonu;
+  pretySlupa: NonNullable<ElementStopa['pretySlupa']>;
   zestawy: ZestawSilStopy[];
   uwaga: string | null;
 }
 
-export function stopaPodSlup({ nazwa, slup, beton, zestawy, uwaga }: SilyNaStope): Uklad {
+export function stopaPodSlup({ nazwa, slup, beton, pretySlupa, zestawy, uwaga }: SilyNaStope): Uklad {
   const { ustawBok, ustawSlup, zmienElement, zeWstepnymiWymiarami } = modelStopy(null);
-  const duza = ustawBok(ustawBok({ ...startowaStopa(), nazwa: `Stopa, ${nazwa.charAt(0).toLocaleLowerCase('pl')}${nazwa.slice(1)}`.slice(0, 120) }, 'L', 8), 'B', 8);
+  const startowa = startowaStopa();
+  const zBetonemSlupa = { ...startowa, materialy: startowa.materialy.map((m) => (m.rodzaj === 'beton' ? { ...m, beton } : m)) };
+  const duza = ustawBok(ustawBok({ ...zBetonemSlupa, nazwa: `Stopa, ${nazwa.charAt(0).toLocaleLowerCase('pl')}${nazwa.slice(1)}`.slice(0, 120) }, 'L', 8), 'B', 8);
 
-  return zeWstepnymiWymiarami(zmienElement(ustawSlup(duza, slup), { beton, sily: zestawy, skadSily: { nazwa, ...(uwaga && { uwaga }) } }));
+  return zeWstepnymiWymiarami(zmienElement(ustawSlup(duza, slup), { beton, pretySlupa, sily: zestawy, skadSily: { nazwa, ...(uwaga && { uwaga }) } }));
 }
