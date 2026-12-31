@@ -6,7 +6,7 @@ import { odczytaj, odczytajJson, pewne } from '@strzemie/silnik/granica';
 import { z } from 'zod';
 import type { Nazwy } from './umowa.ts';
 
-const WYKONAWCA = fileURLToPath(new URL('./wykonawca.mjs', import.meta.url));
+const WYKONAWCA = fileURLToPath(new URL('./piaskownica-czyta-tylko-siebie.mjs', import.meta.url));
 
 export interface Zlecenie {
   /** Funkcja `oblicz` z `sprawdzKod`. */

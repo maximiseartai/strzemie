@@ -1798,7 +1798,6 @@
   "pakiety/zestaw/src/sobol.ts": {"anti-slop/require-readable-spacing":10,"repo/bez-komentarzy":4,"typescript/no-non-null-assertion":5},
   "pakiety/zestaw/src/umowa.ts": {"anti-slop/require-readable-spacing":8,"repo/bez-komentarzy":5},
   "pakiety/zestaw/src/wykonaj.ts": {"anti-slop/no-array-filter-map":1,"anti-slop/no-runtime-typeof":2,"anti-slop/require-readable-spacing":5,"repo/bez-komentarzy":8,"typescript/consistent-type-assertions":1,"typescript/no-non-null-assertion":1},
-  "pakiety/zestaw/src/wykonawca.mjs": {"anti-slop/no-runtime-typeof":2,"anti-slop/require-readable-spacing":17,"repo/bez-komentarzy":4,"repo/dane-przez-granice":2,"typescript/no-unsafe-argument":1,"typescript/no-unsafe-assignment":8,"typescript/no-unsafe-call":8,"typescript/no-unsafe-member-access":9,"typescript/no-unsafe-return":1},
   "pakiety/zestaw/testy/kod.test.ts": {"anti-slop/require-readable-spacing":11,"repo/bez-komentarzy":2,"repo/dane-przez-granice":1,"typescript/no-non-null-assertion":3,"unicorn/consistent-function-scoping":2,"unicorn/no-array-sort":1},
   "pakiety/zestaw/testy/miary.test.ts": {"anti-slop/require-readable-spacing":1,"repo/bez-komentarzy":2,"typescript/no-non-null-assertion":5,"unicorn/consistent-function-scoping":2},
   "pakiety/zestaw/testy/potegowy.test.ts": {"anti-slop/no-runtime-typeof":1,"anti-slop/require-readable-spacing":4,"typescript/no-non-null-assertion":4},
