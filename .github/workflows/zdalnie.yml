@@ -1,0 +1,72 @@
+name: Zdalnie
+on:
+  push:
+    branches:
+      - zdalnie/**
+permissions:
+  contents: read
+concurrency:
+  group: sprawdz-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  statyczne:
+    name: Typy, lint i budowa
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: ./.github/actions/biblioteki
+        with:
+          pulpit: true
+      - run: npm run bramka -- typy lint budowa
+        env:
+          DLUG_PODSTAWA: ${{ github.ref == 'refs/heads/main' && github.event.before ||
+            'origin/main' }}
+    timeout-minutes: 10
+    continue-on-error: true
+  modele:
+    name: Modele, część ${{ matrix.czesc }}
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        czesc:
+          - 1
+          - 2
+      fail-fast: false
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: ./.github/actions/biblioteki
+      - run: npm run bramka -- modele --czesc=${{ matrix.czesc }}
+    timeout-minutes: 10
+    continue-on-error: true
+  testy:
+    name: Testy, część ${{ matrix.czesc }}
+    runs-on: ubuntu-24.04-arm
+    strategy:
+      matrix:
+        czesc:
+          - 1
+          - 2
+          - 3
+          - 4
+          - 5
+          - 6
+          - 7
+          - 8
+          - 9
+          - 10
+      fail-fast: false
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: ./.github/actions/biblioteki
+      - run: npm run bramka -- testy --czesc=${{ matrix.czesc }}
+    timeout-minutes: 20
+    continue-on-error: true
