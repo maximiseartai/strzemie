@@ -1,4 +1,4 @@
-import { create } from 'zustand';
+import { create } from '../stan/magazyn.ts';
 import { MIASTA, usunKlimat, zKlimatem, polozKlimat, type Miasto } from '@strzemie/klimat';
 import type { Uklad, UstawieniaKlimatu } from '@strzemie/uklady';
 import { useUklad, zmienUklad } from '../stan/uklad.ts';

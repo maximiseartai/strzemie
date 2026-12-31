@@ -1,10 +1,13 @@
 /** Wymiarowanie na zginanie w każdym przęśle i nad każdą podporą, w jednej tabeli. Wiersz pokazuje swoje miejsce na belce, a pod tabelą swój rachunek. */
 import { useMemo, useState, type ReactNode } from 'react';
-import { bezWymiarowania, miejscaWymiarowania, wymiarujPlyte, wymiarujZginanie, type MiejsceWymiarowania, type RozstawPretow, type Sklad, type WierszPlyty, type Wymiarowanie } from '@strzemie/silnik';
+import { bezWymiarowania, miejscaWymiarowania, pretyGorneWPrzesle, wymiarujPlyte, wymiarujZginanie, type Krok, type MiejsceWymiarowania, type RozstawPretow, type Sklad, type WierszPlyty, type Wymiarowanie } from '@strzemie/silnik';
 import { liczba, zapis, zJednostka } from '../format.ts';
 import { useSzerokosc } from '../przekroj/szerokosc.ts';
 import { stronaPodpory, znakPodpory } from '../schemat/symbole.ts';
+import { jestSilaPodluzna, miejscaZbrojeniaRygla, OPIS_SILY_PODLUZNEJ, pominieteZSilami, type MiejsceZSilami } from '@strzemie/edycja/wymiarowanie-rygla';
 import { jestPlyta } from '../stan/analiza.ts';
+import { useProjekt } from '../stan/projekt.ts';
+import { useUklad } from '../stan/uklad.ts';
 import { useWidok, wskazX } from '../stan/widok.ts';
 import { Przycisk, Przyciski } from '../ui/index.tsx';
 import { ZnakPretow } from '../ui/znaki.tsx';
@@ -19,49 +22,78 @@ import css from './wymiarowanie.module.css';
 
 interface Wiersz {
   m: MiejsceWymiarowania;
-  w: Wymiarowanie;
-  /** Płyta ma w tym miejscu rozstaw zamiast sztuk. */
+  liczby: Pick<Wymiarowanie, 'MEd' | 'x' | 'muEff' | 'xiEff' | 'As1' | 'AsMin' | 'AsWBelce'>;
+  w: Wymiarowanie | null;
   p: WierszPlyty | undefined;
+  kroki: readonly Krok[];
 }
 
+const wiersz = (m: MiejsceWymiarowania, w: Wymiarowanie, p?: WierszPlyty): Wiersz => ({ m, liczby: w, w, p, kroki: (p ?? w).kroki });
+
 /** Za mało to mniej niż potrzeba na moment albo mniej niż zbrojenie minimalne. */
-const zaMalo = ({ As1, AsMin, AsWBelce }: Wymiarowanie): boolean => AsWBelce < Math.max(As1, AsMin) * (1 - 1e-9);
+const zaMalo = ({ As1, AsMin, AsWBelce }: Wiersz['liczby']): boolean => AsWBelce < Math.max(As1, AsMin) * (1 - 1e-9);
 const opisSkladu = (sklad: Sklad): string => sklad.map((s) => `${s.liczba}⌀${zapis(s.srednica, 0)}`).join(' + ') || 'brak';
 const opisRozstawu = (r: Pick<RozstawPretow, 'srednica' | 'rozstaw'>): string => `⌀${zapis(r.srednica, 0)} co ${zapis(r.rozstaw, 0)}`;
 const prety = (p: { liczba: number; srednica: number; As: number }): string => `${p.liczba}⌀${zapis(p.srednica, 0)} (${zJednostka(p.As / 100, 'pole')})`;
 
+function useMiejscaZRamy(): readonly MiejsceZSilami[] | null {
+  const idPreta = useUklad((s) => s.pret?.element.id);
+  const uklad = useUklad((s) => s.uklad);
+  const parametry = useProjekt((s) => s.projekt.parametry);
+
+  return useMemo(() => (uklad && idPreta !== undefined ? miejscaZbrojeniaRygla(uklad, idPreta, parametry) : null), [uklad, idPreta, parametry]);
+}
+
 export function WymiarowanieZginania({ wynik, nauka, onNauka }: Props) {
   const { model, analiza } = wynik;
-  const powod = bezWymiarowania(model);
+  const zRamy = useMiejscaZRamy();
+  const powod = bezWymiarowania(model, zRamy ? pominieteZSilami(wynik) : {});
   const plyta = jestPlyta(wynik) ? wynik.plyta : null;
   const wiersze = useMemo((): Wiersz[] => {
     if (powod) return [];
+
+    if (zRamy) {
+      return zRamy.flatMap((m) => {
+        const w = wymiarujZginanie(model, analiza, m.strona, m, m.sily);
+
+        return w ? [wiersz(m, w)] : [];
+      });
+    }
+
     const plyty = jestPlyta(wynik) ? wymiarujPlyte(wynik) : [];
-    return miejscaWymiarowania(model).flatMap((m) => {
+    const miejsca = miejscaWymiarowania(model);
+    const gora = jestPlyta(wynik) ? pretyGorneWPrzesle(wynik) : [];
+
+    const zwykle = miejsca.flatMap((m) => {
       const w = wymiarujZginanie(model, analiza, m.strona, m);
-      return w ? [{ m, w, p: plyty.find((q) => q.nazwa === m.nazwa) }] : [];
+
+      return w ? [wiersz(m, w, plyty.find((q) => q.nazwa === m.nazwa))] : [];
     });
-  }, [wynik, model, analiza, powod]);
+
+    return [...zwykle, ...gora.map((p): Wiersz => ({ m: { ...miejsca.find((m) => p.nazwa.startsWith(`${m.nazwa},`))!, nazwa: p.nazwa, strona: p.strona }, liczby: p, w: null, p, kroki: p.kroki }))];
+  }, [wynik, model, analiza, powod, zRamy]);
+  const zSila = jestSilaPodluzna(wiersze.map(({ w }) => w));
   /** Pręty, które płyta ma po tej stronie w tym miejscu. */
-  const wPlycie = ({ m: { strona }, w: { x } }: Wiersz): string => plyta!.zbrojenie.prety.filter((g) => g.polozenie === strona && g.odX <= x && x <= g.doX).map(opisRozstawu).join(' + ') || 'brak';
+  const wPlycie = ({ m: { strona }, liczby: { x } }: Wiersz): string => plyta!.zbrojenie.prety.filter((g) => g.polozenie === strona && g.odX <= x && x <= g.doX).map(opisRozstawu).join(' + ') || 'brak';
   const zapisLiter = useZapis((s) => s.zapis);
   const [wybrany, wybierz] = useState<string | null>(null);
   const [wskazany, wskaz] = useState<string | null>(null);
   if (powod) return <p className={studia.czesc}>{powod}</p>;
   // Na początku otwarte jest miejsce, które potrzebuje najwięcej stali.
-  const otwarty = wiersze.find((q) => q.m.nazwa === wybrany) ?? wiersze.reduce<Wiersz | null>((a, q) => (!a || q.w.As1 > a.w.As1 ? q : a), null);
+  const otwarty = wiersze.find((q) => q.m.nazwa === wybrany) ?? wiersze.reduce<Wiersz | null>((a, q) => (!a || q.liczby.As1 > a.liczby.As1 ? q : a), null);
   if (!otwarty) return <p className={studia.czesc}>Nic tej belki nie zgina albo jest za niska, żeby zmieścić pręty z otuliną.</p>;
   const { m, w, p } = otwarty;
-  const kroki = wZapisie((p ?? w).kroki, zapisLiter);
-  const najedz = (q: Wiersz | null) => { wskaz(q?.m.nazwa ?? null); wskazX(q?.w.x ?? null); };
+  const kroki = wZapisie(otwarty.kroki, zapisLiter);
+  const najedz = (q: Wiersz | null) => { wskaz(q?.m.nazwa ?? null); wskazX(q?.liczby.x ?? null); };
   return (
     <div className={studia.czesc}>
-      <Miejsca wynik={wynik} wiersze={wiersze} zaznaczony={wskazany ?? m.nazwa} onWybierz={wybierz} />
+      <Miejsca wynik={wynik} wiersze={wiersze.filter((q) => q.w !== null)} zaznaczony={wskazany ?? m.nazwa} onWybierz={wybierz} />
       <table className={css.tabela} aria-label="Wymiarowanie w przęsłach i nad podporami">
         <thead>
           <tr>
             <th scope="col">Miejsce</th>
             <th scope="col"><Pojecie tytul="Moment obliczeniowy" tresc="Największy ze wszystkich układów obciążeń, ze współczynnikami. Nad podporą w licu albo ze ściętym wierzchołkiem.">M<sub>Ed</sub></Pojecie> <span>kNm</span></th>
+            {zSila ? <th scope="col"><Pojecie tytul="Siła podłużna" tresc={OPIS_SILY_PODLUZNEJ}>N<sub>Ed</sub></Pojecie> <span>kN</span></th> : null}
             <th scope="col"><Pojecie tytul="Względny moment" tresc="Moment podzielony przez to, co mógłby unieść beton. Na różnych uczelniach ta sama wielkość to μ, A albo A₀.">{zapisLiter === 'a0' ? <>A<sub>0</sub></> : <>μ<sub>eff</sub></>}</Pojecie></th>
             <th scope="col"><Pojecie tytul="Względna wysokość strefy ściskanej" tresc="Nie może być większa od granicznej.">ξ<sub>eff</sub></Pojecie></th>
             <th scope="col"><Pojecie tytul="Potrzebne pręty rozciągane" tresc="Tyle stali równoważy moment. Gdy zbrojenie minimalne jest większe, stoi tu ono.">A<sub>s1</sub></Pojecie> <span>{plyta ? 'cm²/m' : 'cm²'}</span></th>
@@ -70,16 +102,17 @@ export function WymiarowanieZginania({ wynik, nauka, onNauka }: Props) {
         </thead>
         <tbody>
           {wiersze.map((q) => {
-            const zle = zaMalo(q.w);
+            const zle = zaMalo(q.liczby);
             return (
               <tr key={q.m.nazwa} data-wybrany={q === otwarty || undefined} onPointerEnter={() => najedz(q)} onPointerLeave={() => najedz(null)} onClick={() => wybierz(q.m.nazwa)}>
                 <th scope="row"><Odnosnik aria-pressed={q === otwarty} onFocus={() => najedz(q)} onBlur={() => najedz(null)}>{q.m.nazwa}</Odnosnik></th>
-                <td>{liczba(q.w.MEd, 'moment')}</td>
+                <td>{liczba(q.liczby.MEd, 'moment')}</td>
+                {zSila ? <td>{liczba(q.w?.NEd ?? 0, 'sila')}</td> : null}
                 {/* W nauce krok po kroku te trzy wychodzą dopiero z rachunku pod tabelą. */}
-                <td>{nauka ? '?' : zapis(q.w.muEff, 3)}</td>
-                <td>{nauka ? '?' : q.w.xiEff === null ? '–' : zapis(q.w.xiEff, 3)}</td>
-                <td>{nauka ? '?' : liczba(Math.max(q.w.As1, q.w.AsMin) / 100, 'pole')}</td>
-                <td data-zle={zle || undefined}>{plyta ? wPlycie(q) : opisSkladu(q.w.skladWBelce)}{zle ? <span className="tylko-czytnik">, za mało</span> : null}</td>
+                <td>{nauka ? '?' : zapis(q.liczby.muEff, 3)}</td>
+                <td>{nauka ? '?' : q.liczby.xiEff === null ? '–' : zapis(q.liczby.xiEff, 3)}</td>
+                <td>{nauka ? '?' : liczba(Math.max(q.liczby.As1, q.liczby.AsMin) / 100, 'pole')}</td>
+                <td data-zle={zle || undefined}>{plyta ? wPlycie(q) : opisSkladu(q.w?.skladWBelce ?? [])}{zle ? <span className="tylko-czytnik">, za mało</span> : null}</td>
               </tr>
             );
           })}
@@ -92,11 +125,11 @@ export function WymiarowanieZginania({ wynik, nauka, onNauka }: Props) {
           <KrokPoKroku nauka={nauka} onNauka={onNauka} />
         </Przyciski>
       </div>
-      {p ? <OdpowiedzPlyty p={p} /> : <Odpowiedz w={w} />}
-      <dl className={studia.dane}>
+      {p ? <OdpowiedzPlyty p={p} /> : w ? <Odpowiedz w={w} /> : null}
+      {w ? <dl className={studia.dane}>
         {w.dane.map((d) => <Dana key={d.symbol} symbol={d.symbol} nazwa={d.nazwa} tekst={`${zapis(d.wartosc, d.miejsca)}${d.jednostka === '' ? '' : `\u202f${d.jednostka}`}`} />)}
-      </dl>
-      {!p && !nauka && w.podejscia.length > 1 ? <Podejscia w={w} /> : null}
+      </dl> : null}
+      {w && !p && !nauka && w.podejscia.length > 1 ? <Podejscia w={w} /> : null}
       <Tok key={m.nazwa} kroki={kroki} nauka={nauka} />
     </div>
   );
@@ -177,7 +210,7 @@ function Miejsca({ wynik: { model, analiza: { x: xs, sgn } }, wiersze, zaznaczon
         })}
         {wiersze.map((q) => {
           const [a, b] = odcinek(q);
-          const { m, w } = q;
+          const { m, liczby: w } = q;
           return (
             <g key={m.nazwa} className={css.miejsce} data-zaznaczone={m.nazwa === zaznaczony || undefined} onClick={() => onWybierz(m.nazwa)}>
               <rect className={css.pole} x={a} y={0} width={b - a} height={WYS} />

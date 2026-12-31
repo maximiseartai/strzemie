@@ -6,6 +6,7 @@ import { poleKola, rozmiescPrety, type PretWPrzekroju } from '../przekroj/prety.
 import { wysiegi } from '../przekroj/wspolpraca.ts';
 import type { Projekt } from '../schemat.ts';
 import type { Krok } from '../wyniki.ts';
+import { krokSilyWPretach, OPIS_RAMIENIA } from './kroki-ramienia.ts';
 import { tex, type Strona } from './wspolne.ts';
 import type { PostacWyczerpania } from './zginanie.ts';
 import { zBetonu, zeSladu } from './zrodla.ts';
@@ -200,9 +201,13 @@ export function opiszZginanie(r: RachunekZginania, slad: Krok[]): void {
   const srodekStali = Liczba.zRachunku('Środek sił w rozciąganych prętach', r.srodekRozciaganych, 'mm', rozciagane.every(plynie) || wJednymRzedzie(rozciagane) ? srodekCiezkosci(projekt, rozciagane, strona, (_, t) => t) : bezPowtorzen([...rownowaga, ...rozciagane.flatMap((p) => p.odSciskanej)]));
   const srodekBetonu = Liczba.zRachunku('Środek sił ściskających', r.srodekRozciaganych - r.z, 'mm', bezPowtorzen([...rownowaga, ...sciskane.flatMap((p) => p.odSciskanej)]));
 
+  const pole = Liczba.zRachunku('Pole rozciąganych prętów', rozciagane.reduce((suma, p) => suma + p.ile * p.pret.As, 0), 'mm²', bezPowtorzen(pola(rozciagane)));
+  const naprezenie = rozciagane.every(plynie) ? fyd : Liczba.zRachunku('Naprężenie w rozciąganych prętach', r.silaRozciaganych / pole.wartosc, 'MPa', rownowaga);
+  const krokSily = krokSilyWPretach(r.silaRozciaganych / 1e3, pole, naprezenie);
+
   const krokZ: Krok = {
     symbol: 'z', punkt: '6.1', jednostka: 'mm', wynik: r.z,
-    opis: 'Ramię sił wewnętrznych, czyli odległość między wypadkową rozciągania a wypadkową ściskania.',
+    opis: OPIS_RAMIENIA,
     wzor: String.raw`z = a_{Fs1} - a_{Fc}`,
     ...podstaw`${srodekStali} - ${srodekBetonu}`,
   };
@@ -215,12 +220,13 @@ export function opiszZginanie(r: RachunekZginania, slad: Krok[]): void {
       wzor: String.raw`\varepsilon_{s1} = \varepsilon_{cu2} \cdot \frac{d_{1} - x}{x}`,
       ...podstaw`${wpisz(zBetonu(model, 'Graniczne odkształcenie betonu', (b) => b.epsCu2 * 1e3, '‰'), 2)} \cdot \frac{${skrajny} - ${zasieg}}{${zasieg}}`,
     },
+    krokSily,
     krokZ,
     {
       symbol: 'M_{Rd}', punkt: '6.1', jednostka: 'kNm', wynik: r.MRd,
       opis: 'Nośność na zginanie: siła w rozciąganych prętach razy ramię. Większy moment niszczy przekrój.',
       wzor: String.raw`M_{Rd} = F_{s1} \cdot z`,
-      ...podstaw`${Fs1} \cdot ${Liczba.zKroku(krokZ)} \cdot 10^{-3}`,
+      ...podstaw`${Liczba.zKroku(krokSily)} \cdot ${Liczba.zKroku(krokZ)} \cdot 10^{-3}`,
     },
   );
 }

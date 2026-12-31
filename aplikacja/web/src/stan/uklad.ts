@@ -6,9 +6,10 @@
  * belce to jeden krok cofania.
  */
 import type { ComponentType } from 'react';
-import { create } from 'zustand';
+import { create } from './magazyn.ts';
 import type { Projekt, Przypadek, RodzajObciazenia, WynikAnalizy, RygielPrzySlupie, SlupNaStopie } from '@strzemie/silnik';
 import type { Uklad } from '@strzemie/uklady';
+import type { RozdzialZPozycji } from './rozdzial.ts';
 import { teSame } from '@strzemie/edycja/slad';
 import { przeliczStropyRamy } from '@strzemie/edycja/warstwy-rygla';
 import { otworzProjekt, useProjekt, type Zrodlo } from './projekt.ts';
@@ -52,6 +53,7 @@ export interface OtwartyPret {
   /** Pręty na zginanie płyty w poprzek tej belki podaje płyta ze stropu, więc nie wpisuje się ich ręcznie. */
   zPretamiPlyty?: boolean;
   szerokoscPlyty?: () => number;
+  rozdzialy?: (wynik: Extract<WynikAnalizy, { ok: true }>) => readonly RozdzialZPozycji[];
   /** Czy zbrojenie jest jeszcze przykładowe, bo nikt go nie wybrał. */
   przyklad(belka: Projekt): boolean;
 }
@@ -77,6 +79,7 @@ export interface ZeStropu {
   naStope: (() => void) | null;
   rygielNadSlupem?: () => RygielPrzySlupie | null;
   slupNaStopie?: () => SlupNadStopa | null;
+  rozdzialy?: () => readonly RozdzialZPozycji[];
   /** Nikt nie wybrał jeszcze prętów, więc widać te na początek. */
   przyklad(uklad: Uklad): boolean;
   /** Wpisuje zmieniony układ do stropu i oddaje go z siłami po tej zmianie. Ten sam układ = siły zostały. */

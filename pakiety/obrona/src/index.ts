@@ -8,11 +8,11 @@ import { pytaniaStopy } from './stopa.ts';
 
 export { mozliweElementy, wybierzElementy, type Broniony, type MozliwyElement } from './elementy.ts';
 
-export { kierunek, liczbyZmiany, ocen, odpowiedzSlownie, opcje, wlasciwyNr, type Kierunek, type Ocena, type Odpowiedz, type OdpowiedzStudenta, type Pytanie, type WidokZmiany, type Zmiana } from './pytanie.ts';
+export { kierunek, liczbyZmiany, ocen, odpowiedzSlownie, opcje, wlasciwyNr, type Kierunek, type Ocena, type Odpowiedz, type OdpowiedzStudenta, type Pytanie, type Skladnik, type WidokZmiany, type Zmiana } from './pytanie.ts';
 
 export { PYTAN_W_ROZMOWIE, ulozRozmowe } from './rozmowa.ts';
 
-export { type Liczba, type Miejsce, type RodzajElementu, type Slad } from './slad.ts';
+export { type LiczbaZMiejscem, type Miejsce, type RodzajElementu, type Slad } from './slad.ts';
 
 export type { Zdanie } from './zdanie.ts';
 

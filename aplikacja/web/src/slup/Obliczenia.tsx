@@ -12,7 +12,9 @@ import { Tekst } from '../obliczenia/Tekst.tsx';
 import { Zwiniete } from '../obliczenia/Zwiniete.tsx';
 import { relacja, zapiszPare } from '../obliczenia/zapis.ts';
 import { nazwaOceny } from '../powloka/werdykt.ts';
+import { useUklad } from '../stan/uklad.ts';
 import { pokazPanel, useWidok } from '../stan/widok.ts';
+import { RozdzialyZPozycji } from '../obliczenia/ZPozycji.tsx';
 import { Przycisk, Przyciski, Wybor } from '../ui/index.tsx';
 import { Zwijane } from '../ui/Zwijane.tsx';
 import { skrotZestawu } from './slowa.ts';
@@ -38,6 +40,8 @@ function Arkusz({ w, nr }: PropsWidoku) {
   const konstrukcja = sprawdzenia.filter((s) => s.grupa === 'konstrukcja');
   const zle = konstrukcja.filter((s) => s.status === 'przekroczone').length;
   const rozdzialy = useMemo((): Rozdzial[] => [...krokiSlupaUkladu(w.s, nr), ...krokiStatecznosci(w.s.rama, w.s.mnozniki[nr]!)], [w, nr]);
+  const zeStropu = useUklad((s) => s.zeStropu);
+  const zStropu = useMemo(() => zeStropu?.rozdzialy?.() ?? [], [zeStropu, w]);
   const pozycja = (s: Sprawdzenie) => <Warunek key={s.id} w={w} s={s} otwarty={wskazane === s.id} nauka={nauka} onNauka={ustawNauke} />;
   return (
     <div className={cssSlupa.przewin}>
@@ -50,8 +54,9 @@ function Arkusz({ w, nr }: PropsWidoku) {
             <h3 className={css.tytulGrupy}>Jak na studiach</h3>
             <Wybor nazwa="Zestaw sił" wartosc={String(nr)} opcje={w.s.dane.zestawy.map((z, i) => ({ wartosc: String(i), etykieta: skrotZestawu(z.nazwa) ?? `Pośredni, N ${zapis(z.N, 0)} kN` }))} onZmiana={(v) => ustawStan({ zestaw: Number(v) })} />
           </div>
+          <RozdzialyZPozycji rozdzialy={zStropu} nauka={nauka} onNauka={ustawNauke} />
           {rozdzialy.map((r) => (
-            <Zwiniete key={r.id} nazwa={r.tytul} miejsce={r.id} pokaz={r.id === wskazane}>
+            <Zwiniete key={r.id} nazwa={r.tytul} miejsce={r.id}>
               <div className={css.tresc}>
                 {r.uwaga ? <p className={css.podstawa}><Tekst>{r.uwaga}</Tekst></p> : null}
                 {r.czesci.length > 0 ? <Przyciski><Przycisk znak={GraduationCap} aria-pressed={nauka} onClick={() => ustawNauke(!nauka)}>Krok po kroku</Przycisk></Przyciski> : null}

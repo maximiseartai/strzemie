@@ -23,7 +23,10 @@ import { Przedzialy, Uklad } from './Studia.tsx';
 import { WymiarowanieZginania } from './Wymiarowanie.tsx';
 import { WymiaryWstepne } from './WymiaryWstepne.tsx';
 import { Tekst } from './Tekst.tsx';
+import { DZIAL_WYMIAROWANIA } from '@strzemie/edycja/wymiarowanie-rygla';
 import { WCzasie } from './WCzasie.tsx';
+import { useUklad } from '../stan/uklad.ts';
+import { RozdzialyZPozycji } from './ZPozycji.tsx';
 import { bezZapasu, relacja, zapiszPare } from './zapis.ts';
 import css from './obliczenia.module.css';
 import { ZNAK_GRUPY } from '../dane/ikony.tsx';
@@ -43,6 +46,8 @@ export default function Obliczenia() {
   const projekt = useProjekt((s) => s.projekt);
   const [nauka, ustawNauke] = useState(false);
   const { otwarte, zmienOtwarte, lista } = useOtwarte();
+  const pret = useUklad((s) => s.pret);
+  const rozdzialy = useMemo(() => (wynik.ok ? (pret?.rozdzialy?.(wynik) ?? []) : []), [pret, wynik]);
 
   if (!wynik.ok) {
     return <Pusto>Najpierw popraw belkę.</Pusto>;
@@ -70,7 +75,8 @@ export default function Obliczenia() {
         <Zwiniete nazwa="Układ i reakcje" znak={Scale}><Rozpietosc projekt={projekt} /><Uklad wynik={wynik} nauka={nauka} onNauka={ustawNauke} /></Zwiniete>
         <Zwiniete nazwa="Siły w przedziałach" znak={ZnakPrzedzialow}><Przedzialy wynik={wynik} /></Zwiniete>
         {jestPlyta(wynik) ? null : <Zwiniete nazwa="Wymiary wstępne" znak={ZnakKsztaltu}><WymiaryWstepne wynik={wynik} nauka={nauka} onNauka={ustawNauke} /></Zwiniete>}
-        <Zwiniete nazwa="Wymiarowanie na zginanie" znak={PencilRuler}><WymiarowanieZginania wynik={wynik} nauka={nauka} onNauka={ustawNauke} /></Zwiniete>
+        <RozdzialyZPozycji rozdzialy={rozdzialy} nauka={nauka} onNauka={ustawNauke} />
+        <Zwiniete nazwa="Wymiarowanie na zginanie" znak={PencilRuler} miejsce={DZIAL_WYMIAROWANIA}><WymiarowanieZginania wynik={wynik} nauka={nauka} onNauka={ustawNauke} /></Zwiniete>
         {jestPlyta(wynik) ? null : <Zwiniete nazwa="Projektowanie strzemion" znak={ZnakStrzemienia}><ProjektowanieStrzemion wynik={wynik} nauka={nauka} onNauka={ustawNauke} /></Zwiniete>}
         {jestPlyta(wynik) ? null : <Zwiniete nazwa="Rysy i ugięcie dwiema drogami" znak={ZnakRys}><DwieDrogi wynik={wynik} nauka={nauka} onNauka={ustawNauke} /></Zwiniete>}
         <Zwiniete nazwa="Przekrój i rdzeń" znak={ZnakRdzenia}><KrokiPrzekroju przekroj={projekt.przekroj} /></Zwiniete>
