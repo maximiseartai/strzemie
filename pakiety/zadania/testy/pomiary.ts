@@ -1,6 +1,6 @@
 import type { Pomiar } from '../../silnik/testy/szybkosc.ts';
 import { kolejka } from '../src/index.ts';
-import { NAZWY_TEMATOW, temat } from './pomoc.ts';
+import { NAZWY_TEMATOW, temat } from './tematy.ts';
 
 const WARIANTOW = 6;
 

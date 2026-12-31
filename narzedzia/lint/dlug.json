@@ -1257,7 +1257,7 @@
   "pakiety/zadania/src/warianty.ts": {"anti-slop/no-known-value-widening":2,"anti-slop/no-runtime-typeof":1,"anti-slop/no-unsafe-dictionary-type":1,"anti-slop/require-readable-spacing":18,"repo/bez-komentarzy":14,"unicorn/no-array-sort":2},
   "pakiety/zadania/src/wzor.ts": {"anti-slop/no-runtime-typeof":3,"anti-slop/require-readable-spacing":27,"repo/bez-komentarzy":6},
   "pakiety/zadania/testy/format.test.ts": {"anti-slop/no-known-value-widening":1,"anti-slop/no-object-parameters":3,"anti-slop/require-readable-spacing":9},
-  "pakiety/zadania/testy/pomoc.ts": {"anti-slop/require-readable-spacing":4,"repo/bez-komentarzy":1},
+  "pakiety/zadania/testy/pomoc.ts": {"repo/bez-komentarzy":1},
   "pakiety/zadania/testy/sprawdz.test.ts": {"anti-slop/require-readable-spacing":10,"no-shadow":1,"repo/bez-komentarzy":4,"unicorn/no-array-fill-with-reference-type":1},
   "pakiety/zadania/testy/warianty.test.ts": {"anti-slop/no-chained-type-assertions":1,"anti-slop/require-readable-spacing":5,"repo/bez-komentarzy":3,"unicorn/consistent-function-scoping":3,"unicorn/no-array-reverse":1},
   "pakiety/zadania/testy/zbuduj.ts": {"anti-slop/require-readable-spacing":5,"repo/bez-komentarzy":3},
