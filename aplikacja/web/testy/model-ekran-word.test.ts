@@ -30,6 +30,8 @@ class Znacznik implements Wezel {
 
   getAttribute(cecha: string): string | null { return this.nodeName === 'svg' && cecha === 'aria-label' ? 'Schemat' : null; }
 
+  hasAttribute(cecha: string): boolean { return this.getAttribute(cecha) !== null; }
+
   getAttributeNames(): string[] { return []; }
 
   setAttribute(): void {}
@@ -97,7 +99,7 @@ it.fails('dokument zmienia się, gdy Word się zapisuje: w pliku jest jedna belk
   const [pierwsza, druga] = [sekcja('Belka A, moment'), sekcja('Belka A, ścinanie')];
   const naObrazie = new Promise((gotowe) => { strona.addEventListener('obraz', gotowe, { once: true }); });
   const trwa = pobierzDoWorda({ nazwa: 'Belka A', norma: '', sekcje: [pierwsza, druga].map(({ element }) => ({ element, odNowejStrony: false })) });
-  await naObrazie;
+  await Promise.race([naObrazie, trwa]);
   pierwsza.akapit.textContent = 'Belka B, moment';
   druga.akapit.textContent = 'Belka B, ścinanie';
   pierwszyObraz.resolve();

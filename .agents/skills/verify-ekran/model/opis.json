@@ -329,7 +329,7 @@
       "co": "Drugie zlecenie zastępuje pierwsze, które czeka na kartki, i pierwsze przepada bez słowa."
     }
   },
-  "potwierdzono": "040ea1f177e3",
+  "potwierdzono": "e227d085c3e0",
   "skroty": {
     "aplikacja/web/src/stan/widok.ts#useWidok": "879642a757d9eeaf",
     "aplikacja/web/src/stan/widok.ts#otworzZakladke": "3c8e2b69e4dfca86",
@@ -356,7 +356,7 @@
     "aplikacja/web/src/stopa/otworz.ts#wroc": "513895674782156b",
     "aplikacja/web/src/uklad/otworz.ts#otworzRygielZKombinacja": "522a72355a78ef24",
     "aplikacja/web/src/uklad/otworz.ts#otworzPretRamy": "c053ad2e51fa6168",
-    "aplikacja/web/src/uklad/otwarty-pret.ts#otwartyPret": "6942558c4eb8a6bd",
+    "aplikacja/web/src/uklad/otwarty-pret.ts#otwartyPret": "1c1ff0242570add8",
     "aplikacja/web/src/uklad/widok.ts#podjedzDoPreta": "018c8ebadffb0246",
     "aplikacja/web/src/kamera/ekran.ts#pokazObraz": "023e63dfb27236c0",
     "aplikacja/web/src/kamera/ekran.ts#gdyDojedzie": "cdac01f259e86777",
@@ -365,11 +365,11 @@
     "aplikacja/web/src/agent/ekran.ts#otworzNaEkranie": "78100a5d694c2f94",
     "aplikacja/web/src/powloka/Paski.tsx#wroc": "580361f5be6a7710",
     "aplikacja/web/src/powloka/index.tsx#KARTKI": "ceb1c1429d8db852",
-    "aplikacja/web/src/powloka/index.tsx#Powloka": "a2e93d920a05f6be",
+    "aplikacja/web/src/powloka/index.tsx#Powloka": "b687413274765c96",
     "aplikacja/web/src/api/zapis.ts#naEkranie": "08e82d0d8a0589c6",
-    "aplikacja/web/src/api/zapis.ts#rozwiazKonflikt": "ccd6ef19d44b5118",
+    "aplikacja/web/src/api/zapis.ts#rozwiazKonflikt": "9b4fa5b181645cc8",
     "aplikacja/web/src/api/pulpit.ts#saKartki": "7621b4ee8df31d1d",
-    "aplikacja/web/src/api/pulpit.ts#sluchajPulpitu": "2c19c2bddac1f7a6",
+    "aplikacja/web/src/api/pulpit.ts#sluchajPulpitu": "739d79fd6e2401d6",
     "aplikacja/web/src/druk/gotowosc.ts#gdyKartkiGotowe": "d9cfa2233f4fd7f2",
     "aplikacja/web/src/druk/gotowosc.ts#drukuj": "bc4e738b4ef2e096",
     "aplikacja/web/src/druk/gotowosc.ts#useGotowosc": "6e179507d8460959",

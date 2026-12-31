@@ -36,17 +36,21 @@ Wynik czytaj przez umiejętność `/statechart` z modelem `model/Ekran.tla`, kon
 | --- | --- |
 | `stan/uklad.ts` `pokazSlup`, `pokazStope`, `otworzPret`, `slupNaEkranie`, `stopaNaEkranie` | Otwarty rygiel, słup i stopa to trzy osobne pola. Słup i stopa wykluczają się, a rygiel zasłania oba. |
 | `slup/otworz.ts` `skad`, `stopa/otworz.ts` `skad` | Adres powrotu to zmienna modułu. Przeżywa zamknięcie elementu i zmianę dokumentu. |
-| `uklad/otworz.ts`, `obrona/otworz.ts` `otworzRygiel` | Rygiel oddaje widok tylko wtedy, gdy otwierający nadpisał `zamknij`. |
+| `uklad/otworz.ts`, `uklad/otwarty-pret.ts`, `obrona/otworz.ts` | Rygiel oddaje widok tylko wtedy, gdy otwierający nadpisał `zamknij`. |
+| `slup/z-belki.ts` `otworzSlupPodpory` | Słup otwarty z rygla najpierw zamyka rygiel. Słup pod zwykłą belką to osobny dokument. |
+| `powloka/Paski.tsx` `wroc` | Powrót ze strony z menu zmienia tylko stronę. |
 | `uklad/widok.ts` `podjedzDoPreta`, `kamera/ekran.ts` `gdyDojedzie` | Między dwuklikiem a otwarciem rygla jedzie kamera i dokument może się zmienić. |
 | `agent/ekran.ts` `otworzNaEkranie` | Agent woła `pokazSlup` i `otworzPret` wprost, a stopę otwiera tak jak człowiek. |
 | `stopa/otworz.ts` `wroc`, `slup/otworz.ts` `otworzSlupPodBelka` | Powrót do słupa czeka na `zapisz()`, a powrót do belki nie czeka na nic. |
+| `api/zapis.ts` `rozwiazKonflikt`, `naEkranie` | Odpowiedź na pytanie o wersję dotyczy tego, co jest na ekranie w chwili kliknięcia. Belka otwarta na ekran zostaje w swojej zakładce. |
 | `powloka/index.tsx` `KARTKI`, `stan/wydruk.ts` `wydruk` | Gdy nie ma czego drukować, okno kartek pokazuje notkę belki z `stan/projekt.ts`. |
 | `druk/gotowosc.ts` | Na kartki czeka jedno zlecenie. Gdy są gotowe, rusza w następnym zadaniu przeglądarki. |
+| `notka/Strony.tsx` `usePodzial` | Kartki są gotowe dopiero wtedy, gdy zmierzono dokładnie tę treść, która jest na ekranie. |
 | `api/pulpit.ts` | „Drukuj” z menu najpierw otwiera kartki. Przy otwartych kartkach działa jak przycisk. |
-| `docx/index.ts` `pobierzDoWorda` | Strony czyta po kolei z żywego okna, a między rysunkami czeka. |
+| `docx/Przycisk.tsx`, `docx/index.ts` `pobierzDoWorda` | Strony czyta po kolei z żywego okna, a między rysunkami czeka. |
 | `pulpit/src/main.ts` `zapiszPdf` | Drukuje do pliku dopiero po wyborze miejsca i nie pyta strony, co teraz pokazuje. |
 
-`model/opis.json` trzyma skróty tych funkcji i commit, na którym ktoś ostatnio potwierdził model. Gdy funkcja się zmieni, `npm run modele` ją wymieni. Przeczytaj zmianę wobec tabeli, popraw model, jeżeli trzeba, i dopiero wtedy: `npm run modele -- ekran --potwierdz`.
+`model/opis.json` trzyma skróty tych funkcji i commit, na którym ktoś ostatnio potwierdził model. Gdy funkcja się zmieni, `npm run modele` ją wymieni. Przeczytaj zmianę wobec tabeli, popraw model, jeżeli trzeba, i dopiero wtedy: `npm run modele -- ekran --potwierdz`. Gdy zmian uzbierało się dużo albo weszły bez zaglądania tutaj, użyj `/maintain-formal-verification-skill`.
 
 ## Światy
 
