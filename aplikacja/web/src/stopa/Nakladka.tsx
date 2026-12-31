@@ -11,6 +11,7 @@ import { NAJNIZSZY_RYSUNEK, strzalka } from './kadr.ts';
 import { zakresBoku, zakresPrzesuniecia, zakresWysokosci } from './model.ts';
 import { metry, mpa, opisMimosrodu } from './opis.ts';
 import { odSlupa, type Obwod } from './obwod.ts';
+import { dolWykresu, patrzyZGory, podpisyNacisku, widoczneNaroze } from './podpisy.ts';
 import { glebokoscNacisku, naciskWPunkcie, nadStopa, type Obraz } from './przestrzen.ts';
 import { KROK, podnies, przesunSile, przesunSlup, rozciagnij } from './ruchy.ts';
 import { ustaw, useStopa } from './stan.ts';
@@ -75,28 +76,16 @@ const Grot = ({ x, y, gora = false }: { x: number; y: number; gora?: boolean }) 
 
 /** Strzałki gruntu na widocznych krawędziach, liczby w narożach i granica, którą podano. */
 function Nacisk({ o, k, E, telefon, skala, najnizej }: Wspolne & { skala: number; najnizej: number }) {
-  const { odpor, granica, stopa: { stopnie } } = o;
-  const [p] = stopnie as [(typeof stopnie)[number]];
+  const { odpor, granica } = o;
   if (!odpor) return null;
   const glebokosc = glebokoscNacisku(o, skala);
-  const { oko } = osieKamery(k);
-  const [sx, sz] = [oko.x >= 0 ? 1 : -1, oko.z >= 0 ? 1 : -1];
-  const [a, b] = [(sx * p.L) / 2, (sz * p.B) / 2];
-  const dol = (L: number, B: number, sigma: number): Px => { const [x, y] = E(L, 0, B); return [x, y + k.s * Math.cos(k.el) * glebokosc(sigma)]; };
+  const [a, b] = widoczneNaroze(o, k);
+  const dol = dolWykresu({ o, k, E, skala });
   const NA_BOK = telefon ? 4 : 7;
   const strzalki = [...Array.from({ length: NA_BOK }, (_, i) => ({ L: a * (1 - (2 * i) / (NA_BOK - 1)), B: b })), ...Array.from({ length: NA_BOK - 1 }, (_, i) => ({ L: a, B: b * (1 - (2 * (i + 1)) / (NA_BOK - 1)) }))]
     .map((q) => ({ ...q, sigma: naciskWPunkcie(odpor, q) })).filter((q) => k.s * Math.cos(k.el) * glebokosc(q.sigma) > 10);
-  const widoczne = [{ L: a, B: b }, { L: -a, B: b }, { L: a, B: -b }].map((q) => ({ ...q, sigma: naciskWPunkcie(odpor, q) }));
-  const najwiekszy = widoczne.reduce((x, y) => (y.sigma > x.sigma ? y : x));
-  const najmniejszy = widoczne.reduce((x, y) => (y.sigma < x.sigma ? y : x));
-  const liczby = najwiekszy.sigma - najmniejszy.sigma < 1 ? [widoczne[0]!] : [najwiekszy, ...(najmniejszy.sigma > 1 ? [najmniejszy] : [])];
-  const zGory = Math.cos(k.el) < 0.15;
-
-  const podpisy = liczby.map((q) => {
-    const [x, y] = dol(q.L, q.B, q.sigma);
-
-    return { klucz: `${q.L}/${q.B}`, x, y: Math.min(y + (zGory ? -6 : 18), najnizej), tekst: zJednostka(q.sigma, 'nacisk'), zle: granica !== null && q.sigma > granica };
-  });
+  const zGory = patrzyZGory(k);
+  const podpisy = podpisyNacisku({ o, k, E, skala }, najnizej);
 
   return (
     <g>
