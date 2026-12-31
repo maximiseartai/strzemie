@@ -22,6 +22,8 @@ const TYLKO_DLA_MAIN = 'sprawdzony';
 
 export const DOMYSLNE = ['testy', 'statyczne'];
 
+export const zModelami = (zadania: readonly string[]): string[] => zadania.flatMap((zadanie) => (zadanie === 'statyczne' && !zadania.includes('modele') ? [zadanie, 'modele'] : [zadanie]));
+
 const PUSZCZA_WYBRANE_PLIKI = new Map([
   ['testy', { zamiast: 'npm run bramka -- testy', program: 'narzedzia/ci/testy.ts' }],
   ['przegladarka', { zamiast: 'npm run bramka -- e2e', program: 'narzedzia/ci/e2e.ts' }],

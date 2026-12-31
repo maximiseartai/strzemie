@@ -132,7 +132,7 @@
     "narzedzia/testy/blizniacze-nazwy.test.ts": 0.2,
     "narzedzia/testy/bramka.test.ts": 2.1,
     "narzedzia/testy/bramki-dlug.test.ts": 16.5,
-    "narzedzia/testy/bramki.test.ts": 33.6,
+    "narzedzia/testy/bramki.test.ts": 6,
     "narzedzia/testy/ci.test.ts": 0.3,
     "narzedzia/testy/czas-testu.test.ts": 2,
     "narzedzia/testy/granica-materialow.test.ts": 0.1,
@@ -540,5 +540,17 @@
     "werdykt i liczby ściany z otworem w narzędziu stan": 69.8,
     "wykaz stali belki startowej": 5.1,
     "łańcuch pięciu elementów ze wszystkimi sprawdzeniami po zmianie płyty": 20.2
+  },
+  "modele": {
+    "zapis: mutacja „nowa belka bez serwera nie odkłada poprzedniej” łamie NicNieGinie": 0.8,
+    "zapis: mutacja „odpowiedź potwierdza to, co jest na ekranie, a nie to, co wysłano” łamie ZapisaneZnaczyNaLiscie": 0.8,
+    "zapis: mutacja „po braku odpowiedzi nikt nie ponawia” łamie ZmianaDochodziNaListe": 0.6,
+    "zapis: mutacja „serwer nie pyta, gdy wersje się rozeszły” łamie BezCichegoNadpisania": 0.7,
+    "zapis: mutacja „serwer nie zna wersji, z których powstała obecna” łamie BezPodwojnych": 0.6,
+    "zapis: mutacja „zamknięcie okna nie odkłada zmiany” łamie NicNieGinie": 1.5,
+    "zapis: obietnice z Zapis-awarie.cfg": 3.0,
+    "zapis: obietnice z Zapis-dwa-okna.cfg": 30.2,
+    "zapis: obietnice z Zapis-pytanie.cfg": 0.8,
+    "zapis: obietnice z Zapis.cfg": 0.8
   }
 }

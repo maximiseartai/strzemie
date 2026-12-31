@@ -67,6 +67,9 @@ it.each([
   ['szybkosc', 'aplikacja/pulpit/src/okno.ts', false],
   ['weryfikacja', 'weryfikacja/odniesienie/rysy-slupa.json', true],
   ['weryfikacja', 'aplikacja/web/src/start.tsx', false],
+  ['modele', '.agents/skills/verify-zapis/model/Zapis.tla', true],
+  ['modele', 'aplikacja/web/src/api/zapis.ts', true],
+  ['modele', 'narzedzia/lint/sprawdz.ts', false],
 ])('dla zadania %s zmiana %s liczy się: %s', (zadanie, plik, liczySie) => {
   expect(istotneDla(zadanie, [plik])).toEqual(liczySie ? [plik] : []);
 });

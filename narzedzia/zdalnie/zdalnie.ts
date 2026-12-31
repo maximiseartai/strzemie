@@ -8,7 +8,7 @@ import { odczytajJson } from '@strzemie/silnik/granica';
 import { z } from 'zod';
 
 import { commitZPlikiem, git, niezapisane } from '../proba/galaz.ts';
-import { coPadlo, DOMYSLNE, GALAZ, ktoreZadanie, nieznane, PLIK_PRZEBIEGU, przebiegNaZadanie, zadaniaBramki } from './przebieg.ts';
+import { coPadlo, DOMYSLNE, GALAZ, ktoreZadanie, nieznane, PLIK_PRZEBIEGU, przebiegNaZadanie, zadaniaBramki, zModelami } from './przebieg.ts';
 import { wybierz, WSZYSTKO, type Wybor } from './wybor.ts';
 import { PLIK_E2E } from './zakres.ts';
 import { zalicz } from './zaliczone.ts';
@@ -93,7 +93,9 @@ const podanePliki = positionals.filter((slowo) => slowo.endsWith('.test.ts'));
 
 const podaneZadania = positionals.filter((slowo) => !podanePliki.includes(slowo));
 
-const zadania = podaneZadania.length > 0 ? podaneZadania : podanePliki.length === 0 ? DOMYSLNE : [...new Set(podanePliki.map((plik) => (PLIK_E2E.test(plik) ? 'przegladarka' : 'testy')))];
+const zPlikow = [...new Set(podanePliki.map((plik) => (PLIK_E2E.test(plik) ? 'przegladarka' : 'testy')))];
+
+const zadania = zModelami([podaneZadania, zPlikow, DOMYSLNE].find((lista) => lista.length > 0) ?? DOMYSLNE);
 
 const brudne = values['z-niezapisanymi'] ? [] : niezapisane(KORZEN);
 

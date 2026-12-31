@@ -45,7 +45,7 @@ export function gdzieSzybciej({ pracaS, rdzenie, obciazenie, naGitHubieS }: Waru
   return { gdzie: naGitHubieS !== null && naGitHubieS < tutajS ? 'GitHub' : 'tutaj', tutajS, naGitHubieS: naGitHubieS ?? Number.POSITIVE_INFINITY };
 }
 
-const SAME_TESTY = /^zdalnie: (?:testy|statyczne|testy statyczne|statyczne testy)$/u;
+const SAME_TESTY = /^zdalnie:(?: (?:testy|statyczne|modele))+$/u;
 
 const ILE_OSTATNICH = 5;
 

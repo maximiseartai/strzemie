@@ -10,6 +10,7 @@ const TEZ_BEZ_WPLYWU = new Map([
 ]);
 
 const WLASNE_TESTY = new Map([
+  ['modele', /^\.agents\/|^narzedzia\/modele\//u],
   ['przegladarka', /^aplikacja\/web\/e2e\//u],
   ['pulpit', /^aplikacja\/pulpit\/e2e\//u],
 ]);
