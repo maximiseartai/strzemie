@@ -242,6 +242,8 @@ interface ElementSlup {
 4. **Pręt mocno naciągnięty**, na przykład stalowy ściąg, składa się z połówek (`statyka/pret-naciagniety.ts`). Szereg rośnie w nim jak e^(kL), więc policzony naraz gubi wszystkie cyfry: przy k·L powyżej 14 wynik był przypadkowy. Kawałek ma k·L najwyżej 6 i błąd poniżej 10⁻⁶.
 5. **Szukanie zawsze się kończy.** Gdy wyznacznik nie jest liczbą albo kroków jest za dużo, wynik ma `uwagi` ze zdaniem dla człowieka zamiast mnożnika.
 6. Przechyły są małe, materiał sprężysty. Rysy i pełzanie uwzględniają dopiero metody normy dla słupa.
+7. **Cała rama** (`statecznosc-ramy.ts`) bierze kombinację, w której mnożnik jest najmniejszy. Praca sił podłużnych na postaci wyboczenia jest liniowa, więc najgorszą kombinację dla danej postaci wybiera ta sama funkcja co dla momentu, a potem postać liczy się od nowa, aż przestanie się zmieniać. Start jest z sumy ściskania i z najbardziej ściskanych prętów. Długość wyboczeniowa opisuje tylko pręt, w którym postać naprawdę wykonuje pracę.
+8. **Czy trzeba liczyć drugi rząd:** stal od mnożnika 10 nie musi (PN-EN 1993-1-1, 5.2.1(3)). Żelbet nie musi, gdy momenty od przechyłu rosną o mniej niż 10% (PN-EN 1992-1-1, 5.8.2(6)), a wzrost to 1/(1 − 1/α).
 
 ### Długość wyboczeniowa trzema drogami
 

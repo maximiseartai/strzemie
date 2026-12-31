@@ -58,6 +58,8 @@ export {
 
 export { zakresReakcji, type Zakres as ZakresWezla } from './zakres-wezla.ts';
 
+export { potrzebaDrugiegoRzedu, powiekszeniePrzechylu, PROGI_DRUGIEGO_RZEDU, statecznoscRamy, type PotrzebaDrugiegoRzedu, type SciskanyCiag, type StatecznoscRamy, type WynikStatecznosci } from './statecznosc-ramy.ts';
+
 export { SZTYWNOSC_RYGLI, type DlugoscWyboczeniowa, type PodatnoscWezla, type SchematWyboczenia } from './dlugosc.ts';
 
 export { dobierzZbrojenieSlupa, krokiSlupaUkladu, policzSlupUkladu, zestawZKombinacji, type SlupUkladu, type WynikSlupaUkladu } from './slup.ts';
