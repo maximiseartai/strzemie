@@ -3,12 +3,15 @@ import { join } from 'node:path';
 
 import { app } from 'electron';
 
+import { zapiszKrok } from './dziennik.ts';
 import { mozeSieAktualizowac } from './kto-sie-aktualizuje.ts';
 import { dlaczegoOdrzucic } from './podpis-windows.ts';
 
 declare const ADRES_AKTUALIZACJI: string | null;
 
 export const SZUKA_AKTUALIZACJI = ADRES_AKTUALIZACJI !== null;
+
+const NOWSZA_CZEKA = 'nowsza wersja czeka na zamknięcie programu';
 
 const BEZ_NUMERU_INSTALACJI = { 'x-user-staging-id': '' };
 
@@ -37,7 +40,7 @@ export async function sprawdzAktualizacje({ czyPobrac, nieUdaloSie }: RozmowaOAk
     const wynik = await autoUpdater.checkForUpdates();
 
     if (wynik?.isUpdateAvailable === true && (await czyPobrac(wynik.updateInfo.version, app.getVersion()))) {
-      await autoUpdater.downloadUpdate().catch(nieUdaloSie);
+      await autoUpdater.downloadUpdate().then(() => zapiszKrok(NOWSZA_CZEKA), nieUdaloSie);
     }
   }
 }

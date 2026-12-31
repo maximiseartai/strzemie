@@ -93,7 +93,8 @@ test('po zgodzie nowsza wersja zakłada się przy zamknięciu programu, a belka 
 
   const starsza = await otworz('Pobierz');
 
-  await expect.poll(gotoweDoZalozenia, { timeout: 90_000 }).toHaveLength(1);
+  await expect.poll(starsza.wyjscie, { timeout: 90_000 }).toContain('nowsza wersja czeka na zamknięcie programu');
+  expect(gotoweDoZalozenia()).toHaveLength(1);
   await starsza.zamknij();
   await expect.poll(() => zainstalowanaWersja().catch(() => przed), { timeout: 90_000 }).not.toBe(przed);
 
