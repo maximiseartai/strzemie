@@ -61,8 +61,7 @@ test('słup i stopa z siłami ze stropu', async ({ page }) => {
   await bezUwag(page);
 });
 
-test('samą klawiaturą: linia, siła i podparcie', async ({ page, isMobile }) => {
-  test.skip(isMobile, 'Telefon nie ma klawiatury.');
+test('samą klawiaturą: linia, siła i podparcie', async ({ page }) => {
   await otworz(page);
   const os = page.getByRole('slider', { name: 'Podciąg A, m' });
   await os.press('ArrowRight');

@@ -37,7 +37,7 @@ async function profilZKarty(page: Page): Promise<void> {
   await wpisz(pole(page, /^Ustabilizowana na/), '2');
 }
 
-test('projekt z fundamentowania od karty tematu: wszystkie czternaście kroków', async ({ page, isMobile }) => {
+test('projekt z fundamentowania od karty tematu: wszystkie czternaście kroków', async ({ page }) => {
   test.slow();
   await page.goto('/');
   await page.getByRole('button', { name: 'Stopa', exact: true }).click();
@@ -85,8 +85,6 @@ test('projekt z fundamentowania od karty tematu: wszystkie czternaście kroków'
 
   await test.step('10: pętla kończy się stopą, która spełnia warunki wszystkich warstw', async () => {
     await otworzWidok(page, '3D');
-
-    if (isMobile) await wiersz(page, 'Kształt').click();
 
     await page.getByRole('button', { name: 'Dobierz najmniejszą' }).click();
     await expect(page.getByRole('status').filter({ hasText: /^(?:Było|Mniejsza)/ })).toBeVisible({ timeout: 20_000 });

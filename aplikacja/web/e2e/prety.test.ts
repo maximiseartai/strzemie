@@ -20,8 +20,7 @@ test('wykaz stali ma masę z silnika, a pobrany DXF to jego rysunek', async ({ p
   expect(await readFile(await plik.path(), 'utf8')).toBe(rysunekDxf(STARTOWA, policz(STARTOWA)));
 });
 
-test('wydruk prętów ma tyle kartek, ile podgląd, w wybranym formacie', async ({ page, browserName }) => {
-  test.skip(browserName !== 'chromium', 'Plik PDF potrafi zapisać tylko Chromium.');
+test('wydruk prętów ma tyle kartek, ile podgląd, w wybranym formacie', async ({ page }) => {
   await page.goto('/');
   await doDruku(page, 'Rozrysowanie prętów');
   await page.getByRole('button', { name: 'Drukuj rysunek' }).click();

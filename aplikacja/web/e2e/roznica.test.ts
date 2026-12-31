@@ -123,9 +123,6 @@ test('żebro hali z liczbami wykładowcy: trzy powody naraz, każdy z własnym p
   await zMenu(page, 'Przykładowe belki');
   const karta = page.getByRole('button', { name: 'Strop hali, żebro' });
   await karta.click();
-  // Na dotyku pierwsze stuknięcie pokazuje opis, a belkę otwiera przycisk w nim.
-  const otworz = page.getByRole('button', { name: 'Otwórz belkę' });
-  if (await otworz.isVisible()) await otworz.click();
   await expect(menuBelki(page)).toContainText('Strop hali, żebro');
   await zMenu(page, 'Porównaj z innym wynikiem');
   // Liczby z projektu na Politechnice Wrocławskiej (research/22c, rozdział 4). Moment w osi podpory, a niżej w jej licu.

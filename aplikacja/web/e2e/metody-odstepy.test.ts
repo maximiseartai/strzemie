@@ -17,11 +17,11 @@ async function wybierz(page: Page, lista: string, opcja: string): Promise<void> 
 }
 
 for (const metoda of METODY) {
-  test(`${metoda}: napisy z różnych części rysunku nie leżą na sobie`, async ({ page, isMobile }) => {
+  test(`${metoda}: napisy z różnych części rysunku nie leżą na sobie`, async ({ page }) => {
     await page.goto('/');
     await zMenu(page, 'Mechanika budowli');
 
-    if (!isMobile) await page.setViewportSize(SREDNIE_OKNO);
+    await page.setViewportSize(SREDNIE_OKNO);
 
     for (const uklad of UKLADY) {
       await wybierz(page, 'Układ', uklad);

@@ -82,8 +82,7 @@ test('gdy człowiek zmienił belkę po odczycie, zmiana agenta niczego nie nadpi
   expect((await zapisz(await migawka(), wyzsza(stara.tresc))).stan).toBe('zrobiono');
 });
 
-test('agent czeka na koniec gestu, a ruch człowieka zostaje jednym krokiem', async ({ page, serwer, isMobile }) => {
-  test.skip(isMobile, 'gest myszą');
+test('agent czeka na koniec gestu, a ruch człowieka zostaje jednym krokiem', async ({ page, serwer }) => {
   await page.goto('/');
   await wlacz(page);
   const { migawka, zapisz } = zlecenia(serwer);
