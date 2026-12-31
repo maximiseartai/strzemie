@@ -38,3 +38,34 @@ export function klasaPrzyZginaniu({ h, b, tw, tf, r }: PrzekrojDwuteowy, fy: num
 
   return { epsilon, pas, srodnik, klasa: pas.klasa > srodnik.klasa ? pas.klasa : srodnik.klasa };
 }
+
+const naRozdzialNaprezen = (alfa: number): readonly [number, number] => (alfa > 0.5 ? [396 / (13 * alfa - 1), 456 / (13 * alfa - 1)] : [36 / alfa, 41.5 / alfa]);
+
+const naStosunekNaprezen = (psi: number): number => (psi > -1 ? 42 / (0.67 + 0.33 * psi) : 62 * (1 - psi) * Math.sqrt(-psi));
+
+export interface KlasaZSila extends KlasaPrzekroju {
+  alfa: number;
+  psi: number;
+}
+
+export interface UkladNaprezen {
+  sciskajacaN: number;
+  zginaWPionie: boolean;
+  zginaWBok: boolean;
+}
+
+const NIC_NIE_SCISKA = [Infinity, Infinity, Infinity] as const;
+
+export const SAMO_SCISKANIE = { zginaWPionie: false, zginaWBok: false } as const;
+
+export function klasaPrzySile({ A, h, b, tw, tf, r }: PrzekrojDwuteowy, fy: number, { sciskajacaN, zginaWPionie, zginaWBok }: UkladNaprezen): KlasaZSila {
+  const epsilon = Math.sqrt(235 / fy);
+  const wysokosc = h - 2 * tf - 2 * r;
+  const srodnikRozciagany = sciskajacaN <= 0 && !zginaWPionie;
+  const alfa = zginaWPionie ? Math.min(1, Math.max(0, 0.5 * (1 + sciskajacaN / (wysokosc * tw * fy)))) : 1;
+  const psi = zginaWPionie ? Math.min(1, (2 * sciskajacaN) / (A * fy) - 1) : 1;
+  const srodnik = scianka(wysokosc, tw, srodnikRozciagany ? NIC_NIE_SCISKA : [...naRozdzialNaprezen(alfa), naStosunekNaprezen(psi)], epsilon);
+  const pas = scianka((b - tw - 2 * r) / 2, tf, srodnikRozciagany && !zginaWBok ? NIC_NIE_SCISKA : PAS_WSPORNIKOWY_SCISKANY, epsilon);
+
+  return { epsilon, pas, srodnik, alfa, psi, klasa: pas.klasa > srodnik.klasa ? pas.klasa : srodnik.klasa };
+}

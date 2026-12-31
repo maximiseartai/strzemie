@@ -1,7 +1,7 @@
 import { jestLista, jestPolami, jestTekstem, type Json, type PolaJson } from '@strzemie/edycja/json';
 import { ODDZIALYWANIA, RODZAJE_PODPOR, type IdOddzialywania, type Krok, PROFILE, type Strop, type Uwaga, zPrzekroj } from '@strzemie/silnik';
 import { klucze } from '@strzemie/silnik/krotki';
-import { jestBelkaStalowa, wynikBelkiStalowej } from '@strzemie/edycja/belka-stalowa';
+import { jestBelkaStalowa, wynikPretaStalowego } from '@strzemie/edycja/belka-stalowa';
 import { ustawPodpore } from '@strzemie/edycja/podpory';
 import { czemuBezOceny, maWybraneZbrojenie, otwieraSieJakZelbet } from '@strzemie/edycja/ocena-pretow';
 import { liczonaSprezyscie, PRETY_PRZYKLADOWE } from '@strzemie/edycja/zastrzezenia';
@@ -107,7 +107,7 @@ function rachunekUkladu(u: Uklad): Rachunek {
   const wyniki = [
     ...elementy.map((p) => ({ id: p.id, nazwa: nazwaPreta(u, p), r: rachunekPreta(u, p.id) })),
     ...(u.elementy ?? []).flatMap((e) => (e.rodzaj === 'stopa' ? [{ id: idStopy(e.wezel), nazwa: `Stopa ${e.wezel}`, r: rachunekStopy(u, e.wezel) }] : [])),
-    ...(u.elementy ?? []).filter(jestBelkaStalowa).filter((e) => wynikBelkiStalowej(u, e.id).ok).map((e) => ({ id: e.prety[0]!, nazwa: nazwaPreta(u, pret(u, e.prety[0]!)), r: rachunekStali(u, e.id) })),
+    ...(u.elementy ?? []).filter(jestBelkaStalowa).filter((e) => wynikPretaStalowego(u, e.id).ok).map((e) => ({ id: e.prety[0]!, nazwa: nazwaPreta(u, pret(u, e.prety[0]!)), r: rachunekStali(u, e.id) })),
   ];
 
   return {

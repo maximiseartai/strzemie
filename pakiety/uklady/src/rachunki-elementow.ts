@@ -1,5 +1,5 @@
 import type { SprawdzenieRachunku } from '@strzemie/silnik';
-import { policzBelkeStalowa } from './belka-stalowa.ts';
+import { policzBelkeStalowa } from './pret-stalowy.ts';
 import { policzBelkeUkladu } from './belka.ts';
 import type { ElementPretow, Uklad } from './schemat.ts';
 import { policzSlupUkladu } from './slup.ts';

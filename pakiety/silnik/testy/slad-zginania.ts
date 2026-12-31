@@ -1,4 +1,4 @@
-import { Liczba, zbudujModel, zrodlaKroku, zrodlaLiczby, type Model, type Projekt } from '../src/index.ts';
+import { Liczba, zbudujModel, zrodlaLiczby, type Model, type Projekt } from '../src/index.ts';
 import { nosnosciWzdluz, sladSprawdzenia, zakotwieniaGrup, zakotwioneWMiejscu } from '../src/sgn/index.ts';
 import { przypadkiPodstawowe } from '../src/statyka/belka.ts';
 import { obwiedniaSgn } from '../src/statyka/kombinacje.ts';
@@ -31,9 +31,20 @@ const nazwa = ({ pochodzenie }: Liczba): string => ('nazwa' in pochodzenie ? poc
 
 const liczby = (zrodla: ReturnType<typeof zrodlaLiczby>): readonly Liczba[] => (zrodla ?? []).filter((q) => q instanceof Liczba);
 
+const MOMENTY = new Set(['M_{Ed}', ...['podp', 'lico', 'oś'].map((gdzie) => String.raw`M_{\text{${gdzie}}}`)]);
+
+const ZLOZONA_Z_CZESCI = /^(?:Moment|Reakcja) (?:od obciążeń|podpory|w licu)/u;
+
+function zCzesci(liczba: Liczba): readonly Liczba[] {
+  const czesci = liczba.krok || ZLOZONA_Z_CZESCI.test(nazwa(liczba)) ? liczby(zrodlaLiczby(liczba)) : [];
+
+  return [liczba, ...czesci.flatMap(zCzesci)];
+}
+
 export function miejsceZginania({ projekt, model, kroki, sprawdzany_m }: SladZginania): string | null {
-  const zrodla = liczby(zrodlaKroku(kroki.find((k) => k.symbol === 'M_{Ed}') ?? {}));
-  const przekroj = zrodla.find((l) => nazwa(l).startsWith('Przekrój'));
+  const zrodla = [...new Set(kroki.filter((k) => MOMENTY.has(k.symbol)).toReversed().flatMap((k) => zCzesci(Liczba.zKroku(k))))];
+  const przekroje = zrodla.filter((l) => nazwa(l).startsWith('Przekrój'));
+  const [przekroj] = przekroje;
 
   if (!przekroj) return null;
   const { wartosc: x } = przekroj;
@@ -42,7 +53,7 @@ export function miejsceZginania({ projekt, model, kroki, sprawdzany_m }: SladZgi
   const strona = kroki.some((k) => k.symbol === 'A_{s1}' && k.opis.includes('(dół')) ? 'dol' : 'gora';
   const stacja = model.x.indexOf(sprawdzany_m);
   const sekcja = zakotwioneWMiejscu(model, model.sekcje[model.sekcjaStacji[stacja]!]!, zakotwieniaGrup(model), sprawdzany_m);
-  const uklad = zrodla.flatMap((l) => [nazwa(l), ...(nazwa(l).startsWith('Moment od obciążeń') ? liczby(zrodlaLiczby(l)).map(nazwa) : [])]).map((n) => n.replace(/ w x = .*$/u, ''));
+  const uklad = zrodla.map((l) => nazwa(l).replace(/ w x = .*$/u, ''));
 
   return JSON.stringify([`${stacja} z ${model.x.length}`, gdzie, wPolu, strona, jakPracuje(model, sekcja, strona), uklad.toSorted()]);
 }

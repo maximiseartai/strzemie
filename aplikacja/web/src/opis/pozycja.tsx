@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { zapisKrotko } from '@strzemie/silnik/zapis';
 import { bezWymiarowania, dwieDrogi, krokiStopy, miejscaWymiarowania, nazwaBetonu, obieMetody, pretyGorneWPrzesle, wykazPlyty, wymiarujPlyte, wymiarujZginanie, zakotwieniePretowSlupa, type DwieDrogi, type Grunt, type Projekt, type RozdzialStopy, type Sprawdzenie, type Uwaga, type WierszPlyty, type WynikAnalizy, type Wymiarowanie } from '@strzemie/silnik';
 import { przesla } from '@strzemie/strop';
-import { krokiSlupaUkladu, type BelkaStalowaUkladu, type Rozdzial, type SlupUkladu, type StopaUkladu } from '@strzemie/uklady';
+import { krokiSlupaUkladu, opisPretaStalowego, type BelkaStalowaUkladu, type PretStalowyUkladu, type Rozdzial, type SlupUkladu, type StopaUkladu } from '@strzemie/uklady';
 import { ktoTrzymaSlowem, masaNaMetr } from '../stal/slowa.ts';
 import { liczba, zapis, zJednostka } from '../format.ts';
 import notka from '../notka/notka.module.css';
@@ -399,11 +399,30 @@ function KrzywaNosnosci({ s, szerokosc }: { s: SlupUkladu; szerokosc: number }) 
   );
 }
 
-function zeStali(k: Kontekst, w: BelkaStalowaUkladu | null): RozdzialyRachunku {
+const NAZWY_SIL = [['N', 'Siła podłużna', 'sila'], ['Vz', 'Siła poprzeczna', 'sila'], ['Vy', 'Siła poprzeczna w bok', 'sila'], ['My', 'Moment', 'moment'], ['Mz', 'Moment w bok', 'moment']] as const;
+
+function najwiekszeSily({ przekroje }: PretStalowyUkladu['wynik']): WierszListy[] {
+  const sily = Object.values(przekroje).map((q) => q.sily);
+
+  return NAZWY_SIL.flatMap(([co, nazwa, wielkosc]) => {
+    const najwieksza = Math.max(...sily.map((s) => Math.abs(s[co]))) / (wielkosc === 'sila' ? 1e3 : 1e6);
+
+    return najwieksza > 0.005 ? [[nazwa, zJednostka(najwieksza, wielkosc)] as const] : [];
+  });
+}
+
+function silyStali(w: BelkaStalowaUkladu | PretStalowyUkladu): WierszListy[] {
+  if (w.rodzaj === 'dowolna') return najwiekszeSily(w.wynik);
+
+  return [['Obciążenie obliczeniowe', `${zapis(w.belka.obliczenioweKNm, 2)}\u202fkN/m`], ['Największy moment', zJednostka(w.wynik.MEdKNm, 'moment')], ['Siła przy podporze', zJednostka(w.wynik.VEdKN, 'sila')]];
+}
+
+function zeStali(k: Kontekst, w: BelkaStalowaUkladu | PretStalowyUkladu | null): RozdzialyRachunku {
   const { p, pelne } = k;
 
   if (!w) return { geometria: wCzesciach('geometria', [<Lista key="wymiary" wiersze={p.geometria} />]), statyka: zdanie('Bez wyniku.'), nosnosc: zdanie('Bez wyniku.'), uzytkowalnosc: zdanie('Bez wyniku.'), przyjete: zdanie('Bez wyniku.') };
-  const { belka, wynik, sprawdzenia, kroki } = w;
+  const { wynik, sprawdzenia, kroki } = w;
+  const belka = opisPretaStalowego(w);
   const nowe = bezPowtorzen();
   const grupa = (id: string): ReactNode[] => kroki.flatMap((g) => (pelne && g.id === id ? krokiZNaglowkiem(id, <h3>{g.nazwa}</h3>, nowe(g.kroki)) : []));
   const dzial = (ktory: Sprawdzenie['grupa']): ReactNode[] => zGrupy(sprawdzenia, ktory).flatMap((s) => grupa(s.id));
@@ -412,11 +431,11 @@ function zeStali(k: Kontekst, w: BelkaStalowaUkladu | null): RozdzialyRachunku {
 
   return {
     geometria: wCzesciach('geometria', [
-      <Lista key="wymiary" wiersze={[['Rozpiętość', zJednostka(belka.rozpietoscM, 'polozenie')], ['Profil', `${belka.przekroj.nazwa}, ${masa}`], ['Górny pas trzyma', ktoTrzymaSlowem(belka)], ['Obciążenie leży', belka.obciazenieNa === 'gornyPas' ? 'na górnym pasie' : 'w osi belki']]} />,
+      <Lista key="wymiary" wiersze={[[w.rodzaj === 'rownomierna' ? 'Rozpiętość' : 'Długość', zJednostka(belka.dlugoscM, 'polozenie')], ['Profil', `${belka.przekroj.nazwa}, ${masa}`], ['Górny pas trzyma', ktoTrzymaSlowem(belka)], ['Obciążenie leży', belka.obciazenieNa === 'gornyPas' ? 'na górnym pasie' : 'w osi belki']]} />,
       ...grupa('przekroj'),
     ]),
     statyka: wCzesciach('statyka', [
-      <Lista key="sily" wiersze={[['Obciążenie obliczeniowe', `${zapis(belka.obliczenioweKNm, 2)}\u202fkN/m`], ['Największy moment', zJednostka(wynik.MEdKNm, 'moment')], ['Siła przy podporze', zJednostka(wynik.VEdKN, 'sila')]]} />,
+      <Lista key="sily" wiersze={silyStali(w)} />,
       ...grupa('obciazenie'),
     ]),
     nosnosc: [...tabelaWarunkow(k, zGrupy(sprawdzenia, 'nosnosc')), ...wCzesciach('kroki', krokiWybranych('nosnosc')), ...zasadyKonstrukcyjne(k), ...wCzesciach('zasady', dzial('konstrukcja'))],

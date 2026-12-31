@@ -17,11 +17,17 @@ export interface SilaSkupiona {
   wysokosc: number;
 }
 
+export type KoniecZBoku = 'widelki' | 'utwierdzony' | 'wolny';
+
+const WIDELKI = ['widelki', 'widelki'] as const;
+
 export interface BelkaNaZwichrzenie {
   L: number;
   sztywnosci: SztywnosciNaZwichrzenie;
   moment: (x: number) => number;
-  obciazenie: { q: number; wysokosc: number };
+  obciazenie: { q: (x: number) => number; wysokosc: number };
+  sciskanie?: { N: (x: number) => number; promien2: number };
+  konce?: readonly [KoniecZBoku, KoniecZBoku];
   sily: readonly SilaSkupiona[];
   trzymanie: TrzymanieZBoku | null;
 }
@@ -54,15 +60,17 @@ const GAUSS = [
   { t: 0.5 + 0.169990521792428, w: 0.326072577431273 }, { t: 0.5 + 0.430568155797026, w: 0.173927422568727 },
 ] as const;
 
-const hermite = (t: number, l: number): readonly number[] => [1 - 3 * t ** 2 + 2 * t ** 3, l * (t - 2 * t ** 2 + t ** 3), 3 * t ** 2 - 2 * t ** 3, l * (t ** 3 - t ** 2)];
+type Ksztalt = readonly [number, number, number, number];
 
-const pochodna = (t: number, l: number): readonly number[] => [(6 * t ** 2 - 6 * t) / l, 1 - 4 * t + 3 * t ** 2, (6 * t - 6 * t ** 2) / l, 3 * t ** 2 - 2 * t];
+const hermite = (t: number, l: number): Ksztalt => [1 - 3 * t ** 2 + 2 * t ** 3, l * (t - 2 * t ** 2 + t ** 3), 3 * t ** 2 - 2 * t ** 3, l * (t ** 3 - t ** 2)];
 
-const krzywizna = (t: number, l: number): readonly number[] => [(12 * t - 6) / l ** 2, (6 * t - 4) / l, (6 - 12 * t) / l ** 2, (6 * t - 2) / l];
+const pochodna = (t: number, l: number): Ksztalt => [(6 * t ** 2 - 6 * t) / l, 1 - 4 * t + 3 * t ** 2, (6 * t - 6 * t ** 2) / l, 3 * t ** 2 - 2 * t];
 
-const przesuniecia = (n: readonly number[]): readonly number[] => [n[0]!, n[1]!, 0, 0, n[2]!, n[3]!, 0, 0];
+const krzywizna = (t: number, l: number): Ksztalt => [(12 * t - 6) / l ** 2, (6 * t - 4) / l, (6 - 12 * t) / l ** 2, (6 * t - 2) / l];
 
-const obroty = (n: readonly number[]): readonly number[] => [0, 0, n[0]!, n[1]!, 0, 0, n[2]!, n[3]!];
+const przesuniecia = ([a, b, c, d]: Ksztalt): readonly number[] => [a, b, 0, 0, c, d, 0, 0];
+
+const obroty = ([a, b, c, d]: Ksztalt): readonly number[] => [0, 0, a, b, 0, 0, c, d];
 
 function podziel({ L, trzymanie, sily }: BelkaNaZwichrzenie): number[] {
   const stezone = trzymanie === null || trzymanie.gdzie === 'wszedzie' ? [] : trzymanie.gdzie;
@@ -79,7 +87,7 @@ function podziel({ L, trzymanie, sily }: BelkaNaZwichrzenie): number[] {
   });
 }
 
-function zlozMacierze({ sztywnosci: { EIz, GIt, EIw }, moment, obciazenie: { q, wysokosc }, sily, trzymanie }: BelkaNaZwichrzenie, wezly: readonly number[]): [MacierzPasmowa, MacierzPasmowa] {
+function zlozMacierze({ sztywnosci: { EIz, GIt, EIw }, moment, obciazenie: { q, wysokosc }, sily, trzymanie, sciskanie }: BelkaNaZwichrzenie, wezly: readonly number[]): [MacierzPasmowa, MacierzPasmowa] {
   const zs = trzymanie?.wysokosc ?? 0;
   const [K, Kg] = [nowaPasmowa(NA_WEZEL * wezly.length, PASMO), nowaPasmowa(NA_WEZEL * wezly.length, PASMO)];
 
@@ -89,13 +97,16 @@ function zlozMacierze({ sztywnosci: { EIz, GIt, EIw }, moment, obciazenie: { q, 
     for (const { t, w } of GAUSS) {
       const [d0, d1, d2] = [obroty(hermite(t, l)), obroty(pochodna(t, l)), obroty(krzywizna(t, l))];
       const srodkowe = przesuniecia(krzywizna(t, l)).map((v, i) => v - zs * d2[i]!);
-      const [M, dx] = [moment(x0 + t * l), w * l];
+      const x = x0 + t * l;
+      const [M, dx, qx] = [moment(x), w * l, q(x)];
+      const N = sciskanie?.N(x) ?? 0;
+      const nachylenie = N === 0 ? [] : przesuniecia(pochodna(t, l)).map((v, i) => v - zs * d1[i]!);
 
       for (let i = 0; i < 2 * NA_WEZEL; i++) {
         for (let j = 0; j <= i; j++) {
           const [wi, wj] = [NA_WEZEL * e + i, NA_WEZEL * e + j];
           dodajPasmowo(K, wi, wj, dx * (EIz * srodkowe[i]! * srodkowe[j]! + EIw * d2[i]! * d2[j]! + GIt * d1[i]! * d1[j]!));
-          dodajPasmowo(Kg, wi, wj, dx * (M * (srodkowe[i]! * d0[j]! + d0[i]! * srodkowe[j]!) - q * wysokosc * d0[i]! * d0[j]!));
+          dodajPasmowo(Kg, wi, wj, dx * (M * (srodkowe[i]! * d0[j]! + d0[i]! * srodkowe[j]!) - qx * wysokosc * d0[i]! * d0[j]! - (N === 0 ? 0 : N * (nachylenie[i]! * nachylenie[j]! + sciskanie!.promien2 * d1[i]! * d1[j]!))));
         }
       }
     }
@@ -109,14 +120,16 @@ function zlozMacierze({ sztywnosci: { EIz, GIt, EIw }, moment, obciazenie: { q, 
   return [K, Kg];
 }
 
-function trzymane({ L, trzymanie }: BelkaNaZwichrzenie, wezly: readonly number[]): number[] {
+function trzymane({ L, trzymanie, konce = WIDELKI }: BelkaNaZwichrzenie, wezly: readonly number[]): number[] {
   const punkty = trzymanie?.gdzie ?? [];
 
   return wezly.flatMap((x, w) => {
-    const naPodporze = x === 0 || x === L;
+    const koniec = x === 0 ? konce[0] : x === L ? konce[1] : 'wolny';
+    const naPodporze = koniec !== 'wolny';
+    const nachylenia = koniec === 'utwierdzony' ? [1, 3] : [];
     const pas = punkty === 'wszedzie' ? [0, 1] : naPodporze || punkty.includes(x) ? [0] : [];
 
-    return [...pas, ...(naPodporze ? [2] : [])].map((k) => NA_WEZEL * w + k);
+    return [...new Set([...pas, ...(naPodporze ? [2] : []), ...nachylenia])].map((k) => NA_WEZEL * w + k);
   });
 }
 
@@ -179,7 +192,7 @@ function probkuj({ L, trzymanie }: BelkaNaZwichrzenie, wezly: readonly number[],
     while (e + 2 < wezly.length && x > wezly[e + 1]!) e++;
     const l = wezly[e + 1]! - wezly[e]!;
     const N = hermite((x - wezly[e]!) / l, l);
-    const zbierz = (od: number): number => N[0]! * v[NA_WEZEL * e + od]! + N[1]! * v[NA_WEZEL * e + od + 1]! + N[2]! * v[NA_WEZEL * (e + 1) + od]! + N[3]! * v[NA_WEZEL * (e + 1) + od + 1]!;
+    const zbierz = (od: number): number => N[0] * v[NA_WEZEL * e + od]! + N[1] * v[NA_WEZEL * e + od + 1]! + N[2] * v[NA_WEZEL * (e + 1) + od]! + N[3] * v[NA_WEZEL * (e + 1) + od + 1]!;
     const fi = zbierz(2);
 
     return { x, u: zbierz(0) - zs * fi, fi };

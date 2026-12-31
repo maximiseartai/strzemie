@@ -1,3 +1,18 @@
-import type { Uklad } from '@strzemie/uklady';
+import type { ObciazenieUkladu, Uklad } from '@strzemie/uklady';
 
-export const jestSamaBelkaStalowa = ({ prety, elementy }: Pick<Uklad, 'prety' | 'elementy'>): boolean => prety.length === 1 && elementy?.length === 1 && elementy[0]!.rodzaj === 'belkaStalowa';
+const TO_SAMO_MIEJSCE_M = 1e-6;
+
+const oparta = ({ podpora }: Uklad['wezly'][number]): boolean => podpora?.wiezy.y === 'zablokowany' && podpora.wiezy.wokolZ === 'wolny' && !podpora.obrot;
+
+const jakStrop = (L: number) => (o: ObciazenieUkladu): boolean =>
+  o.rodzaj === 'liniowe' && o.x1 === 0 && Math.abs(o.x2 - L) < TO_SAMO_MIEJSCE_M && o.q1 === o.q2 && o.q1 >= 0 && !o.kat && !o.pochylenie && !o.mimosrod;
+
+export function jestSamaBelkaStalowa({ prety, elementy, wezly, obciazenia }: Pick<Uklad, 'prety' | 'elementy' | 'wezly' | 'obciazenia'>): boolean {
+  const [pret, ...inne] = prety;
+  const [element, ...inneElementy] = elementy ?? [];
+
+  if (!pret || inne.length > 0 || element?.rodzaj !== 'belkaStalowa' || inneElementy.length > 0) return false;
+  const [od, dokad] = [pret.od, pret.do].map((id) => wezly.find((w) => w.id === id));
+
+  return od !== undefined && dokad !== undefined && [od, dokad].every(oparta) && od.y === dokad.y && obciazenia.every(jakStrop(Math.hypot(dokad.x - od.x, dokad.z - od.z)));
+}
