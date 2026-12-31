@@ -3,5 +3,6 @@
   "compilerOptions": {
     "types": ["node"]
   },
-  "include": ["*.ts", "hooki", "lint", "szybko", "szybkosc", "bramka", "ci", "oxlint/repo", "testy", "vitest", "../vitest.config.ts"]
+  "include": [".", "../vitest*.config.ts"],
+  "exclude": ["oxlint/anti-slop"]
 }
