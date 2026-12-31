@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './zaplecze.ts';
 
 test('w gotowej ramie zmieniasz rozpiętość i cofasz: pola zostają i pokazują, co było', async ({ page }) => {
   await page.goto('/');
