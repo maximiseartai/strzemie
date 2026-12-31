@@ -380,7 +380,7 @@ export const KROKI_SLUPA = {
 
 export const KROKI_STOPY = {
   dane: 'geometria', obciazenia: 'statyka', naprezenia: 'statyka', grunt: 'nosnosc', przesuw: 'nosnosc', zginanie: 'nosnosc', zakotwienie: 'nosnosc', przebicie: 'nosnosc', scinanie: 'nosnosc', polaczenie: 'nosnosc',
-  warstwy: 'nosnosc', osiadanie: 'uzytkowalnosc',
+  warstwy: 'nosnosc', osiadanie: 'uzytkowalnosc', rysy: 'uzytkowalnosc',
 } as const satisfies Record<RozdzialStopy['id'], DzialKrokow>;
 
 const BEZ_PRETOW = 'Nie ma jeszcze prętów, więc nie ma czego sprawdzić.';

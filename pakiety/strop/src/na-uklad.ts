@@ -142,9 +142,13 @@ function silyNaStope({ przekroje, sztuka }: SilySztuki, { ustawienia: { skladani
   return zestawySil(przekroje!, skladanie, parametry, 'charakterystyczna').map((z): ZestawSilStopy => {
     const zmienne = { R: z.N - stale.R, M: z.M - stale.M, H: z.H - stale.H };
     // W (6.10a) każde zmienne ma swoje ψ₀, a silnik stopy zna jedno dla całej sumy. Bierzemy to, przy którym żadna siła nie wyjdzie mniejsza.
-    const zPsi0 = z.pola.map((k) => pola.get(k)!).map((p) => ({ p, psi0: TABELA_ODDZIALYWAN[p.dzialanie].psi?.psi0 ?? 1 }));
-    const psi0 = Math.min(1, Math.max(0, ...(['R', 'M'] as const).map((co) => (Math.abs(zmienne[co]) < 1e-9 ? 0 : Math.abs(zPsi0.reduce((a, q) => a + q.psi0 * q.p[co], 0) / zmienne[co])))));
-    return { id: z.id, nazwa: NAZWA_ZESTAWU[z.id], sytuacja: 'trwala', sily: { rodzaj: 'charakterystyczne', stale: wzdluzB(stale), zmienne: wzdluzB(zmienne), psi0 } };
+    const wspolne = (ktore: 'psi0' | 'psi2'): number => {
+      const zPsi = z.pola.map((k) => pola.get(k)!).map((p) => ({ p, psi: TABELA_ODDZIALYWAN[p.dzialanie].psi?.[ktore] ?? 1 }));
+
+      return Math.min(1, Math.max(0, ...(['R', 'M'] as const).map((co) => (Math.abs(zmienne[co]) < 1e-9 ? 0 : Math.abs(zPsi.reduce((a, q) => a + q.psi * q.p[co], 0) / zmienne[co])))));
+    };
+
+    return { id: z.id, nazwa: NAZWA_ZESTAWU[z.id], sytuacja: 'trwala', sily: { rodzaj: 'charakterystyczne', stale: wzdluzB(stale), zmienne: wzdluzB(zmienne), psi0: wspolne('psi0'), psi2: wspolne('psi2') } };
   });
 }
 

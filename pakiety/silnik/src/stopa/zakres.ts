@@ -8,7 +8,7 @@ import { numerWarstwyPod, podlozeStopy } from './podloze.ts';
 import { GRUNTY } from './profil.ts';
 import { warstwyGlebiej } from './slabsza.ts';
 
-type RodzajSprawdzeniaPretow = 'zginanieStopy' | 'zakotwienieStopy' | 'minimumStopy' | 'rozstawStopy' | 'odstepStopy';
+type RodzajSprawdzeniaPretow = 'zginanieStopy' | 'zakotwienieStopy' | 'minimumStopy' | 'rozstawStopy' | 'odstepStopy' | 'rysyStopy';
 
 type RodzajSprawdzeniaPolaczenia = 'dociskSlupa' | 'rozszczepienieStopy' | 'stykSlupa' | 'zakotwienieSlupa' | 'zakladSlupa';
 
@@ -53,10 +53,6 @@ const PARCIE_NA_BOK: NieObejmuje = {
 
 const ODPOR_LINIOWY: NieObejmuje = {
   id: 'podatnoscStopy', dopelniacz: 'ugięcia samej stopy', punkt: 'EC7, 6.8', tresc: 'Stopa jest przyjęta jako sztywna, więc odpór gruntu zmienia się liniowo.',
-};
-
-const ZARYSOWANIE: NieObejmuje = {
-  id: 'rysyStopy', dopelniacz: 'rys', punkt: '7.3', tresc: 'Szerokość rys od spodu stopy nie jest sprawdzana.',
 };
 
 const POZA_ZASIEGIEM: NieObejmuje = {
@@ -129,13 +125,14 @@ const ZAKRES_SPRAWDZENIA: Readonly<Record<RodzajSprawdzeniaStopy, (dane: DaneSto
   odrywanieStopy: zawsze(ODPOR_LINIOWY),
   rdzenStopy: zawsze(ODPOR_LINIOWY),
   rdzenZeZmiennymi: zawsze(ODPOR_LINIOWY),
-  zginanieStopy: zawsze(ODPOR_LINIOWY, ZARYSOWANIE),
+  zginanieStopy: zawsze(ODPOR_LINIOWY),
   zakotwienieStopy: zawsze(ODPOR_LINIOWY),
   przebicieStopy: zawsze(ODPOR_LINIOWY),
   przebiciePrzyLicu: zawsze(ODPOR_LINIOWY),
   scinanieStopy: zawsze(ODPOR_LINIOWY),
-  minimumStopy: zawsze(ZARYSOWANIE),
-  rozstawStopy: zawsze(ZARYSOWANIE),
+  minimumStopy: zawsze(),
+  rozstawStopy: zawsze(),
+  rysyStopy: zawsze(ODPOR_LINIOWY),
   odstepStopy: zawsze(),
   otulinaStopy: zawsze(),
   srednicaStopy: zawsze(),

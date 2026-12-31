@@ -27,6 +27,8 @@ export { liniaObwodu, najdalszyObwod, przebicieNaObwodzie, type ObwodPrzebicia, 
 export type { Podparcie, PretyKierunku } from './przekroje.ts';
 export type { ZakotwienieStopy } from './zakotwienie.ts';
 
+export type { RysaStopy, RysyStopy } from './rysy.ts';
+
 export { ileStrzemion, type WynikPolaczenia } from './polaczenie.ts';
 
 export type { DociskSlupa, Rozszczepienie, SlupNaStopie, StrzemionaStartowe, StykSlupa, ZakladPretaSlupa, ZakotwieniePretaSlupa } from './slup-na-stopie.ts';

@@ -92,7 +92,7 @@ function najmniejszyRzut(stopaO: (L: number, B: number) => DaneStopy, dane: Dane
 }
 
 /** Warunki, które zależą od prętów. Reszta mówi już, że stopa jest za niska. */
-const OD_PRETOW = /^(zginanie|zakotwienie|minimum|rozstaw|odstep)Stopy-/;
+const OD_PRETOW = /^(zginanie|zakotwienie|minimum|rozstaw|odstep|rysy)Stopy-/;
 
 const OD_POLACZENIA: ReadonlySet<string> = new Set(['stykSlupa', 'zakotwienieSlupa', 'zakladSlupa']);
 
@@ -139,7 +139,9 @@ export function dobierzPretyStopy(dane: DaneStopy, srednice: readonly number[] =
           const zakotwienie = wynik.zakotwienie[k];
           // Więcej prętów pomaga też zakotwieniu, bo każdy niesie wtedy mniej.
           const zapas = zakotwienie && zakotwienie.wytezenie > 1 && zakotwienie.dostepne > 0 ? Math.min(zakotwienie.wytezenie, 2) : 1;
-          return Math.max(z?.As ?? 0, minimum, zapas > 1 ? wynik.prety[k].As * zapas : 0);
+          const naRysy = Math.min(wynik.rysy[k]?.wytezenie ?? 0, 2);
+
+          return Math.max(z?.As ?? 0, minimum, zapas > 1 ? wynik.prety[k].As * zapas : 0, naRysy > 1 ? wynik.prety[k].As * naRysy : 0);
         };
         const [L, B] = [potrzebne('L'), potrzebne('B')];
         if (!Number.isFinite(L + B)) break;

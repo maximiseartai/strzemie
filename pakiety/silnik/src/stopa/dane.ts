@@ -148,12 +148,12 @@ export const zZestawSilStopy = z.object({
   sily: z.discriminatedUnion('rodzaj', [
     /** `psi0` do (6.10a). Brak = 1, czyli zwykłe (6.10). */
     z.object({
-      rodzaj: z.literal('charakterystyczne'), stale: zSilyStopy, zmienne: zSilyStopy, psi0: nieujemna.max(1).optional(),
+      rodzaj: z.literal('charakterystyczne'), stale: zSilyStopy, zmienne: zSilyStopy, psi0: nieujemna.max(1).optional(), psi2: nieujemna.max(1).optional(),
       /**
        * Kombinacja, którą wybrała już rama: jej siły obliczeniowe i mnożnik obciążeń stałych, ten sam dla ciężaru stopy. Zastępuje układy
        * z obciążeniem zmiennym, które stopa składa sama. Brak = składa je sama.
        */
-      zRamy: z.object({ razem: zSilyStopy, G: dodatnia }).optional(),
+      zRamy: z.object({ razem: zSilyStopy, G: dodatnia, prawieStale: zSilyStopy.optional() }).optional(),
     }),
     /** N_Ed i M_Ed przepisane z zadania. `srednia` zamienia je na charakterystyczne, brak = 1,4. */
     z.object({ rodzaj: z.literal('obliczeniowe'), razem: zSilyStopy, srednia: dodatnia.optional() }),
@@ -212,7 +212,7 @@ export interface CzescStopy {
 }
 
 export interface RozdzialStopy {
-  id: 'dane' | 'obciazenia' | 'naprezenia' | 'grunt' | 'warstwy' | 'osiadanie' | 'przesuw' | 'zginanie' | 'zakotwienie' | 'przebicie' | 'scinanie' | 'polaczenie';
+  id: 'dane' | 'obciazenia' | 'naprezenia' | 'grunt' | 'warstwy' | 'osiadanie' | 'przesuw' | 'zginanie' | 'zakotwienie' | 'przebicie' | 'scinanie' | 'rysy' | 'polaczenie';
   tytul: string;
   /** Dlaczego rozdział jest pusty albo niepełny. null = nic nie brakuje. */
   uwaga: string | null;

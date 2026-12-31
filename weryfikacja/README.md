@@ -46,6 +46,8 @@ cd weryfikacja && uv run stopa.py # naprężenia pod stopą, momenty i przebicie
 npx tsx weryfikacja/porownaj-stopa.ts
 cd weryfikacja && uv run slup_na_stopie.py # docisk, rozszczepienie, styk i zakotwienie słupa w stopie, ok. 45 s
 npx tsx weryfikacja/porownaj-slup-na-stopie.ts
+cd weryfikacja && uv run rysy_stopy.py # rysy od spodu stóp płaskich i schodkowych
+npx tsx weryfikacja/porownaj-rysy-stopy.ts
 cd weryfikacja && uv run strop.py # stropy i płyty: siły między elementami
 npx tsx weryfikacja/porownaj-strop.ts
 cd weryfikacja && uv run opis_stropu.py # tabele obciążeń z opisu stropu, składnik po składniku

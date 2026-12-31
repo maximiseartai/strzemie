@@ -8,6 +8,7 @@ import { katTarcia, nosnoscGruntu, obrot, podanyOpor, przesuw, staleZObuStron, t
 import { ciezarStopy, kombinacjeStopy, type CiezarStopy, type KombinacjaStopy } from './obciazenia.ts';
 import { ocenPolaczenie, sprawdzeniaPolaczenia, type WynikPolaczenia } from './polaczenie.ts';
 import { przebicieStopy, type PrzebicieStopy } from './przebicie.ts';
+import { rysyStopy, type RysyStopy } from './rysy.ts';
 import { uwagiPrzemarzania } from './przemarzanie.ts';
 import { cm2, KIERUNKI_PRACY, podparcia, pretyStopy, type PretyKierunku } from './przekroje.ts';
 import { numerWarstwyPod, podlozeStopy } from './podloze.ts';
@@ -56,6 +57,7 @@ export interface WynikStopy {
   /** Najgorsze podparcie. null = ława albo stopa, która się przewraca. */
   przebicie: Najgorszy<PrzebicieStopy> | null;
   polaczenie: WynikPolaczenia;
+  rysy: Record<KierunekStopy, RysyStopy | null>;
   /** Kombinacja, w której grunt jest wykorzystany najbardziej. Od niej ekran zaczyna rysunek odporu. */
   miarodajna: number;
   sprawdzenia: SprawdzenieStopy[];
@@ -132,7 +134,7 @@ export function policzStope(dane: DaneStopy): WynikStopy {
       }, wytezenie);
     }).reduce((a, b) => (!a || (b && b.wytezenie > a.wytezenie) ? b : a), null);
   const wynik = {
-    ciezar, kombinacje, prety: pretyStopy(dane), grunt, osiadanie: grunt.osiadanie, zginanie, zakotwienie, scinanie, przebicie, polaczenie: ocenPolaczenie(dane, kombinacje),
+    ciezar, kombinacje, prety: pretyStopy(dane), grunt, osiadanie: grunt.osiadanie, zginanie, zakotwienie, scinanie, przebicie, polaczenie: ocenPolaczenie(dane, kombinacje), rysy: wKierunkach((q) => rysyStopy(dane, ciezar, kombinacje, q)),
     miarodajna: [grunt.opor, grunt.zOdplywem, grunt.bezOdplywu].filter((w) => w !== null).reduce((a, b) => (b.wytezenie > a.wytezenie ? b : a)).kombinacja,
   };
   return { ...wynik, sprawdzenia: sprawdzenia(dane, wynik), nieObejmuje: zakresStopy(dane, grunt.osiadanie !== null), uwagi: uwagiStopy(dane, wynik) };
@@ -247,6 +249,7 @@ function sprawdzenia(dane: DaneStopy, w: BezListy): SprawdzenieStopy[] {
         opis: { dobrze: 'Pręty sięgają dość blisko krawędzi, żeby się nie wyciągnąć.', zle: 'Pręty wyciągną się z betonu przy krawędzi. Weź cieńsze i gęściej albo zagnij końce w górę.' },
       })] : [];
     }),
+    ...KIERUNKI_PRACY(dane).map((q) => sprawdzenieRys(w.rysy[q], q, oceny)),
     ...kierunkiPretow(dane).flatMap((q) => {
       const { wSwietle, min, osiowo, max } = rozstawPretow(dane, q);
       const zginany = w.zginanie[q];
@@ -270,6 +273,22 @@ function sprawdzenia(dane: DaneStopy, w: BezListy): SprawdzenieStopy[] {
   ];
 }
 
+function sprawdzenieRys(r: RysyStopy | null, q: KierunekStopy, { sprawdzenie, nieDotyczy }: ReturnType<typeof ocenyStopy>): SprawdzenieStopy {
+  const wspolne = { id: `rysyStopy-${q}`, nazwa: `Rysy od spodu ${NAZWY_KIERUNKOW[q]}`, grupa: 'uzytkowalnosc', warunek: 'max', jednostka: 'mm', x: null } as const;
+
+  if (!r) return nieDotyczy({ ...wspolne, punkt: '7.3.4 (7.8)', opis: 'Nic nie zgina tu stopy w zwykłym użytkowaniu.' });
+
+  return sprawdzenie({
+    ...wspolne, punkt: r.rysa ? '7.3.4 (7.8), tabl. 7.1N' : '7.1(2)', wartosc: r.w, granica: r.wMax,
+    opis: {
+      dobrze: r.rysa ? 'Rysy są wąskie, więc woda z gruntu nie dojdzie do prętów.' : `Beton od spodu nie pęknie. Zgina go najwyżej ${pl(r.MRys, 0)} kNm, a pęka przy ${pl(r.przekroj.Mcr, 0)} kNm.`,
+      zle: 'Rysy od spodu są za szerokie. Daj więcej cieńszych prętów albo podwyższ stopę.',
+    },
+  });
+}
+
+const nieznaneDlugotrwale = ({ zestawy }: DaneStopy): boolean => zestawy.some(({ sily: s }) => s.rodzaj === 'charakterystyczne' && s.psi2 === undefined && s.zRamy?.prawieStale === undefined && Math.abs(s.zmienne.V) + Math.hypot(s.zmienne.M.L, s.zmienne.M.B) > 0);
+
 function opisPretow(prety: DaneSlupa['zbrojenie']['prety']): string {
   if (prety.uklad === 'okrag') return `${prety.liczba}⌀${pl(prety.srednica)}`;
 
@@ -291,6 +310,8 @@ function uwagiStopy(dane: DaneStopy, w: BezListy): Uwaga[] {
   if (gora > 0) dodaj('informacja', 'stopa.zbrojenie', `Część stopy odrywa się od gruntu i wisi na słupie. Górę rozciąga moment ${pl(gora, 1)} kNm, a górnych prętów program nie dobiera.`);
   if (!znaGlebiej(grunt)) dodaj('informacja', 'grunt.slabsza', SLABSZA_WARSTWA.tresc);
   if (grunt.rodzaj === 'profil' && w.grunt.warstwaBezModulu !== null) dodaj('informacja', 'grunt.M0', `Osiadania nie policzono, bo ${w.grunt.warstwaBezModulu.toLocaleLowerCase('pl')} nie ma modułu M₀.`);
+  if (nieznaneDlugotrwale(dane) && KIERUNKI_PRACY(dane).some((q) => w.rysy[q]?.rysa)) dodaj('informacja', 'sily.psi2', 'Nie podano, jaka część obciążeń zmiennych działa stale, więc szerokość rys liczy się tak, jakby działały stale w całości. To wynik po bezpiecznej stronie.');
+
   if (w.polaczenie.przyjety) dodaj('informacja', 'stopa.slup', `Nie podano prętów słupa, więc program przyjął najmniejsze, które przenoszą te siły: ${opisPretow(w.polaczenie.slup.dane.zbrojenie.prety)}.`);
 
   uwagi.push(...uwagiPrzemarzania(stopa.glebokosc, stopa.przemarzanie, jestWysadzinowy(dane)), ...uwagiProfilu(dane), ...uwagiObciazeniaTerenu(dane, w));

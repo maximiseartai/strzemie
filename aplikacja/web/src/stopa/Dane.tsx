@@ -231,7 +231,8 @@ function WpisaneSily({ u }: { u: Uklad }) {
               ))}
             </div>
             {/* Odrywanie i opór dopuszczalny sprawdza się na siłach charakterystycznych, więc trzeba wiedzieć, przez co podzielić. */}
-            {z.sily.rodzaj === 'obliczeniowe' ? <PoleUkladu nazwa="Średni współczynnik" jednostka="" krok={0.05} miejsca={2} min={1} max={2} wartosc={z.sily.srednia ?? 1.4} zmien={(q, srednia) => zmienZestaw(q, z.id, (v) => (v.sily.rodzaj === 'obliczeniowe' ? { ...v, sily: { ...v.sily, srednia } } : v))} /> : null}
+            {z.sily.rodzaj === 'obliczeniowe' ? <PoleUkladu nazwa="Średni współczynnik" jednostka="" krok={0.05} miejsca={2} min={1} max={2} wartosc={z.sily.srednia ?? 1.4} zmien={(q, srednia) => zmienZestaw(q, z.id, (v) => (v.sily.rodzaj === 'obliczeniowe' ? { ...v, sily: { ...v.sily, srednia } } : v))} />
+              : <PoleUkladu nazwa="Stała część zmiennych ψ₂" jednostka="" krok={0.1} miejsca={2} min={0} max={1} wartosc={z.sily.psi2 ?? 1} zmien={(q, psi2) => zmienZestaw(q, z.id, (v) => (v.sily.rodzaj === 'charakterystyczne' ? { ...v, sily: { ...v.sily, psi2 } } : v))} />}
           </section>
         );
       })}

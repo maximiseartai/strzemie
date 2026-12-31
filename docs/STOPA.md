@@ -149,6 +149,7 @@ slupStopy(uklad, element), zmienSlupStopy(uklad, element, slup)
 - **Docisk słupa** (6.7) działa na część słupa, w której środku stoi siła. Gdy sam beton nie wystarcza, liczy się najmniejszy nacisk, przy którym beton i pręty niosą razem siłę i moment, a środkiem docisku jest wypadkowa samego betonu.
 - **Rozszczepienie** wymaga strzemion dopiero wtedy, gdy nacisk słupa przekracza f_cd stopy albo grunt naciska mocniej niż 5 MPa (9.8.4(1)). Dwa strzemiona są zawsze, bo trzymają pręty startowe.
 - **Pręty startowe** przy ściskaniu oddają stopie tyle, na ile starcza prostego odcinka, bo zagięcie wtedy nie pomaga (8.4.1(3)). Zakład ma długość na pełne wykorzystanie pręta.
+- **Rysy od spodu** (7.3.4) liczą się dopiero wtedy, gdy największy moment w użytkowaniu przekracza M_cr. Szerokość zależy od części obciążenia, która działa stale: z ramy i stropu bierze się prawdziwe ψ₂, a wpisane ręką bez ψ₂ wchodzi całe. Pełzanie jest przyjęte jak w suchym powietrzu, bo wtedy rysy są najszersze. Dobór dokłada pręty, gdy rysy są za szerokie.
 - **Nieznane pręty słupa.** Program przyjmuje najmniejsze, które przenoszą siły, i mówi o tym w uwadze.
 - **Kąt tarcia pod stopą** bez podanej wartości to 2/3 φ′. Parcia na bok stopy nie liczymy.
 - **Warstewki** mają najwyżej 1/8 krótszego boku, choć PN-81 pozwala na 1/2. Osiadanie wychodzi wtedy do 3% większe niż przy bardzo gęstym podziale.
@@ -174,6 +175,8 @@ slupStopy(uklad, element), zmienSlupStopy(uklad, element, slup)
 | wykorzystanie na najgorszym obwodzie | 300 | 0,15% | 0,3% |
 
 `weryfikacja/slup_na_stopie.py` liczy tak samo osobno 120 połączeń słupa ze stopą: nośność z siatki włókien, a pole docisku jako część słupa wspólną z jego odbiciem względem siły. Największa odchyłka to 0,1% w docisku i momencie styku, 0,2% w sile rozpychającej i 0,5% w zakotwieniu. Porównanie znalazło błąd: środek docisku liczył się razem ze ściskanymi prętami, więc siła rozpychająca wychodziła do 10% za mała.
+
+`weryfikacja/rysy_stopy.py` liczy osobno rysy 200 stóp płaskich i schodkowych, sumami po paskach co 0,25 mm. Największa odchyłka szerokości rysy to 0,001%.
 
 Porównanie stóp znalazło trzy błędy, już poprawione: łuk obwodu był zbyt zgrubny, przegląd gubił drugi szczyt tam, gdzie obwód dochodzi do krawędzi, a grunt poniżej zwierciadła, z którego woda przesiąka w dół, liczył się jako suchy. Oba rachunki tak samo rozumieją obwód ucięty, więc to przyjęcie sprawdza tylko równowaga, a nie badania.
 
@@ -216,7 +219,6 @@ Każda uwaga silnika musi stanąć w rozdziale kroków. Pilnuje tego `stopa-zakr
 - Obrotu od nierównego osiadania i wpływu sąsiednich stóp. Olsztyn liczy obrót.
 - Zbrojenia na przebicie, górnych prętów, stopy kielichowej, trapezowej i betonowej bez zbrojenia.
 - Rozdziału prętów na pasma środkowe i skrajne, o który pytają Olsztyn i Wrocław.
-- Zarysowania.
 - Koło zamienia się przy zginaniu na kwadrat o tym samym polu.
 
 [o]: http://pracownicy.uwm.edu.pl/i.dyka/fundament_pliki/stopa-2015.pdf

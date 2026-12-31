@@ -27,6 +27,7 @@ const SKUTKI: Readonly<Record<RodzajSprawdzeniaStopy, string>> = {
   przesuwStopy: 'Stopa się przesunie',
   odrywanieStopy: 'Stopa za bardzo się odrywa',
   osiadanieStopy: 'Stopa osiądzie za bardzo',
+  rysyStopy: 'Rysy od spodu będą za szerokie',
   rdzenStopy: 'Stopa będzie się przechylać',
   rdzenZeZmiennymi: 'Stopa będzie się przechylać',
   minimumStopy: 'Stopa nie spełnia przepisów',
