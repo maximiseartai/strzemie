@@ -88,8 +88,8 @@ export function oPrecie(zdanie: string, nazwa: string): string {
   const onim = zdanie.replace(/^Belka(?= )/, nazwa);
   const [pierwsze = ''] = nazwa.split(' ');
   if (/a$/i.test(pierwsze)) return onim;
-  const [pekl, obciazony, cienki] = /o$/i.test(pierwsze) ? ['pękło', 'obciążone', 'za cienkie'] : ['pękł', 'obciążony', 'za cienki'];
-  return onim.replace(/pękła$/, pekl).replace(/obciążona$/, obciazony).replace('za cienka', cienki).replace('się jej ', 'się go ');
+  const [pekl, obciazony] = /o$/i.test(pierwsze) ? ['pękło', 'obciążone'] : ['pękł', 'obciążony'];
+  return onim.replace(/pękła$/, pekl).replace(/obciążona$/, obciazony).replace('się jej ', 'się go ');
 }
 
 /** To samo zdanie obok nazwy belki, więc bez jej powtarzania. */

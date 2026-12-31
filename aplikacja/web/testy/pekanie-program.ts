@@ -1,7 +1,9 @@
 import { nowyProjekt, type Proba, type Projekt } from '@strzemie/silnik';
 import { vi } from 'vitest';
 
+import type { CoWiadomo } from '../src/stan/pekanie.ts';
 import type { Wiadomosc, Zlecenie } from '../src/stan/zniszczenie.worker.ts';
+import { reczneWatki } from './reczny-watek.ts';
 
 const NAZWY = ['mocna', 'slaba', 'krucha'] as const;
 
@@ -26,35 +28,9 @@ export const BELKI: Readonly<Record<Nazwa, Projekt>> = {
 
 export const MIEJSCE_WYBORU: Readonly<Record<Nazwa, number>> = { mocna: 1, slaba: 2, krucha: 3 };
 
-export const ZDANIE_O: Readonly<Record<Nazwa, string>> = {
-  mocna: 'Belka pęka: prętów jest za mało',
-  slaba: 'Belka pęka: beton się kruszy',
-  krucha: 'Belka pęka: ścina się, bo nie ma strzemion',
-};
+const watki = reczneWatki<Zlecenie, Wiadomosc>();
 
-export const ZA_CIENKA = 'Belka pęka, ale jest za cienka, żeby pokazać jak';
-
-interface Zlecone {
-  readonly watek: Watek;
-  readonly zlecenie: Zlecenie;
-  readonly oddane: number;
-}
-
-let zlecone: Zlecone | null = null;
-
-class Watek {
-  onmessage: ((zdarzenie: { readonly data: Wiadomosc }) => void) | null = null;
-
-  onerror: (() => void) | null = null;
-
-  postMessage(zlecenie: Zlecenie): void {
-    zlecone = { watek: this, zlecenie, oddane: 0 };
-  }
-
-  terminate(): void {
-    if (zlecone?.watek === this) zlecone = null;
-  }
-}
+const oddane = new WeakMap<Zlecenie, number>();
 
 interface WnetrzeWatku {
   onmessage: ((zdarzenie: { readonly data: Zlecenie }) => void) | null;
@@ -68,8 +44,6 @@ const wnetrze: WnetrzeWatku = { onmessage: null, postMessage: (wiadomosc) => voi
 const schowek = new Map<string, string>();
 
 vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
-
-vi.stubGlobal('Worker', Watek);
 
 vi.stubGlobal('self', wnetrze);
 
@@ -91,13 +65,13 @@ const { analizaProjektu } = await import('../src/stan/analiza.ts');
 
 const { odpowiedz } = await import('../src/powloka/werdykt.ts');
 
-const { odpowiedzNaPytanie, useZniszczenie, zdanieKoncowe, zgadnij } = await import('../src/stan/zniszczenie.ts');
+const { mowiZeNiesie, moznaZgadywac, probaTej } = await import('../src/stan/pekanie.ts');
+
+const { coWiadomoO, obejrzyjOdPoczatku, odpowiedzNaPytanie, zdanieBezFilmu, zdanieKoncowe, zdanieOPeknieciu, zgadnij } = await import('../src/stan/zniszczenie.ts');
 
 const policzone = new Map<string, readonly Wiadomosc[]>();
 
 const czyjaProba = new Map<Proba, Nazwa>();
-
-const czyjMnoznik = new Map<number, Nazwa>();
 
 const nazwaBelki = (projekt: Projekt): Nazwa => {
   const nazwa = NAZWY.find((n) => BELKI[n] === projekt);
@@ -118,10 +92,7 @@ function odpowiedziWatku(zlecenie: Zlecenie): readonly Wiadomosc[] {
   const odpowiedzi = [...wyslane];
 
   for (const w of odpowiedzi) {
-    if (w.co === 'proba' && w.proba) {
-      czyjaProba.set(w.proba, nazwa);
-      czyjMnoznik.set(w.proba.mnoznikGraniczny, nazwa);
-    } else if (w.co === 'nosnosc' && w.mnoznik !== null) czyjMnoznik.set(w.mnoznik, nazwa);
+    if (w.co === 'proba' && w.proba) czyjaProba.set(w.proba, nazwa);
   }
 
   policzone.set(klucz, odpowiedzi);
@@ -129,32 +100,37 @@ function odpowiedziWatku(zlecenie: Zlecenie): readonly Wiadomosc[] {
   return odpowiedzi;
 }
 
-function liczone(): Zlecone {
-  if (!zlecone) throw new Error('Wątek niczego nie liczy.');
+const naStole = (): Zlecenie | null => watki.czekaja()[0] ?? null;
 
-  return zlecone;
-}
+function oddaj(policz: (zlecenie: Zlecenie) => Wiadomosc): void {
+  const zlecenie = naStole();
 
-function oddaj(wiadomosc: Wiadomosc): void {
-  const { watek, zlecenie, oddane } = liczone();
-  zlecone = wiadomosc.koniec ? null : { watek, zlecenie, oddane: oddane + 1 };
-  watek.onmessage?.({ data: wiadomosc });
+  if (!zlecenie) throw new Error('Wątek niczego nie liczy.');
+  const wiadomosc = policz(zlecenie);
+  oddane.set(zlecenie, (oddane.get(zlecenie) ?? 0) + 1);
+
+  if (wiadomosc.koniec) watki.liczacy().oddaj(() => wiadomosc);
+  else watki.liczacy().oddajKawalek(() => wiadomosc);
 }
 
 export function przychodzi(co: Wiadomosc['co']): void {
-  const { zlecenie, oddane } = liczone();
-  const wiadomosc = odpowiedziWatku(zlecenie)[oddane];
+  oddaj((zlecenie) => {
+    const wiadomosc = odpowiedziWatku(zlecenie)[oddane.get(zlecenie) ?? 0];
 
-  if (wiadomosc?.co !== co) throw new Error(`Wątek ma teraz wiadomość „${wiadomosc?.co ?? 'żadną'}”, a nie „${co}”.`);
-  oddaj(wiadomosc);
+    if (wiadomosc?.co !== co) throw new Error(`Wątek ma teraz wiadomość „${wiadomosc?.co ?? 'żadną'}”, a nie „${co}”.`);
+
+    return wiadomosc;
+  });
 }
 
 function coPrzyjdzie(): Wiadomosc['co'] | null {
-  if (!zlecone) return null;
+  const zlecenie = naStole();
 
-  if (zlecone.zlecenie.co === 'nosnosc') return 'nosnosc';
+  if (!zlecenie) return null;
 
-  return zlecone.oddane === 0 ? 'proba' : 'ruch';
+  if (zlecenie.co === 'nosnosc') return 'nosnosc';
+
+  return (oddane.get(zlecenie) ?? 0) === 0 ? 'proba' : 'ruch';
 }
 
 export function wszystkoPrzychodzi(): void {
@@ -163,11 +139,9 @@ export function wszystkoPrzychodzi(): void {
 
 export const mija5Sekund = (): void => void vi.advanceTimersByTime(NAJDLUZEJ_MS);
 
-export function obliczeniaSieWykladaja(): void {
-  const { watek } = liczone();
-  zlecone = null;
-  watek.onerror?.();
-}
+export const obliczeniaSieWykladaja = (): void => watki.liczacy().wywrocSie();
+
+export const kodWatkuSieNieWczytuje = (): void => watki.liczacy().niePobierzKodu();
 
 export const zmien = (nazwa: Nazwa): void => zmienProjekt(() => BELKI[nazwa]);
 
@@ -183,12 +157,14 @@ export const pokazOdRazu = (): void => odpowiedzNaPytanie(null);
 
 export { migawka, zgadnij };
 
+const wiadomo = () => coWiadomoO(useProjekt.getState().projekt);
+
 const film = () => {
-  const { pokaz } = useZniszczenie.getState();
+  const w = wiadomo();
 
-  if (!pokaz) throw new Error('Na ekranie nie ma filmu.');
+  if (w.stan !== 'film') throw new Error('Na ekranie nie ma filmu.');
 
-  return pokaz;
+  return w.pokaz;
 };
 
 export function filmDobiegaKonca(): void {
@@ -199,7 +175,7 @@ export function filmDobiegaKonca(): void {
 
 export function ogladajOdNowa(): void {
   if (useWidok.getState().widok === '3d') film().graj();
-  else useWidok.getState().pekniecie?.odtworz?.();
+  else obejrzyjOdPoczatku(film());
 }
 
 const WIDOK = {
@@ -223,25 +199,29 @@ export interface Ekran {
   readonly gest: boolean;
   readonly gdzie: Miejsce;
   readonly bezPytan: boolean;
-  readonly pytanie: boolean;
-  readonly film: { readonly belka: Nazwa | '?'; readonly koniec: boolean } | null;
-  readonly zdanie: string | null;
-  readonly wybor: Nazwa | '?' | null;
+  readonly stan: CoWiadomo['stan'];
+  readonly mowiZeNiesie: boolean;
   readonly wynik: Nazwa | '?' | null;
+  readonly wybor: Nazwa | '?' | null;
+  readonly film: { readonly belka: Nazwa | '?'; readonly koniec: boolean } | null;
+  readonly dlaczegoBezFilmu: string | null;
+  readonly moznaZgadywac: boolean;
   readonly liczy: { readonly co: Wiadomosc['co']; readonly belka: Nazwa } | null;
 }
 
+const czyja = (proba: Proba): Nazwa | '?' => czyjaProba.get(proba) ?? '?';
+
 export function ekran(): Ekran {
-  const [{ projekt, gest }, { pytanie, pekniecie }, { pokaz, wybor, mnoznik }] = [useProjekt.getState(), useWidok.getState(), useZniszczenie.getState()];
-  const co = coPrzyjdzie();
+  const [{ projekt, gest }, w, co] = [useProjekt.getState(), wiadomo(), coPrzyjdzie()];
+  const [proba, zlecenie] = [probaTej(w), naStole()];
 
   return {
-    belka: nazwaBelki(projekt), gest: gest !== null, gdzie: gdzie(), bezPytan: schowek.size > 0, pytanie: pytanie !== null,
-    film: pokaz && { belka: czyjaProba.get(pokaz.proba) ?? '?', koniec: pokaz.miejsce >= 1 },
-    zdanie: pekniecie?.zdanie ?? null,
-    wybor: wybor === null ? null : (NAZWY.find((n) => MIEJSCE_WYBORU[n] === wybor) ?? '?'),
-    wynik: mnoznik === null ? null : (czyjMnoznik.get(mnoznik) ?? '?'),
-    liczy: co && { co, belka: nazwaBelki(liczone().zlecenie.projekt) },
+    belka: nazwaBelki(projekt), gest: gest !== null, gdzie: gdzie(), bezPytan: schowek.size > 0, stan: w.stan, mowiZeNiesie: mowiZeNiesie(w),
+    wynik: proba && czyja(proba),
+    wybor: !('wybor' in w) || w.wybor === null ? null : (NAZWY.find((n) => MIEJSCE_WYBORU[n] === w.wybor) ?? '?'),
+    film: w.stan === 'film' ? { belka: czyja(w.pokaz.proba), koniec: w.pokaz.miejsce >= 1 } : null,
+    dlaczegoBezFilmu: w.stan === 'bezFilmu' ? w.dlaczego : null, moznaZgadywac: moznaZgadywac(w),
+    liczy: co && zlecenie && { co, belka: nazwaBelki(zlecenie.projekt) },
   };
 }
 
@@ -253,13 +233,18 @@ function policzona() {
   return wynik;
 }
 
-export function zdanieOWytrzymalosci(): string {
-  const { sprawdzenia, zapas } = policzona().analiza;
+export function zdanieNaGorze(): string {
+  const { model, analiza: { sprawdzenia, zapas } } = policzona();
 
-  return odpowiedz({ sprawdzenia, zapas, niePeka: (useZniszczenie.getState().mnoznik ?? 0) > 1 }).zdanie;
+  return zdanieOPeknieciu(model, wiadomo()) ?? odpowiedz({ sprawdzenia, zapas, niePeka: mowiZeNiesie(wiadomo()) }).zdanie;
 }
 
-export const zdaniePodFilmem = (): string => zdanieKoncowe(policzona().model, film(), useZniszczenie.getState().wybor).replaceAll('\u202F', ' ');
+export function zdaniePodBelka(): string {
+  const [w, { model }] = [wiadomo(), policzona()];
+  const zdanie = w.stan === 'bezFilmu' ? zdanieBezFilmu(model, w) : zdanieKoncowe(model, film(), w.stan === 'film' ? w.wybor : null);
+
+  return zdanie.replaceAll('\u202F', ' ');
+}
 
 const ILE_WYPYCHA_Z_PAMIECI = 6;
 
@@ -268,17 +253,14 @@ const NIE_DO_ZBADANIA: Wiadomosc = { co: 'proba', proba: null, powod: null, koni
 export function zacznijOdNowa(nazwa: Nazwa): void {
   zakonczGest();
 
-  while (coPrzyjdzie() !== null) oddaj(NIE_DO_ZBADANIA);
+  while (naStole()) oddaj(() => NIE_DO_ZBADANIA);
 
   for (let i = 0; i < ILE_WYPYCHA_Z_PAMIECI; i += 1) {
     zbadaj('sprzatanie', { ...BELKI.mocna }, 'srednie', 'gdyPeka', () => {});
-    oddaj(NIE_DO_ZBADANIA);
+    oddaj(() => NIE_DO_ZBADANIA);
   }
 
-  otworzProjekt({ ...BELKI.mocna }, null);
-  oddaj(NIE_DO_ZBADANIA);
   schowek.clear();
-  useWidok.setState({ ...WIDOK.belka, pytanie: null, pekniecie: null, x: null });
-  useZniszczenie.setState({ mnoznik: null, zbadana: null, pokaz: null, wybor: null });
+  useWidok.setState({ ...WIDOK.belka, x: null });
   otworz(nazwa);
 }
