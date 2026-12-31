@@ -80,7 +80,7 @@ Zmierzone na Windowsie z GitHuba, na koncie bez praw administratora, z polskimi 
 
 Instalator ma 117 MB, a po instalacji program zajmuje 343 MB, z czego 251 MB to jeden plik Electrona. Do wycięcia zostaje tylko `dxcompiler.dll`, około 6 MB z pobierania. Nie wycinamy go, bo nowszy Chromium może go potrzebować do rysowania.
 
-Instalator na Windowsie buduje inny kompilator NSIS niż na Macu (`pakuj.mjs`). Nowszy uruchamia się tam przez plik `.cmd`, który gubi cudzysłowy i polskie litery.
+Instalator na Windowsie buduje inny kompilator NSIS niż na Macu (`pakuj.ts`). Nowszy uruchamia się tam przez plik `.cmd`, który gubi cudzysłowy i polskie litery.
 
 **Projekty z `npm start`.** Przy pierwszym uruchomieniu program szuka dawnej bazy w katalogu domowym i pyta, czy skopiować projekty. Na Macu nie zagląda na Biurko, do Dokumentów ani Pobranych, bo system pytałby o zgodę. Wtedy zostaje **Plik, Dodaj projekty z innej bazy**. Tamta baza się nie zmienia, a powtórzenie niczego nie podwaja.
 
@@ -97,6 +97,7 @@ Program nazywa się Strzemię, a jego pliki `Strzemie`. Mac zapisuje „ę” na
 | Piaskownica, `contextIsolation`, bez Node na stronie. Most ma trzy funkcje | `okno.ts`, `preload.ts` |
 | Ta sama ścisła polityka treści co w przeglądarce | `aplikacja/web/vite.config.ts` |
 | Sieć zamknięta: strona nie połączy się z żadnym adresem poza paczką, nawet gdyby zawiodła polityka treści | `zabezpiecz` w `okno.ts` |
+| Program sam nie łączy się z niczym poza tym komputerem. Chromium pobrałby od Google słownik pisowni, nawet gdy pisownia jest wyłączona, a na Windowsie szukał serwera proxy | `bez-internetu.ts`, pilnuje tego `e2e/system.test.ts` |
 | Obca strona nie otworzy się w oknie. Odnośnik `https` idzie do przeglądarki, każdy inny przepada | jak wyżej |
 | Zgody systemowe odrzucone, poza kopiowaniem do schowka | jak wyżej |
 | Program ładuje kod tylko z `app.asar` i sprawdza jego skrót. `--inspect` i `NODE_OPTIONS` nie działają | bezpieczniki w `electron-builder.yml` |
@@ -129,13 +130,17 @@ Ceny sprawdzono 31.12.2026, bez VAT. Najtaniej i najskuteczniej na początek: Mi
 
 ## Aktualizacje, wyłączone
 
-Program nie pyta o nowe wersje, a kod, który to robi, nie trafia do paczki. Żeby go włączyć:
+Program nie pyta o nowe wersje, a kod, który to robi, nie trafia do paczki. Na Windowsie wszystko poza certyfikatem jest gotowe i sprawdzone. Żeby włączyć:
 
-1. Podpisz paczki. Bez podpisu Mac nie przyjmie aktualizacji.
-2. Dodaj `zip` do `mac.target`, bo z niego aktualizuje się Mac, i ustaw `publish` na `{ provider: generic, url: … }`.
-3. Zbuduj ze zmienną `STRZEMIE_AKTUALIZACJE=https://…` i wystaw pod tym adresem paczki razem z plikami `latest*.yml`.
+1. Miej certyfikat (`CSC_LINK`, `CSC_KEY_PASSWORD`) i zbuduj paczki ze zmienną `STRZEMIE_AKTUALIZACJE=https://…`. Bez podpisu takie budowanie się nie uda.
+2. Wystaw pod tym adresem instalator razem z plikiem `latest.yml`.
+3. Dla Maca dodaj jeszcze `zip` do `mac.target`, bo z niego aktualizuje się Mac. Tej drogi nikt nie sprawdził.
 
-Nowa wersja pobiera się wtedy w tle i zakłada przy zamknięciu programu (`aktualizacje.ts`). Wersja przenośna sama się nie zaktualizuje.
+Co widzi student: po uruchomieniu pytanie „Jest nowsza wersja Strzemienia: 0.2.0. Pobrać ją?”. Bez zgody nic się nie pobiera. Po zgodzie nowsza wersja zakłada się przy zamknięciu programu, a projekty zostają.
+
+Plik uszkodzony, niepodpisany albo podpisany przez kogoś innego jest odrzucany, a program zostaje w starszej wersji. Biblioteka `electron-updater` przyjęłaby go, gdy paczka nie ma wydawcy albo gdy nie da się uruchomić PowerShella, więc podpis sprawdza własny kod (`podpis-windows.ts`). Pytanie o wersję nie zawiera numeru instalacji. Pilnuje tego `e2e/instalator/aktualizacja.test.ts`, co noc, z lokalnym serwerem zamiast prawdziwego adresu.
+
+Nie aktualizują się same: wersja przenośna, wersja ze Sklepu (robi to Windows) i Linux, bo AppImage nie ma podpisu, który dałoby się sprawdzić.
 
 ## Agent
 
@@ -156,6 +161,13 @@ ELECTRON_RUN_AS_NODE=1 /Applications/Strzemie.app/Contents/MacOS/Strzemie \
 
 Skrypt, który nie jest agentem, dostaje adres i token otwartego programu poleceniem `dist/polaczenie.cjs`, uruchomionym tak samo. Program zapisuje je w `polaczenie.json` i usuwa przy zamknięciu.
 
+## Gdy Electron nie potrafi się skończyć
+
+Przy całkiem zajętym procesorze Electron na Macu i na Windowsie robi dwie rzeczy, które student zobaczy jako „program nie działa”. Pilnuje ich `e2e/instalator/zajety-procesor.test.ts`, co noc i bez podłączonego Playwrighta, bo ten podnosi oknu priorytet i ukrywa pierwszą z nich.
+
+- **Nie rysuje ukrytego okna.** Program czekał na pierwszy rysunek, zanim pokazał okno, więc okno nie pojawiało się wcale. Teraz pokazuje je najpóźniej po 1,5 s.
+- **Nie kończy się po zamknięciu okna** ([zgłoszenie 55647](https://github.com/electron/electron/issues/55647), otwarte 31.12.2026). Taki niewidoczny proces uchodziłby dalej za uruchomiony program i następny dwuklik nie otwierałby okna, więc program sam oddaje blokadę „jeden program naraz”, gdy tylko zamknie bazę. Na Macu, gdy strona potwierdzi, że wszystko jest w bazie, program kończy się też od razu, bez porządków Electrona (`koniec.ts`).
+
 ## Pomiary
 
 MacBook z M4 Max, 31.12.2026, zapisana wcześniej belka, ekran o podwójnej gęstości.
@@ -172,23 +184,22 @@ Czas liczy się od uruchomienia pliku programu, bez Findera. Najwięcej pamięci
 
 ## Czego nie sprawdziliśmy
 
-- **Windows.** Paczki powstały na Macu i mają właściwą budowę, ale nikt ich nie uruchomił.
-- **Mac z procesorem Intela i Linux** tak samo.
+- **Windows okiem człowieka.** Instalację, zapis, aktualizację i odinstalowanie sprawdza automat na maszynie GitHuba. Ostrzeżenia SmartScreen, wersji przenośnej i płynności na zwykłym laptopie nie widział nikt.
+- **Mac z procesorem Intela.** Paczka się buduje, ale nikt jej nie uruchomił.
 - **Dwuklik w Finderze.** Program uruchamialiśmy wprost z pliku, 120 razy pod rząd bez awarii.
 - **Okno wydruku systemu i skróty z prawdziwej klawiatury.** Testy chodzą bez okna na ekranie.
 
-### Dziesięć minut na Windowsie
+### Pięć minut na Windowsie
 
-1. Uruchom instalator. Nie może zapytać o hasło administratora. Zapisz, co pokazał SmartScreen.
-2. Skrót „Strzemię” jest na pulpicie i w menu Start, z ikoną. Program otwiera się bez pustego okna po drodze.
-3. Wybierz belkę, zmień siłę na 40 kN, od razu zamknij okno krzyżykiem i otwórz program ponownie. Ma być 40 kN.
-4. Obróć bryłę myszą. Ma się ruszać płynnie.
-5. **Plik, Zapisz do pliku.** Otwiera się okno Windows, a nazwa ma polskie litery. Potem prawy przycisk na tym pliku, **Otwórz za pomocą**, Strzemię.
-6. Zmień siłę i naciśnij Ctrl+Z. Ma cofnąć jeden krok, nie dwa. W polu z nazwą belki Ctrl+Z cofa litery.
-7. **Plik, Drukuj** i **Zapisz jako PDF**. Notka ma mieć jedną kartkę A4 bez uciętych brzegów.
-8. Uruchom program drugi raz przy otwartym. Ma wrócić to samo okno.
-9. Uruchom wersję przenośną z pendrive'a. Obok ma powstać `Strzemie-dane`. Zapisz, ile trwa start.
-10. Odinstaluj program i zainstaluj jeszcze raz. Projekty mają zostać.
+Reszty pilnują testy. To musi zobaczyć człowiek:
+
+1. Pobierz instalator przeglądarką i uruchom go. Zapisz, co pokazał SmartScreen.
+2. Skrót „Strzemię” ma ikonę, a program otwiera się bez pustego okna po drodze.
+3. Obróć bryłę myszą. Ma się ruszać płynnie.
+4. **Plik, Zapisz do pliku.** Otwiera się okno Windows, a nazwa ma polskie litery. Potem prawy przycisk na tym pliku, **Otwórz za pomocą**, Strzemię.
+5. Zmień siłę i naciśnij Ctrl+Z. Ma cofnąć jeden krok, nie dwa. W polu z nazwą belki Ctrl+Z cofa litery.
+6. **Plik, Drukuj.** Notka ma mieć jedną kartkę A4 bez uciętych brzegów.
+7. Uruchom wersję przenośną z pendrive'a. Obok ma powstać `Strzemie-dane`. Zapisz, ile trwa start.
 
 ## Zanim ktoś to opublikuje
 

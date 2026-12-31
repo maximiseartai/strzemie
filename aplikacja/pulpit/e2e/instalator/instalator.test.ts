@@ -40,6 +40,7 @@ async function otworzJakStudent(gotowe: (okno: Page) => Promise<void>, coMierzy:
 
 const widacPytanie = async (okno: Page): Promise<void> => {
   await expect(okno.getByRole('heading', { name: 'Co chcesz policzyć?' })).toBeVisible();
+  await expect(okno).toHaveTitle('Strzemię');
 };
 
 const widacBelke = async (okno: Page): Promise<void> => {

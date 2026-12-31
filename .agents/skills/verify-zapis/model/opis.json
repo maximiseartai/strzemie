@@ -16,6 +16,7 @@
       "rozwiazKonflikt",
       "zapiszKopie",
       "ponawiajBezSerwera",
+      "sprawdzKopieZLista",
       "uruchomZapis"
     ],
     "aplikacja/web/src/api/odlozone.ts": [

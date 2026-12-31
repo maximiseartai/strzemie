@@ -19,7 +19,7 @@ import {
   nazwaPliku, serwer, sprawdzTresc, trescZTekstu, type Magazyn, type Odpowiedz, type PowodBraku, type WpisListy, type ZapisanyProjekt,
 } from './klient.ts';
 import { odbierzLink, skopiujLink } from './link.ts';
-import { odlozDoPowrotuKarty, odlozPrzyZmianieBelki, pilnujOdlozonych, zabierzSwoje, zapiszOdlozone, zPraca, type Odlozone } from './odlozone.ts';
+import { cosCzekaNaZapis, odlozDoPowrotuKarty, odlozPrzyZmianieBelki, pilnujOdlozonych, zabierzSwoje, zapiszOdlozone, zPraca, type Odlozone } from './odlozone.ts';
 import { powiadom } from './powiadomienia.tsx';
 import { nowyNumerPoKazdejZmianie, poZapisie, pracaNadKopia, toSamoIdWKazdejKarciePoUsunieciu, wrocDoPracy, zacznijOdTegoCoNaLiscie, zastepuje } from './praca.ts';
 import { przegladarka } from './przegladarka.ts';
@@ -190,6 +190,8 @@ const zLinkow = new WeakSet<Tresc>();
 export const czekaZLinku = ({ tresc, zrodlo }: Pick<Dokument, 'tresc' | 'zrodlo'>): boolean => zrodlo === null && zLinkow.has(tresc);
 
 const naLiscie = (d: Dokument): boolean => jestZapisany(d) && !czekaZLinku(d);
+
+export const wszystkoNaLiscie = (): boolean => naLiscie(dokument()) && !cosCzekaNaZapis();
 
 /** Belka od kogoś innego niczego nie zastępuje: poprzednia zostaje na liście, a ta trafia na nią dopiero po zmianie albo na życzenie. */
 async function otworzZLinku(dane: Json): Promise<void> {
@@ -472,13 +474,20 @@ export async function usunZListy(wpis: WpisListy): Promise<boolean> {
 
 const KLUCZ = 'strzemie.roboczy';
 
+interface KopiaOkna {
+  readonly zapis: string | null;
+  readonly odswiezona: boolean;
+}
+
 /** Karta pamięta własną kopię, żeby odświeżenie nie pokazało pracy z drugiego okna. Po zamknięciu karty zostaje kopia wspólna. null = nikt tu jeszcze nie był. */
-function odczytajKopie(): string | null {
+function odczytajKopie(): KopiaOkna {
   try {
-    return sessionStorage.getItem(KLUCZ) ?? localStorage.getItem(KLUCZ);
+    const wKarcie = sessionStorage.getItem(KLUCZ);
+
+    return { zapis: wKarcie ?? localStorage.getItem(KLUCZ), odswiezona: wKarcie !== null };
   } catch {
     // Przeglądarka bez pamięci nie wie, czy ktoś już tu był. Zaczyna od belki, zamiast pytać przy każdym odświeżeniu.
-    return 'null';
+    return { zapis: 'null', odswiezona: false };
   }
 }
 
@@ -515,12 +524,44 @@ function ponawiajBezSerwera(): void {
   useZapis.subscribe((s, przed) => { if (s.brak !== przed.brak) zaplanuj(); });
 }
 
+async function sprawdzKopieZLista({ id, rewizja }: Zrodlo): Promise<void> {
+  const { tresc } = dokument();
+
+  const { odmiana } = nowyNumerPoKazdejZmianie();
+
+  const odp = await pytaj(magazyn.odczytaj(id));
+
+  if (odp.stan !== 'ok' || dokument().tresc !== tresc) return;
+
+  const tyleSamoNaLiscie = odp.dane.odmiana === undefined ? odp.dane.rewizja === rewizja : odp.dane.odmiana === odmiana;
+
+  if (tyleSamoNaLiscie) return;
+  jeszczeNicNieZapisano();
+  await zapisz();
+}
+
+async function otworzOstatniZListyGdyPamiecOknaZniknela(): Promise<void> {
+  const odp = await pytaj(magazyn.lista());
+
+  const [ostatni] = odp.stan === 'ok' ? odp.dane : [];
+
+  const { sesja, zmieniony } = dokument();
+
+  if (ostatni && useWidok.getState().strona === 'nowa' && sesja === 0 && !zmieniony) {
+    await otworzZapisany(ostatni.id);
+  }
+}
+
 /** Odtwarza pracę sprzed odświeżenia i od tej chwili zapisuje każdą zmianę. Wywoływane raz, przy starcie. */
 export function uruchomZapis(): void {
   try {
-    const zapis = odczytajKopie();
+    const { zapis, odswiezona } = odczytajKopie();
     // Kto przyszedł z linkiem, wie, co chce zobaczyć.
-    if (zapis === null && location.hash.length < 2) useWidok.setState({ strona: 'nowa' });
+
+    if (zapis === null && location.hash.length < 2) {
+      useWidok.setState({ strona: 'nowa' });
+      void otworzOstatniZListyGdyPamiecOknaZniknela();
+    }
     const kopia = JSON.parse(zapis ?? 'null') as { projekt?: Json; zrodlo?: Zrodlo | null; zapisany?: boolean; zLinku?: boolean; praca?: Json } | null;
     const wynik = sprawdzTresc(kopia?.projekt);
     if (kopia && wynik.ok) {
@@ -531,6 +572,8 @@ export function uruchomZapis(): void {
       const nietknieta = kopia.zapisany && !kopia.zrodlo;
 
       if (praca.success && !nietknieta) wrocDoPracy(praca.data);
+
+      if (kopia.zapisany && kopia.zrodlo && !odswiezona) void sprawdzKopieZLista(kopia.zrodlo);
     }
   } catch {
     // Uszkodzona kopia robocza to brak kopii. Startujemy od belki domyślnej.
