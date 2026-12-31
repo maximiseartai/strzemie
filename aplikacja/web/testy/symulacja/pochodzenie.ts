@@ -9,6 +9,17 @@ interface Stan {
   readonly rodzice: Stan[];
 }
 
+interface StanBazy {
+  readonly naSerwerze: ReadonlyMap<string, Stan>;
+  readonly rewizje: ReadonlyMap<string, Stan>;
+}
+
+export interface WersjaZInnegoKomputera {
+  readonly id: string;
+  readonly rewizja: number;
+  readonly projekt: Json;
+}
+
 interface Praca {
   sesja: number;
   readonly stany: Stan[];
@@ -72,12 +83,13 @@ export class Pochodzenie implements Podgladacz {
   private readonly odlozone: Stan[] = [];
   private readonly naSerwerze = new Map<string, Stan>();
   private readonly rewizje = new Map<string, Stan>();
-  private readonly zgody = new Set<string>();
   private readonly porzucone = new Set<Stan>();
   private readonly widziane = new Map<number, Stan>();
   private readonly naZyczenie = new Set<string>();
   private readonly numery = new Map<string, Stan>();
   private readonly wyniesione = new Set<Stan>();
+  private readonly dawneWersje: { readonly klucz: string; readonly stan: Stan }[] = [];
+  private kopiaBazy: StanBazy = { naSerwerze: new Map(), rewizje: new Map() };
   private readonly start: number;
 
   constructor(s: Swiat) {
@@ -149,6 +161,10 @@ export class Pochodzenie implements Podgladacz {
 
       return;
     }
+
+    const zPodmienionejBazy = this.dawneWersje.find((w) => w.klucz === `${po.zrodlo?.id} ${po.zrodlo?.rewizja}` && w.stan.tresc === zapisane);
+
+    if (zSerwera?.tresc !== zapisane && zPodmienionejBazy) return void this.teraz(okno.nr).rodzice.push(zPodmienionejBazy.stan);
 
     if (zSerwera?.tresc !== zapisane) return this.zle(`okno ${okno.nr} uważa ${jakoOpis(zapisane)} za zapisane w wersji ${po.zrodlo.rewizja}, a na serwerze jest ${zSerwera?.opis}`);
     const moj = prace.at(-1)!.stany.findLast((q) => q.tresc === zapisane);
@@ -244,13 +260,22 @@ export class Pochodzenie implements Podgladacz {
     if (!bylo && pierwowzory.length > 0) this.naZyczenie.add(id);
     const toSamoCoWidziala = bylo?.tresc === this.widziane.get(okno)?.tresc;
 
-    if (bylo && !toSamoCoWidziala && !zawiera(bylo, jest) && !this.zgody.has(`${okno} ${id} ${rewizja - 1}`)) this.zle(`okno ${okno} po cichu zastąpiło „${bylo.opis}” przez „${jest.opis}”`);
+    if (bylo && !toSamoCoWidziala && !zawiera(bylo, jest)) this.zle(`okno ${okno} po cichu zastąpiło „${bylo.opis}” przez „${jest.opis}”`);
     this.naSerwerze.set(id, jest);
     this.rewizje.set(`${id} ${rewizja}`, jest);
   }
 
+  private pokazana(id: string, rewizja: number): Stan {
+    const klucz = `${id} ${rewizja}`;
+    const stan = this.rewizje.get(klucz) ?? this.dawneWersje.findLast((w) => w.klucz === klucz)?.stan;
+
+    if (!stan) throw new Error(`Nikt nie widział wersji ${klucz}.`);
+
+    return stan;
+  }
+
   private pytanie(okno: Okno, id: string, rewizja: number): void {
-    const obca = this.rewizje.get(`${id} ${rewizja}`)!;
+    const obca = this.pokazana(id, rewizja);
     this.pytania++;
     const moja = this.teraz(okno.nr);
     const falszywe = zawiera(obca, moja) || jestPrzodkiem(moja, obca);
@@ -266,12 +291,37 @@ export class Pochodzenie implements Podgladacz {
     this.powiedz(`okno ${okno.nr} wybiera: ${wybor}`);
 
     if (wybor === 'moja') {
-      this.zgody.add(`${okno.nr} ${konflikt.id} ${konflikt.rewizja}`);
-      this.porzucone.add(this.rewizje.get(`${konflikt.id} ${konflikt.rewizja}`)!);
+      const zastapiona = this.pokazana(konflikt.id, konflikt.rewizja);
+      this.teraz(okno.nr).rodzice.push(zastapiona);
+      this.porzucone.add(zastapiona);
     }
 
     if (wybor === 'nowsza') this.porzucone.add(this.teraz(okno.nr));
     void okno.strona.rozwiazKonflikt(wybor);
+  }
+
+  skopiowanoBaze(): void {
+    this.kopiaBazy = { naSerwerze: new Map(this.naSerwerze), rewizje: new Map(this.rewizje) };
+    this.powiedz('baza skopiowana na inny komputer');
+  }
+
+  podmienionoBaze(zmienione: readonly WersjaZInnegoKomputera[]): void {
+    for (const stan of this.naSerwerze.values()) this.porzucone.add(stan);
+
+    for (const [klucz, stan] of this.rewizje) this.dawneWersje.push({ klucz, stan });
+    this.naSerwerze.clear();
+    this.rewizje.clear();
+
+    for (const [id, stan] of this.kopiaBazy.naSerwerze) this.naSerwerze.set(id, stan);
+
+    for (const [klucz, stan] of this.kopiaBazy.rewizje) this.rewizje.set(klucz, stan);
+
+    for (const { id, rewizja, projekt } of zmienione) {
+      const stamtad = this.nowy(jakoTekst(projekt), [this.naSerwerze.get(id)], 'inny komputer');
+      this.naSerwerze.set(id, stamtad);
+      this.rewizje.set(`${id} ${rewizja}`, stamtad);
+      this.powiedz(`baza z innego komputera: ${id.slice(0, 4)} w wersji ${rewizja} to ${stamtad.opis}`);
+    }
   }
 
   podsumuj(): void {

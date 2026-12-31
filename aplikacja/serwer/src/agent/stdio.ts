@@ -1,5 +1,6 @@
 import { Console } from 'node:console';
 
+import { HOST } from './adres.ts';
 import { mcpPoStdio } from './mcp.ts';
 import { oknoProgramu } from './okno-programu.ts';
 import { odczytajPlik, sciezkaPlikuAgenta } from './plik.ts';
@@ -8,6 +9,8 @@ import { doDziennika } from '../dziennik.ts';
 import { WERSJA_PROGRAMU } from '../wersja.ts';
 
 globalThis.console = new Console(process.stderr);
+
+for (const zmienna of ['NO_PROXY', 'no_proxy']) process.env[zmienna] = HOST;
 
 const [katalogDanych] = process.argv.slice(2);
 

@@ -17,7 +17,11 @@ export interface WpisListy {
   zmieniono: string;
 }
 
-export interface ZapisanyProjekt extends WpisListy {
+export interface WpisZOdmiana extends WpisListy {
+  odmiana?: string;
+}
+
+export interface ZapisanyProjekt extends WpisZOdmiana {
   /** Belka albo każdy inny dokument z `@strzemie/dokumenty`. */
   projekt: Tresc;
 }
@@ -37,9 +41,9 @@ export interface Magazyn {
   /** Od ostatnio zmienionej. */
   lista(): Promise<Odpowiedz<WpisListy[]>>;
   odczytaj(id: string): Promise<Odpowiedz<ZapisanyProjekt>>;
-  dodaj(projekt: Tresc, id?: string, pochodzenie?: Pochodzenie): Promise<Odpowiedz<WpisListy>>;
+  dodaj(projekt: Tresc, id?: string, pochodzenie?: Pochodzenie): Promise<Odpowiedz<WpisZOdmiana>>;
   /** Zapisuje tylko wtedy, gdy nikt nie zmienił belki od `rewizja`. Inaczej oddaje nowszą wersję. */
-  zapisz(id: string, rewizja: number, projekt: Tresc, pochodzenie?: Pochodzenie): Promise<Odpowiedz<WpisListy>>;
+  zapisz(id: string, rewizja: number, projekt: Tresc, pochodzenie?: Pochodzenie): Promise<Odpowiedz<WpisZOdmiana>>;
   usun(id: string): Promise<Odpowiedz<undefined>>;
   przywroc(id: string): Promise<Odpowiedz<undefined>>;
 }

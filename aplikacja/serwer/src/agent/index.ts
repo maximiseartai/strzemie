@@ -7,6 +7,7 @@ import { odmowaPoCalejTresci } from '../granica.ts';
 import { dowodZnajomosciTokenu, SCIEZKA_DOWODU, zPytanieODowod } from './dowod.ts';
 import { tylkoProgramNaTymKomputerze, tylkoWlasnaStrona, tylkoZTokenem } from './drzwi.ts';
 import { mcpPoHttp } from './mcp.ts';
+import { HOST } from './adres.ts';
 import { nowyMost, type ZdarzenieOkna } from './most.ts';
 import { wykonawcaWWatku } from './wykonawca-w-watku.ts';
 import { nowyToken, odczytajPlik, ostatniPort, sciezkaPlikuAgenta, sciezkaTokenu, usunPliki, zapiszPliki } from './plik.ts';
@@ -31,8 +32,6 @@ export interface Agent {
   dziala(port: number): void;
   zamknij(): void;
 }
-
-export const HOST = '127.0.0.1';
 
 const PULS = ':\n\n';
 
