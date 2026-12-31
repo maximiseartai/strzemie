@@ -1,6 +1,6 @@
 import { analizuj, type Projekt } from '@strzemie/silnik';
-import { policz, STARTOWA, szczyt, wytrzyma, zSila } from './silnik.ts';
-import { expect, odpowiedz, otworzGrupe, otworzWidok, przeciagnij, test, wpisz, wykres, zapisana } from './zaplecze.ts';
+import { policz, sprawdzenie, STARTOWA, szczyt, wytrzyma, zSila } from './silnik.ts';
+import { dane, expect, odpowiedz, otworzGrupe, otworzWidok, przeciagnij, test, wpisz, wykres, zapisana } from './zaplecze.ts';
 import type { Page } from '@playwright/test';
 
 /** Odpowiedź i wykresy pokazują tę samą belkę. */
@@ -74,4 +74,21 @@ test('na schemacie przeciągnięcie w poziomie przesuwa siłę, a w pionie zmien
   expect(sila.x).toBeLessThan(2);
   expect(analizuj(po).ok).toBe(true);
   await pokazuje(page, zSila({ P: sila.P, x: sila.x }));
+});
+
+const potrzebneNaPodwieszenie = (p: Projekt): number => sprawdzenie(policz(p), 'podwieszenie').wartosc;
+
+test('szersze żebro pod belką wymaga mniej strzemion', async ({ page, serwer }) => {
+  await page.goto('/');
+  await otworzGrupe(page, 'Obciążenia');
+  await dane(page).getByRole('button', { name: /^Słup na belce/ }).click();
+  await dane(page).getByRole('button', { name: 'Więcej' }).click();
+  await dane(page).getByRole('checkbox', { name: 'Wisi pod belką' }).click();
+  await wpisz(dane(page).getByRole('textbox', { name: /^Szerokość żebra/ }), '250');
+
+  const belka = await zapisana(page, serwer);
+  const waskie = { ...belka, obciazenia: belka.obciazenia.map((o) => (o.id === 'P-1' ? { ...o, szerokoscZebra_mm: 0 } : o)) };
+
+  expect(belka.obciazenia).toContainEqual(expect.objectContaining({ id: 'P-1', szerokoscZebra_mm: 250 }));
+  expect(potrzebneNaPodwieszenie(belka)).toBeLessThan(potrzebneNaPodwieszenie(waskie));
 });

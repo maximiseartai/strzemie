@@ -5,7 +5,9 @@
 import type { PointerEvent } from 'react';
 import { flushSync } from 'react-dom';
 import { odwolajGest, useUklad, zakonczGestUkladu, zmienUklad } from '../stan/uklad.ts';
-import { obroc, przesunKamere, przybliz, rzut, rzutKierunku, useKamera, naWprost, zatrzymajKamere, zUkosa, type Px } from './kamera.ts';
+import { reka, useKamera } from '../kamera/ekran.ts';
+import type { Trzyma } from '../kamera/reka.ts';
+import { rzut, rzutKierunku, naWprost, zUkosa, type Px } from '../kamera/rzut.ts';
 import {
   dodajMoment, dodajPret, dodajRozlozone, dodajSile, KIERUNKI, konce, ktoryKierunek, odleglosc, osadzWezel, pret, przelaczPrzegub, przelaczPrzegubWezla, przesunWezel, wezelW, type IdKierunku, type Miejsce, type Punkt,
 } from '@strzemie/edycja/uklad';
@@ -20,7 +22,8 @@ import { widoczny } from './wynik.ts';
 import { otworzWartosc, otworzWymiar, zatwierdzWpis } from './wpisy.ts';
 
 type Gest =
-  | { co: 'przesun' | 'obrot' | 'ramka'; az: number; el: number }
+  | { co: 'obraz'; trzyma: Trzyma }
+  | { co: 'ramka' }
   | { co: 'podpis'; podpis: Podpis }
   | { co: 'pret'; start: Cel | null; /** Ciąg trwał, zanim zaczął się ten gest. */ ciag: boolean }
   | { co: 'maluj'; byly: Set<string> }
@@ -31,7 +34,6 @@ type Gest =
 interface WReku {
   gest: Gest;
   od: Px;
-  ostatnio: Px;
   dotyk: boolean;
   shift: boolean;
   ruszyl: boolean;
@@ -40,9 +42,7 @@ interface WReku {
 /** Krótszy ruch jest kliknięciem, px. */
 const PROG = { mysz: 5, dotyk: 10 } as const;
 
-const palce = new Map<number, Px>();
 let wReku: WReku | null = null;
-let szczypta: { odstep: number; srodek: Px } | null = null;
 /** Ekran rysunku mówi, gdzie jest i co zrobić, gdy konstrukcja przestała się mieścić. */
 let ekran: { element: HTMLElement; poGescie: () => void; telefon: boolean } | null = null;
 export function podlaczEkran(e: typeof ekran): void {
@@ -77,8 +77,7 @@ function zacznij(gdzie: Px, dotyk: boolean, e: PointerEvent): Gest {
   const { narzedzie, od } = rysowanie();
   const u = uklad();
   const k = kamera();
-  const { az, el } = k;
-  if (e.button === 1 || e.button === 2) return { co: 'przesun', az, el };
+  if (e.button === 1 || e.button === 2) return { co: 'obraz', trzyma: 'przesuniecie' };
   const podpis = podpisPod(gdzie);
   // W trakcie ciągu liczba na rysunku nie może zabrać kliknięcia, które ma postawić koniec pręta.
   if (podpis && od === null && !(narzedzie === 'pret' && podpis.cel.co === 'wartosc')) return { co: 'podpis', podpis };
@@ -95,11 +94,11 @@ function zacznij(gdzie: Px, dotyk: boolean, e: PointerEvent): Gest {
   if (s) return { co: 'wybor', z: { co: 'skrzyzowanie', ids: [], gdzie: s } };
   const p = pretPod(u, k, gdzie, r);
   if (p) return { co: 'wybor', z: { co: 'prety', ids: [p.id] } };
-  return { co: e.shiftKey ? 'ramka' : 'obrot', az, el };
+  return e.shiftKey ? { co: 'ramka' } : { co: 'obraz', trzyma: 'obrot' };
 }
 
 function nacisnij(e: PointerEvent): void {
-  if (!ekran || rysowanie().otwierany) return;
+  if (!ekran || rysowanie().otwierany || !reka.przyjmie(e)) return;
   if (e.target instanceof Element && e.target.closest('[data-wpis], button')) return;
   const gdzie = miejscePx(e);
   const dotyk = e.pointerType === 'touch';
@@ -108,25 +107,17 @@ function nacisnij(e: PointerEvent): void {
   if (document.activeElement instanceof HTMLElement && document.activeElement !== ekran.element) document.activeElement.blur();
   ekran.element.dataset.mysz = '';
   ekran.element.focus({ preventScroll: true });
-  ekran.element.setPointerCapture(e.pointerId);
-  palce.set(e.pointerId, gdzie);
-  zatrzymajKamere();
-  if (palce.size === 2) {
-    // Drugi palec przerywa pręt w połowie, zanim powstanie.
-    przerwij();
-    const [a, b] = [...palce.values()] as [Px, Px];
-    szczypta = { odstep: odstep(a, b), srodek: srodekPalcow(a, b) };
-    return;
-  }
-  if (palce.size > 2) return;
+  reka.poloz(e, 'rzecz');
+  // Drugi palec przerywa pręt w połowie, zanim powstanie.
+  if (reka.oburacz) return przerwij();
   const { ostatni } = rysowanie();
   if (ostatni?.swiezy) ustaw({ ostatni: { ...ostatni, swiezy: false } });
-  wReku = { gest: zacznij(gdzie, dotyk, e), od: gdzie, ostatnio: gdzie, dotyk, shift: e.shiftKey, ruszyl: false };
+  wReku = { gest: zacznij(gdzie, dotyk, e), od: gdzie, dotyk, shift: e.shiftKey, ruszyl: false };
+  if (wReku.gest.co === 'obraz') reka.trzymaj(wReku.gest.trzyma);
   if (wReku.gest.co === 'maluj') maluj(gdzie, wReku.gest.byly, dotyk);
   if (wReku.gest.co === 'pret' && dotyk) ustaw({ kursor: gdzie });
 }
 const odstep = (a: Px, b: Px): number => Math.hypot(a[0] - b[0], a[1] - b[1]);
-const srodekPalcow = (a: Px, b: Px): Px => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
 
 function przerwij(): void {
   if (wReku?.gest.co === 'wezel' && wReku.ruszyl) odwolajGest(wReku.gest.klucz);
@@ -141,16 +132,7 @@ function przerwij(): void {
 function rusz(e: PointerEvent): void {
   if (!ekran) return;
   const gdzie = miejscePx(e);
-  if (palce.has(e.pointerId)) palce.set(e.pointerId, gdzie);
-  if (szczypta) {
-    if (palce.size !== 2) return;
-    const [a, b] = [...palce.values()] as [Px, Px];
-    const [nowy, srodek] = [odstep(a, b), srodekPalcow(a, b)];
-    przybliz(szczypta.srodek, nowy / szczypta.odstep);
-    przesunKamere(srodek[0] - szczypta.srodek[0], srodek[1] - szczypta.srodek[1]);
-    szczypta = { odstep: nowy, srodek };
-    return;
-  }
+  if (reka.rusz(e)) return;
   if (!wReku) {
     if (e.pointerType === 'touch') return;
     const { narzedzie, od } = rysowanie();
@@ -159,14 +141,8 @@ function rusz(e: PointerEvent): void {
   }
   const { gest, od, dotyk } = wReku;
   if (!wReku.ruszyl && odstep(gdzie, od) < (dotyk ? PROG.dotyk : PROG.mysz)) return;
-  const [dx, dy] = [gdzie[0] - wReku.ostatnio[0], gdzie[1] - wReku.ostatnio[1]];
   wReku.ruszyl = true;
-  wReku.ostatnio = gdzie;
   switch (gest.co) {
-    case 'przesun': return przesunKamere(dx, dy);
-    case 'obrot':
-      obroc(gest.az - (gdzie[0] - od[0]) * 0.008, gest.el + (gdzie[1] - od[1]) * 0.008);
-      return ustaw({ widok: null });
     case 'ramka': return ustaw({ ramka: [Math.min(od[0], gdzie[0]), Math.min(od[1], gdzie[1]), Math.max(od[0], gdzie[0]), Math.max(od[1], gdzie[1])] });
     case 'pret': return ustaw({ kursor: gdzie, ciagnie: 'pret', od: gest.start, cel: traf(uklad(), kamera(), gdzie, warunki(dotyk, gest.start)) });
     case 'maluj': return maluj(gdzie, gest.byly, dotyk);
@@ -180,6 +156,7 @@ function rusz(e: PointerEvent): void {
       ustaw({ kursor: gdzie, ciagnie: 'wezel', cel: { ...cel, ...dokad } });
       return zmienUklad((s) => przesunWezel(s, gest.id, dokad), gest.klucz);
     }
+    case 'obraz':
     case 'podpis':
     case 'wybor': return;
     default: return gest satisfies never;
@@ -205,11 +182,7 @@ function kierunekRuchu(dx: number, dy: number): IdKierunku {
 
 function pusc(e: PointerEvent): void {
   if (!ekran) return;
-  palce.delete(e.pointerId);
-  if (szczypta) {
-    if (palce.size === 0) szczypta = null;
-    return;
-  }
+  reka.pusc(e);
   const trwal = wReku;
   if (!trwal) return;
   if (e.type === 'pointercancel') return przerwij();
@@ -220,7 +193,7 @@ function pusc(e: PointerEvent): void {
   if (trwal.dotyk && !trwal.ruszyl && !rysowanie().narzedzie) ustaw({ wskazane: wskazTu(gdzie) });
   ustaw({ strzalka: null, ramka: null, ciagnie: null, ...(trwal.dotyk ? { kursor: null } : {}) });
   zakonczGestUkladu();
-  ekran.poGescie();
+  if (trwal.gest.co !== 'obraz') ekran.poGescie();
 }
 
 function zakoncz({ gest, od, dotyk, ruszyl, shift }: WReku, gdzie: Px): void {
@@ -251,9 +224,8 @@ function zakoncz({ gest, od, dotyk, ruszyl, shift }: WReku, gdzie: Px): void {
       const w = uklad().wezly.filter((q) => { const [x, y] = E(q); return x >= ramka[0] && x <= ramka[2] && y >= ramka[1] && y <= ramka[3]; });
       return zaznacz(w.length > 0 ? { co: 'wezly', ids: w.map((q) => q.id) } : null);
     }
-    case 'obrot': return ruszyl ? undefined : zaznacz(null);
-    case 'maluj':
-    case 'przesun': return;
+    case 'obraz': return reka.ruszyla || gest.trzyma !== 'obrot' ? undefined : zaznacz(null);
+    case 'maluj': return;
     default: return gest satisfies never;
   }
 }

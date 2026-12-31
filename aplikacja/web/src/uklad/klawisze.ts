@@ -2,7 +2,8 @@
 import { useEffect } from 'react';
 import { useUklad, zmienUklad } from '../stan/uklad.ts';
 import type { IdWidoku } from '../scena/kadr.ts';
-import { useKamera, zUkosa } from './kamera.ts';
+import { useKamera } from '../kamera/ekran.ts';
+import { zUkosa } from '../kamera/rzut.ts';
 import { nastepnyTyp, usun, zespol, type Os } from '@strzemie/edycja/uklad';
 import { ustawPodpore } from '@strzemie/edycja/podpory';
 import { pretPod, traf } from './przyciaganie.ts';

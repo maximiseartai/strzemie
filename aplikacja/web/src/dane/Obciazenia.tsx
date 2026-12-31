@@ -166,7 +166,14 @@ function Szczegoly({ o, L }: { o: Obciazenie; L: number }): ReactNode {
       return (
         <>
           {polozenie('Położenie x', 'x', o.x, 0, L, (x) => zmienObciazenie(o, { x }))}
-          <Wiecej pola={[]} zmienione={o.mimosrod !== 0 || o.poziom === 'dolna_polka'}>{mimosrod(o.mimosrod, (e) => zmienObciazenie(o, { mimosrod: e }))}{odDolu}</Wiecej>
+          <Wiecej pola={[]} zmienione={o.mimosrod !== 0 || o.poziom === 'dolna_polka'}>{mimosrod(o.mimosrod, (e) => zmienObciazenie(o, { mimosrod: e }))}{odDolu}
+            {o.poziom === 'dolna_polka' ? (
+              <Pole
+                nazwa={<Dymek tresc="Szerokość belki, która dochodzi z boku. Im szersza, tym więcej strzemion podnosi jej siłę."><span>Szerokość żebra</span></Dymek>} jednostka="mm" wartosc={o.szerokoscZebra_mm ?? 0} miejsca={0} krok={10} min={0} max={2000}
+                onZmiana={(szerokoscZebra_mm) => edytuj(gest('szerokoscZebra'), zmienObciazenie(o, { szerokoscZebra_mm }))}
+              />
+            ) : null}
+          </Wiecej>
         </>
       );
     case 'liniowe': {

@@ -25,7 +25,7 @@ export function SilyWewnetrzne({ podstawa, wynik, gora, najwyzej }: PropsMetody)
     </div>
   );
   return (
-    <Arkusz podstawa={podstawa} gora={gora} odpowiedz={odpowiedz}>
+    <Arkusz podstawa={podstawa} uwagi={[]} gora={gora} odpowiedz={odpowiedz}>
       {podstawa.kratownica ? <SilyKratownicy podstawa={podstawa} rachunek={rachunek} najwyzej={najwyzej} /> : <RysunekPrzekroju podstawa={podstawa} rachunek={rachunek} prety={prety} ciecie={ciecie} najwyzej={najwyzej} />}
       <KrokiWewnetrznych podstawa={podstawa} rachunek={rachunek} prety={prety} ciecie={ciecie} />
     </Arkusz>

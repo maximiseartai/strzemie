@@ -2,7 +2,7 @@ import {
   geometriaPrzekroju, ID_CIEZARU_WLASNEGO, PARAMETRY_PL, poleKola, zaokraglijX, zbudujModel, zlozStan, type Model, type Obciazenie, type Podpora, type Projekt, type Przekroj, type Przypadek, type Tablica, type WynikAnalizy,
 } from '@strzemie/silnik';
 import {
-  katyKierunku, kierunekSily, osiePreta, parametryWRamie, policzUklad, przypadkiElementu, stanTeraz, wiersz, wykresPreta, type ElementBelka, type ObciazenieUkladu, type Pret, type Uklad, type Wektor,
+  katyKierunku, kierunekSily, osiePreta, parametryWRamie, policzBezOstrzezen, przypadkiElementu, stanTeraz, wiersz, wykresPreta, type ElementBelka, type ObciazenieUkladu, type Pret, type Uklad, type Wektor,
 } from '@strzemie/uklady';
 import { idZRamy, jestZRamy } from './z-ramy.ts';
 import {
@@ -173,7 +173,7 @@ function ciezarPochyly(gamma: number, przekroj: Przekroj, L: number, osie: Float
 }
 
 function zRamy(u: Uklad, id: string, L: number, lewy: boolean, prawy: boolean): Obciazenie[] {
-  const wynik = policzUklad(u);
+  const wynik = policzBezOstrzezen(u);
 
   if (!wynik.ok) return [];
   const { sily } = wykresPreta(wynik, stanTeraz(wynik), wynik.model.numerPreta.get(id)!, 1);
@@ -273,7 +273,7 @@ function silyZRamy(u: Uklad, id: string, belka: Projekt): Przypadek[] | null {
   const e = elementPreta(u, id);
   const zElementem: Uklad = { ...u, elementy: [e] };
 
-  if (!policzUklad(zElementem).ok) return null;
+  if (!policzBezOstrzezen(u).ok) return null;
   const n = model.x.length;
 
   const przypadki = przypadkiElementu(zElementem, e.id, model).map((p): Przypadek => {

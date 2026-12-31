@@ -5,7 +5,7 @@ import {
   OrthographicCamera, Scene, Vector3, WebGLRenderer,
 } from 'three';
 import { barwa } from '../uklad/bryla.ts';
-import { osieKamery, type Kamera } from '../uklad/kamera.ts';
+import { osieKamery, type Kamera } from '../kamera/rzut.ts';
 import type { Punkt } from '@strzemie/edycja/uklad';
 import type { Bryly } from './geometria.ts';
 

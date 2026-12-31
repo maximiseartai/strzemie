@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { Lock, Pause, Play, Plus } from 'lucide-react';
 import { analizuj, zapasBelki, type StanKombinacji } from '@strzemie/silnik';
 import { zmienUklad as wykonajZmiany, type Uklad, type UkladZmienny, type ZmianaUkladu } from '@strzemie/uklady';
+import { Ostrzezenia } from '../powloka/Ostrzezenia.tsx';
 import { odpowiedz, oPrecie } from '../powloka/werdykt.ts';
 import { zJednostka } from '../format.ts';
 import { useKolysanie } from '../stan/kolysanie.ts';
@@ -20,7 +21,7 @@ import { policzObwiednie } from './Schematy.tsx';
 import { useRysowanie, type Pokaz } from './stan.ts';
 import { useWidziany } from './useWidziany.ts';
 import { silyPreta } from './wykres.ts';
-import type { Obliczona, WynikRamy } from './wynik.ts';
+import { jestObliczona, type Obliczona, type WynikRamy } from './wynik.ts';
 import css from '../powloka/odpowiedz.module.css';
 import cssPaska from './pasek.module.css';
 
@@ -125,6 +126,7 @@ export function Odpowiedz({ telefon }: { telefon: boolean }) {
         <h1 className={css.zdanie} data-zle={czerwone || undefined}>{tekst}</h1>
         {pod ? <p className={cssPaska.podZdaniem}>{pod}</p> : null}
       </div>
+      {jestObliczona(w) ? <Ostrzezenia z={[w]} /> : null}
       <p role="status" className="tylko-czytnik">{ogloszone}</p>
     </section>
   );

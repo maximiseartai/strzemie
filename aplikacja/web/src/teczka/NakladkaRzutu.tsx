@@ -4,7 +4,7 @@ import { rzutTeczki, zRzutem, type RzutTeczki, type Rzut } from '@strzemie/strop
 import { liczba, zJednostka } from '../format.ts';
 import { zakonczGestTeczki, zmienTeczke } from '../stan/teczka.ts';
 import { PISMO, szerokoscTekstu } from '../ui/etykiety.ts';
-import { rzut as rzutKamery, type Kamera, type Px } from '../uklad/kamera.ts';
+import { rzut as rzutKamery, type Kamera, type Px } from '../kamera/rzut.ts';
 import type { Bryly } from './geometria.ts';
 import { BOK_HALI_M, kluczLinii, miejsceLinii, przesunLinie, przeslaLinii, ustawPrzeslo, wymiarHali, type Linia, type Rodzaj } from '@strzemie/edycja/linie';
 import { ustaw, useStrop } from './stan.ts';

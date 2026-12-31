@@ -26,7 +26,7 @@ export function krokiWarunkuSlupa(s: SlupUkladu, id: string): { kroki: Krok[]; z
 }
 
 const ROZDZIAL: readonly [RegExp, RozdzialStopy['id']][] = [
-  [/^(naprezeniePodStopa|nosnosc)/, 'grunt'], [/^(przesuwStopy|obrotStopy)$/, 'przesuw'], [/^(odrywanieStopy|rdzenStopy)$/, 'naprezenia'], [/^zakotwienieStopy/, 'zakotwienie'], [/^przebicie/, 'przebicie'], [/^scinanieStopy$/, 'scinanie'],
+  [/^(naprezeniePodStopa|nosnosc)/, 'grunt'], [/^(przesuwStopy|obrotStopy)$/, 'przesuw'], [/^(odrywanieStopy|rdzenStopy|rdzenZeZmiennymi)$/, 'naprezenia'], [/^zakotwienieStopy/, 'zakotwienie'], [/^przebicie/, 'przebicie'], [/^scinanieStopy$/, 'scinanie'],
 ];
 
 export const rozdzialWarunku = (id: string): RozdzialStopy['id'] => ROZDZIAL.find(([wzor]) => wzor.test(id))?.[1] ?? 'zginanie';

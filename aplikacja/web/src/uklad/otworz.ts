@@ -44,7 +44,7 @@ export function otworzPretRamy(id: string): void {
   const slup = daSieOtworzycSlup(uklad, p);
   // Reszta ramy blednie, obraz podjeżdża do pręta i dopiero wtedy zmienia się widok, więc widać, skąd on jest.
   ustaw({ otwierany: id, od: null, cel: null, kursor: null });
-  podjedzDoPreta(id, () => {
+  podjedzDoPreta(() => {
     ustaw({ otwierany: null, narzedzie: null, zaznaczone: { co: 'prety', ids: [id] } });
     if (slup) return otworzSlupRamy(id);
     otworzPret(otwartyPret(uklad, id));

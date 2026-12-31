@@ -234,7 +234,16 @@ test('drgania ramy: częstość siły dochodzi do rezonansu, a kroki to liczą',
   await obroty.fill('1100');
   await obroty.press('Enter');
   await expect(zdanie(page)).toHaveText('Rezonans');
+  await expect(page.getByRole('region', { name: 'Odpowiedź' })).toContainText('p/ω1 = 0,986, a strefa rezonansu sięga od 0,75 do 1,25');
   await expect(await otworzKrok(page, 'rezonans')).toContainText('w strefie');
+  await obroty.fill('1366');
+  await obroty.press('Enter');
+  await expect(zdanie(page)).toHaveText('Blisko rezonansu');
+  await expect(page.getByRole('region', { name: 'Odpowiedź' })).toContainText('p/ω1 = 1,22');
+  await obroty.fill('1600');
+  await obroty.press('Enter');
+  await expect(zdanie(page)).toHaveText(/^Masa 1 wychyla się o/);
+  await expect(page.getByRole('region', { name: 'Odpowiedź' })).toContainText('p/ω1 = 1,43, a strefa rezonansu sięga od 0,75 do 1,25');
   await expect((await otworzKrok(page, 'amplitudy')).getByRole('columnheader', { name: 'A, mm' })).toBeVisible();
   await expect((await otworzKrok(page, 'momenty')).getByRole('group', { name: 'Obwiednia momentów dynamicznych' })).toBeVisible();
   await page.getByRole('button', { name: /^Masy/ }).click();

@@ -16,7 +16,8 @@ import { KRESKA, Przycisk, Przyciski } from '../ui/index.tsx';
 import {
   ZnakKraty, ZnakObrysu, ZnakPodpory, ZnakPodpor, ZnakPreta, ZnakPrzegubu, ZnakPrzekroju, ZnakWezla, ZnakWGlab, ZnakZBoku, ZnakZGory, ZnakZPrzodu, ZnakZUkosa, type Znak,
 } from '../ui/znaki.tsx';
-import { useKamera, zUkosa } from './kamera.ts';
+import { useKamera } from '../kamera/ekran.ts';
+import { zUkosa } from '../kamera/rzut.ts';
 import { KLAWISZ, usunPodpory, usunZaznaczone, wybierzNarzedzie } from './klawisze.ts';
 import {
   dlugosc, dodajMoment, dodajRozlozone, dodajSile, jestKratownica, jestPlaska, jestPrzegubem, ktoryKierunek, linie, maCiezar, maKierunek, maPrzegub, nazwaPreta, pochodzenie, pochyly, polacz, poloz, powielWGlab, pret, przelaczPrzegub, przelaczPrzegubWezla,

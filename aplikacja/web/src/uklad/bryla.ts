@@ -6,7 +6,7 @@ import {
 import { geometriaPrzekroju, type Przekroj } from '@strzemie/silnik';
 import { osiePreta, wiersz, type Pret, type PrzekrojUkladu, type Uklad } from '@strzemie/uklady';
 import { naHex } from '../ui/kolor.ts';
-import { osieKamery, type Kamera } from './kamera.ts';
+import { osieKamery, type Kamera } from '../kamera/rzut.ts';
 import { gabaryt, jestPionowy, konce, maPrzegub, wWezle } from '@strzemie/edycja/uklad';
 import { jestSciana, wiezyZnaku } from '@strzemie/edycja/podpory';
 

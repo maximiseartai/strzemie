@@ -3,7 +3,8 @@ import { liniaObwodu, wysokoscStopy, type KierunekStopy } from '@strzemie/silnik
 import type { Uklad } from '@strzemie/uklady';
 import { zapis, zJednostka } from '../format.ts';
 import { useZeStropu } from '../stan/uklad.ts';
-import { naPlaszczyznie, osieKamery, rzut, rzutKierunku, useKamera, type Kamera, type Px } from '../uklad/kamera.ts';
+import { useKamera } from '../kamera/ekran.ts';
+import { naPlaszczyznie, osieKamery, rzut, rzutKierunku, type Kamera, type Px } from '../kamera/rzut.ts';
 import type { Punkt } from '@strzemie/edycja/uklad';
 import { NAJNIZSZY_RYSUNEK, strzalka } from './kadr.ts';
 import { zakresBoku, zakresPrzesuniecia, zakresWysokosci } from './model.ts';

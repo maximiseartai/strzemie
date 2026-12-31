@@ -2,7 +2,7 @@
 import { useEffect, useState } from 'react';
 import { Collapsible } from '@base-ui/react/collapsible';
 import { ArrowLeft, ChevronDown, Lightbulb } from 'lucide-react';
-import type { PropozycjaSlupa, Sprawdzenie } from '@strzemie/silnik';
+import { czegoNieSprawdza, zakresSlupa, type PropozycjaSlupa, type Sprawdzenie } from '@strzemie/silnik';
 import { dobierzZbrojenieSlupa } from '@strzemie/uklady';
 import { ZNAK_GRUPY } from '../dane/ikony.tsx';
 import { liczba, stanWykorzystania, wykorzystanie } from '../format.ts';
@@ -10,6 +10,7 @@ import { Tekst } from '../obliczenia/Tekst.tsx';
 import { krotko, nazwaOceny, odpowiedz, oPrecie, warunkiBelki, wymagaZdania } from '../powloka/werdykt.ts';
 import { useKrotka } from '../stan/krotka.ts';
 import { PowrotDoKonstrukcji } from '../powloka/Odpowiedz.tsx';
+import { PanelElementu } from '../powloka/Ostrzezenia.tsx';
 import { jestSamymSlupem, useUklad, useZeStropu, zmienUklad } from '../stan/uklad.ts';
 import { pokazObliczenia } from '../stan/widok.ts';
 import { nazwaPreta, pret } from '@strzemie/edycja/uklad';
@@ -27,12 +28,12 @@ export function nazwaSlupa(u: PoliczonySlup['u'], idPreta: string): string {
 
 export function Odpowiedz({ w, idPreta }: { w: WynikEkranu; idPreta: string }) {
   return (
-    <section className={css.odpowiedz} aria-label="Odpowiedź">
+    <PanelElementu>
       <PowrotDoKonstrukcji /><Powrot />
       {w.ok ? <Wynik w={w} idPreta={idPreta} /> : (
         <><h1 className={css.zdanie} data-zle>Nie da się policzyć</h1><div role="alert"><ul className={css.bledy}>{w.uwagi.map((q) => <li key={q.tresc}><p><Tekst>{q.tresc}</Tekst></p></li>)}</ul></div></>
       )}
-    </section>
+    </PanelElementu>
   );
 }
 
@@ -49,9 +50,6 @@ function Powrot() {
 
 /** Co zmienić, gdy warunku nie rozwiążą same pręty. */
 const DO_ZMIANY: readonly [RegExp, GrupaSlupa, string][] = [[/^slupCzySciana$/, 'ksztalt', 'Zmień kształt'], [/^(otulina|rozstaw|srednicaStrzemion|odcinek|pretyTrzymane)/, 'zbrojenie', 'Zmień strzemiona i otulinę'], [/^scinanie/, 'zbrojenie', 'Zagęść strzemiona']];
-
-/** Czego program w słupie nie sprawdza. */
-const nieSprawdzamy = (zPozarem: boolean): string => `Bez rys${zPozarem ? '' : ', pożaru'} i zakotwienia w stopie.`;
 
 function Wynik({ w, idPreta }: { w: PoliczonySlup; idPreta: string }) {
   const { sprawdzenia } = w.s.wynik;
@@ -79,7 +77,7 @@ function Wynik({ w, idPreta }: { w: PoliczonySlup; idPreta: string }) {
         </Przyciski>
         <Dobor idPreta={idPreta} />
       </div>
-      <p className={css.zRamy} data-krok="">{uwaga ? `${uwaga} ` : ''}{w.przyklad ? 'Pręty są przykładowe. ' : ''}{nieSprawdzamy(w.e.odpornosc !== undefined)}</p>
+      <p className={css.zRamy} data-krok="">{uwaga ? `${uwaga} ` : ''}{w.przyklad ? 'Pręty są przykładowe. ' : ''}{czegoNieSprawdza(zakresSlupa(w.e.odpornosc !== undefined))}</p>
       <Collapsible.Panel className={css.warunki}><Warunki sprawdzenia={sprawdzenia} zapas={w.zapas.mnoznik} /></Collapsible.Panel>
     </Collapsible.Root>
   );

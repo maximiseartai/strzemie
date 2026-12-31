@@ -5,23 +5,24 @@
 import { useLayoutEffect, useMemo, useRef, type KeyboardEvent, type PointerEvent } from 'react';
 import { flushSync } from 'react-dom';
 import { Maximize } from 'lucide-react';
-import { osiePreta, wiersz } from '@strzemie/uklady';
+import { wiersz } from '@strzemie/uklady';
 import { zapis, zJednostka } from '../format.ts';
 import { Legenda } from '../scena/Legenda.tsx';
 import { RAMPA } from '../scena/mapy.ts';
 import { grot } from '../schemat/ksztalty.ts';
 import { odwolajGest, zakonczGestUkladu, zmienUklad, useZeStropu } from '../stan/uklad.ts';
 import { pokazPanel } from '../stan/widok.ts';
-import { iloczyn, KIERUNKI_KAMERY, jedz, naPlaszczyznie, obroc, osieKamery, przesunKamere, przybliz, rzut, useKamera, zatrzymajKamere, type Kamera, type Px } from '../uklad/kamera.ts';
-import { gabaryt, konce, pret, wWezle, type Punkt } from '@strzemie/edycja/uklad';
+import { patrzZ, podlaczObraz, reka, stanObraz, ustawNoweMiejsce, ustawObraz, useKamera, wrocDoCalosci } from '../kamera/ekran.ts';
+import { katyKamery, KIERUNKI_KAMERY, naPlaszczyznie, osieKamery, rzut, type Kamera, type Px } from '../kamera/rzut.ts';
+import type { Punkt } from '@strzemie/edycja/uklad';
 import { Przycisk } from '../ui/index.tsx';
-import { utworzBryle, type BrylaSlupa, type OpisBryly, type Sasiad } from './bryla.ts';
-import { ksztalt, naObrazie, powiekszenie } from './ksztalt.ts';
-import { mozliwe, wysokoscSlupa, zmienSily } from '@strzemie/edycja/slup';
+import { utworzBryle, type BrylaSlupa } from './bryla.ts';
+import { ogladanySlup, opis, punkt, SILA } from './kadr.ts';
+import { mozliwe, zmienSily } from '@strzemie/edycja/slup';
 import { zRamy } from './otworz.ts';
 import { useRozmiar } from './rozmiar.ts';
 import { otworzGrupe, ustawStan, useStanSlupa } from './stan.ts';
-import { miedzyTrzema, wytezenieNaWysokosci, type PoliczonySlup } from './wynik.ts';
+import type { PoliczonySlup } from './wynik.ts';
 import type { WynikZestawu } from '@strzemie/silnik';
 import css from './slup.module.css';
 
@@ -34,76 +35,7 @@ interface Props {
   proba?: { k: number; z: WynikZestawu };
 }
 
-const SILA = { dlugosc: 74, luz: 6 } as const;
-/** Dalej niż tyle siły na obrazie nie odsuwamy, m. Przy bardzo małej sile mimośród ucieka w nieskończoność. */
-const NAJDALEJ = 1.5;
-const punkt = ({ 0: x, 1: y, 2: z }: ArrayLike<number>): Punkt => ({ x: x!, y: y!, z: z! });
-
-/** Wszystko, co w słupie nie zależy od tego, skąd się na niego patrzy. */
-function opis(w: PoliczonySlup, z: WynikZestawu, nr: number, k: number, kolory: boolean, sam: boolean): OpisBryly & { mimosrody: [dol: Punkt, gora: Punkt] | null } {
-  const { u, e, s } = w;
-  const pierwszy = pret(u, e.prety[0]!);
-  const [A] = konce(u, pierwszy);
-  const { osie } = osiePreta(...konce(u, pierwszy), pierwszy.obrot);
-  const L = wysokoscSlupa(u, e);
-  const [ex, ey, ez] = [wiersz(osie, 0), wiersz(osie, 1), wiersz(osie, 2)];
-  const kszt = ksztalt(s, nr);
-  const trzy = wytezenieNaWysokosci(z, s.dlugosci);
-  const swoje = new Set(e.prety);
-  const ostatni = konce(u, pret(u, e.prety.at(-1)!))[1];
-  const sasiedzi = [A, ostatni].flatMap((wezel): Sasiad[] => wWezle(u, wezel.id).filter((p) => !swoje.has(p.id)).map((p) => {
-    const [a, b] = konce(u, p);
-    const dalej = a.id === wezel.id ? b : a;
-    const d = Math.hypot(dalej.x - wezel.x, dalej.y - wezel.y, dalej.z - wezel.z);
-    const ile = Math.min(0.75, d / 3) / d;
-    const g = gabaryt(u.przekroje.find((q) => q.id === p.przekroj)!);
-    return { od: [wezel.x, wezel.y, wezel.z], do: [wezel.x + (dalej.x - wezel.x) * ile, wezel.y + (dalej.y - wezel.y) * ile, wezel.z + (dalej.z - wezel.z) * ile], h: g.h / 1000, b: g.b / 1000 };
-  }));
-  const utwierdzony = (v: typeof A) => v.podpora?.wiezy.wokolZ === 'zablokowany';
-  const { N, pion, bok } = z.zestaw;
-  /** Gdzie na końcu słupa leży siła, żeby dać taki moment. */
-  const odsun = (M: number, Mbok: number, p: typeof A): Punkt => {
-    const [y, v] = [M / N, -Mbok / N].map((q) => Math.min(Math.max(q!, -NAJDALEJ), NAJDALEJ)) as [number, number];
-    return { x: p.x + ey[0] * y + ez[0] * v, y: p.y + ey[1] * y + ez[1] * v, z: p.z + ey[2] * y + ez[2] * v };
-  };
-  return {
-    dol: [A.x, A.y, A.z], L, osie, przekroj: s.dane.przekroj, geometria: s.wynik.geometria, zbrojenie: e.zbrojenie, przesuniecie: naObrazie(kszt.przy(k), powiekszenie(kszt, L), L),
-    kolor: (t) => {
-      if (!kolory) return ['var(--dane-1)', 'var(--tlo)', 0.25];
-      const v = miedzyTrzema(trzy, t);
-      if (v > 1 + 1e-6) return ['var(--zle)', 'var(--zle)', 0];
-      return v < 0.5 ? ['var(--dane-1)', 'var(--dane-2)', 2 * Math.max(v, 0)] : ['var(--dane-2)', 'var(--dane-3)', 2 * v - 1];
-    },
-    naDole: ex[1] > 0 && A.podpora ? (utwierdzony(A) ? 'blok' : 'przegub') : null,
-    naGorze: sam && ostatni.podpora ? (utwierdzony(ostatni) ? 'blok' : 'plyta') : null,
-    sasiedzi, mimosrody: N > 1 ? [odsun(pion.poczatek, bok.poczatek, A), odsun(pion.koniec, bok.koniec, ostatni)] : null,
-  };
-}
-
-/** Punkty, które mają się zmieścić na obrazie. */
-function skrajne(o: ReturnType<typeof opis>): Punkt[] {
-  const ex = wiersz(o.osie, 0);
-  const [x, y, z] = o.dol;
-  const a = o.naDole ? Math.max(0.55, (2 * Math.max(o.geometria.h, o.geometria.b)) / 1000) / 2 : Math.max(o.geometria.h, o.geometria.b) / 2000;
-  const g = o.naGorze === 'plyta' ? 1.9 * a : a;
-  const wokol = (px: number, py: number, pz: number, r: number): Punkt[] => [[-r, -r], [r, -r], [r, r], [-r, r]].map(([p, q]) => ({ x: px + p!, y: py, z: pz + q! }));
-  return [
-    ...wokol(x, y - (o.naDole ? (o.naDole === 'przegub' ? 0.42 : 0.32) : 0), z, a), ...wokol(x + ex[0] * o.L, y + ex[1] * o.L + (o.naGorze === 'blok' ? 0.3 : 0), z + ex[2] * o.L, g),
-    ...o.sasiedzi.map((s) => punkt(s.do)), ...(o.mimosrody ?? []),
-  ];
-}
-
-/** Kamera, w której cały słup ze strzałką i podpisem mieści się w tym miejscu. Podpisy mają stały rozmiar w pikselach. */
-function kadruj(punkty: readonly Punkt[], szer: number, wys: number, strona: Pick<Kamera, 'az' | 'el'>, waski: boolean): Kamera {
-  const os = osieKamery(strona);
-  const [a, b] = [punkty.map((p) => iloczyn(p, os.prawo)), punkty.map((p) => iloczyn(p, os.gora))];
-  const [x0, x1, y0, y1] = [Math.min(...a), Math.max(...a), Math.min(...b), Math.max(...b)];
-  const [lewo, prawo, gora, dol] = waski ? [8, 8, SILA.dlugosc + 30, 12] : [40, 40, SILA.dlugosc + 48, 56];
-  const s = Math.min((szer - lewo - prawo) / Math.max(x1 - x0, 0.1), (wys - gora - dol) / Math.max(y1 - y0, 0.1), 320);
-  return { az: strona.az, el: strona.el, s, srodek: { x: 0, y: 0, z: 0 }, cx: lewo + (szer - lewo - prawo) / 2 - (s * (x0 + x1)) / 2, cy: gora + (wys - gora - dol) / 2 + (s * (y0 + y1)) / 2 };
-}
-
-type Gest = { co: 'obrot'; az: number; el: number } | { co: 'przesun' } | { co: 'sila'; koniec: 'gora' | 'dol'; start: Punkt; chwyt: Punkt | null; klucz: string };
+type Gest = { co: 'obraz' } | { co: 'sila'; koniec: 'gora' | 'dol'; start: Punkt; chwyt: Punkt | null; klucz: string };
 
 export function Slup3D({ w, nr, sam, telefon, proba }: Props) {
   const [podlacz, { szer, wys }, ref] = useRozmiar<HTMLDivElement>();
@@ -118,35 +50,37 @@ export function Slup3D({ w, nr, sam, telefon, proba }: Props) {
   // Siły z ramy i ze stropu mają właściciela gdzie indziej, więc na słupie się ich nie chwyta.
   const swoje = useZeStropu() === null && sam && !proba;
   const wolno = useMemo(() => (swoje ? mozliwe(w.u) : { gora: false, dol: false, H: false }), [w.u, swoje]);
-  const palce = useRef(new Map<number, Px>());
-  const wReku = useRef<{ gest: Gest; od: Px; ostatnio: Px; ruszyl: boolean } | null>(null);
-  const szczypta = useRef<{ odstep: number; srodek: Px } | null>(null);
+  const wReku = useRef<{ gest: Gest; od: Px; ruszyl: boolean } | null>(null);
 
   useLayoutEffect(() => {
     bryla.current = utworzBryle(plotno.current!);
-    const el = ref.current!;
+    const odlacz = podlaczObraz(ref.current!, { poObrocie: () => ustawStan({ widok: null }) });
     return () => {
-      przesunKamere(el.getBoundingClientRect().left, 0);
+      odlacz();
       bryla.current?.zwolnij();
       bryla.current = null;
     };
   }, []);
 
+  const widziany = useRef(false);
   // Kadr zależy od wymiarów słupa, a nie od sił, więc strzałka w ręku nie rusza obrazem.
   const wymiary = JSON.stringify([szer, wys, telefon, o.dol, o.L, o.przekroj, o.naDole, o.naGorze, o.sasiedzi.length]);
-  const kadr = (strona: Pick<Kamera, 'az' | 'el'>) => kadruj(skrajne({ ...o, mimosrody: null }), szer, wys, strona, telefon);
   useLayoutEffect(() => {
     if (szer === 0 || wys === 0) return;
     const { widok: strona } = useStanSlupa.getState();
-    // Rysunek ramy leży pod paskiem, a słup obok niego, więc ten sam obraz zaczyna się w innym miejscu.
-    if (zRamy.jest) przesunKamere(-ref.current!.getBoundingClientRect().left, 0);
-    const cel = kadr(strona ? KIERUNKI_KAMERY[strona] : useKamera.getState());
-    jedz(cel, !zRamy.jest);
+    const katy = katyKamery(strona ? KIERUNKI_KAMERY[strona] : useKamera.getState());
+    const zRysunkuRamy = zRamy.jest;
     zRamy.jest = false;
+    const [okno, rzecz] = [{ szer, wys, lewo: 0, prawo: 0, dol: 0 }, ogladanySlup(o, telefon)] as const;
+    if (zRysunkuRamy) ustawObraz(okno, rzecz, { krawedzWReku: true, plynnie: true });
+    else ustawNoweMiejsce(okno, rzecz);
+    if (zRysunkuRamy) patrzZ(katy);
+    else if (!widziany.current) stanObraz(katy);
+    widziany.current = true;
   }, [wymiary]);
   const patrzono = useRef(widok);
   useLayoutEffect(() => {
-    if (widok && widok !== patrzono.current && szer > 0) jedz(kadr(KIERUNKI_KAMERY[widok]));
+    if (widok && widok !== patrzono.current && szer > 0) patrzZ(katyKamery(KIERUNKI_KAMERY[widok]));
     patrzono.current = widok;
   }, [widok]);
 
@@ -158,22 +92,11 @@ export function Slup3D({ w, nr, sam, telefon, proba }: Props) {
   }, [o, szer, wys]);
   useLayoutEffect(() => { bryla.current?.rysuj(k); }, [k]);
 
-  useLayoutEffect(() => {
-    const el = ref.current!;
-    const kolko = (e: WheelEvent) => {
-      e.preventDefault();
-      const r = el.getBoundingClientRect();
-      przybliz([e.clientX - r.left, e.clientY - r.top], Math.exp(-e.deltaY * (e.ctrlKey ? 0.01 : 0.002)));
-    };
-    el.addEventListener('wheel', kolko, { passive: false });
-    return () => el.removeEventListener('wheel', kolko);
-  }, []);
-
   const E = rzut(k);
   const ex = wiersz(o.osie, 0);
   const glowica: Punkt = { x: o.dol[0] + ex[0] * o.L, y: o.dol[1] + ex[1] * o.L, z: o.dol[2] + ex[2] * o.L };
   const srodek = szer > 0 ? { gora: E(glowica), dol: E(punkt(o.dol)) } : null;
-  const calosc = szer === 0 || Math.abs(Math.log(k.s / kadr(k).s)) < 0.12 && srodek !== null && srodek.gora[1] > 20 && srodek.dol[1] < wys && srodek.dol[0] > 0 && srodek.dol[0] < szer;
+  const calosc = szer === 0 || !k.czesc;
 
   const gdzie = (e: { clientX: number; clientY: number }): Px => { const r = ref.current!.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
   /** Punkt poziomej płaszczyzny pod kursorem. Gdy widać ją z krawędzi, ruch idzie wzdłuż ekranu. */
@@ -181,52 +104,34 @@ export function Slup3D({ w, nr, sam, telefon, proba }: Props) {
 
   function nacisnij(e: PointerEvent<HTMLDivElement>): void {
     if (e.target instanceof Element && e.target.closest('button')) return;
+    if (!reka.przyjmie(e)) return;
     const px = gdzie(e);
-    e.currentTarget.setPointerCapture(e.pointerId);
-    palce.current.set(e.pointerId, px);
-    zatrzymajKamere();
-    if (palce.current.size === 2) {
+    reka.poloz(e, 'rzecz');
+    if (reka.oburacz) {
       if (wReku.current?.gest.co === 'sila') odwolajGest(wReku.current.gest.klucz);
       wReku.current = null;
-      const [a, b] = [...palce.current.values()] as [Px, Px];
-      szczypta.current = { odstep: Math.hypot(a[0] - b[0], a[1] - b[1]), srodek: [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2] };
       return;
     }
-    if (palce.current.size > 2) return;
     const uchwyt = e.target instanceof Element ? e.target.closest('[data-uchwyt]')?.getAttribute('data-uchwyt') : null;
     if (document.activeElement instanceof HTMLElement && !uchwyt) document.activeElement.blur();
-    let gest: Gest = e.button === 0 ? { co: 'obrot', az: k.az, el: k.el } : { co: 'przesun' };
+    let gest: Gest = { co: 'obraz' };
     if (e.button === 0 && (uchwyt === 'gora' || uchwyt === 'dol') && o.mimosrody) {
       const start = o.mimosrody[uchwyt === 'gora' ? 1 : 0];
       gest = { co: 'sila', koniec: uchwyt, start, chwyt: naPoziomie(px, start.y), klucz: `mimosrod:${e.timeStamp}` };
     }
-    wReku.current = { gest, od: px, ostatnio: px, ruszyl: false };
+    if (gest.co === 'obraz') reka.trzymaj(e.button === 0 ? 'obrot' : 'przesuniecie');
+    wReku.current = { gest, od: px, ruszyl: false };
   }
 
   function rusz(e: PointerEvent<HTMLDivElement>): void {
+    if (reka.rusz(e)) return;
     const px = gdzie(e);
-    if (palce.current.has(e.pointerId)) palce.current.set(e.pointerId, px);
-    const s = szczypta.current;
-    if (s) {
-      if (palce.current.size !== 2) return;
-      const [a, b] = [...palce.current.values()] as [Px, Px];
-      const nowa = { odstep: Math.hypot(a[0] - b[0], a[1] - b[1]), srodek: [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2] as Px };
-      przybliz(s.srodek, nowa.odstep / s.odstep);
-      przesunKamere(nowa.srodek[0] - s.srodek[0], nowa.srodek[1] - s.srodek[1]);
-      szczypta.current = nowa;
-      return;
-    }
     const r = wReku.current;
     if (!r) return;
     if (!r.ruszyl && Math.hypot(px[0] - r.od[0], px[1] - r.od[1]) < (e.pointerType === 'touch' ? 8 : 3)) return;
     r.ruszyl = true;
     const { gest } = r;
-    if (gest.co === 'przesun') przesunKamere(px[0] - r.ostatnio[0], px[1] - r.ostatnio[1]);
-    else if (gest.co === 'obrot') {
-      obroc(gest.az - (px[0] - r.od[0]) * 0.008, gest.el + (px[1] - r.od[1]) * 0.008);
-      ustawStan({ widok: null });
-    } else przesunSile(gest, r.od, px, e.altKey);
-    r.ostatnio = px;
+    if (gest.co === 'sila') przesunSile(gest, r.od, px, e.altKey);
   }
 
   function przesunSile({ koniec, start, chwyt, klucz }: Extract<Gest, { co: 'sila' }>, od: Px, px: Px, dokladnie: boolean): void {
@@ -247,11 +152,7 @@ export function Slup3D({ w, nr, sam, telefon, proba }: Props) {
   }
 
   function pusc(e: PointerEvent<HTMLDivElement>): void {
-    palce.current.delete(e.pointerId);
-    if (szczypta.current) {
-      if (palce.current.size === 0) szczypta.current = null;
-      return;
-    }
+    reka.pusc(e);
     const r = wReku.current;
     wReku.current = null;
     if (!r) return;
@@ -261,7 +162,7 @@ export function Slup3D({ w, nr, sam, telefon, proba }: Props) {
       if (!r.ruszyl) otworzGrupe('sily');
       return;
     }
-    if (r.ruszyl || e.type === 'pointercancel' || r.gest.co !== 'obrot' || !srodek) return;
+    if (reka.ruszyla || e.type === 'pointercancel' || e.button !== 0 || !srodek) return;
     // Klik w słup otwiera pręty, a w podporę podparcie, tak jak w belce.
     const [px, [a, b]] = [gdzie(e), [srodek.dol, srodek.gora]];
     const L2 = (b[0] - a[0]) ** 2 + (b[1] - a[1]) ** 2 || 1;
@@ -294,11 +195,11 @@ export function Slup3D({ w, nr, sam, telefon, proba }: Props) {
     <div
       ref={podlacz} className={css.scena} role="group" aria-label={`Słup, wysokość ${zJednostka(o.L, 'polozenie')}`} data-slup="" data-kamera={JSON.stringify(k)}
       onPointerDown={odRazu(nacisnij)} onPointerMove={odRazu(rusz)} onPointerUp={odRazu(pusc)} onPointerCancel={odRazu(pusc)} onContextMenu={(e) => e.preventDefault()}
-      onDoubleClick={() => jedz(kadr(k))}
+      onDoubleClick={wrocDoCalosci}
     >
       <canvas ref={plotno} className={css.plotno} />
       {srodek && o.mimosrody ? <Sily k={k} mimosrody={o.mimosrody} wychylenie={punkt(o.przesuniecie.slice(-3))} srodek={srodek} z={z} wolno={wolno} szer={szer} waski={telefon} wGore={o.naGorze === 'blok' ? 0.3 * k.s * Math.cos(k.el) : 0} onKlawisz={strzalkami} /> : null}
-      {calosc ? null : <div className={css.calosc}><Przycisk znak={Maximize} onClick={() => jedz(kadr(k))}>Cały słup</Przycisk></div>}
+      {calosc ? null : <div className={css.calosc}><Przycisk znak={Maximize} onClick={wrocDoCalosci}>Cały słup</Przycisk></div>}
       {kolory && szer >= 300 ? <div className={css.legenda}><Legenda nazwa="Wytężenie" skala={{ tytul: 'Wytężenie', wielkosc: 'procent', dol: 0, gora: 100, kolory: RAMPA, slowoDol: null, slowoGora: null, ponad: 'przekroczone' }} znacznik={null} przekracza={z.wytezenie > 1} onKlik={() => pokazPanel('widok')} /></div> : null}
     </div>
   );

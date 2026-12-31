@@ -8,6 +8,7 @@ import type { PrzekrojSprezysty } from './rdzen.ts';
 import type { XY } from './kontur.ts';
 import { zlozKlocki, type Klocek, type Zlozony } from './klocki.ts';
 import { skrecanieKlockow } from './scinanie-klockow.ts';
+import { wolnyBrzeg, type DozwoloneScinanie } from './wolny-brzeg.ts';
 import { czescDoOsi, doSprezystego, nadLinia, obszarKlockow, odcietaCzesc, symetrycznyWzgledem, type Obszar, type Odcieta } from './pasma-klockow.ts';
 
 /** Znaki jak w całym silniku: N rozciąga, M rozciąga dół, M w bok lewą stronę rysunku. V to przyrost M wzdłuż pręta. Ms kręci na rysunku przeciwnie do zegara. */
@@ -26,6 +27,7 @@ export interface PrzekrojKlockow extends Zlozony {
   /** Ten sam przekrój z zamienionymi osiami: do cięć pionowych. */
   readonly pionowy: Obszar;
   readonly sprezysty: PrzekrojSprezysty;
+  readonly dozwoloneScinanie: (q: XY) => DozwoloneScinanie;
 }
 
 /** Dzielenie na pasma i otoczka liczą się dopiero, gdy ktoś o nie zapyta. null = nie ma czego liczyć. */
@@ -33,11 +35,13 @@ export function przekrojKlockow(klocki: readonly Klocek[]): PrzekrojKlockow | nu
   const zlozony = zlozKlocki(klocki);
   if (!zlozony) return null;
   let [obszar, pionowy, sprezysty]: [Obszar | null, Obszar | null, PrzekrojSprezysty | null] = [null, null, null];
+  let dozwoloneScinanie: PrzekrojKlockow['dozwoloneScinanie'] | null = null;
   return {
     ...zlozony, klocki,
     get obszar() { return (obszar ??= obszarKlockow(klocki)); },
     get pionowy() { return (pionowy ??= obszarKlockow(klocki, true)); },
     get sprezysty() { return (sprezysty ??= doSprezystego(zlozony, this.obszar)); },
+    get dozwoloneScinanie() { return (dozwoloneScinanie ??= wolnyBrzeg(this.obszar)); },
   };
 }
 
@@ -121,8 +125,11 @@ export function poleKlockow(p: PrzekrojKlockow, sily: SilyKlockow): (q: XY) => S
   };
   return (q) => {
     if (!odcietaCzesc(p.obszar, q.x, q.y)) return null;
-    const [odSily, t] = [odSilyPoprzecznej(q), skrecanie?.tau(q)];
-    const odSkrecania = t ? { x: t.x * Ms, y: t.y * Ms } : { x: 0, y: 0 };
+    const wolno = p.dozwoloneScinanie(q);
+    const srednie = odSilyPoprzecznej(q);
+    const odSily = { x: wolno.x ? srednie.x : 0, y: wolno.y ? srednie.y : 0 };
+    const t = skrecanie?.tau(q);
+    const odSkrecania = t ? { x: wolno.x ? t.x * Ms : 0, y: wolno.y ? t.y * Ms : 0 } : { x: 0, y: 0 };
     const razem = (a: number | null, b: number) => (a === null && b === 0 ? null : (a ?? 0) + b);
     return { sigma: sigma(q), tau: { x: razem(odSily.x, odSkrecania.x), y: razem(odSily.y, odSkrecania.y) }, odSily, odSkrecania };
   };

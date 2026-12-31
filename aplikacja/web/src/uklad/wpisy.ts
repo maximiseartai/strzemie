@@ -1,6 +1,7 @@
 /** Liczby wpisywane wprost na rysunku: długość pręta przy kursorze, wymiar i wartość obciążenia przy ich podpisach. */
 import { useUklad, zakonczGestUkladu, zmienUklad } from '../stan/uklad.ts';
-import { rzut, useKamera } from './kamera.ts';
+import { useKamera } from '../kamera/ekran.ts';
+import { rzut } from '../kamera/rzut.ts';
 import { dodajPret, konce, miedzy, odleglosc, rozsun, ustawDlugosc, wartoscObciazenia, wzgledem, wezel, zmienObciazenie, zWartoscia } from '@strzemie/edycja/uklad';
 import { bezZer, jednostkaObciazenia, rozmiesc, type Podpis } from './rozmieszczenie.ts';
 import { rysowanie, ustaw } from './stan.ts';

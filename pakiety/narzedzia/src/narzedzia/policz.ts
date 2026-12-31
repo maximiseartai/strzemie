@@ -1,12 +1,12 @@
 import {
   bezWymiarowania, ileUniesie, liniaWplywu, miejscaWymiarowania, najgorszeUstawienie, proba, przygotujRachunek, rozpoznaj, stacjaPrzy, ugiecieWCzasie, ukladKrokami, wykazStali, wymiarujZginanie, type CudzaLiczba, type IdOddzialywania, type Projekt, type WynikAnalizy,
 } from '@strzemie/silnik';
-import { krokiUkladu, policzUklad } from '@strzemie/uklady';
+import { krokiUkladu } from '@strzemie/uklady';
 import { z } from 'zod';
 import { jestUkladem, type Cel } from '../cel.ts';
 import { czytaj } from '../czytaj.ts';
 import { zWersjaArgumentu } from '../okno.ts';
-import { reakcjeUkladu, najwiekszeSily } from '../rodzaje/uklad.ts';
+import { najwiekszeSily, policzonyUklad, reakcjeUkladu } from '../rodzaje/uklad.ts';
 import { BladNarzedzia, narzedzie } from '../typ.ts';
 import { krok, liczba, warunek, zKrok, zLiczba, zWarunek, type Liczba, type Warunek } from '../wspolne.ts';
 
@@ -74,33 +74,29 @@ function silyBelki(c: Cel, x: number | undefined): Liczba[] {
   return [w('M_Ed największe', sgn.Mmax, i, 'kNm', obwiednia), w('M_Ed najmniejsze', sgn.Mmin, i, 'kNm', obwiednia), w('V_Ed największe', sgn.Vmax, i, 'kN', obwiednia), w('V_Ed najmniejsze', sgn.Vmin, i, 'kN', obwiednia), w('M', stany.teraz.sily.M, i, 'kNm', teraz), w('V', stany.teraz.sily.V, i, 'kN', teraz)];
 }
 
-function reakcje(c: Cel): Liczba[] {
-  if (c.rodzaj === 'ściana' || c.rodzaj === 'płyta') return c.liczby().filter((l) => l.co.startsWith('reakcja'));
+function reakcje(c: Cel): Odpowiedz {
+  if (c.rodzaj === 'ściana' || c.rodzaj === 'płyta') return { liczby: c.liczby().filter((l) => l.co.startsWith('reakcja')) };
 
   if (jestUkladem(c.tresc) && c.co === 'konstrukcja z prętów') {
-    const w = policzUklad(c.tresc);
+    const { w, ostrzezenia } = policzonyUklad(c.tresc);
 
-    if (!w.ok) throw new BladNarzedzia(w.uwagi.map((u) => u.tresc).join(' '));
-
-    return reakcjeUkladu(c.tresc, w);
+    return { liczby: reakcjeUkladu(c.tresc, w), zdania: ostrzezenia };
   }
 
   const { wynik } = policzonaBelka(c);
 
-  return [
+  return { liczby: [
     ...wynik.analiza.obwiednieReakcji.sgn.flatMap((r) => [liczba(`R podpory ${r.idPodpory}, największa`, r.Rmax, 'kN', 'obwiednia obliczeniowa (SGN)'), liczba(`R podpory ${r.idPodpory}, najmniejsza`, r.Rmin, 'kN', 'obwiednia obliczeniowa (SGN)')]),
     ...wynik.analiza.reakcje.teraz.flatMap((r) => [liczba(`R podpory ${r.idPodpory}`, r.R, 'kN', 'obciążenia bez współczynników'), ...(r.M === 0 ? [] : [liczba(`moment w podporze ${r.idPodpory}`, r.M, 'kNm', 'obciążenia bez współczynników')])]),
-  ];
+  ] };
 }
 
 function mechanika(c: Cel): Odpowiedz {
   if (jestUkladem(c.tresc) && c.co === 'konstrukcja z prętów') {
-    const w = policzUklad(c.tresc);
-
-    if (!w.ok) throw new BladNarzedzia(w.uwagi.map((u) => u.tresc).join(' '));
+    const { w, ostrzezenia } = policzonyUklad(c.tresc);
     const rozdzialy = krokiUkladu(w);
 
-    return { zdania: rozdzialy.flatMap((r) => (r.uwaga ? [`${r.tytul}: ${r.uwaga}`] : [r.tytul])), kroki: rozdzialy.flatMap((r) => r.czesci.flatMap((q) => q.kroki)).slice(0, NAJWIECEJ_KROKOW).map(krok) };
+    return { zdania: [...ostrzezenia, ...rozdzialy.flatMap((r) => (r.uwaga ? [`${r.tytul}: ${r.uwaga}`] : [r.tytul]))], kroki: rozdzialy.flatMap((r) => r.czesci.flatMap((q) => q.kroki)).slice(0, NAJWIECEJ_KROKOW).map(krok) };
   }
 
   const { wynik } = policzonaBelka(c);
@@ -151,19 +147,17 @@ function odpowiedz(c: Cel, p: Pytanie): Odpowiedz {
     case 'sily': {
       if (jestUkladem(c.tresc) && c.co === 'konstrukcja z prętów') {
         const u = c.tresc;
-        const w = policzUklad(u);
-
-        if (!w.ok) throw new BladNarzedzia(w.uwagi.map((q) => q.tresc).join(' '));
+        const { w, ostrzezenia } = policzonyUklad(u);
 
         if (p.x !== undefined) throw new BladNarzedzia('Miejsce x podaje się razem z polem element, czyli prętem.');
 
-        return { liczby: u.prety.slice(0, 20).flatMap((q) => najwiekszeSily(u, w, q.id)) };
+        return { liczby: u.prety.slice(0, 20).flatMap((q) => najwiekszeSily(u, w, q.id)), zdania: ostrzezenia };
       }
 
       return { liczby: silyBelki(c, p.x) };
     }
 
-    case 'reakcje': return { liczby: reakcje(c) };
+    case 'reakcje': return reakcje(c);
     case 'mechanika': return mechanika(c);
     case 'linia_wplywu': return liniaWplywuBelki(c, p);
     case 'ugiecie_w_czasie': {

@@ -3,7 +3,7 @@ import { useEffect } from 'react';
 import type { IdWidoku } from '../scena/kadr.ts';
 import { usePowierzchnia, zmienPowierzchnie } from '../stan/powierzchnia.ts';
 import { useWidok } from '../stan/widok.ts';
-import { useKamera } from '../uklad/kamera.ts';
+import { useKamera } from '../kamera/ekran.ts';
 import { domknij, postawRog } from './gesty.ts';
 import { doCm, przesunOtwor, przesunWezel, usun, usunZKratownicy } from '@strzemie/edycja/powierzchnia';
 import { rozmiesc } from './rozmieszczenie.ts';

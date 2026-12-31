@@ -71,10 +71,111 @@ const jedenLimitCzasu = defineRule({
   },
 });
 
+const LICZY_UKLAD = 'policzUklad';
+
+const POKAZUJE = 'ostrzezenia';
+
+const SILNIK_UKLADOW = /^@strzemie\/uklady$|\/policz\.ts$/;
+
+const ZRODLA = /\/src\//;
+
+const ostrzezeniaRachunku = defineRule({
+  meta: {
+    type: 'problem',
+    docs: {
+      description: 'Kto liczy układ, oddaje też ostrzeżenia rachunku, żeby żaden ekran nie pokazał wyniku bez alarmu.',
+    },
+    messages: {
+      zgubione: 'Ten plik liczy układ i gubi ostrzeżenia. Oddaj je z wynikiem przez ostrzezenia(...), a gdy pokaże je inny rachunek, użyj policzBezOstrzezen.',
+    },
+  },
+  createOnce(context) {
+    let importy: ESTree.ImportDeclarationSpecifier[] = [];
+    let oddaje = false;
+
+    return {
+      Program() {
+        importy = [];
+        oddaje = false;
+      },
+      ImportDeclaration({ source, specifiers }) {
+        if (!SILNIK_UKLADOW.test(source.value) || !ZRODLA.test(context.filename)) return;
+
+        importy.push(...specifiers.filter((s) => s.type === 'ImportSpecifier' && s.imported.type === 'Identifier' && s.imported.name === LICZY_UKLAD));
+      },
+      CallExpression(wezel) {
+        oddaje ||= wezel.callee.type === 'Identifier' && wezel.callee.name === POKAZUJE;
+      },
+      'Program:exit'() {
+        if (oddaje) return;
+
+        for (const node of importy) context.report({ node, messageId: 'zgubione' });
+      },
+    };
+  },
+});
+
+const EKRAN = '/aplikacja/web/src/';
+
+const WSPOLNA_KAMERA = `${EKRAN}kamera/`;
+
+const KAMERA_BELKI = `${EKRAN}scena/Kamera.tsx`;
+
+const JEDYNE_W_PROGRAMIE = new Set(['RuchKamery', 'RekaKamery']);
+
+const jednaKamera = defineRule({
+  meta: {
+    type: 'problem',
+    docs: {
+      description: 'Program ma jedną kamerę, więc żadnej konstrukcji nie da się zgubić. Granice, gesty i powroty stoją w aplikacja/web/src/kamera/.',
+    },
+    messages: {
+      kolko: 'Druga kamera. Kółko obsługuje tylko RekaKamery.podlaczKolko w kamera/reka.ts.',
+      sterowanie: 'Druga kamera. Gotowe sterowanie z three.js nie zna granic konstrukcji. Opisz ją dla kamera/rownolegla.ts.',
+      ruch: 'Druga kamera. Obrazem rusza tylko prawo ruchu, przez funkcje z kamera/ekran.ts.',
+      nowa: 'Druga kamera. Jedyną tworzy kamera/ekran.ts, a dla perspektywy belki scena/Kamera.tsx.',
+    },
+  },
+  createOnce(context) {
+    return {
+      before() {
+        return context.filename.includes(EKRAN) && !context.filename.includes(WSPOLNA_KAMERA);
+      },
+      Literal(wezel) {
+        if (wezel.value === 'wheel') {
+          context.report({ node: wezel, messageId: 'kolko' });
+        }
+      },
+      JSXIdentifier(wezel) {
+        if (wezel.name.startsWith('onWheel')) {
+          context.report({ node: wezel, messageId: 'kolko' });
+        }
+      },
+      ImportDeclaration(wezel) {
+        if (/^three\/.*controls/iu.test(wezel.source.value)) {
+          context.report({ node: wezel, messageId: 'sterowanie' });
+        }
+      },
+      MemberExpression(wezel) {
+        if (nazwaFunkcji(wezel) === 'useKamera' && wezel.property.type === 'Identifier' && wezel.property.name === 'setState') {
+          context.report({ node: wezel, messageId: 'ruch' });
+        }
+      },
+      NewExpression(wezel) {
+        if (JEDYNE_W_PROGRAMIE.has(nazwaFunkcji(wezel.callee)) && !context.filename.endsWith(KAMERA_BELKI)) {
+          context.report({ node: wezel, messageId: 'nowa' });
+        }
+      },
+    };
+  },
+});
+
 export default eslintCompatPlugin({
   meta: { name: 'repo' },
   rules: {
     'bez-komentarzy': bezKomentarzy,
+    'jedna-kamera': jednaKamera,
     'jeden-limit-czasu': jedenLimitCzasu,
+    'ostrzezenia-rachunku': ostrzezeniaRachunku,
   },
 });

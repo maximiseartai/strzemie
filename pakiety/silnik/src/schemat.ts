@@ -197,6 +197,7 @@ export const zObciazenie = z.discriminatedUnion('rodzaj', [
     /** Przesunięcie linii działania od osi belki, mm. Daje moment skręcający P·e. */
     mimosrod: z.number(),
     poziom,
+    szerokoscZebra_mm: nieujemna.optional(),
     ...kierunek,
   }),
   z.object({

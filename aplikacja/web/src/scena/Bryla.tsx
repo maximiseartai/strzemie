@@ -243,7 +243,7 @@ function Obraz({
             : w?.rodzaj === 'strzemie' ? { rodzaj: 'strzemiona', id: strefy[w.strefa]!.id } : null,
       );
     },
-    onDwuklikObok: () => ustawKamere('start'),
+    onDwuklikObok: () => most.sterowanie?.calosc(),
     onPrzesun: onPrzesun ?? null, onWybor: onWybor ?? null,
   });
 
@@ -341,7 +341,7 @@ function Obraz({
       </div>
       {tylkoCzesc ? (
         <div className={css.calosc} data-w-reku={zaslonieta.wReku || undefined} style={{ right: zaslonieta.prawo }}>
-          <Przycisk znak={Maximize} onClick={() => ustawKamere('start')}>Cała belka</Przycisk>
+          <Przycisk znak={Maximize} onClick={() => most.sterowanie?.calosc()}>Cała belka</Przycisk>
         </div>
       ) : null}
       {opis ? <DymekSceny opis={opis} kursor={wskazanie!.kursor} /> : null}

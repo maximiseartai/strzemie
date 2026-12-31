@@ -8,7 +8,7 @@ import {
   dlugosc, dodajMoment, dodajPret, dodajRozlozone, dodajSchemat, dodajSile, jestKratownica, KIERUNKI, nazwaPreta, osadzWezel, pret, przelaczPrzegub, przelaczPrzegubWezla, przesunWezel, rola, uporzadkuj, usun, ustawDlugosc, ustawKratownice, ustawKsztalt,
   ustawPochodzenie, zCiezarem, zObwiednia, type IdKierunku, type Miejsce, type Punkt, type UkladZId,
 } from '@strzemie/edycja/uklad';
-import { krokiUkladu, policzUklad, reakcjaWezla, skrajne, stanTeraz, zmienUklad, type Policzony, type Pret, type Uklad } from '@strzemie/uklady';
+import { krokiUkladu, ostrzezenia, policzUklad, reakcjaWezla, skrajne, stanTeraz, zmienUklad, type Policzony, type Pret, type Uklad } from '@strzemie/uklady';
 import { przyjmijUklad } from '../czytnik.ts';
 import { przyjmij, ustawPole } from '../sciezka.ts';
 import { BladNarzedzia } from '../typ.ts';
@@ -44,6 +44,19 @@ export function rachunekPreta(u: Uklad, id: string): Rachunek {
 
 export const zZelbetu = (u: Uklad): Pret[] => u.prety.filter((p) => daSieOtworzyc(u, p) || daSieOtworzycSlup(u, p));
 
+export interface PoliczonyUklad {
+  readonly w: Policzony;
+  readonly ostrzezenia: string[];
+}
+
+export function policzonyUklad(u: Uklad): PoliczonyUklad {
+  const w = policzUklad(u);
+
+  if (!w.ok) throw new BladNarzedzia(zdania(w.uwagi).join(' '));
+
+  return { w, ostrzezenia: zdania(ostrzezenia(w)) };
+}
+
 function rachunekUkladu(u: Uklad): Rachunek {
   const w = policzUklad(u);
 
@@ -64,7 +77,7 @@ function rachunekUkladu(u: Uklad): Rachunek {
 
   return {
     sprawdzenia: wyniki.flatMap(({ id, nazwa, r }) => r.sprawdzenia.map((s) => ({ ...s, id: `${id}/${s.id}`, nazwa: `${nazwa}: ${s.nazwa}` }))), bledy: wyniki.flatMap(({ nazwa, r }) => r.bledy.map((b) => `${nazwa}: ${b}`)),
-    uwagi: [...zdania(w.uwagi), ...(bez.length > 0 ? [`Pręty ${bez.join(', ')} nie mają jeszcze wybranego zbrojenia, więc ich nośności nie sprawdzono. Słupom daje je dobierz z polem element, ryglowi zmien z polem element.`] : [])],
+    uwagi: [...new Set([...zdania(ostrzezenia(w)), ...zdania(w.uwagi)]), ...(bez.length > 0 ? [`Pręty ${bez.join(', ')} nie mają jeszcze wybranego zbrojenia, więc ich nośności nie sprawdzono. Słupom daje je dobierz z polem element, ryglowi zmien z polem element.`] : [])],
     kroki: (id) => {
       const [p, ...reszta] = id.split('/');
 

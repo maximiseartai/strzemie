@@ -4,7 +4,7 @@
  * Jednostki jak w belce: m, a wymiary przekrojów mm, kN, kNm, kN/m. Siła przekazana jest dodatnia, gdy dociska odbiorcę.
  */
 import { z } from 'zod';
-import { KLASY_TABLIC, ODDZIALYWANIA, zKsztaltStopy, zParametry, zPlyta, zProjekt, zSladAgenta, zZbrojenieSlupa } from '@strzemie/silnik';
+import { KLASY_TABLIC, ODDZIALYWANIA, zKsztaltStopy, zParametry, zPlyta, zProjekt, zSladAgenta, zZbrojenieSlupa, type KazdyMaZakres } from '@strzemie/silnik';
 import { zElementSlup, zElementStopa, zMaterial } from '@strzemie/uklady';
 
 const id = z.string().min(1).max(40);
@@ -50,7 +50,7 @@ export const zSlup = z.object({
 const zUstawieniaStopy = z.object({
   /** Stopnie nad podstawą, od dołu. Podstawa to `B`, `L` i to, co zostaje z `wysokosc`. */
   wyzszeStopnie: zKsztaltStopy.shape.stopnie,
-  ...zKsztaltStopy.pick({ przesuniecie: true, glebokosc: true, zasypka: true, naziom: true }).shape,
+  ...zKsztaltStopy.pick({ przesuniecie: true, glebokosc: true, zasypka: true, naziom: true, naziomZObuStron: true, przemarzanie: true }).shape,
   ...zElementStopa.pick({ grunt: true, beton: true, stal: true, kruszywo: true, wspolczynniki: true, opcje: true }).shape,
 }).partial();
 export type UstawieniaStopy = z.infer<typeof zUstawieniaStopy>;
@@ -127,6 +127,8 @@ export const zTeczka = z.object({
 
 export type Teczka = z.infer<typeof zTeczka>;
 export type Element = z.infer<typeof zElement>;
+
+export type RodzajElementu = KazdyMaZakres<Element['rodzaj']>;
 export type Polaczenie = z.infer<typeof zPolaczenie>;
 export type Droga = z.infer<typeof zDroga>;
 export type Skladanie = Teczka['ustawienia']['skladanie'];

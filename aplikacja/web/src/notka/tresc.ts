@@ -1,6 +1,6 @@
 /** Zdania i zestawienia notki. Zależą tylko od projektu i jego analizy. */
 import {
-  betonZBadan, DOMYSLNE, oparta, RODZAJE_PODPOR, RODZAJE_PRZEGUBOW, rodzajPodpory, rodzajPrzegubu, sciankiNaBelce, TABELA_ODDZIALYWAN, trzyma, type Analiza, type BetonZBadan, type Projekt, type Sprawdzenie, type Zapas, type Podpora, type PrzegubBelki,
+  oparcieWProjekcie, betonZBadan, DOMYSLNE, oparta, RODZAJE_PODPOR, RODZAJE_PRZEGUBOW, rodzajPodpory, rodzajPrzegubu, sciankiNaBelce, TABELA_ODDZIALYWAN, trzyma, type Analiza, type BetonZBadan, type Projekt, type Sprawdzenie, type Zapas, type Podpora, type PrzegubBelki,
 } from '@strzemie/silnik';
 import { dlugoscZaLicem } from '../dane/opisy.ts';
 import { liczba, wykorzystanie, zapis, zJednostka } from '../format.ts';
@@ -77,7 +77,6 @@ export interface DanaPrzyjeta {
 export function danePrzyjete(projekt: Projekt): DanaPrzyjeta[] {
   const { belka, srodowisko, materialy, zbrojenie, przekroj } = projekt;
   const mm = (v: number) => zJednostka(v, 'wymiar');
-  const L = belka.dlugosc;
   const podpory = [...belka.podpory].sort((a, b) => a.x - b.x);
   const katowaZeStropem = przekroj.ksztalt === 'katowy' && przekroj.usztywniony;
   const scianki = sciankiNaBelce(projekt);
@@ -91,7 +90,7 @@ export function danePrzyjete(projekt: Projekt): DanaPrzyjeta[] {
     { nazwa: 'Strzałka odwrotna szalunku', wartosc: mm(belka.strzalkaOdwrotna ?? DOMYSLNE.strzalkaOdwrotna), podana: belka.strzalkaOdwrotna !== undefined },
     ...(belka.obrot ? [{ nazwa: 'Obrót przekroju, belka na spadku', wartosc: `${zapis(belka.obrot, Number.isInteger(belka.obrot) ? 0 : 1)}°`, podana: true }] : []),
     ...podpory.flatMap((p): DanaPrzyjeta[] => [
-      ...(Math.min(p.x, L - p.x) <= p.szerokosc / 2000
+      ...(oparcieWProjekcie(projekt, p).belkaBiegnieTylkoW !== null
         ? [{ nazwa: `Pręty za licem podpory ${p.id}`, wartosc: mm(dlugoscZaLicem(p, zbrojenie.otulina)), podana: p.zakotwienie !== undefined }] : []),
       { nazwa: `Podpora ${p.id}`, wartosc: opisWiezow(p), podana: true },
       ...(p.wBok ? [{ nazwa: `Podpora ${p.id} w bok`, wartosc: trzyma(p.wBok.obrot) ? 'utwierdzenie' : trzyma(p.wBok.przesuw) ? 'przegubowa' : 'nie trzyma', podana: true }] : []),

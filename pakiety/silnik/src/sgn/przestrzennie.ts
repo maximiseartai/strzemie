@@ -13,7 +13,7 @@ import type { IdSprawdzeniaSgn, NosnosciWzdluz, RodzajNosnosci, ScinanieStacji }
 import { czySkreca, ilePretow, sprawdzeniaKonstrukcyjne, srednicaStrony } from './konstrukcja.ts';
 import { silaBoczna, silaPrzyPodporach, strzemionaPrzySile } from './przypodporze.ts';
 import {
-  alfaCw, granicaZPretow, katSamegoSkrecania, nosnoscScinania, polaczeniePolki, wGranicach, wplywNaRyseSkretna, type SilyPrzekroju, type ZakresSily,
+  alfaCw, cotKratownicy, granicaZPretow, katSamegoSkrecania, nosnoscScinania, polaczeniePolki, wplywNaRyseSkretna, type SilyPrzekroju, type ZakresSily,
 } from './scinanie.ts';
 import {
   krzyzulceUkosnie, nosnoscWBok, opiszRegule, pasBoczny, regulaNaroza, type NosnoscBoczna, type PasBoczny, type RegulaNaroza, type StronaBoczna,
@@ -140,7 +140,7 @@ function scinaniePoStronie(belka: Belka, i: number, strona: Strona, udzialSily: 
   const pas = bok?.pasy[model.sekcjaStacji[i]!]![stronaBoczna] ?? null;
   const z = { pion: 0.9 * d * (N ? zginanie.skrocenieRamienia(i, strona) : 1), bok: pas ? 0.9 * pas.d * (N ? zginanie.skrocenieRamienia(i, stronaBoczna) : 1) : 0 };
   const sily: SilyPrzekroju = {
-    VEd: udzialSily * sila.wOdleglosciD[i]!,
+    VEd: sila.pelna[i]!, VEdNaStrzemiona: udzialSily * sila.wOdleglosciD[i]!,
     MEd: strona === 'dol' ? Math.max(0, wstepne.Mmax[i]!) : wstepne.Mmin[i]!,
     TEd: skreca ? TEd[i]! : 0,
     Asl: poleZaPrzekrojem(model, sekcja, strona, lbd, d, model.x[i]!),
@@ -178,29 +178,29 @@ function katWspolny(
   belka: Belka, i: number, udzialSily: number, sekcja: Sekcja, strona: Strona, sily: SilyPrzekroju, pas: PasBoczny, z: { pion: number; bok: number }, slad?: Krok[],
 ): number | undefined {
   const { model } = belka;
-  const { Vz, Vy } = silyPoprzeczne(belka, i, udzialSily);
+  const { Vz, VzPelna, Vy } = silyPoprzeczne(belka, i, udzialSily);
   if (Vy === 0 || model.projekt.parametry.cotTheta !== null) return undefined;
   const { bw } = model.geometria;
   const s = sekcja.strzemiona!;
   const nuFcd = ni(model) * fcd(model);
   const q = regula(model, Vz, Vy);
+  const pelna = regula(model, VzPelna, Vy);
   const TEd = sily.TEd * 1e6;
   const rura = TEd > 0 ? przekrojZastepczy(model, sekcja) : null;
   const zeSkrecaniem = rura && rura.Ak > 0 ? rura : null;
   // Wykorzystanie strzemion przy cot θ = 1 i połowa wykorzystania betonu przy cot θ = 1.
   const strzemion = Math.max((q.pion * 1e3) / ((s.Asw / s.rozstaw) * z.pion * fywd(model)), stosunek(q.bok * 1e3, pas.AswNaS * z.bok * fywd(model)))
     + (zeSkrecaniem ? TEd / (zeSkrecaniem.oporStrzemion * fywd(model)) : 0);
-  const betonu = stosunek(Math.hypot(Vz, Vy) * 1e3 * q.krzyzulce, krzyzulceUkosnie(q, bw * z.pion * nuFcd, pas.b * z.bok * nuFcd))
+  const betonu = stosunek(Math.hypot(VzPelna, Vy) * 1e3 * pelna.krzyzulce, krzyzulceUkosnie(pelna, bw * z.pion * nuFcd, pas.b * z.bok * nuFcd))
     + (zeSkrecaniem ? TEd / (nuFcd * zeSkrecaniem.oporBetonu) : 0);
   if (!Number.isFinite(strzemion) || !Number.isFinite(betonu)) return undefined;
-  const zBetonu = Math.sqrt(Math.max(0, strzemion / betonu - 1));
   const zPretow = zeSkrecaniem ? granicaZPretow(model, sekcja, strona, sily, strzemion, zeSkrecaniem) : Infinity;
-  const wynik = wGranicach(model, Math.min(zBetonu, zPretow));
+  const wynik = cotKratownicy(model, { strzemion, polowaBetonu: betonu }, zPretow);
   slad?.push({
     symbol: String.raw`\cot\theta`, punkt: '6.2.3(2), 6.3.2(2), NA.2.5', jednostka: '', wynik,
     opis: 'Pochylenie krzyżulców, wspólne dla obu kierunków. Zrównuje wykorzystanie strzemion z wykorzystaniem betonu, a potem mieści się w granicach z załącznika krajowego.',
     wzor: String.raw`\cot\theta = \min(\max(\sqrt{\frac{\eta_{strzemiona}}{\eta_{beton}} - 1}; \cot\theta_{min}); \cot\theta_{max})`,
-    podstawienie: String.raw`\sqrt{\frac{${tex(strzemion, 4)}}{${tex(betonu, 4)}} - 1} = ${tex(zBetonu, 3)}`,
+    podstawienie: String.raw`\sqrt{\frac{${tex(strzemion, 4)}}{${tex(betonu, 4)}} - 1} \to ${tex(wynik, 3)}`,
   });
   return wynik;
 }

@@ -5,15 +5,15 @@ import { ileSztuk, rzutTeczki, type Teczka } from '@strzemie/strop';
 import { useTeczka } from '../stan/teczka.ts';
 import { Przycisk } from '../ui/index.tsx';
 import { mieszanka } from '../uklad/bryla.ts';
-import { przybliz, useKamera } from '../uklad/kamera.ts';
+import { podlaczObraz, useKamera } from '../kamera/ekran.ts';
 import { utworzRysunek, type RysunekBryl } from './bryla.ts';
 import { bryly, strumien, type Bryly, type Strumien } from './geometria.ts';
 import { GESTY, podlaczEkran } from './gesty.ts';
 import { NakladkaRzutu, PoleWymiaru } from './NakladkaRzutu.tsx';
 import { NakladkaStropu } from './NakladkaStropu.tsx';
 import { useSprawdzanie } from './sprawdzanie.ts';
-import { useSily, useStrop } from './stan.ts';
-import { jestCalosc, pokazCalosc, ustawMiejsce } from './widok.ts';
+import { strop, ustaw, useSily, useStrop } from './stan.ts';
+import { odswiezObraz, pokazCalosc, ustawMiejsce } from './widok.ts';
 import css from './strop.module.css';
 import cssSceny from '../scena/scena.module.css';
 
@@ -35,26 +35,24 @@ export function Plotno({ telefon, naRzucie, ...zaslonieta }: Zaslonieta & { tele
   const ciagnie = useStrop((s) => s.ciagnie);
   const { zaslonieteLewo, zaslonietePrawo, zaslonietyDol, krawedzWReku } = zaslonieta;
 
+  const przy = useRef(naRzucie);
   useLayoutEffect(() => {
     const el = ref.current!;
     const zmierz = () => ustawRozmiar((r) => (r.szer === el.clientWidth && r.wys === el.clientHeight ? r : { szer: el.clientWidth, wys: el.clientHeight }));
     zmierz();
     const obserwator = new ResizeObserver(zmierz);
     obserwator.observe(el);
-    // Reakcja na kółko w React nie może zatrzymać przewijania strony.
-    const kolko = (e: WheelEvent) => {
-      e.preventDefault();
-      const r = el.getBoundingClientRect();
-      przybliz([e.clientX - r.left, e.clientY - r.top], Math.exp(-e.deltaY * (e.ctrlKey ? 0.01 : 0.002)));
-    };
-    el.addEventListener('wheel', kolko, { passive: false });
+    const odlacz = podlaczObraz(el, { poObrocie: () => { if (strop().kamera !== null) ustaw({ kamera: null }); }, jednymPalcem: () => (przy.current ? 'przesuniecie' : 'obrot') });
     return () => {
       obserwator.disconnect();
-      el.removeEventListener('wheel', kolko);
+      odlacz();
       podlaczEkran(null);
     };
   }, []);
-  useLayoutEffect(() => { podlaczEkran({ element: ref.current!, rzut: naRzucie }); }, [naRzucie]);
+  useLayoutEffect(() => {
+    przy.current = naRzucie;
+    podlaczEkran({ element: ref.current!, rzut: naRzucie });
+  }, [naRzucie]);
 
   const b = useMemo(() => (sily.ok ? bryly(t, sily, rozsuniecie) : null), [t, sily, rozsuniecie]);
   const s = useMemo(() => (b && sily.ok && sila ? strumien(t, sily, b, sila) : null), [t, sily, b, sila]);
@@ -65,13 +63,13 @@ export function Plotno({ telefon, naRzucie, ...zaslonieta }: Zaslonieta & { tele
   const wReku = ciagnie !== null;
   useLayoutEffect(() => {
     if (szer === 0 || wys === 0) return;
-    ustawMiejsce({ lewo: zaslonieteLewo, prawo: szer - zaslonietePrawo, gora: 0, dol: wys - zaslonietyDol }, naRzucie);
-    if (!wReku) pokazCalosc(!gotowy.current || krawedzWReku);
+    ustawMiejsce({ szer, wys, lewo: zaslonieteLewo, prawo: zaslonietePrawo, dol: zaslonietyDol }, naRzucie, { pierwszyRaz: !gotowy.current, krawedzWReku });
     gotowy.current = true;
-    // Po puszczeniu linii hala mieści się w kadrze od nowa, a w trakcie obraz stoi pod ręką.
-  }, [szer, wys, zaslonieteLewo, zaslonietePrawo, zaslonietyDol, krawedzWReku, naRzucie, wReku && ciagnie !== 'obraz', r?.rzut.dlugosc, r?.rzut.szerokosc, r?.rzut.podciagi, t.elementy.length]);
+  }, [szer, wys, zaslonieteLewo, zaslonietePrawo, zaslonietyDol, krawedzWReku, naRzucie]);
+  // Po puszczeniu linii hala mieści się w kadrze od nowa, a w trakcie obraz stoi pod ręką.
+  useLayoutEffect(() => odswiezObraz(wReku), [t, wReku, rozsuniecie]);
 
-  const calosc = useMemo(() => wReku || szer === 0 || jestCalosc(), [k, szer, wReku, t]);
+  const calosc = wReku || szer === 0 || !k.czesc;
   return (
     // `data-kamera` czytają testy, żeby wiedzieć, gdzie na ekranie jest który punkt stropu.
     <div

@@ -1,5 +1,5 @@
 import {
-  doOsi, geometriaPrzekroju, nowaPodpora, przegubNadPodpora, RODZAJE_PRZEGUBOW, trzyma, rozpietosciPrzesel, ukladStatyczny, zaokraglijX, zmienUklad, type GrupaPretow, type Obciazenie, type Podpora, type Projekt, type PrzegubBelki,
+  nowaPodpora, oparcieWProjekcie, przegubNadPodpora, RODZAJE_PRZEGUBOW, trzyma, rozpietosciPrzesel, ukladStatyczny, zaokraglijX, zmienUklad, type GrupaPretow, type Obciazenie, type Podpora, type Projekt, type PrzegubBelki,
   type RodzajObciazenia, type StrefaStrzemion, type Strop, type ZmianaUkladu,
 } from '@strzemie/silnik';
 
@@ -65,9 +65,9 @@ export function zmienDlugosc(p: Projekt, nowa: number): Projekt {
 }
 
 export function zmienSwiatlo(p: Projekt, zmiana: { przeslo: number; ln: number } | { podpora: string; szerokosc: number }): Projekt {
-  const { h } = geometriaPrzekroju(p.przekroj);
   const przesla = rozpietosciPrzesel(p);
   const szerokosc = (s: Podpora) => ('podpora' in zmiana && zmiana.podpora === s.id ? zmiana.szerokosc : s.szerokosc);
+  const doOsi = (s: Podpora) => oparcieWProjekcie(p, { ...s, szerokosc: szerokosc(s) }).doOsiTeoretycznej_m;
   const osie = new Map<string, number>();
   let os = przesla[0]?.lewa.x ?? 0;
 
@@ -75,7 +75,7 @@ export function zmienSwiatlo(p: Projekt, zmiana: { przeslo: number; ln: number }
 
   for (const [i, { lewa, prawa, ln }] of przesla.entries()) {
     const swiatlo = 'przeslo' in zmiana && zmiana.przeslo === i ? zmiana.ln : ln;
-    os += Math.max(swiatlo + doOsi(h, szerokosc(lewa)) + doOsi(h, szerokosc(prawa)), MIN_ODSTEP_PODPOR_M);
+    os += Math.max(swiatlo + doOsi(lewa) + doOsi(prawa), MIN_ODSTEP_PODPOR_M);
     osie.set(prawa.id, os);
   }
 

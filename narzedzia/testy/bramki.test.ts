@@ -6,6 +6,8 @@ const STARY = 'pakiety/stary.ts';
 
 const NOWY = 'pakiety/nowy.ts';
 
+const EKRAN = 'aplikacja/web/src/uklad/Plotno.tsx';
+
 const JEDEN_KOMENTARZ = '// powód\nexport const a = 1;\n';
 
 const DWA_KOMENTARZE = '// powód\nexport const a = 1; // drugi\n';
@@ -33,6 +35,17 @@ describe.concurrent('nowy plik nie może mieć żadnej uwagi', () => {
     ['dyrektywa ESLinta nie ukrywa uwag', NOWY, `/* ${WYLACZ_ESLINT} */\ndebugger;\n`, 'no-debugger'],
     ['własny limit czasu testu', 'pakiety/a/testy/nowy.test.ts', "import { it } from 'vitest';\n\nit.each([1, 2])('x %i', () => {}, 60_000);\n", 'repo/jeden-limit-czasu'],
     ['własny limit czasu w opcjach', 'pakiety/a/testy/nowy.test.ts', "import { it } from 'vitest';\n\nit('x', { timeout: 60_000 }, () => {});\n", 'repo/jeden-limit-czasu'],
+    [
+      'ekran, który gubi ostrzeżenia rachunku',
+      'aplikacja/web/src/nowy.ts',
+      "import { policzUklad, type Uklad } from '@strzemie/uklady';\n\nexport const stoi = (u: Uklad) => policzUklad(u).ok;\n",
+      'repo/ostrzezenia-rachunku',
+    ],
+    ['druga kamera: kółko', EKRAN, "document.body.addEventListener('wheel', () => {}, { passive: false });\n", 'repo/jedna-kamera'],
+    ['druga kamera: kółko w React', EKRAN, 'export const A = () => <div onWheel={() => {}} />;\n', 'repo/jedna-kamera'],
+    ['druga kamera: sterowanie z three.js', EKRAN, "import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';\n\nexport const b = OrbitControls;\n", 'repo/jedna-kamera'],
+    ['druga kamera: ruch poza prawem', EKRAN, "import { useKamera } from '../kamera/ekran.ts';\n\nuseKamera.setState({ cx: 0 });\n", 'repo/jedna-kamera'],
+    ['druga kamera: własne prawo ruchu', EKRAN, "import { RuchKamery } from '../kamera/prawo.ts';\n\nexport const ruch = new RuchKamery();\n", 'repo/jedna-kamera'],
     ['1001 wierszy', NOWY, plikOWierszach(1001), 'max-lines, jest 1001, wolno 0'],
     ['badania w repo', 'research/30-nowe.md', '# x\n', 'repo/wiedza-poza-repo'],
     ['nieznany typ pliku', '.eslintignore', 'pakiety\n', 'repo/nieznany-plik'],
