@@ -67,7 +67,7 @@ test.describe('strop', () => {
     await otworzZginanie(page);
     await wynikKroku(page, 0).click();
 
-    for (const nazwa of [/^Moment od obciążeń stałych, które go zwiększają/, /^Moment od obciążenia „Żebro, stałe” w x = 2,25/, /^Żebro 1 oddaje stałe/, /^Z tego od obciążenia „Płyta stropu, stałe”/, /^Płyta stropu oddaje stałe/]) {
+    for (const nazwa of [/^Moment od obciążeń stałych, które go zwiększają/, /^Moment od obciążenia „Żebro, stałe” w x = 2,25/, /^Żebro 1 oddaje stałe/, /^Z tego od obciążenia „Płyta stropu, stałe”/, /^Płyta stropu oddaje stałe/, /^Z tego od obciążenia „Ciężar płyty”/]) {
       await pasek(page).getByRole('list').getByRole('button', { name: nazwa }).click();
     }
 
