@@ -122,6 +122,18 @@ function porownajWygladZDzialaniem(): string[] {
     if (wystaje) bledy.add(`element wzoru wystaje poza wiersz i łapie klik: ${(wzor.textContent ?? '').slice(0, 40)}`);
   }
 
+  const WSPOLNE_PX = 2;
+
+  for (const el of klikane) {
+    const napisy = [...el.children].flatMap((e) => (wyglad.widac(e) && wyglad.napis(e) !== '' ? [{ e, r: e.getBoundingClientRect() }] : []));
+
+    for (const [i, a] of napisy.entries()) {
+      const najechany = napisy.slice(i + 1).find((b) => Math.min(a.r.right, b.r.right) - Math.max(a.r.left, b.r.left) > WSPOLNE_PX && Math.min(a.r.bottom, b.r.bottom) - Math.max(a.r.top, b.r.top) > WSPOLNE_PX);
+
+      if (najechany) bledy.add(`napisy w przycisku leżą na sobie: „${wyglad.napis(a.e)}” i „${wyglad.napis(najechany.e)}”`);
+    }
+  }
+
   const cosWidac = (el: Element, dokad: Element): boolean => {
     for (let e: Element | null = el; e && !e.contains(dokad); e = e.parentElement) if (maTlo(getComputedStyle(e)) || ['fixed', 'sticky'].includes(getComputedStyle(e).position)) return true;
 

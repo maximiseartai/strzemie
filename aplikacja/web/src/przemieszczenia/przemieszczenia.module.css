@@ -1294,6 +1294,26 @@ figure > figcaption {
   .rownaniaReakcji li {
     grid-template-columns: minmax(0, 1fr);
   }
+  .naglowekKroku {
+    grid-template: 'nr tytul strzalka' auto '. wynik wynik' auto / 1.5rem minmax(0, 1fr) 1rem;
+  }
+  .nr {
+    grid-area: nr;
+  }
+  .tytulKroku {
+    grid-area: tytul;
+  }
+  .wynikKroku,
+  .czeka {
+    position: relative;
+    grid-area: wynik;
+    justify-self: start;
+    max-width: 100%;
+    overflow-x: auto;
+  }
+  .naglowekKroku .strzalka {
+    grid-area: strzalka;
+  }
 }
 
 @media (max-width: 37.49em) {
@@ -1324,26 +1344,6 @@ figure > figcaption {
   }
   .trescKroku {
     padding-left: 0;
-  }
-  .naglowekKroku {
-    grid-template: 'nr tytul strzalka' auto '. wynik wynik' auto / 1.5rem minmax(0, 1fr) 1rem;
-  }
-  .nr {
-    grid-area: nr;
-  }
-  .tytulKroku {
-    grid-area: tytul;
-  }
-  .wynikKroku,
-  .czeka {
-    position: relative;
-    grid-area: wynik;
-    justify-self: start;
-    max-width: 100%;
-    overflow-x: auto;
-  }
-  .naglowekKroku .strzalka {
-    grid-area: strzalka;
   }
   .figury,
   .skladniki {
