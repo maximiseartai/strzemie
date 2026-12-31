@@ -4,6 +4,7 @@ import { loadavg } from 'node:os';
 import { join } from 'node:path';
 import { stripVTControlCharacters } from 'node:util';
 
+import { historiaZTegoKomputera } from '../ci/historia-e2e.ts';
 import type { Sprawdzenie } from './sprawdzenia.ts';
 import type { WynikZdalny } from './zdalna.ts';
 
@@ -264,6 +265,7 @@ export async function uruchomBramke(zlecenie: Zlecenie, poSprawdzeniu: (wynik: W
     ...zdalnePowody,
     ...potrzebne.flatMap((id) => (wyniki.some((wynik) => wynik.id === id) ? [] : [`${id}: ${NIEURUCHOMIONE}`])),
     ...wyniki.flatMap(({ id, wynik, dowod }) => (wynik === 'PASS' ? [] : [`${id}: ${dowod}`])),
+    ...tutaj.flatMap(({ id, wynik, dziennik }) => (wynik === 'FAIL' && lista.some((sprawdzenie) => sprawdzenie.id === id && sprawdzenie.maHistorie === true) ? historiaZTegoKomputera(katalog, dziennik) : [])),
     ...(git(katalog, 'rev-parse', 'HEAD') === sha ? [] : ['W trakcie zmienił się commit.']),
     ...zmienione.map((zmiana) => `W trakcie pojawił się ${zmiana}`),
   ];
