@@ -1,5 +1,5 @@
 import {
-  nowaPodpora, oparcieWProjekcie, przegubNadPodpora, RODZAJE_PRZEGUBOW, trzyma, rozpietosciPrzesel, ukladStatyczny, zaokraglijX, zmienUklad, type GrupaPretow, type Obciazenie, type Podpora, type Projekt, type PrzegubBelki,
+  GRANICE, nowaPodpora, oparcieWProjekcie, przegubNadPodpora, RODZAJE_PRZEGUBOW, trzyma, rozpietosciPrzesel, ukladStatyczny, zaokraglijX, zmienUklad, type GrupaPretow, type Obciazenie, type Podpora, type Projekt, type PrzegubBelki,
   type RodzajObciazenia, type StrefaStrzemion, type Strop, type ZmianaUkladu,
 } from '@strzemie/silnik';
 
@@ -10,7 +10,7 @@ export type CzescBelki =
   | { rodzaj: 'prety'; id: string }
   | { rodzaj: 'strzemiona'; id: string };
 
-export const LIMITY = { dlugosc: 60, podpory: 8, przeguby: 8, prety: 24, strzemiona: 12, obciazenia: 40 } as const;
+export const LIMITY = { dlugosc: GRANICE.dlugoscBelki.zakres[1], podpory: 8, przeguby: 8, prety: 24, strzemiona: 12, obciazenia: 40 } as const;
 
 export const MIN_ODCINEK_M = 0.05;
 

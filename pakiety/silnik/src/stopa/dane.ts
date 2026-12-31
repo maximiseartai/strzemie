@@ -31,7 +31,7 @@ export const zKsztaltStopy = z.object({
   stopnie: z.array(z.object({ L: wGranicach('bokStopy'), B: wGranicach('bokStopy'), h: wGranicach('stopienStopy') })).min(1).max(3),
   /** mm. W ławie `L` to 1000. */
   slup: z.discriminatedUnion('ksztalt', [
-    z.object({ ksztalt: z.literal('prostokat'), L: wGranicach('wymiar'), B: wGranicach('wymiar') }),
+    z.object({ ksztalt: z.literal('prostokat'), L: wGranicach('scianaNaLawie'), B: wGranicach('scianaNaLawie') }),
     z.object({ ksztalt: z.literal('kolo'), srednica: wGranicach('wymiar') }),
   ]),
   /** O ile środek słupa jest przesunięty od środka podstawy, m. */

@@ -98,7 +98,7 @@ function PolaKsztaltu({ u }: { u: Uklad }) {
 }
 
 const Metry = ({ zakres: [min, max], ...reszta }: { nazwa: string; wartosc: number; zakres: readonly [number, number]; zmien: (u: Uklad, v: number) => Uklad }) => <PoleUkladu jednostka="m" krok={0.05} miejsca={3} min={min} max={max} {...reszta} />;
-const Milimetry = (p: { nazwa: string; wartosc: number; zmien: (u: Uklad, v: number) => Uklad }) => <PoleUkladu jednostka="mm" krok={50} miejsca={0} {...zGranic('wymiar')} {...p} />;
+const Milimetry = (p: { nazwa: string; wartosc: number; zmien: (u: Uklad, v: number) => Uklad }) => <PoleUkladu jednostka="mm" krok={50} miejsca={0} {...zGranic('scianaNaLawie')} {...p} />;
 
 // ---------------------------------------------------------------- grunt
 
