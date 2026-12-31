@@ -22,6 +22,7 @@ Przy sprzeczności wygrywa ten plik.
 | Zapas z normy i wynik próby | W Próbie odpowiedź mówi tylko, czy belka spełnia normę, bez procentu | Dwie liczby o tym, ile belka zniesie, wyglądają na sprzeczne, choć jedna ma w sobie współczynniki bezpieczeństwa, a druga nie. Zapas jest o jedno kliknięcie dalej, na liście warunków |
 | Próba do zniszczenia | Osobny widok, nie dodatek | Pokazuje kolejność: rysa, uplastycznienie, zniszczenie. Pozwala porównać program z badaniem laboratoryjnym |
 | Dobór zbrojenia | Jest, jako podpowiedź przy niespełnionym warunku, z uzasadnieniem. Nigdy nie zmienia belki sam | Projektant go potrzebuje, a student widzi skutek po zastosowaniu i może cofnąć |
+| Skąd ta liczba | Wynik kroku w Obliczeniach da się kliknąć. Lewy pasek pokazuje jeden poziom źródeł naraz, każdy wiersz prowadzi głębiej, a na końcu stoi pole do zmiany. Kroki spoza drogi cichną, bryła wskazuje przekrój i obciążenie. Droga zostaje przy zmianie widoku, a Esc wraca o poziom | Cała droga podciągu to kilkadziesiąt liczb. Naraz nikt by jej nie przeczytał, a po jednym poziomie każda liczba tłumaczy się sama |
 | Motyw ciemny | Poza pierwszą wersją | Mniej, ale dopracowane |
 
 ## Stopniowe odsłanianie
