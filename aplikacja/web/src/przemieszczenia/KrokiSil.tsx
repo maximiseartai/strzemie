@@ -10,6 +10,7 @@ import { Pojecie } from '../obliczenia/Pojecie.tsx';
 import { Wzor } from '../obliczenia/Wzor.tsx';
 import { Kroki, type KrokMetody } from './Krok.tsx';
 import { jednostkaWykresu, krokKontroli, wezelWiezi } from './KrokKontroli.tsx';
+import { krokNaprezen, krokProfili } from './KrokiProfili.tsx';
 import { W4 } from './liczby.ts';
 import { Mnozenie } from './Mnozenie.tsx';
 import type { Podstawa } from './obliczenia.ts';
@@ -36,9 +37,6 @@ export function rownanieTex(m: MetodaSil, r: Rownania, i: number, jak: 'litery' 
 export const KrokiSil = memo(function KrokiSil({ podstawa, wynik, metoda, gotowa }: { podstawa: Podstawa; wynik: Policzony; metoda: MetodaSil | null; gotowa: boolean }) {
   const { przyczyny, EI, litery, kratownica } = podstawa;
   const { o, para, wybranaKontrola } = usePrzemieszczenia(useShallow((s) => ({ o: s.oznaczenia, para: s.para, wybranaKontrola: s.kontrola })));
-  const stopien = useMemo(() => stopienNiewyznaczalnosci(wynik, o.uczelnia), [wynik, o.uczelnia]);
-  const symbolStopnia = !stopien ? 'n' : stopien.symbol === 'SSN' ? '\\text{SSN}' : stopien.symbol;
-  const n = wynik.wyznaczalnosc.stopien;
   const m = gotowa ? metoda : null;
   const r = useMemo(() => (m ? rownania(m, przyczyny) : null), [m, przyczyny]);
   const naKartce = useMemo(() => (m ? rownania(m, przyczyny, 4) : null), [m, przyczyny]);
@@ -51,19 +49,12 @@ export const KrokiSil = memo(function KrokiSil({ podstawa, wynik, metoda, gotowa
   const jednostkaX = (w: WiezUkladu) => (w.ruch === 'wokolZ' || w.ruch === 'obrot' ? 'kNm' : 'kN');
 
   const kroki: KrokMetody[] = [
-    {
-      id: 'stopien', tytul: 'Stopień statycznej niewyznaczalności', wynik: `${symbolStopnia} = ${n}`, pytanie: { co: symbolStopnia, wartosc: n, jednostka: '' },
-      tresc: stopien ? (
-        <>
-          <Wzor tex={`${symbolStopnia} = ${stopien.wzor} = ${stopien.podstawienie} = ${stopien.wynik}`} />
-          <ul className={css.litery}>{stopien.litery.map((l) => <li key={l.litera}><Wzor tex={`${l.litera} = ${l.ile}`} /> <span>{l.znaczenie}</span></li>)}</ul>
-        </>
-      ) : <p>Niewiadomych sił jest o {n} więcej niż równań równowagi.</p>,
-    },
+    krokStopnia(wynik, o),
     {
       id: 'podstawowy', tytul: 'Układ podstawowy', wynik: m ? m.zdjete.map((w, i) => `X_{${i + 1}} = ${symbolWiezi(w, wezelWiezi(m))}`).join(',\\; ') : undefined,
       tresc: <WyborPodstawowego wynik={wynik} metoda={m} />,
     },
+    ...krokProfili(podstawa),
     {
       id: 'stany', tytul: kratownica ? 'Siły w prętach od X = 1 i od obciążenia' : 'Wykresy od X = 1 i od obciążenia', czeka,
       tresc: m ? <Stany metoda={m} przyczyny={przyczyny} oznaczenia={o} wielkosc={M} /> : null,
@@ -95,9 +86,26 @@ export const KrokiSil = memo(function KrokiSil({ podstawa, wynik, metoda, gotowa
     },
     m && r ? krokKontroli(podstawa, kontrole, wybranaKontrola, 'To przemieszczenie jest znane, a w równaniach jeszcze go nie użyto. Siła 1 stoi na innym układzie podstawowym.')
       : { id: 'kontrola', tytul: 'Kontrola kinematyczna', czeka, tresc: null },
+    ...(po ? krokNaprezen(podstawa, po) : []),
   ];
   return <Kroki kroki={kroki} />;
 });
+
+/** Pierwszy krok każdego zadania z układem: ile sił nie wynika z samej równowagi. */
+export function krokStopnia(wynik: Policzony, o: Oznaczenia): KrokMetody {
+  const n = wynik.wyznaczalnosc.stopien;
+  const stopien = stopienNiewyznaczalnosci(wynik, o.uczelnia);
+  const symbol = !stopien ? 'n' : stopien.symbol === 'SSN' ? '\\text{SSN}' : stopien.symbol;
+  return {
+    id: 'stopien', tytul: 'Stopień statycznej niewyznaczalności', wynik: `${symbol} = ${n}`, pytanie: { co: symbol, wartosc: n, jednostka: '' },
+    tresc: stopien ? (
+      <>
+        <Wzor tex={`${symbol} = ${stopien.wzor} = ${stopien.podstawienie} = ${stopien.wynik}`} />
+        <ul className={css.litery}>{stopien.litery.map((l) => <li key={l.litera}><Wzor tex={`${l.litera} = ${l.ile}`} /> <span>{l.znaczenie}</span></li>)}</ul>
+      </>
+    ) : <p>{n === 0 ? 'Wszystkie siły wynikają z samej równowagi.' : `Niewiadomych sił jest o ${n} więcej niż równań równowagi.`}</p>,
+  };
+}
 
 // ---------------------------------------------------------------- układ podstawowy
 

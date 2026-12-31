@@ -1,17 +1,20 @@
 /** Konstrukcja, która przemieszcza się naprawdę, z punktem do prowadzenia po prętach. Przy punkcie stoi, o ile się przesunął i obrócił. */
 import { useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
 import { flushSync } from 'react-dom';
-import { osOdksztalcona, przedzialyPreta, wartosc, type Policzony } from '@strzemie/uklady';
-import { kierunkiPunktu, odPrzyczyn, przyczynaObciazenia, type Kierunek, type Punkt } from '@strzemie/metody';
+import { osOdksztalcona, type Policzony } from '@strzemie/uklady';
+import { kierunkiPunktu, obrotPrzekroju, obrotPrzyPrzegubie, odPrzyczyn, przyczynaObciazenia, stronaKierunku, type Kierunek, type Punkt } from '@strzemie/metody';
+import { grot } from '../schemat/ksztalty.ts';
 import { TELEFON } from '../stan/widok.ts';
 import { PROG_RUCHU, useZapytanie } from '../ui/kursor.tsx';
-import { dana, LITERA_TEKST, NAZWA_KIERUNKU, ruch, ruchSlowami } from './liczby.ts';
+import { otworzKrok } from './Krok.tsx';
+import { dana, literaRuchu, nazwaKierunku, ruch, ruchSlowami } from './liczby.ts';
 import type { Podstawa } from './obliczenia.ts';
 import { jestBelka, Plotno } from './Plotno.tsx';
 import { PodpisyPretow } from './Podpisy.tsx';
 import { Powiekszenie } from './Powiekszenie.tsx';
 import { dobierzPowiekszenie, najblizszyPunkt, Nazwy, Obciazenia, Odksztalcona, Podpory, pretNaEkranie, punktPreta, Schemat, Wymiary, wysokoscPieter, type Rzut } from './rysunek/index.ts';
 import { ustaw, usePrzemieszczenia } from './stan.ts';
+import { stopnie, wypadkowa, type Kierunkowa } from './Wypadkowa.tsx';
 import css from './przemieszczenia.module.css';
 
 /** Punkt trzyma się węzła, gdy jest od niego bliżej niż tyle, px. */
@@ -57,8 +60,8 @@ export function RysunekPunktu({ podstawa, wynik, punkt, kierunek, najwyzej }: { 
     const i = Math.min(Math.round((100 * srodek) / p.L), 100);
     return [t[3 * i]! / 1000, t[3 * i + 1]! / 1000] as const;
   }, [wynik, stan, m.nr, srodek]);
-  const kat = useMemo(() => obrotW(wynik, stan, m.nr, srodek), [wynik, stan, m.nr, srodek]);
-  const wartosci: Record<Kierunek, number> = { poziomo: przesuniecie[0], pionowo: -przesuniecie[1], obrot: kat };
+  const wartosci = useMemo(() => new Map(kierunkiPunktu(uklad, punkt).map((k): [Kierunek, number] => [k,
+    k === 'poziomo' ? przesuniecie[0] : k === 'pionowo' ? -przesuniecie[1] : stronaKierunku(k) !== null && 'wezel' in punkt ? obrotPrzyPrzegubie(wynik, stan, punkt.wezel, k) : obrotPrzekroju(wynik, stan, m.nr, srodek)])), [uklad, wynik, stan, punkt, przesuniecie, m.nr, srodek]);
 
   const chwyt = useRef<SVGGElement>(null);
   const start = useRef<{ x: number; y: number } | null>(null);
@@ -93,7 +96,11 @@ export function RysunekPunktu({ podstawa, wynik, punkt, kierunek, najwyzej }: { 
     const s = { ArrowLeft: m.droga - krok, ArrowRight: m.droga + krok, Home: 0, End: calosc }[e.key];
     if (s === undefined) return;
     e.preventDefault();
-    przesun(naDrodze(wynik, Math.min(Math.max(s, 0), calosc)));
+    // Mijany węzeł zatrzymuje punkt, bo o węzły pyta się najczęściej, a krok zwykle by w nie nie trafił.
+    let wezel = 0;
+    const wezlyNaDrodze = wynik.model.prety.map((p) => (wezel += p.L));
+    const mijany = e.key === 'Home' || e.key === 'End' ? undefined : wezlyNaDrodze.find((v) => (v - m.droga) * (v - s) < 0 && Math.abs(v - m.droga) > 1e-6);
+    przesun(naDrodze(wynik, mijany ?? Math.min(Math.max(s, 0), calosc)));
   };
   const nazwa = 'wezel' in punkt ? `węzeł ${punkt.wezel}` : obracany ? `pręt ${punkt.pret}` : `pręt ${punkt.pret}, ${dana(punkt.x, 'm')} od ${wynik.model.prety[m.nr]!.dane.od}`;
 
@@ -106,7 +113,7 @@ export function RysunekPunktu({ podstawa, wynik, punkt, kierunek, najwyzej }: { 
         const [px, py] = [x + przesuniecie[0] * skala * rzut.skala, y - przesuniecie[1] * skala * rzut.skala];
         return (
           <>
-            <Odczyt x={px} y={py} wartosci={wartosci} kierunek={kierunek} mozliwe={kierunkiPunktu(uklad, punkt).filter((q) => q !== 'poziomo' || q === kierunek || !belka || Math.abs(wartosci.poziomo) > 1e-9)} />
+            <Odczyt x={px} y={py} kierunek={kierunek} razem={wypadkowa(przesuniecie[0], -przesuniecie[1])} wartosci={[...wartosci].filter(([q, v]) => q !== 'poziomo' || q === kierunek || !belka || Math.abs(v) > 1e-9)} />
             <Powiekszenie razy={skala} />
           </>
         );
@@ -143,11 +150,10 @@ export function RysunekPunktu({ podstawa, wynik, punkt, kierunek, najwyzej }: { 
             <PodpisyPretow podstawa={podstawa} rzut={rzut} /><Nazwy uklad={uklad} rzut={rzut} />
             {kratownica ? null : <Wymiary uklad={uklad} rzut={rzut} odstep={{ dol: belka ? 144 : 70, prawo: telefon ? 38 : 84 }} zapis={dana} />}
             {obracany ? <path className={css.wybranyPret} d={(() => { const q = pretNaEkranie(uklad, m.nr, rzut); return `M${q.a[0]} ${q.a[1]}L${q.b[0]} ${q.b[1]}`; })()} /> : null}
-            <line className={css.droga} x1={x} y1={y} x2={px} y2={py} />
-            <circle className={css.poPrzesunieciu} cx={px} cy={py} r={5} />
+            <Droga od={[x, y]} do={[px, py]} />
             <g
               ref={chwyt} role="slider" tabIndex={0} aria-label="Punkt na konstrukcji" aria-valuemin={0} aria-valuemax={Math.round(calosc * 100) / 100} aria-valuenow={Math.round(m.droga * 100) / 100}
-              aria-valuetext={`${nazwa}, ${NAZWA_KIERUNKU[kierunek]} ${ruch(wartosci[kierunek], kierunek)}`} className={css.punkt} data-trzymany={trzymany || undefined} onKeyDown={klawisz}
+              aria-valuetext={`${nazwa}, ${nazwaKierunku(kierunek)} ${ruch(wartosci.get(kierunek) ?? 0, kierunek)}`} className={css.punkt} data-trzymany={trzymany || undefined} onKeyDown={klawisz}
               onPointerDown={(e) => {
                 if (e.button !== 0 || !e.isPrimary) return;
                 e.currentTarget.setPointerCapture(e.pointerId);
@@ -170,16 +176,6 @@ export function RysunekPunktu({ podstawa, wynik, punkt, kierunek, najwyzej }: { 
   );
 }
 
-/** Obrót przekroju, dodatni zgodnie z zegarem. W pręcie kratownicy to obrót całego pręta. */
-function obrotW(wynik: Policzony, stan: Parameters<typeof osOdksztalcona>[1], nr: number, x: number): number {
-  const p = wynik.model.prety[nr]!;
-  // Pochodna ugięcia w dół. Pręt poziomy narysowany w prawo opada przy obrocie zgodnym z zegarem.
-  const q = przedzialyPreta(wynik, stan, nr, 'w').findLast((r) => r.od <= x + 1e-9)!;
-  const pochodna = Float64Array.from({ length: q.a.length - 1 }, (_, k) => (k + 1) * q.a[k + 1]!);
-  const znak = Math.sign(p.osie[0]! * p.osie[4]! - p.osie[1]! * p.osie[3]!);
-  return wartosc(pochodna, Math.min(x, q.do) - q.od) * znak;
-}
-
 function PrzegubyPo({ podstawa: { uklad }, wynik, stan, rzut, powiekszenie }: { podstawa: Podstawa; wynik: Policzony; stan: Parameters<typeof osOdksztalcona>[1]; rzut: Rzut; powiekszenie: number }) {
   const k = powiekszenie * rzut.skala;
   return (
@@ -195,18 +191,27 @@ function PrzegubyPo({ podstawa: { uklad }, wynik, stan, rzut, powiekszenie }: { 
   );
 }
 
-/** Trzy składowe przy przesuniętym punkcie. Klik w jedną rozpisuje ją w krokach poniżej. */
-function Odczyt({ x, y, wartosci, kierunek, mozliwe }: { x: number; y: number; wartosci: Record<Kierunek, number>; kierunek: Kierunek; mozliwe: readonly Kierunek[] }) {
+/** Składowe przy przesuniętym punkcie, a w przegubie obrót każdej strony i wzajemny. Klik w jedną rozpisuje ją w krokach poniżej. */
+function Odczyt({ x, y, wartosci, kierunek, razem }: { x: number; y: number; wartosci: readonly (readonly [Kierunek, number])[]; kierunek: Kierunek; razem: Kierunkowa | null }) {
   return (
-    <div className={css.odczyt} style={{ '--x': `${x}px`, '--y': `${y}px` } as React.CSSProperties} role="group" aria-label="Przemieszczenie punktu">
-      {mozliwe.map((k) => {
-        const { liczba, strona } = ruchSlowami(wartosci[k], k);
+    <div className={css.odczyt} style={{ '--x': `${x}px`, '--y': `${y}px`, '--ile': wartosci.length + Number(razem !== null) } as React.CSSProperties} role="group" aria-label="Przemieszczenie punktu">
+      {wartosci.map(([k, v]) => {
+        const { liczba, strona } = ruchSlowami(v, k);
         return (
           <button key={k} type="button" aria-pressed={k === kierunek} onClick={() => ustaw({ kierunek: k, ciecia: [], odsloniete: 0 })}>
-            <i>{LITERA_TEKST[k]}</i> <b>{liczba}</b> <span>{strona}</span>
+            <i>{literaRuchu(k)}</i>{stronaKierunku(k) ? <sub>{stronaKierunku(k)}</sub> : null} <b>{liczba}</b> <span>{strona}</span>
           </button>
         );
       })}
+      {razem ? <button type="button" onClick={() => otworzKrok('wynik')}><i>δ</i> <b>{ruch(razem.dlugosc, 'poziomo')}</b> <span>{stopnie(razem.kat)} do poziomu</span></button> : null}
     </div>
   );
+}
+
+/** Dokąd poszedł punkt. Strzałka kończy się w jego nowym miejscu, a gdy jest krótsza od grotu, zostaje samo kółko. */
+function Droga({ od: [x, y], do: [px, py] }: { od: readonly [number, number]; do: readonly [number, number] }) {
+  const d = Math.hypot(px - x, py - y);
+  const [ux, uy] = d > 0 ? [(px - x) / d, (py - y) / d] : [0, 0];
+  if (d < 24) return <><line className={css.droga} x1={x} y1={y} x2={px} y2={py} /><circle className={css.poPrzesunieciu} cx={px} cy={py} r={5} /></>;
+  return <g pointerEvents="none"><path className={css.trzonDrogi} d={`M${x} ${y}L${px - ux * 9} ${py - uy * 9}`} /><path className={css.grotX} d={grot(px, py, ux, uy, 12)} /></g>;
 }

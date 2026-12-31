@@ -7,10 +7,12 @@
 import type { PrzekrojSprezysty } from './rdzen.ts';
 import type { XY } from './kontur.ts';
 import { zlozKlocki, type Klocek, type Zlozony } from './klocki.ts';
+import { skrecanieKlockow } from './scinanie-klockow.ts';
 import { czescDoOsi, doSprezystego, nadLinia, obszarKlockow, odcietaCzesc, symetrycznyWzgledem, type Obszar, type Odcieta } from './pasma-klockow.ts';
 
-/** Znaki jak w całym silniku: N rozciąga, M rozciąga dół, M w bok lewą stronę rysunku. V to przyrost M wzdłuż pręta. */
+/** Znaki jak w całym silniku: N rozciąga, M rozciąga dół, M w bok lewą stronę rysunku. V to przyrost M wzdłuż pręta. Ms kręci na rysunku przeciwnie do zegara. */
 export interface SilyKlockow {
+  Ms?: number | undefined;
   N: number;
   M: number;
   Mbok: number;
@@ -65,10 +67,13 @@ export interface StanKlocka {
    * null = przekrój zamknięty bez osi symetrii, w którym ta składowa nie wynika z samej równowagi.
    */
   tau: { x: number | null; y: number | null };
+  /** Z czego składa się `tau`: część od sił poprzecznych i od skręcania. */
+  odSily: { x: number | null; y: number | null };
+  odSkrecania: XY;
 }
 
 /** Wypadkowe naprężenie styczne. Nieznana składowa liczy się jako zero. */
-export const wypadkoweTau = ({ tau }: StanKlocka): number => Math.hypot(tau.x ?? 0, tau.y ?? 0);
+export const wypadkoweTau = ({ tau }: Pick<StanKlocka, 'tau'>): number => Math.hypot(tau.x ?? 0, tau.y ?? 0);
 
 const dlugosc = ({ ciecie }: Odcieta): number => ciecie.reduce((s, c) => s + c.do - c.od, 0);
 
@@ -104,17 +109,22 @@ export function poleKlockow(p: PrzekrojKlockow, sily: SilyKlockow): (q: XY) => S
   // W zamienionym przekroju x i y są przestawione.
   const obrocona = (o: Odcieta): Odcieta => ({ ...o, calki: { ...o.calki, Sx: o.calki.Sy, Sy: o.calki.Sx } });
   let osie: { x: number | null; y: number | null } | null = null;
-  return (q) => {
-    if (!odcietaCzesc(p.obszar, q.x, q.y)) return null;
-    if (sily.V === 0 && sily.Vbok === 0) return { sigma: sigma(q), tau: { x: 0, y: 0 } };
+  const Ms = (sily.Ms ?? 0) * 1e6;
+  const skrecanie = Ms === 0 ? null : skrecanieKlockow(p);
+  const odSilyPoprzecznej = (q: XY): StanKlocka['odSily'] => {
+    if (sily.V === 0 && sily.Vbok === 0) return { x: 0, y: 0 };
     osie ??= { x: symetrycznyWzgledem(p.obszar, p.x) ? p.x : null, y: symetrycznyWzgledem(p.pionowy, p.y) ? p.y : null };
     return {
-      sigma: sigma(q),
-      tau: {
-        y: wCieciu(p.obszar, q, osie.y, (o) => przeplyw(p, odV, o), sily.Vbok === 0 ? null : (o) => przeplyw(p, odVbok, o)),
-        x: wCieciu(p.pionowy, { x: q.y, y: q.x }, osie.x, (o) => przeplyw(p, odVbok, obrocona(o)), sily.V === 0 ? null : (o) => przeplyw(p, odV, obrocona(o))),
-      },
+      y: wCieciu(p.obszar, q, osie.y, (o) => przeplyw(p, odV, o), sily.Vbok === 0 ? null : (o) => przeplyw(p, odVbok, o)),
+      x: wCieciu(p.pionowy, { x: q.y, y: q.x }, osie.x, (o) => przeplyw(p, odVbok, obrocona(o)), sily.V === 0 ? null : (o) => przeplyw(p, odV, obrocona(o))),
     };
+  };
+  return (q) => {
+    if (!odcietaCzesc(p.obszar, q.x, q.y)) return null;
+    const [odSily, t] = [odSilyPoprzecznej(q), skrecanie?.tau(q)];
+    const odSkrecania = t ? { x: t.x * Ms, y: t.y * Ms } : { x: 0, y: 0 };
+    const razem = (a: number | null, b: number) => (a === null && b === 0 ? null : (a ?? 0) + b);
+    return { sigma: sigma(q), tau: { x: razem(odSily.x, odSkrecania.x), y: razem(odSily.y, odSkrecania.y) }, odSily, odSkrecania };
   };
 }
 
@@ -161,9 +171,12 @@ export const najwiekszaSigma = (p: PrzekrojKlockow, sily: SilyKlockow): number =
 
 /** Najbliższy punkt materiału na wysokości `y`. */
 function naWysokosci({ pasma }: Obszar, x: number, y: number): XY {
-  const pasmo = pasma.reduce((a, b) => (odlegloscOd(b, y) < odlegloscOd(a, y) ? b : a));
-  const yy = Math.min(Math.max(y, pasmo.y0), pasmo.y1);
-  const miejsca = pasmo.komorki.map((k) => ({ x: Math.min(Math.max(x, k.lewy.x(yy)), k.prawy.x(yy)), y: yy }));
+  const najblizej = Math.min(...pasma.map((q) => odlegloscOd(q, y)));
+  // Na granicy półki i środnika leżą dwa pasma. Punkt na spodzie półki należy do niej, a nie do środnika obok.
+  const miejsca = pasma.filter((q) => odlegloscOd(q, y) <= najblizej + 1e-9).flatMap((q) => {
+    const yy = Math.min(Math.max(y, q.y0), q.y1);
+    return q.komorki.map((k) => ({ x: Math.min(Math.max(x, k.lewy.x(yy)), k.prawy.x(yy)), y: yy }));
+  });
   return miejsca.reduce((a, b) => (Math.abs(b.x - x) < Math.abs(a.x - x) ? b : a));
 }
 const odlegloscOd = ({ y0, y1 }: { y0: number; y1: number }, y: number): number => Math.max(y0 - y, y - y1, 0);
@@ -173,6 +186,35 @@ export function wMaterial({ obszar }: Pick<PrzekrojKlockow, 'obszar'>, q: XY): X
   const wysokosci = [q.y, ...obszar.pasma.flatMap((p) => [p.y0, p.y1])];
   const kandydaci = wysokosci.map((y) => naWysokosci(obszar, q.x, y));
   return kandydaci.reduce((a, b) => (Math.hypot(b.x - q.x, b.y - q.y) < Math.hypot(a.x - q.x, a.y - q.y) ? b : a));
+}
+
+/** Prostokąt albo inny czworokąt bez wycięć i wcięć: ma cztery naroża i cały leży w otoczce. */
+function czworokat(p: PrzekrojKlockow): XY[] | null {
+  const naroza = p.sprezysty.otoczka.map((q): XY => ({ x: -q.z, y: q.y }));
+  if (naroza.length !== 4) return null;
+  const pole = Math.abs(naroza.reduce((s, a, i) => { const b = naroza[(i + 1) % 4]!; return s + a.x * b.y - b.x * a.y; }, 0)) / 2;
+  if (Math.abs(pole - p.A) > 1e-4 * p.A) return null;
+  // Od lewego górnego naroża zgodnie z zegarem.
+  const kat = (q: XY) => (3 * Math.PI - Math.atan2(q.y - p.y, q.x - p.x)) % (2 * Math.PI);
+  return naroza.toSorted((a, b) => kat(a) - kat(b));
+}
+
+/**
+ * Punkty, które bada się przy skręcaniu. W prostokącie osiem: naroża, gdzie σ jest największe, i środki boków, gdzie największe jest τ. W innym
+ * kształcie do pięciu zwykłych dochodzi najgorsze miejsce na brzegu i to, w którym samo skręcanie daje najwięcej.
+ */
+function punktyPrzySkrecaniu(p: PrzekrojKlockow, sily: SilyKlockow, zwykle: readonly XY[]): XY[] {
+  const naroza = czworokat(p);
+  if (naroza) return naroza.flatMap((a, i) => { const b = naroza[(i + 1) % 4]!; return [a, { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }]; });
+  const skrecanie = skrecanieKlockow(p);
+  if (!skrecanie) return [...zwykle];
+  const pole = poleKlockow(p, sily);
+  const najwiecej = (f: (s: StanKlocka) => number): XY[] => {
+    const naj = skrecanie.brzeg.reduce<{ q: XY; v: number } | null>((a, q) => { const s = pole(wMaterial(p, q)); const v = s ? f(s) : 0; return !a || v > a.v * (1 + 1e-9) ? { q, v } : a; }, null);
+    return naj ? [wMaterial(p, naj.q)] : [];
+  };
+  const dodane = [...najwiecej((s) => s.sigma ** 2 + 3 * wypadkoweTau(s) ** 2), ...najwiecej((s) => Math.hypot(s.odSkrecania.x, s.odSkrecania.y))];
+  return dodane.reduce((lista, q) => (lista.some((r) => Math.hypot(r.x - q.x, r.y - q.y) < 0.02 * Math.sqrt(p.A)) ? lista : [...lista, q]), [...zwykle]);
 }
 
 /**
@@ -197,10 +239,11 @@ export function punktyDoSprawdzenia(p: PrzekrojKlockow, sily: SilyKlockow): XY[]
   const ukosnie = Math.abs(sily.Mbok) > 0 || p.Ixy !== 0;
   const [wGorze, wDole] = skrajne.max.y > skrajne.min.y ? [skrajne.max, skrajne.min] : [skrajne.min, skrajne.max];
   const zgiete = skrajne.max.sigma - skrajne.min.sigma > 1e-9;
-  return [
+  const zwykle = [
     ukosnie && zgiete ? { x: wGorze.x, y: wGorze.y } : naWysokosci(p.obszar, p.x, gora), wSkoku(true), naWysokosci(p.obszar, p.x, p.y), wSkoku(false),
     ukosnie && zgiete ? { x: wDole.x, y: wDole.y } : naWysokosci(p.obszar, p.x, dol),
   ];
+  return sily.Ms ? punktyPrzySkrecaniu(p, sily, zwykle) : zwykle;
 }
 
 /**

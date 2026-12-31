@@ -1,17 +1,17 @@
 /** Jedno zdanie, po które ktoś tu przyszedł, i jeden następny krok. W metodzie sił także równanie, które zmienia się razem z rysunkiem. */
 import { Link2, Pause, Play, Undo2 } from 'lucide-react';
 import type { Policzony, UkladZmienny } from '@strzemie/uklady';
-import { NAZWA_PRZYCZYNY, ruchPunktu, rownania, szczeliny, tex4, texNazwy, type Kierunek, type MetodaSil, type ZadaniePrzemieszczenia } from '@strzemie/metody';
+import { NAZWA_PRZYCZYNY, rodzajKierunku, ruchPunktu, rownania, stronaKierunku, szczeliny, tex4, texNazwy, WZAJEMNY, type Kierunek, type MetodaSil, type ZadaniePrzemieszczenia } from '@strzemie/metody';
 import { Wzor } from '../obliczenia/Wzor.tsx';
 import { useKolysanie } from '../stan/kolysanie.ts';
 import { Przycisk, Przyciski, Segmenty } from '../ui/index.tsx';
-import { ZnakWykresow } from '../ui/znaki.tsx';
+import { ZnakPrzedzialow, ZnakWykresow } from '../ui/znaki.tsx';
 import { otworzKrok } from './Krok.tsx';
 import { rownanieTex } from './KrokiSil.tsx';
-import { LITERA, ruchSlowami, zJednostka } from './liczby.ts';
+import { literaTex, ruchSlowami, zJednostka } from './liczby.ts';
 import type { Podstawa } from './obliczenia.ts';
 import { useZamykanie } from './RysunekSil.tsx';
-import { otworzZadanie, ustaw, usePrzemieszczenia, type Przyczyny } from './stan.ts';
+import { otworzZadanie, ustaw, usePrzemieszczenia, wybierzMetode, type Przyczyny } from './stan.ts';
 import css from './przemieszczenia.module.css';
 
 export function WyborPrzyczyny({ podstawa: { dostepne, wybrana } }: { podstawa: Podstawa }) {
@@ -24,11 +24,13 @@ export function OdpowiedzPunktu({ podstawa, zadanie, kierunek, nazwa }: { podsta
   const v = ruchPunktu(zadanie, podstawa.przyczyny, kierunek);
   const { liczba, strona } = ruchSlowami(v, kierunek);
   const pret = 'pret' in zadanie.punkt && podstawa.kratownica;
+  const koniec = stronaKierunku(kierunek);
   return (
     <div className={css.odpowiedz} role="region" aria-label="Odpowiedź">
-      <h1 className={css.zdanie}>{pret ? 'Pręt' : 'Punkt'} {nazwa} {strona ? (kierunek === 'obrot' ? 'obróci się o' : 'przesunie się o') : 'nie ruszy się,'} <span className={css.liczba}>{liczba}</span> {strona}</h1>
+      {kierunek === WZAJEMNY ? <h1 className={css.zdanie}>W przegubie {nazwa} pręty obrócą się względem siebie o <span className={css.liczba}>{liczba}</span></h1>
+        : <h1 className={css.zdanie}>{koniec ? `Pręt ${koniec} przy ${nazwa}` : `${pret ? 'Pręt' : 'Punkt'} ${nazwa}`} {strona ? (rodzajKierunku(kierunek) === 'obrot' ? 'obróci się o' : 'przesunie się o') : 'nie ruszy się,'} <span className={css.liczba}>{liczba}</span> {strona}</h1>}
       {/* Od temperatury i osiadania przemieszczenie nie zależy od EI, więc zapis nad EI nic by nie znaczył. */}
-      {podstawa.przyczyny.every((p) => p === 'sily') ? <Wzor tex={`${LITERA[kierunek]}_{${texNazwy(nazwa)}} = \\frac{${tex4(v * podstawa.EI)}}{${podstawa.litery}}`} /> : null}
+      {podstawa.przyczyny.every((p) => p === 'sily') ? <Wzor tex={`${literaTex(kierunek)}_{${texNazwy(nazwa)}} = \\frac{${tex4(v * podstawa.EI)}}{${podstawa.litery}}`} /> : null}
     </div>
   );
 }
@@ -46,7 +48,10 @@ export function OdpowiedzSil({ podstawa, wynik, metoda, mechanizm, X, indeks }: 
       <div className={css.odpowiedz} role="region" aria-label="Odpowiedź">
         <h1 className={css.zdanie}>Ten układ jest statycznie wyznaczalny</h1>
         <p>Wszystkie siły wynikają z równowagi, więc metoda sił nie ma tu czego szukać.</p>
-        <Przyciski><Przycisk znak={Link2} wariant="glowny" onClick={() => otworzZadanie('belka')}>Pokaż na belce z trzema podporami</Przycisk></Przyciski>
+        <Przyciski>
+          <Przycisk znak={ZnakPrzedzialow} wariant="glowny" onClick={() => wybierzMetode('wewnetrzne')}>Pokaż reakcje i siły</Przycisk>
+          <Przycisk znak={Link2} onClick={() => otworzZadanie('belka')}>Pokaż na belce z trzema podporami</Przycisk>
+        </Przyciski>
       </div>
     );
   }

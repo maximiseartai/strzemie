@@ -106,7 +106,7 @@ function MnozenieSil({ rzeczywisty, jednostkowy, iloczyn, EI, nazwy, jednostki, 
               );
             })}
           </tbody>
-          <tfoot><tr><th scope="row" colSpan={krotnosci ? 5 : 4}><Wzor tex={`${nazwy.wynik}\\cdot EA`} /></th><td><b>{W4(iloczyn!.suma * EI)}</b></td></tr></tfoot>
+          <tfoot><tr><th scope="row" colSpan={krotnosci ? 5 : 4}><span className="tylko-czytnik">Razem </span><Wzor tex={`${nazwy.wynik}\\cdot EA`} /></th><td><b>{W4(iloczyn!.suma * EI)}</b></td></tr></tfoot>
         </table>
       )}
     </div>
@@ -295,7 +295,7 @@ function TabelaFigur({ iloczyn, EI, litery, nazwy, czynna, onWskaz, prety, zakry
           );
         })}
       </tbody>
-      <tfoot><tr><th scope="row" colSpan={krotnosci ? 4 : 3}><Wzor tex={`${nazwy.wynik}${litery === 'EA' ? '\\cdot EA' : '\\cdot EI'}`} /></th><td><b>{W4(iloczyn.suma * EI)}</b></td></tr></tfoot>
+      <tfoot><tr><th scope="row" colSpan={krotnosci ? 4 : 3}><span className="tylko-czytnik">Razem </span><Wzor tex={`${nazwy.wynik}${litery === 'EA' ? '\\cdot EA' : '\\cdot EI'}`} /></th><td><b>{W4(iloczyn.suma * EI)}</b></td></tr></tfoot>
     </table>
   );
 }

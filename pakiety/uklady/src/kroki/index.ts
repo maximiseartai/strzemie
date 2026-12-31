@@ -9,7 +9,7 @@ import { rachunek } from './sily.ts';
 
 export { jestKratownica, type Czesc, type Rozdzial } from './rownowaga.ts';
 export { przekrojRittera, type PrzekrojRittera } from './kratownica.ts';
-export { rachunek, type Dzialanie, type Rachunek } from './sily.ts';
+export { rachunek, wypadkoweObciazen, type Dzialanie, type Kawalek, type Rachunek } from './sily.ts';
 
 /** @param mnozniki po jednym na przypadek z dokumentu. Brak = obciążenia tak, jak je położono */
 export function krokiUkladu(wynik: Policzony, mnozniki?: readonly number[]): Rozdzial[] {

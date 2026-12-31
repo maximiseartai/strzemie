@@ -40,15 +40,18 @@ export function momentWzgledem(d: Dzialanie, punkt: Trojka): Trojka {
   return [d.moment[0] + m[0], d.moment[1] + m[1], d.moment[2] + m[2]];
 }
 
-/** Wypadkowa każdego obciążenia, tam gdzie przecina swój pręt. Ciężar własny to po jednej sile na przypadek. */
-export function wypadkoweObciazen({ wynik: { model }, mnozniki }: Rachunek): Dzialanie[] {
+/** Kawałek konstrukcji, na przykład wszystko po jednej stronie przegubu. Numery prętów i węzłów. */
+export interface Kawalek { prety: ReadonlySet<number>; wezly: ReadonlySet<number> }
+
+/** Wypadkowa każdego obciążenia, tam gdzie przecina swój pręt. Ciężar własny to po jednej sile na przypadek. @param z tylko to, co leży na tym kawałku */
+export function wypadkoweObciazen({ wynik: { model }, mnozniki }: Rachunek, z?: Kawalek): Dzialanie[] {
   const { uklad } = model;
   const mnoznik = new Map(uklad.przypadki.map((p, i) => [p.id, mnozniki[i]!]));
   const jedno = (o: ObciazenieUkladu | null, idPrzypadku: string): Omit<Dzialanie, 'co' | 'id' | 'nazwa'>[] => {
     const przypadek = uklad.przypadki.find((p) => p.id === idPrzypadku)!;
     const { ciezarWlasny: _, ...bezCiezaru } = przypadek;
     const rozlozone = rozlozObciazenia({ ...model, uklad: { ...uklad, przypadki: [o ? bezCiezaru : przypadek], obciazenia: o ? [o] : [] } });
-    return wypadkowe(model, rozlozone.przypadki[0]!, rozlozone.granice, mnoznik.get(idPrzypadku)!);
+    return wypadkowe(model, rozlozone.przypadki[0]!, rozlozone.granice, mnoznik.get(idPrzypadku)!, z);
   };
   return [
     ...uklad.przypadki.flatMap((p) => (p.ciezarWlasny ? jedno(null, p.id).map((d): Dzialanie => ({ co: 'obciazenie', id: p.id, nazwa: p.nazwa, ...d })) : [])),
@@ -56,7 +59,7 @@ export function wypadkoweObciazen({ wynik: { model }, mnozniki }: Rachunek): Dzi
   ].filter((d) => niezerowe([...d.sila, ...d.moment]));
 }
 
-function wypadkowe(model: Model, { prety, wezly }: ReturnType<typeof rozlozObciazenia>['przypadki'][number], granice: readonly Float64Array[], c: number): Omit<Dzialanie, 'co' | 'id' | 'nazwa'>[] {
+function wypadkowe(model: Model, { prety, wezly }: ReturnType<typeof rozlozObciazenia>['przypadki'][number], granice: readonly Float64Array[], c: number, z?: Kawalek): Omit<Dzialanie, 'co' | 'id' | 'nazwa'>[] {
   let F: Trojka = [0, 0, 0];
   let M: Trojka = [0, 0, 0];
   const dodaj = (sila: Trojka, moment: Trojka, gdzie: Trojka) => {
@@ -65,7 +68,7 @@ function wypadkowe(model: Model, { prety, wezly }: ReturnType<typeof rozlozObcia
     M = [M[0] + c * (moment[0] + m[0]), M[1] + c * (moment[1] + m[1]), M[2] + c * (moment[2] + m[2])];
   };
   prety.forEach((o, nr) => {
-    if (!o) return;
+    if (!o || (z && !z.prety.has(nr))) return;
     const { osie, od } = model.prety[nr]!;
     const a = miejsceWezla(model, od);
     const g = granice[nr]!;
@@ -85,6 +88,7 @@ function wypadkowe(model: Model, { prety, wezly }: ReturnType<typeof rozlozObcia
     }
   });
   model.wezly.forEach((_, w) => {
+    if (z && !z.wezly.has(w)) return;
     const v = wOsiachGlobalnych(model, wezly, w);
     if (niezerowe([...v.sila, ...v.moment])) dodaj(v.sila, v.moment, miejsceWezla(model, w));
   });

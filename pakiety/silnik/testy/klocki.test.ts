@@ -302,6 +302,6 @@ describe('układ klocków', () => {
   });
 
   it('wypadkowe τ pomija składową, której nie znamy', () => {
-    expect(wypadkoweTau({ sigma: 0, tau: { x: null, y: -3 } })).toBe(3);
+    expect(wypadkoweTau({ tau: { x: null, y: -3 } })).toBe(3);
   });
 });

@@ -31,7 +31,7 @@ describe('200 losowych układów', () => {
         zgodne(praca.razem, ruchPunktu(z, [przyczyna], kierunek), skala(praca), `ziarno ${ziarno}, ${przyczyna}, ${kierunek}`);
         const { przypadki } = z.uklad;
         const nr = (id: string) => przypadki.findIndex((p) => p.id === id);
-        zgodne(praca.razem, pracaWirtualna(z.wynik, nr({ poziomo: 'jedynka-x', pionowo: 'jedynka-y', obrot: 'jedynka-fi' }[kierunek]), nr(przyczyna)).razem, skala(praca), `praca w silniku, ziarno ${ziarno}`);
+        zgodne(praca.razem, pracaWirtualna(z.wynik, nr(`jedynka-${kierunek}`), nr(przyczyna)).razem, skala(praca), `praca w silniku, ziarno ${ziarno}`);
         porownane++;
       }
     }

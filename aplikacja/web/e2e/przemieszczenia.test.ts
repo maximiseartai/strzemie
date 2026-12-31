@@ -161,8 +161,40 @@ test('kratownica: siły w prętach, tabela prętów i dobór rury', async ({ pag
   await otworz(page, 'Kratownica');
   await expect(krok(page, 'mnozenie').getByRole('columnheader', { name: 'Pręt' })).toBeVisible();
   await page.getByRole('region', { name: 'Dane zadania' }).getByRole('button', { name: /^Sztywność/ }).click();
-  await page.getByRole('button', { name: 'Dobierz profil' }).click();
-  await expect(page.getByText(/^RK .* we wszystkich prętach/)).toBeVisible();
+  await page.getByRole('button', { name: 'Profile', exact: true }).click();
+  await expect(page.getByRole('region', { name: 'Wszystkie pręty' })).toContainText(/Naprężenie [\d,]+\sMPa, pręt D2/);
+  await expect(page.getByRole('combobox', { name: 'Profil, Wszystkie pręty' })).toHaveText(/^RK /);
+});
+
+test('rama z dwoma profilami: grupy, stosunek sztywności, dobór i naprężenia w obu', async ({ page }) => {
+  await otworz(page, 'Rama z ukośnym słupem', 'Metoda sił');
+  await page.getByRole('region', { name: 'Dane zadania' }).getByRole('button', { name: /^Sztywność/ }).click();
+  await page.getByRole('button', { name: 'Profile', exact: true }).click();
+  const [slupy, rygiel] = [page.getByRole('region', { name: 'Grupa 1' }), page.getByRole('region', { name: 'Grupa 2' })];
+  await expect(slupy.getByRole('heading')).toHaveText('Grupa 1 AB, CD');
+  await wybierz(page, 'Rodzina profili, Grupa 2', 'HEB');
+  await wybierz(page, 'Profil, Grupa 2', 'HEB 320');
+  await expect(rygiel).toContainText(/I = 30\s820\scm⁴/);
+  await page.getByRole('textbox', { name: 'Dopuszczalne σ, MPa' }).fill('5');
+  await page.keyboard.press('Enter');
+  await expect(rygiel).toContainText('za duże');
+  await page.getByRole('textbox', { name: 'Dopuszczalne σ, MPa' }).fill('150');
+  await page.keyboard.press('Enter');
+  await page.getByRole('button', { name: 'Dobierz profile' }).click();
+  await expect(page.getByText('za duże')).toHaveCount(0);
+  // Układ podstawowy odsłania kroki: stosunek sztywności przed współczynnikami i naprężenia na końcu.
+  await krok(page, 'podstawowy').getByRole('button', { name: /^Bez więzi/ }).first().click();
+  await expect(krok(page, 'profile').locator('h3')).toContainText('EI');
+  await otworzKrok(page, 'naprezenia');
+  await expect(krok(page, 'naprezenia').getByRole('heading', { level: 4 })).toHaveCount(2);
+  await expect(krok(page, 'naprezenia')).toContainText('Każda grupa mieści się');
+  // Pręt przechodzi do drugiej grupy, a ⌘Z go oddaje.
+  await rygiel.getByRole('button', { name: 'CD', exact: true }).click();
+  await expect(slupy.getByRole('heading')).toHaveText('Grupa 1 AB');
+  await page.keyboard.press('ControlOrMeta+z');
+  await expect(slupy.getByRole('heading')).toHaveText('Grupa 1 AB, CD');
+  await wybierz(page, 'Rodzina profili, Grupa 1', 'Z innych tablic');
+  await expect(slupy.getByRole('textbox', { name: 'Moment I, cm⁴' })).toBeVisible();
 });
 
 test('zapis z innej uczelni zmienia litery, a nie liczby', async ({ page }) => {
@@ -171,4 +203,54 @@ test('zapis z innej uczelni zmienia litery, a nie liczby', async ({ page }) => {
   await wybierz(page, 'Oznaczenia z uczelni', 'Wrocław');
   await expect(krok(page, 'stopien')).not.toContainText('SSN');
   await expect(page.getByRole('button', { name: 'V', exact: true })).toHaveAttribute('aria-pressed', 'true');
+});
+
+test('temperatura po obu stronach jednego pręta, a potem znowu jak przy reszcie', async ({ page }) => {
+  await otworz(page, 'Rama z ukośnym słupem');
+  const dane = page.getByRole('region', { name: 'Dane zadania' });
+  await dane.getByRole('button', { name: /^Temperatura/ }).click();
+  await page.getByRole('button', { name: 'Dodaj: Temperatura' }).click();
+  await wybierz(page, 'Pręt do temperatury', 'Pręt CD');
+  const prawa = page.getByRole('textbox', { name: 'Z prawej, °C' });
+  await expect(prawa).toHaveValue('25');
+  await prawa.fill('40');
+  await prawa.press('Enter');
+  await expect(dane.getByRole('button', { name: /^Temperatura/ })).toContainText(/40, 25 i −5\s°C/);
+  await expect(page.getByRole('group', { name: 'Konstrukcja po przemieszczeniu' }).getByText('40°')).toBeVisible();
+  await page.getByRole('button', { name: 'Jak przy reszcie' }).click();
+  await expect(prawa).toHaveValue('25');
+});
+
+test('przegub: obrót każdej strony osobno i wzajemny, każdy ze swoim momentem jednostkowym', async ({ page }) => {
+  await otworz(page, 'Rama z przegubem');
+  const z = przygotujPrzemieszczenie(PRZYKLADY.ramaPrzegub.uklad(), { wezel: 'G' });
+  if (!z.ok) throw new Error('rama ma stać');
+  const punkt = page.getByRole('slider', { name: 'Punkt na konstrukcji' });
+  // Strzałka staje na każdym mijanym węźle: B, a po nim G.
+  await punkt.press('Home');
+  for (let i = 0; i < 20 && !(await punkt.getAttribute('aria-valuetext'))!.startsWith('węzeł G'); i++) await punkt.press('Shift+ArrowRight');
+  const odczyt = page.getByRole('group', { name: 'Przemieszczenie punktu' });
+  const mrad = (k: 'obrot:BG' | 'obrot:GC' | 'obrot:') => `${tekst(Math.abs(1000 * ruchPunktu(z, ['sily'], k)))}\u202fmrad`;
+  await odczyt.getByRole('button', { name: /^φBG/ }).click();
+  await expect(odpowiedz(page).getByRole('heading')).toHaveText(new RegExp(`^Pręt BG przy G obróci się o ${mrad('obrot:BG')}`));
+  await odczyt.getByRole('button', { name: /^φGC/ }).click();
+  await expect(odpowiedz(page).getByRole('heading')).toContainText(mrad('obrot:GC'));
+  await odczyt.getByRole('button', { name: /^Δφ/ }).click();
+  await expect(odpowiedz(page).getByRole('heading')).toHaveText(`W przegubie G pręty obrócą się względem siebie o ${mrad('obrot:')}`);
+  await expect(krok(page, 'jednostkowy')).toContainText('Para momentów 1 w przegubie');
+  await otworzKrok(page, 'wynik');
+  await expect(krok(page, 'wynik').getByRole('columnheader')).toHaveText(['Przyczyna', 'poziomo', 'pionowo', 'obrót BG', 'obrót GC', 'obrót wzajemny', 'wypadkowa']);
+});
+
+test('wypadkowa: strzałka z kątem, a klik prowadzi do szkicu ze składowymi', async ({ page }) => {
+  await otworz(page, 'Rama z przegubem');
+  const z = przygotujPrzemieszczenie(PRZYKLADY.ramaPrzegub.uklad(), { wezel: 'B' });
+  if (!z.ok) throw new Error('rama ma stać');
+  const [u, v] = [ruchPunktu(z, ['sily'], 'poziomo'), ruchPunktu(z, ['sily'], 'pionowo')];
+  const kat = `${tekst(Number(((Math.atan2(Math.abs(v), Math.abs(u)) * 180) / Math.PI).toPrecision(3)))}°`;
+  await page.getByRole('group', { name: 'Przemieszczenie punktu' }).getByRole('button', { name: `δ ${tekst(1000 * Math.hypot(u, v))}\u202fmm ${kat} do poziomu` }).click();
+  await expect(krok(page, 'wynik').getByRole('img', { name: `Punkt B przesuwa się o ${tekst(1000 * Math.hypot(u, v))}\u202fmm w prawo i w dół, ${kat} od poziomu` })).toBeInViewport();
+  // Belka z obciążeniem pionowym idzie prosto w dół, więc wypadkowa niczego by nie dodała.
+  await wybierz(page, 'Układ', 'Belka na trzech podporach');
+  await expect(page.getByRole('group', { name: 'Przemieszczenie punktu' }).getByRole('button', { name: /^δ/ })).toHaveCount(0);
 });

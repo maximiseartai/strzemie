@@ -138,7 +138,7 @@ export function SilyWPretach({ wynik, stan, rzut, zapis, czynny = null, onWskaz 
 }
 
 /** Krotności sztywności przy prętach, które mają inną niż porównawcza. */
-export function Sztywnosci({ uklad, rzut, krotnosci, zapis }: { uklad: Uklad; rzut: Rzut; krotnosci: readonly number[]; zapis: (k: number) => string }) {
+export function Sztywnosci({ uklad, rzut, krotnosci, zapis }: { uklad: Uklad; rzut: Rzut; krotnosci: readonly number[]; zapis: (k: number, nr: number) => string }) {
   if (krotnosci.every((k) => Math.abs(k - 1) < 1e-6)) return null;
   return (
     <g pointerEvents="none">
@@ -147,7 +147,7 @@ export function Sztywnosci({ uklad, rzut, krotnosci, zapis }: { uklad: Uklad; rz
         // Obciążenie leży zwykle na górze, więc sztywność stoi pod prętem, w jednej trzeciej długości.
         const [x, y] = [q.a[0] + (q.b[0] - q.a[0]) / 3 + q.dol[0] * 14, q.a[1] + (q.b[1] - q.a[1]) / 3 + q.dol[1] * 14];
         const pionowy = Math.abs(q.wzdluz[1]) > 0.5;
-        return <text key={p.id} className={css.nazwa} x={x} y={y + 4} textAnchor={pionowy ? (q.dol[0] > 0 ? 'start' : 'end') : 'middle'}>{zapis(krotnosci[nr]!)}</text>;
+        return <text key={p.id} className={css.nazwa} x={x} y={y + 4} textAnchor={pionowy ? (q.dol[0] > 0 ? 'start' : 'end') : 'middle'}>{zapis(krotnosci[nr]!, nr)}</text>;
       })}
     </g>
   );

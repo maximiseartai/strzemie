@@ -13,6 +13,11 @@ export interface PunktZNaprezeniem extends XY {
   tau: number;
   tauX: number | null;
   tauY: number | null;
+  /** Część od siły poprzecznej i od skręcania, bez znaku. */
+  tauV: number;
+  tauS: number;
+  /** Część poziomej albo pionowej składowej od siły poprzecznej nie wynika z samej równowagi. */
+  nieznana: boolean;
   huber: number;
   treska: number;
 }
@@ -24,7 +29,7 @@ export function punkty(p: PrzekrojKlockow, sily: SilyKlockow, wybrane: readonly 
     const s = pole(w);
     if (!s) return [];
     const tau = wypadkoweTau(s);
-    return [{ ...w, litera: String.fromCharCode(65 + i), sigma: s.sigma, tau, tauX: s.tau.x, tauY: s.tau.y, huber: naprezenieHubera(s.sigma, tau), treska: naprezenieTreski(s.sigma, tau) }];
+    return [{ ...w, litera: String.fromCharCode(65 + i), sigma: s.sigma, tau, tauX: s.tau.x, tauY: s.tau.y, tauV: wypadkoweTau({ tau: s.odSily }), tauS: Math.hypot(s.odSkrecania.x, s.odSkrecania.y), nieznana: s.odSily.x === null || s.odSily.y === null, huber: naprezenieHubera(s.sigma, tau), treska: naprezenieTreski(s.sigma, tau) }];
   });
 }
 

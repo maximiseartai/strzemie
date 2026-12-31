@@ -4,15 +4,20 @@
  */
 import { OGRANICZENIA, temperaturaZPomiarow, ukladZBelki, zUklad, type ObciazenieUkladu, type PodporaWezla, type Pret, type Ruch, type Uklad, type Wezel } from '@strzemie/uklady';
 import type { Projekt } from '@strzemie/silnik';
-import { przyczynaObciazenia, zdejmijCiezar } from '@strzemie/metody';
+import { przyczynaObciazenia, zdejmijCiezar, zProfilami, type ProfilePretow } from '@strzemie/metody';
 import { jestUkladem, type BelkaAlboUklad } from '../stan/dokument.ts';
 
-/** °C. `naZewnatrz` to strona dalsza od środka konstrukcji, a w belce góra. */
-export interface Temperatury { naZewnatrz: number; wSrodku: number; montaz: number }
+/**
+ * °C. `naZewnatrz` to strona dalsza od środka konstrukcji, a w belce góra. Pręt, obok którego jest inaczej, ma własną parę: góra i dół przekroju,
+ * czyli w pręcie pionowym lewa i prawa strona.
+ */
+export interface Temperatury { naZewnatrz: number; wSrodku: number; montaz: number; prety?: Readonly<Record<string, readonly [gora: number, dol: number]>> }
 
 export interface Zadanie {
   uklad: Uklad;
   temperatury: Temperatury | null;
+  /** Profile w grupach prętów zamiast sztywności zapisanych w układzie. */
+  profile?: ProfilePretow | null;
 }
 
 const trzyma = (ruchy: Partial<Record<Ruch, true | number>>): PodporaWezla => ({
@@ -119,14 +124,17 @@ export function goraNaZewnatrz(uklad: Uklad, pret: Pret): boolean {
   return odSrodka > -1e-9;
 }
 
-/** Dokument do obliczeń: temperatury z trzech liczb zamieniają się w obciążenia prętów. */
-export function zlozUklad({ uklad, temperatury: t }: Zadanie): Uklad {
+/** Temperatura nad górą i pod dołem przekroju tego pręta. */
+export const temperaturyPreta = (uklad: Uklad, pret: Pret, t: Temperatury): readonly [gora: number, dol: number] => t.prety?.[pret.id] ?? (goraNaZewnatrz(uklad, pret) ? [t.naZewnatrz, t.wSrodku] : [t.wSrodku, t.naZewnatrz]);
+
+/** Dokument do obliczeń: profile zamieniają się w sztywności, a temperatury z trzech liczb w obciążenia prętów. */
+export function zlozUklad({ uklad: zadany, temperatury: t, profile }: Zadanie): Uklad {
+  const uklad = profile ? zProfilami(zadany, profile) : zadany;
   if (!t) return uklad;
   return {
     ...uklad,
     obciazenia: [...uklad.obciazenia.filter((o) => przyczynaObciazenia(o) !== 'temperatura'), ...uklad.prety.map((q): ObciazenieUkladu => {
-      const [gora, dol] = goraNaZewnatrz(uklad, q) ? [t.naZewnatrz, t.wSrodku] : [t.wSrodku, t.naZewnatrz];
-      return { id: `t-${q.id}`, przypadek: uklad.przypadki[0]!.id, rodzaj: 'temperatura', prety: [q.id], ...temperaturaZPomiarow(gora, dol, t.montaz) };
+      return { id: `t-${q.id}`, przypadek: uklad.przypadki[0]!.id, rodzaj: 'temperatura', prety: [q.id], ...temperaturaZPomiarow(...temperaturyPreta(uklad, q, t), t.montaz) };
     })],
   };
 }

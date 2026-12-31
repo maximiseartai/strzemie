@@ -225,6 +225,89 @@
 .sposob > :first-child {
   flex: 0 1 22rem;
 }
+/* Moment skręcający i siła poprzeczna na przekroju. */
+.dzialanie path:nth-of-type(odd) {
+  fill: none;
+  stroke: var(--tekst);
+  stroke-width: 2;
+}
+.dzialanie path:nth-of-type(even) {
+  fill: var(--tekst);
+}
+.dzialanie text {
+  fill: var(--tekst);
+  stroke: var(--tlo);
+  stroke-width: 4;
+  paint-order: stroke;
+  font-family: var(--kroj-waski);
+  font-size: var(--t-1);
+  font-weight: 600;
+}
+
+/* ---- Ściskanie osiowe ---- */
+
+.slup {
+  display: grid;
+  grid-template-columns: minmax(0, 22rem) minmax(0, 26rem);
+  align-items: start;
+  gap: var(--o-3) var(--o-4);
+}
+.podparcie {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 13rem);
+  align-items: center;
+  gap: var(--o-2);
+}
+.podparcie > span {
+  color: var(--tekst-2);
+}
+.krzywaWyboczenia {
+  width: 100%;
+  max-width: 26rem;
+  height: auto;
+}
+.krzywaWyboczenia path {
+  fill: none;
+}
+.osWykresu {
+  stroke: var(--tekst-2);
+}
+.pomocnicza,
+.nieObowiazuje {
+  stroke: color-mix(in oklab, var(--tekst) 50%, var(--tlo));
+  stroke-dasharray: 3 3;
+}
+.krzywa {
+  stroke: var(--dane-3);
+  stroke-width: 2;
+}
+.punktWyboczenia {
+  fill: var(--tlo);
+  stroke: var(--dane-3);
+  stroke-width: 2;
+}
+.punktWyboczenia[data-decyduje] {
+  fill: var(--dane-3);
+}
+.opisOsi,
+.literaPlaszczyzny {
+  fill: var(--tekst-2);
+  font-family: var(--kroj-waski);
+  font-size: var(--t-1);
+}
+.literaPlaszczyzny {
+  fill: var(--tekst);
+  stroke: var(--tlo);
+  stroke-width: 4;
+  paint-order: stroke;
+  font-weight: 600;
+}
+@container (max-width: 47rem) {
+  .slup {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 .zBliska {
   display: flex;
   flex-wrap: wrap;
@@ -351,6 +434,9 @@
 }
 
 @media (max-width: 47.99em) {
+  .slup {
+    grid-template-columns: minmax(0, 1fr);
+  }
   .dokument {
     height: auto;
     overflow: visible;

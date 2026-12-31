@@ -20,5 +20,5 @@ export { dobierzZbrojenieSlupa, krokiSlupaUkladu, policzSlupUkladu, type SlupUkl
 export { ID_SLUPA, slupNaPodporach, slupZSilami, type KoniecSlupa, type SilyNaGlowicy, type SilyWpisane } from './gotowy-slup.ts';
 export { ID_STOPY, nowaStopa, policzStopeUkladu, slupStopy, zmienSlupStopy, type StopaUkladu } from './stopa.ts';
 export * from './gotowe.ts';
-export { jestKratownica, krokiUkladu, przekrojRittera, rachunek, type Czesc, type Dzialanie, type PrzekrojRittera, type Rachunek, type Rozdzial } from './kroki/index.ts';
+export { jestKratownica, krokiUkladu, przekrojRittera, rachunek, wypadkoweObciazen, type Czesc, type Dzialanie, type Kawalek, type PrzekrojRittera, type Rachunek, type Rozdzial } from './kroki/index.ts';
 export { rozdzialDrugiegoRzedu, rozdzialSilyKrytycznej } from './kroki/statecznosc.ts';

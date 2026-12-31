@@ -107,6 +107,8 @@ export function Segmenty<T extends string>({ nazwa, wartosc, opcje, onZmiana }: 
 
 interface PropsPola {
   etykieta: ReactNode;
+  /** Nazwa dla czytnika, gdy etykieta ma indeks albo znak. */
+  nazwa?: string;
   jednostka: string;
   wartosc: number;
   onZmiana: (wartosc: number) => void;
@@ -125,7 +127,7 @@ interface PropsPola {
 
 /** Pole liczbowe. Przyjmuje przecinek i kropkę, etykietę można przeciągać w poziomie. */
 export function PoleLiczbowe({
-  etykieta, jednostka, wartosc, onZmiana, onKoniec, krok, krokMaly = krok / 10, krokDuzy = krok * 10, min, max, miejsca, stale = false, blad,
+  etykieta, nazwa = typeof etykieta === 'string' ? etykieta : undefined, jednostka, wartosc, onZmiana, onKoniec, krok, krokMaly = krok / 10, krokDuzy = krok * 10, min, max, miejsca, stale = false, blad,
 }: PropsPola) {
   const idBledu = useId();
   return (
@@ -148,7 +150,7 @@ export function PoleLiczbowe({
       <NumberField.Group className={css.wejscieRama} {...(blad ? { 'data-blad': '' } : {})}>
         <NumberField.Input
           className={css.wejscie}
-          aria-label={typeof etykieta === 'string' ? `${etykieta}, ${jednostka}` : undefined}
+          aria-label={nazwa === undefined ? undefined : `${nazwa}, ${jednostka}`}
           aria-invalid={blad ? true : undefined}
           aria-describedby={blad ? idBledu : undefined}
           {...zaznaczPoKliku}

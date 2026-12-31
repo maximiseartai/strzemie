@@ -29,6 +29,12 @@ cd weryfikacja && uv run przemieszczenia.py # metoda sił i przemieszczenia, ok.
 npx tsx weryfikacja/porownaj-przemieszczenia.ts
 cd weryfikacja && uv run metody.py       # metoda przemieszczeń, nośność graniczna i drgania, ok. 8 s
 npx tsx weryfikacja/porownaj-metody.ts
+cd weryfikacja && uv run skrecanie.py    # naprężenia od skręcania w przekrojach z klocków, ok. 12 s
+npx tsx weryfikacja/porownaj-skrecanie.ts
+cd weryfikacja && uv run wyboczenie.py   # siła krytyczna pręta z klocków, po klocki.py, ok. 2 s
+npx tsx weryfikacja/porownaj-wyboczenie.ts
+cd weryfikacja && uv run przedzialy.py   # N, T i M w przekrojach ram i reakcje, ok. 7 s
+npx tsx weryfikacja/porownaj-przedzialy.ts
 cd weryfikacja && uv run stopa.py # naprężenia pod stopą, momenty i przebicie
 npx tsx weryfikacja/porownaj-stopa.ts
 cd weryfikacja && uv run strop.py # stropy i płyty: siły między elementami
@@ -53,6 +59,9 @@ Kod wyjścia porównania: 0 = zgodne, 1 = przekroczona tolerancja albo wielkoś�
 | `odniesienie/lico.json` | 100 belek ciągłych z 230 podporami pośrednimi |
 | `odniesienie/przemieszczenia.json` | 160 belek, ram i kratownic z siłami, temperaturą i osiadaniami |
 | `odniesienie/metody.json` | po 60 belek i ram dla metody przemieszczeń klasycznie, macierzowo, nośności granicznej i drgań |
+| `odniesienie/skrecanie.json` | 43 przekroje z rozwiązaniem zamkniętym i 10 profili z siatki trójkątów |
+| `odniesienie/wyboczenie.json` | 120 prętów o przekrojach z `klocki.json`, w dwóch płaszczyznach podpartych różnie |
+| `odniesienie/przedzialy.json` | 80 belek, ram i kratownic: siły w siedmiu przekrojach każdego pręta i reakcje |
 | `roznica/` | drugi program do belek i losowe pomyłki dla `porownaj-roznica.ts`, wyniki w [docs/ROZNICA.md](../docs/ROZNICA.md) |
 | `belki.py`, `geometria.py` | generator zestawu, położenia prętów |
 | `przekroje.py`, `norma.py`, `statyka.py` | nakładki na biblioteki |
@@ -88,6 +97,44 @@ Zerowa różnica przy ścinaniu i rysach znaczy tylko, że oba zespoły tak samo
 | stopień niewyznaczalności | 160 | 0 | 0 |
 
 Siedem zadań z zajęć jest porównanych krok po kroku z rozwiązaniami prowadzących w `pakiety/metody/testy/zadania.test.ts`.
+
+## Wzory w przedziałach ramy i reakcje
+
+`przedzialy.py` nie zna przedziałów: siły w każdym przekroju sumuje z tego, co leży przed nim. Porównanie liczy wzór z tekstu, który widzi student, więc sprawdza też zaokrąglenie współczynników.
+
+| Wielkość, 80 układów od 0 do 4 razy niewyznaczalnych | Porównań | Największa różnica | Tolerancja |
+|---|---:|---:|---:|
+| N, T i M w przekroju | 11 319 | < 0,00001% | 0,001% |
+| to samo z wypisanego wzoru | 11 319 | 0,016 kN i kNm | 0,045 |
+| największy moment pręta | 539 | 0,00003% | 0,001% |
+| reakcje | 385 | < 0,00001% | 0,001% |
+| \|N\|/A + \|M\|/W w dwóch grupach prętów | 149 | 0,00004% | 0,001% |
+| obrót pręta tuż przy przegubie, z odkształcenia i z pracy | 32 | < 0,00001% | 0,01% |
+
+## Skręcanie przekrojów z klocków
+
+Silnik ma na brzegu przekroju funkcję spaczenia i z niej bierze τ. `skrecanie.py` liczy prostokąty szeregiem Saint-Venanta, koła, rury i trójkąty wzorami zamkniętymi, a profile walcowane siatką sectionproperties, tuż pod powierzchnią ścianek.
+
+| Wielkość | Porównań | Największa różnica | Tolerancja |
+|---|---:|---:|---:|
+| τ w prostokątach, kołach, rurach i trójkątach | 398 | 0,35% | 0,4% |
+| moment bezwładności na skręcanie tych figur | 43 | 0,02% | 0,2% |
+| τ w ściankach profili, do siatki | 144 | 0,54% | 1% |
+| moment bezwładności profili, do siatki | 10 | 0,55% | 1% |
+
+W ostrym narożu wklęsłym teoria daje τ nieskończone, więc liczba zależy tam od podziału brzegu. Program nie proponuje takich miejsc do sprawdzenia.
+
+## Pręt ściskany osiowo
+
+`wyboczenie.py` nie zna wzoru Eulera ani współczynników μ. Siłę krytyczną daje najmniejsza wartość własna belki z 40 elementów, osobno w dwóch płaszczyznach, a smukłość graniczną połowienie.
+
+| Wielkość, 120 prętów, 81 smukłych i 39 krępych | Największa różnica | Tolerancja |
+|---|---:|---:|
+| większa z dwóch smukłości | 0,00003% | 0,002% |
+| smukłość graniczna | < 0,00001% | 0,002% |
+| siła krytyczna | 0,00009% | 0,002% |
+
+Na liście ekranu μ dla utwierdzenia i przegubu to 0,7, jak na zajęciach. Dokładnie jest 0,69916, więc siła wychodzi o 0,24% mniejsza.
 
 ## Metoda przemieszczeń, nośność graniczna i drgania
 

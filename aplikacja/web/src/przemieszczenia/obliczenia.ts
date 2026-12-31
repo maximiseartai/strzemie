@@ -3,7 +3,7 @@ import { useMemo } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { jestKratownica, osOdksztalcona, policzUklad, type Policzony, type Uklad, type WynikUkladu } from '@strzemie/uklady';
 import {
-  dzialaPrzyczyna, kierunkiPunktu, odPrzyczyn, PRZYCZYNY, sztywnoscPorownawcza, wedlugPrzyczyn, type Kierunek, type Przyczyna, type Punkt,
+  dzialaPrzyczyna, kierunkiPunktu, odPrzyczyn, PRZYCZYNY, rodzajKierunku, sztywnoscPorownawcza, wedlugPrzyczyn, type Kierunek, type Przyczyna, type Punkt,
 } from '@strzemie/metody';
 import type { BelkaAlboUklad } from '../stan/dokument.ts';
 import { useProjekt } from '../stan/projekt.ts';
@@ -89,5 +89,7 @@ export function wybranyPunkt(wynik: Policzony, punkt: Punkt | null, kierunek: Ki
   const naj = startowy ?? najdalej(wynik);
   const p = jest ? punkt : naj.punkt;
   const mozliwe = kierunkiPunktu(uklad, p);
-  return { punkt: p, kierunek: kierunek && mozliwe.includes(kierunek) ? kierunek : mozliwe.includes(naj.kierunek) ? naj.kierunek : mozliwe[0]! };
+  // Kto patrzył na obrót, w przegubie dostaje obrót pierwszej strony, a poza nim znowu zwykły.
+  const taSama = kierunek && (mozliwe.includes(kierunek) ? kierunek : mozliwe.find((k) => rodzajKierunku(k) === rodzajKierunku(kierunek)));
+  return { punkt: p, kierunek: taSama ?? (mozliwe.includes(naj.kierunek) ? naj.kierunek : mozliwe[0]!) };
 }

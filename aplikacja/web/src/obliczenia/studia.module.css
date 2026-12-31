@@ -74,6 +74,9 @@
   border-collapse: collapse;
   table-layout: fixed;
 }
+.wartosci[data-kolumny='4'] {
+  width: 18rem;
+}
 .wartosci :is(th, td) {
   font-weight: 400;
   text-align: right;
@@ -92,7 +95,8 @@
   .przedzial {
     grid-template: 'przedzial' auto 'wzory' auto 'wartosci' auto / minmax(0, 1fr);
   }
-  .wartosci {
+  .wartosci,
+  .wartosci[data-kolumny='4'] {
     width: 100%;
   }
 }

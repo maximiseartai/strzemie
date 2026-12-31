@@ -25,7 +25,9 @@ export {
   type PrzekrojKlockow, type PunktWykresu, type SilyKlockow, type StanKlocka,
 } from './przekroj/naprezenia-klockow.ts';
 export { krokiRdzenia, osieGlowne, sladKlockow, type KrokRdzenia, type OsieGlowne } from './przekroj/klocki-kroki.ts';
+export { krokiPunktuKlockow } from './przekroj/punkt-klockow-kroki.ts';
 export { skrecanieKlockow, type SkrecanieKlockow } from './przekroj/scinanie-klockow.ts';
+export { krokiWyboczenia, naprezenieKrytyczne, smukloscGraniczna, wyboczenieKlockow, type PretSciskany, type Wyboczenie } from './przekroj/wyboczenie-klockow.ts';
 export { naprezenieHubera, naprezenieTreski, odksztalcenia, type Odksztalcenia } from './przekroj/wytezenie.ts';
 export { strefaSciskana, strefaWStacji, type StrefaSciskana } from './przekroj/strefa-sciskana.ts';
 export { obrotBelki, podporaWBok, podporyWzdluz, przestrzenBelki, skladowe, trzymanaZBoku, trzymaWBok, type Przestrzen, type Skladowe } from './przekroj/kierunek.ts';

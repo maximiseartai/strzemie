@@ -284,12 +284,14 @@ Rozpisuje je osobny pakiet, `pakiety/metody`. Korzysta z klocków tego silnika i
 | `zadanie.ts` | trzy przyczyny jako trzy przypadki, wybrany punkt, siła jednostkowa |
 | `figury.ts` | dzieli wykres na prostokąty, trójkąty i parabole, a każde pole mnoży przez rzędną pod środkiem ciężkości |
 | `praca.ts` | równanie pracy rozpisane na figury, sprężyny, ogrzanie i osiadania. Test porównuje sumę z `pracaWirtualna` |
-| `przemieszczenie.ts` | przemieszczenie punktu, także z wykresem jednostkowym z układu podstawowego |
+| `przemieszczenie.ts` | przemieszczenie punktu, także z wykresem jednostkowym z układu podstawowego, a w przegubie obrót każdej strony i wzajemny |
 | `wiezi.ts` | więzi do zdjęcia i kilka sprawdzonych układów podstawowych |
 | `metodaSil.ts` | δ, wyrazy wolne, równania, nałożenie, szczelina i kontrola kinematyczna |
+| `silyWPretach.ts` | wzory N, T i M w przedziałach każdego pręta, x od wybranego końca |
+| `reakcje.ts` | reakcje i równania, z których wychodzą. Wartości bierze z silnika, a równania, które dałyby co innego, odrzuca |
 | `linia.ts` | linia ugięcia belki o stałym EI jednym wzorem, z nawiasami Clebscha |
 | `stopien.ts`, `zapis.ts` | wzory i oznaczenia z Poznania, Wrocławia i Szczecina, cztery cyfry znaczące |
-| `profile.ts` | profile i naprężenie do doboru w projekcie |
+| `profile.ts` | grupy prętów z własnym profilem, E i naprężeniem dopuszczalnym, naprężenia w każdej grupie i dobór |
 
 Z czego składa się krok:
 
@@ -305,6 +307,15 @@ Z czego składa się krok:
 Test `wlasnosci.test.ts` przechodzi tę drogę na losowych układach: zdejmuje losowe więzi, liczy δ, rozwiązuje równania i dostaje te same wykresy co solver.
 
 Stan z układu podstawowego nie ma reakcji w miejscu zdjętej więzi, bo siła X jest tam obciążeniem. `nalozenie` wpisuje ją z powrotem jako reakcję, więc sprężyna, którą zdjęto, liczy się w kontroli tak jak na kartce.
+
+### Skąd liczby profili
+
+Mechanika budowli i dowolny przekrój biorą profile z jednego miejsca, `silnik/przekroj/profile-dane.ts`, a A, I i W liczą z tego samego brzegu z zaokrągleniami.
+
+- UPE: h, b, t_w i t_f z EN 10365, takie same jak w DIN 1026-2:2002-10. UPE 200 ma środnik 6,0 mm, a UPE 300 9,5 mm. Tak samo podają je [Peiner Träger](https://www.peiner-traeger.de/fileadmin/mediadb/ptg/produkte/lieferprogramm/ptg_technlp_upe.pdf) i [stahlhandel.pl](https://www.stahlhandel.pl/upload/public/strona/dokumenty/upe.pdf).
+- Na uczelniach krążą też tablice UPE z grubszym środnikiem i większym polem. W normach i katalogach, które udało się znaleźć, takich wymiarów nie ma, więc ich źródła nie znamy. Kto ma liczyć z takich tablic, wybiera „Z innych tablic” i przepisuje A, I, W i h.
+- Przy ceownikach liczymy zginanie względem osi mocniejszej. Skręcania od siły poza środkiem ścinania nie ma.
+- Profil na początek i „Dobierz profile” to najlżejsze z rodziny, przy których |N|/A + |M|/W od sił nie przekracza σ dopuszczalnego. Nowy profil zmienia stosunek sztywności, więc rachunek się powtarza, aż się ustali.
 
 ### Metoda przemieszczeń
 
