@@ -10,6 +10,7 @@ import { przestrzenBelki, trzymanaZBoku, type Przestrzen } from './przekroj/kier
 import { kawalkiPreta, type KawalekPreta } from './przekroj/kawalki.ts';
 import { poleKola, rozmiescPrety, type PretWPrzekroju } from './przekroj/prety.ts';
 import { rozciaganaPolka, rozpietosciZastepcze, wysiegi, zwezPolke, type RozpietosciZastepcze, type ZwezonaPolka } from './przekroj/wspolpraca.ts';
+import type { Plyta } from './plyta/schemat.ts';
 import type { Projekt } from './schemat.ts';
 import { stacjeStref, strefyPodpor, type StrefaPodpory } from './statyka/moment-podporowy.ts';
 import type { Sytuacja, Tablica } from './wyniki.ts';
@@ -36,6 +37,7 @@ export interface Sekcja {
   doX: number;
   prety: PretWPrzekroju[];
   strzemiona: StrzemionaSekcji | null;
+  zakotwieniaW_m?: number;
   /**
    * Przekrój, w którym ściskana półka ma szerokość współpracującą, 5.3.2.1. Osobno dla każdej strony rozciąganej, bo po przeciwnej leży inna
    * półka. Brak = pracuje na całej podanej szerokości.
@@ -61,6 +63,7 @@ export function pekajacy(model: Model, sekcja: Sekcja, rozciagana: Strona): { ge
 
 export interface Model {
   wyrownaneMomenty?: true;
+  plyta?: Plyta;
   projekt: Projekt;
   geometria: Geometria;
   /** Beton w chwili obciążenia, t₀. Przed 28. dniem jest słabszy od swojej klasy. Bierze go każde sprawdzenie nośności, rys i ugięcia. */
