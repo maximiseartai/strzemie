@@ -96,6 +96,7 @@
   font-family: var(--kroj-waski);
   font-variant-numeric: tabular-nums;
   text-align: right;
+  white-space: nowrap;
 }
 
 .lista {
