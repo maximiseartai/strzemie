@@ -16,7 +16,7 @@ const SEKUND = new Map([
   ['m', 60],
 ]);
 
-const zakonczone = (await GITHUB.przebiegi('status=completed')).filter(({ conclusion }) => conclusion === 'success' || conclusion === 'failure').slice(0, ILE_PRZEBIEGOW);
+const zakonczone = (await GITHUB.przebiegi('status=completed')).filter(({ conclusion, head_branch: galaz }) => galaz !== 'main' && (conclusion === 'success' || conclusion === 'failure')).slice(0, ILE_PRZEBIEGOW);
 
 const dzienniki = await Promise.all(
   zakonczone.map(async ({ id }) => (await promisify(execFile)('gh', ['run', 'view', String(id), '--log'], { maxBuffer: 2 ** 28 })).stdout),
