@@ -1,0 +1,30 @@
+.pytanie {
+  display: grid;
+  gap: var(--odstep-kontrolki);
+  margin-top: var(--odstep-grupy);
+}
+.pytanie h2 {
+  font-size: var(--t-2);
+  line-height: 1.5;
+}
+.trzyma {
+  display: grid;
+  align-content: start;
+  min-height: calc(3 * var(--t-2));
+  color: var(--tekst-2);
+}
+.krok {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--odstep-rzeczy) var(--odstep-kontrolki);
+  min-height: var(--cel);
+  margin: 0 var(--brzeg);
+}
+.krok p {
+  color: var(--tekst-2);
+}
+.zakres {
+  padding-top: var(--odstep-kontrolki);
+  color: var(--tekst-2);
+}

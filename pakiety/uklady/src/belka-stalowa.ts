@@ -21,7 +21,11 @@ export interface BelkaStalowaUkladu {
 
 export type WynikBelkiStalowej = ({ ok: true } & BelkaStalowaUkladu) | { ok: false; uwagi: Uwaga[] };
 
-const UGIECIE_BELKI_STROPOWEJ = 250;
+export const UGIECIE_BELKI_STROPOWEJ = 250;
+
+type ZalozeniaBelki = Pick<BelkaStalowa, 'obciazenieNa' | 'metoda' | 'ugiecieGraniczne'>;
+
+export const zalozeniaBelki = ({ obciazenieNa = 'gornyPas', metoda = 'walcowane', ugiecieGraniczne = UGIECIE_BELKI_STROPOWEJ }: ElementBelkaStalowa): ZalozeniaBelki => ({ obciazenieNa, metoda, ugiecieGraniczne });
 
 const RESZTA = 1e-6;
 
@@ -101,8 +105,7 @@ export function policzBelkeStalowa(u: Uklad, idElementu: string): WynikBelkiStal
   if (obciazenie.obliczenioweKNm <= 0) return nieDaSie('Na belce nic nie leży.');
 
   const belka: BelkaStalowa = {
-    rozpietoscM: L, przekroj, gatunek: element.gatunek, obliczenioweKNm: obciazenie.obliczenioweKNm, charakterystyczneKNm: obciazenie.charakterystyczneKNm, ktoTrzyma: ktoTrzyma(element.gornyPas, L),
-    obciazenieNa: element.obciazenieNa ?? 'gornyPas', metoda: element.metoda ?? 'walcowane', ugiecieGraniczne: element.ugiecieGraniczne ?? UGIECIE_BELKI_STROPOWEJ,
+    rozpietoscM: L, przekroj, gatunek: element.gatunek, obliczenioweKNm: obciazenie.obliczenioweKNm, charakterystyczneKNm: obciazenie.charakterystyczneKNm, ktoTrzyma: ktoTrzyma(element.gornyPas, L), ...zalozeniaBelki(element),
   };
 
   const policzona = policzBelke(belka);

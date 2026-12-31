@@ -1,7 +1,9 @@
 import type { Sprawdzenie } from '@strzemie/silnik';
 import type { IdSprawdzeniaStali } from '@strzemie/stal';
 import type { BelkaStalowaUkladu } from '@strzemie/uklady';
+import { zJednostka } from '../format.ts';
 import { zapasSlowami } from '../powloka/werdykt.ts';
+import { POWIEKSZENIE_UGIECIA, type KsztaltBelki } from './ksztalt.ts';
 
 type SprawdzenieStali = Sprawdzenie & { id: IdSprawdzeniaStali };
 
@@ -45,4 +47,12 @@ export function ktoTrzymaSlowem({ ktoTrzyma }: Pick<BelkaStalowaUkladu['belka'],
     case 'belki': return `belki poprzeczne w ${ktoTrzyma.gdzieM.length === 1 ? 'jednym miejscu' : `${ktoTrzyma.gdzieM.length} miejscach`}`;
     default: return ktoTrzyma satisfies never;
   }
+}
+
+export function coWidac({ pas }: Pick<KsztaltBelki, 'pas'>, ugiecieMm: number): string {
+  if (!pas) return `Belka ugina się o ${zJednostka(ugiecieMm, 'ugiecie')}. Na rysunku ${POWIEKSZENIE_UGIECIA} razy bardziej.`;
+
+  return pas.rodzaj === 'stoi'
+    ? `Górny pas wychyla się w bok o ${zJednostka(pas.wBokMm, 'ugiecie')}. Kształt jest powiększony.`
+    : 'Kształt jest z obliczeń. Jak daleko belka ucieknie, to już tylko pokaz.';
 }

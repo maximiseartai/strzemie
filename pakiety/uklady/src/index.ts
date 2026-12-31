@@ -72,7 +72,7 @@ export {
 
 export { ID_STOPY, nowaStopa, policzStopeUkladu, silyZRamy, slupStopy, zmienSlupStopy, type StopaUkladu, type StopaZSilami } from './stopa.ts';
 
-export { bezCiezaruBelki, policzBelkeStalowa, type BelkaStalowaUkladu, type WynikBelkiStalowej } from './belka-stalowa.ts';
+export { bezCiezaruBelki, policzBelkeStalowa, UGIECIE_BELKI_STROPOWEJ, zalozeniaBelki, type BelkaStalowaUkladu, type WynikBelkiStalowej } from './belka-stalowa.ts';
 
 export * from './gotowe.ts';
 

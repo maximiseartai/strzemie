@@ -1,5 +1,5 @@
 /** Stopa w przestrzeni: bryła z naciskiem gruntu pod spodem, a na niej siła, krawędzie, słup i obręcz przebicia do chwycenia. */
-import { useLayoutEffect, useMemo, useRef, type MouseEvent, type PointerEvent } from 'react';
+import { useLayoutEffect, useMemo, useRef } from 'react';
 import { Eye, Maximize } from 'lucide-react';
 import { Legenda } from '../scena/Legenda.tsx';
 import { RAMPA } from '../scena/mapy.ts';
@@ -8,7 +8,8 @@ import cssSceny from '../scena/scena.module.css';
 import { useUklad } from '../stan/uklad.ts';
 import { pokazPanel } from '../stan/widok.ts';
 import { Przycisk } from '../ui/index.tsx';
-import { podlaczObraz, reka, useKamera } from '../kamera/ekran.ts';
+import { podlaczObraz, useKamera } from '../kamera/ekran.ts';
+import { OBRACANIE } from '../kamera/obracanie.ts';
 import { utworzBryleStopy, type BrylaStopy } from './bryla.ts';
 import { ZnacznikOsi } from '../kamera/ZnacznikOsi.tsx';
 import { zakresWokol } from '../siatka/linie.ts';
@@ -117,14 +118,3 @@ function Podpis({ o, telefon }: { o: Obraz; telefon: boolean }) {
     </div>
   );
 }
-
-const OBRACANIE = {
-  onContextMenu: (e: MouseEvent) => e.preventDefault(),
-  onPointerDown: (e: PointerEvent) => {
-    if ((e.target instanceof Element && e.target.closest('button')) || !reka.przyjmie(e)) return;
-    reka.poloz(e, e.pointerType === 'touch' || e.button === 0 ? 'obrot' : 'przesuniecie');
-  },
-  onPointerMove: (e: PointerEvent) => { reka.rusz(e); },
-  onPointerUp: (e: PointerEvent) => reka.pusc(e),
-  onPointerCancel: (e: PointerEvent) => reka.pusc(e),
-};

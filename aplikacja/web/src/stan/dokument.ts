@@ -10,7 +10,7 @@ import {
 } from './powierzchnia.ts';
 import { cofnij, otworzProjekt, ponow, potwierdzZapis, useProjekt, zakonczGest, zmienProjekt, type Zrodlo } from './projekt.ts';
 import { cofnijTeczke, otworzTeczke, ponowTeczke, potwierdzZapisTeczki, useTeczka, zakonczGestTeczki, zamknijTeczke, zmienTeczke } from './teczka.ts';
-import { cofnijUklad, otworzUklad, ponowUklad, potwierdzZapisUkladu, stopaNaEkranie, useUklad, zakonczGestUkladu, zamknijUklad, zmienUklad } from './uklad.ts';
+import { cofnijUklad, jestSamaBelkaStalowa, otworzUklad, ponowUklad, potwierdzZapisUkladu, stopaNaEkranie, useUklad, zakonczGestUkladu, zamknijUklad, zmienUklad } from './uklad.ts';
 import { krokPodElementem, moznaPodElementem, useMoznaPodElementem, zmienPodElementem, type Kierunek } from './w-elemencie.ts';
 
 export type { Tresc };
@@ -60,6 +60,9 @@ export const naEkranieUklad = (): boolean => {
   return uklad !== null && pret === null;
 };
 export const useNaEkranieStopa = (): boolean => useUklad((s) => stopaNaEkranie(s) !== null);
+
+export const useNaEkranieBelkaStalowa = (): boolean => useUklad((s) => s.uklad !== null && s.pret === null && jestSamaBelkaStalowa(s.uklad));
+
 export const useNaEkranieUklad = (): boolean => useUklad((s) => s.uklad !== null && s.pret === null);
 /** Strop na ekranie. Otwarte żebro albo płyta to na ekranie belka, a słup i stopa mają własne ekrany. */
 export const naEkranieStrop = (): boolean => { const { pret, zeStropu } = useUklad.getState(); return useTeczka.getState().teczka !== null && pret === null && zeStropu === null; };

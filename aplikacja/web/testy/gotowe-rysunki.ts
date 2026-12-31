@@ -15,6 +15,12 @@ import { NAD_LEGENDA_PX, ogladanySlup, opis, punkt } from '../src/slup/kadr.ts';
 import { slupStartowy, zmienSily } from '@strzemie/edycja/slup';
 import { Sily } from '../src/slup/Slup3D.tsx';
 import { wynikSlupa } from '../src/slup/wynik.ts';
+import { belkaStalowaNaStart, ustawKtoTrzyma } from '@strzemie/edycja/belka-stalowa';
+import type { Uklad } from '@strzemie/uklady';
+import { ogladanaBelka } from '../src/stal/kadr.ts';
+import { Nakladka as NakladkaStali } from '../src/stal/Nakladka.tsx';
+import { obrazBelki } from '../src/stal/obraz.ts';
+import { wynikBelki } from '../src/stal/wynik.ts';
 import { ogladanaStopa } from '../src/stopa/kadr.ts';
 import { startowaStopa } from '../src/stopa/model.ts';
 import { Nakladka as NakladkaStopy } from '../src/stopa/Nakladka.tsx';
@@ -96,6 +102,15 @@ function stopa(): GotowyRysunek {
   };
 }
 
+function belkaStalowa(nazwa: string, u: Uklad): GotowyRysunek {
+  const w = wynikBelki(u);
+
+  if (!w.ok) throw new Error(`${nazwa} ma się policzyć.`);
+  const o = obrazBelki(u, w, true);
+
+  return { ...ZWYKLY, nazwa, okno: zLegenda(52), rzecz: () => ogladanaBelka(o), nakladka: (k, { szer, wys }) => createElement(NakladkaStali, { o, k, szer, wys }) };
+}
+
 function strop(rozsuniecie: number): GotowyRysunek {
   const t = stropHali();
   const sily = silyStropu(t);
@@ -136,7 +151,7 @@ export function slup(momentWPodstawie: number): GotowyRysunek {
 export const ZE_STALYMI_NAPISAMI: readonly GotowyRysunek[] = [
   ...(Object.keys(ZACZATKI) as IdZaczatku[]).map((id) => rama(id, null)),
   powierzchnia(scianaZOknem(), 'nitki', 0), powierzchnia(plytaKwadratowa(), 'ugiecie', 44), powierzchnia(plytaKwadratowa(), 'momenty', 44), powierzchnia(plytaKwadratowa(), 'prety', 0),
-  stopa(), strop(0), strop(1),
+  stopa(), strop(0), strop(1), belkaStalowa('Belka stalowa, która ucieka', belkaStalowaNaStart()), belkaStalowa('Belka stalowa z belką w środku', ustawKtoTrzyma(belkaStalowaNaStart(), 'belki')),
 ];
 
 export const Z_WYKRESEM: readonly GotowyRysunek[] = (Object.keys(ZACZATKI) as IdZaczatku[]).filter((id) => id !== 'rama3d').flatMap((id) => (['M', 'V', 'N'] as const).map((co) => rama(id, co)));
