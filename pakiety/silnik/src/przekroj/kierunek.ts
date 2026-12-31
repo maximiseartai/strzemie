@@ -5,6 +5,7 @@
  * Wszystkie siły i momenty odnoszą się do osi przekroju. Belka obrócona o spadek dachu ma je obrócone razem z sobą.
  */
 import { DOMYSLNE } from '../domyslne.ts';
+import { kolejnePary } from '../krotki.ts';
 import { trzyma, type Podpora } from '../podpory.ts';
 import type { Obciazenie, Projekt } from '../schemat.ts';
 import { sinCos } from './kat.ts';
@@ -41,7 +42,8 @@ export const podporyWzdluz = ({ belka: { podpory } }: Projekt): number[] => podp
 export function spietaWzdluz({ belka: { podpory, przeguby = [] } }: Projekt): boolean {
   const rozciete = przeguby.filter((g) => g.zwalnia.wzdluz).map((g) => g.x);
   const trzymajace = podpory.filter((p) => trzyma(p.wiezy.wzdluz)).map((p) => p.x).sort((a, b) => a - b);
-  return trzymajace.slice(1).some((x, i) => !rozciete.some((g) => g > trzymajace[i]! && g < x));
+
+  return kolejnePary(trzymajace).some(([a, b]) => !rozciete.some((g) => g > a && g < b));
 }
 
 /** Czy coś trzyma belkę z boku na całej długości. Przy kątowym mówi o tym też sam przekrój. */

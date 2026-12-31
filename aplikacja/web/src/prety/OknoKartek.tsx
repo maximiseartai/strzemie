@@ -1,4 +1,4 @@
-import { useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 import { Dialog } from '@base-ui/react/dialog';
 import { Maximize2, Minimize2, X } from 'lucide-react';
 import { useKrojeWczytane } from '../druk/gotowosc.ts';
@@ -94,9 +94,10 @@ function Tabliczka({ kartka: { nazwa, skale, obiekt, bezDopisku }, format, nr, i
 
 function Kartka({ kartka, format, nr, ile }: PropsKartki) {
   const { nazwa, opis, tresc, obiekt } = kartka;
+  const wymiary = { '--stopka': `${stopka(format)}mm` };
 
   return (
-    <article className={css.kartka} data-format={format} style={{ '--stopka': `${stopka(format)}mm` } as CSSProperties} aria-label={`Kartka ${nr} z ${ile}`}>
+    <article className={css.kartka} data-format={format} style={wymiary} aria-label={`Kartka ${nr} z ${ile}`}>
       <header><b>{obiekt ? `${obiekt}, ` : ''}{nazwa}</b><span>{opis}. Wymiary w mm</span></header>
       <div className={css.trescKartki}>{tresc}</div>
       <footer>{format === 'A4' ? null : <span />}<Tabliczka kartka={kartka} format={format} nr={nr} ile={ile} /></footer>

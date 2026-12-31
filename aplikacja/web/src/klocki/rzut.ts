@@ -50,4 +50,4 @@ function doKonca(r: Rzut, { b, luk }: Krawedz): string {
 }
 
 export const sciezka = (kontury: readonly Kontur[], r: Rzut): string =>
-  kontury.map((k) => (k.length === 0 ? '' : `M${punkt(r, k[0]!.a)}${k.map((q) => doKonca(r, q)).join('')}Z`)).join('');
+  kontury.map((k) => k.map((q, i) => `${i === 0 ? `M${punkt(r, q.a)}` : ''}${doKonca(r, q)}${i === k.length - 1 ? 'Z' : ''}`).join('')).join('');

@@ -4,7 +4,7 @@ import type { Wektor, Wezel } from '@strzemie/uklady';
 import { plus, razy, wektorowo, zZwPionie } from '../osie.ts';
 import type { Uwagi } from '../wynik.ts';
 import { SLOWA_STR, type JezykRobota, type SlowaStr } from './slowa.ts';
-import { goraRobota, NATURY, type RekordRobota, type Robot } from './surowy.ts';
+import { dzialanieNatury, goraRobota, type NATURY, type RekordRobota, type Robot } from './surowy.ts';
 
 export const STAL_ROBOTA = { nazwa: 'S235', E: 210e9, G: 81e9, RO: 78_500, LX: 1.2e-5 } as const;
 
@@ -190,7 +190,7 @@ export function nazwyPrzypadkow(robot: Robot): Map<number, string> {
   const ile = new Map<string, number>();
 
   return new Map(robot.przypadki.map((c) => {
-    const przedrostek = PRZEDROSTEK[NATURY[(c.natura ?? 'I_CN_EXPLOATATION') as keyof typeof NATURY] ?? 'A'];
+    const przedrostek = PRZEDROSTEK[dzialanieNatury(c.natura)];
     const nr = (ile.get(przedrostek) ?? 0) + 1;
     ile.set(przedrostek, nr);
 

@@ -20,6 +20,7 @@ import { KIERUNKI, kierunekSily, przygotuj, slupWOgniu, wektor, type UkosneSlupa
 import type { GeometriaSlupa } from './przekroj.ts';
 import { krokSamejSily } from './sama-sila.ts';
 import { scinanieSlupa } from './scinanie.ts';
+import { opiszSkrecanie } from './skrecanie-kroki.ts';
 import { opiszWymiarowanie, wymiarujSlup } from './wymiarowanie.ts';
 
 /**
@@ -27,7 +28,7 @@ import { opiszWymiarowanie, wymiarujSlup } from './wymiarowanie.ts';
  * @param nr zestaw sił, brak = ten, który decyduje
  */
 export function krokiSlupa(dane: DaneSlupa, wynik: WynikSlupa, nr = wynik.miarodajny): RozdzialSlupa[] {
-  const { zestaw, kierunki, ukosne: u } = wynik.zestawy[nr]!;
+  const { zestaw, kierunki, ukosne: u, scinanie, skrecanie } = wynik.zestawy[nr]!;
   const { geometria: g } = wynik;
   const oPelzaniu: Krok[] = [];
   const k = przygotuj(dane, zestaw.sytuacja, g, oPelzaniu);
@@ -46,6 +47,9 @@ export function krokiSlupa(dane: DaneSlupa, wynik: WynikSlupa, nr = wynik.miarod
   const wymiarowania = KIERUNKI.map((q) => ({ q, w: wymiarujSlup(dane, zestaw.sytuacja, q, zestaw.N, Math.abs(kierunki[q].MEd), g.symetria[q] ? 'symetryczne' : 'niesymetryczne') }));
   const materialy = krokiMaterialow(dane, m);
   const samaSila = (skutek?: string): Krok => krokSamejSily({ dane, g, m, materialy }, zestaw.N < 0 ? 'rozciaganie' : 'sciskanie', skutek);
+  const krokiSkrecania: Krok[] = [];
+
+  if (skrecanie) opiszSkrecanie({ dane, nr, skrecanie, scinanie: [scinanie.pion, scinanie.bok] }, krokiSkrecania);
   const warunki: Krok[] = [];
   warunkiKonstrukcyjne(dane, g, Math.max(...dane.zestawy.map((z) => z.N)), warunki);
   return [
@@ -76,6 +80,7 @@ export function krokiSlupa(dane: DaneSlupa, wynik: WynikSlupa, nr = wynik.miarod
       scinanieSlupa(dane, g, zestaw, q, kierunki[q].strona, kroki);
       return { nazwa: `Ścinanie ${kierunekSily(dane.kierunki[q].nazwa)}`, kroki };
     })),
+    ...(skrecanie ? [rozdzial('skrecanie', 'Skręcanie', [{ nazwa: 'Skręcanie z pozostałymi siłami', kroki: krokiSkrecania }])] : []),
     rozdzial('konstrukcja', 'Pręty i strzemiona', [{ nazwa: 'Warunki', kroki: warunki }]),
     ...(dane.odpornosc === undefined ? [] : [krokiOgnia(dane, wynik, dane.odpornosc)]),
   ];
@@ -112,6 +117,7 @@ function krokiSil({ kierunki }: DaneSlupa, z: ZestawSil): Krok[] {
   const krok = (symbol: string, nazwa: string, wynik: number, jednostka: string, opis: string): Krok => ({ symbol, nazwa, opis, wynik, jednostka, punkt: '', wzor: symbol, podstawienie: tex(wynik, 2) });
   return [
     krok('N_{Ed}', z.N < 0 ? 'Siła rozciągająca' : 'Siła ściskająca', z.N, 'kN', 'Największa na wysokości słupa. Dodatnia ściska.'),
+    ...(z.T === 0 ? [] : [krok('T_{Ed}', 'Moment skręcający', z.T, 'kNm', 'Największy na wysokości słupa. Obraca słup wokół jego osi.')]),
     ...KIERUNKI.flatMap((q) => {
       const os = q === 'pion' ? 'y' : 'z';
       const m = z[q];
@@ -131,9 +137,9 @@ function krokiUkosneKryteria(g: GeometriaSlupa, z: ZestawSil, { pion, bok }: Rec
     symbol: String.raw`\frac{\lambda_y}{\lambda_z}`, nazwa: 'Stosunek smukłości', punkt: '5.8.9(3) (5.38a)', jednostka: '', wynik: u.smuklosci, opis: `Ma być nie większy niż 2. ${u.smuklosci <= 2 ? 'Jest dobrze.' : 'Nie jest.'}`,
     wzor: String.raw`\max\left(\frac{\lambda_y}{\lambda_z}; \frac{\lambda_z}{\lambda_y}\right) \le 2`, podstawienie: String.raw`\frac{${tex(Math.max(pion.smuklosc.lambda, bok.smuklosc.lambda))}}{${tex(Math.min(pion.smuklosc.lambda, bok.smuklosc.lambda))}}`,
   }, {
-    symbol: String.raw`\frac{e_y/h}{e_z/b}`, nazwa: 'Stosunek mimośrodów', punkt: '5.8.9(3) (5.38b)', jednostka: '', wynik: u.mimosrody,
+    symbol: String.raw`\frac{e_y/b}{e_z/h}`, nazwa: 'Stosunek mimośrodów', punkt: '5.8.9(3) (5.38b)', jednostka: '', wynik: u.mimosrody,
     opis: `Mniejszy względny mimośród do większego. Do 0,2 słup pracuje prawie tylko w jednym kierunku. Imperfekcja stoi w tym, w którym szkodzi bardziej.`,
-    wzor: String.raw`\frac{\min(e_y/b_{eq}; e_z/h_{eq})}{\max(e_y/b_{eq}; e_z/h_{eq})} \le 0{,}2`,
+    wzor: String.raw`\frac{\min(e_y/b; e_z/h)}{\max(e_y/b; e_z/h)} \le 0{,}2`,
     podstawienie: ((w: [number, number]) => String.raw`\frac{${tex(Math.min(...w), 4)}}{${tex(Math.max(...w), 4)}}`)([(Math.abs(u.MEd.bok) * 1e3) / N / g.b, (Math.abs(u.MEd.pion) * 1e3) / N / g.h]),
   }];
 }

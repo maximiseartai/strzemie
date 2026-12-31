@@ -70,7 +70,7 @@ function wypadkowa(u: Uklad, przypadek: string): number[] {
       case 'skrecajace_liniowe': dodaj(s, wiersz(pret(o.prety[0]!).osie, 0), ((o.t1 + o.t2) * (o.x2 - o.x1)) / 2, 3); break;
       case 'temperatura':
       case 'osiadanie': break;
-      default: throw new Error(`Losowanie nie zna ${o.rodzaj}.`);
+      case 'pojazd': throw new Error('Losowanie nie zna pojazdu.');
     }
   }
   return s;
@@ -277,7 +277,11 @@ function obroc(u: Uklad, ziarno: number, przestrzen: boolean): Uklad {
           { id: `${id}-T`, przypadek, prety: ciag, x, rodzaj: 'skrecajacy', T: o.M * na(0) },
         ];
       }
-      default: return o;
+      case 'skrecajacy':
+      case 'skrecajace_liniowe':
+      case 'pojazd':
+      case 'temperatura':
+      case 'osiadanie': return o;
     }
   });
   return { ...u, wezly, prety, obciazenia };

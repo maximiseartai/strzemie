@@ -28,7 +28,7 @@ export type ObciazenieOd<P extends Przyczyna> = Extract<ObciazenieUkladu, { rodz
 export const przyczynaObciazenia = ({ rodzaj }: Pick<ObciazenieUkladu, 'rodzaj'>): Przyczyna => PRZYCZYNA_RODZAJU[rodzaj];
 
 export function obciazeniaOd<P extends Przyczyna>({ obciazenia }: Pick<Uklad, 'obciazenia'>, przyczyna: P): ObciazenieOd<P>[] {
-  return obciazenia.filter((o): o is ObciazenieOd<P> => przyczynaObciazenia(o) === przyczyna);
+  return obciazenia.filter((o): o is ObciazenieOd<P> => PRZYCZYNA_RODZAJU[o.rodzaj] === przyczyna);
 }
 
 /** Ten sam układ z trzema przypadkami w kolejności `PRZYCZYNY`. Bez elementów żelbetowych i kombinacji, bo zadanie ich nie ma. */

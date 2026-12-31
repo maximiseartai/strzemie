@@ -7,6 +7,7 @@ import { PoleLiczbowe, Przycisk, Przyciski, Segmenty } from '../ui/index.tsx';
 import { mpa } from './liczby.ts';
 import { useKlocki } from './stan.ts';
 import css from './klocki.module.css';
+import { wymagane } from '@strzemie/silnik/krotki';
 
 const OPCJE = [{ wartosc: 'naprezenie', etykieta: 'Stałe obciążenie' }, { wartosc: 'odksztalcenie', etykieta: 'Stała długość' }] as const;
 
@@ -31,6 +32,7 @@ export function PoCzasie({ sigma, litera }: { sigma: number; litera: string }) {
   const material = { EMPa: E * 1e3, pelzanieKoncowe };
   const koniec = stanKoncowy(material, sigma, coStoi);
   const { nazwa, tresc } = OPIS[coStoi];
+  const poczatek = stanPoCzasie(material, sigma, coStoi, 0);
   const przebieg = Array.from({ length: PUNKTOW + 1 }, (_, i) => stanPoCzasie(material, sigma, coStoi, (STALYCH_NA_OSI * i) / PUNKTOW));
 
   return (
@@ -45,8 +47,8 @@ export function PoCzasie({ sigma, litera }: { sigma: number; litera: string }) {
           <h3>{nazwa}</h3>
           <p>{tresc}</p>
           <div className={css.zBliska}>
-            <Przebieg litera="σ" jednostka="MPa" wartosci={przebieg.map((s) => s.sigmaMPa)} opis={zdanie('Naprężenie', mpa(sigma), mpa(koniec.sigmaMPa), 'MPa')} podpis={mpa} />
-            <Przebieg litera="ε" jednostka="10⁻⁶" wartosci={przebieg.map((s) => mikro(s))} opis={zdanie('Odkształcenie', zapis(mikro(przebieg[0]!), 1), zapis(mikro(koniec), 1), 'milionowych')} podpis={(v) => zapis(v, 1)} />
+            <Przebieg litera="σ" jednostka="MPa" wartosci={przebieg.map((s) => s.sigmaMPa)} opis={zdanie({ co: 'Naprężenie', od: mpa(sigma), dokad: mpa(koniec.sigmaMPa), jednostka: 'MPa' })} podpis={mpa} />
+            <Przebieg litera="ε" jednostka="10⁻⁶" wartosci={przebieg.map((s) => mikro(s))} opis={zdanie({ co: 'Odkształcenie', od: zapis(mikro(poczatek), 1), dokad: zapis(mikro(koniec), 1), jednostka: 'milionowych' })} podpis={(v) => zapis(v, 1)} />
           </div>
           <p>{coStoi === 'naprezenie' ? `Odkształcenie w punkcie ${litera} wzrośnie ${zapisKrotko(1 + pelzanieKoncowe, 2)} razy, czyli 1 + φ razy.` : `Naprężenie w punkcie ${litera} spadnie ${zapisKrotko(1 + pelzanieKoncowe, 2)} razy, czyli 1 + φ razy.`} φ to około 2 dla betonu, 0,6 dla drewna i prawie zero dla zwykłej stali. Końce krzywych są policzone, a ich kształt jest umowny: materiał się tu nie starzeje.{rodzaj === 'stal' && pelzanieKoncowe > 0 ? ' Zwykła stal tak się nie zachowa, więc to obraz materiału, który pełza, na przykład betonu.' : ''}</p>
         </section>
@@ -57,13 +59,20 @@ export function PoCzasie({ sigma, litera }: { sigma: number; litera: string }) {
 
 const mikro = (s: StanWCzasie): number => s.eps * 1e6;
 
-const zdanie = (co: string, od: string, dokad: string, jednostka: string): string => (od === dokad ? `${co} zostaje ${od} ${jednostka}` : `${co} od ${od} do ${dokad} ${jednostka}`);
+interface Zmiana {
+  readonly co: string;
+  readonly od: string;
+  readonly dokad: string;
+  readonly jednostka: string;
+}
+
+const zdanie = ({ co, od, dokad, jednostka }: Zmiana): string => (od === dokad ? `${co} zostaje ${od} ${jednostka}` : `${co} od ${od} do ${dokad} ${jednostka}`);
 
 function Przebieg({ litera, jednostka, wartosci, opis, podpis }: { litera: string; jednostka: string; wartosci: readonly number[]; opis: string; podpis: (v: number) => string }) {
   const najwieksza = Math.max(...wartosci.map(Math.abs), 1e-9);
   const x = (i: number): number => LEWY + ((SZER - LEWY - PRAWY) * i) / (wartosci.length - 1);
   const y = (v: number): number => WYS - DOL - ((WYS - DOL - GORA) * Math.abs(v)) / najwieksza;
-  const [pierwsza, ostatnia] = [wartosci[0]!, wartosci.at(-1)!];
+  const [pierwsza, ostatnia] = [wymagane(wartosci[0], 'przebieg w czasie'), wymagane(wartosci.at(-1), 'przebieg w czasie')];
 
   return (
     <svg className={css.krzywaWyboczenia} viewBox={`0 0 ${SZER} ${WYS}`} role="img" aria-label={opis}>

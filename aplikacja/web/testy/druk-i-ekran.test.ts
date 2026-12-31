@@ -38,7 +38,7 @@ import { Obliczenia as ObliczeniaStopy } from '../src/stopa/Obliczenia.tsx';
 import { otworzElement } from '../src/teczka/otworz.ts';
 import { otwartyPret } from '../src/uklad/otwarty-pret.ts';
 
-const KROK = /encoding="application\/x-tex">([^<]*?) =<\/annotation>.*?<(?:b|strong)[^>]*>(?:<span[^>]*>)?([^<]*)/gsu;
+const KROK = /encoding="application\/x-tex">([^<]*?) =<\/annotation>.*?<(?:b|strong)\b[^>]*>(?:<span[^>]*>)?([^<]*)/gsu;
 
 const liczby = (html: string): ReadonlySet<string> => new Set([...html.matchAll(KROK)].map(([, symbol, wynik]) => `${symbol} = ${wynik}`));
 
@@ -117,7 +117,7 @@ function ekranBelki(id: string | null): ReadonlySet<string> {
 function ekranElementu(u: Uklad, e: ElementUkladu): ReadonlySet<string> {
   switch (e.rodzaj) {
     case 'stopa':
-      pokazStope(e.wezel ?? null);
+      pokazStope(e.wezel);
 
       return liczby(narysuj(ObliczeniaStopy));
     case 'slup':

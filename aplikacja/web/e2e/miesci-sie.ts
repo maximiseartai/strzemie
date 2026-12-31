@@ -5,6 +5,7 @@ export interface CoWidac {
   readonly odpowiedz: boolean;
   readonly grupyPozaOknem: string[];
   readonly rysunek: number;
+  readonly tabeleWBok: string[];
 }
 
 function zmierz(): CoWidac {
@@ -22,7 +23,7 @@ function zmierz(): CoWidac {
       return { x0: r.left, y0: r.top, x1: r.right, y1: r.bottom };
     },
     widac: (e: Element): boolean => e.checkVisibility({ opacityProperty: true, visibilityProperty: true }) && !e.closest('.tylko-czytnik, .katex, [inert]') && getComputedStyle(e).clipPath !== 'inset(50%)',
-    nazwa: (e: Element): string => `„${(e.getAttribute('aria-label') ?? e.textContent ?? '').trim().replaceAll(/\s+/g, ' ').slice(0, 40)}”`,
+    nazwa: (e: Element): string => `„${(e.getAttribute('aria-label') ?? e.textContent).trim().replaceAll(/\s+/g, ' ').slice(0, 40)}”`,
     wystaje: (p: Pole, w: Pole, os: 'X' | 'Y'): boolean => (os === 'X' ? p.x0 < w.x0 - LUZ_PX || p.x1 > w.x1 + LUZ_PX : p.y0 < w.y0 - LUZ_PX || p.y1 > w.y1 + LUZ_PX),
     maTekst: (e: Element): boolean => [...e.childNodes].some((w) => w.nodeType === Node.TEXT_NODE && (w.textContent ?? '').trim() !== ''),
   };
@@ -75,7 +76,10 @@ function zmierz(): CoWidac {
   const s = srodek ? miara.pole(srodek) : null;
   const odLewej = lewy && s && miara.pole(lewy).y1 > s.y0 + LUZ_PX && miara.pole(lewy).x0 <= s.x0 ? Math.max(s.x0, miara.pole(lewy).x1) : (s?.x0 ?? 0);
 
+  const tabeleWBok = naStronie('main :has(> table)').filter((e) => getComputedStyle(e).overflowX === 'auto' && e.scrollWidth > e.clientWidth + LUZ_PX).map(miara.nazwa);
+
   return {
+    tabeleWBok,
     bledy: [...new Set([
       ...pozaZasiegiem.map((e) => `nie widać całego i nie da się do niego dojechać: ${miara.nazwa(e)}`),
       ...zlamanaObokNazwy.map((e) => `długa wartość łamie się obok nazwy zamiast zejść pod nią: ${miara.nazwa(e)}`),

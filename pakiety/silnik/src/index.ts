@@ -14,7 +14,7 @@ export {
 } from './normy.ts';
 
 export {
-  bezZrodel, ciag, czlon, droga, Liczba, nieDecyduje, podstaw, takze, Wybor, wpisz, wpiszKrotko, zrodlaKroku, zrodlaLiczby,
+  bezZrodel, ciag, czlon, droga, Liczba, nieDecyduje, podstaw, takze, Wybor, wpisz, wpiszKrotko, zrodlaKroku, zrodlaLiczby, zrodlaWprost,
   type BrakZrodel, type Dane, type Dokument, type Droga, type MiejsceWDokumencie, type PochodzenieLiczby, type Podstawione, type SkadDana, type ZrodlaLiczby, type ZrodloLiczby,
 } from './liczba.ts';
 
@@ -49,7 +49,7 @@ export { ulozPunkt, type Kontur, type Krawedz, type Ramka, type XY } from './prz
 
 export { obrysObszaru, obszarKlockow, type Obszar } from './przekroj/pasma-klockow.ts';
 
-export { jestDwuteownikiem, PROFILE, profileSerii, SERIE, type IdSerii, type Profil } from './przekroj/profile.ts';
+export { jestDwuteownikiem, profil, PROFILE, profileSerii, SERIE, type IdSerii, type Profil } from './przekroj/profile.ts';
 
 export { wskaznikPlastyczny } from './przekroj/wskaznik-plastyczny.ts';
 

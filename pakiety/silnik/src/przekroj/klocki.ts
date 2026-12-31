@@ -9,7 +9,7 @@ import { z } from 'zod';
 import {
   calkiKonturow, luk, ramkaKonturow, suma, ulozKontur, wielokatZ, zamknij, ZERO, type Calki, type Kontur, type Ramka, type XY,
 } from './kontur.ts';
-import { konturyProfilu, okrag, PROFILE } from './profile.ts';
+import { konturyProfilu, okrag, profil, PROFILE } from './profile.ts';
 
 const wymiar = z.number().positive().max(1e5);
 const polozenie = z.number().min(-1e6).max(1e6);
@@ -82,7 +82,7 @@ function surowyKontur(k: KsztaltKlocka): Kontur[] {
       return [calkiKonturow([kontur]).A < 0 ? wielokatZ(k.punkty.toReversed()) : kontur];
     }
     case 'profil':
-      return konturyProfilu(PROFILE.get(k.nazwa)!, k.polowa);
+      return konturyProfilu(profil(k.nazwa), k.polowa);
     default:
       return k satisfies never;
   }

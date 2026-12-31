@@ -60,7 +60,7 @@ export function prawoSkrecania(model: Model, sekcja: Sekcja, Ec: number, zmiekcz
   const y = Math.max(b, h);
   const Ac = x * y;
   /** Najcieńsza prawdziwa ścianka. null = przekrój pełny. */
-  const scianka = geometria.otwor ? Math.min(geometria.srodniki[0]!.b, ...geometria.polki.map((p) => p.grubosc)) : null;
+  const scianka = geometria.otwor ? Math.min(geometria.srodniki[0].b, ...geometria.polki.map((p) => p.grubosc)) : null;
   const { bw } = geometria;
   // (3) dla przekroju pełnego, a (4) dla skrzynki. Obie części półki po bokach środnika tworzą razem jeden prostokąt.
   const sztywnosc = scianka !== null ? J : saintVenant(x, y) + geometria.polki.reduce((s, p) => s + saintVenant(p.b - bw, p.grubosc), 0);

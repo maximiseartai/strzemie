@@ -1,5 +1,5 @@
 /** Porównaj z innym wynikiem: cudze liczby po lewej, a na belce dwa rachunki i powód, który przesuwa jeden na drugi. */
-import { useMemo } from 'react';
+import { useMemo, useRef } from 'react';
 import { Pencil } from 'lucide-react';
 import { przygotujRachunek, sprawdzSily, zalozeniaPowodow, zrodlaRoznicy, type IdPowodu, type Rozpoznanie, type WielkoscWyniku, type Zalozenia } from '@strzemie/silnik';
 import { ZPaskami } from '../powloka/Paski.tsx';
@@ -16,6 +16,7 @@ import Tabela from './Tabela.tsx';
 import { useLicz } from './useLicz.ts';
 import Wykres, { type Punkt } from './Wykres.tsx';
 import css from './roznica.module.css';
+import { element, wymagane } from '@strzemie/silnik/krotki';
 
 const PRZEKROJOWE: readonly WielkoscWyniku[] = ['As', 'MRd'];
 
@@ -26,7 +27,7 @@ export default function Roznica() {
   const odczytana = useMemo(() => (rachunek && tabela && tabela.tekst.trim() !== '' ? odczytajTabele(tabela, rachunek) : null), [rachunek, tabela]);
   const zPol = useMemo(() => (rachunek ? liczbyZPol(rachunek, { wpisy, dodane }) : null), [rachunek, wpisy, dodane]);
   const liczby = tabela ? odczytana?.liczby ?? BRAK : zPol?.liczby ?? BRAK;
-  const wzor = useMemo(() => (zPol ? pytanieZ(zPol.widoczne[0]!) : null), [zPol]);
+  const wzor = useMemo(() => (zPol ? pytanieZ(wymagane(zPol.widoczne[0], 'pierwsze pytanie')) : null), [zPol]);
   const zadanie = useMemo((): Zadanie | null => (wzor ? { projekt, liczby: [...liczby], wzor: liczby[0] ?? wzor } : null), [projekt, liczby, wzor]);
   const gotowe = useLicz(zadanie);
   const sprawdzenie = useMemo(() => (odczytana ? sprawdzSily(projekt, odczytana.sily) : null), [projekt, odczytana]);
@@ -94,14 +95,22 @@ function naWykresie(wpisane: readonly WielkoscWyniku[], z: Zalozenia | null): Wi
   const przekrojowy = z !== null && [z.otulina, z.gammaC, z.beton, z.fyd, z.prostokat, z.bezSciskanych, z.innaMetoda, z.jedenRzad].some((v) => v !== undefined);
   const zPrzekroju = wpisane.find((w) => PRZEKROJOWE.includes(w));
   if (przekrojowy) return zPrzekroju ?? wykres(wpisane.find((w) => w === 'ugiecie' || w === 'rysa') ?? 'As');
-  return wykres(wpisane[0]!);
+  return wykres(wymagane(wpisane[0], 'wielkość na wykresie'));
 }
 
 /** Przez ile podzielić cudzą liczbę, żeby wróciła do jednostki Strzemienia. Jedynka, gdy powodem nie jest zapis. */
 function mnozniki(rachunek: NonNullable<ReturnType<typeof przygotujRachunek>>, liczby: Parameters<typeof zrodlaRoznicy>[1], klucz: string, r: Rozpoznanie): readonly number[] | null {
   const d = r.dopasowania.find((q) => kluczPowodu(q) === klucz);
   if (!d?.powody.some((p) => p === 'jednostka' || p === 'dziesiec')) return null;
-  return liczby.map((l, i) => d.przewidziane[i]! / Math.abs(rachunek.licz(l, d.zalozenia)));
+  return liczby.map((l, i) => element(d.przewidziane, i) / Math.abs(rachunek.licz(l, d.zalozenia)));
+}
+
+function useTaSama(teraz: Zalozenia | null): Zalozenia | null {
+  const trzymana = useRef(teraz);
+
+  if (JSON.stringify(trzymana.current) !== JSON.stringify(teraz)) trzymana.current = teraz;
+
+  return trzymana.current;
 }
 
 function WykresPowodu({ rachunek, wielkosc, zalozenia, teraz, nazwa, ...reszta }: {
@@ -110,10 +119,10 @@ function WykresPowodu({ rachunek, wielkosc, zalozenia, teraz, nazwa, ...reszta }
 }) {
   const co = wielkosc === 'R' ? 'V' : wielkosc;
   const strzemie = useMemo(() => rachunek.krzywa(co, {}), [rachunek, co]);
-  const opis = JSON.stringify(zalozenia);
-  const cudza = useMemo(() => { const z = JSON.parse(opis) as Zalozenia | null; return z ? rachunek.krzywa(co, z) : null; }, [rachunek, co, opis]);
-  const opisTeraz = JSON.stringify(teraz);
-  const przesunieta = useMemo(() => { const z = JSON.parse(opisTeraz) as Zalozenia | null; return z ? rachunek.krzywa(co, z) : null; }, [rachunek, co, opisTeraz]);
+  const [stale, staleTeraz] = [useTaSama(zalozenia), useTaSama(teraz)];
+  const cudza = useMemo(() => stale && rachunek.krzywa(co, stale), [rachunek, co, stale]);
+  const przesunieta = useMemo(() => staleTeraz && rachunek.krzywa(co, staleTeraz), [rachunek, co, staleTeraz]);
+
   if (!strzemie) return null;
   return <Wykres rachunek={rachunek} wielkosc={wielkosc} strzemie={strzemie} cudza={cudza} przesunieta={przesunieta} nazwaPowodu={nazwa} {...reszta} />;
 }

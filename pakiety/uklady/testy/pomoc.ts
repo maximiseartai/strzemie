@@ -1,7 +1,8 @@
 /** Krótkie zapisy układów do testów i generator losowych ram. */
 import { losowe } from '../../silnik/testy/pomoc.ts';
+import type { Przypadek } from '@strzemie/silnik';
 import {
-  OGRANICZENIA, policzUklad, RUCHY, skrajne, stanTeraz, zUklad, type KoniecPreta, type ObciazenieUkladu, type PodporaWezla, type Policzony, type Pret, type PrzekrojUkladu,
+  OGRANICZENIA, policzUklad, przypadkiElementu, RUCHY, skrajne, stanTeraz, zUklad, type KoniecPreta, type ObciazenieUkladu, type PodporaWezla, type Policzony, type Pret, type PrzekrojUkladu,
   type Ruch, type Uklad, type Wielkosc, type Wezel,
 } from '../src/index.ts';
 
@@ -77,4 +78,12 @@ export function stoi(u: Uklad) {
     ruch: (id: string, r: Ruch) => stan.ruch[6 * numerWezla.get(id)! + RUCHY.indexOf(r)]!,
     reakcja: (id: string, r: Ruch) => stan.reakcje[6 * numerWezla.get(id)! + RUCHY.indexOf(r)]!,
   };
+}
+
+export function silyBezOdmowy(...argumenty: Parameters<typeof przypadkiElementu>): readonly Przypadek[] {
+  const sily = przypadkiElementu(...argumenty);
+
+  if (!sily.ok) throw new Error(sily.uwagi.map((q) => q.tresc).join(' '));
+
+  return sily.przypadki;
 }

@@ -137,6 +137,14 @@
     },
     {
       "files": [
+        "aplikacja/web/src/dziennik.ts"
+      ],
+      "rules": {
+        "no-console": "off"
+      }
+    },
+    {
+      "files": [
         "pakiety/silnik/src/granica.ts"
       ],
       "rules": {

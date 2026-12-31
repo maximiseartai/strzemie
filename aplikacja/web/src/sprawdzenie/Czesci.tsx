@@ -1,5 +1,5 @@
 /** Wiersze i rozwijane części wspólne dla wszystkich źródeł. */
-import type { CSSProperties, ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { ChevronDown, List } from 'lucide-react';
 import { zapis } from '../format.ts';
 import { Przycisk } from '../ui/index.tsx';
@@ -12,7 +12,7 @@ export interface Komorka { nazwa: string; wartosc: ReactNode }
 /** Nagłówki nad listą. Każda komórka ma też własną nazwę dla czytnika. */
 export function Lista({ kolumny, children }: { kolumny: readonly string[]; children: ReactNode }) {
   return (
-    <ListaZwijanych.Calosc multiple style={{ '--ile': kolumny.length } as CSSProperties}>
+    <ListaZwijanych.Calosc multiple style={{ '--ile': kolumny.length }}>
       <div className={css.kolumny} aria-hidden><span />{kolumny.map((k) => <span key={k}>{k}</span>)}<span /></div>
       {children}
     </ListaZwijanych.Calosc>

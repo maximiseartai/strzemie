@@ -7,7 +7,7 @@ export {
 } from './normy.ts';
 
 export {
-  bezZrodel, ciag, czlon, droga, Liczba, nieDecyduje, podstaw, takze, Wybor, wpisz, wpiszKrotko, zrodlaKroku, zrodlaLiczby,
+  bezZrodel, ciag, czlon, droga, Liczba, nieDecyduje, podstaw, takze, Wybor, wpisz, wpiszKrotko, zrodlaKroku, zrodlaLiczby, zrodlaWprost,
   type BrakZrodel, type Dane, type Dokument, type Droga, type MiejsceWDokumencie, type PochodzenieLiczby, type Podstawione, type SkadDana, type ZrodlaLiczby, type ZrodloLiczby,
 } from './liczba.ts';
 
@@ -21,7 +21,7 @@ export { zlozKlocki, type Klocek, type PrzekrojZKlockow, type Zlozony } from './
 
 export { poleKlockow, przekrojKlockow, sigmaKlockow, tauPoWysokosci, type PrzekrojKlockow, type SilyKlockow, type StanKlocka } from './przekroj/naprezenia-klockow.ts';
 
-export { jestDwuteownikiem, PROFILE, profileSerii, SERIE, type IdSerii, type Profil } from './przekroj/profile.ts';
+export { jestDwuteownikiem, profil, PROFILE, profileSerii, SERIE, type IdSerii, type Profil } from './przekroj/profile.ts';
 
 export { rdzenPrzekroju, type PrzekrojSprezysty } from './przekroj/rdzen.ts';
 
@@ -40,3 +40,5 @@ export { JEDNAKOWA, type GrupaTrwania, type WagaKombinacji } from './statyka/trw
 export type { Krok as KrokRachunku, Sprawdzenie as SprawdzenieRachunku, Sytuacja, Tablica, Uwaga } from './wyniki.ts';
 
 export { doMiejsc, pl, plKrotko, tex, texKrotko, zapis, zapisKrotko } from './zapis.ts';
+
+export { wymagane } from './dane/wymagane.ts';
