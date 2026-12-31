@@ -98,6 +98,7 @@ export interface UmowaSprawdzenia {
 }
 
 const sprawdzanie = kolejkaWatku<UmowaSprawdzenia>(() => new Sprawdzacz(), {
+  toSamo: (a, b) => a.widoczne === b.widoczne && a.zlecenie === b.zlecenie && a.kryterium === b.kryterium && a.wskazana === b.wskazana,
   zapamietaj: ({ widoczne }, { wynik }) => {
     for (const [nr, ocena] of wynik) {
       const punkt = widoczne[nr];
