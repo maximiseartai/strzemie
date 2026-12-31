@@ -1314,3 +1314,6 @@ figure > figcaption {
   stroke-width: 2;
   stroke-linejoin: round;
 }
+.dwaStany {
+  padding-top: var(--o-3);
+}

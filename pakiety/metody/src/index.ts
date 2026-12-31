@@ -31,3 +31,5 @@ export * from './pretSciskany.ts';
 export * from './statecznosc.ts';
 
 export * from './linieWplywu.ts';
+
+export * from './wzajemnosc.ts';

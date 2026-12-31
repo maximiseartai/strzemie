@@ -3,7 +3,7 @@
  * z zajęć i Python.
  */
 import type { Locator, Page } from '@playwright/test';
-import { czteryCyfry, drgania, liniaWplywuUkladu, odpowiedz, wartoscLinii, metodaMacierzowa, metodaPrzemieszczen, nosnoscStatyczna, przygotujNosnosc, reakcjeBlokad, rownaniaPrzemieszczen, silyKoncowe, stalaNosnosc, statecznosc, zredukowany, type MetodaPrzemieszczen } from '@strzemie/metody';
+import { czteryCyfry, drgania, liniaWplywuUkladu, odpowiedz, wartoscLinii, wzajemnosc, metodaMacierzowa, metodaPrzemieszczen, nosnoscStatyczna, przygotujNosnosc, reakcjeBlokad, rownaniaPrzemieszczen, silyKoncowe, stalaNosnosc, statecznosc, zredukowany, type MetodaPrzemieszczen } from '@strzemie/metody';
 import type { Uklad } from '@strzemie/uklady';
 import { PRZYKLADY } from '../src/przemieszczenia/zadania.ts';
 import { expect, przeciagnij, test, zMenu } from './zaplecze.ts';
@@ -14,6 +14,7 @@ const tekst = (v: number) => czteryCyfry(v);
 async function wybierz(page: Page, lista: string, opcja: string): Promise<void> {
   await page.getByRole('combobox', { name: lista, exact: true }).click();
   await page.getByRole('option', { name: opcja, exact: true }).click();
+  await expect(page.getByRole('option')).toHaveCount(0);
 }
 async function otworz(page: Page, metoda: string, uklad: string): Promise<void> {
   await page.goto('/');
@@ -355,6 +356,24 @@ test('linie wpływu: rama, belka i kratownica, siła w ręku i droga do wzoru', 
   await wybierz(page, 'Szukana wielkość', 'Siła w pręcie D2');
   await expect(zdanie(page)).toHaveText('Rzędna 0,8');
   await expect(await otworzKrok(page, 'ritterLinii')).toContainText('Siła 1 stoi w węźle 6');
+});
+
+test('twierdzenia o wzajemności: dwa stany i ta sama liczba', async ({ page }) => {
+  await otworz(page, 'Twierdzenia o wzajemności', 'Belka na trzech podporach');
+  await wybierz(page, 'Stan 2', 'Opuść podporę B');
+  const wynik = wzajemnosc(PRZYKLADY.belka.uklad(), { co: 'sila', pret: 'AB', x: 2.5, kierunek: 'pionowo' }, { co: 'podpora', wezel: 'B', ruch: 'y' });
+
+  if (!wynik.ok) throw new Error(wynik.powod);
+
+  await expect(zdanie(page)).toHaveText(`Obie liczby to ${tekst(Math.abs(wynik.wzajemnosc.stany[0].odpowiedz))}`);
+  await expect(odpowiedzMetody(page)).toContainText('mają przeciwne znaki');
+  await page.getByRole('slider', { name: 'Miejsce α' }).press('End');
+  await expect(zdanie(page)).toHaveText('Obie liczby to 0');
+  await page.getByRole('slider', { name: 'Miejsce α' }).press('Home');
+  await wybierz(page, 'Stan 1', 'Moment w α');
+  await wybierz(page, 'Stan 2', 'Siła pionowa w β');
+  await expect(odpowiedzMetody(page)).toContainText('To twierdzenie Maxwella.');
+  await expect((await otworzKrok(page, 'stanWzajemnosci2')).getByRole('region', { name: 'Równania kanoniczne' })).toBeVisible();
 });
 
 test.describe('mniej ruchu', () => {

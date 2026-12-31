@@ -64,7 +64,7 @@ type Kawalek = Omit<OdcinekToru, 'a'>;
 
 const os2 = (p: Policzony['model']['prety'][number]) => ({ u: [p.osie[0]!, p.osie[1]!] as const, w: [-p.osie[3]!, -p.osie[4]!] as const });
 
-function przesuniecie(r: Rachunek, nr: number, x: number, kierunek: 'poziomo' | 'pionowo'): number {
+export function przesuniecie(r: Rachunek, nr: number, x: number, kierunek: 'poziomo' | 'pionowo'): number {
   const { u, w } = os2(r.wynik.model.prety[nr]!);
   const [wzdluz, poprzek] = [wPunkcie(r, nr, 'u', x), wPunkcie(r, nr, 'w', x)];
 

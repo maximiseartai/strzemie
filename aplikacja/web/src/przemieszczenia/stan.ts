@@ -7,7 +7,7 @@ import type { IdPrzykladu, Zadanie } from './zadania.ts';
 
 export type Zrodlo = 'moja' | IdPrzykladu;
 /** Kolejne metody z zajęć dopisuje się tutaj i w `METODY`. */
-export type Metoda = 'wewnetrzne' | 'punkt' | 'sily' | 'przemieszczenia' | 'macierzowa' | 'nosnosc' | 'drgania' | 'statecznosc' | 'linie';
+export type Metoda = 'wewnetrzne' | 'punkt' | 'sily' | 'przemieszczenia' | 'macierzowa' | 'nosnosc' | 'drgania' | 'statecznosc' | 'linie' | 'wzajemnosc';
 export type Przyczyny = Przyczyna | 'razem';
 
 interface StanEkranu {
@@ -61,6 +61,7 @@ interface StanEkranu {
   strefa: IdStrefy;
   skalaPostaci: SkalaPostaci;
   udzialKrytycznej: number;
+  wzajemnosc: { dzialania: readonly [string | null, string | null]; punkty: readonly [{ pret: string; x: number } | null, { pret: string; x: number } | null] };
   linia: { szukana: string | null; przekroj: { pret: string; x: number } | null; tor: readonly string[] | null; sila: { pret: string; x: number } | null };
 
   /** Więź do kontroli kinematycznej. null = pierwsza, która się nadaje. */
@@ -73,7 +74,7 @@ interface StanEkranu {
   otwarte: string[];
 }
 
-const NA_START = { punkt: null, kierunek: null, redukcja: false, ciecia: [], przekroj: null, odwrocone: [], zdjete: [], X: [], z: [], wybranyStan: '1', element: null, pole: null, etap: 'calosc', przeguby: [], mpl: {}, masy: [], wymuszenie: { masa: 0, punkt: null, kierunek: 'y', P: 2, czestosc: { wartosc: 300, jednostka: 'obr/min' } }, postac: 0, udzialKrytycznej: 0.8, linia: { szukana: null, przekroj: null, tor: null, sila: null }, kontrola: null, para: '1,1', odsloniete: 0, powiekszenie: 1 } satisfies Partial<StanEkranu>;
+const NA_START = { punkt: null, kierunek: null, redukcja: false, ciecia: [], przekroj: null, odwrocone: [], zdjete: [], X: [], z: [], wybranyStan: '1', element: null, pole: null, etap: 'calosc', przeguby: [], mpl: {}, masy: [], wymuszenie: { masa: 0, punkt: null, kierunek: 'y', P: 2, czestosc: { wartosc: 300, jednostka: 'obr/min' } }, postac: 0, udzialKrytycznej: 0.8, wzajemnosc: { dzialania: [null, null], punkty: [null, null] }, linia: { szukana: null, przekroj: null, tor: null, sila: null }, kontrola: null, para: '1,1', odsloniete: 0, powiekszenie: 1 } satisfies Partial<StanEkranu>;
 
 export const usePrzemieszczenia = create<StanEkranu>(() => ({
   zrodlo: 'moja', kopia: null, zBelki: null, przeszlosc: [], przyszlosc: [], gest: null,

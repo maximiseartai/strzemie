@@ -24,6 +24,7 @@ import { RysunekSil } from './RysunekSil.tsx';
 import { SilyWewnetrzne } from './SilyWewnetrzne.tsx';
 import { Statecznosc } from './Statecznosc.tsx';
 import { cofnijZadanie, otworzZadanie, ponowZadanie, usePrzemieszczenia, wybierzMetode, type Metoda, type Zrodlo } from './stan.ts';
+import { TwierdzeniaOWzajemnosci } from './Wzajemnosc.tsx';
 import { ID_PRZYKLADOW, PRZYKLADY, zginaSieUkosnie } from './zadania.ts';
 import css from './przemieszczenia.module.css';
 
@@ -39,6 +40,7 @@ const METODY: Record<Metoda, { nazwa: string; Ekran: (p: PropsMetody) => ReactNo
   nosnosc: { nazwa: 'Nośność graniczna', Ekran: Nosnosc, rysunek: 0.46 },
   statecznosc: { nazwa: 'Stateczność ramy', Ekran: Statecznosc, rysunek: 0.46 },
   linie: { nazwa: 'Linie wpływu', Ekran: LinieWplywu, rysunek: 0.5 },
+  wzajemnosc: { nazwa: 'Twierdzenia o wzajemności', Ekran: TwierdzeniaOWzajemnosci, rysunek: 0.4 },
 };
 const NAZWY_METOD = (Object.keys(METODY) as Metoda[]).map((id) => ({ wartosc: id, etykieta: METODY[id].nazwa }));
 const uklady = (moja: string): { wartosc: Zrodlo; etykieta: string }[] => [{ wartosc: 'moja', etykieta: moja }, ...ID_PRZYKLADOW.map((id) => ({ wartosc: id, etykieta: PRZYKLADY[id].nazwa }))];
