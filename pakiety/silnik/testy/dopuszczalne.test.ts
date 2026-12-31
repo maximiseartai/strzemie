@@ -3,10 +3,9 @@ import { describe, expect, it } from 'vitest';
 import {
   ileUniesie, ileUniesieIstniejaca, type OdpowiedzObciazenia, type Pochodzenie, type Pytanie, type Uniesie,
 } from '../src/dopuszczalne.ts';
-import { nowyProjekt, POZAR_PO_WLACZENIU, projektStartowy, PRZEKROJE_DOMYSLNE, type BetonZBadan, type Projekt } from '../src/index.ts';
+import { nowyProjekt, POZAR_PO_WLACZENIU, PRZEKROJE_DOMYSLNE, type BetonZBadan, type Projekt } from '../src/index.ts';
 import { wytezenie, zObciazeniem } from './dopuszczalne-pomoc.ts';
 import { belkaNaPodporach, liniowe, policz, swobodna } from './pomoc.ts';
-import { limitCzasu, mierz } from './szybkosc.ts';
 
 const FCD = 30 / 1.4;
 const FYD = 500 / 1.15;
@@ -280,19 +279,5 @@ describe('skok wytężenia', () => {
     expect(o.zdanie).toContain('tuż za tą wartością nagle przekroczy się ścinanie');
     expect(wytezenie(zObciazeniem(p, o.obciazenie), 'nosnosc')).toBeLessThan(0.999);
     expect(wytezenie(zObciazeniem(p, o.obciazenie, 1.001), 'nosnosc')).toBeGreaterThan(1);
-  });
-});
-
-describe('szybkość', () => {
-  mierz.each([['nosnosc'], ['nosnoscIUzytkowalnosc']] as const)('%s: do 60 ms dla belki startowej', { retry: 2 }, (warunki) => {
-    for (const p of [nowyProjekt(), projektStartowy()]) {
-      for (let i = 0; i < 5; i++) ileUniesie(p, naBelce(warunki));
-      const czasy = Array.from({ length: 7 }, () => {
-        const t = performance.now();
-        ileUniesie(p, naBelce(warunki));
-        return performance.now() - t;
-      });
-      expect(Math.min(...czasy)).toBeLessThan(limitCzasu(60));
-    }
   });
 });

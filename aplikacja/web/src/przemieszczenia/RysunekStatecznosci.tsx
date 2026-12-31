@@ -6,9 +6,10 @@ import { useSzerokosc } from '../przekroj/szerokosc.ts';
 import { useKolysanie } from '../stan/kolysanie.ts';
 import { dana, W4 } from './liczby.ts';
 import type { Podstawa } from './obliczenia.ts';
-import { chwycPalcem, jestBelka, Plotno } from './Plotno.tsx';
+import { jestBelka, Plotno } from './Plotno.tsx';
 import { lamana, Nazwy, Obciazenia, Podpory, pretNaEkranie, Przeguby, punktPreta, Schemat, Wymiary, wysokoscPieter, type Rzut } from './rysunek/index.ts';
 import { ustaw, useSymbole } from './stan.ts';
+import { gestWBok } from '../ui/gest.ts';
 import css from './przemieszczenia.module.css';
 
 const BEZ_SCISKANIA_PX = 6;
@@ -83,7 +84,7 @@ export function RysunekStatecznosci({ podstawa: { uklad }, s, udzial, najwyzej }
   const wychyleniePx = wychylenieNaEkranie(razyWiekszeWychylenie(s, udzial * s.mnoznikKrytyczny));
 
   return (
-    <Plotno uklad={uklad} margines={{ gora: 84 + wysokoscPieter(uklad), prawo: boki, dol: 78, lewo: boki }} najwyzej={najwyzej} opis="Rama wychylona w postaci wyboczenia" poczatkowa={900} svg={{ className: css.glowny }}>
+    <Plotno uklad={uklad} margines={{ gora: 84 + wysokoscPieter(uklad), prawo: boki, dol: 78, lewo: boki }} najwyzej={najwyzej} opis="Rama wychylona w postaci wyboczenia" poczatkowa={900}>
       {(rzut) => (
         <>
           <Schemat uklad={uklad} rzut={rzut} cien />
@@ -112,7 +113,7 @@ export function KrzywaWychylenia({ s, udzial }: { s: Statecznosc; udzial: number
   const [trzymany, ustawTrzymany] = useState(false);
   const okno = useId();
 
-  useEffect(() => chwycPalcem(ramka.current!), [ramka]);
+  useEffect(() => gestWBok(ramka.current), [ramka]);
 
   const prawy = szer - PRAWY_MARGINES;
   const x = (u: number) => LEWY_MARGINES + ((prawy - LEWY_MARGINES) * u) / KONIEC_OSI;

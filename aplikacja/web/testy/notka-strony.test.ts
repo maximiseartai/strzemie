@@ -29,6 +29,14 @@ describe('podział notki na kartki', () => {
     ]);
   });
 
+  it('sekcja w całości dokleja się do kartki, na której się mieści, a inaczej idzie cała na następną', () => {
+    const koniec = (wysokosci: number[]) => sekcja('b', wysokosci, { wCalosci: true });
+
+    expect(rozlozNaStrony([sekcja('a', [200]), koniec([100, 100])], 500)).toHaveLength(1);
+    expect(rozlozNaStrony([sekcja('a', [300]), koniec([100, 200])], 500)).toEqual([[{ klucz: 'a', od: 0, do: 1 }], [{ klucz: 'b', od: 0, do: 2 }]]);
+    expect(rozlozNaStrony([sekcja('a', [300]), koniec([100, 300, 300])], 500)[0]).toHaveLength(2);
+  });
+
   it('po tabeli podzielonej na kartki idzie dalej na tej samej kartce', () => {
     const tabela = sekcja('a', [100, 650, 100], { wierszeTabel: new Map([[1, [200, 200, 200]]]) });
 

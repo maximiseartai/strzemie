@@ -30,10 +30,12 @@ test('pusta kartka i wybór płaszczyzny z ukosa', async ({ page }) => {
 test('gotowa rama, otwarte wiersze i zaznaczony pręt, węzeł i obciążenie', async ({ page }) => {
   await otworz(page, 'Rama');
   await bezUwag(page);
+
   for (const wiersz of ['Kształt', 'Pręty', 'Obciążenia']) {
     await page.getByRole('button', { name: new RegExp(`^${wiersz}.*\\d`) }).click();
     await bezUwag(page);
   }
+
   await page.getByRole('button', { name: /^Obciążenie, rygiel/ }).click();
   await bezUwag(page);
   await page.keyboard.press('Escape');

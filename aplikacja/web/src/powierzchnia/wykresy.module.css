@@ -4,7 +4,7 @@
   height: 100%;
   min-height: 0;
   margin: 0;
-  padding: var(--o-3) var(--brzeg);
+  padding: var(--odstep-grupy) var(--brzeg);
 }
 .wykres figcaption {
   font-weight: 600;
@@ -20,7 +20,6 @@
   font-family: var(--kroj-waski);
   font-size: var(--t-1);
   font-variant-numeric: tabular-nums;
-  touch-action: none;
   user-select: none;
   -webkit-user-select: none;
 }
@@ -82,12 +81,12 @@
 .sily {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--o-1) var(--o-4);
+  gap: var(--odstep-rzeczy) var(--odstep-czesci);
   margin: 0;
 }
 .sily > div {
   display: flex;
-  gap: var(--o-2);
+  gap: var(--odstep-kontrolki);
 }
 .sily dt {
   color: var(--tekst-2);

@@ -7,9 +7,9 @@
   display: grid;
   grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
   grid-template-rows: minmax(0, 1fr) minmax(0, 1fr);
-  gap: var(--o-3);
+  gap: var(--odstep-grupy);
   height: 100%;
-  padding: var(--o-3) var(--brzeg);
+  padding: var(--odstep-grupy) var(--brzeg);
 }
 /* Moment dostaje większą część okna, a siły stoją obok niego jedna pod drugą. */
 .wykresy > :first-child {
@@ -31,7 +31,7 @@
   position: relative;
   min-height: 0;
 }
-.rysunek {
+svg.rysunek {
   pointer-events: auto;
 }
 .pret {
@@ -56,9 +56,9 @@
 /* Obok paska zostaje wąska kolumna, więc wykresy stoją jeden pod drugim i każdy ma całą jej szerokość. */
 @media (max-width: 68.74em) {
   .wykresy {
-    grid-auto-rows: 20rem;
+    grid-auto-rows: 26rem;
     grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: 26rem;
+    grid-template-rows: 32rem;
     overflow: auto;
   }
   .wykresy > :first-child {
@@ -71,7 +71,7 @@
 @media (max-width: 47.99em) {
   .wykresy,
   .wykresy[data-ile='1'] {
-    grid-auto-rows: 18rem;
+    grid-auto-rows: 22rem;
     grid-template-rows: none;
     overflow: auto;
   }

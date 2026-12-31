@@ -174,22 +174,29 @@ export const Wykres = memo(function Wykres({ dane, os, wysokosc, podpory, wybor,
   );
 });
 
+function srodekPodpisuSzczytu({ znak, szczyt, granica }: Strona, py: Skala, wysokosc: number): number {
+  const y = py(szczyt.wartosc);
+  const kierunek = Math.sign(py(znak) - py(0));
+  const yGranicy = granica ? py(granica[szczyt.i]! * znak) : Number.NaN;
+  const naZewnatrz = y + kierunek * 14;
+  const zajete = Math.abs(yGranicy - naZewnatrz) < 11;
+  const miesciSie = naZewnatrz > 7 && naZewnatrz < wysokosc - 5;
+
+  return miesciSie && !zajete ? naZewnatrz : y - kierunek * 13;
+}
+
 /** Podpis największej wartości: na zewnątrz linii, a gdy tam nie ma miejsca albo biegnie granica, po stronie zera. */
-function Szczyt({ strona: { znak, szczyt, granica }, dane, os, py, wysokosc }: {
+function Szczyt({ strona, dane, os, py, wysokosc }: {
   strona: Strona; dane: DaneWykresu; os: OsX; py: Skala; wysokosc: number;
 }) {
   const { opis } = dane;
+  const { szczyt } = strona;
   const kursor = os.doPx(useXPrzekroju());
   const spoczynek = useSpoczynek();
   const [x, y] = [os.doPx(szczyt.x), py(szczyt.wartosc)];
   const tekst = liczba(szczyt.wartosc, opis.format);
   const szer = szerokoscTekstu(tekst, PISMO);
-  const kierunek = Math.sign(py(znak) - py(0));
-  const yGranicy = granica ? py(granica[szczyt.i]! * znak) : Number.NaN;
-  const naZewnatrz = y + kierunek * 14;
-  const zajete = Math.abs(yGranicy - naZewnatrz) < 11;
-  const mieszcziSie = naZewnatrz > 7 && naZewnatrz < wysokosc - 5;
-  const yTekstu = (mieszcziSie && !zajete ? naZewnatrz : y - kierunek * 13) + 4;
+  const yTekstu = srodekPodpisuSzczytu(strona, py, wysokosc) + 4;
   const wBelce = (v: number) => Math.min(Math.max(v, os.doPx(0) + szer / 2 + 6), os.doPx(os.L) - szer / 2 - 6);
   // Podpis ustępuje miejsca linii kursora i liczbom przy niej, a gdy kursor stoi dokładnie w szczycie, one go zastępują.
   const zaKursorem = spoczynek ? 6 : 56;
@@ -248,7 +255,7 @@ function PodpisyGranicy({ dane, uzyte, os, py, wysokosc, zajete }: { dane: DaneW
 
       if (zajete.some((p) => Math.abs(p.x + p.szer / 2 - x) < (p.szer + szer) / 2 + 8 && Math.abs(p.y - yy) < 16)) return false;
 
-      if (uzyte.some(({ szczyt }) => Math.abs(os.doPx(szczyt.x) - x) < szer / 2 + 50 && Math.abs(py(szczyt.wartosc) - yy) < 22)) return false;
+      if (uzyte.some((s) => Math.abs(os.doPx(s.szczyt.x) - x) < szer / 2 + 50 && (Math.abs(py(s.szczyt.wartosc) - yy) < 22 || Math.abs(srodekPodpisuSzczytu(s, py, wysokosc) - yy) < PISMO + 2))) return false;
 
       for (let k = 0; k <= 4; k++) {
         const v = wartosciW(dane.x, skutek, os.doX(x - szer / 2 + (szer * k) / 4)).prawa;

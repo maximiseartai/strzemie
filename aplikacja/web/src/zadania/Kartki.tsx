@@ -1,8 +1,10 @@
 /** Podgląd i druk: kartka z danymi dla każdego numeru, a osobno klucz. */
 import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Dialog } from '@base-ui/react/dialog';
-import { Printer, X } from 'lucide-react';
+import { X } from 'lucide-react';
 import { wielkosciZadania, type Wariant, type Zadanie } from '@strzemie/zadania';
+import { useKrojeWczytane } from '../druk/gotowosc.ts';
+import { A4_PION, A4_POZIOM, PodgladDruku, PrzyciskDruku } from '../druk/Podglad.tsx';
 import { odmiana } from '../dane/opisy.ts';
 import { Symbol } from '../obliczenia/Tekst.tsx';
 import { Przycisk, Segmenty } from '../ui/index.tsx';
@@ -52,14 +54,12 @@ function Zawartosc({ zadanie, warianty, dlaStudenta = false }: Props) {
       <header className={css.pasek}>
         <Dialog.Title className={css.tytul}>{dlaStudenta ? `Numer ${warianty[0]!.numer}` : `${warianty.length} ${odmiana(warianty.length, 'kartka', 'kartki', 'kartek')} i klucz`}</Dialog.Title>
         {dlaStudenta ? null : <div className={css.wybor}><Segmenty nazwa="Co drukować" wartosc={co} opcje={[{ wartosc: 'kartki', etykieta: 'Kartki' }, { wartosc: 'klucz', etykieta: 'Klucz' }]} onZmiana={ustawCo} /></div>}
-        <Przycisk znak={Printer} wariant="glowny" onClick={() => window.print()}>Drukuj {co}</Przycisk>
+        <PrzyciskDruku>Drukuj {co}</PrzyciskDruku>
         <Dialog.Close render={<Przycisk znak={X} aria-label="Zamknij podgląd" />} />
       </header>
-      <div ref={stol} className={css.stol} tabIndex={0} role="region" aria-label="Podgląd kartek">
-        <div className={css.kartki} data-rysunek="" style={{ zoom: Math.min(miejsce / KARTKA[co], 1) }}>
+      <PodgladDruku ref={stol} nazwa="Podgląd kartek" kartka={co === 'klucz' ? A4_POZIOM : A4_PION} skala={Math.min(miejsce / KARTKA[co], 1)} gotowy={useKrojeWczytane()} klasaStolu={css.stol} klasaKartek={css.kartki}>
           {co === 'kartki' ? warianty.map((w) => <Kartka key={w.numer} zadanie={zadanie} w={w} />) : <StronyKlucza zadanie={zadanie} warianty={warianty} />}
-        </div>
-      </div>
+      </PodgladDruku>
     </>
   );
 }

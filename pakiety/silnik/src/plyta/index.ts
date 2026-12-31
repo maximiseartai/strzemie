@@ -4,6 +4,8 @@ export { modelPlyty, nowaPlyta, PASMO, poleNaMetr, projektPlyty } from './model.
 export { momentyWyrownane, type MomentyWyrownane } from './wyrownanie.ts';
 export { obieMetody, type MomentObiemaMetodami, type ObieMetody } from './porownanie.ts';
 export { wykazPlyty, type PozycjaPlyty, type RolaPreta, type WykazPlyty } from './wykaz.ts';
+
+export { rysunekPlytyStropu, spisPlyty } from './rysunek.ts';
 export { analizujPlyte, potrzebnePole, sladPlyty, type WynikPlyty } from './analizuj.ts';
 export { dobierzRozstaw, pretyGorneWPrzesle, SREDNICE_PLYT, wymiarujPlyte, type RozstawPretow, type WierszPlyty } from './wymiarowanie.ts';
 export { smukloscPodstawowa } from '../sgu/ugiecia.ts';

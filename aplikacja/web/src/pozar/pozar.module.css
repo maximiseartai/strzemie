@@ -117,7 +117,7 @@
 .drogi {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: var(--o-3);
+  gap: var(--odstep-grupy);
 }
 /* Nazwa bywa przyciskiem albo zwykłym tekstem, a obie kolumny mają stać równo. */
 .drogi dt {

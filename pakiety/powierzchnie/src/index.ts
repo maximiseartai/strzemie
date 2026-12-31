@@ -23,3 +23,5 @@ export {
 } from './zbrojenie.ts';
 export { policzKratownice, policzKratowniceWKombinacjach, type PoliczonaKratownica, type PretKratownicy, type RodzajWezla, type WezelPoliczony } from './kratownica/policz.ts';
 export { podpowiedzKratownice } from './kratownica/podpowiedz.ts';
+
+export { pasmaPretow, rysunekPlytyZSiatki } from './rysunek.ts';

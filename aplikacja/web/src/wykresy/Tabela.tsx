@@ -16,11 +16,10 @@ interface Props {
   reakcje: readonly ReakcjaPodpory[];
   /** Nazwa obciążeń, od których są reakcje, na przykład „obliczeniowe”. */
   odCzego: string;
-  /** Przełącznik, który zamienia tabelę z powrotem na wykresy. */
-  powrot: ReactNode;
+  zamiast: ReactNode;
 }
 
-export function Tabela({ L, dane, miejsca, reakcje, odCzego, powrot }: Props) {
+export function Tabela({ L, dane, miejsca, reakcje, odCzego, zamiast }: Props) {
   const kolumny = useMemo(() => kolumnyTabeli(dane), [dane]);
   const wiersze = useMemo(() => wierszeTabeli(L, miejsca, kolumny, dane[0]!.x), [L, miejsca, kolumny, dane]);
   const tabela = useRef<HTMLDivElement>(null);
@@ -29,7 +28,7 @@ export function Tabela({ L, dane, miejsca, reakcje, odCzego, powrot }: Props) {
     <div className={css.tabela}>
       <header className={css.nadTabela}>
         <Kopiuj tabela={tabela} tekst={() => `${tekstDoSchowka(kolumny, wiersze)}\n\n${reakcjeDoSchowka(reakcje, odCzego)}`} />
-        {powrot}
+        {zamiast}
       </header>
       <div ref={tabela} className={css.przewijana} tabIndex={0} role="region" aria-label="Siły i reakcje">
         <table>

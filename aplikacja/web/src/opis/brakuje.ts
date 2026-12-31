@@ -3,11 +3,9 @@ import type { Element, Teczka } from '@strzemie/strop';
 import type { DoDopisania } from './koniec.tsx';
 import { zakresSlowami, type OpisStropu, type PozycjaOpisu } from './tresc.ts';
 
-export const RYSUNEK_BELKI = 'Rysunek zbrojenia i wykaz stali. Są w programie po otwarciu tego elementu: Drukuj, a potem Rozrysowanie prętów.';
+export const RYSUNEK_BELKI = 'Rysunek zbrojenia i wykaz stali. Otwórz ten element i wybierz Drukuj, Rozrysowanie prętów.';
 
-export const RYSUNEK_SLUPA = 'Rysunek zbrojenia słupa i wykaz stali.';
-
-export const RYSUNEK_STOPY = 'Rysunek zbrojenia stopy i wykaz stali.';
+export const RYSUNEK_ELEMENTU = 'Rysunek zbrojenia i wykaz stali. Otwórz ten element i wybierz Drukuj, Rysunek zbrojenia.';
 
 const warstwyJednaLiczba = ({ elementy }: Teczka): boolean =>
   elementy.some((e) => e.rodzaj === 'plyta' && e.plyta.obciazenia.some((o) => o.dzialanie === 'G' && !(o.rodzaj === 'liniowe' && o.zeStropu)));
@@ -24,16 +22,16 @@ function zalozenia(t: Teczka): string[] {
 function elementu(t: Teczka, e: Element): string[] {
   switch (e.rodzaj) {
     case 'plyta': return [
-      'Rysunek zbrojenia płyty w rzucie, z miejscami zakładów na zmianę. W opisie jest przekrój wzdłuż pasma i wykaz stali.',
+      RYSUNEK_ELEMENTU, 'Miejsca zakładów na zmianę. Program daje wszystkie w jednym miejscu.',
     ];
     case 'belka': return [
       ...(t.polaczenia.some((p) => p.do.element === e.id && p.do.x !== undefined) ? ['Skręcanie, gdy elementy dochodzą tylko z jednej strony albo mają różne rozpiętości.'] : []),
       RYSUNEK_BELKI,
     ];
-    case 'slup': return [...(e.slup.obciazenia.length === 0 ? ['Siły z wyższych kondygnacji i z dachu. Ten słup niesie tylko jeden strop.'] : []), RYSUNEK_SLUPA];
+    case 'slup': return [...(e.slup.obciazenia.length === 0 ? ['Siły z wyższych kondygnacji i z dachu. Ten słup niesie tylko jeden strop.'] : []), RYSUNEK_ELEMENTU];
     case 'stopa': return [
       ...(e.stopa.ustawienia?.grunt ? [] : ['Opór gruntu. Program przyjął 250 kPa, a prawdziwa wartość jest w badaniach podłoża.']),
-      RYSUNEK_STOPY,
+      RYSUNEK_ELEMENTU,
     ];
     default: return e satisfies never;
   }

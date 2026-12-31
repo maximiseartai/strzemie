@@ -5,6 +5,7 @@ import { dwieDrogi, type DwieDrogi as Drogi } from '@strzemie/silnik';
 import { liczba, zapis, zJednostka } from '../format.ts';
 import { pokazObliczenia } from '../stan/widok.ts';
 import { Przycisk, Przyciski } from '../ui/index.tsx';
+import { Odnosnik } from '../ui/przejscia.tsx';
 import { Pojecie } from './Pojecie.tsx';
 import { Tok } from './Slad.tsx';
 import { KrokPoKroku, type Props } from './Studia.tsx';
@@ -46,7 +47,7 @@ export function DwieDrogi({ wynik, nauka, onNauka }: Props) {
         <tbody>
           {drogi.map((q, i) => (
             <tr key={q.dokladna.id} data-wybrany={q === wybrana || undefined} onClick={() => wybierz(i)}>
-              <th scope="row"><button type="button" aria-pressed={q === wybrana}>{NAZWA[q.rodzaj]}, {q.gdzie}</button></th>
+              <th scope="row"><Odnosnik aria-pressed={q === wybrana}>{NAZWA[q.rodzaj]}, {q.gdzie}</Odnosnik></th>
               <td>{nauka ? '?' : uproszczenie(q)}</td>
               <td data-zle={q.dokladna.status === 'przekroczone' || undefined}>{nauka ? '?' : dokladnie(q)}</td>
             </tr>

@@ -5,7 +5,7 @@ import { drgania, naRadianyNaSekunde, ocenRezonans, odpowiedz, podatnoscSily, si
 import { useKolysanie } from '../stan/kolysanie.ts';
 import { Dodaj, PoleLiczbowe, Przycisk, Przyciski, Segmenty } from '../ui/index.tsx';
 import { Arkusz, type Policzona, type PropsMetody } from './Arkusz.tsx';
-import { Grupa } from './Dane.tsx';
+import { WierszDanych } from '../dane/WierszDanych.tsx';
 import { KrokiDrgan } from './KrokiDrgan.tsx';
 import { W4, zJednostka } from './liczby.ts';
 import { naglowekRezonansu, OpisRezonansu } from './Rezonans.tsx';
@@ -102,7 +102,7 @@ function DaneDrgan({ masy, d, w, wynik }: { masy: readonly Masa[]; d: Policzone 
   const razem = masy.reduce((s, m) => s + m.m, 0);
   return (
     <section className={css.dane} aria-label="Masy i siła">
-      <Grupa znak={Weight} nazwa="Masy" streszczenie={`${masy.length}, razem ${W4(razem)}\u202fkg`}>
+      <WierszDanych znak={Weight} nazwa="Masy" streszczenie={`${masy.length}, razem ${W4(razem)}\u202fkg`}>
         {masy.map((m, i) => (
           <div key={i} className={css.wierszMasy}>
             <PoleLiczbowe etykieta={`Masa ${i + 1}`} jednostka="kg" wartosc={m.m} krok={10} min={1} miejsca={1} onZmiana={(v) => zmien(masy.map((q, k) => (k === i ? { ...q, m: v } : q)))} />
@@ -110,7 +110,7 @@ function DaneDrgan({ masy, d, w, wynik }: { masy: readonly Masa[]; d: Policzone 
           </div>
         ))}
         {masy.length < NAJWIECEJ_MAS ? <Przyciski><Przycisk znak={Plus} onClick={dodaj}><span><Dodaj />Masa</span></Przycisk></Przyciski> : null}
-      </Grupa>
+      </WierszDanych>
       <DaneSily d={d} w={w} />
     </section>
   );

@@ -1,14 +1,15 @@
 /*
  * Cztery rzeczy, które się klika, i każda wygląda inaczej:
  * znak i słowo na szarym tle coś robi, ciemny przycisk to jeden główny krok, ramka czeka na wartość, strzałka coś rozwija.
- * Podkreślenie zostaje w zdaniu.
+ * Podkreślenie zostaje w zdaniu i w nazwie wiersza tabeli.
  */
 .przycisk {
   display: inline-flex;
   align-items: center;
-  gap: var(--o-2);
+  gap: var(--odstep-kontrolki);
+  min-width: var(--cel);
   min-height: var(--cel);
-  padding: 0 var(--o-2);
+  padding: 0 var(--odstep-kontrolki);
   border: 0;
   border-radius: var(--r);
   background: color-mix(in oklab, var(--tekst) 5%, var(--tlo));
@@ -18,6 +19,9 @@
   transition:
     transform var(--czas-nacisk) var(--ease-out),
     background-color 120ms ease;
+}
+.przycisk:not(:has(svg)) {
+  justify-content: center;
 }
 .znak {
   flex-shrink: 0;
@@ -70,7 +74,7 @@
   flex-wrap: wrap;
   align-content: start;
   align-items: start;
-  gap: var(--o-2);
+  gap: var(--odstep-kontrolki);
 }
 
 .segmenty {
@@ -80,12 +84,12 @@
   overflow: hidden;
   border-radius: var(--r);
   /* Obrys leży na segmentach, więc tło wybranego go nie zakrywa. */
-  outline: 1px solid color-mix(in oklab, var(--tekst) 50%, var(--tlo));
+  outline: var(--linia-mocna);
   outline-offset: -1px;
 }
 .segment {
   min-height: var(--cel);
-  padding: 0 var(--o-2);
+  padding: 0 var(--odstep-kontrolki);
   border: 0;
   background: transparent;
   color: var(--tekst-2);
@@ -105,7 +109,7 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr) var(--pole);
   align-items: center;
-  gap: var(--o-2);
+  gap: var(--odstep-kontrolki);
 }
 .etykieta {
   color: var(--tekst-2);
@@ -117,21 +121,21 @@
 .wybor {
   display: flex;
   align-items: center;
-  gap: var(--o-1);
+  gap: var(--odstep-rzeczy);
   width: 100%;
   height: var(--cel);
-  padding: 0 var(--o-2);
+  padding: 0 var(--odstep-kontrolki);
   border: 0;
   border-radius: var(--r);
   background: var(--tlo);
-  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--tekst) 50%, var(--tlo));
+  box-shadow: var(--ramka-pola);
 }
 .wejscieRama:focus-within,
 .wybor[data-popup-open] {
-  box-shadow: inset 0 0 0 2px var(--tekst);
+  box-shadow: var(--ramka-wybrana);
 }
 .wejscieRama[data-blad] {
-  box-shadow: inset 0 0 0 2px var(--zle);
+  box-shadow: var(--ramka-bledu);
 }
 .wejscie {
   flex: 1;
@@ -174,7 +178,7 @@
 .lista {
   max-height: var(--available-height);
   overflow-y: auto;
-  padding: var(--o-1) 0;
+  padding: var(--odstep-rzeczy) 0;
   border-radius: var(--r);
   outline: 0;
   background: var(--tlo);
@@ -196,9 +200,9 @@
 .pozycja {
   display: flex;
   align-items: center;
-  gap: var(--o-2);
+  gap: var(--odstep-kontrolki);
   min-height: var(--wiersz);
-  padding: 0 var(--o-3);
+  padding: 0 var(--odstep-grupy);
   outline: 0;
   cursor: pointer;
 }
@@ -223,7 +227,7 @@
 }
 .pozycjaOpis {
   margin-left: auto;
-  padding-left: var(--o-3);
+  padding-left: var(--odstep-grupy);
   color: var(--tekst-2);
   font-size: var(--t-1);
 }
@@ -235,28 +239,34 @@
   display: grid;
   grid-template-columns: 1rem var(--znak) minmax(0, 1fr);
   align-content: center;
-  gap: 0 var(--o-2);
-  padding-block: var(--o-2);
+  gap: 0 var(--odstep-kontrolki);
+  padding-block: var(--odstep-kontrolki);
 }
 [data-opisy-pod] .pozycjaOpis {
   grid-column: 3;
   margin: 0;
   padding: 0;
 }
+[data-opisy-pod] > .pozycja:not(:has(> .znak)) {
+  grid-template-columns: 1rem minmax(0, 1fr);
+}
+[data-opisy-pod] > .pozycja:not(:has(> .znak)) > .pozycjaOpis {
+  grid-column: 2;
+}
 .tytulGrupy {
-  padding: var(--o-1) var(--o-3);
+  padding: var(--odstep-rzeczy) var(--odstep-grupy);
   color: var(--tekst-2);
   font-size: var(--t-1);
 }
 .przerwa {
   height: 1px;
-  margin: var(--o-1) 0;
+  margin: var(--odstep-rzeczy) 0;
   background: color-mix(in oklab, var(--tekst) 15%, var(--tlo));
 }
 
 .dymek {
   max-width: 20rem;
-  padding: var(--o-2) var(--o-3);
+  padding: var(--odstep-kontrolki) var(--odstep-grupy);
   border-radius: var(--r);
   outline: 0;
   background: var(--tekst);
@@ -280,10 +290,10 @@
   display: grid;
   align-content: center;
   justify-items: center;
-  gap: var(--o-3);
+  gap: var(--odstep-grupy);
   height: 100%;
   min-height: 10rem;
-  padding: var(--o-3) var(--brzeg);
+  padding: var(--odstep-grupy) var(--brzeg);
   text-align: center;
 }
 .pusto p {
@@ -306,7 +316,7 @@
   }
   .wejscieRama:hover:not(:focus-within, [data-blad]),
   .wybor:hover:not([data-popup-open]) {
-    box-shadow: inset 0 0 0 1px var(--tekst);
+    box-shadow: var(--ramka-wskazana);
   }
 }
 

@@ -4,7 +4,7 @@
   position: relative;
   container-type: inline-size;
   max-width: calc(45rem + 2 * var(--brzeg));
-  padding: var(--o-3) var(--brzeg) var(--o-5);
+  padding: var(--odstep-grupy) var(--brzeg) var(--odstep-konca);
 }
 
 .norma {
@@ -12,8 +12,8 @@
   flex-wrap: wrap;
   align-items: baseline;
   justify-content: space-between;
-  gap: 0 var(--o-4);
-  margin-top: var(--o-5);
+  gap: 0 var(--odstep-czesci);
+  margin-top: var(--odstep-konca);
   color: var(--tekst-2);
   font-size: var(--t-1);
 }
@@ -28,7 +28,7 @@
 
 .grupa + .grupa,
 :has(> .grupa) + .grupa {
-  margin-top: var(--o-5);
+  margin-top: var(--odstep-konca);
 }
 .tytulGrupy {
   display: flex;
@@ -41,23 +41,23 @@
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: var(--o-1) var(--o-3);
-  padding-bottom: var(--o-1);
+  gap: var(--odstep-rzeczy) var(--odstep-grupy);
+  padding-bottom: var(--odstep-rzeczy);
 }
 .pozycja {
-  border-top: 1px solid color-mix(in oklab, var(--tekst) 15%, var(--tlo));
+  border-top: var(--linia);
 }
 .pozycja:last-child {
-  border-bottom: 1px solid color-mix(in oklab, var(--tekst) 15%, var(--tlo));
+  border-bottom: var(--linia);
 }
 .naglowek {
   display: grid;
   grid-template: 'nazwa porownanie wykorzystanie strzalka' auto 'opis opis opis .' auto / minmax(0, 1fr) auto 4rem 1rem;
   align-items: center;
-  column-gap: var(--o-3);
+  column-gap: var(--odstep-grupy);
   width: 100%;
   min-height: 3rem;
-  padding: var(--o-2) 0;
+  padding: var(--odstep-kontrolki) 0;
   border: 0;
   background: transparent;
   font-weight: 400;
@@ -67,10 +67,10 @@
 .czesc {
   display: flex;
   align-items: center;
-  gap: var(--o-2);
+  gap: var(--odstep-kontrolki);
   width: 100%;
   min-height: 3rem;
-  padding: var(--o-2) 0;
+  padding: var(--odstep-kontrolki) 0;
   border: 0;
   background: transparent;
   font-weight: 400;
@@ -87,7 +87,7 @@
 }
 .czesc .strzalka {
   flex-shrink: 0;
-  margin-left: var(--o-2);
+  margin-left: var(--odstep-kontrolki);
 }
 .nazwa {
   grid-area: nazwa;
@@ -115,7 +115,7 @@
 }
 /* Rzecz do zrobienia stoi pod opisem, poza przyciskiem, który rozwija obliczenia. */
 .zmiana {
-  padding-bottom: var(--o-2);
+  padding-bottom: var(--odstep-kontrolki);
 }
 .zmiana p,
 .zalozenie {
@@ -124,7 +124,7 @@
 .zalozenie {
   display: grid;
   justify-items: start;
-  gap: var(--o-2);
+  gap: var(--odstep-kontrolki);
 }
 .zalozenie button {
   color: var(--tekst);
@@ -151,7 +151,7 @@
 .miernik {
   display: block;
   height: 2px;
-  margin-top: var(--o-1);
+  margin-top: var(--odstep-rzeczy);
   background: color-mix(in oklab, var(--tekst) 15%, var(--tlo));
 }
 .miernik span {
@@ -172,25 +172,14 @@
   transform: rotate(180deg);
 }
 
-/* Wysokość podaje Base UI. Przejście, nie animacja klatkowa, więc kolejne kliknięcie zawraca z bieżącego miejsca. */
 .rozwiniecie {
   display: flow-root;
-  height: var(--accordion-panel-height, var(--collapsible-panel-height));
-  overflow: clip;
-  transition:
-    height 200ms var(--ease-out),
-    opacity 200ms var(--ease-out);
-}
-.rozwiniecie[data-starting-style],
-.rozwiniecie[data-ending-style] {
-  height: 0;
-  opacity: 0;
 }
 .tresc {
-  padding-bottom: var(--o-4);
+  padding-bottom: var(--odstep-czesci);
 }
 .tresc > :not(:last-child) {
-  margin-bottom: var(--o-2);
+  margin-bottom: var(--odstep-kontrolki);
 }
 
 /* ---- Ślad: z lewej, co liczymy i dlaczego, z prawej wzór, podstawienie i wynik jeden pod drugim. ---- */
@@ -204,28 +193,28 @@
   display: grid;
   /* Najszerszy ułamek, którego nie da się złamać, ma 360 px. */
   grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
-  gap: var(--o-1) var(--o-4);
-  padding: var(--o-2) 0;
-  border-top: 1px solid color-mix(in oklab, var(--tekst) 15%, var(--tlo));
+  gap: var(--odstep-rzeczy) var(--odstep-czesci);
+  padding: var(--odstep-kontrolki) 0;
+  border-top: var(--linia);
 }
 .objasnienie {
   text-wrap: pretty;
 }
 .objasnienie .punkt {
-  margin-left: var(--o-2);
+  margin-left: var(--odstep-kontrolki);
 }
 .rachunek {
   display: grid;
   align-content: start;
   justify-items: start;
   /* Potęga w liczniku sięga wyżej niż wiersz, więc bez odstępu dotykałaby mianownika powyżej. */
-  gap: var(--o-1);
+  gap: var(--odstep-rzeczy);
 }
 /* Długi wzór łamie się po znaku działania i wcina, więc widać go całego. Zostawiamy mu tyle światła, żeby ułamki z dwóch wierszy się nie stykały. */
 .wzor,
 .podstawienie {
-  padding-left: var(--o-3);
-  text-indent: calc(-1 * var(--o-3));
+  padding-left: var(--odstep-grupy);
+  text-indent: calc(-1 * var(--odstep-grupy));
 }
 .wzor :global(.katex),
 .podstawienie :global(.katex) {
@@ -240,7 +229,7 @@
 }
 .wynik strong {
   position: relative;
-  margin-left: var(--o-1);
+  margin-left: var(--odstep-rzeczy);
   font-family: var(--kroj-waski);
   font-variant-numeric: tabular-nums;
   font-weight: 600;
@@ -263,8 +252,8 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: var(--o-3);
-  padding: var(--o-2) 0;
+  gap: var(--odstep-grupy);
+  padding: var(--odstep-kontrolki) 0;
   background: var(--tlo);
 }
 
@@ -280,9 +269,6 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .rozwiniecie {
-    transition: opacity 200ms var(--ease-out);
-  }
   .strzalka {
     transition: none;
   }

@@ -1,6 +1,5 @@
 /** Obciążenie zebrane ze stropu: jeden wiersz na liście obciążeń, a po rozwinięciu warstwy, użytkowanie i rachunek. */
 import { memo, useState, type ReactElement, type ReactNode } from 'react';
-import { Collapsible } from '@base-ui/react/collapsible';
 import { Menu } from '@base-ui/react/menu';
 import { Calculator, ChevronRight, Layers, Plus } from 'lucide-react';
 import {
@@ -16,6 +15,7 @@ import { powiadom } from '../api/powiadomienia.tsx';
 import { cofnijDo } from '../prety/zastosuj.ts';
 import { useProjekt, zakonczGest } from '../stan/projekt.ts';
 import { Dodaj, Dymek, NAKLADKA, Przycisk, Segmenty } from '../ui/index.tsx';
+import { Zwijane } from '../ui/Zwijane.tsx';
 import { dodajStrop, obciazeniaZeStropu, zeStropem } from './edycja.ts';
 import { rachunek } from './rachunek.ts';
 import { uwagiStropu, type UwagaStropu } from './uwagi.ts';
@@ -139,7 +139,7 @@ function Edycja({ strop, projekt, obciazenia, uwagi, warstwyWidoczne, onWarstwy 
       />
       {r.rodzaj === 'krzyzowo' ? <Zaznacznik nazwa="Taka sama płyta z drugiej strony" wartosc={r.obustronnie} onZmiana={(obustronnie) => wybierz({ rozklad: { ...r, obustronnie } })} /> : null}
       <Rachunek strop={strop} projekt={projekt} obciazenia={obciazenia} />
-      <Wiecej pola={[]}><Rzadsze strop={strop} projekt={projekt} obciazenia={obciazenia} wybierz={wybierz} /></Wiecej>
+      <Wiecej nazwa="Oparcie, mimośród i nazwa" pola={[]}><Rzadsze strop={strop} projekt={projekt} obciazenia={obciazenia} wybierz={wybierz} /></Wiecej>
     </>
   );
 }
@@ -157,14 +157,14 @@ function Warstwy({ warstwy, uwagi, otwarte, onOtwarte, onWpisz, onWybierz }: {
   const grubosc = warstwy.reduce((suma, w) => suma + ('grubosc' in w ? w.grubosc : 0), 0);
   const ile = `${warstwy.length} ${odmiana(warstwy.length, 'warstwa', 'warstwy', 'warstw')}`;
   return (
-    <Collapsible.Root open={otwarte} onOpenChange={onOtwarte}>
-      <Collapsible.Trigger className={wlasne.warstwy}>
+    <Zwijane.Calosc open={otwarte} onOpenChange={onOtwarte}>
+      <Zwijane.Naglowek className={wlasne.warstwy}>
         <span className={wlasne.nazwa}>Warstwy</span>
         <ChevronRight size={16} />
         <span className={wlasne.zwiniete}>{warstwy.every((w) => 'grubosc' in w) && grubosc > 0 ? zJednostka(grubosc, 'wymiar') : ile}</span>
         <span className={wlasne.rozwiniete}>kN/m²</span>
-      </Collapsible.Trigger>
-      <Collapsible.Panel className={`${css.panelGrupy} ${wlasne.panelWarstw}`}>
+      </Zwijane.Naglowek>
+      <Zwijane.Tresc className={wlasne.panelWarstw}>
         <ul className={css.lista} aria-label="Warstwy stropu">
           {warstwy.map((w, i) => (
             // Warstwy nie mają własnych identyfikatorów, a ich kolejność się nie zmienia.
@@ -191,8 +191,8 @@ function Warstwy({ warstwy, uwagi, otwarte, onOtwarte, onWpisz, onWybierz }: {
           ))}
         </ul>
         {warstwy.length < 20 ? <MenuWarstw przycisk={<Przycisk znak={Plus} rozwija><Dodaj />Warstwa</Przycisk>} onWybierz={(w) => onWybierz([...warstwy, w])} /> : null}
-      </Collapsible.Panel>
-    </Collapsible.Root>
+      </Zwijane.Tresc>
+    </Zwijane.Calosc>
   );
 }
 

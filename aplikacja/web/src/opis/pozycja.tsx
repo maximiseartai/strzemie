@@ -24,6 +24,7 @@ import { tytulPozycji, type PozycjaKartki, type WierszListy } from './kartka.ts'
 import { otulinaPozycji, TabelaOtuliny } from './Otulina.tsx';
 import { bezPowtorzen, krokiDzialu, krokiWarunkow, krokiZNaglowkiem, type BezPowtorzen } from './kroki.tsx';
 import { PrzekrojSlupa, PrzekrojStopy } from './Rysunki.tsx';
+import { opisWody, TabelaGruntu, WarstewkiNaKartce } from './grunt.tsx';
 import { RysunekZbrojeniaPlyty, TabelaStaliPlyty } from './ZbrojeniePlyty.tsx';
 import { uwagiRachunku, type Rachunek } from './tresc.ts';
 import css from './opis.module.css';
@@ -283,11 +284,12 @@ export const KROKI_SLUPA = {
 
 export const KROKI_STOPY = {
   dane: 'geometria', obciazenia: 'statyka', naprezenia: 'statyka', grunt: 'nosnosc', przesuw: 'nosnosc', zginanie: 'nosnosc', zakotwienie: 'nosnosc', przebicie: 'nosnosc', scinanie: 'nosnosc',
+  warstwy: 'nosnosc', osiadanie: 'uzytkowalnosc',
 } as const satisfies Record<RozdzialStopy['id'], DzialKrokow>;
 
 const BEZ_PRETOW = 'Nie ma jeszcze prętów, więc nie ma czego sprawdzić.';
 
-const WYSOKOSC_KRZYWEJ_PX = 340;
+const WYSOKOSC_KRZYWEJ_PX = 226;
 
 function KrzywaNosnosci({ s, szerokosc }: { s: SlupUkladu; szerokosc: number }) {
   const nr = s.wynik.miarodajny;
@@ -344,14 +346,14 @@ type Parametry = Extract<Grunt, { rodzaj: 'parametry' }>;
 const wytrzymaloscGruntu = ({ fi, c, cu, ciezar }: Pick<Parametry, 'fi' | 'c' | 'cu' | 'ciezar'>): string =>
   [`φ′ = ${zapisKrotko(fi, 1)}°`, `c′ = ${zapisKrotko(c, 1)} kPa`, ...(cu === undefined ? [] : [`c_u = ${zapisKrotko(cu, 1)} kPa`]), `γ = ${zapisKrotko(ciezar, 1)} kN/m³`].join(', ');
 
-function opisGruntu(g: Grunt): WierszListy {
+function opisGruntu(g: Grunt): WierszListy | null {
   switch (g.rodzaj) {
     case 'opor': return ['Opór gruntu', `${zJednostka(g.q, 'nacisk')}, ${g.wartosc === 'obliczeniowy' ? 'obliczeniowy' : 'dopuszczalny'}`];
     case 'parametry': {
-      const woda = g.woda === undefined ? 'Bez wody.' : `Woda ${zapisKrotko(g.woda)} m pod terenem.`;
-
-      return ['Grunt', <Tekst key="grunt">{`${wytrzymaloscGruntu(g)}. ${woda}${g.slabsza ? ` Głębiej słabsza warstwa: ${wytrzymaloscGruntu(g.slabsza)}.` : ''}`}</Tekst>];
+      return ['Grunt', <Tekst key="grunt">{`${wytrzymaloscGruntu(g)}. ${opisWody(g.woda)}${g.slabsza ? ` Głębiej słabsza warstwa: ${wytrzymaloscGruntu(g.slabsza)}.` : ''}`}</Tekst>];
     }
+
+    case 'profil': return null;
 
     default: return g satisfies never;
   }
@@ -363,6 +365,9 @@ function zeStopy(k: Kontekst, s: Extract<StopaUkladu, { ok: true }> | null): Roz
   const kroki = s && pelne ? krokiStopy(s.dane, s.wynik).filter((r) => !(p.silySaWTabeli && r.id === 'obciazenia')) : [];
   const wDziale = (dzial: DzialKrokow): ReactNode[] => krokiDzialu(kroki, KROKI_STOPY, dzial, nowe);
   const sprawdzenia = s?.wynik.sprawdzenia ?? [];
+  const grunt = s?.dane.grunt;
+  const wierszGruntu = grunt ? opisGruntu(grunt) : null;
+  const osiadanie = s?.wynik.osiadanie;
   const bezOsiadania = s?.wynik.nieObejmuje.find(({ id }) => id === 'osiadanie');
 
   return {
@@ -370,14 +375,15 @@ function zeStopy(k: Kontekst, s: Extract<StopaUkladu, { ok: true }> | null): Roz
       <Lista key="wymiary" wiersze={[
         ...p.geometria,
         ...(s ? [['Głębokość do spodu', zJednostka(s.dane.stopa.glebokosc, 'polozenie')] as const] : []),
-        ...(s ? [opisGruntu(s.dane.grunt)] : []),
+        ...(wierszGruntu ? [wierszGruntu] : []),
       ]} />,
+      ...(grunt?.rodzaj === 'profil' ? [<TabelaGruntu key="grunt" {...grunt} />] : []),
       ...otulina(k),
       ...wDziale('geometria'),
     ]),
     statyka: wCzesciach('statyka', [...p.silyPrzedWykresami, ...wDziale('statyka')]),
     nosnosc: s ? [...tabelaWarunkow(k, zGrupy(sprawdzenia, 'nosnosc')), ...wCzesciach('kroki', wDziale('nosnosc'))] : zdanie(BEZ_PRETOW),
-    uzytkowalnosc: [...tabelaWarunkow(k, zGrupy(sprawdzenia, 'uzytkowalnosc')), ...wCzesciach('kroki', wDziale('uzytkowalnosc')), ...(bezOsiadania ? zdanie(bezOsiadania.tresc) : [])],
+    uzytkowalnosc: [...tabelaWarunkow(k, zGrupy(sprawdzenia, 'uzytkowalnosc')), ...wCzesciach('kroki', wDziale('uzytkowalnosc')), ...(s && pelne && osiadanie && 'warstewki' in osiadanie ? wCzesciach('osiadanie', [<WarstewkiNaKartce key="warstewki" dane={s.dane} wynik={osiadanie} />]) : []), ...(bezOsiadania ? zdanie(bezOsiadania.tresc) : [])],
     przyjete: s ? [
       ...wCzesciach('przyjete', [
         <div key="stopa" className={css.przyjete}>

@@ -1,6 +1,5 @@
 /** Co robi szybki algorytm, jak bardzo różni się od silnika i skąd się wziął. Na końcu pierwsza wersja, z której program nie korzysta. */
 import { useMemo, useState, type ReactNode } from 'react';
-import { Accordion } from '@base-ui/react/accordion';
 import { Check, ChevronDown, Copy, Search } from 'lucide-react';
 import type { Wielkosc } from '@strzemie/uproszczony';
 import { drugaOpinia, type DrugaOpinia } from '@strzemie/zestaw';
@@ -10,6 +9,7 @@ import { analizaProjektu } from '../stan/analiza.ts';
 import { useProjekt } from '../stan/projekt.ts';
 import { useWidok } from '../stan/widok.ts';
 import { Przycisk, Segmenty } from '../ui/index.tsx';
+import { ListaZwijanych } from '../ui/Zwijane.tsx';
 import dane from './dane.json';
 import { BELEK_W_TESCIE, KOD, kodPierwszej, NA_SEKUNDE, POTWIERDZONE, TEST, type Wariant } from './wersja2.ts';
 import css from './algorytm.module.css';
@@ -37,18 +37,18 @@ export default function Algorytm() {
           <TestDrugiej />
         </section>
         <Szybkosc />
-        <Accordion.Root multiple>
+        <ListaZwijanych.Calosc multiple>
           <Czesc id="kod" nazwa="Kod szybkiego algorytmu" wartosc="TypeScript"><Kod nazwa="Kod szybkiego algorytmu" kod={KOD} /></Czesc>
-        </Accordion.Root>
+        </ListaZwijanych.Calosc>
         <section>
           <h2>Pierwsza wersja, której program nie używa</h2>
           <p>Napisała ją AI, która nie widziała ani normy, ani silnika, i nie mogła niczego uruchomić. Nie zdała testu. Obecną wersję napisała AI, która znała normę, silnik i każdą swoją pomyłkę.</p>
-          <Accordion.Root multiple className={css.historia}>
+          <ListaZwijanych.Calosc multiple className={css.historia}>
             <Czesc id="test" nazwa={`Test na ${zapis(dane.belek, 0)} belek`} wartosc={`zdane ${zdane} z ${dane.wielkosci.length}`}><Test /></Czesc>
             <Czesc id="czas" nazwa="Czas obliczeń" wartosc={mikrosekundy(dane.czas.algorytm)}><Czas /></Czesc>
             <Czesc id="wzory" nazwa="Kod A, B i C" wartosc="JavaScript"><KodPierwszej /></Czesc>
             <Czesc id="przyklady" nazwa="Przykłady do pobrania" wartosc={`${zapis(Object.values(dane.zestawy).reduce((s, n) => s + n, 0), 0)} belek`}><Przyklady /></Czesc>
-          </Accordion.Root>
+          </ListaZwijanych.Calosc>
         </section>
       </div>
     </ZPaskami>
@@ -57,14 +57,14 @@ export default function Algorytm() {
 
 function Czesc({ id, nazwa, wartosc, children }: { id: string; nazwa: string; wartosc: string; children: ReactNode }) {
   return (
-    <Accordion.Item value={id} className={css.czesc}>
-      <Accordion.Header render={<h2 />}>
-        <Accordion.Trigger className={css.naglowek}>
+    <ListaZwijanych.Pozycja value={id} className={css.czesc}>
+      <ListaZwijanych.Tytul render={<h2 />}>
+        <ListaZwijanych.Naglowek className={css.naglowek}>
           <span>{nazwa}</span><span className={css.wartosc}>{wartosc}</span><ChevronDown size={16} className={css.strzalka} aria-hidden />
-        </Accordion.Trigger>
-      </Accordion.Header>
-      <Accordion.Panel className={css.rozwiniecie}><div className={css.tresc}>{children}</div></Accordion.Panel>
-    </Accordion.Item>
+        </ListaZwijanych.Naglowek>
+      </ListaZwijanych.Tytul>
+      <ListaZwijanych.Tresc><div className={css.tresc}>{children}</div></ListaZwijanych.Tresc>
+    </ListaZwijanych.Pozycja>
   );
 }
 

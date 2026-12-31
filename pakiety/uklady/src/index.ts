@@ -10,6 +10,8 @@ export { cechyMaterialu, type CechyMaterialu, type CechyPreta } from './cechy.ts
 
 export { ciagPreta, ciagiPretow } from './ciagi.ts';
 
+export { jestZBetonu, maBeton, pekaniePreta, type Pekanie } from './material-preta.ts';
+
 export { obrotWPlaszczyznie, przegubNaKoncu, zbudujModel, type Model, type PretModelu } from './model.ts';
 
 export { policzBezOstrzezen, policzUklad } from './policz.ts';

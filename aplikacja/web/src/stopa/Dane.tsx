@@ -1,7 +1,7 @@
 /** Dane stopy w pięciu wierszach, tak jak dane belki: kształt, grunt, siły, zbrojenie i materiały. */
 import { useState, type ReactNode } from 'react';
 import { Plus, Trash2 } from 'lucide-react';
-import { GATUNKI_STALI, KLASY_BETONU, type KierunekStopy, type SilyStopy, type ZestawSilStopy } from '@strzemie/silnik';
+import { GATUNKI_STALI, KLASY_BETONU, type Grunt, type KierunekStopy, type SilyStopy, type ZestawSilStopy } from '@strzemie/silnik';
 import type { Uklad } from '@strzemie/uklady';
 import { ZNAK_GRUPY } from '../dane/ikony.tsx';
 import { Liczba } from '../dane/pola.tsx';
@@ -18,10 +18,12 @@ import {
   zmienBryle, zmienElement, zmienZestaw, zRamy, type Bryla, type Ksztalt,
 } from './model.ts';
 import { wymiary } from './opis.ts';
+import { naProfil } from './profil.ts';
 import { SlabszaWarstwa } from './SlabszaWarstwa.tsx';
 import { useStopa, type Grupa } from './stan.ts';
 import { Miejscowosc, Posadzka } from './Teren.tsx';
 import { UwagiGrupy } from './Uwagi.tsx';
+import { Warstwy } from './Warstwy.tsx';
 import css from './dane.module.css';
 import cssDanych from '../dane/dane.module.css';
 
@@ -36,7 +38,7 @@ export function DaneStopy({ u }: { u: Uklad }) {
   return (
     <div>
       <Wiersz znak={ZNAK_GRUPY.przekroj} nazwa="Kształt" streszczenie={wymiary(e.stopa)} {...wiersz('ksztalt')}><PolaKsztaltu u={u} /><UwagiGrupy u={u} pole="stopa" /></Wiersz>
-      <Wiersz znak={ZnakGruntu} nazwa="Grunt" streszczenie={e.grunt.rodzaj === 'opor' ? zJednostka(e.grunt.q, 'nacisk') : `φ = ${zapis(e.grunt.fi, 0)}°, c = ${zJednostka(e.grunt.c, 'nacisk')}`} {...wiersz('grunt')}><PolaGruntu u={u} /><UwagiGrupy u={u} pole="grunt" /></Wiersz>
+      <Wiersz znak={ZnakGruntu} nazwa="Grunt" streszczenie={streszczenieGruntu(e.grunt)} {...wiersz('grunt')}><PolaGruntu u={u} /><UwagiGrupy u={u} pole="grunt" /></Wiersz>
       <Wiersz znak={ZNAK_GRUPY.obciazenia} nazwa="Siły ze słupa" streszczenie={`${sily.length > 1 ? `${sily.length} ${odmiana(sily.length, 'zestaw', 'zestawy', 'zestawów')}, ` : ''}V = ${zJednostka(V, 'sila')}`} {...wiersz('sily')}><PolaSil u={u} /></Wiersz>
       <Wiersz znak={ZNAK_GRUPY.zbrojenie} nazwa="Zbrojenie" streszczenie={e.stopa.rodzaj === 'lawa' ? (r.ok ? `⌀${z.B.srednica} co ${zJednostka(r.wynik.prety.B.rozstaw, 'wymiar')}` : `⌀${z.B.srednica}`) : `${z.L.liczba}⌀${z.L.srednica} i ${z.B.liczba}⌀${z.B.srednica}`} {...wiersz('zbrojenie')}><PolaZbrojenia u={u} /></Wiersz>
       <Wiersz znak={ZNAK_GRUPY.materialy} nazwa="Materiały" streszczenie={`${e.beton}, ${e.stal}`} {...wiersz('materialy')}>
@@ -100,8 +102,16 @@ const Milimetry = (p: { nazwa: string; wartosc: number; zmien: (u: Uklad, v: num
 
 // ---------------------------------------------------------------- grunt
 
+function streszczenieGruntu(grunt: Grunt): string {
+  if (grunt.rodzaj === 'opor') return zJednostka(grunt.q, 'nacisk');
+
+  if (grunt.rodzaj === 'profil') return `${grunt.warstwy.length} ${odmiana(grunt.warstwy.length, 'warstwa', 'warstwy', 'warstw')}`;
+
+  return `φ = ${zapis(grunt.fi, 0)}°, c = ${zJednostka(grunt.c, 'nacisk')}`;
+}
+
 function PolaGruntu({ u }: { u: Uklad }) {
-  const { grunt: g } = stopaZ(u);
+  const { grunt: g, stopa: { glebokosc } } = stopaZ(u);
   // Kto przełączy się tam i z powrotem, nie traci wpisanych liczb.
   const [drugi, ustawDrugi] = useState<typeof g | null>(null);
   const zmien = (zmiana: object) => zmienUklad((q) => zmienElement(q, { grunt: { ...stopaZ(q).grunt, ...zmiana } as typeof g }));
@@ -117,11 +127,11 @@ function PolaGruntu({ u }: { u: Uklad }) {
   return (
     <>
       <Segmenty
-        nazwa="Co wiadomo o gruncie" wartosc={g.rodzaj} opcje={[{ wartosc: 'opor', etykieta: 'Znam opór' }, { wartosc: 'parametry', etykieta: 'Znam φ i c' }]}
+        nazwa="Co wiadomo o gruncie" wartosc={g.rodzaj} opcje={[{ wartosc: 'opor', etykieta: 'Znam opór' }, { wartosc: 'parametry', etykieta: 'Znam φ i c' }, { wartosc: 'profil', etykieta: 'Warstwy' }]}
         onZmiana={(rodzaj) => {
           if (rodzaj === g.rodzaj) return;
           ustawDrugi(g);
-          const nowy: typeof g = drugi ?? (rodzaj === 'opor' ? { rodzaj, q: 300, wartosc: 'obliczeniowy', tarcie: 20 } : { rodzaj, ciezar: 19, fi: 30, c: 0 });
+          const nowy: typeof g = drugi?.rodzaj === rodzaj ? drugi : rodzaj === 'profil' ? naProfil(g, glebokosc) : rodzaj === 'opor' ? { rodzaj, q: 300, wartosc: 'obliczeniowy', tarcie: 20 } : { rodzaj, ciezar: 19, fi: 30, c: 0 };
           zmienUklad((q) => zmienElement(q, { grunt: nowy }));
         }}
       />
@@ -130,6 +140,11 @@ function PolaGruntu({ u }: { u: Uklad }) {
           <PoleUkladu nazwa="Opór gruntu" jednostka="kPa" krok={10} miejsca={1} min={10} max={5000} wartosc={g.q} zmien={pole('q')} />
           <PoleWyboruUkladu nazwa="Rodzaj oporu" wartosc={g.wartosc} opcje={[{ wartosc: 'obliczeniowy', etykieta: 'Obliczeniowy' }, { wartosc: 'dopuszczalny', etykieta: 'Dopuszczalny' }]} onZmiana={(wartosc) => zmien({ wartosc })} />
           {nieobowiazkowe('tarcie', 'Sprawdź przesuw', 'Kąt tarcia pod stopą', g.tarcie, 20, '°', 50)}
+        </>
+      ) : g.rodzaj === 'profil' ? (
+        <>
+          <Warstwy profil={g} />
+          {nieobowiazkowe('tarcie', 'Własny kąt tarcia pod stopą', 'Kąt tarcia pod stopą', g.tarcie, 20, '°', 50)}
         </>
       ) : (
         <>

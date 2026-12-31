@@ -1,6 +1,6 @@
 /** Układ całej aplikacji: góra, środek z bryłą albo dokumentem i dwa paski po bokach. */
 import { lazy, Suspense, useCallback, useEffect, useState, type ComponentType } from 'react';
-import { ArrowRight, Search } from 'lucide-react';
+import { Search } from 'lucide-react';
 import { Konflikt } from '../api/Konflikt.tsx';
 import { Powiadomienia } from '../api/powiadomienia.tsx';
 import { Projekty } from '../api/Projekty.tsx';
@@ -16,7 +16,8 @@ import { naStope } from '../stan/na-stope.ts';
 import { useSlupNaEkranie } from '../stan/uklad.ts';
 import { useWidok } from '../stan/widok.ts';
 import { useWydruk, type Wydruk } from '../stan/wydruk.ts';
-import { DostawcaDymkow, KRESKA } from '../ui/index.tsx';
+import { DostawcaDymkow } from '../ui/index.tsx';
+import { WierszPrzejscia } from '../ui/przejscia.tsx';
 import { Granica } from './Granica.tsx';
 import Naglowek, { Zakladki } from './Naglowek.tsx';
 import Odpowiedz from './Odpowiedz.tsx';
@@ -38,6 +39,8 @@ const OpisRamy = lazy(() => import('../opis/rama/index.tsx'));
 
 const OpisPowierzchni = lazy(() => import('../opis/powierzchnia/index.tsx'));
 
+const OknoRysunku = lazy(() => import('../rysunek/index.tsx'));
+
 const KARTKI = { notka: Notka, strop: OpisStropu, rama: OpisRamy, powierzchnia: OpisPowierzchni } as const satisfies Record<Wydruk, ComponentType<{ onZamknij: () => void }>>;
 
 uruchomZapis();
@@ -55,6 +58,7 @@ export default function Powloka() {
   const strop = useNaEkranieStrop();
   const powierzchnia = useNaEkraniePowierzchnia();
   const [notka, ustawNotke] = useState(false);
+  const [rysunek, ustawRysunek] = useState(false);
 
   const DoWydruku = KARTKI[useWydruk() ?? 'notka'];
 
@@ -70,10 +74,11 @@ export default function Powloka() {
   return (
     <DostawcaDymkow delay={500}>
       <div className={css.aplikacja} data-krawedz={krawedz ?? undefined}>
-        <Naglowek onNotka={() => ustawNotke(true)} />
+        <Naglowek onNotka={() => ustawNotke(true)} onRysunek={() => ustawRysunek(true)} />
         {Dodatkowa ? <Granica><Suspense fallback={<Wczytywanie />}><Dodatkowa /></Suspense></Granica> : <Belka />}
         {telefon && strona !== 'nowa' ? <Zakladki /> : null}
       </div>
+      {rysunek ? <Granica><Suspense fallback={null}><OknoRysunku onZamknij={() => ustawRysunek(false)} /></Suspense></Granica> : null}
       {notka ? <Granica><Suspense fallback={null}><DoWydruku onZamknij={() => ustawNotke(false)} /></Suspense></Granica> : null}
       <Projekty />
       <Konflikt cechy={CECHY} />
@@ -102,11 +107,7 @@ function Belka() {
 }
 
 /** Stoi zawsze w tym samym miejscu, nad danymi: kto nie ma jeszcze wymiarów, zaczyna stąd, a nie od ich wpisywania. */
-const ZnajdzBelke = () => (
-  <div className={css.znajdz}>
-    <button type="button" onClick={() => useWidok.setState({ strona: 'znajdz' })}><Search strokeWidth={KRESKA} aria-hidden />Znajdź belkę<ArrowRight size={16} aria-hidden /></button>
-  </div>
-);
+const ZnajdzBelke = () => <WierszPrzejscia znak={Search} nazwa="Znajdź belkę" onClick={() => useWidok.setState({ strona: 'znajdz' })} />;
 
 /** Osobno, żeby ciągnięta krawędź odświeżała tylko bryłę, a nie cały ekran. */
 function Bryla() {

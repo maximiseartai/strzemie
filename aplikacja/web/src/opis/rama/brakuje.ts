@@ -1,6 +1,6 @@
 import { czyPozar, TABELA_ODDZIALYWAN } from '@strzemie/silnik';
-import { jestKlimatyczne, type ElementUkladu, type Uklad } from '@strzemie/uklady';
-import { RYSUNEK_BELKI, RYSUNEK_SLUPA, RYSUNEK_STOPY } from '../brakuje.ts';
+import { jestKlimatyczne, maBeton, type ElementUkladu, type Uklad } from '@strzemie/uklady';
+import { RYSUNEK_BELKI, RYSUNEK_ELEMENTU } from '../brakuje.ts';
 import { tytulPozycji } from '../kartka.ts';
 import type { DoDopisania } from '../koniec.tsx';
 import { zakresSlowami } from '../tresc.ts';
@@ -36,7 +36,7 @@ function oRamie({ u, bezPretow, zestawienia, powod }: OpisRamy): string[] {
     ...(stale ? ['Skąd są obciążenia stałe w kN/m: warstwy, ich ciężar i rozstaw ram.'] : []),
     ...oKlimacie(u),
     ...(powod === null && !zestawienia ? ['Kombinacje i obwiednia. Rama jest policzona bez współczynników, dopóki nie wybierzesz „Obwiednia kombinacji”.'] : []),
-    ...(powod === null ? ['Drugi rząd całej ramy i jej ugięcie w bok. Rama jest liczona sprężyście i bez rys, a drugi rząd ma każdy słup osobno.'] : []),
+    ...(powod === null ? [`Drugi rząd całej ramy i jej ugięcie w bok. ${maBeton(u) ? 'Rama jest liczona sprężyście i bez rys, a drugi rząd ma każdy słup osobno.' : 'Rama jest liczona sprężyście, w pierwszym rzędzie.'}`] : []),
     ...oZbrojeniu(bezPretow),
   ];
 }
@@ -44,8 +44,8 @@ function oRamie({ u, bezPretow, zestawienia, powod }: OpisRamy): string[] {
 function oElemencie(e: ElementUkladu): readonly string[] {
   switch (e.rodzaj) {
     case 'belka': return ['Połączenie ze słupem: zakotwienie prętów górnych w węźle i strzemiona w węźle.', 'Smukłość rygla i jego ugięcie razem z ruchem węzłów.', RYSUNEK_BELKI];
-    case 'slup': return [RYSUNEK_SLUPA];
-    case 'stopa': return [...(e.grunt.rodzaj === 'opor' ? ['Skąd jest opór gruntu. Podaj wynik badań podłoża.'] : []), RYSUNEK_STOPY];
+    case 'slup': return [RYSUNEK_ELEMENTU];
+    case 'stopa': return [...(e.grunt.rodzaj === 'opor' ? ['Skąd jest opór gruntu. Podaj wynik badań podłoża.'] : []), RYSUNEK_ELEMENTU];
     default: return e satisfies never;
   }
 }

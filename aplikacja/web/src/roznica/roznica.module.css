@@ -1,13 +1,13 @@
 .pytanie {
   display: grid;
-  gap: var(--o-2);
+  gap: var(--odstep-kontrolki);
   padding: 0 var(--brzeg);
 }
 .wiersz {
   display: grid;
   grid-template-columns: minmax(0, 1fr) var(--pole) auto;
   align-items: center;
-  gap: 0 var(--o-1);
+  gap: 0 var(--odstep-rzeczy);
 }
 /* Gdy choć jeden wiersz ma kosz, wszystkie zostawiają mu miejsce i pola dalej stoją w kolumnie. */
 .pytanie:has([data-usuwalny]) .wiersz {
@@ -35,19 +35,19 @@
   justify-self: start;
 }
 .pytanie > :last-child:not(:first-child) {
-  margin-top: var(--o-1);
+  margin-top: var(--odstep-rzeczy);
 }
 
 /* Dwa wiersze także przy krótkim zdaniu, więc pola pod nim nie skaczą podczas pisania. */
 .naGorze {
-  min-height: calc(2 * 1.15 * var(--t-3) + var(--o-3));
-  padding: 0 var(--brzeg) var(--o-3);
+  min-height: calc(2 * 1.15 * var(--t-3) + var(--odstep-grupy));
+  padding: 0 var(--brzeg) var(--odstep-grupy);
 }
 .odpowiedz {
   display: grid;
   justify-items: start;
-  gap: var(--o-2);
-  padding: var(--o-4) var(--brzeg);
+  gap: var(--odstep-kontrolki);
+  padding: var(--odstep-czesci) var(--brzeg);
 }
 .zdanie {
   font-size: var(--t-3);
@@ -57,20 +57,20 @@
 }
 .powody {
   display: grid;
-  gap: var(--o-1);
+  gap: var(--odstep-rzeczy);
   width: 100%;
   margin: 0;
-  padding: var(--o-1) 0;
+  padding: var(--odstep-rzeczy) 0;
   list-style: none;
 }
 .powod {
   display: grid;
   grid-template-columns: var(--znak) minmax(0, 1fr) auto;
   align-items: start;
-  gap: var(--o-2);
+  gap: var(--odstep-kontrolki);
   width: 100%;
   min-height: var(--cel);
-  padding: var(--o-2);
+  padding: var(--odstep-kontrolki);
   border: 0;
   border-radius: var(--r);
   background: color-mix(in oklab, var(--tekst) 5%, var(--tlo));
@@ -94,7 +94,7 @@
   font-size: var(--t-1);
 }
 .powod span span + span {
-  margin-top: var(--o-1);
+  margin-top: var(--odstep-rzeczy);
 }
 .powod[aria-pressed='true'] {
   background: color-mix(in oklab, var(--tekst) 15%, var(--tlo));
@@ -112,43 +112,33 @@
 }
 .zapytaj {
   display: grid;
-  gap: var(--o-2);
-  padding: var(--o-2) 0;
+  gap: var(--odstep-kontrolki);
+  padding: var(--odstep-kontrolki) 0;
 }
 .zapytaj h2 {
   font-size: var(--t-2);
   font-weight: 600;
 }
 .zapytaj p {
-  margin-bottom: var(--o-1);
+  margin-bottom: var(--odstep-rzeczy);
 }
 .panel {
   width: 100%;
-  height: var(--collapsible-panel-height);
-  overflow: hidden;
-  transition:
-    height 220ms var(--ease-out),
-    opacity 220ms var(--ease-out);
-}
-.panel[data-starting-style],
-.panel[data-ending-style] {
-  height: 0;
-  opacity: 0;
 }
 .odpowiedz > div:has(> .panel) {
   width: 100%;
 }
 
 .podtytul {
-  padding-top: var(--o-2);
+  padding-top: var(--odstep-kontrolki);
   font-size: var(--t-2);
   font-weight: 600;
 }
 .przyciski {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--o-2);
-  padding-top: var(--o-1);
+  gap: var(--odstep-kontrolki);
+  padding-top: var(--odstep-rzeczy);
 }
 .konstrukcja {
   min-width: 0;
@@ -189,11 +179,11 @@
 }
 .schowek {
   width: 100%;
-  padding: var(--o-2);
+  padding: var(--odstep-kontrolki);
   border: 0;
   border-radius: var(--r);
   background: var(--tlo);
-  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--tekst) 50%, var(--tlo));
+  box-shadow: var(--ramka-pola);
   font-family: var(--kroj-waski);
   font-variant-numeric: tabular-nums;
   line-height: 1.25;
@@ -203,21 +193,21 @@
 }
 .schowek:focus-visible {
   outline: 0;
-  box-shadow: inset 0 0 0 2px var(--tekst);
+  box-shadow: var(--ramka-wybrana);
 }
 .schowek::placeholder {
   color: var(--tekst-2);
 }
 .odczyt {
   display: grid;
-  gap: var(--o-2);
+  gap: var(--odstep-kontrolki);
 }
 .odczyt:empty {
   display: none;
 }
 .niezrozumiane {
   display: grid;
-  gap: var(--o-1);
+  gap: var(--odstep-rzeczy);
   margin: 0;
   padding: 0;
   font-size: var(--t-1);
@@ -243,7 +233,7 @@
   align-content: center;
   height: 100%;
   overflow: auto;
-  padding: var(--o-4) var(--brzeg);
+  padding: var(--odstep-czesci) var(--brzeg);
 }
 .wykres {
   min-width: 0;
@@ -253,8 +243,8 @@
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
-  gap: 0 var(--o-2);
-  padding-bottom: var(--o-2);
+  gap: 0 var(--odstep-kontrolki);
+  padding-bottom: var(--odstep-kontrolki);
 }
 .wykres figcaption b {
   font-weight: 600;
@@ -266,13 +256,13 @@
 .legenda {
   display: inline-flex;
   flex-wrap: wrap;
-  gap: var(--o-1) var(--o-3);
+  gap: var(--odstep-rzeczy) var(--odstep-grupy);
   margin-left: auto;
 }
 .legenda > span {
   display: inline-flex;
   align-items: center;
-  gap: var(--o-1);
+  gap: var(--odstep-rzeczy);
 }
 .legenda svg {
   flex-shrink: 0;
@@ -351,7 +341,7 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: baseline;
-  gap: var(--o-1) var(--o-2);
+  gap: var(--odstep-rzeczy) var(--odstep-kontrolki);
 }
 .suwak b {
   font-weight: 600;
@@ -365,7 +355,7 @@
   min-height: 5lh;
 }
 .pytanie + .pytanie {
-  padding-top: var(--o-4);
+  padding-top: var(--odstep-czesci);
 }
 .przekroj {
   width: 100%;
@@ -393,10 +383,10 @@
     min-height: 4lh;
   }
   .srodek {
-    padding-block: var(--o-3) 0;
+    padding-block: var(--odstep-grupy) 0;
   }
   .odpowiedz {
-    padding-top: var(--o-3);
+    padding-top: var(--odstep-grupy);
   }
   .legenda {
     margin-left: 0;
@@ -408,10 +398,5 @@
   }
   .nazwa {
     grid-column: 1 / -1;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .panel {
-    transition: opacity 200ms ease;
   }
 }

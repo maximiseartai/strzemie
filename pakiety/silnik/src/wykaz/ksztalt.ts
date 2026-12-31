@@ -20,6 +20,7 @@ export interface Ksztalt {
   haki: { poczatek: Hak | null; koniec: Hak | null };
   /** Średnica trzpienia, wokół którego się go gnie, mm. */
   srednicaGiecia: number;
+  srednicaOkregu?: number;
 }
 
 const rad = (stopnie: number): number => (stopnie * Math.PI) / 180;
@@ -34,9 +35,11 @@ export const prosty = (dlugosc: number, srednica: number): Ksztalt =>
   ({ odcinki: [dlugosc], katy: [], haki: { poczatek: null, koniec: null }, srednicaGiecia: srednicaGiecia(srednica) });
 
 /** Długość w osi pręta, mm. W łuku pręt jest krótszy niż dwa wymiary zewnętrzne, które się w narożu spotykają. */
-export function dlugoscPreta({ odcinki, katy, haki, srednicaGiecia: trzpien }: Ksztalt, srednica: number): number {
+export function dlugoscPreta({ odcinki, katy, haki, srednicaGiecia: trzpien, srednicaOkregu }: Ksztalt, srednica: number): number {
   const r = trzpien / 2;
   const luk = (kat: number) => rad(kat) * (r + srednica / 2);
+
+  if (srednicaOkregu !== undefined) return [haki.poczatek, haki.koniec].reduce((s, h) => s + (h ? luk(h.kat) + h.prosty : 0), Math.PI * (srednicaOkregu - srednica));
   const wNarozu = (kat: number) => luk(kat) - 2 * (r + srednica) * Math.tan(rad(kat) / 2);
   // Hak zaczyna się tam, gdzie pręt najdalej wystaje, więc wymiar zewnętrzny obejmuje jego promień.
   const zHakiem = (h: Hak | null) => (h ? luk(h.kat) - (r + srednica) + h.prosty : 0);
@@ -46,6 +49,16 @@ export function dlugoscPreta({ odcinki, katy, haki, srednicaGiecia: trzpien }: K
 /** O ile wymiar zewnętrzny ramienia zagiętego pod kątem prostym jest większy od przyrostu długości pręta, mm. */
 export const potracenie90 = (srednica: number): number =>
   -dlugoscPreta({ ...prosty(0, srednica), odcinki: [0, 0], katy: [90] }, srednica);
+
+const PROSTY_ZA_LUKIEM_SREDNIC = 5;
+
+export const wGore10 = (mm: number): number => Math.ceil(mm / 10 - 1e-6) * 10;
+
+export const wDol10 = (mm: number): number => Math.floor(mm / 10 + 1e-6) * 10;
+
+export const najkrotszeRamie = (srednica: number): number => wGore10(srednicaGiecia(srednica) / 2 + (1 + PROSTY_ZA_LUKIEM_SREDNIC) * srednica);
+
+export const ramieKotwiace = (srednica: number, zakotwienie: number, naProsto: number): number => Math.max(najkrotszeRamie(srednica), wGore10(zakotwienie - naProsto + potracenie90(srednica)));
 
 const wDol5 = (mm: number): number => Math.floor(mm / 5 + 1e-6) * 5;
 
@@ -69,11 +82,29 @@ export function strzemieZamkniete(naroza: readonly Punkt[], srednica: number): K
   };
 }
 
+export function strzemieOkragle(srednicaOkregu: number, srednica: number): Ksztalt {
+  const hak = hakStrzemienia(srednica);
+
+  return { odcinki: [], katy: [], haki: { poczatek: hak, koniec: hak }, srednicaGiecia: srednicaGiecia(srednica), srednicaOkregu: wDol5(srednicaOkregu) };
+}
+
+const BOKI_OKREGU = 60;
+
+function punktyOkregu(srednica: number, hak: Hak | null): { x: number; y: number }[] {
+  const r = srednica / 2;
+  const naOkregu = (i: number) => ({ x: r * Math.sin((2 * Math.PI * i) / BOKI_OKREGU), y: r * Math.cos((2 * Math.PI * i) / BOKI_OKREGU) });
+  const koniecHaka = (strona: 1 | -1) => ({ x: (strona * (hak?.prosty ?? 0)) / Math.SQRT2, y: r - (hak?.prosty ?? 0) / Math.SQRT2 });
+
+  return [koniecHaka(-1), ...Array.from({ length: BOKI_OKREGU + 1 }, (_, i) => naOkregu(i)), koniecHaka(1)];
+}
+
 /**
  * Łamana do narysowania, mm. Pierwszy odcinek zaczyna się w (0, 0), a pręt skręca w lewo. Haki są zagięte do środka.
  * @param start kierunek pierwszego odcinka, stopnie, 0 = w prawo. Strzemię narysowane tak, jak stoi w belce, zaczyna się w dół: -90
  */
-export function punktyKsztaltu({ odcinki, katy, haki }: Ksztalt, start = 0): { x: number; y: number }[] {
+export function punktyKsztaltu({ odcinki, katy, haki, srednicaOkregu }: Ksztalt, start = 0): { x: number; y: number }[] {
+  if (srednicaOkregu !== undefined) return punktyOkregu(srednicaOkregu, haki.poczatek);
+
   const punkty = [{ x: 0, y: 0 }];
   let kierunek = rad(start);
   const idz = (dlugosc: number) => {

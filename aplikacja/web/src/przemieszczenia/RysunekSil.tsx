@@ -98,7 +98,7 @@ export function RysunekSil({ podstawa, wynik, metoda, mechanizm, X, najwyzej }: 
   const nakladki = (rzut: Rzut) => dobierzPowiekszenie(teraz.wynik, naStart.stan, rzut, SZCZELINA) * mnoznik;
 
   return (
-    <Plotno uklad={uklad} margines={margines} najwyzej={najwyzej} opis="Układ podstawowy" poczatkowa={900} nad={(rzut) => (mechanizm ? null : <Powiekszenie razy={nakladki(rzut)} />)} svg={{ className: css.glowny }}>
+    <Plotno uklad={uklad} margines={margines} najwyzej={najwyzej} opis="Układ podstawowy" poczatkowa={900} nad={(rzut) => (mechanizm ? null : <Powiekszenie razy={nakladki(rzut)} />)}>
       {(rzut, { szer }) => {
         const powiekszenie = nakladki(rzut);
         return (

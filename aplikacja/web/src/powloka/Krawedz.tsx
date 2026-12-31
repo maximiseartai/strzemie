@@ -5,6 +5,7 @@ import type { KeyboardEvent, PointerEvent } from 'react';
 import { useWidok, zamknijPanel, type Panel } from '../stan/widok.ts';
 import { Dymek } from '../ui/index.tsx';
 import { REM } from '../ui/rem.ts';
+import { gest } from '../ui/gest.ts';
 import { najwiecej, ustawWymiar, useOknoPaskow, usePaski, useWymiaryPaskow, ZAKRES, znika, type IdPaska } from './uklad.ts';
 import css from './paski.module.css';
 
@@ -86,7 +87,7 @@ export function Krawedz({ id, sterowany, przycisk }: { id: IdPaska; sterowany: s
   return (
     <Dymek tresc={`Przeciągnij, żeby zmienić ${pozioma ? 'wysokość' : 'szerokość'}`} strona={pozioma ? 'top' : id === 'lewy' ? 'right' : 'left'}>
       <div
-        className={css.krawedz} data-pasek={id} data-w-reku={wReku || undefined} role="separator" tabIndex={0} aria-label={NAZWA[id]} aria-controls={sterowany}
+        ref={gest} className={css.krawedz} data-pasek={id} data-w-reku={wReku || undefined} role="separator" tabIndex={0} aria-label={NAZWA[id]} aria-controls={sterowany}
         aria-orientation={pozioma ? 'horizontal' : 'vertical'} aria-valuemin={min} aria-valuemax={Math.round(max)} aria-valuenow={teraz} aria-valuetext={`${teraz} pikseli`}
         onPointerDown={chwyc} onKeyDown={klawisz} onDoubleClick={() => ustawWymiar(id, ZAKRES[id].domyslnie)}
         // Bez tego dwuklik zaznacza tekst obok, a następne ciągnięcie przeglądarka bierze za przenoszenie zaznaczenia i przerywa.

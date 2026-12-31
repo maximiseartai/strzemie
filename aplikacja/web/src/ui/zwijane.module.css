@@ -1,0 +1,11 @@
+.tresc {
+  overflow: clip;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .tresc[data-open] {
+    transition: opacity 200ms var(--ease-out);
+  }
+  .tresc[data-starting-style] {
+    opacity: 0;
+  }
+}

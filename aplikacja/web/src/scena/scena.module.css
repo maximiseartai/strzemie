@@ -9,7 +9,6 @@
 .plotno {
   position: absolute;
   inset: 0;
-  touch-action: none;
   user-select: none;
   -webkit-user-select: none;
 }
@@ -48,7 +47,7 @@
   top: 0;
   left: 0;
   height: 22px;
-  padding: 0 var(--o-1);
+  padding: 0 var(--odstep-rzeczy);
   border-radius: var(--r);
   background: var(--tlo);
   color: var(--chwyt);
@@ -77,15 +76,15 @@
 
 .uchwyt {
   position: absolute;
-  top: var(--o-2);
+  top: var(--odstep-kontrolki);
   left: 0;
   display: flex;
   align-items: center;
-  gap: var(--o-1);
+  gap: var(--odstep-rzeczy);
   justify-content: center;
   min-width: 1.5rem;
   height: 1.5rem;
-  padding: 0 var(--o-1);
+  padding: 0 var(--odstep-rzeczy);
   border-radius: var(--r-chwyt);
   background: var(--chwyt);
   color: var(--tlo);
@@ -94,7 +93,6 @@
   white-space: nowrap;
   cursor: ew-resize;
   pointer-events: auto;
-  touch-action: none;
   user-select: none;
   -webkit-user-select: none;
   transform: translateX(-50%);
@@ -137,7 +135,6 @@
   background: var(--chwyt);
   cursor: grab;
   pointer-events: auto;
-  touch-action: none;
   user-select: none;
   -webkit-user-select: none;
 }
@@ -156,7 +153,7 @@
   bottom: 0;
   display: flex;
   justify-content: flex-end;
-  padding: var(--o-2) var(--brzeg);
+  padding: var(--odstep-kontrolki) var(--brzeg);
   font-size: var(--t-1);
   /* Zajmuje całą wolną szerokość, a przeciąga się i klika to, co pod nim. */
   pointer-events: none;
@@ -180,16 +177,16 @@
   position: absolute;
   top: 0;
   right: 0;
-  padding: var(--o-2) var(--brzeg);
+  padding: var(--odstep-kontrolki) var(--brzeg);
 }
 /* Na telefonie legenda leży na belce, więc ma pod sobą kartkę, tak jak etykiety obciążeń. */
 .legenda {
   display: flex;
   align-items: center;
-  gap: var(--o-2);
+  gap: var(--odstep-kontrolki);
   min-height: var(--cel);
-  padding: 0 var(--o-2);
-  margin: 0 calc(-1 * var(--o-2));
+  padding: 0 var(--odstep-kontrolki);
+  margin: 0 calc(-1 * var(--odstep-kontrolki));
   border: 0;
   border-radius: var(--r);
   background: var(--tlo);
@@ -242,11 +239,11 @@
 }
 .komunikat {
   display: grid;
-  gap: var(--o-3);
+  gap: var(--odstep-grupy);
   align-content: center;
   justify-items: center;
   height: 100%;
-  padding: var(--o-4);
+  padding: var(--odstep-czesci);
   text-align: center;
 }
 .komunikat p {
@@ -256,8 +253,8 @@
 /* Obok palca dymek zakryłby pół belki. W wąskim oknie leży płasko u góry, a wskazany element ma obrys. */
 @container (max-width: 35em) {
   .dymekSceny {
-    right: var(--o-2);
-    left: var(--o-2);
+    right: var(--odstep-kontrolki);
+    left: var(--odstep-kontrolki);
     width: auto;
     max-width: none;
     transform: none !important;

@@ -4,6 +4,7 @@
  */
 import type { Krok } from '@strzemie/silnik';
 import { jestSlupem } from './dlugosc.ts';
+import { maBeton } from './material-preta.ts';
 import type { UstawieniaObwiedni } from './schemat.ts';
 import { tex } from './kroki/zapis.ts';
 import type { Model } from './model.ts';
@@ -71,6 +72,7 @@ export function stanyPrzechylu(wynik: Policzony, przechyl: Przechyl, os: 'x' | '
 /** Kroki dla ekranu: kąt i siła w każdym węźle, w którym nie stoi podpora. */
 export function krokiPrzechylu(wynik: Policzony, p: Przechyl, mnozniki: readonly number[]): { kroki: Krok[]; sily: { wezel: string; H: number }[] } {
   const { model, obciazenia: { granice }, przedzialy } = wynik;
+  const zelbet = maBeton(model.uklad);
   const N = silyPodluzne(granice, przedzialy, zlozStany(wynik.stany, mnozniki).W).map((s, nr) => sredniaN(granice[nr]!, s));
   const H = silyPrzechylu(model, p, N);
   const skala = Math.max(...H.map(Math.abs), 1e-9);
@@ -78,16 +80,16 @@ export function krokiPrzechylu(wynik: Policzony, p: Przechyl, mnozniki: readonly
   return {
     sily,
     kroki: [{
-      symbol: String.raw`\theta_i`, nazwa: 'Przechył ramy', punkt: '5.2(5) (5.1)', jednostka: '‰', wynik: p.theta * 1e3,
+      symbol: String.raw`\theta_i`, nazwa: 'Przechył ramy', punkt: zelbet ? '5.2(5) (5.1)' : '', jednostka: '‰', wynik: p.theta * 1e3,
       ...(p.sposob === 'norma' ? {
         opis: `Wysokość ramy: ${tex(p.H).replace('{,}', ',')} m, słupów obok siebie: ${p.m}. Im rama jest wyższa i im więcej ma słupów, tym mniej prawdopodobne, że wszystkie wyjdą krzywo w tę samą stronę.`,
         wzor: String.raw`\theta_i = \frac{1}{200} \cdot \frac{2}{\sqrt{l}} \cdot \sqrt{0{,}5 \cdot \left(1 + \frac{1}{m}\right)}`, podstawienie: String.raw`\frac{1}{200} \cdot ${tex(p.alfaH, 3)} \cdot ${tex(p.alfaM, 3)}`,
       } : {
-        opis: `Pełna odchyłka bez zmniejszania, jak na zajęciach. Norma pozwala przyjąć tu 1/${Math.round(1 / (THETA_0 * p.alfaH * p.alfaM))}, bo rama ma ${tex(p.H).replace('{,}', ',')} m wysokości i ${p.m} słupy obok siebie.`,
+        opis: `Pełna odchyłka bez zmniejszania, jak na zajęciach. ${zelbet ? 'Norma pozwala przyjąć tu' : 'Zmniejszona byłaby'} 1/${Math.round(1 / (THETA_0 * p.alfaH * p.alfaM))}, bo rama ma ${tex(p.H).replace('{,}', ',')} m wysokości i ${p.m} słupy obok siebie.`,
         wzor: String.raw`\theta_i = \theta_0`, podstawienie: String.raw`\frac{1}{200}`,
       }),
     }, ...sily.map(({ wezel, H: h }): Krok => ({
-      symbol: 'H_i', nazwa: `Siła pozioma w węźle ${wezel}`, punkt: '5.2(8) (5.4)', jednostka: 'kN', wynik: h, opis: 'Różnica sił w słupie pod węzłem i nad nim razy przechył. Działa razem z wiatrem, w tę samą stronę.',
+      symbol: 'H_i', nazwa: `Siła pozioma w węźle ${wezel}`, punkt: zelbet ? '5.2(8) (5.4)' : '', jednostka: 'kN', wynik: h, opis: 'Różnica sił w słupie pod węzłem i nad nim razy przechył. Działa razem z wiatrem, w tę samą stronę.',
       wzor: String.raw`H_i = \theta_i \cdot (N_b - N_a)`, podstawienie: String.raw`${tex(p.theta, 5)} \cdot ${tex(h / p.theta)}`,
     }))],
   };

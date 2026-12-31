@@ -5,6 +5,7 @@
 import { useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
 import { ladnaLiczba, podzialki, type Zakres } from '../wykresy/skala.ts';
 import { zapis } from '../format.ts';
+import { gest, gestWBok } from '../ui/gest.ts';
 import { NAJWYZSZA, SZEROKOSCI, WYSOKOSCI } from './siatka.ts';
 import { ocenaWariantu } from './praca.ts';
 import { RysunekPrzekroju } from './RysunekPrzekroju.tsx';
@@ -142,8 +143,8 @@ export default function Wykres({ punkty, dostepna, kryterium, ograniczenia, przy
           </g>
         ))}
         {WYSOKOSCI.filter((wys) => wys % (pasmo < 32 ? 200 : 100) === 0).map((wys) => <text key={wys} x={px(wys)} y={dol + 20} textAnchor="middle">{wys}</text>)}
-        <text className={css.tytul} x={0} y={16}>{kryterium === 'stal' ? 'Stal w kg' : `Koszt w zł${przykladowe ? ', ceny przykładowe' : ''}`}</text>
-        <text className={css.tytul} x={w - BRZEG.prawy} y={h - 6} textAnchor="end">Wysokość belki w mm</text>
+        <text x={0} y={16}>{kryterium === 'stal' ? 'Stal w kg' : `Koszt w zł${przykladowe ? ', ceny przykładowe' : ''}`}</text>
+        <text x={w - BRZEG.prawy} y={h - 6} textAnchor="end">Wysokość belki w mm</text>
         <path className={css.odciete} d={odciete} strokeWidth={srednica} />
         <path className={css.dobre} d={wZakresie} strokeWidth={srednica} />
         <polyline className={css.brzeg} points={brzeg.map((p) => { const { x, y } = miejsce(p); return `${x},${y}`; }).join(' ')} />
@@ -153,7 +154,7 @@ export default function Wykres({ punkty, dostepna, kryterium, ograniczenia, przy
         {zaznaczony ? <circle className={css.wybrany} cx={zaznaczony.x} cy={zaznaczony.y} r={srednica / 2 + 4} /> : null}
       </svg>
       <div
-        className={css.pole} role="slider" tabIndex={0} aria-label="Belka na wykresie" aria-valuemin={NAJNIZSZA} aria-valuemax={NAJWYZSZA} aria-valuenow={wybrany?.h ?? NAJNIZSZA}
+        ref={gestWBok} className={css.pole} role="slider" tabIndex={0} aria-label="Belka na wykresie" aria-valuemin={NAJNIZSZA} aria-valuemax={NAJWYZSZA} aria-valuenow={wybrany?.h ?? NAJNIZSZA}
         aria-valuetext={wybrany ? `${wymiary(wybrany)}, ${klasa(wybrany.fck)}, ${ile(wybrany, kryterium).slownie}` : 'żadna'}
         onKeyDown={klawisz} onPointerMove={przesun} onPointerLeave={() => najedz(null)} onPointerCancel={() => najedz(null)}
         onPointerDown={(e) => { if (e.pointerType === 'touch') przesun(e); }}
@@ -164,7 +165,7 @@ export default function Wykres({ punkty, dostepna, kryterium, ograniczenia, przy
         }}
       />
       <div
-        className={css.granica} role="slider" tabIndex={0} aria-label="Nie wyższa niż" aria-orientation="horizontal"
+        ref={gest} className={css.granica} role="slider" tabIndex={0} aria-label="Nie wyższa niż" aria-orientation="horizontal"
         aria-valuemin={NAJNIZSZA} aria-valuemax={NAJWYZSZA} aria-valuenow={ograniczenia.h} aria-valuetext={`${ograniczenia.h} mm`}
         data-wreku={ciagnieta !== null || undefined} style={{ transform: `translateX(${linia}px)`, top: BRZEG.gora - 8, bottom: BRZEG.dol }}
         onKeyDown={klawiszLinii} onPointerMove={ciagnie}

@@ -1,11 +1,11 @@
 .najlepsze {
   display: grid;
-  gap: var(--o-2);
+  gap: var(--odstep-kontrolki);
 }
 .najlepsze ol {
   display: grid;
   grid-template-columns: repeat(6, minmax(0, 1fr));
-  gap: var(--o-2);
+  gap: var(--odstep-kontrolki);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -16,7 +16,7 @@
   justify-items: start;
   width: 100%;
   height: 100%;
-  padding: var(--o-2);
+  padding: var(--odstep-kontrolki);
   border: 0;
   border-radius: var(--r);
   background: transparent;
@@ -30,7 +30,7 @@
   background: color-mix(in oklab, var(--tekst) 15%, var(--tlo));
 }
 .najlepsze svg {
-  margin-bottom: var(--o-2);
+  margin-bottom: var(--odstep-kontrolki);
 }
 .nazwa {
   font-weight: 600;
@@ -48,5 +48,10 @@
 @media (max-width: 68.74em) {
   .najlepsze ol {
     grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (max-width: 47.99em) {
+  .najlepsze button {
+    font-size: var(--t-1);
   }
 }

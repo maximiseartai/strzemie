@@ -11,5 +11,6 @@ test-results/
 playwright-report/
 .tmp/
 .bramka/
+wynik-proby.json
 dane-uzytkownika/
 aplikacja/pulpit/paczki/

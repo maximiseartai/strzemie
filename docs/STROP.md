@@ -158,7 +158,7 @@ Strop oddaje się jako jeden dokument z pozycjami. Kolejność pozycji to kolejn
 
 `wykazPlyty(wynik, szerokosc)` bierze z `wykazStali` belki kawałki prętów wzdłuż pasma: końce w podporach, zagięcia i zakłady tam, gdzie moment jest najmniejszy. Sam dokłada liczbę sztuk na szerokość płyty i pręty rozdzielcze pod każdą warstwą prętów głównych. Szerokość płyty liczy się w osiach ścian, tak jak w bilansie. Zakład prętów rozdzielczych to 15 średnic i co najmniej 200 mm, najmniejszy z 8.7.3(1), bo te pręty nie przenoszą obliczonego momentu.
 
-Rysunek i wykaz stoją w opisie obliczeń, przy przyjętym rozwiązaniu. Osobnej strony „Rozrysowanie prętów” płyta nie ma: jej pręty wpisuje się rozstawem, więc nie ma czego przeciągać.
+Przekrój wzdłuż pasma i wykaz stoją w opisie obliczeń, przy przyjętym rozwiązaniu. Rzut prętów w skali daje `Drukuj`, a potem `Rysunek zbrojenia`, z tymi samymi numerami pozycji. Osobnej strony „Rozrysowanie prętów” płyta nie ma: jej pręty wpisuje się rozstawem, więc nie ma czego przeciągać.
 
 ## Otulina i odporność ogniowa
 

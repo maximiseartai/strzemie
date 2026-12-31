@@ -2,7 +2,7 @@
 import { useState } from 'react';
 import type { Uwaga } from '@strzemie/silnik';
 import { Tekst } from '../obliczenia/Tekst.tsx';
-import css from './podpora.module.css';
+import { Odnosnik } from '../ui/przejscia.tsx';
 
 /** Pierwsze zdanie i reszta. Kropka w liczbie i w numerze punktu normy zdania nie kończy, bo po niej nie ma wielkiej litery. */
 export function podzielZdania(tresc: string): [pierwsze: string, reszta: string] {
@@ -17,5 +17,6 @@ export function Skrot({ tresc }: { tresc: string }) {
   const [cala, ustaw] = useState(false);
   const [pierwsze, reszta] = podzielZdania(tresc);
   if (!reszta) return <Tekst>{tresc}</Tekst>;
-  return <><Tekst>{cala ? tresc : pierwsze}</Tekst> <button type="button" className={css.skrot} aria-expanded={cala} onClick={() => ustaw(!cala)}>{cala ? 'Mniej' : 'Więcej o tym'}</button></>;
+
+  return <><Tekst>{cala ? tresc : pierwsze}</Tekst> <Odnosnik aria-expanded={cala} onClick={() => ustaw(!cala)}>{cala ? 'Mniej' : 'Więcej o tym'}</Odnosnik></>;
 }

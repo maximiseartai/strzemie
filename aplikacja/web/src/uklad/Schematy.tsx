@@ -100,6 +100,7 @@ function WierszSchematu({ u, s, d, jestKombinacja, wybrany }: { u: Uklad; s: Sch
         <span className={css.nazwa}><NazwaUkladu>{s.nazwa}</NazwaUkladu></span>
         {jestPoprawiony(u, s.p) ? <span className={css.wlasny}>własny</span> : null}
         {d ? <span className={css.mnoznik}><span className="tylko-czytnik">mnożnik </span>{mnoznikSlownie(d.mnoznik)}{d.prety ? <small> część</small> : null}</span> : null}
+        <ChevronRight className={css.dalej} size={16} aria-hidden />
       </button>
     </li>
   );

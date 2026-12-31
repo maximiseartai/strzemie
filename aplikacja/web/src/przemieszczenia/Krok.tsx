@@ -4,12 +4,12 @@
  */
 import { useState, type ReactNode } from 'react';
 import { useShallow } from 'zustand/react/shallow';
-import { Collapsible } from '@base-ui/react/collapsible';
 import { NumberField } from '@base-ui/react/number-field';
 import { ChevronDown, Eye, GraduationCap, RotateCcw } from 'lucide-react';
 import { Wzor } from '../obliczenia/Wzor.tsx';
 import { POLE, Przycisk } from '../ui/index.tsx';
 import { przewinPoRozwinieciu } from '../ui/przewin.ts';
+import { Zwijane } from '../ui/Zwijane.tsx';
 import { zJednostka } from './liczby.ts';
 import { ustaw, usePrzemieszczenia } from './stan.ts';
 import css from './przemieszczenia.module.css';
@@ -63,18 +63,18 @@ function Krok({ nr, krok: { id, tytul, wynik, pytanie, czeka, tresc }, zakryty, 
   nr: number; krok: KrokMetody; zakryty: boolean; teraz: boolean; otwarty: boolean; onOtworz: (tak: boolean) => void;
 }) {
   return (
-    <Collapsible.Root render={<li />} className={css.krok} open={otwarty} onOpenChange={onOtworz} disabled={zakryty || czeka !== undefined} data-krok-metody={id}>
+    <Zwijane.Calosc render={<li />} className={css.krok} open={otwarty} onOpenChange={onOtworz} disabled={zakryty || czeka !== undefined} data-krok-metody={id}>
       <h3>
-        <Collapsible.Trigger className={css.naglowekKroku}>
+        <Zwijane.Naglowek className={css.naglowekKroku}>
           <span className={css.nr}>{nr}</span><span className={css.tytulKroku}>{tytul}</span>
           {czeka ? <span className={css.czeka}>{czeka}</span> : zakryty ? <span className={css.czeka}>{teraz ? '' : 'zakryty'}</span> : wynik ? <span className={css.wynikKroku}><Wzor tex={wynik} /></span> : null}
           {zakryty || czeka ? null : <ChevronDown size={16} className={css.strzalka} aria-hidden />}
-        </Collapsible.Trigger>
+        </Zwijane.Naglowek>
       </h3>
-      <Collapsible.Panel className={css.rozwiniecie}>
+      <Zwijane.Tresc className={css.rozwiniecie}>
         <div className={css.trescKroku}>{teraz ? <Zgadnij key={id} pytanie={pytanie} /> : tresc}</div>
-      </Collapsible.Panel>
-    </Collapsible.Root>
+      </Zwijane.Tresc>
+    </Zwijane.Calosc>
   );
 }
 

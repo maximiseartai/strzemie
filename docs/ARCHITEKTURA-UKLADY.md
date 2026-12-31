@@ -239,7 +239,9 @@ interface ElementSlup {
 1. **Pręt ściskany jest dokładny** (`statyka/pret-sciskany.ts`). Moment ma dodatkowy wyraz N·w', a rozwiązanie jest szeregiem potęgowym. Jeden pręt wystarcza, bez dzielenia na elementy, także przy sile zmiennej na długości.
 2. **Mnożnik krytyczny** to pierwszy, przy którym macierz układu przestaje być dodatnia. Liczba ujemnych wyrazów na przekątnej mówi, ile postaci wyboczenia minęło, więc żadnej nie da się przeskoczyć. Obok jest wynik z macierzą geometryczną i podziałem na 1, 2, 4 elementy, bo tak liczy się na zajęciach. W ramie z Poznania daje to 158,5 wobec dokładnych 119,2.
 3. **Drugi rząd** idzie krokami: siły podłużne z poprzedniego kroku, nowa sztywność, nowe siły. Wynik jest zwykłym `Policzony`, więc wykresy i odkształcenie rysują te same funkcje.
-4. Przechyły są małe, materiał sprężysty. Rysy i pełzanie uwzględniają dopiero metody normy dla słupa.
+4. **Pręt mocno naciągnięty**, na przykład stalowy ściąg, składa się z połówek (`statyka/pret-naciagniety.ts`). Szereg rośnie w nim jak e^(kL), więc policzony naraz gubi wszystkie cyfry: przy k·L powyżej 14 wynik był przypadkowy. Kawałek ma k·L najwyżej 6 i błąd poniżej 10⁻⁶.
+5. **Szukanie zawsze się kończy.** Gdy wyznacznik nie jest liczbą albo kroków jest za dużo, wynik ma `uwagi` ze zdaniem dla człowieka zamiast mnożnika.
+6. Przechyły są małe, materiał sprężysty. Rysy i pełzanie uwzględniają dopiero metody normy dla słupa.
 
 ### Długość wyboczeniowa trzema drogami
 
@@ -251,6 +253,7 @@ interface ElementSlup {
 
 - Rygle mają połowę sztywności, bo są zarysowane, 5.8.3.2(5). To przyjęcie własne, do zmiany w `sztywnoscRygli`. Skręcania rygli nie liczymy.
 - **Stężony czy przechyłowy** program poznaje sam: liczy siłę krytyczną jeszcze raz z węzłami, które nie mogą się przesunąć. Gdy różnica jest mniejsza niż 10%, układ jest stężony.
+- **Połowę sztywności traci tylko rygiel, który pęka.** Mówi o tym `material-preta.ts`: beton pęka, a materiał własny o module powyżej 60 GPa nie, bo tak sztywnego betonu nie ma. Pozostały materiał własny może być betonem, więc zostaje przy połowie, a krok mówi dlaczego.
 - Gdy o wyboczeniu ramy decyduje inny słup, długość z siły krytycznej jest za duża. Program o tym mówi, a domyślnie bierze wzory z podatności węzłów.
 - Płaska rama nie zna swojej drugiej płaszczyzny. Przyjmujemy l₀ = l i mówimy o tym w wyniku.
 

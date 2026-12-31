@@ -9,7 +9,7 @@
 }
 .tabele > .przewijane {
   overflow: auto;
-  padding: 0 0 var(--o-4);
+  padding: 0 0 var(--odstep-czesci);
 }
 .przewijane table {
   width: auto;
@@ -26,12 +26,4 @@
 }
 .przewijane tbody tr[data-zaznaczony] {
   background: color-mix(in oklab, var(--chwyt) 5%, var(--tlo));
-}
-.przewijane th button {
-  padding: 0;
-  border: 0;
-  background: none;
-  color: inherit;
-  font: inherit;
-  text-align: left;
 }

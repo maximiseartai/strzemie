@@ -1,0 +1,14 @@
+.zmniejszone {
+  grid-template-columns: calc(var(--szer) * var(--skala));
+  grid-auto-rows: calc(var(--wys) * var(--skala));
+}
+.zmniejszone > article {
+  transform: scale(var(--skala));
+  transform-origin: 0 0;
+}
+
+@media print {
+  .zmniejszone > article {
+    transform: none;
+  }
+}
