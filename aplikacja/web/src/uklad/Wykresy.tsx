@@ -8,13 +8,16 @@ import { useKamera } from '../kamera/ekran.ts';
 import { DymekKombinacji } from './DymekKombinacji.tsx';
 import { jestKratownica } from '@strzemie/edycja/uklad';
 import { Liczby } from './Nakladka.tsx';
+import { NosnoscGranicznaRamy } from './Nosnosc.tsx';
 import { nazwyWezlow } from './nazwy.ts';
 import { poleTekstu } from '../ui/etykiety.ts';
+import { ZnakPrzegubu, ZnakSlupa, type Znak } from '../ui/znaki.tsx';
 import { kadruj, rozmiesc } from './rozmieszczenie.ts';
-import { ustaw as ustawRysowanie, useRysowanie } from './stan.ts';
+import { ustaw as ustawRysowanie, useRysowanie, type ZamiastWykresow } from './stan.ts';
 import { TabeleKonstrukcji } from './Tabele.tsx';
 import { useKombinacja, useWidziany } from './useWidziany.ts';
 import { wskaz } from './wskazywanie.ts';
+import { WyboczenieRamy } from './Wyboczenie.tsx';
 import { obwiedniaPretow, wykresPretow } from './wykres.ts';
 import { jestObliczona, type Obliczona, type Wielkosc } from './wynik.ts';
 import { useRozmiar } from '../ui/rozmiar.ts';
@@ -31,21 +34,29 @@ const POWODY = { pusto: 'Najpierw narysuj pręt.', bezPodpor: 'Najpierw dodaj po
 
 const najwiekszaRzedna = (u: Uklad, id: Wielkosc, telefon: boolean): number => (jestKratownica(u) ? RZEDNA.kratownicy : id === 'M' && !telefon ? RZEDNA.duza : RZEDNA.mala);
 
-const Przelacznik = ({ tabela }: { tabela: boolean }) => <Przycisk znak={Table2} aria-pressed={tabela} onClick={() => ustawRysowanie({ tabela: !tabela })}>Tabela</Przycisk>;
+const ZAMIAST = [{ id: 'tabela', nazwa: 'Tabela', znak: Table2 }, { id: 'wyboczenie', nazwa: 'Wyboczenie', znak: ZnakSlupa }, { id: 'nosnosc', nazwa: 'Nośność graniczna', znak: ZnakPrzegubu }] as const satisfies readonly { id: ZamiastWykresow; nazwa: string; znak: Znak }[];
+
+function Przelaczniki({ teraz }: { teraz: ZamiastWykresow | null }) {
+  return ZAMIAST.map(({ id, nazwa, znak }) => <Przycisk key={id} znak={znak} aria-pressed={teraz === id} onClick={() => ustawRysowanie({ zamiastWykresow: teraz === id ? null : id })}>{nazwa}</Przycisk>);
+}
 
 export function WykresyKonstrukcji({ telefon }: { telefon: boolean }) {
   const u = useUklad((s) => s.uklad)!;
   const { wynik: w } = useWidziany(u);
-  const tabela = useRysowanie((s) => s.tabela);
+  const zamiast = useRysowanie((s) => s.zamiastWykresow);
 
   if (!jestObliczona(w) || w.stan === 'bezObciazen') return <Pusto>{w.stan === 'blad' ? w.tresc : POWODY[w.stan as keyof typeof POWODY]}</Pusto>;
   const widoczne = WYKRESY.filter(({ id }) => id === 'N' || !jestKratownica(u));
 
-  if (tabela) return <TabeleKonstrukcji u={u} w={w} powrot={<Przelacznik tabela />} />;
+  if (zamiast === 'tabela') return <TabeleKonstrukcji u={u} w={w} powrot={<Przelaczniki teraz={zamiast} />} />;
+
+  if (zamiast === 'nosnosc') return <NosnoscGranicznaRamy u={u} w={w} powrot={<Przelaczniki teraz={zamiast} />} />;
+
+  if (zamiast === 'wyboczenie') return <WyboczenieRamy u={u} w={w} powrot={<Przelaczniki teraz={zamiast} />} />;
 
   return (
     <div className={css.zTabela}>
-      <header className={cssWykresow.nadTabela}><Przelacznik tabela={false} /></header>
+      <header className={cssWykresow.nadTabela}><Przelaczniki teraz={null} /></header>
       <div className={css.wykresy} data-ile={widoczne.length} tabIndex={0} role="region" aria-label="Wykresy">
         {widoczne.map((q) => <Wykres key={q.id} u={u} w={w} telefon={telefon} {...q} />)}
       </div>

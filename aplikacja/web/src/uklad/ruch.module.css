@@ -1,0 +1,83 @@
+.strona {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  height: 100%;
+}
+.tresc {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(20rem, 2fr);
+  gap: var(--odstep-czesci);
+  min-height: 0;
+  padding: var(--odstep-grupy) var(--brzeg);
+}
+.rysunek {
+  position: relative;
+  min-height: 0;
+}
+.opis {
+  display: grid;
+  align-content: start;
+  gap: var(--odstep-grupy);
+  overflow: auto;
+}
+.przekroje {
+  display: grid;
+  gap: var(--odstep-kontrolki);
+}
+.opis h2 {
+  font-size: var(--t-2);
+  font-weight: 600;
+}
+.opis table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.opis :is(th, td) {
+  padding: var(--odstep-rzeczy) 0 var(--odstep-rzeczy) var(--odstep-rzeczy);
+  border-bottom: var(--linia);
+  font-variant-numeric: tabular-nums;
+  font-weight: 400;
+  text-align: right;
+}
+.opis tr > th:first-child {
+  padding-left: 0;
+  text-align: left;
+}
+.opis thead th,
+.dopisek {
+  color: var(--tekst-2);
+}
+.cien {
+  stroke: color-mix(in oklab, var(--tekst) 50%, var(--tlo));
+  stroke-width: 1.5;
+}
+.przegub {
+  fill: var(--tlo);
+  stroke: var(--tekst);
+  stroke-width: 2;
+}
+.ruch,
+.drugi {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.ruch {
+  stroke: var(--tekst);
+  stroke-width: 3.5;
+}
+.drugi {
+  stroke: color-mix(in oklab, var(--tekst) 50%, var(--tlo));
+  stroke-width: 1.5;
+}
+
+@media (max-width: 68.74em) {
+  .tresc {
+    grid-template-rows: 24rem auto;
+    grid-template-columns: minmax(0, 1fr);
+    overflow: auto;
+  }
+  .opis {
+    overflow: visible;
+  }
+}

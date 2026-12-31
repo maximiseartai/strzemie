@@ -423,18 +423,28 @@ export function mechanizmy(z: ZadanieGraniczne, ile = 8): Mechanizm[] {
  */
 export function schematyZniszczenia(z: ZadanieGraniczne, graniczna: Graniczna | null, ile = 8): Mechanizm[] {
   const lista = mechanizmy(z, ile);
+
   if (!graniczna || (lista[0] && lista[0].mnoznik! < graniczna.mnoznik * (1 + 1e-4))) return lista;
-  let przeguby = graniczna.przeguby;
+  const naj = mechanizmZeStatyki(z, graniczna);
+
+  return naj ? [naj, ...lista].slice(0, ile) : lista;
+}
+
+export function mechanizmZeStatyki(z: ZadanieGraniczne, graniczna: Graniczna): Mechanizm | null {
+  let { przeguby } = graniczna;
   let m = mechanizm(z, przeguby);
-  // Gdy konstrukcja łamie się w dwóch miejscach naraz, wystarczy jeden z tych mechanizmów.
+
   for (let i = przeguby.length - 1; i >= 0 && m.ruchy > 1; i--) {
     const mniej = przeguby.filter((_, k) => k !== i);
     const bez = mechanizm(z, mniej);
+
     if (bez.ruchy >= 1) [przeguby, m] = [mniej, bez];
   }
+
   const pracuja = m.przeguby.filter((_, i) => m.zalamania[i] !== 0);
   const naj = m.mnoznik === null ? null : mechanizm(z, pracuja);
-  return naj && naj.mnoznik !== null ? [naj, ...lista].slice(0, ile) : lista;
+
+  return naj && naj.mnoznik !== null ? naj : null;
 }
 
 /** Obciążenie graniczne. `krotko` to q albo P, gdy siła jest jedna, a inaczej krotność. `wartosci` to wszystkie siły przy tym mnożniku. */
