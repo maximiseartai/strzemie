@@ -1,6 +1,7 @@
 /** Przekrój w SAF i z powrotem. Obok kształtu stoją zawsze pole i momenty bezwładności, z których policzono siły. */
-import { geometriaPrzekroju, type Przekroj } from '@strzemie/silnik';
+import { geometriaPrzekroju, wGranicach, type Przekroj } from '@strzemie/silnik';
 import type { CechyPreta, PrzekrojUkladu } from '@strzemie/uklady';
+import { z } from 'zod';
 import type { Uwagi } from '../wynik.ts';
 import type { Wiersz, WierszSaf } from './arkusze.ts';
 
@@ -43,7 +44,7 @@ export function przekrojDoSaf(nazwa: string, material: string, p: PrzekrojUkladu
     // Kawałki betonu są trapezami, więc każdy jest jednym obrysem. Ich y rośnie od czytelnika, a nasze z do niego. Kolejność przeciwna do
     // zegara oznacza beton, zgodna oznaczałaby otwór.
     const obrysy = geometriaPrzekroju(p.ksztalt).kawalki.map(({ y0, y1, dol, gora }) =>
-      [[dol.do, y0], [dol.od, y0], [gora.od, y1], [gora.do, y1]].map(([z, y]) => `${-z! + 0};${y}`).join('|'));
+      [[dol.do, y0], [dol.od, y0], [gora.od, y1], [gora.do, y1]].map(([wBok, y]) => `${-wBok! + 0};${y}`).join('|'));
     const obrys: Wiersz = { Name: nazwa };
     obrysy.forEach((o, i) => { obrys[`Material name ${i + 1}`] = material; obrys[`Polygon contour ${i + 1}`] = o; });
     uwagi.dodaj('informacja', 'SAF nie ma nazwy na ten kształt, więc zapisujemy sam obrys. Po ponownym wczytaniu zostaną tylko pole i momenty bezwładności.', p.id);
@@ -86,10 +87,17 @@ const ILE_WYMIAROW: Record<string, number> = { rectangle: 2, tsection: 4, trapez
  * Liczby z pliku mają pierwszeństwo przed kształtem, bo z nich policzono siły. Beton potrzebuje kształtu do wymiarowania, więc zostaje
  * przy nim, gdy zgadza się zginanie. null = plik nie podaje ani znanego kształtu, ani pola i momentów bezwładności.
  */
+const zWymiar = wGranicach('wymiar');
+
+const zWymiary = z.object({ h: zWymiar, b: zWymiar });
+
+const miesciSie = (v: number): boolean => zWymiar.safeParse(v).success;
+
 export function przekrojZSaf(id: string, w: WierszSaf, beton: boolean): PrzekrojUkladu | null {
   const shape = w.wybor('Shape');
   const p = w.lista('Parameters [mm]').map((v) => Number(v.replace(',', '.')));
-  const ksztalt = p.length >= (ILE_WYMIAROW[shape] ?? Infinity) && p.every((v) => v > 0) ? ksztaltZSaf(shape, p) : null;
+  const ksztalt = p.length >= (ILE_WYMIAROW[shape] ?? Infinity) && p.every(miesciSie) ? ksztaltZSaf(shape, p) : null;
+  const wymiaryProstokata = zWymiary.safeParse({ h: p[0], b: p[1] });
   const [A, I, Ibok, J] = [w.liczba('A [m2]'), w.liczba('Iy [m4]'), w.liczba('Iz [m4]'), w.liczba('It [m4]')];
   const saLiczby = A !== undefined && I !== undefined && A > 0 && I > 0;
   if (ksztalt && (beton || !saLiczby)) {
@@ -101,6 +109,6 @@ export function przekrojZSaf(id: string, w: WierszSaf, beton: boolean): Przekroj
   const nazwa = w.tekst('Profile').slice(0, 80);
   return {
     id, rodzaj: 'wlasny', ...(nazwa && { nazwa }), A: A * 1e4, I: I * 1e8, ...(Ibok && { Ibok: Ibok * 1e8 }), ...(J && { J: J * 1e8 }),
-    ...(shape === 'rectangle' && p.length >= 2 && { h: p[0]!, b: p[1]! }),
+    ...(shape === 'rectangle' && wymiaryProstokata.success && wymiaryProstokata.data),
   };
 }

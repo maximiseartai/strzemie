@@ -170,7 +170,7 @@ interface Przyrost {
 }
 
 /** Przyrost ugięcia: w belce zginanej ukośnie wypadkowy z obu kierunków. */
-const przyrostUgiecia = ({ koncowe, poczatkowe, wBok }: Pick<Przyrost, 'koncowe' | 'poczatkowe' | 'wBok'>): number =>
+export const przyrostUgiecia = ({ koncowe, poczatkowe, wBok }: Pick<Przyrost, 'koncowe' | 'poczatkowe' | 'wBok'>): number =>
   (wBok === undefined ? Math.abs(koncowe - poczatkowe) : Math.hypot(koncowe - poczatkowe, wBok));
 
 export function najgorszeUgiecia(u: Uzytkowanie): Ugiecia {
@@ -587,7 +587,7 @@ function smukloscPrzesla({ model, momenty: { charakterystyczna: { max, min } } }
       const M = obwiednia[i]!;
       const { sigmaS } = naprezeniaUzytkowe(model, sekcjaW(model, i), M, dlugotrwale(model).alfaE, true);
       const s = smuklosc(model, p, i, M, sigmaS, slad);
-      const dane = { id: this.id, nazwa: `Smukłość L/d, ${nazwaPrzesla(p)}`, grupa, punkt: '7.4.2 (7.16)', warunek: 'max' as const, jednostka: '' };
+      const dane = { id: this.id, nazwa: `Smukłość L/d, ${nazwaPrzesla(p)}`, grupa, punkt: '7.4.2 (7.16)', warunek: 'max' as const, jednostka: '', rosnieZObciazeniem: true };
       if (!s) return nieDotyczy({ ...dane, opis: 'Metody nie da się użyć, bo po stronie rozciąganej nie ma prętów albo belka nie jest zginana.' });
       const { LdoD: wartosc, graniczna: granica } = s;
       return {

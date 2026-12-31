@@ -92,22 +92,13 @@ export function porcje<T>(lista: readonly T[], ile: number): T[][] {
   return Array.from({ length: Math.ceil(lista.length / ile) }, (_, i) => lista.slice(i * ile, (i + 1) * ile));
 }
 
-/** Porcje, z których każda mieści się na kartce, gdy wiersze mają różną wysokość. Wiersz wyższy od kartki dostaje własną porcję. */
-export function porcjeNaKartke<T>(lista: readonly T[], wysokosc: (t: T) => number, max: number): T[][] {
-  const wynik: T[][] = [];
-  let zajete = Number.POSITIVE_INFINITY;
-
-  for (const t of lista) {
-    const h = wysokosc(t);
-
-    if (zajete + h > max) {
-      wynik.push([]);
-      zajete = 0;
-    }
-
-    wymagane(wynik.at(-1), 'wynik').push(t);
-    zajete += h;
-  }
-
-  return wynik;
+export interface ZmierzonyWiersz {
+  readonly wysokosc: number;
+  readonly podWierszem: boolean;
 }
+
+export const razemZPodwierszem = (wiersze: readonly ZmierzonyWiersz[]): number[] => wiersze.flatMap((w, i) => {
+  const pod = wiersze[i + 1];
+
+  return w.podWierszem ? [] : [w.wysokosc + (pod?.podWierszem ? pod.wysokosc : 0)];
+});

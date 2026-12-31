@@ -1,4 +1,5 @@
 /** Lewy pasek rzutu: dwa warianty obok siebie, z rozpiętościami i betonem, a pod nimi hala, liczba linii i obciążenie podłogi. */
+import { zGranic } from '@strzemie/silnik';
 import { useMemo } from 'react';
 import { ArrowRight } from 'lucide-react';
 import { betonStropu, dwaWarianty, jedyneObciazenie, policzWariant, przesla, rzutTeczki, siatkaRzutu, teczkaZRzutu, zPodloga, type Rzut, type RzutTeczki, type Teczka, type Zalozenia } from '@strzemie/strop';
@@ -167,7 +168,7 @@ function Obciazenia({ t }: { t: Teczka }) {
   return (
     <>
       {stale ? <WarstwyPodlogi obciazenie={stale} wpisz={(nr, warstwy) => zmienPodloge({ warstwy }, `warstwa:${nr}`)} wybierz={(warstwy) => { koniec(); zmienPodloge({ warstwy }, null); }} onKoniec={koniec} /> : null}
-      {zmienne ? <PoleLiczbowe etykieta="Użytkowe" jednostka="kN/m²" wartosc={zmienne.q1} krok={0.5} miejsca={2} min={0} max={50} onKoniec={koniec} onZmiana={(q) => zmienPodloge({ q }, `q:${zmienne.id}`)} /> : null}
+      {zmienne ? <PoleLiczbowe etykieta="Użytkowe" jednostka="kN/m²" wartosc={zmienne.q1} krok={0.5} miejsca={2} {...zGranic('naStropie')} onKoniec={koniec} onZmiana={(q) => zmienPodloge({ q }, `q:${zmienne.id}`)} /> : null}
     </>
   );
 }

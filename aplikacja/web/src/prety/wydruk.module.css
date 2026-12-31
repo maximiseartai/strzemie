@@ -96,6 +96,30 @@
   width: 22mm;
   color: var(--tekst-2);
 }
+.tabelkaWWierszu {
+  width: 100%;
+  border-collapse: collapse;
+}
+.tabelkaWWierszu :is(th, td) {
+  height: 7mm;
+  padding: 0 var(--odstep-rzeczy);
+  border: var(--linia-mocna);
+  color: var(--tekst);
+  font-weight: 400;
+  text-align: left;
+}
+.tabelkaWWierszu th {
+  color: var(--tekst-2);
+}
+.reszta {
+  overflow: hidden;
+  width: 100%;
+  max-width: 0;
+  text-overflow: ellipsis;
+}
+.podpis {
+  min-width: 18mm;
+}
 .kartka b {
   overflow: hidden;
   color: var(--tekst);

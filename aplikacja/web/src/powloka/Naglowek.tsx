@@ -16,7 +16,7 @@ import { otworzPorownanie } from '../porownanie/index.tsx';
 import { useKrotka } from '../stan/krotka.ts';
 import { jestSamaBelkaStalowa, jestSamymSlupem, useSlupNaEkranie, useUklad as useKonstrukcja } from '../stan/uklad.ts';
 import { otworzZakladke, pokazPanel, useWidok, zamknijPanel } from '../stan/widok.ts';
-import { useJestRysunek } from '../stan/rysunek.ts';
+import { useJestKomplet, useJestRysunek } from '../stan/rysunek.ts';
 import { useWydruk } from '../stan/wydruk.ts';
 import { maCoBronic } from '../obrona/wejscie.ts';
 import { slowa } from '@strzemie/edycja/slowa';
@@ -39,11 +39,12 @@ function useCalosc(): boolean {
 interface Wydruki {
   onNotka: () => void;
   onRysunek: () => void;
+  onKomplet: () => void;
 }
 
 export default function Naglowek(wydruki: Wydruki) {
   const { onNotka } = wydruki;
-  const jestRysunek = useJestRysunek();
+  const maRysunki = [useJestRysunek(), useJestKomplet()].includes(true);
   const wydruk = useWydruk();
   // Zanim ktoś wybierze, co policzy, nie ma czego oglądać, cofać ani drukować.
   if (useWidok((s) => s.strona === 'nowa')) return <header className={css.naglowek}><div className={css.grupa}><Belka nowa /></div><span /></header>;
@@ -53,7 +54,7 @@ export default function Naglowek(wydruki: Wydruki) {
       <Zakladki />
       <div className={css.grupa}>
         <Cofnij /><Ponow />
-        {wydruk === null ? null : wydruk !== 'notka' && !jestRysunek ? <Przycisk wariant="cichy" znak={Printer} aria-label="Drukuj" onClick={onNotka}><span className={css.slowo}>Drukuj</span></Przycisk> : <Menu.Root>
+        {wydruk === null ? null : wydruk !== 'notka' && !maRysunki ? <Przycisk wariant="cichy" znak={Printer} aria-label="Drukuj" onClick={onNotka}><span className={css.slowo}>Drukuj</span></Przycisk> : <Menu.Root>
           <Menu.Trigger render={<Przycisk wariant="cichy" znak={Printer} rozwija aria-label="Drukuj"><span className={css.slowo}>Drukuj</span></Przycisk>} />
           <Rozwiniete align="end"><DoDruku {...wydruki} /></Rozwiniete>
         </Menu.Root>}
@@ -229,10 +230,11 @@ function PrzelacznikPrawego() {
 
 // ---------------------------------------------------------------- menu
 
-function DoDruku({ onNotka, onRysunek }: Wydruki) {
+function DoDruku({ onNotka, onRysunek, onKomplet }: Wydruki) {
+  const komplet = useJestKomplet() ? <Pozycja znak={ZnakPretow} onClick={onKomplet}>Rysunki zbrojenia</Pozycja> : null;
   const rysunek = useJestRysunek() ? <Pozycja znak={ZnakPretow} onClick={onRysunek}>Rysunek zbrojenia</Pozycja> : null;
 
-  if (useWydruk() !== 'notka') return <><Pozycja znak={FileText} onClick={onNotka}>Opis obliczeń</Pozycja>{rysunek}</>;
+  if (useWydruk() !== 'notka') return <><Pozycja znak={FileText} onClick={onNotka}>Opis obliczeń</Pozycja>{rysunek}{komplet}</>;
 
   return <><Pozycja znak={FileText} onClick={onNotka}>Notka z obliczeniami</Pozycja>{rysunek ?? <PozycjaStrony id="prety" />}</>;
 }

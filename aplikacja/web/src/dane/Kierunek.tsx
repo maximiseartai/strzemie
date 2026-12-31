@@ -1,6 +1,6 @@
 /** Kierunek obciążenia. Dopóki działa ono w dół, widać jeden wiersz, a reszta pojawia się dopiero z innym wyborem. */
 import { useState } from 'react';
-import { geometriaPrzekroju, type Obciazenie } from '@strzemie/silnik';
+import { geometriaPrzekroju, type Obciazenie, zGranic } from '@strzemie/silnik';
 import { zJednostka } from '../format.ts';
 import { katObciazenia, kierunekObciazenia, pochylenieObciazenia, zKierunkiem, type Kierunek as TKierunek } from '@strzemie/edycja/kierunki';
 import { useProjekt } from '../stan/projekt.ts';
@@ -36,7 +36,7 @@ export function Kierunek({ o }: { o: Kierunkowe }) {
       />
       {kierunek === 'kat' ? (
         <Pole
-          nazwa={<Dymek tresc="0° w dół, 90° w bok, ku patrzącemu, 180° w górę."><span>Kąt od pionu</span></Dymek>} jednostka="°" wartosc={katObciazenia(o)} miejsca={1} krok={1} krokDuzy={15} min={-180} max={180}
+          nazwa={<Dymek tresc="0° w dół, 90° w bok, ku patrzącemu, 180° w górę."><span>Kąt od pionu</span></Dymek>} jednostka="°" wartosc={katObciazenia(o)} miejsca={1} krok={1} krokDuzy={15} {...zGranic('katObciazenia')}
           onZmiana={(kat) => edytuj(gest('kat'), zmienObciazenie(o, { kat }))}
         />
       ) : null}
@@ -55,7 +55,7 @@ function ZKierunkiem({ o, kierunek, gest }: { o: Exclude<Kierunkowe, { rodzaj: '
     <>
       {kierunek === 'kat' ? (
         <Pole
-          nazwa={<Dymek tresc="90° to siła prosto w stronę prawego końca."><span>Kąt wzdłuż belki</span></Dymek>} jednostka="°" wartosc={pochylenieObciazenia(o)} miejsca={1} krok={1} krokDuzy={15} min={-90} max={90}
+          nazwa={<Dymek tresc="90° to siła prosto w stronę prawego końca."><span>Kąt wzdłuż belki</span></Dymek>} jednostka="°" wartosc={pochylenieObciazenia(o)} miejsca={1} krok={1} krokDuzy={15} {...zGranic('pochylenie')}
           onZmiana={(pochylenie) => edytuj(gest('pochylenie'), zmienObciazenie(o, { pochylenie }))}
         />
       ) : null}
@@ -64,7 +64,7 @@ function ZKierunkiem({ o, kierunek, gest }: { o: Exclude<Kierunkowe, { rodzaj: '
         onPowrot={() => { const { wysokosc: _, ...bezWysokosci } = o; zmienRaz((p) => ({ ...p, obciazenia: p.obciazenia.map((e) => (e.id === o.id ? bezWysokosci : e)) })); }}
       >
         <Pole
-          nazwa={<Dymek tresc={skutek}><span>Wysokość od spodu</span></Dymek>} jednostka="mm" wartosc={o.wysokosc ?? srodek} miejsca={0} krok={10} krokDuzy={100} min={-5000} max={10_000}
+          nazwa={<Dymek tresc={skutek}><span>Wysokość od spodu</span></Dymek>} jednostka="mm" wartosc={o.wysokosc ?? srodek} miejsca={0} krok={10} krokDuzy={100} {...zGranic('mimosrod')}
           onZmiana={(wysokosc) => edytuj(gest('wysokosc'), zmienObciazenie(o, { wysokosc }))}
         />
       </ZPowrotem>

@@ -31,11 +31,11 @@ async function listaMoglabyStacWyzej(arkusze: Locator): Promise<boolean> {
   }, 2);
 }
 
-async function pokazPelneKroki(page: Page): Promise<void> {
+async function pokazWszystkieKroki(page: Page): Promise<void> {
   await page.getByRole('button', { name: 'Pozycje' }).click();
-  await page.getByRole('button', { name: 'Pełne kroki' }).click();
+  await page.getByRole('button', { name: 'Wszystkie kroki' }).click();
   await page.keyboard.press('Escape');
-  await expect(strony(page).locator('.katex').first()).toBeAttached();
+  await poUlozeniu(page);
 }
 
 const ROZDZIALY = ['Geometria', 'Zebranie obciążeń', 'Statyka', 'Nośność', 'Użytkowalność', 'Przyjęte rozwiązanie'] as const;
@@ -63,7 +63,7 @@ for (const { karta, pozycja, rysunek, tabela } of ELEMENTY) {
     expect(await pozaKartka(strony(page))).toEqual([]);
 
     expect(new Set((await kartki(page)).map((k) => `${k.szerokosc}x${k.wysokosc}`))).toEqual(new Set(['210x297']));
-    await pokazPelneKroki(page);
+    await pokazWszystkieKroki(page);
     expect(await pozaKartka(strony(page))).toEqual([]);
   });
 }

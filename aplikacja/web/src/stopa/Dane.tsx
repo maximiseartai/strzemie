@@ -1,7 +1,7 @@
 /** Dane stopy w pięciu wierszach, tak jak dane belki: kształt, grunt, siły, zbrojenie i materiały. */
 import { useState, type ReactNode } from 'react';
 import { Plus, Trash2 } from 'lucide-react';
-import { GATUNKI_STALI, KLASY_BETONU, type Grunt, type KierunekStopy, type SilyStopy, type ZestawSilStopy } from '@strzemie/silnik';
+import { GATUNKI_STALI, KLASY_BETONU, type Grunt, type KierunekStopy, type SilyStopy, type ZestawSilStopy, zGranic } from '@strzemie/silnik';
 import type { Uklad } from '@strzemie/uklady';
 import { ZNAK_GRUPY } from '../dane/ikony.tsx';
 import { Liczba } from '../dane/pola.tsx';
@@ -45,8 +45,8 @@ export function DaneStopy({ u }: { u: Uklad }) {
       <Wiersz znak={ZNAK_GRUPY.materialy} nazwa="Materiały" streszczenie={`${e.beton}, ${e.stal}`} {...wiersz('materialy')}>
         <PoleWyboruUkladu nazwa="Beton" wartosc={e.beton} opcje={KLASY_BETONU.map((k) => ({ wartosc: k, etykieta: k }))} onZmiana={(beton) => zmienUklad((q) => zmienElement(q, { beton }))} />
         <PoleWyboruUkladu nazwa="Stal" wartosc={e.stal} opcje={GATUNKI_STALI.map((k) => ({ wartosc: k, etykieta: k }))} onZmiana={(stal) => zmienUklad((q) => zmienElement(q, { stal }))} />
-        <PoleUkladu nazwa="Największe kruszywo" jednostka="mm" krok={1} miejsca={0} min={4} max={63} wartosc={e.kruszywo} zmien={(q, kruszywo) => zmienElement(q, { kruszywo })} />
-        <PoleUkladu nazwa="Ciężar żelbetu" jednostka="kN/m³" krok={0.5} miejsca={1} min={20} max={30} wartosc={e.ciezar} zmien={(q, ciezar) => zmienElement(q, { ciezar })} />
+        <PoleUkladu nazwa="Największe kruszywo" jednostka="mm" krok={1} miejsca={0} {...zGranic('kruszywo')} wartosc={e.kruszywo} zmien={(q, kruszywo) => zmienElement(q, { kruszywo })} />
+        <PoleUkladu nazwa="Ciężar żelbetu" jednostka="kN/m³" krok={0.5} miejsca={1} {...zGranic('ciezar')} wartosc={e.ciezar} zmien={(q, ciezar) => zmienElement(q, { ciezar })} />
       </Wiersz>
     </div>
   );
@@ -91,7 +91,7 @@ function PolaKsztaltu({ u }: { u: Uklad }) {
       <Podtytul>W gruncie</Podtytul>
       <Metry nazwa="Głębokość spodu" wartosc={stopa.glebokosc} zakres={[wysokosc(stopa), 10]} zmien={ustawGlebokosc} />
       <Miejscowosc u={u} />
-      <PoleUkladu nazwa="Ciężar zasypki" jednostka="kN/m³" krok={0.5} miejsca={1} min={0} max={30} wartosc={stopa.zasypka} zmien={(q, zasypka) => zmienBryle(q, { zasypka })} />
+      <PoleUkladu nazwa="Ciężar zasypki" jednostka="kN/m³" krok={0.5} miejsca={1} {...zGranic('zasypka')} wartosc={stopa.zasypka} zmien={(q, zasypka) => zmienBryle(q, { zasypka })} />
       <Posadzka u={u} zeStropu={zeStropu} />
       {zeStropu ? null : <Metry nazwa="Siły podano nad spodem" wartosc={stopa.poziomSil ?? wysokosc(stopa)} zakres={[wysokosc(stopa), 20]} zmien={(q, poziomSil) => zmienBryle(q, { poziomSil })} />}
     </>
@@ -99,7 +99,7 @@ function PolaKsztaltu({ u }: { u: Uklad }) {
 }
 
 const Metry = ({ zakres: [min, max], ...reszta }: { nazwa: string; wartosc: number; zakres: readonly [number, number]; zmien: (u: Uklad, v: number) => Uklad }) => <PoleUkladu jednostka="m" krok={0.05} miejsca={3} min={min} max={max} {...reszta} />;
-const Milimetry = (p: { nazwa: string; wartosc: number; zmien: (u: Uklad, v: number) => Uklad }) => <PoleUkladu jednostka="mm" krok={50} miejsca={0} min={50} max={5000} {...p} />;
+const Milimetry = (p: { nazwa: string; wartosc: number; zmien: (u: Uklad, v: number) => Uklad }) => <PoleUkladu jednostka="mm" krok={50} miejsca={0} {...zGranic('scianaNaLawie')} {...p} />;
 
 // ---------------------------------------------------------------- grunt
 
@@ -158,7 +158,7 @@ function PolaGruntu({ u }: { u: Uklad }) {
       />
       {g.rodzaj === 'opor' ? (
         <>
-          <PoleUkladu nazwa="Opór gruntu" jednostka="kPa" krok={10} miejsca={1} min={10} max={5000} wartosc={g.q} zmien={poleGruntu('q')} />
+          <PoleUkladu nazwa="Opór gruntu" jednostka="kPa" krok={10} miejsca={1} {...zGranic('oporGruntu')} wartosc={g.q} zmien={poleGruntu('q')} />
           <PoleWyboruUkladu nazwa="Rodzaj oporu" wartosc={g.wartosc} opcje={[{ wartosc: 'obliczeniowy', etykieta: 'Obliczeniowy' }, { wartosc: 'dopuszczalny', etykieta: 'Dopuszczalny' }]} onZmiana={(wartosc) => zmienGrunt({ wartosc })} />
           {nieobowiazkowe({ klucz: 'tarcie', nazwa: 'Sprawdź przesuw', podpis: 'Kąt tarcia pod stopą', wartosc: g.tarcie, domyslna: 20, jednostka: '°', max: 50 })}
         </>
@@ -169,9 +169,9 @@ function PolaGruntu({ u }: { u: Uklad }) {
         </>
       ) : (
         <>
-          <PoleUkladu nazwa="Ciężar gruntu" jednostka="kN/m³" krok={0.5} miejsca={1} min={5} max={30} wartosc={g.ciezar} zmien={poleGruntu('ciezar')} />
-          <PoleUkladu nazwa="Kąt tarcia φ′" jednostka="°" krok={1} miejsca={1} min={1} max={50} wartosc={g.fi} zmien={poleGruntu('fi')} />
-          <PoleUkladu nazwa="Spójność c′" jednostka="kPa" krok={1} miejsca={1} min={0} max={500} wartosc={g.c} zmien={poleGruntu('c')} />
+          <PoleUkladu nazwa="Ciężar gruntu" jednostka="kN/m³" krok={0.5} miejsca={1} {...zGranic('ciezarGruntu')} wartosc={g.ciezar} zmien={poleGruntu('ciezar')} />
+          <PoleUkladu nazwa="Kąt tarcia φ′" jednostka="°" krok={1} miejsca={1} {...zGranic('katTarcia')} wartosc={g.fi} zmien={poleGruntu('fi')} />
+          <PoleUkladu nazwa="Spójność c′" jednostka="kPa" krok={1} miejsca={1} {...zGranic('spojnosc')} wartosc={g.c} zmien={poleGruntu('c')} />
           {nieobowiazkowe({ klucz: 'cu', nazwa: 'Sprawdź bez odpływu', podpis: 'Wytrzymałość bez odpływu', wartosc: g.cu, domyslna: 60, jednostka: 'kPa', max: 1000 })}
           {nieobowiazkowe({ klucz: 'woda', nazwa: 'Woda gruntowa', podpis: 'Od terenu do wody', wartosc: g.woda, domyslna: 1, jednostka: 'm', max: 50, krok: 0.1 })}
           {nieobowiazkowe({ klucz: 'ciezarPod', nazwa: 'Inny grunt pod stopą', podpis: 'Ciężar pod stopą', wartosc: g.ciezarPod, domyslna: g.ciezar, jednostka: 'kN/m³', max: 30, krok: 0.5 })}
@@ -251,7 +251,7 @@ function WpisaneSily({ u }: { u: Uklad }) {
               ))}
             </div>
             {/* Odrywanie i opór dopuszczalny sprawdza się na siłach charakterystycznych, więc trzeba wiedzieć, przez co podzielić. */}
-            {z.sily.rodzaj === 'obliczeniowe' ? <PoleUkladu nazwa="Średni współczynnik" jednostka="" krok={0.05} miejsca={2} min={1} max={2} wartosc={z.sily.srednia ?? 1.4} zmien={(q, srednia) => zmienZestaw(q, z.id, (v) => (v.sily.rodzaj === 'obliczeniowe' ? { ...v, sily: { ...v.sily, srednia } } : v))} /> : null}
+            {z.sily.rodzaj === 'obliczeniowe' ? <PoleUkladu nazwa="Średni współczynnik" jednostka="" krok={0.05} miejsca={2} {...zGranic('sredniWspolczynnik')} wartosc={z.sily.srednia ?? 1.4} zmien={(q, srednia) => zmienZestaw(q, z.id, (v) => (v.sily.rodzaj === 'obliczeniowe' ? { ...v, sily: { ...v.sily, srednia } } : v))} /> : null}
           </section>
         );
       })}
@@ -311,15 +311,15 @@ function PolaZbrojenia({ u }: { u: Uklad }) {
       {(lawa ? ['B', 'L'] as const : ['L', 'B'] as const).map((k) => (
         <div key={k} className={css.pola}>
           <Podtytul>{lawa ? (k === 'B' ? 'W poprzek ławy, na metr' : 'Wzdłuż ławy') : `Wzdłuż ${k}`}</Podtytul>
-          <PoleUkladu nazwa="Liczba prętów" jednostka="szt." krok={1} miejsca={0} min={2} max={200} wartosc={z[k].liczba} zmien={(q, liczba) => zmien(q, { [k]: { ...z[k], liczba: Math.round(liczba) } })} />
+          <PoleUkladu nazwa="Liczba prętów" jednostka="szt." krok={1} miejsca={0} {...zGranic('pretowStopy')} wartosc={z[k].liczba} zmien={(q, liczba) => zmien(q, { [k]: { ...z[k], liczba: Math.round(liczba) } })} />
           <PoleWyboruUkladu nazwa="Średnica" wartosc={String(z[k].srednica)} opcje={[...new Set([...SREDNICE, z[k].srednica])].sort((a, b) => a - b).map((d) => ({ wartosc: String(d), etykieta: `⌀${d} mm` }))} onZmiana={(d) => zmienUklad((q) => zmien(q, { [k]: { ...z[k], srednica: Number(d) } }))} />
         </div>
       ))}
       <Podtytul>Ułożenie</Podtytul>
-      <PoleUkladu nazwa="Otulina od spodu" jednostka="mm" krok={5} miejsca={0} min={15} max={150} wartosc={z.otulina} zmien={(q, otulina) => zmien(q, { otulina })} />
+      <PoleUkladu nazwa="Otulina od spodu" jednostka="mm" krok={5} miejsca={0} {...zGranic('otulina')} wartosc={z.otulina} zmien={(q, otulina) => zmien(q, { otulina })} />
       {lawa ? null : <PoleWyboruUkladu nazwa="Najniżej leżą" wartosc={z.dolem} opcje={[{ wartosc: 'L', etykieta: 'Pręty wzdłuż L' }, { wartosc: 'B', etykieta: 'Pręty wzdłuż B' }]} onZmiana={(dolem) => zmienUklad((q) => zmien(q, { dolem }))} />}
       <ZaznacznikUkladu nazwa="Końce zagięte w górę" wartosc={z.zagiecie !== undefined} onZmiana={(tak) => zmienUklad((q) => { const { zagiecie: _, ...reszta } = stopaZ(q).stopa.zbrojenie; return zmienBryle(q, { zbrojenie: tak ? { ...reszta, zagiecie: 250 } : reszta }); })} />
-      {z.zagiecie === undefined ? null : <PoleUkladu nazwa="Długość zagięcia" jednostka="mm" krok={10} miejsca={0} min={50} max={1000} wartosc={z.zagiecie} zmien={(q, zagiecie) => zmien(q, { zagiecie })} />}
+      {z.zagiecie === undefined ? null : <PoleUkladu nazwa="Długość zagięcia" jednostka="mm" krok={10} miejsca={0} {...zGranic('zagiecie')} wartosc={z.zagiecie} zmien={(q, zagiecie) => zmien(q, { zagiecie })} />}
       <ZaznacznikUkladu nazwa="Bez chudego betonu" wartosc={z.wprostNaGruncie ?? false} onZmiana={(wprostNaGruncie) => zmienUklad((q) => zmien(q, { wprostNaGruncie }))} />
     </>
   );

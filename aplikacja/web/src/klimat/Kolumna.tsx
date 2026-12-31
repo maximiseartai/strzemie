@@ -1,3 +1,4 @@
+import { zGranic } from '@strzemie/silnik';
 import { useState } from 'react';
 import { ArrowLeft, CloudSnow, Ellipsis, Trash2 } from 'lucide-react';
 import { cisnienieZNormy, klimatRamy, MIASTA, obciazenieGruntu, OPIS_TERENU_SNIEGU, OPIS_TERENU_WIATRU, predkoscPodstawowa, schematyCzesci, type KlimatNaRamie } from '@strzemie/klimat';
@@ -101,23 +102,23 @@ export function PolaKlimatu({ u, ustawienia: k }: { u: Uklad; ustawienia: Ustawi
           <Lista nazwa={wlasna(miasto !== undefined && miasto.wiatr !== wiatr.strefa, 'Strefa wiatru')} wartosc={String(wiatr.strefa)} opcje={STREFY_WIATRU.map((s) => ({ wartosc: String(s), etykieta: String(s), opis: `${zapis(predkoscPodstawowa(s, k.wysokoscNpm).vb0, 1)} m/s` }))} onZmiana={(v) => zmienKlimat(zWiatrem({ strefa: wymagane(STREFY_WIATRU.find((s) => String(s) === v), 'strefa wiatru') }))} />
         </ZPowrotem>
         <ZPowrotem zmienione={miasto !== undefined && miasto.stacjaNpm !== k.wysokoscNpm} domyslna={`${miasto?.stacjaNpm} m`} onPowrot={() => { if (miasto) zmienKlimat((q) => ({ ...q, wysokoscNpm: miasto.stacjaNpm })); }}>
-          <PoleKlimatu nazwa="Wysokość nad morzem" jednostka="m" krok={10} miejsca={0} min={-10} max={2500} wartosc={k.wysokoscNpm} onZmiana={(wysokoscNpm) => (q) => ({ ...q, wysokoscNpm })} />
+          <PoleKlimatu nazwa="Wysokość nad morzem" jednostka="m" krok={10} miejsca={0} {...zGranic('nadMorzem')} wartosc={k.wysokoscNpm} onZmiana={(wysokoscNpm) => (q) => ({ ...q, wysokoscNpm })} />
         </ZPowrotem>
         <Lista nazwa="Kategoria terenu" wartosc={wiatr.teren} opisyPod opcje={TERENY_WIATRU.map((t) => ({ wartosc: t, etykieta: t, opis: OPIS_TERENU_WIATRU[t] }))} onZmiana={(teren) => zmienKlimat(zWiatrem({ teren }))} />
-        <PoleKlimatu nazwa="Rozstaw ram" jednostka="m" krok={0.5} miejsca={2} min={0.5} max={100} wartosc={hala.rozstaw} onZmiana={(rozstaw) => zHala({ rozstaw })} />
-        <PoleKlimatu nazwa="Długość budynku" jednostka="m" krok={1} miejsca={1} min={1} max={1000} wartosc={hala.dlugosc} onZmiana={(dlugosc) => zHala({ dlugosc })} />
+        <PoleKlimatu nazwa="Rozstaw ram" jednostka="m" krok={0.5} miejsca={2} {...zGranic('rozstawRam')} wartosc={hala.rozstaw} onZmiana={(rozstaw) => zHala({ rozstaw })} />
+        <PoleKlimatu nazwa="Długość budynku" jednostka="m" krok={1} miejsca={1} {...zGranic('dlugoscBudynku')} wartosc={hala.dlugosc} onZmiana={(dlugosc) => zHala({ dlugosc })} />
         <Przyciski><Przycisk znak={Ellipsis} aria-expanded={wiecej} onClick={() => ustawWiecej(!wiecej)}>Attyka, dach i własne wartości</Przycisk></Przyciski>
         {wiecej ? (
           <>
             <Lista nazwa="Która rama" wartosc={hala.odSzczytu === undefined ? 'srodek' : 'skrajna'} opcje={[{ wartosc: 'srodek', etykieta: 'W środku hali' }, { wartosc: 'skrajna', etykieta: 'Skrajna' }]} onZmiana={(v) => zmienKlimat(ramaSkrajna(v === 'skrajna'))} />
-            <PoleKlimatu nazwa="Attyka" jednostka="m" krok={0.1} miejsca={2} min={0} max={10} wartosc={hala.attyka ?? 0} onZmiana={zAttyka} />
+            <PoleKlimatu nazwa="Attyka" jednostka="m" krok={0.1} miejsca={2} {...zGranic('attyka')} wartosc={hala.attyka ?? 0} onZmiana={zAttyka} />
             <Lista nazwa="Dach na wietrze" wartosc={snieg.teren} opisyPod opcje={TERENY_SNIEGU.map((t) => ({ wartosc: t, etykieta: OPIS_TERENU_SNIEGU[t].nazwa, opis: OPIS_TERENU_SNIEGU[t].opis }))} onZmiana={(teren) => zmienKlimat(zeSniegiem({ teren }))} />
             <ZPowrotem zmienione={snieg.wlasneSk !== undefined} domyslna={`${zapis(skNormy, 2)} kN/m²`} onPowrot={() => zmienKlimat(bezWlasnegoSniegu)}>
-              <PoleKlimatu nazwa={snieg.wlasneSk === undefined ? 'Śnieg na gruncie' : 'Śnieg na gruncie, własny'} jednostka="kN/m²" krok={0.1} miejsca={3} min={0.05} max={20} wartosc={snieg.wlasneSk ?? skNormy} onZmiana={(wlasneSk) => zeSniegiem({ wlasneSk })} />
+              <PoleKlimatu nazwa={snieg.wlasneSk === undefined ? 'Śnieg na gruncie' : 'Śnieg na gruncie, własny'} jednostka="kN/m²" krok={0.1} miejsca={3} {...zGranic('sniegNaGruncie')} wartosc={snieg.wlasneSk ?? skNormy} onZmiana={(wlasneSk) => zeSniegiem({ wlasneSk })} />
             </ZPowrotem>
             {qpNormy === null ? null : (
               <ZPowrotem zmienione={wiatr.wlasneQp !== undefined} domyslna={`${zapis(qpNormy, 3)} kN/m²`} onPowrot={() => zmienKlimat(bezWlasnegoWiatru)}>
-                <PoleKlimatu nazwa={wiatr.wlasneQp === undefined ? 'Ciśnienie wiatru' : 'Ciśnienie wiatru, własne'} jednostka="kN/m²" krok={0.05} miejsca={3} min={0.05} max={10} wartosc={wiatr.wlasneQp ?? qpNormy} onZmiana={(wlasneQp) => zWiatrem({ wlasneQp })} />
+                <PoleKlimatu nazwa={wiatr.wlasneQp === undefined ? 'Ciśnienie wiatru' : 'Ciśnienie wiatru, własne'} jednostka="kN/m²" krok={0.05} miejsca={3} {...zGranic('cisnienieWiatru')} wartosc={wiatr.wlasneQp ?? qpNormy} onZmiana={(wlasneQp) => zWiatrem({ wlasneQp })} />
               </ZPowrotem>
             )}
           </>

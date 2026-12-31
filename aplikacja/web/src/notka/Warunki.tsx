@@ -2,15 +2,14 @@
 import type { ReactNode } from 'react';
 import type { Projekt, Sprawdzenie } from '@strzemie/silnik';
 import { NAZWA_STANU, wykorzystanie, zJednostka } from '../format.ts';
-import { Tekst } from '../obliczenia/Tekst.tsx';
+import { TekstNaKartce } from './TekstNaKartce.tsx';
 import { relacja, zapiszPare } from '../obliczenia/zapis.ts';
 import { przyjeteZdecydowalo } from '../powloka/przyjete.ts';
 import { jestPytaniem, nazwaOceny, widoczny, wymagaZdania } from '../powloka/werdykt.ts';
-import { porcjeNaKartke } from './strony.ts';
 import { Kawalki } from './Strony.tsx';
+import { TabelaNaKartki } from './TabelaNaKartki.tsx';
 import { skrotWarunkow } from './tresc.ts';
 import css from './notka.module.css';
-import { wymagane } from '@strzemie/silnik/krotki';
 
 /** Słowo stoi tylko tam, gdzie trzeba spojrzeć. Spełniony warunek mówi za siebie procentem. */
 const ocena = (s: Sprawdzenie): string => (s.status === 'spelnione' ? '' : nazwaOceny(s));
@@ -41,39 +40,26 @@ export function SkrotWarunkow({ projekt, sprawdzenia, rady, gesto }: { projekt: 
   );
 }
 
-/** Wysokości z `notka.module.css`, px: wiersz tekstu, światło wiersza tabeli i miejsce na tabelę pod tytułem kartki i nagłówkiem. */
-const LINIA = 18.2;
-const SWIATLO = 9;
-const NA_TABELE = 880;
-/** Tyle znaków mieści się w najwęższym przypadku w kolumnie nazw i w całym wierszu. */
-const ZNAKOW = { nazwa: 42, wiersz: 100 };
+const NAGLOWEK = <tr><th scope="col">Warunek</th><th scope="col">Wartość i granica</th><th scope="col">x</th><th scope="col">Wykorzystanie</th><th scope="col" className={css.ocena}><span className="tylko-czytnik">Ocena</span></th></tr>;
 
-function wysokoscWiersza(s: Sprawdzenie): number {
-  const linii = (znakow: number, wLinii: number) => Math.ceil(znakow / wLinii);
-  const nazwa = s.nazwa.length + s.punkt.length + 1;
-  if (!widoczny(s)) return linii(nazwa + s.opis.length, ZNAKOW.wiersz) * LINIA + SWIATLO;
-  return linii(nazwa, ZNAKOW.nazwa) * LINIA + SWIATLO + (wymagaZdania(s) ? linii(s.opis.length, ZNAKOW.wiersz) * LINIA + SWIATLO / 2 : 0);
+interface PropsWarunkow {
+  readonly sprawdzenia: readonly (Sprawdzenie & { ile?: number })[];
+  readonly calosc?: string;
+  readonly tytul?: string;
 }
 
-export function WszystkieWarunki({ sprawdzenia, calosc = 'cała belka', tytul }: { sprawdzenia: readonly (Sprawdzenie & { ile?: number })[]; calosc?: string; tytul?: string }) {
+export function WszystkieWarunki({ sprawdzenia, calosc = 'cała belka', tytul = '' }: PropsWarunkow) {
   return (
     <Kawalki>
-      {porcjeNaKartke(sprawdzenia, wysokoscWiersza, NA_TABELE).map((p, i) => (
-        <div key={wymagane(p[0], 'wartość').id}>
-          {tytul && i === 0 ? <h3>{tytul}</h3> : null}
-          <Tabela>{p.map((s) => <Wiersz key={s.id} s={s} calosc={calosc} dopisek={zIlu(s.ile)} rada={wymagaZdania(s) ? s.opis : null} />)}</Tabela>
-        </div>
-      ))}
+      <TabelaNaKartki klasa={css.warunki} nazwa={tytul} naglowek={NAGLOWEK} wiersze={sprawdzenia.map((s) => <Wiersz key={s.id} s={s} calosc={calosc} dopisek={zIlu(s.ile)} rada={wymagaZdania(s) ? s.opis : null} />)} />
     </Kawalki>
   );
 }
 
-function Tabela({ gesto = false, children }: { gesto?: boolean; children: ReactNode }) {
+function Tabela({ gesto, children }: { gesto: boolean; children: ReactNode }) {
   return (
-    <table className={css.tabela} data-warunki="" data-gesto={gesto || undefined}>
-      <thead>
-        <tr><th scope="col">Warunek</th><th scope="col">Wartość i granica</th><th scope="col">x</th><th scope="col">Wykorzystanie</th><th scope="col" className={css.ocena}><span className="tylko-czytnik">Ocena</span></th></tr>
-      </thead>
+    <table className={`${css.tabela} ${css.warunki}`} data-gesto={gesto || undefined}>
+      <thead>{NAGLOWEK}</thead>
       <tbody>{children}</tbody>
     </table>
   );
@@ -87,7 +73,7 @@ function Wiersz({ s, calosc, dopisek, rada }: { s: Sprawdzenie; calosc: string; 
   if (!widoczny(s)) {
     return (
       <tr data-status={s.status}>
-        <th scope="row" colSpan={5}>{s.nazwa} <i>{s.punkt}</i> <Tekst>{s.opis}</Tekst></th>
+        <th scope="row" colSpan={5}>{s.nazwa} <i>{s.punkt}</i> <TekstNaKartce>{s.opis}</TekstNaKartce></th>
       </tr>
     );
   }
@@ -100,7 +86,7 @@ function Wiersz({ s, calosc, dopisek, rada }: { s: Sprawdzenie; calosc: string; 
         <td><span className={css.miernik}><span style={{ width: `${czesc * 100}%` }} /></span><b>{wykorzystanie(s.wytezenie)}</b></td>
         <td className={css.ocena}>{ocena(s)}</td>
       </tr>
-      {rada ? <tr className={css.podWierszem}><td colSpan={5}><Tekst>{rada}</Tekst></td></tr> : null}
+      {rada ? <tr className={css.podWierszem} data-pod-wierszem=""><td colSpan={5}><TekstNaKartce>{rada}</TekstNaKartce></td></tr> : null}
     </>
   );
 }

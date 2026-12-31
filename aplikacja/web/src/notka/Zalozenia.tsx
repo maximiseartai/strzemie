@@ -3,7 +3,7 @@ import { geometriaPrzekroju, PARAMETRY_PL, TABELA_ODDZIALYWAN, type Obciazenie, 
 import { stropObciazenia } from '../dane/edycja.ts';
 import { wartoscObciazenia, zmienioneParametry } from '../dane/opisy.ts';
 import { liczba, zapis, zJednostka } from '../format.ts';
-import { Tekst } from '../obliczenia/Tekst.tsx';
+import { TekstNaKartce } from './TekstNaKartce.tsx';
 import { Wzor } from '../obliczenia/Wzor.tsx';
 import { PARAMETRY, zapiszParametr } from './parametry.tsx';
 import { RachunekStropu } from './Strop.tsx';
@@ -138,7 +138,7 @@ export function DanePrzyjete({ projekt }: { projekt: Projekt }) {
 }
 
 export function UwagiProgramu({ uwagi }: { uwagi: readonly Uwaga[] }) {
-  return <Kawalki>{uwagi.map((u) => <p key={u.pole + u.tresc}><Tekst>{u.tresc}</Tekst></p>)}</Kawalki>;
+  return <Kawalki>{uwagi.map((u) => <p key={u.pole + u.tresc}><TekstNaKartce>{u.tresc}</TekstNaKartce></p>)}</Kawalki>;
 }
 
 export function Zakres({ projekt, sprawdzenia }: { projekt: Projekt; sprawdzenia: readonly Sprawdzenie[] }) {

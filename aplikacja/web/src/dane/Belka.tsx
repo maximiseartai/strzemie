@@ -1,11 +1,11 @@
 import { memo } from 'react';
 import { Plus } from 'lucide-react';
-import { DOMYSLNE, oparcieWProjekcie, oparta, rodzajPodpory, RODZAJE_PODPOR, rozpietosciPrzesel, trzyma, type Podpora } from '@strzemie/silnik';
+import { DOMYSLNE, oparcieWProjekcie, oparta, rodzajPodpory, RODZAJE_PODPOR, rozpietosciPrzesel, trzyma, type Podpora, zGranic } from '@strzemie/silnik';
 import { zJednostka } from '../format.ts';
 import { useAnaliza } from '../stan/analiza.ts';
 import { useProjekt } from '../stan/projekt.ts';
 import { Dodaj, Dymek, Przycisk } from '../ui/index.tsx';
-import { LIMITY, bez, dodaj, dodajPodpore, dodajPrzegub, edytuj, ustawPodpore, zakresPodpory, zmienBelke, zmienDlugosc, zmienPodpore, zmienRaz, zmienSwiatlo } from './edycja.ts';
+import { LIMITY, bez, dodaj, dodajPodpore, dodajPrzegub, edytuj, najszerszaPodpora, poszerzPodpore, ustawPodpore, zakresPodpory, zmienBelke, zmienDlugosc, zmienPodpore, zmienRaz, zmienSwiatlo } from './edycja.ts';
 import { dlugoscZaLicem } from './opisy.ts';
 import { ReakcjePodpory, RuchyPodpory, SlupPodPodpora, WyborPodpory } from './Podpora.tsx';
 import { PoprawkiWGrupie } from './Poprawki.tsx';
@@ -28,7 +28,7 @@ export default function Belka() {
     <>
       {!wynik.ok && wynik.mechanizm ? <PoprawkiWGrupie mechanizm={wynik.mechanizm} /> : null}
       <Pole
-        nazwa="Długość" jednostka="m" wartosc={dlugosc} miejsca={2} krok={0.1} krokDuzy={1} min={0.5} max={LIMITY.dlugosc}
+        nazwa="Długość" jednostka="m" wartosc={dlugosc} miejsca={2} krok={0.1} krokDuzy={1} {...zGranic('dlugoscBelki')}
         uwagi="belka.dlugosc" onZmiana={(v) => edytuj('dlugosc', (p) => zmienDlugosc(p, v))}
       />
       <ul className={css.lista} aria-label="Podpory">
@@ -77,7 +77,7 @@ function ZeSwiatla() {
       ))}
       {podpory.map((s) => (
         <Pole
-          key={s.id} nazwa={`Oparcie ${s.id}`} jednostka="mm" wartosc={s.szerokosc} miejsca={0} krok={10} min={0} max={2000}
+          key={s.id} nazwa={`Oparcie ${s.id}`} jednostka="mm" wartosc={s.szerokosc} miejsca={0} krok={10} {...zGranic('oparcie')}
           onZmiana={(szerokosc) => edytuj(`oparcie:${s.id}`, (p) => zmienSwiatlo(p, { podpora: s.id, szerokosc }))}
         />
       ))}
@@ -101,21 +101,21 @@ function Rzadsze() {
       />
       {typeof przyrostGraniczny === 'number' ? (
         <Pole
-          nazwa={<>Ugięcie po nich do <i>L</i> /</>} jednostka="" wartosc={przyrostGraniczny} miejsca={0} krok={10} min={50} max={2000}
+          nazwa={<>Ugięcie po nich do <i>L</i> /</>} jednostka="" wartosc={przyrostGraniczny} miejsca={0} krok={10} {...zGranic('ugiecie')}
           onZmiana={(v) => edytuj('przyrostGraniczny', zmienBelke({ przyrostGraniczny: v }))}
         />
       ) : null}
       <ZPowrotem zmienione={strzalkaOdwrotna !== undefined} domyslna={zJednostka(DOMYSLNE.strzalkaOdwrotna, 'wymiar')} onPowrot={() => bezPola('strzalkaOdwrotna')}>
         <Pole
           nazwa={<Dymek tresc="O tyle szalunek jest wygięty w górę w środku przęsła."><span>Strzałka odwrotna</span></Dymek>} jednostka="mm" uwagi="belka.strzalkaOdwrotna"
-          wartosc={strzalkaOdwrotna ?? DOMYSLNE.strzalkaOdwrotna} miejsca={0} krok={1} krokDuzy={5} min={0} max={300}
+          wartosc={strzalkaOdwrotna ?? DOMYSLNE.strzalkaOdwrotna} miejsca={0} krok={1} krokDuzy={5} {...zGranic('strzalka')}
           onZmiana={(v) => edytuj('strzalkaOdwrotna', zmienBelke({ strzalkaOdwrotna: v }))}
         />
       </ZPowrotem>
       <ZPowrotem zmienione={obrot !== undefined} domyslna="belka stoi prosto" onPowrot={() => bezPola('obrot')}>
         <Pole
           nazwa={<Dymek tresc="Na spadku dachu belka jest przechylona razem z połacią. Obciążenia nadal działają prosto w dół."><span>Obrót przekroju</span></Dymek>} jednostka="°" uwagi="belka.obrot"
-          wartosc={obrot ?? DOMYSLNE.obrot} miejsca={1} krok={1} krokDuzy={5} min={-90} max={90}
+          wartosc={obrot ?? DOMYSLNE.obrot} miejsca={1} krok={1} krokDuzy={5} {...zGranic('obrot')}
           onZmiana={(v) => edytuj('obrot', zmienBelke({ obrot: v }))}
         />
       </ZPowrotem>
@@ -145,6 +145,7 @@ function SzczegolyPodpory({ s }: { s: Podpora }) {
   const otulina = useProjekt((st) => st.projekt.zbrojenie.otulina);
   // Pręty kotwi się w podporze tylko tam, gdzie belka się kończy.
   const skrajna = useProjekt(({ projekt }) => oparcieWProjekcie(projekt, s).belkaBiegnieTylkoW !== null);
+  const najszersza = useProjekt((st) => najszerszaPodpora(st.projekt, s.id));
   const zmien = (pole: string, z: Partial<Podpora>) => edytuj(`podpora:${s.id}:${pole}`, zmienPodpore(s.id, z));
   const wroc = (klucz: 'zakotwienie' | 'kotwa' | 'wBok' | 'zespolona') => zmienRaz((p) => ({ ...p, belka: { ...p.belka, podpory: p.belka.podpory.map((q) => (q.id === s.id ? bez(q, klucz) : q)) } }));
   return (
@@ -155,12 +156,12 @@ function SzczegolyPodpory({ s }: { s: Podpora }) {
       <SlupPodPodpora s={s} />
       <Sztywnosc s={s} />
       <Wiecej nazwa="Więcej o podporze" pola={['podpora.szerokosc', 'podpora.zakotwienie', 'podpora.kotwa']}>
-        <Pole nazwa="Szerokość oparcia" jednostka="mm" wartosc={s.szerokosc} miejsca={0} krok={10} min={0} max={2000} uwagi="podpora.szerokosc" onZmiana={(szerokosc) => zmien('szerokosc', { szerokosc })} />
+        <Pole nazwa="Szerokość oparcia" jednostka="mm" wartosc={s.szerokosc} miejsca={0} krok={10} {...zGranic('oparcie')} max={Math.max(najszersza, s.szerokosc)} uwagi="podpora.szerokosc" onZmiana={(szerokosc) => edytuj(`podpora:${s.id}:szerokosc`, (p) => poszerzPodpore(p, s.id, szerokosc))} />
         {skrajna ? (
           <ZPowrotem zmienione={s.zakotwienie !== undefined} domyslna={`${zJednostka(dlugoscZaLicem({ szerokosc: s.szerokosc }, otulina), 'wymiar')}, z szerokości oparcia`} onPowrot={() => wroc('zakotwienie')}>
             <Pole
               nazwa={<Dymek tresc="Jak daleko pręty wchodzą w podporę za jej lico, razem z zagięciem."><span>Zakotwienie prętów</span></Dymek>} jednostka="mm" uwagi="podpora.zakotwienie"
-              wartosc={dlugoscZaLicem(s, otulina)} miejsca={0} krok={10} min={0} max={3000} onZmiana={(zakotwienie) => zmien('zakotwienie', { zakotwienie })}
+              wartosc={dlugoscZaLicem(s, otulina)} miejsca={0} krok={10} {...zGranic('zakotwienie')} onZmiana={(zakotwienie) => zmien('zakotwienie', { zakotwienie })}
             />
           </ZPowrotem>
         ) : null}
@@ -168,7 +169,7 @@ function SzczegolyPodpory({ s }: { s: Podpora }) {
           <ZPowrotem zmienione={s.kotwa !== undefined} domyslna="bez kotwy" onPowrot={() => wroc('kotwa')}>
             <Pole
               nazwa={<Dymek tresc="Obliczeniowa siła, którą kotwa przytrzyma belkę, gdy ta chce się unieść."><span>Kotwa trzyma</span></Dymek>} jednostka="kN" uwagi="podpora.kotwa"
-              wartosc={s.kotwa ?? DOMYSLNE.kotwa} miejsca={1} krok={1} min={0} max={10_000} onZmiana={(kotwa) => zmien('kotwa', { kotwa })}
+              wartosc={s.kotwa ?? DOMYSLNE.kotwa} miejsca={1} krok={1} {...zGranic('kotwa')} onZmiana={(kotwa) => zmien('kotwa', { kotwa })}
             />
           </ZPowrotem>
         ) : null}
@@ -179,7 +180,7 @@ function SzczegolyPodpory({ s }: { s: Podpora }) {
             onZmiana={(v) => (v === 'lezy' ? wroc('zespolona') : zmienRaz(zmienPodpore(s.id, { zespolona: true })))}
           />
         ) : null}
-        <Pole nazwa="Osiadanie" jednostka="mm" wartosc={s.osiadanie} miejsca={1} krok={1} min={-200} max={200} onZmiana={(osiadanie) => zmien('osiadanie', { osiadanie })} />
+        <Pole nazwa="Osiadanie" jednostka="mm" wartosc={s.osiadanie} miejsca={1} krok={1} {...zGranic('osiadanie')} onZmiana={(osiadanie) => zmien('osiadanie', { osiadanie })} />
         <PoleWyboru
           nazwa="W bok" wartosc={s.wBok ? jakWBok(s.wBok) : 'jak'}
           opcje={[{ wartosc: 'jak', etykieta: 'Jak w pionie' }, { wartosc: 'przegubowa', etykieta: 'Przegubowa' }, { wartosc: 'utwierdzenie', etykieta: 'Utwierdzenie' }, { wartosc: 'wolna', etykieta: 'Nie trzyma' }]}

@@ -1,5 +1,5 @@
 /** Założenia stopy: skąd liczy się wspornik, z czym porównuje się nacisk i jakie są współczynniki. */
-import { OPCJE_STOPY, PARAMETRY_PL, WSPOLCZYNNIKI_GRUNTU_PL, type OpcjeStopy, type Parametry, type WspolczynnikiGruntu } from '@strzemie/silnik';
+import { OPCJE_STOPY, PARAMETRY_PL, WSPOLCZYNNIKI_GRUNTU_PL, type OpcjeStopy, type Parametry, type WspolczynnikiGruntu, zGranic } from '@strzemie/silnik';
 import { ZPowrotem } from '../dane/pola.tsx';
 import { zapis } from '../format.ts';
 import { useUklad, zmienUklad } from '../stan/uklad.ts';
@@ -46,7 +46,7 @@ export default function NormaStopy() {
       <h3>Zginanie</h3>
       <PoleWyboruUkladu nazwa="Wspornik zaczyna się" wartosc={opcje.przekroj} opcje={[{ wartosc: 'wGlebi', etykieta: '0,15 za licem' }, { wartosc: 'lico', etykieta: 'W licu słupa' }]} onZmiana={(przekroj) => zmienOpcje({ przekroj })} />
       <PoleWyboruUkladu nazwa="Kształt wspornika" wartosc={opcje.wsporniki} opcje={[{ wartosc: 'prostokatne', etykieta: 'Prostokąt' }, { wartosc: 'trapezowe', etykieta: 'Trapez' }]} onZmiana={(wsporniki) => zmienOpcje({ wsporniki })} />
-      <PoleUkladu nazwa="Ramię sił z / d" jednostka="" krok={0.05} miejsca={2} min={0.5} max={1} wartosc={opcje.ramie} zmien={(u, ramie) => zmienElement(u, { opcje: { ...stopaZ(u).opcje, ramie } })} />
+      <PoleUkladu nazwa="Ramię sił z / d" jednostka="" krok={0.05} miejsca={2} {...zGranic('ramie')} wartosc={opcje.ramie} zmien={(u, ramie) => zmienElement(u, { opcje: { ...stopaZ(u).opcje, ramie } })} />
       <h3>Grunt</h3>
       {e.grunt.rodzaj === 'opor' ? <PoleWyboruUkladu nazwa="Nacisk do porównania" wartosc={opcje.rozklad} opcje={[{ wartosc: 'liniowy', etykieta: 'Największy' }, { wartosc: 'efektywny', etykieta: 'Średni' }]} onZmiana={(rozklad) => zmienOpcje({ rozklad })} /> : null}
       <ZaznacznikUkladu nazwa="Stałe w rdzeniu, jak na zajęciach" wartosc={opcje.rdzenOdStalych} onZmiana={(rdzenOdStalych) => zmienOpcje({ rdzenOdStalych })} />
@@ -54,12 +54,12 @@ export default function NormaStopy() {
       {e.grunt.rodzaj === 'profil' ? (
         <>
           <PoleWyboruUkladu nazwa="Odprężenie od wykopu" wartosc={opcje.odprezenie} opcje={ODPREZENIE} onZmiana={(odprezenie) => zmienOpcje({ odprezenie })} />
-          <PoleUkladu nazwa="Największe osiadanie" jednostka="mm" krok={5} miejsca={0} min={5} max={300} wartosc={opcje.najwiekszeOsiadanie} zmien={(u, najwiekszeOsiadanie) => zmienElement(u, { opcje: { ...stopaZ(u).opcje, najwiekszeOsiadanie } })} />
+          <PoleUkladu nazwa="Największe osiadanie" jednostka="mm" krok={5} miejsca={0} {...zGranic('najwiekszeOsiadanie')} wartosc={opcje.najwiekszeOsiadanie} zmien={(u, najwiekszeOsiadanie) => zmienElement(u, { opcje: { ...stopaZ(u).opcje, najwiekszeOsiadanie } })} />
         </>
       ) : null}
       {WSPOLCZYNNIKI.map((k) => (
         <ZPowrotem key={k} zmienione={wspolczynniki[k] !== WSPOLCZYNNIKI_GRUNTU_PL[k]} domyslna={zapis(WSPOLCZYNNIKI_GRUNTU_PL[k], 2)} onPowrot={() => bez(k)}>
-          <PoleUkladu nazwa={NAZWY_WSPOLCZYNNIKOW[k]} jednostka="" krok={0.05} miejsca={2} min={0.5} max={3} wartosc={wspolczynniki[k]} zmien={(u, v) => zmienElement(u, { wspolczynniki: { ...stopaZ(u).wspolczynniki, [k]: v } })} />
+          <PoleUkladu nazwa={NAZWY_WSPOLCZYNNIKOW[k]} jednostka="" krok={0.05} miejsca={2} {...zGranic('wspolczynnikGruntu')} wartosc={wspolczynniki[k]} zmien={(u, v) => zmienElement(u, { wspolczynniki: { ...stopaZ(u).wspolczynniki, [k]: v } })} />
         </ZPowrotem>
       ))}
       <p className={cssPaska.dopisek}>{SKAD_WSPOLCZYNNIKI}</p>
@@ -67,7 +67,7 @@ export default function NormaStopy() {
       <PoleWyboruUkladu nazwa="Kombinacja" wartosc={parametry.kombinacja} opcje={[{ wartosc: '6.10ab', etykieta: '6.10a i 6.10b' }, { wartosc: '6.10', etykieta: '6.10' }]} onZmiana={(kombinacja) => zmienUklad((u) => zmienParametry(u, { kombinacja }))} />
       {PARAMETRY.map(([k, nazwa]) => (
         <ZPowrotem key={k} zmienione={parametry[k] !== PARAMETRY_PL[k]} domyslna={zapis(PARAMETRY_PL[k], 2)} onPowrot={() => zmienUklad((u) => zmienParametry(u, { [k]: PARAMETRY_PL[k] }))}>
-          <PoleUkladu nazwa={nazwa} jednostka="" krok={0.05} miejsca={2} min={0.5} max={3} wartosc={parametry[k]} zmien={(u, v) => zmienParametry(u, { [k]: v })} />
+          <PoleUkladu nazwa={nazwa} jednostka="" krok={0.05} miejsca={2} {...zGranic(k)} wartosc={parametry[k]} zmien={(u, v) => zmienParametry(u, { [k]: v })} />
         </ZPowrotem>
       ))}
     </div>
