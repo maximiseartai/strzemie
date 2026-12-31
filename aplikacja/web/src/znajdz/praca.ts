@@ -4,6 +4,7 @@ import { podziel, type Porcja, type WariantBelki, type Zadanie } from '@strzemie
 import { kolejkaPuli, kolejkaWatku, useWynikZWatku } from '../stan/kolejka-watku.ts';
 import type { Ocena, Zlecenie } from '@strzemie/edycja/znajdz/projekt';
 import type { Przekroj } from '@strzemie/edycja/znajdz/siatka';
+import type { PowodPorazki } from '../stan/wykonawcy.ts';
 import type { Kryterium, Wskazany } from './stan.ts';
 import Sprawdzacz from './sprawdzacz.ts?worker&inline';
 import Szukacz from './szukacz.ts?worker&inline';
@@ -35,14 +36,18 @@ const przeglady = kolejkaPuli<Zlecenie, UmowaPrzegladu>(() => new Szukacz(), {
   podziel: ({ zadanie }, watkow) => podziel(zadanie, watkow * PORCJE_NA_WATEK).map((porcja) => ({ zadanie, porcja })),
 });
 
-/** Ostatni gotowy przegląd. undefined = jeszcze żadnego nie ma, null = nie udał się. */
-export function usePrzeglad(zlecenie: Zlecenie): Przeglad | null | undefined {
+export interface OstatniPrzeglad {
+  readonly przeglad: Przeglad | null;
+  readonly porazka: PowodPorazki | null;
+}
+
+export function usePrzeglad(zlecenie: Zlecenie): OstatniPrzeglad {
   const gotowy = useWynikZWatku(przeglady, zlecenie);
 
   return useMemo(() => {
-    if (!gotowy) return undefined;
+    if (gotowy?.stan === 'gotowe') return { przeglad: { zlecenie: gotowy.pytanie, przekroje: gotowy.wynik.flat(), ms: gotowy.ms }, porazka: null };
 
-    return gotowy.stan === 'gotowe' ? { zlecenie: gotowy.pytanie, przekroje: gotowy.wynik.flat(), ms: gotowy.ms } : null;
+    return { przeglad: null, porazka: gotowy?.stan === 'nieudane' ? gotowy.powod : null };
   }, [gotowy]);
 }
 
@@ -120,7 +125,7 @@ function doSprawdzenia(d: DoUstalenia): DoSprawdzenia {
 export interface Wybor {
   /** Ostatni potwierdzony wybór. W trakcie sprawdzania nowego zostaje poprzedni. */
   readonly ustalone: Ustalone | null;
-  readonly nieudany: boolean;
+  readonly porazka: PowodPorazki | null;
 }
 
 export function useUstalone(d: DoUstalenia | null): Wybor {
@@ -143,10 +148,10 @@ export function useUstalone(d: DoUstalenia | null): Wybor {
     return (d && zeZnanych(d)) ?? (zWatku ? zeZnanych(zWatku) : null);
   }, [d, gotowe, zapytane]);
 
-  const nieudany = d !== null && pytanie !== null && gotowe?.pytanie === pytanie && gotowe.stan === 'nieudane';
-  const naEkranie = d === null || nieudany ? null : ustalone ?? ostatnie;
+  const porazka = d !== null && pytanie !== null && gotowe?.pytanie === pytanie && gotowe.stan === 'nieudane' ? gotowe.powod : null;
+  const naEkranie = d === null || porazka ? null : ustalone ?? ostatnie;
 
   if (naEkranie !== ostatnie) zapamietaj(naEkranie);
 
-  return { ustalone: naEkranie, nieudany };
+  return { ustalone: naEkranie, porazka };
 }

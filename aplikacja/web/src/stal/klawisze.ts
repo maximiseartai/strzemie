@@ -4,7 +4,6 @@ import type { IdWidoku } from '../scena/kadr.ts';
 import { useWidok } from '../stan/widok.ts';
 import { wPolu } from '../ui/w-polu.ts';
 import { patrz } from './kadr.ts';
-import { odwolajRuch } from '../uklad/Uchwyt.tsx';
 import { stanStali, ustaw, type Grupa } from './stan.ts';
 
 export const KLAWISZ = { rozpietosc: 'D', strop: 'O', uzytkowe: 'Q', profil: 'K', stal: 'M' } as const satisfies Record<Exclude<Grupa, 'warunki'>, string>;
@@ -27,8 +26,6 @@ function zrob(e: KeyboardEvent): boolean {
   const { otwarte } = stanStali();
 
   if (e.key === 'Escape') {
-    if (odwolajRuch()) return true;
-
     if (panel !== null || otwarte === null || useDroga.getState().otwarta) return false;
     ustaw({ otwarte: null });
 

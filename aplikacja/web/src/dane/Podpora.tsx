@@ -14,8 +14,9 @@ import { zmienPodpore, zmienRaz } from './edycja.ts';
 import { BELKA, Figura, PLOTNO, Sily, Wolne, type Ruch } from './ruchy.tsx';
 import { WyborZRysunku } from './WyborZRysunku.tsx';
 import css from './podpora.module.css';
+import { klucze } from '@strzemie/silnik/krotki';
 
-const RODZAJE = Object.keys(RODZAJE_PODPOR) as IdRodzajuPodpory[];
+const RODZAJE = klucze(RODZAJE_PODPOR);
 /** Podpory z pierwszego wykładu. Pozostałe stoją pod przyciskiem. */
 const NAJCZESTSZE = 3;
 const PODPIS: Record<IdRodzajuPodpory, string> = {

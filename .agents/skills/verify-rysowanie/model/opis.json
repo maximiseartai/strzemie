@@ -1,0 +1,268 @@
+{
+  "obietnice": {
+    "NicNieJedzieSamo": "Gdy nie trzymasz przycisku myszy, nic na rysunku się nie przesuwa.",
+    "PuszczoneKonczyKrok": "Gdy niczego nie trzymasz i niczego nie wpisujesz, krok cofania jest zamknięty: agent nie czeka, a następna zmiana cofa się osobno.",
+    "OdwolanyGestNicNieZostawia": "Gest odwołany klawiszem Esc albo przerwany przez system, inne okno, inny ekran lub inny dokument niczego nie zostawia na rysunku.",
+    "GestKonczyTymCzymZaczal": "Gest kończy się tym narzędziem, którym się zaczął.",
+    "JednoPociagniecieJedenPret": "Z jednego pociągnięcia powstaje jeden pręt, także gdy wpisujesz jego długość i zatwierdzasz ją klawiszem Enter albo kliknięciem.",
+    "WpisanaLiczbaNieGinie": "Liczba wpisana na rysunku trafia do konstrukcji, dopóki nie odwołasz jej klawiszem Esc.",
+    "ZmianaAgentaNieZnika": "Zmiana agenta zostaje, choć ktoś akurat trzymał rzecz albo miał otwarte pole.",
+    "KazdyDokumentMaSwojaTresc": "W otwartym dokumencie jest jego treść, a nie treść poprzedniego.",
+    "EscZawszeWyprowadza": "Każde naciśnięcie Esc coś zdejmuje: trzymaną rzecz, pręt za kursorem, zaznaczenie albo narzędzie, więc z rysowania zawsze da się wyjść.",
+    "UsuniecieToJedenKrok": "Delete na rzeczy, którą ciągniesz, usuwa ją jednym krokiem cofania, z miejsca, w którym stała przed ruchem."
+  },
+  "kod": {
+    "aplikacja/web/src/gest/w-reku.ts": [
+      "zakonczTak",
+      "odwolaj",
+      "pusc",
+      "trzymaCos",
+      "otwartePole",
+      "zajete",
+      "swoj",
+      "puszczonoPozaOknem",
+      "naRuch",
+      "naPuszczenie",
+      "naZgube",
+      "naUtrate",
+      "chwyc",
+      "naKlawisz"
+    ],
+    "aplikacja/web/src/gest/rysunek.ts": [
+      "rzecza",
+      "gestyRysunku"
+    ],
+    "aplikacja/web/src/gest/obraz.ts": [
+      "obrazWReku"
+    ],
+    "aplikacja/web/src/uklad/gesty.ts": [
+      "rzecz",
+      "pretWReku",
+      "malowanie",
+      "obciazenieWReku",
+      "wezelWReku",
+      "usunWezel",
+      "wybor",
+      "zacznij",
+      "poWpisie",
+      "GESTY",
+      "postawPret",
+      "pociagniety",
+      "klikniety",
+      "pomaluj",
+      "przyloz"
+    ],
+    "aplikacja/web/src/uklad/klawisze.ts": [
+      "wybierzNarzedzie",
+      "zamknij",
+      "klawisz"
+    ],
+    "aplikacja/web/src/uklad/wpisy.ts": [
+      "zatwierdzWpis",
+      "prowadzDalej",
+      "wStroneKursora",
+      "otworzWartosc",
+      "otworzDlugosc"
+    ],
+    "aplikacja/web/src/uklad/Uchwyt.tsx": [
+      "Uchwyt"
+    ],
+    "aplikacja/web/src/uklad/Plotno.tsx": [
+      "PoleWpisu"
+    ],
+    "aplikacja/web/src/powierzchnia/gesty.ts": [
+      "rzecz",
+      "pioroWReku",
+      "stawianie",
+      "ciagnieta",
+      "ciagnij",
+      "usunRzecz",
+      "zacznij",
+      "poWpisie",
+      "GESTY",
+      "klikPiora",
+      "postawRog",
+      "domknij",
+      "postaw"
+    ],
+    "aplikacja/web/src/powierzchnia/klawisze.ts": [
+      "wybierzNarzedzie",
+      "zamknij",
+      "klawisz"
+    ],
+    "aplikacja/web/src/powierzchnia/wpisy.ts": [
+      "zatwierdzWpis",
+      "otworzWpis",
+      "otworzWymiaryPiora"
+    ],
+    "aplikacja/web/src/powierzchnia/Plotno.tsx": [
+      "PoleWpisu"
+    ],
+    "aplikacja/web/src/teczka/gesty.ts": [
+      "rzecz",
+      "liniaWReku",
+      "chwytany",
+      "GESTY"
+    ],
+    "aplikacja/web/src/teczka/klawisze.ts": [
+      "zamknij",
+      "klawisz"
+    ],
+    "aplikacja/web/src/schemat/useGesty.ts": [
+      "usunChwycone",
+      "useGesty"
+    ],
+    "aplikacja/web/src/schemat/PoleWartosci.tsx": [
+      "PoleWartosci"
+    ],
+    "aplikacja/web/src/dane/edycja.ts": [
+      "edytuj"
+    ],
+    "aplikacja/web/src/dane/index.tsx": [
+      "klawiszPola"
+    ],
+    "aplikacja/web/src/agent/okno.ts": [
+      "trwaGest",
+      "koniecGestu",
+      "zapiszZmiane"
+    ],
+    "aplikacja/web/src/gest/bez-ruchu.ts": [
+      "suwak",
+      "stukniecie"
+    ]
+  },
+  "mutacje": [
+    {
+      "nazwa": "zgubione puszczenie zostawia rzecz w ręku",
+      "gdzie": "gest/w-reku.ts naUtrate: utrata wskaźnika bez wciśniętego przycisku puszcza",
+      "zamien": [
+        "  /\\ mysz\n  /\\ mysz' = FALSE\n  /\\ Zostaje(Puszczone(Stan, \"puste\", FALSE))",
+        "  /\\ mysz\n  /\\ mysz' = FALSE\n  /\\ Zostaje(Stan)"
+      ],
+      "lamie": "NicNieJedzieSamo",
+      "konfiguracja": "Rysowanie-szeroko.cfg"
+    },
+    {
+      "nazwa": "koniec gestu nie zamyka kroku cofania",
+      "gdzie": "gest/w-reku.ts zakonczTak: zakoncz() w finally",
+      "zamien": [
+        "PusteRece(s) == ZakonczKrok([s EXCEPT !.reka = NIC_W_REKU])",
+        "PusteRece(s) == [s EXCEPT !.reka = NIC_W_REKU]"
+      ],
+      "lamie": "PuszczoneKonczyKrok",
+      "konfiguracja": "Rysowanie-szeroko.cfg"
+    },
+    {
+      "nazwa": "rysunek znika, a rzecz zostaje w ręku",
+      "gdzie": "gest/w-reku.ts trzymaCos: isConnected, naUtrate",
+      "zamien": [
+        "  /\\ Trzyma\n  /\\ rysunek' = FALSE\n  /\\ Zostaje(Odwolane(Stan))",
+        "  /\\ Trzyma\n  /\\ rysunek' = FALSE\n  /\\ Zostaje([Stan EXCEPT !.reka = NIC_W_REKU])"
+      ],
+      "lamie": "PuszczoneKonczyKrok",
+      "konfiguracja": "Rysowanie-szeroko.cfg"
+    },
+    {
+      "nazwa": "Esc nie wie o trzymanej rzeczy",
+      "gdzie": "gest/w-reku.ts naKlawisz: Escape odwołuje",
+      "zamien": [
+        "EscOdwoluje == TRUE",
+        "EscOdwoluje == FALSE"
+      ],
+      "lamie": "OdwolanyGestNicNieZostawia",
+      "konfiguracja": "Rysowanie-szeroko.cfg"
+    },
+    {
+      "nazwa": "odwołany gest nie przywraca dokumentu",
+      "gdzie": "gest/w-reku.ts odwolaj: przerwijNaEkranie(krok)",
+      "zamien": [
+        "PrzerwijKrok(s) == IF s.krok THEN ZmienRaz(s, s.przed) ELSE s",
+        "PrzerwijKrok(s) == ZakonczKrok(s)"
+      ],
+      "lamie": "OdwolanyGestNicNieZostawia",
+      "konfiguracja": "Rysowanie-szeroko.cfg"
+    },
+    {
+      "nazwa": "klawisz zmienia narzędzie pod trwającym gestem",
+      "gdzie": "gest/w-reku.ts naKlawisz: decyzja puszcza, uklad/gesty.ts malowanie i obciazenieWReku: narzędzie z chwili chwytu",
+      "zamien": [
+        "KlawiszPuszcza == TRUE\nNarzedzieGestu(s) == s.reka.czym",
+        "KlawiszPuszcza == FALSE\nNarzedzieGestu(s) == s.narzedzie"
+      ],
+      "lamie": "GestKonczyTymCzymZaczal",
+      "konfiguracja": "Rysowanie-szeroko.cfg"
+    },
+    {
+      "nazwa": "cyfra otwiera pole, a pręt zostaje w ręku",
+      "gdzie": "uklad/gesty.ts pretWReku i powierzchnia/gesty.ts pioroWReku: klawisz oddaje",
+      "zamien": [
+        "CyfraOddajePioro == TRUE",
+        "CyfraOddajePioro == FALSE"
+      ],
+      "lamie": "JednoPociagniecieJedenPret",
+      "konfiguracja": "Rysowanie-szeroko.cfg"
+    },
+    {
+      "nazwa": "klik po wpisaniu długości stawia drugi pręt",
+      "gdzie": "gest/rysunek.ts nacisnij: zuzylo klik",
+      "zamien": [
+        "KlikPoLiczbieJestZuzyty == TRUE",
+        "KlikPoLiczbieJestZuzyty == FALSE"
+      ],
+      "lamie": "JednoPociagniecieJedenPret",
+      "konfiguracja": "Rysowanie-szeroko.cfg"
+    },
+    {
+      "nazwa": "agent nie czeka na otwarte pole",
+      "gdzie": "agent/okno.ts trwaGest i gest/w-reku.ts zajete: otwarte pola",
+      "zamien": [
+        "AgentMoze == ~krok /\\ ~Trzyma /\\ (OtwartePole => ekran = \"panel\")",
+        "AgentMoze == ~krok /\\ ~Trzyma"
+      ],
+      "lamie": "WpisanaLiczbaNieGinie",
+      "konfiguracja": "Rysowanie-szeroko.cfg"
+    },
+    {
+      "nazwa": "agent nie czeka na trzymaną rzecz",
+      "gdzie": "agent/okno.ts trwaGest i gest/w-reku.ts zajete: trzymaCos",
+      "zamien": [
+        "AgentMoze == ~krok /\\ ~Trzyma /\\ (",
+        "AgentMoze == ~krok /\\ ("
+      ],
+      "lamie": "ZmianaAgentaNieZnika",
+      "konfiguracja": "Rysowanie-szeroko.cfg"
+    },
+    {
+      "nazwa": "inny dokument otwiera się pod trzymaną rzeczą",
+      "gdzie": "gest/w-reku.ts naZmianeDokumentu: sesjaEkranu",
+      "zamien": [
+        "Zostaje(Otwarty(Odwolane(Stan)))",
+        "Zostaje(Otwarty(Stan))"
+      ],
+      "lamie": "KazdyDokumentMaSwojaTresc",
+      "konfiguracja": "Rysowanie-szeroko.cfg"
+    },
+    {
+      "nazwa": "Esc nie odkłada pióra",
+      "gdzie": "uklad/klawisze.ts i powierzchnia/klawisze.ts zamknij: odlozPioro",
+      "zamien": [
+        "/\\ pioro -> [s EXCEPT !.pioro = FALSE]",
+        "/\\ pioro -> s"
+      ],
+      "lamie": "EscZawszeWyprowadza",
+      "konfiguracja": "Rysowanie-szeroko.cfg"
+    },
+    {
+      "nazwa": "Delete najpierw puszcza rzecz, a potem ją usuwa",
+      "gdzie": "uklad/gesty.ts wezelWReku: klawisz zamiast",
+      "zamien": [
+        "UsuwanieOdwoluje == TRUE",
+        "UsuwanieOdwoluje == FALSE"
+      ],
+      "lamie": "UsuniecieToJedenKrok",
+      "konfiguracja": "Rysowanie-szeroko.cfg"
+    }
+  ],
+  "znane": {},
+  "potwierdzono": "7d73622b8ce1"
+}

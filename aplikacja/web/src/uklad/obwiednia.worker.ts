@@ -3,4 +3,4 @@ import { odpowiadaj } from '../stan/pracownik.ts';
 import { policzObwiednie } from './obwiednia.ts';
 import type { UmowaObwiedni } from './useWidziany.ts';
 
-odpowiadaj<UmowaObwiedni>(({ u, stan }) => policzObwiednie(u, stan));
+odpowiadaj<UmowaObwiedni>(({ u, stan }, liczyDalej) => policzObwiednie(u, stan, liczyDalej));

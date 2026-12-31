@@ -1,6 +1,7 @@
 /** Liczby dwóch belek obok siebie i jedno zdanie, które z nich wynika. Nośności i naprężenia liczy silnik, tu tylko je zestawiamy. */
 import { miejscaStrzemion, poleKola, porownajPrzekroje, rozstawione, strzemionaSrodnikow, type LiczbyPorownania, type Model, type Projekt, type WynikAnalizy } from '@strzemie/silnik';
 import { zapis, type Wielkosc } from '../format.ts';
+import { wymagane } from '@strzemie/silnik/krotki';
 
 /** Gęstość stali, kg/m³. */
 const GESTOSC = 7850;
@@ -25,7 +26,7 @@ export function policz(projekt: Projekt): Policzona {
   let p = pamiec.get(projekt);
   if (!p) {
     // Porównanie belki z jej własnym przekrojem daje jej liczby. Dzięki temu dwie dowolne belki mierzy ta sama miara co dwa kształty.
-    const { wynik, liczby } = porownajPrzekroje(projekt, [projekt.przekroj])[0]!;
+    const { wynik, liczby } = wymagane(porownajPrzekroje(projekt, [projekt.przekroj])[0], 'porównanie przekrojów');
     p = { wynik, liczby: wynik.ok && liczby ? { ...liczby, beton: (liczby.A / 1e6) * projekt.belka.dlugosc, stal: masaStali(wynik.model) } : null };
     pamiec.set(projekt, p);
   }
@@ -37,12 +38,12 @@ export function masaStali(model: Model): number {
   const { projekt: { zbrojenie, belka }, geometria, prety } = model;
   const mm3 = (srednica: number, dlugosc: number) => poleKola(srednica) * dlugosc;
   let objetosc = 0;
-  zbrojenie.prety.forEach((g, i) => { objetosc += prety[i]!.length * mm3(g.srednica, (g.doX - g.odX) * 1000); });
+  zbrojenie.prety.forEach((g, i) => { objetosc += wymagane(prety[i], 'pręt').length * mm3(g.srednica, (g.doX - g.odX) * 1000); });
   for (const s of miejscaStrzemion(model)) {
     const naroza = strzemionaSrodnikow(geometria, zbrojenie.otulina + s.srednica / 2);
     const jedno = naroza.reduce((suma, petla) => {
-      const obwod = petla.reduce((o, q, i) => o + Math.hypot(q.y - petla[(i + 1) % 4]!.y, q.z - petla[(i + 1) % 4]!.z), 0);
-      return suma + obwod + (s.ramiona - 2) * (petla[1]!.y - petla[0]!.y) + 20 * s.srednica;
+      const obwod = petla.reduce((o, q, i) => o + Math.hypot(q.y - wymagane(petla[(i + 1) % 4], 'pętla').y, q.z - wymagane(petla[(i + 1) % 4], 'pętla').z), 0);
+      return suma + obwod + (s.ramiona - 2) * (wymagane(petla[1], 'pętla').y - wymagane(petla[0], 'pętla').y) + 20 * s.srednica;
     }, 0);
     objetosc += s.x.length * mm3(s.srednica, jedno);
   }
@@ -138,7 +139,7 @@ export function wniosek(a: Liczby, b: Liczby, podmiotA: string, podmiotB: string
   const wady = roznice.filter((q) => !q.dobrze);
   const obie = wytrzymaA ? '' : ' Żadna z tych belek nie wytrzyma obciążenia.';
   if (roznice.length === 0) return `${podmiotB} zachowa się prawie tak samo.${obie}`;
-  if (zalety.length > 0 && wady.length > 0) return `${podmiotB} ${zalety[0]!.slowa}, ale ${wady[0]!.slowa}.${obie}`;
+  if (zalety.length > 0 && wady.length > 0) return `${podmiotB} ${wymagane(zalety[0], 'zaleta').slowa}, ale ${wymagane(wady[0], 'wada').slowa}.${obie}`;
   return `${podmiotB} ${roznice.slice(0, 2).map((q) => q.slowa).join(' i ')}.${obie}`;
 }
 

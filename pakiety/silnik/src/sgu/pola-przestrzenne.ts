@@ -77,7 +77,7 @@ export function polaPrzestrzenne(model: Model, { prawo, beta, kt, epsCs, phi }: 
     const bok: PolaStanu['bok'] = sily.bok ? { ugiecie: nowa(), krzywizna: nowa(), rysaPrzod: nowa(), rysaTyl: nowa() } : null;
     const plaszczyzna = { eps0: nowa(), ky: nowa(), kz: nowa() };
     const pola: PolaStanu = {
-      sily, krzywizna: nowa(), ugiecie: nowa(), zarysowany: new Uint8Array(n),
+      x: model.x, sily, krzywizna: nowa(), ugiecie: nowa(), zarysowany: new Uint8Array(n),
       sigmaBetonuGora: nowa(), sigmaBetonuDol: nowa(),
       sigmaPretow: projekt.zbrojenie.prety.map(() => nowa().fill(NaN)),
       sigmaStrzemion: nowa(), rysa: nowa(), rozstawRys: nowa(), rozstawRysSkosnych: nowa(), rysaSkosna: nowa(), yOsi: nowa().fill(NaN),

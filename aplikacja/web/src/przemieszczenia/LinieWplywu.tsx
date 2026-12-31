@@ -20,6 +20,7 @@ import type { MiejsceNaPrecie } from './Przesuwka.tsx';
 import { RysunekLinii } from './RysunekLinii.tsx';
 import { ustaw, usePrzemieszczenia } from './stan.ts';
 import css from './przemieszczenia.module.css';
+import { wymagane } from '@strzemie/silnik/krotki';
 
 const NAZWY_REAKCJI: Record<RuchReakcji, string> = { x: 'Reakcja pozioma w', y: 'Reakcja pionowa w', wokolZ: 'Moment utwierdzenia w' };
 
@@ -51,12 +52,12 @@ function mozliweWielkosci(wynik: Policzona, kratownica: boolean): Szukana[] {
   ];
 }
 
-const dlugoscPreta = ({ model }: Policzona, pret: string): number => model.prety[model.numerPreta.get(pret)!]!.L;
+const dlugoscPreta = ({ model }: Pick<Policzona, 'model'>, pret: string): number => wymagane(model.prety[wymagane(model.numerPreta.get(pret), 'numer pręta')], 'pręt').L;
 
-const istnieje = ({ model }: Policzona, m: MiejsceNaPrecie | null): MiejsceNaPrecie | null => (m && model.numerPreta.has(m.pret) && m.x <= dlugoscPreta({ model } as Policzona, m.pret) + 1e-9 ? m : null);
+const istnieje = ({ model }: Policzona, m: MiejsceNaPrecie | null): MiejsceNaPrecie | null => (m && model.numerPreta.has(m.pret) && m.x <= dlugoscPreta({ model }, m.pret) + 1e-9 ? m : null);
 
 function gdzieStoi({ model }: Policzona, { pret, x }: MiejsceNaPrecie): string {
-  const p = model.prety[model.numerPreta.get(pret)!]!;
+  const p = wymagane(model.prety[wymagane(model.numerPreta.get(pret), 'numer pręta')], 'pręt');
 
   if (x < 1e-6) return `w węźle ${p.dane.od}`;
 
@@ -85,8 +86,8 @@ export function LinieWplywu({ podstawa, wynik, gora, najwyzej }: PropsMetody) {
   }, [stan.tor, wynik, podstawa.uklad]);
 
   const szukane = useMemo(() => mozliweWielkosci(wynik, kratownica), [wynik, kratownica]);
-  const szukana = szukane.find((q) => q.klucz === stan.szukana) ?? szukane[0]!;
-  const najdluzszy = tor.reduce((a, b) => (dlugoscPreta(wynik, b) > dlugoscPreta(wynik, a) + 1e-9 ? b : a), tor[0] ?? wynik.model.prety[0]!.dane.id);
+  const szukana = szukane.find((q) => q.klucz === stan.szukana) ?? wymagane(szukane[0], 'szukana');
+  const najdluzszy = tor.reduce((a, b) => (dlugoscPreta(wynik, b) > dlugoscPreta(wynik, a) + 1e-9 ? b : a), tor[0] ?? wymagane(wynik.model.prety[0], 'pręt').dane.id);
   const przekroj = istnieje(wynik, stan.przekroj) ?? wSrodku(wynik, najdluzszy, 0.4);
   const policzona = useMemo(() => liniaWplywuUkladu(podstawa.uklad, tor, szukana.wielkosc(przekroj)), [podstawa.uklad, tor, szukana, przekroj.pret, przekroj.x]);
 

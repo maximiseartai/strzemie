@@ -59,9 +59,17 @@ it('inne łamanie wierszy nie jest zmianą', () => {
   expect(zmiany(['licz'], 'const licz = (a: number) => a + 1;', 'const licz = (a: number) =>\n  a + 1;')).toEqual([]);
 });
 
-it('plik, którego w potwierdzonym commicie nie było, jest zmianą, a nazwa, której już nie ma, błędem', () => {
-  expect(zmiany(['licz'], '', 'const licz = 1;')).toEqual(['licz']);
-  expect(() => zmiany(['licz'], 'const licz = 1;', 'const policz = 1;')).toThrow(/nie ma już „licz”/u);
+describe('plik, który pojawił się albo zniknął od potwierdzenia', () => {
+  const kod = { [PLIK]: ['licz'] } satisfies Parameters<typeof zmienionyKod>[0];
+
+  it('nowy plik jest nazwany nowym i każe potwierdzić model', () => {
+    expect(zmienionyKod(kod, () => null, () => 'const licz = 1;')).toEqual([`${PLIK}: ten plik jest nowy, nie było go w potwierdzonym commicie. Przeczytaj go i potwierdź model.`]);
+  });
+
+  it('o pliku i o nazwie, których już nie ma, mówi zdanie, a nie błąd odczytu', () => {
+    expect(zmienionyKod(kod, () => 'const licz = 1;', () => null)).toEqual([`${PLIK}: tego pliku już nie ma. Popraw tabelę kodu w opis.json i model.`]);
+    expect(zmienionyKod(kod, () => 'const licz = 1;', () => 'const policz = 1;')).toEqual([`${PLIK}: nie ma już „licz”. Popraw tabelę kodu w opis.json i model.`]);
+  });
 });
 
 const SLOWO = /(?<!<\/?[\p{L}\p{N}_$.]*|[\p{L}\p{N}_$])[\p{L}_$][\p{L}\p{N}_$]*/gu;

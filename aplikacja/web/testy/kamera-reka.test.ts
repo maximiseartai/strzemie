@@ -3,7 +3,7 @@ import { RuchKamery } from '../src/kamera/prawo.ts';
 import { RekaKamery, type ObrazPodReka, type Trzyma, type Wskaznik } from '../src/kamera/reka.ts';
 import { PUSTA_KARTKA } from '../src/kamera/rownolegla.ts';
 
-const obraz: ObrazPodReka = { clientHeight: 800, setPointerCapture: () => undefined, getBoundingClientRect: () => ({ left: 0, top: 0 }) };
+const obraz: ObrazPodReka = { clientHeight: 800, getBoundingClientRect: () => ({ left: 0, top: 0 }) };
 
 const nowa = (jednymPalcem: Trzyma = 'obrot') => {
   const ruch = new RuchKamery(PUSTA_KARTKA, { szer: 1000, wys: 800, lewo: 0, prawo: 0, dol: 0 });

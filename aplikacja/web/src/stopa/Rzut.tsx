@@ -12,6 +12,9 @@ import { ustaw, useStopa } from './stan.ts';
 import { Kolko, Uchwyt } from './Uchwyt.tsx';
 import css from './rysunek.module.css';
 import cssPlaski from './plaski.module.css';
+import { wymagane } from '@strzemie/silnik/krotki';
+import { NAROZA_PROSTOKATA, podstawaZ, policzonaZ } from './podstawa.ts';
+import { ramkaRysunku } from '../ui/ramka-rysunku.ts';
 
 const MARGINES = { lewo: 56, prawo: 72, gora: 28, dol: 48 } as const;
 const MAGNES = 9;
@@ -29,7 +32,7 @@ function pasma({ docisk, plaszczyzna: p }: Odpor, skala: number, granica: number
 export function Rzut({ u, o, przebicie, szer, wys }: { u: Uklad; o: Obraz; przebicie: Obwod | null; szer: number; wys: number }) {
   const skalaNacisku = useStopa((s) => s.skala);
   const { odpor, granica, c, stopa: { stopnie, przesuniecie: p, rodzaj }, slup, policzone, sila } = o;
-  const [a] = stopnie as [(typeof stopnie)[number]];
+  const a = podstawaZ(o.stopa);
   const lawa = rodzaj === 'lawa';
   const s0 = Math.max(Math.min((szer - MARGINES.lewo - MARGINES.prawo) / a.L, (wys - MARGINES.gora - MARGINES.dol) / a.B), 8);
   const { s, x0, y0 } = useStojaca({ s: s0, x0: MARGINES.lewo + (szer - MARGINES.lewo - MARGINES.prawo) / 2, y0: MARGINES.gora + (wys - MARGINES.gora - MARGINES.dol) / 2 }, `${szer}x${wys}`);
@@ -38,7 +41,8 @@ export function Rzut({ u, o, przebicie, szer, wys }: { u: Uklad; o: Obraz; przeb
   const wMetrach = (dx: number, dy: number) => ({ L: lawa ? 0 : dx / s, B: dy / s });
   const nr = policzone?.nr ?? 0;
   const e = sila?.e;
-  const w = (q: 'L' | 'B') => Math.min(Math.max(e![q], -0.6 * a[q]), 0.6 * a[q]);
+  const w = (q: 'L' | 'B') => Math.min(Math.max(wymagane(e, 'mimośród siły')[q], -0.6 * a[q]), 0.6 * a[q]);
+  const rdzen: readonly PunktRzutu[] = lawa ? NAROZA_PROSTOKATA.map(([l, b]) => ({ L: (l * a.L) / 2, B: (b * a.B) / 6 })) : [{ L: a.L / 6, B: 0 }, { L: 0, B: a.B / 6 }, { L: -a.L / 6, B: 0 }, { L: 0, B: -a.B / 6 }];
   const [prawy, dolny] = [E({ L: a.L / 2, B: 0 }), E({ L: 0, B: a.B / 2 })];
   return (
     <svg className={css.plaski} width={szer} height={wys} role="group" aria-label={opis(o)}>
@@ -47,7 +51,7 @@ export function Rzut({ u, o, przebicie, szer, wys }: { u: Uklad; o: Obraz; przeb
       <rect className={cssPlaski.obrys} {...prostokat(a.L, a.B)} />
       {stopnie.slice(1).map((q, i) => <rect key={i} className={cssPlaski.stopien} {...prostokat(q.L, q.B, p)} />)}
       {odpor && odpor.udzial < 1 ? <Oderwane o={o} odpor={odpor} E={E} /> : null}
-      <path className={css.rdzen} d={sciezka((lawa ? [[-a.L / 2, -a.B / 6], [a.L / 2, -a.B / 6], [a.L / 2, a.B / 6], [-a.L / 2, a.B / 6]] : [[a.L / 6, 0], [0, a.B / 6], [-a.L / 6, 0], [0, -a.B / 6]]).map(([L, B]) => E({ L: L!, B: B! })))} />
+      <path className={css.rdzen} d={sciezka(rdzen.map(E))} />
       {lawa ? null : <ellipse className={css.elipsa} cx={n(x0)} cy={n(y0)} rx={n((s * a.L) / 3)} ry={n((s * a.B) / 3)} />}
       <Uchwyt
         co="slup" nazwa="Słup" onStart={() => ustaw({ kombinacja: nr })}
@@ -95,9 +99,10 @@ function Punkt({ miejsce: [x, y], srodek: [cx, cy], opis: liczby, prawo }: { mie
 }
 
 /** Tam, gdzie grunt nie dotyka stopy, zostaje pusta kartka i jedno słowo. */
-function Oderwane({ o: { stopa: { stopnie: [a] } }, odpor, E }: { o: Obraz; odpor: Odpor; E: (p: PunktRzutu) => Px }) {
+function Oderwane({ o, odpor, E }: { o: Obraz; odpor: Odpor; E: (p: PunktRzutu) => Px }) {
   const { plaszczyzna: p } = odpor;
-  const cala = [{ L: -a!.L / 2, B: -a!.B / 2 }, { L: a!.L / 2, B: -a!.B / 2 }, { L: a!.L / 2, B: a!.B / 2 }, { L: -a!.L / 2, B: a!.B / 2 }];
+  const a = podstawaZ(o.stopa);
+  const cala = NAROZA_PROSTOKATA.map(([l, b]) => ({ L: (l * a.L) / 2, B: (b * a.B) / 2 }));
   const oderwana = przytnij(cala, { p0: -p.p0, L: -p.L, B: -p.B });
   if (oderwana.length < 3) return null;
   const [x, y] = E({ L: oderwana.reduce((s, q) => s + q.L, 0) / oderwana.length, B: oderwana.reduce((s, q) => s + q.B, 0) / oderwana.length });
@@ -113,9 +118,9 @@ function Naroza({ odpor, E, granica }: { odpor: Odpor; E: (p: PunktRzutu) => Px;
 function Obrecz({ o, przebicie: { o: { a, vEd, vRd, wytezenie }, podparcie, najdalej, d }, E, s }: { o: Obraz; przebicie: Obwod; E: (p: PunktRzutu) => Px; s: number }) {
   const wReku = useStopa((q) => q.ciagnie === 'obwod');
   const { przesuniecie: p, stopnie } = o.stopa;
-  const linia = liniaObwodu(o.policzone!.dane, a, podparcie).map((q) => sciezka(q.map(E), false)).join('');
+  const linia = liniaObwodu(policzonaZ(o).dane, a, podparcie).map((q) => sciezka(q.map(E), false)).join('');
   const zle = wytezenie > 1;
-  const [gx, gy] = E(odsuniety(podparcie.bok, podparcie.promien, p, a, stopnie[0]!).reduce((x, y) => (y.B < x.B - 1e-9 || (Math.abs(y.B - x.B) < 1e-9 && Math.abs(y.L - p.L) < Math.abs(x.L - p.L)) ? y : x)));
+  const [gx, gy] = E(odsuniety(podparcie.bok, podparcie.promien, p, a, wymagane(stopnie[0], 'stopień swobody')).reduce((x, y) => (y.B < x.B - 1e-9 || (Math.abs(y.B - x.B) < 1e-9 && Math.abs(y.L - p.L) < Math.abs(x.L - p.L)) ? y : x)));
   const ustawObwod = (v: number) => ustaw({ obwod: Math.min(Math.max(v, 0.01), najdalej) });
   return (
     <Uchwyt
@@ -128,7 +133,7 @@ function Obrecz({ o, przebicie: { o: { a, vEd, vRd, wytezenie }, podparcie, najd
       }}
       klawisz={(_, prawo, gora) => { ustawObwod(a + ((prawo || gora) * d) / 20); return null; }}
     >
-      <path className={css.poleLinii} d={linia} onPointerDown={(e) => { const r = e.currentTarget.ownerSVGElement!.getBoundingClientRect(); chwycony.current = { x: e.clientX - r.left, y: e.clientY - r.top, a }; }} />
+      <path className={css.poleLinii} d={linia} onPointerDown={(e) => { const r = ramkaRysunku(e); chwycony.current = { x: e.clientX - r.left, y: e.clientY - r.top, a }; }} />
       <path className={css.obrecz} d={linia} />
       {wReku || zle ? <text className={css.wartosc} data-zle={zle || undefined} x={n(gx)} y={n(gy - 8)} textAnchor="middle">{mpa(vEd)} {zle ? '>' : '≤'} {mpa(vRd)}</text> : null}
     </Uchwyt>

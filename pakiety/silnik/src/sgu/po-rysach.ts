@@ -28,11 +28,11 @@ export const rysowanieZRamy = (przypadki: readonly Przypadek[]): Tablica | undef
 
 export const czyStale = (p: Pick<Przypadek, 'dzialanie'>): boolean => TABELA_ODDZIALYWAN[p.dzialanie].grupa === 'stale';
 
-export function mnoznikiOdniesienia(przypadki: readonly Pick<Przypadek, 'dzialanie' | 'grupa' | 'zwrot' | 'wersja'>[], stan: StanPoRysach): Float64Array {
+export function mnoznikiOdniesienia(przypadki: readonly Pick<Przypadek, 'dzialanie' | 'grupa' | 'zwrot' | 'wersja' | 'polozenie'>[], stan: StanPoRysach): Float64Array {
   const podstawowa = przypadki.find((p) => p.wersja !== undefined)?.wersja;
 
   return Float64Array.from(przypadki, (p, k) => {
-    if (p.zwrot === -1 || p.wersja !== podstawowa) return 0;
+    if (p.zwrot === -1 || p.wersja !== podstawowa || p.polozenie !== null) return 0;
 
     if (czyStale(p)) return 1;
 

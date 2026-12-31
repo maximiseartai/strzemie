@@ -81,7 +81,8 @@ interface Uklad {
 - Oś pręta biegnie od `od` do `do`. Wysokość przekroju leży w płaszczyźnie pionowej i góra zostaje górą także wtedy, gdy pręt narysowano od prawej. W pręcie pionowym góra przekroju patrzy w lewo. `obrot` obraca przekrój tak samo jak `belka.obrot`.
 - N, V, M, T i `bok` znaczą w pręcie dokładnie to, co w belce (`wyniki.ts` silnika). Pręt poziomy narysowany w prawo jest belką.
 - Rama płaska (`ruchy` z `OGRANICZENIA`) obciążona w bok, skręcana albo ze stropem na mimośrodzie liczy się w przestrzeni: w bok trzymają ją podpory i węzły, w których spotykają się pręty różnych kierunków, a węzeł wstawiony w prosty pręt nie. Gdy bez tego pręt kręciłby się wokół osi, podpory trzymają też obrót. Stopień niewyznaczalności zostaje z płaszczyzny (`modelWPlaszczyznie`). Robi to `policzKonstrukcje`, którego używa wszystko, co sprawdza elementy, a `policzUklad` zostaje ścisły dla metod mechaniki i wymiany plików. Pilnuje tego `w-bok.test.ts`.
-- Dokument nie przyjmuje obciążenia poza prętem (z luzem 1 cm na zaokrąglenia), ani nierównego ogrzania przekroju bez wysokości. `zUklad` mówi, co wpisać zamiast. Wcześniej zapisany plik z obciążeniem ciągłym za końcem pręta otwiera się przycięty, więc liczy się tak jak dotąd. Oś pojazdu może stać poza prętem i wtedy na niego nie działa. Pilnuje tego `nie-da-sie-wpisac.test.ts`.
+- Dokument nie przyjmuje obciążenia poza prętem (z luzem 1 cm na zaokrąglenia), ani nierównego ogrzania przekroju bez wysokości. `zUklad` mówi, co wpisać zamiast. Zapis sprzed tego zakazu otwiera `poprawStaryUklad`: usuwa to, co i tak na nic nie działało, więc siły zostają te same, a ekran pokazuje listę poprawek. Bez niego każdy nowy zakaz w schemacie zamykałby stare pliki. Agent i serwer przy zapisie dostają odmowę, a nie poprawkę. Oś pojazdu może stać poza prętem i wtedy na niego nie działa: ekran mówi to przy polu, a agent czyta to w opisie pojazdu. Tylko pojazdu, który stoi w całości obok, nie da się wpisać.
+- Przejazd pojazdu to osobny przypadek na każde położenie, a w kombinacji działa najwyżej jedno (`przejazd.ts`). Każda z trzech najcięższych osi staje co 1/80 pręta i tuż przy węzłach, więc w tych miejscach siły są dokładne, a między nimi najwyżej o 1,3% za małe. `przejazd.test.ts` porównuje to ze wzorami PL/4 i P(2L - c)²/8L, z belką policzoną osobno i z losowymi położeniami. Reszta obciążeń schematu działa razem z pierwszym pojazdem, a kolejne pojazdy jeżdżą niezależnie. Pilnują tego `nie-da-sie-wpisac.test.ts` i `stary-zapis.test.ts`.
 
 ### Jeden język więzi
 
@@ -456,5 +457,5 @@ Różnica względem belki: silnik belek ogranicza rozciąganie od ochłodzenia, 
 - W słupie: zakładów i zakotwienia w stopie, rys, pożaru, krótkiego wspornika, metody ogólnej 5.8.6 i przekrojów innych niż prostokąt i koło.
 - Skrępowanego skręcania przekrojów otwartych. Skręcanie jest swobodne, jak w belce.
 - Mimośrodu między środkiem ciężkości a środkiem ścinania pręta w węźle. Siła bez podanej wysokości nie skręca, tak jak w belce.
-- Przejazdu pojazdu po ramie, kombinacji sejsmicznej i drugiego rzędu całej ramy w obwiedni. Słup dolicza drugi rząd u siebie.
+- Kombinacji sejsmicznej i drugiego rzędu całej ramy w obwiedni. Słup dolicza drugi rząd u siebie.
 - Układu tarcz sztywnych i łuku. Łuk da się dziś narysować jako łamaną.

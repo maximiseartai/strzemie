@@ -8,11 +8,13 @@
 import {
   KOMBINACYJNE, NA_DACHU_OSOBNO, najgorszyUkladStanu, PARAMETRY_PL, uzytkoweDachuOsobno, type Parametry, type ParametryKombinacji, type Przypadek, type StanKombinacji, type Sytuacja, type Uwaga, type WarunkiKombinacji,
 } from '@strzemie/silnik';
+import { wymagane } from '@strzemie/silnik/wspolne';
 import { ciagPreta } from './ciagi.ts';
 import { przechylRamy, stanyPrzechylu, type Przechyl } from './imperfekcje.ts';
 import { ostrzezenia } from './ostrzezenia.ts';
 import { policzKonstrukcje } from './policz.ts';
-import { zRelacja, type ObciazenieUkladu, type PrzypadekUkladu, type Uklad, type Wezel } from './schemat.ts';
+import { maUstawienia, ustawieniaPojazdu, type UstawieniePojazdu } from './przejazd.ts';
+import { zRelacja, type ObciazenieUkladu, type PrzypadekUkladu, type Uklad } from './schemat.ts';
 import type { Stan } from './statyka/rozwiaz.ts';
 import { zlozStany, type Policzony } from './wyniki.ts';
 
@@ -42,6 +44,7 @@ export interface OpisPrzypadku {
   zwrot: 1 | -1 | null;
   osiadanie: boolean;
   pozaDachem?: true;
+  ustawienie?: UstawieniePojazdu;
 }
 
 export interface RamaWKombinacjach {
@@ -113,8 +116,9 @@ const PUSTA = new Float64Array(0);
 const BEZ_SIL = { sily: { M: PUSTA, V: PUSTA, T: PUSTA }, ugiecie: PUSTA, reakcje: [] };
 
 /** Pola, po których kombinacja poznaje, co z czym może działać. */
-export const tozsamosc = ({ zrodlo, zwrot, osiadanie, pozaDachem }: Pick<OpisPrzypadku, 'zrodlo' | 'zwrot' | 'osiadanie' | 'pozaDachem'>, przeslo: number | null) => ({
-  idObciazenia: zrodlo.id, dzialanie: zrodlo.dzialanie, przeslo, polozenie: null, ...(zwrot && { zwrot }), ...(zrodlo.grupa !== undefined && { grupa: zrodlo.grupa }), ...(osiadanie && { osiadanie }), ...(pozaDachem && { pozaDachem }),
+export const tozsamosc = ({ zrodlo, zwrot, osiadanie, pozaDachem, ustawienie }: Pick<OpisPrzypadku, 'zrodlo' | 'zwrot' | 'osiadanie' | 'pozaDachem' | 'ustawienie'>, przeslo: number | null) => ({
+  idObciazenia: ustawienie?.osobneOddzialywanie ? JSON.stringify([zrodlo.id, ustawienie.pojazd]) : zrodlo.id, dzialanie: zrodlo.dzialanie, przeslo, polozenie: ustawienie?.polozenieM ?? null,
+  ...((zwrot ?? ustawienie?.wBok) && { zwrot: zwrot ?? ustawienie?.wBok ?? 1 }), ...(zrodlo.grupa !== undefined && { grupa: zrodlo.grupa }), ...(osiadanie && { osiadanie }), ...(pozaDachem && { pozaDachem }),
 });
 
 const STRONY = { x: ['prawo', 'lewo'], z: ['przod', 'tyl'] } as const;
@@ -181,28 +185,40 @@ export interface SkladnikKombinacji {
   mnoznik: number;
   /** Pręty, na których działa w tym układzie. null = cały schemat. */
   prety: string[] | null;
+  pojazdyM?: readonly number[];
 }
 
 /** Układ rozpisany na przypadki dokumentu, na przykład 1,35·STA1 + 1,5·EKSP1. Część schematu, która w tym miejscu odciąża, nie działa. */
 export function skladKombinacji({ opis }: Pick<RamaWKombinacjach, 'opis'>, { mnozniki }: Pick<KombinacjaRamy, 'mnozniki'>): SkladnikKombinacji[] {
-  const wynik = new Map<string, SkladnikKombinacji & { czesci: number; wszystkie: number }>();
+  const wynik = new Map<string, SkladnikKombinacji & { pojazdyM: number[]; czesci: number; wszystkie: number }>();
   const ile = new Map<string, number>();
+  const jakoJeden = new Set<string>();
 
-  for (const { zrodlo, zwrot } of opis) if (zwrot !== -1) ile.set(zrodlo.id, (ile.get(zrodlo.id) ?? 0) + 1);
-  opis.forEach(({ zrodlo, prety }, k) => {
+  for (const { zrodlo, zwrot, ustawienie } of opis) {
+    const pojazd = ustawienie && JSON.stringify([zrodlo.id, ustawienie.pojazd]);
+
+    if (zwrot === -1 || (pojazd !== undefined && jakoJeden.has(pojazd))) continue;
+
+    if (pojazd !== undefined) jakoJeden.add(pojazd);
+    ile.set(zrodlo.id, (ile.get(zrodlo.id) ?? 0) + 1);
+  }
+
+  opis.forEach(({ zrodlo, prety, ustawienie }, k) => {
     const mnoznik = mnozniki[k]!;
 
     if (mnoznik === 0) return;
     const klucz = `${zrodlo.id}\n${mnoznik}`;
     let s = wynik.get(klucz);
 
-    if (!s) wynik.set(klucz, (s = { przypadek: zrodlo.id, nazwa: zrodlo.nazwa, mnoznik, prety: [], czesci: 0, wszystkie: ile.get(zrodlo.id)! }));
+    if (!s) wynik.set(klucz, (s = { przypadek: zrodlo.id, nazwa: zrodlo.nazwa, mnoznik, prety: [], pojazdyM: [], czesci: 0, wszystkie: ile.get(zrodlo.id)! }));
     s.czesci++;
+
+    if (ustawienie && ustawienie.polozenieM !== null) s.pojazdyM.push(ustawienie.polozenieM);
 
     if (prety !== null) s.prety!.push(...prety);
   });
 
-  return [...wynik.values()].map(({ czesci, wszystkie, prety, ...s }) => ({ ...s, prety: czesci === wszystkie ? null : prety }));
+  return [...wynik.values()].map(({ czesci, wszystkie, prety, pojazdyM, ...s }) => ({ ...s, prety: czesci === wszystkie ? null : prety, ...(pojazdyM.length > 0 && { pojazdyM }) }));
 }
 
 // --- Podział przypadków ---
@@ -231,13 +247,13 @@ export function rozdziel(uklad: Uklad): { rozdzielony: Uklad; opis: OpisPrzypadk
   const przypadki: Uklad['przypadki'] = [];
   const obciazenia: ObciazenieUkladu[] = [];
 
-  const dodaj = (zrodlo: OpisPrzypadku['zrodlo'], prety: readonly string[] | null, lista: readonly ObciazenieUkladu[], osiadanie = false) => {
+  const dodaj = (zrodlo: OpisPrzypadku['zrodlo'], prety: readonly string[] | null, lista: readonly ObciazenieUkladu[], { osiadanie = false, ustawienie }: { osiadanie?: boolean; ustawienie?: UstawieniePojazdu } = {}) => {
     const przeslo = prety && numer.get(prety[0]!)!;
 
     for (const zwrot of zrodlo.obustronny ? ([1, -1] as const) : [null]) {
       const id = `c${przypadki.length}`;
-      opis.push({ zrodlo, przeslo, prety, zwrot, osiadanie, ...(wiejePozaDachem(uklad, zrodlo) && { pozaDachem: true }) });
-      przypadki.push(zRelacja({ id, nazwa: '', ...(zrodlo.ciezarWlasny && !osiadanie && { ciezarWlasny: true }) }, zrodlo.dzialanie, { dowolnie: true }));
+      opis.push({ zrodlo, przeslo, prety, zwrot, osiadanie, ...(wiejePozaDachem(uklad, zrodlo) && { pozaDachem: true }), ...(ustawienie && { ustawienie }) });
+      przypadki.push(zRelacja({ id, nazwa: '', ...(zrodlo.ciezarWlasny && !osiadanie && !ustawienie?.osobneOddzialywanie && { ciezarWlasny: true }) }, zrodlo.dzialanie, { dowolnie: true }));
       obciazenia.push(...lista.map((o) => ({ ...o, id: `${id}-${o.id}`, przypadek: id })));
     }
   };
@@ -249,11 +265,27 @@ export function rozdziel(uklad: Uklad): { rozdzielony: Uklad; opis: OpisPrzypadk
     const osiadania = c.dzialanie === 'G' ? swoje.filter((o) => o.rodzaj === 'osiadanie') : [];
     const samoOsiadanie = osiadania.length > 0 && osiadania.length === swoje.length && !c.ciezarWlasny;
 
-    if (osiadania.length > 0) dodaj(c, null, osiadania, true);
+    if (osiadania.length > 0) dodaj(c, null, osiadania, { osiadanie: true });
 
     if (samoOsiadanie) continue;
 
-    if (calosc) { dodaj(c, null, osiadania.length > 0 ? swoje.filter((o) => o.rodzaj !== 'osiadanie') : swoje); continue; }
+    if (calosc) {
+      const bezOsiadan = osiadania.length > 0 ? swoje.filter((o) => o.rodzaj !== 'osiadanie') : swoje;
+      const naZmiane = { wObieStrony: c.obustronny !== true };
+      const pojazdy = bezOsiadan.filter((o) => maUstawienia(o, naZmiane));
+
+      if (pojazdy.length === 0) dodaj(c, null, bezOsiadan);
+
+      for (const [i, o] of pojazdy.entries()) {
+        const reszta = i === 0 ? bezOsiadan.filter((q) => !pojazdy.some((v) => v === q)) : [];
+
+        for (const { pojazd, polozenieM, wBok } of ustawieniaPojazdu(o, o.prety.map((id) => dlugoscPreta(uklad, id)), naZmiane)) {
+          dodaj(c, null, [...reszta, pojazd], { ustawienie: { pojazd: o.id, polozenieM, wBok, osobneOddzialywanie: i > 0 } });
+        }
+      }
+
+      continue;
+    }
 
     const wezlowe = swoje.filter((o) => !('prety' in o));
 
@@ -274,14 +306,17 @@ export function rozdziel(uklad: Uklad): { rozdzielony: Uklad; opis: OpisPrzypadk
   return { rozdzielony: { ...uklad, przypadki, obciazenia, kombinacje: [], elementy: [] }, opis };
 }
 
-/** Część obciążenia, która leży na jednym pręcie ciągu. */
-function wycinek({ prety, wezly }: Uklad, o: Extract<ObciazenieUkladu, { prety: string[] }>, id: string): ObciazenieUkladu[] {
-  const dlugosc = (nazwa: string) => {
-    const p = prety.find((q) => q.id === nazwa)!;
-    const [a, b] = [p.od, p.do].map((w) => wezly.find((q) => q.id === w)!) as [Wezel, Wezel];
+function dlugoscPreta({ prety, wezly }: Pick<Uklad, 'prety' | 'wezly'>, id: string): number {
+  const p = wymagane(prety.find((q) => q.id === id), `pręt ${id}`);
+  const wezel = (idWezla: string) => wymagane(wezly.find((w) => w.id === idWezla), `węzeł ${idWezla}`);
+  const [a, b] = [wezel(p.od), wezel(p.do)];
 
-    return Math.hypot(b.x - a.x, b.y - a.y, b.z - a.z);
-  };
+  return Math.hypot(b.x - a.x, b.y - a.y, b.z - a.z);
+}
+
+/** Część obciążenia, która leży na jednym pręcie ciągu. */
+function wycinek(uklad: Uklad, o: Extract<ObciazenieUkladu, { prety: string[] }>, id: string): ObciazenieUkladu[] {
+  const dlugosc = (nazwa: string) => dlugoscPreta(uklad, nazwa);
 
   const nr = o.prety.indexOf(id);
 

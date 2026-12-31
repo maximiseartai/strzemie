@@ -12,6 +12,14 @@ function miejscePekniecia(): string {
   return pl(ruchZniszczenia(zbudujModel(ZA_DUZO), wynik.proba).x, 2);
 }
 
+const WYWROC_SIE_PRZED_ODDANIEM_FILMU = `
+  const oddaj = self.postMessage.bind(self);
+  self.postMessage = (wiadomosc, opcje) => {
+    if (wiadomosc.wynik?.co === 'ruch') throw new Error('Film się nie policzył.');
+    oddaj(wiadomosc, opcje);
+  };
+`;
+
 async function przeciaz(page: Page): Promise<void> {
   await otworzGrupe(page, 'Obciążenia');
   await wpisz(page.getByRole('textbox', { name: 'Słup na belce, wartość, kN' }), '200');
@@ -63,6 +71,22 @@ test('kto pominął pytanie, następnym razem od razu widzi pęknięcie i może 
   await expect(odpowiedz(page)).toHaveText('Belka pęknie. Gdzie?');
 });
 
+test('gdy obliczenie filmu się wywróci, pod belką stoi, gdzie i dlaczego pęka, a zmiana belki znowu działa', async ({ page }) => {
+  await page.route(/zniszczenie\.worker/, async (r) => {
+    const kod = await r.fetch();
+    await r.fulfill({ response: kod, body: `${WYWROC_SIE_PRZED_ODDANIEM_FILMU}\n${await kod.text()}` });
+  });
+  await page.goto('/');
+  await expect(odpowiedz(page)).toHaveText(wytrzyma(STARTOWA));
+  await przeciaz(page);
+  await page.getByRole('button', { name: 'Pokaż od razu' }).click();
+  await expect(odpowiedz(page)).toHaveText('Belka pęka: beton się kruszy');
+  await expect(page.getByText(`Pęka w ${miejscePekniecia()} m, bo tam zgina się najmocniej`)).toContainText('Filmu nie ma, bo nie udało się go policzyć');
+  await page.getByRole('button', { name: /^Cofnij/ }).click();
+  await expect(odpowiedz(page)).toHaveText(wytrzyma(STARTOWA));
+  await expect(page.getByText('Filmu nie ma, bo nie udało się go policzyć')).toBeHidden();
+});
+
 test('belka utwierdzona w obu ścianach też pęka na oczach, zamiast zostawić pustą stronę', async ({ page }) => {
   await page.goto('/');
   await otworzGrupe(page, 'Długość i podpory');
@@ -102,3 +126,25 @@ for (const [nazwa, gdzie] of [['Belka Gerbera', /^Pękła w \d,\d\d\sm, bo /], [
     await expect(page.getByText(gdzie)).toBeVisible();
   });
 }
+
+test.describe('z ekranu startowego', () => {
+  test.use({ pierwszyRaz: true });
+
+  test('płyta stropu przeciążona w danych stropu leży pęknięta, gdy ktoś ją otworzy, a mniejsze obciążenie oddaje całą', async ({ page }) => {
+    await page.goto('/');
+    await page.getByRole('button', { name: 'Strop', exact: true }).click();
+    await wpisz(page.getByRole('textbox', { name: 'Użytkowe, kN/m²' }), '30');
+    await page.getByRole('navigation', { name: 'Widok' }).getByRole('button', { name: '3D', exact: true }).click();
+    await page.getByRole('region', { name: 'Elementy stropu' }).getByRole('button', { name: /^Płyta stropu/ }).click();
+    await expect(odpowiedz(page)).toHaveText(/^Płyta stropu pęka: /);
+    await expect(page.getByRole('slider', { name: 'Chwila pęknięcia' })).toBeVisible({ timeout: 10_000 });
+    await expect(page.getByText(/^Pękła w \d+,\d\d\sm, bo /)).toBeVisible();
+    await page.getByRole('button', { name: 'Jeszcze raz' }).click();
+    await expect(page.getByRole('button', { name: 'Zatrzymaj' })).toBeVisible();
+    await expect(page.getByText('Tego nie udało się narysować.')).toBeHidden();
+    await page.getByRole('region', { name: 'Odpowiedź' }).getByRole('button', { name: 'Strop hali' }).click();
+    await wpisz(page.getByRole('textbox', { name: 'Użytkowe, kN/m²' }), '6');
+    await page.getByRole('region', { name: 'Elementy stropu' }).getByRole('button', { name: /^Płyta stropu/ }).click();
+    await expect(page.getByRole('slider', { name: 'Miejsce przekroju' })).toBeVisible();
+  });
+});

@@ -1,13 +1,14 @@
 /** Łączy kamerę belki z ekranem: wymiary okna, gesty i klatki. Zasady ruchu i gestów są w `kamera/`. */
 import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
-import type { PerspectiveCamera } from 'three';
+import { PerspectiveCamera } from 'three';
 import type { Model } from '@strzemie/silnik';
 import { krzywa } from '../kamera/krzywa.ts';
 import { RuchKamery } from '../kamera/prawo.ts';
 import { RekaKamery } from '../kamera/reka.ts';
 import { katyWidoku, obiektZBelki, przyciagnij, ustawKamere, type IdWidoku, type Obiekt, type Okno, type Zaslonieta } from './kadr.ts';
-import type { Most } from './most.ts';
+import { useWReku } from '../gest/w-reku.ts';
+import { W_REKU_BELKA, type Most } from './most.ts';
 import css from './scena.module.css';
 
 /** O tyle razy dłuższa albo krótsza belka to dla oka inna belka. */
@@ -32,7 +33,10 @@ interface Props {
 }
 
 export function Kamera({ most, model, x, przeciety, zaslonieta, podloga, dwaKierunki }: Props) {
-  const kamera = useThree((s) => s.camera) as PerspectiveCamera;
+  const kamera = useThree((s) => (s.camera instanceof PerspectiveCamera ? s.camera : null));
+
+  if (kamera === null) throw new Error('Belkę pokazuje kamera z perspektywą.');
+
   const plotno = useThree((s) => s.gl.domElement);
   const { width: szer, height: wys } = useThree((s) => s.size);
   const invalidate = useThree((s) => s.invalidate);
@@ -55,6 +59,12 @@ export function Kamera({ most, model, x, przeciety, zaslonieta, podloga, dwaKier
   /** Strona, z której patrzymy. Przybliżenie i przesunięcie jej nie zmieniają, więc to nie to samo co `widok`. */
   const kierunek = useRef<IdWidoku | null>(null);
   const oglosKierunek = (nowy: IdWidoku | null) => { if (kierunek.current !== nowy) most.naKierunek((kierunek.current = nowy)); };
+  const reka = useMemo(() => new RekaKamery<Okno>(ruch, () => plotno, (co) => {
+    if (co === 'obrot' || co === 'kadr') widok.current = null;
+
+    if (co === 'obrot') oglosKierunek(null);
+    invalidate();
+  }), [ruch, plotno, invalidate]);
   const poprzednio = useRef<{ okno: Okno; obiekt: Obiekt; podloga: number; dwaKierunki: boolean; przeciety: boolean; dlugosc: number } | null>(null);
 
   useLayoutEffect(() => {
@@ -82,14 +92,14 @@ export function Kamera({ most, model, x, przeciety, zaslonieta, podloga, dwaKier
     invalidate();
     most.kamera = kamera;
     most.sterowanie = {
-      wlaczone: most.sterowanie?.wlaczone ?? true,
+      reka,
       jedzie: () => !ruch.prawieNaMiejscu,
       ustawWidok: (id) => ustaw(id, false),
       obroc: (obrot, wzniesienie) => { widok.current = null; oglosKierunek(null); ruch.krokObrotu(obrot, wzniesienie); invalidate(); },
       calosc: () => { ruch.wroc(); invalidate(); },
       przybliz: (ile) => { widok.current = null; ruch.krokPrzyblizenia(ile); invalidate(); },
     };
-  }, [ruch, okno, obiekt, przeciety, wReku]);
+  }, [ruch, reka, okno, obiekt, przeciety, wReku]);
 
   useLayoutEffect(() => {
     const styl = getComputedStyle(plotno);
@@ -103,7 +113,16 @@ export function Kamera({ most, model, x, przeciety, zaslonieta, podloga, dwaKier
     return () => zapytanie.removeEventListener('change', ustaw);
   }, [ruch]);
 
-  useEffect(() => podlaczGesty(plotno, ruch, most, (co) => { if (co === 'obrot' || co === 'kadr') widok.current = null; if (co === 'obrot') oglosKierunek(null); invalidate(); }), [plotno, ruch, most, invalidate]);
+  useEffect(() => {
+    const bezMenu = (e: Event) => e.preventDefault();
+    const bezKolka = reka.podlaczKolko(plotno.closest<HTMLElement>(`.${css.bryla}`) ?? plotno, () => useWReku.getState().co !== W_REKU_BELKA);
+    plotno.addEventListener('contextmenu', bezMenu);
+
+    return () => {
+      bezKolka();
+      plotno.removeEventListener('contextmenu', bezMenu);
+    };
+  }, [plotno, reka]);
 
   const plynie = useRef(false);
   const czesc = useRef(false);
@@ -119,29 +138,4 @@ export function Kamera({ most, model, x, przeciety, zaslonieta, podloga, dwaKier
     if (plynie.current) invalidate();
   }, -1);
   return null;
-}
-
-function podlaczGesty(plotno: HTMLCanvasElement, ruch: RuchKamery<Okno>, most: Most, zmieniono: ConstructorParameters<typeof RekaKamery<Okno>>[2]): () => void {
-  const reka = new RekaKamery(ruch, () => plotno, zmieniono);
-  const wlaczone = () => most.sterowanie?.wlaczone ?? false;
-  const naWcisniecie = (e: PointerEvent) => {
-    if (reka.przyjmie(e)) reka.poloz(e, !wlaczone() ? null : e.pointerType === 'touch' || e.button === 0 ? 'obrot' : 'przesuniecie');
-  };
-  const naRuch = (e: PointerEvent) => { reka.rusz(e); };
-  const naPuszczenie = (e: PointerEvent) => reka.pusc(e);
-  const bezMenu = (e: Event) => e.preventDefault();
-  const bezKolka = reka.podlaczKolko(plotno.closest<HTMLElement>(`.${css.bryla}`) ?? plotno, wlaczone);
-  plotno.addEventListener('pointerdown', naWcisniecie);
-  window.addEventListener('pointermove', naRuch);
-  window.addEventListener('pointerup', naPuszczenie);
-  window.addEventListener('pointercancel', naPuszczenie);
-  plotno.addEventListener('contextmenu', bezMenu);
-  return () => {
-    bezKolka();
-    plotno.removeEventListener('pointerdown', naWcisniecie);
-    window.removeEventListener('pointermove', naRuch);
-    window.removeEventListener('pointerup', naPuszczenie);
-    window.removeEventListener('pointercancel', naPuszczenie);
-    plotno.removeEventListener('contextmenu', bezMenu);
-  };
 }

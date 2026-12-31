@@ -14,6 +14,7 @@ import notka from '../notka/notka.module.css';
 import { formatDaty, useSkala } from '../notka/skala.ts';
 import { Miara, Strony, usePodzial, type Sekcja } from '../notka/Strony.tsx';
 import { useZapis, type Zapis } from '../obliczenia/oznaczenia.ts';
+import { useDokument } from '../stan/dokument.ts';
 import { NAKLADKA, Przycisk, Segmenty } from '../ui/index.tsx';
 
 export interface CzescOpisu {
@@ -57,6 +58,8 @@ function Zawartosc({ projekt, norma, czesci, naStart, liczy, zloz, doDopisania }
   const zapisLiter = useZapis((s) => s.zapis);
   const tresc = useMemo(() => zloz({ wybrane, pelne: zakres === 'wszystkie', zapisLiter }), [zloz, wybrane, zakres, zapisLiter]);
   const sekcje = useMemo(() => zeStronaTytulowa(tresc, projekt, dane, data), [tresc, projekt, dane, data]);
+  const caly = useDokument((d) => d.tresc);
+  const wersja = useMemo(() => ({ caly, wybrane, zakres, zapisLiter, dane, data }), [caly, wybrane, zakres, zapisLiter, dane, data]);
   const { miara, strony, gotowy } = usePodzial(sekcje);
   const [stol, skala] = useSkala();
 
@@ -84,7 +87,7 @@ function Zawartosc({ projekt, norma, czesci, naStart, liczy, zloz, doDopisania }
         <PrzyciskDruku nazwa={projekt} />
         <Dialog.Close render={<Przycisk znak={X} aria-label="Zamknij opis" />} />
       </header>
-      <PodgladDruku ref={stol} nazwa="Podgląd opisu" kartka={A4_PION} skala={skala} gotowy={gotowy && !liczy} klasaStolu={notka.stol} klasaKartek={notka.kartki}>
+      <PodgladDruku ref={stol} nazwa="Podgląd opisu" kartka={A4_PION} skala={skala} wersja={wersja} gotowy={gotowy && !liczy} klasaStolu={notka.stol} klasaKartek={notka.kartki}>
         <Strony sekcje={sekcje} strony={strony} projekt={projekt} data={data} norma={norma} />
       </PodgladDruku>
       <Miara ref={miara} sekcje={sekcje} />

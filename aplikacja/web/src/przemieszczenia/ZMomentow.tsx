@@ -13,6 +13,7 @@ import { lamana } from './rysunek/index.ts';
 import { Tabela } from './Skladniki.tsx';
 import { ustaw, usePrzemieszczenia } from './stan.ts';
 import css from './przemieszczenia.module.css';
+import { wymagane } from '@strzemie/silnik/krotki';
 
 export interface WykresMomentow {
   punkty: readonly PunktMomentu[];
@@ -31,7 +32,7 @@ const zmien = (zmiana: (w: WykresMomentow) => WykresMomentow): void => ustaw((s)
 
 const zmienPunkt = (i: number, zmiana: Partial<PunktMomentu>): void => zmien((w) => ({ ...w, punkty: w.punkty.map((p, k) => (k === i ? { ...p, ...zmiana } : p)) }));
 
-const dopisz = (): void => zmien(({ punkty, wygieciaKNm }) => ({ punkty: [...punkty, { xM: punkty.at(-1)!.xM + 1, MkNm: 0 }], wygieciaKNm: [...wygieciaKNm, 0] }));
+const dopisz = (): void => zmien(({ punkty, wygieciaKNm }) => ({ punkty: [...punkty, { xM: wymagane(punkty.at(-1), 'punkt wykresu').xM + 1, MkNm: 0 }], wygieciaKNm: [...wygieciaKNm, 0] }));
 
 const usunOstatni = (): void => zmien(({ punkty, wygieciaKNm }) => ({ punkty: punkty.slice(0, -1), wygieciaKNm: wygieciaKNm.slice(0, -1) }));
 
@@ -88,7 +89,7 @@ function zdanieObciazenia({ odcinki, silyKN }: ObciazenieZMomentow): string {
 function Rysunek({ punkty, wynik, poprzeczna }: { punkty: readonly PunktMomentu[]; wynik: ObciazenieZMomentow; poprzeczna: string }) {
   const [ramka, szer] = useSzerokosc(900);
   const { odcinki, silyKN } = wynik;
-  const [poczatek, koniec] = [punkty[0]!.xM, punkty.at(-1)!.xM];
+  const [poczatek, koniec] = [wymagane(punkty[0], 'punkt wykresu').xM, wymagane(punkty.at(-1), 'punkt wykresu').xM];
   const naX = (x: number): number => MARGINES.lewy + ((szer - MARGINES.lewy - MARGINES.prawy) * (x - poczatek)) / (koniec - poczatek);
   const miejsca = odcinki.flatMap((q) => Array.from({ length: NA_ODCINKU + 1 }, (_, i) => q.odM + ((q.doM - q.odM) * i) / NA_ODCINKU));
   const momenty = miejsca.map((x) => momentZWykresu(punkty, wynik, x));
@@ -118,7 +119,7 @@ function Rysunek({ punkty, wynik, poprzeczna }: { punkty: readonly PunktMomentu[
             </g>
           );
         })}
-        <Wykres nazwa="M" os={osM} od={naX(poczatek)} dokad={naX(koniec)} krzywa={miejsca.map((x, i) => [naX(x), osM + (momenty[i]! * POLOWA_WYKRESU) / najM])} napisy={punkty.map((p) => ({ x: naX(p.xM), y: osM + (p.MkNm * POLOWA_WYKRESU) / najM, tekst: W4(p.MkNm) }))} />
+        <Wykres nazwa="M" os={osM} od={naX(poczatek)} dokad={naX(koniec)} krzywa={miejsca.map((x, i) => [naX(x), osM + (wymagane(momenty[i], 'momenty pręta') * POLOWA_WYKRESU) / najM])} napisy={punkty.map((p) => ({ x: naX(p.xM), y: osM + (p.MkNm * POLOWA_WYKRESU) / najM, tekst: W4(p.MkNm) }))} />
         <Wykres nazwa={poprzeczna} os={osV} od={naX(poczatek)} dokad={naX(koniec)} krzywa={poprzeczne.map(([x, V]) => [naX(x), osV - (V * POLOWA_WYKRESU) / najV])} napisy={odcinki.map((q) => ({ x: (naX(q.odM) + naX(q.doM)) / 2, y: osV - (((q.poprzecznaOdKN + q.poprzecznaDoKN) / 2) * POLOWA_WYKRESU) / najV, tekst: q.ciagleKNm === 0 ? W4(q.poprzecznaOdKN) : `${W4(q.poprzecznaOdKN)} do ${W4(q.poprzecznaDoKN)}` }))} />
       </svg>
     </div>
@@ -150,7 +151,7 @@ function kroki(punkty: readonly PunktMomentu[], { odcinki, silyKN, momentyKNm }:
       tresc: (
         <>
           <p>Między dwoma punktami prosty wykres ma jedno nachylenie, więc {V} jest tam stała. Parabola dokłada po 4f/l na końcach, z przeciwnymi znakami.</p>
-          <div className={css.uklad}>{odcinki.map((q, i) => <Wzor key={i} tex={`${V}_{${nr(i)}} = \\frac{M_{${i + 2}} - M_{${i + 1}}}{l_{${nr(i)}}}${q.wygiecieKNm === 0 ? '' : ' \\pm \\frac{4f}{l}'} = \\frac{${tex4(punkty[i + 1]!.MkNm)} - ${zeZnakiem(punkty[i]!.MkNm)}}{${tex4(q.doM - q.odM)}}${q.wygiecieKNm === 0 ? ` = ${tex4(q.poprzecznaOdKN)}` : ` \\pm \\frac{4 \\cdot ${zeZnakiem(q.wygiecieKNm)}}{${tex4(q.doM - q.odM)}} = ${tex4(q.poprzecznaOdKN)} \\;\\to\\; ${tex4(q.poprzecznaDoKN)}`}\\;\\text{kN}`} />)}</div>
+          <div className={css.uklad}>{odcinki.map((q, i) => <Wzor key={i} tex={`${V}_{${nr(i)}} = \\frac{M_{${i + 2}} - M_{${i + 1}}}{l_{${nr(i)}}}${q.wygiecieKNm === 0 ? '' : ' \\pm \\frac{4f}{l}'} = \\frac{${tex4(wymagane(punkty[i + 1], 'punkt wykresu').MkNm)} - ${zeZnakiem(wymagane(punkty[i], 'punkt wykresu').MkNm)}}{${tex4(q.doM - q.odM)}}${q.wygiecieKNm === 0 ? ` = ${tex4(q.poprzecznaOdKN)}` : ` \\pm \\frac{4 \\cdot ${zeZnakiem(q.wygiecieKNm)}}{${tex4(q.doM - q.odM)}} = ${tex4(q.poprzecznaOdKN)} \\;\\to\\; ${tex4(q.poprzecznaDoKN)}`}\\;\\text{kN}`} />)}</div>
         </>
       ),
     },
@@ -165,7 +166,7 @@ function kroki(punkty: readonly PunktMomentu[], { odcinki, silyKN, momentyKNm }:
         <>
           <Tabela nazwa="Siły w punktach">
             <thead><tr><th scope="col">x, m</th><th scope="col">{V} przed</th><th scope="col">{V} za</th><th scope="col">Siła w dół, kN</th></tr></thead>
-            <tbody>{silyKN.map((s, i) => <tr key={i}><th scope="row">{dana(s.xM)}</th><td>{i === 0 ? '–' : W4(odcinki[i - 1]!.poprzecznaDoKN)}</td><td>{i === odcinki.length ? '–' : W4(odcinki[i]!.poprzecznaOdKN)}</td><td><b>{W4(bezResztek(s.P, skala))}</b></td></tr>)}</tbody>
+            <tbody>{silyKN.map((s, i) => <tr key={i}><th scope="row">{dana(s.xM)}</th><td>{i === 0 ? '–' : W4(wymagane(odcinki[i - 1], 'odcinek wykresu').poprzecznaDoKN)}</td><td>{i === odcinki.length ? '–' : W4(wymagane(odcinki[i], 'odcinek wykresu').poprzecznaOdKN)}</td><td><b>{W4(bezResztek(s.P, skala))}</b></td></tr>)}</tbody>
           </Tabela>
           <p>Minus to siła w górę. Na końcach stoi reakcja albo siła z odciętej części belki.</p>
           <Wzor tex={`M_{\\text{lewy koniec}} = ${tex4(momentyKNm.poczatek)}\\;\\text{kNm},\\qquad M_{\\text{prawy koniec}} = ${tex4(momentyKNm.koniec)}\\;\\text{kNm}`} />

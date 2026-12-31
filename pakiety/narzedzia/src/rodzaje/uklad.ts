@@ -1,5 +1,5 @@
 import { jestLista, jestPolami, jestTekstem, type Json, type PolaJson } from '@strzemie/edycja/json';
-import { ODDZIALYWANIA, RODZAJE_PODPOR, type IdOddzialywania, type Krok, PROFILE, type Strop, type Uwaga, zPrzekroj } from '@strzemie/silnik';
+import { ODDZIALYWANIA, osiePozaPretem, RODZAJE_PODPOR, type OsPozaPretem, type IdOddzialywania, type Krok, PROFILE, type Strop, type Uwaga, zPrzekroj } from '@strzemie/silnik';
 import { klucze } from '@strzemie/silnik/krotki';
 import { elementStaliPreta, ustawStalPreta, wynikPretaStalowego } from '@strzemie/edycja/belka-stalowa';
 import { ustawPodpore } from '@strzemie/edycja/podpory';
@@ -209,6 +209,8 @@ function bezOczywistych(u: Uklad, o: ObciazenieUkladu): PolaJson {
   return Object.fromEntries(Object.entries(o).filter(([k]) => !pominiete.has(k)));
 }
 
+const osieObok = (poza: readonly OsPozaPretem[]): string => poza.map(({ nr }) => `, oś ${nr} stoi poza prętem i go nie obciąża`).join('');
+
 function czesciUkladu(u: Uklad): Czesc[] {
   const zKlimatu = new Set(u.przypadki.filter(jestZKlimatu).map((p) => p.id));
 
@@ -216,7 +218,7 @@ function czesciUkladu(u: Uklad): Czesc[] {
     const strop = stropObciazeniaRamy(o);
     const skad = u.obwiednia ? { schemat: o.przypadek } : { dzialanie: u.przypadki.find((p) => p.id === o.przypadek)?.dzialanie };
 
-    return { id: o.id, co: `obciążenie ${JSON.stringify(zaokraglijWszystko({ ...skad, ...bezOczywistych(u, o) }))}${strop ? `, z warstw stropu ${strop.id}` : ''}` };
+    return { id: o.id, co: `obciążenie ${JSON.stringify(zaokraglijWszystko({ ...skad, ...bezOczywistych(u, o) }))}${strop ? `, z warstw stropu ${strop.id}` : ''}${o.rodzaj === 'pojazd' && !o.przejazd ? osieObok(osiePozaPretem(o, dlugoscCiagu(u, o.prety))) : ''}` };
   }), ...zKlimatuRazem(u)];
 }
 

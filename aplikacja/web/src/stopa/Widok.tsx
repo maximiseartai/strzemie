@@ -10,6 +10,7 @@ import { ktoreSily, policzona, stopaZ } from './model.ts';
 import { numerKombinacji, ustaw, useStopa, type Pokaz } from './stan.ts';
 import { UstawieniaSiatki } from '../siatka/UstawieniaSiatki.tsx';
 import css from '../scena/widok.module.css';
+import { wymagane } from '@strzemie/silnik/krotki';
 
 const POKAZ: readonly { id: Pokaz; nazwa: string; Znak: Znak }[] = [
   { id: 'nacisk', nazwa: 'Nacisk gruntu', Znak: ZnakGruntu }, { id: 'przebicie', nazwa: 'Przebicie', Znak: ZnakPrzebicia }, { id: 'zginanie', nazwa: 'Zginanie i pręty', Znak: ZnakWykresow },
@@ -17,7 +18,7 @@ const POKAZ: readonly { id: Pokaz; nazwa: string; Znak: Znak }[] = [
 const naBryle = (): void => useWidok.setState({ widok: '3d' });
 
 export default function WidokStopy() {
-  const u = useUklad((s) => s.uklad)!;
+  const u = wymagane(useUklad((s) => s.uklad), 'otwarta rama');
   const { pokaz, kombinacja, kierunek, przechyl } = useStopa();
   const e = stopaZ(u);
   const lawa = e.stopa.rodzaj === 'lawa';
@@ -34,7 +35,7 @@ export default function WidokStopy() {
           <Pozycja rodzaj="radio" grupa="kombinacja" nazwa="Najgorsza dla gruntu" Znak={TriangleAlert} wybrana={kombinacja === null || numerKombinacji(u, kombinacja) !== kombinacja} onWybor={() => ustaw({ kombinacja: null })} />
           {r.wynik.kombinacje.map((k, nr) => {
             const { odpor } = k[ktoreSily(e)].efektywne;
-            const nazwa = `${r.dane.zestawy.length > 1 ? `${r.dane.zestawy[k.zestaw]!.nazwa}, ` : ''}${k.nazwa}`;
+            const nazwa = `${r.dane.zestawy.length > 1 ? `${wymagane(r.dane.zestawy[k.zestaw], 'zestaw sił').nazwa}, ` : ''}${k.nazwa}`;
             return <Pozycja key={nazwa} rodzaj="radio" grupa="kombinacja" nazwa={nazwa} Znak={ZnakGruntu} dopisek={odpor ? zJednostka(odpor.max, 'nacisk') : 'przewraca się'} wybrana={kombinacja === nr} onWybor={() => ustaw({ kombinacja: nr })} />;
           })}
         </Czesc>

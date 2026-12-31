@@ -1,6 +1,7 @@
 import type { Model, PolaStanu, Proba } from '@strzemie/silnik';
 import { polaZerowe } from '../scena/pola-zerowe.ts';
 import { rysyBelki, type Rysa } from '../scena/rysy.ts';
+import { wymagane } from '@strzemie/silnik/krotki';
 
 export interface ObrazBelki {
   pola: PolaStanu;
@@ -8,7 +9,7 @@ export interface ObrazBelki {
 }
 
 export function odCiezaruWlasnego(model: Model, proba: Proba | null): ObrazBelki {
-  if (!proba) return { pola: polaZerowe(model.projekt, model.x.length), rysy: [] };
+  if (!proba) return { pola: polaZerowe(model.projekt, model.x), rysy: [] };
 
-  return { pola: proba.kroki[0]!.pola, rysy: rysyBelki(model, proba.rysy, proba.kroki.at(-1)!.pola.sily) };
+  return { pola: wymagane(proba.kroki[0], 'krok').pola, rysy: rysyBelki(model, proba.rysy, wymagane(proba.kroki.at(-1), 'krok').pola) };
 }

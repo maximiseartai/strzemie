@@ -1,7 +1,7 @@
 import { memo, useState, type ReactNode } from 'react';
 import { Menu } from '@base-ui/react/menu';
 import { Plus, X } from 'lucide-react';
-import { geometriaPrzekroju, type Obciazenie, type Projekt, type RodzajObciazenia, type Warstwa, zGranic } from '@strzemie/silnik';
+import { geometriaPrzekroju, osiePozaPretem, type Obciazenie, type Projekt, type RodzajObciazenia, type Warstwa, zGranic } from '@strzemie/silnik';
 import { zJednostka } from '../format.ts';
 import { kierunekObciazenia, maKierunek } from '@strzemie/edycja/kierunki';
 import { CIEZAR_BEZ_PLYTY, opisaneWarstwy, zeStropu, zWarstwami, type ObciazeniePodlogi } from '@strzemie/strop';
@@ -19,6 +19,7 @@ import { Kierunek } from './Kierunek.tsx';
 import { Element, JakLiczymy, Liczba, Pole, PoleWyboru, Wiecej, Zaznacznik, usePrzestrzenna, useZaznaczony } from './pola.tsx';
 import { WejsciePozaru } from './Pozar.tsx';
 import css from './dane.module.css';
+import { wymagane } from '@strzemie/silnik/krotki';
 
 const RODZAJE: readonly RodzajObciazenia[] = ['sila', 'liniowe', 'moment', 'skrecajacy', 'skrecajace_liniowe', 'pojazd', 'temperatura'];
 
@@ -209,11 +210,13 @@ function Szczegoly({ o, L }: { o: Obciazenie; L: number }): ReactNode {
       );
     }
     case 'pojazd': {
+      const { poziome } = o;
       const zOsiami = (osie: typeof o.osie) => zmienObciazenie(o, { osie });
       const zOsia = (i: number, z: Partial<(typeof o.osie)[number]>) => zOsiami(o.osie.map((os, j) => (j === i ? { ...os, ...z } : os)));
       return (
         <>
-          {polozenie('Pierwsza oś x', 'x', o.x, -L, L, (x) => zmienObciazenie(o, { x }))}
+          {polozenie('Pierwsza oś x', 'x', o.x, -Math.max(...o.osie.map((os) => os.dx)), L - Math.min(...o.osie.map((os) => os.dx)), (x) => zmienObciazenie(o, { x }))}
+          <OsiePozaBelka o={o} L={L} />
           <Zaznacznik nazwa="Sprawdź przejazd po całej belce" wartosc={o.przejazd} onZmiana={(przejazd) => zmienRaz(zmienObciazenie(o, { przejazd }))} />
           {odDolu}
           <ul className={css.osie} aria-label="Osie pojazdu">
@@ -233,7 +236,7 @@ function Szczegoly({ o, L }: { o: Obciazenie; L: number }): ReactNode {
             <Przycisk
               znak={Plus}
               onClick={() => {
-                const ostatnia = o.osie.at(-1)!;
+                const ostatnia = wymagane(o.osie.at(-1), 'oś pręta');
                 zmienRaz(zOsiami([...o.osie, { dx: Math.min(ostatnia.dx + 1.3, 60), P: ostatnia.P }]));
               }}
             >
@@ -242,10 +245,10 @@ function Szczegoly({ o, L }: { o: Obciazenie; L: number }): ReactNode {
           ) : null}
           <Wiecej nazwa="Siły w bok" pola={[]}>
             <Zaznacznik nazwa="Siły w bok, w obie strony" wartosc={o.poziome !== undefined} onZmiana={(tak) => zmienRaz(zPoziomymi(o, tak ? { H: SILA_POZIOMA * Math.max(...o.osie.map((os) => os.P)), ramie: 0 } : null))} />
-            {o.poziome ? (
+            {poziome ? (
               <>
-                <Pole nazwa="Siła na każdą oś" jednostka="kN" wartosc={o.poziome.H} miejsca={1} krok={1} {...zGranic('silaBezZnaku')} onZmiana={(H) => edytuj(gest('H'), zPoziomymi(o, { ...o.poziome!, H }))} />
-                <Pole nazwa={<Dymek tresc="Siła działa na główce szyny, więc skręca belkę."><span>Wysokość nad belką</span></Dymek>} jednostka="mm" wartosc={o.poziome.ramie} miejsca={0} krok={10} {...zGranic('wysieg')} onZmiana={(ramie) => edytuj(gest('ramie'), zPoziomymi(o, { ...o.poziome!, ramie }))} />
+                <Pole nazwa="Siła na każdą oś" jednostka="kN" wartosc={poziome.H} miejsca={1} krok={1} {...zGranic('silaBezZnaku')} onZmiana={(H) => edytuj(gest('H'), zPoziomymi(o, { ...poziome, H }))} />
+                <Pole nazwa={<Dymek tresc="Siła działa na główce szyny, więc skręca belkę."><span>Wysokość nad belką</span></Dymek>} jednostka="mm" wartosc={poziome.ramie} miejsca={0} krok={10} {...zGranic('wysieg')} onZmiana={(ramie) => edytuj(gest('ramie'), zPoziomymi(o, { ...poziome, ramie }))} />
               </>
             ) : null}
           </Wiecej>
@@ -265,6 +268,18 @@ function Szczegoly({ o, L }: { o: Obciazenie; L: number }): ReactNode {
 }
 
 type Pojazd = Extract<Obciazenie, { rodzaj: 'pojazd' }>;
+
+function OsiePozaBelka({ o, L }: { o: Pojazd; L: number }) {
+  const poza = o.przejazd ? [] : osiePozaPretem(o, L);
+
+  if (poza.length === 0) return null;
+
+  return (
+    <p role="status" className={css.dopisek}>
+      {poza.map(({ nr, przedPoczatkiemM, zaKoncemM }) => `Oś ${nr} stoi ${zJednostka(przedPoczatkiemM || zaKoncemM, 'polozenie')} ${przedPoczatkiemM > 0 ? 'przed początkiem' : 'za końcem'} belki, więc jej nie obciąża.`).join(' ')}
+    </p>
+  );
+}
 /** Hamowanie wózka: jedna dziesiąta nacisku koła, tyle samo co dla suwnicy podwieszonej (research/12, 2.8). Dokładną wartość podaje karta suwnicy. */
 const SILA_POZIOMA = 0.1;
 const zPoziomymi = (o: Pojazd, poziome: Pojazd['poziome'] | null) => (p: Projekt): Projekt => ({

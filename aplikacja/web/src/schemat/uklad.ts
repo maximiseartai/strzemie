@@ -9,6 +9,7 @@ import { PLYTKA } from '../ui/etykiety.ts';
 import { wartosc, type KtoraWartosc } from './gest.ts';
 import { drogaDoPodpisu, rozlozNadSilami, szerokoscPodpisu, wolneMiejsce, WYS_RZEDU_PODPISOW, type Napis, type Punkt } from './podpisy.ts';
 import { rozlozRzedy, wzdluzBelki, zsumuj, type Rozlozone, type Rzedy } from './rzedy.ts';
+import { wPare, wymagane } from '@strzemie/silnik/krotki';
 
 export interface Pasmo {
   o: Rozlozone;
@@ -169,7 +170,7 @@ export function policzUklad(p: Projekt, os: OsX, { wysokie, rzut = 'boku', aktyw
   const rzedy = trzymane?.rzedy ?? rozlozRzedy(odcinki, wymiary.najwiecejRzedow, zaznaczone);
   const wysRzedu = tor + PODPIS_NAD_PASMEM + PLYTKA.wysokosc + MIEDZY_RZEDAMI;
   const nadRzedami = rzedy.ile ? wymiary.nadBelka + rzedy.ile * wysRzedu : 0;
-  const [minStrzalka, maxStrzalka] = rzedy.ile ? wymiary.nadPasmami.map((v) => nadRzedami + v) as [number, number] : wymiary.strzalkaBezPasm;
+  const [minStrzalka, maxStrzalka] = rzedy.ile ? wPare(wymiary.nadPasmami, (v) => nadRzedami + v) : wymiary.strzalkaBezPasm;
 
   const yBazy = (nr: number) => -wymiary.nadBelka - nr * wysRzedu;
   const yPodpisu = (nr: number) => yBazy(nr) - tor - PODPIS_NAD_PASMEM - PLYTKA.wysokosc / 2;
@@ -242,7 +243,7 @@ export function policzUklad(p: Projekt, os: OsX, { wysokie, rzut = 'boku', aktyw
     const d = dlugosc(Math.max(...o.osie.map((v) => v.P)));
     const strzalki = o.osie.map((v) => strzalka(o.x + v.dx, v.P, d));
 
-    return { o, strzalki, kotwica: { x: (strzalki[0]!.x + strzalki.at(-1)!.x) / 2, y: -d } };
+    return { o, strzalki, kotwica: { x: (wymagane(strzalki[0], 'strzałka').x + wymagane(strzalki.at(-1), 'strzałka').x) / 2, y: -d } };
   }
 
   zwezPolaChwytania(punktowe.flatMap((s) => s.strzalki));
@@ -258,7 +259,7 @@ export function policzUklad(p: Projekt, os: OsX, { wysokie, rzut = 'boku', aktyw
 
     return {
       id: o.id, ktora, nazwyOdNajdluzszej: dopisek ? [null] : nazwy, wartosc: tekstWartosci(o, ktora), dopisek, kotwica,
-      waznosc: o.id === zaznaczone ? 2 : najwiekszaWartosc(o) / najwieksza.get(o.rodzaj)!, aktywny,
+      waznosc: o.id === zaznaczone ? 2 : najwiekszaWartosc(o) / wymagane(najwieksza.get(o.rodzaj), 'największa wartość'), aktywny,
     };
   };
 
@@ -268,7 +269,7 @@ export function policzUklad(p: Projekt, os: OsX, { wysokie, rzut = 'boku', aktyw
 
   const naPasmach = pasma.filter(({ o }) => !opisane.has(o.id)).flatMap((pasmo) => {
     const { o, x1, x2 } = pasmo;
-    const nr = rzedy.tor.get(o.id)!;
+    const nr = wymagane(rzedy.tor.get(o.id), 'tor');
     const wRzedzie = pasma.filter((v) => v !== pasmo && rzedy.tor.get(v.o.id) === nr);
     const od = Math.max(2, x1 - 400, ...wRzedzie.filter((v) => v.x2 <= x1 + 0.5).map((v) => v.x2 + 4));
     const doo = Math.min(os.szerokosc - 2, x2 + 400, ...wRzedzie.filter((v) => v.x1 >= x2 - 0.5).map((v) => v.x1 - 4));
@@ -282,7 +283,8 @@ export function policzUklad(p: Projekt, os: OsX, { wysokie, rzut = 'boku', aktyw
   }).sort((a, b) => (a.do - a.od) - (b.do - b.od));
 
   const doGory = new Set<Napis>();
-  const razem = rzedy.razem && pasmoRazem(odcinki.filter((o) => rzedy.razem!.ids.includes(o.id)), rzedy.razem.tor);
+  const { razem: zlozone } = rzedy;
+  const razem = zlozone && pasmoRazem(odcinki.filter((o) => zlozone.ids.includes(o.id)), zlozone.tor);
   let podpisyPasm: PodpisObciazenia[] = [];
 
   for (let wszystkieStoja = false; !wszystkieStoja;) {
@@ -348,8 +350,14 @@ export function policzUklad(p: Projekt, os: OsX, { wysokie, rzut = 'boku', aktyw
   const podpisyNadSilami = nadSilami.map((v): PodpisObciazenia => {
     const { id, ktora } = v.napis;
     const kotwica = punktowe.find((q) => q.o.id === id)?.kotwica;
-    const pasmo = pasma.find((q) => q.o.id === id);
-    const koniec = kotwica ?? { x: v.napis.kotwica, y: pasmo!.yBaza - Math.abs(ktora === 'koniec' ? pasmo!.h2 : pasmo!.h1) };
+
+    const naPasmie = () => {
+      const pasmo = wymagane(pasma.find((q) => q.o.id === id), 'pasmo obciążenia');
+
+      return { x: v.napis.kotwica, y: pasmo.yBaza - Math.abs(ktora === 'koniec' ? pasmo.h2 : pasmo.h1) };
+    };
+
+    const koniec = kotwica ?? naPasmie();
 
     return {
       id, ktora, nazwa: v.nazwa, wartosc: v.napis.wartosc, dopisek: v.napis.dopisek, x: v.x, y: ySpoduRzedu(v.rzad) - PLYTKA.wysokosc / 2, szerokosc: v.szerokosc,
@@ -362,7 +370,7 @@ export function policzUklad(p: Projekt, os: OsX, { wysokie, rzut = 'boku', aktyw
 
   return przesunWDol({
     wysokosc: Math.ceil(nadBelka + hBelki + wymiary.pod), yGora: 0, yDol: hBelki, pasma, razem, punktowe, nieruchome,
-    podpisy: [...podpisyPasm, ...podpisyNadSilami].sort((a, b) => kolejnosc.get(a.id)! - kolejnosc.get(b.id)! || Number(a.ktora === 'koniec') - Number(b.ktora === 'koniec')),
+    podpisy: [...podpisyPasm, ...podpisyNadSilami].sort((a, b) => wymagane(kolejnosc.get(a.id), 'miejsce w kolejności') - wymagane(kolejnosc.get(b.id), 'miejsce w kolejności') || Number(a.ktora === 'koniec') - Number(b.ktora === 'koniec')),
   }, nadBelka);
 
   function pasmoRazem(czesci: readonly Rozlozone[], nr: number): PasmoRazem {
@@ -372,7 +380,7 @@ export function policzUklad(p: Projekt, os: OsX, { wysokie, rzut = 'boku', aktyw
     const skala = naj === 0 ? 0 : tor / Math.abs(naj);
     const opis = `Razem ${czesci.length} ${odmiana(czesci.length, 'inne', 'inne', 'innych')}`;
     const tekst = `${stala ? '' : 'do '}${zJednostka(naj, 'liniowe')}`;
-    const x1 = os.doPx(suma[0]!.x1);
+    const x1 = os.doPx(wymagane(suma[0], 'odcinek sumy').x1);
     const y = yPodpisu(nr);
     const linie = liniePrzezRzedy(y).map((x) => ({ od: x - OBOK_LINII, do: x + OBOK_LINII }));
     const krotko = `Razem ${czesci.length}`;

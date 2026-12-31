@@ -1,11 +1,10 @@
 /** Dane belki: pięć wierszy z bieżącą wartością. Otwarta jest najwyżej jedna grupa. */
 import type { ComponentType, KeyboardEvent } from 'react';
 import { zJednostka } from '../format.ts';
-import { cofnij, useProjekt } from '../stan/projekt.ts';
-import { useUklad, zamknijPret, type InnaGrupa } from '../stan/uklad.ts';
+import { odwolajGestBelki, useProjekt } from '../stan/projekt.ts';
+import { useUklad, zamknijElement, type InnaGrupa } from '../stan/uklad.ts';
 import { otworz, useWidok, type GrupaDanych } from '../stan/widok.ts';
 import { jestZRamy } from '@strzemie/edycja/z-ramy';
-import { pilnujStropow } from '../strop/edycja.ts';
 import Belka from './Belka.tsx';
 import Materialy from './Materialy.tsx';
 import Obciazenia from './Obciazenia.tsx';
@@ -20,8 +19,6 @@ import { ZnakKonstrukcji } from '../ui/znaki.tsx';
 import css from './dane.module.css';
 
 const TRESC: Record<GrupaDanych, ComponentType> = { belka: Belka, przekroj: Przekroj, materialy: Materialy, zbrojenie: Zbrojenie, obciazenia: Obciazenia };
-
-pilnujStropow();
 
 export default function Dane() {
   const otwarte = useWidok((s) => s.otwarte);
@@ -58,7 +55,7 @@ function Rozmiar() {
   return (
     <>
       <p>Długość i podpory tego pręta wynikają z rysunku konstrukcji.</p>
-      <Przyciski><Przycisk znak={ZnakKonstrukcji} onClick={zamknijPret}>Zmień na rysunku</Przycisk></Przyciski>
+      <Przyciski><Przycisk znak={ZnakKonstrukcji} onClick={zamknijElement}>Zmień na rysunku</Przycisk></Przyciski>
     </>
   );
 }
@@ -70,7 +67,7 @@ function klawiszPola(e: KeyboardEvent<HTMLElement>): void {
     e.preventDefault();
     dalej(e.target);
   } else if (e.key === 'Escape') {
-    if (useProjekt.getState().gest !== null) cofnij();
+    odwolajGestBelki();
     e.preventDefault();
     e.target.blur();
   }

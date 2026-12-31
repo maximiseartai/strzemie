@@ -1,0 +1,254 @@
+{
+  "obietnice": {
+    "NiePeknieTylkoNiosaca": "Gdy program skończył liczyć, „choć by nie pękła” stoi tylko przy belce, która naprawdę niesie.",
+    "NieZapewniaZaWczesnie": "Po zmianie belki program nie mówi „choć by nie pękła”, dopóki nie zbada tej nowej.",
+    "PekaTylkoPekajaca": "„Belka pęka” i „Gdzie pęknie?” stoją tylko przy belce, która naprawdę pęka.",
+    "PytaTylkoOPekajaca": "Program pyta „gdzie pęknie?” tylko o belkę, która pęknie.",
+    "NowaBelkaCala": "Nowo otwarta belka nie leży pęknięta, zanim program ją zbada.",
+    "FilmTejBelki": "Kawałki i film na bryle pochodzą z belki, która jest na ekranie.",
+    "WyborTejBelki": "„Twój wybór: 2,00 m” stoi tylko przy belce, przy której ktoś naprawdę wybierał.",
+    "PytanieBezPodpowiedzi": "Obok pytania „gdzie pęknie?” nie leżą kawałki, bo zdradzają odpowiedź.",
+    "PytanieGdyWidacBelke": "Pytanie „gdzie pęknie?” stoi tylko wtedy, gdy widać całą belkę, a nie obok wykresów, które zdradzają odpowiedź.",
+    "WRuchuCala": "Dopóki ktoś ciągnie obciążenie albo wpisuje liczbę, belka jest cała: bez pytania, filmu i zdania o pękaniu.",
+    "PekajacaMaZdanie": "Belka, o której program wie, że pęka, dostaje pytanie albo zdanie, także wtedy, gdy filmu nie udało się policzyć.",
+    "WynikTejBelki": "Gdy program skończył liczyć, zna wynik belki z ekranu albo wie, że jej nie zbada, a nie pamięta poprzedniej.",
+    "FilmuNieMaNaprawde": "Zdanie „Filmu nie ma” nie stoi wtedy, gdy film tej belki właśnie się liczy.",
+    "NieudanaProbaMaZdanie": "Gdy samej próby nie udało się policzyć, program to mówi, zamiast milczeć."
+  },
+  "kod": {
+    "aplikacja/web/src/stan/pekanie.ts": [
+      "nowoOtwarta",
+      "jakaByla",
+      "pomiarNiesie",
+      "poZmianie",
+      "poPomiarze",
+      "ocen",
+      "wlacz",
+      "zFilmem",
+      "poWskazaniu",
+      "poBadaniu",
+      "poPytaniu",
+      "moznaZgadywac",
+      "pytajJeszczeRaz",
+      "mowiZeNiesie"
+    ],
+    "aplikacja/web/src/stan/zniszczenie.ts": [
+      "oTej",
+      "mozePytac",
+      "zmienZapis",
+      "odpowiedzNaPytanie",
+      "zgadnij",
+      "odejdzOdPytania",
+      "obejrzyjOdPoczatku",
+      "okolicznosci",
+      "zbadajBelke",
+      "zmierz",
+      "poZmianieBelki",
+      "zdanieOPeknieciu"
+    ],
+    "aplikacja/web/src/stan/liczydlo.ts": [
+      "NAJDLUZEJ_MS",
+      "dolacz",
+      "toSamo",
+      "liczenie",
+      "zapytajONosnosc",
+      "PAMIETANE",
+      "zapamietaj",
+      "zbadaj"
+    ],
+    "aplikacja/web/src/stan/zniszczenie.worker.ts": [
+      "zbadaj",
+      "policzRuch"
+    ],
+    "aplikacja/web/src/stan/pokaz.ts": [
+      "utworzPokaz"
+    ],
+    "aplikacja/web/src/stan/projekt.ts": [
+      "zmienProjekt",
+      "zakonczGest",
+      "cofnij",
+      "ponow",
+      "otworzProjekt"
+    ],
+    "aplikacja/web/src/stan/dokument.ts": [
+      "migawka"
+    ],
+    "aplikacja/web/src/stan/kroki.ts": [
+      "oknoNa"
+    ],
+    "aplikacja/web/src/stan/uklad.ts": [
+      "doProby",
+      "otworzPret"
+    ],
+    "aplikacja/web/src/scena/pola.ts": [
+      "wMiejscu",
+      "utworzPola"
+    ],
+    "aplikacja/web/src/scena/Odtwarzacz.tsx": [
+      "Odtwarzacz"
+    ],
+    "aplikacja/web/src/stan/kolejka-watku.ts": [
+      "zbudujKolejke"
+    ],
+    "aplikacja/web/src/stan/wykonawcy.ts": [
+      "jedenWatek"
+    ],
+    "aplikacja/web/src/stan/pracownik.ts": [
+      "odpowiadajKawalkami"
+    ]
+  },
+  "mutacje": [
+    {
+      "nazwa": "wynik innej belki przyjęty jak własny",
+      "gdzie": "zniszczenie.ts zbadajBelke, z.belka === belka",
+      "zamien": [
+        "OInnej(s, b) == s.zapis.belka # b",
+        "OInnej(s, b) == FALSE"
+      ],
+      "lamie": "NiePeknieTylkoNiosaca",
+      "konfiguracja": "Pekanie-szeroko.cfg"
+    },
+    {
+      "nazwa": "pomiar sprzed zmiany zostaje po puszczeniu",
+      "gdzie": "pekanie.ts poZmianie, niesieWedlugPomiaru",
+      "zamien": [
+        "!.pomiar = IF wGescie \\/ pomiar = b THEN pomiar ELSE NIC",
+        "!.pomiar = pomiar"
+      ],
+      "lamie": "NieZapewniaZaWczesnie",
+      "konfiguracja": "Pekanie-ciagniecie.cfg"
+    },
+    {
+      "nazwa": "po otwarciu innej belki zostaje, że poprzednia pękała",
+      "gdzie": "pekanie.ts poZmianie, inna sesja",
+      "zamien": [
+        "!.zapis = NowoOtwarta(b)]",
+        "!.zapis.belka = b]"
+      ],
+      "lamie": "PekaTylkoPekajaca",
+      "konfiguracja": "Pekanie-szeroko.cfg"
+    },
+    {
+      "nazwa": "program pyta, zanim sprawdzi, czy belka niesie",
+      "gdzie": "pekanie.ts ocen, mnoznikGraniczny",
+      "zamien": [
+        "ELSE IF b \\in Niosace THEN [z EXCEPT !.stan = \"niesie\", !.wynik = b]",
+        "ELSE IF FALSE THEN z"
+      ],
+      "lamie": "PytaTylkoOPekajaca",
+      "konfiguracja": "Pekanie-szeroko.cfg"
+    },
+    {
+      "nazwa": "otwarcie innej belki nie zaczyna zapisu od nowa",
+      "gdzie": "pekanie.ts poZmianie, inna sesja",
+      "zamien": [
+        "!.zapis = NowoOtwarta(b)]",
+        "!.zapis.belka = b]"
+      ],
+      "lamie": "NowaBelkaCala",
+      "konfiguracja": "Pekanie-szeroko.cfg"
+    },
+    {
+      "nazwa": "film poprzedniej belki przechodzi na następną",
+      "gdzie": "pekanie.ts poZmianie, ruch",
+      "zamien": [
+        "[NowoOtwarta(b) EXCEPT !.poprzednia = JakaByla(z),",
+        "[NowoOtwarta(b) EXCEPT !.ruch = z.ruch, !.poprzednia = JakaByla(z),"
+      ],
+      "lamie": "FilmTejBelki",
+      "konfiguracja": "Pekanie-szeroko.cfg"
+    },
+    {
+      "nazwa": "wybór przechodzi na następną belkę",
+      "gdzie": "pekanie.ts poZmianie",
+      "zamien": [
+        "[NowoOtwarta(b) EXCEPT !.poprzednia = JakaByla(z),",
+        "[NowoOtwarta(b) EXCEPT !.wybor = z.wybor, !.poprzednia = JakaByla(z),"
+      ],
+      "lamie": "WyborTejBelki",
+      "konfiguracja": "Pekanie-szeroko.cfg"
+    },
+    {
+      "nazwa": "„Zgadnij, gdzie” zostawia kawałki",
+      "gdzie": "pekanie.ts pytajJeszczeRaz",
+      "zamien": [
+        "!.zapis.stan = \"pytanie\", !.zapis.film = NIC]",
+        "!.zapis.stan = \"pytanie\"]"
+      ],
+      "lamie": "PytanieBezPodpowiedzi",
+      "konfiguracja": "Pekanie-szeroko.cfg"
+    },
+    {
+      "nazwa": "odejście od belki nie kończy pytania",
+      "gdzie": "zniszczenie.ts odejdzOdPytania",
+      "zamien": [
+        "IF zapis.stan = \"pytanie\" /\\ ~MozePytac(s) THEN",
+        "IF FALSE THEN"
+      ],
+      "lamie": "PytanieGdyWidacBelke",
+      "konfiguracja": "Pekanie-szeroko.cfg"
+    },
+    {
+      "nazwa": "pytanie pada także na wykresach",
+      "gdzie": "zniszczenie.ts okolicznosci, wolnoPytac",
+      "zamien": [
+        "/\\ ~s.bezPytan /\\ MozePytac(s) THEN",
+        "/\\ ~s.bezPytan THEN"
+      ],
+      "lamie": "PytanieGdyWidacBelke",
+      "konfiguracja": "Pekanie-szeroko.cfg"
+    },
+    {
+      "nazwa": "wynik przyjęty w trakcie ciągnięcia",
+      "gdzie": "zniszczenie.ts zbadajBelke, gest !== null",
+      "zamien": [
+        "IF s.gest \\/ OInnej(s, b) THEN s",
+        "IF OInnej(s, b) THEN s"
+      ],
+      "lamie": "WRuchuCala",
+      "konfiguracja": "Pekanie-ciagniecie.cfg"
+    },
+    {
+      "nazwa": "awaria filmu przychodzi bez słowa",
+      "gdzie": "liczydlo.ts zbadaj, stan nieudane",
+      "zamien": [
+        "ruch |-> \"awaria\"]))",
+        "ruch |-> \"brak\"]))"
+      ],
+      "lamie": "PekajacaMaZdanie",
+      "konfiguracja": "Pekanie-szeroko.cfg"
+    },
+    {
+      "nazwa": "po puszczeniu obciążenia nikt nie bada belki",
+      "gdzie": "zniszczenie.ts poZmianieBelki, puszczono",
+      "zamien": [
+        "Potem(ZbadajBelke([Teraz EXCEPT !.gest = FALSE, !.zapis = PoZmianie(zapis, belka, FALSE)]))",
+        "Potem([Teraz EXCEPT !.gest = FALSE, !.zapis = PoZmianie(zapis, belka, FALSE)])"
+      ],
+      "lamie": "WynikTejBelki",
+      "konfiguracja": "Pekanie-ciagniecie.cfg"
+    },
+    {
+      "nazwa": "awaria poprzedniego liczenia zostaje przy nowym",
+      "gdzie": "pekanie.ts poBadaniu, ruch",
+      "zamien": [
+        "IF w.ruch = \"brak\" THEN NIC ELSE",
+        "IF w.ruch = \"brak\" THEN z.ruch ELSE"
+      ],
+      "lamie": "FilmuNieMaNaprawde",
+      "konfiguracja": "Pekanie-szeroko.cfg"
+    },
+    {
+      "nazwa": "awaria próby milczy",
+      "gdzie": "pekanie.ts ocen, ruch === awaria",
+      "zamien": [
+        "IF ~w.proba THEN [z EXCEPT !.stan = \"nieudana\"]",
+        "IF ~w.proba THEN [z EXCEPT !.stan = \"bezOceny\"]"
+      ],
+      "lamie": "NieudanaProbaMaZdanie",
+      "konfiguracja": "Pekanie-szeroko.cfg"
+    }
+  ],
+  "znane": {},
+  "potwierdzono": "64b15dff2206"
+}

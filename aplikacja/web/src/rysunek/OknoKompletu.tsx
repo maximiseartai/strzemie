@@ -5,7 +5,7 @@ import { spakuj } from '@strzemie/wymiana';
 import { nazwaPliku } from '../api/klient.ts';
 import { pobierzPlik } from '../api/zapis.ts';
 import type { Format } from '../prety/arkusz.ts';
-import { FORMATY, Kartki, OknoKartek, PodgladKartek } from '../prety/OknoKartek.tsx';
+import { FORMATY, OknoKartek, PodgladKartek } from '../prety/OknoKartek.tsx';
 import wydruk from '../prety/wydruk.module.css';
 import { useTeczka } from '../stan/teczka.ts';
 import { useUklad } from '../stan/uklad.ts';
@@ -36,7 +36,7 @@ function Arkusze({ komplet, zeSlupemStropu }: { komplet: Komplet; zeSlupemStropu
 
   return (
     <PodgladKartek
-      tytul={TYTUL} nazwa={komplet.obiekt} format={format}
+      tytul={TYTUL} nazwa={komplet.obiekt} format={format} kartki={kartki}
       narzedzia={(
         <>
           {zeSlupemStropu ? <OpcjePretow zRyglem={false} /> : null}
@@ -44,9 +44,7 @@ function Arkusze({ komplet, zeSlupemStropu }: { komplet: Komplet; zeSlupemStropu
           <Przycisk znak={Download} aria-label="DXF, pobierz plik" onClick={() => void pobierzDxf(komplet)}>DXF</Przycisk>
         </>
       )}
-    >
-      <Kartki kartki={kartki} format={format} />
-    </PodgladKartek>
+    />
   );
 }
 

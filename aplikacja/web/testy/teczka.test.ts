@@ -12,9 +12,9 @@ import { otworzProjekt, useProjekt, zakonczGest, zmienProjekt } from '../src/sta
 import { otworzTeczke, useTeczka, zakonczGestTeczki, zmienTeczke } from '../src/stan/teczka.ts';
 import { ustawPrzekroj, zmienElement as zmienElementSlupa, zmienZbrojenie, zSlupem } from '@strzemie/edycja/slup';
 import { wynikSlupa } from '../src/slup/wynik.ts';
-import { otworzPret, useUklad, wrocDoStropu, zakonczGestUkladu, zamknijPret, zmienUklad } from '../src/stan/uklad.ts';
+import { useUklad, zakonczGestUkladu, zamknijElement, zmienUklad } from '../src/stan/uklad.ts';
 import { policzona, ustawBok, ustawKsztalt } from '../src/stopa/model.ts';
-import { otwartyElement, pasmoPlyty, plytaZPasma, type PasmoPlyty } from '../src/teczka/elementy.ts';
+import { pasmoPlyty, plytaZPasma, type PasmoPlyty } from '../src/teczka/elementy.ts';
 import { bryly, strumien } from '../src/teczka/geometria.ts';
 import { miejsceLinii, przesunLinie, ustawHale, ustawLiczbe, ustawPrzeslo } from '@strzemie/edycja/linie';
 import { otworzElement } from '../src/teczka/otworz.ts';
@@ -43,7 +43,7 @@ const teczka = () => useTeczka.getState().teczka!;
 const element = <R extends Element['rodzaj']>(t: Teczka, id: string, _rodzaj: R) => t.elementy.find((e): e is Extract<Element, { rodzaj: R }> => e.id === id)!;
 const otworz = (id: string, nr = 0) => {
   otworzTeczke(stropHali());
-  otworzPret(otwartyElement(teczka(), id, nr, 'najgorsza')!);
+  otworzElement(id, nr);
 };
 const naStyku = (t: Teczka, id: string, podpora: string) => skrajneStyku(silySztuki(policzSily(t), id, 0)!.oddaje.find((o) => o.podpora === podpora)!.sila.zajecia);
 
@@ -68,7 +68,7 @@ describe('strop jako trzeci dokument', () => {
 
   it('strop z pliku albo linku przechodzi przez schemat, a zepsuty mówi zdaniem, co jest nie tak', () => {
     const t = stropHali();
-    expect(sprawdzTresc(JSON.parse(JSON.stringify(t)))).toEqual({ ok: true, tresc: t });
+    expect(sprawdzTresc(JSON.parse(JSON.stringify(t)))).toEqual({ ok: true, tresc: t, zmiany: [] });
     expect(sprawdzTresc({ ...t, elementy: [{ id: 'x' }] })).toEqual({ ok: false, powod: 'To nie jest strop ze Strzemienia.' });
     expect(sprawdzTresc({ ...t, wersja: 2 })).toMatchObject({ ok: false, powod: expect.stringMatching(/nowszej wersji programu/) });
   });
@@ -110,13 +110,13 @@ describe('słup i stopa na własnych ekranach', () => {
     expect([...baza.values()].map((q) => [q.nazwa, (q.projekt as { rodzaj?: string }).rodzaj])).toEqual([['Strop hali', 'teczka']]);
     expect(baza.get('p1')!.projekt).toEqual(JSON.parse(JSON.stringify(teczka())));
     expect(slup().przekroj).toEqual({ ksztalt: 'prostokat', b: 400, h: 400 });
-    wrocDoStropu();
+    zamknijElement();
     expect([naEkranieStrop(), dokument().zrodlo?.id]).toEqual([true, 'p1']);
   });
 
-  it('samo obejrzenie niczego nie zmienia, a cała praca w elemencie to jeden krok cofania', () => {
+  it('samo obejrzenie niczego nie zmienia, a po powrocie cofa się zmiana po zmianie', () => {
     wejdz(stropHali(), 'slup');
-    wrocDoStropu();
+    zamknijElement();
     expect([teczka(), useTeczka.getState().przeszlosc.length]).toEqual([stropHali(), 0]);
     const przed = teczka();
     otworzElement('slup');
@@ -128,15 +128,17 @@ describe('słup i stopa na własnych ekranach', () => {
     cofnijNaEkranie();
     expect(slup().przekroj).toMatchObject({ b: 400 });
     ponowNaEkranie();
-    wrocDoStropu();
+    zamknijElement();
     expect(slup().przekroj).toMatchObject({ b: 450 });
+    cofnijNaEkranie();
+    expect(slup().przekroj).toMatchObject({ b: 400 });
     cofnijNaEkranie();
     expect(teczka()).toBe(przed);
     otworzElement('slup');
     zmienUklad((q) => ustawPrzekroj(q, ID_SLUPA, { ksztalt: 'kolo', srednica: 400 }));
     zakonczGestUkladu();
     cofnijNaEkranie();
-    wrocDoStropu();
+    zamknijElement();
     expect(teczka()).toBe(przed);
     expect(useTeczka.getState().przeszlosc).toHaveLength(0);
   });
@@ -158,13 +160,13 @@ describe('słup i stopa na własnych ekranach', () => {
     expect([slup().przekroj, slup().zbrojenie]).toEqual([{ ksztalt: 'prostokat', b: 400, h: 400 }, undefined]);
     zmienUklad((q) => zmienZbrojenie(q, ID_SLUPA, (z) => ({ ...z })));
     expect(slup().zbrojenie).toMatchObject({ prety: { uklad: 'boki' }, odchylkaOtuliny: 10 });
-    wrocDoStropu();
+    zamknijElement();
     otworzElement('stopa');
-    const { zeStropu } = useUklad.getState();
-    expect(zeStropu!.przyklad(u())).toBe(true);
+    const przyklad = () => useUklad.getState().zeStropu?.przyklad(u());
+    expect(przyklad()).toBe(true);
     expect(stopa().zbrojenie).toBeUndefined();
     zmienUklad((q) => ustawBok(q, 'B', 3));
-    expect(zeStropu!.przyklad(u())).toBe(false);
+    expect(przyklad()).toBe(false);
     expect(stopa()).toMatchObject({ B: 3, L: 2, zbrojenie: { dolem: 'B' } });
   });
 
@@ -180,7 +182,7 @@ describe('słup i stopa na własnych ekranach', () => {
     const r = policzona(useUklad.getState().uklad!);
     expect(stopa()).toMatchObject({ L: 3, ustawienia: { wyzszeStopnie: [expect.anything()] } });
     expect(r.ok && Math.max(...r.wynik.sprawdzenia.filter((s) => s.grupa === 'nosnosc' && s.status !== 'nieDotyczy').map((s) => s.wytezenie))).toBeCloseTo(wykorzystanie(teczka(), 'stopa'), 9);
-    wrocDoStropu();
+    zamknijElement();
     expect(zTeczka.parse(JSON.parse(JSON.stringify(teczka())))).toEqual(teczka());
   });
 
@@ -207,7 +209,7 @@ describe('słup i stopa na własnych ekranach', () => {
       const u = useUklad.getState().uklad!;
       expect([useUklad.getState().zeStropu!.uwaga, useUklad.getState().zeStropu!.naStope]).toEqual(['', null]);
       expect(co === 'slup' ? policzSlupUkladu(u, ID_SLUPA).ok : policzona(u).ok).toBe(true);
-      wrocDoStropu();
+      zamknijElement();
       expect(teczka()).toBe(t);
     }
   });
@@ -227,7 +229,7 @@ describe('żebro i płyta otwarte jak belka', () => {
   it('samo obejrzenie niczego nie zmienia, a siły ze stropu nigdy nie trafiają do dokumentu', () => {
     otworz('zebro');
     expect(useProjekt.getState().projekt.obciazenia.filter(zeStropu)).toHaveLength(3);
-    zamknijPret();
+    zamknijElement();
     expect(teczka()).toEqual(stropHali());
     expect(useTeczka.getState().przeszlosc).toHaveLength(0);
     otworz('zebro');
@@ -238,7 +240,7 @@ describe('żebro i płyta otwarte jak belka', () => {
     expect(zTeczka.safeParse(teczka()).success).toBe(true);
   });
 
-  it('wyższe żebro waży więcej już na ekranie belki, a podciąg dostaje większą siłę. Po powrocie to jeden krok cofania', async () => {
+  it('wyższe żebro waży więcej już na ekranie belki, a podciąg dostaje większą siłę. Po powrocie cofa się zmiana po zmianie', async () => {
     otworz('zebro');
     const ciezar = () => useProjekt.getState().projekt.obciazenia.find((o) => o.nazwa === 'Ciężar własny bez płyty') as { q1: number };
     const [przed, silaPrzed] = [teczka(), naStyku(teczka(), 'zebro', 'B').stale];
@@ -249,9 +251,11 @@ describe('żebro i płyta otwarte jak belka', () => {
     }
     expect(ciezar().q1).toBeCloseTo(0.25 * 0.5 * 25, 9);
     expect(naStyku(teczka(), 'zebro', 'B').stale).toBeGreaterThan(silaPrzed + 4);
-    zamknijPret();
+    zamknijElement();
     await zapisz();
     expect(baza.get('p1')!.projekt).toEqual(JSON.parse(JSON.stringify(teczka())));
+    cofnijNaEkranie();
+    expect(element(teczka(), 'zebro', 'belka').projekt.przekroj.h).toBe(550);
     cofnijNaEkranie();
     expect(teczka()).toBe(przed);
   });
@@ -267,7 +271,7 @@ describe('żebro i płyta otwarte jak belka', () => {
     expect(element(teczka(), 'zebro', 'belka').projekt.zbrojenie.polki).toEqual({ srednica: 10, rozstaw: 150, zamkniete: false });
     zakonczGest();
     cofnijNaEkranie();
-    zamknijPret();
+    zamknijElement();
     expect(teczka()).toEqual(stropHali());
     expect(useTeczka.getState().przeszlosc).toHaveLength(0);
     otworz('podciag');
@@ -280,7 +284,7 @@ describe('żebro i płyta otwarte jak belka', () => {
     zmienProjekt((p) => ({ ...p, przekroj: { ...p.przekroj, h: 700 } }));
     zakonczGest();
     cofnijNaEkranie();
-    zamknijPret();
+    zamknijElement();
     expect(teczka()).toBe(przed);
     expect(useTeczka.getState().przeszlosc).toHaveLength(0);
   });
@@ -309,7 +313,7 @@ describe('żebro i płyta otwarte jak belka', () => {
     otworz('plyta');
     const przed = naStyku(teczka(), 'stopa', 'podstawa').stale;
     zmienProjekt((p) => ({ ...p, przekroj: { ksztalt: 'prostokat', b: 1000, h: 160 } }));
-    zamknijPret();
+    zamknijElement();
     zakonczGestTeczki();
     expect(['zebro', 'podciag'].map((id) => element(teczka(), id, 'belka').projekt.przekroj)).toMatchObject([{ hf: 160 }, { hf: 160 }]);
     expect(naStyku(teczka(), 'stopa', 'podstawa').stale).toBeGreaterThan(przed + 50);

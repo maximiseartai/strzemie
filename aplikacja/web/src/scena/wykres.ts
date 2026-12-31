@@ -6,6 +6,7 @@ import { WYKRES_DO_PODLOGI } from './kadr.ts';
 import type { MiejsceEtykiety } from './obciazenia.ts';
 import type { WykresPol } from './pola.ts';
 import { odksztalc, przechyl, type Cel } from './wskazanie.ts';
+import { element, wymagane } from '@strzemie/silnik/krotki';
 
 export type WielkoscNaBelce = 'M' | 'V';
 
@@ -14,7 +15,7 @@ const WIDAC = 0.05;
 
 const najwieksza = (t: ArrayLike<number> | null | undefined): number => {
   let naj = 0;
-  for (let i = 0; i < (t?.length ?? 0); i++) if (Math.abs(t![i]!) > naj) naj = Math.abs(t![i]!);
+  for (let i = 0; i < (t?.length ?? 0); i++) if (Math.abs(wymagane(t?.[i], 'wartość')) > naj) naj = Math.abs(wymagane(t?.[i], 'wartość'));
   return naj;
 };
 
@@ -32,8 +33,8 @@ export function pelnaSkala(max: number): number {
  * Wartości do tablicy pól. Moment leży po stronie rozciąganej: dodatni rozciąga spód i przód. Siła poprzeczna dodatnia idzie w górę
  * i do tyłu, tak jak na zwykłym wykresie widzianym z boku i z góry.
  */
-export function wykresPol({ sily }: PolaStanu, w: WielkoscNaBelce, max: number, podloga: number): WykresPol {
-  return { pion: sily[w], bok: sily.bok?.[w] ?? null, skala: ((w === 'M' ? 1 : -1) * WYKRES_DO_PODLOGI * podloga) / max };
+export function wykresPol({ x, sily }: PolaStanu, w: WielkoscNaBelce, max: number, podloga: number): WykresPol {
+  return { x, pion: sily[w], bok: sily.bok?.[w] ?? null, skala: ((w === 'M' ? 1 : -1) * WYKRES_DO_PODLOGI * podloga) / max };
 }
 
 /** Ściany, z których wychodzi wykres w bok: przód, tył i wysokość środka tej części przekroju, która wystaje najdalej, m. */
@@ -51,7 +52,7 @@ export interface PodpisWykresu {
 }
 
 /** Po jednej liczbie przy szczycie każdego wykresu. */
-export function podpisyWykresu(cel: Pick<Cel, 'model' | 'obraz'>, { sily }: PolaStanu, w: WielkoscNaBelce, { skala }: WykresPol): PodpisWykresu[] {
+export function podpisyWykresu(cel: Pick<Cel, 'model' | 'obraz'>, { x: stacje, sily }: PolaStanu, w: WielkoscNaBelce, { skala }: WykresPol): PodpisWykresu[] {
   const { model } = cel;
   const [przod, tyl, yBoku] = scianyBoczne(model.geometria).toArray();
   const wszystkich = Math.max(najwieksza(sily[w]), najwieksza(sily.bok?.[w]));
@@ -59,14 +60,14 @@ export function podpisyWykresu(cel: Pick<Cel, 'model' | 'obraz'>, { sily }: Pola
     const max = najwieksza(t);
     if (max < 0.05 || max < WIDAC * wszystkich) return [];
     const i = t.findIndex((v) => Math.abs(v) >= max * (1 - 1e-9));
-    const [x, wysokosc] = [model.x[i]!, t[i]! * skala];
+    const [x, wysokosc] = [element(stacje, i), element(t, i) * skala];
     const ku = wBok ? new Vector3(0, 0, Math.sign(wysokosc)) : new Vector3(0, -Math.sign(wysokosc), 0);
     const naWykresie = (dalej: number): Vector3 => {
       const sciana = wBok ? new Vector3(x, yBoku, wysokosc < 0 ? tyl : przod) : new Vector3(x, wysokosc < 0 ? model.geometria.h / 1000 : 0, 0);
       return odksztalc(cel, sciana).add(przechyl(model, ku.clone().multiplyScalar(Math.abs(wysokosc) + dalej)));
     };
     const odstep = 0.045 * (model.geometria.h / 1000 + model.projekt.belka.dlugosc / 10);
-    return [{ tekst: zJednostka(t[i]!, w === 'M' ? 'moment' : 'sila'), ku, miejsca: () => [1, 2.5, 4, 5.5].map((k) => ({ punkt: naWykresie(k * odstep), strona: 'na' })) }];
+    return [{ tekst: zJednostka(element(t, i), w === 'M' ? 'moment' : 'sila'), ku, miejsca: () => [1, 2.5, 4, 5.5].map((k) => ({ punkt: naWykresie(k * odstep), strona: 'na' })) }];
   };
   return [...podpis(sily[w], false), ...(sily.bok ? podpis(sily.bok[w], true) : [])];
 }

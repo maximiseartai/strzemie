@@ -1,24 +1,18 @@
-import { pathToFileURL } from 'node:url';
-
 import type { Pomiar } from '../../pakiety/silnik/testy/szybkosc.ts';
 import { zmierzNaPrzemian } from './na-przemian.ts';
+import { kandydatPierwszy as czyKandydatPierwszy } from './rozstrzygnij.ts';
 import type { WynikRundy, ZlecenieRundy } from './umowa.ts';
+import { wczytajPomiary } from './wczytaj-pomiary.ts';
 
 const { plikKandydata, plikDawny, nazwy, nr, sztuczneSpowolnienie }: ZlecenieRundy = JSON.parse(process.argv[2] ?? '{}');
 
-const kandydatPierwszy = nr % 2 === 0;
+const kandydatPierwszy = czyKandydatPierwszy(nr);
 
 let bladDawnej: string | null = null;
 
-async function wczytaj(plik: string): Promise<readonly Pomiar[]> {
-  const { POMIARY }: { readonly POMIARY: readonly Pomiar[] } = await import(pathToFileURL(plik).href);
-
-  return POMIARY;
-}
-
 async function wczytajDawne(): Promise<readonly Pomiar[]> {
   try {
-    return await wczytaj(plikDawny);
+    return await wczytajPomiary(plikDawny);
   } catch (blad) {
     bladDawnej = String(blad);
 
@@ -28,7 +22,7 @@ async function wczytajDawne(): Promise<readonly Pomiar[]> {
 
 const wczesniejDawne = kandydatPierwszy ? undefined : await wczytajDawne();
 
-const kandydaci = await wczytaj(plikKandydata);
+const kandydaci = await wczytajPomiary(plikKandydata);
 
 const dawne = wczesniejDawne ?? (await wczytajDawne());
 

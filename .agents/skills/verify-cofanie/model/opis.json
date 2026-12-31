@@ -1,0 +1,212 @@
+{
+  "obietnice": {
+    "CofnijZabieraOstatniaZmiane": "Cofnij zabiera jedną, ostatnią skończoną zmianę człowieka albo agenta: na rysunku, w otwartym elemencie, po powrocie z niego i w dymku agenta.",
+    "CofnijCosRobi": "Cofnij i Ponów świecą wtedy i tylko wtedy, gdy mają co zrobić, a kliknięcie zawsze zmienia dokument.",
+    "NaEkranieToCoZrobiono": "Po każdej zmianie, przerwanym geście, otwarciu i powrocie dokument ma dokładnie to, co w nim zrobiono.",
+    "WidzianyStanWraca": "Do każdego stanu, który ktoś widział po skończonej zmianie, da się wrócić, dopóki po cofnięciu nie zmieni się czegoś nowego.",
+    "WidacCoSieCofnelo": "Po Cofnij i Ponów widać, co się zmieniło: gdy krok nie dotyczył otwartego elementu, ekran wraca na rysunek."
+  },
+  "kod": {
+    "aplikacja/web/src/stan/kroki.ts": [
+      "bezGestu",
+      "zakonczona",
+      "zmieniona",
+      "cofnieta",
+      "ponowiona",
+      "zPodmiana",
+      "krokiW",
+      "oknoNa"
+    ],
+    "aplikacja/web/src/stan/projekt.ts": [
+      "krokiSamejBelki",
+      "edycja",
+      "zmienProjekt",
+      "zakonczGest",
+      "odwolajGestBelki",
+      "otworzProjekt"
+    ],
+    "aplikacja/web/src/stan/uklad.ts": [
+      "krokiUkladu",
+      "edycja",
+      "zmienUklad",
+      "zakonczGestUkladu",
+      "odwolajGest",
+      "zdejmijElement",
+      "zamknijElement",
+      "otworzPret",
+      "otworzZeStropu",
+      "pokazPodElementem"
+    ],
+    "aplikacja/web/src/stan/teczka.ts": [
+      "krokiTeczki"
+    ],
+    "aplikacja/web/src/stan/powierzchnia.ts": [
+      "krokiPowierzchni"
+    ],
+    "aplikacja/web/src/stan/dokument.ts": [
+      "dokument",
+      "migawka",
+      "zmienNazwe",
+      "zakoncz",
+      "przerwijNaEkranie",
+      "widacElement",
+      "krok"
+    ],
+    "aplikacja/web/src/api/dymek-cofania.ts": [
+      "powiedzOZmianie"
+    ],
+    "aplikacja/web/src/api/zapis.ts": [
+      "powrot",
+      "podmien"
+    ],
+    "aplikacja/web/src/agent/okno.ts": [
+      "trwaGest",
+      "wstaw",
+      "zapiszZmiane",
+      "wHistorii"
+    ],
+    "aplikacja/web/src/agent/ekran.ts": [
+      "otworzNaEkranie"
+    ],
+    "aplikacja/web/src/powloka/Naglowek.tsx": [
+      "PoleNazwy"
+    ],
+    "aplikacja/web/src/dane/index.tsx": [
+      "klawiszPola"
+    ],
+    "aplikacja/web/src/scena/index.tsx": [
+      "przesun",
+      "obroc"
+    ],
+    "aplikacja/web/src/teczka/elementy.ts": [
+      "zElementem",
+      "oknoBelki"
+    ],
+    "aplikacja/web/src/teczka/otworz.ts": [
+      "otworzElement",
+      "oknoUkladu",
+      "otworzWlasnyEkran"
+    ],
+    "aplikacja/web/src/uklad/otwarty-pret.ts": [
+      "otworzRygiel"
+    ],
+    "pakiety/edycja/src/rygiel.ts": [
+      "wpiszBelke"
+    ],
+    "pakiety/edycja/src/slad.ts": [
+      "zachowajWspolne",
+      "teSame"
+    ],
+    "aplikacja/web/src/stan/magazyn.ts": [
+      "create"
+    ],
+    "aplikacja/web/src/powloka/historia.ts": [
+      "historia",
+      "useHistoria"
+    ]
+  },
+  "mutacje": [
+    {
+      "nazwa": "każdy ruch gestu to osobny krok",
+      "gdzie": "kroki.ts zmieniona, warunek dalej",
+      "zamien": [
+        "LET dalej == klucz /= \"\" /\\ klucz = byla.gest",
+        "LET dalej == FALSE"
+      ],
+      "lamie": "CofnijZabieraOstatniaZmiane",
+      "konfiguracja": "Cofanie-szeroko.cfg"
+    },
+    {
+      "nazwa": "dymek agenta zostaje po zmianie człowieka",
+      "gdzie": "dymek-cofania.ts powiedzOZmianie, naZmianeDokumentu",
+      "zamien": [
+        "dymek' = (dymek /\\ d.teraz = dok.teraz)",
+        "dymek' = dymek"
+      ],
+      "lamie": "CofnijZabieraOstatniaZmiane",
+      "konfiguracja": "Cofanie-szeroko.cfg"
+    },
+    {
+      "nazwa": "pełna historia gubi najnowsze kroki zamiast najstarszych",
+      "gdzie": "kroki.ts zmieniona, slice(-LIMIT_HISTORII)",
+      "zamien": [
+        "SubSeq(s, Len(s) - LIMIT_HISTORII + 1, Len(s))",
+        "SubSeq(s, 1, LIMIT_HISTORII)"
+      ],
+      "lamie": "WidzianyStanWraca",
+      "konfiguracja": "Cofanie-wiele-zmian.cfg"
+    },
+    {
+      "nazwa": "gest odłożony na miejsce zostawia pusty krok",
+      "gdzie": "kroki.ts zakonczona, taSama",
+      "zamien": [
+        "IF d.przedGestem[1].teraz = d.teraz THEN",
+        "IF FALSE THEN"
+      ],
+      "lamie": "CofnijCosRobi",
+      "konfiguracja": "Cofanie-szeroko.cfg"
+    },
+    {
+      "nazwa": "nowa zmiana nie kasuje Ponów",
+      "gdzie": "kroki.ts zmieniona, przyszlosc: []",
+      "zamien": [
+        "przed |-> Koncowka(Append(d.przed, d.teraz)), po |-> <<>>",
+        "przed |-> Koncowka(Append(d.przed, d.teraz)), po |-> d.po"
+      ],
+      "lamie": "CofnijCosRobi",
+      "konfiguracja": "Cofanie-szeroko.cfg"
+    },
+    {
+      "nazwa": "zmiana elementu przywraca nazwę sprzed otwarcia",
+      "gdzie": "rygiel.ts wpiszBelke i elementy.ts zElementem: wszystko poza elementem pochodzi z dzisiejszego dokumentu",
+      "zamien": [
+        "teraz == [d.teraz EXCEPT ![co] = v]",
+        "teraz == [d.teraz EXCEPT ![co] = v, !.nazwa = IF co = \"nazwa\" THEN v ELSE 0]"
+      ],
+      "lamie": "NaEkranieToCoZrobiono",
+      "konfiguracja": "Cofanie-szeroko.cfg"
+    },
+    {
+      "nazwa": "Esc przywraca treść, ale nie Ponów",
+      "gdzie": "kroki.ts powrotSprzedGestu",
+      "zamien": [
+        "Przerwana(d) == IF d.gest = \"\" THEN d ELSE BezGestu(d.przedGestem[1])",
+        "Przerwana(d) == IF d.gest = \"\" THEN d ELSE BezGestu([d.przedGestem[1] EXCEPT !.po = <<>>])"
+      ],
+      "lamie": "WidzianyStanWraca",
+      "konfiguracja": "Cofanie-szeroko.cfg"
+    },
+    {
+      "nazwa": "powrót skleja pracę w elemencie w jeden krok",
+      "gdzie": "uklad.ts zdejmijElement: nie dotyka historii",
+      "zamien": [
+        "dok.gest = \"\" /\\ Otwieraj(\"\")",
+        "dok.gest = \"\" /\\ element' = \"\" /\\ UNCHANGED <<rodzaj, numer>> /\\ Spokojnie([dok EXCEPT !.przed = IF @ = <<>> THEN @ ELSE <<@[1]>>], wzor)"
+      ],
+      "lamie": "WidzianyStanWraca",
+      "konfiguracja": "Cofanie-szeroko.cfg"
+    },
+    {
+      "nazwa": "powrót gubi to, co cofnięto w elemencie",
+      "gdzie": "uklad.ts zdejmijElement: nie dotyka historii",
+      "zamien": [
+        "dok.gest = \"\" /\\ Otwieraj(\"\")",
+        "dok.gest = \"\" /\\ element' = \"\" /\\ UNCHANGED <<rodzaj, numer>> /\\ Spokojnie([dok EXCEPT !.po = <<>>], wzor)"
+      ],
+      "lamie": "WidzianyStanWraca",
+      "konfiguracja": "Cofanie-szeroko.cfg"
+    },
+    {
+      "nazwa": "element zostaje na ekranie, choć cofnięto coś poza nim",
+      "gdzie": "dokument.ts krok, zamknijElement",
+      "zamien": [
+        "\\subseteq NieWidac(element) THEN \"\"",
+        "\\subseteq NieWidac(element) THEN element"
+      ],
+      "lamie": "WidacCoSieCofnelo",
+      "konfiguracja": "Cofanie-szeroko.cfg"
+    }
+  ],
+  "znane": {},
+  "potwierdzono": "7d73622b8ce1"
+}

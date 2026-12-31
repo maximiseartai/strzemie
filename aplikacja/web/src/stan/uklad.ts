@@ -1,20 +1,21 @@
 /**
  * Konstrukcja z prętów i historia jej zmian. Program ma na ekranie jeden dokument: tę konstrukcję albo belkę ze `stan/projekt.ts`.
  *
- * Pręt konstrukcji da się otworzyć jak belkę, tak samo jak element stropu z `stan/teczka.ts`. Wszystkie widoki belki pokazują wtedy zwykły
- * `Projekt` z `stan/projekt.ts`, z własną historią, a każda jego zmiana od razu wraca do dokumentu, z którego jest. Po powrocie cała praca w
- * belce to jeden krok cofania.
+ * Pręt konstrukcji i element stropu z `stan/teczka.ts` otwierają się jak belka, słup albo stopa. To drugie okno na ten sam dokument: jego widok liczy
+ * się z dokumentu, a zmiana, cofanie i gest należą do dokumentu.
  */
 import type { ComponentType } from 'react';
+import { BEZ_HISTORII, historiaZ, krokiW, type Edycja, type Okno, type PolaHistorii, type Zmien } from './kroki.ts';
 import { create } from './magazyn.ts';
 import type { Projekt, RodzajObciazenia, WynikAnalizy, RygielPrzySlupie, SlupNaStopie } from '@strzemie/silnik';
+import type { Teczka } from '@strzemie/strop';
 import type { Uklad } from '@strzemie/uklady';
 import type { RozdzialZPozycji } from './rozdzial.ts';
 import type { MnoznikiPokazanego } from '@strzemie/edycja/rygiel';
-import { teSame } from '@strzemie/edycja/slad';
 import { przeliczStropyRamy } from '@strzemie/edycja/warstwy-rygla';
-import { otworzProjekt, useProjekt, type Zrodlo } from './projekt.ts';
+import { otworzProjekt, useProjekt, zakonczGest, type Zrodlo } from './projekt.ts';
 import type { GrupaDanych } from './widok.ts';
+import { wymagane } from '@strzemie/silnik/krotki';
 
 export interface ElementNaEkranie {
   id: string;
@@ -29,14 +30,11 @@ export interface OtwartyPret {
   nazwa: string;
   /** Mnożniki przypadków w kombinacji, z którą otwarto rygiel z zestawienia. Pokazuje ją stan obliczeniowy. Brak = ta z największym momentem. */
   pokazany?: MnoznikiPokazanego;
-  /** Belka z siłami, od której zaczyna się praca. */
-  poczatek: Projekt;
-  /** Wpisuje zmienioną belkę do dokumentu, z którego jest, i oddaje ją z siłami po tej zmianie. Ta sama belka = siły zostały. */
-  przyjmij(belka: Projekt): Projekt;
-  /** Koniec pracy w belce. Praca, którą ktoś w całości cofnął, nie zostawia pustego kroku w historii. */
-  zamknij(): void;
-  otworzPonownie(): void;
   policz(belka: Projekt, pokazany?: OtwartyPret['pokazany']): WynikAnalizy;
+  wTle?: {
+    readonly dolicz: (belka: Projekt) => (() => void) | undefined;
+    readonly jestNowsze: (belka: Projekt, wynik: WynikAnalizy) => boolean;
+  };
   /** Belka, którą zbada próba do zniszczenia. */
   doProby(belka: Projekt): Projekt;
   /** Słupy pod i nad końcami pręta, po nazwie węzła. Na bryle stoją w miejscu podpór. */
@@ -79,45 +77,45 @@ export interface ZeStropu {
   rozdzialy?: () => readonly RozdzialZPozycji[];
   /** Nikt nie wybrał jeszcze prętów, więc widać te na początek. */
   przyklad(uklad: Uklad): boolean;
-  /** Wpisuje zmieniony układ do stropu i oddaje go z siłami po tej zmianie. Ten sam układ = siły zostały. */
-  przyjmij(uklad: Uklad): Uklad;
-  zamknij(): void;
-  otworzPonownie(): void;
 }
 
-interface StanUkladu {
+export type Powrot = () => void;
+
+export interface Otwierany<Opis, Widok> {
+  readonly okno: Okno<Widok>;
+  readonly opis: () => Opis | null;
+  readonly powrot?: Powrot;
+}
+
+interface StanUkladu extends PolaHistorii<Uklad> {
   /** null = na ekranie jest belka albo strop. */
   uklad: Uklad | null;
   /** Jak w `stan/projekt.ts`: wersja, której nie trzeba zapisywać. */
   zapisany: Uklad | null;
   zrodlo: Zrodlo | null;
   sesja: number;
-  przeszlosc: Uklad[];
-  przyszlosc: Uklad[];
-  gest: string | null;
   pret: OtwartyPret | null;
   /** Słup konstrukcji otwarty we własnym widoku, po nazwie pręta. Zmienia od razu ten dokument, więc cofa się tak jak rysunek. */
   slup: string | null;
   /** Węzeł, w którym stoi stopa otwarta we własnym widoku. Tak jak słup, zmienia od razu ten dokument. */
   stopa: string | null;
   zeStropu: ZeStropu | null;
+  okno: Okno<Uklad> | null;
+  /** Dokąd wraca ekran po zamknięciu elementu. */
+  powrot: Powrot | null;
+  odswiezElement: ((gest: string | null) => void) | null;
 }
 
-const LIMIT_HISTORII = 200;
-const PUSTY: StanUkladu = { uklad: null, zapisany: null, zrodlo: null, sesja: 0, przeszlosc: [], przyszlosc: [], gest: null, pret: null, slup: null, stopa: null, zeStropu: null };
+const PUSTY: StanUkladu = { ...BEZ_HISTORII, uklad: null, zapisany: null, zrodlo: null, sesja: 0, pret: null, slup: null, stopa: null, zeStropu: null, okno: null, powrot: null, odswiezElement: null };
 
 export const useUklad = create<StanUkladu>(() => PUSTY);
 
+export const krokiUkladu = krokiW(useUklad, (s) => s.uklad && historiaZ(s.uklad, s), ({ teraz, ...h }) => ({ uklad: teraz, ...h }));
+
+const edycja = (): Edycja<Uklad> => useUklad.getState().okno ?? krokiUkladu;
+
 /** Zmienia konstrukcję. Zmiany z tym samym `gest` tworzą jeden krok cofania, aż do `zakonczGestUkladu`. */
-export function zmienUklad(zmiana: (u: Uklad) => Uklad, gest: string | null = null): void {
-  useUklad.setState((s) => {
-    if (!s.uklad) return s;
-    const uklad = przeliczStropyRamy(zmiana(s.uklad), s.uklad);
-    if (uklad === s.uklad) return s;
-    const kontynuacja = gest !== null && gest === s.gest;
-    return { uklad, gest, przeszlosc: kontynuacja ? s.przeszlosc : [...s.przeszlosc, s.uklad].slice(-LIMIT_HISTORII), przyszlosc: [] };
-  });
-}
+export const zmienUklad: Zmien<Uklad> = (zmiana, gest, od) => edycja().zmien((u) => przeliczStropyRamy(zmiana(u), u), gest, od);
 
 /** Na ekranie jest płyta ze stropu. Ma pręty w rozstawie, więc nie ma dla niej wykazu ani rozrysowania sztuk. */
 export const useJestPlyta = (): boolean => useUklad((s) => s.pret?.czym === 'pasmo');
@@ -125,26 +123,9 @@ export const useJestPlyta = (): boolean => useUklad((s) => s.pret?.czym === 'pas
 /** Próba do zniszczenia zgina belkę tylko w pionie, więc pręt ramy bada bez siły podłużnej. */
 export const doProby = (belka: Projekt): Projekt => useUklad.getState().pret?.doProby(belka) ?? belka;
 
-export const zakonczGestUkladu = (): void => useUklad.setState({ gest: null });
+export const zakonczGestUkladu = (): void => edycja().zakoncz();
 
-/** Przerwany gest nie zostawia śladu, także w historii. */
-export function odwolajGest(gest: string): void {
-  useUklad.setState((s) => (s.gest === gest && s.przeszlosc.length > 0 ? { uklad: s.przeszlosc.at(-1)!, przeszlosc: s.przeszlosc.slice(0, -1), gest: null } : s));
-}
-
-export function cofnijUklad(): void {
-  useUklad.setState((s) => {
-    const uklad = s.przeszlosc.at(-1);
-    return uklad && s.uklad ? { uklad, gest: null, przeszlosc: s.przeszlosc.slice(0, -1), przyszlosc: [s.uklad, ...s.przyszlosc] } : s;
-  });
-}
-
-export function ponowUklad(): void {
-  useUklad.setState((s) => {
-    const [uklad, ...reszta] = s.przyszlosc;
-    return uklad && s.uklad ? { uklad, gest: null, przeszlosc: [...s.przeszlosc, s.uklad], przyszlosc: reszta } : s;
-  });
-}
+export const odwolajGest = (gest?: string): void => edycja().przerwij(gest);
 
 let ostatniaSesja = 0;
 
@@ -153,30 +134,19 @@ export function otworzUklad(uklad: Uklad, zrodlo: Zrodlo | null = null, doZapisa
   useUklad.setState({ ...PUSTY, uklad, zrodlo, sesja: ostatniaSesja, zapisany: doZapisania ? null : uklad });
 }
 
-/** Słup albo stopa ze stropu. Historia zaczyna się od nowa, a po powrocie cała praca tutaj to jeden krok cofania w stropie. */
-export function otworzZeStropu(uklad: Uklad, zeStropu: ZeStropu): void {
-  ostatniaSesja++;
-  useUklad.setState({ ...PUSTY, uklad, zapisany: uklad, sesja: ostatniaSesja, zeStropu });
-}
-export function wrocDoStropu(): void {
-  const { zeStropu } = useUklad.getState();
-  useUklad.setState(PUSTY);
-  zeStropu?.zamknij();
-}
 export const useZeStropu = (): ZeStropu | null => useUklad((s) => s.zeStropu);
 
 /** Na ekran wchodzi inny dokument. */
 export function zamknijUklad(): void {
   const { uklad, pret } = useUklad.getState();
   if (uklad || pret) useUklad.setState(PUSTY);
+
+  if (pret) useProjekt.setState({ okno: null });
 }
 
 export const potwierdzZapisUkladu = (zapisany: Uklad, zrodlo: Zrodlo): void => useUklad.setState({ zapisany, zrodlo });
 
 // ---------------------------------------------------------------- pręt jak belka
-
-/** Zmienia się tylko przy otwieraniu pręta, żeby otwarcie jego belki nie wyglądało na otwarcie innego dokumentu. */
-let otwieram = false;
 
 /** Pręt samodzielnego słupa. Pręty narysowane noszą litery swoich węzłów, więc nikt ich z nim nie pomyli. */
 const SAM = 'slup';
@@ -186,9 +156,13 @@ export function slupNaEkranie({ uklad, pret, slup }: Pick<StanUkladu, 'uklad' | 
   if (jestSamymSlupem(uklad)) return SAM;
   return slup !== null && uklad.prety.some((p) => p.id === slup) ? slup : null;
 }
-export const jestSamymSlupem = ({ prety, elementy }: Pick<Uklad, 'prety' | 'elementy'>): boolean => prety.length === 1 && prety[0]!.id === SAM && elementy?.[0]?.rodzaj === 'slup';
+export const jestSamymSlupem = ({ prety, elementy }: Pick<Uklad, 'prety' | 'elementy'>): boolean => prety.length === 1 && wymagane(prety[0], 'pręt').id === SAM && elementy?.[0]?.rodzaj === 'slup';
 export const useSlupNaEkranie = (): string | null => useUklad(slupNaEkranie);
-export const pokazSlup = (slup: string | null): void => useUklad.setState({ slup, stopa: null, gest: null });
+export function pokazSlup(slup: string, powrot?: Powrot): void {
+  const stary = zdejmijElement();
+  krokiUkladu.zakoncz();
+  useUklad.setState({ slup, powrot: powrot ?? stary });
+}
 
 /** Element stopy, która jest na ekranie. Samodzielna stopa to dokument z kawałkiem słupa, a stopa w ramie musi być otwarta. */
 export function stopaNaEkranie({ uklad, pret, slup, stopa }: Pick<StanUkladu, 'uklad' | 'pret' | 'slup' | 'stopa'>): string | null {
@@ -200,43 +174,100 @@ export function stopaNaEkranie({ uklad, pret, slup, stopa }: Pick<StanUkladu, 'u
 export { jestSamaBelkaStalowa } from '@strzemie/edycja/rodzaj-ukladu';
 
 export const jestSamaStopa = ({ prety, obwiednia, elementy }: Pick<Uklad, 'prety' | 'obwiednia' | 'elementy'>): boolean => prety.length === 1 && !obwiednia && elementy?.some((e) => e.rodzaj === 'stopa') === true;
-export const pokazStope = (stopa: string | null): void => useUklad.setState({ stopa, slup: null, gest: null });
-
-export function otworzPret(pret: OtwartyPret): void {
-  // Najpierw siły, potem belka: pierwszy widok, który o nią zapyta, musi już wiedzieć, skąd je wziąć.
-  useUklad.setState({ pret, gest: null });
-  otwieram = true;
-  otworzProjekt(pret.poczatek, null);
-  otwieram = false;
+export function pokazStope(stopa: string, powrot?: Powrot): void {
+  const stary = zdejmijElement();
+  krokiUkladu.zakoncz();
+  useUklad.setState({ stopa, powrot: powrot ?? stary });
 }
 
-export function zamknijPret(): void {
-  const { pret } = useUklad.getState();
-  pret?.zamknij();
-  useUklad.setState({ pret: null });
-}
+function zdejmijElement(): Powrot | null {
+  const { pret, zeStropu, slup, stopa, powrot } = useUklad.getState();
 
-/** Wszystko, co zrobiono w otwartej belce, to jeden gest, więc i jeden krok cofania. */
-export const PRACA_W_BELCE = 'belka';
-export const zakonczPraceWBelce = (): void => useUklad.setState((s) => {
-  const przedPraca = s.przeszlosc.at(-1);
-
-  return { gest: null, ...(przedPraca && teSame(przedPraca, s.uklad) ? { uklad: przedPraca, przeszlosc: s.przeszlosc.slice(0, -1) } : {}) };
-});
-
-useProjekt.subscribe((s, przed) => {
-  if (otwieram || s.projekt === przed.projekt) return;
-  if (s.sesja !== przed.sesja) {
-    // Ktoś otworzył zwykłą belkę, więc to ona jest teraz dokumentem.
-    zamknijUklad();
-    return;
+  if (pret) {
+    zakonczGest();
+    useUklad.setState({ pret: null, powrot: null, odswiezElement: null });
+    useProjekt.setState({ okno: null });
+  } else if (zeStropu) {
+    zakonczGestUkladu();
+    useUklad.setState(PUSTY);
+  } else if (slup !== null || stopa !== null) {
+    krokiUkladu.zakoncz();
+    useUklad.setState({ slup: null, stopa: null, powrot: null });
   }
-  const belka = useUklad.getState().pret?.przyjmij(s.projekt) ?? s.projekt;
-  if (belka !== s.projekt) useProjekt.setState({ projekt: belka });
-});
 
-useUklad.subscribe((s, przed) => {
-  if (!s.zeStropu || s.zeStropu !== przed.zeStropu || !s.uklad || s.uklad === przed.uklad) return;
-  const uklad = s.zeStropu.przyjmij(s.uklad);
-  if (uklad !== s.uklad) useUklad.setState({ uklad });
-});
+  return powrot;
+}
+
+export const zamknijElement = (): void => zdejmijElement()?.();
+
+export function otworzPret({ okno, opis, powrot }: Otwierany<OtwartyPret, Projekt>): boolean {
+  const stary = zdejmijElement();
+  okno.zakoncz();
+  const [pret, belka] = [opis(), okno.widok()];
+
+  if (!pret || !belka) {
+    stary?.();
+
+    return false;
+  }
+
+  const odswiezElement = (gest: string | null): void => {
+    const [nowy, projekt] = [opis(), okno.widok()];
+
+    if (!nowy || !projekt) return zamknijElement();
+    useUklad.setState({ pret: nowy });
+    useProjekt.setState({ projekt, zapisany: projekt, gest });
+  };
+
+  useUklad.setState({ pret, odswiezElement, powrot: powrot ?? stary });
+  otworzProjekt(belka, null, false, okno);
+
+  return true;
+}
+
+export function otworzZeStropu({ okno, opis, powrot }: Otwierany<ZeStropu, Uklad>): boolean {
+  const stary = zdejmijElement();
+  okno.zakoncz();
+  const [zeStropu, uklad] = [opis(), okno.widok()];
+
+  if (!zeStropu || !uklad) {
+    stary?.();
+
+    return false;
+  }
+
+  const odswiezElement = (gest: string | null): void => {
+    const [nowy, widok] = [opis(), okno.widok()];
+
+    if (!nowy || !widok) return zamknijElement();
+    useUklad.setState({ zeStropu: nowy, uklad: widok, zapisany: widok, gest });
+  };
+
+  ostatniaSesja++;
+  useUklad.setState({ ...PUSTY, uklad, zapisany: uklad, sesja: ostatniaSesja, zeStropu, okno, odswiezElement, powrot: powrot ?? stary });
+
+  return true;
+}
+
+interface DokumentPodElementem {
+  readonly dokument: Uklad | Teczka | null;
+  readonly gest: string | null;
+}
+
+export function pokazPodElementem(teraz: DokumentPodElementem, przed: DokumentPodElementem): void {
+  const { pret, zeStropu, odswiezElement } = useUklad.getState();
+
+  if (teraz.dokument !== przed.dokument) odswiezElement?.(teraz.gest);
+  else if (teraz.gest === przed.gest) return;
+  else if (pret) useProjekt.setState({ gest: teraz.gest });
+  else if (zeStropu) useUklad.setState({ gest: teraz.gest });
+}
+
+// Ktoś otworzył zwykłą belkę, więc to ona jest teraz dokumentem.
+useProjekt.subscribe((s, przed) => { if (s.sesja !== przed.sesja && s.okno === null) zamknijUklad(); });
+
+useUklad.subscribe((s, przed) => { if (s.pret && s.uklad && s.sesja === przed.sesja) pokazPodElementem({ dokument: s.uklad, gest: s.gest }, { dokument: przed.uklad, gest: przed.gest }); });
+
+const zniknalZDokumentu = (s: StanUkladu): boolean => (s.slup !== null && slupNaEkranie(s) === null) || (s.stopa !== null && stopaNaEkranie(s) === null);
+
+useUklad.subscribe((s, przed) => { if (s.uklad !== przed.uklad && s.sesja === przed.sesja && zniknalZDokumentu(s)) zamknijElement(); });

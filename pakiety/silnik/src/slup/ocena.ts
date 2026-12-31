@@ -1,7 +1,7 @@
 /** Obliczenia słupa: każdy zestaw sił w obu kierunkach i ukośnie, krzywe nośności i lista sprawdzeń. */
 import type { Plaszczyzna } from '../przekroj/kierunek.ts';
 import { pl, sprawdzenie, stosunek } from '../sgn/wspolne.ts';
-import { pelzanie } from '../sgu/reologia.ts';
+import { krokPelzaniaZTekstu, pelzanie } from '../sgu/reologia.ts';
 import { wgNormy, type SprawdzenieZeZrodlem } from '../normy.ts';
 import type { Krok, Sprawdzenie, Sytuacja, Uwaga } from '../wyniki.ts';
 import type { DaneSlupa, ZestawSil } from './dane.ts';
@@ -79,7 +79,12 @@ interface Kontekst extends KontekstMomentow {
 
 export function przygotuj(dane: DaneSlupa, sytuacja: Sytuacja, g = geometriaSlupa(dane), slad?: Krok[]): Kontekst {
   const { beton, beton28, srodowisko, cement, opcje, l } = dane;
-  const fi = opcje.pelzanie ?? pelzanie({ fcm: beton28.fcm, t0: srodowisko.wiekObciazenia, RH: srodowisko.wilgotnosc, h0: (2 * g.A) / g.u, cement }, slad).phi;
+  const otoczenie = { fcm: beton28.fcm, t0: srodowisko.wiekObciazenia, RH: srodowisko.wilgotnosc, h0: (2 * g.A) / g.u, cement };
+  const policzone = pelzanie(otoczenie);
+
+  if (opcje.pelzanie === null) slad?.push(krokPelzaniaZTekstu(policzone, otoczenie));
+
+  const fi = opcje.pelzanie ?? policzone.phi;
   return { dane, g, m: materialySlupa(dane, sytuacja), fck: beton.fck, Ecm: beton.Ecm, fi, l, opcje };
 }
 

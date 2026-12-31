@@ -1,5 +1,6 @@
 /** Zbrojenie do narysowania: gdzie stoją strzemiona i jaki mają kształt. Położenia prętów bierzemy wprost z modelu. */
 import { miejscaStrzemion, rozstawione, strzemionaPolek, zakresSrodnika, type Model } from '@strzemie/silnik';
+import { wTrojke, wymagane } from '@strzemie/silnik/krotki';
 
 export interface TypStrzemienia {
   srednica: number;
@@ -67,10 +68,12 @@ export function zbrojeniePolek(model: Model): (TypStrzemienia & { osie: PunktOsi
   const fi = polki.srednica / 1000;
   // Obok strzemienia środnika, a nie w nim.
   const dx = 2 * fi;
-  const osie = strzemionaPolek(geometria, otulina + polki.srednica / 2).flatMap(([a, b, c], i): PunktOsi[][] => {
-    const [y0, y1, prawy, lewy] = [a!.y / 1000, b!.y / 1000, b!.z / 1000, c!.z / 1000];
+  const osie = strzemionaPolek(geometria, otulina + polki.srednica / 2).flatMap((obrys, i): PunktOsi[][] => {
+    const [a, b, c] = wTrojke([0, 1, 2], (k) => wymagane(obrys[k], 'naroże strzemienia'));
+    const [y0, y1, prawy, lewy] = [a.y / 1000, b.y / 1000, b.z / 1000, c.z / 1000];
+
     if (prawy <= lewy) return [];
-    const y = geometria.polki[i]!.strona === 'dol' ? y0 : y1;
+    const y = wymagane(geometria.polki[i], 'półka').strona === 'dol' ? y0 : y1;
     if (!polki.zamkniete || y1 - y0 < 3 * fi) return [[{ dx, y, z: lewy }, { dx, y, z: prawy }]];
     const polowa = (prawy - lewy) / 2;
     return [petla(polowa, y0, y1, Math.min(1.5 * fi, polowa / 2, (y1 - y0) / 4), fi, dx).map((p) => ({ ...p, z: p.z + (lewy + prawy) / 2 }))];
@@ -92,13 +95,13 @@ function petla(a: number, y0: number, y1: number, rMax: number, fi: number, dx: 
   const poczatek = luk(-a + r, y1 - r, r, 45, 180);
   const koniec = luk(-a + r, y1 - r, r, 90, 225);
   const punkty = [
-    { z: poczatek[0]!.z + hak, y: poczatek[0]!.y - hak },
+    { z: wymagane(poczatek[0], 'początek').z + hak, y: wymagane(poczatek[0], 'początek').y - hak },
     ...poczatek,
     ...luk(-a + r, y0 + r, r, 180, 270),
     ...luk(a - r, y0 + r, r, 270, 360),
     ...luk(a - r, y1 - r, r, 0, 90),
     ...koniec,
-    { z: koniec.at(-1)!.z + hak, y: koniec.at(-1)!.y - hak },
+    { z: wymagane(koniec.at(-1), 'koniec').z + hak, y: wymagane(koniec.at(-1), 'koniec').y - hak },
   ];
   // Oba haki leżą obok siebie, więc pętla przesuwa się wzdłuż belki o jedną średnicę.
   return punkty.map((p, i) => ({ ...p, dx: dx + fi * (i / (punkty.length - 1) - 0.5) }));
@@ -109,9 +112,9 @@ function spinka(y0: number, y1: number, r: number, fi: number, dx: number): Punk
   const gora = luk(r, y1 - r, r, 45, 180);
   const dol = luk(r, y0 + r, r, 180, 315);
   return [
-    { z: gora[0]!.z + hak, y: gora[0]!.y - hak },
+    { z: wymagane(gora[0], 'góra').z + hak, y: wymagane(gora[0], 'góra').y - hak },
     ...gora,
     ...dol,
-    { z: dol.at(-1)!.z + hak, y: dol.at(-1)!.y + hak },
+    { z: wymagane(dol.at(-1), 'dół').z + hak, y: wymagane(dol.at(-1), 'dół').y + hak },
   ].map((p) => ({ ...p, dx }));
 }

@@ -8,7 +8,7 @@ import {
 import WyborKsztaltu from '../przekroj/WyborKsztaltu.tsx';
 import WymiaryPrzekroju from '../przekroj/WymiaryPrzekroju.tsx';
 import { liczba } from '../format.ts';
-import { useProjekt, zakonczGest } from '../stan/projekt.ts';
+import { useProjekt } from '../stan/projekt.ts';
 import { useUklad } from '../stan/uklad.ts';
 import { useWidok } from '../stan/widok.ts';
 import { Dymek, Przycisk, Przyciski, Segmenty } from '../ui/index.tsx';
@@ -92,8 +92,8 @@ export default function Przekroj() {
         </>
       ) : null}
       <WymiaryPrzekroju
-        przekroj={s} onKoniec={zakonczGest}
-        onZmiana={(klucz, v, krok) => edytuj(`przekroj:${klucz}`, zPrzekroju((p) => zWymiarem(p, klucz, przeciagnietyWymiar(p, klucz, v, krok))))}
+        przekroj={s}
+        onZmiana={({ klucz, wartosc, coIle, gest }) => edytuj(gest, zPrzekroju((p) => zWymiarem(p, klucz, przeciagnietyWymiar(p, klucz, wartosc, coIle))))}
       />
       {glowna && drugi?.[0] === 'h' ? (
         <ZapisRazem

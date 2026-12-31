@@ -5,6 +5,7 @@ import { Wzor } from '../obliczenia/Wzor.tsx';
 import type { KrokMetody } from './Krok.tsx';
 import { zPlusem } from './KrokiSil.tsx';
 import css from './przemieszczenia.module.css';
+import { wymagane } from '@strzemie/silnik/krotki';
 
 interface Litery {
   dlugosci: readonly LiteraRamy[];
@@ -15,8 +16,8 @@ const potega = (litera: string, n: number): string => (n === 1 ? litera : `${lit
 
 function jednomianTex({ wspolczynnik: { licznik, mianownik }, sztywnosc, dlugosc, obciazenie }: Jednomian, { dlugosci, obciazenia }: Litery, EI: string): string {
   const modul = licznik < 0n ? -licznik : licznik;
-  const l = dlugosc && { litera: dlugosci[dlugosc.litera]!.symbol, n: dlugosc.potega };
-  const gora = [...(sztywnosc ? [EI] : []), ...(obciazenie === null ? [] : [obciazenia[obciazenie]!.symbol]), ...(l && l.n > 0 ? [potega(l.litera, l.n)] : [])];
+  const l = dlugosc && { litera: wymagane(dlugosci[dlugosc.litera], 'długość').symbol, n: dlugosc.potega };
+  const gora = [...(sztywnosc ? [EI] : []), ...(obciazenie === null ? [] : [wymagane(obciazenia[obciazenie], 'obciążenie').symbol]), ...(l && l.n > 0 ? [potega(l.litera, l.n)] : [])];
   const dol = [...(mianownik === 1n ? [] : [String(mianownik)]), ...(l && l.n < 0 ? [potega(l.litera, -l.n)] : [])];
   const licznikTex = [...(modul === 1n && gora.length > 0 ? [] : [String(modul)]), ...gora].join('\\,');
 
@@ -68,7 +69,7 @@ function RamaNaLiterach({ m, uklad, symbole: { sztywnosc: EI, wBlokadzie }, popr
     return zPlusem([...zRuchu, ...odObciazen.map((q) => jednomianTex(q, rama, EI))]) || '0';
   };
 
-  const poprzeczna = (p: PretNaLiterach, k: 'od' | 'do'): string => zPlusem([...p.poprzecznaOdObciazen[k].map((q) => jednomianTex(q, rama, EI)), `-\\frac{M_{${koncePreta(p, 'od')}} + M_{${koncePreta(p, 'do')}}}{${dlugosci[p.dlugosc]!.symbol}}`]);
+  const poprzeczna = (p: PretNaLiterach, k: 'od' | 'do'): string => zPlusem([...p.poprzecznaOdObciazen[k].map((q) => jednomianTex(q, rama, EI)), `-\\frac{M_{${koncePreta(p, 'od')}} + M_{${koncePreta(p, 'do')}}}{${wymagane(dlugosci[p.dlugosc], 'długość').symbol}}`]);
 
   return (
     <>

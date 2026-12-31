@@ -19,6 +19,7 @@ import { ustaw, usePrzemieszczenia } from './stan.ts';
 import { krokNiezmiennosci, krokSilWPrzegubach } from './Tarcze.tsx';
 import { wykresKoncowy, Wykresy } from './Wykresy.tsx';
 import css from './przemieszczenia.module.css';
+import { wymagane } from '@strzemie/silnik/krotki';
 
 export function KrokiWewnetrznych({ podstawa, rachunek: r, prety, ciecie }: { podstawa: Podstawa; rachunek: Rachunek; prety: readonly WzoryPreta[]; ciecie: Ciecie }) {
   const { kratownica, uklad } = podstawa;
@@ -38,7 +39,7 @@ export function KrokiWewnetrznych({ podstawa, rachunek: r, prety, ciecie }: { po
     ...(metodaWezlow ? [{ id: 'metodaWezlow', tytul: metodaWezlow.tytul, tresc: metodaWezlow.uwaga ? <p>{metodaWezlow.uwaga}</p> : <Wycinki rozdzial={metodaWezlow} /> }] : [{ id: 'przedzialy', tytul: 'Siły w przedziałach', tresc: <Przedzialy prety={prety} ciecie={ciecie} oznaczenia={o} /> }]),
     ...(kratownica ? [{ id: 'ritter', tytul: 'Metoda Rittera', tresc: <Ritter uklad={uklad} rachunek={r} /> }] : []),
     { id: 'wykresy', tytul: kratownica ? 'Siły w prętach' : `Wykresy M, ${o.poprzeczna} i N`, tresc: <Wykresy uklad={uklad} stany={wykresy} /> },
-    ...(kratownica ? [] : [{ id: 'wezly', tytul: 'Sprawdzenie: równowaga węzłów', tresc: <Wycinki rozdzial={rozdzial('wezly')!} /> }]),
+    ...(kratownica ? [] : [{ id: 'wezly', tytul: 'Sprawdzenie: równowaga węzłów', tresc: <Wycinki rozdzial={wymagane(rozdzial('wezly'), 'rozdział')} /> }]),
     ...krokProfili(podstawa), ...krokNaprezen(podstawa, r), ...(kratownica ? [krokWydluzenia(uklad, r)] : []),
   ];
   return <Kroki kroki={kroki} />;

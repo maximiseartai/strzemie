@@ -1,6 +1,7 @@
 import { useLayoutEffect, useState, type RefObject } from 'react';
 import { poleNachodzi, type PoleTekstu } from '../ui/etykiety.ts';
 import { zegarSpoczynku } from './spoczynek.ts';
+import { wymagane } from '@strzemie/silnik/krotki';
 
 const NAPISY = 'svg:not([data-siatka], [data-osie]) text:not([data-nazwa], [data-dymek] *)';
 
@@ -33,8 +34,8 @@ export function useUstepuje(znacznik: RefObject<HTMLElement | null>): boolean {
   const [ustepuje, ustaw] = useState(false);
 
   useLayoutEffect(() => {
-    const el = znacznik.current!;
-    const rysunek = el.parentElement!;
+    const el = wymagane(znacznik.current, 'znacznik');
+    const rysunek = wymagane(el.parentElement, 'rysunek pod znacznikiem');
     const rysunekStoi = zegarSpoczynku();
     const zmiany = new MutationObserver(rysunekStoi.ruszyl);
     rysunekStoi.gdyStanie(() => ustaw(cosPod(el, rysunek)));

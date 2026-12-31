@@ -52,11 +52,11 @@ it('przegląd belek: pula wątków chodzi tymi samymi drogami co model', async (
     let pytanie: number | null = null;
 
     const ekran = (): string => {
-      const przeglad = strona.widac();
+      const { przeglad, porazka } = strona.widac() ?? { przeglad: null, porazka: null };
 
-      if (przeglad === undefined) return 'liczy';
+      if (porazka) return `nieudane ${pytanie}`;
 
-      if (przeglad === null) return `nieudane ${pytanie}`;
+      if (!przeglad) return 'liczy';
       const numery = new Set(przeglad.przekroje.map((p) => pochodzenie.get(p)));
       const z = numerPytania(ZLECENIA, przeglad.zlecenie);
 
@@ -102,9 +102,9 @@ it('wybór belki: ustalanie silnikiem chodzi tymi samymi drogami co model', asyn
     let pytanie: number | null = null;
 
     const ekran = (): string => {
-      const { ustalone, nieudany } = strona.widac() ?? { ustalone: null, nieudany: false };
+      const { ustalone, porazka } = strona.widac() ?? { ustalone: null, porazka: null };
 
-      if (nieudany) return `nieudane ${pytanie}`;
+      if (porazka) return `nieudane ${pytanie}`;
 
       return ustalone ? `liczba ${numerPytania(ZLECENIA, ustalone.przeglad.zlecenie)}` : 'liczy';
     };

@@ -85,7 +85,6 @@ const POWODY: Record<Pominiete['powod'], { poziom: Uwaga['poziom']; tresc: strin
   kierunek: { poziom: 'informacja', tresc: 'część działa w kierunku, w którym ten układ się nie rusza, i nie jest liczona.' },
   brakPodpory: { poziom: 'ostrzezenie', tresc: 'w tym kierunku węzła nic nie trzyma, więc wymuszony ruch niczego nie zmienia.' },
   brakWymiarow: { poziom: 'ostrzezenie', tresc: 'przekrój nie ma podanej wysokości albo szerokości, więc nierówne ogrzanie nie jest liczone.' },
-  przejazd: { poziom: 'ostrzezenie', tresc: 'pojazd stoi tam, gdzie go postawiono. Przejazd liczy na razie tylko belka.' },
 };
 
 export function uwagaPominietego({ obciazenia, przypadki }: Uklad, { idObciazenia, powod }: Pominiete): Uwaga {

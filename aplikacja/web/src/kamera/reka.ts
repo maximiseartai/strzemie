@@ -6,7 +6,6 @@ export type Zmieniono = 'chwyt' | 'obrot' | 'kadr' | 'koniec';
 
 export interface ObrazPodReka {
   readonly clientHeight: number;
-  setPointerCapture(id: number): void;
   getBoundingClientRect(): { readonly left: number; readonly top: number };
 }
 
@@ -56,6 +55,10 @@ export class RekaKamery<O extends Okno> {
     return this.palce.size > 1;
   }
 
+  get maPalec(): boolean {
+    return this.palce.size > 0;
+  }
+
   get ruszyla(): boolean {
     return this.ruszona;
   }
@@ -84,7 +87,6 @@ export class RekaKamery<O extends Okno> {
 
     if (trzyma === null && !this.oburacz) return;
 
-    for (const id of this.palce.keys()) this.obraz().setPointerCapture(id);
     this.ruszona = this.oburacz;
     this.slad = [];
 

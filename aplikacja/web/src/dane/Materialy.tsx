@@ -1,4 +1,4 @@
-import { betonKlasy, betonZBadan, DOMYSLNE, stalGatunku, type BetonZBadan, type KlasaBetonu, type KlasaDodatkowa, type Projekt, zGranic } from '@strzemie/silnik';
+import { betonKlasy, betonZBadan, DOMYSLNE, KLASY_DODATKOWE, stalGatunku, type BetonZBadan, type KlasaBetonu, type Projekt, zGranic } from '@strzemie/silnik';
 import { useProjekt } from '../stan/projekt.ts';
 import { Segmenty } from '../ui/index.tsx';
 import { bez, edytuj, zmienRaz } from './edycja.ts';
@@ -41,12 +41,12 @@ export default function Materialy() {
             <PoleWyboru
               // Lista z pliku może mieć dwie klasy jednego rodzaju. Decyduje wyższa, więc ją pokazujemy.
               key={przedrostek} nazwa={nazwa} wartosc={klasy.filter((k) => k.startsWith(przedrostek)).toSorted().at(-1) ?? 'brak'} opcje={opcjeDodatkowe(przedrostek)}
-              onZmiana={(k) => zmienRaz(zeSrodowiskiem({ ekspozycjaDodatkowa: [...klasy.filter((q) => !q.startsWith(przedrostek)), ...(k === 'brak' ? [] : [k as KlasaDodatkowa])] }))}
+              onZmiana={(k) => zmienRaz(zeSrodowiskiem({ ekspozycjaDodatkowa: [...klasy.filter((q) => !q.startsWith(przedrostek)), ...KLASY_DODATKOWE.filter((q) => q === k)] }))}
             />
           );
         })}
         <PoleWyboru
-          nazwa="Okres użytkowania" wartosc={String(sr.okresUzytkowania ?? DOMYSLNE.okresUzytkowania) as '50' | '100'} opcje={OKRESY} uwagi="srodowisko.okresUzytkowania"
+          nazwa="Okres użytkowania" wartosc={(sr.okresUzytkowania ?? DOMYSLNE.okresUzytkowania) === 100 ? '100' : '50'} opcje={OKRESY} uwagi="srodowisko.okresUzytkowania"
           onZmiana={(v) => zmienRaz(zeSrodowiskiem({ okresUzytkowania: v === '100' ? 100 : 50 }))}
         />
         <Pole nazwa="Wilgotność" jednostka="%" wartosc={sr.wilgotnosc} miejsca={0} krok={5} {...zGranic('wilgotnosc')} uwagi="srodowisko.wilgotnosc" onZmiana={(wilgotnosc) => edytuj('wilgotnosc', zeSrodowiskiem({ wilgotnosc }))} />

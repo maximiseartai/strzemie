@@ -18,24 +18,27 @@ import { ustawGrubosc } from './zbuduj.ts';
 
 export type CoDobrac = 'prety' | 'wymiaryIPrety';
 
-export function dobierzStrop(teczka: Teczka, co: CoDobrac): Teczka {
-  const dobrana = dobierzBezOgnia(bezOdpornosci(teczka), co);
+type PoKroku = () => void;
+
+export function dobierzStrop(teczka: Teczka, co: CoDobrac, poKroku: PoKroku = () => undefined): Teczka {
+  const dobrana = dobierzBezOgnia(bezOdpornosci(teczka), co, poKroku);
   return { ...dobrana, ustawienia: teczka.ustawienia };
 }
 
-function dobierzBezOgnia(teczka: Teczka, co: CoDobrac): Teczka {
+function dobierzBezOgnia(teczka: Teczka, co: CoDobrac, poKroku: PoKroku): Teczka {
   const start = policzSily(teczka);
   if (!start.ok) return teczka;
   const odGory = [...new Set([...start.sztuki.values()].map((s) => s.sztuka.element.id))];
   return odGory.reduce((t, id) => {
     const e = t.elementy.find((q) => q.id === id)!;
+    poKroku();
     const sily = policzSily(t);
     if (!sily.ok || sily.nieliczone.has(id)) return t;
     switch (e.rodzaj) {
-      case 'plyta': return zPlyta(t, e, co);
-      case 'belka': return zBelka(t, e, co);
-      case 'slup': return podmien(t, { ...e, slup: dobranySlup(t, e.slup, wersje(t, sily, e), co) });
-      case 'stopa': return podmien(t, { ...e, stopa: dobranaStopa(t, e.stopa, wersje(t, sily, e), co) });
+      case 'plyta': return zPlyta(t, e, co, poKroku);
+      case 'belka': return zBelka(t, e, co, poKroku);
+      case 'slup': return podmien(t, { ...e, slup: dobranySlup(t, e.slup, wersje(t, sily, e), co, poKroku) });
+      case 'stopa': return podmien(t, { ...e, stopa: dobranaStopa(t, e.stopa, wersje(t, sily, e), co, poKroku) });
       default: return e satisfies never;
     }
   }, teczka);
@@ -60,8 +63,9 @@ function bezZbrojenia(e: Element): Element {
 
 const NAJGRUBSZA = 300;
 /** Pręty z tabeli wymiarowania, a gdy to za mało, płyta grubsza o centymetr. */
-function zPlyta(t: Teczka, e: Extract<Element, { rodzaj: 'plyta' }>, co: CoDobrac): Teczka {
+function zPlyta(t: Teczka, e: Extract<Element, { rodzaj: 'plyta' }>, co: CoDobrac, poKroku: PoKroku): Teczka {
   const dobierz = (plyta: Plyta): { plyta: Plyta; dobrze: boolean } => {
+    poKroku();
     const w = analizujPlyte(plyta);
     if (!w.ok) return { plyta, dobrze: false };
     const po = zazbrojPlyte(plyta, wymiarujPlyte(w));
@@ -80,21 +84,22 @@ function zPlyta(t: Teczka, e: Extract<Element, { rodzaj: 'plyta' }>, co: CoDobra
 
 /** Wyższa belka jest cięższa, a gęstsze strzemiona przy żebrach zmieniają ścinanie, więc po każdej zmianie sprawdza się ją jeszcze raz. */
 const PRZEJSC = 4;
-function zBelka(t0: Teczka, e0: Extract<Element, { rodzaj: 'belka' }>, co: CoDobrac): Teczka {
+function zBelka(t0: Teczka, e0: Extract<Element, { rodzaj: 'belka' }>, co: CoDobrac, poKroku: PoKroku): Teczka {
   let t = podmien(t0, { ...e0, projekt: zeStrzemionami(e0.projekt, bezPodwieszenia(e0.projekt.zbrojenie.strzemiona)) });
   for (let i = 0; i < PRZEJSC; i++) {
+    poKroku();
     const w = sprawdzElement(t, policzSily(t), e0.id) as Extract<WynikElementu, { rodzaj: 'belka' }>;
     const { projekt, wynik } = w.wersje[w.miarodajny]!;
     // Podwieszenie żeber załatwiają strzemiona obok nich. Ogólny dobór zagęściłby je na całej belce, więc go o to nie pytamy.
     const reszta = wynik.ok ? wynik.analiza.sprawdzenia.filter((s) => s.id !== 'podwieszenie') : [];
     if (i > 0 && spelnia(reszta)) break;
     const zPolka = { ...projekt, zbrojenie: { ...projekt.zbrojenie, polki: pretyPolki(projekt, wynik) } };
-    const p = wybierz(dobierzZbrojenie(i === 0 ? odGory(zPolka) : zPolka).propozycje, co);
+    const p = wybierz(dobierzZbrojenie(i === 0 ? odGory(zPolka) : zPolka, poKroku).propozycje, co);
     if (i > 0 && !p) break;
     const { zbrojenie, przekroj } = p?.projekt ?? zPolka;
     const po: Projekt = { ...projekt, zbrojenie, ...(co === 'wymiaryIPrety' && { przekroj }) };
     const e = t.elementy.find((q) => q.id === e0.id) as typeof e0;
-    t = podmien(t, { ...e, projekt: { ...e.projekt, zbrojenie: bezPretowPlyty({ ...zbrojenie, strzemiona: podwieszone(po) }, projekt.zbrojenie, e.projekt.zbrojenie), przekroj: po.przekroj } });
+    t = podmien(t, { ...e, projekt: { ...e.projekt, zbrojenie: bezPretowPlyty({ ...zbrojenie, strzemiona: podwieszone(po, poKroku) }, projekt.zbrojenie, e.projekt.zbrojenie), przekroj: po.przekroj } });
     // Dobór powiedział już, że więcej nie zrobi, więc element zostaje przekroczony. Drugie pytanie trwałoby kolejne sekundy.
     if (p ? p.pozostale.length > 0 : !spelnia(reszta)) break;
   }
@@ -138,7 +143,7 @@ const OSTATECZNIE = 50;
 /** Gęstsze strzemiona zmieniają też kąt krzyżulców, a z nim tę część, którą zajmuje ścinanie. Po dwóch, trzech krokach liczba się ustala. */
 const KROKOW = 5;
 /** Strzemiona, które podnoszą żebra do góry podciągu, po obu stronach każdego z nich, rys. 9.7. */
-function podwieszone(p: Projekt): Strzemiona {
+function podwieszone(p: Projekt, poKroku: PoKroku): Strzemiona {
   const { zbrojenie: { strzemiona }, przekroj: { h }, belka: { dlugosc } } = p;
   const miejsca = new Map(p.obciazenia.flatMap((o) => (o.rodzaj === 'sila' && o.poziom === 'dolna_polka' ? [[o.x, zasiegPodwieszenia_m(h, o.szerokoscZebra_mm)] as const] : [])));
   if (miejsca.size === 0) return strzemiona;
@@ -147,6 +152,7 @@ function podwieszone(p: Projekt): Strzemiona {
     const obok = Math.ceil((zasieg * 1000) / 50 - 1e-9) * 0.05;
     const samoToZebro = p.obciazenia.map((o) => (o.rodzaj === 'sila' && o.x !== x ? { ...o, poziom: 'gora' as const } : o));
     for (let i = 0; i < KROKOW; i++) {
+      poKroku();
       const w = analizuj(zeStrzemionami({ ...p, obciazenia: samoToZebro }, strefy));
       const warunek = w.ok ? w.analiza.sprawdzenia.find((s) => s.id === 'podwieszenie') : undefined;
       if (warunek?.status !== 'przekroczone') break;
@@ -211,7 +217,7 @@ const [KROK_SLUPA, NAJGRUBSZY_SLUP] = [50, 1500];
 const wiekszy = (p: PrzekrojSlupa): PrzekrojSlupa => (p.ksztalt === 'kolo' ? { ...p, srednica: p.srednica + KROK_SLUPA } : { ...p, b: p.b + KROK_SLUPA, h: p.h + KROK_SLUPA });
 const wymiar = (p: PrzekrojSlupa): number => (p.ksztalt === 'kolo' ? p.srednica : Math.max(p.b, p.h));
 
-function dobranySlup(t: Teczka, slup: Slup, sztuki: readonly SilySztuki[], co: CoDobrac): Slup {
+function dobranySlup(t: Teczka, slup: Slup, sztuki: readonly SilySztuki[], co: CoDobrac, poKroku: PoKroku): Slup {
   // Większy słup jest cięższy najwyżej o kilka kN, a zapas prętów to przykrywa. Dokładnie sprawdzi go i tak następne przejście w tle.
   const dane = (s: Slup): DaneSlupa | null => {
     const wyniki = sztuki.map((q) => policzSlupUkladu(ukladSlupa(t, { ...q, sztuka: { ...q.sztuka, element: { ...q.sztuka.element, rodzaj: 'slup', slup: s } } }), ID_SLUPA));
@@ -221,6 +227,7 @@ function dobranySlup(t: Teczka, slup: Slup, sztuki: readonly SilySztuki[], co: C
   const pierwsze = dane(slup);
   if (!pierwsze) return slup;
   for (let s = slup, d: DaneSlupa | null = pierwsze; d; s = { ...s, przekroj: wiekszy(s.przekroj) }, d = dane(s)) {
+    poKroku();
     const [p] = dobierzSlup(d).propozycje;
     if (p) return { ...s, zbrojenie: wybrane(p.zbrojenie) };
     if (co === 'prety' || wymiar(s.przekroj) >= NAJGRUBSZY_SLUP) break;
@@ -233,16 +240,17 @@ const wybrane = (z: ZbrojenieSlupa): ZbrojenieSlupa => ({ ...z, odchylkaOtuliny:
 
 // ---------------------------------------------------------------- stopa
 
-function dobranaStopa(t: Teczka, stopa: Stopa, sztuki: readonly SilySztuki[], co: CoDobrac): Stopa {
+function dobranaStopa(t: Teczka, stopa: Stopa, sztuki: readonly SilySztuki[], co: CoDobrac, poKroku: PoKroku): Stopa {
   if (sztuki.every((s) => s.dostaje.length === 0)) return stopa;
   const wyniki = sztuki.map((s) => policzStopeUkladu(ukladStopy(t, s), ID_STOPY));
   const dobre = wyniki.flatMap((w) => (w.ok ? [w.dane] : []));
   const dane: DaneStopy | null = dobre.length > 0 ? { ...dobre[0]!, zestawy: dobre.flatMap((d) => d.zestawy) } : null;
+  poKroku();
   const prety = dane && dobre.length === wyniki.length ? dobierzPretyStopy(dane) : null;
   if (prety && spelnia(prety.wynik.sprawdzenia)) return { ...stopa, zbrojenie: prety.stopa.zbrojenie };
   // Bez momentu nic nie wyróżnia żadnego boku, więc stopa jest kwadratowa.
   const proporcja = dane && dane.zestawy.every((z) => z.sily.rodzaj === 'charakterystyczne' && Math.hypot(z.sily.stale.M.B, z.sily.zmienne.M.B, z.sily.stale.M.L, z.sily.zmienne.M.L) < 0.5) ? 1 : OPCJE_DOBORU_STOPY.proporcja;
-  const wieksza = dane && co === 'wymiaryIPrety' ? dobierzStope(dane, { ...OPCJE_DOBORU_STOPY, proporcja }) : null;
+  const wieksza = dane && co === 'wymiaryIPrety' ? dobierzStope(dane, { ...OPCJE_DOBORU_STOPY, proporcja }, poKroku) : null;
   if (wieksza?.ok) {
     const { wyzszeStopnie: _, ...ustawienia } = stopa.ustawienia ?? {};
     const { ustawienia: __, ...reszta } = stopa;

@@ -18,9 +18,9 @@ export {
   type BrakZrodel, type Czlon, type Dane, type Dokument, type Droga, type MiejsceWDokumencie, type PochodzenieLiczby, type Podstawione, type SkadDana, type ZrodlaLiczby, type ZrodloLiczby,
 } from './liczba.ts';
 
-export { coZmienia, liczbyW, poruszone, taSama, zmienPole } from './co-zmienia.ts';
+export { coZmienia, jestCalkowite, liczbyW, poruszone, taSama, zmienPole } from './co-zmienia.ts';
 
-export { zapamietajRame, type ZrodlaRamy } from './statyka/zrodla-ramy.ts';
+export { zapamietajRame, type WartoscWRamie, type ZrodlaRamy } from './statyka/zrodla-ramy.ts';
 
 export * from './materialy.ts';
 
@@ -178,6 +178,8 @@ export { momentWstepny, zastepczeRownomierne, type MomentWstepny, type Obciazeni
 export { rozrysujPrety, type KoniecGrupy, type PoziomNosnosci, type Rozrysowanie } from './sgn/rozrysowanie.ts';
 
 export { zapasBelki } from './zapas.ts';
+
+export { LUZ_OSI_M, osiePozaPretem, type OsPozaPretem } from './osie-pojazdu.ts';
 
 export { wspolczynnikiMaterialow } from './sgn/sytuacje.ts';
 

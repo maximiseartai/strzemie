@@ -87,12 +87,16 @@ const SLOWAMI = new Map([['nikt', 'nic'], ['plyta', 'płyta'], ['gornyPas', 'gó
 function danaElementu(u: Uklad, sciezka: Sciezka, z: ZrodloLiczby): DanaRamy {
   const [, nr, pole, lista, i] = sciezka;
   const { nazwa, wartosc } = zPola(sciezka, z);
+  const element = u.elementy?.[Number(nr)];
+
+  if (element?.rodzaj === 'belka') return { nazwa: `Pręty elementu ${element.prety.join('–')}`, wartosc: element.zbrojenie.prety.map((g) => `${g.liczba}\u202f⌀\u202f${zapisKrotko(g.srednica, 0)}`).join(', ') };
+
+  if (element?.rodzaj !== 'belkaStalowa') return { nazwa: `Element ${element?.id ?? ''}, ${nazwa}`, wartosc };
 
   if (pole === 'oparcie') return { nazwa: 'Szerokość oparcia', wartosc: z instanceof Liczba ? zJednostka(z.wartosc, 'mm') : wartosc };
 
   if (lista !== 'czescDlugosci' || !(z instanceof Liczba)) return { nazwa: zWielkiej(nazwa), wartosc: SLOWAMI.get(wartosc) ?? wartosc };
-  const element = u.elementy?.[Number(nr)];
-  const dlugosc = element && 'prety' in element ? element.prety.reduce((suma, id) => suma + dlugoscPreta(u, id), 0) : Number.NaN;
+  const dlugosc = element.prety.reduce((suma, id) => suma + dlugoscPreta(u, id), 0);
 
   return { nazwa: `Belka poprzeczna ${Number(i) + 1}`, wartosc: zJednostka(z.wartosc * dlugosc, 'm') };
 }

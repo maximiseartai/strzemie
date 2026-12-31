@@ -2,6 +2,7 @@ import { sztywnosc } from '@strzemie/silnik';
 import { wymagane } from '@strzemie/silnik/wspolne';
 import { iloczynMacierzy, iloczynSkalarny, macierzRazyWektor, odwrotna, rozkladSymetryczny, transponowana, type Macierz } from './macierze.ts';
 import { obrotWPlaszczyznie, type Model, type PretModelu } from './model.ts';
+import { NA_PRZEDZIAL, WIELKOSCI, WSPOLCZYNNIKI, type Wielkosc } from './statyka/pret.ts';
 import type { Stan } from './statyka/rozwiaz.ts';
 import { przedzialyPreta, wartosc, type Policzony, type Przedzial } from './wyniki.ts';
 
@@ -52,6 +53,7 @@ interface ElementRamy {
   readonly A: Macierz;
   readonly sztywnosc: Macierz;
   readonly strona: 1 | -1;
+  readonly moment: 'M' | 'Mbok';
   readonly rysy: PretPoRysach | undefined;
 }
 
@@ -117,11 +119,13 @@ export function ramaPoRysach(wynik: Policzony, prety: ReadonlyMap<number, PretPo
 
   const elementy = model.prety.map((pret): ElementRamy => {
     const rysy = prety.get(pret.nr);
-    const [c = 0, s = 0, , y1 = 0, y2 = 0] = pret.osie;
+    const [c = 0, s = 0, , y1 = 0, y2 = 0, , z1 = 0, z2 = 0] = pret.osie;
+    const wPionie = obrotWPlaszczyznie(pret.osie) === 'obrot';
+    const odRozciaganej = wPionie ? [y1, y2] as const : [-z1, -z2] as const;
 
     return {
       pret, rysy, A: wydluzeniaOdRuchow(pret), stopnie: [pret.od, pret.do].flatMap((w) => [0, 1, 2].map((k) => RUCHOW * w + k)),
-      sztywnosc: sztywnoscZPodatnosci(podatnoscPreta(pret, rysy)), strona: y2 * c - y1 * s > 0 ? 1 : -1,
+      sztywnosc: sztywnoscZPodatnosci(podatnoscPreta(pret, rysy)), strona: odRozciaganej[1] * c - odRozciaganej[0] * s > 0 ? 1 : -1, moment: wPionie ? 'M' : 'Mbok',
     };
   });
 
@@ -158,25 +162,52 @@ export function ramaPoRysach(wynik: Policzony, prety: ReadonlyMap<number, PretPo
 
     const ruchy = new Map((rozwiaz?.(wolne.map((i) => wymagane(P[i], 'siła'))) ?? []).map((u, k) => [wolne[k], u]));
 
-    return new Map(elementy.flatMap((e, nr) => {
-      if (!e.rysy) return [];
-
+    return new Map(elementy.map((e, nr) => {
       const u = e.stopnie.map((i) => ruchy.get(i) ?? 0);
       const reszta = e.A.map((wiersz, i) => iloczynSkalarny(wiersz, u) - wymagane(v[nr]?.[i], 'niezgodność'));
       const [, M1 = 0, M2 = 0] = macierzRazyWektor(e.sztywnosc, reszta);
 
-      return [[e.pret.nr, { poczatekKNm: e.strona * M1, koniecKNm: e.strona * M2 }] as const];
+      return [e.pret.nr, { poczatekKNm: e.strona * M1, koniecKNm: e.strona * M2 }] as const;
     }));
   };
 
   return {
-    odObciazenia: (stan) => uzgodnij(({ pret: { nr, L, cechy }, strona }, rysy) => {
-      const EI = cechy.E * cechy.I;
+    odObciazenia: (stan) => uzgodnij(({ pret: { nr, L, cechy }, strona, moment }, rysy) => {
+      const EI = cechy.E * (moment === 'M' ? cechy.I : cechy.Ibok);
       const N = calkaSil(przedzialyPreta(wynik, stan, nr, 'N'), rysy, L, () => rysy.podatnoscWzdluz1KN - 1 / cechy.EA);
-      const M = calkaSil(przedzialyPreta(wynik, stan, nr, 'M'), rysy, L, (p) => strona * (p.podatnosc1M_KNm - 1 / EI));
+      const M = calkaSil(przedzialyPreta(wynik, stan, nr, moment), rysy, L, (p) => strona * (p.podatnosc1M_KNm - 1 / EI));
 
       return [N.suma, M.doPoczatku, M.doKonca];
     }),
     odSkurczu: () => uzgodnij(({ pret: { L }, strona }, rysy) => [-rysy.skrocenieOdSkurczu * L, ...poPunktach(rysy, L, (p) => strona * p.krzywiznaBezMomentu1M)]),
   };
+}
+
+const wspolczynniki = (przedzial: number, co: Wielkosc): number => przedzial * NA_PRZEDZIAL + WIELKOSCI.indexOf(co) * WSPOLCZYNNIKI;
+
+export function zPoprawkaMomentow({ model, przedzialy, obciazenia }: Policzony, stan: Stan, zmiana: ReadonlyMap<number, MomentyKoncow>): Stan {
+  const W = Float64Array.from(stan.W);
+
+  const dodaj = (gdzie: number, v: number): void => {
+    W[gdzie] = wymagane(W[gdzie], 'współczynnik wielomianu') + v;
+  };
+
+  for (const { nr, L, osie } of model.prety) {
+    const m = zmiana.get(nr);
+
+    if (!m) continue;
+
+    const nachylenie = (m.koniecKNm - m.poczatekKNm) / L;
+    const [moment, poprzeczna] = obrotWPlaszczyznie(osie) === 'obrot' ? ['M', 'V'] as const : ['Mbok', 'Vbok'] as const;
+
+    for (const [j, od] of wymagane(obciazenia.granice[nr], 'granice pręta').subarray(0, -1).entries()) {
+      const przedzial = wymagane(przedzialy[nr], 'przedziały pręta') + j;
+
+      dodaj(wspolczynniki(przedzial, moment), m.poczatekKNm + nachylenie * od);
+      dodaj(wspolczynniki(przedzial, moment) + 1, nachylenie);
+      dodaj(wspolczynniki(przedzial, poprzeczna), nachylenie);
+    }
+  }
+
+  return { ...stan, W };
 }

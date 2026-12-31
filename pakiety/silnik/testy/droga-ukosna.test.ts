@@ -7,9 +7,9 @@ import { belkaUkosna, obrazUkosny, sladUkosny } from './slad-ukosny.ts';
 import { sprawdzDroge } from './sprawdz-droge.ts';
 
 const PRZYPADKI = [
-  ['ściskana', belkaUkosna(2, { wBok: false, wzdluz: 'sciska' })],
+  ['ściskana, z prętami w dwóch warstwach', belkaUkosna(2, { wBok: false, wzdluz: 'sciska', dwieWarstwy: true })],
   ['rozciągana', belkaUkosna(3, { wBok: false, wzdluz: 'rozciaga' })],
-  ['zginana w dwóch płaszczyznach', belkaUkosna(3, { wBok: true, wzdluz: null })],
+  ['zginana w dwóch płaszczyznach, z prętami w dwóch warstwach', belkaUkosna(3, { wBok: true, wzdluz: null, dwieWarstwy: true })],
   ['ściskana i zginana w dwóch płaszczyznach', belkaUkosna(4, { wBok: true, wzdluz: 'sciska' })],
 ] as const;
 

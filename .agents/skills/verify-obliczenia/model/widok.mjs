@@ -26,7 +26,12 @@ export const step = (akcja, przed) => {
 
   if (akcja === 'PrzychodziCalosc') return zObecnego(przed) ? 'przychodzi liczba' : 'przychodzi liczba z poprzedniego położenia';
 
-  return przed.liczone !== 'NIC' && przed.liczone.prob === DRUGA_PROBA ? 'druga próba też się wywraca' : 'liczenie się wywraca, program próbuje jeszcze raz';
+  if (akcja === 'WatekMilknie') return 'wątek milknie';
+  const drugaProba = przed.liczone !== 'NIC' && przed.liczone.prob === DRUGA_PROBA;
+
+  if (akcja === 'MijaCisza') return drugaProba ? 'druga próba też milczy przez 30 s' : 'mija 30 s ciszy, program próbuje jeszcze raz';
+
+  return drugaProba ? 'druga próba też się wywraca' : 'liczenie się wywraca, program próbuje jeszcze raz';
 };
 
 export const group = (v) => {

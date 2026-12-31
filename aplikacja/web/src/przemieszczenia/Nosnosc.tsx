@@ -14,10 +14,11 @@ import { useKlocki } from '../klocki/stan.ts';
 import { KrokiNosnosci } from './KrokiNosnosci.tsx';
 import { policzPrzekroj } from './KrokStref.tsx';
 import { W4 } from './liczby.ts';
-import { useMoje } from './obliczenia.ts';
+import { useMoje } from './moje.ts';
 import { RysunekNosnosci, ustawMechanizm, useStojace } from './RysunekNosnosci.tsx';
 import { ustaw, usePrzemieszczenia } from './stan.ts';
 import css from './przemieszczenia.module.css';
+import { wymagane } from '@strzemie/silnik/krotki';
 
 /** Bez danych o przekroju każdy pręt ma tyle, kNm. */
 const MPL = 60;
@@ -61,7 +62,7 @@ function Przekroje({ prety, mpl }: { prety: readonly string[]; mpl: Readonly<Rec
 
   return (
     <section className={css.dane} aria-label="Nośność przekroju">
-      <WierszDanych znak={ZnakPrzekroju} nazwa="Nośność przekroju" streszczenie={wartosci.length === 1 ? `${W4(wartosci[0]!)}\u202fkNm` : 'różna'}>
+      <WierszDanych znak={ZnakPrzekroju} nazwa="Nośność przekroju" streszczenie={wartosci.length === 1 ? `${W4(wymagane(wartosci[0], 'wartość'))}\u202fkNm` : 'różna'}>
         {prety.map((id) => <PoleLiczbowe key={id} etykieta={`Pręt ${id}`} jednostka="kNm" wartosc={mpl[id] ?? MPL} krok={5} min={0.1} miejsca={2} onZmiana={(v) => ustaw((s) => ({ mpl: { ...s.mpl, [id]: v }, przekrojMpl: null }))} />)}
         <Przyciski><Przycisk znak={ZnakPrzekroju} disabled={!zKlockow.ok} onClick={() => { if (zKlockow.ok) ustaw({ mpl: Object.fromEntries(prety.map((id) => [id, zKlockow.policzony.M0])), przekrojMpl: { klocki, material } }); }}>Weź z „Dowolnego przekroju”</Przycisk></Przyciski>
         <p>{zKlockow.ok ? `${klocki.map((k) => nazwaKlocka(k.ksztalt)).join(', ')}: M₀ = ${W4(zKlockow.policzony.M0)} kNm przy ${W4(material.f)} MPa.` : `„Dowolny przekrój” ${zKlockow.powod}, więc nie ma z niego momentu.`}</p>
@@ -78,7 +79,7 @@ function Odpowiedz({ z, m, rozklad, obciazenie, graniczna, najmniejszy }: { z: Z
   const gra = useKolysanie((s) => s.gra);
   const stoja = m.przeguby.length;
   const zamkniete = rozklad !== null && rozklad.wykorzystanie < 1 + 1e-4;
-  const dol = rozklad ? m.mnoznik! / rozklad.wykorzystanie : null;
+  const dol = rozklad && m.mnoznik !== null ? m.mnoznik / rozklad.wykorzystanie : null;
   return (
     <div className={css.odpowiedz} role="region" aria-label="Odpowiedź">
       <h1 className={css.zdanie}>
@@ -86,14 +87,14 @@ function Odpowiedz({ z, m, rozklad, obciazenie, graniczna, najmniejszy }: { z: Z
       </h1>
       {graniczna === null ? null : m.mnoznik !== null ? (
         <>
-          <Oszacowania dol={dol!} gora={m.mnoznik} zamkniete={zamkniete} />
+          <Oszacowania dol={wymagane(dol, 'oszacowanie od dołu')} gora={m.mnoznik} zamkniete={zamkniete} />
           {obciazenie(1).wartosci.length > 1 ? <p>{obciazenie(m.mnoznik).wartosci.join(', ')}</p> : null}
-          <p>{zamkniete ? 'Oszacowanie z pracy i oszacowanie z równowagi są równe.' : <>Od dołu {obciazenie(dol!).krotko}. Postaw przegub tam, gdzie moment przekracza M<sub>pl</sub>.</>}</p>
+          <p>{zamkniete ? 'Oszacowanie z pracy i oszacowanie z równowagi są równe.' : <>Od dołu {obciazenie(wymagane(dol, 'oszacowanie od dołu')).krotko}. Postaw przegub tam, gdzie moment przekracza M<sub>pl</sub>.</>}</p>
         </>
       ) : <p>{m.ruchy > 1 ? 'Układ rusza się już na kilka sposobów. Zabierz przegub, klikając go.' : m.ruchy === 1 ? 'Żadna siła nie wykonuje na nim pracy. Postaw przeguby gdzie indziej.' : `Do mechanizmu całości trzeba ${z.stopien + 1 - stoja > 0 ? `postawić ${stoja > 0 ? 'jeszcze ' : ''}${przegubow(z.stopien + 1 - stoja)}` : 'przestawić przeguby'}, a do złamania jednego przęsła czasem mniej.`}</p>}
       {graniczna === null ? null : (
         <Przyciski>
-          {!zamkniete ? <Przycisk znak={WandSparkles} wariant="glowny" disabled={!najmniejszy} onClick={() => ustawMechanizm(najmniejszy!)}>Znajdź najmniejszy</Przycisk> : null}
+          {!zamkniete ? <Przycisk znak={WandSparkles} wariant="glowny" disabled={!najmniejszy} onClick={() => { if (najmniejszy) ustawMechanizm(najmniejszy); }}>Znajdź najmniejszy</Przycisk> : null}
           {m.ruchy === 1 ? <Przycisk znak={gra ? Pause : Play} onClick={() => useKolysanie.setState({ gra: !gra })}>{gra ? 'Zatrzymaj' : 'Porusz'}</Przycisk> : null}
           {stoja > 0 ? <Przycisk znak={Trash2} onClick={() => ustaw({ przeguby: [] })}>Bez przegubów</Przycisk> : null}
         </Przyciski>

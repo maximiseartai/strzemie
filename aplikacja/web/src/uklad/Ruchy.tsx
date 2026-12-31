@@ -1,11 +1,13 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import type { Uklad } from '@strzemie/uklady';
 import { Pojecie } from '../obliczenia/Pojecie.tsx';
 import { useUklad } from '../stan/uklad.ts';
+import { daSieOtworzyc } from '@strzemie/edycja/rygiel';
 import { jestZelbetowy, pret } from '@strzemie/edycja/uklad';
 import { opisUgieciaRygla, ugiecieRygla, wierszeUgieciaRygla, type UgiecieRygla } from '@strzemie/edycja/ugiecie-rygla';
 import { PRETY_PRZYKLADOWE } from '@strzemie/edycja/zastrzezenia';
 import { jestDuza } from './obwiednia.ts';
+import { coPoPorazce, useCzekaNaPoprawki } from './poprawki.ts';
 import { ruchyWezla, stanUgiec, ugieciePreta, Z_KOMBINACJI_UZYTKOWANIA } from './ruchy.ts';
 import { useWidziany } from './useWidziany.ts';
 import { jestObliczona, type Obliczona } from './wynik.ts';
@@ -20,9 +22,11 @@ function useGotowy(u: Uklad): Obliczona | null {
   return jestObliczona(wynik) && wynik.stan === 'gotowe' && !(czeka && wynik.obwiednia) ? wynik : null;
 }
 
-function UgiecieZRysami({ w }: { w: UgiecieRygla }) {
+function UgiecieZRysami({ w, liczySie, poPorazce }: { w: UgiecieRygla; liczySie: boolean; poPorazce: string | null }) {
   return (
     <>
+      {liczySie ? <p role="status" className={css.dopisek}>Liczy się nowe ugięcie. Niżej jest jeszcze poprzednie.</p> : null}
+      {poPorazce ? <p role="status" className={css.dopisek}>Nie udało się policzyć ramy po zarysowaniu. {poPorazce}</p> : null}
       <dl className={css.sily} aria-label="Ugięcie rygla">
         {wierszeUgieciaRygla(w).map((q) => <div key={q.nazwa} data-zle={q.przekroczona || undefined}><dt>{q.nazwa}</dt><dd>{q.wartosc}</dd></div>)}
       </dl>
@@ -31,15 +35,39 @@ function UgiecieZRysami({ w }: { w: UgiecieRygla }) {
   );
 }
 
+interface OstatnieUgiecie {
+  readonly sesja: number;
+  readonly id: string;
+  readonly w: UgiecieRygla;
+}
+
+interface UgiecieNaEkranie {
+  readonly w: UgiecieRygla | null;
+  readonly liczySie: boolean;
+}
+
+function useUgiecieRygla(u: Uklad, id: string, widac: boolean): UgiecieNaEkranie {
+  const sesja = useUklad((s) => s.sesja);
+  const potrzebne = widac && daSieOtworzyc(u, pret(u, id));
+  const liczySie = useCzekaNaPoprawki(u, potrzebne);
+  const [poprzednie, zapamietaj] = useState<OstatnieUgiecie | null>(null);
+  const nowe = potrzebne && !liczySie ? ugiecieRygla(u, id) : null;
+
+  if (nowe && poprzednie?.w !== nowe) zapamietaj({ sesja, id, w: nowe });
+
+  return { w: liczySie && poprzednie?.id === id && poprzednie.sesja === sesja ? poprzednie.w : nowe, liczySie };
+}
+
 export function UgieciePreta({ u, id }: { u: Uklad; id: string }) {
   const w = useGotowy(u);
   const wiersz = useMemo(() => (w ? ugieciePreta(u, w, id) : null), [u, w, id]);
+  const rygla = useUgiecieRygla(u, id, w !== null);
 
   if (!w) return null;
 
-  const rygla = ugiecieRygla(u, id);
+  if (rygla.w) return <UgiecieZRysami w={rygla.w} liczySie={rygla.liczySie} poPorazce={coPoPorazce(u)} />;
 
-  if (rygla) return <UgiecieZRysami w={rygla} />;
+  if (rygla.liczySie) return <p role="status" className={css.dopisek}>Liczy się ugięcie po latach.</p>;
 
   if (!wiersz) return null;
 

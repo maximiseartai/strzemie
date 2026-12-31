@@ -3,6 +3,7 @@ import type { Projekt } from '@strzemie/silnik';
 import { jestRuchem, zbadaj, type Badanie } from '../stan/liczydlo.ts';
 import type { MozliwaPomylka } from './licz.ts';
 import { utworzWspolnyPokaz, type BadanaBelka, type BadanyOdcinek, type WspolnyPokaz } from './wspolny-pokaz.ts';
+import { wymagane } from '@strzemie/silnik/krotki';
 
 interface DoZbadania {
   kto: string;
@@ -30,7 +31,7 @@ function odcinek({ projekt, doMnoznika }: DoZbadania, { proba, powod, ruch }: Ba
   return { projekt, proba, ...ruch, podWlasnymCiezarem: powod !== null, doMnoznika: doMnoznika ?? (powod === null ? proba.mnoznikGraniczny : 0) };
 }
 
-const zlozone = ([pierwszy, ...reszta]: readonly BadanyOdcinek[]): BadanaBelka => [pierwszy!, ...reszta];
+const zlozone = ([pierwszy, ...reszta]: readonly BadanyOdcinek[]): BadanaBelka => [wymagane(pierwszy, 'pierwszy odcinek belki'), ...reszta];
 
 export function useWspolnyPokaz(projekt: Projekt, czynna: MozliwaPomylka | null): StanPokazu {
   const [policzony, ustaw] = useState<{ dla: MozliwaPomylka; stan: StanPokazu } | null>(null);

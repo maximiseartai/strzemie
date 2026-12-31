@@ -174,7 +174,7 @@ export function polaWarunkow(model: Model, warunki: Warunki): (sily: SilyWewnetr
   return (sily, { Mrys: historia = [], kappaRysy, dodatkowa, scinanie, ukosne, wymuszona = 0, zakres } = {}) => {
     const nowa = () => new Float64Array(n);
     const pola: PolaStanu = {
-      sily, krzywizna: nowa(), ugiecie: nowa(), zarysowany: new Uint8Array(n),
+      x: model.x, sily, krzywizna: nowa(), ugiecie: nowa(), zarysowany: new Uint8Array(n),
       sigmaBetonuGora: nowa(), sigmaBetonuDol: nowa(),
       sigmaPretow: projekt.zbrojenie.prety.map(() => nowa().fill(NaN)),
       sigmaStrzemion: nowa(), rysa: nowa(), rozstawRys: nowa(), rozstawRysSkosnych: nowa(), rysaSkosna: nowa(), yOsi: nowa().fill(NaN),

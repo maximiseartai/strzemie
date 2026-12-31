@@ -13,6 +13,7 @@ import { policzona } from '../stopa/model.ts';
 import { slupNadStopa } from '../stopa/slup-nad-stopa.ts';
 import { gabaryt, konce, nazwaPreta, pret, rola, wWezle } from '@strzemie/edycja/uklad';
 import { useOpcjeSlupa, type OpcjeSlupa } from './opcje.ts';
+import { wymagane } from '@strzemie/silnik/krotki';
 
 export type Zrodlo = { readonly rysunek: RysunekZbrojenia; readonly opcje: 'pretyIRygiel' | 'prety' | null } | { readonly powod: string };
 
@@ -27,7 +28,7 @@ type SlupWUkladzie = Extract<ElementUkladu, { rodzaj: 'slup' }>;
 
 function wWezleSlupa(u: Uklad, e: SlupWUkladzie, wezel: string): WezelSlupa {
   const swoje = new Set(e.prety);
-  const pierwszy = pret(u, e.prety[0]!);
+  const pierwszy = pret(u, wymagane(e.prety[0], 'pręt'));
   const wPrawo = wiersz(osiePreta(...konce(u, pierwszy), pierwszy.obrot).osie, 1).map((v) => -v);
 
   const obce = wWezle(u, wezel).filter((p) => !swoje.has(p.id)).map((p) => {
@@ -35,11 +36,11 @@ function wWezleSlupa(u: Uklad, e: SlupWUkladzie, wezel: string): WezelSlupa {
     const [od, dokad] = a.id === wezel ? [a, b] : [b, a];
     const d = Math.hypot(dokad.x - od.x, dokad.y - od.y, dokad.z - od.z);
 
-    return { p, pion: (dokad.y - od.y) / d, bok: ((dokad.x - od.x) * wPrawo[0]! + (dokad.y - od.y) * wPrawo[1]! + (dokad.z - od.z) * wPrawo[2]!) / d };
+    return { p, pion: (dokad.y - od.y) / d, bok: ((dokad.x - od.x) * wymagane(wPrawo[0], 'wartość') + (dokad.y - od.y) * wymagane(wPrawo[1], 'wartość') + (dokad.z - od.z) * wymagane(wPrawo[2], 'wartość')) / d };
   });
 
   const rygle = obce.filter((q) => Math.abs(q.pion) < POZIOMO);
-  const h = Math.max(0, ...rygle.map(({ p }) => gabaryt(u.przekroje.find((s) => s.id === p.przekroj)!).h));
+  const h = Math.max(0, ...rygle.map(({ p }) => gabaryt(wymagane(u.przekroje.find((s) => s.id === p.przekroj), 'przekrój')).h));
 
   return { rygiel: h > 0 ? { h, lewy: rygle.some((q) => q.bok < -POZIOMO), prawy: rygle.some((q) => q.bok > POZIOMO) } : null, dalej: obce.some((q) => Math.abs(q.pion) >= POZIOMO && rola(u, q.p) === 'slup') };
 }

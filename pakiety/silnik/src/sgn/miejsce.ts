@@ -1,6 +1,7 @@
 import { coZmienia, liczbyW } from '../co-zmienia.ts';
 import { Liczba, type ZrodloLiczby } from '../liczba.ts';
 import { zaokraglijX, zbudujModel, type Model } from '../model.ts';
+import { przypadkiPodstawowe, type Przypadek } from '../statyka/belka.ts';
 import type { StrefaPodpory } from '../statyka/moment-podporowy.ts';
 
 export interface Kotwica {
@@ -65,6 +66,20 @@ function wPodporze({ projekt, strefyPodpor }: Model, x: number): Kotwica | null 
   return null;
 }
 
+const PRETY_SLOWEM = { dol: 'prętów dolnych', gora: 'prętów górnych', bok: 'prętów bocznych' } as const;
+
+function naKoncuPretow({ projekt }: Model, x: number): Kotwica | null {
+  const dane = Liczba.dane(projekt).zbrojenie.prety;
+
+  for (const [nr, g] of projekt.zbrojenie.prety.entries()) {
+    for (const pole of ['odX', 'doX'] as const) {
+      if (blisko(g[pole], x)) return { opis: `na końcu ${PRETY_SLOWEM[g.polozenie]}`, wModelu: (m) => m.projekt.zbrojenie.prety[nr]?.[pole] ?? Number.NaN, dane: dane.slice(nr, nr + 1).map((p) => p[pole]) };
+    }
+  }
+
+  return null;
+}
+
 function miedzyPodporami({ belka: { podpory } }: Model['projekt'], x: number): string {
   return podpory.some((p) => p.x < x) && podpory.some((p) => p.x > x) ? 'w przęśle' : 'na wsporniku';
 }
@@ -72,13 +87,26 @@ function miedzyPodporami({ belka: { podpory } }: Model['projekt'], x: number): s
 function dokladnaKotwica(model: Model, x: number): Kotwica {
   const czesc = x / model.projekt.belka.dlugosc;
 
-  return wPodporze(model, x) ?? wObciazeniu(model, x) ?? { opis: miedzyPodporami(model.projekt, x), wModelu: (m) => czesc * m.projekt.belka.dlugosc, dane: [] };
+  return wPodporze(model, x) ?? wObciazeniu(model, x) ?? naKoncuPretow(model, x) ?? { opis: miedzyPodporami(model.projekt, x), wModelu: (m) => czesc * m.projekt.belka.dlugosc, dane: [] };
 }
 
 export function kotwica(model: Model, x: number): Kotwica {
   const k = dokladnaKotwica(model, x);
 
   return { ...k, wModelu: (m) => zaokraglijX(k.wModelu(m)) };
+}
+
+export function przypadkiPoZmianie(stary: Model, nowy: Model, przypadki: readonly Przypadek[]): readonly Przypadek[] | null {
+  if (przypadki.some((p) => p.zUkladu)) return stary.x.length === nowy.x.length && stary.x.every((v, i) => v === nowy.x[i]) ? przypadki : null;
+  const nowe = przypadkiPodstawowe(nowy);
+
+  return nowe.ok ? nowe.wartosc : null;
+}
+
+export function danePrzekroju(projekt: Model['projekt']): readonly Liczba[] {
+  const { przekroj, zbrojenie, materialy } = Liczba.dane(projekt);
+
+  return [...liczbyW(przekroj), ...liczbyW(zbrojenie), ...liczbyW({ kruszywo: materialy.kruszywo })];
 }
 
 export function stacjaW({ x }: Pick<Model, 'x'>, miejsce: number, zPrawej: boolean): number {

@@ -4,7 +4,6 @@ import type { IdWidoku } from '../scena/kadr.ts';
 import { naEkranieStrop } from '../stan/dokument.ts';
 import { useTeczka, zakonczGestTeczki, zmienTeczke } from '../stan/teczka.ts';
 import { useWidok } from '../stan/widok.ts';
-import { przerwijGest } from './gesty.ts';
 import { przelaczSile } from './KolumnaRzutu.tsx';
 import { otworzElement } from './otworz.ts';
 import { usunElement } from '@strzemie/edycja/polaczenia';
@@ -14,10 +13,9 @@ import { wPolu } from '../ui/w-polu.ts';
 
 const KIERUNEK: Partial<Record<string, IdWidoku>> = { Digit0: 'start', Digit1: 'bok', Digit2: 'przod', Digit3: 'gora' };
 
-/** Esc cofa po jednym poziomie: gest, siła albo zaznaczenie, otwarta grupa. */
+/** Esc cofa po jednym poziomie: siła albo zaznaczenie, otwarta grupa. */
 function zamknij(): boolean {
   const { sila, zaznaczona, otwarte } = strop();
-  if (przerwijGest()) return true;
   if (sila || zaznaczona) odznacz();
   else if (otwarte) ustaw({ otwarte: null });
   else return false;

@@ -44,6 +44,17 @@ describe('zapis projektów', () => {
     expect(odczyt).toMatchObject({ id, rewizja: 1, projekt: nowyProjekt() });
   });
 
+  it('stary układ z siłą za końcem pręta otwiera się z bazy razem z listą poprawek', async () => {
+    const rama = zbudujGotowy('ramaPortalowa');
+    const [pret] = rama.prety;
+    const stary = { ...rama, obciazenia: [{ id: 'dawna', nazwa: 'Regał', przypadek: rama.przypadki[0]?.id ?? '', rodzaj: 'sila' as const, prety: [pret?.id ?? ''], x: 900, P: 5, kat: 0 }] };
+    const { id } = magazyn.dodaj(stary);
+    const odczyt = await (await wyslij('GET', `/projekty/${id}`)).json();
+
+    expect(odczyt).toMatchObject({ projekt: { ...rama, obciazenia: [] }, zmiany: [expect.stringContaining('Usunięto obciążenie Regał')] });
+    expect((await wyslij('POST', '/projekty', { projekt: stary })).status).toBe(400);
+  });
+
   it('nie nadpisuje zmiany zapisanej w innym oknie i odsyła nowszą wersję', async () => {
     const { id } = await dodaj();
     const pierwsza = await wyslij('PUT', `/projekty/${id}`, { rewizja: 1, projekt: { ...nowyProjekt(), nazwa: 'Okno 1' } });

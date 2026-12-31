@@ -191,7 +191,8 @@ export function silyNaStope(r: RamaWKombinacjach, wezel: string, podstawa?: { L:
   }
 
   const stale = r.opis.map(({ zrodlo }) => zrodlo.dzialanie === 'G');
-  const zawszeDzialaja = r.opis.map(({ osiadanie }, k) => stale[k]! && !osiadanie);
+  const zawszeDzialaja = r.opis.map(({ osiadanie, ustawienie }, k) => stale[k]! && !osiadanie && !ustawienie);
+  const staleWUkladzie = (mnozniki: readonly number[]): number[] => r.opis.map(({ ustawienie }, k) => Number(stale[k] && (!ustawienie || mnozniki[k] !== 0)));
   const wyjatkowe = r.opis.some(({ zrodlo }) => TABELA_ODDZIALYWAN[zrodlo.dzialanie].grupa === 'wyjatkowe');
   const wynik = new Map<string, ZestawSilStopy & { kombinacja: KombinacjaRamy }>();
 
@@ -214,7 +215,7 @@ export function silyNaStope(r: RamaWKombinacjach, wezel: string, podstawa?: { L:
         const G = najczestszy(mnozniki.filter((_, k) => zawszeDzialaja[k]), r.parametry.gammaGsup);
         wynik.set(klucz, {
           id: `r${wynik.size + 1}`, nazwa: zeStrona(r, nazwa, strona), sytuacja, kombinacja,
-          sily: { rodzaj: 'charakterystyczne', stale: zMnoznikami(stale.map(Number)), zmienne: zMnoznikami(charakterystyczne.map((c, k) => (stale[k] ? 0 : c))), zRamy: { razem, G } },
+          sily: { rodzaj: 'charakterystyczne', stale: zMnoznikami(staleWUkladzie(mnozniki)), zmienne: zMnoznikami(charakterystyczne.map((c, k) => (stale[k] ? 0 : c))), zRamy: { razem, G } },
         });
       }
     }
