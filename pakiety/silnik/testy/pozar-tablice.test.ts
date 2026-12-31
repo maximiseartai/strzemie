@@ -31,7 +31,7 @@ describe('wartości z normy', () => {
     }
   });
 
-  it('grubości środnika WA i tablica 5.7', () => {
+  it('grubości środnika WA, 5.6.1(1), i tablica 5.7', () => {
     for (const R of KLASY_TABLIC) expect(SRODNIK_WA[R]).toBe(norma.srodnik.wiersze[`R${R}`]!.WA);
     expect(PRZY_PODPORZE).toEqual({ 120: norma.t5_7.wiersze['R120'], 180: norma.t5_7.wiersze['R180'], 240: norma.t5_7.wiersze['R240'] });
   });
@@ -43,7 +43,7 @@ describe('wartości z normy', () => {
 });
 
 describe('reguły', () => {
-  it('pręt narożny potrzebuje 10 mm więcej od boku, ale tylko w jednej warstwie i do szerokości z kolumny 4', () => {
+  it('pręt narożny potrzebuje 10 mm więcej od boku, ale tylko w jednej warstwie i do szerokości z kolumny 4, 5.6.1(8)', () => {
     expect(klasa(300, 40, { aBok: 49 })).toBe(60);
     expect(klasa(300, 40, { aBok: 50 })).toBe(90);
     expect(klasa(300, 40, { aBok: 40, jednaWarstwa: false })).toBe(90);

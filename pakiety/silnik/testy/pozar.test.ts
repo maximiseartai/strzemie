@@ -94,7 +94,7 @@ function losowaBelka({ los, z }: ReturnType<typeof losowe>): Projekt {
 // --- Obciążenie ---
 
 describe('obciążenie w pożarze', () => {
-  it('stałe w całości, wiodące zmienne z ψ1, towarzyszące z ψ2, bez drugiego zdarzenia wyjątkowego', () => {
+  it('stałe w całości, wiodące zmienne z ψ1, towarzyszące z ψ2, bez drugiego zdarzenia wyjątkowego, PN-EN 1991-1-2, 4.3.1(2)', () => {
     const p = projekt((q) => {
       q.ciezarWlasny = false;
       q.obciazenia = [rownomierne(10), rownomierne(8, 'A'), rownomierne(20, 'snieg'), rownomierne(50, 'wyjatkowe')];
@@ -227,7 +227,7 @@ describe('przejście momentów na podpory', () => {
     return (['dol', 'gora'] as const).map((s) => zginanieWOgniu(o, model.sekcje[0]!.prety, s, klatka).MRd) as [number, number];
   };
 
-  it('belka obustronnie utwierdzona: q·L²/8 = M_dół + M_góra', () => {
+  it('belka obustronnie utwierdzona, załącznik E.3: q·L²/8 = M_dół + M_góra', () => {
     const p = stala([0, 6], 'zablokowany');
     const { mnoznik } = pozar(p).przebieg.zginanie;
 
@@ -284,7 +284,7 @@ describe('wynik', () => {
     expect(a.zdanie).toBe('W pożarze nośność wystarcza na około 125 minut, licząc uproszczoną metodą normy.');
   });
 
-  it('wykres przecina skutek obciążenia dokładnie w podanym czasie', () => {
+  it('wykres przecina skutek obciążenia dokładnie w podanym czasie, 2.4.2', () => {
     for (const { projekt: p } of PIONOWE) {
       for (const w of Object.values(pozar(p).przebieg)) {
         if (!w || w.czas >= 240) continue;
@@ -457,7 +457,7 @@ describe('odpryskiwanie i założenia', () => {
   const wKlasie = (ekspozycja: Projekt['srodowisko']['ekspozycja'], beton: Projekt['materialy']['beton'] = 'C30/37') =>
     pozar(projekt((p) => { p.srodowisko.ekspozycja = ekspozycja; p.materialy.beton = beton; }));
 
-  it('w suchym wnętrzu nic, w wilgoci belka liczona także bez pręta narożnego', () => {
+  it('w suchym wnętrzu, X0 i XC1, nic, a w wilgoci belka liczona także bez pręta narożnego, 4.5.1(2)', () => {
     expect(wKlasie('XC1').przebieg.odpryskiwanie).toBeNull();
     const mokra = wKlasie('XC3');
     expect(mokra.przebieg.odpryskiwanie!.czas).toBeLessThan(mokra.przebieg.zginanie.czas);
