@@ -46,11 +46,11 @@ const BLIZEJ_NIZ_PODPIS = 8;
 
 let wReku: WReku | null = null;
 /** Ekran rysunku mówi, gdzie jest i co zrobić, gdy konstrukcja przestała się mieścić. */
-let ekran: { element: HTMLElement; poGescie: () => void; telefon: boolean } | null = null;
+let ekran: { element: HTMLElement; poGescie: () => void; waski: boolean } | null = null;
 export function podlaczEkran(e: typeof ekran): void {
   ekran = e;
 }
-export const naTelefonie = (): boolean => ekran?.telefon ?? false;
+export const naWaskim = (): boolean => ekran?.waski ?? false;
 
 const uklad = () => useUklad.getState().uklad!;
 const kamera = () => useKamera.getState();
@@ -64,14 +64,14 @@ const miejscePx = (e: { clientX: number; clientY: number }): Px => {
   return [e.clientX - r.left, e.clientY - r.top];
 };
 /** Przy wykresie podpisów nie widać, więc nie ma w co trafić. Schemat pokazuje obciążenie i wykres naraz. */
-const podpisPod = ([x, y]: Px): Podpis | undefined => (rysowanie().wykres && typeof coWidac(uklad(), rysowanie().pokaz) === 'string' ? undefined : rozmiesc(widoczny(uklad()), kamera(), naTelefonie()).podpisy.findLast(({ pole: p }) => x >= p.x0 && x <= p.x1 && y >= p.y0 && y <= p.y1));
+const podpisPod = ([x, y]: Px): Podpis | undefined => (rysowanie().wykres && typeof coWidac(uklad(), rysowanie().pokaz) === 'string' ? undefined : rozmiesc(widoczny(uklad()), kamera(), naWaskim()).podpisy.findLast(({ pole: p }) => x >= p.x0 && x <= p.x1 && y >= p.y0 && y <= p.y1));
 
 /** Miejsce obwiedni pod kursorem. null = nie widać obwiedni albo kursor jest daleko od prętów. */
 function wskazTu(gdzie: Px): Wskazane | null {
   const { pokaz, stanObwiedni, wykres, kolory } = rysowanie();
   const u = uklad();
   const o = coWidac(u, pokaz) === 'obwiednia' ? gotowa(u, stanObwiedni) : null;
-  return o ? wskaz(u, o, kamera(), gdzie, wykres ?? kolory ?? 'M', rzedna(u, naTelefonie())) : null;
+  return o ? wskaz(u, o, kamera(), gdzie, wykres ?? kolory ?? 'M', rzedna(u, naWaskim())) : null;
 }
 
 // ---------------------------------------------------------------- początek

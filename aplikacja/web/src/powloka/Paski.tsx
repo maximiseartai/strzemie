@@ -3,7 +3,7 @@ import { Suspense, useState, type ReactNode } from 'react';
 import { Tabs } from '@base-ui/react/tabs';
 import { ArrowLeft, BookOpen, Eye } from 'lucide-react';
 import Przekroj from '../przekroj/index.tsx';
-import { pokazPanel, useWidok, type Panel, type WidokBelki } from '../stan/widok.ts';
+import { pokazPanel, useWidok, type Panel } from '../stan/widok.ts';
 import { KRESKA, Przycisk } from '../ui/index.tsx';
 import { ZnakPrzekroju, type Znak } from '../ui/znaki.tsx';
 import { Granica } from './Granica.tsx';
@@ -35,7 +35,6 @@ interface StronaZMenu extends NaSrodku {
 interface Kolumna {
   readonly odpowiedz: ReactNode;
   readonly dane: ReactNode;
-  readonly otwarte?: string | null | undefined;
 }
 
 interface EkranElementu extends NaSrodku, Kolumna {
@@ -49,38 +48,28 @@ export interface ZakladkaPaska {
   Tresc: () => ReactNode;
 }
 
-const RYSUNKI: ReadonlySet<WidokBelki> = new Set(['3d', 'rzut']);
-
-function KolumnaElementu({ odpowiedz, dane, otwarte = null, telefon }: Kolumna & { readonly telefon: boolean }) {
-  const naRysunku = useWidok((s) => RYSUNKI.has(s.widok));
-  const jestMiejsceNaDane = !telefon || (otwarte !== 'warunki' && (naRysunku || otwarte !== null));
-
-  return <Granica>{odpowiedz}{jestMiejsceNaDane ? dane : null}</Granica>;
-}
-
 export function ZPaskami(ekran: StronaZMenu | EkranElementu) {
   const { children, srodek, strona = false, szczegoly = ZAKLADKI } = ekran;
   const uklad = useUklad();
-  const telefon = uklad === 'telefon';
-  const schowany = useWidok((s) => s.lewySchowany) && !telefon;
+  const schowany = useWidok((s) => s.lewySchowany);
   return (
     <main className={css.uklad} data-strona={strona || undefined}>
       <div className={css.tresc}>
-        <Lewy schowany={schowany} telefon={telefon} strona={strona}>{ekran.strona ? ekran.kolumna : <KolumnaElementu odpowiedz={ekran.odpowiedz} dane={ekran.dane} otwarte={ekran.otwarte} telefon={telefon} />}</Lewy>
+        <Lewy schowany={schowany} strona={strona}>{ekran.strona ? ekran.kolumna : <Granica>{ekran.odpowiedz}{ekran.dane}</Granica>}</Lewy>
         <Srodek dokument={srodek === 'dokument'}>{children}</Srodek>
       </div>
-      {telefon && strona ? null : <Prawy uklad={uklad} zakladki={szczegoly} />}
+      <Prawy uklad={uklad} zakladki={szczegoly} />
     </main>
   );
 }
 
-function Lewy({ schowany, telefon, strona, children }: { schowany: boolean; telefon: boolean; strona: boolean; children: ReactNode }) {
+function Lewy({ schowany, strona, children }: { schowany: boolean; strona: boolean; children: ReactNode }) {
   const { lewy } = useWymiaryPaskow();
   return (
-    <div id={LEWY} className={css.lewy} data-schowany={schowany || undefined} inert={schowany} style={telefon ? undefined : { width: lewy }}>
+    <div id={LEWY} className={css.lewy} data-schowany={schowany || undefined} inert={schowany} style={{ width: lewy }}>
       {strona ? <NazwaStrony /> : null}
       <div className={css.przewin}>{children}</div>
-      {telefon ? null : <Krawedz id="lewy" sterowany={LEWY} przycisk={PRZYCISK_LEWEGO} />}
+      <Krawedz id="lewy" sterowany={LEWY} przycisk={PRZYCISK_LEWEGO} />
     </div>
   );
 }
@@ -119,15 +108,14 @@ function Prawy({ uklad, zakladki }: { uklad: Uklad; zakladki: readonly ZakladkaP
   const { zaslonieteLewo } = useZasloniete();
   const [tresc, ustawTresc] = useState(panel);
   if (panel !== null && panel !== tresc) ustawTresc(panel);
-  if (uklad === 'telefon' && panel === null) return null;
   const dolny = uklad === 'sredni';
   return (
     <aside
       id={PRAWY} className={css.prawy} aria-label="Szczegóły" data-schowany={panel === null || undefined} inert={panel === null}
-      style={uklad === 'telefon' ? undefined : dolny ? { height: dol, left: zaslonieteLewo && lewy } : { width: prawy }}
+      style={dolny ? { height: dol, left: zaslonieteLewo && lewy } : { width: prawy }}
       onTransitionEnd={(e) => { if (e.target === e.currentTarget && panel === null) ustawTresc(null); }}
     >
-      {uklad === 'telefon' ? null : <Krawedz id={dolny ? 'dol' : 'prawy'} sterowany={PRAWY} przycisk={PRZYCISK_PRAWEGO} />}
+      <Krawedz id={dolny ? 'dol' : 'prawy'} sterowany={PRAWY} przycisk={PRZYCISK_PRAWEGO} />
       <Tabs.Root className={css.szczegoly} value={tresc} onValueChange={(v: Panel) => pokazPanel(v)}>
         <Tabs.List className={css.zakladki} aria-label="Szczegóły" activateOnFocus>
           {zakladki.map(({ id, nazwa, Znak }) => <Tabs.Tab key={id} value={id} className={css.zakladka}><Znak strokeWidth={KRESKA} />{nazwa}</Tabs.Tab>)}

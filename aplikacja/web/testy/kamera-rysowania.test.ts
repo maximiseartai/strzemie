@@ -24,14 +24,14 @@ function losowaRama(ziarno: number): Uklad {
   return u;
 }
 
-const sposob = (telefon: boolean): SposobRysowania => ({ telefon, nalozone: 0, zWymiarami: true });
+const sposob = (waski: boolean): SposobRysowania => ({ waski, nalozone: 0, zWymiarami: true });
 
 const zDolozonym = (u: Uklad, ziarno: number): Uklad => dodajPret(u, u.wezly[0]!, { x: 20 - ziarno, y: 14, z: 0 }, false).u;
 
 sprawdzWlasnosci(Object.fromEntries(Array.from({ length: 8 }, (_, i) => [`losowa rama ${i + 1}`, {
-  utworz: (telefon: boolean) => ogladanyUklad(losowaRama(i + 1), sposob(telefon)),
+  utworz: (waski: boolean) => ogladanyUklad(losowaRama(i + 1), sposob(waski)),
   narysowane: losowaRama(i + 1).prety.map((p) => konce(losowaRama(i + 1), p)),
-  zmieniona: (telefon: boolean) => ogladanyUklad(zDolozonym(losowaRama(i + 1), i + 1), sposob(telefon)),
+  zmieniona: (waski: boolean) => ogladanyUklad(zDolozonym(losowaRama(i + 1), i + 1), sposob(waski)),
 }])));
 
 const rzecz = (u: Uklad) => ogladanyUklad(u, sposob(false));
@@ -65,10 +65,10 @@ describe('rama w rękach rysującego', () => {
     expect(najblizszaCzesc(r, rama.prety.map((p) => konce(rama, p)))).toBeLessThan(1);
   });
   it('z piórem w ręku na ekranie jest też róg, którego jeszcze nikt nie narysował', () => {
-    for (let i = 1; i <= 8; i++) for (const [o, telefon] of [[OKNA[0]!, false], [OKNA[2]!, true]] as const) for (const k of Object.values(KIERUNKI_KAMERY)) {
+    for (let i = 1; i <= 8; i++) for (const [o, waski] of [[OKNA[0]!, false], [OKNA[2]!, true]] as const) for (const k of Object.values(KIERUNKI_KAMERY)) {
       const u = losowaRama(i);
       const { wezly } = u;
-      const r = new RuchKamery(ogladanyUklad(u, { ...sposob(telefon), rysuje: true }), o);
+      const r = new RuchKamery(ogladanyUklad(u, { ...sposob(waski), rysuje: true }), o);
 
       r.rysuj(0.75);
       r.pokaz(katyKamery(k), true);
@@ -84,12 +84,12 @@ describe('rama w rękach rysującego', () => {
     }
   });
   it('podpisy i wymiary też są całe, gdy obraz stoi', () => {
-    for (const id of Object.keys(ZACZATKI) as IdZaczatku[]) for (const [o, telefon] of [[OKNA[0]!, false], [OKNA[2]!, true]] as const) for (const k of Object.values(KIERUNKI_KAMERY)) {
+    for (const id of Object.keys(ZACZATKI) as IdZaczatku[]) for (const [o, waski] of [[OKNA[0]!, false], [OKNA[2]!, true]] as const) for (const k of Object.values(KIERUNKI_KAMERY)) {
       const u = zbudujZaczatek(id);
-      const r = new RuchKamery(ogladanyUklad(u, sposob(telefon)), o);
+      const r = new RuchKamery(ogladanyUklad(u, sposob(waski)), o);
       r.pokaz(katyKamery(k), true);
       r.dojedz();
-      const [q, w] = [obrysRysunku(u, kameraKadru(r.katy, r.kadr()), telefon), wolne(o)];
+      const [q, w] = [obrysRysunku(u, kameraKadru(r.katy, r.kadr()), waski), wolne(o)];
       expect(Math.max(w.x0 - q.x0, q.x1 - w.x1, w.y0 - q.y0, q.y1 - w.y1), `${id}, ${JSON.stringify(k)}, ${o.szer}`).toBeLessThanOrEqual(0);
     }
   });

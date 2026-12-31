@@ -24,9 +24,13 @@ export function WierszDanych({ znak: ZnakWiersza, nazwa, streszczenie, uwag = 0,
   const przycisk = (
     <Zwijane.Naglowek id={idPrzycisku} className={css.przelacznikGrupy} aria-keyshortcuts={klawisze?.join(' ')}>
       <ZnakWiersza className={css.znakGrupy} strokeWidth={KRESKA} aria-hidden />
-      <span className={css.nazwaGrupy}>{nazwa}</span>
-      {uwag > 0 ? <TriangleAlert size={16} aria-label={`uwagi: ${uwag}`} className={css.znakUwagi} /> : null}
-      <span className={css.streszczenie}>{streszczenie}</span>
+      <span className={css.opisGrupy}>
+        <span className={css.nazwaGrupy}>
+          {nazwa}
+          {uwag > 0 ? <TriangleAlert size={16} aria-label={`uwagi: ${uwag}`} className={css.znakUwagi} /> : null}
+        </span>
+        <span className={css.streszczenie} data-streszczenie="">{streszczenie}</span>
+      </span>
       <ChevronRight size={16} className={css.strzalka} aria-hidden />
     </Zwijane.Naglowek>
   );

@@ -97,12 +97,6 @@
 .wymiar[data-chwycony] .linia {
   stroke-width: 2;
 }
-
-@media (pointer: coarse) {
-  .poleUchwytu {
-    r: 22px;
-  }
-}
 @media (hover: hover) and (pointer: fine) {
   .ksztalt:hover:not([data-pressed]) {
     color: var(--tekst);

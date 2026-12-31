@@ -23,11 +23,11 @@ interface NazwaPola {
   nazwa: string;
 }
 
-export function PrzekrojHali({ u, przypadki, obciazenia, telefon, opis }: { u: Uklad; przypadki: Uklad['przypadki']; obciazenia: readonly ObciazenieUkladu[]; telefon: boolean; opis: string }) {
+export function PrzekrojHali({ u, przypadki, obciazenia, opis }: { u: Uklad; przypadki: Uklad['przypadki']; obciazenia: readonly ObciazenieUkladu[]; opis: string }) {
   const [podlacz, { szer, wys }] = useRozmiar();
   const zUkladem = useMemo((): Uklad => ({ ...u, przypadki, obciazenia: [...obciazenia] }), [u, przypadki, obciazenia]);
-  const k = useMemo(() => (szer > 0 ? kadruj(zUkladem, { szer, wys }, Z_PRZODU, { telefon, nalozone: 0, zWymiarami: false, zJednostkami: false }) : null), [zUkladem, szer, wys, telefon]);
-  const r = k && rozmiesc(zUkladem, k, telefon, false);
+  const k = useMemo(() => (szer > 0 ? kadruj(zUkladem, { szer, wys }, Z_PRZODU, { waski: false, nalozone: 0, zWymiarami: false, zJednostkami: false }) : null), [zUkladem, szer, wys, false]);
+  const r = k && rozmiesc(zUkladem, k, false, false);
   const liczby = r && rozstawPodpisy(r.podpisy.filter((q) => q.cel.co === 'wartosc').map((podpis) => ({ podpis, waga: 1 })));
   const podpisane = new Set<string>();
 

@@ -183,10 +183,10 @@ describe('temperatura na rysunku', () => {
     expect(Math.hypot((cx + zx) / 2 - sx, (cy + zy) / 2 - sy)).toBeLessThan(30);
   });
 
-  it.each(zaczatki.filter((id) => !ZACZATKI[id].zUkosa))('%s na telefonie: liczba temperatury nie leży na żadnej innej liczbie', (id) => {
+  it.each(zaczatki.filter((id) => !ZACZATKI[id].zUkosa))('%s na wąskim rysunku: liczba temperatury nie leży na żadnej innej liczbie', (id) => {
     const calosc = ustawiona(ogrzejWszystkie(zbudujZaczatek(id), ''), { roznica: 30, rownomierna: 10 });
     const u = calosc.obwiednia ? naRysunku(calosc, { schemat: temperatury(calosc)[0]!.przypadek }) : calosc;
-    const { podpisy } = rozmiesc(u, kadruj(u, { szer: 390, wys: 330 }, KIERUNKI_KAMERY.bok, { telefon: true, nalozone: 0, zWymiarami: true }), true);
+    const { podpisy } = rozmiesc(u, kadruj(u, { szer: 390, wys: 330 }, KIERUNKI_KAMERY.bok, { waski: true, nalozone: 0, zWymiarami: true }), true);
     const widoczne = podpisy.filter((q) => !q.ukryty).map(litery);
     const cieple = widoczne.filter((q) => q.tekst.endsWith('°C'));
     const nachodza = cieple.flatMap((q) => widoczne.filter((r) => r !== q && q.x0 < r.x1 && r.x0 < q.x1 && q.y0 < r.y1 && r.y0 < q.y1).map((r) => `${q.tekst} na ${r.tekst}`));

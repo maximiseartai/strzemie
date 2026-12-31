@@ -25,7 +25,7 @@ export default function Wykresy() {
   return widok ? <Rysunki {...widok} /> : null;
 }
 
-function Rysunki({ w, idPreta, nr, sam, telefon }: PropsWidoku) {
+function Rysunki({ w, idPreta, nr, sam }: PropsWidoku) {
   const wybrany = useStanSlupa((s) => s.kierunek);
   const z = w.s.wynik.zestawy[nr]!;
   const najgorszy = najgorszyKierunek(z);
@@ -37,7 +37,7 @@ function Rysunki({ w, idPreta, nr, sam, telefon }: PropsWidoku) {
   const slupki = useMemo(() => drogi(d), [d]);
   const L = w.s.dane.l;
   const [od, dokad] = [Math.min(0, ...slupki.map((p) => p.od)), Math.max(L, ...slupki.map((p) => p.od + p.do))];
-  const pietrami = telefon || szer < NAJWEZSZE_OBOK_PX;
+  const pietrami = szer < NAJWEZSZE_OBOK_PX;
   const wysokosc = pietrami ? 380 : Math.max(wys, 320);
   const skala = (wysokosc - MARGINES.gora - MARGINES.dol) / (dokad - od);
   const Y = (y: number) => MARGINES.gora + (dokad - y) * skala;

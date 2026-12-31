@@ -28,7 +28,6 @@ export default function Rysunki({ a, b, szerokosc, waski }: { a: Ok; b: Ok; szer
   const rzut = utworzRzut(skala, 0, dol);
   return (
     <div className={css.rysunki} data-waski={waski || undefined}>
-      {/* Na telefonie wykresy są niżej, więc nad przekrojami nie trzeba miejsca na ich podpisy. */}
       <svg width={2 * kolumna} height={waski ? dol + POD - NAD / 2 : dol + POD} viewBox={`0 ${waski ? NAD / 2 : 0} ${2 * kolumna} ${waski ? dol + POD - NAD / 2 : dol + POD}`} aria-hidden>
         <Beton wynik={a} skala={skala} srodek={kolumna / 2} dol={dol} />
         <Beton wynik={b} skala={skala} srodek={1.5 * kolumna} dol={dol} />

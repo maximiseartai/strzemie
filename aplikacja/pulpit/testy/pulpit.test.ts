@@ -9,7 +9,7 @@ import { katalogDanych } from '../src/dane.ts';
 import { dawneBazy } from '../src/dawne-bazy.ts';
 import { odczytajPolaczenie, zapiszPolaczenie } from '../src/plik-polaczenia.ts';
 import { NAJMNIEJSZE, odczytajStan, ustawOkno, zapiszStan } from '../src/stan-okna.ts';
-import { TELEFON } from '../../web/src/stan/widok.ts';
+import { NAJWEZSZY_PROGRAM } from '../../web/src/ui/najwezszy-program.ts';
 import { linkZTekstu, wczytajPlik, zArgumentow } from '../src/z-systemu.ts';
 import { gdyPlikSieZwolni } from '../src/zajety-plik.ts';
 
@@ -36,8 +36,7 @@ describe('miejsce okna', () => {
   it('najmniejsze okno ma jeszcze układ komputera i mieści się na połowie najmniejszego laptopa', () => {
     const RAMKA_WINDOWS_PX = 16;
     const POLOWA_1280_Z_RAMKA_PX = 654;
-    const [, prog = ''] = /max-width: ([\d.]+)em/.exec(TELEFON) ?? [];
-    expect(NAJMNIEJSZE.width - RAMKA_WINDOWS_PX).toBeGreaterThan(Number(prog) * 16);
+    expect(NAJMNIEJSZE.width - RAMKA_WINDOWS_PX).toBeGreaterThanOrEqual(NAJWEZSZY_PROGRAM * 16);
     expect(NAJMNIEJSZE.width).toBeLessThanOrEqual(POLOWA_1280_Z_RAMKA_PX);
   });
 

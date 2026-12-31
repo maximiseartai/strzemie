@@ -8,7 +8,7 @@ import { analizaProjektu, useAnaliza, useRzut } from '../stan/analiza.ts';
 import { rzutBelki, wRzucie, type Rzut } from '@strzemie/edycja/kierunki';
 import { useProjekt, zakonczGest, zmienProjekt } from '../stan/projekt.ts';
 import { otworzElement, otworzPrzekroj, useWidok, wskazX, zaznacz } from '../stan/widok.ts';
-import { Kursor, miejsceKursora, useWskazywanie, useWysokieOkno, useZapytanie } from '../ui/kursor.tsx';
+import { Kursor, miejsceKursora, useWskazywanie, useWysokieOkno } from '../ui/kursor.tsx';
 import { Belka } from './Belka.tsx';
 import { Dodawanie } from './Dodawanie.tsx';
 import {
@@ -59,7 +59,6 @@ export default function Schemat({ nieruchome }: { nieruchome: NieruchomePodczasR
 
   const zaznaczenie = useWidok((s) => s.zaznaczenie);
   const wysokie = useWysokieOkno();
-  const dotykowy = useZapytanie('(pointer: coarse)');
   const svg = useRef<SVGSVGElement>(null);
   const znacznik = useRef<HTMLDivElement>(null);
   const pudelko = useRef<HTMLDivElement>(null);
@@ -233,24 +232,24 @@ export default function Schemat({ nieruchome }: { nieruchome: NieruchomePodczasR
           {zmienny ? <RuchUkladu uklad={zmienny} os={os} yGora={yGora} yDol={yDol} rusza={!ruch} /> : null}
           {widziana.obciazenia.length ? null : (
             <text className={css.zacheta} x={(os.doPx(0) + os.doPx(os.L)) / 2} y={yGora / 2 + 6} textAnchor="middle">
-              {dotykowy ? 'Dotknij' : 'Kliknij'} nad belką, żeby dodać siłę
+              {'Kliknij'} nad belką, żeby dodać siłę
             </text>
           )}
         </g>
-        <Obciazenia {...wspolne} pole={dotykowy ? 44 : 24} />
-        <Podpisy {...wspolne} pole={dotykowy ? 32 : 18} />
+        <Obciazenia {...wspolne} pole={24} />
+        <Podpisy {...wspolne} pole={18} />
         <Strefy
-          projekt={projekt} os={os} yDol={yDol} pole={dotykowy ? 32 : 16} akcje={akcje}
+          projekt={projekt} os={os} yDol={yDol} pole={16} akcje={akcje}
           zaznaczona={zaznaczenie?.rodzaj === 'strzemiona' && !wymiary ? zaznaczenie.id : null}
           onZaznacz={(id) => zaznacz({ rodzaj: 'strzemiona', id })}
         />
         <Podpory
-          projekt={widziana} os={os} yGora={yGora} yDol={yDol} pole={dotykowy ? 44 : 28} akcje={akcje}
+          projekt={widziana} os={os} yGora={yGora} yDol={yDol} pole={28} akcje={akcje}
           zaznaczone={zaznaczenie?.rodzaj === 'podpora' ? zaznaczenie.id : null}
           onZaznacz={(id) => zaznacz({ rodzaj: 'podpora', id })} onOtworz={(id) => otworzElement({ rodzaj: 'podpora', id })} onWskaz={wskazPodpore}
         />
         <Przeguby
-          projekt={projekt} os={os} yGora={yGora} yDol={yDol} pole={dotykowy ? 44 : 24} akcje={akcje} zaznaczony={zaznaczenie?.rodzaj === 'przegub' ? zaznaczenie.id : null}
+          projekt={projekt} os={os} yGora={yGora} yDol={yDol} pole={24} akcje={akcje} zaznaczony={zaznaczenie?.rodzaj === 'przegub' ? zaznaczenie.id : null}
           onZaznacz={(id) => zaznacz({ rodzaj: 'przegub', id })} onOtworz={(id) => otworzElement({ rodzaj: 'przegub', id })}
         />
         {wymiary ? <g pointerEvents="none"><Wymiary punkty={wymiary} os={os} y={yDol + 9} /></g> : null}

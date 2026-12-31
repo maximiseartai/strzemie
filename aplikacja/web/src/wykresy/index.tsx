@@ -30,7 +30,6 @@ import { Wplyw } from './Wplyw.tsx';
 /** Poniżej tej szerokości przełącznik ma jeden wiersz, a przyciski drugi, px. */
 const DWA_WIERSZE = 740;
 
-/** Przełącznik i przyciski z odstępem nad nimi, tyle samo co w `wykresy.module.css`. Na telefonie są wyższe, bo trafia w nie palec. */
 const wysPrzyciskow = (szerokosc: number): number => (szerokosc < 560 ? 7 : szerokosc < DWA_WIERSZE ? 5.5 : 3.75) * REM;
 
 const WYS_PRZYCISKOW_PRZY_TYTULE = 1.25 * REM;

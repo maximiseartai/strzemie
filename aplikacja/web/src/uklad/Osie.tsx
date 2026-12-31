@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Crosshair, Grid2x2 } from 'lucide-react';
+import { Grid2x2 } from 'lucide-react';
 import type { Uklad } from '@strzemie/uklady';
 import { useKamera } from '../kamera/ekran.ts';
 import { rzut, type Kamera } from '../kamera/rzut.ts';
@@ -8,7 +8,6 @@ import { POLE, Przycisk, Przyciski } from '../ui/index.tsx';
 import { naRozstawy, osieNaRysunku, promienKolka, osieZeSlupow, zRozstawow, type OsieKonstrukcyjne, type OsPozioma } from './osie.ts';
 import { ustaw, useRysowanie } from './stan.ts';
 import { pokazCalosc } from './widok.ts';
-import { otworzMiejsce } from './wpisy.ts';
 import { plaszczyznaPatrzenia } from './wspolrzedne.ts';
 import css from './osie.module.css';
 
@@ -20,7 +19,7 @@ function zmienOsie(osie: OsieKonstrukcyjne | null): void {
   pokazCalosc();
 }
 
-export function PolaOsi({ telefon }: { telefon: boolean }) {
+export function PolaOsi() {
   const osie = useRysowanie((s) => s.osie);
   const wprost = useKamera(plaszczyznaPatrzenia);
 
@@ -28,7 +27,6 @@ export function PolaOsi({ telefon }: { telefon: boolean }) {
     <>
       <Przyciski>
         <Przycisk znak={Grid2x2} aria-pressed={osie !== null} onClick={() => zmienOsie(osie ? null : osieZeSlupow(useUklad.getState().uklad!))}>Osie konstrukcyjne</Przycisk>
-        {telefon ? <Przycisk znak={Crosshair} onClick={otworzMiejsce}>Wpisz współrzędne</Przycisk> : null}
       </Przyciski>
       {osie ? POLA.map(({ os, nazwa }) => os === wprost ? null : <PoleRozstawow key={os} nazwa={nazwa} osie={osie} os={os} />) : null}
     </>
@@ -57,13 +55,13 @@ function PoleRozstawow({ nazwa, osie, os }: { nazwa: string; osie: OsieKonstrukc
   );
 }
 
-export function OsieNaRysunku({ u, k, telefon, lewo, prawo }: { u: Uklad; k: Kamera; telefon: boolean; lewo: number; prawo: number }) {
+export function OsieNaRysunku({ u, k, waski, lewo, prawo }: { u: Uklad; k: Kamera; waski: boolean; lewo: number; prawo: number }) {
   const osie = useRysowanie((s) => s.osie);
 
   if (!osie) return null;
 
   const E = rzut(k);
-  const r = promienKolka(telefon);
+  const r = promienKolka(waski);
 
   return (
     <svg className={css.osie} aria-hidden data-osie="">

@@ -23,12 +23,11 @@ import { WierszWarunku } from '../powloka/WierszWarunku.tsx';
 import css from '../powloka/odpowiedz.module.css';
 import cssPaska from '../uklad/pasek.module.css';
 
-export function Dane({ u, telefon }: { u: Uklad; telefon: boolean }) {
-  const wGrupie = useStopa((s) => s.otwarte !== null);
+export function Dane({ u }: { u: Uklad }) {
 
   return (
     <section className={cssPaska.pasek} aria-label="Dane stopy">
-      {telefon && wGrupie ? null : <Dobor u={u} />}
+      <Dobor u={u} />
       <DaneStopy u={u} />
     </section>
   );

@@ -59,7 +59,7 @@ function przesuwanie(w: PoliczonySlup, nr: number, kierunek: Kierunek): { rusz: 
   };
 }
 
-export function NosnoscSlupa({ w, idPreta, nr, sam, telefon }: PropsWidoku) {
+export function NosnoscSlupa({ w, idPreta, nr, sam }: PropsWidoku) {
   const kierunek = useKierunek(w, nr);
   const swoje = useZeStropu() === null && sam;
   const [ref, { szer, wys }] = useRozmiar();
@@ -72,12 +72,10 @@ export function NosnoscSlupa({ w, idPreta, nr, sam, telefon }: PropsWidoku) {
           {szer > 0 && wys > 0 ? <WykresMN w={w} nr={nr} kierunek={kierunek} szer={szer} wys={wys} waski={szer < 380} onPrzesun={swoje ? przesuwanie(w, nr, kierunek) : null} /> : null}
         </div>
       </section>
-      {telefon ? null : (
-        <section className={css.przekroj} aria-label="Przekrój">
+      <section className={css.przekroj} aria-label="Przekrój">
           <div ref={refP} className={css.poleRysunku}>{p.szer > 0 ? <RysunekPrzekroju w={w} idPreta={idPreta} nr={nr} kierunek={kierunek} szer={p.szer} wys={p.wys} /> : null}</div>
           <Fakty w={w} nr={nr} kierunek={kierunek} />
         </section>
-      )}
     </>
   );
 }

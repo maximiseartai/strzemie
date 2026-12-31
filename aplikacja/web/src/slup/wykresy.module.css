@@ -22,16 +22,14 @@
   min-height: 0;
   overflow: hidden;
 }
-@media (min-width: 37.5em) {
-  .wykresy[data-pietrami] {
-    position: relative;
-    grid-template-rows: auto auto;
-    overflow: auto;
-  }
-  .wykresy[data-pietrami] .pole {
-    display: grid;
-    overflow: visible;
-  }
+.wykresy[data-pietrami] {
+  position: relative;
+  grid-template-rows: auto auto;
+  overflow: auto;
+}
+.wykresy[data-pietrami] .pole {
+  display: grid;
+  overflow: visible;
 }
 .pole figure {
   margin: 0;
@@ -130,15 +128,5 @@
 @media (hover: hover) and (pointer: fine) {
   .slupek[data-mozna]:hover .trafienie {
     fill: color-mix(in oklab, var(--tekst) 5%, transparent);
-  }
-}
-@media (max-width: 37.49em) {
-  .wykresy {
-    grid-template-rows: auto auto;
-    height: auto;
-  }
-  .pole {
-    display: grid;
-    overflow: visible;
   }
 }

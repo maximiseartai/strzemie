@@ -9,7 +9,7 @@ import { polozeniaOsi, type OsieKonstrukcyjne } from './osie.ts';
 import type { Cel } from './stan.ts';
 
 /** Promień chwytania węzła, px. Palec jest grubszy od kursora. */
-export const promien = (dotyk: boolean): number => (dotyk ? 26 : 14);
+export const promien = (dotyk = false): number => (dotyk ? 26 : 14);
 const NA_PRET = 0.7;
 const SRODEK_PRETA = 12;
 const LINIA = 8;

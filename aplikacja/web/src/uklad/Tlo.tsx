@@ -45,7 +45,7 @@ export function useRysowana(u: Uklad, k: Kamera): Plaszczyzna | null {
   return { os, wartosc: poziomRoboczy(u, k, os, w) };
 }
 
-export function Tlo({ u, k, okno, telefon, rysowana, zajete }: { u: Uklad; k: Kamera; okno: Okno; telefon: boolean; rysowana: Plaszczyzna | null; zajete: readonly PoleTekstu[] }) {
+export function Tlo({ u, k, okno, waski, rysowana, zajete }: { u: Uklad; k: Kamera; okno: Okno; waski: boolean; rysowana: Plaszczyzna | null; zajete: readonly PoleTekstu[] }) {
   const kursor = useRysowanie(useShallow((s) => (s.cel ? OSIE.map((os) => Math.round(s.cel![os] / ROSNIE_CO_M) * ROSNIE_CO_M) : null)));
 
   const osie = useRysowanie((s) => s.osie);
@@ -60,5 +60,5 @@ export function Tlo({ u, k, okno, telefon, rysowana, zajete }: { u: Uklad; k: Ka
 
   const podloga = linie(u, 'y')[0] ?? 0;
 
-  return <Siatka k={k} okno={okno} zakres={zakres} podloga={podloga} telefon={telefon} rysowana={rysowana} zajete={zajete} domyslnie={rysowana !== null || u.prety.length === 0} />;
+  return <Siatka k={k} okno={okno} zakres={zakres} podloga={podloga} waski={waski} rysowana={rysowana} zajete={zajete} domyslnie={rysowana !== null || u.prety.length === 0} />;
 }

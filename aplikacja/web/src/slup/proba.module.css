@@ -26,15 +26,3 @@
 .stan [data-zle] {
   color: var(--zle);
 }
-@media (max-width: 37.49em) {
-  .sterowanie {
-    gap: var(--odstep-kontrolki);
-    padding: var(--odstep-kontrolki) var(--brzeg) var(--odstep-grupy);
-  }
-  .stan {
-    grid-template-columns: minmax(0, 1fr);
-    gap: var(--odstep-kontrolki);
-    min-height: 9rem;
-    align-content: start;
-  }
-}

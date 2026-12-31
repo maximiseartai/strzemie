@@ -129,15 +129,6 @@
   position: relative;
   min-height: var(--odstep-czesci);
 }
-@media (pointer: coarse) {
-  .procenty {
-    height: var(--cel);
-    line-height: var(--cel);
-  }
-  .procenty button {
-    min-height: var(--cel);
-  }
-}
 @media (prefers-reduced-motion: reduce) {
   .przystanki button {
     transition: none;

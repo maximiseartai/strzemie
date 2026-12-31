@@ -59,14 +59,3 @@ th > .odnosnik {
     background: color-mix(in oklab, var(--tekst) 5%, var(--tlo));
   }
 }
-@media (pointer: coarse) {
-  .odnosnik::before {
-    position: absolute;
-    top: 50%;
-    left: 50%;
-    width: max(100% + 2 * var(--odstep-kontrolki), var(--cel));
-    height: max(100% + 2 * var(--odstep-kontrolki), var(--cel));
-    transform: translate(-50%, -50%);
-    content: '';
-  }
-}
