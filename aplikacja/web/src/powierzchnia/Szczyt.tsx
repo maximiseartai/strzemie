@@ -6,6 +6,7 @@ import { zapis } from '../format.ts';
 import { zmienPowierzchnie } from '../stan/powierzchnia.ts';
 import { Przycisk } from '../ui/index.tsx';
 import { zmienObciazenie, type Obciazenie } from '@strzemie/edycja/powierzchnia';
+import type { PowodPorazki } from '../stan/wykonawcy.ts';
 import { zaznacz, useEkran } from './stan.ts';
 import { SIATKI, useSzczyt } from './wynik.ts';
 import css from './powierzchnia.module.css';
@@ -14,6 +15,8 @@ const SLAD = 200;
 const NAZWY = ['Rzadka', 'Zwykła', 'Gęsta'] as const;
 
 const DLACZEGO_BEZ_MOMENTU = { nieStoi: 'Policzy się, gdy płyta będzie się trzymać.', pozaBetonem: 'Ta siła stoi poza płytą, więc jej nie zgina.' } as const;
+
+const NIE_WYSZLO = { awaria: 'nie udało się policzyć', zaDlugo: 'liczyło się za długo' } as const satisfies Record<PowodPorazki, string>;
 
 export function Szczyt({ p }: { p: Powierzchnia }) {
   const wReku = useEkran((s) => s.ciagnie !== null);
@@ -42,7 +45,7 @@ export function Szczyt({ p }: { p: Powierzchnia }) {
             <div key={nazwa}>
               <Wycinek siatka={v?.siatka ?? null} srodek={{ x: sila.x, y: sila.y }} />
               <dt>{nazwa} siatka</dt>
-              <dd>{v ? <><strong>{zapis(Math.abs(v.wartosc), 1)}</strong>{'\u202f'}kNm/m</> : nieudane ? 'nie udało się policzyć' : 'liczę'}</dd>
+              <dd>{v ? <><strong>{zapis(Math.abs(v.wartosc), 1)}</strong>{'\u202f'}kNm/m</> : nieudane ? NIE_WYSZLO[nieudane] : 'liczę'}</dd>
             </div>
           );
         })}

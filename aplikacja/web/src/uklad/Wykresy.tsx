@@ -1,6 +1,7 @@
 /** Trzy wykresy tej samej konstrukcji, każdy na własnym rysunku, tak jak oddaje się je na papierze. */
 import { useMemo, type PointerEvent } from 'react';
 import type { Uklad } from '@strzemie/uklady';
+import { poPorazce } from '../stan/porazka.ts';
 import { useUklad } from '../stan/uklad.ts';
 import { Rysunki } from '../druk/Rysunki.tsx';
 import { Pusto } from '../ui/index.tsx';
@@ -30,7 +31,7 @@ const WYKRESY: readonly { id: Wielkosc; nazwa: string; jednostka: string }[] = [
   { id: 'M', nazwa: 'Moment zginający', jednostka: 'kNm' }, { id: 'V', nazwa: 'Siła poprzeczna', jednostka: 'kN' }, { id: 'N', nazwa: 'Siła podłużna', jednostka: 'kN' },
 ];
 
-const POWODY = { pusto: 'Najpierw narysuj pręt.', bezPodpor: 'Najpierw dodaj podpory.', nieStoi: 'Konstrukcja się nie trzyma, więc nie ma w niej sił.', bezObciazen: 'Bez obciążenia nie ma czego rysować.', liczyObwiednie: 'Liczę obwiednię.', obwiedniaNieudana: 'Nie udało się policzyć obwiedni.' } as const;
+const POWODY = { pusto: 'Najpierw narysuj pręt.', bezPodpor: 'Najpierw dodaj podpory.', nieStoi: 'Konstrukcja się nie trzyma, więc nie ma w niej sił.', bezObciazen: 'Bez obciążenia nie ma czego rysować.', liczyObwiednie: 'Liczę obwiednię.' } as const;
 
 const najwiekszaRzedna = (u: Uklad, id: Wielkosc): number => (jestKratownica(u) ? RZEDNA.kratownicy : id === 'M' ? RZEDNA.duza : RZEDNA.mala);
 
@@ -39,7 +40,7 @@ export function WykresyKonstrukcji() {
   const { co, wynik: w } = useWidziany(u);
   const zamiast = useRysowanie((s) => s.zamiastWykresow);
 
-  if (w.stan !== 'gotowe') return <Pusto>{w.stan === 'blad' ? w.tresc : POWODY[w.stan]}</Pusto>;
+  if (w.stan !== 'gotowe') return <Pusto>{w.stan === 'blad' ? w.tresc : w.stan === 'obwiedniaNieudana' ? `Nie udało się policzyć obwiedni. ${poPorazce(w.powod, 'Każda zmiana ramy liczy ją od nowa.', 'Zmniejsz liczbę prętów albo obciążeń.')}` : POWODY[w.stan]}</Pusto>;
   const widoczne = WYKRESY.filter(({ id }) => id === 'N' || !jestKratownica(u));
 
   if (zamiast === 'tabela') return <TabeleKonstrukcji u={u} w={w} />;

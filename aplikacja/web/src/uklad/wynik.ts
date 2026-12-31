@@ -5,6 +5,7 @@ import {
 } from '@strzemie/uklady';
 import { policzonyRaz } from '@strzemie/edycja/policzony-raz';
 import { wartoscObciazenia } from '@strzemie/edycja/uklad';
+import type { PowodPorazki } from '../stan/wykonawcy.ts';
 import type { Obwiednie, Wielkosc } from './obwiednia.ts';
 import { maPodpory, wymiar } from '@strzemie/edycja/podpory';
 import { jestPusty } from '@strzemie/edycja/schematy';
@@ -23,7 +24,11 @@ export type WynikRamy =
   | { stan: 'blad'; tresc: string }
   | { stan: 'bezObciazen' | 'gotowe'; policzony: Policzony; uwagi: Uwaga[]; teraz: Stan; naj: Record<Wielkosc, Najwieksza>; /** Największe przesunięcie, mm. */ ruch: number; /** Gdy widać obwiednię. Nie jest jednym stanem, więc nie ma odkształcenia. */ obwiednia?: Obwiednie };
 
-export type Widziany = WynikRamy | { stan: 'liczyObwiednie' | 'obwiedniaNieudana' };
+export interface NieudanaObwiednia {
+  readonly powod: PowodPorazki;
+}
+
+export type Widziany = WynikRamy | { stan: 'liczyObwiednie' } | (NieudanaObwiednia & { stan: 'obwiedniaNieudana' });
 
 export type Obliczona = Extract<WynikRamy, { policzony: Policzony }>;
 export const jestObliczona = (w: Widziany): w is Obliczona => 'policzony' in w;
@@ -62,14 +67,14 @@ function zeStanem(u: Uklad, policzony: Policzony, teraz: Stan, stan: Obliczona['
 const zeSchematu = new WeakMap<Obliczona, Map<string, Obliczona>>();
 const zObwiedni = new WeakMap<Obwiednie, Obliczona>();
 /** Ta sama konstrukcja z tym, co ktoś wybrał z listy: z jednym schematem albo z obwiednią. */
-export function widziany(u: Uklad, w: WynikRamy, co: Pokaz, o: Obwiednie | 'liczy' | null): Widziany {
+export function widziany(u: Uklad, w: WynikRamy, co: Pokaz, o: Obwiednie | NieudanaObwiednia | 'liczy' | null): Widziany {
   if (!jestObliczona(w) || co === 'razem') return w;
   if (co === 'obwiednia') {
     if (w.stan === 'bezObciazen') return w;
 
-    if (o === null) return { stan: 'obwiedniaNieudana' };
-
     if (o === 'liczy') return { stan: 'liczyObwiednie' };
+
+    if (o === null || 'powod' in o) return { stan: 'obwiedniaNieudana', powod: o?.powod ?? 'awaria' };
     let z = zObwiedni.get(o);
     if (!z) {
       const naj = (q: Wielkosc): Najwieksza => o.skrajne.reduce<Najwieksza>((a, s, nr) => {

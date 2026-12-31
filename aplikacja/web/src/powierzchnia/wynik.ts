@@ -12,6 +12,7 @@ import { useWidok } from '../stan/widok.ts';
 import { jestPoliczone, maDuzoPrzypadkow, type Podpowiedz, type Policzone, type Wynik, type WynikTarczy, type Zlecenie } from '@strzemie/edycja/powierzchnia-wynik';
 import { dodajPretKratownicy } from '@strzemie/edycja/powierzchnia';
 import { kolejkaKawalkow, useWynikZWatku, type Odpowiedz } from '../stan/kolejka-watku.ts';
+import type { PowodPorazki } from '../stan/wykonawcy.ts';
 import type { Oddane, Praca, UmowaPowierzchni } from './pracownik.ts';
 import Pracownik from './pracownik.ts?worker&inline';
 import { useEkran } from './stan.ts';
@@ -24,11 +25,11 @@ export interface StanWyniku {
   /** Ostatnia podpowiedź i ściana, dla której powstała. */
   podpowiedz: { z: Tarcza; wynik: Podpowiedz } | null;
   /** Obecnego kształtu nie udało się policzyć. `wynik` jest wtedy pusty albo ma tylko obraz, bez prętów. */
-  nieudany: boolean;
+  nieudany: PowodPorazki | null;
   /** Ściana, dla której nie udało się poszukać kratownicy. */
-  bezPodpowiedzi: Tarcza | null;
+  bezPodpowiedzi: { readonly z: Tarcza; readonly powod: PowodPorazki } | null;
 }
-const PUSTY: StanWyniku = { wynik: null, dobry: null, podpowiedz: null, nieudany: false, bezPodpowiedzi: null };
+const PUSTY: StanWyniku = { wynik: null, dobry: null, podpowiedz: null, nieudany: null, bezPodpowiedzi: null };
 export const useWynik = create<StanWyniku>(() => PUSTY);
 
 /** Zmieniła się sama kratownica albo nazwa, więc naprężenia są te same. */
@@ -54,22 +55,23 @@ const ZA_DLUGO = 45;
 const RZADKO = 0.6;
 let rzadziej = false;
 
-function przyjmijObraz({ wReku, gestosc }: Zlecenie, { stan, wynik: oddane }: Odpowiedz<Oddane>): void {
+function przyjmijObraz({ wReku, gestosc }: Zlecenie, odpowiedz: Odpowiedz<Oddane>): void {
+  const { wynik: oddane } = odpowiedz;
   const obraz = oddane?.co === 'obraz' ? oddane : null;
 
-  if (!obraz || stan === 'nieudane') {
+  if (!obraz || odpowiedz.stan === 'nieudane') {
     const wynik = obraz?.wynik ?? null;
 
-    return useWynik.setState({ wynik, dobry: jestPoliczone(wynik) ? wynik : null, nieudany: true });
+    return useWynik.setState({ wynik, dobry: jestPoliczone(wynik) ? wynik : null, nieudany: odpowiedz.stan === 'nieudane' ? odpowiedz.powod : 'awaria' });
   }
 
   // Pierwszy wynik po starcie trwa kilka razy dłużej, bo przeglądarka dopiero tłumaczy kod, więc o niczym nie świadczy.
   if (wReku && useWynik.getState().wynik) rzadziej = obraz.ms > (gestosc < 1 ? ZA_DLUGO / 2 : ZA_DLUGO);
-  useWynik.setState((s) => ({ wynik: obraz.wynik, dobry: jestPoliczone(obraz.wynik) ? obraz.wynik : s.dobry, nieudany: false }));
+  useWynik.setState((s) => ({ wynik: obraz.wynik, dobry: jestPoliczone(obraz.wynik) ? obraz.wynik : s.dobry, nieudany: null }));
 }
 
-const szukajKratownicy = (z: Tarcza): void => kratownice.zapytaj(EKRAN, { co: 'podpowiedz', powierzchnia: z }, ({ wynik }) => {
-  useWynik.setState(wynik?.co === 'podpowiedz' ? { podpowiedz: { z, wynik: wynik.wynik }, bezPodpowiedzi: null } : { bezPodpowiedzi: z });
+const szukajKratownicy = (z: Tarcza): void => kratownice.zapytaj(EKRAN, { co: 'podpowiedz', powierzchnia: z }, (o) => {
+  useWynik.setState(o.wynik?.co === 'podpowiedz' ? { podpowiedz: { z, wynik: o.wynik.wynik }, bezPodpowiedzi: null } : { bezPodpowiedzi: { z, powod: o.stan === 'nieudane' ? o.powod : 'awaria' } });
 });
 
 /** Zleca obliczenia przy każdej zmianie. Wywołuje to raz ekran. */
@@ -99,7 +101,7 @@ export function useLiczenie(): void {
     const kombinacje = wReku && dobry?.praca === 'tarcza' && dobry.dokument.przypadki === p.przypadki ? dobry.kombinacje : null;
     const zlecenie = { powierzchnia: p, wReku, gestosc: wReku && rzadziej ? RZADKO : 1, kratownica, kombinacje };
     zlecone.current = zlecenie;
-    if (useWynik.getState().nieudany) useWynik.setState({ wynik: null, dobry: null, nieudany: false });
+    if (useWynik.getState().nieudany) useWynik.setState({ wynik: null, dobry: null, nieudany: null });
     obrazy.zapytaj(EKRAN, { co: 'obraz', zlecenie }, (odpowiedz) => przyjmijObraz(zlecenie, odpowiedz));
   }, [p, wReku, kratownica, sesja]);
   const maPodpowiedz = useWynik((s) => s.podpowiedz !== null && p !== null && taSamaBryla(s.podpowiedz.z, p));
@@ -127,7 +129,11 @@ export function podpowiedzDla(p: Powierzchnia | null): Podpowiedz | undefined {
   const { podpowiedz } = useWynik.getState();
   return p && podpowiedz && taSamaBryla(podpowiedz.z, p) ? podpowiedz.wynik : undefined;
 }
-export const kratownicyNieZnaleziono = (p: Powierzchnia): boolean => { const { bezPodpowiedzi } = useWynik.getState(); return bezPodpowiedzi !== null && taSamaBryla(bezPodpowiedzi, p); };
+export function kratownicyNieZnaleziono(p: Powierzchnia): PowodPorazki | null {
+  const { bezPodpowiedzi } = useWynik.getState();
+
+  return bezPodpowiedzi && taSamaBryla(bezPodpowiedzi.z, p) ? bezPodpowiedzi.powod : null;
+}
 /** Kratownica z dokumentu, a gdy nikt jej jeszcze nie poprawił, podpowiedź. Kto rysuje ją na ekranie, czyta też `useWynik`, żeby się odświeżyć. */
 export const kratownicaNaEkranie = (p: Powierzchnia | null): Kratownica | null => (p?.praca !== 'tarcza' ? null : (p.kratownica ?? podpowiedzDla(p)?.kratownica ?? null));
 
@@ -166,7 +172,7 @@ export const SIATKI = [0.5, 1, 2] as const;
 
 export interface Szczyty {
   readonly wartosci: readonly NaSiatce[];
-  readonly nieudane: boolean;
+  readonly nieudane: PowodPorazki | null;
 }
 
 /** Ta sama liczba na trzech siatkach. Przychodzą po jednej, bo gęsta liczy się dłużej. Gdy siła jest w ręku, zostają ostatnie. */
@@ -176,5 +182,5 @@ export function useSzczyt(p: Powierzchnia, miejsce: Punkt | null): Szczyty {
   const gotowe = useWynikZWatku(szczyty, pytanie);
   const swoje = pytanie === null || gotowe?.pytanie === pytanie ? gotowe : null;
 
-  return { wartosci: swoje?.wynik?.co === 'szczyt' ? swoje.wynik.wartosci : [], nieudane: swoje?.stan === 'nieudane' };
+  return { wartosci: swoje?.wynik?.co === 'szczyt' ? swoje.wynik.wartosci : [], nieudane: swoje?.stan === 'nieudane' ? swoje.powod : null };
 }

@@ -15,6 +15,7 @@ import { KRESKA, PoleLiczbowe, Przycisk, Przyciski, Segmenty } from '../ui/index
 import { ZnakKraty, ZnakNitek, ZnakObrysu, ZnakPlyty, ZnakPodpory, ZnakPreta, ZnakPretow, ZnakSciany, ZnakUgiecia, ZnakWykresow, type Znak } from '../ui/znaki.tsx';
 import { PoleNarzedzia, PoleWyboruUkladu, Wiersz, ZaznacznikUkladu } from '../uklad/Pola.tsx';
 import { bezZer } from '../uklad/rozmieszczenie.ts';
+import { poPorazce } from '../stan/porazka.ts';
 import { KLAWISZ, usunZaznaczone, wybierzNarzedzie } from './klawisze.ts';
 import { jestPoliczone, type Policzone, type WynikPlyty, type WynikTarczy } from '@strzemie/edycja/powierzchnia-wynik';
 import {
@@ -96,7 +97,7 @@ function zdanie(p: Powierzchnia, { wynik, nieudany }: Pick<StanWyniku, 'wynik' |
 
   if (p.obrys.length === 0) return { tekst: `Narysuj ${p.praca === 'tarcza' ? 'ścianę' : 'płytę'}`, zle: false, pod: rogow === 0 ? 'Wskaż pierwszy róg.' : rogow === 1 ? 'Wskaż przeciwległy róg albo koniec krawędzi.' : 'Wskaż następny róg. Klik w pierwszy zamyka kształt.' };
   if (p.podpory.length === 0) return { tekst: 'Dodaj podpory', pod: '', zle: false };
-  if (!wynik) return nieudany ? { tekst: `Nie udało się policzyć ${czego(p)}`, pod: 'Każda zmiana liczy ją od nowa.', zle: true } : { tekst: 'Liczę', pod: '', zle: false };
+  if (!wynik) return nieudany ? { tekst: `Nie udało się policzyć ${czego(p)}`, pod: poPorazce(nieudany, 'Każda zmiana liczy ją od nowa.', 'Uprość kształt albo zmniejsz liczbę przypadków obciążenia.'), zle: true } : { tekst: 'Liczę', pod: '', zle: false };
   if (!jestPoliczone(wynik)) return { tekst: wynik.uwagi[0]?.pole === 'obrys' ? 'Takiego kształtu nie da się wyciąć' : `${nazwa} się nie trzyma`, pod: wynik.uwagi.map((u) => u.tresc).join(' '), zle: true };
   if (bezObciazen(wynik)) return { tekst: 'Stoi. Dodaj obciążenie', pod: '', zle: false };
   if (wynik.praca === 'tarcza') {
@@ -109,7 +110,9 @@ function zdanie(p: Powierzchnia, { wynik, nieudany }: Pick<StanWyniku, 'wynik' |
     const q = k && policzonaKratownica(p, k, wynik);
     const podpowiedz = podpowiedzDla(p);
 
-    if (!q && kratownicyNieZnaleziono(p)) return { tekst: 'Nie udało się poszukać kratownicy', pod: 'Każda zmiana ściany szuka jej od nowa.', zle: true };
+    const nieZnaleziono = kratownicyNieZnaleziono(p);
+
+    if (!q && nieZnaleziono) return { tekst: 'Nie udało się poszukać kratownicy', pod: poPorazce(nieZnaleziono, 'Każda zmiana ściany szuka jej od nowa.', 'Uprość kształt ściany.'), zle: true };
 
     if (!q) return podpowiedz === undefined ? nitki : { tekst: 'Tu nie ma prostej kratownicy', pod: 'Przesuń otwór albo narysuj pręty między podporami i siłami.', zle: false };
     if (!q.wRownowadze) return { tekst: 'Kratownica nie jest w równowadze', pod: q.uwagi.find((u) => u.poziom === 'blad')?.tresc ?? '', zle: true };
@@ -134,7 +137,7 @@ function zdanie(p: Powierzchnia, { wynik, nieudany }: Pick<StanWyniku, 'wynik' |
   }
   if (pokaz === 'prety') {
     const q = wynik.zbrojenie?.prety;
-    if (!q) return nieudany ? { tekst: 'Nie udało się dobrać prętów', pod: 'Każda zmiana płyty dobiera je od nowa.', zle: true } : { tekst: 'Liczę', pod, zle: false };
+    if (!q) return nieudany ? { tekst: 'Nie udało się dobrać prętów', pod: poPorazce(nieudany, 'Każda zmiana płyty dobiera je od nowa.', 'Uprość kształt albo zmniejsz liczbę przypadków obciążenia.'), zle: true } : { tekst: 'Liczę', pod, zle: false };
     // Zdanie mówi o tej stronie płyty, którą widać, i o kierunku, w którym pręty stoją gęściej.
     const [slowo, swoje] = strona === 'dol' ? ['Dołem', [q.dolX, q.dolY]] as const : ['Górą', [q.goraX, q.goraY]] as const;
     const najgesciej = swoje.flatMap((v) => (v && v !== 'zaGesto' ? [v] : [])).sort((x, y) => x.rozstaw - y.rozstaw)[0];

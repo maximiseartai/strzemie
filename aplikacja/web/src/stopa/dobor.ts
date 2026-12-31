@@ -1,5 +1,7 @@
 import type { DaneStopy, DoborStopy } from '@strzemie/silnik';
 import { kolejkaWatku } from '../stan/kolejka-watku.ts';
+import { poPorazce } from '../stan/porazka.ts';
+import type { PowodPorazki } from '../stan/wykonawcy.ts';
 import Szukacz from './dobor.worker.ts?worker&inline';
 
 export interface UmowaDoboruStopy {
@@ -9,6 +11,6 @@ export interface UmowaDoboruStopy {
 
 const szukanie = kolejkaWatku<UmowaDoboruStopy>(() => new Szukacz());
 
-const NIEUDANE: DoborStopy = { ok: false, powod: 'Nie udało się znaleźć stopy. Zmień wymiary ręcznie.' };
+const nieudany = (powod: PowodPorazki): DoborStopy => ({ ok: false, powod: `Nie udało się znaleźć stopy. ${poPorazce(powod, 'Zmień wymiary ręcznie.')}` });
 
-export const dobierz = (dane: DaneStopy): Promise<DoborStopy> => new Promise((gotowe) => szukanie.zapytaj(Symbol('dobór stopy'), dane, ({ wynik }) => gotowe(wynik ?? NIEUDANE)));
+export const dobierz = (dane: DaneStopy): Promise<DoborStopy> => new Promise((gotowe) => szukanie.zapytaj(Symbol('dobór stopy'), dane, (o) => gotowe(o.stan === 'nieudane' ? nieudany(o.powod) : o.wynik)));

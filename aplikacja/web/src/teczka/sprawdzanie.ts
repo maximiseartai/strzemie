@@ -8,6 +8,7 @@ import type { Sprawdzenie } from '@strzemie/silnik';
 import { doSprawdzenia, naGranicyElementu, stanElementu, teSameWejscia, wejscieElementu, type CoDobrac, type SkrotWyniku, type StanElementu, type Teczka, type Wejscie } from '@strzemie/strop';
 import { kolejkaWatku } from '../stan/kolejka-watku.ts';
 import { useTeczka } from '../stan/teczka.ts';
+import type { PowodPorazki } from '../stan/wykonawcy.ts';
 import Pracownik from './pracownik.ts?worker&inline';
 import { silyStropu } from './stan.ts';
 
@@ -29,11 +30,16 @@ export interface UmowaStropu {
   readonly odpowiedz: OdpowiedzStropu;
 }
 
+interface Nieudane {
+  readonly wejscie: Wejscie;
+  readonly powod: PowodPorazki;
+}
+
 interface Sprawdzanie {
   oceny: ReadonlyMap<string, Ocena>;
-  nieudane: ReadonlyMap<string, Wejscie>;
+  nieudane: ReadonlyMap<string, Nieudane>;
   dobiera: boolean;
-  nieDobrano: Teczka | null;
+  nieDobrano: { readonly teczka: Teczka; readonly powod: PowodPorazki } | null;
 }
 
 export const useSprawdzanie = create<Sprawdzanie>(() => ({ oceny: new Map(), nieudane: new Map(), dobiera: false, nieDobrano: null }));
@@ -66,15 +72,15 @@ function numer(teczka: Teczka): number {
   return nr;
 }
 
-const nieUdaloSie = (t: Teczka, nieudane: ReadonlyMap<string, Wejscie>, id: string): boolean => {
+function nieUdaloSie(t: Teczka, nieudane: ReadonlyMap<string, Nieudane>, id: string): PowodPorazki | null {
   const wtedy = nieudane.get(id);
   const teraz = wtedy && wejscieElementu(t, silyStropu(t), id);
 
-  return wtedy !== undefined && !!teraz && teSameWejscia(wtedy, teraz);
-};
+  return wtedy && teraz && teSameWejscia(wtedy.wejscie, teraz) ? wtedy.powod : null;
+}
 
 /** Dokument wrócił z wątku jako kopia, a stan elementu poznaje się po tożsamości obiektu, więc wstawiamy własny. */
-function przyjmij(teczka: Teczka, id: string, ocena: Ocena | null): void {
+function przyjmij(teczka: Teczka, id: string, ocena: Ocena | null, powod: PowodPorazki): void {
   const wejscie = wejscieElementu(teczka, silyStropu(teczka), id);
 
   useSprawdzanie.setState((s) => {
@@ -83,7 +89,7 @@ function przyjmij(teczka: Teczka, id: string, ocena: Ocena | null): void {
     nieudane.delete(id);
 
     if (wejscie && ocena) oceny.set(id, { ...ocena, skrot: { ...ocena.skrot, wejscie } });
-    else if (wejscie) nieudane.set(id, wejscie);
+    else if (wejscie) nieudane.set(id, { wejscie, powod });
 
     return { oceny, nieudane };
   });
@@ -102,7 +108,7 @@ function sprawdzaj(): void {
   if (!teczka) return;
 
   for (const id of potrzebne) {
-    liczenie.zapytaj(ktoPytaO(id), { rodzaj: 'element', id, nrTeczki: numer(teczka), teczka }, ({ wynik }) => przyjmij(teczka, id, wynik?.rodzaj === 'element' ? wynik.ocena : null));
+    liczenie.zapytaj(ktoPytaO(id), { rodzaj: 'element', id, nrTeczki: numer(teczka), teczka }, (o) => przyjmij(teczka, id, o.wynik?.rodzaj === 'element' ? o.wynik.ocena : null, o.stan === 'nieudane' ? o.powod : 'awaria'));
   }
 }
 
@@ -121,10 +127,10 @@ export function dobierz(co: CoDobrac, potem: (przed: Teczka, po: Teczka) => void
   useSprawdzanie.setState({ dobiera: true, nieDobrano: null });
   sprawdzaj();
 
-  liczenie.zapytaj(DOBOR, { rodzaj: 'dobor', teczka, co }, ({ wynik }) => {
-    useSprawdzanie.setState({ dobiera: false, nieDobrano: wynik ? null : teczka });
+  liczenie.zapytaj(DOBOR, { rodzaj: 'dobor', teczka, co }, (o) => {
+    useSprawdzanie.setState({ dobiera: false, nieDobrano: o.stan === 'nieudane' ? { teczka, powod: o.powod } : null });
 
-    if (wynik?.rodzaj === 'dobor') potem(teczka, wynik.teczka);
+    if (o.wynik?.rodzaj === 'dobor') potem(teczka, o.wynik.teczka);
   });
 }
 
@@ -142,15 +148,17 @@ export interface StanNaLiscie {
   decyduje: Sprawdzenie | null;
   naGranicy: Sprawdzenie | null;
   ocena: Ocena | undefined;
+  porazka: PowodPorazki | null;
 }
 
 export function stanNaLiscie(t: Teczka, { oceny, nieudane }: Pick<Sprawdzanie, 'oceny' | 'nieudane'>, id: string): StanNaLiscie {
   const ocena = oceny.get(id);
   const naj = ocena?.skrot.wersje[ocena.skrot.miarodajny];
   const stan = stanElementu(t, silyStropu(t), sprawdzone(oceny), id);
+  const porazka = stan.stan === 'nieaktualny' ? nieUdaloSie(t, nieudane, id) : null;
 
   return {
-    ...(stan.stan === 'nieaktualny' && nieUdaloSie(t, nieudane, id) ? { stan: 'nieudany', powod: 'Nie udało się sprawdzić tego elementu.' } : stan),
+    porazka, ...(porazka ? { stan: 'nieudany', powod: 'Nie udało się sprawdzić tego elementu.' } : stan),
     wytezenie: naj?.decyduje ? naj.wytezenie : null, decyduje: naj?.decyduje ?? null, naGranicy: naGranicyElementu(ocena?.skrot.wersje ?? []), ocena,
   };
 }

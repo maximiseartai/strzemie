@@ -13,6 +13,7 @@ import { usePowierzchnia } from '../stan/powierzchnia.ts';
 import { Przycisk, Przyciski, Pusto } from '../ui/index.tsx';
 import { ZnakKraty, ZnakPretow, ZnakPrzebicia, ZnakWykresow } from '../ui/znaki.tsx';
 import { jestPoliczone, type WynikPlyty, type WynikTarczy } from '@strzemie/edycja/powierzchnia-wynik';
+import { poPorazce } from '../stan/porazka.ts';
 import { kratownicaNaEkranie, kratownicyNieZnaleziono, podpowiedzDla, policzonaKratownica, useWynik } from './wynik.ts';
 import css from '../obliczenia/obliczenia.module.css';
 import cssTabeli from './obliczenia.module.css';
@@ -22,7 +23,7 @@ export function ObliczeniaPowierzchni() {
   const { wynik, nieudany } = useWynik();
   const [nauka, ustawNauke] = useState(false);
   if (p.obrys.length === 0 || p.podpory.length === 0) return <Pusto>{p.obrys.length === 0 ? 'Najpierw coś narysuj.' : 'Najpierw dodaj podpory.'}</Pusto>;
-  if (!wynik) return nieudany ? <Pusto>Nie udało się tego policzyć. Każda zmiana liczy wszystko od nowa.</Pusto> : null;
+  if (!wynik) return nieudany ? <Pusto>Nie udało się tego policzyć. {poPorazce(nieudany, 'Każda zmiana liczy wszystko od nowa.', 'Uprość kształt albo zmniejsz liczbę przypadków obciążenia.')}</Pusto> : null;
   if (!jestPoliczone(wynik)) return <Pusto>{wynik.uwagi[0]?.tresc ?? 'Nie da się policzyć.'}</Pusto>;
   const krokPoKroku = <Przyciski><Przycisk znak={GraduationCap} aria-pressed={nauka} onClick={() => ustawNauke(!nauka)}>Krok po kroku</Przycisk></Przyciski>;
   return (
@@ -45,7 +46,9 @@ export function ObliczeniaPowierzchni() {
 function Kratownica({ p, w, nauka, przycisk }: { p: Powierzchnia; w: WynikTarczy; nauka: boolean; przycisk: ReactNode }) {
   const k = kratownicaNaEkranie(p);
   const q = k && policzonaKratownica(p, k, w);
-  if (!q) return <p>{kratownicyNieZnaleziono(p) ? 'Nie udało się poszukać kratownicy.' : podpowiedzDla(p) === undefined ? 'Szukam kratownicy.' : 'W tej ścianie program nie znalazł prostej kratownicy.'}</p>;
+  const nieZnaleziono = kratownicyNieZnaleziono(p);
+
+  if (!q) return <p>{nieZnaleziono ? `Nie udało się poszukać kratownicy. ${poPorazce(nieZnaleziono, 'Każda zmiana ściany szuka jej od nowa.', 'Uprość kształt ściany.')}` : podpowiedzDla(p) === undefined ? 'Szukam kratownicy.' : 'W tej ścianie program nie znalazł prostej kratownicy.'}</p>;
   const siatka = w.zbrojenie && pretyNaMetr(w.zbrojenie.minimalne / 2, 8, w.zbrojenie.rozstaw);
   const sciagi = q.prety.filter((r) => r.sciag).sort((a, b) => b.sciag!.sila - a.sciag!.sila);
   const krzyzulce = q.prety.filter((r) => r.N < 0).sort((a, b) => a.N - b.N);

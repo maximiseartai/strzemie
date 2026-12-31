@@ -10,6 +10,7 @@ import { PISMO } from '../ui/etykiety.ts';
 import { Przycisk } from '../ui/index.tsx';
 import { usePraca } from '../uniesie/usePraca.ts';
 import { ladnyZakres, podzialki } from '../wykresy/skala.ts';
+import { poPorazce } from '../stan/porazka.ts';
 import { miejsceNaOsi, najblizszaChwila, PODZIALKI_CZASU, poCzasie, wMilimetrach, zdanieChwili } from './w-czasie.ts';
 import { Tekst } from './Tekst.tsx';
 import css from './w-czasie.module.css';
@@ -41,7 +42,7 @@ export function WCzasie({ numer }: { numer: number }) {
           <Przycisk znak={Info} aria-expanded={zalozenia} onClick={() => pokazZalozenia(!zalozenia)}>Jak to liczymy</Przycisk>
           {zalozenia ? <ul className={css.zalozenia}>{gotowe.wynik.zalozenia.map((z) => <li key={z}><Tekst>{z}</Tekst></li>)}</ul> : null}
         </>
-      ) : gotowe ? <p>{gotowe.nieudane ? 'Nie udało się policzyć ugięcia w czasie. Każda zmiana belki liczy je od nowa.' : 'Tego ugięcia nie da się policzyć.'}</p> : null}
+      ) : gotowe ? <p>{gotowe.nieudane ? `Nie udało się policzyć ugięcia w czasie. ${poPorazce(gotowe.nieudane, 'Każda zmiana belki liczy je od nowa.')}` : 'Tego ugięcia nie da się policzyć.'}</p> : null}
     </div>
   );
 }

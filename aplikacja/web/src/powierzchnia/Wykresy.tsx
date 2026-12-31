@@ -8,6 +8,7 @@ import { PISMO, szerokoscTekstu } from '../ui/etykiety.ts';
 import { Pusto } from '../ui/index.tsx';
 import { gest } from '../ui/gest.ts';
 import type { Px } from '../kamera/rzut.ts';
+import { poPorazce } from '../stan/porazka.ts';
 import { naroza } from './otwory.ts';
 import { jestPoliczone, type Policzone } from '@strzemie/edycja/powierzchnia-wynik';
 import { doCm, obszar } from '@strzemie/edycja/powierzchnia';
@@ -32,7 +33,7 @@ export function WykresPowierzchni() {
   if (p.podpory.length === 0) return <Pusto>Najpierw dodaj podpory.</Pusto>;
   if (wynik && !jestPoliczone(wynik)) return <Pusto>{wynik.uwagi[0]?.tresc ?? 'Nie da się policzyć.'}</Pusto>;
 
-  if (nieudany && !wynik) return <Pusto>Nie udało się tego policzyć. Każda zmiana liczy wszystko od nowa.</Pusto>;
+  if (nieudany && !wynik) return <Pusto>Nie udało się tego policzyć. {poPorazce(nieudany, 'Każda zmiana liczy wszystko od nowa.', 'Uprość kształt albo zmniejsz liczbę przypadków obciążenia.')}</Pusto>;
 
   if (dobry?.praca !== p.praca) return null;
   return <Kreska p={p} w={dobry} />;
