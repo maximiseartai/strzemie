@@ -10,7 +10,10 @@ export function razem({ obciazenia, belka }: Projekt): number | null {
       case 'sila': return [o.P];
       case 'liniowe': return [(o.x2 - o.x1) * o.q1, (o.x2 - o.x1) * o.q2].map((q) => q / 2);
       case 'pojazd': return o.osie.filter(({ dx }) => o.x + dx >= 0 && o.x + dx <= belka.dlugosc).map((s) => s.P);
-      default: return [Number.NaN];
+      case 'moment':
+      case 'skrecajacy':
+      case 'skrecajace_liniowe':
+      case 'temperatura': return [Number.NaN];
     }
   });
   const suma = sily.reduce((s, v) => s + v, 0);

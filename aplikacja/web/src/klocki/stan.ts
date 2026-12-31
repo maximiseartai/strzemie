@@ -3,6 +3,7 @@
  */
 import { create } from 'zustand';
 import { zPrzekrojZKlockow, type Klocek, type PrzekrojZKlockow as Przekroj, type SilyKlockow } from '@strzemie/silnik';
+import { doPamieci, jsonZPamieci } from '../stan/pamiec-przegladarki.ts';
 import { zapisPoCiszy } from '../stan/zapis-po-ciszy.ts';
 import { GOTOWE } from './uklad.ts';
 
@@ -47,28 +48,12 @@ const poczatkowy = (): Przekroj => ({
   klocki: GOTOWE[0]!.klocki(), sily: { N: 0, M: 2, Mbok: 0, V: 5, Vbok: 0 }, material: MATERIALY.stal, punkty: null, proba: null,
 });
 
-/** Uszkodzony zapis i brak dostępu do pamięci dają przekrój początkowy. */
-function odczytaj(): Przekroj {
-  try {
-    const tekst = globalThis.localStorage?.getItem(KLUCZ);
-    const wynik = tekst ? zPrzekrojZKlockow.safeParse(JSON.parse(tekst)) : null;
-    return wynik?.success ? wynik.data : poczatkowy();
-  } catch {
-    return poczatkowy();
-  }
-}
 
 export const useKlocki = create<StanKlockow>(() => ({
-  przekroj: odczytaj(), przeszlosc: [], przyszlosc: [], gest: null, zaznaczony: null, spojrzenie: 'klocki', hipoteza: 'huber', pret: null, odlozone: null,
+  przekroj: jsonZPamieci(KLUCZ, zPrzekrojZKlockow) ?? poczatkowy(), przeszlosc: [], przyszlosc: [], gest: null, zaznaczony: null, spojrzenie: 'klocki', hipoteza: 'huber', pret: null, odlozone: null,
 }));
 
-const zapis = zapisPoCiszy<Przekroj>((przekroj) => {
-  try {
-    globalThis.localStorage?.setItem(KLUCZ, JSON.stringify(przekroj));
-  } catch {
-    // Pełna albo zablokowana pamięć przeglądarki. Przekrój dalej działa, tylko nie przetrwa zamknięcia karty.
-  }
-}, 300);
+const zapis = zapisPoCiszy<Przekroj>((przekroj) => void doPamieci(KLUCZ, JSON.stringify(przekroj)), 300);
 
 useKlocki.subscribe((s, poprzedni) => {
   if (s.przekroj !== poprzedni.przekroj && !s.pret && !poprzedni.pret) zapis.zaplanuj(s.przekroj);

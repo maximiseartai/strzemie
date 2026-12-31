@@ -257,7 +257,10 @@ export function czytajStr(tekst: string): ModelStr | null {
         else przypadek.obciazenia.push(...o);
         break;
       }
-      default:
+      case 'naglowek':
+      case 'jednostki':
+      case 'kombinacja':
+      case 'pomijana':
         nieRozumiem('Nie znam tego słowa.');
     }
   }

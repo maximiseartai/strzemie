@@ -57,7 +57,8 @@ function pole({ klocek: { ksztalt: k }, A }: Wklad): string {
     case 'kolo': return String.raw`\frac{\pi \cdot ${cyfry(k.d / CM)}^2}{4}`;
     case 'polkole': return String.raw`\frac{\pi \cdot ${cyfry(k.r / CM)}^2}{2}`;
     case 'cwiercKole': return String.raw`\frac{\pi \cdot ${cyfry(k.r / CM)}^2}{4}`;
-    default: return cyfry(Math.abs(A) / CM2);
+    case 'profil':
+    case 'wielokat': return cyfry(Math.abs(A) / CM2);
   }
 }
 

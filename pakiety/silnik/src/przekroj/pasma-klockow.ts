@@ -141,7 +141,8 @@ export function obszarKlockow(klocki: readonly Klocek[], pionowe = false): Obsza
     const [dodane, odjete] = [new Set<number>(), new Set<number>()];
     const komorki: Komorka[] = [];
     let otwarta: Bok | null = null;
-    w.forEach(({ b, x }, nr) => {
+
+    for (const [nr, { b, x }] of w.entries()) {
       if (nr > 0 && x - w[nr - 1]!.x > EPS) {
         const lewy = w[nr - 1]!.b;
         const [d, o] = [[...dodane], [...odjete]];
@@ -166,7 +167,7 @@ export function obszarKlockow(klocki: readonly Klocek[], pionowe = false): Obsza
         wewnatrz.add(b.klocek);
         zbior.add(b.klocek);
       }
-    });
+    }
     if (otwarta) komorki.push({ lewy: otwarta, prawy: w.at(-1)!.b });
     if (komorki.length > 0) pasma.push({ y0, y1, komorki });
   }

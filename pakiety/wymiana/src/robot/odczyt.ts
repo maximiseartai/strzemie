@@ -1,5 +1,5 @@
 /** Model i siły z Robota jako układ Strzemienia. */
-import type { IdOddzialywania, Wczytane, WierszSil, Wiez } from '@strzemie/silnik';
+import type { Wczytane, WierszSil, Wiez } from '@strzemie/silnik';
 import {
   jestKlimatyczne, JEDEN_NARAZ, zRelacja,
   katyKierunku, OGRANICZENIA, osiePreta, RUCHY, wiersz as os, zUklad, type KoniecPreta, type ObciazenieUkladu, type PodporaWezla, type Ruch, type Uklad, type Wektor, type Wezel,
@@ -8,7 +8,7 @@ import { dlugosc, iloczyn, jednostkowy, obrotPrzekroju, razy, zZwPionie } from '
 import { nazwy } from '../nazwy.ts';
 import type { UkladZPliku } from '../saf/odczyt.ts';
 import { nieudane, zbierajUwagi, type Uwagi } from '../wynik.ts';
-import { goraRobota, jestZero, NATURY, zRobot, type RekordRobota, type Robot } from './surowy.ts';
+import { dzialanieNatury, goraRobota, jestZero, zRobot, type RekordRobota, type Robot } from './surowy.ts';
 
 /** Nasze ruchy w kolejności Robota: UX, UY, UZ, RX, RY, RZ. */
 const RUCHY_ROBOTA = ['x', 'z', 'y', 'wokolX', 'wokolZ', 'wokolY'] as const satisfies readonly Ruch[];
@@ -97,7 +97,7 @@ export function wczytajRobot(json: unknown): Wczytane<UkladZPliku> {
       && (!!q.wartosci.I_DRV_ENTIRE_STRUCTURE || r.prety.every((p) => q.obiekty.includes(p.nr)));
 
     const [ciezar, ...drugie] = c.rekordy.filter(calyCiezar);
-    const dzialanie = (NATURY as Record<string, IdOddzialywania>)[c.natura ?? ''] ?? 'A';
+    const dzialanie = dzialanieNatury(c.natura);
     przypadki.push(zRelacja({ id, nazwa: (c.nazwa || `Przypadek ${c.nr}`).slice(0, 80), ...(ciezar && { ciezarWlasny: true }) }, dzialanie, jestKlimatyczne(dzialanie) ? JEDEN_NARAZ[dzialanie] : { dowolnie: true }));
     const zwykle = c.rekordy.filter((q) => q !== ciezar);
 

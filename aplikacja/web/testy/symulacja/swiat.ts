@@ -31,10 +31,10 @@ export async function zbudujStrone(): Promise<vm.Script> {
 
   const [paczka] = Array.isArray(wynik) ? wynik : [wynik];
 
-  if (!paczka || !('output' in paczka)) throw new Error('Strona się nie zbudowała.');
+  if (!('output' in paczka)) throw new Error('Strona się nie zbudowała.');
   const kod = paczka.output.find((p) => p.type === 'chunk')!;
 
-  return new vm.Script(kod.type === 'chunk' ? kod.code : '', { filename: 'okno.js' });
+  return new vm.Script(kod.code, { filename: 'okno.js' });
 }
 
 export function losowe(ziarno: number): () => number {

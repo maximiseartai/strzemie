@@ -20,7 +20,9 @@ export function krotko(v: Json): string {
 
   if (v === true || v === false) return v ? 'tak' : 'nie';
 
-  return uciete(jestTekstem(v) ? v : JSON.stringify(v) ?? 'brak');
+  if (v === undefined) return 'brak';
+
+  return uciete(jestTekstem(v) ? v : JSON.stringify(v));
 }
 
 const zlozona = (v: Json): boolean => v === null || jestLista(v) || jestPolami(v);

@@ -4,6 +4,8 @@
  */
 import { create } from 'zustand';
 import type { Krok } from '@strzemie/silnik';
+import { z } from 'zod';
+import { doPamieci, zPamieci } from '../stan/pamiec-przegladarki.ts';
 
 export type Zapis = 'mi' | 'a0';
 
@@ -43,22 +45,11 @@ export function wZapisie(kroki: readonly Krok[], zapis: Zapis): readonly Krok[] 
 
 const KLUCZ = 'strzemie-zapis';
 
-/** Uszkodzony zapis i brak dostępu do pamięci dają zapis z podręczników. */
-function odczytaj(): Zapis {
-  try {
-    return globalThis.localStorage?.getItem(KLUCZ) === 'a0' ? 'a0' : 'mi';
-  } catch {
-    return 'mi';
-  }
-}
+const zZapis = z.enum(['mi', 'a0']);
 
-export const useZapis = create<{ zapis: Zapis }>(() => ({ zapis: odczytaj() }));
+export const useZapis = create<{ zapis: Zapis }>(() => ({ zapis: zPamieci(KLUCZ, zZapis) ?? 'mi' }));
 
 export function ustawZapis(zapis: Zapis): void {
   useZapis.setState({ zapis });
-  try {
-    globalThis.localStorage?.setItem(KLUCZ, zapis);
-  } catch {
-    // Zablokowana pamięć przeglądarki. Zapis działa do zamknięcia karty.
-  }
+  doPamieci(KLUCZ, zapis);
 }
