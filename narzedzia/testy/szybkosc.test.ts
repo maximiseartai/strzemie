@@ -5,7 +5,8 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 import type { Pomiar } from '../../pakiety/silnik/testy/szybkosc.ts';
-import { zmierzNaPrzemian, type Zegar } from '../szybkosc/na-przemian.ts';
+import { zmierzNaPrzemian, ZEGAR_PROCESORA, type Zegar } from '../szybkosc/na-przemian.ts';
+import { przekroczenieGranicy } from '../szybkosc/granica.ts';
 import { DOKLADANE_RUNDY, dozwoloneWyjatki, NAJWIECEJ_RUND, PIERWSZE_RUNDY, rozstrzygnij, type Wyrok } from '../szybkosc/rozstrzygnij.ts';
 import { PLIKI_POMIAROW } from '../szybkosc/umowa.ts';
 
@@ -87,6 +88,20 @@ function zmierzPrace(zwyklyMs: number, przypadki: number) {
   return { slad, ...zmierzNaPrzemian(wersja('main'), wersja('kandydat'), przypadki, false, zegar) };
 }
 
+describe('ostrzeżenie o granicy w ms', () => {
+  it.each([
+    ['maszyna trzy razy wolniejsza, nic się nie zmieniło', 116, 117, false, undefined],
+    ['maszyna trzy razy wolniejsza, kandydat przekroczył granicę', 58, 63, false, 'w której main się mieści: tu 58,0 → 63,0 ms'],
+    ['Mac, na którym ustalono granice: przekroczone już na main', 70, 71, true, 'trwa 71,0 ms, a granica to 60 ms'],
+    ['Mac, na którym ustalono granice: w normie', 40, 41, true, undefined],
+    ['kandydat szybszy, mieści się', 70, 50, true, undefined],
+  ])('%s', (_, dawnaMs, kandydatMs, graniceUstalonoNaTakimKomputerze, tresc) => {
+    const ostrzezenie = przekroczenieGranicy({ dawnaMs, kandydatMs, granicaMs: 60, granicaTegoKomputeraMs: 60, graniceUstalonoNaTakimKomputerze });
+
+    expect(ostrzezenie).toEqual(tresc === undefined ? undefined : expect.stringContaining(tresc));
+  });
+});
+
 describe('wyrok z rund', () => {
   it.each([
     [11, -1],
@@ -137,6 +152,36 @@ describe('pomiar na przemian, z podstawionym zegarem', () => {
 
     expect(slad.slice(-4).map((wpis) => wpis.split(' ')[0])).toEqual(['main', 'kandydat', 'kandydat', 'main']);
     expect(numery('main')).toEqual(numery('kandydat'));
+  });
+
+  it('zegar, który nie widzi pracy, to błąd, a nie pętla bez końca', () => {
+    let minelo = 0;
+
+    const praca = {
+      praca: () => {
+        minelo += 0.2;
+      },
+    };
+
+    const wersja = { praca, sztucznieWolniejszaOCzesc: 0 };
+
+    expect(() => zmierzNaPrzemian(wersja, wersja, 1, true, { teraz: () => Math.floor(minelo / 4) * 4, zajmij: () => {} })).toThrow('nie widzi tak krótkiej pracy');
+  });
+
+  it('prawdziwy zegar procesora widzi pracę krótszą niż dziesiąta część milisekundy', () => {
+    const odczyty = Array.from({ length: 200 }, () => {
+      const start = ZEGAR_PROCESORA.teraz();
+
+      const koniec = performance.now() + 0.05;
+
+      while (performance.now() < koniec) {
+        Math.cbrt(koniec);
+      }
+
+      return ZEGAR_PROCESORA.teraz() - start;
+    });
+
+    expect(odczyty.filter((ms) => ms > 0).length).toBeGreaterThan(190);
   });
 
   it.each([true, false])('sztuczne spowolnienie o połowę to dokładnie połowa, kandydat pierwszy: %s', (kandydatPierwszy) => {

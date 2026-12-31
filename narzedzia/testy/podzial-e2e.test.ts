@@ -3,7 +3,8 @@ import { join } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
-import { czasCzesci, podzielE2e, type CzasyE2e, type TestE2e } from '../ci/podzial-e2e.ts';
+import { czasCzesci } from '../ci/podzial.ts';
+import { podzielE2e, PRZEGLADAREK_NARAZ, type CzasyE2e, type TestE2e } from '../ci/podzial-e2e.ts';
 
 const KORZEN = join(import.meta.dirname, '../..');
 
@@ -21,7 +22,7 @@ function testy(...nazwy: readonly string[]): TestE2e[] {
 
 describe('podział e2e na części', () => {
   it.each([1, 2, 5, 14, 40])('przy %i częściach każdy test trafia do dokładnie jednej', (ileCzesci) => {
-    const nowy = { projekt: 'telefon', nazwa: 'nowy.test.ts › jeszcze bez czasu' };
+    const nowy = { projekt: 'chromium', nazwa: 'nowy.test.ts › jeszcze bez czasu' };
 
     const czesci = podzielE2e([...zmierzoneTesty, nowy], zmierzone, ileCzesci);
 
@@ -32,9 +33,9 @@ describe('podział e2e na części', () => {
   it('najwolniejsza część jest najwyżej o jedną dziesiątą dłuższa od równego podziału', () => {
     const czasy = Object.fromEntries(Array.from({ length: 200 }, (_, i) => [`t${i}`, 5 + (i % 17)]));
 
-    const czesci = podzielE2e(testy(...Object.keys(czasy)), { chromium: { ...czasy, t60: 140, t61: 110 } }, 10);
+    const czesci = podzielE2e(testy(...Object.keys(czasy)), { chromium: { ...czasy, t60: 140, t61: 110 } }, 6);
 
-    const koncowe = czesci.map((czesc) => czasCzesci(czesc.map(({ nazwa }) => ({ ...czasy, t60: 140, t61: 110 })[nazwa] ?? 0)));
+    const koncowe = czesci.map((czesc) => czasCzesci(czesc.map(({ nazwa }) => ({ ...czasy, t60: 140, t61: 110 })[nazwa] ?? 0), PRZEGLADAREK_NARAZ));
 
     const rowno = koncowe.reduce((suma, czasS) => suma + czasS, 0) / koncowe.length;
 

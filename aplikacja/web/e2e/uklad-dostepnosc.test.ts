@@ -1,6 +1,7 @@
 /** Te same zasady dostępności co na ekranach belki, na każdym ekranie konstrukcji. */
 import type { Page } from '@playwright/test';
 import { bezUwag } from './axe.ts';
+import { bledyOdstepow } from './odstepy-ekranu.ts';
 import { naEkranie, rysunek } from './rysownik.ts';
 import { expect, menuBelki, odpowiedz, test, ustoi } from './zaplecze.ts';
 
@@ -101,6 +102,23 @@ test('wykresy, prawy pasek i rygiel otwarty jak belka', async ({ page }) => {
   await page.getByRole('button', { name: /^Otwórz rygiel/ }).click();
   await expect(odpowiedz(page)).toHaveText(/^Rygiel CD wytrzyma/);
   await bezUwag(page);
+});
+
+test('wykresy ramy w połowie ekranu laptopa: każdy widok mieści swoje przyciski i napisy', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'Telefon ma jedną szerokość.');
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await otworz(page, 'Rama');
+  await page.getByRole('navigation', { name: 'Widok' }).getByRole('button', { name: 'Wykresy' }).click();
+
+  for (const width of [638, 820, 958]) {
+    await page.setViewportSize({ width, height: 677 });
+
+    for (const [przycisk, widok] of [['Wyboczenie', 'Wyboczenie ramy'], ['Nośność graniczna', 'Nośność graniczna ramy'], ['Siły', 'Wykresy'], ['Tabela', 'Tabele wyników']] as const) {
+      await page.getByRole('main').getByRole('button', { name: przycisk, exact: true }).click();
+      await expect(page.getByRole('region', { name: widok, exact: true })).toBeVisible();
+      expect.soft(await bledyOdstepow(page), `${widok}, okno ${width} px`).toEqual([]);
+    }
+  }
 });
 
 test('całą ramę da się obejrzeć i otworzyć z klawiatury', async ({ page }) => {

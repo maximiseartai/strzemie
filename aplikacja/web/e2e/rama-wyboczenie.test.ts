@@ -45,6 +45,6 @@ test('wyboczenie ramy: mnożnik z silnika, postać w ruchu, który da się zatrz
   expect(await ksztalt()).toBe(stoi);
   await bezUwag(page, 'wyboczenie ramy');
   expect(await bledyOdstepow(page)).toEqual([]);
-  await page.getByRole('button', { name: 'Wyboczenie', exact: true }).click();
+  await page.getByRole('button', { name: 'Siły', exact: true }).click();
   await expect(page.getByRole('region', { name: 'Wykresy' })).toBeVisible();
 });

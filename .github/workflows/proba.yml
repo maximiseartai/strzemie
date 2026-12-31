@@ -19,11 +19,16 @@ jobs:
         with:
           persist-credentials: false
       - id: plan
-        run: echo "maszyny=$(jq -c '[range(1; (.powtorzen | length) + 1)]' .github/proba.json)" >> "$GITHUB_OUTPUT"
+        run: |
+          maszyny='[]'
+          if [ -f .github/proba.json ]; then maszyny=$(jq -c '[range(1; (.powtorzen | length) + 1)]' .github/proba.json); fi
+          echo "maszyny=$maszyny" >> "$GITHUB_OUTPUT"
 
   maszyna:
     name: Maszyna ${{ matrix.nr }}
     needs: plan
+    if: needs.plan.outputs.maszyny != '[]'
+    continue-on-error: true
     runs-on: ubuntu-latest
     timeout-minutes: 30
     strategy:

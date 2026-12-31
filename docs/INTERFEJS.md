@@ -419,8 +419,7 @@ Znaki budowlane są w `ui/znaki.tsx`, reszta pochodzi z `lucide-react`. Znaki gr
 | Otwórz z Robota albo SAF | menu pod nazwą albo plik upuszczony w dowolnym miejscu | `file-input` |
 | Zabierz do Robota | menu pod nazwą, gdy otwarta jest konstrukcja z prętów | `file-output` |
 | Do Excela | tabele konstrukcji | `file-spreadsheet` |
-| Wyboczenie | wykresy konstrukcji, obok tabeli | własny `slup` |
-| Nośność graniczna | wykresy konstrukcji, obok wyboczenia | własny `przegub` |
+| Siły, Wyboczenie, Nośność graniczna | wykresy konstrukcji, na górze z lewej | bez znaku, to przełącznik |
 | Żebro na podciągu | galeria, ostatnia karta, i przycisk przy powodzie „Podpora, która się ugina” | `podpory` |
 | Mechanika budowli | menu pod nazwą, „Na studiach” | własny `przemieszczenie` |
 | Zadanie dla studentów | menu pod nazwą, „Na studiach” | własny `zadanie`: dwie kartki, na wierzchniej belka |

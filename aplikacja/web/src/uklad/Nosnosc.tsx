@@ -1,15 +1,15 @@
-import { useDeferredValue, useMemo, type ReactNode } from 'react';
+import { useDeferredValue, useMemo } from 'react';
 import { Pause, Play } from 'lucide-react';
 import type { NosnoscRamy } from '@strzemie/metody';
 import type { PrzekrojUkladu, Uklad } from '@strzemie/uklady';
 import { zJednostka } from '../format.ts';
 import { useKolysanie } from '../stan/kolysanie.ts';
 import { Przycisk, Segmenty } from '../ui/index.tsx';
-import cssWykresow from '../wykresy/wykresy.module.css';
 import { nazwaKsztaltuPreta } from './nazwy-przekrojow.ts';
 import {
   ksztaltMechanizmu, momentyPrzekrojow, policzNosnosc, przegubyNaRysunku, skadMoment, wierszePrzegubow, zalozeniaNosnosci, zdanieMechanizmu, zdanieNosnosci, type MomentPrzekroju,
 } from './nosnosc-ramy.ts';
+import { PasekWykresow } from './PasekWykresow.tsx';
 import { PoleNarzedzia } from './Pola.tsx';
 import { RysunekRuchu } from './RuchRamy.tsx';
 import css from './ruch.module.css';
@@ -66,7 +66,7 @@ function Opis({ u, w, n, kombinacja }: { u: Uklad; w: Obliczona; n: NosnoscRamy;
   );
 }
 
-export function NosnoscGranicznaRamy({ u, w, powrot }: { u: Uklad; w: Obliczona; powrot: ReactNode }) {
+export function NosnoscGranicznaRamy({ u, w }: { u: Uklad; w: Obliczona }) {
   const wpisane = useRysowanie((s) => s.momentyPlastyczne);
   const gatunek = useRysowanie((s) => s.gatunekProfili);
   const momenty = useMemo(() => momentyPrzekrojow(u, { momenty: wpisane, gatunek }, nazwaPrzekroju), [u, wpisane, gatunek]);
@@ -75,7 +75,7 @@ export function NosnoscGranicznaRamy({ u, w, powrot }: { u: Uklad; w: Obliczona;
 
   return (
     <div className={css.strona}>
-      <header className={cssWykresow.nadTabela}>{powrot}</header>
+      <PasekWykresow teraz="nosnosc" />
       <div className={css.tresc}>
         {wynik.ok ? <Zniszczona u={u} n={wynik.wynik} /> : <div />}
         <section className={css.opis} aria-label="Nośność graniczna ramy" tabIndex={0}>

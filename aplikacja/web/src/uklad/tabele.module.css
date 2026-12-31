@@ -6,6 +6,7 @@
 }
 .tabele > header {
   padding-inline: 0;
+  padding-bottom: var(--odstep-kontrolki);
 }
 .tabele > .przewijane {
   position: relative;
