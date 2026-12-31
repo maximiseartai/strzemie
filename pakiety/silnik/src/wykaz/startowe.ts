@@ -1,6 +1,7 @@
 import type { Beton, Stal } from '../materialy.ts';
 import { dlugoscZakotwienia, type MaterialyZakotwienia } from '../sgn/zakotwienie.ts';
 import { tex } from '../sgn/wspolne.ts';
+import { wgNormy, type KrokZeZrodlem } from '../normy.ts';
 import type { Krok } from '../wyniki.ts';
 import { najkrotszeRamie, potracenie90, ramieKotwiace, wGore10 } from './ksztalt.ts';
 
@@ -20,7 +21,7 @@ export interface ZakotwienieStartowe {
   readonly ramie: number;
   readonly zaklad: number;
   readonly sciskanie: number;
-  readonly kroki: readonly Krok[];
+  readonly kroki: readonly KrokZeZrodlem[];
 }
 
 const OPISY = new Map([
@@ -51,6 +52,6 @@ export function zakotwienieStartowe({ betonStopy, betonSlupa, stal, parametry, s
 
   return {
     srednica, lbd, naProsto, ramie, zaklad: wGore10(l0), sciskanie,
-    kroki: [...oPreciePionowym(wStopie.filter((k) => k.symbol !== 'l_0')), zagiecie, przySciskaniu, ...oPreciePionowym(betonSlupa.fck === betonStopy.fck ? wSlupie.filter((k) => k.symbol === 'l_0') : wSlupie)],
+    kroki: wgNormy('EC2-1-1:2008', [...oPreciePionowym(wStopie.filter((k) => k.symbol !== 'l_0')), zagiecie, przySciskaniu, ...oPreciePionowym(betonSlupa.fck === betonStopy.fck ? wSlupie.filter((k) => k.symbol === 'l_0') : wSlupie)]),
   };
 }
