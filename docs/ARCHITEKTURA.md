@@ -17,7 +17,7 @@ Program nie zawiera AI, losowości bez jawnego ziarna ani zapytań do zewnętrzn
 
 | Ścieżka | Odpowiada za | Zależy od |
 | --- | --- | --- |
-| `pakiety/silnik` | norma, statyka, nośności, użytkowalność, próba do zniszczenia, ślad obliczeń, a także słup (`slup/`), stopa i ława (`stopa/`, [STOPA.md](STOPA.md)) i płyta (`plyta/`) | zod |
+| `pakiety/silnik` | norma, statyka, nośności, użytkowalność, próba do zniszczenia, ślad obliczeń, a także słup (`slup/`), stopa i ława (`stopa/`, [STOPA.md](STOPA.md)) i płyta (`plyta/`; przęsło krótsze niż trzy grubości liczy `krotkie-warunki.ts` jak tarczę, z ramieniem sił z zeszytu 240 DAfStb) | zod |
 | `pakiety/uklady` | ramy, kratownice i ruszty z prętów: model, statyka w przestrzeni, układy, które nie stoją. Opis: [ARCHITEKTURA-UKLADY.md](ARCHITEKTURA-UKLADY.md) | silnik, zod |
 | `pakiety/powierzchnie` | tarcza i płyta metodą elementów skończonych: siatka, naprężenia i linie sił, zbrojenie, model kratownicowy. Opis: [POWIERZCHNIE.md](POWIERZCHNIE.md) | silnik, uklady, zod |
 | `pakiety/strop` | teczka: płyta, żebro, podciąg, słup i stopa połączone siłami, droga siły do gruntu, rozstawienie z rzutu. Opis: [STROP.md](STROP.md) | silnik, uklady, zod |

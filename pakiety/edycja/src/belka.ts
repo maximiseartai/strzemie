@@ -1,5 +1,5 @@
 import {
-  nowaPodpora, oparcieWProjekcie, przegubNadPodpora, RODZAJE_PRZEGUBOW, trzyma, rozpietosciPrzesel, ukladStatyczny, zaokraglijX, zmienUklad, type GrupaPretow, type Obciazenie, type Podpora, type Projekt, type PrzegubBelki,
+  nowaPodpora, nachodzacePodpory, oparcieWProjekcie, przegubNadPodpora, RODZAJE_PRZEGUBOW, trzyma, rozpietosciPrzesel, ukladStatyczny, zaokraglijX, zmienUklad, type GrupaPretow, type Obciazenie, type Podpora, type Projekt, type PrzegubBelki,
   type RodzajObciazenia, type StrefaStrzemion, type Strop, type ZmianaUkladu,
 } from '@strzemie/silnik';
 
@@ -10,7 +10,7 @@ export type CzescBelki =
   | { rodzaj: 'prety'; id: string }
   | { rodzaj: 'strzemiona'; id: string };
 
-export const LIMITY = { dlugosc: 60, podpory: 8, przeguby: 8, prety: 24, strzemiona: 12, obciazenia: 40 } as const;
+export const LIMITY = { dlugosc: 60, podpory: 8, przeguby: 8, prety: 24, strzemiona: 12, obciazenia: 40, szerokoscPodpory: 2000 } as const;
 
 export const MIN_ODCINEK_M = 0.05;
 
@@ -18,7 +18,42 @@ const doZakresu = (v: number, min: number, max: number): number => Math.min(Math
 
 const doCentymetra = (v: number): number => Math.round(v * 100) / 100;
 
-export function zmienDlugosc(p: Projekt, nowa: number): Projekt {
+const centymetrWGore = (v: number): number => Math.ceil(v * 100 - 1e-6) / 100;
+
+const centymetrWDol = (v: number): number => Math.floor(v * 100 + 1e-6) / 100;
+
+const MIN_ODSTEP_PODPOR_M = 0.1;
+
+const NAJMNIEJSZE_SWIATLO_M = 0.05;
+
+type ZPodporami = Pick<Projekt, 'belka' | 'przekroj'>;
+
+const DALEKO_OD_KONCOW_M = 1000;
+
+const wSrodkuBelki = (p: ZPodporami, s: Podpora): number =>
+  oparcieWProjekcie({ ...p, belka: { ...p.belka, dlugosc: 2 * DALEKO_OD_KONCOW_M } }, { ...s, x: DALEKO_OD_KONCOW_M }).doOsiTeoretycznej_m;
+
+const doKrawedzi = (p: ZPodporami, s: Podpora, znak: 1 | -1): number => {
+  const [lewa, prawa] = oparcieWProjekcie(p, s).krawedzie_m;
+
+  return Math.max(znak > 0 ? prawa - s.x : s.x - lewa, wSrodkuBelki(p, s));
+};
+
+const odstepPodpor = (p: ZPodporami, lewa: Podpora, prawa: Podpora): number => Math.max(MIN_ODSTEP_PODPOR_M, doKrawedzi(p, lewa, 1) + doKrawedzi(p, prawa, -1) + NAJMNIEJSZE_SWIATLO_M);
+
+const najechaly = (p: ZPodporami): boolean => nachodzacePodpory(p.belka.podpory, (s) => oparcieWProjekcie(p, s)) !== null;
+
+const chybaZeNajada = (przed: Projekt, po: Projekt): Projekt => (najechaly(po) && !najechaly(przed) ? przed : po);
+
+export function najkrotszaBelka(p: ZPodporami): number {
+  const kolejno = p.belka.podpory.toSorted((a, b) => a.x - b.x);
+  const [pierwsza, ostatnia] = [kolejno.at(0), kolejno.at(-1)];
+
+  return pierwsza && ostatnia && pierwsza !== ostatnia ? centymetrWGore(pierwsza.x + odstepPodpor(p, pierwsza, ostatnia)) : 0;
+}
+
+export function zmienDlugosc(p: Projekt, chciana: number): Projekt {
+  const nowa = Math.max(chciana, najkrotszaBelka(p));
   const L = p.belka.dlugosc;
   const naKoncu = (x: number) => zaokraglijX(x) >= zaokraglijX(L);
   const punkt = (x: number) => (naKoncu(x) ? nowa : Math.min(x, nowa));
@@ -37,16 +72,20 @@ export function zmienDlugosc(p: Projekt, nowa: number): Projekt {
 
   const podpory = p.belka.podpory.map((s) => ({ ...s, x: punkt(s.x) }));
   const ostatnia = p.belka.podpory.findIndex((s) => naKoncu(s.x));
+  const naNowymKoncu = podpory[ostatnia] ?? podpory.find((s) => s.x === nowa);
+  const pierwsza = Math.min(...podpory.map((s) => s.x));
+  const zNowa = { ...p, belka: { ...p.belka, dlugosc: nowa } };
+  const zaBlisko = (s: Podpora): boolean => naNowymKoncu !== undefined && s !== naNowymKoncu && s.x !== pierwsza && naNowymKoncu.x - s.x < odstepPodpor(zNowa, s, naNowymKoncu) - 1e-9;
   const przeguby = p.belka.przeguby?.filter((g) => zaokraglijX(g.x) < zaokraglijX(nowa));
 
-  return {
+  return chybaZeNajada(p, {
     ...p,
     belka: {
       ...p.belka,
       dlugosc: nowa,
       ...(przeguby && { przeguby: zNumerami(przeguby) }),
       podpory: zLiterami(podpory.filter((s, i) => i === ostatnia
-        || (podpory.findIndex((inna) => inna.x === s.x) === i && !(ostatnia >= 0 && s.x === nowa)))),
+        || (podpory.findIndex((inna) => inna.x === s.x) === i && !(ostatnia >= 0 && s.x === nowa) && !zaBlisko(s)))),
     },
     zbrojenie: { ...p.zbrojenie, prety: p.zbrojenie.prety.map(strefa), strzemiona: p.zbrojenie.strzemiona.map(strefa) },
     obciazenia: p.obciazenia.map((o): Obciazenie => {
@@ -61,7 +100,7 @@ export function zmienDlugosc(p: Projekt, nowa: number): Projekt {
         default: return o satisfies never;
       }
     }),
-  };
+  });
 }
 
 export function zmienSwiatlo(p: Projekt, zmiana: { przeslo: number; ln: number } | { podpora: string; szerokosc: number }): Projekt {
@@ -94,14 +133,14 @@ export function zmienSwiatlo(p: Projekt, zmiana: { przeslo: number; ln: number }
   const { podpory, przeguby } = p.belka;
   const q = zmienDlugosc({ ...p, belka: { ...p.belka, podpory: [] } }, nowa);
 
-  return {
+  return chybaZeNajada(p, {
     ...q,
     belka: {
       ...q.belka,
       podpory: podpory.map((s) => ({ ...s, szerokosc: szerokosc(s), x: Math.min(przesun(s.x), nowa) })),
       ...(przeguby && { przeguby: przeguby.map((g) => ({ ...g, x: przesun(g.x) })).filter((g) => g.x < nowa) }),
     },
-  };
+  });
 }
 
 export function bez<T extends object, K extends keyof T>(o: T, klucz: K): Omit<T, K> {
@@ -249,21 +288,32 @@ export function dodajStrzemiona(p: Projekt): ZmianaBelki {
     (s.id === dzielona.id ? [{ ...s, doX: srodek }, { ...s, id, odX: srodek }] : [s])));
 }
 
-const MIN_ODSTEP_PODPOR_M = 0.1;
-
 export interface Zakres {
   readonly min: number;
   readonly max: number;
 }
 
-export function zakresPodpory(p: Pick<Projekt, 'belka'>, id: string): Zakres {
-  const x = p.belka.podpory.find((s) => s.id === id)?.x ?? 0;
-  const inne = p.belka.podpory.filter((s) => s.id !== id).map((s) => s.x);
+export function najszerszaPodpora(p: ZPodporami, id: string): number {
+  const { podpory } = p.belka;
+  const s = podpory.find((q) => q.id === id);
+  const miejsca = podpory.flatMap((q) => (s && q.id !== id ? [2000 * (Math.abs(q.x - s.x) - NAJMNIEJSZE_SWIATLO_M - doKrawedzi(p, q, q.x < s.x ? 1 : -1))] : []));
 
-  return {
-    min: Math.max(0, ...inne.filter((v) => v < x).map((v) => doCentymetra(v + MIN_ODSTEP_PODPOR_M))),
-    max: Math.min(p.belka.dlugosc, ...inne.filter((v) => v > x).map((v) => doCentymetra(v - MIN_ODSTEP_PODPOR_M))),
-  };
+  return Math.max(0, Math.min(LIMITY.szerokoscPodpory, ...miejsca.map((v) => Math.floor(v / 10 + 1e-9) * 10)));
+}
+
+export const poszerzPodpore = (p: Projekt, id: string, szerokosc: number): Projekt => chybaZeNajada(p, zmienPodpore(id, { szerokosc: Math.min(szerokosc, najszerszaPodpora(p, id)) })(p));
+
+export function zakresPodpory(p: ZPodporami, id: string): Zakres {
+  const s = p.belka.podpory.find((q) => q.id === id);
+
+  if (!s) return { min: 0, max: p.belka.dlugosc };
+  const { x } = s;
+  const inne = p.belka.podpory.filter((q) => q.id !== id);
+
+  const min = Math.max(0, ...inne.filter((q) => q.x < x).map((q) => centymetrWGore(q.x + odstepPodpor(p, q, s))));
+  const max = Math.min(p.belka.dlugosc, ...inne.filter((q) => q.x > x).map((q) => centymetrWDol(q.x - odstepPodpor(p, s, q))));
+
+  return min <= max ? { min, max } : { min: x, max: x };
 }
 
 export const zLiterami = (podpory: readonly Podpora[]): Podpora[] =>
@@ -277,9 +327,12 @@ export function dodajPodpore(p: Projekt): ZmianaBelki {
   odcinki.push({ x: 0, dl: miejsca[0]! * 2 }, { x: L, dl: (L - miejsca.at(-1)!) * 2 });
   const { x } = odcinki.reduce((a, b) => (b.dl > a.dl ? b : a));
   const nowa = nowaPodpora('nowa', doCentymetra(x));
-  const nowe = zLiterami([...podpory, nowa]);
+  const zNowa = { ...p, belka: { ...p.belka, podpory: [...podpory, nowa] } };
+  const nowe = zLiterami([...podpory, { ...nowa, szerokosc: Math.min(nowa.szerokosc, najszerszaPodpora(zNowa, nowa.id)) }]);
 
-  return { projekt: { ...p, belka: { ...p.belka, podpory: nowe } }, id: nowe.find((s) => s.x === nowa.x)!.id };
+  const projekt = chybaZeNajada(p, { ...p, belka: { ...p.belka, podpory: nowe } });
+
+  return { projekt, id: projekt.belka.podpory.find((s) => s.x === nowa.x)?.id ?? projekt.belka.podpory[0]?.id ?? nowa.id };
 }
 
 export const zNumerami = (przeguby: readonly PrzegubBelki[]): PrzegubBelki[] =>
@@ -328,7 +381,7 @@ export function ustawPodpore(p: Projekt, id: string, x: number): Projekt {
   const strony = przegub ? [przegub.x - OBOK_PODPORY_M, przegub.x + OBOK_PODPORY_M].toSorted((a, b) => Math.abs(a - s.x) - Math.abs(b - s.x)) : [chciane];
   const nowe = strony.find((v) => v >= min - 1e-9 && v <= max + 1e-9);
 
-  return nowe === undefined || nowe === s.x ? p : zmienPodpore(id, { x: Math.round(nowe * 1e4) / 1e4 })(p);
+  return nowe === undefined || nowe === s.x ? p : chybaZeNajada(p, zmienPodpore(id, { x: Math.round(nowe * 1e4) / 1e4 })(p));
 }
 
 export function dodajPrzegub(p: Projekt, x?: number): ZmianaBelki {

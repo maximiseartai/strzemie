@@ -15,6 +15,8 @@ import { obwiedniaReakcji, obwiedniaRownowagi, wspolczynnikiStanu, zlozStan } fr
 import { uwagiUnoszenia } from '../statyka/unoszenie.ts';
 import { wgNormy, type KrokZeZrodlem, type SprawdzenieZeZrodlem } from '../normy.ts';
 import type { Analiza, IdStanu, PolaStanu, Uwaga, WynikAnalizy } from '../wyniki.ts';
+import { krotkieCzesci, krotszeNizPlyta, nazwaCzesci, type Czesc } from './krotkie-przeslo.ts';
+import { nachodzacePodpory, oparcieWPlycie } from '../oparcie.ts';
 import { modelPlyty } from './model.ts';
 import type { Plyta } from './schemat.ts';
 import { oIleWyrownano, porownajMomenty } from './porownanie.ts';
@@ -30,6 +32,9 @@ const TYLKO_BELKA = new Set([
 ]);
 
 export function analizujPlyte(plyta: Plyta): WynikPlyty {
+  const nachodzace = podporyNachodzace(plyta);
+
+  if (nachodzace) return { ok: false, uwagi: [{ poziom: 'blad', pole: 'belka.podpory', tresc: nachodzace }], mechanizm: null };
   const model = modelPlyty(plyta);
   const statyka = przypadkiPodstawowe(model);
 
@@ -89,7 +94,7 @@ export function analizujPlyte(plyta: Plyta): WynikPlyty {
     sprawdzenia: wgNormy('EC2-1-1:2008', bezSprawdzaniaRys(kontekst, sprawdzenia) ? sprawdzenia.map(rysyNieWymagane) : sprawdzenia),
     zapas: nosnosc.zapas,
     ...(nosnosc.sytuacjaSgn && { sytuacjaSgn: nosnosc.sytuacjaSgn }),
-    uwagi: [...uwagiZasiegu(plyta), ...[...uwagiUnoszenia(plyta.belka.podpory, najmniejsze), ...uwagiPozaNorma(model.projekt), ...sgu.uwagi].map((u) => ({ ...u, tresc: oPlycie(u.tresc) }))],
+    uwagi: [...uwagiZasiegu(plyta), ...uwagiKrotkich(plyta), ...[...uwagiUnoszenia(plyta.belka.podpory, najmniejsze), ...uwagiPozaNorma(model.projekt), ...sgu.uwagi].map((u) => ({ ...u, tresc: oPlycie(u.tresc) }))],
     pozar: null, krzywe: null, strop: null,
   };
 
@@ -143,6 +148,24 @@ function uwagiZasiegu({ belka, obciazenia }: Plyta): Uwaga[] {
     return od < 0 || dokad > belka.dlugosc + 1e-9
       ? [{ poziom: 'ostrzezenie', pole: `obciazenia.${i}`, tresc: `${o.nazwa || 'Obciążenie'}: część leży poza płytą i nie jest liczona.` }] : [];
   });
+}
+
+function podporyNachodzace(plyta: Plyta): string | null {
+  const para = nachodzacePodpory(plyta.belka.podpory, (s) => oparcieWPlycie(plyta, s));
+
+  return para && `Podpory ${para.lewa.id} i ${para.prawa.id} stoją co ${pl(para.prawa.x - para.lewa.x, 2)} m, a mają szerokość ${pl(para.lewa.szerokosc)} i ${pl(para.prawa.szerokosc)} mm, więc nachodzą na siebie. Rozsuń je albo zostaw jedną szerszą.`;
+}
+
+const nazwy = (lista: readonly Czesc[]): string => lista.map(nazwaCzesci).join(', ');
+
+function uwagiKrotkich(plyta: Plyta): Uwaga[] {
+  const krotkie = krotkieCzesci(plyta);
+  const szerokieBelki = krotszeNizPlyta(plyta).filter((c) => !krotkie.some((k) => k.od === c.od && k.do === c.do));
+
+  return [
+    ...(krotkie.length > 0 ? [`${nazwy(krotkie)}: krócej niż trzy grubości płyty, więc program liczy tam tarczę, czyli ściąg, krzyżulec i zakotwienie (5.3.1(3), 6.5). Momenty są z belki ciągłej, bez odkształceń od ścinania.`] : []),
+    ...(szerokieBelki.length > 0 ? [`${nazwy(szerokieBelki)}: krócej niż pięć grubości, więc norma nazywa je belką, a nie płytą (5.3.1(4)). Nośność liczy się tak samo, a rysy trzeba sprawdzić także w płycie do 200 mm.`] : []),
+  ].map((tresc) => ({ poziom: 'informacja', pole: 'belka.podpory', tresc }));
 }
 
 /** Kroki obliczeń jednego sprawdzenia płyty, wspólnego z belką albo własnego. */
