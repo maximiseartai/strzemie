@@ -43,12 +43,20 @@ async function klient(serwer: Serwer) {
   return { wolaj, wolajZObrazem, odmowa, zamknij: () => k.close() };
 }
 
+test('strona Agent mówi, kto połączył się ostatnio', async ({ page, serwer }) => {
+  await page.goto('/');
+  await wlacz(page);
+  const a = await klient(serwer);
+  await a.wolaj('stan');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Ostatnio połączył się Claude Code');
+  await a.zamknij();
+});
+
 async function stropOdAgenta(page: Page, serwer: Serwer) {
   await page.goto('/');
   await wlacz(page);
   const a = await klient(serwer);
   const stan = await a.wolaj('stan');
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Ostatnio połączył się Claude Code');
   const nowy = await a.wolaj('dokument', { wersja: stan.wersja, zrob: { co: 'nowy', rodzaj: 'strop', wymiary: { dlugosc: 20, szerokosc: 13 }, nazwa: 'Strop 20 na 13' } });
   await expect(menuBelki(page)).toHaveText('Strop 20 na 13');
 
