@@ -15,3 +15,5 @@ export { sprawdzeniaBelki, type IdSprawdzeniaStali } from './sprawdzenia.ts';
 export { krokiBelki, type GrupaKrokow, type PasStropu } from './kroki.ts';
 
 export { belkaZProfilem, dobierzProfil, probaProfilu, type BelkaBezProfilu, type Dobor, type ProbaProfilu } from './dobor.ts';
+
+export { krzywaWyboczeniaWBok, wychyleniePasa, type KrzywaWyboczenia, type WychyleniePasa } from './wychylenie.ts';
