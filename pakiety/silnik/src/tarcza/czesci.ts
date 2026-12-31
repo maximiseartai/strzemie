@@ -41,16 +41,26 @@ export const krotkieCzesciBelki = (model: Pick<Model, 'x' | 'projekt' | 'geometr
   czesciBelki(model, podzial).filter(({ naPrzeslo }) => naPrzeslo < BELKA_OD * model.geometria.h);
 
 function mozeBycKrotka({ geometria: { h }, projekt: { belka } }: Model): boolean {
-  const osie = [0, ...belka.podpory.map((p) => p.x), ...(belka.przeguby ?? []).map((g) => g.x), belka.dlugosc].toSorted((a, b) => a - b);
+  const lyzwy = (belka.przeguby ?? []).filter((g) => g.zwalnia.pion);
+  const osie = [0, ...[...belka.podpory, ...lyzwy].map(({ x }) => x), belka.dlugosc].toSorted((a, b) => a - b);
 
   return kolejnePary(osie).some(([od, dokad]) => dokad - od > W_JEDNYM_MIEJSCU_M && 1000 * (dokad - od) < BELKA_OD * h);
 }
 
-export function krotkieCzesciModelu(model: Model): CzescBelkiMiedzyPodporami[] {
+function szukajKrotkich(model: Model): readonly CzescBelkiMiedzyPodporami[] {
   if (!mozeBycKrotka(model)) return [];
   const podzial = podzialZginania(model);
 
   return podzial.ok ? krotkieCzesciBelki(model, podzial.wartosc) : [];
+}
+
+const krotkieModeli = new WeakMap<Model, readonly CzescBelkiMiedzyPodporami[]>();
+
+export function krotkieCzesciModelu(model: Model): readonly CzescBelkiMiedzyPodporami[] {
+  const krotkie = krotkieModeli.get(model) ?? szukajKrotkich(model);
+  krotkieModeli.set(model, krotkie);
+
+  return krotkie;
 }
 
 export function wszystkieCzesciModelu(model: Model): CzescBelkiMiedzyPodporami[] {

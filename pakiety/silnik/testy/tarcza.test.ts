@@ -5,7 +5,7 @@ import { zbudujModel } from '../src/model.ts';
 import { ramieTarczy } from '../src/tarcza/ramie.ts';
 import { tarczeBelki } from '../src/tarcza/tarcze.ts';
 
-import { belkaNaPodporach, liniowe, losowe, sila, swobodna, wspornik } from './pomoc.ts';
+import { belkaNaPodporach, liniowe, losowe, sila, swobodna, utwierdzona, wspornik } from './pomoc.ts';
 
 const [B, H, L, G, A_PODPORY] = [300, 1200, 2.4, 400, 300];
 
@@ -49,6 +49,15 @@ describe('kiedy belka jest tarczą, 5.3.1(3)', () => {
   it('przęsło krótsze niż trzy wysokości, a przy wsporniku podwójny wysięg', () => {
     expect([1.49, 1.51].map((l) => jestTarcza(swobodna(l, g(10, l))))).toEqual([true, false]);
     expect([0.74, 0.76].map((l) => jestTarcza(wspornik(l, g(10, l))))).toEqual([true, false]);
+  });
+
+  it.each([['zwykły przegub blisko podpory nie robi krótkiej części, bo nie kończy przęsła', { obrot: true, pion: false }, false], ['łyżwa blisko podpory robi krótką część, bo kończy przęsło', { obrot: false, pion: true }, true]] as const)('%s', (_, zwalnia, jest) => {
+    const p = belkaNaPodporach([0, 6, 12], 12, g(10, 12), (q) => {
+      q.belka.podpory = q.belka.podpory.map((podpora, i) => (i === 0 ? utwierdzona(podpora) : podpora));
+      q.belka.przeguby = [{ id: 'P', x: q.przekroj.h / 1000, zwalnia: { ...zwalnia, wzdluz: false } }];
+    });
+
+    expect(jestTarcza(p)).toBe(jest);
   });
 
   it('koniec, który tylko wystaje za podporę, nie jest krótkim wspornikiem, dopóki nic na nim nie stoi', () => {
