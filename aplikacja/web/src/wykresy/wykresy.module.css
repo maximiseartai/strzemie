@@ -1,5 +1,5 @@
 .zestaw {
-  padding-bottom: var(--o-3);
+  padding-bottom: var(--odstep-grupy);
 }
 .pole {
   position: relative;
@@ -11,7 +11,7 @@
 
 /* Tytuł trzyma się swojego wykresu, a od poprzedniego dzieli go odstęp między grupami. */
 .sekcja {
-  padding-top: var(--o-4);
+  padding-top: var(--odstep-czesci);
 }
 .naglowek {
   position: relative;
@@ -19,12 +19,12 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--o-1) var(--o-3);
-  padding: 0 var(--o-4) var(--o-1) 0;
+  gap: var(--odstep-rzeczy) var(--odstep-grupy);
+  padding: 0 var(--odstep-czesci) var(--odstep-rzeczy) 0;
 }
 .naglowek[data-przyciski] {
   min-height: var(--cel);
-  padding-bottom: var(--o-3);
+  padding-bottom: var(--odstep-grupy);
 }
 .tytul b,
 .ostrzezenie {
@@ -40,7 +40,7 @@
 .ostrzezenie {
   display: flex;
   align-items: baseline;
-  gap: var(--o-1);
+  gap: var(--odstep-rzeczy);
   color: var(--zle);
   font-family: var(--kroj-waski);
   font-variant-numeric: tabular-nums;
@@ -57,7 +57,7 @@
   background: var(--tlo);
 }
 .wybor b {
-  margin-left: var(--o-1);
+  margin-left: var(--odstep-rzeczy);
   font-family: var(--kroj-waski);
   font-variant-numeric: tabular-nums;
 }
@@ -69,8 +69,8 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: var(--o-2);
-  padding: var(--o-3) var(--o-4) 0 0;
+  gap: var(--odstep-kontrolki);
+  padding: var(--odstep-grupy) var(--odstep-czesci) 0 0;
 }
 .przyciski[data-dwa] {
   flex-wrap: wrap;
@@ -193,14 +193,14 @@
   display: flex;
   align-items: center;
   justify-content: flex-end;
-  gap: var(--o-2);
+  gap: var(--odstep-kontrolki);
   min-height: var(--cel);
-  margin: var(--o-4) 0 var(--o-2);
-  padding-right: var(--o-4);
+  margin: var(--odstep-czesci) 0 var(--odstep-kontrolki);
+  padding-right: var(--odstep-czesci);
 }
 .przewijana {
   overflow-x: auto;
-  padding-right: var(--o-4);
+  padding-right: var(--odstep-czesci);
 }
 .tabela table {
   width: 100%;
@@ -208,17 +208,17 @@
 }
 .tabela table + table {
   width: auto;
-  margin-top: var(--o-4);
+  margin-top: var(--odstep-czesci);
 }
 .tabela caption {
-  padding-bottom: var(--o-1);
+  padding-bottom: var(--odstep-rzeczy);
   font-family: var(--kroj);
   font-weight: 600;
   text-align: left;
 }
 .tabela th,
 .tabela td {
-  padding: var(--o-1) 0 var(--o-1) var(--o-3);
+  padding: var(--odstep-rzeczy) 0 var(--odstep-rzeczy) var(--odstep-grupy);
   border-bottom: var(--linia);
   font-weight: 400;
   text-align: right;
@@ -255,7 +255,7 @@
     padding-inline: var(--brzeg);
   }
   .przyciski {
-    padding: var(--o-3) var(--brzeg) 0;
+    padding: var(--odstep-grupy) var(--brzeg) 0;
   }
   /* Tabela i tak przewija się w bok, a opis łamany co słowo robił z wiersza akapit. */
   .tabela td:nth-child(2) {

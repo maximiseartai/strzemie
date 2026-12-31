@@ -2,7 +2,7 @@
 .warunki {
   display: grid;
   grid-template-columns: minmax(0, 2fr) minmax(0, 2fr) minmax(0, 1fr);
-  gap: var(--o-1) var(--o-3);
+  gap: var(--odstep-rzeczy) var(--odstep-grupy);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -23,7 +23,7 @@
   font-weight: 600;
 }
 .czesc h4 {
-  padding: var(--o-3) 0 var(--o-1);
+  padding: var(--odstep-grupy) 0 var(--odstep-rzeczy);
 }
 @media (max-width: 47.99em) {
   .warunki {

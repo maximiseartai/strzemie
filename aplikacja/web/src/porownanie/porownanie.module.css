@@ -6,20 +6,20 @@
   transition: opacity var(--czas-okno) var(--ease-out);
 }
 .okno {
-  --brzeg: var(--o-4);
+  --brzeg: var(--odstep-czesci);
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   position: fixed;
   z-index: 51;
   /* Od góry, nie pośrodku. Przy innym kształcie zmienia się wysokość treści, a kształty mają zostać pod kursorem. */
-  top: var(--o-5);
+  top: var(--odstep-konca);
   left: 50%;
-  gap: var(--o-3);
-  width: min(72rem, calc(100vw - 2 * var(--o-4)));
-  max-height: calc(100dvh - 2 * var(--o-5));
+  gap: var(--odstep-grupy);
+  width: min(72rem, calc(100vw - 2 * var(--odstep-czesci)));
+  max-height: calc(100dvh - 2 * var(--odstep-konca));
   overflow-y: auto;
   overscroll-behavior: contain;
-  padding: var(--o-3) var(--brzeg) 0;
+  padding: var(--odstep-grupy) var(--brzeg) 0;
   outline: 0;
   background: var(--tlo);
   transform: translateX(-50%);
@@ -41,7 +41,7 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: start;
-  gap: var(--o-3);
+  gap: var(--odstep-grupy);
 }
 .wniosek {
   /* Zawsze dwa wiersze, z tego samego powodu. */
@@ -55,7 +55,7 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--o-2) var(--o-4);
+  gap: var(--odstep-kontrolki) var(--odstep-czesci);
 }
 .sterowanie > [role='group']:first-child:not(:only-child) {
   width: 20rem;
@@ -67,7 +67,7 @@
   max-width: 100%;
 }
 .komunikat {
-  margin-top: var(--o-3);
+  margin-top: var(--odstep-grupy);
   font-size: var(--t-1);
 }
 .komunikat,
@@ -80,7 +80,7 @@
 .powody {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--o-1) var(--o-4);
+  gap: var(--odstep-rzeczy) var(--odstep-czesci);
   padding: 0;
   list-style: none;
 }
@@ -89,7 +89,7 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr) 24rem;
   align-items: start;
-  gap: var(--o-4) var(--o-5);
+  gap: var(--odstep-czesci) var(--odstep-konca);
 }
 .lewa {
   min-width: 0;
@@ -102,7 +102,7 @@
   grid-template-columns: 1fr 1fr;
 }
 .podpisy > div {
-  padding: 0 var(--o-1);
+  padding: 0 var(--odstep-rzeczy);
   text-align: center;
 }
 .podpisy b,
@@ -200,7 +200,7 @@
 .tabela th,
 .tabela td {
   height: var(--cel);
-  padding: 0 0 0 var(--o-2);
+  padding: 0 0 0 var(--odstep-kontrolki);
   font-weight: 400;
   text-align: right;
   white-space: nowrap;
@@ -230,7 +230,7 @@
 .sily {
   display: grid;
   grid-column: 1 / -1;
-  gap: var(--o-2);
+  gap: var(--odstep-kontrolki);
 }
 .sily h3 {
   font-weight: 600;
@@ -238,7 +238,7 @@
 .sily > div {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--o-3) var(--o-4);
+  gap: var(--odstep-grupy) var(--odstep-czesci);
 }
 .sily figcaption {
   color: var(--tekst-2);
@@ -255,7 +255,7 @@
 .stopka {
   position: sticky;
   bottom: 0;
-  padding: var(--o-3) 0;
+  padding: var(--odstep-grupy) 0;
   background: var(--tlo);
 }
 
@@ -271,7 +271,7 @@
 }
 @media (max-width: 47.99em) {
   .okno {
-    --brzeg: var(--o-3);
+    --brzeg: var(--odstep-grupy);
     top: 0;
     left: 0;
     width: 100%;

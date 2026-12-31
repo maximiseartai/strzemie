@@ -2,12 +2,12 @@
   /* Pola wyboru są schowane i pozycjonowane bezwzględnie, więc muszą się trzymać tego miejsca. */
   position: relative;
   display: grid;
-  gap: var(--o-3);
-  padding: var(--o-2) var(--brzeg) var(--o-4);
+  gap: var(--odstep-grupy);
+  padding: var(--odstep-kontrolki) var(--brzeg) var(--odstep-czesci);
 }
 .widok h3,
 .czesc legend {
-  padding: 0 0 var(--o-1);
+  padding: 0 0 var(--odstep-rzeczy);
   font-weight: 600;
 }
 .czesc {
@@ -16,17 +16,17 @@
   border: 0;
 }
 .czesc p {
-  padding-left: calc(var(--znak) + var(--o-2));
+  padding-left: calc(var(--znak) + var(--odstep-kontrolki));
   color: var(--tekst-2);
 }
 /* Podświetlenie wychodzi poza kolumnę, a znaki stoją równo z nagłówkami. */
 .pozycja {
   display: flex;
   align-items: center;
-  gap: var(--o-2);
+  gap: var(--odstep-kontrolki);
   min-height: var(--cel);
-  margin: 0 calc(-1 * var(--o-2));
-  padding: 0 var(--o-2);
+  margin: 0 calc(-1 * var(--odstep-kontrolki));
+  padding: 0 var(--odstep-kontrolki);
   border-radius: var(--r);
   line-height: 1.25;
   cursor: pointer;
@@ -50,15 +50,15 @@
 .kamery {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: var(--o-2);
+  gap: var(--odstep-kontrolki);
 }
 .kamery button {
   display: grid;
   align-content: center;
   justify-items: center;
-  gap: var(--o-1);
+  gap: var(--odstep-rzeczy);
   min-height: 3.5rem;
-  padding: var(--o-1) 0;
+  padding: var(--odstep-rzeczy) 0;
   border: 0;
   border-radius: var(--r);
   background: color-mix(in oklab, var(--tekst) 5%, var(--tlo));

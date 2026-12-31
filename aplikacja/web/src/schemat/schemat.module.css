@@ -313,9 +313,9 @@
   z-index: 2;
   display: flex;
   align-items: center;
-  gap: var(--o-1);
+  gap: var(--odstep-rzeczy);
   height: var(--cel);
-  padding: 0 var(--o-2);
+  padding: 0 var(--odstep-kontrolki);
   border-radius: var(--r);
   background: var(--tlo);
   box-shadow: var(--ramka-chwytu), var(--cien);

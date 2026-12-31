@@ -2,7 +2,7 @@
 .warstwy {
   display: flex;
   align-items: center;
-  gap: var(--o-1);
+  gap: var(--odstep-rzeczy);
   width: 100%;
   min-height: var(--cel);
   padding: 0;
@@ -22,7 +22,7 @@
 .zwiniete,
 .rozwiniete {
   margin-left: auto;
-  padding-right: var(--o-2);
+  padding-right: var(--odstep-kontrolki);
 }
 .zwiniete {
   font-family: var(--kroj-waski);
@@ -40,7 +40,7 @@
   flex: 1;
   min-width: 0;
   min-height: var(--cel);
-  padding: 0 var(--o-2);
+  padding: 0 var(--odstep-kontrolki);
   overflow: hidden;
   border: 0;
   border-radius: var(--r);
@@ -52,13 +52,13 @@
 }
 /* Rozwijana lista ucina to, co wystaje, więc zostawia miejsce na ramkę fokusu. */
 .panelWarstw {
-  margin: 0 calc(-1 * var(--o-1));
-  padding: 0 var(--o-1);
+  margin: 0 calc(-1 * var(--odstep-rzeczy));
+  padding: 0 var(--odstep-rzeczy);
 }
 /* Ciężary warstw stoją w kolumnie, także ten, który się wpisuje. */
 .ciezar,
 .ciezarWpisany {
-  width: calc((var(--pole) - var(--o-2)) / 2);
+  width: calc((var(--pole) - var(--odstep-kontrolki)) / 2);
 }
 .ciezarWpisany {
   flex-shrink: 0;
@@ -72,15 +72,15 @@
 
 /* Co i ile, a pod spodem z czego. Obok siebie działanie wchodziłoby na wynik już w pasku zwykłej szerokości. */
 .rachunek {
-  margin: var(--o-2) 0 0;
+  margin: var(--odstep-kontrolki) 0 0;
   border-top: var(--linia);
-  padding-top: var(--o-2);
+  padding-top: var(--odstep-kontrolki);
 }
 .rachunek > div {
   display: grid;
   grid-template: 'nazwa wynik' auto 'dzialanie dzialanie' auto / minmax(0, 1fr) auto;
-  gap: 0 var(--o-2);
-  padding-bottom: var(--o-1);
+  gap: 0 var(--odstep-kontrolki);
+  padding-bottom: var(--odstep-rzeczy);
 }
 .rachunek dd:nth-of-type(1) {
   grid-area: dzialanie;

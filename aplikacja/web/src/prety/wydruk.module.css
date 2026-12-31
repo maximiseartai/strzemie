@@ -28,8 +28,8 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--o-2) var(--o-3);
-  padding: var(--o-2) var(--o-3) var(--o-2) var(--o-4);
+  gap: var(--odstep-kontrolki) var(--odstep-grupy);
+  padding: var(--odstep-kontrolki) var(--odstep-grupy) var(--odstep-kontrolki) var(--odstep-czesci);
   background: var(--tlo);
 }
 .tytul {
@@ -45,14 +45,14 @@
 .stol {
   overflow: auto;
   overscroll-behavior: contain;
-  padding: var(--o-4);
+  padding: var(--odstep-czesci);
 }
 .stol:focus-visible {
   outline-offset: -2px;
 }
 .kartki {
   display: grid;
-  gap: var(--o-4);
+  gap: var(--odstep-czesci);
   justify-content: safe center;
 }
 
@@ -72,7 +72,7 @@
 .kartka footer {
   display: flex;
   justify-content: space-between;
-  gap: var(--o-3);
+  gap: var(--odstep-grupy);
   color: var(--tekst-2);
   white-space: nowrap;
 }
@@ -85,7 +85,7 @@
 }
 .tabelka :is(th, td) {
   height: 7mm;
-  padding: 0 var(--o-2);
+  padding: 0 var(--odstep-kontrolki);
   border: var(--linia-mocna);
   color: var(--tekst);
   font-weight: 400;
@@ -104,12 +104,12 @@
 .trescKartki {
   display: grid;
   align-content: start;
-  gap: var(--o-3);
+  gap: var(--odstep-grupy);
 }
 .rzad {
   display: flex;
   align-items: start;
-  gap: var(--o-3);
+  gap: var(--odstep-grupy);
 }
 .rzad > svg {
   flex-shrink: 0;
@@ -117,11 +117,11 @@
 
 @media (max-width: 47.99em) {
   .stol {
-    padding: var(--o-2);
+    padding: var(--odstep-kontrolki);
   }
   .pasek {
     position: relative;
-    padding-left: var(--o-3);
+    padding-left: var(--odstep-grupy);
   }
   .tytul {
     flex-basis: 100%;
@@ -130,8 +130,8 @@
   /* Zamknięcie stoi obok tytułu, bo w rzędzie z drukowaniem już się nie mieści. */
   .pasek > button:last-child {
     position: absolute;
-    top: var(--o-2);
-    right: var(--o-2);
+    top: var(--odstep-kontrolki);
+    right: var(--odstep-kontrolki);
   }
 }
 

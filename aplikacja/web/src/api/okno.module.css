@@ -6,15 +6,15 @@
   transition: opacity var(--czas-okno) var(--ease-out);
 }
 .okno {
-  --brzeg: var(--o-4);
+  --brzeg: var(--odstep-czesci);
   display: flex;
   position: fixed;
   z-index: 51;
   top: 50%;
   left: 50%;
   flex-direction: column;
-  width: min(35rem, calc(100vw - 2 * var(--o-3)));
-  max-height: min(40rem, calc(100dvh - 2 * var(--o-4)));
+  width: min(35rem, calc(100vw - 2 * var(--odstep-grupy)));
+  max-height: min(40rem, calc(100dvh - 2 * var(--odstep-czesci)));
   overflow: hidden;
   border-radius: var(--r);
   outline: 0;
@@ -28,8 +28,8 @@
   outline: 0;
 }
 .okno[data-szerokie] {
-  width: min(56rem, calc(100vw - 2 * var(--o-3)));
-  max-height: min(48rem, calc(100dvh - 2 * var(--o-4)));
+  width: min(56rem, calc(100vw - 2 * var(--odstep-grupy)));
+  max-height: min(48rem, calc(100dvh - 2 * var(--odstep-czesci)));
 }
 .tlo[data-starting-style],
 .tlo[data-ending-style] {
@@ -45,12 +45,12 @@
   flex-shrink: 0;
   align-items: center;
   justify-content: space-between;
-  min-height: calc(var(--cel) + var(--o-4));
-  padding: 0 var(--o-3) 0 var(--brzeg);
+  min-height: calc(var(--cel) + var(--odstep-czesci));
+  padding: 0 var(--odstep-grupy) 0 var(--brzeg);
   border-bottom: var(--linia);
 }
 .wstep {
-  padding: var(--o-3) var(--brzeg);
+  padding: var(--odstep-grupy) var(--brzeg);
 }
 
 .kopia,
@@ -59,18 +59,18 @@
   flex-shrink: 0;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--o-1) var(--o-3);
-  padding: var(--o-3) var(--brzeg);
+  gap: var(--odstep-rzeczy) var(--odstep-grupy);
+  padding: var(--odstep-grupy) var(--brzeg);
 }
 .gdzie {
   flex-basis: 100%;
-  margin-bottom: var(--o-2);
+  margin-bottom: var(--odstep-kontrolki);
 }
 .pole {
   flex: 1 1 12rem;
   min-width: 0;
   height: var(--cel);
-  padding: 0 var(--o-2);
+  padding: 0 var(--odstep-kontrolki);
   border: 0;
   border-radius: var(--r);
   outline: 0;
@@ -95,16 +95,16 @@
 .wiersz {
   display: flex;
   align-items: center;
-  padding-right: var(--o-3);
+  padding-right: var(--odstep-grupy);
 }
 .projekt {
   display: flex;
   flex: 1;
   align-items: center;
-  gap: var(--o-3);
+  gap: var(--odstep-grupy);
   min-width: 0;
   min-height: var(--wiersz);
-  padding: 0 var(--o-2) 0 var(--brzeg);
+  padding: 0 var(--odstep-kontrolki) 0 var(--brzeg);
   border: 0;
   background: transparent;
   text-align: left;
@@ -119,7 +119,7 @@
 .nazwa {
   flex: 1;
   min-width: 0;
-  padding: var(--o-1) 0;
+  padding: var(--odstep-rzeczy) 0;
   overflow-wrap: anywhere;
 }
 .data {
@@ -141,7 +141,7 @@
 }
 .porownanie th,
 .porownanie td {
-  padding: var(--o-2) var(--o-2) var(--o-2) 0;
+  padding: var(--odstep-kontrolki) var(--odstep-kontrolki) var(--odstep-kontrolki) 0;
   border-top: var(--linia);
   overflow-wrap: break-word;
   text-align: left;
@@ -163,7 +163,7 @@
 }
 @media (max-width: 47.99em) {
   .okno {
-    --brzeg: var(--o-3);
+    --brzeg: var(--odstep-grupy);
   }
 }
 @media (prefers-reduced-motion: reduce) {

@@ -541,7 +541,7 @@
   "aplikacja/web/src/strop/strop.module.css": {"repo/bez-komentarzy":5},
   "aplikacja/web/src/strop/uwagi.ts": {"anti-slop/require-readable-spacing":4,"repo/bez-komentarzy":5},
   "aplikacja/web/src/styl/baza.css": {"repo/bez-komentarzy":4},
-  "aplikacja/web/src/styl/tokeny.css": {"repo/bez-komentarzy":9},
+  "aplikacja/web/src/styl/tokeny.css": {"repo/bez-komentarzy":8},
   "aplikacja/web/src/teczka/Kolumna.tsx": {"anti-slop/require-readable-spacing":51,"repo/bez-komentarzy":16,"unicorn/consistent-function-scoping":4},
   "aplikacja/web/src/teczka/KolumnaRzutu.tsx": {"anti-slop/require-readable-spacing":23,"repo/bez-komentarzy":8,"unicorn/consistent-function-scoping":3},
   "aplikacja/web/src/teczka/NakladkaRzutu.tsx": {"anti-slop/no-known-value-widening":1,"anti-slop/require-readable-spacing":21,"repo/bez-komentarzy":12,"unicorn/consistent-function-scoping":2},

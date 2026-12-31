@@ -6,9 +6,9 @@
 .przycisk {
   display: inline-flex;
   align-items: center;
-  gap: var(--o-2);
+  gap: var(--odstep-kontrolki);
   min-height: var(--cel);
-  padding: 0 var(--o-2);
+  padding: 0 var(--odstep-kontrolki);
   border: 0;
   border-radius: var(--r);
   background: color-mix(in oklab, var(--tekst) 5%, var(--tlo));
@@ -70,7 +70,7 @@
   flex-wrap: wrap;
   align-content: start;
   align-items: start;
-  gap: var(--o-2);
+  gap: var(--odstep-kontrolki);
 }
 
 .segmenty {
@@ -85,7 +85,7 @@
 }
 .segment {
   min-height: var(--cel);
-  padding: 0 var(--o-2);
+  padding: 0 var(--odstep-kontrolki);
   border: 0;
   background: transparent;
   color: var(--tekst-2);
@@ -105,7 +105,7 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr) var(--pole);
   align-items: center;
-  gap: var(--o-2);
+  gap: var(--odstep-kontrolki);
 }
 .etykieta {
   color: var(--tekst-2);
@@ -117,10 +117,10 @@
 .wybor {
   display: flex;
   align-items: center;
-  gap: var(--o-1);
+  gap: var(--odstep-rzeczy);
   width: 100%;
   height: var(--cel);
-  padding: 0 var(--o-2);
+  padding: 0 var(--odstep-kontrolki);
   border: 0;
   border-radius: var(--r);
   background: var(--tlo);
@@ -174,7 +174,7 @@
 .lista {
   max-height: var(--available-height);
   overflow-y: auto;
-  padding: var(--o-1) 0;
+  padding: var(--odstep-rzeczy) 0;
   border-radius: var(--r);
   outline: 0;
   background: var(--tlo);
@@ -196,9 +196,9 @@
 .pozycja {
   display: flex;
   align-items: center;
-  gap: var(--o-2);
+  gap: var(--odstep-kontrolki);
   min-height: var(--wiersz);
-  padding: 0 var(--o-3);
+  padding: 0 var(--odstep-grupy);
   outline: 0;
   cursor: pointer;
 }
@@ -223,7 +223,7 @@
 }
 .pozycjaOpis {
   margin-left: auto;
-  padding-left: var(--o-3);
+  padding-left: var(--odstep-grupy);
   color: var(--tekst-2);
   font-size: var(--t-1);
 }
@@ -235,8 +235,8 @@
   display: grid;
   grid-template-columns: 1rem var(--znak) minmax(0, 1fr);
   align-content: center;
-  gap: 0 var(--o-2);
-  padding-block: var(--o-2);
+  gap: 0 var(--odstep-kontrolki);
+  padding-block: var(--odstep-kontrolki);
 }
 [data-opisy-pod] .pozycjaOpis {
   grid-column: 3;
@@ -244,19 +244,19 @@
   padding: 0;
 }
 .tytulGrupy {
-  padding: var(--o-1) var(--o-3);
+  padding: var(--odstep-rzeczy) var(--odstep-grupy);
   color: var(--tekst-2);
   font-size: var(--t-1);
 }
 .przerwa {
   height: 1px;
-  margin: var(--o-1) 0;
+  margin: var(--odstep-rzeczy) 0;
   background: color-mix(in oklab, var(--tekst) 15%, var(--tlo));
 }
 
 .dymek {
   max-width: 20rem;
-  padding: var(--o-2) var(--o-3);
+  padding: var(--odstep-kontrolki) var(--odstep-grupy);
   border-radius: var(--r);
   outline: 0;
   background: var(--tekst);
@@ -280,10 +280,10 @@
   display: grid;
   align-content: center;
   justify-items: center;
-  gap: var(--o-3);
+  gap: var(--odstep-grupy);
   height: 100%;
   min-height: 10rem;
-  padding: var(--o-3) var(--brzeg);
+  padding: var(--odstep-grupy) var(--brzeg);
   text-align: center;
 }
 .pusto p {

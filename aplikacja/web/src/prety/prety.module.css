@@ -1,7 +1,7 @@
 .kolumna {
   display: grid;
   align-content: start;
-  gap: var(--o-3);
+  gap: var(--odstep-grupy);
   padding: 0 var(--brzeg);
 }
 .zdanie {
@@ -35,11 +35,11 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   align-content: start;
-  gap: var(--o-4);
+  gap: var(--odstep-czesci);
   height: 100%;
   overflow-y: auto;
   overscroll-behavior: contain;
-  padding: var(--o-3) var(--brzeg) var(--o-5);
+  padding: var(--odstep-grupy) var(--brzeg) var(--odstep-konca);
   scrollbar-width: thin;
 }
 /* Tak jak na kartce: przekrój obok wykazu. Gdy przekrojów jest więcej, schodzą pod wykaz, bo on wskazuje pręty na rysunku wyżej. */
@@ -47,12 +47,12 @@
   display: flex;
   flex-wrap: wrap;
   align-items: start;
-  gap: var(--o-4);
+  gap: var(--odstep-czesci);
 }
 .przekroje {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--o-3) var(--o-4);
+  gap: var(--odstep-grupy) var(--odstep-czesci);
 }
 .dol[data-wiele] > .przekroje {
   order: 1;
@@ -188,7 +188,7 @@
 }
 .wykaz :is(th, td),
 .wykazNaKartce :is(th, td) {
-  padding: 0 0 0 var(--o-3);
+  padding: 0 0 0 var(--odstep-grupy);
   border-bottom: var(--linia);
   font-weight: 400;
   text-align: right;
@@ -233,7 +233,7 @@
   font-size: var(--t-1);
 }
 .wykazNaKartce :is(th, td) {
-  padding-left: var(--o-2);
+  padding-left: var(--odstep-kontrolki);
 }
 .suma td {
   color: var(--tekst-2);
@@ -248,18 +248,18 @@
 
 @media (max-width: 47.99em) {
   .kolumna {
-    padding: 0 var(--brzeg) var(--o-3);
+    padding: 0 var(--brzeg) var(--odstep-grupy);
   }
   .arkusz {
     height: auto;
-    padding: 0 var(--brzeg) var(--o-5);
+    padding: 0 var(--brzeg) var(--odstep-konca);
     overflow: visible;
   }
 }
 /* Kształt i cztery liczby mieszczą się obok siebie, gdy nagłówki się łamią. */
 @media (max-width: 30em) {
   .wykaz :is(th, td) {
-    padding-left: var(--o-1);
+    padding-left: var(--odstep-rzeczy);
   }
   .wykaz thead span {
     display: block;

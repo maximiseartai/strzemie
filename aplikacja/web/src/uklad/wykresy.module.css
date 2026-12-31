@@ -2,9 +2,9 @@
   display: grid;
   grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
   grid-template-rows: minmax(0, 1fr) minmax(0, 1fr);
-  gap: var(--o-3);
+  gap: var(--odstep-grupy);
   height: 100%;
-  padding: var(--o-3) var(--brzeg);
+  padding: var(--odstep-grupy) var(--brzeg);
 }
 /* Moment dostaje większą część okna, a siły stoją obok niego jedna pod drugą. */
 .wykresy > :first-child {

@@ -1,6 +1,6 @@
 .kolumna {
   display: grid;
-  gap: var(--o-3);
+  gap: var(--odstep-grupy);
   padding: 0 var(--brzeg);
 }
 .zdanie {
@@ -12,7 +12,7 @@
 .odpowiedz {
   display: grid;
   align-content: start;
-  gap: var(--o-2);
+  gap: var(--odstep-kontrolki);
   min-height: 4rem;
 }
 .dopisek {
@@ -22,33 +22,33 @@
   display: grid;
   grid-template-columns: minmax(0, 68rem);
   align-content: start;
-  gap: var(--o-5);
+  gap: var(--odstep-konca);
   height: 100%;
   overflow-y: auto;
   overscroll-behavior: contain;
-  padding: var(--o-3) var(--brzeg) var(--o-5);
+  padding: var(--odstep-grupy) var(--brzeg) var(--odstep-konca);
   scrollbar-width: thin;
 }
 .arkusz section {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: var(--o-3);
+  gap: var(--odstep-grupy);
 }
 
 /* ---- Trzy części zadania. Wiersz ze znakiem prowadzi do danych, tak jak przy belce. ---- */
 
 .czesci {
   display: grid;
-  margin: 0 calc(-1 * var(--o-2));
+  margin: 0 calc(-1 * var(--odstep-kontrolki));
 }
 .czesci > button,
 .wierszZadania {
   display: flex;
   align-items: center;
-  gap: var(--o-2);
+  gap: var(--odstep-kontrolki);
   width: 100%;
   min-height: var(--wiersz);
-  padding: 0 var(--o-2);
+  padding: 0 var(--odstep-kontrolki);
   border: 0;
   border-radius: var(--r);
   background: transparent;
@@ -82,12 +82,12 @@
 
 .uwaga {
   display: grid;
-  gap: var(--o-2);
+  gap: var(--odstep-kontrolki);
 }
 .uwaga > p {
   display: flex;
   align-items: start;
-  gap: var(--o-2);
+  gap: var(--odstep-kontrolki);
   line-height: 1.25;
 }
 .uwaga svg {
@@ -99,7 +99,7 @@
 .liczbaNaBelce {
   display: inline-flex;
   align-items: center;
-  gap: var(--o-2);
+  gap: var(--odstep-kontrolki);
   border-radius: var(--r);
   background: var(--tlo);
 }
@@ -114,13 +114,13 @@
 .obokBelki {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--o-2) var(--o-4);
+  gap: var(--odstep-kontrolki) var(--odstep-czesci);
   margin: 0;
 }
 .obokBelki > div {
   display: flex;
   align-items: center;
-  gap: var(--o-2);
+  gap: var(--odstep-kontrolki);
 }
 .obokBelki dt {
   color: var(--tekst-2);
@@ -131,16 +131,16 @@
 
 .okienko {
   display: grid;
-  gap: var(--o-3);
-  width: min(17rem, calc(100vw - 2 * var(--o-2)));
-  padding: var(--o-3);
+  gap: var(--odstep-grupy);
+  width: min(17rem, calc(100vw - 2 * var(--odstep-kontrolki)));
+  padding: var(--odstep-grupy);
 }
 .tytulOkienka {
   line-height: 1.25;
 }
 .zakres {
   display: grid;
-  gap: var(--o-1);
+  gap: var(--odstep-rzeczy);
 }
 .zakres > p {
   line-height: 1.25;
@@ -153,7 +153,7 @@
 .wielkosc {
   display: flex;
   align-items: center;
-  gap: var(--o-2);
+  gap: var(--odstep-kontrolki);
   min-height: var(--cel);
   line-height: 1.25;
   cursor: pointer;
@@ -177,7 +177,7 @@
 .przyklady {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(17rem, 100%), 1fr));
-  gap: var(--o-4);
+  gap: var(--odstep-czesci);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -201,14 +201,14 @@
   border: 0;
 }
 .grupaPytan > legend {
-  padding: 0 0 var(--o-1);
+  padding: 0 0 var(--odstep-rzeczy);
   font-weight: 600;
 }
 .pytanie {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
-  gap: 0 var(--o-3);
+  gap: 0 var(--odstep-grupy);
   min-height: var(--wiersz);
   border-top: var(--linia);
 }
@@ -223,7 +223,7 @@
   display: grid;
   grid-template-columns: 6rem 6rem 12rem;
   align-items: center;
-  gap: var(--o-2);
+  gap: var(--odstep-kontrolki);
 }
 .ustawieniaPytania > div {
   width: auto;
@@ -241,9 +241,9 @@
   display: grid;
   grid-template-columns: 6rem 6rem 12rem;
   justify-content: end;
-  gap: var(--o-2);
-  margin-top: calc(-1 * var(--o-4));
-  padding-bottom: var(--o-1);
+  gap: var(--odstep-kontrolki);
+  margin-top: calc(-1 * var(--odstep-czesci));
+  padding-bottom: var(--odstep-rzeczy);
   text-align: right;
 }
 .ustawieniaPytania > button {
@@ -262,9 +262,9 @@
 .lista > .blad {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: 0 var(--o-3);
+  gap: 0 var(--odstep-grupy);
   min-height: var(--wiersz);
-  padding: var(--o-1) 0;
+  padding: var(--odstep-rzeczy) 0;
 }
 .wierszZadania > span:nth-of-type(1) {
   flex: 1;
@@ -273,7 +273,7 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr) var(--pole);
   align-items: center;
-  gap: var(--o-2);
+  gap: var(--odstep-kontrolki);
   line-height: 1.25;
 }
 .zapis > .wierszZapisu,
@@ -282,7 +282,7 @@
 }
 .nowyBlad {
   display: grid;
-  gap: var(--o-2);
+  gap: var(--odstep-kontrolki);
 }
 .liczba {
   width: 100%;
@@ -303,11 +303,11 @@
   display: flex;
   flex-wrap: wrap;
   align-items: end;
-  gap: var(--o-3);
+  gap: var(--odstep-grupy);
 }
 .numery > label {
   display: grid;
-  gap: var(--o-1);
+  gap: var(--odstep-rzeczy);
   width: 7rem;
 }
 .numery > label > span {
@@ -321,7 +321,7 @@
   border-collapse: collapse;
 }
 .klucz :is(th, td) {
-  padding: var(--o-1) 0 var(--o-1) var(--o-3);
+  padding: var(--odstep-rzeczy) 0 var(--odstep-rzeczy) var(--odstep-grupy);
   font-weight: 400;
   text-align: right;
   white-space: nowrap;
@@ -349,7 +349,7 @@
 }
 .klucz td:has(+ [data-wynik]):not([data-wynik]),
 .klucz th:has(+ [data-wynik]):not([data-wynik]) {
-  padding-right: var(--o-3);
+  padding-right: var(--odstep-grupy);
 }
 .klucz .przyciskiWiersza {
   padding-block: 0;
@@ -359,7 +359,7 @@
 
 .odpowiedzi {
   display: grid;
-  gap: var(--o-2);
+  gap: var(--odstep-kontrolki);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -373,7 +373,7 @@
 .ocena {
   display: flex;
   align-items: start;
-  gap: var(--o-1);
+  gap: var(--odstep-rzeczy);
   min-height: 1.25rem;
   font-size: var(--t-1);
   line-height: 1.25rem;
@@ -394,8 +394,8 @@
   display: grid;
   grid-column: 1 / -1;
   grid-template-columns: subgrid;
-  column-gap: var(--o-3);
-  padding: var(--o-1) 0;
+  column-gap: var(--odstep-grupy);
+  padding: var(--odstep-rzeczy) 0;
   border-top: var(--linia);
 }
 .fakty dt {
@@ -418,7 +418,7 @@
 @media (max-width: 61.99em) {
   .pytanie[data-wybrane] {
     grid-template-columns: minmax(0, 1fr);
-    padding-bottom: var(--o-2);
+    padding-bottom: var(--odstep-kontrolki);
   }
   .naglowekPytan {
     display: none;
@@ -427,7 +427,7 @@
     grid-template-columns: 6rem 6rem minmax(0, 1fr);
     grid-template-rows: auto auto;
     grid-auto-flow: column;
-    gap: 0 var(--o-2);
+    gap: 0 var(--odstep-kontrolki);
   }
   .ustawieniaPytania > span {
     display: block;
@@ -442,7 +442,7 @@
 }
 @media (max-width: 47.99em) {
   .arkusz {
-    gap: var(--o-4);
+    gap: var(--odstep-czesci);
     height: auto;
     overflow: visible;
   }

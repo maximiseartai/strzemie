@@ -60,9 +60,9 @@ describe('skala wizualna', () => {
     expect(pliki.flatMap((p) => bledyStylu(p, czytaj(p)))).toEqual([]);
   });
 
-  it('tokeny mieszczą się w limitach: 5 kolorów interfejsu, 5 danych, 7 odstępów, 5 rozmiarów, 2 promienie', () => {
+  it('tokeny mieszczą się w limitach: 5 kolorów interfejsu, 5 danych, 5 odstępów, 5 rozmiarów, 2 promienie', () => {
     expect(nazwy(/--([\w-]+):\s*#/g)).toEqual([...INTERFEJS, ...DANE].sort());
-    expect(nazwy(/--(o-\d+):/g).length).toBeLessThanOrEqual(7);
+    expect(nazwy(/--(odstep-\w+):/g)).toHaveLength(5);
     expect(nazwy(/--(t-\d+):/g).length).toBeLessThanOrEqual(5);
     expect(nazwy(/--(r(?:-\w+)?):/g)).toEqual(['r', 'r-chwyt']);
   });
@@ -98,7 +98,7 @@ describe('skala wizualna', () => {
   });
 
   it('nie zgłasza tokenów, zera, obliczeń na tokenach i komentarzy', () => {
-    const dobre = `.a {\n  /* zamiast #fff i 14px */\n  margin: 0 auto calc(-1 * var(--o-2));\n  padding: 11mm var(--brzeg);\n  color: var(--tekst);
+    const dobre = `.a {\n  /* zamiast #fff i 14px */\n  margin: 0 auto calc(-1 * var(--odstep-kontrolki));\n  padding: 11mm var(--brzeg);\n  color: var(--tekst);
   background: color-mix(in oklab, var(--tekst) 5%, var(--tlo));\n  font-size: var(--t-1);\n  border-radius: var(--r);\n}`;
     expect(bledyStylu('a.module.css', dobre)).toEqual([]);
   });

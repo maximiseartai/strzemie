@@ -2,7 +2,7 @@
 .wybor {
   display: grid;
   grid-template-columns: repeat(var(--kolumny, 3), minmax(0, 1fr));
-  gap: var(--o-1);
+  gap: var(--odstep-rzeczy);
 }
 .wybor[data-kolumny='4'] {
   --kolumny: 4;
@@ -11,8 +11,8 @@
   display: grid;
   align-content: start;
   justify-items: center;
-  gap: var(--o-1);
-  padding: var(--o-1) 0 var(--o-2);
+  gap: var(--odstep-rzeczy);
+  padding: var(--odstep-rzeczy) 0 var(--odstep-kontrolki);
   border: 0;
   border-radius: var(--r);
   background: transparent;
@@ -117,7 +117,7 @@
   display: flex;
   align-items: baseline;
   justify-content: space-between;
-  gap: var(--o-2);
+  gap: var(--odstep-kontrolki);
   min-height: 1.5rem;
 }
 .wartosci dt {
@@ -129,7 +129,7 @@
 }
 .wartosci dd {
   margin: 0;
-  padding-right: var(--o-2);
+  padding-right: var(--odstep-kontrolki);
   font-family: var(--kroj-waski);
   font-variant-numeric: tabular-nums;
   text-align: right;
@@ -138,18 +138,18 @@
 /* Rachunek sztywności, który wpisuje wynik do pola wyżej */
 .rachunek {
   display: grid;
-  gap: var(--o-1);
-  padding-bottom: var(--o-2);
+  gap: var(--odstep-rzeczy);
+  padding-bottom: var(--odstep-kontrolki);
 }
 .wyniki {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: var(--o-1);
+  gap: var(--odstep-rzeczy);
 }
 .wyniki > button {
   display: grid;
   gap: 0;
-  padding: var(--o-1) var(--o-2);
+  padding: var(--odstep-rzeczy) var(--odstep-kontrolki);
   border: 0;
   border-radius: var(--r);
   background: color-mix(in oklab, var(--tekst) 5%, var(--tlo));
@@ -179,7 +179,7 @@
 /* Nad przyciskami jest jeszcze zdanie, a nad nim przyklejony nagłówek grupy. */
 .wGrupie {
   scroll-margin-top: 9rem;
-  padding-bottom: var(--o-2);
+  padding-bottom: var(--odstep-kontrolki);
 }
 
 /* Uwaga skrócona do jednego zdania */
@@ -208,7 +208,7 @@
   /* Pole dotyku jest większe od słowa, a wiersze tekstu zostają na swoich miejscach. */
   .skrot::before {
     position: absolute;
-    inset: calc(-1 * var(--o-2));
+    inset: calc(-1 * var(--odstep-kontrolki));
     content: '';
   }
 }

@@ -1,9 +1,9 @@
 .strona {
   display: grid;
   align-content: start;
-  gap: var(--o-5);
+  gap: var(--odstep-konca);
   height: 100%;
-  padding: var(--o-3) var(--brzeg) var(--o-5);
+  padding: var(--odstep-grupy) var(--brzeg) var(--odstep-konca);
   overflow: auto;
 }
 /* Przełącznik przycina swoje rogi, więc bez podanej wysokości siatka ściska go do zera. */
@@ -13,7 +13,7 @@
 }
 .strona > section {
   display: grid;
-  gap: var(--o-2);
+  gap: var(--odstep-kontrolki);
   max-width: 60rem;
   min-width: 0;
 }
@@ -21,7 +21,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: var(--o-3);
+  gap: var(--odstep-grupy);
   min-height: var(--cel);
 }
 .tytul h2 {
@@ -35,7 +35,7 @@
   border-collapse: collapse;
 }
 .przewin :is(th, td) {
-  padding: var(--o-1) 0 var(--o-1) var(--o-1);
+  padding: var(--odstep-rzeczy) 0 var(--odstep-rzeczy) var(--odstep-rzeczy);
   border-bottom: var(--linia);
   font-weight: 400;
   text-align: right;
@@ -49,13 +49,13 @@
   line-height: var(--cel);
 }
 .przewin thead th {
-  padding-right: var(--o-2);
+  padding-right: var(--odstep-kontrolki);
   color: var(--tekst-2);
   font-family: var(--kroj-waski);
   white-space: nowrap;
 }
 .przewin th:first-child {
-  padding-right: var(--o-2);
+  padding-right: var(--odstep-kontrolki);
   position: sticky;
   left: 0;
   padding-left: 0;
@@ -72,13 +72,13 @@
   text-align: left;
 }
 .przewin td:not(:has(button)) {
-  padding-right: var(--o-2);
+  padding-right: var(--odstep-kontrolki);
 }
 .rama {
   color: var(--tekst-2);
 }
 .brak {
-  padding-right: var(--o-2);
+  padding-right: var(--odstep-kontrolki);
   color: var(--tekst-2);
 }
 /* Każda liczba jest przyciskiem, więc ma to samo szare tło co przyciski. */
@@ -90,7 +90,7 @@
   height: 100%;
   min-width: 5.5rem;
   min-height: var(--cel);
-  padding: 0 var(--o-2);
+  padding: 0 var(--odstep-kontrolki);
   border: 0;
   border-radius: var(--r);
   background: color-mix(in oklab, var(--tekst) 5%, var(--tlo));
@@ -101,8 +101,8 @@
   transition: background-color 120ms ease;
 }
 .komorka small {
-  margin-top: calc(-1 * var(--o-1));
-  padding-bottom: var(--o-1);
+  margin-top: calc(-1 * var(--odstep-rzeczy));
+  padding-bottom: var(--odstep-rzeczy);
   color: var(--tekst-2);
   font-size: var(--t-1);
   line-height: 1.25;
@@ -128,6 +128,6 @@
 }
 @media (max-width: 47.99em) {
   .strona {
-    padding: var(--o-3);
+    padding: var(--odstep-grupy);
   }
 }

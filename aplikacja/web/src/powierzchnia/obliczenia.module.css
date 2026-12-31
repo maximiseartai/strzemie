@@ -5,7 +5,7 @@
 }
 .tabela th,
 .tabela td {
-  padding: var(--o-1) var(--o-2) var(--o-1) 0;
+  padding: var(--odstep-rzeczy) var(--odstep-kontrolki) var(--odstep-rzeczy) 0;
   text-align: right;
 }
 .tabela th:first-child {

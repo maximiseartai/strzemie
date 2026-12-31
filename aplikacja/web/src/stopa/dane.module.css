@@ -12,15 +12,15 @@
 .zestaw {
   display: flex;
   flex-direction: column;
-  gap: var(--o-2);
+  gap: var(--odstep-kontrolki);
 }
 /* Litera, dwie kolumny liczb i jednostka. Wszystkie wiersze stoją w tych samych kolumnach. */
 .sily {
   display: grid;
   grid-template-columns: 2rem minmax(0, 1fr) minmax(0, 1fr) 2.25rem;
-  gap: var(--o-2);
+  gap: var(--odstep-kontrolki);
   align-items: center;
-  margin-top: var(--o-1);
+  margin-top: var(--odstep-rzeczy);
 }
 .sily[data-kolumny='1'] {
   grid-template-columns: 2rem minmax(0, 1fr);
@@ -39,7 +39,7 @@
   font-size: var(--t-1);
 }
 .kolumna {
-  padding-right: var(--o-2);
+  padding-right: var(--odstep-kontrolki);
   text-align: right;
 }
 .sily[data-kolumny='2'] > .kolumna:last-of-type {
@@ -53,7 +53,7 @@
   border-collapse: collapse;
 }
 .zRamy :is(th, td) {
-  padding: var(--o-1) 0 var(--o-1) var(--o-2);
+  padding: var(--odstep-rzeczy) 0 var(--odstep-rzeczy) var(--odstep-kontrolki);
   font-family: var(--kroj-waski);
   font-variant-numeric: tabular-nums;
   font-weight: 400;
@@ -70,7 +70,7 @@
 }
 /* Liczby, które należą do stropu: stoją tam, gdzie zwykle są pola. */
 .podana {
-  padding-right: var(--o-2);
+  padding-right: var(--odstep-kontrolki);
   font-family: var(--kroj-waski);
   font-variant-numeric: tabular-nums;
   text-align: right;
@@ -83,7 +83,7 @@
   color: var(--tekst-2);
 }
 .podane span:last-child {
-  padding-right: var(--o-2);
+  padding-right: var(--odstep-kontrolki);
   color: var(--tekst);
   font-family: var(--kroj-waski);
 }

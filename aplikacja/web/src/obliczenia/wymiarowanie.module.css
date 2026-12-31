@@ -3,7 +3,7 @@
   border-collapse: collapse;
 }
 .tabela :is(th, td) {
-  padding: var(--o-1) 0 var(--o-1) var(--o-2);
+  padding: var(--odstep-rzeczy) 0 var(--odstep-rzeczy) var(--odstep-kontrolki);
   border-bottom: var(--linia);
   font-weight: 400;
   text-align: right;
@@ -41,7 +41,7 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--o-1) var(--o-3);
+  gap: var(--odstep-rzeczy) var(--odstep-grupy);
 }
 .tabela tr[data-slaba]:not([data-wybrany]) :is(th, td) {
   color: var(--tekst-2);

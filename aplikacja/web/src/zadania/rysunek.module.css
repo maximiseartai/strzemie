@@ -9,8 +9,8 @@
 .podpis {
   display: inline-flex;
   align-items: baseline;
-  gap: var(--o-1);
-  padding: 0 var(--o-1);
+  gap: var(--odstep-rzeczy);
+  padding: 0 var(--odstep-rzeczy);
   background: var(--tlo);
   font-family: var(--kroj-waski);
   font-size: var(--t-1);

@@ -200,16 +200,16 @@
 .narzedzia {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: var(--o-2);
+  gap: var(--odstep-kontrolki);
 }
 .blok {
   display: grid;
-  gap: var(--o-2);
+  gap: var(--odstep-kontrolki);
 }
 .etykieta {
   display: inline-flex;
   align-items: center;
-  gap: var(--o-1);
+  gap: var(--odstep-rzeczy);
   vertical-align: middle;
 }
 .etykieta svg {
@@ -238,12 +238,12 @@
 .siatki {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--o-2);
+  gap: var(--odstep-kontrolki);
   margin: 0;
 }
 .siatki > div {
   display: grid;
-  gap: var(--o-1);
+  gap: var(--odstep-rzeczy);
 }
 .siatki svg {
   width: 100%;
@@ -273,13 +273,13 @@
 }
 .liczby {
   display: grid;
-  gap: var(--o-1);
+  gap: var(--odstep-rzeczy);
   margin: 0;
 }
 .liczby > div {
   display: flex;
   justify-content: space-between;
-  gap: var(--o-2);
+  gap: var(--odstep-kontrolki);
 }
 .liczby dt {
   color: var(--tekst-2);
@@ -312,9 +312,9 @@
     grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
     grid-auto-columns: minmax(0, 1fr);
     grid-auto-flow: column;
-    gap: var(--o-1);
+    gap: var(--odstep-rzeczy);
     margin: 0;
-    padding: 0 var(--o-2);
+    padding: 0 var(--odstep-kontrolki);
     background: var(--tlo);
   }
   .narzedzia > button {

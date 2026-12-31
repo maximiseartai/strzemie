@@ -1,13 +1,13 @@
 .odpowiedz {
-  padding: 0 var(--brzeg) var(--o-3);
+  padding: 0 var(--brzeg) var(--odstep-grupy);
 }
 /* Znak strzałki stoi równo z treścią pod nim. */
 .powrot {
   display: flex;
-  margin: 0 0 var(--o-1) calc(-1 * var(--o-2));
+  margin: 0 0 var(--odstep-rzeczy) calc(-1 * var(--odstep-kontrolki));
 }
 .zRamy {
-  margin-top: var(--o-3);
+  margin-top: var(--odstep-grupy);
   color: var(--tekst-2);
 }
 /* Jedyny tekst w tym rozmiarze na ekranie. */
@@ -50,7 +50,7 @@
 .zdanie svg {
   width: 1.25rem;
   height: 1.25rem;
-  margin-left: var(--o-1);
+  margin-left: var(--odstep-rzeczy);
   color: var(--tekst-2);
   vertical-align: -0.05em;
   transition: transform var(--czas-lista) var(--ease-out);
@@ -61,11 +61,11 @@
 .krok {
   display: grid;
   justify-items: start;
-  gap: var(--o-3);
-  margin-top: var(--o-3);
+  gap: var(--odstep-grupy);
+  margin-top: var(--odstep-grupy);
 }
 .krok > div:first-child:not(:last-child) {
-  margin-top: calc(-1 * var(--o-2));
+  margin-top: calc(-1 * var(--odstep-kontrolki));
 }
 .zalozenie {
   color: var(--tekst-2);
@@ -85,11 +85,11 @@
   opacity: 0;
 }
 .zapas {
-  padding-top: var(--o-3);
+  padding-top: var(--odstep-grupy);
 }
 .lista {
   margin: 0;
-  padding: var(--o-2) 0 0;
+  padding: var(--odstep-kontrolki) 0 0;
   list-style: none;
 }
 /* Podświetlenie wychodzi poza kolumnę, a nazwy stoją równo ze zdaniem. */
@@ -97,11 +97,11 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
-  gap: 0 var(--o-2);
-  width: calc(100% + 2 * var(--o-2));
+  gap: 0 var(--odstep-kontrolki);
+  width: calc(100% + 2 * var(--odstep-kontrolki));
   min-height: var(--wiersz);
-  margin: 0 calc(-1 * var(--o-2));
-  padding: 0 var(--o-2);
+  margin: 0 calc(-1 * var(--odstep-kontrolki));
+  padding: 0 var(--odstep-kontrolki);
   border: 0;
   border-radius: var(--r);
   background: transparent;
@@ -109,7 +109,7 @@
   text-align: left;
 }
 .szczegoly {
-  padding: var(--o-2) 0;
+  padding: var(--odstep-kontrolki) 0;
 }
 .procent {
   font-family: var(--kroj-waski);
@@ -133,15 +133,15 @@
 
 .bledy {
   display: grid;
-  gap: var(--o-3);
+  gap: var(--odstep-grupy);
   margin: 0;
-  padding: var(--o-2) 0;
+  padding: var(--odstep-kontrolki) 0;
   list-style: none;
 }
 .bledy li {
   display: grid;
   justify-items: start;
-  gap: var(--o-3);
+  gap: var(--odstep-grupy);
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -155,7 +155,7 @@
 @media (max-width: 47.99em) {
   .odpowiedz {
     flex-shrink: 0;
-    padding-block: var(--o-1) var(--o-2);
+    padding-block: var(--odstep-rzeczy) var(--odstep-kontrolki);
   }
   /* Otwarta lista warunków bywa wyższa od ekranu. Przewija się wtedy sama, a zakładki zostają na dole. */
   .odpowiedz:has([data-panel-open]) {
@@ -165,8 +165,8 @@
     overscroll-behavior: contain;
   }
   .krok {
-    gap: var(--o-2);
-    margin-top: var(--o-2);
+    gap: var(--odstep-kontrolki);
+    margin-top: var(--odstep-kontrolki);
   }
   .krok > div:first-child:not(:last-child) {
     margin-top: 0;
@@ -174,7 +174,7 @@
   /* Pytanie zajmuje tyle miejsca co odpowiedź po nim, więc bryła nie zmienia wysokości w chwili, w której belka pęka. */
   .krok[data-pytanie] {
     align-content: end;
-    min-height: calc(1.5rem + var(--o-2) + var(--cel));
+    min-height: calc(1.5rem + var(--odstep-kontrolki) + var(--cel));
   }
   /* Kto otworzył grupę, już coś zmienia. Następny krok oddaje wtedy miejsce polom, a zdanie dalej pokazuje, czy zmiana pomogła. */
   .odpowiedz:has(+ [data-otwarte]) .krok {

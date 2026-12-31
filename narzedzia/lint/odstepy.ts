@@ -18,7 +18,7 @@ const WLASNOSC_RAMKI = /^(?:border|outline)(?:-(?:top|right|bottom|left|block|in
 
 const WLASNOSC_PROMIENIA = /^border(?:-[a-z]+)*-radius$/u;
 
-const ZE_SKALI = /var\(--(?:o-[1-5]|brzeg|cel|pole|znak)\)|env\([\w-]+\)|\b\d+(?:\.\d+)?mm\b/gu;
+const ZE_SKALI = /var\(--(?:odstep-(?:rzeczy|kontrolki|grupy|czesci|konca)|brzeg|cel|pole|znak)\)|env\([\w-]+\)|\b\d+(?:\.\d+)?mm\b/gu;
 
 const DZIALANIA = /\b(?:calc|max|min|auto|inherit)\b|!important|(?<![\w.-])-?\d+(?:\.\d+)?(?![\w.%])|[\s()+*/,-]/gu;
 
@@ -34,7 +34,7 @@ interface Regula {
 }
 
 const REGULY: readonly Regula[] = [
-  { nazwa: ODSTEP, dotyczy: WLASNOSC_ODSTEPU, dozwolone: [ZE_SKALI, DZIALANIA], rada: 'Weź odstęp ze skali w styl/tokeny.css.' },
+  { nazwa: ODSTEP, dotyczy: WLASNOSC_ODSTEPU, dozwolone: [ZE_SKALI, DZIALANIA], rada: 'Weź odstęp ze skali w styl/tokeny.css: rzeczy 4, kontrolki 8, grupy 16, czesci 24, konca 40 px. Dawne --o-1 do --o-5 to te same odstępy w tej kolejności.' },
   { nazwa: RAMKA, dotyczy: WLASNOSC_RAMKI, dozwolone: [RAMKI], rada: 'Weź linię albo ramkę ze skali w styl/tokeny.css: cienka dzieli, ramka czeka na wartość, gruba jest wybrana.' },
   { nazwa: PROMIEN, dotyczy: WLASNOSC_PROMIENIA, dozwolone: [PROMIENIE], rada: 'Są dwa promienie: --r, a dla tego, co się chwyta, --r-chwyt.' },
 ];

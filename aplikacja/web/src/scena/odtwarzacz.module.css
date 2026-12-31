@@ -1,6 +1,6 @@
 .odtwarzacz {
   display: grid;
-  gap: var(--o-1);
+  gap: var(--odstep-rzeczy);
   width: min(100%, 48rem);
   font-size: var(--t-2);
 }
@@ -9,14 +9,14 @@
   flex-wrap: wrap;
   align-content: end;
   align-items: center;
-  gap: var(--o-1) var(--o-3);
+  gap: var(--odstep-rzeczy) var(--odstep-grupy);
   min-height: var(--cel);
 }
 .tor {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
-  gap: var(--o-3);
+  gap: var(--odstep-grupy);
 }
 .suwak {
   position: relative;
@@ -87,9 +87,9 @@
     min-height: 3em;
   }
   .zdanie:has(button) {
-    min-height: calc(3em + var(--o-1) + var(--cel));
+    min-height: calc(3em + var(--odstep-rzeczy) + var(--cel));
   }
   .tor {
-    gap: var(--o-2);
+    gap: var(--odstep-kontrolki);
   }
 }

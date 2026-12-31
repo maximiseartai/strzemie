@@ -2,11 +2,11 @@
 .przelacznikGrupy {
   display: flex;
   align-items: center;
-  gap: var(--o-2);
-  width: calc(100% - 2 * var(--o-2));
+  gap: var(--odstep-kontrolki);
+  width: calc(100% - 2 * var(--odstep-kontrolki));
   min-height: var(--wiersz);
-  margin: 0 var(--o-2);
-  padding: 0 calc(var(--brzeg) - var(--o-2));
+  margin: 0 var(--odstep-kontrolki);
+  padding: 0 calc(var(--brzeg) - var(--odstep-kontrolki));
   border: 0;
   border-radius: var(--r);
   background: transparent;
@@ -82,18 +82,18 @@
 .wiecejPol {
   display: flex;
   flex-direction: column;
-  gap: var(--o-2);
+  gap: var(--odstep-kontrolki);
 }
 .wiecejPol {
-  padding-top: var(--o-2);
+  padding-top: var(--odstep-kontrolki);
 }
 /* Pola zaczynają się równo z nazwą grupy, a nie z jej znakiem. */
 .trescGrupy {
-  padding: var(--o-1) var(--brzeg) var(--o-3) calc(var(--brzeg) + var(--znak) + var(--o-2));
+  padding: var(--odstep-rzeczy) var(--brzeg) var(--odstep-grupy) calc(var(--brzeg) + var(--znak) + var(--odstep-kontrolki));
 }
 /* Rysunki kształtów potrzebują miejsca, które pola oddają znakowi grupy. */
 .calaSzerokosc {
-  margin-left: calc(-1 * var(--znak) - var(--o-2));
+  margin-left: calc(-1 * var(--znak) - var(--odstep-kontrolki));
 }
 .trescGrupy > button,
 .szczegoly > button {
@@ -103,14 +103,14 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-top: var(--o-3);
+  margin-top: var(--odstep-grupy);
 }
 .podtytul h3 {
   font-weight: 400;
 }
 /* Stoi nad drugim polem wiersza i kończy się tam, gdzie liczba w tym polu. */
 .kolumnaRozstawu {
-  padding-right: var(--o-2);
+  padding-right: var(--odstep-kontrolki);
   color: var(--tekst-2);
   font-size: var(--t-1);
 }
@@ -124,7 +124,7 @@
   display: grid;
   /* Bez tego najdłuższa nazwa rozpychałaby wszystkie wiersze i pola wychodziłyby poza kolumnę. */
   grid-template-columns: minmax(0, 1fr);
-  gap: var(--o-2);
+  gap: var(--odstep-kontrolki);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -136,20 +136,20 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: var(--o-2);
+  gap: var(--odstep-kontrolki);
   min-height: var(--cel);
 }
 /* Zaznaczenie wychodzi za kolumnę, więc pola w środku nadal stoją równo z resztą. */
 .element[data-zaznaczony] {
-  margin: var(--o-1) calc(-1 * var(--o-2)) var(--o-1) calc(-1 * var(--znak) - 2 * var(--o-2));
-  padding: var(--o-2) var(--o-2) var(--o-2) calc(var(--znak) + 2 * var(--o-2));
+  margin: var(--odstep-rzeczy) calc(-1 * var(--odstep-kontrolki)) var(--odstep-rzeczy) calc(-1 * var(--znak) - 2 * var(--odstep-kontrolki));
+  padding: var(--odstep-kontrolki) var(--odstep-kontrolki) var(--odstep-kontrolki) calc(var(--znak) + 2 * var(--odstep-kontrolki));
   border-radius: var(--r);
   background: color-mix(in oklab, var(--chwyt) 5%, var(--tlo));
 }
 .wiersz {
   display: flex;
   align-items: center;
-  gap: var(--o-2);
+  gap: var(--odstep-kontrolki);
   min-height: var(--cel);
 }
 /* Strzałka stoi w kolumnie znaków, więc przycisk zaczyna się przed kolumną nazw. */
@@ -159,10 +159,10 @@
   grid-template-columns: var(--znak) minmax(0, 1fr);
   align-items: center;
   justify-items: start;
-  gap: var(--o-2);
+  gap: var(--odstep-kontrolki);
   min-width: 0;
   min-height: var(--cel);
-  margin-left: calc(-1 * var(--znak) - var(--o-2));
+  margin-left: calc(-1 * var(--znak) - var(--odstep-kontrolki));
   padding: 0;
   border: 0;
   border-radius: var(--r);
@@ -185,8 +185,8 @@
 .szczegoly {
   display: flex;
   flex-direction: column;
-  gap: var(--o-2);
-  padding-top: var(--o-2);
+  gap: var(--odstep-kontrolki);
+  padding-top: var(--odstep-kontrolki);
 }
 
 /* Pola w wierszu. Dwa obok siebie mają razem szerokość jednego. */
@@ -196,7 +196,7 @@
 }
 .polowa {
   flex-shrink: 0;
-  width: calc((var(--pole) - var(--o-2)) / 2);
+  width: calc((var(--pole) - var(--odstep-kontrolki)) / 2);
 }
 .polowa .liczba {
   width: 100%;
@@ -209,7 +209,7 @@
 /* Wartość, której się nie wpisuje, kończy się w tym samym miejscu co liczby w polach. */
 .wynik {
   flex-shrink: 0;
-  padding-right: var(--o-2);
+  padding-right: var(--odstep-kontrolki);
   font-family: var(--kroj-waski);
   font-variant-numeric: tabular-nums;
   text-align: right;
@@ -249,7 +249,7 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr) var(--pole);
   align-items: center;
-  gap: var(--o-2);
+  gap: var(--odstep-kontrolki);
 }
 .etykieta {
   color: var(--tekst-2);
@@ -262,7 +262,7 @@
 .tekst {
   width: 100%;
   height: var(--cel);
-  padding: 0 var(--o-2);
+  padding: 0 var(--odstep-kontrolki);
   border: 0;
   border-radius: var(--r);
   outline: 0;
@@ -280,7 +280,7 @@
 .zaznacznik {
   display: flex;
   align-items: center;
-  gap: var(--o-2);
+  gap: var(--odstep-kontrolki);
   min-height: var(--cel);
   line-height: 1.25;
   cursor: pointer;
@@ -322,7 +322,7 @@
 .osie {
   display: flex;
   flex-direction: column;
-  gap: var(--o-2);
+  gap: var(--odstep-kontrolki);
   padding: 0;
   list-style: none;
 }
@@ -330,7 +330,7 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr) 5rem 5rem var(--cel);
   align-items: center;
-  gap: var(--o-1);
+  gap: var(--odstep-rzeczy);
 }
 .osie .liczba {
   width: 100%;
@@ -339,7 +339,7 @@
 /* Wariant z wynikiem pod spodem, do porównania dwóch założeń. */
 .wariant {
   display: grid;
-  padding: var(--o-1) 0;
+  padding: var(--odstep-rzeczy) 0;
   line-height: 1.25;
 }
 .wariant small {
@@ -350,18 +350,18 @@
 /* Uwagi */
 .uwagi {
   display: grid;
-  gap: var(--o-1);
+  gap: var(--odstep-rzeczy);
   margin: 0;
-  padding: var(--o-1) 0 var(--o-2);
+  padding: var(--odstep-rzeczy) 0 var(--odstep-kontrolki);
   font-size: var(--t-1);
   list-style: none;
 }
 .panel > .uwagi {
-  padding: var(--o-2) var(--brzeg);
+  padding: var(--odstep-kontrolki) var(--brzeg);
 }
 .uwagi li {
   display: flex;
-  gap: var(--o-2);
+  gap: var(--odstep-kontrolki);
 }
 .uwagi svg {
   flex-shrink: 0;
@@ -402,19 +402,19 @@
 @container lewy (max-width: 19em) {
   .calaSzerokosc {
     --kolumny: 3;
-    margin-left: calc(-1 * var(--o-3));
+    margin-left: calc(-1 * var(--odstep-grupy));
   }
   .trescGrupy {
-    padding-left: calc(var(--brzeg) + var(--o-3));
+    padding-left: calc(var(--brzeg) + var(--odstep-grupy));
   }
   .nazwaElementu {
-    grid-template-columns: var(--o-3) minmax(0, 1fr);
+    grid-template-columns: var(--odstep-grupy) minmax(0, 1fr);
     gap: 0;
-    margin-left: calc(-1 * var(--o-3));
+    margin-left: calc(-1 * var(--odstep-grupy));
   }
   .element[data-zaznaczony] {
-    margin-left: calc(-1 * var(--o-4));
-    padding-left: var(--o-4);
+    margin-left: calc(-1 * var(--odstep-czesci));
+    padding-left: var(--odstep-czesci);
   }
 }
 

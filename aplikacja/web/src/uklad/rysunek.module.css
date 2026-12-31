@@ -171,10 +171,10 @@
   position: absolute;
   z-index: 2;
   display: grid;
-  gap: var(--o-1);
+  gap: var(--odstep-rzeczy);
   width: max-content;
   max-width: 20rem;
-  padding: var(--o-2) var(--o-3);
+  padding: var(--odstep-kontrolki) var(--odstep-grupy);
   border-radius: var(--r);
   background: var(--tekst);
   color: var(--tlo);
@@ -234,9 +234,9 @@
   z-index: 2;
   display: flex;
   align-items: center;
-  gap: var(--o-1);
+  gap: var(--odstep-rzeczy);
   height: var(--cel);
-  padding: 0 var(--o-2);
+  padding: 0 var(--odstep-kontrolki);
   border-radius: var(--r);
   background: var(--tlo);
   box-shadow:
