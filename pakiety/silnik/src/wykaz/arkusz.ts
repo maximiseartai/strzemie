@@ -1,6 +1,7 @@
 import { zapiszDxf, zasieg, type ElementRysunku, type Punkt2 } from './dxf.ts';
 import { napis, rysunekPozycji, WARSTWY } from './kreski.ts';
 import type { Pozycja, SpisStali } from './spis.ts';
+import { pismoWSkali, skalaNaA3 } from './skala.ts';
 import { tabelaWykazu } from './tabela.ts';
 
 export type RodzajCzesci = 'widok' | 'przekroj';
@@ -10,6 +11,18 @@ export interface CzescRysunku {
   readonly nazwa: string;
   readonly rodzaj: RodzajCzesci;
   readonly elementy: readonly ElementRysunku[];
+  readonly podziel?: (kartka: RozmiarKartki) => PodzialCzesci | null;
+}
+
+export interface RozmiarKartki {
+  readonly najwiecejCzesci: number;
+  readonly szerokosc: number;
+  readonly wysokosc: number;
+}
+
+export interface PodzialCzesci {
+  readonly czesci: readonly CzescRysunku[];
+  readonly plan: (pismo: number) => CzescRysunku;
 }
 
 export interface RysunekZbrojenia {
@@ -34,23 +47,7 @@ function przesuniety(e: ElementRysunku, [dx, dy]: Punkt2): ElementRysunku {
   }
 }
 
-const PISMO_NA_WYDRUKU = 2.5;
-
-const SKALE_DXF = [20, 25, 50, 100, 200] as const;
-
-const POLE_A3 = { szerokosc: 390, wysokosc: 260 } as const;
-
-const pismoWSkali = (skala: number): number => PISMO_NA_WYDRUKU * skala;
-
-export function skalaDxf(r: RysunekZbrojenia): number {
-  const miesciSie = (skala: number): boolean => r.narysuj({ widok: pismoWSkali(skala), przekroj: pismoWSkali(skala) }).every(({ elementy }) => {
-    const { min, max } = zasieg(elementy);
-
-    return max[0] - min[0] <= POLE_A3.szerokosc * skala && max[1] - min[1] <= POLE_A3.wysokosc * skala;
-  });
-
-  return SKALE_DXF.find(miesciSie) ?? SKALE_DXF.at(-1)!;
-}
+export const skalaDxf = (r: RysunekZbrojenia): number => skalaNaA3((skala) => r.narysuj({ widok: pismoWSkali(skala), przekroj: pismoWSkali(skala) }).map((c) => c.elementy));
 
 const TYTUL = 1.6;
 

@@ -179,7 +179,7 @@ export { dlugoscCiecia, masaMetra, masaPreta, numerSztuki, zestawienieStali, zlo
 
 export { poziomyKrawedzi, rysunekPozycji, type NazwaWarstwy } from './wykaz/kreski.ts';
 
-export { arkuszDxf, type CzescRysunku, type RodzajCzesci, type RysunekZbrojenia } from './wykaz/arkusz.ts';
+export { arkuszDxf, type CzescRysunku, type PodzialCzesci, type RodzajCzesci, type RozmiarKartki, type RysunekZbrojenia } from './wykaz/arkusz.ts';
 
 export { rysunekSlupa, wykazSlupa, type OtoczenieSlupa, type RygielPrzySlupie, type WykazSlupa } from './wykaz/slup.ts';
 
@@ -187,7 +187,7 @@ export { rysunekStopy, wykazStopy, zakotwieniePretowSlupa, type SlupNaStopie, ty
 
 export type { ZakotwienieStartowe } from './wykaz/startowe.ts';
 
-export { rysunekPlyty, type OpisPlyty, type OtworPlyty, type PasmoPretow, type WarstwaPretow } from './wykaz/rzut.ts';
+export { rysunekPlyty, UWAGA_O_PODZIALE, type OpisPlyty, type OtworPlyty, type PasmoPretow, type WarstwaPretow } from './wykaz/rzut.ts';
 
 export { zasieg as zasiegRysunku, type ElementRysunku, type Punkt2 } from './wykaz/dxf.ts';
 

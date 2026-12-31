@@ -76,6 +76,16 @@ describe('napisy na wydruku', () => {
     }
   });
 
+  it.each([[6, 20], [9, 25], [13.5, 50], [24, 100]] as const)('belka %f m: widok ma napisy na 1:%i, w której mieści się na A3, a przekroje zostają przy 1:20', (L, skala) => {
+    const p = nowyProjekt();
+    const [a, b] = p.belka.podpory;
+    const belka = { ...p, belka: { ...p.belka, dlugosc: L, podpory: [a!, { ...b!, x: L }] }, zbrojenie: { ...p.zbrojenie, prety: p.zbrojenie.prety.map((g) => ({ ...g, odX: 0, doX: L })), strzemiona: p.zbrojenie.strzemiona.slice(0, 1).map((s) => ({ ...s, odX: 0, doX: L })) } };
+    const teksty = rekordy(rysunekDxf(belka), 'TEXT');
+    const wysokosc = (tresc: RegExp): number => wartosc(teksty.find((t) => tresc.test(t.find(([k]) => k === 1)![1]))!, 40);
+    expect((L * 1000 + 250) / skala).toBeLessThanOrEqual(390);
+    expect([wysokosc(/ {2}\d+%%c\d+ {2}L=\d{4}/), wysokosc(/^\d+ nr\d+ co/), wysokosc(/^\d+: \d+%%c/)]).toEqual([2.5 * skala, 2.5 * skala, 50]);
+  });
+
   it('napis pochylony i wyrównany wraca z tym samym kątem i punktem', () => {
     const [t] = rekordy(zapiszDxf([napis('OPISY', [100, 50], 'zakład', 50, { wyrownanie: 'srodek', kat: 90 })], []), 'TEXT');
     expect([50, 72, 11, 21].map((kod) => wartosc(t!, kod))).toEqual([90, 1, 100, 50]);
