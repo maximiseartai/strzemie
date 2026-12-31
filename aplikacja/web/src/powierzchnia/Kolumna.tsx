@@ -2,9 +2,9 @@
 import { useMemo, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, ChevronRight, Circle, Lock, Pause, Play, RotateCcw, Square, Trash2 } from 'lucide-react';
 import type { IdOddzialywania } from '@strzemie/silnik';
-import { najmniejszaGrubosc, pretyNaMetr, trzymaSrednio, WARSTWY, type Kratownica, type Plyta, type Powierzchnia, type PrzebicieWMiejscu, type Tarcza, type Warstwa } from '@strzemie/powierzchnie';
+import { najmniejszaGrubosc, pretyNaMetr, srodowiskoPlyty, trzymaSrednio, WARSTWY, type Kratownica, type Plyta, type Powierzchnia, type PrzebicieWMiejscu, type Tarcza, type Warstwa } from '@strzemie/powierzchnie';
 import { ZNAK_GRUPY, ZNAK_OBCIAZENIA } from '../dane/ikony.tsx';
-import { OPCJE_BETONU, OPCJE_POCHODZENIA, OPCJE_STALI } from '../dane/opisy.ts';
+import { OPCJE_BETONU, OPCJE_EKSPOZYCJI, OPCJE_POCHODZENIA, OPCJE_STALI } from '../dane/opisy.ts';
 import { WyborZRysunku } from '../dane/WyborZRysunku.tsx';
 import { liczba, wykorzystanie, zapis, zJednostka } from '../format.ts';
 import { useKolysanie } from '../stan/kolysanie.ts';
@@ -15,7 +15,7 @@ import { ZnakKraty, ZnakNitek, ZnakObrysu, ZnakPlyty, ZnakPodpory, ZnakPreta, Zn
 import { PoleNarzedzia, PoleWyboruUkladu, Wiersz, ZaznacznikUkladu } from '../uklad/Pola.tsx';
 import { bezZer } from '../uklad/rozmieszczenie.ts';
 import { KLAWISZ, usunZaznaczone, wybierzNarzedzie } from './klawisze.ts';
-import { jestPoliczone, type Policzone, type Wynik, type WynikTarczy } from '@strzemie/edycja/powierzchnia-wynik';
+import { jestPoliczone, type Policzone, type Wynik, type WynikPlyty, type WynikTarczy } from '@strzemie/edycja/powierzchnia-wynik';
 import {
   bezKratownicy, brzegPlyty, dodajRozlozone, krawedz, lezy, linie, maCiezar, obszar, obszarOtworu, pochodzenie, podeprzyjZwykle, przesunNaroze, przesunWezel, rodzajPodpory, ustawBrzeg, ustawLezenie, ustawOtwor, ustawPochodzenie, wPodkladce, zCiezarem, zmienObciazenie, zmienPodpore,
   zmienPromien, zmienRodzajPodpory, type Brzeg, type Obciazenie, type Podpora, type RodzajPodparcia,
@@ -26,6 +26,7 @@ import { ustaw, useEkran, zaznacz, type Narzedzie, type Pokaz } from './stan.ts'
 import { Szczyt } from './Szczyt.tsx';
 import { wartoscObciazenia, zWartoscia } from './wpisy.ts';
 import { coZPrzebiciem, idPrzebicia, nazwaPrzebicia, nieWytrzyma, wgWykorzystania } from '@strzemie/edycja/przebicie-plyty';
+import { coZRysa, NAZWA_RYSY, rysyWgWykorzystania, zaSzeroka } from '@strzemie/edycja/rysy-plyty';
 import { coZeScinaniem, nazwaScinania, nieWytrzymaScinania, scinanieWgWykorzystania } from '@strzemie/edycja/scinanie-plyty';
 import { bezWspolczynnikow, pusta, WSPOLCZYNNIKI } from '@strzemie/edycja/powierzchnia-wzory';
 import { ZASTRZEZENIE_POWIERZCHNI } from '@strzemie/edycja/zastrzezenia';
@@ -71,6 +72,15 @@ function zwyklyDopisek(p: Powierzchnia): string {
   return `Policzone w podporze dają jej reakcję.${ciezar} ${ZASTRZEZENIE_POWIERZCHNI.tarcza}`;
 }
 
+function scietaAlboPopekana({ dokument, zbrojenie }: WynikPlyty): string | undefined {
+  const [scieta] = scinanieWgWykorzystania(zbrojenie?.scinanie.filter(nieWytrzymaScinania) ?? []);
+
+  if (scieta) return `${nazwaScinania(dokument, scieta)}: ${coZeScinaniem(scieta)}`;
+  const [rysa] = rysyWgWykorzystania(zbrojenie?.rysy.filter(zaSzeroka) ?? []);
+
+  return rysa && `Rysy ${NAZWA_RYSY[rysa.warstwa].toLowerCase()} będą za szerokie. ${coZRysa(rysa)}`;
+}
+
 function przebitaPlyta(p: Plyta, m: PrzebicieWMiejscu): string {
   if (m.rodzaj === 'docisk') return `${nazwaPrzebicia(p, m)}: ${coZPrzebiciem(m)}`;
   const rada = m.gruboscBezPretowMm === null ? 'Daj większe pole.' : `Wystarczy grubość ${zJednostka(m.gruboscBezPretowMm, 'wymiar')}.`;
@@ -107,8 +117,7 @@ function zdanie(p: Powierzchnia, wynik: Wynik | null, pokaz: Pokaz, kierunek: 'x
   // O szczycie pod siłą w punkcie mówi osobny blok pod narzędziami, a przy prętach to on zdecydował o rozstawie.
   const uwaga = [...wynik.uwagi, ...(wynik.zbrojenie?.uwagi.filter((u) => u.poziom === 'blad' || (pokaz === 'prety' && u.pole !== '')) ?? [])][0];
   const przebity = wgWykorzystania(wynik.zbrojenie?.przebicie.filter(nieWytrzyma) ?? [])[0];
-  const [scieta] = scinanieWgWykorzystania(wynik.zbrojenie?.scinanie.filter(nieWytrzymaScinania) ?? []);
-  const zle = uwaga?.tresc ?? (przebity ? przebitaPlyta(wynik.dokument, przebity) : scieta && `${nazwaScinania(wynik.dokument, scieta)}: ${coZeScinaniem(scieta)}`);
+  const zle = uwaga?.tresc ?? (przebity ? przebitaPlyta(wynik.dokument, przebity) : scietaAlboPopekana(wynik));
   const pod = zle ?? zwyklyDopisek(p);
 
   if (pokaz === 'momenty') {
@@ -463,6 +472,17 @@ const NAJGRUBSZA_OTULINA_MM = 200;
 
 const SREDNICE = [6, 8, 10, 12, 14, 16, 20, 25, 32].map((s) => ({ wartosc: String(s), etykieta: `⌀${s}` }));
 
+function Srodowisko({ p }: { readonly p: Plyta }) {
+  const srodowisko = srodowiskoPlyty(p);
+
+  return (
+    <>
+      <PoleWyboruUkladu nazwa="Ekspozycja" wartosc={srodowisko.ekspozycja} opcje={OPCJE_EKSPOZYCJI} onZmiana={(ekspozycja) => zmienPowierzchnie((q) => ({ ...q, srodowisko: { ...srodowiskoPlyty(q), ekspozycja } }))} />
+      <Pole nazwa="Wilgotność powietrza" jednostka="%" krok={5} miejsca={0} min={20} max={100} wartosc={srodowisko.wilgotnosc} zmien={(q, wilgotnosc) => ({ ...q, srodowisko: { ...srodowiskoPlyty(q), wilgotnosc } })} />
+    </>
+  );
+}
+
 function Dane({ p }: { p: Powierzchnia }) {
   const otwarte = useEkran((s) => s.otwarte);
   const w = useWynik((s) => (s.wynik && jestPoliczone(s.wynik) ? s.dobry : null));
@@ -486,6 +506,7 @@ function Dane({ p }: { p: Powierzchnia }) {
         <PoleWyboruUkladu nazwa="Stal" wartosc={p.materialy.stal} opcje={OPCJE_STALI} onZmiana={(stal) => zmienPowierzchnie((q) => ({ ...q, materialy: { ...q.materialy, stal } }))} />
         <PoleWyboruUkladu nazwa="Pręty" wartosc={String(p.zbrojenie.srednica)} opcje={srednice.some((s) => s.wartosc === String(p.zbrojenie.srednica)) ? srednice : [...srednice, { wartosc: String(p.zbrojenie.srednica), etykieta: `⌀${p.zbrojenie.srednica}` }]} onZmiana={(s) => zmienPowierzchnie((q) => ({ ...q, zbrojenie: { ...q.zbrojenie, srednica: Number(s) } }))} />
         <Pole nazwa="Otulina" jednostka="mm" krok={5} miejsca={0} min={10} max={p.praca === 'plyta' ? Math.min(NAJGRUBSZA_OTULINA_MM, p.grubosc / 2 - p.zbrojenie.srednica) : NAJGRUBSZA_OTULINA_MM} wartosc={p.zbrojenie.otulina} zmien={(q, otulina) => ({ ...q, zbrojenie: { ...q.zbrojenie, otulina } })} />
+        {p.praca === 'plyta' ? <Srodowisko p={p} /> : null}
         <Pole nazwa="Współczynnik Poissona" jednostka="" krok={0.05} miejsca={3} min={0} max={0.45} wartosc={p.materialy.poisson ?? 0.2} zmien={(q, poisson) => ({ ...q, materialy: { ...q.materialy, poisson } })} />
         {siatka && siatka.rozstaw > 0 ? <p className={cssPaska.dopisek}>Poza ściągami ściana potrzebuje z każdej strony siatki ⌀{liczba(siatka.srednica, 'wymiar')} co {zJednostka(siatka.rozstaw, 'wymiar')}.</p> : null}
       </Wiersz>

@@ -123,6 +123,8 @@ export const zbrojenieMinimalnePlyty = (d: number, { beton: { fctm }, fyk }: Wyt
 export const WARSTWY = ['dolX', 'dolY', 'goraX', 'goraY'] as const;
 export type Warstwa = (typeof WARSTWY)[number];
 
+export const kierunekWarstwy = (k: Warstwa): 'x' | 'y' => (k === 'dolX' || k === 'goraX' ? 'x' : 'y');
+
 export interface NajwiekszeZbrojenie { As: number; miejsce: Punkt }
 
 /** Momenty Mx, My i Mxy w kombinacji, która o tych prętach zdecydowała, kNm/m. */
@@ -143,7 +145,7 @@ export interface ZbrojeniePlyty {
  * Wierzchołki, w których moment coś znaczy. Nad słupem liczy się moment w jego licu (5.3.2.2(3)), a we wklęsłym narożu, bliżej niż grubość płyty,
  * moment rośnie razem z siatką, więc żadne zbrojenie by mu nie sprostało. Siła bez śladu zostaje, bo o niej mówi osobna uwaga i da się to poprawić.
  */
-function wiarygodne({ dokument: p, siatka: { wierzcholki, x, y } }: PoliczonaPlyta): Uint8Array {
+export function wiarygodne({ dokument: p, siatka: { wierzcholki, x, y } }: PoliczonaPlyta): Uint8Array {
   const naroza = wklesleNaroza(p);
   const slupy = p.podpory.flatMap((v) => (v.rodzaj === 'slup' ? [v] : []));
   return Uint8Array.from({ length: wierzcholki }, (_, i) => {
@@ -216,9 +218,10 @@ export interface PretyNaMetr {
 }
 
 /** Rozstaw zaokrągla się w dół do tylu mm. */
-const KROK_ROZSTAWU = 10;
+export const KROK_ROZSTAWU = 10;
+
 /** Gęściej beton nie przejdzie między prętami, 8.2(2) z kruszywem 16 mm. */
-const NAJGESCIEJ = 50;
+export const NAJGESCIEJ = 50;
 
 /** Najrzadsze pręty tej średnicy, które dają co najmniej `As`. `null` = musiałyby stać za gęsto albo płyta jest za cienka. */
 export function pretyNaMetr(As: number, srednica: number, najwiekszyRozstaw: number): PretyNaMetr | null {

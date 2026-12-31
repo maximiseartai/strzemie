@@ -172,7 +172,7 @@ export const OPISY: Record<RodzajOpisu, OpisRodzaju> = {
   },
   płyta: {
     schemat: z.unknown(),
-    wlasnePola: z.object({ grubosc: z.number(), narozaMogaSieUniesc: z.boolean(), ciezarWlasny: z.boolean(), 'obciazenia.<id>.q': z.number().describe('kN/m²'), 'obciazenia.<id>.dzialanie': z.enum(ODDZIALYWANIA), 'obrys.<naroże>.x': m(), 'obrys.<naroże>.y': m(), 'materialy.beton': z.string(), 'zbrojenie.srednica': z.number() }),
+    wlasnePola: z.object({ grubosc: z.number(), narozaMogaSieUniesc: z.boolean(), ciezarWlasny: z.boolean(), 'obciazenia.<id>.q': z.number().describe('kN/m²'), 'obciazenia.<id>.dzialanie': z.enum(ODDZIALYWANIA), 'obrys.<naroże>.x': m(), 'obrys.<naroże>.y': m(), 'materialy.beton': z.string(), 'zbrojenie.srednica': z.number(), 'srodowisko.ekspozycja': z.string().describe('klasa ekspozycji, od niej zależy dopuszczalna rysa'), 'srodowisko.wilgotnosc': z.number().describe('%') }),
     dodawane: { otwor, podpora: z.strictObject({ x: m(), y: m(), rodzaj: z.enum(['podparta', 'utwierdzona', 'slup']) }), obciazenie: obciazeniePowierzchni },
     przyklady: [{ co: 'ustaw', gdzie: 'grubosc', wartosc: 200 }, { co: 'dodaj', rodzaj: 'podpora', dane: { x: 3, y: 3, rodzaj: 'slup' } }],
   },

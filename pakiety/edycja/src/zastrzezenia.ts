@@ -23,7 +23,7 @@ export const ZASTRZEZENIE_POWIERZCHNI = {
 
 export const UZYTKOWALNOSC_POWIERZCHNI = {
   tarcza: 'Rys i ugięcia ściany program nie sprawdza. Rysy ogranicza siatka przy powierzchniach, 9.7.',
-  plyta: 'Ugięcie w statyce jest sprężyste i bez rys. Prawdziwe, po latach, jest kilka razy większe, a tego program dla płyty dowolnego kształtu nie liczy. Rys też nie sprawdza.',
+  plyta: 'Ugięcie w statyce jest sprężyste i bez rys. Prawdziwe, po latach, jest kilka razy większe, a tego program dla płyty dowolnego kształtu nie liczy.',
 } as const satisfies Record<Powierzchnia['praca'], string>;
 
 export const zastrzezenieSlupa = (zPozarem: boolean): string => czegoNieSprawdza(zakresSlupa(zPozarem));

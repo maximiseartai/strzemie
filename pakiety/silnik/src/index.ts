@@ -251,6 +251,10 @@ export * from './stopa/index.ts';
 
 export { element as liczbaZTablicy } from './krotki.ts';
 
+export { momentRysujacyPasma, pasmoPoLatach, przekrojPasma, rysaPasma, type MomentyPasma, type OtoczeniePasma, type PasmoZginane, type PoLatach, type PretyRozciagane, type RysaPasma, type WarstwaPasma } from './sgu/pasmo.ts';
+
+export { W_MAX_PL } from './sgu/rysy.ts';
+
 export { scinaniePasma, type PasmoScinane, type PretyNaScinanie, type WynikScinaniaPasma, type ZbrojenieNaScinanie } from './sgn/scinanie-pasma.ts';
 
 export {

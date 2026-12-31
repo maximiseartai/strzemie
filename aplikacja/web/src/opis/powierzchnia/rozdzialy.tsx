@@ -1,8 +1,9 @@
 import { UZYTKOWALNOSC_POWIERZCHNI } from '@strzemie/edycja/zastrzezenia';
 import type { ReactNode } from 'react';
 import { coZPrzebiciem, idPrzebicia, miejscePrzebicia, nazwaPrzebicia, przyjetePole, wgWykorzystania } from '@strzemie/edycja/przebicie-plyty';
+import { coZRysa, NAZWA_RYSY, rysyWgWykorzystania } from '@strzemie/edycja/rysy-plyty';
 import { coZeScinaniem, nazwaScinania, scinanieWgWykorzystania } from '@strzemie/edycja/scinanie-plyty';
-import { krokiPrzebicia, krokiScinania, pretyNaMetr, WARSTWY, woodArmer, type Powierzchnia, type Warstwa } from '@strzemie/powierzchnie';
+import { krokiPrzebicia, krokiRysy, krokiScinania, pretyNaMetr, WARSTWY, woodArmer, type Powierzchnia, type Warstwa } from '@strzemie/powierzchnie';
 import { liczba, wykorzystanie, zapis, zJednostka } from '../../format.ts';
 import { TabelaNaKartki } from '../../notka/TabelaNaKartki.tsx';
 import type { WynikPlyty, WynikTarczy } from '@strzemie/edycja/powierzchnia-wynik';
@@ -171,6 +172,26 @@ function scinanieNaKartce({ dokument, zbrojenie }: WynikPlyty): ReactNode[] {
   ];
 }
 
+function uzytkowalnoscPlyty({ zbrojenie }: WynikPlyty): ReactNode[] {
+  const rysy = rysyWgWykorzystania(zbrojenie?.rysy ?? []);
+
+  return [
+    ...(rysy.length > 0 ? [
+      <TabelaNaKartki
+        key="rysy" nazwa="Szerokość rys pod obciążeniem, które działa stale"
+        naglowek={<tr><th scope="col">Gdzie</th><th scope="col">x; y, m</th><th scope="col">m<sub>qp</sub>, kNm/m</th><th scope="col">σ<sub>s</sub>, MPa</th><th scope="col">w<sub>k</sub>, mm</th><th scope="col">w<sub>max</sub>, mm</th><th scope="col">Wykorzystanie</th></tr>}
+        wiersze={rysy.map((m) => (
+          <tr key={m.warstwa} data-status={m.wykorzystanie > 1 ? 'przekroczone' : undefined}>
+            <th scope="row">{NAZWA_RYSY[m.warstwa]}</th><td>{zapis(m.miejsce.x, 2)}; {zapis(m.miejsce.y, 2)}</td><td>{zapis(m.M.prawieStaly, 2)}</td><td>{m.wynik.zarysowane ? liczba(m.wynik.sigmaS, 'sigmaStali') : 'bez rys'}</td><td>{zapis(m.wynik.w, 2)}</td><td>{zapis(m.granica, 1)}</td><td><b>{wykorzystanie(m.wykorzystanie)}</b></td>
+          </tr>
+        ))}
+      />,
+      <Lista key="coZRysa" wiersze={rysy.map((m) => [NAZWA_RYSY[m.warstwa], coZRysa(m)])} />,
+    ] : []),
+    <p key="ugiecie">{UZYTKOWALNOSC_POWIERZCHNI.plyta}</p>,
+  ];
+}
+
 function nosnoscPlyty(w: WynikPlyty): ReactNode[] {
   const z = w.zbrojenie;
 
@@ -231,6 +252,7 @@ function krokiPowierzchni(s: StanPowierzchni): ReactNode[] {
       ...potrzebne(s.w).flatMap((k) => krokiZNaglowkiem(k, <h3>{NAZWA_WARSTWY[k]}</h3>, nowe(z.kroki[k]))),
       ...wgWykorzystania(z.przebicie).flatMap((m) => krokiZNaglowkiem(`przebicie-${idPrzebicia(m)}`, <h3>Przebicie, {nazwaPrzebicia(dokument, m)}</h3>, nowe(krokiPrzebicia(dokument, m)))),
       ...scinanieWgWykorzystania(z.scinanie).flatMap((m) => krokiZNaglowkiem(`scinanie-${m.podpora.id}`, <h3>Ścinanie, {nazwaScinania(dokument, m).toLowerCase()}</h3>, nowe(krokiScinania(dokument, m)))),
+      ...rysyWgWykorzystania(z.rysy).flatMap((m) => krokiZNaglowkiem(`rysa-${m.warstwa}`, <h3>Rysy {NAZWA_RYSY[m.warstwa].toLowerCase()}</h3>, nowe(krokiRysy(dokument, m)))),
     ];
   }
 
@@ -252,7 +274,7 @@ function zWyniku({ p, s, zdanie: oWyniku }: OpisPowierzchni, szerokosc: number):
     }
 
     case 'plyta': return {
-      statyka: wCzesciach('statyka', statykaPlyty(p, s.w, szerokosc)), nosnosc: wCzesciach('nosnosc', nosnoscPlyty(s.w)), uzytkowalnosc: zdanie(UZYTKOWALNOSC_POWIERZCHNI.plyta), przyjete: wCzesciach('przyjete', przyjetePlyty(p, s.w, szerokosc)),
+      statyka: wCzesciach('statyka', statykaPlyty(p, s.w, szerokosc)), nosnosc: wCzesciach('nosnosc', nosnoscPlyty(s.w)), uzytkowalnosc: wCzesciach('uzytkowalnosc', uzytkowalnoscPlyty(s.w)), przyjete: wCzesciach('przyjete', przyjetePlyty(p, s.w, szerokosc)),
     };
     default: return s satisfies never;
   }

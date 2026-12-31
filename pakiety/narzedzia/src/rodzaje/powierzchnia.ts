@@ -4,11 +4,12 @@ import {
 } from '@strzemie/edycja/powierzchnia';
 import { razNaDokument } from '@strzemie/edycja/policzony-raz';
 import { idPrzebicia, sprawdzeniePrzebicia } from '@strzemie/edycja/przebicie-plyty';
+import { sprawdzenieRysy } from '@strzemie/edycja/rysy-plyty';
 import { sprawdzenieScinania } from '@strzemie/edycja/scinanie-plyty';
 import { jestPoliczone, licz, podpowiedz, type WynikTarczy } from '@strzemie/edycja/powierzchnia-wynik';
 import { UZYTKOWALNOSC_POWIERZCHNI, ZASTRZEZENIE_POWIERZCHNI } from '@strzemie/edycja/zastrzezenia';
 import type { IdOddzialywania } from '@strzemie/silnik';
-import { krokiPrzebicia, krokiScinania, policzKratowniceWKombinacjach, WARSTWY, type Kratownica, type Powierzchnia, type Punkt, type Warstwa } from '@strzemie/powierzchnie';
+import { krokiPrzebicia, krokiRysy, krokiScinania, policzKratowniceWKombinacjach, srodowiskoPlyty, WARSTWY, type Kratownica, type Powierzchnia, type Punkt, type Warstwa } from '@strzemie/powierzchnie';
 import { ustawPole } from '../sciezka.ts';
 import { BladNarzedzia } from '../typ.ts';
 import { informacja, liczba, nieLiczy, zaokraglijWszystko, zdania, type Liczba, type Rachunek } from '../wspolne.ts';
@@ -43,9 +44,9 @@ function rachunek(p: Powierzchnia): Rachunek {
   if (w.praca === 'plyta') {
     const zaGesto = WARSTWY.filter((v) => w.zbrojenie?.prety[v] === 'zaGesto').map((v) => `Pręty ${NAZWA_WARSTWY[v]} musiałyby stać za gęsto. Płyta jest za cienka.`);
 
-    const { przebicie = [], scinanie = [] } = w.zbrojenie ?? {};
+    const { przebicie = [], scinanie = [], rysy = [] } = w.zbrojenie ?? {};
 
-    return { sprawdzenia: [...przebicie.map((m) => sprawdzeniePrzebicia(w.dokument, m)), ...scinanie.map((m) => sprawdzenieScinania(w.dokument, m))], bledy: zaGesto, niesprawdzone: [], nieObejmuje: [ZASTRZEZENIE_POWIERZCHNI.plyta, UZYTKOWALNOSC_POWIERZCHNI.plyta], uwagi: [...w.uwagi, ...(w.zbrojenie?.uwagi ?? [])], kroki: (id) => {
+    return { sprawdzenia: [...przebicie.map((m) => sprawdzeniePrzebicia(w.dokument, m)), ...scinanie.map((m) => sprawdzenieScinania(w.dokument, m)), ...rysy.map(sprawdzenieRysy)], bledy: zaGesto, niesprawdzone: [], nieObejmuje: [ZASTRZEZENIE_POWIERZCHNI.plyta, UZYTKOWALNOSC_POWIERZCHNI.plyta], uwagi: [...w.uwagi, ...(w.zbrojenie?.uwagi ?? [])], kroki: (id) => {
       const v = WARSTWY.find((q) => q === id);
 
       if (v) return w.zbrojenie?.kroki[v] ?? [];
@@ -54,7 +55,10 @@ function rachunek(p: Powierzchnia): Rachunek {
       if (m) return krokiPrzebicia(w.dokument, m);
       const s = scinanie.find((q) => `scinanie-${q.podpora.id}` === id);
 
-      return s ? krokiScinania(w.dokument, s) : [];
+      if (s) return krokiScinania(w.dokument, s);
+      const rysa = rysy.find((q) => `rysa-${q.warstwa}` === id);
+
+      return rysa ? krokiRysy(w.dokument, rysa) : [];
     } };
   }
 
@@ -121,6 +125,8 @@ export const edytorPowierzchni: Edytor<Powierzchnia> = {
     const [a, b, c] = kroki;
 
     if (a === 'ciezarWlasny') return zCiezarem(p, wartosc === true);
+
+    if (a === 'srodowisko' && b !== undefined && p.praca === 'plyta') return ustawPole({ ...p, srodowisko: srodowiskoPlyty(p) }, kroki, wartosc);
 
     if (a === 'narozaMogaSieUniesc' && p.praca === 'plyta') return ustawLezenie(p, wartosc === true);
 

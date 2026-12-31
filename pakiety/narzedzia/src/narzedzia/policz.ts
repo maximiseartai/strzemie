@@ -254,7 +254,7 @@ export const policz = narzedzie({
   opis: [
     'Zadaje silnikowi jedno pytanie o otwarty dokument albo jego element. Każda liczba ma jednostkę i zrodlo, a warunek także granicę, normę z wydaniem i punkt.',
     'Siły w miejscu, linie wpływu, próba, wykaz i wymiarowanie dotyczą belki, rygla, żebra i podciągu. Niczego nie zmienia i nie szacuje.',
-    'Liczby, której tu nie ma, nie podawaj. Rys płyty dowolnego kształtu nie liczy.',
+    'Liczby, której tu nie ma, nie podawaj.',
   ].join(' '),
   wejscie: z.object({ pytanie: zPytanie, element: z.string().max(40).optional(), wersja: zWersjaArgumentu.optional() }),
   wynik: z.object({ wersja: z.string(), warunki: z.array(zWarunek).optional(), kroki: z.array(zKrok).optional(), liczby: z.array(zLiczba).optional(), tabela: zTabela.optional(), zdania: z.array(z.string()).optional(), normy: z.array(z.string()).optional().describe('do kiedy wolno stosować użyte normy') }),

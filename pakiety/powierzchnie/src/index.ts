@@ -1,5 +1,5 @@
 export {
-  bladKsztaltu, CIEZAR, NAJKROTSZA_KRAWEDZ, podwojnePole, wewnatrz, zPowierzchnia,
+  bladKsztaltu, CIEZAR, NAJKROTSZA_KRAWEDZ, podwojnePole, SRODOWISKO_DOMYSLNE, wewnatrz, zPowierzchnia,
   type Kratownica, type Naroze, type ObciazeniePlyty, type ObciazenieTarczy, type Otwor, type Plyta, type PodporaPlyty, type PodporaTarczy, type Powierzchnia, type Punkt, type Tarcza,
   type WezelKratownicy,
 } from './schemat.ts';
@@ -27,6 +27,10 @@ export { przebiciePlyty, type CoPrzebija, type DociskNadPodpora, type PretyWarst
 export { scinaniePlyty, type ScinaniePrzyPodporze } from './scinanie.ts';
 
 export { krokiScinania } from './scinanie-kroki.ts';
+
+export { rysyPlyty, srodowiskoPlyty, type RysaWarstwy } from './rysy.ts';
+
+export { krokiRysy } from './rysy-kroki.ts';
 
 export { krokiPrzebicia } from './przebicie-kroki.ts';
 

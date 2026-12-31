@@ -3,6 +3,7 @@ import type { Uwaga } from '@strzemie/silnik';
 import { liczba, wykorzystanie, zapis, zJednostka } from '../../format.ts';
 import { jestPoliczone, type Wynik, type WynikPlyty, type WynikTarczy } from '@strzemie/edycja/powierzchnia-wynik';
 import { nazwaPrzebicia, nieWytrzyma, wgWykorzystania } from '@strzemie/edycja/przebicie-plyty';
+import { coZRysa, NAZWA_RYSY, rysyWgWykorzystania, zaSzeroka } from '@strzemie/edycja/rysy-plyty';
 import { coZeScinaniem, nazwaScinania, nieWytrzymaScinania, scinanieWgWykorzystania } from '@strzemie/edycja/scinanie-plyty';
 import { najwiekszeUgiecie } from '../../powierzchnia/obraz.ts';
 import { kratownicaNaEkranie, podpowiedzDla, policzonaKratownica } from '../../powierzchnia/wynik.ts';
@@ -74,6 +75,10 @@ function oPlycie(w: WynikPlyty): Pick<OpisPowierzchni, 'zdanie' | 'zle'> {
   const [scieta] = scinanieWgWykorzystania(w.zbrojenie?.scinanie.filter(nieWytrzymaScinania) ?? []);
 
   if (scieta) return { zdanie: `${nazwaScinania(w.dokument, scieta)}: ${coZeScinaniem(scieta)} ${ugiecie}`, zle: true };
+
+  const [rysa] = rysyWgWykorzystania(w.zbrojenie?.rysy.filter(zaSzeroka) ?? []);
+
+  if (rysa) return { zdanie: `Rysy ${NAZWA_RYSY[rysa.warstwa].toLowerCase()} będą za szerokie. ${coZRysa(rysa)} ${ugiecie}`, zle: true };
 
   return { zdanie: najgesciej ? `Najgęstsze pręty to ⌀${liczba(najgesciej.srednica, 'wymiar')} co ${zJednostka(najgesciej.rozstaw, 'wymiar')}. ${ugiecie}` : `Bez obciążenia płyta nie potrzebuje prętów. ${ugiecie}`, zle: false };
 }
