@@ -7,7 +7,7 @@
  */
 import type { ComponentType } from 'react';
 import { create } from 'zustand';
-import type { Projekt, Przypadek, RodzajObciazenia, WynikAnalizy } from '@strzemie/silnik';
+import type { Projekt, Przypadek, RodzajObciazenia, WynikAnalizy, RygielPrzySlupie, SlupNaStopie } from '@strzemie/silnik';
 import type { Uklad } from '@strzemie/uklady';
 import { otworzProjekt, useProjekt, type Zrodlo } from './projekt.ts';
 import type { GrupaDanych } from './widok.ts';
@@ -42,6 +42,7 @@ export interface OtwartyPret {
   bezObciazen?: readonly RodzajObciazenia[];
   /** Pręty na zginanie płyty w poprzek tej belki podaje płyta ze stropu, więc nie wpisuje się ich ręcznie. */
   zPretamiPlyty?: boolean;
+  szerokoscPlyty?: () => number;
   /** Czy zbrojenie jest jeszcze przykładowe, bo nikt go nie wybrał. */
   przyklad(belka: Projekt): boolean;
 }
@@ -60,6 +61,8 @@ export interface ZeStropu {
   uwaga: string;
   /** Otwiera stopę, na której stoi ten słup. null = nie stoi na żadnej. */
   naStope: (() => void) | null;
+  rygielNadSlupem?: () => RygielPrzySlupie | null;
+  slupNaStopie?: () => SlupNaStopie | null;
   /** Nikt nie wybrał jeszcze prętów, więc widać te na początek. */
   przyklad(uklad: Uklad): boolean;
   /** Wpisuje zmieniony układ do stropu i oddaje go z siłami po tej zmianie. Ten sam układ = siły zostały. */

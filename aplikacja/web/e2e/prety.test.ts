@@ -2,7 +2,7 @@ import { readFile } from 'node:fs/promises';
 import { rysunekDxf, wykazStali } from '@strzemie/silnik';
 import { kartki } from './papier.ts';
 import { pl, policz, STARTOWA } from './silnik.ts';
-import { dane, doDruku, expect, otworzGrupe, otworzSzczegoly, test } from './zaplecze.ts';
+import { dane, doDruku, expect, otworzGrupe, otworzSzczegoly, otworzWidok, test, zMenu } from './zaplecze.ts';
 
 test('wykaz stali ma masę z silnika, a pobrany DXF to jego rysunek', async ({ page }) => {
   const wykaz = wykazStali(STARTOWA, policz(STARTOWA));
@@ -30,6 +30,25 @@ test('wydruk prętów ma tyle kartek, ile podgląd, w wybranym formacie', async 
     await expect(okno.getByRole('article').first()).toContainText(/wymiary w mm/i);
     expect(await kartki(page)).toEqual(Array.from({ length: await okno.getByRole('article').count() }, () => kartka));
   }
+});
+
+test('arkusz rygla ma słupy zamiast podpór, wymiary podpór i światła, strzemię z wymiarami i wykaz, który się dodaje', async ({ page }) => {
+  await page.goto('/');
+  await zMenu(page, 'Nowa konstrukcja');
+  await page.getByRole('button', { name: 'Rama z projektu', exact: true }).click();
+  await otworzWidok(page, 'Obliczenia');
+  await page.getByRole('region', { name: 'Rygle', exact: true }).getByRole('button').first().click();
+  await doDruku(page, 'Rozrysowanie prętów');
+  await page.getByRole('button', { name: 'Drukuj rysunek' }).click();
+  const okno = page.getByRole('dialog', { name: 'Rozrysowanie prętów' });
+  const widok = okno.getByRole('img', { name: /^Zbrojenie belki: Rygiel/ });
+  await expect(widok.getByText('6 750', { exact: true })).toBeAttached();
+  await expect(widok.getByText('450', { exact: true })).toHaveCount(2);
+  await expect(okno.getByRole('img', { name: 'Kształt pozycji 2' })).toContainText('haki 135°, 50');
+  const liczby = async (wiersz: string) => (await okno.getByRole('row', { name: new RegExp(`^${wiersz}`) }).getByRole('cell').allInnerTexts()).slice(2).map((t) => Number(t.replace(/\s/g, '').replace(',', '.')));
+  const [masy, razem] = [await liczby('Masa, kg'), await liczby('Masa stali B500SP, kg')];
+  expect(masy.length).toBeGreaterThan(1);
+  expect(masy.reduce((s, m) => s + m, 0)).toBeCloseTo(razem[0]!, 6);
 });
 
 test('belka bez prętów mówi, czego brakuje, i prowadzi do zbrojenia, a normę widać także stąd', async ({ page }) => {

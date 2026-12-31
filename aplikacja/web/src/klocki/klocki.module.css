@@ -313,7 +313,7 @@
   flex-wrap: wrap;
   gap: var(--odstep-czesci);
 }
-.waska {
+table.waska {
   width: 12rem;
   height: max-content;
 }
@@ -323,7 +323,7 @@
 
 /* ---- Plansza ---- */
 
-.plansza {
+svg.plansza {
   overflow: hidden;
 }
 .klocek {

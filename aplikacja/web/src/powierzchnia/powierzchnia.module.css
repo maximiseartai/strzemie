@@ -230,7 +230,7 @@
 .dopisek {
   color: var(--tekst-2);
 }
-.zleZdanie {
+p.zleZdanie {
   color: var(--zle);
 }
 

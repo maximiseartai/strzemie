@@ -154,7 +154,7 @@ export async function zmienNazwe(page: Page, nazwa: string): Promise<void> {
 }
 
 /** Na telefonie wydruki są w menu belki. */
-export async function doDruku(page: Page, nazwa: 'Notka z obliczeniami' | 'Rozrysowanie prętów'): Promise<void> {
+export async function doDruku(page: Page, nazwa: 'Notka z obliczeniami' | 'Rozrysowanie prętów' | 'Opis obliczeń' | 'Rysunek zbrojenia'): Promise<void> {
   const drukuj = page.getByRole('banner').getByRole('button', { name: 'Drukuj' });
   await ((await drukuj.count()) > 0 ? drukuj : menuBelki(page)).click();
   await page.getByRole('menuitem', { name: nazwa, exact: true }).click();

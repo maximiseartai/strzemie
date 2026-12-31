@@ -8,6 +8,7 @@ export interface ZmierzonaSekcja {
   kawalki: readonly number[];
   wierszeTabel?: ReadonlyMap<number, readonly number[]>;
   odNowejStrony: boolean;
+  wCalosci?: boolean;
 }
 
 /** Części sekcji od `od` (włącznie) do `do` (bez niej), które leżą na jednej kartce. */
@@ -61,8 +62,10 @@ export function rozlozNaStrony(sekcje: readonly ZmierzonaSekcja[], wysokosc: num
     wolne = wysokosc;
   };
 
-  for (const { klucz, tytul, odNowejStrony, ...tresc } of sekcje) {
-    if (odNowejStrony) nowaStrona();
+  for (const { klucz, tytul, odNowejStrony, wCalosci = false, ...tresc } of sekcje) {
+    const calosc = tytul + tresc.kawalki.reduce((s, h) => s + h, 0);
+
+    if (odNowejStrony || (wCalosci && calosc > wolne + LUZ && calosc <= wysokosc + LUZ)) nowaStrona();
     const czesci = naCzesci(tresc);
     let i = 0;
 
@@ -91,14 +94,18 @@ export function porcje<T>(lista: readonly T[], ile: number): T[][] {
 export function porcjeNaKartke<T>(lista: readonly T[], wysokosc: (t: T) => number, max: number): T[][] {
   const wynik: T[][] = [];
   let zajete = Number.POSITIVE_INFINITY;
+
   for (const t of lista) {
     const h = wysokosc(t);
+
     if (zajete + h > max) {
       wynik.push([]);
       zajete = 0;
     }
+
     wynik.at(-1)!.push(t);
     zajete += h;
   }
+
   return wynik;
 }

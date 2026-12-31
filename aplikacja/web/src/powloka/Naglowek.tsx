@@ -14,12 +14,13 @@ import {
 import type { PowodBraku } from '../api/klient.ts';
 import { otworzPorownanie } from '../porownanie/index.tsx';
 import { useKrotka } from '../stan/krotka.ts';
-import { jestSamymSlupem, useJestPlyta, useSlupNaEkranie, useUklad as useKonstrukcja } from '../stan/uklad.ts';
+import { jestSamymSlupem, useSlupNaEkranie, useUklad as useKonstrukcja } from '../stan/uklad.ts';
 import { otworzZakladke, pokazPanel, useWidok, zamknijPanel } from '../stan/widok.ts';
+import { useJestRysunek } from '../stan/rysunek.ts';
 import { useWydruk } from '../stan/wydruk.ts';
 import { slowa } from '../stan/slowa.ts';
 import { Dymek, KRESKA, NAKLADKA, Przycisk } from '../ui/index.tsx';
-import { LewyPasekOtwarty, LewyPasekSchowany, PrawyPasekOtwarty, PrawyPasekSchowany, type Znak } from '../ui/znaki.tsx';
+import { LewyPasekOtwarty, LewyPasekSchowany, PrawyPasekOtwarty, PrawyPasekSchowany, ZnakPretow, type Znak } from '../ui/znaki.tsx';
 import { historia, useHistoria } from './historia.ts';
 import { KrotkaOdpowiedz } from './Odpowiedz.tsx';
 import { LEWY, PRAWY, PRZYCISK_LEWEGO, PRZYCISK_PRAWEGO } from './Paski.tsx';
@@ -34,7 +35,14 @@ function useCalosc(): boolean {
   return konstrukcja || strop || powierzchnia;
 }
 
-export default function Naglowek({ onNotka }: { onNotka: () => void }) {
+interface Wydruki {
+  onNotka: () => void;
+  onRysunek: () => void;
+}
+
+export default function Naglowek(wydruki: Wydruki) {
+  const { onNotka } = wydruki;
+  const jestRysunek = useJestRysunek();
   const telefon = useUklad() === 'telefon';
   const { ponow: moznaPonowic, cofnij: moznaCofnac } = useHistoria();
   const wydruk = useWydruk();
@@ -43,7 +51,7 @@ export default function Naglowek({ onNotka }: { onNotka: () => void }) {
   if (telefon) {
     return (
       <header className={css.naglowek}>
-        <div className={css.grupa}><Belka {...(wydruk === null ? {} : { onNotka })} /><StanZapisu /></div>
+        <div className={css.grupa}><Belka {...(wydruk === null ? {} : { wydruki })} /><StanZapisu /></div>
         {/* Ponów dochodzi z lewej, więc cofanie zostaje pod palcem. */}
         <div className={css.grupa}>{moznaPonowic ? <Ponow /> : null}{moznaCofnac || moznaPonowic ? <Cofnij /> : null}<PrzelacznikPrawego telefon /></div>
       </header>
@@ -55,9 +63,9 @@ export default function Naglowek({ onNotka }: { onNotka: () => void }) {
       <Zakladki />
       <div className={css.grupa}>
         <Cofnij /><Ponow />
-        {wydruk === null ? null : wydruk !== 'notka' ? <Przycisk wariant="cichy" znak={Printer} aria-label="Drukuj" onClick={onNotka}><span className={css.slowo}>Drukuj</span></Przycisk> : <Menu.Root>
+        {wydruk === null ? null : wydruk !== 'notka' && !jestRysunek ? <Przycisk wariant="cichy" znak={Printer} aria-label="Drukuj" onClick={onNotka}><span className={css.slowo}>Drukuj</span></Przycisk> : <Menu.Root>
           <Menu.Trigger render={<Przycisk wariant="cichy" znak={Printer} rozwija aria-label="Drukuj"><span className={css.slowo}>Drukuj</span></Przycisk>} />
-          <Rozwiniete align="end"><DoDruku onNotka={onNotka} /></Rozwiniete>
+          <Rozwiniete align="end"><DoDruku {...wydruki} /></Rozwiniete>
         </Menu.Root>}
         <PrzelacznikPrawego />
       </div>
@@ -88,8 +96,8 @@ export function Zakladki() {
 
 // ---------------------------------------------------------------- która to belka
 
-/** Nazwa otwiera menu, a zmienia się w miejscu po wyborze „Zmień nazwę”. Z `onNotka` menu ma też wydruki, bo na telefonie nie mają osobnego miejsca. */
-function Belka({ onNotka, nowa = false }: { onNotka?: () => void; nowa?: boolean }) {
+/** Nazwa otwiera menu, a zmienia się w miejscu po wyborze „Zmień nazwę”. Z `wydruki` menu ma też wydruki, bo na telefonie nie mają osobnego miejsca. */
+function Belka({ wydruki, nowa = false }: { wydruki?: Wydruki; nowa?: boolean }) {
   const nazwaDokumentu = useDokument((d) => d.tresc.nazwa);
   const nazwa = nowa ? 'Nowa konstrukcja' : nazwaDokumentu;
   const konstrukcja = useDokument((d) => !jestBelka(d.tresc));
@@ -113,7 +121,7 @@ function Belka({ onNotka, nowa = false }: { onNotka?: () => void; nowa?: boolean
           {konstrukcja || nowa ? null : <PozycjaStrony id="roznica" />}
           {zmieniona && !nowa ? <Pozycja znak={GitCompare} onClick={() => otworzPorownanie('zmiana')}>Porównaj ze stanem sprzed zmian</Pozycja> : null}
           {nowa ? null : <><Pozycja znak={Pencil} onClick={() => ustawZmiane(true)}>Zmień nazwę</Pozycja><Pozycja znak={Link} onClick={() => void skopiujLinkDoBelki()}>Skopiuj link do {dopelniacz}</Pozycja></>}
-          {onNotka ? <><Menu.Separator className={NAKLADKA.przerwa} /><DoDruku onNotka={onNotka} /></> : null}
+          {wydruki ? <><Menu.Separator className={NAKLADKA.przerwa} /><DoDruku {...wydruki} /></> : null}
           <Menu.Separator className={NAKLADKA.przerwa} />
           <Menu.Group>
             <Menu.GroupLabel className={NAKLADKA.tytul}>Na studiach</Menu.GroupLabel>
@@ -229,10 +237,12 @@ function PrzelacznikPrawego({ telefon = false }: { telefon?: boolean }) {
 
 // ---------------------------------------------------------------- menu
 
-function DoDruku({ onNotka }: { onNotka: () => void }) {
-  const plyta = useJestPlyta();
-  if (useWydruk() !== 'notka') return <Pozycja znak={FileText} onClick={onNotka}>Opis obliczeń</Pozycja>;
-  return <><Pozycja znak={FileText} onClick={onNotka}>Notka z obliczeniami</Pozycja>{plyta ? null : <PozycjaStrony id="prety" />}</>;
+function DoDruku({ onNotka, onRysunek }: Wydruki) {
+  const rysunek = useJestRysunek() ? <Pozycja znak={ZnakPretow} onClick={onRysunek}>Rysunek zbrojenia</Pozycja> : null;
+
+  if (useWydruk() !== 'notka') return <><Pozycja znak={FileText} onClick={onNotka}>Opis obliczeń</Pozycja>{rysunek}</>;
+
+  return <><Pozycja znak={FileText} onClick={onNotka}>Notka z obliczeniami</Pozycja>{rysunek ?? <PozycjaStrony id="prety" />}</>;
 }
 
 function PozycjaStrony({ id }: { id: (typeof STRONY)[number]['id'] }) {

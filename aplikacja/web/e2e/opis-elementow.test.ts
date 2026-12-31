@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { kartki, pozaKartka } from './papier.ts';
-import { expect, odpowiedz, test, zMenu } from './zaplecze.ts';
+import { doDruku, expect, odpowiedz, test, zMenu } from './zaplecze.ts';
 
 test.use({ pierwszyRaz: true });
 
@@ -8,8 +8,9 @@ const okno = (page: Page) => page.getByRole('dialog', { name: 'Opis' });
 
 const strony = (page: Page) => okno(page).getByRole('article');
 
-async function otworzOpis(page: Page, isMobile: boolean): Promise<void> {
+async function otworzOpis(page: Page, isMobile: boolean, zRysunkiem: boolean): Promise<void> {
   if (isMobile) await zMenu(page, 'Opis obliczeń');
+  else if (zRysunkiem) await doDruku(page, 'Opis obliczeń');
   else await page.getByRole('banner').getByRole('button', { name: 'Drukuj' }).click();
 
   await expect(strony(page).first()).toBeVisible();
@@ -36,12 +37,14 @@ for (const { karta, pozycja, rysunek, tabela } of ELEMENTY) {
     await page.goto('/');
     await page.getByRole('button', { name: karta, exact: true }).click();
     await expect(odpowiedz(page)).toBeVisible();
-    await otworzOpis(page, isMobile);
+    await otworzOpis(page, isMobile, karta !== 'Ściana');
     await expect(strony(page).getByRole('heading', { level: 1, name: pozycja })).toBeAttached();
 
     for (const [i, tytul] of ROZDZIALY.entries()) await expect(strony(page).getByRole('heading', { level: 2, name: `1.${i + 1}. ${tytul}` }).first()).toBeAttached();
     await expect(strony(page).getByRole('img', { name: rysunek })).toBeAttached();
     await expect(strony(page).getByRole('table', { name: tabela }).first()).toBeAttached();
+
+    for (const razem of [/Przyjęte rozwiązanie/, /^Czego program nie sprawdził/]) await expect(strony(page).last().getByRole('heading', { level: 2, name: razem })).toBeAttached();
     expect(await pozaKartka(strony(page))).toEqual([]);
 
     if (browserName === 'chromium') expect(new Set((await kartki(page)).map((k) => `${k.szerokosc}x${k.wysokosc}`))).toEqual(new Set(['210x297']));
@@ -50,15 +53,14 @@ for (const { karta, pozycja, rysunek, tabela } of ELEMENTY) {
   });
 }
 
-test('słup otwarty z ramy drukuje od razu swoją pozycję, a resztę ramy da się dołożyć', async ({ page, isMobile }) => {
+test('słup otwarty z ramy drukuje od razu swoją pozycję, a resztę ramy da się dołożyć', async ({ page }) => {
   await page.goto('/');
   await page.getByRole('button', { name: 'Rama z projektu', exact: true }).click();
   await page.getByRole('navigation', { name: 'Widok' }).getByRole('button', { name: 'Obliczenia', exact: true }).click();
   await page.getByRole('region', { name: 'Słupy', exact: true }).getByRole('button', { name: /^Słup BE, N max/ }).click();
   await expect(odpowiedz(page)).toHaveText(/^Słup BE/);
 
-  if (isMobile) await zMenu(page, 'Opis obliczeń');
-  else await page.getByRole('banner').getByRole('button', { name: 'Drukuj' }).click();
+  await doDruku(page, 'Opis obliczeń');
   await expect(strony(page).getByRole('heading', { level: 1 })).toHaveText(['Poz. 2. Słup BE']);
   await expect(strony(page).first()).toContainText('Zbrojenie przykładowe');
   await page.getByRole('button', { name: 'Pozycje' }).click();

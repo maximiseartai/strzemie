@@ -5,7 +5,8 @@ import { ArrowLeft, ChevronDown, Lightbulb } from 'lucide-react';
 import { czegoNieSprawdza, zakresSlupa, type PropozycjaSlupa, type Sprawdzenie } from '@strzemie/silnik';
 import { dobierzZbrojenieSlupa } from '@strzemie/uklady';
 import { ZNAK_GRUPY } from '../dane/ikony.tsx';
-import { liczba, stanWykorzystania, wykorzystanie } from '../format.ts';
+import { zapasSilSlowami } from './slowa.ts';
+import { liczba, stanWykorzystania } from '../format.ts';
 import { Tekst } from '../obliczenia/Tekst.tsx';
 import { krotko, odpowiedz, oPrecie, warunkiBelki, wymagaZdania } from '../powloka/werdykt.ts';
 import { useKrotka } from '../stan/krotka.ts';
@@ -115,9 +116,11 @@ function Dobor({ idPreta }: { idPreta: string }) {
 const opis = (p: PropozycjaSlupa): string => opisPretow(p.zbrojenie.prety);
 
 function Warunki({ sprawdzenia, zapas }: { sprawdzenia: readonly Sprawdzenie[]; zapas: number }) {
+  const oZapasie = zapasSilSlowami(zapas);
+
   return (
     <>
-      {zapas >= 1 && Number.isFinite(zapas) ? <p className={css.zapas}>Wszystkie siły mogą naraz wzrosnąć o {wykorzystanie(zapas - 1)}. Imperfekcja i drugi rząd rosną wtedy razem z nimi.</p> : null}
+      {oZapasie ? <p className={css.zapas}>{oZapasie}</p> : null}
       <ul className={css.lista}>
         {warunkiBelki(sprawdzenia).map((s) => (
           <li key={s.id}>

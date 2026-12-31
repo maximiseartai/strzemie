@@ -2,7 +2,8 @@
 import { describe, expect, it } from 'vitest';
 import { nowyProjekt, PRZEKROJE_DOMYSLNE, PRZYKLADY, zbudujModel, type Projekt } from '../src/index.ts';
 import { dlugoscPreta, potracenie90, punktyKsztaltu, strzemieZamkniete } from '../src/wykaz/ksztalt.ts';
-import { wykazStali, type Pozycja, type Wykaz } from '../src/wykaz/pozycje.ts';
+import { wykazStali, type Wykaz } from '../src/wykaz/pozycje.ts';
+import type { Pozycja } from '../src/wykaz/spis.ts';
 import { rysunekDxf } from '../src/wykaz/rysunek.ts';
 import { belkaNaPodporach, liniowe, policz, swobodna, wspornik } from './pomoc.ts';
 
