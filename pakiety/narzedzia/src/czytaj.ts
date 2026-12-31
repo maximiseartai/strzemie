@@ -1,6 +1,6 @@
 import type { Tresc } from '@strzemie/dokumenty';
 import { cel, type Cel } from './cel.ts';
-import { poprawnaTresc } from './czytnik.ts';
+import { wczytanaTresc } from './czytnik.ts';
 import { oknoWersji, KOMUNIKATY, zWersja, type Migawka, type Odpowiedz, type Zlecajacy } from './okno.ts';
 import { BladNarzedzia, type OknoOdczytu } from './typ.ts';
 import { cudze, idy, zdanie } from './zdanie.ts';
@@ -19,7 +19,7 @@ export async function czytaj({ okno, kto, przerwij }: Zlecajacy & { okno: OknoOd
   if (m.stan !== 'migawka') throw new BladNarzedzia(KOMUNIKATY.nieOdpowiada);
 
   if (id !== undefined && oknoWersji(m.wersja) !== id) throw new BladNarzedzia(KOMUNIKATY.nieMaTegoOkna);
-  const tresc = poprawnaTresc(m.tresc);
+  const tresc = wczytanaTresc(m.tresc).tresc;
 
   return { ...m, tresc, cel: cel(tresc, element) };
 }

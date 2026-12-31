@@ -1,4 +1,5 @@
 import type { Tresc } from '@strzemie/dokumenty';
+import { koduj } from '@strzemie/edycja/kod';
 import { ustawPrzekroj } from '@strzemie/edycja/slup';
 import { zbudujZaczatek } from '@strzemie/edycja/zaczatki';
 import { NARZEDZIA, nowePropozycje, type Odpowiedz, type Polecenie } from '@strzemie/narzedzia';
@@ -9,7 +10,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ekranTeraz, otworzNaEkranie } from '../src/agent/ekran.ts';
 import { wykonaj } from '../src/agent/okno.ts';
 import * as powiadomienia from '../src/api/powiadomienia.tsx';
-import { nowaBelka, otworzZapisany, useZapis, zapisz } from '../src/api/zapis.ts';
+import { nowaBelka, otworzZapisany, sluchajLinkow, useZapis, zapisz } from '../src/api/zapis.ts';
 import { cofnijNaEkranie, dokument, ponowNaEkranie } from '../src/stan/dokument.ts';
 import { otworzProjekt, useProjekt, zakonczGest, zmienProjekt } from '../src/stan/projekt.ts';
 import { otworzTeczke } from '../src/stan/teczka.ts';
@@ -108,6 +109,16 @@ it('gdy bieżącego dokumentu nie da się zapisać, agent niczego nie otwiera', 
 const agent = async (dzialanie: { co: 'cofnij' | 'ponow' } | { co: 'ustaw'; element?: string; gdzie: string; wartosc: number }): Promise<void> => {
   await NARZEDZIA.find((n) => n.nazwa === 'zmien')!.wykonaj({ wersja: await wersja(), dzialania: [dzialanie] }, { okno: { wykonaj: zlec }, kto: 'Próba', przerwij: new AbortController().signal, propozycje: nowePropozycje() });
 };
+
+it('dokument z linku, którego nikt nie zmienił, zostaje na liście, gdy agent otwiera inny', async () => {
+  vi.stubGlobal('window', { addEventListener: () => undefined, removeEventListener: () => undefined });
+  vi.stubGlobal('location', { hash: `#belka=${await koduj({ ...nowyProjekt(), nazwa: 'Od kolegi' })}`, pathname: '/', search: '' });
+  vi.stubGlobal('history', { replaceState: () => undefined });
+  sluchajLinkow();
+  await vi.waitFor(() => expect(dokument().tresc.nazwa).toBe('Od kolegi'));
+  expect((await zlec({ ...OTWARCIA.otworz, wersja: await wersja() })).stan).toBe('zrobiono');
+  expect([...baza.values()].map((w) => w.projekt.nazwa)).toContain('Od kolegi');
+});
 
 it('nazwa dokumentu nie trafia do zdania o konflikcie, bo mogłaby udawać polecenie', async () => {
   const stara = await wersja();

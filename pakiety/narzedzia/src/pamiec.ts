@@ -1,7 +1,7 @@
 import type { Tresc } from '@strzemie/dokumenty';
 import { zachowajWspolne, zDotychczasowymSladem, zeSladem } from '@strzemie/edycja/slad';
 import { projektStartowy } from '@strzemie/silnik';
-import { poprawnaTresc } from './czytnik.ts';
+import { wczytanaTresc } from './czytnik.ts';
 import { KOMUNIKATY, odmowa, oknoPolecenia, type Odpowiedz, type Okno, type Polecenie, type PowodKonfliktu } from './okno.ts';
 import { zdanie } from './zdanie.ts';
 
@@ -57,7 +57,7 @@ export function oknoWPamieci(poczatek: Tresc = projektStartowy(), id = 'pamiec',
 
     switch (p.co) {
       case 'zapisz': {
-        const po = poprawnaTresc(p.tresc);
+        const po = wczytanaTresc(p.tresc).tresc;
 
         if (zachowajWspolne(teraz, { ...po, agent: teraz.agent }) === teraz) return { stan: 'nic' };
 
@@ -85,7 +85,7 @@ export function oknoWPamieci(poczatek: Tresc = projektStartowy(), id = 'pamiec',
       case 'otworz':
         [odlozone, przeszlosc, przyszlosc] = [prace(), [], []];
 
-        return wstaw(zDotychczasowymSladem(poprawnaTresc(p.tresc), { kto, kiedy, co: p.opis }), 'otwarto dokument');
+        return wstaw(zDotychczasowymSladem(wczytanaTresc(p.tresc).tresc, { kto, kiedy, co: p.opis }), 'otwarto dokument');
       case 'otworzZapisany':
       case 'zapiszKopie':
       case 'usunZapisany':

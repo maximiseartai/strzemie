@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { analizuj, projektStartowy, zapasBelki, type Projekt } from '@strzemie/silnik';
+import { wczytajTresc } from '@strzemie/dokumenty';
 import type { Json } from '@strzemie/edycja/json';
 import { koduj } from '@strzemie/edycja/kod';
 import { z } from 'zod';
@@ -27,6 +28,15 @@ describe.each(Object.entries(OPISY) as [RodzajOpisu, (typeof OPISY)[RodzajOpisu]
     expect(bezSladu(k.okno.tresc())).toEqual(przed);
     expect(k.okno.krokow()).toBe(0);
   });
+});
+
+it('zapis z polem, którego program nie zna, otwiera się tak samo jak na ekranie, a pominięte pole jest nazwane', async () => {
+  const k = rozmowa();
+  const zapis = { ...projektStartowy(), dawnePole: 1 };
+  const w = await k.wolaj('dokument', { wersja: await k.wersja(), zrob: { co: 'z_tresci', tresc: JSON.stringify(zapis) } });
+  expect(w.uwagi).toEqual([expect.stringMatching(/pominął: dawnePole/)]);
+  expect(bezSladu(k.okno.tresc())).toEqual(wczytajTresc(zapis));
+  expect(await k.blad('zmien', { wersja: w.wersja, dzialania: [{ co: 'ustaw', gdzie: 'dawnePole', wartosc: 1 }] })).toMatch(/Nie ma takich pól: dawnePole/);
 });
 
 describe('lista działań', () => {

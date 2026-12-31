@@ -4,7 +4,7 @@ import { belkaZRobota, ciagiPretow, czytajStr, dzialanieZNazwy, PRZYKLADY } from
 import { zJson } from '@strzemie/edycja/json';
 import { z } from 'zod';
 import { cel } from '../cel.ts';
-import { poprawnaTresc } from '../czytnik.ts';
+import { wczytanaTresc } from '../czytnik.ts';
 import { czytaj, ZMIENIL_TUZ_PO, zrobione } from '../czytaj.ts';
 import { zWersjaArgumentu, type Polecenie } from '../okno.ts';
 import { nowyDokument, RODZAJE_NOWEGO } from '../nowy.ts';
@@ -38,13 +38,13 @@ function zRobota(tekst: string): { tresc: Tresc; uwagi: string[] } | null {
   return { tresc: w.wartosc, uwagi: [...w.uwagi.map((u) => u.tresc), ...pominiete] };
 }
 
-async function zTresci(tekst: string): Promise<{ tresc: Tresc; uwagi: string[] }> {
+async function zTresci(tekst: string): Promise<{ tresc: Tresc; uwagi: readonly string[] }> {
   const [, rodzaj, kod] = LINK.exec(tekst) ?? [];
 
   if (kod !== undefined) {
     if (rodzaj?.toLowerCase() === 'zadanie') throw new BladNarzedzia(zdanie`To link do zadania od prowadzącego. Agent go nie otwiera ani nie rozwiązuje. Otworzy go sam użytkownik.`);
 
-    return { tresc: poprawnaTresc(await odkoduj(kod).catch(() => { throw new BladNarzedzia(zdanie`Link jest niepełny albo uszkodzony.`); })), uwagi: [] };
+    return wczytanaTresc(await odkoduj(kod).catch(() => { throw new BladNarzedzia(zdanie`Link jest niepełny albo uszkodzony.`); }));
   }
 
   const json = z.string().transform((t, ctx) => {
@@ -57,7 +57,7 @@ async function zTresci(tekst: string): Promise<{ tresc: Tresc; uwagi: string[] }
     }
   }).safeParse(tekst);
 
-  if (json.success) return { tresc: poprawnaTresc(json.data), uwagi: [] };
+  if (json.success) return wczytanaTresc(json.data);
   const robot = zRobota(tekst);
 
   if (!robot) throw new BladNarzedzia(zdanie`To nie jest link Strzemienia, jego JSON ani plik .str z Robota.`);
