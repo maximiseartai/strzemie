@@ -999,7 +999,7 @@
   "pakiety/silnik/src/zapas.ts": {"anti-slop/require-readable-spacing":9,"repo/bez-komentarzy":7},
   "pakiety/silnik/src/zniszczenie/budowa.ts": {"anti-slop/require-readable-spacing":24,"no-shadow":1,"repo/bez-komentarzy":23,"unicorn/no-array-sort":2},
   "pakiety/silnik/src/zniszczenie/czesci.ts": {"anti-slop/require-readable-spacing":27,"no-underscore-dangle":1,"repo/bez-komentarzy":24,"unicorn/consistent-function-scoping":1},
-  "pakiety/silnik/src/zniszczenie/index.ts": {"anti-slop/no-known-value-widening":1,"anti-slop/no-unknown-returns":1,"anti-slop/require-readable-spacing":46,"no-shadow":2,"repo/bez-komentarzy":15,"unicorn/no-array-sort":4},
+  "pakiety/silnik/src/zniszczenie/index.ts": {"anti-slop/no-known-value-widening":1,"anti-slop/no-unknown-returns":1,"anti-slop/require-readable-spacing":45,"no-shadow":2,"repo/bez-komentarzy":15,"unicorn/no-array-sort":4},
   "pakiety/silnik/src/zniszczenie/ksztalt.ts": {"anti-slop/no-known-value-widening":1,"anti-slop/require-readable-spacing":34,"repo/bez-komentarzy":18},
   "pakiety/silnik/src/zniszczenie/miejsca.ts": {"anti-slop/require-readable-spacing":48,"repo/bez-komentarzy":22,"unicorn/no-array-sort":7},
   "pakiety/silnik/src/zniszczenie/odlamki.ts": {"anti-slop/no-known-value-widening":1,"anti-slop/require-readable-spacing":45,"no-underscore-dangle":1,"repo/bez-komentarzy":36,"unicorn/no-array-sort":1},

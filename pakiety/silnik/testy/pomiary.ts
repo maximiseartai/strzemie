@@ -20,6 +20,7 @@ import { rysunekDxf } from '../src/wykaz/rysunek.ts';
 import { ruchZniszczenia } from '../src/zniszczenie/index.ts';
 import { BELKI_NA_KAZDE_ZNISZCZENIE } from './belki-pekajace.ts';
 import { BELKI_Z_POLACZENIAMI } from './belki-z-polaczeniami.ts';
+import { losowyUklad } from './losowe-podpory.ts';
 import { liniowe } from './pomoc.ts';
 import type { Pomiar, PracaDoZmierzenia } from './szybkosc.ts';
 
@@ -68,6 +69,8 @@ function ruchPoPeknieciu(belki: Readonly<Record<string, () => Projekt>>, grupa: 
     },
   };
 }
+
+const BELKI_KTORYCH_NIE_ZAWALA_ZADNE_OBCIAZENIE = { zginana: () => losowyUklad(36) };
 
 export const POMIARY: readonly Pomiar[] = [
   {
@@ -147,6 +150,11 @@ export const POMIARY: readonly Pomiar[] = [
     przypadki: BELEK_W_GRUPIE,
     grupy: Math.ceil(Object.keys(BELKI_NA_KAZDE_ZNISZCZENIE).length / BELEK_W_GRUPIE),
     przygotuj: (grupa) => ruchPoPeknieciu(BELKI_NA_KAZDE_ZNISZCZENIE, grupa),
+  },
+  {
+    nazwa: 'ruch belki, której nie zawala żadne obciążenie',
+    granicaMs: 80,
+    przygotuj: () => ruchPoPeknieciu(BELKI_KTORYCH_NIE_ZAWALA_ZADNE_OBCIAZENIE, 0),
   },
   {
     nazwa: 'ruch belki z połączeniami po pęknięciu',
