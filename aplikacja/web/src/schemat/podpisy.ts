@@ -100,8 +100,10 @@ export function rozlozNadSilami(napisy: readonly Napis[], szerokosc: number, naj
   return [];
 }
 
+type NapisWRzedzie = Omit<NapisNadSilami, 'przejsciaPrzezNizszeRzedy'> & { readonly przejsciaPrzezNizszeRzedy: number[] };
+
 function ustawWRzedach(lista: readonly { napis: Napis; nazwa: string | null; szerokosc: number }[], rzedow: number, szerokosc: number): NapisNadSilami[] {
-  const wynik = lista.map((v, i) => ({ ...v, x: v.napis.kotwica, rzad: i % rzedow, przejsciaPrzezNizszeRzedy: [] as number[] }));
+  const wynik = lista.map((v, i): NapisWRzedzie => ({ ...v, x: v.napis.kotwica, rzad: i % rzedow, przejsciaPrzezNizszeRzedy: [] }));
 
   for (let r = 0; r < rzedow; r++) {
     const wTymRzedzie = wynik.filter((v) => v.rzad >= r);

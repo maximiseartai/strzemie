@@ -15,8 +15,6 @@ const WPISANA_NAJGESCIEJ_PX = 8;
 
 const MIEDZY_LICZBAMI_PX = 64;
 
-const OSIE: readonly Os[] = ['x', 'y', 'z'];
-
 export interface Rozstaw {
   podany: number | null;
   dotyk: boolean;
@@ -190,7 +188,5 @@ export function zakresWokol(punkty: readonly Punkt[], najmniej: number): Zakres 
     return [od - luz, dokad + luz];
   };
 
-  const [x, y, z] = OSIE.map(os) as [readonly [number, number], readonly [number, number], readonly [number, number]];
-
-  return { x, y, z };
+  return { x: os('x'), y: os('y'), z: os('z') };
 }

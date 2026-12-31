@@ -45,7 +45,8 @@ export function rozlozRzedy(odcinki: readonly Rozlozone[], najwyzej: number, wyb
   const torRazem = najwyzej - 1;
   const ostatniWlasny = torRazem - 1;
   const wybraneWchodzi = (tor.get(wybrane ?? '') ?? 0) > ostatniWlasny;
-  const [reszta, osobno] = [[] as Rozlozone[], [] as Rozlozone[]];
+  const reszta: Rozlozone[] = [];
+  const osobno: Rozlozone[] = [];
 
   for (const o of odcinki) {
     const swoj = wymagane(tor.get(o.id), 'tor');

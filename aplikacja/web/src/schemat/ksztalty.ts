@@ -101,9 +101,11 @@ export function strzalkiOdcinkow(odcinki: readonly Odcinek[], y0: number): strin
 }
 
 export function obrysOdcinkow(odcinki: readonly Odcinek[], y0: number): string {
-  const punkty = odcinki.flatMap(({ x1, x2, h1, h2 }) => [
-    [x1, h1], ...(h1 * h2 < 0 ? [[x1 + ((x2 - x1) * h1) / (h1 - h2), 0]] : []), [x2, h2],
-  ] as [number, number][]);
+  const punkty = odcinki.flatMap(({ x1, x2, h1, h2 }): (readonly [number, number])[] => {
+    const wZerze: (readonly [number, number])[] = h1 * h2 < 0 ? [[x1 + ((x2 - x1) * h1) / (h1 - h2), 0]] : [];
+
+    return [[x1, h1], ...wZerze, [x2, h2]];
+  });
 
   return `M${f(wymagane(punkty[0], 'punkt wykresu')[0])} ${f(y0)}${punkty.map(([x, h]) => `L${f(x)} ${f(y0 - Math.abs(h))}`).join('')}L${f(wymagane(punkty.at(-1), 'punkt wykresu')[0])} ${f(y0)}Z`;
 }

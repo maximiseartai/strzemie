@@ -2,7 +2,7 @@
 import {
   geometriaPrzekroju, strzemionaPolek, strzemionaSrodnikow, zakresSrodnika, type Geometria, type Projekt, type Przekroj, type Punkt,
 } from '@strzemie/silnik';
-import { wymagane } from '@strzemie/silnik/krotki';
+import { wTrojke, wymagane } from '@strzemie/silnik/krotki';
 
 export interface Kolumna {
   od: number;
@@ -126,7 +126,7 @@ export function zbrojeniePolek(g: Geometria, r: Rzut, { polki, otulina }: Projek
   if (!polki) return '';
   return strzemionaPolek(g, otulina + polki.srednica / 2).map((naroza, i) => {
     if (polki.zamkniete) return wielokat(naroza, r);
-    const [dolny, gorny, naprzeciw] = naroza as [Punkt, Punkt, Punkt];
+    const [dolny, gorny, naprzeciw] = wTrojke([0, 1, 2], (o) => wymagane(naroza[o], 'naroże strzemienia'));
     const y = r.y((wymagane(g.polki[i], 'półka').strona === 'dol' ? dolny : gorny).y);
     return `M${punkt(r.z(gorny.z), y)}L${punkt(r.z(naprzeciw.z), y)}`;
   }).join('');

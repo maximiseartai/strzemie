@@ -46,7 +46,7 @@ export default function Materialy() {
           );
         })}
         <PoleWyboru
-          nazwa="Okres użytkowania" wartosc={String(sr.okresUzytkowania ?? DOMYSLNE.okresUzytkowania) as '50' | '100'} opcje={OKRESY} uwagi="srodowisko.okresUzytkowania"
+          nazwa="Okres użytkowania" wartosc={(sr.okresUzytkowania ?? DOMYSLNE.okresUzytkowania) === 100 ? '100' : '50'} opcje={OKRESY} uwagi="srodowisko.okresUzytkowania"
           onZmiana={(v) => zmienRaz(zeSrodowiskiem({ okresUzytkowania: v === '100' ? 100 : 50 }))}
         />
         <Pole nazwa="Wilgotność" jednostka="%" wartosc={sr.wilgotnosc} miejsca={0} krok={5} min={20} max={100} uwagi="srodowisko.wilgotnosc" onZmiana={(wilgotnosc) => edytuj('wilgotnosc', zeSrodowiskiem({ wilgotnosc }))} />

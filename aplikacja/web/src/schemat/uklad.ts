@@ -9,7 +9,7 @@ import { PLYTKA } from '../ui/etykiety.ts';
 import { wartosc, type KtoraWartosc } from './gest.ts';
 import { drogaDoPodpisu, rozlozNadSilami, szerokoscPodpisu, wolneMiejsce, WYS_RZEDU_PODPISOW, type Napis, type Punkt } from './podpisy.ts';
 import { rozlozRzedy, wzdluzBelki, zsumuj, type Rozlozone, type Rzedy } from './rzedy.ts';
-import { wymagane } from '@strzemie/silnik/krotki';
+import { wPare, wymagane } from '@strzemie/silnik/krotki';
 
 export interface Pasmo {
   o: Rozlozone;
@@ -170,7 +170,7 @@ export function policzUklad(p: Projekt, os: OsX, { wysokie, rzut = 'boku', aktyw
   const rzedy = trzymane?.rzedy ?? rozlozRzedy(odcinki, wymiary.najwiecejRzedow, zaznaczone);
   const wysRzedu = tor + PODPIS_NAD_PASMEM + PLYTKA.wysokosc + MIEDZY_RZEDAMI;
   const nadRzedami = rzedy.ile ? wymiary.nadBelka + rzedy.ile * wysRzedu : 0;
-  const [minStrzalka, maxStrzalka] = rzedy.ile ? wymiary.nadPasmami.map((v) => nadRzedami + v) as [number, number] : wymiary.strzalkaBezPasm;
+  const [minStrzalka, maxStrzalka] = rzedy.ile ? wPare(wymiary.nadPasmami, (v) => nadRzedami + v) : wymiary.strzalkaBezPasm;
 
   const yBazy = (nr: number) => -wymiary.nadBelka - nr * wysRzedu;
   const yPodpisu = (nr: number) => yBazy(nr) - tor - PODPIS_NAD_PASMEM - PLYTKA.wysokosc / 2;
@@ -283,7 +283,8 @@ export function policzUklad(p: Projekt, os: OsX, { wysokie, rzut = 'boku', aktyw
   }).sort((a, b) => (a.do - a.od) - (b.do - b.od));
 
   const doGory = new Set<Napis>();
-  const razem = rzedy.razem && pasmoRazem(odcinki.filter((o) => rzedy.razem!.ids.includes(o.id)), rzedy.razem.tor);
+  const { razem: zlozone } = rzedy;
+  const razem = zlozone && pasmoRazem(odcinki.filter((o) => zlozone.ids.includes(o.id)), zlozone.tor);
   let podpisyPasm: PodpisObciazenia[] = [];
 
   for (let wszystkieStoja = false; !wszystkieStoja;) {
@@ -349,8 +350,14 @@ export function policzUklad(p: Projekt, os: OsX, { wysokie, rzut = 'boku', aktyw
   const podpisyNadSilami = nadSilami.map((v): PodpisObciazenia => {
     const { id, ktora } = v.napis;
     const kotwica = punktowe.find((q) => q.o.id === id)?.kotwica;
-    const pasmo = pasma.find((q) => q.o.id === id);
-    const koniec = kotwica ?? { x: v.napis.kotwica, y: pasmo!.yBaza - Math.abs(ktora === 'koniec' ? pasmo!.h2 : pasmo!.h1) };
+
+    const naPasmie = () => {
+      const pasmo = wymagane(pasma.find((q) => q.o.id === id), 'pasmo obciążenia');
+
+      return { x: v.napis.kotwica, y: pasmo.yBaza - Math.abs(ktora === 'koniec' ? pasmo.h2 : pasmo.h1) };
+    };
+
+    const koniec = kotwica ?? naPasmie();
 
     return {
       id, ktora, nazwa: v.nazwa, wartosc: v.napis.wartosc, dopisek: v.napis.dopisek, x: v.x, y: ySpoduRzedu(v.rzad) - PLYTKA.wysokosc / 2, szerokosc: v.szerokosc,

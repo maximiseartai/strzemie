@@ -4,6 +4,7 @@ import { liniaWplywu, trzyma, type LiniaWplywu, type Model, type Projekt, type U
 import { liczba, zapis, type Wielkosc } from '../format.ts';
 import { useAnaliza, useRzut } from '../stan/analiza.ts';
 import { useWidok } from '../stan/widok.ts';
+import { wymagane } from '@strzemie/silnik/krotki';
 
 /** `M` i `V` dotyczą wskazanego przekroju, a `R:A` i `Mu:A` podpory A. */
 export type KluczWplywu = 'M' | 'V' | `R:${string}` | `Mu:${string}`;
@@ -63,7 +64,7 @@ export function opisyWplywu({ belka }: Projekt): OpisWplywu[] {
 }
 
 export function policzLinie(model: Model, { rodzaj, idPodpory }: OpisWplywu, x: number): LiniaWplywu | null {
-  const w: WielkoscWplywu = rodzaj === 'M' || rodzaj === 'V' ? { rodzaj, x } : { rodzaj, idPodpory: idPodpory! };
+  const w: WielkoscWplywu = rodzaj === 'M' || rodzaj === 'V' ? { rodzaj, x } : { rodzaj, idPodpory: wymagane(idPodpory, 'podpora linii wpływu') };
   return liniaWplywu(model, w);
 }
 

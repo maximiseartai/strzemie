@@ -93,7 +93,9 @@ export function liniaRysy(pole: Pole, punkt: Punkt, widok: StanKostki['widok'], 
   const polowka = (strona: 1 | -1): OdcinekRysy[] => {
     const punkty: OdcinekRysy[] = [];
     let [x, w] = [0, start];
-    let [kx, ky] = [0, strona as number];
+    let kx = 0;
+    let ky: number = strona;
+
     for (let i = 0; i < 400; i++) {
       const { kat, s1 } = wMiejscu(w);
       if (s1 < prog) break;

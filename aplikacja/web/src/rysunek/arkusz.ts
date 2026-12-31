@@ -76,11 +76,16 @@ function rozloz(klocki: readonly Klocek[], kartka: RozmiarKresek): NaKartce[][] 
 
   for (const klocek of klocki) {
     const nowa: ZajetaKartka = { rzeczy: [], wolne: [{ x: 0, y: 0, ...kartka }] };
-    const gdzie = [...kartki.slice(-1), nowa].map((k) => ({ k, p: polozNa(k.wolne, klocek) })).find(({ p }) => p !== null) ?? { k: nowa, p: { miejsce: { x: 0, y: 0 }, reszta: [] } };
+
+    const gdzie = [...kartki.slice(-1), nowa].flatMap((k) => {
+      const p = polozNa(k.wolne, klocek);
+
+      return p ? [{ k, p }] : [];
+    })[0] ?? { k: nowa, p: { miejsce: { x: 0, y: 0 }, reszta: [] } };
 
     if (gdzie.k === nowa) kartki.push(nowa);
-    gdzie.k.rzeczy.push({ klocek, x: gdzie.p!.miejsce.x, y: gdzie.p!.miejsce.y });
-    gdzie.k.wolne = gdzie.p!.reszta;
+    gdzie.k.rzeczy.push({ klocek, x: gdzie.p.miejsce.x, y: gdzie.p.miejsce.y });
+    gdzie.k.wolne = gdzie.p.reszta;
   }
 
   return kartki.map((k) => k.rzeczy);
@@ -168,7 +173,7 @@ export function zlozArkusz(r: RysunekZbrojenia, format: Format, wybrana: number 
   const kartka = wnetrze(format);
   const przekrojeW = (skala: number): Klocek[] => r.narysuj({ widok: pismoW(skala), przekroj: pismoW(skala) }).flatMap((c) => (c.rodzaj === 'przekroj' ? [naKlocek(c, skala)] : []));
   const najwiekszy = { szerokosc: Math.min(NAJWIEKSZY_PRZEKROJ_MM.szerokosc * MM, kartka.szerokosc), wysokosc: Math.min(NAJWIEKSZY_PRZEKROJ_MM.wysokosc * MM, kartka.wysokosc) };
-  const widoki = new Map(SKALE.map((s) => [s as number, widokiW(r, s, kartka)]));
+  const widoki = new Map<number, ReturnType<typeof widokiW>>(SKALE.map((s) => [s, widokiW(r, s, kartka)]));
   const pasujace = SKALE.filter((s) => wymagane(widoki.get(s), 'widok').mieszczaSie);
   const skale: readonly number[] = pasujace.length > 0 ? pasujace : [wymagane(SKALE.at(-1), 'skala')];
   const skalaPrzekroju = SKALE.find((s) => przekrojeW(s).every((k) => miesciSie(k, najwiekszy))) ?? wymagane(SKALE.at(-1), 'skala');

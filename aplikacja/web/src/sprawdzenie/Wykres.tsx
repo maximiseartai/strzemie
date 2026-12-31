@@ -131,7 +131,7 @@ export function Wykres({ dane, belki, osie, blad }: Props) {
 type Skala = ReturnType<typeof scaleLog<number, number>>;
 
 function Tlo({ x, y, szer, wys, blad, osie }: { x: Skala; y: Skala; szer: number; wys: number; blad: number; osie: Props['osie'] }) {
-  const [min, max] = x.domain() as [number, number];
+  const [min = 1, max = 1] = x.domain();
   const dol = wys - BRZEG.dol;
   const prawa = szer - BRZEG.prawy;
   // Różnica liczy się od wartości zmierzonej, więc pasmo nie jest symetryczne: zmierzone = obliczone / (1 ± błąd).

@@ -6,7 +6,7 @@
  */
 import { nosnoscProby, type Analiza, type Model } from '@strzemie/silnik';
 import type { BelkaZbadana, Cechy, IdGrupy } from './typy.ts';
-import { element, wymagane } from '@strzemie/silnik/krotki';
+import { element, klucze, wymagane } from '@strzemie/silnik/krotki';
 
 export type Sposob = 'zginanie' | 'scinanie' | 'skrecanie';
 export type Cecha = keyof Cechy;
@@ -44,7 +44,12 @@ const GRUPY: Record<Sposob, (maStrzemiona: boolean) => IdGrupy> = {
 
 /** Jak daleko od siebie leżą dwie belki: 1 = cecha na granicy podobieństwa. Cechy, których źródło nie podaje, nie liczą się. */
 function odleglosci(sposob: Sposob, a: Cechy, b: Cechy): [Cecha, number][] {
-  return (Object.entries(NAJWYZEJ[sposob]) as [Cecha, number][]).flatMap(([cecha, ile]) => {
+  const najwyzej = NAJWYZEJ[sposob];
+
+  return klucze(najwyzej).flatMap((cecha): [Cecha, number][] => {
+    const ile = najwyzej[cecha];
+
+    if (ile === undefined) return [];
     const [x, y] = [a[cecha], b[cecha]];
     if (x === undefined || y === undefined || (x === 0 && y === 0)) return [];
     return [[cecha, Math.abs(Math.log(x / y)) / Math.log(ile)]];

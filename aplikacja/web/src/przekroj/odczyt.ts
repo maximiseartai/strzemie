@@ -4,7 +4,7 @@ import {
   type Analiza, type Geometria, type GrupaPretow, type IdStanu, type NaprezeniaStyczne, type Model, type Projekt, type StanPreta, type StanPrzekroju, type StrefaSciskana, type StrefaStrzemion, type Tablica,
 } from '@strzemie/silnik';
 import { maBok, maSilePodluzna } from '@strzemie/edycja/kierunki';
-import { element, wymagane } from '@strzemie/silnik/krotki';
+import { element, wTrojke, wymagane } from '@strzemie/silnik/krotki';
 
 /**
  * Czyta tablice stacyjne w miejscu x, liniowo między stacjami.
@@ -193,7 +193,8 @@ export function gladkiRozklad(rozklad: Rozklad): Rozklad {
   return kawalki.flatMap((k) => (k.length < 3 ? k : k.flatMap((p, i) => {
     const nastepny = k[i + 1];
     if (!nastepny) return [p];
-    const [a, b, c] = k.slice(Math.min(i, k.length - 3), Math.min(i, k.length - 3) + 3) as [typeof p, typeof p, typeof p];
+    const od = Math.min(i, k.length - 3);
+    const [a, b, c] = wTrojke([0, 1, 2], (o) => wymagane(k[od + o], 'punkt rozkładu'));
     const naParaboli = (y: number) =>
       (a.tau * (y - b.y) * (y - c.y)) / ((a.y - b.y) * (a.y - c.y)) + (b.tau * (y - a.y) * (y - c.y)) / ((b.y - a.y) * (b.y - c.y)) + (c.tau * (y - a.y) * (y - b.y)) / ((c.y - a.y) * (c.y - b.y));
     return [p, ...[0.25, 0.5, 0.75].map((t) => {

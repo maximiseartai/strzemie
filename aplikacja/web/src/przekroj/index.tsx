@@ -94,7 +94,7 @@ function Naprezenia({ uchwyt, material, onMaterial }: { uchwyt: UchwytDymkow } &
   const wiersze = wierszePretow(projekt, przekroj, x);
   const strefa = samBeton ? null : strefaStrzemion(projekt, x);
   const istotne = wynik.ok ? coIstotne(wynik.analiza, x) : null;
-  const skrecany = wynik.ok && przekroj !== null && przekroj.tau.skrecanie.length > 0 && (szczegoly || istotne!.skrecanie);
+  const skrecany = wynik.ok && przekroj !== null && przekroj.tau.skrecanie.length > 0 && (szczegoly || istotne?.skrecanie === true);
   const krzywa = wynik.ok && szczegoly && zginanyUkosnie(przekroj) ? nosnoscUkosna(wynik.analiza, wynik.model.sekcjaStacji, x, wynik.analiza.wytezenia.zginanie) : null;
   const sciskana = useMemo(() => (wynik.ok && szczegoly && !samBeton ? strefaWMiejscu(wynik.model, wynik.analiza, przekroj, x) : null), [wynik, szczegoly, samBeton, przekroj, x]);
   const zaznaczonaGrupa = zaznaczenie?.rodzaj === 'prety' ? zaznaczenie.id : null;
@@ -123,7 +123,7 @@ function Naprezenia({ uchwyt, material, onMaterial }: { uchwyt: UchwytDymkow } &
           onWskaz={ustawWskazany}
           onZaznacz={zaznaczPrety}
           szczegoly={szczegoly}
-          styczne={wynik.ok && (szczegoly || istotne!.scinanie) ? udzialV(wynik.analiza, stan, x) : null}
+          styczne={wynik.ok && (szczegoly || istotne?.scinanie === true) ? udzialV(wynik.analiza, stan, x) : null}
         />
         {skrecany ? <Skrecanie szerokosc={szerokosc} projekt={projekt} tau={przekroj.tau} x={x} stacje={wynik.analiza.x} kat={wynik.analiza.stany[stan].katSkrecenia} uchwyt={uchwyt} /> : null}
         {krzywa ? <KrzywaNosnosci dane={krzywa} szerokosc={szerokosc} uchwyt={uchwyt} /> : null}

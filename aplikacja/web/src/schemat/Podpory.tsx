@@ -13,7 +13,7 @@ import { grot } from './ksztalty.ts';
 import type { Akcje } from './Obciazenia.tsx';
 import { stronaPodpory, znakPodpory, znakPrzegubu } from './symbole.ts';
 import css from './schemat.module.css';
-import { wymagane } from '@strzemie/silnik/krotki';
+import { wPare, wymagane } from '@strzemie/silnik/krotki';
 
 interface Props {
   projekt: Projekt;
@@ -39,7 +39,7 @@ export function Podpory({ projekt, os, yGora, yDol, pole, zaznaczone, akcje, onZ
     const strona = stronaPodpory(p.x, os.L);
     const znak = znakPodpory(p, { x, yGora, yDol, strona });
     const zBoku = zamocowana(p) && strona !== 0;
-    const [lewa, prawa] = oparcieWProjekcie(projekt, p).krawedzie_m.map((v) => x + (v - p.x) * naMetr) as [number, number];
+    const [lewa, prawa] = wPare(oparcieWProjekcie(projekt, p).krawedzie_m, (v) => x + (v - p.x) * naMetr);
 
     return (
       <g

@@ -279,18 +279,19 @@ function PodpisyGranicy({ dane, uzyte, os, py, wysokosc, zajete }: { dane: DaneW
   const nazwana = podpisy.some((p) => p.tekst.includes(opis.granica));
   const zmienna = nazwana || (odcinki.length > 0 && opis.granica === WIELKOSCI[dane.wielkosc].granica) ? undefined : uzyte.find((s) => s.granica);
 
-  if (zmienna) {
+  if (zmienna?.granica) {
+    const { granica, znak } = zmienna;
     const szer = szerokoscTekstu(opis.granica, PISMO);
     const kierunek = Math.sign(py(zmienna.znak) - py(0));
 
     const naLinii = (x: number, y: number) => [0, 0.25, 0.5, 0.75, 1].some((u) => {
       const xw = os.doX(x - szer / 2 + szer * u);
 
-      return [dane.max, dane.min].some((t) => Math.abs(py(wartosciW(dane.x, t, xw).prawa) - y) < 10) || Math.abs(py(wartosciW(dane.x, zmienna.granica!, xw).prawa * zmienna.znak) - y) < 8;
+      return [dane.max, dane.min].some((t) => Math.abs(py(wartosciW(dane.x, t, xw).prawa) - y) < 10) || Math.abs(py(wartosciW(dane.x, granica, xw).prawa * znak) - y) < 8;
     });
 
     const miejsce = [0.8, 0.2, 0.5, 0.65, 0.35].map((u) => Math.min(Math.max(os.doPx(u * os.L), os.doPx(0) + szer / 2 + 4), os.doPx(os.L) - szer / 2 - 4))
-      .flatMap((x) => [11, -11].map((d) => ({ x, y: py(wartosciW(dane.x, zmienna.granica!, os.doX(x)).prawa * zmienna.znak) + kierunek * d })))
+      .flatMap((x) => [11, -11].map((d) => ({ x, y: py(wartosciW(dane.x, granica, os.doX(x)).prawa * znak) + kierunek * d })))
       .find((m) => m.y > 6 && m.y < wysokosc - 8 && !naLinii(m.x, m.y) && !podpisy.some((p) => Math.abs(p.x - m.x) < szer / 2 + 30 && Math.abs(p.y - m.y) < 16) && !uzyte.some(({ szczyt }) => Math.abs(os.doPx(szczyt.x) - m.x) < szer / 2 + 30 && Math.abs(py(szczyt.wartosc) - m.y) < 22));
 
     if (miejsce) podpisy.push({ ...miejsce, tekst: opis.granica, wartosc: 0 });
