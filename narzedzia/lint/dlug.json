@@ -935,7 +935,7 @@
   "pakiety/edycja/src/tabele-ramy.ts": {"typescript/no-non-null-assertion":11},
   "pakiety/edycja/src/uklad.ts": {"repo/argumenty-z-nazwa":1,"typescript/consistent-type-assertions":5,"typescript/no-non-null-assertion":53},
   "pakiety/edycja/src/warstwy-rygla.ts": {"typescript/no-non-null-assertion":3},
-  "pakiety/edycja/src/wyboczenie.ts": {"typescript/no-non-null-assertion":5},
+  "pakiety/edycja/src/wyboczenie.ts": {"typescript/no-non-null-assertion":3},
   "pakiety/edycja/src/wymiarowanie-rygla.ts": {"typescript/no-non-null-assertion":2},
   "pakiety/edycja/src/wymuszenia.ts": {"typescript/consistent-type-assertions":1,"typescript/no-non-null-assertion":1},
   "pakiety/edycja/src/zaczatki.ts": {"repo/argumenty-z-nazwa":1,"typescript/consistent-type-assertions":3,"typescript/no-non-null-assertion":8},

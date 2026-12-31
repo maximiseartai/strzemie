@@ -5,6 +5,7 @@
  */
 import { z } from 'zod';
 import { KLASY_TABLIC, ODDZIALYWANIA, wGranicach, zKsztaltStopy, zParametry, zPlyta, zProjekt, zSladAgenta, zZbrojenieSlupa, type KazdyMaZakres } from '@strzemie/silnik';
+import { kluczNazwy } from '@strzemie/silnik/wspolne';
 import { zElementSlup, zElementStopa, zMaterial } from '@strzemie/uklady';
 
 const id = z.string().min(1).max(40);
@@ -146,6 +147,24 @@ export function nazwaElementu(e: Element): string {
 }
 
 export const ileSztuk = (e: Element): number => e.ile ?? 1;
+
+export const nazwaSztuki = (e: Element, nr = 0): string => (ileSztuk(e) > 1 ? `${nazwaElementu(e)} ${nr + 1}` : nazwaElementu(e));
+
+export interface WskazanaSztuka {
+  readonly element: Element;
+  readonly nr?: number;
+}
+
+export function sztukiPoNazwie({ elementy }: Pick<Teczka, 'elementy'>, nazwana: string): readonly WskazanaSztuka[] {
+  const wprost = elementy.find((e) => e.id === nazwana);
+
+  if (wprost) return [{ element: wprost }];
+  const szukana = kluczNazwy(nazwana);
+  const calych = elementy.filter((e) => kluczNazwy(nazwaElementu(e)) === szukana);
+
+  return calych.length > 0 ? calych.map((element) => ({ element }))
+    : elementy.flatMap((element) => Array.from({ length: ileSztuk(element) }, (_, nr) => ({ element, nr })).filter(({ nr }) => kluczNazwy(nazwaSztuki(element, nr)) === szukana));
+}
 
 export const nowaTeczka = (nazwaTeczki = 'Strop'): Teczka =>
   ({ rodzaj: 'teczka', wersja: 1, nazwa: nazwaTeczki, elementy: [], polaczenia: [], ustawienia: { droga: 'reakcja', skladanie: 'zajecia' } });
