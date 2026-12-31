@@ -476,17 +476,17 @@ const doprowadzeniePretow: Warunek = (k, slad) => {
   const { zbrojenie, belka } = model.projekt;
   const opis = { id: 'doprowadzeniePretow', nazwa: 'Pręty dolne doprowadzone do podpór', grupa: 'konstrukcja', punkt: '9.2.1.4(1), 9.2.1.5', warunek: 'min', jednostka: 'cm²' } as const;
   /** Dolne pręty w przęśle od `x` do `sasiad` i te z nich, które dochodzą do `x`. Pręt przecięty w przegubie to osobne kawałki. */
-  const wOdcinku = (x: number, sasiad: number, gdzie: string, dochodzi: (g: GrupaPretow, k: { odX: number; doX: number }) => boolean) => {
+  const wOdcinku = ({ x, sasiad, gdzie, lico = x }: { x: number; sasiad: number; gdzie: string; lico?: number }, dochodzi: (g: GrupaPretow, k: { odX: number; doX: number }) => boolean) => {
     const [a, b] = [Math.min(x, sasiad), Math.max(x, sasiad)];
     // Sekcja o jednakowych prętach może przechodzić nad podporą, więc liczy się każda, która wchodzi w to przęsło, a nie ta, której środek w nim leży.
     const wPrzesle = Math.max(0, ...sekcjeRozciagane(k, 'dol', a, b).map(({ sekcja }) => polePretow(model, sekcja, 'dol')));
     if (wPrzesle === 0) return [];
     const doprowadzone = zbrojenie.prety.reduce((As, g, nr) => (g.polozenie === 'dol'
-      && model.kawalki[nr]!.some((k) => k.od < b && k.do > a && dochodzi(g, { odX: k.od, doX: k.do })) ? As + g.liczba * poleKola(g.srednica) : As), 0);
+      && model.kawalki[nr]!.some((k) => k.od < Math.max(lico, sasiad) - 1e-9 && k.do > Math.min(lico, sasiad) + 1e-9 && dochodzi(g, { odX: k.od, doX: k.do })) ? As + g.liczba * poleKola(g.srednica) : As), 0);
     return [{ x, gdzie, wPrzesle, doprowadzone }];
   };
   const kandydaci = [
-    ...styki(model).flatMap((styk) => wOdcinku(styk.podpora.x, styk.sasiad, `podpory ${styk.podpora.id}`, (g, k) => {
+    ...styki(model).flatMap((styk) => wOdcinku({ x: styk.podpora.x, sasiad: styk.sasiad, gdzie: `podpory ${styk.podpora.id}`, lico: styk.lico }, (g, k) => {
       const zapas = styk.skrajna || styk.przegub ? 0 : 10 * g.srednica;
       // Podpora bez szerokości: wystarczy, że pręt dochodzi do osi.
       return styk.podpora.szerokosc === 0 && (styk.skrajna || styk.przegub) ? zaLicem(model, styk, k) >= -zbrojenie.otulina : zaLicem(model, styk, k) > zapas - 1e-6;
@@ -494,7 +494,7 @@ const doprowadzeniePretow: Warunek = (k, slad) => {
     // Część, która leży na przegubie, ma w nim podporę skrajną.
     ...osiePrzegubow(model).filter((x) => belka.podpory.every((p) => Math.abs(p.x - x) > 1e-6)).flatMap((x) => ([1, -1] as const).flatMap((znak) => {
       const sasiad = najblizej(x, znak, [...belka.podpory.map((p) => p.x), ...osiePrzegubow(model), znak > 0 ? belka.dlugosc : 0]);
-      return sasiad === undefined ? [] : wOdcinku(x, sasiad, `przegubu w x = ${pl(x, 2)} m`, (_, k) => (znak > 0 ? k.odX : k.doX) === x);
+      return sasiad === undefined ? [] : wOdcinku({ x, sasiad, gdzie: `przegubu w x = ${pl(x, 2)} m` }, (_, k) => (znak > 0 ? k.odX : k.doX) === x);
     })),
   ];
   const n = najgorszy(kandydaci, (c) => c.wPrzesle / c.doprowadzone);

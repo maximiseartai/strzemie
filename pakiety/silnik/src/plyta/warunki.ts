@@ -234,7 +234,7 @@ const doprowadzeniePretow: Warunek = ({ plyta, model }, slad) => {
     const wPolowie = dolneWPrzesle(model, o);
     if (wPolowie === 0) return [];
     const czesc = o.skrajna ? 0.5 : 0.25;
-    const jest = plyta.zbrojenie.prety.reduce((As, g) => (g.polozenie === 'dol' && g.odX < Math.max(o.podpora.x, o.sasiad) && g.doX > Math.min(o.podpora.x, o.sasiad)
+    const jest = plyta.zbrojenie.prety.reduce((As, g) => (g.polozenie === 'dol' && g.odX < Math.max(o.lico, o.sasiad) - 1e-9 && g.doX > Math.min(o.lico, o.sasiad) + 1e-9
       && dochodzi(plyta, o, g, (o.skrajna ? 0 : 10 * g.srednica) - 1e-6) ? As + poleNaMetr(g) : As), 0);
     return [{ o, wPolowie, czesc, jest }];
   }), (c) => (c.czesc * c.wPolowie) / c.jest);
