@@ -25,7 +25,7 @@ Pulpit ma własny `package-lock.json`, więc kto używa tylko `npm start`, nie p
 | `Strzemie-…-windows-przenosne.exe` | pracownia i pendrive, bez instalacji | 105 MB |
 | `Strzemie-…-linux-x64.AppImage` | Linux | 118 MB |
 
-Wszystkie pięć buduje się na Macu (`npx electron-builder --mac --win --linux` w `aplikacja/pulpit`). Workflow [paczki.yml](../.github/workflows/paczki.yml) buduje je na trzech systemach i przechodzi na nich testy. Rusza tylko ręcznie: **Actions**, **Zbuduj aplikację na komputer**, **Run workflow**. Nie był jeszcze uruchomiony. Sam program bez instalatora buduje i sprawdza każda zmiana, na Windowsie i na Linuksie (`npm run bramka`).
+Wszystkie pięć buduje się na Macu (`npx electron-builder --mac --win --linux` w `aplikacja/pulpit`). Workflow [paczki.yml](../.github/workflows/paczki.yml) buduje je na trzech systemach i przechodzi na nich testy. Rusza tylko ręcznie: **Actions**, **Zbuduj aplikację na komputer**, **Run workflow**. Sam jeszcze nie był uruchomiony, ale 31.12.2026 te same kroki przeszły próbnie na Windowsie, macOS i Linuksie. Sam program bez instalatora buduje i sprawdza każda zmiana, na Windowsie i na Linuksie (`npm run bramka`).
 
 ## Dlaczego Electron, a nie Tauri
 
@@ -63,7 +63,22 @@ strzemie://app/api/…   ── zapis ──►   dokłada token        ── H
 | Linux | `~/.config/Strzemie` |
 | Wersja przenośna | `Strzemie-dane` obok pliku programu, a gdy nie da się tam pisać, katalog dla Windows |
 
-Otwiera go **Pomoc, Pokaż folder z danymi**. Odinstalowanie programu nie usuwa projektów.
+Otwiera go **Pomoc, Pokaż folder z danymi**. Odinstalowanie programu nie usuwa projektów, a po ponownej instalacji są na miejscu. Nowsza wersja zakłada się na starszą także wtedy, gdy program jest otwarty.
+
+### Od pobrania do pierwszej belki na Windowsie
+
+Zmierzone na Windowsie z GitHuba, na koncie bez praw administratora, z polskimi znakami i spacją w nazwie i z Pulpitem i Dokumentami w OneDrive. Pilnuje tego `e2e/instalator`, co noc i przy budowaniu paczek.
+
+| Krok | Czas |
+| --- | --- |
+| instalacja | 5 do 14 s, bez pytań i bez hasła administratora |
+| pierwsze uruchomienie, od kliknięcia do pytania „Co chcesz policzyć?” | 2 s |
+| nowsza wersja na starszą, przy otwartym programie | 6 do 8 s |
+| odinstalowanie | 2 s |
+
+Instalator ma 117 MB, a po instalacji program zajmuje 343 MB, z czego 251 MB to jeden plik Electrona. Do wycięcia zostaje tylko `dxcompiler.dll`, około 6 MB z pobierania. Nie wycinamy go, bo nowszy Chromium może go potrzebować do rysowania.
+
+Instalator na Windowsie buduje inny kompilator NSIS niż na Macu (`pakuj.mjs`). Nowszy uruchamia się tam przez plik `.cmd`, który gubi cudzysłowy i polskie litery.
 
 **Projekty z `npm start`.** Przy pierwszym uruchomieniu program szuka dawnej bazy w katalogu domowym i pyta, czy skopiować projekty. Na Macu nie zagląda na Biurko, do Dokumentów ani Pobranych, bo system pytałby o zgodę. Wtedy zostaje **Plik, Dodaj projekty z innej bazy**. Tamta baza się nie zmienia, a powtórzenie niczego nie podwaja.
 
@@ -101,7 +116,7 @@ Paczki nie są podpisane, więc każdy system ostrzega przy pierwszym uruchomien
 | Droga | Cena | Co daje | Ograniczenia |
 | --- | --- | --- | --- |
 | [Apple Developer Program](https://developer.apple.com/help/account/membership/fee-waivers) | 99 USD rocznie. Uczelnia i organizacja pożytku mogą prosić o zwolnienie, osoba prywatna nie | Mac otwiera program po zwykłym pytaniu, działają aktualizacje | dane osoby albo firmy są w podpisie |
-| [Microsoft Store](https://learn.microsoft.com/en-us/windows/apps/publish/get-started) | 0 zł, także dla osoby prywatnej | paczkę MSIX podpisuje Microsoft, nie ma żadnego ostrzeżenia, aktualizuje Windows | konto z dokumentem tożsamości, ocena przed publikacją, inny format paczki (`appx` w electron-builderze) |
+| [Microsoft Store](https://learn.microsoft.com/en-us/windows/apps/publish/get-started) | 0 zł, także dla osoby prywatnej | paczkę MSIX podpisuje Microsoft, nie ma żadnego ostrzeżenia, aktualizuje Windows | konto z dokumentem tożsamości, ocena przed publikacją, inny format paczki (`appx` w electron-builderze). **Odinstalowanie kasuje tam także projekty**, bo Windows [trzyma dane takiej paczki osobno](https://learn.microsoft.com/en-us/windows/msix/desktop/desktop-to-uwp-behind-the-scenes), więc trzeba by zapisywać je poza `AppData` |
 | [Certum Open Source](https://shop.certum.eu/code-signing.html) | 49 EUR za rok w chmurze | podpis z nazwiskiem autora. Ostrzeżenie zostaje, dopóki program nie zbierze pobrań | tylko osoba prywatna i otwarty kod, więc repozytorium potrzebuje licencji. Bez sprzedaży programu |
 | [Azure Artifact Signing](https://learn.microsoft.com/en-us/azure/artifact-signing/quickstart) | od 9,99 USD miesięcznie | jak wyżej, podpis prosto z GitHuba | w Unii tylko firmy i organizacje, nie osoby prywatne |
 | Zwykły certyfikat, na przykład [Certum](https://shop.certum.eu/code-signing.html) | od 209 EUR rocznie | jak wyżej | droższy EV [nie usuwa już ostrzeżenia](https://learn.microsoft.com/en-us/windows/apps/package-and-deploy/smartscreen-reputation) |

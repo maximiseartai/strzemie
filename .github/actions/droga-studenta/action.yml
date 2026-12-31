@@ -1,0 +1,11 @@
+name: Droga studenta
+description: Zakłada program na koncie bez praw administratora, z polskimi znakami w nazwie i folderami w OneDrive
+runs:
+  using: composite
+  steps:
+    - name: Starsza wersja, na którą założy się obecna
+      shell: bash
+      run: node aplikacja/pulpit/pakuj.mjs --win nsis --x64 -c.extraMetadata.version=0.0.1 -c.directories.output=paczki/starsze -c.compression=store
+    - name: Od instalatora do pierwszej belki, aktualizacja i odinstalowanie
+      shell: pwsh
+      run: ./aplikacja/pulpit/e2e/instalator/konto-studenta.ps1

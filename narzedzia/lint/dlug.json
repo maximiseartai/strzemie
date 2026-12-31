@@ -1,7 +1,7 @@
 {
   ".github/workflows/paczki.yml": {"repo/bez-komentarzy":7},
   ".github/workflows/publikuj.yml": {"repo/bez-komentarzy":5},
-  "aplikacja/pulpit/e2e/aplikacja.ts": {"anti-slop/require-readable-spacing":10,"repo/bez-komentarzy":7},
+  "aplikacja/pulpit/e2e/aplikacja.ts": {"anti-slop/require-readable-spacing":6,"repo/bez-komentarzy":6},
   "aplikacja/pulpit/e2e/droga.test.ts": {"anti-slop/require-readable-spacing":1,"repo/bez-komentarzy":1},
   "aplikacja/pulpit/e2e/paczka.ts": {"anti-slop/require-readable-spacing":4,"repo/bez-komentarzy":2},
   "aplikacja/pulpit/e2e/przygotuj.ts": {"anti-slop/require-readable-spacing":1,"repo/bez-komentarzy":2},
