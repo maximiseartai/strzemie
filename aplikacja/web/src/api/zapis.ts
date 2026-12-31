@@ -319,7 +319,7 @@ export const BRAK: Record<PowodBraku, string> = {
 
 /** @param kopia zapisana wersja ma inną nazwę i to na niej pracujemy dalej */
 async function wyslij(projekt: Tresc, zrodlo: Zrodlo | null, kopia = false): Promise<boolean> {
-  const { sesja } = dokument();
+  const { sesja, tresc: zrodlowa } = dokument();
   const niepotwierdzone = wyslane;
   const cel = niepotwierdzone !== null && !kopia ? await poNiepotwierdzonym(projekt, zrodlo) : zrodlo;
   wyslane = odcisk(projekt);
@@ -334,7 +334,7 @@ async function wyslij(projekt: Tresc, zrodlo: Zrodlo | null, kopia = false): Pro
   switch (odp.stan) {
     case 'ok':
       if (dokument().sesja === sesja) {
-        if (kopia) podmien(projekt);
+        if (kopia) podmien(dokument().tresc === zrodlowa ? projekt : { ...dokument().tresc, nazwa: projekt.nazwa });
         potwierdz(projekt, { id: odp.dane.id, rewizja: odp.dane.rewizja });
         // Od razu, bo karta otwarta za chwilę wzięłaby kopię, która nie wie o tym zapisie, i zapisałaby belkę drugi raz.
         zapiszKopie();

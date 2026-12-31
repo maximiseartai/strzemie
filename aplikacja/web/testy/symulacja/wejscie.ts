@@ -1,0 +1,8 @@
+import { polacz } from '../../src/agent/polaczenie.ts';
+import { rozwiazKonflikt, uruchomZapis, useZapis, jestZapisany } from '../../src/api/zapis.ts';
+import { cofnijNaEkranie, dokument, ponowNaEkranie } from '../../src/stan/dokument.ts';
+import { useProjekt, zakonczGest, zmienProjekt } from '../../src/stan/projekt.ts';
+
+export const strona = { polacz, uruchomZapis, useZapis, jestZapisany, rozwiazKonflikt, cofnijNaEkranie, ponowNaEkranie, dokument, useProjekt, zakonczGest, zmienProjekt };
+export type Strona = typeof strona;
+Object.assign(globalThis, { strona });

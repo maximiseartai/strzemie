@@ -30,10 +30,20 @@ export interface MostOkien extends Okno {
   zamknij(): void;
 }
 
+export interface Zegar {
+  teraz(): number;
+  zaplanuj(f: () => void, ms: number): () => void;
+}
+
+const ZEGAR_SYSTEMU: Zegar = {
+  teraz: () => Date.now(),
+  zaplanuj: (f, ms) => { const z = setTimeout(f, ms); z.unref(); return () => clearTimeout(z); },
+};
+
 const NAJWIECEJ_OKIEN = 3;
 const CZEKAJ_NA_PODLACZENIE_MS = 10_000;
 
-export function nowyMost(adres: () => string): MostOkien {
+export function nowyMost(adres: () => string, zegar: Zegar = ZEGAR_SYSTEMU): MostOkien {
   const okna = new Map<string, Otwarte>();
   let nr = 0;
   let kolejnosc = 0;
@@ -67,16 +77,16 @@ export function nowyMost(adres: () => string): MostOkien {
     if ('stan' in okno) return okno;
     const naCzlowieka = polecenie.co === 'usunZapisany';
     const czekaj = naCzlowieka ? CZEKAJ_NA_CZLOWIEKA_MS : CZEKAJ_NA_OKNO_MS;
-    const zlecenie: ZlecenieOkna = { nr: ++nr, kto, wazneDo: Date.now() + czekaj, polecenie };
+    const zlecenie: ZlecenieOkna = { nr: ++nr, kto, wazneDo: zegar.teraz() + czekaj, polecenie };
     return new Promise((gotowe) => {
       const oddaj = (o: Odpowiedz) => {
-        clearTimeout(zegar);
+        odwolaj();
         przerwij.removeEventListener('abort', przerwano);
         okno.czekaja.delete(zlecenie.nr);
         gotowe(zInnymiOknami(o, okno));
       };
       const przerwano = () => oddaj(odmowa(KOMUNIKATY.nieOdpowiada));
-      const zegar = setTimeout(() => oddaj(odmowa(naCzlowieka ? KOMUNIKATY.czlowiekNieOdpowiedzial : KOMUNIKATY.nieOdpowiada)), czekaj);
+      const odwolaj = zegar.zaplanuj(() => oddaj(odmowa(naCzlowieka ? KOMUNIKATY.czlowiekNieOdpowiedzial : KOMUNIKATY.nieOdpowiada)), czekaj);
       if (przerwij.aborted) return oddaj(odmowa(KOMUNIKATY.nieOdpowiada));
       przerwij.addEventListener('abort', przerwano, { once: true });
       okno.czekaja.set(zlecenie.nr, oddaj);
@@ -91,7 +101,7 @@ export function nowyMost(adres: () => string): MostOkien {
       do id = randomBytes(3).toString('hex'); while (okna.has(id));
       const o: Otwarte = { id, klucz: randomBytes(24).toString('base64url'), nazwa, ostatnio: ++kolejnosc, nadaj: null, czekaja: new Map() };
       okna.set(id, o);
-      setTimeout(() => { if (o.nadaj === null) usun(o); }, CZEKAJ_NA_PODLACZENIE_MS).unref();
+      zegar.zaplanuj(() => { if (o.nadaj === null) usun(o); }, CZEKAJ_NA_PODLACZENIE_MS);
       return { id, klucz: o.klucz };
     },
     podlacz: (klucz, nadaj) => {
