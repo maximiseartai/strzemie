@@ -37,11 +37,13 @@ const TRWANIE_S = 1.4;
 
 const ZAPALONE_NA_S = 0.45;
 
-const NAJDLUZSZA_KLATKA_S = 0.1;
+const NAJDLUZSZA_KLATKA_S = 0.25;
 
 const NAD_WSZYSTKIM = 6;
 
 const KRESKA_PX = 9;
+
+const POGRUB_PX = { wypada: 2, przesuwany: 1, sladPoWypadnieciu: 3, sladPoPrzesunieciu: 0 };
 
 const NAJKROTSZA_KRESKA_M = 0.06;
 
@@ -124,30 +126,53 @@ export function ZbrojenieWZmianie({ przed, po, trwa, odRazu, opoznienieS, onKoni
   }, -2);
 
   const kolor = useMemo(() => new Color(naHex('var(--chwyt)')), []);
-  const zapalony = useZwalniane(() => zasoby.materialWyrozniony('pret', kolor, null), [zasoby, kolor]);
   const szerokoscPx = useThree((s) => s.size.width);
   const kreska = useRef({ value: NAJKROTSZA_KRESKA_M }).current;
   kreska.value = Math.max(NAJKROTSZA_KRESKA_M, (KRESKA_PX * otoczenie.dlugosc) / (CZESC_OKNA_NA_BELKE * szerokoscPx));
 
-  const przerywany = useZwalniane(() => zasoby.materialWyrozniony('pret', kolor, kreska), [zasoby, kolor, kreska]);
-  const [stojace, zmieniane] = useMemo(() => [prety.filter((q) => !zmieniaMiejsce(q)), prety.filter(zmieniaMiejsce)], [prety]);
+  const [stojace, przesuwane, wypadajace] = useMemo(() => {
+    const zmieniane = prety.filter(zmieniaMiejsce);
+
+    return [prety.filter((q) => !zmieniaMiejsce(q)), zmieniane.filter((q) => q.dokad !== null), zmieniane.filter((q) => q.dokad === null)];
+  }, [prety]);
+
   const macierz = useCallback((q: PretWZmianie, postep: number) => macierzPreta(q, postep, otoczenie), [otoczenie]);
   const wspolne = { geometria: geometriaPreta, atrybuty: atrybutyPretow, zegar };
 
   return (
     <>
       <Warstwa {...wspolne} elementy={stojace} macierz={macierz} material={zasoby.materialy.prety} />
-      <Warstwa {...wspolne} elementy={zmieniane} macierz={macierz} material={zasoby.materialy.prety} zapalony={zapalony} />
-      <Warstwa {...wspolne} elementy={zmieniane} macierz={sladPreta} material={przerywany} porzadek={NAD_WSZYSTKIM} />
+      <PretyZeSladem {...wspolne} elementy={przesuwane} macierz={macierz} zasoby={zasoby} kolor={kolor} kreska={kreska} pogrubPx={POGRUB_PX.przesuwany} pogrubSladPx={POGRUB_PX.sladPoPrzesunieciu} />
+      <PretyZeSladem {...wspolne} elementy={wypadajace} macierz={macierz} zasoby={zasoby} kolor={kolor} kreska={kreska} pogrubPx={POGRUB_PX.wypada} pogrubSladPx={POGRUB_PX.sladPoWypadnieciu} />
       {typy.map((typ) => <StrzemionaWZmianie key={typ.klucz} typ={typ} zegar={zegar} otoczenie={otoczenie} zasoby={zasoby} kolor={kolor} kreska={kreska} />)}
+    </>
+  );
+}
+
+interface PropsPretowZeSladem extends Omit<PropsWarstwy<PretWZmianie>, 'material' | 'zapalony' | 'porzadek'> {
+  zasoby: Zasoby;
+  kolor: Color;
+  kreska: { value: number };
+  pogrubPx: number;
+  pogrubSladPx: number;
+}
+
+function PretyZeSladem({ zasoby, kolor, kreska, pogrubPx, pogrubSladPx, ...warstwa }: PropsPretowZeSladem) {
+  const zapalony = useZwalniane(() => zasoby.materialWyrozniony('pret', kolor, pogrubPx), [zasoby, kolor, pogrubPx]);
+  const przerywany = useZwalniane(() => zasoby.materialWyrozniony('pret', kolor, pogrubSladPx, kreska), [zasoby, kolor, pogrubSladPx, kreska]);
+
+  return (
+    <>
+      <Warstwa {...warstwa} material={zasoby.materialy.prety} zapalony={zapalony} />
+      <Warstwa {...warstwa} macierz={sladPreta} material={przerywany} porzadek={NAD_WSZYSTKIM} />
     </>
   );
 }
 
 function StrzemionaWZmianie({ typ: { osie, srednica, strzemiona }, zegar, otoczenie, zasoby, kolor, kreska }: { typ: TypStrzemionWZmianie; zegar: Zegar; otoczenie: Otoczenie; zasoby: Zasoby; kolor: Color; kreska: { value: number } }) {
   const zwykly = useZwalniane(() => zasoby.materialStrzemion(srednica, false), [zasoby, srednica]);
-  const zapalony = useZwalniane(() => zasoby.materialWyrozniony('strzemie', kolor, null), [zasoby, kolor]);
-  const przerywany = useZwalniane(() => zasoby.materialWyrozniony('strzemie', kolor, kreska), [zasoby, kolor, kreska]);
+  const zapalony = useZwalniane(() => zasoby.materialWyrozniony('strzemie', kolor, POGRUB_PX.wypada), [zasoby, kolor]);
+  const przerywany = useZwalniane(() => zasoby.materialWyrozniony('strzemie', kolor, POGRUB_PX.sladPoWypadnieciu, kreska), [zasoby, kolor, kreska]);
   const [zostaja, wypadaja] = useMemo(() => [strzemiona.filter((s) => s.dokad !== null), strzemiona.filter((s) => s.dokad === null)], [strzemiona]);
   const geometria = useCallback(() => geometriaStrzemienia(osie, srednica), [osie, srednica]);
   const macierz = useCallback((s: StrzemieWZmianie, postep: number) => macierzStrzemienia(s, postep, otoczenie), [otoczenie]);

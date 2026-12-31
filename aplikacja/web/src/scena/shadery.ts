@@ -338,15 +338,17 @@ vec3 zebruj(vec3 n, float zebra, float fi, out float cien) {
 `;
 
 const EKRAN = `
-#ifdef PIKSELI
+#ifdef WYROZNIONY
 uniform vec2 uEkran;
+uniform float uPogrubPx;
 #endif
 `;
 
 const POGRUB = `
-#ifdef PIKSELI
+#ifdef WYROZNIONY
   vec2 wBok = (projectionMatrix * viewMatrix * vec4(obroc(normal, p.x), 0.0)).xy * uEkran;
-  gl_Position.xy += normalize(wBok + 1e-6) * PIKSELI / uEkran * gl_Position.w;
+  float widoczny = step(1e-4, length(instanceMatrix[1].xyz));
+  gl_Position.xy += widoczny * normalize(wBok + 1e-6) * uPogrubPx / uEkran * gl_Position.w;
 #endif
 `;
 
@@ -859,8 +861,8 @@ export function utworzZasoby() {
       m.addEventListener('dispose', () => { if (dwoiste.includes(m)) dwoiste.splice(dwoiste.indexOf(m), 1); });
       return m;
     },
-    materialWyrozniony(co: 'pret' | 'strzemie', kolorWyroznienia: Color, kreska: { value: number } | null): ShaderMaterial {
-      const m = zWariantem(material(co === 'pret' ? PRET_V : STRZEMIE_V, STAL + WYROZNIENIE_F, kreska ? { defines: { PRZERYWANY: '1', PIKSELI: '3.0' }, depthTest: false, transparent: true } : { defines: { PIKSELI: '2.0' } }, { uWyroznienie: { value: kolorWyroznienia }, uFi: { value: 0 }, uKreska: kreska ?? { value: 1 } }), przestrzen);
+    materialWyrozniony(co: 'pret' | 'strzemie', kolorWyroznienia: Color, pogrubPx: number, kreska: { value: number } | null = null): ShaderMaterial {
+      const m = zWariantem(material(co === 'pret' ? PRET_V : STRZEMIE_V, STAL + WYROZNIENIE_F, kreska ? { defines: { WYROZNIONY: '1', PRZERYWANY: '1' }, depthTest: false, transparent: true } : { defines: { WYROZNIONY: '1' } }, { uPogrubPx: { value: pogrubPx }, uWyroznienie: { value: kolorWyroznienia }, uFi: { value: 0 }, uKreska: kreska ?? { value: 1 } }), przestrzen);
       dwoiste.push(m);
       m.addEventListener('dispose', () => { if (dwoiste.includes(m)) dwoiste.splice(dwoiste.indexOf(m), 1); });
 

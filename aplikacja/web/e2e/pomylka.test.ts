@@ -10,9 +10,27 @@ const LISTA = policzPomylki(STARTOWA);
 
 const mozliwa = (id: MozliwaPomylka['id']): MozliwaPomylka => LISTA.find((p): p is MozliwaPomylka => p.ok && p.id === id)!;
 
-const zPomylka = (page: Page) => page.getByRole('figure').filter({ has: page.getByRole('group', { name: 'Belka z pomyłką' }) });
+const naEkranie = (tekst: string): string => tekst.replaceAll('fi ', '⌀');
 
-async function otworzPomylke(page: Page): Promise<void> {
+const zProjektu = (page: Page) => page.getByRole('group', { name: 'Belka jak w projekcie', exact: true });
+
+const pomylona = (page: Page) => page.getByRole('group', { name: 'Belka z pomyłką', exact: true });
+
+const zPomylka = (page: Page) => page.getByRole('figure').filter({ has: pomylona(page) });
+
+const suwak = (page: Page) => page.getByRole('slider', { name: 'Obciążenie obu belek' });
+
+const skutek = (page: Page) => page.getByRole('status').filter({ hasText: mozliwa('coDrugieStrzemie').skutek });
+
+const KOLEJNE_CHWILE = ['obciążenie z projektu', 'tuż przed pęknięciem', 'po pęknięciu'] as const;
+
+const BEZ_RUCHU = { contextOptions: { reducedMotion: 'reduce' } } as const;
+
+const BELKA_NA_OBRAZIE = { od: 0.35, do: 0.75 };
+
+const POD_BELKA_NA_OBRAZIE = { od: 0.78, do: 1 };
+
+async function przejdzDoPomylki(page: Page): Promise<void> {
   const wejscie = page.getByRole('button', { name: 'Błąd na budowie' });
 
   if (!(await wejscie.isVisible())) await zamknijGrupe(page);
@@ -21,69 +39,10 @@ async function otworzPomylke(page: Page): Promise<void> {
   await expect(page.getByRole('heading', { name: 'Co, jeśli na budowie ktoś się pomyli?' })).toBeVisible();
 }
 
-test('druga belka zjeżdża spod pierwszej, traci co drugie strzemię i staje obok', async ({ page }) => {
+async function otworzPomylke(page: Page): Promise<void> {
   await page.goto('/');
-  await otworzPomylke(page);
-
-  await expect(page.getByRole('group', { name: 'Belka jak w projekcie' })).toBeVisible();
-  await expect(zPomylka(page)).toHaveAttribute('data-etap', 'stoi');
-  await expect(zPomylka(page)).toContainText(mozliwa('coDrugieStrzemie').zmiana);
-  await expect(page.getByRole('radio', { name: NAZWY_POMYLEK.coDrugieStrzemie })).toBeChecked();
-  await expect(page.getByRole('radio')).toHaveCount(POMYLKI.length);
-
-  const [gora, dol] = await Promise.all([page.getByRole('group', { name: 'Belka jak w projekcie' }).boundingBox(), page.getByRole('group', { name: 'Belka z pomyłką' }).boundingBox()]);
-  await expect.poll(async () => (await page.getByRole('group', { name: 'Belka z pomyłką' }).boundingBox())!.y).toBeGreaterThanOrEqual(gora!.y + gora!.height - 1);
-  expect(dol!.width).toBeCloseTo(gora!.width, 0);
-});
-
-test('pomyłkę wybiera się strzałkami, a Esc wraca do belki, która się nie zmieniła', async ({ page, serwer }) => {
-  await page.goto('/');
-  const przedtem = await odpowiedz(page).textContent();
-  await otworzPomylke(page);
-  await page.getByRole('radio', { name: NAZWY_POMYLEK.coDrugieStrzemie }).focus();
-
-  for (const id of ['gorneNaDole', 'zgubionyPret', 'pretyOsiadly'] as const) {
-    await page.keyboard.press('ArrowDown');
-    await expect(page.getByRole('radio', { name: NAZWY_POMYLEK[id] })).toBeChecked();
-    await expect(zPomylka(page)).toContainText(mozliwa(id).zmiana);
-  }
-
-  await page.keyboard.press('Escape');
-  await expect(odpowiedz(page)).toHaveText(przedtem!);
-  expect(await serwer.lista()).toEqual([]);
-});
-
-test.describe('mniej ruchu', () => {
-  test.use({ contextOptions: { reducedMotion: 'reduce' } });
-
-  test('druga belka od razu stoi obok, bez zjazdu', async ({ page }) => {
-    await page.goto('/');
-    await otworzPomylke(page);
-    await expect(zPomylka(page)).toHaveAttribute('data-etap', 'stoi');
-    await expect(zPomylka(page)).toHaveCSS('transition-duration', '0s');
-  });
-
-  test('zamiast filmu są kolejne nieruchome chwile', async ({ page }) => {
-    await page.goto('/');
-    await otworzPomylke(page);
-
-    await page.getByRole('button', { name: 'Pokaż od razu' }).click();
-
-    const dalej = page.getByRole('button', { name: 'Następna chwila' });
-    await expect(dalej).toBeVisible();
-
-    while (await dalej.isVisible()) await dalej.click();
-
-    await expect(page.getByRole('button', { name: 'Od nowa' })).toBeVisible();
-    await expect(page.getByText(mozliwa('coDrugieStrzemie').skutek)).toBeVisible();
-  });
-});
-
-const suwak = (page: Page) => page.getByRole('slider', { name: 'Obciążenie obu belek' });
-
-const skutek = (page: Page) => page.getByRole('status').filter({ hasText: mozliwa('coDrugieStrzemie').skutek });
-
-const KOLEJNE_CHWILE = ['obciążenie z projektu', 'tuż przed pęknięciem', 'po pęknięciu'] as const;
+  await przejdzDoPomylki(page);
+}
 
 async function odPoczatku(page: Page): Promise<void> {
   await suwak(page).fill('0');
@@ -96,8 +55,31 @@ async function doPekniecia(page: Page): Promise<void> {
   await expect(skutek(page)).toHaveCount(1);
 }
 
+async function rozowePiksele(page: Page, pas: { od: number; do: number }): Promise<number> {
+  const { x, y, width, height } = (await pomylona(page).boundingBox())!;
+  const png = await page.screenshot({ clip: { x: x + width * 0.2, y: y + height * pas.od, width: width * 0.6, height: height * (pas.do - pas.od) } });
+
+  return page.evaluate(async (obraz) => {
+    const mapa = await createImageBitmap(await (await fetch(`data:image/png;base64,${obraz}`)).blob());
+    const plotno = new OffscreenCanvas(mapa.width, mapa.height).getContext('2d')!;
+    plotno.drawImage(mapa, 0, 0);
+    const { data } = plotno.getImageData(0, 0, mapa.width, mapa.height);
+
+    return data.reduce((ile, czerwony, i) => (i % 4 === 0 && czerwony - data[i + 1]! > 60 ? ile + 1 : ile), 0);
+  }, png.toString('base64'));
+}
+
+test('druga belka zjeżdża spod pierwszej, traci co drugie strzemię i staje obok', async ({ page }) => {
+  await otworzPomylke(page);
+  await expect(zProjektu(page)).toBeVisible();
+  await expect(zPomylka(page)).toHaveAttribute('data-etap', 'stoi');
+
+  const [gora, dol] = [(await zProjektu(page).boundingBox())!, (await pomylona(page).boundingBox())!];
+  expect(dol.y).toBeGreaterThanOrEqual(gora.y + gora.height - 1);
+  expect(dol.width).toBeCloseTo(gora.width, 0);
+});
+
 test('ten sam ciężar rośnie na obu belkach, a o wyniku program mówi dopiero, gdy belka z pomyłką pęknie', async ({ page }) => {
-  await page.goto('/');
   await otworzPomylke(page);
   await expect(skutek(page)).toHaveCount(0);
 
@@ -122,40 +104,88 @@ test('ten sam ciężar rośnie na obu belkach, a o wyniku program mówi dopiero,
   await expect(skutek(page)).toHaveCount(0);
 });
 
-test('strona nie ma błędów dostępności, także po pęknięciu', async ({ page }) => {
-  await page.goto('/');
-  await otworzPomylke(page);
-  await expect(zPomylka(page)).toHaveAttribute('data-etap', 'stoi');
-  await bezUwag(page, 'Błąd na budowie', { takzeLekkie: true });
-  await page.getByRole('button', { name: 'Pokaż od razu' }).click();
-  await odPoczatku(page);
-  await doPekniecia(page);
+test.describe('mniej ruchu', () => {
+  test.use(BEZ_RUCHU);
 
-  await bezUwag(page, 'Błąd na budowie po pęknięciu', { takzeLekkie: true });
-});
+  test('druga belka od razu stoi obok, a po brakującym zbrojeniu został tylko ślad w belce', async ({ page }) => {
+    await otworzPomylke(page);
+    await expect(zPomylka(page)).toHaveAttribute('data-etap', 'stoi');
+    await expect(zPomylka(page)).toHaveCSS('transition-duration', '0s');
 
-test('suwak złapany myszą nie dostaje ramki, a złapany klawiszem Tab dostaje', async ({ page }) => {
-  await page.goto('/');
-  await otworzPomylke(page);
-  await page.getByRole('button', { name: 'Pokaż od razu' }).click();
-  await suwak(page).click();
-  await expect(suwak(page)).toBeFocused();
-  await expect(suwak(page)).toHaveCSS('outline-style', 'none');
+    for (const id of ['coDrugieStrzemie', 'zgubionyPret'] as const) {
+      await page.getByRole('radio', { name: NAZWY_POMYLEK[id] }).check();
+      await expect.poll(() => rozowePiksele(page, BELKA_NA_OBRAZIE)).toBeGreaterThan(200);
+      expect(await rozowePiksele(page, POD_BELKA_NA_OBRAZIE)).toBe(0);
+    }
+  });
 
-  await page.keyboard.press('Shift+Tab');
-  await page.keyboard.press('Tab');
-  await expect(suwak(page)).toBeFocused();
-  await expect(suwak(page)).toHaveCSS('outline-style', 'solid');
+  test('zamiast filmu są kolejne nieruchome chwile', async ({ page }) => {
+    await otworzPomylke(page);
+    await page.getByRole('button', { name: 'Pokaż od razu' }).click();
+
+    const dalej = page.getByRole('button', { name: 'Następna chwila' });
+    await expect(dalej).toBeVisible();
+
+    while (await dalej.isVisible()) await dalej.click();
+
+    await expect(page.getByRole('button', { name: 'Od nowa' })).toBeVisible();
+    await expect(page.getByText(mozliwa('coDrugieStrzemie').skutek)).toBeVisible();
+  });
+
+  test('pomyłkę wybiera się strzałkami, a Esc wraca do belki, która się nie zmieniła', async ({ page, serwer }) => {
+    await page.goto('/');
+    const przedtem = await odpowiedz(page).textContent();
+    await przejdzDoPomylki(page);
+    await expect(page.getByRole('radio')).toHaveCount(POMYLKI.length);
+    await expect(zPomylka(page)).toContainText(naEkranie(mozliwa('coDrugieStrzemie').zmiana));
+    await page.getByRole('radio', { name: NAZWY_POMYLEK.coDrugieStrzemie }).focus();
+
+    for (const id of ['gorneNaDole', 'zgubionyPret', 'pretyOsiadly'] as const) {
+      await page.keyboard.press('ArrowDown');
+      await expect(page.getByRole('radio', { name: NAZWY_POMYLEK[id] })).toBeChecked();
+      await expect(zPomylka(page)).toContainText(naEkranie(mozliwa(id).zmiana));
+    }
+
+    await page.keyboard.press('Escape');
+    await expect(odpowiedz(page)).toHaveText(przedtem!);
+    expect(await serwer.lista()).toEqual([]);
+  });
+
+  test('strona nie ma błędów dostępności', async ({ page }) => {
+    await otworzPomylke(page);
+    await expect(zPomylka(page)).toHaveAttribute('data-etap', 'stoi');
+    await bezUwag(page, 'Błąd na budowie', { takzeLekkie: true });
+  });
+
+  test('strona nie ma błędów dostępności także po pęknięciu', async ({ page }) => {
+    await otworzPomylke(page);
+    await page.getByRole('button', { name: 'Pokaż od razu' }).click();
+    await odPoczatku(page);
+    await doPekniecia(page);
+    await bezUwag(page, 'Błąd na budowie po pęknięciu', { takzeLekkie: true });
+  });
+
+  test('suwak złapany myszą nie dostaje ramki, a złapany klawiszem Tab dostaje', async ({ page }) => {
+    await otworzPomylke(page);
+    await page.getByRole('button', { name: 'Pokaż od razu' }).click();
+    await suwak(page).click();
+    await expect(suwak(page)).toBeFocused();
+    await expect(suwak(page)).toHaveCSS('outline-style', 'none');
+
+    await page.keyboard.press('Shift+Tab');
+    await page.keyboard.press('Tab');
+    await expect(suwak(page)).toBeFocused();
+    await expect(suwak(page)).toHaveCSS('outline-style', 'solid');
+  });
 });
 
 for (const okno of [{ width: 1366, height: 690 }, { width: 1280, height: 640 }]) {
   test.describe(`okno laptopa ${okno.width} na ${okno.height}`, () => {
-    test.use({ viewport: okno });
+    test.use({ ...BEZ_RUCHU, viewport: okno });
 
     test('obie belki, suwak i odpowiedź widać naraz, bez przewijania', async ({ page }) => {
-      await page.goto('/');
       await otworzPomylke(page);
-      const belki = [page.getByRole('group', { name: 'Belka jak w projekcie' }), page.getByRole('group', { name: 'Belka z pomyłką' })];
+      const belki = [zProjektu(page), pomylona(page)];
 
       await expect(zPomylka(page)).toHaveAttribute('data-etap', 'stoi');
       await expect(page.getByRole('radio').last()).toBeInViewport({ ratio: 1 });
