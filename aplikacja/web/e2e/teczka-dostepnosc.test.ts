@@ -1,17 +1,12 @@
 /** Te same zasady dostępności co na ekranach belki, na każdym ekranie stropu, i droga bez myszy. */
-import { AxeBuilder } from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
+import { zbadaj } from './badanie.ts';
 import { expect, odpowiedz, otworzWidok, test } from './zaplecze.ts';
 
 test.use({ pierwszyRaz: true });
 
-async function bezUwag(page: Page): Promise<void> {
-  // Kontrast liczy się dopiero wtedy, gdy nic się nie przenika.
-  await page.waitForTimeout(400);
-  const { violations } = await new AxeBuilder({ page }).analyze();
-  expect.soft(violations.filter((v) => v.impact === 'serious' || v.impact === 'critical')
-    .flatMap((v) => v.nodes.map((n) => `${v.id}: ${n.target.join(' ')} | ${n.any[0]?.message ?? v.help}`))).toEqual([]);
-}
+const bezUwag = (page: Page) => zbadaj(page, test.info().title);
+
 const otworz = async (page: Page) => {
   await page.goto('/');
   await page.getByRole('button', { name: 'Strop', exact: true }).click();
@@ -21,6 +16,7 @@ const otworz = async (page: Page) => {
 /** Bez myszy: strzałki na rysunku wybierają sztukę, tu od dołu stropu. */
 const zaznacz = async (page: Page, nazwa: string) => {
   const rysunek = page.getByRole('group', { name: /^Strop w przestrzeni/ });
+
   for (let i = 0; i < 4 && !(await page.getByRole('region', { name: nazwa, exact: true }).isVisible()); i++) await rysunek.press('ArrowUp');
   await expect(page.getByRole('region', { name: nazwa, exact: true })).toBeVisible();
 };
