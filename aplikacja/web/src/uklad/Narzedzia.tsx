@@ -146,7 +146,6 @@ function OpcjeNarzedzia() {
   }
 }
 
-
 const JAK_RYSUJESZ = [{ wartosc: 'plasko', etykieta: 'Na płasko' }, { wartosc: 'przestrzen', etykieta: 'W przestrzeni' }] as const;
 
 function OpcjePreta() {

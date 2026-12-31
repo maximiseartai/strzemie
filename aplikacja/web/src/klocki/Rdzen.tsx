@@ -145,7 +145,6 @@ function wzory(sposob: SposobRdzenia, ukosny: boolean): string {
     : String.raw`e_y = -\frac{1}{A}\left(\frac{I_z}{a_y} + \frac{I_{yz}}{a_z}\right),\quad e_z = -\frac{1}{A}\left(\frac{I_{yz}}{a_y} + \frac{I_y}{a_z}\right)`;
 }
 
-
 const para = (q: XY): string => `(${cm(q.x)}; ${cm(q.y)})`;
 
 /** Tabela kroków, taka jak w projekcie: współrzędne odcinkowe każdej osi i to, co z niej wynika. Wiersz pokazuje swój krok na rysunku. */

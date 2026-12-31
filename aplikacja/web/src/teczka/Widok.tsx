@@ -6,7 +6,6 @@ import { patrz } from './widok.ts';
 import { UstawieniaSiatki } from '../siatka/UstawieniaSiatki.tsx';
 import css from '../scena/widok.module.css';
 
-
 /** Z rzutu kierunek prowadzi do 3D, bo na rzucie patrzy się tylko z góry. */
 export function patrzNaStrop(id: IdWidoku): void {
   useStrop.setState({ kamera: id });

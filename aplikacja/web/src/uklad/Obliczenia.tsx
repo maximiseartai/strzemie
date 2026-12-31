@@ -18,6 +18,7 @@ import { opisKombinacji } from '@strzemie/edycja/schematy';
 import { ustaw, useRysowanie } from './stan.ts';
 import { najgorszeSlupy, najgorszeStopy, najwiekszyMomentRygla, SKRAJNE_SLUPA, zestawienia, ZESTAW_STOPY, zPlaszczyzny } from './zestawienia.ts';
 import css from './obliczenia.module.css';
+import cssSkladanej from '../ui/skladana.module.css';
 
 const STANY = [{ wartosc: 'sgn', etykieta: 'Obliczeniowe' }, { wartosc: 'charakterystyczna', etykieta: 'Charakterystyczne' }, { wartosc: 'quasiStala', etykieta: 'Prawie stałe' }] as const satisfies readonly { wartosc: StanKombinacji; etykieta: string }[];
 
@@ -39,10 +40,10 @@ export function ObliczeniaRamy() {
 
 type Opis = (k: KombinacjaRamy) => string;
 
-const Tabela = ({ nazwa, children, obok }: { nazwa: string; children: ReactNode; obok?: ReactNode }) => (
+const Tabela = ({ nazwa, children, obok, naWaskim }: { nazwa: string; children: ReactNode; obok?: ReactNode; naWaskim?: keyof typeof cssSkladanej }) => (
   <section aria-label={nazwa}>
     <div className={css.tytul}><h2>{nazwa}</h2>{obok}</div>
-    <div className={css.przewin} tabIndex={0} role="region" aria-label={`Tabela: ${nazwa}`}><table>{children}</table></div>
+    <div className={`${css.przewin} ${naWaskim ? cssSkladanej[naWaskim] : ''}`} tabIndex={0} role="region" aria-label={`Tabela: ${nazwa}`}><table>{children}</table></div>
   </section>
 );
 
@@ -67,10 +68,12 @@ function Komorka({ wartosc, pod, k, opis, nazwa, onOtworz }: { wartosc: string; 
 
 const modul = (v: number, w: 'moment' | 'sila') => liczba(Math.abs(v), w);
 
+const KOLUMNY_RYGLA = ['M lewy, kNm', 'M w przęśle, kNm', 'M prawy, kNm', 'V lewa, kN', 'V prawa, kN', 'N, kN'] as const;
+
 function Rygle({ u, rygle, opis }: { u: Uklad; rygle: readonly ZestawienieRygla[]; opis: Opis }) {
   return (
-    <Tabela nazwa="Rygle">
-      <thead><tr><th scope="col">Rygiel</th><th scope="col">M lewy, kNm</th><th scope="col">M w przęśle, kNm</th><th scope="col">M prawy, kNm</th><th scope="col">V lewa, kN</th><th scope="col">V prawa, kN</th><th scope="col">N, kN</th></tr></thead>
+    <Tabela nazwa="Rygle" naWaskim="poTrzy">
+      <thead><tr><th scope="col">Rygiel</th>{KOLUMNY_RYGLA.map((kolumna) => <th key={kolumna} scope="col">{kolumna}</th>)}</tr></thead>
       <tbody>
         {rygle.map((w) => {
           const p = pret(u, w.pret);
@@ -101,8 +104,8 @@ function Slupy({ u, slupy, opis }: { u: Uklad; slupy: readonly ZestawienieSlupa[
   const wersje = new Set(slupy.map((s) => s.strona));
   const wiersze = osobno ? slupy : najgorszeSlupy(slupy);
   return (
-    <Tabela nazwa="Słupy" obok={wersje.size > 1 ? <Przycisk znak={Layers2} aria-pressed={osobno} onClick={() => ustawOsobno(!osobno)}>Każda rama osobno</Przycisk> : null}>
-      <thead><tr><th scope="col">Słup</th>{osobno ? <th scope="col" className={css.lewa}>Rama</th> : null}{SKRAJNE_SLUPA.map((s) => <th key={s.co} scope="col">{s.nazwa}</th>)}</tr></thead>
+    <Tabela nazwa="Słupy" naWaskim="poDwa" obok={wersje.size > 1 ? <Przycisk znak={Layers2} aria-pressed={osobno} onClick={() => ustawOsobno(!osobno)}>Każda rama osobno</Przycisk> : null}>
+      <thead><tr><th scope="col">Słup</th>{osobno ? <th scope="col" className={css.lewa} data-pod-nazwa="">Rama</th> : null}{SKRAJNE_SLUPA.map((s) => <th key={s.co} scope="col">{s.nazwa}</th>)}</tr></thead>
       <tbody>
         {wiersze.map((w) => {
           const nazwa = nazwaPreta(u, pret(u, w.pret));
@@ -110,7 +113,7 @@ function Slupy({ u, slupy, opis }: { u: Uklad; slupy: readonly ZestawienieSlupa[
           const otworz = daSieOtworzycSlup(u, pret(u, w.pret));
           return (
             <tr key={`${w.pret}${strona ?? ''}`}>
-              <th scope="row">{nazwa}</th>{strona ? <td className={css.rama}>{RAMA[strona]}</td> : null}
+              <th scope="row">{nazwa}</th>{strona ? <td className={css.rama} data-pod-nazwa="">{RAMA[strona]}</td> : null}
               {SKRAJNE_SLUPA.map(({ co, nazwa: naglowek, glowna }) => {
                 const k = w[co];
                 if (!k) return <td key={co}><span className={css.brak}>0</span></td>;

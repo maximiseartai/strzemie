@@ -1,0 +1,62 @@
+@container strona (max-width: 36rem) {
+  div:is(.poDwa, .poTrzy) {
+    overflow: visible;
+  }
+  .poDwa {
+    --obok-siebie: 2;
+  }
+  .poTrzy {
+    --obok-siebie: 3;
+  }
+  :is(.poDwa, .poTrzy) :is(table, thead, tbody) {
+    display: block;
+  }
+  :is(.poDwa, .poTrzy) thead {
+    position: sticky;
+    z-index: 1;
+    top: calc(-1 * var(--odstep-grupy));
+    background: var(--tlo);
+  }
+  :is(.poDwa, .poTrzy) table tr {
+    display: grid;
+    grid-template-columns: 4.5rem repeat(var(--obok-siebie), minmax(0, 1fr));
+    gap: var(--odstep-rzeczy);
+    padding: var(--odstep-rzeczy) 0;
+    border-bottom: var(--linia);
+  }
+  :is(.poDwa, .poTrzy) table tr > :is(th, td) {
+    height: auto;
+    padding: 0;
+    border: 0;
+    line-height: 1.5;
+    text-align: right;
+    white-space: normal;
+  }
+  :is(.poDwa, .poTrzy) table tr > td:not(:has(button)) {
+    padding-right: var(--odstep-rzeczy);
+  }
+  :is(.poDwa, .poTrzy) table thead tr > th {
+    padding-right: var(--odstep-rzeczy);
+    font-size: var(--t-1);
+    line-height: 1.25;
+  }
+  :is(.poDwa, .poTrzy) table tr > th:first-child {
+    position: static;
+    grid-row: 1 / span 2;
+    padding-right: 0;
+    text-align: left;
+  }
+  :is(.poDwa, .poTrzy) table tr > [data-pod-nazwa] {
+    align-self: end;
+    grid-row: 2;
+    grid-column: 1;
+    text-align: left;
+  }
+  :is(.poDwa, .poTrzy) table button {
+    min-width: 0;
+    padding: 0 var(--odstep-rzeczy);
+  }
+  :is(.poDwa, .poTrzy) table small {
+    white-space: normal;
+  }
+}
