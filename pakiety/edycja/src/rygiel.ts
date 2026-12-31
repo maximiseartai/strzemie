@@ -5,7 +5,7 @@ import {
   ciagPreta, katyKierunku, kierunekSily, osiePreta, parametryWRamie, przypadkiElementu, stanTeraz, wiersz, wykresPreta, type ElementBelka, type ObciazenieUkladu, type Pret, type SilyBelkiUkladu, type Uklad, type Wektor,
 } from '@strzemie/uklady';
 import { zdaniePasma } from './pasmo-ugiecia.ts';
-import { poprawkiRamy, type PoprawkiPreta } from './rama-po-rysach.ts';
+import { odRazu, poprawkiNaStacjach, type DostepnePoprawki, type PoprawkiPreta, type ZrodloPoprawek } from './rama-po-rysach.ts';
 import { SILY_RYGLA_Z_RAMY } from './zastrzezenia.ts';
 import { idZRamy, jestZRamy } from './z-ramy.ts';
 import {
@@ -329,13 +329,14 @@ function wzgledemPodpor({ x, projekt: { belka: { podpory } } }: Model, w: Tablic
   return w.map((v, k) => v - w[0]! - ((w[n - 1]! - w[0]!) * x[k]!) / x[n - 1]!);
 }
 
-export function silyZRamy(u: Uklad, id: string, belka: Projekt): SilyBelkiUkladu {
+export function silyZRamy(u: Uklad, id: string, belka: Projekt, zrodlo: ZrodloPoprawek = odRazu): SilyBelkiUkladu {
   const model = zbudujModel(belka);
   const policzone = silyNaModelu({ u, e: elementPreta(u, id), model });
 
   if (!policzone.ok) return policzone;
 
-  const przypadki = zPoprawkami(policzone.przypadki, poprawkiRamy(u).get(id)?.(model.x));
+  const poprawki = zrodlo(u).poprawki.naPretach.get(id);
+  const przypadki = zPoprawkami(policzone.przypadki, poprawki && poprawkiNaStacjach(poprawki, model.x));
 
   return { ...policzone, przypadki: przypadki.map((p, k) => (k === 0 ? { ...p, ciagleKonce: ciagleKonce(u, id) } : p)) };
 }
@@ -355,6 +356,8 @@ function zPoprawkami(przypadki: Przypadek[], poprawki: PoprawkiPreta | undefined
 
   const { odObciazen, zCalejRamy } = poprawki;
   const dodane = przypadki.length - odObciazen.length;
+
+  if (dodane !== 0 && dodane !== 1) return przypadki;
 
   return przypadki.map((p, k) => {
     const odObciazeniaKNm = odObciazen[k - dodane];
@@ -406,7 +409,7 @@ export interface Rygiel {
   poczatek: Projekt;
   doUkladu(belka: Projekt): Uklad;
   zUkladu(uklad: Uklad): Projekt;
-  policz(belka: Projekt, pokazany?: MnoznikiPokazanego): WynikAnalizy;
+  policz(belka: Projekt, pokazany?: MnoznikiPokazanego, zrodlo?: ZrodloPoprawek): WynikAnalizy;
   doProby(belka: Projekt): Projekt;
   slupy: ReadonlyMap<string, { dol: boolean; gora: boolean }>;
   uwaga: string;
@@ -421,6 +424,29 @@ const zPasmem = ({ model, analiza: { sprawdzenia } }: Extract<WynikAnalizy, { ok
 
   return { ...s, opis: `${s.opis} ${zdaniePasma(polozenie)}` };
 });
+
+const NA_RAZIE = {
+  poprzednie: 'To jest jeszcze poprzednia liczba, bo rama po zmianie liczy się od nowa.',
+  brak: 'Rama po zarysowaniu dopiero się liczy, więc na razie momenty są z ramy bez rys.',
+} as const satisfies Record<Exclude<DostepnePoprawki['stan'], 'aktualne'>, string>;
+
+const naRazie = new WeakSet<WynikAnalizy>();
+
+const zRamyPoRysach = (s: Sprawdzenie): boolean => s.id.startsWith('sgu-ugiecie-') || s.id.startsWith('sgu-przyrost-');
+
+function zPodpisemLiczenia(w: WynikAnalizy, stan: keyof typeof NA_RAZIE): WynikAnalizy {
+  if (!w.ok) return w;
+
+  const podpisany = {
+    ...w, analiza: { ...w.analiza, sprawdzenia: w.analiza.sprawdzenia.map((s) => (zRamyPoRysach(s) ? { ...s, nazwa: `${s.nazwa}, liczy się nowa`, opis: `${NA_RAZIE[stan]} ${s.opis}` } : s)) },
+  };
+
+  naRazie.add(podpisany);
+
+  return podpisany;
+}
+
+export const czekaNaRame = (w: WynikAnalizy): boolean => naRazie.has(w);
 
 export function rygielRamy(u0: Uklad, id: string): Rygiel {
   const poczatek = belkaZPreta(u0, id);
@@ -445,13 +471,17 @@ export function rygielRamy(u0: Uklad, id: string): Rygiel {
 
   return {
     nazwa, poczatek, doUkladu, zUkladu,
-    policz: (belka, pokazany) => {
-      const policzone = silyZRamy(doUkladu(belka), id, belka);
+    policz: (belka, pokazany, zrodlo = odRazu) => {
+      const u = doUkladu(belka);
+      const dostepne = zrodlo(u);
+      const policzone = silyZRamy(u, id, belka, () => dostepne);
 
       if (!policzone.ok) return { ...policzone, mechanizm: null };
       const przypadki = doZbadania.has(belka) ? policzone.przypadki.map(bezPodluznej) : policzone.przypadki;
 
-      return popraw(analizuj(belka, undefined, przypadki, pokazany?.(przypadki)));
+      const wynik = popraw(analizuj(belka, undefined, przypadki, pokazany?.(przypadki)));
+
+      return dostepne.stan === 'aktualne' ? wynik : zPodpisemLiczenia(wynik, dostepne.stan);
     },
     doProby: (belka) => {
       if (doZbadania.has(belka)) return belka;

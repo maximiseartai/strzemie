@@ -189,9 +189,9 @@ function tabelaUgiec(u: Uklad, w: RamaNaEkranie, r: RamaWKombinacjach | null): T
   };
 }
 
-export function tabeleKonstrukcji(u: Uklad, w: RamaNaEkranie): TabelaKonstrukcji[] {
+export function tabeleKonstrukcji(u: Uklad, w: RamaNaEkranie, zUgieciami = true): TabelaKonstrukcji[] {
   const r = w.obwiednia ? ramaWKombinacjach(u) : null;
   const wKombinacjach = r?.ok ? r : null;
 
-  return [tabelaSil(u, w, wKombinacjach), tabelaReakcji(u, w, wKombinacjach), tabelaRuchow(u, w, wKombinacjach), ...(jestKratownica(u) ? [] : [tabelaUgiec(u, w, wKombinacjach)])].filter((t) => t.kolumny.length > 0);
+  return [tabelaSil(u, w, wKombinacjach), tabelaReakcji(u, w, wKombinacjach), tabelaRuchow(u, w, wKombinacjach), ...(jestKratownica(u) || !zUgieciami ? [] : [tabelaUgiec(u, w, wKombinacjach)])].filter((t) => t.kolumny.length > 0);
 }

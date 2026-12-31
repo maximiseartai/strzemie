@@ -70,7 +70,7 @@ function rachunekElementu(u: Uklad, e: ElementUkladu): Pick<PozycjaRamy, 'rachun
       const otwarty = otwartyPret(u, e.prety[0]!);
       const projekt = otwarty.zUkladu(u);
 
-      return { rachunek: { rodzaj: 'belka', projekt, wynik: otwarty.policz(projekt) }, przyklad: otwarty.przyklad(projekt) };
+      return { rachunek: { rodzaj: 'belka', projekt, wynik: otwarty.policzDoKonca(projekt) }, przyklad: otwarty.przyklad(projekt) };
     }
 
     case 'slup': return { rachunek: { rodzaj: 'slup', wynik: policzSlupUkladu(u, e.id) }, przyklad: zSlupem(u, e.prety[0]!).przyklad };

@@ -25,6 +25,7 @@ import { jestKratownica, dlugoscCiagu, jestZelbetowy, nazwaPoRoli, nazwaPreta, n
 import { otworzPretRamy } from './otworz.ts';
 import { naSlupach, podeprzyjNaDole } from './podparcie.ts';
 import { ustawPodpore } from '@strzemie/edycja/podpory';
+import { useCzekaNaPoprawki } from './poprawki.ts';
 import { bezZer } from './rozmieszczenie.ts';
 import { schematy } from '@strzemie/edycja/schematy';
 import { policzObwiednie } from './Schematy.tsx';
@@ -76,7 +77,7 @@ function ocen(u: Uklad): OcenaRygla[] {
       if (!daSieOtworzyc(u, p)) return [];
       const otwarty = otwartyPret(u, id);
       const belka = otwarty.zUkladu(u);
-      const w = otwarty.policz(belka);
+      const w = otwarty.policzDoKonca(belka);
 
       if (!w.ok) return [];
       const { zdanie, przekroczony } = odpowiedz({ sprawdzenia: w.analiza.sprawdzenia, zapas: zapasBelki(w), niePeka: false, bezZapasu: false });
@@ -92,13 +93,14 @@ function ocen(u: Uklad): OcenaRygla[] {
 /** Sprawdzenie normy trwa kilkadziesiąt milisekund, więc czeka, aż nic nie jest w ręku. */
 export function useOceny(u: Uklad): readonly OcenaRygla[] {
   const wReku = useUklad((s) => s.gest !== null);
+  const czeka = useCzekaNaPoprawki(u, !wReku && Boolean(u.elementy?.length));
   const [wynik, ustaw] = useState<{ u: Uklad; oceny: OcenaRygla[] } | null>(null);
   useEffect(() => {
-    if (wReku || !u.elementy?.length) return;
+    if (wReku || czeka || !u.elementy?.length) return;
     const zegar = setTimeout(() => ustaw({ u, oceny: ocen(u) }), 0);
 
     return () => clearTimeout(zegar);
-  }, [u, wReku]);
+  }, [u, wReku, czeka]);
 
   return wynik?.u === u ? wynik.oceny : [];
 }

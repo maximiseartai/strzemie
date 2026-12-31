@@ -37,6 +37,10 @@ export interface OtwartyPret {
   zamknij(): void;
   otworzPonownie(): void;
   policz(belka: Projekt, pokazany?: OtwartyPret['pokazany']): WynikAnalizy;
+  wTle?: {
+    readonly dolicz: (belka: Projekt) => (() => void) | undefined;
+    readonly jestNowsze: (belka: Projekt, wynik: WynikAnalizy) => boolean;
+  };
   /** Belka, którą zbada próba do zniszczenia. */
   doProby(belka: Projekt): Projekt;
   /** Słupy pod i nad końcami pręta, po nazwie węzła. Na bryle stoją w miejscu podpór. */

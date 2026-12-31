@@ -14,7 +14,8 @@ import { CECHA_POZARU } from '../pozar/slowa.ts';
 import { useUpuszczonyPlik } from '../roznica/upusc.ts';
 import { jestBelka, useDokument, useNaEkranieBelkaStalowa, useNaEkraniePowierzchnia, useNaEkranieStopa, useNaEkranieStrop, useNaEkranieUklad } from '../stan/dokument.ts';
 import { naStope } from '../stan/na-stope.ts';
-import { useSlupNaEkranie } from '../stan/uklad.ts';
+import { useProjekt } from '../stan/projekt.ts';
+import { useSlupNaEkranie, useUklad } from '../stan/uklad.ts';
 import { useWidok } from '../stan/widok.ts';
 import { useWydruk, type Wydruk } from '../stan/wydruk.ts';
 import { DostawcaDymkow } from '../ui/index.tsx';
@@ -88,12 +89,22 @@ export default function Powloka() {
       </div>
       {OknoZRysunkiem ? <Granica><Suspense fallback={null}><OknoZRysunkiem onZamknij={() => ustawRysunek(null)} /></Suspense></Granica> : null}
       {notka ? <Granica><Suspense fallback={null}><DoWydruku onZamknij={() => useWidok.setState({ notka: false })} /></Suspense></Granica> : null}
+      <RamaWTle />
       <Projekty />
       <Konflikt cechy={CECHY} />
       <Porownanie cechy={CZESCI_BELKI} />
       <Powiadomienia />
     </DostawcaDymkow>
   );
+}
+
+function RamaWTle() {
+  const pret = useUklad((s) => s.pret);
+  const projekt = useProjekt((s) => s.projekt);
+
+  useEffect(() => pret?.wTle?.dolicz(projekt), [pret, projekt]);
+
+  return null;
 }
 
 function Belka() {
