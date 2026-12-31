@@ -4,6 +4,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import { nowyProjekt, zbudujModel, type Model, type Obciazenie, type Projekt } from '../src/index.ts';
+import { kolejnePary } from '../src/krotki.ts';
 import { podpora } from './pomoc.ts';
 import { przypadkiPodstawowe, rozwiazZeSztywnoscia, type StanSprezysty } from '../src/statyka/belka.ts';
 import { zlozStan } from '../src/statyka/kombinacje.ts';
@@ -244,7 +245,20 @@ function odbij(p: Projekt): Projekt {
  * Elementy Hermite'a, stopnie swobody w i w', podpory jako usunięte stopnie swobody. Węzły w miejscach
  * charakterystycznych i co 1/20 belki: gęstsza siatka psuje uwarunkowanie, a rozwiązanie w węzłach jest i tak dokładne.
  */
+function scinanaBelka({ belka, obciazenia }: Projekt, Ecm: number): number | null {
+  const [b, h] = [0.3, 0.5];
+  const osie = belka.podpory.map((p) => p.x).toSorted((a, c) => a - c);
+  const naKoncach = [[0, Math.min(...osie)], [Math.max(...osie), belka.dlugosc]] as const;
+  const utwierdzona = belka.podpory.some((p) => p.wiezy.obrot === 'zablokowany');
+  const zSila = (od: number, dokad: number) => obciazenia.some((o) => (o.rodzaj === 'sila' ? [o.x] : o.rodzaj === 'pojazd' ? o.osie.map((os) => o.x + os.dx) : []).some((x) => x >= od && x <= dokad));
+  const przesla = kolejnePary(osie).map(([od, dokad]) => dokad - od);
+  const wsporniki = naKoncach.flatMap(([od, dokad]) => (dokad - od > 1e-6 && (utwierdzona || zSila(od, dokad)) ? [2 * (dokad - od)] : []));
+
+  return Math.min(...przesla, ...wsporniki) < 3 * h ? ((Ecm * 1000) / 2.4) * (5 / 6) * b * h : null;
+}
+
 function klasycznyMes(model: Model, EI: Float64Array) {
+  const GA = scinanaBelka(model.projekt, model.beton.Ecm);
   const { projekt } = model;
   const L = projekt.belka.dlugosc;
   const naSiatce = (i: number) => Math.abs((model.x[i]! / L) * 20 - Math.round((model.x[i]! / L) * 20)) < 1e-9;
@@ -260,12 +274,13 @@ function klasycznyMes(model: Model, EI: Float64Array) {
     const h = xb - x[e]!;
     const srodek = (xb + x[e]!) / 2;
     const ei = EI[model.x.lastIndexOf(x[e]!)]!;
+    const fi = GA === null ? 0 : (12 * ei) / (GA * h * h);
     const k = [
       [12, 6 * h, -12, 6 * h],
-      [6 * h, 4 * h * h, -6 * h, 2 * h * h],
+      [6 * h, (4 + fi) * h * h, -6 * h, (2 - fi) * h * h],
       [-12, -6 * h, 12, -6 * h],
-      [6 * h, 2 * h * h, -6 * h, 4 * h * h],
-    ].map((w) => w.map((v) => (v * ei) / h ** 3));
+      [6 * h, (2 - fi) * h * h, -6 * h, (4 + fi) * h * h],
+    ].map((w) => w.map((v) => (v * ei) / h ** 3 / (1 + fi)));
     let [qa, qb, kappa] = [0, 0, 0];
     if (projekt.ciezarWlasny) { qa += 3.75; qb += 3.75; }
     for (const o of projekt.obciazenia) {
@@ -277,11 +292,14 @@ function klasycznyMes(model: Model, EI: Float64Array) {
       if (o.rodzaj === 'temperatura') kappa -= (10e-6 * o.roznica) / 0.5;
     }
     // Siły węzłowe zastępujące obciążenie liniowe i krzywiznę wymuszoną.
+
+    const [srednie, przyrost] = [(qa + qb) / 2, (qb - qa) / 2];
+    const [momentPrzyrostu, silaPrzyrostu] = [(przyrost * h * h) / 60 / (1 + fi), przyrost * h * (1 / 6 + 1 / 30 / (1 + fi))];
     const f = [
-      (h * (7 * qa + 3 * qb)) / 20,
-      (h * h * (3 * qa + 2 * qb)) / 60 + ei * kappa,
-      (h * (3 * qa + 7 * qb)) / 20,
-      (-h * h * (2 * qa + 3 * qb)) / 60 - ei * kappa,
+      (srednie * h) / 2 - silaPrzyrostu,
+      (srednie * h * h) / 12 - momentPrzyrostu + ei * kappa,
+      (srednie * h) / 2 + silaPrzyrostu,
+      (-srednie * h * h) / 12 - momentPrzyrostu - ei * kappa,
     ];
     for (let i = 0; i < 4; i++) {
       F[2 * e + i]! += f[i]!;

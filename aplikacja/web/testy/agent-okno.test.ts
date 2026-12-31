@@ -12,6 +12,10 @@ import { nowaBelka, nowaKonstrukcja, otworzZapisany, sluchajLinkow, useZapis, za
 import { cofnijNaEkranie, dokument, moznaKrok, ponowNaEkranie } from '../src/stan/dokument.ts';
 import { otworzProjekt } from '../src/stan/projekt.ts';
 import { useUklad } from '../src/stan/uklad.ts';
+import { useWidok } from '../src/stan/widok.ts';
+import { ulozZBelki, useZadania, zmienZadanie } from '../src/zadania/stan.ts';
+import { utworzApi } from '../../serwer/src/api.ts';
+import { otworzMagazyn, type Magazyn } from '../../serwer/src/baza.ts';
 import { trescZapytania } from './tresc-zapytania.ts';
 import { ELEMENTY, wysokosc } from './otwarte-elementy.ts';
 
@@ -130,6 +134,40 @@ it('nazwa dokumentu nie trafia do zdania o konflikcie, bo mogłaby udawać polec
   expect(await zlec({ co: 'zapisz', wersja: stara, tresc: nowyProjekt(), opis: 'x' })).toEqual({ stan: 'konflikt', wersja: await wersja(), zmieniono: 'na ekranie jest inny dokument' });
 });
 
+const bezOkna = (h: number): Projekt => ({ ...nowyProjekt(), nazwa: 'Bez okna', przekroj: { ksztalt: 'prostokat', b: 300, h } });
+
+describe('praca bez okna, którą agent zdążył poprawić', () => {
+  let magazyn: Magazyn;
+
+  beforeEach(() => {
+    magazyn = otworzMagazyn(':memory:');
+    const api = utworzApi(magazyn);
+    vi.stubGlobal('fetch', (adres: string, { method = 'GET', body }: RequestInit = {}) => api.fetch(new Request(`http://localhost${adres.replace(/^\/api/, '')}`, { method, ...(method !== 'GET' && { body: trescZapytania(body), headers: { 'content-type': 'application/json' } }) })));
+  });
+
+  afterEach(() => magazyn.zamknij());
+
+  const dawna = { id: 'praca-agenta-bez-okna', odmiana: 'wersja-pierwsza-pracy', przodkowie: [] };
+  const poprawiona = { id: 'praca-agenta-bez-okna', odmiana: 'wersja-poprawiona-pracy', przodkowie: ['wersja-pierwsza-pracy'] };
+  const przenies = async (h: number, ktora: typeof poprawiona | typeof dawna): Promise<Odpowiedz> => zlec({ co: 'otworz', wersja: await wersja(), tresc: bezOkna(h), opis: 'projekt z pracy bez okna', praca: { ...ktora, przodkowie: [...ktora.przodkowie] } });
+
+  it('zmienia tę samą pracę na ekranie jednym krokiem cofania', async () => {
+    await przenies(500, dawna);
+    expect(await przenies(700, poprawiona)).toEqual({ stan: 'zrobiono', wersja: await wersja() });
+    await zapisz();
+    expect(magazyn.lista().map((w) => w.nazwa).filter((n) => n.startsWith('Bez okna'))).toEqual(['Bez okna']);
+    expect(dokument().tresc).toMatchObject({ nazwa: 'Bez okna', przekroj: { h: 700 } });
+    cofnijNaEkranie();
+    expect(dokument().tresc).toMatchObject({ przekroj: { h: 500 } });
+  });
+  it('powtórka tej samej wersji niczego na ekranie nie rusza', async () => {
+    await przenies(500, dawna);
+    const przed = [await wersja(), dokument().tresc];
+    expect(await przenies(500, dawna)).toEqual({ stan: 'zrobiono', wersja: przed[0] });
+    expect([await wersja(), dokument().tresc]).toEqual(przed);
+  });
+});
+
 it('dokument otwarty z cudzym śladem zostaje z nim, a dochodzi tylko nowy wpis', async () => {
   const dawniej = { kto: 'Codex', kiedy: '2026-12-01T10:00:00.000Z', co: 'wysokość 500 → 600 mm' };
   await zlec({ co: 'otworz', wersja: await wersja(), tresc: { ...nowyProjekt(), nazwa: 'Z pamięci', agent: [dawniej] }, opis: 'projekt z pracy bez okna' });
@@ -203,6 +241,46 @@ describe.each(Object.entries(ELEMENTY))('%s otwarty na ekranie', (_, e) => {
     await agent({ co: 'cofnij' });
     await agent({ co: 'cofnij' });
     expect(e.naEkranie().h).toBe(640);
+  });
+});
+
+const tytul = (): string | undefined => useZadania.getState().ukladane?.zadanie.tytul;
+
+const uloz = async (naWersji: string): Promise<string> => narzedzie('zadanie', { wersja: naWersji, tytul: 'Od agenta' }).then(() => 'zrobiono').catch((e: Error) => e.message);
+
+describe('układane zadanie ma tę samą wersję co dokument', () => {
+  beforeEach(() => {
+    ulozZBelki();
+    useWidok.setState({ strona: 'zadania' });
+  });
+
+  afterEach(() => {
+    useZadania.setState({ tryb: 'start', ukladane: null });
+    useWidok.setState({ strona: 'belka' });
+  });
+
+  it('zmiana prowadzącego po odczycie agenta zostaje, a agent dowiaduje się, co się stało', async () => {
+    const przed = await wersja();
+    zmienZadanie((z) => ({ ...z, tytul: 'Od prowadzącego' }));
+    expect(await uloz(przed)).toMatch(/Nic nie zmieniono.*użytkownik zmienił układane zadanie/);
+    expect(tytul()).toBe('Od prowadzącego');
+    expect(await uloz(await wersja())).toBe('zrobiono');
+    expect(tytul()).toBe('Od agenta');
+  });
+  it('zadanie otwarte po odczycie agenta nie znika', async () => {
+    useWidok.setState({ strona: 'belka' });
+    zmienZadanie((z) => ({ ...z, tytul: 'Zaczęte wczoraj' }));
+    const przed = await wersja();
+    useWidok.setState({ strona: 'zadania' });
+    expect(await uloz(przed)).toMatch(/Nic nie zmieniono/);
+    expect(tytul()).toBe('Zaczęte wczoraj');
+  });
+  it('agent układa dwa razy pod rząd na wersji z odpowiedzi', async () => {
+    const m = await zlec({ co: 'migawka' });
+    const zadanie = useZadania.getState().ukladane?.zadanie;
+    const po = await zlec({ co: 'uloz', wersja: m.stan === 'migawka' ? m.wersja : '', zadanie: { ...zadanie, tytul: 'Pierwszy' } });
+    expect(await zlec({ co: 'uloz', wersja: po.stan === 'zrobiono' ? po.wersja : '', zadanie: { ...zadanie, tytul: 'Drugi' } })).toMatchObject({ stan: 'zrobiono' });
+    expect(tytul()).toBe('Drugi');
   });
 });
 

@@ -107,6 +107,10 @@ export { zdanieLiczby, zdanieSkutku } from './pomylka/slowa.ts';
 
 export type { OdcinekDrogi } from './nieliniowa/po-peknieciu.ts';
 
+export { poleScinaneWBok, poleScinaneWPionie } from './przekroj/pole-scinane.ts';
+
+export { uginaSieOdScinania } from './tarcza/czesci.ts';
+
 export * from './domyslne.ts';
 
 export * from './statyka/belka.ts';
@@ -120,6 +124,10 @@ export { GRANICE, wGranicach, zdanieGranicy, zGranic, type RodzajGranicy, type Z
 export * from './dane/oddzialywania.ts';
 
 export { PARAMETRY_LICZONE, type LiczoneW, type ParametrKrajowy, type ParametrLiczony, type ParametryPominiete, type WartoscKrajowa } from './dane/parametry-krajowe.ts';
+
+export {
+  CZESC_W_POPRZEK, niPrim, rozrywanie, szerokoscKrzyzulca, WEZLY, wytrzymaloscKrzyzulca, wytrzymaloscWezla, type BetonKratownicy, type BokiWezla, type Nachylenie, type PoleKrzyzulca, type RodzajWezla,
+} from './kratownica/index.ts';
 
 export { GATUNKI_KONSTRUKCYJNE, NORMA_MATERIALU, type Drewno, type MaterialElementu, type RodzajMaterialu, type StalKonstrukcyjna, type Zelbet } from './dane/material.ts';
 

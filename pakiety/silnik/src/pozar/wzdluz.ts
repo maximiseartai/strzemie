@@ -9,6 +9,8 @@ import { poleZaPrzekrojem } from '../sgn/zakotwienie.ts';
 import type { Przypadek } from '../statyka/belka.ts';
 import type { Nosnosci, Obwiednia, Tablica } from '../wyniki.ts';
 import { belkaSprezysta, belkaSwobodna, obwiedniaPozaru } from './obciazenie.ts';
+import { PracaTarcz } from '../tarcza/tarcze.ts';
+import { mnoznikNosnosci } from '../tarcza/zastepcze.ts';
 import { CZAS_MAX, KROK_KLATKI } from './pole.ts';
 import { przekrojeZredukowane, type Pret, type PrzekrojWOgniu, type PrzekrojZredukowany } from './przekroj.ts';
 import { nosnoscGraniczna, type BelkaDoRozwiazania, type NosnoscGraniczna } from './redystrybucja.ts';
@@ -150,6 +152,9 @@ export function policzZginanie(o: PrzekrojWOgniu, belka: BelkaDoRozwiazania, zim
     return [...numeryObok];
   });
 
+  const praca = PracaTarcz.belki(model);
+  const tarcze = praca && mnoznikNosnosci(model, praca);
+
   // Stacje w środku belki mają zwykle to samo sąsiedztwo, więc najsłabszy przekrój wybieramy raz na sąsiedztwo.
   const krzywe = (strona: Strona) => {
     const redukcje = new Map<number, Tablica | null>();
@@ -162,7 +167,7 @@ export function policzZginanie(o: PrzekrojWOgniu, belka: BelkaDoRozwiazania, zim
 
     const sasiedztwa = new Map<string, Tablica>();
 
-    const stacji = wPoblizu.map((lista) => {
+    const przekrojow = wPoblizu.map((lista) => {
       const klucz = lista.join();
       let najmniejsza = sasiedztwa.get(klucz);
 
@@ -176,7 +181,9 @@ export function policzZginanie(o: PrzekrojWOgniu, belka: BelkaDoRozwiazania, zim
       return najmniejsza;
     });
 
-    return { zestawu, stacji };
+    const stacji = tarcze ? przekrojow.map((t, i) => t.map((M) => M / tarcze(i, strona))) : przekrojow;
+
+    return { zestawu, przekrojow, stacji };
   };
 
   const skala = belka.Mmax.reduce((m, v) => Math.max(m, Math.abs(v)), 0);
@@ -204,7 +211,7 @@ export function policzZginanie(o: PrzekrojWOgniu, belka: BelkaDoRozwiazania, zim
 
   return {
     mnoznik, stacja, czas: czasWyczerpania(mnoznik), belka, klatki, nosnosc,
-    prety: (i, strona, klatka) => zestawy[wPoblizu[i]!.find((nr) => nosnosci[strona]?.zestawu[nr]![klatka] === nosnosc(i, strona, klatka)) ?? nrStacji[i]!]!,
+    prety: (i, strona, klatka) => zestawy[wPoblizu[i]!.find((nr) => nosnosci[strona]?.zestawu[nr]![klatka] === nosnosci[strona]?.przekrojow[i]?.[klatka]) ?? nrStacji[i]!]!,
   };
 }
 
@@ -288,7 +295,7 @@ function policzScinanie(o: PrzekrojWOgniu, sily: Obwiednia, zimna: BelkaNaZimno,
 
     return nosnoscScinania(model, { ...sekcja, strzemiona }, {
       VEd: naZimno.pelna[i]!, VEdNaStrzemiona: naZimno.wOdleglosciD[i]!,
-      MEd: strona === 'dol' ? Math.max(0, Mmax[i]!) : Math.min(-1e-9, Mmin[i]!), TEd: Math.max(Math.abs(Tmin[i]!), Math.abs(Tmax[i]!)),
+      MEd: strona === 'dol' ? Math.max(0, Mmax[i]!) : Math.min(-1e-9, Mmin[i]!), TEd: Math.max(Math.abs(Tmin[i]!), Math.abs(Tmax[i]!)), zTarczy: PracaTarcz.belki(model)?.krokRamienia(i, strona),
     }).cotTheta;
   };
 

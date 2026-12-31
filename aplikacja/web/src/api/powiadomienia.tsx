@@ -4,6 +4,7 @@ import { X } from 'lucide-react';
 import { useRef } from 'react';
 import { useWolneMiejsce } from './miejsce-powiadomien.ts';
 import css from './powiadomienia.module.css';
+import { pytanieZTerminem, type OdpowiedzCzlowieka } from './pytanie.ts';
 
 const menedzer = Toast.createToastManager();
 
@@ -21,8 +22,19 @@ interface Pokazane {
   bezPrzycisku(): void;
 }
 
-export function powiadom({ tytul, opis, czas = 6000, przycisk, onPrzycisk, onZamknij }: Powiadomienie): Pokazane {
+const WLASNE_COFNIJ_MA_KAZDE_Z_PRZYCISKIEM = undefined;
+
+const toSamoZdanie = ({ tytul, opis, przycisk, onZamknij }: Powiadomienie): string | undefined =>
+  (przycisk === undefined && onZamknij === undefined ? JSON.stringify([tytul, opis]) : WLASNE_COFNIJ_MA_KAZDE_Z_PRZYCISKIEM);
+
+export function powiadom(powiadomienie: Powiadomienie): Pokazane {
+  const { tytul, opis, czas = 6000, przycisk, onPrzycisk, onZamknij } = powiadomienie;
+  const powtorzone = toSamoZdanie(powiadomienie);
+
+  if (powtorzone !== undefined) menedzer.close(powtorzone);
+
   const id = menedzer.add({
+    ...(powtorzone !== undefined && { id: powtorzone }),
     title: tytul,
     description: opis,
     timeout: czas,
@@ -40,6 +52,24 @@ export function powiadom({ tytul, opis, czas = 6000, przycisk, onPrzycisk, onZam
 
   return { bezPrzycisku: () => menedzer.update(id, { actionProps: undefined }) };
 }
+
+interface Pytanie {
+  tytul: string;
+  opis: string;
+  przycisk: string;
+  doKiedy: number;
+}
+
+export const zapytaj = ({ tytul, opis, przycisk, doKiedy }: Pytanie): Promise<OdpowiedzCzlowieka> => pytanieZTerminem(doKiedy, ({ tak, nie }) => {
+  const zamknij = (): void => menedzer.close(id);
+
+  const id = menedzer.add({ title: tytul, description: opis, timeout: 0, onClose: nie, actionProps: { children: przycisk, onClick: () => {
+    tak();
+    zamknij();
+  } } });
+
+  return zamknij;
+});
 
 export function Powiadomienia() {
   return (

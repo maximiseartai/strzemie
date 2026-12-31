@@ -164,7 +164,7 @@ test('odświeżenie w trakcie polecenia od razu kończy czekanie i niczego nie p
   await expect(page.getByText(/^Agent chce usunąć/)).toBeVisible();
   const start = Date.now();
   await page.reload();
-  expect(await czeka).toMatchObject({ stan: 'odmowa', powod: expect.stringContaining('w trakcie') });
+  expect(await czeka).toMatchObject({ stan: 'nieWiadomo', powod: expect.stringContaining('w trakcie') });
   expect(Date.now() - start).toBeLessThan(5000);
   await expect(page.getByText(/^Agent chce usunąć/)).toHaveCount(0);
   expect(await serwer.lista()).toHaveLength(1);
@@ -194,6 +194,24 @@ test('usunięcie projektu czeka na kliknięcie człowieka', async ({ page, serwe
   await page.getByRole('button', { name: 'Usuń', exact: true }).click();
   expect((await zgoda).stan).toBe('zrobiono');
   await expect.poll(async () => (await serwer.lista()).length).toBe(0);
+});
+
+test('pytanie agenta znika po czasie, choć okno jest w tle i powiadomienia stoją', async ({ page, serwer }) => {
+  await page.clock.install();
+  await page.goto('/');
+  await wlacz(page);
+  await ustawSile(page, 12);
+  await page.clock.runFor(3000);
+  await expect.poll(async () => (await serwer.lista()).length).toBe(1);
+  const { migawka, zlec } = zlecenia(serwer);
+  const [projekt] = await serwer.lista();
+  const czeka = zlec({ co: 'usunZapisany', wersja: (await migawka()).wersja, id: projekt?.id ?? '' });
+  await expect(page.getByText(/^Agent chce usunąć/)).toBeVisible();
+  await page.evaluate(() => window.dispatchEvent(new Event('blur')));
+  await page.clock.runFor(45_000);
+  await expect(page.getByText(/^Agent chce usunąć/)).toHaveCount(0);
+  expect(await czeka).toMatchObject({ stan: 'odmowa', powod: expect.stringContaining('Nic nie zrobiono') });
+  expect(await serwer.lista()).toHaveLength(1);
 });
 
 test('nowy dokument od agenta zapisuje się sam, a do poprzedniego jest powrót', async ({ page, serwer }) => {

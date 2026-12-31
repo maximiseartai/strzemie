@@ -4,6 +4,7 @@
  * Gdy siła boczna i podłużna maleją do zera, każdy wynik schodzi do tego, co daje belka zginana tylko w pionie.
  */
 import type { Model, Sekcja } from '../model.ts';
+import { opiszZastepczy, zastepczeSily, type ObwiedniaZPrzypadkami } from '../tarcza/zastepcze.ts';
 import type { Projekt } from '../schemat.ts';
 import { trzyma } from '../podpory.ts';
 import { siegaPoza } from '../przekroj/kawalki.ts';
@@ -53,6 +54,7 @@ interface Belka extends SilyBelki {
   przypadki: readonly Przypadek[];
   lbd: number[];
   obwiednia: Obwiednia;
+  zrodlowe: ObwiedniaZPrzypadkami;
   zginanie: ZginanieUkosne;
   bok: Bok | null;
   zSila: boolean;
@@ -73,11 +75,12 @@ interface Scinanie extends ScinanieStacji {
 }
 
 export function nosnosciPrzestrzenne(model: Model, obwiednia: Obwiednia, przypadki?: readonly Przypadek[]): NosnosciWzdluz {
-  return policz(przygotuj(model, obwiednia, przypadki)).wynik;
+  return policz(zTarczami(model, { obwiednia, przypadki: przypadki ?? przypadkiBelki(model) })).wynik;
 }
 
-function przygotuj(model: Model, obwiednia: Obwiednia, podane?: readonly Przypadek[]): Belka {
-  const przypadki = podane ?? przypadkiBelki(model);
+const zTarczami = (model: Model, sily: ObwiedniaZPrzypadkami): Belka => ({ ...przygotuj(model, zastepczeSily(model, sily)), zrodlowe: sily });
+
+function przygotuj(model: Model, { obwiednia, przypadki }: ObwiedniaZPrzypadkami): Belka {
   const lbd = zakotwieniaGrup(model);
   const d = model.sekcje.map((s) => najmniejszeD(model, s));
   const p = model.projekt.parametry;
@@ -87,7 +90,7 @@ function przygotuj(model: Model, obwiednia: Obwiednia, podane?: readonly Przypad
     return model.sekcje[nr]!.strzemiona ? (0.9 * wysokosci[nr]! * cotMax) / 2 : wysokosci[nr]!;
   };
   return {
-    model, przypadki, lbd, obwiednia,
+    model, przypadki, lbd, obwiednia, zrodlowe: { obwiednia, przypadki },
     skreca: czySkreca(obwiednia),
     zSila: obwiednia.N != null && (obwiednia.N.min.some((v) => v < -1e-6) || obwiednia.N.max.some((v) => v > 1e-6)),
     sila: silaPrzyPodporach(model, obwiednia, d, warunekBeta(model, obwiednia)),
@@ -96,7 +99,7 @@ function przygotuj(model: Model, obwiednia: Obwiednia, podane?: readonly Przypad
     strony: przygotujStrony(model, obwiednia, () => przypadki),
     zginanie: przygotujZginanie(model, obwiednia, przypadki, lbd),
     bok: obwiednia.bok ? przygotujBok(model, obwiednia.bok, najdalej) : null,
-    zModelem: (inny) => przygotuj(inny, obwiednia, przypadki),
+    zModelem: (inny) => przygotuj(inny, { obwiednia, przypadki }),
   };
 }
 
@@ -451,12 +454,12 @@ function policzZginanie(belka: Belka) {
   return { scinania, przesuniete: przesun(model.x, obwiednia, al), bokPrzesuniety: bok && przesun(model.x, bok.obwiednia, al), zginanie, iM, miarodajny };
 }
 
-function nosnoscNaZginanie({ model, przypadki }: Belka, i: number, projekt: Projekt): number {
+function nosnoscNaZginanie({ model, zrodlowe: { przypadki } }: Belka, i: number, projekt: Projekt): number {
   const inny = przebuduj(model, projekt);
   const nowe = przypadkiPoZmianie(model, inny, przypadki);
 
   if (!nowe) return Number.NaN;
-  const belka = przygotuj(inny, zmniejszNadPodporami(inny, nowe, obwiedniaSgn(inny, nowe)), [...nowe]);
+  const belka = zTarczami(inny, { obwiednia: zmniejszNadPodporami(inny, nowe, obwiedniaSgn(inny, nowe)), przypadki: [...nowe] });
   const { zginanie, scinania } = policzZginanie(belka);
   const stacja = stacjaW(inny, kotwica(model, model.x[i] ?? Number.NaN).wModelu(inny), jestZPrawej(model, i));
   const [scinanie, wytezenie] = [scinania[stacja], zginanie[stacja]];
@@ -465,7 +468,7 @@ function nosnoscNaZginanie({ model, przypadki }: Belka, i: number, projekt: Proj
 }
 
 function policz(belka: Belka) {
-  const { model, TEd, zginanie, bok, obwiednia } = belka;
+  const { model, TEd, zginanie, bok } = belka;
   const n = model.x.length;
   const tablica = () => new Float64Array(n);
   const nosnosci: Nosnosci = {
@@ -527,7 +530,7 @@ function policz(belka: Belka) {
     sprawdzScinanie(belka, wytezenia.scinanie, scinania),
     ...sprawdzSkrecanie(belka, wytezenia, scinania, przesuniete, bokPrzesuniety),
     ...(styk ? [sprawdzPolke(belka, styk)] : []),
-    ...sprawdzeniaKonstrukcyjne(model, obwiednia),
+    ...sprawdzeniaKonstrukcyjne(model, belka.zrodlowe.obwiednia),
   ];
   const wynik: NosnosciWzdluz = {
     nosnosci, nosnosciBok, wytezenia, sgnPrzesunieta: przesuniete, VEdMiarodajne, sprawdzenia, krzywe: zginanie.krzywe,
@@ -547,7 +550,7 @@ function dokladneWytezenie({ skutek, stan }: Miarodajny): number {
 }
 
 export function sladPrzestrzenny(model: Model, obwiednia: Obwiednia, id: IdSprawdzeniaSgn, przypadki?: readonly Przypadek[]): Krok[] {
-  const belka = przygotuj(model, obwiednia, przypadki);
+  const belka = zTarczami(model, { obwiednia, przypadki: przypadki ?? przypadkiBelki(model) });
   const { wynik, scinania, przesuniete, bokPrzesuniety, iM, miarodajny } = policz(belka);
   const slad: Krok[] = [];
   if (id === 'polkaISrodnik') {
@@ -562,6 +565,7 @@ export function sladPrzestrzenny(model: Model, obwiednia: Obwiednia, id: IdSpraw
   if (u === 0) return slad;
   switch (rodzaj) {
     case 'zginanie':
+      opiszZastepczy(model, i, slad);
       opiszZginanie({ model, przypadki: belka.przypadki, zginanie: belka.zginanie, i, miarodajny, wytezenie: u, al: scinania[i]!.alRazem, policzNosnosc: (projekt) => nosnoscNaZginanie(belka, i, projekt) }, slad);
       break;
     case 'scinanie':

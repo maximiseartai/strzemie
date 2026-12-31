@@ -1,9 +1,14 @@
-import { idStopy, KOMUNIKATY, type Ekran, type ZmianaEkranu } from '@strzemie/narzedzia/okno';
-import { cudze, zdanie, type Zdanie } from '@strzemie/narzedzia/zdanie';
+import { KOMUNIKATY, niepewna, odmowa, type Ekran, type Niepewna, type Odmowa, type ZmianaEkranu } from '@strzemie/narzedzia/okno';
+import { cudze, nic, nieWiadomo, zdanie } from '@strzemie/narzedzia/zdanie';
+import { idStopy, pretyPoNazwie, stopaPoNazwie } from '@strzemie/edycja/nazwy';
 import { daSieOtworzyc } from '@strzemie/edycja/rygiel';
+import { nazwaPreta, nazwaStopy } from '@strzemie/edycja/uklad';
+import { sztukiPoNazwie } from '@strzemie/strop';
+import type { Uklad } from '@strzemie/uklady';
 import { daSieOtworzycSlup } from '@strzemie/edycja/slup';
 import { dokument, jestBelka, jestPowierzchnia, jestTeczka, naEkranieUklad, type Tresc } from '../stan/dokument.ts';
 import { narysujOdNowa } from '../scena/plotna.ts';
+import { zatwierdzPole } from '../stan/niezatwierdzone.ts';
 import { jestSamaBelkaStalowa, jestSamymSlupem, stopaNaEkranie, useUklad } from '../stan/uklad.ts';
 import { otworzElement as zaznaczICzesc, useWidok, type Zaznaczenie } from '../stan/widok.ts';
 
@@ -13,11 +18,17 @@ const ODSTEP_MS = 150;
 
 const CZEKAJ_NA_BRYLE = 40;
 
+function nazwaSlupa(uklad: Uklad | null, id: string): string {
+  const [slup] = uklad && !jestSamymSlupem(uklad) ? pretyPoNazwie(uklad, id) : [];
+
+  return uklad && slup ? nazwaPreta(uklad, slup) : 'Słup';
+}
+
 export function ekranTeraz(): Ekran {
   const { strona, widok, zaznaczenie } = useWidok.getState();
-  const { pret, zeStropu, slup, stopa } = useUklad.getState();
+  const { uklad, pret, zeStropu, slup, stopa } = useUklad.getState();
   const otwarty = pret ?? zeStropu;
-  const wRamie = slup !== null ? { id: slup, nr: 0, nazwa: `Słup ${slup}` } : stopa !== null ? { id: idStopy(stopa), nr: 0, nazwa: `Stopa ${stopa}` } : null;
+  const wRamie = slup !== null ? { id: slup, nr: 0, nazwa: nazwaSlupa(uklad, slup) } : stopa !== null ? { id: idStopy(stopa), nr: 0, nazwa: nazwaStopy(stopa) } : null;
 
   return {
     strona: strona === 'belka' ? 'dokument' : strona, widok, zaznaczone: zaznaczenie?.id ?? null, widoczne: document.visibilityState === 'visible',
@@ -25,32 +36,34 @@ export function ekranTeraz(): Ekran {
   };
 }
 
-export async function otworzNaEkranie(id: string, nr = 0): Promise<boolean> {
+export async function otworzNaEkranie(nazwa: string): Promise<boolean> {
   const { tresc } = dokument();
 
   if (jestTeczka(tresc)) {
-    if (!tresc.elementy.some((e) => e.id === id)) return false;
-    (await import('../teczka/otworz.ts')).otworzElement(id, nr);
+    const [sztuka, ...inne] = sztukiPoNazwie(tresc, nazwa);
+
+    if (!sztuka || inne.length > 0) return false;
+    (await import('../teczka/otworz.ts')).otworzElement(sztuka.element.id, sztuka.nr);
 
     return true;
   }
 
   const { uklad } = useUklad.getState();
-  const pod = uklad?.elementy?.find((e) => e.rodzaj === 'stopa' && idStopy(e.wezel) === id);
+  const pod = uklad ? stopaPoNazwie(uklad, nazwa) : undefined;
 
-  if (pod?.rodzaj === 'stopa') {
+  if (pod) {
     if (stopaNaEkranie(useUklad.getState()) === pod.id) useWidok.setState({ strona: 'belka' });
     else (await import('../stopa/otworz.ts')).otworzStopeRamy(pod.wezel);
 
     return true;
   }
 
-  const pret = uklad?.prety.find((p) => p.id === id);
+  const [pret, ...dalsze] = uklad ? pretyPoNazwie(uklad, nazwa) : [];
 
   if (!uklad || !pret) return false;
 
-  if (daSieOtworzycSlup(uklad, pret)) (await import('../slup/otworz.ts')).otworzSlupRamy(id);
-  else if (daSieOtworzyc(uklad, pret)) (await import('../uklad/otworz.ts')).otworzRygielRamy(id);
+  if (daSieOtworzyc(uklad, pret)) (await import('../uklad/otworz.ts')).otworzRygielRamy(pret.id);
+  else if (dalsze.length === 0 && daSieOtworzycSlup(uklad, pret)) (await import('../slup/otworz.ts')).otworzSlupRamy(pret.id);
   else return false;
 
   return true;
@@ -86,13 +99,18 @@ const kameraDla = async (t: Tresc): Promise<((k: 'start' | 'bok' | 'przod' | 'go
   return stopaNaEkranie(useUklad.getState()) !== null ? (await import('../stopa/kadr.ts')).patrz : (await import('../uklad/widok.ts')).patrz;
 };
 
-export async function ustawEkran({ strona, widok, otworz, zaznacz, kolory, stanObciazen, x, kamera }: ZmianaEkranu, otwartoZadanie: () => boolean): Promise<Zdanie | null> {
-  if (otworz !== undefined && !(await otworzNaEkranie(otworz))) return zdanie`Elementu ${cudze(otworz)} nie da się otworzyć. Otwiera się rygiel albo słup żelbetowej ramy i element stropu, po id z narzędzia stan.`;
+export async function ustawEkran({ strona, widok, otworz, zaznacz, kolory, stanObciazen, x, kamera }: ZmianaEkranu, otwartoZadanie: () => boolean): Promise<Odmowa | Niepewna | null> {
+  if (otworz !== undefined || widok !== undefined) zatwierdzPole();
 
-  if (otwartoZadanie()) return KOMUNIKATY.zadanieWTrakcie;
+  if (otworz !== undefined && !(await otworzNaEkranie(otworz))) return odmowa(nic`Elementu ${cudze(otworz)} nie da się otworzyć. Otwiera się rygiel albo słup żelbetowej ramy i element stropu, po id z narzędzia stan.`);
+
+  if (otwartoZadanie()) return niepewna(KOMUNIKATY.zadanieWTrakcie);
   const czesc = zaznacz === undefined ? null : czescBelki(zaznacz);
 
-  if (zaznacz !== undefined && !czesc) return zdanie`Na belce nie ma części ${cudze(zaznacz)}. Id podaje stan.`;
+  if (zaznacz !== undefined && !czesc) {
+    return otworz === undefined ? odmowa(nic`Na belce nie ma części ${cudze(zaznacz)}. Id podaje stan.`) : niepewna(nieWiadomo(zdanie`Element ${cudze(otworz)} jest otwarty, ale nie ma na nim części ${cudze(zaznacz)}.`));
+  }
+
   useWidok.setState({
     ...(strona !== undefined && { strona: strona === 'dokument' ? 'belka' : strona }), ...(widok !== undefined && { strona: 'belka', widok }), ...(kolory !== undefined && { mapa: kolory }),
     ...(stanObciazen !== undefined && { stan: stanObciazen }), ...(x !== undefined && { xPrzypiety: x, x: null, panel: 'przekroj' }),

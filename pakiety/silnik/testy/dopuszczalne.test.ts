@@ -107,11 +107,10 @@ describe('co odpowiada, gdy liczby nie ma', () => {
     expect(ileUniesie(p, { ...naBelce(), obciazenie: { rodzaj: 'sila', x: 1 } }).rodzaj).toBe('uniesie');
   });
 
-  it('mechanizm i tarcza dostają powód, a nie liczbę', () => {
+  it('mechanizm dostaje powód, a nie liczbę, a belka krótka jak tarcza dostaje liczbę', () => {
     const mechanizm = swobodna(6, [], (p) => { p.belka.podpory.pop(); });
     expect(ileUniesie(mechanizm, naBelce())).toMatchObject({ rodzaj: 'nieDaSiePoliczyc', sprawdzenie: null });
-    const tarcza = swobodna(1.4, []);
-    expect(ileUniesie(tarcza, naBelce())).toMatchObject({ rodzaj: 'nieDaSiePoliczyc', sprawdzenie: { id: 'granicaBelki' } });
+    expect(ileUniesie(swobodna(1.4, []), naBelce())).toMatchObject({ rodzaj: 'uniesie' });
   });
 
   it('zbyt duże ugięcie to nie to samo co zawalenie', () => {

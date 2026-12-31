@@ -77,7 +77,23 @@ export type Parametr = z.infer<typeof zParametr>;
 export type Pytanie = z.infer<typeof zPytanie>;
 export type Zadanie = Omit<z.infer<typeof zPlik>, 'wzor' | 'rozdane'> & { wzor: DaneElementu };
 
-export const wielkosciZadania = (z: Pick<Zadanie, 'element' | 'wzor'>): Wielkosc[] => ELEMENTY[z.element].wielkosci(z.wzor);
+const ILE_BELEK_PAMIETA = 16;
+
+const wielkosciBelek = new Map<string, readonly Wielkosc[]>();
+
+export function wielkosciZadania({ element, wzor }: Pick<Zadanie, 'element' | 'wzor'>): readonly Wielkosc[] {
+  const belka = JSON.stringify([element, wzor]);
+  const znane = wielkosciBelek.get(belka);
+
+  if (znane) return znane;
+  const policzone = ELEMENTY[element].wielkosci(wzor);
+  const [najdawniejsza] = wielkosciBelek.keys();
+
+  if (wielkosciBelek.size >= ILE_BELEK_PAMIETA && najdawniejsza !== undefined) wielkosciBelek.delete(najdawniejsza);
+  wielkosciBelek.set(belka, policzone);
+
+  return policzone;
+}
 
 export function wartosciParametru(p: Parametr): Wartosc[] {
   if (p.z) return p.z;

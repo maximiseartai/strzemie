@@ -1,7 +1,12 @@
 import { randomBytes } from 'node:crypto';
 import {
-  czekaNaCzlowieka, CZEKAJ_NA_CZLOWIEKA_MS, CZEKAJ_NA_OKNO_MS, KOMUNIKATY, odmowa, oknoPolecenia, type Odpowiedz, type Okno, type Polecenie, type ZdarzenieOkna, type Zlecajacy, type ZlecenieOkna,
+  czekaNaCzlowieka, CZEKAJ_NA_CZLOWIEKA_MS, CZEKAJ_NA_OKNO_MS, KOMUNIKATY, niepewna, odmowa, oknoPolecenia, type Niepewna, type Odpowiedz, type Okno, type Polecenie, type ZdarzenieOkna, type Zlecajacy, type ZlecenieOkna,
 } from '@strzemie/narzedzia';
+
+interface PoWyslaniu {
+  odOkna(o: Odpowiedz): void;
+  bezOdpowiedzi(o: Niepewna): void;
+}
 
 interface Otwarte {
   id: string;
@@ -9,7 +14,7 @@ interface Otwarte {
   nazwa: string;
   ostatnio: number;
   nadaj: ((z: ZdarzenieOkna) => void) | null;
-  czekaja: Map<number, (o: Odpowiedz) => void>;
+  czekaja: Map<number, PoWyslaniu>;
 }
 
 export interface MostOkien extends Okno {
@@ -51,7 +56,7 @@ export function nowyMost(adres: () => string, zegar: Zegar = ZEGAR_SYSTEMU): Mos
   const usun = (o: Otwarte): void => {
     okna.delete(o.id);
 
-    for (const oddaj of o.czekaja.values()) oddaj(odmowa(KOMUNIKATY.zamknietoWTrakcie));
+    for (const { bezOdpowiedzi } of o.czekaja.values()) bezOdpowiedzi(niepewna(KOMUNIKATY.zamknietoWTrakcie));
     o.czekaja.clear();
   };
 
@@ -83,19 +88,20 @@ export function nowyMost(adres: () => string, zegar: Zegar = ZEGAR_SYSTEMU): Mos
     const zlecenie: ZlecenieOkna = { nr: ++nr, kto, wazneDo: zegar.teraz() + czekaj, polecenie };
 
     return new Promise((gotowe) => {
-      const oddaj = (o: Odpowiedz) => {
+      const odOkna = (o: Odpowiedz): void => {
         odwolaj();
         przerwij.removeEventListener('abort', przerwano);
         okno.czekaja.delete(zlecenie.nr);
         gotowe(zInnymiOknami(o, okno));
       };
 
-      const przerwano = () => oddaj(odmowa(KOMUNIKATY.nieOdpowiada));
-      const odwolaj = zegar.zaplanuj(() => oddaj(odmowa(naCzlowieka ? KOMUNIKATY.czlowiekNieOdpowiedzial : KOMUNIKATY.nieOdpowiada)), czekaj);
+      const bezOdpowiedzi: PoWyslaniu['bezOdpowiedzi'] = odOkna;
+      const przerwano = (): void => bezOdpowiedzi(niepewna(KOMUNIKATY.nieOdpowiada));
+      const odwolaj = zegar.zaplanuj(() => bezOdpowiedzi(niepewna(naCzlowieka ? KOMUNIKATY.czlowiekMogl : KOMUNIKATY.nieOdpowiada)), czekaj);
 
-      if (przerwij.aborted) return oddaj(odmowa(KOMUNIKATY.nieOdpowiada));
+      if (przerwij.aborted) return przerwano();
       przerwij.addEventListener('abort', przerwano, { once: true });
-      okno.czekaja.set(zlecenie.nr, oddaj);
+      okno.czekaja.set(zlecenie.nr, { odOkna, bezOdpowiedzi });
       okno.nadaj!({ co: 'polecenie', zlecenie });
     });
   };
@@ -126,10 +132,10 @@ export function nowyMost(adres: () => string, zegar: Zegar = ZEGAR_SYSTEMU): Mos
       return () => usun(o);
     },
     odpowiedz: (klucz, numer, odpowiedz) => {
-      const oddaj = poKluczu(klucz)?.czekaja.get(numer);
+      const czeka = poKluczu(klucz)?.czekaja.get(numer);
 
-      if (!oddaj) return false;
-      oddaj(odpowiedz);
+      if (!czeka) return false;
+      czeka.odOkna(odpowiedz);
 
       return true;
     },

@@ -15,6 +15,8 @@ import { odlegloscOsiPretow, przekrojZastepczy } from './skrecanie.ts';
 import { materialyGraniczne, przekrojUkosny } from './ukosnie.ts';
 import { wplywyNaNaroza } from '../sgu/przekroj-ukosny.ts';
 import { przerwyStrzemion, type Przerwa } from '../strzemiona.ts';
+import { krokCalegoSciagu } from '../tarcza/kroki.ts';
+import { PracaTarcz } from '../tarcza/tarcze.ts';
 import { najmniejszeD, nieDotyczy, opiszPolke, pl, polePretow, polozeniePreta, sprawdzenie, tex, wGore, wysokoscUzyteczna, type Strona } from './wspolne.ts';
 import { jestPretemPrzesla } from './pret-przesla.ts';
 import { odstepWSwietle, warunkiGrup, zakotwieniaGrup } from './zakotwienie.ts';
@@ -525,6 +527,7 @@ const zakotwienieNaPodporze: Warunek = ({ model, obwiednia, skreca }, slad) => {
   }
 
   const warunki = warunkiGrup(model);
+  const praca = PracaTarcz.belki(model);
   const bezPretow: Styk[] = [];
   const kandydaci = skrajne.filter((s) => s.podpora.szerokosc > 0).flatMap((styk) => {
     const os = zaokraglijX(styk.podpora.x);
@@ -537,7 +540,8 @@ const zakotwienieNaPodporze: Warunek = ({ model, obwiednia, skreca }, slad) => {
     const odSkrecania = Ak > 0 ? (TEd * uk * cotTheta * 1e3) / (4 * Ak) : 0;
     // Rozciąganie całej belki też trzeba przekazać na podporę, (9.3). Ściskania nie odliczamy.
     const Nrozc = Math.max(0, obwiednia.N?.max[i] ?? 0);
-    const FE = d > 0 ? (VEd * al) / (0.9 * d) + odSkrecania + Nrozc : 0;
+    const calySciag = praca?.silaSciagu(obwiednia, i) ?? null;
+    const FE = d > 0 ? (calySciag ?? (VEd * al) / (0.9 * d)) + odSkrecania + Nrozc : 0;
     const grupy = zbrojenie.prety.flatMap((g, nr) => {
       const dostepne = zaLicem(model, styk, g);
       return g.polozenie === 'dol' && dostepne > 0 ? [{ g, nr, dostepne }] : [];
@@ -550,7 +554,7 @@ const zakotwienieNaPodporze: Warunek = ({ model, obwiednia, skreca }, slad) => {
     const sigmaSd = (FE * 1e3) / As;
     return grupy.map(({ g, nr, dostepne }) => {
       const koniec = koniecPreta(model, nr, warunki[nr]!, sigmaSd, dostepne, styk.podpora.zakotwienie !== undefined);
-      return { styk, nr, VEd, al, d, odSkrecania, Nrozc, FE, As, sigmaSd, lbd: koniec.lbd, koniec, dostepne, srednica: g.srednica };
+      return { styk, nr, i, VEd, al, d, calySciag, odSkrecania, Nrozc, FE, As, sigmaSd, lbd: koniec.lbd, koniec, dostepne, srednica: g.srednica };
     });
   });
   const brak = bezPretow[0];
@@ -564,7 +568,7 @@ const zakotwienieNaPodporze: Warunek = ({ model, obwiednia, skreca }, slad) => {
   const n = najgorszy(kandydaci, (c) => c.lbd / c.dostepne)!;
   const { zagiety } = n.koniec;
   if (slad) {
-    slad.push({
+    slad.push(praca && n.calySciag !== null ? krokCalegoSciagu({ model, ramie: praca.ramie(n.i, 'dol'), calySciag: n.calySciag, FE: n.FE }) : {
       symbol: 'F_{Ed}', punkt: '9.2.1.4(2) (9.3)', jednostka: 'kN', wynik: n.FE,
       opis: `Siła, którą pręty dolne muszą mieć zakotwioną nad podporą ${n.styk.podpora.id}, choć moment jest tam zerowy. Bierze się z ukośnego krzyżulca${n.odSkrecania > 0 ? ' i ze skręcania' : ''}${n.Nrozc > 0 ? ', a do tego dochodzi siła, która rozciąga belkę' : ''}.`,
       wzor: `${skreca ? String.raw`F_{Ed} = |V_{Ed}| \cdot \frac{a_l}{z} + \frac{T_{Ed} \cdot u_k \cdot \cot\theta}{4 \cdot A_k}` : String.raw`F_{Ed} = |V_{Ed}| \cdot \frac{a_l}{z}`}${n.Nrozc > 0 ? ' + N_{Ed}' : ''}`,

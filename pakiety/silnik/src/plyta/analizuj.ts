@@ -17,6 +17,7 @@ import { wgNormy, type KrokZeZrodlem, type SprawdzenieZeZrodlem } from '../normy
 import type { Analiza, IdStanu, PolaStanu, Uwaga, WynikAnalizy } from '../wyniki.ts';
 import { krotkieCzesci, krotszeNizPlyta, nazwaCzesci, type Czesc } from './krotkie-przeslo.ts';
 import { nachodzacePodpory, oparcieWPlycie } from '../oparcie.ts';
+import { zdanieNachodzacych } from '../tarcza/uwagi.ts';
 import { modelPlyty } from './model.ts';
 import type { Plyta } from './schemat.ts';
 import { oIleWyrownano, porownajMomenty } from './porownanie.ts';
@@ -28,7 +29,7 @@ export type WynikPlyty = (Extract<WynikAnalizy, { ok: true }> & { plyta: Plyta; 
 /** Warunki dla belek, które w płycie nie mają sensu albo mają odpowiednik w `warunki.ts`. */
 const TYLKO_BELKA = new Set([
   'zbrojenieMinimalne', 'stopienStrzemion', 'rozstawStrzemion', 'rozstawRamion', 'otulina', 'doprowadzeniePretow', 'zakotwienieNaPodporze', 'pretyNaObwodzie',
-  'skrecanie', 'scinanieISkrecanie', 'granicaBelki', 'smukloscBoczna', 'podwieszenie', 'pretyNadPodpora', 'pretyWNarozach', 'sgu-boki',
+  'skrecanie', 'scinanieISkrecanie', 'siatkaPionowa', 'siatkaPozioma', 'smukloscBoczna', 'podwieszenie', 'pretyNadPodpora', 'pretyWNarozach', 'sgu-boki',
 ]);
 
 export function analizujPlyte(plyta: Plyta): WynikPlyty {
@@ -153,7 +154,7 @@ function uwagiZasiegu({ belka, obciazenia }: Plyta): Uwaga[] {
 function podporyNachodzace(plyta: Plyta): string | null {
   const para = nachodzacePodpory(plyta.belka.podpory, (s) => oparcieWPlycie(plyta, s));
 
-  return para && `Podpory ${para.lewa.id} i ${para.prawa.id} stoją co ${pl(para.prawa.x - para.lewa.x, 2)} m, a mają szerokość ${pl(para.lewa.szerokosc)} i ${pl(para.prawa.szerokosc)} mm, więc nachodzą na siebie. Rozsuń je albo zostaw jedną szerszą.`;
+  return para && zdanieNachodzacych(para);
 }
 
 function nazwy(lista: readonly Czesc[], { belka: { podpory } }: Plyta): string {
@@ -168,7 +169,7 @@ function uwagiKrotkich(plyta: Plyta): Uwaga[] {
   const szerokieBelki = krotszeNizPlyta(plyta).filter((c) => !krotkie.some((k) => k.od === c.od && k.do === c.do));
 
   return [
-    ...(krotkie.length > 0 ? [`${nazwy(krotkie, plyta)}: krócej niż trzy grubości płyty, więc program liczy tam tarczę, czyli ściąg, krzyżulec i zakotwienie (5.3.1(3), 6.5). Momenty są z belki ciągłej, bez odkształceń od ścinania.`] : []),
+    ...(krotkie.length > 0 ? [`${nazwy(krotkie, plyta)}: krócej niż trzy grubości płyty, więc program liczy tam tarczę, czyli ściąg, krzyżulec i zakotwienie (5.3.1(3), 6.5).`] : []),
     ...(szerokieBelki.length > 0 ? [`${nazwy(szerokieBelki, plyta)}: krócej niż pięć grubości, więc norma nazywa je belką, a nie płytą (5.3.1(4)). Nośność liczy się tak samo, a rysy trzeba sprawdzić także w płycie do 200 mm.`] : []),
   ].map((tresc) => ({ poziom: 'informacja', pole: 'belka.podpory', tresc }));
 }

@@ -2,7 +2,7 @@ import { noweZadanie, nowePytanie, zacznijZmieniac, zmienne, zmienParametr } fro
 import { kolejka, wielkosciZadania, zadanieZDanych, type Zadanie } from '@strzemie/zadania';
 import { z } from 'zod';
 import { jestBelka } from '../cel.ts';
-import { czytaj, zrobione } from '../czytaj.ts';
+import { czytaj } from '../czytaj.ts';
 import { zWersjaArgumentu } from '../okno.ts';
 import { BladNarzedzia, narzedzie } from '../typ.ts';
 import { kolejneLiczby, zDaneDokumentu, zDokumentu, zKolejneLiczby } from '../wspolne.ts';
@@ -49,6 +49,8 @@ function policzKlucz(zadanie: Zadanie, mozliwe: ReturnType<typeof wielkosciZadan
   };
 }
 
+const zUlozone = z.object({ wersja: z.string(), ulozono: z.boolean(), liczbyDoZmiany: z.array(zDaneDokumentu), pytania: z.array(z.string()), mozliwePytania: z.array(z.string()), klucz: zKlucz.optional() });
+
 export const zadanie = narzedzie({
   nazwa: 'zadanie',
   tytul: 'Zadanie dla studentów',
@@ -64,7 +66,7 @@ export const zadanie = narzedzie({
     pytania: z.array(z.string().max(60)).min(1).max(20).optional(),
     klucz: z.number().int().min(1).max(NAJWIECEJ_WARIANTOW).optional().describe('wyniki dla numerów od 1 do tylu'),
   }),
-  wynik: z.object({ wersja: z.string(), ulozono: z.boolean(), liczbyDoZmiany: z.array(zDaneDokumentu), pytania: z.array(z.string()), mozliwePytania: z.array(z.string()), klucz: zKlucz.optional() }),
+  wynik: zUlozone,
   wykonaj: async ({ wersja, tytul, zakresy, pytania, klucz }, otoczenie) => {
     const m = await czytaj(otoczenie, { wersja });
 
@@ -79,19 +81,18 @@ export const zadanie = narzedzie({
     const zPytaniami: Zadanie = { ...start, ...(tytul !== undefined && { tytul }), ...(pytania && { pytania: mozliwe.filter((w) => pytania.includes(w.id)).map(nowePytanie) }) };
     const nowe = zZakresami(zPytaniami, zakresy ?? []);
     const ulozono = tytul !== undefined || zakresy !== undefined || pytania !== undefined;
-    let nowaWersja = m.wersja;
 
-    if (ulozono) {
-      const w = zadanieZDanych(nowe);
-
-      if (!w.ok) throw new BladNarzedzia(cytat(w.powod));
-      nowaWersja = zrobione(await otoczenie.okno.wykonaj({ co: 'uloz', wersja, zadanie: nowe }, otoczenie));
-    }
-
-    return {
-      wersja: nowaWersja, ulozono, liczbyDoZmiany: zmienne(nowe).pola.map((p) => zDokumentu({ pole: p.id, nazwa: p.nazwa, jednostka: p.jednostka, wartosc: p.wartosc, zmieniaSie: zmienne(nowe).wybor[p.id] !== undefined })),
+    const opisane = (naWersji: string): z.output<typeof zUlozone> => ({
+      wersja: naWersji, ulozono, liczbyDoZmiany: zmienne(nowe).pola.map((p) => zDokumentu({ pole: p.id, nazwa: p.nazwa, jednostka: p.jednostka, wartosc: p.wartosc, zmieniaSie: zmienne(nowe).wybor[p.id] !== undefined })),
       pytania: nowe.pytania.map((p) => p.wielkosc), mozliwePytania: mozliwe.map((w) => `${w.id}: ${w.nazwa}`),
       ...(klucz !== undefined && { klucz: policzKlucz(nowe, mozliwe, klucz) }),
-    };
+    });
+
+    if (!ulozono) return opisane(m.wersja);
+    const w = zadanieZDanych(nowe);
+
+    if (!w.ok) throw new BladNarzedzia(cytat(w.powod));
+
+    return otoczenie.zlec({ co: 'uloz', wersja, zadanie: nowe }, ({ wersja: nowaWersja }) => opisane(nowaWersja));
   },
 });

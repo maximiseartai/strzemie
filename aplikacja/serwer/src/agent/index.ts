@@ -1,7 +1,7 @@
 import { Hono, type Context } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
 import { streamSSE } from 'hono/streaming';
-import { KOMUNIKATY, LIMIT_TRESCI, odmowa, zOdpowiedz, zPolecenie, type StanAgenta, type ZdarzenieOkna, type ZgloszoneOkno } from '@strzemie/narzedzia';
+import { KOMUNIKATY, LIMIT_TRESCI, niepewna, zOdpowiedz, zPolecenie, type StanAgenta, type ZdarzenieOkna, type ZgloszoneOkno } from '@strzemie/narzedzia';
 import { z } from 'zod';
 import { odczytajTresc, odmowaPoCalejTresci } from '../granica.ts';
 import { dowodZnajomosciTokenu, SCIEZKA_DOWODU, zPytanieODowod } from './dowod.ts';
@@ -112,7 +112,7 @@ export function utworzAgenta({ katalogDanych, polecenie, srodowisko = {}, wersja
   dlaStrony.post('/okna/:klucz/odpowiedzi/:nr', bodyLimit({ maxSize: LIMIT_ODPOWIEDZI_OKNA }), async (c) => {
     const odpowiedz = await odczytajTresc(c, zOdpowiedz);
 
-    return c.json({ przyjeto: most.odpowiedz(c.req.param('klucz'), Number(c.req.param('nr')), odpowiedz.ok ? odpowiedz.dane : odmowa(KOMUNIKATY.nieOdpowiada)) });
+    return c.json({ przyjeto: most.odpowiedz(c.req.param('klucz'), Number(c.req.param('nr')), odpowiedz.ok ? odpowiedz.dane : niepewna(KOMUNIKATY.nieOdpowiada)) });
   });
   dlaStrony.post('/okna/:klucz/uzyte', async (c) => {
     const okno = await odczytajTresc(c, zOkno);

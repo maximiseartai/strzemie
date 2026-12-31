@@ -43,7 +43,7 @@ const wierszTabeli = (html: string, { nazwa }: Sprawdzenie): string => html.spli
 describe('warunek, który nie rośnie z obciążeniem, a jest przekroczony, psuje werdykt wszędzie', () => {
   it.each([
     ['odrywanie', { przesla: [1.5, 4], b: 300, h: 500, srednica: 20, stale: 15, zmienne: 8, stezona: true }, 'oderwie się od podpory'],
-    ['granicaBelki', { przesla: [0.9, 0.9], b: 300, h: 400, srednica: 20, stale: 10, zmienne: 5, stezona: true }, 'Tą metodą nie da się'],
+    ['siatkaPozioma', { przesla: [0.9, 0.9], b: 300, h: 400, srednica: 20, stale: 10, zmienne: 5, stezona: true }, 'wytrzyma, ale nie spełnia normy'],
   ] as const)('%s', async (id, belka, slowa) => {
     const { zdanie, lista, zalozenia, pozycja, sprawdzenia, werdykt } = await wszedzie(belkaCiagla(belka));
     const zle = sprawdzenia.filter((s) => s.status === 'przekroczone');

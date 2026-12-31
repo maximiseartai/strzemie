@@ -1,15 +1,17 @@
 import { poprawnaTresc } from './czytnik.ts';
 import { type Json, type PolaJson } from '@strzemie/edycja/json';
 import type { Powierzchnia } from '@strzemie/powierzchnie';
-import type { Teczka } from '@strzemie/strop';
+import { sztukiPoNazwie, type Teczka } from '@strzemie/strop';
+import { otwieraSieJakZelbet } from '@strzemie/edycja/ocena-pretow';
 import type { ElementStopa, Uklad } from '@strzemie/uklady';
 import type { Tresc } from '@strzemie/dokumenty';
 import { daSieOtworzycSlup, ID_SLUPA } from '@strzemie/edycja/slup';
 import { daSieOtworzyc, rygielRamy } from '@strzemie/edycja/rygiel';
+import { idStopy, oznaczeniaPretow, pretyPoNazwie, stopaPoNazwie } from '@strzemie/edycja/nazwy';
+import { nazwaPoRoli, oznaczenieCiagu, pret as pretUkladu } from '@strzemie/edycja/uklad';
 import { jestSamaBelkaStalowa } from '@strzemie/edycja/rodzaj-ukladu';
 import { przeliczStropyRamy } from '@strzemie/edycja/warstwy-rygla';
 import { zProjekt, type Projekt } from '@strzemie/silnik';
-import { idStopy } from './okno.ts';
 import { edytorBelki, polaBelki, poprawBelke } from './rodzaje/belka.ts';
 import { edytorBelkiStalowej } from './rodzaje/belka-stalowa.ts';
 import { edytorPowierzchni } from './rodzaje/powierzchnia.ts';
@@ -18,12 +20,12 @@ import { edytorStopy } from './rodzaje/stopa.ts';
 import { edytorElementu, edytorStropu, elementStropu } from './rodzaje/strop.ts';
 import { dodana, type Belka, type Czesc, type Edytor, type IdCzesci, type Statecznosc } from './rodzaje/typ.ts';
 import { OPISY, RODZAJE_OPISU, type RodzajOpisu } from './rodzaje/schematy.ts';
-import { edytorUkladu, rachunekPreta, zZelbetu } from './rodzaje/uklad.ts';
+import { edytorUkladu, elementyZelbetowe, oznaczenieElementu, rachunekPreta } from './rodzaje/uklad.ts';
 import { czemuPusto } from './pusty.ts';
 import { jestSurowe, krokiSciezki, przyjmij } from './sciezka.ts';
 import { BladNarzedzia, opisBledow } from './typ.ts';
 import { nieLiczy, type Liczba, type Rachunek } from './wspolne.ts';
-import { cudze, idy, zdanie } from './zdanie.ts';
+import { cudze, idy, nic, zdanie } from './zdanie.ts';
 
 export type RodzajDokumentu = 'belka' | 'belka stalowa' | 'konstrukcja' | 'słup' | 'stopa' | 'strop' | 'ściana' | 'płyta';
 
@@ -39,9 +41,9 @@ export const jestSamymSlupem = ({ prety, elementy }: Uklad): boolean => prety.le
 
 const stopy = (u: Uklad): ElementStopa[] => (u.elementy ?? []).filter((e) => e.rodzaj === 'stopa');
 
-export const jestStopa = (u: Uklad): boolean => u.prety.length === 1 && !u.obwiednia && stopy(u).length > 0;
+const elementyKonstrukcji = (u: Uklad): string[] => [...elementyZelbetowe(u).map((p) => oznaczenieElementu(u, p)), ...stopy(u).map((e) => idStopy(e.wezel))];
 
-export const stopaRamy = (u: Uklad, element: string): ElementStopa | undefined => stopy(u).find((e) => idStopy(e.wezel) === element);
+export const jestStopa = (u: Uklad): boolean => u.prety.length === 1 && !u.obwiednia && stopy(u).length > 0;
 
 export function rodzajDokumentu(t: Tresc): RodzajDokumentu {
   if (jestBelka(t)) return 'belka';
@@ -90,7 +92,7 @@ const edytorRygla = (id: string): Edytor<Uklad> => {
 
   return {
     co: 'rygiel ramy',
-    dane: (u) => ({ element: id, ...edytorBelki.dane(rygielRamy(u, id).poczatek) }),
+    dane: (u) => ({ element: oznaczenieCiagu(u, pretUkladu(u, id)), ...edytorBelki.dane(rygielRamy(u, id).poczatek) }),
     pola: (u) => polaBelki(rygielRamy(u, id).poczatek),
     czesci: (u) => edytorBelki.czesci(rygielRamy(u, id).poczatek).map((c) => (c.id.startsWith('z-ramy-') ? { ...c, co: `${c.co}, z ramy, nie zmienia się tutaj` } : c)),
     rachunek: (u) => rachunekPreta(u, id),
@@ -129,7 +131,7 @@ function sprawdzone(o: RodzajOpisu, rodzaj: string, dane: PolaJson): PolaJson {
   if (!schemat) throw new BladNarzedzia(zdanie`${o} nie przyjmuje ${cudze(rodzaj)}. Można dodać: ${idy(Object.keys(dodawane))}.`);
   const w = schemat.safeParse(dane);
 
-  if (!w.success) throw new BladNarzedzia(zdanie`Nic nie zmieniono. Dodawane ${cudze(rodzaj)} jest złe: ${opisBledow(w.error)} Pola podaje opis z czego: ${o} i dodaj: ${cudze(rodzaj)}.`);
+  if (!w.success) throw new BladNarzedzia(nic`Nic nie zmieniono. Dodawane ${cudze(rodzaj)} jest złe: ${opisBledow(w.error)} Pola podaje opis z czego: ${o} i dodaj: ${cudze(rodzaj)}.`);
 
   return dane;
 }
@@ -176,6 +178,15 @@ function zwiaz<D extends Tresc>(e: Edytor<D>, d: D, rodzaj: RodzajDokumentu, ele
   };
 }
 
+export function jestElement(t: Tresc, nazwa: string): boolean {
+  if (jestStropem(t)) return sztukiPoNazwie(t, nazwa).length > 0;
+
+  if (!jestUkladem(t)) return false;
+  const [pret] = pretyPoNazwie(t, nazwa);
+
+  return stopaPoNazwie(t, nazwa) !== undefined || (pret !== undefined && otwieraSieJakZelbet(t, pret));
+}
+
 const BEZ_ELEMENTOW: ReadonlySet<RodzajDokumentu> = new Set<RodzajDokumentu>(['belka', 'belka stalowa', 'słup', 'stopa', 'ściana', 'płyta']);
 
 export function cel(t: Tresc, element?: string): Cel {
@@ -187,9 +198,8 @@ export function cel(t: Tresc, element?: string): Cel {
     const elementy = t.elementy.map((e) => e.id);
 
     if (element === undefined) return zwiaz(edytorStropu, t, rodzaj, elementy);
-    elementStropu(t, element);
 
-    return zwiaz(edytorElementu(element), t, rodzaj, elementy);
+    return zwiaz(edytorElementu(elementStropu(t, element).id), t, rodzaj, elementy);
   }
 
   if (jestUkladem(t)) {
@@ -198,18 +208,23 @@ export function cel(t: Tresc, element?: string): Cel {
     if (rodzaj === 'słup') return zwiaz(edytorSlupa(ID_SLUPA, true), t, rodzaj, []);
 
     if (rodzaj === 'stopa') return zwiaz(edytorStopy(null), t, rodzaj, []);
-    const elementy = [...zZelbetu(t).map((p) => p.id), ...stopy(t).map((e) => idStopy(e.wezel))];
+    const elementy = elementyKonstrukcji(t);
 
     if (element === undefined) return zwiaz(edytorUkladu, t, rodzaj, elementy);
-    const pod = stopaRamy(t, element);
+    const pod = stopaPoNazwie(t, element);
 
     if (pod) return zwiaz(edytorStopy(pod.wezel), t, rodzaj, elementy);
-    const pret = t.prety.find((p) => p.id === element);
+    const [pret, ...dalsze] = pretyPoNazwie(t, element);
 
-    if (pret && daSieOtworzycSlup(t, pret)) return zwiaz(edytorSlupa(element, false), t, rodzaj, elementy);
+    if (!pret) throw new BladNarzedzia(zdanie`Nie ma elementu ${cudze(element)}. Są: ${idy(elementy)}. Pręty: ${idy(oznaczeniaPretow(t))}.`);
 
-    if (pret && daSieOtworzyc(t, pret)) return zwiaz(edytorRygla(element), t, rodzaj, elementy);
-    throw new BladNarzedzia(zdanie`Element ${cudze(element)} nie jest żelbetowym ryglem, słupem ani stopą. Są: ${idy(elementy)}.`);
+    if (daSieOtworzyc(t, pret)) return zwiaz(edytorRygla(pret.id), t, rodzaj, elementy);
+
+    if (!daSieOtworzycSlup(t, pret)) throw new BladNarzedzia(zdanie`${cudze(nazwaPoRoli(t, pret))} nie jest żelbetowym ryglem ani słupem, więc nie otwiera się osobno. Zapytaj o niego bez pola element: tabela z id albo naprezenia z pret. Osobno otwierają się: ${idy(elementy)}.`);
+
+    if (dalsze.length > 0) throw new BladNarzedzia(zdanie`${cudze(element)} składa się ze słupów ${idy([pret, ...dalsze].map((p) => p.id))}. Zapytaj o każdy osobno.`);
+
+    return zwiaz(edytorSlupa(pret.id, false), t, rodzaj, elementy);
   }
 
   return jestPowierzchnia(t) ? zwiaz(edytorPowierzchni, t, rodzaj, []) : zwiaz(edytorBelki, t, rodzaj, []);

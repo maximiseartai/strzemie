@@ -2,7 +2,7 @@ import { nowyProjekt } from '@strzemie/silnik';
 import { zapiszZadanie } from '@strzemie/zadania';
 import { vi } from 'vitest';
 import { z } from 'zod';
-import { belkaNumeru, chwila, coWidziAgent, klopot, NA_CISZE_MS, naKartce, noweOkno, nowaKarta, TYTUL, WERSJE, wersjaDlaAgenta, wpiszLiczbe, zapisane, zWersja, type Karta, type Okno } from './okno-zadania.ts';
+import { belkaNumeru, chwila, coWidziAgent, klopot, NA_CISZE_MS, naKartce, noweOkno, nowaKarta, piszLiczbe, pustaPrzegladarka, pustaStrona, TYTUL, WERSJE, wersjaDlaAgenta, wPolu, wersjeNiezastapione, wpiszLiczbe, wyjdzZPola, zapisane, zWersja, type Karta, type Okno } from './okno-zadania.ts';
 import { PamiecPrzegladarki } from './pamiec-przegladarki.ts';
 
 const BELKA_AGENTA = 'Belka agenta';
@@ -13,7 +13,7 @@ const zKartka = zNaglowek.extend({ liczby: z.array(z.string()) }).nullable();
 
 export const zWidac = z.object({
   dane: z.number(), rozdane: z.array(z.number()), zapisany: z.object({ dane: z.number(), rozdane: z.array(z.number()) }), okna: z.array(zKartka), czyta: z.array(z.boolean()), klopot: z.array(z.object({ zapis: z.boolean(), odczyt: z.boolean() })),
-  naglowek: zNaglowek.nullable(), pamiec: z.array(z.string()),
+  naglowek: zNaglowek.nullable(), pamiec: z.array(z.string()), pole: z.array(z.string()).optional(),
   zZadania: z.boolean().optional(), agentZna: z.boolean().optional(), zaslonil: z.boolean().optional(),
 });
 
@@ -31,7 +31,7 @@ export const zKrok = z.discriminatedUnion('krok', [
   z.object({ krok: z.literal('PokazujeZadanie'), okno: zNrOkna, bezMiejsca: z.boolean().optional() }),
   z.object({ krok: z.literal('WpisujeNumer'), okno: zNrOkna, numer: z.number(), bezMiejsca: z.boolean().optional() }),
   z.object({ krok: z.literal('WpisujeLiczbe'), okno: zNrOkna, pytanie: z.literal(['M', 'A']), bezMiejsca: z.boolean().optional() }),
-  z.object({ krok: z.literal(['OdswiezaOkno', 'WychodziZZadania', 'Oddaje']), okno: zNrOkna }),
+  z.object({ krok: z.literal(['OdswiezaOkno', 'WychodziZZadania', 'Oddaje', 'PiszeWPolu', 'ZatwierdzaPole']), okno: zNrOkna }),
 ]);
 
 export type Krok = z.infer<typeof zKrok>;
@@ -70,6 +70,7 @@ export class Zajecia {
 
   static async zacznij(ileOkien: number): Promise<Zajecia> {
     const zajecia = new Zajecia(oknoZPoprzedniejDrogi ?? (await noweOkno()), ileOkien);
+    pustaStrona();
     vi.stubGlobal('indexedDB', pamiec.indexedDB);
     vi.stubGlobal('IDBKeyRange', pamiec.IDBKeyRange);
     vi.stubGlobal('fetch', async () => {
@@ -80,7 +81,7 @@ export class Zajecia {
 
     await zajecia.prowadzacy.otworzWczytane(WERSJE[1]);
     await chwila();
-    pamiec.wyczysc();
+    pustaPrzegladarka(pamiec);
     await zajecia.mijaCisza();
 
     return zajecia;
@@ -198,6 +199,7 @@ export class Zajecia {
 
       case 'WpisujeNumer': {
         const { okno } = await this.student(k.okno);
+        wyjdzZPola();
 
         return this.wPelnejPamieci(k.bezMiejsca, () => okno.zmienNumer(k.numer));
       }
@@ -219,10 +221,17 @@ export class Zajecia {
 
       case 'WychodziZZadania': {
         const { okno } = await this.student(k.okno);
+        okno.useWidok.setState({ strona: 'belka' });
         okno.pokazStart();
 
         return chwila();
       }
+
+      case 'PiszeWPolu': return piszLiczbe((await this.student(k.okno)).okno, 'M');
+      case 'ZatwierdzaPole':
+        wyjdzZPola();
+
+        return chwila();
 
       case 'Oddaje': return;
       case 'OtwieraBelkeWProgramie': return this.otworzWProgramie();
@@ -284,7 +293,7 @@ export class Zajecia {
 
   async widac(zakres: string): Promise<Widac> {
     const { zadanie, rozdane } = this.ukladane();
-    const zadania = pamiec.wSzufladzie('zadania').map((w) => zZapisany.parse(w)).toSorted((a, b) => b.zmieniono.localeCompare(a.zmieniono));
+    const zadania = wersjeNiezastapione(pamiec).map((w) => zZapisany.parse(w)).toSorted((a, b) => b.zmieniono.localeCompare(a.zmieniono));
     const [najnowsze] = zadania;
 
     const widac: Widac = {
@@ -292,6 +301,8 @@ export class Zajecia {
       okna: this.studenci.map(({ okno }) => (okno ? naKartce(okno) : null)), czyta: this.studenci.map((s) => s.oddajOdczyt !== null), 
       klopot: this.studenci.map(({ okno }) => (okno ? klopot(okno) : { zapis: false, odczyt: false })), ...zapisane(pamiec),
     };
+
+    if (zakres === 'pole') return { ...widac, pole: wPolu() };
 
     if (zakres !== 'agent') return widac;
     const { okno } = await this.student(1);

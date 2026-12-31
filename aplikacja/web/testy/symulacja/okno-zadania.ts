@@ -1,9 +1,11 @@
 import { zacznijZmieniac, zmienne, zmienParametr, noweZadanie } from '@strzemie/edycja/zadanie';
+import { zJson, type Json } from '@strzemie/edycja/json';
 import { projektStartowy } from '@strzemie/silnik';
+import { odczytajJson, pewne } from '@strzemie/silnik/granica';
 import { kolejka, odciskBelki, type Wariant, type Zadanie } from '@strzemie/zadania';
 import { vi } from 'vitest';
 import { z } from 'zod';
-import type { PamiecPrzegladarki } from './pamiec-przegladarki.ts';
+import { PamiecPrzegladarki } from './pamiec-przegladarki.ts';
 
 export const TYTUL = 'Belka z zajęć';
 
@@ -32,6 +34,32 @@ export const zWersja = z.object({ parametry: z.object({ L: z.object({ do: z.lite
 
 export const chwila = (): Promise<void> => new Promise((gotowe) => { setImmediate(gotowe); });
 
+interface PoleZFokusem {
+  readonly tekst: string;
+  readonly blur: () => void;
+}
+
+let zFokusem: PoleZFokusem | null = null;
+
+export const wPolu = (): string[] => (zFokusem ? [zFokusem.tekst] : []);
+
+export function piszWPolu(tekst: string, zatwierdz: () => void): void {
+  zFokusem = {
+    tekst,
+    blur: () => {
+      zFokusem = null;
+      zatwierdz();
+    },
+  };
+}
+
+export const wyjdzZPola = (): void => zFokusem?.blur();
+
+export function pustaStrona(): void {
+  zFokusem = null;
+  vi.stubGlobal('document', { visibilityState: 'visible', querySelector: () => zFokusem, querySelectorAll: () => [] });
+}
+
 class Schowek {
   private readonly wpisy = new Map<string, string>();
 
@@ -43,9 +71,23 @@ class Schowek {
 
   readonly getItem = (klucz: string): string | null => this.wpisy.get(klucz) ?? null;
 
+  readonly wartosci = (przedrostek: string): string[] => [...this.wpisy].flatMap(([klucz, wartosc]) => (klucz.startsWith(przedrostek) ? [wartosc] : []));
+
   readonly setItem = (klucz: string, wartosc: string): void => void this.wpisy.set(klucz, wartosc);
 
   readonly removeItem = (klucz: string): void => void this.wpisy.delete(klucz);
+
+  wyczysc(): void {
+    this.wpisy.clear();
+  }
+}
+
+const wspolnaWszystkichOkien = new Schowek();
+
+export function pustaPrzegladarka(pamiec: PamiecPrzegladarki): void {
+  pamiec.wyczysc();
+  wspolnaWszystkichOkien.wyczysc();
+  vi.stubGlobal('localStorage', wspolnaWszystkichOkien);
 }
 
 export interface Karta {
@@ -58,10 +100,11 @@ export async function noweOkno({ sesja }: Karta = nowaKarta()) {
   const zdarzenia = new EventTarget();
   vi.stubGlobal('window', zdarzenia);
   vi.stubGlobal('sessionStorage', sesja);
-  vi.stubGlobal('localStorage', new Schowek());
+  vi.stubGlobal('localStorage', wspolnaWszystkichOkien);
   vi.stubGlobal('location', { hash: '', hostname: 'localhost', pathname: '/', search: '' });
-  vi.stubGlobal('document', { visibilityState: 'visible' });
+  pustaStrona();
   vi.resetModules();
+  (await import('../../src/stan/niezatwierdzone.ts')).pilnujNiezatwierdzonych();
 
   const [stan, { otworzZadanie }, { wykonaj }, { useWidok }, { nowaBelka, otworzPrzyklad, uruchomZapis }, { dokument }, powiadomienia, { useStanPamieci }] = await Promise.all([
     import('../../src/zadania/stan.ts'), import('../../src/zadania/otworz.ts'), import('../../src/agent/okno.ts'), import('../../src/stan/widok.ts'), import('../../src/api/zapis.ts'), import('../../src/stan/dokument.ts'), import('../../src/api/powiadomienia.tsx'), import('../../src/zadania/pamiec.ts'),
@@ -73,7 +116,14 @@ export async function noweOkno({ sesja }: Karta = nowaKarta()) {
     ...stan, otworzZadanie, wykonaj, useWidok, nowaBelka, otworzPrzyklad, uruchomZapis, dokument, powiedziano, useStanPamieci,
     zniknij: async (): Promise<void> => {
       vi.stubGlobal('sessionStorage', sesja);
+      PamiecPrzegladarki.zapisyZnikajacegoOknaNieDochodza = true;
       zdarzenia.dispatchEvent(new Event('pagehide'));
+      await chwila();
+      PamiecPrzegladarki.zapisyZnikajacegoOknaNieDochodza = false;
+    },
+    zniknijIWroc: async (): Promise<void> => {
+      zdarzenia.dispatchEvent(new Event('pagehide'));
+      zdarzenia.dispatchEvent(new Event('pageshow'));
       await chwila();
     },
   };
@@ -105,7 +155,11 @@ const LITERY = new Map<string, Litera>([[PYTANIA.M, 'M'], [PYTANIA.A, 'A']]);
 
 const zNaglowek = z.object({ zadanie: zWersja, numer: z.number().nullable() }).transform(({ zadanie, numer }) => ({ wersja: zadanie, numer: numer ?? 0 }));
 
-const zLiczba = z.object({ wielkosc: z.string(), wartosc: z.number() }).transform(({ wielkosc, wartosc }) => `${LITERY.get(wielkosc)} ${Math.floor(wartosc / 10)} ${wartosc % 10}`);
+const zLiczba = z.object({ wielkosc: z.string(), numer: z.number(), wartosc: z.number() }).transform(({ wielkosc, numer, wartosc }) => {
+  const wpisanaDla = Math.floor(wartosc / 10);
+
+  return `${LITERY.get(wielkosc)} ${wpisanaDla} ${wartosc % 10}${wpisanaDla === numer ? '' : `, a stoi przy numerze ${numer}`}`;
+});
 
 const zLiczby = z.array(zLiczba).transform((l) => l.toSorted());
 
@@ -120,10 +174,35 @@ interface Zapisane {
   readonly pamiec: string[];
 }
 
-export function zapisane(pamiec: PamiecPrzegladarki): Zapisane {
-  const [naglowek] = pamiec.wSzufladzie('rozwiazania');
+const zOdlozony = z.object({ szuflada: z.string(), klucz: z.string(), wartosc: zJson });
 
-  return { naglowek: naglowek === undefined ? null : zNaglowek.parse(naglowek), pamiec: zLiczby.parse(pamiec.wSzufladzie('odpowiedzi')) };
+const zZCzasem = z.object({ kiedy: z.number().optional(), zmieniono: z.string().optional() }).transform(({ kiedy, zmieniono }) => kiedy ?? Date.parse(zmieniono ?? ''));
+
+export function wSzufladzieIOdlozone(pamiec: PamiecPrzegladarki, szuflada: string): Json[] {
+  const wpisy = pamiec.wpisyZSzuflady(szuflada);
+
+  for (const odlozony of wspolnaWszystkichOkien.wartosci('strzemie.szuflada.').map((w) => pewne(odczytajJson(zOdlozony, w)))) {
+    const jest = wpisy.get(odlozony.klucz);
+
+    if (odlozony.szuflada === szuflada && (jest === undefined || zZCzasem.parse(jest) < zZCzasem.parse(odlozony.wartosc))) wpisy.set(odlozony.klucz, odlozony.wartosc);
+  }
+
+  return [...wpisy.values()];
+}
+
+const zZRodowodem = z.object({ pochodzenie: z.object({ odmiana: z.string(), przodkowie: z.array(z.string()) }) });
+
+export function wersjeNiezastapione(pamiec: PamiecPrzegladarki): Json[] {
+  const wersje = wSzufladzieIOdlozone(pamiec, 'zadania').map((wersja) => ({ wersja, ...zZRodowodem.parse(wersja).pochodzenie }));
+  const zastapione = new Set(wersje.flatMap(({ przodkowie }) => przodkowie));
+
+  return wersje.flatMap(({ wersja, odmiana }) => (zastapione.has(odmiana) ? [] : [wersja]));
+}
+
+export function zapisane(pamiec: PamiecPrzegladarki): Zapisane {
+  const [naglowek] = wSzufladzieIOdlozone(pamiec, 'rozwiazania');
+
+  return { naglowek: naglowek === undefined ? null : zNaglowek.parse(naglowek), pamiec: zLiczby.parse(wSzufladzieIOdlozone(pamiec, 'odpowiedzi')) };
 }
 
 export function naKartce({ useZadania }: Okno): Kartka | null {
@@ -159,10 +238,25 @@ export function belkaNumeru(wersja: Wersja, numer: number): Wariant {
   return wariant;
 }
 
-export function wpiszLiczbe(okno: Okno, litera: Litera): void {
+interface Policzona {
+  readonly tekst: string;
+  readonly zatwierdz: () => void;
+}
+
+function policzona(okno: Okno, litera: Litera): Policzona {
   const { rozwiazywane } = okno.useZadania.getState();
   const wersja = zWersja.safeParse(rozwiazywane?.zadanie);
 
   if (!rozwiazywane?.numer || !wersja.success) throw new Error('Na ekranie nie ma belki.');
-  okno.odpowiedz({ wielkosc: PYTANIA[litera], wartosc: 10 * rozwiazywane.numer + wersja.data, belka: odciskBelki(belkaNumeru(wersja.data, rozwiazywane.numer).dane) });
+  const { numer } = rozwiazywane;
+  const odpowiedz = { wielkosc: PYTANIA[litera], wartosc: 10 * numer + wersja.data, belka: odciskBelki(belkaNumeru(wersja.data, numer).dane) };
+
+  return { tekst: `${litera} ${numer} ${wersja.data}`, zatwierdz: () => okno.odpowiedz(odpowiedz) };
+}
+
+export const wpiszLiczbe = (okno: Okno, litera: Litera): void => policzona(okno, litera).zatwierdz();
+
+export function piszLiczbe(okno: Okno, litera: Litera): void {
+  const { tekst, zatwierdz } = policzona(okno, litera);
+  piszWPolu(tekst, zatwierdz);
 }

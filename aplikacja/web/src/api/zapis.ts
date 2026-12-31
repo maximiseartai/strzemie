@@ -1,6 +1,7 @@
 /** Otwieranie i zapis projektu. Zapis dzieje się sam: po `npm start` w bazie na dysku, a w wersji ze strony w tej przeglądarce. */
 import { create } from 'zustand';
 import { projektStartowy, type Projekt } from '@strzemie/silnik';
+import { ocenZapis, type Pochodzenie } from '@strzemie/dokumenty';
 import { odczytaj, odczytajJson } from '@strzemie/silnik/granica';
 import { z } from 'zod';
 import type { Powierzchnia } from '@strzemie/powierzchnie';
@@ -9,6 +10,7 @@ import type { Uklad } from '@strzemie/uklady';
 import {
   dokument, jestBelka, jestPowierzchnia, jestTeczka, jestUkladem, jeszczeNicNieZapisano, migawka, naZmianeDokumentu, otworzTresc, potwierdz, type Dokument, type Tresc,
 } from '../stan/dokument.ts';
+import { zatwierdzPole } from '../stan/niezatwierdzone.ts';
 import { krokiPowierzchni } from '../stan/powierzchnia.ts';
 import { krokiSamejBelki, zZrodlo, type Zrodlo } from '../stan/projekt.ts';
 import { zJson, type Json } from '@strzemie/edycja/json';
@@ -23,7 +25,7 @@ import {
 import { odbierzLink, skopiujLink } from './link.ts';
 import { cosCzekaNaZapis, odlozDoPowrotuKarty, odlozPrzyZmianieBelki, pilnujOdlozonych, zabierzSwoje, zapiszOdlozone, zPraca, type Odlozone } from './odlozone.ts';
 import { powiadom } from './powiadomienia.tsx';
-import { nowyNumerPoKazdejZmianie, poZapisie, pracaNadKopia, rozpoznajTenDokument, toSamoIdWKazdejKarciePoUsunieciu, wrocDoPracy, zacznijOdTegoCoNaLiscie, zastepuje } from './praca.ts';
+import { nowyNumerPoKazdejZmianie, poZapisie, pracaNadKopia, rozpoznajTenDokument, toSamoIdWKazdejKarciePoUsunieciu, wrocDoPracy, zacznijOdTegoCoNaLiscie, zastepuje, type Praca } from './praca.ts';
 import { przegladarka } from './przegladarka.ts';
 import { wymagane } from '@strzemie/silnik/krotki';
 
@@ -134,11 +136,13 @@ const CZLOWIEKA: CzyjaZamiana = { wolno: () => true, wszystkoNaListe: false };
 
 async function zamienPoZapisie<T>(przygotuj: () => Promise<T | null>, podstaw: (nowe: T) => void, { wolno, wszystkoNaListe }: CzyjaZamiana = CZLOWIEKA): Promise<Zamiana> {
   for (;;) {
+    zatwierdzPole();
     const { tresc } = dokument();
     await zapisz(wszystkoNaListe);
 
     if (useZapis.getState().konflikt) return 'czeka konflikt';
     const nowe = await przygotuj();
+    zatwierdzPole();
 
     if (!wolno()) return 'zmienił człowiek';
 
@@ -177,9 +181,9 @@ export async function wrocPoZapisie(wroc: () => void): Promise<void> {
 }
 
 /** Zapis dzieje się sam, więc bez tego na liście stanęłoby kilka belek o tej samej nazwie. */
-async function zWolnaNazwa<T extends Tresc>(projekt: T): Promise<T> {
+async function zWolnaNazwa<T extends Tresc>(projekt: T, wlasneId?: string): Promise<T> {
   const odp = await pytaj(magazyn.lista());
-  const zajete = new Set(odp.stan === 'ok' ? odp.dane.map((w) => w.nazwa) : []);
+  const zajete = new Set(odp.stan === 'ok' ? odp.dane.flatMap((w) => (w.id === wlasneId ? [] : [w.nazwa])) : []);
   let nazwa = projekt.nazwa;
   for (let nr = 2; zajete.has(nazwa); nr++) nazwa = `${projekt.nazwa} ${nr}`;
   return nazwa === projekt.nazwa ? projekt : { ...projekt, nazwa };
@@ -192,15 +196,66 @@ export async function otworzPrzyklad(projekt: Projekt): Promise<void> {
   await zamienPoZapisie(() => zWolnaNazwa(projekt), (kopia) => otworzKopie(kopia, 'Otwarto kopię', true));
 }
 
-export function otworzOdAgenta(tresc: Tresc, wolno: () => boolean): Promise<Zamiana> {
+export const otworzOdAgenta = (tresc: Tresc, wolno: () => boolean): Promise<Zamiana> => {
   zamknijOkno();
 
-  return zamienPoZapisie(() => zWolnaNazwa(tresc), (kopia) => otworzKopie(kopia, 'Agent otworzył', true, true), { wolno, wszystkoNaListe: true });
+  return zamienPoZapisie(() => zWolnaNazwa(tresc), (kopia) => otworzKopieAgenta(kopia), { wolno, wszystkoNaListe: true });
+};
+
+const otworzKopieAgenta = (kopia: Tresc, zrodlo: Zrodlo | null = null): void => otworzKopie(kopia, 'Agent otworzył', true, zrodlo === null, zrodlo);
+
+const naEkraniePraca = (id: string): boolean => dokument().zrodlo?.id === id || nowyNumerPoKazdejZmianie().id === id;
+
+const pochodzenieNaLiscie = ({ odmiana, przodkowie = [] }: ZapisanyProjekt): Pochodzenie | null => (odmiana === undefined ? null : { odmiana, przodkowie });
+
+const rodzaj = (t: Tresc): string => ('rodzaj' in t ? t.rodzaj : 'belka');
+
+function pokazZListy(zapisany: ZapisanyProjekt): void {
+  if (naEkraniePraca(zapisany.id)) return;
+  otworzKopieAgenta(zapisany.projekt, { id: zapisany.id, rewizja: zapisany.rewizja });
+  zacznijOdTegoCoNaLiscie(zapisany);
 }
 
-function otworzKopie(kopia: Tresc, slowa: string, zPowrotem: boolean, doZapisania = false): void {
+async function miejsceDlaPracy(praca: Praca, tresc: Tresc, popraw: (nowa: Tresc) => void): Promise<(() => void) | null> {
+  const odp = await pytaj(magazyn.odczytaj(praca.id));
+
+  if (odp.stan === 'brakProjektu') {
+    const kopia = await zWolnaNazwa(tresc);
+
+    return () => {
+      otworzKopieAgenta(kopia);
+      wrocDoPracy(praca);
+    };
+  }
+
+  if (odp.stan !== 'ok') return null;
+  const naLiscie = odp.dane;
+  const ocena = ocenZapis({ rewizja: naLiscie.rewizja, pochodzenie: pochodzenieNaLiscie(naLiscie) }, { rewizja: null, pochodzenie: praca });
+
+  if (ocena === 'jestJuzZapisana' || ocena === 'jestWNowszej') return () => pokazZListy(naLiscie);
+
+  if (ocena === 'zapisz' && rodzaj(naLiscie.projekt) === rodzaj(tresc)) {
+    const nowa = await zWolnaNazwa(tresc, praca.id);
+
+    return () => {
+      pokazZListy(naLiscie);
+      popraw(nowa);
+      wrocDoPracy(praca);
+    };
+  }
+
+  return praca.id === praca.odmiana ? null : miejsceDlaPracy({ ...praca, id: praca.odmiana }, tresc, popraw);
+}
+
+export function otworzPraceAgenta(praca: Praca, tresc: Tresc, { wolno, popraw }: { wolno(): boolean; popraw(nowa: Tresc): void }): Promise<Zamiana> {
+  zamknijOkno();
+
+  return zamienPoZapisie(() => miejsceDlaPracy(praca, tresc, popraw), (otworz) => otworz(), { wolno, wszystkoNaListe: true });
+}
+
+function otworzKopie(kopia: Tresc, slowa: string, zPowrotem: boolean, doZapisania = false, zrodlo: Zrodlo | null = null): void {
   const [poprzedni, wroc] = [dokument(), powrot()];
-  otworzTresc(kopia, null, doZapisania);
+  otworzTresc(kopia, zrodlo, doZapisania);
   useWidok.setState(naEkranie(kopia));
   if (zPowrotem) powiadom({
     tytul: `${slowa}: ${kopia.nazwa}`,
@@ -375,16 +430,29 @@ export const zapisz = (naZyczenie = false): Promise<void> => wKolejce(async () =
   await wyslijToCoNaEkranie(s.zrodlo);
 });
 
+type Zapis = 'zapisano' | 'nie zapisano' | 'nie wiadomo';
+
+export type Kopia = 'kopia na ekranie' | 'zapisano, a na ekranie co innego' | 'zmienił człowiek' | Exclude<Zapis, 'zapisano'>;
+
+export const jestKopia = (k: Kopia): boolean => k === 'kopia na ekranie' || k === 'zapisano, a na ekranie co innego';
+
 /** Zapisuje kopię pod nową nazwą i na niej pracujemy dalej. */
-export const zapiszJako = (nazwa: string): Promise<boolean> => wKolejce(async () => {
-  const zapisany = await wyslijToCoNaEkranie(null, nazwa);
+export const zapiszJako = (nazwa: string, wolno: () => boolean = () => true): Promise<Kopia> => wKolejce(async () => {
+  if (!wolno()) return 'zmienił człowiek';
+  const { sesja } = dokument();
+  const zapis = await wyslijToCoNaEkranie(null, nazwa);
   // O kopię użytkownik prosi sam, więc brak zapisu nie może przejść bez słowa tak jak przy zapisie w tle.
   const { brak } = useZapis.getState();
-  if (brak) powiadom({ tytul: 'Nie zapisano kopii', opis: `${BRAK[brak]} Możesz zapisać belkę do pliku.` });
-  return zapisany;
+
+  if (brak) powiadom({ tytul: zapis === 'nie wiadomo' ? 'Nie wiadomo, czy kopia się zapisała' : 'Nie zapisano kopii', opis: `${BRAK[brak]} Możesz zapisać belkę do pliku.` });
+
+  if (zapis !== 'zapisano') return zapis;
+  const teraz = dokument();
+
+  return teraz.sesja === sesja && jestZapisany(teraz) ? 'kopia na ekranie' : 'zapisano, a na ekranie co innego';
 });
 
-const nazwaKopii = (nazwa: string): string => `${nazwa.slice(0, 110)} (kopia)`;
+export const nazwaKopii = (nazwa: string): string => `${nazwa.slice(0, 110)} (kopia)`;
 
 /** Jedno zdanie o tym, dlaczego nie ma dokąd zapisać. */
 export const BRAK: Record<PowodBraku, string> = {
@@ -396,7 +464,7 @@ export const BRAK: Record<PowodBraku, string> = {
 const STARSZA_NIZ_KAZDA = 0;
 
 /** @param nazwaDlaKopii zapisana wersja ma tę nazwę i to na niej pracujemy dalej */
-async function wyslijToCoNaEkranie(zrodlo: Zrodlo | null, nazwaDlaKopii?: string): Promise<boolean> {
+async function wyslijToCoNaEkranie(zrodlo: Zrodlo | null, nazwaDlaKopii?: string): Promise<Zapis> {
   const { sesja, tresc: zrodlowa, zmieniony } = dokument();
   const kopia = nazwaDlaKopii !== undefined;
   const projekt = !kopia || nazwaDlaKopii === zrodlowa.nazwa ? zrodlowa : { ...zrodlowa, nazwa: nazwaDlaKopii };
@@ -410,7 +478,7 @@ async function wyslijToCoNaEkranie(zrodlo: Zrodlo | null, nazwaDlaKopii?: string
   if (odp.stan === 'jestWNowszej') {
     const { aktualny } = odp;
 
-    if (!bezZmianOdWyslania()) return true;
+    if (!bezZmianOdWyslania()) return 'zapisano';
 
     if (zmieniony) potwierdz(projekt, { id: aktualny.id, rewizja: STARSZA_NIZ_KAZDA });
     else {
@@ -418,7 +486,7 @@ async function wyslijToCoNaEkranie(zrodlo: Zrodlo | null, nazwaDlaKopii?: string
       zacznijOdTegoCoNaLiscie(aktualny);
     }
 
-    return true;
+    return 'zapisano';
   }
 
   // Projekt usunięto w innym oknie, a tu nadal się na nim pracuje. Zapis tworzy go od nowa.
@@ -439,18 +507,18 @@ async function wyslijToCoNaEkranie(zrodlo: Zrodlo | null, nazwaDlaKopii?: string
         // Od razu, bo karta otwarta za chwilę wzięłaby kopię, która nie wie o tym zapisie, i zapisałaby belkę drugi raz.
         zapiszKopie();
       }
-      return true;
+      return 'zapisano';
     case 'jestWNowszej':
     case 'konflikt':
       useZapis.setState({ konflikt: odp.aktualny, okno: null });
-      return false;
+      return 'nie zapisano';
     case 'brakZapisu':
       // Mówi o tym nagłówek. Powiadomienie wracałoby po każdej zmianie.
-      return false;
+      return odp.powod === 'serwer' ? 'nie wiadomo' : 'nie zapisano';
     case 'brakProjektu':
     case 'odmowa':
       powiadom({ tytul: 'Nie zapisano projektu', opis: odp.stan === 'odmowa' ? odp.tresc : 'Nie ma już takiego projektu.' });
-      return false;
+      return 'nie zapisano';
     default:
       return odp satisfies never;
   }
@@ -496,11 +564,17 @@ export async function rozwiazKonflikt(wybor: 'moja' | 'nowsza' | 'obie'): Promis
   else await zapiszJako(nazwaKopii(tresc.nazwa));
 }
 
-/** Usunięta otwarta belka znika też z ekranu, inaczej następny zapis utworzyłby ją od nowa. Prawda = zniknęła. */
-export async function usunZListy(wpis: WpisListy): Promise<boolean> {
+export type Usuniecie = 'usunięto' | 'usunięto otwarty' | 'nie usunięto' | 'nie wiadomo';
+
+/** Usunięta otwarta belka znika też z ekranu, inaczej następny zapis utworzyłby ją od nowa. */
+export async function usunZListy(wpis: WpisListy): Promise<Usuniecie> {
   const odp = await wKolejce(() => pytaj(magazyn.usun(wpis.id)));
+
   if (odp.stan === 'odmowa') powiadom({ tytul: 'Nie usunięto projektu', opis: odp.tresc });
-  if (odp.stan !== 'ok' && odp.stan !== 'brakProjektu') return false;
+
+  if (odp.stan === 'brakZapisu' && odp.powod === 'serwer') return 'nie wiadomo';
+
+  if (odp.stan !== 'ok' && odp.stan !== 'brakProjektu') return 'nie usunięto';
   useZapis.setState((s) => ({ lista: s.lista?.filter((w) => w.id !== wpis.id) ?? null }));
   const wroc = migawka();
   const byl = dokument().zrodlo?.id === wpis.id;
@@ -518,7 +592,7 @@ export async function usunZListy(wpis: WpisListy): Promise<boolean> {
     },
   });
 
-  return byl;
+  return byl ? 'usunięto otwarty' : 'usunięto';
 }
 
 // ---------------------------------------------------------------- kopia robocza

@@ -2,7 +2,7 @@
 import { Hono, type Context } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
 import { z } from 'zod';
-import { zPochodzenie } from '@strzemie/dokumenty';
+import { zIdProjektu, zPochodzenie } from '@strzemie/dokumenty';
 import { wczytajTresc, type Magazyn, type WynikZapisu } from './baza.ts';
 import { blad, BladDanych, cialo, odmowaPoCalejTresci } from './granica.ts';
 import { trasyZestawow } from './zestawy.ts';
@@ -18,7 +18,7 @@ const zTresc = z.unknown().transform((v, ctx) => {
   }
 });
 const zZapis = z.object({ rewizja: z.number().int().nonnegative(), projekt: zTresc, pochodzenie: zPochodzenie.optional() });
-const zNowy = z.object({ projekt: zTresc, id: z.string().regex(/^[\w-]{16,64}$/).optional(), pochodzenie: zPochodzenie.optional() });
+const zNowy = z.object({ projekt: zTresc, id: zIdProjektu.optional(), pochodzenie: zPochodzenie.optional() });
 
 const LOKALNE_HOSTY = new Set(['localhost', '127.0.0.1', '[::1]']);
 

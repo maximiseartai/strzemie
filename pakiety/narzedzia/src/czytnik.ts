@@ -5,7 +5,7 @@ import { ZodError } from 'zod';
 import { czemuNieZmieniono, pustyRysunek } from './pusty.ts';
 import { bezObcychPol, zgubionePola, type Surowe } from './sciezka.ts';
 import { BladNarzedzia, opisBledow } from './typ.ts';
-import { cytat, idy, zdanie, type Zdanie } from './zdanie.ts';
+import { cytat, idy, nic, zdanie, type Zdanie } from './zdanie.ts';
 
 export interface Wczytana {
   readonly tresc: Tresc;
@@ -21,7 +21,7 @@ function wczytaj(t: Json): Tresc {
 
     if (czemu) throw new BladNarzedzia(czemu);
 
-    if (e instanceof ZodError) throw new BladNarzedzia(zdanie`Nic nie zmieniono. ${opisBledow(e)}`);
+    if (e instanceof ZodError) throw new BladNarzedzia(nic`Nic nie zmieniono. ${opisBledow(e)}`);
     throw new BladNarzedzia(e instanceof Error ? cytat(e.message) : zdanie`To nie jest dokument Strzemienia.`);
   }
 }
@@ -45,7 +45,7 @@ export function poprawnaTresc(t: Json): Tresc {
 export function przyjmijUklad({ surowe }: Surowe): Uklad {
   const tresc = poprawnaTresc(surowe);
 
-  if (!('rodzaj' in tresc) || tresc.rodzaj !== 'uklad') throw new BladNarzedzia(zdanie`Nic nie zmieniono. Po tej zmianie to nie byłaby konstrukcja z prętów.`);
+  if (!('rodzaj' in tresc) || tresc.rodzaj !== 'uklad') throw new BladNarzedzia(nic`Nic nie zmieniono. Po tej zmianie to nie byłaby konstrukcja z prętów.`);
 
   return tresc;
 }

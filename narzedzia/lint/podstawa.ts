@@ -11,7 +11,7 @@ export const REGULY_POZA_OXLINTEM = ['narzedzia/lint/odstepy.ts', 'narzedzia/lin
 const ZADANA_PODSTAWA = process.env['DLUG_PODSTAWA'];
 
 interface Podstawa {
-  readonly commit: string;
+  readonly commity: readonly string[];
   readonly dlug: Dlug;
 }
 
@@ -43,28 +43,48 @@ function bramkaJuzByla(commit: string): boolean {
   return git('show', `${commit}:${KONFIGURACJA}`)?.includes(KOMENTARZ) ?? false;
 }
 
-export function wczytajPodstawe(): Podstawa | undefined {
-  const commit = wspolnyCommit();
-
-  if (commit === undefined || !bramkaJuzByla(commit)) {
-    return undefined;
-  }
-
+function dlugCommita(commit: string): Dlug {
   const tekst = git('show', `${commit}:${PLIK_DLUGU}`);
 
-  return { commit, dlug: tekst === undefined ? new Map() : wczytajDlug(tekst) };
+  return tekst === undefined ? new Map() : wczytajDlug(tekst);
 }
 
-export function podwyzszenia(dlug: Dlug, podstawa: Podstawa): Przekroczenie[] {
-  const wyzsze = przekroczenia(dlug, podstawa.dlug);
+function wiekszyZDwoch(jeden: Dlug, drugi: Dlug): Dlug {
+  return new Map([...new Set([...jeden.keys(), ...drugi.keys()])].map((plik) => {
+    const [a, b] = [jeden.get(plik), drugi.get(plik)];
+
+    return [plik, new Map([...new Set([...(a?.keys() ?? []), ...(b?.keys() ?? [])])].map((regula) => [regula, Math.max(a?.get(regula) ?? 0, b?.get(regula) ?? 0)]))];
+  }));
+}
+
+function podstawaZ(commity: readonly string[]): Podstawa[] {
+  const zBramka = commity.filter(bramkaJuzByla);
+
+  return zBramka.length === 0 ? [] : [{ commity: zBramka, dlug: zBramka.map(dlugCommita).reduce(wiekszyZDwoch) }];
+}
+
+export function wczytajPodstawy(): Podstawa[] {
+  const wspolny = wspolnyCommit();
+
+  return [...podstawaZ(wspolny === undefined ? [] : [wspolny]), ...podstawaZ(zeScalanymCommitem())];
+}
+
+function podwyzszeniaWobec(dlug: Dlug, { commity, dlug: dawny }: Podstawa): Przekroczenie[] {
+  const wyzsze = przekroczenia(dlug, dawny);
 
   if (wyzsze.length === 0) {
     return [];
   }
 
-  const dawneReguly = wlaczoneReguly(git('show', `${podstawa.commit}:${KONFIGURACJA}`) ?? '{}');
+  const dawneReguly = new Set(commity.flatMap((commit) => [...wlaczoneReguly(git('show', `${commit}:${KONFIGURACJA}`) ?? '{}')]));
 
-  const dawnePozaOxlintem = REGULY_POZA_OXLINTEM.map((plik) => git('show', `${podstawa.commit}:${plik}`) ?? '').join('\n');
+  const dawnePozaOxlintem = commity.flatMap((commit) => REGULY_POZA_OXLINTEM.map((plik) => git('show', `${commit}:${plik}`) ?? '')).join('\n');
 
   return wyzsze.filter(({ regula }) => dawneReguly.has(regula) || dawnePozaOxlintem.includes(`'${regula}'`));
+}
+
+export function podwyzszenia(dlug: Dlug, podstawy: readonly Podstawa[]): Przekroczenie[] {
+  const wedlugMiejsca = Map.groupBy(podstawy.flatMap((podstawa) => podwyzszeniaWobec(dlug, podstawa)), ({ plik, regula }) => `${plik} ${regula}`);
+
+  return [...wedlugMiejsca.values()].map((miejsca) => miejsca.reduce((ostrzejsze, inne) => (inne.wolno < ostrzejsze.wolno ? inne : ostrzejsze)));
 }

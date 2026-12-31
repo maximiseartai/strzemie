@@ -7,6 +7,7 @@ import type { Tresc } from '../stan/dokument.ts';
 import { odczytaj, pewne } from '@strzemie/silnik/granica';
 import { z } from 'zod';
 import { zKluczSzuflady } from './klucz-szuflady.ts';
+import { odlozoneWpisy, zapisWDrodze } from './odlozone-w-szufladzie.ts';
 import { sprawdzTresc, zWpisListy, type Magazyn, type Odpowiedz, type WpisListy, type WpisZOdmiana, type ZapisanyProjekt } from './klient.ts';
 
 const BELKI = 'belki';
@@ -90,8 +91,10 @@ const zOdmiana = (r: Rekord): WpisZOdmiana => {
 /** Zapis mógł zostawić nowszy program w innej karcie albo ktoś zmienił go ręcznie. Nieczytelnego nie kasujemy ani nie nadpisujemy. */
 function odczytany(r: Rekord): { stan: 'ok'; dane: ZapisanyProjekt } | { stan: 'odmowa'; tresc: string } {
   const wynik = sprawdzTresc(r.projekt);
+  const pochodzenie = zPochodzenieAlboBrak.parse(r.pochodzenie);
+
   return wynik.ok
-    ? { stan: 'ok', dane: { ...zOdmiana(r), projekt: wynik.tresc, zmiany: [...wynik.zmiany] } }
+    ? { stan: 'ok', dane: { ...zOdmiana(r), ...(pochodzenie && { przodkowie: pochodzenie.przodkowie }), projekt: wynik.tresc, zmiany: [...wynik.zmiany] } }
     : { stan: 'odmowa', tresc: `${slowa(r.projekt).uszkodzony} albo pochodzi z nowszej wersji programu. ${wynik.powod}` };
 }
 
@@ -197,7 +200,7 @@ const PO_KAZDYM_TEKSCIE = '\uffff';
  * Miejsce na dane inne niż belki, na przykład odpowiedzi do zadania. Działa tak samo po `npm start` i w wersji ze strony.
  * `sprawdz` zwraca null dla danych, których nie rozumie. Dwóch kart nie pilnuje: zostaje ostatni zapis.
  */
-export function szuflada<T>(nazwa: string, sprawdz: (surowe: unknown) => T | null): Szuflada<T> {
+export function szuflada<T>(nazwa: string, sprawdz: (surowe: unknown) => T | null, kiedy: (wartosc: T) => number): Szuflada<T> {
   const wSzufladzie = <W>(tryb: IDBTransactionMode, praca: (s: IDBObjectStore) => Promise<W>) =>
     wykonaj<W>(SZUFLADY, tryb, async (s) => ({ stan: 'ok', dane: await praca(s) }));
   const zmien = async (praca: (s: IDBObjectStore) => IDBRequest): Promise<Zapisano> => {
@@ -209,8 +212,22 @@ export function szuflada<T>(nazwa: string, sprawdz: (surowe: unknown) => T | nul
     });
     return o.stan === 'brakZapisu' && o.powod === 'miejsce' ? 'miejsce' : o.stan === 'ok' ? 'ok' : 'pamiec';
   };
+
+  const jestJuzNowszy = (jest: T | null, odlozony: T | null): boolean => jest !== null && odlozony !== null && kiedy(jest) >= kiedy(odlozony);
+
+  async function przeniesOdlozone(): Promise<void> {
+    for (const { klucz, wartosc, zabierz } of odlozoneWpisy(nazwa)) {
+      const o = await wSzufladzie('readwrite', async (s) => {
+        if (!jestJuzNowszy(sprawdz(await wynik<unknown>(s.get([nazwa, klucz]))), sprawdz(wartosc))) await wynik(s.put(wartosc, [nazwa, klucz]));
+      });
+
+      if (o.stan === 'ok') zabierz();
+    }
+  }
+
   return {
     odczytaj: async (klucz) => {
+      await przeniesOdlozone();
       const o = await wSzufladzie('readonly', (s) => wynik<unknown>(s.get([nazwa, klucz])));
 
       if (o.stan !== 'ok') return { stan: 'nieczytelne' };
@@ -220,9 +237,18 @@ export function szuflada<T>(nazwa: string, sprawdz: (surowe: unknown) => T | nul
 
       return wartosc === null ? { stan: 'nieczytelne' } : { stan: 'jest', wartosc };
     },
-    zapisz: (klucz, wartosc) => zmien((s) => s.put(wartosc, [nazwa, klucz])),
+    zapisz: async (klucz, wartosc) => {
+      const { doszedl, nieDoszedl } = zapisWDrodze({ szuflada: nazwa, klucz, wartosc });
+      const zapisano = await zmien((s) => s.put(wartosc, [nazwa, klucz]));
+
+      if (zapisano === 'ok') doszedl();
+      else nieDoszedl();
+
+      return zapisano;
+    },
     usun: (klucz) => zmien((s) => s.delete([nazwa, klucz])),
     wszystkie: async (poczatekKlucza = '') => {
+      await przeniesOdlozone();
       const zakres = IDBKeyRange.bound([nazwa, poczatekKlucza], [nazwa, `${poczatekKlucza}${PO_KAZDYM_TEKSCIE}`]);
       const o = await wSzufladzie('readonly', (s) => Promise.all([wynik(s.getAllKeys(zakres)), wynik<unknown[]>(s.getAll(zakres))]));
 

@@ -705,6 +705,8 @@ To ta sama strona co dawne „Pręty na budowę”, a nie trzecia obok niej i Wy
 
 `Zadanie dla studentów` (katalog `zadania/`): jedna strona dla dwóch osób.
 Wykładowca klika liczbę przy belce i od razu ma ją zmienną, w proponowanym zakresie. Okienko pozwala poprawić od, do i co. Największe zdanie mówi, ile różnych belek z tego wyjdzie, a pod belką stoją trzy przykłady. Trzy części, `Dane`, `Pytania` i `Klucz`, to wiersze lewego paska, takie jak dane belki. Pod nimi jest jeden ciemny przycisk: druk.
+To samo zadanie zmienione w dwóch oknach daje pytanie „Która wersja ma zostać?”, takie jak przy projektach (`api/PytanieOWersje.tsx`), z tabelą samych różnic. Można zostawić swoją, wziąć tę z drugiego okna albo zapisać swoją jako kopię.
+
 Student dostaje link albo plik i wpisuje numer z listy. Widzi belkę, dane i puste pola. Wyniku program sam nie pokazuje: mówi o nim dopiero przycisk „Pokaż w programie, z wynikami”. Największe zdanie wskazuje pierwszą pomyłkę. Zła odpowiedź ma znak i pogrubienie, bez czerwieni, bo czerwony znaczy przekroczenie. Zaczęte zadanie stoi na liście zadań z numerem studenta. Gdy liczb nie da się zapisać, zdanie pod numerem mówi dlaczego i co zrobić, zanim ktoś zamknie okno. Dopóki zadanie jest otwarte, agent odmawia. „Zamknij zadanie” wraca do listy, a belka otwarta z zadania zostaje dla agenta zamknięta. Gdy belek nie da się policzyć, ekran to mówi i daje spróbować jeszcze raz.
 
 Zakres obliczeń, czyli czego program nie sprawdza, stoi tylko na papierze: w notce przy założeniach, a w opisie stropu na ostatniej kartce. Na żadnym ekranie.
@@ -784,4 +786,6 @@ Każdy moduł wystawia jeden komponent z `index.tsx` i ma własny plik `*.module
 - Zanim przyjdzie krój, tekst zajmuje tyle samo miejsca (`Sofia zastępcza` w `styl/baza.css`), więc przy wczytywaniu nic nie podjeżdża.
 - Program nie zgaduje, kim jest użytkownik: „ile wpisano”, a nie „ile wpisałeś”.
 - Każda rzecz dostępna myszą jest dostępna z klawiatury. Fokus jest widoczny.
+- Liczba wpisana bez Entera nie ginie. Zwykłe pole zmienia dane od razu, a pole, które czeka na zatwierdzenie, zatwierdza `zatwierdzPole` ze `stan/niezatwierdzone.ts`, zanim zniknie okno, strona albo dokument.
+- To samo powiadomienie drugi raz odświeża się w miejscu. Powiadomienie z przyciskiem jest zawsze osobne, bo każde „Cofnij” cofa co innego.
 - Litera D, K, M, Z albo O otwiera grupę danych, Enter prowadzi do następnego pola, Delete na nazwie usuwa wiersz. W jednym polu wolno wpisać „25x45”, „3fi16” i „6co200”. O skrótach mówią dymki, nie tekst na ekranie.

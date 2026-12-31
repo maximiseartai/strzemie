@@ -1,5 +1,5 @@
 import { zPolaJson } from '@strzemie/edycja/json';
-import { BladNarzedzia, KOMUNIKATY, odmowa, type Odpowiedz, type Okno, type WynikNarzedzia } from '@strzemie/narzedzia';
+import { BladNarzedzia, KOMUNIKATY, niepewna, type Odpowiedz, type Okno, type WynikNarzedzia } from '@strzemie/narzedzia';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { wykonawcaWWatku } from '../src/agent/wykonawca-w-watku.ts';
@@ -44,7 +44,7 @@ describe('polecenia agentów w osobnym wątku', () => {
 
     expect(powody(await zakonczone).map((powod) => powod instanceof BladNarzedzia)).toEqual([true, true]);
 
-    for (const { odpowiedz } of pytania) odpowiedz(odmowa(KOMUNIKATY.nieOdpowiada));
+    for (const { odpowiedz } of pytania) odpowiedz(niepewna(KOMUNIKATY.nieOdpowiada));
     await expect(wykonawca.wykonaj('nastepne', BEZ_ARGUMENTOW, agent('a'))).rejects.toThrow('nastepne');
     wykonawca.zamknij();
   });
