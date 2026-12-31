@@ -16,7 +16,7 @@ import { Rozdane } from '../src/zadania/Ukladanie.tsx';
 import { najwazniejszyKlopot } from '../src/zadania/pamiec.ts';
 import type { Rozwiazywane } from '../src/zadania/stan.ts';
 import * as warianty from '../src/zadania/useWarianty.ts';
-import { belkaNumeru, chwila, coWidziAgent, klopot, NA_CISZE_MS, naKartce, noweOkno, nowaKarta, TYTUL, WERSJE, wersjaDlaAgenta, wpiszLiczbe, zapisane, type Okno } from './symulacja/okno-zadania.ts';
+import { belkaNumeru, chwila, coWidziAgent, klopot, NA_CISZE_MS, naKartce, noweOkno, nowaKarta, piszLiczbe, TYTUL, WERSJE, wersjaDlaAgenta, wpiszLiczbe, zapisane, type Okno } from './symulacja/okno-zadania.ts';
 import { noweRamyNaObrone } from './symulacja/ramy-na-obrone.ts';
 import { PamiecPrzegladarki } from './symulacja/pamiec-przegladarki.ts';
 import { naEkraniePoObietnicach, zamontuj } from './zamontowany-hak.ts';
@@ -164,6 +164,180 @@ obietnica('StudentWieOInnychDanych', 'student ma dobrą liczbę, prowadzący pop
       policzone: { zdanie: 'Na razie dobrze: 1 z 3', przyLiczbie: 'Zgadza się.' },
     },
   };
+});
+
+const wracaNaDrugiDzien = async (): Promise<readonly string[] | null> => {
+  const okno = await noweOkno();
+  await okno.wejdz();
+  const [zaczete] = okno.useZadania.getState().zaczete ?? [];
+
+  if (zaczete) await okno.wrocDoZaczetego({ ...zaczete, numer: 7 });
+
+  return liczby(okno);
+};
+
+const WYJSCIA_Z_POLA = {
+  'zamyka okno': (okno) => okno.zniknij(),
+  'wychodzi na belkę': (okno) => okno.useWidok.setState({ strona: 'belka' }),
+  'klika link z innym numerem': (okno) => okno.otworzZadanie(okno.dlaStudenta(WERSJE[1], 8)),
+  'otwiera inne zadanie': (okno) => okno.otworzZadanie(okno.dlaStudenta({ ...WERSJE[1], tytul: 'Inne zadanie' }, 8)),
+  'otwiera plik prowadzącego': (okno) => okno.otworzWczytane(WERSJE[2]),
+  'otwiera belkę w programie': (okno) => okno.otworzPrzyklad(nowyProjekt()),
+} satisfies Record<string, (okno: Okno) => Promise<void> | void>;
+
+for (const [wyjscie, wyjdz] of Object.entries(WYJSCIA_Z_POLA)) {
+  obietnica('LiczbaZPolaWraca', `student wpisuje liczbę bez Entera i ${wyjscie}`, async () => {
+    const okno = await noweOkno();
+    await otworzLink(okno);
+    okno.zmienNumer(7);
+    piszLiczbe(okno, 'M');
+    await wyjdz(okno);
+    await chwila();
+
+    return { jest: await wracaNaDrugiDzien(), powinno: ['M 7 1'] };
+  });
+}
+
+async function wDwochOknach(): Promise<readonly [Okno, Okno]> {
+  const pierwsze = await prowadzacyUklada();
+  const drugie = await noweOkno();
+  await otworzZListy(drugie);
+
+  return [pierwsze, drugie];
+}
+
+async function otworzZListy(okno: Okno): Promise<void> {
+  await okno.wejdz();
+  const [zListy] = okno.useZadania.getState().zapisane ?? [];
+
+  if (zListy) await okno.otworzZapisane(zListy);
+}
+
+async function mijaCisza(): Promise<void> {
+  vi.advanceTimersByTime(NA_CISZE_MS);
+  await chwila();
+}
+
+const zTytulem = (okno: Okno, tytul: string): Promise<void> => {
+  okno.zmienZadanie((z) => ({ ...z, tytul }));
+
+  return mijaCisza();
+};
+
+const tytuly = async (): Promise<string[]> => {
+  const okno = await noweOkno();
+  await okno.wejdz();
+
+  return (okno.useZadania.getState().zapisane ?? []).map((u) => u.zadanie.tytul).toSorted();
+};
+
+const pytaO = ({ useZadania }: Okno): string | null => useZadania.getState().zInnegoOkna?.zadanie.tytul ?? null;
+
+obietnica('ZmianaZDrugiegoOknaNieGinie', 'prowadzący zmienia to samo zadanie w dwóch oknach i zostawia obie wersje', async () => {
+  const [pierwsze, drugie] = await wDwochOknach();
+  await zTytulem(pierwsze, 'Grupa 1');
+  await zTytulem(drugie, 'Grupa 2');
+  const pytania = { pierwsze: pytaO(pierwsze), drugie: pytaO(drugie) };
+  await drugie.wybierzWersje('obie');
+
+  return { jest: { pytania, naLiscie: await tytuly() }, powinno: { pytania: { pierwsze: null, drugie: 'Grupa 1' }, naLiscie: ['Grupa 1', 'Grupa 2 (kopia)'] } };
+});
+
+obietnica('ZmianaZDrugiegoOknaNieGinie', 'drugie okno pyta, a w pierwszym prowadzący dalej zmienia: „Zostaw moją” pyta jeszcze raz', async () => {
+  const [pierwsze, drugie] = await wDwochOknach();
+  await zTytulem(pierwsze, 'Grupa 1');
+  await zTytulem(drugie, 'Grupa 2');
+  await zTytulem(pierwsze, 'Grupa 1, poprawiona');
+  await drugie.wybierzWersje('moja');
+  await chwila();
+
+  return { jest: pytaO(drugie), powinno: 'Grupa 1, poprawiona' };
+});
+
+it('„Weź z drugiego okna” bierze to, co w nim jest teraz, a nie to, co stało w pytaniu', async () => {
+  const [pierwsze, drugie] = await wDwochOknach();
+  await zTytulem(pierwsze, 'Grupa 1');
+  await zTytulem(drugie, 'Grupa 2');
+  await zTytulem(pierwsze, 'Grupa 1, poprawiona');
+  await drugie.wybierzWersje('z innego okna');
+  await chwila();
+  expect([pytaO(drugie), await tytuly()]).toEqual([null, ['Grupa 1, poprawiona']]);
+});
+
+obietnica('RozdanieZDrugiegoOknaZostaje', 'pierwsze okno rozdaje poprawione dane, a prowadzący w drugim zostawia swoją wersję', async () => {
+  const [pierwsze, drugie] = await wDwochOknach();
+  pierwsze.zmienZadanie(() => WERSJE[2]);
+  pierwsze.rozdano();
+  await mijaCisza();
+  await zTytulem(drugie, 'Grupa 2');
+  await drugie.wybierzWersje('moja');
+
+  return { jest: ostrzezenie(drugie), powinno: 'Rozdane numery mają teraz inne dane.' };
+});
+
+it('„Wróć do mojej” nie zapomina tego, co rozdano po wyborze wersji z drugiego okna', async () => {
+  const [pierwsze, drugie] = await wDwochOknach();
+  pierwsze.zmienZadanie(() => WERSJE[2]);
+  await mijaCisza();
+  await zTytulem(drugie, 'Grupa 2');
+  await drugie.wybierzWersje('z innego okna');
+  drugie.rozdano();
+  drugie.powiedziano.mock.lastCall?.[0].onPrzycisk?.();
+  expect([drugie.useZadania.getState().ukladane?.zadanie.tytul, ostrzezenie(drugie)]).toEqual(['Grupa 2', 'Rozdane numery mają teraz inne dane.']);
+});
+
+it('oba okna mają tę samą treść, a różne rozdania: program łączy je bez pytania', async () => {
+  const [pierwsze, drugie] = await wDwochOknach();
+  pierwsze.zmienZadanie(() => WERSJE[2]);
+  pierwsze.rozdano();
+  pierwsze.zmienZadanie(() => WERSJE[1]);
+  await mijaCisza();
+  drugie.rozdano();
+  await mijaCisza();
+  await mijaCisza();
+  expect([pytaO(drugie), ostrzezenie(drugie)]).toEqual([null, 'Część osób może mieć pod tymi numerami inne dane.']);
+  const jutro = await noweOkno();
+  await otworzZListy(jutro);
+  expect([pytaO(jutro), ostrzezenie(jutro)]).toEqual([null, 'Część osób może mieć pod tymi numerami inne dane.']);
+});
+
+it('dawna wersja programu w drugiej karcie zapisuje po swojemu: program pyta, zamiast ją nadpisać', async () => {
+  const dawny = { klucz: 'a', zadanie: WERSJE[1], od: 1, ile: 30, rozdane: [], zmieniono: '2026-12-30T10:00:00.000Z' };
+  pamiec.wloz(['zadania', 'a'], dawny);
+  const okno = await noweOkno();
+  await otworzZListy(okno);
+  pamiec.wloz(['zadania', 'a'], { ...dawny, zadanie: { ...WERSJE[1], tytul: 'Z dawnej karty' }, zmieniono: '2026-12-31T10:00:00.000Z' });
+  await zTytulem(okno, 'Z nowej karty');
+  expect(pytaO(okno)).toBe('Z dawnej karty');
+});
+
+it('kopia, na którą nie ma miejsca, nie zabiera wersji z listy', async () => {
+  const [pierwsze, drugie] = await wDwochOknach();
+  await zTytulem(pierwsze, 'Grupa 1');
+  await zTytulem(drugie, 'Grupa 2');
+  pamiec.pelna = true;
+  await drugie.wybierzWersje('obie');
+  pamiec.pelna = false;
+  expect(klopot(drugie).zapis).toBe(true);
+  const jutro = await noweOkno();
+  await otworzZListy(jutro);
+  expect([jutro.useZadania.getState().ukladane?.zadanie.tytul, pytaO(jutro)]).toEqual(['Grupa 2', 'Grupa 1']);
+});
+
+it('usunięcie zadania z dwiema wersjami usuwa obie, a „Cofnij” obie oddaje', async () => {
+  const [pierwsze, drugie] = await wDwochOknach();
+  await zTytulem(pierwsze, 'Grupa 1');
+  await zTytulem(drugie, 'Grupa 2');
+  const lista = await noweOkno();
+  await lista.wejdz();
+  const [zListy] = lista.useZadania.getState().zapisane ?? [];
+
+  if (zListy) await lista.usunZapisane(zListy);
+  expect(pamiec.wSzufladzie('zadania')).toEqual([]);
+  lista.powiedziano.mock.lastCall?.[0].onPrzycisk?.();
+  await chwila();
+  await otworzZListy(lista);
+  expect(pytaO(lista)).toBe('Grupa 1');
 });
 
 it('zadanie zapisane, gdy pamiętało tylko jedno rozdanie, dalej ostrzega', async () => {
@@ -392,7 +566,7 @@ obietnica('AgentNieZaslaniaZadania', 'agent otwiera belkę, a w tym czasie stude
 
 obietnica('AgentNieZaslaniaZadania', 'agent zmienia widok i robi zrzut, a student klika link: agent nie dostaje zrzutu i słyszy, że ekran mógł się już zmienić', async () => {
   const okno = await noweOkno();
-  vi.stubGlobal('document', { visibilityState: 'visible', querySelectorAll: () => [] });
+  vi.stubGlobal('document', { visibilityState: 'visible', querySelector: () => null, querySelectorAll: () => [] });
   const agent = okno.wykonaj({ kto: 'Agent', wazneDo: Date.now() + 15_000, polecenie: { co: 'ekran', wersja: await wersjaDlaAgenta(okno), zmiana: { widok: 'wykresy' }, zrzut: true } });
   await chwila();
   await otworzLink(okno);

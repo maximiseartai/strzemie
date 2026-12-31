@@ -32,6 +32,32 @@ export const zWersja = z.object({ parametry: z.object({ L: z.object({ do: z.lite
 
 export const chwila = (): Promise<void> => new Promise((gotowe) => { setImmediate(gotowe); });
 
+interface PoleZFokusem {
+  readonly tekst: string;
+  readonly blur: () => void;
+}
+
+let zFokusem: PoleZFokusem | null = null;
+
+export const wPolu = (): string[] => (zFokusem ? [zFokusem.tekst] : []);
+
+export function piszWPolu(tekst: string, zatwierdz: () => void): void {
+  zFokusem = {
+    tekst,
+    blur: () => {
+      zFokusem = null;
+      zatwierdz();
+    },
+  };
+}
+
+export const wyjdzZPola = (): void => zFokusem?.blur();
+
+export function pustaStrona(): void {
+  zFokusem = null;
+  vi.stubGlobal('document', { visibilityState: 'visible', querySelector: () => zFokusem, querySelectorAll: () => [] });
+}
+
 class Schowek {
   private readonly wpisy = new Map<string, string>();
 
@@ -60,8 +86,9 @@ export async function noweOkno({ sesja }: Karta = nowaKarta()) {
   vi.stubGlobal('sessionStorage', sesja);
   vi.stubGlobal('localStorage', new Schowek());
   vi.stubGlobal('location', { hash: '', hostname: 'localhost', pathname: '/', search: '' });
-  vi.stubGlobal('document', { visibilityState: 'visible' });
+  pustaStrona();
   vi.resetModules();
+  (await import('../../src/stan/niezatwierdzone.ts')).pilnujNiezatwierdzonych();
 
   const [stan, { otworzZadanie }, { wykonaj }, { useWidok }, { nowaBelka, otworzPrzyklad, uruchomZapis }, { dokument }, powiadomienia, { useStanPamieci }] = await Promise.all([
     import('../../src/zadania/stan.ts'), import('../../src/zadania/otworz.ts'), import('../../src/agent/okno.ts'), import('../../src/stan/widok.ts'), import('../../src/api/zapis.ts'), import('../../src/stan/dokument.ts'), import('../../src/api/powiadomienia.tsx'), import('../../src/zadania/pamiec.ts'),
@@ -105,7 +132,11 @@ const LITERY = new Map<string, Litera>([[PYTANIA.M, 'M'], [PYTANIA.A, 'A']]);
 
 const zNaglowek = z.object({ zadanie: zWersja, numer: z.number().nullable() }).transform(({ zadanie, numer }) => ({ wersja: zadanie, numer: numer ?? 0 }));
 
-const zLiczba = z.object({ wielkosc: z.string(), wartosc: z.number() }).transform(({ wielkosc, wartosc }) => `${LITERY.get(wielkosc)} ${Math.floor(wartosc / 10)} ${wartosc % 10}`);
+const zLiczba = z.object({ wielkosc: z.string(), numer: z.number(), wartosc: z.number() }).transform(({ wielkosc, numer, wartosc }) => {
+  const wpisanaDla = Math.floor(wartosc / 10);
+
+  return `${LITERY.get(wielkosc)} ${wpisanaDla} ${wartosc % 10}${wpisanaDla === numer ? '' : `, a stoi przy numerze ${numer}`}`;
+});
 
 const zLiczby = z.array(zLiczba).transform((l) => l.toSorted());
 
@@ -159,10 +190,25 @@ export function belkaNumeru(wersja: Wersja, numer: number): Wariant {
   return wariant;
 }
 
-export function wpiszLiczbe(okno: Okno, litera: Litera): void {
+interface Policzona {
+  readonly tekst: string;
+  readonly zatwierdz: () => void;
+}
+
+function policzona(okno: Okno, litera: Litera): Policzona {
   const { rozwiazywane } = okno.useZadania.getState();
   const wersja = zWersja.safeParse(rozwiazywane?.zadanie);
 
   if (!rozwiazywane?.numer || !wersja.success) throw new Error('Na ekranie nie ma belki.');
-  okno.odpowiedz({ wielkosc: PYTANIA[litera], wartosc: 10 * rozwiazywane.numer + wersja.data, belka: odciskBelki(belkaNumeru(wersja.data, rozwiazywane.numer).dane) });
+  const { numer } = rozwiazywane;
+  const odpowiedz = { wielkosc: PYTANIA[litera], wartosc: 10 * numer + wersja.data, belka: odciskBelki(belkaNumeru(wersja.data, numer).dane) };
+
+  return { tekst: `${litera} ${numer} ${wersja.data}`, zatwierdz: () => okno.odpowiedz(odpowiedz) };
+}
+
+export const wpiszLiczbe = (okno: Okno, litera: Litera): void => policzona(okno, litera).zatwierdz();
+
+export function piszLiczbe(okno: Okno, litera: Litera): void {
+  const { tekst, zatwierdz } = policzona(okno, litera);
+  piszWPolu(tekst, zatwierdz);
 }

@@ -1,11 +1,11 @@
 /** Zadanie układane przez wykładowcę i zadanie rozwiązywane przez studenta. Oba zostają w tej przeglądarce i w plikach, nic nie idzie na serwer. */
 import { create } from 'zustand';
-import { LIMITY, zadanieZTekstu, zapiszZadanie, type Zadanie } from '@strzemie/zadania';
+import { zadanieZTekstu, zapiszZadanie, type Zadanie } from '@strzemie/zadania';
 import type { Projekt } from '@strzemie/silnik';
 import { nazwaPliku } from '../api/klient.ts';
 import { powiadom } from '../api/powiadomienia.tsx';
 import type { Zapisano } from '../api/przegladarka.ts';
-import { pobierzPlik } from '../api/zapis.ts';
+import { nazwaKopii, pobierzPlik } from '../api/zapis.ts';
 import { zatwierdzPole } from '../stan/niezatwierdzone.ts';
 import { useProjekt } from '../stan/projekt.ts';
 import { useWidok } from '../stan/widok.ts';
@@ -13,7 +13,9 @@ import { zapisPoCiszy } from '../stan/zapis-po-ciszy.ts';
 import { noweZadanie } from '@strzemie/edycja/zadanie';
 import { element } from '@strzemie/silnik/krotki';
 import { kluczOdpowiedzi, najnowsze, poczatekKluczy, type Odpowiedz } from './odpowiedzi.ts';
-import { jestZaczete, nieudaneOdpowiedzi, odczytano, odpowiedziWPamieci, ponowNieudane, studentWPamieci, ukladaneWPamieci, zapamietaj, type Ukladane, type Zaczete } from './pamiec.ts';
+import { jestZaczete, nieudaneOdpowiedzi, odczytano, odNajnowszego, odpowiedziWPamieci, ponowNieudane, studentWPamieci, ukladaneWPamieci, zapamietaj, type Ukladane, type Zaczete, type ZapisaneUkladane } from './pamiec.ts';
+import { dopiszRozdane, teSameRozdane, zInnymiNumerami } from './rozdane.ts';
+import { dopiszWersje, najnowszaPo, niezastapione, porzucMoja, toSamoZadanie, zaczynamOd, znamTez } from './wersje.ts';
 
 export type { Ukladane } from './pamiec.ts';
 
@@ -35,13 +37,21 @@ interface Stan {
   /** Zapisane w tej przeglądarce, od najnowszego. null = jeszcze nie odczytano. */
   zapisane: Ukladane[] | null;
   zaczete: Zaczete[] | null;
+  zInnegoOkna: ZapisaneUkladane | null;
 }
 
-export const useZadania = create<Stan>(() => ({ tryb: 'start', krok: 'dane', ukladane: null, rozwiazywane: null, zapisane: null, zaczete: null }));
+export const useZadania = create<Stan>(() => ({ tryb: 'start', krok: 'dane', ukladane: null, rozwiazywane: null, zapisane: null, zaczete: null, zInnegoOkna: null }));
 
 // ---------------------------------------------------------------- pamięć przeglądarki
 
-const zapisUkladanego = zapisPoCiszy<Ukladane>((u) => void zapamietaj(`zadanie ${u.klucz}`, () => ukladaneWPamieci.zapisz(u.klucz, u)), 500);
+async function zapiszUkladane(u: Ukladane): Promise<boolean> {
+  const { zapisano, zInnegoOkna } = await dopiszWersje(u);
+  rozstrzygnij(u.klucz, zInnegoOkna);
+
+  return zapisano;
+}
+
+const zapisUkladanego = zapisPoCiszy<Ukladane>((u) => void zapiszUkladane(u), 500);
 
 /** Puste zadanie, w którym nic się jeszcze nie zmienia, nie zajmuje miejsca na liście. */
 const jestCoZapisac = (u: Ukladane): boolean => Object.keys(u.zadanie.parametry).length > 0;
@@ -56,11 +66,49 @@ useZadania.subscribe((s, przed) => {
   }
 });
 
-const odNajnowszego = (a: { readonly zmieniono: string }, b: { readonly zmieniono: string }): number => b.zmieniono.localeCompare(a.zmieniono);
+function rozstrzygnij(klucz: string, inne: readonly ZapisaneUkladane[]): void {
+  const { ukladane } = useZadania.getState();
+
+  if (ukladane?.klucz !== klucz) return;
+  const takieSame = inne.filter((inna) => toSamoZadanie(ukladane, inna));
+  takieSame.forEach(znamTez);
+  const rozdane = takieSame.reduce<Ukladane['rozdane']>((razem, inna) => dopiszRozdane(inna.rozdane, razem), ukladane.rozdane);
+
+  if (!teSameRozdane(rozdane, ukladane.rozdane)) useZadania.setState({ ukladane: { ...ukladane, rozdane } });
+  useZadania.setState({ zInnegoOkna: inne.find((inna) => !takieSame.includes(inna)) ?? null });
+}
+
+const zRozdanymiZObu = (u: Ukladane, druga: Ukladane): Ukladane => ({ ...u, rozdane: dopiszRozdane(druga.rozdane, u.rozdane), zmieniono: new Date().toISOString() });
+
+export type Wybor = 'moja' | 'z innego okna' | 'obie';
+
+export async function wybierzWersje(wybor: Wybor): Promise<void> {
+  const { ukladane, zInnegoOkna } = useZadania.getState();
+
+  if (!ukladane || !zInnegoOkna) return;
+
+  if (wybor === 'obie') {
+    const kopia = { ...zRozdanymiZObu(ukladane, zInnegoOkna), klucz: crypto.randomUUID(), zadanie: { ...ukladane.zadanie, tytul: nazwaKopii(ukladane.zadanie.tytul) } };
+    prostoZPamieci = kopia;
+    useZadania.setState({ ukladane: kopia, zInnegoOkna: null });
+
+    if (await zapiszUkladane(kopia)) await porzucMoja(ukladane.klucz);
+
+    return;
+  }
+
+  const druga = wybor === 'moja' ? zInnegoOkna : await najnowszaPo(zInnegoOkna);
+  znamTez(druga);
+  const zostaje = ({ zadanie, od, ile }: Ukladane): void => useZadania.setState((s) => (s.ukladane?.klucz === ukladane.klucz ? { ukladane: { ...zRozdanymiZObu(s.ukladane, druga), zadanie, od, ile }, zInnegoOkna: null } : s));
+  zostaje(wybor === 'moja' ? ukladane : druga);
+  zapisUkladanego.domknij();
+
+  if (wybor === 'z innego okna') powiadom({ tytul: 'Zadanie jest teraz takie jak w drugim oknie', czas: 20_000, przycisk: 'Wróć do mojej', onPrzycisk: () => zostaje(ukladane) });
+}
 
 async function odczytajZapisane(): Promise<number> {
   const [zadania, studenta] = await Promise.all([ukladaneWPamieci.wszystkie(), studentWPamieci.wszystkie()]);
-  const zapisane = (zadania ?? []).map((w) => w.wartosc).toSorted(odNajnowszego);
+  const zapisane = [...Map.groupBy((zadania ?? []).map((w) => w.wartosc), (w) => w.klucz).values()].flatMap((wersje) => niezastapione(wersje).slice(0, 1)).toSorted(odNajnowszego);
   const zaczete = (studenta ?? []).map((w) => w.wartosc).filter(jestZaczete).toSorted(odNajnowszego);
   odczytano(zadania !== null && studenta !== null);
   useZadania.setState({ zapisane, zaczete });
@@ -79,7 +127,7 @@ export async function wejdz(): Promise<void> {
 
 function uklada(u: Omit<Ukladane, 'zmieniono'>): void {
   zatwierdzPole();
-  useZadania.setState({ tryb: 'uklada', krok: 'dane', ukladane: { ...u, zmieniono: new Date().toISOString() } });
+  useZadania.setState({ tryb: 'uklada', krok: 'dane', ukladane: { ...u, zmieniono: new Date().toISOString() }, zInnegoOkna: null });
 }
 
 export function ulozZBelki(projekt: Projekt = useProjekt.getState().projekt): void {
@@ -87,22 +135,25 @@ export function ulozZBelki(projekt: Projekt = useProjekt.getState().projekt): vo
 }
 
 export async function otworzZapisane({ klucz }: Pick<Ukladane, 'klucz'>): Promise<void> {
-  const zapisane = await ukladaneWPamieci.odczytaj(klucz);
-  odczytano(zapisane.stan !== 'nieczytelne');
+  const wPamieci = await ukladaneWPamieci.wszystkie(klucz);
+  odczytano(wPamieci !== null);
 
-  if (useZadania.getState().tryb !== 'start') return;
+  if (wPamieci === null || useZadania.getState().tryb !== 'start') return;
+  const [najnowsza, ...inne] = niezastapione(wPamieci.map((w) => w.wartosc));
 
-  if (zapisane.stan === 'jest') {
-    prostoZPamieci = zapisane.wartosc;
-    useZadania.setState({ tryb: 'uklada', krok: 'dane', ukladane: zapisane.wartosc });
-  } else if (zapisane.stan === 'brak') {
+  if (najnowsza) {
+    zaczynamOd(najnowsza);
+    prostoZPamieci = najnowsza;
+    useZadania.setState({ tryb: 'uklada', krok: 'dane', ukladane: najnowsza });
+    rozstrzygnij(klucz, inne);
+  } else {
     powiadom({ tytul: 'Tego zadania już nie ma', opis: 'Usunięto je w innym oknie.' });
     void odczytajZapisane();
   }
 }
 
 export function pokazStart(): void {
-  useZadania.setState({ tryb: 'start', ukladane: null, rozwiazywane: null });
+  useZadania.setState({ tryb: 'start', ukladane: null, rozwiazywane: null, zInnegoOkna: null });
   void odczytajZapisane();
 }
 
@@ -115,13 +166,17 @@ async function usunZListy(tytul: string, usun: NaLiscie, przywroc: NaLiscie): Pr
 }
 
 export async function usunZapisane({ klucz, zadanie }: Ukladane): Promise<void> {
-  const zapisane = await ukladaneWPamieci.odczytaj(klucz);
+  const wersje = await ukladaneWPamieci.wszystkie(klucz);
 
-  if (zapisane.stan === 'nieczytelne') return odczytano(false);
+  if (wersje === null) return odczytano(false);
 
-  if (zapisane.stan === 'brak') return void odczytajZapisane();
+  if (wersje.length === 0) return void odczytajZapisane();
 
-  await usunZListy(zadanie.tytul, () => ukladaneWPamieci.usun(klucz), () => ukladaneWPamieci.zapisz(klucz, zapisane.wartosc));
+  await usunZListy(
+    zadanie.tytul,
+    () => Promise.all(wersje.map((w) => ukladaneWPamieci.usun(w.klucz))),
+    () => Promise.all(wersje.map((w) => ukladaneWPamieci.zapisz(w.klucz, w.wartosc))),
+  );
 }
 
 export async function usunZaczete({ klucz, zadanie }: Zaczete): Promise<void> {
@@ -147,12 +202,8 @@ export function zmienZadanie(zmiana: (z: Zadanie) => Zadanie): void {
 export const zmienNumery = (numery: Partial<Pick<Ukladane, 'od' | 'ile'>>): void =>
   useZadania.setState((s) => (s.ukladane ? { ukladane: { ...s.ukladane, ...numery, zmieniono: new Date().toISOString() } } : s));
 
-const wyznaczaNumery = ({ wzor, parametry, dane, dopuszczalne, ziarno }: Zadanie): string => JSON.stringify([wzor, parametry, dane, dopuszczalne, ziarno]);
-
-const zInnymiNumerami = (rozdane: readonly Zadanie[], zadanie: Zadanie): Zadanie[] => rozdane.filter((r) => r !== zadanie && wyznaczaNumery(r) !== wyznaczaNumery(zadanie));
-
 /** Kartki, link albo plik poszły do ludzi. Od tej chwili numery znaczą konkretne belki. */
-export const rozdano = (): void => useZadania.setState((s) => (s.ukladane ? { ukladane: { ...s.ukladane, rozdane: [...zInnymiNumerami(s.ukladane.rozdane, s.ukladane.zadanie), s.ukladane.zadanie].slice(-LIMITY.rozdan) } } : s));
+export const rozdano = (): void => useZadania.setState((s) => (s.ukladane ? { ukladane: { ...s.ukladane, rozdane: dopiszRozdane(s.ukladane.rozdane, [s.ukladane.zadanie]) } } : s));
 
 export type RozdaneInaczej = 'nikt nie ma tych danych' | 'część ma inne dane';
 
@@ -226,7 +277,7 @@ export async function rozwiaz(zadanie: Zadanie, nr: number | null): Promise<void
   };
 
   odczytano(student.stan !== 'nieczytelne' && zapisane !== null);
-  useZadania.setState({ tryb: 'rozwiazuje', ukladane: null, rozwiazywane: otwarte });
+  useZadania.setState({ tryb: 'rozwiazuje', ukladane: null, rozwiazywane: otwarte, zInnegoOkna: null });
   zDawnegoZapisu.forEach(zapamietajOdpowiedz);
   zapamietajNumer(otwarte);
 }

@@ -1,6 +1,6 @@
 ---
 name: verify-zadania
-description: "Sprawdza każdą kolejność zdarzeń od ułożenia zadania przez prowadzącego do odpowiedzi studenta: rozdanie i zmianę danych, link, numer, wpisane liczby, dwa okna, pełną pamięć, agenta i rozmowę przed obroną. Sięgnij po to, gdy zmieniasz zadania/, zapis-po-ciszy.ts, szufladę w przegladarka.ts, zakaz dla agenta w okno.ts albo obrona/, gdy `npm run modele` mówi o zadaniach, albo gdy ktoś zgłasza zgubione liczby lub inną belkę pod tym samym numerem."
+description: "Sprawdza każdą kolejność zdarzeń od ułożenia zadania przez prowadzącego do odpowiedzi studenta: rozdanie i zmianę danych, układanie w dwóch oknach, link, numer, liczby wpisane i jeszcze niezatwierdzone, dwa okna, pełną pamięć, agenta i rozmowę przed obroną. Sięgnij po to, gdy zmieniasz zadania/, niezatwierdzone.ts, zapis-po-ciszy.ts, szufladę w przegladarka.ts, zakaz dla agenta w okno.ts albo obrona/, gdy `npm run modele` mówi o zadaniach, albo gdy ktoś zgłasza zgubione liczby lub inną belkę pod tym samym numerem."
 ---
 
 # Czy zadanie dochodzi od prowadzącego do studenta i z powrotem
@@ -21,10 +21,13 @@ Zadanie przechodzi przez kilka miejsc, które nic o sobie nie wiedzą: okno prow
 | `LiczbyPrzezyjaPonowneOtwarcie` | Ponowne kliknięcie linku nie kasuje liczby wpisanej w tej chwili. | Liczba znika na oczach studenta. |
 | `LiczbyPrzezyjaZlyOdczyt` | Nieudany odczyt niczego nie zapisuje na liczbach z pamięci. | Jedna awaria przeglądarki kasuje całą pracę. |
 | `EkranMowiZeNieZapisal` | Gdy czegoś nie da się zapisać, ekran to mówi, a program ponawia zapis. | Praca ginie bez słowa. |
+| `LiczbaZPolaWraca` | Liczba wpisana bez Entera wraca przy swoim numerze po zamknięciu okna, wyjściu z zadania, zmianie numeru i kliknięciu linku. | Student wpisał 100, a w polu jest pusto. |
 | `ZadanieWracaBezLinku` | Zaczęte zadanie stoi na liście w programie. | Po odświeżeniu student nie ma jak wrócić. |
 | `DrugieRozdanieOstrzega` | Ostrzeżenie zostaje po drugim rozdaniu, aż prowadzący powie, że wszyscy mają te same dane. | Dwie osoby z numerem 7 mają inne belki. |
 | `PlikPamietaRozdanie` | Plik prowadzącego niesie rozdane wersje. | To samo, po otwarciu z pliku za rok. |
 | `DrugieOknoPamietaRozdanie` | Otwarcie z listy czyta pamięć na nowo. | Dawna lista cofa zadanie i kasuje ostrzeżenie. |
+| `ZmianaZDrugiegoOknaNieGinie` | Gdy to samo zadanie zmieniono w dwóch oknach, program pyta, która wersja ma zostać. Można zostawić obie. | Praca z jednego okna kasuje pracę z drugiego. |
+| `RozdanieZDrugiegoOknaZostaje` | Każda wybrana wersja pamięta to, co rozdano z obu okien. | Klucz nie pasuje do kartek z drugiego okna. |
 | `StudentWieOInnychDanych` | Przy liczbie do dawnej belki stoi, że jest do poprzednich danych. | Dobra liczba ma nagle „Nie zgadza się”. |
 | `ZadanieDaSieZamknac` | Zadanie z linku ma wyjście, a po nim agent znowu pomaga. | Agent odmawia do zamknięcia programu. |
 | `AgentNieZaslaniaZadania` | Polecenie agenta, które czekało, nie zasłania i nie podmienia zadania. | Zadanie znika spod ręki, a agent odzyskuje głos. |
@@ -46,15 +49,18 @@ Wynik czytaj przez umiejętność `/statechart` z modelem `model/Zadania.tla` i 
 | Konfiguracja | Co sprawdza |
 | --- | --- |
 | `Zadania.cfg` | Droga prowadzącego i jednego studenta, do rysunku. |
-| `Zadania-szeroko.cfg` | Sześć zakresów, każdy osobno: układanie w dwóch oknach, dwa okna studenta, zawodna pamięć, agent, liczenie belki, rozmowa przed obroną. |
+| `Zadania-szeroko.cfg` | Siedem zakresów, każdy osobno: układanie i dawna lista w drugim oknie, dwa okna studenta, zawodna pamięć, pole bez Entera, agent, liczenie belki, rozmowa przed obroną. |
+| `Zadania-dwa-uklady.cfg` | To samo zadanie układane naraz w dwóch oknach: dwie zmiany i jedno rozdanie. Większe światy, trzy zmiany albo dwa rozdania, też przeszły (108 i 47 tysięcy stanów). Trwają za długo na co dzień, a włącza je `NajwiecejZmian` i `NajwiecejRozdan`. |
 
 ## Czy Twoja zmiana tego dotyczy
 
 | Kod | Na czym opiera się model |
 | --- | --- |
 | `zadania/stan.ts` `rozdano`, `rozdaneInaczej`, `wszyscyMajaTeDane`, `wrocDoRozdanego` | Zadanie pamięta każdą rozdaną wersję. Porównuje tylko to, od czego zależą numery, i tylko prowadzący może powiedzieć, że dawnych wersji nikt już nie ma. |
+| `zadania/wersje.ts`, `zadania/stan.ts` `rozstrzygnij`, `wybierzWersje`, `zadania/InnaWersja.tsx`, `zadania/rozdane.ts` | Każdy zapis zadania to nowy wpis z rodowodem, oceniany tą samą funkcją `ocenZapis` co projekty (`pakiety/dokumenty/src/pochodzenie.ts`). Wpis znika dopiero, gdy w pamięci stoi wersja, która go zna. Wersja, której moja nie zna, to pytanie. Wersje z tą samą treścią łączą się bez pytania. „Zostaw moją” zna tylko to, co stało w pytaniu, a „Weź z drugiego okna” bierze najnowsze. Kopia najpierw się zapisuje, a dopiero potem moja wersja znika z oryginału. |
+| `stan/niezatwierdzone.ts`, `zadania/pola.tsx` `PustaLiczba` | Pole trzyma tekst do Entera albo wyjścia z pola. `zatwierdzPole` robi to samo co kliknięcie obok i jest wołane przed zamknięciem okna, zmianą strony, otwarciem innego zadania albo dokumentu i poleceniem z menu programu na komputer. Zawsze przed odczytem stanu, bo potem liczba trafiłaby pod inny numer. |
 | `zadania/stan.ts` `zapisUkladanego`, `stan/zapis-po-ciszy.ts` | Układanie zapisuje się po pół sekundy ciszy, a od razu przy zamknięciu okna i przejściu do innego zadania. |
-| `zadania/stan.ts` `otworzZapisane` | Lista mówi tylko, które zadanie otworzyć. Treść przychodzi z pamięci w chwili otwarcia i nie zapisuje się, dopóki ktoś jej nie zmieni. |
+| `zadania/stan.ts` `otworzZapisane` | Lista mówi tylko, które zadanie otworzyć. Treść przychodzi z pamięci w chwili otwarcia i nie zapisuje się, dopóki ktoś jej nie zmieni. Gdy czekają dwie wersje, na ekranie staje nowsza, a o drugiej jest pytanie. |
 | `zadania/stan.ts` `rozwiaz` | Najpierw odczyt, potem ekran. Otwarcie nie zapisuje żadnej odpowiedzi, tylko numer. Na ekranie zostaje to, co wpisano w trakcie odczytu, i to, czego nie udało się zapisać. |
 | `zadania/stan.ts` `odpowiedz`, `zmienNumer`, `zadania/odpowiedzi.ts` | Każda odpowiedź to osobny wpis w pamięci, z zadaniem, numerem i wielkością w kluczu, więc okna i numery niczego sobie nie nadpisują. Zapis to jeden `put` w tej samej chwili, bo odczyt przed zapisem nie zdążyłby przy zamykaniu okna. Odpowiedź niesie odcisk belki, dla której ją wpisano. |
 | `zadania/pamiec.ts` `zapamietaj`, `ponowNieudane` | Nieudany zapis czeka i idzie jeszcze raz po następnym udanym. Model robi to w jednym kroku. |
@@ -83,12 +89,13 @@ Zmiana zamierzona zaczyna się od zdania w tabeli obietnic, potem model, potem k
 
 ## Czego model nie obejmuje
 
-- Liczby w polu przed Enterem albo wyjściem z pola. Żyje tylko w `PustaLiczba` i zamknięcie karty skrótem może ją zgubić. Sprawdzi to dopiero przeglądarka.
+- Prawdziwego fokusu i prawdziwego zamknięcia karty. Sprawdza je `aplikacja/web/e2e/niezatwierdzone.test.ts` w Chromium, razem z polami na rysunku ramy, ściany i stropu.
+- Programu przerwanego bez pożegnania, na przykład przez brak prądu. Tekst z pola wtedy przepada.
 - Nowej wersji silnika, która odrzuca inne belki niż stara i przez to przesuwa numery. Pilnuje tego test „numery znaczą to samo co w dniu rozdania”, a student zobaczy to przy swoich liczbach dzięki odciskowi belki.
 - Usuwania zadań z listy i cofania tego usunięcia, kasowania pojedynczej odpowiedzi, pytań i tolerancji. Usuwanie i dawny format zapisu sprawdza `model-zadania-obietnice.test.ts`.
 - Dwóch linków klikniętych tak szybko, że drugi rozpakuje się przed pierwszym.
 - Połączenia z pamięcią zerwanego przez nowszą wersję programu w innej karcie.
-- Dwóch okien, w których prowadzący naraz układa to samo zadanie. Zostaje ostatni zapis.
+- Chwili przed pytaniem. O zmianie z drugiego okna prowadzący dowiaduje się przy swoim następnym zapisie, a nie od razu.
 - Zmiany numeru i danych jednocześnie z pracą w dwóch oknach. Zakresy są osobne, bo razem mają miliony stanów.
 - Odczytu, który udał się w połowie. Numer i liczby czyta się osobno, a model robi to w jednym kroku. Sprawdza to test `LiczbyPrzezyjaZlyOdczyt`.
 - Ponawiania nieudanych zapisów po kolei. W programie każdy idzie osobno i część może się udać wcześniej.
