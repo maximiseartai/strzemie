@@ -5,6 +5,7 @@ import type { Miejsce } from './miejsca.ts';
 import { skladoweReakcji, skrajne, type ReakcjaPodpory } from './reakcje.ts';
 import { doArkusza, wierszeDoSchowka } from './schowek.ts';
 import { wartosciW, type DaneWykresu } from './serie.ts';
+import { wymagane } from '@strzemie/silnik/krotki';
 
 export interface Kolumna {
   klucz: string;
@@ -47,7 +48,7 @@ export function wierszeTabeli(L: number, miejsca: readonly Miejsce[], kolumny: r
   }
   return [...opisy].sort(([a], [b]) => a - b).flatMap(([v, opis]): Wiersz[] => {
     const pary = kolumny.map((k) => wartosciW(x, k.y, v));
-    const skok = pary.some((p, i) => liczba(p.lewa, kolumny[i]!.format) !== liczba(p.prawa, kolumny[i]!.format));
+    const skok = pary.some((p, i) => liczba(p.lewa, wymagane(kolumny[i], 'kolumna').format) !== liczba(p.prawa, wymagane(kolumny[i], 'kolumna').format));
     const nazwa = opis.join(', ');
     if (!skok) return [{ klucz: `${v}`, x: v, opis: nazwa, wartosci: pary.map((p) => p.prawa) }];
     const strona = (s: string) => (nazwa ? `${nazwa}, z ${s}` : `z ${s}`);
@@ -63,7 +64,7 @@ export function tekstDoSchowka(kolumny: readonly Kolumna[], wiersze: readonly Wi
   const naglowek = ['x [m]', 'miejsce', ...kolumny.map((k) => `${k.naglowek} [${k.jednostka}]`)];
   return wierszeDoSchowka([
     naglowek,
-    ...wiersze.map((w) => [doArkusza(w.x, 'polozenie'), w.opis, ...w.wartosci.map((v, i) => doArkusza(v, kolumny[i]!.format))]),
+    ...wiersze.map((w) => [doArkusza(w.x, 'polozenie'), w.opis, ...w.wartosci.map((v, i) => doArkusza(v, wymagane(kolumny[i], 'kolumna').format))]),
   ]);
 }
 

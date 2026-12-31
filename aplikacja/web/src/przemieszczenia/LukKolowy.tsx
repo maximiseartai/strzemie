@@ -15,6 +15,7 @@ import { lamana } from './rysunek/index.ts';
 import { Tabela } from './Skladniki.tsx';
 import { ustaw, usePrzemieszczenia, useSymbole } from './stan.ts';
 import css from './przemieszczenia.module.css';
+import { wymagane } from '@strzemie/silnik/krotki';
 
 const SZUKANE = [{ wartosc: 'poziomo', etykieta: 'Poziomo' }, { wartosc: 'pionowo', etykieta: 'Pionowo' }, { wartosc: 'obrot', etykieta: 'Obrót' }] as const;
 
@@ -102,12 +103,12 @@ function Rysunek({ luk, r }: { luk: Luk; r: RozwiazanieLuku }) {
   });
 
   const ugietaOs = ugiety.map((q, i): Px => {
-    const [x, y] = os[i]!;
+    const [x, y] = wymagane(os[i], 'oś');
 
     return [x + (q.u * NAJWIEKSZE_UGIECIE_PX) / najdalej, y + (q.v * NAJWIEKSZE_UGIECIE_PX) / najdalej];
   });
 
-  const [srodek, koniec, utwierdzenie] = [px(0, 0), os[0]!, os.at(-1)!];
+  const [srodek, koniec, utwierdzenie] = [px(0, 0), wymagane(os[0], 'oś'), wymagane(os.at(-1), 'oś')];
   const polowa = punktLuku(luk, alfa / 3);
   const promien = [(utwierdzenie[0] - srodek[0]) / (luk.promienM * skala), (utwierdzenie[1] - srodek[1]) / (luk.promienM * skala)] as const;
 
@@ -123,7 +124,7 @@ function Rysunek({ luk, r }: { luk: Luk; r: RozwiazanieLuku }) {
         <path className={css.lukUgiety} d={lamana(ugietaOs)} />
         <path className={css.lukBelki} d={lamana([[utwierdzenie[0] - 16 * promien[0], utwierdzenie[1] - 16 * promien[1]], [utwierdzenie[0] + 16 * promien[0], utwierdzenie[1] + 16 * promien[1]]])} />
         <SilyKonca luk={luk} koniec={koniec} />
-        <text className={css.kat} x={wykres.at(-1)![0] - 14 * promien[0]} y={wykres.at(-1)![1] - 14 * promien[1] + 16} textAnchor="middle">{W4(Math.abs(momentNaLuku(r.ostateczny, alfa)))} kNm</text>
+        <text className={css.kat} x={wymagane(wykres.at(-1), 'wykres')[0] - 14 * promien[0]} y={wymagane(wykres.at(-1), 'wykres')[1] - 14 * promien[1] + 16} textAnchor="middle">{W4(Math.abs(momentNaLuku(r.ostateczny, alfa)))} kNm</text>
       </svg>
     </div>
   );

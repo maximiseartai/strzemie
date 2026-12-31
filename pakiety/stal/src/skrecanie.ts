@@ -55,8 +55,18 @@ const elementy = (odcinki: readonly OdcinekSkrecania[]): Element[] => odcinki.fl
   return Array.from({ length: ELEMENTOW_W_ODCINKU }, (_, i) => ({ x0: od + i * l, l, T0: T(od + i * l), T1: T(od + (i + 1) * l) }));
 });
 
-export function rozdzielSkrecanie({ It, Iw }: Pick<PrzekrojDwuteowy, 'It' | 'Iw'>, { odcinki, konce }: SkrecaniePreta): PunktSkrecania[] {
-  const lista = elementy(odcinki);
+function samoSwobodne(It: number, lista: readonly Element[]): PunktSkrecania[] {
+  let obrot = 0;
+
+  return lista.flatMap(({ x0, l, T0, T1 }): PunktSkrecania[] => {
+    const poczatek = obrot;
+    obrot += ((T0 + T1) * l) / (2 * G_MPA * It);
+
+    return [{ x: x0, swobodne: T0, spaczeniowe: 0, bimoment: 0, obrot: poczatek }, { x: x0 + l, swobodne: T1, spaczeniowe: 0, bimoment: 0, obrot }];
+  });
+}
+
+function zeSpaczeniem({ It, Iw }: Pick<PrzekrojDwuteowy, 'It' | 'Iw'>, lista: readonly Element[], konce: SkrecaniePreta['konce']): PunktSkrecania[] {
   const kappa2 = (G_MPA * It) / (E_MPA * Iw);
   const n = lista.length + 1;
   const [przekatna, obok, prawa] = [Array.from({ length: n }, () => 0), Array.from({ length: n - 1 }, () => 0), Array.from({ length: n }, () => 0)];
@@ -89,7 +99,13 @@ export function rozdzielSkrecanie({ It, Iw }: Pick<PrzekrojDwuteowy, 'It' | 'Iw'
     return [{ x: x0, swobodne: T0 - spaczeniowe, spaczeniowe, bimoment: B0, obrot: poczatek }, { x: x0 + l, swobodne: T1 - spaczeniowe, spaczeniowe, bimoment: B1, obrot }];
   });
 
+  return punkty;
+}
+
+export function rozdzielSkrecanie(p: Pick<PrzekrojDwuteowy, 'It' | 'Iw'>, { odcinki, konce }: SkrecaniePreta): PunktSkrecania[] {
+  const lista = elementy(odcinki);
+  const punkty = p.Iw === 0 ? samoSwobodne(p.It, lista) : zeSpaczeniem(p, lista, konce);
   const calosc = wymagane(punkty.at(-1), 'koniec pręta');
 
-  return punkty.map((p) => ({ ...p, obrot: p.obrot - (calosc.obrot * p.x) / calosc.x }));
+  return punkty.map((q) => ({ ...q, obrot: q.obrot - (calosc.obrot * q.x) / calosc.x }));
 }

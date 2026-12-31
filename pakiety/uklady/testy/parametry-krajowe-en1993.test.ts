@@ -7,6 +7,7 @@ import { granicaPlastycznosci, policzBelke, policzPret, przekrojDwuteowy, wychyl
 import { porownajPomiary, type Pomiar } from '../../silnik/testy/parametry-krajowe-pomoc.ts';
 import { nosnoscScinaniaN, nosnoscZginaniaNmm, poleScinania } from '../../stal/src/nosnosc.ts';
 import { PARAMETRY_STALI, POMINIETE_STALI } from '../../stal/src/parametry-krajowe.ts';
+import { sprawdzenieDrgan } from '../../stal/src/pret-sprawdzenia.ts';
 import { wspolczynnikZwichrzenia } from '../../stal/src/zwichrzenie.ts';
 import { potrzebaDrugiegoRzedu, zalozeniaBelki } from '../src/index.ts';
 
@@ -48,24 +49,28 @@ const fiPodwojne = (lambda: number, metoda: BelkaStalowa['metoda'], krzywa: 'a' 
 
 const beta = 2 * (fiPodwojne(2, 'walcowane') - 2 * fiPodwojne(1.5, 'walcowane') + fiPodwojne(1, 'walcowane'));
 
-const najmniejszyBezDrugiegoRzedu = (): number => {
+const granica = (prawda: (x: number) => boolean): number => {
   let [od, dokad] = [3, 100];
 
   for (let i = 0; i < 60; i++) {
     const srodek = (od + dokad) / 2;
 
-    if (potrzebaDrugiegoRzedu(srodek, false) === 'pomijalny') dokad = srodek;
+    if (prawda(srodek)) dokad = srodek;
     else od = srodek;
   }
 
   return dokad;
 };
 
+const drga = (prawieStaleMm: number, dlugoscM: number) => sprawdzenieDrgan({ prawieStaleMm, publiczny: true }, dlugoscM)[0];
+
+const trzebaDrgania = (prawieStaleMm: number, dlugoscM: number): boolean => drga(prawieStaleMm, dlugoscM)?.status !== 'nieDotyczy';
+
 const luk = (nazwa: string): number => wychyleniePasa({ przekroj: profil(nazwa), gatunek: 'S235' }, { mnoznik: 2, odcinekM: [1, 5] }).lukMm / 4000;
 
 const POMIARY: Readonly<Record<keyof typeof PARAMETRY_STALI, Pomiar>> = {
   granicaPlastycznosci: () => ({ belka: [40, 80].flatMap((t) => GATUNKI.map((g) => granicaPlastycznosci(g, t))) }),
-  drugiRzad: () => ({ rama: najmniejszyBezDrugiegoRzedu() }),
+  drugiRzad: () => ({ rama: granica((mnoznik) => potrzebaDrugiegoRzedu(mnoznik, false) === 'pomijalny') }),
   lukPrzyZwichrzeniu: () => ({ belka: [luk('IPE 300'), luk('HEA 200')] }),
   gammaM0: () => ({ zginanie: (1e6 * FY) / nosnoscZginaniaNmm(1e6, FY), scinanie: (poleScinania(IPE) * FY) / Math.sqrt(3) / nosnoscScinaniaN(IPE, FY) }),
   gammaM1: () => ({ belka: (zwichrzenie.chiMod * IPE.WplY * FY) / 1e6 / wynik.MbRdKNm, slup: (IPE.WplY * FY) / slup.nosnosci.MyRd }),
@@ -75,8 +80,9 @@ const POMIARY: Readonly<Record<keyof typeof PARAMETRY_STALI, Pomiar>> = {
   ksztaltMomentu: () => ({ belka: zwichrzenie.kc, slup: slup.zwichrzenie?.kc ?? Number.NaN }),
   smukloscPasa: () => ({ belka: (pas.granica * pas.najwiekszyKNm) / wynik.McRdKNm }),
   modyfikacjaPasa: () => ({ belka: pas.MbRdKNm / pas.chi / wynik.McRdKNm }),
-  metodaInterakcji: () => ({ slup: [slup.metodaPierwsza, slup.metodaDruga].findIndex(({ wytezenie }) => wytezenie === slup.wytezenie) + 1 }),
+  metodaInterakcji: () => ({ slup: [slup.metodaPierwsza, slup.metodaDruga].findIndex((metoda) => metoda?.wytezenie === slup.wytezenie) + 1 }),
   ugiecieBelki: () => ({ belka: 8000 / wynik.ugiecieGraniczneMm }),
+  drgania: () => ({ strop: [granica((L) => trzebaDrgania(50, L)), granica((mm) => trzebaDrgania(mm, 20)), drga(50, 20)?.granica ?? Number.NaN] }),
 };
 
 it('tabela stali ma każdy punkt, w którym PN-EN 1993-1-1 pozwala krajowi wybrać, i żadnego innego', () => {

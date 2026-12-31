@@ -1,8 +1,9 @@
 /** Web Worker z obliczeniami, które trwają dłużej niż klatka: ile belka uniesie, jak ją poprawić i jak ugnie się z czasem. */
 import { dobierzZbrojenie, ugiecieWCzasie, zbudujModel } from '@strzemie/silnik';
 import { policzPomylki } from '../pomylka/licz.ts';
+import { odpowiadaj } from '../stan/pracownik.ts';
 import { policzUniesie } from './licz.ts';
-import type { Odpowiedz, Zlecenie } from './usePraca.ts';
+import type { Odpowiedz, UmowaPrac, Zlecenie } from './usePraca.ts';
 
 function policz(z: Zlecenie): Odpowiedz {
   switch (z.rodzaj) {
@@ -14,4 +15,4 @@ function policz(z: Zlecenie): Odpowiedz {
   }
 }
 
-onmessage = ({ data }: MessageEvent<Zlecenie>) => postMessage(policz(data));
+odpowiadaj<UmowaPrac>(policz);

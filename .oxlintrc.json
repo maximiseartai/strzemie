@@ -104,6 +104,7 @@
     "repo/tekst-dla-czytelnika": "error",
     "repo/hak-oddaje-to-samo": "error",
     "repo/jedna-kamera": "error",
+    "repo/jedna-historia": "error",
     "repo/jedna-kolejka": "error",
     "repo/jeden-pomiar": "error",
     "repo/zapis-po-ciszy": "error",
@@ -124,6 +125,7 @@
         ]
       }
     ],
+    "unicorn/no-process-exit": "error",
     "unicorn/require-post-message-target-origin": "off"
   },
   "overrides": [

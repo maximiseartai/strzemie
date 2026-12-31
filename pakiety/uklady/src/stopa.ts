@@ -12,7 +12,7 @@ import { parametryWRamie, ramaWKombinacjach, type RamaWKombinacjach } from './ra
 import { zUklad, type ElementStopa, type Pret, type PrzekrojUkladu, type Uklad } from './schemat.ts';
 import { przykladoweZbrojenie } from './przyklad-slupa.ts';
 import { silyNaStope } from './zestawienia.ts';
-import { pominieteWRamie, uwagiOdmowy } from './zuzycie-sil.ts';
+import { pominieteWRamie } from './zuzycie-sil.ts';
 
 export const ID_STOPY = 'stopa';
 const [WEZEL, GLOWICA, SLUP] = ['podstawa', 'slup', 'slup'] as const;
@@ -90,7 +90,7 @@ export function zmienSlupStopy(uklad: Uklad, { wezel }: Pick<ElementStopa, 'weze
 export type StopaZSilami = ElementStopa & { sily: ZestawSilStopy[] };
 
 export type StopaUkladu =
-  | { ok: true; element: StopaZSilami; dane: DaneStopy; wynik: WynikStopy }
+  | { ok: true; element: StopaZSilami; dane: DaneStopy; wynik: WynikStopy; pominiete: readonly Uwaga[] }
   /** Stopa, której nie da się policzyć, na przykład mniejsza od słupa. `pole` uwagi zaczyna się od `stopa`. */
   | { ok: false; element: ElementStopa; uwagi: Uwaga[] };
 
@@ -99,9 +99,6 @@ export function policzStopeUkladu(uklad: Uklad, idElementu: string): StopaUkladu
   const blad = (pole: string, tresc: string): Uwaga => ({ poziom: 'blad', pole, tresc });
   const r = zapisana.sily ? null : ramaWKombinacjach(uklad, zapisana.parametry);
   if (r && !r.ok) return { ok: false, element: zapisana, uwagi: r.uwagi };
-  const pominiete = r ? pominieteWRamie(r) : [];
-
-  if (pominiete.length > 0) return { ok: false, element: zapisana, uwagi: uwagiOdmowy('stopa', { odmowy: [], pominiete }) };
 
   const e: StopaZSilami = { ...zapisana, sily: zapisana.sily ?? silyZRamy(r!, zapisana) };
   const slup = slupStopy(uklad, e);
@@ -114,7 +111,7 @@ export function policzStopeUkladu(uklad: Uklad, idElementu: string): StopaUkladu
     ...(nad && { slupNaStopie: nad }), stopa: stopa.data, grunt: e.grunt, beton: betonKlasy(e.beton), stal: stalGatunku(e.stal), ciezar: e.ciezar, kruszywo: e.kruszywo, parametry: parametryWRamie(uklad, e.parametry),
     wspolczynniki: { ...WSPOLCZYNNIKI_GRUNTU_PL, ...e.wspolczynniki }, opcje: { ...OPCJE_STOPY, ...e.opcje }, zestawy: e.sily,
   } as DaneStopy;
-  return { ok: true, element: e, dane, wynik: policzStope(dane) };
+  return { ok: true, element: e, dane, wynik: policzStope(dane), pominiete: r ? pominieteWRamie(r) : [] };
 }
 
 /** Zestawy z obwiedni ramy dla stopy o tych wymiarach. */

@@ -42,9 +42,9 @@ const MIEJSCA_STREFY: readonly MiejsceStrefy[] = [
 ];
 
 function wPodporze({ projekt, strefyPodpor }: Model, x: number): Kotwica | null {
-  const nrPodpory = projekt.belka.podpory.findIndex((p) => blisko(p.x, x));
-
-  if (nrPodpory >= 0) return { opis: `nad podporą ${projekt.belka.podpory[nrPodpory]!.id}`, wModelu: (m) => m.projekt.belka.podpory[nrPodpory]!.x, dane: [] };
+  for (const [nr, podpora] of projekt.belka.podpory.entries()) {
+    if (blisko(podpora.x, x)) return { opis: `nad podporą ${podpora.id}`, wModelu: (m) => m.projekt.belka.podpory[nr]?.x ?? Number.NaN, dane: Liczba.dane(projekt).belka.podpory.slice(nr, nr + 1).map((p) => p.x) };
+  }
 
   for (const [nr, strefa] of strefyPodpor.entries()) {
     const trafione = MIEJSCA_STREFY.find(({ gdzie }) => blisko(gdzie(strefa), x));
@@ -81,9 +81,21 @@ export function kotwica(model: Model, x: number): Kotwica {
   return { ...k, wModelu: (m) => zaokraglijX(k.wModelu(m)) };
 }
 
+export function stacjaW({ x }: Pick<Model, 'x'>, miejsce: number, zPrawej: boolean): number {
+  const dokladna = zPrawej ? x.lastIndexOf(miejsce) : x.indexOf(miejsce);
+
+  return dokladna >= 0 ? dokladna : x.reduce((najblizsza, v, i) => (Math.abs(v - miejsce) < Math.abs((x[najblizsza] ?? Infinity) - miejsce) ? i : najblizsza), 0);
+}
+
+export const jestZPrawej = ({ x }: Pick<Model, 'x'>, stacja: number): boolean => stacja > 0 && x[stacja - 1] === x[stacja];
+
 export function przekrojBelki(model: Model, x: number, gdzie: Kotwica): Liczba {
   const { projekt } = model;
   const kandydaci = [...liczbyW(Liczba.dane(projekt).belka), ...gdzie.dane];
 
-  return Liczba.zRachunku(`Przekrój ${gdzie.opis}`, x, 'm', (): readonly ZrodloLiczby[] => coZmienia(projekt, kandydaci, (p) => [gdzie.wModelu(przebuduj(model, p))]).flat());
+  return Liczba.prostoZDanych(`Przekrój ${gdzie.opis}`, x, 'm', (): readonly ZrodloLiczby[] => {
+    const znalezione = coZmienia(projekt, kandydaci, (p) => [gdzie.wModelu(przebuduj(model, p))]).flat();
+
+    return znalezione.length > 0 ? znalezione : gdzie.dane;
+  });
 }

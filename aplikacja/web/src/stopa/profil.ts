@@ -4,6 +4,7 @@ import type { Uklad } from '@strzemie/uklady';
 
 import { metry } from './opis.ts';
 import { stopaZ, zmienElement } from './model.ts';
+import { wymagane } from '@strzemie/silnik/krotki';
 
 const NAJCIENSZA = 0.1;
 
@@ -40,7 +41,7 @@ export function ustawWode(u: Uklad, woda: number | undefined): Uklad {
   });
 }
 
-export const dodajWarstwe = (u: Uklad): Uklad => naWarstwach(u, (warstwy) => [...warstwy, nowaWarstwa(GRUNTY[warstwy.at(-1)!.rodzaj].spoisty ? 'piasekSredni' : 'glinaPiaszczysta', doCentymetra(warstwy.at(-1)!.strop + 1.5))]);
+export const dodajWarstwe = (u: Uklad): Uklad => naWarstwach(u, (warstwy) => [...warstwy, nowaWarstwa(GRUNTY[wymagane(warstwy.at(-1), 'warstwa').rodzaj].spoisty ? 'piasekSredni' : 'glinaPiaszczysta', doCentymetra(wymagane(warstwy.at(-1), 'warstwa').strop + 1.5))]);
 
 export const usunWarstwe = (u: Uklad, nr: number): Uklad => naWarstwach(u, (warstwy) => bezWarstwy(warstwy, nr));
 
@@ -49,5 +50,5 @@ export function zasiegWarstwy({ warstwy }: ProfilGruntu, nr: number): string {
 
   if (nr === 0 && nizsza !== undefined) return `do ${metry(nizsza.strop)}\u202Fm`;
 
-  return nizsza === undefined ? `od ${metry(warstwy[nr]!.strop)}\u202Fm` : `${metry(warstwy[nr]!.strop)} do ${metry(nizsza.strop)}\u202Fm`;
+  return nizsza === undefined ? `od ${metry(wymagane(warstwy[nr], 'warstwa').strop)}\u202Fm` : `${metry(wymagane(warstwy[nr], 'warstwa').strop)} do ${metry(nizsza.strop)}\u202Fm`;
 }

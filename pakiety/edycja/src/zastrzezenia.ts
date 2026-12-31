@@ -11,6 +11,8 @@ export const PRETY_PRZYKLADOWE = 'Pręty są przykładowe.';
 
 export const SLUP_POZA_PROGRAMEM = 'Program sprawdza słupy z betonu, prostokątne i okrągłe. Czy ten wytrzyma, nie wie.';
 
+export const BEZ_WYTRZYMALOSCI = 'Pręt ma samą sztywność, bez wytrzymałości. Daj mu profil stalowy albo przekrój z betonu, a program policzy, czy wytrzyma.';
+
 export const PRET_POZA_PROGRAMEM = 'Czy taki pręt wytrzyma, program jeszcze nie sprawdza.';
 
 export const ZASTRZEZENIE_BELKI = czegoNieSprawdza(ZAKRES_ELEMENTU.belka);
@@ -18,12 +20,12 @@ export const ZASTRZEZENIE_BELKI = czegoNieSprawdza(ZAKRES_ELEMENTU.belka);
 export const ZASTRZEZENIE_BELKI_STALOWEJ = czegoNieSprawdza(ZAKRES_ELEMENTU.belkaStalowa);
 
 export const ZASTRZEZENIE_POWIERZCHNI = {
-  tarcza: 'Liczona bez rys. Zakotwienia ściągów program nie sprawdza.', plyta: 'Liczona bez rys. Przebicia i ścinania program nie sprawdza.',
+  tarcza: 'Liczona bez rys. Zakotwienia ściągów program nie sprawdza.', plyta: 'Liczona bez rys.',
 } as const satisfies Record<Powierzchnia['praca'], string>;
 
 export const UZYTKOWALNOSC_POWIERZCHNI = {
   tarcza: 'Rys i ugięcia ściany program nie sprawdza. Rysy ogranicza siatka przy powierzchniach, 9.7.',
-  plyta: 'Ugięcie w statyce jest sprężyste i bez rys. Prawdziwe, po latach, jest kilka razy większe, a tego program dla płyty dowolnego kształtu nie liczy. Rys też nie sprawdza.',
+  plyta: 'Ugięcie w statyce jest sprężyste i bez rys. Prawdziwe, po latach, jest kilka razy większe, a tego program dla płyty dowolnego kształtu nie liczy.',
 } as const satisfies Record<Powierzchnia['praca'], string>;
 
 export const zastrzezenieSlupa = (zPozarem: boolean): string => czegoNieSprawdza(zakresSlupa(zPozarem));

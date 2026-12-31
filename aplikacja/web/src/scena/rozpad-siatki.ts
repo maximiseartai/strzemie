@@ -7,32 +7,37 @@ import {
 } from '@strzemie/silnik';
 import { losowa, szum } from './rysy.ts';
 import { osieStrzemienia, typyStrzemion, zbrojeniePolek } from './zbrojenie.ts';
+import { element, wymagane } from '@strzemie/silnik/krotki';
 
 const MM = 1e-3;
 /** Chwila, która nigdy nie nadejdzie. */
 const NIGDY = 1e9;
 
-interface Siatka {
+interface Siatka<Atrybut extends string = string> {
   /** Nazwa atrybutu i liczba składowych. */
-  atrybuty: Record<string, { skladowe: number; dane: number[] }>;
+  atrybuty: Record<Atrybut, { skladowe: number; dane: number[] }>;
   indeksy: number[];
 }
 
-const nowaBetonu = (): Siatka => ({
+type SiatkaBetonu = Siatka<'position' | 'normal' | 'aCzesc' | 'aPrzelom'>;
+
+type SiatkaStali = Siatka<'position' | 'aOd' | 'aDo' | 'aOs' | 'aChwile' | 'aStyczna'>;
+
+const nowaBetonu = (): SiatkaBetonu => ({
   atrybuty: { position: { skladowe: 3, dane: [] }, normal: { skladowe: 3, dane: [] }, aCzesc: { skladowe: 1, dane: [] }, aPrzelom: { skladowe: 1, dane: [] } }, indeksy: [],
 });
-const nowaStali = (): Siatka => ({
+const nowaStali = (): SiatkaStali => ({
   atrybuty: {
     position: { skladowe: 3, dane: [] }, aOd: { skladowe: 4, dane: [] }, aDo: { skladowe: 4, dane: [] }, aOs: { skladowe: 4, dane: [] },
     aChwile: { skladowe: 4, dane: [] }, aStyczna: { skladowe: 3, dane: [] },
   }, indeksy: [],
 });
 
-function wierzcholek({ atrybuty: a }: Siatka, x: number, y: number, z: number, n: readonly number[], czesc: number, przelom: boolean): number {
-  a.position!.dane.push(x, y, z);
-  a.normal!.dane.push(...n);
-  a.aCzesc!.dane.push(czesc);
-  return a.aPrzelom!.dane.push(przelom ? 1 : 0) - 1;
+function wierzcholek({ atrybuty: a }: SiatkaBetonu, x: number, y: number, z: number, n: readonly number[], czesc: number, przelom: boolean): number {
+  a.position.dane.push(x, y, z);
+  a.normal.dane.push(...n);
+  a.aCzesc.dane.push(czesc);
+  return a.aPrzelom.dane.push(przelom ? 1 : 0) - 1;
 }
 
 /** Równe odcinki od 0 do 1, razem z końcami. */
@@ -58,18 +63,18 @@ export function ciecia(model: Model, p: PrzebiegZniszczenia): Ciecia {
     (szum(y / (0.16 * h), z / (0.16 * h), nr) - 0.5) * 0.05 * h + (szum(y / (1.6 * ziarno), z / (1.6 * ziarno), nr + 7) - 0.5) * 0.9 * ziarno
     + (szum(y / (0.6 * ziarno), z / (0.6 * ziarno), nr + 13) - 0.5) * 0.35 * ziarno;
   const brzeg = (nr: number, strona: 'lewa' | 'prawa', y: number, z: number): number => {
-    const q = p.pekniecia[nr]!;
+    const q = wymagane(p.pekniecia[nr], 'pęknięcie');
     const x = brzegPekniecia(q, h, b, strona, y, z);
     // Tam, gdzie między częściami wypadł beton, każda ma własny przełom.
     const wspolny = Math.abs(brzegPekniecia(q, h, b, 'lewa', y, z) - brzegPekniecia(q, h, b, 'prawa', y, z)) < 1e-6;
     return Math.min(Math.max(x + (q.t === null ? 0 : przelom(y, z, 31 * nr + (wspolny || strona === 'lewa' ? 0 : 5))), 0), L);
   };
   return {
-    lewy: (i, y, z) => { const { lewe, odBetonu } = p.czesci[i]!; return lewe === null ? odBetonu : brzeg(lewe, 'prawa', y, z); },
-    prawy: (i, y, z) => { const { prawe, doBetonu } = p.czesci[i]!; return prawe === null ? doBetonu : brzeg(prawe, 'lewa', y, z); },
+    lewy: (i, y, z) => { const { lewe, odBetonu } = wymagane(p.czesci[i], 'część belki'); return lewe === null ? odBetonu : brzeg(lewe, 'prawa', y, z); },
+    prawy: (i, y, z) => { const { prawe, doBetonu } = wymagane(p.czesci[i], 'część belki'); return prawe === null ? doBetonu : brzeg(prawe, 'lewa', y, z); },
     czescW(x, y, z) {
       let i = 0;
-      for (const [j, c] of p.czesci.entries()) if (x > (c.lewe === null ? c.odX : srodekPekniecia(p.pekniecia[c.lewe]!, h, b, y, z))) i = j;
+      for (const [j, c] of p.czesci.entries()) if (x > (c.lewe === null ? c.odX : srodekPekniecia(wymagane(p.pekniecia[c.lewe], 'pęknięcie'), h, b, y, z))) i = j;
       return i;
     },
     odprysk(x, y, z) {
@@ -105,7 +110,7 @@ function siatkaBetonu(model: Model, p: PrzebiegZniszczenia, { lewy, prawy, odpry
     const N = Math.max(12, Math.min(96, Math.ceil((c.doX - c.odX) / (0.08 * h))));
     for (const kontur of kontury) {
       kontur.forEach((a, k) => {
-        const b = kontur[(k + 1) % kontur.length]!;
+        const b = wymagane(kontur[(k + 1) % kontur.length], 'punkt konturu');
         const [dy, dz] = [b.y - a.y, b.z - a.z];
         const dl = Math.hypot(dy, dz);
         const pion = Math.abs(dy) > 1e-9;
@@ -123,7 +128,7 @@ function siatkaBetonu(model: Model, p: PrzebiegZniszczenia, { lewy, prawy, odpry
             const o = odprysk(x, y, z);
             return o ? wierzcholek(s, ...o, [0, -0.7, 0.7 * Math.sign(z)], i, true) : wierzcholek(s, x, y, z, normalna, i, false);
           });
-          if (poprzedni.length > 0) for (let q = 0; q < N; q++) s.indeksy.push(poprzedni[q]!, poprzedni[q + 1]!, wiersz[q + 1]!, poprzedni[q]!, wiersz[q + 1]!, wiersz[q]!);
+          if (poprzedni.length > 0) for (let q = 0; q < N; q++) s.indeksy.push(element(poprzedni, q), element(poprzedni, q + 1), element(wiersz, q + 1), element(poprzedni, q), element(wiersz, q + 1), element(wiersz, q));
           poprzedni = wiersz;
         }
       });
@@ -138,7 +143,7 @@ function siatkaBetonu(model: Model, p: PrzebiegZniszczenia, { lewy, prawy, odpry
       for (const strona of [-1, 1] as const) {
         const nr = strona === -1 ? c.lewe : c.prawe;
         const f = strona === -1 ? lewy : prawy;
-        const pekniete = nr !== null && p.pekniecia[nr]!.t !== null;
+        const pekniete = nr !== null && wymagane(p.pekniecia[nr], 'pęknięcie').t !== null;
         const [ny, nz] = pekniete ? [poziomy(y0, y1, Math.max(8, Math.round((44 * (y1 - y0)) / h))), podzial(26)] : [[y0, y1], [0, 1]];
         const e = 0.004 * h;
         const wiersze = ny.map((y) => nz.map((v) => {
@@ -154,7 +159,7 @@ function siatkaBetonu(model: Model, p: PrzebiegZniszczenia, { lewy, prawy, odpry
         }));
         for (let a = 0; a + 1 < wiersze.length; a++) {
           for (let d = 0; d + 1 < nz.length; d++) {
-            const [p0, p1, p2, p3] = [wiersze[a]![d]!, wiersze[a]![d + 1]!, wiersze[a + 1]![d + 1]!, wiersze[a + 1]![d]!];
+            const [p0, p1, p2, p3] = [wymagane(wiersze[a]?.[d], 'wiersz siatki'), wymagane(wiersze[a]?.[d + 1], 'wiersz siatki'), wymagane(wiersze[a + 1]?.[d + 1], 'wiersz siatki'), wymagane(wiersze[a + 1]?.[d], 'wiersz siatki')];
             if (strona === 1) s.indeksy.push(p0, p2, p1, p0, p3, p2);
             else s.indeksy.push(p0, p1, p2, p0, p2, p3);
           }
@@ -167,10 +172,10 @@ function siatkaBetonu(model: Model, p: PrzebiegZniszczenia, { lewy, prawy, odpry
 
 /** Krawędzie belki i zarys każdego pęknięcia. Pary punktów, bez indeksów. */
 function siatkaKrawedzi(model: Model, p: PrzebiegZniszczenia, { lewy, prawy, odprysk }: Ciecia): Siatka {
-  const s: Siatka = { atrybuty: { position: { skladowe: 3, dane: [] }, aCzesc: { skladowe: 1, dane: [] } }, indeksy: [] };
+  const s: Siatka<'position' | 'aCzesc'> = { atrybuty: { position: { skladowe: 3, dane: [] }, aCzesc: { skladowe: 1, dane: [] } }, indeksy: [] };
   const odcinek = (a: readonly [number, number, number], b: readonly [number, number, number], czesc: number) => {
-    s.atrybuty.position!.dane.push(...a, ...b);
-    s.atrybuty.aCzesc!.dane.push(czesc, czesc);
+    s.atrybuty.position.dane.push(...a, ...b);
+    s.atrybuty.aCzesc.dane.push(czesc, czesc);
   };
   const kontury = konturyBetonu(model);
   p.czesci.forEach((c, i) => {
@@ -183,9 +188,9 @@ function siatkaKrawedzi(model: Model, p: PrzebiegZniszczenia, { lewy, prawy, odp
       }
     }
     for (const [nr, f] of [[c.lewe, lewy], [c.prawe, prawy]] as const) {
-      if (nr !== null && p.pekniecia[nr]!.t === null) continue;
+      if (nr !== null && wymagane(p.pekniecia[nr], 'pęknięcie').t === null) continue;
       for (const kontur of kontury) kontur.forEach((a, k) => {
-        const b = kontur[(k + 1) % kontur.length]!;
+        const b = wymagane(kontur[(k + 1) % kontur.length], 'punkt konturu');
         const ile = nr === null ? 1 : 36;
         const punkt = (v: number): [number, number, number] => {
           const [y, z] = [a.y + (b.y - a.y) * v, a.z + (b.z - a.z) * v];
@@ -203,34 +208,34 @@ function siatkaKrawedzi(model: Model, p: PrzebiegZniszczenia, { lewy, prawy, odp
  * a w belce z nadmiarem prętów rysa pod nim jest wąska (W9), więc nie wolno jej pogrubić.
  */
 function siatkaPekniecia(model: Model, p: PrzebiegZniszczenia, { lewy, prawy }: Ciecia): Siatka {
-  const s: Siatka = {
+  const s: Siatka<'position' | 'aCzesc' | 'aObok' | 'aWstega'> = {
     atrybuty: { position: { skladowe: 3, dane: [] }, aCzesc: { skladowe: 1, dane: [] }, aObok: { skladowe: 1, dane: [] }, aWstega: { skladowe: 4, dane: [] } }, indeksy: [],
   };
   if (p.mechanizm === 'wykruszenie') return s;
   const { position, aCzesc, aObok, aWstega } = s.atrybuty;
   p.czesci.forEach((c, i) => {
     // Ostatnia część mogła oderwać się od ściany, a po drugiej stronie takiego pęknięcia nie ma już belki.
-    if (c.prawe === null || i === p.czesci.length - 1 || p.pekniecia[c.prawe]!.t === null) return;
+    if (c.prawe === null || i === p.czesci.length - 1 || wymagane(p.pekniecia[c.prawe], 'pęknięcie').t === null) return;
     const styk = (y: number, z: number): [number, number, number] | null => {
       const x = prawy(i, y, z);
       return Math.abs(x - lewy(i + 1, y, z)) < 1e-6 ? [x, y, z] : null;
     };
     for (const kontur of konturyBetonu(model)) kontur.forEach((a, k) => {
-      const b = kontur[(k + 1) % kontur.length]!;
+      const b = wymagane(kontur[(k + 1) % kontur.length], 'punkt konturu');
       const punkty = podzial(36).map((v) => styk(a.y + (b.y - a.y) * v, a.z + (b.z - a.z) * v));
       for (const [czesc, obok] of [[i, i + 1], [i + 1, i]] as const) {
         punkty.forEach((q, m) => {
           if (!q) return;
           const [od, do_] = [punkty[m - 1] ?? q, punkty[m + 1] ?? q];
-          const kierunek = [0, 1, 2].map((n) => do_[n]! - od[n]!);
+          const kierunek = [0, 1, 2].map((n) => element(do_, n) - element(od, n));
           const dl = Math.max(Math.hypot(...kierunek), 1e-9);
           for (const bok of [-1, 1]) {
-            position!.dane.push(...q);
-            aCzesc!.dane.push(czesc);
-            aObok!.dane.push(obok);
-            aWstega!.dane.push(...kierunek.map((v) => v / dl), bok);
+            position.dane.push(...q);
+            aCzesc.dane.push(czesc);
+            aObok.dane.push(obok);
+            aWstega.dane.push(...kierunek.map((v) => v / dl), bok);
           }
-          const w = aCzesc!.dane.length;
+          const w = aCzesc.dane.length;
           if (punkty[m - 1]) s.indeksy.push(w - 4, w - 3, w - 1, w - 4, w - 1, w - 2);
         });
       }
@@ -242,21 +247,21 @@ function siatkaPekniecia(model: Model, p: PrzebiegZniszczenia, { lewy, prawy }: 
 type Zaczep = readonly [x: number, y: number, z: number, czesc: number];
 
 /** Rura między dwoma zaczepami. Gdy należą do różnych części, składa się z dwóch połówek, bo pręt może się tam zerwać. */
-function rura(s: Siatka, a: Zaczep, b: Zaczep, styczna: readonly number[], srednica: number, pierscieni: number, obwod: number, chwile: readonly [number, number, number], dl: number): void {
+function rura(s: SiatkaStali, a: Zaczep, b: Zaczep, styczna: readonly number[], srednica: number, pierscieni: number, obwod: number, chwile: readonly [number, number, number], dl: number): void {
   const { aOd, aDo, aOs, aChwile, aStyczna, position } = s.atrybuty;
   const dwie = a[3] !== b[3];
   const miejsca = dwie
     ? [...podzial(pierscieni).map((v) => v * 0.5 - (v === 1 ? 1e-5 : 0)), ...podzial(pierscieni).map((v) => 0.5 + v * 0.5 + (v === 0 ? 1e-5 : 0))] : podzial(pierscieni);
   let poprzedni = -1;
   miejsca.forEach((v, k) => {
-    const w = aOs!.dane.length / 4;
+    const w = aOs.dane.length / 4;
     for (let m = 0; m <= obwod; m++) {
-      position!.dane.push(0, 0, 0);
-      aOd!.dane.push(...a);
-      aDo!.dane.push(...b);
-      aOs!.dane.push(v, (2 * Math.PI * m) / obwod, srednica / 2, srednica);
-      aChwile!.dane.push(...chwile, dl);
-      aStyczna!.dane.push(...styczna);
+      position.dane.push(0, 0, 0);
+      aOd.dane.push(...a);
+      aDo.dane.push(...b);
+      aOs.dane.push(v, (2 * Math.PI * m) / obwod, srednica / 2, srednica);
+      aChwile.dane.push(...chwile, dl);
+      aStyczna.dane.push(...styczna);
     }
     if (poprzedni >= 0 && !(dwie && k === pierscieni + 1)) {
       for (let m = 0; m < obwod; m++) s.indeksy.push(poprzedni + m, w + m + 1, poprzedni + m + 1, poprzedni + m, w + m, w + m + 1);
@@ -270,12 +275,12 @@ function siatkaPretow(model: Model, p: PrzebiegZniszczenia, { prawy }: Ciecia): 
   const h = model.geometria.h * MM;
   const poPrzegubowych = model.projekt.belka.podpory.filter(oparta);
   model.prety.forEach((grupa, g) => {
-    const { odX, doX } = model.projekt.zbrojenie.prety[g]!;
+    const { odX, doX } = wymagane(model.projekt.zbrojenie.prety[g], 'pręt');
     for (const pret of grupa) {
       const [y, z, srednica] = [pret.y * MM, pret.z * MM, pret.srednica * MM];
       let x = odX;
       p.czesci.forEach((c, i) => {
-        const q = c.prawe === null ? null : p.pekniecia[c.prawe]!;
+        const q = c.prawe === null ? null : wymagane(p.pekniecia[c.prawe], 'pęknięcie');
         const wRysie = q && q.t !== null ? (q.prety.find((w) => w.grupa === g && w.nr === pret.nr) ?? null) : null;
         // W przegubie pręt jest przecięty i kończy się tam, gdzie beton, a dalej biegnie następny.
         if (c.lewe === null) x = Math.max(x, Math.min(c.odBetonu, doX));
@@ -285,7 +290,7 @@ function siatkaPretow(model: Model, p: PrzebiegZniszczenia, { prawy }: Ciecia): 
           x = Math.max(x, koniec);
           return;
         }
-        const nastepna = p.czesci[i + 1]!;
+        const nastepna = wymagane(p.czesci[i + 1], 'część belki');
         const b = Math.min(wRysie.x + wRysie.wolny[1], nastepna.doX - 0.02, doX);
         let [od, do_]: [Zaczep, Zaczep] = [[koniec, y, z, i], [b, y, z, i + 1]];
         let chwile: [number, number, number] = [wRysie.tZerwania ?? NIGDY, wRysie.tWysuniecia ?? NIGDY, wRysie.wysuniety === 'lewy' ? -1 : 1];
@@ -316,15 +321,15 @@ function siatkaStrzemion(model: Model, p: PrzebiegZniszczenia, { czescW }: Cieci
   const typy = [...typyStrzemion(model).map((t) => ({ ...t, osie: osieStrzemienia(model, t.srednica, t.ramiona) })), ...(polek ? [polek] : [])];
   for (const { x: miejsca, osie, srednica } of typy) {
     for (const x of miejsca.filter((v) => !p.polaczenia.some((g) => v > g.od && v < g.do))) for (const os of osie) for (let k = 0; k + 1 < os.length; k++) {
-      const [a, b] = [os[k]!, os[k + 1]!];
+      const [a, b] = [wymagane(os[k], 'punkt osi'), wymagane(os[k + 1], 'punkt osi')];
       const ile = Math.max(1, Math.ceil(Math.hypot(b.y - a.y, b.z - a.z) / (0.14 * h)));
       const punkt = (v: number) => ({ x: x + a.dx + (b.dx - a.dx) * v, y: a.y + (b.y - a.y) * v, z: a.z + (b.z - a.z) * v });
       for (let m = 0; m < ile; m++) {
         const [q, r] = [punkt(m / ile), punkt((m + 1) / ile)];
         const [ca, cb] = [czescW(q.x, q.y, q.z), czescW(r.x, r.y, r.z)];
         const dl = Math.max(Math.hypot(r.x - q.x, r.y - q.y, r.z - q.z), 1e-6);
-        const nr = ca === cb ? null : p.czesci[Math.max(ca, cb)]!.lewe;
-        const najblizsze = nr === null ? null : p.pekniecia[nr]!.strzemiona.toSorted((v, w) => Math.abs(v.x - x) - Math.abs(w.x - x))[0];
+        const nr = ca === cb ? null : wymagane(p.czesci[Math.max(ca, cb)], 'część belki').lewe;
+        const najblizsze = nr === null ? null : wymagane(p.pekniecia[nr], 'pęknięcie').strzemiona.toSorted((v, w) => Math.abs(v.x - x) - Math.abs(w.x - x))[0];
         rura(
           s, [q.x, q.y, q.z, ca], [r.x, r.y, r.z, cb], [(r.x - q.x) / dl, (r.y - q.y) / dl, (r.z - q.z) / dl], srednica * MM,
           ca === cb ? 1 : 6, 7, [najblizsze?.tZerwania ?? NIGDY, NIGDY, 0], dl,
@@ -353,7 +358,7 @@ function siatkaOdlamka(model: Model, p: PrzebiegZniszczenia, o: Odlamek, nr: num
     const dl = Math.max(Math.hypot(x - sx, y - sy), 1e-6);
     return [x + ((x - sx) / dl) * zapas, przyKrawedzi(y) ? y : y + ((y - sy) / dl) * zapas];
   });
-  const pole = o.obrys.reduce((q, [x, y], k) => { const [x2, y2] = o.obrys[(k + 1) % n]!; return q + x * y2 - x2 * y; }, 0);
+  const pole = o.obrys.reduce((q, [x, y], k) => { const [x2, y2] = wymagane(o.obrys[(k + 1) % n], 'naroże obrysu'); return q + x * y2 - x2 * y; }, 0);
   const obrys = pole > 0 ? szersze : szersze.toReversed();
   const lica = odcinkiBetonu(model, sy).flatMap((q) => [q.od, q.do]);
   const naLicu = (z: number) => lica.some((q) => Math.abs(z - q) < 1e-3);
@@ -362,7 +367,7 @@ function siatkaOdlamka(model: Model, p: PrzebiegZniszczenia, o: Odlamek, nr: num
   const drgnij = (v: number, k: number) => (losowa(nr, k, 5) - 0.5) * v;
   const skosne = toNaroze(o, p);
   const naroze = (k: number, wZ: number): [number, number, number] => {
-    const [x, y] = obrys[k]!;
+    const [x, y] = wymagane(obrys[k], 'naroże obrysu');
     // Róg w głębi belki leży na skosie, tuż przy licu.
     const [lico, glab] = naLicu(o.doZ) ? [o.doZ, o.odZ] : [o.odZ, o.doZ];
     const z = skosne && wZ === glab && !przyKrawedzi(y) ? lico + 0.12 * (glab - lico) : wZ;
@@ -373,10 +378,10 @@ function siatkaOdlamka(model: Model, p: PrzebiegZniszczenia, o: Odlamek, nr: num
     ];
   };
   const trojkat = (a: readonly number[], b: readonly number[], c: readonly number[], przelom: boolean) => {
-    const [u, v] = [[0, 1, 2].map((i) => b[i]! - a[i]!), [0, 1, 2].map((i) => c[i]! - a[i]!)];
-    const w = [u[1]! * v[2]! - u[2]! * v[1]!, u[2]! * v[0]! - u[0]! * v[2]!, u[0]! * v[1]! - u[1]! * v[0]!];
+    const [u, v] = [[0, 1, 2].map((i) => element(b, i) - element(a, i)), [0, 1, 2].map((i) => element(c, i) - element(a, i))];
+    const w = [element(u, 1) * element(v, 2) - element(u, 2) * element(v, 1), element(u, 2) * element(v, 0) - element(u, 0) * element(v, 2), element(u, 0) * element(v, 1) - element(u, 1) * element(v, 0)];
     const dl = Math.max(Math.hypot(...w), 1e-12);
-    for (const q of [a, b, c]) s.indeksy.push(wierzcholek(s, q[0]!, q[1]!, q[2]!, w.map((e) => e / dl), o.czesc, przelom));
+    for (const q of [a, b, c]) s.indeksy.push(wierzcholek(s, element(q, 0), element(q, 1), element(q, 2), w.map((e) => e / dl), o.czesc, przelom));
   };
   for (let k = 1; k + 1 < n; k++) {
     trojkat(naroze(0, o.doZ), naroze(k, o.doZ), naroze(k + 1, o.doZ), !naLicu(o.doZ) || o.okruch);
@@ -384,7 +389,7 @@ function siatkaOdlamka(model: Model, p: PrzebiegZniszczenia, o: Odlamek, nr: num
   }
   for (let k = 0; k < n; k++) {
     const m = (k + 1) % n;
-    const [y1, y2] = [obrys[k]![1], obrys[m]![1]];
+    const [y1, y2] = [wymagane(obrys[k], 'naroże obrysu')[1], wymagane(obrys[m], 'naroże obrysu')[1]];
     const przelom = o.okruch || !((y1 < 1e-6 && y2 < 1e-6) || (y1 > h - 1e-6 && y2 > h - 1e-6));
     trojkat(naroze(k, o.odZ), naroze(m, o.odZ), naroze(m, o.doZ), przelom);
     trojkat(naroze(k, o.odZ), naroze(m, o.doZ), naroze(k, o.doZ), przelom);

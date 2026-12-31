@@ -31,7 +31,7 @@ const NAJWIECEJ_WZNOWIEN = 3;
 const NAJDLUZSZE_ZAMYKANIE = 1500;
 
 /** @param onAwaria serwer pada raz za razem albo po awarii nie wstał */
-export function uruchomSerwer(plikBazy: string, port: number, onAdres: (p: Polaczenie) => void, onAwaria: () => void): Serwer {
+export function uruchomSerwer(plikBazy: string, dawnaBaza: string, port: number, onAdres: (p: Polaczenie) => void, onAwaria: () => void): Serwer {
   const token = randomBytes(32).toString('base64url');
   const wznowienia: number[] = [];
   const pytania = new Map<number, PromiseWithResolvers<number>>();
@@ -68,7 +68,7 @@ export function uruchomSerwer(plikBazy: string, port: number, onAdres: (p: Polac
       // Kto jeszcze czekał na ten start, czeka na następny.
       start.resolve(polaczenie);
     });
-    nowy.postMessage({ typ: 'start', plikBazy, port, token, agent: agentPulpitu({ program: process.execPath, kod: import.meta.dirname, plikBazy, env: process.env }) } satisfies DoSerwera);
+    nowy.postMessage({ typ: 'start', plikBazy, dawnaBaza, port, token, agent: agentPulpitu({ program: process.execPath, kod: import.meta.dirname, plikBazy, env: process.env }) } satisfies DoSerwera);
     return [nowy, start.promise];
   }
 

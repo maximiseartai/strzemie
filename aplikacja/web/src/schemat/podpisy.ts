@@ -1,5 +1,6 @@
 import { PISMO, PLYTKA, rozsun, szerokoscTekstu } from '../ui/etykiety.ts';
 import type { KtoraWartosc } from './gest.ts';
+import { wymagane } from '@strzemie/silnik/krotki';
 
 export interface Napis {
   id: string;
@@ -66,7 +67,8 @@ export function rozlozNadSilami(napisy: readonly Napis[], szerokosc: number, naj
   const odLewej = napisy.toSorted((a, b) => a.kotwica - b.kotwica);
 
   const zNazwa = (lista: readonly Napis[], stopien: number) => lista.map((napis) => {
-    const nazwa = napis.nazwyOdNajdluzszej[Math.min(stopien, napis.nazwyOdNajdluzszej.length - 1)]!;
+    const nazwa = napis.nazwyOdNajdluzszej[Math.min(stopien, napis.nazwyOdNajdluzszej.length - 1)] ?? null;
+
 
     return { napis, nazwa, szerokosc: szerokoscPodpisu(nazwa, napis.wartosc, napis.dopisek) };
   });
@@ -98,8 +100,10 @@ export function rozlozNadSilami(napisy: readonly Napis[], szerokosc: number, naj
   return [];
 }
 
+type NapisWRzedzie = Omit<NapisNadSilami, 'przejsciaPrzezNizszeRzedy'> & { readonly przejsciaPrzezNizszeRzedy: number[] };
+
 function ustawWRzedach(lista: readonly { napis: Napis; nazwa: string | null; szerokosc: number }[], rzedow: number, szerokosc: number): NapisNadSilami[] {
-  const wynik = lista.map((v, i) => ({ ...v, x: v.napis.kotwica, rzad: i % rzedow, przejsciaPrzezNizszeRzedy: [] as number[] }));
+  const wynik = lista.map((v, i): NapisWRzedzie => ({ ...v, x: v.napis.kotwica, rzad: i % rzedow, przejsciaPrzezNizszeRzedy: [] }));
 
   for (let r = 0; r < rzedow; r++) {
     const wTymRzedzie = wynik.filter((v) => v.rzad >= r);
@@ -110,9 +114,9 @@ function ustawWRzedach(lista: readonly { napis: Napis; nazwa: string | null; sze
     );
 
     wTymRzedzie.forEach((v, i) => {
-      v.x = x[i]!;
+      v.x = wymagane(x[i], 'położenie');
 
-      if (v.rzad > r) v.przejsciaPrzezNizszeRzedy.push(x[i]!);
+      if (v.rzad > r) v.przejsciaPrzezNizszeRzedy.push(wymagane(x[i], 'położenie'));
     });
   }
 

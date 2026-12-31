@@ -2,17 +2,17 @@
  * Mysz i palec na rysunku. Klik zaczyna pręt, a następny go kończy i prowadzi dalej. Pociągnięcie robi to samo dla jednego pręta.
  * Jeden gest to jedno cofnięcie, a przerwany nie zostawia śladu.
  */
-import type { PointerEvent } from 'react';
-import { flushSync } from 'react-dom';
-import { odwolajGest, useUklad, zakonczGestUkladu, zmienUklad } from '../stan/uklad.ts';
-import { obrazJedzie, reka, useKamera } from '../kamera/ekran.ts';
-import type { Trzyma } from '../kamera/reka.ts';
+import { useUklad, zakonczGestUkladu, zmienUklad } from '../stan/uklad.ts';
+import { gestyRysunku, type RzeczNaRysunku, type Tlo, type Wcisniecie } from '../gest/rysunek.ts';
+import { useKamera } from '../kamera/ekran.ts';
 import { rzut, rzutKierunku, naWprost, zUkosa, type Px } from '../kamera/rzut.ts';
 import {
-  dodajMoment, dodajPret, dodajRozlozone, dodajSile, KIERUNKI, konce, ktoryKierunek, odleglosc, osadzWezel, pret, przelaczPrzegub, przelaczPrzegubWezla, przesunWezel, wezelW, type IdKierunku, type Miejsce, type Punkt,
+  dodajMoment, dodajPret, dodajRozlozone, dodajSile, KIERUNKI, konce, ktoryKierunek, odleglosc, osadzWezel, pret, przelaczPrzegub, przelaczPrzegubWezla, przesunWezel, usun, wezelW, type IdKierunku, type Miejsce, type Punkt,
 } from '@strzemie/edycja/uklad';
 import { ustawPodpore } from '@strzemie/edycja/podpory';
-import { krokSiatki, naPrecieCo, pretPod, promien, skrzyzowaniePod, traf, wezelPod, type Warunki } from './przyciaganie.ts';
+import { wymagane } from '@strzemie/silnik/krotki';
+import type { Uklad } from '@strzemie/uklady';
+import { krokSiatki, naPrecieCo, pretPod, promien, punktWezla, skrzyzowaniePod, traf, wezelPod, type Warunki } from './przyciaganie.ts';
 import { rozmiesc, type Podpis } from './rozmieszczenie.ts';
 import { rzedna } from './Nakladka.tsx';
 import { gotowa, type Wskazane } from './obwiednia.ts';
@@ -21,47 +21,26 @@ import { wskaz } from './wskazywanie.ts';
 import { widoczny } from './wynik.ts';
 import { otworzWartosc, otworzWymiar, zatwierdzWpis } from './wpisy.ts';
 
-type Gest =
-  | { co: 'obraz'; trzyma: Trzyma }
-  | { co: 'ramka' }
-  | { co: 'podpis'; podpis: Podpis }
-  | { co: 'pret'; start: Cel | null; zWezla: Cel | null; /** Ciąg trwał, zanim zaczął się ten gest. */ ciag: boolean }
-  | { co: 'maluj'; byly: Set<string> }
-  | { co: 'obciazenie' }
-  | { co: 'wezel'; id: string; skad: Punkt; klucz: string }
-  | { co: 'wybor'; z: Zaznaczenie };
-
-interface WReku {
-  gest: Gest;
-  od: Px;
-  dotyk: boolean;
-  shift: boolean;
-  ruszyl: boolean;
-}
-
-/** Krótszy ruch jest kliknięciem, px. */
-const PROG = { mysz: 5, dotyk: 10 } as const;
-
 const BLIZEJ_NIZ_PODPIS = 8;
 
-let wReku: WReku | null = null;
-/** Ekran rysunku mówi, gdzie jest i co zrobić, gdy konstrukcja przestała się mieścić. */
+const CYFRA = /^[0-9,-]$/;
+
+const PROWADZI_PRET = /^(?:Arrow\w+|[nN])$/;
+
+const USUWA = new Set(['Delete', 'Backspace']);
+
 let ekran: { element: HTMLElement; poGescie: () => void; waski: boolean } | null = null;
 export function podlaczEkran(e: typeof ekran): void {
   ekran = e;
 }
 export const naWaskim = (): boolean => ekran?.waski ?? false;
 
-const uklad = () => useUklad.getState().uklad!;
+const uklad = (): Uklad => wymagane(useUklad.getState().uklad, 'otwarta konstrukcja');
 const kamera = () => useKamera.getState();
 const warunki = (dotyk: boolean, od: Warunki['od'], bez?: string): Warunki => {
   const { blokada, plaszczyzna, poziom, osie } = rysowanie();
 
   return { dotyk, od, blokada, plaszczyzna, poziom, osie, ...(bez !== undefined && { bez }) };
-};
-const miejscePx = (e: { clientX: number; clientY: number }): Px => {
-  const r = ekran!.element.getBoundingClientRect();
-  return [e.clientX - r.left, e.clientY - r.top];
 };
 /** Przy wykresie podpisów nie widać, więc nie ma w co trafić. Schemat pokazuje obciążenie i wykres naraz. */
 const podpisPod = ([x, y]: Px): Podpis | undefined => (rysowanie().wykres && typeof coWidac(uklad(), rysowanie().pokaz) === 'string' ? undefined : rozmiesc(widoczny(uklad()), kamera(), naWaskim()).podpisy.findLast(({ pole: p }) => x >= p.x0 && x <= p.x1 && y >= p.y0 && y <= p.y1));
@@ -72,110 +51,6 @@ function wskazTu(gdzie: Px): Wskazane | null {
   const u = uklad();
   const o = coWidac(u, pokaz) === 'obwiednia' ? gotowa(u, stanObwiedni) : null;
   return o ? wskaz(u, o, kamera(), gdzie, wykres ?? kolory ?? 'M', rzedna(u, naWaskim())) : null;
-}
-
-// ---------------------------------------------------------------- początek
-
-function zacznij(gdzie: Px, dotyk: boolean, e: PointerEvent): Gest {
-  const { narzedzie, od } = rysowanie();
-  const u = uklad();
-  const k = kamera();
-  if (e.button === 1 || e.button === 2) return { co: 'obraz', trzyma: 'przesuniecie' };
-
-  const podWezlem = wezelPod(u, k, gdzie, narzedzie ? promien(dotyk) : BLIZEJ_NIZ_PODPIS);
-  const podpis = podWezlem === null ? podpisPod(gdzie) : undefined;
-
-  // W trakcie ciągu liczba na rysunku nie może zabrać kliknięcia, które ma postawić koniec pręta.
-  if (podpis && od === null && !(narzedzie === 'pret' && podpis.cel.co === 'wartosc')) return { co: 'podpis', podpis };
-  if (narzedzie === 'pret') return { co: 'pret', start: od ?? traf(u, k, gdzie, warunki(dotyk, null)), zWezla: podWezlem === null || podWezlem === od?.wezel ? null : traf(u, k, gdzie, warunki(dotyk, null)), ciag: od !== null };
-  if (narzedzie === 'podpora' || narzedzie === 'przegub') return { co: 'maluj', byly: new Set() };
-  if (narzedzie) return { co: 'obciazenie' };
-  const r = promien(dotyk);
-  const w = wezelPod(u, k, gdzie, r);
-  if (w !== null) {
-    const { x, y, z } = u.wezly.find((q) => q.id === w)!;
-    return { co: 'wezel', id: w, skad: { x, y, z }, klucz: `wezel:${w}:${e.timeStamp}` };
-  }
-  const s = skrzyzowaniePod(u, k, gdzie, r);
-  if (s) return { co: 'wybor', z: { co: 'skrzyzowanie', ids: [], gdzie: s } };
-  const p = pretPod(u, k, gdzie, r);
-  if (p) return { co: 'wybor', z: { co: 'prety', ids: [p.id] } };
-  return e.shiftKey ? { co: 'ramka' } : { co: 'obraz', trzyma: 'obrot' };
-}
-
-function nacisnij(e: PointerEvent): void {
-  if (!ekran || rysowanie().otwierany || !reka.przyjmie(e)) return;
-  if (e.target instanceof Element && e.target.closest('[data-wpis], button')) return;
-  const gdzie = miejscePx(e);
-  const dotyk = e.pointerType === 'touch';
-  if (rysowanie().wpis) zatwierdzWpis();
-  // Pole w pasku zatwierdza swoją liczbę, zanim zacznie się gest.
-  if (document.activeElement instanceof HTMLElement && document.activeElement !== ekran.element) document.activeElement.blur();
-  ekran.element.dataset.mysz = '';
-  ekran.element.focus({ preventScroll: true });
-  const wLocie = obrazJedzie();
-
-  reka.poloz(e, 'rzecz');
-  // Drugi palec przerywa pręt w połowie, zanim powstanie.
-  if (reka.oburacz) return przerwij();
-  const { ostatni } = rysowanie();
-  if (ostatni?.swiezy) ustaw({ ostatni: { ...ostatni, swiezy: false } });
-  wReku = { gest: zacznij(gdzie, dotyk, e), od: gdzie, dotyk, shift: e.shiftKey, ruszyl: false };
-
-  if (wLocie && wReku.gest.co === 'wezel') wReku.gest = { co: 'obraz', trzyma: 'obrot' };
-
-  if (wReku.gest.co === 'obraz') reka.trzymaj(wReku.gest.trzyma);
-  if (wReku.gest.co === 'maluj') maluj(gdzie, wReku.gest.byly, dotyk);
-  if (wReku.gest.co === 'pret' && dotyk) ustaw({ kursor: gdzie });
-}
-const odstep = (a: Px, b: Px): number => Math.hypot(a[0] - b[0], a[1] - b[1]);
-
-function przerwij(): void {
-  if (wReku?.gest.co === 'wezel' && wReku.ruszyl) odwolajGest(wReku.gest.klucz);
-  if (wReku?.gest.co === 'pret' && !wReku.gest.ciag) odlozPioro();
-  zakonczGestUkladu();
-  wReku = null;
-  ustaw({ cel: null, strzalka: null, ramka: null, ciagnie: null });
-}
-
-// ---------------------------------------------------------------- w trakcie
-
-function rusz(e: PointerEvent): void {
-  if (!ekran) return;
-  const gdzie = miejscePx(e);
-  if (reka.rusz(e)) return;
-  if (!wReku) {
-    if (e.pointerType === 'touch') return;
-    const { narzedzie, od } = rysowanie();
-    ustaw({ kursor: gdzie, cel: narzedzie === 'pret' ? traf(uklad(), kamera(), gdzie, warunki(false, od)) : null, wskazane: narzedzie ? null : wskazTu(gdzie) });
-    return;
-  }
-  const { gest, od, dotyk } = wReku;
-  if (!wReku.ruszyl && odstep(gdzie, od) < (dotyk ? PROG.dotyk : PROG.mysz)) return;
-  wReku.ruszyl = true;
-  switch (gest.co) {
-    case 'ramka': return ustaw({ ramka: [Math.min(od[0], gdzie[0]), Math.min(od[1], gdzie[1]), Math.max(od[0], gdzie[0]), Math.max(od[1], gdzie[1])] });
-    case 'pret': {
-      const start = gest.zWezla ?? gest.start;
-
-      return ustaw({ kursor: gdzie, ciagnie: 'pret', od: start, cel: traf(uklad(), kamera(), gdzie, warunki(dotyk, start)) });
-    }
-    case 'maluj': return maluj(gdzie, gest.byly, dotyk);
-    case 'obciazenie': return ustaw({ kursor: od, strzalka: kierunekRuchu(gdzie[0] - od[0], gdzie[1] - od[1]) });
-    case 'wezel': {
-      const cel = traf(uklad(), kamera(), gdzie, warunki(dotyk, zUkosa(kamera()) ? gest.skad : null, gest.id));
-      if (!cel) return;
-      // Z boku rusza się tylko w płaszczyźnie rysunku, a trzecia współrzędna węzła zostaje.
-      const os = naWprost(kamera());
-      const dokad = zUkosa(kamera()) || cel.wezel ? cel : { ...cel, [os]: gest.skad[os] };
-      ustaw({ kursor: gdzie, ciagnie: 'wezel', cel: { ...cel, ...dokad } });
-      return zmienUklad((s) => przesunWezel(s, gest.id, dokad), gest.klucz);
-    }
-    case 'obraz':
-    case 'podpis':
-    case 'wybor': return;
-    default: return gest satisfies never;
-  }
 }
 
 /** Kierunek ciągnięcia zamieniony na najbliższą oś widoczną na ekranie. */
@@ -193,58 +68,6 @@ function kierunekRuchu(dx: number, dy: number): IdKierunku {
   return naj!.id;
 }
 
-// ---------------------------------------------------------------- koniec
-
-function pusc(e: PointerEvent): void {
-  if (!ekran) return;
-  reka.pusc(e);
-  const trwal = wReku;
-  if (!trwal) return;
-  if (e.type === 'pointercancel') return przerwij();
-  wReku = null;
-  const gdzie = miejscePx(e);
-  zakoncz(trwal, gdzie);
-  // Palec nie najeżdża, więc dotknięcie wykresu wskazuje miejsce i zostawia je wskazane.
-  if (trwal.dotyk && !trwal.ruszyl && !rysowanie().narzedzie) ustaw({ wskazane: wskazTu(gdzie) });
-  ustaw({ strzalka: null, ramka: null, ciagnie: null, ...(trwal.dotyk ? { kursor: null } : {}) });
-  zakonczGestUkladu();
-  if (trwal.gest.co !== 'obraz') ekran.poGescie();
-}
-
-function zakoncz({ gest, od, dotyk, ruszyl, shift }: WReku, gdzie: Px): void {
-  switch (gest.co) {
-    case 'pret': return ruszyl ? pociagniety(gest.zWezla ?? gest.start, gdzie, dotyk) : klikniety(gdzie, dotyk);
-    case 'obciazenie': {
-      const { strzalka } = rysowanie();
-      przyloz(od, dotyk, ruszyl ? strzalka : null);
-      return;
-    }
-    case 'podpis':
-      if (ruszyl) return;
-      if (gest.podpis.cel.co === 'wymiar') return otworzWymiar(gest.podpis);
-      zaznacz({ co: 'obciazenie', ids: [gest.podpis.cel.id] });
-      return otworzWartosc(gest.podpis.cel.id);
-    case 'wezel':
-      if (ruszyl) {
-        zmienUklad((u) => osadzWezel(u, gest.id), gest.klucz);
-        ustaw({ cel: null });
-        return;
-      }
-      return wybierz({ co: 'wezly', ids: [gest.id] }, shift);
-    case 'wybor': return ruszyl ? undefined : wybierz(gest.z, shift);
-    case 'ramka': {
-      const { ramka } = rysowanie();
-      if (!ramka) return;
-      const E = rzut(kamera());
-      const w = uklad().wezly.filter((q) => { const [x, y] = E(q); return x >= ramka[0] && x <= ramka[2] && y >= ramka[1] && y <= ramka[3]; });
-      return zaznacz(w.length > 0 ? { co: 'wezly', ids: w.map((q) => q.id) } : null);
-    }
-    case 'obraz': return reka.ruszyla || gest.trzyma !== 'obrot' ? undefined : zaznacz(null);
-    case 'maluj': return;
-    default: return gest satisfies never;
-  }
-}
-
 /** Shift dokłada do zaznaczenia i zdejmuje z niego. */
 function wybierz(z: Zaznaczenie, dodaj: boolean): void {
   const { zaznaczone } = rysowanie();
@@ -253,6 +76,183 @@ function wybierz(z: Zaznaczenie, dodaj: boolean): void {
   const ids = zaznaczone.ids.includes(id) ? zaznaczone.ids.filter((q) => q !== id) : [...zaznaczone.ids, id];
   zaznacz(ids.length > 0 ? { co: z.co, ids } : null);
 }
+
+// ---------------------------------------------------------------- co można mieć w ręku
+
+type Ruchy = Pick<RzeczNaRysunku, 'pusc'> & Partial<Pick<RzeczNaRysunku, 'rusz' | 'odwolaj' | 'klawisz'>>;
+
+const PUSTE_RECE = { strzalka: null, ramka: null, ciagnie: null } as const;
+
+function rzecz({ dotyk }: Wcisniecie, { rusz, pusc, odwolaj, klawisz }: Ruchy): RzeczNaRysunku {
+  const { zaznaczone } = rysowanie();
+
+  return {
+    co: 'rzecz',
+    rusz: (gdzie, dokladnie) => rusz?.(gdzie, dokladnie),
+    pusc: (gdzie, ruszyl) => {
+      pusc(gdzie, ruszyl);
+
+      if (dotyk && !ruszyl && !rysowanie().narzedzie) ustaw({ wskazane: wskazTu(gdzie) });
+      ustaw({ ...PUSTE_RECE, ...(dotyk && { kursor: null }) });
+      ekran?.poGescie();
+    },
+    odwolaj: () => {
+      ustaw({ ...PUSTE_RECE, cel: null, zaznaczone });
+      odwolaj?.();
+    },
+    ...(klawisz && { klawisz }),
+  };
+}
+
+function pretWReku(w: Wcisniecie): RzeczNaRysunku {
+  const { gdzie: skad, dotyk } = w;
+  const { od, blokada } = rysowanie();
+  const trafiony = traf(uklad(), kamera(), skad, warunki(dotyk, null));
+  const innyWezel = trafiony?.wezel !== undefined && trafiony.wezel !== od?.wezel;
+  const poczatek = od === null || innyWezel ? trafiony : od;
+
+  if (dotyk) ustaw({ kursor: skad });
+
+  return rzecz(w, {
+    rusz: (gdzie) => ustaw({ kursor: gdzie, ciagnie: 'pret', od: poczatek, cel: traf(uklad(), kamera(), gdzie, warunki(dotyk, poczatek)) }),
+    pusc: (gdzie, ruszyl) => (ruszyl ? pociagniety(poczatek, gdzie, dotyk) : klikniety(gdzie, dotyk)),
+    odwolaj: () => ustaw({ od, blokada }),
+    klawisz: (key) => {
+      if (PROWADZI_PRET.test(key)) return 'zostaje';
+
+      return CYFRA.test(key) && rysowanie().od && rysowanie().cel ? { co: 'oddaje', przedtem: () => ustaw(PUSTE_RECE) } : 'puszcza';
+    },
+  });
+}
+
+function malowanie(w: Wcisniecie, co: 'podpora' | 'przegub'): RzeczNaRysunku {
+  const byly = new Set<string>();
+  const maluj = (gdzie: Px): void => pomaluj(co, gdzie, { byly, dotyk: w.dotyk, krok: w.krok });
+  const pedzel = rzecz(w, { rusz: maluj, pusc: () => undefined });
+  maluj(w.gdzie);
+
+  return pedzel;
+}
+
+const obciazenieWReku = (w: Wcisniecie, co: 'sila' | 'rozlozone' | 'moment'): RzeczNaRysunku => rzecz(w, {
+  rusz: ([x, y]) => ustaw({ kursor: w.gdzie, strzalka: kierunekRuchu(x - w.gdzie[0], y - w.gdzie[1]) }),
+  pusc: (_, ruszyl) => przyloz(co, w.gdzie, { dotyk: w.dotyk, kierunek: ruszyl ? rysowanie().strzalka : null }),
+});
+
+function wezelWReku(w: Wcisniecie, id: string): RzeczNaRysunku {
+  const skad = punktWezla(uklad(), id);
+
+  return rzecz(w, {
+    rusz: (gdzie) => {
+      const cel = traf(uklad(), kamera(), gdzie, warunki(w.dotyk, zUkosa(kamera()) ? skad : null, id));
+      if (!cel) return;
+      // Z boku rusza się tylko w płaszczyźnie rysunku, a trzecia współrzędna węzła zostaje.
+      const os = naWprost(kamera());
+      const dokad = zUkosa(kamera()) || cel.wezel ? cel : { ...cel, [os]: skad[os] };
+      ustaw({ kursor: gdzie, ciagnie: 'wezel', cel: { ...cel, ...dokad } });
+      zmienUklad((s) => przesunWezel(s, id, dokad), w.krok);
+    },
+    pusc: (_, ruszyl) => {
+      if (!ruszyl) return wybierz({ co: 'wezly', ids: [id] }, w.shift);
+      zmienUklad((u) => osadzWezel(u, id), w.krok);
+      ustaw({ cel: null });
+    },
+    klawisz: (key) => (USUWA.has(key) ? { co: 'zamiast', zrob: () => usunWezel(id) } : 'puszcza'),
+  });
+}
+
+function usunWezel(id: string): void {
+  zmienUklad((u) => usun(u, new Set([id])));
+  zaznacz(null);
+}
+
+const podpisWReku = (w: Wcisniecie, { cel, ...podpis }: Podpis): RzeczNaRysunku => rzecz(w, {
+  pusc: (_, ruszyl) => {
+    if (ruszyl) return;
+
+    if (cel.co === 'wymiar') return otworzWymiar({ cel, ...podpis });
+    zaznacz({ co: 'obciazenie', ids: [cel.id] });
+    otworzWartosc(cel.id);
+  },
+});
+
+const wybor = (w: Wcisniecie, z: Zaznaczenie): RzeczNaRysunku => rzecz(w, { pusc: (_, ruszyl) => { if (!ruszyl) wybierz(z, w.shift); } });
+
+const ramka = (w: Wcisniecie): RzeczNaRysunku => rzecz(w, {
+  rusz: ([x, y]) => ustaw({ ramka: [Math.min(w.gdzie[0], x), Math.min(w.gdzie[1], y), Math.max(w.gdzie[0], x), Math.max(w.gdzie[1], y)] }),
+  pusc: () => {
+    const { ramka: r } = rysowanie();
+    if (!r) return;
+    const E = rzut(kamera());
+    const w2 = uklad().wezly.filter((q) => { const [x, y] = E(q); return x >= r[0] && x <= r[2] && y >= r[1] && y <= r[3]; });
+    zaznacz(w2.length > 0 ? { co: 'wezly', ids: w2.map((q) => q.id) } : null);
+  },
+});
+
+const TLO: Tlo = {
+  co: 'obrot',
+  klik: (gdzie) => {
+    zaznacz(null);
+    ustaw({ wskazane: wskazTu(gdzie) });
+  },
+};
+
+function zacznij(w: Wcisniecie): RzeczNaRysunku | Tlo {
+  const { gdzie, dotyk, shift, obrazStoi } = w;
+  const { narzedzie, od, ostatni } = rysowanie();
+  const u = uklad();
+  const k = kamera();
+
+  if (ostatni?.swiezy) ustaw({ ostatni: { ...ostatni, swiezy: false } });
+  const podWezlem = wezelPod(u, k, gdzie, narzedzie ? promien(dotyk) : BLIZEJ_NIZ_PODPIS);
+  const podpis = podWezlem === null ? podpisPod(gdzie) : undefined;
+
+  // W trakcie ciągu liczba na rysunku nie może zabrać kliknięcia, które ma postawić koniec pręta.
+  if (podpis && od === null && !(narzedzie === 'pret' && podpis.cel.co === 'wartosc')) return podpisWReku(w, podpis);
+
+  if (narzedzie === 'pret') return pretWReku(w);
+
+  if (narzedzie === 'podpora' || narzedzie === 'przegub') return malowanie(w, narzedzie);
+
+  if (narzedzie) return obciazenieWReku(w, narzedzie);
+  const r = promien(dotyk);
+  const wezel = wezelPod(u, k, gdzie, r);
+
+  if (wezel !== null) return obrazStoi ? wezelWReku(w, wezel) : TLO;
+  const s = skrzyzowaniePod(u, k, gdzie, r);
+
+  if (s) return wybor(w, { co: 'skrzyzowanie', ids: [], gdzie: s });
+  const p = pretPod(u, k, gdzie, r);
+
+  if (p) return wybor(w, { co: 'prety', ids: [p.id] });
+
+  return shift ? ramka(w) : TLO;
+}
+
+function najedz(gdzie: Px, dotyk: boolean): void {
+  if (dotyk) return;
+  const { narzedzie, od } = rysowanie();
+  ustaw({ kursor: gdzie, cel: narzedzie === 'pret' ? traf(uklad(), kamera(), gdzie, warunki(false, od)) : null, wskazane: narzedzie ? null : wskazTu(gdzie) });
+}
+
+function poWpisie(gdzie: Px, dotyk: boolean): 'zuzylo klik' | 'gest zaczyna sie' {
+  const { wpis, od } = rysowanie();
+  if (!wpis) return 'gest zaczyna sie';
+  const stawiaPret = wpis.rodzaj === 'dlugosc' || wpis.rodzaj === 'miejsce';
+
+  if (stawiaPret && od) ustaw({ cel: traf(uklad(), kamera(), gdzie, warunki(dotyk, od)) });
+
+  return zatwierdzWpis() && stawiaPret ? 'zuzylo klik' : 'gest zaczyna sie';
+}
+
+export const GESTY = gestyRysunku({
+  element: () => ekran?.element ?? null,
+  gotowy: () => rysowanie().otwierany === null,
+  zatwierdzWpis: poWpisie,
+  zacznij,
+  najedz,
+  odjedz: () => ustaw({ kursor: null, wskazane: null, ...(rysowanie().od ? {} : { cel: null }) }),
+});
 
 // ---------------------------------------------------------------- pręt
 
@@ -281,6 +281,7 @@ function pociagniety(start: Cel | null, gdzie: Px, dotyk: boolean): void {
 
 /** Tyle może minąć między dwoma dotknięciami tego samego miejsca, ms. */
 const DWUKLIK = 450;
+const odstep = (a: Px, b: Px): number => Math.hypot(a[0] - b[0], a[1] - b[1]);
 let poprzedniKlik: { gdzie: Px; czas: number } | null = null;
 
 function klikniety(gdzie: Px, dotyk: boolean): void {
@@ -305,9 +306,9 @@ function klikniety(gdzie: Px, dotyk: boolean): void {
 
 // ---------------------------------------------------------------- podpory, przeguby i obciążenia
 
-function maluj(gdzie: Px, byly: Set<string>, dotyk: boolean): void {
+function pomaluj(co: 'podpora' | 'przegub', gdzie: Px, { byly, dotyk, krok }: { byly: Set<string>; dotyk: boolean; krok: string }): void {
   const [u, k] = [uklad(), kamera()];
-  const { narzedzie, podpora } = rysowanie();
+  const { podpora } = rysowanie();
   const r = promien(dotyk) + 4;
   const w = wezelPod(u, k, gdzie, r);
   // W trakcie malowania liczą się tylko węzły, bo pręt leży między nimi na całej drodze.
@@ -315,13 +316,13 @@ function maluj(gdzie: Px, byly: Set<string>, dotyk: boolean): void {
   const klucz = w ?? p?.id;
   if (klucz === undefined || byly.has(klucz)) return;
   byly.add(klucz);
-  if (narzedzie === 'podpora') {
+  if (co === 'podpora') {
     let id = w ?? '';
     zmienUklad((s) => {
       let nowy = s;
       if (w === null) ({ u: nowy, id } = wezelW(s, naPrecieCo(s, k, p!, krokSiatki(k.s, dotyk))));
       return ustawPodpore(nowy, new Set([id]), podpora);
-    }, 'maluj');
+    }, krok);
     byly.add(id);
     return zaznacz({ co: 'wezly', ids: [id] });
   }
@@ -333,13 +334,13 @@ function maluj(gdzie: Px, byly: Set<string>, dotyk: boolean): void {
     const srodek = wezelW(s, naPrecieCo(s, k, p!, krokSiatki(k.s, dotyk)));
     byly.add(srodek.id);
     return przelaczPrzegubWezla(srodek.u, srodek.id);
-  }, 'maluj');
+  }, krok);
 }
 /** Obciążenie tam, gdzie wskazano. Klik kładzie takie jak poprzednio, a w to samo miejsce drugi raz tylko je zaznacza. */
-function przyloz(gdzie: Px, dotyk: boolean, kierunek: IdKierunku | null): void {
+function przyloz(narzedzie: 'sila' | 'rozlozone' | 'moment', gdzie: Px, { dotyk, kierunek }: { dotyk: boolean; kierunek: IdKierunku | null }): void {
   const k = kamera();
   let u = uklad();
-  const { narzedzie, sila, rozlozone, moment } = rysowanie();
+  const { sila, rozlozone, moment } = rysowanie();
   const schemat = naKtorySchemat(u);
   const swoje = widoczny(u).obciazenia;
   const r = promien(dotyk) + 4;
@@ -373,17 +374,3 @@ export function polozObciazenie({ u, id }: ReturnType<typeof dodajSile>): void {
   zmienUklad(() => u);
   pokazObciazenie(u, id);
 }
-
-// ---------------------------------------------------------------- dla ekranu
-
-/** Obraz idzie za ręką w tej samej klatce, więc zmiana trafia na ekran, zanim zdarzenie się skończy. */
-const odRazu = (f: (e: PointerEvent) => void) => (e: PointerEvent) => flushSync(() => f(e));
-export const GESTY = {
-  onPointerDown: odRazu(nacisnij),
-  onPointerMove: odRazu(rusz),
-  onPointerUp: odRazu(pusc),
-  onPointerCancel: odRazu(pusc),
-  onBlur: (e: { currentTarget: HTMLElement }) => { delete e.currentTarget.dataset.mysz; },
-  onPointerLeave: (e: PointerEvent) => { if (!wReku && e.pointerType !== 'touch') ustaw({ kursor: null, wskazane: null, ...(rysowanie().od ? {} : { cel: null }) }); },
-  onContextMenu: (e: { preventDefault: () => void }) => e.preventDefault(),
-};

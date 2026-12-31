@@ -1,4 +1,4 @@
-import { Liczba, plKrotko, wpiszKrotko, zeZrodlem, type Czlon, type Dane, type IdNormy, type Krok, type KrokRachunku, type ZrodloLiczby } from '@strzemie/silnik/wspolne';
+import { Liczba, plKrotko, wpisz, wpiszKrotko, zeZrodlem, type Czlon, type Dane, type IdNormy, type Krok, type KrokRachunku, type ZrodloLiczby } from '@strzemie/silnik/wspolne';
 import type { PretStalowy, PrzekrojPreta, WynikPreta } from './pret.ts';
 import type { NazwaSily } from './sily-preta.ts';
 
@@ -25,6 +25,16 @@ export function nowySlad(): Slad {
       return Liczba.zKroku(zNorma);
     },
   };
+}
+
+const CYFR_ZNACZACYCH = 4;
+
+const NAJWIECEJ_MIEJSC = 9;
+
+export function znaczaco(liczba: Liczba, najmniejMiejsc: number): Czlon {
+  const rzad = liczba.wartosc === 0 ? 0 : Math.floor(Math.log10(Math.abs(liczba.wartosc)));
+
+  return wpisz(liczba, Math.min(NAJWIECEJ_MIEJSC, Math.max(najmniejMiejsc, CYFR_ZNACZACYCH - 1 - rzad)));
 }
 
 const MIEJSC_W_NORMIE = 4;

@@ -224,7 +224,7 @@ test('słup ze stropu: ma jego siły, a zmiana zapisuje się w stropie i przetrw
   expect((await serwer.lista())).toHaveLength(1);
 });
 
-test('stopa ze stropu: siły spod słupa, własny grunt i wymiary, a po powrocie jeden krok cofania', async ({ page, serwer }) => {
+test('stopa ze stropu: siły spod słupa, własny grunt i wymiary, a po powrocie cofa się zmiana po zmianie', async ({ page, serwer }) => {
   await drogaSily(page);
   await expect(wiersz(page, 'Stopa')).toContainText('98%');
   await wiersz(page, 'Słup').click();
@@ -247,6 +247,8 @@ test('stopa ze stropu: siły spod słupa, własny grunt i wymiary, a po powrocie
   const zapisana = stopaStropu(await zapisany(page, serwer));
   expect([zapisana.B, zapisana.L, zapisana.ustawienia]).toEqual([2, 2.4, { grunt: { rodzaj: 'opor', q: 320, wartosc: 'obliczeniowy', tarcie: 20 } }]);
   expect((await serwer.lista()).map((p) => p.nazwa)).toEqual(['Strop hali']);
+  await page.keyboard.press('ControlOrMeta+z');
+  await expect(wiersz(page, 'Stopa')).toContainText('111%');
   await page.keyboard.press('ControlOrMeta+z');
   await expect(wiersz(page, 'Stopa')).toContainText('98%');
   await expect.poll(async () => stopaStropu(await zapisany(page, serwer)).B).toBe(2.4);

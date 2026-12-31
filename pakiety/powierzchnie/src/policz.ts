@@ -22,6 +22,34 @@ export function mnoznikiKombinacji({ przypadki, kombinacje }: Pick<Powierzchnia,
 
 export interface WartoscNaSiatce { trojkatow: number; wartosc: number; /** Do pokazania, na czym ta liczba stoi. */ siatka: Siatka }
 
+export type NaSiatce = { stan: 'policzona'; wartosc: WartoscNaSiatce } | { stan: 'nieStoi' | 'pozaBetonem' };
+
+function glowneWPunkcie(w: PoliczonaTarcza | PoliczonaPlyta, mnozniki: readonly number[], miejsce: Punkt): readonly [number, number] | null {
+  if (w.praca === 'tarcza') {
+    const v = wPunkcieTarczy(w, stanTarczy(w, mnozniki), miejsce);
+
+    return v && [v.s1, v.s2];
+  }
+  const v = wPunkciePlyty(w, stanPlyty(w, mnozniki), miejsce);
+
+  if (!v) return null;
+  const [srodek, promien] = [(v.Mx + v.My) / 2, Math.hypot((v.Mx - v.My) / 2, v.Mxy)];
+
+  return [srodek + promien, srodek - promien];
+}
+
+export function wartoscNaSiatce(p: Powierzchnia, mnozniki: readonly number[], miejsce: Punkt, gestosc: number): NaSiatce {
+  const w = policz(p, { gestosc });
+
+  if (!w.ok) return { stan: 'nieStoi' };
+  const glowne = glowneWPunkcie(w, mnozniki, miejsce);
+
+  if (!glowne) return { stan: 'pozaBetonem' };
+  const [a, b] = glowne;
+
+  return { stan: 'policzona', wartosc: { siatka: w.siatka, trojkatow: w.siatka.trojkaty.length / 3, wartosc: Math.abs(a) > Math.abs(b) ? a : b } };
+}
+
 /**
  * Ta sama wielkość w tym samym miejscu na coraz gęstszych siatkach: MPa największego naprężenia głównego albo kNm/m największego momentu głównego.
  * Tam, gdzie wynik jest prawdziwy, liczby się nie zmieniają. Pod siłą w punkcie i we wklęsłym narożu rosną bez końca.
@@ -29,22 +57,13 @@ export interface WartoscNaSiatce { trojkatow: number; wartosc: number; /** Do po
  */
 export function zaleznoscOdSiatki(p: Powierzchnia, mnozniki: readonly number[], miejsce: Punkt, gestosci: readonly number[] = [1, 2, 4]): WartoscNaSiatce[] | null {
   const wynik: WartoscNaSiatce[] = [];
+
   for (const gestosc of gestosci) {
-    const w = policz(p, { gestosc });
-    if (!w.ok) return null;
-    let glowne: [number, number];
-    if (w.praca === 'tarcza') {
-      const v = wPunkcieTarczy(w, stanTarczy(w, mnozniki), miejsce);
-      if (!v) return null;
-      glowne = [v.s1, v.s2];
-    } else {
-      const v = wPunkciePlyty(w, stanPlyty(w, mnozniki), miejsce);
-      if (!v) return null;
-      const [srodek, promien] = [(v.Mx + v.My) / 2, Math.hypot((v.Mx - v.My) / 2, v.Mxy)];
-      glowne = [srodek + promien, srodek - promien];
-    }
-    wynik.push({ siatka: w.siatka, trojkatow: w.siatka.trojkaty.length / 3, wartosc: Math.abs(glowne[0]) > Math.abs(glowne[1]) ? glowne[0] : glowne[1] });
+    const w = wartoscNaSiatce(p, mnozniki, miejsce, gestosc);
+
+    if (w.stan !== 'policzona') return null;
+    wynik.push(w.wartosc);
   }
+
   return wynik;
 }
-

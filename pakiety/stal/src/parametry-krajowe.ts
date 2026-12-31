@@ -22,6 +22,7 @@ export const PARAMETRY_STALI = {
   modyfikacjaPasa: jakZaleca('6.3.2.4(2)B', 'k_fl', 1.1),
   metodaInterakcji: { punkt: '6.3.3(5)', nazwa: 'metoda dla ściskania ze zginaniem', zalecana: '1 albo 2', polska: 2 },
   ugiecieBelki: { punkt: '7.2.1(1)B', nazwa: 'L/w drugorzędnej belki stropu', zalecana: 'podaje kraj', polska: 250 },
+  drgania: { punkt: '7.2.3(1)B', nazwa: 'strop dłuższy niż 12 m, który ugina się ponad 10 mm: najmniej drgań na sekundę', zalecana: 'podaje kraj', polska: [12, 10, 5] },
 } as const satisfies Readonly<Record<string, ParametrKrajowy>>;
 
 export const POMINIETE_STALI: readonly ParametryPominiete[] = [
@@ -40,12 +41,10 @@ export const POMINIETE_STALI: readonly ParametryPominiete[] = [
   },
   { dlaczego: 'Pręt sprawdza się wzorami z 6.3.1 do 6.3.3, a nie ogólną metodą.', parametry: [krajowa('6.3.4(1)', 'zakres metody ogólnej', 'gdy przekrój się nie zniekształca')] },
   {
-    dlaczego: 'Program pokazuje przechył ramy i ugięcie stropu, ale nie porównuje ich jeszcze z tymi granicami.', parametry: [
-      krajowa('7.2.2(1)B', 'przechył hali i budynku piętrowego', 'H/150 i H/500'), krajowa('7.2.3(1)B', 'drgania stropu dłuższego niż 12 m', 'od 5 Hz albo do 10 mm ugięcia'),
-    ],
+    dlaczego: 'Program pokazuje przechył ramy, ale nie porównuje go jeszcze z tą granicą.', parametry: [krajowa('7.2.2(1)B', 'przechył hali i budynku piętrowego', 'H/150 i H/500')],
   },
   {
     dlaczego: 'Belkę główną, dach albo nadproże użytkownik zaznacza sam, wpisując granicę ugięcia. Program podpowiada tę dla belki drugorzędnej.', parametry: [krajowa('7.2.1(1)B', 'L/w belki głównej, dźwigara, płatwi, blachy i nadproża', [350, 250, 200, 150, 500])],
   },
-  { dlaczego: 'Program nie ma prętów rurowych.', parametry: [krajowa('BB.1.3(3)B', 'długość wyboczeniowa skratowania z rur', 'między spoinami')] },
+  { dlaczego: 'Pręt kratownicy ma długość między węzłami, czyli większą niż między spoinami.', parametry: [krajowa('BB.1.3(3)B', 'długość wyboczeniowa skratowania z rur', 'między spoinami')] },
 ];

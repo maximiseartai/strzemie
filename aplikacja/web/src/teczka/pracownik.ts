@@ -1,15 +1,26 @@
 /** Web Worker ze sprawdzeniami elementów stropu. Jeden element trwa od kilku do kilkudziesięciu milisekund, a dobór całego stropu sekundy. */
 import { dobierzStrop, policzSily, type Sily, type Teczka } from '@strzemie/strop';
 import { config } from 'zod';
+import { odpowiadaj } from '../stan/pracownik.ts';
 import { ocen } from './ocena.ts';
-import type { OdpowiedzPracownika, ZlecenieStropu } from './sprawdzanie.ts';
+import type { UmowaStropu } from './sprawdzanie.ts';
 
 config({ jitless: true });
 
-let ostatnia: { teczka: Teczka; sily: Sily } | null = null;
+interface PoliczonaTeczka {
+  readonly nr: number;
+  readonly teczka: Teczka;
+  readonly sily: Sily;
+}
 
-onmessage = ({ data }: MessageEvent<ZlecenieStropu>) => {
-  if (data.rodzaj === 'dobor') return postMessage({ rodzaj: 'dobor', nr: data.nr, teczka: dobierzStrop(data.teczka, data.co) } satisfies OdpowiedzPracownika);
-  if (data.teczka) ostatnia = { teczka: data.teczka, sily: policzSily(data.teczka) };
-  return postMessage({ rodzaj: 'element', nr: data.nr, id: data.id, ocena: ocen(ostatnia!, data.id) } satisfies OdpowiedzPracownika);
-};
+let ostatnia: PoliczonaTeczka | null = null;
+
+function zSilami(nr: number, teczka: Teczka): PoliczonaTeczka {
+  if (ostatnia?.nr !== nr) ostatnia = { nr, teczka, sily: policzSily(teczka) };
+
+  return ostatnia;
+}
+
+odpowiadaj<UmowaStropu>((pytanie) => (pytanie.rodzaj === 'dobor'
+  ? { rodzaj: 'dobor', teczka: dobierzStrop(pytanie.teczka, pytanie.co) }
+  : { rodzaj: 'element', ocena: ocen(zSilami(pytanie.nrTeczki, pytanie.teczka), pytanie.id) }));

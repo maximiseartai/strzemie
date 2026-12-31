@@ -11,7 +11,9 @@ const STAL = 'PN-EN 1993-1-1:2006';
 
 const GRUNT = 'PN-EN 1997-1:2008';
 
-const Z_NORMA = [['belka', [ZELBET]], ['belka_stalowa', [STAL]], ['slup', [ZELBET]], ['stopa', [ZELBET, GRUNT]], ['strop', [ZELBET]]] as const satisfies readonly (readonly [RodzajNowego, readonly string[]])[];
+const SRODNIKI = 'PN-EN 1993-1-5:2008';
+
+const Z_NORMA = [['belka', [ZELBET]], ['belka_stalowa', [STAL, SRODNIKI]], ['slup', [ZELBET]], ['stopa', [ZELBET, GRUNT]], ['strop', [ZELBET]]] as const satisfies readonly (readonly [RodzajNowego, readonly string[]])[];
 
 describe.each(Z_NORMA)('%s: norma z wydaniem', (rodzaj, normy) => {
   it('stoi przy każdym warunku i kroku, a wycofana mówi, do kiedy wolno ją stosować', async () => {

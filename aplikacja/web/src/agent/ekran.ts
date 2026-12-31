@@ -1,10 +1,10 @@
-import { idStopy, type Ekran, type ZmianaEkranu } from '@strzemie/narzedzia/okno';
+import { idStopy, KOMUNIKATY, type Ekran, type ZmianaEkranu } from '@strzemie/narzedzia/okno';
 import { cudze, zdanie, type Zdanie } from '@strzemie/narzedzia/zdanie';
 import { daSieOtworzyc } from '@strzemie/edycja/rygiel';
 import { daSieOtworzycSlup } from '@strzemie/edycja/slup';
 import { dokument, jestBelka, jestPowierzchnia, jestTeczka, naEkranieUklad, type Tresc } from '../stan/dokument.ts';
 import { narysujOdNowa } from '../scena/plotna.ts';
-import { jestSamaBelkaStalowa, jestSamymSlupem, otworzPret, pokazSlup, stopaNaEkranie, useUklad } from '../stan/uklad.ts';
+import { jestSamaBelkaStalowa, jestSamymSlupem, stopaNaEkranie, useUklad } from '../stan/uklad.ts';
 import { otworzElement as zaznaczICzesc, useWidok, type Zaznaczenie } from '../stan/widok.ts';
 
 const ZRZUT_PX = 1000;
@@ -39,7 +39,8 @@ export async function otworzNaEkranie(id: string, nr = 0): Promise<boolean> {
   const pod = uklad?.elementy?.find((e) => e.rodzaj === 'stopa' && idStopy(e.wezel) === id);
 
   if (pod?.rodzaj === 'stopa') {
-    if (stopaNaEkranie(useUklad.getState()) !== pod.id) (await import('../stopa/otworz.ts')).otworzStopeRamy(pod.wezel);
+    if (stopaNaEkranie(useUklad.getState()) === pod.id) useWidok.setState({ strona: 'belka' });
+    else (await import('../stopa/otworz.ts')).otworzStopeRamy(pod.wezel);
 
     return true;
   }
@@ -48,8 +49,8 @@ export async function otworzNaEkranie(id: string, nr = 0): Promise<boolean> {
 
   if (!uklad || !pret) return false;
 
-  if (daSieOtworzycSlup(uklad, pret)) pokazSlup(id);
-  else if (daSieOtworzyc(uklad, pret)) otworzPret((await import('../uklad/otwarty-pret.ts')).otwartyPret(uklad, id));
+  if (daSieOtworzycSlup(uklad, pret)) (await import('../slup/otworz.ts')).otworzSlupRamy(id);
+  else if (daSieOtworzyc(uklad, pret)) (await import('../uklad/otworz.ts')).otworzRygielRamy(id);
   else return false;
 
   return true;
@@ -85,8 +86,10 @@ const kameraDla = async (t: Tresc): Promise<((k: 'start' | 'bok' | 'przod' | 'go
   return stopaNaEkranie(useUklad.getState()) !== null ? (await import('../stopa/kadr.ts')).patrz : (await import('../uklad/widok.ts')).patrz;
 };
 
-export async function ustawEkran({ strona, widok, otworz, zaznacz, kolory, stanObciazen, x, kamera }: ZmianaEkranu): Promise<Zdanie | null> {
+export async function ustawEkran({ strona, widok, otworz, zaznacz, kolory, stanObciazen, x, kamera }: ZmianaEkranu, otwartoZadanie: () => boolean): Promise<Zdanie | null> {
   if (otworz !== undefined && !(await otworzNaEkranie(otworz))) return zdanie`Elementu ${cudze(otworz)} nie da się otworzyć. Otwiera się rygiel albo słup żelbetowej ramy i element stropu, po id z narzędzia stan.`;
+
+  if (otwartoZadanie()) return KOMUNIKATY.zadanieWTrakcie;
   const czesc = zaznacz === undefined ? null : czescBelki(zaznacz);
 
   if (zaznacz !== undefined && !czesc) return zdanie`Na belce nie ma części ${cudze(zaznacz)}. Id podaje stan.`;

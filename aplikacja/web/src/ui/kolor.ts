@@ -1,3 +1,5 @@
+import { wymagane } from '@strzemie/silnik/krotki';
+
 /** Kolory ze stylów dla kodu, który nie czyta CSS: karty graficznej i plików z rysunkiem. */
 
 const policzone = new Map<string, string>();
@@ -8,7 +10,7 @@ export function naHex(kolor: string): string {
   if (hex === undefined) {
     const probka = document.body.appendChild(document.createElement('i'));
     probka.style.color = kolor;
-    const plotno = document.createElement('canvas').getContext('2d', { willReadFrequently: true })!;
+    const plotno = wymagane(document.createElement('canvas').getContext('2d', { willReadFrequently: true }), 'płótno');
     plotno.fillStyle = getComputedStyle(probka).color;
     probka.remove();
     plotno.fillRect(0, 0, 1, 1);

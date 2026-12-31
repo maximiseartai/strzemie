@@ -1,11 +1,14 @@
 import {
-  analizuj, geometriaPrzekroju, ID_CIEZARU_WLASNEGO, PARAMETRY_PL, poleKola, zaokraglijX, zbudujModel, zlozStan, type Model, type Obciazenie, type Podpora, type Projekt, type Przekroj, type Przypadek, type Sprawdzenie, type Tablica, type WynikAnalizy,
+  analizuj, geometriaPrzekroju, ID_CIEZARU_WLASNEGO, PARAMETRY_PL, poleKola, zaokraglijX, zapamietajRame, zbudujModel, zlozStan, type CiagleKonce, type Model, type Obciazenie, type Podpora, type Projekt, type Przekroj, type Przypadek, type Sprawdzenie, type Tablica, type WynikAnalizy,
 } from '@strzemie/silnik';
 import {
   ciagPreta, katyKierunku, kierunekSily, osiePreta, parametryWRamie, przypadkiElementu, stanTeraz, wiersz, wykresPreta, type ElementBelka, type ObciazenieUkladu, type Pret, type SilyBelkiUkladu, type Uklad, type Wektor,
 } from '@strzemie/uklady';
 import { zdaniePasma } from './pasmo-ugiecia.ts';
+import { poprawkiRamy, type PoprawkiPreta } from './rama-po-rysach.ts';
+import { zrodlaRygla, type RygielZSilami } from './zrodla-rygla.ts';
 import { SILY_RYGLA_Z_RAMY } from './zastrzezenia.ts';
+import { teSame } from './slad.ts';
 import { idZRamy, jestZRamy } from './z-ramy.ts';
 import {
   czesciObciazenia, dlugoscCiagu, gabaryt, jakoWlasne, jestPionowy, jestZelbetowy, konce, nazwaRygla, nowyId, pret, rola, uporzadkuj, ustawMaterial, ustawKsztalt, wezel, wWezle, zCiezarem, zParametrami, zPrzypadkiem,
@@ -44,7 +47,7 @@ const zaokraglone = (z: Projekt['zbrojenie']) => JSON.stringify(z, (k, v) => (k 
 export const maPrzykladoweZbrojenie = ({ zbrojenie, przekroj, belka }: Pick<Projekt, 'zbrojenie' | 'przekroj' | 'belka'>): boolean =>
   zaokraglone(zbrojenie) === zaokraglone(przykladoweZbrojenie(przekroj, belka.dlugosc));
 
-function elementPreta(u: Uklad, id: string): ElementBelka {
+export function elementPreta(u: Uklad, id: string): ElementBelka {
   const jest = u.elementy?.find((e) => 'prety' in e && e.prety.includes(id));
 
   if (jest?.rodzaj === 'belka') return jest;
@@ -254,8 +257,8 @@ function zRamy(u: Uklad, { prety, poczatki }: CiagRygla, L: number, lewy: boolea
   return [...poczatek, ...wWezlach, ...sila('V', 0, -od(pierwszy.V)), ...sila('B', 0, -od(pierwszy.bok.V), { kat: 90 }), ...sila('N', 0, -od(pierwszy.N), { pochylenie: 90 }), ...skret(0, -od(pierwszy.T))];
 }
 
-function zBelki(u0: Uklad, id: string, przed: Projekt, po: Projekt): Uklad {
-  if (po === przed) return u0;
+export function wpiszBelke(u0: Uklad, id: string, przed: Projekt, po: Projekt): Uklad {
+  if (teSame(przed, po)) return u0;
   const e = elementPreta(u0, id);
   const { stalPodluzna, stalStrzemion, ...beton } = po.materialy;
   const { wiekObciazenia: wiek, ...srodowisko } = po.srodowisko;
@@ -328,9 +331,57 @@ function wzgledemPodpor({ x, projekt: { belka: { podpory } } }: Model, w: Tablic
   return w.map((v, k) => v - w[0]! - ((w[n - 1]! - w[0]!) * x[k]!) / x[n - 1]!);
 }
 
+function rygielZSilami(u: Uklad, id: string): RygielZSilami | null {
+  const projekt = belkaZPreta(u, id);
+  const sily = silyZRamy(u, id, projekt);
+
+  return sily.ok ? { projekt, przypadki: sily.przypadki } : null;
+}
+
 export function silyZRamy(u: Uklad, id: string, belka: Projekt): SilyBelkiUkladu {
   const model = zbudujModel(belka);
-  const e = elementPreta(u, id);
+  const policzone = silyNaModelu({ u, e: elementPreta(u, id), model });
+
+  if (!policzone.ok) return policzone;
+
+  const poprawione = zPoprawkami(policzone.przypadki, poprawkiRamy(u).get(id)?.(model.x));
+  const przypadki = poprawione.map((p, k) => (k === 0 ? { ...p, ciagleKonce: ciagleKonce(u, id) } : p));
+  zapamietajRame(przypadki, zrodlaRygla(u, (inny) => rygielZSilami(inny, id)));
+
+  return { ...policzone, przypadki };
+}
+
+const sztywno = (p: Pret, koniec: string): boolean => (p.od === koniec ? p.koniecOd : p.koniecDo)?.obrot !== 'wolny';
+
+function ciagleKonce(u: Uklad, id: string): CiagleKonce {
+  const { prety, od, do: dokad } = rygielPreta(u, id);
+  const [pierwszy, ostatni] = [prety[0], prety.at(-1)];
+  const dalej = (koniec: string, moj: Pret | undefined): boolean => moj !== undefined && sztywno(moj, koniec) && wWezle(u, koniec).some((q) => !prety.includes(q) && rola(u, q) === 'rygiel' && sztywno(q, koniec));
+
+  return [dalej(od, pierwszy), dalej(dokad, ostatni)];
+}
+
+function zPoprawkami(przypadki: Przypadek[], poprawki: PoprawkiPreta | undefined): Przypadek[] {
+  if (!poprawki) return przypadki;
+
+  const { odObciazen, zCalejRamy } = poprawki;
+  const dodane = przypadki.length - odObciazen.length;
+
+  return przypadki.map((p, k) => {
+    const odObciazeniaKNm = odObciazen[k - dodane];
+
+    return odObciazeniaKNm ? { ...p, poRysach: { odObciazeniaKNm, ...(k === dodane && { zCalejRamy }) } } : p;
+  });
+}
+
+export interface SilyNaModelu {
+  readonly u: Uklad;
+  readonly e: ElementBelka;
+  readonly model: Model;
+}
+
+export function silyNaModelu({ u, e, model }: SilyNaModelu): SilyBelkiUkladu {
+  const belka = model.projekt;
   const policzone = przypadkiElementu({ ...u, elementy: [e] }, e.id, model);
 
   if (!policzone.ok) return policzone;
@@ -361,6 +412,10 @@ const bezPodluznej = (p: Przypadek): Przypadek => ({ ...p, sily: { ...p.sily, N:
 
 export type MnoznikiPokazanego = (przypadki: readonly Przypadek[]) => Float64Array | undefined;
 
+const proby = new WeakMap<Projekt, Projekt>();
+
+const doZbadania = new WeakSet<Projekt>();
+
 export interface Rygiel {
   nazwa: string;
   poczatek: Projekt;
@@ -382,17 +437,14 @@ const zPasmem = ({ model, analiza: { sprawdzenia } }: Extract<WynikAnalizy, { ok
   return { ...s, opis: `${s.opis} ${zdaniePasma(polozenie)}` };
 });
 
-export function rygielRamy(u0: Uklad, id: string): Rygiel {
-  const poczatek = belkaZPreta(u0, id);
+export function rygielRamy(u0: Uklad, id: string, poczatek: Projekt = belkaZPreta(u0, id)): Rygiel {
   const uklady = new WeakMap<Projekt, Uklad>();
-  const proby = new WeakMap<Projekt, Projekt>();
-  const doZbadania = new WeakSet<Projekt>();
   const nazwa = nazwaRygla(u0, pret(u0, id));
 
   const doUkladu = (belka: Projekt): Uklad => {
     let u = uklady.get(belka);
 
-    if (!u) uklady.set(belka, (u = zBelki(u0, id, poczatek, belka)));
+    if (!u) uklady.set(belka, (u = wpiszBelke(u0, id, poczatek, belka)));
 
     return u;
   };
@@ -411,7 +463,10 @@ export function rygielRamy(u0: Uklad, id: string): Rygiel {
       if (!policzone.ok) return { ...policzone, mechanizm: null };
       const przypadki = doZbadania.has(belka) ? policzone.przypadki.map(bezPodluznej) : policzone.przypadki;
 
-      return popraw(analizuj(belka, undefined, przypadki, pokazany?.(przypadki)));
+      const wynik = popraw(analizuj(belka, undefined, przypadki, pokazany?.(przypadki)));
+      const { pominiete } = policzone.sily;
+
+      return wynik.ok && pominiete.length > 0 ? { ...wynik, pominiete } : wynik;
     },
     doProby: (belka) => {
       if (doZbadania.has(belka)) return belka;

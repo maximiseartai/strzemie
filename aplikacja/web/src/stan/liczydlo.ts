@@ -1,6 +1,7 @@
-/** Kolejka do wątku, który liczy próby. Robi jedną rzecz naraz, a z czekających zostaje najnowsza od każdego pytającego. */
+/** Próby poza wątkiem ekranu. Dwie części programu, które pytają o tę samą belkę, dostają jedno liczenie. */
 import type { Projekt, Proba } from '@strzemie/silnik';
-import type { Materialy, RuchBelki, Wiadomosc, Zlecenie } from './zniszczenie.worker.ts';
+import { kolejkaKawalkow } from './kolejka-watku.ts';
+import type { KawalekProby, Materialy, RuchBelki, Zlecenie } from './zniszczenie.worker.ts';
 
 export type { Materialy } from './zniszczenie.worker.ts';
 
@@ -8,9 +9,13 @@ export interface Badanie {
   proba: Proba | null;
   /** Dlaczego próby nie da się zrobić. Gdy mimo to jest `proba`, belka pęka pod własnym ciężarem i `proba` mówi gdzie. */
   powod: string | null;
-  /** null, dopóki nie jest policzony albo gdy nie był potrzebny. `przerwany` = trwał za długo i nie będzie go. */
-  ruch: RuchBelki | 'przerwany' | null;
+  /** null, dopóki nie jest policzony albo gdy nie był potrzebny. */
+  ruch: RuchBelki | BrakRuchu | null;
 }
+
+export type BrakRuchu = 'przerwany' | 'awaria';
+
+export const jestRuchem = (ruch: Badanie['ruch']): ruch is RuchBelki => ruch !== null && ruch !== 'przerwany' && ruch !== 'awaria';
 
 /**
  * Tyle czekamy na sam ruch, ms. Zwykle trwa do 0,2 s, na wolnym komputerze sekundę. Tylko bardzo cienkie belki, na przykład 14 cm na 24 mm,
@@ -18,65 +23,46 @@ export interface Badanie {
  */
 export const NAJDLUZEJ_MS = 5000;
 
-interface Czekajace {
-  zlecenie: Zlecenie;
-  /** null = przerwaliśmy liczenie ruchu. */
-  odbior: (w: Wiadomosc | null) => void;
-  /** Prawda, gdy odpowiedź była już w pamięci i wątku nie trzeba pytać. */
-  zPamieci?: () => boolean;
+type Policzone = { readonly co: 'nosnosc'; readonly mnoznik: number | null } | { readonly co: 'proba'; readonly badanie: Badanie };
+
+export interface UmowaProb {
+  readonly pytanie: Zlecenie;
+  readonly kawalek: KawalekProby;
+  readonly odpowiedz: Policzone;
 }
 
-let pracownik: Worker | null = null;
-let liczone: Czekajace | null = null;
-let zegar: ReturnType<typeof setTimeout> | undefined;
-const czekajace = new Map<string, Czekajace>();
+function dolacz(dotad: Policzone | null, kawalek: KawalekProby): Policzone {
+  if (kawalek.co === 'nosnosc') return kawalek;
+  const wczesniej: Badanie = dotad?.co === 'proba' ? dotad.badanie : { proba: null, powod: null, ruch: null };
 
-function odbierz(w: Wiadomosc | null): void {
-  const z = liczone;
-  clearTimeout(zegar);
-  if (!w || w.koniec) liczone = null;
-  // Czas liczy się dopiero od próby, więc wolno pobierany kod obliczeń niczego nie przerywa.
-  else zegar = setTimeout(przerwij, NAJDLUZEJ_MS);
-  z?.odbior(w);
-  wezNastepne();
+  return { co: 'proba', badanie: kawalek.co === 'ruch' ? { ...wczesniej, ruch: kawalek.ruch } : { proba: kawalek.proba, powod: kawalek.powod, ruch: null } };
 }
 
-/** Trwającego obliczenia nie da się zatrzymać inaczej niż razem z wątkiem. Następne zlecenie uruchomi nowy. */
-function przerwij(): void {
-  pracownik?.terminate();
-  pracownik = null;
-  odbierz(null);
+function toSamo(a: Zlecenie, b: Zlecenie): boolean {
+  if (a.projekt !== b.projekt) return false;
+
+  if (a.co === 'nosnosc' || b.co === 'nosnosc') return a.co === b.co;
+
+  return a.materialy === b.materialy && a.ruch === b.ruch && a.nosnoscScinaniaRazy === b.nosnoscScinaniaRazy;
 }
 
-function uruchom(): Worker {
-  const w = new Worker(new URL('./zniszczenie.worker.ts', import.meta.url), { type: 'module' });
-  w.onmessage = ({ data }: MessageEvent<Wiadomosc>) => odbierz(data);
-  // Belka, której silnik nie umie zbadać, nie może zatrzymać kolejnych.
-  w.onerror = () => odbierz({ co: 'proba', proba: null, powod: null, koniec: true });
-  return w;
-}
+const liczenie = kolejkaKawalkow<UmowaProb>(() => new Worker(new URL('./zniszczenie.worker.ts', import.meta.url), { type: 'module' }), dolacz, {
+  toSamo, gdyNiktNieCzeka: () => 'przerwijPoKawalku', najdluzejPoKawalkuMs: NAJDLUZEJ_MS,
+});
 
-function wezNastepne(): void {
-  if (typeof Worker === 'undefined') return;
-  for (const [kto, z] of czekajace) {
-    if (liczone) return;
-    czekajace.delete(kto);
-    if (z.zPamieci?.()) continue;
-    liczone = z;
-    (pracownik ??= uruchom()).postMessage(z.zlecenie);
-  }
-}
+const pytajacy = new Map<string, symbol>();
 
-function zlec(kto: string, z: Czekajace): void {
-  // Usunięcie przed dopisaniem przesuwa zlecenie na koniec kolejki.
-  czekajace.delete(kto);
-  czekajace.set(kto, z);
-  wezNastepne();
+function kto(nazwa: string): symbol {
+  const znany = pytajacy.get(nazwa) ?? Symbol(nazwa);
+  pytajacy.set(nazwa, znany);
+
+  return znany;
 }
 
 /** Ile razy trzeba zwiększyć obciążenie, żeby belka pękła. Odpowiedź nie przychodzi, gdy zdążyło ją zastąpić nowsze pytanie. */
 export function zapytajONosnosc(projekt: Projekt, gotowe: (mnoznik: number | null) => void): void {
-  zlec('nosnosc', { zlecenie: { co: 'nosnosc', projekt }, odbior: (w) => gotowe(w?.co === 'nosnosc' ? w.mnoznik : null) });
+  if (typeof Worker === 'undefined') return;
+  liczenie.zapytaj(kto('nosnosc'), { co: 'nosnosc', projekt }, ({ wynik }) => gotowe(wynik?.co === 'nosnosc' ? wynik.mnoznik : null));
 }
 
 /** Próba ma kilka MB, więc pamiętamy tylko ostatnie: tyle wystarcza, żeby cofnięcie zmiany działało od razu. */
@@ -91,38 +77,41 @@ function klucz(projekt: Projekt, materialy: Materialy, nosnoscScinaniaRazy: numb
   return `${nr} ${materialy} ${nosnoscScinaniaRazy}`;
 }
 
+function zapamietaj(k: string, b: Badanie): void {
+  pamiec.delete(k);
+  pamiec.set(k, b);
+  for (const stary of [...pamiec.keys()].slice(0, -PAMIETANE)) pamiec.delete(stary);
+}
+
 /**
  * Bada belkę. `gotowe` woła od razu, gdy wynik jest w pamięci, a dwa razy, gdy po próbie przychodzi jeszcze ruch.
- * `kto` rozdziela pytających: nowe pytanie zastępuje tylko poprzednie od tej samej części programu.
+ * `nazwa` rozdziela pytających: nowe pytanie zastępuje tylko poprzednie od tej samej części programu.
  */
-export function zbadaj(kto: string, projekt: Projekt, materialy: Materialy, ruch: 'zawsze' | 'gdyPeka', gotowe: (b: Badanie) => void, nosnoscScinaniaRazy = 1): void {
+export function zbadaj(nazwa: string, projekt: Projekt, materialy: Materialy, ruch: 'zawsze' | 'gdyPeka', gotowe: (b: Badanie) => void, nosnoscScinaniaRazy = 1): void {
   const k = klucz(projekt, materialy, nosnoscScinaniaRazy);
-  const zPamieci = (): boolean => {
-    const b = pamiec.get(k);
-    const brakRuchu = b?.proba && !b.ruch && (ruch === 'zawsze' || b.proba.mnoznikGraniczny <= 1);
-    if (!b || brakRuchu) return false;
-    gotowe(b);
-    return true;
-  };
-  if (zPamieci()) {
-    czekajace.delete(kto);
-    return;
+  const znane = pamiec.get(k);
+
+  if (znane && !(znane.proba && !znane.ruch && (ruch === 'zawsze' || znane.proba.mnoznikGraniczny <= 1))) {
+    liczenie.odwolaj(kto(nazwa));
+
+    return gotowe(znane);
   }
-  const zapamietaj = (b: Badanie) => {
-    pamiec.delete(k);
-    pamiec.set(k, b);
-    for (const stary of [...pamiec.keys()].slice(0, -PAMIETANE)) pamiec.delete(stary);
-    gotowe(b);
-  };
-  let [proba, powod]: [Proba | null, string | null] = [null, null];
-  zlec(kto, {
-    zPamieci, zlecenie: { co: 'proba', projekt, materialy, ruch, nosnoscScinaniaRazy },
-    odbior(w) {
-      if (!w) zapamietaj({ proba, powod, ruch: 'przerwany' });
-      else if (w.co === 'proba') {
-        [proba, powod] = [w.proba, w.powod];
-        zapamietaj({ proba, powod, ruch: null });
-      } else if (w.co === 'ruch') zapamietaj({ proba, powod, ruch: w.ruch });
-    },
+
+  if (typeof Worker === 'undefined') return;
+  let proba: Badanie | null = null;
+
+  liczenie.zapytaj(kto(nazwa), { co: 'proba', projekt, materialy, ruch, nosnoscScinaniaRazy }, ({ stan, wynik }) => {
+    const badanie = wynik?.co === 'proba' ? wynik.badanie : { proba: null, powod: null, ruch: null };
+    const bezRuchu = proba ?? badanie;
+    const juzPowiedziane = proba !== null;
+
+    if (badanie.proba || badanie.powod !== null) proba = bezRuchu;
+
+    if (stan === 'nieudane') return gotowe({ ...bezRuchu, ruch: 'awaria' });
+    const cale = { ...bezRuchu, ruch: stan === 'zaDlugo' ? 'przerwany' as const : badanie.ruch };
+
+    if (stan !== 'liczy') zapamietaj(k, cale);
+
+    if (!juzPowiedziane || cale.ruch !== null) gotowe(cale);
   });
 }

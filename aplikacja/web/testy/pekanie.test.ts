@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { nowyProjekt, probaModelu, projektStartowy, PRZEKROJE_DOMYSLNE, PRZYKLADY, ruchZniszczenia, zbudujModel, type Obciazenie, type Projekt, type RysaProby } from '@strzemie/silnik';
+import { gdzieIDlaczego, nowyProjekt, probaModelu, projektStartowy, PRZEKROJE_DOMYSLNE, PRZYKLADY, ruchZniszczenia, zbudujModel, type Obciazenie, type Projekt, type RysaProby } from '@strzemie/silnik';
 import { obciazenieTeraz, razem, wytrzymala } from '../src/proba/slowa.ts';
 import { przyMnozniku, przystankiProby } from '../src/proba/zdarzenia.ts';
 import { rosnaceObciazenie, rozstawWyposazenie } from '../src/scena/obciazenia.ts';
 import { przerwyBelki } from '../src/scena/podpory.ts';
 import { KOLUMNY } from '../src/scena/pola.ts';
 import { siatkiRozpadu } from '../src/scena/rozpad-siatki.ts';
-import { ksztaltUkosnej, lamaneRysy, rysyBelki } from '../src/scena/rysy.ts';
+import { ksztaltUkosnej, lamaneRysy, rysyBelki, rysyZProby } from '../src/scena/rysy.ts';
 import { CALE_DOJSCIE, NAJWOLNIEJ, osCzasu, trzyChwile, utworzPokaz } from '../src/stan/pokaz.ts';
 import { probaPodCiezarem } from '../src/stan/wlasny-ciezar.ts';
 import { zdanieKoncowe } from '../src/stan/zniszczenie.ts';
@@ -125,6 +125,15 @@ describe('zdanie po pęknięciu', () => {
   });
 });
 
+it.each(PRZYKLADY_ZE_STUDIOW.map((p) => [p.id, p.projekt] as const))('%s: zdanie bez filmu wskazuje to samo miejsce i ten sam powód co film', (_, projekt) => {
+  const model = zbudujModel(projekt);
+  const w = probaModelu(model, { materialy: 'srednie' });
+
+  if (!w.ok) return;
+  const { x, mechanizm } = ruchZniszczenia(model, w.proba);
+  expect(gdzieIDlaczego(model, w.proba)).toEqual({ x, mechanizm });
+});
+
 describe('rysy', () => {
   const siatka = (zmien: (p: Projekt) => void) => {
     const { model, proba } = zniszcz(zmien);
@@ -217,6 +226,13 @@ describe('rysy', () => {
     expect(a).toBeCloseTo(b!, 9);
     expect(lamane.some((l) => l.punkty.every((q) => q.y > 0.499))).toBe(false);
   });
+  it('dopóki próba się liczy, scena ma rysy z poprzedniej belki', () => {
+    const { model, proba } = zniszcz(() => {});
+
+    expect(rysyZProby(model, null)).toEqual(rysyBelki(model, null));
+    expect(rysyZProby(model, proba)).toEqual(rysyBelki(model, proba.rysy, proba.kroki.at(-1)?.pola.sily));
+  });
+
   it('dopóki nowa próba się liczy, zostają rysy z poprzedniej belki, ale nie poza jej końcem', () => {
     siatka((p) => { p.nazwa = 'dluga'; });
     const krotka = zbudujModel({ ...nowyProjekt(), belka: { ...nowyProjekt().belka, dlugosc: 3, podpory: nowyProjekt().belka.podpory.map((q, i) => ({ ...q, x: 3 * i })) } });

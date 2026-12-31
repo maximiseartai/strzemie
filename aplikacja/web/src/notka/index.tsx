@@ -6,7 +6,7 @@ import { Files, X } from 'lucide-react';
 import type { Projekt, Sprawdzenie, WynikAnalizy } from '@strzemie/silnik';
 import { sekcjaAgenta } from './agent.tsx';
 import { stopkaKartki } from '../obliczenia/norma.ts';
-import { dokument } from '../stan/dokument.ts';
+import { dokument, useDokument } from '../stan/dokument.ts';
 import { widoczny } from '../powloka/werdykt.ts';
 import { PrzyciskWorda } from '../docx/Przycisk.tsx';
 import { Rysunki } from '../druk/Rysunki.tsx';
@@ -57,6 +57,8 @@ function Zawartosc() {
   const { miara: miaraWariantow, wybrany, gotowy: jestWariant } = usePierwszyPasujacy(warianty);
   const tresc = useMemo(() => zlozSekcje(projekt, wynik, zakres, wybrane, warianty[wybrany]), [projekt, wynik, zakres, wybrane, warianty, wybrany]);
   const jednaStrona = zakres === 'podsumowanie';
+  const caly = useDokument((d) => d.tresc);
+  const wersja = useMemo(() => ({ caly, projekt, zakres, wybrane, dane, data }), [caly, projekt, zakres, wybrane, dane, data]);
   const sekcje = useMemo(() => (jednaStrona ? tresc : zeStronaTytulowa(tresc, projekt.nazwa, dane, data)), [jednaStrona, tresc, projekt.nazwa, dane, data]);
   const { miara, strony, gotowy } = usePodzial(sekcje);
   const [stol, skala] = useSkala();
@@ -81,7 +83,7 @@ function Zawartosc() {
         <PrzyciskDruku nazwa={projekt.nazwa} />
         <Dialog.Close render={<Przycisk znak={X} aria-label="Zamknij notkę" />} />
       </header>
-      <PodgladDruku ref={stol} nazwa="Podgląd notki" kartka={A4_PION} skala={skala} gotowy={gotowy && jestWariant} klasaStolu={css.stol} klasaKartek={css.kartki}>
+      <PodgladDruku ref={stol} nazwa="Podgląd notki" kartka={A4_PION} skala={skala} wersja={wersja} gotowy={gotowy && jestWariant} klasaStolu={css.stol} klasaKartek={css.kartki}>
         <Strony sekcje={sekcje} strony={strony} projekt={projekt.nazwa} data={data} norma={stopkaKartki(['zelbet'])} />
       </PodgladDruku>
       <Miara ref={miara} sekcje={sekcje} />

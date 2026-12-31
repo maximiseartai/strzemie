@@ -1,3 +1,4 @@
+import { element } from '../krotki.ts';
 import type { Model } from '../model.ts';
 import { stacjaPrzy } from '../przekroj/w-miejscu.ts';
 import type { Strona } from '../sgn/wspolne.ts';
@@ -57,30 +58,44 @@ function silyPoZgieciu({ graniczny: { przed }, stanPrzy }: Obciazona): (mnoznik:
   };
 }
 
+interface Zniszczona {
+  readonly x: number;
+  readonly sily: SilyWewnetrzne;
+}
+
 function nosnoscScinania(model: Model, belka: Obciazona): NosnoscSposobu {
   const { graniczny, stanPrzy, stanSil, ciezarWlasny, obciazenia } = belka;
   const poZgieciu = silyPoZgieciu(belka);
   const stan = (mnoznik: number) => (mnoznik <= graniczny.przed ? stanPrzy(mnoznik) : stanSil(poZgieciu(mnoznik)));
-  const zniszczona = (mnoznik: number) => zniszczenieOdScinania(model, stan(mnoznik));
-  let [nosi, niszczy] = [0, 1];
 
-  while (!zniszczona(niszczy)) {
+  const zniszczona = (mnoznik: number): Zniszczona | null => {
+    const przy = stan(mnoznik);
+    const miejsce = zniszczenieOdScinania(model, przy);
+
+    return miejsce && { x: miejsce.x, sily: przy.sily };
+  };
+
+  let [nosi, niszczy] = [0, 1];
+  let znaleziona = zniszczona(niszczy);
+
+  while (!znaleziona) {
     nosi = niszczy;
     niszczy *= 2;
 
     if (niszczy > NAJWIEKSZY_MNOZNIK) return { mnoznik: Infinity, x: graniczny.wynik.x, strona: 'dol', ciezarWlasnyDoObciazen: 0 };
+    znaleziona = zniszczona(niszczy);
   }
 
   for (let i = 0; i < POLOWIEN; i++) {
     const srodek = (nosi + niszczy) / 2;
+    const wSrodku = zniszczona(srodek);
 
-    if (zniszczona(srodek)) niszczy = srodek;
+    if (wSrodku) [niszczy, znaleziona] = [srodek, wSrodku];
     else nosi = srodek;
   }
 
-  const { x } = zniszczona(niszczy)!;
-
-  const strona = stan(niszczy).sily.M[stacjaPrzy(model.x, x)]! < 0 ? 'gora' : 'dol';
+  const { x, sily } = znaleziona;
+  const strona = element(sily.M, stacjaPrzy(model.x, x)) < 0 ? 'gora' : 'dol';
 
   return { mnoznik: nosi, x, strona, ciezarWlasnyDoObciazen: udzialCiezaru(model, ciezarWlasny.V, obciazenia.V, x) };
 }

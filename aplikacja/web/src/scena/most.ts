@@ -1,7 +1,8 @@
 /** Połączenie między obrazem 3D a elementami HTML nad nim. Zmienia się poza Reactem, bo kamera rusza się co klatkę. */
+import type { RekaKamery } from '../kamera/reka.ts';
 import type { PerspectiveCamera } from 'three';
 import { KOLUMNY, WIERSZE } from './pola.ts';
-import type { IdWidoku } from './kadr.ts';
+import type { IdWidoku, Okno } from './kadr.ts';
 import type { Rozpad } from './rozpad.ts';
 
 /** To, co w tej chwili widać: kształt belki, który zna też karta graficzna. Zmienia się co klatkę, więc nie przechodzi przez Reacta. */
@@ -16,9 +17,12 @@ export interface StanObrazu {
 }
 
 /** Kamera widziana z zewnątrz sceny. */
+export const W_REKU_BELKA = 'belka';
+
+export type KoniecRuchu = 'nie' | 'tak' | 'odwolaj';
+
 export interface Sterowanie {
-  /** Fałsz, gdy ręka trzyma coś na belce, a nie obraz. */
-  wlaczone: boolean;
+  readonly reka: RekaKamery<Okno>;
   jedzie: () => boolean;
   /** Cała belka z wybranej strony. */
   ustawWidok: (widok: IdWidoku) => void;

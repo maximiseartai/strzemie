@@ -8,6 +8,7 @@ import { dana } from './liczby.ts';
 import { PolaObciazen } from './PolaObciazen.tsx';
 import { useSymbole, zakonczZmiane } from './stan.ts';
 import { bezTemperatury, temperaturyPreta, zPomiarami, type Temperatury } from './zadania.ts';
+import { wymagane } from '@strzemie/silnik/krotki';
 
 const NA_START: Temperatury = { naZewnatrz: 25, wSrodku: -5, montaz: 5 };
 
@@ -33,12 +34,12 @@ export function Temperatura({ pomiary, uklad, zmien }: { pomiary: Temperatury | 
   );
 }
 
-const xWezla = (uklad: Uklad, id: string): number => uklad.wezly.find((w) => w.id === id)!.x;
+const xWezla = (uklad: Uklad, id: string): number => wymagane(uklad.wezly.find((w) => w.id === id), 'węzeł').x;
 
 function Pomiary({ t, uklad, zmien }: { t: Temperatury; uklad: Uklad; zmien: Zmien }) {
   const [wybrany, wybierz] = useState(WSZYSTKIE);
   const { ogrzanie } = useSymbole();
-  const belka = uklad.wezly.every((w) => w.y === uklad.wezly[0]!.y);
+  const belka = uklad.wezly.every((w) => w.y === wymagane(uklad.wezly[0], 'węzeł').y);
   const pret = uklad.prety.find((q) => q.id === wybrany);
 
   const zmienPomiary = (zmiana: Partial<Temperatury>, gest?: string) => zmien((z) => ({ ...z, temperatury: { ...t, ...zmiana } }), gest);

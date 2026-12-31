@@ -51,7 +51,7 @@ export const polaBelki = (p: Projekt): PolaJson => ({ ...p, dlugosc: p.belka.dlu
 export function rachunekBelki(w: WynikAnalizy): Rachunek {
   if (!w.ok) return nieLiczy([...zdania(w.uwagi), ...(w.mechanizm ? [`Pomoże jedna z poprawek, w zmien {co: popraw, nr}: ${w.mechanizm.poprawki.map((q, i) => `${i} = ${JSON.stringify(q)}`).join('; ')}`] : [])]);
 
-  return { sprawdzenia: w.analiza.sprawdzenia, bledy: [], niesprawdzone: [], nieObejmuje: [ZASTRZEZENIE_BELKI], uwagi: w.analiza.uwagi, kroki: (id) => sladObliczen(w, id), zapas: () => {
+  return { sprawdzenia: w.analiza.sprawdzenia, bledy: [], niesprawdzone: zdania(w.pominiete ?? []), nieObejmuje: [ZASTRZEZENIE_BELKI], uwagi: w.analiza.uwagi, kroki: (id) => sladObliczen(w, id), zapas: () => {
     const { mnoznik, przyczyna } = zapasBelki(w);
 
     return { mnoznik, zrodlo: `potem wyczerpie się ${przyczyna}` };

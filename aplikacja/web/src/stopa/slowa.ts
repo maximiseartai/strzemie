@@ -76,7 +76,7 @@ export function odpowiedz(r: StopaUkladu): OdpowiedzStopy {
   const naj = naLiscie(sprawdzenia).filter((s) => polaczenie.skadPrety !== 'najmniejsze' || !OD_PRETOW_SLUPA.has(s.id)).reduce((a, b) => (b.wytezenie > a.wytezenie ? b : a));
   const nazwa = KROTKO[rodzajSprawdzenia(naj.id)] ?? naj.nazwa;
 
-  return { zdanie: 'Stopa spełnia warunki', pod: `Najbliżej granicy jest ${nazwa.charAt(0).toLowerCase()}${nazwa.slice(1)}, ${wykorzystanie(naj.wytezenie)}. ${zastrzezenieStopy(r.wynik)}`, zle: null, blad: false };
+  return { zdanie: r.pominiete.length > 0 ? `Stopa bez pominiętego obciążenia ma wykorzystanie ${wykorzystanie(naj.wytezenie)}` : 'Stopa spełnia warunki', pod: `Najbliżej granicy jest ${nazwa.charAt(0).toLowerCase()}${nazwa.slice(1)}, ${wykorzystanie(naj.wytezenie)}. ${zastrzezenieStopy(r.wynik)}`, zle: null, blad: false };
 }
 
 export const jestPrzebita = ({ przebicie }: WynikStopy): boolean => (przebicie?.wytezenie ?? 0) > 1;

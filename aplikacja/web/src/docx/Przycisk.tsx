@@ -1,6 +1,7 @@
 import { useState, type RefObject } from 'react';
 import { FileText } from 'lucide-react';
 import { powiadom } from '../api/powiadomienia.tsx';
+import { Wydanie } from '../druk/wydanie.ts';
 import type { Sekcja } from '../notka/Strony.tsx';
 import { Przycisk } from '../ui/index.tsx';
 
@@ -16,14 +17,14 @@ export function PrzyciskWorda({ miara, sekcje, nazwa, norma, gotowy }: Props) {
   const [zapisuje, ustaw] = useState(false);
 
   const zapisz = async (): Promise<void> => {
-    const elementy = miara.current?.children;
-
-    if (!elementy) return;
+    if (!miara.current) return;
     ustaw(true);
 
     try {
-      const { pobierzDoWorda } = await import('./index.ts');
-      await pobierzDoWorda({ nazwa, norma, sekcje: sekcje.map((s, i) => ({ element: elementy[i]!, odNowejStrony: s.odNowejStrony ?? false })) });
+      await Wydanie.zrob(miara.current, async (wydanie) => {
+        const { pobierzDoWorda } = await import('./index.ts');
+        await pobierzDoWorda({ nazwa, norma, wydanie, odNowejStrony: sekcje.map((s) => s.odNowejStrony ?? false) });
+      });
     } catch {
       powiadom({ tytul: 'Plik Worda nie powstał', opis: 'Spróbuj jeszcze raz albo zapisz opis do PDF przyciskiem Drukuj.' });
     } finally {

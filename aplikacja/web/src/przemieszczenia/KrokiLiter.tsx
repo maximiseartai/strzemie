@@ -8,6 +8,7 @@ import { SKAD, warunekTex } from './KrokiUgiecia.tsx';
 import { Tabela } from './Skladniki.tsx';
 import { usePrzemieszczenia, useSymbole } from './stan.ts';
 import css from './przemieszczenia.module.css';
+import { wymagane } from '@strzemie/silnik/krotki';
 
 const odcinekTex = (od: Ulamek, dokad: Ulamek): string => `${wielokrotnoscTex(od, 'L')} \\le x \\le ${wielokrotnoscTex(dokad, 'L')}`;
 
@@ -15,9 +16,9 @@ function kroki(belka: BelkaNaLiterach, wynik: Policzona, x: Ulamek, sztywnosc: s
   const { niewiadome, warunki, metrowWL } = belka;
   const grzana = belka.obciazenia.some((q) => q.litera === 'krzywizna');
   const zPrzegubem = niewiadome.some((n) => n.co === 'zalamanie');
-  const [C, D] = [niewiadome.find((n) => n.co === 'C')!, niewiadome.find((n) => n.co === 'D')!];
+  const [C, D] = [wymagane(niewiadome.find((n) => n.co === 'C'), 'niewiadoma'), wymagane(niewiadome.find((n) => n.co === 'D'), 'niewiadoma')];
   const { prety, wezly } = wynik.model;
-  const poczatek = wezly[prety[0]!.od]!.x;
+  const poczatek = wymagane(wezly[wymagane(prety[0], 'pręt').od], 'węzeł').x;
 
   const miejsca = [
     ...wezly.toSorted((a, b) => a.x - b.x).map((w) => ({ nazwa: w.id, x: ulamekZLiczby((w.x - poczatek) / metrowWL) })),

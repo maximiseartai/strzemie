@@ -3,6 +3,7 @@ import { create } from 'zustand';
 import type { WiezUkladu } from '@strzemie/uklady';
 import { kluczWiezi, STREFA_DOMYSLNA, symbole, type Ciecie, type Czestosc, type GdzieSila, type IdStrefy, type Kierunek, type KierunekNaLuku, type Luk, type Masa, type Miejsce, type Oznaczenia, type PlytaKolowa, type Przyczyna, type Punkt, type SkalaPostaci, type Symbole } from '@strzemie/metody';
 import type { Tresc } from '../stan/dokument.ts';
+import { useHistoriaZadania } from '../stan/historia-zadania.ts';
 import { zapamietajOznaczenia, zapamietaneOznaczenia } from './pamiec-oznaczen.ts';
 import type { IdPrzykladu, Zadanie } from './zadania.ts';
 import type { PrzekrojBelki } from './KrokStref.tsx';
@@ -104,6 +105,12 @@ export const usePrzemieszczenia = create<StanEkranu>(() => ({
 }));
 export const ustaw = usePrzemieszczenia.setState;
 
+export function zapamietaj(): () => void {
+  const teraz = usePrzemieszczenia.getState();
+
+  return () => ustaw(teraz);
+}
+
 export const useSymbole = (): Symbole => symbole(usePrzemieszczenia((s) => s.oznaczenia));
 
 export function wybierzOznaczenia(oznaczenia: Oznaczenia): void {
@@ -125,18 +132,32 @@ export function zmienZadanie(teraz: Zadanie, zmiana: (z: Zadanie) => Zadanie, ge
 }
 export const zakonczZmiane = (): void => ustaw({ gest: null });
 
-export function cofnijZadanie(): boolean {
+function cofnijZadanie(): boolean {
   const { przeszlosc, przyszlosc, kopia } = usePrzemieszczenia.getState();
-  if (przeszlosc.length === 0) return false;
-  ustaw({ kopia: przeszlosc.at(-1)!, przeszlosc: przeszlosc.slice(0, -1), przyszlosc: [kopia, ...przyszlosc], gest: null });
+  const poprzednia = przeszlosc.at(-1);
+
+  if (poprzednia === undefined) return false;
+  ustaw({ kopia: poprzednia, przeszlosc: przeszlosc.slice(0, -1), przyszlosc: [kopia, ...przyszlosc], gest: null });
   return true;
 }
-export function ponowZadanie(): boolean {
+function ponowZadanie(): boolean {
   const { przeszlosc, przyszlosc, kopia } = usePrzemieszczenia.getState();
-  if (przyszlosc.length === 0) return false;
-  ustaw({ kopia: przyszlosc[0]!, przyszlosc: przyszlosc.slice(1), przeszlosc: [...przeszlosc, kopia], gest: null });
+  const [nastepna] = przyszlosc;
+
+  if (nastepna === undefined) return false;
+  ustaw({ kopia: nastepna, przyszlosc: przyszlosc.slice(1), przeszlosc: [...przeszlosc, kopia], gest: null });
   return true;
 }
+
+const KROK = { cofnij: cofnijZadanie, ponow: ponowZadanie };
+
+const STOS = { cofnij: 'przeszlosc', ponow: 'przyszlosc' } as const;
+
+useHistoriaZadania.setState({
+  krok: (kierunek) => KROK[kierunek](),
+  mozna: (kierunek) => usePrzemieszczenia.getState()[STOS[kierunek]].length > 0,
+  naZmiane: usePrzemieszczenia.subscribe,
+});
 
 /** Klik w więź zdejmuje ją, a drugi klik wstawia z powrotem. */
 export function przelaczWiez(w: WiezUkladu): void {

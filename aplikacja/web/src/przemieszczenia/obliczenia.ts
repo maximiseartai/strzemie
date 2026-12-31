@@ -11,6 +11,7 @@ import { useProjekt } from '../stan/projekt.ts';
 import { useUklad } from '../stan/uklad.ts';
 import { usePrzemieszczenia, type Przyczyny } from './stan.ts';
 import { PRZYKLADY, zadanieZ, zlozUklad, type Zadanie } from './zadania.ts';
+import { wymagane } from '@strzemie/silnik/krotki';
 
 export interface Podstawa {
   zadanie: Zadanie;
@@ -64,16 +65,23 @@ export function useStartowyPunkt(): ReturnType<typeof najdalej> | null {
   }, [zrodlo, moje]);
 }
 
+interface NajdalejOdMiejsca {
+  readonly d: number;
+  readonly punkt: Punkt;
+  readonly x: number;
+  readonly y: number;
+}
+
 /** Miejsce, które od wszystkich przyczyn rusza się najbardziej, i składowa, która tam przeważa. */
 export function najdalej(wynik: Policzony): { punkt: Punkt; kierunek: Kierunek } {
   const { stan } = odPrzyczyn(wynik, PRZYCZYNY);
   const { uklad } = wynik.model;
-  let naj = { d: -1, punkt: { wezel: uklad.wezly[0]!.id } as Punkt, x: 0, y: 0 };
+  let naj: NajdalejOdMiejsca = { d: -1, punkt: { wezel: wymagane(uklad.wezly[0], 'węzeł').id }, x: 0, y: 0 };
   const kratownica = jestKratownica(wynik);
   wynik.model.prety.forEach((p, nr) => {
     const t = osOdksztalcona(wynik, stan, nr, 10);
     for (let i = 0; i <= 10; i++) {
-      const [x, y] = [t[3 * i]!, t[3 * i + 1]!];
+      const [x, y] = [wymagane(t[3 * i], 'wartość'), wymagane(t[3 * i + 1], 'wartość')];
       const koniec = i === 0 ? p.dane.od : i === 10 ? p.dane.do : null;
       if (kratownica && koniec === null) continue;
       // Równe przesunięcia rozstrzyga węzeł, bo tam zwykle pyta zadanie.
@@ -93,5 +101,5 @@ export function wybranyPunkt(wynik: Policzony, punkt: Punkt | null, kierunek: Ki
   const mozliwe = kierunkiPunktu(uklad, p);
   // Kto patrzył na obrót, w przegubie dostaje obrót pierwszej strony, a poza nim znowu zwykły.
   const taSama = kierunek && (mozliwe.includes(kierunek) ? kierunek : mozliwe.find((k) => rodzajKierunku(k) === rodzajKierunku(kierunek)));
-  return { punkt: p, kierunek: taSama ?? (mozliwe.includes(naj.kierunek) ? naj.kierunek : mozliwe[0]!) };
+  return { punkt: p, kierunek: taSama ?? (mozliwe.includes(naj.kierunek) ? naj.kierunek : wymagane(mozliwe[0], 'możliwa wartość')) };
 }

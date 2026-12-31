@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { ArrowLeft, ChevronDown, ScanSearch } from 'lucide-react';
 import type { Sprawdzenie } from '@strzemie/silnik';
 import type { Uklad } from '@strzemie/uklady';
+import { usePowrotStad } from '../api/obok.ts';
 import { stanWykorzystania } from '../format.ts';
 import { PowrotDoKonstrukcji } from '../powloka/Odpowiedz.tsx';
 import { PanelElementu } from '../powloka/Ostrzezenia.tsx';
@@ -22,6 +23,7 @@ import { Ostrzezenia } from './Uwagi.tsx';
 import { WierszWarunku } from '../powloka/WierszWarunku.tsx';
 import css from '../powloka/odpowiedz.module.css';
 import cssPaska from '../uklad/pasek.module.css';
+import { otwartaRama } from './podstawa.ts';
 
 export function Dane({ u }: { u: Uklad }) {
 
@@ -37,8 +39,8 @@ export function Odpowiedz({ u }: { u: Uklad }) {
   const r = policzona(u);
   const { zdanie, pod, zle, blad } = odpowiedz(r);
   const otwarte = useStopa((s) => s.otwarte === 'warunki');
-  const zRamy = useUklad((s) => (s.stopa !== null ? s.uklad!.nazwa : null));
-  const powrot = useStopa((s) => s.powrot?.nazwa) ?? zRamy;
+  const zRamy = useUklad((s) => (s.stopa !== null && s.uklad ? s.uklad.nazwa : null));
+  const powrot = usePowrotStad()?.nazwa ?? zRamy;
   const zeStropu = useZeStropu();
   // Czytnik słyszy wynik po zakończeniu ruchu, a nie w każdej klatce.
   const wRuchu = useUklad((s) => s.gest !== null);
@@ -95,7 +97,7 @@ function Dobor({ u }: { u: Uklad }) {
     const taSama = JSON.stringify(nowa) === JSON.stringify(stopaZ(u).stopa);
     // Kto dobrał, ten wybrał, także wtedy, gdy wyszło dokładnie to, co stało tu na początek.
     if (!taSama || zeStropu?.przyklad(u)) zmienUklad((q) => zmienElement(q, { stopa: nowa }));
-    ustawZdanie({ u: useUklad.getState().uklad!, tekst: taSama ? 'Mniejsza nie spełni warunków.' : `Było ${wymiary(stopaZ(u).stopa)}.` });
+    ustawZdanie({ u: otwartaRama(), tekst: taSama ? 'Mniejsza nie spełni warunków.' : `Było ${wymiary(stopaZ(u).stopa)}.` });
   };
   return (
     <div className={cssPaska.krok} data-krok="">

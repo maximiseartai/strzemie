@@ -24,13 +24,14 @@ import { ListaZwijanych } from '../ui/Zwijane.tsx';
 import { przewinPoRozwinieciu } from '../ui/przewin.ts';
 import css from '../obliczenia/obliczenia.module.css';
 import cssStopy from './obliczenia.module.css';
+import { wymagane } from '@strzemie/silnik/krotki';
 
 /** Co pokazać na bryle, gdy ktoś pyta o ten rozdział. */
 const NA_BRYLE: Partial<Record<RozdzialStopy['id'], Pokaz>> = { naprezenia: 'nacisk', grunt: 'nacisk', zginanie: 'zginanie', zakotwienie: 'zginanie', przebicie: 'przebicie', polaczenie: 'przebicie' };
 const NORMY = 'PN-EN 1997-1 i PN-EN 1992-1-1 z polskimi załącznikami.';
 
 export function Obliczenia() {
-  const u = useUklad((s) => s.uklad)!;
+  const u = wymagane(useUklad((s) => s.uklad), 'otwarta rama');
   const r = policzona(u);
   const [nauka, ustawNauke] = useState(false);
   const lista = useRef<HTMLDivElement>(null);
@@ -74,7 +75,7 @@ function Rozdzial({ r, sprawdzenia, nauka, onNauka, zProfilem, wynik, dane, grun
       <ListaZwijanych.Tytul render={<h3 />}>
         <ListaZwijanych.Naglowek className={css.naglowek}>
           <span className={css.nazwa}>{r.tytul}</span>
-          {zle.length > 0 ? <span className={css.opis}><Tekst>{zle[0]!.opis}</Tekst></span> : null}
+          {zle.length > 0 ? <span className={css.opis}><Tekst>{wymagane(zle[0], 'przekroczone sprawdzenie').opis}</Tekst></span> : null}
           {naj && para ? (
             <>
               <span className={css.porownanie}>{para.wartosc} <i>{relacja(naj.wartosc, naj.granica, naj.warunek)}</i> {para.granica}</span>

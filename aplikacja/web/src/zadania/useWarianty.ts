@@ -1,24 +1,17 @@
-import { useEffect, useState } from 'react';
+import { useMemo } from 'react';
+
+import { kolejkaKawalkow, rozgrzejPoBryle, useWynikZWatku } from '../stan/kolejka-watku.ts';
 import type { Postep, Zlecenie } from './licz.ts';
 
-type Odbiorca = (postep: Postep | null) => void;
-
-let pracownik: Worker | null = null;
-let numer = 0;
-const odbiorcy = new Map<number, Odbiorca>();
-
-function uruchom(): Worker {
-  const w = new Worker(new URL('./pracownik.ts', import.meta.url), { type: 'module' });
-  w.onmessage = ({ data }: MessageEvent<{ nr: number; postep: Postep }>) => odbiorcy.get(data.nr)?.(data.postep);
-  w.onerror = () => {
-    for (const oddaj of odbiorcy.values()) oddaj(null);
-    pracownik = null;
-  };
-  return w;
+export interface UmowaZadan {
+  readonly pytanie: Zlecenie;
+  readonly kawalek: Postep;
+  readonly odpowiedz: Postep;
 }
 
-// Kod liczenia pobiera się po bryle, ale zanim ktoś otworzy zadanie: gdy serwer się zatrzyma, będzie za późno.
-if (typeof Worker !== 'undefined') void import('../scena/index.tsx').catch(() => undefined).then(() => { pracownik ??= uruchom(); });
+const liczenie = kolejkaKawalkow<UmowaZadan>(() => new Worker(new URL('./pracownik.ts', import.meta.url), { type: 'module' }), (_, postep) => postep, { gdyNiktNieCzeka: () => 'przerwijPoKawalku' });
+
+rozgrzejPoBryle(liczenie);
 
 export interface Liczone {
   zlecenie: Zlecenie;
@@ -28,14 +21,7 @@ export interface Liczone {
 
 /** Ostatni wynik i zlecenie, z którego powstał. Dopóki nowy nie przyjdzie, zostaje poprzedni. `zlecenie` musi mieć stałą referencję. */
 export function useWarianty(zlecenie: Zlecenie | null): Liczone | null {
-  const [liczone, ustaw] = useState<Liczone | null>(null);
-  useEffect(() => {
-    if (!zlecenie) return;
-    pracownik ??= uruchom();
-    const nr = ++numer;
-    odbiorcy.set(nr, (postep) => ustaw({ zlecenie, postep }));
-    pracownik.postMessage({ nr, zlecenie });
-    return () => { odbiorcy.delete(nr); };
-  }, [zlecenie]);
-  return liczone;
+  const gotowe = useWynikZWatku(liczenie, zlecenie);
+
+  return useMemo(() => gotowe && { zlecenie: gotowe.pytanie, postep: gotowe.stan === 'nieudane' ? null : gotowe.wynik }, [gotowe]);
 }

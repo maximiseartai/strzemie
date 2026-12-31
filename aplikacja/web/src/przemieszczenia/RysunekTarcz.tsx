@@ -235,7 +235,7 @@ export function RysunekTarcz({ schemat, r: { punkty, sily }, obciazenia, zSilami
           </>
         ) : null}
         {punkty.map((p) => <text key={p.nazwa} className={css.kat} x={r.x(p.xM) + 7} y={r.y(p.yM) - 8}>{p.nazwa}</text>)}
-        {onZmiana ? obciazenia.map((o, i) => <Uchwyt key={i} x={r.x(o.xM)} y={r.y(o.yM)} co="sila" onPrzesun={(x, y, dokladnie) => onZmiana(i, { ...o, xM: naSiatce((x - r.x(0)) / r.skala, dokladnie), yM: naSiatce((r.y(0) - y) / r.skala, dokladnie) })}>{null}</Uchwyt>) : null}
+        {onZmiana ? obciazenia.map((o, i) => <Uchwyt key={i} x={r.x(o.xM)} y={r.y(o.yM)} co="sila" zapamietaj={() => () => onZmiana(i, o)} onPrzesun={(x, y, dokladnie) => onZmiana(i, { ...o, xM: naSiatce((x - r.x(0)) / r.skala, dokladnie), yM: naSiatce((r.y(0) - y) / r.skala, dokladnie) })}>{null}</Uchwyt>) : null}
       </svg>
     </div>
   );

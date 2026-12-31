@@ -1,4 +1,5 @@
 import { zKropka } from '@strzemie/silnik/zapis';
+import { wymagane } from '@strzemie/silnik/krotki';
 
 /** Ścieżki SVG dla symboli statycznych. */
 
@@ -88,7 +89,7 @@ interface Odcinek {
 }
 
 export function strzalkiOdcinkow(odcinki: readonly Odcinek[], y0: number): string {
-  const [x1, x2] = [odcinki[0]!.x1, odcinki.at(-1)!.x2];
+  const [x1, x2] = [wymagane(odcinki[0], 'odcinek wykresu').x1, wymagane(odcinki.at(-1), 'odcinek wykresu').x2];
   const ile = Math.max(Math.round((x2 - x1) / CO_ILE_STRZALKA), 1);
 
   return Array.from({ length: ile + 1 }, (_, i) => {
@@ -100,11 +101,13 @@ export function strzalkiOdcinkow(odcinki: readonly Odcinek[], y0: number): strin
 }
 
 export function obrysOdcinkow(odcinki: readonly Odcinek[], y0: number): string {
-  const punkty = odcinki.flatMap(({ x1, x2, h1, h2 }) => [
-    [x1, h1], ...(h1 * h2 < 0 ? [[x1 + ((x2 - x1) * h1) / (h1 - h2), 0]] : []), [x2, h2],
-  ] as [number, number][]);
+  const punkty = odcinki.flatMap(({ x1, x2, h1, h2 }): (readonly [number, number])[] => {
+    const wZerze: (readonly [number, number])[] = h1 * h2 < 0 ? [[x1 + ((x2 - x1) * h1) / (h1 - h2), 0]] : [];
 
-  return `M${f(punkty[0]![0])} ${f(y0)}${punkty.map(([x, h]) => `L${f(x)} ${f(y0 - Math.abs(h))}`).join('')}L${f(punkty.at(-1)![0])} ${f(y0)}Z`;
+    return [[x1, h1], ...wZerze, [x2, h2]];
+  });
+
+  return `M${f(wymagane(punkty[0], 'punkt wykresu')[0])} ${f(y0)}${punkty.map(([x, h]) => `L${f(x)} ${f(y0 - Math.abs(h))}`).join('')}L${f(wymagane(punkty.at(-1), 'punkt wykresu')[0])} ${f(y0)}Z`;
 }
 
 /** Strzałki w paśmie obciążenia, które działa wzdłuż belki. */

@@ -1,3 +1,6 @@
+import { wPare } from '@strzemie/silnik/krotki';
+import { ogranicz } from '../ogranicz.ts';
+
 export interface P2 {
   x: number;
   y: number;
@@ -72,12 +75,11 @@ const KAT_PROSTY = Math.PI / 2;
 
 const PELNY_OBROT = 2 * Math.PI;
 
-export const ogranicz = (v: number, od: number, dokad: number): number => Math.min(Math.max(v, od), dokad);
 
 const miedzy = (a: number, b: number, t: number): number => a + (b - a) * t;
 
 export function odejmij({ lewa, gora, szer, wys }: Pole, m: Marginesy, najwyzej = NAJWYZEJ_ODSTEPOW): Pole {
-  const [poziomo, pionowo] = [[m.lewo + m.prawo, szer], [m.gora + m.dol, wys]].map(([zajete, jest]) => Math.min(1, (najwyzej * jest!) / Math.max(zajete!, 1e-9))) as [number, number];
+  const [poziomo, pionowo] = wPare([{ zajete: m.lewo + m.prawo, jest: szer }, { zajete: m.gora + m.dol, jest: wys }], ({ zajete, jest }) => Math.min(1, (najwyzej * jest) / Math.max(zajete, 1e-9)));
 
   return { lewa: lewa + m.lewo * poziomo, gora: gora + m.gora * pionowo, szer: szer - (m.lewo + m.prawo) * poziomo, wys: wys - (m.gora + m.dol) * pionowo };
 }
@@ -157,7 +159,7 @@ const zDlugoscia = ({ x, y }: P2, f: (dl: number) => number): P2 => {
   return dl < 1e-6 ? { x: 0, y: 0 } : { x: (x * f(dl)) / dl, y: (y * f(dl)) / dl };
 };
 
-const skupienie = (s: number) => ogranicz((1 - 1 / s) / (1 - 1 / PELNE_SKUPIENIE), 0, 1);
+const skupienie = (s: number) => ogranicz((1 - 1 / s) / (1 - 1 / PELNE_SKUPIENIE), [0, 1]);
 
 const krawedzie = ({ lewo, prawo, dol }: Krawedzie): Krawedzie => ({ lewo, prawo, dol });
 
@@ -246,7 +248,7 @@ export class RuchKamery<O extends Okno = Okno> {
   miesciSie(): boolean {
     if (this.trzymane === BEZ_ODCHYLKI || this.dokadZ > PRAWIE_CALA) return this.dokadZ <= PRAWIE_CALA;
     const { polowa, skala, pole } = this.calosc();
-    const poPuszczeniuGumy = ogranicz(this.dokadZ, this.najdalej, 0);
+    const poPuszczeniuGumy = ogranicz(this.dokadZ, [this.najdalej, 0]);
     const s = skala * Math.exp(this.trzymane.ln + poPuszczeniuGumy);
 
     return Math.abs(this.trzymane.x) + polowa.x * s <= pole.szer / 2 + LUZ_PX && Math.abs(this.trzymane.y) + polowa.y * s <= pole.wys / 2 + LUZ_PX;
@@ -393,7 +395,7 @@ export class RuchKamery<O extends Okno = Okno> {
   }
 
   private radianowNaPiksel(): number {
-    return (1.2 * Math.PI) / ogranicz(Math.min(this.okno.szer, this.okno.wys), 320, 800);
+    return (1.2 * Math.PI) / ogranicz(Math.min(this.okno.szer, this.okno.wys), [320, 800]);
   }
 
   obroc(dx: number, dy: number): void {
@@ -403,7 +405,7 @@ export class RuchKamery<O extends Okno = Okno> {
 
   private obrocO(obrot: number, wzniesienie: number): void {
     if (this.zapasDoRysowania === null) this.skalujTrzymane(Math.exp(-(Math.abs(obrot) + Math.abs(wzniesienie)) / OBROT_ODDAJACY_TRZYMANE));
-    this.katy = { obrot: this.katy.obrot + obrot, wzniesienie: ogranicz(this.katy.wzniesienie + wzniesienie, 0, KAT_PROSTY) };
+    this.katy = { obrot: this.katy.obrot + obrot, wzniesienie: ogranicz(this.katy.wzniesienie + wzniesienie, [0, KAT_PROSTY]) };
 
     if (this.z > 0) this.punkt = this.obiekt.przyciagnij(this.katy, this.punkt, this.luz(OBOK_RZECZY));
     this.zmiescTrzymane();
@@ -434,7 +436,7 @@ export class RuchKamery<O extends Okno = Okno> {
   przybliz(px: P2, ile: number): void {
     const przed = this.kadr();
     const wolnego = 1 - skupienie(this.przyblizenie);
-    this.z = ogranicz(this.z + ile, this.najdalej + NAJDALEJ, this.najblizej());
+    this.z = ogranicz(this.z + ile, [this.najdalej + NAJDALEJ, this.najblizej()]);
 
     if (this.zapasDoRysowania === null) this.zmniejszTrzymane(wolnego);
     else this.ustawionyRecznie = true;
@@ -490,7 +492,7 @@ export class RuchKamery<O extends Okno = Okno> {
     const z = this.dojazd?.z ?? this.z;
     this.zatrzymaj();
     this.zlapPodjezdzajacy();
-    this.dojazd = { z: ogranicz(z + ile, this.najdalej + NAJDALEJ, this.najblizej()), px, cisza: 0 };
+    this.dojazd = { z: ogranicz(z + ile, [this.najdalej + NAJDALEJ, this.najblizej()]), px, cisza: 0 };
   }
 
   private najblizej(): number {
@@ -556,7 +558,7 @@ export class RuchKamery<O extends Okno = Okno> {
   krokObrotu(obrot: number, wzniesienie: number): void {
     const od = this.cel ?? { ...this.katy, z: this.z };
     this.oddajTrzymane(this.wSpoczynku);
-    this.jedz({ ...od, obrot: od.obrot + obrot, wzniesienie: ogranicz(od.wzniesienie + wzniesienie, 0, KAT_PROSTY) });
+    this.jedz({ ...od, obrot: od.obrot + obrot, wzniesienie: ogranicz(od.wzniesienie + wzniesienie, [0, KAT_PROSTY]) });
   }
 
   krokPrzyblizenia(ile: number): void {
@@ -596,7 +598,7 @@ export class RuchKamery<O extends Okno = Okno> {
   }
 
   private zostawObraz(przed: Odchylka, na: () => Odchylka): void {
-    if (this.z > 0) this.z = ogranicz(this.z + przed.ln - na().ln, 0, this.najblizej());
+    if (this.z > 0) this.z = ogranicz(this.z + przed.ln - na().ln, [0, this.najblizej()]);
     const t = this.trzymane;
     const ln = t.ln + przed.ln - na().ln;
     this.trzymane = { ...t, ln };
@@ -655,8 +657,9 @@ export class RuchKamery<O extends Okno = Okno> {
     p.t += dt;
     const t = Math.min(p.t / this.ruchPaska.czas, 1);
     const u = t === 1 ? 1 : this.ruchPaska.krzywa(t);
-    const [lewo, prawo, dol] = KRAWEDZIE.map((k) => miedzy(p.od[k], p.dokad[k], u)) as [number, number, number];
-    this.okno = { ...this.okno, lewo, prawo, dol };
+    const teraz = (k: (typeof KRAWEDZIE)[number]) => miedzy(p.od[k], p.dokad[k], u);
+
+    this.okno = { ...this.okno, lewo: teraz('lewo'), prawo: teraz('prawo'), dol: teraz('dol') };
     this.zmiescTrzymane();
 
     if (t === 1) this.paski = null;
@@ -666,14 +669,15 @@ export class RuchKamery<O extends Okno = Okno> {
 
   private krokPodpisow(dt: number): boolean {
     const cel = this.podpisyNaMiejscu();
+    const { podpisy } = this;
 
-    if (!cel || !this.podpisy || STRONY.every((s) => cel[s] === this.podpisy![s])) {
+    if (!cel || !podpisy || STRONY.every((s) => cel[s] === podpisy[s])) {
       this.podpisy = cel;
 
       return false;
     }
 
-    const nowe = { ...this.podpisy };
+    const nowe = { ...podpisy };
 
     for (const s of STRONY) [nowe[s], this.vPodpisow[s]] = sprezyna(nowe[s], this.vPodpisow[s], cel[s], dt, PODPISY_S);
     const juz = STRONY.every((s) => Math.abs(nowe[s] - cel[s]) < 0.05);
@@ -688,7 +692,7 @@ export class RuchKamery<O extends Okno = Okno> {
     const k = { ...this.katy };
     [k.obrot, this.predkosc.x] = sprezyna(k.obrot, this.predkosc.x, cel.obrot, dt, PRZEJSCIE_S);
     [k.wzniesienie, this.predkosc.y] = sprezyna(k.wzniesienie, this.predkosc.y, cel.wzniesienie, dt, PRZEJSCIE_S);
-    this.katy = { ...k, wzniesienie: ogranicz(k.wzniesienie, 0, KAT_PROSTY) };
+    this.katy = { ...k, wzniesienie: ogranicz(k.wzniesienie, [0, KAT_PROSTY]) };
     [this.z, this.vz] = sprezyna(this.z, this.vz, cel.z, dt, PRZEJSCIE_S);
 
     if (Math.abs(this.katy.obrot - cel.obrot) + Math.abs(this.katy.wzniesienie - cel.wzniesienie) + Math.abs(this.z - cel.z) > 5e-4) return true;

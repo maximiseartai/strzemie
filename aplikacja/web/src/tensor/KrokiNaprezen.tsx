@@ -27,12 +27,13 @@ import { Tabela } from '../przemieszczenia/Skladniki.tsx';
 import { W4 } from '../przemieszczenia/liczby.ts';
 import { materialTensora, useTensor, type StanTensora } from './stan.ts';
 import { kolumnaTex, liczbaTex, macierzWpisow, tensorTex } from './zapis.ts';
+import { wymagane } from '@strzemie/silnik/krotki';
 
 const RZYMSKIE = ['I', 'II', 'III'] as const;
 
 const MPA = '\\;\\text{MPa}';
 
-const przekatnaTex = (v: Wektor3): string => macierzWpisow((_s, i, j) => (i === j ? tex4(v[i]!) : '0'));
+const przekatnaTex = (v: Wektor3): string => macierzWpisow((_s, i, j) => (i === j ? tex4(wymagane(v[i], 'wartość')) : '0'));
 
 function scinaniaTex(t: Tensor): string {
   const [pierwsze, drugie] = dwaCzysteScinania(t);

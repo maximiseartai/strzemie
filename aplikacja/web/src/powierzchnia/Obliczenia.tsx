@@ -1,25 +1,29 @@
 /** Krok po kroku od sił do prętów: w ścianie przez kratownicę, w płycie przez momenty w najgorszym miejscu. */
 import { useState, type ReactNode } from 'react';
 import { GraduationCap, Scale } from 'lucide-react';
-import { pretyNaMetr, WARSTWY, type Powierzchnia, type Warstwa } from '@strzemie/powierzchnie';
+import { krokiPrzebicia, krokiRysy, krokiScinania, pretyNaMetr, WARSTWY, type Powierzchnia, type Warstwa } from '@strzemie/powierzchnie';
+import { coZPrzebiciem, idPrzebicia, nazwaPrzebicia, przyjetePole, wgWykorzystania } from '@strzemie/edycja/przebicie-plyty';
+import { coZRysa, NAZWA_RYSY, rysyWgWykorzystania } from '@strzemie/edycja/rysy-plyty';
+import { coZeScinaniem, nazwaScinania, scinanieWgWykorzystania } from '@strzemie/edycja/scinanie-plyty';
 import { ZASTRZEZENIE_POWIERZCHNI } from '@strzemie/edycja/zastrzezenia';
 import { liczba, wykorzystanie, zapis, zJednostka } from '../format.ts';
 import { Tok } from '../obliczenia/Slad.tsx';
 import { Zwiniete } from '../obliczenia/Zwiniete.tsx';
 import { usePowierzchnia } from '../stan/powierzchnia.ts';
 import { Przycisk, Przyciski, Pusto } from '../ui/index.tsx';
-import { ZnakKraty, ZnakPretow } from '../ui/znaki.tsx';
+import { ZnakKraty, ZnakPretow, ZnakPrzebicia, ZnakWykresow } from '../ui/znaki.tsx';
 import { jestPoliczone, type WynikPlyty, type WynikTarczy } from '@strzemie/edycja/powierzchnia-wynik';
-import { kratownicaNaEkranie, podpowiedzDla, policzonaKratownica, useWynik } from './wynik.ts';
+import { kratownicaNaEkranie, kratownicyNieZnaleziono, podpowiedzDla, policzonaKratownica, useWynik } from './wynik.ts';
 import css from '../obliczenia/obliczenia.module.css';
 import cssTabeli from './obliczenia.module.css';
+import { wymagane } from '@strzemie/silnik/krotki';
 
 export function ObliczeniaPowierzchni() {
-  const p = usePowierzchnia((s) => s.powierzchnia)!;
-  const { wynik } = useWynik();
+  const p = wymagane(usePowierzchnia((s) => s.powierzchnia), 'otwarta tarcza albo płyta');
+  const { wynik, nieudany } = useWynik();
   const [nauka, ustawNauke] = useState(false);
   if (p.obrys.length === 0 || p.podpory.length === 0) return <Pusto>{p.obrys.length === 0 ? 'Najpierw coś narysuj.' : 'Najpierw dodaj podpory.'}</Pusto>;
-  if (!wynik) return null;
+  if (!wynik) return nieudany ? <Pusto>Nie udało się tego policzyć. Każda zmiana liczy wszystko od nowa.</Pusto> : null;
   if (!jestPoliczone(wynik)) return <Pusto>{wynik.uwagi[0]?.tresc ?? 'Nie da się policzyć.'}</Pusto>;
   const krokPoKroku = <Przyciski><Przycisk znak={GraduationCap} aria-pressed={nauka} onClick={() => ustawNauke(!nauka)}>Krok po kroku</Przycisk></Przyciski>;
   return (
@@ -29,6 +33,7 @@ export function ObliczeniaPowierzchni() {
         <h3 className={css.tytulGrupy}>{wynik.praca === 'tarcza' ? 'Ściana jako kratownica' : 'Pręty płyty'}</h3>
         {wynik.praca === 'tarcza' ? <Kratownica p={p} w={wynik} nauka={nauka} przycisk={krokPoKroku} /> : <Warstwy w={wynik} nauka={nauka} przycisk={krokPoKroku} />}
       </section>
+      {wynik.praca === 'plyta' ? <><Przebicie w={wynik} nauka={nauka} przycisk={krokPoKroku} /><Scinanie w={wynik} nauka={nauka} przycisk={krokPoKroku} /><Rysy w={wynik} nauka={nauka} przycisk={krokPoKroku} /></> : null}
       <section className={css.grupa}>
         <h3 className={css.tytulGrupy}>Równowaga</h3>
         <Zwiniete nazwa="Reakcje" znak={Scale}><Reakcje p={p} w={wynik} /></Zwiniete>
@@ -41,9 +46,9 @@ export function ObliczeniaPowierzchni() {
 function Kratownica({ p, w, nauka, przycisk }: { p: Powierzchnia; w: WynikTarczy; nauka: boolean; przycisk: ReactNode }) {
   const k = kratownicaNaEkranie(p);
   const q = k && policzonaKratownica(p, k, w);
-  if (!q) return <p>{podpowiedzDla(p) === undefined ? 'Szukam kratownicy.' : 'W tej ścianie program nie znalazł prostej kratownicy.'}</p>;
+  if (!q) return <p>{kratownicyNieZnaleziono(p) ? 'Nie udało się poszukać kratownicy.' : podpowiedzDla(p) === undefined ? 'Szukam kratownicy.' : 'W tej ścianie program nie znalazł prostej kratownicy.'}</p>;
   const siatka = w.zbrojenie && pretyNaMetr(w.zbrojenie.minimalne / 2, 8, w.zbrojenie.rozstaw);
-  const sciagi = q.prety.filter((r) => r.sciag).sort((a, b) => b.sciag!.sila - a.sciag!.sila);
+  const sciagi = q.prety.flatMap(({ id, od, do: dokad, sciag }) => (sciag ? [{ id, od, do: dokad, sciag }] : [])).toSorted((a, b) => b.sciag.sila - a.sciag.sila);
   const krzyzulce = q.prety.filter((r) => r.N < 0).sort((a, b) => a.N - b.N);
   return (
     <>
@@ -51,7 +56,7 @@ function Kratownica({ p, w, nauka, przycisk }: { p: Powierzchnia; w: WynikTarczy
       <Zwiniete nazwa="Ściągi" znak={ZnakPretow} wynik={`${zapis(q.masaSciagow, 0)}\u202fkg stali`}>
         <table className={cssTabeli.tabela}>
           <thead><tr><th scope="col">Ściąg</th><th scope="col">Siła</th><th scope="col">Trzeba</th><th scope="col">Pręty</th></tr></thead>
-          <tbody>{sciagi.map((r) => <tr key={r.id}><th scope="row">{r.od}–{r.do}</th><td>{zJednostka(r.sciag!.sila, 'sila')}</td><td>{zJednostka(r.sciag!.As, 'pole')}</td><td>{r.sciag!.prety}⌀{liczba(p.zbrojenie.srednica, 'wymiar')}</td></tr>)}</tbody>
+          <tbody>{sciagi.map((r) => <tr key={r.id}><th scope="row">{r.od}–{r.do}</th><td>{zJednostka(r.sciag.sila, 'sila')}</td><td>{zJednostka(r.sciag.As, 'pole')}</td><td>{r.sciag.prety}⌀{liczba(p.zbrojenie.srednica, 'wymiar')}</td></tr>)}</tbody>
         </table>
         {siatka ? <p>Poza ściągami ściana dostaje z każdej strony siatkę ⌀{liczba(siatka.srednica, 'wymiar')} co {zJednostka(siatka.rozstaw, 'wymiar')} w obu kierunkach (9.7).</p> : null}
       </Zwiniete>
@@ -76,6 +81,69 @@ function Warstwy({ w, nauka, przycisk }: { w: WynikPlyty; nauka: boolean; przyci
       {potrzebne.map((k, i) => { const q = prety[k]; return <Zwiniete key={k} nazwa={NAZWA[k]} znak={ZnakPretow} pokaz={i === 0} wynik={q === 'zaGesto' || !q ? 'za gęsto' : `⌀${liczba(q.srednica, 'wymiar')} co ${liczba(q.rozstaw, 'wymiar')}`}><div className={css.tresc}>{przycisk}<Tok kroki={kroki[k]} nauka={nauka} /></div></Zwiniete>; })}
       {potrzebne.length === 0 ? <p>Bez obciążenia płyta nie potrzebuje prętów.</p> : null}
     </>
+  );
+}
+
+interface PropsPrzebicia {
+  readonly w: WynikPlyty;
+  readonly nauka: boolean;
+  readonly przycisk: ReactNode;
+}
+
+function Przebicie({ w: { dokument, zbrojenie }, nauka, przycisk }: PropsPrzebicia) {
+  if (!zbrojenie || zbrojenie.przebicie.length === 0) return null;
+
+  return (
+    <section className={css.grupa}>
+      <h3 className={css.tytulGrupy}>Przebicie</h3>
+      {wgWykorzystania(zbrojenie.przebicie).map((m) => (
+        <Zwiniete key={idPrzebicia(m)} nazwa={nazwaPrzebicia(dokument, m)} miejsce={`przebicie ${idPrzebicia(m)}`} znak={ZnakPrzebicia} wynik={wykorzystanie(m.wykorzystanie)}>
+          <div className={css.tresc}>
+            <p>{[coZPrzebiciem(m), przyjetePole(m)].filter((s) => s !== null).join(' ')}</p>
+            {przycisk}
+            <Tok kroki={krokiPrzebicia(dokument, m)} nauka={nauka} />
+          </div>
+        </Zwiniete>
+      ))}
+    </section>
+  );
+}
+
+function Scinanie({ w: { dokument, zbrojenie }, nauka, przycisk }: PropsPrzebicia) {
+  if (!zbrojenie || zbrojenie.scinanie.length === 0) return null;
+
+  return (
+    <section className={css.grupa}>
+      <h3 className={css.tytulGrupy}>Ścinanie przy podporach</h3>
+      {scinanieWgWykorzystania(zbrojenie.scinanie).map((m) => (
+        <Zwiniete key={m.podpora.id} nazwa={nazwaScinania(dokument, m)} miejsce={`scinanie ${m.podpora.id}`} znak={ZnakWykresow} wynik={wykorzystanie(m.wykorzystanie)}>
+          <div className={css.tresc}>
+            <p>{coZeScinaniem(m)}</p>
+            {przycisk}
+            <Tok kroki={krokiScinania(dokument, m)} nauka={nauka} />
+          </div>
+        </Zwiniete>
+      ))}
+    </section>
+  );
+}
+
+function Rysy({ w: { dokument, zbrojenie }, nauka, przycisk }: PropsPrzebicia) {
+  if (!zbrojenie || zbrojenie.rysy.length === 0) return null;
+
+  return (
+    <section className={css.grupa}>
+      <h3 className={css.tytulGrupy}>Rysy</h3>
+      {rysyWgWykorzystania(zbrojenie.rysy).map((m) => (
+        <Zwiniete key={m.warstwa} nazwa={NAZWA_RYSY[m.warstwa]} miejsce={`rysa ${m.warstwa}`} znak={ZnakPretow} wynik={wykorzystanie(m.wykorzystanie)}>
+          <div className={css.tresc}>
+            <p>{coZRysa(m)}</p>
+            {przycisk}
+            <Tok kroki={krokiRysy(dokument, m)} nauka={nauka} />
+          </div>
+        </Zwiniete>
+      ))}
+    </section>
   );
 }
 

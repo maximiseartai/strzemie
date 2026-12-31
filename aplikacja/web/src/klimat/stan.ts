@@ -32,7 +32,7 @@ export function useUstawienia(u: Uklad): UstawieniaKlimatu {
 type Zmiana = (k: UstawieniaKlimatu) => UstawieniaKlimatu;
 
 export function zmienKlimat(zmiana: Zmiana, gest: string | null = null): void {
-  if (useUklad.getState().uklad?.klimat) zmienUklad((u) => zKlimatem({ ...u, klimat: zmiana(u.klimat!) }), gest && `klimat:${gest}`);
+  if (useUklad.getState().uklad?.klimat) zmienUklad((u) => (u.klimat ? zKlimatem({ ...u, klimat: zmiana(u.klimat) }) : u), gest && `klimat:${gest}`);
   else useKlimat.setState((s) => ({ szkic: zmiana(s.szkic) }));
 }
 

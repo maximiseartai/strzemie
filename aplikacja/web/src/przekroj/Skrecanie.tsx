@@ -21,7 +21,7 @@ export default function Skrecanie({ szerokosc, projekt, tau, x, stacje, kat, uch
   const { od, do: dokad } = geometria.szerokoscCalkowita;
   const kolumna = szerokosc / 2;
   const skala = Math.min((kolumna - 2 * MARGINES) / (dokad - od), (WYSOKOSC - 2 * MARGINES) / geometria.h);
-  const rzut = utworzRzut(skala, kolumna / 2 + ((od + dokad) / 2) * skala, (WYSOKOSC + geometria.h * skala) / 2);
+  const rzut = utworzRzut({ skala, x0: kolumna / 2 + ((od + dokad) / 2) * skala, dol: (WYSOKOSC + geometria.h * skala) / 2 });
   const obrys = obrysWSkali(geometria, rzut);
   const { katowo, powiekszenie } = obrotNaRysunku(stacje, kat, x);
   const petle = petlePrzeplywu(tau.skrecanie, rzut);

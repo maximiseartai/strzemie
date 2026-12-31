@@ -4,6 +4,7 @@ import type { Analiza, IdStanu, Obwiednia, Tablica } from '@strzemie/silnik';
 import type { Wielkosc } from '../format.ts';
 import { maBok, maSilePodluzna, type Rzut } from '@strzemie/edycja/kierunki';
 import type { WielkoscWykresu } from '../stan/widok.ts';
+import { element, wymagane } from '@strzemie/silnik/krotki';
 
 export interface DaneWykresu {
   wielkosc: WielkoscWykresu;
@@ -83,7 +84,7 @@ function daneWBok(wielkosc: 'M' | 'V' | 'ugiecie', analiza: Analiza, stan: IdSta
   const teraz = pola.sily.bok?.[wielkosc] ?? zera;
   const [min, max] = obwiednia ? [sgn?.[`${wielkosc}min`] ?? zera, sgn?.[`${wielkosc}max`] ?? zera] : [teraz, teraz];
   // Ścinanie w bok ma własną nośność, a jak łączy się ze ścinaniem w pionie, mówi dopiero wytężenie.
-  const granica = !R ? null : wielkosc === 'M' ? R.MRd : R.VRdc.map((c, i) => Math.max(c, Math.min(R.VRds[i]!, R.VRdmax[i]!)));
+  const granica = !R ? null : wielkosc === 'M' ? R.MRd : R.VRdc.map((c, i) => Math.max(c, Math.min(element(R.VRds, i), element(R.VRdmax, i))));
   return { ...wspolne, min, max, granicaPlus: granica, granicaMinus: granica };
 }
 
@@ -140,23 +141,23 @@ export function daneNajwiekszegoUgiecia(analiza: Analiza): DaneWykresu {
   const zwykle = daneWykresu('ugiecie', analiza, 'quasiStala');
   const granica = zwykle.granicaPlus;
   if (!granica) return zwykle;
-  const w = analiza.wytezenia.ugiecie.map((u, i) => u * granica[i]!);
+  const w = analiza.wytezenia.ugiecie.map((u, i) => u * wymagane(granica[i], 'granica'));
   return { ...zwykle, min: w, max: w };
 }
 
 /** Granica ugięcia zależy od rozpiętości, więc każda część belki między podporami ma swoją. */
 function granicaUgiecia({ x, reakcje, sprawdzenia }: Analiza): Tablica | null {
-  const L = x[x.length - 1]!;
+  const L = wymagane(x[x.length - 1], 'położenie');
   const granice = [...new Set([0, ...reakcje.teraz.map((r) => r.x), L])].sort((a, b) => a - b);
   const czesci = granice.slice(0, -1).map((od, i) => ({
-    od, do: granice[i + 1]!, granica: sprawdzenia.find((s) => s.id === `sgu-ugiecie-${i + 1}`)?.granica ?? Number.NaN,
+    od, do: wymagane(granice[i + 1], 'granica'), granica: sprawdzenia.find((s) => s.id === `sgu-ugiecie-${i + 1}`)?.granica ?? Number.NaN,
   }));
   if (czesci.every((c) => Number.isNaN(c.granica))) return null;
   let k = 0;
   return Float64Array.from(x, (v, i) => {
     // W podwojonej stacji nad podporą pierwszy element należy do części po lewej, drugi do części po prawej.
-    while (k < czesci.length - 1 && (v > czesci[k]!.do || (v === czesci[k]!.do && x[i - 1] === v))) k++;
-    return czesci[k]!.granica;
+    while (k < czesci.length - 1 && (v > wymagane(czesci[k], 'część').do || (v === wymagane(czesci[k], 'część').do && x[i - 1] === v))) k++;
+    return wymagane(czesci[k], 'część').granica;
   });
 }
 
@@ -174,11 +175,11 @@ export interface Ekstremum {
 export function ekstremum(x: Tablica, y: Tablica, znak: 1 | -1): Ekstremum | null {
   let naj = -1;
   for (let i = 0; i < y.length; i++) {
-    const v = y[i]! * znak;
+    const v = wymagane(y[i], 'rzędna') * znak;
     // Próg bierze pierwszy z równych szczytów, więc podpis nie przeskakuje przez błąd zaokrąglenia.
-    if (v > 1e-6 && (naj < 0 || v > y[naj]! * znak * (1 + 1e-9))) naj = i;
+    if (v > 1e-6 && (naj < 0 || v > wymagane(y[naj], 'rzędna') * znak * (1 + 1e-9))) naj = i;
   }
-  return naj < 0 ? null : { i: naj, x: x[naj]!, wartosc: y[naj]! };
+  return naj < 0 ? null : { i: naj, x: wymagane(x[naj], 'położenie'), wartosc: wymagane(y[naj], 'rzędna') };
 }
 
 export function najwiekszyBezwzglednie(dane: DaneWykresu): number | null {
@@ -195,17 +196,17 @@ export function wartosciW(xs: Tablica, ys: Tablica, x: number): { lewa: number; 
   let b = n;
   while (a < b) {
     const s = (a + b) >> 1;
-    if (xs[s]! < x - 1e-9) a = s + 1;
+    if (element(xs, s) < x - 1e-9) a = s + 1;
     else b = s;
   }
-  if (a >= n) return { lewa: ys[n - 1]!, prawa: ys[n - 1]! };
-  if (Math.abs(xs[a]! - x) <= 1e-9) {
+  if (a >= n) return { lewa: element(ys, n - 1), prawa: element(ys, n - 1) };
+  if (Math.abs(element(xs, a) - x) <= 1e-9) {
     let c = a;
-    while (c + 1 < n && Math.abs(xs[c + 1]! - x) <= 1e-9) c++;
-    return { lewa: ys[a]!, prawa: ys[c]! };
+    while (c + 1 < n && Math.abs(element(xs, c + 1) - x) <= 1e-9) c++;
+    return { lewa: element(ys, a), prawa: element(ys, c) };
   }
-  if (a === 0) return { lewa: ys[0]!, prawa: ys[0]! };
-  const t = (x - xs[a - 1]!) / (xs[a]! - xs[a - 1]!);
-  const v = ys[a - 1]! + t * (ys[a]! - ys[a - 1]!);
+  if (a === 0) return { lewa: element(ys, 0), prawa: element(ys, 0) };
+  const t = (x - element(xs, a - 1)) / (element(xs, a) - element(xs, a - 1));
+  const v = element(ys, a - 1) + t * (element(ys, a) - element(ys, a - 1));
   return { lewa: v, prawa: v };
 }

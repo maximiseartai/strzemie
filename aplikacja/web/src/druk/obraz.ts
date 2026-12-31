@@ -1,3 +1,4 @@
+import { pierwszy, wymagane } from '@strzemie/silnik/wspolne';
 import { naHex, rozdzielKrycie } from '../ui/kolor.ts';
 
 const STYLE = [
@@ -78,7 +79,7 @@ async function regulyKroju(kroj: string): Promise<string> {
   return osadzone.join('');
 }
 
-const krojeRysunku = (svg: SVGSVGElement): string[] => [...new Set([svg, ...svg.querySelectorAll('text')].map((e) => bezCudzyslowow(getComputedStyle(e).fontFamily.split(',')[0]!)))];
+const krojeRysunku = (svg: SVGSVGElement): string[] => [...new Set([svg, ...svg.querySelectorAll('text')].map((e) => bezCudzyslowow(pierwszy(getComputedStyle(e).fontFamily.split(','), 'krój'))))];
 
 export type PamiecKrojow = Map<string, Promise<string>>;
 
@@ -104,11 +105,11 @@ function polozenie(svg: SVGSVGElement): readonly [x: number, y: number, szerokos
 }
 
 function kopiaZeStylami(zrodlo: SVGSVGElement): SVGSVGElement {
-  const kopia = zrodlo.cloneNode(true) as SVGSVGElement;
+  const kopia = document.importNode(zrodlo, true);
   const oryginaly = zrodlo.querySelectorAll('*');
 
   for (const [i, el] of [...kopia.querySelectorAll('*')].entries()) {
-    const styl = getComputedStyle(oryginaly[i]!);
+    const styl = getComputedStyle(wymagane(oryginaly[i], 'element rysunku'));
 
     for (const nazwa of STYLE) el.setAttribute(nazwa, styl.getPropertyValue(nazwa));
     pomaluj(el, styl);
@@ -143,11 +144,12 @@ export async function samodzielnySvg(zrodlo: SVGSVGElement, { margines, podpis, 
   const pole = { x: x - margines * naX, y: y - (margines + pasek) * naY, width: szer * naX, height: wys * naY };
 
   for (const [nazwa, wartosc] of Object.entries({ xmlns: SVG, width: szer, height: wys, viewBox: `${pole.x} ${pole.y} ${pole.width} ${pole.height}` })) kopia.setAttribute(nazwa, String(wartosc));
+  const podpisOsi = os && osPodSpodem(os, { x, y: y + hUkladzie, naX, naY });
   const styl = getComputedStyle(zrodlo);
   const tytul = podpis === null ? [] : [element('text', { x, y: y - (PODPIS_PX - 8) * naY, fill: dlaKazdegoProgramu(styl.color), 'font-family': styl.fontFamily, 'font-size': styl.fontSize, 'font-weight': 600 }, podpis)];
   kopia.prepend(element('style', {}, await osadzoneKroje(zrodlo, pamiec)), element('rect', { ...pole, fill: tlo }), ...tytul);
 
-  if (os) kopia.append(osPodSpodem(os, { x, y: y + hUkladzie, naX, naY }));
+  if (podpisOsi) kopia.append(podpisOsi);
 
   return new Blob([new XMLSerializer().serializeToString(kopia)], { type: 'image/svg+xml' });
 }
@@ -159,7 +161,7 @@ export async function naPng(svg: Blob): Promise<Blob> {
   const plotno = document.createElement('canvas');
   plotno.width = obraz.naturalWidth * SKALA_PNG;
   plotno.height = obraz.naturalHeight * SKALA_PNG;
-  plotno.getContext('2d')!.drawImage(obraz, 0, 0, plotno.width, plotno.height);
+  wymagane(plotno.getContext('2d'), 'rysowanie na płótnie').drawImage(obraz, 0, 0, plotno.width, plotno.height);
 
   return new Promise((gotowe, blad) => {
     plotno.toBlob((b) => (b ? gotowe(b) : blad(new Error('Przeglądarka nie utworzyła obrazu PNG.'))), 'image/png');

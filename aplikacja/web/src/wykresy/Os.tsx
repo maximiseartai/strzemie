@@ -2,6 +2,7 @@ import { liczba } from '../format.ts';
 import type { OsX } from '../os-x.ts';
 import { useXPrzekroju } from '../stan/analiza.ts';
 import css from './wykresy.module.css';
+import { wymagane } from '@strzemie/silnik/krotki';
 
 const KROKI = [0.1, 0.2, 0.25, 0.5, 1, 2, 5, 10, 20];
 
@@ -15,8 +16,8 @@ export function Os({ os, wysokosc, bezKursora = false }: { os: OsX; wysokosc: nu
   const ile = Math.floor(os.L / krok + 1e-6);
   const miejsca = Array.from({ length: ile + 1 }, (_, i) => i * krok);
   // Koniec belki ma podpis zawsze, a sąsiednia podziałka ustępuje mu miejsca.
-  if (os.L - miejsca.at(-1)! > 1e-6) {
-    if ((os.L - miejsca.at(-1)!) * pxNaMetr < 34) miejsca.pop();
+  if (os.L - wymagane(miejsca.at(-1), 'miejsce') > 1e-6) {
+    if ((os.L - wymagane(miejsca.at(-1), 'miejsce')) * pxNaMetr < 34) miejsca.pop();
     miejsca.push(os.L);
   }
   const wymiar = Number.isInteger(krok) && Number.isInteger(os.L) ? 'wymiar' : krok === 0.25 || !Number.isInteger(os.L * 10) ? 'polozenie' : 'sila';

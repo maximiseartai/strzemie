@@ -7,7 +7,14 @@ import { bezZer, jednostkaObciazenia, rozmiesc, type Podpis } from './rozmieszcz
 import { plaszczyznaRobocza } from './przyciaganie.ts';
 import { rysowanie, ustaw, type Cel } from './stan.ts';
 import { zLiczb } from './wspolrzedne.ts';
+import type { Wezel } from '@strzemie/uklady';
 import { postawPret } from './gesty.ts';
+
+const TO_SAMO_MIEJSCE_M = 1e-6;
+
+const TEN_SAM_WEZEL_M = 2e-3;
+
+const NAJKROTSZY_PRET_M = 0.01;
 
 let pole: HTMLInputElement | null = null;
 let poWpisie: () => void = () => undefined;
@@ -27,17 +34,19 @@ export function czytajLiczby(tekst: string): number[] {
 export function zamknijWpis(): void {
   ustaw({ wpis: null });
 }
-export function zatwierdzWpis(): void {
+export function zatwierdzWpis(): boolean {
   const { wpis } = rysowanie();
-  if (!wpis) return;
+  if (!wpis) return false;
   const tekst = pole?.value ?? '';
   ustaw({ wpis: null });
   const liczby = czytajLiczby(tekst);
   // Pole otwarte i zamknięte bez zmiany nie jest zmianą konstrukcji.
-  if (liczby.length === 0 || (wpis.bezZmian && tekst === wpis.tekst)) return;
+  if (liczby.length === 0 || (wpis.bezZmian && tekst === wpis.tekst)) return false;
   wpis.zatwierdz(liczby);
   zakonczGestUkladu();
   poWpisie();
+
+  return true;
 }
 
 export function otworzWymiar({ klucz, pole: p, cel }: Podpis): void {
@@ -79,11 +88,28 @@ export function plaszczyznaWpisu(): Os {
   return plaszczyznaRobocza(useUklad.getState().uklad!, useKamera.getState(), { od, plaszczyzna });
 }
 
+function pioroWWezle(jest: (w: Wezel) => boolean): Cel | null {
+  const w = useUklad.getState().uklad?.wezly.find(jest);
+
+  return w ? { x: w.x, y: w.y, z: w.z, wezel: w.id } : null;
+}
+
 function prowadzDalej(od: Cel, dokad: Punkt): void {
   const koniec = postawPret(od, dokad);
-  const w = useUklad.getState().uklad!.wezly.find((q) => q.id === koniec);
 
-  ustaw({ od: w ? { x: w.x, y: w.y, z: w.z, wezel: w.id } : null, cel: null, blokada: null });
+  ustaw({ od: pioroWWezle((w) => w.id === koniec), cel: null, blokada: null });
+}
+
+function wStroneKursora(od: Punkt, przyOtwarciu: Punkt, dlugosc: number): Punkt | null {
+  const { cel } = rysowanie();
+  const kierunek = cel && odleglosc(od, cel) > TO_SAMO_MIEJSCE_M ? cel : przyOtwarciu;
+  const L = odleglosc(od, kierunek);
+
+  return L < TO_SAMO_MIEJSCE_M || dlugosc <= 0 ? null : miedzy(od, kierunek, dlugosc / L);
+}
+
+function przeniesPioro(wolny: string, dokad: Punkt): void {
+  if (rysowanie().od?.wezel === wolny) ustaw({ od: pioroWWezle((w) => odleglosc(w, dokad) < TEN_SAM_WEZEL_M) });
 }
 
 export function otworzMiejsce(): void {
@@ -113,34 +139,42 @@ export function otworzDlugosc(tekst: string): boolean {
   const E = rzut(useKamera.getState());
   if (od && cel) {
     const [x, y] = E(cel);
-    const L = odleglosc(od, cel);
     ustaw({
       wpis: {
         rodzaj: 'dlugosc', klucz: '', x, y: y - 40, tekst, bezZmian: false, jednostka: 'm', nazwa: 'Długość pręta',
         zatwierdz: (v) => {
-          if (v.length === 1 && (L < 1e-6 || v[0]! <= 0)) return;
-          prowadzDalej(od, v.length === 1 ? miedzy(od, cel, v[0]! / L) : zLiczb(od, v, plaszczyznaWpisu(), 'przesuniecie'));
+          const [dlugosc, ...reszta] = v;
+          const dokad = reszta.length > 0 ? zLiczb(od, v, plaszczyznaWpisu(), 'przesuniecie') : wStroneKursora(od, cel, dlugosc ?? 0);
+
+          if (dokad) prowadzDalej(od, dokad);
         },
       },
     });
     return true;
   }
   const p = ostatni?.swiezy ? u.prety.find((q) => q.id === ostatni.pret) : undefined;
-  if (!p) return false;
+  if (!p || !ostatni) return false;
   const [x, y] = E(miedzy(...konce(u, p), 0.5));
   ustaw({
     wpis: {
       rodzaj: 'dlugosc', klucz: '', x, y, tekst, bezZmian: false, jednostka: 'm', nazwa: 'Długość pręta',
       zatwierdz: (v) => {
-        const wolny = ostatni!.koniec;
-        if (v.length === 1) {
-          if (v[0]! > 0.01) zmienUklad((s) => ustawDlugosc(s, p.id, v[0]!, wolny));
-          return;
-        }
+        const wolny = ostatni.koniec;
         const drugi = p.od === wolny ? p.do : p.od;
+        const [stoi, idzie] = [wezel(u, drugi), wezel(u, wolny)];
+        const [dlugosc, ...reszta] = v;
+
+        if (reszta.length === 0) {
+          if (dlugosc === undefined || dlugosc <= NAJKROTSZY_PRET_M) return;
+          zmienUklad((s) => ustawDlugosc(s, p.id, dlugosc, wolny));
+
+          return przeniesPioro(wolny, miedzy(stoi, idzie, dlugosc / odleglosc(stoi, idzie)));
+        }
+
         // Nowy koniec stoi gdzie indziej, więc to nowy pręt w miejscu poprzedniego.
-        const plaszczyzna = plaszczyznaWpisu();
-        zmienUklad((s) => dodajPret({ ...s, prety: s.prety.filter((q) => q.id !== p.id) }, wezel(s, drugi), zLiczb(wezel(s, drugi), v, plaszczyzna, 'przesuniecie')).u);
+        const dokad = zLiczb(stoi, v, plaszczyznaWpisu(), 'przesuniecie');
+        zmienUklad((s) => dodajPret({ ...s, prety: s.prety.filter((q) => q.id !== p.id) }, wezel(s, drugi), dokad).u);
+        przeniesPioro(wolny, dokad);
       },
     },
   });
@@ -150,7 +184,7 @@ export function otworzDlugosc(tekst: string): boolean {
 /** Następna liczba tego samego rodzaju, po kolei jak na rysunku. */
 export function dalej(wstecz: boolean): void {
   const { wpis } = rysowanie();
-  if (!wpis || wpis.rodzaj === 'dlugosc' || wpis.rodzaj === 'miejsce') return zatwierdzWpis();
+  if (!wpis || wpis.rodzaj === 'dlugosc' || wpis.rodzaj === 'miejsce') return void zatwierdzWpis();
   const { klucz, rodzaj } = wpis;
   zatwierdzWpis();
   const { podpisy } = rozmiesc(useUklad.getState().uklad!, useKamera.getState(), false);

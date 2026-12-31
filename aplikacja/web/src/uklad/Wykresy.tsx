@@ -20,8 +20,9 @@ import { WykresyNaPapierze } from './WykresyNaPapierze.tsx';
 import { wskaz } from './wskazywanie.ts';
 import { WyboczenieRamy } from './Wyboczenie.tsx';
 import { obwiedniaPretow, wykresPretow, type WykresNaPrecie } from './wykres.ts';
-import { jestObliczona, type Obliczona, type Wielkosc } from './wynik.ts';
+import { type Obliczona, type Wielkosc } from './wynik.ts';
 import { useRozmiar } from '../ui/rozmiar.ts';
+import { najechanie } from '../gest/najechanie.ts';
 import css from './wykresy.module.css';
 import cssRysunku from './rysunek.module.css';
 import { pl } from '@strzemie/silnik/zapis';
@@ -30,7 +31,7 @@ const WYKRESY: readonly { id: Wielkosc; nazwa: string; jednostka: string }[] = [
   { id: 'M', nazwa: 'Moment zginający', jednostka: 'kNm' }, { id: 'V', nazwa: 'Siła poprzeczna', jednostka: 'kN' }, { id: 'N', nazwa: 'Siła podłużna', jednostka: 'kN' },
 ];
 
-const POWODY = { pusto: 'Najpierw narysuj pręt.', bezPodpor: 'Najpierw dodaj podpory.', nieStoi: 'Konstrukcja się nie trzyma, więc nie ma w niej sił.', bezObciazen: 'Bez obciążenia nie ma czego rysować.' } as const;
+const POWODY = { pusto: 'Najpierw narysuj pręt.', bezPodpor: 'Najpierw dodaj podpory.', nieStoi: 'Konstrukcja się nie trzyma, więc nie ma w niej sił.', bezObciazen: 'Bez obciążenia nie ma czego rysować.', liczyObwiednie: 'Liczę obwiednię.', obwiedniaNieudana: 'Nie udało się policzyć obwiedni.' } as const;
 
 const najwiekszaRzedna = (u: Uklad, id: Wielkosc): number => (jestKratownica(u) ? RZEDNA.kratownicy : id === 'M' ? RZEDNA.duza : RZEDNA.mala);
 
@@ -39,7 +40,7 @@ export function WykresyKonstrukcji() {
   const { co, wynik: w } = useWidziany(u);
   const zamiast = useRysowanie((s) => s.zamiastWykresow);
 
-  if (!jestObliczona(w) || w.stan === 'bezObciazen') return <Pusto>{w.stan === 'blad' ? w.tresc : POWODY[w.stan as keyof typeof POWODY]}</Pusto>;
+  if (w.stan !== 'gotowe') return <Pusto>{w.stan === 'blad' ? w.tresc : POWODY[w.stan]}</Pusto>;
   const widoczne = WYKRESY.filter(({ id }) => id === 'N' || !jestKratownica(u));
 
   if (zamiast === 'tabela') return <TabeleKonstrukcji u={u} w={w} />;
@@ -101,7 +102,7 @@ function Wykres({ u, w, id, nazwa, jednostka }: { u: Uklad; w: Obliczona; id: Wi
       <figcaption>{tytul}, {jednostka}</figcaption>
       <div ref={podlacz} className={css.pole}>
         {r ? (
-          <svg width={szer} height={wys} role="img" aria-label={`${nazwa}, największa wartość ${pl(Math.abs(w.naj[id].wartosc), 1)} ${jednostka} w pręcie ${w.naj[id].pret}`} className={`${cssRysunku.nakladka} ${css.rysunek}`} onPointerMove={wskazTu} onPointerDown={wskazTu} onPointerLeave={(e) => { if (e.pointerType === 'mouse') ustawRysowanie({ wskazane: null }); }}>
+          <svg width={szer} height={wys} role="img" aria-label={`${nazwa}, największa wartość ${pl(Math.abs(w.naj[id].wartosc), 1)} ${jednostka} w pręcie ${w.naj[id].pret}`} className={`${cssRysunku.nakladka} ${css.rysunek}`} {...najechanie(wskazTu, () => ustawRysowanie({ wskazane: null }))} onPointerDown={wskazTu}>
             {linie.map((q) => <path key={q.pret} className={cssRysunku.wykres} d={q.d} />)}
             {u.prety.map((p) => { const [a, b] = [r.wezly.get(p.od)!, r.wezly.get(p.do)!];
 

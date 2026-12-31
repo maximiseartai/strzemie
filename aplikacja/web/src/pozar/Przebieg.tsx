@@ -10,6 +10,7 @@ import { nazwaKlasy, okolo, poMinucie } from './slowa.ts';
 import { nosnoscWChwili, useSuwak } from './stan.ts';
 import css from './pozar.module.css';
 import { zKropka } from '@strzemie/silnik/zapis';
+import { wymagane } from '@strzemie/silnik/krotki';
 
 interface Props {
   pozar: AnalizaPozarowa;
@@ -36,7 +37,7 @@ export function Przebieg({ pozar, wymagana, minuta, szerokosc }: Props) {
   const koniec = pozar.czas < CZAS_MAX ? pozar.czas : null;
   // Chwila wyczerpania leży między zapisanymi minutami, więc ma na krzywej własny punkt.
   const chwile = useMemo(() => [...pozar.pole.czasy, ...(koniec === null ? [] : [koniec])].sort((a, b) => a - b).map((t) => ({ t, m: nosnoscWChwili(pozar, t) })), [pozar, koniec]);
-  const poczatek = chwile[0]!.m;
+  const poczatek = wymagane(chwile[0], 'chwila').m;
   const teraz = nosnoscWChwili(pozar, minuta);
   const zdanie = Number.isFinite(teraz) ? zapasSlowami(teraz) : 'belka nie jest obciążona';
   const w = szerokosc - LEWY - PRAWY;

@@ -1,11 +1,12 @@
-import { execFile } from 'node:child_process';
 import { globSync, readFileSync } from 'node:fs';
 import { availableParallelism, loadavg } from 'node:os';
 import { join } from 'node:path';
-import { promisify } from 'node:util';
 
 import { odczytajJson } from '@strzemie/silnik/granica';
 import { z } from 'zod';
+
+import { mediana } from '../ci/podzial.ts';
+import { pytaj } from '../ci/pytaj.ts';
 
 const KORZEN = join(import.meta.dirname, '../..');
 
@@ -15,25 +16,21 @@ const WATKI_JEDNEGO_PRZEBIEGU = 4;
 
 const NOWY_PLIK_S = 1.7;
 
-const CALY_ZESTAW_NA_GITHUBIE_S = 120;
+const PRZYGOTOWANIE_MASZYNY_GITHUBA_S = 45;
 
-const MASZYNY_GITHUBA = 60;
-
-const MASZYNY_JEDNEGO_ZESTAWU = 12;
-
-const JEDNO_ZADANIE_NA_GITHUBIE_S = 90;
+const PROBY_WAZNE_MS = 60_000;
 
 const zCzasy = z.object({ testy: z.record(z.string(), z.number()) });
 
-const zPrzebiegi = z.object({ workflow_runs: z.array(z.object({ id: z.number() })) });
+const zPrzebiegi = z.object({ workflow_runs: z.array(z.object({ display_title: z.string(), conclusion: z.string().nullable(), created_at: z.string(), updated_at: z.string() })) });
 
-const zZadania = z.object({ jobs: z.array(z.object({ status: z.string() })) });
+export type OstatniePrzebiegi = z.output<typeof zPrzebiegi>['workflow_runs'];
 
 export interface Warunki {
   readonly pracaS: number;
   readonly rdzenie: number;
   readonly obciazenie: number;
-  readonly zajeteMaszyny: number | null;
+  readonly naGitHubieS: number | null;
 }
 
 export interface Porownanie {
@@ -42,15 +39,21 @@ export interface Porownanie {
   readonly naGitHubieS: number;
 }
 
-export function gdzieSzybciej({ pracaS, rdzenie, obciazenie, zajeteMaszyny }: Warunki): Porownanie {
+export function gdzieSzybciej({ pracaS, rdzenie, obciazenie, naGitHubieS }: Warunki): Porownanie {
   const mojeWatki = WATKI_JEDNEGO_PRZEBIEGU * Math.sqrt(Math.min(1, rdzenie / Math.max(obciazenie, 1)));
   const tutajS = pracaS / mojeWatki;
 
-  if (zajeteMaszyny === null) return { gdzie: 'tutaj', tutajS, naGitHubieS: Number.POSITIVE_INFINITY };
-  const brakuje = Math.max(0, zajeteMaszyny + MASZYNY_JEDNEGO_ZESTAWU - MASZYNY_GITHUBA);
-  const naGitHubieS = CALY_ZESTAW_NA_GITHUBIE_S + Math.ceil(brakuje / MASZYNY_GITHUBA) * JEDNO_ZADANIE_NA_GITHUBIE_S;
+  return { gdzie: naGitHubieS !== null && naGitHubieS < tutajS ? 'GitHub' : 'tutaj', tutajS, naGitHubieS: naGitHubieS ?? Number.POSITIVE_INFINITY };
+}
 
-  return { gdzie: naGitHubieS < tutajS ? 'GitHub' : 'tutaj', tutajS, naGitHubieS };
+const SAME_TESTY = /^zdalnie:(?: (?:testy|statyczne|modele))+$/u;
+
+const ILE_OSTATNICH = 5;
+
+export function ileTrwaNaGitHubie(przebiegi: OstatniePrzebiegi): number | null {
+  const trwalyS = przebiegi.flatMap(({ display_title: tytul, conclusion, created_at: od, updated_at: do_ }) => (SAME_TESTY.test(tytul) && conclusion === 'success' ? [(Date.parse(do_) - Date.parse(od)) / 1000] : [])).slice(0, ILE_OSTATNICH);
+
+  return trwalyS.length === 0 ? null : mediana(trwalyS);
 }
 
 const Z_WARTOSCIA = /^(?:--(?:maxWorkers|minWorkers|reporter|testTimeout|hookTimeout|testNamePattern|project|outputFile|bail|retry|pool|config|root|dir|changed|shard)|-[trc])$/u;
@@ -69,18 +72,9 @@ function wczytaj<Schemat extends z.ZodType>(schemat: Schemat, tekst: string): z.
   return w.dane;
 }
 
-async function gh<Schemat extends z.ZodType>(schemat: Schemat, sciezka: string): Promise<z.output<Schemat>> {
-  const { stdout } = await promisify(execFile)('gh', ['api', `repos/{owner}/{repo}/actions/${sciezka}`], { cwd: KORZEN, maxBuffer: 2 ** 28, timeout: 10_000 });
-
-  return wczytaj(schemat, stdout);
-}
-
-async function policzZajeteMaszyny(): Promise<number | null> {
+async function ostatnioNaGitHubieS(): Promise<number | null> {
   try {
-    const przebiegi = await Promise.all(['in_progress', 'queued'].map(async (stan) => (await gh(zPrzebiegi, `runs?status=${stan}&per_page=50`)).workflow_runs));
-    const zadania = await Promise.all(przebiegi.flat().map(async ({ id }) => (await gh(zZadania, `runs/${id}/jobs?per_page=100`)).jobs));
-
-    return zadania.flat().filter(({ status }) => status !== 'completed').length;
+    return ileTrwaNaGitHubie(wczytaj(zPrzebiegi, await pytaj('workflows/zdalnie.yml/runs?status=completed&per_page=40', PROBY_WAZNE_MS)).workflow_runs);
   } catch {
     return null;
   }
@@ -90,9 +84,9 @@ export async function porownajDla(pliki: readonly string[]): Promise<Porownanie>
   const { testy } = wczytaj(zCzasy, readFileSync(join(KORZEN, 'narzedzia/ci/czasy.json'), 'utf8'));
   const pracaS = pliki.reduce((suma, plik) => suma + (testy[plik] ?? NOWY_PLIK_S), 0);
   const warunki = { pracaS, rdzenie: availableParallelism(), obciazenie: loadavg()[0] ?? 0 };
-  const przyWolnymGitHubie = gdzieSzybciej({ ...warunki, zajeteMaszyny: 0 });
+  const bezKolejki = gdzieSzybciej({ ...warunki, naGitHubieS: PRZYGOTOWANIE_MASZYNY_GITHUBA_S });
 
-  return przyWolnymGitHubie.gdzie === 'tutaj' ? przyWolnymGitHubie : gdzieSzybciej({ ...warunki, zajeteMaszyny: await policzZajeteMaszyny() });
+  return bezKolejki.gdzie === 'tutaj' ? bezKolejki : gdzieSzybciej({ ...warunki, naGitHubieS: await ostatnioNaGitHubieS() });
 }
 
 export const minut = (sekundy: number): string => `${(sekundy / 60).toFixed(1).replace('.', ',')} min`;

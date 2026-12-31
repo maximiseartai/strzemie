@@ -1,7 +1,7 @@
 import { jestLista, jestPolami, jestTekstem, type Json, type PolaJson } from '@strzemie/edycja/json';
 import { ODDZIALYWANIA, RODZAJE_PODPOR, type IdOddzialywania, type Krok, PROFILE, type Strop, type Uwaga, zPrzekroj } from '@strzemie/silnik';
 import { klucze } from '@strzemie/silnik/krotki';
-import { jestBelkaStalowa, wynikPretaStalowego } from '@strzemie/edycja/belka-stalowa';
+import { elementStaliPreta, stalowe, ustawStalPreta, wynikPretaStalowego } from '@strzemie/edycja/belka-stalowa';
 import { ustawPodpore } from '@strzemie/edycja/podpory';
 import { czemuBezOceny, maWybraneZbrojenie, otwieraSieJakZelbet } from '@strzemie/edycja/ocena-pretow';
 import { liczonaSprezyscie, PRETY_PRZYKLADOWE } from '@strzemie/edycja/zastrzezenia';
@@ -20,7 +20,7 @@ import {
   dlugosc, dlugoscCiagu, dodajMoment, dodajPret, dodajRozlozone, dodajSile, jestKratownica, KIERUNKI, nazwaPreta, osadzWezel, pret, przelaczPrzegub, przelaczPrzegubWezla, przesunWezel, rola, uporzadkuj, usun, ustawDlugosc, ustawKratownice, ustawKsztalt, ustawProfil,
   ustawPochodzenie, zCiezarem, type Miejsce, type Punkt, zmienObciazenie, type UkladZId,
 } from '@strzemie/edycja/uklad';
-import { cechyMaterialu, jestZKlimatu, krokiUkladu, ostrzezenia, policzUklad, ramaWKombinacjach, zmienUklad, zObciazenieUkladu, zUstawieniaKlimatu, type ObciazenieUkladu, type Pret, type Uklad, type UstawieniaKlimatu } from '@strzemie/uklady';
+import { cechyMaterialu, jestZKlimatu, krokiUkladu, ostrzezenia, policzKonstrukcje, ramaWKombinacjach, zmienUklad, zalozeniaBelki, zElementBelkaStalowa, zObciazenieUkladu, zUstawieniaKlimatu, type ObciazenieUkladu, type Pret, type Uklad, type UstawieniaKlimatu } from '@strzemie/uklady';
 import { przyjmijUklad } from '../czytnik.ts';
 import { czemuNieZmieniono } from '../pusty.ts';
 import { przyjmij, scalone, ustawPole } from '../sciezka.ts';
@@ -94,7 +94,7 @@ function krokiKlimatu(u: Uklad, co: 'snieg' | 'wiatr'): readonly Krok[] {
 }
 
 function rachunekUkladu(u: Uklad): Rachunek {
-  const w = policzUklad(u);
+  const w = policzKonstrukcje(u);
 
   if (!w.ok) {
     const poprawki = w.mechanizm?.poprawki.map((q, i) => `${i} = ${JSON.stringify(q)}`) ?? [];
@@ -107,12 +107,12 @@ function rachunekUkladu(u: Uklad): Rachunek {
   const wyniki = [
     ...elementy.map((p) => ({ id: p.id, nazwa: nazwaPreta(u, p), r: rachunekPreta(u, p.id) })),
     ...(u.elementy ?? []).flatMap((e) => (e.rodzaj === 'stopa' ? [{ id: idStopy(e.wezel), nazwa: `Stopa ${e.wezel}`, r: rachunekStopy(u, e.wezel) }] : [])),
-    ...(u.elementy ?? []).filter(jestBelkaStalowa).filter((e) => wynikPretaStalowego(u, e.id).ok).map((e) => ({ id: e.prety[0]!, nazwa: nazwaPreta(u, pret(u, e.prety[0]!)), r: rachunekStali(u, e.id) })),
+    ...stalowe(u).filter((e) => wynikPretaStalowego(u, e.id).ok).map((e) => ({ id: e.prety[0]!, nazwa: nazwaPreta(u, pret(u, e.prety[0]!)), r: rachunekStali(u, e.id) })),
   ];
 
   return {
     sprawdzenia: wyniki.flatMap(({ id, nazwa, r }) => r.sprawdzenia.map((s) => ({ ...s, id: `${id}/${s.id}`, nazwa: `${nazwa}: ${s.nazwa}` }))), bledy: wyniki.flatMap(({ nazwa, r }) => r.bledy.map((b) => `${nazwa}: ${b}`)),
-    niesprawdzone: niesprawdzonePrety(u),
+    niesprawdzone: [...niesprawdzonePrety(u), ...new Set(wyniki.flatMap(({ r }) => r.niesprawdzone))],
     nieObejmuje: [...(zZelbetu(u).length > 0 ? [liczonaSprezyscie(u)] : []), ...wyniki.flatMap(({ nazwa, r }) => r.nieObejmuje.map((n) => `${nazwa}: ${n}`))],
     uwagi: [...ostrzezenia(w), ...w.uwagi, ...czegoKlimatNieDal(u).map((tresc): Uwaga => ({ poziom: 'ostrzezenie', pole: 'klimat', tresc })), ...wyniki.flatMap(({ nazwa, r }) => ostrzezenia(r).map((q) => ({ ...q, tresc: `${nazwa}: ${q.tresc}` })))],
     kroki: (id) => {
@@ -365,10 +365,26 @@ function ustawCechy(u: Uklad, p: Pret, kroki: readonly string[], wartosc: Json):
   return zmienMaterial(u, ten, () => ({ eMPa: po.E, gMPa: G, alfaT: po.alfaT, ciezarKNm3: po.ciezar }));
 }
 
+const zUstawieniaStali = zElementBelkaStalowa.pick({ gatunek: true, gornyPas: true, obciazenieNa: true, metoda: true, ugiecieGraniczne: true, oparcie: true, zebra: true });
+
+const ustawieniaStali = (u: Uklad, id: string): PolaJson | undefined => {
+  const e = elementStaliPreta(u, id);
+
+  return e ? { gatunek: e.gatunek, gornyPas: e.gornyPas, ...zalozeniaBelki(e), oparcie: e.oparcie, zebra: e.zebra } : undefined;
+};
+
+function ustawStal(u: Uklad, id: string, kroki: readonly string[], wartosc: Json): Uklad {
+  const teraz = ustawieniaStali(u, id);
+
+  if (!teraz) throw new BladNarzedzia(zdanie`Pręt ${idy([id])} nie jest stalowy. Najpierw daj mu profil z tablic, polem profil.`);
+
+  return ustawStalPreta(u, [id], przyjmij(ustawPole(teraz, kroki, wartosc), zUstawieniaStali));
+}
+
 export const edytorUkladu: Edytor<Uklad> = {
   co: 'konstrukcja z prętów',
   dane: daneUkladu,
-  pola: (u) => ({ ...u, stropy: stropyWUkladzie(u), kratownica: jestKratownica(u), ciezarWlasny: u.przypadki.some((p) => p.ciezarWlasny), prety: u.prety.map((p) => ({ ...p, dlugosc: zaokraglij(dlugosc(u, p)), profil: profilPreta(u, p), material: cechyPreta(u, p) })) }),
+  pola: (u) => ({ ...u, stropy: stropyWUkladzie(u), kratownica: jestKratownica(u), ciezarWlasny: u.przypadki.some((p) => p.ciezarWlasny), prety: u.prety.map((p) => ({ ...p, dlugosc: zaokraglij(dlugosc(u, p)), profil: profilPreta(u, p), material: cechyPreta(u, p), stal: ustawieniaStali(u, p.id) })) }),
   czesci: czesciUkladu,
   rachunek: rachunekUkladu,
   liczby: najwiekszeWPretach,
@@ -397,6 +413,8 @@ export const edytorUkladu: Edytor<Uklad> = {
       if (c === 'profil') return ustawProfil(u, new Set([b]), wartosc === null ? null : nazwaProfilu(wartosc, gdzie));
 
       if (c === 'material') return ustawCechy(u, p, kroki.slice(3), wartosc);
+
+      if (c === 'stal') return ustawStal(u, b, kroki.slice(3), wartosc);
 
       if (c === 'przekroj') {
         const s = u.przekroje.find((q) => q.id === p.przekroj);
@@ -489,7 +507,7 @@ export const edytorUkladu: Edytor<Uklad> = {
     const pusto = czemuNieZmieniono(u);
 
     if (pusto) throw new BladNarzedzia(pusto);
-    const w = policzUklad(u);
+    const w = policzKonstrukcje(u);
     const poprawka = w.ok ? undefined : w.mechanizm?.poprawki[nr];
 
     if (!poprawka) throw new BladNarzedzia(w.ok ? zdanie`Ta konstrukcja stoi, więc nie ma czego poprawiać.` : zdanie`Nie ma poprawki ${nr}.`);

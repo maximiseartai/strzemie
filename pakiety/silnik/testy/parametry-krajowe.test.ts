@@ -15,7 +15,9 @@ import { rozstawRys, W_MAX_PL } from '../src/sgu/rysy.ts';
 import { geometriaSlupa, materialySlupa } from '../src/slup/przekroj.ts';
 import { policzSlup } from '../src/slup/index.ts';
 import { scinanieSlupa } from '../src/slup/scinanie.ts';
+import { przebicie as policzPrzebicie } from '../src/przebicie/index.ts';
 import { policzStope } from '../src/stopa/index.ts';
+import type { PunktRzutu } from '../src/stopa/pole.ts';
 import { materialyStopy } from '../src/stopa/przekroje.ts';
 import { NACISK_GRUNTU_BEZ_STRZEMION_MPA } from '../src/stopa/slup-na-stopie.ts';
 import { rozstawPretow } from '../src/stopa/zginanie.ts';
@@ -120,6 +122,33 @@ const daneStopy = (srednica = 16, zmiany: Partial<Parameters<typeof stopa>[0]> =
 const warunekStopy = (id: string, zmiany: Partial<Parameters<typeof stopa>[0]> = {}): number => granica(policzStope(daneStopy(16, zmiany)).sprawdzenia, id);
 
 const przebicie = (srednica: number) => istnieje(policzStope(daneStopy(srednica)).przebicie, 'przebicie');
+
+const przebiciePlyty = ({ srodek, VEd }: { readonly srodek: PunktRzutu; readonly VEd: number }) => policzPrzebicie({
+  pole: { srodek, bok: { L: 0.3, B: 0.3 }, promien: null }, rzut: { obrys: [{ L: 0, B: 0 }, { L: 10, B: 0 }, { L: 10, B: 10 }, { L: 0, B: 10 }], otwory: [] }, sila: { VEd, M: 'nieznany' }, beton: { fck: F_CK, fcd: F_CD, gammaC: GAMMA_C }, h: 300, d: 250, ro: 0.01, fyk: F_YK, fywd: F_YD,
+});
+
+const pretyNaPrzebicie = (VEd: number) => {
+  const { zbrojenie: z } = przebiciePlyty({ srodek: { L: 5, B: 5 }, VEd });
+
+  return istnieje(z.rodzaj === 'dobrane' ? z.prety : null, 'pręty na przebicie');
+};
+
+function odOstatniegoObwodu(): number {
+  let [dwa, trzy] = [800, 1050];
+
+  expect([dwa, trzy].map((V) => pretyNaPrzebicie(V).obwody.length)).toEqual([2, 3]);
+
+  for (let i = 0; i < 40; i++) {
+    const V = (dwa + trzy) / 2;
+
+    if (pretyNaPrzebicie(V).obwody.length === 2) dwa = V;
+    else trzy = V;
+  }
+
+  const { aOut, obwody } = pretyNaPrzebicie(dwa);
+
+  return (1e3 * aOut - istnieje(obwody.at(-1), 'ostatni obwód').aMm) / 250;
+}
 
 const zUdzialuPretow = ({ v, k, ro, fck }: { readonly v: number; readonly k: number; readonly ro: number; readonly fck: number }): number => (v * GAMMA_C) / (k * Math.cbrt(100 * ro * fck));
 
@@ -317,6 +346,8 @@ const POMIARY: Readonly<Record<LiczoneW<'silnik'>, Pomiar>> = {
   polkaSciskanaCotMax: () => ({ belka: cotPolki(2, 'sciskana') }),
   polkaRozciaganaCotMax: () => ({ belka: cotPolki(1.25, 'rozciagana') }),
   polkaBezPretow: () => ({ belka: polka(1).prog / F_CTD }),
+  przebicieBezMomentu: () => ({ plyta: [{ L: 5, B: 5 }, { L: 0.15, B: 5 }, { L: 0.15, B: 0.15 }].map((srodek) => przebiciePlyty({ srodek, VEd: 100 }).moment.beta) }),
+  przebicieOstatniObwod: () => ({ plyta: odOstatniegoObwodu() }),
   przebicieZPretow: () => {
     const { vRdc, k, ro } = przebicie(32);
 

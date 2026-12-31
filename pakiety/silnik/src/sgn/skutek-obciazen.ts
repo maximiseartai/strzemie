@@ -4,6 +4,7 @@ import { ciag, czlon, Liczba, takze, Wybor, wpisz, type Czlon, type ZrodloLiczby
 import type { Model } from '../model.ts';
 import { przypadkiPodstawowe, type Przypadek } from '../statyka/belka.ts';
 import { wyszukiwarka, zCzegoMnoznik } from '../statyka/kombinacje.ts';
+import { ramaPrzypadkow } from '../statyka/zrodla-ramy.ts';
 import { przebuduj, przekrojBelki, type Kotwica } from './miejsce.ts';
 import { pl } from './wspolne.ts';
 
@@ -21,6 +22,10 @@ interface Wielkosc {
 export const MOMENT: Wielkosc = { nazwa: 'Moment', jednostka: 'kNm', zaimek: 'go' };
 
 export const REAKCJA: Wielkosc = { nazwa: 'Reakcja', jednostka: 'kN', zaimek: 'ją' };
+
+export const MOMENT_W_BOK: Wielkosc = { nazwa: 'Moment w bok', jednostka: 'kNm', zaimek: 'go' };
+
+export const SILA_PODLUZNA: Wielkosc = { nazwa: 'Siła podłużna', jednostka: 'kN', zaimek: 'ją' };
 
 export interface Skutek {
   readonly wielkosc: Wielkosc;
@@ -101,10 +106,12 @@ function mnoznikZNormy({ projekt, sytuacja }: Model, { dzialanie, mnoznik }: Cze
   return pierwszy ? ciag([pierwszy, ...reszta], String.raw` \cdot `) : wpisz(Liczba.zRachunku('Współczynnik kombinacji', mnoznik, '', () => []), 2);
 }
 
-function nazwaObciazenia({ projekt }: Model, id: string, dzialanie: Przypadek['dzialanie']): string {
+function nazwaObciazenia({ projekt }: Model, id: string, { dzialanie, zUkladu }: Przypadek): string {
   if (id === ID_CIEZARU_WLASNEGO) return '„Ciężar własny”';
 
   if (id === ID_OSIADANIA) return '„Osiadanie podpór”';
+
+  if (zUkladu) return `„${zUkladu.nazwaSchematu}”`;
 
   const o = projekt.obciazenia.find((q) => q.id === id);
   const nazwa = o?.nazwa.trim() || TABELA_ODDZIALYWAN[dzialanie].nazwa;
@@ -123,9 +130,15 @@ function kandydaci({ projekt }: Model, id: string, { przekroj }: Skutek): readon
 
 function zrodlaObciazenia({ model, przypadki }: ObciazonaBelka, id: string, skladniki: readonly Skladnik[], skutek: Skutek): readonly ZrodloLiczby[] {
   const { projekt } = model;
-
-  if (przypadki.some((p) => p.zUkladu)) return [];
   const numery = new Set(skladniki.map((s) => s.nr));
+
+  const suma = (m: Model, nowe: readonly Przypadek[]): number => {
+    const wPrzypadku = skutek.wModelu(m);
+
+    return nowe.reduce((razem, p, nr) => (numery.has(nr) ? razem + wPrzypadku(p) : razem), 0);
+  };
+
+  if (przypadki.some((p) => p.zUkladu)) return ramaPrzypadkow(przypadki)?.coZmienia(id, (p, nowe) => suma(przebuduj(model, p), nowe)) ?? [];
 
   const znalezione = coZmienia(projekt, kandydaci(model, id, skutek), (p) => {
     const m = przebuduj(model, p);
@@ -133,19 +146,19 @@ function zrodlaObciazenia({ model, przypadki }: ObciazonaBelka, id: string, skla
 
     if (!nowe.ok || nowe.wartosc.length !== przypadki.length) return [Number.NaN];
 
-    return [nowe.wartosc.filter((_, nr) => numery.has(nr)).map(skutek.wModelu(m)).reduce((suma, wartosc) => suma + wartosc, 0)];
+    return [suma(m, nowe.wartosc)];
   }).flat();
 
   return zalezyOdSztywnosci(projekt) ? [...znalezione, Wybor.zPola(Liczba.dane(projekt).materialy, 'beton')] : znalezione;
 }
 
-function wartoscCzesci(belka: ObciazonaBelka, skutek: Skutek, { dzialanie, wgObciazen }: Czesc): Liczba {
+function wartoscCzesci(belka: ObciazonaBelka, { skutek, razem: calosc }: Rozlozony, { dzialanie, wgObciazen }: Czesc): Liczba {
   const { nazwa, jednostka, zaimek } = skutek.wielkosc;
 
-  const obciazenia = [...wgObciazen].map(([id, skladniki]) => {
+  const obciazenia = [...wgObciazen].flatMap(([id, skladniki]) => {
     const wartosc = skladniki.reduce((suma, s) => suma + s.wartosc, 0);
 
-    return Liczba.zRachunku(`${nazwa} od obciążenia ${nazwaObciazenia(belka.model, id, dzialanie)}`, wartosc, jednostka, () => zrodlaObciazenia(belka, id, skladniki, skutek));
+    return skladniki.slice(0, 1).map(({ przypadek }) => Liczba.prostoZDanych(`${nazwa} od obciążenia ${nazwaObciazenia(belka.model, id, przypadek)}`, wartosc, jednostka, () => zrodlaObciazenia(belka, id, skladniki, skutek)));
   });
 
   const [jedno, ...wiecej] = obciazenia;
@@ -153,14 +166,16 @@ function wartoscCzesci(belka: ObciazonaBelka, skutek: Skutek, { dzialanie, wgObc
   if (jedno && wiecej.length === 0) return jedno;
 
   const razem = obciazenia.reduce((suma, l) => suma + l.wartosc, 0);
-  const czego = dzialanie === 'G' ? `obciążeń stałych, które ${zaimek} ${razem < 0 ? 'zmniejszają' : 'zwiększają'}` : `obciążeń: ${TABELA_ODDZIALYWAN[dzialanie].nazwa}`;
+  const czego = dzialanie === 'G' ? `obciążeń stałych, które ${zaimek} ${razem * calosc < 0 ? 'zmniejszają' : 'zwiększają'}` : `obciążeń: ${TABELA_ODDZIALYWAN[dzialanie].nazwa}`;
 
   return Liczba.zRachunku(`${nazwa} od ${czego}`, razem, jednostka, obciazenia);
 }
 
-export function rozpisz(belka: ObciazonaBelka, { skutek, skladniki }: Rozlozony): Czlon | null {
+export function rozpisz(belka: ObciazonaBelka, rozlozony: Rozlozony): Czlon | null {
+  const { skutek, skladniki } = rozlozony;
+
   const [pierwszy, ...reszta] = czesci(skladniki).map((czesc) => {
-    const wartosc = wartoscCzesci(belka, skutek, czesc);
+    const wartosc = wartoscCzesci(belka, rozlozony, czesc);
 
     return wartosc.wartosc < 0 ? czlon`${mnoznikZNormy(belka.model, czesc)} \cdot (${wpisz(wartosc, 2)})` : czlon`${mnoznikZNormy(belka.model, czesc)} \cdot ${wpisz(wartosc, 2)}`;
   });

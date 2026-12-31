@@ -14,6 +14,7 @@ import { Schemat } from '../przyklady/Schemat.tsx';
 import { PARAMETRY, zapiszParametr } from './parametry.tsx';
 import { Kawalki } from './Strony.tsx';
 import { betonZOdwiertow, miejscaPrzekrojow, wniosek, zakresX, type MiejscePrzekroju } from './tresc.ts';
+import type { PasmoPlyty } from '../teczka/elementy.ts';
 import { nazwaKsztaltu, wymiaryZewnetrzne } from '../przekroj/nazwa.ts';
 import { SkrotWarunkow } from './Warunki.tsx';
 import css from './notka.module.css';
@@ -54,7 +55,7 @@ export function Podsumowanie({ projekt, wynik, szerokosc, zwiezlosc }: Props) {
       <div className={css.tytulowa}>
         <h1>{projekt.nazwa}</h1>
         <p className={css.wniosek} data-zle={zle || undefined}>
-          {wynik.ok ? wniosek(wynik.analiza.sprawdzenia, dokladnyZapas(wynik), projekt) : `Tej belki nie da się policzyć. ${wynik.uwagi.map((u) => u.tresc).join(' ')}`}
+          {wynik.ok ? wniosek(wynik.analiza.sprawdzenia, dokladnyZapas(wynik), projekt, wynik.pominiete) : `Tej belki nie da się policzyć. ${wynik.uwagi.map((u) => u.tresc).join(' ')}`}
         </p>
       </div>
       {analiza && maBok(analiza) ? (['boku', 'gory'] as const satisfies readonly Rzut[]).map((r) => (
@@ -97,7 +98,7 @@ type PretyWRozstawie = Pick<GrupaPretow, 'srednica'> & { rozstaw: number };
 const opisGrupy = (g: GrupaPretow | PretyWRozstawie): string => ('rozstaw' in g ? `⌀${liczba(g.srednica, 'wymiar')} co ${zJednostka(g.rozstaw, 'wymiar')}, ${zJednostka(poleNaMetr(g) / 100, 'pole')}/m`
   : `${g.liczba}⌀${liczba(g.srednica, 'wymiar')}, ${zJednostka(poleGrupy(g), 'pole')}`);
 
-export function Dane({ projekt }: { projekt: Projekt }) {
+export function Dane({ projekt }: { projekt: Projekt | PasmoPlyty }) {
   const { belka, przekroj: s, materialy: m, srodowisko, zbrojenie, ciezarWlasny, parametry } = projekt;
   const L = belka.dlugosc;
   const zmienione = zmienioneParametry(parametry);
@@ -113,7 +114,7 @@ export function Dane({ projekt }: { projekt: Projekt }) {
           {prety(polozenie).map((g) => <div key={g.id}>{opisGrupy(g)}, {zakresX(g.odX, g.doX, L)}</div>)}
         </Pozycja>
       )))}
-      {'rozdzielcze' in zbrojenie ? <Pozycja nazwa="Rozdzielcze">{opisGrupy(zbrojenie.rozdzielcze as PretyWRozstawie)}</Pozycja> : <Pozycja nazwa="Strzemiona">
+      {'rozdzielcze' in zbrojenie ? <Pozycja nazwa="Rozdzielcze">{opisGrupy(zbrojenie.rozdzielcze)}</Pozycja> : <Pozycja nazwa="Strzemiona">
         {strzemiona.size === 0 ? 'brak' : [...strzemiona].map(([typ, strefy]) => <div key={typ}>{typ}, {strefy.map((z) => zakresX(z.odX, z.doX, L)).join(', ')}</div>)}
       </Pozycja>}
       <Pozycja nazwa="Ciężar własny">{ciezarWlasny ? <>uwzględniony, {zJednostka((geometriaPrzekroju(s).A / 1e6) * m.ciezar, 'liniowe')}</> : bezPlyty ? `uwzględniony bez płyty, ${wartoscObciazenia(bezPlyty)}` : 'nieuwzględniony'}</Pozycja>

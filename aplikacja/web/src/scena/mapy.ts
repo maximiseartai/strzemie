@@ -5,6 +5,7 @@ import { ZAKRES } from '../pozar/obraz.ts';
 import type { IdMapy } from '../stan/widok.ts';
 import type { Wytrzymalosci } from '../stan/wytrzymalosci.ts';
 import { zapisKrotko } from '@strzemie/silnik/zapis';
+import { wymagane } from '@strzemie/silnik/krotki';
 
 export const NAZWA_MAPY: Record<IdMapy, string> = {
   wytezenie: 'Wytężenie', ugiecie: 'Ugięcie', betonNaprezenia: 'Naprężenia w betonie', stalNaprezenia: 'Naprężenia w stali', rysy: 'Rysy', temperatura: 'Temperatura', brak: 'Bez kolorów',
@@ -79,7 +80,7 @@ export function skalaPrzekroju(mapa: IdMapy, { projekt }: Model): Skala | null {
 
 /** Największa wartość bez znaku. */
 export const najwieksza = (t: ArrayLike<number>): number =>
-  Array.prototype.reduce.call(t, (m, v) => (Number.isFinite(v) ? Math.max(m as number, Math.abs(v as number)) : m), 0) as number;
+  Array.from(t).reduce((m, v) => (Number.isFinite(v) ? Math.max(m, Math.abs(v)) : m), 0);
 
 /** Miejsce wartości na pasku, 0 = dół, 1 = góra. Poza paskiem wynik wychodzi poza ten zakres. */
 export const naPasku = ({ dol, gora }: Skala, wartosc: number): number =>
@@ -88,7 +89,7 @@ export const naPasku = ({ dol, gora }: Skala, wartosc: number): number =>
 /** Najdłuższy odcinek między podporami albo wspornik, m. */
 export function najdluzszyOdcinek({ projekt: { belka } }: Model): number {
   const wezly = [...new Set([0, ...belka.podpory.map((p) => p.x), belka.dlugosc])].sort((a, b) => a - b);
-  return Math.max(...wezly.slice(1).map((x, i) => x - wezly[i]!));
+  return Math.max(...wezly.slice(1).map((x, i) => x - wymagane(wezly[i], 'węzeł')));
 }
 
 /** Największe ugięcie na ekranie, m. Bardziej ugięta belka dotknęłaby podłogi. */
