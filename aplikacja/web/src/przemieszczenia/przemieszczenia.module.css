@@ -922,7 +922,7 @@
 .trescKroku > * {
   max-width: 100%;
 }
-.trescKroku > :is(.stany, .wybory, :has(> .dwaWykresy)) {
+.trescKroku > :is(.stany, .wybory, .pasStref, :has(> .dwaWykresy)) {
   width: 100%;
 }
 .trescKroku p {
@@ -1436,4 +1436,16 @@ figure > figcaption {
 }
 .dwaStany {
   padding-top: var(--odstep-grupy);
+}
+
+.pasStref {
+  display: grid;
+  gap: var(--odstep-rzeczy);
+  max-width: 56rem;
+}
+.pasStref figcaption {
+  color: var(--tekst-2);
+}
+.pasStref svg {
+  display: block;
 }

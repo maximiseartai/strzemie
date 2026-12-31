@@ -320,7 +320,7 @@
   "aplikacja/web/src/przemieszczenia/Macierzowa.tsx": {"anti-slop/require-readable-spacing":3,"repo/bez-komentarzy":1},
   "aplikacja/web/src/przemieszczenia/MetodaPrzemieszczen.tsx": {"anti-slop/require-readable-spacing":6,"repo/bez-komentarzy":2},
   "aplikacja/web/src/przemieszczenia/Mnozenie.tsx": {"anti-slop/require-readable-spacing":24,"repo/bez-komentarzy":15,"unicorn/consistent-function-scoping":1},
-  "aplikacja/web/src/przemieszczenia/Nosnosc.tsx": {"anti-slop/require-readable-spacing":6,"repo/bez-komentarzy":3},
+  "aplikacja/web/src/przemieszczenia/Nosnosc.tsx": {"anti-slop/require-readable-spacing":5,"repo/bez-komentarzy":3},
   "aplikacja/web/src/przemieszczenia/Odpowiedz.tsx": {"anti-slop/require-readable-spacing":11,"repo/bez-komentarzy":3},
   "aplikacja/web/src/przemieszczenia/Plotno.tsx": {"anti-slop/require-readable-spacing":2,"repo/bez-komentarzy":4},
   "aplikacja/web/src/przemieszczenia/Podpisy.tsx": {"anti-slop/require-readable-spacing":3,"repo/bez-komentarzy":2},

@@ -5,6 +5,7 @@ import { kluczWiezi, STREFA_DOMYSLNA, symbole, type Ciecie, type Czestosc, type 
 import type { Tresc } from '../stan/dokument.ts';
 import { zapamietajOznaczenia, zapamietaneOznaczenia } from './pamiec-oznaczen.ts';
 import type { IdPrzykladu, Zadanie } from './zadania.ts';
+import type { PrzekrojBelki } from './KrokStref.tsx';
 import type { WykresMomentow } from './ZMomentow.tsx';
 
 export type Zrodlo = 'moja' | IdPrzykladu;
@@ -60,6 +61,7 @@ interface StanEkranu {
   /** Nośność graniczna: przeguby plastyczne i moment M_pl każdego pręta, kNm. Pręt bez wpisu ma `MPL`. */
   przeguby: Miejsce[];
   mpl: Readonly<Record<string, number>>;
+  przekrojMpl: PrzekrojBelki | null;
 
   /** Drgania: masy, siła wymuszająca i postać, na którą patrzymy. null = wymuszenie. Puste masy = jedna tam, gdzie konstrukcja jest najbardziej podatna. */
   masy: Masa[];
@@ -86,7 +88,7 @@ interface StanEkranu {
   otwarte: string[];
 }
 
-const NA_START = { punkt: null, kierunek: null, redukcja: false, ciecia: [], przekroj: null, odwrocone: [], pretRittera: null, zdjete: [], X: [], z: [], wybranyStan: '1', element: null, pole: null, etap: 'calosc', redukcjaStatyczna: true, liczbyMacierzy: 'przezSztywnosc', przeguby: [], mpl: {}, masy: [], wymuszenie: { masa: 0, punkt: null, kierunek: 'y', P: 2, czestosc: { wartosc: 300, jednostka: 'obr/min' } }, postac: 0, udzialKrytycznej: 0.8, wzajemnosc: { dzialania: [null, null], punkty: [null, null] }, linia: { szukana: null, przekroj: null, tor: null, sila: null }, luk: { promienM: 4, katStopnie: 90, EI: 20_000, wolnyKoniec: 'zBoku', sily: { poziomoKN: 0, pionowoKN: 10, momentKNm: 0 }, podpartyNaKoncu: null }, szukaneNaLuku: 'pionowo', ugiecie: { wykresM: { punkty: [{ xM: 0, MkNm: 4 }, { xM: 2, MkNm: 10 }, { xM: 5, MkNm: 0 }], wygieciaKNm: [0, 0] }, znam: 'obciazenie', zapis: 'liczby', metrowWL: null, miejsce: null, wzor: '2x^4 - 12x^3 + 54x', L: 3, x: 1 }, kontrola: null, para: '1,1', odsloniete: 0, powiekszenie: 1 } satisfies Partial<StanEkranu>;
+const NA_START = { punkt: null, kierunek: null, redukcja: false, ciecia: [], przekroj: null, odwrocone: [], pretRittera: null, zdjete: [], X: [], z: [], wybranyStan: '1', element: null, pole: null, etap: 'calosc', redukcjaStatyczna: true, liczbyMacierzy: 'przezSztywnosc', przeguby: [], mpl: {}, przekrojMpl: null, masy: [], wymuszenie: { masa: 0, punkt: null, kierunek: 'y', P: 2, czestosc: { wartosc: 300, jednostka: 'obr/min' } }, postac: 0, udzialKrytycznej: 0.8, wzajemnosc: { dzialania: [null, null], punkty: [null, null] }, linia: { szukana: null, przekroj: null, tor: null, sila: null }, luk: { promienM: 4, katStopnie: 90, EI: 20_000, wolnyKoniec: 'zBoku', sily: { poziomoKN: 0, pionowoKN: 10, momentKNm: 0 }, podpartyNaKoncu: null }, szukaneNaLuku: 'pionowo', ugiecie: { wykresM: { punkty: [{ xM: 0, MkNm: 4 }, { xM: 2, MkNm: 10 }, { xM: 5, MkNm: 0 }], wygieciaKNm: [0, 0] }, znam: 'obciazenie', zapis: 'liczby', metrowWL: null, miejsce: null, wzor: '2x^4 - 12x^3 + 54x', L: 3, x: 1 }, kontrola: null, para: '1,1', odsloniete: 0, powiekszenie: 1 } satisfies Partial<StanEkranu>;
 
 export const usePrzemieszczenia = create<StanEkranu>(() => ({
   zrodlo: 'moja', kopia: null, zBelki: null, przeszlosc: [], przyszlosc: [], gest: null,
