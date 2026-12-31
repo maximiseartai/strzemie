@@ -12,7 +12,7 @@ import { otworzStopeRamy } from '../stopa/otworz.ts';
 import { useUklad } from '../stan/uklad.ts';
 import { Dymek, KRESKA, Przycisk, Pusto, Segmenty } from '../ui/index.tsx';
 import { daSieOtworzyc } from '@strzemie/edycja/rygiel';
-import { nazwaPreta, nazwaRygla, pret } from '@strzemie/edycja/uklad';
+import { nazwaPreta, nazwaRygla, podSlupem, pret } from '@strzemie/edycja/uklad';
 import { otworzRygielZKombinacja, otworzSlupZKombinacja } from './otworz.ts';
 import { opisKombinacji } from '@strzemie/edycja/schematy';
 import { ustaw, useRysowanie } from './stan.ts';
@@ -141,7 +141,7 @@ function Stopy({ u, stopy, opis }: { u: Uklad; stopy: readonly ZestawienieStopy[
           const mozna = slupStopy(u, { wezel }) !== null;
           return zestawy.map(({ co, sily, kombinacja }, i) => (
             <tr key={`${wezel}${co}`}>
-              {i === 0 ? <th scope="rowgroup" rowSpan={zestawy.length}>Pod słupem {wezel}</th> : null}
+              {i === 0 ? <th scope="rowgroup" rowSpan={zestawy.length}>{podSlupem(wezel)}</th> : null}
               <td className={css.lewa}>{ZESTAW_STOPY[co]}</td><td>{liczba(sily.V, 'sila')}</td><td>{liczba(sily.M[zPlaszczyzny({ co })], 'moment')}</td><td>{liczba(sily.H[zPlaszczyzny({ co })], 'sila')}</td>
               <td><Dymek tresc={opis(kombinacja)}><button type="button" className={css.otworz} {...zapal(kombinacja)} disabled={!mozna} aria-label={`Otwórz stopę pod słupem ${wezel}, ${ZESTAW_STOPY[co]}. ${opis(kombinacja)}`} onClick={() => { ustaw({ zTabeli: null }); otworzStopeRamy(wezel, sily); }}><ArrowRight size={16} strokeWidth={KRESKA} aria-hidden /></button></Dymek></td>
             </tr>

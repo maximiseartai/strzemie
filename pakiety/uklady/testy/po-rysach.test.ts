@@ -1,6 +1,6 @@
 import { wymagane } from '@strzemie/silnik/wspolne';
 import { describe, expect, it } from 'vitest';
-import { policzUklad, przedzialyPreta, ramaPoRysach, wartosc, type Policzony, type PretPoRysach, type Uklad } from '../src/index.ts';
+import { policzUklad, przedzialyPreta, ramaPoRysach, wartosc, zUklad, type Policzony, type PretPoRysach, type Uklad } from '../src/index.ts';
 import { HAK, losowe, p, PRZEGUB, trzyma, uklad, UTWIERDZENIE, w } from './pomoc.ts';
 
 const KAWALKOW = 200;
@@ -60,7 +60,34 @@ function rama(ziarno: number, EIrygla = EI.rygiel, zagiecie1M = 0): Uklad {
 
 const ZIARNA = [1, 2, 3, 4, 5, 6];
 
+const E_KPA = 30e6;
+
+const CM4_W_M4 = 1e8;
+
+const przekrojWlasny = (id: string, EIkNm2: number): Uklad['przekroje'][number] => ({ id, rodzaj: 'wlasny', A: 1500, I: (CM4_W_M4 * EIkNm2) / E_KPA, Av: 20 });
+
+const zeScinaniem = (ziarno: number, EIrygla = EI.rygiel): Uklad => {
+  const u = rama(ziarno);
+
+  return zUklad.parse({ ...u, scinanie: true, materialy: [{ id: 'm', rodzaj: 'wlasny', nazwa: 'm', E: E_KPA / 1e3 }], prety: u.prety.map((q) => ({ ...q, material: 'm' })), przekroje: [przekrojWlasny('1', EI.slup), przekrojWlasny('2', EIrygla)] });
+};
+
 describe('zgodność węzłów po zmianie sztywności prętów', () => {
+  it.each(ZIARNA)('gdy siła poprzeczna też wygina pręty, poprawka dalej jest taka, jak z ramy policzonej od nowa, rama %i', (ziarno) => {
+    const [cala, slabsza] = [policz(zeScinaniem(ziarno)), policz(zeScinaniem(ziarno, EI.rygiel / 4))];
+    const poprawki = ramaPoRysach(cala, zRysami(cala, new Map(RYGLE.map((id) => [id, { razyPodatnosc: 4 }]))))?.odObciazenia(wymagane(cala.stany[0], 'stan'));
+
+    expect(momentyKoncow(cala, 'BC')[1]).not.toBeCloseTo(momentyKoncow(policz({ ...zeScinaniem(ziarno), scinanie: false }), 'BC')[1], 1);
+
+    for (const id of RYGLE) {
+      const [przed, po] = [momentyKoncow(cala, id), momentyKoncow(slabsza, id)];
+      const { poczatekKNm, koniecKNm } = wymagane(poprawki?.get(wymagane(cala.model.numerPreta.get(id), id)), 'poprawka');
+
+      expect(poczatekKNm).toBeCloseTo(po[0] - przed[0], 1);
+      expect(koniecKNm).toBeCloseTo(po[1] - przed[1], 1);
+    }
+  });
+
   it.each(ZIARNA)('rygle o czterokrotnej podatności: poprawka jest taka, jak z ramy policzonej od nowa z EI/4, rama %i', (ziarno) => {
     const [cala, slabsza] = [policz(rama(ziarno)), policz(rama(ziarno, EI.rygiel / 4))];
     const poprawki = ramaPoRysach(cala, zRysami(cala, new Map(RYGLE.map((id) => [id, { razyPodatnosc: 4 }]))))?.odObciazenia(wymagane(cala.stany[0], 'stan'));

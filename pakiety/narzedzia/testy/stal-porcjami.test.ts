@@ -1,5 +1,5 @@
 import { policzonyPretStalowy, stalowe, ustawStalPreta, wynikPretaStalowego } from '@strzemie/edycja/belka-stalowa';
-import { ustawProfil } from '@strzemie/edycja/uklad';
+import { nazwaPoRoli, pret, ustawProfil } from '@strzemie/edycja/uklad';
 import { zbudujZaczatek } from '@strzemie/edycja/zaczatki';
 import { wymagane } from '@strzemie/silnik/wspolne';
 import type { Uklad } from '@strzemie/uklady';
@@ -67,6 +67,18 @@ describe('duża rama stalowa u agenta', () => {
     const { kroki = [] } = await rozmowa(u).wolaj('policz', { pytanie: { o: 'kroki', zrodlo: `${ostatni}/stal-ugiecie` } });
 
     expect(kroki.map((k) => k.symbol)).toEqual(['w', 'w_{max}']);
+  });
+
+  it('pręt nazwany tak jak na ekranie ma od razu te same kroki co po id', async () => {
+    const u = ramaStalowa(14);
+    const element = wymagane(stalowe(u).at(-1), 'ostatni pręt stalowy');
+    const pierwszy = pret(u, wymagane(element.prety[0], 'pierwszy pręt elementu'));
+    zegarPrzyspiesza();
+    const { wolaj } = rozmowa(u);
+    const [poNazwie, poId] = [await wolaj('policz', { pytanie: { o: 'kroki', zrodlo: `${nazwaPoRoli(u, pierwszy)}/stal-ugiecie` } }), await wolaj('policz', { pytanie: { o: 'kroki', zrodlo: `${pierwszy.id}/stal-ugiecie` } })];
+
+    expect(poNazwie.kroki?.map((k) => k.symbol)).toEqual(['w', 'w_{max}']);
+    expect(poNazwie.kroki).toEqual(poId.kroki);
   });
 
   it('po zmianie gatunku jednego pręta liczy się tylko on, a zmiana obciążenia liczy wszystko od nowa', () => {

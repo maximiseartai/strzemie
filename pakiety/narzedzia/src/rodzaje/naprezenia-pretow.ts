@@ -1,11 +1,12 @@
 import { czemuBezOceny } from '@strzemie/edycja/ocena-pretow';
 import { klockiPreta, maNaprezenia, naprezeniePreta, type NaprezeniePreta } from '@strzemie/edycja/naprezenia-preta';
 import { materialPreta } from '@strzemie/edycja/material';
-import { dlugosc, pret } from '@strzemie/edycja/uklad';
+import { pret } from '@strzemie/edycja/uklad';
 import type { Uklad } from '@strzemie/uklady';
 import { BladNarzedzia } from '../typ.ts';
-import { liczba, wTekscie, zaokraglij, type Liczba } from '../wspolne.ts';
-import { cudze, idy, zdanie } from '../zdanie.ts';
+import { liczba, wTekscie, type Liczba } from '../wspolne.ts';
+import { idy, zdanie } from '../zdanie.ts';
+import { pretyZNazwy, punktNaPretach } from './prety-z-nazwy.ts';
 import { policzonyUklad } from './sily-ramy.ts';
 import { naEkranie } from './tabele-ramy.ts';
 
@@ -45,17 +46,16 @@ export function naprezeniaWPretach(u: Uklad, { pret: id, x, schemat }: PytanieON
 
   if (id === undefined && x !== undefined) throw new BladNarzedzia(zdanie`Miejsce x podaje się razem z polem pret.`);
 
-  if (id !== undefined && !u.prety.some((p) => p.id === id)) throw new BladNarzedzia(zdanie`Nie ma pręta ${cudze(id)}. Są: ${idy(u.prety.map((p) => p.id))}.`);
+  const wskazane = id === undefined ? null : pretyZNazwy(u, id);
+  const punkt = wskazane === null || x === undefined ? null : punktNaPretach(u, wskazane, x);
 
-  if (id !== undefined && x !== undefined && x > dlugosc(u, pret(u, id))) throw new BladNarzedzia(zdanie`Pręt ${idy([id])} ma ${zaokraglij(dlugosc(u, pret(u, id)))} m, a x = ${x} m leży poza nim.`);
-
-  if (id !== undefined && !maNaprezenia(u, pret(u, id))) throw czemuNie(u, id);
-  const badane = id === undefined ? u.prety.filter((p) => maNaprezenia(u, p)) : [pret(u, id)];
+  if (wskazane !== null && !maNaprezenia(u, wskazane[0])) throw czemuNie(u, wskazane[0].id);
+  const badane = punkt ? [punkt.pret] : wskazane ?? u.prety.filter((p) => maNaprezenia(u, p));
 
   if (badane.length === 0) throw czemuNie(u, u.prety[0]!.id);
 
   const wyniki = badane.flatMap((p) => {
-    const n = naprezeniePreta({ u, w, co }, p.id, x ?? null);
+    const n = naprezeniePreta({ u, w, co }, p.id, punkt?.x ?? null);
 
     return n ? [{ p, n }] : [];
   }).toSorted((a, b) => Math.abs(b.n.mpa) - Math.abs(a.n.mpa));
@@ -63,7 +63,7 @@ export function naprezeniaWPretach(u: Uklad, { pret: id, x, schemat }: PytanieON
   const bezOceny = new Set(wyniki.flatMap(({ p }) => czemuBezOceny(u, p) ?? []));
 
   return {
-    liczby: id === undefined ? wyniki.slice(0, NAJWIECEJ_PRETOW).map(({ p, n }) => liczba(`naprężenie największe w ${p.id}, x = ${wTekscie(n.x)} m`, n.mpa, 'MPa', n.skad)) : wyniki.flatMap(({ p, n }) => jednegoPreta(p.id, n)),
+    liczby: id === undefined ? wyniki.slice(0, NAJWIECEJ_PRETOW).map(({ p, n }) => liczba(`naprężenie największe w ${p.id}, x = ${wTekscie(n.x)} m`, n.mpa, 'MPa', n.skad)) : wyniki.slice(0, 1).flatMap(({ p, n }) => jednegoPreta(p.id, n)),
     zdania: [
       ZNAK, ...bezOceny, ...(badane.length < u.prety.length && id === undefined ? ['Pręty z betonu i z przekrojem bez kształtu pominięto.'] : []),
       ...(id === undefined && wyniki.length > NAJWIECEJ_PRETOW ? [`Pokazano ${NAJWIECEJ_PRETOW} z ${wyniki.length} prętów, od największego naprężenia.`] : []), ...ostrzezenia,

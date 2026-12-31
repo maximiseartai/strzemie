@@ -6,7 +6,7 @@ import { ustawHale, ustawLiczbe, wymiarHali } from '@strzemie/edycja/linie';
 import { PRETY_PRZYKLADOWE, zastrzezenieElementu } from '@strzemie/edycja/zastrzezenia';
 import { dodajElement, NAZWA_NOWEGO, odlacz, polacz, usunElement } from '@strzemie/edycja/polaczenia';
 import {
-  bezPretow, bilans, ciezarPodlogi, ileSztuk, jednaLiczba, kluczSztuki, maPierwszeZbrojenie, nazwaElementu, policzSily, projektZSilami, przelicz, rzutTeczki, silySztuki, sprawdzElement, ukladSlupa, ustawGrubosc, zalozeniaTeczki, zeStropu, zPodloga, zRzutem, zSlup, zStopa, type Element, type Sily, type Teczka, type WynikElementu,
+  bezPretow, bilans, ciezarPodlogi, ileSztuk, jednaLiczba, kluczSztuki, maPierwszeZbrojenie, nazwaElementu, policzSily, projektZSilami, przelicz, rzutTeczki, silySztuki, sztukiPoNazwie, type WskazanaSztuka, sprawdzElement, ukladSlupa, ustawGrubosc, zalozeniaTeczki, zeStropu, zPodloga, zRzutem, zSlup, zStopa, type Element, type Sily, type Teczka, type WynikElementu,
 } from '@strzemie/strop';
 import { ID_SLUPA, type Uklad } from '@strzemie/uklady';
 import { z } from 'zod';
@@ -43,13 +43,17 @@ const LINIE = ['slupy', 'podciagi', 'zebra'] as const;
 
 const BRAK_PRETOW = 'Nikt nie dobrał jeszcze prętów, więc nośności nie sprawdzono. Propozycję daje dobierz.';
 
-export const elementStropu = (t: Teczka, id: string): Element => {
-  const e = t.elementy.find((q) => q.id === id);
+export function sztukaStropu(t: Teczka, nazwa: string): WskazanaSztuka {
+  const [wskazana, ...inne] = sztukiPoNazwie(t, nazwa);
 
-  if (!e) throw new BladNarzedzia(zdanie`Nie ma elementu ${cudze(id)}. Są: ${idy(t.elementy.map((q) => q.id))}.`);
+  if (!wskazana) throw new BladNarzedzia(zdanie`Nie ma elementu ${cudze(nazwa)}. Są: ${idy(t.elementy.map((q) => q.id))}.`);
 
-  return e;
-};
+  if (inne.length > 0) throw new BladNarzedzia(zdanie`${cudze(nazwa)} to nazwa kilku elementów. Podaj id jednego z nich: ${idy([wskazana, ...inne].map(({ element }) => element.id))}.`);
+
+  return wskazana;
+}
+
+export const elementStropu = (t: Teczka, nazwa: string): Element => sztukaStropu(t, nazwa).element;
 
 export function rachunekWyniku(e: Element, w: WynikElementu | null, zPozarem: boolean): Rachunek {
   if (!w) return nieLiczy(['Tego elementu nie da się policzyć, bo coś nad nim jest niepołączone albo zepsute.']);
@@ -101,7 +105,9 @@ export function rachunekStropu(t: Teczka): Rachunek {
     kroki: (id) => {
       const [e, ...reszta] = id.split('/');
 
-      return wyniki.find((q) => q.e.id === e)?.r.kroki(reszta.join('/')) ?? [];
+      const wskazane = new Set(sztukiPoNazwie(t, e ?? '').map(({ element }) => element));
+
+      return wyniki.find((q) => wskazane.has(q.e))?.r.kroki(reszta.join('/')) ?? [];
     },
   };
 }
@@ -189,7 +195,7 @@ function ustawRzut(t: Teczka, pole: string, wartosc: Json, gdzie: string): Teczk
   return zRzutem(t, ustawLiczbe(rzut, linie, ile));
 }
 
-const numerSztuki = (v: Json): number => (v === undefined ? 0 : jakoLiczba(v, 'nr'));
+const numerSztuki = (v: Json, { nr = 0 }: WskazanaSztuka): number => (v === undefined ? nr : jakoLiczba(v, 'nr'));
 
 export const edytorStropu: Edytor<Teczka> = {
   co: 'strop',
@@ -209,9 +215,7 @@ export const edytorStropu: Edytor<Teczka> = {
     if (a !== undefined && POLA_PODLOGI.has(a)) return ustawPodloge(t, kroki, wartosc, gdzie);
 
     if (a === 'elementy' && b !== undefined && c === 'plyta' && d === 'grubosc') {
-      elementStropu(t, b);
-
-      return ustawGrubosc(t, b, jakoLiczba(wartosc, gdzie));
+      return ustawGrubosc(t, elementStropu(t, b).id, jakoLiczba(wartosc, gdzie));
     }
 
     return ustawPole(t, kroki, wartosc);
@@ -228,18 +232,17 @@ export const edytorStropu: Edytor<Teczka> = {
 
     if (!jestPolami(skad) || !jestPolami(cel)) throw new BladNarzedzia(zdanie`Połączenie to {z: {element, nr, podpora}, do: {element, nr, x}}. Pola podaje opis.`);
 
-    const [podpierany, podpierajacy] = [elementStropu(t, jakoNapis(skad.element, 'z.element')), elementStropu(t, jakoNapis(cel.element, 'do.element'))];
-    const po = polacz(t, { element: podpierany.id, nr: numerSztuki(skad.nr), podpora: jakoNapis(skad.podpora, 'z.podpora') }, { element: podpierajacy.id, nr: numerSztuki(cel.nr), ...(cel.x !== undefined && { x: jakoLiczba(cel.x, 'do.x') }) });
+    const [gora, dol] = [sztukaStropu(t, jakoNapis(skad.element, 'z.element')), sztukaStropu(t, jakoNapis(cel.element, 'do.element'))];
+    const po = polacz(t, { element: gora.element.id, nr: numerSztuki(skad.nr, gora), podpora: jakoNapis(skad.podpora, 'z.podpora') }, { element: dol.element.id, nr: numerSztuki(cel.nr, dol), ...(cel.x !== undefined && { x: jakoLiczba(cel.x, 'do.x') }) });
 
     if (!po) throw new BladNarzedzia(zdanie`Tak połączone elementy obciążałyby się w kółko.`);
 
     return dodana(po, po.polaczenia.at(-1)!.id);
   },
   usun: (t, id) => {
-    if (t.elementy.some((e) => e.id === id)) return usunElement(t, id);
-
     if (t.polaczenia.some((p) => p.id === id)) return odlacz(t, id);
-    throw new BladNarzedzia(zdanie`Nie ma ${cudze(id)}. Elementy: ${idy(t.elementy.map((e) => e.id))}.`);
+
+    return usunElement(t, elementStropu(t, id).id);
   },
 };
 

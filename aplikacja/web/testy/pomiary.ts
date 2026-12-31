@@ -1,8 +1,10 @@
+import { analizuj, projektStartowy } from '@strzemie/silnik';
 import { zbudujGotowy, type Uklad } from '@strzemie/uklady';
 
 import type { Pomiar, PracaDoZmierzenia } from '../../../pakiety/silnik/testy/szybkosc.ts';
 import { RuchKamery } from '../src/kamera/prawo.ts';
 import { kameraKadru } from '../src/kamera/rownolegla.ts';
+import { utworzPola } from '../src/scena/pola.ts';
 import { obwiednie } from '../src/uklad/obwiednia.ts';
 import { ogladanyUklad, rozmiesc } from '../src/uklad/rozmieszczenie.ts';
 import { obwiedniaPretow, wykresPretow } from '../src/uklad/wykres.ts';
@@ -53,6 +55,20 @@ function ruchKamery(uklad: Uklad, pretow: number, pokaz: 'razem' | 'obwiednia'):
   };
 }
 
+const SUWAK_NA_RAZ = 20;
+
+function polaPoZmianieObciazenia(): PracaDoZmierzenia {
+  const wynik = analizuj(projektStartowy());
+
+  if (!wynik.ok) {
+    throw new Error('Belka startowa ma się policzyć.');
+  }
+
+  const { model, analiza: { stany } } = wynik;
+
+  return { praca: () => Array.from({ length: SUWAK_NA_RAZ }, () => utworzPola(model, stany.teraz, null)) };
+}
+
 export const POMIARY: readonly Pomiar[] = [
   {
     nazwa: 'ruch kamery nad ramą 204 pręty z wykresem momentów',
@@ -68,5 +84,10 @@ export const POMIARY: readonly Pomiar[] = [
     nazwa: 'ruch kamery nad szkieletem 408 prętów z obwiednią momentów',
     granicaMs: 16,
     przygotuj: () => ruchKamery(zbudujGotowy('ramaWielopietrowa', { przesla: 4, pietra: 8, ramy: 4 }), 408, 'obwiednia'),
+  },
+  {
+    nazwa: 'pola belki startowej na bryle, 20 położeń suwaka',
+    granicaMs: 8,
+    przygotuj: polaPoZmianieObciazenia,
   },
 ];
