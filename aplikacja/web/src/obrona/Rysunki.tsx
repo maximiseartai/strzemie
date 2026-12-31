@@ -7,6 +7,7 @@ import { RysunekFigury } from './Figura.tsx';
 import { figury, PODPIS_PX, rozlozFigury } from './figury.ts';
 import { zWielkiej } from './slowa.ts';
 import css from './obrona.module.css';
+import { wymagane } from '@strzemie/silnik/krotki';
 
 const NAJWYZSZA_RAMA_PX = 420;
 
@@ -54,7 +55,7 @@ function PrzedIPo({ p, zmiana, odkryte, rozmiar }: { p: Pytanie; zmiana: Zmiana;
 
   return (
     <div className={css.obok} style={{ gridTemplateColumns: `repeat(${kolumny}, minmax(0, 1fr))` }}>
-      {narysowane.map((f, i) => <Podpisany key={podpisy[i]!.nazwa} nazwa={podpisy[i]!.nazwa} liczba={liczba(i)}><RysunekFigury f={f} skala={skala} opis={podpisy[i]!.nazwa} /></Podpisany>)}
+      {narysowane.map((f, i) => <Podpisany key={wymagane(podpisy[i], 'podpis').nazwa} nazwa={wymagane(podpisy[i], 'podpis').nazwa} liczba={liczba(i)}><RysunekFigury f={f} skala={skala} opis={wymagane(podpisy[i], 'podpis').nazwa} /></Podpisany>)}
     </div>
   );
 }

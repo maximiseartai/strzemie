@@ -2,6 +2,7 @@
 import type { Obciazenie, Podpora, Projekt } from '@strzemie/silnik';
 import { usun, ustawPodpore, ustawPrzegub, zakresPodpory, zakresPrzegubu, zmienPrety } from '../dane/edycja.ts';
 import type { Rzut } from '@strzemie/edycja/kierunki';
+import { wymagane } from '@strzemie/silnik/krotki';
 
 /** Rzecz, którą można przesunąć wzdłuż belki. */
 export type Cel =
@@ -65,10 +66,10 @@ export function zakresPolozenia(p: Projekt, cel: Cel): { min: number; max: numbe
   if (cel.co === 'przegub') return zakresPrzegubu(p, cel.id);
   if (cel.co === 'granica') return miedzy([0, ...graniceStref(p), L], x, MIN_ODCINEK_M);
   if (cel.co === 'pret') {
-    const g = p.zbrojenie.prety.find((q) => q.id === cel.id)!;
+    const g = wymagane(p.zbrojenie.prety.find((q) => q.id === cel.id), 'pręt');
     return cel.koniec === 'odX' ? { min: 0, max: g.doX - MIN_PRET } : { min: g.odX + MIN_PRET, max: L };
   }
-  const o = p.obciazenia.find((v) => v.id === cel.id)!;
+  const o = wymagane(p.obciazenia.find((v) => v.id === cel.id), 'obciążenie');
   if (o.rodzaj === 'pojazd') return { min: -Math.max(...o.osie.map((os) => os.dx)), max: L };
   if (!('x1' in o)) return { min: 0, max: L };
   if (cel.czesc === 'poczatek') return { min: 0, max: o.x2 - MIN_ODCINEK_M };

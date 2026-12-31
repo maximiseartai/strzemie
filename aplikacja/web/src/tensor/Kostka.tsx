@@ -22,6 +22,7 @@ import { naEkran, naProstych, przekrojKostki, scianyKostki, W_GORE, W_PRAWO, typ
 import { ustawTensor } from './stan.ts';
 import { gest } from '../ui/gest.ts';
 import css from './tensor.module.css';
+import { wymagane } from '@strzemie/silnik/krotki';
 
 const POL_KRAWEDZI_PX = 68;
 
@@ -158,7 +159,7 @@ export function Kostka({ sigma, osie, szer, wys }: { sigma: Tensor; osie: Macier
     if (!ruch) return;
 
     e.preventDefault();
-    obroc(ruch[0]!, ruch[1]!);
+    obroc(wymagane(ruch[0], 'ruch'), wymagane(ruch[1], 'ruch'));
   };
 
   const chwyc = (e: PointerEvent<SVGGElement>) => {

@@ -13,6 +13,7 @@ import { powodNieaktualnegoKlimatu } from '@strzemie/edycja/schematy';
 import cssPaska from '../uklad/pasek.module.css';
 import { bezWlasnegoSniegu, bezWlasnegoWiatru, miastoUstawien, poloz, ramaSkrajna, useUstawienia, zAttyka, zamknijKlimat, zdejmij, zeSniegiem, zHala, zmienKlimat, zWiatrem } from './stan.ts';
 import { wMiejscowosci } from '@strzemie/edycja/klimat';
+import { wymagane } from '@strzemie/silnik/krotki';
 
 const najwieksze = (k: KlimatNaRamie, co: 'snieg' | 'wiatr'): number => Math.max(0, ...schematyCzesci(k[co]).flatMap((s) => s.pasma.flatMap((p) => [Math.abs(p.q1), Math.abs(p.q2)])));
 
@@ -36,7 +37,7 @@ function opisHali(u: Uklad, ustawienia: UstawieniaKlimatu): string {
 }
 
 export function OdpowiedzKlimatu() {
-  const u = useUklad((s) => s.uklad)!;
+  const u = wymagane(useUklad((s) => s.uklad), 'otwarta rama');
   const ustawienia = useUstawienia(u);
   const k = klimatRamy(u, ustawienia);
   const ma = u.przypadki.some((p) => jestKlimatyczne(p.dzialanie) && u.obciazenia.some((o) => o.przypadek === p.id));
@@ -62,7 +63,7 @@ export function OdpowiedzKlimatu() {
 }
 
 export function DaneKlimatu() {
-  const u = useUklad((s) => s.uklad)!;
+  const u = wymagane(useUklad((s) => s.uklad), 'otwarta rama');
 
   return <PolaKlimatu u={u} ustawienia={useUstawienia(u)} />;
 }

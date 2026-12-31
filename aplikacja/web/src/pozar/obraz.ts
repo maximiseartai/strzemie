@@ -3,6 +3,7 @@
  * więc na panelu i na bryle zawsze jest to samo. Czysta matematyka, bez przeglądarki.
  */
 import { KROK_KLATKI, klatkaPola, type Geometria, type PoleTemperatury, type Tablica } from '@strzemie/silnik';
+import { element, wymagane } from '@strzemie/silnik/krotki';
 
 /** Punktów w wierszu i w kolumnie. Skrajne leżą dokładnie na krawędziach przekroju. */
 export const PUNKTY = 128;
@@ -25,9 +26,9 @@ function rzutNaSiatke(linie: Tablica, od: number, dokad: number, symetrycznie: b
     const v = od + ((dokad - od) * i) / (PUNKTY - 1);
     const w = symetrycznie ? Math.abs(v) : v;
     let k = 0;
-    while (k < linie.length - 2 && linie[k + 1]! < w) k++;
+    while (k < linie.length - 2 && wymagane(linie[k + 1], 'linia') < w) k++;
     nr[i] = k;
-    u[i] = Math.min(Math.max((w - linie[k]!) / (linie[k + 1]! - linie[k]!), 0), 1);
+    u[i] = Math.min(Math.max((w - wymagane(linie[k], 'linia')) / (wymagane(linie[k + 1], 'linia') - wymagane(linie[k], 'linia')), 0), 1);
   }
   return { nr, u };
 }
@@ -45,16 +46,16 @@ export function obrazTemperatury({ szerokoscCalkowita: { od, do: dokad }, h }: G
       const [a, b] = [klatkaPola(pole, k), klatkaPola(pole, k + 1)];
       const wezel = new Float32Array(nz * ny);
       for (let w = 0; w < wezel.length; w++) {
-        const q = najblizszy[w]!;
-        wezel[w] = a[q]! + t * (b[q]! - a[q]!);
+        const q = wymagane(najblizszy[w], 'najbliższy punkt');
+        wezel[w] = wymagane(a[q], 'wartość') + t * (wymagane(b[q], 'wartość') - wymagane(a[q], 'wartość'));
       }
       for (let j = 0; j < PUNKTY; j++) {
-        const dol = wGore.nr[j]! * nz;
-        const v = wGore.u[j]!;
+        const dol = wymagane(wGore.nr[j], 'numer') * nz;
+        const v = wymagane(wGore.u[j], 'wartość');
         for (let i = 0; i < PUNKTY; i++) {
-          const w = dol + wPoprzek.nr[i]!;
-          const u = wPoprzek.u[i]!;
-          cel[j * PUNKTY + i] = (1 - v) * ((1 - u) * wezel[w]! + u * wezel[w + 1]!) + v * ((1 - u) * wezel[w + nz]! + u * wezel[w + nz + 1]!);
+          const w = dol + wymagane(wPoprzek.nr[i], 'numer');
+          const u = wymagane(wPoprzek.u[i], 'wartość');
+          cel[j * PUNKTY + i] = (1 - v) * ((1 - u) * wymagane(wezel[w], 'węzeł') + u * wymagane(wezel[w + 1], 'węzeł')) + v * ((1 - u) * wymagane(wezel[w + nz], 'węzeł') + u * wymagane(wezel[w + nz + 1], 'węzeł'));
         }
       }
     },
@@ -65,12 +66,12 @@ export function obrazTemperatury({ szerokoscCalkowita: { od, do: dokad }, h }: G
 function uzupelnij({ z, y, T }: PoleTemperatury): Uint32Array {
   const nz = z.length;
   const wynik = Uint32Array.from({ length: nz * y.length }, (_, w) => w);
-  const beton = [...wynik].filter((w) => !Number.isNaN(T[w]!));
+  const beton = [...wynik].filter((w) => !Number.isNaN(element(T, w)));
   for (const w of wynik) {
-    if (!Number.isNaN(T[w]!)) continue;
+    if (!Number.isNaN(element(T, w))) continue;
     let naj = Infinity;
     for (const q of beton) {
-      const d = (z[w % nz]! - z[q % nz]!) ** 2 + (y[Math.floor(w / nz)]! - y[Math.floor(q / nz)]!) ** 2;
+      const d = (wymagane(z[w % nz], 'niewiadoma') - wymagane(z[q % nz], 'niewiadoma')) ** 2 + (wymagane(y[Math.floor(w / nz)], 'rzędna') - wymagane(y[Math.floor(q / nz)], 'rzędna')) ** 2;
       if (d < naj) [naj, wynik[w]] = [d, q];
     }
   }
@@ -80,12 +81,12 @@ function uzupelnij({ z, y, T }: PoleTemperatury): Uint32Array {
 /** Odcinki linii stałej temperatury, w punktach obrazu: x1, y1, x2, y2 po kolei. */
 export function izoterma(obraz: Float32Array, T: number): number[] {
   const odcinki: number[] = [];
-  const w = (i: number, j: number) => obraz[j * PUNKTY + i]!;
+  const w = (i: number, j: number) => wymagane(obraz[j * PUNKTY + i], 'obraz');
   for (let j = 0; j < PUNKTY - 1; j++) {
     for (let i = 0; i < PUNKTY - 1; i++) {
       const naroza = [[i, j], [i + 1, j], [i + 1, j + 1], [i, j + 1]] as const;
       const przeciecia = naroza.flatMap(([x1, y1], k) => {
-        const [x2, y2] = naroza[(k + 1) % 4]!;
+        const [x2, y2] = wymagane(naroza[(k + 1) % 4], 'naroże');
         const [a, b] = [w(x1, y1), w(x2, y2)];
         if (a > T === b > T) return [];
         const u = (T - a) / (b - a);
@@ -135,9 +136,9 @@ export function tablicaKolorow(kolory: readonly [string, string, string]): Uint8
   const wynik = new Uint8Array(STOPNI * 3);
   for (let i = 0; i < STOPNI; i++) {
     const u = (2 * i) / (STOPNI - 1);
-    const [a, b] = u < 1 ? [k[0]!, k[1]!] : [k[1]!, k[2]!];
+    const [a, b] = u < 1 ? [wymagane(k[0], 'wartość'), wymagane(k[1], 'wartość')] : [wymagane(k[1], 'wartość'), wymagane(k[2], 'wartość')];
     const t = u < 1 ? u : u - 1;
-    wynik.set(zOklab([0, 1, 2].map((q) => a[q]! + t * (b[q]! - a[q]!)) as unknown as Trojka), 3 * i);
+    wynik.set(zOklab([0, 1, 2].map((q) => wymagane(a[q], 'wartość') + t * (wymagane(b[q], 'wartość') - wymagane(a[q], 'wartość'))) as unknown as Trojka), 3 * i);
   }
   return wynik;
 }
@@ -147,11 +148,11 @@ export function pokoloruj(obraz: Float32Array, kolory: Uint8Array, piksele: Uint
   const skala = (STOPNI - 1) / (ZAKRES.do - ZAKRES.od);
   for (let j = 0; j < PUNKTY; j++) {
     for (let i = 0; i < PUNKTY; i++) {
-      const k = 3 * Math.round(Math.min(Math.max((obraz[j * PUNKTY + i]! - ZAKRES.od) * skala, 0), STOPNI - 1));
+      const k = 3 * Math.round(Math.min(Math.max((wymagane(obraz[j * PUNKTY + i], 'obraz') - ZAKRES.od) * skala, 0), STOPNI - 1));
       const p = 4 * ((PUNKTY - 1 - j) * PUNKTY + i);
-      piksele[p] = kolory[k]!;
-      piksele[p + 1] = kolory[k + 1]!;
-      piksele[p + 2] = kolory[k + 2]!;
+      piksele[p] = wymagane(kolory[k], 'kolor');
+      piksele[p + 1] = wymagane(kolory[k + 1], 'kolor');
+      piksele[p + 2] = wymagane(kolory[k + 2], 'kolor');
       piksele[p + 3] = 255;
     }
   }

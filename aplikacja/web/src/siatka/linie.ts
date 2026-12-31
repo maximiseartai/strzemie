@@ -1,6 +1,7 @@
 import { bezZer } from '../uklad/rozmieszczenie.ts';
 import { naPlaszczyznie, naWprost, osieKamery, rzut, rzutKierunku, zUkosa, type Kamera, type Px } from '../kamera/rzut.ts';
 import type { Os, Punkt } from '@strzemie/edycja/uklad';
+import { wymagane } from '@strzemie/silnik/krotki';
 
 const KROKI_M = [0.01, 0.05, 0.1, 0.25, 0.5, 1, 2, 5, 10, 20, 50] as const;
 
@@ -22,7 +23,7 @@ export interface Rozstaw {
 }
 
 export const krokSiatki = (pikseliNaMetr: number, { podany, dotyk }: Rozstaw): number =>
-  podany ?? KROKI_M.find((k) => k * pikseliNaMetr >= NAJGESCIEJ_PX[dotyk ? 'dotyk' : 'mysz']) ?? KROKI_M[KROKI_M.length - 1]!;
+  podany ?? KROKI_M.find((k) => k * pikseliNaMetr >= NAJGESCIEJ_PX[dotyk ? 'dotyk' : 'mysz']) ?? wymagane(KROKI_M[KROKI_M.length - 1], 'krok');
 
 export const pikseliNaOsi = (k: Kamera, os: Os): number => Math.hypot(...rzutKierunku(k, { x: 0, y: 0, z: 0, [os]: 1 }));
 
@@ -88,7 +89,7 @@ function kreslone(krok: number, pikseliNaMetr: number, podany: boolean): number 
 function coIleLiczba(krok: number, pikseliNaMetr: number, podany: boolean): number {
   const kandydaci = podany ? WIELOKROTNOSCI.map((m) => m * krok) : KROKI_LICZB_M.filter((v) => jestWielokrotnoscia(v, krok));
 
-  return kandydaci.find((v) => v * pikseliNaMetr >= MIEDZY_LICZBAMI_PX) ?? kandydaci.at(-1)!;
+  return kandydaci.find((v) => v * pikseliNaMetr >= MIEDZY_LICZBAMI_PX) ?? wymagane(kandydaci.at(-1), 'kandydat');
 }
 
 const wspolrzedna = (os: Os, v: number, poczatek: Punkt): string => bezZer((os === 'z' ? -1 : 1) * (v - poczatek[os]) + 0);
@@ -96,7 +97,7 @@ const wspolrzedna = (os: Os, v: number, poczatek: Punkt): string => bezZer((os =
 function naWprostSiatka({ k, plaszczyzna: { os, wartosc }, poczatek, pole, rozstaw }: OpisSiatki): LinieSiatki {
   const krok = kreslone(krokSiatki(k.s, rozstaw), k.s, rozstaw.podany !== null);
   const gruby = coIleLiczba(krok, k.s, rozstaw.podany !== null);
-  const [a, b] = [naPlaszczyznie(k, [pole.x0, pole.y0], os, wartosc)!, naPlaszczyznie(k, [pole.x1, pole.y1], os, wartosc)!];
+  const [a, b] = [wymagane(naPlaszczyznie(k, [pole.x0, pole.y0], os, wartosc), 'punkt na płaszczyźnie'), wymagane(naPlaszczyznie(k, [pole.x1, pole.y1], os, wartosc), 'punkt na płaszczyźnie')];
   const E = rzut(k);
   const wynik: LinieSiatki = { krok, drobne: '', grube: '', podklad: null, liczby: [] };
 

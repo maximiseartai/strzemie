@@ -11,6 +11,7 @@ import { Probka } from './Desen.tsx';
 import { dodajWarstwe, ustawStrop, ustawWode, usunWarstwe, zakresStropu, zasiegWarstwy, zmienWarstwe } from './profil.ts';
 import css from './profil.module.css';
 import { ustaw, useStopa } from './stan.ts';
+import { wymagane } from '@strzemie/silnik/krotki';
 
 const OPCJE = RODZAJE_GRUNTU.map((rodzaj) => ({ wartosc: rodzaj, etykieta: `${GRUNTY[rodzaj].nazwa}, ${GRUNTY[rodzaj].skrot}` }));
 
@@ -60,7 +61,7 @@ function CechaWiodaca({ warstwa, nr }: { warstwa: WarstwaGruntu; nr: number }) {
       {spoisty
         ? <PoleWyboruUkladu nazwa="Pochodzenie" wartosc={warstwa.konsolidacja ?? 'C'} opcje={GRUPY} onZmiana={(konsolidacja) => zmienUklad(zmien({ konsolidacja }))} />
         : <PoleWyboruUkladu nazwa="Wilgotność" wartosc={warstwa.wilgotnosc ?? 'wilgotny'} opcje={WILGOTNOSCI} onZmiana={(wilgotnosc) => zmienUklad(zmien({ wilgotnosc }))} />}
-      <p className={css.skad}>{zTablic(warstwa) === null ? 'Parametry wpisane ręcznie.' : `${nazwaStanu(warstwa)!.replace(/^./, (z) => z.toLocaleUpperCase('pl'))}. Parametry z PN-81.`}</p>
+      <p className={css.skad}>{zTablic(warstwa) === null ? 'Parametry wpisane ręcznie.' : `${wymagane(nazwaStanu(warstwa), 'nazwa stanu').replace(/^./, (z) => z.toLocaleUpperCase('pl'))}. Parametry z PN-81.`}</p>
     </>
   );
 }
@@ -72,7 +73,7 @@ function przelacz(warstwa: WarstwaGruntu, { klucz, domyslnie }: OpisPola, tak: b
 }
 
 function PolaWarstwy({ profil, nr }: { profil: ProfilGruntu; nr: number }) {
-  const warstwa = profil.warstwy[nr]!;
+  const warstwa = wymagane(profil.warstwy[nr], 'warstwa');
   const [od, dokad] = zakresStropu(profil, nr);
   const liczba = (klucz: 'ciezar' | 'fi' | 'c' | Nieobowiazkowa) => (u: Uklad, wartosc: number): Uklad => zmienWarstwe(u, nr, (w) => ({ ...w, [klucz]: wartosc }));
 
@@ -87,7 +88,7 @@ function PolaWarstwy({ profil, nr }: { profil: ProfilGruntu; nr: number }) {
       {(nr === 0 ? BEZ_CISNIENIA : NIEOBOWIAZKOWE).map((pole) => (
         <div key={pole.klucz} className={css.nieobowiazkowe}>
           <ZaznacznikUkladu nazwa={pole.pytanie} wartosc={warstwa[pole.klucz] !== undefined} onZmiana={(tak) => zmienUklad((u) => zmienWarstwe(u, nr, (w) => przelacz(w, pole, tak)))} />
-          {warstwa[pole.klucz] === undefined ? null : <PoleUkladu nazwa={pole.nazwa} jednostka={pole.jednostka} krok={pole.krok} miejsca={2} min={pole.od} max={NAJWIEKSZE[pole.klucz] ?? 50} wartosc={warstwa[pole.klucz]!} zmien={liczba(pole.klucz)} />}
+          {warstwa[pole.klucz] === undefined ? null : <PoleUkladu nazwa={pole.nazwa} jednostka={pole.jednostka} krok={pole.krok} miejsca={2} min={pole.od} max={NAJWIEKSZE[pole.klucz] ?? 50} wartosc={wymagane(warstwa[pole.klucz], 'warstwa')} zmien={liczba(pole.klucz)} />}
         </div>
       ))}
     </>
@@ -95,13 +96,13 @@ function PolaWarstwy({ profil, nr }: { profil: ProfilGruntu; nr: number }) {
 }
 
 function Warstwa({ profil, nr, otwarta }: { profil: ProfilGruntu; nr: number; otwarta: boolean }) {
-  const { nazwa } = GRUNTY[profil.warstwy[nr]!.rodzaj];
+  const { nazwa } = GRUNTY[wymagane(profil.warstwy[nr], 'warstwa').rodzaj];
 
   return (
     <section className={css.warstwa} aria-label={`${nazwa}, ${zasiegWarstwy(profil, nr)}`}>
       <div className={css.naglowek}>
         <button type="button" className={css.przelacznik} aria-expanded={otwarta} onClick={() => ustaw({ warstwa: otwarta ? null : nr })}>
-          <Probka rodzaj={profil.warstwy[nr]!.rodzaj} />
+          <Probka rodzaj={wymagane(profil.warstwy[nr], 'warstwa').rodzaj} />
           <span>{nazwa}</span>
           <span className={css.zasieg}>{zasiegWarstwy(profil, nr)}</span>
           <ChevronDown size={16} aria-hidden />

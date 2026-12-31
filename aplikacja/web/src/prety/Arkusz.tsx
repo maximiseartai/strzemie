@@ -14,6 +14,7 @@ import { Obwiednia } from './Obwiednia.tsx';
 import css from './arkusz.module.css';
 import { Widok, type Wskazywanie } from './Rysunek.tsx';
 import { ulozWidok, type Przekroj, type UkladWidoku } from './uklad.ts';
+import { wymagane } from '@strzemie/silnik/krotki';
 
 type Ok = Extract<WynikAnalizy, { ok: true }>;
 type Koniec = 'odX' | 'doX';
@@ -88,12 +89,12 @@ interface PropsUchwytu {
 }
 
 function Uchwyt({ projekt, indeksGrupy, koniec, px, py, u, k, wReku, magnes, onChwyc }: PropsUchwytu) {
-  const g = projekt.zbrojenie.prety[indeksGrupy]!;
+  const g = wymagane(projekt.zbrojenie.prety[indeksGrupy], 'pręt');
   const L = projekt.belka.dlugosc;
   const cel: Cel = { co: 'pret', id: g.id, koniec };
   const przesun = (x: number) => zmienProjekt((p) => ustawPolozenie(p, cel, x), `koniec:${g.id}:${koniec}`);
   const klawisz = (e: KeyboardEvent) => {
-    const x = polozenie(projekt, cel)!;
+    const x = wymagane(polozenie(projekt, cel), 'położenie');
     const krok = e.shiftKey ? 0.5 : e.altKey ? 0.01 : 0.05;
     if (e.key === 'ArrowLeft') przesun(x - krok);
     else if (e.key === 'ArrowRight') przesun(x + krok);

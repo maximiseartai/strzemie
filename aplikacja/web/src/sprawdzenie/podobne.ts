@@ -6,6 +6,7 @@
  */
 import { nosnoscProby, type Analiza, type Model } from '@strzemie/silnik';
 import type { BelkaZbadana, Cechy, IdGrupy } from './typy.ts';
+import { element, wymagane } from '@strzemie/silnik/krotki';
 
 export type Sposob = 'zginanie' | 'scinanie' | 'skrecanie';
 export type Cecha = keyof Cechy;
@@ -88,7 +89,7 @@ function odcinekScinania({ M, V }: { M: Float64Array; V: Float64Array }, i: numb
   const obok = V.findIndex((_, k) => dziala(i - k) || dziala(i + k));
   if (obok < 0) return Number.NaN;
   const srodek = dziala(i - obok) ? i - obok : i + obok;
-  const swoj = (k: number) => dziala(k) && V[k]! * V[srodek]! > 0;
+  const swoj = (k: number) => dziala(k) && element(V, k) * element(V, srodek) > 0;
   let [od, do_] = [srodek, srodek + 1];
   while (swoj(od - 1)) od--;
   while (swoj(do_)) do_++;
@@ -105,8 +106,8 @@ export function cechyBelki(model: Model, { stany: { teraz: { sily } } }: Analiza
   const { b, h } = przekroj;
   const { zniszczenie: z } = proba;
   const x = z.rodzaj === 'rysaUkosna' ? z.xSrodka : z.x;
-  const i = model.x.reduce((n, v, k) => (Math.abs(v - x) < Math.abs(model.x[n]! - x) ? k : n), 0);
-  const { prety, strzemiona } = model.sekcje[model.sekcjaStacji[i]!]!;
+  const i = model.x.reduce((n, v, k) => (Math.abs(v - x) < Math.abs(wymagane(model.x[n], 'wartość') - x) ? k : n), 0);
+  const { prety, strzemiona } = wymagane(model.sekcje[wymagane(model.sekcjaStacji[i], 'sekcja stacji')], 'sekcja');
   const pole = (lista: typeof prety) => lista.reduce((s, p) => s + p.As, 0);
   const wspolne = { b, h, fc: model.beton.fcm };
   if (z.rodzaj === 'rysaSpiralna') {

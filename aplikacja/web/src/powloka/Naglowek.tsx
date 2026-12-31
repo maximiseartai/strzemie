@@ -28,6 +28,7 @@ import { LEWY, PRAWY, PRZYCISK_LEWEGO, PRZYCISK_PRAWEGO } from './Paski.tsx';
 import { przelaczLewy, SKROT } from './skroty.ts';
 import { STRONY, zakladkiNaEkranie } from './widoki.ts';
 import css from './naglowek.module.css';
+import { wymagane } from '@strzemie/silnik/krotki';
 
 /** Na ekranie jest rysunek całości, a nie jedna belka: konstrukcja z prętów, strop, ściana albo płyta. */
 function useCalosc(): boolean {
@@ -237,7 +238,7 @@ function DoDruku({ onNotka, onRysunek }: Wydruki) {
 }
 
 function PozycjaStrony({ id }: { id: (typeof STRONY)[number]['id'] }) {
-  const { nazwa, znak } = STRONY.find((s) => s.id === id)!;
+  const { nazwa, znak } = wymagane(STRONY.find((s) => s.id === id), 'strona');
   return <Pozycja znak={znak} onClick={() => useWidok.setState({ strona: id })}>{nazwa}</Pozycja>;
 }
 

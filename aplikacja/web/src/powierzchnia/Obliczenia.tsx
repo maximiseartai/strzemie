@@ -13,9 +13,10 @@ import { jestPoliczone, type WynikPlyty, type WynikTarczy } from '@strzemie/edyc
 import { kratownicaNaEkranie, podpowiedzDla, policzonaKratownica, useWynik } from './wynik.ts';
 import css from '../obliczenia/obliczenia.module.css';
 import cssTabeli from './obliczenia.module.css';
+import { wymagane } from '@strzemie/silnik/krotki';
 
 export function ObliczeniaPowierzchni() {
-  const p = usePowierzchnia((s) => s.powierzchnia)!;
+  const p = wymagane(usePowierzchnia((s) => s.powierzchnia), 'otwarta tarcza albo płyta');
   const { wynik } = useWynik();
   const [nauka, ustawNauke] = useState(false);
   if (p.obrys.length === 0 || p.podpory.length === 0) return <Pusto>{p.obrys.length === 0 ? 'Najpierw coś narysuj.' : 'Najpierw dodaj podpory.'}</Pusto>;

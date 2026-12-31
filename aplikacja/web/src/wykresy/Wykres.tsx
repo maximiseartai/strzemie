@@ -14,6 +14,7 @@ import { podzialki, utrzymajZakres, type Zakres } from './skala.ts';
 import { podpisyNadPodporami, sciezkaWOsi, type PodpisPodpory } from './podporowe.ts';
 import { SchematUkladu, szerokoscUkladu, ukladWMiejscu } from './UkladPrzesel.tsx';
 import css from './wykresy.module.css';
+import { element, wymagane } from '@strzemie/silnik/krotki';
 
 const MARGINES = 7;
 
@@ -54,7 +55,7 @@ function strony(d: DaneWykresu): Strona[] {
 
 /** To, co warunek naprawdę porównuje z nośnością: moment z odcinka a_l w obie strony, a siłę poprzeczną zmniejszoną przy podporze. */
 const porownywany = ({ skutek, znak }: Strona, { zredukowany, przesunieta }: DaneWykresu): Tablica =>
-  przesunieta ? (znak > 0 ? przesunieta.max : przesunieta.min) : zredukowany ? skutek.map((v, i) => znak * Math.min(v * znak, zredukowany[i]!)) : skutek;
+  przesunieta ? (znak > 0 ? przesunieta.max : przesunieta.min) : zredukowany ? skutek.map((v, i) => znak * Math.min(v * znak, element(zredukowany, i))) : skutek;
 
 /** Zakres danych do pokazania: skutek i ta część granicy, która leży blisko niego. */
 function zakresDanych(d: DaneWykresu, uzyte: readonly Strona[]): [number, number] {
@@ -177,7 +178,7 @@ export const Wykres = memo(function Wykres({ dane, os, wysokosc, podpory, wybor,
 function srodekPodpisuSzczytu({ znak, szczyt, granica }: Strona, py: Skala, wysokosc: number): number {
   const y = py(szczyt.wartosc);
   const kierunek = Math.sign(py(znak) - py(0));
-  const yGranicy = granica ? py(granica[szczyt.i]! * znak) : Number.NaN;
+  const yGranicy = granica ? py(wymagane(granica[szczyt.i], 'granica') * znak) : Number.NaN;
   const naZewnatrz = y + kierunek * 14;
   const zajete = Math.abs(yGranicy - naZewnatrz) < 11;
   const miesciSie = naZewnatrz > 7 && naZewnatrz < wysokosc - 5;
@@ -332,7 +333,7 @@ function PodpisPrzesunietej({ dane: { x, przesunieta }, uzyte, os, py }: { dane:
   if (!przesunieta || !strona) return null;
   const y = strona.znak > 0 ? przesunieta.max : przesunieta.min;
   const szer = szerokoscTekstu('przesunięta o al', PISMO);
-  const odcinek = prostyOdcinek(Array.from(x, (v, i) => [os.doPx(v), py(y[i]!)] as const), szer + 8);
+  const odcinek = prostyOdcinek(Array.from(x, (v, i) => [os.doPx(v), py(wymagane(y[i], 'rzędna'))] as const), szer + 8);
 
   if (!odcinek) return null;
   const [[x1, y1], [x2, y2]] = odcinek;
@@ -384,7 +385,7 @@ function WartosciKursora({ dane, zMin, uzyte, os, py, wysokosc }: {
     const przed = odczyty.at(-1)?.tekst;
     dodaj('min', dane.min, 1, true);
 
-    if (odczyty.length > 1 && odczyty.at(-1)!.tekst === przed) odczyty.pop();
+    if (odczyty.length > 1 && wymagane(odczyty.at(-1), 'odczyt').tekst === przed) odczyty.pop();
   }
 
   for (const s of uzyte) {
@@ -396,13 +397,13 @@ function WartosciKursora({ dane, zMin, uzyte, os, py, wysokosc }: {
   const srednia = (l: number[]) => l.reduce((a, b) => a + b, 0) / l.length;
   const y = rozsun(wOknie.map((o) => ({ srodek: srednia(o.punkty), rozmiar: PLYTKA.wysokosc, waga: o.glowny ? 4 : 1 })), 1, wysokosc - 1, 1);
   const liczby = wOknie.map((o) => szerokoscTekstu(o.tekst, PISMO) + 10);
-  const szerokosci = wOknie.map((o, i) => liczby[i]! + (o.uklad ? szerokoscUkladu(o.uklad) + 6 : 0));
+  const szerokosci = wOknie.map((o, i) => wymagane(liczby[i], 'liczba') + (o.uklad ? szerokoscUkladu(o.uklad) + 6 : 0));
   const poPrawej = px + 8 + Math.max(...szerokosci, 0) < os.szerokosc;
 
   return (
     <g pointerEvents="none">
       {wOknie.map((o, i) => {
-        const szer = szerokosci[i]!;
+        const szer = wymagane(szerokosci[i], 'szerokość');
         const lewa = poPrawej ? px + 8 : px - 8 - szer;
 
         return (
@@ -410,9 +411,9 @@ function WartosciKursora({ dane, zMin, uzyte, os, py, wysokosc }: {
             {o.punkty.map((yp) => (
               <circle key={yp} className={o.glowny ? css.kropka : `${css.kropka} ${css.kropkaGranicy}`} cx={px} cy={yp} r={o.glowny ? 4 : 3} />
             ))}
-            <rect className={css.plytka} x={lewa} y={y[i]! - PLYTKA.wysokosc / 2} width={szer} height={PLYTKA.wysokosc} rx={PLYTKA.promien} />
-            <text className={o.glowny ? css.odczyt : css.odczytGranicy} x={lewa + liczby[i]! / 2} y={y[i]! + 4.5} textAnchor="middle">{o.tekst}</text>
-            {o.uklad ? <SchematUkladu przesla={o.uklad} x={lewa + liczby[i]!} y={y[i]!} /> : null}
+            <rect className={css.plytka} x={lewa} y={wymagane(y[i], 'rzędna') - PLYTKA.wysokosc / 2} width={szer} height={PLYTKA.wysokosc} rx={PLYTKA.promien} />
+            <text className={o.glowny ? css.odczyt : css.odczytGranicy} x={lewa + wymagane(liczby[i], 'liczba') / 2} y={wymagane(y[i], 'rzędna') + 4.5} textAnchor="middle">{o.tekst}</text>
+            {o.uklad ? <SchematUkladu przesla={o.uklad} x={lewa + wymagane(liczby[i], 'liczba')} y={wymagane(y[i], 'rzędna')} /> : null}
           </g>
         );
       })}

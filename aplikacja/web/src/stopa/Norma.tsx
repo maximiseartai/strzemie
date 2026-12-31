@@ -9,6 +9,7 @@ import { NAZWY_WSPOLCZYNNIKOW, WSPOLCZYNNIKI } from './opis.ts';
 import { SKAD_WSPOLCZYNNIKI } from './slowa.ts';
 import css from '../powloka/norma.module.css';
 import cssPaska from '../uklad/pasek.module.css';
+import { wymagane } from '@strzemie/silnik/krotki';
 
 const PARAMETRY = [['gammaGsup', 'Stałe, gdy szkodzą'], ['gammaGinf', 'Stałe, gdy pomagają'], ['gammaQ', 'Zmienne'], ['ksi', 'Redukcja ξ w 6.10b'], ['gammaC', 'Beton'], ['gammaS', 'Stal']] as const satisfies readonly (readonly [keyof Parametry, string])[];
 
@@ -19,7 +20,7 @@ const ODPREZENIE: readonly { wartosc: OpcjeStopy['odprezenie']; etykieta: string
 ];
 
 export default function NormaStopy() {
-  const uklad = useUklad((s) => s.uklad)!;
+  const uklad = wymagane(useUklad((s) => s.uklad), 'otwarta rama');
   const e = stopaZ(uklad);
   const parametry = parametryStopy(uklad);
   const opcje = { ...OPCJE_STOPY, ...e.opcje } as OpcjeStopy;

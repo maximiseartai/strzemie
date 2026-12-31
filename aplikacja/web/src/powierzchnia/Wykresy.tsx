@@ -16,6 +16,7 @@ import { useWynik, znajdz } from './wynik.ts';
 import { useRozmiar } from '../ui/rozmiar.ts';
 import css from './wykresy.module.css';
 import cssRysunku from '../uklad/rysunek.module.css';
+import { wymagane } from '@strzemie/silnik/krotki';
 
 /** Największa rzędna wykresu, część większego boku rysunku. */
 const RZEDNA = 0.2;
@@ -26,7 +27,7 @@ function przetnij(w: Policzone, a: Punkt, b: Punkt): Przeciecie {
 }
 
 export function WykresPowierzchni() {
-  const p = usePowierzchnia((s) => s.powierzchnia)!;
+  const p = wymagane(usePowierzchnia((s) => s.powierzchnia), 'otwarta tarcza albo płyta');
   const { wynik, dobry } = useWynik();
   if (p.obrys.length === 0) return <Pusto>Najpierw narysuj {p.praca === 'tarcza' ? 'ścianę' : 'płytę'}.</Pusto>;
   if (p.podpory.length === 0) return <Pusto>Najpierw dodaj podpory.</Pusto>;
@@ -81,7 +82,7 @@ function Kreska({ p, w }: { p: Powierzchnia; w: Policzone }) {
     e.preventDefault();
     e.stopPropagation();
     const o = e.shiftKey ? 0.5 : e.altKey ? 0.01 : 0.1;
-    przesun(ktory, ekran().kreska, { x: r[0]! * o, y: r[1]! * o }, true);
+    przesun(ktory, ekran().kreska, { x: wymagane(r[0], 'współczynnik r') * o, y: wymagane(r[1], 'współczynnik r') * o }, true);
   };
   const uchwyt = (ktory: 0 | 1 | 'cala', nazwa: string) => ({ onPointerDown: nacisnij(ktory), onPointerMove: rusz, onPointerUp: pusc, onPointerCancel: pusc, onKeyDown: klawisz(ktory), tabIndex: 0, role: 'slider', 'aria-label': nazwa, 'aria-valuenow': doCm(ktory === 'cala' ? (a.x + b.x) / 2 : [a, b][ktory]!.x), 'aria-valuetext': miejsceSlownie(ktory === 'cala' ? { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 } : [a, b][ktory]!) });
   const petle = [p.obrys as readonly Punkt[], ...p.otwory.map(naroza)];
@@ -121,12 +122,12 @@ const miejsceSlownie = (q: Punkt): string => `${zapis(q.x, 2)} m w prawo, ${zapi
 function wykres({ s, wPoprzek: v }: Przeciecie, A: Px, B: Px, rzedna: number): { dodatnie: string; ujemne: string; naj: number; podpisy: { x: number; y: number; tekst: string }[] } {
   const l = Math.hypot(B[0] - A[0], B[1] - A[1]) || 1;
   const [ux, uy] = [(B[0] - A[0]) / l, (B[1] - A[1]) / l];
-  const dlugosc = s[s.length - 1]! + s[0]!;
+  const dlugosc = wymagane(s[s.length - 1], 'odcinek') + wymagane(s[0], 'odcinek');
   let naj = 0;
   let [max, min] = [-1, -1];
-  v.forEach((q, i) => { if (Number.isNaN(q)) return; naj = Math.max(naj, Math.abs(q)); if (max < 0 || q > v[max]!) max = i; if (min < 0 || q < v[min]!) min = i; });
+  v.forEach((q, i) => { if (Number.isNaN(q)) return; naj = Math.max(naj, Math.abs(q)); if (max < 0 || q > wymagane(v[max], 'wartość')) max = i; if (min < 0 || q < wymagane(v[min], 'wartość')) min = i; });
   const f = (q: number) => Math.round(q * 10) / 10;
-  const na = (i: number): Px => { const t = (s[i]! / dlugosc) * l; return [A[0] + ux * t, A[1] + uy * t]; };
+  const na = (i: number): Px => { const t = (wymagane(s[i], 'odcinek') / dlugosc) * l; return [A[0] + ux * t, A[1] + uy * t]; };
   const wierzch = (i: number, q: number): Px => { const [x, y] = na(i); const h = (q / (naj || 1)) * rzedna; return [x - uy * h, y + ux * h]; };
   const strona = (znak: 1 | -1): string => {
     let [d, trwa] = ['', false];
@@ -141,11 +142,11 @@ function wykres({ s, wPoprzek: v }: Przeciecie, A: Px, B: Px, rzedna: number): {
     if (trwa) zamknij(v.length - 1);
     return d;
   };
-  const podpisy = [max, min].filter((i, j, t) => i >= 0 && Math.abs(v[i]!) > 0.05 * naj && t.indexOf(i) === j && (j === 0 ? v[i]! > 0 : v[i]! < 0)).map((i) => {
-    const tekst = zapis(Math.abs(v[i]!), 1);
-    const [x, y] = wierzch(i, v[i]!);
+  const podpisy = [max, min].filter((i, j, t) => i >= 0 && Math.abs(wymagane(v[i], 'wartość')) > 0.05 * naj && t.indexOf(i) === j && (j === 0 ? wymagane(v[i], 'wartość') > 0 : wymagane(v[i], 'wartość') < 0)).map((i) => {
+    const tekst = zapis(Math.abs(wymagane(v[i], 'wartość')), 1);
+    const [x, y] = wierzch(i, wymagane(v[i], 'wartość'));
     const odsun = szerokoscTekstu(tekst, PISMO) / 2 + 8;
-    const z = Math.sign(v[i]!);
+    const z = Math.sign(wymagane(v[i], 'wartość'));
     return { tekst, x: x - uy * z * odsun, y: y + ux * z * 14 + 4 };
   });
   return { dodatnie: strona(1), ujemne: strona(-1), naj, podpisy };

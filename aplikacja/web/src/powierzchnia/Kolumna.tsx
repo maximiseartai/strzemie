@@ -31,6 +31,7 @@ import { kratownicaNaEkranie, podpowiedzDla, policzonaKratownica, pretDoRownowag
 import css from './powierzchnia.module.css';
 import cssOdpowiedzi from '../powloka/odpowiedz.module.css';
 import cssPaska from '../uklad/pasek.module.css';
+import { wymagane } from '@strzemie/silnik/krotki';
 
 export function Rysowanie({ p }: { p: Powierzchnia }) {
   const stoi = p.obrys.length > 0;
@@ -99,7 +100,7 @@ function zdanie(p: Powierzchnia, wynik: Wynik | null, pokaz: Pokaz, kierunek: 'x
   const pod = uwaga ? uwaga.tresc : zwyklyDopisek(p);
   if (pokaz === 'momenty') {
     let naj = 0;
-    for (let i = kierunek === 'x' ? 0 : 1; i < 3 * wynik.siatka.wierzcholki; i += 3) naj = Math.max(naj, Math.abs(wynik.momenty[i]!));
+    for (let i = kierunek === 'x' ? 0 : 1; i < 3 * wynik.siatka.wierzcholki; i += 3) naj = Math.max(naj, Math.abs(wymagane(wynik.momenty[i], 'momenty pręta')));
     return { tekst: `Moment do ${zapis(naj, 1)}\u202fkNm na metr`, pod, zle: false, zlePod: uwaga !== undefined };
   }
   if (pokaz === 'prety') {
@@ -232,7 +233,7 @@ function NastepnyKrok({ p }: { p: Powierzchnia }) {
     return (
       <div className={cssPaska.krok} data-krok="">
         <Przyciski>
-          {wPoziomie ? <Przycisk znak={Lock} wariant="glowny" onClick={() => zmienPowierzchnie((q) => zmienPodpore(q, q.podpory[0]!.id, (v) => ({ ...v, x: 'zablokowany' }) as Podpora))}>Zablokuj w poziomie</Przycisk> : podeprzyj}
+          {wPoziomie ? <Przycisk znak={Lock} wariant="glowny" onClick={() => zmienPowierzchnie((q) => zmienPodpore(q, wymagane(q.podpory[0], 'podpora').id, (v) => ({ ...v, x: 'zablokowany' }) as Podpora))}>Zablokuj w poziomie</Przycisk> : podeprzyj}
           {wynik.ruch ? <Przycisk znak={gra ? Pause : Play} onClick={() => useKolysanie.setState({ gra: !gra })}>{gra ? 'Zatrzymaj ruch' : 'Pokaż ruch'}</Przycisk> : null}
         </Przyciski>
       </div>
@@ -330,7 +331,7 @@ function Zaznaczone({ p }: { p: Powierzchnia }) {
 }
 
 function Otwor({ p, id }: { p: Powierzchnia; id: string }) {
-  const o = p.otwory.find((v) => v.id === id)!;
+  const o = wymagane(p.otwory.find((v) => v.id === id), 'otwór');
   const [t, c] = [obszarOtworu(o), obszar(p.obrys)];
   const [x, y, b, h] = [t.x0 - c.x0, t.y0 - c.y0, t.x1 - t.x0, t.y1 - t.y0];
   const zamien = () => zmienPowierzchnie((q) => ({
@@ -453,8 +454,8 @@ function Dane({ p }: { p: Powierzchnia }) {
     <div>
       <Wiersz znak={ZNAK_GRUPY.przekroj} nazwa="Kształt" streszczenie={`${bezZer(c.x1 - c.x0)} × ${bezZer(c.y1 - c.y0)}\u202fm, ${zJednostka(p.grubosc, 'wymiar')}`} klawisz="K" otwarty={otwarte === 'ksztalt'} onZmiana={otworz('ksztalt')}>
         {prostokat ? (
-          <><Pole nazwa="Długość" jednostka="m" wartosc={c.x1 - c.x0} min={0.3} max={100} zmien={(q, v) => { const [, b] = [q.obrys[0]!, q.obrys.find((n) => n.x > c.x0 + 1e-6)!]; return przesunNaroze(q, b.id, { x: c.x0 + v, y: b.y }); }} />
-          <Pole nazwa={p.praca === 'tarcza' ? 'Wysokość' : 'Szerokość'} jednostka="m" wartosc={c.y1 - c.y0} min={0.3} max={100} zmien={(q, v) => { const b = q.obrys.find((n) => n.y > c.y0 + 1e-6)!; return przesunNaroze(q, b.id, { x: b.x, y: c.y0 + v }); }} /></>
+          <><Pole nazwa="Długość" jednostka="m" wartosc={c.x1 - c.x0} min={0.3} max={100} zmien={(q, v) => { const [, b] = [wymagane(q.obrys[0], 'naroże'), wymagane(q.obrys.find((n) => n.x > c.x0 + 1e-6), 'naroże')]; return przesunNaroze(q, b.id, { x: c.x0 + v, y: b.y }); }} />
+          <Pole nazwa={p.praca === 'tarcza' ? 'Wysokość' : 'Szerokość'} jednostka="m" wartosc={c.y1 - c.y0} min={0.3} max={100} zmien={(q, v) => { const b = wymagane(q.obrys.find((n) => n.y > c.y0 + 1e-6), 'naroże'); return przesunNaroze(q, b.id, { x: b.x, y: c.y0 + v }); }} /></>
         ) : null}
         <Pole nazwa="Grubość" jednostka="mm" krok={10} miejsca={0} min={50} max={3000} wartosc={p.grubosc} zmien={(q, grubosc) => ({ ...q, grubosc })} />
       </Wiersz>

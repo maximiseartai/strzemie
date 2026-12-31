@@ -5,6 +5,7 @@ import { krojeWczytane, sledzKroje } from '../druk/gotowosc.ts';
 import { LUZ, rozlozNaStrony, type Fragment } from './strony.ts';
 import { mierzTerazIPoZmianie } from '../ui/rozmiar.ts';
 import css from './notka.module.css';
+import { wymagane } from '@strzemie/silnik/krotki';
 
 export interface Sekcja {
   klucz: string;
@@ -95,7 +96,7 @@ export function usePodzial(sekcje: readonly Sekcja[]): { miara: RefObject<HTMLDi
 
   const zmierz = useCallback((el: HTMLDivElement) => {
     const strony = rozlozNaStrony(sekcje.map((s, i) => {
-      const sekcja = el.children[i]!;
+      const sekcja = wymagane(el.children[i], 'element strony');
       const kawalki = [...sekcja.querySelectorAll(':scope > [data-kawalek]')];
 
       return {

@@ -12,6 +12,7 @@ import { Dodaj, Dymek, NAKLADKA, Przycisk, Segmenty } from '../ui/index.tsx';
 import { Zwijane } from '../ui/Zwijane.tsx';
 import wlasne from './strop.module.css';
 import type { UwagaStropu } from './uwagi.ts';
+import { wymagane } from '@strzemie/silnik/krotki';
 
 const NAJWIECEJ_WARSTW = 20;
 
@@ -202,7 +203,7 @@ function MenuWarstw({ listy, przycisk, onWybierz, onUsun }: { listy: readonly (r
         <Menu.Positioner positionMethod="fixed" className={NAKLADKA.warstwa} sideOffset={4} align="start">
           <Menu.Popup className={`${NAKLADKA.menu} ${wlasne.menu}`}>
             {onUsun ? <><Menu.Item className={NAKLADKA.pozycja} onClick={onUsun}>Usuń warstwę</Menu.Item><div className={NAKLADKA.przerwa} /></> : null}
-            {listy.map((warstwy, i) => <Fragment key={warstwy[0]!.nazwa}>{i > 0 ? <div className={NAKLADKA.przerwa} /> : null}{lista(warstwy)}</Fragment>)}
+            {listy.map((warstwy, i) => <Fragment key={wymagane(warstwy[0], 'warstwa').nazwa}>{i > 0 ? <div className={NAKLADKA.przerwa} /> : null}{lista(warstwy)}</Fragment>)}
           </Menu.Popup>
         </Menu.Positioner>
       </Menu.Portal>

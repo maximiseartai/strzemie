@@ -16,6 +16,7 @@ import cssRysunku from './rysunek.module.css';
 import { n, sciezka, useStojaca, type Px } from './skala.ts';
 import { ustaw, useStopa } from './stan.ts';
 import { Kolko, Uchwyt } from './Uchwyt.tsx';
+import { wymagane } from '@strzemie/silnik/krotki';
 
 const GORA = 46;
 
@@ -171,7 +172,7 @@ function Granice({ u, uklad: { Y, s, dol } }: { u: Uklad; uklad: Uklad2D }) {
 function strop0(u: Uklad, nr: number): number {
   const { grunt } = stopaZ(u);
 
-  return grunt.rodzaj === 'profil' ? grunt.warstwy[nr]!.strop : 0;
+  return grunt.rodzaj === 'profil' ? wymagane(grunt.warstwy[nr], 'warstwa').strop : 0;
 }
 
 function opisProfilu(podloze: Podloze, lista: readonly Plaszczyzna[]): string {
@@ -185,12 +186,12 @@ export function Profil({ u, wynik, kierunek, szer, wys }: { u: Uklad; wynik: Wyn
   const przedrostek = useId();
   const { stopa, grunt } = stopaZ(u);
   const { glebokosc: D, stopnie: [podstawa] } = stopa;
-  const podloze = podlozeStopy({ stopa, grunt })!;
+  const podloze = wymagane(podlozeStopy({ stopa, grunt }), 'podłoże stopy');
   const bok = podstawa![kierunek];
   const lista = plaszczyzny(wynik, kierunek, D, bok);
   const wezszy = stopa.rodzaj === 'lawa' ? podstawa!.B : Math.min(podstawa!.L, podstawa!.B);
   const najszerszy = Math.max(...lista.map((p) => p.bok));
-  const doGlebokosci = Math.max(D + 2.2 * wezszy, Math.min(podloze.warstwy.at(-1)!.strop + 0.8, D + 4 * wezszy), D + 1.15 * (wynik.osiadanie?.zasieg ?? 0));
+  const doGlebokosci = Math.max(D + 2.2 * wezszy, Math.min(wymagane(podloze.warstwy.at(-1), 'warstwa').strop + 0.8, D + 4 * wezszy), D + 1.15 * (wynik.osiadanie?.zasieg ?? 0));
   const nowa = Math.max(8, Math.min((wys - GORA) / doGlebokosci, (szer - LEWY - NA_GLEBOKOSC - PRAWY) / najszerszy));
   const { s, x0, y0 } = useStojaca({ s: nowa, x0: LEWY + NA_GLEBOKOSC + (szer - LEWY - NA_GLEBOKOSC - PRAWY) / 2, y0: GORA }, `${szer}x${wys}${kierunek}`);
   const uklad: Uklad2D = { X: (x) => x0 + s * x, Y: (z) => y0 + s * z, s, szer, dol: wys };

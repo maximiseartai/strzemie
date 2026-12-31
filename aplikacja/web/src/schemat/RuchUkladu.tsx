@@ -4,6 +4,7 @@ import type { UkladZmienny } from '@strzemie/silnik';
 import type { OsX } from '../os-x.ts';
 import { KOLYSANIE_MS, useKolysanie, wychylenie } from '../stan/kolysanie.ts';
 import css from './schemat.module.css';
+import { wymagane } from '@strzemie/silnik/krotki';
 
 /** Najdalsze miejsce belki przesuwa się o tyle, px: do napisów z reakcjami, których przy takiej belce i tak nie ma. */
 const NAJDALEJ = 26;
@@ -25,12 +26,12 @@ export function RuchUkladu({ uklad, os, yGora, yDol, rusza }: { uklad: UkladZmie
   useEffect(() => {
     const wezly = [...grupa.current!.children] as SVGElement[];
     if (!gra) {
-      wezly.forEach((w, i) => { w.style.transform = czesci[i]!.poza(1); });
+      wezly.forEach((w, i) => { w.style.transform = wymagane(czesci[i], 'część').poza(1); });
       return;
     }
     // Te same chwile co na bryle, więc oba obrazy kołyszą się w jednym tempie.
     const animacje = wezly.map((w, i) => w.animate(
-      Array.from({ length: KLATKI + 1 }, (_, k) => ({ transform: czesci[i]!.poza(wychylenie((k / KLATKI) * KOLYSANIE_MS)) })), { duration: KOLYSANIE_MS, iterations: Infinity },
+      Array.from({ length: KLATKI + 1 }, (_, k) => ({ transform: wymagane(czesci[i], 'część').poza(wychylenie((k / KLATKI) * KOLYSANIE_MS)) })), { duration: KOLYSANIE_MS, iterations: Infinity },
     ));
     return () => animacje.forEach((a) => a.cancel());
   }, [klucz, gra]);

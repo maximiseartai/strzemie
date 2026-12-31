@@ -8,6 +8,7 @@ import type { Kryterium, Wskazany } from './stan.ts';
 import Sprawdzacz from './sprawdzacz.ts?worker&inline';
 import Szukacz from './szukacz.ts?worker&inline';
 import { klucz, najlepsze, type Punkt } from '@strzemie/edycja/znajdz/wybor';
+import { wymagane } from '@strzemie/silnik/krotki';
 
 /** Wynik razem ze zleceniem, z którego powstał, żeby żadna liczba nie stała obok innego pytania. */
 export interface Przeglad {
@@ -98,7 +99,7 @@ const sprawdz = (zlecenie: Zlecenie, warianty: readonly WariantBelki[]): Promise
   sprawdzanie.zapytaj(Symbol('ocena belek'), { zlecenie, warianty }, (wynik) => {
     if (!wynik) return blad(new Error('Silnik nie sprawdził belek.'));
 
-    wynik.forEach((o, nr) => oceny.set(warianty[nr]!, o));
+    wynik.forEach((o, nr) => oceny.set(wymagane(warianty[nr], 'wariant'), o));
     koniec();
   });
 });
@@ -129,7 +130,7 @@ async function ustal(d: DoUstalenia): Promise<Ustalone> {
     if (wskazana && !ocenaWariantu(wskazana.wariant)) nieznane.push(wskazana);
     if (nieznane.length === 0) {
       // Masa z wykazu stali różni się trochę od szacunku, więc dopiero ona ustala kolejność.
-      const wartosc = ({ wariant }: Punkt): number => ocenaWariantu(wariant)![d.kryterium === 'stal' ? 'stal' : 'koszt'];
+      const wartosc = ({ wariant }: Punkt): number => wymagane(ocenaWariantu(wariant), 'ocena wariantu')[d.kryterium === 'stal' ? 'stal' : 'koszt'];
       lista.sort((a, b) => (d.kryterium === 'wysokosc' ? a.h - b.h : 0) || wartosc(a) - wartosc(b));
       return { ...d, lista, odrzucone, sprawdzone: d.widoczne.filter((p) => ocenaWariantu(p.wariant)).length, wybrana: wskazana ?? lista[0] ?? null };
     }

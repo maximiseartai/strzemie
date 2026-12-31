@@ -10,6 +10,7 @@ import { stanStopy, ustaw } from './stan.ts';
 import { Uchwyt } from './Uchwyt.tsx';
 import css from './rysunek.module.css';
 import cssPlaski from './plaski.module.css';
+import { wymagane } from '@strzemie/silnik/krotki';
 
 const PUNKTY = 48;
 const M = { lewo: 40, prawo: 24, gora: 16, dol: 32 } as const;
@@ -19,7 +20,7 @@ export function WykresPrzebicia({ o, przebicie, szer, wys }: { o: Obraz; przebic
   const { dane, wynik } = o.policzone!;
   const linie = useMemo(() => {
     const p = wynik.przebicie!;
-    const k = wynik.kombinacje[p.kombinacja]!;
+    const k = wymagane(wynik.kombinacje[p.kombinacja], 'kombinacja');
     // Przy samym słupie nośność rośnie bez granic, więc wykres zaczyna się tam, gdzie zrówna się z nośnością ściskanego betonu.
     const od = Math.min((p.vRdc * 2 * d) / p.vRdMax, najdalej / 2);
     return Array.from({ length: PUNKTY + 1 }, (_, i) => od + ((najdalej - od) * i) / PUNKTY).flatMap((a) => przebicieNaObwodzie(dane, wynik.ciezar, k, a, podparcie) ?? []).filter((q) => q.u > 0);
@@ -32,7 +33,7 @@ export function WykresPrzebicia({ o, przebicie, szer, wys }: { o: Obraz; przebic
   const zle = w.wytezenie > 1;
   const ed = linie.map((q): Px => [X(q.a), Y(q.vEd)]);
   // Czerwony jest tylko ten kawałek, na którym beton nie wystarcza.
-  const przekroczone = linie.flatMap((q, i) => { const r = linie[i + 1]; return r && (q.wytezenie > 1 || r.wytezenie > 1) ? [sciezka([ed[i]!, ed[i + 1]!], false)] : []; }).join('');
+  const przekroczone = linie.flatMap((q, i) => { const r = linie[i + 1]; return r && (q.wytezenie > 1 || r.wytezenie > 1) ? [sciezka([wymagane(ed[i], 'siła obliczeniowa'), wymagane(ed[i + 1], 'siła obliczeniowa')], false)] : []; }).join('');
   const x = X(w.a);
   const naLewo = x > szer * 0.62;
   const ustawObwod = (a: number) => ustaw({ obwod: Math.min(Math.max(a, 0.01), najdalej) });

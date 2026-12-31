@@ -10,6 +10,7 @@ import { porcjeNaKartke } from './strony.ts';
 import { Kawalki } from './Strony.tsx';
 import { skrotWarunkow } from './tresc.ts';
 import css from './notka.module.css';
+import { wymagane } from '@strzemie/silnik/krotki';
 
 /** Słowo stoi tylko tam, gdzie trzeba spojrzeć. Spełniony warunek mówi za siebie procentem. */
 const ocena = (s: Sprawdzenie): string => (s.status === 'spelnione' ? '' : nazwaOceny(s));
@@ -58,7 +59,7 @@ export function WszystkieWarunki({ sprawdzenia, calosc = 'cała belka', tytul }:
   return (
     <Kawalki>
       {porcjeNaKartke(sprawdzenia, wysokoscWiersza, NA_TABELE).map((p, i) => (
-        <div key={p[0]!.id}>
+        <div key={wymagane(p[0], 'wartość').id}>
           {tytul && i === 0 ? <h3>{tytul}</h3> : null}
           <Tabela>{p.map((s) => <Wiersz key={s.id} s={s} calosc={calosc} dopisek={zIlu(s.ile)} rada={wymagaZdania(s) ? s.opis : null} />)}</Tabela>
         </div>

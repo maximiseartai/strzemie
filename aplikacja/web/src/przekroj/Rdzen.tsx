@@ -22,6 +22,7 @@ import type { Sposob } from '../druk/zapis.ts';
 import { ZapisRysunku } from './ZapisRysunku.tsx';
 import css from './przekroj.module.css';
 import wlasne from './rdzen.module.css';
+import { wymagane } from '@strzemie/silnik/krotki';
 
 /** Siła, którą użytkownik ustawił. Nie należy do belki i nie zmienia projektu. */
 interface Proba {
@@ -50,7 +51,7 @@ export default function Rdzen({ uchwyt, onZapisz }: { uchwyt: UchwytDymkow; onZa
   // Belka z siłą podłużną ma własny punkt: siła i moment w tym miejscu działają jak jedna siła na mimośrodzie.
   const zBelki = useMemo((): (Proba & { rozciaga: boolean }) | null => {
     if (!przekroj?.N || Math.abs(przekroj.N) < 0.05) return null;
-    const punkt = punktSily(p, { N: przekroj.N * 1e3, M: przekroj.M * 1e6, Mbok: (przekroj.Mbok ?? 0) * 1e6 })!;
+    const punkt = wymagane(punktSily(p, { N: przekroj.N * 1e3, M: przekroj.M * 1e6, Mbok: (przekroj.Mbok ?? 0) * 1e6 }), 'punkt przyłożenia siły');
     return { P: Math.abs(przekroj.N), e: mimosrodPunktu(p, punkt), rozciaga: przekroj.N > 0 };
   }, [przekroj, p]);
   const { P, e } = proba ?? zBelki ?? { P: silaNaStart(geometria.A), e: mimosrodNaStart(p, rdzen) };
@@ -235,7 +236,7 @@ function OsieGlowne({ p, pole, uchwyt }: { p: PrzekrojSprezysty; pole: PoleRysun
   const c = charakterystyki(p);
   const srodek = { x: pole.z(p.zc), y: pole.y(p.yc) };
   const ukosny = Math.abs(c.kat) > 0.05 && Math.abs(Math.abs(c.kat) - 90) > 0.05;
-  const [pierwsza, druga] = [prostaWPolu(srodek, c.kat, pole)!, prostaWPolu(srodek, c.kat + 90, pole)!];
+  const [pierwsza, druga] = [wymagane(prostaWPolu(srodek, c.kat, pole), 'prosta w polu rysunku'), wymagane(prostaWPolu(srodek, c.kat + 90, pole), 'prosta w polu rysunku')];
   const lezy = Math.abs(c.kat) <= 45;
   const [pozioma, pionowa] = lezy ? [pierwsza, druga] : [druga, pierwsza];
   const [a, b] = ukosny ? (lezy ? ['1', '2'] : ['2', '1']) : ['y', 'z'];

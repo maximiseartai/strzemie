@@ -5,6 +5,7 @@ import { utworzOsX, type OsX } from '../os-x.ts';
 import { stronaPodpory, znakPodpory, znakPrzegubu } from '../schemat/symbole.ts';
 import { PISMO, szerokoscTekstu } from '../ui/etykiety.ts';
 import css from './schemat.module.css';
+import { wymagane } from '@strzemie/silnik/krotki';
 
 const RZAD = 16;
 
@@ -68,7 +69,7 @@ export function Schemat({ projekt, szerokosc, podpis, prostopadle = [], zGory = 
   return (
     <svg className={css.schemat} width={szerokosc} height={wysokosc} viewBox={`${lewy} 0 ${szerokosc} ${wysokosc}`} role="img" aria-label={`Schemat belki: ${projekt.nazwa}`}>
       {pasma.map(({ o, x1, x2, srodek, szer }, i) => (
-        <Pasmo key={o.id} o={o} x1={x1} x2={x2} y={yGora - tory[i]! * tor - 1} tor={tor} maxQ={maxQ} podpis={{ od: srodek - szer / 2, do: srodek + szer / 2 }} />
+        <Pasmo key={o.id} o={o} x1={x1} x2={x2} y={yGora - wymagane(tory[i], 'tor') * tor - 1} tor={tor} maxQ={maxQ} podpis={{ od: srodek - szer / 2, do: srodek + szer / 2 }} />
       ))}
       <rect className={css.belka} x={os.doPx(0)} y={yGora} width={os.doPx(L) - os.doPx(0)} height={h} />
       {podpis && !zGory ? <Zbrojenie projekt={projekt} os={os} yGora={yGora} h={h} /> : null}
@@ -84,10 +85,10 @@ export function Schemat({ projekt, szerokosc, podpis, prostopadle = [], zGory = 
       ))}
       {przeguby.map((g) => <Przegub key={g.id} g={g} x={os.doPx(g.x)} yGora={yGora} yDol={yDol} />)}
       {pasma.map(({ o, srodek }, i) => (podpis && tor >= 14 ? (
-        <text key={o.id} className={css.podpis} x={srodek} y={yGora - tory[i]! * tor - tor / 2 + 4}>{tekst(o)}</text>
+        <text key={o.id} className={css.podpis} x={srodek} y={yGora - wymagane(tory[i], 'tor') * tor - tor / 2 + 4}>{tekst(o)}</text>
       ) : null))}
       {napisy.map(({ o, srodek }, i) => (
-        <text key={o.id} className={css.podpis} x={srodek} y={(ileWierszy - 1 - wiersze[i]!) * RZAD + 12}>{tekst(o)}</text>
+        <text key={o.id} className={css.podpis} x={srodek} y={(ileWierszy - 1 - wymagane(wiersze[i], 'wiersz')) * RZAD + 12}>{tekst(o)}</text>
       ))}
       {podpis ? <Wymiary projekt={projekt} os={os} yDol={yDol} /> : null}
     </svg>
@@ -229,7 +230,7 @@ function Zbrojenie({ projekt, os, yGora, h }: { projekt: Projekt; os: OsX; yGora
     ramiona += x.filter((_, i) => i % co === 0).map((v) => `M${n(os.doPx(v))} ${n(y(otulina))}V${n(y(projekt.przekroj.h - otulina))}`).join('');
   }
   const linie = rozmiescPrety(projekt).flatMap((grupa, i) =>
-    [...new Set(grupa.map((p) => p.y))].map((mm) => `M${n(os.doPx(prety[i]!.odX))} ${n(y(mm))}H${n(os.doPx(Math.min(prety[i]!.doX, L)))}`));
+    [...new Set(grupa.map((p) => p.y))].map((mm) => `M${n(os.doPx(wymagane(prety[i], 'pręt').odX))} ${n(y(mm))}H${n(os.doPx(Math.min(wymagane(prety[i], 'pręt').doX, L)))}`));
   return (
     <>
       <path className={css.strzemiona} d={ramiona} />
@@ -248,7 +249,7 @@ function Wymiary({ projekt, os, yDol }: { projekt: Projekt; os: OsX; yDol: numbe
       <path className={css.wymiar} d={`M${n(os.doPx(0))} ${n(y)}H${n(os.doPx(L))}${punkty.map((x) => `M${n(os.doPx(x) - 3)} ${n(y + 3)}l6 -6`).join('')}`} />
       {kolejne.map((p) => <text key={p.id} className={css.litera} x={os.doPx(p.x)} y={yDol + 28}>{p.id}</text>)}
       {punkty.slice(1).map((x, i) => {
-        const od = punkty[i]!;
+        const od = wymagane(punkty[i], 'punkt');
         const miejsce = os.doPx(x) - os.doPx(od);
         const tekst = [zJednostka(x - od, 'polozenie'), liczba(x - od, 'polozenie')].find((t) => szerokoscTekstu(t, PISMO) < miejsce - 8);
         return tekst ? <text key={x} className={css.podpis} x={(os.doPx(od) + os.doPx(x)) / 2} y={y + 4}>{tekst}</text> : null;

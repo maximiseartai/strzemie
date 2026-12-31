@@ -1,5 +1,6 @@
 /** Kilka wartości wpisanych jednym ciągiem, tak jak na rysunku: „25x45”, „3fi16”, „6co200”. */
 import { SREDNICE } from './opisy.ts';
+import { wymagane } from '@strzemie/silnik/krotki';
 
 export type Odczyt<T> = { ok: true; wartosc: T } | { ok: false; blad: string };
 
@@ -26,7 +27,7 @@ const srednica = (d: number): string | null =>
 export function czytajWymiary(tekst: string, granice: Record<'b' | 'h', readonly [number, number]>): Odczyt<{ b: number; h: number }> {
   const m = WYMIARY.exec(bezOdstepow(tekst));
   if (!m) return blad('Wpisz szerokość i wysokość, na przykład 25x45.');
-  const [b, h] = [naLiczbe(m[1]!), naLiczbe(m[2]!)];
+  const [b, h] = [naLiczbe(wymagane(m[1], 'wartość')), naLiczbe(wymagane(m[2], 'wartość'))];
   const skala = Math.min(b, h) < 100 ? 10 : 1;
   const wartosc = { b: Math.round(b * skala), h: Math.round(h * skala) };
   // Przycięcie do granicy, jak przy strzałkach, dałoby po literówce inną belkę bez słowa.
@@ -50,7 +51,7 @@ export function czytajPrety(tekst: string): Odczyt<{ liczba: number; srednica: n
 export function czytajStrzemiona(tekst: string): Odczyt<{ srednica: number; rozstaw: number }> {
   const m = STRZEMIONA.exec(bezOdstepow(tekst));
   if (!m) return blad('Wpisz średnicę i rozstaw, na przykład 6co200.');
-  const [d, s] = [Number(m[1]), naLiczbe(m[2]!)];
+  const [d, s] = [Number(m[1]), naLiczbe(wymagane(m[2], 'wartość'))];
   const zla = srednica(d);
   if (zla) return blad(zla);
   const rozstaw = Math.round(s < 50 ? s * 10 : s);

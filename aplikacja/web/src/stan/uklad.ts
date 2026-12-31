@@ -14,6 +14,7 @@ import { teSame } from '@strzemie/edycja/slad';
 import { przeliczStropyRamy } from '@strzemie/edycja/warstwy-rygla';
 import { otworzProjekt, useProjekt, type Zrodlo } from './projekt.ts';
 import type { GrupaDanych } from './widok.ts';
+import { wymagane } from '@strzemie/silnik/krotki';
 
 export interface ElementNaEkranie {
   id: string;
@@ -132,7 +133,7 @@ export const zakonczGestUkladu = (): void => useUklad.setState({ gest: null });
 
 /** Przerwany gest nie zostawia śladu, także w historii. */
 export function odwolajGest(gest: string): void {
-  useUklad.setState((s) => (s.gest === gest && s.przeszlosc.length > 0 ? { uklad: s.przeszlosc.at(-1)!, przeszlosc: s.przeszlosc.slice(0, -1), gest: null } : s));
+  useUklad.setState((s) => (s.gest === gest && s.przeszlosc.length > 0 ? { uklad: wymagane(s.przeszlosc.at(-1), 'poprzedni stan'), przeszlosc: s.przeszlosc.slice(0, -1), gest: null } : s));
 }
 
 export function cofnijUklad(): void {
@@ -189,7 +190,7 @@ export function slupNaEkranie({ uklad, pret, slup }: Pick<StanUkladu, 'uklad' | 
   if (jestSamymSlupem(uklad)) return SAM;
   return slup !== null && uklad.prety.some((p) => p.id === slup) ? slup : null;
 }
-export const jestSamymSlupem = ({ prety, elementy }: Pick<Uklad, 'prety' | 'elementy'>): boolean => prety.length === 1 && prety[0]!.id === SAM && elementy?.[0]?.rodzaj === 'slup';
+export const jestSamymSlupem = ({ prety, elementy }: Pick<Uklad, 'prety' | 'elementy'>): boolean => prety.length === 1 && wymagane(prety[0], 'pręt').id === SAM && elementy?.[0]?.rodzaj === 'slup';
 export const useSlupNaEkranie = (): string | null => useUklad(slupNaEkranie);
 export const pokazSlup = (slup: string | null): void => useUklad.setState({ slup, stopa: null, gest: null });
 

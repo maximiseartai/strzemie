@@ -5,6 +5,7 @@ import { barwa, mieszanka, nowyBufor, trojkat, utworzScene, wstaw, wstawLinie, t
 import type { Punkt } from '@strzemie/edycja/uklad';
 import type { Pokaz } from './stan.ts';
 import { glebokoscNacisku, naciskWPunkcie, nadStopa, odsuniety, type Obraz } from './przestrzen.ts';
+import { paryWKolo, wymagane } from '@strzemie/silnik/krotki';
 
 export interface BrylaStopy extends Pick<Scena3d, 'rysuj' | 'rozmiar' | 'zwolnij'> {
   zbuduj(o: Obraz, P: (p: Punkt) => Punkt, pokaz: Pokaz, skala: number, obwod: { a: number; zle: boolean } | null): void;
@@ -81,11 +82,11 @@ function graniastoslup(b: Bufor, obrys: readonly PunktRzutu[], dol: (p: PunktRzu
   const [d, g] = [pierscien(dol, kolorDolu), pierscien(gora, kolorGory)];
   for (let i = 0; i < obrys.length; i++) {
     const j = (i + 1) % obrys.length;
-    trojkat(b, d[i]![0], d[j]![0], g[j]![0], d[i]![1], d[j]![1], g[j]![1]);
-    trojkat(b, d[i]![0], g[j]![0], g[i]![0], d[i]![1], g[j]![1], g[i]![1]);
+    trojkat(b, wymagane(d[i], 'wartość')[0], wymagane(d[j], 'wartość')[0], wymagane(g[j], 'grupa prętów')[0], wymagane(d[i], 'wartość')[1], wymagane(d[j], 'wartość')[1], wymagane(g[j], 'grupa prętów')[1]);
+    trojkat(b, wymagane(d[i], 'wartość')[0], wymagane(g[j], 'grupa prętów')[0], wymagane(g[i], 'grupa prętów')[0], wymagane(d[i], 'wartość')[1], wymagane(g[j], 'grupa prętów')[1], wymagane(g[i], 'grupa prętów')[1]);
   }
   for (const [x, y, z] of ShapeUtils.triangulateShape(obrys.map((p) => new Vector2(p.L, p.B)), []) as Trojka[]) {
-    for (const s of [d, g]) trojkat(b, s[x]![0], s[y]![0], s[z]![0], s[x]![1], s[y]![1], s[z]![1]);
+    for (const s of [d, g]) trojkat(b, wymagane(s[x], 'odcinek')[0], wymagane(s[y], 'odcinek')[0], wymagane(s[z], 'odcinek')[0], wymagane(s[x], 'odcinek')[1], wymagane(s[y], 'odcinek')[1], wymagane(s[z], 'odcinek')[1]);
   }
 }
 const staly = (kolor: string) => () => kolor;
@@ -106,7 +107,7 @@ function beton({ stopa, slup, c, h, odpor, ...o }: Obraz, P: (p: Punkt) => Punkt
     krawedz(krawedzie, obrys, dol, gora);
     y += q.h;
   });
-  const obrysSlupa = slup.ksztalt === 'kolo' ? odsuniety({ L: 0, B: 0 }, slup.srednica / 2000, s, 0, stopa.stopnie[0]!) : prostokat(c.L, c.B, s);
+  const obrysSlupa = slup.ksztalt === 'kolo' ? odsuniety({ L: 0, B: 0 }, slup.srednica / 2000, s, 0, wymagane(stopa.stopnie[0], 'stopień swobody')) : prostokat(c.L, c.B, s);
   const [dol, gora] = [naWysokosci(P, h), naWysokosci(P, h + nadStopa({ stopa, slup, c, h, odpor, ...o }))];
   graniastoslup(pelne, obrysSlupa, dol, gora, staly(SLUP));
   if (slup.ksztalt === 'prostokat') krawedz(krawedzie, obrysSlupa, dol, gora);
@@ -115,7 +116,7 @@ function beton({ stopa, slup, c, h, odpor, ...o }: Obraz, P: (p: Punkt) => Punkt
 function krawedz(b: Bufor, obrys: readonly PunktRzutu[], dol: (p: PunktRzutu) => Punkt, gora: (p: PunktRzutu) => Punkt): void {
   const kolor = barwa(mieszanka('var(--tekst)', 'var(--tlo)', 0.45));
   obrys.forEach((p, i) => {
-    const q = obrys[(i + 1) % obrys.length]!;
+    const q = wymagane(obrys[(i + 1) % obrys.length], 'naroże');
     for (const [a, z] of [[dol(p), dol(q)], [gora(p), gora(q)], [dol(p), gora(p)]] as const) {
       b.miejsca.push(...w3(a), ...w3(z));
       b.kolory.push(...kolor, ...kolor);
@@ -187,11 +188,11 @@ function pret(b: Bufor, P: (p: Punkt) => Punkt, od: Punkt, dokad: Punkt, r: numb
     return poziomy ? (Math.abs(dx) > Math.abs(dz) ? { x: 0, y: s, z: c } : { x: c, y: s, z: 0 }) : { x: c, y: 0, z: s };
   });
   const w = (p: Punkt, q: Punkt) => w3(P({ x: p.x + q.x, y: p.y + q.y, z: p.z + q.z }));
-  obwod.forEach((p, i) => {
-    const q = obwod[(i + 1) % BOKI_PRETA]!;
+
+  for (const [p, q] of paryWKolo(obwod)) {
     trojkat(b, w(od, p), w(od, q), w(dokad, q), kolor, kolor, kolor);
     trojkat(b, w(od, p), w(dokad, q), w(dokad, p), kolor, kolor, kolor);
-  });
+  }
 }
 
 /** Tak pękłby beton: od krawędzi słupa skośnie w dół do prętów, aż do wskazanego obwodu. */
@@ -199,14 +200,14 @@ function stozek({ stopa: { stopnie, przesuniecie }, policzone }: Obraz, P: (p: P
   const przebicie = policzone?.wynik.przebicie;
   if (!przebicie) return;
   const { podparcie: { bok, promien, h }, d } = przebicie;
-  const [gora, dol] = [odsuniety(bok, promien, przesuniecie, 0, stopnie[0]!), odsuniety(bok, promien, przesuniecie, a, stopnie[0]!)];
+  const [gora, dol] = [odsuniety(bok, promien, przesuniecie, 0, wymagane(stopnie[0], 'stopień swobody')), odsuniety(bok, promien, przesuniecie, a, wymagane(stopnie[0], 'stopień swobody'))];
   const kolor = barwa(zle ? ZLE : STOZEK);
   const [yg, yd] = [h / 1000, (h - d) / 1000];
   const g = gora.map((p) => w3(P({ x: p.L, y: yg, z: p.B })));
   const s = dol.map((p) => w3(P({ x: p.L, y: yd, z: p.B })));
   g.forEach((_, i) => {
     const j = (i + 1) % g.length;
-    trojkat(b, g[i]!, g[j]!, s[j]!, kolor, kolor, kolor);
-    trojkat(b, g[i]!, s[j]!, s[i]!, kolor, kolor, kolor);
+    trojkat(b, wymagane(g[i], 'grupa prętów'), wymagane(g[j], 'grupa prętów'), wymagane(s[j], 'odcinek'), kolor, kolor, kolor);
+    trojkat(b, wymagane(g[i], 'grupa prętów'), wymagane(s[j], 'odcinek'), wymagane(s[i], 'odcinek'), kolor, kolor, kolor);
   });
 }

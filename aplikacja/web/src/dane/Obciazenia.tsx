@@ -19,6 +19,7 @@ import { Kierunek } from './Kierunek.tsx';
 import { Element, JakLiczymy, Liczba, Pole, PoleWyboru, Wiecej, Zaznacznik, usePrzestrzenna, useZaznaczony } from './pola.tsx';
 import { WejsciePozaru } from './Pozar.tsx';
 import css from './dane.module.css';
+import { wymagane } from '@strzemie/silnik/krotki';
 
 const RODZAJE: readonly RodzajObciazenia[] = ['sila', 'liniowe', 'moment', 'skrecajacy', 'skrecajace_liniowe', 'pojazd', 'temperatura'];
 
@@ -233,7 +234,7 @@ function Szczegoly({ o, L }: { o: Obciazenie; L: number }): ReactNode {
             <Przycisk
               znak={Plus}
               onClick={() => {
-                const ostatnia = o.osie.at(-1)!;
+                const ostatnia = wymagane(o.osie.at(-1), 'oś pręta');
                 zmienRaz(zOsiami([...o.osie, { dx: Math.min(ostatnia.dx + 1.3, 60), P: ostatnia.P }]));
               }}
             >

@@ -7,6 +7,7 @@ import { teSame } from '@strzemie/edycja/slad';
 import type { Teczka } from '@strzemie/strop';
 import { useProjekt, type Zrodlo } from './projekt.ts';
 import { useUklad } from './uklad.ts';
+import { wymagane } from '@strzemie/silnik/krotki';
 
 interface StanTeczki {
   /** null = na ekranie jest belka albo konstrukcja. */
@@ -42,7 +43,7 @@ export const zakonczGestTeczki = (): void => { if (useTeczka.getState().gest !==
 
 /** Przerwany gest nie zostawia śladu, także w historii. */
 export function odwolajGestTeczki(): void {
-  useTeczka.setState((s) => (s.gest !== null && s.przeszlosc.length > 0 ? { teczka: s.przeszlosc.at(-1)!, przeszlosc: s.przeszlosc.slice(0, -1), gest: null, przed: null } : s));
+  useTeczka.setState((s) => (s.gest !== null && s.przeszlosc.length > 0 ? { teczka: wymagane(s.przeszlosc.at(-1), 'poprzedni stan'), przeszlosc: s.przeszlosc.slice(0, -1), gest: null, przed: null } : s));
 }
 
 export function cofnijTeczke(): void {

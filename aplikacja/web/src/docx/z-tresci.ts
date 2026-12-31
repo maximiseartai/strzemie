@@ -1,6 +1,7 @@
 import { kawalki, type Blok, type KomorkaWorda, type Wezel, type Wtret } from '@strzemie/wymiana';
 import { nazwaRysunku, osWsrod } from '../druk/rysunki.ts';
 import { zapisKroku } from './krok.ts';
+import { wymagane } from '@strzemie/silnik/krotki';
 
 export interface RysunekZTresci<E> {
   readonly rodzaj: 'rysunek';
@@ -91,7 +92,7 @@ function tabela(w: Wezel): BlokZTresci<never>[] {
 function listaDanych(w: Wezel): BlokZTresci<never>[] {
   const pary = znajdz(w, (q) => nazwa(q) === 'dt' || nazwa(q) === 'dd');
 
-  const wiersze = pary.flatMap((q, i) => (nazwa(q) === 'dt' ? [[{ ...komorka(q), naglowek: true }, { tresc: pary[i + 1] ? zElementu(pary[i + 1]!) : [], kolumn: 1, naglowek: true }]] : []));
+  const wiersze = pary.flatMap((q, i) => (nazwa(q) === 'dt' ? [[{ ...komorka(q), naglowek: true }, { tresc: pary[i + 1] ? zElementu(wymagane(pary[i + 1], 'para')) : [], kolumn: 1, naglowek: true }]] : []));
 
   return wiersze.length > 0 ? [{ rodzaj: 'tabela', wiersze, wierszyNaglowka: 0 }] : [];
 }

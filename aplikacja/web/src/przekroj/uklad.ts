@@ -2,6 +2,7 @@
 import {
   geometriaPrzekroju, strzemionaPolek, strzemionaSrodnikow, zakresSrodnika, type Geometria, type Projekt, type Przekroj, type Punkt,
 } from '@strzemie/silnik';
+import { wymagane } from '@strzemie/silnik/krotki';
 
 export interface Kolumna {
   od: number;
@@ -126,7 +127,7 @@ export function zbrojeniePolek(g: Geometria, r: Rzut, { polki, otulina }: Projek
   return strzemionaPolek(g, otulina + polki.srednica / 2).map((naroza, i) => {
     if (polki.zamkniete) return wielokat(naroza, r);
     const [dolny, gorny, naprzeciw] = naroza as [Punkt, Punkt, Punkt];
-    const y = r.y((g.polki[i]!.strona === 'dol' ? dolny : gorny).y);
+    const y = r.y((wymagane(g.polki[i], 'półka').strona === 'dol' ? dolny : gorny).y);
     return `M${punkt(r.z(gorny.z), y)}L${punkt(r.z(naprzeciw.z), y)}`;
   }).join('');
 }
@@ -200,8 +201,8 @@ export function poleWykresu(
   // Po jednym sąsiednim punkcie z zerem, żeby pole kończyło się na osi, a nie biegło wzdłuż niej.
   const od = Math.max(pierwszy - 1, 0);
   const dokad = Math.min(wartosci.findLastIndex((v) => v !== 0) + 2, punkty.length);
-  const linia = punkty.slice(od, dokad).map((p, i) => punkt(zero + wartosci[od + i]! * pxNaJednostke, u.y(p.y))).join('L');
-  return `M${punkt(zero, u.y(punkty[od]!.y))}L${linia}L${punkt(zero, u.y(punkty[dokad - 1]!.y))}Z`;
+  const linia = punkty.slice(od, dokad).map((p, i) => punkt(zero + wymagane(wartosci[od + i], 'wartość') * pxNaJednostke, u.y(p.y))).join('L');
+  return `M${punkt(zero, u.y(wymagane(punkty[od], 'punkt wykresu').y))}L${linia}L${punkt(zero, u.y(wymagane(punkty[dokad - 1], 'punkt wykresu').y))}Z`;
 }
 
 /** Skala pozioma wykresu, w której mieszczą się obie strony. `zero` leży w danym ułamku szerokości kolumny. */

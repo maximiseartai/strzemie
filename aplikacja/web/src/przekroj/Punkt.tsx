@@ -26,6 +26,7 @@ import css from './przekroj.module.css';
 import rdzen from './rdzen.module.css';
 import wlasne from './punkt.module.css';
 import { zKropka } from '@strzemie/silnik/zapis';
+import { wymagane } from '@strzemie/silnik/krotki';
 
 interface Props extends ZCzego {
   uchwyt: UchwytDymkow;
@@ -209,7 +210,7 @@ function pekniete(linia: readonly OdcinekRysy[]): OdcinekRysy[][] {
   const czesci: OdcinekRysy[][] = [];
   linia.forEach((p, i) => {
     if (!p.peka) return;
-    if (linia[i - 1]?.peka) czesci.at(-1)!.push(p);
+    if (linia[i - 1]?.peka) wymagane(czesci.at(-1), 'część').push(p);
     else czesci.push([p]);
   });
   return czesci;

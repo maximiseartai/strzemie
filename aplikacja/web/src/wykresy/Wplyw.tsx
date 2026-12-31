@@ -25,6 +25,7 @@ import { WYS_OSI } from './wysokosci.ts';
 import wspolne from './wykresy.module.css';
 import css from './wplyw.module.css';
 import { zKropka } from '@strzemie/silnik/zapis';
+import { wymagane } from '@strzemie/silnik/krotki';
 
 /** Pas z belką nad wykresem: siła stoi na belce, a pod nią są podpory i wynik. */
 const PAS = { wysokosc: 100, uchwyt: 22, belka: 58, wynik: 88 } as const;
@@ -40,9 +41,9 @@ export function Wplyw({ projekt, model, miejsce, zamiast }: { projekt: Projekt; 
   const x0 = useXPrzekroju();
   const { klucz, sila, rozlozone } = useWplyw();
   const opisy = useMemo(() => opisyWplywu(projekt), [projekt]);
-  const opis = opisy.find((o) => o.klucz === klucz) ?? opisy[0]!;
+  const opis = opisy.find((o) => o.klucz === klucz) ?? wymagane(opisy[0], 'opis');
   const wPrzekroju = opis.idPodpory === null;
-  const linia = useMemo(() => policzLinie(model, opis, x0)!, [model, opis, x0]);
+  const linia = useMemo(() => wymagane(policzLinie(model, opis, x0), 'linia wpływu'), [model, opis, x0]);
   const [plus, minus] = useMemo(() => [najgorszeUstawienie(linia, 1), najgorszeUstawienie(linia, -1)] as const, [linia]);
   const x = Math.min(sila ?? Math.round(os.L * 25) / 100, os.L);
   const wysokosc = Math.min(Math.max(miejsce - NAGLOWEK - PAS.wysokosc - WYS_OSI - POD_WYKRESEM, NAJMNIEJ), NAJWIECEJ);
@@ -96,7 +97,7 @@ export function Wplyw({ projekt, model, miejsce, zamiast }: { projekt: Projekt; 
   const ustawione = rozlozone === 1 ? plus : rozlozone === -1 ? minus : null;
   const wynik = ustawione ? zapiszWynikSily(ustawione.pole, miejsca, opis.wynik)
     : skok ? `${zapis(lewa, miejsca)} | ${zapiszWynikSily(prawa, miejsca, opis.wynik)}` : zapiszWynikSily(prawa, miejsca, opis.wynik);
-  const xWyniku = wPrzekroju ? x0 : projekt.belka.podpory.find((p) => p.id === opis.idPodpory)!.x;
+  const xWyniku = wPrzekroju ? x0 : wymagane(projekt.belka.podpory.find((p) => p.id === opis.idPodpory), 'podpora').x;
 
   return (
     <div className={wspolne.zestaw}>
@@ -309,14 +310,14 @@ function Rozlozone({ odcinki, os }: { odcinki: readonly { od: number; do: number
         const [a, b] = [os.doPx(o.od), os.doPx(o.do)];
         return <g key={o.od}><path className={css.obciazenie} d={ksztaltPasma(a, b, y, h, h)} /><path className={css.strzalki} d={strzalkiPasma(a, b, y, h, h)} /></g>;
       })}
-      <text className={css.nazwaObciazenia} x={(os.doPx(odcinki[0]!.od) + os.doPx(odcinki[0]!.do)) / 2} y={PAS.uchwyt + 2} textAnchor="middle">{'1\u202fkN/m'}</text>
+      <text className={css.nazwaObciazenia} x={(os.doPx(wymagane(odcinki[0], 'odcinek wykresu').od) + os.doPx(wymagane(odcinki[0], 'odcinek wykresu').do)) / 2} y={PAS.uchwyt + 2} textAnchor="middle">{'1\u202fkN/m'}</text>
     </g>
   );
 }
 
 /** Liczba stoi przy tym, czego dotyczy: przy linii przekroju albo przy strzałce reakcji. */
 function Wynik({ opis, x, tekst, szerokosc, omin }: { opis: OpisWplywu; x: number; tekst: string; szerokosc: number; omin: number | null }) {
-  const [litera, indeks] = [opis.symbol.split('_')[0]!, opis.symbol.split('_')[1]];
+  const [litera, indeks] = [wymagane(opis.symbol.split('_')[0], 'symbol'), opis.symbol.split('_')[1]];
   const szer = szerokoscTekstu(`${litera}${indeks ?? ''} = ${tekst}`, PISMO) + 12;
   // Siła stoi nad belką, a jej linia schodzi obok. Liczba ustawia się po drugiej stronie.
   const wolneZPrawej = x + 6 + szer < szerokosc && !(omin !== null && omin > x && omin < x + szer + 6);

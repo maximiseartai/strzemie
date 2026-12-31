@@ -8,6 +8,7 @@ import type { Uklad } from '@strzemie/uklady';
 import type { Punkt } from '@strzemie/edycja/uklad';
 import { ktoreSily, policzona, slupZ, stopaZ, wysokosc, type Bryla, type Slup } from './model.ts';
 import { numerKombinacji } from './stan.ts';
+import { wymagane } from '@strzemie/silnik/krotki';
 
 export interface Obraz {
   stopa: Bryla;
@@ -32,7 +33,7 @@ export function obraz(u: Uklad, kombinacja: number | null): Obraz {
   const wspolne = { stopa: e.stopa, slup, c: wymiarySlupa(slup), h: wysokosc(e.stopa), granica: e.grunt.rodzaj === 'opor' && (e.opcje?.rozklad ?? 'liniowy') === 'liniowy' ? e.grunt.q : null };
   if (!r.ok) return { ...wspolne, policzone: null, sila: null, odpor: null };
   const nr = numerKombinacji(u, kombinacja);
-  const k = r.wynik.kombinacje[nr]!;
+  const k = wymagane(r.wynik.kombinacje[nr], 'kombinacja');
   const { V, e: mimosrod, odpor } = k[ktoreSily(e)].efektywne;
   return { ...wspolne, policzone: { dane: r.dane, wynik: r.wynik, nr, k }, sila: V > 0 ? { V, e: mimosrod } : null, odpor };
 }

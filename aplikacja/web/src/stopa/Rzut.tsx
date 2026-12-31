@@ -12,6 +12,7 @@ import { ustaw, useStopa } from './stan.ts';
 import { Kolko, Uchwyt } from './Uchwyt.tsx';
 import css from './rysunek.module.css';
 import cssPlaski from './plaski.module.css';
+import { wymagane } from '@strzemie/silnik/krotki';
 
 const MARGINES = { lewo: 56, prawo: 72, gora: 28, dol: 48 } as const;
 const MAGNES = 9;
@@ -115,7 +116,7 @@ function Obrecz({ o, przebicie: { o: { a, vEd, vRd, wytezenie }, podparcie, najd
   const { przesuniecie: p, stopnie } = o.stopa;
   const linia = liniaObwodu(o.policzone!.dane, a, podparcie).map((q) => sciezka(q.map(E), false)).join('');
   const zle = wytezenie > 1;
-  const [gx, gy] = E(odsuniety(podparcie.bok, podparcie.promien, p, a, stopnie[0]!).reduce((x, y) => (y.B < x.B - 1e-9 || (Math.abs(y.B - x.B) < 1e-9 && Math.abs(y.L - p.L) < Math.abs(x.L - p.L)) ? y : x)));
+  const [gx, gy] = E(odsuniety(podparcie.bok, podparcie.promien, p, a, wymagane(stopnie[0], 'stopień swobody')).reduce((x, y) => (y.B < x.B - 1e-9 || (Math.abs(y.B - x.B) < 1e-9 && Math.abs(y.L - p.L) < Math.abs(x.L - p.L)) ? y : x)));
   const ustawObwod = (v: number) => ustaw({ obwod: Math.min(Math.max(v, 0.01), najdalej) });
   return (
     <Uchwyt

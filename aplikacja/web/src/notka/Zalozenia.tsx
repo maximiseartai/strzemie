@@ -12,6 +12,7 @@ import { porcje } from './strony.ts';
 import { danePrzyjete, kombinacje, zakresX } from './tresc.ts';
 import { pozaZakresem } from './zakres.ts';
 import css from './notka.module.css';
+import { wymagane } from '@strzemie/silnik/krotki';
 
 function polozenie(o: Obciazenie, L: number): string {
   switch (o.rodzaj) {
@@ -53,7 +54,7 @@ export function Obciazenia({ projekt }: { projekt: Projekt }) {
     <Kawalki>
       {wiersze.length === 0 ? <p>Belka nie jest obciążona.</p> : null}
       {porcje(wiersze, 20).map((porcja) => (
-        <table key={porcja[0]!.id} className={css.tabela}>
+        <table key={wymagane(porcja[0], 'porcja').id} className={css.tabela}>
           <thead>
             <tr><th scope="col">Obciążenie</th><th scope="col" className={css.doLewej}>Rodzaj</th><th scope="col">Wartość charakterystyczna</th><th scope="col">ψ<sub>0</sub></th><th scope="col">ψ<sub>1</sub></th><th scope="col">ψ<sub>2</sub></th></tr>
           </thead>

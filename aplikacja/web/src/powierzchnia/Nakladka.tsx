@@ -16,6 +16,7 @@ import { podpisSilyWNarozu, POL_REAKCJI, silaWNarozuOpisana, WIERSZE_REAKCJI, ty
 import { jestZaznaczone, useEkran, type Zaznaczenie } from './stan.ts';
 import css from './powierzchnia.module.css';
 import cssRysunku from '../uklad/rysunek.module.css';
+import { wymagane } from '@strzemie/silnik/krotki';
 
 interface Props {
   p: Powierzchnia;
@@ -39,8 +40,8 @@ const M = ([x, y]: Px): string => `M${f(x)} ${f(y)}`;
 
 const L = ([x, y]: Px): string => `L${f(x)} ${f(y)}`;
 
-const lamana = (px: readonly Px[], zamknij = false): string => (px.length === 0 ? '' : M(px[0]!) + px.slice(1).map(L).join('') + (zamknij ? 'Z' : ''));
-export const zTablicy = (t: Float32Array, E: NaEkran): string => { let d = ''; for (let i = 0; i < t.length; i += 2) d += (i === 0 ? M : L)(E({ x: t[i]!, y: t[i + 1]! })); return d; };
+const lamana = (px: readonly Px[], zamknij = false): string => (px.length === 0 ? '' : M(wymagane(px[0], 'punkt na ekranie')) + px.slice(1).map(L).join('') + (zamknij ? 'Z' : ''));
+export const zTablicy = (t: Float32Array, E: NaEkran): string => { let d = ''; for (let i = 0; i < t.length; i += 2) d += (i === 0 ? M : L)(E({ x: wymagane(t[i], 'wartość'), y: wymagane(t[i + 1], 'wartość') })); return d; };
 
 export function Nakladka(wszystko: Props) {
   const { p, k, E, wysokosc, r, w, kratownica, stoi, waski, szer, wys } = wszystko;
@@ -51,7 +52,7 @@ export function Nakladka(wszystko: Props) {
   const strona = useEkran((s) => s.strona);
   // Gdy kształt się zmienia, znowu płyną nitki, a kratownica wraca dopiero wtedy, gdy powstanie nowa.
   const plynie = pokaz === 'nitki' || (pokaz === 'kratownica' && kratownica === null);
-  const obrys = useMemo(() => [p.obrys as readonly Punkt[], ...p.otwory.map(naroza)].map((n) => lamana(n.flatMap((a, i) => probki(a, n[(i + 1) % n.length]!, p.praca === 'plyta' ? 10 : 1)).map((q) => E(q, p.grubosc / 2000 * znakWierzchu(p, k) + wysokosc(q))), true)).join(''), [p, k, E, wysokosc]);
+  const obrys = useMemo(() => [p.obrys as readonly Punkt[], ...p.otwory.map(naroza)].map((n) => lamana(n.flatMap((a, i) => probki(a, wymagane(n[(i + 1) % n.length], 'wartość'), p.praca === 'plyta' ? 10 : 1)).map((q) => E(q, p.grubosc / 2000 * znakWierzchu(p, k) + wysokosc(q))), true)).join(''), [p, k, E, wysokosc]);
 
   return (
     <svg className={css.nakladka} width={szer} height={wys} aria-hidden>
@@ -90,7 +91,7 @@ const Nitki = memo(function Nitki({ w, E, wybrana }: { w: WynikTarczy; E: NaEkra
   const drogi = useMemo(() => w.nitki.map((q) => zTablicy(q.punkty, E)), [w, E]);
   const poziome = useMemo(() => w.nitki.map((q) => jestPozioma(w.dokument, q.idObciazenia)), [w]);
   const mieszane = poziome.includes(true) && poziome.includes(false);
-  const swoja = (i: number) => wybrana === null || !w.nitki.some((q) => q.idPodpory === wybrana || q.idObciazenia === wybrana) || w.nitki[i]!.idPodpory === wybrana || w.nitki[i]!.idObciazenia === wybrana;
+  const swoja = (i: number) => wybrana === null || !w.nitki.some((q) => q.idPodpory === wybrana || q.idObciazenia === wybrana) || wymagane(w.nitki[i], 'nitka').idPodpory === wybrana || wymagane(w.nitki[i], 'nitka').idObciazenia === wybrana;
 
   return (
     <>
@@ -126,7 +127,7 @@ export function Krata({ k, wynik, srednica, E, waski, zaznaczone, wskazane }: { 
     const pokazany = jestZaznaczone(zaznaczone, 'pret', r.id) || jestZaznaczone(wskazane, 'pret', r.id);
 
     if (Math.abs(r.N) < SLABY * naj && !pokazany) return [];
-    const [a, b] = [W.get(r.od)!, W.get(r.do)!];
+    const [a, b] = [wymagane(W.get(r.od), 'wartość'), wymagane(W.get(r.do), 'wartość')];
     const tekst = waski && !pokazany ? zapis(Math.abs(r.N), 0) : `${zapis(Math.abs(r.N), 0)}\u202fkN${r.sciag ? `, ${r.sciag.prety}⌀${liczba(srednica, 'wymiar')}` : ''}`;
     const szer = szerokoscTekstu(tekst, PISMO) + 12;
 
@@ -146,7 +147,7 @@ export function Krata({ k, wynik, srednica, E, waski, zaznaczone, wskazane }: { 
   return (
     <g>
       {wynik.prety.toSorted((a, b) => Math.abs(a.N) - Math.abs(b.N)).map((r) => {
-        const [a, b] = [W.get(r.od)!, W.get(r.do)!];
+        const [a, b] = [wymagane(W.get(r.od), 'wartość'), wymagane(W.get(r.do), 'wartość')];
         const slaby = Math.abs(r.N) < SLABY * naj;
 
         return (
@@ -158,7 +159,7 @@ export function Krata({ k, wynik, srednica, E, waski, zaznaczone, wskazane }: { 
       })}
       {podpisy.map((q) => <g key={q.id}><rect className={css.plytka} x={q.x - q.szer / 2} y={q.y - 10} width={q.szer} height={20} rx={6} /><text className={css.sila} x={q.x} y={q.y + 4} textAnchor="middle">{q.tekst}</text></g>)}
       {k.wezly.map((v) => {
-        const [x, y] = W.get(v.id)!;
+        const [x, y] = wymagane(W.get(v.id), 'wartość');
         const duzy = jestZaznaczone(zaznaczone, 'wezel', v.id) || jestZaznaczone(wskazane, 'wezel', v.id);
 
         return (
@@ -190,11 +191,11 @@ function WynikiPlyty({ p, w, E, wysokosc, k, waski }: { p: Powierzchnia; w: Wyni
 
  return naj; };
 
-  const punkt = (i: number): Punkt => ({ x: s.x[i]!, y: s.y[i]! });
+  const punkt = (i: number): Punkt => ({ x: wymagane(s.x[i], 'położenie'), y: wymagane(s.y[i], 'rzędna') });
 
   if (pokaz === 'ugiecie') {
     const { dol, gora } = najwiekszeUgiecie(w);
-    const [i, j] = [skrajny((q) => w.ruch[3 * q]!), skrajny((q) => -w.ruch[3 * q]!)];
+    const [i, j] = [skrajny((q) => wymagane(w.ruch[3 * q], 'ruch')), skrajny((q) => -wymagane(w.ruch[3 * q], 'ruch'))];
     // Siły skupione w narożach: tyle trzeba, żeby się nie uniosły. Rogi mają je równe, więc liczba stoi przy każdym.
     const sily = w.naroza.filter((q) => q.R < -0.1);
 
@@ -224,8 +225,8 @@ function WynikiPlyty({ p, w, E, wysokosc, k, waski }: { p: Powierzchnia; w: Wyni
 
   if (pokaz === 'momenty') {
     const os = kierunek === 'x' ? 0 : 1;
-    const [i, j] = [skrajny((q) => w.momenty[3 * q + os]!), skrajny((q) => -w.momenty[3 * q + os]!)];
-    const [dodatni, ujemny] = [w.momenty[3 * i + os]!, -w.momenty[3 * j + os]!];
+    const [i, j] = [skrajny((q) => wymagane(w.momenty[3 * q + os], 'momenty pręta')), skrajny((q) => -wymagane(w.momenty[3 * q + os], 'momenty pręta'))];
+    const [dodatni, ujemny] = [wymagane(w.momenty[3 * i + os], 'momenty pręta'), -wymagane(w.momenty[3 * j + os], 'momenty pręta')];
     const naj = Math.max(dodatni, ujemny);
 
     return (
@@ -266,7 +267,7 @@ export function Prety({ p, w, E, strona, co }: { p: Powierzchnia; w: WynikPlyty;
  return os === 'x' ? v < q0.y0 || v > q0.y1 : v < q0.x0 || v > q0.x1; });
     const linie = [0.3, 0.2, 0.4, 0.5, 0.6, 0.7, 0.8, 0.1].map((t) => poczatek + Math.round(ile * t) * krok);
     const doNapisu = os === 'x' ? [0.62, 0.3, 0.5, 0.8] : [0.7, 0.3, 0.5, 0.15];
-    const [wzor, gdzie] = linie.flatMap((v) => doNapisu.map((t) => [v, t] as const)).find(([v, t]) => czysty(v) && wSrodku(p, punkt(v, t))) ?? [linie[0]!, doNapisu[0]!];
+    const [wzor, gdzie] = linie.flatMap((v) => doNapisu.map((t) => [v, t] as const)).find(([v, t]) => czysty(v) && wSrodku(p, punkt(v, t))) ?? [wymagane(linie[0], 'linia'), wymagane(doNapisu[0], 'miejsce napisu')];
     const opis = `⌀${liczba(q.srednica, 'wymiar')} co ${liczba(q.rozstaw, 'wymiar')}`;
 
     return [{ os, opis, szer: szerokoscTekstu(opis, PISMO_TRESCI) + 16, wszystkie: Array.from({ length: ile + 1 }, (_, i) => kreska(poczatek + i * krok)).join(''), jeden: kreska(wzor), miejsce: E(punkt(wzor, gdzie)) }];

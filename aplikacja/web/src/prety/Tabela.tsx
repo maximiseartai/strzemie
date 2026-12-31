@@ -4,6 +4,7 @@ import { zapis } from '../format.ts';
 import { WYS_POZYCJI, WYS_WIERSZA } from './arkusz.ts';
 import css from './prety.module.css';
 import { Numer, wskazuje, type Wskazywanie } from './Rysunek.tsx';
+import { wymagane } from '@strzemie/silnik/krotki';
 
 type Pozycja = Wykaz['pozycje'][number];
 
@@ -63,7 +64,7 @@ export function TabelaNaKartce({ wykaz, od, do: dokad, zSumami }: PropsKartki) {
             <WierszSumy nazwa="Długość razem, m" wartosci={kolumny.map((k) => zapis(k.dlugosc, 2))} />
             <WierszSumy nazwa="Masa 1 m, kg" wartosci={kolumny.map((k) => zapis(k.masaMetra, 3))} />
             <WierszSumy nazwa="Masa, kg" wartosci={kolumny.map((k) => zapis(k.masa, 1))} />
-            <tr className={css.razem} style={{ height: WYS_WIERSZA }}><td /><td colSpan={4}>Masa stali{jednaStal ? ` ${kolumny[0]!.gatunek}` : ''}, kg</td><td colSpan={kolumny.length}>{zapis(masa, 1)}</td></tr>
+            <tr className={css.razem} style={{ height: WYS_WIERSZA }}><td /><td colSpan={4}>Masa stali{jednaStal ? ` ${wymagane(kolumny[0], 'kolumna').gatunek}` : ''}, kg</td><td colSpan={kolumny.length}>{zapis(masa, 1)}</td></tr>
           </>
         ) : null}
       </tbody>
@@ -98,7 +99,7 @@ const opisKsztaltu = ({ ksztalt: { odcinki, haki, srednicaOkregu }, zmienna }: P
 
 function Prosty({ odcinki, zmienna }: { odcinki: readonly number[]; zmienna: Pozycja['zmienna'] | undefined }) {
   // Pierwsze jest ramię, a prosty odcinek stoi za nim. Pręt bez ramion ma tylko jego.
-  const [ramieOd, prosty, ramieDo] = odcinki.length === 1 ? [undefined, odcinki[0]!, undefined] : odcinki.length === 2 ? [Math.min(...odcinki), Math.max(...odcinki), undefined] : [odcinki[0], odcinki[1]!, odcinki[2]];
+  const [ramieOd, prosty, ramieDo] = odcinki.length === 1 ? [undefined, wymagane(odcinki[0], 'odcinek wykresu'), undefined] : odcinki.length === 2 ? [Math.min(...odcinki), Math.max(...odcinki), undefined] : [odcinki[0], wymagane(odcinki[1], 'odcinek wykresu'), odcinki[2]];
   const [a, b] = [ramieOd ? 36 : 4, SZER - (ramieDo ? 36 : 4)];
   const y = 32;
   return (

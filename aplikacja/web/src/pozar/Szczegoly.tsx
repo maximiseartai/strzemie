@@ -11,6 +11,7 @@ import { NAZWA_POSTACI, okolo } from './slowa.ts';
 import { wChwili } from './stan.ts';
 import css from './pozar.module.css';
 import { zKropka } from '@strzemie/silnik/zapis';
+import { wymagane } from '@strzemie/silnik/krotki';
 
 interface Props {
   model: Model;
@@ -64,7 +65,7 @@ function Prety({ model, rzedy, minuta }: { model: Model; rzedy: readonly PretWOg
       <tbody>
         {jednakowe.map((prety) => {
           const [p] = prety as [PretWOgniu];
-          const polozenie = model.projekt.zbrojenie.prety.find((g) => g.id === p.idGrupy)!.polozenie;
+          const polozenie = wymagane(model.projekt.zbrojenie.prety.find((g) => g.id === p.idGrupy), 'pręt').polozenie;
           return (
             <tr key={p.klucz}>
               <th scope="row">{prety.length}⌀{liczba(p.srednica, 'wymiar')} <span className={przekrojCss.cichy}>{NAZWA_POLOZENIA[polozenie].toLowerCase()}</span></th>

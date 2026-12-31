@@ -13,6 +13,7 @@ import type { BelkaZbadana, DaneSprawdzenia } from './typy.ts';
 import { jednostka, para, podpis, roznicaBadania } from './zapis.ts';
 import { useRozmiar } from '../ui/rozmiar.ts';
 import css from './sprawdzenie.module.css';
+import { wymagane } from '@strzemie/silnik/krotki';
 
 type Dane = DaneSprawdzenia['laboratoria'];
 
@@ -182,8 +183,8 @@ function Karta({ b, zbiory, przypieta }: { b: BelkaZbadana; zbiory: Dane['zbiory
         {wiersz('Program przewidział', model, b.model / b.zmierzone - 1)}
         {przypieta ? wiersz('Wzór normy', norma, b.norma / b.zmierzone - 1) : null}
       </dl>
-      {przypieta ? <Odnosnik url={zbiory[b.zbior]!.url}>Skąd te dane</Odnosnik> : null}
-      {przypieta && belka ? <Przycisk znak={FolderOpen} wariant="glowny" onClick={() => void otworzBelke(projektBelki(belka, nazwa)!)}>Otwórz belkę</Przycisk> : null}
+      {przypieta ? <Odnosnik url={wymagane(zbiory[b.zbior], 'zbiór').url}>Skąd te dane</Odnosnik> : null}
+      {przypieta && belka ? <Przycisk znak={FolderOpen} wariant="glowny" onClick={() => void otworzBelke(wymagane(projektBelki(belka, nazwa), 'projekt belki'))}>Otwórz belkę</Przycisk> : null}
     </div>
   );
 }

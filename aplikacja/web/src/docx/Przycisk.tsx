@@ -3,6 +3,7 @@ import { FileText } from 'lucide-react';
 import { powiadom } from '../api/powiadomienia.tsx';
 import type { Sekcja } from '../notka/Strony.tsx';
 import { Przycisk } from '../ui/index.tsx';
+import { wymagane } from '@strzemie/silnik/krotki';
 
 interface Props {
   readonly miara: RefObject<HTMLDivElement | null>;
@@ -23,7 +24,7 @@ export function PrzyciskWorda({ miara, sekcje, nazwa, norma, gotowy }: Props) {
 
     try {
       const { pobierzDoWorda } = await import('./index.ts');
-      await pobierzDoWorda({ nazwa, norma, sekcje: sekcje.map((s, i) => ({ element: elementy[i]!, odNowejStrony: s.odNowejStrony ?? false })) });
+      await pobierzDoWorda({ nazwa, norma, sekcje: sekcje.map((s, i) => ({ element: wymagane(elementy[i], 'element'), odNowejStrony: s.odNowejStrony ?? false })) });
     } catch {
       powiadom({ tytul: 'Plik Worda nie powstał', opis: 'Spróbuj jeszcze raz albo zapisz opis do PDF przyciskiem Drukuj.' });
     } finally {

@@ -13,6 +13,7 @@ import { grot } from './ksztalty.ts';
 import type { Akcje } from './Obciazenia.tsx';
 import { stronaPodpory, znakPodpory, znakPrzegubu } from './symbole.ts';
 import css from './schemat.module.css';
+import { wymagane } from '@strzemie/silnik/krotki';
 
 interface Props {
   projekt: Projekt;
@@ -150,14 +151,14 @@ export function Reakcje({ projekt, os, yDol, wskazana, rzut }: { projekt: Projek
   if (!wynik.ok) return null;
   const reakcje = reakcjePodpor(projekt, wynik.analiza, stanReakcji(stan), rzut).filter((r) => Number.isFinite(r.zakres.Rmax));
   const x = reakcje.map((r) => os.doPx(r.podpora.x));
-  const doLewej = (i: number) => x[i]! - (x[i - 1] ?? 0);
-  const doPrawej = (i: number) => (x[i + 1] ?? os.szerokosc) - x[i]!;
+  const doLewej = (i: number) => wymagane(x[i], 'położenie') - (x[i - 1] ?? 0);
+  const doPrawej = (i: number) => (x[i + 1] ?? os.szerokosc) - wymagane(x[i], 'położenie');
   // Podpis stoi po stronie, po której jest więcej miejsca do sąsiedniej podpory.
   const wPrawo = reakcje.map((_, i) => doPrawej(i) >= doLewej(i));
   const nrWskazanej = reakcje.findIndex((r) => r.podpora.id === wskazana);
 
   const podpisy = reakcje.map((r, i) => {
-    const prawo = wPrawo[i]!;
+    const prawo = wymagane(wPrawo[i], 'wartość');
     const sasiad = prawo ? i + 1 : i - 1;
     const razem = reakcje[sasiad] !== undefined && wPrawo[sasiad] !== prawo;
     const luka = prawo ? doPrawej(i) : doLewej(i);
@@ -169,9 +170,9 @@ export function Reakcje({ projekt, os, yDol, wskazana, rzut }: { projekt: Projek
     const obok = napisy.find((t) => zLitera(t) <= miejsce);
     const pelny = i === nrWskazanej && razem && obok !== napisy[0];
     // Na wąskim ekranie liczba jest ważniejsza od litery, więc litera przechodzi wyżej, obok znaku podpory.
-    const tekst = pelny ? napisy.find((t) => zLitera(t) <= luka - 14) ?? napisy.at(-1)! : obok ?? napisy.find((t) => szer(t) <= miejsce) ?? '';
+    const tekst = pelny ? napisy.find((t) => zLitera(t) <= luka - 14) ?? wymagane(napisy.at(-1), 'napis') : obok ?? napisy.find((t) => szer(t) <= miejsce) ?? '';
 
-    return { r, x: x[i]!, prawo, tekst, literaWyzej: !pelny && obok === undefined, zaslania: pelny ? sasiad : -1 };
+    return { r, x: wymagane(x[i], 'położenie'), prawo, tekst, literaWyzej: !pelny && obok === undefined, zaslania: pelny ? sasiad : -1 };
   });
 
   return podpisy.map(({ r, x: xs, prawo, tekst, literaWyzej }, i) => {
@@ -212,9 +213,9 @@ export function Strefy({ projekt, os, yDol, pole, akcje, onZaznacz, zaznaczona }
         let luka = { od: 0, dl: 0 };
 
         for (let i = 0; i < brzegi.length; i += 2) {
-          const dl = brzegi[i + 1]! - brzegi[i]!;
+          const dl = wymagane(brzegi[i + 1], 'brzeg') - wymagane(brzegi[i], 'brzeg');
 
-          if (dl > luka.dl) luka = { od: brzegi[i]!, dl };
+          if (dl > luka.dl) luka = { od: wymagane(brzegi[i], 'brzeg'), dl };
         }
 
         const srednica = liczba(s.srednica, 'wymiar');
@@ -227,7 +228,7 @@ export function Strefy({ projekt, os, yDol, pole, akcje, onZaznacz, zaznaczona }
         const cel: Cel = { co: 'granica', nr };
         const { min, max } = zakresPolozenia(projekt, cel);
         const px = os.doPx(x);
-        const strefa = strzemiona.find((s) => s.odX === x) ?? strzemiona.find((s) => s.doX === x)!;
+        const strefa = strzemiona.find((s) => s.odX === x) ?? wymagane(strzemiona.find((s) => s.doX === x), 'strefa strzemion');
 
         return (
           <g
@@ -262,8 +263,8 @@ export function Wymiary({ punkty, os, y }: { punkty: readonly number[]; os: OsX;
   return (
     <g className={css.wymiary}>
       {punkty.slice(1).map((x, i) => {
-        const [a, b] = [os.doPx(punkty[i]!), os.doPx(x)];
-        const tekst = zJednostka(x - punkty[i]!, 'polozenie');
+        const [a, b] = [os.doPx(wymagane(punkty[i], 'punkt wykresu')), os.doPx(x)];
+        const tekst = zJednostka(x - wymagane(punkty[i], 'punkt wykresu'), 'polozenie');
         const szer = szerokoscTekstu(tekst, PISMO) + 8;
         const srodek = (a + b) / 2;
 

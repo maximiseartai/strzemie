@@ -12,6 +12,7 @@ import { OSIE_XYZ, WZDLUZ_OSI, type WidokWzdluzOsi } from './osie.ts';
 import { iloczyn, osieKamery, type Kamera } from './rzut.ts';
 import { useUstepuje } from './useUstepuje.ts';
 import css from './znacznik.module.css';
+import { wymagane } from '@strzemie/silnik/krotki';
 
 const ZNAK: Record<IdWidoku, Znak> = { start: ZnakZUkosa, bok: ZnakZBoku, przod: ZnakZPrzodu, gora: ZnakZGory };
 
@@ -28,7 +29,7 @@ interface Props {
   dol: number;
 }
 
-const opis = (id: IdWidoku) => WIDOKI_KAMERY.find((w) => w.id === id)!;
+const opis = (id: IdWidoku) => wymagane(WIDOKI_KAMERY.find((w) => w.id === id), 'widok kamery');
 
 type Wymiary = (typeof WYMIARY_ZNACZNIKA)[keyof typeof WYMIARY_ZNACZNIKA];
 

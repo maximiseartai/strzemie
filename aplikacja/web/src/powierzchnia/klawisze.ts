@@ -12,6 +12,7 @@ import { patrz } from './widok.ts';
 import { otworzWpis, otworzWymiaryPiora } from './wpisy.ts';
 import { kratownicaNaEkranie } from './wynik.ts';
 import { wPolu } from '../ui/w-polu.ts';
+import { wymagane } from '@strzemie/silnik/krotki';
 
 export const KLAWISZ: Record<Narzedzie, string> = { obrys: 'R', podpora: 'U', sila: 'S', rozlozone: 'Q', pret: 'T' };
 const NARZEDZIE = Object.fromEntries(Object.entries(KLAWISZ).map(([n, k]) => [k.toLowerCase(), n as Narzedzie]));
@@ -91,7 +92,7 @@ function klawisz(e: KeyboardEvent): void {
     }
     const postaw = (a: number, b: number | null) => {
       const { pioro, cel } = ekran();
-      const od = pioro.at(-1)!;
+      const od = wymagane(pioro.at(-1), 'punkt pod piórem');
       if (b !== null) return postawRog({ x: doCm(od.x + a), y: doCm(od.y + b) });
       // Jedna liczba to długość krawędzi w stronę, w którą idzie kursor.
       const [dx, dy] = [(cel?.x ?? od.x + 1) - od.x, (cel?.y ?? od.y) - od.y];

@@ -8,6 +8,7 @@ import { linia, pole, przekroczenia, sciezkaPrzekroczenia, staleOdcinki, type Sk
 import { ekstremum, NAZWA_SKUTKU, type DaneWykresu, type Ekstremum } from '../wykresy/serie.ts';
 import { ladnyZakres, podzialki } from '../wykresy/skala.ts';
 import css from './notka.module.css';
+import { element, wymagane } from '@strzemie/silnik/krotki';
 
 const MARGINES = 18;
 /** Granica dużo dalsza od skutku spłaszczyłaby wykres, więc wtedy mówi o niej tylko opis. */
@@ -45,7 +46,7 @@ export function Wykres({ dane, stan, os, wysokosc, podpory }: { dane: DaneWykres
 
   const szczyty = uzyte.map((s) => {
     const [x, y] = [os.doPx(s.szczyt.x), py(s.szczyt.wartosc)];
-    const yGranicy = s.naWykresie ? py(s.granica![s.szczyt.i]! * s.znak) : Number.NaN;
+    const yGranicy = s.naWykresie ? py(wymagane(s.granica?.[s.szczyt.i], 'granica') * s.znak) : Number.NaN;
     const ciasnoPrzyGranicy = Math.abs(yGranicy - y) < 16;
     const nadPunktem = ciasnoPrzyGranicy !== py(s.znak) < py(0);
     const tekst = `${zJednostka(s.szczyt.wartosc, opis.format)} w ${zJednostka(s.szczyt.x, 'polozenie')}`;
@@ -53,7 +54,7 @@ export function Wykres({ dane, stan, os, wysokosc, podpory }: { dane: DaneWykres
     return { x, y, tekst, yPodpisu: y + (nadPunktem ? -7 : 15), rozmiar: szerokoscTekstu(tekst, PISMO) + 8 };
   });
 
-  const wJednymWierszu = szczyty.length === 2 && Math.abs(szczyty[0]!.yPodpisu - szczyty[1]!.yPodpisu) < PISMO + 4;
+  const wJednymWierszu = szczyty.length === 2 && Math.abs(wymagane(szczyty[0], 'szczyt').yPodpisu - wymagane(szczyty[1], 'szczyt').yPodpisu) < PISMO + 4;
   const wZakresie = (grupa: typeof szczyty): number[] => rozsun(grupa.map((q) => ({ srodek: q.x, rozmiar: q.rozmiar })), lewy, prawy, 0);
   const xPodpisu = wJednymWierszu ? wZakresie(szczyty) : szczyty.flatMap((q) => wZakresie([q]));
 
@@ -84,7 +85,7 @@ export function Wykres({ dane, stan, os, wysokosc, podpory }: { dane: DaneWykres
         </g>
         {uzyte.map((s, nr) => {
           const kierunek = Math.sign(py(s.znak) - py(0));
-          const { x, y, tekst } = szczyty[nr]!;
+          const { x, y, tekst } = wymagane(szczyty[nr], 'szczyt');
           const odcinki = s.naWykresie ? staleOdcinki(dane.x, s.granica!) : [];
           return (
             <g key={s.znak}>
@@ -95,7 +96,7 @@ export function Wykres({ dane, stan, os, wysokosc, podpory }: { dane: DaneWykres
                 );
               })}
               <circle className={css.szczyt} cx={x} cy={y} r={3.5} />
-              <text className={css.podpisSzczytu} x={xPodpisu[nr]} y={szczyty[nr]!.yPodpisu}>{tekst}</text>
+              <text className={css.podpisSzczytu} x={xPodpisu[nr]} y={wymagane(szczyty[nr], 'szczyt').yPodpisu}>{tekst}</text>
             </g>
           );
         })}
@@ -106,7 +107,7 @@ export function Wykres({ dane, stan, os, wysokosc, podpory }: { dane: DaneWykres
 
 /** Przy podporze norma porównuje z nośnością siłę mniejszą niż w obwiedni. */
 const porownywany = (skutek: Tablica, znak: 1 | -1, zredukowany: Tablica | null): Tablica =>
-  zredukowany ? skutek.map((v, i) => znak * Math.min(v * znak, zredukowany[i]!)) : skutek;
+  zredukowany ? skutek.map((v, i) => znak * Math.min(v * znak, element(zredukowany, i))) : skutek;
 
 const skonczone = (t: Tablica): number[] => Array.from(t).filter(Number.isFinite);
 

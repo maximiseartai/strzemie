@@ -17,6 +17,7 @@ import { KROK, podnies, przesunSile, przesunSlup, rozciagnij } from './ruchy.ts'
 import { ustaw, useStopa } from './stan.ts';
 import { Kolko, Uchwyt } from './Uchwyt.tsx';
 import css from './rysunek.module.css';
+import { wymagane } from '@strzemie/silnik/krotki';
 
 interface Props {
   u: Uklad;
@@ -127,8 +128,8 @@ function Wspornik({ o, E }: Wspolne) {
   if (!z) return null;
   const { obszar } = z.wspornik;
   const srodek = { L: obszar.reduce((s, q) => s + q.L, 0) / obszar.length, B: obszar.reduce((s, q) => s + q.B, 0) / obszar.length };
-  const [x, y] = E(srodek.L, o.stopa.stopnie[0]!.h, srodek.B);
-  return <g><path className={css.wspornik} d={sciezka(obszar.map((q) => E(q.L, o.stopa.stopnie[0]!.h, q.B)))} /><text className={css.wartosc} x={n(x)} y={n(y)} textAnchor="middle">M = {zJednostka(z.M, 'moment')}</text></g>;
+  const [x, y] = E(srodek.L, wymagane(o.stopa.stopnie[0], 'stopień swobody').h, srodek.B);
+  return <g><path className={css.wspornik} d={sciezka(obszar.map((q) => E(q.L, wymagane(o.stopa.stopnie[0], 'stopień swobody').h, q.B)))} /><text className={css.wartosc} x={n(x)} y={n(y)} textAnchor="middle">M = {zJednostka(z.M, 'moment')}</text></g>;
 }
 
 /** Boki ciągnie się za widoczną ścianę, a wysokość za skrajny górny róg. */
@@ -163,7 +164,7 @@ function Krawedzie({ u, o, k, E, waski }: Wspolne) {
     return <text key={q} className={css.wymiar} data-czynny={ciagnie === (q === 'L' ? 'bokL' : 'bokB') || undefined} x={n(x)} y={n(y - 6)} textAnchor="middle">{q} = {metry(p[q])} m</text>;
   };
   const pion = rzutKierunku(k, { x: 0, y: 1, z: 0 });
-  const gora = stopnie.at(-1)!;
+  const gora = wymagane(stopnie.at(-1), 'stopień swobody');
   const s = stopnie.length > 1 ? o.stopa.przesuniecie : { L: 0, B: 0 };
   const [gx, gy] = E(s.L - (strona.L * gora.L) / 2, o.h, s.B + (strona.B * gora.B) / 2);
   const [od, dokad] = zakresWysokosci(u);
@@ -209,7 +210,7 @@ function otoczka(p: readonly Px[]): Px[] {
   const s = p.toSorted((a, b) => a[0] - b[0] || a[1] - b[1]);
   const pol = (lista: readonly Px[]) => lista.reduce<Px[]>((w, q) => {
     while (w.length > 1) {
-      const [a, b] = [w.at(-2)!, w.at(-1)!];
+      const [a, b] = [wymagane(w.at(-2), 'wartość'), wymagane(w.at(-1), 'wartość')];
       if ((b[0] - a[0]) * (q[1] - a[1]) - (b[1] - a[1]) * (q[0] - a[0]) > 0) break;
       w.pop();
     }

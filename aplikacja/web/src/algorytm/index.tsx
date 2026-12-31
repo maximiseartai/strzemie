@@ -13,6 +13,7 @@ import { ListaZwijanych } from '../ui/Zwijane.tsx';
 import dane from './dane.json';
 import { BELEK_W_TESCIE, KOD, kodPierwszej, NA_SEKUNDE, POTWIERDZONE, TEST, type Wariant } from './wersja2.ts';
 import css from './algorytm.module.css';
+import { wymagane } from '@strzemie/silnik/krotki';
 
 const NAZWY: Record<Wielkosc, string> = { m_rd_knm: 'Zginanie', v_rd_kn: 'Ścinanie', t_rd_knm: 'Skręcanie', w_k_mm: 'Rysa', f_mm: 'Ugięcie' };
 const zdane = dane.wielkosci.filter((w) => w.spelnia).length;
@@ -93,9 +94,9 @@ function TaBelka() {
               {wiersze.map(({ pole, nazwa, format }) => (
                 <tr key={pole}>
                   <th scope="row">{nazwa}</th>
-                  <td>{zJednostka(opinia.silnik[pole]!, format)}</td>
-                  <td>{liczba(opinia.wyniki[pole]!, format)}</td>
-                  <td className={css.roznica}>{procent(100 * Math.abs(opinia.roznica[pole]!))}</td>
+                  <td>{zJednostka(wymagane(opinia.silnik[pole], 'wynik silnika'), format)}</td>
+                  <td>{liczba(wymagane(opinia.wyniki[pole], 'wynik'), format)}</td>
+                  <td className={css.roznica}>{procent(100 * Math.abs(wymagane(opinia.roznica[pole], 'różnica')))}</td>
                 </tr>
               ))}
             </tbody>

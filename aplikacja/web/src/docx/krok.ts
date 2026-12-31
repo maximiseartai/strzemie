@@ -1,4 +1,5 @@
 import { kawalki, podzielNaWiersze, samZnak, zWartosci, type KawalekWzoru, type Wezel } from '@strzemie/wymiana';
+import { wymagane } from '@strzemie/silnik/krotki';
 
 const NAJWIECEJ_ZNAKOW_WZORU = 68;
 
@@ -51,9 +52,9 @@ function wierszeKroku({ symbol, wzor, podstawienie, wartosc }: ZapisKroku): Wier
   const toSymbol = lewa.length > 0 && tekst(s).startsWith(tekst(lewa));
   const wzorNaSymbol = i < 0 ? (toSymbol ? [] : w) : prawa;
 
-  if (i < 0 || (toSymbol && tekst([w[i]!]) === '=' && !prawa.some(jestRelacja))) return [[[...kawalki(s), ...rowna(jestLiczba(wzorNaSymbol) ? [] : kawalki(wzorNaSymbol))], [...rowna(zLiczbami), ...wynik]]];
+  if (i < 0 || (toSymbol && tekst([wymagane(w[i], 'wartość')]) === '=' && !prawa.some(jestRelacja))) return [[[...kawalki(s), ...rowna(jestLiczba(wzorNaSymbol) ? [] : kawalki(wzorNaSymbol))], [...rowna(zLiczbami), ...wynik]]];
 
-  const podstawienieDajeSymbol = toSymbol || tekst(prawa) === tekst(s) || (jestStosunkiem(s) && p.length === 1 && nazwa(p[0]!) === 'mfrac');
+  const podstawienieDajeSymbol = toSymbol || tekst(prawa) === tekst(s) || (jestStosunkiem(s) && p.length === 1 && nazwa(wymagane(p[0], 'wartość')) === 'mfrac');
 
   if (podstawienieDajeSymbol) return [[kawalki(w)], policzony];
 

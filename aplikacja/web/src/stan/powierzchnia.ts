@@ -2,6 +2,7 @@
 import { create } from './magazyn.ts';
 import type { Powierzchnia } from '@strzemie/powierzchnie';
 import { useProjekt, type Zrodlo } from './projekt.ts';
+import { wymagane } from '@strzemie/silnik/krotki';
 
 interface StanPowierzchni {
   /** null = na ekranie jest coś innego. */
@@ -35,7 +36,7 @@ export const zakonczGestPowierzchni = (): void => { if (usePowierzchnia.getState
 
 /** Przerwany gest nie zostawia śladu, także w historii. */
 export function odwolajGestPowierzchni(): void {
-  usePowierzchnia.setState((s) => (s.gest !== null && s.przeszlosc.length > 0 ? { powierzchnia: s.przeszlosc.at(-1)!, przeszlosc: s.przeszlosc.slice(0, -1), gest: null } : s));
+  usePowierzchnia.setState((s) => (s.gest !== null && s.przeszlosc.length > 0 ? { powierzchnia: wymagane(s.przeszlosc.at(-1), 'poprzedni stan'), przeszlosc: s.przeszlosc.slice(0, -1), gest: null } : s));
 }
 
 export function cofnijPowierzchnie(): void {

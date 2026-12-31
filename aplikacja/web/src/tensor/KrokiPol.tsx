@@ -20,6 +20,7 @@ import { Szeroki } from '../przemieszczenia/KrokiMacierzy.tsx';
 import { W4 } from '../przemieszczenia/liczby.ts';
 import type { StanTensora, TrzyZapisy } from './stan.ts';
 import { macierzWpisow, tensorTex, wielomianTex } from './zapis.ts';
+import { wymagane } from '@strzemie/silnik/krotki';
 
 function odczytany(zapis: string): Wielomian | null {
   const wynik = odczytajWielomian(zapis);
@@ -44,7 +45,7 @@ export function odczytanyTensor(zapisy: StanTensora['poleNaprezen']): PoleTensor
     pole[s] = w;
   }
 
-  return { 11: pole['11']!, 22: pole['22']!, 33: pole['33']!, 12: pole['12']!, 13: pole['13']!, 23: pole['23']! };
+  return { 11: wymagane(pole['11'], 'pole'), 22: wymagane(pole['22'], 'pole'), 33: wymagane(pole['33'], 'pole'), 12: wymagane(pole['12'], 'pole'), 13: wymagane(pole['13'], 'pole'), 23: wymagane(pole['23'], 'pole') };
 }
 
 function miejsceSlowami(m: MiejsceBezOdksztalcen): string {
@@ -114,8 +115,8 @@ export function KrokiRownowagi({ rownania }: { rownania: readonly RownanieRownow
                 <div key={i}>
                   <h4>Kierunek {i + 1}</h4>
                   <Szeroki opis={`Równanie ${i + 1}`} tex={`${OSIE.map((j) => `\\frac{\\partial\\sigma_{${j + 1}${i + 1}}}{\\partial x_${j + 1}}`).join(' + ')} + G_${i + 1} = 0`} />
-                  <Szeroki opis={`Równanie ${i + 1} z liczbami`} tex={`${rownania[i]!.pochodne.map((w) => `(${wielomianTex(w)})`).join(' + ')} + (${wielomianTex(rownania[i]!.silaObjetosciowa)}) = ${wielomianTex(rownania[i]!.suma)}`} />
-                  <p data-dobrze={rownania[i]!.suma.length === 0 || undefined}>{rownania[i]!.suma.length === 0 ? 'Równanie jest spełnione w każdym punkcie.' : 'Równanie nie jest spełnione. W tym kierunku brakuje siły albo naprężenia są źle zapisane.'}</p>
+                  <Szeroki opis={`Równanie ${i + 1} z liczbami`} tex={`${wymagane(rownania[i], 'równanie').pochodne.map((w) => `(${wielomianTex(w)})`).join(' + ')} + (${wielomianTex(wymagane(rownania[i], 'równanie').silaObjetosciowa)}) = ${wielomianTex(wymagane(rownania[i], 'równanie').suma)}`} />
+                  <p data-dobrze={wymagane(rownania[i], 'równanie').suma.length === 0 || undefined}>{wymagane(rownania[i], 'równanie').suma.length === 0 ? 'Równanie jest spełnione w każdym punkcie.' : 'Równanie nie jest spełnione. W tym kierunku brakuje siły albo naprężenia są źle zapisane.'}</p>
                 </div>
               ))}
             </>

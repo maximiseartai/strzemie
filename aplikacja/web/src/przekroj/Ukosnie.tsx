@@ -7,6 +7,7 @@ import { najblizszaStacja } from './odczyt.ts';
 import type { Uklad } from './uklad.ts';
 import css from './przekroj.module.css';
 import { zKropka } from '@strzemie/silnik/zapis';
+import { element, wymagane } from '@strzemie/silnik/krotki';
 
 type Punkt = readonly [number, number];
 type OsNaRysunku = { a: Punkt; b: Punkt; sciskana: string; rozciagana: string };
@@ -21,7 +22,7 @@ export function osNaRysunku({ os, naroza = [] }: Pick<StanPrzekroju, 'os' | 'nar
   const srodek: Punkt = [u.z(punkt.z), u.y(punkt.y)];
   const D = 4 * (u.dol - u.gora + u.przekroj.do);
   const [p, q]: [Punkt, Punkt] = [[srodek[0] - kx * D, srodek[1] - ky * D], [srodek[0] + kx * D, srodek[1] + ky * D]];
-  const sciskane = naroza.reduce((m, n) => (n.epsilon < m.epsilon ? n : m), naroza[0]!);
+  const sciskane = naroza.reduce((m, n) => (n.epsilon < m.epsilon ? n : m), wymagane(naroza[0], 'naroże'));
   const [sx, sy] = [u.z(sciskane.z) - srodek[0], u.y(sciskane.y) - srodek[1]];
   const znak = Math.sign(-ky * sx + kx * sy) || 1;
   const [nx, ny] = [-ky * znak * D, kx * znak * D];
@@ -36,7 +37,7 @@ export function osNaRysunku({ os, naroza = [] }: Pick<StanPrzekroju, 'os' | 'nar
 /** Odległości wzdłuż prostej, w których przecina ona obrys. */
 function przeciecia(obrys: readonly Punkt[], [x0, y0]: Punkt, [kx, ky]: Punkt): number[] {
   const wynik = obrys.flatMap(([ax, ay], i) => {
-    const [bx, by] = obrys[(i + 1) % obrys.length]!;
+    const [bx, by] = wymagane(obrys[(i + 1) % obrys.length], 'naroże');
     const [da, db] = [(ay - y0) * kx - (ax - x0) * ky, (by - y0) * kx - (bx - x0) * ky];
     if (da * db > 0 || da === db) return [];
     const t = da / (da - db);
@@ -91,7 +92,7 @@ export function naKrzywej(punkty: readonly Punkt[], My: number, Mz: number): Pun
   const [ky, kz] = [My / dl, Mz / dl];
   let naj = 0;
   punkty.forEach(([y1, z1], i) => {
-    const [y2, z2] = punkty[(i + 1) % punkty.length]!;
+    const [y2, z2] = wymagane(punkty[(i + 1) % punkty.length], 'punkt wykresu');
     const [da, db] = [y1 * kz - z1 * ky, y2 * kz - z2 * ky];
     if (da * db > 0 || da === db) return;
     const t = da / (da - db);
@@ -107,7 +108,7 @@ export function nosnoscUkosna({ x: stacje, krzywe, stany: { sgn } }: Analiza, se
   const n = N?.[i] ?? 0;
   const sekcji = (krzywe ?? []).filter((k) => k.sekcja === sekcjaStacji[i]);
   const krzywa = sekcji.reduce<(typeof sekcji)[number] | null>((a, b) => (a && Math.abs(a.N - n) <= Math.abs(b.N - n) ? a : b), null);
-  return krzywa && { punkty: krzywa.punkty as readonly Punkt[], N: krzywa.N, My: M[i]!, Mz: bok?.M[i] ?? 0 };
+  return krzywa && { punkty: krzywa.punkty as readonly Punkt[], N: krzywa.N, My: element(M, i), Mz: bok?.M[i] ?? 0 };
 }
 
 /** Każdy punkt wewnątrz krzywej przekrój przeniesie. Odcinek od zera przez obciążenie do krzywej pokazuje, ile jeszcze zostało. */

@@ -4,6 +4,7 @@ import {
 } from '@strzemie/silnik';
 import { LIMITY, stropObciazenia, wolnyId } from '../dane/edycja.ts';
 import { useProjekt } from '../stan/projekt.ts';
+import { wymagane } from '@strzemie/silnik/krotki';
 
 export const obciazeniaZeStropu = (p: Pick<Projekt, 'obciazenia'>, id: string): Obciazenie[] => p.obciazenia.filter((o) => stropObciazenia(o)?.id === id);
 
@@ -34,7 +35,7 @@ export function dodajStrop(p: Projekt): { projekt: Projekt; id: string } {
   const miejsce = zastepowane[0] ? p.obciazenia.indexOf(zastepowane[0]) : p.obciazenia.length;
   const obciazenia = p.obciazenia.toSpliced(miejsce, 0, ...obciazeniaStropu(strop, p.belka)).filter((o) => !zastepowane.includes(o));
   const projekt = { ...p, obciazenia };
-  return { projekt, id: obciazeniaZeStropu(projekt, id)[0]!.id };
+  return { projekt, id: wymagane(obciazeniaZeStropu(projekt, id)[0], 'obciążenie ze stropu').id };
 }
 
 /** Rozkład z płyty na czterech bokach zależy od długości przęseł, a αA od powierzchni, więc po zmianie belki liczą się od nowa. */

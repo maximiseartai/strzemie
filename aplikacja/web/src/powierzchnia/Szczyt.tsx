@@ -9,6 +9,7 @@ import { zmienObciazenie, type Obciazenie } from '@strzemie/edycja/powierzchnia'
 import { zaznacz, useEkran } from './stan.ts';
 import { SIATKI, useSzczyt } from './wynik.ts';
 import css from './powierzchnia.module.css';
+import { wymagane } from '@strzemie/silnik/krotki';
 
 const SLAD = 200;
 const NAZWY = ['Rzadka', 'Zwykła', 'Gęsta'] as const;
@@ -51,12 +52,12 @@ function Wycinek({ siatka, srodek }: { siatka: Siatka | null; srodek: Punkt }) {
   const d = useMemo(() => {
     if (!siatka) return '';
     const { x, y, trojkaty } = siatka;
-    const X = (i: number) => Math.round((x[i]! - srodek.x + ZASIEG) * 1000) / 10;
-    const Y = (i: number) => Math.round((srodek.y + ZASIEG - y[i]!) * 1000) / 10;
+    const X = (i: number) => Math.round((wymagane(x[i], 'położenie') - srodek.x + ZASIEG) * 1000) / 10;
+    const Y = (i: number) => Math.round((srodek.y + ZASIEG - wymagane(y[i], 'rzędna')) * 1000) / 10;
     let s = '';
     for (let t = 0; t < trojkaty.length; t += 3) {
-      const n = [trojkaty[t]!, trojkaty[t + 1]!, trojkaty[t + 2]!] as const;
-      if (n.every((i) => Math.abs(x[i]! - srodek.x) > ZASIEG || Math.abs(y[i]! - srodek.y) > ZASIEG)) continue;
+      const n = [wymagane(trojkaty[t], 'trójkąt'), wymagane(trojkaty[t + 1], 'trójkąt'), wymagane(trojkaty[t + 2], 'trójkąt')] as const;
+      if (n.every((i) => Math.abs(wymagane(x[i], 'położenie') - srodek.x) > ZASIEG || Math.abs(wymagane(y[i], 'rzędna') - srodek.y) > ZASIEG)) continue;
       s += `M${X(n[0])} ${Y(n[0])}L${X(n[1])} ${Y(n[1])}L${X(n[2])} ${Y(n[2])}Z`;
     }
     return s;

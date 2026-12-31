@@ -4,6 +4,7 @@ import type { OsX } from '../os-x.ts';
 import { PISMO, szerokoscTekstu } from '../ui/etykiety.ts';
 import type { DaneWykresu } from './serie.ts';
 import { linia, type Skala } from './sciezki.ts';
+import { element, wymagane } from '@strzemie/silnik/krotki';
 
 export interface PodpisPodpory {
   /** Lewy brzeg i środek wiersza, px. */
@@ -20,7 +21,7 @@ export interface PodpisPodpory {
 export function sciezkaWOsi({ x, nadPodporami }: { x: DaneWykresu['x']; nadPodporami?: DaneWykresu['nadPodporami'] | undefined }, px: Skala, py: Skala): string {
   if (!nadPodporami) return '';
   const { MminWOsi, podpory } = nadPodporami;
-  return linia(x, MminWOsi.map((v, i) => (podpory.some((p) => x[i]! >= p.od - 1e-9 && x[i]! <= p.do + 1e-9) ? v : Number.NaN)), px, py);
+  return linia(x, MminWOsi.map((v, i) => (podpory.some((p) => wymagane(x[i], 'położenie') >= p.od - 1e-9 && wymagane(x[i], 'położenie') <= p.do + 1e-9) ? v : Number.NaN)), px, py);
 }
 
 const WIERSZ = 16;
@@ -43,8 +44,8 @@ export function podpisyNadPodporami(dane: DaneWykresu, os: OsX, py: Skala, wysok
     const ramie = (znak: 1 | -1): number => {
       const lico = znak > 0 ? p.do : p.od;
       let i = znak > 0 ? x.findIndex((v) => v >= lico - 1e-9) : x.findLastIndex((v) => v <= lico + 1e-9);
-      while (przesunieta && i + znak >= 0 && i + znak < x.length && -przesunieta.min[i]! > 0.93 * p.przyjety) i += znak;
-      return x[i]!;
+      while (przesunieta && i + znak >= 0 && i + znak < x.length && -element(przesunieta.min, i) > 0.93 * p.przyjety) i += znak;
+      return wymagane(x[i], 'położenie');
     };
     const [prawe, lewe] = [os.doPx(ramie(1)) + ODSTEP, os.doPx(ramie(-1)) - ODSTEP - szer];
     const poczatek = [prawe, lewe].find((v) => v >= os.doPx(0) && v + szer <= os.szerokosc - 4 && !zajete.some((z) => v < z.do + ODSTEP && v + szer > z.od - ODSTEP));
