@@ -54,6 +54,12 @@
     "aplikacja/web/src/uklad/wynik.ts": [
       "widziany"
     ],
+    "aplikacja/web/src/uklad/poprawki.ts": [
+      "liczenie",
+      "naEkranie",
+      "doliczPoprawki",
+      "useCzekaNaPoprawki"
+    ],
     "aplikacja/web/src/teczka/sprawdzanie.ts": [
       "liczenie",
       "nieUdaloSie",

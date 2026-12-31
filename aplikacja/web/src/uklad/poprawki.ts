@@ -18,11 +18,15 @@ export interface UmowaPoprawek {
 
 let ostatnie: (PytanieOPoprawki & { readonly poprawki: PoprawkiRamy }) | null = null;
 
+const pokazane = (pytanie: PytanieOPoprawki, poprawki: PoprawkiRamy): void => {
+  ostatnie = poprawki.naPretach.size > 0 ? { ...pytanie, poprawki } : null;
+};
+
 const liczenie = kolejkaWatku<UmowaPoprawek>(() => new Pracownik(), {
   toSamo: (a, b) => a.u === b.u,
-  zapamietaj: ({ u, sesja }, { wynik }) => {
-    zapamietajPoprawki(u, wynik);
-    ostatnie = { u, sesja, poprawki: wynik };
+  zapamietaj: (pytanie, { wynik }) => {
+    zapamietajPoprawki(pytanie.u, wynik);
+    pokazane(pytanie, wynik);
     ramaPoliczona();
   },
 });
@@ -30,8 +34,16 @@ const liczenie = kolejkaWatku<UmowaPoprawek>(() => new Pracownik(), {
 const teSamePrety = (a: Uklad, b: Uklad): boolean => a.prety.length === b.prety.length && a.prety.every((p, k) => p.id === b.prety[k]?.id);
 
 export const naEkranie: ZrodloPoprawek = (u) => {
-  if (!liczySieWTle(u)) return odRazu(u);
-  const poprzednie = ostatnie?.sesja === useUklad.getState().sesja && teSamePrety(ostatnie.u, u) ? ostatnie : null;
+  const { sesja } = useUklad.getState();
+
+  if (!liczySieWTle(u)) {
+    const gotowe = odRazu(u);
+    pokazane({ u, sesja }, gotowe.poprawki);
+
+    return gotowe;
+  }
+
+  const poprzednie = ostatnie?.sesja === sesja && teSamePrety(ostatnie.u, u) ? ostatnie : null;
 
   return poprzednie ? { poprawki: poprzednie.poprawki, stan: 'poprzednie' } : { poprawki: BEZ_POPRAWEK, stan: 'brak' };
 };

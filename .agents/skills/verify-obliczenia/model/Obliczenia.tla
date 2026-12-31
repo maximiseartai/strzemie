@@ -10,6 +10,7 @@ vars == <<miejsce, pytanie, zmian, awarii, watek, liczone, czeka, ekran, pamiec,
 Zasady == [
   suwak |-> {"kodZSieci", "rozgrzewa", "odchodzi", "stojacaZostaje"},
   obwiednia |-> {"pamieta"},
+  rama |-> {"pamieta", "pamietaPorazke"},
   wybor |-> {"odchodzi", "pamieta"},
   strop |-> {"pamietaOstatni", "pokazujeTylkoObecne"},
   zadania |-> {"kodZSieci", "odchodzi", "stojacaZostaje", "kawalki", "przerywaPoKawalku"},
@@ -132,7 +133,7 @@ CzekaNaToSamo == {k \in Pytajacy : ~Ma("kazdePytanieNowe") /\ czeka[k] = liczone
 BezCzekajacychNaToSamo == [k \in Pytajacy |-> IF k \in CzekaNaToSamo THEN NIC ELSE czeka[k]]
 
 Zapamietane(co, kto) ==
-  IF Ma("pamieta") /\ co = "liczba" THEN [pamiec EXCEPT ![liczone.z] = co]
+  IF Ma("pamieta") /\ (co = "liczba" \/ Ma("pamietaPorazke")) THEN [pamiec EXCEPT ![liczone.z] = co]
   ELSE IF Ma("pamietaOstatni") /\ kto # {} THEN [q \in Pytania |-> IF q = liczone.z THEN co ELSE NIC]
   ELSE pamiec
 
