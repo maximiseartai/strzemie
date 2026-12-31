@@ -13,6 +13,8 @@ import { jestUkladem, type BelkaAlboUklad } from '../stan/dokument.ts';
  */
 export interface Temperatury { naZewnatrz: number; wSrodku: number; montaz: number; prety?: Readonly<Record<string, readonly [gora: number, dol: number]>> }
 
+export type RuchPodpory = Record<'x' | 'y' | 'wokolZ', number>;
+
 export interface Zadanie {
   uklad: Uklad;
   temperatury: Temperatury | null;
@@ -131,10 +133,23 @@ export const temperaturyPreta = (uklad: Uklad, pret: Pret, t: Temperatury): read
 export function zlozUklad({ uklad: zadany, temperatury: t, profile }: Zadanie): Uklad {
   const uklad = profile ? zProfilami(zadany, profile) : zadany;
   if (!t) return uklad;
+
   return {
     ...uklad,
-    obciazenia: [...uklad.obciazenia.filter((o) => przyczynaObciazenia(o) !== 'temperatura'), ...uklad.prety.map((q): ObciazenieUkladu => {
-      return { id: `t-${q.id}`, przypadek: uklad.przypadki[0]!.id, rodzaj: 'temperatura', prety: [q.id], ...temperaturaZPomiarow(...temperaturyPreta(uklad, q, t), t.montaz) };
-    })],
+    obciazenia: [...uklad.obciazenia, ...uklad.prety.map((q): ObciazenieUkladu =>
+      ({ id: `t-${q.id}`, przypadek: uklad.przypadki[0]!.id, rodzaj: 'temperatura', prety: [q.id], ...temperaturaZPomiarow(...temperaturyPreta(uklad, q, t), t.montaz) }))],
   };
+}
+
+export const bezTemperatury = (z: Zadanie): Zadanie => ({ ...z, temperatury: null, uklad: { ...z.uklad, obciazenia: z.uklad.obciazenia.filter((o) => przyczynaObciazenia(o) !== 'temperatura') } });
+
+export const zPomiarami = (z: Zadanie, temperatury: Temperatury): Zadanie => ({ ...bezTemperatury(z), temperatury });
+
+export const podmienObciazenie = (z: Zadanie, nowe: ObciazenieUkladu): Zadanie => ({ ...z, uklad: { ...z.uklad, obciazenia: z.uklad.obciazenia.map((o) => (o.id === nowe.id ? { ...nowe, przypadek: o.przypadek } : o)) } });
+
+export function zRuchemPodpory(z: Zadanie, wezel: string, ruch: RuchPodpory): Zadanie {
+  const reszta = z.uklad.obciazenia.filter((o) => o.rodzaj !== 'osiadanie' || o.wezel !== wezel);
+  const stoi = Object.values(ruch).every((v) => v === 0);
+
+  return { ...z, uklad: { ...z.uklad, obciazenia: stoi ? reszta : [...reszta, { id: `osiadanie-${wezel}`, przypadek: z.uklad.przypadki[0]!.id, rodzaj: 'osiadanie', wezel, ruch }] } };
 }

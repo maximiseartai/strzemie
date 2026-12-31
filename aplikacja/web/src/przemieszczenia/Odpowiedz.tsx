@@ -1,7 +1,7 @@
 /** Jedno zdanie, po które ktoś tu przyszedł, i jeden następny krok. W metodzie sił także równanie, które zmienia się razem z rysunkiem. */
 import { Link2, Pause, Play, Undo2 } from 'lucide-react';
-import type { Policzony, UkladZmienny } from '@strzemie/uklady';
-import { NAZWA_PRZYCZYNY, rodzajKierunku, ruchPunktu, rownania, stronaKierunku, szczeliny, tex4, texNazwy, WZAJEMNY, type Kierunek, type MetodaSil, type ZadaniePrzemieszczenia } from '@strzemie/metody';
+import { skalaRuchu, type Policzony, type UkladZmienny } from '@strzemie/uklady';
+import { NAZWA_PRZYCZYNY, odPrzyczyn, rodzajKierunku, ruchPunktu, rownania, stronaKierunku, szczeliny, tex4, texNazwy, WZAJEMNY, type Kierunek, type MetodaSil, type ZadaniePrzemieszczenia } from '@strzemie/metody';
 import { Wzor } from '../obliczenia/Wzor.tsx';
 import { useKolysanie } from '../stan/kolysanie.ts';
 import { Przycisk, Przyciski, Segmenty } from '../ui/index.tsx';
@@ -22,7 +22,7 @@ export function WyborPrzyczyny({ podstawa: { dostepne, wybrana } }: { podstawa: 
 
 export function OdpowiedzPunktu({ podstawa, zadanie, kierunek, nazwa }: { podstawa: Podstawa; zadanie: ZadaniePrzemieszczenia; kierunek: Kierunek; nazwa: string }) {
   const v = ruchPunktu(zadanie, podstawa.przyczyny, kierunek);
-  const { liczba, strona } = ruchSlowami(v, kierunek);
+  const { liczba, strona } = ruchSlowami(v, kierunek, skalaRuchu(zadanie.wynik, odPrzyczyn(zadanie.wynik, podstawa.przyczyny).stan));
   const pret = 'pret' in zadanie.punkt && podstawa.kratownica;
   const koniec = stronaKierunku(kierunek);
   return (

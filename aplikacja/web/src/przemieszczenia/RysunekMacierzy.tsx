@@ -3,7 +3,7 @@
  * i pokazuje reakcję w kierunku i, bo tym ta liczba jest.
  */
 import { useMemo, type KeyboardEvent } from 'react';
-import type { Uklad } from '@strzemie/uklady';
+import { bezResztek, type Uklad } from '@strzemie/uklady';
 import { przyczynaObciazenia, stanPrzyQ, wszystkiePrzemieszczenia, zredukowany, type MetodaMacierzowa } from '@strzemie/metody';
 import { grot, luk } from '../schemat/ksztalty.ts';
 import { TELEFON } from '../stan/widok.ts';
@@ -133,7 +133,7 @@ function Mapa({ m, litery }: { m: MetodaMacierzowa; litery: string }) {
           </g>
         ) : null))}
         {m.przemieszczenia.flatMap((_, i) => m.przemieszczenia.map((_q, j) => {
-          const ile = wPolu(m, i, j).filter((q) => Math.abs(q.ile) > 1e-9 * m.porownawcza).length;
+          const ile = wPolu(m, i, j).filter((q) => bezResztek(q.ile, m.porownawcza) !== 0).length;
           const zapalone = czynny !== undefined && czynny.numery.includes(i) && czynny.numery.includes(j);
           return <rect key={`${i}-${j}`} className={css.polek} data-ile={Math.min(ile, 2)} data-zapalone={zapalone || undefined} data-wskazane={(pole?.[0] === i && pole[1] === j) || undefined} data-skreslone={(etap !== 'calosc' && !(wolne.has(i) && wolne.has(j))) || undefined} x={OPIS + j * bok + 1} y={OPIS + i * bok + 1} width={bok - 2} height={bok - 2} rx={2} />;
         }))}
@@ -152,8 +152,8 @@ function OpisPola({ m, litery }: { m: MetodaMacierzowa; litery: string }) {
     const liczby = [...skladniki.map((q) => W4(q.ile / m.porownawcza)), ...(typeof podpora === 'number' ? [`${W4(podpora / m.porownawcza)} ze sprężyny`] : [])];
     return (
       <>
-        <b>k<sub>{i + 1},{j + 1}</sub> = {W4(m.K[i]![j]! / m.porownawcza)} {litery}</b>
-        <span>{liczby.length > 1 ? `${liczby.join(' + ').replaceAll('+ \u2212', '\u2212 ')}, pręty ${skladniki.map((q) => q.e.nr + 1).join(' i ')}` : skladniki.length === 1 ? `${m.K[i]![j] === 0 || Math.abs(m.K[i]![j]!) < 1e-9 * m.porownawcza ? 'zero ' : ''}z pręta ${skladniki[0]!.e.nr + 1}` : 'tych węzłów nie łączy żaden pręt'}</span>
+        <b>k<sub>{i + 1},{j + 1}</sub> = {W4(bezResztek(m.K[i]![j]!, m.porownawcza) / m.porownawcza)} {litery}</b>
+        <span>{liczby.length > 1 ? `${liczby.join(' + ').replaceAll('+ \u2212', '\u2212 ')}, pręty ${skladniki.map((q) => q.e.nr + 1).join(' i ')}` : skladniki.length === 1 ? `${bezResztek(m.K[i]![j]!, m.porownawcza) === 0 ? 'zero ' : ''}z pręta ${skladniki[0]!.e.nr + 1}` : 'tych węzłów nie łączy żaden pręt'}</span>
       </>
     );
   }

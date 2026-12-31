@@ -68,10 +68,9 @@ export function RysunekPrzekroju({ podstawa: { uklad, przyczyny }, rachunek, pre
       uklad={uklad} margines={marginesy(uklad, telefon)} najwyzej={najwyzej} opis="Konstrukcja przecięta w wybranym miejscu" poczatkowa={900} svg={{ className: css.glowny }}
       nad={(rzut) => {
         const [px, py] = punktPreta(pretNaEkranie(uklad, wzory.nr, rzut), x);
-        const zero = (v: number) => (Math.abs(v) < 1e-6 ? 0 : v);
         return (
           <dl className={css.odczytPrzekroju} style={{ '--x': `${px}px`, '--y': `${py}px` } as React.CSSProperties} aria-label="Siły w przekroju">
-            {([['N', sily.N, 'kN'], [poprzeczna, sily.T, 'kN'], ['M', sily.M, 'kNm']] as const).map(([litera, v, jednostka]) => <div key={litera}><dt>{litera}</dt><dd>{zJednostka(zero(v), jednostka)}</dd></div>)}
+            {([['N', sily.N, 'kN'], [poprzeczna, sily.T, 'kN'], ['M', sily.M, 'kNm']] as const).map(([litera, v, jednostka]) => <div key={litera}><dt>{litera}</dt><dd>{zJednostka(v, jednostka)}</dd></div>)}
           </dl>
         );
       }}
