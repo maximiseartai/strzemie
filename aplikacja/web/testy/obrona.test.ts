@@ -108,7 +108,7 @@ describe('rysunek przed i po', () => {
   });
 });
 
-type Krok = Pytanie['krok']['krok'];
+type Krok = NonNullable<Pytanie['krok']['krok']>;
 
 const zKrokow = (kroki: readonly Krok[]) => kroki.map((k) => k.wynik);
 

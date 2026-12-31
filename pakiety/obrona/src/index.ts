@@ -12,7 +12,7 @@ export { kierunek, liczbyZmiany, ocen, odpowiedzSlownie, opcje, wlasciwyNr, type
 
 export { PYTAN_W_ROZMOWIE, ulozRozmowe } from './rozmowa.ts';
 
-export { type Liczba, type Miejsce, type RodzajElementu, type Slad } from './slad.ts';
+export { type LiczbaZMiejscem, type Miejsce, type RodzajElementu, type Slad } from './slad.ts';
 
 export type { Zdanie } from './zdanie.ts';
 

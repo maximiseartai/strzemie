@@ -1,10 +1,10 @@
 import type { Uklad } from '@strzemie/uklady';
 import { skladnik, type Pytanie } from './pytanie.ts';
-import { Liczba, Slad } from './slad.ts';
+import { LiczbaZMiejscem, Slad, type LiczbaZWzorem } from './slad.ts';
 import { grubszaStopa, wiekszaStopa } from './zmiany.ts';
 import { Nazwa, Zdanie } from './zdanie.ts';
 
-const zeStopy = (s: Slad | null, rozdzial: string, symbol: string, ktory: 'pierwszy' | 'ostatni' = 'pierwszy'): Liczba | null => s && Liczba.zRozdzialu(s, rozdzial, symbol, ktory);
+const zeStopy = (s: Slad | null, rozdzial: string, symbol: string, ktory: 'pierwszy' | 'ostatni' = 'pierwszy'): LiczbaZWzorem | null => s && LiczbaZMiejscem.zRozdzialu(s, rozdzial, symbol, ktory);
 
 export function pytaniaStopy(u: Uklad, wezel: string): Pytanie[] {
   const slad = Slad.stopy(u, wezel);
@@ -14,7 +14,7 @@ export function pytaniaStopy(u: Uklad, wezel: string): Pytanie[] {
   const wspolne = { element: 'stopa', rozumienie: false, cwiczenie: null, zmiana: null } as const;
   const wynik: (Pytanie | null)[] = [];
 
-  const [mimosrod, rdzen] = [Liczba.zWarunku(slad, 'rdzenStopy', 'wartosc'), Liczba.zWarunku(slad, 'rdzenStopy', 'granica')];
+  const [mimosrod, rdzen] = [LiczbaZMiejscem.zWarunku(slad, 'rdzenStopy', 'wartosc'), LiczbaZMiejscem.zWarunku(slad, 'rdzenStopy', 'granica')];
 
   wynik.push(mimosrod && rdzen && {
     ...wspolne, id: 'stopa-rdzen', tresc: Zdanie.z('Czy od obciążeń stałych cała podstawa stopy ', nazwa, ' dociska grunt?'),

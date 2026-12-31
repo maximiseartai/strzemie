@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent, type RefObject } from 'react';
 import { NumberField } from '@base-ui/react/number-field';
 import { ArrowRight, Calculator, Check, CircleQuestionMark } from 'lucide-react';
-import { ocen, opcje, wlasciwyNr, type Liczba, type Ocena, type OdpowiedzStudenta, type Pytanie, type Skladnik, type Zmiana } from '@strzemie/obrona';
+import { ocen, opcje, wlasciwyNr, type LiczbaZMiejscem, type Ocena, type OdpowiedzStudenta, type Pytanie, type Skladnik, type Zmiana } from '@strzemie/obrona';
 import type { Uklad } from '@strzemie/uklady';
 import { Tekst } from '../obliczenia/Tekst.tsx';
 import { Wzor } from '../obliczenia/Wzor.tsx';
@@ -49,8 +49,8 @@ function Skladniki({ zmiana }: { zmiana: Zmiana }) {
   );
 }
 
-function Krok({ liczba: { krok } }: { liczba: Liczba }) {
-  if (krok.wzor === '') return null;
+function Krok({ liczba: { krok } }: { liczba: LiczbaZMiejscem }) {
+  if (!krok || krok.wzor === '') return null;
 
   return (
     <div className={css.krok}>

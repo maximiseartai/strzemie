@@ -9,8 +9,8 @@ import { pracujacy, type Model, type Sekcja } from '../model.ts';
 import { kawalkiW, type KawalekPreta } from '../przekroj/kawalki.ts';
 import type { PretWPrzekroju } from '../przekroj/prety.ts';
 import type { Krok } from '../wyniki.ts';
-import { krokSilyWPretach, OPIS_RAMIENIA } from './kroki-ramienia.ts';
-import { fcd, fyd, opiszZwezenie, polePretow, tex, wysokoscUzyteczna, type Strona } from './wspolne.ts';
+import { fcd, fyd, opiszZwezenie, polePretow, wysokoscUzyteczna, type Strona } from './wspolne.ts';
+import { opiszZginanie } from './zginanie-kroki.ts';
 
 /**
  * `stalPlynie`: skrajny pręt osiąga f_yd, zanim beton się zmiażdży, więc belka ostrzega ugięciem i rysami.
@@ -90,16 +90,12 @@ export function nosnoscZginania(model: Model, sekcja: Sekcja, strona: Strona, sl
   const Fc = silaBetonu(x);
   let M = fc * (x / epsCu) ** 2 * calkaBetonu(x, G1);
   let Fs1 = 0;
-  let AsRozciagane_mm2 = 0;
   let Fs2 = 0;
   for (const w of warstwy) {
     const F = w.As * sigmaWarstwy(w, x);
     M += F * (w.t - x);
-
-    if (F > 0) {
-      Fs1 += F;
-      AsRozciagane_mm2 += w.As;
-    } else Fs2 -= F;
+    if (F > 0) Fs1 += F;
+    else Fs2 -= F;
   }
   const d = wysokoscUzyteczna(model, sekcja, strona);
   const z = M / Fs1;
@@ -107,53 +103,12 @@ export function nosnoscZginania(model: Model, sekcja: Sekcja, strona: Strona, sl
   const postac = d === 0 ? 'brakZbrojenia' : epsStali >= fy / stal.Es ? 'stalPlynie' : 'przezbrojony';
 
   if (slad) {
-    const As = polePretow(model, sekcja, strona);
-    const pominiete = warstwy.some((w) => w.t < x && !w.trzymany);
-    slad.push(
-      {
-        symbol: 'A_{s1}', punkt: '6.1', jednostka: 'mm²', wynik: As,
-        opis: `Pole głównych prętów po stronie rozciąganej (${strona === 'dol' ? 'dół' : 'góra'} belki).`,
-        wzor: String.raw`A_{s1} = \sum \frac{\pi \cdot \phi^2}{4}`,
-        podstawienie: sumaPolPretow(sekcja, model, strona),
-      },
-      {
-        symbol: 'd', punkt: '6.1', jednostka: 'mm', wynik: d,
-        opis: 'Wysokość użyteczna, czyli odległość od ściskanej krawędzi do środka ciężkości rozciąganych prętów.',
-        wzor: String.raw`d = h - a_1`,
-        podstawienie: `${tex(geometria.h)} - ${tex(geometria.h - d)}`,
-      },
-      {
-        symbol: 'x', punkt: '6.1(2), 3.1.7(1)', jednostka: 'mm', wynik: x,
-        opis: `Wysokość strefy ściskanej, przy której siła w betonie i w ściskanych prętach (kN) równa się sile w rozciąganych prętach.${
-          pominiete ? ' Ściskanych prętów nie liczymy, bo strzemiona są rzadsze niż co 15 ich średnic (9.2.1.2(3)).' : ''}`,
-        wzor: String.raw`F_c(x) + F_{s2}(x) = F_{s1}(x)`,
-        podstawienie: `${tex(Fc / 1e3)} + ${tex(Fs2 / 1e3)} = ${tex(Fs1 / 1e3)}`,
-      },
-      {
-        symbol: String.raw`\varepsilon_{s1}`, punkt: '6.1(3)', jednostka: '‰', wynik: epsStali * 1e3,
-        opis: postac === 'stalPlynie'
-          ? `Odkształcenie skrajnego pręta przekracza ${tex((fy / stal.Es) * 1e3, 2).replace('{,}', ',')}‰, więc stal płynie, zanim beton się zmiażdży.`
-          : postac === 'przezbrojony'
-            ? 'Skrajny pręt nie osiąga granicy plastyczności, więc beton miażdży się pierwszy, bez ostrzeżenia. Przekrój jest przezbrojony.'
-            : 'Po stronie rozciąganej nie ma głównych prętów, więc zginanie przenoszą tylko pozostałe, na krótkim ramieniu.',
-        wzor: String.raw`\varepsilon_{s1} = \varepsilon_{cu2} \cdot \frac{d_{1} - x}{x}`,
-        podstawienie: String.raw`${tex(epsCu * 1e3, 2)} \cdot \frac{${tex(tMax)} - ${tex(x)}}{${tex(x)}}`,
-      },
-      krokSilyWPretach(Fs1, AsRozciagane_mm2),
-      {
-        symbol: 'z', punkt: '6.1', jednostka: 'mm', wynik: z,
-        opis: OPIS_RAMIENIA,
-        wzor: String.raw`z = a_{Fs1} - a_{Fc}`,
-        podstawienie: `${tex(srodekSil(warstwy, x, sigmaWarstwy, Fs1))} - ${tex(srodekSil(warstwy, x, sigmaWarstwy, Fs1) - z)}`,
-      },
-      {
-        symbol: 'M_{Rd}', punkt: '6.1', jednostka: 'kNm', wynik: M / 1e6,
-        opis: 'Nośność na zginanie: siła w rozciąganych prętach razy ramię. Większy moment niszczy przekrój.',
-        wzor: String.raw`M_{Rd} = F_{s1} \cdot z`,
-        podstawienie: String.raw`${tex(Fs1 / 1e3)} \cdot ${tex(z)} \cdot 10^{-3}`,
-      },
-    );
+    opiszZginanie({
+      model, sekcja, strona, x, d, z, tMax, epsStali, postac, As: polePretow(model, sekcja, strona), silaBetonu: Fc, silaRozciaganych: Fs1, silaSciskanych: Fs2,
+      srodekRozciaganych: srodekSil(warstwy, x, sigmaWarstwy, Fs1), MRd: M / 1e6, trzymany: (pret) => jestTrzymany(sekcja.strzemiona, pret),
+    }, slad);
   }
+
   return { MRd: M / 1e6, x, d, z, epsBetonu: -epsCu * 1e3, epsStali: epsStali * 1e3, postac };
 }
 
@@ -182,11 +137,13 @@ export function zakotwioneWMiejscu(model: Model, sekcja: Sekcja, lbd: readonly n
   };
 }
 
+const jestTrzymany = (strzemiona: Sekcja['strzemiona'], { srednica }: Pick<PretWPrzekroju, 'srednica'>): boolean => strzemiona !== null && strzemiona.rozstaw <= 15 * srednica;
+
 function zbierzWarstwy({ prety, strzemiona }: Sekcja, strona: Strona, h: number): Warstwa[] {
   const warstwy: Warstwa[] = [];
   for (const p of prety) {
     const t = strona === 'dol' ? h - p.y : p.y;
-    const trzymany = strzemiona !== null && strzemiona.rozstaw <= 15 * p.srednica;
+    const trzymany = jestTrzymany(strzemiona, p);
     const w = warstwy.find((v) => v.t === t && v.trzymany === trzymany);
     if (w) w.As += p.As;
     else warstwy.push({ t, As: p.As, trzymany });
@@ -222,15 +179,3 @@ function znajdzZero(f: (x: number) => number, f0: number, b: number): number {
 
 const srodekSil = (warstwy: Warstwa[], x: number, sigma: (w: Warstwa, x: number) => number, Fs1: number): number =>
   warstwy.reduce((s, w) => s + Math.max(0, w.As * sigma(w, x)) * w.t, 0) / Fs1;
-
-function sumaPolPretow(sekcja: Sekcja, model: Model, strona: Strona): string {
-  const grupy = new Map<string, { ile: number; pret: PretWPrzekroju }>();
-  for (const p of sekcja.prety) {
-    if (model.projekt.zbrojenie.prety[p.indeksGrupy]!.polozenie !== strona) continue;
-    const klucz = `${p.srednica}/${p.As}`;
-    const g = grupy.get(klucz);
-    if (g) g.ile++;
-    else grupy.set(klucz, { ile: 1, pret: p });
-  }
-  return [...grupy.values()].map(({ ile, pret }) => String.raw`${ile} \cdot ${tex(pret.As)}`).join(' + ') || '0';
-}

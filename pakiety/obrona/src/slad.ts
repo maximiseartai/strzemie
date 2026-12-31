@@ -1,4 +1,4 @@
-import { analizuj, krokiStopy, NORMY, sladObliczen, wymiarujZginanie, type Krok, type Sprawdzenie } from '@strzemie/silnik';
+import { analizuj, krokiStopy, Liczba, NORMY, sladObliczen, wymiarujZginanie, type Krok, type Sprawdzenie } from '@strzemie/silnik';
 import { miejscaDlaCyfr, zapis, zapisKrotko } from '@strzemie/silnik/zapis';
 import { klimatRamy } from '@strzemie/klimat';
 import { krokiSlupaUkladu, policzSlupUkladu, policzStopeUkladu, type Uklad } from '@strzemie/uklady';
@@ -50,69 +50,75 @@ const NAZWA_NORMY = /^(?:EC\d|(?:PN-)?EN [\d-]+)[, ]+/;
 
 const SKAD_BEZ_NORMY = { mechanika: 'z mechaniki', wlasne: 'przyjęcie programu', literatura: 'z literatury', nieznane: 'źródło nieznane' } as const;
 
-export class Liczba {
-  readonly #krok: Krok;
+export class LiczbaZMiejscem<K extends Krok | null = Krok | null> {
+  readonly #liczba: Liczba;
+  readonly #opisana: Krok | Sprawdzenie;
+  readonly #krok: K;
   readonly #miejsce: Miejsce;
 
-  private constructor(krok: Krok, miejsce: Miejsce) {
+  private constructor(liczba: Liczba, opisana: Krok | Sprawdzenie, krok: K, miejsce: Miejsce) {
+    this.#liczba = liczba;
+    this.#opisana = opisana;
     this.#krok = krok;
     this.#miejsce = miejsce;
   }
 
-  static zeSladu(slad: Slad, dzial: string, symbol: string): Liczba | null {
+  static zeSladu(slad: Slad, dzial: string, symbol: string): LiczbaZMiejscem<Krok> | null {
     const d = slad.dzial(dzial);
     const krok = d?.kroki().find((k) => k.symbol === symbol);
 
-    return d && krok ? new Liczba(krok, { element: slad.element, idElementu: slad.id, nazwaElementu: slad.nazwa, dzial, tytul: d.tytul, symbol, wObliczeniach: d.wObliczeniach }) : null;
+    return d && krok ? new LiczbaZMiejscem(Liczba.zKroku(krok), krok, krok, slad.miejsce(d, symbol)) : null;
   }
 
-  static zRozdzialu(slad: Slad, rozdzial: string, symbol: string, ktory: 'pierwszy' | 'ostatni' = 'pierwszy'): Liczba | null {
+  static zRozdzialu(slad: Slad, rozdzial: string, symbol: string, ktory: 'pierwszy' | 'ostatni' = 'pierwszy'): LiczbaZMiejscem<Krok> | null {
     const pasujace = slad.dzialyRozdzialu(rozdzial).filter((d) => d.kroki().some((k) => k.symbol === symbol));
     const d = ktory === 'pierwszy' ? pasujace[0] : pasujace.at(-1);
 
-    return d ? Liczba.zeSladu(slad, d.id, symbol) : null;
+    return d ? LiczbaZMiejscem.zeSladu(slad, d.id, symbol) : null;
   }
 
-  static zWarunku(slad: Slad, dzial: string, co: 'wartosc' | 'granica' | 'x'): Liczba | null {
+  static zWarunku(slad: Slad, dzial: string, co: 'wartosc' | 'granica' | 'x'): LiczbaZMiejscem<null> | null {
     const d = slad.dzial(dzial);
     const w = d?.warunek;
-    const wynik = w?.[co];
+    const ile = w?.[co];
 
-    if (!d || !w || wynik === null || wynik === undefined) return null;
-    const { norma, ...zrodlo } = w;
-    const krok = { symbol: '', nazwa: w.nazwa, opis: w.opis, wzor: '', podstawienie: '', wynik, jednostka: co === 'x' ? 'm' : w.jednostka, punkt: w.punkt, norma, ...('skad' in zrodlo && { skad: zrodlo.skad }) } as Krok;
+    if (!d || !w || ile === null || ile === undefined) return null;
 
-    return new Liczba(krok, { element: slad.element, idElementu: slad.id, nazwaElementu: slad.nazwa, dzial, tytul: d.tytul, symbol: '', wObliczeniach: d.wObliczeniach });
+    return new LiczbaZMiejscem(Liczba.bezZrodla(w.nazwa, ile, co === 'x' ? 'm' : w.jednostka), w, null, slad.miejsce(d, ''));
   }
 
-  get wartosc(): number { return this.#krok.wynik; }
+  get liczba(): Liczba { return this.#liczba; }
 
-  get jednostka(): string { return this.#krok.jednostka; }
+  get wartosc(): number { return this.#liczba.wartosc; }
 
-  get tekst(): string { return liczbaSlownie(this.#krok.wynik, this.#krok.jednostka); }
+  get jednostka(): string { return this.#liczba.jednostka; }
 
-  zMiejscami(miejsca: number): string { return `${zapis(this.#krok.wynik, miejsca)}${this.#krok.jednostka === '' ? '' : `\u202f${this.#krok.jednostka}`}`; }
+  get tekst(): string { return liczbaSlownie(this.wartosc, this.jednostka); }
 
-  wzgledem(inna: Liczba): string {
+  zMiejscami(miejsca: number): string { return `${zapis(this.wartosc, miejsca)}${this.jednostka === '' ? '' : `\u202f${this.jednostka}`}`; }
+
+  wzgledem(inna: LiczbaZMiejscem): string {
     const zmiana = Math.abs(this.wartosc) / Math.abs(inna.wartosc) - 1;
 
     return Math.abs(zmiana) < BEZ_ZMIAN ? 'bez zmian' : `${zmiana > 0 ? '+' : '−'}${zapis(Math.abs(zmiana) * NA_PROCENTY, 0)}%`;
   }
 
-  get nazwa(): string { return this.#krok.nazwa ?? this.#miejsce.tytul; }
+  get nazwa(): string { return this.#opisana.nazwa ?? this.#miejsce.tytul; }
 
-  get opis(): string { return this.#krok.opis; }
+  get opis(): string { return this.#opisana.opis; }
 
-  get krok(): Krok { return this.#krok; }
+  get krok(): K { return this.#krok; }
 
   get miejsce(): Miejsce { return this.#miejsce; }
 
   get zrodlo(): string {
-    const k = this.#krok;
+    const o = this.#opisana;
 
-    return k.norma === null ? SKAD_BEZ_NORMY[k.skad] : `${NORMY[k.norma].znak}, ${k.punkt.replace(NAZWA_NORMY, '')}`;
+    return o.norma === null ? SKAD_BEZ_NORMY[o.skad] : `${NORMY[o.norma].znak}, ${o.punkt.replace(NAZWA_NORMY, '')}`;
   }
 }
+
+export type LiczbaZWzorem = LiczbaZMiejscem<Krok>;
 
 const pamiec = new WeakMap<Uklad, Map<string, Slad | null>>();
 
@@ -139,6 +145,10 @@ export class Slad {
     this.id = id;
     this.nazwa = nazwa;
     this.#dzialy = new Map(dzialy.map((d) => [d.id, d]));
+  }
+
+  miejsce({ id, tytul, wObliczeniach }: Dzial, symbol: string): Miejsce {
+    return { element: this.element, idElementu: this.id, nazwaElementu: this.nazwa, dzial: id, tytul, symbol, wObliczeniach };
   }
 
   dzial(id: string): Dzial | null { return this.#dzialy.get(id) ?? null; }

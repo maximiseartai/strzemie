@@ -1,7 +1,7 @@
 import type { Uklad } from '@strzemie/uklady';
 import { dlugoscCiagu, pret } from '@strzemie/edycja/uklad';
 import { skladnik, type Pytanie } from './pytanie.ts';
-import { Liczba, NAD_KONCEM, Slad } from './slad.ts';
+import { LiczbaZMiejscem, NAD_KONCEM, Slad, type LiczbaZWzorem } from './slad.ts';
 import { cienszePrety, grupaPretow, innaWysokosc, inneStrzemiona, jedenPretWiecej, mocniejszyBeton, rygiel } from './zmiany.ts';
 import { Nazwa, Zdanie } from './zdanie.ts';
 
@@ -11,9 +11,9 @@ const MOMENT = 'M_{Ed,y}';
 
 const NOSNOSC_ZGINANIA = 'M_{Rd}';
 
-const zWykorzystania = (slad: Slad, dzial: string): Liczba | null => Liczba.zWarunku(slad, dzial, 'granica');
+const zWykorzystania = (slad: Slad, dzial: string): LiczbaZMiejscem | null => LiczbaZMiejscem.zWarunku(slad, dzial, 'granica');
 
-const zeSladuRygla = (s: Slad | null | undefined, dzial: string, symbol: string): Liczba | null => (s ? Liczba.zeSladu(s, dzial, symbol) : null);
+const zeSladuRygla = (s: Slad | null | undefined, dzial: string, symbol: string): LiczbaZWzorem | null => (s ? LiczbaZMiejscem.zeSladu(s, dzial, symbol) : null);
 
 export function pytaniaRygla(u: Uklad, id: string): Pytanie[] {
   const slad = Slad.rygla(u, id);
@@ -24,7 +24,7 @@ export function pytaniaRygla(u: Uklad, id: string): Pytanie[] {
   const wspolne = { element: 'rygiel', rozumienie: false, cwiczenie: null, zmiana: null } as const;
   const wynik: (Pytanie | null)[] = [];
 
-  const [gdzie, moment] = [Liczba.zWarunku(slad, 'zginanie', 'x'), Liczba.zeSladu(slad, 'zginanie', MOMENT)];
+  const [gdzie, moment] = [LiczbaZMiejscem.zWarunku(slad, 'zginanie', 'x'), LiczbaZMiejscem.zeSladu(slad, 'zginanie', MOMENT)];
   const L = dlugoscCiagu(u, [id]);
   const przyWezle = gdzie && (gdzie.wartosc < PRZY_KONCU * L ? od : gdzie.wartosc > (1 - PRZY_KONCU) * L ? dokad : null);
 
@@ -36,7 +36,7 @@ export function pytaniaRygla(u: Uklad, id: string): Pytanie[] {
   });
 
   for (const [koniec, wezel] of [['do', dokad], ['od', od]] as const) {
-    const potrzeba = Liczba.zeSladu(slad, NAD_KONCEM[koniec], 'A_{s1}');
+    const potrzeba = LiczbaZMiejscem.zeSladu(slad, NAD_KONCEM[koniec], 'A_{s1}');
 
     if (!potrzeba) continue;
     wynik.push({
@@ -46,7 +46,7 @@ export function pytaniaRygla(u: Uklad, id: string): Pytanie[] {
     break;
   }
 
-  const [VEd, sam] = [Liczba.zWarunku(slad, 'scinanie', 'wartosc'), Liczba.zeSladu(slad, 'scinanie', 'V_{Rd,c}')];
+  const [VEd, sam] = [LiczbaZMiejscem.zWarunku(slad, 'scinanie', 'wartosc'), LiczbaZMiejscem.zeSladu(slad, 'scinanie', 'V_{Rd,c}')];
 
   wynik.push(VEd && sam && {
     ...wspolne, rozumienie: true, id: 'rygiel-czy-strzemiona', tresc: Zdanie.z('Czy beton w ryglu ', nazwa, ' przeniósłby siłę poprzeczną bez strzemion?'),
@@ -57,7 +57,7 @@ export function pytaniaRygla(u: Uklad, id: string): Pytanie[] {
   const strzemiona = inneStrzemiona(u, id);
   const zeStrzemionami = Slad.rygla(strzemiona.u, id);
   const [VRd, VRdPo] = [zWykorzystania(slad, 'scinanie'), zeStrzemionami && zWykorzystania(zeStrzemionami, 'scinanie')];
-  const odStrzemion = skladnik(Liczba.zeSladu(slad, 'scinanie', 'V_{Rd,s}'), zeSladuRygla(zeStrzemionami, 'scinanie', 'V_{Rd,s}'));
+  const odStrzemion = skladnik(LiczbaZMiejscem.zeSladu(slad, 'scinanie', 'V_{Rd,s}'), zeSladuRygla(zeStrzemionami, 'scinanie', 'V_{Rd,s}'));
 
   wynik.push(VRd && VRdPo && odStrzemion && {
     ...wspolne, id: 'rygiel-strzemiona', zmiana: { powod: Zdanie.z('Im gęściej stoją strzemiona, tym więcej ich przecina ukośna rysa, a każde przenosi swoją część siły.'), skladniki: [odStrzemion], widok: 'rygielZBoku', przed: u, warianty: [{ nazwa: Zdanie.z('co ', strzemiona.nowa), u: strzemiona.u }] }, tresc: Zdanie.z('Co się stanie z nośnością rygla ', nazwa, ' na ścinanie, gdy strzemiona będą wszędzie co ', strzemiona.nowa, '?'),
@@ -66,8 +66,8 @@ export function pytaniaRygla(u: Uklad, id: string): Pytanie[] {
 
   const [gorne, dolne] = [grupaPretow(u, id, 'gora'), grupaPretow(u, id, 'dol')];
   const [beton, wyzszy, wiecej] = [mocniejszyBeton(u, id), innaWysokosc(u, id, 1), gorne && jedenPretWiecej(u, id, gorne)];
-  const zRygla = (z: Uklad | undefined, dzial: string, symbol: string): Liczba | null => zeSladuRygla(z && Slad.rygla(z, id), dzial, symbol);
-  const MRd = (z: Uklad): Liczba | null => zRygla(z, 'zginanie', NOSNOSC_ZGINANIA);
+  const zRygla = (z: Uklad | undefined, dzial: string, symbol: string): LiczbaZWzorem | null => zeSladuRygla(z && Slad.rygla(z, id), dzial, symbol);
+  const MRd = (z: Uklad): LiczbaZMiejscem | null => zRygla(z, 'zginanie', NOSNOSC_ZGINANIA);
   const [teraz, zBetonem, zWysokoscia, zPretem] = [MRd(u), beton && MRd(beton.u), wyzszy && MRd(wyzszy.u), wiecej && MRd(wiecej.u)];
 
   const wKazdym = (symbol: string) => skladnik(...[u, beton?.u, wyzszy?.u, wiecej?.u].map((z) => zRygla(z, 'zginanie', symbol)));
@@ -91,7 +91,7 @@ export function pytaniaRygla(u: Uklad, id: string): Pytanie[] {
     odpowiedz: { rodzaj: 'zmiana', co: Zdanie.z('szerokość rysy'), przed: wk, po: wkPo }, krok: rozstawRys.at(-1)!,
   });
 
-  const AsMin = Liczba.zeSladu(slad, 'zbrojenieMinimalne', 'A_{s,min}');
+  const AsMin = LiczbaZMiejscem.zeSladu(slad, 'zbrojenieMinimalne', 'A_{s,min}');
 
   wynik.push(AsMin && {
     ...wspolne, id: 'rygiel-minimum', tresc: Zdanie.z('Jakie najmniejsze pole prętów rozciąganych każe dać norma w ryglu ', nazwa, '?'),

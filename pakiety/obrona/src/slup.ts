@@ -1,18 +1,18 @@
 import type { Uklad } from '@strzemie/uklady';
 import { konce, pret } from '@strzemie/edycja/uklad';
 import type { Pytanie } from './pytanie.ts';
-import { Liczba, Slad } from './slad.ts';
+import { LiczbaZMiejscem, Slad, type LiczbaZWzorem } from './slad.ts';
 import { cienszePretySlupa, jestUtwierdzony, naPrzegubach, wyzszySlup } from './zmiany.ts';
 import { Nazwa, Zdanie } from './zdanie.ts';
 
-const smuklosc = (s: Slad | null): Liczba | null => s && Liczba.zRozdzialu(s, 'slup-smuklosc', String.raw`\lambda_y`);
+const smuklosc = (s: Slad | null): LiczbaZWzorem | null => s && LiczbaZMiejscem.zRozdzialu(s, 'slup-smuklosc', String.raw`\lambda_y`);
 
-const doObliczen = (s: Slad | null): Liczba | null => s && Liczba.zRozdzialu(s, 'dlugoscWyboczeniowa', 'l_{0,y}', 'ostatni');
+const doObliczen = (s: Slad | null): LiczbaZWzorem | null => s && LiczbaZMiejscem.zRozdzialu(s, 'dlugoscWyboczeniowa', 'l_{0,y}', 'ostatni');
 
-const rozstaw = (s: Slad | null): Liczba | null => s && Liczba.zRozdzialu(s, 'slup-konstrukcja', 's_{cl,tmax}');
+const rozstaw = (s: Slad | null): LiczbaZWzorem | null => s && LiczbaZMiejscem.zRozdzialu(s, 'slup-konstrukcja', 's_{cl,tmax}');
 
-function skadDlugosc(s: Slad, l0: Liczba): Liczba {
-  const zWezlow = Liczba.zRozdzialu(s, 'dlugoscWyboczeniowa', 'l_{0,y}');
+function skadDlugosc(s: Slad, l0: LiczbaZWzorem): LiczbaZWzorem {
+  const zWezlow = LiczbaZMiejscem.zRozdzialu(s, 'dlugoscWyboczeniowa', 'l_{0,y}');
 
   return zWezlow?.wartosc === l0.wartosc ? zWezlow : l0;
 }
@@ -25,7 +25,7 @@ export function pytaniaSlupa(u: Uklad, id: string): Pytanie[] {
   const wspolne = { element: 'slup', rozumienie: false, cwiczenie: null, zmiana: null } as const;
   const wynik: (Pytanie | null)[] = [];
 
-  const [lambda, granica] = [smuklosc(slad), Liczba.zRozdzialu(slad, 'slup-smuklosc', String.raw`\lambda_{lim,y}`)];
+  const [lambda, granica] = [smuklosc(slad), LiczbaZMiejscem.zRozdzialu(slad, 'slup-smuklosc', String.raw`\lambda_{lim,y}`)];
 
   wynik.push(lambda && granica && {
     ...wspolne, rozumienie: true, id: 'slup-drugi-rzad', tresc: Zdanie.z('Czy w słupie ', nazwa, ' trzeba policzyć efekty drugiego rzędu w płaszczyźnie ramy?'),
@@ -56,14 +56,14 @@ export function pytaniaSlupa(u: Uklad, id: string): Pytanie[] {
     odpowiedz: { rodzaj: 'zmiana', co: Zdanie.z('smukłość'), przed: lambda, po: lambdaPo }, krok: lambdaPo,
   });
 
-  const M2 = Liczba.zRozdzialu(slad, 'slup-momenty', 'M_{2,y}');
+  const M2 = LiczbaZMiejscem.zRozdzialu(slad, 'slup-momenty', 'M_{2,y}');
 
   wynik.push(M2 && {
     ...wspolne, id: 'slup-m2', tresc: Zdanie.z('O ile drugi rząd powiększa moment w słupie ', nazwa, '?'),
     odpowiedz: { rodzaj: 'liczba', co: Zdanie.z('moment drugiego rzędu'), wlasciwa: M2 }, krok: M2,
   });
 
-  const AsMin = Liczba.zRozdzialu(slad, 'slup-konstrukcja', 'A_{s,min}');
+  const AsMin = LiczbaZMiejscem.zRozdzialu(slad, 'slup-konstrukcja', 'A_{s,min}');
 
   wynik.push(AsMin && {
     ...wspolne, id: 'slup-minimum', tresc: Zdanie.z('Jakie najmniejsze pole prętów podłużnych musi mieć słup ', nazwa, '?'),
