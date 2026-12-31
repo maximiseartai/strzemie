@@ -38,7 +38,7 @@ test('opis stropu: pięć pozycji z tym samym układem, siły z góry równe si�
   await expect(strony.getByRole('row', { name: /^2 Płyta stropu, użytkowe/ })).toContainText(pl(zmienne[0]!.max, 2));
   await expect(strony.getByRole('img', { name: 'Zbrojenie płyty w przekroju wzdłuż pasma' })).toBeAttached();
   await expect(strony.getByRole('row', { name: /^1 ⌀8 co 190, dolne/ }).getByRole('cell').nth(2)).toHaveText('108');
-  await expect(strony.last()).toContainText('Nie wiadomo, ile stopa osiądzie');
+  await expect(strony.last()).toContainText('Nie sprawdzono: osiadania');
   expect(await pozaKartka(strony)).toEqual([]);
   if (browserName === 'chromium') expect(await kartki(page)).toEqual(Array.from({ length: await ile(strony) }, () => ({ szerokosc: 210, wysokosc: 297 })));
 });

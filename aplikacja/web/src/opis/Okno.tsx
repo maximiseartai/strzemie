@@ -6,6 +6,9 @@ import { PrzyciskWorda } from '../docx/Przycisk.tsx';
 import { DoDopisania } from './DoDopisania.tsx';
 import type { PunktyPozycji } from './koniec.tsx';
 import { Rysunki } from '../druk/Rysunki.tsx';
+import { PolaTytulowej } from '../druk/PolaTytulowej.tsx';
+import { zeStronaTytulowa } from '../druk/StronaTytulowa.tsx';
+import { useTytulowa } from '../druk/tytulowa.ts';
 import { A4_PION, PodgladDruku, PrzyciskDruku } from '../druk/Podglad.tsx';
 import notka from '../notka/notka.module.css';
 import { formatDaty, useSkala } from '../notka/skala.ts';
@@ -47,11 +50,13 @@ export function OknoOpisu({ onZamknij, ...props }: Props & { onZamknij: () => vo
 }
 
 function Zawartosc({ projekt, norma, czesci, naStart, liczy, zloz, doDopisania }: Props) {
-  const [data] = useState(() => formatDaty.format(new Date()));
+  const [dzisiaj] = useState(() => formatDaty.format(new Date()));
+  const { dane, data } = useTytulowa(projekt, dzisiaj);
   const [zakres, ustawZakres] = useState<Zakres>('skrot');
   const [wybrane, ustawWybrane] = useState<ReadonlySet<string>>(() => new Set(naStart === undefined ? czesci.map((c) => c.id) : [naStart]));
   const zapisLiter = useZapis((s) => s.zapis);
-  const sekcje = useMemo(() => zloz({ wybrane, pelne: zakres === 'kroki', zapisLiter }), [zloz, wybrane, zakres, zapisLiter]);
+  const tresc = useMemo(() => zloz({ wybrane, pelne: zakres === 'kroki', zapisLiter }), [zloz, wybrane, zakres, zapisLiter]);
+  const sekcje = useMemo(() => zeStronaTytulowa(tresc, projekt, dane, data), [tresc, projekt, dane, data]);
   const { miara, strony, gotowy } = usePodzial(sekcje);
   const [stol, skala] = useSkala();
 
@@ -72,6 +77,7 @@ function Zawartosc({ projekt, norma, czesci, naStart, liczy, zloz, doDopisania }
             </Popover.Positioner>
           </Popover.Portal>
         </Popover.Root>
+        <PolaTytulowej nazwa="Strona tytułowa" projekt={projekt} dane={dane} data={data} />
         <DoDopisania lista={doDopisania(wybrane)} />
         <PrzyciskWorda miara={miara} sekcje={sekcje} nazwa={projekt} norma={norma} gotowy={gotowy && !liczy} />
         <Rysunki zrodlo={() => miara.current} nazwa={projekt} />

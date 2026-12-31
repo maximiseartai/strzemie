@@ -3,7 +3,9 @@ import { Dialog } from '@base-ui/react/dialog';
 import { Maximize2, Minimize2, X } from 'lucide-react';
 import { useKrojeWczytane } from '../druk/gotowosc.ts';
 import { PodgladDruku, PrzyciskDruku } from '../druk/Podglad.tsx';
+import { PolaTytulowej } from '../druk/PolaTytulowej.tsx';
 import { Rysunki } from '../druk/Rysunki.tsx';
+import { useTytulowa } from '../druk/tytulowa.ts';
 import { formatDaty } from '../notka/skala.ts';
 import { Przycisk } from '../ui/index.tsx';
 import { useRozmiarTresci } from '../ui/rozmiar.ts';
@@ -37,6 +39,7 @@ export function PodgladKartek({ tytul, nazwa, format, narzedzia, children }: { t
         <Dialog.Title className={css.tytul}>{tytul}</Dialog.Title>
         {dopasowana < 1 ? <Przycisk znak={naturalna ? Minimize2 : Maximize2} onClick={() => ustawNaturalna(!naturalna)}>{naturalna ? 'Cała kartka' : 'Prawdziwy rozmiar'}</Przycisk> : null}
         {narzedzia}
+        <PolaTytulowej nazwa="Podpis w tabliczce" projekt={nazwa} {...useTytulowa(nazwa, formatDaty.format(new Date()))} />
         <Rysunki zrodlo={() => kartki.current} nazwa={nazwa} />
         <PrzyciskDruku nazwa={`${nazwa}, ${tytul.charAt(0).toLowerCase()}${tytul.slice(1)}`} />
         <Dialog.Close render={<Przycisk znak={X} aria-label="Zamknij podgląd" />} />
@@ -62,17 +65,17 @@ interface PropsKartki {
   readonly ile: number;
 }
 
-const Podpis = () => <td className={css.podpis} />;
+const Podpis = ({ children }: { children: string }) => <td className={css.podpis}>{children}</td>;
 
 function Tabliczka({ kartka: { nazwa, skale, obiekt, bezDopisku }, format, nr, ile }: PropsKartki) {
-  const data = formatDaty.format(new Date());
+  const { dane: { autor, prowadzacy }, data } = useTytulowa(obiekt ?? nazwa, formatDaty.format(new Date()));
   const rysunek = <><b>{nazwa}</b>{bezDopisku ? null : ', zbrojenie'}</>;
   const numer = `${nr} z ${ile}`;
 
   if (format === 'A4') {
     return (
       <table className={css.tabelkaWWierszu} aria-label="Tabliczka rysunkowa">
-        <tbody><tr><th scope="row">Rysunek</th><td className={css.reszta}>{rysunek}</td><th scope="row">Skala</th><td>{skale}</td><th scope="row">Data</th><td>{data}</td><th scope="row">Wykonał</th><Podpis /><th scope="row">Ocena</th><Podpis /><th scope="row">Kartka</th><td>{numer}</td></tr></tbody>
+        <tbody><tr><th scope="row">Rysunek</th><td className={css.reszta}>{rysunek}</td><th scope="row">Skala</th><td>{skale}</td><th scope="row">Data</th><td>{data}</td><th scope="row">Wykonał</th><Podpis>{autor}</Podpis><th scope="row">Sprawdził</th><Podpis>{prowadzacy}</Podpis><th scope="row">Kartka</th><td>{numer}</td></tr></tbody>
       </table>
     );
   }
@@ -82,8 +85,8 @@ function Tabliczka({ kartka: { nazwa, skale, obiekt, bezDopisku }, format, nr, i
       <tbody>
         <tr><th scope="row">Rysunek</th><td colSpan={obiekt ? 1 : 3}>{rysunek}</td>{obiekt ? <><th scope="row">Obiekt</th><td>{obiekt}</td></> : null}</tr>
         <tr><th scope="row">Skala</th><td>{skale}</td><th scope="row">Data</th><td>{data}</td></tr>
-        <tr><th scope="row">Wykonał</th><td /><th scope="row">Kartka</th><td>{numer}</td></tr>
-        <tr><th scope="row">Sprawdził</th><td /><th scope="row">Ocena</th><td /></tr>
+        <tr><th scope="row">Wykonał</th><td>{autor}</td><th scope="row">Kartka</th><td>{numer}</td></tr>
+        <tr><th scope="row">Sprawdził</th><td>{prowadzacy}</td><th scope="row">Ocena</th><td /></tr>
       </tbody>
     </table>
   );
