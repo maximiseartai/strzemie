@@ -1,0 +1,9 @@
+{
+  "test": "aplikacja/web/e2e/rama-gotowa.test.ts:5",
+  "projekt": "chromium",
+  "testow": 1,
+  "powtorzen": [
+    4,
+    4
+  ]
+}
