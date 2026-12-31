@@ -25,10 +25,8 @@ Agent wysyła polecenie, a odpowiedź wraca po chwili. W tej chwili człowiek pr
 | `NicPodReka` | Gdy coś trzymasz, agent niczego pod ręką nie zmienia. | Element ucieka spod kursora. |
 | `TwojaPracaZostaje` | Zanim otworzy się inny dokument, praca jest na liście. | Ginie praca człowieka. |
 | `TwojeZadanieZostaje` | Zmiana w układanym zadaniu nie znika, gdy agent układa to samo zadanie. | Wykładowca rozdaje zadanie bez swojej poprawki. |
-| `KazdaPracaRaz` | Praca bez okna przechodzi do okna raz. | Ta sama belka dwa razy na liście. |
-| `BrakOdpowiedziNiePodwaja` | Tak samo, gdy okno nie odpowiedziało na czas. | Jak wyżej. |
+| `KazdaPracaRaz` | Praca bez okna przechodzi do okna raz, także gdy odpowiedź zginie albo agent woła dwa narzędzia naraz. | Ta sama belka dwa razy na liście. |
 | `PracaZPamieciNieGinie` | Praca znika z pamięci agenta dopiero, gdy jest w oknie. | Ginie praca, o której agent mówił, że jest gotowa. |
-| `DwieRozmowyNaraz` | Dwa wywołania naraz niczego nie podwajają i nie gubią. | Jak wyżej. |
 | `NicNiePrzeniesiono` | Po „nic nie zmieniono” przy przenoszeniu żadna praca nie weszła na ekran. | Na ekranie jest belka, o której agent nie wie. |
 
 `NicNieZmieniono`, `NicNieUsunieto`, `KopiiNieMa`, `PoZmianieNieMowiNic` i `PoUrwaniuNieMowiNic` razem znaczą: „nic” to zawsze „nic”. Są osobno, żeby znane naruszenie jednej nie zasłoniło nowego błędu w drugiej.
@@ -54,14 +52,14 @@ Wynik czytaj przez umiejętność `/statechart` z modelem `model/Agent.tla`, kon
 
 ## Znane naruszenia
 
-Stoją w `znane` w `model/opis.json`, każde z drogą i testem „znane naruszenie”. Po naprawie test pada i mówi, co usunąć. Wtedy popraw krok w modelu, usuń wpis ze `znane` i sprawdź, że mutacja tej obietnicy ją łamie. Dla `BrakOdpowiedziNiePodwaja`, `DwieRozmowyNaraz` i `NicNiePrzeniesiono` mutacja do czasu naprawy niczego nie dowodzi, bo obietnica pada i bez niej.
+Stoją w `znane` w `model/opis.json`, każde z drogą i testem „znane naruszenie”. Po naprawie test pada i mówi, co usunąć. Wtedy popraw krok w modelu, usuń wpis ze `znane` i sprawdź, że mutacja tej obietnicy ją łamie.
 
 ## Czy Twoja zmiana tego dotyczy
 
 | Kod | Na czym opiera się model |
 | --- | --- |
 | `most.ts` `nowyMost` | Odlicza 15 s, a przy usuwaniu 45 s. Po tym czasie i po zniknięciu okna odpowiada sam, zawsze „nie wiadomo”, a okno pracuje dalej. |
-| `okno-programu.ts` `oknoProgramu` | Urwane połączenie daje „nie wiadomo”, ale proces, który nie widział jeszcze okna, odpowiada z pamięci. Praca bez okna przechodzi po jednej i liczy się dopiero po odpowiedzi. |
+| `okno-programu.ts` `oknoProgramu` | Urwane połączenie daje „nie wiadomo”, ale proces, który nie widział jeszcze okna, odpowiada z pamięci. Praca bez okna przechodzi w jednej kolejce i liczy się dopiero po odpowiedzi. Przy konflikcie próbuje trzy razy, a zapis w pamięci czeka na koniec przenoszenia. |
 | `index.ts` `utworzAgenta` | Zerwany strumień odłącza okno, a zamknięcie programu najpierw kończy rozpoczęte odpowiedzi. |
 | `agent/okno.ts` `wykonaj`, `koniecGestu` | Wersja jest sprawdzana przed czekaniem na koniec ruchu i po nim. Między tym sprawdzeniem a zmianą rysunku nic się nie wciśnie. |
 | `agent/okno.ts` `usunZapisany`, `PO_USUNIECIU` | Brak odpowiedzi serwera to „nie wiadomo”, a jego odmowa to „nic”. |
@@ -70,7 +68,8 @@ Stoją w `znane` w `model/opis.json`, każde z drogą i testem „znane naruszen
 | `agent/polaczenie.ts` `polacz`, `obsluz` | Polecenia idą po kolei, a usuwanie nie trzyma kolejki. Po ponownym połączeniu okno ma nowy numer, więc stare wersje przestają pasować. |
 | `zapis.ts` `zamienPoZapisie`, `zapiszJako`, `usunZListy` | Zapis, kopia i usuwanie stoją w jednej kolejce. Przed otwarciem okno pyta jeszcze raz, czy wolno. |
 | `narzedzia/src/czytaj.ts`, `dokument.ts`, `zmien.ts` | Po otwarciu, kopii, usunięciu i cofnięciu narzędzie czyta dokument drugi raz i to ten odczyt decyduje o słowach. |
-| `narzedzia/src/narzedzia/zadanie.ts` | Zadanie nie ma własnej wersji. |
+| `agent/okno.ts` `pilnujZadania` | Zmiana zadania widocznego w oknie podnosi wersję tak samo jak zmiana dokumentu. |
+| `zapis.ts` `otworzPraceAgentaRaz` | Praca bez okna ma numer związany z treścią. Okno poznaje ją po nim na ekranie i na liście, więc powtórka niczego nie dokłada. |
 
 Gdy któraś z tych funkcji się zmieni, `npm run modele` pada i wymienia ją z nazwy. Przeczytaj zmianę wobec tabeli, popraw model, jeżeli trzeba, i dopiero wtedy: `npm run modele -- agent --potwierdz`.
 

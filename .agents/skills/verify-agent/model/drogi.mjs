@@ -21,9 +21,10 @@ const OPOWIESCI = {
 };
 
 const PRZENOSZENIE = {
-  'przeniesiona praca bez odpowiedzi otwiera się drugi raz': ['PrzenoszeniePytaOkno 1', 'OknoPodajeStan 1', 'StanWrocil 1', 'OknoOtwieraPrace 1', 'PrzenoszenieBezOdpowiedzi 1', 'PrzenoszeniePytaOkno 1', 'OknoPodajeStan 1', 'StanWrocil 1', 'OknoOtwieraPrace 1'],
-  'dwa równoczesne wywołania gubią drugą pracę': ['PrzenoszeniePytaOkno 1', 'OknoPodajeStan 1', 'StanWrocil 1', 'OknoOtwieraPrace 1', 'PrzenoszeniePytaOkno 2', 'OknoPodajeStan 2', 'StanWrocil 2', 'OtwarcieWrocilo 1', 'OknoOtwieraPrace 2', 'OtwarcieWrocilo 2', 'ZmieniaszWCzasiePrzenoszenia', 'OknoOtwieraPrace 1', 'KonfliktWrocil 1', 'OknoOtwieraPrace 2', 'KonfliktWrocil 2'],
-  'zmieniasz rysunek między pierwszą a drugą przenoszoną pracą': ['PrzenoszeniePytaOkno 1', 'OknoPodajeStan 1', 'StanWrocil 1', 'OknoOtwieraPrace 1', 'OtwarcieWrocilo 1', 'ZmieniaszWCzasiePrzenoszenia', 'OknoOtwieraPrace 1', 'KonfliktWrocil 1'],
+  'przeniesiona praca bez odpowiedzi nie otwiera się drugi raz': ['AgentWola 1', 'OknoPodajeStan 1', 'StanWrocil 1', 'OknoOtwieraPrace 1', 'PrzenoszenieBezOdpowiedzi 1', 'AgentWola 1', 'OknoPodajeStan 1', 'StanWrocil 1', 'OknoOtwieraPrace 1', 'OtwarcieWrocilo 1', 'OknoOtwieraPrace 1', 'OtwarcieWrocilo 1'],
+  'druga praca wchodzi bez odpowiedzi, a powtórka zaczyna od niej i otwiera ją z listy': ['AgentWola 1', 'OknoPodajeStan 1', 'StanWrocil 1', 'OknoOtwieraPrace 1', 'OtwarcieWrocilo 1', 'OknoOtwieraPrace 1', 'PrzenoszenieBezOdpowiedzi 1', 'AgentWola 1', 'OknoPodajeStan 1', 'StanWrocil 1', 'OknoOtwieraPrace 1', 'OtwarcieWrocilo 1'],
+  'dwa równoczesne wywołania: drugie czeka i niczego nie przenosi': ['AgentWola 1', 'OknoPodajeStan 1', 'AgentWola 2', 'StanWrocil 1', 'OknoOtwieraPrace 1', 'OtwarcieWrocilo 1', 'OknoOtwieraPrace 1', 'OtwarcieWrocilo 1'],
+  'zmieniasz rysunek między pierwszą a drugą pracą i obie przechodzą': ['AgentWola 1', 'OknoPodajeStan 1', 'StanWrocil 1', 'OknoOtwieraPrace 1', 'OtwarcieWrocilo 1', 'ZmieniaszWCzasiePrzenoszenia', 'OknoOtwieraPrace 1', 'KonfliktWrocil 1', 'OknoPodajeStan 1', 'StanWrocil 1', 'OknoOtwieraPrace 1', 'OtwarcieWrocilo 1'],
 };
 
 function wartosc(tekst) {

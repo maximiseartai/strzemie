@@ -14,10 +14,8 @@
     "NicPodReka": "Gdy coś trzymasz albo przesuwasz, agent niczego pod ręką nie zmienia.",
     "TwojaPracaZostaje": "Zanim agent albo Ty otworzycie inny dokument, Twoja praca jest na liście.",
     "TwojeZadanieZostaje": "Zmiana, którą robisz w układanym zadaniu, nie znika, gdy agent układa to samo zadanie.",
-    "KazdaPracaRaz": "Praca zrobiona bez okna przechodzi do okna dokładnie raz.",
-    "BrakOdpowiedziNiePodwaja": "Gdy okno nie odpowie na czas przy przenoszeniu, ta sama praca nie otwiera się drugi raz.",
+    "KazdaPracaRaz": "Praca zrobiona bez okna przechodzi do okna dokładnie raz, także gdy odpowiedź zginie albo agent woła dwa narzędzia naraz.",
     "PracaZPamieciNieGinie": "Praca zrobiona bez okna znika z pamięci agenta dopiero wtedy, gdy jest w oknie.",
-    "DwieRozmowyNaraz": "Dwa równoczesne wywołania agenta nie podwajają i nie gubią pracy zrobionej bez okna.",
     "NicNiePrzeniesiono": "Gdy przenoszenie kończy się słowami „nic nie zmieniono”, żadna praca nie weszła na ekran."
   },
   "kod": {
@@ -26,13 +24,16 @@
     ],
     "aplikacja/serwer/src/agent/okno-programu.ts": [
       "bezOkna",
-      "oknoProgramu"
+      "oknoProgramu",
+      "NAJWIECEJ_PROB_PRZENIESIENIA"
     ],
     "aplikacja/serwer/src/agent/index.ts": [
       "utworzAgenta"
     ],
     "aplikacja/web/src/agent/okno.ts": [
       "ustawIdOkna",
+      "widzianeZadanie",
+      "pilnujZadania",
       "trwaGest",
       "koniecGestu",
       "zapiszZmiane",
@@ -54,6 +55,8 @@
     "aplikacja/web/src/api/zapis.ts": [
       "zamienPoZapisie",
       "otworzOdAgenta",
+      "otworzPraceAgentaRaz",
+      "naEkraniePraca",
       "otworzZapisanyOdAgenta",
       "zapisz",
       "zapiszJako",
@@ -84,6 +87,9 @@
     ],
     "aplikacja/web/src/api/pytanie.ts": [
       "pytanieZTerminem"
+    ],
+    "aplikacja/web/src/api/praca.ts": [
+      "zacznijPrace"
     ]
   },
   "mutacje": [
@@ -248,61 +254,51 @@
       "konfiguracja": "Agent-szeroko.cfg"
     },
     {
-      "nazwa": "agent zawsze zaczyna zadanie od nowa",
-      "gdzie": "okno.ts wykonaj, uloz",
+      "nazwa": "zmiana zadania nie podnosi wersji",
+      "gdzie": "okno.ts pilnujZadania",
       "zamien": [
-        "IF @ = \"zTwojaZmiana\" THEN \"bezTwojejZmiany\" ELSE \"odAgenta\"]",
-        "\"bezTwojejZmiany\"]"
+        "!.zadanie = \"zTwojaZmiana\"]\n  /\\ ekran' = [ekran EXCEPT !.wersja = @ + 1]",
+        "!.zadanie = \"zTwojaZmiana\"]\n  /\\ ekran' = ekran"
       ],
       "lamie": "TwojeZadanieZostaje",
-      "konfiguracja": "Agent-spokojnie.cfg"
+      "konfiguracja": "Agent-szeroko.cfg"
     },
     {
-      "nazwa": "przeniesiona praca nie jest odliczana",
-      "gdzie": "okno-programu.ts przenies, przeniesione++",
+      "nazwa": "okno nie rozpoznaje pracy po numerze",
+      "gdzie": "zapis.ts otworzPraceAgentaRaz",
       "zamien": [
-        "pamiec' = [pamiec EXCEPT !.przeniesione = @ + 1,\n                  !.rozmowy[r] = IF @.praca",
-        "pamiec' = [pamiec EXCEPT !.przeniesione = @,\n                  !.rozmowy[r] = IF @.praca"
+        "!.otwarte[praca] = IF @ = 0 THEN 1 ELSE @,",
+        "!.otwarte[praca] = @ + 1,"
       ],
       "lamie": "KazdaPracaRaz",
       "konfiguracja": "Agent-pamiec.cfg"
     },
     {
-      "nazwa": "przeniesiona praca nie jest odliczana, gdy odpowiedź nie doszła",
-      "gdzie": "okno-programu.ts przenies, przeniesione++",
-      "zamien": [
-        "THEN [@ EXCEPT !.krok = \"wie\", !.slyszy = \"przeniesiono\"] ELSE [@ EXCEPT !.krok = \"otwiera\", !.praca = @ + 1]]",
-        "THEN [@ EXCEPT !.krok = \"wie\", !.slyszy = \"przeniesiono\"] ELSE [@ EXCEPT !.krok = \"otwiera\"]]"
-      ],
-      "lamie": "BrakOdpowiedziNiePodwaja",
-      "konfiguracja": "Agent-pamiec.cfg"
-    },
-    {
       "nazwa": "odmowa okna liczy się jak przeniesienie",
-      "gdzie": "okno-programu.ts przenies, po.odpowiedz.stan !== 'zrobiono'",
+      "gdzie": "okno-programu.ts otworzKolejne, przeniesione.add",
       "zamien": [
-        "  /\\ WPamieci(r, [pamiec.rozmowy[r] EXCEPT !.krok = \"wie\", !.slyszy = \"konflikt\"])",
-        "  /\\ pamiec' = [pamiec EXCEPT !.przeniesione = @ + 1, !.rozmowy[r].krok = \"wie\", !.rozmowy[r].slyszy = \"konflikt\"]"
+        "THEN ekran' = ekran /\\ WPamieci(r, [pamiec.rozmowy[r] EXCEPT !.krok = \"konflikt\"])",
+        "THEN ekran' = ekran /\\ WPamieci(r, [pamiec.rozmowy[r] EXCEPT !.krok = \"otwarte\"])"
       ],
       "lamie": "PracaZPamieciNieGinie",
       "konfiguracja": "Agent-pamiec.cfg"
     },
     {
-      "nazwa": "każda rozmowa przenosi od pierwszej pracy",
-      "gdzie": "okno-programu.ts przenies, doPrzeniesienia",
+      "nazwa": "dwa wywołania przenoszą naraz",
+      "gdzie": "okno-programu.ts wykonaj, poKolei",
       "zamien": [
-        "!.krok = \"otwiera\", !.praca = pamiec.przeniesione + 1]",
-        "!.krok = \"otwiera\", !.praca = 1]"
+        "IF \\E inna \\in Rozmowy: Przenosi(inna) THEN \"czekaNaKolej\" ELSE \"pyta\"",
+        "\"pyta\""
       ],
-      "lamie": "DwieRozmowyNaraz",
+      "lamie": "PracaZPamieciNieGinie",
       "konfiguracja": "Agent-pamiec.cfg"
     },
     {
-      "nazwa": "konflikt wraca, choć praca już weszła",
-      "gdzie": "okno-programu.ts przenies, konflikt",
+      "nazwa": "po części prac dalej „nic nie zmieniono”",
+      "gdzie": "okno-programu.ts przenies, czescPrzeniesiona",
       "zamien": [
-        "WPamieci(r, [pamiec.rozmowy[r] EXCEPT !.krok = \"konflikt\"])",
-        "WPamieci(r, [pamiec.rozmowy[r] EXCEPT !.krok = \"konflikt\", !.ile = @ + 1])"
+        "IF pamiec.rozmowy[r].ile = 0 THEN \"konflikt\" ELSE \"nieWiadomo\")",
+        "\"konflikt\")"
       ],
       "lamie": "NicNiePrzeniesiono",
       "konfiguracja": "Agent-pamiec.cfg"
@@ -324,46 +320,35 @@
     "WersjaMowiOZnanym": {
       "konfiguracja": "Agent-szeroko.cfg",
       "co": "Agent robi kopię, a Ty w tym czasie otwierasz inną belkę. Agent dostaje jej wersję, więc następną zmianę wpisuje w tę inną belkę."
-    },
-    "TwojeZadanieZostaje": {
-      "konfiguracja": "Agent-szeroko.cfg",
-      "co": "Zmieniasz układane zadanie między odczytem agenta a jego zapisem. Twoja zmiana znika bez słowa i bez Cofnij."
-    },
-    "BrakOdpowiedziNiePodwaja": {
-      "konfiguracja": "Agent-pamiec.cfg",
-      "co": "Okno nie odpowiedziało na czas przy przenoszeniu. Agent pyta o stan, jak mu kazano, a program otwiera tę samą pracę drugi raz."
-    },
-    "DwieRozmowyNaraz": {
-      "konfiguracja": "Agent-pamiec.cfg",
-      "co": "Agent woła dwa narzędzia naraz tuż po otwarciu okna. Pierwsza praca wchodzi dwa razy, a druga może zniknąć."
-    },
-    "NicNiePrzeniesiono": {
-      "konfiguracja": "Agent-pamiec.cfg",
-      "co": "Pierwsza praca weszła na ekran, przy drugiej zmieniasz rysunek. Agent słyszy „Nic nie zmieniono”."
     }
   },
-  "potwierdzono": "cf8f12943abf",
+  "potwierdzono": "a287fc303639",
   "skroty": {
     "aplikacja/serwer/src/agent/most.ts#nowyMost": "2568f2cb6a2437b3",
     "aplikacja/serwer/src/agent/okno-programu.ts#bezOkna": "d3c8908379f4d240",
-    "aplikacja/serwer/src/agent/okno-programu.ts#oknoProgramu": "8e3ee15b25f1bdfc",
+    "aplikacja/serwer/src/agent/okno-programu.ts#oknoProgramu": "7ca8bfde9fab4ca3",
+    "aplikacja/serwer/src/agent/okno-programu.ts#NAJWIECEJ_PROB_PRZENIESIENIA": "32fe38ca34168bc5",
     "aplikacja/serwer/src/agent/index.ts#utworzAgenta": "68b8584badc1f02b",
     "aplikacja/web/src/agent/okno.ts#ustawIdOkna": "222286f67b37e302",
+    "aplikacja/web/src/agent/okno.ts#widzianeZadanie": "2faa086678bff188",
+    "aplikacja/web/src/agent/okno.ts#pilnujZadania": "894106514a4b1eaf",
     "aplikacja/web/src/agent/okno.ts#trwaGest": "33e434a55734d323",
     "aplikacja/web/src/agent/okno.ts#koniecGestu": "52965a9ab1ec313c",
     "aplikacja/web/src/agent/okno.ts#zapiszZmiane": "3107e4711d08c397",
     "aplikacja/web/src/agent/okno.ts#wHistorii": "fd6b39df3e2209fb",
     "aplikacja/web/src/agent/okno.ts#poOtwarciu": "7ac987a01f3aa860",
-    "aplikacja/web/src/agent/okno.ts#otworzTresc": "e5fbe4ac95677703",
+    "aplikacja/web/src/agent/okno.ts#otworzTresc": "fc9a571fd52ab4a8",
     "aplikacja/web/src/agent/okno.ts#PO_USUNIECIU": "a8adb668639592ca",
     "aplikacja/web/src/agent/okno.ts#usunZapisany": "3c125a7fcaee191f",
-    "aplikacja/web/src/agent/okno.ts#wykonaj": "32e4f036cede6e94",
+    "aplikacja/web/src/agent/okno.ts#wykonaj": "10350b43fcd818fc",
     "aplikacja/web/src/agent/polaczenie.ts#rozlacz": "5cb2397ed6d25b9d",
     "aplikacja/web/src/agent/polaczenie.ts#polacz": "3924ac739dfc02da",
     "aplikacja/web/src/agent/polaczenie.ts#obsluz": "37dad13e1a060f64",
     "aplikacja/web/src/api/powiadomienia.tsx#zapytaj": "9efa90c8877600b4",
     "aplikacja/web/src/api/zapis.ts#zamienPoZapisie": "d20634333f919017",
-    "aplikacja/web/src/api/zapis.ts#otworzOdAgenta": "4973fce91145e2da",
+    "aplikacja/web/src/api/zapis.ts#otworzOdAgenta": "bdd34dedb91bd3f6",
+    "aplikacja/web/src/api/zapis.ts#otworzPraceAgentaRaz": "b6484298e42faa1e",
+    "aplikacja/web/src/api/zapis.ts#naEkraniePraca": "41fac795c89a482a",
     "aplikacja/web/src/api/zapis.ts#otworzZapisanyOdAgenta": "29d84c023f0803ee",
     "aplikacja/web/src/api/zapis.ts#zapisz": "a5c35179db061377",
     "aplikacja/web/src/api/zapis.ts#zapiszJako": "a56a78be0a9e0daf",
@@ -373,7 +358,7 @@
     "pakiety/narzedzia/src/okno.ts#CZEKAJ_NA_CZLOWIEKA_MS": "1351dd5659998949",
     "pakiety/narzedzia/src/okno.ts#CZEKAJ_NA_GEST_MS": "d410441142c7185d",
     "pakiety/narzedzia/src/okno.ts#czekaNaCzlowieka": "c059ad0abe8822ea",
-    "pakiety/narzedzia/src/okno.ts#KOMUNIKATY": "daffc9e6e52a7198",
+    "pakiety/narzedzia/src/okno.ts#KOMUNIKATY": "ce112ac989dd927f",
     "pakiety/narzedzia/src/okno.ts#tylkoCzyta": "b90cd00bbc7342dc",
     "pakiety/narzedzia/src/okno.ts#ZAPAS_NA_ODPOWIEDZ_MS": "c65960696d6915c6",
     "pakiety/narzedzia/src/czytaj.ts#czytaj": "6b44e41434387904",
@@ -381,6 +366,7 @@
     "pakiety/narzedzia/src/narzedzia/dokument.ts#dokument": "3eb401f4d4879e38",
     "pakiety/narzedzia/src/narzedzia/zmien.ts#zmien": "64eff8759f179e5a",
     "pakiety/narzedzia/src/narzedzia/zadanie.ts#zadanie": "835a1632850ca183",
-    "aplikacja/web/src/api/pytanie.ts#pytanieZTerminem": "973c38de6f641787"
+    "aplikacja/web/src/api/pytanie.ts#pytanieZTerminem": "973c38de6f641787",
+    "aplikacja/web/src/api/praca.ts#zacznijPrace": "6618676ecdb15dce"
   }
 }

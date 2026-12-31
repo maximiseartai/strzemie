@@ -21,7 +21,7 @@ import {
 import { odbierzLink, skopiujLink } from './link.ts';
 import { odlozDoPowrotuKarty, odlozPrzyZmianieBelki, pilnujOdlozonych, zabierzSwoje, zapiszOdlozone, zPraca, type Odlozone } from './odlozone.ts';
 import { powiadom } from './powiadomienia.tsx';
-import { nowyNumerPoKazdejZmianie, poZapisie, pracaNadKopia, toSamoIdWKazdejKarciePoUsunieciu, wrocDoPracy, zacznijOdTegoCoNaLiscie, zastepuje } from './praca.ts';
+import { nowyNumerPoKazdejZmianie, poZapisie, pracaNadKopia, toSamoIdWKazdejKarciePoUsunieciu, wrocDoPracy, zacznijOdTegoCoNaLiscie, zacznijPrace, zastepuje } from './praca.ts';
 import { przegladarka } from './przegladarka.ts';
 
 /** Rozstrzyga to budowanie, a nie próba połączenia: wyłączony serwer nie może udawać pustej listy belek. */
@@ -164,10 +164,33 @@ export async function otworzPrzyklad(projekt: Projekt): Promise<void> {
   await zamienPoZapisie(() => zWolnaNazwa(projekt), (kopia) => otworzKopie(kopia, 'Otwarto kopię', true));
 }
 
-export function otworzOdAgenta(tresc: Tresc, wolno: () => boolean): Promise<Zamiana> {
+export const otworzOdAgenta = (tresc: Tresc, wolno: () => boolean): Promise<Zamiana> => {
   zamknijOkno();
 
-  return zamienPoZapisie(() => zWolnaNazwa(tresc), (kopia) => otworzKopie(kopia, 'Agent otworzył', true, true), { wolno, wszystkoNaListe: true });
+  return zamienPoZapisie(() => zWolnaNazwa(tresc), otworzKopieAgenta, { wolno, wszystkoNaListe: true });
+};
+
+const otworzKopieAgenta = (kopia: Tresc): void => otworzKopie(kopia, 'Agent otworzył', true, true);
+
+const naEkraniePraca = (id: string): boolean => dokument().zrodlo?.id === id || nowyNumerPoKazdejZmianie().id === id;
+
+export async function otworzPraceAgentaRaz(id: string, tresc: Tresc, wolno: () => boolean): Promise<Zamiana> {
+  if (naEkraniePraca(id)) return 'zamieniono';
+  zamknijOkno();
+
+  return zamienPoZapisie(async () => {
+    const odp = await pytaj(magazyn.odczytaj(id));
+
+    if (odp.stan === 'ok') return () => otworzZapisanaWersje(odp.dane);
+
+    if (odp.stan !== 'brakProjektu') return null;
+    const kopia = await zWolnaNazwa(tresc);
+
+    return () => {
+      otworzKopieAgenta(kopia);
+      zacznijPrace(id);
+    };
+  }, (otworz) => otworz(), { wolno, wszystkoNaListe: true });
 }
 
 function otworzKopie(kopia: Tresc, slowa: string, zPowrotem: boolean, doZapisania = false): void {

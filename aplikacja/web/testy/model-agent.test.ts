@@ -4,6 +4,7 @@ import { CZEKAJ_NA_CZLOWIEKA_MS, NARZEDZIA, nowePropozycje, type Okno as OknoAge
 import { nowyProjekt } from '@strzemie/silnik';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { z as zod } from 'zod';
+import type { OknoProgramu } from '../../serwer/src/agent/okno-programu.ts';
 import { Swiat, zbudujStrone, type Okno, type Siec } from './symulacja/swiat.ts';
 
 const DOBRA_SIEC: Siec = { zgubioneZapytania: 0, zgubioneOdpowiedzi: 0, najwolniej: 60 };
@@ -111,6 +112,50 @@ describe('usuwanie na zbudowanej stronie, z prawdziwą bazą i siecią', () => {
     okno.strona.kliknij('Usuń');
     await s.biegnij(5000);
     expect([r.tekst, naLiscie(s)]).toEqual(['zrobiono', ['Moja']]);
+  });
+});
+
+describe('praca bez okna przechodzi do okna raz, z prawdziwą siecią', () => {
+  async function bezOkna(): Promise<{ s: Swiat; stdio: OknoProgramu; okno: Okno }> {
+    const s = new Swiat(skrypt, 3, { ...DOBRA_SIEC });
+    s.zatrzymajSerwer('zamknięty');
+    const stdio = s.agentStdio();
+    const stan = wolaj(stdio, 'stan', {});
+    await s.biegnij(1000);
+
+    for (const nazwa of ['Pierwsza', 'Druga']) {
+      const r = wolaj(stdio, 'dokument', { wersja: nazwa === 'Pierwsza' ? stan.wersja : ostatnia.wersja, zrob: { co: 'nowy', rodzaj: 'belka', nazwa } });
+      await s.biegnij(1000);
+      Object.assign(ostatnia, r);
+    }
+
+    s.uruchomSerwer();
+    const okno = s.otworz();
+    await s.biegnij(OKNO_ZDAZYLO_WSTAC_MS);
+
+    return { s, stdio, okno };
+  }
+
+  const ostatnia: Rozmowa = { tekst: '', wersja: '' };
+
+  it('okno zasypia w trakcie, agent pyta jeszcze raz, a na liście każda praca jest raz', async () => {
+    const { s, stdio, okno } = await bezOkna();
+    const pierwszy = wolaj(stdio, 'stan', {});
+
+    for (let i = 0; i < 2000 && okno.strona.dokument().tresc.nazwa !== 'Pierwsza'; i++) await s.biegnij(1);
+    okno.zamrozoneDo = s.teraz + 30_000;
+    await s.biegnij(40_000);
+    expect(pierwszy.tekst).toMatch(/Nie wiadomo|jest już otwarta/);
+    const drugi = wolaj(stdio, 'stan', {});
+    await s.biegnij(20_000);
+    expect([drugi.tekst, naLiscie(s), stdio.wPamieci()]).toEqual(['zrobiono', ['Druga', 'Pierwsza'], []]);
+  });
+
+  it('dwa narzędzia wołane naraz przenoszą obie prace, każdą raz', async () => {
+    const { s, stdio } = await bezOkna();
+    const razem = [wolaj(stdio, 'stan', {}), wolaj(stdio, 'stan', {})];
+    await s.biegnij(20_000);
+    expect([razem.map((r) => r.tekst), naLiscie(s), stdio.wPamieci()]).toEqual([['zrobiono', 'zrobiono'], ['Druga', 'Pierwsza'], []]);
   });
 });
 

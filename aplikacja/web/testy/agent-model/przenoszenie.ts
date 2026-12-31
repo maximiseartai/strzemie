@@ -1,8 +1,17 @@
-import { KOMUNIKATY, niepewna, oknoWPamieci, zPolecenie, type Odpowiedz, type Polecenie } from '@strzemie/narzedzia';
-import { nowyProjekt } from '@strzemie/silnik';
+import { KOMUNIKATY, niepewna, zPolecenie, type Odpowiedz, type Polecenie } from '@strzemie/narzedzia';
+import { nowyProjekt, type Projekt } from '@strzemie/silnik';
+import { vi } from 'vitest';
 import { z } from 'zod';
 import { dowodZnajomosciTokenu, SCIEZKA_DOWODU, zPytanieODowod } from '../../../serwer/src/agent/dowod.ts';
 import { oknoProgramu } from '../../../serwer/src/agent/okno-programu.ts';
+import { utworzApi } from '../../../serwer/src/api.ts';
+import { otworzMagazyn } from '../../../serwer/src/baza.ts';
+import { wykonaj } from '../../src/agent/okno.ts';
+import { nowyNumerPoKazdejZmianie } from '../../src/api/praca.ts';
+import { useZapis } from '../../src/api/zapis.ts';
+import { dokument } from '../../src/stan/dokument.ts';
+import { otworzProjekt, zakonczGest, zmienProjekt } from '../../src/stan/projekt.ts';
+import { useZadania } from '../../src/zadania/stan.ts';
 import { trescZapytania } from '../tresc-zapytania.ts';
 import { jsonZ, rozdziel } from './drogi.ts';
 import { poKolei } from './program.ts';
@@ -18,6 +27,7 @@ const PRACE = ['Praca 1', 'Praca 2'];
 const zZlecenie = z.object({ kto: z.string(), polecenie: zPolecenie });
 
 interface Rozmowa {
+  wola: boolean;
   pytanie: { readonly polecenie: Polecenie; oddaj(o: Odpowiedz): void } | null;
   wDrodze: Odpowiedz | null;
   wynik: Odpowiedz | null;
@@ -27,17 +37,21 @@ interface Kroki {
   readonly [akcja: string]: (r: Rozmowa, nr: string) => void | Promise<void>;
 }
 
-const nowa = (): Rozmowa => ({ pytanie: null, wDrodze: null, wynik: null });
+const nowa = (): Rozmowa => ({ wola: false, pytanie: null, wDrodze: null, wynik: null });
+
+const zeZmiana = (p: Projekt, id: string): Projekt => ({ ...p, obciazenia: [...p.obciazenia, { id, nazwa: id, dzialanie: 'A', rodzaj: 'sila', x: 1, P: 1, mimosrod: 0 }] });
 
 export class Przenoszenie {
-  readonly okno = oknoWPamieci({ ...nowyProjekt(), nazwa: 'Moja' }, 'okno', false);
+  private readonly magazyn = otworzMagazyn(':memory:');
+  private readonly api = utworzApi(this.magazyn);
   private readonly rozmowy = new Map<string, Rozmowa>([['1', nowa()], ['2', nowa()]]);
   private dziala = false;
   private zmian = 0;
   readonly stdio = oknoProgramu({ plik: () => ({ token: TOKEN, adres: this.dziala ? ADRES : null, wersja: WERSJA }), wyslij: (adres, o) => this.odAgenta(adres, o) }, WERSJA);
 
   private readonly kroki: Kroki = {
-    PrzenoszeniePytaOkno: (r, nr) => {
+    AgentWola: (r, nr) => {
+      r.wola = true;
       r.wynik = null;
       void this.stdio.wykonaj({ co: 'migawka' }, { kto: nr, przerwij: new AbortController().signal }).then((o) => { r.wynik = o; });
     },
@@ -52,12 +66,17 @@ export class Przenoszenie {
       return this.wraca(r);
     },
     ZmieniaszWCzasiePrzenoszenia: () => {
-      const tresc = this.okno.tresc();
-      this.okno.zmienJakCzlowiek({ ...tresc, nazwa: `${tresc.nazwa} po zmianie ${++this.zmian}` });
+      zmienProjekt((p) => zeZmiana(p, `c-${++this.zmian}`));
+      zakonczGest();
     },
   };
 
   async otworz(): Promise<void> {
+    vi.stubGlobal('document', { visibilityState: 'visible' });
+    vi.stubGlobal('fetch', (adres: string, { method = 'GET', body }: RequestInit = {}) => this.api.fetch(new Request(`${ADRES}${adres.replace(/^\/api/, '')}`, { method, ...(body !== undefined && body !== null && { body, headers: { 'content-type': 'application/json' } }) })));
+    useZapis.setState({ konflikt: null, brak: null, lista: null, okno: null });
+    useZadania.setState({ tryb: 'start', ukladane: null, rozwiazywane: null });
+    otworzProjekt({ ...nowyProjekt(), nazwa: 'Moja' }, null);
     const zlecajacy = { kto: 'Agent', przerwij: new AbortController().signal };
 
     for (const nazwa of PRACE) {
@@ -77,24 +96,33 @@ export class Przenoszenie {
     if (!zrob || !rozmowa) throw new Error(`Stanowisko nie zna kroku ${akcja} ${nr}.`);
     await zrob(rozmowa, nr);
     await poKolei();
-  }
 
-  odpowiedz(nr: string): Odpowiedz {
-    return this.rozmowy.get(nr)?.wynik ?? { stan: 'nic' };
+    for (const r of this.rozmowy.values()) {
+      if (this.stdio.wPamieci().length > 0 || r.pytanie?.polecenie.co !== 'migawka' || r.wDrodze) continue;
+      await this.wOknie(r);
+      await this.wraca(r);
+    }
   }
 
   otwarte(nazwa: string): number {
-    return this.okno.prace().filter((t) => t.nazwa.startsWith(nazwa)).length;
+    const { tresc, zrodlo } = dokument();
+    const naLiscie = this.magazyn.lista().flatMap((w) => (w.nazwa.startsWith(nazwa) ? [w.id] : []));
+
+    return new Set([...naLiscie, ...(tresc.nazwa.startsWith(nazwa) ? [zrodlo?.id ?? nowyNumerPoKazdejZmianie().id] : [])]).size;
+  }
+
+  zamknij(): void {
+    this.magazyn.zamknij();
   }
 
   obraz(): string {
     return [...[...this.rozmowy].map(([nr, r]) => `rozmowa ${nr} ${Przenoszenie.krokRozmowy(r)}`), `w pamięci ${this.stdio.wPamieci().length}`, `otwarte ${PRACE.map((p) => this.otwarte(p)).join(' i ')}`].join(', ');
   }
 
-  private static krokRozmowy({ pytanie, wDrodze, wynik }: Rozmowa): string {
+  private static krokRozmowy({ wola, pytanie, wDrodze, wynik }: Rozmowa): string {
     if (wynik) return wynik.stan === 'migawka' ? 'przeniesiono' : wynik.stan;
 
-    if (!pytanie) return 'wolna';
+    if (!pytanie) return wola ? 'czekaNaKolej' : 'wolna';
 
     if (pytanie.polecenie.co === 'migawka') return wDrodze ? 'maStan' : 'pyta';
 
@@ -103,7 +131,7 @@ export class Przenoszenie {
 
   private async wOknie(r: Rozmowa): Promise<void> {
     if (!r.pytanie) throw new Error('Proces agenta o nic nie pyta.');
-    r.wDrodze = await this.okno.wykonaj(r.pytanie.polecenie, { kto: 'Agent', przerwij: new AbortController().signal });
+    r.wDrodze = await wykonaj({ kto: 'Agent', wazneDo: Number.POSITIVE_INFINITY, polecenie: r.pytanie.polecenie });
   }
 
   private async wraca(r: Rozmowa): Promise<void> {
@@ -113,14 +141,7 @@ export class Przenoszenie {
     Object.assign(r, { pytanie: null, wDrodze: null });
     pytanie.oddaj(wDrodze);
     await poKolei();
-
-    if (this.czekaNaWlasnyOdczyt(r, pytanie.polecenie)) {
-      await this.wOknie(r);
-      await this.wraca(r);
-    }
   }
-
-  private readonly czekaNaWlasnyOdczyt = (r: Rozmowa, poprzednie: Polecenie): boolean => r.pytanie?.polecenie.co === 'migawka' && (poprzednie.co === 'otworz' || poprzednie.co === 'migawka');
 
   private async odAgenta(adres: string, { body }: RequestInit): Promise<Response> {
     const tresc = jsonZ(trescZapytania(body));

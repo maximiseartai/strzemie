@@ -43,6 +43,8 @@ export function nowyNumerPoKazdejZmianie(): Praca {
   return praca;
 }
 
+export const zacznijPrace = (id: string): void => wrocDoPracy({ id, odmiana: idTakzeBezHttps(), przodkowie: [] });
+
 interface NaLiscie {
   readonly id: string;
   readonly odmiana?: string | undefined;

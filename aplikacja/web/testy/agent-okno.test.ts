@@ -13,6 +13,8 @@ import { cofnijNaEkranie, dokument, ponowNaEkranie } from '../src/stan/dokument.
 import { otworzProjekt, useProjekt } from '../src/stan/projekt.ts';
 import { useUklad } from '../src/stan/uklad.ts';
 import { moznaPodElementem } from '../src/stan/w-elemencie.ts';
+import { useWidok } from '../src/stan/widok.ts';
+import { ulozZBelki, useZadania, zmienZadanie } from '../src/zadania/stan.ts';
 import { trescZapytania } from './tresc-zapytania.ts';
 import { ELEMENTY, wysokosc } from './otwarte-elementy.ts';
 
@@ -204,6 +206,46 @@ describe.each(Object.entries(ELEMENTY))('%s otwarty na ekranie', (_, e) => {
     await agent({ co: 'cofnij' });
     await agent({ co: 'cofnij' });
     expect(e.naEkranie().h).toBe(640);
+  });
+});
+
+const tytul = (): string | undefined => useZadania.getState().ukladane?.zadanie.tytul;
+
+const uloz = async (naWersji: string): Promise<string> => narzedzie('zadanie', { wersja: naWersji, tytul: 'Od agenta' }).then(() => 'zrobiono').catch((e: Error) => e.message);
+
+describe('układane zadanie ma tę samą wersję co dokument', () => {
+  beforeEach(() => {
+    ulozZBelki();
+    useWidok.setState({ strona: 'zadania' });
+  });
+
+  afterEach(() => {
+    useZadania.setState({ tryb: 'start', ukladane: null });
+    useWidok.setState({ strona: 'belka' });
+  });
+
+  it('zmiana prowadzącego po odczycie agenta zostaje, a agent dowiaduje się, co się stało', async () => {
+    const przed = await wersja();
+    zmienZadanie((z) => ({ ...z, tytul: 'Od prowadzącego' }));
+    expect(await uloz(przed)).toMatch(/Nic nie zmieniono.*użytkownik zmienił układane zadanie/);
+    expect(tytul()).toBe('Od prowadzącego');
+    expect(await uloz(await wersja())).toBe('zrobiono');
+    expect(tytul()).toBe('Od agenta');
+  });
+  it('zadanie otwarte po odczycie agenta nie znika', async () => {
+    useWidok.setState({ strona: 'belka' });
+    zmienZadanie((z) => ({ ...z, tytul: 'Zaczęte wczoraj' }));
+    const przed = await wersja();
+    useWidok.setState({ strona: 'zadania' });
+    expect(await uloz(przed)).toMatch(/Nic nie zmieniono/);
+    expect(tytul()).toBe('Zaczęte wczoraj');
+  });
+  it('agent układa dwa razy pod rząd na wersji z odpowiedzi', async () => {
+    const m = await zlec({ co: 'migawka' });
+    const zadanie = useZadania.getState().ukladane?.zadanie;
+    const po = await zlec({ co: 'uloz', wersja: m.stan === 'migawka' ? m.wersja : '', zadanie: { ...zadanie, tytul: 'Pierwszy' } });
+    expect(await zlec({ co: 'uloz', wersja: po.stan === 'zrobiono' ? po.wersja : '', zadanie: { ...zadanie, tytul: 'Drugi' } })).toMatchObject({ stan: 'zrobiono' });
+    expect(tytul()).toBe('Drugi');
   });
 });
 

@@ -55,7 +55,7 @@ export const zPolecenie = z.discriminatedUnion('co', [
   z.strictObject({ co: z.literal('migawka'), okno: zIdOkna.optional() }),
   z.strictObject({ co: z.literal('zapisz'), wersja: zWersja, tresc: zJson, opis }),
   z.strictObject({ co: z.enum(['cofnij', 'ponow']), wersja: zWersja }),
-  z.strictObject({ co: z.literal('otworz'), wersja: zWersja, tresc: zJson, opis }),
+  z.strictObject({ co: z.literal('otworz'), wersja: zWersja, tresc: zJson, opis, idPracy: idZapisu.optional() }),
   z.strictObject({ co: z.literal('otworzZapisany'), wersja: zWersja, id: idZapisu }),
   z.strictObject({ co: z.literal('zapiszKopie'), wersja: zWersja, nazwa }),
   z.strictObject({ co: z.literal('usunZapisany'), wersja: zWersja, id: idZapisu }),
@@ -89,7 +89,7 @@ const zZapisany = z.object({ id: z.string(), nazwa: z.string(), zmieniono: z.str
 export type Zapisany = z.infer<typeof zZapisany>;
 
 export const POWODY_KONFLIKTU = [
-  'otwarto dokument', 'użytkownik zmienił dokument', 'na ekranie jest inny dokument', 'agent zmienił dokument', 'agent cofnął zmianę', 'agent ponowił zmianę', 'dokument zmienił się po tamtym odczycie',
+  'otwarto dokument', 'użytkownik zmienił dokument', 'na ekranie jest inny dokument', 'agent zmienił dokument', 'agent cofnął zmianę', 'agent ponowił zmianę', 'dokument zmienił się po tamtym odczycie', 'użytkownik zmienił układane zadanie', 'agent ułożył zadanie',
 ] as const;
 
 export type PowodKonfliktu = (typeof POWODY_KONFLIKTU)[number];
@@ -151,6 +151,7 @@ export const KOMUNIKATY = {
   czlowiekNieOdpowiedzial: nic`Użytkownik nie potwierdził tego w oknie Strzemienia. Nic nie zrobiono.`,
   czlowiekMogl: nieWiadomo(zdanie`Użytkownik nie odpowiedział na czas albo usuwanie jeszcze trwa. ${NIE_POWTARZAJ}`),
   nieWiadomoCzyUsunieto: nieWiadomo(zdanie`Serwer Strzemienia nie potwierdził usunięcia. ${NIE_POWTARZAJ}`),
+  czescPrzeniesiona: nieWiadomo(zdanie`Część projektów z pracy bez okna jest już otwarta w oknie Strzemienia. Reszta przejdzie przy następnym wywołaniu, a tego polecenia nie wykonano.`),
   zajete: nic`Użytkownik właśnie coś przesuwa albo wpisuje. Nic nie zmieniono. Spróbuj za chwilę.`,
   zadanieStudenta: nic`W oknie jest otwarte zadanie od prowadzącego. Dopóki jest otwarte, agent nie liczy i nie pokazuje danych. Powiedz użytkownikowi, że to zadanie ma rozwiązać sam.`,
 } as const;

@@ -4,10 +4,10 @@ import {
 } from '@strzemie/narzedzia/okno';
 import { cudze, cytat, nic } from '@strzemie/narzedzia/zdanie';
 import { zachowajWspolne, zDotychczasowymSladem, zeSladem } from '@strzemie/edycja/slad';
-import { zadanieZDanych } from '@strzemie/zadania';
+import { zadanieZDanych, type Zadanie } from '@strzemie/zadania';
 import { sprawdzTresc } from '../api/klient.ts';
 import { powiadom, zapytaj } from '../api/powiadomienia.tsx';
-import { odswiezListe, otworzOdAgenta, otworzZapisanyOdAgenta, pobierzPlik, usunZListy, jestZapisany, useZapis, zapiszJako, type Usuniecie } from '../api/zapis.ts';
+import { odswiezListe, otworzOdAgenta, otworzPraceAgentaRaz, otworzZapisanyOdAgenta, pobierzPlik, usunZListy, jestZapisany, useZapis, zapiszJako, type Usuniecie } from '../api/zapis.ts';
 import {
   cofnijNaEkranie, dokument, jestBelka, jestPowierzchnia, jestTeczka, jestUkladem, moznaKrok, naZmianeDokumentu, zakoncz, zrobKrok, type Tresc,
 } from '../stan/dokument.ts';
@@ -19,7 +19,7 @@ import { useUklad, zmienUklad } from '../stan/uklad.ts';
 import { zmienPodElementem } from '../stan/w-elemencie.ts';
 import { wydruk } from '../stan/wydruk.ts';
 import { useWidok } from '../stan/widok.ts';
-import { otworzWczytane, useZadania } from '../zadania/stan.ts';
+import { otworzWczytane, useZadania, zmienZadanie } from '../zadania/stan.ts';
 import { ekranTeraz, ustawEkran, zrobZrzut } from './ekran.ts';
 
 export interface Zlecenie {
@@ -51,6 +51,27 @@ naZmianeDokumentu(() => {
   ostatnia = tresc;
   licznik++;
 });
+
+const widzianeZadanie = (): Zadanie | null => {
+  const { tryb, ukladane } = useZadania.getState();
+
+  return tryb === 'uklada' && ukladane && useWidok.getState().strona === 'zadania' ? ukladane.zadanie : null;
+};
+
+let zadanieZWersji = widzianeZadanie();
+
+function pilnujZadania(): void {
+  const zadanie = widzianeZadanie();
+
+  if (zadanie === null || zadanie === zadanieZWersji) return;
+  zadanieZWersji = zadanie;
+  ostatniaZmiana = zmieniaAgent ?? 'użytkownik zmienił układane zadanie';
+  licznik++;
+}
+
+useZadania.subscribe(pilnujZadania);
+
+useWidok.subscribe(pilnujZadania);
 
 const wersja = (): string => `${idOkna}.${licznik}`;
 
@@ -153,12 +174,13 @@ async function poOtwarciu(otwieranie: ReturnType<typeof otworzOdAgenta>): Promis
   }
 }
 
-async function otworzTresc(surowa: Json, opis: string, kto: string, wolno: () => boolean): Promise<Odpowiedz> {
+async function otworzTresc({ tresc: surowa, opis, idPracy }: Extract<Polecenie, { co: 'otworz' }>, kto: string, wolno: () => boolean): Promise<Odpowiedz> {
   const nowa = sprawdzTresc(surowa);
 
   if (!nowa.ok) return odmowa(nic`Niczego nie otwarto. ${cytat(nowa.powod)}`);
+  const tresc = zDotychczasowymSladem(nowa.tresc, { kto, kiedy: new Date().toISOString(), co: opis });
 
-  return poOtwarciu(otworzOdAgenta(zDotychczasowymSladem(nowa.tresc, { kto, kiedy: new Date().toISOString(), co: opis }), wolno));
+  return poOtwarciu(idPracy === undefined ? otworzOdAgenta(tresc, wolno) : otworzPraceAgentaRaz(idPracy, tresc, wolno));
 }
 
 const CZEKA_KONFLIKT = nic`Niczego nie otwarto. W oknie Strzemienia czeka pytanie, którą wersję dokumentu zostawić. Musi na nie odpowiedzieć użytkownik.`;
@@ -196,12 +218,12 @@ async function usunZapisany(id: string, naWersji: string, wazneDo: number): Prom
 
 function migawka(): Odpowiedz {
   const { tresc } = dokument();
-  const { tryb, ukladane } = useZadania.getState();
+  const zadanie = widzianeZadanie();
 
   return {
     stan: 'migawka', wersja: wersja(), tresc, ekran: ekranTeraz(),
     historia: { cofnij: moznaKrok('przeszlosc'), ponow: moznaKrok('przyszlosc') },
-    ...(tryb === 'uklada' && ukladane && useWidok.getState().strona === 'zadania' && { zadanie: ukladane.zadanie }),
+    ...(zadanie && { zadanie }),
   };
 }
 
@@ -226,7 +248,7 @@ export async function wykonaj({ kto, wazneDo, polecenie: p }: Zlecenie): Promise
     case 'zapisz': return zapiszZmiane(p.tresc, p.opis, kto);
     case 'cofnij':
     case 'ponow': return wHistorii(p.co);
-    case 'otworz': return otworzTresc(p.tresc, p.opis, kto, wolno);
+    case 'otworz': return otworzTresc(p, kto, wolno);
     case 'otworzZapisany': return poOtwarciu(otworzZapisanyOdAgenta(p.id, wolno));
     case 'zapiszKopie': {
       if (!(await zapiszJako(p.nazwa))) return odmowa(nic`Nie zapisano kopii. Powód jest w oknie Strzemienia.`);
@@ -261,10 +283,10 @@ export async function wykonaj({ kto, wazneDo, polecenie: p }: Zlecenie): Promise
       if (!w.ok) return odmowa(nic`Nie ułożono zadania. ${cytat(w.powod)}`);
       const { student: _, ...zadanie } = w.zadanie;
 
-      if (useZadania.getState().tryb === 'uklada' && useWidok.getState().strona === 'zadania') useZadania.setState((s) => (s.ukladane ? { ukladane: { ...s.ukladane, zadanie, zmieniono: new Date().toISOString() } } : s));
-      else await otworzWczytane(zadanie);
-
-      return zrobiono(p.wersja);
+      return jakoAgent('agent ułożył zadanie', () => {
+        if (widzianeZadanie()) zmienZadanie(() => zadanie);
+        else void otworzWczytane(zadanie);
+      });
     }
 
     default: return p satisfies never;

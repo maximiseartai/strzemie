@@ -1,5 +1,3 @@
-import { NARZEDZIA, nowePropozycje } from '@strzemie/narzedzia';
-import { useZadania } from '../src/zadania/stan.ts';
 import { dokument } from '../src/stan/dokument.ts';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { DROGI_POLECEN, DROGI_PRZENOSZENIA, OPOWIESCI, OPOWIESCI_PRZENOSZENIA, rozdziel, skrotModelu, skrotZapisany, type Droga } from './agent-model/drogi.ts';
@@ -59,7 +57,6 @@ const ZNANE: Skutki = {
   'kopia się zapisała, ale odpowiedź zginęła': { obietnica: 'KopiiNieMa', agentSlyszy: /^Nie zapisano kopii/, aNaprawde: (p) => p.naLiscie().includes('Kopia') },
   'odświeżasz okno, zanim agent doczyta belkę, którą właśnie otworzył': { obietnica: 'PoZmianieNieMowiNic', agentSlyszy: /Nic nie zrobiono/, aNaprawde: () => naEkranie('Od agenta') },
   'program pada, gdy nowy proces agenta otworzył belkę': { obietnica: 'PoUrwaniuNieMowiNic', agentSlyszy: /Nic nie zrobiono/, aNaprawde: () => naEkranie('Od agenta') },
-  'zmieniasz zadanie, gdy agent je układa': { obietnica: 'TwojeZadanieZostaje', agentSlyszy: /^zrobiono$/, aNaprawde: () => useZadania.getState().ukladane?.zadanie.zapis.cyfry !== 5 },
   'otwierasz inną belkę, gdy agent robi kopię': {
     obietnica: 'WersjaMowiOZnanym', agentSlyszy: /^zrobiono$/, aNaprawde: async (p) => {
       await p.nastepnaZmianaAgenta();
@@ -87,11 +84,14 @@ describe('opowieści', () => {
   });
 });
 
-async function poOpowiesci(nazwa: string): Promise<Przenoszenie> {
+async function roznicePrzenoszenia(kroki: readonly string[]): Promise<string | null> {
   const p = new Przenoszenie();
-  expect(await przenies(p, OPOWIESCI_PRZENOSZENIA[nazwa]?.kroki ?? [])).toBeNull();
 
-  return p;
+  try {
+    return await przenies(p, kroki);
+  } finally {
+    p.zamknij();
+  }
 }
 
 describe('praca bez okna przechodzi do okna tak, jak w modelu', () => {
@@ -99,26 +99,12 @@ describe('praca bez okna przechodzi do okna tak, jak w modelu', () => {
     const zle: string[] = [];
 
     for (const { kroki } of DROGI_PRZENOSZENIA) {
-      const roznica = await przenies(new Przenoszenie(), kroki);
+      const roznica = await roznicePrzenoszenia(kroki);
 
       if (roznica !== null) zle.push(roznica);
     }
 
     expect(zle.slice(0, 6), `${zle.length} z ${DROGI_PRZENOSZENIA.length} dróg`).toEqual([]);
   });
-  it.each(Object.entries(OPOWIESCI_PRZENOSZENIA))('%s', async (_, { kroki }) => { expect(await przenies(new Przenoszenie(), kroki)).toBeNull(); });
-  it('znane naruszenie: agent słyszy „nie wiadomo”, pyta o stan, a program otwiera tę samą pracę drugi raz', async () => {
-    const p = await poOpowiesci('przeniesiona praca bez odpowiedzi otwiera się drugi raz');
-    expect(p.otwarte('Praca 1')).toBe(2);
-  });
-  it('znane naruszenie: dwa równoczesne wywołania i druga praca znika, także z pamięci', async () => {
-    const p = await poOpowiesci('dwa równoczesne wywołania gubią drugą pracę');
-    expect([p.otwarte('Praca 2'), p.stdio.wPamieci()]).toEqual([0, []]);
-  });
-  it('znane naruszenie: agent słyszy „Nic nie zmieniono”, a pierwsza praca już jest na ekranie', async () => {
-    const p = await poOpowiesci('zmieniasz rysunek między pierwszą a drugą przenoszoną pracą');
-    const slyszy = await NARZEDZIA.find((n) => n.nazwa === 'dokument')?.wykonaj({ wersja: 'pamiec.3', zrob: { co: 'nowy', rodzaj: 'belka' } }, { okno: { wykonaj: () => Promise.resolve(p.odpowiedz('1')) }, propozycje: nowePropozycje(), kto: 'Próba', przerwij: new AbortController().signal }).catch(String);
-    expect(slyszy).toMatch(/Nic nie zmieniono/);
-    expect(p.otwarte('Praca 1')).toBe(1);
-  });
+  it.each(Object.entries(OPOWIESCI_PRZENOSZENIA))('%s', async (_, { kroki }) => { expect(await roznicePrzenoszenia(kroki)).toBeNull(); });
 });

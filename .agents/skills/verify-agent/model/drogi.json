@@ -1,5 +1,5 @@
 {
-"skrot": "5b3e26978eada0a3fa39bf5073c7978a70e82b45422d3c4789c28867d6709bba",
+"skrot": "467d00ac75461699fdf0c912b223588f9a72d96eca4199bbd8e755ea047209f8",
 "opowiesci": {
 "agent zmienia rysunek, a Ty nic nie ruszasz": {
 "start": {
@@ -133,67 +133,87 @@
 },
 "kroki": [
 "AgentZleca uloz → agent czeka, okno wDrodze, weszło 0, ekran moja +1, wersja znana, zapisane 0, zadanie wspolne",
-"ZmieniaszZadanie → agent czeka, okno wDrodze, weszło 0, ekran moja +1, wersja znana, zapisane 0, zadanie zTwojaZmiana",
-"PolecenieDochodzi → agent czeka, okno odpowiada, weszło 1, ekran moja +1, wersja znana, zapisane 0, zadanie bezTwojejZmiany",
-"OdpowiedzDochodzi → agent zrobiono, okno brak, weszło 1, ekran moja +1, wersja znana, zapisane 0, zadanie bezTwojejZmiany"
+"ZmieniaszZadanie → agent czeka, okno wDrodze, weszło 0, ekran moja +1, wersja nowsza, zapisane 0, zadanie zTwojaZmiana",
+"PolecenieDochodzi → agent czeka, okno odpowiada, weszło 0, ekran moja +1, wersja nowsza, zapisane 0, zadanie zTwojaZmiana",
+"OdpowiedzDochodzi → agent konflikt, okno brak, weszło 0, ekran moja +1, wersja nowsza, zapisane 0, zadanie zTwojaZmiana"
 ]
 }
 },
 "opowiesciPrzenoszenia": {
-"przeniesiona praca bez odpowiedzi otwiera się drugi raz": {
+"przeniesiona praca bez odpowiedzi nie otwiera się drugi raz": {
 "start": {
 "znaOkno": true,
 "gest": false
 },
 "kroki": [
-"PrzenoszeniePytaOkno 1 → rozmowa 1 pyta, rozmowa 2 wolna, w pamięci 2, otwarte 0 i 0",
+"AgentWola 1 → rozmowa 1 pyta, rozmowa 2 wolna, w pamięci 2, otwarte 0 i 0",
 "OknoPodajeStan 1 → rozmowa 1 maStan, rozmowa 2 wolna, w pamięci 2, otwarte 0 i 0",
 "StanWrocil 1 → rozmowa 1 otwiera, rozmowa 2 wolna, w pamięci 2, otwarte 0 i 0",
 "OknoOtwieraPrace 1 → rozmowa 1 otwarte, rozmowa 2 wolna, w pamięci 2, otwarte 1 i 0",
 "PrzenoszenieBezOdpowiedzi 1 → rozmowa 1 nieWiadomo, rozmowa 2 wolna, w pamięci 2, otwarte 1 i 0",
-"PrzenoszeniePytaOkno 1 → rozmowa 1 pyta, rozmowa 2 wolna, w pamięci 2, otwarte 1 i 0",
+"AgentWola 1 → rozmowa 1 pyta, rozmowa 2 wolna, w pamięci 2, otwarte 1 i 0",
 "OknoPodajeStan 1 → rozmowa 1 maStan, rozmowa 2 wolna, w pamięci 2, otwarte 1 i 0",
 "StanWrocil 1 → rozmowa 1 otwiera, rozmowa 2 wolna, w pamięci 2, otwarte 1 i 0",
-"OknoOtwieraPrace 1 → rozmowa 1 otwarte, rozmowa 2 wolna, w pamięci 2, otwarte 2 i 0"
+"OknoOtwieraPrace 1 → rozmowa 1 otwarte, rozmowa 2 wolna, w pamięci 2, otwarte 1 i 0",
+"OtwarcieWrocilo 1 → rozmowa 1 otwiera, rozmowa 2 wolna, w pamięci 1, otwarte 1 i 0",
+"OknoOtwieraPrace 1 → rozmowa 1 otwarte, rozmowa 2 wolna, w pamięci 1, otwarte 1 i 1",
+"OtwarcieWrocilo 1 → rozmowa 1 przeniesiono, rozmowa 2 wolna, w pamięci 0, otwarte 1 i 1"
 ]
 },
-"dwa równoczesne wywołania gubią drugą pracę": {
+"druga praca wchodzi bez odpowiedzi, a powtórka zaczyna od niej i otwiera ją z listy": {
 "start": {
 "znaOkno": true,
 "gest": false
 },
 "kroki": [
-"PrzenoszeniePytaOkno 1 → rozmowa 1 pyta, rozmowa 2 wolna, w pamięci 2, otwarte 0 i 0",
+"AgentWola 1 → rozmowa 1 pyta, rozmowa 2 wolna, w pamięci 2, otwarte 0 i 0",
 "OknoPodajeStan 1 → rozmowa 1 maStan, rozmowa 2 wolna, w pamięci 2, otwarte 0 i 0",
 "StanWrocil 1 → rozmowa 1 otwiera, rozmowa 2 wolna, w pamięci 2, otwarte 0 i 0",
 "OknoOtwieraPrace 1 → rozmowa 1 otwarte, rozmowa 2 wolna, w pamięci 2, otwarte 1 i 0",
-"PrzenoszeniePytaOkno 2 → rozmowa 1 otwarte, rozmowa 2 pyta, w pamięci 2, otwarte 1 i 0",
-"OknoPodajeStan 2 → rozmowa 1 otwarte, rozmowa 2 maStan, w pamięci 2, otwarte 1 i 0",
-"StanWrocil 2 → rozmowa 1 otwarte, rozmowa 2 otwiera, w pamięci 2, otwarte 1 i 0",
-"OtwarcieWrocilo 1 → rozmowa 1 otwiera, rozmowa 2 otwiera, w pamięci 1, otwarte 1 i 0",
-"OknoOtwieraPrace 2 → rozmowa 1 otwiera, rozmowa 2 otwarte, w pamięci 1, otwarte 2 i 0",
-"OtwarcieWrocilo 2 → rozmowa 1 otwiera, rozmowa 2 otwiera, w pamięci 0, otwarte 2 i 0",
-"ZmieniaszWCzasiePrzenoszenia → rozmowa 1 otwiera, rozmowa 2 otwiera, w pamięci 0, otwarte 2 i 0",
-"OknoOtwieraPrace 1 → rozmowa 1 konflikt, rozmowa 2 otwiera, w pamięci 0, otwarte 2 i 0",
-"KonfliktWrocil 1 → rozmowa 1 konflikt, rozmowa 2 otwiera, w pamięci 0, otwarte 2 i 0",
-"OknoOtwieraPrace 2 → rozmowa 1 konflikt, rozmowa 2 konflikt, w pamięci 0, otwarte 2 i 0",
-"KonfliktWrocil 2 → rozmowa 1 konflikt, rozmowa 2 konflikt, w pamięci 0, otwarte 2 i 0"
+"OtwarcieWrocilo 1 → rozmowa 1 otwiera, rozmowa 2 wolna, w pamięci 1, otwarte 1 i 0",
+"OknoOtwieraPrace 1 → rozmowa 1 otwarte, rozmowa 2 wolna, w pamięci 1, otwarte 1 i 1",
+"PrzenoszenieBezOdpowiedzi 1 → rozmowa 1 nieWiadomo, rozmowa 2 wolna, w pamięci 1, otwarte 1 i 1",
+"AgentWola 1 → rozmowa 1 pyta, rozmowa 2 wolna, w pamięci 1, otwarte 1 i 1",
+"OknoPodajeStan 1 → rozmowa 1 maStan, rozmowa 2 wolna, w pamięci 1, otwarte 1 i 1",
+"StanWrocil 1 → rozmowa 1 otwiera, rozmowa 2 wolna, w pamięci 1, otwarte 1 i 1",
+"OknoOtwieraPrace 1 → rozmowa 1 otwarte, rozmowa 2 wolna, w pamięci 1, otwarte 1 i 1",
+"OtwarcieWrocilo 1 → rozmowa 1 przeniesiono, rozmowa 2 wolna, w pamięci 0, otwarte 1 i 1"
 ]
 },
-"zmieniasz rysunek między pierwszą a drugą przenoszoną pracą": {
+"dwa równoczesne wywołania: drugie czeka i niczego nie przenosi": {
 "start": {
 "znaOkno": true,
 "gest": false
 },
 "kroki": [
-"PrzenoszeniePytaOkno 1 → rozmowa 1 pyta, rozmowa 2 wolna, w pamięci 2, otwarte 0 i 0",
+"AgentWola 1 → rozmowa 1 pyta, rozmowa 2 wolna, w pamięci 2, otwarte 0 i 0",
+"OknoPodajeStan 1 → rozmowa 1 maStan, rozmowa 2 wolna, w pamięci 2, otwarte 0 i 0",
+"AgentWola 2 → rozmowa 1 maStan, rozmowa 2 czekaNaKolej, w pamięci 2, otwarte 0 i 0",
+"StanWrocil 1 → rozmowa 1 otwiera, rozmowa 2 czekaNaKolej, w pamięci 2, otwarte 0 i 0",
+"OknoOtwieraPrace 1 → rozmowa 1 otwarte, rozmowa 2 czekaNaKolej, w pamięci 2, otwarte 1 i 0",
+"OtwarcieWrocilo 1 → rozmowa 1 otwiera, rozmowa 2 czekaNaKolej, w pamięci 1, otwarte 1 i 0",
+"OknoOtwieraPrace 1 → rozmowa 1 otwarte, rozmowa 2 czekaNaKolej, w pamięci 1, otwarte 1 i 1",
+"OtwarcieWrocilo 1 → rozmowa 1 przeniesiono, rozmowa 2 przeniesiono, w pamięci 0, otwarte 1 i 1"
+]
+},
+"zmieniasz rysunek między pierwszą a drugą pracą i obie przechodzą": {
+"start": {
+"znaOkno": true,
+"gest": false
+},
+"kroki": [
+"AgentWola 1 → rozmowa 1 pyta, rozmowa 2 wolna, w pamięci 2, otwarte 0 i 0",
 "OknoPodajeStan 1 → rozmowa 1 maStan, rozmowa 2 wolna, w pamięci 2, otwarte 0 i 0",
 "StanWrocil 1 → rozmowa 1 otwiera, rozmowa 2 wolna, w pamięci 2, otwarte 0 i 0",
 "OknoOtwieraPrace 1 → rozmowa 1 otwarte, rozmowa 2 wolna, w pamięci 2, otwarte 1 i 0",
 "OtwarcieWrocilo 1 → rozmowa 1 otwiera, rozmowa 2 wolna, w pamięci 1, otwarte 1 i 0",
 "ZmieniaszWCzasiePrzenoszenia → rozmowa 1 otwiera, rozmowa 2 wolna, w pamięci 1, otwarte 1 i 0",
 "OknoOtwieraPrace 1 → rozmowa 1 konflikt, rozmowa 2 wolna, w pamięci 1, otwarte 1 i 0",
-"KonfliktWrocil 1 → rozmowa 1 konflikt, rozmowa 2 wolna, w pamięci 1, otwarte 1 i 0"
+"KonfliktWrocil 1 → rozmowa 1 pyta, rozmowa 2 wolna, w pamięci 1, otwarte 1 i 0",
+"OknoPodajeStan 1 → rozmowa 1 maStan, rozmowa 2 wolna, w pamięci 1, otwarte 1 i 0",
+"StanWrocil 1 → rozmowa 1 otwiera, rozmowa 2 wolna, w pamięci 1, otwarte 1 i 0",
+"OknoOtwieraPrace 1 → rozmowa 1 otwarte, rozmowa 2 wolna, w pamięci 1, otwarte 1 i 1",
+"OtwarcieWrocilo 1 → rozmowa 1 przeniesiono, rozmowa 2 wolna, w pamięci 0, otwarte 1 i 1"
 ]
 }
 },
@@ -1028,8 +1048,8 @@
 }
 }
 },
-"PolecenieDochodzi → agent czeka, okno odpowiada, weszło 1, ekran moja +1, wersja znana, zapisane 0, zadanie odAgenta": {
-"OtwieraszInny → agent czeka, okno odpowiada, weszło 1, ekran moja +1, wersja znana, zapisane 1, zadanie odAgenta": {
+"PolecenieDochodzi → agent czeka, okno odpowiada, weszło 1, ekran moja +1, wersja nowsza, zapisane 0, zadanie odAgenta": {
+"OtwieraszInny → agent czeka, okno odpowiada, weszło 1, ekran moja +1, wersja nowsza, zapisane 1, zadanie odAgenta": {
 "OdpowiedzDochodzi → agent zrobiono, okno brak, weszło 1, ekran moja +1, wersja znana, zapisane 1, zadanie odAgenta": {
 "InnySieOtwiera → agent zrobiono, okno brak, weszło 1, ekran druga +0, wersja nowsza, zapisane 1, zadanie odAgenta": {}
 },
@@ -1043,8 +1063,8 @@
 },
 "Puszczasz → agent czeka, okno odpowiada, weszło 1, ekran moja +2, wersja nowsza, zapisane 0, zadanie odAgenta": {}
 },
-"OdpowiedzGinie → agent czeka, okno brak, weszło 1, ekran moja +1, wersja znana, zapisane 0, zadanie odAgenta": {
-"OtwieraszInny → agent czeka, okno brak, weszło 1, ekran moja +1, wersja znana, zapisane 1, zadanie odAgenta": {
+"OdpowiedzGinie → agent czeka, okno brak, weszło 1, ekran moja +1, wersja nowsza, zapisane 0, zadanie odAgenta": {
+"OtwieraszInny → agent czeka, okno brak, weszło 1, ekran moja +1, wersja nowsza, zapisane 1, zadanie odAgenta": {
 "InnySieOtwiera → agent czeka, okno brak, weszło 1, ekran druga +0, wersja nowsza, zapisane 1, zadanie odAgenta": {
 "ZmieniaszCos → agent czeka, okno brak, weszło 1, ekran druga +1, wersja nowsza, zapisane 1, zadanie odAgenta": {
 "Przesuwasz → agent czeka, okno brak, weszło 1, ekran druga +2 w ręku, wersja nowsza, zapisane 1, zadanie odAgenta": {
@@ -1069,7 +1089,7 @@
 "PolecenieDochodzi → agent nieWiadomo, okno brak, weszło 0, ekran druga +0, wersja nowsza, zapisane 1, zadanie wspolne": {}
 }
 },
-"ZmieniaszZadanie → agent nieWiadomo, okno wDrodze, weszło 0, ekran moja +1, wersja znana, zapisane 0, zadanie zTwojaZmiana": {
+"ZmieniaszZadanie → agent nieWiadomo, okno wDrodze, weszło 0, ekran moja +1, wersja nowsza, zapisane 0, zadanie zTwojaZmiana": {
 "ZmieniaszCos → agent nieWiadomo, okno wDrodze, weszło 0, ekran moja +2, wersja nowsza, zapisane 0, zadanie zTwojaZmiana": {
 "Przesuwasz → agent nieWiadomo, okno wDrodze, weszło 0, ekran moja +3 w ręku, wersja nowsza, zapisane 0, zadanie zTwojaZmiana": {}
 }
@@ -1222,7 +1242,7 @@
 "OdpowiedzDochodzi → agent zajete, okno brak, weszło 0, ekran moja +1 w ręku, wersja znana, zapisane 0, zadanie wspolne": {
 "Puszczasz → agent zajete, okno brak, weszło 0, ekran moja +1, wersja znana, zapisane 0, zadanie wspolne": {}
 },
-"ZmieniaszZadanie → agent czeka, okno odpowiada, weszło 0, ekran moja +1 w ręku, wersja znana, zapisane 0, zadanie zTwojaZmiana": {
+"ZmieniaszZadanie → agent czeka, okno odpowiada, weszło 0, ekran moja +1 w ręku, wersja nowsza, zapisane 0, zadanie zTwojaZmiana": {
 "ZamykaszAlboOdswiezasz brak → agent nieWiadomo, okno brak, weszło 0, połączenie brak, zadanie zTwojaZmiana": {}
 },
 "Przesuwasz → agent czeka, okno odpowiada, weszło 0, ekran moja +2 w ręku, wersja nowsza, zapisane 0, zadanie wspolne": {
@@ -1242,7 +1262,7 @@
 }
 },
 "SerwerMaDosc → agent nieWiadomo, okno czekaNaGest, weszło 0, ekran moja +1 w ręku, wersja znana, zapisane 0, zadanie wspolne": {
-"ZmieniaszZadanie → agent nieWiadomo, okno czekaNaGest, weszło 0, ekran moja +1 w ręku, wersja znana, zapisane 0, zadanie zTwojaZmiana": {
+"ZmieniaszZadanie → agent nieWiadomo, okno czekaNaGest, weszło 0, ekran moja +1 w ręku, wersja nowsza, zapisane 0, zadanie zTwojaZmiana": {
 "ZamykaszAlboOdswiezasz brak → agent nieWiadomo, okno brak, weszło 0, połączenie brak, zadanie zTwojaZmiana": {}
 },
 "Puszczasz → agent nieWiadomo, okno brak, weszło 0, ekran moja +1, wersja znana, zapisane 0, zadanie wspolne": {},
@@ -1250,10 +1270,10 @@
 "Przesuwasz → agent nieWiadomo, okno czekaNaGest, weszło 0, ekran moja +3 w ręku, wersja nowsza, zapisane 0, zadanie wspolne": {}
 }
 },
-"ZmieniaszZadanie → agent czeka, okno czekaNaGest, weszło 0, ekran moja +1 w ręku, wersja znana, zapisane 0, zadanie zTwojaZmiana": {
+"ZmieniaszZadanie → agent czeka, okno czekaNaGest, weszło 0, ekran moja +1 w ręku, wersja nowsza, zapisane 0, zadanie zTwojaZmiana": {
 "ProgramPada → agent nieWiadomo, okno brak, weszło 0, połączenie wylaczone, zadanie zTwojaZmiana": {}
 },
-"Puszczasz → agent czeka, okno odpowiada, weszło 1, ekran moja +1, wersja znana, zapisane 0, zadanie odAgenta": {}
+"Puszczasz → agent czeka, okno odpowiada, weszło 1, ekran moja +1, wersja nowsza, zapisane 0, zadanie odAgenta": {}
 },
 "SerwerMaDosc → agent nieWiadomo, okno wDrodze, weszło 0, ekran moja +1 w ręku, wersja znana, zapisane 0, zadanie wspolne": {
 "Puszczasz → agent nieWiadomo, okno wDrodze, weszło 0, ekran moja +1, wersja znana, zapisane 0, zadanie wspolne": {
@@ -1262,7 +1282,7 @@
 "PolecenieDochodzi → agent nieWiadomo, okno czekaNaGest, weszło 0, ekran moja +1 w ręku, wersja znana, zapisane 0, zadanie wspolne": {}
 },
 "Puszczasz → agent czeka, okno wDrodze, weszło 0, ekran moja +1, wersja znana, zapisane 0, zadanie wspolne": {
-"ZmieniaszZadanie → agent czeka, okno wDrodze, weszło 0, ekran moja +1, wersja znana, zapisane 0, zadanie zTwojaZmiana": {}
+"ZmieniaszZadanie → agent czeka, okno wDrodze, weszło 0, ekran moja +1, wersja nowsza, zapisane 0, zadanie zTwojaZmiana": {}
 }
 },
 "AgentZleca usun → agent czeka, okno wDrodze, weszło 0, ekran moja +1 w ręku, wersja znana, zapisane 0": {
@@ -1751,256 +1771,37 @@
 },
 "przenoszenie": {
 "{\"znaOkno\":true,\"gest\":false}": {
-"PrzenoszeniePytaOkno 1 → rozmowa 1 pyta, rozmowa 2 wolna, w pamięci 2, otwarte 0 i 0": {
+"AgentWola 1 → rozmowa 1 pyta, rozmowa 2 wolna, w pamięci 2, otwarte 0 i 0": {
 "OknoPodajeStan 1 → rozmowa 1 maStan, rozmowa 2 wolna, w pamięci 2, otwarte 0 i 0": {
 "StanWrocil 1 → rozmowa 1 otwiera, rozmowa 2 wolna, w pamięci 2, otwarte 0 i 0": {
 "OknoOtwieraPrace 1 → rozmowa 1 otwarte, rozmowa 2 wolna, w pamięci 2, otwarte 1 i 0": {
-"PrzenoszenieBezOdpowiedzi 1 → rozmowa 1 nieWiadomo, rozmowa 2 wolna, w pamięci 2, otwarte 1 i 0": {
-"PrzenoszeniePytaOkno 1 → rozmowa 1 pyta, rozmowa 2 wolna, w pamięci 2, otwarte 1 i 0": {
-"OknoPodajeStan 1 → rozmowa 1 maStan, rozmowa 2 wolna, w pamięci 2, otwarte 1 i 0": {
-"StanWrocil 1 → rozmowa 1 otwiera, rozmowa 2 wolna, w pamięci 2, otwarte 1 i 0": {
-"OknoOtwieraPrace 1 → rozmowa 1 otwarte, rozmowa 2 wolna, w pamięci 2, otwarte 2 i 0": {
-"PrzenoszeniePytaOkno 2 → rozmowa 1 otwarte, rozmowa 2 pyta, w pamięci 2, otwarte 2 i 0": {
-"OknoPodajeStan 2 → rozmowa 1 otwarte, rozmowa 2 maStan, w pamięci 2, otwarte 2 i 0": {
-"StanWrocil 2 → rozmowa 1 otwarte, rozmowa 2 otwiera, w pamięci 2, otwarte 2 i 0": {
-"OknoOtwieraPrace 2 → rozmowa 1 otwarte, rozmowa 2 otwarte, w pamięci 2, otwarte 3 i 0": {
-"OtwarcieWrocilo 2 → rozmowa 1 otwarte, rozmowa 2 otwiera, w pamięci 1, otwarte 3 i 0": {
-"ZmieniaszWCzasiePrzenoszenia → rozmowa 1 otwarte, rozmowa 2 otwiera, w pamięci 1, otwarte 3 i 0": {
-"OknoOtwieraPrace 2 → rozmowa 1 otwarte, rozmowa 2 konflikt, w pamięci 1, otwarte 3 i 0": {
-"KonfliktWrocil 2 → rozmowa 1 otwarte, rozmowa 2 konflikt, w pamięci 1, otwarte 3 i 0": {
-"PrzenoszeniePytaOkno 2 → rozmowa 1 otwarte, rozmowa 2 pyta, w pamięci 1, otwarte 3 i 0": {
-"OtwarcieWrocilo 1 → rozmowa 1 otwiera, rozmowa 2 pyta, w pamięci 0, otwarte 3 i 0": {
-"OknoOtwieraPrace 1 → rozmowa 1 konflikt, rozmowa 2 pyta, w pamięci 0, otwarte 3 i 0": {
-"OknoPodajeStan 2 → rozmowa 1 konflikt, rozmowa 2 maStan, w pamięci 0, otwarte 3 i 0": {
-"StanWrocil 2 → rozmowa 1 konflikt, rozmowa 2 przeniesiono, w pamięci 0, otwarte 3 i 0": {
-"KonfliktWrocil 1 → rozmowa 1 konflikt, rozmowa 2 przeniesiono, w pamięci 0, otwarte 3 i 0": {}
-}
-},
-"KonfliktWrocil 1 → rozmowa 1 konflikt, rozmowa 2 pyta, w pamięci 0, otwarte 3 i 0": {
-"OknoPodajeStan 2 → rozmowa 1 konflikt, rozmowa 2 maStan, w pamięci 0, otwarte 3 i 0": {
-"StanWrocil 2 → rozmowa 1 konflikt, rozmowa 2 przeniesiono, w pamięci 0, otwarte 3 i 0": {}
-}
-}
-}
-}
-}
-}
-}
-}
-},
-"ZmieniaszWCzasiePrzenoszenia → rozmowa 1 otwarte, rozmowa 2 otwarte, w pamięci 2, otwarte 3 i 0": {}
-},
-"OtwarcieWrocilo 1 → rozmowa 1 otwiera, rozmowa 2 otwiera, w pamięci 1, otwarte 2 i 0": {
-"OknoOtwieraPrace 2 → rozmowa 1 otwiera, rozmowa 2 otwarte, w pamięci 1, otwarte 3 i 0": {
-"OknoOtwieraPrace 1 → rozmowa 1 konflikt, rozmowa 2 otwarte, w pamięci 1, otwarte 3 i 0": {
-"KonfliktWrocil 1 → rozmowa 1 konflikt, rozmowa 2 otwarte, w pamięci 1, otwarte 3 i 0": {
-"OtwarcieWrocilo 2 → rozmowa 1 konflikt, rozmowa 2 otwiera, w pamięci 0, otwarte 3 i 0": {
-"ZmieniaszWCzasiePrzenoszenia → rozmowa 1 konflikt, rozmowa 2 otwiera, w pamięci 0, otwarte 3 i 0": {
-"OknoOtwieraPrace 2 → rozmowa 1 konflikt, rozmowa 2 konflikt, w pamięci 0, otwarte 3 i 0": {
-"KonfliktWrocil 2 → rozmowa 1 konflikt, rozmowa 2 konflikt, w pamięci 0, otwarte 3 i 0": {}
-}
-},
-"OknoOtwieraPrace 2 → rozmowa 1 konflikt, rozmowa 2 otwarte, w pamięci 0, otwarte 3 i 1": {
-"OtwarcieWrocilo 2 → rozmowa 1 konflikt, rozmowa 2 przeniesiono, w pamięci 0, otwarte 3 i 1": {}
-}
-},
-"ZmieniaszWCzasiePrzenoszenia → rozmowa 1 konflikt, rozmowa 2 otwarte, w pamięci 1, otwarte 3 i 0": {}
-},
-"OtwarcieWrocilo 2 → rozmowa 1 konflikt, rozmowa 2 otwiera, w pamięci 0, otwarte 3 i 0": {
-"OknoOtwieraPrace 2 → rozmowa 1 konflikt, rozmowa 2 otwarte, w pamięci 0, otwarte 3 i 1": {
-"OtwarcieWrocilo 2 → rozmowa 1 konflikt, rozmowa 2 przeniesiono, w pamięci 0, otwarte 3 i 1": {
-"KonfliktWrocil 1 → rozmowa 1 konflikt, rozmowa 2 przeniesiono, w pamięci 0, otwarte 3 i 1": {}
-}
-}
-}
-},
-"OtwarcieWrocilo 2 → rozmowa 1 otwiera, rozmowa 2 otwiera, w pamięci 0, otwarte 3 i 0": {
-"OknoOtwieraPrace 2 → rozmowa 1 otwiera, rozmowa 2 otwarte, w pamięci 0, otwarte 3 i 1": {
-"OtwarcieWrocilo 2 → rozmowa 1 otwiera, rozmowa 2 przeniesiono, w pamięci 0, otwarte 3 i 1": {
-"ZmieniaszWCzasiePrzenoszenia → rozmowa 1 otwiera, rozmowa 2 przeniesiono, w pamięci 0, otwarte 3 i 1": {},
-"OknoOtwieraPrace 1 → rozmowa 1 konflikt, rozmowa 2 przeniesiono, w pamięci 0, otwarte 3 i 1": {}
-}
-},
-"ZmieniaszWCzasiePrzenoszenia → rozmowa 1 otwiera, rozmowa 2 otwiera, w pamięci 0, otwarte 3 i 0": {}
-}
-}
-}
-}
-}
-},
-"OtwarcieWrocilo 1 → rozmowa 1 otwiera, rozmowa 2 wolna, w pamięci 1, otwarte 2 i 0": {
-"PrzenoszeniePytaOkno 2 → rozmowa 1 otwiera, rozmowa 2 pyta, w pamięci 1, otwarte 2 i 0": {
-"OknoPodajeStan 2 → rozmowa 1 otwiera, rozmowa 2 maStan, w pamięci 1, otwarte 2 i 0": {
-"StanWrocil 2 → rozmowa 1 otwiera, rozmowa 2 otwiera, w pamięci 1, otwarte 2 i 0": {
-"ZmieniaszWCzasiePrzenoszenia → rozmowa 1 otwiera, rozmowa 2 otwiera, w pamięci 1, otwarte 2 i 0": {
-"OknoOtwieraPrace 1 → rozmowa 1 konflikt, rozmowa 2 otwiera, w pamięci 1, otwarte 2 i 0": {
-"KonfliktWrocil 1 → rozmowa 1 konflikt, rozmowa 2 otwiera, w pamięci 1, otwarte 2 i 0": {
-"OknoOtwieraPrace 2 → rozmowa 1 konflikt, rozmowa 2 konflikt, w pamięci 1, otwarte 2 i 0": {
-"KonfliktWrocil 2 → rozmowa 1 konflikt, rozmowa 2 konflikt, w pamięci 1, otwarte 2 i 0": {}
-}
-}
-}
-}
-}
-}
-}
-}
-},
-"PrzenoszeniePytaOkno 2 → rozmowa 1 otwiera, rozmowa 2 pyta, w pamięci 2, otwarte 1 i 0": {
-"OknoPodajeStan 2 → rozmowa 1 otwiera, rozmowa 2 maStan, w pamięci 2, otwarte 1 i 0": {
-"StanWrocil 2 → rozmowa 1 otwiera, rozmowa 2 otwiera, w pamięci 2, otwarte 1 i 0": {
-"ZmieniaszWCzasiePrzenoszenia → rozmowa 1 otwiera, rozmowa 2 otwiera, w pamięci 2, otwarte 1 i 0": {
-"OknoOtwieraPrace 1 → rozmowa 1 konflikt, rozmowa 2 otwiera, w pamięci 2, otwarte 1 i 0": {
-"KonfliktWrocil 1 → rozmowa 1 konflikt, rozmowa 2 otwiera, w pamięci 2, otwarte 1 i 0": {
-"OknoOtwieraPrace 2 → rozmowa 1 konflikt, rozmowa 2 konflikt, w pamięci 2, otwarte 1 i 0": {
-"KonfliktWrocil 2 → rozmowa 1 konflikt, rozmowa 2 konflikt, w pamięci 2, otwarte 1 i 0": {
-"PrzenoszeniePytaOkno 2 → rozmowa 1 konflikt, rozmowa 2 pyta, w pamięci 2, otwarte 1 i 0": {}
-}
-}
-}
-}
-}
-},
-"OknoOtwieraPrace 1 → rozmowa 1 otwarte, rozmowa 2 maStan, w pamięci 2, otwarte 2 i 0": {
-"StanWrocil 2 → rozmowa 1 otwarte, rozmowa 2 otwiera, w pamięci 2, otwarte 2 i 0": {
-"OknoOtwieraPrace 2 → rozmowa 1 otwarte, rozmowa 2 konflikt, w pamięci 2, otwarte 2 i 0": {
-"KonfliktWrocil 2 → rozmowa 1 otwarte, rozmowa 2 konflikt, w pamięci 2, otwarte 2 i 0": {
-"ZmieniaszWCzasiePrzenoszenia → rozmowa 1 otwarte, rozmowa 2 konflikt, w pamięci 2, otwarte 2 i 0": {
-"OtwarcieWrocilo 1 → rozmowa 1 otwiera, rozmowa 2 konflikt, w pamięci 1, otwarte 2 i 0": {}
-}
-}
-}
-}
-}
-}
-}
-}
-},
-"PrzenoszeniePytaOkno 2 → rozmowa 1 pyta, rozmowa 2 pyta, w pamięci 2, otwarte 1 i 0": {
-"OknoPodajeStan 2 → rozmowa 1 pyta, rozmowa 2 maStan, w pamięci 2, otwarte 1 i 0": {
-"StanWrocil 2 → rozmowa 1 pyta, rozmowa 2 otwiera, w pamięci 2, otwarte 1 i 0": {
-"OknoOtwieraPrace 2 → rozmowa 1 pyta, rozmowa 2 otwarte, w pamięci 2, otwarte 2 i 0": {
-"OknoPodajeStan 1 → rozmowa 1 maStan, rozmowa 2 otwarte, w pamięci 2, otwarte 2 i 0": {
-"StanWrocil 1 → rozmowa 1 otwiera, rozmowa 2 otwarte, w pamięci 2, otwarte 2 i 0": {
-"OknoOtwieraPrace 1 → rozmowa 1 otwarte, rozmowa 2 otwarte, w pamięci 2, otwarte 3 i 0": {
-"OtwarcieWrocilo 2 → rozmowa 1 otwarte, rozmowa 2 otwiera, w pamięci 1, otwarte 3 i 0": {
-"OknoOtwieraPrace 2 → rozmowa 1 otwarte, rozmowa 2 konflikt, w pamięci 1, otwarte 3 i 0": {
-"KonfliktWrocil 2 → rozmowa 1 otwarte, rozmowa 2 konflikt, w pamięci 1, otwarte 3 i 0": {
-"PrzenoszeniePytaOkno 2 → rozmowa 1 otwarte, rozmowa 2 pyta, w pamięci 1, otwarte 3 i 0": {
-"OtwarcieWrocilo 1 → rozmowa 1 otwiera, rozmowa 2 pyta, w pamięci 0, otwarte 3 i 0": {
-"OknoOtwieraPrace 1 → rozmowa 1 otwarte, rozmowa 2 pyta, w pamięci 0, otwarte 3 i 1": {
-"OtwarcieWrocilo 1 → rozmowa 1 przeniesiono, rozmowa 2 pyta, w pamięci 0, otwarte 3 i 1": {
-"OknoPodajeStan 2 → rozmowa 1 przeniesiono, rozmowa 2 maStan, w pamięci 0, otwarte 3 i 1": {
-"StanWrocil 2 → rozmowa 1 przeniesiono, rozmowa 2 przeniesiono, w pamięci 0, otwarte 3 i 1": {}
-}
-}
-}
-},
-"OknoPodajeStan 2 → rozmowa 1 otwarte, rozmowa 2 maStan, w pamięci 1, otwarte 3 i 0": {
-"StanWrocil 2 → rozmowa 1 otwarte, rozmowa 2 otwiera, w pamięci 1, otwarte 3 i 0": {}
-}
-}
-}
-}
-}
-}
-}
-}
-}
-}
-}
-}
-},
-"PrzenoszeniePytaOkno 2 → rozmowa 1 nieWiadomo, rozmowa 2 pyta, w pamięci 2, otwarte 1 i 0": {
-"OknoPodajeStan 2 → rozmowa 1 nieWiadomo, rozmowa 2 maStan, w pamięci 2, otwarte 1 i 0": {
-"StanWrocil 2 → rozmowa 1 nieWiadomo, rozmowa 2 otwiera, w pamięci 2, otwarte 1 i 0": {
-"OknoOtwieraPrace 2 → rozmowa 1 nieWiadomo, rozmowa 2 otwarte, w pamięci 2, otwarte 2 i 0": {
-"ZmieniaszWCzasiePrzenoszenia → rozmowa 1 nieWiadomo, rozmowa 2 otwarte, w pamięci 2, otwarte 2 i 0": {}
-}
-}
-},
-"ZmieniaszWCzasiePrzenoszenia → rozmowa 1 nieWiadomo, rozmowa 2 pyta, w pamięci 2, otwarte 1 i 0": {}
-}
-},
 "OtwarcieWrocilo 1 → rozmowa 1 otwiera, rozmowa 2 wolna, w pamięci 1, otwarte 1 i 0": {
-"OknoOtwieraPrace 1 → rozmowa 1 otwarte, rozmowa 2 wolna, w pamięci 1, otwarte 1 i 1": {
-"PrzenoszenieBezOdpowiedzi 1 → rozmowa 1 nieWiadomo, rozmowa 2 wolna, w pamięci 1, otwarte 1 i 1": {
-"PrzenoszeniePytaOkno 1 → rozmowa 1 pyta, rozmowa 2 wolna, w pamięci 1, otwarte 1 i 1": {
-"OknoPodajeStan 1 → rozmowa 1 maStan, rozmowa 2 wolna, w pamięci 1, otwarte 1 i 1": {
-"StanWrocil 1 → rozmowa 1 otwiera, rozmowa 2 wolna, w pamięci 1, otwarte 1 i 1": {
-"PrzenoszeniePytaOkno 2 → rozmowa 1 otwiera, rozmowa 2 pyta, w pamięci 1, otwarte 1 i 1": {
-"OknoPodajeStan 2 → rozmowa 1 otwiera, rozmowa 2 maStan, w pamięci 1, otwarte 1 i 1": {
-"OknoOtwieraPrace 1 → rozmowa 1 otwarte, rozmowa 2 maStan, w pamięci 1, otwarte 1 i 2": {
-"StanWrocil 2 → rozmowa 1 otwarte, rozmowa 2 otwiera, w pamięci 1, otwarte 1 i 2": {
-"OknoOtwieraPrace 2 → rozmowa 1 otwarte, rozmowa 2 konflikt, w pamięci 1, otwarte 1 i 2": {
-"KonfliktWrocil 2 → rozmowa 1 otwarte, rozmowa 2 konflikt, w pamięci 1, otwarte 1 i 2": {
-"OtwarcieWrocilo 1 → rozmowa 1 przeniesiono, rozmowa 2 konflikt, w pamięci 0, otwarte 1 i 2": {}
-}
-}
-}
-}
-}
-},
-"OknoOtwieraPrace 1 → rozmowa 1 otwarte, rozmowa 2 wolna, w pamięci 1, otwarte 1 i 2": {
-"PrzenoszeniePytaOkno 2 → rozmowa 1 otwarte, rozmowa 2 pyta, w pamięci 1, otwarte 1 i 2": {
-"OknoPodajeStan 2 → rozmowa 1 otwarte, rozmowa 2 maStan, w pamięci 1, otwarte 1 i 2": {
-"StanWrocil 2 → rozmowa 1 otwarte, rozmowa 2 otwiera, w pamięci 1, otwarte 1 i 2": {
-"OtwarcieWrocilo 1 → rozmowa 1 przeniesiono, rozmowa 2 otwiera, w pamięci 0, otwarte 1 i 2": {
-"OknoOtwieraPrace 2 → rozmowa 1 przeniesiono, rozmowa 2 otwarte, w pamięci 0, otwarte 1 i 3": {
-"ZmieniaszWCzasiePrzenoszenia → rozmowa 1 przeniesiono, rozmowa 2 otwarte, w pamięci 0, otwarte 1 i 3": {},
-"OtwarcieWrocilo 2 → rozmowa 1 przeniesiono, rozmowa 2 przeniesiono, w pamięci 0, otwarte 1 i 3": {}
-}
-},
-"OknoOtwieraPrace 2 → rozmowa 1 otwarte, rozmowa 2 otwarte, w pamięci 1, otwarte 1 i 3": {
-"OtwarcieWrocilo 1 → rozmowa 1 przeniesiono, rozmowa 2 otwarte, w pamięci 0, otwarte 1 i 3": {}
-}
-}
-},
-"OtwarcieWrocilo 1 → rozmowa 1 przeniesiono, rozmowa 2 pyta, w pamięci 0, otwarte 1 i 2": {
-"OknoPodajeStan 2 → rozmowa 1 przeniesiono, rozmowa 2 maStan, w pamięci 0, otwarte 1 i 2": {
-"StanWrocil 2 → rozmowa 1 przeniesiono, rozmowa 2 przeniesiono, w pamięci 0, otwarte 1 i 2": {}
+"PrzenoszenieBezOdpowiedzi 1 → rozmowa 1 nieWiadomo, rozmowa 2 wolna, w pamięci 1, otwarte 1 i 0": {
+"AgentWola 1 → rozmowa 1 pyta, rozmowa 2 wolna, w pamięci 1, otwarte 1 i 0": {
+"OknoPodajeStan 1 → rozmowa 1 maStan, rozmowa 2 wolna, w pamięci 1, otwarte 1 i 0": {
+"StanWrocil 1 → rozmowa 1 otwiera, rozmowa 2 wolna, w pamięci 1, otwarte 1 i 0": {
+"AgentWola 2 → rozmowa 1 otwiera, rozmowa 2 czekaNaKolej, w pamięci 1, otwarte 1 i 0": {
+"ZmieniaszWCzasiePrzenoszenia → rozmowa 1 otwiera, rozmowa 2 czekaNaKolej, w pamięci 1, otwarte 1 i 0": {
+"OknoOtwieraPrace 1 → rozmowa 1 konflikt, rozmowa 2 czekaNaKolej, w pamięci 1, otwarte 1 i 0": {
+"KonfliktWrocil 1 → rozmowa 1 pyta, rozmowa 2 czekaNaKolej, w pamięci 1, otwarte 1 i 0": {
+"OknoPodajeStan 1 → rozmowa 1 maStan, rozmowa 2 czekaNaKolej, w pamięci 1, otwarte 1 i 0": {
+"StanWrocil 1 → rozmowa 1 otwiera, rozmowa 2 czekaNaKolej, w pamięci 1, otwarte 1 i 0": {
+"ZmieniaszWCzasiePrzenoszenia → rozmowa 1 otwiera, rozmowa 2 czekaNaKolej, w pamięci 1, otwarte 1 i 0": {
+"OknoOtwieraPrace 1 → rozmowa 1 konflikt, rozmowa 2 czekaNaKolej, w pamięci 1, otwarte 1 i 0": {
+"KonfliktWrocil 1 → rozmowa 1 pyta, rozmowa 2 czekaNaKolej, w pamięci 1, otwarte 1 i 0": {
+"OknoPodajeStan 1 → rozmowa 1 maStan, rozmowa 2 czekaNaKolej, w pamięci 1, otwarte 1 i 0": {
+"StanWrocil 1 → rozmowa 1 otwiera, rozmowa 2 czekaNaKolej, w pamięci 1, otwarte 1 i 0": {
+"ZmieniaszWCzasiePrzenoszenia → rozmowa 1 otwiera, rozmowa 2 czekaNaKolej, w pamięci 1, otwarte 1 i 0": {
+"OknoOtwieraPrace 1 → rozmowa 1 konflikt, rozmowa 2 czekaNaKolej, w pamięci 1, otwarte 1 i 0": {
+"KonfliktWrocil 1 → rozmowa 1 konflikt, rozmowa 2 pyta, w pamięci 1, otwarte 1 i 0": {
+"OknoPodajeStan 2 → rozmowa 1 konflikt, rozmowa 2 maStan, w pamięci 1, otwarte 1 i 0": {
+"StanWrocil 2 → rozmowa 1 konflikt, rozmowa 2 otwiera, w pamięci 1, otwarte 1 i 0": {}
 }
 }
 }
 }
 }
 }
-}
-},
-"PrzenoszeniePytaOkno 2 → rozmowa 1 otwarte, rozmowa 2 pyta, w pamięci 1, otwarte 1 i 1": {
-"OknoPodajeStan 2 → rozmowa 1 otwarte, rozmowa 2 maStan, w pamięci 1, otwarte 1 i 1": {
-"StanWrocil 2 → rozmowa 1 otwarte, rozmowa 2 otwiera, w pamięci 1, otwarte 1 i 1": {
-"OtwarcieWrocilo 1 → rozmowa 1 przeniesiono, rozmowa 2 otwiera, w pamięci 0, otwarte 1 i 1": {
-"OknoOtwieraPrace 2 → rozmowa 1 przeniesiono, rozmowa 2 otwarte, w pamięci 0, otwarte 1 i 2": {
-"ZmieniaszWCzasiePrzenoszenia → rozmowa 1 przeniesiono, rozmowa 2 otwarte, w pamięci 0, otwarte 1 i 2": {
-"OtwarcieWrocilo 2 → rozmowa 1 przeniesiono, rozmowa 2 przeniesiono, w pamięci 0, otwarte 1 i 2": {}
-},
-"PrzenoszenieBezOdpowiedzi 2 → rozmowa 1 przeniesiono, rozmowa 2 nieWiadomo, w pamięci 0, otwarte 1 i 2": {}
-},
-"PrzenoszenieBezOdpowiedzi 2 → rozmowa 1 przeniesiono, rozmowa 2 nieWiadomo, w pamięci 0, otwarte 1 i 1": {}
-}
-}
-},
-"OtwarcieWrocilo 1 → rozmowa 1 przeniesiono, rozmowa 2 pyta, w pamięci 0, otwarte 1 i 1": {
-"OknoPodajeStan 2 → rozmowa 1 przeniesiono, rozmowa 2 maStan, w pamięci 0, otwarte 1 i 1": {
-"StanWrocil 2 → rozmowa 1 przeniesiono, rozmowa 2 przeniesiono, w pamięci 0, otwarte 1 i 1": {}
-},
-"ZmieniaszWCzasiePrzenoszenia → rozmowa 1 przeniesiono, rozmowa 2 pyta, w pamięci 0, otwarte 1 i 1": {}
-}
-}
-},
-"PrzenoszeniePytaOkno 2 → rozmowa 1 otwiera, rozmowa 2 pyta, w pamięci 1, otwarte 1 i 0": {
-"OknoPodajeStan 2 → rozmowa 1 otwiera, rozmowa 2 maStan, w pamięci 1, otwarte 1 i 0": {
-"StanWrocil 2 → rozmowa 1 otwiera, rozmowa 2 otwiera, w pamięci 1, otwarte 1 i 0": {
-"ZmieniaszWCzasiePrzenoszenia → rozmowa 1 otwiera, rozmowa 2 otwiera, w pamięci 1, otwarte 1 i 0": {
-"OknoOtwieraPrace 1 → rozmowa 1 konflikt, rozmowa 2 otwiera, w pamięci 1, otwarte 1 i 0": {
-"KonfliktWrocil 1 → rozmowa 1 konflikt, rozmowa 2 otwiera, w pamięci 1, otwarte 1 i 0": {
-"OknoOtwieraPrace 2 → rozmowa 1 konflikt, rozmowa 2 konflikt, w pamięci 1, otwarte 1 i 0": {
-"KonfliktWrocil 2 → rozmowa 1 konflikt, rozmowa 2 konflikt, w pamięci 1, otwarte 1 i 0": {
-"PrzenoszeniePytaOkno 1 → rozmowa 1 pyta, rozmowa 2 konflikt, w pamięci 1, otwarte 1 i 0": {
-"OknoPodajeStan 1 → rozmowa 1 maStan, rozmowa 2 konflikt, w pamięci 1, otwarte 1 i 0": {
-"StanWrocil 1 → rozmowa 1 otwiera, rozmowa 2 konflikt, w pamięci 1, otwarte 1 i 0": {
-"OknoOtwieraPrace 1 → rozmowa 1 otwarte, rozmowa 2 konflikt, w pamięci 1, otwarte 1 i 1": {}
 }
 }
 }
@@ -2010,35 +1811,29 @@
 }
 }
 },
-"OknoOtwieraPrace 1 → rozmowa 1 otwarte, rozmowa 2 maStan, w pamięci 1, otwarte 1 i 1": {
-"StanWrocil 2 → rozmowa 1 otwarte, rozmowa 2 otwiera, w pamięci 1, otwarte 1 i 1": {
-"OknoOtwieraPrace 2 → rozmowa 1 otwarte, rozmowa 2 konflikt, w pamięci 1, otwarte 1 i 1": {
-"KonfliktWrocil 2 → rozmowa 1 otwarte, rozmowa 2 konflikt, w pamięci 1, otwarte 1 i 1": {
-"OtwarcieWrocilo 1 → rozmowa 1 przeniesiono, rozmowa 2 konflikt, w pamięci 0, otwarte 1 i 1": {}
+"ZmieniaszWCzasiePrzenoszenia → rozmowa 1 otwiera, rozmowa 2 wolna, w pamięci 1, otwarte 1 i 0": {
+"OknoOtwieraPrace 1 → rozmowa 1 konflikt, rozmowa 2 wolna, w pamięci 1, otwarte 1 i 0": {
+"KonfliktWrocil 1 → rozmowa 1 pyta, rozmowa 2 wolna, w pamięci 1, otwarte 1 i 0": {
+"OknoPodajeStan 1 → rozmowa 1 maStan, rozmowa 2 wolna, w pamięci 1, otwarte 1 i 0": {
+"StanWrocil 1 → rozmowa 1 otwiera, rozmowa 2 wolna, w pamięci 1, otwarte 1 i 0": {
+"ZmieniaszWCzasiePrzenoszenia → rozmowa 1 otwiera, rozmowa 2 wolna, w pamięci 1, otwarte 1 i 0": {
+"OknoOtwieraPrace 1 → rozmowa 1 konflikt, rozmowa 2 wolna, w pamięci 1, otwarte 1 i 0": {
+"KonfliktWrocil 1 → rozmowa 1 pyta, rozmowa 2 wolna, w pamięci 1, otwarte 1 i 0": {
+"OknoPodajeStan 1 → rozmowa 1 maStan, rozmowa 2 wolna, w pamięci 1, otwarte 1 i 0": {
+"StanWrocil 1 → rozmowa 1 otwiera, rozmowa 2 wolna, w pamięci 1, otwarte 1 i 0": {
+"ZmieniaszWCzasiePrzenoszenia → rozmowa 1 otwiera, rozmowa 2 wolna, w pamięci 1, otwarte 1 i 0": {
+"OknoOtwieraPrace 1 → rozmowa 1 konflikt, rozmowa 2 wolna, w pamięci 1, otwarte 1 i 0": {
+"KonfliktWrocil 1 → rozmowa 1 konflikt, rozmowa 2 wolna, w pamięci 1, otwarte 1 i 0": {
+"AgentWola 2 → rozmowa 1 konflikt, rozmowa 2 pyta, w pamięci 1, otwarte 1 i 0": {}
 }
-},
-"OtwarcieWrocilo 1 → rozmowa 1 przeniesiono, rozmowa 2 otwiera, w pamięci 0, otwarte 1 i 1": {
-"OknoOtwieraPrace 2 → rozmowa 1 przeniesiono, rozmowa 2 konflikt, w pamięci 0, otwarte 1 i 1": {
-"KonfliktWrocil 2 → rozmowa 1 przeniesiono, rozmowa 2 konflikt, w pamięci 0, otwarte 1 i 1": {}
 }
 }
 }
 }
 }
 }
-},
-"PrzenoszeniePytaOkno 2 → rozmowa 1 otwarte, rozmowa 2 pyta, w pamięci 2, otwarte 1 i 0": {
-"OknoPodajeStan 2 → rozmowa 1 otwarte, rozmowa 2 maStan, w pamięci 2, otwarte 1 i 0": {
-"StanWrocil 2 → rozmowa 1 otwarte, rozmowa 2 otwiera, w pamięci 2, otwarte 1 i 0": {
-"OknoOtwieraPrace 2 → rozmowa 1 otwarte, rozmowa 2 otwarte, w pamięci 2, otwarte 2 i 0": {
-"PrzenoszenieBezOdpowiedzi 2 → rozmowa 1 otwarte, rozmowa 2 nieWiadomo, w pamięci 2, otwarte 2 i 0": {
-"PrzenoszeniePytaOkno 2 → rozmowa 1 otwarte, rozmowa 2 pyta, w pamięci 2, otwarte 2 i 0": {
-"OknoPodajeStan 2 → rozmowa 1 otwarte, rozmowa 2 maStan, w pamięci 2, otwarte 2 i 0": {
-"StanWrocil 2 → rozmowa 1 otwarte, rozmowa 2 otwiera, w pamięci 2, otwarte 2 i 0": {
-"OtwarcieWrocilo 1 → rozmowa 1 otwiera, rozmowa 2 otwiera, w pamięci 1, otwarte 2 i 0": {
-"OknoOtwieraPrace 1 → rozmowa 1 konflikt, rozmowa 2 otwiera, w pamięci 1, otwarte 2 i 0": {
-"KonfliktWrocil 1 → rozmowa 1 konflikt, rozmowa 2 otwiera, w pamięci 1, otwarte 2 i 0": {
-"OknoOtwieraPrace 2 → rozmowa 1 konflikt, rozmowa 2 otwarte, w pamięci 1, otwarte 3 i 0": {}
+}
+}
 }
 }
 }
@@ -2046,247 +1841,208 @@
 }
 }
 },
-"OtwarcieWrocilo 2 → rozmowa 1 otwarte, rozmowa 2 otwiera, w pamięci 1, otwarte 2 i 0": {
-"PrzenoszenieBezOdpowiedzi 2 → rozmowa 1 otwarte, rozmowa 2 nieWiadomo, w pamięci 1, otwarte 2 i 0": {
-"PrzenoszeniePytaOkno 2 → rozmowa 1 otwarte, rozmowa 2 pyta, w pamięci 1, otwarte 2 i 0": {
-"OtwarcieWrocilo 1 → rozmowa 1 otwiera, rozmowa 2 pyta, w pamięci 0, otwarte 2 i 0": {
-"OknoOtwieraPrace 1 → rozmowa 1 konflikt, rozmowa 2 pyta, w pamięci 0, otwarte 2 i 0": {
-"OknoPodajeStan 2 → rozmowa 1 konflikt, rozmowa 2 maStan, w pamięci 0, otwarte 2 i 0": {
-"StanWrocil 2 → rozmowa 1 konflikt, rozmowa 2 przeniesiono, w pamięci 0, otwarte 2 i 0": {
-"KonfliktWrocil 1 → rozmowa 1 konflikt, rozmowa 2 przeniesiono, w pamięci 0, otwarte 2 i 0": {}
-}
-},
-"KonfliktWrocil 1 → rozmowa 1 konflikt, rozmowa 2 pyta, w pamięci 0, otwarte 2 i 0": {
-"OknoPodajeStan 2 → rozmowa 1 konflikt, rozmowa 2 maStan, w pamięci 0, otwarte 2 i 0": {
-"StanWrocil 2 → rozmowa 1 konflikt, rozmowa 2 przeniesiono, w pamięci 0, otwarte 2 i 0": {}
-}
-}
-}
-}
-}
-}
-},
-"ZmieniaszWCzasiePrzenoszenia → rozmowa 1 otwarte, rozmowa 2 otwarte, w pamięci 2, otwarte 2 i 0": {}
-},
-"OtwarcieWrocilo 1 → rozmowa 1 otwiera, rozmowa 2 otwiera, w pamięci 1, otwarte 1 i 0": {
-"OknoOtwieraPrace 2 → rozmowa 1 otwiera, rozmowa 2 otwarte, w pamięci 1, otwarte 2 i 0": {
-"OknoOtwieraPrace 1 → rozmowa 1 konflikt, rozmowa 2 otwarte, w pamięci 1, otwarte 2 i 0": {
-"KonfliktWrocil 1 → rozmowa 1 konflikt, rozmowa 2 otwarte, w pamięci 1, otwarte 2 i 0": {
-"PrzenoszeniePytaOkno 1 → rozmowa 1 pyta, rozmowa 2 otwarte, w pamięci 1, otwarte 2 i 0": {
-"OknoPodajeStan 1 → rozmowa 1 maStan, rozmowa 2 otwarte, w pamięci 1, otwarte 2 i 0": {
-"OtwarcieWrocilo 2 → rozmowa 1 maStan, rozmowa 2 otwiera, w pamięci 0, otwarte 2 i 0": {
-"PrzenoszenieBezOdpowiedzi 2 → rozmowa 1 maStan, rozmowa 2 nieWiadomo, w pamięci 0, otwarte 2 i 0": {
-"StanWrocil 1 → rozmowa 1 przeniesiono, rozmowa 2 nieWiadomo, w pamięci 0, otwarte 2 i 0": {}
-}
-},
-"PrzenoszenieBezOdpowiedzi 2 → rozmowa 1 maStan, rozmowa 2 nieWiadomo, w pamięci 1, otwarte 2 i 0": {
-"StanWrocil 1 → rozmowa 1 otwiera, rozmowa 2 nieWiadomo, w pamięci 1, otwarte 2 i 0": {
-"OknoOtwieraPrace 1 → rozmowa 1 otwarte, rozmowa 2 nieWiadomo, w pamięci 1, otwarte 2 i 1": {
-"OtwarcieWrocilo 1 → rozmowa 1 przeniesiono, rozmowa 2 nieWiadomo, w pamięci 0, otwarte 2 i 1": {}
-}
-}
-}
-},
-"OtwarcieWrocilo 2 → rozmowa 1 pyta, rozmowa 2 otwiera, w pamięci 0, otwarte 2 i 0": {
-"PrzenoszenieBezOdpowiedzi 2 → rozmowa 1 pyta, rozmowa 2 nieWiadomo, w pamięci 0, otwarte 2 i 0": {
-"OknoPodajeStan 1 → rozmowa 1 maStan, rozmowa 2 nieWiadomo, w pamięci 0, otwarte 2 i 0": {
-"ZmieniaszWCzasiePrzenoszenia → rozmowa 1 maStan, rozmowa 2 nieWiadomo, w pamięci 0, otwarte 2 i 0": {}
-}
-}
-},
-"PrzenoszenieBezOdpowiedzi 2 → rozmowa 1 pyta, rozmowa 2 nieWiadomo, w pamięci 1, otwarte 2 i 0": {
-"OknoPodajeStan 1 → rozmowa 1 maStan, rozmowa 2 nieWiadomo, w pamięci 1, otwarte 2 i 0": {
-"ZmieniaszWCzasiePrzenoszenia → rozmowa 1 maStan, rozmowa 2 nieWiadomo, w pamięci 1, otwarte 2 i 0": {}
-}
-}
-},
-"PrzenoszenieBezOdpowiedzi 2 → rozmowa 1 konflikt, rozmowa 2 nieWiadomo, w pamięci 1, otwarte 2 i 0": {
-"PrzenoszeniePytaOkno 2 → rozmowa 1 konflikt, rozmowa 2 pyta, w pamięci 1, otwarte 2 i 0": {
-"OknoPodajeStan 2 → rozmowa 1 konflikt, rozmowa 2 maStan, w pamięci 1, otwarte 2 i 0": {
-"StanWrocil 2 → rozmowa 1 konflikt, rozmowa 2 otwiera, w pamięci 1, otwarte 2 i 0": {
-"ZmieniaszWCzasiePrzenoszenia → rozmowa 1 konflikt, rozmowa 2 otwiera, w pamięci 1, otwarte 2 i 0": {}
-}
-}
-},
-"PrzenoszeniePytaOkno 1 → rozmowa 1 pyta, rozmowa 2 nieWiadomo, w pamięci 1, otwarte 2 i 0": {}
-},
-"OtwarcieWrocilo 2 → rozmowa 1 konflikt, rozmowa 2 otwiera, w pamięci 0, otwarte 2 i 0": {
-"ZmieniaszWCzasiePrzenoszenia → rozmowa 1 konflikt, rozmowa 2 otwiera, w pamięci 0, otwarte 2 i 0": {
-"OknoOtwieraPrace 2 → rozmowa 1 konflikt, rozmowa 2 konflikt, w pamięci 0, otwarte 2 i 0": {
-"KonfliktWrocil 2 → rozmowa 1 konflikt, rozmowa 2 konflikt, w pamięci 0, otwarte 2 i 0": {}
-}
-},
-"OknoOtwieraPrace 2 → rozmowa 1 konflikt, rozmowa 2 otwarte, w pamięci 0, otwarte 2 i 1": {
-"OtwarcieWrocilo 2 → rozmowa 1 konflikt, rozmowa 2 przeniesiono, w pamięci 0, otwarte 2 i 1": {}
-},
-"PrzenoszenieBezOdpowiedzi 2 → rozmowa 1 konflikt, rozmowa 2 nieWiadomo, w pamięci 0, otwarte 2 i 0": {}
-}
-},
-"OtwarcieWrocilo 2 → rozmowa 1 konflikt, rozmowa 2 otwiera, w pamięci 0, otwarte 2 i 0": {
-"OknoOtwieraPrace 2 → rozmowa 1 konflikt, rozmowa 2 otwarte, w pamięci 0, otwarte 2 i 1": {
-"OtwarcieWrocilo 2 → rozmowa 1 konflikt, rozmowa 2 przeniesiono, w pamięci 0, otwarte 2 i 1": {
-"KonfliktWrocil 1 → rozmowa 1 konflikt, rozmowa 2 przeniesiono, w pamięci 0, otwarte 2 i 1": {}
-}
-},
-"PrzenoszenieBezOdpowiedzi 2 → rozmowa 1 konflikt, rozmowa 2 nieWiadomo, w pamięci 0, otwarte 2 i 0": {
-"KonfliktWrocil 1 → rozmowa 1 konflikt, rozmowa 2 nieWiadomo, w pamięci 0, otwarte 2 i 0": {}
-}
-},
-"PrzenoszenieBezOdpowiedzi 2 → rozmowa 1 konflikt, rozmowa 2 nieWiadomo, w pamięci 1, otwarte 2 i 0": {
-"KonfliktWrocil 1 → rozmowa 1 konflikt, rozmowa 2 nieWiadomo, w pamięci 1, otwarte 2 i 0": {}
-}
-},
-"OtwarcieWrocilo 2 → rozmowa 1 otwiera, rozmowa 2 otwiera, w pamięci 0, otwarte 2 i 0": {
-"OknoOtwieraPrace 2 → rozmowa 1 otwiera, rozmowa 2 otwarte, w pamięci 0, otwarte 2 i 1": {
-"OtwarcieWrocilo 2 → rozmowa 1 otwiera, rozmowa 2 przeniesiono, w pamięci 0, otwarte 2 i 1": {
-"PrzenoszenieBezOdpowiedzi 1 → rozmowa 1 nieWiadomo, rozmowa 2 przeniesiono, w pamięci 0, otwarte 2 i 1": {},
-"OknoOtwieraPrace 1 → rozmowa 1 konflikt, rozmowa 2 przeniesiono, w pamięci 0, otwarte 2 i 1": {}
-}
-},
-"ZmieniaszWCzasiePrzenoszenia → rozmowa 1 otwiera, rozmowa 2 otwiera, w pamięci 0, otwarte 2 i 0": {}
-}
-},
-"PrzenoszenieBezOdpowiedzi 1 → rozmowa 1 nieWiadomo, rozmowa 2 otwiera, w pamięci 1, otwarte 1 i 0": {
-"PrzenoszeniePytaOkno 1 → rozmowa 1 pyta, rozmowa 2 otwiera, w pamięci 1, otwarte 1 i 0": {
-"OknoPodajeStan 1 → rozmowa 1 maStan, rozmowa 2 otwiera, w pamięci 1, otwarte 1 i 0": {
-"OknoOtwieraPrace 2 → rozmowa 1 maStan, rozmowa 2 otwarte, w pamięci 1, otwarte 2 i 0": {
-"OtwarcieWrocilo 2 → rozmowa 1 maStan, rozmowa 2 otwiera, w pamięci 0, otwarte 2 i 0": {
-"OknoOtwieraPrace 2 → rozmowa 1 maStan, rozmowa 2 otwarte, w pamięci 0, otwarte 2 i 1": {
-"OtwarcieWrocilo 2 → rozmowa 1 maStan, rozmowa 2 przeniesiono, w pamięci 0, otwarte 2 i 1": {
-"StanWrocil 1 → rozmowa 1 przeniesiono, rozmowa 2 przeniesiono, w pamięci 0, otwarte 2 i 1": {}
-}
-}
-}
-}
-},
-"OknoOtwieraPrace 2 → rozmowa 1 pyta, rozmowa 2 otwarte, w pamięci 1, otwarte 2 i 0": {
-"OtwarcieWrocilo 2 → rozmowa 1 pyta, rozmowa 2 otwiera, w pamięci 0, otwarte 2 i 0": {
-"OknoOtwieraPrace 2 → rozmowa 1 pyta, rozmowa 2 otwarte, w pamięci 0, otwarte 2 i 1": {
-"OtwarcieWrocilo 2 → rozmowa 1 pyta, rozmowa 2 przeniesiono, w pamięci 0, otwarte 2 i 1": {
-"OknoPodajeStan 1 → rozmowa 1 maStan, rozmowa 2 przeniesiono, w pamięci 0, otwarte 2 i 1": {
-"ZmieniaszWCzasiePrzenoszenia → rozmowa 1 maStan, rozmowa 2 przeniesiono, w pamięci 0, otwarte 2 i 1": {}
-}
-}
-}
-}
-}
-},
-"OknoOtwieraPrace 2 → rozmowa 1 nieWiadomo, rozmowa 2 otwarte, w pamięci 1, otwarte 2 i 0": {
-"OtwarcieWrocilo 2 → rozmowa 1 nieWiadomo, rozmowa 2 otwiera, w pamięci 0, otwarte 2 i 0": {
-"OknoOtwieraPrace 2 → rozmowa 1 nieWiadomo, rozmowa 2 otwarte, w pamięci 0, otwarte 2 i 1": {
-"OtwarcieWrocilo 2 → rozmowa 1 nieWiadomo, rozmowa 2 przeniesiono, w pamięci 0, otwarte 2 i 1": {}
-}
-}
-}
-}
-},
-"PrzenoszenieBezOdpowiedzi 2 → rozmowa 1 otwarte, rozmowa 2 nieWiadomo, w pamięci 2, otwarte 1 i 0": {
-"OtwarcieWrocilo 1 → rozmowa 1 otwiera, rozmowa 2 nieWiadomo, w pamięci 1, otwarte 1 i 0": {
-"ZmieniaszWCzasiePrzenoszenia → rozmowa 1 otwiera, rozmowa 2 nieWiadomo, w pamięci 1, otwarte 1 i 0": {}
-}
-}
-}
-}
-}
-},
-"PrzenoszeniePytaOkno 2 → rozmowa 1 otwiera, rozmowa 2 pyta, w pamięci 2, otwarte 0 i 0": {
-"OknoPodajeStan 2 → rozmowa 1 otwiera, rozmowa 2 maStan, w pamięci 2, otwarte 0 i 0": {
-"OknoOtwieraPrace 1 → rozmowa 1 otwarte, rozmowa 2 maStan, w pamięci 2, otwarte 1 i 0": {
-"PrzenoszenieBezOdpowiedzi 1 → rozmowa 1 nieWiadomo, rozmowa 2 maStan, w pamięci 2, otwarte 1 i 0": {
-"PrzenoszeniePytaOkno 1 → rozmowa 1 pyta, rozmowa 2 maStan, w pamięci 2, otwarte 1 i 0": {
-"OknoPodajeStan 1 → rozmowa 1 maStan, rozmowa 2 maStan, w pamięci 2, otwarte 1 i 0": {
-"StanWrocil 1 → rozmowa 1 otwiera, rozmowa 2 maStan, w pamięci 2, otwarte 1 i 0": {
-"StanWrocil 2 → rozmowa 1 otwiera, rozmowa 2 otwiera, w pamięci 2, otwarte 1 i 0": {
-"OknoOtwieraPrace 2 → rozmowa 1 otwiera, rozmowa 2 konflikt, w pamięci 2, otwarte 1 i 0": {
-"KonfliktWrocil 2 → rozmowa 1 otwiera, rozmowa 2 konflikt, w pamięci 2, otwarte 1 i 0": {
-"OknoOtwieraPrace 1 → rozmowa 1 otwarte, rozmowa 2 konflikt, w pamięci 2, otwarte 2 i 0": {}
-}
-}
-}
-},
-"StanWrocil 2 → rozmowa 1 maStan, rozmowa 2 otwiera, w pamięci 2, otwarte 1 i 0": {
-"OknoOtwieraPrace 2 → rozmowa 1 maStan, rozmowa 2 konflikt, w pamięci 2, otwarte 1 i 0": {
-"KonfliktWrocil 2 → rozmowa 1 maStan, rozmowa 2 konflikt, w pamięci 2, otwarte 1 i 0": {
-"StanWrocil 1 → rozmowa 1 otwiera, rozmowa 2 konflikt, w pamięci 2, otwarte 1 i 0": {
-"ZmieniaszWCzasiePrzenoszenia → rozmowa 1 otwiera, rozmowa 2 konflikt, w pamięci 2, otwarte 1 i 0": {}
-}
-}
-}
-}
-},
-"StanWrocil 2 → rozmowa 1 pyta, rozmowa 2 otwiera, w pamięci 2, otwarte 1 i 0": {
-"OknoOtwieraPrace 2 → rozmowa 1 pyta, rozmowa 2 konflikt, w pamięci 2, otwarte 1 i 0": {
-"KonfliktWrocil 2 → rozmowa 1 pyta, rozmowa 2 konflikt, w pamięci 2, otwarte 1 i 0": {
-"OknoPodajeStan 1 → rozmowa 1 maStan, rozmowa 2 konflikt, w pamięci 2, otwarte 1 i 0": {}
-}
-}
-}
-},
-"StanWrocil 2 → rozmowa 1 nieWiadomo, rozmowa 2 otwiera, w pamięci 2, otwarte 1 i 0": {
-"OknoOtwieraPrace 2 → rozmowa 1 nieWiadomo, rozmowa 2 konflikt, w pamięci 2, otwarte 1 i 0": {
-"KonfliktWrocil 2 → rozmowa 1 nieWiadomo, rozmowa 2 konflikt, w pamięci 2, otwarte 1 i 0": {}
-}
-}
-},
-"OtwarcieWrocilo 1 → rozmowa 1 otwiera, rozmowa 2 maStan, w pamięci 1, otwarte 1 i 0": {
-"StanWrocil 2 → rozmowa 1 otwiera, rozmowa 2 otwiera, w pamięci 1, otwarte 1 i 0": {
-"OknoOtwieraPrace 2 → rozmowa 1 otwiera, rozmowa 2 konflikt, w pamięci 1, otwarte 1 i 0": {
-"KonfliktWrocil 2 → rozmowa 1 otwiera, rozmowa 2 konflikt, w pamięci 1, otwarte 1 i 0": {
-"ZmieniaszWCzasiePrzenoszenia → rozmowa 1 otwiera, rozmowa 2 konflikt, w pamięci 1, otwarte 1 i 0": {
-"PrzenoszenieBezOdpowiedzi 1 → rozmowa 1 nieWiadomo, rozmowa 2 konflikt, w pamięci 1, otwarte 1 i 0": {
-"PrzenoszeniePytaOkno 2 → rozmowa 1 nieWiadomo, rozmowa 2 pyta, w pamięci 1, otwarte 1 i 0": {
+"AgentWola 2 → rozmowa 1 nieWiadomo, rozmowa 2 pyta, w pamięci 1, otwarte 1 i 0": {
 "OknoPodajeStan 2 → rozmowa 1 nieWiadomo, rozmowa 2 maStan, w pamięci 1, otwarte 1 i 0": {
 "StanWrocil 2 → rozmowa 1 nieWiadomo, rozmowa 2 otwiera, w pamięci 1, otwarte 1 i 0": {
+"ZmieniaszWCzasiePrzenoszenia → rozmowa 1 nieWiadomo, rozmowa 2 otwiera, w pamięci 1, otwarte 1 i 0": {
+"OknoOtwieraPrace 2 → rozmowa 1 nieWiadomo, rozmowa 2 konflikt, w pamięci 1, otwarte 1 i 0": {
+"KonfliktWrocil 2 → rozmowa 1 nieWiadomo, rozmowa 2 pyta, w pamięci 1, otwarte 1 i 0": {
+"OknoPodajeStan 2 → rozmowa 1 nieWiadomo, rozmowa 2 maStan, w pamięci 1, otwarte 1 i 0": {
+"StanWrocil 2 → rozmowa 1 nieWiadomo, rozmowa 2 otwiera, w pamięci 1, otwarte 1 i 0": {
+"ZmieniaszWCzasiePrzenoszenia → rozmowa 1 nieWiadomo, rozmowa 2 otwiera, w pamięci 1, otwarte 1 i 0": {
+"OknoOtwieraPrace 2 → rozmowa 1 nieWiadomo, rozmowa 2 konflikt, w pamięci 1, otwarte 1 i 0": {
+"KonfliktWrocil 2 → rozmowa 1 nieWiadomo, rozmowa 2 pyta, w pamięci 1, otwarte 1 i 0": {
+"OknoPodajeStan 2 → rozmowa 1 nieWiadomo, rozmowa 2 maStan, w pamięci 1, otwarte 1 i 0": {
+"StanWrocil 2 → rozmowa 1 nieWiadomo, rozmowa 2 otwiera, w pamięci 1, otwarte 1 i 0": {
+"ZmieniaszWCzasiePrzenoszenia → rozmowa 1 nieWiadomo, rozmowa 2 otwiera, w pamięci 1, otwarte 1 i 0": {
+"OknoOtwieraPrace 2 → rozmowa 1 nieWiadomo, rozmowa 2 konflikt, w pamięci 1, otwarte 1 i 0": {
+"KonfliktWrocil 2 → rozmowa 1 nieWiadomo, rozmowa 2 konflikt, w pamięci 1, otwarte 1 i 0": {}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+},
 "OknoOtwieraPrace 2 → rozmowa 1 nieWiadomo, rozmowa 2 otwarte, w pamięci 1, otwarte 1 i 1": {
 "OtwarcieWrocilo 2 → rozmowa 1 nieWiadomo, rozmowa 2 przeniesiono, w pamięci 0, otwarte 1 i 1": {}
 }
 }
 }
 }
-}
-}
-}
-}
 },
-"PrzenoszenieBezOdpowiedzi 1 → rozmowa 1 nieWiadomo, rozmowa 2 maStan, w pamięci 1, otwarte 1 i 0": {
+"AgentWola 2 → rozmowa 1 otwiera, rozmowa 2 czekaNaKolej, w pamięci 1, otwarte 1 i 0": {
+"ZmieniaszWCzasiePrzenoszenia → rozmowa 1 otwiera, rozmowa 2 czekaNaKolej, w pamięci 1, otwarte 1 i 0": {
+"OknoOtwieraPrace 1 → rozmowa 1 konflikt, rozmowa 2 czekaNaKolej, w pamięci 1, otwarte 1 i 0": {
+"KonfliktWrocil 1 → rozmowa 1 pyta, rozmowa 2 czekaNaKolej, w pamięci 1, otwarte 1 i 0": {
+"OknoPodajeStan 1 → rozmowa 1 maStan, rozmowa 2 czekaNaKolej, w pamięci 1, otwarte 1 i 0": {
+"StanWrocil 1 → rozmowa 1 otwiera, rozmowa 2 czekaNaKolej, w pamięci 1, otwarte 1 i 0": {
+"ZmieniaszWCzasiePrzenoszenia → rozmowa 1 otwiera, rozmowa 2 czekaNaKolej, w pamięci 1, otwarte 1 i 0": {
+"OknoOtwieraPrace 1 → rozmowa 1 konflikt, rozmowa 2 czekaNaKolej, w pamięci 1, otwarte 1 i 0": {
+"KonfliktWrocil 1 → rozmowa 1 pyta, rozmowa 2 czekaNaKolej, w pamięci 1, otwarte 1 i 0": {
+"OknoPodajeStan 1 → rozmowa 1 maStan, rozmowa 2 czekaNaKolej, w pamięci 1, otwarte 1 i 0": {
+"StanWrocil 1 → rozmowa 1 otwiera, rozmowa 2 czekaNaKolej, w pamięci 1, otwarte 1 i 0": {
+"ZmieniaszWCzasiePrzenoszenia → rozmowa 1 otwiera, rozmowa 2 czekaNaKolej, w pamięci 1, otwarte 1 i 0": {
+"OknoOtwieraPrace 1 → rozmowa 1 konflikt, rozmowa 2 czekaNaKolej, w pamięci 1, otwarte 1 i 0": {
+"KonfliktWrocil 1 → rozmowa 1 nieWiadomo, rozmowa 2 pyta, w pamięci 1, otwarte 1 i 0": {
+"OknoPodajeStan 2 → rozmowa 1 nieWiadomo, rozmowa 2 maStan, w pamięci 1, otwarte 1 i 0": {
 "StanWrocil 2 → rozmowa 1 nieWiadomo, rozmowa 2 otwiera, w pamięci 1, otwarte 1 i 0": {
-"OknoOtwieraPrace 2 → rozmowa 1 nieWiadomo, rozmowa 2 konflikt, w pamięci 1, otwarte 1 i 0": {
-"KonfliktWrocil 2 → rozmowa 1 nieWiadomo, rozmowa 2 konflikt, w pamięci 1, otwarte 1 i 0": {}
+"PrzenoszenieBezOdpowiedzi 2 → rozmowa 1 nieWiadomo, rozmowa 2 nieWiadomo, w pamięci 1, otwarte 1 i 0": {}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
 }
 }
 }
 },
-"StanWrocil 2 → rozmowa 1 otwarte, rozmowa 2 otwiera, w pamięci 2, otwarte 1 i 0": {
-"OknoOtwieraPrace 2 → rozmowa 1 otwarte, rozmowa 2 konflikt, w pamięci 2, otwarte 1 i 0": {
-"KonfliktWrocil 2 → rozmowa 1 otwarte, rozmowa 2 konflikt, w pamięci 2, otwarte 1 i 0": {
-"PrzenoszenieBezOdpowiedzi 1 → rozmowa 1 nieWiadomo, rozmowa 2 konflikt, w pamięci 2, otwarte 1 i 0": {
-"PrzenoszeniePytaOkno 2 → rozmowa 1 nieWiadomo, rozmowa 2 pyta, w pamięci 2, otwarte 1 i 0": {
+"OknoOtwieraPrace 1 → rozmowa 1 otwarte, rozmowa 2 wolna, w pamięci 1, otwarte 1 i 1": {
+"AgentWola 2 → rozmowa 1 otwarte, rozmowa 2 czekaNaKolej, w pamięci 1, otwarte 1 i 1": {
+"OtwarcieWrocilo 1 → rozmowa 1 przeniesiono, rozmowa 2 przeniesiono, w pamięci 0, otwarte 1 i 1": {}
+},
+"OtwarcieWrocilo 1 → rozmowa 1 przeniesiono, rozmowa 2 wolna, w pamięci 0, otwarte 1 i 1": {}
+}
+},
+"PrzenoszenieBezOdpowiedzi 1 → rozmowa 1 nieWiadomo, rozmowa 2 wolna, w pamięci 2, otwarte 1 i 0": {
+"AgentWola 1 → rozmowa 1 pyta, rozmowa 2 wolna, w pamięci 2, otwarte 1 i 0": {
+"OknoPodajeStan 1 → rozmowa 1 maStan, rozmowa 2 wolna, w pamięci 2, otwarte 1 i 0": {
+"StanWrocil 1 → rozmowa 1 otwiera, rozmowa 2 wolna, w pamięci 2, otwarte 1 i 0": {
+"AgentWola 2 → rozmowa 1 otwiera, rozmowa 2 czekaNaKolej, w pamięci 2, otwarte 1 i 0": {
+"ZmieniaszWCzasiePrzenoszenia → rozmowa 1 otwiera, rozmowa 2 czekaNaKolej, w pamięci 2, otwarte 1 i 0": {
+"OknoOtwieraPrace 1 → rozmowa 1 konflikt, rozmowa 2 czekaNaKolej, w pamięci 2, otwarte 1 i 0": {
+"KonfliktWrocil 1 → rozmowa 1 pyta, rozmowa 2 czekaNaKolej, w pamięci 2, otwarte 1 i 0": {
+"OknoPodajeStan 1 → rozmowa 1 maStan, rozmowa 2 czekaNaKolej, w pamięci 2, otwarte 1 i 0": {
+"StanWrocil 1 → rozmowa 1 otwiera, rozmowa 2 czekaNaKolej, w pamięci 2, otwarte 1 i 0": {
+"ZmieniaszWCzasiePrzenoszenia → rozmowa 1 otwiera, rozmowa 2 czekaNaKolej, w pamięci 2, otwarte 1 i 0": {
+"OknoOtwieraPrace 1 → rozmowa 1 konflikt, rozmowa 2 czekaNaKolej, w pamięci 2, otwarte 1 i 0": {
+"KonfliktWrocil 1 → rozmowa 1 pyta, rozmowa 2 czekaNaKolej, w pamięci 2, otwarte 1 i 0": {
+"OknoPodajeStan 1 → rozmowa 1 maStan, rozmowa 2 czekaNaKolej, w pamięci 2, otwarte 1 i 0": {
+"StanWrocil 1 → rozmowa 1 otwiera, rozmowa 2 czekaNaKolej, w pamięci 2, otwarte 1 i 0": {
+"ZmieniaszWCzasiePrzenoszenia → rozmowa 1 otwiera, rozmowa 2 czekaNaKolej, w pamięci 2, otwarte 1 i 0": {
+"OknoOtwieraPrace 1 → rozmowa 1 konflikt, rozmowa 2 czekaNaKolej, w pamięci 2, otwarte 1 i 0": {
+"KonfliktWrocil 1 → rozmowa 1 konflikt, rozmowa 2 pyta, w pamięci 2, otwarte 1 i 0": {
+"OknoPodajeStan 2 → rozmowa 1 konflikt, rozmowa 2 maStan, w pamięci 2, otwarte 1 i 0": {
+"StanWrocil 2 → rozmowa 1 konflikt, rozmowa 2 otwiera, w pamięci 2, otwarte 1 i 0": {}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+},
+"ZmieniaszWCzasiePrzenoszenia → rozmowa 1 otwiera, rozmowa 2 wolna, w pamięci 2, otwarte 1 i 0": {
+"OknoOtwieraPrace 1 → rozmowa 1 konflikt, rozmowa 2 wolna, w pamięci 2, otwarte 1 i 0": {
+"KonfliktWrocil 1 → rozmowa 1 pyta, rozmowa 2 wolna, w pamięci 2, otwarte 1 i 0": {
+"OknoPodajeStan 1 → rozmowa 1 maStan, rozmowa 2 wolna, w pamięci 2, otwarte 1 i 0": {
+"StanWrocil 1 → rozmowa 1 otwiera, rozmowa 2 wolna, w pamięci 2, otwarte 1 i 0": {
+"ZmieniaszWCzasiePrzenoszenia → rozmowa 1 otwiera, rozmowa 2 wolna, w pamięci 2, otwarte 1 i 0": {
+"OknoOtwieraPrace 1 → rozmowa 1 konflikt, rozmowa 2 wolna, w pamięci 2, otwarte 1 i 0": {
+"KonfliktWrocil 1 → rozmowa 1 pyta, rozmowa 2 wolna, w pamięci 2, otwarte 1 i 0": {
+"OknoPodajeStan 1 → rozmowa 1 maStan, rozmowa 2 wolna, w pamięci 2, otwarte 1 i 0": {
+"StanWrocil 1 → rozmowa 1 otwiera, rozmowa 2 wolna, w pamięci 2, otwarte 1 i 0": {
+"ZmieniaszWCzasiePrzenoszenia → rozmowa 1 otwiera, rozmowa 2 wolna, w pamięci 2, otwarte 1 i 0": {
+"OknoOtwieraPrace 1 → rozmowa 1 konflikt, rozmowa 2 wolna, w pamięci 2, otwarte 1 i 0": {
+"KonfliktWrocil 1 → rozmowa 1 konflikt, rozmowa 2 wolna, w pamięci 2, otwarte 1 i 0": {
+"AgentWola 2 → rozmowa 1 konflikt, rozmowa 2 pyta, w pamięci 2, otwarte 1 i 0": {}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+},
+"AgentWola 2 → rozmowa 1 nieWiadomo, rozmowa 2 pyta, w pamięci 2, otwarte 1 i 0": {
 "OknoPodajeStan 2 → rozmowa 1 nieWiadomo, rozmowa 2 maStan, w pamięci 2, otwarte 1 i 0": {
 "StanWrocil 2 → rozmowa 1 nieWiadomo, rozmowa 2 otwiera, w pamięci 2, otwarte 1 i 0": {
-"OknoOtwieraPrace 2 → rozmowa 1 nieWiadomo, rozmowa 2 otwarte, w pamięci 2, otwarte 2 i 0": {
-"OtwarcieWrocilo 2 → rozmowa 1 nieWiadomo, rozmowa 2 otwiera, w pamięci 1, otwarte 2 i 0": {}
+"ZmieniaszWCzasiePrzenoszenia → rozmowa 1 nieWiadomo, rozmowa 2 otwiera, w pamięci 2, otwarte 1 i 0": {
+"OknoOtwieraPrace 2 → rozmowa 1 nieWiadomo, rozmowa 2 konflikt, w pamięci 2, otwarte 1 i 0": {
+"KonfliktWrocil 2 → rozmowa 1 nieWiadomo, rozmowa 2 pyta, w pamięci 2, otwarte 1 i 0": {
+"OknoPodajeStan 2 → rozmowa 1 nieWiadomo, rozmowa 2 maStan, w pamięci 2, otwarte 1 i 0": {
+"StanWrocil 2 → rozmowa 1 nieWiadomo, rozmowa 2 otwiera, w pamięci 2, otwarte 1 i 0": {
+"ZmieniaszWCzasiePrzenoszenia → rozmowa 1 nieWiadomo, rozmowa 2 otwiera, w pamięci 2, otwarte 1 i 0": {
+"OknoOtwieraPrace 2 → rozmowa 1 nieWiadomo, rozmowa 2 konflikt, w pamięci 2, otwarte 1 i 0": {
+"KonfliktWrocil 2 → rozmowa 1 nieWiadomo, rozmowa 2 pyta, w pamięci 2, otwarte 1 i 0": {
+"OknoPodajeStan 2 → rozmowa 1 nieWiadomo, rozmowa 2 maStan, w pamięci 2, otwarte 1 i 0": {
+"StanWrocil 2 → rozmowa 1 nieWiadomo, rozmowa 2 otwiera, w pamięci 2, otwarte 1 i 0": {
+"ZmieniaszWCzasiePrzenoszenia → rozmowa 1 nieWiadomo, rozmowa 2 otwiera, w pamięci 2, otwarte 1 i 0": {
+"OknoOtwieraPrace 2 → rozmowa 1 nieWiadomo, rozmowa 2 konflikt, w pamięci 2, otwarte 1 i 0": {
+"KonfliktWrocil 2 → rozmowa 1 nieWiadomo, rozmowa 2 konflikt, w pamięci 2, otwarte 1 i 0": {}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
 }
 }
 }
 }
 },
-"OtwarcieWrocilo 1 → rozmowa 1 otwiera, rozmowa 2 konflikt, w pamięci 1, otwarte 1 i 0": {}
-}
-}
-}
+"AgentWola 2 → rozmowa 1 otwiera, rozmowa 2 czekaNaKolej, w pamięci 2, otwarte 0 i 0": {
+"ZmieniaszWCzasiePrzenoszenia → rozmowa 1 otwiera, rozmowa 2 czekaNaKolej, w pamięci 2, otwarte 0 i 0": {
+"OknoOtwieraPrace 1 → rozmowa 1 konflikt, rozmowa 2 czekaNaKolej, w pamięci 2, otwarte 0 i 0": {
+"KonfliktWrocil 1 → rozmowa 1 pyta, rozmowa 2 czekaNaKolej, w pamięci 2, otwarte 0 i 0": {
+"OknoPodajeStan 1 → rozmowa 1 maStan, rozmowa 2 czekaNaKolej, w pamięci 2, otwarte 0 i 0": {
+"StanWrocil 1 → rozmowa 1 otwiera, rozmowa 2 czekaNaKolej, w pamięci 2, otwarte 0 i 0": {
+"ZmieniaszWCzasiePrzenoszenia → rozmowa 1 otwiera, rozmowa 2 czekaNaKolej, w pamięci 2, otwarte 0 i 0": {
+"OknoOtwieraPrace 1 → rozmowa 1 konflikt, rozmowa 2 czekaNaKolej, w pamięci 2, otwarte 0 i 0": {
+"KonfliktWrocil 1 → rozmowa 1 pyta, rozmowa 2 czekaNaKolej, w pamięci 2, otwarte 0 i 0": {
+"OknoPodajeStan 1 → rozmowa 1 maStan, rozmowa 2 czekaNaKolej, w pamięci 2, otwarte 0 i 0": {
+"StanWrocil 1 → rozmowa 1 otwiera, rozmowa 2 czekaNaKolej, w pamięci 2, otwarte 0 i 0": {
+"ZmieniaszWCzasiePrzenoszenia → rozmowa 1 otwiera, rozmowa 2 czekaNaKolej, w pamięci 2, otwarte 0 i 0": {
+"OknoOtwieraPrace 1 → rozmowa 1 konflikt, rozmowa 2 czekaNaKolej, w pamięci 2, otwarte 0 i 0": {
+"KonfliktWrocil 1 → rozmowa 1 konflikt, rozmowa 2 pyta, w pamięci 2, otwarte 0 i 0": {
+"OknoPodajeStan 2 → rozmowa 1 konflikt, rozmowa 2 maStan, w pamięci 2, otwarte 0 i 0": {
+"StanWrocil 2 → rozmowa 1 konflikt, rozmowa 2 otwiera, w pamięci 2, otwarte 0 i 0": {
+"OknoOtwieraPrace 2 → rozmowa 1 konflikt, rozmowa 2 otwarte, w pamięci 2, otwarte 1 i 0": {
+"OtwarcieWrocilo 2 → rozmowa 1 konflikt, rozmowa 2 otwiera, w pamięci 1, otwarte 1 i 0": {
+"OknoOtwieraPrace 2 → rozmowa 1 konflikt, rozmowa 2 otwarte, w pamięci 1, otwarte 1 i 1": {
+"OtwarcieWrocilo 2 → rozmowa 1 konflikt, rozmowa 2 przeniesiono, w pamięci 0, otwarte 1 i 1": {}
 },
-"StanWrocil 2 → rozmowa 1 otwiera, rozmowa 2 otwiera, w pamięci 2, otwarte 0 i 0": {
-"ZmieniaszWCzasiePrzenoszenia → rozmowa 1 otwiera, rozmowa 2 otwiera, w pamięci 2, otwarte 0 i 0": {
-"OknoOtwieraPrace 1 → rozmowa 1 konflikt, rozmowa 2 otwiera, w pamięci 2, otwarte 0 i 0": {
-"KonfliktWrocil 1 → rozmowa 1 konflikt, rozmowa 2 otwiera, w pamięci 2, otwarte 0 i 0": {
-"OknoOtwieraPrace 2 → rozmowa 1 konflikt, rozmowa 2 konflikt, w pamięci 2, otwarte 0 i 0": {
-"KonfliktWrocil 2 → rozmowa 1 konflikt, rozmowa 2 konflikt, w pamięci 2, otwarte 0 i 0": {
-"PrzenoszeniePytaOkno 1 → rozmowa 1 pyta, rozmowa 2 konflikt, w pamięci 2, otwarte 0 i 0": {
-"OknoPodajeStan 1 → rozmowa 1 maStan, rozmowa 2 konflikt, w pamięci 2, otwarte 0 i 0": {
-"StanWrocil 1 → rozmowa 1 otwiera, rozmowa 2 konflikt, w pamięci 2, otwarte 0 i 0": {
-"PrzenoszenieBezOdpowiedzi 1 → rozmowa 1 nieWiadomo, rozmowa 2 konflikt, w pamięci 2, otwarte 0 i 0": {
-"PrzenoszeniePytaOkno 2 → rozmowa 1 nieWiadomo, rozmowa 2 pyta, w pamięci 2, otwarte 0 i 0": {
-"OknoPodajeStan 2 → rozmowa 1 nieWiadomo, rozmowa 2 maStan, w pamięci 2, otwarte 0 i 0": {}
+"PrzenoszenieBezOdpowiedzi 2 → rozmowa 1 konflikt, rozmowa 2 nieWiadomo, w pamięci 1, otwarte 1 i 0": {}
+},
+"PrzenoszenieBezOdpowiedzi 2 → rozmowa 1 konflikt, rozmowa 2 nieWiadomo, w pamięci 2, otwarte 1 i 0": {}
+},
+"PrzenoszenieBezOdpowiedzi 2 → rozmowa 1 konflikt, rozmowa 2 nieWiadomo, w pamięci 2, otwarte 0 i 0": {}
+}
+}
+}
 }
 }
 }
@@ -2301,12 +2057,88 @@
 }
 },
 "PrzenoszenieBezOdpowiedzi 1 → rozmowa 1 nieWiadomo, rozmowa 2 wolna, w pamięci 2, otwarte 0 i 0": {
-"PrzenoszeniePytaOkno 2 → rozmowa 1 nieWiadomo, rozmowa 2 pyta, w pamięci 2, otwarte 0 i 0": {
+"AgentWola 2 → rozmowa 1 nieWiadomo, rozmowa 2 pyta, w pamięci 2, otwarte 0 i 0": {
+"OknoPodajeStan 2 → rozmowa 1 nieWiadomo, rozmowa 2 maStan, w pamięci 2, otwarte 0 i 0": {
+"StanWrocil 2 → rozmowa 1 nieWiadomo, rozmowa 2 otwiera, w pamięci 2, otwarte 0 i 0": {
+"OknoOtwieraPrace 2 → rozmowa 1 nieWiadomo, rozmowa 2 otwarte, w pamięci 2, otwarte 1 i 0": {
+"OtwarcieWrocilo 2 → rozmowa 1 nieWiadomo, rozmowa 2 otwiera, w pamięci 1, otwarte 1 i 0": {
+"ZmieniaszWCzasiePrzenoszenia → rozmowa 1 nieWiadomo, rozmowa 2 otwiera, w pamięci 1, otwarte 1 i 0": {
+"OknoOtwieraPrace 2 → rozmowa 1 nieWiadomo, rozmowa 2 konflikt, w pamięci 1, otwarte 1 i 0": {
+"KonfliktWrocil 2 → rozmowa 1 nieWiadomo, rozmowa 2 pyta, w pamięci 1, otwarte 1 i 0": {
+"OknoPodajeStan 2 → rozmowa 1 nieWiadomo, rozmowa 2 maStan, w pamięci 1, otwarte 1 i 0": {
+"StanWrocil 2 → rozmowa 1 nieWiadomo, rozmowa 2 otwiera, w pamięci 1, otwarte 1 i 0": {
+"ZmieniaszWCzasiePrzenoszenia → rozmowa 1 nieWiadomo, rozmowa 2 otwiera, w pamięci 1, otwarte 1 i 0": {
+"OknoOtwieraPrace 2 → rozmowa 1 nieWiadomo, rozmowa 2 konflikt, w pamięci 1, otwarte 1 i 0": {
+"KonfliktWrocil 2 → rozmowa 1 nieWiadomo, rozmowa 2 pyta, w pamięci 1, otwarte 1 i 0": {
+"OknoPodajeStan 2 → rozmowa 1 nieWiadomo, rozmowa 2 maStan, w pamięci 1, otwarte 1 i 0": {
+"StanWrocil 2 → rozmowa 1 nieWiadomo, rozmowa 2 otwiera, w pamięci 1, otwarte 1 i 0": {
+"ZmieniaszWCzasiePrzenoszenia → rozmowa 1 nieWiadomo, rozmowa 2 otwiera, w pamięci 1, otwarte 1 i 0": {
+"OknoOtwieraPrace 2 → rozmowa 1 nieWiadomo, rozmowa 2 konflikt, w pamięci 1, otwarte 1 i 0": {
+"KonfliktWrocil 2 → rozmowa 1 nieWiadomo, rozmowa 2 nieWiadomo, w pamięci 1, otwarte 1 i 0": {}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+},
+"ZmieniaszWCzasiePrzenoszenia → rozmowa 1 nieWiadomo, rozmowa 2 otwiera, w pamięci 2, otwarte 0 i 0": {
+"OknoOtwieraPrace 2 → rozmowa 1 nieWiadomo, rozmowa 2 konflikt, w pamięci 2, otwarte 0 i 0": {
+"KonfliktWrocil 2 → rozmowa 1 nieWiadomo, rozmowa 2 pyta, w pamięci 2, otwarte 0 i 0": {
+"OknoPodajeStan 2 → rozmowa 1 nieWiadomo, rozmowa 2 maStan, w pamięci 2, otwarte 0 i 0": {
+"StanWrocil 2 → rozmowa 1 nieWiadomo, rozmowa 2 otwiera, w pamięci 2, otwarte 0 i 0": {
+"ZmieniaszWCzasiePrzenoszenia → rozmowa 1 nieWiadomo, rozmowa 2 otwiera, w pamięci 2, otwarte 0 i 0": {
+"OknoOtwieraPrace 2 → rozmowa 1 nieWiadomo, rozmowa 2 konflikt, w pamięci 2, otwarte 0 i 0": {
+"KonfliktWrocil 2 → rozmowa 1 nieWiadomo, rozmowa 2 pyta, w pamięci 2, otwarte 0 i 0": {
 "OknoPodajeStan 2 → rozmowa 1 nieWiadomo, rozmowa 2 maStan, w pamięci 2, otwarte 0 i 0": {
 "StanWrocil 2 → rozmowa 1 nieWiadomo, rozmowa 2 otwiera, w pamięci 2, otwarte 0 i 0": {
 "ZmieniaszWCzasiePrzenoszenia → rozmowa 1 nieWiadomo, rozmowa 2 otwiera, w pamięci 2, otwarte 0 i 0": {
 "OknoOtwieraPrace 2 → rozmowa 1 nieWiadomo, rozmowa 2 konflikt, w pamięci 2, otwarte 0 i 0": {
 "KonfliktWrocil 2 → rozmowa 1 nieWiadomo, rozmowa 2 konflikt, w pamięci 2, otwarte 0 i 0": {}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+},
+"ZmieniaszWCzasiePrzenoszenia → rozmowa 1 otwiera, rozmowa 2 wolna, w pamięci 2, otwarte 0 i 0": {
+"OknoOtwieraPrace 1 → rozmowa 1 konflikt, rozmowa 2 wolna, w pamięci 2, otwarte 0 i 0": {
+"KonfliktWrocil 1 → rozmowa 1 pyta, rozmowa 2 wolna, w pamięci 2, otwarte 0 i 0": {
+"OknoPodajeStan 1 → rozmowa 1 maStan, rozmowa 2 wolna, w pamięci 2, otwarte 0 i 0": {
+"StanWrocil 1 → rozmowa 1 otwiera, rozmowa 2 wolna, w pamięci 2, otwarte 0 i 0": {
+"ZmieniaszWCzasiePrzenoszenia → rozmowa 1 otwiera, rozmowa 2 wolna, w pamięci 2, otwarte 0 i 0": {
+"OknoOtwieraPrace 1 → rozmowa 1 konflikt, rozmowa 2 wolna, w pamięci 2, otwarte 0 i 0": {
+"KonfliktWrocil 1 → rozmowa 1 pyta, rozmowa 2 wolna, w pamięci 2, otwarte 0 i 0": {
+"OknoPodajeStan 1 → rozmowa 1 maStan, rozmowa 2 wolna, w pamięci 2, otwarte 0 i 0": {
+"StanWrocil 1 → rozmowa 1 otwiera, rozmowa 2 wolna, w pamięci 2, otwarte 0 i 0": {
+"ZmieniaszWCzasiePrzenoszenia → rozmowa 1 otwiera, rozmowa 2 wolna, w pamięci 2, otwarte 0 i 0": {
+"OknoOtwieraPrace 1 → rozmowa 1 konflikt, rozmowa 2 wolna, w pamięci 2, otwarte 0 i 0": {
+"KonfliktWrocil 1 → rozmowa 1 konflikt, rozmowa 2 wolna, w pamięci 2, otwarte 0 i 0": {
+"AgentWola 2 → rozmowa 1 konflikt, rozmowa 2 pyta, w pamięci 2, otwarte 0 i 0": {}
+}
+}
+}
+}
+}
+}
+}
 }
 }
 }
