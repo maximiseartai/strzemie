@@ -55,6 +55,9 @@ test('teownik z półkolem: trzy kafelki i liczby z klawiatury', async ({ page }
   await expect(klocek(page, 3)).toHaveAttribute('aria-label', 'Wycięcie 3, Półkole r 20, od lewej 40, od dołu 0 mm');
   await page.getByRole('button', { name: 'Wzory i podstawienia' }).click();
   await expect(page.getByRole('button', { name: 'Krok po kroku' })).toBeVisible();
+  await page.getByRole('combobox', { name: 'Figura' }).click();
+  await page.getByRole('option', { name: 'Półkole r 20' }).click();
+  await expect(page.getByRole('region', { name: 'Moment statyczny z definicji' })).toContainText('5,333\u202fcm³');
   // Szerszy środnik zostaje na osi, a wycięcie razem z nim.
   await page.getByRole('list', { name: 'Klocki' }).getByRole('button', { name: /^1 Prostokąt/ }).click();
   await page.getByRole('textbox', { name: 'Szerokość, mm' }).fill('80');
@@ -214,6 +217,8 @@ test('pręt ściskany: dwie płaszczyzny, Euler albo Tetmajer-Jasiński i droga 
   const karta = page.getByRole('region', { name: 'Ściskanie osiowe' });
   // Teownik z dwóch prostokątów 20 na 60: I_z = 40 cm⁴, A = 24 cm², więc i_z = 1,291 cm i λ_z = 300 / 1,291.
   await expect(karta.getByRole('heading', { level: 2 })).toHaveText(/^Wyboczy się wokół osi z przy sile 92,12\skN$/);
+  await karta.getByRole('button', { name: 'Skąd wzór na σkr' }).click();
+  await expect(karta.getByText('Smukłość zamiast długości')).toBeVisible();
   await expect(karta.getByRole('list').first().getByRole('listitem')).toHaveCount(7);
   await expect(karta).toContainText('Naprężenie krytyczne, Euler');
   await expect(karta.getByRole('textbox', { name: 'Granica proporcjonalności, MPa' })).toHaveValue('200');
@@ -325,4 +330,36 @@ test('skręcana skrzynka: obok dokładnych naprężeń stoi wzór Bredta z zaję
 
   const najcienszaScianka = 4e6 / (2 * 94 * 152 * 6);
   await expect(page.getByRole('region', { name: 'Skręcanie ze wzoru dla cienkich ścianek' })).toContainText(`tak jak na zajęciach: ${najcienszaScianka.toFixed(2).replace('.', ',')} MPa`);
+
+  const kat = page.getByRole('region', { name: 'Kąt skręcenia' });
+  const naMetr = await kat.getByRole('heading').textContent();
+  await kat.getByRole('textbox', { name: 'Długość pręta, m' }).fill('3');
+  await page.keyboard.press('Enter');
+  await expect(kat.getByRole('heading')).not.toHaveText(naMetr!);
+  await expect(kat.getByRole('heading')).toHaveText(/^Koniec pręta obróci się o 0,\d+\srad$/);
+});
+
+test('pytania o przekrój: równe momenty, kąt siły, skręcanie i inna oś', async ({ page }) => {
+  await otworz(page);
+  await page.getByRole('button', { name: 'Pytania o przekrój' }).click();
+  const karta = page.getByRole('region', { name: 'Pytania o przekrój' });
+
+  const zapytaj = async (pytanie: string): Promise<void> => {
+    await karta.getByRole('combobox', { name: 'Pytanie' }).click();
+    await page.getByRole('option', { name: pytanie }).click();
+  };
+
+  await karta.getByRole('button', { name: /^Ustaw/ }).click();
+  await expect(karta.getByRole('status')).toContainText('Wtedy każda oś przez środek jest główna.');
+  await zapytaj('Pod jakim kątem siła zgina tak samo w pionie i w bok?');
+  await expect(karta.getByRole('status')).toContainText('° od pionu');
+  await zapytaj('Ile wynosi I względem innej osi?');
+  await karta.getByRole('textbox', { name: 'Znany moment I₁, cm⁴' }).fill('288');
+  await page.keyboard.press('Enter');
+  await expect(karta.getByRole('status')).toHaveText(/^I₂ = 78(,0+)? cm⁴$/);
+  await zapytaj('Czy siła w tym miejscu skręca pręt?');
+  await expect(karta.getByRole('status')).toHaveText('Nie skręca. Siła przechodzi przez środek ścinania.');
+  await karta.getByRole('textbox', { name: 'Linia siły od lewej krawędzi, mm' }).fill('10');
+  await page.keyboard.press('Enter');
+  await expect(karta.getByRole('status')).toContainText('Skręca.');
 });
