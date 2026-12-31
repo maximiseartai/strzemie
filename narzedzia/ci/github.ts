@@ -23,6 +23,7 @@ export interface Przebieg {
   readonly head_sha: string;
   readonly head_branch: string;
   readonly html_url: string;
+  readonly path: string;
   readonly run_started_at: string;
   readonly updated_at: string;
 }
@@ -54,3 +55,9 @@ export const GITHUB: GitHub = {
   },
   dziennik: async (idPrzebiegu) => (await promisify(execFile)('gh', ['run', 'view', String(idPrzebiegu), '--log'], { maxBuffer: 2 ** 28 })).stdout,
 };
+
+export async function przebiegProby(sha: string): Promise<Przebieg | undefined> {
+  const { workflow_runs: przebiegi }: { readonly workflow_runs: readonly Przebieg[] } = JSON.parse(await gh(`runs?head_sha=${sha}&event=push`));
+
+  return przebiegi.find(({ path }) => path.startsWith('.github/workflows/proba.yml'));
+}

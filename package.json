@@ -30,6 +30,7 @@
     "czas:ci": "node narzedzia/ci/czas-ci.ts",
     "szybko": "node narzedzia/szybko/szybko.ts",
     "bramka": "node narzedzia/bramka/uruchom.ts",
+    "proba": "node narzedzia/proba/proba.ts",
     "kolejka": "node narzedzia/kolejka/uruchom.ts",
     "prepare": "node narzedzia/hooki/wlacz.ts",
     "weryfikacja": "node weryfikacja/wszystkie.mjs"

@@ -31,7 +31,7 @@ function wierszGitHuba(znak: string, nazwa: string, czas = ' (8.3s)'): string {
 const TEST = '[telefon] › rama.test.ts › schematy palcem';
 
 function przebieg(id: number, head_branch: string, conclusion = 'failure'): Przebieg {
-  return { id, head_branch, conclusion, event: 'push', status: 'completed', head_sha: `${id}`.repeat(40).slice(0, 40), html_url: '', run_started_at: '', updated_at: '' };
+  return { id, head_branch, conclusion, event: 'push', status: 'completed', head_sha: `${id}`.repeat(40).slice(0, 40), html_url: '', path: '', run_started_at: '', updated_at: '' };
 }
 
 describe('dziennik e2e', () => {

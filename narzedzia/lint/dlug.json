@@ -86,7 +86,7 @@
   "aplikacja/web/e2e/wplyw.test.ts": {"anti-slop/require-readable-spacing":11,"repo/bez-komentarzy":5},
   "aplikacja/web/e2e/zadania.test.ts": {"anti-slop/no-known-value-widening":1,"anti-slop/require-readable-spacing":20,"repo/bez-komentarzy":13,"unicorn/no-array-fill-with-reference-type":1},
   "aplikacja/web/e2e/zapis.test.ts": {"anti-slop/require-readable-spacing":4,"repo/bez-komentarzy":3,"unicorn/consistent-function-scoping":1,"unicorn/no-array-sort":1},
-  "aplikacja/web/e2e/zaplecze.ts": {"anti-slop/require-readable-spacing":21,"repo/bez-komentarzy":29},
+  "aplikacja/web/e2e/zaplecze.ts": {"repo/bez-komentarzy":29},
   "aplikacja/web/e2e/zbuduj.ts": {"repo/bez-komentarzy":1},
   "aplikacja/web/e2e/znajdz.test.ts": {"anti-slop/require-readable-spacing":10,"repo/bez-komentarzy":3},
   "aplikacja/web/src/algorytm/algorytm.module.css": {"repo/bez-komentarzy":4},

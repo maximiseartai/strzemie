@@ -64,6 +64,7 @@ function przebieg(sha: string, trwaS = 100, reszta: Partial<Przebieg> = {}): Prz
     head_sha: sha,
     head_branch: 'kolejka/kandydat',
     html_url: 'https://example.com/1',
+    path: '.github/workflows/sprawdz.yml',
     run_started_at: '2026-12-31T01:00:00Z',
     updated_at: new Date(Date.parse('2026-12-31T01:00:00Z') + trwaS * 1000).toISOString(),
     ...reszta,
