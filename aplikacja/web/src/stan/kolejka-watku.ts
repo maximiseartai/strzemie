@@ -97,8 +97,10 @@ function zbudujKolejke<P, W, K>(wykonawca: Wykonawca<P, K>, dolacz: (dotad: W | 
 
   function poAwarii(to: Liczone<P, W>): void {
     if (!czekaNaTo(to)) zakoncz(to, null);
-    else if (to.ponowione) zakoncz(to, { stan: 'nieudane', wynik: to.dotad });
-    else {
+    else if (to.ponowione) {
+      for (const kto of czekaja.keys()) to.odbiorcy.delete(kto);
+      zakoncz(to, { stan: 'nieudane', wynik: to.dotad });
+    } else {
       clearTimeout(zegar);
       zacznij(to.pytanie, to.odbiorcy, true);
     }

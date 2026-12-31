@@ -47,7 +47,11 @@ describe('jedna kolejka do wątku', () => {
         const pytanie = `${los(2) === 0 ? 'wspólne' : kto.nr}/${los(4)}`;
         kto.ostatnie = pytanie;
         kto.odpowiedzi.length = 0;
-        kolejka.zapytaj(kto.id, pytanie, (o) => void kto.odpowiedzi.push(o));
+        kolejka.zapytaj(kto.id, pytanie, (o) => {
+          kto.odpowiedzi.push(o);
+
+          if (o.stan === 'nieudane') expect(kto.ostatnie, 'zdanie o porażce przy cudzym pytaniu').toBe(pytanie);
+        });
       } else if (co === 4) {
         kto.ostatnie = '';
         kto.odpowiedzi.length = 0;
@@ -109,6 +113,20 @@ describe('jedna kolejka do wątku', () => {
     watki.liczacy().oddaj(wynik);
 
     expect(odpowiedzi).toEqual(['gotowe wynik b']);
+  });
+
+  it('kto zdążył zapytać o coś innego, nie słyszy o porażce wspólnego pytania', () => {
+    const { kolejka, watki } = nowaKolejka();
+    const odpowiedzi: string[] = [];
+    const [zdanie, wykres] = [Symbol('zdanie'), Symbol('wykres')];
+    kolejka.zapytaj(zdanie, 'a', (o) => void odpowiedzi.push(`zdanie: ${skrot(o)}`));
+    kolejka.zapytaj(wykres, 'a', (o) => void odpowiedzi.push(`wykres: ${skrot(o)}`));
+    kolejka.zapytaj(zdanie, 'b', (o) => void odpowiedzi.push(`zdanie: ${skrot(o)}`));
+    watki.liczacy().wywrocSie();
+    watki.liczacy().wywrocSie();
+    watki.liczacy().oddaj(wynik);
+
+    expect(odpowiedzi).toEqual(['wykres: nieudane null', 'zdanie: gotowe wynik b']);
   });
 
   it('dwie części ekranu, które pytają o to samo, dostają jedno liczenie', () => {
