@@ -48,3 +48,25 @@ it('gdy okno rzuci błąd w trakcie zmiany, narzędzie mówi, że nie wiadomo', 
   const k = rozmowa(undefined, { ...prawdziwe, wykonaj: async (p, z) => (zmienia(p) ? Promise.reject(new TypeError('fetch failed')) : prawdziwe.wykonaj(p, z)) });
   expect(await k.blad('dokument', ZMIENIAJA.dokument(await k.wersja()))).toMatch(/Nie wiadomo, czy zmiana doszła.*Wywołaj stan i sprawdź/);
 });
+
+it('praca bez okna pamięta, z czego powstała, także po cofnięciu', async () => {
+  const okno = oknoWPamieci();
+  const zlecajacy = { kto: 'Test', przerwij: new AbortController().signal };
+
+  const wersja = async (): Promise<string> => {
+    const m = await okno.wykonaj({ co: 'migawka' }, zlecajacy);
+
+    return m.stan === 'migawka' ? m.wersja : '';
+  };
+
+  const ostatnia = () => okno.prace().at(-1)?.praca;
+  await okno.wykonaj({ co: 'otworz', wersja: await wersja(), tresc: projektStartowy(), opis: 'nowa' }, zlecajacy);
+  const pierwsza = ostatnia();
+  await okno.wykonaj({ co: 'zapisz', wersja: await wersja(), tresc: { ...projektStartowy(), nazwa: 'Poprawiona' }, opis: 'poprawka' }, zlecajacy);
+  const druga = ostatnia();
+  await okno.wykonaj({ co: 'cofnij', wersja: await wersja() }, zlecajacy);
+  const trzecia = ostatnia();
+  expect([druga?.id, trzecia?.id]).toEqual([pierwsza?.id, pierwsza?.id]);
+  expect(new Set([pierwsza?.odmiana, druga?.odmiana, trzecia?.odmiana]).size).toBe(3);
+  expect(trzecia?.przodkowie.slice(-2)).toEqual([pierwsza?.odmiana, druga?.odmiana]);
+});

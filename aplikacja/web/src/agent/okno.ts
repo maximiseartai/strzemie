@@ -7,7 +7,7 @@ import { zachowajWspolne, zDotychczasowymSladem, zeSladem } from '@strzemie/edyc
 import { zadanieZDanych, type Zadanie } from '@strzemie/zadania';
 import { sprawdzTresc } from '../api/klient.ts';
 import { powiadom, zapytaj } from '../api/powiadomienia.tsx';
-import { odswiezListe, otworzOdAgenta, otworzPraceAgentaRaz, otworzZapisanyOdAgenta, pobierzPlik, usunZListy, useZapis, zapiszJako, type Kopia, type Usuniecie } from '../api/zapis.ts';
+import { odswiezListe, otworzOdAgenta, otworzPraceAgenta, otworzZapisanyOdAgenta, pobierzPlik, usunZListy, useZapis, zapiszJako, type Kopia, type Usuniecie } from '../api/zapis.ts';
 import {
   cofnijNaEkranie, dokument, jestBelka, jestPowierzchnia, jestTeczka, jestUkladem, moznaKrok, naZmianeDokumentu, zakoncz, zrobKrok, type Tresc,
 } from '../stan/dokument.ts';
@@ -174,13 +174,19 @@ async function poOtwarciu(otwieranie: ReturnType<typeof otworzOdAgenta>): Promis
   }
 }
 
-async function otworzTresc({ tresc: surowa, opis, idPracy }: Extract<Polecenie, { co: 'otworz' }>, kto: string, wolno: () => boolean): Promise<Odpowiedz> {
+async function otworzTresc({ tresc: surowa, opis, praca }: Extract<Polecenie, { co: 'otworz' }>, kto: string, wolno: () => boolean): Promise<Odpowiedz> {
   const nowa = sprawdzTresc(surowa);
 
   if (!nowa.ok) return odmowa(nic`Niczego nie otwarto. ${cytat(nowa.powod)}`);
   const tresc = zDotychczasowymSladem(nowa.tresc, { kto, kiedy: new Date().toISOString(), co: opis });
 
-  return poOtwarciu(idPracy === undefined ? otworzOdAgenta(tresc, wolno) : otworzPraceAgentaRaz(idPracy, tresc, wolno));
+  const popraw = (poprawiona: Tresc): void => {
+    zakoncz();
+    jakoAgent('agent zmienił dokument', () => zmienPodElementem(() => wstaw(poprawiona)));
+    powiedzOZmianie(opis);
+  };
+
+  return poOtwarciu(praca === undefined ? otworzOdAgenta(tresc, wolno) : otworzPraceAgenta(praca, tresc, { wolno, popraw }));
 }
 
 const CZEKA_KONFLIKT = nic`Niczego nie otwarto. W oknie Strzemienia czeka pytanie, którą wersję dokumentu zostawić. Musi na nie odpowiedzieć użytkownik.`;

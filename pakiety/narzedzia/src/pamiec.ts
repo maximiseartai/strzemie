@@ -1,22 +1,32 @@
-import type { Tresc } from '@strzemie/dokumenty';
+import { NAJWIECEJ_PRZODKOW, type Tresc } from '@strzemie/dokumenty';
 import { zachowajWspolne, zDotychczasowymSladem, zeSladem } from '@strzemie/edycja/slad';
 import { projektStartowy } from '@strzemie/silnik';
 import { wczytanaTresc } from './czytnik.ts';
-import { KOMUNIKATY, odmowa, oknoPolecenia, type Odpowiedz, type Okno, type Polecenie, type PowodKonfliktu } from './okno.ts';
+import { KOMUNIKATY, odmowa, oknoPolecenia, type Odpowiedz, type Okno, type Polecenie, type PowodKonfliktu, type PracaBezOkna } from './okno.ts';
 import { nic } from './zdanie.ts';
 
 const BRAK_OKNA = nic`To działa tylko w oknie Strzemienia, a żadne nie jest otwarte. Poproś użytkownika, żeby uruchomił i otworzył Strzemię.`;
 
+interface PracaZTrescia {
+  readonly praca: PracaBezOkna;
+  readonly tresc: Tresc;
+}
+
+const nowaPraca = (): PracaBezOkna => ({ id: crypto.randomUUID(), odmiana: crypto.randomUUID(), przodkowie: [] });
+
+const nastepnaWersja = ({ id, odmiana, przodkowie }: PracaBezOkna): PracaBezOkna => ({ id, odmiana: crypto.randomUUID(), przodkowie: [...przodkowie, odmiana].slice(-NAJWIECEJ_PRZODKOW) });
+
 export interface OknoWPamieci extends Okno {
   tresc(): Tresc;
-  prace(): readonly Tresc[];
+  prace(): readonly PracaZTrescia[];
   krokow(): number;
   zmienJakCzlowiek(tresc: Tresc): void;
 }
 
 export function oknoWPamieci(poczatek: Tresc = projektStartowy(), id = 'pamiec', bezOkna = true): OknoWPamieci {
   let teraz = poczatek;
-  let odlozone: readonly Tresc[] = [];
+  let praca = nowaPraca();
+  let odlozone: readonly PracaZTrescia[] = [];
   let licznik = 1;
   let ostatnio: PowodKonfliktu = 'otwarto dokument';
   let przeszlosc: Tresc[] = [];
@@ -25,6 +35,7 @@ export function oknoWPamieci(poczatek: Tresc = projektStartowy(), id = 'pamiec',
 
   const wstaw = (t: Tresc, co: PowodKonfliktu): Odpowiedz => {
     teraz = t;
+    praca = nastepnaWersja(praca);
     ostatnio = co;
     licznik++;
 
@@ -38,7 +49,7 @@ export function oknoWPamieci(poczatek: Tresc = projektStartowy(), id = 'pamiec',
     return wstaw(t, co);
   };
 
-  const prace = (): readonly Tresc[] => (teraz === poczatek ? odlozone : [...odlozone, teraz]);
+  const prace = (): readonly PracaZTrescia[] => (teraz === poczatek ? odlozone : [...odlozone, { praca, tresc: teraz }]);
 
   const wykonaj = (p: Polecenie, kto: string): Odpowiedz => {
     if ((oknoPolecenia(p) ?? id) !== id) return odmowa(KOMUNIKATY.nieMaTegoOkna);
@@ -83,7 +94,7 @@ export function oknoWPamieci(poczatek: Tresc = projektStartowy(), id = 'pamiec',
       }
 
       case 'otworz':
-        [odlozone, przeszlosc, przyszlosc] = [prace(), [], []];
+        [odlozone, przeszlosc, przyszlosc, praca] = [prace(), [], [], nowaPraca()];
 
         return wstaw(zDotychczasowymSladem(wczytanaTresc(p.tresc).tresc, { kto, kiedy, co: p.opis }), 'otwarto dokument');
       case 'otworzZapisany':

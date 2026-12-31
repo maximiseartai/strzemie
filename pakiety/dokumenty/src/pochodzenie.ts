@@ -2,6 +2,8 @@ import { z } from 'zod';
 
 export const NAJWIECEJ_PRZODKOW = 400;
 
+export const zIdProjektu = z.string().regex(/^[\w-]{16,64}$/);
+
 const zOdmiana = z.string().regex(/^[\w-]{8,64}$/);
 
 const zZapisanePochodzenie = z.object({ odmiana: zOdmiana, przodkowie: z.array(zOdmiana) });

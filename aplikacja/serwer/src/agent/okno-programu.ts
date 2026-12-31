@@ -3,7 +3,6 @@ import { KOMUNIKATY, NIE_POWTARZAJ, niepewna, odmowa, oknoPolecenia, oknoWPamiec
 import { cytat, idy, nic, nieWiadomo, zdanie, type NicSieNieStalo, type Zdanie } from '@strzemie/narzedzia/zdanie';
 import { odczytaj, odczytajJson } from '@strzemie/silnik/granica';
 import { z } from 'zod';
-import { randomUUID } from 'node:crypto';
 import { dowodZnajomosciTokenu, nowaLiczba, SCIEZKA_DOWODU, takieSame, zDowod } from './dowod.ts';
 import type { PlikAgenta } from './plik.ts';
 
@@ -45,7 +44,6 @@ function bezOkna(o: OdProgramu): { adres: string | null } | null {
 
 export function oknoProgramu({ plik, wyslij: zapytaj }: Polaczenie, wersja: string): OknoProgramu {
   const pamiec = oknoWPamieci(undefined, ID_PAMIECI);
-  const numery = new WeakMap<Tresc, string>();
   const przeniesione = new Set<string>();
   let byloOkno = false;
   let poprzednie: Promise<unknown> = Promise.resolve();
@@ -55,13 +53,6 @@ export function oknoProgramu({ plik, wyslij: zapytaj }: Polaczenie, wersja: stri
     poprzednie = wynik.catch(() => undefined);
 
     return wynik;
-  };
-
-  const numerTresci = (tresc: Tresc): string => {
-    const numer = numery.get(tresc) ?? randomUUID();
-    numery.set(tresc, numer);
-
-    return numer;
   };
 
   const ktoOdpowiada = async ({ token, wersja: zPliku }: PlikAgenta, adres: string, przerwij: AbortSignal | undefined): Promise<Kto> => {
@@ -117,19 +108,18 @@ export function oknoProgramu({ plik, wyslij: zapytaj }: Polaczenie, wersja: stri
 
   const oknoJuzJest = (): boolean => byloOkno;
 
-  const doPrzeniesienia = (): readonly Tresc[] => pamiec.prace().filter((tresc) => !przeniesione.has(numerTresci(tresc)));
+  const doPrzeniesienia = (): ReturnType<typeof pamiec.prace> => pamiec.prace().filter(({ praca }) => !przeniesione.has(praca.odmiana));
 
   const otworzKolejne = async (kto: string, wersjaOkna: string, przerwij: AbortSignal): Promise<Odpowiedz | null> => {
     let naEkranie = wersjaOkna;
 
-    for (const tresc of doPrzeniesienia()) {
-      const idPracy = numerTresci(tresc);
-      const po = await wyslij(kto, { co: 'otworz', wersja: naEkranie, tresc, opis: 'projekt z pracy bez okna', idPracy }, przerwij);
+    for (const { praca, tresc } of doPrzeniesienia()) {
+      const po = await wyslij(kto, { co: 'otworz', wersja: naEkranie, tresc, opis: 'projekt z pracy bez okna', praca }, przerwij);
 
       if (po.stan !== 'odpowiedz') return null;
 
       if (po.odpowiedz.stan !== 'zrobiono') return po.odpowiedz;
-      przeniesione.add(idPracy);
+      przeniesione.add(praca.odmiana);
       naEkranie = po.odpowiedz.wersja;
     }
 
@@ -190,6 +180,6 @@ export function oknoProgramu({ plik, wyslij: zapytaj }: Polaczenie, wersja: stri
   return {
     wykonaj,
     przedstaw: async (kto) => { await wyslij(kto, null); },
-    wPamieci: doPrzeniesienia,
+    wPamieci: () => doPrzeniesienia().map(({ tresc }) => tresc),
   };
 }

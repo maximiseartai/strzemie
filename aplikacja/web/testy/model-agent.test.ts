@@ -151,6 +151,25 @@ describe('praca bez okna przechodzi do okna raz, z prawdziwą siecią', () => {
     expect([drugi.tekst, naLiscie(s), stdio.wPamieci()]).toEqual(['zrobiono', ['Druga', 'Pierwsza'], []]);
   });
 
+  it('program pada tuż po otwarciu pracy, agent poprawia ją bez okna, a na liście stoi tylko poprawiona', async () => {
+    const { s, stdio, okno } = await bezOkna();
+    wolaj(stdio, 'stan', {});
+
+    for (let i = 0; i < 4000 && okno.strona.dokument().tresc.nazwa !== 'Druga'; i++) await s.biegnij(1);
+    s.zatrzymajSerwer('zabity');
+    await s.biegnij(5000);
+    const bez = wolaj(stdio, 'stan', {});
+    await s.biegnij(1000);
+    const poprawka = wolaj(stdio, 'zmien', { wersja: bez.wersja, dzialania: [{ co: 'ustaw', gdzie: 'przekroj.h', wartosc: 777 }] });
+    await s.biegnij(1000);
+    expect(poprawka.tekst).toBe('zrobiono');
+    s.uruchomSerwer();
+    await s.biegnij(60_000);
+    const potem = wolaj(stdio, 'stan', {});
+    await s.biegnij(20_000);
+    expect([potem.tekst, naLiscie(s), s.projekty().find((q) => q.nazwa === 'Druga')?.przekroj.h, stdio.wPamieci()]).toEqual(['zrobiono', ['Druga', 'Pierwsza'], 777, []]);
+  });
+
   it('dwa narzędzia wołane naraz przenoszą obie prace, każdą raz', async () => {
     const { s, stdio } = await bezOkna();
     const razem = [wolaj(stdio, 'stan', {}), wolaj(stdio, 'stan', {})];

@@ -58,7 +58,9 @@
     "aplikacja/web/src/api/zapis.ts": [
       "zamienPoZapisie",
       "otworzOdAgenta",
-      "otworzPraceAgentaRaz",
+      "otworzPraceAgenta",
+      "miejsceDlaPracy",
+      "pokazZListy",
       "naEkraniePraca",
       "otworzZapisanyOdAgenta",
       "zapisz",
@@ -90,9 +92,6 @@
     "aplikacja/web/src/api/pytanie.ts": [
       "pytanieZTerminem"
     ],
-    "aplikacja/web/src/api/praca.ts": [
-      "zacznijPrace"
-    ],
     "pakiety/narzedzia/src/zrobione.ts": [
       "zrobione",
       "wykonaneBezWyniku"
@@ -100,6 +99,14 @@
     "pakiety/narzedzia/src/typ.ts": [
       "zlecanie",
       "narzedzie"
+    ],
+    "pakiety/narzedzia/src/pamiec.ts": [
+      "nowaPraca",
+      "nastepnaWersja",
+      "oknoWPamieci"
+    ],
+    "pakiety/dokumenty/src/pochodzenie.ts": [
+      "ocenZapis"
     ]
   },
   "mutacje": [
@@ -285,10 +292,10 @@
     },
     {
       "nazwa": "okno nie rozpoznaje pracy po numerze",
-      "gdzie": "zapis.ts otworzPraceAgentaRaz",
+      "gdzie": "zapis.ts miejsceDlaPracy",
       "zamien": [
-        "![wersja] = IF @ = 0 THEN 1 ELSE @]",
-        "![wersja] = @ + 1]"
+        "IN IF stare[wersja] > 0 THEN stare\n",
+        "IN IF stare[wersja] > 0 THEN [stare EXCEPT ![wersja] = @ + 1]\n"
       ],
       "lamie": "KazdaPracaRaz",
       "konfiguracja": "Agent-pamiec.cfg"
@@ -314,21 +321,21 @@
       "konfiguracja": "Agent-pamiec.cfg"
     },
     {
-      "nazwa": "poprawka bez okna zakłada drugi wpis",
-      "gdzie": "pamiec.ts wstaw, rodowód",
+      "nazwa": "każda wersja pracy ma własne miejsce na liście",
+      "gdzie": "zapis.ts miejsceDlaPracy, ocena „zapisz”",
       "zamien": [
-        "  /\\ pamiec' = [pamiec EXCEPT !.wersje[Prace] = 2]",
-        "  /\\ pamiec' = [pamiec EXCEPT !.wersje[Prace] = 2, !.otwarte[Prace] = [v \\in 1..2 |-> 1]]"
+        "ELSE IF wersja = 2 /\\ stare[1] > 0 /\\ ~pamiec.twoje[praca][1] THEN",
+        "ELSE IF FALSE THEN"
       ],
       "lamie": "PoprawionaZastepujeDawna",
       "konfiguracja": "Agent-pamiec.cfg"
     },
     {
       "nazwa": "nowsza wersja agenta zajmuje miejsce także po zmianie człowieka",
-      "gdzie": "zapis.ts miejsceDlaPracy, konflikt",
+      "gdzie": "pochodzenie.ts ocenZapis, konflikt",
       "zamien": [
-        "![wersja] = IF @ = 0 THEN 1 ELSE @]",
-        "![wersja] = IF @ = 0 THEN 1 ELSE @, ![3 - wersja] = 0]"
+        "stare[1] > 0 /\\ ~pamiec.twoje[praca][1] THEN",
+        "stare[1] > 0 THEN"
       ],
       "lamie": "TwojaZmianaWPracyZostaje",
       "konfiguracja": "Agent-pamiec.cfg"
@@ -344,12 +351,7 @@
       "konfiguracja": "Agent-pamiec.cfg"
     }
   ],
-  "znane": {
-    "PoprawionaZastepujeDawna": {
-      "konfiguracja": "Agent-pamiec.cfg",
-      "co": "Zginęła odpowiedź o przeniesieniu pracy. Agent poprawia ją bez okna i przenosi jeszcze raz, a na liście stoją dawna i poprawiona."
-    }
-  },
+  "znane": {},
   "potwierdzono": "18b062b3bca6",
   "skroty": {
     "aplikacja/serwer/src/agent/most.ts#nowyMost": "1da09aa0fe669024",

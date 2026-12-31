@@ -69,7 +69,9 @@ Dziś nie ma żadnego. Gdyby doszło, wpisz je do `znane` w `model/opis.json` z 
 | `web/src/api/pytanie.ts` `pytanieZTerminem` | Pytanie ma własny termin, 2 s przed końcem czekania serwera. Uśpione okno może je pokazać dłużej, ale klik po terminie znaczy „nie”. |
 | `web/src/api/powiadomienia.tsx` `zapytaj` | Powiadomienia zatrzymują odliczanie, gdy okno jest w tle, więc pytanie nie korzysta z ich zegara. |
 | `web/src/api/zapis.ts` `zamienPoZapisie`, `zapiszJako`, `usunZListy` | Zapis, kopia i usuwanie stoją w jednej kolejce. Przed otwarciem i przed kopią okno pyta jeszcze raz, czy wolno. Brak odpowiedzi serwera to „nie wiadomo”. |
-| `web/src/api/zapis.ts` `otworzPraceAgentaRaz`, `web/src/api/praca.ts` `zacznijPrace` | Praca bez okna ma numer związany z treścią. Okno poznaje ją po nim na ekranie i na liście, więc powtórka niczego nie dokłada. |
+| `web/src/api/zapis.ts` `otworzPraceAgenta`, `miejsceDlaPracy` | Okno najpierw zapisuje to, co na ekranie, a potem pyta o wpis z numerem pracy. Starszą wersję zastępuje, tej samej i nowszej nie rusza, a gdy człowiek i agent zmienili ją osobno, zostawia obie. |
+| `narzedzia/src/pamiec.ts` `nastepnaWersja` | Praca bez okna ma stały numer, a każda zmiana, także cofnięcie, nową wersję z listą poprzednich. |
+| `dokumenty/src/pochodzenie.ts` `ocenZapis` | Ta sama reguła rozstrzyga zapis i przenoszenie. |
 | `narzedzia/src/okno.ts` | Czasy czekania, i to, że każde zdanie w `KOMUNIKATY` ma typ zgodny z tym, co wtedy wiadomo. |
 | `narzedzia/src/typ.ts` `zlecanie`, `narzedzia/src/zrobione.ts` | Po otwarciu, kopii, usunięciu i cofnięciu narzędzie czyta dokument drugi raz. Nieudany odczyt nie zmienia tego, że polecenie jest wykonane. |
 | `narzedzia/src/czytaj.ts` `czytaj`, `narzedzia/src/narzedzia/zmien.ts`, `zadanie.ts` | Przed zmianą narzędzie czyta okno, więc proces agenta już je zna. |
@@ -88,7 +90,6 @@ Zmiana zamierzona zaczyna się od zdania w tabeli obietnic, potem model, potem k
 
 ## Czego model nie obejmuje
 
-- Pracy zmienionej bez okna po tym, jak zginęła odpowiedź o jej przeniesieniu. Na listę trafiają wtedy obie wersje, żadna nie ginie.
 - Samych liczb i treści zmian. Pilnują ich testy narzędzi.
 - Zadania od prowadzącego otwartego w chwili, gdy agent czeka.
 - Pytania „którą wersję zostawić” i dwóch okien z tą samą belką: to `verify-zapis`. Drugie okno liczy się tu tylko jako „tamtego okna nie ma, a inne jest”.

@@ -27,7 +27,7 @@ const zTresc = zJson.transform((surowe, ctx): Tresc => {
   return z.NEVER;
 });
 
-const zZapisany = zWpisZOdmiana.extend({ projekt: zTresc });
+const zZapisany = zWpisZOdmiana.extend({ przodkowie: z.array(z.string()).exactOptional(), projekt: zTresc });
 
 export type ZapisanyProjekt = z.infer<typeof zZapisany>;
 

@@ -310,7 +310,11 @@ StanWrocil(r) ==
   /\ WPamieci(r, [pamiec.rozmowy[r] EXCEPT !.krok = "otwiera", !.praca = pamiec.przeniesione + 1])
   /\ UNCHANGED <<rozmowa, okno, ekran, ty>>
 
-NaLiscie(praca, wersja) == [pamiec.otwarte[praca] EXCEPT ![wersja] = IF @ = 0 THEN 1 ELSE @]
+NaLiscie(praca, wersja) ==
+  LET stare == pamiec.otwarte[praca]
+  IN IF stare[wersja] > 0 THEN stare
+     ELSE IF wersja = 2 /\ stare[1] > 0 /\ ~pamiec.twoje[praca][1] THEN [stare EXCEPT ![1] = 0, ![2] = 1]
+     ELSE [stare EXCEPT ![wersja] = 1]
 
 OknoOtwieraPrace(r) ==
   /\ pamiec.rozmowy[r].krok = "otwiera"

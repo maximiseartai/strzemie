@@ -1,3 +1,4 @@
+import { zIdProjektu, zPochodzenie } from '@strzemie/dokumenty';
 import { zJson } from '@strzemie/edycja/json';
 import { z } from 'zod';
 import { adresStrony, nic, nieWiadomo, zdanie, zNicSieNieStalo, zNieWiadomo, type NicSieNieStalo, type NieWiadomo } from './zdanie.ts';
@@ -51,11 +52,15 @@ export const zZmianaEkranu = z.strictObject({
 
 export type ZmianaEkranu = z.infer<typeof zZmianaEkranu>;
 
+export const zPracaBezOkna = zPochodzenie.extend({ id: zIdProjektu, odmiana: zIdProjektu });
+
+export type PracaBezOkna = z.infer<typeof zPracaBezOkna>;
+
 export const zPolecenie = z.discriminatedUnion('co', [
   z.strictObject({ co: z.literal('migawka'), okno: zIdOkna.optional() }),
   z.strictObject({ co: z.literal('zapisz'), wersja: zWersja, tresc: zJson, opis }),
   z.strictObject({ co: z.enum(['cofnij', 'ponow']), wersja: zWersja }),
-  z.strictObject({ co: z.literal('otworz'), wersja: zWersja, tresc: zJson, opis, idPracy: idZapisu.optional() }),
+  z.strictObject({ co: z.literal('otworz'), wersja: zWersja, tresc: zJson, opis, praca: zPracaBezOkna.optional() }),
   z.strictObject({ co: z.literal('otworzZapisany'), wersja: zWersja, id: idZapisu }),
   z.strictObject({ co: z.literal('zapiszKopie'), wersja: zWersja, nazwa }),
   z.strictObject({ co: z.literal('usunZapisany'), wersja: zWersja, id: idZapisu }),
