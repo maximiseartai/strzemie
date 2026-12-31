@@ -49,7 +49,7 @@ if (!isMainThread) {
   }
   const wyniki: { z: Zadanie; w: Wynik }[] = [];
   // Niektórych belek szuka się dużo dłużej, więc wątek bierze następne zadanie dopiero, gdy skończy poprzednie.
-  const watki = Math.max(1, Math.min(4, Math.floor(availableParallelism() / 2)));
+  const watki = Math.min(4, availableParallelism());
   await Promise.all(Array.from({ length: watki }, () => new Promise<void>((gotowe, blad) => {
     const w = new Worker(new URL(import.meta.url), { execArgv: ['--import', 'tsx'] });
     const nastepne = () => { const z = zadania.pop(); if (z) w.postMessage(z); else void w.terminate().then(() => gotowe()); };
