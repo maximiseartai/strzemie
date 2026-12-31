@@ -1,11 +1,11 @@
-import { useMemo, type ReactNode } from 'react';
+import { useMemo } from 'react';
 import { Pause, Play } from 'lucide-react';
 import { osOdksztalcona, type StatecznoscRamy, type Uklad } from '@strzemie/uklady';
 import { liczba, zapis } from '../format.ts';
 import { useKolysanie } from '../stan/kolysanie.ts';
 import { Przycisk, Pusto } from '../ui/index.tsx';
-import cssWykresow from '../wykresy/wykresy.module.css';
 import { jestKratownica } from '@strzemie/edycja/uklad';
+import { PasekWykresow } from './PasekWykresow.tsx';
 import { CZESCI_RUCHU, rownomiernie, RysunekRuchu, type KsztaltPreta } from './RuchRamy.tsx';
 import css from './ruch.module.css';
 import { policzWyboczenie, wierszeWyboczenia, zalozeniaWyboczenia, zdanieDrugiegoRzedu, zdanieKratownicy, zdanieWyboczenia } from './wyboczenie.ts';
@@ -54,12 +54,12 @@ function Wynik({ u, s, kombinacja }: { u: Uklad; s: StatecznoscRamy; kombinacja:
   );
 }
 
-export function WyboczenieRamy({ u, w, powrot }: { u: Uklad; w: Obliczona; powrot: ReactNode }) {
+export function WyboczenieRamy({ u, w }: { u: Uklad; w: Obliczona }) {
   const { wynik, kombinacja } = useMemo(() => policzWyboczenie(u, w), [u, w]);
 
   return (
     <div className={css.strona}>
-      <header className={cssWykresow.nadTabela}>{powrot}</header>
+      <PasekWykresow teraz="wyboczenie" />
       {wynik.ok ? <Wynik u={u} s={wynik.wynik} kombinacja={kombinacja} /> : <Pusto>{wynik.uwagi.map((q) => q.tresc).join(' ')}</Pusto>}
     </div>
   );

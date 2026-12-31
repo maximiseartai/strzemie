@@ -1,19 +1,18 @@
 /** Trzy wykresy tej samej konstrukcji, każdy na własnym rysunku, tak jak oddaje się je na papierze. */
 import { useMemo, type PointerEvent } from 'react';
-import { Table2 } from 'lucide-react';
 import type { Uklad } from '@strzemie/uklady';
 import { useUklad } from '../stan/uklad.ts';
-import { Pusto, Przycisk } from '../ui/index.tsx';
+import { Pusto } from '../ui/index.tsx';
 import { useKamera } from '../kamera/ekran.ts';
 import { DymekKombinacji } from './DymekKombinacji.tsx';
 import { jestKratownica } from '@strzemie/edycja/uklad';
 import { Liczby } from './Nakladka.tsx';
 import { NosnoscGranicznaRamy } from './Nosnosc.tsx';
 import { nazwyWezlow } from './nazwy.ts';
+import { PasekWykresow } from './PasekWykresow.tsx';
 import { poleTekstu } from '../ui/etykiety.ts';
-import { ZnakPrzegubu, ZnakSlupa, type Znak } from '../ui/znaki.tsx';
 import { kadruj, rozmiesc } from './rozmieszczenie.ts';
-import { ustaw as ustawRysowanie, useRysowanie, type ZamiastWykresow } from './stan.ts';
+import { ustaw as ustawRysowanie, useRysowanie } from './stan.ts';
 import { TabeleKonstrukcji } from './Tabele.tsx';
 import { useKombinacja, useWidziany } from './useWidziany.ts';
 import { wskaz } from './wskazywanie.ts';
@@ -22,7 +21,6 @@ import { obwiedniaPretow, wykresPretow } from './wykres.ts';
 import { jestObliczona, type Obliczona, type Wielkosc } from './wynik.ts';
 import { useRozmiar } from '../ui/rozmiar.ts';
 import css from './wykresy.module.css';
-import cssWykresow from '../wykresy/wykresy.module.css';
 import cssRysunku from './rysunek.module.css';
 import { pl } from '@strzemie/silnik/zapis';
 
@@ -34,12 +32,6 @@ const POWODY = { pusto: 'Najpierw narysuj pręt.', bezPodpor: 'Najpierw dodaj po
 
 const najwiekszaRzedna = (u: Uklad, id: Wielkosc, telefon: boolean): number => (jestKratownica(u) ? RZEDNA.kratownicy : id === 'M' && !telefon ? RZEDNA.duza : RZEDNA.mala);
 
-const ZAMIAST = [{ id: 'tabela', nazwa: 'Tabela', znak: Table2 }, { id: 'wyboczenie', nazwa: 'Wyboczenie', znak: ZnakSlupa }, { id: 'nosnosc', nazwa: 'Nośność graniczna', znak: ZnakPrzegubu }] as const satisfies readonly { id: ZamiastWykresow; nazwa: string; znak: Znak }[];
-
-function Przelaczniki({ teraz }: { teraz: ZamiastWykresow | null }) {
-  return ZAMIAST.map(({ id, nazwa, znak }) => <Przycisk key={id} znak={znak} aria-pressed={teraz === id} onClick={() => ustawRysowanie({ zamiastWykresow: teraz === id ? null : id })}>{nazwa}</Przycisk>);
-}
-
 export function WykresyKonstrukcji({ telefon }: { telefon: boolean }) {
   const u = useUklad((s) => s.uklad)!;
   const { wynik: w } = useWidziany(u);
@@ -48,15 +40,15 @@ export function WykresyKonstrukcji({ telefon }: { telefon: boolean }) {
   if (!jestObliczona(w) || w.stan === 'bezObciazen') return <Pusto>{w.stan === 'blad' ? w.tresc : POWODY[w.stan as keyof typeof POWODY]}</Pusto>;
   const widoczne = WYKRESY.filter(({ id }) => id === 'N' || !jestKratownica(u));
 
-  if (zamiast === 'tabela') return <TabeleKonstrukcji u={u} w={w} powrot={<Przelaczniki teraz={zamiast} />} />;
+  if (zamiast === 'tabela') return <TabeleKonstrukcji u={u} w={w} />;
 
-  if (zamiast === 'nosnosc') return <NosnoscGranicznaRamy u={u} w={w} powrot={<Przelaczniki teraz={zamiast} />} />;
+  if (zamiast === 'nosnosc') return <NosnoscGranicznaRamy u={u} w={w} />;
 
-  if (zamiast === 'wyboczenie') return <WyboczenieRamy u={u} w={w} powrot={<Przelaczniki teraz={zamiast} />} />;
+  if (zamiast === 'wyboczenie') return <WyboczenieRamy u={u} w={w} />;
 
   return (
     <div className={css.zTabela}>
-      <header className={cssWykresow.nadTabela}><Przelaczniki teraz={null} /></header>
+      <PasekWykresow teraz={null} />
       <div className={css.wykresy} data-ile={widoczne.length} tabIndex={0} role="region" aria-label="Wykresy">
         {widoczne.map((q) => <Wykres key={q.id} u={u} w={w} telefon={telefon} {...q} />)}
       </div>
