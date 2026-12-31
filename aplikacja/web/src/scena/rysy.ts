@@ -2,7 +2,7 @@
  * Rysy na betonie: gdzie stoją i jaki mają kształt. Miejsca podaje próba do zniszczenia i wyznaczamy je raz dla belki. Od obciążenia
  * zależy tylko, które widać, jak wysoko sięgają i jak są szerokie, a to liczy shader z tablicy pól. Reguły W1 do W25: research/08, rozdział 7.
  */
-import type { Geometria, Model, PolaStanu, RysaProby, Tablica } from '@strzemie/silnik';
+import type { Geometria, Model, PolaStanu, Proba, RysaProby, Tablica } from '@strzemie/silnik';
 import { wPunkcie } from './pola.ts';
 import { element, wymagane } from '@strzemie/silnik/krotki';
 
@@ -204,6 +204,8 @@ export function rysyBelki(model: Model, proba: readonly RysaProby[] | null, sily
   ostatnie = wynik;
   return wynik;
 }
+
+export const rysyZProby = (model: Model, proba: Pick<Proba, 'rysy' | 'kroki'> | null): readonly Rysa[] => rysyBelki(model, proba?.rysy ?? null, proba?.kroki.at(-1)?.pola.sily);
 
 // ---------------------------------------------------------------- kształt
 

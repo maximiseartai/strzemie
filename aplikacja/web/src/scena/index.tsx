@@ -18,7 +18,7 @@ import { wysokoscPodpor } from './obciazenia.ts';
 import { Odtwarzacz } from './Odtwarzacz.tsx';
 import { polaZerowe } from './pola-zerowe.ts';
 import { przesunElement } from './przesuwanie.ts';
-import { rodzajeRys, rysyBelki, rysySchematyczne } from './rysy.ts';
+import { rodzajeRys, rysyBelki, rysySchematyczne, rysyZProby } from './rysy.ts';
 import { wymagane } from '@strzemie/silnik/krotki';
 
 interface PropsSceny {
@@ -77,7 +77,7 @@ export default function Scena({ zaslonieteLewo = 0, zaslonietePrawo, zaslonietyD
   const { belka, przekroj: ksztalt, zbrojenie, materialy } = projekt;
   const rodzaje = przestrzenna ? rodzajeRys(pola) : '';
   const rysy = useMemo(
-    () => (przestrzenna ? rysyBelki(model, rysySchematyczne(model, pola), pola.sily) : rysyBelki(model, proba?.rysy ?? null, wymagane(proba?.kroki.at(-1), 'krok próby').pola.sily)),
+    () => (przestrzenna ? rysyBelki(model, rysySchematyczne(model, pola), pola.sily) : rysyZProby(model, proba)),
     przestrzenna ? [belka, ksztalt, zbrojenie, materialy, rodzaje] : [model, proba, null, null, ''],
   );
   const reakcje = useMemo(() => (wynik.ok ? reakcjePodpor(projekt, wynik.analiza, stanReakcji(stan)) : []), [wynik, projekt, stan]);
