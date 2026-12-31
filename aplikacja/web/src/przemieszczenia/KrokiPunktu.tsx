@@ -16,6 +16,7 @@ import { jednostkaRuchu, literaTex, nazwaKierunku, ruch, W4 } from './liczby.ts'
 import { Mnozenie } from './Mnozenie.tsx';
 import type { Podstawa } from './obliczenia.ts';
 import { glownyIloczyn, maPozostale, pozostaleIloczyny, PozostaleSkladniki, sumaTex } from './Skladniki.tsx';
+import { ReakcjeStanow, type StanDoReakcji } from './Reakcje.tsx';
 import { pretNaEkranie, type Rzut } from './rysunek/index.ts';
 import { ustaw, usePrzemieszczenia } from './stan.ts';
 import { Wypadkowa } from './Wypadkowa.tsx';
@@ -44,6 +45,10 @@ export function KrokiPunktu({ podstawa, wynik, punkt, kierunek }: { podstawa: Po
   const [obrot, strona] = [rodzajKierunku(kierunek) === 'obrot', stronaKierunku(kierunek)];
   const jednostkowa = kierunek === WZAJEMNY ? 'Para momentów 1 w przegubie' : strona ? `Moment 1 przy przegubie, na pręcie ${strona}` : `${obrot ? 'Moment 1' : 'Siła 1'} w punkcie, ${nazwaKierunku(kierunek)}`;
 
+  const odSily1: StanDoReakcji = { klucz: 'jeden', nazwa: nazwaJ, slownie: 'Reakcje od siły 1', rachunek: jednostkowy, odJedynki: true };
+  const odObciazenia: StanDoReakcji = { klucz: 'obciazenie', nazwa: nazwaM, slownie: 'Reakcje od obciążenia', rachunek: rzeczywisty, odJedynki: false };
+  const stanyReakcji = n > 0 ? [odSily1] : [odSily1, odObciazenia];
+
   const kroki: KrokMetody[] = [
     {
       id: 'jednostkowy', tytul: kratownica && 'pret' in punkt ? 'Para sił 1/l na końcach pręta' : jednostkowa, wynik: undefined,
@@ -54,6 +59,7 @@ export function KrokiPunktu({ podstawa, wynik, punkt, kierunek }: { podstawa: Po
             <Przyciski><Przycisk znak={GitBranch} aria-pressed={redukcja} onClick={() => ustaw({ redukcja: !redukcja, ciecia: [] })}>Twierdzenie redukcyjne</Przycisk></Przyciski>
           ) : null}
           {redukcja ? <Ostrzezenia z={[zadanie]} /> : null}
+          <ReakcjeStanow stany={stanyReakcji} />
           {n > 0 ? <p>{redukcja ? 'Siła 1 stoi na układzie podstawowym, więc jej wykres jest prosty do narysowania. Przemieszczenie wychodzi to samo.' : 'Siła 1 stoi na tym samym układzie, więc jej wykres trzeba by najpierw policzyć metodą sił.'}</p> : null}
         </>
       ),

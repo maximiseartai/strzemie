@@ -582,6 +582,26 @@
   gap: var(--o-1);
   min-width: 0;
 }
+.reakcjeStanow {
+  display: grid;
+  gap: var(--o-3);
+}
+.spr {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--o-1) var(--o-3);
+  align-items: baseline;
+  width: fit-content;
+  max-width: 100%;
+  padding: var(--o-2) var(--o-3);
+  border: 1px solid var(--tekst);
+  border-radius: var(--r);
+}
+.spr > div {
+  display: grid;
+  gap: var(--o-1);
+  min-width: 0;
+}
 .wynikiReakcji {
   display: flex;
   flex-wrap: wrap;

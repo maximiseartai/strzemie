@@ -17,6 +17,7 @@ import { Mnozenie } from './Mnozenie.tsx';
 import type { Podstawa } from './obliczenia.ts';
 import { Plotno } from './Plotno.tsx';
 import { Podpory, Przeguby, rzedne, Schemat, type WielkoscWykresu } from './rysunek/index.ts';
+import { ReakcjeStanow } from './Reakcje.tsx';
 import { maPozostale, PozostaleSkladniki } from './Skladniki.tsx';
 import { ustaw, usePrzemieszczenia, wybierzPodstawowy } from './stan.ts';
 import { wykresKoncowy, Wykresy } from './Wykresy.tsx';
@@ -168,7 +169,12 @@ function Stany({ metoda: m, przyczyny, oznaczenia: o, wielkosc }: { metoda: Meto
     ...przyczyny.map((p) => ({ klucz: p, nazwa: wykresPrzyczyny(o, wielkosc, p), opis: 'Wykres od obciążenia', rachunek: odPrzyczyn(m.podstawowy, [p]), wielkosc })),
   ], [m, przyczyny, o, wielkosc]);
   const uklad = useMemo(() => bezWiezi(m.uklad, m.zdjete), [m]);
-  return <Wykresy uklad={uklad} stany={stany} puste />;
+  return (
+    <>
+      <Wykresy uklad={uklad} stany={stany} puste />
+      <ReakcjeStanow stany={stany.map((s) => ({ ...s, slownie: s.opis.replace('Wykres', 'Reakcje'), odJedynki: s.klucz.startsWith('X') }))} />
+    </>
+  );
 }
 
 // ---------------------------------------------------------------- współczynniki
